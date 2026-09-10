@@ -29,6 +29,19 @@ var description_text_label: Label = null
 var description_icon: ColorRect = null
 
 func _ready() -> void:
+	# 안전망 2중(2026-09-10 · 14-1 검증 직행 뒤 타이틀 먹통 보고: 위아래 포커스는 움직이는데 Enter·클릭이
+	# 안 먹는다 = 트리 pause 잔존의 정확한 증상. 포커스 이동은 Viewport가 처리하지만 버튼 누름은
+	# can_process()를 보므로 pause 상태에선 메뉴만 죽는다). 다른 씬(Briefing·Death·Ending·RouteMap·Tutorial)은
+	# 전부 _ready에서 pause를 푸는데 타이틀만 빠져 있었다. ① 진입 시 pause·time_scale 복원 ② 메뉴 자체를
+	# PROCESS_MODE_ALWAYS로 두어 어떤 경로로 pause가 새어 들어와도 타이틀은 조작된다(타이틀엔 멈출 게 없다).
+	# 실제 출발점은 사망 오버레이의 ESC가 밑 Stage의 pause 액션으로도 닿아 메뉴를 다시 연 것(Death.gd·Stage.gd에서
+	# 근본 수정) · 여기는 같은 부류의 다음 사고를 막는 안전망.
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if get_tree().paused:
+		push_warning("[Title] 이전 씬에서 pause가 넘어왔습니다. 타이틀에서 해제합니다.")
+		get_tree().paused = false
+	if not is_equal_approx(Engine.time_scale, 1.0):
+		Engine.time_scale = 1.0
 	GameState.reset()
 	# 웹 개인 플레이 · 도감(seen_enemies)·본 엔딩은 누적 영속. 부스 가정의 "매 진입=새 세션" 도감 리셋
 	# 제거(2026-06-23 방향 전환). 진행 이어하기는 별도 run.cfg가 담당(reset과 무관).

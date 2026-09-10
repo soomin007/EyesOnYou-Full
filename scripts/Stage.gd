@@ -7401,10 +7401,6 @@ func _on_enemy_killed(at_position: Vector2, wave_idx: int = -1, shiny: bool = fa
 				call_deferred("_start_rival_p2")
 				return
 			elif _rival_phase == 1:
-				# 재접속 노드 예고(1.1s) 중엔 페이즈를 닫지 않는다 · 예고 중 잔여 노드가
-				# 죽으면 재스폰 전에 가짜 클리어가 시작되는 경쟁 조건 차단.
-				if _p2_respawn_pending:
-					return
 				call_deferred("_start_fake_clear")
 				return
 		if _can_arena_clear():
@@ -7447,22 +7443,30 @@ var _p1_side: int = 0
 # 게이트 = rival_kills >= 1(한 번이라도 격파한 상대에게만). 수치(HP·예고·개수)는 불변,
 # 배치·순서·방향만 회전(replay_support_plan §4.3-6 "네가 외운 자리에는 없다" 문법).
 var _p2_first_side_attempt: int = -1   # 이번 시도에서 먼저 부순 P2 노드(0=좌 1=우) · 격파 시 영속 승격
-# 보스전 확대(2026-08-19) · P2 노드 재접속 1회(첫 격파 자리에 재스폰 = 실질 3노드) ·
-# P3 후반 낙하 잔해(final_boss_rework §6-1). 예약 중 페이즈 조기 종료 가드 포함.
-var _p2_respawned: bool = false
-var _p2_respawn_pending: bool = false
+# P3 후반 낙하 잔해(final_boss_rework §6-1).
 var _p3_debris_nodes: Array = []
-var _p2_flip_timer: Timer = null     # P2 노드 실드 교대 타이머
-var _p2_turrets: Array = []          # P2 벽 포탑 [좌, 우] · 같은 인덱스 기둥이 전원을 댄다
+var _p2_turrets: Array = []          # P2 벽 포탑 [좌하, 우하] · 같은 인덱스 제어 코어가 전원을 댄다
 var _p2_links: Array = []            # 기둥→포탑 전원 케이블 시각(_P2PowerLink)
 var _p2_bulkhead_spoken: bool = false   # 승강 격벽 쓰임 힌트 1회(_RivalSweep이 세팅)
 var _rival_bar_layer: CanvasLayer = null   # P1·P2 페이즈 목표 바(노드 합산 HP)
-const RIVAL_P1_NODE_HP: int = 6      # P1 지휘 앵커(재밍 기둥) · 기본값. 레벨 스케일은 아래 변수.
-const RIVAL_P2_NODE_HP: int = 10     # P2 제어 노드(교대 실드로 실질 더 김) · 기본값.
-# 노드 HP 성장 스케일 · 고정 6/10은 s13 시점 빌드(연사·관통 만렙)에 몇 초 만에 녹아
+const RIVAL_P1_NODE_HP: int = 8      # P1 관측 안테나 방출부 · 기본값. 레벨 스케일은 아래 변수.
+const RIVAL_P2_NODE_HP: int = 10     # P2 제어 코어 · 기본값.
+# 노드 HP 성장 스케일 · 고정 값은 s13 시점 빌드(연사·관통 만렙)에 몇 초 만에 녹아
 # "사실상 없는 페이즈"가 된다(사용자 2026-08-14). _init_rival_boss가 레벨 비례로 채운다.
 var _rival_node_hp_p1: int = RIVAL_P1_NODE_HP
 var _rival_node_hp_p2: int = RIVAL_P2_NODE_HP
+# 목표물 덮개(2026-09-10 · P1·P2 공용 · SENTINEL 과부하 배기 문법) · 창당 피해 상한 = 체력/5(최소 4) →
+# 어떤 화력이든 창 5개, 창 사이 닫힘 2.4s = 목표물당 하한 ≈ 4 × 2.4 + 사격 ≈ 12s(정직한 하한 · 이동 별도).
+# 종전 구조(P1 = 맨 체력 · P2 = 편 따라 막히는 교대 실드 + 같은 자리 재접속 재스폰)는 폐지:
+# P1은 만렙 빌드에 몇 초 컷("있으나 마나"), P2는 좁은 발판에 시야 제한·방패·같은 높이 포탑이 겹쳐 짜증만
+# 남고 재스폰은 서사로 납득이 안 된다(사용자 2026-09-10).
+const RIVAL_DOME_VENT: float = 2.4
+# P1 순차 가동 · 안테나 둘 중 하나만 켜져 있고(빔·접시 회전), 다른 하나는 덮개가 닫힌 채 대기한다.
+# 켜진 쪽이 무너지면 1.4s 예고 뒤 지휘가 반대쪽으로 넘어간다(다른 자리의 기존 구조물이 켜지는 것 ·
+# "같은 자리에 다시 생기는" 재스폰이 아니다). P1 길이 = 안테나 2기 순차 + 데크 사이 이동.
+var _p1_dormant: Node = null                  # 가동 전 안테나(지휘 이양 대상)
+var _p1_dormant_ant: _RivalAntenna = null
+var _rival_dome_line_shown: bool = false      # 첫 덮개 닫힘 VEIL 해설 1회
 const P1_TRICKLE_CAP: int = 5        # P1 동시 잡몹 상한 · 몰살 클러스터가 아니라 흐름 압박
 const _P1_TYPES: Array = [0, 3, 2, 0, 4, 2, 3, 0]   # patrol·bomber·drone 회전(드론=수평 관통 사선 밖)
 
@@ -7474,6 +7478,11 @@ func _rival_boss_active() -> bool:
 # + 붕괴 연출(접시 낙하 + 필드 파문 + 빔 소멸). small = P2 중계 안테나(소형 변형).
 class _RivalAntenna extends Node2D:
 	var small: bool = false
+	# 가동 상태(2026-09-10 순차 가동) · false = 대기(빔 없음 · 접시 정지 · 마스트 어둡게). power_on()으로
+	# 1.2s에 걸쳐 켜진다(빔이 자라고 접시가 돌기 시작 · "지휘가 넘어왔다"가 그림으로 읽히게).
+	var powered: bool = true
+	var _boot_t: float = 1.0
+	var _spin: float = 0.0
 	var _t: float = 0.0
 	var _collapsed: bool = false
 	var _col_t: float = 0.0
@@ -7488,14 +7497,28 @@ class _RivalAntenna extends Node2D:
 		_collapsed = true
 		_col_t = 0.0
 
+	func power_on() -> void:
+		if powered:
+			return
+		powered = true
+		_boot_t = 0.0
+
 	func jolt() -> void:
 		_jolt_t = 0.22
+
+	func _power_k() -> float:
+		return (_boot_t if powered else 0.0)
 
 	func _process(delta: float) -> void:
 		_t += delta
 		_jolt_t = maxf(0.0, _jolt_t - delta)
+		if powered and _boot_t < 1.0:
+			_boot_t = minf(1.0, _boot_t + delta / 1.2)
 		if _collapsed:
 			_col_t += delta
+			_spin += delta * 0.3 + delta * 4.0
+		else:
+			_spin += delta * 2.2 * _power_k()
 		queue_redraw()
 
 	func _draw() -> void:
@@ -7503,31 +7526,33 @@ class _RivalAntenna extends Node2D:
 		if _jolt_t > 0.0:
 			draw_set_transform(Vector2(sin(_t * 70.0) * 4.0 * (_jolt_t / 0.22), 0.0), 0.0, Vector2.ONE)
 		var h: float = 110.0 if small else 200.0
+		var pw: float = _power_k()
 		var alive: float = 1.0 if not _collapsed else maxf(0.0, 1.0 - _col_t / 0.9)
-		# 마스트 + 리브 · 붕괴 후에도 잔해로 남는다(전장의 흔적).
+		# 마스트 + 리브 · 붕괴 후에도 잔해로 남는다(전장의 흔적). 대기 중엔 윤곽이 어둡다.
 		var mast := Color(0.15, 0.12, 0.20) if not _collapsed else Color(0.10, 0.09, 0.13)
 		draw_rect(Rect2(Vector2(-7.0, -h), Vector2(14.0, h)), mast)
-		draw_rect(Rect2(Vector2(-7.0, -h), Vector2(14.0, h)), Color(0.45, 0.32, 0.62, 0.35 + 0.35 * alive), false, 2.0)
+		draw_rect(Rect2(Vector2(-7.0, -h), Vector2(14.0, h)), Color(0.45, 0.32, 0.62, 0.20 + 0.50 * alive * (0.3 + 0.7 * pw)), false, 2.0)
 		for i in 3:
 			var ry: float = -h * (0.30 + 0.25 * float(i))
 			draw_rect(Rect2(Vector2(-20.0, ry), Vector2(40.0, 5.0)), mast.lightened(0.06))
-		# 라이벌 광선 · 접시에서 하늘로 뻗는 바이올렛 빔(가동 중에만, 완만 맥동).
-		if not _collapsed:
-			var ba: float = 0.22 + 0.08 * sin(_t * 1.7)
-			draw_line(Vector2(0.0, -h - 14.0), Vector2(0.0, -h - 620.0), Color(0.72, 0.42, 1.0, ba), 5.0)
-			draw_line(Vector2(0.0, -h - 14.0), Vector2(0.0, -h - 620.0), Color(0.90, 0.72, 1.0, ba + 0.10), 2.0)
-		# 회전 접시(상단) · 붕괴 시 낙하하며 사라진다.
+		# 라이벌 광선 · 접시에서 하늘로 뻗는 바이올렛 빔(가동 중에만, 완만 맥동 · 켜지는 동안 위로 자란다).
+		if not _collapsed and pw > 0.0:
+			var ba: float = (0.22 + 0.08 * sin(_t * 1.7)) * pw
+			var top: float = -h - 14.0 - 606.0 * pw
+			draw_line(Vector2(0.0, -h - 14.0), Vector2(0.0, top), Color(0.72, 0.42, 1.0, ba), 5.0)
+			draw_line(Vector2(0.0, -h - 14.0), Vector2(0.0, top), Color(0.90, 0.72, 1.0, ba + 0.10 * pw), 2.0)
+		# 회전 접시(상단) · 대기 중엔 멎어 있고 어둡다 · 붕괴 시 낙하하며 사라진다.
 		if _col_t < 1.2:
 			var dish_y: float = -h - 12.0 + (_col_t * _col_t * 320.0 if _collapsed else 0.0)
-			var spin: float = _t * (2.2 if not _collapsed else 0.3) + (_col_t * 4.0 if _collapsed else 0.0)
 			var da: float = 1.0 if not _collapsed else maxf(0.0, 1.0 - _col_t / 1.1)
-			draw_set_transform(Vector2(0.0, dish_y), spin, Vector2(1.0, 0.45))
+			da *= 0.35 + 0.65 * pw
+			draw_set_transform(Vector2(0.0, dish_y), _spin, Vector2(1.0, 0.45))
 			draw_arc(Vector2.ZERO, 26.0 if not small else 18.0, 0.0, TAU, 24, Color(0.72, 0.42, 1.0, 0.85 * da), 3.0, true)
 			draw_arc(Vector2.ZERO, 15.0 if not small else 10.0, 0.0, TAU, 18, Color(0.88, 0.70, 1.0, 0.6 * da), 2.0, true)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		# 기부 필드 링 · 방출부(재머 장치) 주변 완만 맥동.
-		if not _collapsed:
-			var fa: float = 0.30 + 0.12 * sin(_t * 2.1)
+		# 기부 필드 링 · 방출부(재머 장치) 주변 완만 맥동(가동 중에만).
+		if not _collapsed and pw > 0.0:
+			var fa: float = (0.30 + 0.12 * sin(_t * 2.1)) * pw
 			draw_arc(Vector2(0.0, -16.0), 36.0, 0.0, TAU, 28, Color(0.72, 0.42, 1.0, fa), 2.0, true)
 		# 붕괴 파문 · 필드가 터지며 걷힌다.
 		if _collapsed and _col_t < 0.8:
@@ -7631,11 +7656,9 @@ func _init_rival_boss() -> void:
 	_rival_fx_layer = CanvasLayer.new()
 	_rival_fx_layer.layer = 12
 	add_child(_rival_fx_layer)
-	# 노드 HP 레벨 스케일 · 예: lv18이면 P1 15 / P2 28. 교대 실드(실질 DPS 절반)와 곱해져
-	# 페이즈가 "있는" 길이가 된다.
-	# 2026-08-15 응급 상향 · "P3까지 1분 컷"(사용자). 리워크(final_boss_rework) 전까지의 계수 보정:
-	# P1 +0.5lv→+1.0lv, P2 +1.0lv→+1.5lv. 페이즈 전개 재설계는 리워크에서.
-	_rival_node_hp_p1 = RIVAL_P1_NODE_HP + GameState.player_level
+	# 노드 HP 레벨 스케일 · 예: lv18이면 P1 35 / P2 37. 길이의 실체는 체력이 아니라 덮개 창(체력/5 상한 ·
+	# 닫힘 2.4s) · 체력은 창 수를 5개로 고정하는 분모일 뿐이다(2026-09-10 · 교대 실드 폐지와 함께 정리).
+	_rival_node_hp_p1 = RIVAL_P1_NODE_HP + int(float(GameState.player_level) * 1.5)
 	_rival_node_hp_p2 = RIVAL_P2_NODE_HP + int(float(GameState.player_level) * 1.5)
 	# 다회차 기억 변주 · P1 · 첫 증원 진입 방향 미러 + 타입 회전 시작점 이동.
 	# _p1_side 초기 0 = 첫 증원 우측(x2220). 격파 이력이 있으면 1로 시작 = 첫 증원 좌측.
@@ -7662,22 +7685,38 @@ func _init_rival_boss() -> void:
 		return
 	# P1 목표 태깅 · MapData가 스폰한 재머 2기 = 지휘 앵커(전부 파괴 = P2). hp 상향.
 	# 리워크(§2.2): 재머 장치 뒤에 관측 안테나 타워를 세워 목표물의 격을 올린다. 장치 = 방출부.
+	# 순차 가동(2026-09-10): 한 기만 켜져 있고(왼쪽 · 격파 이력이 있으면 오른쪽 = "외운 자리에는 없다"),
+	# 다른 기는 덮개를 닫고 대기. 켜진 기가 무너지면 _p1_transfer_command가 대기 기를 켠다.
+	var anchors: Array = []
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if int((e as Node).get("enemy_type")) == 5:
-			(e as Node).set_meta("rival_node", true)
-			(e as Node).set("hp", _rival_node_hp_p1)
-			var ant := _RivalAntenna.new()
-			ant.position = (e as Node2D).global_position + Vector2(0.0, 30.0)
-			add_child(ant)
-			(e as Node).connect("killed", func(_pos: Vector2) -> void:
-				if is_instance_valid(ant):
-					ant.collapse())
-			# 피격 피드백 · 미니 HP 바 + 안테나 흔들림(타격감).
-			var pip := _NodeHpPip.new()
-			pip.target = e
-			pip.max_hp = _rival_node_hp_p1
-			pip.jolt_cb = Callable(ant, "jolt")
-			add_child(pip)
+			anchors.append(e)
+	anchors.sort_custom(func(a: Node2D, b: Node2D) -> bool: return a.global_position.x < b.global_position.x)
+	var active_idx: int = 1 if GameState.rival_kills >= 1 else 0
+	for i in anchors.size():
+		var e: Node = anchors[i]
+		var is_active: bool = i == active_idx or anchors.size() == 1
+		e.set_meta("rival_node", true)
+		e.set("hp", _rival_node_hp_p1)
+		var ant := _RivalAntenna.new()
+		ant.position = (e as Node2D).global_position + Vector2(0.0, 30.0)
+		ant.powered = is_active
+		add_child(ant)
+		e.connect("killed", func(_pos: Vector2) -> void:
+			if is_instance_valid(ant):
+				ant.collapse())
+		_rival_arm_dome(e, _rival_node_hp_p1, not is_active, false)
+		if is_active:
+			_p1_attach_pip(e, ant)
+			e.connect("killed", func(_pos: Vector2) -> void: _p1_transfer_command())
+		else:
+			_p1_dormant = e
+			_p1_dormant_ant = ant
+			# 대기 중엔 재밍 그늘도 없다(꺼진 장치) · 켜질 때 되살린다.
+			e.remove_from_group("jammer")
+			var jf := e.get_node_or_null("JamField")
+			if jf != null:
+				(jf as CanvasItem).visible = false
 	# P1 연속 증원 · 전멸이 목표가 아니다(만렙 관통·유도 빌드가 클러스터를 몰살해도 다음이 온다).
 	# 소규모 투입이 끝없이 이어져 긴박을 만들고, 출구는 기둥 파괴뿐(목표형 전투 재설계 2026-08-12).
 	_p1_spawn_timer = Timer.new()
@@ -7688,6 +7727,79 @@ func _init_rival_boss() -> void:
 	# 두 줄을 읽게 한다. 증원 타이머(2.6s)는 pause 동안 멈추므로 첫 투입은 컷씬 종료 ~1.6s 뒤.
 	get_tree().create_timer(2.6, false).timeout.connect(_p1_grace_end)
 	get_tree().create_timer(1.0, false).timeout.connect(_rival_intro_cutscene)
+
+# 목표물 미니 HP 바 + 안테나 흔들림 콜백(타격감).
+func _p1_attach_pip(e: Node, ant: _RivalAntenna) -> void:
+	var pip := _NodeHpPip.new()
+	pip.target = e
+	pip.max_hp = _rival_node_hp_p1
+	pip.jolt_cb = Callable(ant, "jolt")
+	add_child(pip)
+
+# 덮개 창당 상한 · 체력/5(최소 4) → 창 5개.
+func _rival_dome_cap(hp_max: int) -> int:
+	return maxi(4, ceili(float(hp_max) / 5.0))
+
+# 목표물(재머 로직) 덮개 장착 · Enemy.dome_* + 시각(_RivalDome) + 첫 닫힘 VEIL 해설 1회.
+# strip_jam = 제어 코어(P2)에서 재밍 그늘(링·마커 소등·시야 붕괴 비네트)을 떼어 낸다 · 제어 코어는
+# 교란기가 아니고, 좁은 발판에서 코어 옆에 서는 순간 시야가 무너지던 것이 "재머용 시야 제한" 반려의 실체.
+func _rival_arm_dome(e: Node, hp_max: int, dormant: bool, strip_jam: bool) -> void:
+	e.set("dome_cap", _rival_dome_cap(hp_max))
+	e.set("dome_vent", RIVAL_DOME_VENT)
+	e.set("dome_dormant", dormant)
+	if strip_jam:
+		e.remove_from_group("jammer")
+		var jf := e.get_node_or_null("JamField")
+		if jf != null:
+			jf.queue_free()
+	var dome := _RivalDome.new()
+	e.add_child(dome)
+	e.connect("dome_closed", _on_rival_dome_closed)
+
+# 첫 덮개 닫힘 · 규칙 해설 1회(P1이든 P2 재시작이든 처음 닫히는 순간). 화면 = 목표물 위 보라 덮개가 닫히고
+# 탄이 튕기는 스파크. SENTINEL 배기 해설(_on_boss_vent_started)과 같은 자리의 문장.
+func _on_rival_dome_closed() -> void:
+	if _rival_dome_line_shown:
+		return
+	_rival_dome_line_shown = true
+	_show_veil_subtitle(VeilDialogue.banded("덮개가 닫힌 동안엔 총알이 안 박힙니다. 곧 다시 열립니다.", "덮개가 닫힌 동안엔 총알이 안 박혀요. 곧 다시 열립니다."), 3.6)
+
+# P1 지휘 이양 · 켜진 안테나가 무너지면 1.4s 예고(대기 안테나 자리) 뒤 대기 기가 켜진다.
+func _p1_transfer_command() -> void:
+	if _rival_phase != 0 or goal_reached or not is_inside_tree():
+		return
+	if _p1_dormant == null or not is_instance_valid(_p1_dormant) or bool(_p1_dormant.get("dead")):
+		return
+	_rival_beat_flash()
+	var tel := _WaveSpawnTelegraph.new()
+	tel.lifetime = 1.4
+	tel.position = (_p1_dormant as Node2D).global_position
+	add_child(tel)
+	get_tree().create_timer(1.4, false).timeout.connect(_p1_activate_dormant)
+
+func _p1_activate_dormant() -> void:
+	if _rival_phase != 0 or goal_reached or not is_inside_tree():
+		return
+	var e: Node = _p1_dormant
+	_p1_dormant = null
+	if e == null or not is_instance_valid(e) or bool(e.get("dead")):
+		return
+	SfxPlayer.play("hatch_open")
+	e.set("dome_dormant", false)
+	e.set("dome_acc", 0)
+	e.set("dome_t", 0.0)
+	e.add_to_group("jammer")
+	var jf := e.get_node_or_null("JamField")
+	if jf != null:
+		(jf as CanvasItem).visible = true
+	if _p1_dormant_ant != null and is_instance_valid(_p1_dormant_ant):
+		_p1_dormant_ant.power_on()
+		_p1_attach_pip(e, _p1_dormant_ant)
+	_p1_dormant_ant = null
+	_camera_shake(5.0, 0.25)
+	# 검수(2026-09-11): "지휘"는 화면에 없는 개념 → 화면 그대로(빔이 자라고 접시가 돈다 = 켜졌다) · 인트로의
+	# "불이 켜진 쪽부터"와 맞물린다.
+	_show_veil_subtitle(VeilDialogue.banded("반대쪽 안테나가 켜졌습니다. 저것도 부수십시오.", "반대쪽 안테나가 켜졌어요. 저것도 부숩시다."), 3.2)
 
 # 발화 유예 종료 · 첫 증원 투입 + 주기 재개. 가드는 _p1_trickle_tick과 동일 기준.
 func _p1_grace_end() -> void:
@@ -7866,9 +7978,10 @@ func _rival_intro_cutscene() -> void:
 	else:
 		first = "어서 오세요, 요원. 여기서부터는 제 구역입니다."
 	# VEIL 목표 안내 · 실물과 단어 일치 원칙(2026-08-14 "기둥" 반려) · 실물 = 상층 데크의 관측 안테나.
+	# 순차 가동(2026-09-10) · 둘 중 켜진 쪽(빔·접시 회전)만 맞는다 · 꺼진 쪽은 덮개가 닫혀 있다.
 	_play_story_dialogue([
 		{"who": "rival", "text": first},
-		{"who": "veil", "text": "적은 끝이 없습니다. 다 잡을 생각은 마십시오.\n증원은 위층의 관측 안테나가 부릅니다. 저것부터 부수십시오."},
+		{"who": "veil", "text": "적은 끝이 없습니다. 다 잡을 생각은 마십시오.\n증원은 위층의 관측 안테나가 부릅니다. 불이 켜진 쪽부터 부수십시오."},
 	])
 
 func _start_rival_p2() -> void:
@@ -7893,13 +8006,12 @@ func _start_rival_p2() -> void:
 	add_child(_rival_cast)
 	var tw := _rival_cast.create_tween()
 	tw.tween_property(_rival_cast, "color", Color(0.50, 0.43, 0.60), 1.4)
-	# 벽 포탑 4기 · 하층/중층 좌우(리워크 §2.3 밀도 상향: 복층이라 층마다 사선이 다르다).
-	# 인덱스 규약: [좌하, 우하, 좌중, 우중] · 노드 side 0(좌) 격파 = 0·2 정지, side 1 = 1·3.
+	# 벽 포탑 2기 · 하층 좌우(지상 접근로 사선). 중층 포탑 2기(y 1002)는 폐지(2026-09-10): 제어 코어
+	# (y 1010)와 같은 높이에서 코어 발판을 훑는 사선이라 "코어 옆에 서는 순간 맞는" 배치였다(사용자
+	# "같은 높이에 포탑까지 · 짜증"). 인덱스 규약: [좌하, 우하] · 노드 side 0(좌) 격파 = 0 정지, side 1 = 1.
 	var turret_cfgs: Array = [
 		{"x": 110.0,  "y": 1182.0, "dir": "right", "phase": 0.0},
 		{"x": 2290.0, "y": 1182.0, "dir": "left",  "phase": 1.3},
-		{"x": 110.0,  "y": 1002.0, "dir": "right", "phase": 0.7},
-		{"x": 2290.0, "y": 1002.0, "dir": "left",  "phase": 2.0},
 	]
 	_p2_turrets.clear()
 	for entry in turret_cfgs:
@@ -7949,25 +8061,21 @@ func _start_rival_p2() -> void:
 	sweep.t = -2.0      # 온보딩 유예 · 첫 격벽 상승을 4.6s로 늦춰 안내 대사를 읽게
 	_rival_p2_props.append(sweep)
 
-# P2 제어 노드 2기 실스폰(텔레그래프 1.1s 뒤) · 지상, **교대 실드**: 막힌 쪽 탄은 무효
-# (Enemy.take_damage fs_dir), 주기적으로 편이 바뀐다. 열린 쪽으로 돌아가거나 교대 타이밍을
-# 노리거나, 수류탄(폭발 관통)이 정답 카드. "기믹 이용 느낌 없음" 반려(2026-08-12) 반영.
+# P2 제어 코어 2기 실스폰(텔레그래프 1.1s 뒤) · 중층 측면 발판. 덮개 창(P1과 같은 규칙)만 있고, 교대
+# 실드(편 따라 막힘 · 2.8s 플립)·같은 자리 재접속 재스폰·재밍 그늘·접촉 피해는 전부 폐지(2026-09-10 ·
+# 좁은 발판에 겹친 규칙 4종이 "복잡하고 짜증"의 실체). 길이 하한은 덮개 창 5개 × 2기가 댄다.
 func _p2_spawn_nodes() -> void:
 	if _rival_phase != 1 or goal_reached or not is_inside_tree():
 		return
 	SfxPlayer.play("hatch_open")
 	_p2_links.clear()
 	var side: int = 0
-	# 다회차 기억 변주 · 노드 실드 초기 편 반전(홀수 회차). 플립 주기는 불변.
-	var d_flip: int = -1 if GameState.rival_kills % 2 == 1 and GameState.rival_kills >= 1 else 1
-	for cfg in [{"x": 350.0, "d": 1 * d_flip}, {"x": 2050.0, "d": -1 * d_flip}]:
+	for cfg in [{"x": 350.0}, {"x": 2050.0}]:
 		var cd: Dictionary = cfg
 		var node := _spawn_enemy(5, Vector2(float(cd.get("x", 1200.0)), 1010.0))
 		node.set("hp", _rival_node_hp_p2)
 		node.set_meta("rival_node", true)
-		node.set_meta("fs_dir", int(cd.get("d", 1)))
-		var arc := _FlipShieldArc.new()
-		node.add_child(arc)
+		_rival_arm_dome(node, _rival_node_hp_p2, false, true)
 		# 제어 코어 소켓 비주얼 · P1 안테나(수직)와 어휘를 바꾼 낮은 돔(2026-08-17,
 		# "P2가 P1과 별 차이 없다 + 그놈의 기둥" 반영. 이전: 소형 안테나 마스트 재사용).
 		var sock := _P2CoreSocket.new()
@@ -8009,24 +8117,6 @@ func _p2_spawn_nodes() -> void:
 			_p2_links.append(null)
 		side += 1
 	_enemies_remaining += 2
-	# 실드 교대 타이머.
-	_p2_flip_timer = Timer.new()
-	_p2_flip_timer.wait_time = 2.8
-	add_child(_p2_flip_timer)
-	_p2_flip_timer.timeout.connect(_p2_flip_shields)
-	_p2_flip_timer.start()
-	_rival_p2_props.append(_p2_flip_timer)
-
-func _p2_flip_shields() -> void:
-	if _rival_phase != 1 or not is_inside_tree():
-		if _p2_flip_timer != null and is_instance_valid(_p2_flip_timer):
-			_p2_flip_timer.stop()
-		return
-	for e in get_tree().get_nodes_in_group("enemy"):
-		if (e as Node).has_meta("fs_dir"):
-			(e as Node).set_meta("fs_dir", -int((e as Node).get_meta("fs_dir")))
-			(e as Node).set_meta("fs_flip_ms", Time.get_ticks_msec())
-	SfxPlayer.play("plate_step_active", -6.0)
 
 # P2 온보딩 유예 해제 · 노드 격파로 이미 꺼진 포탑(powered_off)은 되살리지 않는다.
 func _p2_enable_turrets() -> void:
@@ -8052,74 +8142,32 @@ func _rival_p2_cutscene() -> void:
 	else:
 		first = "병사들이 아깝네요. 그럼, 방하고 싸워 보시죠."
 	# 케이블 시각과 짝 · 장치의 기능(포탑 전원)을 한 번만 말로 짚는다. 단어는 실물(제어 코어)과 일치.
+	# 덮개 규칙은 P1 첫 닫힘에서 이미 들었다(_on_rival_dome_closed) · 여기선 반복하지 않는다(2026-09-10).
 	_play_story_dialogue([
 		{"who": "rival", "text": first},
-		{"who": "veil", "text": "포탑 전원은 발판의 저 낮은 제어 코어 둘.\n끊는 만큼 조용해집니다. 방패는 한쪽뿐입니다."},
+		{"who": "veil", "text": "포탑 전원은 발판 위 저 제어 코어 둘입니다.\n끊는 만큼 조용해집니다."},
 	])
 
-# P2 노드 격파 → 그 노드가 전원을 대던 같은 쪽 포탑(하·중층 2기)이 죽는다 · 파괴의 보상 즉시 체감.
+# P2 제어 코어 격파 → 그 코어가 전원을 대던 같은 쪽 벽 포탑이 죽는다 · 파괴의 보상 즉시 체감.
+# 같은 자리 재접속 재스폰(2026-08-19 길이 공사)은 폐지(2026-09-10 · "하나 없앤 자리에 다시 생기는 전개가
+# 납득이 안 된다") · 길이는 덮개 창이 댄다.
 func _on_p2_node_down(_pos: Vector2, side: int) -> void:
 	# 다회차 기억 · 이번 시도에서 먼저 부순 쪽(최초 1회만). 격파 확정 시 영속 승격 ·
 	# 실패한 시도는 기억되지 않는다(라이벌이 기억하는 건 자기가 진 판).
 	if _p2_first_side_attempt < 0:
 		_p2_first_side_attempt = side
-	# 보스전 확대 · 첫 격파 자리에 노드 재접속 1회(실질 3노드 = P2 길이 +50%).
-	# 같은 자리 재스폰이라 목표 바 분모(2×per_node)를 넘지 않는다(합산 ≤ 2노드).
-	# 정지시킨 포탑은 되살리지 않는다 · 플레이어가 얻은 진전은 유지(fair).
-	if not _p2_respawned and _rival_phase == 1 and not goal_reached:
-		_p2_respawned = true
-		_p2_respawn_pending = true
-		var rx: float = 350.0 if side == 0 else 2050.0
-		var tel := _WaveSpawnTelegraph.new()
-		tel.lifetime = 1.1
-		tel.position = Vector2(rx, 1010.0)
-		add_child(tel)
-		_show_veil_subtitle("...같은 자리에 회선이 다시 붙습니다. 한 번 더 끊어야 합니다.", 3.2)
-		get_tree().create_timer(1.1, false).timeout.connect(_p2_respawn_node.bind(side, rx))
 	if side < _p2_links.size():
 		var link = _p2_links[side]
 		if link != null and is_instance_valid(link):
 			(link as Node).call("power_off")
-	for t_idx in [side, side + 2]:
-		if t_idx >= _p2_turrets.size():
-			continue
-		var trap = _p2_turrets[t_idx]
+	if side < _p2_turrets.size():
+		var trap = _p2_turrets[side]
 		if trap != null and is_instance_valid(trap):
 			(trap as Node).set_meta("powered_off", true)   # 온보딩 유예 해제 타이머가 되살리지 않게
 			(trap as Node).set_process(false)   # 주기 진행이 _process 구동 · 정지 = 발사 중단
 			var tw := (trap as Node2D).create_tween()
 			tw.tween_property(trap, "modulate", Color(0.4, 0.42, 0.5, 0.75), 0.5)
 			SfxPlayer.play_at("plate_step_inactive", (trap as Node2D).global_position)
-
-# 재접속 노드 실스폰(보스전 확대) · 죽은 자리에 1기, 실드 편은 원래의 반대(같은 풀이 금지).
-func _p2_respawn_node(side: int, rx: float) -> void:
-	_p2_respawn_pending = false
-	if _rival_phase != 1 or goal_reached or not is_inside_tree():
-		return
-	SfxPlayer.play("hatch_open")
-	var d_flip: int = -1 if GameState.rival_kills % 2 == 1 and GameState.rival_kills >= 1 else 1
-	var d_base: int = (1 if side == 0 else -1) * d_flip
-	var node := _spawn_enemy(5, Vector2(rx, 1010.0))
-	node.set("hp", _rival_node_hp_p2)
-	node.set_meta("rival_node", true)
-	node.set_meta("fs_dir", -d_base)
-	var arc := _FlipShieldArc.new()
-	node.add_child(arc)
-	var sock := _P2CoreSocket.new()
-	sock.position = (node as Node2D).global_position + Vector2(0.0, 30.0)
-	add_child(sock)
-	_rival_p2_props.append(sock)
-	node.connect("killed", func(_pos: Vector2) -> void:
-		if is_instance_valid(sock):
-			sock.collapse())
-	var pip2 := _NodeHpPip.new()
-	pip2.target = node
-	pip2.max_hp = _rival_node_hp_p2
-	pip2.jolt_cb = Callable(sock, "jolt")
-	add_child(pip2)
-	_rival_p2_props.append(pip2)
-	node.killed.connect(_on_p2_node_down.bind(side))
-	_enemies_remaining += 1
 
 # P2 전원 배선 · 노드→바닥 덕트→벽면 런으로 포탑까지 잇는 바이올렛 라인 + 흐르는 전류 펄스.
 # power_off로 소등.
@@ -8179,34 +8227,59 @@ class _P2PowerLink extends Node2D:
 					break
 				dist -= seg_len
 
-# P2 제어 노드의 교대 실드 표시 · 부모(enemy) 메타 fs_dir 쪽 반구. 막힌 쪽은 면이 있는 실드,
-# 열린 쪽은 따뜻한 노출 글로우("여길 치라"), 교대 순간엔 밝은 스냅(실드가 넘어간 쪽으로 시선 유도).
-# "보스가 공격을 안 받아" 실플레이 반려(2026-08-13) · 아크 선 하나로는 막힘/열림이 안 읽혔다.
-class _FlipShieldArc extends Node2D:
+# 목표물 덮개 시각(2026-09-10 · 구 _FlipShieldArc 교대 실드 표시를 대체. "보스가 공격을 안 받아"
+# 반려(2026-08-13)의 교훈은 유지: 막힘은 면이 있는 쉘로, 열림은 따뜻한 노출 글로우로, 전이는 스냅으로) · Enemy(부모)의 dome_dormant/dome_t를 읽어 닫힘·열림을 그린다.
+# 닫힘 = 장치 위 보라 반구 쉘(면 + 테두리 + 면 분할선) · 대기(dormant) = 더 어둡고 맥동 없음 ·
+# 열림 = 쉘이 0.25s에 걸쳐 걷히고 노출 코어 글로우(금색)만 남는다. 닫히는 순간 밝은 스냅 링 1회.
+class _RivalDome extends Node2D:
 	var _t: float = 0.0
+	var _shown: float = 0.0      # 0 열림 ~ 1 닫힘(전이 보간)
+	var _was_closed: bool = false
+	var _snap_t: float = 0.0
+	func _ready() -> void:
+		z_index = 3
+	func _closed_now() -> bool:
+		var p := get_parent()
+		if p == null:
+			return false
+		return bool(p.get("dome_dormant")) or float(p.get("dome_t")) > 0.0
 	func _process(delta: float) -> void:
 		_t += delta
+		var closed: bool = _closed_now()
+		if closed and not _was_closed:
+			_snap_t = 0.3
+		_was_closed = closed
+		_shown = move_toward(_shown, 1.0 if closed else 0.0, delta / 0.25)
+		_snap_t = maxf(0.0, _snap_t - delta)
 		queue_redraw()
 	func _draw() -> void:
-		var parent_n := get_parent()
-		if parent_n == null or not parent_n.has_meta("fs_dir"):
+		var p := get_parent()
+		if p == null or bool(p.get("dead")):
 			return
-		var d: int = int(parent_n.get_meta("fs_dir"))
-		var base: float = 0.0 if d > 0 else PI
-		# 막힌 쪽 · 두께가 있는 반구 실드(면으로 보이게).
-		draw_arc(Vector2(0, -22), 40.0, base - PI * 0.45, base + PI * 0.45, 24, Color(0.72, 0.42, 1.0, 0.28), 14.0, true)
-		draw_arc(Vector2(0, -22), 47.0, base - PI * 0.45, base + PI * 0.45, 24, Color(0.72, 0.42, 1.0, 0.85), 3.5, true)
-		draw_arc(Vector2(0, -22), 52.0, base - PI * 0.3, base + PI * 0.3, 14, Color(0.72, 0.42, 1.0, 0.35), 2.0, true)
-		# 열린 쪽 · 노출 코어 글로우(완만한 호흡, 금색 = VEIL 시안/라이벌 바이올렛과 구별).
-		var open_base: float = base + PI
-		var oa: float = 0.4 + 0.18 * sin(_t * 2.6)
-		draw_arc(Vector2(0, -22), 34.0, open_base - PI * 0.35, open_base + PI * 0.35, 16, Color(1.0, 0.86, 0.55, oa), 3.0, true)
-		# 교대 직후 0.3s · 넘어간 쪽에 밝은 스냅.
-		if parent_n.has_meta("fs_flip_ms"):
-			var since: float = float(Time.get_ticks_msec() - int(parent_n.get_meta("fs_flip_ms"))) / 1000.0
-			if since < 0.3:
-				var k: float = 1.0 - since / 0.3
-				draw_arc(Vector2(0, -22), 44.0, base - PI * 0.5, base + PI * 0.5, 24, Color(0.95, 0.80, 1.0, 0.7 * k), 5.0, true)
+		var c := Vector2(0.0, -22.0)
+		var dormant: bool = bool(p.get("dome_dormant"))
+		if _shown > 0.01:
+			var k: float = _shown
+			var pulse: float = 0.0 if dormant else 0.06 * sin(_t * 2.4)
+			var body_a: float = (0.30 if dormant else 0.36 + pulse) * k
+			var rim_a: float = (0.55 if dormant else 0.85) * k
+			var col := Color(0.58, 0.34, 0.82) if dormant else Color(0.72, 0.42, 1.0)
+			# 반구 쉘(위쪽 180° + 바닥 살짝) · 면으로 보이게 두꺼운 호 + 얇은 테두리.
+			draw_arc(c, 36.0, PI - 0.25, TAU + 0.25, 26, Color(col.r, col.g, col.b, body_a), 16.0, true)
+			draw_arc(c, 45.0, PI - 0.25, TAU + 0.25, 26, Color(col.r, col.g, col.b, rim_a), 3.0, true)
+			# 면 분할선 3개 · "껍데기"임이 읽히게(매끈한 구체가 아니라 덮개).
+			for i in 3:
+				var a: float = PI + (float(i) + 1.0) * PI / 4.0
+				draw_line(c + Vector2(cos(a), sin(a)) * 28.0, c + Vector2(cos(a), sin(a)) * 44.0, Color(col.r, col.g, col.b, rim_a * 0.6), 1.5)
+			# 받침 띠 · 덮개가 장치에 얹힌 자리.
+			draw_line(c + Vector2(-46.0, 2.0), c + Vector2(46.0, 2.0), Color(col.r, col.g, col.b, rim_a * 0.7), 3.0)
+		if _shown < 0.99:
+			# 열림 · 노출 코어 글로우(금색 = VEIL 시안/라이벌 바이올렛과 구별 · 완만한 호흡).
+			var oa: float = (0.38 + 0.16 * sin(_t * 2.6)) * (1.0 - _shown)
+			draw_arc(c, 34.0, PI + 0.3, TAU - 0.3, 18, Color(1.0, 0.86, 0.55, oa), 3.0, true)
+		if _snap_t > 0.0:
+			var sk: float = _snap_t / 0.3
+			draw_arc(c, 48.0 + 10.0 * (1.0 - sk), PI - 0.3, TAU + 0.3, 26, Color(0.95, 0.80, 1.0, 0.7 * sk), 5.0, true)
 
 # P1·P2 페이즈 목표 바 · rival_node(재밍 기둥/제어 노드) 합산 HP를 상단 보스 바 문법으로.
 # 이름 라벨은 "?"(화자 불명 문법 공유). 페이즈가 넘어가면 바가 다시 차오른다(보스 페이즈 문법).
@@ -11271,6 +11344,11 @@ func _on_levelup_picked(_picked_id: String) -> void:
 	get_tree().paused = false
 
 func _unhandled_input(event: InputEvent) -> void:
+	# 사망 박자·사망 오버레이 중엔 일시정지 메뉴를 열지 않는다(2026-09-11). Death 오버레이가 ESC로 pause를 푼
+	# 직후 같은 ESC가 여기 닿으면 메뉴가 열려 트리가 다시 pause된 채 타이틀로 넘어갔다(Death 쪽 set_input_as_handled와
+	# 이중 방어 · 사망 화면 위에 일시정지 메뉴가 겹치는 것 자체도 무의미하다).
+	if _death_beat_active:
+		return
 	if event.is_action_pressed("pause") and levelup_overlay == null:
 		if pause_overlay == null:
 			_show_pause()

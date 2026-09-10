@@ -19,6 +19,12 @@ extends Node
 #   ⑨ 설정 디버그 탭 "문서 열람": 잠금 해제 상태의 설정에 문서 버튼 3개 · 각 버튼이 해당 양식 오버레이를 열고
 #      (행 > 0 · pause · layer 60) 닫으면 pause 해제 + 노드 제거 · 타이틀 메인 메뉴엔 문서 버튼 없음 ·
 #      Stage 래퍼와 VeilDialogue 단일 소스가 같은 행 수
+#   ⑩ 14-1 P1·P2 재구성(09-10): P1 안테나 2기 = 켜진 1 + 대기 1(대기 = 전부 튕김 · 재밍 그늘 없음) · 덮개 창
+#      상한 = 체력/5(최소 4) · 상한 초과분은 버림 · 닫힌 2.4s 동안 튕김 · 첫 닫힘 VEIL 1회 · 켜진 기 격파 →
+#      1.4s 뒤 대기 기 가동(P1 유지) · 전파괴 → P2 = 제어 코어 2기(교대 실드·재밍 그늘 없음 · 덮개 있음) ·
+#      벽 포탑 2기(중층 폐지) · 코어 접촉 피해 0 · 코어 격파 = 재스폰 없음 + 같은 쪽 포탑 정지
+#   ⑪ 타이틀 pause 안전망(09-10): pause·time_scale이 넘어온 상태로 타이틀 진입 → _ready가 복원 ·
+#      버튼 can_process · 뒤늦게 pause가 걸려도 타이틀 버튼은 can_process(PROCESS_MODE_ALWAYS)
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 var fails: int = 0
@@ -63,8 +69,126 @@ func _ready() -> void:
 	await _p3_chapters_case()
 	await _doc_format_case()
 	await _settings_docs_case()
+	await _rival_dome_case()
+	await _title_pause_case()
 	print("[RULE] %s" % ("ALL PASS" if fails == 0 else "%d FAIL" % fails))
 	get_tree().quit(0 if fails == 0 else 1)
+
+# 목표물을 덮개 창 무시하고 격파(하니스 전용 · 창마다 dome_t/acc를 0으로 되감아 상한만큼 반복 타격).
+func _kill_rival_node(n: Node) -> void:
+	var guard: int = 0
+	while is_instance_valid(n) and not bool(n.get("dead")) and guard < 64:
+		n.set("dome_t", 0.0)
+		n.set("dome_acc", 0)
+		n.call("take_damage", 99, 1)
+		guard += 1
+
+func _rival_nodes_now() -> Array:
+	var out: Array = []
+	for e in get_tree().get_nodes_in_group("enemy"):
+		var n := e as Node
+		if is_instance_valid(n) and n.has_meta("rival_node") and not bool(n.get("dead")) and not n.is_queued_for_deletion():
+			out.append(n)
+	return out
+
+# ⑩ 14-1 P1 순차 가동 + 덮개 창 · P2 단순화(2026-09-10).
+func _rival_dome_case() -> void:
+	var stage: Node = await _boot("route_core_recovery", 13, func() -> void:
+		GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"])
+	var p: CharacterBody2D = get_tree().get_first_node_in_group("player") as CharacterBody2D
+	p.set("clear_protect", true)
+	var nodes: Array = _rival_nodes_now()
+	_check("P1 목표물 2기", nodes.size() == 2, "n=%d" % nodes.size())
+	var active: Node = null
+	var dormant: Node = null
+	for n in nodes:
+		if bool((n as Node).get("dome_dormant")):
+			dormant = n
+		else:
+			active = n
+	_check("P1 켜진 1 + 대기 1", active != null and dormant != null)
+	if active == null or dormant == null:
+		stage.queue_free()
+		await get_tree().process_frame
+		return
+	var cap: int = int(active.get("dome_cap"))
+	var hp0: int = int(active.get("hp"))
+	_check("덮개 상한 = 체력/5(최소 4)", cap == maxi(4, ceili(float(hp0) / 5.0)), "cap=%d hp=%d" % [cap, hp0])
+	var blocked0: bool = bool(dormant.call("take_damage", 3, 1))
+	_check("대기 안테나 · 탄 튕김 + 체력 불변", blocked0 and int(dormant.get("hp")) == hp0)
+	_check("대기 안테나 · 재밍 그늘 없음(jammer 그룹 제외)", not dormant.is_in_group("jammer"))
+	var b1: bool = bool(active.call("take_damage", cap + 5, 1))
+	_check("첫 창 · 상한만 박힘(초과 버림)", not b1 and int(active.get("hp")) == hp0 - cap, "hp=%d" % int(active.get("hp")))
+	_check("첫 창 뒤 덮개 닫힘(dome_t > 0)", float(active.get("dome_t")) > 0.0)
+	var b2: bool = bool(active.call("take_damage", 1, 1))
+	_check("닫힌 동안 탄 튕김", b2 and int(active.get("hp")) == hp0 - cap)
+	_check("첫 닫힘 VEIL 해설 1회 플래그", bool(stage.get("_rival_dome_line_shown")))
+	await get_tree().create_timer(2.7).timeout
+	var b3: bool = bool(active.call("take_damage", 1, 1))
+	_check("닫힘 2.4s 뒤 다시 박힘", not b3 and int(active.get("hp")) == hp0 - cap - 1, "hp=%d" % int(active.get("hp")))
+	_kill_rival_node(active)
+	await get_tree().create_timer(0.3).timeout
+	_check("켜진 기 격파 직후 · P1 유지 + 대기 기 아직 대기", int(stage.get("_rival_phase")) == 0 and bool(dormant.get("dome_dormant")))
+	await get_tree().create_timer(1.6).timeout
+	_check("1.4s 뒤 대기 기 가동(덮개 열림 · 재밍 그늘 복귀)", not bool(dormant.get("dome_dormant")) and dormant.is_in_group("jammer"))
+	_kill_rival_node(dormant)
+	await get_tree().create_timer(1.8).timeout
+	_check("P1 전파괴 → P2", int(stage.get("_rival_phase")) == 1)
+	var p2: Array = _rival_nodes_now()
+	_check("P2 제어 코어 2기", p2.size() == 2, "n=%d" % p2.size())
+	var turrets: Array = stage.get("_p2_turrets")
+	_check("P2 벽 포탑 2기(중층 폐지)", turrets.size() == 2, "n=%d" % turrets.size())
+	var stripped: bool = not p2.is_empty()
+	for n in p2:
+		var nn := n as Node
+		if nn.has_meta("fs_dir") or nn.is_in_group("jammer") or nn.get_node_or_null("JamField") != null or int(nn.get("dome_cap")) <= 0:
+			stripped = false
+	_check("P2 코어 · 교대 실드 없음 · 재밍 그늘 없음 · 덮개 있음", stripped)
+	if p2.size() == 2:
+		var core0: Node = p2[0]
+		var hp_p: int = GameState.player_hp
+		p.global_position = (core0 as Node2D).global_position
+		p.set("invuln", 0.0)
+		core0.set("touch_cd", 0.0)
+		core0.call("_check_touch_player")
+		_check("P2 코어 접촉 피해 없음", GameState.player_hp == hp_p, "hp %d→%d" % [hp_p, GameState.player_hp])
+		_kill_rival_node(core0)
+		await get_tree().create_timer(1.6).timeout
+		var alive: int = _rival_nodes_now().size()
+		_check("코어 격파 뒤 재접속 재스폰 없음(잔여 1)", alive == 1, "alive=%d" % alive)
+		_check("같은 쪽 포탑 정지(powered_off)", (turrets[0] as Node).has_meta("powered_off"))
+	get_tree().paused = false
+	GameState.restrict_combat_input = false
+	Engine.time_scale = 1.0
+	stage.queue_free()
+	await get_tree().process_frame
+
+func _find_first_button(root: Node) -> Button:
+	if root is Button:
+		return root as Button
+	for c in root.get_children():
+		var b: Button = _find_first_button(c)
+		if b != null:
+			return b
+	return null
+
+# ⑪ 타이틀 pause 안전망(2026-09-10 · 14-1 검증 직행 뒤 타이틀 먹통 보고).
+func _title_pause_case() -> void:
+	get_tree().paused = true
+	Engine.time_scale = 0.02
+	var title: Node = (load("res://scenes/title.tscn") as PackedScene).instantiate()
+	add_child(title)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check("타이틀 진입 = pause 해제 + time_scale 1.0", not get_tree().paused and is_equal_approx(Engine.time_scale, 1.0),
+		"paused=%s ts=%.2f" % [str(get_tree().paused), Engine.time_scale])
+	var btn: Button = _find_first_button(title)
+	_check("타이틀 버튼 can_process", btn != null and btn.can_process())
+	get_tree().paused = true
+	_check("뒤늦은 pause 중에도 타이틀 버튼 can_process(ALWAYS)", btn != null and btn.can_process())
+	get_tree().paused = false
+	title.queue_free()
+	await get_tree().process_frame
 
 func _sniper_case() -> void:
 	var stage: Node = await _boot("route_pump_station", 1)
@@ -295,6 +419,15 @@ func _death_beat_case() -> void:
 					death_n = cc
 	_check("사망 오버레이 · pause + death 노드 존재", get_tree().paused and death_n != null)
 	_check("사망 오버레이 · overlay_mode 켜짐", death_n != null and bool(death_n.get("overlay_mode")))
+	# 09-11 재현: Death가 ESC로 pause를 푼 직후 같은 ESC가 Stage._unhandled_input에 닿는 순서. 사망 중엔 일시정지
+	# 메뉴가 열리면 안 된다(열리면 트리가 다시 pause된 채 타이틀로 넘어가 메뉴가 안 눌린다).
+	get_tree().paused = false
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.physical_keycode = KEY_ESCAPE
+	esc.pressed = true
+	stage.call("_unhandled_input", esc)
+	_check("사망 중 ESC → 일시정지 메뉴 안 열림 · pause 안 걸림", stage.get("pause_overlay") == null and not get_tree().paused)
 	get_tree().paused = false
 	stage.queue_free()
 	await get_tree().process_frame

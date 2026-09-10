@@ -527,9 +527,24 @@ func _debug_jump_stage(rid: String, stage_idx: int, rival_phase: int, boss_phase
 			break
 	GameState.player_level = 18
 	GameState.player_xp = 0
-	for sk in [["double_jump", 1], ["dash", 1], ["fire_boost", 2], ["multishot", 1], ["glide", 1]]:
-		var pair: Array = sk
-		GameState.skills[str(pair[0])] = int(pair[1])
+	# 표준 빌드 = 실런 14-1 도달 시점(2026-08-23 XP 재캘리브레이션: 풀런 종료 ~lv18 · 레벨업 1회 = 스킬
+	# 티어 1픽 → lv18 = 17픽, "절반만 T3" 밴드). 종전엔 레벨만 18이고 티어가 6개뿐이라 실런보다
+	# 한참 약한 요원으로 보스전을 검증했다(사용자 2026-09-10 "풀 테스팅 때보다 레벨이 너무 낮다").
+	# add_skill 경유 = hp 라인의 최대 체력 증가 같은 즉시 효과도 실런과 같게 적용된다.
+	GameState.skills = GameState.STARTING_SKILLS.duplicate()
+	GameState.player_max_hp = 3
+	GameState.overflow_hp_bonus = 0
+	var standard_build_lv18: Array = [
+		"fire_boost", "fire_boost", "fire_boost",   # 사격 강화·속사·관통
+		"multishot", "multishot", "multishot",      # 삼연사·오연사·사거리
+		"glide", "glide", "glide",                  # 활강·삼단 점프·유도 사격
+		"hp", "hp", "hp",                           # 최대 체력 +2·피격 슬로모
+		"explosive", "explosive",                   # 폭발물·폭발물+
+		"dash_boost", "dash_boost",                 # 대시 강화·거리+
+		"barrier",                                  # 에너지 방어막
+	]
+	for pick in standard_build_lv18:
+		GameState.add_skill(str(pick))
 	GameState.player_hp = GameState.effective_max_hp()
 	GameState.rival_phase_reached = rival_phase
 	GameState.boss_phase_reached = boss_phase

@@ -77,6 +77,18 @@ const SHIELD_TOUCH_COOLDOWN: float = 0.8
 const JAMMER_RADIUS: float = 340.0   # VeilSight 마커 소등 반경 (재밍 필드 = 이 반경의 바이올렛 링)
 const JAMMER_HP: int = 3
 
+# 14-1 목표물 덮개(2026-09-10 · P1 관측 안테나·P2 제어 코어 공용). SENTINEL 과부하 배기와 같은 문법:
+# 한 창에 dome_cap까지만 피해가 박히고, 상한에 닿으면 덮개가 dome_vent초 닫혀 전부 튕긴다(폭발 포함).
+# 어떤 화력이든 창 수 × 닫힘 시간이 시간 하한 = "만렙 빌드가 몇 초 만에 녹이는 페이즈" 차단
+# (교대 실드·재접속 재스폰은 폐지 · 사용자 2026-09-10 "좁은 자리에 시야 제한+방패+포탑 = 짜증").
+# dome_dormant = 가동 전(P1 두 번째 안테나) · 열릴 때까지 전부 막힘. 시각은 Stage._RivalDome이 읽는다.
+signal dome_closed
+var dome_cap: int = 0            # 0 = 덮개 없음(일반 적)
+var dome_vent: float = 2.4       # 닫힘 시간(게임 시간 · pause 중 정지)
+var dome_t: float = 0.0          # 남은 닫힘 시간
+var dome_acc: int = 0            # 현재 창 누적 피해
+var dome_dormant: bool = false
+
 # Caller(호출병) · 직접 공격이 없는 증원 통신병(2026-08-20 사용자 제안 "호출기"). 살려두면
 # 주기적으로 안테나를 세워 증원을 부른다. 실제 스폰은 Stage.request_caller_summon 경유 ·
 # 텔레그래프 후 타이머 스폰(물리 콜백 동기 스폰 금지 규약과 동형). 플레이어가 다가오면 반대로
@@ -465,6 +477,7 @@ func _ready() -> void:
 			# VeilSight가 마커 소등 대상 재머를 값싸게 찾도록 전용 그룹에도 등록.
 			add_to_group("jammer")
 			var field := _JamField.new()
+			field.name = "JamField"   # Stage가 14-1 제어 코어에서 찢어 내기 위해 이름으로 찾는다
 			field.radius = JAMMER_RADIUS
 			field.owner_ref = self
 			field.z_index = -2   # 캐릭터 아트 뒤
@@ -828,6 +841,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if touch_cd > 0.0:
 		touch_cd -= delta
+	if dome_t > 0.0:
+		dome_t = maxf(0.0, dome_t - delta)
 	_check_first_encounter()
 	if _disguised:
 		_update_disguise()
@@ -1562,6 +1577,11 @@ func _exit_tree() -> void:
 func _check_touch_player() -> void:
 	if harmless:
 		return
+	# 14-1 목표물(관측 안테나 방출부·제어 코어)은 닿아도 다치지 않는다(2026-09-10 사용자 "P2 재머 충돌 피해
+	# 없애 달라" · 09-03엔 "포탑 탄 오인"으로 닫았으나 장치 자체에 접촉 피해가 있었다). 바짝 붙어 쏘는 게
+	# 정답인 목표물에 접촉 피해는 벌칙만 된다. 일반 맵 교란기는 기존 유지.
+	if enemy_type == EnemyType.JAMMER and has_meta("rival_node"):
+		return
 	if touch_cd > 0.0:
 		return
 	var player := _find_player()
@@ -1587,10 +1607,10 @@ func _check_touch_player() -> void:
 func take_damage(amount: int, from_dir: int = 0) -> bool:
 	if dead:
 		return false
-	# 14-1 P2 제어 노드 · 교대 실드(meta fs_dir = 실드가 향한 쪽). 막힌 쪽에서 온 탄은 무효,
-	# 주기적으로 편이 바뀐다(Stage가 플립). 폭발(from_dir 0)은 관통 = 수류탄이 정답 카드.
-	if has_meta("fs_dir") and from_dir != 0 and from_dir * int(get_meta("fs_dir")) < 0:
-		_show_block_spark(from_dir)
+	# 14-1 목표물 덮개(2026-09-10) · 닫혀 있는 동안(가동 전 · 창 상한 뒤 닫힘)은 탄·폭발 전부 튕긴다.
+	# 교대 실드(fs_dir · 편 따라 막힘)는 폐지 · 시간 창 하나로 단순화(창 수 × 닫힘 시간 = 시간 하한).
+	if dome_cap > 0 and (dome_dormant or dome_t > 0.0):
+		_show_block_spark(from_dir if from_dir != 0 else 1)
 		SfxPlayer.play_at("bullet_deflect_shield", global_position)
 		return true
 	# 방패병 · 정면(enemy.dir이 가리키는 쪽)으로 날아오는 사격은 막힘.
@@ -1629,6 +1649,19 @@ func take_damage(amount: int, from_dir: int = 0) -> bool:
 	var eff: int = amount
 	if enemy_type == EnemyType.SHIELD and from_dir == 0 and hp > 3:
 		eff += 1
+	# 덮개 창 상한 · 한 창에 dome_cap까지만 박힌다(같은 프레임의 오연사도 넘치는 발은 튕김 = 정직한 하한).
+	# 상한에 닿으면 덮개가 닫힌다(dome_vent초). 남은 체력이 상한보다 적으면 그대로 죽는다(마지막 창).
+	if dome_cap > 0:
+		eff = mini(eff, maxi(0, dome_cap - dome_acc))
+		if eff <= 0:
+			_show_block_spark(from_dir if from_dir != 0 else 1)
+			SfxPlayer.play_at("bullet_deflect_shield", global_position)
+			return true
+		dome_acc += eff
+		if dome_acc >= dome_cap and hp - eff > 0:
+			dome_acc = 0
+			dome_t = dome_vent
+			emit_signal("dome_closed")
 	# 저격수 · 조준 중(고정 포함) 피격 = 조준 취소 · "쏴서 끊는다"가 성립(2026-08-29).
 	if enemy_type == EnemyType.SNIPER and aim_line != null:
 		_clear_aim()

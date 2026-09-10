@@ -80,15 +80,21 @@ func _process(delta: float) -> void:
 		text_label.text = full_text.substr(0, revealed)
 
 # 모바일: 화면 탭이 UI Control에 먹히기 전에 받으려 _unhandled_input 대신 _input을 쓴다.
+# 소비한 입력은 반드시 set_input_as_handled(2026-09-11 · "사망 화면에서 ESC로 나가면 타이틀 메뉴가 안 눌린다").
+# 오버레이 모드에선 밑에 Stage가 살아 있다. ESC = ui_cancel이면서 pause 액션이기도 해서, 여기서 pause를 풀자마자
+# 같은 이벤트가 Stage._unhandled_input(can_process가 방금 true가 됨)에 닿아 일시정지 메뉴를 열었다 = 트리가 다시
+# pause된 채 타이틀이 로드 → 포커스만 움직이고 아무것도 안 눌리는 메뉴(known_issues 2026-09-11).
 func _input(event: InputEvent) -> void:
 	if input_lockout_t > 0.0:
 		return
 	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
 		GameState.reset()
 		get_tree().paused = false   # 오버레이 모드의 pause 해제(비오버레이에선 이미 false · 무해)
 		get_tree().change_scene_to_file.call_deferred(SceneRouter.TITLE)
 		return
 	if event.is_action_pressed("ui_skip") or event.is_action_pressed("jump") or OrientationGuard.is_tap(event):
+		get_viewport().set_input_as_handled()
 		if not done:
 			revealed = full_text.length()
 			text_label.text = full_text
