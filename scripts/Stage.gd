@@ -5810,7 +5810,7 @@ func _build_player() -> void:
 	player = CharacterBody2D.new()
 	player.set_script(load("res://scripts/Player.gd"))
 	player.collision_layer = 2
-	# 마스크 1(월드) + 8(14-1 P3 그려진 벽 · 요원과 내 탄만 막는 전용 레이어 · Stage._DrawnWall).
+	# 마스크 1(월드) + 8(14-1 P3 그려진 벽 · 요원과 내 탄만 막는 전용 레이어 · scripts/boss/DrawnWall.gd).
 	player.collision_mask = 1 | 8
 	var col := CollisionShape2D.new()
 	col.name = "Collision"
@@ -7446,8 +7446,8 @@ var _p2_first_side_attempt: int = -1   # 이번 시도에서 먼저 부순 P2 �
 # P3 후반 낙하 잔해(final_boss_rework §6-1).
 var _p3_debris_nodes: Array = []
 var _p2_turrets: Array = []          # P2 벽 포탑 [좌하, 우하] · 같은 인덱스 제어 코어가 전원을 댄다
-var _p2_links: Array = []            # 기둥→포탑 전원 케이블 시각(_P2PowerLink)
-var _p2_bulkhead_spoken: bool = false   # 승강 격벽 쓰임 힌트 1회(_RivalSweep이 세팅)
+var _p2_links: Array = []            # 기둥→포탑 전원 케이블 시각(RivalPowerLink)
+var _p2_bulkhead_spoken: bool = false   # 승강 격벽 쓰임 힌트 1회(RivalSweep이 세팅)
 var _rival_bar_layer: CanvasLayer = null   # P1·P2 페이즈 목표 바(노드 합산 HP)
 const RIVAL_P1_NODE_HP: int = 8      # P1 관측 안테나 방출부 · 기본값. 레벨 스케일은 아래 변수.
 const RIVAL_P2_NODE_HP: int = 10     # P2 제어 코어 · 기본값.
@@ -7465,192 +7465,13 @@ const RIVAL_DOME_VENT: float = 2.4
 # 켜진 쪽이 무너지면 1.4s 예고 뒤 지휘가 반대쪽으로 넘어간다(다른 자리의 기존 구조물이 켜지는 것 ·
 # "같은 자리에 다시 생기는" 재스폰이 아니다). P1 길이 = 안테나 2기 순차 + 데크 사이 이동.
 var _p1_dormant: Node = null                  # 가동 전 안테나(지휘 이양 대상)
-var _p1_dormant_ant: _RivalAntenna = null
+var _p1_dormant_ant: RivalAntenna = null
 var _rival_dome_line_shown: bool = false      # 첫 덮개 닫힘 VEIL 해설 1회
 const P1_TRICKLE_CAP: int = 5        # P1 동시 잡몹 상한 · 몰살 클러스터가 아니라 흐름 압박
 const _P1_TYPES: Array = [0, 3, 2, 0, 4, 2, 3, 0]   # patrol·bomber·drone 회전(드론=수평 관통 사선 밖)
 
 func _rival_boss_active() -> bool:
 	return bool(_map_data.get("rival_boss", false))
-
-# 관측 안테나(final_boss_rework §2.2) · P1 목표물의 격 상향: 44px 재머 장치 → ~200px 타워.
-# 재머(enemy type 5)는 로직 코어(피격 대상·재밍 그늘)로 남고, 이 노드는 그 자리의 타워 비주얼
-# + 붕괴 연출(접시 낙하 + 필드 파문 + 빔 소멸). small = P2 중계 안테나(소형 변형).
-class _RivalAntenna extends Node2D:
-	var small: bool = false
-	# 가동 상태(2026-09-10 순차 가동) · false = 대기(빔 없음 · 접시 정지 · 마스트 어둡게). power_on()으로
-	# 1.2s에 걸쳐 켜진다(빔이 자라고 접시가 돌기 시작 · "지휘가 넘어왔다"가 그림으로 읽히게).
-	var powered: bool = true
-	var _boot_t: float = 1.0
-	var _spin: float = 0.0
-	var _t: float = 0.0
-	var _collapsed: bool = false
-	var _col_t: float = 0.0
-	var _jolt_t: float = 0.0   # 피격 흔들림(타격감 · 사용자 2026-08-17 "맞는지 모르겠다")
-
-	func _ready() -> void:
-		z_index = 1   # 재머 장치(적, z 2+)보다 뒤 · 배경 구조물
-
-	func collapse() -> void:
-		if _collapsed:
-			return
-		_collapsed = true
-		_col_t = 0.0
-
-	func power_on() -> void:
-		if powered:
-			return
-		powered = true
-		_boot_t = 0.0
-
-	func jolt() -> void:
-		_jolt_t = 0.22
-
-	func _power_k() -> float:
-		return (_boot_t if powered else 0.0)
-
-	func _process(delta: float) -> void:
-		_t += delta
-		_jolt_t = maxf(0.0, _jolt_t - delta)
-		if powered and _boot_t < 1.0:
-			_boot_t = minf(1.0, _boot_t + delta / 1.2)
-		if _collapsed:
-			_col_t += delta
-			_spin += delta * 0.3 + delta * 4.0
-		else:
-			_spin += delta * 2.2 * _power_k()
-		queue_redraw()
-
-	func _draw() -> void:
-		# 피격 흔들림 · 마스트가 잠깐 떨린다(연속 감쇠 · 점멸 아님).
-		if _jolt_t > 0.0:
-			draw_set_transform(Vector2(sin(_t * 70.0) * 4.0 * (_jolt_t / 0.22), 0.0), 0.0, Vector2.ONE)
-		var h: float = 110.0 if small else 200.0
-		var pw: float = _power_k()
-		var alive: float = 1.0 if not _collapsed else maxf(0.0, 1.0 - _col_t / 0.9)
-		# 마스트 + 리브 · 붕괴 후에도 잔해로 남는다(전장의 흔적). 대기 중엔 윤곽이 어둡다.
-		var mast := Color(0.15, 0.12, 0.20) if not _collapsed else Color(0.10, 0.09, 0.13)
-		draw_rect(Rect2(Vector2(-7.0, -h), Vector2(14.0, h)), mast)
-		draw_rect(Rect2(Vector2(-7.0, -h), Vector2(14.0, h)), Color(0.45, 0.32, 0.62, 0.20 + 0.50 * alive * (0.3 + 0.7 * pw)), false, 2.0)
-		for i in 3:
-			var ry: float = -h * (0.30 + 0.25 * float(i))
-			draw_rect(Rect2(Vector2(-20.0, ry), Vector2(40.0, 5.0)), mast.lightened(0.06))
-		# 라이벌 광선 · 접시에서 하늘로 뻗는 바이올렛 빔(가동 중에만, 완만 맥동 · 켜지는 동안 위로 자란다).
-		if not _collapsed and pw > 0.0:
-			var ba: float = (0.22 + 0.08 * sin(_t * 1.7)) * pw
-			var top: float = -h - 14.0 - 606.0 * pw
-			draw_line(Vector2(0.0, -h - 14.0), Vector2(0.0, top), Color(0.72, 0.42, 1.0, ba), 5.0)
-			draw_line(Vector2(0.0, -h - 14.0), Vector2(0.0, top), Color(0.90, 0.72, 1.0, ba + 0.10 * pw), 2.0)
-		# 회전 접시(상단) · 대기 중엔 멎어 있고 어둡다 · 붕괴 시 낙하하며 사라진다.
-		if _col_t < 1.2:
-			var dish_y: float = -h - 12.0 + (_col_t * _col_t * 320.0 if _collapsed else 0.0)
-			var da: float = 1.0 if not _collapsed else maxf(0.0, 1.0 - _col_t / 1.1)
-			da *= 0.35 + 0.65 * pw
-			draw_set_transform(Vector2(0.0, dish_y), _spin, Vector2(1.0, 0.45))
-			draw_arc(Vector2.ZERO, 26.0 if not small else 18.0, 0.0, TAU, 24, Color(0.72, 0.42, 1.0, 0.85 * da), 3.0, true)
-			draw_arc(Vector2.ZERO, 15.0 if not small else 10.0, 0.0, TAU, 18, Color(0.88, 0.70, 1.0, 0.6 * da), 2.0, true)
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		# 기부 필드 링 · 방출부(재머 장치) 주변 완만 맥동(가동 중에만).
-		if not _collapsed and pw > 0.0:
-			var fa: float = (0.30 + 0.12 * sin(_t * 2.1)) * pw
-			draw_arc(Vector2(0.0, -16.0), 36.0, 0.0, TAU, 28, Color(0.72, 0.42, 1.0, fa), 2.0, true)
-		# 붕괴 파문 · 필드가 터지며 걷힌다.
-		if _collapsed and _col_t < 0.8:
-			var k: float = _col_t / 0.8
-			draw_arc(Vector2(0.0, -h * 0.4), 40.0 + 150.0 * k, 0.0, TAU, 36, Color(0.85, 0.60, 1.0, 0.55 * (1.0 - k)), 3.0, true)
-
-# P2 제어 코어 · 낮은 돔 소켓(수평 실루엣). P1 관측 안테나(수직 마스트)와 실루엣 어휘를
-# 일부러 바꾼다(known_issues "수직 기둥" 규칙 · "P2가 P1과 별 차이 없다" 사용자 2026-08-17).
-class _P2CoreSocket extends Node2D:
-	var _t: float = 0.0
-	var _collapsed: bool = false
-	var _col_t: float = 0.0
-	var _jolt_t: float = 0.0   # 피격 흔들림(타격감)
-
-	func collapse() -> void:
-		_collapsed = true
-
-	func jolt() -> void:
-		_jolt_t = 0.22
-
-	func _ready() -> void:
-		z_index = -1   # 노드(장치) 뒤에 깔리는 소켓
-
-	func _process(delta: float) -> void:
-		_t += delta
-		_jolt_t = maxf(0.0, _jolt_t - delta)
-		if _collapsed:
-			_col_t += delta
-		queue_redraw()
-
-	func _draw() -> void:
-		if _jolt_t > 0.0:
-			draw_set_transform(Vector2(sin(_t * 70.0) * 3.0 * (_jolt_t / 0.22), 0.0), 0.0, Vector2.ONE)
-		var alive: float = 0.0 if _collapsed else 1.0
-		# 바닥 소켓 플레이트 + 좌우 수평 핀 · 발판에 박힌 낮은 구조.
-		var plate := Color(0.15, 0.12, 0.20) if not _collapsed else Color(0.10, 0.09, 0.13)
-		draw_rect(Rect2(Vector2(-46.0, -10.0), Vector2(92.0, 10.0)), plate)
-		draw_rect(Rect2(Vector2(-46.0, -10.0), Vector2(92.0, 10.0)), Color(0.45, 0.32, 0.62, 0.35 + 0.35 * alive), false, 2.0)
-		for sx in [-64.0, 50.0]:
-			draw_rect(Rect2(Vector2(float(sx), -7.0), Vector2(14.0, 5.0)), plate.lightened(0.08))
-		# 낮은 돔 쉘 · 붕괴 시 주저앉으며 사라진다.
-		var dome_a: float = 1.0 if not _collapsed else maxf(0.0, 1.0 - _col_t / 1.1)
-		var squash: float = 1.0
-		if _collapsed:
-			squash = 1.0 - (minf(_col_t, 0.8) / 0.8) * 0.55
-		draw_set_transform(Vector2(0.0, -10.0), 0.0, Vector2(1.0, squash))
-		draw_arc(Vector2.ZERO, 34.0, PI, TAU, 22, Color(0.22, 0.17, 0.30, dome_a), 5.0, true)
-		draw_arc(Vector2.ZERO, 24.0, PI, TAU, 18, Color(0.45, 0.32, 0.62, (0.5 + 0.2 * alive) * dome_a), 2.0, true)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		# 코어 구체 · 완만 맥동(±5% 안팎, 광과민 기준).
-		if not _collapsed:
-			var pulse: float = 0.75 + 0.05 * sin(_t * 2.0)
-			draw_circle(Vector2(0.0, -22.0), 9.0, Color(0.72, 0.42, 1.0, pulse))
-			draw_circle(Vector2(0.0, -22.0), 4.5, Color(0.92, 0.78, 1.0, pulse))
-		# 붕괴 파문.
-		if _collapsed and _col_t < 0.8:
-			var k: float = _col_t / 0.8
-			draw_arc(Vector2(0.0, -18.0), 26.0 + 110.0 * k, 0.0, TAU, 30, Color(0.85, 0.60, 1.0, 0.55 * (1.0 - k)), 3.0, true)
-
-# 목표 노드 피격 피드백 · 미니 HP 바 + 피격 플래시·파문 + 프롭 흔들림 콜백
-# (사용자 2026-08-17 "맞고 있다는 타격감이 없어 부숴야 하는지도, 부숴지고 있는지도
-# 모르겠다"). hp를 폴링해 감소 순간을 잡는다(시그널 불요 · 노드 사망 시 자체 정리).
-class _NodeHpPip extends Node2D:
-	var target: Node = null
-	var max_hp: int = 10
-	var jolt_cb: Callable = Callable()
-	var _last_hp: int = -1
-	var _flash_t: float = 0.0
-
-	func _ready() -> void:
-		z_index = 6
-
-	func _physics_process(delta: float) -> void:
-		if target == null or not is_instance_valid(target) or bool(target.get("dead")):
-			queue_free()
-			return
-		global_position = (target as Node2D).global_position + Vector2(0.0, -66.0)
-		var hp: int = int(target.get("hp"))
-		if _last_hp >= 0 and hp < _last_hp:
-			_flash_t = 0.22
-			if jolt_cb.is_valid():
-				jolt_cb.call()
-		_last_hp = hp
-		_flash_t = maxf(0.0, _flash_t - delta)
-		queue_redraw()
-
-	func _draw() -> void:
-		if _last_hp < 0:
-			return
-		var w: float = 56.0
-		var ratio: float = clampf(float(_last_hp) / maxf(1.0, float(max_hp)), 0.0, 1.0)
-		draw_rect(Rect2(Vector2(-w * 0.5 - 1.0, -4.0), Vector2(w + 2.0, 8.0)), Color(0.0, 0.0, 0.0, 0.6))
-		var fill_col := Color(1.0, 1.0, 1.0) if _flash_t > 0.0 else Color(0.85, 0.55, 1.0)
-		draw_rect(Rect2(Vector2(-w * 0.5, -3.0), Vector2(w * ratio, 6.0)), fill_col)
-		# 피격 파문 링 · 장치 쪽으로 퍼진다(맞았다는 즉각 신호).
-		if _flash_t > 0.0:
-			var k: float = 1.0 - _flash_t / 0.22
-			draw_arc(Vector2(0.0, 40.0), 12.0 + 26.0 * k, 0.0, TAU, 20, Color(1.0, 0.85, 1.0, 0.7 * (1.0 - k)), 2.5, true)
 
 func _init_rival_boss() -> void:
 	_rival_fx_layer = CanvasLayer.new()
@@ -7698,7 +7519,7 @@ func _init_rival_boss() -> void:
 		var is_active: bool = i == active_idx or anchors.size() == 1
 		e.set_meta("rival_node", true)
 		e.set("hp", _rival_node_hp_p1)
-		var ant := _RivalAntenna.new()
+		var ant := RivalAntenna.new()
 		ant.position = (e as Node2D).global_position + Vector2(0.0, 30.0)
 		ant.powered = is_active
 		add_child(ant)
@@ -7729,8 +7550,8 @@ func _init_rival_boss() -> void:
 	get_tree().create_timer(1.0, false).timeout.connect(_rival_intro_cutscene)
 
 # 목표물 미니 HP 바 + 안테나 흔들림 콜백(타격감).
-func _p1_attach_pip(e: Node, ant: _RivalAntenna) -> void:
-	var pip := _NodeHpPip.new()
+func _p1_attach_pip(e: Node, ant: RivalAntenna) -> void:
+	var pip := RivalNodeHpPip.new()
 	pip.target = e
 	pip.max_hp = _rival_node_hp_p1
 	pip.jolt_cb = Callable(ant, "jolt")
@@ -7740,7 +7561,7 @@ func _p1_attach_pip(e: Node, ant: _RivalAntenna) -> void:
 func _rival_dome_cap(hp_max: int) -> int:
 	return maxi(4, ceili(float(hp_max) / 5.0))
 
-# 목표물(재머 로직) 덮개 장착 · Enemy.dome_* + 시각(_RivalDome) + 첫 닫힘 VEIL 해설 1회.
+# 목표물(재머 로직) 덮개 장착 · Enemy.dome_* + 시각(RivalDome) + 첫 닫힘 VEIL 해설 1회.
 # strip_jam = 제어 코어(P2)에서 재밍 그늘(링·마커 소등·시야 붕괴 비네트)을 떼어 낸다 · 제어 코어는
 # 교란기가 아니고, 좁은 발판에서 코어 옆에 서는 순간 시야가 무너지던 것이 "재머용 시야 제한" 반려의 실체.
 func _rival_arm_dome(e: Node, hp_max: int, dormant: bool, strip_jam: bool) -> void:
@@ -7752,7 +7573,7 @@ func _rival_arm_dome(e: Node, hp_max: int, dormant: bool, strip_jam: bool) -> vo
 		var jf := e.get_node_or_null("JamField")
 		if jf != null:
 			jf.queue_free()
-	var dome := _RivalDome.new()
+	var dome := RivalDome.new()
 	e.add_child(dome)
 	e.connect("dome_closed", _on_rival_dome_closed)
 
@@ -8048,7 +7869,7 @@ func _start_rival_p2() -> void:
 	get_tree().create_timer(1.1, false).timeout.connect(_p2_spawn_nodes)
 	# 스윕 + 이동 격벽 · 바이올렛 소거 벽이 방을 훑고, 세이프존(격벽)이 매 사이클 옮겨 다닌다
 	# (§7.2 "격벽 이동·안전지대가 옮겨 다님"의 구현).
-	var sweep := _RivalSweep.new()
+	var sweep := RivalSweep.new()
 	sweep.host = self   # 첫 격벽 상승 힌트 1회(_p2_bulkhead_spoken)
 	# 다회차 기억 변주 · P2 스윕 · 첫 스윕이 "지난 격파에서 먼저 부순 쪽"에서 들어온다
 	# (그 쪽을 기억하고 먼저 손봤다는 대사와 기계적으로 일치). cycle 시드는 격벽 조합·층
@@ -8078,7 +7899,7 @@ func _p2_spawn_nodes() -> void:
 		_rival_arm_dome(node, _rival_node_hp_p2, false, true)
 		# 제어 코어 소켓 비주얼 · P1 안테나(수직)와 어휘를 바꾼 낮은 돔(2026-08-17,
 		# "P2가 P1과 별 차이 없다 + 그놈의 기둥" 반영. 이전: 소형 안테나 마스트 재사용).
-		var sock := _P2CoreSocket.new()
+		var sock := RivalCoreSocket.new()
 		sock.position = (node as Node2D).global_position + Vector2(0.0, 30.0)
 		add_child(sock)
 		_rival_p2_props.append(sock)
@@ -8086,7 +7907,7 @@ func _p2_spawn_nodes() -> void:
 			if is_instance_valid(sock):
 				sock.collapse())
 		# 피격 피드백 · 미니 HP 바 + 소켓 흔들림(타격감 · P1과 동형).
-		var pip2 := _NodeHpPip.new()
+		var pip2 := RivalNodeHpPip.new()
 		pip2.target = node
 		pip2.max_hp = _rival_node_hp_p2
 		pip2.jolt_cb = Callable(sock, "jolt")
@@ -8096,7 +7917,7 @@ func _p2_spawn_nodes() -> void:
 		# 전원을 댄다. 케이블 시각 + 격파 시 그쪽 포탑 정지(_on_p2_node_down).
 		node.killed.connect(_on_p2_node_down.bind(side))
 		if side < _p2_turrets.size() and _p2_turrets[side] is Node2D:
-			var link := _P2PowerLink.new()
+			var link := RivalPowerLink.new()
 			# 경유점: 노드 소켓 → 수직 강하 → 바닥 덕트(사선 아래) → 포탑 뒤 벽면 수직 런
 			# (배선 리워크 2026-09-03 · 사선 높이의 대각 케이블 폐지, 사유는 클래스 주석).
 			var npos: Vector2 = (node as Node2D).global_position
@@ -8169,141 +7990,6 @@ func _on_p2_node_down(_pos: Vector2, side: int) -> void:
 			tw.tween_property(trap, "modulate", Color(0.4, 0.42, 0.5, 0.75), 0.5)
 			SfxPlayer.play_at("plate_step_inactive", (trap as Node2D).global_position)
 
-# P2 전원 배선 · 노드→바닥 덕트→벽면 런으로 포탑까지 잇는 바이올렛 라인 + 흐르는 전류 펄스.
-# power_off로 소등.
-class _P2PowerLink extends Node2D:
-	# 배선 리워크(15차 판정 부속 · 2026-09-03): 종전엔 노드→포탑을 처진 대각 케이블 하나로 이어
-	# 케이블 끝이 포탑 발사 높이(사선)에 겹쳤다. 그 높이에서 날아온 포탑 탄 피격이 "회선에 닿아
-	# 맞았다"로 읽히는 오인(회선 자체는 판정 없는 시각 전용)과, 포탑이 제 회선을 관통해 쏘는
-	# 배치 모순의 공통 원인. 이제 노드에서 수직 강하 → 바닥 덕트 → 포탑 뒤 벽면 수직 런으로
-	# 둘러 사선 높이를 비운다(경유점은 호출자가 계산).
-	var pts: PackedVector2Array = PackedVector2Array()   # 전역 경유점 · 노드→바닥→벽→포탑 순
-	var _t: float = 0.0
-	var _off: bool = false
-	var _off_t: float = 0.0
-
-	func power_off() -> void:
-		_off = true
-
-	func _ready() -> void:
-		z_index = 1
-
-	func _process(delta: float) -> void:
-		_t += delta
-		if _off:
-			_off_t += delta
-			if _off_t > 0.6:
-				queue_free()
-				return
-		queue_redraw()
-
-	func _draw() -> void:
-		if pts.size() < 2:
-			return
-		var a: float = 0.55
-		if _off:
-			a *= maxf(0.0, 1.0 - _off_t / 0.6)
-		var col := Color(0.72, 0.42, 1.0, a)
-		var local_pts := PackedVector2Array()
-		for p in pts:
-			local_pts.append(to_local(p))
-		draw_polyline(local_pts, col, 2.0, true)
-		# 모서리 정션 점 · 직선 런들이 "설치된 배선"으로 읽히게(케이블이 아니라 덕트 문법).
-		for i in range(1, local_pts.size() - 1):
-			draw_circle(local_pts[i], 3.0, Color(col.r, col.g, col.b, a * 0.9))
-		if not _off:
-			# 전류 펄스 · 노드에서 포탑 쪽으로 경유점을 따라 흐른다(전원 방향, ~240px/s).
-			var total: float = 0.0
-			for i in range(pts.size() - 1):
-				total += pts[i].distance_to(pts[i + 1])
-			if total <= 0.0:
-				return
-			var dist: float = fmod(_t * 240.0, total)
-			for i in range(pts.size() - 1):
-				var seg_len: float = pts[i].distance_to(pts[i + 1])
-				if dist <= seg_len:
-					var pp: Vector2 = pts[i].lerp(pts[i + 1], dist / maxf(seg_len, 0.001))
-					draw_circle(to_local(pp), 3.5, Color(0.9, 0.7, 1.0, minf(1.0, a + 0.35)))
-					break
-				dist -= seg_len
-
-# 목표물 덮개 시각(2026-09-10 · 구 _FlipShieldArc 교대 실드 표시를 대체. "보스가 공격을 안 받아"
-# 반려(2026-08-13)의 교훈은 유지: 막힘은 면이 있는 쉘로, 열림은 따뜻한 노출 글로우로, 전이는 스냅으로) · Enemy(부모)의 dome_dormant/dome_t를 읽어 닫힘·열림을 그린다.
-# 닫힘 = 장치 위 보라 반구 쉘(면 + 테두리 + 면 분할선) · 대기(dormant) = 더 어둡고 맥동 없음 ·
-# 열림 = 쉘이 0.25s에 걸쳐 걷히고 노출 코어 글로우(금색)만 남는다. 닫히는 순간 밝은 스냅 링 1회.
-class _RivalDome extends Node2D:
-	var _t: float = 0.0
-	var _shown: float = 0.0      # 0 열림 ~ 1 닫힘(전이 보간)
-	var _was_closed: bool = false
-	var _snap_t: float = 0.0
-	func _ready() -> void:
-		z_index = 3
-	func _closed_now() -> bool:
-		var p := get_parent()
-		if p == null:
-			return false
-		return bool(p.get("dome_dormant")) or float(p.get("dome_t")) > 0.0
-	func _process(delta: float) -> void:
-		_t += delta
-		var closed: bool = _closed_now()
-		if closed and not _was_closed:
-			_snap_t = 0.3
-		_was_closed = closed
-		_shown = move_toward(_shown, 1.0 if closed else 0.0, delta / 0.25)
-		_snap_t = maxf(0.0, _snap_t - delta)
-		queue_redraw()
-	func _draw() -> void:
-		var p := get_parent()
-		if p == null or bool(p.get("dead")):
-			return
-		var c := Vector2(0.0, -22.0)
-		var dormant: bool = bool(p.get("dome_dormant"))
-		if _shown > 0.01:
-			var k: float = _shown
-			var pulse: float = 0.0 if dormant else 0.06 * sin(_t * 2.4)
-			var body_a: float = (0.30 if dormant else 0.36 + pulse) * k
-			var rim_a: float = (0.55 if dormant else 0.85) * k
-			var col := Color(0.58, 0.34, 0.82) if dormant else Color(0.72, 0.42, 1.0)
-			# 반구 쉘(위쪽 180° + 바닥 살짝) · 면으로 보이게 두꺼운 호 + 얇은 테두리.
-			draw_arc(c, 36.0, PI - 0.25, TAU + 0.25, 26, Color(col.r, col.g, col.b, body_a), 16.0, true)
-			draw_arc(c, 45.0, PI - 0.25, TAU + 0.25, 26, Color(col.r, col.g, col.b, rim_a), 3.0, true)
-			# 면 분할선 3개 · "껍데기"임이 읽히게(매끈한 구체가 아니라 덮개).
-			for i in 3:
-				var a: float = PI + (float(i) + 1.0) * PI / 4.0
-				draw_line(c + Vector2(cos(a), sin(a)) * 28.0, c + Vector2(cos(a), sin(a)) * 44.0, Color(col.r, col.g, col.b, rim_a * 0.6), 1.5)
-			# 받침 띠 · 덮개가 장치에 얹힌 자리.
-			draw_line(c + Vector2(-46.0, 2.0), c + Vector2(46.0, 2.0), Color(col.r, col.g, col.b, rim_a * 0.7), 3.0)
-		if _shown < 0.99:
-			# 열림 · 노출 코어 글로우(금색 = VEIL 시안/라이벌 바이올렛과 구별 · 완만한 호흡).
-			var oa: float = (0.38 + 0.16 * sin(_t * 2.6)) * (1.0 - _shown)
-			draw_arc(c, 34.0, PI + 0.3, TAU - 0.3, 18, Color(1.0, 0.86, 0.55, oa), 3.0, true)
-		if _snap_t > 0.0:
-			var sk: float = _snap_t / 0.3
-			draw_arc(c, 48.0 + 10.0 * (1.0 - sk), PI - 0.3, TAU + 0.3, 26, Color(0.95, 0.80, 1.0, 0.7 * sk), 5.0, true)
-
-# P1·P2 페이즈 목표 바 · rival_node(재밍 기둥/제어 노드) 합산 HP를 상단 보스 바 문법으로.
-# 이름 라벨은 "?"(화자 불명 문법 공유). 페이즈가 넘어가면 바가 다시 차오른다(보스 페이즈 문법).
-class _RivalNodeBarUpdater extends Node:
-	var host: Node = null
-	var fill: ColorRect = null
-	func _process(_delta: float) -> void:
-		if host == null or fill == null or not is_instance_valid(host):
-			return
-		var tree := get_tree()
-		if tree == null:
-			return
-		var phase: int = int(host.get("_rival_phase"))
-		# 노드 HP가 레벨 스케일이라 바 최대치도 호스트 값에서 읽는다(하드코딩 시 바가 안 참).
-		var per_node: int = int(host.get("_rival_node_hp_p1")) if phase == 0 else int(host.get("_rival_node_hp_p2"))
-		var max_hp: float = 2.0 * float(per_node)
-		var total: float = 0.0
-		for e in tree.get_nodes_in_group("enemy"):
-			var n := e as Node
-			if n.has_meta("rival_node") and is_instance_valid(n) \
-					and not n.is_queued_for_deletion() and not bool(n.get("dead")):
-				total += maxf(0.0, float(n.get("hp")))
-		fill.size.x = 400.0 * clampf(total / max_hp, 0.0, 1.0)
-
 func _build_rival_node_bar() -> void:
 	_rival_bar_layer = CanvasLayer.new()
 	_rival_bar_layer.layer = 21
@@ -8329,218 +8015,10 @@ func _build_rival_node_bar() -> void:
 	fill.position = Vector2(440.0, 84.0)
 	fill.size = Vector2(400.0, 8.0)
 	holder.add_child(fill)
-	var upd := _RivalNodeBarUpdater.new()
+	var upd := RivalNodeBarUpdater.new()
 	upd.host = self
 	upd.fill = fill
 	_rival_bar_layer.add_child(upd)
-
-# P2 스윕 · 바이올렛 소거 벽이 좌우로 방을 훑는다. 리워크(§2.3) **층별 교대**: 사이클마다
-# 하층 밴드(지상, y>1100)와 상층 밴드(중층+데크, y<=1100)를 번갈아 훑는다.
-# 세이프 = 다른 층으로 옮기거나(수직 회피), 하층 스윕은 올라온 격벽 뒤(x밴드)도 세이프.
-# 격벽 슬롯 4개 중 2개가 매 사이클 다른 자리에 올라온다 · 안전지대가 옮겨 다닌다.
-# P2 승강 격벽 · 시각 전용이던 보라 기둥의 실물화(사용자 2026-08-17 "총알을 막는 것도,
-# 밟을 수 있는 것도 아닌데 왜 시야만 가리냐"). 솔리드 = 포탑/플레이어 탄 차단 + 밟고
-# 올라설 수 있음 + 하층 소거 벽의 엄폐. 올라올 때 위에 서 있으면 리프트처럼 들어올린다
-# (MovingPlatform과 동형: AnimatableBody 직접 이동·sync_to_physics 끔). 렌더는 플레이어
-# 뒤(z -1 절대)라 시야를 가리지 않고, 수납분은 지면 아래로 클리핑해 그린다.
-class _SweepBulkhead extends AnimatableBody2D:
-	const BW: float = 52.0
-	const BH: float = 190.0
-	var ground_y: float = 1220.0
-	var raised: bool = false
-	var _k: float = 0.0        # 0 = 수납(바닥 아래) / 1 = 완전 상승
-	var _t: float = 0.0        # 상승 상태 장식 애니(에너지 펄스·캡 라이트, 완만)
-
-	func _ready() -> void:
-		sync_to_physics = false
-		collision_layer = 1    # 월드 · 플레이어 착지 + 양측 탄 차단
-		collision_mask = 0
-		z_as_relative = false
-		z_index = -1
-		var col := CollisionShape2D.new()
-		var shape := RectangleShape2D.new()
-		shape.size = Vector2(BW, BH)
-		col.shape = shape
-		add_child(col)
-		_apply()
-
-	func set_raised(r: bool) -> void:
-		raised = r
-
-	func _physics_process(delta: float) -> void:
-		_t += delta
-		var target: float = 1.0 if raised else 0.0
-		if absf(_k - target) > 0.0001:
-			_k = move_toward(_k, target, delta / 0.7)
-			_apply()
-		if _k > 0.0:
-			queue_redraw()
-
-	func _apply() -> void:
-		# 본체 중심 y · 수납 시 바닥 아래 완전 은닉(+6px 여유), 상승 시 바닥 위로 전부.
-		position.y = ground_y + BH * 0.5 + 6.0 - (BH + 6.0) * _k
-
-	func _draw() -> void:
-		# 바닥 위로 나온 부분만 그린다(수납분이 지면 아래 배경 위로 비치지 않게).
-		# 폴리시(2026-08-17 "투박하다"): 그라디언트 강판 + 패널 이음새 + 좌우 엣지 라이트 +
-		# 중앙 에너지 심(위로 흐르는 펄스) + 베벨 캡. 전부 완만/연속(광과민 기준).
-		var top_local: float = -BH * 0.5
-		var cut: float = ground_y - position.y   # 지면의 로컬 y
-		var vis_h: float = minf(BH, maxf(0.0, cut - top_local))
-		if vis_h <= 1.0:
-			return
-		var hw: float = BW * 0.5
-		var bot: float = top_local + vis_h
-		# 몸체 · 상단이 살짝 밝은 강판 그라디언트(정점 색 보간).
-		var kk: float = vis_h / BH
-		var c_top := Color(0.27, 0.23, 0.38)
-		var c_bot := c_top.lerp(Color(0.12, 0.10, 0.17), kk)
-		draw_polygon(
-			PackedVector2Array([Vector2(-hw, top_local), Vector2(hw, top_local), Vector2(hw, bot), Vector2(-hw, bot)]),
-			PackedColorArray([c_top, c_top, c_bot, c_bot]))
-		# 패널 이음새 · 어두운 골 + 아래 1px 하이라이트(강판 분절감).
-		for seam_k in [0.33, 0.66]:
-			var sy: float = top_local + BH * float(seam_k)
-			if sy > top_local + 3.0 and sy < bot - 3.0:
-				draw_rect(Rect2(Vector2(-hw + 3.0, sy), Vector2(BW - 6.0, 2.0)), Color(0.07, 0.06, 0.11, 0.9))
-				draw_rect(Rect2(Vector2(-hw + 3.0, sy + 2.0), Vector2(BW - 6.0, 1.0)), Color(0.55, 0.42, 0.75, 0.25))
-		# 좌우 엣지 라이트 · 은은한 글로우 + 얇은 밝은 선.
-		for ex in [-hw, hw - 2.0]:
-			draw_rect(Rect2(Vector2(float(ex) - 1.0, top_local), Vector2(4.0, vis_h)), Color(0.62, 0.40, 0.95, 0.16))
-			draw_rect(Rect2(Vector2(float(ex), top_local), Vector2(2.0, vis_h)), Color(0.80, 0.58, 1.0, 0.55))
-		# 중앙 에너지 심 · 위로 흐르는 펄스 점(동력이 올라오는 물건이라는 시각 언어).
-		draw_rect(Rect2(Vector2(-1.0, top_local + 4.0), Vector2(2.0, maxf(0.0, vis_h - 8.0))), Color(0.72, 0.42, 1.0, 0.20))
-		if _k > 0.95 and vis_h > 30.0:
-			var pk: float = 1.0 - fmod(_t * 0.45, 1.0)
-			var py: float = top_local + 8.0 + (vis_h - 16.0) * pk
-			draw_circle(Vector2(0.0, py), 2.6, Color(0.90, 0.75, 1.0, 0.8))
-		# 상단 베벨 캡 + 라이트 스트립(완만 맥동 ±5%).
-		var cap_a: float = 0.85 + 0.05 * sin(_t * 1.8)
-		draw_rect(Rect2(Vector2(-hw - 5.0, top_local - 8.0), Vector2(BW + 10.0, 8.0)), Color(0.34, 0.28, 0.48))
-		draw_rect(Rect2(Vector2(-hw - 5.0, top_local - 8.0), Vector2(BW + 10.0, 2.0)), Color(0.62, 0.50, 0.85, 0.8))
-		draw_rect(Rect2(Vector2(-hw + 2.0, top_local - 6.0), Vector2(BW - 4.0, 3.0)), Color(0.85, 0.65, 1.0, cap_a * 0.55))
-
-class _RivalSweep extends Node2D:
-	const SLOTS: Array = [350.0, 950.0, 1450.0, 2050.0]
-	const W: float = 2400.0
-	const H: float = 1300.0
-	const GROUND: float = 1220.0
-	const BAND_SPLIT: float = 1100.0   # 하층/상층 밴드 경계
-	var host: Node = null              # Stage · 첫 격벽 상승 시 VEIL 힌트 1회용
-	var phase: String = "rest"
-	var t: float = 0.0
-	var wall_x: float = -100.0
-	var from_left: bool = true
-	var low_band: bool = true          # 이번 사이클이 하층 스윕인가(사이클마다 교대)
-	var active: Array = [0, 2]
-	var cycle: int = 0
-	var bulkheads: Array = []
-	func _ready() -> void:
-		z_index = 3
-		# 승강 격벽 4기 · 슬롯마다 실물 배치(수납 상태로 시작).
-		for x in SLOTS:
-			var b := _SweepBulkhead.new()
-			b.ground_y = GROUND
-			b.position = Vector2(float(x), GROUND)
-			add_child(b)
-			bulkheads.append(b)
-	func _physics_process(delta: float) -> void:
-		t += delta
-		match phase:
-			"rest":
-				if t > 2.6:
-					phase = "rise"
-					t = 0.0
-					cycle += 1
-					low_band = cycle % 2 == 1
-					active = [cycle % 4, (cycle + 2) % 4]
-					for i in bulkheads.size():
-						(bulkheads[i] as _SweepBulkhead).set_raised(low_band and (i in active))
-					SfxPlayer.play("drop_platform_descend", -4.0)
-					# 첫 하층 사이클에 격벽의 쓰임을 한 번만 말로(실물 상호작용 3종 고지).
-					# 단어는 화면에 보이는 것의 일상어만("격벽·소거" 조어 반려, 사용자 2026-08-17).
-					if low_band and host != null and is_instance_valid(host) \
-							and not bool(host.get("_p2_bulkhead_spoken")):
-						host.set("_p2_bulkhead_spoken", true)
-						host.call("_show_veil_subtitle", "바닥에서 올라온 벽 뒤에 서면 훑고 지나가는 보랏빛을 피합니다. 밟고 올라서도 되고, 총알도 막아 줘요.", 4.0)
-			"rise":
-				if t > 0.9:
-					phase = "warn"
-					t = 0.0
-					from_left = not from_left
-					SfxPlayer.play("enemy_sniper_charge", -4.0)
-			"warn":
-				if t > 1.0:
-					phase = "sweep"
-					t = 0.0
-					wall_x = -80.0 if from_left else W + 80.0
-			"sweep":
-				wall_x += 1050.0 * delta * (1.0 if from_left else -1.0)
-				_check_player()
-				if wall_x < -100.0 or wall_x > W + 100.0:
-					phase = "rest"
-					t = 0.0
-		queue_redraw()
-	func _band_top() -> float:
-		return BAND_SPLIT if low_band else 0.0
-	func _band_bot() -> float:
-		return H if low_band else BAND_SPLIT
-	func _check_player() -> void:
-		var tree := get_tree()
-		if tree == null:
-			return
-		var arr := tree.get_nodes_in_group("player")
-		if arr.size() == 0:
-			return
-		var p := arr[0] as Node2D
-		var py: float = p.global_position.y
-		# 밴드 밖(다른 층) = 세이프 · 층별 교대의 핵심 회피.
-		if py < _band_top() or py > _band_bot():
-			return
-		if absf(p.global_position.x - wall_x) > 34.0:
-			return
-		# 하층 스윕은 격벽 뒤도 세이프(격벽은 지상 슬롯에만 있다).
-		if low_band:
-			for idx in active:
-				if absf(p.global_position.x - float(SLOTS[idx])) < 52.0:
-					return
-		if p.has_method("take_hit"):
-			p.take_hit(1)
-	func _draw() -> void:
-		# 격벽 슬롯 바닥 소켓(상시) · 격벽 본체는 _SweepBulkhead(실물)가 자체 렌더.
-		# 소켓 폴리시: 베벨 플레이트 + 상승 중엔 슬릿 발광(어느 슬롯이 살아있는지 읽힘).
-		for i in SLOTS.size():
-			var x: float = float(SLOTS[i])
-			draw_rect(Rect2(Vector2(x - 34.0, GROUND - 4.0), Vector2(68.0, 6.0)), Color(0.35, 0.30, 0.45, 0.7), true)
-			draw_rect(Rect2(Vector2(x - 34.0, GROUND - 4.0), Vector2(68.0, 2.0)), Color(0.58, 0.48, 0.78, 0.5), true)
-			if i < bulkheads.size() and bulkheads[i] != null and is_instance_valid(bulkheads[i]) \
-					and float((bulkheads[i] as Node).get("_k")) > 0.02:
-				draw_rect(Rect2(Vector2(x - 28.0, GROUND - 3.0), Vector2(56.0, 3.0)), Color(0.85, 0.62, 1.0, 0.55), true)
-		# 경고 · 진입 방향 가장자리 광 + 이번 밴드 표시(어느 층을 훑는지 미리 보인다).
-		if phase == "warn":
-			var wx: float = 40.0 if from_left else W - 120.0
-			var wa: float = 0.25 + 0.12 * sin(t * 9.0)
-			draw_rect(Rect2(Vector2(wx - 40.0, _band_top()), Vector2(80.0, _band_bot() - _band_top())), Color(0.72, 0.42, 1.0, wa), true)
-			draw_rect(Rect2(Vector2(0.0, _band_top()), Vector2(W, 3.0)), Color(0.72, 0.42, 1.0, 0.35), true)
-			draw_rect(Rect2(Vector2(0.0, _band_bot() - 3.0), Vector2(W, 3.0)), Color(0.72, 0.42, 1.0, 0.35), true)
-		# 스윕 벽 · 커튼 폴리시(2026-08-17 "투박하다"): 진행 반대쪽으로 사라지는 그라디언트
-		# 꼬리 + 밝은 전연(리딩 엣지) + 잔상 라인. 연속 이동이라 점멸 아님(광과민 기준).
-		if phase == "sweep":
-			var bt: float = _band_top()
-			var bb: float = _band_bot()
-			var dirn: float = 1.0 if from_left else -1.0
-			var lead: float = wall_x + dirn * 6.0
-			var tail: float = wall_x - dirn * 130.0
-			var c_lead := Color(0.72, 0.42, 1.0, 0.32)
-			var c_tail := Color(0.72, 0.42, 1.0, 0.0)
-			draw_polygon(
-				PackedVector2Array([Vector2(tail, bt), Vector2(lead, bt), Vector2(lead, bb), Vector2(tail, bb)]),
-				PackedColorArray([c_tail, c_lead, c_lead, c_tail]))
-			draw_rect(Rect2(Vector2(wall_x - 5.0, bt), Vector2(10.0, bb - bt)), Color(0.88, 0.62, 1.0, 0.50), true)
-			draw_rect(Rect2(Vector2(wall_x - 1.5, bt), Vector2(3.0, bb - bt)), Color(0.98, 0.88, 1.0, 0.85), true)
-			for off in [34.0, 72.0]:
-				var sxx: float = wall_x - dirn * float(off)
-				draw_rect(Rect2(Vector2(sxx - 1.0, bt), Vector2(2.0, bb - bt)), Color(0.80, 0.55, 1.0, 0.12), true)
 
 # ─── 가짜 클리어(§7.2 확정 연출) · P2 종료를 "이긴 척"으로 위장한다 ───
 # 진짜 클리어 문법 재현(챔 + 소등 페이드 + STAGE CLEAR 문구) → 글리치 찢김 → 거짓 VEIL 등장.
@@ -8560,7 +8038,7 @@ func _start_fake_clear() -> void:
 		var tw := _rival_cast.create_tween()
 		tw.tween_property(_rival_cast, "color", Color(1, 1, 1), 0.8)
 	for p in _rival_p2_props:
-		# is_instance_valid를 먼저 · 전원 케이블(_P2PowerLink)은 power_off 0.6s 뒤 자체 해제되므로
+		# is_instance_valid를 먼저 · 전원 케이블(RivalPowerLink)은 power_off 0.6s 뒤 자체 해제되므로
 		# 배열에 해제된 참조가 남고, 해제 인스턴스에 `is`를 먼저 대면 런타임 에러로 이 함수가
 		# 통째로 중단돼 가짜 클리어 체인이 영구 정지한다(P2→P3 동결, 사용자 재현 3회).
 		if is_instance_valid(p):
@@ -8757,23 +8235,6 @@ const P3_FALSE_PLATFORM_SLOTS: Array = [
 	{"x": 800.0, "y": 770.0, "w": 150.0}, {"x": 1600.0, "y": 770.0, "w": 150.0},     # 상단 데크 ↔ 중앙 상단
 ]
 
-# P3 보스 체력바 · SENTINEL 바 문법 재사용. 그림/실체는 텍스트 라벨 대신 본체의 시각 언어
-# (그림 = 스캔라인 짜임 + 탄 통과 파문 / 실체 = 꽉 찬 몸 + 링)와 바 밝기로만 전달
-# ("실체 없음" 라벨은 작위적 · 실플레이 반려 2026-08-13). 장 경계(70%·30%)는 눈금으로.
-class _FvBarUpdater extends Node:
-	var fv: Node2D = null
-	var fill: ColorRect = null
-	func _process(_delta: float) -> void:
-		if fv == null or not is_instance_valid(fv) or fill == null:
-			return
-		var ratio: float = clampf(float(fv.get("hp")) / maxf(1.0, float(fv.get("max_hp"))), 0.0, 1.0)
-		fill.size.x = 400.0 * ratio
-		var st: int = int(fv.get("state"))
-		if st == 2:   # SOLID · 피격 가능(밝음)
-			fill.color = Color(0.85, 0.55, 1.0)
-		else:         # 그림/워프/소멸 · 흐림
-			fill.color = Color(0.45, 0.38, 0.55)
-
 func _build_fv_bar(fv: Node2D) -> void:
 	_p3_bar_layer = CanvasLayer.new()
 	_p3_bar_layer.layer = 21
@@ -8806,7 +8267,7 @@ func _build_fv_bar(fv: Node2D) -> void:
 		tick.position = Vector2(440.0 + 400.0 * float(frac) - 1.0, 83.0)
 		tick.size = Vector2(2.0, 10.0)
 		holder.add_child(tick)
-	var upd := _FvBarUpdater.new()
+	var upd := FalseVeilBarUpdater.new()
 	upd.fv = fv
 	upd.fill = fill
 	_p3_bar_layer.add_child(upd)
@@ -8896,7 +8357,7 @@ func _on_p3_chapter_changed(ch: int) -> void:
 		_show_rival_subtitle("...더 그릴 게 없군요. 그럼 이 방 그대로 끝내죠.", 3.2)
 		# 배경 벗김 · 발판 윤곽이 와이어로 남고 화면 전체에 옅은 스캔라인(1.5s에 걸쳐 차오름 · 점멸 없음).
 		if _p3_wire == null or not is_instance_valid(_p3_wire):
-			var wire := _P3Wire.new()
+			var wire := P3Wire.new()
 			wire.plats = _debris_mark_platforms()
 			add_child(wire)
 			_p3_wire = wire
@@ -8939,7 +8400,7 @@ func _on_p3_redraw_requested(perch: Vector2, _prev: Vector2) -> void:
 	var x1: float = maxf(px, perch.x) + 80.0
 	if _p3_redraw_band != null and is_instance_valid(_p3_redraw_band):
 		_p3_redraw_band.queue_free()
-	var band := _P3RedrawBand.new()
+	var band := P3RedrawBand.new()
 	band.x0 = x0
 	band.x1 = x1
 	add_child(band)
@@ -8971,7 +8432,7 @@ func _p3_draw_region(x0: float, x1: float, perch: Vector2) -> void:
 		return absf(a.x - mid_x) < absf(b.x - mid_x))
 	for i in mini(2, wall_pool.size()):
 		var w: Vector2 = wall_pool[i]
-		var wall := _DrawnWall.new()
+		var wall := DrawnWall.new()
 		wall.h = 150.0 if w.y >= 1200.0 else 120.0
 		add_child(wall)
 		wall.global_position = w
@@ -8994,7 +8455,7 @@ func _p3_draw_region(x0: float, x1: float, perch: Vector2) -> void:
 		return absf(float(a.get("x", 0.0)) - mid_x) < absf(float(b.get("x", 0.0)) - mid_x))
 	for i in mini(2, fp_pool.size()):
 		var f: Dictionary = fp_pool[i]
-		var fp := _DrawnPlatform.new()
+		var fp := DrawnPlatform.new()
 		fp.w = float(f.get("w", 140.0))
 		add_child(fp)
 		fp.global_position = Vector2(float(f.get("x", 0.0)), float(f.get("y", 0.0)))
@@ -9056,9 +8517,9 @@ func _veil_assist_tick() -> void:
 	var best: Node2D = null
 	var best_d: float = 320.0
 	for n in _p3_drawn:
-		if n == null or not is_instance_valid(n) or not (n is _DrawnPlatform):
+		if n == null or not is_instance_valid(n) or not (n is DrawnPlatform):
 			continue
-		var fp := n as _DrawnPlatform
+		var fp := n as DrawnPlatform
 		if fp.marked or fp.torn:
 			continue
 		var d: float = fp.global_position.distance_to(player.global_position)
@@ -9067,237 +8528,11 @@ func _veil_assist_tick() -> void:
 			best = fp
 	if best == null:
 		return
-	(best as _DrawnPlatform).mark_by_veil()
+	(best as DrawnPlatform).mark_by_veil()
 	if not _p3_assist_spoken:
 		_p3_assist_spoken = true
 		# EN: "That floor was drawn by the eye. Marking it."
 		_show_veil_subtitle("저 발판, 눈이 그린 겁니다. 표시해 둡니다.", 2.6)
-
-# 2장 다시 그리기 예고 밴드 · 요원과 새 자리 사이 구간에 1.0s 바이올렛 밴드(스윕 warn 문법 · 가장자리 광 +
-# 위아래 경계선 · 연속 감쇠, 점멸 없음). 끝나면 finished → Stage가 그린다.
-class _P3RedrawBand extends Node2D:
-	signal finished
-	const DUR: float = 1.0
-	var x0: float = 0.0
-	var x1: float = 100.0
-	var _t: float = 0.0
-	var _done: bool = false
-	func _ready() -> void:
-		z_index = 3
-	func _process(delta: float) -> void:
-		_t += delta
-		if _t >= DUR and not _done:
-			_done = true
-			emit_signal("finished")
-			queue_free()
-			return
-		queue_redraw()
-	func _draw() -> void:
-		var k: float = clampf(_t / DUR, 0.0, 1.0)
-		var wa: float = (0.10 + 0.08 * sin(_t * 9.0)) * (1.0 - k * 0.5)
-		draw_rect(Rect2(Vector2(x0, 0.0), Vector2(x1 - x0, 1300.0)), Color(0.72, 0.42, 1.0, wa), true)
-		draw_rect(Rect2(Vector2(x0 - 2.0, 0.0), Vector2(4.0, 1300.0)), Color(0.88, 0.62, 1.0, 0.55), true)
-		draw_rect(Rect2(Vector2(x1 - 2.0, 0.0), Vector2(4.0, 1300.0)), Color(0.88, 0.62, 1.0, 0.55), true)
-		# 그려지는 중 · 위에서 아래로 내려오는 스캔 줄(진행도).
-		var sy: float = lerpf(0.0, 1300.0, k)
-		draw_rect(Rect2(Vector2(x0, sy - 1.5), Vector2(x1 - x0, 3.0)), Color(0.98, 0.88, 1.0, 0.7), true)
-
-# 그려진 벽 · 2장 · 통로를 막는 바이올렛 스캔라인 벽. 레이어 8(요원·내 탄만 막힌다 · 저쪽 탄은 제 그림을
-# 통과한다 = 제 회선 관통 모순 방지). 내 탄 2회로 찢으면 뚫린다(hit_by_bullet · Bullet의 StaticBody2D
-# 분기 · "잘하면 빨라진다" 손잡이). 첫 피격에 균열 선 2개 = "한 발 더면 찢긴다" 예고.
-class _DrawnWall extends StaticBody2D:
-	var h: float = 150.0
-	var w: float = 24.0
-	var hits: int = 0
-	var torn: bool = false
-	var _t: float = 0.0
-	var _torn_t: float = 0.0
-	var _hit_t: float = 0.0
-	var _shape: CollisionShape2D = null
-	func _ready() -> void:
-		collision_layer = 8
-		collision_mask = 0
-		add_to_group("drawn_wall")
-		z_index = 3
-		_shape = CollisionShape2D.new()
-		var rs := RectangleShape2D.new()
-		rs.size = Vector2(w, h)
-		_shape.shape = rs
-		_shape.position = Vector2(0.0, -h * 0.5)
-		add_child(_shape)
-	func hit_by_bullet() -> void:
-		if torn:
-			return
-		hits += 1
-		_hit_t = 0.3
-		if hits >= 2:
-			tear(true)
-		else:
-			SfxPlayer.play_at("bullet_impact_wall", global_position)
-	func fade_out() -> void:
-		tear(false)
-	func tear(by_shot: bool) -> void:
-		if torn:
-			return
-		torn = true
-		_torn_t = 0.0
-		if _shape != null:
-			_shape.set_deferred("disabled", true)
-		if by_shot:
-			SfxPlayer.play_at("bestiary_first_seen", global_position)
-	func _process(delta: float) -> void:
-		_t += delta
-		_hit_t = maxf(0.0, _hit_t - delta)
-		if torn:
-			_torn_t += delta
-			if _torn_t > 0.4:
-				queue_free()
-				return
-		queue_redraw()
-	func _draw() -> void:
-		var appear: float = clampf(_t / 0.35, 0.0, 1.0)
-		var a: float = appear
-		var tear_k: float = 0.0
-		if torn:
-			tear_k = _torn_t / 0.4
-			a = 1.0 - tear_k
-		var slip: float = 3.0 if fmod(_t, 1.9) < 0.1 else 0.0
-		var vi := Color(0.72, 0.42, 1.0)
-		var top: float = -h * appear
-		var y: float = 0.0
-		while y > top:
-			var off: float = slip + tear_k * (26.0 if fmod(y, 8.0) < 4.0 else -26.0)
-			draw_rect(Rect2(Vector2(-w * 0.5 + off, y - 2.0), Vector2(w, 2.0)),
-				Color(vi.r, vi.g, vi.b, (0.45 + 0.25 * _hit_t) * a), true)
-			y -= 4.0
-		draw_line(Vector2(-w * 0.5 + slip, 0.0), Vector2(-w * 0.5 + slip, top), Color(0.90, 0.75, 1.0, 0.85 * a), 2.0)
-		draw_line(Vector2(w * 0.5 + slip, 0.0), Vector2(w * 0.5 + slip, top), Color(0.90, 0.75, 1.0, 0.85 * a), 2.0)
-		if hits >= 1 and not torn:
-			for cy in [-h * 0.35, -h * 0.62]:
-				draw_line(Vector2(-w * 0.5 - 4.0, float(cy)), Vector2(w * 0.5 + 4.0, float(cy) + 6.0), Color(1.0, 1.0, 1.0, 0.75 * a), 2.0)
-
-# 거짓 발판 · 2장 · 진짜 발판과 같은 3단 패널이되 바이올렛 짜임과 주기 슬립이 남는다(tell · 항상 켜짐).
-# 원웨이·"platform" 그룹이라 발판 규약(아래 통과·탄 차단) 그대로. 요원이 위에 접지하면 0.12s 뒤 찢어져
-# 발이 빠진다(낙하 피해 없음 · 비용 = 시간·복귀 · DisguisedSpike 문법의 발판판). 신뢰 warm/thaw면
-# 내 VEIL이 시안 취소선을 긋는다(mark_by_veil).
-class _DrawnPlatform extends StaticBody2D:
-	var w: float = 140.0
-	var torn: bool = false
-	var marked: bool = false
-	var _t: float = 0.0
-	var _stood_t: float = 0.0
-	var _torn_t: float = 0.0
-	var _mark_t: float = 0.0
-	var _shape: CollisionShape2D = null
-	func _ready() -> void:
-		collision_layer = 1
-		collision_mask = 0
-		add_to_group("platform")
-		add_to_group("drawn_platform")
-		z_index = 1
-		_shape = CollisionShape2D.new()
-		_shape.one_way_collision = true
-		var rs := RectangleShape2D.new()
-		rs.size = Vector2(w, 24.0)
-		_shape.shape = rs
-		add_child(_shape)
-	func mark_by_veil() -> void:
-		marked = true
-		_mark_t = 0.0
-	func fade_out() -> void:
-		tear(false)
-	func tear(by_step: bool) -> void:
-		if torn:
-			return
-		torn = true
-		_torn_t = 0.0
-		if _shape != null:
-			_shape.set_deferred("disabled", true)
-		if by_step:
-			SfxPlayer.play_at("bestiary_first_seen", global_position)
-	func _physics_process(delta: float) -> void:
-		_t += delta
-		if marked:
-			_mark_t += delta
-		if torn:
-			_torn_t += delta
-			if _torn_t > 0.45:
-				queue_free()
-				return
-			queue_redraw()
-			return
-		# 밟기 감지 · 직전 move_and_slide의 접지 콜라이더가 이 몸이면 밟은 것(위치 근사 대신 실제 판정).
-		var tree := get_tree()
-		if tree != null:
-			var arr := tree.get_nodes_in_group("player")
-			var standing: bool = false
-			if arr.size() > 0 and arr[0] is CharacterBody2D:
-				var pc := arr[0] as CharacterBody2D
-				var rel: Vector2 = pc.global_position - global_position
-				if absf(rel.x) <= w * 0.5 + 40.0 and absf(rel.y) < 80.0 and pc.is_on_floor():
-					for i in pc.get_slide_collision_count():
-						if pc.get_slide_collision(i).get_collider() == self:
-							standing = true
-							break
-			if standing:
-				_stood_t += delta
-				if _stood_t >= 0.12:
-					tear(true)
-			else:
-				_stood_t = 0.0
-		queue_redraw()
-	func _draw() -> void:
-		var appear: float = clampf(_t / 0.35, 0.0, 1.0)
-		var a: float = appear
-		var tear_k: float = 0.0
-		if torn:
-			tear_k = _torn_t / 0.45
-			a = 1.0 - tear_k
-		var slip: float = 3.0 if fmod(_t, 1.9) < 0.1 else 0.0
-		var hw: float = w * 0.5
-		var px: float = -hw + slip
-		var py: float = -12.0
-		# 3단 패널 · 진짜 발판 팔레트에 바이올렛을 섞는다(같은 구조물 문법 + 다른 재질).
-		draw_rect(Rect2(Vector2(px, py + 4.0), Vector2(w, 16.0)), Color(0.27, 0.19, 0.38, 0.95 * a), true)
-		draw_rect(Rect2(Vector2(px, py), Vector2(w, 4.0)), Color(0.66, 0.54, 0.86, a), true)
-		draw_rect(Rect2(Vector2(px, py + 20.0), Vector2(w, 4.0)), Color(0.08, 0.06, 0.12, a), true)
-		# 짜임 tell · 표면을 가로지르는 스캔라인 + 찢김 시 밴드가 좌우로 흩어짐.
-		var y: float = py + 6.0
-		while y < py + 20.0:
-			var off: float = tear_k * (30.0 if fmod(y, 8.0) < 4.0 else -30.0)
-			draw_rect(Rect2(Vector2(px + off, y), Vector2(w, 1.5)), Color(0.78, 0.50, 1.0, 0.60 * a), true)
-			y += 4.0
-		# 내 VEIL 취소선(시안) · 신뢰 warm/thaw · "이건 제 것이 아닙니다".
-		if marked:
-			var k: float = clampf(_mark_t / 0.22, 0.0, 1.0)
-			draw_line(Vector2(-hw - 6.0, py + 10.0), Vector2(lerpf(-hw - 6.0, hw + 6.0, k), py + 10.0),
-				Color(0.45, 0.90, 1.0, 0.9 * a), 2.5)
-
-# 3장 · 배경 와이어 벗김 오버레이. 화면 전체 옅은 스캔라인 + 발판·지면 윤곽 와이어(1.5s 차오름 · 점멸 없음).
-class _P3Wire extends Node2D:
-	var plats: Array = []
-	var _t: float = 0.0
-	func _ready() -> void:
-		z_index = 1
-	func _process(delta: float) -> void:
-		_t += delta
-		queue_redraw()
-	func _draw() -> void:
-		var k: float = clampf(_t / 1.5, 0.0, 1.0)
-		var y: float = 0.0
-		while y < 1300.0:
-			draw_line(Vector2(0.0, y), Vector2(2400.0, y), Color(0.72, 0.42, 1.0, 0.045 * k), 1.0)
-			y += 6.0
-		var wc := Color(0.85, 0.62, 1.0, 0.5 * k)
-		for p_raw in plats:
-			var pd: Dictionary = p_raw
-			var xa: float = float(pd.get("x_min", 0.0))
-			var xb: float = float(pd.get("x_max", 0.0))
-			var yy: float = float(pd.get("y", 0.0)) - 12.0
-			draw_rect(Rect2(Vector2(xa, yy), Vector2(xb - xa, 24.0)), wc, false, 1.5)
-			draw_line(Vector2(xa, yy), Vector2(xb, yy + 24.0), Color(wc.r, wc.g, wc.b, wc.a * 0.6), 1.0)
-			draw_line(Vector2(xa, yy + 24.0), Vector2(xb, yy), Color(wc.r, wc.g, wc.b, wc.a * 0.6), 1.0)
-		draw_line(Vector2(0.0, 1220.0), Vector2(2400.0, 1220.0), wc, 1.5)
 
 func _on_false_veil_defeated() -> void:
 	if _rival_phase != 2 or goal_reached:
@@ -10848,7 +10083,7 @@ func _tick_p3_camp(delta: float) -> void:
 	_p3_camp_t += delta
 	if _p3_camp_warn == null and _p3_camp_t >= P3_CAMP_TIME:
 		var seg: Dictionary = _p3_stand_segment()
-		var wn := _P3CampWarn.new()
+		var wn := P3CampWarn.new()
 		wn.x0 = float(seg.get("x0", px - 150.0))
 		wn.x1 = float(seg.get("x1", px + 150.0))
 		wn.y = float(seg.get("y", GROUND_Y))
@@ -10889,28 +10124,6 @@ func _p3_raise_camp_spikes(x0: float, x1: float, top: float) -> void:
 			_p3_camp_spikes = null)
 	SfxPlayer.play_at("spike_hit", Vector2(cx, top), -10.0)
 	_p3_camp_spikes = g
-
-# 캠핑 경고 · 서 있는 발판 윗면을 따라 바이올렛 선이 차오르고 양끝에 짧은 세로 눈금(연속 감쇠 · 점멸 없음).
-class _P3CampWarn extends Node2D:
-	var x0: float = 0.0
-	var x1: float = 100.0
-	var y: float = 0.0
-	var _t: float = 0.0
-	func _ready() -> void:
-		z_index = 3
-	func _process(delta: float) -> void:
-		_t += delta
-		queue_redraw()
-	func _draw() -> void:
-		var k: float = clampf(_t / 1.2, 0.0, 1.0)
-		var a: float = 0.45 + 0.35 * k + 0.1 * sin(_t * 8.0)
-		var c := Color(0.72, 0.42, 1.0, a)
-		var mid: float = (x0 + x1) * 0.5
-		var half: float = (x1 - x0) * 0.5 * k
-		draw_rect(Rect2(Vector2(mid - half, y - 3.0), Vector2(half * 2.0, 3.0)), c, true)
-		draw_rect(Rect2(Vector2(mid - half, y), Vector2(half * 2.0, 10.0)), Color(c.r, c.g, c.b, a * 0.25), true)
-		for ex in [x0, x1]:
-			draw_rect(Rect2(Vector2(float(ex) - 1.5, y - 16.0), Vector2(3.0, 16.0)), c, true)
 
 # 자막창 흔들림은 완전 제거됨(2026-08-14 2차: 잠깐의 등장 떨림조차 "글씨를 읽을 수 없다" 반려).
 # 통신 두절 톤은 14-1 후반의 대사 조기 끊김(_show_veil_subtitle duration 캡)이 담당한다.

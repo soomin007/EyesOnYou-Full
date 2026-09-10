@@ -81,7 +81,7 @@ const JAMMER_HP: int = 3
 # 한 창에 dome_cap까지만 피해가 박히고, 상한에 닿으면 덮개가 dome_vent초 닫혀 전부 튕긴다(폭발 포함).
 # 어떤 화력이든 창 수 × 닫힘 시간이 시간 하한 = "만렙 빌드가 몇 초 만에 녹이는 페이즈" 차단
 # (교대 실드·재접속 재스폰은 폐지 · 사용자 2026-09-10 "좁은 자리에 시야 제한+방패+포탑 = 짜증").
-# dome_dormant = 가동 전(P1 두 번째 안테나) · 열릴 때까지 전부 막힘. 시각은 Stage._RivalDome이 읽는다.
+# dome_dormant = 가동 전(P1 두 번째 안테나) · 열릴 때까지 전부 막힘. 시각은 RivalDome(scripts/boss)이 읽는다.
 signal dome_closed
 var dome_cap: int = 0            # 0 = 덮개 없음(일반 적)
 var dome_vent: float = 2.4       # 닫힘 시간(게임 시간 · pause 중 정지)

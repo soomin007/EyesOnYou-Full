@@ -27,7 +27,7 @@ var tracking_max_angle: float = TRACKING_MAX_ANGLE
 
 func _ready() -> void:
 	collision_layer = 0
-	collision_mask = 1 | 4 | 8  # 벽 + 적 + 14-1 P3 그려진 벽(레이어 8 · Stage._DrawnWall · 2회로 찢긴다)
+	collision_mask = 1 | 4 | 8  # 벽 + 적 + 14-1 P3 그려진 벽(레이어 8 · scripts/boss/DrawnWall.gd · 2회로 찢긴다)
 	# 그림 상태의 눈·배웅 실루엣이 "탄이 통과하는 그림"임을 보여주기 위한 근접 감지용 그룹.
 	add_to_group("player_bullet")
 	body_entered.connect(_on_body_entered)
