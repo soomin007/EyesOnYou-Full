@@ -33,10 +33,12 @@
 | clear · warm | 잠긴 게이트예요. 바닥에 노란 선으로 칠해 둔 구역, 그 안의 경비만 정리하면 열려요. | |
 | 정찰 발동(`Stage._ready`) | 정찰 데이터를 반영했습니다. 이 구간의 숨겨진 레버와 보급품, 청색 표식으로 짚어 두겠습니다. | |
 | 정찰 발동 · warm | 정찰 데이터 반영했어요. 숨겨진 레버랑 보급품, 청색으로 짚어 둘게요. | |
-| lab 위장 자폭 재기동(`_on_boss_self_destruct_disarmed`) | ...자폭은 위장입니다. 코어가 다시 점화됩니다. 침착하게, 마무리하십시오. | |
-| lab 위장 자폭 재기동 · warm | ...자폭이 위장이에요. 코어가 다시 점화됩니다. 침착하게, 마무리하세요. | |
-| lab 첫 과부하 배기(`_on_boss_vent_started`) | 김을 빼는 동안엔 총알이 안 박힙니다. 대신 쏠수록 배출이 빨라집니다. 그 사이 증원부터 정리하십시오. | |
-| lab 첫 과부하 배기 · warm | 김을 빼는 동안엔 총알이 안 박힙니다. 대신 쏠수록 배출이 빨라져요. 그 사이 증원도 정리하고요. | |
+| lab 위장 자폭 재점화(`boss/SentinelDirector.gd` `_on_boss_self_destruct_disarmed` · 2026-09-11 개정 · 전문·화면 목록은 §7) | ...위장 자폭입니다. 다시 떠오릅니다. 붉은 표시가 발밑에 생기면 그 자리에서 비키십시오. | ...A fake blast. It is lifting off again. If a red mark forms under your feet, move off that spot. |
+| lab 위장 자폭 재점화 · warm | ...위장 자폭이었습니다. 다시 떠오릅니다. 붉은 표시가 발밑에 생기면 그 자리에서 비켜 주십시오. | |
+| ~~lab 위장 자폭 재기동(구)~~ · 2026-09-11 삭제("코어" = 화면에 없는 부품) | ~~...자폭은 위장입니다. 코어가 다시 점화됩니다. 침착하게, 마무리하십시오.~~ | |
+| lab 첫 열 방출(`boss/SentinelDirector.gd` `_on_boss_purge_started` · 2026-09-11 배기 해설 대체) | 몸체가 달아오르면 밑과 양옆으로 김을 뿜습니다. 그 자리에서 비키십시오. | When the hull glows hot, it vents steam downward. Get out from right below and from both sides. |
+| lab 첫 열 방출 · warm | 몸체가 달아오르면 밑과 양옆으로 김을 뿜습니다. 그 자리만 비키면 됩니다. | |
+| ~~lab 첫 과부하 배기(구 `_on_boss_vent_started`)~~ · 2026-09-11 배기 폐지로 삭제 | ~~김을 빼는 동안엔 총알이 안 박힙니다. 대신 쏠수록 배출이 빨라집니다. 그 사이 증원부터 정리하십시오.~~ | |
 | 14-1 첫 덮개 닫힘(`_on_rival_dome_closed`, 1회 · 2026-09-11 · P1 안테나·P2 제어 코어 공용) | 덮개가 닫힌 동안엔 총알이 안 박힙니다. 곧 다시 열립니다. | While the cover is closed, bullets won't land. It opens again soon. |
 | 14-1 첫 덮개 닫힘 · warm | 덮개가 닫힌 동안엔 총알이 안 박혀요. 곧 다시 열립니다. | |
 | 14-1 P1 지휘 이양(`_p1_activate_dormant` · 2026-09-11 · 반대쪽 안테나 가동 순간) | 반대쪽 안테나가 켜졌습니다. 저것도 부수십시오. | The antenna on the other side is up. Take that one down too. |
@@ -287,6 +289,10 @@
 ## 7. 막3 보스전 (SENTINEL) 자막
 
 > SENTINEL 처치 직후의 라이벌 첫 발화·내 VEIL 동요(`_play_sentinel_reveal`)는 `rival.md` 수록.
+> 2026-09-11: Stage.gd의 보스 절이 `scripts/boss/SentinelDirector.gd`로 옮겨졌다. 아래 `Stage.gd` 앵커는 전부
+> `boss/SentinelDirector.gd`의 같은 함수명으로 읽는다. 같은 날 2차 리워크(위협 밀도 · `sentinel_rework.md` §9)로
+> 배기·거리 자폭 문구가 폐지되고 열 방출·불·붉은 띠·낙석·급습 문구가 신설됐다. **무맥락 서브에이전트 검수 미실시**
+> (커밋 전 의무 · 검수 입력용 화면 목록은 각 항목 비고).
 
 ### 보스 인트로 경보
 - 화자: 시설 경보(시스템) · 코드: `Stage.gd` `_run_boss_intro_beats` (`_show_boss_alert`)
@@ -323,7 +329,8 @@
 | 페이즈 | KO | EN |
 |---|---|---|
 | 2 | 격납 개방. 시설 설비가 전투에 개입합니다. | |
-| 3 | 코어가 불안정합니다. 거리 두고, 빠르게. | |
+| 3 (2026-09-11 개정) | 본체가 불안정합니다. 돌진이 잦아지고 천장 잔해가 떨어집니다. | Core body unstable. Charges come faster and ceiling debris falls. |
+| ~~3 (구)~~ | ~~코어가 불안정합니다. 거리 두고, 빠르게.~~ | |
 
 #### P2 시설 소환 자막 (`_summon_facility_hazards`, 1회)
 | 밴드 | KO | EN |
@@ -340,24 +347,60 @@
 | 기본 | 저 기계는 열에 약합니다. 증기 기둥 위로 몰아넣으면 잠깐 멈춥니다. | That machine runs hot. Herd it over a steam column and it will stop for a moment. |
 | warm | 저 기계, 열에 약해요. 증기 기둥 위로 몰아넣으면 잠깐 멈춥니다. | |
 
-#### 첫 데크 스윕 예고 자막 (`_on_boss_sweep_telegraphed`, 1회 · 2026-08-25)
+#### 첫 데크 스윕 예고 자막 (`_on_boss_sweep_telegraphed`, 1회 · 2026-08-25 · 2026-09-11 2패스 개정 · 표시 5.5s)
 | 밴드 | KO | EN |
 |---|---|---|
-| 기본 | 적이 겨눈 건 요원이 선 높이입니다. 붉은 선을 따라 지나갑니다. 그 높이만 피하십시오. | It is aiming at your height. It will pass along the red line. Just step off that height. |
-| warm | 붉은 선 높이로 적이 돌진합니다. 그 높이만 벗어나면 됩니다. 요원이라면 어렵지 않을 겁니다. | |
+| 기본 | 적이 붉은 선 높이로 돌진합니다. 지나간 자리엔 김이 남습니다. 벽에서 돌아올 때 다시 겨누니, 높이를 바꾸십시오. | It charges along the red line. Steam lingers where it passed. It re-aims when it turns at the wall, so change your height. |
+| warm | 적이 붉은 선 높이로 돌진합니다. 지나간 자리엔 김이 남고, 벽에서 돌아올 때 한 번 더 겨눕니다. 높이만 바꾸면 됩니다. | |
+| ~~기본(검수 2차 전)~~ | ~~붉은 선 높이로 지나갑니다. 지나간 자리엔 김이 남습니다. 벽에서 돌아올 때 다시 겨누니, 높이를 바꾸십시오.~~ | 주어 없음 · "지나갑니다"가 위협을 못 전함 · 배너는 "돌진" |
+| ~~기본(구)~~ | ~~적이 겨눈 건 요원이 선 높이입니다. 붉은 선을 따라 지나갑니다. 그 높이만 피하십시오.~~ | |
+| ~~warm(구)~~ | ~~붉은 선 높이로 적이 돌진합니다. 그 높이만 벗어나면 됩니다. 요원이라면 어렵지 않을 겁니다.~~ | |
 
-#### 첫 과열 실속 자막 (`_on_boss_overheat_stalled`, 1회 · 2026-08-22)
+- 화면(검수용): 무대를 가로지르는 붉은 경로선 · 보스 날개 주황 점멸 · (돌진 뒤) 경로를 따라 남는 흰 김 띠 · 벽에서 멈춘 보스와 새 경로선. 상황: P2 진입 freeze 끝 0.8s 예고 시작.
+
+#### 첫 과열 실속 자막 (`_on_boss_overheat_stalled`, 1회 · 2026-08-22 · 2026-09-11 개정: 상한이 사라져 "전부 박힙니다"의 의미 소멸)
 | 밴드 | KO | EN |
 |---|---|---|
-| 기본 | 증기를 그대로 뒤집어썼습니다. 과열로 제어를 잃었습니다. 지금은 쏘는 만큼 전부 박힙니다. | It took the steam head-on. Overheated, control's gone. Right now every shot goes in clean. |
-| warm | 증기를 제대로 먹였습니다. 과열로 제어를 잃었어요. 지금은 쏘는 만큼 전부 박힙니다. | |
+| 기본 | 김을 그대로 뒤집어썼습니다. 제어를 잃고 가라앉습니다. 지금 쏘십시오. | It took the steam head-on. It has lost control and is sinking. Fire now. |
+| warm | 김을 제대로 먹였습니다. 제어를 잃고 가라앉습니다. 지금 쏘십시오. | |
+| ~~기본·warm(검수 2차 전)~~ | ~~증기를 그대로 뒤집어썼습니다 / 증기를 제대로 먹였습니다~~ | 다른 줄·라벨은 전부 "김" · 통일 |
+| ~~기본(구)~~ | ~~증기를 그대로 뒤집어썼습니다. 과열로 제어를 잃었습니다. 지금은 쏘는 만큼 전부 박힙니다.~~ | |
+| ~~warm(구)~~ | ~~증기를 제대로 먹였습니다. 과열로 제어를 잃었어요. 지금은 쏘는 만큼 전부 박힙니다.~~ | |
 
-#### 자폭 회피 안내 라벨 (분류 확인 필요: HUD 라벨이라 ui.md 이동 후보)
-- 화자: 시스템(HUD 라벨) · 맥락: 보스 자폭 시퀀스 중 회피 반경 안내.
-- 코드: `Stage.gd` `_on_boss_self_destruct_started`
-- KO:
-  > 노란 원 밖으로 멀어져요
-- EN:
+- 화면(검수용): 보스에 스파크 · 천천히 가라앉는 보스 · 라벨 "과열 · 제어 불능" · 아래 증기 기둥 · HP바 금색. 상황: 플레이어가 보스를 증기 기둥 위로 유인해 실속 발동.
+
+#### 첫 열 방출 자막 (`_on_boss_purge_started`, 1회 · 2026-09-11 신설 · 구 배기 해설 대체)
+| 밴드 | KO | EN |
+|---|---|---|
+| 기본 | 몸체가 달아오르면 밑과 양옆으로 김을 뿜습니다. 그 자리에서 비키십시오. | When the hull glows hot, it vents steam downward. Get out from right below and from both sides. |
+| warm | 몸체가 달아오르면 밑과 양옆으로 김을 뿜습니다. 그 자리만 비키면 됩니다. | |
+| ~~기본·warm(검수 2차 전)~~ | ~~바로 밑과 양옆을 비우십시오 / 밑과 양옆만 비우면 됩니다~~ | "비우십시오"는 직역투 · 패치 노트의 "비키십시오"로 |
+
+- 화면(검수용): 보스 몸체 주황 발광 · 머리 위 라벨 "과열 · 김 배출" · 0.5s 뒤 보스 아래로 뻗는 흰 증기 기둥 · 좌우로 퍼지는 증기 구름 · 보스 정지(피격 가능). 상황: 첫 열 방출 예고 시작 순간.
+
+#### 첫 불 장판 자막 (`_on_boss_fire_patch_ignited`, 1회 · 2026-09-11 신설)
+| 밴드 | KO | EN |
+|---|---|---|
+| 기본 | 폭탄이 떨어진 자리에 불이 남습니다. 꺼질 때까지 그 발판은 쓰지 마십시오. | The bomb leaves fire where it lands. Stay off that platform until it burns out. |
+| warm | 폭탄 자리에 불이 남습니다. 꺼질 때까지만 그 발판을 피해 주십시오. | |
+
+- 화면(검수용): 발판 윗면에 주황 불 띠(폭 150 · 2.2s 일렁임) · 직전에 터진 폭탄 폭발 원 · 보스에서 떨어지는 두 번째 폭탄. 상황: 첫 폭탄 착탄 직후.
+
+#### 자폭 시퀀스 자막 (`_on_boss_self_destruct_started` · 2026-09-11 신설)
+- HUD 라벨("SENTINEL OVERLOAD %.1f" · "붉은 띠 위로 올라가십시오")은 `ui.md` §9.1로 이동. 구 "노란 원 밖으로 멀어져요"는 거리 회피 폐지로 삭제.
+
+| 앵커 | 밴드 | KO | EN |
+|---|---|---|---|
+| 첫(위장) 자폭 카운트다운 시작 · 낙석 예고 1회(`_boss_debris_line_shown`) | 기본 | 적이 터지면 천장에서 잔해가 떨어집니다. 주황 표시가 뜨면 그 발판에서 비키십시오. | After the blast, debris drops from the ceiling. Step off any platform that gets an orange mark. |
+| 〃 | warm | 적이 터지면 천장에서 잔해가 떨어집니다. 주황 표시가 뜨면 그 발판만 비켜 주십시오. | |
+| 두 번째(진짜) 자폭 카운트다운 시작(`_fake_destruct_done == true`) | 기본 | 이번엔 위장이 아닙니다. 붉은 띠 위로 올라가십시오. | This one is not a fake. Get above the red band. |
+| 〃 | warm | 이번엔 위장이 아닙니다. 붉은 띠 위로 가 주십시오. | |
+| 재점화(`_on_boss_self_destruct_disarmed` · 보스 생존 시 · 3.6s) | 기본 | ...위장 자폭입니다. 다시 떠오릅니다. 붉은 표시가 발밑에 생기면 그 자리에서 비키십시오. | ...A fake blast. It is lifting off again. If a red mark forms under your feet, move off that spot. |
+| 〃 | warm | ...위장 자폭이었습니다. 다시 떠오릅니다. 붉은 표시가 발밑에 생기면 그 자리에서 비켜 주십시오. | |
+
+- 화면(검수용): 낙석 줄 = 지면 위 붉은 띠(y 900~1220 · 윗 경계선) · 카운트다운 "SENTINEL OVERLOAD 4.2" · 안내 라벨 · 바닥으로 떨어져 기어 오는 보스(폭발 뒤 상층 발판 4곳에 주황 마커 0.9s → 잔해 덩이). 진짜 자폭 줄 = 같은 띠·카운트다운 · 붉은 틴트 보스 급강하. 재점화 줄 = 암전 뒤 다시 켜지는 보스 발광(빨강 틴트) · 0으로 비었던 HP바가 차오름 · 0.6s 뒤 플레이어 발밑 붉은 타원 마커 + 보스 쪽 점선.
+- 상황: 첫 자폭 카운트다운 시작(폭발 4.2s 전) / 두 번째 카운트다운 시작 / 암전 1.0s 끝·재점화 0.6s 시작.
+- 개정 경위: 초안 낙석 줄은 폭발 0.3s 뒤였으나 재점화 줄과 겹쳐 카운트다운 시작으로 앞당김 · 진짜 자폭 줄의 "더 높이"는 띠 위면 피해 0이라 없는 지시여서 삭제 · 재점화 줄 "발밑에 그림자"는 낙석 마커와 혼동돼 "붉은 표시"로.
 
 ## 8. 도전방(블랙아웃 런) VEIL 자막
 
