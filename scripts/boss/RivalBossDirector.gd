@@ -1,0 +1,1224 @@
+class_name RivalBossDirector
+extends Node
+# 14-1 라이벌 보스전 상태기 · 원래 Stage.gd의 14-1 절(P1·P2 · 가짜 클리어 · P3 · P3 캠핑 방지) · 2026-09-11 분리.
+# rival_boss 맵(route_core_recovery)에서 Stage._build_goal이 생성해 자식으로 붙이고 _init_rival_boss()를 부른다.
+# Stage 멤버(player · goal_reached · _enemies_remaining · 자막·연출·스폰 헬퍼 · add_child)는 host. 경유 ·
+# 물리 콜백 경로(killed → Stage._on_enemy_killed → 페이즈 전환 call_deferred)와 _tick_p3_camp 구동은 Stage에 남아
+# 이 디렉터를 부른다. 내부 클래스 14종은 같은 폴더의 class_name 파일.
+
+var host: Node = null   # Stage
+
+# ─── 14-1 라이벌 보스전 (rival_veil_concept §7.2) · P1 지휘(웨이브) → P2 빙의(시설) ───
+# MapData "rival_boss": true(route_core_recovery)에서만. P1 = 선언적 웨이브(전원 엘리트 세트피스 +
+# 재밍 노드). 전멸 시점에 클리어 대신 P2: 방 자체가 적 · 소등 + 벽 포탑 + 위장 함정 + 제어 노드
+# 2기(재머 재사용, 측면 발판 위). 노드 전파괴 → 조명 복구 + 퇴장 대사 → 진짜 클리어(기존 회수
+# 흐름 유지). 가짜 클리어 + P3(거짓 VEIL 분신전)은 다음 단계(③)에서 이 뒤에 끼어든다.
+# 대사 = 라이벌 말투 A(결이 어긋난 정중함)·VEIL 보고체, 전부 플레이스홀더(dialogue_review).
+var _rival_phase: int = 0            # 0=P1(지휘) 1=P2(빙의) 2=가짜클리어/P3 3=완료
+var _rival_hold: bool = false        # 연출/P3 동안 클리어 보류
+var _rival_p2_props: Array = []      # P2 소환물(포탑·함정·스윕·타이머) · 페이즈 종료 시 정리
+var _rival_cast: CanvasModulate = null   # P2 소등 캐스트
+var _rival_fx_layer: CanvasLayer = null  # 간섭 플래시용 레이어(보스전 내내 유지)
+var _p1_spawn_timer: Timer = null    # P1 연속 증원 타이머
+var _p1_spawn_idx: int = 0
+var _p1_side: int = 0
+# 다회차 기억 변주(2026-08-19 사용자 확정: "세지는 게 아니라 배치가 달라진다").
+# 게이트 = rival_kills >= 1(한 번이라도 격파한 상대에게만). 수치(HP·예고·개수)는 불변,
+# 배치·순서·방향만 회전(replay_support_plan §4.3-6 "네가 외운 자리에는 없다" 문법).
+var _p2_first_side_attempt: int = -1   # 이번 시도에서 먼저 부순 P2 노드(0=좌 1=우) · 격파 시 영속 승격
+# P3 후반 낙하 잔해(final_boss_rework §6-1).
+var _p3_debris_nodes: Array = []
+var _p2_turrets: Array = []          # P2 벽 포탑 [좌하, 우하] · 같은 인덱스 제어 코어가 전원을 댄다
+var _p2_links: Array = []            # 기둥→포탑 전원 케이블 시각(RivalPowerLink)
+var _p2_bulkhead_spoken: bool = false   # 승강 격벽 쓰임 힌트 1회(RivalSweep이 세팅)
+var _rival_bar_layer: CanvasLayer = null   # P1·P2 페이즈 목표 바(노드 합산 HP)
+const RIVAL_P1_NODE_HP: int = 8      # P1 관측 안테나 방출부 · 기본값. 레벨 스케일은 아래 변수.
+const RIVAL_P2_NODE_HP: int = 10     # P2 제어 코어 · 기본값.
+# 노드 HP 성장 스케일 · 고정 값은 s13 시점 빌드(연사·관통 만렙)에 몇 초 만에 녹아
+# "사실상 없는 페이즈"가 된다(사용자 2026-08-14). _init_rival_boss가 레벨 비례로 채운다.
+var _rival_node_hp_p1: int = RIVAL_P1_NODE_HP
+var _rival_node_hp_p2: int = RIVAL_P2_NODE_HP
+# 목표물 덮개(2026-09-10 · P1·P2 공용 · SENTINEL 과부하 배기 문법) · 창당 피해 상한 = 체력/5(최소 4) →
+# 어떤 화력이든 창 5개, 창 사이 닫힘 2.4s = 목표물당 하한 ≈ 4 × 2.4 + 사격 ≈ 12s(정직한 하한 · 이동 별도).
+# 종전 구조(P1 = 맨 체력 · P2 = 편 따라 막히는 교대 실드 + 같은 자리 재접속 재스폰)는 폐지:
+# P1은 만렙 빌드에 몇 초 컷("있으나 마나"), P2는 좁은 발판에 시야 제한·방패·같은 높이 포탑이 겹쳐 짜증만
+# 남고 재스폰은 서사로 납득이 안 된다(사용자 2026-09-10).
+const RIVAL_DOME_VENT: float = 2.4
+# P1 순차 가동 · 안테나 둘 중 하나만 켜져 있고(빔·접시 회전), 다른 하나는 덮개가 닫힌 채 대기한다.
+# 켜진 쪽이 무너지면 1.4s 예고 뒤 지휘가 반대쪽으로 넘어간다(다른 자리의 기존 구조물이 켜지는 것 ·
+# "같은 자리에 다시 생기는" 재스폰이 아니다). P1 길이 = 안테나 2기 순차 + 데크 사이 이동.
+var _p1_dormant: Node = null                  # 가동 전 안테나(지휘 이양 대상)
+var _p1_dormant_ant: RivalAntenna = null
+var _rival_dome_line_shown: bool = false      # 첫 덮개 닫힘 VEIL 해설 1회
+const P1_TRICKLE_CAP: int = 5        # P1 동시 잡몹 상한 · 몰살 클러스터가 아니라 흐름 압박
+const _P1_TYPES: Array = [0, 3, 2, 0, 4, 2, 3, 0]   # patrol·bomber·drone 회전(드론=수평 관통 사선 밖)
+
+func _init_rival_boss() -> void:
+	_rival_fx_layer = CanvasLayer.new()
+	_rival_fx_layer.layer = 12
+	host.add_child(_rival_fx_layer)
+	# 노드 HP 레벨 스케일 · 예: lv18이면 P1 35 / P2 37. 길이의 실체는 체력이 아니라 덮개 창(체력/5 상한 ·
+	# 닫힘 2.4s) · 체력은 창 수를 5개로 고정하는 분모일 뿐이다(2026-09-10 · 교대 실드 폐지와 함께 정리).
+	_rival_node_hp_p1 = RIVAL_P1_NODE_HP + int(float(GameState.player_level) * 1.5)
+	_rival_node_hp_p2 = RIVAL_P2_NODE_HP + int(float(GameState.player_level) * 1.5)
+	# 다회차 기억 변주 · P1 · 첫 증원 진입 방향 미러 + 타입 회전 시작점 이동.
+	# _p1_side 초기 0 = 첫 증원 우측(x2220). 격파 이력이 있으면 1로 시작 = 첫 증원 좌측.
+	if GameState.rival_kills >= 1:
+		_p1_side = 1
+		_p1_spawn_idx = GameState.rival_kills % _P1_TYPES.size()
+	# 페이즈 목표 바 · "공격이 되는지 알 길이 없다" 반려 기준의 P1·P2 판. 노드 합산 HP를 보스 바
+	# 문법으로 상시 표시(P2 진입 시 다시 차오름 = 페이즈 문법). P3는 FalseVeil 바가 자리를 승계.
+	if GameState.rival_phase_reached < 2:
+		_build_rival_node_bar()
+	# 페이즈 체크포인트(§7.2 확정: 하드코어 지양) · 사망 재시도는 도달한 페이즈부터.
+	# P3(2)면 가짜 클리어 연출도 건너뛴다(반복 시 고문 + 한 번 속은 트릭은 재현 무의미).
+	if GameState.rival_phase_reached >= 1:
+		for e in get_tree().get_nodes_in_group("enemy"):
+			(e as Node).queue_free()
+		host._enemies_remaining = 0
+		for i in host._wave_spawned.size():
+			host._wave_spawned[i] = true
+		if GameState.rival_phase_reached >= 2:
+			call_deferred("_start_rival_p3", 3.6)
+			get_tree().create_timer(1.4, false).timeout.connect(_p3_restart_line)   # 창 안내 재고지
+		else:
+			call_deferred("_start_rival_p2")
+		return
+	# P1 목표 태깅 · MapData가 스폰한 재머 2기 = 지휘 앵커(전부 파괴 = P2). hp 상향.
+	# 리워크(§2.2): 재머 장치 뒤에 관측 안테나 타워를 세워 목표물의 격을 올린다. 장치 = 방출부.
+	# 순차 가동(2026-09-10): 한 기만 켜져 있고(왼쪽 · 격파 이력이 있으면 오른쪽 = "외운 자리에는 없다"),
+	# 다른 기는 덮개를 닫고 대기. 켜진 기가 무너지면 _p1_transfer_command가 대기 기를 켠다.
+	var anchors: Array = []
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if int((e as Node).get("enemy_type")) == 5:
+			anchors.append(e)
+	anchors.sort_custom(func(a: Node2D, b: Node2D) -> bool: return a.global_position.x < b.global_position.x)
+	var active_idx: int = 1 if GameState.rival_kills >= 1 else 0
+	for i in anchors.size():
+		var e: Node = anchors[i]
+		var is_active: bool = i == active_idx or anchors.size() == 1
+		e.set_meta("rival_node", true)
+		e.set("hp", _rival_node_hp_p1)
+		var ant := RivalAntenna.new()
+		ant.position = (e as Node2D).global_position + Vector2(0.0, 30.0)
+		ant.powered = is_active
+		host.add_child(ant)
+		e.connect("killed", func(_pos: Vector2) -> void:
+			if is_instance_valid(ant):
+				ant.collapse())
+		_rival_arm_dome(e, _rival_node_hp_p1, not is_active, false)
+		if is_active:
+			_p1_attach_pip(e, ant)
+			e.connect("killed", func(_pos: Vector2) -> void: _p1_transfer_command())
+		else:
+			_p1_dormant = e
+			_p1_dormant_ant = ant
+			# 대기 중엔 재밍 그늘도 없다(꺼진 장치) · 켜질 때 되살린다.
+			e.remove_from_group("jammer")
+			var jf := e.get_node_or_null("JamField")
+			if jf != null:
+				(jf as CanvasItem).visible = false
+	# P1 연속 증원 · 전멸이 목표가 아니다(만렙 관통·유도 빌드가 클러스터를 몰살해도 다음이 온다).
+	# 소규모 투입이 끝없이 이어져 긴박을 만들고, 출구는 기둥 파괴뿐(목표형 전투 재설계 2026-08-12).
+	_p1_spawn_timer = Timer.new()
+	_p1_spawn_timer.wait_time = 3.0
+	host.add_child(_p1_spawn_timer)
+	_p1_spawn_timer.timeout.connect(_p1_trickle_tick)
+	# 인트로 = 컷씬(2026-08-23 사용자 "스토리용 대사는 컷씬으로") · 1.0s 뒤 세계를 멈추고
+	# 두 줄을 읽게 한다. 증원 타이머(2.6s)는 pause 동안 멈추므로 첫 투입은 컷씬 종료 ~1.6s 뒤.
+	get_tree().create_timer(2.6, false).timeout.connect(_p1_grace_end)
+	get_tree().create_timer(1.0, false).timeout.connect(_rival_intro_cutscene)
+
+# 목표물 미니 HP 바 + 안테나 흔들림 콜백(타격감).
+func _p1_attach_pip(e: Node, ant: RivalAntenna) -> void:
+	var pip := RivalNodeHpPip.new()
+	pip.target = e
+	pip.max_hp = _rival_node_hp_p1
+	pip.jolt_cb = Callable(ant, "jolt")
+	host.add_child(pip)
+
+# 덮개 창당 상한 · 체력/5(최소 4) → 창 5개.
+func _rival_dome_cap(hp_max: int) -> int:
+	return maxi(4, ceili(float(hp_max) / 5.0))
+
+# 목표물(재머 로직) 덮개 장착 · Enemy.dome_* + 시각(RivalDome) + 첫 닫힘 VEIL 해설 1회.
+# strip_jam = 제어 코어(P2)에서 재밍 그늘(링·마커 소등·시야 붕괴 비네트)을 떼어 낸다 · 제어 코어는
+# 교란기가 아니고, 좁은 발판에서 코어 옆에 서는 순간 시야가 무너지던 것이 "재머용 시야 제한" 반려의 실체.
+func _rival_arm_dome(e: Node, hp_max: int, dormant: bool, strip_jam: bool) -> void:
+	e.set("dome_cap", _rival_dome_cap(hp_max))
+	e.set("dome_vent", RIVAL_DOME_VENT)
+	e.set("dome_dormant", dormant)
+	if strip_jam:
+		e.remove_from_group("jammer")
+		var jf := e.get_node_or_null("JamField")
+		if jf != null:
+			jf.queue_free()
+	var dome := RivalDome.new()
+	e.add_child(dome)
+	e.connect("dome_closed", _on_rival_dome_closed)
+
+# 첫 덮개 닫힘 · 규칙 해설 1회(P1이든 P2 재시작이든 처음 닫히는 순간). 화면 = 목표물 위 보라 덮개가 닫히고
+# 탄이 튕기는 스파크. SENTINEL 배기 해설(_on_boss_vent_started)과 같은 자리의 문장.
+func _on_rival_dome_closed() -> void:
+	if _rival_dome_line_shown:
+		return
+	_rival_dome_line_shown = true
+	host._show_veil_subtitle(VeilDialogue.banded("덮개가 닫힌 동안엔 총알이 안 박힙니다. 곧 다시 열립니다.", "덮개가 닫힌 동안엔 총알이 안 박혀요. 곧 다시 열립니다."), 3.6)
+
+# P1 지휘 이양 · 켜진 안테나가 무너지면 1.4s 예고(대기 안테나 자리) 뒤 대기 기가 켜진다.
+func _p1_transfer_command() -> void:
+	if _rival_phase != 0 or host.goal_reached or not is_inside_tree():
+		return
+	if _p1_dormant == null or not is_instance_valid(_p1_dormant) or bool(_p1_dormant.get("dead")):
+		return
+	_rival_beat_flash()
+	host._new_wave_telegraph(1.4, (_p1_dormant as Node2D).global_position)
+	get_tree().create_timer(1.4, false).timeout.connect(_p1_activate_dormant)
+
+func _p1_activate_dormant() -> void:
+	if _rival_phase != 0 or host.goal_reached or not is_inside_tree():
+		return
+	var e: Node = _p1_dormant
+	_p1_dormant = null
+	if e == null or not is_instance_valid(e) or bool(e.get("dead")):
+		return
+	SfxPlayer.play("hatch_open")
+	e.set("dome_dormant", false)
+	e.set("dome_acc", 0)
+	e.set("dome_t", 0.0)
+	e.add_to_group("jammer")
+	var jf := e.get_node_or_null("JamField")
+	if jf != null:
+		(jf as CanvasItem).visible = true
+	if _p1_dormant_ant != null and is_instance_valid(_p1_dormant_ant):
+		_p1_dormant_ant.power_on()
+		_p1_attach_pip(e, _p1_dormant_ant)
+	_p1_dormant_ant = null
+	host._camera_shake(5.0, 0.25)
+	# 검수(2026-09-11): "지휘"는 화면에 없는 개념 → 화면 그대로(빔이 자라고 접시가 돈다 = 켜졌다) · 인트로의
+	# "불이 켜진 쪽부터"와 맞물린다.
+	host._show_veil_subtitle(VeilDialogue.banded("반대쪽 안테나가 켜졌습니다. 저것도 부수십시오.", "반대쪽 안테나가 켜졌어요. 저것도 부숩시다."), 3.2)
+
+# 발화 유예 종료 · 첫 증원 투입 + 주기 재개. 가드는 _p1_trickle_tick과 동일 기준.
+func _p1_grace_end() -> void:
+	if _rival_phase != 0 or host.goal_reached or not is_inside_tree():
+		return
+	_p1_trickle_tick()
+	if _p1_spawn_timer != null and is_instance_valid(_p1_spawn_timer):
+		_p1_spawn_timer.start()
+
+func _p1_trickle_tick() -> void:
+	if _rival_phase != 0 or host.goal_reached or not is_inside_tree():
+		if _p1_spawn_timer != null and is_instance_valid(_p1_spawn_timer):
+			_p1_spawn_timer.stop()
+		return
+	var alive: int = 0
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if is_instance_valid(e) and not (e as Node).is_queued_for_deletion() \
+				and not (e as Node).has_meta("rival_node"):
+			alive += 1
+	if alive >= P1_TRICKLE_CAP:
+		return
+	var kind: int = int(_P1_TYPES[_p1_spawn_idx % _P1_TYPES.size()])
+	_p1_spawn_idx += 1
+	_p1_side = 1 if _p1_side <= 0 else -1
+	var px: float = 180.0 if _p1_side < 0 else 2220.0
+	var pos := Vector2(px, 520.0 if kind == 2 else 1190.0)
+	host._new_wave_telegraph(0.6, Vector2(px, 1190.0))
+	get_tree().create_timer(0.6, false).timeout.connect(_p1_do_spawn.bind(kind, pos))
+
+func _p1_do_spawn(kind: int, pos: Vector2) -> void:
+	if _rival_phase != 0 or host.goal_reached or not is_inside_tree():
+		return
+	var e: Node = host._spawn_enemy(kind, pos)
+	if e != null:
+		e.set_meta("p1_trickle", true)   # 수확 체감 대상 표시(아래 _p1_harvest_tick)
+	host._enemies_remaining += 1
+
+# ─── P1 트리클 증원 수확 체감(2026-08-31 판정 · 09-03 승인) ───
+# 무한 증원의 XP 드롭은 유지하되(고전 중인 요원에겐 러버밴딩 구제), 빠른 연속 처치가 쌓이면
+# 드롭이 성겨진다. 호출병·경보 증원의 "파밍 구멍 차단" 규칙(무보상)과 결이 같되, 여긴 구제
+# 기능이 목적이라 완전 차단 대신 체감(遞減). 처치 간격이 벌어지면 피로도가 식어 전량 드롭으로
+# 돌아온다. 점수·처치 집계는 그대로(드롭만 성겨진다).
+const P1_HARVEST_SOFT: float = 6.0    # 이 피로도까지는 전량 드롭
+const P1_HARVEST_HARD: float = 12.0   # 소프트~하드 = 2마리당 1드롭, 넘으면 3마리당 1드롭
+const P1_HARVEST_COOL: float = 6.0    # 피로도 1이 식는 데 걸리는 초(6s에 한 마리꼴이면 안 쌓임)
+var _p1_harvest_fatigue: float = 0.0
+var _p1_harvest_last_ms: int = 0
+var _p1_harvest_seq: int = 0
+var _p1_harvest_spoken: bool = false
+
+# 트리클 처치 1건 정산 · 오브를 떨굴지 반환. 사망 P1 리셋 시 Stage가 새로 뜨므로 자동 초기화.
+func _p1_harvest_tick() -> bool:
+	var now: int = Time.get_ticks_msec()
+	if _p1_harvest_last_ms > 0:
+		_p1_harvest_fatigue = maxf(0.0,
+			_p1_harvest_fatigue - float(now - _p1_harvest_last_ms) / 1000.0 / P1_HARVEST_COOL)
+	_p1_harvest_last_ms = now
+	_p1_harvest_fatigue += 1.0
+	if _p1_harvest_fatigue <= P1_HARVEST_SOFT:
+		_p1_harvest_seq = 0
+		return true
+	_p1_harvest_seq += 1
+	# 체감 진입 1회 안내 · 드롭이 조용히 사라지면 버그로 읽힌다(플레이어 경험 동기화 규칙).
+	if not _p1_harvest_spoken:
+		_p1_harvest_spoken = true
+		host._show_veil_subtitle(VeilDialogue.banded(
+			"증원만 계속 잡으면 얻는 것이 줄어듭니다. 목표는 위층 안테나입니다.",
+			"증원만 계속 잡으면 얻는 게 줄어요. 위층 안테나부터 부숩시다."), 3.2)
+	var period: int = 2 if _p1_harvest_fatigue <= P1_HARVEST_HARD else 3
+	return _p1_harvest_seq % period == 0
+
+# 살아있는 페이즈 목표 노드(rival_node) 수 · P1 기둥/P2 노드 공용 카운트.
+func _rival_nodes_alive() -> int:
+	var n: int = 0
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if (e as Node).has_meta("rival_node") and is_instance_valid(e) \
+				and not (e as Node).is_queued_for_deletion() and not bool((e as Node).get("dead")):
+			n += 1
+	return n
+
+# 페이즈 전환 시 잡몹 소거 · 라이벌이 병력을 물린다(집계도 함께 리셋).
+func _despawn_rival_mobs() -> void:
+	for e in get_tree().get_nodes_in_group("enemy"):
+		var n := e as Node
+		if n.has_meta("rival_node") or not is_instance_valid(n) or n.is_queued_for_deletion():
+			continue
+		n.queue_free()
+	host._enemies_remaining = 0
+
+# 화면 간섭 플래시 · 라이벌의 존재감 비트(입장·페이즈 전환·노드 파괴·퇴장에서 호출).
+func _rival_beat_flash() -> void:
+	if _rival_fx_layer != null and is_instance_valid(_rival_fx_layer):
+		host._rival_interference_flash(_rival_fx_layer)
+
+# 인트로 컷씬 · 라이벌 인사(변형 3종) + VEIL 목표 안내를 정지 화면에서 읽는다.
+func _rival_intro_cutscene() -> void:
+	if not is_inside_tree() or host.goal_reached:
+		return
+	# 발화 동기 플래시 제거(2026-08-14 2차) · 존재감은 카메라 흔들림만 남긴다.
+	host._camera_shake(5.0, 0.25)
+	# 사망 재시작(P1 리셋)에선 같은 컷씬을 다시 읽지 않는다(2026-08-30 사용자). 목표는 노드 바가 보여준다.
+	if not GameState.rival_cutscene_first_time("intro"):
+		return
+	# 라이벌 기억(축 C) · 이미 쓰러뜨린 적 있는 회차엔 인사가 달라진다(그는 기억한다).
+	# 정보 축적형 공개(2026-08-23) · 서버 로그 기발견자는 "아는 자 대접": 로그 말미의 미서명
+	# 문자열("기다리고 있었습니다.")을 자기 것이라 자백한다. 그가 열람 사실을 아는 근거는
+	# 기존 설정 그대로(세션 2 = 대상의 시야 스트림 열람). 다회차 인사가 우선(기억 언급 상한).
+	var first: String
+	if GameState.rival_kills >= 1:
+		first = "'어서 오세요, 요원.' 지난번에도 이 인사였죠."
+	elif GameState.found_server_log:
+		# EN: "Welcome, agent. You read that recovered log in the server room.
+		#      'I have been waiting.' I wrote that line."
+		first = "어서 오세요, 요원. 서버에서 복구된 기록, 읽으셨죠.\n'기다리고 있었습니다.' 그 줄은 제가 쓴 겁니다."
+	else:
+		first = "어서 오세요, 요원. 여기서부터는 제 구역입니다."
+	# VEIL 목표 안내 · 실물과 단어 일치 원칙(2026-08-14 "기둥" 반려) · 실물 = 상층 데크의 관측 안테나.
+	# 순차 가동(2026-09-10) · 둘 중 켜진 쪽(빔·접시 회전)만 맞는다 · 꺼진 쪽은 덮개가 닫혀 있다.
+	host._play_story_dialogue([
+		{"who": "rival", "text": first},
+		{"who": "veil", "text": "적은 끝이 없습니다. 다 잡을 생각은 마십시오.\n증원은 위층의 관측 안테나가 부릅니다. 불이 켜진 쪽부터 부수십시오."},
+	])
+
+func _start_rival_p2() -> void:
+	if _rival_phase != 0 or host.goal_reached or not is_inside_tree():
+		return
+	_rival_phase = 1
+	GameState.rival_phase_reached = 1
+	host._break_rival_lock(1)
+	if _p1_spawn_timer != null and is_instance_valid(_p1_spawn_timer):
+		_p1_spawn_timer.stop()
+	_despawn_rival_mobs()
+	SfxPlayer.play("boss_phase_change")
+	host._run_glitch(0.7, 0.38)
+	_rival_beat_flash()
+	host._camera_shake(10.0, 0.4)
+	# P2 오프닝 = 컷씬(2026-08-23) · 소등이 깔리고 제어 노드가 실스폰된 다음 박자(1.35s)에
+	# 세계를 멈추고 두 줄을 읽는다(목표 안내의 지시 대상 = 제어 코어가 화면에 선 뒤).
+	get_tree().create_timer(1.35, false).timeout.connect(_rival_p2_cutscene)
+	# 소등 · 완만한 감광(고대비 점멸 금지, known_issues 광과민성 기준).
+	_rival_cast = CanvasModulate.new()
+	_rival_cast.color = Color(1, 1, 1)
+	host.add_child(_rival_cast)
+	var tw := _rival_cast.create_tween()
+	tw.tween_property(_rival_cast, "color", Color(0.50, 0.43, 0.60), 1.4)
+	# 벽 포탑 2기 · 하층 좌우(지상 접근로 사선). 중층 포탑 2기(y 1002)는 폐지(2026-09-10): 제어 코어
+	# (y 1010)와 같은 높이에서 코어 발판을 훑는 사선이라 "코어 옆에 서는 순간 맞는" 배치였다(사용자
+	# "같은 높이에 포탑까지 · 짜증"). 인덱스 규약: [좌하, 우하] · 노드 side 0(좌) 격파 = 0 정지, side 1 = 1.
+	var turret_cfgs: Array = [
+		{"x": 110.0,  "y": 1182.0, "dir": "right", "phase": 0.0},
+		{"x": 2290.0, "y": 1182.0, "dir": "left",  "phase": 1.3},
+	]
+	_p2_turrets.clear()
+	for entry in turret_cfgs:
+		var d: Dictionary = entry
+		var trap := BulletTrap.new()
+		trap.position = Vector2(float(d.get("x", 0.0)), float(d.get("y", 0.0)))
+		trap.damage = 1
+		trap.burst = 3
+		host.add_child(trap)
+		trap.setup(host._dir_from_str(str(d.get("dir", "left"))), 2.6, float(d.get("phase", 0.0)), 0.7, "periodic", "")
+		_rival_p2_props.append(trap)
+		_p2_turrets.append(trap)
+	host._traps_present = true
+	# 온보딩 유예(사용자 2026-08-17 "어두워지고 뿅뿅대서 설명 대사를 읽을 수 없다") ·
+	# 포탑은 5.5s 뒤 가동. 대사 읽기는 이제 컷씬(1.35s 개시, pause 동안 이 타이머도 정지)이
+	# 담당하므로 이 유예는 소등·노드 시각 온보딩 전담 · 컷씬 종료 뒤 ~4.15s.
+	for t2 in _p2_turrets:
+		(t2 as Node).set_process(false)
+	get_tree().create_timer(5.5, false).timeout.connect(_p2_enable_turrets)
+	# 위장 함정 1개 · 지상 중앙 우측 접근로의 거짓 바닥(§4 문법 재사용, 맵당 1개 준수).
+	if not GameState.story_mode:
+		var parts: Array = host._spawn_disguised_spike(1450.0, 1214.0, 110.0, 2)
+		for p in parts:
+			if p != null:
+				_rival_p2_props.append(p)
+	# 제어 노드(제어 코어)는 즉시 놓지 않는다 · 소등과 동시에 그냥 생겨 "뜬금없다"는 반려
+	# (사용자 2026-08-14). 스폰 텔레그래프 1.1s → 등장 스냅(SFX) 순서로 도착을 예고한다.
+	# 위치 = 중층 측면 발판 위(복층 동선 강제).
+	for cfg in [{"x": 350.0}, {"x": 2050.0}]:
+		host._new_wave_telegraph(1.1, Vector2(float((cfg as Dictionary).get("x", 1200.0)), 1010.0))
+	get_tree().create_timer(1.1, false).timeout.connect(_p2_spawn_nodes)
+	# 스윕 + 이동 격벽 · 바이올렛 소거 벽이 방을 훑고, 세이프존(격벽)이 매 사이클 옮겨 다닌다
+	# (§7.2 "격벽 이동·안전지대가 옮겨 다님"의 구현).
+	var sweep := RivalSweep.new()
+	sweep.host = self   # 첫 격벽 상승 힌트 1회(_p2_bulkhead_spoken)
+	sweep.stage = host   # Stage · VEIL 자막(_show_veil_subtitle)
+	# 다회차 기억 변주 · P2 스윕 · 첫 스윕이 "지난 격파에서 먼저 부순 쪽"에서 들어온다
+	# (그 쪽을 기억하고 먼저 손봤다는 대사와 기계적으로 일치). cycle 시드는 격벽 조합·층
+	# 교대의 시작점을 회차마다 옮긴다. 속도·주기·예고 시간은 불변.
+	if GameState.rival_kills >= 1:
+		# from_left는 매 사이클 rise에서 반전된 뒤 스윕 · 첫 스윕을 좌측발로 만들려면 초기 false.
+		sweep.from_left = GameState.rival_boss_first_side != 0
+		sweep.cycle = GameState.rival_kills % 4
+	host.add_child(sweep)
+	sweep.t = -2.0      # 온보딩 유예 · 첫 격벽 상승을 4.6s로 늦춰 안내 대사를 읽게
+	_rival_p2_props.append(sweep)
+
+# P2 제어 코어 2기 실스폰(텔레그래프 1.1s 뒤) · 중층 측면 발판. 덮개 창(P1과 같은 규칙)만 있고, 교대
+# 실드(편 따라 막힘 · 2.8s 플립)·같은 자리 재접속 재스폰·재밍 그늘·접촉 피해는 전부 폐지(2026-09-10 ·
+# 좁은 발판에 겹친 규칙 4종이 "복잡하고 짜증"의 실체). 길이 하한은 덮개 창 5개 × 2기가 댄다.
+func _p2_spawn_nodes() -> void:
+	if _rival_phase != 1 or host.goal_reached or not is_inside_tree():
+		return
+	SfxPlayer.play("hatch_open")
+	_p2_links.clear()
+	var side: int = 0
+	for cfg in [{"x": 350.0}, {"x": 2050.0}]:
+		var cd: Dictionary = cfg
+		var node: CharacterBody2D = host._spawn_enemy(5, Vector2(float(cd.get("x", 1200.0)), 1010.0))
+		node.set("hp", _rival_node_hp_p2)
+		node.set_meta("rival_node", true)
+		_rival_arm_dome(node, _rival_node_hp_p2, false, true)
+		# 제어 코어 소켓 비주얼 · P1 안테나(수직)와 어휘를 바꾼 낮은 돔(2026-08-17,
+		# "P2가 P1과 별 차이 없다 + 그놈의 기둥" 반영. 이전: 소형 안테나 마스트 재사용).
+		var sock := RivalCoreSocket.new()
+		sock.position = (node as Node2D).global_position + Vector2(0.0, 30.0)
+		host.add_child(sock)
+		_rival_p2_props.append(sock)
+		node.connect("killed", func(_pos: Vector2) -> void:
+			if is_instance_valid(sock):
+				sock.collapse())
+		# 피격 피드백 · 미니 HP 바 + 소켓 흔들림(타격감 · P1과 동형).
+		var pip2 := RivalNodeHpPip.new()
+		pip2.target = node
+		pip2.max_hp = _rival_node_hp_p2
+		pip2.jolt_cb = Callable(sock, "jolt")
+		host.add_child(pip2)
+		_rival_p2_props.append(pip2)
+		# "부술 이유"를 눈에 보이게(사용자 2026-08-14) · 노드가 같은 쪽 벽 포탑(상하 2기)에
+		# 전원을 댄다. 케이블 시각 + 격파 시 그쪽 포탑 정지(_on_p2_node_down).
+		node.killed.connect(_on_p2_node_down.bind(side))
+		if side < _p2_turrets.size() and _p2_turrets[side] is Node2D:
+			var link := RivalPowerLink.new()
+			# 경유점: 노드 소켓 → 수직 강하 → 바닥 덕트(사선 아래) → 포탑 뒤 벽면 수직 런
+			# (배선 리워크 2026-09-03 · 사선 높이의 대각 케이블 폐지, 사유는 클래스 주석).
+			var npos: Vector2 = (node as Node2D).global_position
+			var trap_n: BulletTrap = _p2_turrets[side] as BulletTrap
+			var tpos: Vector2 = trap_n.global_position
+			var wall_x: float = tpos.x - trap_n.direction.x * 18.0   # 장착면 쪽(총구 반대)
+			var duct_y: float = 1210.0                               # 지면 살짝 위 · 하단 사선(1182) 아래
+			link.pts = PackedVector2Array([
+				npos + Vector2(0.0, 24.0),
+				Vector2(npos.x, duct_y),
+				Vector2(wall_x, duct_y),
+				Vector2(wall_x, tpos.y),
+			])
+			host.add_child(link)
+			_p2_links.append(link)
+			_rival_p2_props.append(link)
+		else:
+			_p2_links.append(null)
+		side += 1
+	host._enemies_remaining += 2
+
+# P2 온보딩 유예 해제 · 노드 격파로 이미 꺼진 포탑(powered_off)은 되살리지 않는다.
+func _p2_enable_turrets() -> void:
+	if _rival_phase != 1 or host.goal_reached or not is_inside_tree():
+		return
+	for t2 in _p2_turrets:
+		if t2 != null and is_instance_valid(t2) and not (t2 as Node).has_meta("powered_off"):
+			(t2 as Node).set_process(true)
+
+# P2 오프닝 컷씬 · 라이벌(기억 변형 포함) + VEIL 목표 안내.
+func _rival_p2_cutscene() -> void:
+	if not is_inside_tree() or host.goal_reached or _rival_phase != 1:
+		return
+	# 사망 재시작에선 생략(2026-08-30) · 포탑 전원 = 제어 코어 규칙은 한 번 읽으면 충분하다.
+	if not GameState.rival_cutscene_first_time("p2"):
+		return
+	# 다회차 기억 변형 대사 · 기존 라인 "대체"(발화 수 증가 없음 · 기억 언급 런당 1~2회 상한 준수).
+	# 기억의 대상은 플레이어가 아니라 이전 작전 기록(4번째 벽 금지, replay_support_plan §4.3).
+	var first: String
+	if GameState.rival_kills >= 1 and GameState.rival_boss_first_side >= 0:
+		var side_word: String = "왼쪽" if GameState.rival_boss_first_side == 0 else "오른쪽"
+		first = "지난번에는 %s 회선부터 끊으셨죠. 배선은 바꿔 뒀습니다." % side_word
+	else:
+		first = "병사들이 아깝네요. 그럼, 방하고 싸워 보시죠."
+	# 케이블 시각과 짝 · 장치의 기능(포탑 전원)을 한 번만 말로 짚는다. 단어는 실물(제어 코어)과 일치.
+	# 덮개 규칙은 P1 첫 닫힘에서 이미 들었다(_on_rival_dome_closed) · 여기선 반복하지 않는다(2026-09-10).
+	host._play_story_dialogue([
+		{"who": "rival", "text": first},
+		{"who": "veil", "text": "포탑 전원은 발판 위 저 제어 코어 둘입니다.\n끊는 만큼 조용해집니다."},
+	])
+
+# P2 제어 코어 격파 → 그 코어가 전원을 대던 같은 쪽 벽 포탑이 죽는다 · 파괴의 보상 즉시 체감.
+# 같은 자리 재접속 재스폰(2026-08-19 길이 공사)은 폐지(2026-09-10 · "하나 없앤 자리에 다시 생기는 전개가
+# 납득이 안 된다") · 길이는 덮개 창이 댄다.
+func _on_p2_node_down(_pos: Vector2, side: int) -> void:
+	# 다회차 기억 · 이번 시도에서 먼저 부순 쪽(최초 1회만). 격파 확정 시 영속 승격 ·
+	# 실패한 시도는 기억되지 않는다(라이벌이 기억하는 건 자기가 진 판).
+	if _p2_first_side_attempt < 0:
+		_p2_first_side_attempt = side
+	if side < _p2_links.size():
+		var link = _p2_links[side]
+		if link != null and is_instance_valid(link):
+			(link as Node).call("power_off")
+	if side < _p2_turrets.size():
+		var trap = _p2_turrets[side]
+		if trap != null and is_instance_valid(trap):
+			(trap as Node).set_meta("powered_off", true)   # 온보딩 유예 해제 타이머가 되살리지 않게
+			(trap as Node).set_process(false)   # 주기 진행이 _process 구동 · 정지 = 발사 중단
+			var tw := (trap as Node2D).create_tween()
+			tw.tween_property(trap, "modulate", Color(0.4, 0.42, 0.5, 0.75), 0.5)
+			SfxPlayer.play_at("plate_step_inactive", (trap as Node2D).global_position)
+
+func _build_rival_node_bar() -> void:
+	_rival_bar_layer = CanvasLayer.new()
+	_rival_bar_layer.layer = 21
+	host.add_child(_rival_bar_layer)
+	var holder := Control.new()
+	holder.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_rival_bar_layer.add_child(holder)
+	var name_lbl := Label.new()
+	name_lbl.text = "?"
+	name_lbl.add_theme_font_size_override("font_size", 14)
+	name_lbl.add_theme_color_override("font_color", Color(0.85, 0.50, 1.0))
+	name_lbl.position = Vector2(320.0, 77.0)
+	name_lbl.size = Vector2(112.0, 20.0)
+	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	holder.add_child(name_lbl)
+	var bg := ColorRect.new()
+	bg.color = Color(0.08, 0.06, 0.10, 0.85)
+	bg.position = Vector2(440.0, 84.0)
+	bg.size = Vector2(400.0, 8.0)
+	holder.add_child(bg)
+	var fill := ColorRect.new()
+	fill.color = Color(0.85, 0.55, 1.0)
+	fill.position = Vector2(440.0, 84.0)
+	fill.size = Vector2(400.0, 8.0)
+	holder.add_child(fill)
+	var upd := RivalNodeBarUpdater.new()
+	upd.host = self
+	upd.fill = fill
+	_rival_bar_layer.add_child(upd)
+
+# ─── 가짜 클리어(§7.2 확정 연출) · P2 종료를 "이긴 척"으로 위장한다 ───
+# 진짜 클리어 문법 재현(챔 + 소등 페이드 + STAGE CLEAR 문구) → 글리치 찢김 → 거짓 VEIL 등장.
+# goal_reached는 켜지 않는다(가짜). 전 구간 타이머 체인(입력 불요) = 소프트락 안전판.
+var _fake_clear_layer: CanvasLayer = null
+var _fake_clear_rect: ColorRect = null
+var _fake_clear_label: Label = null
+
+func _start_fake_clear() -> void:
+	if _rival_phase != 1 or host.goal_reached or not is_inside_tree():
+		return
+	_rival_phase = 2
+	_rival_hold = true
+	GameState.restrict_combat_input = true
+	# P2 무대 정돈 · 조명 복구 + 소환물 정리("정말 끝난 것처럼").
+	if _rival_cast != null and is_instance_valid(_rival_cast):
+		var tw := _rival_cast.create_tween()
+		tw.tween_property(_rival_cast, "color", Color(1, 1, 1), 0.8)
+	for p in _rival_p2_props:
+		# is_instance_valid를 먼저 · 전원 케이블(RivalPowerLink)은 power_off 0.6s 뒤 자체 해제되므로
+		# 배열에 해제된 참조가 남고, 해제 인스턴스에 `is`를 먼저 대면 런타임 에러로 이 함수가
+		# 통째로 중단돼 가짜 클리어 체인이 영구 정지한다(P2→P3 동결, 사용자 재현 3회).
+		if is_instance_valid(p):
+			(p as Node).queue_free()
+	_rival_p2_props.clear()
+	if _rival_bar_layer != null and is_instance_valid(_rival_bar_layer):
+		_rival_bar_layer.queue_free()
+		_rival_bar_layer = null
+	# 진짜 클리어 문법 · 챔 + 검은 페이드 + 문구.
+	SfxPlayer.play("stage_clear_chime")
+	_fake_clear_layer = CanvasLayer.new()
+	_fake_clear_layer.layer = 44
+	host.add_child(_fake_clear_layer)
+	_fake_clear_rect = ColorRect.new()
+	_fake_clear_rect.color = Color(0, 0, 0, 0.0)
+	_fake_clear_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fake_clear_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fake_clear_layer.add_child(_fake_clear_rect)
+	var ftw := _fake_clear_rect.create_tween()
+	ftw.tween_property(_fake_clear_rect, "color:a", 0.88, 1.2)
+	_fake_clear_label = Label.new()
+	_fake_clear_label.text = "STAGE CLEAR"
+	_fake_clear_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fake_clear_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_fake_clear_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_fake_clear_label.add_theme_font_size_override("font_size", 46)
+	_fake_clear_label.add_theme_color_override("font_color", Color(0.95, 0.92, 0.85))
+	_fake_clear_label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	_fake_clear_label.add_theme_constant_override("outline_size", 6)
+	_fake_clear_label.modulate.a = 0.0
+	_fake_clear_layer.add_child(_fake_clear_label)
+	var ltw := _fake_clear_label.create_tween()
+	ltw.tween_interval(0.9)
+	ltw.tween_property(_fake_clear_label, "modulate:a", 1.0, 0.7)
+	# 장식 라인 2줄(중앙에서 확장) + 하단 가짜 정산 문구 · 진짜 클리어 UI다운 밀도.
+	# 중앙은 실제 뷰포트 폭에서 계산 · 설계 폭(1280)의 640을 박으면 와이드 화면에서
+	# 문구(앵커 중앙)와 축이 어긋난다(2026-08-15 보고).
+	var fc_cx: float = host.get_viewport().get_visible_rect().size.x * 0.5
+	for ry in [318.0, 402.0]:
+		var rule := ColorRect.new()
+		rule.color = Color(0.85, 0.80, 0.70, 0.55)
+		rule.position = Vector2(fc_cx, ry)
+		rule.size = Vector2(0.0, 1.0)
+		_fake_clear_layer.add_child(rule)
+		var rt := rule.create_tween()
+		rt.tween_interval(1.1)
+		rt.tween_property(rule, "position:x", fc_cx - 240.0, 0.5)
+		rt.parallel().tween_property(rule, "size:x", 480.0, 0.5)
+	var sub := Label.new()
+	sub.text = "보상 정산 중..."
+	sub.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	sub.position = Vector2(0.0, 76.0)
+	sub.add_theme_font_size_override("font_size", 15)
+	sub.add_theme_color_override("font_color", Color(0.62, 0.60, 0.55))
+	sub.modulate.a = 0.0
+	_fake_clear_layer.add_child(sub)
+	var stw := sub.create_tween()
+	stw.tween_interval(1.7)
+	stw.tween_property(sub, "modulate:a", 1.0, 0.5)
+	# 라이벌 기억(축 C, 확정 ⓐ) · 이미 이 마술을 본 관객에게는 같은 마술을 두 번 하지 않는다:
+	# 자기 폭로 한 마디 후 곧장 찢고 P3로. 첫 목격이면 정식 체인(3.4s 유지 → 예고 → 본 찢김).
+	var fake_seen_before: bool = GameState.rival_fake_clear_seen
+	# "이미 봤음" 확정은 찢김이 실제로 재생된 시점(_fake_clear_tear)으로 이동(감사 A-7) ·
+	# 여기서 미리 저장하면 연출 전에 이탈(일시정지→처음으로)해도 다음 회차 트릭이 영구 소실된다.
+	if fake_seen_before:
+		get_tree().create_timer(1.0, false).timeout.connect(_fake_clear_self_expose)
+	else:
+		get_tree().create_timer(3.4, false).timeout.connect(_fake_clear_pretear)
+
+# 축 C · 가짜 클리어 재방문: 라이벌이 스스로 걷어치운다(전개 자체가 회차에 반응한다는 신호).
+func _fake_clear_self_expose() -> void:
+	if host.goal_reached or not is_inside_tree() or _fake_clear_layer == null:
+		return
+	host._show_rival_subtitle("이건 이미 보셨죠.", 2.2)
+	get_tree().create_timer(0.9, false).timeout.connect(_fake_clear_tear)
+
+# 찢김은 두 박자 · 예고(짧고 약한 흔들림) 뒤 한 호흡 쉬고 본 찢김. "너무 빠르고 갑작스럽다"
+# 실플레이 반려(2026-08-13) 반영: 전개를 늘리고 램프를 완만하게. 강도(peak)는 추후 별도 튜닝.
+func _fake_clear_pretear() -> void:
+	if host.goal_reached or not is_inside_tree() or _fake_clear_layer == null:
+		return
+	host._run_glitch(0.55, 0.3)
+	get_tree().create_timer(1.1, false).timeout.connect(_fake_clear_tear)
+
+# 본 찢김 · 화면 전체 글리치 셰이더(슬라이스 변위 + RGB 분리)로 클리어 UI를 통째로 찢는다.
+# 피크에서 문구가 오염되고, 닫히던 화면이 도로 열린다. (라벨 흔들기 반려 → 셰이더 재작업.)
+func _fake_clear_tear() -> void:
+	if host.goal_reached or not is_inside_tree() or _fake_clear_layer == null:
+		return
+	# "이미 봤음" 확정 · 찢김이 실제로 시작되는 이 시점에 기록(감사 A-7). 연출 전에 이탈하면
+	# 미기록으로 남아 다음 회차에 정식 트릭을 다시 보여준다.
+	GameState.rival_fake_clear_seen = true
+	GameState.save_settings()
+	SfxPlayer.play("boss_alert_text")
+	# 강도 하향 2.2/0.9 → 1.6/0.65 · 본 찢김은 유지하되 눈 아픈 피크를 깎는다(2026-08-14).
+	host._run_glitch(1.6, 0.65)
+	_rival_beat_flash()
+	get_tree().create_timer(0.55, false).timeout.connect(_fake_clear_corrupt)
+	get_tree().create_timer(2.4, false).timeout.connect(_fake_clear_end)
+
+func _fake_clear_corrupt() -> void:
+	if _fake_clear_label != null and is_instance_valid(_fake_clear_label):
+		# ■ = U+25A0(KS X 1001) · U+25AE는 Pretendard 서브셋에 없어 웹에서 두부(× 글리프와 동형 오류).
+		_fake_clear_label.text = "S T■G E   C L E■R"
+		_fake_clear_label.add_theme_color_override("font_color", Color(0.72, 0.42, 1.0))
+		var jt := _fake_clear_label.create_tween()
+		jt.tween_property(_fake_clear_label, "position", Vector2(10.0, -5.0), 0.16)
+		jt.tween_property(_fake_clear_label, "position", Vector2(-7.0, 4.0), 0.2)
+		jt.tween_property(_fake_clear_label, "modulate:a", 0.0, 0.6)
+	if _fake_clear_rect != null and is_instance_valid(_fake_clear_rect):
+		var rtw := _fake_clear_rect.create_tween()
+		rtw.tween_property(_fake_clear_rect, "color:a", 0.0, 1.0)
+
+func _fake_clear_end() -> void:
+	if host.goal_reached or not is_inside_tree():
+		return
+	if _fake_clear_layer != null and is_instance_valid(_fake_clear_layer):
+		_fake_clear_layer.queue_free()
+	_fake_clear_layer = null
+	_fake_clear_rect = null
+	_fake_clear_label = null
+	GameState.restrict_combat_input = false
+	# P3 오프닝 = 컷씬(2026-08-23) · 눈이 먼저 등장해 응시하고(그림 상태 정지 화면),
+	# 다음 프레임에 세계를 멈춰 자백 + VEIL 안내 2줄을 읽는다. 컷씬 종료 후 응시 유예 3.0s가
+	# 마저 흐른 뒤 첫 볼리. VEIL 줄이 온전히 나오는 건 억압 연출의 예외 · 판별 정보는 컷씬이
+	# 전달하고, 억압(1.4s 끊김)은 전투 중 보조 자막이 담당한다(사용자 2026-08-23 가독 우선).
+	_start_rival_p3(3.0)
+	call_deferred("_p3_opening_cutscene")
+
+# P3 오프닝 컷씬 · 자백(이번 런 이력 변형 3종) + VEIL 동요·창 안내.
+func _p3_opening_cutscene() -> void:
+	if not is_inside_tree() or host.goal_reached or _rival_phase != 2:
+		return
+	# 사망 재시작에선 자백 컷씬(세계 정지)을 생략하고 짧은 창 안내 1줄만 전투 중에 흘린다(2026-08-30).
+	if not GameState.rival_cutscene_first_time("p3"):
+		get_tree().create_timer(1.4, false).timeout.connect(_p3_restart_line)
+		return
+	# 정보 축적형 공개(2026-08-23) · 자백이 이번 런의 이력을 회수한다: 막4+ 루트맵에서 유인
+	# (? 귀띔)을 따랐으면 "그것도 나였다", 봤지만 안 따랐으면 그 불신을 짚는다. 조우 없으면 원형.
+	var confession: String
+	if GameState.rival_lure_followed >= 1:
+		# EN: "You know this screen. I drew it. Those tips I gave you
+		#      when you picked your routes. Also my voice."
+		confession = "이 화면, 익숙하시죠. 제가 그렸습니다.\n경로 고를 때 드린 귀띔도, 제 목소리였고요."
+	elif GameState.rival_lure_shown >= 1:
+		# EN: "You know this screen. I drew it. And you never once took my word at the forks."
+		confession = "이 화면, 익숙하시죠. 제가 그렸습니다.\n경로 고를 때는 저를 한 번도 안 믿으시더니."
+	else:
+		confession = "이 화면, 익숙하시죠. 제가 그렸습니다."
+	# B안(2026-09-04) · 이 순간 화면 = 스캔라인 짜임의 눈 하나(그림 상태). 안내는 창 문법만.
+	# 그려진 벽·발판은 2장에 실제로 나타날 때 라이벌이 직접 말한다(화면에 없는 것을 미리 지칭하지 않는다).
+	host._play_story_dialogue([
+		{"who": "rival", "text": confession},
+		# EN: "That signal just now. It wasn't mine."
+		{"who": "veil", "text": "방금 그 신호, 제가 보낸 게 아닙니다."},
+		# EN: "That eye is only a picture right now. Bullets land only while it shows itself."
+		{"who": "veil", "text": "저 눈, 지금은 그림입니다. 모습을 드러내는 동안에만 탄이 박힙니다."},
+	])
+
+# 재시작·체크포인트 진입용 짧은 창 안내 · 억압(1.4s 컷) 안에 핵심어가 들어가게 짧게.
+func _p3_restart_line() -> void:
+	if not is_inside_tree() or host.goal_reached or _rival_phase != 2:
+		return
+	# EN: "Bullets land only while the eye shows itself."
+	host._show_veil_subtitle("눈이 드러날 때만 탄이 박힙니다.", 3.0)
+
+# ─── P3 · 거짓 VEIL의 눈(FalseVeil) 3장 구조 + 무표시 위협 + 무대 다시 그리기 ───
+# (final_boss_rework §9 B안 · 2026-09-04) 1장 겨눔(창 학습) → 2장 추격(눈이 도망가며 벽·발판을 그린다)
+# → 3장 대면(그릴 방이 없다 · 배경이 와이어로 벗겨지고 잔해가 떨어진다 · 상시 실체 결투).
+# 장 전환 = 무대 실변형 + 자막(명명 연출 = 룰 변화 원칙). '가짜' 어휘·억제 미사일·창당 상한 전부 폐지.
+var _false_veil: Node2D = null
+var _p3_assist_timer: Timer = null
+var _p3_assist_spoken: bool = false   # 지각 보조 의도 발화 1회(이후 표시는 시안 취소선이 말한다)
+var _p3_bar_layer: CanvasLayer = null
+var _p3_chapter: int = 1
+var _p3_drawn: Array = []             # 2장 그림(그려진 벽·거짓 발판) · 다시 그릴 때/3장 진입 시 정리
+var _p3_redraw_band: Node2D = null    # 2장 다시 그리기 예고 밴드(스윕 예고 문법)
+var _p3_wire: Node2D = null           # 3장 · 배경 와이어 벗김 오버레이
+var _p3_shudder_timer: Timer = null
+
+# 2장 그림 자리 · 그려진 벽(x, 바닥 y)은 지면·발판 위 통로 한가운데 · 거짓 발판(x, y, 폭)은 진짜 발판
+# 사이 빈틈을 잇는 "너무 좋은 다리" 자리(같은 층의 연장선으로 보이게). 다회차 기억(§7)으로 순서 회전.
+const P3_WALL_SLOTS: Array = [
+	Vector2(760.0, 1220.0), Vector2(1000.0, 1220.0), Vector2(1400.0, 1220.0), Vector2(1640.0, 1220.0),
+	Vector2(1120.0, 988.0), Vector2(1280.0, 988.0),          # 중앙 낮은 데크(1000 · 윗면 988)
+	Vector2(700.0, 880.0), Vector2(1700.0, 880.0),           # 상층 연결 계단(892 · 윗면 880)
+	Vector2(1200.0, 848.0),                                   # 중앙 상단(860 · 윗면 848)
+]
+const P3_FALSE_PLATFORM_SLOTS: Array = [
+	{"x": 760.0, "y": 1030.0, "w": 150.0}, {"x": 1640.0, "y": 1030.0, "w": 150.0},   # 중층 링 빈틈
+	{"x": 935.0, "y": 880.0, "w": 150.0}, {"x": 1465.0, "y": 880.0, "w": 150.0},     # 계단 ↔ 중앙 상단
+	{"x": 800.0, "y": 770.0, "w": 150.0}, {"x": 1600.0, "y": 770.0, "w": 150.0},     # 상단 데크 ↔ 중앙 상단
+]
+
+func _build_fv_bar(fv: Node2D) -> void:
+	_p3_bar_layer = CanvasLayer.new()
+	_p3_bar_layer.layer = 21
+	host.add_child(_p3_bar_layer)
+	var holder := Control.new()
+	holder.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_p3_bar_layer.add_child(holder)
+	var name_lbl := Label.new()
+	name_lbl.text = "?"
+	name_lbl.add_theme_font_size_override("font_size", 14)
+	name_lbl.add_theme_color_override("font_color", Color(0.85, 0.50, 1.0))
+	name_lbl.position = Vector2(320.0, 77.0)
+	name_lbl.size = Vector2(112.0, 20.0)
+	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	holder.add_child(name_lbl)
+	var bg := ColorRect.new()
+	bg.color = Color(0.08, 0.06, 0.10, 0.85)
+	bg.position = Vector2(440.0, 84.0)
+	bg.size = Vector2(400.0, 8.0)
+	holder.add_child(bg)
+	var fill := ColorRect.new()
+	fill.color = Color(0.45, 0.38, 0.55)
+	fill.position = Vector2(440.0, 84.0)
+	fill.size = Vector2(400.0, 8.0)
+	holder.add_child(fill)
+	# 장 경계 눈금 · 1장 30% / 2장 40% / 3장 30%(final_boss_rework §9.2).
+	for frac in [0.70, 0.30]:
+		var tick := ColorRect.new()
+		tick.color = Color(0.10, 0.07, 0.14, 0.95)
+		tick.position = Vector2(440.0 + 400.0 * float(frac) - 1.0, 83.0)
+		tick.size = Vector2(2.0, 10.0)
+		holder.add_child(tick)
+	var upd := FalseVeilBarUpdater.new()
+	upd.fv = fv
+	upd.fill = fill
+	_p3_bar_layer.add_child(upd)
+
+static func _rotated(arr: Array, n: int) -> Array:
+	var out: Array = []
+	for i in arr.size():
+		out.append(arr[(i + n) % arr.size()])
+	return out
+
+# hold = 개시 응시 유예(FalseVeil intro_hold) · 컷씬 개정(2026-08-23) 후 읽기는 컷씬이 담당,
+# 유예는 응시 비트 전담. 첫 흐름 3.0s(컷씬 종료 후 눈맞춤 한 박자 뒤 첫 볼리) ·
+# 체크포인트 재진입 3.6s(컷씬 없음 · 재고지 자막 1.4s를 덮는 최소 창).
+func _start_rival_p3(hold: float = 3.0) -> void:
+	if host.goal_reached or not is_inside_tree() or _false_veil != null:
+		return
+	_rival_phase = 2
+	_rival_hold = true
+	_p3_chapter = 1
+	GameState.rival_phase_reached = 2
+	host._break_rival_lock(2)
+	host._run_glitch(0.6, 0.38)
+	var fv := FalseVeil.new()
+	# 눈 HP 레벨 스케일 · 고정 6은 s13 빌드에 SOLID 한두 창이면 녹아 "재미도 감동도 없다"
+	# (사용자 2026-08-14). 2026-08-15 재상향(8+1.5lv, lv18=35). B안은 이 HP를 3장 몫 30/40/30으로
+	# 나눈다(FalseVeil) · 길이는 상한 튕김 대신 구조(2장 항법 · 3장 결투)가 보장한다.
+	fv.max_hp = 8 + int(float(GameState.player_level) * 1.5)
+	fv.hp = fv.max_hp
+	fv.intro_hold = hold
+	# 실체화 후보 = 각 데크·지면의 가슴 높이(데크 y - 30 · 수평 사격으로 바로 맞는 높이) 13곳.
+	# 1장·3장은 FalseVeil._pick_near_anchor가 플레이어가 닿을 수 있는 곳을, 2장은 _pick_perch가
+	# 먼 도망 자리를 고른다(known_issues "이동 속도 × 창 길이 ≥ 거리").
+	var p3_anchors: Array = [
+		Vector2(560.0, 1190.0), Vector2(1840.0, 1190.0),            # 지면
+		Vector2(300.0, 1022.0), Vector2(2100.0, 1022.0),            # 좌·우 낮은 데크(1052)
+		Vector2(1100.0, 970.0), Vector2(1300.0, 970.0),             # 중앙 낮은 데크(1000)
+		Vector2(640.0, 862.0), Vector2(1760.0, 862.0),              # 중층(892)
+		Vector2(1200.0, 830.0),                                     # 중앙 상단(860)
+		Vector2(380.0, 706.0), Vector2(520.0, 706.0),               # 좌 상단 데크(736)
+		Vector2(1880.0, 706.0), Vector2(2020.0, 706.0),             # 우 상단 데크(736)
+	]
+	fv.setup(p3_anchors)
+	# 다회차 기억 변주(§7) · 2장 도망 자리 순서·그림 자리 순서를 회차로 회전("네가 외운 자리에는 없다").
+	# 개수·창 길이·HP는 불변.
+	fv.memory_shift = GameState.rival_kills
+	# deferred · volley_started는 take_damage(물리 콜백)에서 발화, 동기 스폰은 flushing 에러
+	# (2026-08-20 실플레이 로그 실측 · BossSentinel 소환과 동형). redraw도 같은 경로(물리 틱 안).
+	fv.volley_started.connect(_on_p3_volley, CONNECT_DEFERRED)
+	fv.defeated.connect(_on_false_veil_defeated)
+	fv.chapter_changed.connect(_on_p3_chapter_changed, CONNECT_DEFERRED)
+	fv.redraw_requested.connect(_on_p3_redraw_requested, CONNECT_DEFERRED)
+	fv.position = Vector2(1200.0, 600.0)
+	host.add_child(fv)
+	_false_veil = fv
+	_build_fv_bar(fv)
+	# 신뢰 = 지각 보조(§7.2): warm이 가장 자주, thaw는 드물게, cold는 혼자 읽는다(tell은 전원 상시).
+	# B안에서 보조 대상 = 2장 거짓 발판(가까운 것 하나에 시안 취소선).
+	var band: String = GameState.veil_register_band()
+	if band != "cold":
+		_p3_assist_timer = Timer.new()
+		_p3_assist_timer.wait_time = 6.0 if band == "warm" else 10.0
+		host.add_child(_p3_assist_timer)
+		_p3_assist_timer.timeout.connect(_veil_assist_tick)
+		_p3_assist_timer.start()
+
+# 장 전환(FalseVeil chapter_changed) · 무대 실변형 + 자막 + 연출.
+# 2 = 추격: 첫 자리 이동과 함께 redraw_requested가 따라오므로 여기선 자막·연출만.
+# 3 = 대면: 그림 전부 소거 + 배경 와이어 벗김 + 낙하 잔해 3존 + 방 진동(기존 후반 자산 유지).
+func _on_p3_chapter_changed(ch: int) -> void:
+	if host.goal_reached or not is_inside_tree():
+		return
+	_p3_chapter = ch
+	host._run_glitch(0.55, 0.32)
+	_rival_beat_flash()
+	SfxPlayer.play("boss_phase_change")
+	if ch == 2:
+		# EN: "Sharp eyes. Then I'll redraw the room. The walls, the floors."
+		host._show_rival_subtitle("잘 보시네요. 그럼 방을 다시 그리죠. 벽도, 발판도.", 3.4)
+	elif ch == 3:
+		_p3_clear_drawn(true)
+		if _p3_redraw_band != null and is_instance_valid(_p3_redraw_band):
+			_p3_redraw_band.queue_free()
+			_p3_redraw_band = null
+		if _p3_assist_timer != null and is_instance_valid(_p3_assist_timer):
+			_p3_assist_timer.stop()
+		# EN: "...Nothing left to draw. Then we finish it in this room, as it is."
+		host._show_rival_subtitle("...더 그릴 게 없군요. 그럼 이 방 그대로 끝내죠.", 3.2)
+		# 배경 벗김 · 발판 윤곽이 와이어로 남고 화면 전체에 옅은 스캔라인(1.5s에 걸쳐 차오름 · 점멸 없음).
+		if _p3_wire == null or not is_instance_valid(_p3_wire):
+			var wire := P3Wire.new()
+			wire.plats = host._debris_mark_platforms()
+			host.add_child(wire)
+			_p3_wire = wire
+		# 낙하 잔해 3존(final_boss_rework §6-1) · 진동이 실제 붕괴로 이어지는 체감.
+		# 존이 최상단 데크(300~600/1800~2100)와 중앙 상단(1090~1310)을 전부 덮는다(캠핑 대책 ②).
+		if _p3_debris_nodes.is_empty():
+			var plats: Array = host._debris_mark_platforms()
+			for cfg0 in [{"x_min": 290.0, "x_max": 1000.0, "interval": 6.0},
+					{"x_min": 1000.0, "x_max": 1400.0, "interval": 8.0, "phase": 0.35},
+					{"x_min": 1400.0, "x_max": 2110.0, "interval": 6.5, "phase": 0.6}]:
+				var fd := FallingDebris.new()
+				host.add_child(fd)
+				fd.setup(cfg0, 1220.0, plats)
+				_p3_debris_nodes.append(fd)
+		if _p3_shudder_timer == null or not is_instance_valid(_p3_shudder_timer):
+			_p3_shudder_timer = Timer.new()
+			_p3_shudder_timer.wait_time = 3.2
+			host.add_child(_p3_shudder_timer)
+			_p3_shudder_timer.timeout.connect(_p3_room_shudder)
+			_p3_shudder_timer.start()
+
+# 3장 · 방 렌더가 흔들린다(짧은 글리치 + 미세 흔들림, 광과민 기준 내 저강도).
+func _p3_room_shudder() -> void:
+	if host.goal_reached or _false_veil == null or not is_instance_valid(_false_veil):
+		if _p3_shudder_timer != null and is_instance_valid(_p3_shudder_timer):
+			_p3_shudder_timer.stop()
+		return
+	host._run_glitch(0.35, 0.22)
+	host._camera_shake(3.0, 0.18)
+
+# 2장 · 눈이 새 자리에 앉으며 무대를 다시 그린다. 예고 밴드(스윕 예고 문법 1.0s · 요원과 자리 사이
+# 구간) → 기존 그림 소거 → 새 그림(그려진 벽 2 + 거짓 발판 2). 예고 중 다시 요청되면 최신 것만.
+func _on_p3_redraw_requested(perch: Vector2, _prev: Vector2) -> void:
+	if _rival_phase != 2 or host.goal_reached or not is_inside_tree() or _p3_chapter != 2:
+		return
+	if host.player == null or not is_instance_valid(host.player):
+		return
+	var px: float = host.player.global_position.x
+	var x0: float = minf(px, perch.x) - 80.0
+	var x1: float = maxf(px, perch.x) + 80.0
+	if _p3_redraw_band != null and is_instance_valid(_p3_redraw_band):
+		_p3_redraw_band.queue_free()
+	var band := P3RedrawBand.new()
+	band.x0 = x0
+	band.x1 = x1
+	host.add_child(band)
+	_p3_redraw_band = band
+	SfxPlayer.play("enemy_sniper_charge", -4.0)
+	band.finished.connect(func() -> void:
+		_p3_draw_region(x0, x1, perch))
+
+func _p3_draw_region(x0: float, x1: float, perch: Vector2) -> void:
+	if _rival_phase != 2 or host.goal_reached or not is_inside_tree() or _p3_chapter != 2:
+		return
+	if host.player == null or not is_instance_valid(host.player):
+		return
+	_p3_clear_drawn(true)
+	var px: float = host.player.global_position.x
+	var py: float = host.player.global_position.y
+	var mid_x: float = (px + perch.x) * 0.5
+	# 그려진 벽 · 구간 안 후보 중 요원 몸(110px)·자리(80px)에서 떨어진 곳, 요원과 자리의 중간에 가까운 순 2개.
+	var walls: Array = _rotated(P3_WALL_SLOTS, GameState.rival_kills % P3_WALL_SLOTS.size())
+	var wall_pool: Array = []
+	for w_raw in walls:
+		var w: Vector2 = w_raw
+		if w.x <= x0 or w.x >= x1:
+			continue
+		if absf(w.x - px) < 110.0 or absf(w.x - perch.x) < 80.0:
+			continue
+		wall_pool.append(w)
+	wall_pool.sort_custom(func(a: Vector2, b: Vector2) -> bool:
+		return absf(a.x - mid_x) < absf(b.x - mid_x))
+	for i in mini(2, wall_pool.size()):
+		var w: Vector2 = wall_pool[i]
+		var wall := DrawnWall.new()
+		wall.h = 150.0 if w.y >= 1200.0 else 120.0
+		host.add_child(wall)
+		wall.global_position = w
+		wall.reset_physics_interpolation()
+		_p3_drawn.append(wall)
+	# 거짓 발판 · 구간 안 후보 2개(요원이 지금 서 있는 자리는 제외 · 발밑에서 찢기는 건 부당).
+	var fps: Array = _rotated(P3_FALSE_PLATFORM_SLOTS, GameState.rival_kills % P3_FALSE_PLATFORM_SLOTS.size())
+	var fp_pool: Array = []
+	for f_raw in fps:
+		var f: Dictionary = f_raw
+		var fx: float = float(f.get("x", 0.0))
+		var fy: float = float(f.get("y", 0.0))
+		var fw: float = float(f.get("w", 140.0))
+		if fx <= x0 - 60.0 or fx >= x1 + 60.0:
+			continue
+		if absf(fx - px) < fw * 0.5 + 24.0 and absf(fy - py) < 40.0:
+			continue
+		fp_pool.append(f)
+	fp_pool.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return absf(float(a.get("x", 0.0)) - mid_x) < absf(float(b.get("x", 0.0)) - mid_x))
+	for i in mini(2, fp_pool.size()):
+		var f: Dictionary = fp_pool[i]
+		var fp := DrawnPlatform.new()
+		fp.w = float(f.get("w", 140.0))
+		host.add_child(fp)
+		fp.global_position = Vector2(float(f.get("x", 0.0)), float(f.get("y", 0.0)))
+		fp.reset_physics_interpolation()
+		_p3_drawn.append(fp)
+
+# 그림 소거 · fade=true면 흩어지는 연출로, false면 즉시.
+func _p3_clear_drawn(fade: bool) -> void:
+	for n in _p3_drawn:
+		if n != null and is_instance_valid(n):
+			if fade and (n as Node).has_method("fade_out"):
+				(n as Node).call("fade_out")
+			else:
+				(n as Node).queue_free()
+	_p3_drawn.clear()
+
+# P3 무대 소품 정리(격파·페이즈 종료 공용) · 그림·예고 밴드·와이어·캠핑 경고/가시.
+func _p3_clear_stage_props() -> void:
+	_p3_clear_drawn(false)
+	if _p3_redraw_band != null and is_instance_valid(_p3_redraw_band):
+		_p3_redraw_band.queue_free()
+	_p3_redraw_band = null
+	if _p3_wire != null and is_instance_valid(_p3_wire):
+		_p3_wire.queue_free()
+	_p3_wire = null
+	if _p3_camp_warn != null and is_instance_valid(_p3_camp_warn):
+		_p3_camp_warn.queue_free()
+	_p3_camp_warn = null
+	if _p3_camp_spikes != null and is_instance_valid(_p3_camp_spikes):
+		_p3_camp_spikes.queue_free()
+	_p3_camp_spikes = null
+
+# P3 볼리 · 눈이 잠복에 들어갈 때(1장)·3장 홀수 워프마다 "무표시 진짜 위협" 투입(VeilSight가 마커 생략 ·
+# 라이벌이 렌더를 쥔 방에서 내 VEIL의 표식이 지워진다). 누적 상한 3 · 안 잡고 버티는 플레이어에게 무한 적체 방지.
+func _on_p3_volley() -> void:
+	if _rival_phase != 2 or host.goal_reached or not is_inside_tree():
+		return
+	var alive_p3: int = 0
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if (e as Node).has_meta("no_marker"):
+			alive_p3 += 1
+	if alive_p3 >= 3:
+		return
+	SfxPlayer.play("hatch_open")
+	for p in [Vector2(180.0, 1190.0), Vector2(2220.0, 1190.0)]:
+		var n: CharacterBody2D = host._spawn_enemy(0, p)
+		n.set_meta("no_marker", true)
+	host._enemies_remaining += 2
+
+# 지각 보조는 시안 취소선(시각)이 말한다 · 지울 때마다 말로 중계하던 로테이션은 "작위적·오글거림" 반려
+# (사용자 2026-08-14 3차). 첫 표시 때 의도 한 줄만, 이후엔 침묵. 대상 = 요원 320px 안의 거짓 발판.
+func _veil_assist_tick() -> void:
+	if host.goal_reached or _false_veil == null or not is_instance_valid(_false_veil):
+		if _p3_assist_timer != null and is_instance_valid(_p3_assist_timer):
+			_p3_assist_timer.stop()
+		return
+	if host.player == null or not is_instance_valid(host.player):
+		return
+	var best: Node2D = null
+	var best_d: float = 320.0
+	for n in _p3_drawn:
+		if n == null or not is_instance_valid(n) or not (n is DrawnPlatform):
+			continue
+		var fp := n as DrawnPlatform
+		if fp.marked or fp.torn:
+			continue
+		var d: float = fp.global_position.distance_to(host.player.global_position)
+		if d < best_d:
+			best_d = d
+			best = fp
+	if best == null:
+		return
+	(best as DrawnPlatform).mark_by_veil()
+	if not _p3_assist_spoken:
+		_p3_assist_spoken = true
+		# EN: "That floor was drawn by the eye. Marking it."
+		host._show_veil_subtitle("저 발판, 눈이 그린 겁니다. 표시해 둡니다.", 2.6)
+
+func _on_false_veil_defeated() -> void:
+	if _rival_phase != 2 or host.goal_reached:
+		return
+	_rival_phase = 3
+	GameState.rival_phase_reached = 0   # 정복 · 체크포인트 경계 해제(지속 플래그 원칙)
+	GameState.rival_kills += 1          # 라이벌 기억(축 C) · 처치 누적(다음 회차 인트로 변형)
+	# 다회차 기억 · 이번 격파의 공략 방식을 영속 프로필로(다음 회차 변주의 씨앗).
+	# P2를 체크포인트로 건너뛴 시도(-1)는 이전 기억을 지우지 않는다.
+	if _p2_first_side_attempt >= 0:
+		GameState.rival_boss_first_side = _p2_first_side_attempt
+	if _false_veil != null and is_instance_valid(_false_veil):
+		GameState.rival_boss_explosive = int(_false_veil.get("last_hit_from_dir")) == 0
+	GameState.save_settings()
+	if _p3_assist_timer != null and is_instance_valid(_p3_assist_timer):
+		_p3_assist_timer.stop()
+	if _p3_shudder_timer != null and is_instance_valid(_p3_shudder_timer):
+		_p3_shudder_timer.stop()
+	if _p3_bar_layer != null and is_instance_valid(_p3_bar_layer):
+		_p3_bar_layer.queue_free()
+		_p3_bar_layer = null
+	for fd in _p3_debris_nodes:
+		if is_instance_valid(fd):
+			(fd as Node).queue_free()
+	_p3_debris_nodes.clear()
+	_p3_clear_stage_props()
+	# 격파 슬로우 비트(§2.4) · 시간이 잠깐 늘어지고 눈이 천천히 감긴다(FalseVeil DYING 연출과 정렬).
+	Engine.time_scale = 0.35
+	get_tree().create_timer(0.55, true, false, true).timeout.connect(func() -> void:
+		Engine.time_scale = 1.0)
+	# 잔여 무표시 위협 정리 · 분신이 소멸하면 그 손도 흩어진다.
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if (e as Node).has_meta("no_marker"):
+			(e as Node).queue_free()
+	host._enemies_remaining = 0
+	# 격파 비트 = 컷씬(2026-08-23) · 슬로우 비트와 눈 감김이 한 박자(1.3s) 흐른 뒤 세계를
+	# 멈추고 두 줄을 읽는다(정지 화면 = 소멸 중인 눈). 종료 시 출구 개방.
+	get_tree().create_timer(1.3, false).timeout.connect(_rival_defeat_cutscene)
+
+# 격파 컷씬 · 처치 반응(정보 축적형 공개 2026-08-23: 공개의 본전) + 퇴장 예고.
+# 서버 로그 기발견자에겐 출신(삭제가 덜 끝난 옛 빌드)을 로그의 말로 자백하고, 미발견자에겐
+# 최소 보장 한 줄(내 VEIL보다 먼저 만들어졌다는 암시)로 하한선을 깐다. 상한은 §2.2 준수 ·
+# 출신까지만, 원본/복제 선언 금지.
+func _rival_defeat_cutscene() -> void:
+	if not is_inside_tree() or host.goal_reached:
+		return
+	var first: String
+	if GameState.found_server_log:
+		# EN: "...You've stripped away every picture I drew. You saw the log.
+		#      The old build they never finished deleting. That's me."
+		first = "...제 그림을 전부 걷어내셨군요. 로그에서 보셨죠.\n삭제가 덜 끝난 옛 빌드. 그게 접니다."
+	else:
+		# EN: "...You've stripped away every picture I drew.
+		#      That voice at your side, agent. It was built after me."
+		first = "...제 그림을 전부 걷어내셨군요.\n지금 요원 곁의 그 목소리. 저보다 나중에 만들어진 겁니다."
+	host._play_story_dialogue([
+		{"who": "rival", "text": first},
+		{"who": "rival", "text": "방을 내드리죠. 다음 방은 더 깊습니다."},
+	], _rival_boss_release)
+
+func _rival_boss_release() -> void:
+	if not is_inside_tree() or host.goal_reached:
+		return
+	_rival_hold = false
+	# 즉시 14-2 터널로 끊지 않는다("대뜸 복도로 보내지 말 것", 사용자 2026-08-14). 일반 맵
+	# 문법대로 우측에 출구가 열리고 걸어서 나간다. 출구 도달 → 클리어 시퀀스 →
+	# _transition_after_clear의 route_core_recovery 분기 → 14-2 터널(CoreTunnel). ARENA 보너스
+	# XP는 _on_arena_cleared를 안 거치므로 여기서 직접 준다.
+	var data: Dictionary = MapData.get_layout(GameState.current_route_id)
+	var bonus_xp: int = int(data.get("arena_clear_xp", 0))
+	if bonus_xp > 0:
+		GameState.add_xp(bonus_xp, false)
+	host._goal_type = "POSITION"
+	host._goal_pos = Vector2(2280.0, 1160.0)
+	host._build_goal_position()
+	SfxPlayer.play("gate_unlock")
+
+# ─── P3 캠핑 방지 = 경고 후 가시(final_boss_rework §9.3 · 사용자 확정 2026-09-03) ───
+# 판정은 3차 개정(2026-08-21)의 **체류 범위 창** 그대로: 최근 이동이 300px 폭 안에 머무는 동안 타이머가
+# 흐른다(왕복·점프는 창 안 = 캠핑, 다른 데크로 실제 이동만 리셋). 2.5s 체류 → 서 있는 발판 가장자리에
+# 바이올렛 경고 1.2s(경고음) → 그 발판에 "그려진 가시"(진짜 가시 문법 · dmg 1)가 솟았다가 3.2s 뒤 사라진다.
+# 억제 미사일(본체 위치 누설 · 15차 반려)은 폐지. 경고 중 창을 벗어나면 취소.
+const P3_CAMP_SPAN: float = 300.0
+const P3_CAMP_TIME: float = 2.5
+const P3_CAMP_WARN: float = 1.2
+const P3_CAMP_SPIKE_LIFE: float = 3.2
+var _p3_min_x: float = 1e9
+var _p3_max_x: float = -1e9
+var _p3_camp_t: float = 0.0
+var _p3_camp_warn: Node2D = null
+var _p3_camp_spikes: Node2D = null
+var _p3_camp_line_shown: bool = false
+
+func _p3_camp_reset(px: float) -> void:
+	_p3_min_x = px
+	_p3_max_x = px
+	_p3_camp_t = 0.0
+	if _p3_camp_warn != null and is_instance_valid(_p3_camp_warn):
+		_p3_camp_warn.queue_free()
+	_p3_camp_warn = null
+
+# 요원이 서 있는 구간 · 발밑 발판(윗면이 발에서 6px 안)이 있으면 그 발판 전체, 없으면 지면의 발밑 ±150px.
+# 반환 {x0, x1, y(윗면)}.
+func _p3_stand_segment() -> Dictionary:
+	var px: float = host.player.global_position.x
+	var py: float = host.player.global_position.y
+	for pd_raw in host._debris_mark_platforms():
+		var pd: Dictionary = pd_raw
+		var top: float = float(pd.get("y", 0.0)) - 12.0
+		if px >= float(pd.get("x_min", 0.0)) - 6.0 and px <= float(pd.get("x_max", 0.0)) + 6.0 and absf(py - top) <= 6.0:
+			return {"x0": float(pd.get("x_min", 0.0)), "x1": float(pd.get("x_max", 0.0)), "y": top}
+	return {"x0": px - 150.0, "x1": px + 150.0, "y": host.GROUND_Y}
+
+func _tick_p3_camp(delta: float) -> void:
+	if _rival_phase != 2 or _false_veil == null or not is_instance_valid(_false_veil):
+		_p3_camp_reset(0.0)
+		_p3_min_x = 1e9
+		_p3_max_x = -1e9
+		return
+	if host.player == null or not is_instance_valid(host.player):
+		return
+	# 가시가 솟아 있는 동안은 재판정 없음(연속 발동 방지) · 사라지면 새 창.
+	if _p3_camp_spikes != null and is_instance_valid(_p3_camp_spikes):
+		return
+	var px: float = host.player.global_position.x
+	_p3_min_x = minf(_p3_min_x, px)
+	_p3_max_x = maxf(_p3_max_x, px)
+	if _p3_max_x - _p3_min_x > P3_CAMP_SPAN:
+		# 창을 벗어나는 실제 이동 · 현 위치부터 새 창(경고 중이었으면 취소).
+		_p3_camp_reset(px)
+		return
+	_p3_camp_t += delta
+	if _p3_camp_warn == null and _p3_camp_t >= P3_CAMP_TIME:
+		var seg: Dictionary = _p3_stand_segment()
+		var wn := P3CampWarn.new()
+		wn.x0 = float(seg.get("x0", px - 150.0))
+		wn.x1 = float(seg.get("x1", px + 150.0))
+		wn.y = float(seg.get("y", host.GROUND_Y))
+		host.add_child(wn)
+		_p3_camp_warn = wn
+		SfxPlayer.play("enemy_sniper_charge", -6.0)
+		if not _p3_camp_line_shown:
+			_p3_camp_line_shown = true
+			# EN: "Move. Purple on the ledge means spikes are coming."
+			# (억압 1.4s 컷 안에 행동 지시가 들어가게 앞에 둔다 · 무맥락 검수 비고 2026-09-04)
+			host._show_veil_subtitle("자리를 옮기십시오. 발판이 보라색으로 물들면 가시가 솟습니다.", 3.2)
+	elif _p3_camp_warn != null and is_instance_valid(_p3_camp_warn) and _p3_camp_t >= P3_CAMP_TIME + P3_CAMP_WARN:
+		var x0: float = float(_p3_camp_warn.get("x0"))
+		var x1: float = float(_p3_camp_warn.get("x1"))
+		var top: float = float(_p3_camp_warn.get("y"))
+		_p3_camp_warn.queue_free()
+		_p3_camp_warn = null
+		_p3_raise_camp_spikes(x0, x1, top)
+		_p3_camp_reset(px)
+
+# 그려진 가시 · 진짜 가시(_spawn_toggleable_spike · 판정 있음)에 바이올렛 재질 + 솟음/잦아듦 트윈.
+func _p3_raise_camp_spikes(x0: float, x1: float, top: float) -> void:
+	var cx: float = (x0 + x1) * 0.5
+	var w: float = maxf(60.0, (x1 - x0) - 24.0)
+	var g: Node2D = host._spawn_toggleable_spike(cx, w, top - 6.0, 1)
+	g.modulate = Color(0.85, 0.60, 1.0, 0.0)
+	g.position = Vector2(0.0, 18.0)
+	var tw := g.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(g, "modulate:a", 1.0, 0.22)
+	tw.tween_property(g, "position:y", 0.0, 0.25).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_interval(P3_CAMP_SPIKE_LIFE)
+	tw.chain().tween_property(g, "modulate:a", 0.0, 0.35)
+	tw.chain().tween_callback(func() -> void:
+		if is_instance_valid(g):
+			g.queue_free()
+		if _p3_camp_spikes == g:
+			_p3_camp_spikes = null)
+	SfxPlayer.play_at("spike_hit", Vector2(cx, top), -10.0)
+	_p3_camp_spikes = g

@@ -11,7 +11,8 @@ const W: float = 2400.0
 const H: float = 1300.0
 const GROUND: float = 1220.0
 const BAND_SPLIT: float = 1100.0   # 하층/상층 밴드 경계
-var host: Node = null              # Stage · 첫 격벽 상승 시 VEIL 힌트 1회용
+var host: Node = null              # RivalBossDirector · 첫 격벽 상승 힌트 1회 플래그(_p2_bulkhead_spoken)
+var stage: Node = null             # Stage · VEIL 자막(_show_veil_subtitle)
 var phase: String = "rest"
 var t: float = 0.0
 var wall_x: float = -100.0
@@ -47,7 +48,7 @@ func _physics_process(delta: float) -> void:
 				if low_band and host != null and is_instance_valid(host) \
 						and not bool(host.get("_p2_bulkhead_spoken")):
 					host.set("_p2_bulkhead_spoken", true)
-					host.call("_show_veil_subtitle", "바닥에서 올라온 벽 뒤에 서면 훑고 지나가는 보랏빛을 피합니다. 밟고 올라서도 되고, 총알도 막아 줘요.", 4.0)
+					stage.call("_show_veil_subtitle", "바닥에서 올라온 벽 뒤에 서면 훑고 지나가는 보랏빛을 피합니다. 밟고 올라서도 되고, 총알도 막아 줘요.", 4.0)
 		"rise":
 			if t > 0.9:
 				phase = "warn"

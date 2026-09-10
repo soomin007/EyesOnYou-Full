@@ -83,6 +83,10 @@ func _kill_rival_node(n: Node) -> void:
 		n.call("take_damage", 99, 1)
 		guard += 1
 
+# 14-1 상태기(RivalBossDirector · Stage 자식 · 2026-09-11 분리) · 옛 Stage 멤버 _rival_*·_p3_*·_false_veil 접근용.
+func _rd(stage: Node) -> Node:
+	return stage.get("rival_director") as Node
+
 func _rival_nodes_now() -> Array:
 	var out: Array = []
 	for e in get_tree().get_nodes_in_group("enemy"):
@@ -122,21 +126,21 @@ func _rival_dome_case() -> void:
 	_check("첫 창 뒤 덮개 닫힘(dome_t > 0)", float(active.get("dome_t")) > 0.0)
 	var b2: bool = bool(active.call("take_damage", 1, 1))
 	_check("닫힌 동안 탄 튕김", b2 and int(active.get("hp")) == hp0 - cap)
-	_check("첫 닫힘 VEIL 해설 1회 플래그", bool(stage.get("_rival_dome_line_shown")))
+	_check("첫 닫힘 VEIL 해설 1회 플래그", bool(_rd(stage).get("_rival_dome_line_shown")))
 	await get_tree().create_timer(2.7).timeout
 	var b3: bool = bool(active.call("take_damage", 1, 1))
 	_check("닫힘 2.4s 뒤 다시 박힘", not b3 and int(active.get("hp")) == hp0 - cap - 1, "hp=%d" % int(active.get("hp")))
 	_kill_rival_node(active)
 	await get_tree().create_timer(0.3).timeout
-	_check("켜진 기 격파 직후 · P1 유지 + 대기 기 아직 대기", int(stage.get("_rival_phase")) == 0 and bool(dormant.get("dome_dormant")))
+	_check("켜진 기 격파 직후 · P1 유지 + 대기 기 아직 대기", int(_rd(stage).get("_rival_phase")) == 0 and bool(dormant.get("dome_dormant")))
 	await get_tree().create_timer(1.6).timeout
 	_check("1.4s 뒤 대기 기 가동(덮개 열림 · 재밍 그늘 복귀)", not bool(dormant.get("dome_dormant")) and dormant.is_in_group("jammer"))
 	_kill_rival_node(dormant)
 	await get_tree().create_timer(1.8).timeout
-	_check("P1 전파괴 → P2", int(stage.get("_rival_phase")) == 1)
+	_check("P1 전파괴 → P2", int(_rd(stage).get("_rival_phase")) == 1)
 	var p2: Array = _rival_nodes_now()
 	_check("P2 제어 코어 2기", p2.size() == 2, "n=%d" % p2.size())
-	var turrets: Array = stage.get("_p2_turrets")
+	var turrets: Array = _rd(stage).get("_p2_turrets")
 	_check("P2 벽 포탑 2기(중층 폐지)", turrets.size() == 2, "n=%d" % turrets.size())
 	var stripped: bool = not p2.is_empty()
 	for n in p2:
@@ -444,7 +448,7 @@ func _p3_chapters_case() -> void:
 	while t0 < 4.0 and fv == null:
 		await get_tree().create_timer(0.1).timeout
 		t0 += 0.1
-		fv = stage.get("_false_veil")
+		fv = _rd(stage).get("_false_veil")
 	_check("P3 본체 등장", fv != null)
 	if fv == null:
 		stage.queue_free()
@@ -481,7 +485,7 @@ func _p3_chapters_case() -> void:
 	while t3 < 4.0 and drawn.is_empty():
 		await get_tree().create_timer(0.1).timeout
 		t3 += 0.1
-		drawn = stage.get("_p3_drawn")
+		drawn = _rd(stage).get("_p3_drawn")
 		p.global_position = deck
 	var walls: int = 0
 	var fps: int = 0
@@ -554,11 +558,11 @@ func _p3_chapters_case() -> void:
 		await get_tree().physics_frame
 		t6 += get_physics_process_delta_time()
 		p.global_position = deck
-		if warn_at < 0.0 and stage.get("_p3_camp_warn") != null:
+		if warn_at < 0.0 and _rd(stage).get("_p3_camp_warn") != null:
 			warn_at = t6
-		if stage.get("_p3_camp_spikes") != null:
+		if _rd(stage).get("_p3_camp_spikes") != null:
 			spike_at = t6
-	var spikes: Node2D = stage.get("_p3_camp_spikes") as Node2D
+	var spikes: Node2D = _rd(stage).get("_p3_camp_spikes") as Node2D
 	var on_deck: bool = spikes != null and is_instance_valid(spikes) and absf(float(spikes.get_meta("zone").global_position.y) - deck.y) < 40.0
 	_check("캠핑 · 경고(2.5s) 후 가시(+1.2s) · 서 있는 발판에", warn_at > 0.0 and spike_at > warn_at and spike_at >= 3.4 and on_deck,
 		"warn=%.1f spike=%.1f on_deck=%s" % [warn_at, spike_at, str(on_deck)])
@@ -566,10 +570,10 @@ func _p3_chapters_case() -> void:
 	fv.call("debug_force_chapter", 3)
 	await get_tree().create_timer(1.0).timeout
 	var left: int = 0
-	for n in stage.get("_p3_drawn"):
+	for n in _rd(stage).get("_p3_drawn"):
 		if is_instance_valid(n):
 			left += 1
-	var wire: Node = stage.get("_p3_wire")
+	var wire: Node = _rd(stage).get("_p3_wire")
 	_check("3장 · 상시 실체(SOLID·레이어 4) + 그림 소거 + 와이어", int(fv.get("chapter")) == 3 and int(fv.get("state")) == 2
 		and int((fv as CollisionObject2D).collision_layer) == 4 and left == 0 and wire != null and is_instance_valid(wire),
 		"state=%d left=%d" % [int(fv.get("state")), left])

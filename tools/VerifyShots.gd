@@ -142,7 +142,7 @@ func _shot(d: Dictionary) -> void:
 			while tw0 < 4.0 and fv == null:
 				await get_tree().create_timer(0.1).timeout
 				tw0 += 0.1
-				fv = stage.get("_false_veil")
+				fv = _rd(stage).get("_false_veil")
 			var deck := Vector2(450.0, 724.0)
 			if p is Node2D:
 				(p as Node2D).global_position = deck
@@ -159,7 +159,7 @@ func _shot(d: Dictionary) -> void:
 			while tw2 < 4.0 and drawn.size() < 2:
 				await get_tree().create_timer(0.1).timeout
 				tw2 += 0.1
-				drawn = stage.get("_p3_drawn")
+				drawn = _rd(stage).get("_p3_drawn")
 				if p is Node2D:
 					(p as Node2D).global_position = deck
 			if p is Node2D and fv != null:
@@ -467,6 +467,10 @@ func _anim_prepare(setup: String, p: Node, stage: Node) -> void:
 			for e in get_tree().get_nodes_in_group("enemy"):
 				if is_instance_valid(e):
 					e.set("harmless", true)
+
+# 14-1 상태기(RivalBossDirector · Stage 자식 · 2026-09-11 분리) · 옛 Stage 멤버 _false_veil·_p3_drawn 접근용.
+func _rd(stage: Node) -> Node:
+	return stage.get("rival_director") as Node
 
 func _anim_tick(setup: String, f: int, p: Node) -> void:
 	match setup:

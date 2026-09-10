@@ -532,7 +532,7 @@ func _on_ending_escape(rid: String, disposal: String) -> void:
 			break
 	_reload()
 
-# 14-1 보스 페이즈 직행(0=P1 1=P2 2=P3) · 체크포인트 경로(_init_rival_boss)가 해당 페이즈부터 연다.
+# 14-1 보스 페이즈 직행(0=P1 1=P2 2=P3) · 체크포인트 경로(RivalBossDirector._init_rival_boss)가 해당 페이즈부터 연다.
 func _on_ch14_phase(phase: int) -> void:
 	GameState.current_route_id = "route_core_recovery"
 	GameState.current_segment = 0
