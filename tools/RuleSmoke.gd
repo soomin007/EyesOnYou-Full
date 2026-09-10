@@ -608,6 +608,31 @@ func _p3_chapters_case() -> void:
 	lab.queue_free()
 	await get_tree().process_frame
 	GameState.boss_phase_reached = 0
+	# SENTINEL · 도달 페이즈 4(위장 자폭 뒤 재점화) 복원(2차 리워크 2026-09-11 · sentinel_v2_spec §9.14 리스크 11):
+	# phase 3 + _fake_destruct_done + HP = ceil(max_hp × REIGNITE_HP_RATIO) + 배속 1.15 + 잔해 2존 + 소환 없음.
+	# 보스 코드가 restore_phase(4)를 받기 전(mini(target, 3) 잔존)엔 FAIL이 정상.
+	var lab4: Node = await _boot("route_lab", 8, func() -> void:
+		GameState.boss_phase_reached = 4
+		GameState.boss_intro_seen_run = true)
+	var boss4: Node = _sd(lab4).get("boss")
+	for i in 10:
+		await get_tree().process_frame
+	var ok4: bool = false
+	var detail4: String = "boss=null"
+	if boss4 != null and is_instance_valid(boss4):
+		var ratio_v: Variant = boss4.get_script().get_script_constant_map().get("REIGNITE_HP_RATIO", 0.30)
+		var expect_hp: int = int(ceil(float(boss4.get("max_hp")) * float(ratio_v)))
+		var fake_done: bool = boss4.get("_fake_destruct_done") == true
+		var debris: Array = boss4.get("_debris_nodes") if boss4.get("_debris_nodes") is Array else []
+		var minions: Array = boss4.get("summoned_minions") if boss4.get("summoned_minions") is Array else []
+		ok4 = int(boss4.get("phase")) == 3 and fake_done and int(boss4.get("hp")) == expect_hp \
+			and is_equal_approx(float(boss4.get("_speed_mul")), 1.15) and debris.size() == 2 and minions.is_empty()
+		detail4 = "phase=%d fake=%s hp=%d expect=%d spd=%.2f debris=%d minions=%d" % [int(boss4.get("phase")), str(fake_done),
+			int(boss4.get("hp")), expect_hp, float(boss4.get("_speed_mul")), debris.size(), minions.size()]
+	_check("SENTINEL 사망 · 4페이즈(재점화) 복원(HP = 재점화 몫 · 배속 · 잔해 · 소환 없음)", ok4, detail4)
+	lab4.queue_free()
+	await get_tree().process_frame
+	GameState.boss_phase_reached = 0
 
 # ⑧ 문서 서식 · 3양식을 실제 Stage 위에서 열어 행 배치 정합을 단언한다(타이핑은 기다리지 않는다).
 func _doc_format_case() -> void:

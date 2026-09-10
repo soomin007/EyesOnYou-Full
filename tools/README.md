@@ -9,7 +9,8 @@
 | InvariantSweep | `godot --headless --path . tools/invariant_sweep.tscn` | 런 상태 불변식 11항목: 전 스테이지 사망 불변식(막 시작·기록 절단·풀 보존·hp 복원) · 14-1 제자리 예외 · 처리 4종 그리디 완주 풀 하한 · 실효 최대 HP ≥ 2 · 런 직렬화 왕복 · 오버레이 pause/time_scale 복원 |
 | TrapSweep | `godot --headless --path . tools/trap_sweep.tscn` | 전 라우트·전 방 포탑 사선 vs 플랫폼 기하(탄이 발판에 먹혀 죽는 배치) |
 | BootSweep | `godot --headless --path . tools/boot_sweep.tscn` | 전 라우트 × 전 방(61맵) 실제 Stage 인스턴스화 · 맵 구성 붕괴/스폰 크래시/플레이어 미생성 감시 |
-| RuleSmoke | `godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn` | 실플레이 규칙 3종 실인스턴스 단언: 저격 조준 고정(비키면 빗나감·제자리 명중·사거리 600·거치대 하향 사각) · 도전방(피격 -5s·비상등·시간 초과 = 조명 복구+방 계속+프리미엄 없음) · 방류구(판정 = 플랜지 입구부터·하우징 z) · 이동 발판 탑승(수평 흔들림 0 · 수직 접지 유지) · ⑩ 14-1 P1 순차 가동·덮개 창·P2 단순화(09-11) · ⑪ 타이틀 pause 안전망(09-11) · 전체 목록 = RuleSmoke.gd 머리 주석 |
+| RuleSmoke | `godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn` | 실플레이 규칙 3종 실인스턴스 단언: 저격 조준 고정(비키면 빗나감·제자리 명중·사거리 600·거치대 하향 사각) · 도전방(피격 -5s·비상등·시간 초과 = 조명 복구+방 계속+프리미엄 없음) · 방류구(판정 = 플랜지 입구부터·하우징 z) · 이동 발판 탑승(수평 흔들림 0 · 수직 접지 유지) · ⑩ 14-1 P1 순차 가동·덮개 창·P2 단순화(09-11) · ⑪ 타이틀 pause 안전망(09-11) · ⑦ 끝 SENTINEL 3페이즈 복원 + 4페이즈(재점화) 복원(09-11) · 전체 목록 = RuleSmoke.gd 머리 주석 |
+| SentinelAudit | `godot --headless --path . --audio-driver Dummy tools/sentinel_audit.tscn` (옵션 `AUDIT_BUILDS=standard,weak,base` 기본 standard,base · `AUDIT_CASES=A,B,C,D,E` · `AUDIT_VERBOSE=1` · `AUDIT_TIME_SCALE=1.0`) | SENTINEL 2차 리워크(위협 밀도) 지표 5종 + 불변식 8종을 실제 Stage·실탄 경로로 측정: ① 회피 안 하는 봇 피해/분 + 출처 분해(폭탄·불·열 방출·접촉·김·미사일·자폭·급습·증원·시설) ② 회피 봇 딜 가동률(전체·P1·스윕 구간) ③ 분당 강제 회피 ④ 자폭 전 패턴·기믹 노출 카운트 + 증원 유효성 ⑤ 자폭 치명성 8시나리오(지면·중층·상층·데크 2단·대시 도주·3단 등반·급습 제자리/대시) · 격파 시간(빌드별 밴드 · 결과) · 불변식 floor_hold·purge_deadlock(런 폴링 + 케이스 E 결정적 프로브)·hidden_invuln(프로브 피해는 hp·_heat 원복 · probe_net_dmg == 0 검산)·story_simple·geometry_eq·grep_purge·flash_rate·restore4. 계약 시그널·필드가 없으면 SKIP(미계측) · ① 필수 출처는 체류 시간 게이트(부족하면 SKIP "체류 부족") · ② 가동률은 상한 + 하한(0.10 · fire_ratio 0.08 · 봇 무능 검출) · ③ forced는 목표 도달 시 확정(aborted 별도) · 종료 코드 0/1/2(감시견 = builds×cases 예산 + 120s · 발화 시 그때까지 요약 출력 · `AUDIT_BUILDS`에 weak를 더하면 봇 런 2개분(2×time_cap) 늘어나므로 개발 루프에선 `AUDIT_TIME_CAP`을 줄인다). 새 `class_name`(FirePatch)이 추가됐으면 `godot --headless --path . --import` 1회 선행 |
 | text_lint | `python tools/text_lint.py` | em dash(U+2014) 재유입(ERROR) · en dash(WARN) · .gd 문자열 내 노출 금지 조어(격벽·실체화·사선·벽감·차폐) |
 | spawn_lint | `python tools/spawn_lint.py` | add_child 후 global_position 대입에 reset_physics_interpolation 누락(원점 잔상 함정) |
 
@@ -19,7 +20,7 @@
 |---|---|---|
 | VerifyShots | `VERIFY_ONLY=id1,id2` 환경 변수 + `godot --path . --audio-driver Dummy tools/verify_shots.tscn` | 갤러리용 스크린샷·프레임 연사(창모드 · 오디오 무음) |
 | BotRunner | `scenes/bot_runner.tscn` (헤드리스 가능) | 빌드×맵 자동 주파 계측([BOT] 지표) |
-| BossTimeBench | `godot --headless --path . tools/boss_time_bench.tscn` | SENTINEL 격파 시간 하한(전 시간 명중 지속 화력 모델 · 빌드 4변형) |
+| BossTimeBench | `godot --headless --path . tools/boss_time_bench.tscn` | SENTINEL 격파 시간 **모델치**(고정 화력 4변형 + 표준 17픽 살보 0.30s × [2,2,3,2,2] +16). 하한이 아니다(09-11 정정): 살보 모델 ≈ 7 DPS인데 같은 빌드 제자리 봇 실탄은 3배 넘게 깎는다 · 표준 빌드 실제 하한은 SentinelAudit ① 제자리 런의 first_sd·kill 시각. 모델 교체(배기 폐지)로 08-25 기록과 비교 불가 |
 | ChainShotter | `scenes/chain_shotter.tscn` | 방 체인 배경 촬영 |
 
 ## 편집 시점 감지 (자동)
@@ -34,3 +35,7 @@
 - 헤드리스에서 시간 대기는 `create_timer`(게임 시간)로, 프레임 수 루프는 초기화 대기에만
   (known_issues 2026-08-25).
 - 새 상태 규칙(불변식)이 생기면 InvariantSweep에 단언을 추가한다.
+- 새 `class_name` 스크립트(예: scripts/FirePatch.gd)를 추가했으면 하니스 실행 전에
+  `godot --headless --path . --import`를 1회 돌린다(전역 클래스 캐시 갱신 · known_issues 220~224).
+  하니스 자신은 `class_name`을 두지 않는다(보조 클래스는 내부 `class`).
+- 하니스는 동시에 하나만 실행한다(user:// 공유 · 설정·프로필 저장 간섭 · known_issues 2026-08-19).
