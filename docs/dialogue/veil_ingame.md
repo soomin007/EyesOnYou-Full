@@ -37,7 +37,11 @@
 | lab 위장 자폭 재기동 · warm | ...자폭이 위장이에요. 코어가 다시 점화됩니다. 침착하게, 마무리하세요. | |
 | lab 첫 과부하 배기(`_on_boss_vent_started`) | 김을 빼는 동안엔 총알이 안 박힙니다. 대신 쏠수록 배출이 빨라집니다. 그 사이 증원부터 정리하십시오. | |
 | lab 첫 과부하 배기 · warm | 김을 빼는 동안엔 총알이 안 박힙니다. 대신 쏠수록 배출이 빨라져요. 그 사이 증원도 정리하고요. | |
-| 14-1 P2 노드 재접속(`_on_p2_node_down`) | ...같은 자리에 회선이 다시 붙습니다. 한 번 더 끊어야 합니다. | |
+| 14-1 첫 덮개 닫힘(`_on_rival_dome_closed`, 1회 · 2026-09-11 · P1 안테나·P2 제어 코어 공용) | 덮개가 닫힌 동안엔 총알이 안 박힙니다. 곧 다시 열립니다. | While the cover is closed, bullets won't land. It opens again soon. |
+| 14-1 첫 덮개 닫힘 · warm | 덮개가 닫힌 동안엔 총알이 안 박혀요. 곧 다시 열립니다. | |
+| 14-1 P1 지휘 이양(`_p1_activate_dormant` · 2026-09-11 · 반대쪽 안테나 가동 순간) | 반대쪽 안테나가 켜졌습니다. 저것도 부수십시오. | The antenna on the other side is up. Take that one down too. |
+| 14-1 P1 지휘 이양 · warm | 반대쪽 안테나가 켜졌어요. 저것도 부숩시다. | |
+| ~~14-1 P2 노드 재접속(`_on_p2_node_down`)~~ · 2026-09-11 재스폰 폐지로 삭제 | ~~...같은 자리에 회선이 다시 붙습니다. 한 번 더 끊어야 합니다.~~ | |
 | 14-1 P3 창 안내 재고지(`_p3_restart_line`, 재시작 1회 · 2026-09-04) | 눈이 드러날 때만 탄이 박힙니다. | Bullets land only while the eye shows itself. |
 | 14-1 P3 캠핑 경고(`_tick_p3_camp`, 1회 · 2026-09-04 경고 후 가시) | 자리를 옮기십시오. 발판이 보라색으로 물들면 가시가 솟습니다. | Move. Purple on the ledge means spikes are coming. |
 | 14-1 P3 거짓 발판 표시(`_veil_assist_tick`, warm/thaw 1회 · 2026-09-04) | 저 발판, 눈이 그린 겁니다. 표시해 둡니다. | That floor was drawn by the eye. Marking it. |

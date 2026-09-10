@@ -148,11 +148,23 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 
 #### P1 목표 안내
 - 화자: VEIL
-- 맥락: 인트로 컷씬 2번째 줄. 전멸형이 아니라 목표형(재머 2기 파괴)임을 안내
+- 맥락: 인트로 컷씬 2번째 줄. 전멸형이 아니라 목표형(안테나 2기 파괴)임을 안내. 2026-09-11 순차 가동 ·
+  둘 중 켜진 쪽(빔·접시 회전)만 맞는다 · 꺼진 쪽은 덮개가 닫혀 있다
 - 코드: `Stage.gd` `_rival_intro_cutscene`
 - KO:
-  > 적은 끝이 없습니다. 다 잡을 생각은 마십시오. 증원은 위층의 관측 안테나가 부릅니다. 저것부터 부수십시오.
+  > 적은 끝이 없습니다. 다 잡을 생각은 마십시오. 증원은 위층의 관측 안테나가 부릅니다. 불이 켜진 쪽부터 부수십시오.
 - EN:
+  > The enemy has no end. Don't try to kill them all. The observation antennas upstairs call the reinforcements. Start with the lit one.
+
+#### P1 지휘 이양 (2026-09-11 신설)
+- 화자: VEIL
+- 맥락: 켜진 안테나 격파 1.4s 뒤 반대쪽 대기 안테나가 켜지는 순간(빔이 자라고 접시가 돌기 시작 · 덮개 걷힘) 자막 3.2s
+- 코드: `Stage.gd` `_p1_activate_dormant`
+- KO:
+  > 반대쪽 안테나가 켜졌습니다. 저것도 부수십시오.
+  > (warm) 반대쪽 안테나가 켜졌어요. 저것도 부숩시다.
+- EN:
+  > The antenna on the other side is up. Take that one down too.
 
 ---
 
@@ -178,11 +190,13 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 
 #### P2 목표 안내
 - 화자: VEIL
-- 맥락: P2 컷씬(전환 1.35s 뒤, 제어 코어 실스폰 후) 2번째 줄. 제어 노드와 벽 포탑의 전원 관계를 한 번만 설명
+- 맥락: P2 컷씬(전환 1.35s 뒤, 제어 코어 실스폰 후) 2번째 줄. 제어 코어와 벽 포탑의 전원 관계를 한 번만 설명.
+  2026-09-11 교대 실드 폐지로 "방패는 한쪽뿐입니다" 삭제 · 번역투 명사 종결 교정(검수)
 - 코드: `Stage.gd` `_rival_p2_cutscene`
 - KO:
-  > 포탑 전원은 발판의 저 낮은 제어 코어 둘. 끊는 만큼 조용해집니다. 방패는 한쪽뿐입니다.
+  > 포탑 전원은 발판 위 저 제어 코어 둘입니다. 끊는 만큼 조용해집니다.
 - EN:
+  > The turrets draw power from those two control cores on the ledges. Every one you cut makes it quieter.
 
 #### P2 승강 격벽 힌트
 - 화자: VEIL
