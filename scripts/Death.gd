@@ -122,12 +122,16 @@ func _restart_stage() -> void:
 	get_tree().change_scene_to_file.call_deferred(SceneRouter.BRIEFING)
 
 # 보스전 재개 지점 문구 · 도달한 단계 번호를 그대로 적는다(14-1 = 지휘/빙의/눈 · SENTINEL = 1/2/3페이즈).
+# SENTINEL 4 = 위장 자폭 뒤 재점화 구간(sentinel_v2 §9.14-11) · 번호 대신 말로. "재점화"는 대사에 없는 설계 용어라
+# 패치 노트 5항과 같은 "위장 자폭 뒤"로 부른다(무맥락 검수 2차).
 func _boss_resume_line() -> String:
 	var ph: int = 1
 	if GameState.current_route_id == "route_core_recovery":
 		ph = GameState.rival_phase_reached + 1
 	elif GameState.current_route_id == "route_lab":
 		ph = maxi(1, GameState.boss_phase_reached)
+		if ph >= 4:
+			return "[ 보스전 · 위장 자폭 뒤부터 재개 ]"
 	if ph <= 1:
 		return "[ 보스전 처음부터 재개 ]"
 	return "[ 보스전 %d단계부터 재개 ]" % ph

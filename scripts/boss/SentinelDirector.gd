@@ -17,7 +17,10 @@ var host: Node = null   # Stage
 var boss: Node = null
 var boss_hp_bar_layer: CanvasLayer = null
 var boss_hp_bar_fill: ColorRect = null
-var _boss_vent_line_shown: bool = false  # 첫 과부하 배기 VEIL 해설 1회
+var _boss_purge_line_shown: bool = false  # 첫 열 방출 VEIL 해설 1회(2차 리워크 · 배기 해설 대체)
+var _boss_fire_line_shown: bool = false   # 첫 잔류 불 해설 1회
+var _boss_debris_line_shown: bool = false # 낙석 예고 1회(첫 자폭 카운트다운 시작 시)
+var _flash_count: int = 0                 # detonated당 _screen_flash 호출 수(하니스 flash_rate 대조)
 var boss_hp_label: Label = null
 var boss_self_destruct_layer: CanvasLayer = null
 var boss_self_destruct_label: Label = null
@@ -39,7 +42,10 @@ func _spawn_boss(boss_meta: Dictionary) -> void:
 	boss.phase_changed.connect(_on_boss_phase_changed)
 	boss.self_destruct_started.connect(_on_boss_self_destruct_started)
 	boss.self_destruct_disarmed.connect(_on_boss_self_destruct_disarmed)
-	boss.vent_started.connect(_on_boss_vent_started)
+	boss.purge_started.connect(_on_boss_purge_started)
+	boss.fire_patch_ignited.connect(_on_boss_fire_patch_ignited)
+	boss.detonated.connect(_on_boss_detonated)
+	boss.lunge_slam.connect(_on_boss_lunge_slam)
 	boss.overheat_stalled.connect(_on_boss_overheat_stalled)
 	boss.sweep_telegraphed.connect(_on_boss_sweep_telegraphed)
 	_build_boss_hp_bar()
@@ -51,6 +57,7 @@ func _spawn_boss(boss_meta: Dictionary) -> void:
 		boss.apply_hp_bonus(mini(off_tiers * 2, 16))
 	# 페이즈 재시작(§9.4) · 사망 후 도달했던 페이즈부터. HP는 그 페이즈 진입 임계로 복원하고 시설 소환(P2)·
 	# 잔해(P3)는 전환 때와 같은 경로로 다시 깐다(전환 연출·자막은 생략 · 임계는 성장 보너스 반영 뒤 값).
+	# 4 = 위장 자폭 뒤 재점화 구간(sentinel_v2 §9.14-11 · restore_phase가 mini(4)로 받는다).
 	if not GameState.story_mode and GameState.boss_phase_reached >= 2:
 		boss.restore_phase(GameState.boss_phase_reached)
 		_summon_facility_hazards.call_deferred()
@@ -92,6 +99,13 @@ func _build_boss_hp_bar() -> void:
 	boss_hp_bar_fill.position = Vector2(440.0, 84.0)
 	boss_hp_bar_fill.size = Vector2(400.0, 8.0)
 	holder.add_child(boss_hp_bar_fill)
+	# 페이즈 눈금 70/35(HP_PHASE2/3_RATIO와 일치) · 몫 바닥에 HP바가 붙어 멈추는 것이 눈금 위로 읽히게.
+	for r in [BossSentinel.HP_PHASE2_RATIO, BossSentinel.HP_PHASE3_RATIO]:
+		var tick := ColorRect.new()
+		tick.color = Color(1.0, 1.0, 1.0, 0.6)
+		tick.position = Vector2(440.0 + 400.0 * float(r) - 1.0, 84.0)
+		tick.size = Vector2(2.0, 8.0)
+		holder.add_child(tick)
 
 func _refresh_boss_hp_bar() -> void:
 	if boss == null or not is_instance_valid(boss):
@@ -100,16 +114,19 @@ func _refresh_boss_hp_bar() -> void:
 		return
 	# 분모는 인스턴스 max_hp · 성장 스케일(apply_hp_bonus)·스토리 축소가 반영된 실제 최대치.
 	var ratio: float = clamp(float(boss.get("hp")) / maxf(float(boss.get("max_hp")), 1.0), 0.0, 1.0)
+	# 위장 폭발 뒤 암전 · HP바 0 기만(§9.8).
+	if boss.get("hp_display_zero"):
+		ratio = 0.0
 	boss_hp_bar_fill.size.x = 400.0 * ratio
 	# 증기 과열 실속 중 · "지금이 보상 창"을 HP바 색으로도(과열 글로우와 같은 금색 계열).
 	var stall_v = boss.get("stall_t")
 	if stall_v != null and float(stall_v) > 0.0:
 		boss_hp_bar_fill.color = Color(0.98, 0.82, 0.30)
 		return
-	# 과부하 배기 중 · "지금은 안 박힌다"를 HP바 색으로도(증기 tell과 같은 청백 계열).
-	var vent_v = boss.get("vent_t")
-	if vent_v != null and float(vent_v) > 0.0:
-		boss_hp_bar_fill.color = Color(0.55, 0.80, 0.95)
+	# 열 방출 중 · 주황(글로우와 같은 계열 · 피격은 가능하므로 "안 박힌다" 청백은 폐지).
+	var purge_v = boss.get("_purge_t")
+	if purge_v != null and float(purge_v) > 0.0:
+		boss_hp_bar_fill.color = Color(1.0, 0.62, 0.25)
 		return
 	# 페이즈에 따라 색 변화
 	var ph: int = int(boss.get("phase"))
@@ -131,7 +148,8 @@ func _on_boss_phase_changed(new_phase: int) -> void:
 			host._show_boss_alert("격납 개방. 시설 설비가 전투에 개입합니다.", Color(1.0, 0.78, 0.40), 3.2)
 			_summon_facility_hazards.call_deferred()
 		3:
-			host._show_boss_alert("코어가 불안정합니다. 거리 두고, 빠르게.", Color(1.0, 0.45, 0.45), 3.0)
+			# EN: "Core body unstable. Charges come faster and ceiling debris falls."
+			host._show_boss_alert("본체가 불안정합니다. 돌진이 잦아지고 천장 잔해가 떨어집니다.", Color(1.0, 0.45, 0.45), 3.0)
 
 # ─── P2 시설 소환(리워크 2026-08-22 · "시설이 연기하는 최종 보스") ───────────────
 # 막1~2에서 배운 시설 기믹(증기 분출 · 방전 아크)이 보스의 무기로 무대에 등장한다 ·
@@ -207,25 +225,68 @@ func _on_boss_sweep_telegraphed() -> void:
 	if _boss_sweep_line_shown:
 		return
 	_boss_sweep_line_shown = true
-	# EN: "It is aiming at your height. The red line is its path. Step off that height."
-	host._show_veil_subtitle(VeilDialogue.banded("적이 겨눈 건 요원이 선 높이입니다. 붉은 선을 따라 지나갑니다. 그 높이만 피하십시오.", "붉은 선 높이로 적이 돌진합니다. 그 높이만 벗어나면 됩니다. 요원이라면 어렵지 않을 겁니다."), 3.6)
+	# 2차 리워크(2패스 · 김 꼬리 · 반환 재조준) 개정 · 무맥락 검수 2차: 주어("적이")를 넣고 배너·패치 노트와 같은 "돌진"으로 부른다 ·
+	# 42음절 안팎이라 표시 5.5s. EN: "It charges along the red line. Steam lingers where it passed.
+	# It re-aims when it turns at the wall, so change your height."
+	host._show_veil_subtitle(VeilDialogue.banded("적이 붉은 선 높이로 돌진합니다. 지나간 자리엔 김이 남습니다. 벽에서 돌아올 때 다시 겨누니, 높이를 바꾸십시오.", "적이 붉은 선 높이로 돌진합니다. 지나간 자리엔 김이 남고, 벽에서 돌아올 때 한 번 더 겨눕니다. 높이만 바꾸면 됩니다."), 5.5)
 
 func _on_boss_overheat_stalled() -> void:
 	host._camera_shake(9.0, 0.4)
 	if _boss_stall_line_shown:
 		return
 	_boss_stall_line_shown = true
-	# EN: "It took the steam head-on. Overheated, control's gone. Right now every shot goes in clean."
+	# EN: "It took the steam head-on. It has lost control and is sinking. Fire now."
+	# (검수 2차: 열 방출·스윕 줄과 라벨이 모두 "김"이라 이 줄도 "김"으로 통일)
 	# ("흡기구·코어" = 화면에 없는 내부 부품 지적 · 무맥락 검수 1차 · 화면의 라벨(과열·제어 불능)과
-	# 같은 말로 설명한다, 2026-08-23)
-	host._show_veil_subtitle(VeilDialogue.banded("증기를 그대로 뒤집어썼습니다. 과열로 제어를 잃었습니다. 지금은 쏘는 만큼 전부 박힙니다.", "증기를 제대로 먹였습니다. 과열로 제어를 잃었어요. 지금은 쏘는 만큼 전부 박힙니다."), 3.6)
+	# 같은 말로 설명한다, 2026-08-23. 2차 리워크: 상한이 사라져 "전부 박힙니다"의 의미가 소멸 · 개정)
+	host._show_veil_subtitle(VeilDialogue.banded("김을 그대로 뒤집어썼습니다. 제어를 잃고 가라앉습니다. 지금 쏘십시오.", "김을 제대로 먹였습니다. 제어를 잃고 가라앉습니다. 지금 쏘십시오."), 3.4)
 
-# 첫 과부하 배기 · 무적+김의 "왜"를 한 번은 말로(2026-08-20 사용자 "뭐라도 이해가 되게").
-func _on_boss_vent_started() -> void:
-	if _boss_vent_line_shown:
+# 첫 열 방출(2차 리워크 · 배기 해설 대체) · 김의 "왜"와 대처(바로 밑·양옆 비우기)를 한 번은 말로.
+# EN: "When the hull glows hot, it vents steam downward. Get out from right below and from both sides."
+func _on_boss_purge_started() -> void:
+	if _boss_purge_line_shown:
 		return
-	_boss_vent_line_shown = true
-	host._show_veil_subtitle(VeilDialogue.banded("김을 빼는 동안엔 총알이 안 박힙니다. 대신 쏠수록 배출이 빨라집니다. 그 사이 증원부터 정리하십시오.", "김을 빼는 동안엔 총알이 안 박힙니다. 대신 쏠수록 배출이 빨라져요. 그 사이 증원도 정리하고요."), 4.2)
+	_boss_purge_line_shown = true
+	host._show_veil_subtitle(VeilDialogue.banded("몸체가 달아오르면 밑과 양옆으로 김을 뿜습니다. 그 자리에서 비키십시오.", "몸체가 달아오르면 밑과 양옆으로 김을 뿜습니다. 그 자리만 비키면 됩니다."), 4.0)
+
+# 첫 잔류 불 · EN: "The bomb leaves fire where it lands. Stay off that platform until it burns out."
+func _on_boss_fire_patch_ignited(_pos: Vector2) -> void:
+	if _boss_fire_line_shown:
+		return
+	_boss_fire_line_shown = true
+	host._show_veil_subtitle(VeilDialogue.banded("폭탄이 떨어진 자리에 불이 남습니다. 꺼질 때까지 그 발판은 쓰지 마십시오.", "폭탄 자리에 불이 남습니다. 꺼질 때까지만 그 발판을 피해 주십시오."), 3.4)
+
+# P4 급습 슬램 · 짧은 흔들림(연출만 · 피해는 보스).
+func _on_boss_lunge_slam(_pos: Vector2) -> void:
+	host._camera_shake(10.0, 0.3)
+
+# 자폭 폭발(위장·진짜 공통) · 플래시 1회(screen_fx 게이트 · 광과민) + 흔들림 + SFX. 위장이면 시설 조명 1밴드 소등(암전 1.0s)
+# + 0.3s 뒤 낙석 예고 자막 1회. EN: "The ceiling is coming down. Stay off the shadow under your feet."
+func _on_boss_detonated(_pos: Vector2, is_final: bool) -> void:
+	if GameState.screen_fx_enabled:
+		host._screen_flash(Color(1.0, 0.55, 0.25, 0.35), 0.08, 0.5)
+		_flash_count += 1
+	host._camera_shake(18.0, 0.6)
+	SfxPlayer.play("bomb_explode", 0.0)
+	SfxPlayer.play("hatch_open", -4.0)
+	if is_final or GameState.story_mode:
+		return
+	# 암전 · 화면 위 어둠 한 밴드가 1.0s 머물고 재점화 0.6s 동안 걷힌다(BLACKOUT_DURATION + REIGNITE_RAMP).
+	var dark_layer := CanvasLayer.new()
+	dark_layer.layer = 12
+	host.add_child(dark_layer)
+	var dark := ColorRect.new()
+	dark.color = Color(0.0, 0.0, 0.02, 0.0)
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dark_layer.add_child(dark)
+	var tw := dark.create_tween()
+	tw.tween_property(dark, "color:a", 0.55, 0.2)
+	tw.tween_interval(BossSentinel.BLACKOUT_DURATION - 0.2)
+	tw.tween_property(dark, "color:a", 0.0, BossSentinel.REIGNITE_RAMP)
+	tw.tween_callback(dark_layer.queue_free)
+	# 낙석 예고 자막은 첫 자폭 카운트다운 시작 시점(_on_boss_self_destruct_started)으로 옮겼다. 폭발 뒤 0.3s에 띄우면
+	# 재점화 자막(폭발 +1.0s)과 겹쳐 두 pill이 동시에 보이고, 마커 0.9s가 읽기도 전에 지나간다(수정 1회차).
 
 # ─── 보스 인트로 컷씬(2026-08-10 사용자 제안) · Violet Signal 빌드업(0~25s)에 맞춘 대사 비트 ───
 # 보스 AI 정지(intro_hold) + 전투 입력 잠금 + 레터박스 + SENTINEL/VEIL 대사. 점프/사격/확인 키로
@@ -398,7 +459,7 @@ func _on_boss_self_destruct_started() -> void:
 	tw.tween_property(rect, "color:a", 0.10, 0.4)
 	# 카운트다운 라벨
 	boss_self_destruct_label = Label.new()
-	boss_self_destruct_label.text = "SENTINEL OVERLOAD  5.0"
+	boss_self_destruct_label.text = "SENTINEL OVERLOAD  %.1f" % BossSentinel.SELF_DESTRUCT_TIME
 	boss_self_destruct_label.add_theme_font_size_override("font_size", 28)
 	boss_self_destruct_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.30))
 	boss_self_destruct_label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
@@ -408,9 +469,9 @@ func _on_boss_self_destruct_started() -> void:
 	boss_self_destruct_label.size = Vector2(1000.0, 50.0)
 	boss_self_destruct_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boss_self_destruct_layer.add_child(boss_self_destruct_label)
-	# 회피 안내 · 카운트다운 바로 아래.
+	# 회피 안내 · 카운트다운 바로 아래. 판정 = 붉은 띠(y ≥ 900) 안 전부 3 · 거리 무관(§9.8). EN: "Get above the red band"
 	var avoid_label := Label.new()
-	avoid_label.text = "노란 원 밖으로 멀어져요"
+	avoid_label.text = "붉은 띠 위로 올라가십시오"
 	avoid_label.add_theme_font_size_override("font_size", 18)
 	avoid_label.add_theme_color_override("font_color", Color(0.95, 0.95, 0.95))
 	avoid_label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
@@ -419,15 +480,31 @@ func _on_boss_self_destruct_started() -> void:
 	avoid_label.size = Vector2(1000.0, 36.0)
 	avoid_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boss_self_destruct_layer.add_child(avoid_label)
+	if GameState.story_mode or boss == null or not is_instance_valid(boss):
+		return
+	if boss.get("_fake_destruct_done"):
+		# 두 번째(진짜) 자폭 · 위장을 한 번 본 플레이어에게 이번이 진짜임을 말로. 띠 위(y < 900)면 피해 0이라 "더 높이"는
+		# 없는 지시(수정 1회차 삭제). EN: "This one is not a fake. Get above the red band."
+		host._show_veil_subtitle(VeilDialogue.banded("이번엔 위장이 아닙니다. 붉은 띠 위로 올라가십시오.", "이번엔 위장이 아닙니다. 붉은 띠 위로 가 주십시오."), 3.0)
+	elif not _boss_debris_line_shown:
+		# 첫 자폭 · 폭발 뒤 낙석(상층 발판 4곳 주황 마커 0.9s → 덩이)을 카운트다운(SELF_DESTRUCT_TIME) 동안 미리 알린다. 폭발 직후에
+		# 띄우던 것을 앞당김: 재점화 자막과 겹치지 않고, 마커가 뜨기 전에 읽힌다. 급습 마커(붉은 타원)와 구분되게 색으로
+		# 지칭. EN: "After the blast, debris drops from the ceiling. Step off any platform that gets an orange mark."
+		_boss_debris_line_shown = true
+		host._show_veil_subtitle(VeilDialogue.banded("적이 터지면 천장에서 잔해가 떨어집니다. 주황 표시가 뜨면 그 발판에서 비키십시오.", "적이 터지면 천장에서 잔해가 떨어집니다. 주황 표시가 뜨면 그 발판만 비켜 주십시오."), 4.2)
 
 func _on_boss_self_destruct_disarmed() -> void:
 	if boss_self_destruct_layer != null and is_instance_valid(boss_self_destruct_layer):
 		boss_self_destruct_layer.queue_free()
 		boss_self_destruct_layer = null
-	# 위장 자폭 재기동(보스 생존) vs 진짜 사망 · 같은 시그널이라 생존 여부로 가른다.
+	# 위장 자폭 재점화(보스 생존) vs 진짜 사망 · 같은 시그널이라 생존 여부로 가른다.
 	var b: Node = get_tree().get_first_node_in_group("boss")
 	if b != null and is_instance_valid(b) and not bool(b.get("dead")):
-		host._show_veil_subtitle(VeilDialogue.banded("...자폭은 위장입니다. 코어가 다시 점화됩니다. 침착하게, 마무리하십시오.", "...자폭이 위장이에요. 코어가 다시 점화됩니다. 침착하게, 마무리하세요."), 3.6)
+		# 페이즈 재시작 체크포인트 4 = 재점화부터(§9.14-11).
+		GameState.boss_phase_reached = maxi(GameState.boss_phase_reached, 4)
+		# 급습 마커 = 붉은 타원 · 낙석의 주황 표시와 다른 색으로 부른다(같은 "그림자"로 부르면 첫 플레이어가 둘을 못 가른다).
+		# EN: "...A fake blast. It is lifting off again. If a red mark forms under your feet, move off that spot."
+		host._show_veil_subtitle(VeilDialogue.banded("...위장 자폭입니다. 다시 떠오릅니다. 붉은 표시가 발밑에 생기면 그 자리에서 비키십시오.", "...위장 자폭이었습니다. 다시 떠오릅니다. 붉은 표시가 발밑에 생기면 그 자리에서 비켜 주십시오."), 3.6)
 
 func _on_boss_killed(at_position: Vector2) -> void:
 	GameState.boss_phase_reached = 0   # 정복 · 페이즈 체크포인트 해제(지속 플래그 경계 원칙)

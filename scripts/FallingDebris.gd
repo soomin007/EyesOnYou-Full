@@ -40,6 +40,7 @@ var _chunk_y: float = 0.0
 var _land_y: float = 600.0          # 이번 낙하의 착지면 · 낙하선 위 최상단 발판 or 지면
 var _hit_done: bool = false
 var _hit_enemies: Dictionary = {}   # 이번 낙하에 이미 맞은 적(instance_id) · 중복 타격 방지
+var _one_shot: bool = false         # trigger_once · IMPACT 뒤 자기 정리
 
 func setup(cfg: Dictionary, g_y: float, plats: Array = []) -> void:
 	x_min = float(cfg.get("x_min", x_min))
@@ -52,6 +53,29 @@ func setup(cfg: Dictionary, g_y: float, plats: Array = []) -> void:
 	add_to_group("falling_debris")
 	# 첫 낙하는 이르게(기믹 조기 노출 · 열차·수위·돌풍과 동형).
 	_t = interval - float(cfg.get("phase", 0.0)) * interval - 2.2
+
+# 1회성 낙하(sentinel_v2 §9.8 자폭 두 번째 박자 · 2026-09-11) · setup 없이 지정 x·착지면에 바로
+# 예고(0.9s) → 낙하 → 충돌 뒤 queue_free. 부모에 add_child한 뒤 부른다(물리 콜백 밖에서).
+# plats(발판 목록 · setup의 mark_platforms와 같은 형식)를 주면 낙하선 위 최상단 발판으로 착지면을 올린다:
+# 지정 착지면 위에 다른 발판이 있을 때 덩이가 그 발판을 마커 없이 관통해 때리는 것을 막는다(표시 = 판정).
+func trigger_once(x: float, land_y: float, plats: Array = []) -> void:
+	_one_shot = true
+	z_index = 2
+	if not is_in_group("falling_debris"):
+		add_to_group("falling_debris")
+	_state = S.TELE
+	_t = 0.0
+	_hit_done = false
+	_hit_enemies.clear()
+	_drop_x = x
+	mark_platforms = plats
+	_land_y = land_y
+	for pe in plats:
+		var pd: Dictionary = pe
+		if _drop_x >= float(pd.get("x_min", 0.0)) and _drop_x <= float(pd.get("x_max", 0.0)):
+			_land_y = minf(_land_y, float(pd.get("y", land_y)))
+	ground_y = _land_y
+	SfxPlayer.play_at("drop_platform_descend", Vector2(_drop_x, _land_y), -10.0)
 
 func _physics_process(delta: float) -> void:
 	if not is_inside_tree():
@@ -95,6 +119,9 @@ func _physics_process(delta: float) -> void:
 				SfxPlayer.play_at("bullet_impact_wall", Vector2(_drop_x, _land_y), -2.0)
 		S.IMPACT:
 			if _t >= IMPACT_DUR:
+				if _one_shot:
+					queue_free()
+					return
 				_state = S.IDLE
 				_t = 0.0
 	queue_redraw()

@@ -11,12 +11,15 @@ const TURN_RATE_RAD: float = 1.4      # rad/s · 약 80도/s, 직각 회전 못 
 var velocity: Vector2 = Vector2.ZERO
 var t: float = 0.0
 var consumed: bool = false
+# 유도 게이트(sentinel_v2 §9.4 MISSILE_SECOND_VOLLEY) · 두 볼리 중 첫 볼리는 직진(false), 두 번째만 유도.
+var homing: bool = true
 
 func _ready() -> void:
 	collision_layer = 0
 	collision_mask = 1 | 2  # 벽/플랫폼 + 플레이어
 	body_entered.connect(_on_body_entered)
 	z_index = 2
+	add_to_group("boss_missile")
 	# 시각 · 빨간 작은 막대 + 후미 광점
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
@@ -43,7 +46,7 @@ func _process(delta: float) -> void:
 		return
 	t += delta
 	# 약한 유도 · HOMING_DURATION 안에서만 player 방향으로 천천히 회전
-	if t < HOMING_DURATION:
+	if homing and t < HOMING_DURATION:
 		var p: Node2D = _find_player()
 		if p != null:
 			var to_p: Vector2 = (p.global_position - global_position).normalized()

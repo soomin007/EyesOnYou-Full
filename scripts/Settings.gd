@@ -534,16 +534,8 @@ func _debug_jump_stage(rid: String, stage_idx: int, rival_phase: int, boss_phase
 	GameState.skills = GameState.STARTING_SKILLS.duplicate()
 	GameState.player_max_hp = 3
 	GameState.overflow_hp_bonus = 0
-	var standard_build_lv18: Array = [
-		"fire_boost", "fire_boost", "fire_boost",   # 사격 강화·속사·관통
-		"multishot", "multishot", "multishot",      # 삼연사·오연사·사거리
-		"glide", "glide", "glide",                  # 활강·삼단 점프·유도 사격
-		"hp", "hp", "hp",                           # 최대 체력 +2·피격 슬로모
-		"explosive", "explosive",                   # 폭발물·폭발물+
-		"dash_boost", "dash_boost",                 # 대시 강화·거리+
-		"barrier",                                  # 에너지 방어막
-	]
-	for pick in standard_build_lv18:
+	# 픽 배열은 GameState.STANDARD_BUILD_LV18 단일 소스(SentinelAudit 하니스와 공유 · 2026-09-11).
+	for pick in GameState.STANDARD_BUILD_LV18:
 		GameState.add_skill(str(pick))
 	GameState.player_hp = GameState.effective_max_hp()
 	GameState.rival_phase_reached = rival_phase

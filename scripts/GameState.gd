@@ -64,6 +64,18 @@ const KEYBIND_ACTIONS: Array[String] = ["move_left", "move_right", "jump", "atta
 # 모든 플레이어가 기본 보유하는 베이스라인 스킬 (트리 외)
 # 자료형: Dictionary[String, int] · line_id → 보유 티어 (베이스라인은 항상 1).
 const STARTING_SKILLS: Dictionary = {"dash": 1, "double_jump": 1}
+# 표준 빌드(lv18 = 17픽 · "레벨 N = N-1픽" 계약 · 실런 14-1 도달 시점 근사) · 설정 디버그 "검증 직행"과
+# SentinelAudit 하니스가 같은 배열을 참조한다(복제 드리프트 방지 · 2026-09-11). add_skill 경유로 쌓아
+# 즉시 효과(hp 라인 최대 체력)도 실런과 같게 적용된다.
+const STANDARD_BUILD_LV18: Array = [
+	"fire_boost", "fire_boost", "fire_boost",   # 사격 강화·속사·관통
+	"multishot", "multishot", "multishot",      # 삼연사·오연사·사거리
+	"glide", "glide", "glide",                  # 활강·삼단 점프·유도 사격
+	"hp", "hp", "hp",                           # 최대 체력 +2·피격 슬로모
+	"explosive", "explosive",                   # 폭발물·폭발물+
+	"dash_boost", "dash_boost",                 # 대시 강화·거리+
+	"barrier",                                  # 에너지 방어막
+]
 
 var current_stage: int = 0
 var death_count: int = 0
@@ -145,7 +157,8 @@ var disposal_choice: String = ""
 # 2026-09-04 · Death가 더는 리셋하지 않는다). run.cfg에 저장 · 이어하기도 같은 페이즈에서.
 # 해제: 보스 처치(_on_false_veil_defeated) + reset()/start_main_game()(지속 플래그 경계 원칙).
 var rival_phase_reached: int = 0
-# SENTINEL(lab) 도달 페이즈(1~3 · 0=미도달) · 같은 규약. Stage._on_boss_phase_changed가 올리고 격파가 지운다.
+# SENTINEL(lab) 도달 페이즈(0~4 · 0=미도달 · 4=위장 자폭 뒤 재점화 P4) · 같은 규약.
+# SentinelDirector._on_boss_phase_changed(2·3)·_on_boss_self_destruct_disarmed(4)가 올리고 격파가 지운다.
 var boss_phase_reached: int = 0
 # 14-2 코어 대면 터널 실런 모드(§7.1 ④) · Stage가 보스 클리어 → 터널 전환 직전에 켠다.
 # CoreTunnel이 읽어 목격 비트에서 회수 리드아웃·고백·처리 선택을 실행(꺼져 있으면 연습장 프로토).
