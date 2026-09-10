@@ -512,7 +512,7 @@ func _on_playground_pressed() -> void:
 
 # 검증 직행 · 연습장 모드로 특정 맵·페이즈에 바로 선다(PlaygroundOverlay._on_ch14_phase와 같은 세팅 +
 # 표준 빌드). rival_phase = 14-1 도달 페이즈(0/1/2 · RivalBossDirector._init_rival_boss 체크포인트 경로) ·
-# boss_phase = SENTINEL 도달 페이즈(2/3 · Stage._spawn_boss restore_phase).
+# boss_phase = SENTINEL 도달 페이즈(2/3 · SentinelDirector._spawn_boss restore_phase).
 func _debug_jump_stage(rid: String, stage_idx: int, rival_phase: int, boss_phase: int) -> void:
 	GameState.playground_active = true
 	GameState.current_route_id = rid

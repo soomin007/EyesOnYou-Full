@@ -39,7 +39,9 @@ func _run_variant(interval: float, dmg: int, bonus: int) -> float:
 	add_child(stage)
 	for i in 40:
 		await get_tree().process_frame
-	var boss: Node = stage.get("boss")
+	# SENTINEL 배선은 SentinelDirector(Stage 자식 · 2026-09-11 분리) · boss·_boss_intro_skip은 디렉터 경유.
+	var sd: Node = stage.get("sentinel_director") as Node
+	var boss: Node = null if sd == null else (sd.get("boss") as Node)
 	if boss == null:
 		stage.queue_free()
 		return -1.0
@@ -47,7 +49,7 @@ func _run_variant(interval: float, dmg: int, bonus: int) -> float:
 	if p != null:
 		p.set("clear_protect", true)
 	boss.set("intro_hold", false)
-	stage.set("_boss_intro_skip", true)
+	sd.set("_boss_intro_skip", true)
 	if bonus > 0:
 		boss.call("apply_hp_bonus", bonus)
 	for i in 10:

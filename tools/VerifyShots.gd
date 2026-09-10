@@ -300,10 +300,10 @@ func _shot(d: Dictionary) -> void:
 				await get_tree().process_frame
 		"boss_p2":
 			# P2 강제(시설 소환 + 고도 추적) · 플레이어는 중층에 세워 추적 고도가 드러나게.
-			var bs: Node = stage.get("boss")
+			var bs: Node = _sd(stage).get("boss")
 			if bs != null:
 				bs.set("intro_hold", false)
-				stage.set("_boss_intro_skip", true)
+				_sd(stage).set("_boss_intro_skip", true)
 				bs.set("hp", 37)
 				bs.call("take_damage", 2, 0)
 			if p is Node2D:
@@ -312,10 +312,10 @@ func _shot(d: Dictionary) -> void:
 				await get_tree().process_frame
 		"boss_sweep":
 			# 스윕 예고 컷 · 데크 2단 위 플레이어 + 예고선/날개 점멸.
-			var bw: Node = stage.get("boss")
+			var bw: Node = _sd(stage).get("boss")
 			if bw != null:
 				bw.set("intro_hold", false)
-				stage.set("_boss_intro_skip", true)
+				_sd(stage).set("_boss_intro_skip", true)
 				bw.set("hp", 37)
 				bw.call("take_damage", 2, 0)
 				bw.set("phase_freeze_t", 0.0)
@@ -471,6 +471,10 @@ func _anim_prepare(setup: String, p: Node, stage: Node) -> void:
 # 14-1 상태기(RivalBossDirector · Stage 자식 · 2026-09-11 분리) · 옛 Stage 멤버 _false_veil·_p3_drawn 접근용.
 func _rd(stage: Node) -> Node:
 	return stage.get("rival_director") as Node
+
+# SENTINEL 배선(SentinelDirector · Stage 자식 · 2026-09-11 분리) · 옛 Stage 멤버 boss·_boss_intro_skip 접근용.
+func _sd(stage: Node) -> Node:
+	return stage.get("sentinel_director") as Node
 
 func _anim_tick(setup: String, f: int, p: Node) -> void:
 	match setup:

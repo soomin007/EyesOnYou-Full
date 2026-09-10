@@ -1304,7 +1304,7 @@ static func _lab() -> Dictionary:
 		"spikes": [],
 		"arena_clear_xp": 6,
 		"is_boss_room":   true,
-		# 보스 메타 · Stage._spawn_boss가 인식해 BossSentinel을 spawn.
+		# 보스 메타 · Stage._spawn_enemies가 SentinelDirector를 만들고 _spawn_boss가 BossSentinel을 spawn.
 		"boss": {
 			"type":  "sentinel",
 			"spawn": Vector2(1100.0, 520.0),  # P1 호버 라인 중앙 (BossSentinel.HOVER_Y와 일치)

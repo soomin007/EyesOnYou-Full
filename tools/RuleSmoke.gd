@@ -87,6 +87,10 @@ func _kill_rival_node(n: Node) -> void:
 func _rd(stage: Node) -> Node:
 	return stage.get("rival_director") as Node
 
+# SENTINEL 배선(SentinelDirector · Stage 자식 · 2026-09-11 분리) · 옛 Stage 멤버 boss·_boss_facility_nodes 접근용.
+func _sd(stage: Node) -> Node:
+	return stage.get("sentinel_director") as Node
+
 func _rival_nodes_now() -> Array:
 	var out: Array = []
 	for e in get_tree().get_nodes_in_group("enemy"):
@@ -593,12 +597,12 @@ func _p3_chapters_case() -> void:
 	var lab: Node = await _boot("route_lab", 8, func() -> void:
 		GameState.boss_phase_reached = 3
 		GameState.boss_intro_seen_run = true)
-	var boss: Node = lab.get("boss")
+	var boss: Node = _sd(lab).get("boss")
 	for i in 10:
 		await get_tree().process_frame
 	var ok_boss: bool = boss != null and is_instance_valid(boss) and int(boss.get("phase")) == 3 \
 		and int(boss.get("hp")) == int(boss.get("p3_threshold"))
-	var fac: Array = lab.get("_boss_facility_nodes")
+	var fac: Array = _sd(lab).get("_boss_facility_nodes")
 	_check("SENTINEL 사망 · 3페이즈 복원(HP = P3 임계 · 시설 소환)", ok_boss and not fac.is_empty(),
 		"" if boss == null else "phase=%d hp=%d thr=%d fac=%d" % [int(boss.get("phase")), int(boss.get("hp")), int(boss.get("p3_threshold")), fac.size()])
 	lab.queue_free()
