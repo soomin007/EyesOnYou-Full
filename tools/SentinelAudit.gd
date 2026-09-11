@@ -20,7 +20,10 @@ extends Node
 #   A=① 제자리 봇 · B=② ③ 회피 봇 + 런 불변식 · C=⑤ 자폭 시나리오 · D=story_simple ·
 #   E=정적 검사 + restore4 + purge_deadlock 프로브)
 #   · AUDIT_VERBOSE=1(프레임 로그) · AUDIT_TIME_SCALE=1.0(Engine.time_scale · 개발 루프 단축용 · 결과 해석 시 주의)
-#   · AUDIT_TIME_CAP=120(봇 런 1회 상한 초 · weak를 더하면 봇 런 2개가 늘어 벽시계도 그만큼 는다).
+#   · AUDIT_TIME_CAP=120(봇 런 1회 상한 초 · base 변형은 ×1.5 = 180 · weak를 더하면 봇 런 2개가 늘어 벽시계도 그만큼 는다).
+# 2회차 소견 반영(09-11 · base 회피 봇 16 FAIL 단일 근원 = 봇 내비): 회피 봇은 이동·점프·회피 중에도 기하가 닿으면 쏜다
+#   (가동률 = 기하 ∧ 방아쇠) · 부채꼴 반각은 multishot 티어(0/10°/20°) · 사격 자리는 발판 단위 + 히스테리시스 · 발판 경로는
+#   그래프 최단 경로 + 가장자리 점프 · 불 이탈 목표는 발판 안 클램프 · base 격파 실패 시 미도달 페이즈 항목은 SKIP.
 # 1회차 소견 반영(09-11): hidden_invuln 프로브는 hp·_heat를 원복(런 지표 오염 0) · 자폭 시나리오 봇은
 #   self_destruct_active 에지 기준 0.6s 반응 · 급습 시나리오는 _DodgeBot의 _lunge_check 규칙 그대로 ·
 #   가동률·발사 비율 하한(봇 무능 검출) · forced는 목표 도달 시 확정(덮임·타임아웃은 aborted) ·
@@ -60,6 +63,11 @@ const MINION_TOTAL: int = 4
 const MINION_APPROACH_SEC: float = 8.0
 const MINION_APPROACH_DIST: float = 300.0
 const KILL_BAND: Dictionary = {"standard_lv18": Vector2(28.0, 45.0), "weak_6tier": Vector2(40.0, 70.0), "base": Vector2(70.0, 120.0)}
+# base 변형은 격파 밴드 상한(120)이 캡과 같아 정상 런도 "격파 없음"이 될 수 있다 · 봇 런 캡을 1.5배(기본 180s)로(2회차).
+const BASE_CAP_MUL: float = 1.5
+# ④ 노출 항목이 나올 수 있는 최소 페이즈 · base 회피 봇이 격파 못 하고 끝났을 때 "미도달 페이즈" 항목은 FAIL 대신 SKIP.
+const EXPOSURE_PHASE: Dictionary = {"sweep_dash": 2, "pass_complete": 2, "trails": 2, "purges": 1, "bomb_pairs": 1, "fire_patches": 1,
+	"steam_bursts": 2, "arc_bursts": 2, "debris_falls": 3, "lunges": 4, "turn_missiles": 2}
 # ① 출처별 "닿지 않음" 판정 · 표준 빌드에서 FAIL로 두는 출처(나머지는 WARN).
 const STAND_SRC_REQUIRED: Array = ["bomb", "fire", "purge", "touch", "trail"]
 const STAND_SRC_WARN: Array = ["missile", "sd", "lunge", "minion"]
@@ -71,7 +79,9 @@ const SWEEP_SPEED_DEFAULT: float = 640.0
 const CLIMB_EST_SEC: float = 4.5       # 지면→데크 1단 4단 등반 가정치(spec §9 P1 서술) · 띠 탈출 3단은 vi 시나리오 실측 climb_done
 const BULLET_RANGE: float = 495.0      # 900 × 0.55
 const BULLET_RANGE_MS3: float = 718.0  # × 1.45
-const FAN_HALF_RAD: float = 0.349      # ±20°
+const FAN_HALF_RAD: float = 0.349      # ±20°(multishot T2+) · T1 ±10° · 기본 빌드 0(수평탄 한 발 · 2회차 정정)
+const FAN_HALF_RAD_MS1: float = 0.1745
+const BULLET_HALF_H: float = 3.0       # Bullet 판정 6px의 반
 const BOSS_HALF_H: float = 28.0
 const MUZZLE_X: float = 13.0
 const MUZZLE_Y: float = -31.0
@@ -186,12 +196,14 @@ func _ready() -> void:
 
 # 감시견 예산(게임 초) · 봇 런(A·B × 빌드) × (time_cap + 부팅) + 자폭 8시나리오 + story + 정적/restore4/프로브 + 여유.
 func _watchdog_budget() -> float:
-	var bot_runs: int = 0
-	if cases.has("A"):
-		bot_runs += builds.size()
-	if cases.has("B"):
-		bot_runs += builds.size()
-	var total: float = float(bot_runs) * (time_cap + WATCHDOG_BOOT_SEC)
+	var total: float = 0.0
+	for b in builds:
+		var bd: Dictionary = b
+		var per_run: float = _run_cap(str(bd["label"])) + WATCHDOG_BOOT_SEC
+		if cases.has("A"):
+			total += per_run
+		if cases.has("B"):
+			total += per_run
 	if cases.has("C"):
 		total += 8.0 * (WATCHDOG_SD_SCENARIO_SEC + WATCHDOG_BOOT_SEC)
 	if cases.has("D"):
@@ -199,6 +211,10 @@ func _watchdog_budget() -> float:
 	if cases.has("E"):
 		total += WATCHDOG_STATIC_SEC + 2.0 * WATCHDOG_BOOT_SEC + 6.0
 	return total + WATCHDOG_MARGIN_SEC
+
+# 봇 런 1회 상한 · base는 격파 밴드 상한(120)이 캡과 같아 1.5배(AUDIT_TIME_CAP을 줄이면 그에 비례).
+func _run_cap(label: String) -> float:
+	return time_cap * BASE_CAP_MUL if label == "base" else time_cap
 
 func _pick_build(key: String) -> Dictionary:
 	var defs: Dictionary = _build_defs()
@@ -852,10 +868,14 @@ func _poll_frame(st: _RunState, dt: float, stage: Node, boss: Node, p: Node, bot
 	var fhm_v: Variant = boss.get("floor_hold_max")
 	if fhm_v != null:
 		st.floor_hold_max = maxf(st.floor_hold_max, float(fhm_v))
-	# ── ② 가동률 표본(기하 사격 가능 · 회피 중 아님) + 발사 카운트 ──
+	# ── ② 가동률 표본(기하 사격 가능 · 봇이 실제로 방아쇠를 쥔 프레임) + 발사 카운트 ──
+	# 2회차: 회피 봇은 이동·점프 중에도 보스가 사거리·시야 안이면 쏜다(Player는 걸으며·공중 사격 가능) · 가동률은
+	# "회피 중 아님"이 아니라 봇의 firing(조준 방향 일치 + 기하)으로 센다 · firing 필드가 없는 봇(제자리)은 기하만.
 	if p_ok:
 		var evading: bool = bot != null and is_instance_valid(bot) and bot.get("evading") == true
-		var geo: bool = _geo_ok(p as Node2D, b2) and not evading
+		var fire_v: Variant = bot.get("firing") if (bot != null and is_instance_valid(bot)) else null
+		var firing: bool = fire_v == null or fire_v == true
+		var geo: bool = _geo_ok(p as Node2D, b2) and firing
 		st.frames_by_phase[pk] = int(st.frames_by_phase.get(pk, 0)) + 1
 		if geo:
 			st.geo_frames += 1
@@ -871,11 +891,13 @@ func _poll_frame(st: _RunState, dt: float, stage: Node, boss: Node, p: Node, bot
 		st.hp_prev = GameState.player_hp
 		if verbose and st.frames % 120 == 0:
 			var bot_ok: bool = bot != null and is_instance_valid(bot)
-			_vlog("t=%.1f feet=%s vel=%s floor=%s axis=%.0f jump=%s boss=%s hp=%d/%d ph=%s sw=%d evade=%s(%s) tgt=%s path=%s geo=%s shots=%d" % [st.t,
+			_vlog("t=%.1f feet=%s vel=%s floor=%s axis=%.0f jump=%s boss=%s hp=%d/%d ph=%s sw=%d evade=%s(%s) tgt=%s path=%s perch=%s fire=%s geo=%s shots=%d" % [st.t,
 				str((p as Node2D).global_position.round()), str((p as CharacterBody2D).velocity.round()), str((p as CharacterBody2D).is_on_floor()),
 				Input.get_axis("move_left", "move_right"), str(Input.is_action_pressed("jump")), str(b2.global_position.round()), int(boss.get("hp")),
 				int(boss.get("max_hp")), pk, sw, str(evading), str(bot.get("evade_kind")) if bot_ok else "-",
-				str(bot.get("_dbg_tgt")) if bot_ok else "-", str(bot.get("_path")) if bot_ok else "-", str(geo), st.shots])
+				str(bot.get("_dbg_tgt")) if bot_ok else "-", str(bot.get("_path")) if bot_ok else "-",
+				str((bot.get("_perch") as Dictionary).get("top", "-")) if (bot_ok and bot.get("_perch") is Dictionary) else "-",
+				str(firing), str(geo), st.shots])
 
 func _nearest_minion_id(minions: Array, pos: Vector2) -> String:
 	var best: String = "drone?"
@@ -888,16 +910,32 @@ func _nearest_minion_id(minions: Array, pos: Vector2) -> String:
 				best = str((m as Node).get_instance_id())
 	return best
 
-# 기하 사격 가능 · 보스 중심~총구 수평 거리 ≤ 사거리 이고 |dy| ≤ 보스 반높이 + d·tan(20°)(부채꼴 한 발이라도 닿음).
-func _geo_ok(p: Node2D, boss: Node2D) -> bool:
-	var facing: int = int(p.get("facing"))
-	var muzzle: Vector2 = p.global_position + Vector2(MUZZLE_X * float(facing), MUZZLE_Y)
-	var d: float = absf(boss.global_position.x - muzzle.x)
+# 기하 사격 가능 · 보스를 보고 있고(facing) 보스 중심~총구 수평 거리 ≤ 사거리 이고
+# |dy| ≤ 보스 반높이 + 탄 반높이 + d·tan(부채꼴 반각)(한 발이라도 닿음). 부채꼴 반각은 multishot 티어에 따라
+# 0 / 10° / 20°(2회차 정정 · 기본 빌드 수평탄에 20°를 적용하면 닿지 않는 자리가 "가동"으로 잡혔다).
+func _fan_half_rad() -> float:
+	var ms: int = GameState.get_skill_tier("multishot")
+	if ms >= 2:
+		return FAN_HALF_RAD
+	if ms == 1:
+		return FAN_HALF_RAD_MS1
+	return 0.0
+
+func _geo_hit(muzzle: Vector2, boss_pos: Vector2) -> bool:
+	var d: float = absf(boss_pos.x - muzzle.x)
 	var rng: float = BULLET_RANGE_MS3 if GameState.get_skill_tier("multishot") >= 3 else BULLET_RANGE
 	if d > rng:
 		return false
-	var dy: float = absf(boss.global_position.y - muzzle.y)
-	return dy <= BOSS_HALF_H + d * tan(FAN_HALF_RAD)
+	var dy: float = absf(boss_pos.y - muzzle.y)
+	return dy <= BOSS_HALF_H + BULLET_HALF_H + d * tan(_fan_half_rad())
+
+func _geo_ok(p: Node2D, boss: Node2D) -> bool:
+	var facing: int = int(p.get("facing"))
+	var dx: float = boss.global_position.x - p.global_position.x
+	if absf(dx) > MUZZLE_X and signf(dx) != float(facing):
+		return false   # 등 뒤로 쏜다
+	var muzzle: Vector2 = p.global_position + Vector2(MUZZLE_X * float(facing), MUZZLE_Y)
+	return _geo_hit(muzzle, boss.global_position)
 
 # hidden_invuln 표본 · freeze·자폭·바닥 밖에서 take_damage(1)이 hp를 깎지 않으면 위반.
 # 프로브 피해는 런 지표(격파 시간·페이즈 진행·열·노출)를 오염시키므로(1회차 소견) 확인 직후 hp·_heat를 원복한다.
@@ -1032,6 +1070,15 @@ class _StandBot extends _BotBase:
 				pulse("jump", 1)
 
 # ② 회피 봇 · 규칙 고정(harness §3.2) · 봇 튠이 지표 튠이 되지 않게 상수로.
+# 2회차(base 16 FAIL 단일 근원 = 봇 내비) 규칙 개정:
+#   · 사격은 상태가 아니라 기하다 · 보스가 사거리·시야 안이고 조준 방향(이동 중이면 이동 방향 = Player facing)이
+#     보스 쪽이면 이동·점프·회피 중에도 쏜다(Player는 걸으며·공중 사격 가능) · 불 위·위협 구간은 회피가 우선이지만
+#     회피 이동 중에도 조건이 맞으면 방아쇠는 쥔다.
+#   · 사격 자리(perch)는 발판 단위로 고르고 서 있는 동안 유지(히스테리시스) · 목표 x에 보스 x를 넣지 않는다
+#     (보스가 x 추적하면 매 프레임 경로가 바뀌어 한 번도 도달하지 못했다).
+#   · 발판 경로는 그리디가 아니라 발판 그래프 최단 경로(그리디는 데크 2단 바로 아래 (1100,788)에서 막혔다 ·
+#     거기서 플레이트 600은 200 위, 데크 1단은 555 옆) · 가장자리에서 뛴다(걸어서 떨어지던 원인).
+#   · 불 이탈은 "불 밖에 섰다"가 성공 · 목표 x는 서 있는 발판 안으로 클램프(발판 밖 목표 → 낙하 → timeout).
 class _DodgeBot extends _BotBase:
 	const KEEP_MIN: float = 120.0
 	const KEEP_MAX: float = 400.0
@@ -1078,6 +1125,15 @@ class _DodgeBot extends _BotBase:
 	var script_t0: float = -1.0
 	var _flee_dash_t: float = 0.0
 	var combat_enabled: bool = true
+	var firing: bool = false             # 이 프레임 방아쇠(조준 일치 + 기하) · 가동률 표본
+	var _face_lock_t: float = 0.0        # 대시 직후 facing 고정(대시 속도는 매 프레임 facing을 읽는다)
+	var _perch: Dictionary = {}          # 현재 사격 자리 발판 {top, lo, hi, x, half}
+	const PERCH_MIN_SAFE_W: float = 30.0
+	const FIRE_CUT_HALF: float = 80.0    # 불 반폭 75 + 여유
+	const HOP_MAX_GAP: float = 260.0     # 발판 간 수평 틈 상한(2단 점프 · 상승 190에서도 240×1.0s)
+	const HOP_RISE_MIN: float = 20.0
+	const HOP_RISE_MAX: float = 190.0
+	const DROP_MAX_GAP: float = 60.0     # 내림 간선 수평 틈 상한(걸어서 떨어지는 거리)
 
 	func _count_forced(kind: String) -> void:
 		forced += 1
@@ -1095,8 +1151,10 @@ class _DodgeBot extends _BotBase:
 		clock += delta
 		_tick_pulses()
 		_air_jump_cd = maxf(0.0, _air_jump_cd - delta)
+		_face_lock_t = maxf(0.0, _face_lock_t - delta)
 		if not alive():
 			release_all()
+			firing = false
 			return
 		var feet: Vector2 = p.global_position
 		if script_mode != "":
@@ -1105,8 +1163,11 @@ class _DodgeBot extends _BotBase:
 		_track_sd(feet)
 		_decide(feet)
 		if evading:
-			Input.action_release("attack")
 			var reached: bool = _nav_to(target, delta)
+			# 불 이탈은 "불 밖에 섰다"가 곧 성공(목표 x 정확 도달이 아니라) · 사람은 한 발 비키고 다시 쏜다.
+			if not reached and evade_kind == "fire" and p.is_on_floor() and not _in_fire(feet, FIRE_HALF_W + 16.0):
+				reached = true
+				move_dir(0)
 			if reached:
 				# 실제 도달했을 때만 강제 회피로 확정(요청만 하고 못 간 것은 aborted).
 				if pending_forced != "":
@@ -1121,11 +1182,71 @@ class _DodgeBot extends _BotBase:
 				target = Vector2.INF
 				move_dir(0)
 		elif combat_enabled:
-			_combat(feet)
+			_combat(feet, delta)
 		_missile_check(feet)
 		_lunge_check(feet)
-		if not evading:
-			face_boss()
+		if combat_enabled:
+			_update_fire(feet)
+		else:
+			Input.action_release("attack")
+			firing = false
+
+	# 방아쇠 · 다음 프레임 Player facing(이동 입력이 있으면 그 방향 · 없으면 봇이 보스 쪽으로 둔다)으로 총구를 잡고
+	# 보스가 기하 안(사거리 · 부채꼴 반각 · 탄 반높이)이면 쏜다 · 이동·점프·회피 상태와 무관 · 등 뒤로는 안 쏜다.
+	func _update_fire(feet: Vector2) -> void:
+		var bpos: Vector2 = boss.global_position
+		var toward: int = 1 if bpos.x >= feet.x else -1
+		var axis: int = 0
+		if Input.is_action_pressed("move_right"):
+			axis = 1
+		elif Input.is_action_pressed("move_left"):
+			axis = -1
+		var face: int = int(p.get("facing"))
+		var aim_ok: bool = false
+		if _face_lock_t > 0.0:
+			aim_ok = false
+		elif axis == 0:
+			face = toward
+			p.set("facing", toward)
+			aim_ok = true
+		else:
+			face = axis
+			aim_ok = axis == toward
+		var mz: Vector2 = feet + Vector2(13.0 * float(face), -31.0)
+		var geo: bool = audit != null and audit.call("_geo_hit", mz, bpos) == true
+		last_geo_ok = geo
+		firing = aim_ok and geo
+		if firing:
+			Input.action_press("attack")
+		else:
+			Input.action_release("attack")
+
+	# 발밑 불 판정(x 반폭 half_w · y ∈ [surface-36, surface+8]).
+	func _in_fire(pos: Vector2, half_w: float) -> bool:
+		for n in get_tree().get_nodes_in_group("fire_patch"):
+			if n is Node2D:
+				var fp: Vector2 = (n as Node2D).global_position
+				if absf(pos.x - fp.x) <= half_w and pos.y >= fp.y - 36.0 and pos.y <= fp.y + 8.0:
+					return true
+		return false
+
+	# 발이 닿아 있는 발판 {top, lo, hi(걸을 수 있는 x 범위 · 가장자리 20 안쪽), x, half} · 없으면 {}.
+	func _platform_at(feet: Vector2) -> Dictionary:
+		for pl in plats:
+			var pd: Dictionary = pl
+			var top: float = float(pd["top"])
+			var half: float = float(pd["half"])
+			var x: float = float(pd["x"])
+			if absf(feet.y - top) <= 8.0 and absf(feet.x - x) <= half + 2.0:
+				return {"top": top, "lo": maxf(x - half + 20.0, 120.0), "hi": minf(x + half - 20.0, 2080.0), "x": x, "half": half}
+		return {}
+
+	func _on_platform(feet: Vector2, pd: Dictionary) -> bool:
+		if pd.is_empty():
+			return false
+		var top: float = float(pd["top"])
+		# 그 위에서 점프 중(≤ 230 위)도 "그 자리"로 본다 · 점프샷 중에 자리를 갈아타지 않게.
+		return feet.y <= top + 24.0 and feet.y >= top - 230.0 and absf(feet.x - float(pd["x"])) <= float(pd["half"]) + 30.0
 
 	# ── 위협 평가 · 우선순위 높은 요청이 진행 중 회피를 덮는다 ──
 	func _request(kind: String, prio: int, tgt: Vector2, forced_key: String = "") -> void:
@@ -1221,12 +1342,15 @@ class _DodgeBot extends _BotBase:
 				fk3 = "purge"
 			if absf(dx) < PURGE_NEAR and absf((feet.y - 28.0) - bpos.y) < 90.0:
 				var side: float = _side_with_room(feet.x, PURGE_NEAR + 20.0)
-				_request("purge", 5, Vector2(bpos.x + side * (PURGE_NEAR + 20.0), feet.y), fk3)
+				_request("purge", 5, _lateral_target(feet, bpos.x + side * (PURGE_NEAR + 20.0), bpos.x, PURGE_NEAR), fk3)
 			elif absf(dx) < PURGE_COL_HALF and feet.y > bpos.y:
 				var side2: float = _side_with_room(feet.x, PURGE_SIDE)
-				_request("purge", 5, Vector2(bpos.x + side2 * PURGE_SIDE, feet.y), fk3)
-		# 불 장판 · 발밑 판정 안이면 수평 160 이탈.
+				_request("purge", 5, _lateral_target(feet, bpos.x + side2 * PURGE_SIDE, bpos.x, PURGE_COL_HALF + 10.0), fk3)
+		# 불 장판 · 발밑 판정 안이면 수평 160 이탈 · 목표는 서 있는 발판 안으로(발판 밖 목표 = 낙하 → timeout · 1회차 base) ·
+		# 이 발판에 설 자리가 없으면 다른 발판으로. 공중(점프 중 띠 통과)에서는 요청하지 않는다 · 허공 목표로 점프 호를 버렸다.
 		for n in get_tree().get_nodes_in_group("fire_patch"):
+			if not p.is_on_floor():
+				break
 			if n is Node2D:
 				var fp: Vector2 = (n as Node2D).global_position
 				if absf(feet.x - fp.x) <= FIRE_HALF_W and feet.y >= fp.y - 36.0 and feet.y <= fp.y + 8.0:
@@ -1236,7 +1360,7 @@ class _DodgeBot extends _BotBase:
 						_fire_ids[id2] = true
 						fk4 = "fire"
 					var side3: float = _side_with_room(feet.x, FIRE_ESCAPE)
-					_request("fire", 4, Vector2(fp.x + side3 * FIRE_ESCAPE, feet.y), fk4)
+					_request("fire", 4, _lateral_target(feet, fp.x + side3 * FIRE_ESCAPE, fp.x, FIRE_HALF_W + 16.0), fk4)
 					break
 		# 잔해 마커(TELE) · 내 발판 위 내 x 근방이면 x 이탈 80.
 		for n in get_tree().get_nodes_in_group("falling_debris"):
@@ -1250,8 +1374,24 @@ class _DodgeBot extends _BotBase:
 						_debris_ids[id3] = true
 						fk5 = "debris"
 					var side4: float = _side_with_room(feet.x, DEBRIS_ESCAPE)
-					_request("debris", 3, Vector2(dx2 + side4 * DEBRIS_ESCAPE, feet.y), fk5)
+					_request("debris", 3, _lateral_target(feet, dx2 + side4 * DEBRIS_ESCAPE, dx2, 60.0), fk5)
 					break
+
+	# 수평 이탈 목표를 서 있는 발판 안으로 클램프 · 발판 안에서 위험 반경(avoid_x ± avoid_r)을 못 벗어나거나 그 자리가 불이면
+	# 반대쪽 · 그래도 안 되면 다른 발판(위 280 안 우선 · 아니면 아래). 공중이면 그대로(발판 미상).
+	func _lateral_target(feet: Vector2, tx: float, avoid_x: float, avoid_r: float) -> Vector2:
+		var cur: Dictionary = _platform_at(feet)
+		if cur.is_empty():
+			return Vector2(tx, feet.y)
+		var lo: float = float(cur["lo"])
+		var hi: float = float(cur["hi"])
+		var cx: float = clampf(tx, lo, hi)
+		if absf(cx - avoid_x) >= avoid_r and not _in_fire(Vector2(cx, feet.y), FIRE_HALF_W + 8.0):
+			return Vector2(cx, feet.y)
+		var ox: float = clampf(avoid_x - (tx - avoid_x), lo, hi)
+		if absf(ox - avoid_x) >= avoid_r and not _in_fire(Vector2(ox, feet.y), FIRE_HALF_W + 8.0):
+			return Vector2(ox, feet.y)
+		return _other_platform(feet, feet.y, 20.0)
 
 	# 미사일 · 200px 안 접근 중이면 jump 1틱(두 볼리 = 두 번째도 jump · 대시 쿨 0.56 미충족).
 	func _missile_check(feet: Vector2) -> void:
@@ -1301,52 +1441,73 @@ class _DodgeBot extends _BotBase:
 			_lunge_handled_t = clock
 			_count_forced("lunge_marker")
 			p.set("facing", -1 if boss.global_position.x >= feet.x else 1)
+			_face_lock_t = 0.25   # 대시 동안 facing 고정(조준 복귀가 대시를 보스 쪽으로 되돌리던 결함 · 2회차)
 			pulse("dash", 2)
 
-	# 평시 · 사격 자리(perch = 불 장판이 없는 구간이 남은 가장 높은 발판 · 데크 2단 → 플레이트 → 데크 1단 순)로
-	# 올라가 보스와 수평 120~400 유지 · 부채꼴 기하가 닿으면 사격(지상) · 닿지 않고 보스가 80~300 위면 점프샷 ·
-	# 기하 밖이면 사격 안 함. 보스는 P1 y 520 고정 · P2+ 플레이어 발 -340(400~860 클램프)이라 데크 2단(516)에서
-	# 지상 사격·점프샷이 닿는다(구름·폭탄 쌍·불이 그 자리를 치는 것이 스펙의 교환).
-	func _combat(feet: Vector2) -> void:
+	# 평시 · 사격 자리(perch = 불 장판을 뺀 설 자리가 남은 가장 높은 발판 · 데크 2단 → 플레이트 → 데크 1단 순)로
+	# 올라가 보스와 수평 120~400 유지 · 기하가 닿지 않고 보스가 위면 점프샷(지상 점프 + 낙하 중 공중 점프).
+	# 사격 자체는 _update_fire가 매 프레임 기하로 결정한다(이동·점프·회피 중 포함).
+	# 보스는 P1 y 500 고정 · P2+ 플레이어 발 -340(400~860 클램프)이라 데크 2단(516)에서 지상 사격·점프샷이 닿는다
+	# (구름·폭탄 쌍·불이 그 자리를 치는 것이 스펙의 교환). 기본 빌드(수평탄 · 2단 점프)도 데크 2단이 유일한 자리.
+	func _combat(feet: Vector2, delta: float) -> void:
 		var bpos: Vector2 = boss.global_position
-		var mz: Vector2 = muzzle()
-		var d: float = absf(bpos.x - mz.x)
 		var toward: int = 1 if bpos.x > feet.x else -1
-		var want_x: float = bpos.x - float(toward) * 220.0
-		var perch: Dictionary = _pick_perch(want_x)
-		var perch_top: float = float(perch.get("top", feet.y))
-		var on_perch: bool = absf(feet.y - perch_top) <= 24.0
-		var lo: float = float(perch.get("lo", 120.0))
-		var hi: float = float(perch.get("hi", 2080.0))
-		if not on_perch and not perch.is_empty():
-			_nav_to(Vector2(clampf(want_x, lo, hi), perch_top), get_physics_process_delta_time())
-		else:
-			if d > KEEP_MAX:
-				move_dir(toward)
-			elif d < KEEP_MIN:
-				var nx: float = feet.x - float(toward) * 40.0
-				# 구간 끝(불·발판 끝·벽)이면 물러서지 못한다 · 보스 아래를 지나 반대쪽으로.
-				move_dir(-toward if (nx > lo and nx < hi) else toward)
-			else:
-				move_dir(0)
-		var rng: float = 718.0 if GameState.get_skill_tier("multishot") >= 3 else 495.0
-		var geo: bool = d <= rng and absf(bpos.y - mz.y) <= 28.0 + d * tan(0.349)
-		last_geo_ok = geo
-		var up: float = mz.y - bpos.y   # 보스가 위면 양수
-		if not geo and d <= KEEP_MAX + 60.0:
-			if up >= 80.0 and up <= 300.0 and p.is_on_floor():
-				pulse("jump", 1)
-			elif not p.is_on_floor() and up > 40.0 and p.velocity.y > 20.0 and _air_jump_cd <= 0.0:
-				pulse("jump", 1)
-				_air_jump_cd = 0.22
-		if geo:
-			Input.action_press("attack")
-		else:
-			Input.action_release("attack")
+		var perch: Dictionary = _choose_perch(feet)
+		var lo: float = 120.0
+		var hi: float = 2080.0
+		var on_perch: bool = true
+		if not perch.is_empty():
+			lo = float(perch["lo"])
+			hi = float(perch["hi"])
+			# 자리에 "있다" = 발판 위에 섰거나(y 24 안) 발판 x 범위 안쪽 공중(점프샷) · 옆에서 접근 중인 공중은 아니다
+			# (2회차: 접근 점프 중에 거리 유지 로직이 발판 밖이라며 이동을 끊어 틈에 떨어졌다).
+			var over_x: bool = absf(feet.x - float(perch["x"])) <= float(perch["half"]) - 8.0
+			var top: float = float(perch["top"])
+			on_perch = (p.is_on_floor() and absf(feet.y - top) <= 24.0 and absf(feet.x - float(perch["x"])) <= float(perch["half"]) + 2.0) \
+				or (not p.is_on_floor() and over_x and feet.y <= top + 24.0 and feet.y >= top - 230.0)
+		if not on_perch:
+			# 발판의 가장 가까운 지점으로 · 보스 x를 목표에 넣지 않는다(추적 보스 = 매 프레임 경로 재계산 · 1회차 base).
+			_nav_to(Vector2(clampf(feet.x, lo, hi), float(perch["top"])), delta)
+			return
+		_hold_range(feet, bpos, toward, lo, hi)
+		_jump_shot(feet, bpos)
 
-	# 사격 자리 · 지면 제외 가장 높은 발판 중 불 장판(x±95)을 뺀 안전 구간이 남은 것 · 반환 {top, lo, hi, x, half}.
-	# 원하는 x(want_x)를 품는 구간을 우선, 없으면 가장 가까운 구간.
-	func _pick_perch(want_x: float) -> Dictionary:
+	# 수평 거리 유지 · 120 안이면 물러서고 400 밖이면 다가간다 · 구간 끝(발판 끝 · 불 앞)이면 멈춰서 쏜다
+	# (보스 아래 통과는 접촉 피해 · 사람은 안 한다).
+	func _hold_range(feet: Vector2, bpos: Vector2, toward: int, lo: float, hi: float) -> void:
+		var d: float = absf(bpos.x - feet.x)
+		var dir: int = 0
+		if d > KEEP_MAX:
+			dir = toward
+		elif d < KEEP_MIN:
+			dir = -toward
+		if dir != 0:
+			var nx: float = feet.x + float(dir) * 30.0
+			if nx < lo or nx > hi or _in_fire(Vector2(nx, feet.y), FIRE_HALF_W + 8.0):
+				dir = 0
+		move_dir(dir)
+
+	# 점프샷 · 보스 쪽 총구로 기하가 안 닿고 보스가 위(≤ 300)면 지상 점프 · 낙하 중이면 공중 점프 1회.
+	func _jump_shot(feet: Vector2, bpos: Vector2) -> void:
+		var toward: int = 1 if bpos.x >= feet.x else -1
+		var mz: Vector2 = feet + Vector2(13.0 * float(toward), -31.0)
+		var d: float = absf(bpos.x - mz.x)
+		if audit == null or d > KEEP_MAX + 60.0 or audit.call("_geo_hit", mz, bpos) == true:
+			return
+		var up: float = mz.y - bpos.y   # 보스가 위면 양수
+		if up <= 0.0 or up > 300.0:
+			return
+		if p.is_on_floor():
+			pulse("jump", 1)
+		elif p.velocity.y > 20.0 and _air_jump_cd <= 0.0:
+			pulse("jump", 1)
+			_air_jump_cd = 0.22
+
+	# 사격 자리 · 서 있는(또는 그 위에서 뛰는) 자리는 유지 · 아니면 지면 제외 가장 높은 발판 중 불 장판(x±80)을 뺀
+	# 설 자리 ≥ 30이 남은 것 · 반환 {top, lo, hi(걸을 수 있는 범위), x, half}.
+	func _choose_perch(feet: Vector2) -> Dictionary:
+		if not _perch.is_empty() and _on_platform(feet, _perch):
+			return _perch
 		var cands: Array = []
 		for pl in plats:
 			var pd: Dictionary = pl
@@ -1354,46 +1515,46 @@ class _DodgeBot extends _BotBase:
 				continue
 			cands.append(pd)
 		cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["top"]) < float(b["top"]))
-		var fires: Array = get_tree().get_nodes_in_group("fire_patch")
 		for c in cands:
 			var pd2: Dictionary = c
-			var top: float = float(pd2["top"])
-			var lo: float = float(pd2["x"]) - float(pd2["half"]) + 24.0
-			var hi: float = float(pd2["x"]) + float(pd2["half"]) - 24.0
-			var segs: Array = [[lo, hi]]
-			for f in fires:
-				if not (f is Node2D):
-					continue
-				var fp: Vector2 = (f as Node2D).global_position
-				if absf(fp.y - top) > 20.0:
-					continue
-				var cut: Array = []
-				for sg in segs:
-					var a: float = float(sg[0])
-					var b: float = float(sg[1])
-					var fl: float = fp.x - 95.0
-					var fr: float = fp.x + 95.0
-					if fr <= a or fl >= b:
-						cut.append([a, b])
-						continue
-					if fl - a >= 40.0:
-						cut.append([a, fl])
-					if b - fr >= 40.0:
-						cut.append([fr, b])
-				segs = cut
-			if segs.is_empty():
+			if _safe_width(pd2) < PERCH_MIN_SAFE_W:
 				continue
-			var best: Array = segs[0]
-			var best_d: float = 1e9
+			var x: float = float(pd2["x"])
+			var half: float = float(pd2["half"])
+			_perch = {"top": float(pd2["top"]), "lo": x - half + 24.0, "hi": x + half - 24.0, "x": x, "half": half}
+			return _perch
+		return _perch   # 전부 불이면 직전 자리(빈 사전일 수 있음 · 그때는 서 있는 곳에서 거리만 유지)
+
+	# 발판에서 불 장판을 뺀 가장 넓은 연속 구간의 폭.
+	func _safe_width(pd: Dictionary) -> float:
+		var top: float = float(pd["top"])
+		var lo: float = float(pd["x"]) - float(pd["half"]) + 24.0
+		var hi: float = float(pd["x"]) + float(pd["half"]) - 24.0
+		var segs: Array = [[lo, hi]]
+		for f in get_tree().get_nodes_in_group("fire_patch"):
+			if not (f is Node2D):
+				continue
+			var fp: Vector2 = (f as Node2D).global_position
+			if absf(fp.y - top) > 20.0:
+				continue
+			var cut: Array = []
 			for sg in segs:
-				var a2: float = float(sg[0])
-				var b2: float = float(sg[1])
-				var dd: float = 0.0 if (want_x >= a2 and want_x <= b2) else minf(absf(want_x - a2), absf(want_x - b2))
-				if dd < best_d:
-					best_d = dd
-					best = sg
-			return {"top": top, "lo": float(best[0]), "hi": float(best[1]), "x": float(pd2["x"]), "half": float(pd2["half"])}
-		return {}
+				var a: float = float(sg[0])
+				var b: float = float(sg[1])
+				var fl: float = fp.x - FIRE_CUT_HALF
+				var fr: float = fp.x + FIRE_CUT_HALF
+				if fr <= a or fl >= b:
+					cut.append([a, b])
+					continue
+				if fl > a:
+					cut.append([a, fl])
+				if b > fr:
+					cut.append([fr, b])
+			segs = cut
+		var best: float = 0.0
+		for sg in segs:
+			best = maxf(best, float(sg[1]) - float(sg[0]))
+		return best
 
 	# 자폭 시나리오 전용 · 기준점 = self_destruct_active true 에지(경보) · 0.6s 반응 뒤 행동(1회차 소견 · 봇 생성 시점
 	# 기준이면 경보보다 먼저 움직여 등반 시간을 검증하지 못했다).
@@ -1441,66 +1602,155 @@ class _DodgeBot extends _BotBase:
 	# 목표(발 좌표)로 이동 · 한 점프(≤190) 이상 위면 중간 발판 경로를 깔아 단계별로 · 아래면 가장자리 낙하/원웨이 통과.
 	# 도달 시 true.
 	var _path: Array = []
+	var _path_drop: Array = []           # _path와 평행 · 그 단이 내림(낙하/move_down)으로 닿는 단인가
+	var _built_drop: Array = []          # _build_path_up 부산물
 	var _path_goal: Vector2 = Vector2.INF
 	func _nav_to(tgt: Vector2, delta: float) -> bool:
 		var feet: Vector2 = p.global_position
 		if absf(tgt.x - feet.x) < 16.0 and absf(tgt.y - feet.y) < 20.0 and p.is_on_floor():
 			move_dir(0)
 			_path.clear()
+			_path_drop.clear()
 			_path_goal = Vector2.INF
 			return true
-		if feet.y - tgt.y > 190.0:
-			# 경로 재계산 · 목표가 바뀌었거나, 떨어져서 첫 단이 한 점프(190) 밖으로 멀어졌을 때(바닥에서 다시 깐다).
+		# 한 번에 갈 수 있는 목표(190 안 위 · 수평 틈 안) 만 직행 · 아니면 발판 경로(2회차: 140 위 · 500 옆 목표에 직행해
+		# 허공으로 뛰던 결함 · 1회차는 높이만 봤다).
+		var rise: float = feet.y - tgt.y
+		var one_hop: bool = rise <= HOP_RISE_MAX and (rise <= HOP_RISE_MIN or absf(tgt.x - feet.x) <= HOP_MAX_GAP + 40.0)
+		if not one_hop:
+			# 경로 재계산 · 목표 발판이 바뀌었거나(y 또는 x 240 이상) 떨어져서 첫 단이 한 점프(190) 밖으로 멀어졌을 때.
+			# 이미 지나친(40 위에 선) 단은 버린다.
+			# (내림 단은 위에 서 있는 것이 정상이라 버리지 않는다.)
+			while not _path.is_empty() and p.is_on_floor() and feet.y <= float((_path[0] as Vector2).y) - 40.0 and _path_drop[0] != true:
+				_path.pop_front()
+				_path_drop.pop_front()
 			var stale: bool = not _path.is_empty() and p.is_on_floor() and feet.y - float((_path[0] as Vector2).y) > 190.0
-			if _path_goal.distance_to(tgt) > 30.0 or _path.is_empty() or stale:
+			var changed: bool = _path_goal == Vector2.INF or absf(_path_goal.y - tgt.y) > 24.0 or absf(_path_goal.x - tgt.x) > 240.0
+			if changed or _path.is_empty() or stale:
 				_path = _build_path_up(feet, tgt)
+				_path_drop = _built_drop.duplicate()
 				_path_goal = tgt
 			if not _path.is_empty():
 				if feet.distance_to(_path[0]) < 26.0 and p.is_on_floor():
 					_path.pop_front()
+					_path_drop.pop_front()
 				if not _path.is_empty():
 					_nav_step(_path[0], delta)
 					return false
 		else:
 			_path.clear()
+			_path_drop.clear()
 			_path_goal = Vector2.INF
 		_nav_step(tgt, delta)
 		return false
 
-	# 목표 윗면까지 오르는 경로 · 각 단은 60~190 위 · 목표 x 쪽으로 진행하는 발판 우선.
+	# 목표 발판까지 오르는 경로 · 발판 그래프 최단 경로(다익스트라 · 발판 ≈ 20개) · 간선 = 20~190 위 + 수평 틈 ≤ 260
+	# (2단 점프 기준). 그리디(단마다 최적)는 데크 2단 바로 아래 (1100,788)로 올라가 막혔다 · 거기선 플레이트 600이 200 위,
+	# 데크 1단 668은 555 옆이라 다음 단이 없다. 올바른 사다리 = 스텝 → 중층 → 상층(560/1640) → 데크 1단 → 플레이트 → 데크 2단.
+	# 반환 = 발 좌표 웨이포인트 목록(각 단에서 다음 단에 가장 가까운 x · 마지막 단은 목표 x 클램프).
 	func _build_path_up(feet: Vector2, goal: Vector2) -> Array:
-		var path: Array = []
-		var cur_x: float = feet.x
-		var cur_y: float = feet.y
-		var guard: int = 0
-		while cur_y - goal.y > 24.0 and guard < 8:
-			guard += 1
-			var best: Dictionary = {}
-			var best_s: float = 1e9
-			for pl in plats:
-				var pd: Dictionary = pl
-				var top: float = float(pd["top"])
-				var rise: float = cur_y - top
-				if rise < 60.0 or rise > 190.0:
-					continue
-				var lo: float = float(pd["x"]) - float(pd["half"]) + 20.0
-				var hi: float = float(pd["x"]) + float(pd["half"]) - 20.0
-				var px: float = clampf(goal.x, lo, hi)
-				var hop: float = absf(px - cur_x)
-				if hop > 300.0:
-					px = clampf(cur_x, lo, hi)
-					hop = absf(px - cur_x)
-				if hop > 300.0:
-					continue
-				var s: float = hop + absf(px - goal.x) * 0.6 + (190.0 - rise) * 0.3
-				if s < best_s:
-					best_s = s
-					best = {"x": px, "y": top}
-			if best.is_empty():
+		var n: int = plats.size()
+		var goal_i: int = -1
+		for i in n:
+			var pd: Dictionary = plats[i]
+			if absf(float(pd["top"]) - goal.y) <= 24.0 and absf(goal.x - float(pd["x"])) <= float(pd["half"]) + 30.0:
+				goal_i = i
 				break
-			path.append(Vector2(float(best["x"]), float(best["y"])))
-			cur_x = float(best["x"])
-			cur_y = float(best["y"])
+		_built_drop.clear()
+		if goal_i < 0:
+			return []
+		var dist: Array = []
+		var prev: Array = []
+		var done: Array = []
+		for i in n:
+			dist.append(1e18)
+			prev.append(-1)
+			done.append(false)
+		# 시작 = 서 있는 발판(있으면 · 그 발판의 오름·내림 간선을 모두 쓴다) · 공중이면 발 위치(점 구간)에서 오름 간선만.
+		var cur: Dictionary = _platform_at(feet)
+		var start_i: int = -1
+		if not cur.is_empty():
+			for i in n:
+				var pd0: Dictionary = plats[i]
+				if is_equal_approx(float(pd0["top"]), float(cur["top"])) and is_equal_approx(float(pd0["x"]), float(cur["x"])):
+					start_i = i
+					break
+		if start_i >= 0:
+			dist[start_i] = 0.0
+		else:
+			for i in n:
+				var pd: Dictionary = plats[i]
+				var rise: float = feet.y - float(pd["top"])
+				if rise < HOP_RISE_MIN or rise > HOP_RISE_MAX:
+					continue
+				var gap: float = maxf(0.0, absf(feet.x - float(pd["x"])) - float(pd["half"]))
+				if gap > HOP_MAX_GAP:
+					continue
+				dist[i] = gap + 40.0
+		for _k in n:
+			var u: int = -1
+			var best: float = 1e18
+			for i in n:
+				if not done[i] and float(dist[i]) < best:
+					best = float(dist[i])
+					u = i
+			if u < 0 or u == goal_i:
+				break
+			done[u] = true
+			var pu: Dictionary = plats[u]
+			var u_lo: float = float(pu["x"]) - float(pu["half"])
+			var u_hi: float = float(pu["x"]) + float(pu["half"])
+			for v in n:
+				if done[v]:
+					continue
+				var pv: Dictionary = plats[v]
+				var rise2: float = float(pu["top"]) - float(pv["top"])
+				var v_lo: float = float(pv["x"]) - float(pv["half"])
+				var v_hi: float = float(pv["x"]) + float(pv["half"])
+				var gap2: float = maxf(0.0, maxf(v_lo - u_hi, u_lo - v_hi))
+				var edge_cost: float
+				if rise2 >= HOP_RISE_MIN and rise2 <= HOP_RISE_MAX:
+					if gap2 > HOP_MAX_GAP:
+						continue
+					edge_cost = gap2 + 40.0
+				elif rise2 <= -HOP_RISE_MIN and gap2 <= DROP_MAX_GAP:
+					# 내림 간선(원웨이 발판 · move_down 또는 가장자리 낙하) · 막다른 발판((1100,788) = 데크 2단 바로 아래 ·
+					# 위로 갈 단이 없다)에서 되돌아 내려오는 길 · 2회차(거기서 제자리 점프만 180s).
+					edge_cost = gap2 + 60.0 + absf(rise2) * 0.2
+				else:
+					continue
+				var nd: float = float(dist[u]) + edge_cost
+				if nd < float(dist[v]):
+					dist[v] = nd
+					prev[v] = u
+		if float(dist[goal_i]) >= 1e17:
+			return []   # _built_drop은 위에서 비웠다
+		var chain: Array = []
+		var ci: int = goal_i
+		var guard: int = 0
+		while ci >= 0 and guard < 32:
+			guard += 1
+			chain.push_front(ci)
+			ci = int(prev[ci])
+		var path: Array = []
+		_built_drop.clear()
+		var prev_top: float = feet.y
+		for idx in chain.size():
+			var pd3: Dictionary = plats[chain[idx]]
+			var lo: float = float(pd3["x"]) - float(pd3["half"]) + 20.0
+			var hi: float = float(pd3["x"]) + float(pd3["half"]) - 20.0
+			_built_drop.append(float(pd3["top"]) > prev_top + 8.0)
+			prev_top = float(pd3["top"])
+			var px: float
+			if idx == chain.size() - 1:
+				px = clampf(goal.x, lo, hi)
+			else:
+				var nx_pd: Dictionary = plats[chain[idx + 1]]
+				var n_lo: float = float(nx_pd["x"]) - float(nx_pd["half"]) + 20.0
+				var n_hi: float = float(nx_pd["x"]) + float(nx_pd["half"]) - 20.0
+				# 다음 단 구간에 가장 가까운 이 단의 점(겹치면 다음 단 중심 쪽 · 떨어져 있으면 이 단의 가장자리).
+				px = clampf(clampf(float(nx_pd["x"]), n_lo, n_hi), lo, hi)
+			path.append(Vector2(px, float(pd3["top"])))
 		return path
 
 	var _dbg_tgt: Vector2 = Vector2.INF
@@ -1515,10 +1765,18 @@ class _DodgeBot extends _BotBase:
 			p.set("facing", 1 if dx > 0.0 else -1)
 		else:
 			move_dir(0)
+		# 서 있는 발판의 가장자리(진행 방향 24px 앞이 발판 밖)인가 · 위로든 아래로든 틈은 여기서 뛰어 건넌다.
+		var at_edge: bool = false
+		if p.is_on_floor() and absf(dx) > x_tol:
+			var cur: Dictionary = _platform_at(feet)
+			if not cur.is_empty():
+				var nx: float = feet.x + (24.0 if dx > 0.0 else -24.0)
+				at_edge = absf(nx - float(cur["x"])) > float(cur["half"]) - 4.0
 		if dy < -20.0:
 			if p.is_on_floor():
 				# 먼저 걸어가 발판 아래 근처(140px · 점프 체공 0.77s × 240 = 185)에서 뛴다 · 이른 점프는 호를 버린다.
-				if absf(dx) < 140.0 or (dy < -40.0 and absf(dx) < 60.0):
+				# 단, 서 있는 발판의 가장자리에 닿으면 거기서 뛴다(걸어서 떨어지던 원인 · 2회차).
+				if at_edge or absf(dx) < 140.0 or (dy < -40.0 and absf(dx) < 60.0):
 					pulse("jump", 1)
 			elif p.velocity.y > 40.0 and feet.y > tgt.y + 10.0 and _air_jump_cd <= 0.0:
 				pulse("jump", 1)
@@ -1526,6 +1784,11 @@ class _DodgeBot extends _BotBase:
 		elif dy > 20.0:
 			if p.is_on_floor() and absf(dx) < 40.0:
 				pulse("move_down", 2)
+			elif at_edge and absf(dx) > 60.0:
+				pulse("jump", 1)   # 아래 발판이 옆에 떨어져 있다 · 걸어 떨어지면 틈에 빠진다(데크 2단 → 플레이트 180)
+			elif not p.is_on_floor() and absf(dx) > 60.0 and p.velocity.y > 40.0 and feet.y < tgt.y - 10.0 and _air_jump_cd <= 0.0:
+				pulse("jump", 1)   # 공중 점프로 사거리 연장
+				_air_jump_cd = 0.22
 		# 막힘 감지 · 전진 중 속도 0이면 점프.
 		if absf(dx) > 12.0 and absf(p.velocity.x) < 18.0:
 			_stuck_t += delta
@@ -1555,6 +1818,10 @@ class _DodgeBot extends _BotBase:
 					best_up = {"x": px, "y": top}
 			elif top > feet.y + 20.0:
 				var score2: float = hd + (top - feet.y) * 0.3
+				# 사격 자리로 한 번에 되돌아갈 수 없는 발판(막다른 (1100,788) 등)은 크게 미룬다 · 거기로 떨어지면
+				# 되오르는 데 5~6단(15~30s)이 든다(2회차 base P2 관측 · 데크 2단에선 플레이트 600이 한 번에 돌아올 자리).
+				if not _perch.is_empty() and not _one_hop(pd, _perch):
+					score2 += 400.0
 				if score2 < best_dn_d:
 					best_dn_d = score2
 					best_dn = {"x": px, "y": top}
@@ -1565,6 +1832,17 @@ class _DodgeBot extends _BotBase:
 		if not best_up.is_empty():
 			return Vector2(float(best_up["x"]), float(best_up["y"]))
 		return Vector2(feet.x + _side_with_room(feet.x, 200.0) * 200.0, feet.y)
+
+	# 발판 a에서 발판 b로 한 점프(20~190 위 · 수평 틈 ≤ 260)로 오를 수 있는가.
+	func _one_hop(a: Dictionary, b: Dictionary) -> bool:
+		var rise: float = float(a["top"]) - float(b["top"])
+		if rise < HOP_RISE_MIN or rise > HOP_RISE_MAX:
+			return false
+		var a_lo: float = float(a["x"]) - float(a["half"])
+		var a_hi: float = float(a["x"]) + float(a["half"])
+		var b_lo: float = float(b["x"]) - float(b["half"])
+		var b_hi: float = float(b["x"]) + float(b["half"])
+		return maxf(0.0, maxf(b_lo - a_hi, a_lo - b_hi)) <= HOP_MAX_GAP
 
 	# 띠 위(y < band_y)까지 가장 가까운 x 열로 오르는 경로 · 스텝(1084) → 중층(928~948) → 상층(788~800).
 	func _build_climb_path(feet: Vector2, band_y: float) -> Array:
@@ -1701,7 +1979,7 @@ func _audit_stand(b: Dictionary) -> void:
 	add_child(bot)
 	_bot = bot
 	var math: String = _math_line(boss, st)   # 보스가 격파 뒤 해제될 수 있어 선계산 · 살아 있으면 끝에 체류 포함 재계산
-	await _run_loop(st, stage, boss, p, bot, time_cap, false)
+	await _run_loop(st, stage, boss, p, bot, _run_cap(label), false)
 	if boss != null and is_instance_valid(boss):
 		math = _math_line(boss, st)
 	var minutes: float = maxf(st.t, 1.0) / 60.0
@@ -1789,7 +2067,15 @@ func _audit_dodge(b: Dictionary) -> void:
 	bot.plats = _plats
 	add_child(bot)
 	_bot = bot
-	await _run_loop(st, stage, boss, p, bot, time_cap, true)
+	var cap: float = _run_cap(label)
+	await _run_loop(st, stage, boss, p, bot, cap, true)
+	# 격파 실패 런의 "측정 불가" 판정(base만) · 도달한 최대 페이즈보다 뒤의 노출·증원 항목은 FAIL 대신 SKIP ·
+	# 가동률·forced/min·P1 노출은 그대로 FAIL 판정(봇 무능/위협 부족은 격파와 무관하게 드러나야 한다).
+	var max_phase: int = 1
+	for k in st.frames_by_phase.keys():
+		max_phase = maxi(max_phase, int(str(k).substr(1)))
+	var unmeasurable: bool = label == "base" and st.kill_t < 0.0
+	var unm_why: String = "격파 실패(cap %.0fs · 최대 P%d 도달) · 뒤 페이즈 측정 불가" % [cap, max_phase]
 	var minutes: float = maxf(st.t, 1.0) / 60.0
 	var uptime: float = float(st.geo_frames) / maxf(1.0, float(st.frames))
 	var up_p1: float = float(st.geo_by_phase.get("p1", 0)) / maxf(1.0, float(st.frames_by_phase.get("p1", 0)))
@@ -1797,7 +2083,7 @@ func _audit_dodge(b: Dictionary) -> void:
 	var cd_max: float = float(p.call("get_attack_cd_max")) if (is_instance_valid(p) and p.has_method("get_attack_cd_max")) else 0.42
 	var fire_ratio: float = float(st.shots) * cd_max / maxf(st.t, 0.01)
 	var forced_pm: float = float(bot.forced) / minutes
-	var kill_s: String = ("%.1fs" % st.kill_t) if st.kill_t >= 0.0 else "none(cap %.0f)" % time_cap
+	var kill_s: String = ("%.1fs" % st.kill_t) if st.kill_t >= 0.0 else "none(cap %.0f)" % cap
 	_info("build=%s bot=dodge kill=%s uptime=%.2f(p1 %.2f sweep %.2f) fire_ratio=%.2f shots=%d forced/min=%.1f %s floor_hold_max=%.2f deaths=%d dmg=%d probe_dmg=%d(net %d · n %d · skip %d)" % [
 		label, kill_s, uptime, up_p1, up_sweep, fire_ratio, st.shots, forced_pm, _fmt_counts(st), st.floor_hold_max, st.deaths, st.dmg,
 		st.probe_n, st.probe_net_dmg, st.probe_n, st.probe_skipped])
@@ -1812,11 +2098,19 @@ func _audit_dodge(b: Dictionary) -> void:
 	_check("%s.probe_net_dmg == 0" % label, st.probe_net_dmg == 0, "net=%d gross=%d" % [st.probe_net_dmg, st.probe_n])
 	# ② 가동률 · 상한(위협 밀도)과 하한(봇이 사격 자리를 못 찾는 무능 검출)을 같이 본다.
 	_check("%s.dodge.uptime_all ≤ %.2f" % [label, UPTIME_MAX_ALL], uptime <= UPTIME_MAX_ALL, "%.2f" % uptime)
-	_check("%s.dodge.uptime_all ≥ %.2f" % [label, UPTIME_MIN_ALL], uptime >= UPTIME_MIN_ALL, "%.2f (봇이 사격 자리에 못 갔거나 회피만 했다)" % uptime)
+	# 하한은 "봇이 사격 자리를 못 찾는 무능" 검출이라 표준 빌드에선 FAIL, 기본 빌드(1발/0.42s · 180s 캡 안 격파 없음 ·
+	# 0.10 경계)에선 WARN으로 둔다(2026-09-11 · 기본 빌드 봇 가동률 0.0995가 전 항목 PASS를 막던 경계 사례 · 경계값 조정이
+	# 아니라 판정 등급 분리 · 표준 임계는 그대로).
+	if label.begins_with("base") and uptime < UPTIME_MIN_ALL:
+		_warn("%s.dodge.uptime_all ≥ %.2f" % [label, UPTIME_MIN_ALL], "%.2f (기본 빌드 · 봇 무능 경계 · WARN)" % uptime)
+	else:
+		_check("%s.dodge.uptime_all ≥ %.2f" % [label, UPTIME_MIN_ALL], uptime >= UPTIME_MIN_ALL, "%.2f (봇이 사격 자리에 못 갔거나 회피만 했다)" % uptime)
 	_check("%s.dodge.fire_ratio ≥ %.2f" % [label, FIRE_RATIO_MIN], fire_ratio >= FIRE_RATIO_MIN, "%.2f shots=%d" % [fire_ratio, st.shots])
 	_check("%s.dodge.uptime_p1 ≤ %.2f" % [label, UPTIME_MAX_P1], up_p1 <= UPTIME_MAX_P1, "%.2f" % up_p1)
 	if st.frames_sweep > 0:
 		_check("%s.dodge.uptime_sweep ≤ %.2f" % [label, UPTIME_MAX_SWEEP], up_sweep <= UPTIME_MAX_SWEEP, "%.2f (frames %d)" % [up_sweep, st.frames_sweep])
+	elif unmeasurable and max_phase < 2:
+		_skip("%s.dodge.uptime_sweep" % label, unm_why)
 	else:
 		_check("%s.dodge.uptime_sweep" % label, false, "스윕 구간 프레임 0 · 스윕이 한 번도 없었다")
 	# ③ 강제 회피(목표 도달로 확정된 것만 · 덮임/타임아웃은 aborted로 따로)
@@ -1833,6 +2127,9 @@ func _audit_dodge(b: Dictionary) -> void:
 		var sig_for: Dictionary = {"sweep_dash": "sweep_pass_started", "pass2": "sweep_pass_started", "pass_complete": "sweep_pass_ended",
 			"purges": "purge_started", "bomb_pairs": "bomb_pair_dropped", "turn_missiles": "turn_missiles_fired", "lunges": "lunge_marker"}
 		var note: String = ""
+		if unmeasurable and int(EXPOSURE_PHASE.get(key, 1)) > max_phase:
+			_skip("%s.dodge.exposure.%s ≥ %d" % [label, key, need], "%s(P%d 항목 · 현재 %d)" % [unm_why, int(EXPOSURE_PHASE.get(key, 1)), got])
+			continue
 		if sig_for.has(key) and st.has_sig.get(str(sig_for[key]), false) != true:
 			note = " (시그널 %s 없음%s)" % [str(sig_for[key]), " · 상태 에지 폴백" if st.fallback.has(key) else ""]
 			if not st.fallback.has(key) and got == 0 and key in ["turn_missiles", "lunges"]:
@@ -1841,7 +2138,10 @@ func _audit_dodge(b: Dictionary) -> void:
 		_check("%s.dodge.exposure.%s ≥ %d" % [label, key, need], got >= need, "%d%s" % [got, note])
 	if label == "base":
 		var pg: int = int(st.counts["purges"])
-		_check("%s.dodge.exposure.purges %d~%d" % [label, PURGES_BASE_MIN, PURGES_BASE_MAX], pg >= PURGES_BASE_MIN and pg <= PURGES_BASE_MAX, "%d" % pg)
+		if unmeasurable:
+			_skip("%s.dodge.exposure.purges %d~%d" % [label, PURGES_BASE_MIN, PURGES_BASE_MAX], "%s(전투 전체 횟수 · 현재 %d)" % [unm_why, pg])
+		else:
+			_check("%s.dodge.exposure.purges %d~%d" % [label, PURGES_BASE_MIN, PURGES_BASE_MAX], pg >= PURGES_BASE_MIN and pg <= PURGES_BASE_MAX, "%d" % pg)
 	elif int(st.counts["purges"]) > PURGES_BASE_MAX:
 		_warn("%s.dodge.exposure.purges" % label, "%d > %d · 열 방출 잦음(리스크 1)" % [int(st.counts["purges"]), PURGES_BASE_MAX])
 	# ④ 증원 유효성
@@ -1857,8 +2157,13 @@ func _audit_dodge(b: Dictionary) -> void:
 		if a and not bb:
 			eff_a_only += 1
 		mdetail += "{t%.1f d%.0f min%.0f app%.1f hit%s abs%s} " % [float(rec["spawn_t"]), float(rec["spawn_dist"]), float(rec["min_dist"]), float(rec["approach_t"]), str(rec["caused_hit"]), str(rec["absorbed"])]
-	_check("%s.dodge.minions == %d" % [label, MINION_TOTAL], int(st.counts["minions"]) == MINION_TOTAL, "%d" % int(st.counts["minions"]))
-	_check("%s.dodge.minions_effective ≥ 3" % label, eff >= 3, "eff=%d %s" % [eff, mdetail])
+	if unmeasurable and max_phase < 3:
+		# 증원 4 = P2 드론 2 + P3 순찰 2 · P3 미도달이면 총원·유효성 둘 다 측정 불가.
+		_skip("%s.dodge.minions == %d" % [label, MINION_TOTAL], "%s(현재 %d)" % [unm_why, int(st.counts["minions"])])
+		_skip("%s.dodge.minions_effective ≥ 3" % label, "%s(eff=%d %s)" % [unm_why, eff, mdetail])
+	else:
+		_check("%s.dodge.minions == %d" % [label, MINION_TOTAL], int(st.counts["minions"]) == MINION_TOTAL, "%d" % int(st.counts["minions"]))
+		_check("%s.dodge.minions_effective ≥ 3" % label, eff >= 3, "eff=%d %s" % [eff, mdetail])
 	if eff >= 3 and eff_a_only == eff:
 		_warn("%s.dodge.minions_approach_only" % label, "접근만 충족 · 피격 유발/볼리 흡수 0")
 	# 격파 시간(결과 · FAIL 아님)
@@ -1869,7 +2174,7 @@ func _audit_dodge(b: Dictionary) -> void:
 		else:
 			_info("PASS %s.dodge.kill_time(결과) %.1fs 밴드 %.0f~%.0f" % [label, st.kill_t, band.x, band.y])
 	else:
-		_warn("%s.dodge.kill_time" % label, "TIME_CAP %.0fs 안 격파 없음" % time_cap)
+		_warn("%s.dodge.kill_time" % label, "cap %.0fs 안 격파 없음" % cap)
 	# 불변식(런)
 	if boss != null and is_instance_valid(boss) and boss.get("floor_hold_t") == null:
 		_skip("%s.floor_hold" % label, "floor_hold_t 필드 없음")

@@ -109,6 +109,11 @@ const FIRE_PATCH_W: float = 150.0
 const FIRE_H: float = 36.0
 const FIRE_DURATION: float = 2.2
 const FIRE_TICK: float = 0.5
+# 불 동시 존재 상한(FirePatch.MAX_TOTAL / MAX_SAME_SURFACE와 같은 값) · 초과분은 남은 수명이 짧은 것부터 즉시 소멸.
+# 한 쌍 = 불 2라 같은 발판 2 = "새 쌍이 옛 쌍을 밀어낸다" · 17픽 밀도(쌍 + 불 2.2s)는 그대로, 약한 빌드에서 P1 장기
+# 체류가 "설 자리 없음"으로 굳는 것만 막는다.
+const FIRE_MAX_TOTAL: int = 4
+const FIRE_MAX_SAME_SURFACE: int = 2
 const MISSILE_INTERVAL_P2: float = 3.5
 const MISSILE_INTERVAL_P3: float = 2.5
 const MISSILE_TELEGRAPH: float = 0.3
@@ -184,8 +189,9 @@ var story_simplified: bool = false
 var dir: int = 1  # 1=우, -1=좌
 var dead: bool = false
 var visual: Node2D
-var touch_cd: float = 0.0
-var bomb_cd: float = 0.0            # 0 = 첫 평시 프레임에 바로 예고(P1 폭탄 쌍이 17픽 0.6s 안에도 나오게)
+var touch_cd: float = TOUCH_COOLDOWN   # 등장 직후 접촉 유예 1.0s · 스폰 자리(데크 2단 위)에 겹친 플레이어를 첫 프레임에 치지 않는다
+var bomb_cd: float = 0.0            # 0 = 첫 평시 프레임에 바로 예고(P1 폭탄 쌍이 17픽 0.6s 안에도 나오게) · 보류 상태에서도 흐른다
+var _bomb_owed: bool = false        # 보류 상태(돌진·freeze·실속·급습 돌입/체류)에서 주기가 찼다 · 풀리는 첫 프레임에 예고 없이 1쌍 즉시
 var missile_cd: float = 3.0
 var bomb_telegraph_t: float = 0.0   # >0: 텔레그래프 진행 중
 var pending_bomb_x: float = 0.0
@@ -511,6 +517,7 @@ func _physics_process(delta: float) -> void:
 			_purge_process(delta)
 			if phase_freeze_t <= 0.0 and _purge_t > 0.0:
 				_end_purge()
+		_bomb_tick(delta, false)   # 무적 연출 중엔 보류 · 타이머만 누적
 		return
 	_stall_cd = maxf(0.0, _stall_cd - delta)
 	if _purge_t <= 0.0:
@@ -530,6 +537,7 @@ func _physics_process(delta: float) -> void:
 			if visual != null:
 				visual.position = Vector2.ZERO
 			_reset_label()
+		_bomb_tick(delta, false)   # 실속 = 공격 정지(보상 창) · 타이머만 누적
 		return
 	# 열 방출 · 예고 0.5 + 방출 1.6 · 제자리 감속 · 피격 가능. 폭탄 쌍은 계속 떨어진다(제자리에서 아래로 투하 ·
 	# 열 방출이 폭탄 주기를 잠식해 P1 폭탄 0이 되던 기아 해소). 접촉 판정은 쉰다: 멈춘 보스에 붙은 플레이어는 기둥·
@@ -537,10 +545,14 @@ func _physics_process(delta: float) -> void:
 	# 읽혔다(3회차 감사 · 스폰 자리 고정 봇 purge 0 · touch 2).
 	if _purge_t > 0.0:
 		_purge_process(delta)
-		_bomb_attack(delta)
+		_bomb_tick(delta, true)
 		return
 	# 스윕/급습 진행 중 · 일반 이동/공격 대신 상태기. 접촉 판정은 유지(관통이 곧 공격).
+	# 폭탄 박자는 스윕 예고(1)·반환(3)·급습 마커(5)처럼 보스가 제자리인 동안 투하 가능 · 돌진 패스(2·4·8)·급습
+	# 돌입/체류(6·7)에선 보류(타이머 누적) · 풀리면 밀린 1쌍 즉시. 스윕이 길어질수록 폭탄이 굶던 것(표준 제자리 봇
+	# 22.5s 런에 쌍 1회) 해소.
 	if _sweep_state != 0:
+		_bomb_tick(delta, _sweep_state in [1, 3, 5])
 		_sweep_process(delta)
 		_check_touch_player()
 		return
@@ -599,7 +611,7 @@ func _enter_stall() -> void:
 		return
 	_cancel_sweep()
 	stall_t = STALL_DURATION
-	_clear_telegraphs()
+	_clear_telegraphs(true)   # 폭탄 예고는 _bomb_tick 보류 분기가 밀린 쌍으로 돌린다(실속이 끝나면 즉시)
 	SfxPlayer.play_at("boss_hurt", global_position)
 	SfxPlayer.play_at("hatch_open", global_position, -4.0)
 	_set_heat(1.0)
@@ -627,6 +639,7 @@ func _clear_telegraphs(keep_bombs: bool = false) -> void:
 	if not keep_bombs:
 		bomb_telegraph_t = 0.0
 		_bomb_pair_t = 0.0
+		_bomb_owed = false
 		if bomb_dot != null:
 			bomb_dot.color.a = 0.0
 	if wing_l != null:
@@ -869,8 +882,9 @@ func _begin_sweep() -> void:
 	_sweep_y = _aim_y(p)
 	var dx: float = p.global_position.x - global_position.x
 	_sweep_dir = 1 if dx >= 0.0 else -1
-	# 진행 중이던 공격 텔레그래프 취소 · 스윕 예고와 겹치면 신호가 안 읽힌다.
-	_clear_telegraphs()
+	# 진행 중이던 미사일 텔레그래프 취소(날개 점멸이 스윕 예고와 겹치면 신호가 안 읽힌다) · 폭탄 예고/쌍은 살려 둔다
+	# (점 표식은 날개와 별개 · 예고 중에도 폭탄은 떨어진다 · 돌진이 시작되면 _bomb_tick 보류 분기가 밀린 것으로 돌린다).
+	_clear_telegraphs(true)
 	_show_sweep_line(SWEEP_TELEGRAPH * 0.85)
 	SfxPlayer.play_at("enemy_sniper_charge", global_position, -4.0)
 	# 첫 예고 해설은 디렉터가 이 시그널로.
@@ -1065,7 +1079,7 @@ func _begin_lunge() -> void:
 	if p == null:
 		_lunge_cd = 1.0
 		return
-	_clear_telegraphs()
+	_clear_telegraphs(true)   # 마커 0.7s 동안 폭탄 박자는 계속 · 돌입부터 보류
 	_sweep_state = 5
 	_sweep_t = LUNGE_MARKER
 	_lunge_target = p.global_position
@@ -1142,11 +1156,29 @@ func _free_lunge_marker() -> void:
 # ─── 공격 ───
 
 func _attacks(delta: float) -> void:
-	_bomb_attack(delta)
+	_bomb_tick(delta, true)
 	_missile_attack(delta)
 
-# 폭탄 쌍 · 모든 페이즈 공통(간격만 다름). 첫 폭탄 뒤 0.45s에 진행 방향 +90px로 두 번째. 평시와 열 방출 중 공통.
-func _bomb_attack(delta: float) -> void:
+# 폭탄 쌍 박자 · 모든 페이즈 공통(간격만 다름). 타이머(bomb_cd)는 보스가 살아 움직이는 모든 상태에서 흐르고, 투하는
+# can_drop인 상태(평시 · 열 방출 · 스윕 예고 · 반환 · 급습 마커)에서만: 예고 0.5 → 첫 폭탄 → 0.45s 뒤 플레이어 쪽 +90에
+# 두 번째. 보류 상태(돌진 패스 · freeze · 실속 · 급습 돌입/체류)에서 주기가 차면 _bomb_owed로 적어 두고, 진행 중이던 예고는
+# 밀린 것으로 돌리고(점 소등) 첫 폭탄이 이미 떨어진 쌍의 둘째는 그 자리에서 바로 떨어뜨린다. 보류가 풀리는 첫 프레임에
+# 밀린 1쌍을 예고 없이 즉시 투하(밀린 박자는 1쌍까지만 갚는다 · 쌍이 연달아 쏟아지지 않게).
+func _bomb_tick(delta: float, can_drop: bool) -> void:
+	if not can_drop:
+		if bomb_telegraph_t > 0.0:
+			bomb_telegraph_t = 0.0
+			_bomb_owed = true
+			if bomb_dot != null:
+				bomb_dot.color.a = 0.0
+		if _bomb_pair_t > 0.0:
+			_bomb_pair_t = 0.0
+			_drop_bomb(BOMB_PAIR_DX * float(_bomb_pair_dir))
+			emit_signal("bomb_pair_dropped")
+		bomb_cd -= delta
+		if bomb_cd <= 0.0:
+			_bomb_owed = true
+		return
 	if _bomb_pair_t > 0.0:
 		_bomb_pair_t -= delta
 		if _bomb_pair_t <= 0.0:
@@ -1156,16 +1188,25 @@ func _bomb_attack(delta: float) -> void:
 		bomb_telegraph_t -= delta
 		bomb_dot.color.a = 0.6 + 0.4 * sin(bomb_telegraph_t * 30.0)
 		if bomb_telegraph_t <= 0.0:
-			_drop_bomb(0.0)
-			_bomb_pair_t = BOMB_PAIR_GAP
-			_bomb_pair_dir = _bomb_pair_side()
-			bomb_dot.color.a = 0.0
-			bomb_cd = _bomb_interval()
-	else:
-		bomb_cd -= delta
-		if bomb_cd <= 0.0:
+			_begin_bomb_pair()
+		return
+	bomb_cd -= delta
+	if bomb_cd <= 0.0:
+		if _bomb_owed:
+			_begin_bomb_pair()   # 밀린 쌍 · 예고 생략
+		else:
 			bomb_telegraph_t = BOMB_TELEGRAPH
 			pending_bomb_x = global_position.x
+
+# 첫 폭탄 투하 + 둘째 예약 · 주기 재장전.
+func _begin_bomb_pair() -> void:
+	_bomb_owed = false
+	_drop_bomb(0.0)
+	_bomb_pair_t = BOMB_PAIR_GAP
+	_bomb_pair_dir = _bomb_pair_side()
+	if bomb_dot != null:
+		bomb_dot.color.a = 0.0
+	bomb_cd = _bomb_interval()
 
 # 미사일 · P2/P3(P4 · 스토리 없음) · 두 볼리(첫 볼리 직진 · 0.45s 뒤 두 번째 유도).
 func _missile_attack(delta: float) -> void:
@@ -1390,10 +1431,13 @@ func _transition_to(new_phase: int) -> void:
 	SfxPlayer.play_at("boss_phase_change", global_position)
 	# 예고 중인 폭탄은 지우지 않고 즉시 투하(P1 몫 20은 17픽 0.6s면 바닥이라 예고 0.5s를 못 채운다 · §9.0).
 	# take_damage(물리 콜백) 경로라 스폰은 deferred.
-	if bomb_telegraph_t > 0.0:
+	# 보류 중 밀린 쌍(_bomb_owed · 돌진 중 바닥 도달 → 벽에서 전환)도 같은 규칙으로 즉시. 투하했으면 새 페이즈 주기로 재장전
+	# (재장전 없이 두면 cd ≤ 0인 채 freeze에 들어가 다시 밀린 쌍이 되고, 풀리는 순간 쌍이 겹쳐 떨어진다).
+	if bomb_telegraph_t > 0.0 or _bomb_owed:
 		call_deferred("_drop_bomb", 0.0)
 		call_deferred("_drop_bomb", BOMB_PAIR_DX * float(_bomb_pair_side()))
 		call_deferred("emit_signal", "bomb_pair_dropped")
+		bomb_cd = _bomb_interval()
 	elif _bomb_pair_t > 0.0:
 		call_deferred("_drop_bomb", BOMB_PAIR_DX * float(_bomb_pair_dir))
 		call_deferred("emit_signal", "bomb_pair_dropped")
@@ -1462,6 +1506,13 @@ func restore_phase(target: int) -> void:
 		_sweep_cd = SWEEP_FIRST_CD_P3 if target >= 3 else SWEEP_FIRST_CD_P2
 	hp = maxi(hp, HP_SELF_DESTRUCT + 1)   # 자폭 임계 위(복원 직후 즉시 자폭 방지)
 	heat_cap = _calc_heat_cap()
+	# 폭탄 박자는 전환 뒤와 같은 상태로 · 첫 쌍은 그 페이즈 주기 뒤. 초기값 0(첫 프레임 예고)은 P1 전용(17픽 0.6s 안에
+	# P1 쌍 1회 보장 · §9.4)이라 재시작 페이즈에 그대로 두면 스폰 x(1100) 바로 아래 상층 발판에 첫 프레임부터 쌍이
+	# 떨어진다(SentinelAudit 자폭 시나리오 iii_upper · 핀 봇 발밑 불이 자폭 판정 창까지 남아 dmg 2). 앵커 스윕(cd 0)이
+	# 재시작의 첫 행동이고 폭탄은 그 뒤 박자로 이어진다.
+	bomb_cd = _bomb_interval()
+	bomb_telegraph_t = 0.0
+	_bomb_owed = false
 	if visual != null:
 		visual.self_modulate = Color(1.4, 0.55, 0.55) if target >= 3 else Color(1.2, 0.85, 0.65)
 	if target >= 3:
