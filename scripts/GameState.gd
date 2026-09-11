@@ -867,6 +867,23 @@ func add_xp(amount: int, apply_risk_bonus: bool = true) -> bool:
 		return true
 	return false
 
+# 보스 체력 배율(2026-09-11 저녁 · 사용자 "페이즈 3개 다 시시하고 금방 끝난다") · 기본 빌드 대비 기대 초당 화력.
+# 근거: 컵헤드·할로우 나이트는 플레이어 화력을 좁게 묶고, 하데스·데드 셀즈·WoW는 적 체력을 빌드/공대 화력에 맞춰
+# 처치 시간을 비슷하게 유지한다. 이 게임은 기본 2.4/s ↔ 17픽 34/s로 14배 벌어져 레벨 기준 체력(8+1.5lv)이나
+# 상한 16 보너스로는 표적이 1초에 죽었다. 보스·목표물 체력 = 기본값 × 이 배율 → 어떤 빌드든 처치에 걸리는
+# 시간이 비슷해지고, 강한 빌드의 보상은 일반 스테이지에서 받는다. 부채꼴 명중률은 65% 안팎으로 잡는다.
+func offense_factor() -> float:
+	var fb: int = get_skill_tier("fire_boost")
+	var ms: int = get_skill_tier("multishot")
+	var dmg: float = 2.0 if fb >= 1 else 1.0
+	var rate: float = (1.0 / 0.70) if fb >= 2 else 1.0
+	var shots: float = 1.0
+	if ms >= 2:
+		shots = 3.2
+	elif ms == 1:
+		shots = 2.2
+	return dmg * rate * shots
+
 func has_skill(id: String) -> bool:
 	return int(skills.get(id, 0)) >= 1
 

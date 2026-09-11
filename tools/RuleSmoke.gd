@@ -195,8 +195,9 @@ func _rival_p1p2_case() -> void:
 	_check("켜진 기 격파 직후 · P1 유지 + 대기 기 아직 꺼짐",
 		int(rd.get("_rival_phase")) == 0 and dormant.has_meta("retracted"))
 	await get_tree().create_timer(2.3).timeout
-	_check("2.2s 뒤 대기 기 가동(탄이 박힌다 · 재밍 그늘 복귀)",
-		not dormant.has_meta("retracted") and int(dormant.get("collision_layer")) == 4 and dormant.is_in_group("jammer"),
+	# 2026-09-11 저녁: 14-1 안테나는 재밍 그늘을 켜지 않는다(데크 경계 비네트 어지러움) · jammer 그룹 단언은 "없음"으로.
+	_check("2.2s 뒤 대기 기 가동(탄이 박힌다 · 재밍 그늘 없음)",
+		not dormant.has_meta("retracted") and int(dormant.get("collision_layer")) == 4 and not dormant.is_in_group("jammer"),
 		"layer=%d" % int(dormant.get("collision_layer")))
 	_check("이양 계측 시그널 1회(p1_transfer)", transfers[0] == 1, "n=%d" % transfers[0])
 	_check("이양 뒤 데크 방전도 넘어옴", get_tree().get_nodes_in_group("rival_discharge").size() == 1,

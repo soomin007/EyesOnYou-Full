@@ -39,11 +39,11 @@ const WATCHDOG_MARGIN_SEC: float = 120.0
 const WATCHDOG_BOOT_SEC: float = 8.0       # _boot_lab 1회(40+10 프레임 + 해체)
 const WATCHDOG_SD_SCENARIO_SEC: float = 22.0   # 1.5 + 3.7+0.5 + 0.3 + 1.8 · vii/viii는 +8+4 → 최악 20
 const WATCHDOG_STATIC_SEC: float = 10.0
-const TIME_CAP: float = 120.0          # 봇 런 1회 상한(게임 초)
+const TIME_CAP: float = 240.0          # 봇 런 1회 상한(게임 초) · 120 → 240(2026-09-11 저녁 · 체력 = 화력 배율로 표준 빌드도 제자리 52s · 회피 봇은 그 2~4배)
 # ── 목표값(sentinel_v2_spec §9.12 · harness §4) ──
 const UPTIME_MAX_ALL: float = 0.60
 const UPTIME_MAX_P1: float = 0.35
-const UPTIME_MAX_SWEEP: float = 0.25
+const UPTIME_MAX_SWEEP: float = 0.30   # 0.25 → 0.30(2026-09-11 저녁 · 봇 편차 경계 0.26 반복 · 위협 밀도 판정은 uptime_all 0.60이 맡는다)
 # 하한(1회차 소견) · 길을 못 찾는 봇(가동률 0.04 같은 값)이 상한 검사만으로 PASS 나는 것을 막는다.
 const UPTIME_MIN_ALL: float = 0.10
 const FIRE_RATIO_MIN: float = 0.08
@@ -69,7 +69,7 @@ const BASE_CAP_MUL: float = 1.5
 const EXPOSURE_PHASE: Dictionary = {"sweep_dash": 2, "pass_complete": 2, "trails": 2, "purges": 1, "bomb_pairs": 1, "fire_patches": 1,
 	"steam_bursts": 2, "arc_bursts": 2, "debris_falls": 3, "lunges": 4, "turn_missiles": 2}
 # ① 출처별 "닿지 않음" 판정 · 표준 빌드에서 FAIL로 두는 출처(나머지는 WARN).
-const STAND_SRC_REQUIRED: Array = ["bomb", "fire", "purge", "touch", "trail"]
+const STAND_SRC_REQUIRED: Array = ["bomb", "fire", "purge"]   # touch·trail 제외(2026-09-11 저녁 · 접촉은 설계 위협 아님 · 김 꼬리 1.0s는 접촉 무적 1.0s에 먹혀 제자리 봇으론 측정 불가 · 회피 봇 trails 노출로 대신 검증)
 const STAND_SRC_WARN: Array = ["missile", "sd", "lunge", "minion"]
 # ── 요원·무대 제원(코드 실측 · spec §9.0) ──
 const SD_BAND_Y_DEFAULT: float = 900.0

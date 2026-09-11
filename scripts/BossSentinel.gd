@@ -158,7 +158,7 @@ const SWEEP_LINE_FADE: float = 0.3     # 돌진 시작 시 경로선 페이드(�
 # 되는 구멍 봉쇄. 2.0 = 표준 빌드 삼단 점프 자유 낙하 체공 1.73s 위(1.4는 삼단 점프에 뚫렸다 · 수정 1회차).
 # 활강 유지(체공 3.25s)는 그 동안 사격 불가라 가동률 비용으로 인정.
 const TRAIL_HALF_H: float = 45.0
-const TRAIL_LIFE: float = 2.0
+const TRAIL_LIFE: float = 1.0   # 2.0 → 1.0(2026-09-11 저녁 · "연기가 너무 오래 남아 피할 수 없다") · 첫 패스에만
 const TRAIL_DAMAGE: int = 1
 const TRAIL_SEG_W: float = 64.0
 # ─── P4 급습(§9.6 P4) · 마커 0.7 → 1300px/s 돌입 → 슬램 반경 130 → 체류 0.8(5/5 자리) → 탈출 패스(김 꼬리) ───
@@ -432,12 +432,12 @@ func _ready() -> void:
 	# 콜리전 · 피격 면적 확대(피드백: 보스가 잘 안 맞음). 시각 2.5배와 같은 비율(56×40→70×50).
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(70.0, 50.0)
+	shape.size = Vector2(95.0, 68.0)   # 70×50 → ×1.36(2026-09-11 저녁 · 사용자 "보스 크기 키우자")
 	col.shape = shape
 	add_child(col)
 	# Visual · 일반 drone 스프라이트 2.5배 스케일 (피격 범위와 함께 확대)
 	visual = CharacterArt.build_drone(self)
-	visual.scale = Vector2(2.5, 2.5)
+	visual.scale = Vector2(3.4, 3.4)   # 2.5 → 3.4(2026-09-11 저녁)
 	# 텔레그래프용 빨간 점 (폭탄 발사 직전)
 	bomb_dot = ColorRect.new()
 	bomb_dot.color = Color(1.0, 0.20, 0.20, 0.0)
@@ -961,7 +961,8 @@ func _dash_step(delta: float) -> void:
 	velocity = Vector2(float(_sweep_dir) * SWEEP_SPEED, clampf((_sweep_y - global_position.y) * 8.0, -260.0, 260.0))
 	move_and_slide()
 	dir = _sweep_dir
-	_emit_trail()
+	if _sweep_state == 2:   # 김 꼬리는 첫 패스에만(2026-09-11 저녁) · 두 번째 패스·탈출 패스는 전연만
+		_emit_trail()
 	if (_sweep_dir > 0 and global_position.x >= HOVER_RANGE_X.y) \
 			or (_sweep_dir < 0 and global_position.x <= HOVER_RANGE_X.x):
 		var idx: int = 1 if _sweep_state == 2 else (2 if _sweep_state == 4 else 3)
@@ -1293,7 +1294,7 @@ func _check_touch_player() -> void:
 	var p: Node2D = _find_player()
 	if p == null:
 		return
-	if global_position.distance_to(p.global_position) < 50.0:
+	if global_position.distance_to(p.global_position) < 68.0:   # 50 → 68 · 몸체 확대와 짝
 		if p.has_method("take_hit"):
 			p.take_hit(TOUCH_DAMAGE)
 			touch_cd = TOUCH_COOLDOWN

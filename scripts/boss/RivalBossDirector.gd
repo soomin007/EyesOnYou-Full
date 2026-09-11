@@ -74,8 +74,10 @@ func _init_rival_boss() -> void:
 	host.add_child(_rival_fx_layer)
 	# 노드 HP 레벨 스케일 · 예: lv18이면 P1 35 / P2 37. 길이의 실체는 체력이 아니라 덮개 창(체력/5 상한 ·
 	# 닫힘 2.4s) · 체력은 창 수를 5개로 고정하는 분모일 뿐이다(2026-09-10 · 교대 실드 폐지와 함께 정리).
-	_rival_node_hp_p1 = RIVAL_P1_NODE_HP + int(float(GameState.player_level) * 1.5)
-	_rival_node_hp_p2 = RIVAL_P2_NODE_HP + int(float(GameState.player_level) * 1.5)
+	# 2026-09-11 저녁: 레벨 기준(8+1.5lv)은 화력과 무관해 17픽에 1초 컷 → 기본값 × 기대 화력 배율(GameState.offense_factor).
+	# 기본 빌드 12/14 = 순수 사격 5~6s · 17픽(×9.1) 109/127 = 데크 방문 2~3회 · 포탄 틈 3~4주기.
+	_rival_node_hp_p1 = int(round(12.0 * GameState.offense_factor()))
+	_rival_node_hp_p2 = int(round(14.0 * GameState.offense_factor()))
 	# 다회차 기억 변주 · P1 · 첫 증원 진입 방향 미러 + 타입 회전 시작점 이동.
 	# _p1_side 초기 0 = 첫 증원 우측(x2220). 격파 이력이 있으면 1로 시작 = 첫 증원 좌측.
 	if GameState.rival_kills >= 1:
@@ -122,6 +124,7 @@ func _init_rival_boss() -> void:
 		# 람다가 아니라 이름 있는 메서드로 거는 이유: 여러 줄 람다 뒤에 연결 플래그를 붙일 수 없다.
 		e.connect("killed", _on_p1_antenna_killed.bind(ant), CONNECT_DEFERRED)
 		if is_active:
+			_strip_jam(e)   # 켜진 기도 재밍 그늘 없음(2026-09-11 저녁)
 			(e as CollisionObject2D).collision_layer = 4   # 켜진 기 = 항상 맞는다(덮개 폐지)
 			_p1_attach_pip(e, ant)
 			_p1_add_discharge(e, i)
@@ -203,7 +206,10 @@ func _p1_stop_discharges() -> void:
 # 첫 데크 방전 예고 · 경고 1회. 화면 = 켜진 안테나 아래 데크 윗면을 따라 차오르는 보라 불꽃선 +
 # 마스트 리브 발광 · 0.7s 뒤 데크 전체에 가로 아크. 답은 "데크를 떠난다"라서 문장도 그것만 지시한다.
 func _on_discharge_telegraphed(_idx: int) -> void:
-	if _discharge_line_shown or _rival_phase != 0 or host.goal_reached:
+	if _rival_phase != 0 or host.goal_reached:
+		return
+	if _discharge_line_shown:
+		host._show_veil_subtitle("그 발판에서 내려오십시오.", 1.2)   # 실시간 콜(2026-09-11 저녁)
 		return
 	_discharge_line_shown = true
 	host._show_veil_subtitle(VeilDialogue.banded(
@@ -250,10 +256,8 @@ func _p1_finish_rise(e: Node, ant: RivalAntenna) -> void:
 	e.remove_meta("retracted")
 	(e as CollisionObject2D).collision_layer = 4
 	(e as CanvasItem).modulate.a = 1.0
-	e.add_to_group("jammer")
-	var jf := e.get_node_or_null("JamField")
-	if jf != null:
-		(jf as CanvasItem).visible = true
+	# 재밍 그늘은 켜지 않는다(2026-09-11 저녁 · 데크를 들락거리는 자리라 경계선에서 시야 비네트가 깜빡여 어지럽다 ·
+	# 안테나의 위협은 이제 방전이 맡는다 · 일반 맵 교란기는 그대로).
 	if ant != null and is_instance_valid(ant):
 		_p1_attach_pip(e, ant)
 	_p1_add_discharge(e, 1 if (e as Node2D).global_position.x > 1200.0 else 0)
@@ -909,7 +913,8 @@ func _start_rival_p3(hold: float = 3.0) -> void:
 	# 눈 HP 레벨 스케일 · 고정 6은 s13 빌드에 SOLID 한두 창이면 녹아 "재미도 감동도 없다"
 	# (사용자 2026-08-14). 2026-08-15 재상향(8+1.5lv, lv18=35). B안은 이 HP를 3장 몫 30/40/30으로
 	# 나눈다(FalseVeil) · 길이는 상한 튕김 대신 구조(2장 항법 · 3장 결투)가 보장한다.
-	fv.max_hp = 8 + int(float(GameState.player_level) * 1.5)
+	# 눈 체력도 화력 배율로(2026-09-11 저녁) · 기본 56 = 1장 3창 · 2장 5창 · 3장 8s / 17픽 510 = 1장 2창 · 2장 4창 · 3장 5s.
+	fv.max_hp = int(round(56.0 * GameState.offense_factor()))
 	fv.hp = fv.max_hp
 	fv.intro_hold = hold
 	# 실체화 후보 = 각 데크·지면의 가슴 높이(데크 y - 30 · 수평 사격으로 바로 맞는 높이) 13곳.
@@ -1401,3 +1406,10 @@ func _p3_raise_camp_spikes(x0: float, x1: float, top: float) -> void:
 			_p3_camp_spikes = null)
 	SfxPlayer.play_at("spike_hit", Vector2(cx, top), -10.0)
 	_p3_camp_spikes = g
+
+# 14-1 안테나·코어 공용 · 재밍 그늘(jammer 그룹 + JamField) 제거(2026-09-11 저녁 · 시야 비네트 어지러움).
+func _strip_jam(e: Node) -> void:
+	e.remove_from_group("jammer")
+	var jf := e.get_node_or_null("JamField")
+	if jf != null:
+		jf.queue_free()

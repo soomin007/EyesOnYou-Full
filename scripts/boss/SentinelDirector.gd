@@ -52,9 +52,11 @@ func _spawn_boss(boss_meta: Dictionary) -> void:
 	# 플레이어 성장 스케일(2026-08-10) · 15스테이지 확장으로 s8 시점 화력이 원 설계(9스테이지)보다
 	# 높아 보스가 너무 빨리 녹는다는 피드백. 공격 계열 티어 합 × 2 HP 가산.
 	# 상한 12→16(2026-08-11): XP 곡선 상향과 짝 · 공격 만렙 도달 시에도 보스전이 싱겁지 않게(최대 40).
+	# 2026-09-11 저녁 개정: 티어 합 × 2(상한 16)는 14배 화력 차이 앞에서 무의미했다(17픽에 표적이 1초 컷).
+	# 체력 = 기본 52 × 기대 화력 배율(GameState.offense_factor · 기본 1.0 · 17픽 ≈ 9.1) → 빌드 무관 처치 시간 비슷.
 	if not GameState.story_mode:
-		var off_tiers: int = GameState.get_skill_tier("fire_boost") + GameState.get_skill_tier("multishot") + GameState.get_skill_tier("explosive")
-		boss.apply_hp_bonus(mini(off_tiers * 2, 16))
+		boss.apply_hp_bonus(int(round(float(BossSentinel.HP_MAX) * (GameState.offense_factor() - 1.0))))
+	_spawn_spotlights()
 	# 페이즈 재시작(§9.4) · 사망 후 도달했던 페이즈부터. HP는 그 페이즈 진입 임계로 복원하고 시설 소환(P2)·
 	# 잔해(P3)는 전환 때와 같은 경로로 다시 깐다(전환 연출·자막은 생략 · 임계는 성장 보너스 반영 뒤 값).
 	# 4 = 위장 자폭 뒤 재점화 구간(sentinel_v2 §9.14-11 · restore_phase가 mini(4)로 받는다).
@@ -223,6 +225,8 @@ var _boss_sweep_line_shown: bool = false
 
 func _on_boss_sweep_telegraphed() -> void:
 	if _boss_sweep_line_shown:
+		# 실시간 콜(2026-09-11 저녁 · "보스전에 VEIL이 별 도움이 안 된다") · 매 예고마다 짧게 · 첫 설명의 핵심 구절만.
+		host._show_veil_subtitle("높이를 바꾸십시오.", 1.4)
 		return
 	_boss_sweep_line_shown = true
 	# 2차 리워크(2패스 · 김 꼬리 · 반환 재조준) 개정 · 무맥락 검수 2차: 주어("적이")를 넣고 배너·패치 노트와 같은 "돌진"으로 부른다 ·
@@ -245,6 +249,7 @@ func _on_boss_overheat_stalled() -> void:
 # EN: "When the hull glows hot, it vents steam downward. Get out from right below and from both sides."
 func _on_boss_purge_started() -> void:
 	if _boss_purge_line_shown:
+		host._show_veil_subtitle("밑과 양옆에서 비키십시오.", 1.4)
 		return
 	_boss_purge_line_shown = true
 	host._show_veil_subtitle(VeilDialogue.banded("몸체가 달아오르면 밑과 양옆으로 김을 뿜습니다. 그 자리에서 비키십시오.", "몸체가 달아오르면 밑과 양옆으로 김을 뿜습니다. 그 자리만 비키면 됩니다."), 4.0)
@@ -508,6 +513,7 @@ func _on_boss_self_destruct_disarmed() -> void:
 
 func _on_boss_killed(at_position: Vector2) -> void:
 	GameState.boss_phase_reached = 0   # 정복 · 페이즈 체크포인트 해제(지속 플래그 경계 원칙)
+	_fade_spotlights()
 	# Boss는 ARENA enemy_clear에 자연스럽게 잡히도록 wave_idx=-1로 처리하되,
 	# 추가로 VEIL 보스 처치 대사 시퀀스를 깔아준다.
 	host._on_enemy_killed(at_position, -1)
@@ -619,3 +625,51 @@ func _tick_boss(delta: float) -> void:
 			boss_self_destruct_timer_t = float(boss.get("self_destruct_t"))
 			var remaining: float = max(0.0, BossSentinel.SELF_DESTRUCT_TIME - boss_self_destruct_timer_t)
 			boss_self_destruct_label.text = "SENTINEL OVERLOAD  %.1f" % remaining
+
+# ─── 추적 스포트라이트(2026-09-11 저녁 · 사용자 "등장 연출의 스포트라이트를 보스전 내내 적용해 보자") ───
+# 인트로에서 켜진 조명 3개가 꺼지지 않고 보스를 따라다닌다: 천장(y 40)에 고정된 세 광원이 보스 위치로
+# 원뿔을 내리고, 보스 발밑에 옅은 광원 타원. 판정 없음 · 격파 시 페이드. 알파는 낮게(0.09) 두어
+# 광과민·가독을 해치지 않는다. 인트로의 화면 공간 원뿔(bars 레이어)과 달리 월드 공간이라 카메라 추적에 맞다.
+var _spotlights: Array = []
+
+class _BossSpotlight extends Node2D:
+	var target: Node = null
+	var apex_dx: float = 0.0
+	const APEX_Y: float = 40.0
+	func _ready() -> void:
+		z_index = 1
+	func _process(_delta: float) -> void:
+		queue_redraw()
+	func _draw() -> void:
+		if target == null or not is_instance_valid(target) or bool(target.get("dead")):
+			return
+		var tp: Vector2 = to_local((target as Node2D).global_position)
+		var apex := Vector2(tp.x + apex_dx, APEX_Y)
+		var half: float = 70.0
+		var col := Color(0.85, 0.92, 1.0, 0.09)
+		draw_colored_polygon(PackedVector2Array([
+			apex + Vector2(-14.0, 0.0), apex + Vector2(14.0, 0.0),
+			tp + Vector2(half, 30.0), tp + Vector2(-half, 30.0)]), col)
+		draw_circle(tp + Vector2(0.0, 24.0), 58.0, Color(0.85, 0.92, 1.0, 0.06))
+
+func _spawn_spotlights() -> void:
+	if boss == null or not is_instance_valid(boss) or GameState.story_mode:
+		return
+	for dx in [-150.0, 0.0, 150.0]:
+		var sl := _BossSpotlight.new()
+		sl.target = boss
+		sl.apex_dx = float(dx)
+		sl.modulate.a = 0.0
+		host.add_child(sl)
+		_spotlights.append(sl)
+		var tw := sl.create_tween()
+		tw.tween_interval(3.0 if not _boss_intro_skip else 0.2)   # 인트로 점등 뒤에 이어 받는다
+		tw.tween_property(sl, "modulate:a", 1.0, 0.6)
+
+func _fade_spotlights() -> void:
+	for n in _spotlights:
+		if is_instance_valid(n):
+			var tw := (n as CanvasItem).create_tween()
+			tw.tween_property(n, "modulate:a", 0.0, 1.2)
+			tw.tween_callback((n as Node).queue_free)
+	_spotlights.clear()
