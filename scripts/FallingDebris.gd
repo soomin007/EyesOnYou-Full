@@ -52,7 +52,12 @@ func setup(cfg: Dictionary, g_y: float, plats: Array = []) -> void:
 	z_index = 2
 	add_to_group("falling_debris")
 	# 첫 낙하는 이르게(기믹 조기 노출 · 열차·수위·돌풍과 동형).
-	_t = interval - float(cfg.get("phase", 0.0)) * interval - 2.2
+	# "first"(초)를 주면 그 값이 첫 예고까지의 시간이 된다(phase·2.2 어림을 덮는다 · 14-1 3장은
+	# 창이 1.2s라 기존 4.3s 첫 착지로는 기믹이 한 번도 안 나왔다 · 3차 리워크 §11.4).
+	if cfg.has("first"):
+		_t = interval - float(cfg["first"])
+	else:
+		_t = interval - float(cfg.get("phase", 0.0)) * interval - 2.2
 
 # 1회성 낙하(sentinel_v2 §9.8 자폭 두 번째 박자 · 2026-09-11) · setup 없이 지정 x·착지면에 바로
 # 예고(0.9s) → 낙하 → 충돌 뒤 queue_free. 부모에 add_child한 뒤 부른다(물리 콜백 밖에서).

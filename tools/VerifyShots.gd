@@ -50,7 +50,7 @@ const TARGETS: Array = [
 	{"id": "pump_jet_zorder", "route": "route_pump_station", "stage": 1, "setup": "pump_jet"},
 	{"id": "sniper_lock", "route": "route_pump_station", "stage": 1, "setup": "sniper_lock"},
 	{"id": "challenge_lamps", "route": "route_blackout", "stage": 3, "setup": "challenge_lamps"},
-	# 09-04 · P3 B안 3장 구조 정지컷(2장 그려진 벽·거짓 발판 / 3장 와이어 결투) + 사망 한 박자 연사.
+	# 09-04 · P3 3장 구조 정지컷(2장 앞벽·지워진 발판 / 3장 와이어 결투) + 사망 한 박자 연사.
 	{"id": "p3_chase", "route": "route_core_recovery", "stage": 13, "setup": "p3_chase"},
 	{"id": "p3_duel", "route": "route_core_recovery", "stage": 13, "setup": "p3_duel"},
 	{"id": "anim_death_beat", "route": "route_back_alley", "stage": 1, "setup": "anim_death_beat", "anim": 60, "every": 1},
@@ -135,7 +135,7 @@ func _shot(d: Dictionary) -> void:
 	match setup:
 		"p3_chase", "p3_duel":
 			# 2장 · 요원을 좌 상단 데크(450 · 윗면 724)에 세워 1장 창을 연 뒤 몫을 소진시켜 2장으로. 눈이 먼 자리로
-			# 도망가 예고 밴드 뒤 벽·거짓 발판을 그린 순간(요원은 그림 구간 가운데 지면으로 옮겨 한 화면에 담는다).
+			# 도망가 예고 밴드 뒤 눈 앞에 벽을 세우고 발판 하나를 지운 순간(요원은 눈 쪽 지면으로 옮겨 한 화면에 담는다).
 			# 3장 · 거기서 강제 진입 · 와이어 벗김 + 상시 실체 결투 + 잔해.
 			var fv: Node = null
 			var tw0: float = 0.0
@@ -154,12 +154,12 @@ func _shot(d: Dictionary) -> void:
 					(p as Node2D).global_position = deck
 			if fv != null:
 				fv.call("take_damage", 999, 1)
-			var drawn: Array = []
+			var front: Node = null
 			var tw2: float = 0.0
-			while tw2 < 4.0 and drawn.size() < 2:
+			while tw2 < 4.0 and front == null:
 				await get_tree().create_timer(0.1).timeout
 				tw2 += 0.1
-				drawn = _rd(stage).get("_p3_drawn")
+				front = _rd(stage).get("_p3_front_wall")
 				if p is Node2D:
 					(p as Node2D).global_position = deck
 			if p is Node2D and fv != null:

@@ -10,10 +10,12 @@ extends Node
 #   ⑤ 14-1 컷씬 게이트: 첫 진입은 인트로 컷씬(세계 정지) · 사망 재시작(본 컷씬)은 정지 없음
 #   ⑥ 사망 한 박자: 죽는 순간 time_scale이 내려갔다가 실시간 ~0.9s 뒤 1.0 복원(오버레이는 하니스가 차단)
 #      + 오버레이 확장(09-03): _open_death_overlay = tree pause + death.tscn overlay_mode 자식
-#   ⑦ P3 3장 구조(B안 · 09-04): 1장 창 문법(닿는 자리·시선) → 몫 소진 시 HP 70%에서 2장 → 도망 자리(dx ≥ 700)에서
-#      다시 그리기(그려진 벽 = 탄 2회 찢김 · 거짓 발판 = 밟으면 찢어져 낙하·무피해) · 사거리 진입 = 타격 창 ·
-#      캠핑 = 경고 2.5s 후 가시(서 있는 발판) · 3장 = 상시 실체 + 그림 소거 + 와이어 ·
-#      보스전 사망 = 도달 페이즈 유지(14-1 rival_phase_reached · SENTINEL 3페이즈 HP·시설 복원)
+#   ⑦ P3 3장 구조(3차 리워크 · 09-11): 1장 창 문법(닿는 자리·시선) + 조준선이 창보다 먼저 + 창이 열리는 순간
+#      응시 빔 + 몫 바닥은 빔 2연을 마친 뒤(유예 ≤ 0.5s) HP 70%에서 2장 → 도망 자리(dx ≥ 700)에서 눈 앞에
+#      벽 1(60~140px) + 진짜 발판 1 지우기(계단·자리·발밑 제외 · 거짓 발판 0) · 지워진 발판 위는 발이 빠진다 ·
+#      벽이 멀쩡하면 가까이 가도 창이 안 열리고 찢으면 ≤ 0.1s 안 열려 빔 2연 · 캠핑 = 경고 2.5s 후 가시
+#      (서 있는 발판) · 3장 = 상시 실체 + 앞벽 소거 + 지운 발판 복원 + 와이어 + 착지 뒤 첫 5연 ≤ 0.6s +
+#      잔해 첫 예고 ≤ 1.0s · 보스전 사망 = 도달 페이즈 유지(14-1 rival_phase_reached · SENTINEL 3페이즈 복원)
 #   ⑧ 문서 서식: 종이/콘솔/뷰어 3양식이 행마다 컨테이너·타이핑 라벨을 1:1로 갖고, 실측 높이가 0보다 크며
 #      종이 높이 = 행 합 · 종이 문서엔 장(section) 3개 · 글자 없는 행(괘선·장 경계·게이지)은 정적 판정
 #   ⑨ 설정 디버그 탭 "문서 열람": 잠금 해제 상태의 설정에 문서 버튼 3개 · 각 버튼이 해당 양식 오버레이를 열고
@@ -630,6 +632,16 @@ func _p3_chapters_case() -> void:
 		stage.queue_free()
 		return
 	_check("1장 시작 · 가짜 눈 없음", int(fv.get("chapter")) == 1 and fv.get("_decoy") == null)
+	# 계측 시그널 수집 · 빔 2연·파문·5연·몫 바닥 유예는 전부 FalseVeil 계약 시그널로 본다.
+	var aims: Array = []
+	var fires: Array = []
+	var holds: Array = []
+	fv.connect("beam_aimed", func(bi: int) -> void:
+		aims.append([bi, float(Time.get_ticks_msec()) * 0.001]))
+	fv.connect("beam_fired", func(bi: int, bh: bool) -> void:
+		fires.append([bi, bh, float(Time.get_ticks_msec()) * 0.001]))
+	fv.connect("floor_hold_started", func() -> void:
+		holds.append(float(Time.get_ticks_msec()) * 0.001))
 	# 1장 · 요원을 좌 상단 데크(450 · 윗면 724)에 세운다 · 실체화 자리는 닿는 곳이어야 한다.
 	var deck := Vector2(450.0, 724.0)
 	p.global_position = deck
@@ -639,6 +651,7 @@ func _p3_chapters_case() -> void:
 		t += get_physics_process_delta_time()
 		p.global_position = deck
 	var solid: bool = int(fv.get("state")) == 2
+	var t_solid: float = float(Time.get_ticks_msec()) * 0.001
 	_check("1장 · 모습 드러냄(SOLID) 도달", solid, "t=%.1f" % t)
 	if not solid:
 		stage.queue_free()
@@ -650,40 +663,96 @@ func _p3_chapters_case() -> void:
 	var gaze: Vector2 = fv.get("_gaze")
 	var to_p: Vector2 = (p.global_position - real_pos).normalized()
 	_check("1장 · 시선 = 요원 방향", gaze.length() > 4.0 and gaze.normalized().dot(to_p) > 0.9, "dot=%.2f" % gaze.normalized().dot(to_p))
-	# 1장 몫 소진 · 과잉 피해는 버려지고 HP = 70%에서 2장으로.
+	# 빔 공정 규약 · 조준선이 창보다 먼저(예고 내내 따라온다) · 창이 열리는 순간 빔1이 터진다.
+	_check("1장 · 조준선이 창보다 먼저(예고 중 beam_aimed)", aims.size() >= 1 and float((aims[0] as Array)[1]) < t_solid,
+		"aims=%d" % aims.size())
+	var t_b1: float = -1.0
+	var tw_b1: float = 0.0
+	while tw_b1 < 0.4 and fires.is_empty():
+		await get_tree().process_frame
+		tw_b1 += 0.016
+	if not fires.is_empty():
+		t_b1 = float((fires[0] as Array)[2]) - t_solid
+	_check("1장 · 빔1 = 창이 열리는 순간(SOLID +0.0s · 오차 ≤ 0.1)", not fires.is_empty() and absf(t_b1) <= 0.1,
+		"dt=%.3f fires=%d" % [t_b1, fires.size()])
+	# 1장 몫 소진 · 진행 중인 빔 2연이 끝난 뒤(≤ FLOOR_HOLD_MAX) HP = 70%로 2장 진입.
+	var fires_before: int = fires.size()
 	fv.call("take_damage", 999, 1)
+	_check("몫 바닥 = 즉시 전환 아님(빔 2연을 마친다)", int(fv.get("chapter")) == 1 and holds.size() == 1,
+		"ch=%d holds=%d" % [int(fv.get("chapter")), holds.size()])
+	var tw_h: float = 0.0
+	while tw_h < 1.2 and int(fv.get("chapter")) == 1:
+		await get_tree().physics_frame
+		tw_h += get_physics_process_delta_time()
 	var t2: int = int(fv.get("_t2"))
-	_check("1장 몫 소진 → 2장(HP = 70%)", int(fv.get("chapter")) == 2 and int(fv.get("hp")) == t2,
-		"ch=%d hp=%d t2=%d" % [int(fv.get("chapter")), int(fv.get("hp")), t2])
-	# 2장 · 워프 착지 → 다시 그리기 예고(1.0s) → 그림 생성 대기.
-	var drawn: Array = []
+	_check("1장 몫 소진 → 2장(HP = 70%) · 유예 ≤ 0.5s", int(fv.get("chapter")) == 2 and int(fv.get("hp")) == t2
+		and float(fv.get("floor_hold_t")) <= 0.5,
+		"ch=%d hp=%d t2=%d hold=%.2f" % [int(fv.get("chapter")), int(fv.get("hp")), t2, float(fv.get("floor_hold_t"))])
+	_check("1장 · 빔은 2연(유예 동안 두 번째가 온다)", fires.size() >= fires_before + 1, "fires=%d→%d" % [fires_before, fires.size()])
+	# 2장 · 워프 착지 → 다시 그리기 예고(1.0s) → 앞벽 1 + 발판 1 지우기.
+	var wall: Node = null
 	var t3: float = 0.0
-	while t3 < 4.0 and drawn.is_empty():
+	while t3 < 4.0 and wall == null:
 		await get_tree().create_timer(0.1).timeout
 		t3 += 0.1
-		drawn = _rd(stage).get("_p3_drawn")
+		wall = _rd(stage).get("_p3_front_wall")
 		p.global_position = deck
-	var walls: int = 0
-	var fps: int = 0
-	for n in drawn:
-		if is_instance_valid(n) and (n as Node).is_in_group("drawn_wall"):
-			walls += 1
-		elif is_instance_valid(n) and (n as Node).is_in_group("drawn_platform"):
-			fps += 1
-	_check("2장 · 그려진 벽 ≥ 1 + 거짓 발판 ≥ 1", walls >= 1 and fps >= 1, "walls=%d fps=%d t=%.1f" % [walls, fps, t3])
 	var perch: Vector2 = (fv as Node2D).global_position
+	var wall_dx: float = -1.0
+	if wall != null:
+		wall_dx = absf((wall as Node2D).global_position.x - perch.x)
+	_check("2장 · 앞벽 1개가 눈 앞에 선다(|dx| 60~140)", wall != null and wall_dx >= 60.0 and wall_dx <= 140.0,
+		"dx=%.0f t=%.1f" % [wall_dx, t3])
+	var plats: Array = stage.call("_debris_mark_platforms")
+	var erased: Node2D = _rd(stage).get("_p3_erased") as Node2D
+	var e_idx: int = -1 if erased == null else int(erased.get("plat_idx"))
+	var e_ok: bool = erased != null and e_idx >= 0 and e_idx < plats.size()
+	if e_ok:
+		var ed: Dictionary = plats[e_idx]
+		var ecx: float = (float(ed.get("x_min", 0.0)) + float(ed.get("x_max", 0.0))) * 0.5
+		var ecy: float = float(ed.get("y", 0.0))
+		# 제외 대상 · 상층 연결 계단 2개 · 눈이 앉은 자리 · 요원 발밑(데크 450@736).
+		if absf(ecy - 892.0) < 2.0 and (absf(ecx - 700.0) < 2.0 or absf(ecx - 1700.0) < 2.0):
+			e_ok = false
+		if absf(ecy - 12.0 - (perch.y + 18.0)) < 10.0 and ecx > float(ed.get("x_min", 0.0)) - 1.0:
+			if perch.x >= float(ed.get("x_min", 0.0)) and perch.x <= float(ed.get("x_max", 0.0)):
+				e_ok = false
+		if absf(ecx - 450.0) < 2.0 and absf(ecy - 736.0) < 2.0:
+			e_ok = false
+	_check("2장 · 진짜 발판 1개를 지운다(계단·자리·발밑 제외)", e_ok, "idx=%d" % e_idx)
+	_check("2장 · 거짓 발판 0(폐지)", get_tree().get_nodes_in_group("drawn_platform").size() == 0
+		and get_tree().get_nodes_in_group("p3_erased").size() <= 1)
 	_check("2장 · 도망 자리는 요원에게서 멀다(dx ≥ 700)", absf(perch.x - deck.x) >= 700.0, "perch=%s" % str(perch))
 	_check("2장 · 도망 상태 = 안 박힌다", int(fv.get("state")) == 3 and int((fv as CollisionObject2D).collision_layer) == 0,
 		"state=%d" % int(fv.get("state")))
-	# 그려진 벽 · 탄 2회로 찢김(콜리전 해제).
-	var wall: Node = null
-	var fp: Node = null
-	for n in drawn:
-		if is_instance_valid(n) and (n as Node).is_in_group("drawn_wall") and wall == null:
-			wall = n
-		elif is_instance_valid(n) and (n as Node).is_in_group("drawn_platform") and fp == null:
-			fp = n
+	# 지워진 발판 · 위에 서면 발이 빠진다(낙하 피해 없음).
+	if erased != null:
+		var e_top: Vector2 = erased.global_position + Vector2(0.0, -14.0)
+		var hp0: int = GameState.player_hp
+		p.global_position = e_top
+		p.velocity = Vector2.ZERO
+		for i in 24:
+			await get_tree().physics_frame
+		_check("2장 · 지워진 발판 위 = 발이 빠진다 · 피해 없음",
+			p.global_position.y > e_top.y + 20.0 and GameState.player_hp == hp0,
+			"y=%.0f→%.0f hp %d→%d" % [e_top.y, p.global_position.y, hp0, GameState.player_hp])
+	else:
+		_check("2장 · 지워진 발판 위 = 발이 빠진다", false, "지운 발판 없음")
+	# 앞벽이 멀쩡하면 사거리만으로는 창이 안 열린다(torn 게이트 · 우회해도 눈은 그림).
+	var near := Vector2(perch.x + (-150.0 if perch.x > 1200.0 else 150.0), perch.y + 18.0)
+	p.global_position = near
+	p.velocity = Vector2.ZERO
+	var t5: float = 0.0
+	while t5 < 1.0:
+		await get_tree().physics_frame
+		t5 += get_physics_process_delta_time()
+		p.global_position = near
+		p.velocity = Vector2.ZERO
+	_check("2장 · 벽이 멀쩡하면 가까이 가도 안 열린다", int(fv.get("state")) == 3 and wall != null and not bool(wall.get("torn")),
+		"state=%d" % int(fv.get("state")))
+	# 앞벽을 찢으면 그 자리에서 즉시 창 + 빔 2연(찢김 자체가 예고).
 	if wall != null:
+		var fires_pre: int = fires.size()
 		wall.call("hit_by_bullet")
 		var one: bool = not bool(wall.get("torn"))
 		wall.call("hit_by_bullet")
@@ -692,38 +761,25 @@ func _p3_chapters_case() -> void:
 		for c in wall.get_children():
 			if c is CollisionShape2D:
 				shape_off = (c as CollisionShape2D).disabled
-		_check("2장 · 그려진 벽 = 탄 1회 버팀 · 2회에 찢김(콜리전 해제)", one and bool(wall.get("torn")) and shape_off)
+		_check("2장 · 앞벽 = 탄 1회 버팀 · 2회에 찢김(콜리전 해제)", one and bool(wall.get("torn")) and shape_off)
+		var t_tear: float = float(Time.get_ticks_msec()) * 0.001
+		await get_tree().create_timer(0.1).timeout
+		_check("2장 · 찢김 ≤ 0.1s 안 창 개방(SOLID · 레이어 4)",
+			int(fv.get("state")) == 2 and int((fv as CollisionObject2D).collision_layer) == 4,
+			"state=%d layer=%d" % [int(fv.get("state")), int((fv as CollisionObject2D).collision_layer)])
+		await get_tree().create_timer(0.9).timeout
+		var after: Array = []
+		for f_raw in fires:
+			var fa: Array = f_raw
+			if float(fa[2]) >= t_tear:
+				after.append(fa)
+		var b1_dt: float = 99.0
+		if after.size() >= 1:
+			b1_dt = float((after[0] as Array)[2]) - t_tear
+		_check("2장 · 찢김 뒤 빔 2연(빔1 +0.15 · 빔2 +0.65)", fires.size() >= fires_pre + 2 and b1_dt <= 0.3,
+			"fires=+%d b1=+%.2f" % [fires.size() - fires_pre, b1_dt])
 	else:
-		_check("2장 · 그려진 벽 = 탄 2회에 찢김", false, "벽 없음")
-	# 거짓 발판 · 요원이 올라서면 0.12s 뒤 찢어져 발이 빠진다 · 피해 없음.
-	if fp != null:
-		var hp0: int = GameState.player_hp
-		var top: Vector2 = (fp as Node2D).global_position + Vector2(0.0, -14.0)
-		p.global_position = top
-		p.velocity = Vector2.ZERO
-		var t4: float = 0.0
-		while t4 < 1.5 and is_instance_valid(fp) and not bool(fp.get("torn")):
-			await get_tree().physics_frame
-			t4 += get_physics_process_delta_time()
-		var torn: bool = not is_instance_valid(fp) or bool(fp.get("torn"))
-		for i in 20:
-			await get_tree().physics_frame
-		_check("2장 · 거짓 발판 = 밟으면 찢어져 낙하 · 피해 없음", torn and p.global_position.y > top.y + 20.0 and GameState.player_hp == hp0,
-			"torn=%s y=%.0f→%.0f hp %d→%d t=%.2f" % [str(torn), top.y, p.global_position.y, hp0, GameState.player_hp, t4])
-	else:
-		_check("2장 · 거짓 발판 = 밟으면 찢어져 낙하", false, "발판 없음")
-	# 사거리 진입 → 타격 창 개방(FLEE → TELE/SOLID).
-	perch = (fv as Node2D).global_position
-	var near := Vector2(perch.x + (-150.0 if perch.x > 1200.0 else 150.0), perch.y + 18.0)
-	p.global_position = near
-	p.velocity = Vector2.ZERO
-	var t5: float = 0.0
-	while t5 < 2.0 and int(fv.get("state")) == 3:
-		await get_tree().physics_frame
-		t5 += get_physics_process_delta_time()
-		p.global_position = near
-	var opened: bool = int(fv.get("state")) == 1 or int(fv.get("state")) == 2
-	_check("2장 · 사거리 진입 → 타격 창 개방", opened, "state=%d t=%.2f" % [int(fv.get("state")), t5])
+		_check("2장 · 앞벽 = 탄 2회에 찢김", false, "벽 없음")
 	# 캠핑 = 경고 후 가시 · 데크에 가만히 서면 2.5s 경고 → 1.2s 뒤 그 발판에 가시.
 	p.global_position = deck
 	p.velocity = Vector2.ZERO
@@ -742,17 +798,50 @@ func _p3_chapters_case() -> void:
 	var on_deck: bool = spikes != null and is_instance_valid(spikes) and absf(float(spikes.get_meta("zone").global_position.y) - deck.y) < 40.0
 	_check("캠핑 · 경고(2.5s) 후 가시(+1.2s) · 서 있는 발판에", warn_at > 0.0 and spike_at > warn_at and spike_at >= 3.4 and on_deck,
 		"warn=%.1f spike=%.1f on_deck=%s" % [warn_at, spike_at, str(on_deck)])
-	# 3장 · 상시 실체 + 그림 소거 + 배경 와이어.
+	# 3장 · 상시 실체 + 앞벽 소거 + 지운 발판 복원 + 배경 와이어 + 첫 5연(+0.4) + 잔해 첫 예고(+0.8).
+	var vol5: Array = []
+	fv.connect("volley_fired", func(c: int) -> void:
+		if c >= 5:
+			vol5.append(float(Time.get_ticks_msec()) * 0.001))
+	var t_ch3: float = float(Time.get_ticks_msec()) * 0.001
 	fv.call("debug_force_chapter", 3)
-	await get_tree().create_timer(1.0).timeout
+	# 한 루프에서 세 시각을 같이 잰다(따로 기다리면 워프 착지 순간을 놓쳐 기준선이 밀린다):
+	# 착지(워프 0.55 뒤 SOLID) · 잔해 첫 예고(cfg first 0.8) · 첫 5연(착지 +0.4).
+	var t_land: float = -1.0
+	var deb_at: float = -1.0
+	var tw3: float = 0.0
+	while tw3 < 2.4 and (t_land < 0.0 or deb_at < 0.0 or vol5.is_empty()):
+		await get_tree().physics_frame
+		tw3 = float(Time.get_ticks_msec()) * 0.001 - t_ch3
+		if t_land < 0.0 and int(fv.get("state")) == 2:
+			t_land = float(Time.get_ticks_msec()) * 0.001
+		if deb_at < 0.0:
+			for dn in _rd(stage).get("_p3_debris_nodes"):
+				if is_instance_valid(dn) and int(dn.get("_state")) == 1:
+					deb_at = tw3
+					break
+	_check("3장 · 잔해 첫 예고 ≤ 1.0s(cfg first 0.8)", deb_at > 0.0 and deb_at <= 1.1, "at=%.2f" % deb_at)
+	var v5_dt: float = 99.0
+	if not vol5.is_empty() and t_land > 0.0:
+		v5_dt = float(vol5[0]) - t_land
+	_check("3장 · 착지 뒤 첫 5연 ≤ 0.6s", v5_dt >= 0.0 and v5_dt <= 0.6, "dt=%.2f land=+%.2f" % [v5_dt, t_land - t_ch3])
 	var left: int = 0
 	for n in _rd(stage).get("_p3_drawn"):
 		if is_instance_valid(n):
 			left += 1
 	var wire: Node = _rd(stage).get("_p3_wire")
-	_check("3장 · 상시 실체(SOLID·레이어 4) + 그림 소거 + 와이어", int(fv.get("chapter")) == 3 and int(fv.get("state")) == 2
+	_check("3장 · 상시 실체(SOLID·레이어 4) + 앞벽 소거 + 와이어", int(fv.get("chapter")) == 3 and int(fv.get("state")) == 2
 		and int((fv as CollisionObject2D).collision_layer) == 4 and left == 0 and wire != null and is_instance_valid(wire),
 		"state=%d left=%d" % [int(fv.get("state")), left])
+	# 복원은 맵 콜리전이 실제로 다시 켜지는 것까지 본다(여기가 새면 방 기하가 영구 손상된다).
+	var off_shapes: int = 0
+	for pl in get_tree().get_nodes_in_group("platform"):
+		for c2 in (pl as Node).get_children():
+			if c2 is CollisionShape2D and (c2 as CollisionShape2D).disabled:
+				off_shapes += 1
+	_check("3장 · 지운 발판 복원(누적 0 · 맵 콜리전 전부 켜짐)", _rd(stage).get("_p3_erased") == null
+		and get_tree().get_nodes_in_group("p3_erased").size() == 0 and off_shapes == 0,
+		"off=%d" % off_shapes)
 	stage.queue_free()
 	await get_tree().process_frame
 	# 보스전 사망 = 도달 페이즈 유지(§9.4) · 14-1.

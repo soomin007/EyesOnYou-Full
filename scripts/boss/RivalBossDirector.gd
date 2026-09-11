@@ -11,6 +11,10 @@ var host: Node = null   # Stage
 # 계측 계약(rival_v3_harness_spec §3) · RivalAudit·RuleSmoke가 읽는다.
 signal p1_transfer                  # 대기 안테나가 실제로 켜진 순간(이양 완료)
 signal p1_drone_forced              # 트리클이 드론 보장으로 종류를 바꾼 순간
+signal p3_front_wall_drawn(wall: Node)   # 2장 · 눈 앞에 벽이 섰다
+signal p3_front_wall_skipped             # 2장 · 자리가 좁아 벽을 생략했다
+signal p3_platform_erased(idx: int)      # 2장 · 진짜 발판 하나를 지웠다(_debris_mark_platforms 인덱스)
+signal p3_platform_restored(idx: int)    # 그 발판을 되돌렸다
 
 # ─── 14-1 라이벌 보스전 (rival_veil_concept §7.2) · P1 지휘(웨이브) → P2 빙의(시설) ───
 # MapData "rival_boss": true(route_core_recovery)에서만. P1 = 선언적 웨이브(전원 엘리트 세트피스 +
@@ -797,24 +801,26 @@ var _p3_assist_timer: Timer = null
 var _p3_assist_spoken: bool = false   # 지각 보조 의도 발화 1회(이후 표시는 시안 취소선이 말한다)
 var _p3_bar_layer: CanvasLayer = null
 var _p3_chapter: int = 1
-var _p3_drawn: Array = []             # 2장 그림(그려진 벽·거짓 발판) · 다시 그릴 때/3장 진입 시 정리
+var _p3_drawn: Array = []             # 2장 그림(앞벽) · 다시 그릴 때/3장 진입 시 정리
+var _p3_front_wall: Node = null        # 2장 · 지금 눈 앞에 선 벽(찢어야 창이 열린다)
+var _p3_erased: Node2D = null          # 2장 · 지금 지워 둔 진짜 발판 1개(누적 ≤ 1)
+var _p3_beam_line_shown: bool = false  # 1장 첫 조준선 안내 1회
+var _p3_front_wall_line_shown: bool = false   # 2장 첫 앞벽 안내 1회
+var _p3_erase_line_shown: bool = false        # 지워진 발판 보조 안내 1회(= _p3_assist_spoken 계약명)
 var _p3_redraw_band: Node2D = null    # 2장 다시 그리기 예고 밴드(스윕 예고 문법)
 var _p3_wire: Node2D = null           # 3장 · 배경 와이어 벗김 오버레이
 var _p3_shudder_timer: Timer = null
 
-# 2장 그림 자리 · 그려진 벽(x, 바닥 y)은 지면·발판 위 통로 한가운데 · 거짓 발판(x, y, 폭)은 진짜 발판
-# 사이 빈틈을 잇는 "너무 좋은 다리" 자리(같은 층의 연장선으로 보이게). 다회차 기억(§7)으로 순서 회전.
-const P3_WALL_SLOTS: Array = [
-	Vector2(760.0, 1220.0), Vector2(1000.0, 1220.0), Vector2(1400.0, 1220.0), Vector2(1640.0, 1220.0),
-	Vector2(1120.0, 988.0), Vector2(1280.0, 988.0),          # 중앙 낮은 데크(1000 · 윗면 988)
-	Vector2(700.0, 880.0), Vector2(1700.0, 880.0),           # 상층 연결 계단(892 · 윗면 880)
-	Vector2(1200.0, 848.0),                                   # 중앙 상단(860 · 윗면 848)
-]
-const P3_FALSE_PLATFORM_SLOTS: Array = [
-	{"x": 760.0, "y": 1030.0, "w": 150.0}, {"x": 1640.0, "y": 1030.0, "w": 150.0},   # 중층 링 빈틈
-	{"x": 935.0, "y": 880.0, "w": 150.0}, {"x": 1465.0, "y": 880.0, "w": 150.0},     # 계단 ↔ 중앙 상단
-	{"x": 800.0, "y": 770.0, "w": 150.0}, {"x": 1600.0, "y": 770.0, "w": 150.0},     # 상단 데크 ↔ 중앙 상단
-]
+# 2장 무대 변형(3차 리워크 §11.4 · 2026-09-11) · 슬롯 벽 9 + 거짓 발판 6을 폐지하고 자리 종속 2개로.
+#  ① 앞벽 1 = 눈과 요원 사이 P3_FRONT_WALL_DX에 선다. 이 벽을 찢는 것이 창을 여는 유일한 행동이라
+#     위치가 자리에 묶인다(슬롯 회전이 필요 없어졌다 · §11.14 "벽이 자리 종속").
+#  ② 지우기 1 = 진짜 발판 하나를 실제로 끈다. 밟을 이유 없는 거짓 다리 대신 쓰던 길이 사라진다.
+const P3_FRONT_WALL_DX: float = 110.0      # 눈에서 요원 쪽으로 이만큼
+const P3_FRONT_WALL_MIN_DX: float = 60.0   # 클램프 후 이만큼도 못 남으면 벽을 세우지 않는다
+const P3_WALL_HALF_W: float = 12.0         # DrawnWall 폭 24의 절반(발판 span 안에 들게)
+# 지우지 않는 발판 · 상층 연결 계단 2개(여기가 끊기면 데크로 오를 길이 사라진다 · §11.13 리스크 9).
+const P3_ERASE_EXCLUDE: Array = [Vector2(700.0, 892.0), Vector2(1700.0, 892.0)]
+const P3_ERASE_ASSIST_DX: float = 320.0    # 지각 보조(시안 취소선)를 긋는 거리
 
 func _build_fv_bar(fv: Node2D) -> void:
 	_p3_bar_layer = CanvasLayer.new()
@@ -852,12 +858,6 @@ func _build_fv_bar(fv: Node2D) -> void:
 	upd.fv = fv
 	upd.fill = fill
 	_p3_bar_layer.add_child(upd)
-
-static func _rotated(arr: Array, n: int) -> Array:
-	var out: Array = []
-	for i in arr.size():
-		out.append(arr[(i + n) % arr.size()])
-	return out
 
 # hold = 개시 응시 유예(FalseVeil intro_hold) · 컷씬 개정(2026-08-23) 후 읽기는 컷씬이 담당,
 # 유예는 응시 비트 전담. 첫 흐름 3.0s(컷씬 종료 후 눈맞춤 한 박자 뒤 첫 볼리) ·
@@ -900,12 +900,13 @@ func _start_rival_p3(hold: float = 3.0) -> void:
 	fv.defeated.connect(_on_false_veil_defeated)
 	fv.chapter_changed.connect(_on_p3_chapter_changed, CONNECT_DEFERRED)
 	fv.redraw_requested.connect(_on_p3_redraw_requested, CONNECT_DEFERRED)
+	fv.beam_aimed.connect(_on_p3_beam_aimed, CONNECT_DEFERRED)
 	fv.position = Vector2(1200.0, 600.0)
 	host.add_child(fv)
 	_false_veil = fv
 	_build_fv_bar(fv)
 	# 신뢰 = 지각 보조(§7.2): warm이 가장 자주, thaw는 드물게, cold는 혼자 읽는다(tell은 전원 상시).
-	# B안에서 보조 대상 = 2장 거짓 발판(가까운 것 하나에 시안 취소선).
+	# 3차 리워크 보조 대상 = 2장에서 지워 둔 진짜 발판(시안 취소선 · 거짓 발판 폐지).
 	var band: String = GameState.veil_register_band()
 	if band != "cold":
 		_p3_assist_timer = Timer.new()
@@ -925,10 +926,12 @@ func _on_p3_chapter_changed(ch: int) -> void:
 	_rival_beat_flash()
 	SfxPlayer.play("boss_phase_change")
 	if ch == 2:
-		# EN: "Sharp eyes. Then I'll redraw the room. The walls, the floors."
-		host._show_rival_subtitle("잘 보시네요. 그럼 방을 다시 그리죠. 벽도, 발판도.", 3.4)
+		# EN: "Sharp eyes. Then let me fix the room. One wall up, one floor gone."
+		host._show_rival_subtitle("잘 보시네요. 그럼 방을 고치죠. 벽 하나 세우고, 발판 하나 지우고.", 3.4)
 	elif ch == 3:
 		_p3_clear_drawn(true)
+		_p3_front_wall = null
+		_p3_restore_erased()   # 지운 발판은 3장 진입에 전부 돌아온다(방이 그대로 남는다)
 		if _p3_redraw_band != null and is_instance_valid(_p3_redraw_band):
 			_p3_redraw_band.queue_free()
 			_p3_redraw_band = null
@@ -946,9 +949,11 @@ func _on_p3_chapter_changed(ch: int) -> void:
 		# 존이 최상단 데크(300~600/1800~2100)와 중앙 상단(1090~1310)을 전부 덮는다(캠핑 대책 ②).
 		if _p3_debris_nodes.is_empty():
 			var plats: Array = host._debris_mark_platforms()
-			for cfg0 in [{"x_min": 290.0, "x_max": 1000.0, "interval": 6.0},
-					{"x_min": 1000.0, "x_max": 1400.0, "interval": 8.0, "phase": 0.35},
-					{"x_min": 1400.0, "x_max": 2110.0, "interval": 6.5, "phase": 0.6}]:
+			# first = 첫 예고까지의 초(§11.4) · 3장 창이 1.2s밖에 안 되는 빌드에서도 잔해를 한 번은 본다
+			# (구 어림 phase·2.2는 첫 착지 4.3s라 17픽 3장에서 한 번도 안 나왔다).
+			for cfg0 in [{"x_min": 290.0, "x_max": 1000.0, "interval": 6.0, "first": 0.8},
+					{"x_min": 1000.0, "x_max": 1400.0, "interval": 8.0, "first": 0.8},
+					{"x_min": 1400.0, "x_max": 2110.0, "interval": 6.5, "first": 0.8}]:
 				var fd := FallingDebris.new()
 				host.add_child(fd)
 				fd.setup(cfg0, 1220.0, plats)
@@ -970,7 +975,7 @@ func _p3_room_shudder() -> void:
 	host._camera_shake(3.0, 0.18)
 
 # 2장 · 눈이 새 자리에 앉으며 무대를 다시 그린다. 예고 밴드(스윕 예고 문법 1.0s · 요원과 자리 사이
-# 구간) → 기존 그림 소거 → 새 그림(그려진 벽 2 + 거짓 발판 2). 예고 중 다시 요청되면 최신 것만.
+# 구간) → 기존 그림 소거 → 새 그림(앞벽 1 + 발판 1 지우기). 예고 중 다시 요청되면 최신 것만.
 func _on_p3_redraw_requested(perch: Vector2, _prev: Vector2) -> void:
 	if _rival_phase != 2 or host.goal_reached or not is_inside_tree() or _p3_chapter != 2:
 		return
@@ -990,60 +995,135 @@ func _on_p3_redraw_requested(perch: Vector2, _prev: Vector2) -> void:
 	band.finished.connect(func() -> void:
 		_p3_draw_region(x0, x1, perch))
 
-func _p3_draw_region(x0: float, x1: float, perch: Vector2) -> void:
+# 2장 무대 변형 본체 · 앞벽 1 + 발판 지우기 1(3차 리워크 §11.4 R8·R9).
+# 구간(x0~x1)은 예고 밴드가 이미 보여 준 범위라 변형은 그 안에서만 일어난다.
+func _p3_draw_region(_x0: float, _x1: float, perch: Vector2) -> void:
 	if _rival_phase != 2 or host.goal_reached or not is_inside_tree() or _p3_chapter != 2:
 		return
 	if host.player == null or not is_instance_valid(host.player):
 		return
 	_p3_clear_drawn(true)
+	_p3_front_wall = null
+	if _false_veil != null and is_instance_valid(_false_veil):
+		_false_veil.set("front_wall", null)
 	var px: float = host.player.global_position.x
 	var py: float = host.player.global_position.y
-	var mid_x: float = (px + perch.x) * 0.5
-	# 그려진 벽 · 구간 안 후보 중 요원 몸(110px)·자리(80px)에서 떨어진 곳, 요원과 자리의 중간에 가까운 순 2개.
-	var walls: Array = _rotated(P3_WALL_SLOTS, GameState.rival_kills % P3_WALL_SLOTS.size())
-	var wall_pool: Array = []
-	for w_raw in walls:
-		var w: Vector2 = w_raw
-		if w.x <= x0 or w.x >= x1:
-			continue
-		if absf(w.x - px) < 110.0 or absf(w.x - perch.x) < 80.0:
-			continue
-		wall_pool.append(w)
-	wall_pool.sort_custom(func(a: Vector2, b: Vector2) -> bool:
-		return absf(a.x - mid_x) < absf(b.x - mid_x))
-	for i in mini(2, wall_pool.size()):
-		var w: Vector2 = wall_pool[i]
+	var plats: Array = host._debris_mark_platforms()
+	# 눈이 앉은 발판 · 자리 y는 윗면보다 18px 위(실체화 후보 좌표 규약). 없으면 지면이다.
+	var perch_i: int = _p3_plat_index(plats, perch.x, perch.y + 18.0)
+	var span_a: float = 0.0
+	var span_b: float = 2400.0
+	var floor_y: float = 1220.0
+	if perch_i >= 0:
+		var pp: Dictionary = plats[perch_i]
+		span_a = float(pp.get("x_min", 0.0))
+		span_b = float(pp.get("x_max", 0.0))
+		floor_y = float(pp.get("y", 1220.0)) - 12.0
+	# ① 앞벽 · 요원 쪽으로 110px. 자리 발판 밖으로 나가면 허공에 뜨므로 span 안으로 클램프하고,
+	# 눈과의 거리가 60px도 안 남으면(좁은 계단 자리) 아예 세우지 않는다 = 그 자리는 사거리 규칙으로 열린다.
+	var side: float = 1.0 if px >= perch.x else -1.0
+	var wx: float = clampf(perch.x + side * P3_FRONT_WALL_DX,
+		span_a + P3_WALL_HALF_W, span_b - P3_WALL_HALF_W)
+	if absf(wx - perch.x) < P3_FRONT_WALL_MIN_DX:
+		emit_signal("p3_front_wall_skipped")
+	else:
 		var wall := DrawnWall.new()
-		wall.h = 150.0 if w.y >= 1200.0 else 120.0
+		wall.h = 150.0 if perch_i < 0 else 120.0
 		host.add_child(wall)
-		wall.global_position = w
+		wall.global_position = Vector2(wx, floor_y)
 		wall.reset_physics_interpolation()
+		# 찢김은 Bullet의 물리 콜백 안이다 · 눈의 창 개방은 반드시 deferred로 넘긴다.
+		wall.torn_by_shot.connect(_on_p3_front_wall_torn, CONNECT_DEFERRED)
 		_p3_drawn.append(wall)
-	# 거짓 발판 · 구간 안 후보 2개(요원이 지금 서 있는 자리는 제외 · 발밑에서 찢기는 건 부당).
-	var fps: Array = _rotated(P3_FALSE_PLATFORM_SLOTS, GameState.rival_kills % P3_FALSE_PLATFORM_SLOTS.size())
-	var fp_pool: Array = []
-	for f_raw in fps:
-		var f: Dictionary = f_raw
-		var fx: float = float(f.get("x", 0.0))
-		var fy: float = float(f.get("y", 0.0))
-		var fw: float = float(f.get("w", 140.0))
-		if fx <= x0 - 60.0 or fx >= x1 + 60.0:
+		_p3_front_wall = wall
+		if _false_veil != null and is_instance_valid(_false_veil):
+			_false_veil.set("front_wall", wall)
+		emit_signal("p3_front_wall_drawn", wall)
+		if not _p3_front_wall_line_shown:
+			_p3_front_wall_line_shown = true
+			# EN: "Shoot the wall. The eye is behind it."
+			host._show_veil_subtitle("벽을 쏘십시오. 눈은 그 뒤에 있습니다.", 3.0)
+	# ② 발판 지우기 · 이전에 지운 것을 먼저 되돌려 누적이 항상 1개다.
+	# 제외 = 눈이 앉은 발판(거기만 남기면 접근이 불가) · 요원 발밑(발밑이 빠지는 건 부당) · 상층 계단 2개.
+	_p3_restore_erased()
+	# 요원과 자리의 중점에 가장 가까운 발판 · 높이까지 본다(x만 보면 동선과 무관한 층이 뽑힌다).
+	var mid: Vector2 = Vector2((px + perch.x) * 0.5, (py + perch.y) * 0.5)
+	var foot_i: int = _p3_plat_index(plats, px, py)
+	var best_i: int = -1
+	var best_d: float = 1.0e9
+	for i in plats.size():
+		if i == perch_i or i == foot_i:
 			continue
-		if absf(fx - px) < fw * 0.5 + 24.0 and absf(fy - py) < 40.0:
+		var pd: Dictionary = plats[i]
+		var cx: float = (float(pd.get("x_min", 0.0)) + float(pd.get("x_max", 0.0))) * 0.5
+		var cy: float = float(pd.get("y", 0.0))
+		if _p3_erase_excluded(cx, cy):
 			continue
-		fp_pool.append(f)
-	fp_pool.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return absf(float(a.get("x", 0.0)) - mid_x) < absf(float(b.get("x", 0.0)) - mid_x))
-	for i in mini(2, fp_pool.size()):
-		var f: Dictionary = fp_pool[i]
-		var fp := DrawnPlatform.new()
-		fp.w = float(f.get("w", 140.0))
-		host.add_child(fp)
-		fp.global_position = Vector2(float(f.get("x", 0.0)), float(f.get("y", 0.0)))
-		fp.reset_physics_interpolation()
-		_p3_drawn.append(fp)
+		var d: float = Vector2(cx, cy).distance_to(mid)
+		if d < best_d:
+			best_d = d
+			best_i = i
+	if best_i < 0:
+		return
+	var bd: Dictionary = plats[best_i]
+	var bx: float = (float(bd.get("x_min", 0.0)) + float(bd.get("x_max", 0.0))) * 0.5
+	var ep := P3ErasedPlatform.new()
+	ep.plat_idx = best_i
+	host.add_child(ep)
+	if ep.erase({"x": bx, "y": float(bd.get("y", 0.0)),
+			"w": float(bd.get("x_max", 0.0)) - float(bd.get("x_min", 0.0))}):
+		_p3_erased = ep
+		emit_signal("p3_platform_erased", best_i)
+	else:
+		ep.queue_free()
 
-# 그림 소거 · fade=true면 흩어지는 연출로, false면 즉시.
+# 발판 목록에서 (x, 윗면 y)에 해당하는 인덱스 · 없으면 -1(지면).
+func _p3_plat_index(plats: Array, x: float, surface_y: float) -> int:
+	for i in plats.size():
+		var pd: Dictionary = plats[i]
+		if x < float(pd.get("x_min", 0.0)) - 8.0 or x > float(pd.get("x_max", 0.0)) + 8.0:
+			continue
+		if absf(float(pd.get("y", 0.0)) - 12.0 - surface_y) > 10.0:
+			continue
+		return i
+	return -1
+
+func _p3_erase_excluded(cx: float, cy: float) -> bool:
+	for ex_raw in P3_ERASE_EXCLUDE:
+		var ex: Vector2 = ex_raw
+		if absf(cx - ex.x) < 2.0 and absf(cy - ex.y) < 2.0:
+			return true
+	return false
+
+# 앞벽이 내 탄에 찢어졌다 · 눈이 그 자리에서 즉시 모습을 드러낸다(찢김 = 빔 2연의 예고).
+func _on_p3_front_wall_torn() -> void:
+	if _rival_phase != 2 or host.goal_reached or not is_inside_tree():
+		return
+	if _false_veil == null or not is_instance_valid(_false_veil):
+		return
+	_false_veil.call("notify_wall_torn")
+
+# 지워 둔 발판 복원 · 다음 자리·3장 진입·페이즈 종료에서 부른다(누적 ≤ 1 보장).
+func _p3_restore_erased() -> void:
+	if _p3_erased == null or not is_instance_valid(_p3_erased):
+		_p3_erased = null
+		return
+	var idx: int = int(_p3_erased.get("plat_idx"))
+	_p3_erased.call("restore")
+	_p3_erased = null
+	emit_signal("p3_platform_restored", idx)
+
+# 1장 첫 조준선 · 선이 곧 발사선이라는 안내 1회.
+func _on_p3_beam_aimed(_idx: int) -> void:
+	if host.goal_reached or not is_inside_tree() or _p3_beam_line_shown:
+		return
+	if _p3_chapter != 1:
+		return
+	_p3_beam_line_shown = true
+	# EN: "It fires along that line. Step off the line."
+	host._show_veil_subtitle("저 선으로 쏩니다. 선에서 비키십시오.", 3.0)
+
+# 앞벽 소거 · fade=true면 흩어지는 연출로, false면 즉시(지운 발판 복원은 _p3_restore_erased).
 func _p3_clear_drawn(fade: bool) -> void:
 	for n in _p3_drawn:
 		if n != null and is_instance_valid(n):
@@ -1053,9 +1133,11 @@ func _p3_clear_drawn(fade: bool) -> void:
 				(n as Node).queue_free()
 	_p3_drawn.clear()
 
-# P3 무대 소품 정리(격파·페이즈 종료 공용) · 그림·예고 밴드·와이어·캠핑 경고/가시.
+# P3 무대 소품 정리(격파·페이즈 종료 공용) · 앞벽·지운 발판 복원·예고 밴드·와이어·캠핑 경고/가시.
 func _p3_clear_stage_props() -> void:
 	_p3_clear_drawn(false)
+	_p3_front_wall = null
+	_p3_restore_erased()
 	if _p3_redraw_band != null and is_instance_valid(_p3_redraw_band):
 		_p3_redraw_band.queue_free()
 	_p3_redraw_band = null
@@ -1087,7 +1169,8 @@ func _on_p3_volley() -> void:
 	host._enemies_remaining += 2
 
 # 지각 보조는 시안 취소선(시각)이 말한다 · 지울 때마다 말로 중계하던 로테이션은 "작위적·오글거림" 반려
-# (사용자 2026-08-14 3차). 첫 표시 때 의도 한 줄만, 이후엔 침묵. 대상 = 요원 320px 안의 거짓 발판.
+# (사용자 2026-08-14 3차). 첫 표시 때 의도 한 줄만, 이후엔 침묵. 대상 = 지금 지워 둔 진짜 발판 1개
+# (요원 320px 안 · 거짓 발판 폐지로 대상이 하나가 됐다 · §11.4 지각 보조).
 func _veil_assist_tick() -> void:
 	if host.goal_reached or _false_veil == null or not is_instance_valid(_false_veil):
 		if _p3_assist_timer != null and is_instance_valid(_p3_assist_timer):
@@ -1095,25 +1178,18 @@ func _veil_assist_tick() -> void:
 		return
 	if host.player == null or not is_instance_valid(host.player):
 		return
-	var best: Node2D = null
-	var best_d: float = 320.0
-	for n in _p3_drawn:
-		if n == null or not is_instance_valid(n) or not (n is DrawnPlatform):
-			continue
-		var fp := n as DrawnPlatform
-		if fp.marked or fp.torn:
-			continue
-		var d: float = fp.global_position.distance_to(host.player.global_position)
-		if d < best_d:
-			best_d = d
-			best = fp
-	if best == null:
+	if _p3_erased == null or not is_instance_valid(_p3_erased):
 		return
-	(best as DrawnPlatform).mark_by_veil()
+	if bool(_p3_erased.get("marked")):
+		return
+	if _p3_erased.global_position.distance_to(host.player.global_position) > P3_ERASE_ASSIST_DX:
+		return
+	_p3_erased.call("mark_by_veil")
 	if not _p3_assist_spoken:
 		_p3_assist_spoken = true
-		# EN: "That floor was drawn by the eye. Marking it."
-		host._show_veil_subtitle("저 발판, 눈이 그린 겁니다. 표시해 둡니다.", 2.6)
+		_p3_erase_line_shown = true
+		# EN: "That floor is gone. Step on it and you fall through."
+		host._show_veil_subtitle("저 발판, 지워졌습니다. 밟으면 빠집니다.", 2.6)
 
 func _on_false_veil_defeated() -> void:
 	if _rival_phase != 2 or host.goal_reached:

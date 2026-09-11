@@ -4,6 +4,13 @@ extends StaticBody2D
 # 그려진 벽 · 2장 · 통로를 막는 바이올렛 스캔라인 벽. 레이어 8(요원·내 탄만 막힌다 · 저쪽 탄은 제 그림을
 # 통과한다 = 제 회선 관통 모순 방지). 내 탄 2회로 찢으면 뚫린다(hit_by_bullet · Bullet의 StaticBody2D
 # 분기 · "잘하면 빨라진다" 손잡이). 첫 피격에 균열 선 2개 = "한 발 더면 찢긴다" 예고.
+#
+# 3차 리워크(2026-09-11 §11.4 R8): 2장 앞벽은 눈 앞 110px에 서서 **창을 여는 유일한 행동**이 된다.
+# 찢는 순간 디렉터(CONNECT_DEFERRED · 여기는 Bullet 물리 콜백 안이다)를 거쳐 눈이 즉시 모습을
+# 드러내므로, 찢김 자체가 빔 2연의 예고다.
+
+# 계측 계약(rival_v3_harness_spec §3) · 내 탄으로 찢은 순간만(fade_out 소거는 발화하지 않는다).
+signal torn_by_shot
 
 var h: float = 150.0
 var w: float = 24.0
@@ -44,6 +51,7 @@ func tear(by_shot: bool) -> void:
 		_shape.set_deferred("disabled", true)
 	if by_shot:
 		SfxPlayer.play_at("bestiary_first_seen", global_position)
+		emit_signal("torn_by_shot")
 func _process(delta: float) -> void:
 	_t += delta
 	_hit_t = maxf(0.0, _hit_t - delta)
