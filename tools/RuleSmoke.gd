@@ -19,9 +19,10 @@ extends Node
 #   ⑨ 설정 디버그 탭 "문서 열람": 잠금 해제 상태의 설정에 문서 버튼 3개 · 각 버튼이 해당 양식 오버레이를 열고
 #      (행 > 0 · pause · layer 60) 닫으면 pause 해제 + 노드 제거 · 타이틀 메인 메뉴엔 문서 버튼 없음 ·
 #      Stage 래퍼와 VeilDialogue 단일 소스가 같은 행 수
-#   ⑩ 14-1 P1·P2 재구성(09-10): P1 안테나 2기 = 켜진 1 + 대기 1(대기 = 전부 튕김 · 재밍 그늘 없음) · 덮개 창
-#      상한 = 체력/5(최소 4) · 상한 초과분은 버림 · 닫힌 2.4s 동안 튕김 · 첫 닫힘 VEIL 1회 · 켜진 기 격파 →
-#      1.4s 뒤 대기 기 가동(P1 유지) · 전파괴 → P2 = 제어 코어 2기(교대 실드·재밍 그늘 없음 · 덮개 있음) ·
+#   ⑩ 14-1 P1·P2 위협 밀도(09-11 3차 리워크 · 덮개 폐지): 켜진 목표물은 항상 전액 맞는다 · 가동 전 안테나는
+#      꺼진 장치(탄 통과 · 튕김 소리 없음 · 재밍 그늘 없음) · 데크 방전(접지하면 즉시 예고 0.7 → 방전 1.1 ·
+#      판정 = 그린 영역 300×300) · 드론 보장(살아 있는 드론 0이면 다음 증원 강제) · 켜진 기 격파 → 예고 1.4 +
+#      상승 0.8 뒤 반대쪽 가동(P1 유지) · 전파괴 → P2 = 제어 코어 2기(항상 맞음 · 재밍 그늘 없음) ·
 #      벽 포탑 2기(중층 폐지) · 코어 접촉 피해 0 · 코어 격파 = 재스폰 없음 + 같은 쪽 포탑 정지
 #   ⑪ 타이틀 pause 안전망(09-10): pause·time_scale이 넘어온 상태로 타이틀 진입 → _ready가 복원 ·
 #      버튼 can_process · 뒤늦게 pause가 걸려도 타이틀 버튼은 can_process(PROCESS_MODE_ALWAYS)
@@ -69,17 +70,16 @@ func _ready() -> void:
 	await _p3_chapters_case()
 	await _doc_format_case()
 	await _settings_docs_case()
-	await _rival_dome_case()
+	await _rival_p1p2_case()
 	await _title_pause_case()
 	print("[RULE] %s" % ("ALL PASS" if fails == 0 else "%d FAIL" % fails))
 	get_tree().quit(0 if fails == 0 else 1)
 
-# 목표물을 덮개 창 무시하고 격파(하니스 전용 · 창마다 dome_t/acc를 0으로 되감아 상한만큼 반복 타격).
+# 목표물 격파(하니스 전용) · 켜진 목표물엔 피해 상한이 없으므로 한 방이면 끝나지만, 체력 스케일이
+# 바뀌어도 안전하게 여러 번 때린다.
 func _kill_rival_node(n: Node) -> void:
 	var guard: int = 0
 	while is_instance_valid(n) and not bool(n.get("dead")) and guard < 64:
-		n.set("dome_t", 0.0)
-		n.set("dome_acc", 0)
 		n.call("take_damage", 99, 1)
 		guard += 1
 
@@ -91,6 +91,12 @@ func _rd(stage: Node) -> Node:
 func _sd(stage: Node) -> Node:
 	return stage.get("sentinel_director") as Node
 
+# 잡몹만 치운다(피해 출처 혼선 방지) · 디렉터의 _despawn_rival_mobs는 남은 적 수를 0으로 만들어
+# 목표물이 살아 있는데도 격파 순간 아레나 클리어가 떠 버린다(하니스 전용 보정).
+func _quiet_rival_mobs(stage: Node) -> void:
+	_rd(stage).call("_despawn_rival_mobs")
+	stage.set("_enemies_remaining", _rival_nodes_now().size())
+
 func _rival_nodes_now() -> Array:
 	var out: Array = []
 	for e in get_tree().get_nodes_in_group("enemy"):
@@ -99,59 +105,113 @@ func _rival_nodes_now() -> Array:
 			out.append(n)
 	return out
 
-# ⑩ 14-1 P1 순차 가동 + 덮개 창 · P2 단순화(2026-09-10).
-func _rival_dome_case() -> void:
+# ⑩ 14-1 P1 위협 밀도 + P2 단순화(2026-09-11 3차 리워크 · 덮개 폐지).
+func _rival_p1p2_case() -> void:
 	var stage: Node = await _boot("route_core_recovery", 13, func() -> void:
 		GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"])
 	var p: CharacterBody2D = get_tree().get_first_node_in_group("player") as CharacterBody2D
 	p.set("clear_protect", true)
+	stage.set("death_transition_enabled", false)
 	var nodes: Array = _rival_nodes_now()
 	_check("P1 목표물 2기", nodes.size() == 2, "n=%d" % nodes.size())
 	var active: Node = null
 	var dormant: Node = null
 	for n in nodes:
-		if bool((n as Node).get("dome_dormant")):
+		if (n as Node).has_meta("retracted"):
 			dormant = n
 		else:
 			active = n
-	_check("P1 켜진 1 + 대기 1", active != null and dormant != null)
+	_check("P1 켜진 1 + 꺼진 장치 1", active != null and dormant != null)
 	if active == null or dormant == null:
 		stage.queue_free()
 		await get_tree().process_frame
 		return
-	var cap: int = int(active.get("dome_cap"))
 	var hp0: int = int(active.get("hp"))
-	_check("덮개 상한 = 체력/5(최소 4)", cap == maxi(4, ceili(float(hp0) / 5.0)), "cap=%d hp=%d" % [cap, hp0])
+	_check("켜진 기 · 항상 맞는 상태(layer 4)", int(active.get("collision_layer")) == 4, "layer=%d" % int(active.get("collision_layer")))
+	_check("꺼진 장치 · 탄이 통과(layer 0)", int(dormant.get("collision_layer")) == 0, "layer=%d" % int(dormant.get("collision_layer")))
 	var blocked0: bool = bool(dormant.call("take_damage", 3, 1))
-	_check("대기 안테나 · 탄 튕김 + 체력 불변", blocked0 and int(dormant.get("hp")) == hp0)
-	_check("대기 안테나 · 재밍 그늘 없음(jammer 그룹 제외)", not dormant.is_in_group("jammer"))
-	var b1: bool = bool(active.call("take_damage", cap + 5, 1))
-	_check("첫 창 · 상한만 박힘(초과 버림)", not b1 and int(active.get("hp")) == hp0 - cap, "hp=%d" % int(active.get("hp")))
-	_check("첫 창 뒤 덮개 닫힘(dome_t > 0)", float(active.get("dome_t")) > 0.0)
+	_check("꺼진 장치 · 피해 없음(튕김 연출 없이 무시)", blocked0 and int(dormant.get("hp")) == hp0, "hp=%d" % int(dormant.get("hp")))
+	_check("꺼진 장치 · 재밍 그늘 없음(jammer 그룹 제외)", not dormant.is_in_group("jammer"))
+	var b1: bool = bool(active.call("take_damage", 10, 1))
+	_check("켜진 기 · 전액 박힘(피해 상한 없음)", not b1 and int(active.get("hp")) == hp0 - 10, "hp=%d→%d" % [hp0, int(active.get("hp"))])
 	var b2: bool = bool(active.call("take_damage", 1, 1))
-	_check("닫힌 동안 탄 튕김", b2 and int(active.get("hp")) == hp0 - cap)
-	_check("첫 닫힘 VEIL 해설 1회 플래그", bool(_rd(stage).get("_rival_dome_line_shown")))
-	await get_tree().create_timer(2.7).timeout
-	var b3: bool = bool(active.call("take_damage", 1, 1))
-	_check("닫힘 2.4s 뒤 다시 박힘", not b3 and int(active.get("hp")) == hp0 - cap - 1, "hp=%d" % int(active.get("hp")))
+	_check("켜진 기 · 연달아 또 박힘(닫힘 없음)", not b2 and int(active.get("hp")) == hp0 - 11, "hp=%d" % int(active.get("hp")))
+	# 잡몹을 치우고(피해 출처 혼선 방지) 드론 보장과 데크 방전을 단언한다.
+	var rd: Node = _rd(stage)
+	_quiet_rival_mobs(stage)
+	var forced: Array = [0]
+	rd.connect("p1_drone_forced", func() -> void: forced[0] += 1)
+	rd.call("_p1_trickle_tick")
+	_check("드론 보장 · 살아 있는 드론 0이면 이번 증원 강제", forced[0] == 1, "n=%d" % forced[0])
+	var dlist: Array = get_tree().get_nodes_in_group("rival_discharge")
+	_check("켜진 안테나마다 데크 방전 1기", dlist.size() == 1, "n=%d" % dlist.size())
+	if dlist.size() == 1:
+		var disch: Node = dlist[0]
+		var rect: Rect2 = disch.call("get_rect")
+		_check("방전 판정 = 그린 영역(300×300)",
+			is_equal_approx(rect.size.x, 300.0) and is_equal_approx(rect.size.y, 300.0), "size=%s" % str(rect.size))
+		# 앵커 조건(대기 상태 · 직전 종료 ≥ 1.0s)만 하니스가 직접 세운다 · 주기 위상 배제.
+		disch.set("state", "rest")
+		disch.set("t", 1.2)
+		disch.set("_anchor_used", false)
+		var tele: Array = [0]
+		var started: Array = [0]
+		var hits: Array = [0]
+		disch.connect("discharge_telegraphed", func(_i: int) -> void: tele[0] += 1)
+		disch.connect("discharge_started", func(_i: int) -> void: started[0] += 1)
+		disch.connect("discharge_hit", func(_i: int) -> void: hits[0] += 1)
+		var mast_x: float = float(disch.get("mast_x"))
+		# 증원은 잠시 멎춰 둔다(폭탄·접촉이 피해 출처를 흐리고, 체력이 0이 되면 사망 박자가 하니스를 얼린다).
+		var tmr = rd.get("_p1_spawn_timer")
+		if tmr != null and is_instance_valid(tmr):
+			(tmr as Timer).stop()
+		_quiet_rival_mobs(stage)
+		GameState.player_hp = GameState.effective_max_hp()
+		p.set("clear_protect", false)
+		p.global_position = Vector2(mast_x + 70.0, 714.0)
+		p.velocity = Vector2.ZERO
+		p.set("invuln", 0.0)
+		var hp_before: int = GameState.player_hp
+		await get_tree().create_timer(0.25).timeout
+		_check("데크 접지 → 기다림 없이 방전 예고(앵커)", tele[0] == 1 and started[0] == 0, "tele=%d started=%d" % [tele[0], started[0]])
+		await get_tree().create_timer(0.65).timeout
+		_check("예고 0.7s 뒤 방전 시작", started[0] == 1, "started=%d" % started[0])
+		_check("방전 판정 안 요원 피해 1", hits[0] >= 1 and GameState.player_hp <= hp_before - 1,
+			"hits=%d hp=%d→%d" % [hits[0], hp_before, GameState.player_hp])
+		p.set("clear_protect", true)
+		await get_tree().create_timer(1.2).timeout
+		_check("방전 1.1s 뒤 종료(다시 대기)", str(disch.get("state")) == "rest", "state=%s" % str(disch.get("state")))
+		GameState.player_hp = GameState.effective_max_hp()
+		p.global_position = Vector2(1200.0, 1150.0)
+	# 이양 · 켜진 기 격파 → 예고 1.4 + 상승 0.8 = 2.2s 뒤 대기 기가 표적이 된다.
+	var transfers: Array = [0]
+	rd.connect("p1_transfer", func() -> void: transfers[0] += 1)
 	_kill_rival_node(active)
 	await get_tree().create_timer(0.3).timeout
-	_check("켜진 기 격파 직후 · P1 유지 + 대기 기 아직 대기", int(_rd(stage).get("_rival_phase")) == 0 and bool(dormant.get("dome_dormant")))
-	await get_tree().create_timer(1.6).timeout
-	_check("1.4s 뒤 대기 기 가동(덮개 열림 · 재밍 그늘 복귀)", not bool(dormant.get("dome_dormant")) and dormant.is_in_group("jammer"))
+	_check("켜진 기 격파 직후 · P1 유지 + 대기 기 아직 꺼짐",
+		int(rd.get("_rival_phase")) == 0 and dormant.has_meta("retracted"))
+	await get_tree().create_timer(2.3).timeout
+	_check("2.2s 뒤 대기 기 가동(탄이 박힌다 · 재밍 그늘 복귀)",
+		not dormant.has_meta("retracted") and int(dormant.get("collision_layer")) == 4 and dormant.is_in_group("jammer"),
+		"layer=%d" % int(dormant.get("collision_layer")))
+	_check("이양 계측 시그널 1회(p1_transfer)", transfers[0] == 1, "n=%d" % transfers[0])
+	_check("이양 뒤 데크 방전도 넘어옴", get_tree().get_nodes_in_group("rival_discharge").size() == 1,
+		"n=%d" % get_tree().get_nodes_in_group("rival_discharge").size())
 	_kill_rival_node(dormant)
 	await get_tree().create_timer(1.8).timeout
-	_check("P1 전파괴 → P2", int(_rd(stage).get("_rival_phase")) == 1)
+	_check("P1 전파괴 → P2", int(rd.get("_rival_phase")) == 1)
+	_check("P2 진입 · 데크 방전 전부 정리", get_tree().get_nodes_in_group("rival_discharge").is_empty())
 	var p2: Array = _rival_nodes_now()
 	_check("P2 제어 코어 2기", p2.size() == 2, "n=%d" % p2.size())
-	var turrets: Array = _rd(stage).get("_p2_turrets")
+	var turrets: Array = rd.get("_p2_turrets")
 	_check("P2 벽 포탑 2기(중층 폐지)", turrets.size() == 2, "n=%d" % turrets.size())
 	var stripped: bool = not p2.is_empty()
 	for n in p2:
 		var nn := n as Node
-		if nn.has_meta("fs_dir") or nn.is_in_group("jammer") or nn.get_node_or_null("JamField") != null or int(nn.get("dome_cap")) <= 0:
+		if nn.has_meta("fs_dir") or nn.has_meta("retracted") or nn.is_in_group("jammer") \
+				or nn.get_node_or_null("JamField") != null or int(nn.get("collision_layer")) != 4:
 			stripped = false
-	_check("P2 코어 · 교대 실드 없음 · 재밍 그늘 없음 · 덮개 있음", stripped)
+	_check("P2 코어 · 교대 실드·재밍 그늘 없음 · 항상 맞음", stripped)
 	if p2.size() == 2:
 		var core0: Node = p2[0]
 		var hp_p: int = GameState.player_hp

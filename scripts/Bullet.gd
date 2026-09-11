@@ -127,6 +127,10 @@ func _find_nearest_enemy() -> Node2D:
 			continue
 		if e in hit_enemies:
 			continue
+		# 꺼진 장치(14-1 가동 전 관측 안테나)는 탄이 통과한다 · 유도까지 빨려 들면 "안 맞는 표적"에
+		# 화력을 버리게 된다(2026-09-11 덮개 폐지와 한 묶음).
+		if (e as Node).has_meta("retracted"):
+			continue
 		var d: float = global_position.distance_to((e as Node2D).global_position)
 		if d < min_d:
 			min_d = d

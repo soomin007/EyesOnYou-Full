@@ -77,17 +77,9 @@ const SHIELD_TOUCH_COOLDOWN: float = 0.8
 const JAMMER_RADIUS: float = 340.0   # VeilSight 마커 소등 반경 (재밍 필드 = 이 반경의 바이올렛 링)
 const JAMMER_HP: int = 3
 
-# 14-1 목표물 덮개(2026-09-10 · P1 관측 안테나·P2 제어 코어 공용). SENTINEL 과부하 배기와 같은 문법:
-# 한 창에 dome_cap까지만 피해가 박히고, 상한에 닿으면 덮개가 dome_vent초 닫혀 전부 튕긴다(폭발 포함).
-# 어떤 화력이든 창 수 × 닫힘 시간이 시간 하한 = "만렙 빌드가 몇 초 만에 녹이는 페이즈" 차단
-# (교대 실드·재접속 재스폰은 폐지 · 사용자 2026-09-10 "좁은 자리에 시야 제한+방패+포탑 = 짜증").
-# dome_dormant = 가동 전(P1 두 번째 안테나) · 열릴 때까지 전부 막힘. 시각은 RivalDome(scripts/boss)이 읽는다.
-signal dome_closed
-var dome_cap: int = 0            # 0 = 덮개 없음(일반 적)
-var dome_vent: float = 2.4       # 닫힘 시간(게임 시간 · pause 중 정지)
-var dome_t: float = 0.0          # 남은 닫힘 시간
-var dome_acc: int = 0            # 현재 창 누적 피해
-var dome_dormant: bool = false
+# 14-1 목표물 덮개(2026-09-10 도입 · 2026-09-11 폐지). 켜진 목표물은 이제 항상 맞는다: 한 창에
+# 상한까지만 박히고 2.4s 닫히던 규칙은 "한 번 쏘면 튕기는 소리 들으며 대기"만 남겼다(사용자 판정).
+# 가동 전 장치는 덮개가 아니라 "꺼진 장치"(retracted 메타)로 표현한다 · 아래 take_damage 최상단 가드.
 
 # Caller(호출병) · 직접 공격이 없는 증원 통신병(2026-08-20 사용자 제안 "호출기"). 살려두면
 # 주기적으로 안테나를 세워 증원을 부른다. 실제 스폰은 Stage.request_caller_summon 경유 ·
@@ -841,8 +833,6 @@ func _physics_process(delta: float) -> void:
 		return
 	if touch_cd > 0.0:
 		touch_cd -= delta
-	if dome_t > 0.0:
-		dome_t = maxf(0.0, dome_t - delta)
 	_check_first_encounter()
 	if _disguised:
 		_update_disguise()
@@ -1607,11 +1597,10 @@ func _check_touch_player() -> void:
 func take_damage(amount: int, from_dir: int = 0) -> bool:
 	if dead:
 		return false
-	# 14-1 목표물 덮개(2026-09-10) · 닫혀 있는 동안(가동 전 · 창 상한 뒤 닫힘)은 탄·폭발 전부 튕긴다.
-	# 교대 실드(fs_dir · 편 따라 막힘)는 폐지 · 시간 창 하나로 단순화(창 수 × 닫힘 시간 = 시간 하한).
-	if dome_cap > 0 and (dome_dormant or dome_t > 0.0):
-		_show_block_spark(from_dir if from_dir != 0 else 1)
-		SfxPlayer.play_at("bullet_deflect_shield", global_position)
+	# 꺼진 장치(14-1 가동 전 관측 안테나 · 2026-09-11) · 탄·폭발·유도 전부 무시한다. 스파크도 튕김
+	# 소리도 없다: "뭔가 막혔다"가 아니라 "아직 저건 표적이 아니다"로 읽혀야 한다(어두운 장치 · 그림 문법).
+	# 수류탄·폭발의 그룹 스캔 경로(Grenade.gd)도 take_damage를 거치므로 여기서 함께 차단된다.
+	if has_meta("retracted"):
 		return true
 	# 방패병 · 정면(enemy.dir이 가리키는 쪽)으로 날아오는 사격은 막힘.
 	# 즉 bullet의 진행 방향(from_dir)과 enemy의 dir이 반대 부호일 때 head-on이라 막음.
@@ -1649,19 +1638,6 @@ func take_damage(amount: int, from_dir: int = 0) -> bool:
 	var eff: int = amount
 	if enemy_type == EnemyType.SHIELD and from_dir == 0 and hp > 3:
 		eff += 1
-	# 덮개 창 상한 · 한 창에 dome_cap까지만 박힌다(같은 프레임의 오연사도 넘치는 발은 튕김 = 정직한 하한).
-	# 상한에 닿으면 덮개가 닫힌다(dome_vent초). 남은 체력이 상한보다 적으면 그대로 죽는다(마지막 창).
-	if dome_cap > 0:
-		eff = mini(eff, maxi(0, dome_cap - dome_acc))
-		if eff <= 0:
-			_show_block_spark(from_dir if from_dir != 0 else 1)
-			SfxPlayer.play_at("bullet_deflect_shield", global_position)
-			return true
-		dome_acc += eff
-		if dome_acc >= dome_cap and hp - eff > 0:
-			dome_acc = 0
-			dome_t = dome_vent
-			emit_signal("dome_closed")
 	# 저격수 · 조준 중(고정 포함) 피격 = 조준 취소 · "쏴서 끊는다"가 성립(2026-08-29).
 	if enemy_type == EnemyType.SNIPER and aim_line != null:
 		_clear_aim()
