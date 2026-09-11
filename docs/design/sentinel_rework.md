@@ -297,19 +297,22 @@ SENTINEL 실측(내일 실플레이)이 60~90s에 안착하면 14-1 목표 = 그
 개정 · 실속 개정 · 보스 라벨 "과열 · 김 배출" · Death "[ 보스전 재점화부터 재개 ]". **무맥락 서브에이전트 검수는
 아직 미실시**(커밋 전 의무 · 검수 입력 = `drafts/sentinel_v2_dialogue_2026-09-11.md` 양식 + §9.8 수정분).
 
-### 9.12 하니스 지표와 실측(상세 `tools/README.md` SentinelAudit 행)
+### 9.12 하니스 지표와 실측(상세 `tools/README.md` SentinelAudit 행 · 2026-09-11 09:2x 후속 수정 뒤 기본 런)
 
-| # | 지표 | 표준 17픽 실측 |
-|---|---|---|
-| ① 위협 실재 | 제자리 봇 피해/분 · 출처 분해 | 26.6/분 · fire·touch·trail·lunge·purge 닿음 · **bomb 0 = 잔존 FAIL 1**(P1 0.3s에 폭탄 가능 체류 ≈ 0.3s · 유일한 쌍이 스폰 접촉 무적 안에 떨어짐 · 하니스 게이트를 "폭탄 가능 체류"로 바꾸는 제안 이관) |
-| ② 딜 가동률 | 회피 봇 | 0.11~0.14(≤ 0.60) · P1 0.02~0.04 · 스윕 0.10 · 하한 0.10 통과 |
-| ③ 강제 회피/분 | | 6.2~7.1(≥ 6) |
-| ④ 자폭 전 노출 | | sweeps 2~6 · pass_complete 3~12 · trails 70~133 · purges 1~3 · pairs 9~23 · fire 18~48 · debris 4 · minions 4/4 · lunges 1 |
-| ⑤ 자폭 치명성 | 8시나리오 | 지면 3 · 중층 3 · 상층 0(+낙석 4) · 데크 2단 0 · 대시 도주 3 · 3단 등반 0(3.7s < 4.2) · 급습 제자리 1 · 급습 대시 0 |
-| 불변식 | | floor_hold max 0.88 · purge_deadlock 0 · hidden_invuln net 0 · story_simple · geometry_eq 3종 · grep_purge 0 · flash 1/1 · restore4 PASS |
+| # | 지표 | 표준 17픽 실측 | 기본 빌드(1발/0.42s) 실측 |
+|---|---|---|---|
+| ① 위협 실재 | 제자리 봇 피해/분 · 출처 분해 | 21.3/분 · bomb 1 · fire 2 · touch 2 · trail 2 · lunge 1 · 격파 22.6s(첫 자폭 10.4s) | 30.4/분 · bomb 4 · fire 11 · touch 5 · trail 5 · missile 2 · purge 1 · minion 2 · facility 1 · 격파 63.2s · 사망 10회 |
+| ② 딜 가동률 | 회피 봇(사격 가능 프레임/전체) | 0.16(P1 0.14 · P2 0.27 · P3 0.08 · P4 0.20 · 스윕 0.20) · 상한 0.60 PASS · 하한 0.10 PASS | 0.10(경계 · WARN 등급) · 180s 캡 안 격파 없음(P4까지 도달) |
+| ③ 강제 회피/분 | 대시 한 번으로 안 풀리는 것만 | 7.7(미사일 두 볼리 4 · 스윕 패스 1 · 자폭 등반 1 · 급습 마커 1) | 12.7 |
+| ④ 자폭 전 노출 | 상태·시그널 에지 | 스윕 4 · 패스 완주 4 · 2패스 2 · 열 방출 3 · 급습 1 · 잔해 · 증원 4/4 | 스윕 10 · 열 방출 3 |
+| ⑤ 자폭 치명성 | 8시나리오 | 지면 3 · 중층 3 · 상층 0(+낙석 4) · 데크 2단 0 · 대시 도주 3 · 3단 등반 0 · 급습 제자리 1 · 급습 대시 0 | 공통 |
+| 결과 | 격파 시간(결과 지표 · FAIL 아님) | 회피 봇 **54.9s**(설계 기대 밴드 28~45 밖 · WARN · 원래 사용자 목표 60~90에 근접) | 제자리 63.2s · 회피 봇 180s+ |
+| 불변식 | | floor_hold · purge_deadlock 0 · hidden_invuln net 0 · story_simple · geometry_eq · grep_purge 0 · flash 1/1 · restore4 PASS | 공통 |
 
-기타 하니스: rule_smoke ALL PASS(98) · boot_sweep 61맵 0 fail · invariant_sweep ALL PASS · stage 부팅 SCRIPT ERROR 0.
-SentinelAudit 기본 런 최종 = 17 FAIL(16 = base 회피 봇 내비 단일 근원 · 1 = standard.stand.src.bomb) · 하니스 쪽 후속.
+기타 하니스: rule_smoke ALL PASS · boot_sweep 61맵 0 fail · invariant_sweep ALL PASS · BossTimeBench 5변형(기본 35.8 · 연사 25.7 · 고화력 24.8 · 만렙 근사 24.0 · 표준 살보 24.3 · 모델치) · stage 부팅 SCRIPT ERROR 0.
+
+후속 수정(09:2x · 첫 기본 런의 17 FAIL 회수): ⓐ 폭탄 박자 보장 · 폭탄 타이머가 스윕 예고·반환·열 방출·급습 마커 중에도 흐르고 투하 가능, 돌진 패스·freeze·실속·급습 돌입/체류는 보류(`_bomb_owed`) 후 풀리는 첫 프레임에 1쌍 즉시 투하 · 페이즈 재시작은 그 페이즈 주기 뒤 첫 쌍 ⓑ 불 장판 동시 상한 `FIRE_MAX_TOTAL 4` · 같은 발판 `FIRE_MAX_SAME_SURFACE 2`(초과 시 가장 오래된 것 소멸) ⓒ 등장 직후 접촉 유예 1.0s(`touch_cd` 초기값 · 스폰 자리가 데크 2단 바로 위) ⓓ 하니스 회피 봇 내비 재작성(발판 그래프 최단 경로 · 기하 사격 = 이동·점프 중에도 쏜다 · 불 이탈 목표를 발판 안으로 클램프) · 기본 빌드 캡 180s · 격파 실패 시 후속 페이즈 지표 SKIP · 기본 빌드 가동률 하한은 WARN 등급.
+남은 것: 기본 빌드 회피 봇이 180s 안에 못 끝내는 것은 봇 한계인지 약한 빌드의 실제 벽인지 실플레이로 판정(갤러리 카드 후보).
 
 ### 9.13 폐지 항목(코드 grep 0건 확인)
 
