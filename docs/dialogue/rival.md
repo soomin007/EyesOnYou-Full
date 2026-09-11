@@ -149,8 +149,9 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 #### P1 목표 안내
 - 화자: VEIL
 - 맥락: 인트로 컷씬 2번째 줄. 전멸형이 아니라 목표형(안테나 2기 파괴)임을 안내. 2026-09-11 순차 가동 ·
-  둘 중 켜진 쪽(빔·접시 회전)만 맞는다 · 꺼진 쪽은 덮개가 닫혀 있다
-- 코드: `Stage.gd` `_rival_intro_cutscene`
+  둘 중 켜진 쪽(빔·접시 회전)만 맞는다 · 꺼진 쪽은 **어두운 채로 서 있는 꺼진 장치(retracted · 2026-09-11
+  저녁 덮개 폐지 → 항상 맞거나 항상 안 맞는 둘 중 하나, "닫혀서 못 맞힌다"가 아니라 "꺼져서 없다")**
+- 코드: `RivalBossDirector.gd` `_rival_intro_cutscene`
 - KO:
   > 적은 끝이 없습니다. 다 잡을 생각은 마십시오. 증원은 위층의 관측 안테나가 부릅니다. 불이 켜진 쪽부터 부수십시오.
 - EN:
@@ -158,13 +159,27 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 
 #### P1 지휘 이양 (2026-09-11 신설)
 - 화자: VEIL
-- 맥락: 켜진 안테나 격파 1.4s 뒤 반대쪽 대기 안테나가 켜지는 순간(빔이 자라고 접시가 돌기 시작 · 덮개 걷힘) 자막 3.2s
-- 코드: `Stage.gd` `_p1_activate_dormant`
+- 맥락: 켜진 안테나 격파 1.4s 뒤 반대쪽 대기 안테나가 켜지는 순간(빔이 자라고 접시가 돌기 시작 · 꺼진 장치가
+  떠오르며 점등 · 2026-09-11 저녁 덮개 걷힘 서술 삭제) 자막 3.2s
+- 코드: `RivalBossDirector.gd` `_p1_finish_rise`(구 `_p1_activate_dormant`)
 - KO:
   > 반대쪽 안테나가 켜졌습니다. 저것도 부수십시오.
   > (warm) 반대쪽 안테나가 켜졌어요. 저것도 부숩시다.
 - EN:
   > The antenna on the other side is up. Take that one down too.
+
+#### P1 데크 방전 예고 (2026-09-11 저녁 신설 · D1)
+- 화자: VEIL
+- 맥락: 켜진 안테나가 선 데크에 요원이 처음 접지하는 순간 1회(안테나당). 화면: 켜진 안테나(접시 회전 ·
+  보라 빔 · 마스트) · 데크 윗면을 따라 차오르는 보라 불꽃선 · 마스트 리브 발광 · 요원 · 좌우 증원. 0.7s 뒤
+  데크 전체가 방전(1.1s · 이후 5.5s 주기)한다는 경고. 억압 없는 일반 자막 3.2s
+- 코드: `RivalBossDirector.gd` `_on_discharge_telegraphed`(`_discharge_line_shown`)
+- KO:
+  > 안테나가 전기를 모읍니다. 터지기 전에 그 발판에서 내려오십시오.
+- warm:
+  > 안테나가 전기를 모으고 있어요. 터지기 전에 그 발판에서 내려오십시오.
+- EN:
+  > The antenna is building a charge. Get off that ledge before it fires.
 
 ---
 
@@ -188,25 +203,32 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
   (좌/우는 기억에 따라 "왼쪽"/"오른쪽")
 - EN:
 
-#### P2 목표 안내
+#### P2 목표 안내 (2026-09-11 저녁 교체 · D2)
 - 화자: VEIL
-- 맥락: P2 컷씬(전환 1.35s 뒤, 제어 코어 실스폰 후) 2번째 줄. 제어 코어와 벽 포탑의 전원 관계를 한 번만 설명.
-  2026-09-11 교대 실드 폐지로 "방패는 한쪽뿐입니다" 삭제 · 번역투 명사 종결 교정(검수)
-- 코드: `Stage.gd` `_rival_p2_cutscene`
+- 맥락: P2 컷씬(전환 1.35s 뒤, 제어 코어 실스폰 후) 2번째 줄. 제어 코어·벽 포탑의 전원 관계 + 포탄·장판
+  위협까지 한 번에 설명(교대 실드·재스폰·재밍·접촉 피해는 §10에서 이미 폐지 · 이번엔 격벽도 폐지돼 서술에서
+  같이 빠진다). 화면: 보라빛 방 · 좌우 낮은 발판 위 제어 코어 2 · 바닥 좌우 끝 벽 포탑 2(RivalMortar) ·
+  코어→덕트→포탑 배선 펄스 · 요원
+- 코드: `RivalBossDirector.gd` `_rival_p2_cutscene`
 - KO:
-  > 포탑 전원은 발판 위 저 제어 코어 둘입니다. 끊는 만큼 조용해집니다.
+  > 포탑 전원은 발판 위 저 제어 코어 둘입니다.
+  > 포탄은 코어 옆 발판에 떨어집니다. 코어를 끊으면 그쪽 포탑이 멎습니다.
 - EN:
-  > The turrets draw power from those two control cores on the ledges. Every one you cut makes it quieter.
+  > The turrets draw power from those two control cores on the ledges.
+  > The shells land on the ledge beside each core. Cut a core and its turret stops.
 
-#### P2 승강 격벽 힌트
+#### P2 첫 스윕 경고 (2026-09-11 저녁 신설 · D3 · 구 "P2 승강 격벽 힌트" #8 삭제 대체)
 - 화자: VEIL
-- 맥락: 첫 하층 스윕 사이클에 격벽이 올라올 때 1회. 실물 상호작용 3종(엄폐·발판·탄 차단)
-  고지 · 시각 전용 기둥의 실물화(2026-08-17)와 한 세트. 단어는 화면에 보이는 것의
-  일상어만("격벽·소거" 조어 반려, 사용자 2026-08-17)
-- 코드: `Stage.gd` `_RivalSweep`(`_p2_bulkhead_spoken`)
+- 맥락: 첫 스윕 warn 시작 1회. 격벽은 전면 폐지 · 스윕은 이제 요원이 선 층을 따라와 잔류하는 문양으로
+  바뀌어, 힌트도 "엄폐·발판·탄 차단"이 아니라 "지나간 자리에도 남으니 높이를 바꾸라"로 교체. 화면: 방
+  가장자리 보라 광 · 요원이 선 층의 경계선 2줄 · 좌우 코어 2 · 포탑 2 · 요원(격벽 없음) 자막 3.6s
+- 코드: `RivalSweep.gd` 첫 `sweep_warned` → `host._p2_sweep_spoken`(구 `_p2_bulkhead_spoken` 개명)
 - KO:
-  > 바닥에서 올라온 벽 뒤에 서면 훑고 지나가는 보랏빛을 피합니다. 밟고 올라서도 되고, 총알도 막아 줘요.
+  > 보랏빛이 요원이 선 높이를 훑습니다. 지나간 자리에도 잠깐 남습니다. 다른 높이로 피하십시오.
+- warm:
+  > 보랏빛이 요원이 선 높이를 훑어요. 지나간 자리에도 잠깐 남습니다. 다른 높이로 피하십시오.
 - EN:
+  > The violet sweeps the height you are standing at, and it lingers where it passed. Move to another height.
 
 ---
 
@@ -298,15 +320,37 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 - EN:
   > Bullets land only while the eye shows itself.
 
-#### 2장 전환(추격 · 방을 다시 그린다)
+#### 1장 첫 조준선 (2026-09-11 저녁 신설 · D4)
+- 화자: VEIL
+- 맥락: SOLID 진입 순간 빔1이 요원을 조준하는 첫 순간 1회. 화면: 크게 뜨이는 눈(그림 짜임이 걷히는 중) ·
+  동공에서 요원까지 이어지는 가느다란 보라 선 · 요원 · 바닥의 순찰병 2. 억압 1.4s 컷이라 핵심어를 앞에
+  두고 자막 3.0s
+- 코드: `FalseVeil.gd` 첫 `beam_aimed(0)` → `RivalBossDirector.gd` `_p3_beam_line_shown`
+- KO:
+  > 저 선으로 쏩니다. 선에서 비키십시오.
+- EN:
+  > It fires along that line. Step off the line.
+
+#### 2장 전환(추격 · 방을 다시 그린다) · 2026-09-11 저녁 교체(#15 · D5 · 거짓 발판 폐지)
 - 화자: ?
 - 맥락: 1장 몫(HP 30%) 소진 순간. 눈이 먼 자리로 워프(이전 자리 파문) · 요원과 자리 사이 예고 밴드 1.0s →
-  그려진 벽 2 + 거짓 발판 2가 나타난다. "벽도, 발판도"는 이 직후 실제로 그려지는 것
-- 코드: `Stage.gd` `_on_p3_chapter_changed` (ch 2)
+  눈 앞에 스캔라인 벽 1(앞벽 · 쏴서 찢어야 창이 열린다) + 진짜 발판 1개가 와이어 윤곽만 남는다(거짓 발판은
+  전면 폐지). "벽 하나 세우고, 발판 하나 지우고"는 이 직후 실제로 그려지는 것과 1:1
+- 코드: `RivalBossDirector.gd` `_on_p3_chapter_changed` (ch 2)
 - KO:
-  > 잘 보시네요. 그럼 방을 다시 그리죠. 벽도, 발판도.
+  > 잘 보시네요. 그럼 방을 고치죠. 벽 하나 세우고, 발판 하나 지우고.
 - EN:
-  > Sharp eyes. Then I'll redraw the room. The walls, the floors.
+  > Sharp eyes. Then let me fix the room. One wall up, one floor gone.
+
+#### 2장 첫 앞벽 (2026-09-11 저녁 신설 · D6)
+- 화자: VEIL
+- 맥락: 2장 진입 뒤 자리마다 생기는 앞벽이 처음 세워진 직후 1회. 화면: 보라 스캔라인 벽(높이 120~150) ·
+  그 뒤 110px에 받침선 위의 옅은 눈 · 요원. 억압 컷이라 핵심어 앞 · 자막 3.0s
+- 코드: `RivalBossDirector.gd` `_p3_draw_region` 앞벽 생성 직후 `_p3_front_wall_line_shown`
+- KO:
+  > 벽을 쏘십시오. 눈은 그 뒤에 있습니다.
+- EN:
+  > Shoot the wall. The eye is behind it.
 
 #### 3장 전환(대면 · 그릴 방이 없다)
 - 화자: ?
@@ -318,15 +362,16 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 - EN:
   > ...Nothing left to draw. Then we finish it in this room, as it is.
 
-#### 지각 보조 · 거짓 발판 표시(1회)
+#### 지각 보조 · 지워진 발판 표시(1회) · 2026-09-11 저녁 교체(#17 · D7 · 거짓 발판 폐지 → 발판 지우기)
 - 화자: VEIL
-- 맥락: 신뢰 warm/thaw 밴드 · 요원 320px 안의 거짓 발판에 내 VEIL이 시안 취소선을 처음 그을 때 1회만.
-  이후 표시는 취소선(시각)만. cold는 표시 없음(tell = 보라 짜임·슬립은 전원 상시)
-- 코드: `Stage.gd` `_veil_assist_tick`
+- 맥락: 신뢰 warm/thaw 밴드 · 요원 320px 안의 지워진(콜리전 해제) 발판에 내 VEIL이 시안 취소선을 처음
+  그을 때 1회만. 이후 표시는 취소선(시각)만. 화면: 와이어 윤곽만 남은 발판 · 그 위 시안 취소선 · 요원.
+  cold는 표시 없음. 억압 컷 · 자막 2.6s
+- 코드: `RivalBossDirector.gd` `_veil_assist_tick` → `_p3_erased.mark_by_veil()`(`_p3_assist_spoken`)
 - KO:
-  > 저 발판, 눈이 그린 겁니다. 표시해 둡니다.
+  > 저 발판, 지워졌습니다. 밟으면 빠집니다.
 - EN:
-  > That floor was drawn by the eye. Marking it.
+  > That floor is gone. Step on it and you fall through.
 
 #### 캠핑 경고(1회)
 - 화자: VEIL
