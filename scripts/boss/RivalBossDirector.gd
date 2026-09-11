@@ -32,9 +32,10 @@ var _p1_side: int = 0
 var _p2_first_side_attempt: int = -1   # 이번 시도에서 먼저 부순 P2 노드(0=좌 1=우) · 격파 시 영속 승격
 # P3 후반 낙하 잔해(final_boss_rework §6-1).
 var _p3_debris_nodes: Array = []
-var _p2_turrets: Array = []          # P2 벽 포탑 [좌하, 우하] · 같은 인덱스 제어 코어가 전원을 댄다
+var _p2_turrets: Array = []          # P2 벽 포탄 포탑 [좌하, 우하] · 같은 인덱스 제어 코어가 전원을 댄다
 var _p2_links: Array = []            # 기둥→포탑 전원 케이블 시각(RivalPowerLink)
-var _p2_bulkhead_spoken: bool = false   # 승강 격벽 쓰임 힌트 1회(RivalSweep이 세팅)
+var _p2_sweep_spoken: bool = false   # 첫 스윕 경고 1회(RivalSweep이 세팅)
+var _p2_sweep: RivalSweep = null     # P2 스윕 · 코어 격파 시 대기 시간 단축
 var _p1_discharges: Array = []       # 켜진 안테나마다 1기(RivalDeckDischarge · Stage 자식)
 var _rival_bar_layer: CanvasLayer = null   # P1·P2 페이즈 목표 바(노드 합산 HP)
 const RIVAL_P1_NODE_HP: int = 8      # P1 관측 안테나 방출부 · 기본값. 레벨 스케일은 아래 변수.
@@ -55,6 +56,11 @@ const P1_DECK_DRONE_MIN: int = 1        # 살아 있는 드론이 이 수보다 
 var _p1_dormant: Node = null                  # 가동 전 안테나(이양 대상)
 var _p1_dormant_ant: RivalAntenna = null
 var _discharge_line_shown: bool = false       # 첫 데크 방전 예고 VEIL 경고 1회
+# P2 포탄 포탑(RivalMortar) · 조준 대상 = 제어 코어가 선 중층 측면 발판(MapData "rival_boss").
+# 맵 발판이 바뀌면 여기 두 값도 같이 고쳐야 한다(유일한 좌표 리터럴).
+const P2_CORE_PLAT_W: float = 230.0     # 코어 발판 폭 · 불 폭 150보다 80px 넓다
+const P2_CORE_SURFACE_Y: float = 1040.0 # 코어 발판 윗면(중심 1052 − 두께 절반 12)
+const P2_MORTAR_ENABLE: float = 1.4     # 가동 유예 · 컷씬(1.35 · 세계 정지)이 끝나는 순간 첫 마크
 const P1_TRICKLE_CAP: int = 5        # P1 동시 잡몹 상한 · 몰살 클러스터가 아니라 흐름 압박
 const _P1_TYPES: Array = [0, 3, 2, 0, 4, 2, 3, 0]   # patrol·bomber·drone 회전(드론=수평 관통 사선 밖)
 
@@ -397,57 +403,52 @@ func _start_rival_p2() -> void:
 	host.add_child(_rival_cast)
 	var tw := _rival_cast.create_tween()
 	tw.tween_property(_rival_cast, "color", Color(0.50, 0.43, 0.60), 1.4)
-	# 벽 포탑 2기 · 하층 좌우(지상 접근로 사선). 중층 포탑 2기(y 1002)는 폐지(2026-09-10): 제어 코어
-	# (y 1010)와 같은 높이에서 코어 발판을 훑는 사선이라 "코어 옆에 서는 순간 맞는" 배치였다(사용자
-	# "같은 높이에 포탑까지 · 짜증"). 인덱스 규약: [좌하, 우하] · 노드 side 0(좌) 격파 = 0 정지, side 1 = 1.
+	# 벽 포탄 포탑 2기 · 하층 좌우. 지면 수평 사선(구 BulletTrap)은 폐지(2026-09-11 3차 리워크):
+	# 점프 한 번이면 공짜로 통과하고, 정작 코어가 선 발판에는 아무 비용도 매기지 못했다. 포탄은
+	# 코어 옆 발판 위에 떨어져 "코어 옆자리"를 값있게 만든다(§11.5 P2 삼지선다).
+	# 인덱스 규약: [좌하, 우하] · 노드 side 0(좌) 격파 = 0 정지, side 1 = 1.
 	var turret_cfgs: Array = [
-		{"x": 110.0,  "y": 1182.0, "dir": "right", "phase": 0.0},
-		{"x": 2290.0, "y": 1182.0, "dir": "left",  "phase": 1.3},
+		{"x": 110.0,  "y": 1182.0, "dir": "right", "plat": 350.0,  "phase": 0.0},
+		{"x": 2290.0, "y": 1182.0, "dir": "left",  "plat": 2050.0, "phase": 1.3},
 	]
 	_p2_turrets.clear()
 	for entry in turret_cfgs:
 		var d: Dictionary = entry
-		var trap := BulletTrap.new()
-		trap.position = Vector2(float(d.get("x", 0.0)), float(d.get("y", 0.0)))
-		trap.damage = 1
-		trap.burst = 3
-		host.add_child(trap)
-		trap.setup(host._dir_from_str(str(d.get("dir", "left"))), 2.6, float(d.get("phase", 0.0)), 0.7, "periodic", "")
-		_rival_p2_props.append(trap)
-		_p2_turrets.append(trap)
-	host._traps_present = true
-	# 온보딩 유예(사용자 2026-08-17 "어두워지고 뿅뿅대서 설명 대사를 읽을 수 없다") ·
-	# 포탑은 5.5s 뒤 가동. 대사 읽기는 이제 컷씬(1.35s 개시, pause 동안 이 타이머도 정지)이
-	# 담당하므로 이 유예는 소등·노드 시각 온보딩 전담 · 컷씬 종료 뒤 ~4.15s.
+		var mortar := RivalMortar.new()
+		mortar.position = Vector2(float(d.get("x", 0.0)), float(d.get("y", 0.0)))
+		mortar.damage = 1
+		host.add_child(mortar)
+		var pcx: float = float(d.get("plat", 350.0))
+		mortar.setup(host._dir_from_str(str(d.get("dir", "left"))),
+			pcx - P2_CORE_PLAT_W * 0.5, pcx + P2_CORE_PLAT_W * 0.5,
+			P2_CORE_SURFACE_Y, float(d.get("phase", 0.0)))
+		_rival_p2_props.append(mortar)
+		_p2_turrets.append(mortar)
+	# 가동 유예 1.4s · 컷씬(1.35s 개시 · pause 동안 이 타이머도 정지)이 끝나는 순간 첫 마크가 선다.
+	# 유예 5.5s였던 사유("어두워지고 뿅뿅대서 설명 대사를 읽을 수 없다", 2026-08-17)는 컷씬이 해소했고,
+	# 5.5s를 두면 최속 빌드가 첫 착탄(3.2s) 전에 코어를 부숴 패턴을 한 번도 못 본다.
 	for t2 in _p2_turrets:
 		(t2 as Node).set_process(false)
-	get_tree().create_timer(5.5, false).timeout.connect(_p2_enable_turrets)
-	# 위장 함정 1개 · 지상 중앙 우측 접근로의 거짓 바닥(§4 문법 재사용, 맵당 1개 준수).
-	if not GameState.story_mode:
-		var parts: Array = host._spawn_disguised_spike(1450.0, 1214.0, 110.0, 2)
-		for p in parts:
-			if p != null:
-				_rival_p2_props.append(p)
+	get_tree().create_timer(P2_MORTAR_ENABLE, false).timeout.connect(_p2_enable_turrets)
 	# 제어 노드(제어 코어)는 즉시 놓지 않는다 · 소등과 동시에 그냥 생겨 "뜬금없다"는 반려
 	# (사용자 2026-08-14). 스폰 텔레그래프 1.1s → 등장 스냅(SFX) 순서로 도착을 예고한다.
 	# 위치 = 중층 측면 발판 위(복층 동선 강제).
 	for cfg in [{"x": 350.0}, {"x": 2050.0}]:
 		host._new_wave_telegraph(1.1, Vector2(float((cfg as Dictionary).get("x", 1200.0)), 1010.0))
 	get_tree().create_timer(1.1, false).timeout.connect(_p2_spawn_nodes)
-	# 스윕 + 이동 격벽 · 바이올렛 소거 벽이 방을 훑고, 세이프존(격벽)이 매 사이클 옮겨 다닌다
-	# (§7.2 "격벽 이동·안전지대가 옮겨 다님"의 구현).
+	# 스윕 · 보라빛 벽이 요원이 선 높이를 훑고, 지나간 자리에 잠깐 남는다. 승강 격벽 4기는 폐지
+	# (2026-09-11 · 사용자 "대시로 피하면 그만이라 격벽의 필요를 못 느낀다") · 답은 높이를 옮기는 것 하나.
 	var sweep := RivalSweep.new()
-	sweep.host = self   # 첫 격벽 상승 힌트 1회(_p2_bulkhead_spoken)
+	sweep.host = self    # 첫 스윕 경고 1회(_p2_sweep_spoken)
 	sweep.stage = host   # Stage · VEIL 자막(_show_veil_subtitle)
 	# 다회차 기억 변주 · P2 스윕 · 첫 스윕이 "지난 격파에서 먼저 부순 쪽"에서 들어온다
-	# (그 쪽을 기억하고 먼저 손봤다는 대사와 기계적으로 일치). cycle 시드는 격벽 조합·층
-	# 교대의 시작점을 회차마다 옮긴다. 속도·주기·예고 시간은 불변.
+	# (그 쪽을 기억하고 먼저 손봤다는 대사와 기계적으로 일치). 속도·주기·예고 시간은 불변.
 	if GameState.rival_kills >= 1:
-		# from_left는 매 사이클 rise에서 반전된 뒤 스윕 · 첫 스윕을 좌측발로 만들려면 초기 false.
+		# from_left는 매 경고 시작에서 반전된 뒤 스윕 · 첫 스윕을 좌측발로 만들려면 초기 false.
 		sweep.from_left = GameState.rival_boss_first_side != 0
-		sweep.cycle = GameState.rival_kills % 4
 	host.add_child(sweep)
-	sweep.t = -2.0      # 온보딩 유예 · 첫 격벽 상승을 4.6s로 늦춰 안내 대사를 읽게
+	sweep.t = RivalSweep.SWEEP_REST - 4.6   # 온보딩 유예 · 첫 경고를 P2+4.6s로 늦춰 안내 대사를 읽게
+	_p2_sweep = sweep
 	_rival_p2_props.append(sweep)
 
 # P2 제어 코어 2기 실스폰(텔레그래프 1.1s 뒤) · 중층 측면 발판. 코어는 켜져 있으면 항상 맞는다:
@@ -495,10 +496,10 @@ func _p2_spawn_nodes() -> void:
 			# 경유점: 노드 소켓 → 수직 강하 → 바닥 덕트(사선 아래) → 포탑 뒤 벽면 수직 런
 			# (배선 리워크 2026-09-03 · 사선 높이의 대각 케이블 폐지, 사유는 클래스 주석).
 			var npos: Vector2 = (node as Node2D).global_position
-			var trap_n: BulletTrap = _p2_turrets[side] as BulletTrap
+			var trap_n: RivalMortar = _p2_turrets[side] as RivalMortar
 			var tpos: Vector2 = trap_n.global_position
-			var wall_x: float = tpos.x - trap_n.direction.x * 18.0   # 장착면 쪽(총구 반대)
-			var duct_y: float = 1210.0                               # 지면 살짝 위 · 하단 사선(1182) 아래
+			var wall_x: float = tpos.x - trap_n.direction.x * 18.0   # 장착면 쪽(포구 반대)
+			var duct_y: float = 1210.0                               # 지면 살짝 위 · 포탑(1182) 아래
 			link.pts = PackedVector2Array([
 				npos + Vector2(0.0, 24.0),
 				Vector2(npos.x, duct_y),
@@ -513,7 +514,7 @@ func _p2_spawn_nodes() -> void:
 		side += 1
 	host._enemies_remaining += 2
 
-# P2 온보딩 유예 해제 · 노드 격파로 이미 꺼진 포탑(powered_off)은 되살리지 않는다.
+# P2 포탄 포탑 가동 · 컷씬이 끝난 직후 호출된다. 노드 격파로 이미 꺼진 포탑(powered_off)은 되살리지 않는다.
 func _p2_enable_turrets() -> void:
 	if _rival_phase != 1 or host.goal_reached or not is_inside_tree():
 		return
@@ -536,20 +537,24 @@ func _rival_p2_cutscene() -> void:
 		first = "지난번에는 %s 회선부터 끊으셨죠. 배선은 바꿔 뒀습니다." % side_word
 	else:
 		first = "병사들이 아깝네요. 그럼, 방하고 싸워 보시죠."
-	# 케이블 시각과 짝 · 장치의 기능(포탑 전원)을 한 번만 말로 짚는다. 단어는 실물(제어 코어)과 일치.
+	# 케이블 시각과 짝 · 장치의 기능(포탑 전원)과 위협(코어 옆 발판에 떨어지는 포탄)을 한 번에 짚는다.
+	# 단어는 실물(제어 코어 · 발판 · 포탄)과 일치 · 컷씬이 끝나는 즉시 첫 마크가 선다.
 	host._play_story_dialogue([
 		{"who": "rival", "text": first},
-		{"who": "veil", "text": "포탑 전원은 발판 위 저 제어 코어 둘입니다.\n끊는 만큼 조용해집니다."},
+		{"who": "veil", "text": "포탑 전원은 발판 위 저 제어 코어 둘입니다.\n포탄은 코어 옆 발판에 떨어집니다. 코어를 끊으면 그쪽 포탑이 멎습니다."},
 	])
 
 # P2 제어 코어 격파 → 그 코어가 전원을 대던 같은 쪽 벽 포탑이 죽는다 · 파괴의 보상 즉시 체감.
 # 같은 자리 재접속 재스폰(2026-08-19 길이 공사)은 폐지(2026-09-10 · "하나 없앤 자리에 다시 생기는 전개가
-# 납득이 안 된다") · 길이는 덮개 창이 댄다.
+# 납득이 안 된다"). 대신 남은 위협이 조여 온다: 스윕 대기가 2.0 → 1.4s로 줄어 사이클이 6.1 → 5.5s가 된다
+# (먼저 끊은 쪽의 결정에 결과가 따라붙는다 · §11.4).
 func _on_p2_node_down(_pos: Vector2, side: int) -> void:
 	# 다회차 기억 · 이번 시도에서 먼저 부순 쪽(최초 1회만). 격파 확정 시 영속 승격 ·
 	# 실패한 시도는 기억되지 않는다(라이벌이 기억하는 건 자기가 진 판).
 	if _p2_first_side_attempt < 0:
 		_p2_first_side_attempt = side
+	if _p2_sweep != null and is_instance_valid(_p2_sweep):
+		_p2_sweep.rest_dur = RivalSweep.SWEEP_REST_FAST
 	if side < _p2_links.size():
 		var link = _p2_links[side]
 		if link != null and is_instance_valid(link):
@@ -617,6 +622,9 @@ func _start_fake_clear() -> void:
 		if is_instance_valid(p):
 			(p as Node).queue_free()
 	_rival_p2_props.clear()
+	_p2_turrets.clear()
+	_p2_links.clear()
+	_p2_sweep = null
 	if _rival_bar_layer != null and is_instance_valid(_rival_bar_layer):
 		_rival_bar_layer.queue_free()
 		_rival_bar_layer = null

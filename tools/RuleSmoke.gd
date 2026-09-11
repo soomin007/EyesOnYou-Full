@@ -23,7 +23,9 @@ extends Node
 #      꺼진 장치(탄 통과 · 튕김 소리 없음 · 재밍 그늘 없음) · 데크 방전(접지하면 즉시 예고 0.7 → 방전 1.1 ·
 #      판정 = 그린 영역 300×300) · 드론 보장(살아 있는 드론 0이면 다음 증원 강제) · 켜진 기 격파 → 예고 1.4 +
 #      상승 0.8 뒤 반대쪽 가동(P1 유지) · 전파괴 → P2 = 제어 코어 2기(항상 맞음 · 재밍 그늘 없음) ·
-#      벽 포탑 2기(중층 폐지) · 코어 접촉 피해 0 · 코어 격파 = 재스폰 없음 + 같은 쪽 포탑 정지
+#      벽 포탄 포탑 2기(지면 사선·격벽 폐지) · 포탄 마크는 코어 발판 양끝 75px 안 · 불이 발판을 덮지 못해
+#      틈 80px 보장 · 스윕은 경고 시작 시점 요원이 선 높이를 훑고(전연·잔류 320·0.45s 뒤 두 번째 벽) 패스당
+#      피격 1 · 코어 접촉 피해 0 · 코어 격파 = 재스폰 없음 + 같은 쪽 포탑 정지 + 스윕 대기 단축
 #   ⑪ 타이틀 pause 안전망(09-10): pause·time_scale이 넘어온 상태로 타이틀 진입 → _ready가 복원 ·
 #      버튼 can_process · 뒤늦게 pause가 걸려도 타이틀 버튼은 can_process(PROCESS_MODE_ALWAYS)
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
@@ -204,14 +206,121 @@ func _rival_p1p2_case() -> void:
 	var p2: Array = _rival_nodes_now()
 	_check("P2 제어 코어 2기", p2.size() == 2, "n=%d" % p2.size())
 	var turrets: Array = rd.get("_p2_turrets")
-	_check("P2 벽 포탑 2기(중층 폐지)", turrets.size() == 2, "n=%d" % turrets.size())
+	var mortars_ok: bool = turrets.size() == 2
+	for t3 in turrets:
+		if not (t3 is RivalMortar):
+			mortars_ok = false
+	_check("P2 벽 포탄 포탑 2기(구 지면 포탑 교체)", mortars_ok, "n=%d" % turrets.size())
 	var stripped: bool = not p2.is_empty()
 	for n in p2:
 		var nn := n as Node
 		if nn.has_meta("fs_dir") or nn.has_meta("retracted") or nn.is_in_group("jammer") \
-				or nn.get_node_or_null("JamField") != null or int(nn.get("collision_layer")) != 4:
+				or nn.get_node_or_null("JamField") != null or int(nn.get("collision_layer")) != 4 \
+				or nn.get("dome_cap") != null:
 			stripped = false
-	_check("P2 코어 · 교대 실드·재밍 그늘 없음 · 항상 맞음", stripped)
+	_check("P2 코어 · 교대 실드·재밍 그늘·덮개 없음 · 항상 맞음", stripped)
+	# 포탄 · 요원이 코어 발판에 서면 그 자리를 노리고, 불은 발판을 다 덮지 못한다(틈 80px).
+	if mortars_ok:
+		var mt: RivalMortar = turrets[0] as RivalMortar
+		(turrets[1] as Node).set_process(false)   # 반대쪽은 멎춰 둔다(불 출처 혼선 방지)
+		var rng: Vector2 = mt.aim_clamp_range()
+		_check("포탄 조준 클램프 = 코어 발판 양끝 75px 안",
+			is_equal_approx(rng.x, 310.0) and is_equal_approx(rng.y, 390.0), "rng=%s" % str(rng))
+		_check("불 폭이 코어 발판보다 80px 좁다(설 자리 보장)",
+			RivalBossDirector.P2_CORE_PLAT_W - FirePatch.W >= 80.0,
+			"plat=%.0f fire=%.0f" % [RivalBossDirector.P2_CORE_PLAT_W, FirePatch.W])
+		var marks: Array = []
+		var fired: Array = [0]
+		var patches: Array = [0]
+		mt.shell_marked.connect(func(mx: float) -> void: marks.append(mx))
+		mt.shell_fired.connect(func() -> void: fired[0] += 1)
+		mt.patch_ignited.connect(func(_pos: Vector2) -> void: patches[0] += 1)
+		p.set("clear_protect", true)
+		p.global_position = Vector2(420.0, 1040.0)   # 좌 코어 발판 · 중앙에서 우측으로 치우친 자리
+		p.velocity = Vector2.ZERO
+		mt.set_process(true)
+		mt.set("_tele_t", -1.0)
+		mt.set("_t", RivalMortar.MORTAR_PERIOD - 0.02)
+		await get_tree().create_timer(0.2).timeout
+		_check("코어 발판의 요원을 향해 착탄 마크", marks.size() >= 1, "n=%d" % marks.size())
+		var mark0: float = -1.0
+		if marks.size() >= 1:
+			mark0 = float(marks[0])
+			_check("마크 x = 요원 자리(클램프 적용 · 발판 밖으로 안 나간다)",
+				is_equal_approx(mark0, rng.y), "x=%.1f" % mark0)
+		await get_tree().create_timer(2.3).timeout
+		_check("마크 0.7s 뒤 발사", fired[0] >= 1, "n=%d" % fired[0])
+		var fps: Array = get_tree().get_nodes_in_group("fire_patch")
+		_check("착탄 자리에 불 · 계측 시그널 동행", fps.size() >= 1 and patches[0] >= 1,
+			"n=%d sig=%d" % [fps.size(), patches[0]])
+		if fps.size() >= 1:
+			var fp0: Node2D = fps[0] as Node2D
+			_check("불이 발판 윗면에 깔린다(착탄 원 중심이 아니라 1040)",
+				is_equal_approx(float(fp0.get("surface_y")), 1040.0), "y=%.1f" % float(fp0.get("surface_y")))
+			# 발판(235~465)에서 불이 닿지 않는 폭 · 여기 서면 안 탄다는 보장(합이 80 이상).
+			var gap_l: float = maxf(0.0, (fp0.global_position.x - FirePatch.W * 0.5) - 235.0)
+			var gap_r: float = maxf(0.0, 465.0 - (fp0.global_position.x + FirePatch.W * 0.5))
+			# 불이 발판 안에 다 들어오면 합은 정확히 80(230 − 150) · 가장자리로 삐져나가면 더 커진다.
+			# 부동소수 오차만 허용하고 79.5 밑은 FAIL.
+			_check("발판에 불이 닿지 않는 폭 ≥ 80(설 자리 실측)", gap_l + gap_r >= 79.5,
+				"x=%.1f gap=%.1f+%.1f" % [fp0.global_position.x, gap_l, gap_r])
+			_check("착탄이 마크와 같은 자리(오차 ≤ 8px)",
+				mark0 >= 0.0 and absf(fp0.global_position.x - mark0) <= 8.0,
+				"mark=%.1f hit=%.1f" % [mark0, fp0.global_position.x])
+		(turrets[0] as Node).set_process(false)
+	# 스윕 · 훑는 높이는 경고 순간 요원이 선 층 · 전연/잔류/두 번째 벽 합산 패스당 피격 1.
+	var sw: RivalSweep = get_tree().get_first_node_in_group("rival_sweep") as RivalSweep
+	_check("P2 스윕 1기 · 승강 벽 없음(실물 자식 0)", sw != null and sw.get_child_count() == 0)
+	if sw != null:
+		sw.set_physics_process(false)
+		var bands: Array = []
+		sw.sweep_warned.connect(func(low: bool) -> void: bands.append(low))
+		p.global_position = Vector2(1200.0, 1040.0)
+		sw.call("_begin_warn")
+		p.global_position = Vector2(1200.0, 1220.0)
+		sw.call("_begin_warn")
+		_check("훑는 높이 = 경고 순간 요원 층(발판 → 위 / 지면 → 아래)",
+			bands.size() == 2 and not bool(bands[0]) and bool(bands[1]), "bands=%s" % str(bands))
+		var kinds: Array = []
+		sw.sweep_hit.connect(func(k: String) -> void: kinds.append(k))
+		GameState.player_hp = GameState.effective_max_hp()
+		p.set("clear_protect", false)
+		p.set("invuln", 0.0)
+		sw.low_band = true
+		sw.from_left = true
+		sw.phase = "sweep"
+		sw.set("_second_t", -1.0)
+		sw.set("_second_x", NAN)
+		p.global_position = Vector2(1200.0, 1200.0)
+		sw.wall_x = 1200.0
+		sw.set("_hit_done", false)
+		var hp_s: int = GameState.player_hp
+		sw.call("_check_player")
+		_check("스윕 전연 판정 1", kinds.size() == 1 and str(kinds[0]) == "edge" \
+			and GameState.player_hp == hp_s - 1, "kinds=%s hp=%d→%d" % [str(kinds), hp_s, GameState.player_hp])
+		p.set("invuln", 0.0)
+		sw.wall_x = 1400.0                     # 전연이 200px 지나간 자리 = 잔류(320) 안
+		sw.set("_hit_done", false)
+		sw.call("_check_player")
+		_check("지나간 자리도 잠깐 판정(잔류 320)", kinds.size() == 2 and str(kinds[1]) == "trail", "kinds=%s" % str(kinds))
+		p.set("invuln", 0.0)
+		sw.wall_x = 2000.0                     # 잔류 밖
+		sw.set("_second_x", 1200.0)
+		sw.set("_hit_done", false)
+		sw.call("_check_player")
+		_check("0.45s 뒤 두 번째 벽 판정", kinds.size() == 3 and str(kinds[2]) == "second", "kinds=%s" % str(kinds))
+		p.set("invuln", 0.0)
+		sw.wall_x = 1200.0
+		sw.set("_second_x", NAN)
+		sw.call("_check_player")               # _hit_done 유지 = 같은 패스
+		_check("패스당 피격 1(전연·잔류·두 번째 합산)", kinds.size() == 3, "kinds=%s" % str(kinds))
+		p.global_position = Vector2(1200.0, 1040.0)   # 다른 층
+		sw.set("_hit_done", false)
+		sw.call("_check_player")
+		_check("다른 높이로 옮기면 안전", kinds.size() == 3, "kinds=%s" % str(kinds))
+		var tr: Rect2 = sw.get_trail_rect()
+		_check("잔류 폭 = 판정 폭(TRAIL_LEN)", is_equal_approx(tr.size.x, RivalSweep.TRAIL_LEN), "w=%.1f" % tr.size.x)
+		_check("코어 격파 전 스윕 대기 2.0", is_equal_approx(sw.rest_dur, RivalSweep.SWEEP_REST), "rest=%.2f" % sw.rest_dur)
 	if p2.size() == 2:
 		var core0: Node = p2[0]
 		var hp_p: int = GameState.player_hp
@@ -225,6 +334,9 @@ func _rival_p1p2_case() -> void:
 		var alive: int = _rival_nodes_now().size()
 		_check("코어 격파 뒤 재접속 재스폰 없음(잔여 1)", alive == 1, "alive=%d" % alive)
 		_check("같은 쪽 포탑 정지(powered_off)", (turrets[0] as Node).has_meta("powered_off"))
+		if sw != null and is_instance_valid(sw):
+			_check("코어 격파 → 스윕 대기 1.4로 단축", is_equal_approx(sw.rest_dur, RivalSweep.SWEEP_REST_FAST),
+				"rest=%.2f" % sw.rest_dur)
 	get_tree().paused = false
 	GameState.restrict_combat_input = false
 	Engine.time_scale = 1.0
