@@ -118,14 +118,14 @@ func _init_rival_boss() -> void:
 		ant.position = (e as Node2D).global_position + Vector2(0.0, 30.0)
 		ant.powered = is_active
 		host.add_child(ant)
-		e.connect("killed", func(_pos: Vector2) -> void:
-			if is_instance_valid(ant):
-				ant.collapse())
+		# killed = Bullet → Enemy.take_damage(물리 콜백) 경유라 전부 CONNECT_DEFERRED.
+		# 람다가 아니라 이름 있는 메서드로 거는 이유: 여러 줄 람다 뒤에 연결 플래그를 붙일 수 없다.
+		e.connect("killed", _on_p1_antenna_killed.bind(ant), CONNECT_DEFERRED)
 		if is_active:
 			(e as CollisionObject2D).collision_layer = 4   # 켜진 기 = 항상 맞는다(덮개 폐지)
 			_p1_attach_pip(e, ant)
 			_p1_add_discharge(e, i)
-			e.connect("killed", func(_pos: Vector2) -> void: _p1_transfer_command())
+			e.connect("killed", _on_p1_active_killed, CONNECT_DEFERRED)
 		else:
 			_p1_dormant = e
 			_p1_dormant_ant = ant
@@ -140,6 +140,19 @@ func _init_rival_boss() -> void:
 	# 두 줄을 읽게 한다. 증원 타이머(2.6s)는 pause 동안 멈추므로 첫 투입은 컷씬 종료 ~1.6s 뒤.
 	get_tree().create_timer(2.6, false).timeout.connect(_p1_grace_end)
 	get_tree().create_timer(1.0, false).timeout.connect(_rival_intro_cutscene)
+
+# 방출부가 무너지면 그 위의 안테나 타워도 무너진다(연출 노드·트윈이라 물리 틱 밖에서 돈다).
+# bind 인자를 Variant로 받는 이유: deferred 호출은 한 프레임 뒤에 풀리고, 그 사이 스테이지가
+# 정리되면 이미 해제된 객체가 들어온다. 타입 있는 매개변수면 그 시점에 "Trying to cast a freed
+# object"로 터지므로, Variant로 받아 is_instance_valid로 먼저 걸러낸다.
+func _on_p1_antenna_killed(_pos: Vector2, ant: Variant) -> void:
+	if ant == null or not is_instance_valid(ant):
+		return
+	(ant as RivalAntenna).collapse()
+
+# 켜진 기 격파 → 지휘 이양(예고 노드 추가 + 타이머 · 동기 스폰 금지 경로라 deferred).
+func _on_p1_active_killed(_pos: Vector2) -> void:
+	_p1_transfer_command()
 
 # 목표물 미니 HP 바 + 안테나 흔들림 콜백(타격감).
 func _p1_attach_pip(e: Node, ant: RivalAntenna) -> void:
@@ -169,11 +182,16 @@ func _p1_add_discharge(e: Node, side: int) -> void:
 	host.add_child(disch)
 	disch.discharge_telegraphed.connect(_on_discharge_telegraphed)
 	_p1_discharges.append(disch)
-	e.connect("killed", func(_pos: Vector2) -> void:
-		if is_instance_valid(disch):
-			disch.stop()
-			_p1_discharges.erase(disch)
-			disch.queue_free())
+	e.connect("killed", _on_p1_discharge_owner_killed.bind(disch), CONNECT_DEFERRED)
+
+# 안테나가 무너지면 그 데크 방전도 멎고 사라진다(queue_free 경로라 물리 틱 밖에서).
+func _on_p1_discharge_owner_killed(_pos: Vector2, disch: Variant) -> void:
+	if disch == null or not is_instance_valid(disch):
+		return
+	var d: RivalDeckDischarge = disch as RivalDeckDischarge
+	d.stop()
+	_p1_discharges.erase(d)
+	d.queue_free()
 
 func _p1_stop_discharges() -> void:
 	for d in _p1_discharges:
@@ -259,13 +277,18 @@ func _p1_trickle_tick() -> void:
 		if is_instance_valid(e) and not (e as Node).is_queued_for_deletion() \
 				and not (e as Node).has_meta("rival_node"):
 			alive += 1
-	if alive >= P1_TRICKLE_CAP:
-		return
 	# 드론 보장(§11.8) · 데크 위까지 닿는 잡몹은 드론뿐이다(지상 3종은 계단·데크를 못 올라온다).
 	# 살아 있는 드론이 없으면 회전 순서를 건너뛰고 이번 투입을 드론으로 바꾼다 = 데크에서 쏘는 동안
 	# 반드시 폭탄 2연 투하를 한 번은 받는다. 회전 인덱스는 건드리지 않는다(다음 차례가 밀리지 않게).
+	# 보장은 동시 상한보다 앞에 온다(2026-09-11 검토): 지상 3종은 계단을 못 올라와 죽지도 않으므로
+	# 데크에서 쏘는 동안 상한 5에 눌러앉기 쉽고, 상한 return이 먼저 오면 "데크에 닿는 유일한 잡몹"
+	# 보장이 통째로 건너뛰어진다(실측: 드론 가동률 0.87인데 폭탄 피해 출처 0). 보장 투입 1기까지만
+	# 상한을 넘으므로 동시 수는 상한 + 1에서 멈춘다.
+	var force_drone: bool = _p1_alive_drones() < P1_DECK_DRONE_MIN
+	if alive >= P1_TRICKLE_CAP and not force_drone:
+		return
 	var kind: int = -1
-	if _p1_alive_drones() < P1_DECK_DRONE_MIN:
+	if force_drone:
 		kind = 2
 		emit_signal("p1_drone_forced")
 	else:
@@ -482,9 +505,8 @@ func _p2_spawn_nodes() -> void:
 		sock.position = (node as Node2D).global_position + Vector2(0.0, 30.0)
 		host.add_child(sock)
 		_rival_p2_props.append(sock)
-		node.connect("killed", func(_pos: Vector2) -> void:
-			if is_instance_valid(sock):
-				sock.collapse())
+		# killed = 물리 콜백 경유 · 전부 CONNECT_DEFERRED(연출 붕괴 · 트윈 · 타이머).
+		node.connect("killed", _on_p2_socket_killed.bind(sock), CONNECT_DEFERRED)
 		# 피격 피드백 · 미니 HP 바 + 소켓 흔들림(타격감 · P1과 동형).
 		var pip2 := RivalNodeHpPip.new()
 		pip2.target = node
@@ -494,7 +516,7 @@ func _p2_spawn_nodes() -> void:
 		_rival_p2_props.append(pip2)
 		# "부술 이유"를 눈에 보이게(사용자 2026-08-14) · 노드가 같은 쪽 벽 포탑(상하 2기)에
 		# 전원을 댄다. 케이블 시각 + 격파 시 그쪽 포탑 정지(_on_p2_node_down).
-		node.killed.connect(_on_p2_node_down.bind(side))
+		node.killed.connect(_on_p2_node_down.bind(side), CONNECT_DEFERRED)
 		if side < _p2_turrets.size() and _p2_turrets[side] is Node2D:
 			var link := RivalPowerLink.new()
 			# 경유점: 노드 소켓 → 수직 강하 → 바닥 덕트(사선 아래) → 포탑 뒤 벽면 수직 런
@@ -517,6 +539,12 @@ func _p2_spawn_nodes() -> void:
 			_p2_links.append(null)
 		side += 1
 	host._enemies_remaining += 2
+
+# 제어 코어가 무너지면 그 소켓도 주저앉는다(연출 · 물리 틱 밖).
+func _on_p2_socket_killed(_pos: Vector2, sock: Variant) -> void:
+	if sock == null or not is_instance_valid(sock):
+		return
+	(sock as RivalCoreSocket).collapse()
 
 # P2 포탄 포탑 가동 · 컷씬이 끝난 직후 호출된다. 노드 격파로 이미 꺼진 포탑(powered_off)은 되살리지 않는다.
 func _p2_enable_turrets() -> void:
@@ -567,7 +595,13 @@ func _on_p2_node_down(_pos: Vector2, side: int) -> void:
 		var trap = _p2_turrets[side]
 		if trap != null and is_instance_valid(trap):
 			(trap as Node).set_meta("powered_off", true)   # 온보딩 유예 해제 타이머가 되살리지 않게
-			(trap as Node).set_process(false)   # 주기 진행이 _process 구동 · 정지 = 발사 중단
+			# stop() = 진행 중이던 착탄 마크를 지우고 멎는다. set_process(false)만 걸면 마크가 발판에
+			# 얼어붙어 안전해진 자리에 거짓 예고가 남는다(2026-09-11 검토 · RivalMortar.stop 주석).
+			var mt := trap as RivalMortar
+			if mt != null:
+				mt.stop()
+			else:
+				(trap as Node).set_process(false)
 			var tw := (trap as Node2D).create_tween()
 			tw.tween_property(trap, "modulate", Color(0.4, 0.42, 0.5, 0.75), 0.5)
 			SfxPlayer.play_at("plate_step_inactive", (trap as Node2D).global_position)
@@ -897,7 +931,9 @@ func _start_rival_p3(hold: float = 3.0) -> void:
 	# deferred · volley_started는 take_damage(물리 콜백)에서 발화, 동기 스폰은 flushing 에러
 	# (2026-08-20 실플레이 로그 실측 · BossSentinel 소환과 동형). redraw도 같은 경로(물리 틱 안).
 	fv.volley_started.connect(_on_p3_volley, CONNECT_DEFERRED)
-	fv.defeated.connect(_on_false_veil_defeated)
+	# defeated도 take_damage(물리 콜백) 발화다 · 핸들러가 무대 정리·queue_free·time_scale까지 건드려
+	# 물리 틱 안에서 돌면 안 된다(2026-09-11 검토 · deferred_spawn 불변식 대상).
+	fv.defeated.connect(_on_false_veil_defeated, CONNECT_DEFERRED)
 	fv.chapter_changed.connect(_on_p3_chapter_changed, CONNECT_DEFERRED)
 	fv.redraw_requested.connect(_on_p3_redraw_requested, CONNECT_DEFERRED)
 	fv.beam_aimed.connect(_on_p3_beam_aimed, CONNECT_DEFERRED)

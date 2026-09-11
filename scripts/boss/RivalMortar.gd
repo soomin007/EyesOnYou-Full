@@ -15,7 +15,7 @@ extends Node2D
 # "설 자리는 있고, 다만 옮겨야 한다"가 이 포탑이 만드는 결정이다.
 #
 # 전원 관계는 BulletTrap과 동형이다: 같은 쪽 제어 코어가 격파되면 디렉터가 powered_off 메타를
-# 붙이고 set_process(false)로 멈춘다. 그래서 구동은 _physics_process가 아니라 _process다.
+# 붙이고 stop()으로 멈춘다. 그래서 구동은 _physics_process가 아니라 _process다.
 
 const MORTAR_PERIOD: float = 2.6        # 마크 시작 간격
 const MORTAR_TELE: float = 0.7          # 마크(예고) 길이 · BulletTrap·데크 방전 예고와 같은 값
@@ -59,6 +59,17 @@ func setup(dir: Vector2, x0: float, x1: float, surf_y: float, phase: float = 0.0
 func _ready() -> void:
 	add_to_group("rival_mortar")
 	z_index = 2
+
+# 같은 쪽 제어 코어가 무너지면 디렉터가 부른다(RivalDeckDischarge.stop()과 같은 꼴).
+# 진행 중이던 착탄 마크를 먼저 지운다: set_process(false)만 걸면 _tele_t가 0.7~0.0 사이 값으로
+# 얼어붙고 queue_redraw가 끊겨, 마지막으로 그린 마크(발판 윗면 타원 + 불 폭 눈금 + 비행 호)가
+# 발판에 영구히 남는다 = 안전해진 자리에 "여기로 떨어진다"는 거짓 예고(2026-09-11 검토).
+# queue_redraw는 _process와 무관하게 프레임 끝에 한 번 그려지므로 정지 전에 불러도 반영된다.
+func stop() -> void:
+	_tele_t = -1.0
+	_t = 0.0
+	queue_redraw()
+	set_process(false)
 
 # 조준이 들어올 수 있는 x 구간 · 하니스가 마크 위치를 대조한다.
 func aim_clamp_range() -> Vector2:

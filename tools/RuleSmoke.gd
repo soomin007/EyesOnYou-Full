@@ -277,12 +277,28 @@ func _rival_p1p2_case() -> void:
 		sw.set_physics_process(false)
 		var bands: Array = []
 		sw.sweep_warned.connect(func(low: bool) -> void: bands.append(low))
+		# 접지 층은 하니스가 직접 세운다(sw의 물리 구동을 멈춰 둬 자동 표본이 안 돌아간다).
+		sw.ground_known = true
+		sw.ground_low = false
 		p.global_position = Vector2(1200.0, 1040.0)
 		sw.call("_begin_warn")
+		sw.ground_low = true
 		p.global_position = Vector2(1200.0, 1220.0)
 		sw.call("_begin_warn")
 		_check("훑는 높이 = 경고 순간 요원 층(발판 → 위 / 지면 → 아래)",
 			bands.size() == 2 and not bool(bands[0]) and bool(bands[1]), "bands=%s" % str(bands))
+		# 공중에서 경고가 떠도 마지막으로 발을 붙였던 층을 훑는다(2026-09-11 검토 · 점프 한 번으로
+		# 패스 전체가 공짜가 되던 구멍). 지면에 서 있다가 뛴 요원은 공중에서도 지면 층이 찍힌다.
+		p.global_position = Vector2(1200.0, 600.0)
+		# physics_frame은 물리 처리 "직전"에 오므로 한 번만 기다리면 is_on_floor가 아직 직전 프레임
+		# 값(지면 접지)이다. 두 번 기다려 요원이 실제로 공중인 프레임을 잡는다.
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		sw.ground_low = true
+		sw.call("_begin_warn")
+		_check("경고 순간 공중이면 마지막 접지 층을 훑는다",
+			bands.size() == 3 and bool(bands[2]) and str(sw.band_source) == "ground_last",
+			"bands=%s src=%s" % [str(bands), str(sw.band_source)])
 		var kinds: Array = []
 		sw.sweep_hit.connect(func(k: String) -> void: kinds.append(k))
 		GameState.player_hp = GameState.effective_max_hp()
@@ -331,11 +347,20 @@ func _rival_p1p2_case() -> void:
 		core0.set("touch_cd", 0.0)
 		core0.call("_check_touch_player")
 		_check("P2 코어 접촉 피해 없음", GameState.player_hp == hp_p, "hp %d→%d" % [hp_p, GameState.player_hp])
+		# 격파 순간 그쪽 포탑이 착탄 마크를 띄우고 있던 상황을 만든다 · 멈추기만 하면 마크가 발판에
+		# 얼어붙어 안전해진 자리에 거짓 예고가 남는다(2026-09-11 검토).
+		if mortars_ok:
+			(turrets[0] as Node).set_process(true)
+			(turrets[0] as Node).set("_tele_t", 0.5)
 		_kill_rival_node(core0)
 		await get_tree().create_timer(1.6).timeout
 		var alive: int = _rival_nodes_now().size()
 		_check("코어 격파 뒤 재접속 재스폰 없음(잔여 1)", alive == 1, "alive=%d" % alive)
 		_check("같은 쪽 포탑 정지(powered_off)", (turrets[0] as Node).has_meta("powered_off"))
+		if mortars_ok:
+			var tele_left: float = float((turrets[0] as Node).get("_tele_t"))
+			_check("코어 격파 뒤 그쪽 포탑 착탄 마크 소거(_tele_t < 0 · 정지도 함께)",
+				tele_left < 0.0 and not (turrets[0] as Node).is_processing(), "tele=%.2f" % tele_left)
 		if sw != null and is_instance_valid(sw):
 			_check("코어 격파 → 스윕 대기 1.4로 단축", is_equal_approx(sw.rest_dur, RivalSweep.SWEEP_REST_FAST),
 				"rest=%.2f" % sw.rest_dur)

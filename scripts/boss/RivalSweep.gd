@@ -8,6 +8,14 @@ extends Node2D
 # (target_player_band) · 지나간 자리에 320px이 잠깐 남고, 0.45s 뒤 두 번째 벽이 같은 층을
 # 다시 지난다.
 #
+# "서 있던 층"은 발 y 한 점이 아니라 마지막으로 발이 땅에 닿았던 층이다(2026-09-11 검토).
+# 경고 순간의 발 y만 보면 그때 공중에 있는 것만으로 패스 전체(전연 + 잔류 + 0.45s 뒤 두 번째 벽
+# ≈ 2.9s)가 공짜가 됐다: 지면(1220)에서 이단 점프 정점(1028)은 경계 1100 위라 상층으로 찍히고,
+# 착지해 지면에 선 요원은 아무 행동도 하지 않는다. 사이클이 고정이라 "경고 직전에 뛴다"가 그대로
+# 학습된다 = 사용자가 반려한 "대시로 피하면 그만"의 동형.
+# 판정도 발 한 점이 아니라 몸 구간(발에서 BODY_H 위까지)이 층에 걸치는지로 본다 · 경계
+# 1100~1156에서 그림과 판정이 갈리던 창도 같이 닫힌다.
+#
 # 폐지: 승강 격벽 4기 · 슬롯 · 바닥 소켓 · 층 교대(사용자 2026-09-11 "대시로 피하면 그만이라
 # 격벽의 필요를 못 느낀다"). 격벽이 없어도 답이 하나로 남는 이유는 시간 수학이다.
 #  · 한 점이 위험한 거리 = 전연 34 + 잔류 320 = 354px → 1050px/s에서 0.337s.
@@ -24,6 +32,7 @@ const SWEEP_SPEED: float = 1050.0
 const SWEEP_REST: float = 2.0           # 패스 사이 대기
 const SWEEP_REST_FAST: float = 1.4      # 제어 코어 1기 격파 뒤 대기(사이클 6.1 → 5.5s)
 const SWEEP_WARN: float = 1.2           # 경고 · 이 시작 시점에 훑을 층이 정해진다
+const BODY_H: float = 56.0              # 요원 판정 높이(Stage._build_player RectangleShape2D 28×56)
 const EDGE_HW: float = 34.0             # 벽 전연 반폭(판정 = 그린 폭)
 const TRAIL_LEN: float = 320.0          # 지나간 자리 잔류 길이(판정 = 그린 영역)
 const SECOND_WALL_DELAY: float = 0.45   # 두 번째 벽 지연 · SENTINEL 2차 미사일과 같은 값
@@ -42,6 +51,11 @@ var from_left: bool = true
 var low_band: bool = true          # 이번 패스가 하층(지면 쪽)을 훑는가
 var target_player_band: bool = true   # true = 요원이 선 층을 훑는다 / false = 층 교대(롤백 경로)
 var rest_dur: float = SWEEP_REST
+# 마지막으로 발이 땅에 닿았던 층 · 경고 순간 요원이 공중이면 이 값으로 훑는 층을 정한다.
+# 하니스(RuleSmoke·RivalAudit)가 읽고 세우므로 공개 필드다.
+var ground_low: bool = true
+var ground_known: bool = false
+var band_source: String = ""       # "ground"(접지 중) · "ground_last"(공중 · 마지막 접지 층) · "alt"(교대)
 var _second_t: float = -1.0        # >= 0이면 두 번째 벽 대기 중(남은 시간)
 var _second_x: float = NAN         # 두 번째 벽 위치 · NAN이면 아직 없음
 var _hit_done: bool = false        # 패스당 피격 1(전연·잔류·두 번째 벽 합산 · 피격 무적 1.0과 정합)
@@ -52,6 +66,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	t += delta
+	_sample_ground()
 	match phase:
 		"rest":
 			if t > rest_dur:
@@ -79,18 +94,36 @@ func _physics_process(delta: float) -> void:
 				_second_x = NAN
 	queue_redraw()
 
+# 요원이 발을 붙이고 있으면 그 층을 기억한다 · 경고가 공중에 떴을 때 쓸 값.
+func _sample_ground() -> void:
+	var p: Node2D = _player()
+	if p == null or not p.has_method("is_on_floor") or not bool(p.call("is_on_floor")):
+		return
+	ground_low = p.global_position.y > BAND_SPLIT
+	ground_known = true
+
 # 경고 시작 · 여기서 이번에 훑을 층이 정해지고 진입 방향이 바뀐다.
+# 층 = 요원이 선 층. 공중이면 마지막으로 접지했던 층을 쓴다(점프 한 번으로 패스가 공짜가 되지
+# 않게) · 그마저 모르면 교대로 떨어진다.
 func _begin_warn() -> void:
 	phase = "warn"
 	t = 0.0
 	from_left = not from_left
 	if target_player_band:
-		low_band = true
 		var p: Node2D = _player()
-		if p != null:
+		var grounded: bool = p != null and p.has_method("is_on_floor") and bool(p.call("is_on_floor"))
+		if grounded:
 			low_band = p.global_position.y > BAND_SPLIT
+			band_source = "ground"
+		elif ground_known:
+			low_band = ground_low
+			band_source = "ground_last"
+		else:
+			low_band = not low_band
+			band_source = "alt"
 	else:
 		low_band = not low_band
+		band_source = "alt"
 	emit_signal("sweep_warned", low_band)
 	SfxPlayer.play("enemy_sniper_charge", -4.0)
 	# 첫 경고에만 한 번 · 말은 화면에 보이는 것(보랏빛 · 요원이 선 높이 · 지나간 자리)만 가리킨다.
@@ -134,6 +167,10 @@ func _band_top() -> float:
 func _band_bot() -> float:
 	return H if low_band else BAND_SPLIT
 
+# 요원 몸(발에서 BODY_H 위까지)이 이번 층에 걸쳐 있는가 · 그림이 몸에 닿으면 판정도 닿는다.
+func body_in_band(feet_y: float) -> bool:
+	return feet_y >= _band_top() and feet_y - BODY_H <= _band_bot()
+
 # 판정 = 그린 영역. 다른 층에 있으면 안전하다(그게 이 패턴의 유일한 답이라 정직해야 한다).
 func _check_player() -> void:
 	if _hit_done:
@@ -142,7 +179,7 @@ func _check_player() -> void:
 	if p == null or bool(p.get("clear_protect")):
 		return
 	var pos: Vector2 = p.global_position
-	if pos.y < _band_top() or pos.y > _band_bot():
+	if not body_in_band(pos.y):
 		return
 	var kind: String = ""
 	if absf(pos.x - wall_x) <= EDGE_HW:

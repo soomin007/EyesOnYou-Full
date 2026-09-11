@@ -351,6 +351,17 @@ class _RunState extends RefCounted:
 	var sliver_viol: int = 0
 	var band_ok: int = 0
 	var band_bad: int = 0
+	# 밴드 추종의 독립 기준 · 요원이 마지막으로 발을 붙였던 층(보스 코드의 기억을 되읽지 않는다).
+	var ground_low: bool = true
+	var ground_low_known: bool = false
+	# 경고 순간 공중이었던 패스 추적 · 그 패스가 요원 몸에 한 번도 닿지 않았으면 "공짜 패스"다.
+	var sweep_watch: bool = false
+	var sweep_air: bool = false
+	var sweep_low: bool = false
+	var sweep_touch: bool = false
+	var air_warn: int = 0
+	var air_warn_free: int = 0
+	var deck_xs: Array = []          # 관측 데크 마스트 x(드론 폭탄 착탄 판정 기준)
 	var deck_powered_frames: int = 0
 	var deck_drone_frames: int = 0
 	var core_frames: Dictionary = {0: 0, 1: 0}
@@ -387,7 +398,7 @@ class _RunState extends RefCounted:
 	var max_chapter: int = 1
 
 	func _init() -> void:
-		for k in ["discharges", "anchors", "disch_started", "drones", "transfers", "drone_forced",
+		for k in ["discharges", "anchors", "disch_started", "drones", "transfers", "drone_forced", "deck_bombs",
 				"shells", "fires", "patches", "sweeps_warn", "passes", "seconds", "trail_dwell",
 				"beams_aimed", "beams_fired", "rings", "volley5", "walls", "walls_skipped",
 				"erased", "restored", "windows", "debris_tele"]:
@@ -445,6 +456,10 @@ func _attach_dynamic() -> void:
 		_hook(dn, "discharge_started", _on_disch_started)
 		_hook(dn, "discharge_hit", _on_disch_hit)
 		_hook(dn, "anchor_fired", _on_anchor_fired)
+		# 데크 가로 위치 기억 · 드론 폭탄이 데크 위에서 터졌는지 보는 기준(안테나가 무너진 뒤에도 남는다).
+		var mx: float = float(dn.get("mast_x"))
+		if not st.deck_xs.has(mx):
+			st.deck_xs.append(mx)
 	for m in get_tree().get_nodes_in_group("rival_mortar"):
 		var mn: Node = m as Node
 		if mn == null or not is_instance_valid(mn) or st.hooked.has(mn.get_instance_id()):
@@ -621,6 +636,14 @@ func _on_patch_ignited(pos: Vector2) -> void:
 		_st.patch_side[side] = int(_st.patch_side[side]) + 1
 
 func _on_bomb_exploded(_pos: Vector2, owner_kind_s: String, hit_player: bool) -> void:
+	# 드론 보장의 실효 검사(2026-09-11 검토) · 드론이 살아 있다는 것과 폭탄이 데크에 닿는다는 것은
+	# 다른 사실이다. deck_drone_uptime 0.87인데 drone_bomb 피해 0이었던 실측이 그 차이다.
+	if owner_kind_s == "drone" and _st != null:
+		for dx in _st.deck_xs:
+			if absf(_pos.x - float(dx)) <= RivalDeckDischarge.RECT_W * 0.5 \
+					and _pos.y <= DECK_TOP + 40.0 and _pos.y >= DECK_TOP - RivalDeckDischarge.RECT_H:
+				_bump("deck_bombs")
+				break
 	if not hit_player:
 		return
 	if owner_kind_s == "mortar":
@@ -637,7 +660,21 @@ func _on_sweep_warned(low_band: bool, sweep: Node) -> void:
 		return
 	if sweep.get("target_player_band") != true:
 		return
+	# 공중 경고 패스 추적 시작(이 패스가 요원 몸에 한 번이라도 닿는지 본다).
+	_close_sweep_watch(_st)
+	var pb: CharacterBody2D = p as CharacterBody2D
+	var grounded: bool = pb != null and pb.is_on_floor()
+	_st.sweep_watch = true
+	_st.sweep_air = not grounded
+	_st.sweep_low = low_band
+	_st.sweep_touch = false
+	# 기준은 발 y 한 점이 아니라 "요원이 선 층" = 접지 중이면 지금 층, 공중이면 마지막 접지 층.
+	# 발 y만 보면 경고 순간 점프 정점에 있는 것만으로 패스가 공짜가 되는 구멍을 못 본다(2026-09-11).
 	var want: bool = p.global_position.y > RivalSweep.BAND_SPLIT
+	if not grounded:
+		if not _st.ground_low_known:
+			return                      # 접지 이력이 없다 · 추종을 판정할 기준이 없다
+		want = _st.ground_low
 	if want == low_band:
 		_st.band_ok += 1
 	else:
@@ -649,7 +686,25 @@ func _on_sweep_pass(second: bool) -> void:
 	else:
 		_bump("passes")
 
+func _band_touch(low: bool, feet_y: float) -> bool:
+	var top: float = RivalSweep.BAND_SPLIT if low else 0.0
+	var bot: float = RivalSweep.H if low else RivalSweep.BAND_SPLIT
+	return feet_y >= top and feet_y - RivalSweep.BODY_H <= bot
+
+# 패스 하나를 닫는다 · 경고 순간 공중이었고 그 층이 요원 몸에 한 번도 안 닿았으면 공짜 패스다.
+func _close_sweep_watch(st: _RunState) -> void:
+	if st == null or not st.sweep_watch:
+		return
+	st.sweep_watch = false
+	if not st.sweep_air:
+		return
+	st.air_warn += 1
+	if not st.sweep_touch:
+		st.air_warn_free += 1
+
 func _on_sweep_hit(kind: String) -> void:
+	if _st != null:
+		_st.sweep_touch = true
 	if kind == "edge":
 		_mark_sig("sweep_edge")
 	elif kind == "trail":
@@ -918,10 +973,20 @@ func _poll_frame(st: _RunState, dt: float, director: Node, p: Node, bot: Node) -
 					if ss:
 						st.patch_frames_ss[side] = int(st.patch_frames_ss[side]) + 1
 					break
-		if not st.core_down_t.is_empty() and st.rest_fast_seen < 0:
+		# 격파 반응(스윕 대기 단축)은 killed → CONNECT_DEFERRED 핸들러라 격파를 관측한 프레임에는
+		# 아직 2.0이다. 첫 프레임 값을 그대로 latch하면 거짓 FAIL이 난다(2026-09-11 실측) · 단축을
+		# 보면 즉시 1로 고정하고, 0.5s가 지나도 안 바뀌면 그때 0으로 고정한다.
+		if not st.core_down_t.is_empty() and st.rest_fast_seen != 1:
 			var sw: Node = get_tree().get_first_node_in_group("rival_sweep")
 			if sw != null and is_instance_valid(sw):
-				st.rest_fast_seen = 1 if is_equal_approx(float(sw.get("rest_dur")), RivalSweep.SWEEP_REST_FAST) else 0
+				if is_equal_approx(float(sw.get("rest_dur")), RivalSweep.SWEEP_REST_FAST):
+					st.rest_fast_seen = 1
+				else:
+					var down_t: float = 1.0e9
+					for dk in st.core_down_t.keys():
+						down_t = minf(down_t, float(st.core_down_t[dk]))
+					if st.t - down_t > 0.5:
+						st.rest_fast_seen = 0
 	# ④ 잔류 체류(노출) · 스윕 잔류 rect 안 1프레임 이상
 	var sw2: Node = get_tree().get_first_node_in_group("rival_sweep")
 	if sw2 != null and is_instance_valid(sw2) and String(sw2.get("phase")) == "sweep":
@@ -929,6 +994,19 @@ func _poll_frame(st: _RunState, dt: float, director: Node, p: Node, bot: Node) -
 		if tr.has_point(p2.global_position):
 			st.trail_dwell_frames += 1
 			st.counts["trail_dwell"] = 1
+	# 마지막 접지 층 · 밴드 추종 검사의 독립 기준(보스 코드가 기억한 값을 되읽지 않는다).
+	if p2.is_on_floor():
+		st.ground_low = p2.global_position.y > RivalSweep.BAND_SPLIT
+		st.ground_low_known = true
+	# 공중 경고 패스 · 그 층이 요원 몸에 걸친 적이 있는가
+	if st.sweep_watch:
+		if sw2 == null or not is_instance_valid(sw2):
+			_close_sweep_watch(st)
+		else:
+			if _band_touch(st.sweep_low, p2.global_position.y):
+				st.sweep_touch = true
+			if String(sw2.get("phase")) == "rest":
+				_close_sweep_watch(st)
 	# ④ 잔해 예고 에지
 	for dz in get_tree().get_nodes_in_group("falling_debris"):
 		var dn: Node = dz as Node
@@ -2340,6 +2418,14 @@ func _judge_definitions(label: String, st: _RunState, unmeasurable: bool, unm_wh
 		_check("%s.def.band_follow == 1.00" % label, st.band_bad == 0, "%.2f (ok %d bad %d)" % [bf, st.band_ok, st.band_bad])
 	else:
 		_skip("%s.def.band_follow" % label, "스윕 경고 0")
+	# 경고 순간 공중이었던 패스도 값을 매겨야 한다(점프 한 번으로 패스 전체가 공짜면 0이 아니다).
+	if st.air_warn > 0:
+		_check("%s.def.air_warn_free == 0" % label, st.air_warn_free == 0,
+			"공짜 %d / 공중 경고 %d" % [st.air_warn_free, st.air_warn])
+	else:
+		_skip("%s.def.air_warn_free" % label, "경고 순간 공중이었던 패스 0")
+	_info("NOTE %s.def.deck_bombs(드론 폭탄이 데크 위에서 터진 횟수) %d · 드론 생존과 다른 사실" % [
+		label, int(st.counts.get("deck_bombs", 0))])
 	if st.rest_fast_seen >= 0:
 		_check("%s.def.rest_dur == SWEEP_REST_FAST(코어 1기 격파 뒤)" % label, st.rest_fast_seen == 1)
 	else:
@@ -2420,10 +2506,16 @@ func _audit_static() -> void:
 	# 4. deferred_spawn · 물리 콜백 경유 연결은 전부 CONNECT_DEFERRED인가(구조 검사)
 	var dsrc: String = FileAccess.get_file_as_string("res://scripts/boss/RivalBossDirector.gd")
 	var bad: String = ""
-	for sname in ["torn_by_shot", "volley_started", "chapter_changed", "redraw_requested", "beam_aimed"]:
+	# 목록에 killed·defeated·hit_by_bullet이 빠져 있었다(2026-09-11 검토) · 이 파일에서 가장 중요한
+	# 물리 콜백 시그널이 Enemy.killed(take_damage ← Bullet)인데 검사 대상이 아니어서 여섯 자리가
+	# 비-deferred인 채로 PASS가 찍혔다 = 거짓 PASS. 문자열 형식 connect("killed", ...)도 같이 본다.
+	for sname in ["torn_by_shot", "volley_started", "chapter_changed", "redraw_requested", "beam_aimed",
+			"killed", "defeated", "hit_by_bullet"]:
 		for line in dsrc.split("\n"):
 			var ln: String = str(line)
-			if ln.contains("%s.connect(" % str(sname)) and not ln.contains("CONNECT_DEFERRED"):
+			var found: bool = ln.contains("%s.connect(" % str(sname)) \
+				or ln.contains("connect(\"%s\"" % str(sname))
+			if found and not ln.contains("CONNECT_DEFERRED"):
 				bad += "%s " % str(sname)
 				break
 	_check("deferred_spawn 구조(물리 콜백 시그널 연결 = CONNECT_DEFERRED)", bad == "", bad)
