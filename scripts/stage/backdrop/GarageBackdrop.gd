@@ -2,6 +2,19 @@ class_name GarageBackdrop
 extends BackdropKit
 # 차고와 검문 계열 배경: 주차장, 차량 엄폐 구역과 그 야외 구획, 검문소.
 
+const MAPS: Dictionary = {
+	# 방의 ambience 키
+	"carcover_row": ["_ambience_garage_props"],
+	"carcover_yard": ["_ambience_carcover_yard"],
+	# 라우트 id
+	"route_parking_lot": ["_ambience_garage_props"],
+	"route_car_cover": ["_ambience_garage_props"],
+	"route_checkpoint": ["_ambience_checkpoint"],
+}
+
+func build(key: String) -> bool:
+	return _draw_from(MAPS, key)
+
 # ─── 실내 맵 시그니처 소품 ────────────────────────────────────
 # 지하 주차장 / 차량 엄폐 통로 · 주차 구획선 + 배경 주차 차량 실루엣(차 존재 신호) + 층 표지.
 func _ambience_garage_props() -> void:

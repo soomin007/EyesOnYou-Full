@@ -2,6 +2,24 @@ class_name HazardBackdrop
 extends BackdropKit
 # 위험 시설 계열 배경: 시험장, 건틀릿(입구, 본 구간, 격자), 감시 회랑, 저지선, 붕괴 구역, 반응로 제어실, 코어 관제홀.
 
+const MAPS: Dictionary = {
+	# 방의 ambience 키
+	"gauntlet_entry": ["_ambience_gauntlet_entry"],
+	"gauntlet_main": ["_ambience_gauntlet"],
+	"gauntlet_grid": ["_ambience_gauntlet_grid"],
+	# 라우트 id
+	"route_testing_grounds": ["_ambience_testing"],
+	"route_gauntlet": ["_ambience_gauntlet"],
+	"route_collapse": ["_ambience_collapse"],
+	"route_core_defense": ["_ambience_reactor"],
+	"route_scanner_sweep": ["_ambience_scanner"],
+	"route_holdout": ["_ambience_holdout"],
+	"route_core_recovery": ["_ambience_core_arena"],
+}
+
+func build(key: String) -> bool:
+	return _draw_from(MAPS, key)
+
 # 함정 통로 방1 · 진입 회랑 · 베이스 + 진입 시브론(노랑-검정 사선 대비 밴드) + 통제 표지.
 func _ambience_gauntlet_entry() -> void:
 	_ambience_gauntlet()

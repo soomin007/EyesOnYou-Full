@@ -2,6 +2,21 @@ class_name StreetBackdrop
 extends BackdropKit
 # 외곽과 거리 계열 배경: 뒷골목, 옥상, 감시탑, 격리 병동, 철거 구역(거리와 야적장).
 
+const MAPS: Dictionary = {
+	# 방의 ambience 키
+	"demo_street": ["_ambience_demolition"],
+	"demo_yard": ["_ambience_demo_yard"],
+	# 라우트 id. route_perimeter 와 route_blackout 은 전용 배경이 없어 공통 바탕만 쓴다.
+	"route_back_alley": ["_ambience_back_alley"],
+	"route_rooftops": ["_ambience_rooftops"],
+	"route_watchtower": ["_ambience_watchtower"],
+	"route_ward": ["_ambience_ward"],
+	"route_demolition_zone": ["_ambience_demolition"],
+}
+
+func build(key: String) -> bool:
+	return _draw_from(MAPS, key)
+
 # 철거 구역 · 잔해 더미 + 주의 테이프 + 먼지 안개 + 표지.
 func _ambience_demolition() -> void:
 	var w: float = host.STAGE_LENGTH

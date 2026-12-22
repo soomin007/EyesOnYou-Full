@@ -2,6 +2,26 @@ class_name WaterBackdrop
 extends BackdropKit
 # 물 계열 배경: 펌프장, 응축기(유입과 저수조), 옛 배수로(유입 수로와 침수 정션), 냉각 시설(흡기, 코어, 배기).
 
+const MAPS: Dictionary = {
+	# 방의 ambience 키
+	"cooling_intake": ["_ambience_cooling_intake"],
+	"cooling_core": ["_ambience_cooling"],
+	"cooling_exhaust": ["_ambience_cooling_exhaust"],
+	"sewer_inflow": ["_ambience_sewer_inflow"],
+	"sewer_junction": ["_ambience_sewer_junction"],
+	"condenser_inlet": ["_ambience_condenser_inlet"],
+	"condenser_hall": ["_ambience_pump_station", "응축기 구역 · 냉각수"],
+	"condenser_basin": ["_ambience_condenser_basin"],
+	# 라우트 id
+	"route_sewers": ["_ambience_sewers"],
+	"route_cooling": ["_ambience_cooling"],
+	"route_pump_station": ["_ambience_pump_pipes"],
+	"route_condenser": ["_ambience_pump_station", "응축기 구역 · 냉각수"],
+}
+
+func build(key: String) -> bool:
+	return _draw_from(MAPS, key)
+
 # 배수 펌프장/응축기 · 큰 가로 배관 + 밸브 휠 + 바닥 배수로 물 + 표지(응축기가 재사용).
 func _ambience_pump_station(label: String = "배수 펌프 · B2") -> void:
 	var w: float = host.STAGE_LENGTH

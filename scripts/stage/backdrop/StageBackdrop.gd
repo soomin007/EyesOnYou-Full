@@ -1,29 +1,25 @@
 class_name StageBackdrop
 extends BackdropKit
 # 맵 배경의 조립 담당. 공통 바탕(하늘과 도시 실루엣, 또는 실내 벽과 천장)을 깔고, 그 위에 계열 파일의 시그니처 배경을 얹는다.
-# Stage._build_world 가 맨 먼저 _build_background 를 부른다.
+# Stage._build_world 가 맨 먼저 _build_background 를 부른다. 장식 다음에는 _build_route_ambience 를 부른다.
+# 매 프레임 할 일은 Stage._process 가 tick 으로 넘긴다.
 
-var street: StreetBackdrop
-var garage: GarageBackdrop
-var water: WaterBackdrop
-var power: PowerBackdrop
-var cargo: CargoBackdrop
-var facility: FacilityBackdrop
-var subway: SubwayBackdrop
-var hazard: HazardBackdrop
-var escape: EscapeBackdrop
+# 키 하나는 한 계열에만 적는다. 겹치면 앞선 계열이 그린다.
+var _families: Array[BackdropKit] = []
+var _drawn_by: BackdropKit = null   # 이번 방을 그린 계열
 
 func _init(stage: Stage) -> void:
 	super(stage)
-	street = StreetBackdrop.new(stage)
-	garage = GarageBackdrop.new(stage)
-	water = WaterBackdrop.new(stage)
-	power = PowerBackdrop.new(stage)
-	cargo = CargoBackdrop.new(stage)
-	facility = FacilityBackdrop.new(stage)
-	subway = SubwayBackdrop.new(stage)
-	hazard = HazardBackdrop.new(stage)
-	escape = EscapeBackdrop.new(stage)
+	for family: BackdropKit in [
+		StreetBackdrop.new(stage), GarageBackdrop.new(stage), WaterBackdrop.new(stage),
+		PowerBackdrop.new(stage), CargoBackdrop.new(stage), FacilityBackdrop.new(stage),
+		SubwayBackdrop.new(stage), HazardBackdrop.new(stage), EscapeBackdrop.new(stage),
+	]:
+		_families.append(family)
+
+func tick(delta: float) -> void:
+	if _drawn_by != null:
+		_drawn_by.tick(delta)
 
 func _build_background() -> void:
 	# 세계 크기에 맞춰 배경 확장
@@ -334,3 +330,17 @@ func _backdrop_interior(pillar_col: Color, accent: Color, w: float) -> void:
 		lintel.z_index = -13
 		host.add_child(lintel)
 		dx += 860.0
+
+func _build_route_ambience() -> void:
+	# 루트별 시각 분위기 · 콜리전 없는 ColorRect/Polygon overlay만 사용.
+	# 방 체인 세그먼트는 layout의 "ambience" 키가 라우트 매핑보다 우선(방마다 배경이 다르다).
+	if not _draw_family(str(host._map_data.get("ambience", ""))):
+		_draw_family(GameState.current_route_id)
+	host._apply_act_rival_tint()
+
+func _draw_family(key: String) -> bool:
+	for family in _families:
+		if family.build(key):
+			_drawn_by = family
+			return true
+	return false

@@ -2,6 +2,19 @@ class_name SubwayBackdrop
 extends BackdropKit
 # 폐쇄 지하철 계열 배경: 승강장, 선로, 환승홀.
 
+const MAPS: Dictionary = {
+	# 방의 ambience 키
+	"subway_platform": ["_ambience_subway_platform"],
+	"subway_tracks": ["_ambience_subway_tracks"],
+	"subway_transfer": ["_ambience_subway_transfer"],
+	# 라우트 id
+	# 노선 체인 재설계(2026-08-16) 후 각 방의 ambience 키가 선점 · 이 분기는 안전망.
+	"route_subway": ["_ambience_subway_platform"],
+}
+
+func build(key: String) -> bool:
+	return _draw_from(MAPS, key)
+
 # (구 _ambience_subway는 노선 체인 재설계로 삭제 · 표지판 두 종은 방1/방2 배경으로 이주.)
 
 # ─── 폐쇄 지하철 방1 · 승강장(HORIZONTAL) 시그니처 배경 ───────────

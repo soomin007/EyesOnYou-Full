@@ -3,6 +3,11 @@ extends RefCounted
 # 배경 파일들이 함께 쓰는 바탕 클래스. 그리기 도구(세로 그라디언트, 빛 원뿔, 실루엣 기둥, 채운 사각형, 벽 글씨, 먼지)와
 # 색 정보(실내 환경 팔레트, 라우트 색)를 담는다. StageBackdrop 과 계열 파일이 상속해서 접두사 없이 부른다.
 #
+# 계열 파일 9개의 모양은 모두 같다. 새 맵의 배경은 그 계열 파일 하나만 고치면 된다.
+#   MAPS         "방의 ambience 키 또는 라우트 id" -> [함수 이름, 인자...]. 새 맵은 여기에 한 줄을 더한다.
+#   build(key)   이 계열이 아는 키면 그리고 true 를 돌려준다.
+#   tick(delta)  매 프레임 움직이는 배경만 재정의한다(지금은 탈출로뿐).
+#
 # 만든 노드는 host(Stage)의 자식으로 붙인다. 같은 z_index 끼리는 붙인 순서가 곧 그리는 순서다.
 # 충돌이 있는 노드는 여기서 만들지 않는다. 바닥, 발판, 벽은 지형 쪽 일이다.
 
@@ -10,6 +15,22 @@ var host: Stage
 
 func _init(stage: Stage) -> void:
 	host = stage
+
+func build(_key: String) -> bool:
+	return false
+
+func tick(_delta: float) -> void:
+	pass
+
+# 표에서 키를 찾아 적힌 함수를 부른다. 표에 없는 키면 아무것도 그리지 않고 false.
+func _draw_from(maps: Dictionary, key: String) -> bool:
+	if not maps.has(key):
+		return false
+	var row: Array = maps[key]
+	var fn: String = str(row[0])
+	assert(has_method(fn), "배경 표에 적힌 함수가 없다: " + fn)
+	callv(fn, row.slice(1))
+	return true
 
 # 세로 그라디언트 사각형(Polygon2D 정점 색 보간) · 배경·바닥·발판 심도용 공용 헬퍼.
 # 플랫 단색 + 하드 밴드가 "투박하다"의 구조적 원인이라 전 맵 공유 레이어에 도입(2026-08-17).

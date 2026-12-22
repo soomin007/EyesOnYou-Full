@@ -2,6 +2,22 @@ class_name PowerBackdrop
 extends BackdropKit
 # 전기와 통신 계열 배경: 변전소(개폐소, 변전 구역, 제어실), 통신 중계소(야외, 장비실, 마스트).
 
+const MAPS: Dictionary = {
+	# 방의 ambience 키
+	"relay_yard": ["_ambience_relay_yard"],
+	"relay_hall": ["_ambience_relay_hall"],
+	"relay_mast": ["_ambience_relay_mast"],
+	"substation_switchyard": ["_ambience_substation_switchyard"],
+	"substation_yard": ["_ambience_electrical", "고압 위험 · 변전 구역"],
+	"substation_control": ["_ambience_substation_control"],
+	# 라우트 id
+	"route_substation": ["_ambience_electrical", "고압 위험 · 변전 구역"],
+	"route_relay_station": ["_ambience_electrical", "통신 중계 · 안테나 정렬"],
+}
+
+func build(key: String) -> bool:
+	return _draw_from(MAPS, key)
+
 # 변전소/통신 중계소 · 변압기 박스(방열핀) + 상단 케이블 + 애자 앰버 점 + 표지.
 func _ambience_electrical(label: String) -> void:
 	var w: float = host.STAGE_LENGTH

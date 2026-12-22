@@ -3,6 +3,36 @@ extends BackdropKit
 # 탈출 계열 배경: 터널에서 도시로 이어지는 공통 뼈대, 처리 방식 네 가지의 색조, 붕괴 회랑(승강 샤프트와 정비 복도).
 # 도시의 원근 이동과 터널을 나온 뒤의 음악 감쇠는 매 프레임 _tick_escape_transition 이 한다.
 
+const MAPS: Dictionary = {
+	# 방의 ambience 키
+	"collapse_shaft": ["_ambience_collapse_shaft"],
+	"collapse_mezz": ["_ambience_collapse_mezz"],
+	# 라우트 id
+	"route_escape": ["_ambience_escape"],
+	"route_escape_extract": ["_ambience_escape"],
+	"route_escape_destroy": ["_ambience_escape"],
+	"route_escape_conceal": ["_ambience_escape"],
+	"route_escape_leave": ["_ambience_escape"],
+}
+# 배경을 다 그린 뒤에 얹는 처리 방식별 색조. 적지 않은 키에는 얹지 않는다.
+const TONES: Dictionary = {
+	"collapse_shaft": ["_escape_tone_destroy"],
+	"collapse_mezz": ["_escape_tone_destroy"],
+	"route_escape_extract": ["_escape_tone_extract"],
+	"route_escape_destroy": ["_escape_tone_destroy"],
+	"route_escape_conceal": ["_escape_tone_conceal"],
+	"route_escape_leave": ["_escape_tone_leave"],
+}
+
+func build(key: String) -> bool:
+	if not _draw_from(MAPS, key):
+		return false
+	_draw_from(TONES, key)
+	return true
+
+func tick(delta: float) -> void:
+	_tick_escape_transition(delta)
+
 # route_escape · 카메라 진행률 따라 터널 → 도시 야경으로 cross-fade.
 # 도시 야경은 3개 parallax sub-layer(far/mid/near)로 나뉨 · 거리감 표현용.
 var _escape_tunnel_group: Node = null

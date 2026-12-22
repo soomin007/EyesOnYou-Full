@@ -2,6 +2,22 @@ class_name CargoBackdrop
 extends BackdropKit
 # 물류 계열 배경: 물류 창고(하역장, 보관 선반, 출하장), 화물 리프트(화물 구역, 중계, 갠트리).
 
+const MAPS: Dictionary = {
+	# 방의 ambience 키
+	"warehouse_dock": ["_ambience_warehouse_dock"],
+	"warehouse_racks": ["_ambience_warehouse", "물류 창고 · 보관 선반"],
+	"warehouse_shipping": ["_ambience_warehouse_shipping"],
+	"freight_yard": ["_ambience_warehouse", "화물 구역 · 리프트"],
+	"freight_relay": ["_ambience_freight_relay"],
+	"freight_gantry": ["_ambience_freight_gantry"],
+	# 라우트 id
+	"route_warehouse": ["_ambience_warehouse", "물류 창고 · 구역 D"],
+	"route_freight_lift": ["_ambience_warehouse", "화물 구역 · 리프트"],
+}
+
+func build(key: String) -> bool:
+	return _draw_from(MAPS, key)
+
 # 화물 리프트 방2 · 릴레이 홀 · 상부 갠트리 거더 + 호이스트 체인 + 매달린 컨테이너 실루엣.
 func _ambience_freight_relay() -> void:
 	var w: float = host.STAGE_LENGTH

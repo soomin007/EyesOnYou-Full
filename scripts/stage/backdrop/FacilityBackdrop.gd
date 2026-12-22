@@ -2,6 +2,25 @@ class_name FacilityBackdrop
 extends BackdropKit
 # 시설과 데이터 계열 배경: 서버실(통로, 서가, 배전실), 통제 복도(대기실, 관제, 검문), 데이터 센터, 연구동, ??? 방.
 
+const MAPS: Dictionary = {
+	# 방의 ambience 키
+	"control_anteroom": ["_ambience_control_anteroom"],
+	"control_main": ["_ambience_control_room"],
+	"control_checkgate": ["_ambience_control_checkgate"],
+	"server_stacks": ["_ambience_server_stacks"],
+	"server_main": ["_ambience_server_hall"],
+	"server_switchroom": ["_ambience_server_switchroom"],
+	# 라우트 id
+	"route_lab": ["_ambience_lab"],
+	"route_datacenter": ["_ambience_datacenter"],
+	"route_hidden": ["_ambience_hidden"],
+	"route_server_hall": ["_ambience_server_hall"],
+	"route_control_corridor": ["_ambience_control_room"],
+}
+
+func build(key: String) -> bool:
+	return _draw_from(MAPS, key)
+
 # 서버 복도 · 서버 랙 실루엣 + LED 점멸 + 표지.
 # 서버 계열 공용 뒷벽 · 배경색보다 살짝 밝은 연속 벽 + 수직 이음새 + 허리 몰딩.
 # 랙(z -12)보다 뒤(z -14) · 실내 배경(_build_indoor_backdrop, z -16)보다 앞.
