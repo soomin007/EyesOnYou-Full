@@ -132,8 +132,8 @@ func _begin_warn() -> void:
 		host.set("_p2_sweep_spoken", true)
 		if stage != null and is_instance_valid(stage):
 			stage.call("_show_veil_subtitle", VeilDialogue.banded(
-				"보랏빛이 요원이 선 높이를 훑습니다. 지나간 자리에도 잠깐 남습니다. 다른 높이로 피하십시오.",
-				"보랏빛이 요원이 선 높이를 훑어요. 지나간 자리에도 잠깐 남습니다. 다른 높이로 피하십시오."), 3.6)
+				"보라색 빛이 요원 높이에 맞춰 지나갑니다. 위나 아래로 피하십시오. 지나간 자리에도 잠깐 남습니다.",
+				"보라색 빛이 요원 높이에 맞춰 지나가요. 위나 아래로 피하세요. 지나간 자리에도 잠깐 남고요."), 3.6)
 
 func _begin_pass() -> void:
 	phase = "sweep"
