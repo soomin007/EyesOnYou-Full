@@ -297,8 +297,7 @@ class _PurgeCloud extends Node2D:
 		# 해로운 폭과 높이를 옅은 빛으로 먼저 채운다. 덩이 사이 틈도 맞는 자리임을 알린다.
 		var near := Color(1.0, 0.58, 0.30, 0.12)
 		var far := Color(1.0, 0.80, 0.62, 0.05)
-		draw_polygon(PackedVector2Array([Vector2(0.0, -half_h), Vector2(reach * s, -half_h), Vector2(reach * s, half_h), Vector2(0.0, half_h)]),
-			PackedColorArray([near, far, far, near]))
+		Fx.haze(self, Vector2.ZERO, Vector2(reach * s, 0.0), half_h, near, far, 20.0)
 		var n: int = clampi(int(reach / 26.0) + 3, 4, 13)
 		for i in n:
 			var f: float = fposmod(t * 1.5 + float(i) / float(n), 1.0)
@@ -321,8 +320,7 @@ class _PurgeColumn extends Node2D:
 		var a: float = 0.32 + 0.08 * k
 		var near := Color(1.0, 0.58, 0.30, 0.11 + 0.04 * k)
 		var far := Color(1.0, 0.80, 0.62, 0.05 + 0.02 * k)
-		draw_polygon(PackedVector2Array([Vector2(-half_w, 16.0), Vector2(half_w, 16.0), Vector2(half_w, length), Vector2(-half_w, length)]),
-			PackedColorArray([near, near, far, far]))
+		Fx.haze(self, Vector2(0.0, 16.0), Vector2(0.0, length), half_w, near, far, 26.0)
 		var n: int = clampi(int(length / 32.0) + 3, 5, 18)
 		for i in n:
 			var f: float = fposmod(t * 1.35 + float(i) / float(n), 1.0)

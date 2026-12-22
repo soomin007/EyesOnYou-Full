@@ -443,3 +443,10 @@ func blink(lit: bool, col: Color) -> void:
 func untint() -> void:
 	if visual != null:
 		visual.modulate = _base_tint
+
+# 몸을 한 번 물들였다가 평소 색으로 돌린다. 1 을 넘는 색을 주면 몸 윤곽 그대로 그 색으로 번쩍인다(actor.gdshader).
+func flash_visual(col: Color, dur: float) -> void:
+	if visual == null:
+		return
+	visual.modulate = col
+	visual.create_tween().tween_property(visual, "modulate", _base_tint, dur)

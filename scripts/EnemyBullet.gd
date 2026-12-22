@@ -13,6 +13,7 @@ const BASE_LIFETIME: float = 1.6  # 속도 낮춘 만큼 lifetime 늘려 사거�
 var velocity: Vector2 = Vector2.ZERO
 var damage: int = 1
 var lifetime: float = BASE_LIFETIME
+var muzzle_flash: bool = true    # 쏘는 쪽의 몸 그림이 제 총구에 불꽃을 그리면 false (정찰병)
 
 func _ready() -> void:
 	add_to_group("enemy_bullet")   # BotDriver 회피 감지용(사람의 "날아오는 탄 보고 피하기" 근사)
@@ -33,7 +34,8 @@ func _ready() -> void:
 
 	material = Fx.material()
 	# 쏘는 쪽이 자리를 정하는 순서가 제각각이라(붙이기 전, 붙인 뒤) 총구 불빛은 이번 프레임 끝에 띄운다.
-	_show_muzzle.call_deferred()
+	if muzzle_flash:
+		_show_muzzle.call_deferred()
 
 # 적의 탄은 붉은 껍질에 하얀 심을 넣은 둥근 알이다. 요원의 노란 꼬리탄과 색으로도 모양으로도 갈린다.
 # 로컬 +x = 진행 방향. 그림이 판정(10x5)보다 1px쯤 커서 스쳤을 때 억울하지 않다.
