@@ -117,8 +117,8 @@ func _physics_process(delta: float) -> void:
 	# 스왑되어 교착 타이머가 리셋 → 포기가 안 온다. 기존 목적지가 유효하면 유지.
 	if _nav_id != 0 and (arena or hunt):
 		var heldn: Node2D = instance_from_id(_nav_id) as Node2D
-		if heldn != null and is_instance_valid(heldn) and not bool(heldn.get("dead")) \
-				and not bool(heldn.get("harmless")) \
+		if heldn != null and is_instance_valid(heldn) and not (heldn.get("dead") == true) \
+				and not (heldn.get("harmless") == true) \
 				and not (_ignore.has(_nav_id) and _clock < float(_ignore[_nav_id])):
 			var reln: Vector2 = heldn.global_position - _player.global_position
 			var etn: Variant = heldn.get("enemy_type")
@@ -130,7 +130,8 @@ func _physics_process(delta: float) -> void:
 		for e0 in get_tree().get_nodes_in_group("enemy"):
 			if not is_instance_valid(e0) or not (e0 is Node2D):
 				continue
-			if bool((e0 as Node2D).get("dead")) or bool((e0 as Node2D).get("harmless")):
+			# 보스와 14-1 목표물에는 harmless 가 없어 get 이 null 을 준다 · bool(null)은 오류라 == true 로 본다.
+			if (e0 as Node2D).get("dead") == true or (e0 as Node2D).get("harmless") == true:
 				continue
 			if _ignore.has(e0.get_instance_id()) and _clock < float(_ignore[e0.get_instance_id()]):
 				continue
@@ -165,7 +166,7 @@ func _physics_process(delta: float) -> void:
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if not is_instance_valid(e) or not (e is Node2D):
 			continue
-		if bool((e as Node2D).get("dead")) or bool((e as Node2D).get("harmless")):
+		if ((e as Node2D).get("dead") == true) or ((e as Node2D).get("harmless") == true):
 			continue
 		if _ignore.has(e.get_instance_id()) and _clock < float(_ignore[e.get_instance_id()]):
 			continue
@@ -205,7 +206,7 @@ func _physics_process(delta: float) -> void:
 	if _cross_t >= 0.0:
 		_cross_t += delta
 		var ct: Node2D = instance_from_id(_cross_id) as Node2D
-		if ct == null or not is_instance_valid(ct) or bool(ct.get("dead")) or _cross_t > 1.6:
+		if ct == null or not is_instance_valid(ct) or (ct.get("dead") == true) or _cross_t > 1.6:
 			_cross_t = -1.0
 		else:
 			var cdx: float = ct.global_position.x - _player.global_position.x
@@ -232,7 +233,7 @@ func _physics_process(delta: float) -> void:
 	# 계속 리셋 → 포기가 영원히 안 오는 무한 교착(2026-08-19 실측). 죽거나 포기할 때까지 유지.
 	if _aa_id != 0 and (arena or hunt) and target == null and _cross_t < 0.0 and lever_pos == Vector2.INF:
 		var held: Node2D = instance_from_id(_aa_id) as Node2D
-		if held != null and is_instance_valid(held) and not bool(held.get("dead")) \
+		if held != null and is_instance_valid(held) and not (held.get("dead") == true) \
 				and not (_ignore.has(_aa_id) and _clock < float(_ignore[_aa_id])):
 			var relh: Vector2 = held.global_position - _player.global_position
 			if relh.y < -60.0 and absf(relh.x) < 460.0:
@@ -242,7 +243,7 @@ func _physics_process(delta: float) -> void:
 		for e3 in get_tree().get_nodes_in_group("enemy"):
 			if not is_instance_valid(e3) or not (e3 is Node2D):
 				continue
-			if bool((e3 as Node2D).get("dead")) or bool((e3 as Node2D).get("harmless")):
+			if ((e3 as Node2D).get("dead") == true) or ((e3 as Node2D).get("harmless") == true):
 				continue
 			var et3: Variant = (e3 as Node2D).get("enemy_type")
 			if et3 == null or int(et3) != 2:
@@ -322,8 +323,8 @@ func _physics_process(delta: float) -> void:
 	var blind_fire: bool = false
 	if (arena or hunt) and target == null and _clock >= _blind_cd and not at_lever:
 		for e2 in get_tree().get_nodes_in_group("enemy"):
-			if is_instance_valid(e2) and e2 is Node2D and not bool((e2 as Node2D).get("dead")) \
-					and not bool((e2 as Node2D).get("harmless")) \
+			if is_instance_valid(e2) and e2 is Node2D and not ((e2 as Node2D).get("dead") == true) \
+					and not ((e2 as Node2D).get("harmless") == true) \
 					and absf((e2 as Node2D).global_position.x - _player.global_position.x) < 620.0:
 				blind_fire = true
 				break

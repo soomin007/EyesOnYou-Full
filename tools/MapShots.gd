@@ -1,0 +1,168 @@
+extends Node
+
+# 전 맵 결정적 촬영 하니스(2026-12-22 신설).
+#  - 리팩토링 검증: 같은 커밋을 두 번 찍으면 픽셀까지 같다. 코드를 옮긴 뒤 다시 찍어 shot_diff.py로 비교한다.
+#  - 그래픽 작업 검증: 바꾸기 전과 후를 같은 자리에서 찍어 나란히 본다.
+# 결정성의 근거: --fixed-fps 60(델타 고정) + 부팅 직전 seed() + 고정 프레임 뒤 트리 정지 + 자체 카메라.
+#
+# 실행(창모드 · 헤드리스는 그림이 안 나온다):
+#   godot --path . --audio-driver Dummy --windowed --resolution 1280x720 --fixed-fps 60 --disable-vsync tools/map_shots.tscn
+# 환경 변수:
+#   SHOT_OUT=<절대 경로>          저장 폴더(기본 user://map_shots)
+#   SHOT_ONLY=route_a,route_b:1   라우트 id 필터(":방번호"로 방 하나만)
+#   SHOT_SHARD=0/4                나눠 찍기(인스턴스마다 APPDATA를 달리 줄 것 · user:// 공유 금지)
+#   SHOT_FRAMES=40                정지 전 진행 프레임 수
+#   SHOT_HUD=0                    HUD와 자막 레이어를 숨기고 배경만 찍는다(기본 1)
+#   SHOT_ACTORS=0                 적과 요원을 숨기고 배경만 찍는다(기본 1)
+#   SHOT_ACT=4                    그 막의 스테이지 번호로 부팅한다(라이벌 색조 확인용 · 1부터)
+
+const STAGE_SCENE: String = "res://scenes/stage.tscn"
+const SEED: int = 20261222
+
+var _out: String = "user://map_shots"
+var _frames: int = 40
+var _hud: bool = true
+var _actors: bool = true
+var _act: int = 0
+var _saved: int = 0
+
+func _ready() -> void:
+	GameState.persist_blocked = true   # 하니스 의무 플래그(실사용자 저장 보호)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var o: String = OS.get_environment("SHOT_OUT")
+	if o != "":
+		_out = o
+	if OS.get_environment("SHOT_FRAMES") != "":
+		_frames = int(OS.get_environment("SHOT_FRAMES"))
+	_hud = OS.get_environment("SHOT_HUD") != "0"
+	_actors = OS.get_environment("SHOT_ACTORS") != "0"
+	if OS.get_environment("SHOT_ACT") != "":
+		_act = int(OS.get_environment("SHOT_ACT"))
+	DirAccess.make_dir_recursive_absolute(_out)
+	_run.call_deferred()
+
+func _run() -> void:
+	var jobs: Array = _collect_jobs()
+	var shard: PackedStringArray = OS.get_environment("SHOT_SHARD").split("/")
+	var si: int = 0
+	var sn: int = 1
+	if shard.size() == 2:
+		si = int(shard[0])
+		sn = maxi(1, int(shard[1]))
+	for i in jobs.size():
+		if i % sn != si:
+			continue
+		var j: Dictionary = jobs[i]
+		await _shoot(j)
+	print("[SHOTS] DONE saved=", _saved)
+	get_tree().quit()
+
+func _collect_jobs() -> Array:
+	var only: PackedStringArray = PackedStringArray()
+	if OS.get_environment("SHOT_ONLY") != "":
+		only = OS.get_environment("SHOT_ONLY").split(",")
+	var jobs: Array = []
+	for r in RouteData.ALL_ROUTES:
+		var route: Dictionary = r
+		var rid: String = str(route.get("id", ""))
+		for seg in MapData.segment_count(rid):
+			if only.size() > 0 and not only.has(rid) and not only.has("%s:%d" % [rid, seg]):
+				continue
+			jobs.append({"route": route, "rid": rid, "seg": seg})
+	return jobs
+
+func _stage_index_for(route: Dictionary) -> int:
+	if _act > 0:
+		return GameState.act_start_stage(_act - 1)
+	for s in 15:
+		if RouteData._stage_in_range(route, s):
+			return s
+	return 1
+
+func _shoot(j: Dictionary) -> void:
+	var route: Dictionary = j["route"]
+	var rid: String = str(j["rid"])
+	var seg: int = int(j["seg"])
+	GameState.start_main_game()
+	GameState.player_level = 99   # 레벨업 오버레이 pause 차단(하니스 표준 가드)
+	GameState.seen_enemies = ["patrol", "sniper", "drone", "bomber", "shield", "jammer", "elite", "caller"]
+	GameState.current_stage = _stage_index_for(route)
+	GameState.record_route_choice(route, "")
+	GameState.current_segment = seg
+	seed(SEED)
+	var stage: Node = (load(STAGE_SCENE) as PackedScene).instantiate()
+	add_child(stage)
+	for i in _frames:
+		await get_tree().physics_frame
+		var p0: Node = get_tree().get_first_node_in_group("player")
+		if p0 != null:
+			p0.set("clear_protect", true)
+	get_tree().paused = true
+	if not _hud:
+		for c in stage.get_children():
+			if c is CanvasLayer:
+				(c as CanvasLayer).visible = false
+	if not _actors:
+		for g in ["enemy", "player"]:
+			for n in get_tree().get_nodes_in_group(g):
+				if n is CanvasItem:
+					(n as CanvasItem).visible = false
+	var spots: Array = _camera_spots(stage)
+	var cam := Camera2D.new()
+	cam.process_mode = Node.PROCESS_MODE_ALWAYS
+	var src: Camera2D = stage.get("camera") as Camera2D
+	if src != null:
+		cam.zoom = src.zoom
+		cam.limit_left = src.limit_left
+		cam.limit_right = src.limit_right
+		cam.limit_top = src.limit_top
+		cam.limit_bottom = src.limit_bottom
+	add_child(cam)
+	for k in spots.size():
+		var at: Vector2 = spots[k]
+		cam.global_position = at
+		cam.make_current()
+		cam.reset_smoothing()
+		cam.reset_physics_interpolation()
+		for i in 3:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var img: Image = get_viewport().get_texture().get_image()
+		var path: String = "%s/%s_s%d_%d.png" % [_out, rid, seg, k]
+		if img != null and img.save_png(path) == OK:
+			_saved += 1
+		else:
+			print("[SHOTS] FAIL ", path)
+	# 다음 맵이 이 맵의 정지, 시간 배율, 입력 잠금에 끌려가지 않게 청소한다.
+	cam.queue_free()
+	stage.queue_free()
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	GameState.restrict_combat_input = false
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+# 맵 모양에 따라 카메라 자리를 고른다. 가로 맵은 세 곳, 세로 맵은 위·가운데·아래, 고정 아레나는 한 곳.
+func _camera_spots(stage: Node) -> Array:
+	var ws: Vector2 = Vector2(2000.0, 720.0)
+	var raw: Variant = stage.get("_world_size")
+	if raw is Vector2:
+		ws = raw
+	var mode: String = str(stage.get("_camera_mode"))
+	var src: Camera2D = stage.get("camera") as Camera2D
+	if src == null:
+		return [Vector2(640.0, 360.0)]   # ??? 방처럼 카메라가 없는 맵은 기본 화면
+	var half: Vector2 = Vector2(640.0, 360.0) / src.zoom
+	var lo := Vector2(float(src.limit_left) + half.x, float(src.limit_top) + half.y)
+	var hi := Vector2(float(src.limit_right) - half.x, float(src.limit_bottom) - half.y)
+	hi.x = maxf(lo.x, hi.x)
+	hi.y = maxf(lo.y, hi.y)
+	match mode:
+		"FIXED":
+			return [ws * 0.5]
+		"VERTICAL":
+			var cx: float = (lo.x + hi.x) * 0.5
+			return [Vector2(cx, lo.y), Vector2(cx, (lo.y + hi.y) * 0.5), Vector2(cx, hi.y)]
+		"ARENA_FOLLOW":
+			return [Vector2(lo.x, hi.y), Vector2((lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5), Vector2(hi.x, lo.y)]
+	return [Vector2(lo.x, hi.y), Vector2(lerpf(lo.x, hi.x, 0.5), hi.y), Vector2(hi.x, hi.y)]

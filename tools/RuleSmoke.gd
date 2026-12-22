@@ -31,7 +31,10 @@ extends Node
 #   ⑪ 타이틀 pause 안전망(09-10): pause·time_scale이 넘어온 상태로 타이틀 진입 → _ready가 복원 ·
 #      버튼 can_process · 뒤늦게 pause가 걸려도 타이틀 버튼은 can_process(PROCESS_MODE_ALWAYS)
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
+# 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
+const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
+	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -65,17 +68,12 @@ func _ready() -> void:
 	get_tree().create_timer(150.0).timeout.connect(func() -> void:
 		print("[RULE] WATCHDOG timeout")
 		get_tree().quit(2))
-	await _discharge_case()
-	await _sniper_case()
-	await _challenge_case()
-	await _platform_case()
-	await _rival_cutscene_case()
-	await _death_beat_case()
-	await _p3_chapters_case()
-	await _doc_format_case()
-	await _settings_docs_case()
-	await _rival_p1p2_case()
-	await _title_pause_case()
+	# SMOKE_ONLY=sniper,p3_chapters 처럼 고르면 그 항목만 돈다(tools/qa.py 가 나눠서 동시에 돌린다).
+	var only: String = OS.get_environment("SMOKE_ONLY")
+	for id in CASES:
+		if only != "" and not only.split(",").has(str(id)):
+			continue
+		await call("_%s_case" % str(id))
 	print("[RULE] %s" % ("ALL PASS" if fails == 0 else "%d FAIL" % fails))
 	get_tree().quit(0 if fails == 0 else 1)
 

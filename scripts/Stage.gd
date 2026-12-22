@@ -8363,7 +8363,7 @@ func _camera_shake(magnitude: float, duration: float) -> void:
 		return
 	var origin: Vector2 = camera.offset
 	var rng := RandomNumberGenerator.new()
-	rng.randomize()
+	rng.seed = randi()   # 전역 난수에서 받는다 · 게임에선 매번 다르고, 하니스는 seed() 하나로 재현된다
 	var elapsed: float = 0.0
 	var steps: int = 6
 	for i in steps:

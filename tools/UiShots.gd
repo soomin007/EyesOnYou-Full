@@ -1,0 +1,423 @@
+extends Node
+
+# UI 화면과 캐릭터 결정적 촬영 하니스(2026-12-22 신설) · tools/MapShots.gd 의 짝.
+# 타이틀, 노드맵, 브리핑, 레벨업, 스킬 트리, 설정, 사망, 엔딩, 크레딧, 튜토리얼, 코어 터널, 도감 카드,
+# 잠금 컷씬, 일시정지, 전투 장면, 적과 요원 확대 줄 세우기를 같은 조건으로 찍는다.
+#
+# 실행: python tools/map_shots.py run <출력 폴더> --scene ui [--only title,routemap]
+# 환경 변수는 MapShots 와 같다(SHOT_OUT, SHOT_ONLY, SHOT_SHARD). SHOT_LIST=1 이면 이름만 찍고 끝낸다.
+
+const SEED: int = 20261222
+const STAGE_SCENE: String = "res://scenes/stage.tscn"
+
+const JOBS: Array = [
+	"title", "title_mode", "routemap", "routemap_act4", "briefing_first", "briefing_act2", "levelup",
+	"skilltree", "settings", "settings_av", "death", "ending", "credits", "tutorial", "core_tunnel",
+	"core_tunnel_deep", "bestiary", "lock_cutscene", "pause", "clear_banner", "combat", "explosion",
+	"hud_skills", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival",
+]
+
+var _out: String = "user://ui_shots"
+var _saved: int = 0
+
+func _ready() -> void:
+	GameState.persist_blocked = true   # 하니스 의무 플래그(실사용자 저장 보호)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if OS.get_environment("SHOT_LIST") == "1":
+		print("[SHOTS] JOBS ", ",".join(PackedStringArray(JOBS)))
+		get_tree().quit()
+		return
+	var o: String = OS.get_environment("SHOT_OUT")
+	if o != "":
+		_out = o
+	DirAccess.make_dir_recursive_absolute(_out)
+	_run.call_deferred()
+
+func _run() -> void:
+	var only: PackedStringArray = PackedStringArray()
+	if OS.get_environment("SHOT_ONLY") != "":
+		only = OS.get_environment("SHOT_ONLY").split(",")
+	var shard: PackedStringArray = OS.get_environment("SHOT_SHARD").split("/")
+	var si: int = 0
+	var sn: int = 1
+	if shard.size() == 2:
+		si = int(shard[0])
+		sn = maxi(1, int(shard[1]))
+	var picked: Array = []
+	for id in JOBS:
+		if only.size() == 0 or only.has(str(id)):
+			picked.append(id)
+	for i in picked.size():
+		if i % sn == si:
+			await _job(str(picked[i]))
+	print("[SHOTS] DONE saved=", _saved)
+	get_tree().quit()
+
+# ─── 공용 ───
+
+func _fresh(stage_idx: int = 1) -> void:
+	GameState.start_main_game()
+	GameState.player_level = 99
+	GameState.seen_enemies = ["patrol", "sniper", "drone", "bomber", "shield", "jammer", "elite", "caller"]
+	GameState.current_stage = stage_idx
+	seed(SEED)
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+		await get_tree().process_frame
+
+func _save(id: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img: Image = get_viewport().get_texture().get_image()
+	if img != null and img.save_png("%s/%s.png" % [_out, id]) == OK:
+		_saved += 1
+	else:
+		print("[SHOTS] FAIL ", id)
+
+func _clean(n: Node) -> void:
+	if n != null and is_instance_valid(n):
+		n.queue_free()
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	GameState.restrict_combat_input = false
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+func _scene(path: String) -> Node:
+	var n: Node = (load(path) as PackedScene).instantiate()
+	add_child(n)
+	return n
+
+func _route(rid: String) -> Dictionary:
+	for r in RouteData.ALL_ROUTES:
+		var rd: Dictionary = r
+		if str(rd.get("id", "")) == rid:
+			return rd
+	return {}
+
+func _stage(rid: String, stage_idx: int, seg: int = 0) -> Node:
+	_fresh(stage_idx)
+	GameState.record_route_choice(_route(rid), "")
+	GameState.current_segment = seg
+	seed(SEED)
+	return _scene(STAGE_SCENE)
+
+func _player() -> Node2D:
+	return get_tree().get_first_node_in_group("player") as Node2D
+
+func _protect() -> void:
+	var p: Node = _player()
+	if p != null:
+		p.set("clear_protect", true)
+
+func _remove_enemies() -> void:
+	for e in get_tree().get_nodes_in_group("enemy"):
+		(e as Node).queue_free()
+
+# 카메라를 고정 확대 카메라로 바꾼다(캐릭터 근접 촬영).
+func _zoom_cam(at: Vector2, zoom: float) -> Camera2D:
+	var cam := Camera2D.new()
+	cam.process_mode = Node.PROCESS_MODE_ALWAYS
+	cam.zoom = Vector2(zoom, zoom)
+	cam.global_position = at
+	add_child(cam)
+	cam.make_current()
+	cam.reset_smoothing()
+	cam.reset_physics_interpolation()
+	return cam
+
+func _hide_layers(stage: Node) -> void:
+	for c in stage.get_children():
+		if c is CanvasLayer:
+			(c as CanvasLayer).visible = false
+
+# ─── 화면별 ───
+
+func _job(id: String) -> void:
+	match id:
+		"title":
+			_fresh(0)
+			var n := _scene("res://scenes/title.tscn")
+			await _frames(40)
+			await _save(id)
+			await _clean(n)
+		"title_mode":
+			_fresh(0)
+			var n := _scene("res://scenes/title.tscn")
+			await _frames(10)
+			n.call("_set_state", n.get("STATE_MODE"))
+			await _frames(30)
+			await _save(id)
+			await _clean(n)
+		"routemap", "routemap_act4":
+			_fresh(1)
+			GameState.player_level = 3
+			GameState.route_history = ["route_back_alley"]
+			if id == "routemap_act4":
+				# 막4 첫 스테이지 · 이력은 유효 라우트 id 로 채워 불변식(이력 수 == 스테이지 번호)을 지킨다.
+				var st: int = GameState.act_start_stage(3)
+				var hist: Array = []
+				for r in RouteData.ALL_ROUTES:
+					if hist.size() < st:
+						hist.append(str((r as Dictionary).get("id", "")))
+				GameState.current_stage = st
+				GameState.route_history = hist
+			seed(SEED)
+			var n := _scene("res://scenes/route_map.tscn")
+			await _frames(50)
+			await _save(id)
+			await _clean(n)
+		"briefing_first", "briefing_act2":
+			_fresh(0 if id == "briefing_first" else GameState.act_start_stage(1))
+			var n := _scene("res://scenes/briefing.tscn")
+			await _frames(40)
+			await _save(id + "_card")
+			await _frames(200)
+			await _save(id)
+			await _clean(n)
+		"levelup":
+			_fresh(1)
+			GameState.player_level = 3
+			GameState.skills["fire_boost"] = 1
+			var host := _stage_bare()
+			await _frames(30)
+			seed(SEED)
+			LevelUpOverlay.show(host, {"line": "사격 강화를 권합니다.", "family": "", "skill_id": "fire_boost"},
+				func(_p: Variant) -> void: pass)
+			await _frames(40)
+			await _save(id)
+			await _clean(host)
+		"skilltree":
+			_fresh(3)
+			for pair in [["fire_boost", 2], ["glide", 1], ["hp", 1], ["multishot", 1]]:
+				GameState.skills[str((pair as Array)[0])] = int((pair as Array)[1])
+			var o: Node = SkillTreeOverlay.open(self)
+			await _frames(24)
+			await _save(id)
+			await _clean(o)
+		"settings", "settings_av":
+			_fresh(0)
+			var n := _scene("res://scenes/settings.tscn")
+			await _frames(20)
+			if id == "settings_av":
+				(n.get("tabs") as TabContainer).current_tab = 1
+				await _frames(6)
+			await _save(id)
+			await _clean(n)
+		"death":
+			_fresh(3)
+			GameState.death_count = 1
+			var n := _scene("res://scenes/death.tscn")
+			await _frames(260)
+			await _save(id)
+			await _clean(n)
+		"ending":
+			_fresh(14)
+			GameState.disposal_choice = "extract"
+			var n := _scene("res://scenes/ending.tscn")
+			await _frames(180)
+			await _save(id)
+			await _clean(n)
+		"credits":
+			_fresh(0)
+			var n := _scene("res://scenes/credits.tscn")
+			await _frames(260)
+			await _save(id)
+			await _clean(n)
+		"tutorial":
+			_fresh(0)
+			var n := _scene("res://scenes/tutorial.tscn")
+			await _frames(95)
+			await _save(id)
+			await _clean(n)
+		"core_tunnel", "core_tunnel_deep":
+			_fresh(14)
+			var n := _scene("res://scenes/core_tunnel.tscn")
+			await _frames(100)
+			if id == "core_tunnel_deep":
+				n.set("player_z", float(n.get("WITNESS_Z")) - 1.0)
+				await _frames(120)
+			await _save(id)
+			await _clean(n)
+		"bestiary":
+			var s := _stage("route_back_alley", 1)
+			await _frames(30)
+			BestiaryOverlay.show_card(s, "sniper")
+			await _frames(40)
+			await _save(id)
+			BestiaryOverlay._active = false
+			await _clean(s)
+		"lock_cutscene":
+			var s := _stage("route_pump_station", GameState.act_start_stage(3))
+			await _frames(40)
+			_protect()
+			s.call("_play_rival_lock_beat", 4, 0)
+			await _frames(170)
+			await _save(id)
+			await _clean(s)
+		"pause":
+			var s := _stage("route_back_alley", 1)
+			await _frames(40)
+			s.call("_show_pause")
+			await _frames(10)
+			await _save(id)
+			await _clean(s)
+		"clear_banner":
+			var s := _stage("route_back_alley", 1)
+			await _frames(40)
+			_protect()
+			s.call("_do_clear_fade", 0.8)
+			s.call("_show_clear_banner", [
+				{"text": "무피격 통과  +150", "perf": true},
+				{"text": "경비 전원 처치  +150", "perf": true},
+			], "피격 0. 이 구간, 깨끗하게 지나셨습니다.")
+			await _frames(55)
+			await _save(id)
+			await _clean(s)
+		"combat":
+			# 다중사격 부채꼴 + 명중 불꽃 + 적 사격이 한 화면에.
+			var s := _stage("route_back_alley", 1)
+			GameState.skills["multishot"] = 2
+			GameState.skills["fire_boost"] = 1
+			await _frames(36)
+			_protect()
+			var p := _player()
+			var target: Node2D = _nearest_enemy(p)
+			if target != null and p != null:
+				p.set("facing", 1)
+				p.global_position = target.global_position + Vector2(-230.0, 0.0)
+				p.reset_physics_interpolation()
+				await _frames(40)
+				p.call("_try_attack")
+				await _frames(7)
+				p.call("_try_attack")
+				await _frames(3)
+			await _save(id)
+			await _clean(s)
+		"explosion":
+			var s := _stage("route_back_alley", 1)
+			await _frames(30)
+			_protect()
+			var p := _player()
+			var bomb := Bomb.new()
+			bomb.global_position = p.global_position + Vector2(190.0, -60.0)
+			s.add_child(bomb)
+			for i in 90:
+				await _frames(1)
+				if not is_instance_valid(bomb):
+					break
+			await _frames(5)
+			await _save(id)
+			await _clean(s)
+		"hud_skills":
+			_fresh(7)
+			var s := _stage("route_server_hall", 7)
+			for pair in [["fire_boost", 3], ["multishot", 3], ["glide", 2], ["explosive", 2], ["hp", 3], ["barrier", 2], ["dash_boost", 2]]:
+				GameState.skills[str((pair as Array)[0])] = int((pair as Array)[1])
+			await _frames(20)
+			_protect()
+			s.call("_refresh_hud")
+			await _frames(30)
+			await _save(id)
+			await _clean(s)
+		"lineup_ground", "lineup_elite":
+			var s := _stage("route_back_alley", 1)
+			await _frames(12)
+			_remove_enemies()
+			_protect()
+			var gy: float = float(s.get("GROUND_Y"))
+			var kinds: Array = [0, 1, 4, 3, 6, 5, 2]
+			for i in kinds.size():
+				var k: int = int(kinds[i])
+				if id == "lineup_elite":
+					GameState.playground_active = true
+					GameState.debug_force_elite = true
+				var e: Node = s.call("_spawn_enemy", k, Vector2(900.0 + float(i) * 62.0, gy if k != 2 else gy - 44.0))
+				GameState.playground_active = false
+				GameState.debug_force_elite = false
+				if e != null:
+					e.set("harmless", true)
+					e.set_physics_process(false)
+			var p := _player()
+			if p != null:
+				p.global_position = Vector2(838.0, gy)
+				p.reset_physics_interpolation()
+			await _frames(14)
+			_hide_layers(s)
+			var cam := _zoom_cam(Vector2(1064.0, gy - 50.0), 2.5)
+			await _frames(3)
+			await _save(id)
+			cam.queue_free()
+			await _clean(s)
+		"lineup_player":
+			# 요원 · 맨몸과 스킬 부착물 전부를 나란히(왼쪽 = 기본).
+			var s := _stage("route_back_alley", 1)
+			await _frames(12)
+			_remove_enemies()
+			_protect()
+			var gy: float = float(s.get("GROUND_Y"))
+			var p := _player()
+			for i in 4:
+				var holder := Node2D.new()
+				holder.position = Vector2(980.0 + float(i) * 70.0, gy)
+				s.add_child(holder)
+				var v: Node2D = CharacterArt.build_player(holder)
+				if i > 0:
+					var sk: Dictionary = {}
+					for line in ["fire_boost", "multishot", "explosive", "glide", "dash_boost", "hp", "barrier"]:
+						sk[line] = i
+					CharacterArt.attach_player_skill_parts(v.get_node("Torso") as Node2D, sk)
+			if p != null:
+				p.global_position = Vector2(900.0, gy)
+				p.reset_physics_interpolation()
+			await _frames(14)
+			_hide_layers(s)
+			var cam := _zoom_cam(Vector2(1050.0, gy - 40.0), 3.4)
+			await _frames(3)
+			await _save(id)
+			cam.queue_free()
+			await _clean(s)
+		"boss_sentinel":
+			var s := _stage("route_lab", 8)
+			await _frames(30)
+			_protect()
+			var sd: Node = s.get("sentinel_director")
+			if sd != null:
+				sd.set("_boss_intro_skip", true)
+				var b: Node = sd.get("boss")
+				if b != null:
+					b.set("intro_hold", false)
+					b.set("hp", 37)
+					b.call("take_damage", 2, 0)
+			var p := _player()
+			if p != null:
+				p.global_position = Vector2(1290.0, 930.0)
+			await _frames(110)
+			await _save(id)
+			await _clean(s)
+		"boss_rival":
+			_fresh(13)
+			GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"]
+			GameState.record_route_choice(_route("route_core_recovery"), "")
+			GameState.rival_phase_reached = 1
+			seed(SEED)
+			var s := _scene(STAGE_SCENE)
+			await _frames(200)
+			_protect()
+			await _save(id)
+			await _clean(s)
+			GameState.rival_phase_reached = 0
+
+func _stage_bare() -> Node:
+	return _stage("route_back_alley", 1)
+
+func _nearest_enemy(p: Node2D) -> Node2D:
+	var best: Node2D = null
+	if p == null:
+		return null
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e is Node2D and int(e.get("enemy_type")) == 0:
+			if best == null or p.global_position.distance_to((e as Node2D).global_position) < p.global_position.distance_to(best.global_position):
+				best = e as Node2D
+	return best

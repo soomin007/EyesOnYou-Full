@@ -2,6 +2,30 @@
 
 코드를 고치면 해당하는 탐지기를 돌린다. 전부 프로젝트 루트 기준.
 
+## 한 번에 돌리기 (2026-12-22 신설 · 평소에는 이것만)
+
+`python tools/qa.py` 가 아래 탐지기 전부와 RuleSmoke 11항목을 동시에 돌리고 한 줄씩 요약한다(약 6초).
+실행마다 `APPDATA`를 따로 줘서 `user://`를 나누므로 동시에 돌려도 되고 실제 세이브를 건드리지 않는다.
+`--fixed-fps 60`이라 게임 시간 대기가 실시간을 쓰지 않는다.
+
+리팩토링할 때는 고치기 **전에** 기준을 떠 두고, 고친 뒤 비교한다. 코드를 옮기기만 했다면 다름이 0이어야 한다.
+
+```
+python tools/map_shots.py run <기준>/map
+python tools/map_shots.py run <기준>/ui --scene ui
+python tools/map_shots.py trace <기준>/trace
+python tools/qa.py --shots <기준> --trace <기준>/trace
+```
+
+| 도구 | 하는 일 |
+|---|---|
+| MapShots (`tools/map_shots.tscn`) | 전 맵 61방을 같은 난수, 고정 프레임, 정지 상태로 세 자리씩 찍는다(177장, 약 12초). 같은 코드면 픽셀까지 같다 |
+| UiShots (`tools/ui_shots.tscn`) | 타이틀, 노드맵, 브리핑, 레벨업, 설정, 사망, 엔딩, 보스, 적과 요원 확대까지 30장(약 6초) |
+| SimTrace (`tools/sim_trace.tscn`) | 봇이 전 맵을 15초씩 플레이하는 동안 요원, 적, 탄 상태를 6프레임마다 적는다(약 15초). 동작 보존 증명용 |
+| `map_shots.py diff / tracediff / sheet` | 두 폴더 비교(다르면 종료 코드 1), 한눈에 보는 묶음 그림 |
+
+나누는 수(`--shards`)와 대상(`--only`)은 기준과 비교본이 같아야 한다(셰이더 TIME이 촬영 순서를 탄다).
+
 ## 자동 탐지기 (헤드리스 · 종료 코드 연동)
 
 | 도구 | 실행 | 잡는 것 |
@@ -39,4 +63,5 @@
 - 새 `class_name` 스크립트(예: scripts/FirePatch.gd)를 추가했으면 하니스 실행 전에
   `godot --headless --path . --import`를 1회 돌린다(전역 클래스 캐시 갱신 · known_issues 220~224).
   하니스 자신은 `class_name`을 두지 않는다(보조 클래스는 내부 `class`).
-- 하니스는 동시에 하나만 실행한다(user:// 공유 · 설정·프로필 저장 간섭 · known_issues 2026-08-19).
+- 하니스를 직접 실행할 때는 동시에 하나만 실행한다(user:// 공유 · 설정·프로필 저장 간섭 · known_issues 2026-08-19).
+  동시에 돌리려면 실행마다 `APPDATA`를 다른 폴더로 준다(`tools/qa.py`가 하는 방식).
