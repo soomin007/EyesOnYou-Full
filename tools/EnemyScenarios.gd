@@ -42,7 +42,7 @@ const CASES: Array = [
 	"pressure", "encounter", "no_player", "player_gone", "no_stage", "snap", "boss_minion", "leave_tree",
 	"rule_sight_front", "rule_sight_back", "rule_sight_wall", "rule_sight_height", "rule_hear", "rule_hear_gate",
 	"rule_pain", "rule_grief", "rule_lose", "rule_post", "rule_roused", "rule_offscreen",
-	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_turns_act1", "rule_turns_act5",
+	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_turns_act1", "rule_turns_act5", "rule_turns_boss",
 	"rule_shove", "rule_shove_jump", "rule_bomber",
 	"rule_drone_still", "rule_drone_pair", "rule_drone_wait", "rule_drone_gate", "rule_drone_jump", "rule_drone_follow", "rule_drone_spread",
 	"rule_grenade_stand", "rule_grenade_leave", "rule_grenade_close", "rule_grenade_cover", "rule_grenade_roof", "rule_grenade_up",
@@ -1234,6 +1234,17 @@ func _sc_rule_turns_act5() -> void:
 	_spawn(GRENADIER, Vector2(1100.0, 590.0), {"roused": true})
 	var top: Array = await _watch_turns(900)
 	_expect(int(top[0]) >= 2 and int(top[0]) <= 3 and int(top[1]) == 1, "막 5는 겨누는 적 셋, 달려드는 적 하나까지다. 실제 %s" % str(top))
+
+# 보스와 싸우는 방에서는 막 5라도 졸병이 한 번에 하나만 겨눈다.
+func _sc_rule_turns_boss() -> void:
+	_act(5)
+	var fight := RivalBossDirector.new()
+	add_child(fight)
+	for x in [240.0, 330.0, 960.0, 1060.0]:
+		_spawn(PATROL, Vector2(float(x), 590.0), {"roused": true})
+	var top: Array = await _watch_turns(900)
+	fight.free()
+	_expect(top == [1, 1], "보스 방은 겨누는 적 하나, 달려드는 적 하나까지다. 실제 %s" % str(top))
 
 # 화면 밖의 적은 겨누지 않는다. 화면을 옆으로 밀어 두었다가 되돌린다.
 func _sc_rule_offscreen() -> void:

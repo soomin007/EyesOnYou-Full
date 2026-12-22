@@ -413,10 +413,10 @@ class _RunState extends RefCounted:
 
 	# 여러 판을 한 표본으로 더한다. 시간과 횟수는 더하고, 어겨서는 안 되는 것은 가장 나쁜 판을 남긴다.
 	func add(o: _RunState) -> void:
-		for k in ["t", "frames", "geo_frames", "geo_sweep", "frames_sweep", "shots", "forced", "aborted", "probe_n", "probe_viol",
+		for k in ["t", "frames", "geo_frames", "geo_sweep", "frames_sweep", "shots", "dmg", "deaths", "forced", "aborted", "probe_n", "probe_viol",
 				"probe_skipped", "floor_hold_viol", "purge_deadlock"]:
 			set(k, get(k) + o.get(k))
-		for k in ["geo_by_phase", "frames_by_phase", "forced_detail", "aborted_detail"]:
+		for k in ["src", "geo_by_phase", "frames_by_phase", "forced_detail", "aborted_detail"]:
 			AuditRuns.add_into(get(k), o.get(k))
 		probe_net_dmg += absi(o.probe_net_dmg)
 		probe_detail += o.probe_detail
@@ -2190,6 +2190,7 @@ func _judge_dodge(label: String, runs: Array) -> void:
 	var fire_ratio: float = float(all.shots) * all.attack_cd / maxf(all.t, 0.01)
 	var forced_pm: float = float(all.forced) * 60.0 / maxf(all.t, 1.0)
 	_info("dodge %s %d판을 모음 uptime=%.2f(p1 %.2f sweep %.2f) fire_ratio=%.2f forced/min=%.1f" % [label, runs.size(), uptime, up_p1, up_sweep, fire_ratio, forced_pm])
+	_info("dodge %s %s" % [label, AuditRuns.hits_line(all.dmg, all.deaths, all.src, all.t)])
 	# 프로브 검산 · 원복이 됐다면 순 피해 0(격파 시간·노출은 봇 화력만의 결과).
 	_check("%s.probe_net_dmg == 0" % label, all.probe_net_dmg == 0, "net=%d gross=%d" % [all.probe_net_dmg, all.probe_n])
 	# ② 가동률 · 상한(위협 밀도)과 하한(봇이 사격 자리를 못 찾는 무능 검출)을 같이 본다.

@@ -66,7 +66,7 @@ const SRC_REQUIRED: Array = ["discharge", "drone_bomb", "mortar_bomb", "fire", "
 	"sweep_trail", "beam", "ring", "volley5", "debris"]
 const SRC_WARN: Array = ["sweep_second", "touch"]
 const SRC_KEYS: Array = ["discharge", "drone_bomb", "mortar_bomb", "fire", "sweep_edge", "sweep_trail",
-	"sweep_second", "beam", "ring", "volley5", "debris", "camp_spike", "touch", "other"]
+	"sweep_second", "beam", "ring", "volley5", "debris", "camp_spike", "patrol_shot", "touch", "other"]
 
 const STAND_SEC: float = 20.0          # 페이즈별 더미 측정 창
 # P1만 30s · 방전 주기 5.5s라 20s면 사건이 3~4회뿐이고(한 번 = 3/분) 데크 드론은 반대쪽 끝
@@ -439,7 +439,7 @@ class _RunState extends RefCounted:
 				"erased", "restored", "windows", "debris_tele"]:
 			counts[str(k)] = 0
 		for s in ["discharge", "drone_bomb", "mortar_bomb", "fire", "sweep_edge", "sweep_trail",
-				"sweep_second", "beam", "ring", "volley5", "debris", "camp_spike", "touch", "other"]:
+				"sweep_second", "beam", "ring", "volley5", "debris", "camp_spike", "patrol_shot", "touch", "other"]:
 			src[str(s)] = 0
 
 	# 판이 끝날 때 봇에서 옮겨 적는 값
@@ -455,7 +455,7 @@ class _RunState extends RefCounted:
 				"floor_hold_over", "retracted_layer_viol", "hidden_layer_viol", "erase_multi", "erase_viol", "wall_viol",
 				"erase_detail", "wall_detail", "air_free_detail"]:
 			set(k, get(k) + o.get(k))
-		for k in ["geo_by_phase", "frames_by_phase", "forced_detail", "aborted_detail", "counts", "core_frames", "core_frames_ss",
+		for k in ["src", "geo_by_phase", "frames_by_phase", "forced_detail", "aborted_detail", "counts", "core_frames", "core_frames_ss",
 				"patch_frames", "patch_frames_ss", "shell_after_down", "shell_side", "patch_side"]:
 			AuditRuns.add_into(get(k), o.get(k))
 		core_down_t.merge(o.core_down_t)
@@ -889,7 +889,8 @@ func _attribute() -> String:
 	for b in get_tree().get_nodes_in_group("enemy_bullet"):
 		var bn: Node2D = b as Node2D
 		if bn != null and is_instance_valid(bn) and bn.global_position.distance_to(pos + Vector2(0.0, -28.0)) <= 72.0:
-			return "volley5"
+			# 눈의 볼리는 정찰병의 탄보다 느리다. 졸병의 탄에 맞은 것을 보스의 공격으로 세지 않는다.
+			return "patrol_shot" if (bn.get("velocity") as Vector2).length() > EnemyBullet.BASE_SPEED - 1.0 else "volley5"
 	for dz in get_tree().get_nodes_in_group("falling_debris"):
 		var dn: Node = dz as Node
 		if dn == null or not is_instance_valid(dn) or dn.get("_hit_done") != true:
@@ -1300,6 +1301,7 @@ class _DodgeBot extends _BotBase:
 	const PERCH_MIN_SAFE_W: float = 30.0
 	const FIRE_CUT_HALF: float = 80.0
 	const HOP_MAX_GAP: float = 260.0
+	const SHOT_LEAD: float = 0.3       # 졸병의 탄이 이 시간 안에 닿으면 뛴다. 뛴 뒤 0.04초부터 0.7초까지 탄 위에 떠 있다
 	const HOP_RISE_MIN: float = 20.0
 	const HOP_RISE_MAX: float = 190.0
 	const DROP_MAX_GAP: float = 60.0
@@ -1465,6 +1467,7 @@ class _DodgeBot extends _BotBase:
 		_decide_wall(feet, tgt)
 		_decide_beam_ring(feet, tgt)
 		_decide_volley(feet)
+		_decide_shot(feet)
 		_decide_debris(feet)
 
 	# 데크 방전 · 예고가 뜨고 발이 판정 rect 안이면 데크를 떠난다(계단으로 내려간다).
@@ -1662,6 +1665,21 @@ class _DodgeBot extends _BotBase:
 		if p.is_on_floor():
 			pulse("jump", 1)
 			_count_forced("volley_jump")
+
+	# 졸병의 탄. 몸 높이로 곧게 날아오는 것은 뛰어넘는다. 보스의 공격이 아니므로 강제 회피로 세지 않는다.
+	func _decide_shot(feet: Vector2) -> void:
+		if not p.is_on_floor():
+			return
+		for b in get_tree().get_nodes_in_group("enemy_bullet"):
+			var bn: Node2D = b as Node2D
+			if bn == null or not is_instance_valid(bn):
+				continue
+			var vx: float = (bn.get("velocity") as Vector2).x
+			var dx: float = feet.x - bn.global_position.x
+			var up: float = feet.y - bn.global_position.y
+			if dx * vx > 0.0 and absf(dx) <= absf(vx) * SHOT_LEAD and up >= -4.0 and up <= 62.0:
+				pulse("jump", 1)
+				return
 
 	func _decide_debris(feet: Vector2) -> void:
 		for dz in get_tree().get_nodes_in_group("falling_debris"):
@@ -2439,6 +2457,7 @@ func _judge_dodge(label: String, runs: Array) -> void:
 	var forced_pm: float = float(st.forced) * 60.0 / maxf(st.t, 1.0)
 	_info("dodge %s %d판을 모음 uptime=%.2f(p1 %.2f p2 %.2f p3 %.2f) forced/min=%.1f" % [label, runs.size(), uptime,
 		st.phase_uptime("p1"), st.phase_uptime("p2"), st.phase_uptime("p3"), forced_pm])
+	_info("dodge %s %s" % [label, AuditRuns.hits_line(st.dmg, st.deaths, st.src, st.t)])
 	_info(_math_line())
 	# ② 가동률
 	if cases.has("B"):

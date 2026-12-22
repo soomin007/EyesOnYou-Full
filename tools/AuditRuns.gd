@@ -67,6 +67,17 @@ static func add_into(sum: Dictionary, more: Dictionary) -> void:
 	for k in more:
 		sum[k] = sum.get(k, 0) + more[k]
 
+# 모은 판에서 요원이 무엇에 얼마나 맞았는지 한 줄로 적는다. 상한은 없다.
+# 상한을 모두 통과해도 맞는 까닭이 뒤바뀌면 싸움의 성격이 달라진 것이니, 고치기 전의 줄과 견줘 본다.
+static func hits_line(dmg: int, deaths: int, src: Dictionary, sec: float) -> String:
+	var per: float = 60.0 / maxf(sec, 1.0)
+	var keys: Array = src.keys().filter(func(k: Variant) -> bool: return int(src[k]) > 0)
+	keys.sort_custom(func(a: Variant, b: Variant) -> bool: return int(src[a]) > int(src[b]) if src[a] != src[b] else str(a) < str(b))
+	var parts := PackedStringArray()
+	for k in keys:
+		parts.append("%s %.1f" % [str(k), float(src[k]) * per])
+	return "맞은 피해는 분당 %.1f, 쓰러진 것은 %.1f. 맞은 횟수의 출처(분당) %s" % [dmg * per, deaths * per, ", ".join(parts)]
+
 # 판마다 -1(못 봄), 0(어긋남), 1(맞음)인 값을 모은다. 한 판이라도 어긋났으면 어긋난 것이다.
 static func worst_of(a: int, b: int) -> int:
 	return 0 if a == 0 or b == 0 else maxi(a, b)
