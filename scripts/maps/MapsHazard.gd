@@ -289,14 +289,18 @@ static func _collapse() -> Dictionary:
 			{"x": 3420.0, "w": 56.0, "h": 124.0},
 			{"x": 3760.0, "w": 46.0, "h": 84.0},
 		],
+		# 묻는 것: 멈출 수 없을 때 앞의 적을 어떻게 지날 것인가. 벽이 주역이라 적은 길목마다 하나씩만 둔다.
 		"enemies": {
-			# 최소 · 달려 지나치는 정도. 벽이 주역이라 전투는 부차.
-			"patrol": [Vector2(700, 540.0), Vector2(2350, 540.0)],
-			"sniper": [], "drone": [], "bomber": [], "shield": [],
+			"patrol": [
+				{"pos": Vector2(700, 600), "face": 1},
+				{"pos": Vector2(2270, 600), "face": -1},
+				{"pos": Vector2(2920, 438), "face": 1, "post": true},   # 윗길의 보상을 지킨다. 등을 보이고 있다
+				{"pos": Vector2(3590, 600), "face": -1},
+			],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1600, 440.0), Vector2(2050, 560.0), Vector2(2900, 430.0), Vector2(3600, 560.0)],
-			"hp_pickups": [Vector2(2550, 560.0)],
+			"hp_pickups": [Vector2(2310, 560.0)],   # 두 번째 경비가 선 칸
 		},
 		"spikes": [],
 	}
@@ -353,8 +357,8 @@ static func _core_defense() -> Dictionary:
 				"trigger": "prev_clear",  # 2웨이브 전멸 시 · 최고조: 방패병 + 순찰 + 저격 + 드론
 				"banner":  "FINAL WAVE",
 				"enemies": {
-					"shield": [Vector2(1720, 790.0)],
-					"patrol": [Vector2(220, 790.0), Vector2(1700, 790.0)],
+					"shield": [Vector2(1700, 790.0)],
+					"patrol": [Vector2(220, 790.0), Vector2(1800, 790.0)],   # 오른쪽 순찰병은 방패 뒤에 붙어 온다
 					"sniper": [Vector2(1660, 530.0)],
 					"drone":  [Vector2(960, 220.0)],
 					# 막5 s12 절정(act_identity §7) · 코어 방어 최고조에서 좌측 시야가 꺼진다. dome 밖
@@ -418,19 +422,30 @@ static func _scanner_sweep() -> Dictionary:
 		"niche_half": 90.0,
 		"platforms": [],
 		# 최소 · 니치 사이 갭에 배치. 빔 리듬 사이에 처리하거나 지나친다(빔이 주역).
+		# 묻는 것: 대피 칸을 누가 먼저 차지하고 있는가. 칸을 지키는 경비를 빔이 오기 전에 몰아내야 내가 숨는다.
+		# 관문(3700) 앞뒤의 바닥은 빔을 쫓아 달리는 자리라 비워 둔다.
 		"enemies": {
-			"patrol": [Vector2(1120, 540.0), Vector2(2440, 540.0),
-				Vector2(4450, 540.0), Vector2(5690, 540.0)],
-			"sniper": [], "drone": [], "bomber": [], "shield": [],
+			"patrol": [
+				{"pos": Vector2(900, 600), "face": -1, "post": true},   # 대피 칸
+				{"pos": Vector2(2440, 600), "face": -1},
+				{"pos": Vector2(4450, 600), "face": 1, "range": 130.0},
+				{"pos": Vector2(5380, 600), "face": 1, "post": true},   # 대피 칸
+				{"pos": Vector2(5690, 600), "face": -1},
+			],
+			"shield": [{"pos": Vector2(2220, 600), "face": -1}],        # 대피 칸
+			"grenadier": [{"pos": Vector2(4760, 600), "face": -1}],     # 대피 칸
+			"drone": [Vector2(3420, 220)],   # 관문 앞에서 빔을 기다리는 동안 온다. 기다리는 시간이 비지 않는다
 			# 막4 재머 흔해짐(act_identity §6) · 후반 니치(3100) 오염: 대피처에 서면 시야가 꺼진다.
 			# 빔 rest 동안 니치 안에서 부술 수 있어(HP3) fair. 대기 니치(3520)는 반경(340) 밖.
 			"jammer": [Vector2(3100, 540.0)],
 		},
+		# 비틀기: 방금 쉬었던 칸(5380) 쪽에서 폭탄병이 들어온다. 돌아가 숨을 수 없으니 다음 칸까지 가야 한다.
+		"ambushes": [{"x": 5600.0, "enemies": {"bomber": [Vector2(5200, 600)]}}],
 		"rewards": {
-			# 갭(노출 구간)의 xp = 빔 리듬을 타야 회수 / 니치 안 hp = 안전 회복.
+			# 모두 칸과 칸 사이(노출 구간)에 있다. 빔 리듬을 타야 줍는다.
 			"xp_orbs":    [Vector2(690, 540.0), Vector2(1560, 540.0), Vector2(2000, 540.0),
 				Vector2(2880, 540.0), Vector2(3300, 540.0), Vector2(4450, 540.0), Vector2(5070, 540.0)],
-			"hp_pickups": [Vector2(1780, 540.0), Vector2(5380, 540.0)],
+			"hp_pickups": [Vector2(2440, 540.0), Vector2(5690, 540.0)],
 		},
 		"spikes": [],
 	}
@@ -515,10 +530,11 @@ static func _holdout() -> Dictionary:
 				"trigger": "prev_clear",
 				"banner":  "WAVE 5",
 				"enemies": {
-					# 우측 전진 스쿼드: 방패+정찰 호위+자폭 측면.
-					"shield": [Vector2(1730, 790.0)],
-					"patrol": [Vector2(1800, 790.0)],
-					"bomber": [Vector2(1650, 790.0)],
+					# 오른쪽에서 방패병과 호위 순찰병이 오고, 그 뒤의 유탄병이 방벽 너머로 던진다.
+					# 여기까지 방벽 뒤에서 버틴 요원이 처음으로 자리를 옮겨야 하는 웨이브다.
+					"shield": [Vector2(1600, 790.0)],
+					"patrol": [Vector2(1680, 790.0)],
+					"grenadier": [Vector2(1780, 790.0)],
 				},
 			},
 			{
@@ -529,7 +545,7 @@ static func _holdout() -> Dictionary:
 					"shield": [Vector2(960, 790.0)],
 					"patrol": [Vector2(880, 790.0), Vector2(1040, 790.0)],
 					"sniper": [Vector2(340, 502.0), Vector2(1580, 502.0)],
-					"jammer": [Vector2(1240, 790.0)],
+					"jammer": [Vector2(1300, 790.0)],   # 오른쪽 방벽(1180)과 겹치지 않게 그 바깥에 둔다
 				},
 			},
 		],
@@ -540,8 +556,9 @@ static func _holdout() -> Dictionary:
 			"sniper": [Vector2(340, 502.0), Vector2(1580, 502.0)],
 			"shield": [Vector2(960, 790.0)],
 			"drone":  [],
-			"jammer": [Vector2(1240, 790.0)],
+			"jammer": [Vector2(1300, 790.0)],
 			"caller": [Vector2(1700, 790.0)],
+			"grenadier": [Vector2(1780, 790.0)],
 		},
 		"rewards": {
 			# 안쪽 엄폐 뒤(안전) xp / 중앙 뒤 hp · 거점을 오래 비우지 않게 중앙 근처에.

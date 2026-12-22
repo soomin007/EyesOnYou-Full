@@ -189,11 +189,16 @@ static func _relay_yard() -> Dictionary:
 			{"pos": Vector2(1900, 450), "w": 200.0},   # 안테나 기단 B(저격)
 			{"pos": Vector2(2600, 470), "w": 180.0},   # 후반 포켓
 		],
+		# 묻는 것: 표시가 흐려지는 동안 무엇을 기억할 것인가. 간섭이 오기 전에 누가 어디 있는지 보아 두어야 한다.
 		"enemies": {
-			"patrol": [Vector2(830, 600.0), Vector2(2350, 600.0)],
-			"sniper": [Vector2(620, 448.0), Vector2(1900, 438.0)],
-			"drone":  [Vector2(1450, 235.0)],
-			"bomber": [], "shield": [],
+			"patrol": [
+				{"pos": Vector2(640, 438), "face": 1},
+				{"pos": Vector2(850, 600), "face": -1},
+				{"pos": Vector2(2350, 600), "face": -1},
+			],
+			"sniper": [Vector2(1050, 498.0), Vector2(1900, 438.0)],
+			"drone":  [Vector2(1330, 215.0)],
+			"grenadier": [{"pos": Vector2(2600, 448), "face": -1, "post": true}],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1050, 490.0), Vector2(2600, 440.0)],
@@ -227,13 +232,18 @@ static func _relay_hall() -> Dictionary:
 			{"pos": Vector2(2950, 380), "w": 160.0},   # 랙 상단(2층 · 저격)
 			{"pos": Vector2(3450, 460), "w": 200.0},
 		],
+		# 묻는 것: 부르는 사람부터 끊을 것인가. 호출병(2500)은 높은 자리에 있고 그 앞은 순찰병이, 뒤는 방패병이 막는다.
 		"enemies": {
-			"patrol": [Vector2(950, 600.0), Vector2(2250, 600.0)],
-			"sniper": [Vector2(1250, 368.0), Vector2(2950, 368.0)],
+			"patrol": [
+				{"pos": Vector2(720, 448), "face": 1},
+				{"pos": Vector2(950, 600), "face": -1},
+				{"pos": Vector2(2250, 600), "face": -1},
+			],
+			"sniper": [Vector2(1250, 358.0), Vector2(2950, 358.0)],
 			"drone":  [Vector2(1950, 240.0)],   # 후반 드론 1기 감축(방2 체류 과중)
-			"bomber": [],
-			"shield": [Vector2(2700, 600.0)],
-			# 후반 클러스터(sniper@2950·drone@3300)가 재머 반경(340) 그늘 · 앞은 밝고 뒤는 깜깜.
+			"caller": [Vector2(2500, 428.0)],
+			"shield": [{"pos": Vector2(2720, 600), "face": -1}],
+			# 뒤쪽 무리(저격수 2950)가 방해 장치 반경(340) 그늘에 든다. 앞은 밝고 뒤는 깜깜하다.
 			"jammer": [Vector2(3150, 600.0)],
 		},
 		"rewards": {
@@ -268,13 +278,19 @@ static func _relay_mast() -> Dictionary:
 			{"pos": Vector2(2340, 440), "w": 160.0},   # 송신 차단기 레버 발판(Δ160)
 			{"pos": Vector2(2900, 470), "w": 160.0},   # 문 뒤 출구 구간
 		],
+		# 묻는 것: 간섭을 먼저 끌 것인가, 적을 먼저 끊을 것인가. 레버(2340)를 당기면 표시가 돌아오지만 가는 길이 막혀 있다.
 		"enemies": {
-			"patrol": [Vector2(900, 600.0), Vector2(2450, 600.0)],
+			"patrol": [
+				{"pos": Vector2(900, 600), "face": -1},
+				{"pos": Vector2(1700, 600), "face": -1},
+				{"pos": Vector2(2480, 600), "face": -1},
+			],
 			"sniper": [Vector2(1500, 428.0)],
 			"drone":  [Vector2(700, 240.0)],
-			"bomber": [Vector2(2100, 600.0)],
-			"shield": [],
+			"bomber": [{"pos": Vector2(2100, 600), "face": -1}],
 		},
+		# 비틀기: 레버를 건너뛰고 문 앞까지 가면 등 뒤에서 들어온다. 돌아갈 길에 적이 생긴다.
+		"ambushes": [{"x": 2430.0, "enemies": {"patrol": [Vector2(2060, 600), Vector2(1980, 600)]}}],
 		"rewards": {
 			"xp_orbs":    [Vector2(1500, 410.0)],
 			"hp_pickups": [],

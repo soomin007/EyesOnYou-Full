@@ -203,12 +203,18 @@ static func _freight_yard() -> Dictionary:
 			{"from": Vector2(1330, 580), "to": Vector2(1330, 340), "w": 130.0, "cycle": 4.5, "phase": 0.2},
 			{"from": Vector2(1660, 480), "to": Vector2(2040, 480), "w": 180.0, "cycle": 5.5, "phase": 0.35},
 		],
+		# 묻는 것: 내리는 자리에 누가 서 있는가. 승강대에서는 물러설 곳이 없으니, 타기 전에 건너편을 보고 언제 뛰어내릴지 정한다.
 		"enemies": {
-			"patrol": [Vector2(460, 540.0), Vector2(2250, 540.0)],
-			"sniper": [], "drone": [], "bomber": [], "shield": [],
+			"patrol": [
+				{"pos": Vector2(610, 600), "face": 1},
+				{"pos": Vector2(1500, 600), "face": -1},
+				{"pos": Vector2(1370, 268), "face": 1, "post": true},   # 높은 칸의 보상을 지킨다
+				{"pos": Vector2(2390, 600), "face": -1},
+			],
+			"shield": [{"pos": Vector2(2270, 600), "face": -1}],   # 승강대에서 머리 위로 뛰어넘을 수 있다
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1300, 270.0), Vector2(1360, 270.0)],
+			"xp_orbs":    [Vector2(1300, 270.0), Vector2(1390, 270.0)],
 			"hp_pickups": [],
 		},
 		"spikes": [
@@ -242,12 +248,16 @@ static func _freight_relay() -> Dictionary:
 		"route_lines": [
 			{"x": 500.0, "who": "veil", "text": "여기부터는 리프트를 공중에서 갈아탑니다. 다음 리프트가 들어올 때를 보고 건너뛰십시오.", "dur": 3.8},
 		],
+		# 묻는 것: 갈아타며 저격수를 먼저 끊을 것인가. 거치대의 저격수는 갈아타는 자리(700~1950)를 겨누고,
+		# 마지막 승강대를 기다리는 자리에는 건너편 유탄병의 유탄이 떨어진다.
 		"enemies": {
-			# 압력: 갈아타기(700~1950) 상공 사선 = 거치대 저격(재조준이 릴레이 체류 비용) +
-			# 착지 지점 순찰 압박.
-			"patrol": [Vector2(500, 540.0), Vector2(2500, 540.0)],
+			"patrol": [
+				{"pos": Vector2(590, 600), "face": 1, "range": 40.0},
+				{"pos": Vector2(2310, 600), "face": -1},
+			],
 			"sniper": [Vector2(2200, 398.0)],
-			"drone": [], "bomber": [], "shield": [],
+			"drone": [Vector2(1150, 230)],   # 첫 승강대를 기다리는 사람에게 온다. 기다리는 시간이 비지 않는다
+			"grenadier": [{"pos": Vector2(2830, 600), "face": -1}],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1325, 430.0)],
@@ -284,11 +294,13 @@ static func _freight_gantry() -> Dictionary:
 		"route_lines": [
 			{"x": 400.0, "who": "veil", "text": "마지막 구간입니다. 리프트 세 대를 이어 타야 합니다. 위 조준선은 갈아타는 순간을 노립니다.", "dur": 4.0},
 		],
+		# 묻는 것: 두 조준선 사이에서 언제 뛸 것인가. 첫 섬은 비워 둔다. 승강대를 기다리며 조준선이 도는 때를 재는 자리다.
 		"enemies": {
-			# 압력 절정: 저격 크로스(1250·2350)가 릴레이 상공을 좌우에서 교차 + 출구 순찰.
-			"patrol": [Vector2(350, 540.0), Vector2(2800, 540.0)],
+			"patrol": [
+				{"pos": Vector2(2750, 600), "face": -1},
+				{"pos": Vector2(2830, 600), "face": -1},
+			],
 			"sniper": [Vector2(1250, 348.0), Vector2(2350, 368.0)],
-			"drone": [], "bomber": [], "shield": [],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1600, 430.0)],
