@@ -16,9 +16,11 @@ var _collapsed: bool = false
 var _col_t: float = 0.0
 var _jolt_t: float = 0.0   # 피격 흔들림(타격감, 사용자 2026-08-17 "맞는지 모르겠다")
 var _seated: bool = false
+var _light: Node2D = null
 
 func _ready() -> void:
 	z_index = -1   # 재머 장치(적, z 0)와 요원보다 뒤에 선다
+	_light = Fx.canvas(self, _draw_light)   # 탑보다 먼저 붙여서 빛이 탑 뒤에 깔리게 한다
 	RivalAntennaRig.new().mount(self, "rival_antenna")
 
 func collapse() -> void:
@@ -26,6 +28,14 @@ func collapse() -> void:
 		return
 	_collapsed = true
 	_col_t = 0.0
+	# 필드가 터지며 걷힌다: 고리 한 번, 꼭대기의 불티와 연기, 바닥으로 쏟아지는 조각.
+	var h: float = 110.0 if small else 200.0
+	var top: Vector2 = global_position + Vector2(0.0, -h)
+	Fx.shockwave(get_parent(), global_position + Vector2(0.0, -h * 0.4), 190.0, Color(0.85, 0.60, 1.0))
+	Fx.electric_arc(get_parent(), top, global_position + Vector2(0.0, -16.0), Color(0.86, 0.66, 1.0))
+	Fx.spark_shower(get_parent(), top, 1.3, Color(1.0, 0.80, 0.55))
+	Fx.smoke_pop(get_parent(), top, 1.1, Color(0.24, 0.22, 0.28))
+	Fx.shards(get_parent(), top, Color(0.30, 0.27, 0.38), 1.4, h)
 
 func power_on() -> void:
 	if powered:
@@ -61,33 +71,25 @@ func _process(delta: float) -> void:
 		_spin += delta * 0.3 + delta * 4.0
 	else:
 		_spin += delta * 2.2 * _power_k()
-	queue_redraw()
+	_light.queue_redraw()
 
-# 탑과 접시는 RivalAntennaRig 가 그린다. 여기서는 하늘로 뻗는 빛과 파문만 그린다.
-func _draw() -> void:
-	var h: float = 110.0 if small else 200.0
+# 맞은 순간 탑과 함께 광선도 잠깐 떨린다(연속 감쇠라 점멸이 아니다).
+func _shake() -> float:
+	return sin(_t * 70.0) * 4.0 * (_jolt_t / 0.22) if _jolt_t > 0.0 else 0.0
+
+# 탑과 접시와 가장자리를 도는 등은 RivalAntennaRig 가 그린다. 여기서는 하늘로 뻗는 광선과 받침 둘레의 필드만 그린다.
+func _draw_light(ci: Node2D) -> void:
 	var pw: float = _power_k()
-	# 접시에서 하늘로 뻗는 보라 빛기둥. 켜져 있을 때만 있고, 켜지는 동안 위로 자란다. 위로 갈수록, 옆으로 갈수록 풀린다.
-	if not _collapsed and pw > 0.0:
-		var ba: float = (0.34 + 0.08 * sin(_t * 1.7)) * pw
-		var y0: float = -h - 14.0
-		var y1: float = y0 - 606.0 * pw
-		var none := Color(0.72, 0.42, 1.0, 0.0)
-		for w in [[15.0, 0.42], [4.0, 1.0]]:
-			var one: Array = w
-			var half: float = float(one[0])
-			var col := Color(0.72, 0.42, 1.0, ba * float(one[1])) if half > 8.0 else Color(0.90, 0.74, 1.0, ba * float(one[1]))
-			for s in [-1.0, 1.0]:
-				var d: float = float(s)
-				draw_polygon(PackedVector2Array([Vector2(0.0, y0), Vector2(half * d, y0), Vector2(half * 1.5 * d, y1), Vector2(0.0, y1)]),
-						PackedColorArray([col, none, none, none]))
-	# 받침 둘레의 파문. 방출부(교란 장치) 주변에서 천천히 숨 쉰다(켜져 있을 때만).
-	if not _collapsed and pw > 0.0:
-		var fa: float = (0.26 + 0.10 * sin(_t * 2.1)) * pw
-		draw_arc(Vector2(0.0, -26.0), 40.0, 0.0, TAU, 40, Color(0.72, 0.42, 1.0, fa * 0.35), 5.0, true)
-		draw_arc(Vector2(0.0, -26.0), 40.0, 0.0, TAU, 40, Color(0.80, 0.56, 1.0, fa), 1.5, true)
-	# 무너질 때 퍼지는 파문
-	if _collapsed and _col_t < 0.8:
-		var k: float = _col_t / 0.8
-		draw_arc(Vector2(0.0, -h * 0.4), 40.0 + 150.0 * k, 0.0, TAU, 48, Color(0.85, 0.60, 1.0, 0.20 * (1.0 - k)), 9.0, true)
-		draw_arc(Vector2(0.0, -h * 0.4), 40.0 + 150.0 * k, 0.0, TAU, 48, Color(0.90, 0.70, 1.0, 0.55 * (1.0 - k)), 2.0, true)
+	if _collapsed or pw <= 0.0:
+		return
+	var h: float = 110.0 if small else 200.0
+	var off: float = _shake()
+	# 접시에서 하늘로 뻗는 광선. 켜지는 동안 위로 자라고, 켜진 뒤에는 아주 천천히 숨 쉰다.
+	var top: float = -h - 14.0 - 606.0 * pw
+	var ba: float = (0.55 + 0.12 * sin(_t * 1.7)) * pw
+	Fx.beam(ci, Vector2(off, -h - 14.0), Vector2(off, top), Color(0.72, 0.42, 1.0, ba))
+	Fx.shape(ci, FxRecipes.K_GLOW, Vector2(off, -h - 90.0), Vector2(26.0, 150.0), Color(0.72, 0.42, 1.0, 0.35 * pw))
+	# 받침 둘레의 필드. 방출부(교란 장치)를 감싸고 천천히 숨 쉰다.
+	var fa: float = (0.50 + 0.12 * sin(_t * 2.1)) * pw
+	Fx.band(ci, Vector2(0.0, -26.0), 40.0, 22.0, Color(0.72, 0.42, 1.0, fa), 36)
+	Fx.shape(ci, FxRecipes.K_GLOW, Vector2(0.0, -22.0), Vector2(76.0, 50.0), Color(0.72, 0.42, 1.0, 0.45 * pw))

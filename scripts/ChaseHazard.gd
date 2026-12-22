@@ -62,6 +62,8 @@ func setup(start: float, spd: float, gap: float = 700.0, stop: float = INF, ax: 
 	_stop_active = is_finite(stop)
 	z_index = 4                    # 플레이어(0) 위 · 삼켜지면 붕괴가 플레이어를 덮는다
 	position = Vector2(_edge, 0.0) if axis == "x" else Vector2(0.0, _edge)
+	_build_body()
+	_front = Fx.canvas(self, _draw_front)
 
 # 전진·피해 완전 정지(클리어 시퀀스/세그먼트 전환 진입 시 Stage가 호출). 시각은 그대로 남는다.
 func halt() -> void:
@@ -104,7 +106,6 @@ func _physics_process(delta: float) -> void:
 			_edge = maxf(_edge, stop_edge)
 		position.y = _edge
 		_tick_debris(delta)
-	queue_redraw()
 
 # 맥동 배수 · 버팀 구간과 붕락 구간을 오가며, 한 주기 평균이 1.0이 되게 붕락 배수를 역산한다.
 func _surge_factor(delta: float) -> float:
@@ -218,68 +219,116 @@ func _hit(p: Node) -> void:
 		p.call("take_hit", DMG)
 	_dmg_cd = 0.3
 
-func _draw() -> void:
-	if axis == "x":
-		# 삼켜진 어두운 영역(선두 왼쪽 전부)
-		draw_rect(Rect2(Vector2(-4200.0, V_TOP), Vector2(4200.0, V_BOT - V_TOP)), Color(0.05, 0.04, 0.05, 0.97))
-		# 선두 = 무너져 쌓인 잔해 더미 실루엣(2026-08-21 톱니 폐지 · "쫓아오는 가시 벽"으로
-		# 읽혔다 · y_up 문법 이식). 결정적 해시로 덩어리 변주 · 매 프레임 동일(지글거림 방지).
-		var y: float = V_TOP
-		var k: int = 0
-		while y < V_BOT:
-			var hsh: float = fposmod(sin(float(k) * 12.9898) * 43758.5453, 1.0)
-			var ch: float = 40.0 + hsh * 64.0                          # 덩어리 세로 길이
-			var cw: float = 10.0 + fposmod(hsh * 7.31, 1.0) * 34.0    # 오른쪽 돌출 폭
-			var tone: float = 0.12 + fposmod(hsh * 3.17, 1.0) * 0.08
-			draw_rect(Rect2(Vector2(-8.0, y), Vector2(cw + 8.0, ch)), Color(tone + 0.04, tone, tone * 0.9, 1.0))
-			draw_rect(Rect2(Vector2(cw - 2.0, y), Vector2(2.5, ch)), Color(0.38, 0.32, 0.28, 0.75))
-			# 더미 틈의 잔불 · 드문 주황 점(y_up과 동일 어휘).
-			if fposmod(hsh * 11.7, 1.0) < 0.22:
-				draw_rect(Rect2(Vector2(cw * 0.35, y + ch * 0.4), Vector2(5.0, 4.0)), Color(0.85, 0.38, 0.14, 0.7))
-			y += ch + 4.0
-			k += 1
-		# 낙하 잔해 + 착지 분진(로컬 x = 월드 x - _edge · position.x = _edge).
-		for d0 in _debris:
-			var d: Dictionary = d0
-			draw_rect(Rect2(Vector2(float(d["x"]) - _edge, float(d["y"])), Vector2(float(d["w"]), float(d["h"]))),
-				Color(0.30, 0.26, 0.23, 0.95))
-		for q0 in _puffs:
-			var q: Dictionary = q0
-			var qa: float = 1.0 - float(q["t"]) / 0.5
-			draw_circle(Vector2(float(q["x"]) - _edge, float(q.get("y", 610.0))),
-				6.0 + 14.0 * float(q["t"]) / 0.5, Color(0.4, 0.35, 0.3, 0.35 * qa))
-		# 앞쪽 먼지 경고대(반투명) · "곧 삼켜진다"
-		draw_rect(Rect2(Vector2(0.0, V_TOP), Vector2(DUST_W, V_BOT - V_TOP)), Color(0.36, 0.30, 0.26, 0.16))
-		draw_rect(Rect2(Vector2(DUST_W, V_TOP), Vector2(DUST_W * 0.7, V_BOT - V_TOP)), Color(0.36, 0.30, 0.26, 0.07))
-	else:
-		# 삼켜진 어두운 영역(선두 아래 전부).
-		draw_rect(Rect2(Vector2(H_LEFT, 0.0), Vector2(H_RIGHT - H_LEFT, 4600.0)), Color(0.05, 0.04, 0.05, 0.97))
-		# 선두 = 쌓인 잔해 더미 실루엣(2026-08-18 재작업 · 등간격 톱니는 "올라오는 가시"로
-		# 읽혔다). 결정적 해시로 덩어리 폭·높이 변주 · 매 프레임 동일(지글거림 방지).
-		var x: float = H_LEFT
-		var k: int = 0
-		while x < H_RIGHT:
-			var hsh: float = fposmod(sin(float(k) * 12.9898) * 43758.5453, 1.0)
-			var cw: float = 44.0 + hsh * 72.0
-			var ch: float = 14.0 + fposmod(hsh * 7.31, 1.0) * 44.0
-			var tone: float = 0.12 + fposmod(hsh * 3.17, 1.0) * 0.08
-			draw_rect(Rect2(Vector2(x, -ch), Vector2(cw, ch + 10.0)), Color(tone + 0.04, tone, tone * 0.9, 1.0))
-			draw_rect(Rect2(Vector2(x, -ch), Vector2(cw, 2.5)), Color(0.38, 0.32, 0.28, 0.75))
-			# 더미 틈의 잔불(소각 여파) · 드문 주황 점.
-			if fposmod(hsh * 11.7, 1.0) < 0.22:
-				draw_rect(Rect2(Vector2(x + cw * 0.4, -ch * 0.4), Vector2(5.0, 4.0)), Color(0.85, 0.38, 0.14, 0.7))
-			x += cw + 6.0 + fposmod(hsh * 5.3, 1.0) * 24.0
-			k += 1
-		# 낙하 잔해(월드 좌표 → 로컬 y = y - _edge) · 위에서 떨어져 더미에 박힌다.
-		for d0 in _debris:
-			var d: Dictionary = d0
-			draw_rect(Rect2(Vector2(float(d["x"]), float(d["y"]) - _edge - float(d["h"])),
-				Vector2(float(d["w"]), float(d["h"]))), Color(0.22, 0.19, 0.17, 0.95))
-		# 착탄 분진 퍼프 · 확장하며 사라지는 원.
-		for q0 in _puffs:
-			var q: Dictionary = q0
-			var qt: float = float(q["t"]) / 0.5
-			draw_circle(Vector2(float(q["x"]), -6.0), 10.0 + 26.0 * qt, Color(0.36, 0.30, 0.26, 0.30 * (1.0 - qt)))
-		# 위쪽 먼지 경고대 · "아래가 무너지며 차오른다"
-		draw_rect(Rect2(Vector2(H_LEFT, -DUST_W), Vector2(H_RIGHT - H_LEFT, DUST_W)), Color(0.36, 0.30, 0.26, 0.16))
-		draw_rect(Rect2(Vector2(H_LEFT, -DUST_W - DUST_W * 0.7), Vector2(H_RIGHT - H_LEFT, DUST_W * 0.7)), Color(0.36, 0.30, 0.26, 0.07))
+# ─── 그림 ──────────────────────────────────────────────────
+# 삼켜진 자리와 부러진 구조재는 메시 한 장(_build_body), 구르는 돌과 먼지와 떨어지는 잔해는 이펙트 재질의 자식(_draw_front)이 그린다.
+# 등간격 톱니는 "쫓아오는 가시"로 읽혀 두 번 반려됐다. 돌의 크기와 자리를 흩고, 앞쪽을 흙먼지로 덮어 무너지는 더미로 보이게 한다.
+const ROCK: Color = Color(0.34, 0.31, 0.29)
+const SOIL: Color = Color(0.50, 0.44, 0.39)
+const EMBER: Color = Color(1.0, 0.46, 0.16)
+var _front: Node2D = null
+var _clock: float = 0.0
+
+func _process(delta: float) -> void:
+	_clock += delta
+	if _front != null:
+		_front.queue_redraw()
+
+# 선두를 따라가는 자리(along)와 선두 앞으로 나간 거리(out)를 이 노드의 좌표로 바꾼다. 두 축이 같은 그림을 쓴다.
+func _put(along: float, out: float) -> Vector2:
+	return Vector2(out, along) if axis == "x" else Vector2(along, -out)
+
+static func _h(n: float) -> float:
+	return fposmod(sin(n * 12.9898 + 4.137) * 43758.5453, 1.0)
+
+func _build_body() -> void:
+	var a0: float = V_TOP if axis == "x" else H_LEFT
+	var a1: float = V_BOT if axis == "x" else H_RIGHT
+	var deep := Color(0.030, 0.027, 0.032)
+	var mid := Color(0.052, 0.045, 0.046)
+	var rim := Color(0.105, 0.092, 0.086)
+	var p := MeshPainter.new()
+	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_CONCRETE, 0.7)
+	p.quad(_put(a0, -4600.0), _put(a1, -4600.0), _put(a1, -300.0), _put(a0, -300.0), deep, deep, deep, deep)
+	# 앞면: 들쭉날쭉한 윤곽. 안으로 들어갈수록 어두워진다.
+	var a: float = a0
+	var out0: float = 10.0
+	var k: int = 0
+	while a < a1:
+		var step: float = 18.0 + 40.0 * _h(float(k) * 1.31)
+		var out1: float = 2.0 + 30.0 * _h(float(k) * 2.77 + 3.0)
+		p.quad(_put(a, -300.0), _put(a + step, -300.0), _put(a + step, -70.0), _put(a, -70.0), deep, deep, mid, mid)
+		p.quad(_put(a, -70.0), _put(a + step, -70.0), _put(a + step, out1), _put(a, out0), mid, mid, rim, rim)
+		a += step
+		out0 = out1
+		k += 1
+	# 부러진 구조재: 더미에서 비스듬히 튀어나온 철골. 큰 모양이 있어야 돌만 쌓인 벽으로 보이지 않는다.
+	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_METAL, 0.6)
+	var n: int = int((a1 - a0) / 128.0)
+	for i in n:
+		var at: Vector2 = _put(a0 + 128.0 * (float(i) + 0.15 + 0.7 * _h(float(i) * 3.3 + 1.0)), -46.0)
+		var lean: float = (_h(float(i) * 5.1 + 2.0) - 0.5) * 1.9
+		var long: float = 74.0 + 66.0 * _h(float(i) * 7.7 + 5.0)
+		p.push(at, Vector2.ONE, (0.0 if axis == "x" else -PI * 0.5) + lean)
+		_beam(p, long, 6.0 + 3.0 * _h(float(i) * 2.3))
+		p.pop()
+	p.commit(self, 0, "Body")
+
+# 오른쪽으로 뻗은 부러진 형강 한 토막. 위쪽 날이 빛을 받는다.
+func _beam(p: MeshPainter, long: float, h: float) -> void:
+	var root := Color(0.05, 0.047, 0.050)
+	var tip := Color(0.150, 0.140, 0.138)
+	p.quad(Vector2(0.0, -h), Vector2(long - 5.0, -h), Vector2(long, h), Vector2(0.0, h), root, tip, tip.darkened(0.35), root)
+	p.quad(Vector2(0.0, -h), Vector2(long - 5.0, -h), Vector2(long - 4.4, -h + 2.6), Vector2(0.0, -h + 2.6), root, Color(0.40, 0.36, 0.33), Color(0.30, 0.27, 0.25), root)
+	p.quad(Vector2(0.0, h - 3.0), Vector2(long - 1.0, h - 3.0), Vector2(long, h), Vector2(0.0, h), root, Color(0.21, 0.19, 0.18), Color(0.17, 0.155, 0.15), root)
+	p.quad(Vector2(long * 0.42, -h * 0.42), Vector2(long * 0.42 + 9.0, -h * 0.42), Vector2(long * 0.42 + 9.0, h * 0.42), Vector2(long * 0.42, h * 0.42), root, root, root, root)
+
+func _draw_front(ci: Node2D) -> void:
+	var a0: float = V_TOP if axis == "x" else H_LEFT
+	var a1: float = V_BOT if axis == "x" else H_RIGHT
+	var roll: float = _edge * (0.0021 if axis == "x" else -0.0034)
+	# 앞쪽 먼지(경고대). 선두 밖으로 밀려 나오며 옅어진다. 폭은 예전 경고대(DUST_W의 1.7배)와 같다.
+	var n: int = int((a1 - a0) / 74.0)
+	for i in n:
+		var f: float = fposmod(_clock * (0.34 + 0.16 * _h(float(i) * 1.9)) + _h(float(i) * 4.3), 1.0)
+		var along: float = a0 + 74.0 * (float(i) + 0.5) + 26.0 * sin(float(i) * 2.4 + _clock * 0.5)
+		var r: float = 52.0 + 44.0 * f
+		Fx.shape(ci, FxRecipes.K_STEAM, _put(along, -6.0 + DUST_W * 1.30 * f), Vector2(r, r), Color(SOIL.r, SOIL.g, SOIL.b, 0.62), 0.10 + 0.78 * f, (i * 11) % 64)
+	# 구르는 돌. 뒷줄은 크고 어둡고, 앞줄은 작고 밝다.
+	n = int((a1 - a0) / 30.0)
+	for i in n:
+		var h1: float = _h(float(i) * 1.7 + 9.0)
+		var r1: float = 17.0 + 25.0 * h1 * h1
+		var tone: float = 0.42 + 0.30 * _h(float(i) * 3.9)
+		Fx.shape(ci, FxRecipes.K_ROCK, _put(a0 + 30.0 * (float(i) + _h(float(i) * 2.1)), -r1 * 0.35 + 20.0 * _h(float(i) * 6.1)), Vector2(r1, r1),
+			Color(ROCK.r * tone, ROCK.g * tone, ROCK.b * tone), fposmod(h1 + roll * (30.0 / r1), 1.0), (i * 7 + 3) % 64)
+	n = int((a1 - a0) / 44.0)
+	for i in n:
+		var h2: float = _h(float(i) * 2.9 + 21.0)
+		var r2: float = 7.0 + 9.0 * h2
+		Fx.shape(ci, FxRecipes.K_ROCK, _put(a0 + 44.0 * (float(i) + _h(float(i) * 5.7)), 14.0 + 24.0 * _h(float(i) * 7.3) + 3.0 * sin(_clock * 7.0 + float(i))), Vector2(r2, r2),
+			ROCK, fposmod(h2 + roll * (30.0 / r2), 1.0), (i * 5 + 1) % 64)
+		# 더미 틈의 잔불. 드물게 놓고 깜빡이지 않는다.
+		if h2 < 0.24:
+			var e: Vector2 = _put(a0 + 44.0 * (float(i) + h2 * 3.0), 2.0)
+			Fx.shape(ci, FxRecipes.K_GLOW, e, Vector2(20.0, 20.0), Color(EMBER.r, EMBER.g, EMBER.b, 0.55))
+			Fx.shape(ci, FxRecipes.K_CORE, e, Vector2(2.6, 2.6), Color(EMBER.r, EMBER.g, EMBER.b, 0.9))
+	# 떨어지는 잔해: 돌고 있는 돌과 뒤로 끌리는 흙먼지.
+	for d0 in _debris:
+		var d: Dictionary = d0
+		var at: Vector2 = Vector2(float(d["x"]) - _edge, float(d["y"])) if axis == "x" else Vector2(float(d["x"]), float(d["y"]) - _edge)
+		var rr: float = (float(d["w"]) + float(d["h"])) * 0.36
+		Fx.shape(ci, FxRecipes.K_STEAM, at + Vector2(0.0, -rr * 2.1), Vector2(rr * 1.3, rr * 2.4), Color(SOIL.r, SOIL.g, SOIL.b, 0.40), 0.30, int(d["w"]) % 64)
+		Fx.shape(ci, FxRecipes.K_ROCK, at, Vector2(rr, rr), ROCK, fposmod(float(d["y"]) * 0.0042 + float(d["w"]) * 0.1, 1.0), int(float(d["w"]) * 3.0) % 64)
+	# 떨어진 자리의 분진: 옆으로 갈라져 피는 먼지 세 덩이와 튀는 조각.
+	for q0 in _puffs:
+		var q: Dictionary = q0
+		var f3: float = clampf(float(q["t"]) / 0.5, 0.0, 1.0)
+		var base: Vector2 = Vector2(float(q["x"]) - _edge, float(q.get("y", 610.0))) if axis == "x" else Vector2(float(q["x"]), -6.0)
+		var ease: float = 1.0 - (1.0 - f3) * (1.0 - f3)
+		for j in 3:
+			var side: float = float(j) - 1.0
+			var r3: float = 12.0 + 20.0 * ease
+			Fx.shape(ci, FxRecipes.K_STEAM, base + Vector2(side * 30.0 * ease, -8.0 - (14.0 if j == 1 else 5.0) * ease), Vector2(r3, r3 * 0.85), Color(SOIL.r, SOIL.g, SOIL.b, 0.55), 0.10 + 0.88 * f3, (int(base.x) * 3 + j * 17) & 63)
+		for j in 4:
+			var v: Vector2 = Vector2(-54.0 + 36.0 * float(j), -46.0 - 13.0 * float(j % 2))
+			Fx.shape(ci, FxRecipes.K_ROCK, base + v * f3 + Vector2(0.0, 74.0 * f3 * f3), Vector2.ONE * (3.4 * (1.0 - f3 * 0.6)), ROCK, f3, j * 9)

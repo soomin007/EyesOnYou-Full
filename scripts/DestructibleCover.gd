@@ -91,13 +91,16 @@ func _break() -> void:
 	if _col != null:
 		_col.set_deferred("disabled", true)
 	SfxPlayer.play_at("enemy_death", global_position)  # 붕괴음(기존 sfx 재사용)
-	# 잔해 낙하 페이드 후 제거.
+	# 강판과 앰버 띠가 조각나 흩어지고 먼지가 깔린다. 남은 몸체는 그 뒤에서 짧게 주저앉는다.
+	Fx.rubble(get_parent(), global_position, 1.25, COL_BODY.lightened(0.28))
+	Fx.shards(get_parent(), global_position + Vector2(0.0, -_h * 0.62), COL_BODY.lightened(0.20), 1.35, _h * 0.62)
+	Fx.shards(get_parent(), global_position + Vector2(0.0, -_h * 0.85), COL_TRIM, 1.0, _h * 0.85)
 	var tw := create_tween()
 	if _art != null:
-		tw.tween_property(_art, "modulate:a", 0.0, 0.35)
-		tw.parallel().tween_property(_art, "position:y", 12.0, 0.35)
+		tw.tween_property(_art, "modulate:a", 0.0, 0.16)
+		tw.parallel().tween_property(_art, "position:y", 14.0, 0.16)
 	else:
-		tw.tween_interval(0.35)
+		tw.tween_interval(0.16)
 	tw.tween_callback(queue_free)
 
 # _CoverArt._draw에서 호출 · 스타일별 아트(차량/컨테이너) + 피해 균열.

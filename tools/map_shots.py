@@ -1,6 +1,6 @@
 """전 맵 촬영을 나눠 돌리고, 두 폴더를 픽셀 단위로 비교하고, 한눈에 보는 묶음 그림을 만든다.
 
-    python tools/map_shots.py run   <출력 폴더> [--only route_a,route_b:1] [--scene ui] [--shards 5] [--act 4] [--no-hud] [--no-actors]
+    python tools/map_shots.py run   <출력 폴더> [--only route_a,route_b:1] [--scene ui|fx] [--shards 5] [--act 4] [--no-hud] [--no-actors]
     python tools/map_shots.py diff  <이전 폴더> <이후 폴더> [--out <비교 그림 폴더>] [--tol 0]
     python tools/map_shots.py sheet <폴더> <묶음 그림 경로> [--cols 3] [--width 640] [--match 문자열]
     python tools/map_shots.py trace <출력 폴더> [--only route_a] [--shards 8] [--frames 900]
@@ -59,6 +59,9 @@ def cmd_run(args: argparse.Namespace) -> int:
             for i, f in enumerate(futs):
                 rc, log = f.result()
                 errs = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "Parse Error" in ln or "[SHOTS] FAIL" in ln]
+                for ln in log.splitlines():
+                    if ln.startswith("[FX] "):   # 이펙트 하니스의 그리기 호출 집계
+                        print(ln)
                 if rc != 0 or errs or "[SHOTS] DONE" not in log:
                     bad += 1
                     print(f"[shots] shard {i} rc={rc}")
@@ -258,7 +261,7 @@ def main() -> int:
     r = sp.add_parser("run")
     r.add_argument("out")
     r.add_argument("--only", default="")
-    r.add_argument("--scene", choices=["map", "ui"], default="map", help="map = 전 맵, ui = UI 화면과 캐릭터")
+    r.add_argument("--scene", choices=["map", "ui", "fx"], default="map", help="map = 전 맵, ui = UI 화면과 캐릭터, fx = 이펙트 연속 그림")
     r.add_argument("--shards", type=int, default=6, help="기준과 비교할 때는 같은 수로(셰이더 TIME 이 촬영 순서를 탄다)")
     r.add_argument("--frames", type=int, default=40)
     r.add_argument("--act", type=int, default=0)

@@ -13,6 +13,7 @@ var t: float = 0.0
 var consumed: bool = false
 # 유도 게이트(sentinel_v2 §9.4 MISSILE_SECOND_VOLLEY) · 두 볼리 중 첫 볼리는 직진(false), 두 번째만 유도.
 var homing: bool = true
+var _smoke_t: float = 0.05
 
 func _ready() -> void:
 	collision_layer = 0
@@ -20,31 +21,26 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	z_index = 2
 	add_to_group("boss_missile")
-	# 시각 · 빨간 작은 막대 + 후미 광점
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
 	shape.size = Vector2(20.0, 8.0)
 	col.shape = shape
 	add_child(col)
-	var body := ColorRect.new()
-	body.color = Color(0.95, 0.30, 0.30)
-	body.position = Vector2(-10.0, -4.0)
-	body.size = Vector2(20.0, 8.0)
-	add_child(body)
-	var glow := ColorRect.new()
-	glow.color = Color(1.0, 0.55, 0.30, 0.55)
-	glow.position = Vector2(-14.0, -3.0)
-	glow.size = Vector2(6.0, 6.0)
-	add_child(glow)
-	# 미사일 rotation을 velocity 방향에 맞춰 초기화 · 자식 ColorRect들이 함께 회전.
+	material = Fx.material()
+	# 미사일 rotation을 velocity 방향에 맞춰 초기화한다. 그림(_draw)도 함께 돈다.
 	# 유도 중에 velocity가 회전하면 _process가 rotation을 갱신.
 	if velocity.length() > 0.01:
 		rotation = velocity.angle()
+
+# 외형: 붉은 코와 띠를 두른 미사일. 꼬리 불꽃이 계속 흔들린다. 몸통이 판정(20x8)과 겹친다.
+func _draw() -> void:
+	Fx.shape(self, FxRecipes.K_MISSILE, Vector2(-12.0, 0.0), Vector2(32.0, 12.0), Color(1.0, 0.26, 0.20), fposmod(t * 7.0, 1.0))
 
 func _process(delta: float) -> void:
 	if consumed:
 		return
 	t += delta
+	queue_redraw()
 	# 약한 유도 · HOMING_DURATION 안에서만 player 방향으로 천천히 회전
 	if homing and t < HOMING_DURATION:
 		var p: Node2D = _find_player()
@@ -58,6 +54,10 @@ func _process(delta: float) -> void:
 			# 미사일 시각도 회전된 방향에 맞게 (rotation을 velocity 각도로)
 			rotation = velocity.angle()
 	position += velocity * delta
+	_smoke_t -= delta
+	if _smoke_t <= 0.0:
+		_smoke_t = 0.07
+		Fx.smoke_pop(get_parent(), global_position - velocity.normalized() * 20.0, 0.32, Color(0.36, 0.33, 0.34, 0.55))
 	if t >= LIFETIME:
 		queue_free()
 
@@ -73,4 +73,6 @@ func _on_body_entered(body: Node) -> void:
 	consumed = true
 	if body.is_in_group("player") and body.has_method("take_hit"):
 		body.take_hit(DAMAGE)
+	# 폭발 피해는 없다. 부딪힌 자리에서 작게 터지는 그림만 남긴다.
+	Fx.explosion(get_parent(), global_position, 34.0)
 	queue_free()

@@ -54,6 +54,7 @@ func setup(p_mast_x: float, p_deck_top: float, p_idx: int = 0) -> void:
 
 func _ready() -> void:
 	z_index = 3                         # 예고·방전 = 캐릭터 위(ElectricArc와 같은 층)
+	material = Fx.material()
 	add_to_group("rival_discharge")
 
 # 안테나가 무너지면 즉시 멎는다(꺼진 장치는 아무것도 하지 않는다).
@@ -147,45 +148,60 @@ func _draw() -> void:
 		"burst":
 			_draw_burst()
 
-# 예고 · 데크 윗면을 따라 마스트에서 양끝으로 차오르는 보라 불꽃선 + 마스트 리브 발광.
+# 예고: 데크 윗면을 따라 마스트에서 양끝으로 전기가 차오르고, 마스트 리브가 달아오른다.
 func _draw_tele() -> void:
 	var k: float = clampf(t / DISCHARGE_TELE, 0.0, 1.0)
 	var half: float = RECT_W * 0.5 * k
-	var col := Color(0.72, 0.42, 1.0, 0.45 + 0.25 * k)
-	draw_rect(Rect2(Vector2(-half, -3.0), Vector2(half * 2.0, 3.0)), col, true)
-	# 불꽃 혀 · 차오른 구간에만, 높이가 k에 비례(세로 기둥이 아니라 윗면의 거스러미).
-	var step: float = 24.0
-	var x: float = -half
-	while x <= half:
-		var fh: float = 5.0 + 9.0 * k * (0.6 + 0.4 * sin(_vt * 11.0 + x * 0.05))
-		draw_line(Vector2(x, -2.0), Vector2(x + 5.0, -2.0 - fh), Color(0.92, 0.74, 1.0, 0.55 * k), 2.0)
-		x += step
-	# 마스트 리브 발광 · 안테나 타워(리브 y = -78 / -128 / -178)가 충전되는 것이 읽히게.
-	for ry in [-78.0, -128.0, -178.0]:
-		var ra: float = (0.35 + 0.35 * k) * (0.75 + 0.25 * sin(_vt * 9.0 + ry))
-		draw_rect(Rect2(Vector2(-22.0, ry), Vector2(44.0, 6.0)), Color(0.85, 0.60, 1.0, ra), true)
+	var step: int = int(_vt * 10.0)
+	Fx.shape(self, FxRecipes.K_GLOW, Vector2(0.0, -4.0), Vector2(half + 16.0, 18.0), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.35 + 0.45 * k))
+	draw_line(Vector2(-half, -2.0), Vector2(half, -2.0), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.55 + 0.45 * k), 2.5)
+	# 차오른 구간 위를 기는 짧은 전기. 세로로 서지 않게 옆으로만 잇는다.
+	var n: int = maxi(1, int(ceilf(half * 2.0 / 78.0)))
+	var span: float = half * 2.0 / float(n)
+	if span > 12.0:
+		for i in n:
+			Fx.bolt(self, Vector2(-half + span * float(i), -5.0), Vector2(-half + span * float(i + 1), -5.0), 6.0 + 9.0 * k, Color(PALE.r, PALE.g, PALE.b, 0.35 + 0.45 * k), step + i * 7)
+	for sx in [-half, half]:
+		Fx.shape(self, FxRecipes.K_CORE, Vector2(float(sx), -4.0), Vector2.ONE * (3.0 + 3.0 * k), Color(PALE.r, PALE.g, PALE.b, 0.9))
+	# 안테나 타워의 리브(y = -78, -128, -178)가 충전되는 것이 읽히게 아래에서부터 차례로 밝아진다.
+	for i in 3:
+		var ry: float = -78.0 - 50.0 * float(i)
+		var ra: float = clampf(k * 2.4 - float(i) * 0.6, 0.0, 1.0)
+		Fx.shape(self, FxRecipes.K_GLOW, Vector2(0.0, ry + 3.0), Vector2(44.0, 17.0), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.80 * ra))
+		draw_line(Vector2(-22.0, ry + 3.0), Vector2(22.0, ry + 3.0), Color(PALE.r, PALE.g, PALE.b, 0.75 * ra), 3.0)
 
-# 방전 · 가로 아크 6줄이 데크 위 300px를 채운다(= 판정 사각 그대로) + 윗 경계 점선.
+const VIOLET: Color = Color(0.72, 0.42, 1.0)
+const PALE: Color = Color(0.86, 0.66, 1.0)
+
+# 방전: 가로 전기 여섯 줄이 데크 위 300px를 채운다(그린 곳이 곧 판정 사각). 밝기는 흔들리지 않고 꺾인 모양만 바뀐다.
 func _draw_burst() -> void:
 	var half: float = RECT_W * 0.5
 	var top: float = FOOT_MARGIN - RECT_H
-	var base_a: float = 0.58 + 0.12 * sin(_vt * 7.0)
+	var on: float = smoothstep(0.0, 0.05, t) * (1.0 - 0.75 * smoothstep(DISCHARGE_DUR - 0.10, DISCHARGE_DUR, t))
+	draw_polygon(PackedVector2Array([Vector2(-half, top), Vector2(half, top), Vector2(half, 0.0), Vector2(-half, 0.0)]),
+		PackedColorArray([Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.05 * on), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.05 * on),
+			Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.20 * on), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.20 * on)]))
 	for r in ARC_ROWS:
 		var ly: float = FOOT_MARGIN - RECT_H * (float(r) + 0.5) / float(ARC_ROWS)
-		var amp: float = 5.0 + 3.0 * float(r % 2)
-		var pts := PackedVector2Array()
-		var segs: int = 14
-		for i in segs + 1:
-			var px: float = -half + RECT_W * float(i) / float(segs)
-			var py: float = ly + sin(_vt * 13.0 + float(i) * 1.7 + float(r) * 0.9) * amp
-			pts.append(Vector2(px, py))
-		var row_a: float = base_a * (0.82 + 0.18 * sin(_vt * 5.0 + float(r)))
-		draw_polyline(pts, Color(0.80, 0.52, 1.0, row_a), 3.0, true)
-		draw_polyline(pts, Color(0.98, 0.90, 1.0, row_a * 0.55), 1.0, true)
-	# 윗 경계 · 얇은 점선(여기까지가 위험 구간이라는 선 · 솔리드 띠로 읽히지 않게).
+		var form: int = int(_vt * (8.0 + float(r % 3))) + r * 17
+		var parts: int = 2 + r % 2
+		var span: float = RECT_W / float(parts)
+		for i in parts:
+			Fx.bolt(self, Vector2(-half + span * float(i), ly + 5.0 * sin(float(r * 3 + i) * 2.1) * float(mini(i, 1))),
+				Vector2(-half + span * float(i + 1), ly + 5.0 * sin(float(r * 3 + i + 1) * 2.1) * float(1 if i + 1 < parts else 0)),
+				17.0, Color(PALE.r, PALE.g, PALE.b, (0.95 - 0.07 * float(r)) * on), form + i * 7)
+	# 마스트에서 줄마다 전기가 뻗어 나오는 뿌리.
+	for r in ARC_ROWS:
+		var ly2: float = FOOT_MARGIN - RECT_H * (float(r) + 0.5) / float(ARC_ROWS)
+		Fx.shape(self, FxRecipes.K_GLOW, Vector2(0.0, ly2), Vector2(42.0, 26.0), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.55 * on))
+	# 윗 경계는 얇은 점선이다. 여기까지가 위험하다는 선이라 솔리드 띠로 보이면 안 된다.
+	var dash := PackedVector2Array()
 	var dx: float = -half
 	while dx < half:
-		draw_line(Vector2(dx, top), Vector2(dx + 12.0, top), Color(0.88, 0.66, 1.0, 0.50), 1.5)
+		dash.append(Vector2(dx, top))
+		dash.append(Vector2(minf(dx + 12.0, half), top))
 		dx += 22.0
-	# 데크 윗면 접지선 · 아크가 바닥에서 난다는 근거.
-	draw_rect(Rect2(Vector2(-half, -3.0), Vector2(RECT_W, 4.0)), Color(0.95, 0.80, 1.0, base_a * 0.8), true)
+	draw_multiline(dash, Color(PALE.r, PALE.g, PALE.b, 0.60 * on), 1.5)
+	# 데크 윗면 접지선. 전기가 바닥에서 난다는 근거다.
+	Fx.shape(self, FxRecipes.K_GLOW, Vector2(0.0, -2.0), Vector2(half * 1.12, 26.0), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.85 * on))
+	draw_line(Vector2(-half, -1.5), Vector2(half, -1.5), Color(0.97, 0.88, 1.0, 0.90 * on), 3.0)

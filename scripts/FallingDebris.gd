@@ -82,6 +82,9 @@ func trigger_once(x: float, land_y: float, plats: Array = []) -> void:
 	ground_y = _land_y
 	SfxPlayer.play_at("drop_platform_descend", Vector2(_drop_x, _land_y), -10.0)
 
+func _ready() -> void:
+	material = Fx.material()
+
 func _physics_process(delta: float) -> void:
 	if not is_inside_tree():
 		return
@@ -122,6 +125,7 @@ func _physics_process(delta: float) -> void:
 				_state = S.IMPACT
 				_t = 0.0
 				SfxPlayer.play_at("bullet_impact_wall", Vector2(_drop_x, _land_y), -2.0)
+				Fx.rubble(get_parent(), Vector2(_drop_x, _land_y), 1.0)
 		S.IMPACT:
 			if _t >= IMPACT_DUR:
 				if _one_shot:
@@ -170,37 +174,40 @@ func _check_enemy_hits() -> void:
 					en.set("env_killed", false)
 				SfxPlayer.play_at("bullet_impact_enemy", ep, -4.0)
 
+const STONE: Color = Color(0.50, 0.48, 0.46)
+const RUBBLE_X: PackedFloat32Array = [-4.0, 12.0, -17.0, 22.0, -26.0]
+const WARN: Color = Color(1.0, 0.60, 0.25)
+
 func _draw() -> void:
 	match _state:
 		S.TELE:
 			var k: float = _t / TELE_DUR
-			# 착지면 그림자 마커 · 낙하점이 점점 진해진다(회피 정보의 본체). 관통 폐지 후 마커는
-			# 실제 착지면(최상단 발판 or 지면) 한 곳 · 그 아래는 안전이라 경고도 없다(정직한 예고).
-			draw_set_transform(Vector2(_drop_x, _land_y - 3.0), 0.0, Vector2(1.0, 0.30))
-			draw_circle(Vector2.ZERO, 26.0, Color(0.0, 0.0, 0.0, 0.15 + 0.30 * k))
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			draw_arc(Vector2(_drop_x, _land_y - 4.0), 24.0, PI, TAU, 16, Color(1.0, 0.6, 0.25, 0.3 + 0.5 * k), 2.0, true)
-			# 천장 먼지 · 위에서 부스러기가 먼저 흘러내린다.
-			for i in 3:
-				var dy: float = top_y + 30.0 + fmod(_t * 260.0 + float(i) * 47.0, 130.0)
-				draw_circle(Vector2(_drop_x + sin(float(i) * 2.4) * 10.0, dy), 2.0, Color(0.65, 0.58, 0.5, 0.6))
+			# 착지면의 그림자와 표시. 떨어질 자리가 점점 진해지고(회피 정보의 본체), 바깥 고리가 남은 시간만큼 좁혀 든다.
+			# 표시는 실제 착지면(가장 위 발판이나 지면) 한 곳에만 그린다. 그 아래는 안전하다.
+			Fx.shape(self, FxRecipes.K_SMOKE, Vector2(_drop_x, _land_y - 2.0), Vector2(20.0 + 18.0 * k, 5.0 + 4.0 * k), Color(0.01, 0.01, 0.015, 0.45 + 0.40 * k), 0.0, 5)
+			Fx.shape(self, FxRecipes.K_GLOW, Vector2(_drop_x, _land_y - 5.0), Vector2(44.0, 24.0), Color(WARN.r, WARN.g, WARN.b, 0.18 + 0.34 * k))
+			draw_arc(Vector2(_drop_x, _land_y - 4.0), 24.0, PI, TAU, 24, Color(WARN.r, WARN.g, WARN.b, 0.35 + 0.60 * k), 2.0, true)
+			draw_arc(Vector2(_drop_x, _land_y - 4.0), lerpf(62.0, 25.0, k), PI, TAU, 28, Color(WARN.r, WARN.g, WARN.b, 0.10 + 0.40 * k), 1.0, true)
+			# 천장에서 부스러기와 먼지가 먼저 흘러내린다.
+			for i in 5:
+				var f: float = fposmod(_t * 1.6 + float(i) * 0.21, 1.0)
+				var at := Vector2(_drop_x + sin(float(i) * 2.4) * 13.0, top_y + 20.0 + 190.0 * f * f)
+				if i < 2:
+					Fx.shape(self, FxRecipes.K_STEAM, at, Vector2(9.0 + 8.0 * f, 16.0 + 14.0 * f), Color(0.62, 0.60, 0.58, 0.55 * k), 0.12 + 0.75 * f, i * 9 + 4)
+				else:
+					Fx.shape(self, FxRecipes.K_ROCK, at, Vector2.ONE * (2.4 + 0.7 * float(i % 3)), STONE, f, i * 5)
 		S.FALL:
-			# 덩이 · 각진 콘크리트 + 짧은 모션 트레일.
-			draw_rect(Rect2(Vector2(_drop_x - 6.0, _chunk_y - 64.0), Vector2(12.0, 44.0)), Color(0.45, 0.42, 0.38, 0.25))
-			var pts := PackedVector2Array([
-				Vector2(_drop_x - CHUNK_R, _chunk_y - 6.0), Vector2(_drop_x - 6.0, _chunk_y - CHUNK_R),
-				Vector2(_drop_x + CHUNK_R * 0.7, _chunk_y - CHUNK_R * 0.8), Vector2(_drop_x + CHUNK_R, _chunk_y),
-				Vector2(_drop_x + CHUNK_R * 0.4, _chunk_y + CHUNK_R * 0.6), Vector2(_drop_x - CHUNK_R * 0.6, _chunk_y + CHUNK_R * 0.5)])
-			draw_polygon(pts, PackedColorArray([Color(0.5, 0.47, 0.43)]))
-			draw_polyline(pts, Color(0.28, 0.26, 0.23), 2.0, true)
+			# 콘크리트 덩이. 돌면서 떨어지고 뒤로 먼지가 길게 끌린다. 돌의 눈에 보이는 반지름이 판정 반지름(CHUNK_R)이다.
+			for i in 3:
+				Fx.shape(self, FxRecipes.K_STEAM, Vector2(_drop_x + sin(float(i) * 2.1) * 5.0, _chunk_y - 26.0 - 24.0 * float(i)), Vector2(17.0 - 3.0 * float(i), 26.0),
+					Color(0.60, 0.58, 0.56, 0.62 - 0.14 * float(i)), 0.22 + 0.16 * float(i), i * 11 + 6)
+			Fx.shape(self, FxRecipes.K_ROCK, Vector2(_drop_x, _chunk_y), Vector2.ONE * CHUNK_R * 1.26, STONE, fposmod(_t * 0.9 + _drop_x * 0.013, 1.0), int(absf(_drop_x)) % 61)
+			# 떨어지는 동안에도 착지 자리는 남아 있다.
+			draw_arc(Vector2(_drop_x, _land_y - 4.0), 24.0, PI, TAU, 24, Color(WARN.r, WARN.g, WARN.b, 0.95), 2.0, true)
 		S.IMPACT:
-			var k2: float = 1.0 - _t / IMPACT_DUR
-			# 잔해 더미 + 먼지 퍼프(페이드) · 착지면 위에.
-			var rp := PackedVector2Array([
-				Vector2(_drop_x - 24.0, _land_y), Vector2(_drop_x - 8.0, _land_y - 14.0),
-				Vector2(_drop_x + 10.0, _land_y - 10.0), Vector2(_drop_x + 24.0, _land_y)])
-			draw_polygon(rp, PackedColorArray([Color(0.42, 0.39, 0.35, 0.5 + 0.4 * k2)]))
-			for i in 4:
-				var a2: float = float(i) * 1.7
-				draw_circle(Vector2(_drop_x + cos(a2) * (18.0 + 26.0 * (1.0 - k2)), _land_y - 8.0 - sin(a2) * 14.0 * (1.0 - k2)),
-					5.0 * k2 + 2.0, Color(0.6, 0.55, 0.5, 0.3 * k2))
+			# 깨진 조각이 잠깐 남았다가 작아지며 사라진다. 먼지와 튀는 파편은 Fx.rubble이 그린다.
+			var left: float = 1.0 - smoothstep(0.45, 1.0, _t / IMPACT_DUR)
+			for i in 5:
+				var r: float = (11.0 - 1.6 * float(i)) * left
+				if r > 0.6:
+					Fx.shape(self, FxRecipes.K_ROCK, Vector2(_drop_x + RUBBLE_X[i], _land_y - r * 0.55), Vector2(r, r), STONE, 0.13 * float(i), i * 7 + 2)
