@@ -1,0 +1,208 @@
+class_name ShieldRig
+extends HumanRig
+
+# 방패병. 제 키만 한 강철 방패를 앞에 세운 푸른 진압복의 거구.
+# 방패는 밝고 등은 어두운 천이다. 앞은 막히고 뒤는 뚫린다는 규칙이 밝기만으로 보이게 했다.
+# 방패 앞면은 판정이 탄을 막는 자리(앞으로 16)에 온다.
+
+const SUIT := Color(0.195, 0.315, 0.485)
+const SUIT_DEEP := Color(0.13, 0.215, 0.34)
+const ARMOR := Color(0.25, 0.405, 0.62)
+const BLACK := Color(0.16, 0.185, 0.235)
+const STEEL := Color(0.70, 0.745, 0.80)
+const STEEL_DEEP := Color(0.43, 0.475, 0.545)
+const EYE := Color(1.0, 0.36, 0.30)
+
+var _walk: float = 0.0
+var _bash: float = 0.0
+var _touch: float = 0.0
+var _parry: float = 0.0
+var _turn: float = 0.0
+var _side: float = 1.0
+var _air: float = 0.0
+
+func _init() -> void:
+	head_top = -55.0
+	middle = -28.0
+	thigh = 11.8
+	shin = 11.0
+	neck = Vector2(1.0, -17.4)
+	shoulder = Vector2(0.4, -14.0)
+	uarm = 7.6
+	farm = 7.6
+	hip_gap = 3.6
+	ball = 3.8
+	heel = 2.4
+
+func _paint(p: ActorPainter) -> void:
+	_paint_arm(p, false, 0.74)
+	_paint_baton(p)
+	paint_leg(p, false, 0.74, SUIT, BLACK, Vector4(4.5, 3.2, 3.1, 2.4), SUIT_DEEP)
+	_paint_torso(p)
+	paint_leg(p, true, 1.0, SUIT, BLACK, Vector4(4.5, 3.2, 3.1, 2.4), ARMOR)
+	_paint_head(p)
+	_paint_arm(p, true, 1.0)
+	_paint_shield(p)
+
+func _paint_arm(p: ActorPainter, front: bool, tone: float) -> void:
+	paint_arm(p, front, tone, SUIT, BLACK, Vector4(3.0, 2.5, 2.6, 2.1))
+	p.tone = tone
+	p.bone = UARM_F if front else UARM_B
+	p.plate(1.2)
+	p.sep = 0.5 if front else 0.0
+	p.shape(p.smooth([Vector2(-4.4, 2.6), Vector2(-4.6, -2.0), Vector2(-1.2, -4.8), Vector2(3.0, -4.0), Vector2(4.8, 0.0), Vector2(3.6, 4.0), Vector2(-1.0, 4.4)], 4), ARMOR)
+	p.sep = 0.0
+	p.tone = 1.0
+
+# 뒤쪽 손에 든 진압봉
+func _paint_baton(p: ActorPainter) -> void:
+	p.bone = X1
+	p.tone = 0.85
+	p.plate(0.5)
+	p.shape(p.box(-1.1, -3.0, 1.1, 13.0, 0.8), BLACK.lightened(0.25))
+	p.shape(p.box(-1.1, 4.6, 1.1, 5.8, 0.2), STEEL)
+	p.tone = 1.0
+
+func _paint_torso(p: ActorPainter) -> void:
+	p.bone = HIP
+	p.cloth(2.4)
+	p.shape(p.smooth([Vector2(-5.8, -3.8), Vector2(5.4, -3.8), Vector2(6.0, 0.6), Vector2(1.8, 3.2), Vector2(-3.0, 3.2), Vector2(-6.2, 0.8)], 4), SUIT)
+	p.bone = CHEST
+	p.sep = 0.4
+	p.cloth(3.4)
+	p.shape(p.smooth([Vector2(-2.8, -17.6), Vector2(-7.6, -15.0), Vector2(-8.4, -9.0), Vector2(-6.4, -3.4), Vector2(-6.0, -0.8),
+			Vector2(5.8, -0.8), Vector2(5.8, -4.0), Vector2(8.2, -8.6), Vector2(7.8, -13.8), Vector2(3.8, -17.6)], 4), SUIT)
+	p.sep = 0.3
+	p.outline = false
+	# 등판 이음매와 가슴판. 등에는 판이 없다.
+	p.plate(1.3)
+	p.shape(p.rounded([Vector2(-0.8, -15.8), Vector2(5.2, -15.6), Vector2(8.0, -12.0), Vector2(7.2, -6.6), Vector2(1.4, -6.0), Vector2(-1.8, -10.0)], 1.4), ARMOR)
+	p.sep = 0.0
+	p.stroke([Vector2(-5.6, -14.6), Vector2(-6.2, -9.0), Vector2(-4.8, -3.6)], 0.7, SUIT_DEEP)
+	p.plate(0.6)
+	p.shape(p.box(-6.2, -3.4, 6.0, -1.0, 0.5), BLACK)
+	p.shape(p.box(-4.6, -4.4, -1.2, 1.0, 0.7), SUIT_DEEP)
+	p.outline = true
+
+func _paint_head(p: ActorPainter) -> void:
+	p.bone = HEAD
+	p.sep = 0.5
+	p.cloth(1.2)
+	p.shape(p.smooth([Vector2(-3.4, 1.0), Vector2(-3.6, -2.4), Vector2(3.2, -2.4), Vector2(3.8, 1.0)], 3), BLACK)
+	# 목까지 덮는 둥근 투구
+	p.cloth(3.0)
+	p.dome = 0.62
+	p.shape(p.smooth([Vector2(-4.6, 0.0), Vector2(-6.0, -4.4), Vector2(-4.8, -9.0), Vector2(-0.8, -11.4), Vector2(3.6, -10.4), Vector2(6.0, -7.0), Vector2(6.0, -2.8), Vector2(3.6, -0.6), Vector2(-0.6, 0.6)], 4), ARMOR)
+	# 앞을 가린 어두운 투명 가리개
+	p.plate(0.9)
+	p.shape(p.smooth([Vector2(1.0, -8.4), Vector2(5.4, -7.8), Vector2(6.9, -5.0), Vector2(6.0, -1.8), Vector2(2.6, -0.8), Vector2(0.4, -3.6)], 4), Color(0.06, 0.075, 0.105))
+	p.sep = 0.0
+	p.outline = false
+	p.lit()
+	p.shape(p.rounded([Vector2(2.0, -5.9), Vector2(6.8, -5.9), Vector2(6.6, -4.3), Vector2(2.2, -4.5)], 0.5), EYE)
+	p.glow(Vector2(5.2, -5.2), 6.0, 4.2, Color(EYE.r, EYE.g, EYE.b, 0.42), 2.2)
+	p.outline = true
+
+# 방패. 살짝 휜 강철판을 비스듬히 본 모양이다. 손잡이가 원점이다.
+func _paint_shield(p: ActorPainter) -> void:
+	p.bone = GUN
+	p.sep = 0.6
+	p.plate(1.0)
+	# 두께가 보이는 안쪽 면
+	p.shape(p.smooth([Vector2(-1.6, -26.0), Vector2(2.4, -27.6), Vector2(4.8, -22.0), Vector2(5.4, 0.0), Vector2(4.4, 19.6), Vector2(1.6, 22.6), Vector2(-2.2, 21.0), Vector2(-1.2, 0.0)], 4), STEEL_DEEP.darkened(0.35))
+	# 바깥 판
+	p.sep = 0.0
+	p.plate(1.5)
+	p.dome = 0.62
+	p.shape(p.smooth([Vector2(0.4, -26.4), Vector2(3.6, -26.8), Vector2(6.4, -21.6), Vector2(7.4, -10.0), Vector2(7.4, 6.0), Vector2(6.2, 18.0), Vector2(3.6, 22.0), Vector2(0.4, 21.4), Vector2(1.4, 8.0), Vector2(1.4, -12.0)], 4), STEEL)
+	p.outline = false
+	# 테두리와 가로 보강대. 보강대가 있어야 유리창이 아니라 강철판으로 보인다.
+	p.plate(0.5)
+	p.dome = 0.3
+	p.shape(p.rounded([Vector2(1.3, -4.4), Vector2(7.4, -4.6), Vector2(7.5, -1.8), Vector2(1.4, -1.6)], 0.4), STEEL_DEEP)
+	p.shape(p.rounded([Vector2(1.2, 12.4), Vector2(6.9, 12.0), Vector2(6.6, 14.8), Vector2(1.0, 15.2)], 0.4), STEEL_DEEP)
+	for y in [-3.1, 13.6]:
+		p.disc(Vector2(2.6, float(y)), 0.7, 0.7, STEEL.lightened(0.3), 0.0, 8)
+		p.disc(Vector2(5.8, float(y) - 0.1), 0.7, 0.7, STEEL.lightened(0.3), 0.0, 8)
+	# 내다보는 틈
+	p.plate(0.4)
+	p.dome = 0.0
+	p.shape(p.rounded([Vector2(1.5, -17.0), Vector2(6.8, -17.6), Vector2(7.1, -12.6), Vector2(1.5, -12.0)], 0.6), Color(0.055, 0.07, 0.10))
+	p.lit()
+	p.shape(p.rounded([Vector2(2.2, -15.2), Vector2(6.4, -15.6), Vector2(6.5, -14.2), Vector2(2.2, -13.8)], 0.3), EYE.darkened(0.25))
+	# 탄을 막은 순간 앞면에 번지는 빛(채널 1)
+	p.chan = 1
+	p.glow(Vector2(7.0, -4.0), 9.0, 22.0, Color(1.0, 0.90, 0.62, 0.80), 1.8)
+	p.chan = 0
+	p.emit = 0.0
+	p.outline = true
+
+# 정면 사격을 막았을 때 주인이 불러 주면 방패가 밀리며 번쩍인다. 부르지 않아도 나머지는 그대로 움직인다.
+func parry() -> void:
+	_parry = 1.0
+
+func _pose(dt: float) -> void:
+	var v: Vector2 = vel()
+	var side: float = face()
+	if side != _side:
+		_side = side
+		_turn = 1.0
+		phase = fposmod(phase + 0.5, 1.0)
+	var fwd: float = v.x * side
+	var ground: bool = grounded()
+	_air = ease_to(_air, 0.0 if ground else 1.0, 18.0, dt)
+	_turn = maxf(0.0, _turn - dt * 5.0)
+	_parry = maxf(0.0, _parry - dt * 6.0)
+	_bash = maxf(0.0, _bash - dt * 3.4)
+	var touch: float = f("touch_cd")
+	if touch > _touch + 0.05:
+		_bash = 1.0
+	_touch = touch
+	_walk = ease_to(_walk, clampf(absf(fwd) / 30.0, 0.0, 1.0) if ground else 0.0, 10.0, dt)
+
+	# 방패 뒤로 몸을 낮추고 버틴 자세
+	var breath: float = sin(clock * 1.8)
+	_g.hip = Vector2(-5.6, -21.4 + breath * 0.3)
+	_g.lean = 0.26 + breath * 0.01
+	_g.head = -0.06
+	_g.ff = Vector2(3.6, 0.0)
+	_g.fa = 0.0
+	_g.bf = Vector2(-12.4, 0.0)
+	_g.ba = 0.18
+	if ground:
+		stride_into(_g, false, fwd * dt, 44.0, _walk)
+	var beat: float = cos(TAU * 2.0 * (phase - 0.05))
+	_g.hip = _g.hip.lerp(Vector2(-4.6, -21.0 + beat * 1.0), _walk)
+	_g.ff.x -= 3.6 * _walk
+	_g.bf.x -= 3.6 * _walk
+	st.copy(_g)
+	if _air > 0.01:
+		st.ff = st.ff.lerp(Vector2(3.0, -4.0), _air)
+		st.bf = st.bf.lerp(Vector2(-9.0, -5.0), _air)
+		st.ba = lerpf(st.ba, 0.7, _air)
+	# 들이받기. 몸을 실어 방패를 내밀었다가 거둔다.
+	var push: float = sin(clampf(_bash, 0.0, 1.0) * PI) if _bash < 0.5 else 1.0 - pow(1.0 - (1.0 - _bash) * 2.0, 3.0)
+	st.hip.x += push * 3.6 - _parry * 1.4 - hurt * 1.4
+	st.lean += push * 0.20 - _parry * 0.07 - hurt * 0.28
+	st.head -= hurt * 0.25
+	var at := Vector2(9.8 + push * 6.0 - _parry * 2.0 - _turn * 5.0, -25.4 + beat * 0.5 * _walk - _turn * 3.0 - push * 1.5)
+	st.gun = at - (st.hip + shoulder.rotated(st.lean))
+	st.ga = 0.02 + push * 0.12 - _parry * 0.05 + breath * 0.004 - _turn * 0.18
+	st.two = 0.0
+	st.off = Vector2(-9.0 - push * 3.0, 8.4 + breath * 0.2)
+	solve()
+	# 방패는 팔 길이에 묶이지 않고 제자리를 지킨다.
+	put(GUN, at, st.ga)
+	put(X1, tip(FARM_B, Vector2(0.2, farm)), 0.95 + beat * 0.05 * _walk + push * 0.5)
+	glow.x = _parry
+
+func _pose_dying(t: float, dt: float) -> void:
+	super._pose_dying(t, dt)
+	glow.x = 0.0
+	hide_bone(X1)
+	# 방패는 앞으로 넘어져 바닥에 눕는다.
+	var k: float = clampf(t / 0.55, 0.0, 1.0)
+	k = k * k
+	var after: float = maxf(0.0, t - 0.55)
+	var hop: float = absf(sin(after * 16.0)) * exp(-after * 9.0) * 2.0
+	put(GUN, Vector2(lerpf(12.0, 34.0, k), lerpf(-25.0, -4.6, k) - hop), lerpf(0.02, 1.50, k))

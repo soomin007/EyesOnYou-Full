@@ -39,6 +39,7 @@ func setup(cfg: Dictionary, g_y: float) -> void:
 	length = maxf(float(cfg.get("len", 480.0)), 120.0)
 	damage = int(cfg.get("dmg", 1))
 	z_index = 1                        # 물줄기·예고 = 캐릭터(적 0) 위
+	material = Fx.material()
 	# 하우징(기단·급수관·플랜지)은 상시 실물이라 캐릭터 뒤(실효 z -1 · 배경 위)로 분리.
 	# 한 노드 z 1로 다 그리면 순찰이 방류구 뒤로 숨는다(2026-08-29 사용자 지적).
 	_housing = Node2D.new()
@@ -116,67 +117,82 @@ func _draw_outlet(ci: CanvasItem) -> void:
 		hot = 0.4 + 0.6 * (_t / TELE_DUR)
 	elif _state == S.JET:
 		hot = 1.0
-	# 기단(콘크리트).
-	ci.draw_rect(Rect2(Vector2(-26.0, -14.0), Vector2(52.0, 14.0)), Color(0.20, 0.22, 0.24))
-	# 수직 급수관(배경 대구경 파이프에서 내려온 결).
-	ci.draw_rect(Rect2(Vector2(-11.0, -84.0), Vector2(22.0, 70.0)), Color(0.16, 0.21, 0.24))
-	ci.draw_rect(Rect2(Vector2(-11.0, -84.0), Vector2(5.0, 70.0)), Color(0.24, 0.30, 0.33))
-	# 입구 엘보 + 플랜지(방류 방향).
-	ci.draw_rect(Rect2(Vector2(minf(0.0, d * 24.0), -MOUTH_Y - 14.0), Vector2(24.0, 28.0)), Color(0.19, 0.25, 0.28))
-	ci.draw_rect(Rect2(Vector2(minf(d * 24.0, d * MOUTH_X), -MOUTH_Y - 17.0), Vector2(6.0, 34.0)), Color(0.28, 0.35, 0.38))
-	# 경고 줄무늬 칼라(플랜지 둘레) · 항상 보이되 임박 시 밝게.
-	var stripe_a: float = 0.35 + 0.55 * hot
+	var stone := Color(0.215, 0.23, 0.25)
+	ci.draw_polygon(PackedVector2Array([Vector2(-31.0, 0.0), Vector2(-26.0, -14.0), Vector2(26.0, -14.0), Vector2(31.0, 0.0)]),
+		PackedColorArray([stone.darkened(0.5), stone, stone, stone.darkened(0.5)]))
+	ci.draw_line(Vector2(-26.0, -14.0), Vector2(26.0, -14.0), Color(0.46, 0.50, 0.54), 1.0)
+	_tube(ci, Vector2(0.0, -90.0), Vector2(0.0, -14.0), 12.0)
+	_tube(ci, Vector2(0.0, -MOUTH_Y), Vector2(d * 25.0, -MOUTH_Y), 14.0)
+	for y in [-86.0, -22.0]:
+		ci.draw_rect(Rect2(Vector2(-15.0, float(y)), Vector2(30.0, 6.0)), Color(0.16, 0.20, 0.22))
+		ci.draw_rect(Rect2(Vector2(-15.0, float(y)), Vector2(30.0, 1.2)), Color(0.42, 0.51, 0.55))
+	# 입구 플랜지와 그 둘레의 경고 줄무늬. 늘 보이되 임박하면 밝아진다.
+	var fx: float = minf(d * 24.0, d * MOUTH_X)
+	ci.draw_rect(Rect2(Vector2(fx, -MOUTH_Y - 19.0), Vector2(6.0, 38.0)), Color(0.25, 0.31, 0.34))
+	ci.draw_rect(Rect2(Vector2(fx, -MOUTH_Y - 19.0), Vector2(6.0, 1.5)), Color(0.55, 0.65, 0.69))
+	for i in 4:
+		ci.draw_rect(Rect2(Vector2(fx + 1.0, -MOUTH_Y - 15.0 + float(i) * 8.6), Vector2(4.0, 5.0)), Color(WARN.r, WARN.g, WARN.b, 0.45 + 0.55 * hot))
+
+# 둥근 관. 빛을 왼쪽 위에서 받도록 한쪽은 밝고 가장자리로 갈수록 어둡다.
+func _tube(ci: CanvasItem, a: Vector2, b: Vector2, r: float) -> void:
+	var n: Vector2 = (b - a).normalized().orthogonal()
+	if n.x > 0.01 or n.y > 0.01:
+		n = -n
+	var at: PackedFloat32Array = [1.0, 0.45, -0.15, -1.0]
+	var tone: PackedColorArray = [Color(0.105, 0.14, 0.16), Color(0.37, 0.47, 0.51), Color(0.20, 0.26, 0.29), Color(0.06, 0.08, 0.10)]
 	for i in 3:
-		var yy: float = -MOUTH_Y - 12.0 + float(i) * 10.0
-		ci.draw_rect(Rect2(Vector2(minf(d * 24.0, d * MOUTH_X) + 1.0, yy),
-			Vector2(4.0, 6.0)), Color(WARN.r, WARN.g, WARN.b, stripe_a))
+		var p: Vector2 = n * r * at[i]
+		var q: Vector2 = n * r * at[i + 1]
+		ci.draw_polygon(PackedVector2Array([a + p, b + p, b + q, a + q]), PackedColorArray([tone[i], tone[i], tone[i + 1], tone[i + 1]]))
 
 func _draw_telegraph() -> void:
 	var d: float = float(jet_dir)
 	var k: float = _t / TELE_DUR
-	var mouth := Vector2(d * MOUTH_X, -MOUTH_Y)
-	# 덜컹거림 · 플랜지 앞에서 물이 새며 방울이 흘러내린다(점멸 없음 · 새는 양이 램프로 는다).
-	var jitter: float = sin(_t * 34.0) * 1.5 * k
+	# 플랜지 앞에서 물이 새어 흘러내린다. 켜졌다 꺼지지 않고 새는 양만 는다.
+	for i in 4:
+		var f: float = fposmod(_t * 1.9 + float(i) * 0.27, 1.0)
+		if float(i) > 1.0 + 3.0 * k:
+			continue
+		Fx.shape(self, FxRecipes.K_DROP, Vector2(d * (33.0 + 7.0 * f + 2.0 * float(i % 2)), -MOUTH_Y + 6.0 + 34.0 * f * f), Vector2(7.0, 14.0),
+			Color(COL.r, COL.g, COL.b, 0.85), 0.0, 1)
 	for i in 3:
-		var drip_y: float = -MOUTH_Y + 8.0 + float(i) * 12.0 * k
-		draw_circle(Vector2(d * (32.0 + jitter), drip_y), 2.0 + 1.2 * k, Color(COL.r, COL.g, COL.b, 0.55))
-	# 물길 예고 · 뿜을 구간이 바닥선으로 칠해진다(어디까지 오는지 미리 보인다 · 램프로 진해짐).
-	draw_rect(Rect2(Vector2(minf(mouth.x, mouth.x + d * length), -7.0), Vector2(length, 5.0)),
-		Color(WARN.r, WARN.g, WARN.b, 0.22 + 0.38 * k))
+		var f2: float = fposmod(_t * 1.5 + float(i) / 3.0, 1.0)
+		Fx.shape(self, FxRecipes.K_STEAM, Vector2(d * (36.0 + 26.0 * f2), -MOUTH_Y + 2.0), Vector2(9.0 + 13.0 * f2, 8.0 + 9.0 * f2), Color(COL.r, COL.g, COL.b, 0.55 * k), 0.10 + 0.80 * f2, i * 9 + 1)
+	# 물길 예고: 뿜을 구간이 바닥에 칠해진다. 어디까지 오는지 미리 보이고 점점 진해진다.
+	var from: float = d * MOUTH_X
+	var to: float = d * (MOUTH_X + length)
+	Fx.shape(self, FxRecipes.K_GLOW, Vector2((from + to) * 0.5, -4.0), Vector2(length * 0.54, 16.0), Color(WARN.r, WARN.g, WARN.b, 0.16 + 0.34 * k))
+	draw_line(Vector2(from, -3.0), Vector2(to, -3.0), Color(WARN.r, WARN.g, WARN.b, 0.30 + 0.60 * k), 2.5)
+	draw_line(Vector2(to, -3.0), Vector2(to, -20.0), Color(WARN.r, WARN.g, WARN.b, 0.30 + 0.60 * k), 2.5)
 
 func _draw_jet() -> void:
 	var d: float = float(jet_dir)
 	var bt: float = _t / JET_DUR
-	var power: float = sin(bt * PI)            # 0→1→0 세기 엔벨로프(완만)
+	# 맞는 동안에는 늘 또렷하다. 처음과 끝에서만 짧게 여리다(표시 = 판정).
+	var power: float = smoothstep(0.0, 0.05, bt) * (1.0 - 0.75 * smoothstep(0.90, 1.0, bt))
 	var mouth := Vector2(d * MOUTH_X, -MOUTH_Y)
 	var reach: float = length * minf(1.0, bt * 6.0)   # 첫 0.2s에 물줄기가 뻗어나간다
-	# 연속 물줄기 · 겉(넓고 옅음)/중간/심(밝음) 3겹의 이어진 띠. 끝으로 갈수록 살짝 처진다.
-	for layer in [[34.0, 0.30], [18.0, 0.55], [9.0, 0.85]]:
-		var l: Array = layer
-		var h: float = float(l[0]) * (0.7 + 0.3 * power)
-		var a: float = float(l[1]) * (0.5 + 0.5 * power)
-		var seg: int = maxi(int(reach / 60.0), 1)
-		var pts := PackedVector2Array()
-		for i in seg + 1:
-			var f: float = float(i) / float(seg)
-			pts.append(Vector2(mouth.x + d * reach * f,
-				mouth.y + 7.0 * f * f + sin(_t * 16.0 - f * 5.0) * 1.6 * f))
-		draw_polyline(pts, Color(COL.r, COL.g, COL.b, a), h, true)
-	# 흐름 하이라이트 · 물살을 따라 밝은 조각이 흘러간다(수류 방향 가시).
-	var flow: float = fmod(_t * 620.0, 84.0)
-	var cx: float = flow
-	while cx < reach - 8.0:
-		var f2: float = cx / maxf(reach, 1.0)
-		draw_rect(Rect2(Vector2(mouth.x + d * cx - (0.0 if d > 0 else 26.0), mouth.y - 2.5 + 7.0 * f2 * f2),
-			Vector2(26.0, 5.0)), Color(0.92, 1.0, 1.0, 0.65 * power * (1.0 - 0.4 * f2)))
-		cx += 84.0
-	# 착수 지점 · 물줄기 끝의 튐(어디까지 위험한지 화면으로 보인다).
-	var endp := Vector2(mouth.x + d * reach, mouth.y + 8.0)
-	for i in 4:
-		var sx: float = endp.x + d * float(i) * 7.0
-		var sy: float = endp.y + 10.0 - float(i) * 9.0 * power
-		draw_circle(Vector2(sx, sy), 2.6 * power + 0.8, Color(COL.r, COL.g, COL.b, 0.55 * power))
-	draw_circle(endp, 6.0 * power + 2.0, Color(0.85, 0.95, 1.0, 0.35 * power))
-	# 바닥 물보라 · 물줄기 아래 지면을 따라 얇은 미스트.
-	draw_rect(Rect2(Vector2(minf(mouth.x, mouth.x + d * reach), -8.0), Vector2(reach, 6.0)),
-		Color(COL.r, COL.g, COL.b, 0.20 * power))
+	var endp := Vector2(mouth.x + d * reach, mouth.y + 5.0)
+	Fx.shape(self, FxRecipes.K_GLOW, Vector2(mouth.x + d * reach * 0.5, -26.0), Vector2(reach * 0.56, 44.0), Color(COL.r, COL.g, COL.b, 0.22 * power))
+	# 바닥을 따라 깔리는 물안개. 물줄기 아래로 지나가도 맞기 때문에 바닥까지 위험해 보여야 한다.
+	var mists: int = maxi(2, int(reach / 62.0))
+	for i in mists:
+		var f: float = fposmod(_t * 0.9 + float(i) * 0.37, 1.0)
+		Fx.shape(self, FxRecipes.K_STEAM, Vector2(mouth.x + d * reach * (float(i) + 0.6) / float(mists), -8.0 - 6.0 * f), Vector2(58.0, 17.0 + 6.0 * f),
+			Color(COL.r, COL.g, COL.b, 0.30 * power), 0.12 + 0.55 * f, i * 7 + 3)
+	# 물줄기 몸통. 사각형 한 장이고 흐름은 무늬가 흘러가며 보인다.
+	draw_set_transform(Vector2(mouth.x + d * reach * 0.5, mouth.y), 0.0, Vector2(d, 1.0))
+	Fx.shape(self, FxRecipes.K_JET, Vector2(0.0, 1.0), Vector2(reach * 0.5, 27.0), Color(COL.r, COL.g, COL.b, power), fposmod(_t * 2.4, 1.0), 5)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Fx.shape(self, FxRecipes.K_GLOW, mouth, Vector2(26.0, 30.0), Color(0.80, 0.97, 1.0, 0.60 * power))
+	# 물줄기 끝: 흩어진 물이 바닥으로 떨어진다. 어디까지 위험한지가 여기서 끝난다.
+	for i in 5:
+		var f3: float = fposmod(_t * 2.1 + float(i) * 0.2, 1.0)
+		Fx.shape(self, FxRecipes.K_STEAM, endp + Vector2(d * (20.0 * f3 - 16.0), -4.0 + 40.0 * f3 * f3), Vector2(17.0 + 17.0 * f3, 16.0 + 14.0 * f3),
+			Color(0.74, 0.94, 1.0, 0.40 * power), 0.12 + 0.72 * f3, i * 11 + 4)
+	for i in 6:
+		var f4: float = fposmod(_t * 2.6 + float(i) * 0.171, 1.0)
+		var vel := Vector2(d * (26.0 + 12.0 * float(i % 3)), -26.0 - 9.0 * float(i % 2) + 124.0 * f4)
+		draw_set_transform(endp + Vector2(d * (26.0 + 12.0 * float(i % 3)) * f4, (-26.0 - 9.0 * float(i % 2)) * f4 + 62.0 * f4 * f4), vel.angle(), Vector2.ONE)
+		Fx.shape(self, FxRecipes.K_STREAK, Vector2.ZERO, Vector2(6.5, 1.5), Color(0.80, 0.96, 1.0, power * (1.0 - f4 * 0.6)), 0.0, i)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -39,24 +39,31 @@ func _ready() -> void:
 	col.shape = shape
 	add_child(col)
 
-	var sprite := ColorRect.new()
-	sprite.color = Color(0.85, 0.40, 0.20)
-	sprite.position = Vector2(-6, -6)
-	sprite.size = Vector2(12, 12)
-	add_child(sprite)
-	var fuse_dot := ColorRect.new()
-	fuse_dot.color = Color(1.0, 0.9, 0.4)
-	fuse_dot.position = Vector2(-2, -10)
-	fuse_dot.size = Vector2(4, 3)
-	add_child(fuse_dot)
+	material = Fx.material()
 	# 투척 SFX는 spawner에서 호출 · 드론은 enemy_drone_drop, 보스는 bomb_throw.
 	# 자동 재생하면 두 사운드가 겹치고 보스/드론 구분이 안 됨.
+
+# 외형: 요원 수류탄과 같은 쇠구슬이지만 불빛이 붉고 떨어질수록 빠르게 뛴다. 벽 포탄은 modulate가 보라라 보라로 보인다.
+func _draw() -> void:
+	var speed: float = velocity.length()
+	if speed > 80.0:
+		draw_set_transform(Vector2.ZERO, velocity.angle(), Vector2.ONE)
+		var reach: float = clampf(speed * 0.040, 9.0, 30.0)
+		Fx.shape(self, FxRecipes.K_STREAK, Vector2(-reach, 0.0), Vector2(reach, 5.0), Color(_lamp().r, _lamp().g, _lamp().b, 0.45))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var burnt: float = FUSE - fuse
+	var beat: float = 0.5 + 0.5 * sin(burnt * (10.0 + 2.5 * burnt))   # 터지기 직전에도 초당 2.9회를 넘지 않는다
+	Fx.shape(self, FxRecipes.K_ORB, Vector2.ZERO, Vector2(20.0, 20.0), _lamp(), beat)
+
+func _lamp() -> Color:
+	return Color(0.95, 0.74, 1.0) if owner_kind == "mortar" else Color(1.0, 0.34, 0.16)
 
 func _process(delta: float) -> void:
 	if exploded:
 		return
 	velocity.y += GRAVITY * delta
 	position += velocity * delta
+	queue_redraw()
 	fuse -= delta
 	if fuse <= 0.0:
 		_explode()
@@ -101,20 +108,7 @@ func _explode() -> void:
 			if p.has_method("take_hit"):
 				p.take_hit(DAMAGE)
 	emit_signal("bomb_exploded", global_position, owner_kind, covered)
-	var blast := Polygon2D.new()
-	blast.color = Color(0.95, 0.55, 0.30, 0.85)
-	blast.z_index = 3
-	var pts: Array = []
-	for i in 24:
-		var a: float = float(i) * TAU / 24.0
-		pts.append(Vector2(cos(a) * RADIUS, sin(a) * RADIUS))
-	blast.polygon = PackedVector2Array(pts)
-	blast.global_position = global_position
-	blast.scale = Vector2(0.2, 0.2)
-	get_parent().add_child(blast)
-	var tw := blast.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(blast, "scale", Vector2(1.0, 1.0), 0.25)
-	tw.tween_property(blast, "modulate", Color(1, 1, 1, 0), 0.40)
-	tw.chain().tween_callback(blast.queue_free)
+	Fx.explosion(get_parent(), global_position, RADIUS)
+	if owner_kind == "mortar":
+		Fx.shockwave(get_parent(), global_position, RADIUS, Fx.ELITE_ACCENT)
 	queue_free()

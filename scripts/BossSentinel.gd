@@ -252,61 +252,90 @@ var _lunge_target: Vector2 = Vector2.ZERO
 var _lunge_marker_node: Node2D = null
 # 자폭 띠
 var _sd_band: ColorRect = null
-var _sd_line: Line2D = null
 # 과열 가독 · 열이 찰수록 몸체 주변이 달아오르고(예고 tell), 방출 중엔 라벨이 상태를 글자로 말한다.
 var _heat_glow: Node2D = null
 var _vent_label: Label = null
 
-const LABEL_PURGE: String = "과열 · 김 배출"
-const LABEL_STALL: String = "과열 · 제어 불능"
+const LABEL_PURGE: String = "과열, 김 배출"
+const LABEL_STALL: String = "과열, 제어 불능"
 
 # 과열 글로우 · 열 누적(_heat/heat_cap)에 비례하는 주황 발광. modulate 틴트는 피격
 # 플래시·페이즈 틴트가 덮어쓰므로(known_issues) 별도 자식 노드로 그린다.
 class _HeatGlow extends Node2D:
 	var heat: float = 0.0
+	func _init() -> void:
+		material = Fx.material()
+	func _process(_delta: float) -> void:
+		if heat > 0.02:
+			queue_redraw()
 	func _draw() -> void:
 		if heat <= 0.02:
 			return
 		var a: float = clampf(heat, 0.0, 1.0)
-		draw_circle(Vector2.ZERO, 58.0, Color(1.0, 0.42, 0.14, 0.14 * a))
-		draw_circle(Vector2.ZERO, 40.0, Color(1.0, 0.55, 0.20, 0.30 * a))
+		Fx.shape(self, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(104.0, 86.0), Color(1.0, 0.36, 0.10, 0.55 * a))
+		Fx.shape(self, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(66.0, 54.0), Color(1.0, 0.56, 0.20, 0.65 * a))
+		# 반 넘게 달아오르면 몸체 위로 아지랑이가 오른다.
+		if a > 0.5:
+			var t: float = Time.get_ticks_msec() * 0.001
+			for i in 4:
+				var f: float = fposmod(t * 0.8 + float(i) * 0.25, 1.0)
+				Fx.shape(self, FxRecipes.K_STEAM, Vector2(sin(float(i) * 2.4) * 34.0, -20.0 - 58.0 * f), Vector2.ONE * (13.0 + 15.0 * f),
+					Color(1.0, 0.76, 0.56, (a - 0.5) * 0.9), 0.08 + 0.8 * f, i * 13 + 5)
 
 # 열 방출 구름 · 보스 높이 좌우로 팽창하는 증기(주황 섞인 흰색 · 실속 스파크와 구분). 보스 자식 · 그린 폭 = 판정 폭.
 class _PurgeCloud extends Node2D:
 	var side: int = 1
 	var reach: float = 0.0
 	var half_h: float = 40.0
+	func _init() -> void:
+		material = Fx.material()
 	func _draw() -> void:
 		if reach <= 4.0:
 			return
-		var x0: float = 26.0 * float(side)
-		var w: float = (reach - 26.0) * float(side)
-		draw_rect(Rect2(Vector2(minf(x0, x0 + w), -half_h), Vector2(absf(w), half_h * 2.0)), Color(0.95, 0.80, 0.65, 0.22))
-		draw_rect(Rect2(Vector2(minf(x0, x0 + w), -half_h * 0.6), Vector2(absf(w), half_h * 1.2)), Color(0.97, 0.86, 0.72, 0.30))
+		var s: float = float(side)
 		var t: float = Time.get_ticks_msec() * 0.001
-		for i in 5:
-			var f: float = (float(i) + 0.5) / 5.0
-			var cx: float = x0 + w * f
-			var r: float = 14.0 + 10.0 * absf(sin(t * 5.0 + float(i) * 1.3))
-			draw_circle(Vector2(cx, sin(t * 4.0 + float(i)) * 10.0), r, Color(0.98, 0.88, 0.76, 0.28))
+		# 해로운 폭과 높이를 옅은 빛으로 먼저 채운다. 덩이 사이 틈도 맞는 자리임을 알린다.
+		var near := Color(1.0, 0.58, 0.30, 0.12)
+		var far := Color(1.0, 0.80, 0.62, 0.05)
+		draw_polygon(PackedVector2Array([Vector2(0.0, -half_h), Vector2(reach * s, -half_h), Vector2(reach * s, half_h), Vector2(0.0, half_h)]),
+			PackedColorArray([near, far, far, near]))
+		var n: int = clampi(int(reach / 26.0) + 3, 4, 13)
+		for i in n:
+			var f: float = fposmod(t * 1.5 + float(i) / float(n), 1.0)
+			var r: float = minf(lerpf(20.0, half_h * 1.18, sqrt(f)), maxf(16.0, reach * 0.8))
+			Fx.shape(self, FxRecipes.K_STEAM, Vector2(s * lerpf(16.0, maxf(18.0, reach - r * 0.45), f), sin(float(i) * 2.4 + t * 2.0) * half_h * 0.34 * f), Vector2(r * 1.2, r),
+				Color(1.0, 0.84, 0.70, 0.40 * smoothstep(0.0, 0.22, f)), lerpf(0.10, 0.45, f), i * 7 + 2 + side)
+		Fx.shape(self, FxRecipes.K_GLOW, Vector2(24.0 * s, 0.0), Vector2(48.0, 46.0), Color(1.0, 0.46, 0.15, 0.36))
 
 # 열 방출 기둥 · 보스 바로 아래로 첫 발판/지면까지 뻗는 증기. 보스 자식.
 class _PurgeColumn extends Node2D:
 	var half_w: float = 70.0
 	var length: float = 0.0
 	var k: float = 0.0   # 0→1 방출 진행(선명도)
+	func _init() -> void:
+		material = Fx.material()
 	func _draw() -> void:
 		if length <= 4.0:
 			return
-		var a: float = 0.25 + 0.20 * k
-		draw_rect(Rect2(Vector2(-half_w, 20.0), Vector2(half_w * 2.0, length - 20.0)), Color(0.95, 0.80, 0.65, a * 0.6))
-		draw_rect(Rect2(Vector2(-half_w * 0.55, 20.0), Vector2(half_w * 1.1, length - 20.0)), Color(0.98, 0.90, 0.78, a))
 		var t: float = Time.get_ticks_msec() * 0.001
-		var steps: int = int(length / 26.0)
-		for i in steps:
-			var yy: float = 30.0 + float(i) * 26.0
-			var jx: float = sin(t * 9.0 + float(i) * 1.1) * 12.0
-			draw_circle(Vector2(jx, yy), 9.0 + 5.0 * absf(sin(t * 6.0 + float(i))), Color(0.98, 0.9, 0.8, 0.22))
+		var a: float = 0.32 + 0.08 * k
+		var near := Color(1.0, 0.58, 0.30, 0.11 + 0.04 * k)
+		var far := Color(1.0, 0.80, 0.62, 0.05 + 0.02 * k)
+		draw_polygon(PackedVector2Array([Vector2(-half_w, 16.0), Vector2(half_w, 16.0), Vector2(half_w, length), Vector2(-half_w, length)]),
+			PackedColorArray([near, near, far, far]))
+		var n: int = clampi(int(length / 32.0) + 3, 5, 18)
+		for i in n:
+			var f: float = fposmod(t * 1.35 + float(i) / float(n), 1.0)
+			var r: float = lerpf(40.0, half_w * 1.12, minf(1.0, f * 2.4))
+			Fx.shape(self, FxRecipes.K_STEAM, Vector2(sin(float(i) * 2.4 + t * 2.3) * half_w * 0.20, lerpf(26.0, maxf(28.0, length - r * 0.5), f)), Vector2(r, r * 1.2),
+				Color(1.0, 0.85, 0.72, a * smoothstep(0.0, 0.16, f)), lerpf(0.10, 0.42, f), i * 5 + 2)
+		# 바닥에 부딪혀 양옆으로 깔리는 김. 판정 폭을 넘지 않는다.
+		for i in 4:
+			var f2: float = fposmod(t * 1.2 + float(i) * 0.25, 1.0)
+			var s: float = -1.0 if i % 2 == 0 else 1.0
+			Fx.shape(self, FxRecipes.K_STEAM, Vector2(s * half_w * (0.15 + 0.45 * f2), length - 10.0), Vector2(26.0 + 8.0 * f2, 15.0),
+				Color(1.0, 0.90, 0.80, a), 0.12 + 0.70 * f2, i * 11 + 7)
+		Fx.shape(self, FxRecipes.K_GLOW, Vector2(0.0, 34.0), Vector2(half_w * 1.05, 58.0), Color(1.0, 0.46, 0.15, 0.42))
 
 # 김 꼬리 · 스윕 패스가 지나간 x 구간을 64px 단위 띠로 남긴다(y±45 · 1.4s · 1 · 패스당 플레이어 1회).
 class _SweepTrail extends Node2D:
@@ -319,6 +348,8 @@ class _SweepTrail extends Node2D:
 	var damage: int = 1
 	var pass_id: int = 0
 	var _hit_done: bool = false
+	func _init() -> void:
+		material = Fx.material()
 	func _process(delta: float) -> void:
 		life_t -= delta
 		if life_t <= 0.0:
@@ -353,42 +384,53 @@ class _SweepTrail extends Node2D:
 			p.call("take_hit", damage)
 			SfxPlayer.play_at("spike_hit", pos, -6.0)
 	func _draw() -> void:
-		var k: float = clampf(life_t / life_max, 0.0, 1.0)
+		# 띠 하나가 64px이고 김 덩이는 그보다 커서 이웃 띠와 이어진 한 줄기로 보인다.
+		# 사라질 때까지 맞기 때문에 서서히 옅어지지 않고 마지막 0.3초에만 걷힌다(표시 = 판정).
+		var age: float = life_max - life_t
+		var k: float = clampf(life_t / 0.30, 0.0, 1.0) * clampf(age / 0.08, 0.0, 1.0)
 		var w: float = absf(x1 - x0)
 		var lx: float = minf(x0, x1)
-		draw_rect(Rect2(Vector2(lx, band_y - half_h), Vector2(w, half_h * 2.0)), Color(0.92, 0.95, 1.0, 0.14 * k))
-		draw_rect(Rect2(Vector2(lx, band_y - half_h * 0.55), Vector2(w, half_h * 1.1)), Color(0.95, 0.97, 1.0, 0.22 * k))
-		var t: float = Time.get_ticks_msec() * 0.001
+		var cell: int = int(floorf(lx / 64.0))
+		Fx.shape(self, FxRecipes.K_GLOW, Vector2(lx + w * 0.5, band_y + half_h * 0.30), Vector2(w * 1.15, half_h * 1.05), Color(1.0, 0.48, 0.20, 0.40 * k))
 		for i in 3:
-			var cx: float = lx + w * (float(i) + 0.5) / 3.0
-			var cy: float = band_y + sin(t * 3.0 + float(i) * 2.1 + lx * 0.01) * half_h * 0.4
-			draw_circle(Vector2(cx, cy), 12.0 + 8.0 * k, Color(0.96, 0.98, 1.0, 0.25 * k))
+			var s: float = float(cell * 3 + i)
+			var r: float = half_h * (0.98 + 0.16 * sin(s * 3.1)) + 4.0 * age
+			Fx.shape(self, FxRecipes.K_STEAM, Vector2(lx + w * (float(i) + 0.5) / 3.0 + sin(s * 2.4) * 9.0, band_y + sin(s * 1.9 + age * 1.7) * half_h * 0.30 - 5.0 * age), Vector2(r, r),
+				Color(1.0, 0.92, 0.86, 0.38 * k), lerpf(0.12, 0.42, clampf(age / life_max, 0.0, 1.0)), posmod(cell * 17 + i * 23, 64))
 
 # 급습 마커 · 플레이어 발밑 붉은 타원 + 보스 쪽 점선(잔해의 주황 호와 구분 · §9.14-8).
 class _LungeMarker extends Node2D:
 	var boss_ref: Node2D = null
 	var k: float = 0.0   # 0→1 램프(점멸 없음 · 광과민)
+	func _init() -> void:
+		material = Fx.material()
 	func _process(_delta: float) -> void:
 		queue_redraw()
 	func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.32))
-		draw_circle(Vector2.ZERO, 70.0, Color(0.9, 0.12, 0.12, 0.10 + 0.22 * k))
-		draw_arc(Vector2.ZERO, 70.0, 0.0, TAU, 40, Color(1.0, 0.25, 0.2, 0.45 + 0.5 * k), 3.0, true)
-		draw_arc(Vector2.ZERO, 130.0, 0.0, TAU, 48, Color(1.0, 0.3, 0.25, 0.18 + 0.3 * k), 2.0, true)
+		Fx.shape(self, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(150.0, 150.0), Color(1.0, 0.14, 0.12, 0.28 + 0.45 * k))
+		draw_arc(Vector2.ZERO, 70.0, 0.0, TAU, 48, Color(1.0, 0.27, 0.2, 0.50 + 0.50 * k), 3.0, true)
+		# 바깥 고리가 충격 반경(LUNGE_SLAM_R)이고, 남은 시간만큼 좁혀 드는 고리가 거기에 닿는 순간 떨어진다.
+		draw_arc(Vector2.ZERO, 130.0, 0.0, TAU, 56, Color(1.0, 0.3, 0.25, 0.35 + 0.35 * k), 2.0, true)
+		draw_arc(Vector2.ZERO, lerpf(230.0, 130.0, k), 0.0, TAU, 64, Color(1.0, 0.36, 0.28, 0.10 + 0.45 * k), 1.5, true)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		if boss_ref != null and is_instance_valid(boss_ref):
 			var to_b: Vector2 = boss_ref.global_position - global_position
 			var n: int = int(to_b.length() / 28.0)
+			var dash := PackedVector2Array()
 			for i in n:
-				var f0: float = float(i) / float(maxi(1, n))
-				var f1: float = (float(i) + 0.5) / float(maxi(1, n))
-				draw_line(to_b * f0, to_b * f1, Color(1.0, 0.3, 0.25, 0.35 + 0.4 * k), 2.0)
+				dash.append(to_b * (float(i) / float(maxi(1, n))))
+				dash.append(to_b * ((float(i) + 0.5) / float(maxi(1, n))))
+			if dash.size() >= 2:
+				draw_multiline(dash, Color(1.0, 0.3, 0.25, 0.40 + 0.40 * k), 2.0)
 
 # 자폭 파편 · 포물선(중력 900) 0.9s 페이드.
 class _Shard extends Node2D:
 	var vel: Vector2 = Vector2.ZERO
 	var life: float = 0.9
 	var col: Color = Color(1.0, 0.6, 0.3)
+	func _init() -> void:
+		material = Fx.material()
 	func _process(delta: float) -> void:
 		life -= delta
 		if life <= 0.0:
@@ -396,11 +438,16 @@ class _Shard extends Node2D:
 			return
 		vel.y += 900.0 * delta
 		position += vel * delta
-		rotation += delta * 6.0
 		queue_redraw()
 	func _draw() -> void:
-		var a: float = clampf(life / 0.9, 0.0, 1.0)
-		draw_rect(Rect2(Vector2(-5.0, -3.0), Vector2(10.0, 6.0)), Color(col.r, col.g, col.b, a))
+		# 달아오른 쇳조각과 그 뒤에 끌리는 불꼬리.
+		var u: float = clampf(1.0 - life / 0.9, 0.0, 1.0)
+		var back: Vector2 = vel.normalized() * clampf(vel.length() * 0.035, 6.0, 26.0)
+		draw_set_transform(-back, vel.angle(), Vector2.ONE)
+		Fx.shape(self, FxRecipes.K_STREAK, Vector2.ZERO, Vector2(back.length(), 4.5), Color(col.r, col.g, col.b, 0.9 * (1.0 - u)))
+		draw_set_transform(Vector2.ZERO, u * 7.0 + col.g * 5.0, Vector2.ONE)
+		Fx.shape(self, FxRecipes.K_SHARD, Vector2.ZERO, Vector2(8.0, 5.5) * (1.0 - 0.3 * u), Color(0.34, 0.31, 0.33).lerp(col, 0.75 * (1.0 - u)), u * 0.75, int(col.g * 60.0))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _set_heat(v: float) -> void:
 	if _heat_glow == null:
@@ -435,9 +482,8 @@ func _ready() -> void:
 	shape.size = Vector2(95.0, 68.0)   # 70×50 → ×1.36(2026-09-11 저녁 · 사용자 "보스 크기 키우자")
 	col.shape = shape
 	add_child(col)
-	# Visual · 일반 drone 스프라이트 2.5배 스케일 (피격 범위와 함께 확대)
-	visual = CharacterArt.build_drone(self)
-	visual.scale = Vector2(3.4, 3.4)   # 2.5 → 3.4(2026-09-11 저녁)
+	# 겉모습은 SentinelRig 가 실제 크기로 그린다. 가운데 몸이 판정(95x68)과 같고 둘레의 고리는 판정이 없다.
+	visual = CharacterArt.build_sentinel(self)
 	# 텔레그래프용 빨간 점 (폭탄 발사 직전)
 	bomb_dot = ColorRect.new()
 	bomb_dot.color = Color(1.0, 0.20, 0.20, 0.0)
@@ -468,7 +514,7 @@ func _ready() -> void:
 	_vent_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_vent_label.add_theme_constant_override("outline_size", 4)
 	_vent_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_vent_label.position = Vector2(-70.0, -92.0)
+	_vent_label.position = Vector2(-70.0, -112.0)   # 고리가 활짝 벌어져도 겹치지 않는 높이
 	_vent_label.size = Vector2(140.0, 18.0)
 	_vent_label.visible = false
 	add_child(_vent_label)
@@ -818,23 +864,15 @@ func _emit_sparks(delta: float) -> void:
 	spark_t = SPARK_INTERVAL
 	var n: int = 3
 	for i in n:
-		var spark := Line2D.new()
 		var ang: float = randf() * TAU
 		var len: float = randf_range(14.0, 26.0)
 		var jx: float = randf_range(-18.0, 18.0)
 		var jy: float = randf_range(-12.0, 12.0)
-		spark.points = PackedVector2Array([
-			Vector2(jx, jy),
-			Vector2(jx + cos(ang) * len * 0.5, jy + sin(ang) * len * 0.5),
-			Vector2(jx + cos(ang + 0.4) * len, jy + sin(ang + 0.4) * len),
-		])
-		spark.width = 1.6
-		spark.default_color = Color(1.0, 0.95, 0.45) if (i % 2 == 0) else Color(1.0, 0.55, 0.20)
-		spark.z_index = 7
-		add_child(spark)
-		var tw: Tween = spark.create_tween()
-		tw.tween_property(spark, "modulate:a", 0.0, 0.25)
-		tw.tween_callback(spark.queue_free)
+		var from: Vector2 = global_position + Vector2(jx, jy) * 1.8
+		var col: Color = Color(1.0, 0.86, 0.42) if (i % 2 == 0) else Color(1.0, 0.58, 0.22)
+		Fx.electric_arc(get_parent(), from, from + Vector2.from_angle(ang) * len * 1.9, col)
+		if i == 0:
+			Fx.impact(get_parent(), from, Vector2.from_angle(ang), Fx.Mat.METAL)
 
 func _current_speed() -> float:
 	var base: float = SPEED_P1
@@ -940,7 +978,7 @@ func _telegraph_step(delta: float, allow_move: bool) -> void:
 	else:
 		velocity = Vector2.ZERO
 	move_and_slide()
-	var pulse: float = 0.5 + 0.5 * sin(_sweep_t * 30.0)
+	var pulse: float = 0.5 + 0.5 * sin(_sweep_t * 18.0)
 	for w in [wing_l, wing_r]:
 		if w != null:
 			w.color = Color(1.0, 0.62, 0.20, pulse)
@@ -1037,7 +1075,7 @@ func _turn_step(delta: float) -> void:
 	velocity = velocity.move_toward(Vector2.ZERO, 900.0 * delta)
 	move_and_slide()
 	_retarget_sweep()
-	var pulse: float = 0.5 + 0.5 * sin(_sweep_t * 30.0)
+	var pulse: float = 0.5 + 0.5 * sin(_sweep_t * 18.0)
 	for w in [wing_l, wing_r]:
 		if w != null:
 			w.color = Color(1.0, 0.62, 0.20, pulse)
@@ -1125,7 +1163,9 @@ func _lunge_slam() -> void:
 	var p: Node2D = _find_player()
 	if p != null and p.global_position.distance_to(slam_pos) <= LUNGE_SLAM_R and p.has_method("take_hit"):
 		p.call("take_hit", LUNGE_SLAM_DAMAGE)
-	_spawn_ring_burst(slam_pos, LUNGE_SLAM_R, 0.22, 10.0, 2.0, Color(1.0, 0.35, 0.25, 0.9))
+	Fx.shockwave(get_parent(), slam_pos, LUNGE_SLAM_R, Color(1.0, 0.40, 0.26))
+	Fx.rubble(get_parent(), slam_pos, 1.25)
+	Fx.impact(get_parent(), slam_pos + Vector2(0.0, -8.0), Vector2.UP, Fx.Mat.METAL, Color.WHITE, 2.0)
 	_free_lunge_marker()
 	emit_signal("lunge_slam", slam_pos)
 	_sweep_state = 7
@@ -1187,7 +1227,7 @@ func _bomb_tick(delta: float, can_drop: bool) -> void:
 			emit_signal("bomb_pair_dropped")
 	if bomb_telegraph_t > 0.0:
 		bomb_telegraph_t -= delta
-		bomb_dot.color.a = 0.6 + 0.4 * sin(bomb_telegraph_t * 30.0)
+		bomb_dot.color.a = 0.6 + 0.4 * sin(bomb_telegraph_t * 18.0)   # 초당 2.9회. 광과민 한도(초당 3회) 아래
 		if bomb_telegraph_t <= 0.0:
 			_begin_bomb_pair()
 		return
@@ -1218,7 +1258,7 @@ func _missile_attack(delta: float) -> void:
 				_fire_missiles(true)
 		if missile_telegraph_t > 0.0:
 			missile_telegraph_t -= delta
-			var pulse: float = 0.5 + 0.5 * sin(missile_telegraph_t * 40.0)
+			var pulse: float = 0.5 + 0.5 * sin(missile_telegraph_t * 18.0)
 			wing_l.color.a = pulse
 			wing_r.color.a = pulse
 			if missile_telegraph_t <= 0.0:
@@ -1527,18 +1567,10 @@ func _emit_vent_steam(delta: float) -> void:
 		return
 	spark_t = 0.10
 	for i in 2:
-		var puff := ColorRect.new()
-		puff.color = Color(0.95, 0.80, 0.65, 0.55)
 		var sz: float = randf_range(6.0, 14.0)
-		puff.size = Vector2(sz, sz)
-		puff.position = Vector2(randf_range(-46.0, 46.0), randf_range(-16.0, 16.0))
-		puff.z_index = 5
-		add_child(puff)
-		var tw := puff.create_tween()
-		tw.set_parallel(true)
-		tw.tween_property(puff, "position", puff.position + Vector2(randf_range(-40.0, 40.0), 70.0), 0.6)
-		tw.tween_property(puff, "modulate:a", 0.0, 0.6)
-		tw.chain().tween_callback(puff.queue_free)
+		var at := Vector2(randf_range(-46.0, 46.0), randf_range(-16.0, 16.0))
+		var drift: float = randf_range(-40.0, 40.0)
+		Fx.steam_puff(get_parent(), global_position + at, Vector2(drift, 70.0).normalized(), 0.55 + sz * 0.045, Color(1.0, 0.80, 0.64, 0.8))
 
 # ─── 소환 ───
 
@@ -1633,25 +1665,59 @@ func _make_sd_band() -> void:
 	tw.tween_property(band, "color:a", 0.22, 0.4)
 	tw.tween_property(band, "color:a", 0.10, 0.4)
 	_sd_band = band
-	var line := Line2D.new()
-	line.points = PackedVector2Array([Vector2(0.0, SD_BAND_Y), Vector2(SD_BAND_X_MAX, SD_BAND_Y)])
-	line.width = 3.0
-	line.default_color = Color(1.0, 0.32, 0.28, 0.9)
-	line.z_index = 5
-	parent.add_child(line)
-	_sd_line = line
+	var lit := _SdBand.new()
+	lit.w = SD_BAND_X_MAX
+	lit.h = GROUND_Y_LAB - SD_BAND_Y
+	lit.z_index = 4
+	band.add_child(lit)
 
 func _free_sd_band(fade: float) -> void:
-	for n in [_sd_band, _sd_line]:
-		if n != null and is_instance_valid(n):
-			if fade <= 0.0:
-				(n as Node).queue_free()
-			else:
-				var tw: Tween = (n as Node).create_tween()
-				tw.tween_property(n, "modulate:a", 0.0, fade)
-				tw.tween_callback((n as Node).queue_free)
+	if _sd_band != null and is_instance_valid(_sd_band):
+		if fade <= 0.0:
+			_sd_band.queue_free()
+		else:
+			var tw: Tween = _sd_band.create_tween()
+			tw.tween_property(_sd_band, "modulate:a", 0.0, fade)
+			tw.tween_callback(_sd_band.queue_free)
 	_sd_band = null
-	_sd_line = null
+
+# 자폭 띠의 빛. 위 경계선이 곧 판정선이므로 가장 밝고, 그 아래로 붉은 빛이 스러진다. 빗금 띠와 불티는 이어서 흐르므로 점멸이 없다.
+class _SdBand extends Node2D:
+	var w: float = 2200.0
+	var h: float = 320.0
+	var _t: float = 0.0
+
+	func _ready() -> void:
+		material = Fx.material()
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var red := Color(1.0, 0.24, 0.18)
+		var hot := Color(red.r, red.g, red.b, 0.20)
+		var low := Color(red.r, red.g, red.b, 0.015)
+		var pts := PackedVector2Array([Vector2.ZERO, Vector2(w, 0.0), Vector2(w, 96.0), Vector2(0.0, 96.0), Vector2(w, h), Vector2(0.0, h)])
+		var cols := PackedColorArray([hot, hot, low, low, Color(red.r, red.g, red.b, 0.07), Color(red.r, red.g, red.b, 0.07)])
+		var idx := PackedInt32Array([0, 1, 2, 0, 2, 3, 3, 2, 4, 3, 4, 5])
+		# 경계선 밑을 흐르는 빗금
+		var tape := Color(1.0, 0.46, 0.24, 0.50)
+		var x: float = fposmod(_t * 26.0, 44.0) - 44.0
+		while x < w:
+			var o: int = pts.size()
+			pts.append_array(PackedVector2Array([Vector2(x + 12.0, 5.0), Vector2(x + 32.0, 5.0), Vector2(x + 20.0, 17.0), Vector2(x, 17.0)]))
+			cols.append_array(PackedColorArray([tape, tape, tape, tape]))
+			idx.append_array(PackedInt32Array([o, o + 1, o + 2, o, o + 2, o + 3]))
+			x += 44.0
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols)
+		Fx.thread(self, Vector2.ZERO, Vector2(w, 0.0), 15.0, Color(1.0, 0.36, 0.26, 0.95), 3.0)
+		# 바닥에서 올라오는 불티
+		for i in 40:
+			var a: float = fposmod(sin(float(i) * 12.9898) * 43758.5453, 1.0)
+			var f: float = fposmod(_t * (0.16 + 0.14 * a) + a * 7.0, 1.0)
+			var at := Vector2((float(i) + 0.5) * w / 40.0 + 22.0 * sin(f * 5.0 + a * 6.0), h * (1.0 - f))
+			Fx.shape(self, FxRecipes.K_CORE, at, Vector2.ONE * (1.5 + 1.6 * a), Color(1.0, 0.50, 0.26, 0.9 * sin(f * PI)))
 
 func _detonate() -> void:
 	var pos: Vector2 = global_position
@@ -1675,26 +1741,10 @@ func _detonate() -> void:
 			en.call("take_damage", SD_BAND_DAMAGE, 0)
 			if is_instance_valid(en) and not en.get("dead"):
 				en.set("env_killed", false)
-	# 연출 · 링 0→900 0.35s(폭 14→2) + 주황 폴리곤 + 파편 10 · 띠 0.4s 페이드. 플래시·흔들림·SFX는 디렉터(detonated).
-	_spawn_ring_burst(pos, 900.0, 0.35, 14.0, 2.0, Color(1.0, 0.55, 0.25, 0.95))
+	# 연출: 연쇄 폭발과 충격파, 불꼬리를 끄는 파편 열 개, 띠 0.4초 페이드. 플래시와 흔들림과 소리는 디렉터가 맡는다(detonated).
+	Fx.chain_blast(get_parent(), pos, 320.0)
 	var parent: Node = get_parent()
 	if parent != null:
-		var blast := Polygon2D.new()
-		blast.color = Color(1.0, 0.35, 0.20, 0.9)
-		blast.z_index = 8
-		var pts: Array = []
-		for i in 32:
-			var a: float = float(i) * TAU / 32.0
-			pts.append(Vector2(cos(a) * 420.0, sin(a) * 420.0))
-		blast.polygon = PackedVector2Array(pts)
-		blast.global_position = pos
-		blast.scale = Vector2(0.1, 0.1)
-		parent.add_child(blast)
-		var tw := blast.create_tween()
-		tw.set_parallel(true)
-		tw.tween_property(blast, "scale", Vector2(1.0, 1.0), 0.4)
-		tw.tween_property(blast, "modulate", Color(1, 1, 1, 0), 0.6)
-		tw.chain().tween_callback(blast.queue_free)
 		for i in 10:
 			var sh := _Shard.new()
 			sh.global_position = pos + Vector2(randf_range(-20.0, 20.0), -20.0)
@@ -1711,30 +1761,6 @@ func _detonate() -> void:
 		_die()
 		return
 	_begin_blackout()
-
-func _spawn_ring_burst(pos: Vector2, r_max: float, dur: float, w0: float, w1: float, color: Color) -> void:
-	var parent: Node = get_parent()
-	if parent == null:
-		return
-	var ring := Line2D.new()
-	var pts: PackedVector2Array = []
-	var n: int = 64
-	for i in n + 1:
-		var a: float = float(i) * TAU / float(n)
-		pts.append(Vector2(cos(a), sin(a)))
-	ring.points = pts
-	ring.default_color = color
-	ring.width = w0 / 4.0   # 단위원 × scale 이라 폭도 scale을 탄다 · 시작 scale 4 기준
-	ring.z_index = 8
-	ring.global_position = pos
-	ring.scale = Vector2(4.0, 4.0)
-	parent.add_child(ring)
-	var tw: Tween = ring.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(ring, "scale", Vector2(r_max, r_max), dur)
-	tw.tween_property(ring, "width", w1 / r_max, dur)
-	tw.tween_property(ring, "modulate:a", 0.0, dur)
-	tw.chain().tween_callback(ring.queue_free)
 
 func _spawn_sd_debris() -> void:
 	var parent: Node = get_parent()
