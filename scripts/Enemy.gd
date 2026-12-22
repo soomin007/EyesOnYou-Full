@@ -91,11 +91,13 @@ const DISGUISE_REVEAL_RANGE: float = 70.0
 
 var behavior: EnemyBehavior = null   # 종류별 행동. _ready 가 enemy_type 을 보고 만든다
 var senses: EnemySenses = null       # 눈과 귀. behavior.wakes 인 종류만 쓴다
-# 그림(HumanRig)이 읽는다. 막 알아채고 움찔하는 중인가, 요원을 알고 싸울 태세인가.
+# 그림(HumanRig)이 읽는다. 막 알아채고 움찔하는 중인가, 요원을 알고 싸울 태세인가, 다른 층의 요원을 보는 각도는 얼마인가.
 var startled: bool:
 	get: return senses != null and senses.noticing()
 var alert: bool:
 	get: return senses != null and senses.engaged()
+var gaze: float:
+	get: return senses.gaze() if senses != null and behavior.wakes else 0.0
 var home: Vector2 = Vector2.ZERO     # 처음 선 자리. 요원을 놓치면 여기로 돌아온다
 var origin_x: float = 0.0            # 지금 순찰의 가운데
 var dir: int = 1
