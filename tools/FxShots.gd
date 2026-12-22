@@ -57,6 +57,10 @@ const ACTS: Array = [
 	{"id": "gaze", "ages": [6, 20, 32, 38, 41, 44, 48], "cell": Vector2i(460, 280), "off": Vector2(0.0, -110.0)},
 	{"id": "mortar", "ages": [4, 20, 40, 44, 50, 70], "cell": Vector2i(520, 330), "off": Vector2(20.0, -120.0)},
 	{"id": "rsweep", "ages": [10, 60, 82, 94, 112], "cell": Vector2i(700, 330), "off": Vector2(60.0, -130.0)},
+	{"id": "chase", "ages": [20, 60, 100, 140], "cell": Vector2i(640, 420), "off": Vector2(0.0, -150.0)},
+	{"id": "chase_up", "ages": [20, 60, 110, 150], "cell": Vector2i(640, 420), "off": Vector2(0.0, -150.0)},
+	{"id": "train", "ages": [2, 18, 21, 24, 27, 30, 36], "cell": Vector2i(760, 300), "off": Vector2(0.0, -100.0)},
+	{"id": "core", "ages": [4, 40, 60, 66, 74], "cell": Vector2i(760, 330), "off": Vector2(0.0, -110.0)},
 	{"id": "cover", "ages": [0, 3, 10, 21, 24, 30, 40], "cell": Vector2i(220, 150), "off": Vector2(0.0, -46.0)},
 	{"id": "missile", "ages": [2, 8, 14, 20, 24, 26, 30, 38], "cell": Vector2i(230, 140), "off": Vector2(0.0, -40.0)},
 ]
@@ -456,6 +460,27 @@ func _action(id: String, at: Vector2) -> void:
 			rs.from_left = false        # 경고가 시작될 때 뒤집혀 왼쪽에서 들어온다
 			rs.t = 99.0
 			_temp.append(rs)
+		"chase", "chase_up":
+			var ch := ChaseHazard.new()
+			_stage.add_child(ch)
+			if id == "chase":
+				ch.setup(at.x - 330.0, 120.0, 6000.0)
+			else:
+				ch.setup(at.y + 60.0, 60.0, 6000.0, INF, "y_up", 100.0)
+			_temp.append(ch)
+		"train":
+			var th := TrainHazard.new()
+			_stage.add_child(th)
+			th.setup({"interval": 0.0, "telegraph": 0.05, "speed": 2400.0, "dmg": 0, "lights": [at.x + 200.0]}, at.y, at.x + 900.0, [], 90.0)
+			th.x_min = at.x - 1000.0
+			_temp.append(th)
+		"core":
+			var dc := DefenseCore.new()
+			_stage.add_child(dc)
+			dc.position = at
+			dc.setup(14.0, 330.0, 1.0)
+			_temp.append(dc)
+			_dummy(0, at + Vector2(150.0, 0.0), -1, false, 99)
 		"boss_purge":
 			var hub := Node2D.new()
 			_stage.add_child(hub)
