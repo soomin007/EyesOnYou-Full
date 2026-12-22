@@ -568,7 +568,7 @@
 - 화자: veil = 내 VEIL(시안) / rival = ?(바이올렛). rival 줄은 서사상 rival.md와 겹치나 **수록은 여기 단일**.
 - 맥락: 맵 안 좌표 도달 시 1회 자막(수평 맵 x, 상승 맵 y, 하강 맵 y_down). 탈출 4종 +
   지하철(노선 체인) + 옛 배수로(수위 체인, 2026-08-17).
-- 코드: `MapData.gd` `_escape_extract()` `_escape_destroy_shaft()/_mezz()/_surface()`(3방 체인,
+- 코드: `maps/MapsEscape.gd` `_escape_extract()` `_escape_destroy_shaft()/_mezz()/_surface()`(3방 체인,
   2026-08-16 재설계) `_escape_conceal()` `_escape_leave()` `_subway_tracks()`
   `_sewers_inflow()/_sewers_junction()` 각 `route_lines`
 
@@ -640,5 +640,5 @@
 | Briefing.gd (재진입 SYS/VEIL) | 2 |
 | RouteData.gd (맵 필드 148+warm 51 · STORY_OVERRIDES 4 · REC_REASON 15+warm 12) | 230 |
 | RouteMap.gd (고정 문구·표시명) | 25 |
-| MapData.gd (route_lines 48 + warm 3) | 51 |
+| maps/Maps*.gd (route_lines 48 + warm 3) | 51 |
 | 합계 | 415 |
