@@ -115,15 +115,27 @@ func mount(parent: Node2D, key: String) -> ActorRig:
 
 # 몸 메시를 key 로 찾아 쓰고, 없으면 그려서 넣어 둔다.
 func repaint(key: String) -> void:
-	var mesh: ArrayMesh = _meshes.get(key) as ArrayMesh
-	if mesh == null:
-		var p := ActorPainter.new()
-		_paint_aura(p)
-		_paint(p)
-		_paint_mark(p)
-		mesh = p.to_mesh(bounds)
-		_meshes[key] = mesh
-	body.mesh = mesh
+	if not _meshes.has(key):
+		_meshes[key] = _build(key)
+	body.mesh = _meshes[key] as ArrayMesh
+
+# ART_TIME=1 이면 그리는 데 걸린 시간을 찍는다.
+func _build(key: String) -> ArrayMesh:
+	var t0: int = Time.get_ticks_usec()
+	var p := ActorPainter.new()
+	_paint_aura(p)
+	_paint(p)
+	_paint_mark(p)
+	var mesh: ArrayMesh = p.to_mesh(bounds)
+	if OS.get_environment("ART_TIME") == "1":
+		print("[ART] 인물 %s %.1f ms, 꼭짓점 %d개" % [key, float(Time.get_ticks_usec() - t0) / 1000.0, mesh.surface_get_array_len(0)])
+	return mesh
+
+# 아직 나오지 않은 인물의 몸을 미리 그려 둔다. rig 는 그리기만 하고 버린다.
+static func warm(rig: ActorRig, key: String) -> void:
+	if not _meshes.has(key):
+		_meshes[key] = rig._build(key)
+	rig.free()
 
 func _ready_pose() -> void:
 	_pose(0.0)
