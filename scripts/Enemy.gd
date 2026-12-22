@@ -1,10 +1,16 @@
+class_name Enemy
 extends CharacterBody2D
+
+# 모든 적의 공통 몸체. 체력과 피해와 사망, 낙하와 발판 끝, 요원 찾기와 시야, 접촉 피해, 도감 첫 조우,
+# 그리고 어느 종류에나 얹히는 엘리트와 황금과 위장을 맡는다.
+# 종류마다 다른 행동과 수치와 그림은 scripts/enemy/ 의 행동 객체(behavior)가 맡는다.
+# 새 행동 패턴을 넣는 순서는 scripts/enemy/EnemyBehavior.gd 머리말에 있다.
 
 signal killed(at_position: Vector2)
 
 enum EnemyType { PATROL, SNIPER, DRONE, BOMBER, SHIELD, JAMMER, CALLER }
-enum PatrolState { ROAMING, FIRING, TELEGRAPH, CHARGING, RECOVERING }
-enum BomberState { ROAMING, STALKING, ARMING }
+
+# ─── 바깥에서 넣는 값 ───────────────────────────────────────
 
 @export var enemy_type: int = EnemyType.PATROL
 # 좁은 발판에 spawn돼도 떨어지지 않도록 보수적으로 작게.
@@ -21,15 +27,426 @@ enum BomberState { ROAMING, STALKING, ARMING }
 # 엘리트(라이벌의 군대, elite_enemies_plan.md) · Stage._spawn_enemy가 add_child 전에 켠다.
 # HP·템포 강화 + 바이올렛 고정 계급장(EnemyEliteCrest). 텔레그래프 시간은 불변(§0.2 인지 계약).
 @export var elite: bool = false
+# 이스터에그 · 황금 희귀 개체(shiny). Stage._spawn_enemy가 낮은 확률로 켠다. 처치 시 보너스 XP.
+# 색은 visual/self modulate가 텔레그래프·피격 플래시로 흰색 리셋되므로, 독립된 오라 자식으로 표현.
+var shiny: bool = false
 # 환경 처치 표식 · 열차 같은 해저드가 치명타를 넣는 순간에만 켠다(치명이 아니면 즉시 해제).
 # 켜진 채 죽으면 XP·점수가 나오지 않는다: 해저드에 밀어 넣는 전술의 대가는 "그 적의 보상 포기"
 # (경보 진압 경비 무보상과 동형 · 2026-08-19 사용자 "열차가 다 치우고 경험치 방울만 남는다").
 var env_killed: bool = false
 
-const GRAVITY: float = 1400.0
-const TOUCH_DAMAGE: int = 1
-const TOUCH_COOLDOWN: float = 0.6
+# 농성(웨이브) 맵 사냥 모드 · Stage가 waves_hunt 맵의 지상 적(patrol/bomber/shield)에 켠다.
+# 감지 범위 밖에서도 플레이어 쪽으로 전진하고, 진행 방향 벽(부서지는 엄폐 등)은 반전 대신
+# 짧은 도약으로 타넘는다. (저지선: 좌우 스폰 적이 감지 260px 밖 + 엄폐 솔리드에 막혀
+# 스폰 지점만 순찰하던 버그의 해법, 2026-08-11 피드백.)
+var hunt: bool = false
 
+# 열차 대피 지시 x(2026-08-22 "적들이 다 치여 맵이 텅 빈다") · TrainHazard가 예고~통과 동안
+# 선로 대역의 적에게 가까운 벽감 x를 세팅(INF = 없음). 여기서 일하는 경비는 신호를 알고 몸을
+# 피한다는 개연 · 08-19 "벽감 스폰"의 동적 완성. 순찰의 ROAMING/FIRING만 따르고, 이미 시작한
+# 돌진(TELEGRAPH/CHARGING)은 못 멈춘다 · "끌어내면 열차가 대신 치운다" 유인 전술의 손잡이.
+var shelter_x: float = INF
+
+# 혼성 진형 호위(2026-08-20 사용자 "진형을 갖춰서 오면 위협적") · 웨이브 스폰 직후 Stage가
+# 방패병 근처 정찰병에 리더를 배정한다. 호위 정찰병은 방패 뒤(플레이어 반대쪽)를 따라붙어
+# "방패가 막고 사수가 쏘는" 대형이 된다. 리더가 죽으면 평소 행동으로 복귀.
+var escort_leader: Node2D = null
+
+var caller_calls: int = 0                 # 호출 회차(Stage가 증원 구성 교대에 사용)
+
+# ─── 수치 ───────────────────────────────────────────────────
+
+const GRAVITY: float = 1400.0
+const MAX_FALL_SPEED: float = 1100.0
+const HUNT_HOP_VELOCITY: float = -520.0   # 엄폐 최고 92px < 도약 ~123px
+
+# 가장자리 감지 · 발 앞쪽에 ground/platform이 없으면 떨어지지 않게 dir 반전.
+# 수직 맵에서 적이 작은 발판에서 떨어져 바닥에 모이는 문제 방지.
+# 일반 ROAMING은 36px 앞을 보고, 빠른 상태(CHARGING/STALKING)는 더 멀리(80px) 봐야 안전.
+const EDGE_LOOKAHEAD_X: float = 36.0
+const EDGE_LOOKAHEAD_X_FAST: float = 80.0
+const EDGE_LOOKAHEAD_Y: float = 80.0
+const EDGE_FLIP_COOLDOWN: float = 0.15
+
+# 도감 · 화면 안에 들어와야 트리거되도록 거리/높이 제한
+const ENCOUNTER_X_LIMIT: float = 480.0
+const ENCOUNTER_Y_LIMIT: float = 280.0
+
+# §4 거짓 렌더 · 위장이 벗겨지는 근접 반경(바로 옆). 주 리빌은 교전(피격/막힘)이고, 이건 안 쏘고
+# 붙었을 때의 폴백. 넓으면 지직거림 tell을 보기도 전에 벗겨져 무의미해진다(피드백). 신뢰 warm이면 +40.
+const DISGUISE_REVEAL_RANGE: float = 70.0
+
+# ─── 상태 ───────────────────────────────────────────────────
+
+var behavior: EnemyBehavior = null   # 종류별 행동. _ready 가 enemy_type 을 보고 만든다
+var origin_x: float = 0.0
+var dir: int = 1
+var touch_cd: float = 0.0
+var edge_flip_cd: float = 0.0
+var dead: bool = false
+var encountered: bool = false
+var visual: Node2D
+var _disguised: bool = false   # §4 거짓 렌더로 위장 중인가
+var _glitch: Node2D = null     # 지직거림 tell 노드(위장/거짓 렌더 공용)
+
+# 지속 기본 틴트 · 텔레그래프/조준 점멸이 리셋할 목표색(기본 흰색). shiny는 금빛으로 바꿔
+# 몸통 자체가 항상 황금이게 한다(known_issues 함정의 ⓑ 해법: 리셋 목표를 틴트 값으로).
+var _base_tint: Color = Color(1, 1, 1)
+
+# 드론이 기다리는 옆자리. DroneBehavior 만 쓰지만 여기서 뽑는다. 적은 종류와 상관없이 생기는 순간 이 두 줄로
+# 난수를 두 번 쓰는데, 드론에서만 뽑게 옮기면 그 뒤의 난수가 전부 밀려 모든 맵의 봇 궤적과 기준 화면이 달라진다.
+var hover_side: float = 1.0 if randf() < 0.5 else -1.0   # 개체별 대기 측면
+var hover_gap: float = randf_range(100.0, 170.0)          # 개체별 대기 거리
+
+# ─── 스폰 ───────────────────────────────────────────────────
+
+func _ready() -> void:
+	add_to_group("enemy")
+	origin_x = global_position.x
+	behavior = _make_behavior(enemy_type)
+	hp = _start_hp()
+	# §4 거짓 렌더 · 위장 렌더: 참 종류의 hp/행동은 위에서 정해졌고, 시각만 위장 종류로 교체 + 지직거림 tell.
+	_disguised = disguise_as >= 0 and disguise_as != enemy_type
+	visual = _make_behavior(disguise_as).build_visual() if _disguised else behavior.build_visual()
+	behavior.setup()
+	if _disguised:
+		show_glitch()
+	if elite:
+		_add_elite_marks()
+	if shiny:
+		_add_shiny_look()
+	# 지면형 적은 spawn pos가 발판 살짝 위/아래여도 발판 top에 정확히 붙도록 snap.
+	# (drone은 공중 상시라 snap 안 함. 첫 frame 뒤로 미루기 위해 call_deferred)
+	if not behavior.flies:
+		call_deferred("_snap_to_floor")
+
+# 종류별 행동 객체를 만든다. 종류를 가르는 match 는 여기 하나뿐이다.
+func _make_behavior(kind: int) -> EnemyBehavior:
+	var b: EnemyBehavior = null
+	match kind:
+		EnemyType.PATROL: b = PatrolBehavior.new()
+		EnemyType.SNIPER: b = SniperBehavior.new()
+		EnemyType.DRONE: b = DroneBehavior.new()
+		EnemyType.BOMBER: b = BomberBehavior.new()
+		EnemyType.SHIELD: b = ShieldBehavior.new()
+		EnemyType.JAMMER: b = JammerBehavior.new()
+		EnemyType.CALLER: b = CallerBehavior.new()
+		_: b = EnemyBehavior.new()
+	b.e = self
+	return b
+
+func _start_hp() -> int:
+	# 엘리트(라이벌의 군대) · HP 오버라이드(§2, bomber는 1 유지 = 원거리 1샷 정답 보존).
+	# HP 상향(2026-08-11: "엘리트가 강한 느낌이 안 든다" · 금방 죽어 강화 패턴을 못 보여줌).
+	if elite and behavior.elite_hp > 0:
+		return behavior.elite_hp
+	# 막 진행 강화(라이벌 침식, 2026-08-18 사용자 "적을 강화해") · 막4/5 일반 유닛 내구 상향.
+	# 엘리트 램프와 같은 경계(막4+) = "막3까지는 데모 느낌" 제약 준수. 폭탄병 1 유지(원거리 1샷
+	# 정답 보존, 엘리트와 동형) · 재머 제외(라이벌의 "손"은 별개 문법). 엘리트는 위에서
+	# 절대값으로 정해 계급 우위 유지(막5 일반 patrol 4 < 엘리트 6).
+	var act_now: int = GameState.act_for_stage(GameState.current_stage)
+	if act_now >= 4:
+		return behavior.base_hp + behavior.hp_bonus_act5
+	if act_now == 3:
+		return behavior.base_hp + behavior.hp_bonus_act4
+	return behavior.base_hp
+
+# 엘리트(라이벌의 군대) 계급장. 위장/시선 거짓과는 스폰 단계에서 배타(Stage 가드) · 계급장이 위장을 깨는 모순 방지.
+func _add_elite_marks() -> void:
+	var crest := EnemyEliteCrest.new()
+	crest.z_index = 3
+	add_child(crest)
+	# 몸체 트림 · 콜리전 박스 치수에 맞춤(Stage._spawn_enemy의 타입별 shape.size와 동기).
+	var trim := EnemyEliteTrim.new()
+	trim.z_index = 3
+	trim.half_w = behavior.trim_half_w
+	trim.top_y = behavior.trim_top_y
+	trim.bot_y = behavior.trim_bot_y
+	add_child(trim)
+
+func _add_shiny_look() -> void:
+	# 드론은 콜리전·시각이 몸 중심(0,0) 기준이라 지면형 발 기준 오프셋을 쓰면 오라가 위로
+	# 어긋난다(2026-08-11 사용자 보고) · 공중형은 중심 정렬.
+	var is_air: bool = behavior.flies
+	var aura := EnemyShinyAura.new()
+	aura.position = Vector2.ZERO if is_air else Vector2(0.0, -22.0)
+	aura.z_index = -1                    # 캐릭터 아트 뒤
+	add_child(aura)
+	# 몸통 금빛 · 점멸/조준 리셋 목표를 이 틴트로 바꿔 유지("오라만으론 황금이 약하다", 2026-08-11).
+	_base_tint = Color(1.5, 1.24, 0.55)
+	untint()
+	# 가산 글린트 · 붉은 유니폼 위에서도 금빛이 뜨게(곱셈 틴트의 한계 보완).
+	var glint := EnemyShinyGlint.new()
+	glint.z_index = 2
+	glint.body_rect = Rect2(-17.0, -17.0, 34.0, 34.0) if is_air else Rect2(-13.0, -46.0, 26.0, 44.0)
+	add_child(glint)
+
+func _snap_to_floor() -> void:
+	if not is_inside_tree():
+		return
+	var space := get_world_2d().direct_space_state
+	var origin: Vector2 = global_position + Vector2(0.0, -20.0)
+	var target: Vector2 = global_position + Vector2(0.0, 240.0)
+	var query := PhysicsRayQueryParameters2D.create(origin, target)
+	query.collision_mask = 1
+	query.exclude = [self]
+	var hit: Dictionary = space.intersect_ray(query)
+	if not hit.is_empty():
+		var ground_y: float = float(hit.position.y)
+		# 발 위치(global_position.y)가 ground top 바로 위 1px 안에 들어오게.
+		global_position.y = ground_y - 1.0
+		origin_x = global_position.x
+
+func _exit_tree() -> void:
+	behavior.on_exit_tree()
+
+# ─── 매 틱 ──────────────────────────────────────────────────
+
+func _physics_process(delta: float) -> void:
+	if dead or not is_inside_tree():
+		return
+	if touch_cd > 0.0:
+		touch_cd -= delta
+	_check_first_encounter()
+	if _disguised:
+		_update_disguise()
+	behavior.tick(delta)
+	_check_touch_player()
+
+func _check_touch_player() -> void:
+	if harmless or touch_cd > 0.0 or not behavior.can_touch():
+		return
+	var player := find_player()
+	if player == null or not behavior.touches(player):
+		return
+	if player.has_method("take_hit"):
+		player.take_hit(behavior.touch_damage)
+		touch_cd = behavior.touch_cooldown
+
+# ─── 피해와 사망 ────────────────────────────────────────────
+
+# 반환: true = 방패류에 막힘 · 탄이 여기서 소멸해야 한다(관통 포함). "정면은 막혔는데 관통탄이
+# 뒤의 적을 죽이는" 모순 차단(2026-08-21 사용자 지적). 폭발/스킬 호출자는 반환값 무시해도 된다.
+func take_damage(amount: int, from_dir: int = 0) -> bool:
+	if dead:
+		return false
+	# 꺼진 장치(14-1 가동 전 관측 안테나 · 2026-09-11) · 탄·폭발·유도 전부 무시한다. 스파크도 튕김
+	# 소리도 없다: "뭔가 막혔다"가 아니라 "아직 저건 표적이 아니다"로 읽혀야 한다(어두운 장치 · 그림 문법).
+	# 수류탄·폭발의 그룹 스캔 경로(Grenade.gd)도 take_damage를 거치므로 여기서 함께 차단된다.
+	# 14-1 목표물 덮개(2026-09-10 도입 · 2026-09-11 폐지). 켜진 목표물은 이제 항상 맞는다: 한 창에
+	# 상한까지만 박히고 2.4s 닫히던 규칙은 "한 번 쏘면 튕기는 소리 들으며 대기"만 남겼다(사용자 판정).
+	# 가동 전 장치는 덮개가 아니라 "꺼진 장치"(retracted 메타)로 표현한다.
+	if has_meta("retracted"):
+		return true
+	if behavior.blocks_hit(from_dir):
+		return true
+	# 교전(피격) = 위장이 벗겨지는 주 시점 · 지직거림 tell을 못 봤어도 여기서 정체가 드러난다.
+	reveal_disguise()
+	# from_dir != 0이면 bullet 명중. 폭발/스킬(from_dir == 0)은 자체 SFX 별도.
+	if from_dir != 0:
+		SfxPlayer.play_at("bullet_impact_enemy", global_position)
+	behavior.on_damaged()
+	hp -= behavior.damage_taken(amount, from_dir)
+	# 타격 스파크(그래픽 패키지 1차) · 명중이 "박히는" 순간을 그림으로.
+	Fx.hit_sparks(get_parent(), global_position + Vector2(0, -14.0), from_dir)
+	modulate = Color(1.6, 1.6, 1.6)
+	create_tween().tween_property(self, "modulate", Color(1, 1, 1), 0.15)
+	if hp <= 0:
+		die()
+	else:
+		SfxPlayer.play_at("enemy_hurt", global_position)
+	return false
+
+func die() -> void:
+	dead = true
+	behavior.on_death()
+	killed.emit(global_position)
+	queue_free()
+
+# ─── 도감 첫 조우 ───────────────────────────────────────────
+
+func _check_first_encounter() -> void:
+	if _disguised:
+		return   # 위장 중엔 도감 스포일 방지 · 리빌 후 참 종류로 등록
+	if encountered or harmless:
+		return
+	# 14-1 페이즈 목표(재머 시각 재사용, rival_node)는 도감 조우 제외 · 보스 연출 중 도감
+	# 팝업이 pause를 걸면 가짜 클리어 타이머 체인이 동결돼 P3가 영영 안 온다(하니스 재현
+	# 2026-08-14). 재머 카드는 일반 맵 재머에서 등록된다.
+	if has_meta("rival_node"):
+		return
+	if BestiaryOverlay.is_active():
+		return
+	var p := find_player()
+	if p == null or not is_within(p, ENCOUNTER_X_LIMIT, ENCOUNTER_Y_LIMIT):
+		return
+	var stage_node := get_tree().get_first_node_in_group("stage")
+	if stage_node == null:
+		return
+	encountered = true
+	# 특별 개체 조우 · VEIL 한마디(각 런당 1회, 2026-08-11 사용자 제안). 황금=희귀 반응 /
+	# 엘리트="다른 신호" 복선(라이벌의 군대 §6). 어투 = 간결한 전술 보고체(사용자 지시 2026-08-11:
+	# 해요체 남발이 "유치원 교사" 같다 · AI 전술 요원의 짧은 보고로). 문구는 dialogue_review §8 검토 대상.
+	if shiny and not GameState.shiny_line_shown:
+		GameState.shiny_line_shown = true
+		stage_node.call("_show_veil_subtitle", "미확인 개체 포착. 데이터베이스에 없는 사양입니다. 회수 가치가 높습니다.", 4.0)
+	elif elite and not GameState.elite_line_shown:
+		GameState.elite_line_shown = true
+		stage_node.call("_show_veil_subtitle", "저 계급장은 시설 편제에 없습니다. 외부 신호 수신 중. 교전에 주의하십시오.", 4.2)
+	if GameState.mark_enemy_seen(behavior.id):
+		# 기반 타입 카드 우선 · 같은 조우에서 elite 카드까지 겹치면 과함(다음 조우로 미룸).
+		BestiaryOverlay.show_card(stage_node, behavior.id)
+		return
+	if elite and GameState.mark_enemy_seen("elite"):
+		BestiaryOverlay.show_card(stage_node, "elite")
+
+# ─── 위장과 지직거림 ────────────────────────────────────────
+
+func is_disguised() -> bool:
+	return _disguised
+
+# §4 거짓 렌더 · 위장이 벗겨지는 조건: (a) 참 종류가 텔레그래프 시작(behavior가 거짓을 배신) 또는
+# (b) 플레이어가 리빌 반경 안(신뢰 warm이면 확대). 둘 다 tell 이후라 fair.
+func _update_disguise() -> void:
+	var reveal: bool = veil_is_telegraphing()
+	if not reveal:
+		var p := find_player()
+		if p != null:
+			var extra: float = 40.0 if GameState.veil_register_band() == "warm" else 0.0
+			reveal = global_position.distance_to(p.global_position) < DISGUISE_REVEAL_RANGE + extra
+	if reveal:
+		reveal_disguise()
+
+func reveal_disguise() -> void:
+	if not _disguised:
+		return
+	_disguised = false
+	if visual != null:
+		visual.free()
+	visual = behavior.build_visual()   # 참 종류로 복원
+	unmask_flash()
+
+# 지직거림 tell 을 붙인다. 위장과 시선 거짓이 같이 쓴다.
+func show_glitch() -> void:
+	var g := EnemyGlitchTell.new()
+	g.owner_ref = self
+	g.z_index = 3
+	add_child(g)
+	_glitch = g
+
+# 언마스크 · 짧은 바이올렛 글리치 플래시 + 신호음
+func unmask_flash() -> void:
+	modulate = Color(1.8, 1.4, 1.9)
+	create_tween().tween_property(self, "modulate", Color(1, 1, 1), 0.2)
+	SfxPlayer.play_at("bestiary_first_seen", global_position)
+	if _glitch != null:
+		_glitch.queue_free()
+		_glitch = null
+
+# ─── 바깥에서 묻는 것 ───────────────────────────────────────
+
+# VEIL 시야 마킹용 · 이 적이 지금 공격을 텔레그래프 중인가(조준/돌진 준비/폭탄 무장).
+# VeilSight가 이 값으로 마커를 경고색으로 펄스시킨다("VEIL이 위험을 미리 짚어준다").
+func veil_is_telegraphing() -> bool:
+	return not dead and behavior.is_telegraphing()
+
+# VeilSight가 마커 소등 반경을 읽는다 (const는 get()으로 못 꺼내므로 메서드로 노출).
+func jam_radius() -> float:
+	return JammerBehavior.RADIUS
+
+# Stage._caller_do_spawn이 스폰 직후 호출 · 상한 판정 대상 등록.
+func register_summon(s: Node) -> void:
+	var caller := behavior as CallerBehavior
+	if caller != null:
+		caller.register_summon(s)
+
+# ─── 행동 객체가 쓰는 공통 도구 ─────────────────────────────
+
+func find_player() -> Node2D:
+	# 트리에서 빠진(씬 전환 중) 노드의 콜백/틱이 player를 조회하면 get_tree()가 null →
+	# "get_nodes_in_group on null" 크래시. player 조회의 단일 길목이라 여기서 가드.
+	var tree := get_tree()
+	if tree == null:
+		return null
+	var nodes := tree.get_nodes_in_group("player")
+	if nodes.size() == 0:
+		return null
+	return nodes[0] as Node2D
+
+# 그쪽을 향하는 방향. 오른쪽이면 1, 왼쪽이거나 x 가 같으면 -1.
+func dir_to(p: Node2D) -> int:
+	return 1 if p.global_position.x > global_position.x else -1
+
+# 가로와 세로 거리가 모두 한계 안인가.
+func is_within(p: Node2D, reach_x: float, reach_y: float) -> bool:
+	var dx: float = absf(p.global_position.x - global_position.x)
+	var dy: float = absf(p.global_position.y - global_position.y)
+	return dx <= reach_x and dy <= reach_y
+
+# 두 점 사이를 지형(층 1, 바닥과 발판)이 막지 않는가.
+func is_clear(from: Vector2, to: Vector2) -> bool:
+	var query := PhysicsRayQueryParameters2D.create(from, to, 1)
+	query.exclude = [get_rid()]
+	return get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+
+func apply_gravity(delta: float) -> void:
+	if not is_on_floor():
+		velocity.y = minf(velocity.y + GRAVITY * delta, MAX_FALL_SPEED)
+	else:
+		velocity.y = 0.0
+
+func has_ground_ahead(check_dir: int, lookahead: float = EDGE_LOOKAHEAD_X) -> bool:
+	# 발 앞 lookahead 위치에서 아래 EDGE_LOOKAHEAD_Y 안에 ground/platform이 있는가.
+	# 발판 위에 있을 때만 의미 있음 · 공중에선 호출하지 말 것.
+	var origin: Vector2 = global_position + Vector2(float(check_dir) * lookahead, -6.0)
+	return not is_clear(origin, origin + Vector2(0.0, EDGE_LOOKAHEAD_Y))
+
+# 순찰 중 발판 끝이면 돌아선다. 돌아섰으면 true. 한 번 돌면 EDGE_FLIP_COOLDOWN 동안 다시 보지 않는다.
+func turn_at_edge(delta: float) -> bool:
+	if edge_flip_cd > 0.0:
+		edge_flip_cd -= delta
+		return false
+	if not is_on_floor() or has_ground_ahead(dir):
+		return false
+	dir = -dir
+	edge_flip_cd = EDGE_FLIP_COOLDOWN
+	return true
+
+# 사냥 모드 · 진행 방향 벽(부서지는 엄폐 등)에 막히면 반전 대신 짧은 도약으로 타넘는다.
+# 지면+벽 접촉일 때만 발동, 도약 중(공중)엔 재발동 없음.
+func try_hunt_hop() -> void:
+	if is_on_floor() and is_on_wall():
+		velocity.y = HUNT_HOP_VELOCITY
+
+# 사격 빈도 압박 배수 · risk3(0.7)과 막 진행(막4 0.85 / 막5 0.75)을 곱하지 않고 min으로 결합
+# (기준 2 곱연산 차단은 적 쪽도 동일 · SniperBehavior.ELITE_FIRE_INTERVAL "회피 가능선" 주석의 0.7 하한 보존).
+# 예고(텔레그래프) 시간은 안 건드린다 · 빈도만 조이고 공정성은 유지(elite_enemies_plan §0.2와 동형).
+func pressure_interval_mul() -> float:
+	var risk_mul: float = 0.7 if GameState.is_high_risk() else 1.0
+	var act_now: int = GameState.act_for_stage(GameState.current_stage)
+	var act_mul: float = 1.0
+	if act_now >= 4:
+		act_mul = 0.75
+	elif act_now == 3:
+		act_mul = 0.85
+	return minf(risk_mul, act_mul)
+
+func flip_visual(facing_left: bool) -> void:
+	if visual != null:
+		visual.scale.x = -1.0 if facing_left else 1.0
+
+# 예고 점멸의 한 틱. lit 이면 그 색으로, 아니면 평소 색으로 칠한다.
+func blink(lit: bool, col: Color) -> void:
+	if visual != null:
+		visual.modulate = col if lit else _base_tint
+
+func untint() -> void:
+	if visual != null:
+		visual.modulate = _base_tint
+
+# ─── 순찰병. 아직 scripts/enemy/ 로 옮기지 않은 부분 ───
+
+enum PatrolState { ROAMING, FIRING, TELEGRAPH, CHARGING, RECOVERING }
 # Patrol · 평소 순찰 + 중거리 사격 + 근접 시 텔레그래프 후 돌진
 const PATROL_SPEED: float = 70.0
 const PATROL_CHARGE_SPEED: float = 280.0
@@ -50,439 +467,24 @@ const PATROL_FIRE_AIM_TIME: float = 0.7  # 2026-06-06 사용자 피드백 · 1.0
 # 반격 가능한데 한두 대 맞기 쉬움)를 해소. 근접 돌진은 그대로라 같은 높이로 붙으면 여전히 위협.
 const PATROL_FIRE_MAX_DY: float = 48.0
 const PATROL_BULLET_DAMAGE: int = 1
-
-# Bomber · 천천히 접근 + 근접 시 자폭
-# 강화(2026-08-21 사용자 "범위가 너무 좁고 사실상 역할을 못 한다"): 속도 50→58 ·
-# 감지 360→430 · 폭발 70→105. HP 1은 유지 · "멀리서 한 발"이 정답인 상성(fire_boost 카운터)의
-# 정체성이라, 접근을 허용했을 때의 대가(반경·추격)를 키우는 쪽으로 존재감을 만든다.
-const BOMBER_SPEED: float = 58.0
-const BOMBER_DETECT_X: float = 430.0
-const BOMBER_DETECT_Y: float = 90.0
-const BOMBER_ARM_RANGE: float = 90.0   # 이 거리에 들어오면 카운트다운 시작
-const BOMBER_ARM_TIME: float = 0.7     # 카운트다운 길이
-const BOMBER_BLAST_RADIUS: float = 105.0
-const BOMBER_BLAST_DAMAGE: int = 1
-
-# Shield · 정면 피격 무효, 측면/후면만 통하는 보병
-const SHIELD_SPEED: float = 55.0
-const SHIELD_DETECT_X: float = 180.0
-const SHIELD_DETECT_Y: float = 60.0
-const SHIELD_MELEE_RANGE: float = 42.0
-const SHIELD_TOUCH_DAMAGE: int = 1
-const SHIELD_TOUCH_COOLDOWN: float = 0.8
-
-# Jammer · 라이벌 VEIL의 '손'(rival_veil_concept §5 1단). 고정형 방출 장치: 순찰/사격 없이
-# 자기 반경 안의 (재머 아닌) VEIL 마커를 소등한다(VeilSight가 이 반경을 읽어 마커를 끈다).
-# 파괴하면 시야가 돌아온다 = "우선 표적". 능동 공격 없음, 접촉 데미지만(고정이라 회피 쉬움).
-const JAMMER_RADIUS: float = 340.0   # VeilSight 마커 소등 반경 (재밍 필드 = 이 반경의 바이올렛 링)
-const JAMMER_HP: int = 3
-
-# 14-1 목표물 덮개(2026-09-10 도입 · 2026-09-11 폐지). 켜진 목표물은 이제 항상 맞는다: 한 창에
-# 상한까지만 박히고 2.4s 닫히던 규칙은 "한 번 쏘면 튕기는 소리 들으며 대기"만 남겼다(사용자 판정).
-# 가동 전 장치는 덮개가 아니라 "꺼진 장치"(retracted 메타)로 표현한다 · 아래 take_damage 최상단 가드.
-
-# Caller(호출병) · 직접 공격이 없는 증원 통신병(2026-08-20 사용자 제안 "호출기"). 살려두면
-# 주기적으로 안테나를 세워 증원을 부른다. 실제 스폰은 Stage.request_caller_summon 경유 ·
-# 텔레그래프 후 타이머 스폰(물리 콜백 동기 스폰 금지 규약과 동형). 플레이어가 다가오면 반대로
-# 물러나 추격을 강제하고, 접촉 데미지가 없다(무공격 정체성). 불려 온 증원은 처치 보상이 없다
-# (무한 파밍 차단 · 경보 진압 경비 무보상과 동형).
-const CALLER_HP: int = 2
-const CALLER_FLEE_SPEED: float = 95.0
-const CALLER_FLEE_RANGE: float = 400.0    # 이 안으로 접근하면 반대쪽으로 물러남
-const CALLER_AGGRO_RANGE: float = 760.0   # 플레이어가 이 안에 있어야 호출 사이클 진행(화면 밖 무한 소환 방지)
-const CALLER_SUMMON_INTERVAL: float = 6.5
-const CALLER_FIRST_DELAY: float = 2.2     # 첫 호출까지 여유 · "우선 표적" 판단 시간
-const CALLER_CHARGE_TIME: float = 1.1     # 호출 예고(안테나 신호 링) · 이 동안 끊으면 이번 호출 무산
-const CALLER_LIVE_CAP: int = 4            # 이 호출병이 부른 생존 증원 상한
-
-# Sniper · 시야가 트여 있을 때만 발사
-const SNIPER_FIRE_INTERVAL: float = 2.6
-# 조준(붉은 조준선)→발사 시간 · 0.1s 상향(2026-08-25 사용자 "저격수 공격 타이밍 0.1초 늦춰").
-const SNIPER_AIM_TIME: float = 0.8
-# 재조준(압력 파일럿 2026-08-21, hp_survival_economy §4-A · 사용자 승인): 발사 직후·조준 중
-# 시야 끊김 직후에는 다음 사이클 대기를 줄여 "한 번 피하고 서 있기"를 막는다. 예고(aim) 시간은
-# 불변 · 보고 피할 수 있음은 유지, 유휴 간격만 줄어든다. 첫 조우(사거리 진입)는 풀 인터벌.
-# 사거리 밖 이탈은 풀 리셋 · 전진(이탈)이 보상, 제자리가 비용.
-const SNIPER_REAIM_GAP: float = 0.5        # 일반·엘리트: 발사 후 이 시간 뒤 재조준 시작
-const NEST_SNIPER_REAIM_GAP: float = 1.2   # 둥지(회피 전용): 등반 여유 보존 · 완만한 재조준
-# 저격수다운 사거리 · 플레이어 총알 사거리(495px)보다 충분히 길게.
-# 플레이어가 사거리 안에 들어오면 LoS 체크 후 발사. 엄폐가 보일 만큼 길어야 진짜 저격수.
-# 사거리 820 → 600(2026-08-29 사용자 "쓸데없이 먼 곳에서부터 차징"): 화면 반폭 640 안에서만
-# 조준이 시작된다 · 화면 밖 저격수의 조준선이 먼저 들어오는 일이 없다.
-const SNIPER_RANGE: float = 600.0
-# 조준 고정 창 · 조준 마지막 0.3s는 조준선이 표적 위치에 멈춰 고정되고 그 자리로 쏜다(히트스캔
-# 폐지 · 2026-08-29 "차징을 끊어도 이어서 사격하니 피할 방법이 없다"). 고정 뒤 점프·낙하·옆걸음
-# = 빗나감, 엄폐물 뒤 = 막힘. 멈춘 선(백열)이 tell.
-const SNIPER_LOCK_TIME: float = 0.3
-# 자리 이동(2026-08-30 사용자 제안) · 자기 발판이 시야를 막는 건 의도("바닥을 뚫고 쏘는 건 비상식").
-# 대신 사거리 안의 표적이 안 보이면 초소 반경(SNIPER_LEASH_X) 안에서 발판 가장자리 쪽으로 천천히
-# 걸어가 사선을 연다. 걷는 모습 자체가 예고이고, 표적이 밑으로 파고들면 다시 걸어야 한다.
-const SNIPER_WALK_SPEED: float = 42.0
-const SNIPER_LEASH_X: float = 150.0
-const SNIPER_EDGE_LOOKAHEAD: float = 12.0   # 가장자리까지 바싹(기본 36이면 발판이 계속 사선을 막는다)
-# 측면 단독 둥지(회피 전용) 저격수 · 등반/회피 맵(watchtower/rooftops/cooling)에서 아래를 너무 쉽게
-# 쏴 등반이 막힌다는 피드백. 둥지 저격수만 사거리·조준·발사를 완화해 "한 둥지씩, 텔레그래프 보고 피하며"
-# 오르게 한다. 전투 맵(subway/datacenter) 저격수는 avoid_only 미부착이라 그대로(영향 없음).
-# 모래주머니/ㄴ자 발판으로는 하향 사격을 못 막는다(탄이 발판 밑으로 빠짐) → 압박 수치로 조정.
-const NEST_SNIPER_RANGE: float = 600.0   # 700 → 600 (2026-08-29 · 화면 안 규칙 동일)
-const NEST_SNIPER_AIM_TIME: float = 1.8    # 텔레그래프(붉은 조준선)=조준→발사 시간. 길게 잡아 등반 중 피할 여유. (+0.1s 2026-08-25)
-const NEST_SNIPER_INTERVAL_MUL: float = 1.5  # 발사 간격 1.5배(2.6→3.9s) · 등반 중 피탄 횟수↓
-
-# Drone · 머리 위 호버 후 폭탄 투하
-const DRONE_SPEED: float = 110.0
-# hover 거리 · 플레이어 머리 위 220px. 기존 -180은 플레이어가 플랫폼 바로
-# 아래에 있을 때 드론이 그 플랫폼에 시각적으로 붙어 보였음.
-const DRONE_HOVER_OFFSET_Y: float = -220.0
-const DRONE_BOMB_INTERVAL: float = 2.5
-const DRONE_BOMB_X_BAND: float = 90.0
-const DRONE_BOMB_Y_MIN: float = 80.0
-const DRONE_BOMB_Y_MAX: float = 240.0
-
-# 도감 · 화면 안에 들어와야 트리거되도록 거리/높이 제한
-const ENCOUNTER_X_LIMIT: float = 480.0
-const ENCOUNTER_Y_LIMIT: float = 280.0
-
 # ─── 엘리트 수치(elite_enemies_plan.md §2) · HP는 _ready에서 오버라이드 ───
 const ELITE_PATROL_SPEED: float = 85.0
 const ELITE_PATROL_CHARGE_SPEED: float = 330.0
 const ELITE_PATROL_RECOVERY: float = 0.6
 const ELITE_PATROL_BURST_GAP: float = 0.15       # 2연 버스트 간격 · 수평탄이라 점프 하나로 함께 회피
-const ELITE_SNIPER_AIM: float = 0.65   # (+0.1s 2026-08-25 · 일반과 동일 폭)
-const ELITE_SNIPER_INTERVAL: float = 1.9          # risk3 0.7배 곱해도 1.33s · 회피 가능선
-const ELITE_DRONE_SPEED: float = 125.0
-const ELITE_DRONE_BOMB_INTERVAL: float = 2.8      # 2연 투하 보상으로 사이클은 완만
-const ELITE_DRONE_SECOND_DROP_GAP: float = 0.25
-const ELITE_DRONE_SECOND_DROP_SPREAD: float = 40.0  # 2발째 좌우 분산 · "그 자리 탈출"이 답
-const ELITE_BOMBER_STALK_MULT: float = 1.8
-const ELITE_BOMBER_DETECT_X: float = 480.0    # 일반 강화(430)보다 앞서게 상향(2026-08-21)
-const ELITE_BOMBER_BLAST_RADIUS: float = 125.0
-const ELITE_SHIELD_LOCK: float = 2.2              # 대시 쿨(0.7)의 3배 유지 · 측면 창 보존
-const ELITE_VIOLET: Color = Color(0.72, 0.42, 1.0)  # 라이벌 바이올렛 축(간섭 플래시와 동일)
-
-var origin_x: float = 0.0
-var dir: int = 1
-var touch_cd: float = 0.0
-var dead: bool = false
-
-# 가장자리 감지 · 발 앞쪽에 ground/platform이 없으면 떨어지지 않게 dir 반전.
-# 수직 맵에서 적이 작은 발판에서 떨어져 바닥에 모이는 문제 방지.
-# 일반 ROAMING은 36px 앞을 보고, 빠른 상태(CHARGING/STALKING)는 더 멀리(80px) 봐야 안전.
-const EDGE_LOOKAHEAD_X: float = 36.0
-const EDGE_LOOKAHEAD_X_FAST: float = 80.0
-const EDGE_LOOKAHEAD_Y: float = 80.0
-const EDGE_FLIP_COOLDOWN: float = 0.15
-var edge_flip_cd: float = 0.0
+const ESCORT_GAP: float = 80.0            # 리더 뒤 유지 거리
 var wall_flip_cd: float = 0.0   # 벽 반전 쿨다운 · 기둥 사이 끼임 진동 방지(2026-08-25)
-
-func _has_ground_ahead(check_dir: int, lookahead: float = EDGE_LOOKAHEAD_X) -> bool:
-	# 발 앞 lookahead 위치에서 아래 EDGE_LOOKAHEAD_Y 안에 ground/platform이 있는가.
-	# 발판 위에 있을 때만 의미 있음 · 공중에선 호출하지 말 것.
-	var space := get_world_2d().direct_space_state
-	var origin: Vector2 = global_position + Vector2(float(check_dir) * lookahead, -6.0)
-	var target: Vector2 = origin + Vector2(0.0, EDGE_LOOKAHEAD_Y)
-	var query := PhysicsRayQueryParameters2D.create(origin, target)
-	query.collision_mask = 1  # ground + platform 레이어
-	query.exclude = [self]
-	var hit: Dictionary = space.intersect_ray(query)
-	return not hit.is_empty()
-
-# 사냥 모드 · 진행 방향 벽(부서지는 엄폐 등)에 막히면 반전 대신 짧은 도약으로 타넘는다.
-# 지면+벽 접촉일 때만 발동, 도약 중(공중)엔 재발동 없음.
-func _try_hunt_hop() -> void:
-	if is_on_floor() and is_on_wall():
-		velocity.y = HUNT_HOP_VELOCITY
-
 var patrol_state: int = PatrolState.ROAMING
 var patrol_state_timer: float = 0.0
 # FIRING phase 구분 · true면 조준 중(timer가면 발사), false면 쿨다운 중(timer가면 다시 조준 시작).
 var patrol_fire_armed: bool = false
-
-var fire_timer: float = 0.0
-var aim_line: Line2D
-var aim_los_clear: bool = false
-var aim_lock_point: Vector2 = Vector2.INF   # 조준 고정 지점(고정 창 진입 순간의 표적) · INF = 미고정
-var _sniper_home_x: float = NAN   # 초소 x(첫 틱에 기록) · 자리 이동 반경의 기준
-
-var drone_bomb_cd: float = 0.0
-
-# 드론 호버 positional loop SFX · listener는 Player.AudioListener2D.
-# 사용자 피드백(2026-05-16 #2): 거리 변화가 잘 안 느껴지고, 가까이 와도 별로 안 커짐.
-# 원인: base가 너무 낮아 가까이서도 muted, attenuation 곡선이 완만(1.6)해 falloff 미묘.
-# 조정: base 좀 올리고(가까이 잘 들리게), attenuation 가파르게(거리 변화 뚜렷), max_dist 키움(멀리서부터 미세하게 들림).
-const DRONE_HOVER_VOLUME_DB: float = -10.0       # 거리 0 기준 base
-const DRONE_HOVER_MAX_DIST: float = 1100.0       # 이 너머는 무음 · 화면 폭 1280의 86%
-const DRONE_HOVER_ATTENUATION: float = 2.0       # 클수록 가파른 falloff · 가까이 vs 멀리 차이 극적
-var hover_audio: AudioStreamPlayer2D = null
-
-var bomber_state: int = BomberState.ROAMING
-var bomber_state_timer: float = 0.0
-
-# 방패병 정면 회전 지연 · 한 번 돈 뒤 일정 시간 다시 못 돌게.
-# 대시 쿨다운(0.7s)보다 충분히 길어야 측면/후면 잡고 돌아갈 시간이 생김.
-# 사용자 후속 피드백: 좀 더 늘려달라 → 2.0 → 2.8.
-const SHIELD_DIR_LOCK_DURATION: float = 2.8
-var shield_dir_lock_timer: float = 0.0
-
-# §4 거짓 렌더 · 위장이 벗겨지는 근접 반경(바로 옆). 주 리빌은 교전(피격/막힘)이고, 이건 안 쏘고
-# 붙었을 때의 폴백. 넓으면 지직거림 tell을 보기도 전에 벗겨져 무의미해진다(피드백). 신뢰 warm이면 +40.
-const DISGUISE_REVEAL_RANGE: float = 70.0
-
-var encountered: bool = false
-var visual: Node2D
-var _disguised: bool = false   # §4 거짓 렌더로 위장 중인가
-var _glitch: Node2D = null     # 지직거림 tell 노드(위장/거짓 렌더 공용)
 var _feigning: bool = false    # §4 시선 거짓 · 각성을 숨긴 채 딴 데 보는 척 중인가
-# 이스터에그 · 황금 희귀 개체(shiny). Stage._spawn_enemy가 낮은 확률로 켠다. 처치 시 보너스 XP.
-# 색은 visual/self modulate가 텔레그래프·피격 플래시로 흰색 리셋되므로, 독립된 오라 자식으로 표현.
-var shiny: bool = false
-
-# 농성(웨이브) 맵 사냥 모드 · Stage가 waves_hunt 맵의 지상 적(patrol/bomber/shield)에 켠다.
-# 감지 범위 밖에서도 플레이어 쪽으로 전진하고, 진행 방향 벽(부서지는 엄폐 등)은 반전 대신
-# 짧은 도약으로 타넘는다. (저지선: 좌우 스폰 적이 감지 260px 밖 + 엄폐 솔리드에 막혀
-# 스폰 지점만 순찰하던 버그의 해법, 2026-08-11 피드백.)
-var hunt: bool = false
-const HUNT_HOP_VELOCITY: float = -520.0   # 엄폐 최고 92px < 도약 ~123px
-
-# 열차 대피 지시 x(2026-08-22 "적들이 다 치여 맵이 텅 빈다") · TrainHazard가 예고~통과 동안
-# 선로 대역의 적에게 가까운 벽감 x를 세팅(INF = 없음). 여기서 일하는 경비는 신호를 알고 몸을
-# 피한다는 개연 · 08-19 "벽감 스폰"의 동적 완성. 순찰의 ROAMING/FIRING만 따르고, 이미 시작한
-# 돌진(TELEGRAPH/CHARGING)은 못 멈춘다 · "끌어내면 열차가 대신 치운다" 유인 전술의 손잡이.
-var shelter_x: float = INF
-
-# 혼성 진형 호위(2026-08-20 사용자 "진형을 갖춰서 오면 위협적") · 웨이브 스폰 직후 Stage가
-# 방패병 근처 정찰병에 리더를 배정한다. 호위 정찰병은 방패 뒤(플레이어 반대쪽)를 따라붙어
-# "방패가 막고 사수가 쏘는" 대형이 된다. 리더가 죽으면 평소 행동으로 복귀.
-var escort_leader: Node2D = null
-const ESCORT_GAP: float = 80.0            # 리더 뒤 유지 거리
-
-# 호출병 상태 · charging 중엔 정지(취약 창), 사이클은 플레이어 인지 범위 안에서만 흐른다.
-var caller_cycle_t: float = 0.0
-var caller_charging: bool = false
-var caller_charge_t: float = 0.0
-var caller_calls: int = 0                 # 호출 회차(Stage가 증원 구성 교대에 사용)
-var _caller_summons: Array = []           # 살아 있는 증원 참조(상한 판정용)
-var _caller_beacon: Node2D = null
-
-# 지속 기본 틴트 · 텔레그래프/조준 점멸이 리셋할 목표색(기본 흰색). shiny는 금빛으로 바꿔
-# 몸통 자체가 항상 황금이게 한다(known_issues 함정의 ⓑ 해법: 리셋 목표를 틴트 값으로).
-var _base_tint: Color = Color(1, 1, 1)
-
-func _ready() -> void:
-	add_to_group("enemy")
-	origin_x = global_position.x
-	match enemy_type:
-		EnemyType.PATROL:
-			hp = 2
-			visual = CharacterArt.build_patrol(self)
-			# 사용자: patrol 크기 키우기 · 콜리전과 함께 시각도 1.3배.
-			if visual != null:
-				visual.scale = Vector2(1.3, 1.3)
-		EnemyType.SNIPER:
-			hp = 1
-			visual = CharacterArt.build_sniper(self)
-		EnemyType.DRONE:
-			hp = 1
-			visual = CharacterArt.build_drone(self)
-			# 사용자: drone 크기 키우기 · 콜리전과 함께 시각도 1.3배 (피드백: 드론이 잘 안 맞음).
-			if visual != null:
-				visual.scale = Vector2(1.3, 1.3)
-			_setup_drone_hover_audio()
-		EnemyType.BOMBER:
-			hp = 1
-			visual = CharacterArt.build_bomber(self)
-		EnemyType.SHIELD:
-			hp = 3
-			visual = CharacterArt.build_shield(self)
-			# 사용자: shield 크기 키우기 · 콜리전과 함께 시각도 1.4배.
-			if visual != null:
-				visual.scale = Vector2(1.4, 1.4)
-		EnemyType.JAMMER:
-			hp = JAMMER_HP
-			visual = CharacterArt.build_jammer(self)
-			# VeilSight가 마커 소등 대상 재머를 값싸게 찾도록 전용 그룹에도 등록.
-			add_to_group("jammer")
-			var field := JammerField.new()
-			field.name = "JamField"   # Stage가 14-1 제어 코어에서 찢어 내기 위해 이름으로 찾는다
-			field.radius = JAMMER_RADIUS
-			field.owner_ref = self
-			field.z_index = -2   # 캐릭터 아트 뒤
-			add_child(field)
-		EnemyType.CALLER:
-			hp = CALLER_HP
-			visual = CharacterArt.build_caller(self)
-			caller_cycle_t = CALLER_FIRST_DELAY
-			var beacon := CallerBeacon.new()
-			beacon.z_index = 3
-			add_child(beacon)
-			_caller_beacon = beacon
-	# 막 진행 강화(라이벌 침식, 2026-08-18 사용자 "적을 강화해") · 막4/5 일반 유닛 내구 상향.
-	# 엘리트 램프와 같은 경계(막4+) = "막3까지는 데모 느낌" 제약 준수. 폭탄병 1 유지(원거리 1샷
-	# 정답 보존, 엘리트와 동형) · 재머 제외(라이벌의 "손"은 별개 문법). 엘리트는 아래 오버라이드가
-	# 절대값으로 덮어 계급 우위 유지(막5 일반 patrol 4 < 엘리트 6).
-	var act_now: int = GameState.act_for_stage(GameState.current_stage)
-	if act_now >= 3:
-		match enemy_type:
-			EnemyType.PATROL, EnemyType.SHIELD:
-				hp += 1 if act_now == 3 else 2
-			EnemyType.SNIPER, EnemyType.DRONE:
-				if act_now >= 4:
-					hp += 1
-	# §4 거짓 렌더 · 위장 렌더: 참 종류의 hp/행동은 위에서 정해졌고, 시각만 위장 종류로 교체 + 지직거림 tell.
-	if disguise_as >= 0 and disguise_as != enemy_type:
-		_disguised = true
-		if visual != null:
-			visual.free()   # _ready 안이라 즉시 free 안전(1프레임 이중 스프라이트 방지)
-		visual = _build_visual_for(disguise_as)
-		var g := EnemyGlitchTell.new()
-		g.owner_ref = self
-		g.z_index = 3
-		add_child(g)
-		_glitch = g
-	# §4 거짓 렌더 · 시선 거짓(딴 데 보는 척 기습). patrol 전용, 위장(_disguised)과 배타(한 적이 종류와
-	# 각성을 동시에 속이면 과함 §4.1). 각성을 숨긴 채 정지·응시하다 근접 시 홱 기습. 지직거림 tell 공유.
-	if feign_ambush and enemy_type == EnemyType.PATROL and not _disguised:
-		_feigning = true
-		var fg := EnemyGlitchTell.new()
-		fg.owner_ref = self
-		fg.z_index = 3
-		add_child(fg)
-		_glitch = fg
-	# 엘리트(라이벌의 군대) · HP 오버라이드(§2, bomber는 1 유지 = 원거리 1샷 정답 보존) + 계급장.
-	# 위장/시선 거짓과는 스폰 단계에서 배타(Stage 가드) · 계급장이 위장을 깨는 모순 방지.
-	if elite:
-		# HP 상향(2026-08-11: "엘리트가 강한 느낌이 안 든다" · 금방 죽어 강화 패턴을 못 보여줌.
-		# bomber는 1 유지 = 원거리 1샷 정답 보존).
-		match enemy_type:
-			EnemyType.PATROL: hp = 6
-			EnemyType.SNIPER: hp = 3
-			EnemyType.DRONE: hp = 3
-			EnemyType.SHIELD: hp = 7
-		var crest := EnemyEliteCrest.new()
-		crest.z_index = 3
-		add_child(crest)
-		# 몸체 트림 · 콜리전 박스 치수에 맞춤(Stage._spawn_enemy의 타입별 shape.size와 동기).
-		var trim := EnemyEliteTrim.new()
-		trim.z_index = 3
-		match enemy_type:
-			EnemyType.PATROL:
-				trim.half_w = 20.0
-				trim.top_y = -56.0
-			EnemyType.SHIELD:
-				trim.half_w = 24.0
-				trim.top_y = -60.0
-			EnemyType.DRONE:
-				trim.half_w = 26.0
-				trim.top_y = -18.0
-				trim.bot_y = 18.0
-			_:
-				trim.half_w = 16.0
-				trim.top_y = -42.0
-		add_child(trim)
-	fire_timer = _sniper_interval()
-	drone_bomb_cd = 1.2  # 스폰 직후 즉시 폭격 방지
-	if shiny:
-		# 드론은 콜리전·시각이 몸 중심(0,0) 기준이라 지면형 발 기준 오프셋을 쓰면 오라가 위로
-		# 어긋난다(2026-08-11 사용자 보고) · 공중형은 중심 정렬.
-		var is_air: bool = enemy_type == EnemyType.DRONE
-		var aura := EnemyShinyAura.new()
-		aura.position = Vector2.ZERO if is_air else Vector2(0.0, -22.0)
-		aura.z_index = -1                    # 캐릭터 아트 뒤
-		add_child(aura)
-		# 몸통 금빛 · 점멸/조준 리셋 목표를 이 틴트로 바꿔 유지("오라만으론 황금이 약하다", 2026-08-11).
-		_base_tint = Color(1.5, 1.24, 0.55)
-		if visual != null:
-			visual.modulate = _base_tint
-		# 가산 글린트 · 붉은 유니폼 위에서도 금빛이 뜨게(곱셈 틴트의 한계 보완).
-		var glint := EnemyShinyGlint.new()
-		glint.z_index = 2
-		glint.body_rect = Rect2(-17.0, -17.0, 34.0, 34.0) if is_air else Rect2(-13.0, -46.0, 26.0, 44.0)
-		add_child(glint)
-	# 지면형 적은 spawn pos가 발판 살짝 위/아래여도 발판 top에 정확히 붙도록 snap.
-	# (drone은 공중 상시라 snap 안 함. 첫 frame 뒤로 미루기 위해 call_deferred)
-	if enemy_type != EnemyType.DRONE:
-		call_deferred("_snap_to_floor")
-
-func _snap_to_floor() -> void:
-	if not is_inside_tree():
-		return
-	var space := get_world_2d().direct_space_state
-	var origin: Vector2 = global_position + Vector2(0.0, -20.0)
-	var target: Vector2 = global_position + Vector2(0.0, 240.0)
-	var query := PhysicsRayQueryParameters2D.create(origin, target)
-	query.collision_mask = 1
-	query.exclude = [self]
-	var hit: Dictionary = space.intersect_ray(query)
-	if not hit.is_empty():
-		var ground_y: float = float(hit.position.y)
-		# 발 위치(global_position.y)가 ground top 바로 위 1px 안에 들어오게.
-		global_position.y = ground_y - 1.0
-		origin_x = global_position.x
-
-# Risk 3 루트에서는 적이 더 빨리 반응한다.
-# 수치는 보수적으로 잡았으니 플레이테스트 후 조정 필요 (상의 항목).
-# VEIL 시야 마킹용 · 이 적이 지금 공격을 텔레그래프 중인가(조준/돌진 준비/폭탄 무장).
-# VeilSight가 이 값으로 마커를 경고색으로 펄스시킨다("VEIL이 위험을 미리 짚어준다").
-func veil_is_telegraphing() -> bool:
-	if dead:
-		return false
-	if aim_line != null:  # sniper/patrol 원거리 조준 중
-		return true
-	match enemy_type:
-		EnemyType.PATROL:
-			return patrol_state == PatrolState.TELEGRAPH or patrol_state == PatrolState.CHARGING
-		EnemyType.BOMBER:
-			return bomber_state == BomberState.ARMING
-		EnemyType.CALLER:
-			return caller_charging   # 호출 예고 중 = "지금 끊어야 하는" 순간
-	return false
 
 func _telegraph_time() -> float:
 	return PATROL_TELEGRAPH * (0.6 if GameState.is_high_risk() else 1.0)
 
 func _patrol_fire_interval() -> float:
-	return PATROL_FIRE_INTERVAL * _pressure_interval_mul()
-
-func _sniper_interval() -> float:
-	var interval: float = ELITE_SNIPER_INTERVAL if elite else SNIPER_FIRE_INTERVAL
-	var base: float = interval * _pressure_interval_mul()
-	if _is_nest_sniper():
-		base *= NEST_SNIPER_INTERVAL_MUL
-	return base
-
-# 사격 빈도 압박 배수 · risk3(0.7)과 막 진행(막4 0.85 / 막5 0.75)을 곱하지 않고 min으로 결합
-# (기준 2 곱연산 차단은 적 쪽도 동일 · ELITE_SNIPER_INTERVAL "회피 가능선" 주석의 0.7 하한 보존).
-# 예고(텔레그래프) 시간은 안 건드린다 · 빈도만 조이고 공정성은 유지(elite_enemies_plan §0.2와 동형).
-func _pressure_interval_mul() -> float:
-	var risk_mul: float = 0.7 if GameState.is_high_risk() else 1.0
-	var act_now: int = GameState.act_for_stage(GameState.current_stage)
-	var act_mul: float = 1.0
-	if act_now >= 4:
-		act_mul = 0.75
-	elif act_now == 3:
-		act_mul = 0.85
-	return minf(risk_mul, act_mul)
-
-# 측면 단독 둥지(회피 전용) 저격수 식별 · Stage가 spawn 직후 avoid_only 메타를 붙인다.
-func _is_nest_sniper() -> bool:
-	return has_meta("avoid_only")
-
-# 둥지 저격수는 사거리·조준 텔레그래프를 완화 · 한 둥지씩 상대하며 텔레그래프 보고 피해 오르게.
-func _eff_sniper_range() -> float:
-	return NEST_SNIPER_RANGE if _is_nest_sniper() else SNIPER_RANGE
-
-# 재조준 타이머 · 예고 시간 + 짧은 대기. 풀 인터벌(_sniper_interval)은 첫 조우·사거리 이탈에만.
-func _reaim_timer() -> float:
-	var gap: float = NEST_SNIPER_REAIM_GAP if _is_nest_sniper() else SNIPER_REAIM_GAP
-	return _eff_sniper_aim_time() + gap
-
-func _eff_sniper_aim_time() -> float:
-	if _is_nest_sniper():
-		return NEST_SNIPER_AIM_TIME
-	return ELITE_SNIPER_AIM if elite else SNIPER_AIM_TIME
-
-func _drone_bomb_interval() -> float:
-	var interval: float = ELITE_DRONE_BOMB_INTERVAL if elite else DRONE_BOMB_INTERVAL
-	return interval * _pressure_interval_mul()
+	return PATROL_FIRE_INTERVAL * pressure_interval_mul()
 
 # ─── 엘리트 유효치(elite_enemies_plan.md §2) · 텔레그래프 "시간"은 어디에도 안 건드림(§0.2) ───
 func _eff_patrol_speed() -> float:
@@ -494,154 +496,6 @@ func _eff_patrol_charge_speed() -> float:
 func _eff_patrol_recovery() -> float:
 	return ELITE_PATROL_RECOVERY if elite else PATROL_RECOVERY
 
-func _eff_drone_speed() -> float:
-	return ELITE_DRONE_SPEED if elite else DRONE_SPEED
-
-func _eff_bomber_stalk_mult() -> float:
-	return ELITE_BOMBER_STALK_MULT if elite else 1.6   # 1.4→1.6(2026-08-21 자폭병 존재감 강화)
-
-func _eff_bomber_detect_x() -> float:
-	return ELITE_BOMBER_DETECT_X if elite else BOMBER_DETECT_X
-
-func _eff_bomber_blast_radius() -> float:
-	return ELITE_BOMBER_BLAST_RADIUS if elite else BOMBER_BLAST_RADIUS
-
-func _eff_shield_lock() -> float:
-	return ELITE_SHIELD_LOCK if elite else SHIELD_DIR_LOCK_DURATION
-
-func _enemy_id() -> String:
-	match enemy_type:
-		EnemyType.PATROL: return "patrol"
-		EnemyType.SNIPER: return "sniper"
-		EnemyType.DRONE: return "drone"
-		EnemyType.BOMBER: return "bomber"
-		EnemyType.SHIELD: return "shield"
-		EnemyType.JAMMER: return "jammer"
-		EnemyType.CALLER: return "caller"
-	return ""
-
-# VeilSight가 마커 소등 반경을 읽는다 (const는 get()으로 못 꺼내므로 메서드로 노출).
-func jam_radius() -> float:
-	return JAMMER_RADIUS
-
-# ─── 호출병(caller) ───────────────────────────────────────────
-
-# 살아 있는 증원 수 · 죽었거나 해제된 참조는 여기서 정리(is_instance_valid가 항상 맨 앞).
-func _caller_live_summons() -> int:
-	var pruned: Array = []
-	for s in _caller_summons:
-		if is_instance_valid(s) and not bool(s.get("dead")):
-			pruned.append(s)
-	_caller_summons = pruned
-	return pruned.size()
-
-# Stage._caller_do_spawn이 스폰 직후 호출 · 상한 판정 대상 등록.
-func register_summon(e: Node) -> void:
-	_caller_summons.append(e)
-
-func _tick_caller(delta: float) -> void:
-	if not is_on_floor():
-		velocity.y = min(velocity.y + GRAVITY * delta, 1100.0)
-	else:
-		velocity.y = 0.0
-	var p := _find_player()
-	velocity.x = 0.0
-	if p != null:
-		# 이동 · 가까워지면 반대쪽으로 물러난다(무기 없는 통신병). 가장자리/벽에선 멈춰 선다.
-		# 예고 중엔 정지(취약 창 · 끊을 기회).
-		if not caller_charging:
-			var dx: float = p.global_position.x - global_position.x
-			if absf(dx) < CALLER_FLEE_RANGE:
-				var flee_dir: int = -1 if dx > 0.0 else 1
-				if not is_on_wall() and (not is_on_floor() or _has_ground_ahead(flee_dir)):
-					dir = flee_dir
-					velocity.x = float(flee_dir) * CALLER_FLEE_SPEED
-		# 시선은 항상 플레이어 쪽(물러나며 돌아봄).
-		_flip_visual(p.global_position.x < global_position.x)
-		# 호출 사이클 · 플레이어가 인지 범위 안에 있을 때만 진행.
-		if not harmless and absf(p.global_position.x - global_position.x) <= CALLER_AGGRO_RANGE:
-			if caller_charging:
-				caller_charge_t -= delta
-				if caller_charge_t <= 0.0:
-					caller_charging = false
-					caller_cycle_t = CALLER_SUMMON_INTERVAL
-					_caller_request_summon()
-			else:
-				caller_cycle_t -= delta
-				if caller_cycle_t <= 0.0 and _caller_live_summons() < CALLER_LIVE_CAP:
-					caller_charging = true
-					caller_charge_t = CALLER_CHARGE_TIME
-					SfxPlayer.play_at("enemy_sniper_charge", global_position)
-	if _caller_beacon != null:
-		_caller_beacon.set("charge_frac",
-			(1.0 - caller_charge_t / CALLER_CHARGE_TIME) if caller_charging else -1.0)
-	move_and_slide()
-
-func _caller_request_summon() -> void:
-	var sn := get_tree().get_first_node_in_group("stage")
-	if sn != null and sn.has_method("request_caller_summon"):
-		sn.call("request_caller_summon", self)
-
-func _flip_visual(facing_left: bool) -> void:
-	if visual != null:
-		visual.scale.x = -1.0 if facing_left else 1.0
-
-# 지정 종류의 시각을 만든다 · 위장 렌더/리빌 복원 공용. hp·행동은 항상 enemy_type(참)이 결정.
-func _build_visual_for(kind: int) -> Node2D:
-	var v: Node2D = null
-	match kind:
-		EnemyType.PATROL:
-			v = CharacterArt.build_patrol(self)
-			if v != null:
-				v.scale = Vector2(1.3, 1.3)
-		EnemyType.SNIPER:
-			v = CharacterArt.build_sniper(self)
-		EnemyType.DRONE:
-			v = CharacterArt.build_drone(self)
-			if v != null:
-				v.scale = Vector2(1.3, 1.3)
-		EnemyType.BOMBER:
-			v = CharacterArt.build_bomber(self)
-		EnemyType.SHIELD:
-			v = CharacterArt.build_shield(self)
-			if v != null:
-				v.scale = Vector2(1.4, 1.4)
-		EnemyType.JAMMER:
-			v = CharacterArt.build_jammer(self)
-		EnemyType.CALLER:
-			v = CharacterArt.build_caller(self)
-	return v
-
-# §4 거짓 렌더 · 위장이 벗겨지는 조건: (a) 참 종류가 텔레그래프 시작(behavior가 거짓을 배신) 또는
-# (b) 플레이어가 리빌 반경 안(신뢰 warm이면 확대). 둘 다 tell 이후라 fair.
-func _update_disguise() -> void:
-	if not _disguised:
-		return
-	var reveal: bool = veil_is_telegraphing()
-	if not reveal:
-		var p := _find_player()
-		if p != null:
-			var extra: float = 40.0 if GameState.veil_register_band() == "warm" else 0.0
-			if global_position.distance_to(p.global_position) < DISGUISE_REVEAL_RANGE + extra:
-				reveal = true
-	if reveal:
-		_reveal_disguise()
-
-func _reveal_disguise() -> void:
-	if not _disguised:
-		return
-	_disguised = false
-	if visual != null:
-		visual.free()
-	visual = _build_visual_for(enemy_type)   # 참 종류로 복원
-	# 언마스크 · 짧은 바이올렛 글리치 플래시 + 신호음
-	modulate = Color(1.8, 1.4, 1.9)
-	create_tween().tween_property(self, "modulate", Color(1, 1, 1), 0.2)
-	SfxPlayer.play_at("bestiary_first_seen", global_position)
-	if _glitch != null:
-		_glitch.queue_free()
-		_glitch = null
-
 # §4 시선 거짓 · 각성: 딴 데 보는 척을 풀고 홱 돌아 기습(압축 텔레그래프→돌진). tell 제거 + 언마스크.
 func _spring_feign_ambush(p: Node2D) -> void:
 	if not _feigning:
@@ -649,87 +503,9 @@ func _spring_feign_ambush(p: Node2D) -> void:
 	_feigning = false
 	dir = 1 if p.global_position.x > global_position.x else -1   # 홱 돌아 플레이어 향함
 	velocity.x = 0.0
-	_reveal_feign()
+	unmask_flash()
 	patrol_state = PatrolState.TELEGRAPH
 	patrol_state_timer = _telegraph_time() * 0.5   # 압축 텔레그래프(기습 · 일반 돌진보다 짧게)
-
-func _reveal_feign() -> void:
-	modulate = Color(1.8, 1.4, 1.9)
-	create_tween().tween_property(self, "modulate", Color(1, 1, 1), 0.2)
-	SfxPlayer.play_at("bestiary_first_seen", global_position)
-	if _glitch != null:
-		_glitch.queue_free()
-		_glitch = null
-
-func _physics_process(delta: float) -> void:
-	if dead or not is_inside_tree():
-		return
-	if touch_cd > 0.0:
-		touch_cd -= delta
-	_check_first_encounter()
-	if _disguised:
-		_update_disguise()
-	match enemy_type:
-		EnemyType.PATROL:
-			_tick_patrol(delta)
-		EnemyType.SNIPER:
-			_tick_sniper(delta)
-		EnemyType.DRONE:
-			_tick_drone(delta)
-		EnemyType.BOMBER:
-			_tick_bomber(delta)
-		EnemyType.SHIELD:
-			_tick_shield(delta)
-		EnemyType.CALLER:
-			_tick_caller(delta)
-	# bomber는 자체 폭발만 · 평상시 근접 데미지 없음. 호출병은 무공격 정체성이라 접촉도 없음.
-	if enemy_type == EnemyType.BOMBER or enemy_type == EnemyType.CALLER:
-		return
-	_check_touch_player()
-
-# ─── 도감 첫 조우 ───────────────────────────────────────────
-
-func _check_first_encounter() -> void:
-	if _disguised:
-		return   # 위장 중엔 도감 스포일 방지 · 리빌 후 참 종류로 등록
-	if encountered or harmless:
-		return
-	# 14-1 페이즈 목표(재머 시각 재사용, rival_node)는 도감 조우 제외 · 보스 연출 중 도감
-	# 팝업이 pause를 걸면 가짜 클리어 타이머 체인이 동결돼 P3가 영영 안 온다(하니스 재현
-	# 2026-08-14). 재머 카드는 일반 맵 재머에서 등록된다.
-	if has_meta("rival_node"):
-		return
-	if BestiaryOverlay.is_active():
-		return
-	var p := _find_player()
-	if p == null:
-		return
-	var dx: float = abs(p.global_position.x - global_position.x)
-	var dy: float = abs(p.global_position.y - global_position.y)
-	if dx > ENCOUNTER_X_LIMIT or dy > ENCOUNTER_Y_LIMIT:
-		return
-	var stage_node := get_tree().get_first_node_in_group("stage")
-	if stage_node == null:
-		return
-	encountered = true
-	# 특별 개체 조우 · VEIL 한마디(각 런당 1회, 2026-08-11 사용자 제안). 황금=희귀 반응 /
-	# 엘리트="다른 신호" 복선(라이벌의 군대 §6). 어투 = 간결한 전술 보고체(사용자 지시 2026-08-11:
-	# 해요체 남발이 "유치원 교사" 같다 · AI 전술 요원의 짧은 보고로). 문구는 dialogue_review §8 검토 대상.
-	if shiny and not GameState.shiny_line_shown:
-		GameState.shiny_line_shown = true
-		stage_node.call("_show_veil_subtitle", "미확인 개체 포착. 데이터베이스에 없는 사양입니다. 회수 가치가 높습니다.", 4.0)
-	elif elite and not GameState.elite_line_shown:
-		GameState.elite_line_shown = true
-		stage_node.call("_show_veil_subtitle", "저 계급장은 시설 편제에 없습니다. 외부 신호 수신 중. 교전에 주의하십시오.", 4.2)
-	var id: String = _enemy_id()
-	if GameState.mark_enemy_seen(id):
-		# 기반 타입 카드 우선 · 같은 조우에서 elite 카드까지 겹치면 과함(다음 조우로 미룸).
-		BestiaryOverlay.show_card(stage_node, id)
-		return
-	if elite and GameState.mark_enemy_seen("elite"):
-		BestiaryOverlay.show_card(stage_node, "elite")
-
-# ─── Patrol ─────────────────────────────────────────────────
 
 func _tick_patrol(delta: float) -> void:
 	if not is_on_floor():
@@ -737,14 +513,14 @@ func _tick_patrol(delta: float) -> void:
 	else:
 		velocity.y = 0.0
 
-	var p := _find_player()
+	var p := find_player()
 
 	# §4 시선 거짓 · 딴 데 보는 척: 각성을 숨긴 채 정지하고 플레이어 반대로 응시(안전해 보임).
 	# 근접(FEIGN_AMBUSH_RANGE)하면 홱 돌아 기습. 지직거림 tell이 항상 켜져 있어 fair(주의하면 알아챔).
 	if _feigning:
 		velocity.x = 0.0
 		if p != null:
-			_flip_visual(p.global_position.x > global_position.x)   # 플레이어 반대(딴 데 봄)
+			flip_visual(p.global_position.x > global_position.x)   # 플레이어 반대(딴 데 봄)
 			if global_position.distance_to(p.global_position) <= FEIGN_AMBUSH_RANGE:
 				_spring_feign_ambush(p)
 		move_and_slide()
@@ -773,10 +549,10 @@ func _tick_patrol(delta: float) -> void:
 				if absf(ddx) > 12.0:
 					dir = 1 if ddx > 0.0 else -1
 					velocity.x = float(dir) * _eff_patrol_speed() * 1.15
-					if is_on_floor() and not _has_ground_ahead(dir):
+					if is_on_floor() and not has_ground_ahead(dir):
 						velocity.x = 0.0
 					else:
-						_try_hunt_hop()
+						try_hunt_hop()
 				else:
 					velocity.x = 0.0
 					dir = 1 if p.global_position.x > global_position.x else -1
@@ -785,14 +561,14 @@ func _tick_patrol(delta: float) -> void:
 				# 가장자리 검사도 생략(농성 맵은 평지 + 엄폐 꼭대기 통과라 낙하가 안전).
 				dir = 1 if p.global_position.x > global_position.x else -1
 				velocity.x = float(dir) * _eff_patrol_speed()
-				_try_hunt_hop()
+				try_hunt_hop()
 			elif is_finite(shelter_x):
 				# 대피 걸음 · 가까운 벽감으로 서둘러 이동, 도착하면 홀드(열차 세이프 밴드 안).
 				var sdx: float = shelter_x - global_position.x
 				if absf(sdx) > 12.0:
 					dir = 1 if sdx > 0.0 else -1
 					velocity.x = float(dir) * _eff_patrol_speed() * 1.3
-					if is_on_floor() and not _has_ground_ahead(dir):
+					if is_on_floor() and not has_ground_ahead(dir):
 						velocity.x = 0.0
 				else:
 					velocity.x = 0.0
@@ -815,7 +591,7 @@ func _tick_patrol(delta: float) -> void:
 				# 발판 가장자리 감지 · 떨어지지 않게 진행 방향에 ground 없으면 반전
 				if edge_flip_cd > 0.0:
 					edge_flip_cd -= delta
-				elif is_on_floor() and not _has_ground_ahead(dir):
+				elif is_on_floor() and not has_ground_ahead(dir):
 					dir = -dir
 					edge_flip_cd = EDGE_FLIP_COOLDOWN
 					velocity.x = float(dir) * _eff_patrol_speed()
@@ -883,7 +659,7 @@ func _tick_patrol(delta: float) -> void:
 			velocity.x = float(dir) * _eff_patrol_charge_speed()
 			patrol_state_timer -= delta
 			# 가장자리 도달 시 즉시 RECOVERING · 빠른 속도라 lookahead 80px
-			var charge_edge_fall: bool = is_on_floor() and not _has_ground_ahead(dir, EDGE_LOOKAHEAD_X_FAST)
+			var charge_edge_fall: bool = is_on_floor() and not has_ground_ahead(dir, EDGE_LOOKAHEAD_X_FAST)
 			if is_on_wall() or charge_edge_fall or patrol_state_timer <= 0.0:
 				patrol_state = PatrolState.RECOVERING
 				patrol_state_timer = _eff_patrol_recovery()
@@ -895,7 +671,7 @@ func _tick_patrol(delta: float) -> void:
 				origin_x = global_position.x  # 돌진 후 새 위치 기준으로 순찰
 				patrol_state = PatrolState.ROAMING
 
-	_flip_visual(dir < 0)
+	flip_visual(dir < 0)
 	move_and_slide()
 
 func _player_in_charge_range(p: Node2D) -> bool:
@@ -920,34 +696,99 @@ func _schedule_elite_second_shot() -> void:
 	get_tree().create_timer(ELITE_PATROL_BURST_GAP).timeout.connect(func() -> void:
 		if not is_instance_valid(self) or dead or not is_inside_tree():
 			return
-		var p2 := _find_player()
+		var p2 := find_player()
 		if p2 != null and not harmless:
 			_patrol_fire(p2)
 	)
 
-# ─── Sniper ─────────────────────────────────────────────────
+# ─── 저격수. 아직 scripts/enemy/ 로 옮기지 않은 부분 ───
+
+# Sniper · 시야가 트여 있을 때만 발사
+const SNIPER_FIRE_INTERVAL: float = 2.6
+# 조준(붉은 조준선)→발사 시간 · 0.1s 상향(2026-08-25 사용자 "저격수 공격 타이밍 0.1초 늦춰").
+const SNIPER_AIM_TIME: float = 0.8
+# 재조준(압력 파일럿 2026-08-21, hp_survival_economy §4-A · 사용자 승인): 발사 직후·조준 중
+# 시야 끊김 직후에는 다음 사이클 대기를 줄여 "한 번 피하고 서 있기"를 막는다. 예고(aim) 시간은
+# 불변 · 보고 피할 수 있음은 유지, 유휴 간격만 줄어든다. 첫 조우(사거리 진입)는 풀 인터벌.
+# 사거리 밖 이탈은 풀 리셋 · 전진(이탈)이 보상, 제자리가 비용.
+const SNIPER_REAIM_GAP: float = 0.5        # 일반·엘리트: 발사 후 이 시간 뒤 재조준 시작
+const NEST_SNIPER_REAIM_GAP: float = 1.2   # 둥지(회피 전용): 등반 여유 보존 · 완만한 재조준
+# 저격수다운 사거리 · 플레이어 총알 사거리(495px)보다 충분히 길게.
+# 플레이어가 사거리 안에 들어오면 LoS 체크 후 발사. 엄폐가 보일 만큼 길어야 진짜 저격수.
+# 사거리 820 → 600(2026-08-29 사용자 "쓸데없이 먼 곳에서부터 차징"): 화면 반폭 640 안에서만
+# 조준이 시작된다 · 화면 밖 저격수의 조준선이 먼저 들어오는 일이 없다.
+const SNIPER_RANGE: float = 600.0
+# 조준 고정 창 · 조준 마지막 0.3s는 조준선이 표적 위치에 멈춰 고정되고 그 자리로 쏜다(히트스캔
+# 폐지 · 2026-08-29 "차징을 끊어도 이어서 사격하니 피할 방법이 없다"). 고정 뒤 점프·낙하·옆걸음
+# = 빗나감, 엄폐물 뒤 = 막힘. 멈춘 선(백열)이 tell.
+const SNIPER_LOCK_TIME: float = 0.3
+# 자리 이동(2026-08-30 사용자 제안) · 자기 발판이 시야를 막는 건 의도("바닥을 뚫고 쏘는 건 비상식").
+# 대신 사거리 안의 표적이 안 보이면 초소 반경(SNIPER_LEASH_X) 안에서 발판 가장자리 쪽으로 천천히
+# 걸어가 사선을 연다. 걷는 모습 자체가 예고이고, 표적이 밑으로 파고들면 다시 걸어야 한다.
+const SNIPER_WALK_SPEED: float = 42.0
+const SNIPER_LEASH_X: float = 150.0
+const SNIPER_EDGE_LOOKAHEAD: float = 12.0   # 가장자리까지 바싹(기본 36이면 발판이 계속 사선을 막는다)
+# 측면 단독 둥지(회피 전용) 저격수 · 등반/회피 맵(watchtower/rooftops/cooling)에서 아래를 너무 쉽게
+# 쏴 등반이 막힌다는 피드백. 둥지 저격수만 사거리·조준·발사를 완화해 "한 둥지씩, 텔레그래프 보고 피하며"
+# 오르게 한다. 전투 맵(subway/datacenter) 저격수는 avoid_only 미부착이라 그대로(영향 없음).
+# 모래주머니/ㄴ자 발판으로는 하향 사격을 못 막는다(탄이 발판 밑으로 빠짐) → 압박 수치로 조정.
+const NEST_SNIPER_RANGE: float = 600.0   # 700 → 600 (2026-08-29 · 화면 안 규칙 동일)
+const NEST_SNIPER_AIM_TIME: float = 1.8    # 텔레그래프(붉은 조준선)=조준→발사 시간. 길게 잡아 등반 중 피할 여유. (+0.1s 2026-08-25)
+const NEST_SNIPER_INTERVAL_MUL: float = 1.5  # 발사 간격 1.5배(2.6→3.9s) · 등반 중 피탄 횟수↓
+const ELITE_SNIPER_AIM: float = 0.65   # (+0.1s 2026-08-25 · 일반과 동일 폭)
+const ELITE_SNIPER_INTERVAL: float = 1.9          # risk3 0.7배 곱해도 1.33s · 회피 가능선
+var fire_timer: float = 0.0
+var aim_line: Line2D
+var aim_los_clear: bool = false
+var aim_lock_point: Vector2 = Vector2.INF   # 조준 고정 지점(고정 창 진입 순간의 표적) · INF = 미고정
+var _sniper_home_x: float = NAN   # 초소 x(첫 틱에 기록) · 자리 이동 반경의 기준
+
+func _sniper_interval() -> float:
+	var interval: float = ELITE_SNIPER_INTERVAL if elite else SNIPER_FIRE_INTERVAL
+	var base: float = interval * pressure_interval_mul()
+	if _is_nest_sniper():
+		base *= NEST_SNIPER_INTERVAL_MUL
+	return base
+
+# 측면 단독 둥지(회피 전용) 저격수 식별 · Stage가 spawn 직후 avoid_only 메타를 붙인다.
+func _is_nest_sniper() -> bool:
+	return has_meta("avoid_only")
+
+# 둥지 저격수는 사거리·조준 텔레그래프를 완화 · 한 둥지씩 상대하며 텔레그래프 보고 피해 오르게.
+func _eff_sniper_range() -> float:
+	return NEST_SNIPER_RANGE if _is_nest_sniper() else SNIPER_RANGE
+
+# 재조준 타이머 · 예고 시간 + 짧은 대기. 풀 인터벌(_sniper_interval)은 첫 조우·사거리 이탈에만.
+func _reaim_timer() -> float:
+	var gap: float = NEST_SNIPER_REAIM_GAP if _is_nest_sniper() else SNIPER_REAIM_GAP
+	return _eff_sniper_aim_time() + gap
+
+func _eff_sniper_aim_time() -> float:
+	if _is_nest_sniper():
+		return NEST_SNIPER_AIM_TIME
+	return ELITE_SNIPER_AIM if elite else SNIPER_AIM_TIME
 
 func _tick_sniper(delta: float) -> void:
 	if is_nan(_sniper_home_x):
 		_sniper_home_x = global_position.x
 	# 자리 이동 · 사거리 안인데 안 보이면(자기 발판·엄폐) 표적 쪽 가장자리로 천천히. 조준 중·둥지 제외.
 	var walk_dir: int = 0
-	var p0 := _find_player()
+	var p0 := find_player()
 	if p0 != null and is_on_floor() and aim_line == null and not _is_nest_sniper():
 		if global_position.distance_to(p0.global_position) <= _eff_sniper_range() and not _has_line_of_sight(p0):
 			var d: int = 1 if p0.global_position.x > global_position.x else -1
 			var next_x: float = global_position.x + float(d) * SNIPER_WALK_SPEED * delta
-			if absf(next_x - _sniper_home_x) <= SNIPER_LEASH_X and not is_on_wall() 					and _has_ground_ahead(d, SNIPER_EDGE_LOOKAHEAD):
+			if absf(next_x - _sniper_home_x) <= SNIPER_LEASH_X and not is_on_wall() 					and has_ground_ahead(d, SNIPER_EDGE_LOOKAHEAD):
 				walk_dir = d
 	velocity.x = float(walk_dir) * SNIPER_WALK_SPEED
 	if walk_dir != 0:
-		_flip_visual(walk_dir < 0)
+		flip_visual(walk_dir < 0)
 	if not is_on_floor():
 		velocity.y = min(velocity.y + GRAVITY * delta, 1100.0)
 	else:
 		velocity.y = 0.0
 	move_and_slide()
-	var p := _find_player()
+	var p := find_player()
 	if p == null:
 		_clear_aim()
 		return
@@ -1018,7 +859,7 @@ func _start_aim() -> void:
 func _update_aim(prog: float) -> void:
 	if aim_line == null:
 		return
-	var p := _find_player()
+	var p := find_player()
 	if p == null:
 		return
 	aim_line.clear_points()
@@ -1043,21 +884,108 @@ func _clear_aim() -> void:
 		aim_line.queue_free()
 		aim_line = null
 
-# ─── Drone ──────────────────────────────────────────────────
+# 고정 지점으로 발사 · 총구에서 고정 지점을 지나 사거리 끝까지 레이를 쏘고, 지형(층 1)이나
+# 플레이어 몸(층 2)에 처음 닿는 곳이 착탄점. 플레이어가 고정 뒤 비켰으면 빗나가 벽·바닥에 박힌다.
+func _fire_at_player() -> void:
+	if harmless or aim_lock_point == Vector2.INF:
+		return
+	var player := find_player()
+	if player == null:
+		return
+	var from: Vector2 = global_position + Vector2(0, -20)
+	var dirv: Vector2 = aim_lock_point - from
+	if dirv.length() < 1.0:
+		return
+	var to: Vector2 = from + dirv.normalized() * (_eff_sniper_range() + 240.0)
+	var query := PhysicsRayQueryParameters2D.create(from, to, 1 | 2)
+	query.exclude = [get_rid()]
+	var result: Dictionary = get_world_2d().direct_space_state.intersect_ray(query)
+	var end: Vector2 = to
+	var hit: bool = false
+	if not result.is_empty():
+		end = result.position
+		hit = result.collider == player
+	SfxPlayer.play_at("enemy_sniper_fire", global_position)
+	var tracer := Line2D.new()
+	tracer.width = 2.5
+	tracer.default_color = Color(1.0, 0.55, 0.30, 1.0)
+	tracer.z_index = 2
+	tracer.add_point(from)
+	tracer.add_point(end)
+	get_parent().add_child(tracer)
+	var tw := tracer.create_tween()
+	tw.tween_property(tracer, "default_color", Color(1.0, 0.55, 0.30, 0.0), 0.30)
+	tw.tween_callback(tracer.queue_free)
+	if hit:
+		if player.has_method("take_hit"):
+			player.take_hit(1)
+	else:
+		# 빗나감 · 착탄 스파크만(피했다는 확인).
+		Fx.hit_sparks(get_parent(), end, 0)
 
-# 드론 산개/각 잡기(2026-08-11) · 전 드론이 플레이어 머리 바로 위 한 점에 정직하게 뭉쳐,
-# 발판을 지붕 삼아 그 밑에서 수류탄으로 농사짓는 전략이 지배적이던 문제.
-# ⓐ 평시(쿨다운)엔 개체별 측면 오프셋에서 대기 · 뭉침·광역 몰살 방지.
-# ⓑ 폭탄이 준비되고 시야(LoS)가 열려 있을 때만 머리 위로 파고들어 투하 · "파고들면 온다"가 읽힘.
-# ⓒ 플레이어가 지붕 아래면(LoS 차단) 투하 낭비 대신 측면 대기 · 지붕은 유효 엄폐로 유지하되
-#    드론이 한 점에 떠 주는 공짜 표적은 없앤다. (스토리 모드는 드론 스폰 자체가 스킵이라 무관.)
-var _hover_side: float = 1.0 if randf() < 0.5 else -1.0   # 개체별 대기 측면
-var _hover_gap: float = randf_range(100.0, 170.0)          # 개체별 대기 거리
+# 저격수 사거리 시각화 · '사거리 안 + 시야 트임'이면 조준이 시작된다(고정 뒤 비키면 빗나감). 그 위협 반경을
+# 점선 링으로 보여줘 플레이어가 "이 원 밖이면 안전 / 안이면 엄폐·이동"을 읽게 한다. 사거리 근처에
+# 들어와야 떠오르고(평소엔 숨김), 안으로 들수록·조준 중일수록 진해진다. 사용자 피드백 2026-06-13.
+func _draw() -> void:
+	if enemy_type != EnemyType.SNIPER or dead or harmless:
+		return
+	var p := find_player()
+	if p == null:
+		return
+	var rng: float = _eff_sniper_range()
+	var dist: float = global_position.distance_to(p.global_position)
+	# 링 경계 = 실제 교전(인식) 사거리와 정확히 일치 · 링 안이면 사선만 트이면 맞고, 밖이면 안전.
+	# (이전 1.15배는 표시 범위가 실제 교전보다 넓어 "보이는데 안 쏨"이 됐다. 사용자 피드백 2026-06-13.)
+	if dist > rng:
+		return
+	var prox: float = clampf(1.0 - (dist - rng * 0.5) / (rng * 0.65), 0.0, 1.0)
+	var aiming: bool = aim_line != null
+	var a: float = (0.09 + 0.15 * prox) * (1.7 if aiming else 1.0)
+	a = clampf(a, 0.0, 0.42)
+	var col: Color = Color(1.0, 0.40, 0.34, a)
+	var c: Vector2 = Vector2(0, -20)  # 발사 원점과 맞춤
+	var segs: int = 72
+	for i in range(0, segs, 2):  # 한 칸 건너뛰어 점선
+		var a0: float = float(i) / float(segs) * TAU
+		var a1: float = float(i + 1) / float(segs) * TAU
+		draw_arc(c, rng, a0, a1, 5, col, 1.5, true)
+
+# ─── 드론. 아직 scripts/enemy/ 로 옮기지 않은 부분 ───
+
+# Drone · 머리 위 호버 후 폭탄 투하
+const DRONE_SPEED: float = 110.0
+# hover 거리 · 플레이어 머리 위 220px. 기존 -180은 플레이어가 플랫폼 바로
+# 아래에 있을 때 드론이 그 플랫폼에 시각적으로 붙어 보였음.
+const DRONE_HOVER_OFFSET_Y: float = -220.0
+const DRONE_BOMB_INTERVAL: float = 2.5
+const DRONE_BOMB_X_BAND: float = 90.0
+const DRONE_BOMB_Y_MIN: float = 80.0
+const DRONE_BOMB_Y_MAX: float = 240.0
+const ELITE_DRONE_SPEED: float = 125.0
+const ELITE_DRONE_BOMB_INTERVAL: float = 2.8      # 2연 투하 보상으로 사이클은 완만
+const ELITE_DRONE_SECOND_DROP_GAP: float = 0.25
+const ELITE_DRONE_SECOND_DROP_SPREAD: float = 40.0  # 2발째 좌우 분산 · "그 자리 탈출"이 답
+var drone_bomb_cd: float = 0.0
+# 드론 호버 positional loop SFX · listener는 Player.AudioListener2D.
+# 사용자 피드백(2026-05-16 #2): 거리 변화가 잘 안 느껴지고, 가까이 와도 별로 안 커짐.
+# 원인: base가 너무 낮아 가까이서도 muted, attenuation 곡선이 완만(1.6)해 falloff 미묘.
+# 조정: base 좀 올리고(가까이 잘 들리게), attenuation 가파르게(거리 변화 뚜렷), max_dist 키움(멀리서부터 미세하게 들림).
+const DRONE_HOVER_VOLUME_DB: float = -10.0       # 거리 0 기준 base
+const DRONE_HOVER_MAX_DIST: float = 1100.0       # 이 너머는 무음 · 화면 폭 1280의 86%
+const DRONE_HOVER_ATTENUATION: float = 2.0       # 클수록 가파른 falloff · 가까이 vs 멀리 차이 극적
+var hover_audio: AudioStreamPlayer2D = null
+
+func _drone_bomb_interval() -> float:
+	var interval: float = ELITE_DRONE_BOMB_INTERVAL if elite else DRONE_BOMB_INTERVAL
+	return interval * pressure_interval_mul()
+
+func _eff_drone_speed() -> float:
+	return ELITE_DRONE_SPEED if elite else DRONE_SPEED
 
 func _tick_drone(delta: float) -> void:
 	if drone_bomb_cd > 0.0:
 		drone_bomb_cd -= delta
-	var player := _find_player()
+	var player := find_player()
 	if player == null:
 		return
 	var dx: float = abs(player.global_position.x - global_position.x)
@@ -1084,11 +1012,11 @@ func _tick_drone(delta: float) -> void:
 		if drone_bomb_cd <= 0.0 and los_clear and not harmless:
 			target = player.global_position + Vector2(0, DRONE_HOVER_OFFSET_Y)
 		else:
-			target = player.global_position + Vector2(_hover_side * _hover_gap, DRONE_HOVER_OFFSET_Y)
+			target = player.global_position + Vector2(hover_side * hover_gap, DRONE_HOVER_OFFSET_Y)
 		var to: Vector2 = target - global_position
 		if to.length() > 6.0:
 			velocity = to.normalized() * _eff_drone_speed()
-			_flip_visual((player.global_position.x - global_position.x) < 0.0)
+			flip_visual((player.global_position.x - global_position.x) < 0.0)
 		else:
 			velocity = Vector2.ZERO
 	move_and_slide()
@@ -1141,10 +1069,34 @@ func _sync_hover_audio_volume() -> void:
 	else:
 		hover_audio.volume_db = DRONE_HOVER_VOLUME_DB + linear_to_db(v)
 
-# ─── Bomber ─────────────────────────────────────────────────
-# 평소엔 천천히 좌우 순찰. 플레이어가 감지 범위에 들어오면 추적.
-# 근거리(BOMBER_ARM_RANGE)에 닿으면 점멸하며 자폭 카운트다운 시작 · 끝나면 폭발.
-# HP 1로 사격 한 번에 처치 가능 (멀리서 잡는 게 정답).
+# ─── 폭탄병. 아직 scripts/enemy/ 로 옮기지 않은 부분 ───
+
+enum BomberState { ROAMING, STALKING, ARMING }
+# Bomber · 천천히 접근 + 근접 시 자폭
+# 강화(2026-08-21 사용자 "범위가 너무 좁고 사실상 역할을 못 한다"): 속도 50→58 ·
+# 감지 360→430 · 폭발 70→105. HP 1은 유지 · "멀리서 한 발"이 정답인 상성(fire_boost 카운터)의
+# 정체성이라, 접근을 허용했을 때의 대가(반경·추격)를 키우는 쪽으로 존재감을 만든다.
+const BOMBER_SPEED: float = 58.0
+const BOMBER_DETECT_X: float = 430.0
+const BOMBER_DETECT_Y: float = 90.0
+const BOMBER_ARM_RANGE: float = 90.0   # 이 거리에 들어오면 카운트다운 시작
+const BOMBER_ARM_TIME: float = 0.7     # 카운트다운 길이
+const BOMBER_BLAST_RADIUS: float = 105.0
+const BOMBER_BLAST_DAMAGE: int = 1
+const ELITE_BOMBER_STALK_MULT: float = 1.8
+const ELITE_BOMBER_DETECT_X: float = 480.0    # 일반 강화(430)보다 앞서게 상향(2026-08-21)
+const ELITE_BOMBER_BLAST_RADIUS: float = 125.0
+var bomber_state: int = BomberState.ROAMING
+var bomber_state_timer: float = 0.0
+
+func _eff_bomber_stalk_mult() -> float:
+	return ELITE_BOMBER_STALK_MULT if elite else 1.6   # 1.4→1.6(2026-08-21 자폭병 존재감 강화)
+
+func _eff_bomber_detect_x() -> float:
+	return ELITE_BOMBER_DETECT_X if elite else BOMBER_DETECT_X
+
+func _eff_bomber_blast_radius() -> float:
+	return ELITE_BOMBER_BLAST_RADIUS if elite else BOMBER_BLAST_RADIUS
 
 func _tick_bomber(delta: float) -> void:
 	if not is_on_floor():
@@ -1152,7 +1104,7 @@ func _tick_bomber(delta: float) -> void:
 	else:
 		velocity.y = 0.0
 
-	var p := _find_player()
+	var p := find_player()
 
 	match bomber_state:
 		BomberState.ROAMING:
@@ -1160,7 +1112,7 @@ func _tick_bomber(delta: float) -> void:
 				# 사냥 모드 · 감지 밖에서도 플레이어 쪽으로 전진(농성 맵 "밀려온다" 압박). 벽은 타넘기.
 				dir = 1 if p.global_position.x > global_position.x else -1
 				velocity.x = float(dir) * BOMBER_SPEED
-				_try_hunt_hop()
+				try_hunt_hop()
 			else:
 				velocity.x = float(dir) * BOMBER_SPEED
 				if global_position.x > origin_x + patrol_range:
@@ -1172,7 +1124,7 @@ func _tick_bomber(delta: float) -> void:
 				# 발판 가장자리 감지
 				if edge_flip_cd > 0.0:
 					edge_flip_cd -= delta
-				elif is_on_floor() and not _has_ground_ahead(dir):
+				elif is_on_floor() and not has_ground_ahead(dir):
 					dir = -dir
 					edge_flip_cd = EDGE_FLIP_COOLDOWN
 					velocity.x = float(dir) * BOMBER_SPEED
@@ -1186,12 +1138,12 @@ func _tick_bomber(delta: float) -> void:
 				velocity.x = float(dir) * BOMBER_SPEED * _eff_bomber_stalk_mult()
 				if is_on_wall():
 					if hunt:
-						_try_hunt_hop()   # 사냥 모드 · 엄폐에 막혀 멈추지 않고 타넘는다
+						try_hunt_hop()   # 사냥 모드 · 엄폐에 막혀 멈추지 않고 타넘는다
 					else:
 						velocity.x = 0.0
 				# 가장자리 · STALKING 빠름 → fast lookahead. 사냥 모드는 낙하 안전(평지 농성 맵)이라 생략
 				# (엄폐 꼭대기에서 아래 지면이 lookahead 밖이라 동결되는 것 방지).
-				if not hunt and is_on_floor() and not _has_ground_ahead(dir, EDGE_LOOKAHEAD_X_FAST):
+				if not hunt and is_on_floor() and not has_ground_ahead(dir, EDGE_LOOKAHEAD_X_FAST):
 					velocity.x = 0.0
 				var d2: float = global_position.distance_to(p.global_position)
 				if d2 <= BOMBER_ARM_RANGE:
@@ -1215,7 +1167,7 @@ func _tick_bomber(delta: float) -> void:
 				_bomber_explode()
 				return
 
-	_flip_visual(dir < 0)
+	flip_visual(dir < 0)
 	move_and_slide()
 
 func _bomber_in_detect_range(p: Node2D) -> bool:
@@ -1229,7 +1181,7 @@ func _bomber_explode() -> void:
 	SfxPlayer.play_at("enemy_bomber_explode", global_position)
 	# 폭발 데미지 · 반경 안의 플레이어에게 (반경은 엘리트 유효치)
 	var br: float = _eff_bomber_blast_radius()
-	var p := _find_player()
+	var p := find_player()
 	if p != null and global_position.distance_to(p.global_position) <= br:
 		if p.has_method("take_hit"):
 			p.take_hit(BOMBER_BLAST_DAMAGE)
@@ -1250,12 +1202,26 @@ func _bomber_explode() -> void:
 	tw.tween_property(blast, "scale", Vector2(1.0, 1.0), 0.25)
 	tw.tween_property(blast, "modulate", Color(1, 1, 1, 0), 0.45)
 	tw.chain().tween_callback(blast.queue_free)
-	_die()
+	die()
 
-# ─── Shield ─────────────────────────────────────────────────
-# 정면(facing dir)에서 오는 사격은 방패가 막는다. 측면/후면에서만 데미지 통함.
-# 근접 시 짧은 휘두르기 · 정면 일정 거리 안의 플레이어에게 1뎀.
-# HP 3 · 단단하지만 측면 잡으면 빠르게 처치 가능.
+# ─── 방패병. 아직 scripts/enemy/ 로 옮기지 않은 부분 ───
+
+# Shield · 정면 피격 무효, 측면/후면만 통하는 보병
+const SHIELD_SPEED: float = 55.0
+const SHIELD_DETECT_X: float = 180.0
+const SHIELD_DETECT_Y: float = 60.0
+const SHIELD_MELEE_RANGE: float = 42.0
+const SHIELD_TOUCH_COOLDOWN: float = 0.8
+const ELITE_SHIELD_LOCK: float = 2.2              # 대시 쿨(0.7)의 3배 유지 · 측면 창 보존
+const ELITE_VIOLET: Color = Color(0.72, 0.42, 1.0)  # 라이벌 바이올렛 축(간섭 플래시와 동일)
+# 방패병 정면 회전 지연 · 한 번 돈 뒤 일정 시간 다시 못 돌게.
+# 대시 쿨다운(0.7s)보다 충분히 길어야 측면/후면 잡고 돌아갈 시간이 생김.
+# 사용자 후속 피드백: 좀 더 늘려달라 → 2.0 → 2.8.
+const SHIELD_DIR_LOCK_DURATION: float = 2.8
+var shield_dir_lock_timer: float = 0.0
+
+func _eff_shield_lock() -> float:
+	return ELITE_SHIELD_LOCK if elite else SHIELD_DIR_LOCK_DURATION
 
 func _tick_shield(delta: float) -> void:
 	if not is_on_floor():
@@ -1266,7 +1232,7 @@ func _tick_shield(delta: float) -> void:
 	if shield_dir_lock_timer > 0.0:
 		shield_dir_lock_timer -= delta
 
-	var p := _find_player()
+	var p := find_player()
 
 	# 방패병 정체성 = 정면으로 막기. 플레이어 방향으로 정면을 맞추되, 회전에 지연을 둠.
 	# 한 번 돈 뒤 SHIELD_DIR_LOCK_DURATION 동안 잠금 → 측면/후면 사격 윈도우 확보.
@@ -1289,7 +1255,7 @@ func _tick_shield(delta: float) -> void:
 		var px: float = global_position.x
 		if hunt and p != null and not harmless:
 			velocity.x = float(dir) * SHIELD_SPEED * 0.8
-			_try_hunt_hop()
+			try_hunt_hop()
 		elif (dir > 0 and px > origin_x + patrol_range) or (dir < 0 and px < origin_x - patrol_range):
 			velocity.x = 0.0
 		else:
@@ -1298,10 +1264,10 @@ func _tick_shield(delta: float) -> void:
 			velocity.x = 0.0
 	# 가장자리 · 추격이든 순찰이든 떨어지지 않게 정지 (방패병은 정면 잠김이라 dir 반전 어색).
 	# 사냥 모드는 생략 · 평지 농성 맵 + 엄폐 꼭대기 통과 시 동결 방지.
-	if not hunt and is_on_floor() and not _has_ground_ahead(dir):
+	if not hunt and is_on_floor() and not has_ground_ahead(dir):
 		velocity.x = 0.0
 
-	_flip_visual(dir < 0)
+	flip_visual(dir < 0)
 	move_and_slide()
 
 func _shield_player_nearby(p: Node2D) -> bool:
@@ -1314,177 +1280,6 @@ func _shield_blocks(from_dir: int) -> bool:
 	# 예: enemy.dir=-1(왼쪽 향함), bullet.dir=+1(오른쪽으로 날아옴) → head-on → 막음.
 	# enemy.dir=-1, bullet.dir=-1(같은 방향, 즉 뒤에서 옴) → 통과.
 	return from_dir * dir < 0
-
-# ─── 공통 ───────────────────────────────────────────────────
-
-func _find_player() -> Node2D:
-	# 트리에서 빠진(씬 전환 중) 노드의 콜백/틱이 player를 조회하면 get_tree()가 null →
-	# "get_nodes_in_group on null" 크래시. player 조회의 단일 길목이라 여기서 가드.
-	var tree := get_tree()
-	if tree == null:
-		return null
-	var nodes := tree.get_nodes_in_group("player")
-	if nodes.size() == 0:
-		return null
-	return nodes[0] as Node2D
-
-# 고정 지점으로 발사 · 총구에서 고정 지점을 지나 사거리 끝까지 레이를 쏘고, 지형(층 1)이나
-# 플레이어 몸(층 2)에 처음 닿는 곳이 착탄점. 플레이어가 고정 뒤 비켰으면 빗나가 벽·바닥에 박힌다.
-func _fire_at_player() -> void:
-	if harmless or aim_lock_point == Vector2.INF:
-		return
-	var player := _find_player()
-	if player == null:
-		return
-	var from: Vector2 = global_position + Vector2(0, -20)
-	var dirv: Vector2 = aim_lock_point - from
-	if dirv.length() < 1.0:
-		return
-	var to: Vector2 = from + dirv.normalized() * (_eff_sniper_range() + 240.0)
-	var query := PhysicsRayQueryParameters2D.create(from, to, 1 | 2)
-	query.exclude = [get_rid()]
-	var result: Dictionary = get_world_2d().direct_space_state.intersect_ray(query)
-	var end: Vector2 = to
-	var hit: bool = false
-	if not result.is_empty():
-		end = result.position
-		hit = result.collider == player
-	SfxPlayer.play_at("enemy_sniper_fire", global_position)
-	var tracer := Line2D.new()
-	tracer.width = 2.5
-	tracer.default_color = Color(1.0, 0.55, 0.30, 1.0)
-	tracer.z_index = 2
-	tracer.add_point(from)
-	tracer.add_point(end)
-	get_parent().add_child(tracer)
-	var tw := tracer.create_tween()
-	tw.tween_property(tracer, "default_color", Color(1.0, 0.55, 0.30, 0.0), 0.30)
-	tw.tween_callback(tracer.queue_free)
-	if hit:
-		if player.has_method("take_hit"):
-			player.take_hit(1)
-	else:
-		# 빗나감 · 착탄 스파크만(피했다는 확인).
-		Fx.hit_sparks(get_parent(), end, 0)
-
-# 저격수 사거리 시각화 · '사거리 안 + 시야 트임'이면 조준이 시작된다(고정 뒤 비키면 빗나감). 그 위협 반경을
-# 점선 링으로 보여줘 플레이어가 "이 원 밖이면 안전 / 안이면 엄폐·이동"을 읽게 한다. 사거리 근처에
-# 들어와야 떠오르고(평소엔 숨김), 안으로 들수록·조준 중일수록 진해진다. 사용자 피드백 2026-06-13.
-func _draw() -> void:
-	if enemy_type != EnemyType.SNIPER or dead or harmless:
-		return
-	var p := _find_player()
-	if p == null:
-		return
-	var rng: float = _eff_sniper_range()
-	var dist: float = global_position.distance_to(p.global_position)
-	# 링 경계 = 실제 교전(인식) 사거리와 정확히 일치 · 링 안이면 사선만 트이면 맞고, 밖이면 안전.
-	# (이전 1.15배는 표시 범위가 실제 교전보다 넓어 "보이는데 안 쏨"이 됐다. 사용자 피드백 2026-06-13.)
-	if dist > rng:
-		return
-	var prox: float = clampf(1.0 - (dist - rng * 0.5) / (rng * 0.65), 0.0, 1.0)
-	var aiming: bool = aim_line != null
-	var a: float = (0.09 + 0.15 * prox) * (1.7 if aiming else 1.0)
-	a = clampf(a, 0.0, 0.42)
-	var col: Color = Color(1.0, 0.40, 0.34, a)
-	var c: Vector2 = Vector2(0, -20)  # 발사 원점과 맞춤
-	var segs: int = 72
-	for i in range(0, segs, 2):  # 한 칸 건너뛰어 점선
-		var a0: float = float(i) / float(segs) * TAU
-		var a1: float = float(i + 1) / float(segs) * TAU
-		draw_arc(c, rng, a0, a1, 5, col, 1.5, true)
-
-func _exit_tree() -> void:
-	_clear_aim()
-
-func _check_touch_player() -> void:
-	if harmless:
-		return
-	# 14-1 목표물(관측 안테나 방출부·제어 코어)은 닿아도 다치지 않는다(2026-09-10 사용자 "P2 재머 충돌 피해
-	# 없애 달라" · 09-03엔 "포탑 탄 오인"으로 닫았으나 장치 자체에 접촉 피해가 있었다). 바짝 붙어 쏘는 게
-	# 정답인 목표물에 접촉 피해는 벌칙만 된다. 일반 맵 교란기는 기존 유지.
-	if enemy_type == EnemyType.JAMMER and has_meta("rival_node"):
-		return
-	if touch_cd > 0.0:
-		return
-	var player := _find_player()
-	if player == null:
-		return
-	# Shield는 정면(dir 쪽) 근접거리 안에 있을 때만 데미지 · 등 뒤로 돌면 안전
-	if enemy_type == EnemyType.SHIELD:
-		var rel_x: float = player.global_position.x - global_position.x
-		var dy: float = abs(player.global_position.y - global_position.y)
-		var same_side: bool = (rel_x > 0.0 and dir > 0) or (rel_x < 0.0 and dir < 0)
-		if same_side and abs(rel_x) <= SHIELD_MELEE_RANGE and dy <= 42.0:
-			if player.has_method("take_hit"):
-				player.take_hit(SHIELD_TOUCH_DAMAGE)
-				touch_cd = SHIELD_TOUCH_COOLDOWN
-		return
-	if global_position.distance_to(player.global_position) < 36.0:
-		if player.has_method("take_hit"):
-			player.take_hit(TOUCH_DAMAGE)
-			touch_cd = TOUCH_COOLDOWN
-
-# 반환: true = 방패류에 막힘 · 탄이 여기서 소멸해야 한다(관통 포함). "정면은 막혔는데 관통탄이
-# 뒤의 적을 죽이는" 모순 차단(2026-08-21 사용자 지적). 폭발/스킬 호출자는 반환값 무시해도 된다.
-func take_damage(amount: int, from_dir: int = 0) -> bool:
-	if dead:
-		return false
-	# 꺼진 장치(14-1 가동 전 관측 안테나 · 2026-09-11) · 탄·폭발·유도 전부 무시한다. 스파크도 튕김
-	# 소리도 없다: "뭔가 막혔다"가 아니라 "아직 저건 표적이 아니다"로 읽혀야 한다(어두운 장치 · 그림 문법).
-	# 수류탄·폭발의 그룹 스캔 경로(Grenade.gd)도 take_damage를 거치므로 여기서 함께 차단된다.
-	if has_meta("retracted"):
-		return true
-	# 방패병 · 정면(enemy.dir이 가리키는 쪽)으로 날아오는 사격은 막힘.
-	# 즉 bullet의 진행 방향(from_dir)과 enemy의 dir이 반대 부호일 때 head-on이라 막음.
-	if enemy_type == EnemyType.SHIELD and from_dir != 0 and _shield_blocks(from_dir):
-		if _disguised:
-			_reveal_disguise()   # 정찰병인 줄 알고 쏜 정면 사격이 튕김 = 정체 노출(§4 교전 리빌)
-		_show_block_spark(from_dir)
-		SfxPlayer.play_at("bullet_deflect_shield", global_position)
-		return true
-	# 엘리트 방패병 · 폭발 면역(§2, 사용자 제안: 만능이 된 수류탄을 라이벌이 학습해 카운터).
-	# from_dir == 0 = 폭발/스킬류(수류탄. Bullet은 항상 dir을 넘긴다). 측면 사격 정답은 그대로.
-	# tell = 방패 전체 바이올렛 번쩍 + deflect SFX · "안 통한다"가 즉시 읽히게.
-	if elite and enemy_type == EnemyType.SHIELD and from_dir == 0:
-		_show_explosion_immune_flash()
-		SfxPlayer.play_at("bullet_deflect_shield", global_position)
-		# 상황 멘트(런당 1회) · "저 방패병은 폭발 면역" 류의 맥락 안내(2026-08-11 사용자 제안).
-		# 어투 = 간결한 전술 보고체(해요체 "흘려요"가 유치하다는 지적으로 재작성).
-		if not GameState.shield_immune_line_shown:
-			GameState.shield_immune_line_shown = true
-			var sn := get_tree().get_first_node_in_group("stage")
-			if sn != null:
-				sn.call("_show_veil_subtitle", "폭발 피해 무효 확인. 저 방패병은 측면과 후방 사격만 유효합니다.", 3.8)
-		return true
-	# 교전(피격) = 위장이 벗겨지는 주 시점 · 지직거림 tell을 못 봤어도 여기서 정체가 드러난다.
-	if _disguised:
-		_reveal_disguise()
-	# from_dir != 0이면 bullet 명중. 폭발/스킬(from_dir == 0)은 자체 SFX 별도.
-	if from_dir != 0:
-		SfxPlayer.play_at("bullet_impact_enemy", global_position)
-	# 상성 명문화(2026-08-21 "폭탄 두 방에 안 죽는다" → 2026-08-22 "왜 한 방에 죽지"): 폭발
-	# (from_dir 0)은 방패병에게 정확히 2방 계약. +1 보정은 막 진행 상향분(hp > 3)에만 적용 ·
-	# 만피 3(막1~2)에 +1을 주면 폭탄(2+1=3) 한 방 즉사가 되어 EXPLOSION_DAMAGE 3→2 너프의
-	# 원 설계("방패병을 한 방에 못 죽이게")를 배신한다. 이 게이트로 어느 막이든 1방 생존·2방 처치:
-	# 막1~2(HP3) 2+2 · 막3(HP4) 3+2 · 막4~5(HP5) 3+3. (엘리트 방패는 위 폭발 무효 분기에서 걸러짐.)
-	var eff: int = amount
-	if enemy_type == EnemyType.SHIELD and from_dir == 0 and hp > 3:
-		eff += 1
-	# 저격수 · 조준 중(고정 포함) 피격 = 조준 취소 · "쏴서 끊는다"가 성립(2026-08-29).
-	if enemy_type == EnemyType.SNIPER and aim_line != null:
-		_clear_aim()
-		fire_timer = _reaim_timer()
-	hp -= eff
-	# 타격 스파크(그래픽 패키지 1차) · 명중이 "박히는" 순간을 그림으로.
-	Fx.hit_sparks(get_parent(), global_position + Vector2(0, -14.0), from_dir)
-	modulate = Color(1.6, 1.6, 1.6)
-	create_tween().tween_property(self, "modulate", Color(1, 1, 1), 0.15)
-	if hp <= 0:
-		_die()
-	else:
-		SfxPlayer.play_at("enemy_hurt", global_position)
-	return false
 
 # 엘리트 방패병 폭발 무효 tell · 몸 전체 바이올렛 번쩍 + 확산 링 + "무효" 라벨.
 # (플래시만으론 폭발 이펙트에 묻혀 안 읽힌다는 피드백 2026-08-11로 강화.)
@@ -1537,10 +1332,70 @@ func _show_block_spark(from_dir: int) -> void:
 	tw.tween_property(spark, "default_color", Color(1.0, 0.85, 0.30, 0.0), 0.18)
 	tw.tween_callback(spark.queue_free)
 
-func _die() -> void:
-	dead = true
-	# Bomber는 _bomber_explode가 폭발 SFX를 먼저 재생하므로 여기서 enemy_death는 생략 · 음향 중복 방지.
-	if enemy_type != EnemyType.BOMBER:
-		SfxPlayer.play_at("enemy_death", global_position)
-	emit_signal("killed", global_position)
-	queue_free()
+# ─── 호출병. 아직 scripts/enemy/ 로 옮기지 않은 부분 ───
+
+const CALLER_FLEE_SPEED: float = 95.0
+const CALLER_FLEE_RANGE: float = 400.0    # 이 안으로 접근하면 반대쪽으로 물러남
+const CALLER_AGGRO_RANGE: float = 760.0   # 플레이어가 이 안에 있어야 호출 사이클 진행(화면 밖 무한 소환 방지)
+const CALLER_SUMMON_INTERVAL: float = 6.5
+const CALLER_FIRST_DELAY: float = 2.2     # 첫 호출까지 여유 · "우선 표적" 판단 시간
+const CALLER_CHARGE_TIME: float = 1.1     # 호출 예고(안테나 신호 링) · 이 동안 끊으면 이번 호출 무산
+const CALLER_LIVE_CAP: int = 4            # 이 호출병이 부른 생존 증원 상한
+# 호출병 상태 · charging 중엔 정지(취약 창), 사이클은 플레이어 인지 범위 안에서만 흐른다.
+var caller_cycle_t: float = 0.0
+var caller_charging: bool = false
+var caller_charge_t: float = 0.0
+var _caller_summons: Array = []           # 살아 있는 증원 참조(상한 판정용)
+var _caller_beacon: Node2D = null
+
+# 살아 있는 증원 수 · 죽었거나 해제된 참조는 여기서 정리(is_instance_valid가 항상 맨 앞).
+func _caller_live_summons() -> int:
+	var pruned: Array = []
+	for s in _caller_summons:
+		if is_instance_valid(s) and not bool(s.get("dead")):
+			pruned.append(s)
+	_caller_summons = pruned
+	return pruned.size()
+
+func _tick_caller(delta: float) -> void:
+	if not is_on_floor():
+		velocity.y = min(velocity.y + GRAVITY * delta, 1100.0)
+	else:
+		velocity.y = 0.0
+	var p := find_player()
+	velocity.x = 0.0
+	if p != null:
+		# 이동 · 가까워지면 반대쪽으로 물러난다(무기 없는 통신병). 가장자리/벽에선 멈춰 선다.
+		# 예고 중엔 정지(취약 창 · 끊을 기회).
+		if not caller_charging:
+			var dx: float = p.global_position.x - global_position.x
+			if absf(dx) < CALLER_FLEE_RANGE:
+				var flee_dir: int = -1 if dx > 0.0 else 1
+				if not is_on_wall() and (not is_on_floor() or has_ground_ahead(flee_dir)):
+					dir = flee_dir
+					velocity.x = float(flee_dir) * CALLER_FLEE_SPEED
+		# 시선은 항상 플레이어 쪽(물러나며 돌아봄).
+		flip_visual(p.global_position.x < global_position.x)
+		# 호출 사이클 · 플레이어가 인지 범위 안에 있을 때만 진행.
+		if not harmless and absf(p.global_position.x - global_position.x) <= CALLER_AGGRO_RANGE:
+			if caller_charging:
+				caller_charge_t -= delta
+				if caller_charge_t <= 0.0:
+					caller_charging = false
+					caller_cycle_t = CALLER_SUMMON_INTERVAL
+					_caller_request_summon()
+			else:
+				caller_cycle_t -= delta
+				if caller_cycle_t <= 0.0 and _caller_live_summons() < CALLER_LIVE_CAP:
+					caller_charging = true
+					caller_charge_t = CALLER_CHARGE_TIME
+					SfxPlayer.play_at("enemy_sniper_charge", global_position)
+	if _caller_beacon != null:
+		_caller_beacon.set("charge_frac",
+			(1.0 - caller_charge_t / CALLER_CHARGE_TIME) if caller_charging else -1.0)
+	move_and_slide()
+
+func _caller_request_summon() -> void:
+	var sn := get_tree().get_first_node_in_group("stage")
+	if sn != null and sn.has_method("request_caller_summon"):
+		sn.call("request_caller_summon", self)

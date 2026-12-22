@@ -7,12 +7,12 @@ extends Node2D
 # 중심 = 재머 발밑(local 0,0) · VeilSight 소등 판정도 global_position(발) 기준이라 시각/판정 일치.
 
 var radius: float = 340.0
-var owner_ref: Node = null
+var owner_ref: Enemy = null
 var t: float = 0.0
 
 func _process(delta: float) -> void:
 	t += delta
-	if owner_ref != null and owner_ref.get("dead"):
+	if owner_ref.dead:
 		visible = false
 		return
 	queue_redraw()

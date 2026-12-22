@@ -100,7 +100,7 @@ const ANCHOR_P2_GROUND: Vector2 = Vector2(600.0, 1220.0)
 const ANCHOR_P3: Vector2 = Vector2(450.0, 724.0)
 
 const GREP_PATTERN: String = "dome_|RIVAL_DOME|_rival_dome|RivalSweepBulkhead|DrawnPlatform|P3_FALSE_PLATFORM"
-const GREP_DIR: String = "res://scripts/boss"
+const GREP_DIRS: Array = ["res://scripts/boss", "res://scripts/enemy"]
 const GREP_EXTRA: Array = ["res://scripts/Enemy.gd", "res://scripts/FalseVeil.gd"]
 
 var fails: int = 0
@@ -2459,12 +2459,14 @@ func _audit_static() -> void:
 	var rx := RegEx.new()
 	rx.compile(GREP_PATTERN)
 	var files: Array = GREP_EXTRA.duplicate()
-	var d := DirAccess.open(GREP_DIR)
-	if d != null:
+	for dir_path in GREP_DIRS:
+		var d := DirAccess.open(str(dir_path))
+		if d == null:
+			continue
 		for f in d.get_files():
 			var fn: String = str(f)
 			if fn.ends_with(".gd"):
-				files.append("%s/%s" % [GREP_DIR, fn])
+				files.append("%s/%s" % [dir_path, fn])
 	var total: int = 0
 	var detail: String = ""
 	for path in files:
@@ -2482,9 +2484,10 @@ func _audit_static() -> void:
 			"res://scripts/boss/DrawnPlatform.gd"]:
 		_check("폐지 파일 없음 %s" % str(gone).get_file(), not FileAccess.file_exists(str(gone)))
 	# 2. retracted_silent 구조 · retracted 조기 반환이 방패 튕김 SFX보다 앞에 있는가
+	# 튕김 소리는 행동 객체의 blocks_hit 이 낸다(ShieldBehavior, 2026-12-22 분리). 그래서 그것을 부르는 자리와 견준다.
 	var src: String = FileAccess.get_file_as_string("res://scripts/Enemy.gd")
 	var ret_i: int = src.find("has_meta(\"retracted\")")
-	var sfx_i: int = src.find("bullet_deflect_shield")
+	var sfx_i: int = src.find("behavior.blocks_hit(")
 	_check("retracted_silent 구조(튕김 SFX 경로보다 조기 반환이 먼저)", ret_i > 0 and sfx_i > ret_i,
 		"retracted@%d deflect@%d" % [ret_i, sfx_i])
 	_skip("retracted_silent.sfx_count == 0", "SfxPlayer에 재생 카운터(debug_play_counts)가 없다 · 공유 파일이라 이 덩어리에서 추가하지 않았다")

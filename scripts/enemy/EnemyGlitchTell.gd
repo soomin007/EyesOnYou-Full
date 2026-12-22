@@ -6,7 +6,7 @@ extends Node2D
 # 근접·신뢰가 높을수록 또렷(신뢰가 지각을 산다). 대부분 시간엔 거의 안 보이게(남발 금지 §4.1).
 # 위장 적/거짓 함정 공용 프리미티브 · 소유자 몸통(-44..0, ±16)에 겹쳐 그린다.
 
-var owner_ref: Node = null
+var owner_ref: Enemy = null
 var t: float = 0.0
 
 func _process(delta: float) -> void:
@@ -20,13 +20,12 @@ func _draw() -> void:
 	var vis: float = 1.0 - (beat / 0.5)
 	# 원거리에서도 "저 적은 뭔가 이상하다"가 읽히게 · 범위 넓고 최소 강도 높게(피드백: 너무 좁았음).
 	var mul: float = 0.7
-	if owner_ref != null and owner_ref.has_method("_find_player"):
-		var pl: Node = owner_ref.call("_find_player")
-		if pl != null and is_instance_valid(pl):
-			var d: float = (owner_ref as Node2D).global_position.distance_to((pl as Node2D).global_position)
-			mul = clamp(1.0 - d / 850.0, 0.55, 1.0)
-			if GameState.veil_register_band() == "warm":
-				mul = min(1.0, mul + 0.25)
+	var pl := owner_ref.find_player()
+	if pl != null:
+		var d: float = owner_ref.global_position.distance_to(pl.global_position)
+		mul = clamp(1.0 - d / 850.0, 0.55, 1.0)
+		if GameState.veil_register_band() == "warm":
+			mul = min(1.0, mul + 0.25)
 	var a: float = vis * mul
 	if a < 0.04:
 		return
