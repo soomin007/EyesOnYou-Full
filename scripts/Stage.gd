@@ -4,12 +4,13 @@ extends Node2D
 # 나머지 기능은 scripts/stage/ 의 모듈로 나뉘어 있다. 모듈은 host 로 이 노드를 보고, 만든 노드는 모두 이 노드의 자식으로 붙인다.
 
 # ─── 모듈 ───
-var backdrop: StageBackdrop = StageBackdrop.new(self)   # 배경. 계열별 파일은 scripts/stage/backdrop/
-var hud: StageHud = StageHud.new(self)                  # 체력, 경험치, 맵 이름, 신뢰도, 점수, 쿨다운
+var backdrop: StageBackdrop = StageBackdrop.new(self)      # 배경. 계열별 파일은 scripts/stage/backdrop/
+var hud: StageHud = StageHud.new(self)                     # 체력, 경험치, 맵 이름, 신뢰도, 점수, 쿨다운
+var subtitles: StageSubtitles = StageSubtitles.new(self)   # 자막, 대화 창, 보스 경보, 웨이브 배너
 
 func _init() -> void:
 	# 모듈은 맨 앞의 자식이 된다. 자식은 뒤에서부터 지워지므로, 다른 노드가 사라지며 모듈을 부르는 동안에도 모듈이 살아 있다.
-	for module: StageModule in [hud]:
+	for module: StageModule in [hud, subtitles]:
 		add_child(module)
 
 # 기본값 · MapData가 비었을 때 폴백. 실제로는 _ready에서 MapData 기반으로 덮어씀.
@@ -91,7 +92,7 @@ func _ready() -> void:
 		if GameState.veilsight_recon_active:
 			get_tree().create_timer(1.2, false).timeout.connect(func() -> void:
 				if is_inside_tree():
-					_show_veil_subtitle(VeilDialogue.banded("정찰 데이터를 반영했습니다. 이 구간의 숨겨진 레버와 보급품, 청색 표식으로 짚어 두겠습니다.", "정찰 데이터 반영했어요. 숨겨진 레버랑 보급품, 청색으로 짚어 둘게요."), 3.6))
+					subtitles._show_veil_subtitle(VeilDialogue.banded("정찰 데이터를 반영했습니다. 이 구간의 숨겨진 레버와 보급품, 청색 표식으로 짚어 두겠습니다.", "정찰 데이터 반영했어요. 숨겨진 레버랑 보급품, 청색으로 짚어 둘게요."), 3.6))
 
 # 전파 간섭 펄스(중계소 시그니처) · MapData "interference" 키가 있으면 생성.
 # blackout은 VeilSight 자체가 없어(_setup_veil_sight early-return) 자동 무효.
@@ -205,7 +206,7 @@ func _setup_veil_mistakes() -> void:
 	# 시야 역전 onset 맵은 "진입부터 붕괴" · 일반 entry_comment 대신 역전 멘트 한 줄만 진입에 띄워 자막
 	# 겹침 없이 깔끔하게(VeilSight는 이미 degraded로 시작). 그 외 맵은 평소대로 entry_comment.
 	if GameState.veil_reversal_pending:
-		_show_veil_subtitle(_act3_vision_line(GameState.current_stage), 4.4, false, true)
+		subtitles._show_veil_subtitle(_act3_vision_line(GameState.current_stage), 4.4, false, true)
 	elif GameState.current_segment == 0:
 		# 방 체인 중간 방(세그먼트 1+)은 진입 멘트 반복 안 함 · 첫 방에서 이미 들었다.
 		var entry: String = ""
@@ -221,7 +222,7 @@ func _setup_veil_mistakes() -> void:
 			entry = entry_rep
 		if entry != "":
 			# 맵 진입 첫 멘트 · 빠른 fade-in(0.12s) + 긴 표시(4.5s)로 진입 직후 바로/오래 인지되게.
-			_show_veil_subtitle(entry, 4.5, false, true)
+			subtitles._show_veil_subtitle(entry, 4.5, false, true)
 	# 막1→막2 문턱(B-4) · 런 첫 드론 맵 진입 시 VEIL 1회 반응(진입 멘트 뒤 지연).
 	_arm_drone_intro()
 	# ACT3 시야 역전 · onset은 위 진입 멘트로 소비(아래는 veil_degraded 가드로 early-return되는 fallback).
@@ -251,7 +252,7 @@ func _fire_drone_intro() -> void:
 	if GameState.drone_intro_seen:
 		return
 	GameState.drone_intro_seen = true
-	_show_veil_subtitle(_drone_intro_line(), 4.0)
+	subtitles._show_veil_subtitle(_drone_intro_line(), 4.0)
 
 # 재작성(2026-08-22 사용자: "떨어뜨려요"의 목적어 누락 + "위도 같이 봐요"는 요원에게 할 말이
 # 아님) · 전 밴드 보고체 정합: 떨어뜨리는 것 = 폭탄을 명시, 지시는 "확인하십시오/챙기세요".
@@ -290,7 +291,7 @@ func _on_ward_foreshadow_zone(body: Node) -> void:
 	ward_foreshadow_triggered = true
 	# 한 줄에 합쳐 큐 부담 최소화 · 이전 3줄(...,오래됐어요,봉인했는지 몰라요)이
 	# 이스터에그 paused 동안 쌓였다가 풀린 뒤 줄줄이 표시되어 겹친 듯 보이던 문제.
-	_show_veil_subtitle(VeilDialogue.banded("오래된 구역입니다. 누가 봉인했는지, 기록에 없습니다.", "이 구역은 오래됐어요. 누가 봉인했는지 저도 몰라요."), 3.6)
+	subtitles._show_veil_subtitle(VeilDialogue.banded("오래된 구역입니다. 누가 봉인했는지, 기록에 없습니다.", "이 구역은 오래됐어요. 누가 봉인했는지 저도 몰라요."), 3.6)
 
 func _arm_veil_mistake_at(trigger_x: float, before_line: String, after_line: String) -> void:
 	# 트리거가 월드 밖이면 (vertical 등 좁은 맵) 건너뛰기
@@ -323,11 +324,11 @@ func _on_veil_mistake_zone(body: Node, area: Area2D) -> void:
 	if before_line == "" and after_line == "":
 		return
 	if after_line == "":
-		_show_veil_subtitle(before_line, 3.0)
+		subtitles._show_veil_subtitle(before_line, 3.0)
 	elif before_line == "":
-		_show_veil_subtitle(after_line, 3.0)
+		subtitles._show_veil_subtitle(after_line, 3.0)
 	else:
-		_show_veil_subtitle(before_line + "\n" + after_line, 3.4)
+		subtitles._show_veil_subtitle(before_line + "\n" + after_line, 3.4)
 
 # ─── ACT3 인게임 시야 역전 자막 (v3 §4 ★) ─────────────────────
 # 최고조 비트("이제 요원이 VEIL 대신 본다")를 *플레이 중* 한 번 띄운다. 브리핑(ENTER로 스킵 가능)에만
@@ -401,7 +402,7 @@ func _fire_act3_vision(line: String) -> void:
 	if _veil_sight != null and is_instance_valid(_veil_sight):
 		_veil_sight.begin_degradation()
 	if line != "":
-		_show_veil_subtitle(line, 4.0)
+		subtitles._show_veil_subtitle(line, 4.0)
 
 # 시야 역전 최고조 한 줄 (v3 §4). 스토리 s3 = 최고조(서버 접근 톤),
 # 일반 모드는 첫 ACT3(stage 5) 핵심부 진입 → 최종 stage 서버 접근으로 점증.
@@ -443,7 +444,7 @@ func _arm_degraded_hazard_warning() -> void:
 	tw.tween_interval(6.0)
 	tw.tween_callback(func() -> void:
 		if player != null and is_instance_valid(player):
-			_show_veil_subtitle(line, 3.8)
+			subtitles._show_veil_subtitle(line, 3.8)
 	)
 
 # ─── VEIL 시야 마킹 셋업 (시야=신뢰 파일럿) ───────────────────────
@@ -468,7 +469,7 @@ func _setup_veil_sight() -> void:
 
 func _on_veil_calls_threat(text: String) -> void:
 	# VEIL이 화면 밖 위협을 말로 짚는다 · 마커를 "레이더"가 아닌 "누군가의 봄"으로 만드는 채널(A).
-	_show_veil_subtitle(text, 2.4)
+	subtitles._show_veil_subtitle(text, 2.4)
 
 func _build_hidden_archive() -> void:
 	# 격리 서버실 · 적/가시/골 없음, 단말기 2개 시퀀스 후 자동 ENDING 전환
@@ -691,7 +692,7 @@ func _on_archive_finished() -> void:
 		for entry in lines:
 			var d: Dictionary = entry
 			var dur: float = float(d.get("delay", 2.0))
-			_show_veil_subtitle(str(d.get("text", "")), dur)
+			subtitles._show_veil_subtitle(str(d.get("text", "")), dur)
 			# 이 줄이 fade-in(0.3)→유지(dur)→fade-out(0.5)으로 사라진 뒤 다음 줄.
 			await get_tree().create_timer(0.3 + dur + 0.5 + 0.2).timeout
 		await get_tree().create_timer(0.4).timeout
@@ -989,14 +990,14 @@ func _on_locked_door_approached(body: Node) -> void:
 	# 첫 진입 시 VEIL 발화 (1회만) · 한 호흡으로 두 줄 묶음.
 	if not locked_door_triggered:
 		locked_door_triggered = true
-		_show_veil_subtitle(VeilDialogue.banded("그쪽은 임무 범위 밖입니다.\n그 문, 도면에 없습니다.", "그쪽은 임무 범위 밖이에요.\n그 문, 도면에는 없어요."), 3.5)
+		subtitles._show_veil_subtitle(VeilDialogue.banded("그쪽은 임무 범위 밖입니다.\n그 문, 도면에 없습니다.", "그쪽은 임무 범위 밖이에요.\n그 문, 도면에는 없어요."), 3.5)
 
 func _on_arcturus_lever_pulled(_id: String) -> void:
 	# 레버를 당겼다 · 발판 활성. 이미 발판 위에 서 있으면 PressurePlate.arm()이 즉시 step.
 	if arcturus_plate != null and is_instance_valid(arcturus_plate):
 		arcturus_plate.arm()
 	_unlock_door_visual()
-	_show_veil_subtitle(VeilDialogue.banded("잠금 하나가 풀렸습니다. 잠긴 문 앞, 발판 위입니다.", "뭔가 풀렸어요. 잠긴 문 앞 발판 위로."), 3.0)
+	subtitles._show_veil_subtitle(VeilDialogue.banded("잠금 하나가 풀렸습니다. 잠긴 문 앞, 발판 위입니다.", "뭔가 풀렸어요. 잠긴 문 앞 발판 위로."), 3.0)
 
 # 잠긴 문 시각 전환 · ACCESS DENIED(빨강 펄스) → ACCESS GRANTED(초록 고정).
 # 사용자: 레버로 열어도 여전히 DENIED로 떠 의도가 안 보였음 → 잠금 해제 피드백으로 전환.
@@ -1015,225 +1016,6 @@ func _on_arcturus_plate_stepped(_id: String) -> void:
 		return
 	arcturus_state = "sequencing"
 	_start_arcturus_sequence()
-
-# 자막 · 스택형. 이미 떠 있는 자막이 있으면 한 줄 아래에 새 대사가 추가된다.
-# 각 자막은 독립적인 fade-in/hold/fade-out tween을 가지며 수명이 끝나면 슬롯 비움.
-# (이전 모델은 큐로 차례대로만 표시했지만, 사용자 의도: 동시 발화도 겹치지 않고
-#  세로로 쌓이게 보이도록.)
-var _subtitle_stack_layer: CanvasLayer = null
-var _subtitle_stack_box: VBoxContainer = null
-
-func _ensure_subtitle_stack() -> void:
-	if _subtitle_stack_layer != null and is_instance_valid(_subtitle_stack_layer):
-		return
-	_subtitle_stack_layer = CanvasLayer.new()
-	_subtitle_stack_layer.layer = 20
-	add_child(_subtitle_stack_layer)
-	# 화면 하단 중앙 · 플레이어가 캐릭터(화면 중앙~하단)를 보는 시선 가까이로. 상단에 두면
-	# 조작 중 인지가 안 된다는 사용자 피드백. 하단 쿨다운 게이지(좌하단) 위쪽 band에 배치.
-	# 단 ARENA(camera FIXED · datacenter/보스)는 맵 전체가 줌으로 보여 플레이어가 화면 하단 중앙에
-	# 와 자막과 겹친다(사용자 보고) → 자막을 상단으로 올려 시야를 안 가린다.
-	# 도전방(블랙아웃 런)도 상단 · 하단 밴드가 바닥의 가시 함정을 통째로 가렸다(2026-08-15 보고).
-	# 도전은 지형 판독이 생사라 자막 인지보다 바닥 시야가 우선.
-	var holder := Control.new()
-	if _camera_mode == "FIXED" or challenge_active or GameState.current_route_challenge:
-		holder.set_anchors_preset(Control.PRESET_TOP_WIDE)
-		holder.offset_top = 100.0
-		holder.offset_bottom = 300.0
-	else:
-		holder.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-		holder.offset_top = -320.0
-		holder.offset_bottom = -112.0
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_subtitle_stack_layer.add_child(holder)
-	_subtitle_stack_box = VBoxContainer.new()
-	_subtitle_stack_box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	# END · 새 대사가 band 하단(시선 가까이)에 붙고 기존 줄은 위로 밀려 쌓인다.
-	_subtitle_stack_box.alignment = BoxContainer.ALIGNMENT_END
-	_subtitle_stack_box.add_theme_constant_override("separation", 6)
-	holder.add_child(_subtitle_stack_box)
-
-func _show_veil_subtitle(message: String, duration: float, _plain_prefix: bool = false, fast_in: bool = false) -> void:
-	SfxPlayer.play("veil_subtitle_in")
-	_ensure_subtitle_stack()
-	# 14-1 가짜 클리어 이후(라이벌이 렌더를 쥔 구간) · 내 VEIL 목소리는 짧게 끊긴다.
-	# 온전한 문장은 보라색(라이벌)만 나온다(사용자 2026-08-14). 정보 전달은 시각 tell이 담당.
-	# 자막 흔들림/지직임은 전부 제거 · 가독성 우선(사용자 2026-08-14 2차: "글씨를 읽을 수 없다").
-	var choked: bool = rival_director != null and rival_director._rival_phase >= 2 and not goal_reached
-	if choked:
-		duration = minf(duration, 1.4)
-	# 어두운 반투명 pill 배경 · 게임 화면 위에서 또렷하게(사용자: 대사 인지 안 됨).
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.05, 0.09, 0.82)
-	sb.set_corner_radius_all(7)
-	sb.content_margin_left = 18.0
-	sb.content_margin_right = 18.0
-	sb.content_margin_top = 8.0
-	sb.content_margin_bottom = 8.0
-	var pill := _build_speaker_pill("VEIL", Color(0.42, 0.86, 1.0), message, Color(0.90, 0.96, 1.0), sb)
-	_subtitle_stack_box.add_child(pill)
-	var tw := pill.create_tween()
-	tw.tween_property(pill, "modulate:a", 1.0, 0.12 if fast_in else 0.3)
-	# 타이핑 시간만큼 유지 연장(읽을 시간 보존). 14-1 억압 대사는 연장 없음 · 타이핑 도중
-	# 끊기는 것 자체가 통신 두절 연출.
-	tw.tween_interval(duration if choked else duration + _subtitle_type_time(message))
-	tw.tween_property(pill, "modulate:a", 0.0, 0.5)
-	tw.tween_callback(func() -> void:
-		if is_instance_valid(pill):
-			pill.queue_free()
-	)
-
-# §7 라이벌 VEIL 자막 · 내 VEIL(_show_veil_subtitle, 시안)과 시각적으로 구별. 바이올렛 + 화자 불명("?").
-# 라이벌은 다른 존재라 아직 "VEIL"로 이름 붙지 않는다(§2 정체는 막이 진행되며 한 겹씩 벗겨짐). 대사=플레이스홀더.
-func _show_rival_subtitle(message: String, duration: float) -> void:
-	SfxPlayer.play("veil_subtitle_in")
-	# 대사 동기 화면 연출 없음 · 발화마다 화면이 번쩍이는 게 과했다(사용자 2026-08-14 2차,
-	# 쿨다운 마이크로 글리치도 반려). 글리치·플래시는 구조 비트(P2 진입·가짜 클리어 찢김)에만.
-	_ensure_subtitle_stack()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.02, 0.11, 0.86)   # 어두운 바이올렛 pill
-	sb.set_corner_radius_all(7)
-	sb.border_color = Color(0.55, 0.30, 0.95, 0.85)
-	sb.set_border_width_all(1)
-	sb.content_margin_left = 18.0
-	sb.content_margin_right = 18.0
-	sb.content_margin_top = 8.0
-	sb.content_margin_bottom = 8.0
-	var pill := _build_speaker_pill("?", Color(0.85, 0.50, 1.0), message, Color(0.92, 0.84, 1.0), sb)
-	_subtitle_stack_box.add_child(pill)
-	var tw := pill.create_tween()
-	tw.tween_property(pill, "modulate:a", 1.0, 0.35)
-	tw.tween_interval(duration + _subtitle_type_time(message))
-	tw.tween_property(pill, "modulate:a", 0.0, 0.5)
-	tw.tween_callback(func() -> void:
-		if is_instance_valid(pill):
-			pill.queue_free()
-	)
-
-# 자막 pill 공통 빌더 · 화자명과 대사를 분리해 색·아웃라인·구분선으로 구별(화자 "?"·"VEIL"이
-# 대사와 붙어 문장처럼 읽힌다는 피드백 2026-08-11). 화자명=진한 고유색, 대사=밝은 본문색.
-func _build_speaker_pill(speaker: String, sp_color: Color, message: String, msg_color: Color, sb: StyleBoxFlat) -> PanelContainer:
-	var pill := PanelContainer.new()
-	pill.add_theme_stylebox_override("panel", sb)
-	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	pill.modulate.a = 0.0
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 10)
-	pill.add_child(hb)
-	var name_l := Label.new()
-	name_l.text = speaker
-	name_l.add_theme_font_size_override("font_size", 20)
-	name_l.add_theme_color_override("font_color", sp_color)
-	name_l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	name_l.add_theme_constant_override("outline_size", 6)
-	name_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hb.add_child(name_l)
-	var divider := ColorRect.new()
-	divider.color = Color(sp_color.r, sp_color.g, sp_color.b, 0.55)
-	divider.custom_minimum_size = Vector2(2.0, 20.0)
-	divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hb.add_child(divider)
-	var msg_l := Label.new()
-	msg_l.text = message
-	msg_l.add_theme_font_size_override("font_size", 20)
-	msg_l.add_theme_color_override("font_color", msg_color)
-	msg_l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	msg_l.add_theme_constant_override("outline_size", 4)
-	# 타자기 출력 · 문장이 한 번에 턱 뜨는 게 어색하다는 피드백(2026-08-14). 글자 단위로 흘려
-	# 쓴다. pill 크기는 전체 텍스트 기준이라(visible_characters는 렌더만 자름) 레이아웃 안 튐.
-	msg_l.visible_characters = 0
-	var total_chars: int = message.length()
-	var type_tw := msg_l.create_tween()
-	type_tw.tween_interval(0.15)
-	# 큐빅 in-out · 시작·끝만 타자기 체감, 중간은 가속(갤러리 2026-08-25 "등속일 필요 없다").
-	type_tw.tween_method(func(v: float) -> void:
-		if is_instance_valid(msg_l):
-			msg_l.visible_characters = int(v)
-	, 0.0, float(total_chars), _subtitle_type_time(message)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	hb.add_child(msg_l)
-	return pill
-
-# 타자기 소요 시간 · 글자당 16ms, 0.2~0.85s 클램프(2026-08-25 가속 개편 · 큐빅 in-out과 한 세트).
-# 표시 유지 시간 연장에도 같은 값을 쓴다.
-func _subtitle_type_time(message: String) -> float:
-	return clampf(float(message.length()) * 0.016, 0.2, 0.85)
-
-# 화면에 떠있는 모든 자막 일괄 폐기. ARCTURUS 문서 진입처럼 화면을 깨끗이 비워야
-# 하는 상황에서 호출. paused 동안 멈춘 fade-out이 outro 자막 위에 잔재로 남는 문제
-# 차단(사용자 보고).
-func _purge_subtitles() -> void:
-	if _subtitle_stack_layer != null and is_instance_valid(_subtitle_stack_layer):
-		_subtitle_stack_layer.queue_free()
-	_subtitle_stack_layer = null
-	_subtitle_stack_box = null
-
-# 컷씬 대사(2026-08-23 사용자: "스토리용 대사는 온전히 집중할 환경") · 세계 일시정지 +
-# 한 줄씩 진행 + 건너뛰기. 구조/스토리 비트 전용(전투 중 콜아웃·조언은 기존 자막 유지).
-# lines = [{who: "rival"/"veil", text}]. 이미 컷씬이 떠 있으면 그 뒤에 줄을 잇는다(중복 정지 방지).
-func _play_story_dialogue(lines: Array, on_done: Callable = Callable(), showcase: Control = null) -> void:
-	if not is_inside_tree():
-		if showcase != null:
-			showcase.queue_free()
-		return
-	if StoryDialogue.active != null and is_instance_valid(StoryDialogue.active):
-		StoryDialogue.active.append_lines(lines)
-		if on_done.is_valid():
-			StoryDialogue.active.finished.connect(on_done, CONNECT_ONE_SHOT)
-		if showcase != null:
-			showcase.queue_free()   # 이미 열린 컷씬에 합류 · 쇼케이스는 첫 개설자만
-		return
-	_purge_subtitles()   # 떠 있던 전투 자막이 컷씬 위에 겹치지 않게
-	var dlg := StoryDialogue.new()
-	dlg.open(lines)
-	dlg.showcase = showcase
-	if on_done.is_valid():
-		dlg.finished.connect(on_done, CONNECT_ONE_SHOT)
-	add_child(dlg)
-
-# 보스전 전용 강조 자막 · 일반 _show_veil_subtitle보다 큰 폰트 + 어두운 박스 배경 +
-# 색상으로 위험도 차등화. 화면 중앙 위쪽에 배치해 폭발 효과/총알 위에서도 인지 가능.
-func _show_boss_alert(message: String, color: Color, duration: float) -> void:
-	SfxPlayer.play("boss_alert_text")
-	# 절대 size 1280로 좌측 치우침 발생하던 문제 · anchor preset만으로 화면 폭 채움.
-	var msg_layer := CanvasLayer.new()
-	msg_layer.layer = 22
-	add_child(msg_layer)
-	var holder := CenterContainer.new()
-	holder.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	holder.offset_top = 96.0
-	holder.offset_bottom = 200.0
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	msg_layer.add_child(holder)
-	var panel := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.06, 0.08, 0.88)
-	sb.border_color = color
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 24
-	sb.content_margin_right = 24
-	sb.content_margin_top = 12
-	sb.content_margin_bottom = 12
-	panel.add_theme_stylebox_override("panel", sb)
-	holder.add_child(panel)
-	var l := Label.new()
-	l.text = "VEIL   " + message
-	l.add_theme_font_size_override("font_size", 28)
-	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	l.add_theme_constant_override("outline_size", 5)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	panel.add_child(l)
-	# 살짝 스케일 인 + 페이드 인/아웃
-	panel.modulate.a = 0.0
-	panel.scale = Vector2(0.92, 0.92)
-	var tw := panel.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(panel, "modulate:a", 1.0, 0.25)
-	tw.tween_property(panel, "scale", Vector2(1.0, 1.0), 0.3).set_trans(Tween.TRANS_BACK)
-	tw.chain().tween_interval(duration)
-	tw.chain().tween_property(panel, "modulate:a", 0.0, 0.5)
-	tw.chain().tween_callback(msg_layer.queue_free)
 
 func _build_ground() -> void:
 	var ground := StaticBody2D.new()
@@ -1726,11 +1508,11 @@ func _tick_mid_gate(_delta: float) -> void:
 		# 문구는 화면에 보이는 것의 일상어만 · 설계 용어(격벽·동기) 노출 금지(사용자 2026-08-17).
 		match _mid_gate_mode:
 			"lever":
-				_show_veil_subtitle(VeilDialogue.banded("게이트가 잠겨 있습니다. 근처 동력 레버를 찾으십시오.", "게이트가 잠겨 있어요. 근처 동력 레버를 찾으세요."), 3.2)
+				subtitles._show_veil_subtitle(VeilDialogue.banded("게이트가 잠겨 있습니다. 근처 동력 레버를 찾으십시오.", "게이트가 잠겨 있어요. 근처 동력 레버를 찾으세요."), 3.2)
 			"clear":
-				_show_veil_subtitle(VeilDialogue.banded("잠긴 게이트입니다. 바닥에 노란 선으로 칠한 구역, 그 안의 경비만 정리하면 열립니다.", "잠긴 게이트예요. 바닥에 노란 선으로 칠해 둔 구역, 그 안의 경비만 정리하면 열려요."), 3.6)
+				subtitles._show_veil_subtitle(VeilDialogue.banded("잠긴 게이트입니다. 바닥에 노란 선으로 칠한 구역, 그 안의 경비만 정리하면 열립니다.", "잠긴 게이트예요. 바닥에 노란 선으로 칠해 둔 구역, 그 안의 경비만 정리하면 열려요."), 3.6)
 			"beam":
-				_show_veil_subtitle(VeilDialogue.banded("게이트는 스캔 빔이 지날 때만 열립니다. 빔 뒤에 붙어 통과하십시오.", "게이트는 스캔 빔이 지나갈 때만 열려요. 빔을 뒤따라 통과하세요."), 3.6)
+				subtitles._show_veil_subtitle(VeilDialogue.banded("게이트는 스캔 빔이 지날 때만 열립니다. 빔 뒤에 붙어 통과하십시오.", "게이트는 스캔 빔이 지나갈 때만 열려요. 빔을 뒤따라 통과하세요."), 3.6)
 	if _mid_gate_mode == "beam" and _sweep_beam_node != null and is_instance_valid(_sweep_beam_node):
 		var bx: float = float(_sweep_beam_node.get("_beam_x"))
 		_set_mid_gate_pass(bx > _mid_gate_x + 40.0 and bx < _mid_gate_x + 940.0)
@@ -2444,14 +2226,14 @@ func _open_rival_lock_cutscene(act_num: int, showcase: Control) -> void:
 		#     "A slot of your max health is locked. The violet heart with the padlock,
 		#      right next to yours, is that slot. Healing will not fill it.
 		#      The one key to take it back: the owner of that voice."
-		_play_story_dialogue([
+		subtitles._play_story_dialogue([
 			{"who": "rival", "portrait": "hidden", "text": "체력 한 칸은 제가 잠급니다. 요원은 늘 여분이 많았으니까요."},
 			{"who": "veil", "text": "최대 체력 한 칸이 잠겼습니다. 하트 옆, 자물쇠가 걸린 보라색 하트가 그 칸입니다.\n회복으로도 안 찹니다. 되찾을 열쇠는 하나, 저 목소리의 주인입니다."},
 		], Callable(), showcase)
 	else:
 		# EN: "One more is mine. Spend what is left carefully in my zone." /
 		#     "Another slot is locked. The hearts you see now are all you have."
-		_play_story_dialogue([
+		subtitles._play_story_dialogue([
 			{"who": "rival", "portrait": "hidden", "text": "한 칸 더 가져갑니다. 제 구역에서는 아껴 쓰셔야죠."},
 			{"who": "veil", "text": "한 칸 더 잠겼습니다. 지금 보이는 하트가 전부입니다."},
 		], Callable(), showcase)
@@ -2650,7 +2432,7 @@ func _spawn_wave(idx: int) -> void:
 	if idx >= 1:
 		if not _wave_banners_played[idx]:
 			_wave_banners_played[idx] = true
-			_show_wave_banner(str(_waves_data[idx].get("banner", "WAVE %d" % (idx + 1))))
+			subtitles._show_wave_banner(str(_waves_data[idx].get("banner", "WAVE %d" % (idx + 1))))
 		_telegraph_wave_spawn(idx)
 		return
 	_do_spawn_wave(idx)
@@ -2753,27 +2535,6 @@ func _caller_do_spawn(kind: int, pos: Vector2, caller: Node2D) -> void:
 	_enemies_remaining += 1
 	if is_instance_valid(caller) and caller.has_method("register_summon"):
 		caller.call("register_summon", e)
-
-func _show_wave_banner(text: String) -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 22
-	add_child(layer)
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", 32)
-	l.add_theme_color_override("font_color", Color(0.95, 0.85, 0.30))
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	l.add_theme_constant_override("outline_size", 5)
-	l.position = Vector2(140, 200)
-	l.size = Vector2(1000, 50)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.modulate.a = 0.0
-	layer.add_child(l)
-	var tw := l.create_tween()
-	tw.tween_property(l, "modulate:a", 1.0, 0.4)
-	tw.tween_interval(1.2)
-	tw.tween_property(l, "modulate:a", 0.0, 0.6)
-	tw.tween_callback(layer.queue_free)
 
 # 웨이브 진행 검사 · 적 처치 시점에 호출. 트리거 충족 시 다음 웨이브 spawn.
 func _check_wave_progress(killed_wave_idx: int) -> void:
@@ -3074,7 +2835,7 @@ func _reward_shiny_kill(pos: Vector2) -> void:
 	# 폰 경로 · 키보드 없는 기기에서도 코나미 대신 황금 3처치로 숨은 색 잠금 해제.
 	if GameState.shiny_kills >= 3 and not GameState.alt_skin_unlocked:
 		GameState.alt_skin_unlocked = true
-		_show_veil_subtitle(VeilDialogue.banded("황금 개체, 세 번째 확인입니다. 보관해 둔 색을 하나 드리겠습니다.", "황금을 세 번 알아봤네요. 숨겨둔 색을 드릴게요."), 3.0)
+		subtitles._show_veil_subtitle(VeilDialogue.banded("황금 개체, 세 번째 확인입니다. 보관해 둔 색을 하나 드리겠습니다.", "황금을 세 번 알아봤네요. 숨겨둔 색을 드릴게요."), 3.0)
 	GameState.save_settings()
 	SfxPlayer.play_at("bestiary_first_seen", pos)
 
@@ -3496,7 +3257,7 @@ func _build_server_hall_secret() -> void:
 		# speaker 비트로 넣어도 종이 위에 그려져 "문서에 적힌 글"로 읽힘(사용자 지적 2026-08-16).
 		doc.finished.connect(func() -> void:
 			get_tree().create_timer(0.8, false).timeout.connect(func() -> void:
-				_show_veil_subtitle(VeilDialogue.banded("...이 기록, 제가 남긴 게 아닙니다.", "...이 기록, 제가 남긴 게 아니에요."), 4.0))
+				subtitles._show_veil_subtitle(VeilDialogue.banded("...이 기록, 제가 남긴 게 아닙니다.", "...이 기록, 제가 남긴 게 아니에요."), 4.0))
 		)
 		doc.show_doc(_server_log_doc_lines())
 	)
@@ -3522,7 +3283,7 @@ func _build_datacenter_secret() -> void:
 	lever.pulled.connect(func(_id: String) -> void:
 		_set_spike_group_active(spike_a, false)
 		_set_spike_group_active(spike_b, false)
-		_show_veil_subtitle(VeilDialogue.banded("전원 차단 확인. 발밑 가시 무력화.", "전기가 끊겼어요. 발 밑 가시 무력화."), 3.0)
+		subtitles._show_veil_subtitle(VeilDialogue.banded("전원 차단 확인. 발밑 가시 무력화.", "전기가 끊겼어요. 발 밑 가시 무력화."), 3.0)
 	)
 
 # ── back_alley 비밀칸 ─────────────────────────────────────────
@@ -3549,7 +3310,7 @@ func _build_back_alley_secret() -> void:
 			_spawn_orb(p, true)
 		# 첫 레버 튜토리얼: 레버↔해치가 1000px 떨어져 인과가 한 화면에 안 보임 → VEIL이
 		# 무엇을/어디를 열었는지 방향까지 짚어준다(사용자: "뭘 여는 건지 알려주는 기능이 모자람").
-		_show_veil_subtitle("잠긴 칸이 열렸습니다. 바로 앞, 위로 올라가 보십시오.", 3.2)
+		subtitles._show_veil_subtitle("잠긴 칸이 열렸습니다. 바로 앞, 위로 올라가 보십시오.", 3.2)
 	)
 
 # ── cooling 비밀칸 (후반 맵 레버 강화 · back_alley 인과를 한 번 더) ──────────────
@@ -3567,7 +3328,7 @@ func _build_cooling_secret() -> void:
 			var orb: Node2D = _spawn_orb(Vector2(1560.0, 372.0))
 			orb.set("bounce_velocity", lv)
 			orb.set("placed", true)
-		_show_veil_subtitle(VeilDialogue.banded("레버에서 경험치가 튀어나왔습니다. 챙기십시오.", "레버에서 경험치가 나왔어요. 놓치지 말고 챙기세요."), 3.0)
+		subtitles._show_veil_subtitle(VeilDialogue.banded("레버에서 경험치가 튀어나왔습니다. 챙기십시오.", "레버에서 경험치가 나왔어요. 놓치지 말고 챙기세요."), 3.0)
 	)
 
 # ── rooftops 비밀칸 ───────────────────────────────────────────
@@ -3713,7 +3474,7 @@ func _on_goal_reached(body: Node) -> void:
 	# 도전 방: 실패 상태에선 골 도달해도 보너스 없음 (이미 fail 분기로 처리됨)
 	if challenge_active and not challenge_failed:
 		GameState.add_xp(challenge_xp_on_clear, false)
-		_show_veil_subtitle(VeilDialogue.banded("도전 완수 확인. 교신도 없이 해내셨습니다.", "혼자 해냈네요, 요원."), 2.5)
+		subtitles._show_veil_subtitle(VeilDialogue.banded("도전 완수 확인. 교신도 없이 해내셨습니다.", "혼자 해냈네요, 요원."), 2.5)
 	goal_reached = true
 	GameState.profile_stage_end(_profile_alive_enemies())
 	# 연습장 · 출구 도달 = 세계 정지(설정 조작 중 수위·열차 등 해저드에 죽는 것 방지,
@@ -3780,7 +3541,7 @@ func _on_searchlight_alert(ppos: Vector2) -> void:
 		_searchlight_line_shown = true
 		# "감시등" = 감시탑 탐조등·순찰로 경계등의 상위 일상어(맵 공용 콜아웃).
 		# 위압감 재작업(사용자 2026-08-17 "파밍용 졸개라 오히려 좋아") · 진압 경비 = 무보상 고지.
-		_show_veil_subtitle(VeilDialogue.banded("감시등 노출. 진압 경비가 붙습니다. 잡아도 남는 게 없으니, 빛부터 피하십시오.", "감시등에 걸렸어요. 진압 경비가 붙어요. 잡아도 남는 건 없으니, 빛부터 피해요."), 3.8)
+		subtitles._show_veil_subtitle(VeilDialogue.banded("감시등 노출. 진압 경비가 붙습니다. 잡아도 남는 게 없으니, 빛부터 피하십시오.", "감시등에 걸렸어요. 진압 경비가 붙어요. 잡아도 남는 건 없으니, 빛부터 피해요."), 3.8)
 	if _searchlight_reinforced >= 2:
 		return
 	_searchlight_reinforced += 1
@@ -4057,7 +3818,7 @@ func _begin_clear_sequence() -> void:
 	if _check_pacifist_clear():
 		GameState.pacifist_line_shown = true
 		delay = maxf(delay, 3.2)   # 대사 읽을 여유
-		_show_veil_subtitle(VeilDialogue.banded("한 발도 쏘지 않으셨군요. 그런 답도 있습니다.", "한 발도 안 쏘고 지나왔네요. 그것도 하나의 답이겠죠."), 3.0)
+		subtitles._show_veil_subtitle(VeilDialogue.banded("한 발도 쏘지 않으셨군요. 그런 답도 있습니다.", "한 발도 안 쏘고 지나왔네요. 그것도 하나의 답이겠죠."), 3.0)
 	# 회수 문서 연출(ArcturusDocumentOverlay, layer 25)이 클리어 후 화면을 덮는 맵은 클리어 페이드
 	# (layer 38)가 문서를 가린다 → 페이드 생략(문서 자체 배경으로 어두워짐). ④ 이후 종이 문서는
 	# 스토리 lab 경로에만 남고, core_recovery는 터널 씬으로 전환이라 페이드가 자연스러운 이음새
@@ -4199,7 +3960,7 @@ func _play_recovery_confession() -> void:
 	for ln_raw in VeilDialogue.get_recovery_confession(GameState.truth_seen):
 		var ln: Dictionary = ln_raw
 		var dur: float = float(ln.get("dur", 3.8))
-		_show_veil_subtitle(str(ln.get("text", "")), dur)
+		subtitles._show_veil_subtitle(str(ln.get("text", "")), dur)
 		await get_tree().create_timer(dur + 0.6).timeout
 		if not is_inside_tree():
 			return
@@ -4408,7 +4169,7 @@ func _challenge_fail(_reason: String) -> void:
 	if challenge_timer_label != null and is_instance_valid(challenge_timer_label):
 		challenge_timer_label.text = "TIME  0.0"
 		challenge_timer_label.add_theme_color_override("font_color", Color(0.55, 0.55, 0.55))
-	_show_veil_subtitle(VeilDialogue.banded("시간 초과입니다. 통신 복구, 조명 켭니다. 출구까지 그대로 가십시오.", "시간이 다 됐어요. 통신 돌아왔고 불도 켰으니, 출구까지 그대로 가세요."), 3.4)
+	subtitles._show_veil_subtitle(VeilDialogue.banded("시간 초과입니다. 통신 복구, 조명 켭니다. 출구까지 그대로 가십시오.", "시간이 다 됐어요. 통신 돌아왔고 불도 켰으니, 출구까지 그대로 가세요."), 3.4)
 
 func _on_player_revived() -> void:
 	# 부활 · 강한 흰 플래시 (전체 화면이 잠깐 밝아짐)
@@ -4486,10 +4247,7 @@ func _tick_hide_zone() -> void:
 	if inz and not _hide_hint_shown:
 		_hide_hint_shown = true
 		# EN: "That recess is deep enough to hide in. Hold Down inside the marked bay."
-		_show_veil_subtitle("칠해진 칸 안쪽은 몸을 숨길 만큼 깊습니다. 칸 안에서 아래 키를 꾹 누르십시오.", 3.6)
-
-# 자막창 흔들림은 완전 제거됨(2026-08-14 2차: 잠깐의 등장 떨림조차 "글씨를 읽을 수 없다" 반려).
-# 통신 두절 톤은 14-1 후반의 대사 조기 끊김(_show_veil_subtitle duration 캡)이 담당한다.
+		subtitles._show_veil_subtitle("칠해진 칸 안쪽은 몸을 숨길 만큼 깊습니다. 칸 안에서 아래 키를 꾹 누르십시오.", 3.6)
 
 # 발사 함정에 처음 가까워지면 VEIL이 "파괴 불가, 회피" 1회 안내(못 잡는 함정 명시).
 func _tick_trap_warning() -> void:
@@ -4501,14 +4259,14 @@ func _tick_trap_warning() -> void:
 				_trap_warned = true
 				# 시야 붕괴(ACT3) 후엔 마커로 못 짚어주니 "잘 안 보인다"는 톤으로.
 				if GameState.veil_degraded:
-					_show_veil_subtitle("전방에 함정 신호. 확신이 없습니다. 발밑과 천장을 직접 살피십시오.", 3.4)
+					subtitles._show_veil_subtitle("전방에 함정 신호. 확신이 없습니다. 발밑과 천장을 직접 살피십시오.", 3.4)
 				else:
 					# 런당 2회까지만 · 함정 맵마다 같은 멘트가 반복돼 지겹다는 피드백(2026-08-11).
 					# 붕괴 경고는 상황성(그 맵의 시야 상태)이라 제한 없이 유지. 어투 = 전술 보고체.
 					if GameState.trap_warn_count >= 2:
 						return
 					GameState.trap_warn_count += 1
-					_show_veil_subtitle("저 포탑은 파괴할 수 없습니다. 발사 간격을 읽고 통과하십시오.", 3.2)
+					subtitles._show_veil_subtitle("저 포탑은 파괴할 수 없습니다. 발사 간격을 읽고 통과하십시오.", 3.2)
 				return
 
 # 측면 단독 둥지 저격수(회피 전용)에 처음 가까워지면 VEIL이 1회 안내 · "정면으론 못 잡으니
@@ -4525,9 +4283,9 @@ func _tick_avoid_warning() -> void:
 		if player.global_position.distance_to(en.global_position) < 430.0:
 			_avoid_warned = true
 			if GameState.veil_degraded:
-				_show_veil_subtitle("저 위 저격수, 제 쪽에선 흐릿합니다. 조준선을 피하거나, 글라이드로 위에서 덮치십시오.", 3.6)
+				subtitles._show_veil_subtitle("저 위 저격수, 제 쪽에선 흐릿합니다. 조준선을 피하거나, 글라이드로 위에서 덮치십시오.", 3.6)
 			else:
-				_show_veil_subtitle("저 저격수는 정면으로 안 닿습니다. 조준선을 피해 가거나, 글라이드로 위에서 덮치십시오.", 3.6)
+				subtitles._show_veil_subtitle("저 저격수는 정면으로 안 닿습니다. 조준선을 피해 가거나, 글라이드로 위에서 덮치십시오.", 3.6)
 			return
 
 # ─── 도전 방(블랙아웃 런) · world_layout §3.2 ───
@@ -4658,7 +4416,7 @@ func _build_challenge_gate() -> void:
 	challenge_plate.reset_physics_interpolation()
 	challenge_plate.stepped.connect(_on_challenge_plate_stepped)
 	# VEIL 사전 경고 · 발판이 뭔지 알려주기.
-	_show_veil_subtitle("이 안은 통신이 끊깁니다. 발판을 밟으면 시간을 잽니다.\n맞으면 남은 시간이 깎입니다.", 4.0)
+	subtitles._show_veil_subtitle("이 안은 통신이 끊깁니다. 발판을 밟으면 시간을 잽니다.\n맞으면 남은 시간이 깎입니다.", 4.0)
 
 func _on_challenge_plate_stepped(_id: String) -> void:
 	if not challenge_pending:
@@ -4869,7 +4627,7 @@ func _start_arcturus_sequence() -> void:
 	# 큐 + 현재 표시 중인 자막 layer까지 모두 폐기. 단순 _subtitle_queue.clear()는
 	# 이미 화면에 fade-in/out 진행 중이던 Label은 못 잡아서, paused가 풀린 뒤에도
 	# zombie tween이 outro 자막과 함께 떠 있던 문제(사용자 보고)가 있었다.
-	_purge_subtitles()
+	subtitles._purge_subtitles()
 	var doc := ArcturusDocumentOverlay.new()
 	doc.name = "ArcturusDoc"
 	add_child(doc)
@@ -4886,7 +4644,7 @@ func _on_arcturus_lines_done() -> void:
 	GameState.save_settings()
 	GameState.restrict_combat_input = false
 	# VEIL outro · VEIL-1/VEIL-2 시퀀스 직후라 em dash 없이 화자 라벨만(시각 일관성).
-	_show_veil_subtitle(VeilDialogue.banded("저도 이 파일들, 읽은 적 있습니다.\n계속 가시죠, 요원.", "저도 이 파일들 읽은 적 있어요.\n계속 가요, 요원."), 3.2, true)
+	subtitles._show_veil_subtitle(VeilDialogue.banded("저도 이 파일들, 읽은 적 있습니다.\n계속 가시죠, 요원.", "저도 이 파일들 읽은 적 있어요.\n계속 가요, 요원."), 3.2, true)
 
 # ARCTURUS 아카이브 문서 · 3 단말기. 문구·행 구조의 단일 소스 = VeilDialogue.get_arcturus_archive_lines
 # (설정 디버그 탭 "문서 열람"과 공유). VEIL outro는 문서 안이 아니라 _on_arcturus_lines_done에서 자막으로.
@@ -4972,6 +4730,21 @@ func _on_pause_to_title() -> void:
 # ─── 바깥에서 Stage 의 이름으로 닿는 것 ───
 # 보스 디렉터, 적과 봇, 검증 하니스(tools/)가 쓴다. 본문은 모듈에 있고 여기서는 넘기기만 한다.
 # Stage 안과 모듈끼리는 이 목록을 거치지 않고 모듈을 바로 부른다.
+
+func _show_veil_subtitle(message: String, duration: float, _plain_prefix: bool = false, fast_in: bool = false) -> void:
+	subtitles._show_veil_subtitle(message, duration, _plain_prefix, fast_in)
+
+func _show_rival_subtitle(message: String, duration: float) -> void:
+	subtitles._show_rival_subtitle(message, duration)
+
+func _purge_subtitles() -> void:
+	subtitles._purge_subtitles()
+
+func _play_story_dialogue(lines: Array, on_done: Callable = Callable(), showcase: Control = null) -> void:
+	subtitles._play_story_dialogue(lines, on_done, showcase)
+
+func _show_boss_alert(message: String, color: Color, duration: float) -> void:
+	subtitles._show_boss_alert(message, color, duration)
 
 func _refresh_hud() -> void:
 	hud._refresh_hud()
