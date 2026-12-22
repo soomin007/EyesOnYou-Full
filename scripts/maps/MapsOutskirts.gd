@@ -317,7 +317,7 @@ static func _blackout() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
 		"world_size":   Vector2(2760.0, 720.0),
-		"player_start": Vector2(140.0, 540.0),
+		"player_start": Vector2(50.0, 540.0),   # 시작 발판(135~205) 앞. 겹치면 밟기 전에 시간이 흐른다
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2640.0, 540.0),
 		"camera_mode":  "HORIZONTAL",

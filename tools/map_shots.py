@@ -1,6 +1,6 @@
 """전 맵 촬영을 나눠 돌리고, 두 폴더를 픽셀 단위로 비교하고, 한눈에 보는 묶음 그림을 만든다.
 
-    python tools/map_shots.py run   <출력 폴더> [--only route_a,route_b:1] [--scene ui] [--shards 5] [--act 4] [--no-hud] [--no-actors]
+    python tools/map_shots.py run   <출력 폴더> [--only route_a,route_b:1@1800+2400:300] [--scene ui] [--shards 5] [--act 4] [--no-hud] [--no-actors]
     python tools/map_shots.py diff  <이전 폴더> <이후 폴더> [--out <비교 그림 폴더>] [--tol 0]
     python tools/map_shots.py sheet <폴더> <묶음 그림 경로> [--cols 3] [--width 640] [--match 문자열]
     python tools/map_shots.py trace <출력 폴더> [--only route_a] [--shards 8] [--frames 900]

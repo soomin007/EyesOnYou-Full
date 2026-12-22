@@ -13,6 +13,7 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const SEED: int = 20261223
 const HP_POOL: int = 60
 const LIMIT_S: float = 80.0
+const WALL_LIMIT_MS: int = 25000   # 실제 시간이 이만큼 걸리면 SLOW 로 끊는다. 적이나 탄이 끝없이 쌓이는 방을 찾아낸다
 const SKIP: Array = ["route_lab", "route_core_recovery", "route_hidden"]   # 보스전은 전용 감사가 있고, 숨은 방에는 적이 없다
 const SCREEN_X: float = 640.0
 
@@ -30,6 +31,8 @@ var _rows: PackedStringArray = PackedStringArray()
 func _ready() -> void:
 	GameState.persist_blocked = true   # 하니스 의무 플래그(실사용자 저장 보호)
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# 코어가 뚫리면 게임이 사망 장면으로 바꾼다. 이 노드가 현재 장면이면 함께 지워져 측정이 끝나지 않으므로 미리 떼어 둔다.
+	get_tree().current_scene = null
 	_run.call_deferred()
 
 func _run() -> void:
@@ -60,14 +63,18 @@ func _run() -> void:
 					if k % sn == si:
 						await _play(route, rid, seg, st, sd)
 					k += 1
-	var path: String = OS.get_environment("FUN_OUT")
-	if path != "":
-		var fa: FileAccess = FileAccess.open(path, FileAccess.WRITE)
-		if fa != null:
-			fa.store_string("\n".join(_rows))
-			fa.close()
 	print("[FUN] DONE")
 	get_tree().quit()
+
+# 방 하나가 끝날 때마다 바로 적는다. 중간에 멈춰도 어디까지 갔는지 보인다.
+func _save() -> void:
+	var path: String = OS.get_environment("FUN_OUT")
+	if path == "":
+		return
+	var fa: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if fa != null:
+		fa.store_string("\n".join(_rows))
+		fa.close()
 
 func _stage_index_for(route: Dictionary) -> int:
 	for s in 15:
@@ -105,16 +112,25 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	var empty: int = 0       # 화면이 비어 있던 가장 긴 시간(프레임)
 	var empty_now: int = 0
 	var done: String = "TIME"
+	var t0: int = Time.get_ticks_msec()
 	while frames < int(LIMIT_S * 60.0):
 		await get_tree().physics_frame
 		frames += 1
 		if not is_instance_valid(stage) or not stage.is_inside_tree():
 			done = "GONE"
 			break
+		if get_tree().current_scene != null:
+			done = "LOST"
+			break
 		GameState.player_xp = 0
 		if GameState.player_hp < HP_POOL:
 			dmg += HP_POOL - GameState.player_hp
 			GameState.player_hp = HP_POOL
+		if frames % 60 == 0 and Time.get_ticks_msec() - t0 > WALL_LIMIT_MS:
+			done = "SLOW"
+			print("[FUN] SLOW %s:%d %s, 적 %d, 적탄 %d, 노드 %d" % [rid, seg, style,
+				get_tree().get_node_count_in_group("enemy"), get_tree().get_node_count_in_group("enemy_bullet"), get_tree().get_node_count()])
+			break
 		var p: Node2D = get_tree().get_first_node_in_group("player") as Node2D
 		if p == null:
 			continue
@@ -151,6 +167,7 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	var row: String = "%s:%d,%d,%s,%d,%s,%.1f,%d,%d,%d,%d,%d,%.1f" % [rid, seg, act + 1, style, sd, done, frames / 60.0, dmg,
 		GameState.kills_total - kills0, total, roundi(100.0 * near / maxi(frames, 1)), roundi(100.0 * threat / maxi(frames, 1)), empty / 60.0]
 	_rows.append(row)
+	_save()
 	print("[FUN] ", row)
 	GameState.bot_headless = false
 	get_tree().paused = false
@@ -158,5 +175,7 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	GameState.restrict_combat_input = false
 	if is_instance_valid(stage):
 		stage.queue_free()
+	if get_tree().current_scene != null:
+		get_tree().unload_current_scene()
 	await get_tree().process_frame
 	await get_tree().process_frame
