@@ -14,7 +14,7 @@ const JOBS: Array = [
 	"title", "title_continue", "title_mode", "title_mode_story", "title_tutor", "title_tutor_story", "title_confirm", "title_patch",
 	"routemap_first", "routemap", "routemap_s2", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
 	"routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3", "briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all",
-	"skilltree", "skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "death", "death_over", "death_boss", "death_many", "death_story", "ending", "credits", "tutorial", "core_tunnel",
+	"skilltree", "skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "death", "death_over", "death_boss", "death_many", "death_story", "ending", "ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo", "ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice", "credits", "tutorial", "core_tunnel",
 	"core_tunnel_deep", "bestiary", "lock_cutscene", "pause", "clear_banner", "combat", "explosion",
 	"hud_skills", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival",
 ]
@@ -454,13 +454,35 @@ func _job(id: String) -> void:
 			get_tree().paused = false
 			Engine.time_scale = 1.0
 			await _clean(host)
-		"ending":
+		"ending", "ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo", "ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice":
 			_fresh(14)
-			GameState.disposal_choice = "extract"
+			var bits: PackedStringArray = id.split("_")
+			GameState.disposal_choice = bits[1] if bits.size() == 3 else "extract"
+			GameState.truth_seen = id == "ending_truth"
+			GameState.rec_count = 12
+			GameState.followed_count = 11 if id.ends_with("_hi") or id == "ending_truth" else 3
+			GameState.debug_preview_run = true
+			if id == "ending_truth":
+				for l in SkillTreeData.LINES:
+					GameState.skills[str((l as Dictionary).get("id", ""))] = 3
 			var n := _scene("res://scenes/ending.tscn")
-			await _frames(180)
-			await _save(id)
+			await _frames(90)
+			if id == "ending_choice":
+				var last: Dictionary = (n.get("lines") as Array)[0]
+				last["choice"] = true
+				n.set("revealed", 99)
+				await _frames(40)
+			elif id != "ending":
+				await _save(id)
+				n.call("_on_sequence_done")
+				await _frames(70)
+				await _save(id + "_done")
+			if id == "ending" or id == "ending_choice":
+				await _save(id)
 			await _clean(n)
+			GameState.debug_preview_run = false
+			GameState.truth_seen = false
+			GameState.disposal_choice = ""
 		"credits":
 			_fresh(0)
 			var n := _scene("res://scenes/credits.tscn")

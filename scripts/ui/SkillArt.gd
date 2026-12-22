@@ -12,6 +12,9 @@ const POSES: Dictionary = {
 	"stand": {"head": [2, -92], "neck": [0, -81], "hip": [0, -47], "hands": [[9, -66, 12, -50], [-8, -66, -9, -50]], "feet": [[5, -24, 8, 0], [-6, -24, -8, 0]], "gun": [12, -52, 17, -38]},
 	"glide": {"head": [10, -88], "neck": [6, -78], "hip": [-6, -50], "hands": [[-8, -88, -25, -96], [22, -86, 38, -92]], "feet": [[-10, -30, -30, -18], [-20, -34, -40, -29]], "gun": []},
 	"dash": {"head": [30, -73], "neck": [21, -65], "hip": [-6, -45], "hands": [[8, -55, -9, -57], [14, -50, 1, -45]], "feet": [[16, -33, 7, -10], [-24, -36, -47, -31]], "gun": []},
+	"walk": {"head": [6, -91], "neck": [2, -80], "hip": [-1, -47], "hands": [[10, -64, 20, -52], [-9, -64, -16, -50]], "feet": [[11, -25, 20, 0], [-9, -25, -21, -2]], "gun": []},
+	"carry": {"head": [5, -91], "neck": [1, -80], "hip": [-1, -47], "hands": [[12, -64, 27, -61], [-8, -64, -13, -49]], "feet": [[10, -25, 18, 0], [-9, -25, -20, -2]], "gun": []},
+	"sit": {"head": [3, -80], "neck": [-3, -70], "hip": [-7, -36], "hands": [[7, -53, 15, -43], [1, -52, 11, -41]], "feet": [[21, -37, 24, 0], [18, -35, 15, 0]], "gun": []},
 	"kneel": {"head": [13, -65], "neck": [7, -55], "hip": [-5, -27], "hands": [[19, -38, 25, -3], [1, -38, 13, -28]], "feet": [[15, -26, 14, 0], [-9, -3, -31, -2]], "gun": []},
 }
 
@@ -125,11 +128,11 @@ static func draw(p: MeshPainter, id: String, family: String, w: float, h: float)
 # ── 인물 ──────────────────────────────────────────────────
 
 # rim 은 등에서 받는 빛의 색. body 를 주면 몸 색을 바꾼다(잔상).
-static func figure(p: MeshPainter, pose: String, at: Vector2, s: float, rim: Color, body: Color = Color(0.020, 0.026, 0.036)) -> void:
+static func figure(p: MeshPainter, pose: String, at: Vector2, s: float, rim: Color, body: Color = Color(0.020, 0.026, 0.036), flip: bool = false, visor: Color = Color(0.42, 0.90, 1.0)) -> void:
 	var d: Dictionary = POSES[pose]
 	if body.a > 0.9:
 		p.glow(at + Vector2(0.0, 1.0), 30.0 * s, 4.0 * s, Color(0, 0, 0, 0.75), 1.2)
-	p.push(at, Vector2(s, s))
+	p.push(at, Vector2(-s if flip else s, s))
 	for pass_k in 2:
 		var col: Color = rim if pass_k == 0 else body
 		var o: Vector2 = Vector2(1.5, -1.3) if pass_k == 0 else Vector2.ZERO
@@ -150,8 +153,8 @@ static func figure(p: MeshPainter, pose: String, at: Vector2, s: float, rim: Col
 		if (d["gun"] as Array).size() == 4:
 			_limb(p, _v(d["gun"], 0) + o, _v(d["gun"], 2) + o, 4.6, 4.0, col)
 		p.disc(_v(d["head"], 0) + o, 9.4, col)
-	if body.a > 0.9:
-		p.disc(_v(d["head"], 0) + Vector2(6.4, 0.6), 2.3, Color(0.42, 0.90, 1.0))
+	if body.a > 0.9 and visor.a > 0.0:
+		p.disc(_v(d["head"], 0) + Vector2(6.4, 0.6), 2.3, visor)
 	p.pop()
 
 static func _v(a: Array, i: int) -> Vector2:
