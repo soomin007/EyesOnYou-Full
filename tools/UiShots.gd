@@ -14,7 +14,7 @@ const JOBS: Array = [
 	"title", "title_continue", "title_mode", "title_mode_story", "title_tutor", "title_tutor_story", "title_confirm", "title_patch",
 	"routemap_first", "routemap", "routemap_s2", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
 	"routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3", "briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all",
-	"skilltree", "skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "death", "death_over", "death_boss", "death_many", "death_story", "ending", "ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo", "ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice", "credits", "credits_late", "credits_menu", "credits_log", "credits_over", "tutorial", "core_tunnel",
+	"skilltree", "skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "death", "death_over", "death_boss", "death_many", "death_story", "ending", "ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo", "ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice", "credits", "credits_late", "credits_menu", "credits_log", "credits_over", "reentry", "reentry_last", "reentry_few", "tutorial", "core_tunnel",
 	"core_tunnel_deep", "bestiary", "lock_cutscene", "pause", "clear_banner", "combat", "explosion",
 	"hud_skills", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival",
 ]
@@ -516,6 +516,25 @@ func _job(id: String) -> void:
 			GameState.observer_stinger_seen = seen0
 			GameState.playthrough_count = runs0
 			GameState.disposal_choice = ""
+		"reentry", "reentry_last", "reentry_few":
+			_fake_saves(id == "reentry", [0, 1, 2, 3, 4] if id != "reentry_few" else [0, 1])
+			var seen1: Array = GameState.endings_seen.duplicate()
+			var t: Node = await _title("", 20)
+			var ov: CanvasLayer = ReentryOverlay.show(t)
+			await _frames(30)
+			if id == "reentry_last":
+				for b in ov.find_children("*", "Button", true, false):
+					if int((b as Button).get_meta("act", -1)) == 4:
+						(b as Button).grab_focus()
+			elif id == "reentry_few":
+				for b in ov.find_children("*", "Button", true, false):
+					if int((b as Button).get_meta("act", -1)) == 1:
+						(b as Button).grab_focus()
+			await _frames(40)
+			await _save(id)
+			GameState.endings_seen.assign(seen1)
+			await _clean(t)
+			_fake_saves(false, [])
 		"tutorial":
 			_fresh(0)
 			var n := _scene("res://scenes/tutorial.tscn")

@@ -75,9 +75,13 @@ func _draw() -> void:
 			draw_line(c + Vector2(-d, -d), c + Vector2(d, d), col, maxf(2.0, r * 0.24), true)
 			draw_line(c + Vector2(-d, d), c + Vector2(d, -d), col, maxf(2.0, r * 0.24), true)
 		"lock":
-			draw_rect(Rect2(c.x - r * 0.58, c.y - r * 0.06, r * 1.16, r * 0.92), col)
-			draw_arc(c + Vector2(0.0, -r * 0.10), r * 0.40, PI, TAU, 16, col, maxf(1.6, r * 0.22), true)
-			draw_circle(c + Vector2(0.0, r * 0.34), r * 0.16, Color(0, 0, 0, 0.55), true, -1.0, true)
+			# 고리의 다리가 몸통 위로 곧게 올라와야 작은 크기에서도 자물쇠로 읽힌다
+			draw_rect(Rect2(c.x - r * 0.66, c.y - r * 0.04, r * 1.32, r * 0.92), col)
+			var bow := PackedVector2Array([c + Vector2(-r * 0.40, 0.0)])
+			for k in 13:
+				bow.append(c + Vector2(0.0, -r * 0.46) + Vector2.from_angle(PI + PI * float(k) / 12.0) * r * 0.40)
+			bow.append(c + Vector2(r * 0.40, 0.0))
+			draw_polyline(bow, col, maxf(1.5, r * 0.20), true)
 		"exit":
 			# 열린 문틀과 밖으로 나가는 화살표
 			var t2: float = maxf(1.6, r * 0.20)
