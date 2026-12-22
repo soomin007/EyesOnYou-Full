@@ -114,6 +114,17 @@ static func break_paren(body: String, size: int, width: float) -> String:
 		return body
 	return body.substr(0, cut) + "\n" + body.substr(cut + 1)
 
+# 폭을 넘치는 줄은 문장이 끝나는 곳에서 나눈다. 끝 낱말 하나만 다음 줄로 떨어지지 않는다.
+static func break_sentence(body: String, size: int, width: float) -> String:
+	var f: Font = font(0)
+	var out: PackedStringArray = PackedStringArray()
+	for line in body.split("\n"):
+		if f.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width:
+			out.append(line)
+			continue
+		out.append(line.replace(". ", ".\n").replace("? ", "?\n").replace("! ", "!\n"))
+	return "\n".join(out)
+
 # 한 줄 글. 글 속의 화살표와 별 글자는 도형으로 바꿔 끼운다.
 const SIGNS: Dictionary = {"←": "left", "→": "right", "↑": "up", "↓": "down", "★": "star"}
 

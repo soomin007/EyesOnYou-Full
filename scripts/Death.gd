@@ -1,63 +1,194 @@
 extends Control
 
-@onready var title_label: Label = $Center/V/Title
-@onready var speaker_label: Label = $Center/V/Speaker
-@onready var text_label: Label = $Center/V/Text
-@onready var hint_label: Label = $Center/V/Hint
-@onready var stats_label: Label = $Center/V/Stats
+# 사망 화면. 플레이 중에는 멈춘 화면 위에 얹히고(overlay_mode), 그 밖에는 그 막의 빈 장소가 뒤에 깔린다.
+# 어둠이 쓰러진 요원 둘레로 좁혀 들고, 글은 요원이 없는 쪽 기둥에 앉는다.
 
 const TYPE_INTERVAL: float = 0.05
+const COLUMN: float = 460.0              # 글 기둥의 폭
 
-var full_text: String = ""
+var full_text: String = ""               # VEIL 이 하는 말. 한 글자씩 드러난다
+var resume_text: String = ""             # 어디서 다시 시작하는지. 말이 끝나면 판으로 뜬다
 var revealed: int = 0
 var t: float = 0.0
 var done: bool = false
-# 진입 직후 1초 입력 lockout · 사망 직전 점프 연타가 다음 화면을 자동 advance하는 사고 방지.
+# 진입 직후 1초 입력 lockout, 사망 직전 점프 연타가 다음 화면을 자동 advance하는 사고 방지.
 var input_lockout_t: float = GameState.INPUT_LOCKOUT_DURATION
-# 오버레이 모드(2026-09-03 · 사망 한 박자 확장) · Stage가 pause로 얼린 죽은 플레이 화면 위에
-# 이 씬을 얹는다(Stage._open_death_overlay가 add_child 전에 켠다). 배경을 반투명으로 낮춰
-# 정지 장면이 비쳐 보이고, pause는 유지하다가 씬을 떠나는 순간 해제한다.
+# 오버레이 모드(2026-09-03, 사망 한 박자 확장). Stage가 pause로 얼린 죽은 플레이 화면 위에
+# 이 씬을 얹는다(Stage._open_death_overlay가 add_child 전에 켠다). 뒤가 비쳐 보이고,
+# pause는 유지하다가 씬을 떠나는 순간 해제한다.
 var overlay_mode: bool = false
 
+var _page: Control = null
+var _text: Label = null
+var _tail: Control = null                # 말이 끝난 뒤에 드러나는 줄들
+var _hint: UiHint = null
+var _title_btn: Control = null           # 폰에서만 있다
+
 func _ready() -> void:
-	if overlay_mode:
-		# 죽은 장면이 비치는 딤 · 불투명 배경을 낮추고 짧게 차오른다(하드 컷 방지).
-		var bg: ColorRect = $BG
-		var c: Color = bg.color
-		bg.color = Color(c.r, c.g, c.b, 0.0)
-		var tw := bg.create_tween()
-		tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-		tw.tween_property(bg, "color:a", 0.62, 0.3)
-	else:
+	if not overlay_mode:
 		# 안전망: 이전 scene에서 paused가 carry되어 Death가 freeze되는 패턴 차단.
 		get_tree().paused = false
-	title_label.text = "MISSION FAILED"
-	speaker_label.text = "VEIL"
+		var scene := ActScene.new(GameState.act_for_stage(GameState.current_stage), false)
+		add_child(scene)
+		var veil := ColorRect.new()
+		veil.color = Color(UiKit.INK.r, UiKit.INK.g, UiKit.INK.b, 0.38)
+		veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(veil)
 	full_text = VeilDialogue.get_death_briefing(GameState.death_count, GameState.followed_veil_last_choice)
-	# 첫 사망에만 다회차 hint · 너무 적극적이지 않게, VEIL 톤으로 슬쩍.
+	# 첫 사망에만 다회차 hint, 너무 적극적이지 않게, VEIL 톤으로 슬쩍.
 	if GameState.death_count == 1:
-		# 어투 밴드 스윕(2026-08-21): 첫 사망 = 사실상 cold 밴드 · 중립 보고체.
-		full_text += "\n\n...요원, 다른 결말도 있을지 모릅니다."
-	# 재개 지점 고지(2026-08-23 통일) · 사망 = 그 막 첫 스테이지부터. 어디서 다시 서는지는
-	# 반드시 화면에 명시(시스템 브래킷 문법). register_death가 이미 후퇴를 마친 뒤라
-	# current_stage = 재개 지점이다. 보스전은 도달한 단계부터(final_boss_rework §9.4 · 2026-09-04).
+		# 어투 밴드 스윕(2026-08-21): 첫 사망 = 사실상 cold 밴드, 중립 보고체.
+		full_text += "\n...요원, 다른 결말도 있을지 모릅니다."
+	# 재개 지점 고지(2026-08-23 통일), 사망 = 그 막 첫 스테이지부터. 어디서 다시 서는지는
+	# 반드시 화면에 명시. register_death가 이미 후퇴를 마친 뒤라
+	# current_stage = 재개 지점이다. 보스전은 도달한 단계부터(final_boss_rework §9.4, 2026-09-04).
 	if not GameState.story_mode and not GameState.playground_active:
 		if GameState.death_restart_in_place:
-			full_text += "\n\n" + _boss_resume_line()
+			resume_text = _boss_resume_line()
 		else:
-			full_text += "\n\n[ 막 %d 첫 구역에서 재개 ]" \
-				% (GameState.act_for_stage(GameState.current_stage) + 1)
-	stats_label.text = "사망 횟수  %d  /  도달 스테이지  %d" % [GameState.death_count, GameState.current_stage + 1]
-	text_label.text = ""
-	hint_label.text = ""
-	# BGM 그대로 두되 살짝 먹먹하게 · 트랙 전환 없이 -12dB ducking.
+			resume_text = "막 %d 첫 구역에서 재개" % (GameState.act_for_stage(GameState.current_stage) + 1)
+	# BGM 그대로 두되 살짝 먹먹하게, 트랙 전환 없이 -12dB ducking.
 	# 재시도 시 stage._ready에서 set_ducked(false)로 복원.
 	BgmPlayer.set_ducked(true)
+	_layout()
+	get_viewport().size_changed.connect(_layout)
+	_page.modulate.a = 0.0
+	var tw := _page.create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_property(_page, "modulate:a", 1.0, 0.3)
 	GameState.input_kind_changed.connect(_on_input_kind_changed)
 
+func _layout() -> void:
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	if view.x < 8.0:
+		return
+	if _page != null:
+		remove_child(_page)
+		_page.queue_free()
+	_page = Control.new()
+	_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_page)
+	var tight: bool = view.y < 600.0
+	var m: float = 64.0 if not tight else 30.0
+	var wide: float = COLUMN if not tight else 400.0
+
+	var body: Vector2 = _fallen_at(view)
+	var right: bool = overlay_mode and body.x < m + wide + 90.0
+	var x: float = view.x - m - wide if right else m
+	_draw_shade(view, body, right, m + wide)
+
+	var v: VBoxContainer = UiKit.column(UiKit.S5 if not tight else 14)
+	v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	v.offset_left = x
+	v.offset_top = -(56.0 if not tight else 22.0)
+	v.offset_bottom = v.offset_top
+	_page.add_child(v)
+	v.add_child(UiKit.label("MISSION FAILED", UiKit.DISPLAY, UiKit.DANGER, 1))
+	var say: HBoxContainer = UiKit.row(UiKit.S4)
+	v.add_child(say)
+	var face: TextureRect = UiKit.face("veil", 76.0 if not tight else 60.0)
+	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	say.add_child(face)
+	var talk: VBoxContainer = UiKit.column(UiKit.S1)
+	say.add_child(talk)
+	talk.add_child(UiKit.label("VEIL", UiKit.read_size(tight), UiKit.VEIL, 1))
+	var fs: int = UiKit.HEAD if not tight else UiKit.BODY
+	# 다 드러났을 때의 높이를 먼저 잡아 두어 글자가 늘어도 위의 줄이 밀리지 않는다.
+	var room: float = wide - face.custom_minimum_size.x - UiKit.S4
+	_text = UiKit.para(UiKit.break_sentence(full_text, fs, room), fs, UiKit.TEXT, room)
+	_text.add_theme_constant_override("line_spacing", 6)
+	talk.add_child(_text)
+	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+
+	# 말이 끝나면 드러나는 줄. 자리는 처음부터 잡아 둔다.
+	var tail: VBoxContainer = UiKit.column(UiKit.S4 if not tight else UiKit.S3)
+	v.add_child(tail)
+	_tail = tail
+	if resume_text != "":
+		var box: PanelContainer = UiKit.panel(16.0, 7.0, 1.0)
+		box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		box.add_child(UiKit.label(resume_text, UiKit.BODY, UiKit.TEXT, 1))
+		tail.add_child(box)
+	var facts: HBoxContainer = UiKit.row(UiKit.S5)
+	for e in ["사망 횟수  %d" % GameState.death_count, "도달 스테이지  %d" % (GameState.current_stage + 1)]:
+		facts.add_child(UiKit.label(str(e), UiKit.read_size(tight), UiKit.SOFT))
+	tail.add_child(facts)
+	_title_btn = null
+	_hint = null
+	if OrientationGuard.is_touch_device():
+		# 폰에는 키가 없다. 어디를 눌러도 다시 시도하고, 타이틀로 가는 단추만 따로 둔다.
+		var two: HBoxContainer = UiKit.row(UiKit.S3)
+		var again: Button = UiKit.button("다시 시도", UiKit.STRONG, UiKit.BODY, 180.0)
+		var home: Button = UiKit.button("타이틀", UiKit.NORMAL, UiKit.BODY, 130.0)
+		for b in [again, home]:
+			(b as Button).focus_mode = Control.FOCUS_NONE
+			two.add_child(b)
+		tail.add_child(two)
+		_title_btn = home
+	else:
+		_hint = UiHint.of(_done_hint(), 0.0, UiKit.BODY)
+		_hint.custom_minimum_size.x = wide
+		tail.add_child(_hint)
+	_show_text()
+	_tail.modulate.a = 1.0 if done else 0.0
+
+# 쓰러진 요원이 화면 어디에 있는지. 오버레이가 아니면 그림의 볼거리가 있는 오른쪽을 돌려준다.
+func _fallen_at(view: Vector2) -> Vector2:
+	if overlay_mode:
+		var pl: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+		if pl != null:
+			var at: Vector2 = pl.get_global_transform_with_canvas().origin
+			return Vector2(clampf(at.x, 0.0, view.x), clampf(at.y, 0.0, view.y))
+	return Vector2(view.x * 0.76, view.y * 0.5)
+
+# 요원 둘레만 남기고 어두워진다. 글 기둥 쪽은 한 번 더 누른다.
+func _draw_shade(view: Vector2, at: Vector2, right: bool, reach: float) -> void:
+	var p := MeshPainter.new()
+	var k: Color = UiKit.INK
+	if overlay_mode:
+		var s: float = view.y / 720.0
+		var radii: Array = [[120.0, 0.0], [210.0, 0.34], [330.0, 0.74], [560.0, 0.90], [1700.0, 0.93]]
+		for i in radii.size() - 1:
+			var r0: float = float(radii[i][0]) * s
+			var r1: float = float(radii[i + 1][0]) * s
+			var c0: Color = Color(k.r, k.g, k.b, float(radii[i][1]))
+			var c1: Color = Color(k.r, k.g, k.b, float(radii[i + 1][1]))
+			for j in 56:
+				var a: Vector2 = Vector2.from_angle(TAU * float(j) / 56.0)
+				var b: Vector2 = Vector2.from_angle(TAU * float(j + 1) / 56.0)
+				p.quad(at + a * r0, at + b * r0, at + b * r1, at + a * r1, c0, c0, c1, c1)
+		# 발밑의 땅과 그 아래 조작 안내는 덮는다.
+		var under: Color = Color(k.r, k.g, k.b, 0.94)
+		p.rect_v(0.0, at.y + 40.0 * s, view.x, 56.0 * s, Color(k.r, k.g, k.b, 0.0), under)
+		p.rect(0.0, at.y + 96.0 * s, view.x, view.y, under)
+	var full: Color = Color(k.r, k.g, k.b, 0.88)
+	var none: Color = Color(k.r, k.g, k.b, 0.0)
+	if right:
+		p.rect(view.x - reach, 0.0, reach, view.y, full)
+		p.rect_h(view.x - reach - 240.0, 0.0, 240.0, view.y, none, full)
+	else:
+		p.rect(0.0, 0.0, reach, view.y, full)
+		p.rect_h(reach, 0.0, 240.0, view.y, full, none)
+	p.commit(_page, 0, "Shade")
+
+func _show_text() -> void:
+	if _text != null:
+		# 낱말이 쪼개지지 않게 끼워 넣은 이음 글자까지 함께 센다.
+		_text.visible_characters = -1 if done else TextUtil.keep_all(full_text.substr(0, revealed)).length()
+
+func _finish_text() -> void:
+	revealed = full_text.length()
+	done = true
+	_show_text()
+	var tw := _tail.create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_property(_tail, "modulate:a", 1.0, 0.2)
+
 func _on_input_kind_changed(_kind: String) -> void:
-	if done:
-		hint_label.text = _done_hint()
+	if _hint != null:
+		_hint.text = _done_hint()
 
 func _done_hint() -> String:
 	return GameState.hint(
@@ -74,55 +205,54 @@ func _process(delta: float) -> void:
 		t = 0.0
 		revealed += 1
 		if revealed >= full_text.length():
-			revealed = full_text.length()
-			done = true
-			hint_label.text = _done_hint()
-		text_label.text = full_text.substr(0, revealed)
+			_finish_text()
+		else:
+			_show_text()
 
 # 모바일: 화면 탭이 UI Control에 먹히기 전에 받으려 _unhandled_input 대신 _input을 쓴다.
-# 소비한 입력은 반드시 set_input_as_handled(2026-09-11 · "사망 화면에서 ESC로 나가면 타이틀 메뉴가 안 눌린다").
+# 소비한 입력은 반드시 set_input_as_handled(2026-09-11, "사망 화면에서 ESC로 나가면 타이틀 메뉴가 안 눌린다").
 # 오버레이 모드에선 밑에 Stage가 살아 있다. ESC = ui_cancel이면서 pause 액션이기도 해서, 여기서 pause를 풀자마자
 # 같은 이벤트가 Stage._unhandled_input(can_process가 방금 true가 됨)에 닿아 일시정지 메뉴를 열었다 = 트리가 다시
 # pause된 채 타이틀이 로드 → 포커스만 움직이고 아무것도 안 눌리는 메뉴(known_issues 2026-09-11).
 func _input(event: InputEvent) -> void:
 	if input_lockout_t > 0.0:
 		return
-	if event.is_action_pressed("ui_cancel"):
+	var tap: bool = OrientationGuard.is_tap(event)
+	# 폰의 타이틀 단추도 여기서 가려낸다. 탭은 버튼까지 내려가지 않는다.
+	var home: bool = tap and done and _title_btn != null and _title_btn.get_global_rect().has_point((event as InputEventScreenTouch).position)
+	if home or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		GameState.reset()
-		get_tree().paused = false   # 오버레이 모드의 pause 해제(비오버레이에선 이미 false · 무해)
+		get_tree().paused = false   # 오버레이 모드의 pause 해제(비오버레이에선 이미 false, 무해)
 		get_tree().change_scene_to_file.call_deferred(SceneRouter.TITLE)
 		return
-	if event.is_action_pressed("ui_skip") or event.is_action_pressed("jump") or OrientationGuard.is_tap(event):
+	if event.is_action_pressed("ui_skip") or event.is_action_pressed("jump") or tap:
 		get_viewport().set_input_as_handled()
 		if not done:
-			revealed = full_text.length()
-			text_label.text = full_text
-			done = true
-			hint_label.text = _done_hint()
+			_finish_text()
 			return
 		_restart_stage()
 
 func _restart_stage() -> void:
-	get_tree().paused = false   # 오버레이 모드의 pause 해제 · 전환될 새 씬이 얼어 있으면 안 된다
+	get_tree().paused = false   # 오버레이 모드의 pause 해제, 전환될 새 씬이 얼어 있으면 안 된다
 	GameState.player_hp = GameState.effective_max_hp()
-	# 스토리 모드·연습장 = 그 스테이지 재시작(쉬운 모드 문법 유지).
+	# 스토리 모드, 연습장 = 그 스테이지 재시작(쉬운 모드 문법 유지).
 	if GameState.story_mode or GameState.playground_active:
 		get_tree().change_scene_to_file.call_deferred(SceneRouter.STAGE)
 		return
-	# 보스전 사망 = 같은 자리, 도달한 페이즈부터(§9.4 · 2026-09-04 · 14-1 rival_phase_reached /
+	# 보스전 사망 = 같은 자리, 도달한 페이즈부터(§9.4, 2026-09-04, 14-1 rival_phase_reached /
 	# SENTINEL boss_phase_reached는 그대로 둔다. 구 규칙 "14-1 P1 리셋"(08-15) 폐지).
 	# 판정은 register_death가 "죽은 맵" 기준으로 세운 플래그만 본다. current_route_id로 보면 막
 	# 되감기 뒤 직전 맵이 lab인 막4 사망이 보스전으로 오인된다(2026-08-29 실사고).
 	if GameState.death_restart_in_place:
 		get_tree().change_scene_to_file.call_deferred(SceneRouter.STAGE)
 		return
-	# 본편 사망 = 막 첫 스테이지(2026-08-23 통일). current_stage 후퇴·저장은 register_death가
+	# 본편 사망 = 막 첫 스테이지(2026-08-23 통일). current_stage 후퇴, 저장은 register_death가
 	# 이미 마쳤고, 여기선 브리핑으로 보낸다(막 첫 구역의 루트 재선택부터).
 	get_tree().change_scene_to_file.call_deferred(SceneRouter.BRIEFING)
 
-# 보스전 재개 지점 문구 · 도달한 단계 번호를 그대로 적는다(14-1 = 지휘/빙의/눈 · SENTINEL = 1/2/3페이즈).
-# SENTINEL 4 = 위장 자폭 뒤 재점화 구간(sentinel_v2 §9.14-11) · 번호 대신 말로. "재점화"는 대사에 없는 설계 용어라
+# 보스전 재개 지점 문구, 도달한 단계 번호를 그대로 적는다(14-1 = 지휘/빙의/눈, SENTINEL = 1/2/3페이즈).
+# SENTINEL 4 = 위장 자폭 뒤 재점화 구간(sentinel_v2 §9.14-11), 번호 대신 말로. "재점화"는 대사에 없는 설계 용어라
 # 패치 노트 5항과 같은 "위장 자폭 뒤"로 부른다(무맥락 검수 2차).
 func _boss_resume_line() -> String:
 	var ph: int = 1
@@ -131,7 +261,7 @@ func _boss_resume_line() -> String:
 	elif GameState.current_route_id == "route_lab":
 		ph = maxi(1, GameState.boss_phase_reached)
 		if ph >= 4:
-			return "[ 보스전 · 위장 자폭 뒤부터 재개 ]"
+			return "보스전, 위장 자폭 뒤부터 재개"
 	if ph <= 1:
-		return "[ 보스전 처음부터 재개 ]"
-	return "[ 보스전 %d단계부터 재개 ]" % ph
+		return "보스전 처음부터 재개"
+	return "보스전 %d단계부터 재개" % ph

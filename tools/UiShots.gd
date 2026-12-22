@@ -14,7 +14,7 @@ const JOBS: Array = [
 	"title", "title_continue", "title_mode", "title_mode_story", "title_tutor", "title_tutor_story", "title_confirm", "title_patch",
 	"routemap_first", "routemap", "routemap_s2", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
 	"routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3", "briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all",
-	"skilltree", "skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "death", "ending", "credits", "tutorial", "core_tunnel",
+	"skilltree", "skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "death", "death_over", "death_boss", "death_many", "death_story", "ending", "credits", "tutorial", "core_tunnel",
 	"core_tunnel_deep", "bestiary", "lock_cutscene", "pause", "clear_banner", "combat", "explosion",
 	"hud_skills", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival",
 ]
@@ -400,13 +400,60 @@ func _job(id: String) -> void:
 				await _frames(6)
 			await _save(id)
 			await _clean(n)
-		"death":
+		"death", "death_boss", "death_many", "death_story":
 			_fresh(3)
 			GameState.death_count = 1
+			match id:
+				"death_boss":
+					_fresh(8)
+					GameState.death_count = 4
+					GameState.current_route_id = "route_lab"
+					GameState.boss_phase_reached = 4
+					GameState.death_restart_in_place = true
+				"death_many":
+					_fresh(12)
+					GameState.death_count = 27
+				"death_story":
+					_fresh(6)
+					GameState.death_count = 2
+					GameState.story_mode = true
+			seed(SEED)
 			var n := _scene("res://scenes/death.tscn")
-			await _frames(260)
+			if id != "death":
+				await _frames(20)
+				n.call("_finish_text")
+				await _frames(40)
+			else:
+				await _frames(260)
 			await _save(id)
 			await _clean(n)
+			GameState.death_restart_in_place = false
+			GameState.story_mode = false
+		"death_over":
+			# 플레이 중의 진짜 사망. 한 박자 느려진 뒤 멈춘 화면 위에 스스로 얹힌다.
+			_fresh(1)
+			var host := _stage_bare()
+			await _frames(40)
+			var pl: Node = get_tree().get_first_node_in_group("player")
+			GameState.player_hp = 1
+			pl.set("invuln", 0.0)
+			pl.call("take_hit", 1)
+			var over: Node = null
+			for k in 400:
+				await _frames(1)
+				for d in host.find_children("*", "Control", true, false):
+					if d.get("overlay_mode") == true:
+						over = d
+				if over != null:
+					break
+			if over != null:
+				await _frames(10)
+				over.call("_finish_text")
+				await _frames(40)
+			await _save(id)
+			get_tree().paused = false
+			Engine.time_scale = 1.0
+			await _clean(host)
 		"ending":
 			_fresh(14)
 			GameState.disposal_choice = "extract"
