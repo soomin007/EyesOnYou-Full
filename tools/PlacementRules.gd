@@ -27,6 +27,9 @@ const CROWD_WINDOW: float = 900.0
 const CROWD_MAX: int = 5
 const GRENADIER_GAP: float = 700.0
 const START_APART: float = 60.0   # 출발점과 기믹 사이. 요원 몸의 반폭 14에 한 걸음을 더했다
+# 바닥에 선 요원의 탄은 34~28px, 순찰병의 탄은 21~15px 높이로 난다. 발판의 두께가 요원의 탄만 가리는 높이가 있다.
+const SHOT_HIGH: float = 34.0
+const SHOT_LOW: float = 21.0
 
 static func check(rid: String, act: int, layout: Dictionary) -> Array:
 	var bad: Array = []
@@ -52,6 +55,7 @@ static func check(rid: String, act: int, layout: Dictionary) -> Array:
 		bad.append_array(_check_start(layout, u))
 		bad.append_array(_check_goal(layout, u))
 	bad.append_array(_check_start_ground(layout))
+	bad.append_array(_check_low_platforms(layout))
 	bad.append_array(_check_kinds(rid, act, standing))
 	bad.append_array(_check_crowd(layout, standing))
 	bad.append_array(_check_gate(layout, standing))
@@ -111,6 +115,17 @@ static func _surfaces(layout: Dictionary) -> Array:
 		var hhw: float = float(d3.get("w", 50.0)) * 0.5
 		out.append({"top": gy - float(d3.get("h", 100.0)), "left": hx - hhw, "right": hx + hhw, "bottom": gy, "what": "잔해"})
 	return out
+
+# 바닥 위의 낮은 발판이 요원의 탄만 막고 적의 탄은 밑으로 보내면, 서로 마주 보고 쏘는데 한쪽만 맞는다.
+static func _check_low_platforms(layout: Dictionary) -> Array:
+	var bad: Array = []
+	var gy: float = ground_y(layout)
+	for p in layout.get("platforms", []):
+		var c: Vector2 = (p as Dictionary).get("pos", Vector2.ZERO)
+		var gap: float = gy - (c.y + 12.0)   # 바닥과 발판 밑면 사이
+		if gap < SHOT_HIGH and gap > SHOT_LOW:
+			bad.append("발판(%d,%d)이 요원의 탄만 막고 적의 탄은 지나 보낸다. %dpx 올린다" % [int(c.x), int(c.y), int(ceil(SHOT_HIGH - gap))])
+	return bad
 
 static func _check_spot(layout: Dictionary, u: Dictionary) -> Array:
 	var at: Vector2 = u["at"]

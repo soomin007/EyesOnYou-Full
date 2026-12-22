@@ -10,6 +10,7 @@ extends Node
 # 환경 변수: FUN_OUT, FUN_ONLY, FUN_SHARD(0/7), FUN_STYLES, FUN_SEEDS
 # FUN_FILM 에 폴더를 주면 플레이하는 동안의 화면을 일정한 간격으로 찍는다(FUN_FILM_AT=처음,끝,간격, 단위는 프레임).
 # 봇이 어떻게 싸우는지 숫자로 모자랄 때 눈으로 본다. python tools/fun_probe.py film 이 이 기능을 쓴다.
+# FUN_START=x,y 이면 요원을 그 자리에 세우고 시작한다. 봇이 못 오르는 세로 방의 위층을 볼 때 쓴다.
 # FUN_HITS=1 이면 맞을 때마다 자리와 때린 스크립트를 적는다. 피해가 튀는 방에서 무엇이 때리는지 본다(run --hits).
 
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -111,10 +112,12 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	seed(SEED + sd * 7919)
 	var stage: Node = (load(STAGE_SCENE) as PackedScene).instantiate()
 	add_child(stage)
-	if OS.get_environment("FUN_HITS") != "":
-		var who: Node = get_tree().get_first_node_in_group("player")
-		if who != null:
-			who.connect("damaged", _log_hit.bind("%s:%d %s" % [rid, seg, style]))
+	var who: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+	if who != null and OS.get_environment("FUN_HITS") != "":
+		who.connect("damaged", _log_hit.bind("%s:%d %s" % [rid, seg, style]))
+	var start: String = OS.get_environment("FUN_START")
+	if who != null and start != "":
+		who.global_position = Vector2(float(start.get_slice(",", 0)), float(start.get_slice(",", 1)))
 	var bot := BotDriver.new()
 	bot.style = style if style != "fighter" else ""
 	bot.setup(stage)
