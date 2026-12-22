@@ -22,7 +22,7 @@ static func build(c: RoomCtx) -> bool:
 		"route_warehouse:2":
 			shipping(c)
 		_:
-			return false
+			return Hauling.build(c)
 	return true
 
 static func _skin() -> TerrainSkin:
