@@ -31,18 +31,18 @@ func _ready() -> void:
 	if velocity != Vector2.ZERO:
 		rotation = velocity.angle()
 
-	# 적 톤(주황) · 플레이어 노랑과 시각적으로 구분. 로컬 +x = 진행 방향.
-	var trail := ColorRect.new()
-	trail.color = Color(1.0, 0.55, 0.30, 0.55)
-	trail.size = Vector2(16.0, 2.0)
-	trail.position = Vector2(-20.0, -1.0)  # 본체 뒤로(꼬리)
-	add_child(trail)
+	material = Fx.material()
+	# 쏘는 쪽이 자리를 정하는 순서가 제각각이라(붙이기 전, 붙인 뒤) 총구 불빛은 이번 프레임 끝에 띄운다.
+	_show_muzzle.call_deferred()
 
-	var body := ColorRect.new()
-	body.color = Color(1.0, 0.65, 0.35, 1.0)
-	body.size = Vector2(8.0, 4.0)
-	body.position = Vector2(-4.0, -2.0)
-	add_child(body)
+# 적의 탄은 붉은 껍질에 하얀 심을 넣은 둥근 알이다. 요원의 노란 꼬리탄과 색으로도 모양으로도 갈린다.
+# 로컬 +x = 진행 방향. 그림이 판정(10x5)보다 1px쯤 커서 스쳤을 때 억울하지 않다.
+func _draw() -> void:
+	Fx.shape(self, FxRecipes.K_EBOLT, Vector2(-6.0, 0.0), Vector2(22.0, 12.0), Fx.ENEMY_SHOT)
+
+func _show_muzzle() -> void:
+	if is_inside_tree() and velocity != Vector2.ZERO:
+		Fx.muzzle(get_parent(), global_position, velocity.normalized(), Color(1.0, 0.36, 0.22), 0.9)
 
 func _process(delta: float) -> void:
 	position += velocity * delta
@@ -59,4 +59,6 @@ func _on_body_entered(body: Node) -> void:
 		# 부서지는 엄폐물(DestructibleCover)은 피격마다 데미지를 받는다. 일반 벽/발판은 그냥 소멸.
 		if body.has_method("hit_by_bullet"):
 			body.hit_by_bullet()
+		if not body.is_in_group("boundary_wall"):
+			Fx.impact(get_parent(), global_position, -velocity.normalized(), Fx.Mat.METAL, Color(1.0, 0.62, 0.50), 0.85)
 		queue_free()

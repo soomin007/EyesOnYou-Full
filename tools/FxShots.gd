@@ -1,0 +1,453 @@
+extends Node
+
+# 이펙트 연속 촬영 하니스(2026-12-22 신설).
+#  - 실제 스테이지를 부팅하고, 게임이 쓰는 바로 그 경로(요원의 사격, 수류탄의 폭발, 적의 피격)로 이펙트를 일으킨 뒤
+#    정해진 프레임마다 화면을 잘라 한 줄로 이어 붙인다. 이펙트는 멈춘 그림 한 장으로는 판단할 수 없다.
+#  - 폭발 10개와 탄 60발을 한꺼번에 띄우고 그리기 호출 수를 센다(예전 방식 그림과 나란히).
+#
+# 실행: python tools/map_shots.py run <출력 폴더> --scene fx --only route_back_alley,route_lab --shards 2
+#   창이 필요하므로 반드시 위 명령으로 띄운다(보이지 않는 데스크톱). 직접 띄우면 사용자 화면을 가린다.
+# 환경 변수(SHOT_OUT, SHOT_ONLY, SHOT_SHARD, SHOT_ACT는 MapShots와 같다):
+#   FX_ACTS=explosion,shoot   찍을 장면만 고른다(기본 전부)
+#   FX_DIM=1                  "화면 효과 끄기" 상태로 찍는다(접근성 확인용)
+#   FX_AT=1200                무대로 쓸 x 자리(기본은 시작점 오른쪽에서 처음 나오는 평평한 바닥)
+
+const STAGE_SCENE: String = "res://scenes/stage.tscn"
+const SEED: int = 20261222
+const DEFAULT_ROUTES: Array = ["route_back_alley", "route_lab"]
+
+# 장면마다 찍을 프레임, 칸 크기, 발밑 기준으로 화면 중심을 얼마나 옮길지.
+const ACTS: Array = [
+	{"id": "explosion", "ages": [0, 2, 4, 8, 14, 22, 32], "cell": Vector2i(270, 260), "off": Vector2(0.0, -56.0)},
+	{"id": "explosion_air", "ages": [0, 2, 4, 8, 14, 22, 32], "cell": Vector2i(270, 260), "off": Vector2(0.0, -150.0)},
+	{"id": "bomb", "ages": [0, 2, 4, 8, 14, 22, 32], "cell": Vector2i(250, 230), "off": Vector2(0.0, -50.0)},
+	{"id": "grenade", "ages": [2, 8, 14, 20, 26, 32], "cell": Vector2i(270, 200), "off": Vector2(40.0, -60.0)},
+	{"id": "shoot", "ages": [0, 1, 2, 4, 6, 8, 11, 15], "cell": Vector2i(250, 130), "off": Vector2(30.0, -34.0)},
+	{"id": "shoot_t2", "ages": [0, 1, 2, 4, 6, 8, 11, 15], "cell": Vector2i(250, 130), "off": Vector2(30.0, -34.0)},
+	{"id": "shoot_t3", "ages": [0, 1, 2, 4, 6, 8, 11, 15], "cell": Vector2i(250, 130), "off": Vector2(30.0, -34.0)},
+	{"id": "hit", "ages": [2, 4, 5, 6, 8, 11, 16], "cell": Vector2i(230, 130), "off": Vector2(30.0, -34.0)},
+	{"id": "kill", "ages": [4, 5, 7, 10, 15, 22, 30], "cell": Vector2i(230, 170), "off": Vector2(40.0, -44.0)},
+	{"id": "kill_elite", "ages": [4, 5, 7, 10, 15, 22, 30], "cell": Vector2i(230, 190), "off": Vector2(40.0, -50.0)},
+	{"id": "shield", "ages": [2, 4, 5, 6, 8, 11, 16], "cell": Vector2i(230, 130), "off": Vector2(30.0, -34.0)},
+	{"id": "enemy_fire", "ages": [0, 2, 4, 8, 16, 26, 30, 34], "cell": Vector2i(230, 120), "off": Vector2(0.0, -36.0)},
+	{"id": "crossfire", "ages": [3, 6, 9], "cell": Vector2i(640, 230), "off": Vector2(0.0, -70.0)},
+	{"id": "dash", "ages": [1, 3, 5, 8, 11, 15, 20], "cell": Vector2i(250, 120), "off": Vector2(20.0, -34.0)},
+	{"id": "dash_boost", "ages": [1, 3, 5, 8, 11, 15, 20], "cell": Vector2i(250, 120), "off": Vector2(20.0, -34.0)},
+	{"id": "land", "ages": [0, 2, 5, 9, 14, 20], "cell": Vector2i(190, 120), "off": Vector2(0.0, -34.0)},
+	{"id": "air_jump", "ages": [0, 2, 5, 9, 14, 20], "cell": Vector2i(170, 200), "off": Vector2(0.0, -110.0)},
+	{"id": "glide", "ages": [4, 14, 24, 34, 44], "cell": Vector2i(170, 170), "off": Vector2(0.0, -110.0)},
+	{"id": "barrier", "ages": [6, 24, 42, 60], "cell": Vector2i(150, 130), "off": Vector2(0.0, -32.0)},
+	{"id": "barrier_pop", "ages": [0, 2, 5, 9, 14, 20], "cell": Vector2i(230, 200), "off": Vector2(0.0, -32.0)},
+	{"id": "level_up", "ages": [0, 4, 10, 18, 28, 42], "cell": Vector2i(190, 190), "off": Vector2(0.0, -56.0)},
+	{"id": "xp", "ages": [2, 30, 34, 37, 40, 44, 50], "cell": Vector2i(190, 130), "off": Vector2(20.0, -34.0)},
+	{"id": "hp", "ages": [2, 6, 8, 10, 13, 18, 26], "cell": Vector2i(190, 130), "off": Vector2(20.0, -34.0)},
+	{"id": "missile", "ages": [2, 8, 14, 20, 24, 26, 30, 38], "cell": Vector2i(230, 140), "off": Vector2(0.0, -40.0)},
+]
+
+var _out: String = "user://fx_shots"
+var _act_no: int = 0
+var _acts: PackedStringArray = PackedStringArray()
+var _saved: int = 0
+var _stage: Node = null
+var _player: CharacterBody2D = null
+var _cam: Camera2D = null
+var _temp: Array = []        # 장면마다 만들고 치우는 노드
+var _zoom: float = 1.0
+
+func _ready() -> void:
+	GameState.persist_blocked = true   # 하니스 의무 플래그(실사용자 저장 보호)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if OS.get_environment("SHOT_OUT") != "":
+		_out = OS.get_environment("SHOT_OUT")
+	if OS.get_environment("SHOT_ACT") != "":
+		_act_no = int(OS.get_environment("SHOT_ACT"))
+	if OS.get_environment("FX_ACTS") != "":
+		_acts = OS.get_environment("FX_ACTS").split(",")
+	DirAccess.make_dir_recursive_absolute(_out)
+	_run.call_deferred()
+
+func _run() -> void:
+	var only: Array = DEFAULT_ROUTES
+	if OS.get_environment("SHOT_ONLY") != "":
+		only = Array(OS.get_environment("SHOT_ONLY").split(","))
+	var shard: PackedStringArray = OS.get_environment("SHOT_SHARD").split("/")
+	var si: int = 0
+	var sn: int = 1
+	if shard.size() == 2:
+		si = int(shard[0])
+		sn = maxi(1, int(shard[1]))
+	for i in only.size():
+		if i % sn != si:
+			continue
+		var parts: PackedStringArray = str(only[i]).split(":")
+		await _film_route(parts[0], int(parts[1]) if parts.size() > 1 else 0)
+	print("[SHOTS] DONE saved=", _saved)
+	get_tree().quit()
+
+func _film_route(rid: String, seg: int) -> void:
+	var route: Dictionary = {}
+	for r in RouteData.ALL_ROUTES:
+		var d: Dictionary = r
+		if str(d.get("id", "")) == rid:
+			route = d
+	if route.is_empty():
+		print("[SHOTS] FAIL 없는 맵 ", rid)
+		return
+	GameState.start_main_game()
+	GameState.player_level = 99   # 레벨업 오버레이 pause 차단(하니스 표준 가드)
+	GameState.seen_enemies = ["patrol", "sniper", "drone", "bomber", "shield", "jammer", "elite", "caller"]
+	GameState.current_stage = _stage_index_for(route)
+	GameState.record_route_choice(route, "")
+	GameState.current_segment = seg
+	GameState.screen_fx_enabled = OS.get_environment("FX_DIM") != "1"
+	seed(SEED)
+	_stage = (load(STAGE_SCENE) as PackedScene).instantiate()
+	add_child(_stage)
+	for i in 40:
+		await get_tree().physics_frame
+		_player = get_tree().get_first_node_in_group("player") as CharacterBody2D
+		if _player != null:
+			_player.set("clear_protect", true)
+	for c in _stage.get_children():
+		if c is CanvasLayer:
+			(c as CanvasLayer).visible = false
+	for n in get_tree().get_nodes_in_group("enemy"):
+		(n as Node).queue_free()
+	var at: Vector2 = _find_spot()
+	_cam = Camera2D.new()
+	var src: Camera2D = _stage.get("camera") as Camera2D
+	_zoom = src.zoom.x if src != null else 1.0
+	_cam.zoom = Vector2(_zoom, _zoom)
+	add_child(_cam)
+	print("[FX] ", rid, ":", seg, " 자리=", at, " 배율=", _zoom)
+	for a in ACTS:
+		var act: Dictionary = a
+		if _acts.is_empty() or _acts.has(str(act["id"])):
+			await _film(act, rid, seg, at)
+	if _acts.is_empty() or _acts.has("stress"):
+		await _stress(rid, at)
+	_cam.queue_free()
+	_stage.queue_free()
+	GameState.skills = {}
+	Engine.time_scale = 1.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+func _stage_index_for(route: Dictionary) -> int:
+	if _act_no > 0:
+		return GameState.act_start_stage(_act_no - 1)
+	for s in 15:
+		if RouteData._stage_in_range(route, s):
+			return s
+	return 1
+
+# 좌우 170px가 평평하고 위로 230px가 빈 첫 자리.
+func _find_spot() -> Vector2:
+	var start: Vector2 = _player.global_position
+	if OS.get_environment("FX_AT") != "":
+		return _floor_at(float(OS.get_environment("FX_AT")), start.y - 160.0)
+	var x: float = start.x + 200.0
+	while x < start.x + 4200.0:
+		var c: Vector2 = _floor_at(x, start.y - 160.0)
+		var ok: bool = c.is_finite()
+		for dx in [-170.0, -90.0, 90.0, 170.0]:
+			if not ok:
+				break
+			var s: Vector2 = _floor_at(x + float(dx), c.y - 60.0)
+			ok = s.is_finite() and absf(s.y - c.y) < 1.0
+		if ok:
+			var up := PhysicsRayQueryParameters2D.create(c + Vector2(0.0, -4.0), c + Vector2(0.0, -230.0), 1)
+			ok = _player.get_world_2d().direct_space_state.intersect_ray(up).is_empty()
+		if ok:
+			return c
+		x += 30.0
+	return start
+
+func _floor_at(x: float, from_y: float) -> Vector2:
+	var q := PhysicsRayQueryParameters2D.create(Vector2(x, from_y), Vector2(x, from_y + 700.0), 1)
+	var hit: Dictionary = _player.get_world_2d().direct_space_state.intersect_ray(q)
+	return hit["position"] if not hit.is_empty() else Vector2.INF
+
+# ── 촬영 ─────────────────────────────────────────────────────
+
+func _film(act: Dictionary, rid: String, seg: int, at: Vector2) -> void:
+	var id: String = str(act["id"])
+	var ages: Array = act["ages"]
+	var cell: Vector2i = act["cell"]
+	var off: Vector2 = act["off"]
+	_cam.global_position = at + off
+	_cam.make_current()
+	_cam.reset_physics_interpolation()
+	await _prepare(id, at)
+	await _action(id, at)
+	var strip := Image.create_empty((cell.x + 4) * ages.size() - 4, cell.y, false, Image.FORMAT_RGB8)
+	var last: int = int(ages[ages.size() - 1])
+	for f in last + 1:
+		await RenderingServer.frame_post_draw
+		var k: int = ages.find(f)
+		if k < 0:
+			continue
+		var img: Image = get_viewport().get_texture().get_image()
+		img.convert(Image.FORMAT_RGB8)
+		var vs: Vector2i = img.get_size()
+		var screen_c: Vector2 = get_viewport().get_canvas_transform() * (at + off)
+		var tl := Vector2i(clampi(int(screen_c.x) - cell.x / 2, 0, vs.x - cell.x), clampi(int(screen_c.y) - cell.y / 2, 0, vs.y - cell.y))
+		strip.blit_rect(img, Rect2i(tl, cell), Vector2i(k * (cell.x + 4), 0))
+	var path: String = "%s/%s__%s_s%d.png" % [_out, id, rid, seg]
+	if strip.save_png(path) == OK:
+		_saved += 1
+	else:
+		print("[SHOTS] FAIL ", path)
+	await _tidy(at)
+
+func _tidy(at: Vector2) -> void:
+	for n in _temp:
+		if is_instance_valid(n):
+			(n as Node).queue_free()
+	_temp.clear()
+	for g in ["enemy", "player_bullet", "enemy_bullet", "exp_orb", "boss_missile"]:
+		for n in get_tree().get_nodes_in_group(g):
+			(n as Node).queue_free()
+	Input.action_release("jump")
+	Engine.time_scale = 1.0
+	GameState.skills = {}
+	_player.set("barrier_ready", false)
+	_put_player(at, 1)
+	for i in 50:
+		await get_tree().process_frame
+
+func _put_player(at: Vector2, face: int) -> void:
+	_player.global_position = at
+	_player.velocity = Vector2.ZERO
+	_player.set("facing", face)
+	_player.set("attack_cd", 0.0)
+	_player.set("dash_cd", 0.0)
+	_player.reset_physics_interpolation()
+
+func _wall(at: Vector2, size: Vector2) -> void:
+	var b := StaticBody2D.new()
+	b.collision_layer = 1
+	var cs := CollisionShape2D.new()
+	var rs := RectangleShape2D.new()
+	rs.size = size
+	cs.shape = rs
+	b.add_child(cs)
+	var p := Polygon2D.new()
+	var h: Vector2 = size * 0.5
+	p.polygon = PackedVector2Array([-h, Vector2(h.x, -h.y), h, Vector2(-h.x, h.y)])
+	p.color = Color(0.17, 0.18, 0.21)
+	b.add_child(p)
+	_stage.add_child(b)
+	b.global_position = at
+	_temp.append(b)
+
+# 적을 세워 둔다. AI는 멈춰 두고 피격 처리만 진짜 코드로 돌린다.
+func _dummy(kind: int, at: Vector2, face: int, elite: bool = false, hp: int = 0) -> Node2D:
+	var e: Node2D = _stage.call("_spawn_enemy", kind, at)
+	e.set("dir", face)
+	if elite:
+		e.set("elite", true)
+	if hp > 0:
+		e.set("hp", hp)
+	e.set_physics_process(false)
+	e.set_process(false)
+	if e.has_method("_flip_visual"):
+		e.call("_flip_visual", face < 0)
+	return e
+
+func _prepare(id: String, at: Vector2) -> void:
+	match id:
+		"shoot", "shoot_t2", "shoot_t3":
+			_put_player(at + Vector2(-54.0, 0.0), 1)
+			_wall(at + Vector2(116.0, -70.0), Vector2(20.0, 140.0))
+			if id == "shoot_t2":
+				GameState.skills = {"fire_boost": 2}
+			elif id == "shoot_t3":
+				GameState.skills = {"fire_boost": 3}
+		"hit":
+			_put_player(at + Vector2(-54.0, 0.0), 1)
+			_dummy(0, at + Vector2(66.0, 0.0), -1, false, 9)
+		"kill":
+			_put_player(at + Vector2(-54.0, 0.0), 1)
+			_dummy(0, at + Vector2(66.0, 0.0), -1, false, 1)
+		"kill_elite":
+			_put_player(at + Vector2(-54.0, 0.0), 1)
+			GameState.debug_force_elite = true
+			_dummy(0, at + Vector2(66.0, 0.0), -1, true, 1)
+			GameState.debug_force_elite = false
+		"shield":
+			_put_player(at + Vector2(-54.0, 0.0), 1)
+			_dummy(4, at + Vector2(66.0, 0.0), -1, false, 9)
+		"crossfire":
+			_put_player(at + Vector2(-260.0, 0.0), 1)
+		"dash", "dash_boost":
+			_put_player(at + Vector2(-70.0, 0.0), 1)
+			GameState.skills = {"dash": 1} if id == "dash" else {"dash": 1, "dash_boost": 2}
+		"xp", "hp", "land", "air_jump", "glide", "barrier", "barrier_pop", "level_up":
+			_put_player(at, 1)
+			if id == "air_jump":
+				GameState.skills = {"double_jump": 1}
+			elif id == "glide":
+				GameState.skills = {"glide": 1}
+			elif id == "barrier" or id == "barrier_pop":
+				GameState.skills = {"barrier": 1}
+				_player.set("barrier_ready", true)
+		_:
+			_put_player(at + Vector2(-600.0, 0.0), 1)
+	for i in 4:
+		await get_tree().physics_frame
+
+func _action(id: String, at: Vector2) -> void:
+	await get_tree().process_frame
+	match id:
+		"explosion", "explosion_air":
+			var g := Grenade.new()
+			g.radius = 90.0
+			_stage.add_child(g)
+			g.global_position = at + (Vector2(0.0, -6.0) if id == "explosion" else Vector2(0.0, -150.0))
+			g.explode()
+		"bomb":
+			var b: Node2D = load("res://scripts/Bomb.gd").new()
+			_stage.add_child(b)
+			b.global_position = at + Vector2(0.0, -6.0)
+			b.call("_explode")
+		"grenade":
+			var g2 := Grenade.new()
+			g2.velocity = Vector2(260.0, -330.0)
+			_stage.add_child(g2)
+			g2.global_position = at + Vector2(-70.0, -34.0)
+			g2.reset_physics_interpolation()
+			_temp.append(g2)
+		"shoot", "shoot_t2", "shoot_t3", "hit", "kill", "kill_elite", "shield":
+			_player.call("_try_attack")
+		"enemy_fire":
+			_wall(at + Vector2(-104.0, -60.0), Vector2(20.0, 120.0))
+			_enemy_shot(at + Vector2(70.0, -30.0), Vector2(-240.0, 0.0))
+		"crossfire":
+			for i in 3:
+				_player_shot(at + Vector2(-240.0 + 34.0 * i, -31.0 - 24.0 * i), 0.0, 0)
+				_enemy_shot(at + Vector2(250.0 - 60.0 * i, -36.0 - 30.0 * i), Vector2(-240.0, 0.0))
+				_enemy_shot(at + Vector2(200.0 - 70.0 * i, -120.0), Vector2(-240.0, 120.0 * (float(i) - 1.0)))
+			_player_shot(at + Vector2(-120.0, -100.0), 0.0, 1)
+			_player_shot(at + Vector2(-60.0, -120.0), 0.0, 3)
+		"dash", "dash_boost":
+			_player.call("_try_dash")
+		"land":
+			Fx.land_dust(_stage, at, 0.8)
+		"air_jump":
+			_player.velocity.y = -200.0
+			_player.global_position = at + Vector2(0.0, -100.0)
+			_player.reset_physics_interpolation()
+			_player.set("jumps_used", 1)
+			await get_tree().physics_frame
+			_player.call("_try_jump")
+		"glide":
+			_player.global_position = at + Vector2(0.0, -150.0)
+			_player.velocity.y = 60.0
+			_player.reset_physics_interpolation()
+			Input.action_press("jump")
+		"barrier_pop":
+			_player.call("_show_shield_flash")
+		"level_up":
+			_player.call("_play_skill_acquire_flash")
+		"xp":
+			for i in 3:
+				var orb: Node2D = _stage.call("_spawn_orb", at + Vector2(60.0 + 16.0 * i, -40.0))
+				orb.set("attract_range", 400.0)
+		"hp":
+			var h: Node2D = _stage.call("_spawn_hp_orb", at + Vector2(52.0, -26.0))
+			_temp.append(h)
+			var tw: Tween = h.create_tween()
+			tw.tween_property(h, "global_position", at + Vector2(0.0, -20.0), 0.12)
+		"missile":
+			_wall(at + Vector2(110.0, -60.0), Vector2(20.0, 120.0))
+			var m: Node2D = load("res://scripts/BossMissile.gd").new()
+			m.set("velocity", Vector2(420.0, 0.0))
+			m.set("homing", false)
+			_stage.add_child(m)
+			m.global_position = at + Vector2(-90.0, -44.0)
+
+func _enemy_shot(at: Vector2, vel: Vector2) -> Node2D:
+	var b := EnemyBullet.new()
+	b.velocity = vel
+	_stage.add_child(b)
+	b.global_position = at
+	return b
+
+func _player_shot(at: Vector2, ang: float, tier: int) -> Node2D:
+	var b := Bullet.new()
+	b.angle = ang
+	b.style_tier = tier
+	b.pierce = tier >= 3
+	b.global_position = at
+	_stage.add_child(b)
+	return b
+
+# ── 부하 ─────────────────────────────────────────────────────
+
+func _draws() -> int:
+	return int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+
+func _peak(frames: int) -> int:
+	var best: int = 0
+	for i in frames:
+		await RenderingServer.frame_post_draw
+		best = maxi(best, _draws())
+	return best
+
+# 폭발 10개와 탄 60발(요원 40, 적 20)을 한 화면에 띄운다. 예전 그림(원판 다각형과 색칠한 사각형 둘)도 같은 수로 재서 견준다.
+func _stress(rid: String, at: Vector2) -> void:
+	_cam.global_position = at + Vector2(0.0, -120.0)
+	_cam.reset_physics_interpolation()
+	for i in 30:
+		await get_tree().process_frame
+	var idle: int = await _peak(10)
+	_volley(at, false)
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	var fresh: int = _draws()
+	var img: Image = get_viewport().get_texture().get_image()
+	img.save_png("%s/stress__%s.png" % [_out, rid])
+	_saved += 1
+	fresh = maxi(fresh, await _peak(6))
+	await _tidy(at)
+	_volley(at, true)
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	var old: int = maxi(_draws(), await _peak(4))
+	print("[FX] stress ", rid, " 평소=", idle, " 새 그림=", fresh, " (+", fresh - idle, ") 예전 그림=", old, " (+", old - idle, ")")
+	await _tidy(at)
+
+func _volley(at: Vector2, old_style: bool) -> void:
+	for i in 10:
+		var p: Vector2 = at + Vector2(-450.0 + 100.0 * i, -20.0 - 60.0 * (i % 4))
+		if old_style:
+			var poly := Polygon2D.new()
+			var pts := PackedVector2Array()
+			for k in 24:
+				pts.append(Vector2.RIGHT.rotated(TAU * float(k) / 24.0) * 90.0)
+			poly.polygon = pts
+			poly.color = Color(1.0, 0.6, 0.2, 0.7)
+			_stage.add_child(poly)
+			poly.global_position = p
+			_temp.append(poly)
+		else:
+			Fx.explosion(_stage, p, 90.0)
+	for i in 60:
+		var q: Vector2 = at + Vector2(-540.0 + 90.0 * (i % 12), -40.0 - 46.0 * (i / 12))
+		if old_style:
+			var n := Node2D.new()
+			n.z_index = 2
+			for w in [14.0, 6.0]:
+				var c := ColorRect.new()
+				c.size = Vector2(float(w), 6.0)
+				c.color = Color(1.0, 0.9, 0.4)
+				n.add_child(c)
+			_stage.add_child(n)
+			n.global_position = q
+			_temp.append(n)
+		elif i % 3 == 2:
+			_enemy_shot(q, Vector2(-60.0, 0.0))
+		else:
+			var b: Node2D = _player_shot(q, 0.0, i % 4)
+			b.set("speed_mult", 0.1)
