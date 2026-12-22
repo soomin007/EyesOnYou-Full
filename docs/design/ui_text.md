@@ -42,9 +42,9 @@ VEIL, 라이벌, 문서의 말투는 `dialogue_voice.md` 가 맡고, 그 문서 
 | 맞다, 다치지 않다 | get hit, take no damage | 피격, 무피격, 피해 무효 |
 | 대시, 이중 점프, 활강, 방어막 | dash, double jump, glide, barrier | 더블점프, 글라이드, 공중 활강 |
 | 스테이지, 방, 막 (VEIL 은 스테이지를 구역이라고 부릅니다) | stage, room, act (sector) | 맵, 구간 |
-| 클리어(스테이지), 완주(한 판), 출구 | clear, finish a run, exit | 골, 도달 |
+| 클리어(스테이지), 완주(한 판), 출구 | clear, complete a run, exit | 골, 도달 |
 | 결말 | ending | 엔딩 |
-| 메인 메뉴, 조작법, 진행 기록 | main menu, controls, progress | 타이틀, 처음으로, 키 설정, 데이터 |
+| 메인 메뉴, 조작법, 진행 기록 | main menu, controls, save data | 타이틀, 처음으로, 키 설정, 데이터 |
 | 효과음 자막, 전체 화면 | sound captions, fullscreen | 전체화면 |
 | 마우스 왼쪽, 마우스 오른쪽 | left click, right click | 좌클릭, 우클릭 |
 

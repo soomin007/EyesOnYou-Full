@@ -80,7 +80,7 @@
 |---|---|---|
 | 키 안내 | 전진 | Move forward |
 | 건너뛰기 버튼 | 건너뛰기 | Skip |
-| 건너뛰기 키 안내 | Enter : 건너뛰기 | Enter : Skip |
+| 건너뛰기 키 안내 | ENTER : 건너뛰기 | ENTER : Skip |
 
 `CoreTunnel.gd` 에 남은 '14-2 프로토 종료 지점', '처리 선택 미리보기' 같은 다섯 줄은 설정의 개발 탭에서 이 장면만 열어 볼 때 나오는 글이라 싣지 않는다.
 
@@ -288,7 +288,7 @@ VEIL-1 은 임무만 보고 요원을 희생했고, VEIL-2 는 요원만 보고 
 - 화자: VEIL
 - 자리: 병동 가운데의 잠긴 문을 지나갈 때, 떨어진 곳의 레버를 당겼을 때, 문서를 다 읽고 닫은 뒤.
 - 화면: 붉은 문패가 달린 닫힌 문과 문 앞 바닥의 발판. 레버를 당기면 문패가 초록색으로 바뀐다.
-- 코드: `stage/StageSecrets.gd` `_on_locked_door_approached` `_on_arcturus_lever_pulled` `_on_arcturus_lines_done`
+- 코드: `stage/StageSecrets.gd` `_on_locked_door_approached` `_on_arcturus_lever_pulled` `_unlock_door_visual` `_on_arcturus_lines_done`
 
 | 자리 | 신뢰 | KO | EN |
 |---|---|---|---|
@@ -298,6 +298,11 @@ VEIL-1 은 임무만 보고 요원을 희생했고, VEIL-2 는 요원만 보고 
 | 레버를 당긴 뒤 | 높음 | 문 잠금이 풀렸어요. 아까 그 문 앞 발판에 올라서 보세요. | The lock's off. Try standing on the plate by that door we passed. |
 | 문서를 닫은 뒤 | 낮음과 중간 | 저도 이 파일들, 읽은 적 있습니다. ⏎ 계속 가시죠, 요원. | I've read these files before. ⏎ Let's keep going, Agent. |
 | 문서를 닫은 뒤 | 높음 | 저도 이 파일들 읽은 적 있어요. ⏎ 계속 가요, 요원. | I've read these files too. ⏎ Let's keep going, Agent. |
+
+| 자리 | KO | EN |
+|---|---|---|
+| 문패, 잠겨 있을 때 | 잠김 | Locked |
+| 문패, 레버를 당긴 뒤 | 잠금 해제 | Unlocked |
 
 ### ARCTURUS 내부 문서 세 장
 
@@ -352,7 +357,7 @@ VEIL-1 은 임무만 보고 요원을 희생했고, VEIL-2 는 요원만 보고 
 |---|---|---|
 | 메모 칸의 기본 이름표, `ArcturusDocumentOverlay.gd` | 비고 | Note |
 | 터치 안내 | 탭: 닫기   위아래로 끌기: 스크롤 | Tap: Close   Drag up or down: Scroll |
-| 키보드 안내 | ↑↓/W/S/휠 : 스크롤   Space/Enter : 닫기 | ↑↓/W/S/Wheel : Scroll   Space/Enter : Close |
+| 키보드 안내 | ↑/↓/W/S/휠 : 스크롤   SPACE/ENTER : 닫기 | ↑/↓/W/S/Wheel : Scroll   SPACE/ENTER : Close |
 
 ## 7. 서버 로그
 
@@ -422,5 +427,5 @@ VEIL-1 은 임무만 보고 요원을 희생했고, VEIL-2 는 요원만 보고 
 | `ReentryOverlay.gd` | 17 |
 | `VeilDialogue.gd` | 59 |
 | `stage/StageHiddenArchive.gd` | 49 |
-| `stage/StageSecrets.gd` | 8 |
-| 합계 | 140 |
+| `stage/StageSecrets.gd` | 10 |
+| 합계 | 142 |

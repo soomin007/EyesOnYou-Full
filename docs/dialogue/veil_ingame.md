@@ -229,9 +229,9 @@
 
 | 자리 | KO | EN |
 |---|---|---|
-| 구역 이름 | 검증 구역 | Verification Zone |
+| 구역 이름 | 노란 선 안 | Inside the yellow lines |
 | 남은 수 | 남은 경비 %d | Guards left %d |
-| 다 정리했을 때 | 정리 완료 | Clear |
+| 다 정리했을 때 | 모두 처치 | All clear |
 
 ### 잠긴 칸의 레버, 외곽 진입로
 
@@ -294,7 +294,7 @@
 ### 황금색 경비를 세 번째 잡았을 때
 
 - 자리: 세 번째로 쓰러뜨린 순간. 요원 장비의 색을 바꾸는 꾸미기 하나가 열린다.
-- 화면: 황금색 경비가 쓰러진 자리에 '황금 개체'라는 글자가 떴다.
+- 화면: 황금색 경비가 쓰러진 자리에 '황금색 경비'라는 글자가 떴다.
 - 코드: `stage/StageRewards.gd` `_reward_shiny_kill`
 
 | 신뢰 | KO | EN |
@@ -304,7 +304,7 @@
 
 | 자리 | KO | EN |
 |---|---|---|
-| 쓰러뜨릴 때마다 뜨는 글자 | 황금 개체 | Golden unit |
+| 쓰러뜨릴 때마다 뜨는 글자 | 황금색 경비 | Gold guard |
 
 ## 6. 방을 깬 뒤
 
@@ -341,28 +341,29 @@
 | 자리 | KO | EN |
 |---|---|---|
 | 도전방을 깼을 때 | 도전 완수 ⏎ 보상 추가 | Challenge complete ⏎ Bonus added |
-| 한 대도 안 맞았을 때 | 무피격 통과  +150 | No hits taken  +150 |
-| 경비를 전부 정리했을 때 | 경비 전원 처치  +150 | All guards down  +150 |
+| 한 대도 안 맞았을 때 | 한 번도 맞지 않음  +150 | No hits taken  +150 |
+| 경비를 전부 정리했을 때 | 경비 모두 처치  +150 | All guards down  +150 |
 
 두 칸 띄운 자리에서 이름과 점수가 갈라지므로, 옮길 때도 빈칸 두 개를 그대로 둔다.
 
 ## 7. 도전방
 
-출입 통제 구역 '블랙아웃 런'에서는 통신이 끊겨 VEIL 이 말하지 않는다. 들어가기 직전과 나온 뒤에만 말한다. 카드의 글은 `briefing_routes.md` 에 있다.
+도전방 '블랙아웃 런'에서는 통신이 끊겨 VEIL 이 말하지 않는다. 들어가기 직전과 나온 뒤에만 말한다. 카드의 글은 `briefing_routes.md` 에 있다.
 
 ### 입구
 
 - 화자: 표지와 글은 시스템, 안내는 VEIL
 - 자리: 발판을 밟기 전과 밟은 순간.
-- 화면: 입구에 '출입 통제' 표지와 밟는 발판이 있고, 안쪽은 불이 꺼져 있다.
+- 화면: 문 위에 '통신 불가 구역', 문에 '출입 금지'라고 적혀 있고 그 앞에 밟는 발판이 있다. 안쪽은 불이 꺼져 있다.
 - 코드: `stage/StageChallenge.gd` `_build_challenge_gate` `_show_challenge_briefing_banner`
 
 | 자리 | KO | EN |
 |---|---|---|
-| 표지, 분류 | 분류 미상 | Classification Unknown |
-| 표지, 통제 | 출입 통제 | No Entry |
+| 문 위의 표지 | 통신 불가 구역 | DEAD ZONE |
+| 문에 적힌 글 | 출입 금지 | KEEP OUT |
 | 발판 앞의 안내 | 이 안은 통신이 끊깁니다. 발판을 밟으면 시간을 잽니다. ⏎ 맞으면 남은 시간이 깎입니다. | We lose comms in there. Step on the plate and the clock starts. ⏎ Every hit takes time off it. |
-| 시작할 때 뜨는 글 | %d초 안에 출구 도달 / 맞으면 -%d초 | Reach the exit in %d s / each hit -%d s |
+| 시작할 때 뜨는 제목 | 블랙아웃 런 | Blackout Run |
+| 시작할 때 뜨는 글. 빗금에서 두 줄로 갈라진다 | %d초 안에 출구로 나가기 / 맞으면 -%d초 | Reach the exit in %d seconds / Each hit costs %d seconds |
 
 ### 시간을 넘겼을 때
 
@@ -492,7 +493,7 @@ SENTINEL 이 몸에서 뿜는 것은 '김'이라고 부르고, 바닥 설비에�
 ## 부록. 배경의 표지판
 
 방 그림 속에 그려 넣은 글이다. 그림의 일부라서 번역하지 않는다(`tools/i18n_rules.json` 의 `skip_files`). 표지판을 고칠 때 방 이름과 어긋나지 않는지 보려고 모아 둔다.
-아래는 한글이 든 표지판이고, `EXIT` 나 `DARK ZONE` 처럼 원래 영어인 글은 싣지 않았다.
+아래는 한글이 든 표지판이고, `EXIT` 처럼 원래 영어인 글은 싣지 않았다.
 
 | 그림 파일 | 적힌 말 |
 |---|---|
@@ -523,7 +524,7 @@ SENTINEL 이 몸에서 뿜는 것은 '김'이라고 부르고, 바닥 설비에�
 | `VeilSight.gd` | 17 |
 | `boss/SentinelDirector.gd` | 31 |
 | `enemy/ShieldBehavior.gd` | 2 |
-| `stage/StageChallenge.gd` | 6 |
+| `stage/StageChallenge.gd` | 7 |
 | `stage/StageClear.gd` | 11 |
 | `stage/StageGimmicks.gd` | 2 |
 | `stage/StageMidGate.gd` | 9 |
@@ -531,4 +532,4 @@ SENTINEL 이 몸에서 뿜는 것은 '김'이라고 부르고, 바닥 설비에�
 | `stage/StageSecrets.gd` | 5 |
 | `stage/StageTerrain.gd` | 1 |
 | `stage/StageVeilBeats.gd` | 21 |
-| 합계 | 118 |
+| 합계 | 119 |

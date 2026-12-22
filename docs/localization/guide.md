@@ -80,7 +80,7 @@ VEIL, ARCTURUS, SENTINEL, SILO-7, PALIMPSEST, Eyes on You, STAGE, SCORE, HP, XP,
 | 설정 | Settings | 設定 | 设置 | Ajustes | Configurações | Paramètres | Einstellungen | Настройки |
 | 돌아가기 | Back | 戻る | 返回 | Volver | Voltar | Retour | Zurück | Назад |
 | 게임 종료 | Quit Game | ゲームを終了 | 退出游戏 | Salir del juego | Sair do jogo | Quitter le jeu | Spiel beenden | Выйти из игры |
-| 점프, 2단 점프 | Jump, Double Jump | ジャンプ, 二段ジャンプ | 跳跃, 二段跳 | Saltar, Doble salto | Pular, Pulo duplo | Sauter, Double saut | Springen, Doppelsprung | Прыжок, Двойной прыжок |
+| 점프, 이중 점프 | Jump, Double Jump | ジャンプ, 二段ジャンプ | 跳跃, 二段跳 | Saltar, Doble salto | Pular, Pulo duplo | Sauter, Double saut | Springen, Doppelsprung | Прыжок, Двойной прыжок |
 | 대시 | Dash | ダッシュ | 冲刺 | Impulso | Arrancada | Ruée | Sprint | Рывок |
 | 사격 | Shoot | 射撃 | 射击 | Disparar | Atirar | Tirer | Schießen | Стрельба |
 | 활강 | Glide | 滑空 | 滑翔 | Planeo | Planar | Planer | Gleiten | Планирование |
@@ -94,7 +94,7 @@ VEIL, ARCTURUS, SENTINEL, SILO-7, PALIMPSEST, Eyes on You, STAGE, SCORE, HP, XP,
 | 구역 | sector | 区画 | 区域 | sector | setor | secteur | Sektor | сектор |
 | 표시 | marker | マーカー | 标记 | marca | marcador | marqueur | Markierung | метка |
 | 경비 | guard | 警備 | 守卫 | guardia | guarda | garde | Wache | охранник |
-| 순찰병 | patrol guard | 巡回兵 | 巡逻兵 | guardia de patrulla | guarda de patrulha | garde en patrouille | Patrouille | патрульный |
+| 정찰병 | patrol guard | 巡回兵 | 巡逻兵 | guardia de patrulla | guarda de patrulha | garde en patrouille | Patrouille | патрульный |
 | 저격수 | sniper | 狙撃兵 | 狙击手 | francotirador | atirador de elite | tireur d'élite | Scharfschütze | снайпер |
 | 드론 | drone | ドローン | 无人机 | dron | drone | drone | Drohne | дрон |
 | 방패병 | shield guard | 盾兵 | 盾卫 | guardia con escudo | guarda com escudo | garde au bouclier | Schildwache | щитоносец |

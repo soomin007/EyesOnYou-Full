@@ -579,7 +579,7 @@
 
 #### 블랙아웃 런 (`route_blackout`)
 
-- 화면: 입구에 '출입 통제' 표지와 밟는 발판, 안쪽은 불이 꺼진 어두운 방이고 벽에 'DARK ZONE'이라고 적혀 있다. 발판을 밟으면 33초를 재기 시작한다.
+- 화면: 입구에 '통신 불가 구역', '출입 금지' 표지와 밟는 발판이 있고, 안쪽은 불이 꺼진 어두운 방이다. 발판을 밟으면 33초를 재기 시작한다.
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
@@ -936,42 +936,42 @@
 
 | 자리 | KO | EN |
 |---|---|---|
-| 제목 | 루트 선택 | Choose a route |
-| 신뢰 게이지 | VEIL 신뢰 | VEIL trust |
-| 신뢰 게이지 설명 | (추천을 따르면 차오르고, 무시하면 내려갑니다. 결말에 반영됩니다) | (Goes up when you follow the pick, down when you don't. It changes the ending.) |
+| 제목 | 루트 선택 | Choose a Route |
+| 신뢰 눈금의 이름 | VEIL 신뢰 | VEIL Trust |
+| 신뢰 눈금 옆의 설명 | 추천한 길로 가면 오르고, 다른 길로 가면 내려갑니다. 결말도 달라집니다. | Goes up when you follow VEIL, down when you don't. It changes the ending. |
 | 도전방 표시 | 도전 | Challenge |
 | 지금 있는 방 | 지금 | Now |
-| 범례 | 위험도(높을수록 클리어 경험치 큼) | Risk (higher risk, more clear XP) |
+| 범례 | 위험도 (높을수록 경험치를 더 받음) | Risk (higher risk, more XP) |
 | 범례 | 보상 종류 | Reward type |
-| 범례 | 미상 | Unknown |
-| 키보드 안내 | ←/→ : 선택 이동   ENTER : 결정 | ←/→ : Move   ENTER : Select |
-| 패드 안내 | D-Pad/스틱 : 선택 이동   A : 결정 | D-Pad/Stick : Move   A : Select |
+| 범례 | 아직 모름 | Unknown |
+| 키보드 안내 | ←/→ : 이동   ENTER : 선택 | ←/→ : Move   ENTER : Select |
+| 패드 안내 | D-Pad/스틱 : 이동   A : 선택 | D-Pad/Stick : Move   A : Select |
 | 위험도 칸 | 위험 | Risk |
 | 위험도가 높을 때 | 고위험 | High risk |
-| 위험도가 높을 때 설명 | 적이 강한 만큼 클리어 경험치도 큽니다. | Tougher enemies, but more clear XP. |
+| 위험도가 높을 때 설명 | 적이 더 자주 쏩니다. 대신 경험치를 더 받습니다. | Enemies fire more often. You earn more XP for it. |
 | 보상 칸 | 보상 | Reward |
 | 보상 이름 | 경험치 | XP |
 | 보상 이름 | 회복 | Health |
 | 보상 이름 | 정찰 | Recon |
-| 경험치 설명 | 클리어 경험치가 추가로 붙습니다. | Bonus clear XP. |
-| 회복 설명 | 지나면 체력 1칸을 되찾습니다. 가득하면 경험치로 받습니다. | Clear it to get 1 heart back. At full health you get XP instead. |
-| 정찰 설명 | 다음 구간의 숨은 레버, 잠긴 칸, 보급품이 표시됩니다. 방해 신호도 뚫습니다. | Marks hidden levers, locked alcoves and supplies in the next sector. Works through jamming, too. |
-| 스킬 칸 | 권장 스킬 | Suggested skills |
+| 경험치 설명 | 클리어하면 경험치를 더 받습니다. | Clear it to earn extra XP. |
+| 회복 설명 | 클리어하면 체력을 한 칸 회복합니다. 체력이 가득하면 대신 경험치를 받습니다. | Clear it to get one heart back. At full health you get XP instead. |
+| 정찰 설명 | 클리어하면 다음 스테이지에서 숨은 레버와 보급품이 표시됩니다. | Clear it and hidden levers and supplies are marked in the next stage. |
+| 스킬 칸 | 권장 스킬 | Suggested Skills |
 | 스킬이 어디에 좋은지, %s 는 적 이름 | %s에 강함 | Good against: %s |
-| 추천 표시 | 베일 추천 | VEIL's pick |
+| 추천 표시, VEIL 의 이름 밑 | 추천하는 길 | Recommended |
 
 | 스킬과 적 | KO | EN |
 |---|---|---|
 | explosive | 폭발물 | Explosives |
 | barrier | 방어막 | Barrier |
-| glide | 글라이드 | Glide |
+| glide | 활강 | Glide |
 | fire_boost | 사격 강화 | Firepower |
-| multishot | 다중사격 | Multishot |
-| shield | 방패병 | Shield guard |
+| multishot | 세 갈래 사격 | Triple Shot |
+| shield | 방패병 | Shield Guard |
 | sniper | 저격수 | Sniper |
 | drone | 드론 | Drone |
 | bomber | 자폭병 | Bomber |
-| patrol | 정찰병 | Patrol guard |
+| patrol | 정찰병 | Patrol Guard |
 
 브리핑 화면의 이름표와 안내도 여기 적는다.
 
