@@ -9,7 +9,10 @@ extends RefCounted
 # 공백/개행이 아닌 인접 문자 사이에 삽입해 줄바꿈 후보를 어절 경계(공백)로 한정한다.
 # ⚠ 표시 직전의 라벨 텍스트에만 쓸 것 · 비교·검색·저장 문자열에 쓰면 원문과 달라진다.
 # 띄어쓰기를 하지 않는 일본어와 중국어는 묶지 않는다. 묶으면 줄이 바뀔 자리가 하나도 남지 않는다.
-static func keep_all(s: String) -> String:
+static func keep_all(raw: String) -> String:
+	var s: String = Loc.t(raw)
+	if Loc.lang != "ko":
+		return s   # 다른 말은 엔진의 줄바꿈이 맞다
 	var wj: String = char(0x2060)
 	var out: String = ""
 	for i in s.length():

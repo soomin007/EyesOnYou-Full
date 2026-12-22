@@ -90,7 +90,7 @@ func _start_line() -> void:
 		_start_finalize()
 		return
 	var line: Dictionary = queued_lines[line_idx]
-	current_full = str(line.get("text", ""))
+	current_full = Loc.t(str(line.get("text", "")))
 	revealed = 0
 	t = 0.0
 	typing = true
@@ -141,7 +141,7 @@ func _process(delta: float) -> void:
 		t += delta
 		if t >= TYPE_INTERVAL:
 			t = 0.0
-			revealed += 1
+			revealed += Loc.pace()
 			if revealed >= current_full.length():
 				revealed = current_full.length()
 				typing = false

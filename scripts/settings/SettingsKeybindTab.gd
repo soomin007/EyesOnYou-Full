@@ -158,7 +158,7 @@ func _event_label(ev: InputEvent) -> String:
 			MOUSE_BUTTON_MIDDLE: return "마우스 가운데"
 			MOUSE_BUTTON_XBUTTON1: return "마우스 X1"
 			MOUSE_BUTTON_XBUTTON2: return "마우스 X2"
-			_: return "마우스 버튼 %d" % mb.button_index
+			_: return Loc.t("마우스 버튼 %d") % mb.button_index
 	elif ev is InputEventJoypadButton:
 		var jb := ev as InputEventJoypadButton
 		match jb.button_index:
@@ -174,18 +174,18 @@ func _event_label(ev: InputEvent) -> String:
 			JOY_BUTTON_DPAD_DOWN: return "패드 아래"
 			JOY_BUTTON_DPAD_LEFT: return "패드 왼쪽"
 			JOY_BUTTON_DPAD_RIGHT: return "패드 오른쪽"
-			_: return "패드 버튼 %d" % jb.button_index
+			_: return Loc.t("패드 버튼 %d") % jb.button_index
 	elif ev is InputEventJoypadMotion:
 		var jm := ev as InputEventJoypadMotion
 		var sign_str: String = "+" if jm.axis_value >= 0.0 else "-"
 		match jm.axis:
-			JOY_AXIS_LEFT_X: return "좌스틱 " + ("오른쪽" if sign_str == "+" else "왼쪽")
-			JOY_AXIS_LEFT_Y: return "좌스틱 " + ("아래" if sign_str == "+" else "위")
-			JOY_AXIS_RIGHT_X: return "우스틱 " + ("오른쪽" if sign_str == "+" else "왼쪽")
-			JOY_AXIS_RIGHT_Y: return "우스틱 " + ("아래" if sign_str == "+" else "위")
+			JOY_AXIS_LEFT_X: return "좌스틱 오른쪽" if sign_str == "+" else "좌스틱 왼쪽"
+			JOY_AXIS_LEFT_Y: return "좌스틱 아래" if sign_str == "+" else "좌스틱 위"
+			JOY_AXIS_RIGHT_X: return "우스틱 오른쪽" if sign_str == "+" else "우스틱 왼쪽"
+			JOY_AXIS_RIGHT_Y: return "우스틱 아래" if sign_str == "+" else "우스틱 위"
 			JOY_AXIS_TRIGGER_LEFT: return "패드 LT"
 			JOY_AXIS_TRIGGER_RIGHT: return "패드 RT"
-			_: return "축 %d %s" % [jm.axis, sign_str]
+			_: return Loc.t("축 %d %s") % [jm.axis, sign_str]
 	return "-"
 
 func _on_key_button_pressed(action_id: String, index: int, btn: Button) -> void:

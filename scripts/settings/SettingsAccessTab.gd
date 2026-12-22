@@ -1,11 +1,22 @@
 class_name SettingsAccessTab
 extends MarginContainer
 
-# 접근성 탭 · 화면 밝기 + 효과음 자막. 값은 GameState에 영속, Accessibility 오버레이가 반영.
+# 접근성 탭. 언어, 화면 밝기, 효과음 자막, 연출 강도. 값은 GameState에 영속, Accessibility 오버레이가 반영.
 
-func _init() -> void:
+func _init(pick_language: Callable) -> void:
 	name = "Access"
 	var v := SettingsWidgets.tab_body(self, UiKit.S5)
+
+	if pick_language.is_valid() and Loc.ready_langs().size() > 1:
+		# 읽지 못하는 말로 켜졌을 때도 찾을 수 있게 영어 낱말을 늘 함께 적는다.
+		var tongue := SettingsWidgets.column(UiKit.S2)
+		v.add_child(tongue)
+		tongue.add_child(SettingsWidgets.header("언어 (Language)"))
+		var go: Button = SettingsWidgets.button(Loc.name_of(Loc.lang))
+		go.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		go.pressed.connect(pick_language)
+		tongue.add_child(go)
 
 	var bright := SettingsWidgets.column(UiKit.S1)
 	v.add_child(bright)

@@ -93,7 +93,6 @@ func _ready() -> void:
 
 func show_doc(input_lines: Array) -> void:
 	SfxPlayer.play("arcturus_enter")
-	input_lines = _plain_rows(input_lines)
 	lines_data = input_lines
 	# 적응형 · 실제 화면 크기로 기준 갱신 (종이 중앙·하단 안내·스크롤 한계가 화면비 무관).
 	var vp: Vector2 = get_viewport().get_visible_rect().size
@@ -518,7 +517,7 @@ func _setup_palette() -> void:
 		_:
 			_pal = {
 				"paper": Color(0.92, 0.90, 0.84, 0.96), "body": Color(0.10, 0.12, 0.18),
-				"dim": Color(0.45, 0.45, 0.55), "title": Color(0.18, 0.20, 0.28),
+				"dim": Color(0.31, 0.31, 0.39), "title": Color(0.18, 0.20, 0.28),
 				"rule": Color(0.30, 0.33, 0.45, 0.55), "tint": Color(0.30, 0.33, 0.45, 0.08),
 				"redact": Color(0.12, 0.12, 0.14), "kw": "#0a4a73", "accent": Color(0.33, 0.36, 0.48),
 				"bad": Color(0.72, 0.18, 0.16),
@@ -639,7 +638,7 @@ func _rtl(parent: Control, x: float, y: float, w: float, px: int, col: Color, bb
 func _lab(parent: Control, x: float, y: float, w: float, px: int, col: Color, text: String, bold: bool = false, align: int = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	px = _fs(px)
 	var l := Label.new()
-	l.text = text
+	l.text = Loc.t(text)
 	l.add_theme_font_override("font", _font_bold if bold else _font_main)
 	l.add_theme_font_size_override("font_size", px)
 	l.add_theme_color_override("font_color", col)
@@ -648,6 +647,7 @@ func _lab(parent: Control, x: float, y: float, w: float, px: int, col: Color, te
 	l.horizontal_alignment = align
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(l)
+	UiKit.fit(l, w)
 	return l
 
 func _rect(parent: Control, x: float, y: float, w: float, h: float, col: Color) -> ColorRect:
@@ -661,7 +661,7 @@ func _rect(parent: Control, x: float, y: float, w: float, h: float, col: Color) 
 
 func _build_row(d: Dictionary) -> Dictionary:
 	var kind: String = str(d.get("kind", "body"))
-	var text: String = str(d.get("text", ""))
+	var text: String = Loc.t(str(d.get("text", "")))
 	var is_paper: bool = not (style == "terminal" or style == "drive")
 	var row := Control.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -731,7 +731,7 @@ func _build_row(d: Dictionary) -> Dictionary:
 			if d.has("right_label"):
 				vw = 560.0 - col_w
 				_lab(row, 560.0, 6.0, 90.0, lab_px, _c("dim"), str(d.get("right_label", "")), true)
-				_rtl(row, 650.0, 2.0, PAPER_WIDTH - 650.0, val_px, _c("body"), _to_bbcode(str(d.get("right_text", "")))).visible_characters = -1
+				_rtl(row, 650.0, 2.0, PAPER_WIDTH - 650.0, val_px, _c("body"), _to_bbcode(Loc.t(str(d.get("right_text", ""))))).visible_characters = -1
 			lbl = _rtl(row, col_w, 2.0, vw, val_px, _c("body"), _to_bbcode(text))
 			h = max(lbl.size.y, 28.0) + 8.0 + float(d.get("gap", 0.0))
 		"form":
@@ -756,7 +756,7 @@ func _build_row(d: Dictionary) -> Dictionary:
 			h = lbl.size.y + 18.0
 		"num":
 			# 번호 항목 · 번호 열 + 내어쓰기(감긴 줄도 본문 열에 맞춘다).
-			_lab(row, 6.0, 2.0, 34.0, 22, _c("body"), str(d.get("n", "·")))
+			_lab(row, 6.0, 2.0, 34.0, 22, _c("body"), str(d.get("n", "")))
 			lbl = _rtl(row, 44.0, 2.0, PAPER_WIDTH - 44.0, 23, _c("body"), _to_bbcode(text))
 			h = lbl.size.y + 12.0
 		"note":
@@ -783,7 +783,7 @@ func _build_row(d: Dictionary) -> Dictionary:
 			_rect(row, 600.0, 22.0, 240.0, 1.0, _c("rule"))
 			lbl = _rtl(row, 480.0, 30.0, 360.0, 22, _c("body"), "[right]%s[/right]" % _to_bbcode(text))
 			h = 30.0 + lbl.size.y + 6.0
-			var sub: String = str(d.get("sub", ""))
+			var sub: String = Loc.t(str(d.get("sub", "")))
 			if sub != "":
 				var sl: RichTextLabel = _rtl(row, 380.0, h, 460.0, 15, _c("dim"), "[right]%s[/right]" % _to_bbcode(sub))
 				sl.visible_characters = -1
@@ -929,10 +929,16 @@ func _layout_paper_sheets(shadow: ColorRect) -> void:
 
 # 행 드러내기 · 컨테이너째 보이고, 게이지 행은 차오르는 연출 + % 카운트업, live 행은 ts를
 # 실제 현재 시각으로 채운다(지금 쓰이고 있는 줄 · 15차).
+# 닫히는 중에는 행이 먼저 사라질 수 있다. 사라진 행이면 null.
+func _row(i: int) -> Control:
+	if i < 0 or i >= rows.size() or not is_instance_valid(rows[i]):
+		return null
+	return rows[i]
+
 func _reveal_row(i: int) -> void:
-	if i < 0 or i >= rows.size():
+	var row: Control = _row(i)
+	if row == null:
 		return
-	var row: Control = rows[i]
 	row.modulate.a = 1.0
 	if row.has_meta("live_ts"):
 		var td: Dictionary = Time.get_time_dict_from_system()
@@ -959,9 +965,10 @@ func _is_static_row(i: int) -> bool:
 
 # 하니스용 · 특정 행이 화면 위쪽에 오도록 종이를 즉시 되감는다.
 func scroll_to_line(idx: int) -> void:
-	if idx < 0 or idx >= rows.size():
+	var row: Control = _row(idx)
+	if row == null:
 		return
-	paper_target_y = MARGIN_TOP - (rows[idx] as Control).position.y + 8.0
+	paper_target_y = MARGIN_TOP - row.position.y + 8.0
 	var min_y: float = -(paper.size.y - VIEWPORT_H + MARGIN_TOP * 2.0)
 	if min_y > MARGIN_TOP:
 		min_y = MARGIN_TOP
@@ -1009,10 +1016,8 @@ func _enter_line(i: int, skip_delay: bool) -> void:
 # slow 행(빌드 서명 VEIL) 완성 · 스팅 + 배경이 강조색으로 물든다(한 번 램프 · 점멸 아님,
 # 광과민 규칙). 스킵으로 완성해도 한 번은 낸다 · row 메타로 이중 발화 차단.
 func _slow_line_done() -> void:
-	if current_line < 0 or current_line >= rows.size():
-		return
-	var row: Control = rows[current_line]
-	if row.has_meta("slow_done"):
+	var row: Control = _row(current_line)
+	if row == null or row.has_meta("slow_done"):
 		return
 	row.set_meta("slow_done", true)
 	SfxPlayer.play("veil_subtitle_in")
@@ -1044,7 +1049,7 @@ func _process(delta: float) -> void:
 		t += delta
 		if t >= float(line.get("t_int", TYPE_INTERVAL)):
 			t = 0.0
-			revealed += 1
+			revealed += 1 if bool(line.get("slow", false)) else Loc.pace()
 			var label: RichTextLabel = labels[current_line]
 			var total: int = label.get_total_character_count()
 			if revealed >= total:
@@ -1073,9 +1078,10 @@ func _process(delta: float) -> void:
 
 func _update_scroll_target() -> void:
 	# 현재 줄의 종이 내부 y 좌표
-	if current_line >= rows.size():
+	var row: Control = _row(current_line)
+	if row == null:
 		return
-	var lbl_y: float = (rows[current_line] as Control).position.y
+	var lbl_y: float = row.position.y
 	# 타이핑 줄 앵커 = 화면 아래쪽(15차 판정 A안 · 2026-09-03 승인). 종전 42%는 타이핑 줄 아래로
 	# 빈 종이/화면이 절반 넘게 미리 노출됐다. 콘솔·뷰어(어두운 창)는 78%, 종이는 70%.
 	# paper의 절대 좌표가 (앵커 - lbl_y)일 때 그 줄이 앵커 높이에 온다.
@@ -1088,17 +1094,6 @@ func _update_scroll_target() -> void:
 
 var _drag_len: float = 0.0     # 손가락이 눌린 뒤 위아래로 움직인 거리
 var _touching: bool = false    # 다 읽힌 뒤에 새로 누른 손가락인지. 앞 줄을 넘기던 손가락을 떼는 것으로 닫히지 않게 한다
-
-# 문서의 글에서 낱말을 잇던 가운데 점을 쉼표로 바꾼다. 원문(VeilDialogue)은 그대로 둔다.
-func _plain_rows(src: Array) -> Array:
-	var out: Array = []
-	for r in src:
-		var d: Dictionary = (r as Dictionary).duplicate()
-		for k in d:
-			if d[k] is String:
-				d[k] = str(d[k]).replace(" · ", ", ")
-		out.append(d)
-	return out
 
 func _enter_reading_done() -> void:
 	# 자동 진행 종료. 사용자 스크롤 + 확인 키 대기.

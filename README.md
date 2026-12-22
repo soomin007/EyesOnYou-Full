@@ -264,7 +264,6 @@ EoY/
 │   ├── settings/Settings*Tab.gd   설정 탭별 내용 6개, SettingsWidgets.gd = 줄, 버튼, 토글, 슬라이더 모양
 │   ├── Main.gd / Title.gd / Briefing.gd / RouteMap.gd / Stage.gd / Death.gd / Ending.gd
 │   ├── stage/                  Stage.gd가 조립하는 기능 모듈 (지형, 장치, HUD, 자막, 웨이브, 클리어 등)
-│   │   └── backdrop/           맵 배경. 계열별 파일 9개
 │   └── boss/                   보스전 상태기 2종 + 보스전 전용 장치
 └── session_logs/               일자별 작업 로그
 ```

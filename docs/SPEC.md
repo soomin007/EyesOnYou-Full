@@ -212,7 +212,7 @@
 
 > ⚠️ 아래 layout·환경 효과 목록은 **데모 6맵 시점**의 예시다. 현행은 맵 좌표·기믹이 계열별 파일
 > `scripts/maps/Maps*.gd`에 데이터로 들어 있고(읽는 창구는 `scripts/MapData.gd`의 `get_layout`, 새 맵을 넣는 순서도
-> 그 파일 머리말에 있다), 맵마다 시그니처 배경(`scripts/stage/backdrop/`의 `_ambience_*`)이 따로 있다.
+> 그 파일 머리말에 있다), 맵마다 배경 그림(`scripts/gfx/rooms/`)이 따로 있다.
 > 기믹 프리미티브(이동 발판·부서지는 엄폐·추격 벽·아레나 코어·스윕 빔·위장 함정 등)는
 > [`design/world_layout.md`](design/world_layout.md)와 [`design/backlog.md`](design/backlog.md)를 본다.
 
@@ -520,7 +520,7 @@ res://
 │   ├── settings/              # 탭별 내용 Settings*Tab.gd 6개, SettingsWidgets.gd = 줄, 버튼, 토글, 슬라이더 모양
 │   ├── Main.gd / Title.gd / Briefing.gd / RouteMap.gd / Stage.gd / Death.gd / Ending.gd
 │   ├── stage/                 # Stage.gd에서 나눈 기능 모듈 (아래 "스테이지 코드 구조")
-│   │   └── backdrop/          # 맵 배경: 공용 도구, 공통 바탕, 계열별 파일 9개
+│   ├── gfx/                   # 그림: 방(rooms/), 인물과 적(actors/), 장치, 이펙트. 안내는 design/gfx_guide.md
 │   └── boss/                  # 보스전 상태기(SentinelDirector, RivalBossDirector)와 보스전 전용 장치
 ├── assets/
 │   ├── fonts/                 # Noto Sans KR / Pretendard (P3 예정)
@@ -559,11 +559,11 @@ res://
 - 다른 모듈의 기능은 `host.waves._spawn_enemy(...)`처럼 그 모듈을 거쳐 부른다. 보스 디렉터(`scripts/boss/`), 적, 하니스가
   Stage의 이름으로 부르는 것만 `Stage.gd` 끝의 전달 목록에 남아 있다.
 
-**배경**은 `scripts/stage/backdrop/`에 있다. `BackdropKit.gd`가 공용 그리기 도구, `StageBackdrop.gd`가 공통 바탕과 계열 고르기를 맡고,
-맵마다 다른 그림은 계열별 파일 9개(Street, Garage, Water, Power, Cargo, Facility, Subway, Hazard, Escape)에 있다.
-새 맵의 배경은 그 계열 파일의 `MAPS` 표에 `"키": ["_ambience_이름", 인자...]` 한 줄을 더하고 같은 파일에 그 함수를 쓰면 된다.
-키는 방의 `ambience` 값이나 라우트 id다. 방에 `ambience`가 있으면 그것을 먼저 찾고, 없으면 라우트 id로 찾는다.
-키 하나는 한 계열에만 적는다.
+**방 그림**은 `scripts/gfx/`에 있다. `RoomArt.gd`가 `"라우트 id:방 번호"`로 그 방을 맡은 계열 파일(`scripts/gfx/rooms/`)을 찾아
+배경, 바닥, 발판, 벽의 겉모습을 그린다. 새 방은 계열 파일의 `build`에 열쇠 한 줄과 그리는 함수를 더하면 되고, 빠뜨리면
+부팅 스윕(BootSweep)이 "방 그림이 없다"고 알린다. 그리는 규칙은 [`design/gfx_guide.md`](design/gfx_guide.md)에 있다.
+`StageBackdrop.gd`에는 그 위에 얹히는 것(떠다니는 먼지, 라이벌 구역의 색조, 탈출로에서 잦아드는 음악)만 남아 있다.
+부딪히는 자리는 지금도 `StageTerrain.gd`와 장치 모듈이 만든다.
 
 ---
 
@@ -726,7 +726,7 @@ P0 MVP (이동/사망/루트/레벨업/두 점수 축), P1 VEIL 4상황 발화 +
   `gui/theme/custom_font`로 등록해 둔 상태.
 - **Web Export**: Threads Support를 끈 프리셋("Web")으로 빌드해 GitHub Pages에 배포한다(SharedArrayBuffer
   헤더 요구를 피하는 구성). 절차는 [`../DEPLOY.md`](../DEPLOY.md).
-- **배경**: 비트맵 배경을 쓰지 않는다. 맵마다 `scripts/stage/backdrop/`의 `_ambience_*`가 코드로 시그니처 배경을 그린다
+- **배경**: 비트맵 배경을 쓰지 않는다. 맵마다 `scripts/gfx/rooms/`의 계열 파일이 코드로 배경을 그린다
   (새 맵을 만들면 배경도 한 세트로 만든다).
 - **결말 D 정적**: 10초 정적은 의도된 연출. 스킵 불가.
 - **VEIL 대사 emdash 금지**: `·`(emdash)로 망설임을 표현하면 너무 AI 같은 인상을 준다. 콤마/마침표 또는 자연스러운 어순으로 풀 것. UI 구분자(`[ SPACE · 계속 ]`)나 코드 주석은 무관.

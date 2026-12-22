@@ -24,14 +24,14 @@ const CREDITS_LINES: Array[String] = [
 	"",
 	"[HEADER]Direction",
 	"Soomin Kim",
-	"[SUB]기획 · 총괄 · 창작 방향 · 검수",
+	"[SUB]기획, 총괄, 창작 방향, 검수",
 	"",
 	"",
 	"[HEADER]Development & Design",
 	"Claude (Anthropic)",
-	"[SUB]시스템 설계 · GDScript 구현 · 게임/레벨 디자인",
-	"[SUB]VEIL 대사 · 엔딩 · ARCTURUS 문서",
-	"[SUB]코드 생성 벡터 그래픽 · UI · 사운드 통합 · 디버깅",
+	"[SUB]시스템 설계, GDScript 구현, 게임/레벨 디자인",
+	"[SUB]VEIL 대사, 엔딩, ARCTURUS 문서",
+	"[SUB]코드 생성 벡터 그래픽, UI, 사운드 통합, 디버깅",
 	"[SUB]Soomin Kim의 디렉션 아래 작업",
 	"",
 	"",
@@ -46,13 +46,13 @@ const CREDITS_LINES: Array[String] = [
 	"",
 	"",
 	"[HEADER]Sound Effects",
-	"Player · Enemy · Boss · Environment · UI · Story",
+	"Player, Enemy, Boss, Environment, UI, Story",
 	"[SUB]All SFX generated with ElevenLabs",
 	"",
 	"",
 	"[HEADER]Engine",
 	"Godot 4.6",
-	"[SUB]GL Compatibility · Web Export",
+	"[SUB]GL Compatibility, Web Export",
 	"",
 	"",
 	"[HEADER]Font",
@@ -190,8 +190,8 @@ func _on_input_kind_changed(_kind: String) -> void:
 
 func _hint_text() -> String:
 	return GameState.hint(
-		"SPACE 빨리 감기 · ESC 닫기",
-		"A 빨리 감기 · B 닫기")
+		"SPACE : 빨리 감기   ESC : 닫기",
+		"A : 빨리 감기   B : 닫기")
 
 func _build_lines() -> void:
 	var first: bool = true
@@ -295,7 +295,7 @@ func _goto_scene(path: String) -> void:
 	if _leaving:
 		return
 	_leaving = true
-	get_tree().change_scene_to_file.call_deferred(path)
+	SceneRouter.go(get_tree(), path)
 
 # Settings에서 호출. closed 시그널을 듣고 부모가 free하면 됨.
 func open_as_overlay() -> void:

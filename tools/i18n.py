@@ -12,6 +12,7 @@
 형식 문자열은 코드에서 Loc.t("...") % 값 으로 쓴다. 라벨과 단추의 글은 엔진이 알아서 바꾼다.
 """
 import glob
+import fnmatch
 import json
 import os
 import re
@@ -33,6 +34,14 @@ if os.path.exists(RULES):
     SKIP_FILES = set(_r.get("skip_files", []))
 else:
     _r = {}
+
+
+def skipped(path):
+    """파일 이름이나, 빗금이 든 것은 scripts 아래 경로의 무늬(gfx/rooms/*)로 견준다."""
+    rel = os.path.relpath(path, os.path.join(ROOT, "scripts")).replace("\\", "/")
+    return any(fnmatch.fnmatch(rel if "/" in s else os.path.basename(path), s) for s in SKIP_FILES)
+
+
 SKIP_RANGES = _r.get("skip_ranges", {})     # {파일: [[시작 글귀, 끝 글귀], ...]}
 SKIP_TEXT = set(_r.get("skip_text", []))
 NOTES = _r.get("notes", {})                 # {파일: 번역자에게 줄 설명}
@@ -208,7 +217,7 @@ def literals(path):
 def scan(all_files=False):
     out = []
     for path in sorted(glob.glob(os.path.join(ROOT, "scripts", "**", "*.gd"), recursive=True)):
-        if not all_files and os.path.basename(path) in SKIP_FILES:
+        if not all_files and skipped(path):
             continue
         out += literals(path)
     for path in sorted(glob.glob(os.path.join(ROOT, "scenes", "**", "*.tscn"), recursive=True)):
@@ -258,18 +267,48 @@ def read_po(path):
         if row.startswith("msgid "):
             key, cur = unescape(row[7:-1]), "k"
         elif row.startswith("msgstr "):
-            val, cur = unescape(row[8:-1]), "v"
+            val, cur = unescape(row[8:-1]).replace(ZW, ""), "v"
         elif row.startswith('"') and cur:
             if cur == "k":
                 key += unescape(row[1:-1])
             else:
-                val += unescape(row[1:-1])
+                val += unescape(row[1:-1]).replace(ZW, "")
         elif row.strip() == "" or row.startswith("#"):
             if key is not None and val is not None:
                 if key:
                     out[key] = val
                 key = val = cur = None
     return out
+
+
+# 웹 빌드에는 일본어와 중국어의 줄바꿈 사전이 없어 띄어쓰기가 없는 글은 끝까지 한 줄로 간다.
+# 줄을 나눠도 되는 자리마다 폭 없는 빈칸(U+200B)을 넣어 둔다. 읽을 때(read_po)는 다시 걷어 낸다.
+ZW = "\u200b"
+WIDE = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uff01-\uff60\u3001-\u303f]")
+NO_HEAD = set("、。，．・：；？！）］｝」』】〉》〕ーゝゞ々ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ…‥～%％)]},.!?:;'\"”’")
+NO_TAIL = set("（［｛「『【〈《〔([{“‘")
+
+
+def _may_break(c, n):
+    return (WIDE.match(c) or WIDE.match(n)) and n not in NO_HEAD and c not in NO_TAIL and c not in " \n%" and n not in " \n"
+
+
+def soft_breaks(s, lang):
+    """중국어는 글자 사이마다, 일본어는 낱말 가운데에서 꺾이지 않게 히라가나나 문장부호가 끝나는 곳에서만 나눈다."""
+    cut = set()
+    for i in range(len(s) - 1):
+        c, n = s[i], s[i + 1]
+        if not _may_break(c, n):
+            continue
+        if lang != "ja" or c in "、。！？」』）" or ("\u3041" <= c <= "\u309f" and not "\u3041" <= n <= "\u309f"):
+            cut.add(i)
+    if lang == "ja":      # 끊을 곳 없이 길게 이어지는 토막은 어디서든 나눌 수 있게 한다
+        last = -1
+        for i in sorted(cut) + [len(s) - 1]:
+            if i - last > 14:
+                cut |= {k for k in range(last + 1, i) if _may_break(s[k], s[k + 1])}
+            last = i
+    return "".join(c + (ZW if i in cut else "") for i, c in enumerate(s))
 
 
 def write_po(path, lang, cat, tr):
@@ -292,7 +331,7 @@ def write_po(path, lang, cat, tr):
             out.append("#. " + note)
         out.append("#: " + " ".join(spots[:4]))
         out.append("msgid " + q(text))
-        out.append("msgstr " + q(tr.get(text, "")))
+        out.append("msgstr " + q(soft_breaks(tr.get(text, ""), lang) if lang in ("ja", "zh_CN") else tr.get(text, "")))
         out.append("")
     gone = {k: v for k, v in tr.items() if k not in cat and v}
     for k, v in gone.items():
@@ -418,8 +457,8 @@ def main():
 
         def fake(s):
             out = []
-            for part in re.split(r"(%%|%[-+0# ]*\d*(?:\.\d+)?[sdfcxXov]|\[/?[a-z_]+(?:=[^\]]*)?\])", s):
-                out.append(part if part[:1] in "%[" else HAN.sub("ä", part))
+            for part in re.split(r"(%%|%[-+0# ]*\d*(?:\.\d+)?[sdfcxXov]|\[\[|\[/?[A-Za-z_]+(?:=[^\]]*)?\])", s):
+                out.append(part if part[:1] in "%[" else HAN.sub("äöx", part))
             return "".join(out)
         os.makedirs(LOCALE, exist_ok=True)
         write_po(os.path.join(LOCALE, "xx.po"), "xx", cat, {k: fake(k) for k in cat})
@@ -434,7 +473,7 @@ def fonts(ja, zh):
     from fontTools import subset
     from fontTools.ttLib import TTFont
     base = set(TTFont(os.path.join(ROOT, "assets", "fonts", "Pretendard-Regular.otf")).getBestCmap())
-    for lang, src, name in [("ja", ja, "DroidSansJapanese-subset.ttf"), ("zh_CN", zh, "DroidSansFallback-subset.ttf")]:
+    for lang, src, name in [("ja", ja, "han_ja.ttf"), ("zh_CN", zh, "han_zh.ttf")]:
         used = set("".join(read_po(os.path.join(LOCALE, lang + ".po")).values()))
         used |= set("日本語简体中文、。，！？「」『』（）：；・～…")
         need = {ord(c) for c in used} - {c for c in base if not (0x3000 <= c < 0xa000 or 0xff00 <= c < 0xfff0)}

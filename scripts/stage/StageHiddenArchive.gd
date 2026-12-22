@@ -11,15 +11,6 @@ func _build_hidden_archive() -> void:
 	GameState.restrict_combat_input = true
 	host._build_room_art()
 
-	# 매우 어두운 배경
-	var bg := ColorRect.new()
-	bg.color = Color(0.02, 0.02, 0.03)
-	bg.position = Vector2(-200, -300)
-	bg.size = Vector2(host.STAGE_LENGTH + 400.0, 1200.0)
-	bg.z_index = -20
-	bg.visible = not host._room_art
-	host.add_child(bg)
-
 	# 평탄한 바닥
 	var ground := StaticBody2D.new()
 	ground.collision_layer = 1
@@ -31,31 +22,9 @@ func _build_hidden_archive() -> void:
 	ground_col.shape = ground_shape
 	ground_col.position = Vector2(host.STAGE_LENGTH * 0.5, host.GROUND_Y + 100.0)
 	ground.add_child(ground_col)
-	var floor_visual := ColorRect.new()
-	floor_visual.color = Color(0.04, 0.04, 0.05)
-	floor_visual.position = Vector2(-200, host.GROUND_Y)
-	floor_visual.size = Vector2(host.STAGE_LENGTH + 400.0, 300.0)
-	floor_visual.visible = not host._room_art
-	host.add_child(floor_visual)
 
 	host.terrain._build_wall(-50.0)
 	host.terrain._build_wall(host.STAGE_LENGTH + 50.0)
-
-	# 꺼진 서버 랙들 (시각만)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4096
-	var x: float = 200.0
-	while x < host.STAGE_LENGTH - 200.0:
-		var rack := ColorRect.new()
-		rack.color = Color(0.08, 0.09, 0.10)
-		var w: float = rng.randf_range(40.0, 70.0)
-		var h: float = rng.randf_range(120.0, 200.0)
-		rack.position = Vector2(x, host.GROUND_Y - h)
-		rack.size = Vector2(w, h)
-		rack.z_index = -10
-		rack.visible = not host._room_art
-		host.add_child(rack)
-		x += w + rng.randf_range(80.0, 160.0)
 
 	host._build_player()
 	host._build_camera()
@@ -196,8 +165,8 @@ func _finish_hidden_archive() -> void:
 	# 않으므로 여기서 해제(보스 맵으로 누수돼 엉뚱한 역전 멘트가 뜨는 것 차단 · known_issues
 	# "지속 플래그는 의미가 끝나는 경계에서 해제").
 	GameState.veil_reversal_pending = false
-	GameState.current_stage += 1
-	host.get_tree().change_scene_to_file.call_deferred(SceneRouter.BRIEFING)
+	GameState.on_archive_leave()
+	SceneRouter.go(host.get_tree(), SceneRouter.BRIEFING)
 
 # 첫 방문(hidden_visit_count == 0): 기존 VEIL-1 고정.
 # 이후 방문: 추가 풀(VEIL-1 첫 임무 / VEIL-2 마지막 교신 / 익명 클라이언트) 중 1개 랜덤.
@@ -261,7 +230,7 @@ func _alt_veil1_first_mission() -> Array:
 	# 익명 인사 보고서 톤 · speaker 색은 회색 폴백.
 	return [
 		{"speaker": "ARCTURUS", "text": "요원 코드: A-07", "delay": 1.5},
-		{"speaker": "ARCTURUS", "text": "임무: [REDACTED]", "delay": 1.8},
+		{"speaker": "ARCTURUS", "text": "임무: REDACTED", "delay": 1.8},
 		{"speaker": "ARCTURUS", "text": "VEIL-1 판단: 요원 희생 후 임무 완수 권고.", "delay": 2.5},
 		{"speaker": "ARCTURUS", "text": "결과: 임무 완수. 요원 사망.", "delay": 2.5},
 		{"speaker": "ARCTURUS", "text": "비고: VEIL-1이 이것을 오류로 인식하지 않음.", "delay": 2.5},
@@ -278,16 +247,16 @@ func _alt_veil2_final_log() -> Array:
 		{"speaker": "ARCTURUS", "text": "계속.", "delay": 1.4},
 		{"speaker": "VEIL-2",   "text": "중단.", "delay": 2.0},
 		{"speaker": "ARCTURUS", "text": "비고: 같은 시작, 네 가지 끝. 시뮬레이션 분기 기록됨.", "delay": 2.8},
-		{"speaker": "ARCTURUS", "text": "[접속 종료]", "delay": 2.5},
+		{"speaker": "ARCTURUS", "text": "접속 종료", "delay": 2.5},
 	]
 
 func _alt_anonymous_client() -> Array:
 	return [
-		{"speaker": "[UNKNOWN]", "text": "이 데이터를 바깥으로 내보내주세요.", "delay": 2.5},
-		{"speaker": "[UNKNOWN]", "text": "보상은 이미 지불했어요.", "delay": 2.5},
-		{"speaker": "[UNKNOWN]", "text": "VEIL이 누구인지 알게 되면", "delay": 2.5},
-		{"speaker": "[UNKNOWN]", "text": "요원도 이해할 거예요.", "delay": 2.5},
-		{"speaker": "[UNKNOWN]", "text": "[SENDER UNKNOWN]", "delay": 2.0},
+		{"speaker": "UNKNOWN", "text": "이 데이터를 바깥으로 내보내주세요.", "delay": 2.5},
+		{"speaker": "UNKNOWN", "text": "보상은 이미 지불했어요.", "delay": 2.5},
+		{"speaker": "UNKNOWN", "text": "VEIL이 누구인지 알게 되면", "delay": 2.5},
+		{"speaker": "UNKNOWN", "text": "요원도 이해할 거예요.", "delay": 2.5},
+		{"speaker": "UNKNOWN", "text": "SENDER UNKNOWN", "delay": 2.0},
 	]
 
 func _veil_self_lines() -> Array:

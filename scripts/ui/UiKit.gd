@@ -113,10 +113,26 @@ static func ground(l: Label, w: int = 6, a: float = 0.72) -> Label:
 
 # 원문에서 낱말을 잇던 가운데 점을 쉼표로 바꿔 보여 준다. 저장하는 글은 건드리지 않는다.
 static func plain(s: String) -> String:
-	return s.replace(" · ", ", ").replace("·", ", ")
+	return Loc.t(s).replace(" · ", ", ").replace("·", ", ")
+
+# 길이가 말마다 다른 한 줄을 폭에 맞춘다. 넘칠 때만, 안에 든 글을 모두 같은 만큼 줄인다.
+static func fit(box: Control, width: float, least: int = 11) -> void:
+	var said: Array = [box] if box is Label else box.find_children("*", "Label", true, false)
+	for turn in 12:
+		if box.get_combined_minimum_size().x <= width:
+			return
+		var moved: bool = false
+		for l in said:
+			var px: int = (l as Label).get_theme_font_size("font_size")
+			if px > least:
+				(l as Label).add_theme_font_size_override("font_size", px - 1)
+				moved = true
+		if not moved:
+			return
 
 # 한 줄에 다 들어가지 않는 글은 괄호 앞에서 줄을 나눈다. 괄호 안이 두 줄로 갈라지지 않는다.
-static func break_paren(body: String, size: int, width: float) -> String:
+static func break_paren(raw: String, size: int, width: float) -> String:
+	var body: String = Loc.t(raw)
 	var f: Font = font(0)
 	var cut: int = body.find(" (")
 	if cut < 0 or f.get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width:
@@ -126,7 +142,8 @@ static func break_paren(body: String, size: int, width: float) -> String:
 	return body.substr(0, cut) + "\n" + body.substr(cut + 1)
 
 # 폭을 넘치는 줄은 문장이 끝나는 곳에서 나눈다. 끝 낱말 하나만 다음 줄로 떨어지지 않는다.
-static func break_sentence(body: String, size: int, width: float) -> String:
+static func break_sentence(raw: String, size: int, width: float) -> String:
+	var body: String = Loc.t(raw)
 	var f: Font = font(0)
 	var out: PackedStringArray = PackedStringArray()
 	for line in body.split("\n"):
@@ -136,7 +153,8 @@ static func break_sentence(body: String, size: int, width: float) -> String:
 		out.append(line.replace(". ", ".\n").replace("? ", "?\n").replace("! ", "!\n"))
 	return "\n".join(out)
 
-static func text_width(body: String, size: int, weight: int = 0) -> float:
+static func text_width(raw: String, size: int, weight: int = 0) -> float:
+	var body: String = Loc.t(raw)
 	var f: Font = font(weight)
 	var w: float = 0.0
 	for line in body.split("\n"):
@@ -145,7 +163,8 @@ static func text_width(body: String, size: int, weight: int = 0) -> float:
 
 # 폭을 넘치는 글을 두 줄로 접는다. 문장이 끝나는 곳, 쉼표, 띄어쓰기 순으로 고르고 두 줄의 길이를 비슷하게 맞춘다.
 # 두 줄로도 모자라면 그대로 돌려주고, 줄을 바꾸는 일은 라벨에 맡긴다.
-static func fold(body: String, size: int, room: float) -> String:
+static func fold(raw: String, size: int, room: float) -> String:
+	var body: String = Loc.t(raw)
 	if body.contains("\n") or text_width(body, size) <= room:
 		return body
 	var best: int = -1
@@ -166,7 +185,8 @@ static func fold(body: String, size: int, room: float) -> String:
 # 한 줄 글. 글 속의 화살표와 별 글자는 도형으로 바꿔 끼운다.
 const SIGNS: Dictionary = {"←": "left", "→": "right", "↑": "up", "↓": "down", "★": "star"}
 
-static func flow(body: String, size: int = BODY, col: Color = TEXT, weight: int = 0) -> HBoxContainer:
+static func flow(raw: String, size: int = BODY, col: Color = TEXT, weight: int = 0) -> HBoxContainer:
+	var body: String = Loc.t(raw)
 	var r: HBoxContainer = row(2)
 	var run: String = ""
 	for ch in body:

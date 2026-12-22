@@ -84,4 +84,4 @@ func _on_core_breached() -> void:
 	# 짧은 붉은 화면 플래시 · 즉시 전환하면 "함락"이 안 읽혀서.
 	host._screen_flash(Color(1.0, 0.2, 0.24, 0.7), 0.08, 0.5)
 	SfxPlayer.play("challenge_fail")
-	host.get_tree().change_scene_to_file.call_deferred(SceneRouter.DEATH)
+	SceneRouter.go(host.get_tree(), SceneRouter.DEATH)

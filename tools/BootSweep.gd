@@ -41,6 +41,9 @@ func _ready() -> void:
 			if p == null or not is_instance_valid(stage) or not stage.is_inside_tree():
 				fails += 1
 				print("[BOOT] FAIL ", rid, " seg", seg, " (player=", p != null, ")")
+			elif not bool(stage.get("_room_art")):
+				fails += 1
+				print("[BOOT] FAIL ", rid, " seg", seg, " 방 그림이 없다(scripts/gfx/RoomArt.gd 에 맡은 곳이 없음)")
 			else:
 				booted += 1
 			# 잔여 상태 청소 · 다음 맵 부팅이 이전 맵의 pause/time_scale에 안 끌려가게.

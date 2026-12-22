@@ -267,7 +267,7 @@ func _scan_for_call() -> void:
 
 func _call_threat(spos: Vector2, center: Vector2) -> void:
 	_last_call_t = _t
-	var dir_txt: String = _direction_word(spos - center)
+	var dir_txt: String = Loc.t(_direction_word(spos - center))
 	# 어투를 신뢰 밴드로 맞춘다(단일 문자열이라 코드 분기). degraded는 항상 막판=WARM.
 	var band: String = GameState.veil_register_band()
 	var line: String
@@ -282,13 +282,13 @@ func _call_threat(spos: Vector2, center: Vector2) -> void:
 	elif _is_degraded():
 		# 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, warm만 부드럽게.
 		if band == "warm":
-			line = dir_txt + " 어딘가... 저도 잘 안 보여요. 직접 살펴요."
+			line = Loc.t("%s 어딘가... 저도 잘 안 보여요. 직접 살펴요.") % dir_txt
 		else:
-			line = dir_txt + " 어딘가... 저도 잘 안 보입니다. 직접 살피십시오."
+			line = Loc.t("%s 어딘가... 저도 잘 안 보입니다. 직접 살피십시오.") % dir_txt
 	elif band == "cold":
-		line = dir_txt + ", 표시하겠습니다."
+		line = Loc.t("%s, 표시하겠습니다.") % dir_txt
 	else:
-		line = dir_txt + ", 표시해 둘게요."
+		line = Loc.t("%s, 표시해 둘게요.") % dir_txt
 	veil_calls_threat.emit(line)
 
 # 화면 중심 대비 위협 방향 → 8방위 한국어 (화면 좌표: y 아래가 +)

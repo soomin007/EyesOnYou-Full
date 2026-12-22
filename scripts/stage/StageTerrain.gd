@@ -1,12 +1,12 @@
 class_name StageTerrain
 extends StageModule
-# 지형: 바닥, 발판, 이동 발판, 부서지는 엄폐물, 장애물, 천장 조명, 맵 양 끝의 벽, 가시와 발사 함정, 대피 칸.
+# 지형: 바닥, 발판, 이동 발판, 부서지는 엄폐물, 장애물, 맵 양 끝의 벽, 가시와 발사 함정, 대피 칸.
 # Stage._build_world 가 정해진 순서로 _build_ 함수를 부르고, _tick_hide_zone 은 Stage._process 가 매 프레임 부른다.
 #
 # - _build_platforms 가 host._map_data 를 채운다. 그보다 먼저 도는 _build_ground 에서는 맵 데이터가 아직 비어 있다.
 # - 가시 하나(_build_spike)는 노드 여러 개를 Stage 에 바로 붙인다. 위장 가시와 껐다 켜는 가시는 방금 늘어난 자식을 세어
 #   그 노드들을 찾으므로, _build_spike 안에서 Stage 가 아닌 곳에 노드를 붙이면 둘 다 깨진다.
-# - 그라디언트와 환경 색은 배경의 그리기 도구(BackdropKit)를 host.backdrop 으로 빌려 쓴다.
+# - 여기서는 부딪히는 자리만 만든다. 바닥, 발판, 벽의 겉모습은 RoomArt 가 그린다.
 
 func _build_ground() -> void:
 	var ground := StaticBody2D.new()
@@ -20,52 +20,17 @@ func _build_ground() -> void:
 	col.shape = shape
 	col.position = Vector2(host.STAGE_LENGTH * 0.5, host.GROUND_Y + 100.0)
 	ground.add_child(col)
+	_plain(Vector2(-200.0, host.GROUND_Y), Vector2(host.STAGE_LENGTH + 400.0, 300.0), Color(0.10, 0.12, 0.16))
+
+# 그림을 맡은 방이 없는 시험 장면에서만 단색으로 자리를 보여 준다. 진짜 방의 바닥과 발판, 벽은 RoomArt 가 그린다.
+func _plain(pos: Vector2, size: Vector2, col: Color) -> void:
 	if host._room_art:
 		return
-
-	var fw: float = host.STAGE_LENGTH + 400.0
-	# 바닥 본체 (어두운)
-	var floor_visual := ColorRect.new()
-	floor_visual.color = Color(0.04, 0.045, 0.06)
-	floor_visual.position = Vector2(-200, host.GROUND_Y)
-	floor_visual.size = Vector2(fw, 300.0)
-	host.add_child(floor_visual)
-	# 바닥 상단 패널 (살짝 밝음, 4px) · 깊이감
-	var floor_top := ColorRect.new()
-	floor_top.color = Color(0.10, 0.12, 0.16)
-	floor_top.position = Vector2(-200, host.GROUND_Y)
-	floor_top.size = Vector2(fw, 4.0)
-	host.add_child(floor_top)
-	# 지평선 발광 라인 (위) · env 액센트 색조(맵 성격이 지평선 색에도 실리게, 2026-08-17).
-	var acc: Color = host.backdrop._env_palette(host.backdrop._indoor_env())["accent"]
-	var line := ColorRect.new()
-	line.color = Color(acc.r, acc.g, acc.b, 0.5)
-	line.position = Vector2(-200, host.GROUND_Y - 1.0)
-	line.size = Vector2(fw, 1.4)
-	host.add_child(line)
-	# 바닥 패널 라인들 · 일정 간격 수평 stripe (질감)
-	var stripe_y: float = host.GROUND_Y + 18.0
-	while stripe_y < host.GROUND_Y + 240.0:
-		var stripe := ColorRect.new()
-		stripe.color = Color(0.10, 0.12, 0.16, 0.35)
-		stripe.position = Vector2(-200, stripe_y)
-		stripe.size = Vector2(fw, 1.0)
-		host.add_child(stripe)
-		stripe_y += 28.0
-	# 바닥 노이즈 · 작은 점 패널 마커 (랜덤)
-	var grng := RandomNumberGenerator.new()
-	grng.seed = GameState.current_stage * 421 + 9
-	var gx: float = -100.0
-	while gx < host.STAGE_LENGTH + 200.0:
-		var gap: float = grng.randf_range(140.0, 280.0)
-		var dot := ColorRect.new()
-		dot.color = Color(0.14, 0.18, 0.24, 0.85)
-		dot.position = Vector2(gx, host.GROUND_Y + grng.randf_range(8.0, 60.0))
-		dot.size = Vector2(grng.randf_range(8.0, 18.0), 2.0)
-		host.add_child(dot)
-		gx += gap
-	# 깊이 그라디언트 · 표면에서 아래로 갈수록 어둡게(스트라이프·노이즈 위에 얹어 플랫 탈피).
-	host.backdrop._add_vgrad(Vector2(-200, host.GROUND_Y + 6.0), Vector2(fw, 250.0), Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.55), 0)
+	var r := ColorRect.new()
+	r.color = col
+	r.position = pos
+	r.size = size
+	host.add_child(r)
 
 func _build_platforms() -> void:
 	# MapData에서 platform/적/보상/함정 통합 명세를 가져온다 (docs/design/world_layout.md).
@@ -163,22 +128,6 @@ func _build_platforms_fallback() -> void:
 		var d: Dictionary = entry
 		var p: Vector2 = d.get("pos", Vector2.ZERO)
 		_build_platform(p.x, p.y, float(d.get("w", 220.0)))
-
-func _build_decorations() -> void:
-	if host._room_art:
-		return
-	# 천장 라이트 (드문드문)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = GameState.current_stage * 31 + 5
-	var x: float = 200.0
-	while x < host.STAGE_LENGTH:
-		var beam := ColorRect.new()
-		beam.color = Color(0.92, 0.88, 0.55, 0.06)
-		beam.position = Vector2(x - 30.0, -200.0)
-		beam.size = Vector2(60.0, 700.0)
-		beam.z_index = -8
-		host.add_child(beam)
-		x += rng.randf_range(420.0, 720.0)
 
 func _build_hazards() -> void:
 	# §4 거짓 렌더 · 위장 함정(가시를 안전한 바닥으로 렌더 강탈). 일반 spikes와 독립이라 먼저.
@@ -377,74 +326,7 @@ func _build_platform(x: float, y: float, w: float) -> void:
 	col.shape = shape
 	col.position = Vector2(x, y)
 	body.add_child(col)
-	if host._room_art:
-		return
-
-	# 플랫폼 비주얼 · 3단 패널(밝은 상부 / 어두운 본체 / 더 어두운 그림자) + 외곽선
-	# + 상단 발광 라인 + 좌우 모서리 발광 캡으로 입체감.
-	# 2026-08-17 폴리시: 본체 그라디언트 + 하부 브래킷 + 아래 드롭 섀도 + env 색조 발광 ·
-	# 전 맵 공유라 한 번의 업그레이드가 모든 맵의 "만든 구조물" 질감이 된다.
-	var px: float = x - w * 0.5
-	var py: float = y - 12.0
-	# 본체 (16px, 어두운) + 상단이 살짝 밝은 그라디언트 오버레이
-	host.backdrop._add_filled_rect(Vector2(px, py + 4.0), Vector2(w, 16.0), Color(0.14, 0.16, 0.20))
-	host.backdrop._add_vgrad(Vector2(px, py + 4.0), Vector2(w, 16.0), Color(1, 1, 1, 0.06), Color(0, 0, 0, 0.14), 0)
-	# 상단 패널 (4px, 밝은)
-	host.backdrop._add_filled_rect(Vector2(px, py), Vector2(w, 4.0), Color(0.42, 0.46, 0.54))
-	# 하단 패널 (4px, 가장 어두운 · 그림자)
-	host.backdrop._add_filled_rect(Vector2(px, py + 20.0), Vector2(w, 4.0), Color(0.06, 0.07, 0.09))
-	# 하부 브래킷 · 발판 양끝 밑의 짧은 사선 지지(허공 부유감 완화). 폭이 충분할 때만.
-	if w >= 100.0:
-		for bk in [px + w * 0.16, px + w * 0.84]:
-			var br := Polygon2D.new()
-			br.color = Color(0.10, 0.11, 0.15)
-			br.polygon = PackedVector2Array([
-				Vector2(float(bk) - 9.0, py + 24.0), Vector2(float(bk) + 9.0, py + 24.0),
-				Vector2(float(bk) + 3.0, py + 34.0), Vector2(float(bk) - 3.0, py + 34.0)])
-			host.add_child(br)
-	# 아래 드롭 섀도 · 발판이 공간에 떠 있음을 배경 위에 옅게.
-	host.backdrop._add_vgrad(Vector2(px + 3.0, py + 24.0), Vector2(w - 6.0, 14.0), Color(0, 0, 0, 0.22), Color(0, 0, 0, 0.0), 0)
-	# 본체 표면 마이크로 패널 라인 (입체감) · 너비가 충분할 때만
-	if w >= 120.0:
-		var seam_x: float = px + w * 0.5
-		var seam := ColorRect.new()
-		seam.color = Color(0.06, 0.07, 0.09, 0.65)
-		seam.position = Vector2(seam_x - 0.5, py + 6.0)
-		seam.size = Vector2(1.0, 12.0)
-		host.add_child(seam)
-	# 외곽선 박스 · 형태만 잡는 정도로 옅게(쟁한 느낌 방지).
-	var outline := Line2D.new()
-	outline.points = PackedVector2Array([
-		Vector2(px, py),
-		Vector2(px + w, py),
-		Vector2(px + w, py + 24.0),
-		Vector2(px, py + 24.0),
-	])
-	outline.closed = true
-	outline.width = 0.8
-	outline.default_color = Color(0.04, 0.05, 0.07, 0.50)
-	outline.antialiased = true
-	host.add_child(outline)
-	# 상단 발광 라인 (착지면 인지) · env 액센트 색조(맵 성격이 발판 조명에도 실림, 2026-08-17).
-	var pacc: Color = host.backdrop._env_palette(host.backdrop._indoor_env())["accent"]
-	var glow_col: Color = pacc.lerp(Color(1, 1, 1), 0.30)
-	var glow := ColorRect.new()
-	glow.color = Color(glow_col.r, glow_col.g, glow_col.b, 0.7)
-	glow.position = Vector2(px + 2.0, py - 1.0)
-	glow.size = Vector2(w - 4.0, 1.6)
-	host.add_child(glow)
-	# 좌우 모서리 발광 캡 · 발광 라인과 같은 계열(살짝 더 밝게).
-	var cap_col: Color = pacc.lerp(Color(1, 1, 1), 0.45)
-	var cap_l := ColorRect.new()
-	cap_l.color = Color(cap_col.r, cap_col.g, cap_col.b, 0.9)
-	cap_l.position = Vector2(px - 2.0, py + 2.0)
-	cap_l.size = Vector2(3.0, 4.0)
-	host.add_child(cap_l)
-	var cap_r := ColorRect.new()
-	cap_r.color = Color(cap_col.r, cap_col.g, cap_col.b, 0.9)
-	cap_r.position = Vector2(px + w - 1.0, py + 2.0)
-	cap_r.size = Vector2(3.0, 4.0)
-	host.add_child(cap_r)
+	_plain(Vector2(x - w * 0.5, y - 12.0), Vector2(w, 24.0), Color(0.30, 0.34, 0.40))
 
 func _build_wall(x: float) -> void:
 	# 세로 맵에서도 벽이 월드 전체 높이를 덮도록 height를 동적으로.
@@ -460,52 +342,7 @@ func _build_wall(x: float) -> void:
 	col.shape = shape
 	col.position = Vector2(x, host._world_size.y * 0.5)
 	body.add_child(col)
-	if host._room_art:
-		return
-
-	# 벽 시각 · 본체 + 안쪽 모서리 발광 라인 + 패널 분할 (수직 stripe).
-	var wx: float = x - 30.0
-	var wtop: float = -200.0
-	var wh: float = wall_height
-	host.backdrop._add_filled_rect(Vector2(wx, wtop), Vector2(60.0, wh), Color(0.06, 0.07, 0.09))
-	# 안쪽 면(보이는 쪽) · STAGE_LENGTH 끝(x>STAGE_LENGTH)이면 왼쪽이 안쪽, 시작(x<0)이면 오른쪽이 안쪽
-	var inner_left: bool = x >= 0.0   # 우측 벽이면 왼쪽 면이 실내를 향한다
-	var inner_x: float = wx if inner_left else (wx + 56.0)
-	# 안쪽 면 그라디언트 · 실내 빛을 받는 면(플랫 슬래브 탈피, 2026-08-17 폴리시).
-	var face_grad := Polygon2D.new()
-	var gx0: float = inner_x if inner_left else inner_x - 14.0
-	face_grad.polygon = PackedVector2Array([
-		Vector2(gx0, wtop), Vector2(gx0 + 18.0, wtop),
-		Vector2(gx0 + 18.0, wtop + wh), Vector2(gx0, wtop + wh)])
-	var fg_in := Color(0.16, 0.18, 0.24, 0.5)
-	var fg_out := Color(0.16, 0.18, 0.24, 0.0)
-	face_grad.vertex_colors = PackedColorArray(
-		[fg_in, fg_out, fg_out, fg_in] if inner_left else [fg_out, fg_in, fg_in, fg_out])
-	face_grad.z_index = -2
-	host.add_child(face_grad)
-	# 안쪽 모서리 발광 · env 액센트 색조(발판·지평선과 같은 계열).
-	var wacc: Color = host.backdrop._env_palette(host.backdrop._indoor_env())["accent"]
-	var glow := ColorRect.new()
-	glow.color = Color(wacc.r, wacc.g, wacc.b, 0.5)
-	glow.position = Vector2(inner_x, wtop)
-	glow.size = Vector2(2.0, wh)
-	glow.z_index = -2
-	host.add_child(glow)
-	# 수평 패널 분할 라인 (60px 간격) + 이음새 볼트 점(안쪽 면 · 구조물 질감)
-	var ly: float = wtop + 40.0
-	while ly < wtop + wh:
-		var seam := ColorRect.new()
-		seam.color = Color(0.02, 0.03, 0.04, 0.85)
-		seam.position = Vector2(wx, ly)
-		seam.size = Vector2(60.0, 1.0)
-		host.add_child(seam)
-		var bolt := ColorRect.new()
-		bolt.color = Color(0.30, 0.34, 0.42, 0.8)
-		bolt.position = Vector2(inner_x + (5.0 if inner_left else -7.0), ly - 3.0)
-		bolt.size = Vector2(2.0, 2.0)
-		bolt.z_index = -2
-		host.add_child(bolt)
-		ly += 60.0
+	_plain(Vector2(x - 30.0, -200.0), Vector2(60.0, wall_height), Color(0.06, 0.07, 0.09))
 
 var _traps_present: bool = false
 

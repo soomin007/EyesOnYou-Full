@@ -12,7 +12,7 @@ const SEED: int = 20261222
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 
 const JOBS: Array = [
-	"title", "title_continue", "title_mode", "title_mode_story", "title_tutor", "title_tutor_story", "title_confirm", "title_patch",
+	"title", "title_continue", "title_mode", "title_mode_story", "title_tutor", "title_tutor_story", "title_confirm", "title_patch", "title_language",
 	"routemap_first", "routemap", "routemap_s2", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
 	"routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3",
 	"briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all", "skilltree",
@@ -85,7 +85,82 @@ func _frames(n: int) -> void:
 		await get_tree().physics_frame
 		await get_tree().process_frame
 
+# LOC_LEAK=1 이면 찍을 때마다 화면에 보이는 글을 훑어 한국어가 남은 자리를 알린다. EOY_LANG 과 함께 쓴다.
+# 직접 그리는 글(draw_string)은 여기서 볼 수 없으므로 그림으로 확인한다.
+var _leaks: Dictionary = {}
+
+func _leak(n: Node, id: String) -> void:
+	if n is CanvasItem and not (n as CanvasItem).is_visible_in_tree():
+		return
+	var said: String = ""
+	if n is Label:
+		said = n.atr((n as Label).text)
+	elif n is Button:
+		said = n.atr((n as Button).text)
+	elif n is RichTextLabel:
+		said = (n as RichTextLabel).get_parsed_text()
+	elif n is UiHint:
+		said = Loc.t((n as UiHint).text)
+	for ch in said:
+		var u: int = ch.unicode_at(0)
+		if u >= 0xAC00 and u <= 0xD7A3:
+			var key: String = said.replace(char(0x2060), "").replace("\n", " / ")
+			if not _leaks.has(key):
+				_leaks[key] = id
+				print("[LEAK] %s | %s | %s" % [id, str(n.get_path()).get_slice("/", 3) + "/.../" + str(n.name), key])
+			break
+	for c in n.get_children():
+		_leak(c, id)
+
+# UI_AUDIT=1 이면 화면마다 글의 자리와 색, 초점이 닿지 못하는 단추를 <폴더>/audit/<화면>.json 에 적는다.
+# python tools/ui_audit.py <폴더> 가 사진과 견주어 대비를 잰다.
+func _audit(id: String) -> void:
+	var said: Array = []
+	var seats: Array = []
+	_audit_walk(get_tree().root, said, seats)
+	var now: Control = get_viewport().gui_get_focus_owner()
+	var seen: Dictionary = {}
+	var line: Array = [now] if now != null else []
+	while not line.is_empty():
+		var c: Control = line.pop_back()
+		if c == null or seen.has(c):
+			continue
+		seen[c] = true
+		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			line.append(c.find_valid_focus_neighbor(side))
+	var lost: Array = []
+	for c in seats:
+		if not seen.has(c):
+			lost.append("%s %s" % [str((c as Node).get_path()).get_slice("/root/", 1), (c as Button).text if c is Button else (c as Node).get_class()])
+	DirAccess.make_dir_recursive_absolute(_out + "/audit")
+	var f: FileAccess = FileAccess.open("%s/audit/%s.json" % [_out, id], FileAccess.WRITE)
+	f.store_string(JSON.stringify({"size": [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y], "focus": str(now.get_path()) if now != null else "", "seats": seats.size(), "reach": seen.size(), "lost": lost, "said": said}))
+	f.close()
+
+func _audit_walk(n: Node, said: Array, seats: Array) -> void:
+	if n is CanvasItem and not (n as CanvasItem).is_visible_in_tree():
+		return
+	if n is Control:
+		var c: Control = n
+		var box: Rect2 = c.get_viewport_transform() * (c.get_global_transform() * Rect2(Vector2.ZERO, c.size))
+		var shade: float = 1.0
+		var up: Node = c
+		while up is CanvasItem:
+			shade *= (up as CanvasItem).modulate.a
+			up = up.get_parent()
+		if c.focus_mode == Control.FOCUS_ALL and not (c is BaseButton and (c as BaseButton).disabled) and shade > 0.1:
+			seats.append(c)
+		if (c is Label or c is Button) and shade > 0.1 and str(c.get("text")).strip_edges() != "":
+			var col: Color = c.get_theme_color("font_focus_color" if c is Button and c.has_focus() else "font_color")
+			said.append({"t": c.atr(str(c.get("text"))).left(60), "at": [box.position.x, box.position.y, box.size.x, box.size.y], "px": c.get_theme_font_size("font_size"), "col": [col.r, col.g, col.b, col.a * shade], "who": str(c.get_path()).get_slice("/root/", 1)})
+	for k in n.get_children():
+		_audit_walk(k, said, seats)
+
 func _save(id: String) -> void:
+	if OS.get_environment("LOC_LEAK") == "1":
+		_leak(get_tree().root, id)
+	if OS.get_environment("UI_AUDIT") == "1":
+		_audit(id)
 	await RenderingServer.frame_post_draw
 	var img: Image = get_viewport().get_texture().get_image()
 	if img != null and img.save_png("%s/%s.png" % [_out, id]) == OK:
@@ -329,10 +404,10 @@ func _film(id: String, rows: Array, cols: int, cell: Vector2i, zoom: float) -> v
 
 func _job(id: String) -> void:
 	match id:
-		"title", "title_mode", "title_patch":
+		"title", "title_mode", "title_patch", "title_language":
 			_fake_saves(false, [])
 			GameState.playthrough_count = 0
-			var n: Node = await _title({"title": "", "title_mode": "STATE_MODE", "title_patch": "STATE_PATCHNOTES"}[id])
+			var n: Node = await _title({"title": "", "title_mode": "STATE_MODE", "title_patch": "STATE_PATCHNOTES", "title_language": "STATE_LANGUAGE"}[id])
 			await _save(id)
 			await _clean(n)
 		"title_continue", "title_confirm":

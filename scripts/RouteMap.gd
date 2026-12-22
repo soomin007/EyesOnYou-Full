@@ -172,8 +172,8 @@ func _build_header(room: float) -> void:
 	trust.add_child(UiKit.label("VEIL 신뢰", fs, tone, 1))
 	trust.add_child(UiMark.gauge("trust", GameState.veil_trust_gauge_dots().count("●"), 5, fs - 2.0, tone))
 	var note: Label = UiKit.label("(추천을 따르면 차오르고, 무시하면 내려갑니다. 결말에 반영됩니다)", fs, UiKit.SOFT)
-	note.custom_minimum_size.x = minf(note.get_minimum_size().x, room - 250.0)
 	trust.add_child(note)
+	UiKit.fit(trust, room - 40.0)
 
 func _build_map() -> void:
 	lines = MapPieces.Lines.new()
@@ -383,6 +383,7 @@ func _build_foot(room: float) -> void:
 	_hint.visible = not OrientationGuard.is_touch_device()
 	page.add_child(_hint)
 	_refresh_hint()
+	UiKit.fit(leg, room - x * 2.0 - 24.0 - (_hint.natural_width() if _hint.visible else 0.0))
 
 func _fade_strip(v: float) -> void:
 	if strip != null and is_instance_valid(strip):
@@ -408,8 +409,8 @@ func _refresh_hint() -> void:
 	if _hint == null or not is_instance_valid(_hint):
 		return
 	_hint.text = GameState.hint(
-		"[ ←/→ : 선택 이동   ENTER : 결정 ]",
-		"[ D-Pad/스틱 : 선택 이동   A : 결정 ]")
+		"←/→ : 선택 이동   ENTER : 결정",
+		"D-Pad/스틱 : 선택 이동   A : 결정")
 
 func _on_focus(idx: int) -> void:
 	hovered_idx = idx
@@ -530,7 +531,7 @@ func _add_skill(route_id: String, tight: bool) -> void:
 	col.add_child(line)
 	line.add_child(UiKit.label(str(_SKILL_DISPLAY.get(sid, sid)), UiKit.read_size(tight), SkillTreeData.FAMILY_COLORS.get(fam, UiKit.TEXT), 1))
 	var why: String = str(rec.get("enemy", ""))
-	line.add_child(UiKit.label("%s에 강함" % str(_ENEMY_DISPLAY.get(why, why)), UiKit.read_size(tight), UiKit.TEXT))
+	line.add_child(UiKit.label(Loc.t("%s에 강함") % Loc.t(str(_ENEMY_DISPLAY.get(why, why))), UiKit.read_size(tight), UiKit.TEXT))
 	detail.add_child(row)
 
 # 추천 맵: 별 + 추천 사유(VEIL이 직접 말로). 비추천 맵: 그 맵 고유 veil_comment.
@@ -667,7 +668,7 @@ func _on_settings_closed() -> void:
 func _on_pause_to_title() -> void:
 	get_tree().paused = false
 	GameState.reset()
-	get_tree().change_scene_to_file.call_deferred(SceneRouter.TITLE)
+	SceneRouter.go(get_tree(), SceneRouter.TITLE)
 
 func _on_button_pressed(idx: int) -> void:
 	if idx < 0 or idx >= pool.size():
@@ -684,4 +685,4 @@ func _on_button_pressed(idx: int) -> void:
 	# (choose_veil_recommendation_with_reason). 어투 trust +2도 같이 안 붙는다(선택이 아니므로).
 	var counted_rec: String = recommended_id if recommended_reason != "" else ""
 	GameState.record_route_choice(route, counted_rec)
-	get_tree().change_scene_to_file.call_deferred(SceneRouter.STAGE)
+	SceneRouter.go(get_tree(), SceneRouter.STAGE)

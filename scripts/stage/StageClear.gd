@@ -185,24 +185,7 @@ func _play_clear_player_fx() -> void:
 	var tw := host.player.create_tween()
 	tw.tween_property(host.player, "modulate", Color(2.6, 2.6, 3.0, 1.0), 0.15)
 	tw.tween_property(host.player, "modulate:a", 0.0, 0.7)
-	# 확장 백색 링
-	var ring := Line2D.new()
-	var pts := PackedVector2Array()
-	for i in 25:
-		var a: float = TAU * float(i) / 24.0
-		pts.append(Vector2(cos(a), sin(a)) * 40.0)
-	ring.points = pts
-	ring.closed = true
-	ring.width = 4.0
-	ring.default_color = Color(0.9, 0.95, 1.0, 0.9)
-	ring.global_position = ppos
-	ring.z_index = 30
-	host.add_child(ring)
-	var rtw := ring.create_tween()
-	rtw.set_parallel(true)
-	rtw.tween_property(ring, "scale", Vector2(3.6, 3.6), 0.55)
-	rtw.tween_property(ring, "modulate:a", 0.0, 0.55)
-	rtw.chain().tween_callback(ring.queue_free)
+	Fx.shockwave(host, ppos, 144.0, Color(0.9, 0.95, 1.0))
 
 # 평화주의 이스터에그 판정 · 통과형(POSITION) 맵에 적이 있었는데 한 발도 안 쐈고, 런당 첫 인정일 때.
 # ENEMY_CLEAR/보스는 안 쏘고 클리어가 불가/무의미해 제외. 서사용 맵(탈출로·??? 방)도 제외.
@@ -312,7 +295,7 @@ func _begin_clear_sequence() -> void:
 	# ("단일 기록" 토스트는 2026-08-23 통일로 폐지 · 솜씨 축은 무피격/전원 처치가 담당.)
 	var banner_lines: Array = []
 	if GameState.last_clear_challenge:
-		banner_lines.append({"text": "도전 완수 · 보상 가산", "perf": false})
+		banner_lines.append({"text": "도전 완수\n보상 가산", "perf": false})
 	elif GameState.last_clear_reward_note != "":
 		# 종류 보상(기록·정찰)은 지급 순간이 안 보이면 없는 것과 같다 · 위 카드가 없을 때 표시.
 		banner_lines.append({"text": GameState.last_clear_reward_note, "perf": false})
@@ -388,7 +371,7 @@ func _transition_after_clear() -> void:
 		# 최종 스테이지 = 탈출(escape, 양 모드 공통). 엔딩별 에필로그 1챕터를 거쳐 엔딩으로 잇는다.
 		_play_final_epilogue()
 	else:
-		host.get_tree().change_scene_to_file.call_deferred(SceneRouter.BRIEFING)
+		SceneRouter.go(host.get_tree(), SceneRouter.BRIEFING)
 
 # 막3 핵심부(lab) 클라이맥스 · 보스 처치 후: 회수한 드라이브를 문서로 reveal(ArcturusDocumentOverlay
 # 재사용) → 처리 선택(DisposalChoiceOverlay 4지선다) → 선택 저장 후 다음 스테이지(탈출 s8)로.
@@ -474,7 +457,7 @@ func _play_final_epilogue() -> void:
 		await lt.finished
 		await host.get_tree().create_timer(0.35).timeout
 	await host.get_tree().create_timer(0.6).timeout
-	host.get_tree().change_scene_to_file.call_deferred(SceneRouter.ENDING)
+	SceneRouter.go(host.get_tree(), SceneRouter.ENDING)
 
 func _show_playground_clear_msg() -> void:
 	var note: AlertPlate = AlertPlate.of("골 도달. 패널에서 다음 설정을 선택하세요", Color(1.0, 0.84, 0.44), "연습장", Color(1.0, 0.84, 0.44))

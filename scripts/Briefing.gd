@@ -242,7 +242,7 @@ func _on_input_kind_changed(_kind: String) -> void:
 		hint_label.text = _continue_hint()
 
 func _continue_hint() -> String:
-	return GameState.hint("[ SPACE  계속 ]", "[ A  계속 ]")
+	return GameState.hint("SPACE : 계속", "A : 계속")
 
 func _build_lines() -> Array:
 	var out: Array = []
@@ -338,7 +338,7 @@ func _process(delta: float) -> void:
 	type_t += delta
 	if type_t >= TYPE_INTERVAL:
 		type_t = 0.0
-		revealed_chars += 1
+		revealed_chars += Loc.pace()
 		var full: String = str(lines[line_idx].get("text", ""))
 		if revealed_chars >= full.length():
 			_show_all(full)
@@ -359,7 +359,7 @@ func _input(event: InputEvent) -> void:
 	# (오프닝/브리핑에서 ESC가 안 먹던 문제. 어떤 화면에서도 ESC는 즉시 반응.)
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		get_tree().change_scene_to_file.call_deferred(SceneRouter.ROUTE_MAP)
+		SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
 		return
 	if card_active:
 		# 막 진입 카드는 락아웃 경과 후 점프/스킵으로 건너뛴다(ESC는 위에서 처리됨).
@@ -380,6 +380,6 @@ func _input(event: InputEvent) -> void:
 func _advance() -> void:
 	line_idx += 1
 	if line_idx >= lines.size():
-		get_tree().change_scene_to_file.call_deferred(SceneRouter.ROUTE_MAP)
+		SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
 		return
 	_start_line()

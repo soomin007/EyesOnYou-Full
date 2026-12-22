@@ -42,6 +42,7 @@ const ACTS: Array = [
 	{"id": "glide", "ages": [4, 14, 24, 34, 44], "cell": Vector2i(170, 170), "off": Vector2(0.0, -110.0)},
 	{"id": "barrier", "ages": [6, 24, 42, 60], "cell": Vector2i(150, 130), "off": Vector2(0.0, -32.0)},
 	{"id": "barrier_pop", "ages": [0, 2, 5, 9, 14, 20], "cell": Vector2i(230, 200), "off": Vector2(0.0, -32.0)},
+	{"id": "hurt", "ages": [2, 5, 12, 20], "cell": Vector2i(1276, 716), "off": Vector2(0.0, -200.0)},
 	{"id": "level_up", "ages": [0, 4, 10, 18, 28, 42], "cell": Vector2i(190, 190), "off": Vector2(0.0, -56.0)},
 	{"id": "xp", "ages": [2, 30, 34, 37, 40, 44, 50], "cell": Vector2i(190, 130), "off": Vector2(20.0, -34.0)},
 	{"id": "hp", "ages": [2, 6, 8, 10, 13, 18, 26], "cell": Vector2i(190, 130), "off": Vector2(20.0, -34.0)},
@@ -460,6 +461,8 @@ func _action(id: String, at: Vector2) -> void:
 			_player.reset_physics_interpolation()
 		"barrier_pop":
 			_player.call("_show_shield_flash")
+		"hurt":
+			_stage.call("_on_player_damaged")
 		"level_up":
 			_player.call("_play_skill_acquire_flash")
 		"xp":

@@ -34,11 +34,11 @@ func _ready() -> void:
 		veil.color = Color(UiKit.INK.r, UiKit.INK.g, UiKit.INK.b, 0.38)
 		veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		add_child(veil)
-	full_text = VeilDialogue.get_death_briefing(GameState.death_count, GameState.followed_veil_last_choice)
+	full_text = Loc.t(VeilDialogue.get_death_briefing(GameState.death_count, GameState.followed_veil_last_choice))
 	# 첫 사망에만 다회차 hint, 너무 적극적이지 않게, VEIL 톤으로 슬쩍.
 	if GameState.death_count == 1:
 		# 어투 밴드 스윕(2026-08-21): 첫 사망 = 사실상 cold 밴드, 중립 보고체.
-		full_text += "\n...요원, 다른 결말도 있을지 모릅니다."
+		full_text += "\n" + Loc.t("...요원, 다른 결말도 있을지 모릅니다.")
 	# 재개 지점 고지(2026-08-23 통일), 사망 = 그 막 첫 스테이지부터. 어디서 다시 서는지는
 	# 반드시 화면에 명시. register_death가 이미 후퇴를 마친 뒤라
 	# current_stage = 재개 지점이다. 보스전은 도달한 단계부터(final_boss_rework §9.4, 2026-09-04).
@@ -46,7 +46,7 @@ func _ready() -> void:
 		if GameState.death_restart_in_place:
 			resume_text = _boss_resume_line()
 		else:
-			resume_text = "막 %d 첫 구역에서 재개" % (GameState.act_for_stage(GameState.current_stage) + 1)
+			resume_text = Loc.t("막 %d 첫 구역에서 재개") % (GameState.act_for_stage(GameState.current_stage) + 1)
 	# BGM 그대로 두되 살짝 먹먹하게, 트랙 전환 없이 -12dB ducking.
 	# 재시도 시 stage._ready에서 set_ducked(false)로 복원.
 	BgmPlayer.set_ducked(true)
@@ -112,7 +112,7 @@ func _layout() -> void:
 		box.add_child(UiKit.label(resume_text, UiKit.BODY, UiKit.TEXT, 1))
 		tail.add_child(box)
 	var facts: HBoxContainer = UiKit.row(UiKit.S5)
-	for e in ["사망 횟수  %d" % GameState.death_count, "도달 스테이지  %d" % (GameState.current_stage + 1)]:
+	for e in [Loc.t("사망 횟수  %d") % GameState.death_count, Loc.t("도달 스테이지  %d") % (GameState.current_stage + 1)]:
 		facts.add_child(UiKit.label(str(e), UiKit.read_size(tight), UiKit.SOFT))
 	tail.add_child(facts)
 	_title_btn = null
@@ -183,8 +183,8 @@ func _on_input_kind_changed(_kind: String) -> void:
 
 func _done_hint() -> String:
 	return GameState.hint(
-		"[ SPACE  다시 시도 ]   [ ESC  타이틀 ]",
-		"[ A  다시 시도 ]   [ B  타이틀 ]")
+		"SPACE : 다시 시도   ESC : 타이틀",
+		"A : 다시 시도   B : 타이틀")
 
 func _process(delta: float) -> void:
 	if input_lockout_t > 0.0:
@@ -194,7 +194,7 @@ func _process(delta: float) -> void:
 	t += delta
 	if t >= TYPE_INTERVAL:
 		t = 0.0
-		revealed += 1
+		revealed += Loc.pace()
 		if revealed >= full_text.length():
 			_finish_text()
 		else:
@@ -215,7 +215,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		GameState.reset()
 		get_tree().paused = false   # 오버레이 모드의 pause 해제(비오버레이에선 이미 false, 무해)
-		get_tree().change_scene_to_file.call_deferred(SceneRouter.TITLE)
+		SceneRouter.go(get_tree(), SceneRouter.TITLE)
 		return
 	if event.is_action_pressed("ui_skip") or event.is_action_pressed("jump") or tap:
 		get_viewport().set_input_as_handled()
@@ -229,18 +229,18 @@ func _restart_stage() -> void:
 	GameState.player_hp = GameState.effective_max_hp()
 	# 스토리 모드, 연습장 = 그 스테이지 재시작(쉬운 모드 문법 유지).
 	if GameState.story_mode or GameState.playground_active:
-		get_tree().change_scene_to_file.call_deferred(SceneRouter.STAGE)
+		SceneRouter.go(get_tree(), SceneRouter.STAGE)
 		return
 	# 보스전 사망 = 같은 자리, 도달한 페이즈부터(§9.4, 2026-09-04, 14-1 rival_phase_reached /
 	# SENTINEL boss_phase_reached는 그대로 둔다. 구 규칙 "14-1 P1 리셋"(08-15) 폐지).
 	# 판정은 register_death가 "죽은 맵" 기준으로 세운 플래그만 본다. current_route_id로 보면 막
 	# 되감기 뒤 직전 맵이 lab인 막4 사망이 보스전으로 오인된다(2026-08-29 실사고).
 	if GameState.death_restart_in_place:
-		get_tree().change_scene_to_file.call_deferred(SceneRouter.STAGE)
+		SceneRouter.go(get_tree(), SceneRouter.STAGE)
 		return
 	# 본편 사망 = 막 첫 스테이지(2026-08-23 통일). current_stage 후퇴, 저장은 register_death가
 	# 이미 마쳤고, 여기선 브리핑으로 보낸다(막 첫 구역의 루트 재선택부터).
-	get_tree().change_scene_to_file.call_deferred(SceneRouter.BRIEFING)
+	SceneRouter.go(get_tree(), SceneRouter.BRIEFING)
 
 # 보스전 재개 지점 문구, 도달한 단계 번호를 그대로 적는다(14-1 = 지휘/빙의/눈, SENTINEL = 1/2/3페이즈).
 # SENTINEL 4 = 위장 자폭 뒤 재점화 구간(sentinel_v2 §9.14-11), 번호 대신 말로. "재점화"는 대사에 없는 설계 용어라
@@ -255,4 +255,4 @@ func _boss_resume_line() -> String:
 			return "보스전, 위장 자폭 뒤부터 재개"
 	if ph <= 1:
 		return "보스전 처음부터 재개"
-	return "보스전 %d단계부터 재개" % ph
+	return Loc.t("보스전 %d단계부터 재개") % ph

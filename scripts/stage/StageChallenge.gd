@@ -199,7 +199,7 @@ func _show_challenge_briefing_banner() -> void:
 	var v: VBoxContainer = UiKit.column(8)
 	panel.add_child(v)
 	# 제목은 지금부터 할 일이고, 붙은 조건은 그 밑에 작게 둔다.
-	var parts: PackedStringArray = ("%d초 안에 출구 도달 / 맞으면 -%d초" % [int(ceil(challenge_time_remaining)), int(CHALLENGE_HIT_PENALTY)]).split(" / ")
+	var parts: PackedStringArray = (Loc.t("%d초 안에 출구 도달 / 맞으면 -%d초") % [int(ceil(challenge_time_remaining)), int(CHALLENGE_HIT_PENALTY)]).split(" / ")
 	for l in [UiKit.label("BLACKOUT RUN", UiKit.HEAD, UiKit.DANGER, 1), UiKit.label(parts[0], UiKit.HEAD, UiKit.TEXT, 1), UiKit.label(parts[1], UiKit.BODY, UiKit.TEXT)]:
 		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
