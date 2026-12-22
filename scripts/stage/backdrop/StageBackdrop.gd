@@ -4,10 +4,12 @@ extends BackdropKit
 # Stage._build_world 가 맨 먼저 _build_background 를 부른다.
 
 var street: StreetBackdrop
+var garage: GarageBackdrop
 
 func _init(stage: Stage) -> void:
 	super(stage)
 	street = StreetBackdrop.new(stage)
+	garage = GarageBackdrop.new(stage)
 
 func _build_background() -> void:
 	# 세계 크기에 맞춰 배경 확장
