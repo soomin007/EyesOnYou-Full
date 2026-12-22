@@ -302,6 +302,32 @@ static func button(body: String, kind: int = NORMAL, size: int = BODY, min_w: fl
 	b.add_theme_color_override("font_disabled_color", FAINT)
 	return b
 
+# 한 줄에 여러 개를 늘어놓는 작은 버튼. now 는 지금 값이다. 체크를 그려 넣고 글을 시안으로 적는다.
+# lock 이 참이면 지금 값은 다시 누를 일이 없으므로 잠근다.
+static func chip(body: String, now: bool = false, lock: bool = true) -> Button:
+	var b: Button = button(body, NORMAL, NOTE)
+	b.custom_minimum_size = Vector2(36.0, 32.0)
+	_dress(b, 10.0, 5.0, EDGE)
+	if not now:
+		return b
+	b.disabled = lock
+	for st in ["normal", "hover", "focus", "pressed", "hover_pressed", "disabled"]:
+		var box: StyleBoxFlat = (b.get_theme_stylebox(st) as StyleBoxFlat).duplicate() as StyleBoxFlat
+		box.content_margin_left = 28.0
+		if st == "disabled" or st == "normal":
+			box.bg_color = PLATE_HI
+		b.add_theme_stylebox_override(st, box)
+	for k in ["font_color", "font_focus_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color", "font_disabled_color"]:
+		b.add_theme_color_override(k, VEIL)
+	var m: UiMark = UiMark.of("check", 13.0, VEIL)
+	m.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	m.offset_left = 10.0
+	m.offset_right = 23.0
+	m.offset_top = -6.5
+	m.offset_bottom = 6.5
+	b.add_child(m)
+	return b
+
 # 내용을 자유롭게 얹는 선택 카드.
 static func card(pad_x: float = S4, pad_y: float = S3) -> Button:
 	var b := Button.new()
@@ -315,6 +341,32 @@ static func _dress(b: Button, pad_x: float, pad_y: float, line: Color) -> void:
 	b.add_theme_stylebox_override("pressed", plate("focus", pad_x, pad_y))
 	b.add_theme_stylebox_override("hover_pressed", plate("focus", pad_x, pad_y))
 	b.add_theme_stylebox_override("disabled", plate("disabled", pad_x, pad_y))
+
+# 설정처럼 줄이 이어지는 목록의 한 줄. 보통은 바탕이 없고, 고른 줄만 판이 된다.
+# 줄의 글이 위아래 제목과 같은 자리에서 시작하도록 판은 글의 양옆으로 BLEED 만큼 넘쳐 그린다. 목록 쪽에 그만한 여백을 둔다.
+# 누른 채 머무는 단추(켜고 끄기)가 늘 눌린 모양으로 보이지 않게 눌림도 보통과 같게 둔다.
+const BLEED: float = 12.0
+
+static func row_look(b: Button) -> void:
+	for st in ["normal", "pressed"]:
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	for st in ["hover", "hover_pressed", "focus"]:
+		b.add_theme_stylebox_override(st, row_plate("focus" if st == "focus" else "hover"))
+
+static func row_plate(state: String) -> StyleBoxFlat:
+	var b: StyleBoxFlat = plate(state, 0.0, S1)
+	b.expand_margin_left = BLEED
+	b.expand_margin_right = BLEED
+	return b
+
+# 버튼 안에 얹은 내용이 여러 줄로 늘어나면 버튼의 높이도 따라 늘어난다.
+static func hug(b: Button, inner: Container, pad_y: float = S3) -> void:
+	var fit: Callable = func() -> void:
+		if is_instance_valid(inner):
+			b.custom_minimum_size.y = maxf(touch(), inner.get_combined_minimum_size().y + pad_y)
+	inner.minimum_size_changed.connect(fit)
+	b.resized.connect(fit)
+	fit.call()
 
 # 그림 자체가 카드인 자리(문, 방). 누르는 넓이만 잡고 바탕은 그리지 않는다. 초점은 화면이 따로 그린다.
 static func hotspot() -> Button:

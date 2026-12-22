@@ -4,78 +4,69 @@ extends MarginContainer
 # 접근성 탭 · 화면 밝기 + 효과음 자막. 값은 GameState에 영속, Accessibility 오버레이가 반영.
 
 func _init() -> void:
-	name = "접근성"
-	var v := SettingsWidgets.tab_body(self, 18)
+	name = "Access"
+	var v := SettingsWidgets.tab_body(self, UiKit.S5)
 
-	v.add_child(SettingsWidgets.header("화면 밝기"))
-	v.add_child(SettingsWidgets.note("화면이 너무 어둡거나 밝게 느껴지면 조절하세요. 기본 100%."))
-	v.add_child(_make_brightness_row())
+	var bright := SettingsWidgets.column(UiKit.S1)
+	v.add_child(bright)
+	bright.add_child(SettingsWidgets.header("화면 밝기"))
+	bright.add_child(SettingsWidgets.note("화면이 너무 어둡거나 밝게 느껴지면 조절하세요. 기본 100%."))
+	bright.add_child(_make_brightness_row())
 
-	v.add_child(SettingsWidgets.spacer(8))
-
-	v.add_child(SettingsWidgets.header("효과음 자막"))
-	v.add_child(SettingsWidgets.note("소리 없이 플레이할 때, 중요한 효과음(적 사격·폭발·경보 등)을 화면 우하단에 글로 표시해요."))
-	v.add_child(_make_captions_row())
-
-	v.add_child(SettingsWidgets.spacer(8))
+	var caps := SettingsWidgets.column(UiKit.S1)
+	v.add_child(caps)
+	caps.add_child(SettingsWidgets.header("효과음 자막"))
+	caps.add_child(SettingsWidgets.note("소리 없이 플레이할 때, 중요한 효과음(적 사격, 폭발, 경보 등)을 화면 오른쪽 위에 글로 표시해요."))
+	var cap: UiSwitch = SettingsWidgets.toggle("효과음 자막", GameState.sfx_captions)
+	cap.toggled.connect(_on_captions_toggled)
+	caps.add_child(cap)
 
 	# 연출 강도(2026-08-14 사용자) · 광과민·멀미 대응. 값은 GameState 영속(access/).
-	v.add_child(SettingsWidgets.header("연출 강도"))
-	v.add_child(SettingsWidgets.note("흔들림이나 번쩍임이 부담스러우면 끄세요. 게임 진행에는 영향 없습니다."))
-	v.add_child(_make_fx_toggle_row("카메라 흔들림", "camera"))
-	v.add_child(_make_fx_toggle_row("화면 효과 (글리치·번쩍임)", "fx"))
+	var fx := SettingsWidgets.column(UiKit.S1)
+	v.add_child(fx)
+	fx.add_child(SettingsWidgets.header("연출 강도"))
+	fx.add_child(SettingsWidgets.note("흔들림이나 번쩍임이 부담스러우면 끄세요. 게임 진행에는 영향 없습니다."))
+	fx.add_child(_make_fx_row("카메라 흔들림", "camera"))
+	fx.add_child(_make_fx_row("화면 효과 (글리치, 번쩍임)", "fx"))
 
-func _make_fx_toggle_row(label_text: String, kind: String) -> Control:
-	var hb := SettingsWidgets.row(label_text, 220)
-	var on: bool = GameState.camera_shake_enabled if kind == "camera" else GameState.screen_fx_enabled
-	var toggle := SettingsWidgets.toggle(on)
-	toggle.toggled.connect(_on_fx_toggled.bind(kind, toggle))
-	hb.add_child(toggle)
-	return hb
+func _make_fx_row(label_text: String, kind: String) -> Control:
+	var t: UiSwitch = SettingsWidgets.toggle(label_text, GameState.camera_shake_enabled if kind == "camera" else GameState.screen_fx_enabled)
+	t.toggled.connect(_on_fx_toggled.bind(kind))
+	return t
 
-func _on_fx_toggled(pressed: bool, kind: String, toggle: CheckButton) -> void:
+func _on_fx_toggled(pressed: bool, kind: String) -> void:
 	if kind == "camera":
 		GameState.camera_shake_enabled = pressed
 	else:
 		GameState.screen_fx_enabled = pressed
-	toggle.text = SettingsWidgets.on_off(pressed)
 	GameState.save_settings()
 	SfxPlayer.play("ui_slider_tick")
 
-var _brightness_value_label: Label
-
 func _make_brightness_row() -> Control:
-	var hb := SettingsWidgets.row("밝기", 110)
-	var slider := SettingsWidgets.slider(0.5, 1.5, GameState.screen_brightness, 260)
-	slider.value_changed.connect(_on_brightness_changed)
-	hb.add_child(slider)
-	_brightness_value_label = Label.new()
-	_brightness_value_label.custom_minimum_size = Vector2(56, 28)
-	_brightness_value_label.add_theme_font_size_override("font_size", 14)
-	_brightness_value_label.add_theme_color_override("font_color", Color(0.78, 0.82, 0.9))
-	_brightness_value_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_brightness_value_label.text = "%d%%" % int(round(GameState.screen_brightness * 100.0))
-	hb.add_child(_brightness_value_label)
-	return hb
+	var s: UiSlide = SettingsWidgets.slider("밝기", 0.5, 1.5, GameState.screen_brightness, _steps())
+	s.bar.value_changed.connect(_on_brightness_changed)
+	return s
+
+# 어두운 회색 여섯 칸. 밝기를 옮기는 동안 가장 어두운 칸이 바탕에서 갈라져 보이는지 바로 알 수 있다.
+func _steps() -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(168.0, 24.0)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func() -> void:
+		c.draw_rect(Rect2(0.0, 0.0, 168.0, 24.0), Color.BLACK)
+		for k in 6:
+			var g: float = 0.035 + 0.045 * k * (1.0 + 0.35 * k)
+			c.draw_rect(Rect2(4.0 + 27.0 * k, 4.0, 25.0, 16.0), Color(g, g, g)))
+	return c
 
 func _on_brightness_changed(value: float) -> void:
 	GameState.screen_brightness = value
 	Accessibility.apply()
-	if _brightness_value_label != null:
-		_brightness_value_label.text = "%d%%" % int(round(value * 100.0))
 	SfxPlayer.play("ui_slider_tick")
 	GameState.save_settings()
 
-func _make_captions_row() -> Control:
-	var hb := SettingsWidgets.row("효과음 자막", 110)
-	var toggle := SettingsWidgets.toggle(GameState.sfx_captions)
-	toggle.toggled.connect(_on_captions_toggled.bind(toggle))
-	hb.add_child(toggle)
-	return hb
-
-func _on_captions_toggled(pressed: bool, toggle: CheckButton) -> void:
+func _on_captions_toggled(pressed: bool) -> void:
 	GameState.sfx_captions = pressed
-	toggle.text = SettingsWidgets.on_off(pressed)
 	GameState.save_settings()
 	# 켤 때 위치/모양을 보여주는 예시 한 줄.
 	if pressed:

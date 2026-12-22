@@ -14,7 +14,7 @@ const JOBS: Array = [
 	"title", "title_continue", "title_mode", "title_mode_story", "title_tutor", "title_tutor_story", "title_confirm", "title_patch",
 	"routemap_first", "routemap", "routemap_s2", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
 	"routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3", "briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all",
-	"skilltree", "skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "death", "death_over", "death_boss", "death_many", "death_story", "ending", "ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo", "ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice", "credits", "credits_late", "credits_menu", "credits_log", "credits_over", "reentry", "reentry_last", "reentry_few", "disposal", "disposal_destroy", "disposal_conceal", "disposal_leave", "archive", "archive_log", "tutorial", "core_tunnel",
+	"skilltree", "skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "settings_access", "settings_data", "settings_credits", "settings_debug", "settings_debug_low", "settings_capture", "death", "death_over", "death_boss", "death_many", "death_story", "ending", "ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo", "ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice", "credits", "credits_late", "credits_menu", "credits_log", "credits_over", "reentry", "reentry_last", "reentry_few", "disposal", "disposal_destroy", "disposal_conceal", "disposal_leave", "archive", "archive_log", "tutorial", "core_tunnel",
 	"core_tunnel_deep", "core_tunnel_readout", "core_tunnel_talk", "bestiary", "bestiary_drone", "bestiary_none", "lock_cutscene", "talk_veil", "talk_rival", "talk_long", "fake_clear", "doc_paper", "doc_terminal", "doc_drive", "epilogue",
 	"mid_gate", "shiny", "secret_door", "archive_hint", "lever_prompt", "core_tag", "vent_label", "playground", "playground_goal", "orientation", "caption",
 	"tutorial_jump", "tutorial_attack", "tutorial_levelup", "tutorial_skill", "tutorial_dash", "pause", "pause_late", "clear_banner", "combat", "explosion",
@@ -409,14 +409,27 @@ func _job(id: String) -> void:
 				await _frames(6)
 			await _save(id)
 			await _clean(o)
-		"settings", "settings_av":
+		"settings", "settings_av", "settings_access", "settings_data", "settings_credits", "settings_debug", "settings_debug_low", "settings_capture":
 			_fresh(0)
+			GameState.debug_unlocked = id.begins_with("settings_debug")
+			GameState.alt_skin_unlocked = id == "settings_av"
 			var n := _scene("res://scenes/settings.tscn")
 			await _frames(20)
-			if id == "settings_av":
-				(n.get("tabs") as TabContainer).current_tab = 1
-				await _frames(6)
+			var t: TabContainer = n.get("tabs") as TabContainer
+			var at: int = int({"settings_av": 1, "settings_access": 2, "settings_data": 3, "settings_credits": 4, "settings_debug": 5, "settings_debug_low": 5}.get(id, 0))
+			if at > 0:
+				n.call("_go_tab", at)
+			else:
+				(n.get("keybind_tab") as SettingsKeybindTab).first_button().grab_focus()
+			await _frames(6)
+			if id == "settings_debug_low":
+				(t.get_current_tab_control() as ScrollContainer).scroll_vertical = 100000
+				await _frames(4)
+			if id == "settings_capture":
+				(n.get("keybind_tab") as SettingsKeybindTab).first_button().pressed.emit()
+				await _frames(4)
 			await _save(id)
+			GameState.alt_skin_unlocked = false
 			await _clean(n)
 		"death", "death_boss", "death_many", "death_story":
 			_fresh(3)

@@ -1,17 +1,23 @@
 extends Control
 
 # 설정 창의 껍데기. 여기에는 창 모양과 크기 맞춤, 탭 전환, 포커스 이동, 닫기만 있다.
+# 왼쪽에 탭 이름이 세로로 서고 오른쪽 판에 고른 탭의 내용이 뜬다. 일시정지 화면과 같은 구도다.
+# 탭 이름이 길어지는 언어에서도 옆으로 밀려나지 않도록 가로 탭 대신 세로 목록을 쓴다.
 # 탭 내용은 scripts/settings/Settings*Tab.gd 에 있고, 줄과 버튼과 토글과 슬라이더의 모양은
 # scripts/settings/SettingsWidgets.gd 한 곳에서 정한다.
-# 새 탭은 MarginContainer 를 잇는 스크립트를 하나 만들고(노드 이름 = 탭 제목) _ready 에서 끼운다.
+# 새 탭은 MarginContainer 를 잇는 스크립트를 하나 만들고 _ready 에서 _add_tab 으로 제목과 함께 끼운다.
 
 signal closed
 
-var dim: ColorRect
 var panel: PanelContainer
 var tabs: TabContainer
 var keybind_tab: SettingsKeybindTab
 var data_tab: SettingsDataTab
+
+var _side: VBoxContainer = null      # 제목과 탭 이름
+var _names: Array = []               # 탭 이름 버튼. 순서는 tabs 의 자식과 같다
+var _hint: UiHint = null
+var _close: Button = null
 
 # 위/아래 포커스 hold 연속 이동 (사용자 피드백: "쭉 누르고 있어도 드르륵").
 # 사용자 후속: 속도 좀 더 늦게 · 0.06 → 0.18로.
@@ -26,85 +32,43 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
-	dim = ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.85)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(dim)
+	_paint_back()
 
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(center)
+	_side = UiKit.column(UiKit.S1)
+	add_child(_side)
+	_side.add_child(UiKit.label("설정", UiKit.DISPLAY if not OrientationGuard.is_touch_device() else UiKit.HEAD, UiKit.TEXT, 2))
+	_side.add_child(UiKit.gap(UiKit.S5 if not OrientationGuard.is_touch_device() else UiKit.S2))
 
-	panel = PanelContainer.new()
-	panel.custom_minimum_size = Vector2(760, 580)
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.07, 0.08, 0.10, 0.98)
-	panel_style.border_color = Color(0.55, 0.62, 0.78, 0.55)
-	panel_style.set_border_width_all(1)
-	panel_style.content_margin_left = 36
-	panel_style.content_margin_right = 36
-	panel_style.content_margin_top = 32
-	panel_style.content_margin_bottom = 32
-	panel_style.corner_radius_top_left = 6
-	panel_style.corner_radius_top_right = 6
-	panel_style.corner_radius_bottom_left = 6
-	panel_style.corner_radius_bottom_right = 6
-	panel.add_theme_stylebox_override("panel", panel_style)
-	center.add_child(panel)
-
-	var v := SettingsWidgets.column(22)
-	panel.add_child(v)
-
-	var title := Label.new()
-	title.text = "설정"
-	title.add_theme_font_size_override("font_size", 28)
-	title.add_theme_color_override("font_color", Color(0.95, 0.95, 0.95))
-	v.add_child(title)
-
-	v.add_child(SettingsWidgets.divider())
-
-	var tab_hint := Label.new()
-	tab_hint.text = "탭 전환: Q / E   (패드: LB / RB)"
-	tab_hint.add_theme_font_size_override("font_size", 12)
-	tab_hint.add_theme_color_override("font_color", Color(0.55, 0.65, 0.78))
-	v.add_child(tab_hint)
-
+	panel = UiKit.panel(UiKit.S3, UiKit.S4)   # 좌우 여백의 나머지는 탭이 가진다(SettingsWidgets.tab_body)
+	add_child(panel)
 	tabs = TabContainer.new()
-	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	tabs.custom_minimum_size = Vector2(0, 380)
-	# 위쪽 탭 헤더는 포커스 받지 않게 · 사용자: "포커스가 위로 올라가지 않게".
-	# 탭 전환은 Q/E (패드 LB/RB)로만.
-	tabs.focus_mode = Control.FOCUS_NONE
-	v.add_child(tabs)
+	tabs.tabs_visible = false
+	tabs.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	panel.add_child(tabs)
 
 	keybind_tab = SettingsKeybindTab.new()
 	data_tab = SettingsDataTab.new()
-	# 탭 내용을 ScrollContainer로 감싼다 · 작은 화면(모바일 확대)에서 탭 영역이 짧아져도 내용이 잘리지
-	# 않고 스크롤된다. TabContainer 탭 제목 = 자식 노드 이름이라 _scroll_wrap이 이름을 보존한다.
-	tabs.add_child(_scroll_wrap(keybind_tab))
-	tabs.add_child(_scroll_wrap(SettingsAvTab.new()))
-	tabs.add_child(_scroll_wrap(SettingsAccessTab.new()))
-	tabs.add_child(_scroll_wrap(data_tab))
-	tabs.add_child(_scroll_wrap(SettingsCreditsTab.new(self)))
+	_add_tab("조작법", keybind_tab)
+	_add_tab("그래픽 / 사운드", SettingsAvTab.new())
+	_add_tab("접근성", SettingsAccessTab.new())
+	_add_tab("데이터", data_tab)
+	_add_tab("크레딧", SettingsCreditsTab.new(self))
 	# 디버그 탭은 잠금 해제(GameState.debug_unlocked) 시에만 노출.
 	# 잠금 해제는 Title 화면에서 비밀 키 시퀀스 "snu" 입력으로.
 	if GameState.debug_unlocked:
-		tabs.add_child(_scroll_wrap(SettingsDebugTab.new(self, data_tab)))
+		_add_tab("디버그", SettingsDebugTab.new(self, data_tab))
+	tabs.tab_changed.connect(_light_names)
+	_light_names(0)
 
-	v.add_child(SettingsWidgets.divider())
+	_close = UiKit.button("닫기", UiKit.NORMAL, UiKit.BODY, 140.0)
+	_close.pressed.connect(_on_close_pressed)
+	UiKit.hover_focus(_close)
+	add_child(_close)
 
-	var bottom_hb := HBoxContainer.new()
-	bottom_hb.alignment = BoxContainer.ALIGNMENT_END
-	bottom_hb.add_theme_constant_override("separation", 12)
-	v.add_child(bottom_hb)
-	var btn_reset := SettingsWidgets.secondary_button("기본값으로")
-	btn_reset.pressed.connect(keybind_tab.reset_to_default)
-	bottom_hb.add_child(btn_reset)
-	var btn_close := SettingsWidgets.primary_button("닫기")
-	btn_close.pressed.connect(_on_close_pressed)
-	bottom_hb.add_child(btn_close)
+	if not OrientationGuard.is_touch_device():
+		_hint = UiHint.of(_hint_text(), 0.0, UiKit.NOTE)
+		add_child(_hint)
+		GameState.input_kind_changed.connect(_on_input_kind)
 
 	keybind_tab.refresh_buttons()
 	# 진입 시 첫 키바인드 버튼에 포커스 잡기 (1s 락아웃 · 메뉴 연타 사고 방지).
@@ -115,21 +79,72 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit_to_viewport)
 	_fit_to_viewport.call_deferred()
 
-# 탭 내용을 세로 스크롤 컨테이너로 감싼다 · 작은 화면에서 탭 영역이 짧아도 내용을 스크롤로 볼 수 있게.
-# TabContainer 탭 제목은 자식 노드 이름이라 원래 이름을 스크롤 컨테이너로 옮겨 보존한다.
-func _scroll_wrap(content: Control) -> ScrollContainer:
-	var sc := ScrollContainer.new()
+func _hint_text() -> String:
+	return "LB/RB : 탭 전환" if GameState.is_pad_mode() else "Q/E : 탭 전환"
+
+func _on_input_kind(_kind: String) -> void:
+	_hint.text = _hint_text()
+
+# 뒤 그림. 이 게임의 주제 도형인 눈을 어두운 선으로만 크게 앉힌다. 뒤에 있던 화면은 비치지 않는다.
+func _paint_back() -> void:
+	var bd := UiBackdrop.new()
+	add_child(bd)
+	var p: MeshPainter = bd.layer()
+	p.rect(0.0, 0.0, UiBackdrop.W, UiBackdrop.H, UiKit.INK)
+	var c := Vector2(96.0, 640.0)
+	var line: Color = UiKit.EDGE.lerp(UiKit.INK, 0.35)
+	UiInk.iris(p, c, [[0.0, 0.55], [210.0, 0.30], [430.0, 0.0]], UiKit.PLATE)
+	for r in [[96.0, 2.0], [176.0, 1.2], [262.0, 2.6], [352.0, 1.2]]:
+		var pts: PackedVector2Array = PackedVector2Array()
+		for k in 97:
+			pts.append(c + Vector2.from_angle(TAU * float(k) / 96.0) * float(r[0]))
+		UiInk.stroke(p, pts, float(r[1]), line)
+	for k in 48:
+		var d := Vector2.from_angle(TAU * float(k) / 48.0)
+		UiInk.stroke(p, PackedVector2Array([c + d * 262.0, c + d * (290.0 if k % 4 == 0 else 274.0)]), 1.6, line)
+	p.commit(bd.root, 0)
+
+# 탭 하나를 더한다. 내용은 스크롤 컨테이너로 감싼다. 작은 화면에서 자리가 짧아도 밀어서 끝까지 볼 수 있다.
+func _add_tab(title: String, content: Control) -> void:
+	var sc: ScrollContainer = UiKit.scroll()
 	sc.name = content.name
 	sc.follow_focus = true
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(content)
-	return sc
+	tabs.add_child(sc)
+	var first: Control = _first_focusable(content)
+	if first != null:
+		first.focus_entered.connect(func() -> void: _show_head.call_deferred(sc, first))
+	var b: Button = UiKit.button(title, UiKit.QUIET)
+	# 탭 이름은 초점을 받지 않는다(사용자: "포커스가 위로 올라가지 않게"). 글쇠로는 Q/E, 패드로는 LB/RB 로 바꾼다.
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(_go_tab.bind(tabs.get_tab_count() - 1))
+	_side.add_child(b)
+	_names.append(b)
 
-# 패널을 현재 화면(뷰포트)에 맞춘다. 모바일 확대(content_scale_factor)에서 논리 화면이 작아지면
-# 고정 크기 패널(760×580)이 화면을 넘겨 아래(닫기 버튼)가 잘렸다. 폭은 캡, 세로는 탭 최소높이를 줄여
-# 내용 총합이 화면을 안 넘게 한다(패널 높이는 내용이 결정 → 항상 화면 안). 데스크톱은 기존과 동일(탭 380).
+# 지금 탭의 이름만 판 위에 올린다. 시안 테두리는 초점의 표시이므로 여기서는 쓰지 않는다.
+func _light_names(now: int) -> void:
+	for k in _names.size():
+		var b: Button = _names[k]
+		var box: StyleBoxFlat = UiKit.plate("normal", UiKit.S4, UiKit.S2)
+		box.bg_color = UiKit.PLATE_HI
+		var none := StyleBoxEmpty.new()
+		none.content_margin_left = UiKit.S4
+		none.content_margin_right = UiKit.S4
+		b.add_theme_stylebox_override("normal", box if k == now else none)
+		b.add_theme_color_override("font_color", UiKit.TEXT if k == now else UiKit.SOFT)
+
+func _go_tab(k: int) -> void:
+	if k == tabs.current_tab or keybind_tab.is_capturing():
+		return
+	# 탭을 떠나면 초기화 무장 해제. 다른 탭에서 돌아왔을 때 확인 문구가 남아 있지 않게 한다.
+	data_tab.disarm_reset()
+	tabs.current_tab = k
+	SfxPlayer.play("ui_focus")
+	# 새 탭의 첫 컨트롤로 포커스 이동. 모든 탭에서 키보드 내비가 되고 포커스가 안 샌다.
+	_focus_first_in_current_tab()
+
+# 자리와 크기를 지금 화면에 맞춘다. 폰에서는 메뉴 배율(content_scale_factor)이 한 프레임 뒤에 바뀌므로 그때 다시 부른다.
 var _last_fit_vp: Vector2 = Vector2.ZERO
 
 func _fit_to_viewport() -> void:
@@ -139,11 +154,27 @@ func _fit_to_viewport() -> void:
 	if vs == _last_fit_vp:
 		return
 	_last_fit_vp = vs
-	# 폭 캡(세로 높이 floor는 0 → 내용이 높이를 결정하게, 안 그러면 580 floor가 작은 화면서 잘림 유발).
-	panel.custom_minimum_size = Vector2(minf(760.0, maxf(vs.x - 24.0, 300.0)), 0.0)
-	# 탭 최소높이 = 화면높이 - 고정요소(~286: 제목/구분선/힌트/버튼바/여백/separation). 130~380 클램프.
-	if tabs != null:
-		tabs.custom_minimum_size.y = clampf(vs.y - 286.0, 130.0, 380.0)
+	var tight: bool = vs.y < 600.0
+	var m: float = 72.0 if not tight else 24.0
+	var top: float = 56.0 if not tight else 20.0
+	# 이름 칸은 가장 긴 이름에 맞추되 화면의 1/3 을 넘지 않는다. 넘으면 이름이 두 줄이 된다.
+	var side_w: float = 208.0 if not tight else 168.0
+	for b in _names:
+		side_w = maxf(side_w, UiKit.text_width((b as Button).text, UiKit.BODY, 1) + UiKit.S4 * 2.0 + 4.0)
+	side_w = minf(side_w, vs.x * 0.32)
+	for b in _names:
+		(b as Button).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		(b as Button).custom_minimum_size = Vector2(side_w, UiKit.touch() if not tight else 52.0)
+	_side.position = Vector2(m, top)
+	_side.size = Vector2(side_w, 0.0)   # 묶음은 스스로 줄어들지 않는다
+	var foot: float = UiKit.touch() + (UiKit.S4 if not tight else UiKit.S2)
+	var gap: float = UiKit.S6 if not tight else UiKit.S4
+	panel.position = Vector2(m + side_w + gap, top)
+	panel.size = Vector2(vs.x - m - panel.position.x, vs.y - top - foot - (40.0 if not tight else 12.0))
+	_close.position = Vector2(vs.x - m - _close.get_combined_minimum_size().x, panel.position.y + panel.size.y + foot - UiKit.touch())
+	if _hint != null:
+		_hint.size.x = side_w + gap
+		_hint.position = Vector2(m + UiKit.S4, _close.position.y + (UiKit.touch() - 24.0) * 0.5)
 
 func _process(delta: float) -> void:
 	# content_scale_factor를 OrientationGuard가 프레임 뒤 바꿀 수 있어 매 프레임 패널 맞춤 재확인
@@ -199,6 +230,11 @@ func _focus_first_in_current_tab() -> void:
 	if target != null:
 		target.grab_focus()
 
+# 첫 줄에 서면 그 위의 제목과 설명까지 보이게 맨 위로 민다. 스크롤은 초점을 받은 것만 보이게 하므로 제목이 잘린다.
+func _show_head(sc: ScrollContainer, first: Control) -> void:
+	if first.get_global_rect().end.y - (sc.get_child(0) as Control).get_global_rect().position.y <= sc.size.y:
+		sc.scroll_vertical = 0
+
 func _first_focusable(node: Node) -> Control:
 	if node is Control:
 		var c: Control = node as Control
@@ -239,13 +275,9 @@ func _input(event: InputEvent) -> void:
 			elif jb.button_index == JOY_BUTTON_RIGHT_SHOULDER:
 				tab_dir = 1
 	if tab_dir != 0 and tabs != null:
-		# 탭을 떠나면 초기화 무장 해제 · 다른 탭에서 돌아왔을 때 확인 문구가 남아있지 않게.
-		data_tab.disarm_reset()
 		var n: int = tabs.get_tab_count()
 		if n > 0:
-			tabs.current_tab = (tabs.current_tab + tab_dir + n) % n
-			# 새 탭의 첫 컨트롤로 포커스 이동 · 모든 탭에서 키보드 네비가 되고 포커스가 안 샌다.
-			_focus_first_in_current_tab()
+			_go_tab((tabs.current_tab + tab_dir + n) % n)
 		get_viewport().set_input_as_handled()
 		return
 
