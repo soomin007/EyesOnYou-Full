@@ -226,7 +226,8 @@ EoY/
 │   ├── GameState.gd            AutoLoad · 진행도/점수/스킬/루트/도감 영속 + 막 스냅샷
 │   ├── SceneRouter.gd
 │   ├── RouteData.gd            루트 풀 36종 (id/risk/reward/tags/min~max stage)
-│   ├── MapData.gd              맵 좌표 + 함정/트립와이어 + 보스/웨이브/기믹/이스터에그 메타
+│   ├── MapData.gd              맵 자료를 읽는 창구(get_layout) + 라우트 id 와 자료 함수 연결
+│   ├── maps/Maps*.gd           계열별 맵 배치 자료 10종: 좌표, 함정, 트립와이어, 보스, 웨이브, 기믹, 이스터에그
 │   ├── SkillSystem.gd          레벨업 3중 1 카드 풀 빌더
 │   ├── VeilDialogue.gd         신뢰밴드별 브리핑/사망 풀(*_BY_BAND) + 레벨업 조언
 │   ├── EndingResolver.gd       추천 수용률 × aggression → 결말 결정

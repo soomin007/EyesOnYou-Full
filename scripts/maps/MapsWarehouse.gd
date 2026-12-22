@@ -1,0 +1,282 @@
+class_name MapsWarehouse
+extends RefCounted
+
+# 물류 계열 맵의 배치 자료. 물류 창고, 화물 리프트.
+# 게임은 이 파일을 직접 부르지 않고 MapData.get_layout 으로 읽는다. 사전의 키 뜻과 맵을 새로 넣는 순서는
+# scripts/MapData.gd 머리말에 있다.
+
+# ─── 20. 물류 창고 (HORIZONTAL, 막2) · 적재함 엄폐 + 혼합 근접(방패/폭격) ──
+# 물류 창고 · 방 체인 3방(2026-08-18 방 체인 전면 확산 1호 · room_chain_expansion.md):
+# 물류 동선 그대로 하역 → 보관 → 출하. 시그니처(컨베이어)는 방마다 쓰임이 다르다:
+# 방1 = 벨트 학습(순방향 1개) / 방2 = 순·역 벨트 전투(원 창고 계승) / 방3 = 역벨트 위
+# 출하 검수 관문(국소 전멸). 목표 합산 90~120s(막2~3 밴드).
+static func _warehouse() -> Dictionary:
+	return {"segments": [_warehouse_dock(), _warehouse_racks(), _warehouse_shipping()]}
+
+# 방1 · 하역 도크. 트럭 베이 셔터 아래 벨트가 시작되는 곳 · 순방향 벨트로 "타면 빠르다"를
+# 몸으로 배우고 가볍게 싸운다(온보딩 · 수칙 2 저단차).
+static func _warehouse_dock() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(3000.0, 720.0),
+		"player_start": Vector2(140.0, 540.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(2880.0, 540.0),
+		"camera_mode":  "HORIZONTAL",
+		"ambience":     "warehouse_dock",
+		"platforms": [
+			{"pos": Vector2(620, 470),  "w": 200.0},   # 하역 단
+			{"pos": Vector2(1240, 450), "w": 180.0},
+			{"pos": Vector2(1780, 470), "w": 180.0},
+			{"pos": Vector2(2350, 450), "w": 180.0},
+		],
+		"enemies": {
+			# 밀도 보강(사용자 2026-08-18 "별거 없이 쉽게 지나왔어") · 하역 단마다 경비.
+			"patrol": [Vector2(820, 600.0), Vector2(1560, 600.0), Vector2(2250, 600.0), Vector2(2620, 600.0)],
+			"sniper": [], "drone":  [], "shield": [],
+			"bomber": [Vector2(1250, 600.0), Vector2(2450, 600.0)],
+		},
+		"rewards": {
+			"xp_orbs":    [Vector2(1240, 420.0), Vector2(2350, 420.0)],
+			"hp_pickups": [],
+		},
+		"spikes": [],
+		"no_spike_fallback": true,   # 벨트 리듬이 시그니처 · 가시 소음 금지(지하철 동형)
+		"conveyors": [
+			{"x1": 460.0,  "x2": 1180.0, "dir": 1, "speed": 120.0},
+			{"x1": 1750.0, "x2": 2450.0, "dir": 1, "speed": 120.0},
+		],
+		"route_lines": [
+			{"x": 300.0, "who": "veil", "text": "컨베이어가 아직 돕니다. 벨트 방향을 타면 빠르고, 거스르면 느립니다. 발밑 화살표를 보십시오.", "dur": 4.0},
+		],
+	}
+
+# 방2 · 보관 랙(원 창고 계승). 순·역 벨트 2개 + 적재탑 · 역벨트를 거스르며 자폭병·방패병을
+# 상대하는 이 맵의 본 손맛.
+static func _warehouse_racks() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(4600.0, 720.0),
+		"player_start": Vector2(140.0, 540.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(4480.0, 540.0),
+		"camera_mode":  "HORIZONTAL",
+		"ambience":     "warehouse_racks",
+		"platforms": [
+			# 적재함 + 적재탑 3개(수칙 3·5) · 벨트와 결합: 순방향(700~1350) 탄력으로 탑 A,
+			# 역방향(1650~2350) 상공은 탑 B가 전투 배점, 후반 순방향(2600~3350) 위 탑 C(저격).
+			{"pos": Vector2(560, 460),  "w": 220.0},
+			{"pos": Vector2(1080, 440), "w": 180.0},
+			{"pos": Vector2(1180, 330), "w": 120.0},   # 적재탑 A(XP)
+			{"pos": Vector2(1500, 450), "w": 140.0},
+			{"pos": Vector2(1860, 330), "w": 110.0},   # 적재탑 B(역벨트 상공 배점)
+			{"pos": Vector2(2060, 440), "w": 180.0},
+			{"pos": Vector2(2560, 460), "w": 220.0},
+			{"pos": Vector2(1320, 560), "w": 120.0},
+			{"pos": Vector2(2300, 560), "w": 120.0},
+			{"pos": Vector2(2980, 450), "w": 180.0},
+			{"pos": Vector2(3300, 330), "w": 120.0},   # 적재탑 C(저격 배점)
+			{"pos": Vector2(3250, 560), "w": 120.0},
+			{"pos": Vector2(3760, 460), "w": 200.0},
+			{"pos": Vector2(4180, 450), "w": 160.0},
+		],
+		"enemies": {
+			# 밀도 보강(사용자 2026-08-18) · 역벨트 구간(1650~2350·3600~4300)에 저항 집중.
+			"patrol": [Vector2(860, 600.0), Vector2(1700, 600.0), Vector2(2400, 600.0),
+				Vector2(3150, 600.0), Vector2(4050, 600.0), Vector2(2900, 600.0)],
+			"sniper": [Vector2(3300, 310.0)],
+			"drone":  [],
+			"bomber": [Vector2(1800, 600.0), Vector2(2560, 600.0), Vector2(3650, 600.0)],
+			"shield": [Vector2(1080, 600.0), Vector2(3760, 600.0)],
+		},
+		"rewards": {
+			"xp_orbs":    [Vector2(1180, 300.0), Vector2(2060, 410.0), Vector2(3300, 300.0)],
+			"hp_pickups": [Vector2(2560, 430.0), Vector2(4180, 420.0)],
+		},
+		"spikes": [],
+		# 시그니처 · 컨베이어 바닥(§8 확산 6호, 2026-08-17): 지면 구간이 흐른다.
+		# 벨트 A = 순방향(타면 빠름) / 벨트 B = 역방향(거스르며 자폭병·방패병 상대 = 이 맵 손맛) /
+		# 벨트 C = 순방향(탑 C 저격 아래 질주) / 벨트 D = 역방향(막판 저항).
+		"conveyors": [
+			{"x1": 700.0,  "x2": 1350.0, "dir": 1,  "speed": 120.0},
+			{"x1": 1650.0, "x2": 2350.0, "dir": -1, "speed": 140.0},
+			{"x1": 2600.0, "x2": 3350.0, "dir": 1,  "speed": 130.0},
+			{"x1": 3600.0, "x2": 4300.0, "dir": -1, "speed": 140.0},
+		],
+		"route_lines": [
+			{"x": 1550.0, "who": "veil", "text": "여기부터는 벨트가 거꾸로 흐릅니다. 버티고 서서 쏠 자리를 먼저 잡으십시오.", "dur": 3.5},
+		],
+	}
+
+# 방3 · 출하 게이트. 역벨트가 출구까지 이어지고, 게이트 앞 검수 구역을 정리해야 문이 열린다
+# (mid_gate clear = 관문 문법 §6 · 검문소 ⓑ 재사용). 체인의 절정.
+static func _warehouse_shipping() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(3200.0, 720.0),
+		"player_start": Vector2(140.0, 540.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(3080.0, 540.0),
+		"camera_mode":  "HORIZONTAL",
+		"ambience":     "warehouse_shipping",
+		"mid_gate": {"x": 2950.0, "mode": "clear", "zone": [2300.0, 2900.0], "own_hint": true},
+		"platforms": [
+			{"pos": Vector2(700, 460),  "w": 200.0},
+			{"pos": Vector2(1300, 440), "w": 160.0},
+			{"pos": Vector2(1900, 450), "w": 170.0},
+			{"pos": Vector2(2640, 460), "w": 180.0},   # 검수 구역 상단(저격 배점)
+		],
+		"enemies": {
+			# 밀도 보강(사용자 2026-08-18) · 검수 존 가드 3→5(관문 저항 체감).
+			"patrol": [Vector2(900, 600.0), Vector2(1700, 600.0), Vector2(2450, 600.0), Vector2(2600, 600.0)],
+			"sniper": [Vector2(2640, 440.0)],
+			"drone":  [],
+			"bomber": [Vector2(2350, 600.0), Vector2(2800, 600.0)],
+			# 방패병은 검수 존(2300~) 밖 · 존 가드에 넣으면 정면 교착 시 관문이 소프트락
+			# (봇 실측 90s TIMEOUT · 수류탄 없는 플레이어도 동형 위험).
+			"shield": [Vector2(1420, 600.0)],
+		},
+		"rewards": {
+			"xp_orbs":    [Vector2(1300, 410.0), Vector2(1900, 420.0)],
+			"hp_pickups": [Vector2(700, 430.0)],
+		},
+		"spikes": [],
+		"no_spike_fallback": true,
+		"conveyors": [
+			{"x1": 600.0,  "x2": 1500.0, "dir": -1, "speed": 140.0},
+			{"x1": 1800.0, "x2": 2500.0, "dir": -1, "speed": 130.0},
+		],
+		"route_lines": [
+			# own_hint로 공통 게이트 힌트를 껐으므로, 거기에만 있던 "노란 선" 시각 안내를 이 줄이 흡수.
+			# "검수 인원" → "경비": 구역 라벨("남은 경비 N")과 호칭 통일(무맥락 검수 FAIL① 수정, 2026-08-24).
+			{"x": 1250.0, "who": "veil", "text": "출하 게이트 앞에 경비가 몰려 있습니다. 바닥 노란 선 안쪽 인원만 정리하면 문이 열립니다.", "dur": 3.6},
+		],
+	}
+
+# ─── 26. 화물 리프트 (HORIZONTAL, 막2) · 이동 발판 기믹 주역 ──
+# reskin 탈피 첫 "진짜 기믹 맵"(2026-06-26, act_identity 2번 레버). 정비 화물구역:
+# 스파이크 구덩이(dmg2) 위를 왕복하는 화물 리프트(MovingPlatform)를 타이밍 맞춰 건넌다.
+# 발판이 동선의 *주역* · 적은 최소(patrol 3). 지면은 연속이라 구덩이=스파이크 구간(한 구덩이 도보
+# 횡단≈치명) → 발판이 안전 동선. 단 떨어져도 즉사 아님(dmg2 진입 1회=HP 손실)이라 완주 안전.
+# 중앙 수직 리프트는 XP 보너스(선택 · 메인 동선 아님). cycle 넉넉(5~5.5s)·phase 엇갈림으로 리듬.
+# 방 체인 3방(2026-08-21 배치 4 · "페리 릴레이 3방"): 하역 마당(학습: 단일 페리 + 수직
+# 보너스) → 릴레이 홀(본 손맛: 공중 갈아타기 + 저격 사선) → 출하 갠트리(절정: 3연속
+# 갈아타기 + 저격 크로스). 관문 없음 · 기믹 리듬 자체가 문(구성 중복 금지 원칙 유지).
+static func _freight_lift() -> Dictionary:
+	return {"segments": [_freight_yard(), _freight_relay(), _freight_gantry()]}
+
+# 방1 · 하역 마당. 단일 페리 2 + 수직 보너스 리프트 · 타이밍 학습.
+static func _freight_yard() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(2600.0, 720.0),
+		"player_start": Vector2(140.0, 520.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(2480.0, 540.0),
+		"camera_mode":  "HORIZONTAL",
+		"ambience":     "freight_yard",
+		"no_spike_fallback": true,
+		"platforms": [
+			{"pos": Vector2(1330, 300), "w": 150.0},   # 수직 리프트 상단 보너스 알코브
+		],
+		"moving_platforms": [
+			{"from": Vector2(800, 520), "to": Vector2(1120, 520), "w": 180.0, "cycle": 5.0, "phase": 0.0},
+			# 보너스 · 중앙 수직 리프트(지면→알코브). 선택(메인 동선 아님).
+			{"from": Vector2(1330, 580), "to": Vector2(1330, 340), "w": 130.0, "cycle": 4.5, "phase": 0.2},
+			{"from": Vector2(1660, 480), "to": Vector2(2040, 480), "w": 180.0, "cycle": 5.5, "phase": 0.35},
+		],
+		"enemies": {
+			"patrol": [Vector2(460, 540.0), Vector2(2250, 540.0)],
+			"sniper": [], "drone": [], "bomber": [], "shield": [],
+		},
+		"rewards": {
+			"xp_orbs":    [Vector2(1300, 270.0), Vector2(1360, 270.0)],
+			"hp_pickups": [],
+		},
+		"spikes": [
+			{"x": 960.0, "w": 300.0, "dmg": 2},
+			{"x": 1850.0, "w": 340.0, "dmg": 2},
+		],
+	}
+
+# 방2 · 릴레이 홀. 페리 2대 공중 갈아타기 + 감시 저격 사선 · 본 손맛.
+static func _freight_relay() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(3000.0, 720.0),
+		"player_start": Vector2(140.0, 520.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(2880.0, 540.0),
+		"camera_mode":  "HORIZONTAL",
+		"ambience":     "freight_relay",
+		"no_spike_fallback": true,
+		"platforms": [
+			# 감시 저격 거치대 · 오르면 저격 정면 처치 + HP(리스크-리워드).
+			{"pos": Vector2(2200, 430), "w": 130.0},
+		],
+		"moving_platforms": [
+			# 릴레이 · 페리 1이 오른끝에 설 때 페리 2가 왼끝으로 들어온다(위상 0.0/0.5).
+			{"from": Vector2(700, 500),  "to": Vector2(1250, 500), "w": 170.0, "cycle": 5.5, "phase": 0.0},
+			{"from": Vector2(1400, 460), "to": Vector2(1950, 460), "w": 170.0, "cycle": 5.5, "phase": 0.5},
+			# 마무리 단일 페리.
+			{"from": Vector2(2400, 520), "to": Vector2(2680, 520), "w": 170.0, "cycle": 5.0, "phase": 0.3},
+		],
+		"route_lines": [
+			{"x": 500.0, "who": "veil", "text": "여기부터는 리프트를 공중에서 갈아탑니다. 다음 리프트가 들어올 때를 보고 건너뛰십시오.", "dur": 3.8},
+		],
+		"enemies": {
+			# 압력: 갈아타기(700~1950) 상공 사선 = 거치대 저격(재조준이 릴레이 체류 비용) +
+			# 착지 지점 순찰 압박.
+			"patrol": [Vector2(500, 540.0), Vector2(2500, 540.0)],
+			"sniper": [Vector2(2200, 398.0)],
+			"drone": [], "bomber": [], "shield": [],
+		},
+		"rewards": {
+			"xp_orbs":    [Vector2(1325, 430.0)],
+			"hp_pickups": [Vector2(2200, 400.0)],
+		},
+		"spikes": [
+			{"x": 1350.0, "w": 1360.0, "dmg": 2},   # 릴레이 구덩이 전체(670~2030)
+			{"x": 2540.0, "w": 300.0, "dmg": 2},
+		],
+	}
+
+# 방3 · 출하 갠트리(절정). 3연속 갈아타기 + 저격 크로스 · 램프의 정점.
+static func _freight_gantry() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(3000.0, 720.0),
+		"player_start": Vector2(140.0, 520.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(2880.0, 540.0),
+		"camera_mode":  "HORIZONTAL",
+		"ambience":     "freight_gantry",
+		"no_spike_fallback": true,
+		"platforms": [
+			# 저격 크로스 거치대 2 · 구덩이 상공 좌/우에서 릴레이 동선을 교차로 조준.
+			{"pos": Vector2(1250, 380), "w": 120.0},
+			{"pos": Vector2(2350, 400), "w": 120.0},
+		],
+		"moving_platforms": [
+			# 3연속 릴레이 · 위상 0.0/0.5/0.15로 "기다렸다 두 번 갈아타기"의 정점.
+			{"from": Vector2(550, 510),  "to": Vector2(1150, 510), "w": 170.0, "cycle": 5.5, "phase": 0.0},
+			{"from": Vector2(1300, 460), "to": Vector2(1900, 460), "w": 170.0, "cycle": 5.5, "phase": 0.5},
+			{"from": Vector2(2050, 510), "to": Vector2(2560, 510), "w": 170.0, "cycle": 5.0, "phase": 0.15},
+		],
+		"route_lines": [
+			{"x": 400.0, "who": "veil", "text": "마지막 구간입니다. 리프트 세 대를 이어 타야 합니다. 위 조준선은 갈아타는 순간을 노립니다.", "dur": 4.0},
+		],
+		"enemies": {
+			# 압력 절정: 저격 크로스(1250·2350)가 릴레이 상공을 좌우에서 교차 + 출구 순찰.
+			"patrol": [Vector2(350, 540.0), Vector2(2800, 540.0)],
+			"sniper": [Vector2(1250, 348.0), Vector2(2350, 368.0)],
+			"drone": [], "bomber": [], "shield": [],
+		},
+		"rewards": {
+			"xp_orbs":    [Vector2(1600, 430.0)],
+			"hp_pickups": [],
+		},
+		"spikes": [
+			{"x": 1550.0, "w": 2100.0, "dmg": 2},   # 갠트리 구덩이 전체(500~2600)
+		],
+	}

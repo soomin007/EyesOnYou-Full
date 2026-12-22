@@ -188,8 +188,9 @@
 ### 맵 구성 (절차적 빌드)
 모든 스테이지가 `scenes/stage.tscn` 단일 씬을 사용. `Stage.gd._ready()`에서 `current_route_id` / `current_route_tags`를 보고 빌드.
 
-> ⚠️ 아래 layout·환경 효과 목록은 **데모 6맵 시점**의 예시다. 현행은 맵 좌표·기믹이 `scripts/MapData.gd`
-> (`get_layout`의 36개 분기)로 데이터화돼 있고, 맵마다 시그니처 배경(`_ambience_*`)이 따로 있다.
+> ⚠️ 아래 layout·환경 효과 목록은 **데모 6맵 시점**의 예시다. 현행은 맵 좌표·기믹이 계열별 파일
+> `scripts/maps/Maps*.gd`에 데이터로 들어 있고(읽는 창구는 `scripts/MapData.gd`의 `get_layout`, 새 맵을 넣는 순서도
+> 그 파일 머리말에 있다), 맵마다 시그니처 배경(`_ambience_*`)이 따로 있다.
 > 기믹 프리미티브(이동 발판·부서지는 엄폐·추격 벽·아레나 코어·스윕 빔·위장 함정 등)는
 > [`design/world_layout.md`](design/world_layout.md)와 [`design/backlog.md`](design/backlog.md)를 본다.
 
@@ -473,6 +474,8 @@ res://
 │   ├── PressurePlate.gd       # 발판 (Area2D + require_armed + stepped 시그널)
 │   ├── SceneRouter.gd
 │   ├── RouteData.gd           # 루트 풀 + available_stages 필터링
+│   ├── MapData.gd             # 맵 자료를 읽는 창구(get_layout, segment_count) + 라우트 id 와 자료 함수 연결
+│   ├── maps/Maps*.gd          # 계열별 맵 배치 자료 10종(외곽, 차고, 물, 전기, 물류, 시설, 지하철, 위험 시설, 탈출, 계측용)
 │   ├── VeilDialogue.gd
 │   ├── VeilSight.gd            # VEIL 시야 마킹 HUD (화면 안 reticle / 화면 밖 화살표 + ACT3 역전)
 │   ├── SkillSystem.gd
