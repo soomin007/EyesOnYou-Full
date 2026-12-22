@@ -18,7 +18,10 @@ enum Mood { UNAWARE, NOTICING, ENGAGED, LOST }
 # 480 으로 재 보니 알아채고 조준하는 사이(1.05초)에 두 발이 먼저 박혀, 혼자 있는 적은 한 번도 쏘지 못하고 쓰러졌다.
 const SIGHT_AHEAD: float = 560.0
 const SIGHT_BEHIND: float = 140.0    # 등 뒤는 짧다. 순찰을 읽고 뒤로 다가간 사람이 이득을 본다
-const SIGHT_DY: float = 130.0        # 발판 한 층 높이. 두 층 위의 적까지 깨우지 않는다
+# 발판 한 층 높이(이 게임은 142~172px). 바로 위아래 층은 보고 두 층 떨어진 곳은 못 본다. 130 이던 때는 발판 위의 적 50명 가운데
+# 2명만 바닥의 요원을 볼 수 있어서, 눈앞을 지나가도 못 본 척 걸어 다녔다.
+const SIGHT_DY: float = 176.0
+const AIR_DY: float = 130.0          # 요원이 마지막 바닥보다 이만큼 넘게 떠오르면 위층으로 옮겨 간 것으로 친다
 const HEAR_SHOT: float = 340.0       # 요원의 총소리. 시야보다 짧아서 멀리 있는 등 뒤의 적은 첫 발에 깨지 않는다
 const HEAR_IMPACT: float = 160.0     # 탄이 벽이나 발판에 박히는 소리
 const HEAR_BLAST: float = 520.0      # 수류탄. 강한 만큼 멀리까지 부른다
@@ -27,6 +30,7 @@ const DEATH_DELAY: float = 0.25      # 쓰러진 뒤 이만큼 늦게 알아챈�
 const NOTICE_TIME: float = 0.35      # 느낌표가 떠 있는 시간. 요원이 먼저 움직이는 창이다
 const LOSE_RANGE: float = 700.0      # 이보다 멀고
 const LOSE_TIME: float = 4.0         # 이만큼 보이지 않으면 놓친다
+const GAZE_DY: float = 40.0          # 층이 이만큼 넘게 다르면 고개를 돌려 본다
 const EYE_REACH: float = 900.0       # 교전 중에 눈으로 따라갈 수 있는 거리. 화면 하나 반쯤이다
 const HOME_NEAR: float = 14.0        # 자리에 이만큼 가까워지면 돌아온 것으로 본다
 const HOME_FLOOR: float = 24.0       # 층이 이만큼 다르면 옛 자리를 버리고 지금 자리를 새 자리로 삼는다
@@ -49,6 +53,15 @@ func engaged() -> bool:
 
 func noticing() -> bool:
 	return mood == Mood.NOTICING
+
+# 알고 있는 요원이 다른 층에 있을 때 그쪽을 보는 각도(라디안, 아래가 양수). 몸 그림이 고개와 총구를 돌린다.
+# 순찰병은 수평으로만 쏘므로, 쏠 수 없는 높이에 있는 동안 요원을 보고 있다는 것을 이 몸짓으로 알린다.
+func gaze() -> float:
+	var p := e.find_player()
+	if p == null or not (mood == Mood.ENGAGED or mood == Mood.NOTICING):
+		return 0.0
+	var down: float = player_floor - e.global_position.y
+	return 0.0 if absf(down) < GAZE_DY else atan2(down, absf(p.global_position.x - e.global_position.x))
 
 # 물리 틱마다 한 번, 행동보다 먼저 불린다.
 func tick(delta: float, p: Node2D) -> void:
@@ -167,7 +180,7 @@ func _line_open(p: Node2D) -> bool:
 func _track_floor(p: Node2D) -> void:
 	var y: float = p.global_position.y
 	var body := p as CharacterBody2D
-	if not _floor_known or body == null or body.is_on_floor() or y > player_floor or player_floor - y > SIGHT_DY:
+	if not _floor_known or body == null or body.is_on_floor() or y > player_floor or player_floor - y > AIR_DY:
 		_floor_known = true
 		player_floor = y
 

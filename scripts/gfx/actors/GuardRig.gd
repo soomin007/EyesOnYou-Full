@@ -252,6 +252,7 @@ func _pose(dt: float) -> void:
 		_a.ba = 0.7
 		_a.lean = 0.10
 		st.toward(_a, _air)
+	look_after(1.0 - _rush, 0.80)
 	st.toward(_start_pose, start)
 	st.toward(_dip_pose, _dip)
 	st.toward(_fire_pose, _fire)

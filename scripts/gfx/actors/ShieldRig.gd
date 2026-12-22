@@ -204,6 +204,7 @@ func _pose(dt: float) -> void:
 	st.head -= hurt * 0.25
 	var at := Vector2(9.8 + push * 6.0 - _parry * 2.0 - _turn * 5.0, -25.4 + beat * 0.5 * _walk - _turn * 3.0 - push * 1.5)
 	st.ga = 0.02 + push * 0.12 - _parry * 0.05 + breath * 0.004 - _turn * 0.18
+	look_after(1.0 - maxf(maxf(_tell, _shove), _open), 0.0)
 	# 막 알아챘다. 방패를 세워 올리며 눈을 든다.
 	st.hip += Vector2(-1.2, -1.4) * start
 	st.lean -= 0.14 * start

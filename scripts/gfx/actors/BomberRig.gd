@@ -190,6 +190,7 @@ func _pose(dt: float) -> void:
 		st.fa = lerpf(st.fa, 0.3, _air)
 		st.bf = st.bf.lerp(Vector2(-5.0, -5.0), _air)
 		st.ba = lerpf(st.ba, 0.8, _air)
+	look_after(1.0 - _arm, 0.0)
 	# 막 알아챘다. 고개를 번쩍 들고 두 손이 올라간다.
 	st.hip += Vector2(-0.8, -1.8) * start
 	st.lean -= 0.34 * start

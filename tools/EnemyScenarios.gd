@@ -1030,8 +1030,8 @@ func _sc_rule_sight_height() -> void:
 	_spawn(PATROL, Vector2(300.0, 590.0), {"post": true, "face": 1})
 	await _play(160, func(f: int) -> void:
 		_mark("notice", _mood(0) != UNAWARE, f)
-		_place(500.0, FLOOR_Y - (138.0 if f < 80 else 122.0)))
-	_expect(_at("notice") >= 80, "위아래 130px 밖의 요원을 봤다(%d프레임)" % _at("notice"))
+		_place(500.0, FLOOR_Y - (184.0 if f < 80 else 168.0)))
+	_expect(_at("notice") >= 80, "위아래 176px 밖의 요원을 봤다(%d프레임)" % _at("notice"))
 
 # 총소리 340, 수류탄 520. 소리를 못 듣는 적은 어느 쪽에도 깨지 않는다.
 func _sc_rule_hear() -> void:
