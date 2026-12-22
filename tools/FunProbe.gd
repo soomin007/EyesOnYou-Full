@@ -35,6 +35,7 @@ const BUILDS: Array = [
 var _pool: int = HP_POOL
 var _rows: PackedStringArray = PackedStringArray()
 var _film: String = ""
+var _clean: bool = false   # 소개용 사진. 디버그 표시와 효과음 자막을 감추고 레벨을 막에 맞춘다
 var _hits: bool = OS.get_environment("FUN_HITS") != ""
 var _film_at: PackedInt32Array = PackedInt32Array([0, 600, 20])
 
@@ -58,6 +59,10 @@ func _run() -> void:
 		get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 		_pool = 5   # 하트 예순 개가 화면 위를 덮어 천장의 장치가 보이지 않는다
 		GameState.sfx_captions = true   # 필름에는 소리가 없다. 소리로 먼저 오는 예고를 글로 남긴다
+		_clean = OS.get_environment("FUN_CLEAN") == "1"
+		if _clean:
+			GameState.sfx_captions = false
+			(get_node("/root/DebugOverlay").get("_layer") as CanvasLayer).visible = false
 	if OS.get_environment("FUN_FILM_AT") != "":
 		for i in 3:
 			_film_at[i] = int(OS.get_environment("FUN_FILM_AT").get_slice(",", i))
@@ -115,7 +120,7 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	var build: Dictionary = BUILDS[clampi(act, 0, BUILDS.size() - 1)]
 	for key in build:
 		GameState.skills[str(key)] = int(build[key])
-	GameState.player_level = 99
+	GameState.player_level = 99 if not _clean else int([2, 6, 10, 13, 16][clampi(act, 0, 4)])
 	GameState.player_max_hp = _pool
 	GameState.player_hp = _pool
 	seed(SEED + sd * 7919)
