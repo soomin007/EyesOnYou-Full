@@ -258,7 +258,8 @@ func _check_touch_player() -> void:
 	if player == null or not behavior.touches(player):
 		return
 	if player.has_method("take_hit"):
-		player.take_hit(behavior.touch_damage)
+		# 달려들어 들이받은 것만 공격으로 친다. 서 있는 적의 몸을 대시로 지나가는 것은 아슬아슬하게 피한 것이 아니다.
+		player.take_hit(behavior.touch_damage, behavior.turn() == EnemyBehavior.Turn.RUSH)
 		touch_cd = behavior.touch_cooldown
 
 # ─── 피해와 사망 ────────────────────────────────────────────

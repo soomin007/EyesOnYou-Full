@@ -111,7 +111,7 @@ func fire() -> void:
 		if Geometry2D.get_closest_point_to_segment(c, _from, _to).distance_to(c) <= HIT_R:
 			var inv: float = float(p.get("invuln"))
 			if p.has_method("take_hit"):
-				p.call("take_hit", BEAM_DAMAGE)
+				p.call("take_hit", BEAM_DAMAGE, true)
 				if inv <= 0.0:
 					_hit = true
 	var back: Vector2 = (_from - _to).normalized()

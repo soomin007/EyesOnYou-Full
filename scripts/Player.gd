@@ -41,6 +41,7 @@ const BARRIER_INVULN_T3: float = 0.6
 # (이름은 barrier "에너지 방어막"과 헷갈리지 않게 "부활"로 통일.)
 const SHIELD_RECHARGE_TIME: float = 30.0  # T3 · 부활 소진 후 이 시간 뒤 재무장
 
+const CHEST: Vector2 = Vector2(0.0, -28.0)   # 발밑 원점에서 가슴까지. 몸에서 나는 이펙트의 자리
 const ATTACK_MUZZLE_X: float = 13.0
 const ATTACK_MUZZLE_Y: float = -31.0  # 총구 높이 · 5두신 비례 재조정 후 새 손목 위치
 const EXPLOSION_RADIUS: float = 180.0
@@ -64,6 +65,14 @@ var fire_slow_t: float = 0.0
 const _HIT_SLOWMO_DURATION: float = 0.35
 const _HIT_SLOWMO_SCALE: float = 0.4
 var slowmo_active: bool = false
+# 아슬아슬하게 피하기(docs/design/fun_pass.md 3.4). 대시의 무적 시간에 적의 공격을 받아 내면 잠깐 느려지고 회복 조각을 얻는다.
+const NEAR_DODGE_SLOW: float = 0.25   # 느려지는 시간(실제 시간). 피했다는 것을 알아볼 만큼만 두고 싸움의 흐름은 끊지 않는다
+const NEAR_DODGE_RATE: float = 0.35
+const NEAR_DODGE_CD: float = 1.5      # 함께 날아온 탄 여러 발은 한 번으로 친다. 이어지는 빔 속에서 거듭 얻지도 못한다
+var _dash_guard_t: float = 0.0        # 대시가 준 무적이 남은 시간. 맞은 뒤의 무적과 섞이지 않게 따로 센다
+var _near_dodge_cd: float = 0.0
+const HEAL_WAIT: float = 0.3          # 네 개가 다 찬 하트를 보여 주고 나서 체력으로 바꾼다
+var _heal_wait: float = 0.0
 var jumps_used: int = 0
 var shots_fired: int = 0   # 이 스테이지 발포 수(스테이지마다 새 Player라 0에서 시작). 평화주의 이스터에그 판정.
 # 이스터에그 · 숨은 대체 색(스킨). 잠금 해제 시 visual.modulate로 시안 틴트 적용.
@@ -291,6 +300,9 @@ func _tick_timers(delta: float) -> void:
 				skill_cd = get_skill_cd_max()  # 다음 충전 시작
 	if invuln > 0.0:
 		invuln -= delta
+	_dash_guard_t = maxf(_dash_guard_t - delta, 0.0)
+	_near_dodge_cd = maxf(_near_dodge_cd - delta, 0.0)
+	_tick_heal_shards(delta)
 	# 숨기 램프 · 스냅 없이 물러났다 나온다(연속 감쇠).
 	_hide_k = move_toward(_hide_k, 1.0 if hiding else 0.0, delta * 7.0)
 	_flash_k = maxf(0.0, _flash_k - delta / 0.6)
@@ -301,6 +313,17 @@ func _tick_timers(delta: float) -> void:
 			shield_spent = false
 			_show_shield_flash()
 	_tick_barrier(delta)
+
+# 회복 조각 네 개를 체력 한 칸으로 바꾼다. 맞은 뒤의 무적이 끝날 때까지는 기다린다.
+# 맞은 순간에 채우면 맞은 줄도 모르고 지나간다.
+func _tick_heal_shards(delta: float) -> void:
+	if invuln > 0.0 or GameState.heal_shards < GameState.HEAL_SHARDS_PER_HP:
+		_heal_wait = HEAL_WAIT
+		return
+	_heal_wait -= delta
+	if _heal_wait <= 0.0 and GameState.spend_heal_shards():
+		SfxPlayer.play("hp_collect")
+		Fx.pickup(get_parent(), global_position + CHEST, UiKit.HEAL, 1.6)
 
 func _tick_barrier(delta: float) -> void:
 	# barrier 라인 미보유 시 indicator 숨김.
@@ -554,6 +577,9 @@ func _try_dash() -> void:
 	var iframe: float = 0.12
 	if db_tier >= 3:
 		iframe += 0.15
+	# 맞은 뒤의 무적이 더 길게 남아 있으면 공격을 막는 것은 대시가 아니다.
+	if invuln <= iframe:
+		_dash_guard_t = iframe
 	invuln = max(invuln, iframe)
 
 # 수류탄 차징 시작 · 충전이 있어야 시작(없으면 무시).
@@ -711,7 +737,9 @@ func _apply_gravity(delta: float) -> void:
 			_glide_wisp_t = 0.09
 			Fx.glide_wisp(get_parent(), global_position + Vector2(velocity.x * 0.04, -26.0))
 
-func take_hit(amount: int) -> void:
+# attack 은 적이나 보스가 낸 공격이다. 가시, 포탑, 증기처럼 때맞춰 도는 장치는 false 로 두어
+# 같은 자리에서 대시만 되풀이해 조각을 모을 수 없게 한다.
+func take_hit(amount: int, attack: bool = false) -> void:
 	# 0뎀 타격은 피격이 아니다 · 보스 자폭 반경(700px) 밖처럼 거리 감쇠로 0뎀이 된 경우,
 	# barrier 소모·hit 카운트가 일어나면 안 됨(사용자 보고: 노란 원 밖인데 방어막이 벗겨짐).
 	if amount <= 0:
@@ -721,6 +749,8 @@ func take_hit(amount: int) -> void:
 	if clear_protect:
 		return   # 클리어 연출 중: 피해·피격카운트·barrier 전부 스킵(위 var 주석)
 	if invuln > 0.0:
+		if attack and _dash_guard_t > 0.0:
+			_near_dodge()
 		return
 	# 실력 추적 · invuln을 통과한 실제 타격마다 1회 카운트(barrier 흡수·스토리 무피해 포함).
 	# i-frame 동안의 연타는 1회로 묶여 "맞은 횟수"로 읽힘. VEIL 적응형 추천이 사용.
@@ -767,15 +797,32 @@ func take_hit(amount: int) -> void:
 		SfxPlayer.play("player_death")
 		emit_signal("died")
 
+# 대시로 공격을 흘려보냈다. 지나온 자리에 잔상과 고리가 남고, 잠깐 느려지며 회복 조각을 하나 얻는다.
+func _near_dodge() -> void:
+	if _near_dodge_cd > 0.0:
+		return
+	_near_dodge_cd = NEAR_DODGE_CD
+	_slow_down(NEAR_DODGE_RATE, NEAR_DODGE_SLOW)
+	SfxPlayer.play("near_dodge")
+	Fx.shockwave(get_parent(), global_position + CHEST, 78.0, Fx.DASH_SKY)
+	var rig := visual as AgentRig
+	if rig != null:
+		rig.leave_ghost(get_parent(), Color(Fx.DASH_SKY.r, Fx.DASH_SKY.g, Fx.DASH_SKY.b, 0.85), 0.30)
+	GameState.gain_heal_shard()
+	HealShardPips.pop_over(self)
+
 # hp T3 · 피격 시 짧은 슬로모. Engine.time_scale 0.4로 감속, 0.35s 후 1.0 복원.
-# 실시간 타이머(ignore_time_scale=true)로 슬로모 안에서도 정확히 0.35s 후 해제.
-# 이미 슬로모 중에 또 피격되면 무시 (중첩 방지).
 func _trigger_hit_slowmo() -> void:
+	_slow_down(_HIT_SLOWMO_SCALE, _HIT_SLOWMO_DURATION)
+
+# 실시간 타이머(ignore_time_scale=true)라 느려진 동안에도 정확히 secs 뒤에 풀린다.
+# 이미 느려져 있으면 무시 (중첩 방지).
+func _slow_down(rate: float, secs: float) -> void:
 	if slowmo_active:
 		return
 	slowmo_active = true
-	Engine.time_scale = _HIT_SLOWMO_SCALE
-	_slowmo_timer = get_tree().create_timer(_HIT_SLOWMO_DURATION, true, false, true)
+	Engine.time_scale = rate
+	_slowmo_timer = get_tree().create_timer(secs, true, false, true)
 	_slowmo_timer.timeout.connect(_end_hit_slowmo)
 
 func _end_hit_slowmo() -> void:

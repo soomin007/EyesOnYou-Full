@@ -30,11 +30,15 @@ extends Node
 #      피격 1 · 코어 접촉 피해 0 · 코어 격파 = 재스폰 없음 + 같은 쪽 포탑 정지 + 스윕 대기 단축
 #   ⑪ 타이틀 pause 안전망(09-10): pause·time_scale이 넘어온 상태로 타이틀 진입 → _ready가 복원 ·
 #      버튼 can_process · 뒤늦게 pause가 걸려도 타이틀 버튼은 can_process(PROCESS_MODE_ALWAYS)
+#   ⑫ 회복 조각(12-23): 200px 안에서 잡으면 하나, 멀리서 잡으면 없음 · 네 개 = 체력 한 칸 · 가득하면 네 개까지 모아 두었다가
+#      맞은 뒤의 무적이 끝날 때 쓴다 · 저장과 막 되감기 · 대시로 적의 공격을 흘려보내면 0.25초 느려지고 하나(1.5초에 한 번) ·
+#      장치의 피해와 맞은 뒤의 무적은 세지 않는다 · 스토리 모드에는 없다
+#   ⑬ 호출병이 증원을 부르고 0.6초 안에 죽어도 증원은 온다(12-23)
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
-	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause"]
+	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "heal_shards", "caller_summon"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -528,8 +532,115 @@ func _discharge_case() -> void:
 class FakePlayer extends Node2D:
 	var hits: int = 0
 	var clear_protect: bool = false
-	func take_hit(d: int) -> void:
+	func take_hit(d: int, _attack: bool = false) -> void:
 		hits += d
+
+# ⑫ 회복 조각과 아슬아슬하게 피하기(docs/design/fun_pass.md 3.4).
+func _heal_shards_case() -> void:
+	var stage: Node = await _boot("route_back_alley", 1)
+	var p: Player = get_tree().get_first_node_in_group("player") as Player
+	_clear_enemies()
+	GameState.player_hp = 3
+	# 처치
+	await _kill_at(stage, p, 150.0)
+	_check("가까이(150px)에서 잡으면 조각 하나", GameState.heal_shards == 1, "n=%d" % GameState.heal_shards)
+	await _kill_at(stage, p, 300.0)
+	_check("멀리(300px)에서 잡으면 조각 없음", GameState.heal_shards == 1, "n=%d" % GameState.heal_shards)
+	GameState.player_hp = 1
+	for i in 3:
+		await _kill_at(stage, p, 120.0)
+	_check("네 개 = 체력 한 칸", GameState.player_hp == 2 and GameState.heal_shards == 0, "hp=%d n=%d" % [GameState.player_hp, GameState.heal_shards])
+	GameState.player_hp = 3
+	GameState.heal_shards = 4
+	await _kill_at(stage, p, 120.0)
+	_check("체력이 가득하면 네 개까지만 모아 둔다", GameState.player_hp == 3 and GameState.heal_shards == 4 and get_tree().get_nodes_in_group("heal_shard").is_empty())
+	p.take_hit(1, true)
+	await get_tree().create_timer(0.7).timeout
+	_check("맞은 직후에는 아직 빈 칸이 보인다", GameState.player_hp == 2 and GameState.heal_shards == 4)
+	await get_tree().create_timer(0.7).timeout
+	_check("무적이 끝나면 모아 둔 네 개로 채운다", GameState.player_hp == 3 and GameState.heal_shards == 0, "hp=%d n=%d" % [GameState.player_hp, GameState.heal_shards])
+	# 저장과 되감기
+	GameState.heal_shards = 2
+	var cf := ConfigFile.new()
+	RunStore.store_run_state(cf, "run")
+	GameState.heal_shards = 0
+	RunStore.restore_run_state(cf, "run")
+	_check("이어하기에 조각 수가 남는다", GameState.heal_shards == 2)
+	GameState.capture_act_checkpoint()
+	GameState.heal_shards = 4
+	GameState.register_death()
+	_check("쓰러지면 막을 시작할 때의 수로 돌아간다", GameState.heal_shards == 2)
+	# 아슬아슬하게 피하기
+	GameState.heal_shards = 0
+	GameState.player_hp = 3
+	_dash_through(p, true)
+	_check("대시로 공격을 흘려보내면 조각 하나 · 느려짐", GameState.heal_shards == 1 and GameState.player_hp == 3 and Engine.time_scale < 0.5, "n=%d ts=%.2f" % [GameState.heal_shards, Engine.time_scale])
+	await get_tree().create_timer(0.4, true, false, true).timeout
+	_check("느려짐은 0.25초 뒤에 풀린다", is_equal_approx(Engine.time_scale, 1.0), "ts=%.2f" % Engine.time_scale)
+	await get_tree().create_timer(0.6).timeout
+	_dash_through(p, true)
+	_check("1.5초 안의 두 번째는 세지 않는다", GameState.heal_shards == 1, "n=%d" % GameState.heal_shards)
+	await get_tree().create_timer(1.2).timeout
+	_dash_through(p, false)
+	_check("장치의 피해를 대시로 지나가도 조각 없음", GameState.heal_shards == 1 and GameState.player_hp == 3, "n=%d" % GameState.heal_shards)
+	await get_tree().create_timer(0.5).timeout
+	p.take_hit(1, true)
+	_dash_through(p, true)
+	_check("맞은 뒤의 무적으로는 조각 없음", GameState.heal_shards == 1 and GameState.player_hp == 2, "n=%d hp=%d" % [GameState.heal_shards, GameState.player_hp])
+	await get_tree().create_timer(1.0).timeout
+	_dash_through(p, true)
+	_check("무적이 끝난 뒤에는 다시 센다", GameState.heal_shards == 2, "n=%d" % GameState.heal_shards)
+	await get_tree().create_timer(0.4, true, false, true).timeout
+	# 스토리 모드
+	GameState.story_mode = true
+	GameState.heal_shards = 0
+	await _kill_at(stage, p, 120.0)
+	_check("스토리 모드에는 조각이 없다", GameState.heal_shards == 0)
+	GameState.story_mode = false
+	stage.queue_free()
+	await get_tree().process_frame
+
+func _clear_enemies() -> void:
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if is_instance_valid(e):
+			(e as Node).queue_free()
+
+# 요원에게서 dx 떨어진 곳에 순찰병을 세우고 바로 쓰러뜨린다. 조각이 날아올 시간을 준다.
+func _kill_at(stage: Node, p: Node2D, dx: float) -> void:
+	var e: Node = (stage.get("waves") as StageWaves)._spawn_enemy(0, p.global_position + Vector2(dx, 0.0))
+	e.set("harmless", true)
+	await get_tree().physics_frame
+	e.call("take_damage", 99, 1)
+	await get_tree().create_timer(0.9).timeout
+
+# 대시를 시작하자마자 한 대 맞는다.
+func _dash_through(p: Player, attack: bool) -> void:
+	p.dash_cd = 0.0
+	p.call("_try_dash")
+	p.take_hit(1, attack)
+
+# ⑬ 호출병이 부르고 바로 죽어도 불러 둔 증원은 온다.
+func _caller_summon_case() -> void:
+	var stage: Node = await _boot("route_back_alley", 1)
+	var p: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+	_clear_enemies()
+	await get_tree().process_frame
+	var waves := stage.get("waves") as StageWaves
+	var c: Node2D = waves._spawn_enemy(6, p.global_position + Vector2(260.0, 0.0))
+	c.set("harmless", true)
+	await get_tree().physics_frame
+	waves.request_caller_summon(c)
+	await get_tree().create_timer(0.2).timeout
+	c.call("take_damage", 99, 1)
+	await get_tree().create_timer(0.8).timeout
+	var came: int = 0
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if is_instance_valid(e) and not (e as Node).is_queued_for_deletion() and not bool((e as Node).get("dead")):
+			came += 1
+	var want: int = (StageWaves.CALLER_SUMMON_KINDS[0] as Array).size()
+	_check("호출병이 0.2초 만에 죽어도 증원이 온다", came == want, "%d/%d" % [came, want])
+	stage.queue_free()
+	await get_tree().process_frame
 
 func _platform_case() -> void:
 	# 막4 2번째 스테이지로 부팅(막 진입 잠금 컷씬의 시간 감속·pause 회피).

@@ -197,7 +197,7 @@ func _check_player() -> void:
 	_hit_done = true
 	emit_signal("sweep_hit", kind)
 	if p.has_method("take_hit"):
-		p.call("take_hit", 1)
+		p.call("take_hit", 1, true)
 
 # 잔류 구간 · 하니스가 그린 폭과 판정 폭을 대조한다(size.x == TRAIL_LEN).
 func get_trail_rect() -> Rect2:

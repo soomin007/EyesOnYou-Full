@@ -103,7 +103,7 @@ class Target extends CharacterBody2D:
 		col.shape = box
 		col.position = Vector2(0.0, -22.0)
 		add_child(col)
-	func take_hit(amount: int) -> void:
+	func take_hit(amount: int, _attack: bool = false) -> void:
 		hits += 1
 		note.call("hit:%d" % amount)
 	func _draw() -> void:

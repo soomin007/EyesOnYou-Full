@@ -15,6 +15,7 @@ const BASE_LIFETIME: float = REACH / BASE_SPEED
 var velocity: Vector2 = Vector2.ZERO
 var damage: int = 1
 var lifetime: float = BASE_LIFETIME
+var by_enemy: bool = true        # 포탑의 탄이면 false. 박자가 정해져 있어 대시로 흘려보내도 회복 조각을 주지 않는다
 var muzzle_flash: bool = true    # 쏘는 쪽의 몸 그림이 제 총구에 불꽃을 그리면 false (정찰병)
 const TAIL: float = 36.0         # 꼬리 길이(px). 셰이더(K_EBOLT)의 숫자와 같다
 var _flown: float = 0.0          # 날아온 거리. 꼬리는 이만큼까지만 자라서 쏜 적의 몸을 뚫고 나오지 않는다
@@ -62,7 +63,7 @@ func _process(delta: float) -> void:
 func _on_body_entered(body: Node) -> void:
 	if body.is_in_group("player"):
 		if body.has_method("take_hit"):
-			body.take_hit(damage)
+			body.take_hit(damage, by_enemy)
 		queue_free()
 	elif body is StaticBody2D:
 		# 부서지는 엄폐물(DestructibleCover)은 피격마다 데미지를 받는다. 일반 벽/발판은 그냥 소멸.
