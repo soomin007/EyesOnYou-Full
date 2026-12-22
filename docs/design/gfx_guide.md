@@ -1,6 +1,6 @@
-# 새 배경 그리는 법
+# 배경과 인물 그리는 법
 
-방마다 다른 그림을 메시로 그린다. 무엇을 그릴지(색, 빛, 대표 물건)는 `docs/design/art_direction.md`가 정하고, 이 문서는 어떻게 그리는지와 지켜야 할 약속을 적는다.
+방마다 다른 그림을 메시로 그린다. 무엇을 그릴지(색, 빛, 대표 물건)는 `docs/design/art_direction.md`가 정하고, 이 문서는 어떻게 그리는지와 지켜야 할 약속을 적는다. 요원과 적과 보스는 맨 아래 "인물 그리는 법"에 따로 적었다.
 
 ## 구조
 
@@ -71,4 +71,63 @@ python tools/map_shots.py run <폴더> --only route_back_alley,route_server_hall
 python tools/map_shots.py run <폴더> --only route_server_hall:1 --shards 1 --act 4        # 라이벌 색조
 python tools/map_shots.py perf <파일.json> --only route_back_alley --shards 1
 python tools/hidden_desktop.py --timeout 60 --env SHOT_ONLY=route_back_alley -- --headless --path . --audio-driver Dummy tools/art_time.tscn
+```
+
+## 인물 그리는 법
+
+요원, 적, 보스는 배경과 다른 붓으로 그린다. 인물 하나가 메시 한 장이고, 자세는 셰이더가 뼈 24개를 움직여 만든다. 그래서 장비가 아무리 많아도 그리기 호출은 인물마다 하나다. 같은 종류는 메시를 한 번만 만들어 돌려쓴다.
+
+| 파일 | 하는 일 |
+|---|---|
+| `scripts/CharacterArt.gd` | 창구. `build_patrol(부모)`처럼 부르면 부모 밑에 `Visual`이라는 그림이 붙는다. 게임 코드는 이 파일만 부른다. |
+| `scripts/gfx/ActorPainter.gd` | 인물용 붓. 도형을 칠하면 둥근 면, 그늘, 테두리가 함께 만들어진다. |
+| `scripts/gfx/ActorRig.gd` | 모든 인물의 바탕. 주인의 속도와 상태를 읽고 피격, 정예, 황금, 쓰러짐을 맡는다. |
+| `scripts/gfx/HumanRig.gd` | 사람형의 걸음, 조준, 반동, 총구 불꽃. 걸음은 시간이 아니라 움직인 거리로 진행하므로 발이 미끄러지지 않는다. |
+| `scripts/gfx/actors/*.gd` | 인물마다 한 파일. 그림(`_paint`)과 자세(`_pose`)를 적는다. |
+| `assets/shaders/actor.gdshader` | 뼈 움직임, 가장자리 빛, 피격 번쩍임, 정예 테두리, 황금, 지직거림. |
+| `assets/shaders/interference.gdshader` | 라이벌의 눈 위에 얹는 화면 간섭. |
+| `scripts/EnemyIcon.gd` | 지도와 도감에 나오는 적 그림. 싸울 때와 같은 몸을 잘라 보여 준다. |
+
+### 새 인물을 더하는 순서
+
+1. `scripts/gfx/actors/`에 파일을 만들고 사람은 `HumanRig`를, 기계는 `ActorRig`를 이어받는다. 사람은 `CallerRig.gd`, 기계는 `JammerRig.gd`가 읽기 쉬운 본보기다.
+2. `_init`에서 머리 꼭대기(`head_top`, 정예 표시가 그 위에 뜬다)와 몸 가운데(`middle`)를 정하고, 사람이면 팔다리 길이도 정한다. 단위는 게임 픽셀이고 오른쪽을 보는 모습으로 그린다. 원점은 땅에 서는 인물은 두 발 가운데, 나는 인물은 몸 가운데다.
+3. `_paint(p)`에서 뒤에 있는 것부터 그린다. `p.bone`을 정하면 다음 도형부터 그 뼈에 붙고, 좌표도 그 뼈가 기준이 된다.
+4. `_pose(dt)`에서 뼈를 놓는다. 사람은 `st`에 골반, 두 발, 총, 고개를 정하고 `solve()`를 부르면 무릎과 팔꿈치가 따라 접힌다. 기계는 `put(뼈, 자리, 각도)`로 직접 놓는다. 숨길 때는 `hide_bone`, 늦게 따라오는 옷자락은 `spring`, 부드러운 변화는 `ease_to`를 쓴다.
+5. `CharacterArt`에 `build_이름`을 더한다. 적이면 열쇠 이름을 그 적의 `EnemyBehavior.id`와 똑같이 적는다. 이름이 같아야 조준과 충전 같은 상태를 읽는다.
+6. `AgentRig`의 `_to_warm`과 `_warm_next`에 넣는다. 무대가 열린 직후 한 프레임에 한 종류씩 미리 그려 두어서, 싸우는 도중에 화면이 멈칫하지 않는다.
+7. 적이면 `EnemyIcon.FRAMES`에 온몸이 담기는 네모와, 작은 아이콘으로 쓸 때 잘라 낼 네모를 적는다.
+
+### 붓
+
+- 재질은 셋이다. `cloth()`는 둥근 천, `plate()`는 각진 판, `lit()`은 스스로 빛나는 면이다. 다음 도형부터 적용된다.
+- 모양을 만드는 함수(`smooth` 곡선, `rounded` 모서리만 둥근 판, `box`, `capsule`)의 결과를 `shape(모양, 색)`에 넘긴다. 팔다리는 `limb`, 원은 `disc`, 이음매와 끈은 `stroke`, 눈과 표시등은 `lamp`, 번지는 빛은 `glow`다.
+- 겹친 판이 한 덩어리로 뭉쳐 보이면 `sep`을 0.4쯤 줘서 사이에 어두운 선을 넣는다. 뒤쪽 팔다리는 `tone`을 0.74쯤으로 낮춘다.
+- 켜졌다 꺼지는 등은 `chan`을 1에서 4 사이로 두고, `_pose`에서 `glow`의 네 값으로 밝기를 정한다.
+- 이 크기에서는 무늬보다 실루엣이 먼저 읽힌다. 왜 그 모양인지 한 줄로 설명할 수 있는 것만 붙인다(호출병은 제 등보다 큰 무전기, 방패병은 몸을 가리는 판).
+
+### 주인과의 약속
+
+- 그림은 주인을 읽기만 한다. 속도, 체력, 정예 여부는 `f()`와 `b()`로, 종류별 행동의 상태는 `mf()`와 `mb()`로 읽는다. 이름이 없으면 오류 없이 평소 자세가 되므로, 적의 상태 변수 이름을 바꾸면 이 폴더도 함께 고친다.
+- 쏜 순간은 `EnemyBehavior.shots`가 늘었는지로 안다(`just_fired`). 새 적도 쏠 때마다 이 수를 올린다.
+- 주인이 그림에 하는 일은 둘뿐이다. `scale.x`의 부호로 좌우를 뒤집고, `modulate`에 1보다 큰 값을 넣어 번쩍이게 한다. 적마다 곱해 두던 1.3배와 1.4배는 그림이 스스로 지운다. 숨을 때 작아져야 하는 요원만 `keep_scale`을 켠다.
+- 주인이 `killed`를 알리면 그림만 떨어져 나와 1.5초 동안 쓰러져 있다가 사라진다. 자폭병처럼 남을 몸이 없으면 `_leaves_body()`가 `false`를 돌려준다.
+- 정예의 보라 테두리와 갈매기 두 줄, 황금 개체의 빛무리, 거짓 모습의 지직거림은 바탕이 모든 인물에 똑같이 그린다. `Enemy.gd`가 붙이는 예전 덧그림은 네모난 몸에 맞춘 것이라 `_take_over_overlays`가 숨긴다.
+- 판정과 전역 난수는 건드리지 않는다. 자리를 순간 이동시켰으면 `reset_physics_interpolation()`을 부른다.
+
+### 이펙트를 몸에 붙일 때
+
+몸은 인물 그림이 맡고, 빛과 파열은 `scripts/gfx/Fx.gd`가 맡는다. 같은 것을 양쪽에서 그리지 않는다.
+총구 불꽃처럼 몸에 붙어 다녀야 하는 빛은 `FxSprite`를 그림의 자식으로 두고 `seat(노드, 자리, 각도)`로 놓는다. 사람은 `show_flash`를 부르면 된다. 땅에 선 적의 원점은 발밑이므로, 맞은 불꽃이나 표식은 거기서 24쯤 위인 몸 가운데에 둔다.
+
+### 확인
+
+- 요원은 몸의 절반 넘게 밝기 130 이상, 적은 몸의 30퍼센트 넘게 120 이상이어야 어두운 방에서도 읽힌다. 가로 640으로 줄인 그림(폰 크기)에서도 종류가 구별되는지 본다.
+- 자세 하나를 크게, 또 실제 크기로 보려면 `tools/ActorSheet.tscn`을 쓴다(`tools/README.md`). `ART_TIME=1`을 함께 주면 인물마다 그리는 데 걸린 시간과 꼭짓점 수가 나온다.
+- 움직임은 멈춘 그림으로 판단하지 않는다. `film_*`은 시간 순서로 이어 붙인 띠이고, `fight_*`은 봇이 실제로 싸우는 장면이다. 봇이 움직이는 동안 그리기를 꺼 두고(`RenderingServer.render_loop_enabled`) 찍을 프레임에만 켜므로 한 방에 몇 초면 끝난다.
+
+```
+python tools/hidden_desktop.py --timeout 60 --env ACTOR_OUT=<그림.png> --env ACTOR_JOB=caller -- --path . --audio-driver Dummy --windowed --resolution 1280x720 --fixed-fps 60 --disable-vsync res://tools/ActorSheet.tscn
+python tools/map_shots.py run <폴더> --scene ui --only lineup_ground,lineup_elite,film_enemies,film_death,fight_alley,enemy_icons --shards 2
+python tools/hidden_desktop.py --timeout 200 --env SCEN_OUT=<폴더> -- --headless --path . --audio-driver Dummy --fixed-fps 60 tools/enemy_scenarios.tscn   # 적의 행동이 그대로인지
 ```
