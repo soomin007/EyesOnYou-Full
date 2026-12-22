@@ -256,7 +256,9 @@ EoY/
 │   ├── PlaygroundOverlay.gd    디버그 연습장 패널 (맵/스킬/시야붕괴 즉시 조정)
 │   ├── LeverInteractable.gd / PressurePlate.gd   레버·발판 상호작용
 │   ├── SfxPlayer.gd / BgmPlayer.gd / Accessibility.gd
-│   ├── PauseHelper.gd / Tutorial.gd / TutorialDummy.gd / Settings.gd / Credits.gd
+│   ├── PauseHelper.gd / Tutorial.gd / TutorialDummy.gd / Credits.gd
+│   ├── Settings.gd             설정 창 껍데기 (탭 전환, 포커스, 닫기)
+│   ├── settings/Settings*Tab.gd   설정 탭별 내용 6개, SettingsWidgets.gd = 제목과 버튼 모양
 │   └── Main.gd / Title.gd / Briefing.gd / RouteMap.gd / Stage.gd / Death.gd / Ending.gd
 └── session_logs/               일자별 작업 로그
 ```
