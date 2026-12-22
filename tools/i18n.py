@@ -1,0 +1,456 @@
+# -*- coding: utf-8 -*-
+"""번역 도구. 한국어 원문이 곧 열쇠다.
+
+  python tools/i18n.py scan [--kind fmt|join|plain|skip] [--file 이름]   스크립트에서 한국어 문장을 찾아 보여 준다
+  python tools/i18n.py pot                         locale/messages.pot 을 새로 만들고 locale/*.po 를 맞춘다
+  python tools/i18n.py lint [en ja ...]            자리표시(%d), 꼬리표([b]), 줄바꿈, 빈 번역, 남은 한글을 검사한다
+  python tools/i18n.py todo <언어> <파일.json>      아직 비어 있는 문장만 뽑아 준다(번역자에게 넘길 것)
+  python tools/i18n.py fill <언어> <파일.json>      번역된 {원문: 번역} 을 po 에 넣는다
+  python tools/i18n.py pseudo                      빠진 곳을 찾는 가짜 언어(locale/xx.po)를 만든다
+  python tools/i18n.py fonts <일본어.ttf> <중국어.ttf>   쓰인 글자만 남긴 글꼴을 assets/fonts 에 만든다
+
+형식 문자열은 코드에서 Loc.t("...") % 값 으로 쓴다. 라벨과 단추의 글은 엔진이 알아서 바꾼다.
+"""
+import glob
+import json
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LOCALE = os.path.join(ROOT, "locale")
+HAN = re.compile("[\uac00-\ud7a3\u3131-\u318e]")
+LANGS = ["en", "ja", "zh_CN", "es", "pt_BR", "fr", "de", "ru"]
+PLURAL = {}
+
+# 플레이어에게 보이지 않는 파일과 자리. 여기 있는 문장은 번역하지 않는다.
+SKIP_FILES = set()
+SKIP_CALLS = {"print", "prints", "printt", "printerr", "print_rich", "push_warning", "push_error", "assert", "printraw", "print_debug"}
+RULES = os.path.join(ROOT, "tools", "i18n_rules.json")
+if os.path.exists(RULES):
+    with open(RULES, encoding="utf-8") as _f:
+        _r = json.load(_f)
+    SKIP_FILES = set(_r.get("skip_files", []))
+else:
+    _r = {}
+SKIP_RANGES = _r.get("skip_ranges", {})     # {파일: [[시작 글귀, 끝 글귀], ...]}
+SKIP_TEXT = set(_r.get("skip_text", []))
+NOTES = _r.get("notes", {})                 # {파일: 번역자에게 줄 설명}
+
+# ── GDScript 낱말 나누기 ─────────────────────────────────
+
+ESC = {"n": "\n", "t": "\t", "r": "\r", '"': '"', "'": "'", "\\": "\\", "a": "\a", "b": "\b", "f": "\f", "v": "\v", "\n": ""}
+
+
+def unescape(s):
+    out = []
+    i = 0
+    while i < len(s):
+        c = s[i]
+        if c == "\\" and i + 1 < len(s):
+            d = s[i + 1]
+            if d == "u":
+                out.append(chr(int(s[i + 2:i + 6], 16)))
+                i += 6
+                continue
+            if d == "U":
+                out.append(chr(int(s[i + 2:i + 8], 16)))
+                i += 8
+                continue
+            out.append(ESC.get(d, d))
+            i += 2
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def tokens(src):
+    """(종류, 시작, 끝, 값) 목록. 종류: str, id, num, op, nl"""
+    out = []
+    i = 0
+    n = len(src)
+    while i < n:
+        c = src[i]
+        if c == "\n":
+            out.append(("nl", i, i + 1, "\n"))
+            i += 1
+        elif c in " \t\r":
+            i += 1
+        elif c == "\\":
+            i += 1
+            while i < n and src[i] in " \t\r\n":     # 줄 잇기
+                i += 1
+        elif c == "#":
+            while i < n and src[i] != "\n":
+                i += 1
+        elif c in "\"'" or (c in "&^r" and i + 1 < n and src[i + 1] in "\"'"):
+            start = i
+            pre = ""
+            if c not in "\"'":
+                pre = c
+                i += 1
+            q = src[i]
+            if src[i:i + 3] == q * 3:
+                j = src.index(q * 3, i + 3)
+                body = src[i + 3:j]
+                i = j + 3
+            else:
+                j = i + 1
+                while src[j] != q:
+                    j += 2 if src[j] == "\\" else 1
+                body = src[i + 1:j]
+                i = j + 1
+            out.append(("str", start, i, (pre, body if pre == "r" else unescape(body))))
+        elif c.isalpha() or c == "_" or ord(c) > 127:
+            j = i + 1
+            while j < n and (src[j].isalnum() or src[j] == "_"):
+                j += 1
+            out.append(("id", i, j, src[i:j]))
+            i = j
+        elif c.isdigit():
+            j = i + 1
+            while j < n and (src[j].isalnum() or src[j] in "._"):
+                j += 1
+            out.append(("num", i, j, src[i:j]))
+            i = j
+        else:
+            two = src[i:i + 2]
+            if two in ("==", "!=", "<=", ">=", "&&", "||", ":=", "->", "+=", "-=", "*=", "/=", "%=", "**", "<<", ">>"):
+                out.append(("op", i, i + 2, two))
+                i += 2
+            else:
+                out.append(("op", i, i + 1, c))
+                i += 1
+    return out
+
+
+class Lit:
+    __slots__ = ("file", "line", "start", "end", "text", "kind", "call", "func")
+
+    def __init__(self, **k):
+        for a, b in k.items():
+            setattr(self, a, b)
+
+
+def literals(path):
+    """한 파일의 한국어 문장. 이어 붙인 글("가" + "나")은 하나로 합친다."""
+    with open(path, encoding="utf-8", newline="") as f:
+        src = f.read()
+    tk = tokens(src)
+    rel = os.path.relpath(path, ROOT).replace("\\", "/")
+    base = os.path.basename(path)
+    cuts = []
+    for a, b in SKIP_RANGES.get(base, []):
+        i = src.find(a)
+        if i >= 0:
+            j = src.find(b, i) if b else len(src)
+            cuts.append((i, j if j >= 0 else len(src)))
+    out = []
+    stack = []            # 열린 괄호마다 바로 앞의 이름
+    func = ""
+    i = 0
+
+    def near(k, step):
+        k += step
+        while 0 <= k < len(tk) and tk[k][0] == "nl" and stack:
+            k += step
+        return k
+
+    while i < len(tk):
+        kind, a, b, v = tk[i]
+        if kind == "op" and v in "([{":
+            p = tk[i - 1] if i else None
+            stack.append(p[3] if v == "(" and p and p[0] == "id" else "")
+        elif kind == "op" and v in ")]}":
+            if stack:
+                stack.pop()
+        elif kind == "id" and v == "func":
+            if i + 1 < len(tk) and tk[i + 1][0] == "id":
+                func = tk[i + 1][3]
+        elif kind == "str" and v[0] in ("", "r"):
+            text = v[1]
+            end = b
+            j = i
+            while True:                               # "가" + "나"
+                k = near(j, 1)
+                if k < len(tk) and tk[k][0] == "op" and tk[k][3] == "+":
+                    m = near(k, 1)
+                    if m < len(tk) and tk[m][0] == "str" and tk[m][3][0] == "":
+                        text += tk[m][3][1]
+                        end = tk[m][2]
+                        j = m
+                        continue
+                break
+            if HAN.search(text) and not any(x <= a < y for x, y in cuts):
+                prv = near(i, -1)
+                nxt = near(j, 1)
+                pv = tk[prv][3] if prv >= 0 and tk[prv][0] in ("op", "id") else ""
+                nv = tk[nxt][3] if nxt < len(tk) and tk[nxt][0] in ("op", "id") else ""
+                what = "plain"
+                if nv == "%":
+                    what = "fmt"
+                elif pv == "+" or nv == "+":
+                    what = "join"
+                elif pv in ("==", "!=", "in") or nv in ("==", "!=", "in"):
+                    what = "cmp"
+                elif nv == ":" and pv in ("{", ","):
+                    what = "key"
+                call = next((s for s in reversed(stack) if s), "")
+                if any(s in SKIP_CALLS for s in stack):
+                    what = "skip"
+                out.append(Lit(file=rel, line=src.count("\n", 0, a) + 1, start=a, end=end, text=text, kind=what, call=call, func=func))
+            i = j
+        i += 1
+    return out
+
+
+def scan(all_files=False):
+    out = []
+    for path in sorted(glob.glob(os.path.join(ROOT, "scripts", "**", "*.gd"), recursive=True)):
+        if not all_files and os.path.basename(path) in SKIP_FILES:
+            continue
+        out += literals(path)
+    for path in sorted(glob.glob(os.path.join(ROOT, "scenes", "**", "*.tscn"), recursive=True)):
+        with open(path, encoding="utf-8") as f:
+            src = f.read()
+        for m in re.finditer(r'^(text|placeholder_text|tooltip_text) = "((?:[^"\\]|\\.)*)"', src, re.M):
+            t = unescape(m.group(2))
+            if HAN.search(t):
+                out.append(Lit(file=os.path.relpath(path, ROOT).replace("\\", "/"), line=src.count("\n", 0, m.start()) + 1, start=0, end=0, text=t, kind="plain", call="", func=""))
+    return out
+
+
+def catalog():
+    """번역할 문장 {원문: [자리들]}, 나온 차례대로."""
+    out = {}
+    for x in scan():
+        if x.kind in ("skip", "cmp") or x.text in SKIP_TEXT:
+            continue
+        out.setdefault(x.text, []).append(x)
+    return out
+
+
+# ── PO 읽고 쓰기 ──────────────────────────────────────────
+
+def q(s):
+    s = s.replace("\\", "\\\\").replace('"', '\\"').replace("\t", "\\t").replace("\r", "\\r")
+    if "\n" not in s:
+        return '"%s"' % s
+    parts = s.split("\n")
+    rows = ['"%s\\n"' % p for p in parts[:-1]] + (['"%s"' % parts[-1]] if parts[-1] else [])
+    return '""\n' + "\n".join(rows)
+
+
+def read_po(path):
+    """{원문: 번역}. 지운 문장(#~)은 읽지 않는다."""
+    out = {}
+    if not os.path.exists(path):
+        return out
+    key = val = None
+    cur = None
+    fuzzy = False
+    with open(path, encoding="utf-8") as f:
+        rows = f.read().split("\n")
+    for row in rows + [""]:
+        if row.startswith("#~"):
+            continue
+        if row.startswith("msgid "):
+            key, cur = unescape(row[7:-1]), "k"
+        elif row.startswith("msgstr "):
+            val, cur = unescape(row[8:-1]), "v"
+        elif row.startswith('"') and cur:
+            if cur == "k":
+                key += unescape(row[1:-1])
+            else:
+                val += unescape(row[1:-1])
+        elif row.strip() == "" or row.startswith("#"):
+            if key is not None and val is not None:
+                if key:
+                    out[key] = val
+                key = val = cur = None
+    return out
+
+
+def write_po(path, lang, cat, tr):
+    head = {
+        "Project-Id-Version": "Eyes on You",
+        "Language": lang,
+        "MIME-Version": "1.0",
+        "Content-Type": "text/plain; charset=UTF-8",
+        "Content-Transfer-Encoding": "8bit",
+    }
+    out = ['msgid ""', 'msgstr ""'] + ['"%s: %s\\n"' % kv for kv in head.items()] + [""]
+    for text, where in cat.items():
+        spots = []
+        for x in where:
+            s = "%s:%d" % (x.file.replace("scripts/", ""), x.line)
+            if s not in spots:
+                spots.append(s)
+        note = NOTES.get(os.path.basename(where[0].file), "")
+        if note:
+            out.append("#. " + note)
+        out.append("#: " + " ".join(spots[:4]))
+        out.append("msgid " + q(text))
+        out.append("msgstr " + q(tr.get(text, "")))
+        out.append("")
+    gone = {k: v for k, v in tr.items() if k not in cat and v}
+    for k, v in gone.items():
+        for row in ("msgid " + q(k) + "\nmsgstr " + q(v)).split("\n"):
+            out.append("#~ " + row)
+        out.append("")
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(out))
+    return len(gone)
+
+
+# ── 검사 ──────────────────────────────────────────────────
+
+FMT = re.compile(r"%(?:%|[-+0# ]*\d*(?:\.\d+)?[sdfcxXov])")
+TAG = re.compile(r"\[/?[a-z_]+(?:=[^\]]*)?\]")
+
+
+def faults(src, dst):
+    out = []
+    a = [m for m in FMT.findall(src) if m != "%%"]
+    b = [m for m in FMT.findall(dst) if m != "%%"]
+    if a != b:
+        out.append("자리표시 %s -> %s" % (a, b))
+    if a and src.count("%%") != dst.count("%%"):
+        out.append("%% 개수")
+    if sorted(TAG.findall(src)) != sorted(TAG.findall(dst)):
+        out.append("꼬리표 %s -> %s" % (TAG.findall(src), TAG.findall(dst)))
+    if HAN.search(dst):
+        out.append("한글이 남음")
+    if src.startswith("\n") != dst.startswith("\n") or src.endswith("\n") != dst.endswith("\n"):
+        out.append("앞뒤 줄바꿈")
+    if (src[:1] == " ") != (dst[:1] == " ") or (src[-1:] == " ") != (dst[-1:] == " "):
+        out.append("앞뒤 빈칸")
+    if "\u2014" in dst:
+        out.append("긴 줄표")
+    return out
+
+
+def lint(langs):
+    cat = catalog()
+    bad = 0
+    for lang in langs:
+        tr = read_po(os.path.join(LOCALE, lang + ".po"))
+        empty = [k for k in cat if not tr.get(k)]
+        rows = []
+        longer = []
+        for k in cat:
+            v = tr.get(k)
+            if not v:
+                continue
+            f = faults(k, v)
+            if f:
+                rows.append((k, v, f))
+            wide = max(len(r) for r in v.split("\n"))
+            base = max(sum(1.75 if HAN.match(c) else 1.0 for c in r) for r in k.split("\n"))
+            if base >= 4 and wide > base * 1.9 and wide - base > 10:
+                longer.append((k, v))
+        print("[%s] 문장 %d, 빈 번역 %d, 잘못 %d, 많이 길어짐 %d" % (lang, len(cat), len(empty), len(rows), len(longer)))
+        for k, v, f in rows[:60]:
+            print("   잘못 | %s | %r -> %r" % (", ".join(f), k[:70], v[:90]))
+        for k in empty[:8]:
+            print("   빔   | %r" % k[:90])
+        if "--long" in sys.argv:
+            for k, v in longer:
+                print("   김   | %r -> %r" % (k[:70], v[:110]))
+        bad += len(rows) + len(empty)
+    return bad
+
+
+# ── 명령 ──────────────────────────────────────────────────
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    arg = [a for a in sys.argv[1:] if not a.startswith("--")]
+    cmd = arg[0] if arg else "help"
+    if cmd == "scan":
+        kind = sys.argv[sys.argv.index("--kind") + 1] if "--kind" in sys.argv else ""
+        name = sys.argv[sys.argv.index("--file") + 1] if "--file" in sys.argv else ""
+        n = {}
+        for x in scan():
+            n[x.kind] = n.get(x.kind, 0) + 1
+            if (kind and x.kind != kind) or (name and name not in x.file):
+                continue
+            if kind or name:
+                print("%s:%d [%s] %s(%s) %r" % (x.file, x.line, x.kind, x.func, x.call, x.text))
+        print("합계", n, "서로 다른 문장", len(catalog()))
+    elif cmd == "pot":
+        os.makedirs(LOCALE, exist_ok=True)
+        cat = catalog()
+        write_po(os.path.join(LOCALE, "messages.pot"), "", cat, {})
+        for lang in LANGS:
+            p = os.path.join(LOCALE, lang + ".po")
+            gone = write_po(p, lang, cat, read_po(p))
+            print(lang, "빈 번역", sum(1 for k in cat if not read_po(p).get(k)), "지워진 문장", gone)
+        print("문장", len(cat), "글자", sum(len(k) for k in cat))
+    elif cmd == "lint":
+        sys.exit(1 if lint(arg[1:] or LANGS) else 0)
+    elif cmd == "todo":
+        cat = catalog()
+        tr = read_po(os.path.join(LOCALE, arg[1] + ".po"))
+        rows = [{"ko": k, "where": "%s:%d %s" % (v[0].file, v[0].line, v[0].func), "note": NOTES.get(os.path.basename(v[0].file), "")} for k, v in cat.items() if not tr.get(k)]
+        with open(arg[2], "w", encoding="utf-8") as f:
+            json.dump(rows, f, ensure_ascii=False, indent=1)
+        print("남은 문장", len(rows))
+    elif cmd == "fill":
+        cat = catalog()
+        p = os.path.join(LOCALE, arg[1] + ".po")
+        tr = read_po(p)
+        with open(arg[2], encoding="utf-8") as f:
+            new = json.load(f)
+        if isinstance(new, list):
+            new = {r["ko"]: r.get("tr", "") for r in new}
+        lost = [k for k in new if k not in cat]
+        for k, v in new.items():
+            if k in cat and v:
+                tr[k] = v
+        write_po(p, arg[1], cat, tr)
+        print("넣음", len(new) - len(lost), "원문에 없는 열쇠", len(lost))
+        for k in lost[:20]:
+            print("   ", repr(k[:100]))
+    elif cmd == "pseudo":
+        cat = catalog()
+
+        def fake(s):
+            out = []
+            for part in re.split(r"(%%|%[-+0# ]*\d*(?:\.\d+)?[sdfcxXov]|\[/?[a-z_]+(?:=[^\]]*)?\])", s):
+                out.append(part if part[:1] in "%[" else HAN.sub("ä", part))
+            return "".join(out)
+        os.makedirs(LOCALE, exist_ok=True)
+        write_po(os.path.join(LOCALE, "xx.po"), "xx", cat, {k: fake(k) for k in cat})
+        print("가짜 언어 문장", len(cat))
+    elif cmd == "fonts":
+        fonts(arg[1], arg[2])
+    else:
+        print(__doc__)
+
+
+def fonts(ja, zh):
+    from fontTools import subset
+    from fontTools.ttLib import TTFont
+    base = set(TTFont(os.path.join(ROOT, "assets", "fonts", "Pretendard-Regular.otf")).getBestCmap())
+    for lang, src, name in [("ja", ja, "DroidSansJapanese-subset.ttf"), ("zh_CN", zh, "DroidSansFallback-subset.ttf")]:
+        used = set("".join(read_po(os.path.join(LOCALE, lang + ".po")).values()))
+        used |= set("日本語简体中文、。，！？「」『』（）：；・～…")
+        need = {ord(c) for c in used} - {c for c in base if not (0x3000 <= c < 0xa000 or 0xff00 <= c < 0xfff0)}
+        have = set(TTFont(src).getBestCmap())
+        opt = subset.Options()
+        opt.layout_features = ["*"]
+        opt.name_IDs = ["*"]
+        opt.notdef_outline = True
+        f = subset.load_font(src, opt)
+        s = subset.Subsetter(opt)
+        s.populate(unicodes=sorted(need & have))
+        s.subset(f)
+        out = os.path.join(ROOT, "assets", "fonts", name)
+        subset.save_font(f, out, opt)
+        print(lang, "글자", len(need & have), "없는 글자", "".join(chr(c) for c in sorted(need - have) if c > 32), "크기", os.path.getsize(out) // 1024, "KB")
+
+
+if __name__ == "__main__":
+    main()
