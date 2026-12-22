@@ -314,25 +314,25 @@ func _build_cooling_secret() -> void:
 	)
 
 # ── rooftops 비밀칸 ───────────────────────────────────────────
-# 레버 위치: 200, 3060 (지면 시작 부근, 좌측 외벽 근처)
-# 닫힌 환기구: 200, 2820 (좌측 벽쪽 alcove)
-# 풀면 환기구 fade + 사다리 발판 2개 강하 + HP 1 + XP 2
+# 레버는 시작 지면(2380)의 왼쪽 외벽 근처, 닫힌 환기구는 그 위 벽에 있다. 2026-06-24 에 맵 높이를 3200에서 2500으로 줄일 때
+# 따라 옮기지 않아 땅속에 묻혀 있던 것을 2026-12-23 에 700px 올렸다. 맵 높이를 다시 바꾸면 여기도 옮긴다(BootSweep 이 레버 밑을 본다).
+# 당기면 환기구가 열리고 사다리 발판 둘이 내려온다. HP 1, XP 4.
 func _build_rooftops_secret() -> void:
-	var lever := _spawn_lever(Vector2(200.0, 3060.0), "rooftops_vent")
-	var hatch := _spawn_closed_hatch(Vector2(200.0, 2820.0), Vector2(70.0, 60.0), Color(0.55, 0.85, 0.95))
-	var step1 := _spawn_drop_platform(Vector2(180.0, 2700.0), Vector2(180.0, 2960.0), 90.0)
-	var step2 := _spawn_drop_platform(Vector2(140.0, 2620.0), Vector2(140.0, 2880.0), 90.0)
+	var lever := _spawn_lever(Vector2(200.0, 2368.0), "rooftops_vent")
+	var hatch := _spawn_closed_hatch(Vector2(200.0, 2120.0), Vector2(70.0, 60.0), Color(0.55, 0.85, 0.95))
+	var step1 := _spawn_drop_platform(Vector2(180.0, 2000.0), Vector2(180.0, 2260.0), 90.0)
+	var step2 := _spawn_drop_platform(Vector2(140.0, 1920.0), Vector2(140.0, 2180.0), 90.0)
 	lever.pulled.connect(func(_id: String) -> void:
 		_open_hatch(hatch)
 		_descend_drop_platform(step1)
 		_descend_drop_platform(step2)
-		host.rewards._spawn_hp_orb(Vector2(200.0, 2820.0))
+		host.rewards._spawn_hp_orb(Vector2(200.0, 2120.0))
 		# 레버 보상 상향(XP2→4) · 외곽 진입로 해치(XP5)보다 어려운 맵(수직 등반+저격)인데
 		# 더 적던 역전 해소. 글라이드 게이트 제거 보전도 겸함. 사용자 피드백 2026-06-12.
-		host.rewards._spawn_orb(Vector2(160.0, 2810.0), true)
-		host.rewards._spawn_orb(Vector2(200.0, 2810.0), true)
-		host.rewards._spawn_orb(Vector2(240.0, 2810.0), true)
-		host.rewards._spawn_orb(Vector2(200.0, 2770.0), true)
+		host.rewards._spawn_orb(Vector2(160.0, 2110.0), true)
+		host.rewards._spawn_orb(Vector2(200.0, 2110.0), true)
+		host.rewards._spawn_orb(Vector2(240.0, 2110.0), true)
+		host.rewards._spawn_orb(Vector2(200.0, 2070.0), true)
 	)
 
 # 레버 + 발판 트리거 · ArcturusDocumentOverlay (풀스크린 문서 + 카메라 스크롤 + 시간 정지).
