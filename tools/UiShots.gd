@@ -14,7 +14,7 @@ const JOBS: Array = [
 	"title", "title_continue", "title_mode", "title_mode_story", "title_tutor", "title_tutor_story", "title_confirm", "title_patch",
 	"routemap_first", "routemap", "routemap_s2", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
 	"routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3", "briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all",
-	"skilltree", "skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "death", "death_over", "death_boss", "death_many", "death_story", "ending", "ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo", "ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice", "credits", "tutorial", "core_tunnel",
+	"skilltree", "skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "death", "death_over", "death_boss", "death_many", "death_story", "ending", "ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo", "ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice", "credits", "credits_late", "credits_menu", "credits_log", "credits_over", "tutorial", "core_tunnel",
 	"core_tunnel_deep", "bestiary", "lock_cutscene", "pause", "clear_banner", "combat", "explosion",
 	"hud_skills", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival",
 ]
@@ -483,12 +483,39 @@ func _job(id: String) -> void:
 			GameState.debug_preview_run = false
 			GameState.truth_seen = false
 			GameState.disposal_choice = ""
-		"credits":
-			_fresh(0)
-			var n := _scene("res://scenes/credits.tscn")
-			await _frames(260)
+		"credits", "credits_late", "credits_menu", "credits_log", "credits_over":
+			_fresh(14)
+			GameState.disposal_choice = "conceal"
+			GameState.rec_count = 12
+			GameState.followed_count = 11
+			var seen0: bool = GameState.observer_stinger_seen
+			var runs0: int = GameState.playthrough_count
+			GameState.observer_stinger_seen = id != "credits_log"
+			GameState.playthrough_count = 1
+			var n: Node = (load("res://scenes/credits.tscn") as PackedScene).instantiate()
+			if id == "credits_over":
+				n.call("open_as_overlay")
+			get_tree().root.add_child(n)
+			await _frames(12)
+			match id:
+				"credits":
+					n.set("_scroll_y", 600.0)
+				"credits_late":
+					n.set("_scroll_y", 1560.0)
+				"credits_over":
+					n.set("_scroll_y", 980.0)
+				"credits_menu", "credits_log":
+					n.set("_scroll_y", 300.0)
+					await _frames(4)
+					n.call("_leave")
+					await _frames(90)
+			await _frames(4)
 			await _save(id)
-			await _clean(n)
+			n.queue_free()
+			await _frames(2)
+			GameState.observer_stinger_seen = seen0
+			GameState.playthrough_count = runs0
+			GameState.disposal_choice = ""
 		"tutorial":
 			_fresh(0)
 			var n := _scene("res://scenes/tutorial.tscn")
