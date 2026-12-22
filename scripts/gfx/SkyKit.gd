@@ -93,7 +93,7 @@ static func silo(p: MeshPainter, at: Vector2, s: float, col: Color, lamp: Color,
 		var sh: float = e[2]
 		BackdropProps.tube_v(p, sx, -sh, sh, sr, col.darkened(0.08))
 		p.rect(sx - sr - 2.0, -sh, sr * 2.0 + 4.0, 6.0, col.lightened(0.10))
-		BackdropProps.beacon(p, sx, -sh, Color(1.0, 0.30, 0.22), col, 0.8, rng.randf())
+		BackdropProps.beacon(p, sx, -sh, BackdropProps.WARN, col, 0.45, rng.randf())
 	# 저장고 몸통
 	var r: float = 128.0
 	var h: float = 360.0
@@ -112,7 +112,7 @@ static func silo(p: MeshPainter, at: Vector2, s: float, col: Color, lamp: Color,
 			p.rect(-r - 6.0 + k * (r * 2.0 + 11.0) / 8.0, ry - 17.0, 1.4, 15.0, col.lightened(0.02))
 	for k in 5:
 		p.rect(rng.randf_range(-r * 0.8, r * 0.7), -h * rng.randf_range(0.1, 0.9), 7.0, 3.0, Color(lamp.r, lamp.g, lamp.b, 0.75))
-	BackdropProps.beacon(p, 0.0, -h - 57.0, Color(1.0, 0.30, 0.22), col, 1.1, 0.0)
+	BackdropProps.beacon(p, 0.0, -h - 57.0, BackdropProps.WARN, col, 0.6, 0.0)
 	BackdropProps.truss_h(p, 128.0, -252.0, 120.0, 20.0, 24.0, 4.0, col.darkened(0.05))
 	BackdropProps.truss_h(p, -246.0, -196.0, 120.0, 20.0, 24.0, 4.0, col.darkened(0.05))
 	p.pop()

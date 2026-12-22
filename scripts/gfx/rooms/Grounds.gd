@@ -7,7 +7,7 @@ extends RefCounted
 const AIR: Color = Color(0.080, 0.122, 0.165)
 const DUST: Color = Color(0.150, 0.150, 0.150)
 const SODIUM: Color = Color(1.0, 0.72, 0.40)
-const COLD: Color = Color(0.78, 0.90, 1.0)
+const FLOOD: Color = Color(1.0, 0.89, 0.72)
 const STEEL: Color = Color(0.205, 0.240, 0.285)
 const CONCRETE: Color = Color(0.170, 0.192, 0.215)
 
@@ -185,7 +185,7 @@ static func _guard_tower(p: MeshPainter, x: float, base_y: float, s: float, phas
 	p.shaft(Vector2(38.0, -198.0), 1.05, 230.0, 8.0, 104.0, Color(1.0, 0.86, 0.62, 0.20), 1.5, 1.2)
 	p.glint(Vector2(38.0, -198.0), 15.0, Color(1.0, 0.92, 0.76, 0.9))
 	p.end_light()
-	BackdropProps.beacon(p, 0.0, -254.0, Color(1.0, 0.30, 0.22), col, 0.7, phase)
+	BackdropProps.beacon(p, 0.0, -254.0, BackdropProps.WARN, col, 0.35, phase)
 	p.pop()
 
 # 초소. 지붕이 곧 발판이다. 안에 불이 켜져 있고 문은 열려 있다.
@@ -338,14 +338,14 @@ static func _tower_crane(p: MeshPainter, x: float, base_y: float, h: float, jib:
 	p.rect_v(x - 118.0, y - 22.0, 44.0, 30.0, col.darkened(0.05), col.darkened(0.35))
 	p.rect(x + jib * 0.60, y - 18.0, 1.4, 150.0, col.darkened(0.2))
 	p.rect_v(x + jib * 0.60 - 12.0, y + 132.0, 26.0, 10.0, col.lightened(0.05), col.darkened(0.3))
-	BackdropProps.beacon(p, x, y - 74.0, Color(1.0, 0.30, 0.22), col, 0.9, 0.2)
+	BackdropProps.beacon(p, x, y - 74.0, BackdropProps.WARN, col, 0.5, 0.2)
 
 # 앞면이 뜯겨 방이 드러난 건물. widths 는 칸 너비(왼쪽부터 되풀이), gone 은 칸이 통째로 비어 있을 확률.
 # 바닥판 윗변을 밝게 그리지 않는다(발판으로 보이지 않게). 방마다 벽지와 타일, 문틀이 남아 있다.
 static func _ruin(p: MeshPainter, x0: float, x1: float, base_y: float, widths: Array, floors: int, gone: float, rng: RandomNumberGenerator) -> void:
 	var fh: float = 150.0
-	var frame: Color = Color(0.150, 0.152, 0.152)
-	var papers: Array[Color] = [Color(0.120, 0.150, 0.146), Color(0.176, 0.146, 0.104), Color(0.150, 0.118, 0.106), Color(0.122, 0.132, 0.146), Color(0.158, 0.156, 0.136)]
+	var frame: Color = Color(0.176, 0.180, 0.182)
+	var papers: Array[Color] = [Color(0.140, 0.182, 0.176), Color(0.196, 0.168, 0.124), Color(0.178, 0.140, 0.126), Color(0.146, 0.160, 0.180), Color(0.186, 0.184, 0.160)]
 	var x: float = x0
 	var col_i: int = 0
 	while x < x1:
@@ -356,11 +356,14 @@ static func _ruin(p: MeshPainter, x0: float, x1: float, base_y: float, widths: A
 			var missing: bool = rng.randf() < gone and f > 0
 			if not missing:
 				var paper: Color = papers[rng.randi_range(0, papers.size() - 1)]
-				p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_GRIME, 0.42)
-				p.rect_v(x + 8.0, fy + 12.0, w - 8.0, fh - 12.0, paper.darkened(0.28), paper.darkened(0.50))
+				p.grain = _conc(0.34)
+				p.rect_v(x + 8.0, fy + 12.0, w - 8.0, fh - 12.0, paper.lightened(0.05), paper.darkened(0.20))
+				p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_GRIME, 0.36)
+				p.rect_v(x + 8.0, fy + 12.0, w - 8.0, 74.0, Color(0.03, 0.03, 0.03, 0.40), Color(0.03, 0.03, 0.03, 0.0))
+				p.grain = _conc(0.20)
 				_room_left(p, x + 8.0, fy + 12.0, w - 8.0, fh - 12.0, paper, rng)
 				p.grain = 0.0
-				p.rect_v(x + 8.0, fy + 12.0, w - 8.0, 44.0, Color(0, 0, 0, 0.52), Color(0, 0, 0, 0.0))
+				p.rect_v(x + 8.0, fy + 12.0, w - 8.0, 36.0, Color(0, 0, 0, 0.44), Color(0, 0, 0, 0.0))
 				p.rect_h(x + 8.0, fy + 12.0, 30.0, fh - 12.0, Color(0, 0, 0, 0.40), Color(0, 0, 0, 0.0))
 			# 바닥판. 끝이 깨져 철근이 드러난다.
 			p.grain = _conc(0.26)
@@ -660,7 +663,7 @@ static func _canopy(p: MeshPainter, x0: float, x1: float, y: float, gy: float) -
 	p.rect_v(x0 - 14.0, y + 9.0, x1 - x0 + 28.0, 4.0, steel.darkened(0.35), steel.darkened(0.6))
 	BackdropProps.pendant_lamp(p, (x0 + x1) * 0.5, y + 10.0, 30.0, SODIUM, STEEL, gy, 0.95, 290.0)
 
-# 이동식 조명탑. 차가운 흰빛.
+# 이동식 조명탑. 막 1의 빛은 모두 따뜻한 쪽이라 투광등도 누런 흰빛으로 둔다.
 static func _light_tower(p: MeshPainter, x: float, gy: float, dir: float) -> void:
 	p.grain = _metal()
 	p.rect_v(x - 34.0, gy - 50.0, 68.0, 40.0, Color(0.260, 0.205, 0.095), Color(0.120, 0.095, 0.050))
@@ -668,9 +671,9 @@ static func _light_tower(p: MeshPainter, x: float, gy: float, dir: float) -> voi
 	p.disc(Vector2(x + 18.0, gy - 9.0), 9.0, Color(0.05, 0.055, 0.06))
 	MachineProps.lattice_tower(p, x, gy - 50.0, 16.0, 12.0, 262.0, STEEL, 3.0)
 	for k in 2:
-		MachineProps.floodlight(p, x - 16.0 + k * 32.0, gy - 322.0, PI * 0.5 - dir * (0.72 + 0.20 * k), COLD, STEEL, 520.0, 0.72)
+		MachineProps.floodlight(p, x - 16.0 + k * 32.0, gy - 322.0, PI * 0.5 - dir * (0.72 + 0.20 * k), FLOOD, STEEL, 520.0, 0.72)
 	p.begin_light()
-	p.glow(Vector2(x + dir * 250.0, gy + 3.0), 330.0, 18.0, Color(COLD.r, COLD.g, COLD.b, 0.20))
+	p.glow(Vector2(x + dir * 250.0, gy + 3.0), 330.0, 18.0, Color(FLOOD.r, FLOOD.g, FLOOD.b, 0.20))
 	p.end_light()
 
 # ── 감시탑 ────────────────────────────────────────────────
@@ -713,7 +716,7 @@ static func watchtower(c: RoomCtx) -> void:
 	_nest_mast(p, 1150.0, 700.0, gy, [700.0, 1900.0], -1.0)
 	_tower_frame(p, 398.0, 872.0, 330.0, gy, rng)
 	_outer_scaffold(p, 96.0, 416.0, 1650.0, 2010.0)
-	_control_room(p, 372.0, 908.0, 40.0, 322.0, rng)
+	_control_room(p, 372.0, 908.0, 40.0, 322.0)
 	for e in [[1240.0, 1760.0, 1.0], [40.0, 1100.0, -1.0], [1240.0, 380.0, 1.0]]:
 		_light_arm(p, float(e[0]), float(e[1]), float(e[2]))
 	p.commit(c.host, -12, "ArtWall")
@@ -823,28 +826,52 @@ static func _outer_scaffold(p: MeshPainter, x0: float, x1: float, y0: float, y1:
 	p.line(Vector2(x0 + 10.0, y1), Vector2(x0 + 120.0, y0 + 80.0), 2.6, col.darkened(0.30))
 	p.line(Vector2(x1 - 116.0, y1), Vector2(x1 - 14.0, y0 + 80.0), 2.6, col.darkened(0.30))
 
-# 꼭대기 관제실. 통유리 뒤에 불이 켜져 있고 지붕에 안테나와 경고등이 있다.
-static func _control_room(p: MeshPainter, x0: float, x1: float, y0: float, y1: float, rng: RandomNumberGenerator) -> void:
+# 꼭대기 관제실. 위가 넓은 팔각 상자에 띠창이 둘려 있고, 지붕에 안테나와 표시등이 있다. 이 탑에서 가장 밝은 곳이다.
+static func _control_room(p: MeshPainter, x0: float, x1: float, y0: float, y1: float) -> void:
 	var col: Color = Color(0.180, 0.212, 0.242)
 	var w: float = x1 - x0
+	var cx: float = (x0 + x1) * 0.5
+	var ys: float = y0 + 158.0   # 창턱
+	var yt: float = y0 + 50.0    # 창 윗변
 	p.grain = _metal()
-	p.rect_v(x0 + 14.0, y0 + 26.0, w - 28.0, y1 - y0 - 26.0, col.darkened(0.10), col.darkened(0.42))
-	BackdropProps.panel_wall(p, x0 + 14.0, y1 - 84.0, w - 28.0, 84.0, col, rng, 1)
+	# 아래 몸통. 바닥으로 갈수록 좁아진다.
+	p.poly_v(PackedVector2Array([Vector2(x0 - 6.0, ys), Vector2(x1 + 6.0, ys), Vector2(x1 - 44.0, y1), Vector2(x0 + 44.0, y1)]), ys, col.lightened(0.02), y1, col.darkened(0.46), 1.0)
+	p.poly_v(PackedVector2Array([Vector2(x0 - 6.0, ys), Vector2(x0 + 84.0, ys), Vector2(x0 + 112.0, y1), Vector2(x0 + 44.0, y1)]), ys, col.darkened(0.16), y1, col.darkened(0.58), 1.0)
+	p.poly_v(PackedVector2Array([Vector2(x1 - 84.0, ys), Vector2(x1 + 6.0, ys), Vector2(x1 - 44.0, y1), Vector2(x1 - 112.0, y1)]), ys, col.darkened(0.22), y1, col.darkened(0.62), 1.0)
+	p.rect(x0 + 30.0, ys + 74.0, w - 60.0, 1.5, Color(0, 0, 0, 0.4))
+	# 띠창. 양옆 면은 비스듬히 꺾여 조금 어둡다.
+	p.poly_v(PackedVector2Array([Vector2(x0 - 22.0, yt), Vector2(x1 + 22.0, yt), Vector2(x1 + 6.0, ys), Vector2(x0 - 6.0, ys)]), yt, Color(0.080, 0.096, 0.112), ys, Color(0.060, 0.072, 0.086), 1.0)
 	p.grain = 0.0
-	for e in [[x0 + 28.0, 178.0], [x1 - 206.0, 178.0]]:
-		BackdropProps.window_lit(p, float(e[0]), y0 + 62.0, float(e[1]), 88.0, Color(1.0, 0.77, 0.48), Color(0.09, 0.11, 0.13), 3, 1, 0.85)
-		for k in 2:
-			p.rect(float(e[0]) + 26.0 + k * 74.0, y0 + 122.0, 38.0, 28.0, Color(0.20, 0.13, 0.08, 0.92))
-			p.rect(float(e[0]) + 38.0 + k * 74.0, y0 + 104.0, 14.0, 18.0, Color(0.20, 0.13, 0.08, 0.92))
+	var warm: Color = Color(1.0, 0.77, 0.48)
+	for e in [[x0 + 88.0, cx - 58.0, 1.0], [cx + 58.0, x1 - 88.0, 0.94]]:
+		var a: float = float(e[0])
+		var b: float = float(e[1])
+		var c1: Color = warm.darkened(0.10 + 0.08 * (1.0 - float(e[2])))
+		p.rect_v(a, yt + 9.0, b - a, ys - yt - 18.0, c1, warm.darkened(0.42))
+		p.rect(a + (b - a) * 0.58, yt + 8.0, 4.0, ys - yt - 16.0, Color(0.09, 0.11, 0.13))
+		# 책상과 화면, 자리에 앉은 사람 하나
+		p.rect(a, ys - 30.0, b - a, 21.0, Color(0.19, 0.125, 0.075))
+		p.rect(a + 14.0, ys - 47.0, 24.0, 17.0, Color(0.16, 0.105, 0.065))
+	p.oval(Vector2(cx + 112.0, ys - 49.0), 6.5, 8.0, Color(0.15, 0.10, 0.06))
+	p.poly(PackedVector2Array([Vector2(cx + 99.0, ys - 28.0), Vector2(cx + 103.0, ys - 41.0), Vector2(cx + 121.0, ys - 41.0), Vector2(cx + 126.0, ys - 28.0)]), Color(0.15, 0.10, 0.06), 1.0)
+	p.poly_v(PackedVector2Array([Vector2(x0 - 9.0, yt + 9.0), Vector2(x0 + 78.0, yt + 9.0), Vector2(x0 + 78.0, ys - 9.0), Vector2(x0 + 6.0, ys - 9.0)]), yt, warm.darkened(0.34), ys, warm.darkened(0.62), 1.0)
+	p.poly_v(PackedVector2Array([Vector2(x1 - 78.0, yt + 9.0), Vector2(x1 + 9.0, yt + 9.0), Vector2(x1 - 6.0, ys - 9.0), Vector2(x1 - 78.0, ys - 9.0)]), yt, warm.darkened(0.42), ys, warm.darkened(0.66), 1.0)
+	p.begin_light()
+	p.glow(Vector2(cx - 118.0, (yt + ys) * 0.5), 200.0, 108.0, Color(1.0, 0.72, 0.40, 0.26))
+	p.glow(Vector2(cx + 118.0, (yt + ys) * 0.5), 200.0, 108.0, Color(1.0, 0.72, 0.40, 0.22))
+	p.end_light()
 	p.grain = _metal()
-	p.rect_v(x0 - 16.0, y0 + 14.0, w + 32.0, 18.0, col.lightened(0.18), col.darkened(0.20))
-	BackdropProps.shade_below(p, x0 + 14.0, y0 + 32.0, w - 28.0, 34.0, 0.5)
-	p.rect_v(x0 - 8.0, y1 - 6.0, w + 16.0, 14.0, col.lightened(0.04), col.darkened(0.45))
-	MachineProps.dish(p, Vector2(x0 + 96.0, y0 - 22.0), 34.0, -2.4, Color(0.250, 0.284, 0.312))
-	p.rect(x0 + 92.0, y0 - 14.0, 6.0, 30.0, col.darkened(0.2))
+	# 문틀이 앉는 가운데 기둥
+	p.rect_h(cx - 56.0, yt, 112.0, y1 - yt, col.darkened(0.06), col.darkened(0.20))
+	# 지붕. 양 끝이 깎여 있다.
+	p.poly_v(PackedVector2Array([Vector2(x0 - 40.0, yt), Vector2(x0 - 34.0, yt - 13.0), Vector2(x0 + 34.0, yt - 30.0), Vector2(x1 - 34.0, yt - 30.0), Vector2(x1 + 34.0, yt - 13.0), Vector2(x1 + 40.0, yt)]), yt - 30.0, col.lightened(0.16), yt, col.darkened(0.12), 1.0)
+	BackdropProps.shade_below(p, x0 - 20.0, yt, w + 40.0, 18.0, 0.5)
+	p.rect_v(x0 + 30.0, y1 - 6.0, w - 60.0, 14.0, col.lightened(0.04), col.darkened(0.45))
+	MachineProps.dish(p, Vector2(x0 + 96.0, yt - 62.0), 34.0, -2.4, Color(0.250, 0.284, 0.312))
+	p.rect(x0 + 92.0, yt - 56.0, 6.0, 28.0, col.darkened(0.2))
 	for e in [[x1 - 90.0, 128.0], [x1 - 64.0, 78.0], [x1 - 150.0, 54.0]]:
-		p.rect(float(e[0]), y0 + 14.0 - float(e[1]), 2.4, float(e[1]), col.darkened(0.1))
-	BackdropProps.beacon(p, x1 - 89.0, y0 - 113.0, Color(1.0, 0.30, 0.22), col, 1.0, 0.1)
+		p.rect(float(e[0]), yt - 28.0 - float(e[1]), 2.4, float(e[1]), col.darkened(0.1))
+	BackdropProps.beacon(p, x1 - 89.0, yt - 155.0, BackdropProps.WARN, col, 0.7, 0.1)
 	p.grain = 0.0
 
 # 탐조등을 바깥 벽에 매단 팔

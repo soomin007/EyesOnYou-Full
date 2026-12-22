@@ -125,6 +125,7 @@ func _update_vignette(delta: float) -> void:
 	# smoothstep으로 재밍 들자마자(violet 0.10 이내) 시안→어둠 완료 · 테두리에서 시안이 강해지는 순간 제거(피드백).
 	var cc: Color = base_calm.lerp(Color(0.09, 0.01, 0.14, VIG_DARK_A * 0.6), smoothstep(0.0, 0.10, violet))
 	_vig_mat.set_shader_parameter("calm_color", cc)
+	_vig_mat.set_shader_parameter("calm_rim", 1.0 - smoothstep(0.0, 0.10, violet))
 	# 재밍은 시야를 훨씬 더 조인다(사용자: "확 줄어들어야"). 자연 붕괴(0.32)보다 작은 반경. 완전 근접(violet=1)
 	# 에서도 너무 답답하지 않게 0.24(aspect 보정으로 가로가 좁아지므로 0.20보다 키움).
 	_vig_mat.set_shader_parameter("radius_near", lerp(VIG_RADIUS_NEAR, 0.24, violet))
@@ -133,6 +134,7 @@ func _update_vignette(delta: float) -> void:
 	var vsize: Vector2 = get_viewport_rect().size
 	if vsize.y > 0.0:
 		_vig_mat.set_shader_parameter("aspect", vsize.x / vsize.y)   # 원에 가깝게(가로 납작 보정)
+		_vig_mat.set_shader_parameter("screen_px", vsize)
 	if player != null and is_instance_valid(player) and vsize.x > 0.0 and vsize.y > 0.0:
 		var sp: Vector2 = get_viewport().get_canvas_transform() * (player.global_position + Vector2(0.0, -24.0))
 		pc = Vector2(0.5, 0.5).lerp(Vector2(sp.x / vsize.x, sp.y / vsize.y), _vig)
