@@ -133,7 +133,7 @@ static func _gauntlet_entry() -> Dictionary:
 			{"x": 2250, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "ge1", "burst": 3},
 		],
 		"tripwires": [
-			{"x": 2120, "y": 540.0, "dir": "up", "len": 200.0, "trigger_id": "ge1", "cooldown": 2.6},
+			{"x": 2110, "y": 606.0, "dir": "up", "len": 80.0, "trigger_id": "ge1", "cooldown": 2.6},
 		],
 		"route_lines": [
 			{"x": 300.0, "who": "veil", "text": "여기는 경비보다 포탑이 많습니다. 발사 간격을 읽고, 바닥의 붉은 감지선은 밟지 마십시오.", "dur": 4.0},
@@ -171,17 +171,18 @@ static func _gauntlet_main() -> Dictionary:
 			{"pos": Vector2(2060, 440), "w": 180.0},
 			{"pos": Vector2(2560, 460), "w": 200.0},
 		],
-		# 묻는 것: 감지선 너머의 적을 어디서 쏠 것인가. 적은 셋뿐이고 해저드가 주력이다.
+		# 묻는 것: 포탑이 쉬기를 기다릴 자리가 남아 있는가. 감지선을 넘은 뒤 포탑의 박자를 기다리면 마지막 발판의 유탄병이 그 자리로 던진다.
 		"enemies": {
 			"patrol": [
 				{"pos": Vector2(900, 600), "face": 1},
-				{"pos": Vector2(1510, 438), "face": -1, "post": true},   # 감지선(1620) 바로 앞
+				{"pos": Vector2(1510, 438), "face": -1, "post": true},   # 감지선(1660) 바로 앞의 발판
 				{"pos": Vector2(2300, 600), "face": -1},
 			],
+			"grenadier": [{"pos": Vector2(2540, 438), "face": -1, "post": true}],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1060, 410.0), Vector2(2060, 410.0)],
-			"hp_pickups": [Vector2(2560, 430.0)],
+			"hp_pickups": [Vector2(2610, 430.0)],   # 유탄병의 등 뒤
 		},
 		"spikes": [],
 		# 상·하향 주기 포탑 + 트립와이어 연동 일제 발사. 통로 체류·점프 경로 견제.
@@ -194,7 +195,7 @@ static func _gauntlet_main() -> Dictionary:
 			{"x": 2180, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "gt1", "burst": 3},
 		],
 		"tripwires": [
-			{"x": 1620, "y": 540.0, "dir": "up", "len": 200.0, "trigger_id": "gt1", "cooldown": 2.6},
+			{"x": 1660, "y": 606.0, "dir": "up", "len": 80.0, "trigger_id": "gt1", "cooldown": 2.6},
 		],
 	}
 
@@ -232,19 +233,19 @@ static func _gauntlet_grid() -> Dictionary:
 			{"x": 2200, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "gg2", "burst": 3},
 		],
 		"tripwires": [
-			{"x": 900.0,  "y": 540.0, "dir": "up", "len": 200.0, "trigger_id": "gg1", "cooldown": 2.6},
-			{"x": 1950.0, "y": 540.0, "dir": "up", "len": 200.0, "trigger_id": "gg2", "cooldown": 2.6},
+			{"x": 850.0,  "y": 606.0, "dir": "up", "len": 80.0, "trigger_id": "gg1", "cooldown": 2.6},
+			{"x": 1900.0, "y": 606.0, "dir": "up", "len": 80.0, "trigger_id": "gg2", "cooldown": 2.6},
 		],
 		"route_lines": [
 			{"x": 2000.0, "who": "veil", "text": "마지막 포탑열 안쪽의 동력 레버가 문을 엽니다. 포탑이 쉬는 틈에 당기십시오.", "dur": 3.6},
 		],
-		# 묻는 것: 쉬는 박자에 레버를 당길 수 있는가. 하향 포탑의 위상 격자에 경비 셋이 끼어들어 제자리에 서지 못하게 한다.
+		# 묻는 것: 조준선 아래에서 포탑과 감지선을 읽을 수 있는가. 레버 발판에 올라서면 발판이 저격수의 조준선을 가려 준다.
 		"enemies": {
 			"patrol": [
 				{"pos": Vector2(700, 600), "face": 1},
 				{"pos": Vector2(1750, 438), "face": -1},
-				{"pos": Vector2(2440, 600), "face": -1},
 			],
+			"sniper": [Vector2(2490, 600)],   # 닫힌 문 앞. 레버로 가는 바닥을 훑는다
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1150, 410.0)],
@@ -439,8 +440,8 @@ static func _scanner_sweep() -> Dictionary:
 			# 빔 rest 동안 니치 안에서 부술 수 있어(HP3) fair. 대기 니치(3520)는 반경(340) 밖.
 			"jammer": [Vector2(3100, 540.0)],
 		},
-		# 비틀기: 방금 쉬었던 칸(5380) 쪽에서 폭탄병이 들어온다. 돌아가 숨을 수 없으니 다음 칸까지 가야 한다.
-		"ambushes": [{"x": 5600.0, "enemies": {"bomber": [Vector2(5200, 600)]}}],
+		# 비틀기: 앞 칸(5380)에는 경비가 서 있고, 방금 쉬었던 칸(4760) 쪽에서는 폭탄병이 들어온다. 돌아가 숨을 수 없다.
+		"ambushes": [{"x": 5250.0, "enemies": {"bomber": [Vector2(4950, 600)]}}],
 		"rewards": {
 			# 모두 칸과 칸 사이(노출 구간)에 있다. 빔 리듬을 타야 줍는다.
 			"xp_orbs":    [Vector2(690, 540.0), Vector2(1560, 540.0), Vector2(2000, 540.0),

@@ -411,6 +411,8 @@ static func _control_anteroom() -> Dictionary:
 		"feigns": [
 			{"pos": Vector2(900, 600.0)},
 		],
+		# 비틀기: 앞의 저격수와 경비를 보는 동안, 다 살폈다고 믿은 뒤쪽에서 나온다.
+		"ambushes": [{"x": 1480.0, "enemies": {"patrol": [Vector2(1180, 600), Vector2(1100, 600)]}}],
 		"rewards": {
 			"xp_orbs":    [Vector2(1405, 430.0)],   # 등 돌린 경비의 눈앞
 			"hp_pickups": [],

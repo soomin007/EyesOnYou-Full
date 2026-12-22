@@ -124,8 +124,8 @@ static func _checkpoint() -> Dictionary:
 			{"x": 5080, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "cp2", "burst": 3},
 		],
 		"tripwires": [
-			{"x": 1300, "y": 540.0, "dir": "up", "len": 200.0, "trigger_id": "cp1", "cooldown": 2.4},
-			{"x": 4620, "y": 540.0, "dir": "up", "len": 200.0, "trigger_id": "cp2", "cooldown": 2.4},
+			{"x": 1340, "y": 606.0, "dir": "up", "len": 80.0, "trigger_id": "cp1", "cooldown": 2.4},
+			{"x": 4660, "y": 606.0, "dir": "up", "len": 80.0, "trigger_id": "cp2", "cooldown": 2.4},
 		],
 	}
 

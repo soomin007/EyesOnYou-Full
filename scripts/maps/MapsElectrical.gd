@@ -289,8 +289,8 @@ static func _relay_mast() -> Dictionary:
 			"drone":  [Vector2(700, 240.0)],
 			"bomber": [{"pos": Vector2(2100, 600), "face": -1}],
 		},
-		# 비틀기: 레버를 건너뛰고 문 앞까지 가면 등 뒤에서 들어온다. 돌아갈 길에 적이 생긴다.
-		"ambushes": [{"x": 2430.0, "enemies": {"patrol": [Vector2(2060, 600), Vector2(1980, 600)]}}],
+		# 비틀기: 폭탄병과 문 앞의 경비를 보는 동안 등 뒤에서 둘이 들어온다. 레버 발판으로 뛰면 높이와 표시를 함께 얻는다.
+		"ambushes": [{"x": 1960.0, "enemies": {"patrol": [Vector2(1660, 600), Vector2(1580, 600)]}}],
 		"rewards": {
 			"xp_orbs":    [Vector2(1500, 410.0)],
 			"hp_pickups": [],
