@@ -5,6 +5,7 @@
   python tools/i18n.py pot                         locale/messages.pot 을 새로 만들고 locale/*.po 를 맞춘다
   python tools/i18n.py lint [en ja ...]            자리표시(%d), 꼬리표([b]), 줄바꿈, 빈 번역, 남은 한글을 검사한다
   python tools/i18n.py todo <언어> <파일.json>      아직 비어 있는 문장만 뽑아 준다(번역자에게 넘길 것)
+  python tools/i18n.py check <언어> <파일.json>     번역된 json 을 po 에 넣기 전에 검사한다
   python tools/i18n.py fill <언어> <파일.json>      번역된 {원문: 번역} 을 po 에 넣는다
   python tools/i18n.py pseudo                      빠진 곳을 찾는 가짜 언어(locale/xx.po)를 만든다
   python tools/i18n.py fonts <일본어.ttf> <중국어.ttf>   쓰인 글자만 남긴 글꼴을 assets/fonts 에 만든다
@@ -347,6 +348,7 @@ def write_po(path, lang, cat, tr):
 
 FMT = re.compile(r"%(?:%|[-+0# ]*\d*(?:\.\d+)?[sdfcxXov])")
 TAG = re.compile(r"\[/?[a-z_]+(?:=[^\]]*)?\]")
+HINT = re.compile(r"\S : \S")
 
 
 def faults(src, dst):
@@ -367,14 +369,38 @@ def faults(src, dst):
         out.append("앞뒤 빈칸")
     if "\u2014" in dst:
         out.append("긴 줄표")
+    if src.count("\n") != dst.count("\n"):
+        out.append("줄 수 %d -> %d" % (src.count("\n") + 1, dst.count("\n") + 1))
+    if src.count("[[") != dst.count("[[") or src.count("]]") != dst.count("]]"):
+        out.append("[[ ]] 개수")
+    if src.count("|") != dst.count("|"):
+        out.append("| 개수")
+    if HINT.search(src) and len(HINT.findall(src)) != len(HINT.findall(dst)):
+        out.append("조작 안내의 '키 : 하는 일' 꼴")
+    if re.search(r"\S   \S", src) and len(re.findall(r"\S   (?=\S)", src)) != len(re.findall(r"\S   (?=\S)", dst)):
+        out.append("항목 사이 빈칸 셋")
     return out
 
 
-def lint(langs):
+def keyword_faults(cat, tr):
+    """| 로 나뉜 낱말은 같은 파일의 번역문 어딘가에 똑같은 꼴로 나와야 굵게 칠해진다."""
+    out = []
+    for k, where in cat.items():
+        v = tr.get(k, "")
+        if "|" not in k or not v:
+            continue
+        body = " ".join(tr.get(o, "") for o, w in cat.items() if o != k and any(x.file.endswith("BestiaryData.gd") for x in w))
+        lost = [w for w in v.split("|") if w and w not in body]
+        if lost:
+            out.append((k, v, ["설명에 없는 낱말 %s" % lost]))
+    return out
+
+
+def lint(langs, given=None):
     cat = catalog()
     bad = 0
     for lang in langs:
-        tr = read_po(os.path.join(LOCALE, lang + ".po"))
+        tr = given if given is not None else read_po(os.path.join(LOCALE, lang + ".po"))
         empty = [k for k in cat if not tr.get(k)]
         rows = []
         longer = []
@@ -389,6 +415,7 @@ def lint(langs):
             base = max(sum(1.75 if HAN.match(c) else 1.0 for c in r) for r in k.split("\n"))
             if base >= 4 and wide > base * 1.9 and wide - base > 10:
                 longer.append((k, v))
+        rows += keyword_faults(cat, tr)
         print("[%s] 문장 %d, 빈 번역 %d, 잘못 %d, 많이 길어짐 %d" % (lang, len(cat), len(empty), len(rows), len(longer)))
         for k, v, f in rows[:60]:
             print("   잘못 | %s | %r -> %r" % (", ".join(f), k[:70], v[:90]))
@@ -432,10 +459,28 @@ def main():
     elif cmd == "todo":
         cat = catalog()
         tr = read_po(os.path.join(LOCALE, arg[1] + ".po"))
-        rows = [{"ko": k, "where": "%s:%d %s" % (v[0].file, v[0].line, v[0].func), "note": NOTES.get(os.path.basename(v[0].file), "")} for k, v in cat.items() if not tr.get(k)]
+        en = read_po(os.path.join(LOCALE, "en.po")) if arg[1] != "en" else {}
+        rows = []
+        for k, v in cat.items():
+            if tr.get(k):
+                continue
+            row = {"ko": k, "where": "%s:%d %s" % (v[0].file, v[0].line, v[0].func), "note": NOTES.get(os.path.basename(v[0].file), "")}
+            if en.get(k):
+                row["en"] = en[k]
+            rows.append(row)
         with open(arg[2], "w", encoding="utf-8") as f:
             json.dump(rows, f, ensure_ascii=False, indent=1)
         print("남은 문장", len(rows))
+    elif cmd == "check":
+        with open(arg[2], encoding="utf-8") as f:
+            new = json.load(f)
+        if isinstance(new, list):
+            new = {r["ko"]: r.get("tr", "") for r in new}
+        cat = catalog()
+        lost = [k for k in new if k not in cat]
+        for k in lost[:10]:
+            print("   원문에 없는 열쇠 | %r" % k[:90])
+        sys.exit(1 if lint([arg[1]], new) or lost else 0)
     elif cmd == "fill":
         cat = catalog()
         p = os.path.join(LOCALE, arg[1] + ".po")
