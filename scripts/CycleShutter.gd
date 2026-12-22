@@ -24,6 +24,8 @@ var _state: int = S.OPEN
 var _t: float = 0.0
 var _k: float = 0.0          # 0 = 완전 개방(문이 위) / 1 = 완전 폐쇄(문이 바닥)
 var _top_y: float = 0.0      # 개방 시 문 중심 y
+var _lamps: Array[Node2D] = []
+var _lamp_col: Color = Color.BLACK
 
 func setup(cfg: Dictionary, g_y: float) -> void:
 	# sync_to_physics를 position 대입보다 먼저 꺼야 한다 · 기본값(true) 상태로 한 물리 틱을
@@ -44,7 +46,23 @@ func setup(cfg: Dictionary, g_y: float) -> void:
 	shape.size = Vector2(DOOR_W, DOOR_H)
 	col.shape = shape
 	add_child(col)
+	_build_art()
 	_apply()
+
+# 문짝은 이 노드를 따라 움직이고, 상인방과 문턱과 상태등은 제자리에 있으므로 부모(Stage)에 붙인다.
+func _build_art() -> void:
+	DeviceArt.shutter_leaf(self, DOOR_W, DOOR_H)
+	var fixed: Node = get_parent()
+	var lintel: Vector2 = Vector2(position.x, ground_y - 280.0 + 24.0)
+	var still: Array[Node2D] = [
+		DeviceArt.shutter_case(fixed, lintel, lintel.y + 260.0, 2),
+		DeviceArt.shutter_sill(fixed, Vector2(position.x, ground_y), -1),
+	]
+	for side in [-1.0, 1.0]:
+		_lamps.append(DeviceArt.lamp(fixed, lintel + Vector2(34.0 * float(side), -24.0), 14.0, 8.0, DeviceArt.GO, 3))
+	still.append_array(_lamps)
+	for n in still:
+		tree_exiting.connect(n.queue_free)
 
 func _apply() -> void:
 	# 문 중심 y · _k 보간(하단이 top-280 → 지면).
@@ -86,23 +104,17 @@ func _physics_process(delta: float) -> void:
 			if _k <= 0.0:
 				_state = S.OPEN
 				_t = 0.0
-	queue_redraw()
+	_tick_lamps()
 
-func _draw() -> void:
-	# 상부 하우징 · 문이 감겨 들어가는 박스(월드 y 고정 → 로컬로 역보정).
-	var housing_top: float = _top_y - DOOR_H * 0.5 - 14.0 - position.y
-	draw_rect(Rect2(Vector2(-DOOR_W * 0.5 - 8.0, housing_top), Vector2(DOOR_W + 16.0, 16.0)), Color(0.16, 0.17, 0.21))
-	# 문 본체 · 슬랫(가로 줄) 셔터.
-	draw_rect(Rect2(Vector2(-DOOR_W * 0.5, -DOOR_H * 0.5), Vector2(DOOR_W, DOOR_H)), Color(0.20, 0.21, 0.25))
-	var sy: float = -DOOR_H * 0.5 + 10.0
-	while sy < DOOR_H * 0.5 - 4.0:
-		draw_rect(Rect2(Vector2(-DOOR_W * 0.5 + 2.0, sy), Vector2(DOOR_W - 4.0, 2.0)), Color(0.10, 0.11, 0.14))
-		sy += 18.0
-	draw_rect(Rect2(Vector2(-DOOR_W * 0.5, DOOR_H * 0.5 - 5.0), Vector2(DOOR_W, 5.0)), Color(0.32, 0.34, 0.40))
-	# 상태 램프 · 하우징 곁(녹=개방 / 호박=곧 닫힘 / 적=폐쇄) · 색 전환만(점멸 없음).
-	var lamp_col := Color(0.35, 0.9, 0.5)
+# 상태등. 초록 = 열림, 호박 = 곧 닫힘, 빨강 = 닫히는 중이거나 닫힘. 색만 바뀌고 깜빡이지 않는다.
+func _tick_lamps() -> void:
+	var c: Color = DeviceArt.GO
 	if _state == S.OPEN and _t > open_dur - WARN_DUR:
-		lamp_col = Color(1.0, 0.75, 0.3)
+		c = DeviceArt.AMBER
 	elif _state != S.OPEN:
-		lamp_col = Color(0.95, 0.3, 0.25)
-	draw_circle(Vector2(DOOR_W * 0.5 + 16.0, housing_top + 8.0), 5.0, lamp_col)
+		c = DeviceArt.DANGER
+	if c == _lamp_col:
+		return
+	_lamp_col = c
+	for n in _lamps:
+		DeviceArt.set_lamp(n, c)

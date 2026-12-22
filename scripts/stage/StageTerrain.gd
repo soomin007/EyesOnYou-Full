@@ -96,7 +96,7 @@ func _build_moving_platforms() -> void:
 		)
 
 # 부서지는 엄폐물(DestructibleCover 기믹) · MapData "destructible_covers" 배열을 읽어 생성.
-# 각 항목 = {pos(바닥 접점=하단 중앙), w, h, hp, style?("car"/"container")}. 솔리드 + 적탄
+# 각 항목 = {pos(바닥 접점=하단 중앙), w, h, hp, style?("car"/"container"/"barricade")}. 솔리드 + 적탄
 # 피격으로 파괴(엄폐 관리 = 이 맵 정체성). container = 키 큰 적재 컨테이너(고가 저격의 사각).
 func _build_destructible_covers() -> void:
 	for entry in host._map_data.get("destructible_covers", []):
@@ -106,8 +106,9 @@ func _build_destructible_covers() -> void:
 		cover.position = d.get("pos", Vector2.ZERO)
 		cover.reset_physics_interpolation()
 		cover.z_index = -1  # 배우(플레이어/적) 뒤 · 항상 플레이어가 보이게
+		# 농성장은 실내라 차가 아니라 방벽을 세운다.
 		cover.setup(float(d.get("w", 96.0)), float(d.get("h", 72.0)), int(d.get("hp", 3)),
-			str(d.get("style", "car")))
+			str(d.get("style", "barricade" if GameState.current_route_id == "route_holdout" else "car")))
 
 # 솔리드 장애물(붕괴 잔해 등) · MapData "hurdles" 배열. {x, w, h}. 두 방향 솔리드(넘어야 함).
 # 강제 전진 맵에서 점프/등반을 강제해 시간 손실 → 추격 벽이 따라붙게 만드는 요소.
@@ -127,40 +128,9 @@ func _build_hurdles() -> void:
 		col.shape = shape
 		col.position = Vector2(hx, host.GROUND_Y - hh * 0.5)
 		body.add_child(col)
-		# 잔해 비주얼 · "배경 그림 같아 안 보인다"(사용자 2026-08-17 붕괴 갱도) 반영:
-		# 몸체를 밝히고 상단 주의 띠 + 어두운 외곽선으로 "밟고 넘는 실물"임을 명확히
-		# (known_issues 솔리드 가시성 규칙과 동형 · 전 맵 공용이라 일괄 적용).
-		var hpts := PackedVector2Array([
-			Vector2(hx - hw * 0.5, host.GROUND_Y), Vector2(hx - hw * 0.42, host.GROUND_Y - hh),
-			Vector2(hx + hw * 0.28, host.GROUND_Y - hh * 0.86), Vector2(hx + hw * 0.5, host.GROUND_Y)])
-		var vis := Polygon2D.new()
-		vis.color = Color(0.26, 0.24, 0.22)
-		vis.polygon = hpts
-		vis.z_index = -1
-		host.add_child(vis)
-		# 앞면 음영 · 우측이 살짝 어두운 이면(입체감).
-		var shade := Polygon2D.new()
-		shade.color = Color(0.16, 0.15, 0.14)
-		shade.polygon = PackedVector2Array([
-			Vector2(hx + hw * 0.02, host.GROUND_Y), Vector2(hx + hw * 0.28, host.GROUND_Y - hh * 0.86),
-			Vector2(hx + hw * 0.5, host.GROUND_Y)])
-		shade.z_index = -1
-		host.add_child(shade)
-		# 외곽선 · 어두운 윤곽으로 배경과 분리.
-		var outline := Line2D.new()
-		outline.points = hpts
-		outline.closed = true
-		outline.width = 2.0
-		outline.default_color = Color(0.05, 0.05, 0.06, 0.9)
-		outline.z_index = -1
-		host.add_child(outline)
-		# 상단 주의 띠 · 착지면 인지(발판 상단 발광과 같은 문법, 앰버).
-		var edge := ColorRect.new()
-		edge.color = Color(0.86, 0.63, 0.25, 0.85)
-		edge.position = Vector2(hx - hw * 0.42, host.GROUND_Y - hh)
-		edge.size = Vector2(hw * 0.68, 3.0)
-		edge.z_index = -1
-		host.add_child(edge)
+		# "배경 그림 같아 안 보인다"(사용자 2026-08-17 붕괴 갱도) · 판정 상자를 꽉 채운 덩어리에 호박색 윗변을 둘러
+		# 밟고 넘는 실물임을 알린다(known_issues 솔리드 가시성 규칙).
+		DeviceArt.hurdle(host, Vector2(hx, host.GROUND_Y), hw, hh, -1, int(hx / 10.0))
 
 # 차폐 니치 · 빔의 세이프존(비솔리드, 자유 이동). 통로 뒷벽의 오목한 차폐 벽감 + 발밑 사각 마킹.
 # 세이프 판정은 SweepBeam이 x밴드로 하고, 여기선 "여기 서면 스캔 사각"을 읽히게 하는 시각만.
@@ -174,48 +144,8 @@ func _build_cover_niches() -> void:
 	_hide_niche_half = s_half
 	for nx_raw in niches:
 		var nx: float = float(nx_raw)
-		# 뒷벽 차폐 벽감(오목) · 어두운 리세스. 안쪽으로 갈수록 어두운 2겹 = "뒤로 숨는 깊이".
-		var recess := ColorRect.new()
-		recess.color = Color(0.08, 0.10, 0.12, 0.92)
-		recess.position = Vector2(nx - s_half, host.GROUND_Y - 210.0)
-		recess.size = Vector2(s_half * 2.0, 210.0)
-		recess.z_index = -8
-		host.add_child(recess)
-		var recess_core := ColorRect.new()
-		recess_core.color = Color(0.04, 0.05, 0.07, 0.9)
-		recess_core.position = Vector2(nx - s_half * 0.62, host.GROUND_Y - 196.0)
-		recess_core.size = Vector2(s_half * 1.24, 196.0)
-		recess_core.z_index = -8
-		host.add_child(recess_core)
-		# 세이프존 경계 기둥(양옆) · 차폐 프레임.
-		for sx in [nx - s_half, nx + s_half]:
-			var post := ColorRect.new()
-			post.color = Color(0.17, 0.19, 0.23)
-			post.position = Vector2(float(sx) - 3.0, host.GROUND_Y - 210.0)
-			post.size = Vector2(6.0, 210.0)
-			post.z_index = -2
-			host.add_child(post)
-		# 발밑 세이프 밴드 마킹(시안) · "여기 서면 스캔 사각". 대사가 "파란 띠가 칠해진 대피 칸"을
-		# 가리키므로 실제로 읽히는 밝기로(종전 alpha 0.22는 스크린샷에서 식별 불가, 2026-08-22).
-		var floor_mark := ColorRect.new()
-		floor_mark.color = Color(0.35, 0.85, 0.95, 0.55)
-		floor_mark.position = Vector2(nx - s_half, host.GROUND_Y - 7.0)
-		floor_mark.size = Vector2(s_half * 2.0, 7.0)
-		floor_mark.z_index = -1
-		host.add_child(floor_mark)
-		var floor_core := ColorRect.new()
-		floor_core.color = Color(0.62, 0.95, 1.0, 0.75)
-		floor_core.position = Vector2(nx - s_half, host.GROUND_Y - 7.0)
-		floor_core.size = Vector2(s_half * 2.0, 2.0)
-		floor_core.z_index = -1
-		host.add_child(floor_core)
-		# 상단 차폐 라벨 아이콘 · 사각(감시 사각) 표식.
-		var cap := ColorRect.new()
-		cap.color = Color(0.30, 0.72, 0.82, 0.5)
-		cap.position = Vector2(nx - 10.0, host.GROUND_Y - 206.0)
-		cap.size = Vector2(20.0, 6.0)
-		cap.z_index = -1
-		host.add_child(cap)
+		# 벽을 파낸 칸과 안전등, 바닥의 파란 띠. 대사가 "파란 띠가 칠해진 대피 칸"을 가리키므로 띠는 늘 또렷해야 한다.
+		DeviceArt.niche(host, Vector2(nx, host.GROUND_Y), s_half, 210.0, -8, -2)
 
 func _build_platforms_fallback() -> void:
 	# 안전한 일자형 폴백 (튜토리얼/플레이그라운드용)
@@ -321,90 +251,13 @@ func _dir_from_str(s: String) -> Vector2:
 		_:       return Vector2.LEFT
 
 func _build_spike(center_x: float, w: float, base_y: float = -1.0, dmg: int = 1) -> void:
-	# base_y는 가시 베이스의 y. 가시는 base_y 위로 20px 솟음.
-	# 베이스를 미니 플랫폼 형태로 · 3단 패널 + 외곽선 + 모서리 위험 캡.
+	# base_y는 가시 받침의 y. 가시는 base_y 위로 20px 솟음.
 	# 가시는 항상 바닥/플랫폼 위에 박힌 형태로만 등장(매다는 컨셉 폐지).
 	# dmg: 가시 데미지(default 1, sewers 우측 등 강조 함정은 2).
 	if base_y < 0.0:
 		base_y = host.GROUND_Y - 6.0
-	var x_start: float = center_x - w * 0.5
-	var x_end: float = center_x + w * 0.5
-	# 베이스 · 다른 플랫폼과 같은 3단 패널(본체/상단/그림자) + 외곽선 + 모서리 캡.
-	# 좌우 5px씩 확장으로 외형이 단단히 박힌 듯.
-	var base_x: float = x_start - 5.0
-	var base_w: float = w + 10.0
-	var base_top: float = base_y - 3.0
-	var dmg_color: Color = Color(0.85, 0.30, 0.30) if dmg < 2 else Color(1.0, 0.45, 0.20)
-	# (0) dmg 2 위험 광채 · 베이스 뒤로 옅게
-	if dmg >= 2:
-		var glow := ColorRect.new()
-		glow.color = Color(1.0, 0.45, 0.20, 0.18)
-		glow.position = Vector2(base_x - 4.0, base_top - 6.0)
-		glow.size = Vector2(base_w + 8.0, 24.0)
-		host.add_child(glow)
-	# (2) 본체 · 어두운 금속, 12px
-	var body := ColorRect.new()
-	body.color = Color(0.14, 0.16, 0.20)
-	body.position = Vector2(base_x, base_top + 2.0)
-	body.size = Vector2(base_w, 10.0)
-	host.add_child(body)
-	# (3) 상단 위험 띠 · 2px, dmg 색
-	var top_band := ColorRect.new()
-	top_band.color = dmg_color
-	top_band.position = Vector2(base_x, base_top)
-	top_band.size = Vector2(base_w, 2.0)
-	host.add_child(top_band)
-	# (4) 하단 그림자 · 2px
-	var bot := ColorRect.new()
-	bot.color = Color(0.04, 0.05, 0.07, 0.95)
-	bot.position = Vector2(base_x, base_top + 12.0)
-	bot.size = Vector2(base_w, 2.0)
-	host.add_child(bot)
-	# (5) 외곽선 · 다른 플랫폼과 동일 톤
-	var outline := Line2D.new()
-	outline.points = PackedVector2Array([
-		Vector2(base_x, base_top),
-		Vector2(base_x + base_w, base_top),
-		Vector2(base_x + base_w, base_top + 14.0),
-		Vector2(base_x, base_top + 14.0),
-	])
-	outline.closed = true
-	outline.width = 0.8
-	outline.default_color = Color(0.02, 0.03, 0.04, 0.65)
-	outline.antialiased = true
-	host.add_child(outline)
-	# (6) 좌우 모서리 캡 · 위험 색으로 강조
-	var cap_l := ColorRect.new()
-	cap_l.color = dmg_color
-	cap_l.position = Vector2(base_x - 2.0, base_top + 3.0)
-	cap_l.size = Vector2(3.0, 5.0)
-	host.add_child(cap_l)
-	var cap_r := ColorRect.new()
-	cap_r.color = dmg_color
-	cap_r.position = Vector2(base_x + base_w - 1.0, base_top + 3.0)
-	cap_r.size = Vector2(3.0, 5.0)
-	host.add_child(cap_r)
-	# (7) 가시 · 그림자(좌측 어두운 절반) + 본체. 베이스 안으로 살짝 묻힘.
-	var spike_color: Color = Color(0.95, 0.30, 0.30) if dmg < 2 else Color(1.0, 0.40, 0.20)
-	var spike_dark: Color = Color(0.55, 0.16, 0.18) if dmg < 2 else Color(0.62, 0.22, 0.12)
-	for sx in range(int(x_start) + 12, int(x_end), 24):
-		var fx: float = float(sx)
-		var shadow := Polygon2D.new()
-		shadow.color = spike_dark
-		shadow.polygon = PackedVector2Array([
-			Vector2(fx, base_top + 1.0),
-			Vector2(fx + 6.0, base_top + 1.0),
-			Vector2(fx + 6.0, base_top - 20.0),
-		])
-		host.add_child(shadow)
-		var spike := Polygon2D.new()
-		spike.color = spike_color
-		spike.polygon = PackedVector2Array([
-			Vector2(fx, base_top + 1.0),
-			Vector2(fx + 12.0, base_top + 1.0),
-			Vector2(fx + 6.0, base_top - 20.0),
-		])
-		host.add_child(spike)
+	# 가시와 받침을 메시 한 장으로 그린다. 끝 높이는 base_y - 23 으로 판정과 맞춘다.
+	DeviceArt.spikes(host, Vector2(center_x, base_y - 3.0), w, dmg >= 2)
 	var zone := Area2D.new()
 	zone.collision_layer = 0
 	zone.collision_mask = 2  # 플레이어

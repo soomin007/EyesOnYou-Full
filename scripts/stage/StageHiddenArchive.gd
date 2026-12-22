@@ -93,56 +93,21 @@ func _build_hidden_archive() -> void:
 		host.add_child(PlaygroundOverlay.new())
 
 func _build_archive_terminal(x: float, term_id: String, lines: Array, lit: bool = true) -> void:
-	# 단말기 본체 · 시각을 명확하게 키워서 어두운 배경에서도 잘 보이게
-	var pedestal := ColorRect.new()
-	pedestal.color = Color(0.14, 0.16, 0.20)
-	pedestal.position = Vector2(x - 50.0, host.GROUND_Y - 40.0)
-	pedestal.size = Vector2(100.0, 40.0)
-	pedestal.z_index = -3
-	host.add_child(pedestal)
-	var body := ColorRect.new()
-	body.color = Color(0.10, 0.12, 0.16)
-	body.position = Vector2(x - 40.0, host.GROUND_Y - 200.0)
-	body.size = Vector2(80.0, 160.0)
-	body.z_index = -3
-	host.add_child(body)
-	# 화면 · 큰 사각형
-	var screen := ColorRect.new()
-	screen.name = "Screen_" + term_id
-	screen.position = Vector2(x - 32.0, host.GROUND_Y - 190.0)
-	screen.size = Vector2(64.0, 80.0)
-	screen.z_index = -2
-	host.add_child(screen)
-	# 라벨 (ONLINE / OFFLINE)
+	var foot := Vector2(x, host.GROUND_Y)
+	DeviceArt.terminal(host, foot, -3)
+	# 상태 글자. 화면과 자판 사이에 둔다.
 	var status := Label.new()
 	status.name = "Status_" + term_id
 	status.add_theme_font_size_override("font_size", 11)
-	status.position = Vector2(x - 32.0, host.GROUND_Y - 105.0)
+	status.position = Vector2(x - 32.0, host.GROUND_Y - 106.0)
 	status.size = Vector2(64.0, 16.0)
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status.z_index = -2
+	status.text = "OFFLINE"
+	status.add_theme_color_override("font_color", Color(0.58, 0.60, 0.64))
 	host.add_child(status)
 	if lit:
-		screen.color = Color(0.20, 0.85, 0.95, 0.95)
-		status.text = "ONLINE"
-		status.add_theme_color_override("font_color", Color(0.20, 0.85, 0.95))
-		# 펄스 애니메이션
-		var pulse := screen.create_tween()
-		pulse.set_loops()
-		pulse.tween_property(screen, "modulate:a", 0.6, 0.8)
-		pulse.tween_property(screen, "modulate:a", 1.0, 0.8)
-		# 주변 빛
-		var halo := ColorRect.new()
-		halo.name = "Halo_" + term_id
-		halo.color = Color(0.30, 0.85, 0.95, 0.20)
-		halo.position = Vector2(x - 240.0, host.GROUND_Y - 360.0)
-		halo.size = Vector2(480.0, 380.0)
-		halo.z_index = -8
-		host.add_child(halo)
-	else:
-		screen.color = Color(0.10, 0.10, 0.12, 1.0)
-		status.text = "OFFLINE"
-		status.add_theme_color_override("font_color", Color(0.45, 0.45, 0.50))
+		_light_terminal(x, term_id, Color(0.36, 0.90, 0.98))
 
 	# 트리거 영역 · 더 크게
 	var area := Area2D.new()
@@ -163,6 +128,20 @@ func _build_archive_terminal(x: float, term_id: String, lines: Array, lit: bool 
 var archive_term1_done: bool = false
 var archive_term2_done: bool = false
 var archive_active_term: String = ""
+
+# 단말기를 켠다. 화면과 둘레의 빛이 천천히 밝아졌다 어두워진다.
+func _light_terminal(x: float, term_id: String, col: Color) -> void:
+	var screen: Node2D = DeviceArt.terminal_screen(host, Vector2(x, host.GROUND_Y), -2, int(x))
+	screen.name = "Screen_" + term_id
+	screen.modulate = col
+	var pulse := screen.create_tween()
+	pulse.set_loops()
+	pulse.tween_property(screen, "modulate", DeviceArt.lit(col, 0.72), 1.2).set_trans(Tween.TRANS_SINE)
+	pulse.tween_property(screen, "modulate", col, 1.2).set_trans(Tween.TRANS_SINE)
+	var status := host.get_node_or_null("Status_" + term_id) as Label
+	if status != null:
+		status.text = "ONLINE"
+		status.add_theme_color_override("font_color", col)
 
 func _on_terminal_entered(body: Node, area: Area2D) -> void:
 	if not (body is CharacterBody2D and body == host.player):
@@ -193,25 +172,8 @@ func _on_terminal_entered(body: Node, area: Area2D) -> void:
 func _on_archive_finished() -> void:
 	if archive_active_term == "term_1":
 		archive_term1_done = true
-		# 두 번째 단말기 자동 점등 · 색/상태/빛/펄스 갱신
-		var screen := host.get_node_or_null("Screen_term_2") as ColorRect
-		if screen != null:
-			screen.color = Color(0.85, 0.78, 0.45, 0.95)
-			var pulse := screen.create_tween()
-			pulse.set_loops()
-			pulse.tween_property(screen, "modulate:a", 0.6, 0.8)
-			pulse.tween_property(screen, "modulate:a", 1.0, 0.8)
-		var status := host.get_node_or_null("Status_term_2") as Label
-		if status != null:
-			status.text = "ONLINE"
-			status.add_theme_color_override("font_color", Color(0.85, 0.78, 0.45))
-		var halo := ColorRect.new()
-		halo.name = "Halo_term_2"
-		halo.color = Color(0.85, 0.78, 0.45, 0.20)
-		halo.position = Vector2(2700.0 - 240.0, host.GROUND_Y - 360.0)
-		halo.size = Vector2(480.0, 380.0)
-		halo.z_index = -8
-		host.add_child(halo)
+		# 두 번째 단말기가 스스로 켜진다. 첫 단말기와 색이 달라 다른 목소리임을 알린다.
+		_light_terminal(2700.0, "term_2", Color(0.94, 0.86, 0.52))
 		archive_active_term = ""
 	elif archive_active_term == "term_2":
 		archive_term2_done = true

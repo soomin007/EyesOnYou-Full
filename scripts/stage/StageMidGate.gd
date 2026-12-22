@@ -13,7 +13,8 @@ extends StageModule
 var _mid_gate_body: StaticBody2D = null
 var _mid_gate_col: CollisionShape2D = null
 var _mid_gate_visual: Node2D = null
-var _mid_gate_lamp: ColorRect = null
+var _mid_gate_lamp: Node2D = null       # 문의 상태등. beam 관문에서는 차단막 전체
+var _mid_gate_wire: Node2D = null       # 레버에서 문까지 이어진 전선의 등(lever 관문)
 var _mid_gate_mode: String = ""
 var _mid_gate_x: float = 0.0
 var _mid_gate_guards: Array = []
@@ -49,36 +50,29 @@ func _build_mid_gate() -> void:
 	_mid_gate_body.position = Vector2(_mid_gate_x, top_y + gate_h * 0.5)
 	_mid_gate_body.add_child(_mid_gate_col)
 	host.add_child(_mid_gate_body)
-	# 시각 · 격벽 패널 + 위험 스트라이프 + 상태 램프. 점멸 없음(광과민 기준: 색 전환만).
+	# 그림(DeviceArt). 틀과 구동부는 제자리에 남고 문만 움직인다. 빔으로 여는 관문은 철문 대신 빛 차단막이다.
+	# 상태등은 색만 바뀌고 깜빡이지 않는다(광과민 기준).
+	var top := Vector2(_mid_gate_x, top_y)
 	_mid_gate_visual = Node2D.new()
-	_mid_gate_visual.position = Vector2(_mid_gate_x, top_y)
+	_mid_gate_visual.position = top
 	_mid_gate_visual.z_index = 3
 	host.add_child(_mid_gate_visual)
-	var panel := ColorRect.new()
-	panel.color = Color(0.16, 0.17, 0.21)
-	panel.position = Vector2(-24.0, 0.0)
-	panel.size = Vector2(48.0, gate_h)
-	_mid_gate_visual.add_child(panel)
-	var edge := ColorRect.new()
-	edge.color = Color(0.30, 0.32, 0.38)
-	edge.position = Vector2(-24.0, 0.0)
-	edge.size = Vector2(6.0, gate_h)
-	_mid_gate_visual.add_child(edge)
-	for i in 5:
-		var stripe := ColorRect.new()
-		stripe.color = Color(0.85, 0.65, 0.20, 0.5)
-		stripe.position = Vector2(-18.0, 44.0 + float(i) * 92.0)
-		stripe.size = Vector2(36.0, 14.0)
-		_mid_gate_visual.add_child(stripe)
-	_mid_gate_lamp = ColorRect.new()
-	_mid_gate_lamp.color = Color(0.95, 0.30, 0.25)
-	_mid_gate_lamp.position = Vector2(-8.0, 14.0)
-	_mid_gate_lamp.size = Vector2(16.0, 16.0)
-	_mid_gate_visual.add_child(_mid_gate_lamp)
+	if _mid_gate_mode == "beam":
+		DeviceArt.gate_emitters(host, top, gate_h, 4)
+		_mid_gate_lamp = DeviceArt.gate_field(_mid_gate_visual, gate_h)
+		_mid_gate_lamp.modulate = DeviceArt.DANGER
+	else:
+		DeviceArt.gate_frame(host, top, gate_h, -2)
+		DeviceArt.gate_door(_mid_gate_visual, gate_h)
+		_mid_gate_lamp = DeviceArt.lamp(_mid_gate_visual, Vector2(0.0, gate_h - 137.5), 20.0, 6.0, DeviceArt.DANGER)
 	if _mid_gate_mode == "lever":
 		var lv: Vector2 = g.get("lever", Vector2(_mid_gate_x - 480.0, host.GROUND_Y - 32.0))
 		var lever := host.secrets._spawn_lever(lv, "mid_gate_power")
-		lever.hint_color = Color(0.95, 0.75, 0.35)
+		lever.hint_color = DeviceArt.AMBER
+		# 레버에서 문까지 벽을 따라가는 전선. 무엇이 무엇을 여는지 눈으로 따라갈 수 있다.
+		var rise: float = minf(lv.y - 46.0, host.GROUND_Y - 210.0)
+		_mid_gate_wire = DeviceArt.signal_line(host, PackedVector2Array([
+			lv + Vector2(0.0, -6.0), Vector2(lv.x, rise), Vector2(_mid_gate_x - 40.0, rise)]), -5, DeviceArt.AMBER)
 		lever.pulled.connect(func(_id: String) -> void:
 			_open_mid_gate())
 	elif _mid_gate_mode == "clear":
@@ -96,37 +90,16 @@ func _build_mid_gate_zone(zone: Array) -> void:
 	if z1 <= z0:
 		return
 	_mid_gate_zone_visual = Node2D.new()
-	_mid_gate_zone_visual.z_index = -6
 	host.add_child(_mid_gate_zone_visual)
-	# 바닥 도료 · 지면에 붙여 낮게만 깔고, 위로는 알파를 급히 떨어뜨린다. 높이 있는 워시는
-	# 윗변이 직선으로 보여 발판·유리벽처럼 읽힌다(첫 시안 스크린샷에서 확인).
-	var bands: Array = [
-		{"h": 7.0, "y": 7.0, "a": 0.34},
-		{"h": 9.0, "y": 16.0, "a": 0.13},
-		{"h": 14.0, "y": 30.0, "a": 0.05},
-	]
-	for b0 in bands:
-		var b: Dictionary = b0
-		var band := ColorRect.new()
-		band.color = Color(0.92, 0.70, 0.26, float(b["a"]))
-		band.position = Vector2(z0, host.GROUND_Y - float(b["y"]))
-		band.size = Vector2(z1 - z0, float(b["h"]))
-		_mid_gate_zone_visual.add_child(band)
-	# 양 끝 경계 · 바닥에 칠한 굵은 모서리 마크(높이 34, 무릎 아래 · 비솔리드).
-	for ex in [z0, z1]:
-		var mark := ColorRect.new()
-		mark.color = Color(0.95, 0.74, 0.30, 0.55)
-		mark.position = Vector2(float(ex) - 5.0, host.GROUND_Y - 34.0)
-		mark.size = Vector2(10.0, 34.0)
-		_mid_gate_zone_visual.add_child(mark)
+	DeviceArt.zone_paint(_mid_gate_zone_visual, Vector2(z0, host.GROUND_Y), z1 - z0, -1)
 	# 남은 경비 수 · 구역 위 표기. 숫자가 줄면 문이 언제 열릴지 예측 가능해진다.
 	_mid_gate_zone_label = Label.new()
 	_mid_gate_zone_label.add_theme_font_size_override("font_size", 15)
 	_mid_gate_zone_label.add_theme_color_override("font_color", Color(0.95, 0.78, 0.38, 0.9))
 	_mid_gate_zone_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_mid_gate_zone_label.add_theme_constant_override("outline_size", 4)
-	# 캐릭터·발판 위로 띄운다(부모 z -6 기준 상대값) · 교전 중에 가려지면 셈이 안 읽힌다.
-	_mid_gate_zone_label.z_index = 14
+	# 캐릭터·발판 위로 띄운다 · 교전 중에 가려지면 셈이 안 읽힌다.
+	_mid_gate_zone_label.z_index = 8
 	_mid_gate_zone_label.position = Vector2((z0 + z1) * 0.5 - 110.0, host.GROUND_Y - 258.0)
 	_mid_gate_zone_label.size = Vector2(220.0, 26.0)
 	_mid_gate_zone_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -196,7 +169,8 @@ func _open_mid_gate() -> void:
 	if _mid_gate_col != null and is_instance_valid(_mid_gate_col):
 		_mid_gate_col.set_deferred("disabled", true)
 	if _mid_gate_lamp != null and is_instance_valid(_mid_gate_lamp):
-		_mid_gate_lamp.color = Color(0.40, 0.95, 0.65)
+		DeviceArt.set_lamp(_mid_gate_lamp, DeviceArt.GO)
+	DeviceArt.set_lamp(_mid_gate_wire, DeviceArt.GO)
 	if _mid_gate_visual != null and is_instance_valid(_mid_gate_visual):
 		var tw := _mid_gate_visual.create_tween()
 		tw.tween_property(_mid_gate_visual, "position:y",
@@ -205,7 +179,7 @@ func _open_mid_gate() -> void:
 	if _mid_gate_zone_visual != null and is_instance_valid(_mid_gate_zone_visual):
 		_set_mid_gate_zone_count(0)
 		var zt := _mid_gate_zone_visual.create_tween()
-		zt.tween_property(_mid_gate_zone_visual, "modulate:a", 0.0, 1.1).set_delay(0.5)
+		zt.tween_property(_mid_gate_zone_visual, "modulate", DeviceArt.fade(0.0), 1.1).set_delay(0.5)
 
 # beam 모드 개방창 토글 · 빔이 게이트를 지나 앞서가는 동안만 열림.
 func _set_mid_gate_pass(open_now: bool) -> void:
@@ -214,10 +188,8 @@ func _set_mid_gate_pass(open_now: bool) -> void:
 	_mid_gate_pass_open = open_now
 	if _mid_gate_col != null and is_instance_valid(_mid_gate_col):
 		_mid_gate_col.set_deferred("disabled", open_now)
-	if _mid_gate_visual != null and is_instance_valid(_mid_gate_visual):
-		_mid_gate_visual.modulate.a = 0.22 if open_now else 1.0
-	if _mid_gate_lamp != null and is_instance_valid(_mid_gate_lamp):
-		_mid_gate_lamp.color = Color(0.40, 0.95, 0.65) if open_now else Color(0.95, 0.30, 0.25)
+	# 열리면 막이 옅은 초록으로 가라앉는다. 지나갈 수 있는 자리임을 남겨 두려고 완전히 지우지 않는다.
+	DeviceArt.set_lamp(_mid_gate_lamp, DeviceArt.GO.darkened(0.80) if open_now else DeviceArt.DANGER)
 	if open_now:
 		SfxPlayer.play("gate_unlock", -10.0)
 
