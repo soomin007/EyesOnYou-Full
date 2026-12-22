@@ -236,11 +236,18 @@ func cinema(on: bool) -> void:
 		var tw: Tween = c.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 		tw.tween_property(c, "modulate:a", 0.0 if on else 1.0, 0.25)
 
+# 일시정지 화면이 떠 있는 동안 싸움의 정보를 모두 감춘다. 어두운 바탕 뒤로 비치면 글이 서로 겹쳐 보인다.
+func show_all(on: bool) -> void:
+	canvas.visible = on
+	(strip.get_parent() as CanvasLayer).visible = on
+	if host.subtitles._talk_layer != null and is_instance_valid(host.subtitles._talk_layer):
+		host.subtitles._talk_layer.visible = on
+
 # 조작 안내, 첫 방에서만. 터치 기기는 화면의 버튼이 곧 안내라 띄우지 않는다.
 func _build_keys() -> void:
 	if not keys_shown():
 		return
-	var hint := UiHint.of(_keys_hint_text(), 0.5, UiKit.NOTE)
+	var hint := UiHint.of(GameState.controls_hint_line(), 0.5, UiKit.NOTE)
 	hint.name = "KeysHint"
 	hint.say_col = UiKit.TEXT
 	var p := PanelContainer.new()
@@ -256,15 +263,12 @@ func _build_keys() -> void:
 	p.add_child(hint)
 	GameState.input_kind_changed.connect(func(_k: String) -> void:
 		if is_instance_valid(hint):
-			hint.text = _keys_hint_text()
+			hint.text = GameState.controls_hint_line()
 			hint.custom_minimum_size.x = hint.natural_width())
 
 func keys_shown() -> bool:
 	return GameState.current_stage == 0 and GameState.current_segment == 0 and not GameState.playground_active \
 		and not OrientationGuard.is_touch_device()
-
-func _keys_hint_text() -> String:
-	return GameState.controls_hint_line()
 
 func _refresh_hud() -> void:
 	# 실효 최대 체력(잠금 반영)만큼의 하트와, 잠긴 칸만큼의 보라 하트. 빼앗긴 칸은 사라지지 않고 보인다.
@@ -277,7 +281,7 @@ func _refresh_hud() -> void:
 	stage_label.text = "STAGE %d/%d" % [GameState.current_stage + 1, GameState.displayed_total_stages()]
 	map_label.text = route_name()
 	map_label.visible = map_label.text != ""
-	trust_mark.n = GameState.veil_trust_gauge_dots().count("●")
+	trust_mark.fill_to(GameState.veil_trust_gauge_dots().count("●"))
 	trust_mark.recolor(GameState.veil_tone_color())
 	_refresh_slots()
 

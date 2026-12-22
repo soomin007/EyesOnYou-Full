@@ -435,12 +435,14 @@ func _show_pause() -> void:
 	SfxPlayer.play("ui_pause_open")
 	pause_overlay = PauseHelper.build(self, _on_pause_resume, _on_pause_settings, _on_pause_to_title)
 	add_child(pause_overlay)
+	hud.show_all(false)
 
 func _hide_pause() -> void:
 	if pause_overlay != null:
 		SfxPlayer.play("ui_cancel")
 		pause_overlay.queue_free()
 		pause_overlay = null
+		hud.show_all(true)
 	get_tree().paused = false
 
 func _on_pause_resume() -> void:
