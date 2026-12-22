@@ -146,6 +146,9 @@ def isolated_env(folder: Path, extra: dict | None = None) -> dict:
     folder.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
     env["APPDATA"] = str(folder)
+    # 사용자가 쓰는 게임패드를 이 실행에서만 무시한다. Godot 은 창이 어디에 있든 패드 입력을 읽어서, 사용자가 다른 게임을
+    # 하는 동안 찍으면 조작 안내가 패드용으로 바뀌고 요원이 스틱을 따라 움직였다(2026-12-22 실측, 177장 전부 다름).
+    env["SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT"] = "0x0001/0x0001"   # 없는 장치 번호 = 전부 무시
     env.update(extra or {})
     return env
 
