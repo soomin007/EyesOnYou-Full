@@ -28,49 +28,7 @@ static func build_patrol(parent: Node2D) -> Node2D:
 	return GuardRig.new().mount(parent, "patrol")
 
 static func build_sniper(parent: Node2D) -> Node2D:
-	var root := Node2D.new()
-	root.name = "Visual"
-	parent.add_child(root)
-
-	root.add_child(_ellipse(Vector2(0, -1), Vector2(16, 4), Color(0, 0, 0, 0.45)))
-
-	var torso := Node2D.new()
-	torso.name = "Torso"
-	root.add_child(torso)
-
-	_filled(torso, Color(0.62, 0.50, 0.18), PackedVector2Array([
-		Vector2(-7, -34), Vector2(7, -34),
-		Vector2(9, -16), Vector2(7, 0),
-		Vector2(-7, 0), Vector2(-9, -16),
-	]))
-
-	# 등 망토 라인
-	_filled(torso, Color(0.42, 0.32, 0.10), PackedVector2Array([
-		Vector2(-9, -16), Vector2(9, -16), Vector2(8, -8), Vector2(-8, -8),
-	]))
-
-	# 머리
-	_filled_circle(torso, Vector2(0, -36), 5.5, Color(0.92, 0.84, 0.65))
-
-	# 스코프 (상단)
-	_filled(torso, Color(0.18, 0.20, 0.25), PackedVector2Array([
-		Vector2(2, -38), Vector2(11, -38), Vector2(11, -34), Vector2(2, -34),
-	]))
-	# 레이저 도트 (작은 빨간 원, stroke 없음)
-	var dot := Polygon2D.new()
-	dot.color = Color(1.0, 0.3, 0.3)
-	var dpts: Array = []
-	for i in 8:
-		var ang: float = float(i) * TAU / 8.0
-		dpts.append(Vector2(11, -36) + Vector2(cos(ang) * 1.6, sin(ang) * 1.6))
-	dot.polygon = PackedVector2Array(dpts)
-	torso.add_child(dot)
-
-	# 라이플
-	_filled(torso, Color(0.20, 0.22, 0.26), PackedVector2Array([
-		Vector2(5, -22), Vector2(13, -22), Vector2(13, -19), Vector2(5, -19),
-	]))
-	return root
+	return SniperRig.new().mount(parent, "sniper")
 
 static func build_drone(parent: Node2D) -> Node2D:
 	var root := Node2D.new()

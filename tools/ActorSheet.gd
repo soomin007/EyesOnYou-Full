@@ -139,6 +139,18 @@ func _actor(hold: Node2D, pose: Dictionary, side: int) -> void:
 	rig.scale = Vector2(float(side), 1.0)
 	who.facing = side
 	who.dir = side
+	if pose.has("aim"):
+		# 저격수가 겨누는 선. 주인이 하듯 부모 좌표로 두 점을 준다.
+		var ln := Line2D.new()
+		var tgt: Vector2 = pose["aim"]
+		ln.width = float(pose.get("aim_w", 2.0))
+		ln.default_color = Color(1.0, 0.3, 0.3, 0.5)
+		ln.visible = false
+		hold.add_child(ln)
+		ln.points = PackedVector2Array([Vector2(0.0, -20.0), who.global_position + Vector2(tgt.x * float(side), tgt.y)])
+		who.aim_line = ln
+		if bool(pose.get("lock", false)):
+			who.aim_lock_point = ln.get_point_position(1)
 	var script: Array = pose.get("script", [[30, {}]])
 	for act in script:
 		var n: int = act[0]
@@ -223,6 +235,17 @@ func _poses(job: String) -> Array:
 				{"make": "build_patrol", "box": bx, "script": [[40, {"patrol_state": 2}]]},
 				{"make": "build_patrol", "box": bx, "script": [[40, {"patrol_state": 3, "velocity": Vector2(280, 0)}]]},
 				{"make": "build_patrol", "box": bx, "script": [[40, {"patrol_state": 4}]]},
+			]
+		"sniper":
+			var bs := Vector2(28.0, 40.0)
+			return [
+				{"make": "build_sniper", "type": 1, "box": bs, "dx": -4.0, "script": [[40, {}]]},
+				{"make": "build_sniper", "type": 1, "box": bs, "dx": -4.0, "aim": Vector2(300, -28), "aim_w": 2.0, "script": [[40, {}]]},
+				{"make": "build_sniper", "type": 1, "box": bs, "dx": -4.0, "aim": Vector2(300, 160), "aim_w": 4.5, "lock": true, "script": [[40, {}]]},
+				{"make": "build_sniper", "type": 1, "box": bs, "dx": -4.0, "aim": Vector2(260, -240), "aim_w": 4.0, "script": [[40, {}]]},
+				{"make": "build_sniper", "type": 1, "box": bs, "dx": -4.0, "script": [[40, {"velocity": Vector2(42, 0)}]]},
+				{"make": "build_sniper", "type": 1, "box": bs, "dx": -4.0, "elite": true, "script": [[40, {}]]},
+				{"make": "build_sniper", "type": 1, "box": bs, "script": [[40, {}]], "dying": 40},
 			]
 		"patrol_more":
 			var bx2 := Vector2(36.0, 52.0)
