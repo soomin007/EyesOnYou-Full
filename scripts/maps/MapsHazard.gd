@@ -434,7 +434,7 @@ static func _scanner_sweep() -> Dictionary:
 				{"pos": Vector2(2440, 600), "face": -1},
 				{"pos": Vector2(4450, 600), "face": 1, "range": 130.0},
 				{"pos": Vector2(5380, 600), "face": 1, "post": true},   # 대피 칸
-				{"pos": Vector2(5690, 600), "face": -1},
+				{"pos": Vector2(6000, 600), "face": -1, "post": true},  # 마지막 대피 칸. 5690에 두면 멀리서 잡고 남은 1100px를 빈손으로 걸었다
 			],
 			"shield": [{"pos": Vector2(2220, 600), "face": -1}],        # 대피 칸
 			"grenadier": [{"pos": Vector2(4760, 600), "face": -1}],     # 대피 칸
