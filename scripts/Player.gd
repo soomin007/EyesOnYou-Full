@@ -76,9 +76,8 @@ var _jump_buffer_t: float = 0.0  # 착지 직전 누른 점프 입력을 기억�
 # attack 입력이 사격 대신 레버 당기기로 흡수된다.
 var nearby_lever: Node = null
 var dash_timer: float = 0.0
-# 대시 분사·잔상(2026-08-23 사용자 "정지 상태의 파란 선이 잔상 같아 이상하다") · 발목 노즐
-# 글로우는 움직일 때만(속도 비례·대시 만개), dash_boost 보유 대시엔 실제 잔상 고스트를 남긴다.
-var _dash_glow_nodes: Array = []   # CharacterArt "dash_jet_glow" 그룹 캐시(스킬 갱신 시 재수집)
+# 대시 분사와 잔상(2026-08-23 사용자 "정지 상태의 파란 선이 잔상 같아 이상하다"). 발목 분사구의
+# 불빛은 움직일 때만 켜지고(AgentRig 가 속도를 읽는다), dash_boost 를 가진 대시에는 잔상을 남긴다.
 var _ghost_cd: float = 0.0
 var _skid_cd: float = 0.0          # 스키드 먼지 재발화 방지(그래픽 패키지 1차)
 var dash_cd: float = 0.0
@@ -93,7 +92,7 @@ var hiding: bool = false
 var _hide_k: float = 0.0
 # 클리어 연출 보호: 연출 동안 게임이 pause되지 않아 잔여 위협(추격 벽·탄·빔)이 플레이어를
 # 죽일 수 있다(사용자 2026-08-16, 붕괴 회랑 엔딩 멘트 중 사망). invuln과 달리 깜빡임 없음.
-# Stage._begin_clear_sequence가 켜고 씬 전환까지 유지.
+# StageClear._begin_clear_sequence가 켜고 씬 전환까지 유지.
 var clear_protect: bool = false
 # 외부 넉백(열차 등) · _handle_input이 지속 시간 동안 입력 대신 이 속도를 쓴다.
 var _knockback_v: Vector2 = Vector2.ZERO
@@ -114,13 +113,12 @@ var _charging: bool = false
 var _grenade_charge: float = 0.0
 var _aim_preview: Node2D = null
 
+# 겉모습(AgentRig). 자세와 총구 불꽃은 이 노드가 속도와 상태를 읽어 스스로 만든다.
+# 여기서는 좌우 뒤집기, 숨기, 무적 깜빡임, 스킨 색만 정한다(_update_visual).
 var visual: Node2D
-var torso: Node2D = null      # CharacterArt가 만든 Torso 컨테이너 · idle bob에 사용
-var arm_front: Node2D = null  # 앞팔/총 · 사격 시 반동 회전, 이동 시 흔들림
-var leg_l: Node2D = null      # 왼다리 · 가랑이 origin. walk swing.
-var leg_r: Node2D = null      # 오른다리
-var anim_t: float = 0.0       # 시각 애니메이션 누적 시간(sin bob 위상)
-var muzzle_flash: FxSprite = null
+var torso: Node2D = null      # 몸 메시. 스킬을 얻은 순간의 섬광에 쓴다
+var gliding: bool = false     # 활강 중(점프를 누른 채 천천히 떨어지는 중). 겉모습이 날개를 편다
+var _flash_k: float = 0.0     # 방어막과 부활의 흰 섬광. 1 에서 0 으로 옅어진다
 var _glide_wisp_t: float = 0.0
 
 # explosive T3 · 2회 충전. 사용 시 charges -1, cd 끝나면 +1 누적.
@@ -164,23 +162,11 @@ func _ready() -> void:
 		_skin_tint = ALT_SKIN_TINT
 		visual.modulate = _skin_tint
 	torso = visual.get_node_or_null("Torso")
-	if torso != null:
-		arm_front = torso.get_node_or_null("ArmFront")
-		leg_l = torso.get_node_or_null("LegL")
-		leg_r = torso.get_node_or_null("LegR")
 	_refresh_skill_charges()
 	# 스킬 부착물(파우치·윙 등) · 초기 1회 + 스킬 변경 시 갱신(성장 가시화).
 	CharacterArt.attach_player_skill_parts(torso, GameState.skills)
-	_collect_dash_glows()
 	if not GameState.skills_changed.is_connected(_on_skills_changed):
 		GameState.skills_changed.connect(_on_skills_changed)
-	muzzle_flash = FxSprite.new()
-	muzzle_flash.name = "MuzzleFlash"
-	muzzle_flash.kind = FxRecipes.K_FLARE
-	muzzle_flash.half = Vector2(22.5, 18.0)
-	muzzle_flash.tint = Fx.PLAYER_SHOT
-	muzzle_flash.life = 0.05
-	add_child(muzzle_flash)
 	# barrier 표시: 충전이 끝나면 몸 전체(28x56)를 감싸는 얇은 막이 숨쉬듯 뛴다.
 	# 가장자리만 빛나고 안은 비어 있어 몸을 가리지 않는다. 세기와 크기는 _tick_barrier가 정한다.
 	barrier_indicator = _BarrierAura.new()
@@ -268,24 +254,11 @@ func _physics_process(delta: float) -> void:
 			SfxPlayer.play("player_step")
 	else:
 		_step_t = _STEP_INTERVAL  # 다시 걷기 시작하면 즉시 첫 step 트리거되도록.
-	anim_t += delta
 	_update_visual()
 
-# 대시 시각(2026-08-23) · ① 발목 노즐 글로우: 정지 0 · 이동 속도 비례 은은 · 대시 만개
-# ② 바람 줄기: 모든 대시. 몸 높이에 맞춘 하늘색 줄이 뒤로 처진다.
-# ③ 몸 그림자: dash_boost 보유 대시 동안 몸 실루엣이 하늘색으로 남았다 흩어짐.
+# 대시가 남기는 것(2026-08-23). 모든 대시는 몸 높이에 맞춘 하늘색 바람 줄기를 뒤로 흘리고,
+# dash_boost 를 가진 대시는 몸 실루엣도 하늘색으로 남긴다. 발목 분사구의 불빛은 AgentRig 가 속도를 읽어 스스로 켠다.
 func _update_dash_visuals(delta: float) -> void:
-	var target_a: float = 0.0
-	if dash_timer > 0.0:
-		target_a = 1.0
-	else:
-		var spd: float = velocity.length()
-		if spd > 60.0:
-			target_a = clampf((spd - 60.0) / (SPEED - 60.0), 0.0, 1.0) * 0.4
-	for g in _dash_glow_nodes:
-		if is_instance_valid(g):
-			var ci := g as CanvasItem
-			ci.modulate.a = move_toward(ci.modulate.a, target_a, delta * 9.0)
 	# 대시 끝자락(잔여 0.05s 미만)엔 안 남긴다 · 대시 직후 낙하하면 마지막 잔상이 허공에
 	# 걸려 "캐릭터 위에 남는 버그"로 읽혔다(연습장 실플레이 2026-08-23). 페이드도 짧게.
 	if dash_timer > 0.05:
@@ -293,20 +266,11 @@ func _update_dash_visuals(delta: float) -> void:
 		if _ghost_cd <= 0.0:
 			_ghost_cd = 0.045
 			Fx.dash_trail(get_parent(), global_position, facing)
-			if GameState.get_skill_tier("dash_boost") >= 1:
-				Fx.ghost(get_parent(), visual, Color(Fx.DASH_SKY.r, Fx.DASH_SKY.g, Fx.DASH_SKY.b, 0.26), 0.15)
+			var rig := visual as AgentRig
+			if rig != null and GameState.get_skill_tier("dash_boost") >= 1:
+				rig.leave_ghost(get_parent(), Color(Fx.DASH_SKY.r, Fx.DASH_SKY.g, Fx.DASH_SKY.b, 0.42), 0.15)
 	else:
 		_ghost_cd = 0.0
-
-# CharacterArt가 붙인 dash_jet_glow 파트 재수집 · 스킬 부착물 갱신 때마다.
-func _collect_dash_glows() -> void:
-	_dash_glow_nodes.clear()
-	var tree := get_tree()
-	if tree == null:
-		return
-	for n in tree.get_nodes_in_group("dash_jet_glow"):
-		if is_instance_valid(n):
-			_dash_glow_nodes.append(n)
 
 func _tick_timers(delta: float) -> void:
 	if attack_cd > 0.0:
@@ -329,6 +293,7 @@ func _tick_timers(delta: float) -> void:
 		invuln -= delta
 	# 숨기 램프 · 스냅 없이 물러났다 나온다(연속 감쇠).
 	_hide_k = move_toward(_hide_k, 1.0 if hiding else 0.0, delta * 7.0)
+	_flash_k = maxf(0.0, _flash_k - delta / 0.6)
 	# shield T3 재충전 · 소진 상태에서 시간 경과 후 재무장(보호 복귀를 플래시로 알림).
 	if shield_spent:
 		shield_recharge_t -= delta
@@ -511,7 +476,6 @@ func _try_attack() -> void:
 	shots_fired += 1   # 이스터에그(평화주의) 판정용 · 이 스테이지에서 발포했는가
 	GameState.profile_note_shot(not is_on_floor(), _nearest_enemy_dist())
 	fire_slow_t = _FIRE_SLOW_DURATION  # 사격 감속 창 갱신(티어 무관 · T2는 배율만 완화)
-	_show_muzzle_flash()
 	SfxPlayer.play("bullet_fire")
 	# multishot T1=3발, T2/T3=5발.
 	var ms_tier: int = GameState.get_skill_tier("multishot")
@@ -559,15 +523,6 @@ func _spawn_bullet(idx: int, total: int) -> void:
 	var muzzle_y: float = ATTACK_MUZZLE_Y
 	b.global_position = global_position + Vector2(muzzle_x, muzzle_y)
 	get_parent().add_child(b)
-
-func _show_muzzle_flash() -> void:
-	if muzzle_flash == null:
-		return
-	# 불꽃의 뿌리가 총구에 오도록 그림 중심을 앞으로 민다(뿌리는 그림 중심에서 반너비의 0.62만큼 뒤).
-	var side: float = float(facing)
-	muzzle_flash.position = Vector2(side * (ATTACK_MUZZLE_X + 0.62 * muzzle_flash.half.x), ATTACK_MUZZLE_Y)
-	muzzle_flash.rotation = 0.0 if facing > 0 else PI
-	muzzle_flash.play()
 
 # 발사 시점 최근접 생존 적 거리(플레이 습관 프로필 · 교전 거리 표본). 적이 없으면 -1(표본 제외).
 func _nearest_enemy_dist() -> float:
@@ -720,7 +675,6 @@ func _on_skills_changed() -> void:
 	_refresh_skill_charges()
 	if torso != null:
 		CharacterArt.attach_player_skill_parts(torso, GameState.skills)
-		_collect_dash_glows()
 		_play_skill_acquire_flash()
 
 # 스킬 획득과 티어업 순간을 눈에 띄게 한다. 발밑에서 번져 몸을 감싸고 오르는 빛 + 본체 섬광.
@@ -735,6 +689,7 @@ func _play_skill_acquire_flash() -> void:
 		ft.tween_property(torso, "modulate", Color(1, 1, 1), 0.34)
 
 func _apply_gravity(delta: float) -> void:
+	gliding = false
 	if is_on_floor():
 		return
 	velocity.y = min(velocity.y + GRAVITY * delta, MAX_FALL_SPEED)
@@ -748,6 +703,7 @@ func _apply_gravity(delta: float) -> void:
 		if Input.get_axis("move_left", "move_right") != 0.0:
 			fall_speed = GLIDE_FALL_SPEED * 1.6
 		velocity.y = min(velocity.y, fall_speed)
+		gliding = true
 		# 활강 결. 몸 양옆으로 바람 줄기가 위로 스친다.
 		_glide_wisp_t -= delta
 		if _glide_wisp_t <= 0.0:
@@ -825,7 +781,7 @@ func _end_hit_slowmo() -> void:
 	slowmo_active = false
 	Engine.time_scale = 1.0
 
-# 사망 한 박자(Stage._play_death_beat)가 time_scale을 넘겨받는다 · 피격 슬로모의 0.35s 복원
+# 사망 한 박자(StageDeath._play_death_beat)가 time_scale을 넘겨받는다 · 피격 슬로모의 0.35s 복원
 # 타이머가 도중에 1.0으로 되돌리지 않게 끊는다. time_scale 자체는 건드리지 않는다(Stage가 관리).
 var _slowmo_timer: SceneTreeTimer = null
 func cancel_hit_slowmo() -> void:
@@ -845,9 +801,7 @@ func _exit_tree() -> void:
 
 func _show_shield_flash() -> void:
 	# 방어막 발동 · 강한 흰 플래시 + 확장하는 후광 (한 번에 인지되도록 강화).
-	if visual != null:
-		visual.modulate = Color(3.5, 3.5, 4.0)
-		create_tween().tween_property(visual, "modulate", _skin_tint, 0.6)
+	_flash_k = 1.0
 	# 몸을 감싼 막이 부풀어 터지고, 뒤이어 고리가 한 겹 더 번진다.
 	var pop := FxSprite.new()
 	pop.kind = FxRecipes.K_BUBBLE
@@ -862,73 +816,16 @@ func _show_shield_flash() -> void:
 	pop.play_once()
 	Fx.shockwave(get_parent(), global_position + Vector2(0.0, -28.0), 96.0, Color(0.72, 0.92, 1.0))
 
+# 겉모습에 넘기는 값. 자세는 AgentRig 가 스스로 잡는다.
 func _update_visual() -> void:
 	if visual == null:
 		return
-	if invuln > 0.0:
-		visual.modulate.a = 0.4 if int(invuln * 20.0) % 2 == 0 else 1.0
-	else:
-		visual.modulate.a = 1.0
-	# 숨기 연출 · 뒤 공간으로 물러난 몸: 약간 작아지고(원근) 어두워진다(칸 그늘).
-	# 플레이어 비주얼의 modulate RGB는 다른 데서 안 써 안전(피격은 invuln 알파 점멸만).
+	# 숨기 연출. 뒤 공간으로 물러난 몸이라 약간 작아지고(원근) 어두워진다(칸 그늘).
 	var hide_shrink: float = 1.0 - 0.13 * _hide_k
-	visual.scale.x = (-1.0 if facing < 0 else 1.0) * hide_shrink
-	visual.scale.y = hide_shrink
+	visual.scale = Vector2((-1.0 if facing < 0 else 1.0) * hide_shrink, hide_shrink)
 	var hide_dark: float = 1.0 - 0.38 * _hide_k
-	visual.modulate.r = hide_dark
-	visual.modulate.g = hide_dark
-	visual.modulate.b = hide_dark
-	# 자세 · Torso의 작은 y bob + ArmFront 회전으로 정적 인상 완화.
-	# scale.x로 좌우 반전돼도 child rotation은 시각적으로 자동 미러됨.
-	if torso == null:
-		return
-	var moving: bool = absf(velocity.x) > 10.0
-	var grounded: bool = is_on_floor()
-	var bob: float = 0.0
-	var lean: float = 0.0
-	var arm_rot: float = 0.0
-	if not grounded:
-		bob = -1.0
-		if velocity.y < 0.0:
-			lean = 0.05
-			arm_rot = -0.18
-		else:
-			lean = -0.03
-			arm_rot = 0.10
-	elif moving:
-		bob = sin(anim_t * 14.0) * 1.4
-		arm_rot = sin(anim_t * 14.0) * 0.10
-		# 달리기 전경 기울임(그래픽 패키지 1차) · 속도 비례 앞쏠림, 대시는 더 깊게.
-		# scale.x 반전으로 좌우 자동 미러(위 주석과 동일 원리).
-		lean = 0.07 * clampf(absf(velocity.x) / SPEED, 0.0, 1.0)
-		if dash_timer > 0.0:
-			lean = 0.14
-	else:
-		bob = sin(anim_t * 3.0) * 0.6
-		arm_rot = sin(anim_t * 3.0) * 0.03
-	# 사격 직후 반동 · attack_cd가 max에서 0으로 줄어드는 동안 팔이 위로 튀었다 내려옴.
-	var max_cd: float = get_attack_cd_max()
-	if attack_cd > 0.0 and max_cd > 0.0:
-		var t: float = clamp(attack_cd / max_cd, 0.0, 1.0)
-		arm_rot += -0.30 * t
-	torso.position.y = bob
-	torso.rotation = lean
-	if arm_front != null:
-		arm_front.rotation = arm_rot
-	# 다리 · 가랑이 origin인 LegL/LegR을 회전시켜 보행/점프 자세.
-	var leg_l_rot: float = 0.0
-	var leg_r_rot: float = 0.0
-	if grounded:
-		if moving:
-			var swing: float = sin(anim_t * 14.0) * 0.45
-			leg_l_rot = -swing
-			leg_r_rot = swing
-	else:
-		# 점프/낙하 · 한쪽 다리 앞 한쪽 뒤로 살짝(running jump 자세).
-		# 양다리가 같은 방향이면 어색하니 비대칭으로.
-		leg_l_rot = -0.22
-		leg_r_rot = 0.10
-	if leg_l != null:
-		leg_l.rotation = leg_l_rot
-	if leg_r != null:
-		leg_r.rotation = leg_r_rot
+	var tone := Color(_skin_tint.r * hide_dark, _skin_tint.g * hide_dark, _skin_tint.b * hide_dark)
+	# 1 을 넘는 값은 셰이더가 흰 섬광으로 바꿔 그린다.
+	tone = tone.lerp(Color(1.9, 1.9, 2.0), _flash_k * _flash_k)
+	tone.a = 0.4 if invuln > 0.0 and int(invuln * 20.0) % 2 == 0 else 1.0
+	visual.modulate = tone

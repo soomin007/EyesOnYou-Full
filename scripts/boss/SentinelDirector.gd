@@ -2,11 +2,11 @@ class_name SentinelDirector
 extends Node
 # 막3 보스 SENTINEL 배선 · 원래 Stage.gd의 SENTINEL 절(spawn·HP바·페이즈/자폭 hook·P2 시설 소환·인트로 컷씬·
 # reveal·글리치 복선·자폭 라벨 틱) · 2026-09-11 분리. 보스 본체는 scripts/BossSentinel.gd(여기서 건드리지 않는다).
-# lab 맵(MapData "boss" 메타)에서 Stage._spawn_enemies가 생성해 자식으로 붙이고 _spawn_boss(meta)를 부른다.
+# lab 맵(MapData "boss" 메타)에서 StageWaves._spawn_enemies가 생성해 자식으로 붙이고 _spawn_boss(meta)를 부른다.
 # Stage 멤버(자막·연출 헬퍼 · _on_enemy_killed · add_child · GROUND_Y)는 host. 경유 · boss와 소환 노드는 전부
 # host(Stage)의 자식으로 붙인다(BossSentinel이 get_parent()에 폭탄·미사일·잔해를 붙이므로 부모는 Stage여야 한다).
-# Stage에 남은 구동 경로: _input → _boss_intro_input · _process → _tick_boss · _begin_clear_sequence의
-# _sentinel_reveal_done 게이트 · _on_enemy_killed(보스 killed도 wave_idx=-1로 같은 경로).
+# 이 디렉터를 부르는 자리: Stage._input → _boss_intro_input, Stage._process → _tick_boss, StageClear._begin_clear_sequence의
+# _sentinel_reveal_done 게이트, StageWaves._on_enemy_killed(보스 killed도 wave_idx=-1로 같은 경로).
 # 하니스(RuleSmoke·VerifyShots·BossTimeBench)는 stage.get("sentinel_director") 경유로 boss·_boss_intro_skip에 닿는다.
 
 var host: Node = null   # Stage
@@ -693,20 +693,25 @@ class _BossSpotlight extends Node2D:
 	var apex_dx: float = 0.0
 	const APEX_Y: float = 40.0
 	func _ready() -> void:
-		z_index = 1
+		z_index = -1   # 보스 뒤에 깔린다. 앞에 두면 빛기둥 세 겹이 몸을 뿌옇게 덮는다
 	func _process(_delta: float) -> void:
 		queue_redraw()
+	# 빛기둥은 등 쪽이 밝고 내려올수록 옅어지며, 양옆 가장자리는 투명하게 풀린다. 또렷한 사다리꼴로 보이지 않게 한다.
 	func _draw() -> void:
 		if target == null or not is_instance_valid(target) or bool(target.get("dead")):
 			return
 		var tp: Vector2 = to_local((target as Node2D).global_position)
 		var apex := Vector2(tp.x + apex_dx, APEX_Y)
-		var half: float = 70.0
-		var col := Color(0.85, 0.92, 1.0, 0.09)
-		draw_colored_polygon(PackedVector2Array([
-			apex + Vector2(-14.0, 0.0), apex + Vector2(14.0, 0.0),
-			tp + Vector2(half, 30.0), tp + Vector2(-half, 30.0)]), col)
-		draw_circle(tp + Vector2(0.0, 24.0), 58.0, Color(0.85, 0.92, 1.0, 0.06))
+		var top := Color(0.85, 0.92, 1.0, 0.17)
+		var low := Color(0.85, 0.92, 1.0, 0.035)
+		var none := Color(0.85, 0.92, 1.0, 0.0)
+		var foot: Vector2 = tp + Vector2(0.0, 40.0)
+		draw_polygon(PackedVector2Array([apex + Vector2(-5.0, 0.0), apex + Vector2(5.0, 0.0), foot + Vector2(42.0, 0.0), foot + Vector2(-42.0, 0.0)]),
+				PackedColorArray([top, top, low, low]))
+		for s in [-1.0, 1.0]:
+			var side: float = float(s)
+			draw_polygon(PackedVector2Array([apex + Vector2(5.0 * side, 0.0), apex + Vector2(16.0 * side, 0.0), foot + Vector2(94.0 * side, 0.0), foot + Vector2(42.0 * side, 0.0)]),
+					PackedColorArray([top, none, none, low]))
 
 func _spawn_spotlights() -> void:
 	if boss == null or not is_instance_valid(boss) or GameState.story_mode:

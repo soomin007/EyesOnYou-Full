@@ -148,6 +148,29 @@ static func band(ci: CanvasItem, at: Vector2, r_edge: float, r_fade: float, col:
 	# draw_polygon은 구멍 뚫린 고리를 삼각형으로 나누지 못해 아무것도 그리지 않는다. 나눈 삼각형을 그대로 넘긴다.
 	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, pts, cols)
 
+# 해로운 구역을 옅게 채우는 네모 빛을 제 _draw에서 그린다. 가장자리 soft 만큼은 스르르 사라져 네모가 비치지 않는다.
+# from 이 짙은 쪽 변의 가운데이고 to 가 옅은 쪽 변의 가운데다. half 는 그 변의 반길이다.
+static func haze(ci: CanvasItem, from: Vector2, to: Vector2, half: float, near: Color, far: Color, soft: float) -> void:
+	var dirv: Vector2 = from.direction_to(to)
+	var side := Vector2(-dirv.y, dirv.x)
+	var far_len: float = from.distance_to(to)
+	var along: Array[float] = [0.0, minf(soft, far_len * 0.45), maxf(far_len - soft, far_len * 0.55), far_len]
+	var across: Array[float] = [-half, -maxf(half - soft, half * 0.3), maxf(half - soft, half * 0.3), half]
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	for i in 4:
+		for j in 4:
+			var col: Color = near.lerp(far, along[i] / maxf(far_len, 0.001))
+			if i == 0 or i == 3 or j == 0 or j == 3:
+				col.a = 0.0
+			pts.append(from + dirv * along[i] + side * across[j])
+			cols.append(col)
+			if i < 3 and j < 3:
+				var k: int = i * 4 + j
+				idx.append_array(PackedInt32Array([k, k + 1, k + 4, k + 1, k + 5, k + 4]))
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, pts, cols)
+
 # 자리 아래에 있는 바닥까지의 거리. 읽기만 하므로 물리에 영향이 없다. 없으면 NO_GROUND.
 static func ground_below(parent: Node, at: Vector2, reach: float) -> float:
 	var ci := parent as CanvasItem
@@ -226,16 +249,6 @@ static func dash_trail(parent: Node, at: Vector2, dir: int, col: Color = DASH_SK
 	if l != null:
 		# 왼쪽으로 갈 때는 반 바퀴 돌리므로 몸 높이가 뒤집힌다. 그만큼 원점을 올려 맞춘다.
 		l.spawn(FxRecipes.R.DASH, at if dir >= 0 else at + Vector2(0.0, -49.0), 1.0, 0.0 if dir >= 0 else PI, col)
-
-# 몸 그림을 한 빛깔 그림자로 떠서 그 자리에 남긴다. 노드를 복제하지 않고 삼각형 한 묶음으로 옮긴다.
-static func ghost(parent: Node, body: Node2D, col: Color = DASH_SKY, life: float = 0.16) -> void:
-	if body == null or not is_instance_valid(body) or layer(parent) == null:
-		return
-	var g := FxGhost.new()
-	if not g.capture(body, col, life):
-		g.free()
-		return
-	parent.add_child(g)
 
 # 착지 먼지. strength 0~1(낙하 속도 비례).
 static func land_dust(parent: Node, pos: Vector2, strength: float = 0.6) -> void:

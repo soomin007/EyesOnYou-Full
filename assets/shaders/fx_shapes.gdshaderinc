@@ -366,13 +366,13 @@ void fragment() {
 #ifdef FX_HELD
 	} else if (kind == K_BOLT) {
 		// 요원의 탄. 사각형은 72 x 20px, 노드 원점은 중심에서 앞으로 20px. 밝은 심이 판정 14 x 6px와 겹친다.
-		// 꼬리는 36px이고 진행도 자리(0~1)만큼 16px까지 더 길어진다. 씨앗 자리가 1 이상이면 가늘고 긴 관통탄이다.
+		// 꼬리는 진행도 자리(0~1)만큼 52px까지 길어진다. 씨앗 자리가 1 이상이면 가늘고 긴 관통탄이다.
 		vec2 p = c * vec2(36.0, 10.0) - vec2(20.0, 0.0);
 		float thin = step(1.0, seed);
 		float hl = mix(5.0, 7.6, thin);
 		float body = length(vec2(max(0.0, abs(p.x) - hl), p.y)) - mix(2.7, 2.0, thin);
 		float solid = smoothstep(0.8, -0.8, body);
-		float tx = clamp(-(p.x + 2.0) / (36.0 + 16.0 * u), 0.0, 1.0);
+		float tx = clamp(-(p.x + 2.0) / max(1.0, 52.0 * u), 0.0, 1.0);
 		float ton = step(p.x, -2.0) * (1.0 - tx);
 		float tail = smoothstep(2.6 * ton + 0.15, 0.0, abs(p.y)) * ton * ton;
 		float halo = max(0.0, 1.0 - length(vec2(max(0.0, abs(p.x) - 6.0) * 0.8, p.y)) / 9.6);
@@ -382,7 +382,7 @@ void fragment() {
 		o = vec4(w * solid + (mix(warm, vec3(1.0, 0.98, 0.9), tail * 0.45) * tail * 1.1 + warm * halo * halo * 0.55) * rest,
 			solid + (tail * 0.30 + halo * halo * 0.15) * rest) * amt;
 	} else if (kind == K_EBOLT) {
-		// 적의 탄. 사각형 56 x 24px, 원점은 중심에서 앞으로 12px, 판정 10 x 5px. 꼬리 36px.
+		// 적의 탄. 사각형 56 x 24px, 원점은 중심에서 앞으로 12px, 판정 10 x 5px. 꼬리는 진행도 자리(0~1)만큼 36px까지 길어진다.
 		// 붉은 껍질 둘레를 어둡게 눌러서 밝은 배경에서도 끊어 보인다. 요원 탄과 색뿐 아니라 둥근 모양으로도 갈린다.
 		vec2 p = c * vec2(28.0, 12.0) - vec2(12.0, 0.0);
 		float body = length(vec2(max(0.0, abs(p.x) - 2.4), p.y)) - 3.9;
@@ -390,7 +390,7 @@ void fragment() {
 		float core = smoothstep(-1.4, -2.9, body);
 		float rest = 1.0 - solid;
 		float rim = smoothstep(4.6, 0.2, body) * rest;
-		float tx = clamp(-(p.x + 1.0) / 36.0, 0.0, 1.0);
+		float tx = clamp(-(p.x + 1.0) / max(1.0, 36.0 * u), 0.0, 1.0);
 		float ton = step(p.x, -1.0) * (1.0 - tx);
 		float tail = smoothstep(3.7 * ton + 0.15, 0.0, abs(p.y)) * ton * ton;
 		float halo = max(0.0, 1.0 - length(p * vec2(0.85, 1.0)) / 12.0);

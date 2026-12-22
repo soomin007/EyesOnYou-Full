@@ -411,6 +411,7 @@ func _sniper_case() -> void:
 	if sniper == null:
 		stage.queue_free()
 		return
+	var brain: SniperBehavior = (sniper as Enemy).behavior as SniperBehavior
 	# 방류구(880 → 910..1390 물길)는 체력 계측을 오염시키니 제거. 거치대 저격의 바로 밑은 사각이라
 	# 250px 떨어진 지상(1250 · 하향 46° = 사각 50° 밖)에 세운다. 1050은 스텝 발판(1150)에 가려진다.
 	for j in get_tree().get_nodes_in_group("discharge_jet"):
@@ -426,7 +427,7 @@ func _sniper_case() -> void:
 		await get_tree().physics_frame
 		t0 += get_physics_process_delta_time()
 		p.global_position.x = 1250.0
-		if sniper.get("aim_lock_point") != Vector2.INF:
+		if brain.aim_lock_point != Vector2.INF:
 			locked = true
 			break
 	_check("조준 고정 발생(6s 내)", locked, "t=%.2f" % t0)
@@ -438,7 +439,7 @@ func _sniper_case() -> void:
 		while t1 < 1.0:
 			await get_tree().physics_frame
 			t1 += get_physics_process_delta_time()
-			if sniper.get("aim_line") == null:
+			if brain.aim_line == null:
 				fired = true
 				break
 		_check("고정 뒤 발사됨", fired)
@@ -453,8 +454,7 @@ func _sniper_case() -> void:
 		t2 += get_physics_process_delta_time()
 		p.global_position = Vector2(1250.0, 600.0)
 	_check("제자리면 명중(hp -1)", GameState.player_hp == hp1 - 1, "hp %d→%d t=%.2f" % [hp1, GameState.player_hp, t2])
-	var es: GDScript = load("res://scripts/Enemy.gd")
-	_check("사거리 상수 600", float(es.get("SNIPER_RANGE")) == 600.0 and float(es.get("NEST_SNIPER_RANGE")) == 600.0)
+	_check("사거리 상수 600", SniperBehavior.RANGE == 600.0 and SniperBehavior.NEST_RANGE == 600.0)
 	stage.queue_free()
 	await get_tree().process_frame
 

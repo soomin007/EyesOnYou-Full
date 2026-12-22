@@ -256,8 +256,8 @@ var _sd_band: ColorRect = null
 var _heat_glow: Node2D = null
 var _vent_label: Label = null
 
-const LABEL_PURGE: String = "과열 · 김 배출"
-const LABEL_STALL: String = "과열 · 제어 불능"
+const LABEL_PURGE: String = "과열, 김 배출"
+const LABEL_STALL: String = "과열, 제어 불능"
 
 # 과열 글로우 · 열 누적(_heat/heat_cap)에 비례하는 주황 발광. modulate 틴트는 피격
 # 플래시·페이즈 틴트가 덮어쓰므로(known_issues) 별도 자식 노드로 그린다.
@@ -297,8 +297,7 @@ class _PurgeCloud extends Node2D:
 		# 해로운 폭과 높이를 옅은 빛으로 먼저 채운다. 덩이 사이 틈도 맞는 자리임을 알린다.
 		var near := Color(1.0, 0.58, 0.30, 0.12)
 		var far := Color(1.0, 0.80, 0.62, 0.05)
-		draw_polygon(PackedVector2Array([Vector2(0.0, -half_h), Vector2(reach * s, -half_h), Vector2(reach * s, half_h), Vector2(0.0, half_h)]),
-			PackedColorArray([near, far, far, near]))
+		Fx.haze(self, Vector2.ZERO, Vector2(reach * s, 0.0), half_h, near, far, 20.0)
 		var n: int = clampi(int(reach / 26.0) + 3, 4, 13)
 		for i in n:
 			var f: float = fposmod(t * 1.5 + float(i) / float(n), 1.0)
@@ -321,8 +320,7 @@ class _PurgeColumn extends Node2D:
 		var a: float = 0.32 + 0.08 * k
 		var near := Color(1.0, 0.58, 0.30, 0.11 + 0.04 * k)
 		var far := Color(1.0, 0.80, 0.62, 0.05 + 0.02 * k)
-		draw_polygon(PackedVector2Array([Vector2(-half_w, 16.0), Vector2(half_w, 16.0), Vector2(half_w, length), Vector2(-half_w, length)]),
-			PackedColorArray([near, near, far, far]))
+		Fx.haze(self, Vector2(0.0, 16.0), Vector2(0.0, length), half_w, near, far, 26.0)
 		var n: int = clampi(int(length / 32.0) + 3, 5, 18)
 		for i in n:
 			var f: float = fposmod(t * 1.35 + float(i) / float(n), 1.0)
@@ -482,9 +480,8 @@ func _ready() -> void:
 	shape.size = Vector2(95.0, 68.0)   # 70×50 → ×1.36(2026-09-11 저녁 · 사용자 "보스 크기 키우자")
 	col.shape = shape
 	add_child(col)
-	# Visual · 일반 drone 스프라이트 2.5배 스케일 (피격 범위와 함께 확대)
-	visual = CharacterArt.build_drone(self)
-	visual.scale = Vector2(3.4, 3.4)   # 2.5 → 3.4(2026-09-11 저녁)
+	# 겉모습은 SentinelRig 가 실제 크기로 그린다. 가운데 몸이 판정(95x68)과 같고 둘레의 고리는 판정이 없다.
+	visual = CharacterArt.build_sentinel(self)
 	# 텔레그래프용 빨간 점 (폭탄 발사 직전)
 	bomb_dot = ColorRect.new()
 	bomb_dot.color = Color(1.0, 0.20, 0.20, 0.0)
@@ -515,7 +512,7 @@ func _ready() -> void:
 	_vent_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_vent_label.add_theme_constant_override("outline_size", 4)
 	_vent_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_vent_label.position = Vector2(-70.0, -92.0)
+	_vent_label.position = Vector2(-70.0, -112.0)   # 고리가 활짝 벌어져도 겹치지 않는 높이
 	_vent_label.size = Vector2(140.0, 18.0)
 	_vent_label.visible = false
 	add_child(_vent_label)
@@ -1512,7 +1509,7 @@ func _spawn_debris_zones() -> void:
 		fd.setup(cfg0, GROUND_Y_LAB, plats)
 		_debris_nodes.append(fd)
 
-# 잔해 착지면 후보 · 맵 platforms → [{x_min, x_max, y}] (Stage._debris_mark_platforms와 같은 형식). 관통 폐지
+# 잔해 착지면 후보 · 맵 platforms → [{x_min, x_max, y}] (StageGimmicks._debris_mark_platforms와 같은 형식). 관통 폐지
 # (2026-08-23 · 표시 = 판정)를 보스 잔해(P3 2존 · 자폭 낙석)에도 적용 · 없이 부르면 덩이가 데크를 뚫고 내려갔다.
 func _debris_platforms() -> Array:
 	var parent: Node = get_parent()
@@ -1579,7 +1576,7 @@ func _emit_vent_steam(delta: float) -> void:
 func _summon_minions(new_phase: int) -> void:
 	if dead:
 		return
-	# 0=patrol, 2=drone (Stage._spawn_enemy의 kind와 일치)
+	# 0=patrol, 2=drone (StageWaves._spawn_enemy의 kind와 일치)
 	var kind: int = 2 if new_phase == 2 else 0
 	var hp_for: int = SUMMON_DRONE_HP if kind == 2 else SUMMON_PATROL_HP
 	var positions: Array = []
@@ -1613,7 +1610,7 @@ func _spawn_minion(kind: int, pos: Vector2, hp_value: int) -> CharacterBody2D:
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
 	if kind == 2:
-		shape.size = Vector2(42.0, 32.0)  # 일반 drone과 동일 (시각 1.3배는 Enemy.gd)
+		shape.size = Vector2(42.0, 32.0)  # 일반 drone과 동일 (시각 1.3배는 DroneBehavior.gd)
 		col.position = Vector2(0, 0)
 	else:
 		shape.size = Vector2(28.0, 40.0)

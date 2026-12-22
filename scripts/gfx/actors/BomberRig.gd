@@ -1,0 +1,217 @@
+class_name BomberRig
+extends HumanRig
+
+# 자폭병. 회보라 방진복에 방독면을 쓴 작은 사람이 제 몸만 한 붉은 폭약 통을 등에 지고 구부정하게 달린다.
+# 등짐이 머리보다 높아서 "저 사람은 위험한 것을 나르고 있다"가 실루엣에서 먼저 읽힌다.
+# 통 꼭대기의 도화선 등이 평소에는 천천히, 터지기 직전에는 점점 크게 빛난다.
+
+const SUIT := Color(0.475, 0.42, 0.545)
+const SUIT_DEEP := Color(0.33, 0.285, 0.39)
+const BLACK := Color(0.215, 0.195, 0.25)
+const CHARGE := Color(0.90, 0.215, 0.165)
+const CHARGE_DEEP := Color(0.66, 0.135, 0.13)
+const HAZARD := Color(0.98, 0.78, 0.22)
+const EYE := Color(1.0, 0.36, 0.26)
+const FUSE := Color(1.0, 0.44, 0.20)
+
+const ROAM: int = 0
+const STALK: int = 1
+const ARM: int = 2
+const DANGER: int = X0          # 터지기 직전 등짐 둘레에 커지는 붉은 빛
+
+var _walk: float = 0.0
+var _rush: float = 0.0
+var _arm: float = 0.0
+var _arm_full: float = 0.0
+var _heat: float = 0.0
+var _air: float = 0.0
+var _arm_pose: Stance = Stance.new()
+
+func _init() -> void:
+	head_top = -43.0
+	middle = -20.0
+	flash_gain = 0.5            # 주인이 몸 전체를 빠르게 붉게 껐다 켜므로 세기를 반으로 줄이고, 급한 정도는 등이 말하게 한다
+	thigh = 9.4
+	shin = 8.6
+	ankle = 2.2
+	neck = Vector2(1.0, -11.0)
+	shoulder = Vector2(0.4, -9.2)
+	uarm = 6.2
+	farm = 6.2
+	hip_gap = 2.6
+	ball = 3.0
+	heel = 2.0
+	_arm_pose.hip = Vector2(-2.0, -12.0)
+	_arm_pose.lean = 0.50
+	_arm_pose.head = -0.42
+	_arm_pose.ff = Vector2(6.5, 0.0)
+	_arm_pose.bf = Vector2(-6.5, 0.0)
+	_arm_pose.ba = 0.4
+	_arm_pose.gun = Vector2(6.0, -4.0)
+	_arm_pose.ga = -0.5
+	_arm_pose.off = Vector2(-5.0, 4.5)
+	_arm_pose.two = 0.0
+
+func _paint(p: ActorPainter) -> void:
+	paint_arm(p, false, 0.74, SUIT, BLACK, Vector4(2.2, 1.9, 2.0, 1.7))
+	paint_leg(p, false, 0.74, SUIT, BLACK, Vector4(3.1, 2.4, 2.4, 1.9))
+	_paint_pack(p)
+	paint_leg(p, true, 1.0, SUIT, BLACK, Vector4(3.1, 2.4, 2.4, 1.9), SUIT_DEEP)
+	_paint_torso(p)
+	_paint_head(p)
+	_paint_switch(p)
+	paint_arm(p, true, 1.0, SUIT, BLACK, Vector4(2.3, 2.0, 2.1, 1.7))
+
+func _paint_pack(p: ActorPainter) -> void:
+	# 터지기 직전의 빛
+	p.bone = DANGER
+	p.glow(Vector2.ZERO, 30.0, 30.0, Color(1.0, 0.26, 0.12, 0.55), 1.8, 20, 5)
+	p.bone = CHEST
+	# 통 두 개. 뒤엣것이 어깨 위로 더 솟는다.
+	p.sep = 0.5
+	for i in 2:
+		var x: float = -12.6 + 5.2 * float(i)
+		var top: float = -20.6 + 2.6 * float(i)
+		p.plate(2.6)
+		p.puff = 0.95
+		p.dome = 0.35
+		p.shape(p.rounded([Vector2(x, top), Vector2(x + 7.4, top), Vector2(x + 7.4, 1.6), Vector2(x, 1.6)], 1.8), CHARGE if i == 0 else CHARGE.darkened(0.06))
+		p.outline = false
+		p.plate(0.6)
+		p.shape(p.box(x + 0.1, top + 3.2, x + 7.3, top + 4.7, 0.2), CHARGE_DEEP)
+		# 노랑과 검정 빗금 띠
+		p.shape(p.box(x + 0.1, -9.0, x + 7.3, -4.8, 0.2), HAZARD)
+		for k in 3:
+			var sx: float = x + 0.3 + 2.5 * float(k)
+			p.shape(PackedVector2Array([Vector2(sx, -4.8), Vector2(sx + 1.2, -4.8), Vector2(sx + 2.6, -9.0), Vector2(sx + 1.4, -9.0)]), BLACK)
+		p.outline = true
+	p.sep = 0.3
+	p.plate(0.7)
+	p.shape(p.box(-12.0, -23.2, -6.4, -20.2, 0.6), BLACK)
+	p.shape(p.box(-6.2, -20.4, -1.2, -17.6, 0.6), BLACK)
+	p.sep = 0.0
+	# 도화선 등
+	p.chan = 1
+	p.lamp(Vector2(-9.2, -24.4), 1.9, FUSE, 5.2, 0.85)
+	p.chan = 0
+	p.outline = true
+
+func _paint_torso(p: ActorPainter) -> void:
+	p.bone = HIP
+	p.cloth(2.0)
+	p.shape(p.smooth([Vector2(-4.2, -3.0), Vector2(4.0, -3.0), Vector2(4.4, 0.6), Vector2(1.4, 2.6), Vector2(-2.4, 2.6), Vector2(-4.6, 0.8)], 4), SUIT)
+	p.bone = CHEST
+	p.sep = 0.4
+	p.cloth(2.6)
+	p.shape(p.smooth([Vector2(-1.8, -11.8), Vector2(-4.6, -9.8), Vector2(-4.8, -5.0), Vector2(-4.2, -0.4), Vector2(4.0, -0.4), Vector2(5.2, -4.6), Vector2(5.0, -9.4), Vector2(2.6, -11.8)], 4), SUIT)
+	p.sep = 0.0
+	p.outline = false
+	# 등짐을 멘 끈과 허리띠
+	p.stroke([Vector2(-2.6, -11.0), Vector2(1.6, -9.0), Vector2(3.0, -4.6), Vector2(-0.6, -1.2)], 1.5, BLACK)
+	p.shape(p.box(-4.4, -2.4, 4.4, -0.6, 0.4), BLACK)
+	p.outline = true
+
+func _paint_head(p: ActorPainter) -> void:
+	p.bone = HEAD
+	p.sep = 0.5
+	p.cloth(3.0)
+	p.dome = 0.62
+	p.shape(p.smooth([Vector2(2.6, 1.0), Vector2(-2.2, 1.4), Vector2(-5.0, -1.4), Vector2(-5.2, -5.8), Vector2(-2.4, -9.0), Vector2(2.0, -9.2), Vector2(5.0, -6.8), Vector2(5.2, -2.6)], 5), SUIT.lightened(0.08))
+	# 방독면. 앞으로 튀어나온 정화통과 둥근 외눈
+	p.plate(0.9)
+	p.shape(p.smooth([Vector2(1.6, -7.2), Vector2(5.2, -6.6), Vector2(6.4, -3.6), Vector2(5.4, -0.6), Vector2(2.4, 0.4), Vector2(0.6, -2.4)], 4), BLACK)
+	p.shape(p.rounded([Vector2(4.4, -2.2), Vector2(8.6, -1.4), Vector2(8.0, 1.8), Vector2(3.8, 1.0)], 0.7), Color(0.44, 0.42, 0.48))
+	p.sep = 0.0
+	p.outline = false
+	p.stroke([Vector2(7.0, -1.6), Vector2(6.4, 1.4)], 0.5, BLACK)
+	p.disc(Vector2(3.8, -4.6), 2.3, 2.3, Color(0.46, 0.44, 0.50))
+	p.lamp(Vector2(4.0, -4.6), 1.6, EYE, 3.6, 0.6)
+	p.outline = true
+
+# 손에 쥔 기폭 단추
+func _paint_switch(p: ActorPainter) -> void:
+	p.bone = GUN
+	p.plate(0.5)
+	p.shape(p.rounded([Vector2(-1.2, -3.6), Vector2(1.2, -3.6), Vector2(1.1, 2.4), Vector2(-1.1, 2.4)], 0.5), BLACK)
+	p.chan = 1
+	p.lamp(Vector2(0.0, -4.0), 1.0, FUSE, 3.6, 0.7)
+	p.chan = 0
+
+func _pose(dt: float) -> void:
+	var v: Vector2 = vel()
+	var fwd: float = v.x * face()
+	var state: int = int(mf("state"))
+	var ground: bool = grounded()
+	_air = ease_to(_air, 0.0 if ground else 1.0, 18.0, dt)
+	_rush = ease_to(_rush, 1.0 if state == STALK else 0.0, 10.0, dt)
+	_arm = ease_to(_arm, 1.0 if state == ARM else 0.0, 18.0, dt)
+	# 남은 시간은 무장을 시작할 때의 값을 기준으로 센다.
+	var left: float = mf("state_timer")
+	if state == ARM:
+		_arm_full = maxf(_arm_full, left)
+		_heat = 1.0 - left / maxf(_arm_full, 0.01)
+	else:
+		_arm_full = 0.0
+		_heat = maxf(0.0, _heat - dt * 4.0)
+	_walk = ease_to(_walk, clampf(absf(fwd) / 30.0, 0.0, 1.0) if ground else 0.0, 12.0, dt)
+
+	# 짐이 무거워 늘 앞으로 숙이고 있다. 숨이 가쁘다.
+	var breath: float = sin(clock * 4.4)
+	_g.hip = Vector2(-1.0, -17.2 + breath * 0.35)
+	_g.lean = 0.42 + breath * 0.018
+	_g.head = -0.26
+	_g.ff = Vector2(4.6, 0.0)
+	_g.fa = 0.0
+	_g.bf = Vector2(-5.0, 0.0)
+	_g.ba = 0.0
+	_g.gun = Vector2(6.6, 3.6 + breath * 0.2)
+	_g.ga = 0.1
+	_g.off = Vector2(-1.0, 7.6)
+	_g.two = 0.0
+	if ground:
+		if _rush > 0.5:
+			stride_into(_g, true, fwd * dt, 58.0, _walk, 0.72)
+		else:
+			stride_into(_g, false, fwd * dt, 34.0, _walk, 0.8)
+	var beat: float = cos(TAU * 2.0 * (phase - (0.125 if _rush > 0.5 else 0.05)))
+	var sway: float = cos(TAU * phase)
+	_g.hip = _g.hip.lerp(Vector2(-0.4, -16.8 + beat * lerpf(0.8, 1.5, _rush)), _walk)
+	_g.lean = lerpf(_g.lean, lerpf(0.48, 0.70, _rush) + sway * 0.03, _walk)
+	_g.head = lerpf(_g.head, lerpf(-0.28, -0.46, _rush), _walk)
+	_g.off = _g.off.lerp(Vector2(-2.0 - sway * 4.0, 7.4), _walk)
+	_g.gun = _g.gun.lerp(Vector2(6.4 + sway * 1.4, 3.4 - beat * 0.6), _walk)
+
+	st.copy(_g)
+	if _air > 0.01:
+		st.ff = st.ff.lerp(Vector2(5.0, -4.0), _air)
+		st.fa = lerpf(st.fa, 0.3, _air)
+		st.bf = st.bf.lerp(Vector2(-5.0, -5.0), _air)
+		st.ba = lerpf(st.ba, 0.8, _air)
+	st.toward(_arm_pose, _arm)
+	if _arm > 0.05:
+		# 터지기 직전. 단추를 치켜들고, 남은 시간이 줄수록 심하게 떤다.
+		var shake: float = lerpf(0.25, 1.1, _heat) * _arm
+		st.hip.x += sin(clock * 57.0) * shake
+		st.lean += sin(clock * 43.0) * 0.03 * shake
+		st.gun.y -= _heat * 2.6
+	st.lean -= hurt * 0.35
+	st.head -= hurt * 0.3
+	st.hip.x -= hurt * 1.6
+	solve()
+	# 도화선 등. 평소에는 1초에 한 번 숨 쉬듯 밝아지고, 무장하면 켜진 채로 점점 커진다.
+	var idle: float = 0.35 + 0.45 * smoothstep(0.55, 1.0, 0.5 + 0.5 * sin(clock * TAU * (1.0 + 0.6 * _rush)))
+	glow.x = lerpf(idle, 1.0 + 0.5 * _heat, _arm)
+	if _arm > 0.05:
+		put(DANGER, tip(CHEST, Vector2(-6.0, -12.0)), 0.0, _arm * lerpf(0.45, 1.35, _heat))
+	else:
+		hide_bone(DANGER)
+
+# 제 폭탄에 터졌으면 남는 몸이 없다.
+func _leaves_body() -> bool:
+	return not (int(mf("state")) == ARM and mf("state_timer") <= 0.0)
+
+func _pose_dying(t: float, dt: float) -> void:
+	_fell_forward = true        # 등짐이 무거워 늘 앞으로 엎어진다
+	super._pose_dying(t, dt)
+	hide_bone(DANGER)
+	glow.x = maxf(0.0, 0.6 - t * 2.0)

@@ -9,7 +9,7 @@ extends Node2D
 # 광과민: 점멸 없음 · 신호등은 색 전환 후 유지.
 #
 # 사용: MapData "train_hazard" = {interval?, telegraph?, speed?, dmg?, lights?: [x...], triggers?: [x...]}.
-# 벽감은 기존 "cover_niches"/"niche_half"를 그대로 읽는다(시각 = Stage._build_cover_niches).
+# 벽감은 기존 "cover_niches"/"niche_half"를 그대로 읽는다(시각 = StageTerrain._build_cover_niches).
 #
 # 조우 횟수 보장(2026-08-17): 주기식은 실주기 = interval + telegraph + 통과(~2.6s)라 빠른 주파
 # (길이÷240)에선 조우가 계산보다 적게 나온다(known_issues "체류 시간" 규칙 · "4~5회라더니 2회").

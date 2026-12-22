@@ -136,6 +136,7 @@ func _ready() -> void:
 	col.shape = shape
 	add_child(col)
 	z_index = 2
+	CharacterArt.build_false_veil(self)
 	_glow = Fx.canvas(self, _draw_glow)
 	_glow.show_behind_parent = true
 	_light = Fx.canvas(self, _draw_light)
@@ -259,6 +260,7 @@ func _begin_warp(to: Vector2, after: String) -> void:
 	_warp_from = global_position
 	_warp_t = 0.4
 	global_position = to
+	reset_physics_interpolation()   # 물리 보간이 두 자리 사이를 미끄러뜨리지 않게 한다
 	state = State.WARP
 	_state_t = 0.0
 	collision_layer = 0
@@ -388,6 +390,7 @@ func _physics_process(delta: float) -> void:
 						_warp_from = global_position
 						_warp_t = 0.4
 						global_position = dest
+						reset_physics_interpolation()
 		State.TELE:
 			_lid = maxf(0.0, _lid - delta * 6.0)   # 크게 뜬다 · 응시 예고
 			var tele_dur: float = CH2_TELE_DUR if chapter == 2 else CH1_TELE_DUR
@@ -449,7 +452,6 @@ func _physics_process(delta: float) -> void:
 			_lid = minf(1.0, _die_t / 1.1)   # 천천히 눈을 감는다
 			if _die_t >= 1.9:
 				queue_free()
-	queue_redraw()
 	_glow.queue_redraw()
 	_light.queue_redraw()
 
@@ -629,87 +631,9 @@ func _find_player() -> Node2D:
 		return null
 	return nodes[0] as Node2D
 
-# ─── 렌더 · 유기적 눈(그로테스크 배제: 곡선·부드러운 발광·정갈한 도상) ───
-func _draw() -> void:
-	var a: float = 1.0
-	# 그림도(ghost) · 1이면 "구형 렌더로 그려진 그림"(스캔라인 짜임), 0이면 실체.
-	var ghost: float = 0.0
-	match state:
-		State.PHASED:
-			a = 0.42
-			ghost = 1.0
-		State.TELE:
-			var tele_dur: float = CH2_TELE_DUR if chapter == 2 else CH1_TELE_DUR
-			var k: float = clampf(_state_t / tele_dur, 0.0, 1.0)
-			a = lerpf(0.42 if chapter == 1 else 0.75, 1.0, k)
-			ghost = 1.0 - k
-		State.SOLID:
-			a = 1.0
-		State.FLEE:
-			# 도망 자리의 눈 · 실체보다 옅고 짜임이 남는다("아직 안 박힌다"가 멀리서도 읽힘).
-			a = 0.75
-			ghost = 0.55
-		State.WARP:
-			a = 0.55
-			ghost = 0.8
-		State.DYING:
-			a = maxf(0.0, 1.0 - maxf(0.0, _die_t - 1.1) / 0.8)
-	var open_amt: float = 1.0 - _lid
-	if open_amt <= 0.02 and state != State.DYING:
-		open_amt = 0.02
-	var w: float = 46.0
-	var h: float = 26.0 * open_amt
-	if h > 1.0:
-		# 아몬드 윤곽(위/아래 호) + 내부 채움.
-		var seg: int = 22
-		var upper := PackedVector2Array()
-		var lower := PackedVector2Array()
-		for k in seg + 1:
-			var tt: float = float(k) / float(seg)
-			var x: float = lerpf(-w, w, tt)
-			var lift: float = sin(PI * tt)
-			upper.append(Vector2(x, -h * lift))
-			lower.append(Vector2(x, h * 0.8 * lift))
-		var fill := PackedVector2Array()
-		fill.append_array(upper)
-		for k in range(lower.size() - 1, -1, -1):
-			fill.append(lower[k])
-		draw_colored_polygon(fill, Color(0.13, 0.09, 0.19, 0.88 * a))
-		draw_polyline(upper, Color(0.88, 0.74, 1.0, 0.85 * a), 2.5, true)
-		draw_polyline(lower, Color(0.88, 0.74, 1.0, 0.7 * a), 2.5, true)
-		# 홍채/동공 · 시선(지연 추적) 오프셋. SOLID/TELE에선 동공 수축(응시).
-		# 눈꺼풀과 함께 세로로 눌린다(transform y-스케일) · 감았는데 눈동자가 보이던 버그 수정
-		# (사용자 2026-08-12): 개폐량 비율로 홍채·동공·하이라이트 전체를 압축.
-		var iris_p: Vector2 = _gaze.limit_length(10.0)
-		var pupil_r: float = 7.0
-		if state == State.TELE:
-			var tele_dur2: float = CH2_TELE_DUR if chapter == 2 else CH1_TELE_DUR
-			pupil_r = lerpf(7.0, 4.2, clampf(_state_t / tele_dur2, 0.0, 1.0))
-		elif state == State.SOLID:
-			pupil_r = 4.2
-		var squash: float = clampf(h / 26.0, 0.02, 1.0)
-		draw_set_transform(iris_p, 0.0, Vector2(1.0, squash))
-		draw_circle(Vector2.ZERO, 15.0, Color(0.58, 0.34, 0.88, 0.9 * a))
-		draw_circle(Vector2.ZERO, 15.0 * 0.72, Color(0.42, 0.24, 0.66, 0.95 * a))
-		draw_circle(Vector2.ZERO, pupil_r, Color(0.05, 0.03, 0.09, a))
-		draw_circle(Vector2(-3.5, -3.5), 2.2, Color(1.0, 1.0, 1.0, 0.8 * a))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		# 그림 상태 = 스캔라인 짜임 · "지금은 그림"이 시각 언어로 읽힌다. 모습을 드러내며(TELE→SOLID)
-		# 짜임이 걷히고 몸이 꽉 찬다. 텍스트 라벨 없이 상태 전달("실체 없음" 라벨 작위적 반려 2026-08-13).
-		if ghost > 0.02:
-			var sy: float = -h + 2.0
-			while sy < h * 0.8 - 1.0:
-				var rel: float = (-sy / h) if sy < 0.0 else (sy / maxf(h * 0.8, 0.001))
-				rel = clampf(rel, 0.0, 0.999)
-				var t0: float = asin(rel) / PI
-				var half_w: float = w * (1.0 - 2.0 * t0)
-				if half_w > 2.0:
-					draw_line(Vector2(-half_w, sy), Vector2(half_w, sy),
-						Color(0.05, 0.03, 0.09, 0.5 * ghost * a), 2.0)
-				sy += 4.0
-
-# ─── 빛 ────────────────────────────────────────────────────
-# 눈의 몸(윤곽, 홍채, 짜임)은 위의 _draw가, 번짐과 고리는 이펙트 재질의 자식 둘(뒤와 앞)이 그린다.
+# ─── 신호 그림 ───
+# 눈의 몸은 FalseVeilRig 가 그린다(실체일 때 나오는 고리, 그림일 때의 가로줄 짜임과 간섭까지).
+# 여기서는 자리를 옮긴 자취, 겨눔선, 파문처럼 판정과 이어진 신호를 이펙트 재질의 자식 둘(몸의 뒤와 앞)에 나눠 그린다.
 const VIOLET: Color = Color(0.72, 0.42, 1.0)
 const PALE: Color = Color(0.88, 0.70, 1.0)
 var _glow: Node2D = null
@@ -733,6 +657,9 @@ func _presence() -> float:
 func _draw_glow(ci: Node2D) -> void:
 	var a: float = _presence()
 	Fx.shape(ci, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(150.0, 96.0), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.70 * a))
+	# 피격의 번짐은 몸 뒤에 둔다. 앞에 두면 몸의 섬광과 겹쳐 눈이 하얗게 지워진다.
+	if _hit_flash_t > 0.0:
+		Fx.shape(ci, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(104.0, 72.0), Color(1.0, 0.90, 1.0, 0.80 * clampf(_hit_flash_t / 0.25, 0.0, 1.0)))
 	# 자리를 옮긴 뒤 예전 자리에서 잦아드는 고리와, 새 자리로 끌려온 빛줄기. 순간 이동이 버그가 아니라 이동으로 읽히게 한다.
 	if _warp_t > 0.0:
 		var wk: float = 1.0 - _warp_t / 0.4
@@ -746,17 +673,10 @@ func _draw_glow(ci: Node2D) -> void:
 			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_light(ci: Node2D) -> void:
-	# 실체(피격 가능) 고리. SOLID에서만 켜진다. 끊긴 세 토막이 천천히 돌아 "지금 맞는다"를 말한다.
-	if state == State.SOLID:
-		var ring_a: float = 0.55 + 0.15 * sin(_t * 3.0)
-		ci.draw_arc(Vector2.ZERO, 52.0, 0.0, TAU, 40, Color(PALE.r, PALE.g, PALE.b, 0.45 * ring_a), 1.0, true)
-		for i in 3:
-			var at: float = _t * 0.8 + TAU * float(i) / 3.0
-			ci.draw_arc(Vector2.ZERO, 52.0, at, at + 1.15, 14, Color(PALE.r, PALE.g, PALE.b, 1.2 * ring_a), 3.0, true)
 	# 2장 도망 자리: 눈 아래 얇은 받침선이 "여기 앉아 있다"를 알린다. 요원이 CH2_AIM_SHOW_DX 안으로 들어오면
 	# 조준 점선이 따라온다(벽 뒤에서도 눈이 나를 보고 있다. 찢으면 곧 쏜다는 예고).
 	if state == State.FLEE:
-		ci.draw_line(Vector2(-30.0, 30.0), Vector2(30.0, 30.0), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.60), 2.0)
+		ci.draw_line(Vector2(-34.0, 46.0), Vector2(34.0, 46.0), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.60), 2.0)
 		var p := _find_player()
 		if p != null and global_position.distance_to(p.global_position) <= CH2_AIM_SHOW_DX:
 			var to: Vector2 = to_local(p.global_position + Vector2(0.0, -28.0))
@@ -782,10 +702,9 @@ func _draw_light(ci: Node2D) -> void:
 		var rk: float = _ring_t / NEAR_RING_SHOW
 		Fx.band(ci, Vector2.ZERO, NEAR_RING_R, NEAR_RING_R * 0.55, Color(PALE.r, PALE.g, PALE.b, 0.50 * (1.0 - rk)))
 		ci.draw_arc(Vector2.ZERO, NEAR_RING_R, 0.0, TAU, 56, Color(1.0, 0.92, 1.0, 0.90 * (1.0 - rk)), 3.0, true)
-	# 피격: 확장 고리와 짧은 번짐.
+	# 피격: 확장 고리.
 	if _hit_flash_t > 0.0:
 		var k: float = clampf(1.0 - _hit_flash_t / 0.25, 0.0, 1.0)
-		Fx.shape(ci, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(92.0, 60.0), Color(1.0, 0.90, 1.0, 0.80 * (1.0 - k)))
 		Fx.band(ci, Vector2.ZERO, 40.0 + 30.0 * k, 30.0 + 26.0 * k, Color(1.0, 0.95, 1.0, 0.80 * (1.0 - k)), 40)
 	# 실체화: SOLID에 들어서는 순간 밝은 고리가 퍼진다("지금부터 박힌다").
 	if state == State.SOLID and _state_t < 0.35:

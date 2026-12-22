@@ -124,13 +124,15 @@ func _aim_if_los(sniper: Node, do_fire: bool = false) -> bool:
 	var p: Node2D = _player()
 	if p == null:
 		return false
-	if not bool(sniper.call("_has_line_of_sight", p)):
+	var brain: SniperBehavior = (sniper as Enemy).behavior as SniperBehavior
+	if not brain._has_line_of_sight(p):
 		return false
-	sniper.set("aim_los_clear", true)
-	sniper.call("_start_aim")
-	sniper.call("_update_aim")
+	brain.aim_los_clear = true
+	brain._start_aim()
+	# 인자(표적, 임박도)가 빠져 있어 여기서 멈춘다. 행동 객체로 나누기 전부터 그랬고, 고치지 않고 옮기기만 했다(2026-12-22).
+	brain.call("_update_aim")
 	if do_fire:
-		sniper.call("_fire_at_player")
+		brain._fire()
 	sniper.set_physics_process(false)
 	return true
 

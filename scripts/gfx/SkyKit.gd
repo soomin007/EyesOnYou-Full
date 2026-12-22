@@ -28,8 +28,8 @@ static func clouds(p: MeshPainter, r: Rect2, n: int, body: Color, under: Color, 
 		for k in 4:
 			var ox: float = rng.randf_range(-0.5, 0.5) * w
 			var rw: float = w * rng.randf_range(0.35, 0.7)
-			p.glow(Vector2(cx + ox, cy + rng.randf_range(-8.0, 8.0)), rw, rw * 0.12, Color(body.r, body.g, body.b, body.a), 1.3, 22, 4)
-			p.glow(Vector2(cx + ox, cy + rw * 0.05), rw * 0.9, rw * 0.05, Color(under.r, under.g, under.b, under.a), 1.4, 20, 3)
+			p.glow(Vector2(cx + ox, cy + rng.randf_range(-8.0, 8.0)), rw, rw * 0.12, Color(body.r, body.g, body.b, body.a), 1.3)
+			p.glow(Vector2(cx + ox, cy + rw * 0.05), rw * 0.9, rw * 0.05, Color(under.r, under.g, under.b, under.a), 1.4)
 
 # 먼 도시 한 줄. 폭과 높이, 지붕 모양을 섞고 건물끼리 겹쳐 세운다(간격이 일정하면 막대그래프로 보인다).
 static func city(p: MeshPainter, x0: float, x1: float, base_y: float, h0: float, h1: float, col: Color, win: Color, rng: RandomNumberGenerator, lit: float = 0.22, px: float = 1.0) -> void:
@@ -93,7 +93,7 @@ static func silo(p: MeshPainter, at: Vector2, s: float, col: Color, lamp: Color,
 		var sh: float = e[2]
 		BackdropProps.tube_v(p, sx, -sh, sh, sr, col.darkened(0.08))
 		p.rect(sx - sr - 2.0, -sh, sr * 2.0 + 4.0, 6.0, col.lightened(0.10))
-		BackdropProps.beacon(p, sx, -sh, Color(1.0, 0.30, 0.22), col, 0.8, rng.randf())
+		BackdropProps.beacon(p, sx, -sh, BackdropProps.WARN, col, 0.45, rng.randf())
 	# 저장고 몸통
 	var r: float = 128.0
 	var h: float = 360.0
@@ -112,7 +112,7 @@ static func silo(p: MeshPainter, at: Vector2, s: float, col: Color, lamp: Color,
 			p.rect(-r - 6.0 + k * (r * 2.0 + 11.0) / 8.0, ry - 17.0, 1.4, 15.0, col.lightened(0.02))
 	for k in 5:
 		p.rect(rng.randf_range(-r * 0.8, r * 0.7), -h * rng.randf_range(0.1, 0.9), 7.0, 3.0, Color(lamp.r, lamp.g, lamp.b, 0.75))
-	BackdropProps.beacon(p, 0.0, -h - 57.0, Color(1.0, 0.30, 0.22), col, 1.1, 0.0)
+	BackdropProps.beacon(p, 0.0, -h - 57.0, BackdropProps.WARN, col, 0.6, 0.0)
 	BackdropProps.truss_h(p, 128.0, -252.0, 120.0, 20.0, 24.0, 4.0, col.darkened(0.05))
 	BackdropProps.truss_h(p, -246.0, -196.0, 120.0, 20.0, 24.0, 4.0, col.darkened(0.05))
 	p.pop()

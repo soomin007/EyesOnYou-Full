@@ -51,7 +51,7 @@ func _process(_delta: float) -> void:
 	if global_position.distance_to(p.global_position) < REVEAL_RANGE + extra:
 		reveal()
 
-# 진짜 가시 노출 · 근접(위) 또는 밟는 순간(Stage._on_spike_touched)에 호출.
+# 진짜 가시 노출 · 근접(위) 또는 밟는 순간(StageTerrain._on_spike_touched)에 호출.
 func reveal() -> void:
 	if _revealed:
 		return
@@ -68,7 +68,7 @@ func reveal() -> void:
 		_tell.queue_free()
 		_tell = null
 
-# ─── 바닥 위 붉은 지직거림 tell · Enemy._GlitchTell을 가로 밴드(바닥)로 변형 ───
+# ─── 바닥 위 붉은 지직거림 tell · EnemyGlitchTell을 가로 밴드(바닥)로 변형 ───
 # "이 바닥은 뭔가 이상하다"가 멀리서도 읽히게. 거리·신뢰로 강도. 위장이 풀리기 전까지 항상 켜짐.
 class _FloorGlitch extends Node2D:
 	var owner_ref: Node = null
