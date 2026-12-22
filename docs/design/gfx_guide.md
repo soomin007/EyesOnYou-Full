@@ -10,12 +10,25 @@
 | `scripts/gfx/RoomCtx.gd` | 방 정보. `c.layer(시차, 공기색, 안개)`로 붓을 만들고 `c.span(시차)`로 화면에 보일 수 있는 범위를 얻는다. `c.rng`는 방마다 고정된 난수다. |
 | `scripts/gfx/MeshPainter.gd` | 붓. 사각형, 그라디언트, 다각형, 선, 전선, 빛, 글씨를 메시 한 장에 모은다. |
 | `scripts/gfx/BackdropProps.gd` | 소품. 배관, 덕트, 트러스, 벽, 문, 창, 등, 상자, 선반, 서버, 탱크, 표지판 등. 두 계열 이상이 쓸 것만 넣는다. |
+| `scripts/gfx/MachineProps.gd` | 큰 설비와 탈것. 환풍기, 펌프, 변압기, 배전반, 조작대, 화면 벽, 뒤쪽 통로, 계단, 크레인, 투광등, 카메라, 철탑, 접시 안테나, 차 등. |
 | `scripts/gfx/TerrainSkin.gd` | 바닥, 발판, 끝벽. 밟는 윗면의 밝은 선은 여기서만 그린다. |
 | `scripts/gfx/SkyKit.gd` | 바깥 맵의 하늘, 구름, 먼 도시, SILO-7 단지. |
 | `scripts/gfx/StageProps.gd` | 플레이에 쓰는 물건(출구 문). 출구 문은 자동으로 그려지니 방 그림에서 또 그리지 않는다. |
 | `scripts/gfx/rooms/*.gd` | 계열별 방 그림. `build(c)`가 방을 알아보면 그리고 `true`를 돌려준다. |
 
 본보기는 `rooms/Outskirts.gd`의 `back_alley`(가로), `rooftops`(세로), `rooms/Servers.gd`의 `main_hall`(실내)이다. 새 방을 그리기 전에 이 셋을 먼저 읽는다.
+
+## 있는 소품 보기
+
+`python tools/hidden_desktop.py --env SHEET_OUT=<폴더> -- --path . --audio-driver Dummy --windowed --resolution 1280x720 tools/gfx_sheet.tscn`을 돌리면 이름이 적힌 목록 그림 다섯 장(props_0~4.png)이 나온다. 새 소품을 만들기 전에 먼저 본다.
+
+셰이더가 움직여 주는 것이 있다. 노드나 트윈 없이 방이 살아 보이게 할 때 쓴다.
+
+- 빛: `begin_light(종류, 위상)`. STEADY 늘 켜짐, PULSE 느린 맥동, LED 표시등, FAULTY 낡은 형광등, ROTATE 도는 경광등, SPARK 합선 불꽃.
+- `fan(자리, 반지름, 색, 초당 바퀴 수)`: 도는 날개. `MachineProps.big_fan`이 틀까지 그려 준다.
+- `wisp(자리, 가로, 세로, 색, 위상)`: 피어오르는 김과 연기, 바닥 안개. `begin_light` 안에서 쓰면 빛을 받은 김이 된다.
+
+`glow`, `glint`, `disc`, `oval`은 사각형 하나라 크기와 상관없이 가볍다. 다만 겹쳐 칠하는 면적은 크기만큼 든다.
 
 ## 층 순서
 
@@ -36,7 +49,7 @@
 3. 레이아웃의 다른 장치(셔터, 컨베이어, 증기구, 대피 칸, 부서지는 엄폐물 등)는 Stage가 그린다. 배경이 그 자리에 비슷한 물건을 그려 헷갈리게 하지 않는다. 장치 좌표를 읽어 주변을 맞춰 그리는 것은 좋다.
 4. 전역 난수(`randf`, `randi`, `shuffle`)를 쓰지 않는다. `c.rng`만 쓴다. 봇 플레이 재현이 깨진다.
 5. 같은 간격의 세로줄을 만들지 않는다. 기둥, 판 이음매, 창살 묶음은 폭과 간격을 섞는다.
-6. 등(빛)은 물건이 있는 자리에서 나온다. 빛줄기만 떠 있지 않게 한다. 깜빡임은 `begin_light(MeshPainter.PULSE 또는 LED 또는 FAULTY, 위상)`만 쓴다. 노드와 트윈을 만들지 않는다.
+6. 등(빛)은 물건이 있는 자리에서 나온다. 빛줄기만 떠 있지 않게 한다. 노드와 트윈을 만들지 않는다. 방 그림은 메시로만 저장되어 다시 시도할 때 그대로 붙으므로, 직접 만든 노드는 두 번째부터 사라진다.
 7. 신호색(시안 표식, 라이벌 보라, 위험 빨강과 주황, 탄 노랑, 대시 하늘색, 경험치 초록)을 배경의 큰 면적에 쓰지 않는다.
 8. 화면 속 글씨는 예전 배경에 있던 문구를 그대로 옮긴다. 가운데 점은 줄을 나눠 없앤다. 새 한국어 문장을 지어내지 않는다. 숫자와 기호(구역 번호)는 괜찮다.
 9. 인물이 움직이는 띠(바닥에서 위로 150, 발판 위 100)는 가장 차분하게 둔다. 작은 무늬를 몰아넣지 않는다.
@@ -44,7 +57,7 @@
 
 ## 예산과 확인
 
-- 만드는 시간 60 ms(데스크톱, `ART_TIME=1`), 삼각형 8만 개, 겹쳐 칠한 면적 7배 이하. 작은 불빛이 많으면 `glow` 대신 `glint`를 쓴다. 화면 전체를 덮는 반투명 층은 세 장까지만.
+- 만드는 시간 35 ms(데스크톱, `tools/art_time.tscn`), 정점 7만 개, 겹쳐 칠한 면적 7배 이하. 휴대폰은 대여섯 배 느리므로 방을 옮길 때 멈칫하는 시간이 된다. 화면 전체를 덮는 반투명 층은 세 장까지만.
 - 창이 뜨는 실행은 반드시 `tools/hidden_desktop.py`나 `tools/map_shots.py`로만 한다. 직접 띄우면 사용자 화면 위에 창이 뜬다.
 
 ```
@@ -52,4 +65,5 @@ python tools/hidden_desktop.py --timeout 100 -- --headless --path . --import
 python tools/map_shots.py run <폴더> --only route_back_alley,route_server_hall:1 --shards 2 --no-hud
 python tools/map_shots.py run <폴더> --only route_server_hall:1 --shards 1 --act 4        # 라이벌 색조
 python tools/map_shots.py perf <파일.json> --only route_back_alley --shards 1
+python tools/hidden_desktop.py --timeout 60 --env SHOT_ONLY=route_back_alley -- --headless --path . --audio-driver Dummy tools/art_time.tscn
 ```

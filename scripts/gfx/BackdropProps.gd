@@ -73,7 +73,7 @@ static func valve(p: MeshPainter, x: float, y: float, r: float, col: Color) -> v
 	for k in 3:
 		var d: Vector2 = Vector2.from_angle(PI * float(k) / 3.0 + 0.3) * r * 0.8
 		p.line(Vector2(x, y - r * 2.0) - d, Vector2(x, y - r * 2.0) + d, r * 0.16, col)
-	p.disc(Vector2(x, y - r * 2.0), r * 0.2, col.lightened(0.3), 10)
+	p.disc(Vector2(x, y - r * 2.0), r * 0.2, col.lightened(0.3))
 
 # 네모난 환기 덕트
 static func duct_h(p: MeshPainter, x: float, y: float, w: float, h: float, col: Color, seam: float = 96.0) -> void:
@@ -109,7 +109,7 @@ static func beam_v(p: MeshPainter, x: float, y: float, w: float, h: float, col: 
 	p.rect_h(x + w * 0.78, y, w * 0.22, h, col.lightened(0.04), col.darkened(0.35))
 	p.rect_v(x - w * 0.22, y + h - 10.0, w * 1.44, 10.0, col.lightened(0.08), col.darkened(0.4))
 	for k in 2:
-		p.disc(Vector2(x - w * 0.06 + k * w * 1.12, y + h - 13.0), 2.2, col.lightened(0.22), 8)
+		p.disc(Vector2(x - w * 0.06 + k * w * 1.12, y + h - 13.0), 2.2, col.lightened(0.22))
 
 static func beam_h(p: MeshPainter, x: float, y: float, w: float, h: float, col: Color) -> void:
 	p.rect_v(x, y, w, h * 0.24, col.lightened(0.22), col)
@@ -192,7 +192,7 @@ static func panel_wall(p: MeshPainter, x: float, y: float, w: float, h: float, c
 				if x1 - x0 > 60.0:
 					for q in [Vector2(x0 + 7.0, ry + 8.0), Vector2(x1 - 8.0, ry + 8.0), Vector2(x0 + 7.0, ry + rh - 8.0), Vector2(x1 - 8.0, ry + rh - 8.0)]:
 						var bp: Vector2 = q
-						p.disc(bp, 1.5, _a(col.lightened(0.28), 0.6), 6, 0.6)
+						p.disc(bp, 1.5, _a(col.lightened(0.28), 0.6))
 			px += pw
 		p.rect(x, ry + rh - 1.0, w, 2.0, Color(0, 0, 0, 0.46))
 		ry += rh
@@ -219,7 +219,7 @@ static func concrete_wall(p: MeshPainter, x: float, y: float, w: float, h: float
 						for v in [0.28, 0.76]:
 							var q: Vector2 = Vector2(lerpf(cx, cx + cw, u), cy + hh * v)
 							if q.x > x0 + 4.0 and q.x < x1 - 4.0:
-								p.disc(q, 2.6, Color(0, 0, 0, 0.42), 8, 0.8)
+								p.disc(q, 2.6, Color(0, 0, 0, 0.42))
 								p.rect(q.x - 1.5, q.y + 2.0, 3.0, rng.randf_range(4.0, 26.0), Color(0, 0, 0, 0.10))
 			cx += cw
 		p.rect(x, cy + hh - 1.0, w, 1.5, Color(0, 0, 0, 0.34))
@@ -459,17 +459,59 @@ static func server_rack(p: MeshPainter, x: float, base_y: float, w: float, h: fl
 	p.rect(x + w - 1.5, y, 1.5, h, Color(0, 0, 0, 0.5))
 
 static func monitor(p: MeshPainter, x: float, y: float, w: float, h: float, screen: Color, frame: Color, rng: RandomNumberGenerator, power: float = 1.0) -> void:
-	_with_grain(p, 0.0, func() -> void:
-		p.rect(x - 3.0, y - 3.0, w + 6.0, h + 6.0, frame.darkened(0.3))
-		p.rect(x - 3.0, y - 3.0, w + 6.0, 1.0, frame.lightened(0.3))
-		p.rect_v(x, y, w, h, screen.darkened(0.55), screen.darkened(0.72))
-		p.begin_light()
-		var ly: float = y + h * 0.16
-		while ly < y + h * 0.88:
-			p.rect(x + w * 0.10, ly, w * rng.randf_range(0.2, 0.75), 1.5, _a(screen, 0.55 * power))
-			ly += 5.0
-		p.glow(Vector2(x + w * 0.5, y + h * 0.5), w * 0.95, h * 0.95, _a(screen, 0.16 * power))
-		p.end_light())
+	var keep: float = p.grain
+	p.grain = 0.0
+	p.rect(x - 3.0, y - 3.0, w + 6.0, h + 6.0, frame.darkened(0.3))
+	p.rect(x - 3.0, y - 3.0, w + 6.0, 1.0, frame.lightened(0.3))
+	p.rect_v(x, y, w, h, screen.darkened(0.66), screen.darkened(0.82))
+	p.begin_light()
+	var m: float = minf(w, h) * 0.12
+	var ix: float = x + m
+	var iy: float = y + m
+	var iw: float = w - m * 2.0
+	var ih: float = h - m * 2.0
+	match rng.randi_range(0, 4):
+		0:   # 기록이 흐르는 화면
+			var ly: float = iy
+			while ly < iy + ih - 2.0:
+				p.rect(ix + (iw * 0.08 if rng.randf() < 0.4 else 0.0), ly, iw * rng.randf_range(0.15, 0.80), 1.5, _a(screen, rng.randf_range(0.25, 0.60) * power))
+				ly += 5.0
+		1:   # 막대 그래프
+			var n: int = maxi(5, int(iw / 9.0))
+			for k in n:
+				var bh: float = ih * rng.randf_range(0.12, 0.92)
+				p.rect(ix + iw * k / n, iy + ih - bh, iw / n * 0.62, bh, _a(screen, 0.42 * power))
+			p.rect(ix, iy + ih, iw, 1.0, _a(screen, 0.7 * power))
+		2:   # 파형 두 줄
+			for row in 2:
+				var pts: PackedVector2Array = PackedVector2Array()
+				var n2: int = maxi(8, int(iw / 7.0))
+				for k in n2 + 1:
+					var spike: float = rng.randf_range(-1.0, 1.0) * (0.42 if rng.randf() < 0.22 else 0.08)
+					pts.append(Vector2(ix + iw * k / n2, iy + ih * (0.28 + 0.46 * row + spike * 0.5)))
+				p.path(pts, 1.5, _a(screen, (0.75 - 0.35 * row) * power))
+		3:   # 시설 평면도
+			var cx: float = ix
+			while cx < ix + iw - 8.0:
+				var rw: float = rng.randf_range(0.14, 0.30) * iw
+				var rh: float = rng.randf_range(0.30, 0.85) * ih
+				rw = minf(rw, ix + iw - cx)
+				for e in [[cx, iy + ih - rh, rw, 1.2], [cx, iy + ih - rh, 1.2, rh], [cx + rw - 1.2, iy + ih - rh, 1.2, rh], [cx, iy + ih - 1.2, rw, 1.2]]:
+					p.rect(float(e[0]), float(e[1]), float(e[2]), float(e[3]), _a(screen, 0.55 * power))
+				if rng.randf() < 0.45:
+					p.rect(cx + 2.0, iy + ih - rh + 2.0, rw - 4.0, rh - 4.0, _a(screen, 0.16 * power))
+				cx += rw
+			p.rect(ix + iw * rng.randf_range(0.2, 0.8), iy + ih * 0.7, 3.0, 3.0, Color(1.0, 0.72, 0.34, 0.9 * power))
+		_:   # 감시 카메라 화면. 복도가 어둡게 비친다.
+			var g: Color = screen.lerp(Color(0.6, 0.66, 0.68), 0.6)
+			p.rect_v(x, y, w, h, _a(g, 0.05 * power), _a(g, 0.20 * power))
+			var v: Vector2 = Vector2(x + w * rng.randf_range(0.35, 0.65), y + h * 0.42)
+			for corner in [Vector2(x, y), Vector2(x + w, y), Vector2(x, y + h), Vector2(x + w, y + h)]:
+				p.line(corner, v, 1.2, _a(g, 0.34 * power), _a(g, 0.05 * power))
+			p.rect(v.x - w * 0.06, v.y - h * 0.09, w * 0.12, h * 0.18, _a(g, 0.42 * power))
+	p.glow(Vector2(x + w * 0.5, y + h * 0.5), w * 0.95, h * 0.95, _a(screen, 0.15 * power))
+	p.end_light()
+	p.grain = keep
 
 # 세로 탱크
 static func tank(p: MeshPainter, x: float, base_y: float, w: float, h: float, col: Color) -> void:
@@ -486,25 +528,33 @@ static func tank(p: MeshPainter, x: float, base_y: float, w: float, h: float, co
 
 # 부서진 콘크리트 더미
 static func rubble(p: MeshPainter, x: float, base_y: float, w: float, h: float, col: Color, rng: RandomNumberGenerator, rebar: bool = true) -> void:
-	var n: int = maxi(5, int(w / 16.0))
+	# 더미의 등고선. 가운데가 높고 양끝으로 흩어진다.
+	var peak: float = rng.randf_range(0.36, 0.64)
+	var mound: PackedVector2Array = PackedVector2Array([Vector2(x, base_y)])
+	for k in 9:
+		var t: float = float(k + 1) / 10.0
+		var d: float = (t / peak) if t < peak else ((1.0 - t) / (1.0 - peak))
+		mound.append(Vector2(x + w * t, base_y - h * pow(d, 1.25) * rng.randf_range(0.74, 0.94)))
+	mound.append(Vector2(x + w, base_y))
+	if rebar:
+		for k in maxi(2, int(w / 70.0)):
+			var at: Vector2 = mound[rng.randi_range(3, 7)]
+			var tip: Vector2 = at + Vector2(rng.randf_range(-26.0, 26.0), -rng.randf_range(16.0, 40.0))
+			p.path(PackedVector2Array([at + Vector2(0.0, 12.0), at.lerp(tip, 0.55) + Vector2(4.0, 0.0), tip]), 1.8, Color(0.24, 0.15, 0.11))
+	p.poly_v(mound, base_y - h, col.darkened(0.30), base_y, col.darkened(0.66), 1.0)
+	var n: int = maxi(7, int(w / 11.0))
 	for k in n:
-		var t: float = rng.randf()
-		var cx: float = x + w * t
-		var top: float = h * (1.0 - pow(absf(t * 2.0 - 1.0), 1.6))
-		var s: float = rng.randf_range(9.0, 24.0)
-		var cy: float = base_y - rng.randf_range(0.0, maxf(2.0, top - s * 0.4))
+		var t: float = (float(k) + rng.randf()) / float(n)
+		var d: float = (t / peak) if t < peak else ((1.0 - t) / (1.0 - peak))
+		var s: float = rng.randf_range(8.0, 22.0)
+		var c0: Vector2 = Vector2(x + w * t, base_y - maxf(s * 0.3, h * pow(d, 1.25) * rng.randf_range(0.15, 0.92)))
 		var pts: PackedVector2Array = PackedVector2Array()
 		var m: int = rng.randi_range(5, 7)
 		var a0: float = rng.randf_range(0.0, TAU)
 		for j in m:
-			pts.append(Vector2(cx, cy) + Vector2.from_angle(a0 + TAU * float(j) / float(m)) * s * rng.randf_range(0.65, 1.0) * Vector2(1.0, 0.72))
+			pts.append(c0 + Vector2.from_angle(a0 + TAU * float(j) / float(m)) * s * rng.randf_range(0.65, 1.0) * Vector2(1.0, 0.72))
 		var c: Color = col.darkened(rng.randf_range(0.0, 0.25))
-		p.poly_v(pts, cy - s * 0.6, c.lightened(0.16), cy + s * 0.6, c.darkened(0.42), 0.8)
-	if rebar:
-		for k in maxi(1, int(w / 60.0)):
-			var rx: float = x + w * rng.randf_range(0.2, 0.8)
-			var tip: Vector2 = Vector2(rx + rng.randf_range(-20.0, 20.0), base_y - h - rng.randf_range(4.0, 24.0))
-			p.path(PackedVector2Array([Vector2(rx, base_y - h * 0.4), Vector2(rx, base_y - h * 0.4).lerp(tip, 0.6) + Vector2(3.0, 0.0), tip]), 1.8, Color(0.24, 0.15, 0.11))
+		p.poly_v(pts, c0.y - s * 0.6, c.lightened(0.16), c0.y + s * 0.6, c.darkened(0.42), 0.8)
 
 # 사선 경고 띠
 static func hazard_band(p: MeshPainter, x: float, y: float, w: float, h: float, a: Color, b: Color, step: float = 14.0) -> void:
@@ -551,7 +601,7 @@ static func sign_plate(p: MeshPainter, x: float, y: float, w: float, h: float, p
 	for e in [[x, y, w, 2.0], [x, y + h - 2.0, w, 2.0], [x, y, 2.0, h], [x + w - 2.0, y, 2.0, h]]:
 		p.rect(float(e[0]), float(e[1]), float(e[2]), float(e[3]), plate.lightened(0.20))
 	for q in [Vector2(x + 7.0, y + 7.0), Vector2(x + w - 7.0, y + 7.0), Vector2(x + 7.0, y + h - 7.0), Vector2(x + w - 7.0, y + h - 7.0)]:
-		p.disc(q, 1.8, plate.darkened(0.55), 8, 0.6)
+		p.disc(q, 1.8, plate.darkened(0.55))
 	var ty: float = y + 9.0
 	for e in lines:
 		var row: Array = e

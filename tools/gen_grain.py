@@ -1,6 +1,9 @@
-"""배경 표면 질감(이어 붙여도 이음새가 없는 256x256 한 장)을 만든다. 채널마다 다른 결이다.
-R = 콘크리트(얼룩과 잔 알갱이), G = 솔질한 금속(가로 결), B = 흘러내린 때(세로 줄)."""
+"""배경 셰이더가 쓰는 무늬 두 장을 만든다. 둘 다 이어 붙여도 이음새가 없다.
+grain.png(256x256) R = 콘크리트(얼룩과 잔 알갱이), G = 솔질한 금속(가로 결), B = 흘러내린 때(세로 줄).
+cloud.png(128x128) 뭉게뭉게한 구름 무늬. 김과 연기에 쓴다.
+실행: python tools/gen_grain.py assets/fx"""
 import sys
+from pathlib import Path
 import numpy as np
 from PIL import Image
 
@@ -33,4 +36,12 @@ def enc(a: np.ndarray) -> np.ndarray:
     return np.clip(np.rint(127.5 + a * 42.0), 0, 255).astype(np.uint8)
 
 
-Image.fromarray(np.dstack([enc(concrete), enc(brushed), enc(grime)])).save(sys.argv[1], optimize=True)
+out = Path(sys.argv[1])
+Image.fromarray(np.dstack([enc(concrete), enc(brushed), enc(grime)])).save(out / "grain.png", optimize=True)
+
+N = 128
+fx = np.fft.fftfreq(N)[None, :] * N
+fy = np.fft.fftfreq(N)[:, None] * N
+r = np.sqrt(fx**2 + fy**2)
+cloud = field(1.0 / (1.0 + (r / 2.2) ** 2.1) * np.exp(-((r / 30.0) ** 2)))
+Image.fromarray(enc(cloud), "L").save(out / "cloud.png", optimize=True)

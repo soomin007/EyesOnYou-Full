@@ -36,7 +36,7 @@ static func back_alley(c: RoomCtx) -> void:
 	var sr: Rect2 = c.span(1.0, 40.0)
 	SkyKit.stars(sky, Rect2(sr.position, Vector2(sr.size.x, sr.size.y * 0.5)), 70, Color(0.80, 0.90, 1.0), rng)
 	sky.begin_light()
-	sky.glow(Vector2(sr.position.x + sr.size.x * 0.30, gy - 60.0), 760.0, 210.0, Color(0.46, 0.30, 0.16, 0.42), 1.5, 36, 8)
+	sky.glow(Vector2(sr.position.x + sr.size.x * 0.30, gy - 60.0), 760.0, 210.0, Color(0.46, 0.30, 0.16, 0.42), 1.5)
 	sky.end_light()
 	SkyKit.clouds(sky, Rect2(sr.position.x, 130.0, sr.size.x, 190.0), 9, Color(0.050, 0.078, 0.112, 0.55), Color(0.24, 0.20, 0.17, 0.16), rng)
 	sky.depth = 0.90
@@ -209,12 +209,12 @@ static func rooftops(c: RoomCtx) -> void:
 	SkyKit.stars(sky, Rect2(sr.position, Vector2(sr.size.x, sr.size.y * 0.62)), 130, Color(0.80, 0.90, 1.0), rng)
 	# 구름 뒤의 달. 오른쪽 위 빈 하늘에 둔다.
 	var moon: Vector2 = Vector2(sr.position.x + sr.size.x * 0.80, sr.position.y + sr.size.y * 0.24)
-	sky.disc(moon, 25.0, Color(0.74, 0.82, 0.90), 40, 1.5)
-	sky.disc(moon + Vector2(-7.0, -4.0), 5.0, Color(0.62, 0.71, 0.80), 20, 2.0)
-	sky.disc(moon + Vector2(8.0, 7.0), 7.0, Color(0.64, 0.73, 0.82), 20, 2.0)
+	sky.disc(moon, 25.0, Color(0.74, 0.82, 0.90))
+	sky.disc(moon + Vector2(-7.0, -4.0), 5.0, Color(0.62, 0.71, 0.80))
+	sky.disc(moon + Vector2(8.0, 7.0), 7.0, Color(0.64, 0.73, 0.82))
 	sky.begin_light()
-	sky.glow(moon, 190.0, 150.0, Color(0.42, 0.56, 0.74, 0.30), 1.8, 36, 8)
-	sky.glow(Vector2(sr.position.x + sr.size.x * 0.34, c.anchor.y + 220.0), 820.0, 230.0, Color(0.50, 0.33, 0.18, 0.40), 1.5, 36, 8)
+	sky.glow(moon, 190.0, 150.0, Color(0.42, 0.56, 0.74, 0.30), 1.8)
+	sky.glow(Vector2(sr.position.x + sr.size.x * 0.34, c.anchor.y + 220.0), 820.0, 230.0, Color(0.50, 0.33, 0.18, 0.40), 1.5)
 	sky.end_light()
 	SkyKit.clouds(sky, Rect2(sr.position.x, sr.position.y + 90.0, sr.size.x, 260.0), 11, Color(0.070, 0.106, 0.156, 0.50), Color(0.30, 0.34, 0.42, 0.14), rng)
 	# 도시와 단지. 오를수록 아래로 내려가 높이가 느껴진다.

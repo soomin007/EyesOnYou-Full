@@ -22,8 +22,8 @@ static func exit_door(host: Node2D, bottom: float) -> void:
 	# 열린 문짝이 안쪽 왼편에 비스듬히 보인다
 	p.quad(Vector2(-30.0, top), Vector2(-17.0, top + 9.0), Vector2(-17.0, bottom - 5.0), Vector2(-30.0, bottom), Color(0.17, 0.18, 0.19), Color(0.30, 0.27, 0.20), Color(0.38, 0.33, 0.22), Color(0.20, 0.20, 0.19))
 	p.begin_light(MeshPainter.PULSE, 0.0)
-	p.glow(Vector2(4.0, bottom - 62.0), 118.0, 128.0, Color(1.0, 0.74, 0.34, 0.30), 1.6, 32, 7)
-	p.glow(Vector2(0.0, bottom + 3.0), 170.0, 20.0, Color(1.0, 0.80, 0.42, 0.55), 1.4, 32, 6)
+	p.glow(Vector2(4.0, bottom - 62.0), 118.0, 128.0, Color(1.0, 0.74, 0.34, 0.30), 1.6)
+	p.glow(Vector2(0.0, bottom + 3.0), 170.0, 20.0, Color(1.0, 0.80, 0.42, 0.55), 1.4)
 	p.end_light()
 	# 표지. 화살표는 글자가 아니라 도형으로 그린다.
 	var sy: float = top - 44.0
@@ -33,6 +33,6 @@ static func exit_door(host: Node2D, bottom: float) -> void:
 	p.text(Vector2(-27.0, sy + 3.6), "출구", 14.5, Color(0.14, 0.10, 0.04), 0.0, 0.0, 0.45)
 	p.poly(PackedVector2Array([Vector2(12.0, sy + 9.0), Vector2(27.0, sy + 9.0), Vector2(19.5, sy + 18.5)]), Color(0.14, 0.10, 0.04), 0.7)
 	p.begin_light(MeshPainter.PULSE, 0.0)
-	p.glow(Vector2(0.0, sy + 13.0), 92.0, 46.0, Color(1.0, 0.76, 0.36, 0.34), 1.7, 28, 6)
+	p.glow(Vector2(0.0, sy + 13.0), 92.0, 46.0, Color(1.0, 0.76, 0.36, 0.34), 1.7)
 	p.end_light()
 	p.commit(host, 0, "ExitDoor")

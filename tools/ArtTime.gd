@@ -1,0 +1,50 @@
+extends Node
+
+# 새 배경을 만드는 데 걸리는 시간을 방마다 잰다(창 없이 돈다). 휴대폰은 데스크톱보다 대여섯 배 느리므로 이 값이 곧 방을 옮길 때 멈칫하는 시간이다.
+# 실행: python tools/hidden_desktop.py --env SHOT_ONLY=route_back_alley -- --headless --path . tools/art_time.tscn
+# 같은 방을 세 번 만들어 가운데 값을 적는다. 처음 한 번은 글꼴과 질감을 읽는 시간이 섞인다.
+
+func _ready() -> void:
+	GameState.persist_blocked = true
+	var only: PackedStringArray = PackedStringArray()
+	if OS.get_environment("SHOT_ONLY") != "":
+		only = OS.get_environment("SHOT_ONLY").split(",")
+	var rows: Array = []
+	for r in RouteData.ALL_ROUTES:
+		var rid: String = str((r as Dictionary).get("id", ""))
+		for seg in MapData.segment_count(rid):
+			if only.size() > 0 and not only.has(rid) and not only.has("%s:%d" % [rid, seg]):
+				continue
+			GameState.current_route_id = rid
+			GameState.current_segment = seg
+			var layout: Dictionary = MapData.get_layout(rid)
+			if layout.is_empty():
+				continue
+			var world: Vector2 = layout.get("world_size", Vector2(3000.0, 720.0))
+			var times: Array[float] = []
+			var verts: int = 0
+			var ok: bool = false
+			for k in 4:
+				var host := Node2D.new()
+				add_child(host)
+				RoomArt.forget()
+				var t0: int = Time.get_ticks_usec()
+				ok = RoomArt.build(host, layout, world, float(layout.get("ground_y", 600.0)), str(layout.get("camera_mode", "HORIZONTAL")))
+				times.append(float(Time.get_ticks_usec() - t0) / 1000.0)
+				verts = 0
+				for ch in host.get_children():
+					if ch is MeshInstance2D:
+						var arr: Array = (ch as MeshInstance2D).mesh.surface_get_arrays(0)
+						verts += (arr[Mesh.ARRAY_VERTEX] as PackedVector2Array).size()
+				host.free()
+				if not ok:
+					break
+			if ok:
+				times.remove_at(0)
+				times.sort()
+				rows.append([times[times.size() / 2], rid, seg, verts])
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
+	for row in rows:
+		print("[ART] %6.1f ms  %7d verts  %s s%d" % [row[0], row[3], row[1], row[2]])
+	print("[ART] DONE rooms=", rows.size())
+	get_tree().quit()

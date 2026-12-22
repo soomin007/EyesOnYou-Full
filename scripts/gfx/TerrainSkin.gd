@@ -111,7 +111,7 @@ func street(p: MeshPainter, x0: float, x1: float, gy: float, rng: RandomNumberGe
 	# 젖은 자국. 가로로 긴 옅은 얼룩만 쓴다.
 	for k in int(w / 150.0):
 		var px: float = rng.randf_range(x0, x1)
-		p.glow(Vector2(px, gy + rng.randf_range(60.0, 150.0)), rng.randf_range(60.0, 170.0), rng.randf_range(4.0, 10.0), Color(tint.r * 0.5, tint.g * 0.55, tint.b * 0.6, 0.16 * wet), 1.3, 18, 3)
+		p.glow(Vector2(px, gy + rng.randf_range(60.0, 150.0)), rng.randf_range(60.0, 170.0), rng.randf_range(4.0, 10.0), Color(tint.r * 0.5, tint.g * 0.55, tint.b * 0.6, 0.16 * wet), 1.3)
 	lip(p, x0, gy, w)
 
 # 실내 바닥. 밟는 면 아래로 바닥판 두께, 설비가 지나가는 틈, 콘크리트 기초가 잘린 면처럼 보인다.

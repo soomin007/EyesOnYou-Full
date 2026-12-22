@@ -17,6 +17,7 @@ extends RefCounted
 
 const SHADER_PATH: String = "res://assets/shaders/backdrop.gdshader"
 const GRAIN_PATH: String = "res://assets/fx/grain.png"
+const CLOUD_PATH: String = "res://assets/fx/cloud.png"
 const FONT_PATH: String = "res://assets/fonts/Pretendard-Regular.otf"
 const GRAIN_CONCRETE: float = 0.0
 const GRAIN_METAL: float = 1.0
@@ -26,6 +27,12 @@ const STEADY: int = 1
 const PULSE: int = 2            # 경고등처럼 천천히 밝아졌다 어두워짐
 const LED: int = 3              # 장비 표시등. 몇 픽셀짜리에만 쓴다
 const FAULTY: int = 4           # 가끔 어두워지는 낡은 형광등
+const ROTATE: int = 5           # 도는 경광등. 2.4초에 한 번 밝게 지나간다
+const SPARK: int = 6            # 합선 불꽃. 몇 초에 한 번 짧게 튄다. 작은 자리에만 쓴다
+const SHAPE_STEP: float = 8.0   # 모양 번호의 단위. 재질 값에 모양 번호 x 8 을 더해 셰이더에 알린다
+const SHAPE_DISC: float = 32.0  # 1~31 은 둥근 번짐(사라지는 빠르기 x4), 32 는 원, 33 은 도는 날개, 34 는 피어오르는 김
+const SHAPE_FAN: float = 33.0
+const SHAPE_WISP: float = 34.0
 
 var depth: float = 0.0
 var grain: float = 0.0          # 0 이면 질감 없음. grain_of(종류, 세기) 로 만든다
@@ -82,18 +89,87 @@ func _vtx(p: Vector2, col: Color) -> void:
 
 func quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2, ca: Color, cb: Color, cc: Color, cd: Color) -> void:
 	var n: int = _v.size()
-	_vtx(a, ca)
-	_vtx(b, cb)
-	_vtx(c, cc)
-	_vtx(d, cd)
-	_i.append_array(PackedInt32Array([n, n + 1, n + 2, n, n + 2, n + 3]))
+	var uv: Vector2 = Vector2(depth, grain)
+	if _light > 0.0:
+		uv.y = -_light
+	elif _fog_amt > 0.0:
+		ca = _tone(ca)
+		cb = _tone(cb)
+		cc = _tone(cc)
+		cd = _tone(cd)
+	_v.append(_xf * a)
+	_v.append(_xf * b)
+	_v.append(_xf * c)
+	_v.append(_xf * d)
+	_c.append(ca)
+	_c.append(cb)
+	_c.append(cc)
+	_c.append(cd)
+	_uv.append(uv)
+	_uv.append(uv)
+	_uv.append(uv)
+	_uv.append(uv)
+	_i.append(n)
+	_i.append(n + 1)
+	_i.append(n + 2)
+	_i.append(n)
+	_i.append(n + 2)
+	_i.append(n + 3)
 
+# 한 색 사각형. 가장 많이 불리므로 quad 를 거치지 않고 바로 적는다.
 func rect(x: float, y: float, w: float, h: float, col: Color) -> void:
-	quad(Vector2(x, y), Vector2(x + w, y), Vector2(x + w, y + h), Vector2(x, y + h), col, col, col, col)
+	var n: int = _v.size()
+	var uv: Vector2 = Vector2(depth, grain)
+	if _light > 0.0:
+		uv.y = -_light
+	elif _fog_amt > 0.0:
+		col = _tone(col)
+	_v.append(_xf * Vector2(x, y))
+	_v.append(_xf * Vector2(x + w, y))
+	_v.append(_xf * Vector2(x + w, y + h))
+	_v.append(_xf * Vector2(x, y + h))
+	_c.append(col)
+	_c.append(col)
+	_c.append(col)
+	_c.append(col)
+	_uv.append(uv)
+	_uv.append(uv)
+	_uv.append(uv)
+	_uv.append(uv)
+	_i.append(n)
+	_i.append(n + 1)
+	_i.append(n + 2)
+	_i.append(n)
+	_i.append(n + 2)
+	_i.append(n + 3)
 
 # 위에서 아래로 변하는 사각형
 func rect_v(x: float, y: float, w: float, h: float, top: Color, bottom: Color) -> void:
-	quad(Vector2(x, y), Vector2(x + w, y), Vector2(x + w, y + h), Vector2(x, y + h), top, top, bottom, bottom)
+	var n: int = _v.size()
+	var uv: Vector2 = Vector2(depth, grain)
+	if _light > 0.0:
+		uv.y = -_light
+	elif _fog_amt > 0.0:
+		top = _tone(top)
+		bottom = _tone(bottom)
+	_v.append(_xf * Vector2(x, y))
+	_v.append(_xf * Vector2(x + w, y))
+	_v.append(_xf * Vector2(x + w, y + h))
+	_v.append(_xf * Vector2(x, y + h))
+	_c.append(top)
+	_c.append(top)
+	_c.append(bottom)
+	_c.append(bottom)
+	_uv.append(uv)
+	_uv.append(uv)
+	_uv.append(uv)
+	_uv.append(uv)
+	_i.append(n)
+	_i.append(n + 1)
+	_i.append(n + 2)
+	_i.append(n)
+	_i.append(n + 2)
+	_i.append(n + 3)
 
 # 왼쪽에서 오른쪽으로 변하는 사각형
 func rect_h(x: float, y: float, w: float, h: float, left: Color, right: Color) -> void:
@@ -195,8 +271,52 @@ func cable(a: Vector2, b: Vector2, sag: float, w: float, col: Color, seg: int = 
 
 # ── 원과 빛 ───────────────────────────────────────────────
 
-func disc(at: Vector2, r: float, col: Color, seg: int = 24, feather: float = 1.0) -> void:
-	ring(at, 0.0, r, col, seg, feather)
+# 원. 사각형 하나로 그리고 둥근 가장자리는 셰이더가 다듬는다(어느 크기에서도 각이 지지 않는다).
+func disc(at: Vector2, r: float, col: Color) -> void:
+	_shape(at, r, r, col, SHAPE_DISC)
+
+func oval(at: Vector2, rx: float, ry: float, col: Color) -> void:
+	_shape(at, rx, ry, col, SHAPE_DISC)
+
+# 도는 날개(환풍기). speed 는 초당 바퀴 수로 -2~2. 가운데 축까지 함께 그린다. 틀과 망은 부르는 쪽이 그린다.
+func fan(at: Vector2, r: float, col: Color, speed: float = 0.6) -> void:
+	_shape(at, r, r, col, SHAPE_FAN, clampf(speed * 0.2 + 0.5, 0.02, 0.98))
+
+# 피어오르는 김이나 연기. 자리는 상자의 가운데이고 무늬가 천천히 위로 흐른다. begin_light 안에서 쓰면 빛을 받은 김이 된다.
+func wisp(at: Vector2, rx: float, ry: float, col: Color, phase: float = 0.0) -> void:
+	_shape(at, rx, ry, col, SHAPE_WISP, phase)
+
+# 셰이더가 모양을 다듬는 사각형. 셰이더가 정점 번호로 모서리를 알아내므로 첫 번호를 4의 배수에 맞춘다.
+# extra(0~1)는 모양마다 뜻이 다르다. 날개는 빠르기, 김은 시작 위치.
+func _shape(at: Vector2, rx: float, ry: float, col: Color, shape: float, extra: float = 0.0) -> void:
+	while _v.size() % 4 != 0:
+		_v.append(Vector2.ZERO)
+		_c.append(Color.BLACK)
+		_uv.append(Vector2.ZERO)
+	var n: int = _v.size()
+	var code: float = shape * SHAPE_STEP
+	if _light > 0.0:
+		code = -(code + _light)
+	elif shape == SHAPE_DISC:
+		code += grain
+	else:
+		code += clampf(extra, 0.0, 0.99)
+	if _light <= 0.0 and _fog_amt > 0.0:
+		col = _tone(col)
+	var uv: Vector2 = Vector2(depth, code)
+	_v.append(_xf * (at + Vector2(-rx, -ry)))
+	_v.append(_xf * (at + Vector2(rx, -ry)))
+	_v.append(_xf * (at + Vector2(rx, ry)))
+	_v.append(_xf * (at + Vector2(-rx, ry)))
+	for k in 4:
+		_c.append(col)
+		_uv.append(uv)
+	_i.append(n)
+	_i.append(n + 1)
+	_i.append(n + 2)
+	_i.append(n)
+	_i.append(n + 2)
+	_i.append(n + 3)
 
 func ring(at: Vector2, r0: float, r1: float, col: Color, seg: int = 28, feather: float = 1.0) -> void:
 	var clear: Color = Color(col.r, col.g, col.b, 0.0)
@@ -228,25 +348,13 @@ func _bands(at: Vector2, radii: Array[float], cols: Array[Color], scl: Vector2, 
 			_i.append_array(PackedInt32Array([a + j, a + j + 1, b + j + 1, a + j, b + j + 1, b + j]))
 
 # 가운데가 밝고 가장자리로 부드럽게 사라지는 타원. begin_light 안에서 쓰면 빛 번짐, 밖에서 검은색으로 쓰면 그늘이다.
-func glow(at: Vector2, rx: float, ry: float, col: Color, power: float = 2.0, seg: int = 28, steps: int = 6) -> void:
-	var radii: Array[float] = []
-	var cols: Array[Color] = []
-	for j in steps + 1:
-		var t: float = float(j) / float(steps)
-		radii.append(t)
-		cols.append(Color(col.r, col.g, col.b, col.a * pow(1.0 - t, power)))
-	_bands(at, radii, cols, Vector2(rx, ry), seg)
+# power 가 클수록 가운데에 몰린다(0.5~7.5). 사각형 하나라 아무리 커도 가볍지만 칠하는 면적은 크기만큼 든다.
+func glow(at: Vector2, rx: float, ry: float, col: Color, power: float = 2.0) -> void:
+	_shape(at, rx, ry, col, clampf(roundf(power * 4.0), 1.0, 31.0))
 
-# 아주 작은 빛 번짐(표시등, 먼 창문). glow 보다 열 배 가볍다. 수십 개 넘게 찍을 때 쓴다.
+# 아주 작은 빛 번짐(표시등, 먼 창문).
 func glint(at: Vector2, r: float, col: Color) -> void:
-	var n: int = _v.size()
-	var clear: Color = Color(col.r, col.g, col.b, 0.0)
-	_vtx(at, col)
-	_vtx(at + Vector2(0.0, -r), clear)
-	_vtx(at + Vector2(r, 0.0), clear)
-	_vtx(at + Vector2(0.0, r), clear)
-	_vtx(at + Vector2(-r, 0.0), clear)
-	_i.append_array(PackedInt32Array([n, n + 1, n + 2, n, n + 2, n + 3, n, n + 3, n + 4, n, n + 4, n + 1]))
+	_shape(at, r, r, col, 5.0)
 
 # 등에서 내려오는 빛줄기. 옆과 끝이 부드럽게 사라진다. dir 은 빛이 나아가는 방향(라디안, 아래 = PI/2).
 func shaft(from: Vector2, dir: float, length: float, w0: float, w1: float, col: Color, soft: float = 1.6, fall: float = 1.2) -> void:
@@ -270,14 +378,17 @@ func shaft(from: Vector2, dir: float, length: float, w0: float, w1: float, col: 
 # ── 마무리 ────────────────────────────────────────────────
 
 static var _grain_tex: Texture2D = null
+static var _cloud_tex: Texture2D = null
 static var _font: Font = null
 
 static func material_for(at: Vector2) -> ShaderMaterial:
 	if _grain_tex == null:
 		_grain_tex = load(GRAIN_PATH) as Texture2D
+		_cloud_tex = load(CLOUD_PATH) as Texture2D
 	var m := ShaderMaterial.new()
 	m.shader = load(SHADER_PATH) as Shader
 	m.set_shader_parameter("grain_tex", _grain_tex)
+	m.set_shader_parameter("cloud_tex", _cloud_tex)
 	m.set_shader_parameter("anchor", at)
 	return m
 
@@ -292,9 +403,19 @@ func commit(parent: Node, z: int, node_name: String = "") -> MeshInstance2D:
 	arr[Mesh.ARRAY_INDEX] = _i
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mat: ShaderMaterial = material_for(anchor)
+	if taping:
+		tape.append([mesh, mat, z, node_name])
+	return mount(parent, mesh, mat, z, node_name)
+
+# 만들어 둔 메시를 붙인다. RoomArt 가 같은 방을 다시 열 때(재시도) 그리지 않고 이것만 부른다.
+static var taping: bool = false
+static var tape: Array = []
+
+static func mount(parent: Node, mesh: Mesh, mat: Material, z: int, node_name: String) -> MeshInstance2D:
 	var mi := MeshInstance2D.new()
 	mi.mesh = mesh
-	mi.material = material_for(anchor)
+	mi.material = mat
 	mi.z_index = z
 	mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	if node_name != "":

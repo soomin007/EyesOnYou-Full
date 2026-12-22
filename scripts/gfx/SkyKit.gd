@@ -28,8 +28,8 @@ static func clouds(p: MeshPainter, r: Rect2, n: int, body: Color, under: Color, 
 		for k in 4:
 			var ox: float = rng.randf_range(-0.5, 0.5) * w
 			var rw: float = w * rng.randf_range(0.35, 0.7)
-			p.glow(Vector2(cx + ox, cy + rng.randf_range(-8.0, 8.0)), rw, rw * 0.12, Color(body.r, body.g, body.b, body.a), 1.3, 22, 4)
-			p.glow(Vector2(cx + ox, cy + rw * 0.05), rw * 0.9, rw * 0.05, Color(under.r, under.g, under.b, under.a), 1.4, 20, 3)
+			p.glow(Vector2(cx + ox, cy + rng.randf_range(-8.0, 8.0)), rw, rw * 0.12, Color(body.r, body.g, body.b, body.a), 1.3)
+			p.glow(Vector2(cx + ox, cy + rw * 0.05), rw * 0.9, rw * 0.05, Color(under.r, under.g, under.b, under.a), 1.4)
 
 # 먼 도시 한 줄. 폭과 높이, 지붕 모양을 섞고 건물끼리 겹쳐 세운다(간격이 일정하면 막대그래프로 보인다).
 static func city(p: MeshPainter, x0: float, x1: float, base_y: float, h0: float, h1: float, col: Color, win: Color, rng: RandomNumberGenerator, lit: float = 0.22, px: float = 1.0) -> void:

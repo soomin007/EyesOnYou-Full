@@ -59,7 +59,7 @@ static func main_hall(c: RoomCtx) -> void:
 		var gap: float = rng.randf_range(54.0, 92.0)
 		b.begin_light()
 		b.rect_v(x + bw + 4.0, rack_top + 20.0, gap - 8.0, 300.0, Color(0.20, 0.52, 0.64, 0.10), Color(0.30, 0.74, 0.88, 0.40))
-		b.glow(Vector2(x + bw + gap * 0.5, gy - 60.0), gap * 0.9, 120.0, Color(0.26, 0.66, 0.80, 0.26), 1.5, 20, 4)
+		b.glow(Vector2(x + bw + gap * 0.5, gy - 60.0), gap * 0.9, 120.0, Color(0.26, 0.66, 0.80, 0.26), 1.5)
 		b.end_light()
 		x += bw + gap
 	b.fog(Color.BLACK, 0.0)
@@ -140,7 +140,7 @@ static func main_hall(c: RoomCtx) -> void:
 	while x < c.w:
 		var lw: float = rng.randf_range(120.0, 300.0)
 		t.rect(x, gy + 41.0, lw, 2.0, Color(0.30, 0.82, 1.0, 0.55))
-		t.glow(Vector2(x + lw * 0.5, gy + 44.0), lw * 0.62, 26.0, Color(0.22, 0.66, 0.86, 0.26), 1.5, 26, 5)
+		t.glow(Vector2(x + lw * 0.5, gy + 44.0), lw * 0.62, 26.0, Color(0.22, 0.66, 0.86, 0.26), 1.5)
 		x += lw + rng.randf_range(90.0, 420.0)
 	t.end_light()
 	t.commit(c.host, 0, "ArtGround")
