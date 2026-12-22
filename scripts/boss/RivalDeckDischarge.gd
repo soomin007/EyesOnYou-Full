@@ -111,7 +111,7 @@ func _physics_process(delta: float) -> void:
 func _begin_tele() -> void:
 	state = "tele"
 	t = 0.0
-	SfxPlayer.play_at("enemy_sniper_charge", global_position)
+	SfxPlayer.play_at("enemy_sniper_charge", global_position, 0.0, 1.0, "boss_windup")
 	emit_signal("discharge_telegraphed", idx)
 
 # 요원 발이 데크 윗면(마스트 ±150)에 접지해 있는가.

@@ -976,7 +976,7 @@ func _on_p3_redraw_requested(perch: Vector2, _prev: Vector2) -> void:
 	band.x1 = x1
 	host.add_child(band)
 	_p3_redraw_band = band
-	SfxPlayer.play("enemy_sniper_charge", -4.0)
+	SfxPlayer.play("enemy_sniper_charge", -4.0, 1.0, "boss_windup")
 	band.finished.connect(func() -> void:
 		_p3_draw_region(x0, x1, perch))
 
@@ -1315,7 +1315,7 @@ func _tick_p3_camp(delta: float) -> void:
 		wn.y = float(seg.get("y", host.GROUND_Y))
 		host.add_child(wn)
 		_p3_camp_warn = wn
-		SfxPlayer.play("enemy_sniper_charge", -6.0)
+		SfxPlayer.play("enemy_sniper_charge", -6.0, 1.0, "boss_windup")
 		if not _p3_camp_line_shown:
 			_p3_camp_line_shown = true
 			# EN: "Move. Purple on the ledge means spikes are coming."

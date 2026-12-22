@@ -84,7 +84,7 @@ func _physics_process(delta: float) -> void:
 					_second_t = -1.0
 					_second_x = -EDGE_HW if from_left else W + EDGE_HW
 					emit_signal("sweep_pass_started", true)
-					SfxPlayer.play("enemy_sniper_charge", -9.0)
+					SfxPlayer.play("enemy_sniper_charge", -9.0, 1.0, "boss_windup")
 			if not is_nan(_second_x):
 				_second_x += SWEEP_SPEED * delta * dirn
 			_check_player()
@@ -126,7 +126,7 @@ func _begin_warn() -> void:
 		low_band = not low_band
 		band_source = "alt"
 	emit_signal("sweep_warned", low_band)
-	SfxPlayer.play("enemy_sniper_charge", -4.0)
+	SfxPlayer.play("enemy_sniper_charge", -4.0, 1.0, "boss_windup")
 	# 첫 경고에만 한 번 · 말은 화면에 보이는 것(보랏빛 · 요원이 선 높이 · 지나간 자리)만 가리킨다.
 	if host != null and is_instance_valid(host) and not bool(host.get("_p2_sweep_spoken")):
 		host.set("_p2_sweep_spoken", true)
