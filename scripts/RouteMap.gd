@@ -552,7 +552,8 @@ func _add_voices(route: Dictionary, fs: int, w: float) -> void:
 	detail.add_child(head)
 	# 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, warm 밴드는 _warm 변형(없으면 기본).
 	var line: String = recommended_reason if is_recommended else VeilDialogue.banded(str(route.get("veil_comment", "")), str(route.get("veil_comment_warm", "")))
-	detail.add_child(_say(UiKit.plain(line), fs, tone.lerp(UiKit.TEXT, 0.25), w))
+	# 도전 방의 원문 앞에는 "[도전]"이 붙어 있다. 지도 위 방 이름 옆에 이미 도전 표식이 있으므로 그릴 때만 뗀다.
+	detail.add_child(_say(UiKit.plain(line.trim_prefix("[도전] ")), fs, tone.lerp(UiKit.TEXT, 0.25), w))
 	# 상충 추천, 화자 ?와 보라색이 이미 말한다. 화자 이름을 풀어 쓰지 않는다.
 	if lured:
 		var row: HBoxContainer = UiKit.row(UiKit.S3)
