@@ -30,16 +30,21 @@ static func _parking_lot() -> Dictionary:
 			{"pos": Vector2(1240, 560), "w": 110.0},
 			{"pos": Vector2(2230, 560), "w": 110.0},
 		],
+		# 묻는 것: 문이 닫히는 동안 이쪽에 누가 남는가. 셔터는 몸도 탄도 막으므로, 닫힌 문이 싸움을 둘로 나눈다.
 		"enemies": {
-			"patrol": [Vector2(760, 600.0), Vector2(1700, 600.0), Vector2(2300, 600.0)],
-			"sniper": [],
-			"drone":  [],
-			"bomber": [],
-			# 방패병 1 · 통로 입구에서 정면 차단(상성=폭발물).
-			"shield": [Vector2(1480, 600.0)],
+			"patrol": [
+				{"pos": Vector2(620, 600), "face": 1},                    # 첫 셔터 앞에서 문을 보고 서 있다
+				{"pos": Vector2(1460, 328), "face": -1, "post": true},    # 상부 데크
+				{"pos": Vector2(1900, 600), "face": -1},
+				{"pos": Vector2(2460, 448), "face": -1},
+			],
+			# 방패병 하나 · 정면 차단을 처음 소개한다(상성은 폭발물).
+			"shield": [{"pos": Vector2(1080, 600), "face": -1}],
 		},
+		# 둘째 셔터를 지나 안심할 즈음, 방금 지나온 문 쪽에서 한 명이 들어온다.
+		"ambushes": [{"x": 2120.0, "enemies": {"patrol": [Vector2(1860, 600)]}}],
 		"rewards": {
-			"xp_orbs":    [Vector2(1330, 320.0), Vector2(1370, 320.0)],
+			"xp_orbs":    [Vector2(1510, 320.0), Vector2(1545, 320.0)],   # 상부 데크 경비의 등 뒤
 			"hp_pickups": [],
 		},
 		"spikes": [],

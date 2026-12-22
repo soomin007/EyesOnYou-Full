@@ -5,6 +5,7 @@
 
 표 읽는 법: runner 는 싸우지 않고 달리기만 한 봇, camper 는 멀리 서서 쏘기만 한 봇, fighter 는 평소 봇이다.
 피해 숫자는 방 하나에서 맞은 횟수이고, 빈 시간은 화면에 적도 탄도 없던 가장 긴 시간(초)이다.
+빈 시간 옆의 숫자는 그 시간이 시작하고 끝난 자리다(가로 방은 x, 세로 방은 y).
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from map_shots import ROOT, isolated_env, run_headless  # noqa: E402
 
-COLS = ["room", "act", "style", "seed", "end", "time", "dmg", "kills", "total", "near", "threat", "empty"]
+COLS = ["room", "act", "style", "seed", "end", "time", "dmg", "kills", "total", "near", "threat", "empty", "where"]
 
 
 def _shard(i: int, n: int, a: argparse.Namespace, out: Path, tmp: Path) -> tuple[int, str]:
@@ -87,7 +88,7 @@ def cmd_show(a: argparse.Namespace) -> int:
                 c += f" {_mean(rs, 'kills'):.0f}/{_mean(rs, 'total'):.0f}"
             cells.append(c)
         f = s.get("fighter") or s.get("camper") or s.get("runner")
-        print(f"{act} {room[6:]:26s}{cells[0]:>16s}{cells[1]:>18s}{cells[2]:>22s}{_mean(f, 'near'):>8.0f}%{_mean(f, 'threat'):>7.0f}%{_mean(f, 'empty'):>8.1f}")
+        print(f"{act} {room[6:]:26s}{cells[0]:>16s}{cells[1]:>18s}{cells[2]:>22s}{_mean(f, 'near'):>8.0f}%{_mean(f, 'threat'):>7.0f}%{_mean(f, 'empty'):>8.1f}  {f[0].get('where', '')}")
     for act in range(1, 6):
         parts = []
         for k in ("runner", "camper", "fighter"):

@@ -31,12 +31,17 @@ static func _subway_platform() -> Dictionary:
 			{"pos": Vector2(700, 340),  "w": 260.0},   # 승강장 단
 			{"pos": Vector2(1350, 340), "w": 260.0},
 		],
+		# 묻는 것: 앞을 막은 방패를 어떻게 넘을 것인가. 방패를 뛰어넘으면 바로 뒤에 경비가 있다.
 		"enemies": {
-			"patrol": [Vector2(650, 420.0), Vector2(1500, 420.0)],
-			"sniper": [], "drone": [], "bomber": [],
-			"shield": [Vector2(1000, 420.0)],
+			"patrol": [
+				{"pos": Vector2(640, 420), "face": 1},
+				{"pos": Vector2(1130, 420), "face": -1},
+				{"pos": Vector2(1350, 318), "face": -1, "post": true},
+				{"pos": Vector2(1600, 420), "face": -1},
+			],
+			"shield": [{"pos": Vector2(1000, 420), "face": -1}],
 		},
-		"rewards": {"xp_orbs": [Vector2(1330, 310.0), Vector2(1370, 310.0)], "hp_pickups": []},
+		"rewards": {"xp_orbs": [Vector2(1420, 310.0), Vector2(1455, 310.0)], "hp_pickups": []},   # 단 위 경비의 등 뒤
 		"spikes": [],
 		"no_spike_fallback": true,
 	}
@@ -85,14 +90,18 @@ static func _subway_tracks() -> Dictionary:
 			{"pos": Vector2(2270, 348), "w": 110.0},
 			{"pos": Vector2(3480, 348), "w": 110.0},
 		],
+		# 묻는 것: 언제 선로로 끌어낼 것인가. 첫 열차 앞의 대피 칸(650)은 비어 있고, 둘째 열차 앞의 칸(2200)에는 경비가 있다.
 		"enemies": {
-			# 지상 순찰은 벽감 안에서 대기(열차 세이프) · 끌어내야 선로로 나온다.
-			# 2→4 증원(갤러리 2026-08-25 "경비가 몇 없어 유인 전술을 생각할 겨를도 없었음") ·
-			# 4600px 룸의 벽감 구역마다 1명씩, "열차로 치우기"가 반복 선택지로 성립하게.
-			"patrol": [Vector2(1500, 420.0), Vector2(2200, 420.0), Vector2(3150, 420.0), Vector2(4050, 420.0)],
+			# 지상 순찰은 대피 칸 안에서 시작한다(열차에 안 치인다). 끌어내야 선로로 나온다.
+			# 2→4 증원(갤러리 2026-08-25 "경비가 몇 없어 유인 전술을 생각할 겨를도 없었음").
+			# 승강장 위에도 한 명씩 두어, 위로 피하는 길에도 사람이 있게 했다.
+			"patrol": [
+				Vector2(1500, 420), Vector2(2200, 420), Vector2(3150, 420), Vector2(4050, 420),
+				{"pos": Vector2(2480, 248), "face": 1},
+				{"pos": Vector2(3900, 248), "face": -1},
+			],
 			# 승강장 위 저격 · 열차가 지나도 남는 지속 위협. 올라가 잡거나 아래에서 각을 잡거나.
-			"sniper": [Vector2(1000, 248.0), Vector2(2800, 248.0)],
-			"drone": [], "bomber": [], "shield": [],
+			"sniper": [Vector2(1000, 248), Vector2(2800, 248)],
 		},
 		"route_lines": [
 			# EN: "The track is still live. When the signal turns red, a train is coming.
@@ -130,11 +139,15 @@ static func _subway_transfer() -> Dictionary:
 			{"pos": Vector2(1660, 320), "w": 60.0},
 			{"pos": Vector2(1380, 380), "w": 100.0},
 		],
+		# 묻는 것: 포탑이 지키는 아랫길인가, 저격수가 지키는 지붕인가. 두 지붕 사이(950~1350)에서 길을 바꿀 수 있다.
 		"enemies": {
-			"patrol": [Vector2(800, 420.0), Vector2(2000, 420.0)],
-			"sniper": [Vector2(900, 200.0)],
-			"drone":  [], "bomber": [],
-			"shield": [Vector2(1500, 420.0)],
+			"patrol": [
+				{"pos": Vector2(800, 420), "face": -1},
+				{"pos": Vector2(1900, 198), "face": -1},   # 둘째 지붕, 경험치 앞
+				Vector2(2000, 420),
+			],
+			"sniper": [Vector2(900, 200)],
+			"shield": [{"pos": Vector2(1500, 420), "face": -1}],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(2000, 200.0), Vector2(2050, 200.0)],

@@ -111,6 +111,9 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	var threat: int = 0      # 적탄이 가까이 있거나 적이 공격을 예고하던 프레임
 	var empty: int = 0       # 화면이 비어 있던 가장 긴 시간(프레임)
 	var empty_now: int = 0
+	var empty_from: Vector2 = Vector2.ZERO
+	var empty_at: String = ""   # 그 시간이 시작하고 끝난 자리(가로 방은 x, 세로 방은 y)
+	var tall: bool = str(MapData.get_layout(rid).get("world_type", "HORIZONTAL")).begins_with("VERTICAL")
 	var done: String = "TIME"
 	var t0: int = Time.get_ticks_msec()
 	while frames < int(LIMIT_S * 60.0):
@@ -155,8 +158,12 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 		if seen or danger:
 			empty_now = 0
 		else:
+			if empty_now == 0:
+				empty_from = p.global_position
 			empty_now += 1
-			empty = maxi(empty, empty_now)
+			if empty_now > empty:
+				empty = empty_now
+				empty_at = "%d~%d" % ([empty_from.y, p.global_position.y] if tall else [empty_from.x, p.global_position.x])
 		var arena_clear: bool = str(stage.get("_goal_type")) == "ENEMY_CLEAR" and frames > 240 \
 			and bool(stage.call("_can_arena_clear"))
 		if bool(stage.get("goal_reached")) or arena_clear:
@@ -164,8 +171,8 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 			break
 	bot.stop()
 	bot.queue_free()
-	var row: String = "%s:%d,%d,%s,%d,%s,%.1f,%d,%d,%d,%d,%d,%.1f" % [rid, seg, act + 1, style, sd, done, frames / 60.0, dmg,
-		GameState.kills_total - kills0, total, roundi(100.0 * near / maxi(frames, 1)), roundi(100.0 * threat / maxi(frames, 1)), empty / 60.0]
+	var row: String = "%s:%d,%d,%s,%d,%s,%.1f,%d,%d,%d,%d,%d,%.1f,%s" % [rid, seg, act + 1, style, sd, done, frames / 60.0, dmg,
+		GameState.kills_total - kills0, total, roundi(100.0 * near / maxi(frames, 1)), roundi(100.0 * threat / maxi(frames, 1)), empty / 60.0, empty_at]
 	_rows.append(row)
 	_save()
 	print("[FUN] ", row)

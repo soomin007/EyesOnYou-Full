@@ -22,11 +22,18 @@ static func _back_alley() -> Dictionary:
 			{"pos": Vector2(1900, 520), "w": 180.0},
 			{"pos": Vector2(2300, 460), "w": 160.0},
 		],
+		# 묻는 것: 저 사람이 지금 어디를 보고 있는가(docs/design/encounters.md).
+		# 첫 사람은 등을 보이고 서 있어 뒤에서 다가가면 들키지 않는다. 마지막 둘은 서로의 등을 봐 준다.
 		"enemies": {
-			"patrol": [Vector2(600, 600.0), Vector2(1300, 600.0), Vector2(2100, 600.0)],
-			"sniper": [], "drone": [], "bomber": [], "shield": [],
+			"patrol": [
+				{"pos": Vector2(640, 600), "face": 1, "post": true},
+				{"pos": Vector2(1320, 600), "face": -1},
+				{"pos": Vector2(1500, 438), "face": 1, "post": true},
+				{"pos": Vector2(2080, 600), "face": 1, "post": true},
+				{"pos": Vector2(2420, 600), "face": -1},
+			],
 		},
-		"rewards": {"xp_orbs": [], "hp_pickups": []},
+		"rewards": {"xp_orbs": [Vector2(1550, 430)], "hp_pickups": []},   # 발판 위 경비의 눈앞
 		"spikes": [],
 	}
 
@@ -74,13 +81,13 @@ static func _rooftops() -> Dictionary:
 			# 합류
 			{"pos": Vector2(560, 1335), "w": 440.0},  # Δ130 (D) · ROOF 4 합류
 
-			# 상층 · sniper post 2개 + 슬랩. S/D 리듬.
+			# 상층 · 둥지 둘의 사선이 지나는 슬랩. S/D 리듬.
 			{"pos": Vector2(720, 1205), "w": 240.0},  # Δ130 (D)
-			{"pos": Vector2(620, 1115), "w": 400.0},  # Δ90 (S) · ROOF 5 (sniper post 1)
+			{"pos": Vector2(620, 1115), "w": 400.0},  # Δ90 (S) · ROOF 5 (오른쪽 둥지와 마주 봄, XP)
 			{"pos": Vector2(760, 985),  "w": 240.0},  # Δ130 (D)
 			{"pos": Vector2(640, 895),  "w": 360.0},  # Δ90 (S) · 슬랩
 			{"pos": Vector2(540, 765),  "w": 240.0},  # Δ130 (D)
-			{"pos": Vector2(640, 675),  "w": 400.0},  # Δ90 (S) · ROOF 6 (sniper post 2, HP 보상)
+			{"pos": Vector2(640, 675),  "w": 400.0},  # Δ90 (S) · ROOF 6 (왼쪽 둥지와 마주 봄, HP)
 			{"pos": Vector2(540, 545),  "w": 240.0},  # Δ130 (D)
 			{"pos": Vector2(640, 455),  "w": 360.0},  # Δ90 (S) · 슬랩
 			{"pos": Vector2(560, 325),  "w": 240.0},  # Δ130 (D) · 골 직전 (→ goal 200, Δ125)
@@ -100,31 +107,34 @@ static func _rooftops() -> Dictionary:
 		],
 		# 저격수가 전부 측면 단독 둥지(회피 전용) · VEIL "못 잡는 적 안내"(_tick_avoid_warning)가 이 플래그로 발화.
 		"nest_snipers": true,
+		# 묻는 것: 바람이 부는 동안 누구의 눈앞에 설 것인가. 순찰병은 요원이 올라서는 쪽에 등을 보이고 서 있다.
+		# 저격수는 옥상 발판이 아니라 측면 둥지에 둔다(순찰병과 같은 발판에 섞이지 않게, 사용자 피드백). 드론은 쓰지 않는다.
 		"enemies": {
-			# stage 0~1 등장 · 드론 제거. 저격수는 메인 옥상 발판이 아닌 측면 단독 둥지에서 사선 확보
-			# (사용자 피드백: patrol과 같은 평범한 발판에 섞이지 않게). 엇갈린 좌/우.
-			"patrol": [Vector2(640, 2095.0), Vector2(640, 1655.0), Vector2(560, 1305.0)],
-			"sniper": [
-				Vector2(1150, 1037.0),  # 둥지(중상층, ROOF 5 근처) · 발판과 함께 +20 올림
-				Vector2(130, 597.0),    # 둥지(상층, ROOF 6 근처) · 발판과 함께 +20 올림
+			"patrol": [
+				{"pos": Vector2(800, 2095), "face": 1},    # ROOF 1
+				{"pos": Vector2(520, 1655), "face": -1},   # ROOF 3, 갈림길
+				Vector2(560, 1305),                        # ROOF 4, 양쪽 갈래가 만나는 곳이라 왔다 갔다 한다
+				{"pos": Vector2(520, 865), "face": -1},
+				{"pos": Vector2(780, 645), "face": 1},     # ROOF 6
 			],
-			"drone":  [],
-			"bomber": [], "shield": [],
+			"sniper": [
+				Vector2(1150, 1037),  # 둥지(중상층, ROOF 5 근처) · 발판과 함께 +20 올림
+				Vector2(130, 597),    # 둥지(상층, ROOF 6 근처) · 발판과 함께 +20 올림
+			],
 		},
 		"rewards": {
-			# 일반 분기 · 우측 XP 2, 좌측 HP 1
-			# 비밀 옥상 · XP 2 + HP 1 보너스
-			# 상층 sniper post · ROOF 5에 XP 2(보너스), ROOF 6에 HP 1(보스 보충)
+			# 갈래 끝에 하나씩(오른쪽 XP 2, 왼쪽 HP 1), 비밀 옥상에 XP 2와 HP 1.
+			# 위층의 둘은 둥지의 조준선이 닿는 쪽 끝에 둔다.
 			"xp_orbs":    [
 				Vector2(1040, 1435.0), Vector2(1080, 1435.0),   # 분기 우 XP 끝(1465) 위
 				Vector2(1160, 1835.0), Vector2(1200, 1835.0),   # 비밀 옥상(1865) 위
-				Vector2(620, 1085.0), Vector2(660, 1085.0),     # ROOF 5(1115) 보너스
+				Vector2(770, 1085.0), Vector2(805, 1085.0),     # ROOF 5(1115)의 오른쪽 끝
 			],
 			# 글라이드 게이트 없음 · stage 0 맵이라 글라이드 미보유.
 			"hp_pickups": [
 				Vector2(220, 1435.0),    # 분기 좌 HP 끝(1465) 위
 				Vector2(1180, 1835.0),   # 비밀 옥상
-				Vector2(640, 645.0),     # ROOF 6(675) 보충
+				Vector2(460, 645.0),     # ROOF 6(675)의 왼쪽 끝
 			],
 		},
 		"spikes": [],
@@ -203,34 +213,38 @@ static func _watchtower() -> Dictionary:
 		],
 		# 저격수가 전부 측면 단독 둥지(회피 전용) · VEIL "못 잡는 적 안내"(_tick_avoid_warning)가 이 플래그로 발화.
 		"nest_snipers": true,
+		# 묻는 것: 빛과 조준선 가운데 무엇을 먼저 피할 것인가.
+		# 저격수는 측면 둥지에 엇갈려 두어 한 번에 한 명의 사선에만 든다(사용자 피드백). 합류 층만 둘이 겹친다(압력 파일럿 2026-08-21).
+		# 순찰병은 요원이 올라서는 쪽에 등을 보인다. 빛에 걸리거나 총소리가 나면 돌아본다.
 		"enemies": {
-			# 감시탑 = sniper 컨셉. 저격수는 메인 경로 발판이 아닌 측면 단독 둥지에 배치(사용자 피드백:
-			# patrol과 같은 평범한 발판에 섞이지 않게). 엇갈린 좌/우라 한 번에 한 명씩 사선에 노출.
-			# 압력 파일럿(2026-08-21): 합류(1555) 순찰 1 추가 · 이중 사선 구간에서 제자리 금지 역할.
-			"patrol": [Vector2(700, 2095.0), Vector2(280, 1745.0), Vector2(540, 1745.0),
-				Vector2(560, 1525.0)],
-			"sniper": [
-				Vector2(1150, 1872.0),  # 둥지(하중층)
-				Vector2(120, 972.0),    # 둥지(중층)
-				Vector2(1150, 672.0),   # 둥지(상층)
-				Vector2(120, 1442.0),   # 둥지(합류층) · 이중 사선 구간(파일럿)
+			"patrol": [
+				Vector2(700, 2095),
+				Vector2(280, 1745), Vector2(540, 1745),   # 바깥 계단과 안쪽 계단에 한 명씩
+				Vector2(560, 1525),                       # 합류 층
+				{"pos": Vector2(480, 1305), "face": -1},
+				{"pos": Vector2(800, 865), "face": 1},
+				Vector2(700, 645),
 			],
-			"drone":  [],
-			"bomber": [],
-			"shield": [],
+			"sniper": [
+				Vector2(1150, 1872),  # 둥지(하중층)
+				Vector2(120, 972),    # 둥지(중층)
+				Vector2(1150, 672),   # 둥지(상층)
+				Vector2(120, 1442),   # 둥지(합류층) · 이중 사선 구간(파일럿)
+			],
 		},
+		# 정찰단을 지나 위층으로 오르면 아래층에서 경비 하나가 뒤따라 올라온다. 멈춰 있지 못하게 한다.
+		"ambushes": [{"y": 780.0, "enemies": {"patrol": [Vector2(560, 955)]}}],
 		"rewards": {
-			# 외부 끝 XP 2, 내부 끝 HP 1 (좌하단 비밀 보상은 발판과 함께 제거 · 2026-08-15)
-			# 상층 sniper post · 중층 XP 2, 정상 HP 1 (감시탑 정상에서 한숨 돌릴 자리)
+			# 바깥 계단 끝 XP 2, 안쪽 계단 끝 HP 1. 위층 보상은 둥지의 조준선이 닿는 쪽 끝에 둔다.
 			"xp_orbs":    [
 				Vector2(160, 1655.0), Vector2(200, 1655.0),   # 외부 끝(1685)
-				Vector2(620, 1305.0), Vector2(660, 1305.0),   # post1(1335)
-				Vector2(660, 1085.0), Vector2(700, 1085.0),   # 상층 슬랩(1115) 보너스
+				Vector2(470, 1305.0), Vector2(505, 1305.0),   # 정찰단(1335) 왼쪽, 경비 곁
+				Vector2(740, 1085.0), Vector2(775, 1085.0),   # 상층 슬랩(1115) 오른쪽
 			],
 			"gate_orbs":  [],
 			"hp_pickups": [
 				Vector2(640, 1655.0),   # 내부 끝(1685)
-				Vector2(560, 865.0),    # post2(895)
+				Vector2(470, 865.0),    # 정상 정찰단(895) 왼쪽, 중층 둥지와 마주 봄
 			],
 		},
 		"spikes": [],
@@ -387,15 +401,18 @@ static func _demo_street() -> Dictionary:
 			{"pos": Vector2(2520, 450), "w": 140.0},
 			{"pos": Vector2(2860, 500), "w": 160.0},   # 결
 		],
+		# 묻는 것: 위와 앞을 같이 볼 수 있는가. 잔해가 떨어지지 않는 1500~1800을 방패병이 먼저 차지하고 있다.
 		"enemies": {
-			"patrol": [Vector2(820, 600.0), Vector2(2300, 600.0)],
-			"sniper": [],
-			"drone":  [],
-			"bomber": [],
-			"shield": [Vector2(2080, 600.0)],
+			"patrol": [
+				{"pos": Vector2(780, 600), "face": 1},
+				{"pos": Vector2(1040, 428), "face": -1},
+				{"pos": Vector2(2280, 358), "face": -1, "post": true},   # 계단 꼭대기
+				{"pos": Vector2(2700, 600), "face": -1},
+			],
+			"shield": [{"pos": Vector2(1600, 600), "face": -1}],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1040, 420.0), Vector2(2280, 350.0)],
+			"xp_orbs":    [Vector2(1100, 420.0), Vector2(2320, 350.0)],   # 둘 다 잔해가 떨어지고 경비가 지키는 발판
 			"hp_pickups": [],
 		},
 		"spikes": [],
@@ -441,18 +458,24 @@ static func _demo_yard() -> Dictionary:
 			{"pos": Vector2(2100, 430), "w": 150.0},
 			{"pos": Vector2(2380, 500), "w": 120.0},
 		],
+		# 묻는 것: 저 그림자 밑에 누구를 세울 것인가. 방패병 둘이 낙하 구간에 서 있어, 정면으로 뚫는 대신 유인해 잡을 수 있다.
+		# 처마 밑(1240~1480)만 잔해가 없고, 그 자리를 경비가 지킨다.
 		"enemies": {
-			# 방패병·정찰병이 낙하 구간 안 · 정면이 막히면 그림자로 유인해 잡는 맵.
-			"patrol": [Vector2(760, 600.0), Vector2(1900, 600.0)],
-			"sniper": [],
-			"drone":  [],
-			"bomber": [Vector2(2250, 600.0)],
-			"shield": [Vector2(1650, 600.0)],
+			"patrol": [
+				{"pos": Vector2(1400, 600), "face": -1, "post": true},
+				{"pos": Vector2(2100, 408), "face": -1},
+				Vector2(2200, 600),
+			],
+			"shield": [
+				{"pos": Vector2(780, 600), "face": -1},
+				{"pos": Vector2(1820, 600), "face": -1},
+			],
 		},
+		"ambushes": [{"x": 2300.0, "enemies": {"patrol": [Vector2(2000, 600)]}}],
 		"rewards": {
-			# xp는 낙하 구간 한가운데(위험 프리미엄) · hp는 캐노피 휴지.
-			"xp_orbs":    [Vector2(1000, 420.0), Vector2(2100, 400.0)],
-			"hp_pickups": [Vector2(1360, 440.0)],
+			# 셋 다 낙하 구간 한가운데에 있다. 회복은 바닥이라 그림자가 지나간 사이에 뛰어들어야 한다.
+			"xp_orbs":    [Vector2(1000, 420.0), Vector2(2140, 400.0)],
+			"hp_pickups": [Vector2(1100, 570.0)],
 		},
 		"spikes": [],
 		"traps": [],
@@ -486,17 +509,20 @@ static func _perimeter() -> Dictionary:
 			{"pos": Vector2(2560, 520), "w": 110.0},
 			{"pos": Vector2(2800, 480), "w": 200.0},   # 경계등2 은신처
 		],
+		# 묻는 것: 빛이 도는 동안 싸움을 시작할 것인가. 수는 적게 두고, 빛 속이나 길목에 한 명씩 세운다.
 		"enemies": {
-			# 저밀도 · patrol 2 + 단독 저격 1(회피 가능). 통과 중심.
-			"patrol": [Vector2(900, 600.0), Vector2(2500, 600.0)],
-			"sniper": [Vector2(1680, 448.0)],
-			"drone":  [],
-			"bomber": [],
-			"shield": [],
+			"patrol": [
+				{"pos": Vector2(900, 600), "face": 1, "range": 150.0},
+				{"pos": Vector2(1400, 600), "face": -1, "post": true},   # 경계등1의 빛 속
+				{"pos": Vector2(2050, 600), "face": 1},
+				{"pos": Vector2(3200, 600), "face": -1, "post": true},
+			],
+			"sniper": [Vector2(1680, 448)],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1620, 330.0), Vector2(2300, 410.0)],
-			"hp_pickups": [Vector2(2800, 450.0)],
+			# 첫 경험치는 저격수 머리 위 고공 포켓, 나머지 둘은 경계등2의 빛이 훑는 자리.
+			"xp_orbs":    [Vector2(1620, 330.0), Vector2(2560, 490.0)],
+			"hp_pickups": [Vector2(2680, 570.0)],
 		},
 		"spikes": [],
 		# 시그니처 · 지상 경계등(§8 확산 9호, 2026-08-17): 감시탑 탐조등(Searchlight) 재사용,

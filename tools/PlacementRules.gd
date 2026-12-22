@@ -15,6 +15,7 @@ const SNAP_DOWN: float = 240.0
 const MAX_DROP: float = 60.0      # 이보다 높이 뜬 자리는 적이 눈앞에서 뚝 떨어진다
 const START_CLEAR: float = 420.0  # 방에 들어서자마자 맞지 않을 거리
 const START_CLEAR_FACING: float = 500.0   # 출발점을 바라보는 적은 앞을 480px 본다
+const START_CLEAR_SNIPER: float = 620.0   # 저격수의 사거리는 600이다
 const VIEW_HALF_W: float = 640.0
 const VIEW_HALF_H: float = 360.0
 const AMBUSH_NEAR: float = 220.0  # 예고 0.85초 동안 요원이 물러설 거리
@@ -137,6 +138,8 @@ static func _check_start(layout: Dictionary, u: Dictionary) -> Array:
 	var gap: float = absf(at.x - start.x)
 	var faces_start: bool = int((u["traits"] as Dictionary).get("face", 0)) == int(signf(start.x - at.x))
 	var need: float = START_CLEAR_FACING if faces_start else START_CLEAR
+	if u["kind"] == "sniper":
+		need = START_CLEAR_SNIPER
 	return ["%s 출발점과 %dpx (필요 %d)" % [_name(u), int(gap), int(need)]] if gap < need else []
 
 # 들어서자마자 기믹 안에 서 있지 않은가. 코드가 놓는 판정(압력판, 단말기, 골)은 자료에 없으므로 BootSweep 이 방을 띄워서 본다.
