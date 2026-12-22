@@ -288,7 +288,7 @@
 |---|---|---|
 | 황금색으로 빛나는 적 | 저 황금색은 제 목록에 없는 기종입니다. 드문 만큼, 잡으면 경험치도 많이 나올 겁니다. | That gold one isn't on my list. Something that rare should be worth a lot of XP if you take it down. |
 | 보라색 계급장을 단 적 | 저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 받는 적입니다. 조심하십시오. | That insignia isn't from this facility. Whatever's wearing it answers to someone else. Be careful. |
-| 폭발이 안 통하는 방패병 | 저 방패병에게는 폭발이 안 통합니다. 옆이나 뒤에서 쏘십시오. | Explosives don't work on that shield guard. Shoot it from the side or from behind. |
+| 폭발이 안 통하는 방패병 | 저 방패병에게는 폭발이 안 통합니다. 뒤로 돌아가서 쏘십시오. | Explosives don't work on that shield guard. Get behind it and shoot. |
 | 방패병 위에 뜨는 글자 | 무효 | Immune |
 
 ### 황금색 경비를 세 번째 잡았을 때

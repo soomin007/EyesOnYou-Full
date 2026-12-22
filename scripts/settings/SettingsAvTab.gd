@@ -40,9 +40,10 @@ func _make_display_section() -> Control:
 
 	# 자동 전체화면 · 입력 시 자동으로 전체화면 전환(모바일 웹에서 브라우저 UI로 화면 잘림 완화).
 	# OrientationGuard._input이 이 설정을 보고 입력마다(전체화면 아닐 때) 재시도한다.
-	var af: UiSwitch = SettingsWidgets.toggle("터치하면 전체 화면으로 바꾸기", GameState.auto_fullscreen)
-	af.toggled.connect(_on_auto_fullscreen_toggled)
-	v.add_child(af)
+	if OrientationGuard.is_touch_device():   # 터치할 화면이 없으면 켜도 아무 일이 없다
+		var af: UiSwitch = SettingsWidgets.toggle("터치하면 전체 화면으로 바꾸기", GameState.auto_fullscreen)
+		af.toggled.connect(_on_auto_fullscreen_toggled)
+		v.add_child(af)
 
 	# 웹: 창 크기는 브라우저 캔버스가 정함 → 프리셋 버튼 없이 안내만.
 	if OS.has_feature("web"):
