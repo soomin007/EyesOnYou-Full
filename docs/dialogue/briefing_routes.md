@@ -956,7 +956,7 @@
 | 경험치 설명 | 클리어하면 경험치를 더 받습니다. | Clear it to earn extra XP. |
 | 회복 설명 | 클리어하면 체력을 한 칸 회복합니다. 체력이 가득하면 대신 경험치를 받습니다. | Clear it to get one heart back. At full health you get XP instead. |
 | 정찰 설명 | 클리어하면 다음 스테이지에서 숨은 레버와 보급품이 표시됩니다. | Clear it and hidden levers and supplies are marked in the next stage. |
-| 스킬 칸 | 권장 스킬 | Suggested Skills |
+| 스킬 칸 | 권장 스킬 | Suggested Skill |
 | 스킬이 어디에 좋은지, %s 는 적 이름 | %s에 강함 | Good against: %s |
 | 추천 표시, VEIL 의 이름 밑 | 추천하는 길 | Recommended |
 

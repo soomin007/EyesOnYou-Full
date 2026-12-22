@@ -2735,7 +2735,7 @@ msgstr "Clear it and hidden levers and supplies are marked in the next stage."
 #. 루트 선택 화면의 이름표와 안내
 #: RouteMap.gd:530
 msgid "권장 스킬"
-msgstr "Suggested Skills"
+msgstr "Suggested Skill"
 
 #. 루트 선택 화면의 이름표와 안내
 #: RouteMap.gd:534
