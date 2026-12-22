@@ -33,6 +33,11 @@ const LOOP_OFFSETS: Dictionary = {
 	"confront": 25.0,
 }
 
+# 웹에서는 곡을 쓸 때 하나씩 받는다(WebMusic). 한 곡이 시작되면 이어서 쓸 곡을 미리 받아 둔다.
+const WARM_NEXT: Dictionary = {
+	"main_theme": "early", "early": "mid_late", "mid_late": "confront", "confront": "pursuit", "pursuit": "boss",
+}
+
 const FADE_IN: float = 1.2
 const FADE_OUT: float = 0.9
 const BASE_DB: float = -8.0     # 1.0 master에서 적당히 들리도록
@@ -41,7 +46,10 @@ const SILENT_DB: float = -80.0
 const DUCKED_OFFSET_DB: float = -12.0
 const DUCK_FADE: float = 0.4
 
-var _players: Array[AudioStreamPlayer] = []
+var _players: Array[Node] = []          # AudioStreamPlayer 둘. 곡을 밖에 둔 웹 빌드에서는 WebMusic 둘
+var _web: bool = false
+var _waiting: String = ""               # 웹에서 아직 받는 중인 곡
+var _wait_t: float = 0.0
 var _active_idx: int = 0
 var _current_track: String = ""
 var _tween_in: Tween = null
@@ -54,12 +62,27 @@ var _extra_db: float = 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_process(false)
+	_web = WebMusic.open(TRACKS["main_theme"])
+	WebMusic.fetch("main_theme")           # 첫 화면이 뜨기 전부터 받는다. 웹이 아니면 아무 일도 없다
 	for i in 2:
-		var p := AudioStreamPlayer.new()
-		p.bus = "Master"
+		var p: Node = null
+		if _web:
+			p = WebMusic.new(i)
+		else:
+			p = AudioStreamPlayer.new()
+			p.bus = "Master"
 		p.volume_db = SILENT_DB
 		add_child(p)
 		_players.append(p)
+
+# 웹에서 곡을 다 받으면 그때 넘어간다. 그동안은 앞 곡이 이어진다.
+func _process(delta: float) -> void:
+	_wait_t += delta
+	if WebMusic.has(_waiting):
+		play(_waiting)
+	else:
+		WebMusic.fetch(_waiting)
 
 # 트랙 전환. 같은 트랙이면 재시작하지 않음 (장면 전환 시 끊기지 않게).
 func play(track_id: String) -> void:
@@ -68,27 +91,43 @@ func play(track_id: String) -> void:
 	if not TRACKS.has(track_id):
 		stop()
 		return
+	if _web and not WebMusic.has(track_id):
+		if _waiting != track_id:
+			_waiting = track_id
+			_wait_t = 0.0
+			WebMusic.fetch(track_id)
+			set_process(true)
+		return
+	# 앞머리가 연출에 맞춰진 곡(보스 등장)은 받느라 늦은 만큼 건너뛰고 시작한다.
+	var late: float = _wait_t if _waiting == track_id and LOOP_OFFSETS.has(track_id) else 0.0
+	_waiting = ""
+	set_process(false)
 	# 트랙이 바뀌면 누적 감쇠 리셋 · 다음 트랙(엔딩 등)이 silent에서 시작하지 않도록.
 	_extra_db = 0.0
-	var path: String = TRACKS[track_id]
-	var stream: AudioStream = load(path) as AudioStream
-	if stream == null:
-		return
+	var stream: AudioStream = null
+	if not _web:
+		stream = load(TRACKS[track_id]) as AudioStream
+		if stream == null:
+			return
 	# MP3는 명시적으로 loop=true 지정해야 자동 반복. 트랙별 루프 복귀 지점(LOOP_OFFSETS) 반영.
 	if stream is AudioStreamMP3:
 		(stream as AudioStreamMP3).loop = true
 		(stream as AudioStreamMP3).loop_offset = float(LOOP_OFFSETS.get(track_id, 0.0))
 	_current_track = track_id
 	var next_idx: int = (_active_idx + 1) % 2
-	var prev: AudioStreamPlayer = _players[_active_idx]
-	var next: AudioStreamPlayer = _players[next_idx]
+	var prev: Node = _players[_active_idx]
+	var next: Node = _players[next_idx]
 	if _tween_in != null and _tween_in.is_valid():
 		_tween_in.kill()
 	if _tween_out != null and _tween_out.is_valid():
 		_tween_out.kill()
-	next.stream = stream
 	next.volume_db = SILENT_DB
-	next.play()
+	if _web:
+		(next as WebMusic).play_track(track_id, float(LOOP_OFFSETS.get(track_id, 0.0)), late)
+		WebMusic.fetch(str(WARM_NEXT.get(track_id, "")))
+	else:
+		(next as AudioStreamPlayer).stream = stream
+		(next as AudioStreamPlayer).play()
 	_tween_in = create_tween()
 	_tween_in.tween_property(next, "volume_db", _target_db(), FADE_IN)
 	if prev.playing:
@@ -99,19 +138,26 @@ func play(track_id: String) -> void:
 
 # 현재 트랙의 재생 위치 이동/조회 · 보스 인트로 스킵·재도전 시 빌드업(0~25s) 건너뛰기용.
 func seek_current(sec: float) -> void:
+	if _waiting != "":
+		_wait_t = sec
+		return
 	if _current_track == "" or _active_idx >= _players.size():
 		return
-	var p: AudioStreamPlayer = _players[_active_idx]
+	var p: Node = _players[_active_idx]
 	if p.playing:
 		p.seek(sec)
 
 func get_current_position() -> float:
+	if _waiting != "":
+		return _wait_t
 	if _current_track == "" or _active_idx >= _players.size():
 		return 0.0
-	var p: AudioStreamPlayer = _players[_active_idx]
-	return p.get_playback_position() if p.playing else 0.0
+	var p: Node = _players[_active_idx]
+	return float(p.get_playback_position()) if p.playing else 0.0
 
 func stop() -> void:
+	_waiting = ""
+	set_process(false)
 	_current_track = ""
 	if _tween_in != null and _tween_in.is_valid():
 		_tween_in.kill()
@@ -129,7 +175,7 @@ func refresh_volume() -> void:
 		return
 	if _active_idx >= _players.size():
 		return
-	var active: AudioStreamPlayer = _players[_active_idx]
+	var active: Node = _players[_active_idx]
 	# 페이드인 진행 중이면 tween을 죽이고 곧장 목표 dB로.
 	if _tween_in != null and _tween_in.is_valid():
 		_tween_in.kill()
@@ -170,7 +216,7 @@ func set_ducked(value: bool) -> void:
 		return
 	if _active_idx >= _players.size():
 		return
-	var active: AudioStreamPlayer = _players[_active_idx]
+	var active: Node = _players[_active_idx]
 	if _tween_duck != null and _tween_duck.is_valid():
 		_tween_duck.kill()
 	_tween_duck = create_tween()

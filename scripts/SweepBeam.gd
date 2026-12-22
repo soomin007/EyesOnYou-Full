@@ -77,7 +77,7 @@ func _physics_process(delta: float) -> void:
 			_phase = "telegraph"
 			_t = 0.0
 			_beam_x = x_start
-			SfxPlayer.play_at("enemy_sniper_charge", Vector2(x_start, (y_top + y_bot) * 0.5), -6.0)
+			SfxPlayer.play_at("enemy_sniper_charge", Vector2(x_start, (y_top + y_bot) * 0.5), -6.0, 1.0, "beam_near")
 		_redraw()
 		return
 	_dmg_cd -= delta

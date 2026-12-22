@@ -46,7 +46,7 @@ func aim(from_node: Node2D, target_node: Node2D) -> void:
 	state = "aim"
 	t = 0.0
 	_resolve_line()
-	SfxPlayer.play_at("enemy_sniper_charge", _from, -8.0)
+	SfxPlayer.play_at("enemy_sniper_charge", _from, -8.0, 1.0, "boss_windup")
 	emit_signal("aimed")
 
 # 선 고정 · BEAM_LOCK 뒤 자동 발사.

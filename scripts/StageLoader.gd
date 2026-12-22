@@ -1,0 +1,152 @@
+class_name StageLoader
+extends Node
+
+# 스테이지가 쓰는 스크립트를 타이틀과 브리핑이 떠 있는 동안 하나씩 읽어 둔다.
+# 한 번에 읽으면 첫 스테이지에 들어서는 순간 멈춘다(웹에서 PC 1.2초, 폰은 그 몇 배).
+# 두 프레임에 하나씩만 읽고, 방금 무언가를 눌렀으면 잠깐 쉰다. 스테이지가 먼저 뜨면 남은 것은 그때 한꺼번에 읽힌다.
+
+const REST_AFTER_INPUT: float = 0.3
+
+# tools/load_order.py 가 적는다. 손으로 고치지 않는다.
+const ORDER: Array = [
+	"scripts/maps/MapsElectrical.gd",
+	"scripts/maps/MapsEscape.gd",
+	"scripts/maps/MapsFacility.gd",
+	"scripts/maps/MapsGarage.gd",
+	"scripts/maps/MapsHazard.gd",
+	"scripts/maps/MapsOutskirts.gd",
+	"scripts/maps/MapsSubway.gd",
+	"scripts/maps/MapsWarehouse.gd",
+	"scripts/maps/MapsWater.gd",
+	"scripts/MapData.gd",
+	"scripts/SkillTreeData.gd",
+	"scripts/SkillIcon.gd",
+	"scripts/gfx/MeshPainter.gd",
+	"scripts/ui/UiInk.gd",
+	"scripts/ui/SkillArt.gd",
+	"scripts/gfx/BackdropProps.gd",
+	"scripts/gfx/MachineProps.gd",
+	"scripts/gfx/RoomCtx.gd",
+	"scripts/gfx/SkyKit.gd",
+	"scripts/gfx/TerrainSkin.gd",
+	"scripts/ui/UiKit.gd",
+	"scripts/ui/TitleArt.gd",
+	"scripts/ui/UiHint.gd",
+	"scripts/SkillTreeOverlay.gd",
+	"scripts/LevelUpOverlay.gd",
+	"scripts/gfx/FxRecipes.gd",
+	"scripts/gfx/Fx.gd",
+	"scripts/Bullet.gd",
+	"scripts/gfx/ActorPainter.gd",
+	"scripts/gfx/DeviceArt.gd",
+	"scripts/gfx/ActorRig.gd",
+	"scripts/gfx/HumanRig.gd",
+	"scripts/gfx/actors/BomberRig.gd",
+	"scripts/gfx/actors/CallerRig.gd",
+	"scripts/gfx/actors/DroneRig.gd",
+	"scripts/gfx/actors/GuardRig.gd",
+	"scripts/gfx/actors/JammerRig.gd",
+	"scripts/gfx/actors/ShieldRig.gd",
+	"scripts/gfx/actors/SniperRig.gd",
+	"scripts/gfx/actors/AgentRig.gd",
+	"scripts/gfx/actors/DummyRig.gd",
+	"scripts/gfx/actors/FalseVeilRig.gd",
+	"scripts/gfx/actors/SentinelRig.gd",
+	"scripts/Player.gd",
+	"scripts/RouteData.gd",
+	"scripts/ui/VeilEye.gd",
+	"scripts/PlaygroundOverlay.gd",
+	"scripts/TouchControls.gd",
+	"scripts/VeilDialogue.gd",
+	"scripts/FallingDebris.gd",
+	"scripts/boss/RivalGazeBeam.gd",
+	"scripts/FalseVeil.gd",
+	"scripts/boss/P3ErasedPlatform.gd",
+	"scripts/gfx/actors/RivalAntennaRig.gd",
+	"scripts/boss/RivalAntenna.gd",
+	"scripts/gfx/actors/RivalSocketRig.gd",
+	"scripts/boss/RivalDeckDischarge.gd",
+	"scripts/FirePatch.gd",
+	"scripts/Bomb.gd",
+	"scripts/boss/RivalMortar.gd",
+	"scripts/boss/RivalSweep.gd",
+	"scripts/boss/RivalBossDirector.gd",
+	"scripts/Enemy.gd",
+	"scripts/SteamVent.gd",
+	"scripts/BossSentinel.gd",
+	"scripts/ElectricArc.gd",
+	"scripts/boss/SentinelDirector.gd",
+	"scripts/gfx/rooms/Cooling.gd",
+	"scripts/gfx/rooms/Relay.gd",
+	"scripts/gfx/rooms/Hauling.gd",
+	"scripts/gfx/rooms/Cargo.gd",
+	"scripts/gfx/rooms/Ruins.gd",
+	"scripts/gfx/rooms/CoreRooms.gd",
+	"scripts/gfx/rooms/Grounds.gd",
+	"scripts/gfx/rooms/Outskirts.gd",
+	"scripts/gfx/rooms/Power.gd",
+	"scripts/gfx/rooms/LastLine.gd",
+	"scripts/gfx/rooms/Sealed.gd",
+	"scripts/gfx/rooms/Security.gd",
+	"scripts/gfx/rooms/Vaults.gd",
+	"scripts/gfx/rooms/Underground.gd",
+	"scripts/ArcturusDocumentOverlay.gd",
+	"scripts/ui/DisposalArt.gd",
+	"scripts/DisposalChoiceOverlay.gd",
+	"scripts/EndingResolver.gd",
+	"scripts/StoryDialogue.gd",
+	"scripts/ui/TalkLine.gd",
+	"scripts/ChaseHazard.gd",
+	"scripts/CondensateDrip.gd",
+	"scripts/CycleShutter.gd",
+	"scripts/DefenseCore.gd",
+	"scripts/DischargeJet.gd",
+	"scripts/DrawnWatcher.gd",
+	"scripts/Searchlight.gd",
+	"scripts/SweepBeam.gd",
+	"scripts/TrainHazard.gd",
+	"scripts/WaterLevel.gd",
+	"scripts/WindGust.gd",
+	"scripts/ArchiveOverlay.gd",
+	"scripts/ExpOrb.gd",
+	"scripts/BulletTrap.gd",
+	"scripts/DisguisedSpike.gd",
+	"scripts/VeilSight.gd",
+	"scripts/Stage.gd",
+]
+
+static var _begun: bool = false
+static var _kept: Array = []        # 놓으면 다시 읽어야 한다
+
+var _i: int = 0
+var _rest: float = 0.0
+var _skip: bool = false
+
+static func begin(tree: SceneTree) -> void:
+	if _begun:
+		return
+	_begun = true
+	var n := StageLoader.new()
+	n.name = "StageLoader"
+	n.process_mode = Node.PROCESS_MODE_ALWAYS
+	tree.root.add_child.call_deferred(n)
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch or event is InputEventJoypadButton:
+		_rest = REST_AFTER_INPUT
+
+func _process(delta: float) -> void:
+	_rest -= delta
+	_skip = not _skip
+	if _skip or _rest > 0.0:
+		return
+	if _i >= ORDER.size():
+		_keep("res://scenes/stage.tscn")
+		queue_free()
+		return
+	_keep("res://" + str(ORDER[_i]))
+	_i += 1
+
+static func _keep(path: String) -> void:
+	if ResourceLoader.exists(path):
+		_kept.append(load(path))

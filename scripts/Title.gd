@@ -51,6 +51,7 @@ func _ready() -> void:
 	GameState.input_kind_changed.connect(_on_input_kind_changed)
 	# 메인 테마(Glass Protocol)  타이틀/모드 선택/튜토리얼까지 동일 트랙 유지.
 	BgmPlayer.play("main_theme")
+	StageLoader.begin(get_tree())
 	art = TitleArt.new(GameState.playthrough_count >= 1)
 	add_child(art)
 	buttons_box = _page()
@@ -273,8 +274,8 @@ func _build_mode() -> void:
 	_place(q, MENU_X + 14.0, 24.0 if not tight else 30.0)
 	var picks: Array = []
 	var texts: Array = [
-		["일반 모드", "전투와 회피가 중심.", ["HP 3", "7 스테이지", "보스 3페이즈", "드론, 저격수 등 모든 적"], "normal"],
-		["스토리 모드", "쉽게 따라오는 흐름.", ["HP 무제한", "5 스테이지", "보스 단순화", "드론 없음"], "story"],
+		["일반 모드", "전투와 회피가 중심.", ["HP 3", "%d 스테이지" % GameState.stages_through_act3(), "보스 3페이즈", "드론, 저격수 등 모든 적"], "normal"],
+		["스토리 모드", "쉽게 따라오는 흐름.", ["HP 무제한", "%d 스테이지" % GameState.STORY_TOTAL_STAGES, "보스 단순화", "드론 없음"], "story"],
 	]
 	var back_y: float = size.y - (26.0 if not tight else 8.0) - UiKit.touch()
 	for k in 2:

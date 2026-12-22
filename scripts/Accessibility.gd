@@ -32,12 +32,14 @@ const CAPTION_MAP: Dictionary = {
 	"enemy_patrol_fire": "적 사격",
 	"enemy_sniper_charge": "저격 조준",
 	"enemy_sniper_fire": "저격 발사",
+	"enemy_call": "증원 호출",
 	"enemy_drone_drop": "드론 강하",
 	"enemy_bomber_beep": "자폭 카운트다운",
 	"enemy_bomber_explode": "자폭 폭발",
 	"enemy_death": "적 처치",
 	# 보스 · 누가 하는 공격인지 분명하게 "보스" 접두.
 	"boss_phase_change": "보스 단계 전환",
+	"boss_windup": "보스 공격 예고",
 	"boss_missile_launch": "보스 미사일 발사",
 	"boss_self_destruct_alarm": "보스 자폭 경보",
 	"boss_self_destruct_disarm": "보스 자폭 해제",
@@ -49,6 +51,8 @@ const CAPTION_MAP: Dictionary = {
 	"bullet_deflect_shield": "방패에 튕김",
 	# 환경 위협 / 상호작용
 	"spike_hit": "가시 작동",
+	"train_near": "열차 접근",
+	"beam_near": "수색등 접근",
 	"siren_flash": "경보등",
 	"blackout_fade_in": "정전",
 	"gate_unlock": "문 열림",

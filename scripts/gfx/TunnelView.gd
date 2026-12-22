@@ -5,7 +5,8 @@ extends TextureRect
 # 진행과 소리는 CoreTunnel 이 맡고 이 노드는 읽기만 한다. 그림은 assets/shaders/tunnel.gdshader 에 있다.
 #
 # 픽셀마다 빛을 계산하므로 창 크기만큼 그리면 약한 기기에서 느려진다. 그래서 따로 둔 작은 화면에 그려 늘려 붙이고,
-# 프레임이 밀리면 화질을 한 단계씩 낮춘다. 다시 올리지는 않는다(왔다 갔다 하면 눈에 띈다).
+# 프레임이 밀리면 화질을 한 단계씩 낮춘다. 두 단계를 낮춰도 빨라지지 않으면 그림 탓이 아니므로 되돌리고 그만둔다
+# (가려진 탭이나 절전 모드에서는 브라우저가 30프레임으로 묶는다).
 
 const SHADER: Shader = preload("res://assets/shaders/tunnel.gdshader")
 const LEVELS: Array = [[1.5, 2], [1.0, 2], [1.0, 1], [0.75, 1], [0.5, 1]]   # 해상도 배율, 픽셀마다 쏘는 광선 수
@@ -19,6 +20,9 @@ var _port: SubViewport = null
 var _pane: ColorRect = null
 var _took: float = 0.0
 var _seen: int = -30             # 장면이 막 떴을 때의 느린 프레임은 세지 않는다
+var _before: float = 0.0         # 화질을 낮추기 전의 프레임 시간
+var _tried: int = 0              # 효과를 못 본 채 낮춘 단계 수
+var _settled: bool = false
 
 static func of(tunnel: Node) -> TunnelView:
 	var v := TunnelView.new()
@@ -30,6 +34,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	stretch_mode = TextureRect.STRETCH_SCALE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_mat = ShaderMaterial.new()
 	_mat.shader = SHADER
 	_mat.set_shader_parameter("grain_tex", load(MeshPainter.GRAIN_PATH))
@@ -60,15 +65,30 @@ func _fit() -> void:
 func _process(delta: float) -> void:
 	_push()
 	_seen += 1
-	if _seen <= 0:
+	if _settled or _seen <= 0:
 		return
 	_took += delta
 	if _seen >= WATCH:
-		if _took / float(_seen) > SLOW and level < LEVELS.size() - 1:
-			level += 1
-			_fit()
+		_judge(_took / float(_seen))
 		_took = 0.0
 		_seen = 0
+
+func _judge(frame: float) -> void:
+	if _tried > 0 and frame < _before * 0.85:
+		_tried = 0
+	if frame <= SLOW:
+		_tried = 0
+		return
+	if _tried >= 2 or level >= LEVELS.size() - 1:
+		level -= _tried
+		_settled = true
+		_fit()
+		return
+	if _tried == 0:
+		_before = frame
+	_tried += 1
+	level += 1
+	_fit()
 
 func _push() -> void:
 	if t == null or size.x < 2.0:
