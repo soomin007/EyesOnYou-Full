@@ -6,12 +6,13 @@ extends Node
 # 윈도우의 크롬은 셰이더를 D3D로 옮겨 컴파일하느라 하나에 0.02초에서 0.35초가 걸린다. 그냥 두면 첫 탐지선에서 0.67초,
 # 첫 스테이지에 들어설 때 0.94초를 멈춘다(웹 빌드에서 잰 값).
 # 그래서 첫 화면이 나오기 전에, 화면 밖 작은 그림판에 한 번씩 그려서 그 시간을 로딩 화면 뒤로 숨긴다.
-# 여기 적힌 것을 다 합쳐 처음 접속은 1초쯤이고, 브라우저가 결과를 저장하므로 두 번째 접속부터는 0.1초 안쪽이다.
+# 여기 적힌 것을 다 합쳐 처음 접속은 1.1초쯤이고, 브라우저가 결과를 저장하므로 두 번째 접속부터는 0.1초쯤이다.
 
 enum Mode { RECT, MESH, MULTI, LINE }
 
 # 셰이더마다 게임에서 실제로 쓰는 그리기 방식. MESH는 MeshInstance2D와 다각형과 삼각형 묶음, MULTI는 MultiMesh,
-# RECT는 사각형과 그림과 글자다. 셰이더를 새로 만들거나 다른 방식으로 그리기 시작하면 여기에도 적는다. 없는 파일은 건너뛴다.
+# RECT는 사각형과 그림과 글자다. 셰이더를 새로 만들거나 다른 방식으로 그리기 시작하면 여기에도 적는다. 없는 파일은 건너뛰고,
+# 빠뜨린 파일은 에디터로 돌릴 때 경고로 알려 준다(데스크톱에서는 멈춤이 짧아 눈으로 알아채기 어렵다).
 const LIST: Array = [
 	["fx", [Mode.RECT, Mode.MESH, Mode.LINE]],
 	["fx_burst", [Mode.MULTI]],
@@ -19,14 +20,31 @@ const LIST: Array = [
 	["wall_text", [Mode.RECT]],
 	["actor", [Mode.MESH]],
 	["interference", [Mode.RECT]],
+	["glitch", [Mode.RECT]],
+	["veil_vignette", [Mode.RECT]],
+	["desaturate", [Mode.RECT]],
+	["portrait_glitch", [Mode.RECT]],
+	["tunnel_vignette", [Mode.RECT]],
+	["static_noise", [Mode.RECT]],
 ]
 
 # 셰이더를 놓아주면 컴파일한 것도 함께 사라진다. 게임이 끝날 때까지 붙잡아 둔다.
 var _kept: Array[Shader] = []
 
 func _ready() -> void:
+	if OS.has_feature("editor"):
+		_check_list()
 	if DisplayServer.get_name() != "headless":
 		_run()
+
+func _check_list() -> void:
+	var known: Array[String] = []
+	for e in LIST:
+		var row: Array = e
+		known.append(str(row[0]))
+	for f in DirAccess.get_files_at("res://assets/shaders"):
+		if f.ends_with(".gdshader") and not known.has(f.get_basename()):
+			push_warning("ShaderWarm 목록에 없는 셰이더: %s. 웹에서 처음 그릴 때 멈춘다." % f)
 
 func _run() -> void:
 	var view: RID = RenderingServer.viewport_create()
