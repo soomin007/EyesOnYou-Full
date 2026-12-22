@@ -5,13 +5,13 @@ extends MarginContainer
 
 # pad 는 Xbox 컨트롤러의 기본 배열이다. 슬롯에는 키와 마우스만 뜨고 패드는 늘 켜져 있다(project.godot 기본값, 되돌릴 때도 복원).
 const ACTIONS: Array = [
-	{"id": "move_left",  "name": "이동 (왼쪽)", "pad": "좌스틱/D-Pad"},
-	{"id": "move_right", "name": "이동 (오른쪽)", "pad": "좌스틱/D-Pad"},
+	{"id": "move_left",  "name": "왼쪽으로 이동", "pad": "왼쪽 스틱/D-Pad"},
+	{"id": "move_right", "name": "오른쪽으로 이동", "pad": "왼쪽 스틱/D-Pad"},
 	{"id": "jump",       "name": "점프", "pad": "A"},
 	{"id": "attack",     "name": "사격", "pad": "X/RT"},
 	{"id": "dash",       "name": "대시", "pad": "B/RB"},
-	{"id": "skill",      "name": "액티브 스킬 (폭발물 등)", "pad": "Y"},
-	{"id": "pause",      "name": "일시정지 / 메뉴", "pad": "START"},
+	{"id": "skill",      "name": "스킬 (폭발물)", "pad": "Y"},
+	{"id": "pause",      "name": "일시정지", "pad": "START"},
 ]
 
 const MAX_KEYS_PER_ACTION: int = 2
@@ -61,8 +61,8 @@ func _init() -> void:
 		pad.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		grid.add_child(pad)
 
-	v.add_child(SettingsWidgets.note("슬롯을 클릭한 뒤 새 키나 마우스 버튼을 누르면 변경됩니다. 액션당 슬롯은 2개까지 보여요. 화면에 없는 기본 보조 키(점프 Z와 위쪽 화살표, 사격 좌클릭, 대시 Shift, 스킬 우클릭)도 함께 작동하고, '기본값으로'를 누르면 모두 초기화됩니다."))
-	_reset_btn = SettingsWidgets.button("기본값으로")
+	v.add_child(SettingsWidgets.note("칸을 누른 뒤 새 키나 마우스 버튼을 누르면 바뀝니다.\n칸에 없는 Z와 위쪽 화살표(점프), 마우스 왼쪽(사격), Shift(대시), 마우스 오른쪽(스킬)도 쓸 수 있습니다."))
+	_reset_btn = SettingsWidgets.button("기본값으로 되돌리기")
 	_reset_btn.pressed.connect(reset_to_default)
 	v.add_child(_reset_btn)
 	# 명시적 focus_neighbor 설정 · 같은 column 내 위/아래 이동을 결정적으로.
@@ -194,7 +194,7 @@ func _on_key_button_pressed(action_id: String, index: int, btn: Button) -> void:
 	capturing_action = action_id
 	capturing_index = index
 	capturing_button = btn
-	btn.text = "새 키를 누르세요..."
+	btn.text = "새 키를 누르세요"
 	_set_all_buttons_disabled(true)
 	btn.disabled = true
 

@@ -10,7 +10,7 @@ func _init(p_host: Control) -> void:
 	name = "Credits"
 	var v := SettingsWidgets.tab_body(self, UiKit.S4)
 	v.add_child(SettingsWidgets.header("크레딧"))
-	v.add_child(SettingsWidgets.note("제작, 음악, 폰트 등 이 게임에 들어간 것들. 게임 마지막에도 자동으로 한 번 흐름.\n오버레이로 띄워서 ESC로 즉시 닫을 수 있어요."))
+	v.add_child(SettingsWidgets.note("누가 만들었고 어떤 음악과 글꼴을 썼는지 적어 두었습니다. 크레딧은 결말을 본 뒤에도 한 번 나옵니다."))
 	var open_btn := SettingsWidgets.button("크레딧 보기")
 	open_btn.pressed.connect(_on_credits_open_pressed)
 	v.add_child(open_btn)

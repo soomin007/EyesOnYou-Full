@@ -171,7 +171,7 @@ func _build_header(room: float) -> void:
 	var fs: int = UiKit.read_size(tight)
 	trust.add_child(UiKit.label("VEIL 신뢰", fs, tone, 1))
 	trust.add_child(UiMark.gauge("trust", GameState.veil_trust_gauge_dots().count("●"), 5, fs - 2.0, tone))
-	var note: Label = UiKit.label("(추천을 따르면 차오르고, 무시하면 내려갑니다. 결말에 반영됩니다)", fs, UiKit.SOFT)
+	var note: Label = UiKit.label("추천한 길로 가면 오르고, 다른 길로 가면 내려갑니다. 결말도 달라집니다.", fs, UiKit.SOFT)
 	trust.add_child(note)
 	UiKit.fit(trust, room - 40.0)
 
@@ -366,7 +366,7 @@ func _build_foot(room: float) -> void:
 	var a: HBoxContainer = UiKit.row(5)
 	for k in [1, 2, 3]:
 		a.add_child(UiMark.of("ring", 18.0, UiKit.RISK[k]))
-	a.add_child(UiKit.label("위험도(높을수록 클리어 경험치 큼)", UiKit.NOTE, UiKit.SOFT))
+	a.add_child(UiKit.label("위험도 (높을수록 경험치를 더 받음)", UiKit.NOTE, UiKit.SOFT))
 	leg.add_child(a)
 	var b: HBoxContainer = UiKit.row(5)
 	for k in ["xp", "heal", "recon"]:
@@ -375,7 +375,7 @@ func _build_foot(room: float) -> void:
 	leg.add_child(b)
 	var c: HBoxContainer = UiKit.row(5)
 	c.add_child(UiMark.of("unknown", 15.0, UiKit.TEXT))
-	c.add_child(UiKit.label("미상", UiKit.NOTE, UiKit.SOFT))
+	c.add_child(UiKit.label("아직 모름", UiKit.NOTE, UiKit.SOFT))
 	leg.add_child(c)
 	_hint = UiHint.of("", 1.0, UiKit.NOTE)
 	_hint.position = Vector2(room * 0.5, legend_y - 2.0)
@@ -409,8 +409,8 @@ func _refresh_hint() -> void:
 	if _hint == null or not is_instance_valid(_hint):
 		return
 	_hint.text = GameState.hint(
-		"←/→ : 선택 이동   ENTER : 결정",
-		"D-Pad/스틱 : 선택 이동   A : 결정")
+		"←/→ : 이동   ENTER : 선택",
+		"D-Pad/스틱 : 이동   A : 선택")
 
 func _on_focus(idx: int) -> void:
 	hovered_idx = idx
@@ -456,7 +456,7 @@ func _fill_panel(fs: int) -> void:
 			r1.add_child(UiKit.label("고위험", UiKit.read_size(tight), UiKit.DANGER, 1))
 	detail.add_child(r1)
 	if risk >= 3 and not hidden:
-		detail.add_child(_say("적이 강한 만큼 클리어 경험치도 큽니다.", fs, UiKit.SOFT, w))
+		detail.add_child(_say(UiKit.break_sentence("적이 더 자주 쏩니다. 대신 경험치를 더 받습니다.", fs, w), fs, UiKit.SOFT, w))
 	# 보상 축 개편(2026-08-19): 양 게이지 대신 종류 라벨과 효과 설명. 클리어 경험치는 위험도가 담당.
 	# 마지막 탈출로는 보상이 없어 줄을 두지 않는다.
 	var kind: String = str(route.get("reward_type", ""))
@@ -470,12 +470,12 @@ func _fill_panel(fs: int) -> void:
 		r2.add_child(UiKit.label(RouteData.reward_type_label(kind), UiKit.read_size(tight), UiKit.TEXT, 1))
 	detail.add_child(r2)
 	var gain: String = str({
-		"xp": "클리어 경험치가 추가로 붙습니다.",
-		"record": "지나면 체력 1칸을 되찾습니다. 가득하면 경험치로 받습니다.",
-		"recon": "다음 구간의 숨은 레버, 잠긴 칸, 보급품이 표시됩니다. 방해 신호도 뚫습니다.",
+		"xp": "클리어하면 경험치를 더 받습니다.",
+		"record": "클리어하면 체력을 한 칸 회복합니다. 체력이 가득하면 대신 경험치를 받습니다.",
+		"recon": "클리어하면 다음 스테이지에서 숨은 레버와 보급품이 표시됩니다.",
 	}.get(kind, ""))
 	if gain != "" and not hidden:
-		detail.add_child(_say(gain, fs, UiKit.SOFT, w))
+		detail.add_child(_say(UiKit.break_sentence(gain, fs, w), fs, UiKit.SOFT, w))
 	# 적 아이콘과 권장 스킬, hidden(???)/challenge 맵은 적 데이터가 특수하니 생략.
 	if not hidden and not bool(route.get("challenge", false)):
 		_add_enemies(str(route.get("id", "")), tight)
@@ -528,11 +528,17 @@ func _add_skill(route_id: String, tight: bool) -> void:
 	var col: VBoxContainer = UiKit.column(0)
 	row.add_child(col)
 	col.add_child(UiKit.label("권장 스킬", UiKit.NOTE, UiKit.SOFT))
-	var line: HBoxContainer = UiKit.row(UiKit.S2)
-	col.add_child(line)
-	line.add_child(UiKit.label(str(_SKILL_DISPLAY.get(sid, sid)), UiKit.read_size(tight), SkillTreeData.FAMILY_COLORS.get(fam, UiKit.TEXT), 1))
+	var fs: int = UiKit.read_size(tight)
+	var what: String = Loc.t(str(_SKILL_DISPLAY.get(sid, sid)))
 	var why: String = str(rec.get("enemy", ""))
-	line.add_child(UiKit.label(Loc.t("%s에 강함") % Loc.t(str(_ENEMY_DISPLAY.get(why, why))), UiKit.read_size(tight), UiKit.TEXT))
+	var good: String = Loc.t("%s에 강함") % Loc.t(str(_ENEMY_DISPLAY.get(why, why)))
+	# 이름이 긴 언어에서는 한 줄에 다 들어가지 않아 판이 화면 밖으로 넓어진다. 그때는 두 줄로 적는다.
+	var room: float = panel.custom_minimum_size.x - (40.0 if not tight else 28.0) - ic.custom_minimum_size.x - float(UiKit.S3 + UiKit.S2)
+	var need: float = UiKit.font(1).get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + UiKit.font(0).get_string_size(good, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var line: BoxContainer = UiKit.row(UiKit.S2) if need <= room else UiKit.column(0)
+	col.add_child(line)
+	line.add_child(UiKit.label(what, fs, SkillTreeData.FAMILY_COLORS.get(fam, UiKit.TEXT), 1))
+	line.add_child(UiKit.label(good, fs, UiKit.TEXT))
 	detail.add_child(row)
 
 # 추천 맵: 별 + 추천 사유(VEIL이 직접 말로). 비추천 맵: 그 맵 고유 veil_comment.
@@ -549,7 +555,7 @@ func _add_voices(route: Dictionary, fs: int, w: float) -> void:
 	if is_recommended:
 		var star: HBoxContainer = UiKit.row(6)
 		star.add_child(UiMark.of("star", 19.0, UiKit.VEIL))
-		star.add_child(UiKit.label("베일 추천", fs, UiKit.VEIL, 1))
+		star.add_child(UiKit.label("추천하는 길", fs, UiKit.VEIL, 1))
 		who.add_child(star)
 	detail.add_child(head)
 	# 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, warm 밴드는 _warm 변형(없으면 기본).
@@ -573,7 +579,7 @@ func _add_voices(route: Dictionary, fs: int, w: float) -> void:
 func _route_enemy_kinds(route_id: String) -> Array:
 	return MapData.route_enemy_counts(route_id).keys()
 
-const _SKILL_DISPLAY: Dictionary = {"explosive": "폭발물", "barrier": "방어막", "glide": "글라이드", "fire_boost": "사격 강화", "multishot": "다중사격"}
+const _SKILL_DISPLAY: Dictionary = {"explosive": "폭발물", "barrier": "방어막", "glide": "활강", "fire_boost": "사격 강화", "multishot": "세 갈래 사격"}
 const _ENEMY_DISPLAY: Dictionary = {"shield": "방패병", "sniper": "저격수", "drone": "드론", "bomber": "자폭병", "patrol": "정찰병"}
 
 # 이 맵 적 구성에 가장 잘 듣는 상성 스킬(SkillTreeData.MATCHUP 우선순위순).

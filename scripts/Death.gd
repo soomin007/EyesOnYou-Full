@@ -46,7 +46,7 @@ func _ready() -> void:
 		if GameState.death_restart_in_place:
 			resume_text = _boss_resume_line()
 		else:
-			resume_text = Loc.t("막 %d 첫 구역에서 재개") % (GameState.act_for_stage(GameState.current_stage) + 1)
+			resume_text = Loc.t("%d막 첫 스테이지부터 다시 시작") % (GameState.act_for_stage(GameState.current_stage) + 1)
 	# BGM 그대로 두되 살짝 먹먹하게, 트랙 전환 없이 -12dB ducking.
 	# 재시도 시 stage._ready에서 set_ducked(false)로 복원.
 	BgmPlayer.set_ducked(true)
@@ -111,17 +111,15 @@ func _layout() -> void:
 		box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		box.add_child(UiKit.label(resume_text, UiKit.BODY, UiKit.TEXT, 1))
 		tail.add_child(box)
-	var facts: HBoxContainer = UiKit.row(UiKit.S5)
-	for e in [Loc.t("사망 횟수  %d") % GameState.death_count, Loc.t("도달 스테이지  %d") % (GameState.current_stage + 1)]:
-		facts.add_child(UiKit.label(str(e), UiKit.read_size(tight), UiKit.SOFT))
-	tail.add_child(facts)
+	# 스테이지 번호는 적지 않는다. current_stage 는 이미 되감긴 값이고, 다시 서는 곳은 바로 위 칸이 말한다.
+	tail.add_child(UiKit.label(Loc.t("사망 횟수  %d") % GameState.death_count, UiKit.read_size(tight), UiKit.SOFT))
 	_title_btn = null
 	_hint = null
 	if OrientationGuard.is_touch_device():
 		# 폰에는 키가 없다. 어디를 눌러도 다시 시도하고, 타이틀로 가는 단추만 따로 둔다.
 		var two: HBoxContainer = UiKit.row(UiKit.S3)
 		var again: Button = UiKit.button("다시 시도", UiKit.STRONG, UiKit.BODY, 180.0)
-		var home: Button = UiKit.button("타이틀", UiKit.NORMAL, UiKit.BODY, 130.0)
+		var home: Button = UiKit.button("메인 메뉴", UiKit.NORMAL, UiKit.BODY, 130.0)
 		for b in [again, home]:
 			(b as Button).focus_mode = Control.FOCUS_NONE
 			two.add_child(b)
@@ -183,8 +181,8 @@ func _on_input_kind_changed(_kind: String) -> void:
 
 func _done_hint() -> String:
 	return GameState.hint(
-		"SPACE : 다시 시도   ESC : 타이틀",
-		"A : 다시 시도   B : 타이틀")
+		"SPACE : 다시 시도   ESC : 메인 메뉴",
+		"A : 다시 시도   B : 메인 메뉴")
 
 func _process(delta: float) -> void:
 	if input_lockout_t > 0.0:
@@ -243,8 +241,8 @@ func _restart_stage() -> void:
 	SceneRouter.go(get_tree(), SceneRouter.BRIEFING)
 
 # 보스전 재개 지점 문구, 도달한 단계 번호를 그대로 적는다(14-1 = 지휘/빙의/눈, SENTINEL = 1/2/3페이즈).
-# SENTINEL 4 = 위장 자폭 뒤 재점화 구간(sentinel_v2 §9.14-11), 번호 대신 말로. "재점화"는 대사에 없는 설계 용어라
-# 패치 노트 5항과 같은 "위장 자폭 뒤"로 부른다(무맥락 검수 2차).
+# SENTINEL 4 = 위장 자폭 뒤 재점화 구간(sentinel_v2 §9.14-11), 번호 대신 말로. "재점화"와 "위장"은 대사에 없는 설계 용어라
+# 플레이어가 본 일 그대로 "가짜 자폭"이라고 부른다.
 func _boss_resume_line() -> String:
 	var ph: int = 1
 	if GameState.current_route_id == "route_core_recovery":
@@ -252,7 +250,7 @@ func _boss_resume_line() -> String:
 	elif GameState.current_route_id == "route_lab":
 		ph = maxi(1, GameState.boss_phase_reached)
 		if ph >= 4:
-			return "보스전, 위장 자폭 뒤부터 재개"
+			return "보스전, 가짜 자폭 뒤부터 다시 시작"
 	if ph <= 1:
-		return "보스전 처음부터 재개"
-	return Loc.t("보스전 %d단계부터 재개") % ph
+		return "보스전 처음부터 다시 시작"
+	return Loc.t("보스전 %d단계부터 다시 시작") % ph

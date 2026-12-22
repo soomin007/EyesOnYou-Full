@@ -21,24 +21,24 @@ func _init(pick_language: Callable) -> void:
 	var bright := SettingsWidgets.column(UiKit.S1)
 	v.add_child(bright)
 	bright.add_child(SettingsWidgets.header("화면 밝기"))
-	bright.add_child(SettingsWidgets.note("화면이 너무 어둡거나 밝게 느껴지면 조절하세요. 기본 100%."))
+	bright.add_child(SettingsWidgets.note("회색 칸 여섯 개가 모두 구분되도록 맞추세요. 기본값은 100%입니다."))
 	bright.add_child(_make_brightness_row())
 
 	var caps := SettingsWidgets.column(UiKit.S1)
 	v.add_child(caps)
 	caps.add_child(SettingsWidgets.header("효과음 자막"))
-	caps.add_child(SettingsWidgets.note("소리 없이 플레이할 때, 중요한 효과음(적 사격, 폭발, 경보 등)을 화면 오른쪽 위에 글로 표시해요."))
-	var cap: UiSwitch = SettingsWidgets.toggle("효과음 자막", GameState.sfx_captions)
+	caps.add_child(SettingsWidgets.note("적의 총소리나 폭발처럼 중요한 소리를 화면 오른쪽 위에 글로 보여 줍니다. 소리를 끄고 할 때 켜세요."))
+	var cap: UiSwitch = SettingsWidgets.toggle("자막 표시", GameState.sfx_captions)
 	cap.toggled.connect(_on_captions_toggled)
 	caps.add_child(cap)
 
 	# 연출 강도(2026-08-14 사용자) · 광과민·멀미 대응. 값은 GameState 영속(access/).
 	var fx := SettingsWidgets.column(UiKit.S1)
 	v.add_child(fx)
-	fx.add_child(SettingsWidgets.header("연출 강도"))
-	fx.add_child(SettingsWidgets.note("흔들림이나 번쩍임이 부담스러우면 끄세요. 게임 진행에는 영향 없습니다."))
-	fx.add_child(_make_fx_row("카메라 흔들림", "camera"))
-	fx.add_child(_make_fx_row("화면 효과 (글리치, 번쩍임)", "fx"))
+	fx.add_child(SettingsWidgets.header("흔들림과 번쩍임"))
+	fx.add_child(SettingsWidgets.note("어지럽거나 눈이 부시면 끄세요. 꺼도 게임 규칙은 달라지지 않습니다."))
+	fx.add_child(_make_fx_row("화면 흔들림", "camera"))
+	fx.add_child(_make_fx_row("번쩍임과 화면 깨짐", "fx"))
 
 func _make_fx_row(label_text: String, kind: String) -> Control:
 	var t: UiSwitch = SettingsWidgets.toggle(label_text, GameState.camera_shake_enabled if kind == "camera" else GameState.screen_fx_enabled)

@@ -27,7 +27,7 @@ static func build(owner: Node, on_resume: Callable, on_settings: Callable, on_to
 		{"text": "계속하기", "cb": on_resume},
 		{"text": "스킬 트리", "cb": func() -> void: SkillTreeOverlay.open(layer)},
 		{"text": "설정", "cb": on_settings},
-		{"text": "처음으로", "cb": on_to_title},
+		{"text": "메인 메뉴로", "cb": on_to_title},
 	]
 	layer.add_child(page)
 	return layer
