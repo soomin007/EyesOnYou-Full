@@ -16,7 +16,7 @@ const JOBS: Array = [
 	"skilltree", "settings", "settings_av", "death", "ending", "credits", "tutorial", "core_tunnel",
 	"core_tunnel_deep", "bestiary", "lock_cutscene", "pause", "clear_banner", "combat", "explosion",
 	"hud_skills", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival",
-	"film_agent", "film_enemies", "film_enemies2", "film_death",
+	"film_agent", "film_enemies", "film_enemies2", "film_death", "film_sentinel",
 ]
 
 var _out: String = "user://ui_shots"
@@ -482,6 +482,31 @@ func _job(id: String) -> void:
 					GameState.player_hp = 1
 					p.set("invuln", 0.0)
 					p.call("take_hit", 1)]], 8, Vector2i(160, 136), 1.6)
+			await _clean(s)
+		"film_sentinel":
+			# 열 방출, 돌진(예고부터), 과열 실속과 페이즈 전환, 자폭 카운트다운을 차례로 찍는다.
+			var s := _stage("route_lab", 8)
+			await _frames(30)
+			_protect()
+			_hide_layers(s)
+			var sd: Node = s.get("sentinel_director")
+			sd.set("_boss_intro_skip", true)
+			var b: Node2D = sd.get("boss") as Node2D
+			b.set("intro_hold", false)
+			var p := _player()
+			p.global_position = Vector2(1290.0, 930.0)
+			await _frames(20)
+			var steps: Array = [["_begin_purge", 14], ["_begin_sweep", 13], ["_enter_stall", 16], ["_arm_self_destruct", 30]]
+			var rows: Array = []
+			for one in steps:
+				var c: Array = one
+				rows.append([b, 8, int(c[1]), func(f: int) -> void:
+					if f == 1 and is_instance_valid(b):
+						b.call(str(c[0]))
+					if f == 66 and str(c[0]) == "_enter_stall" and is_instance_valid(b):
+						b.set("stall_t", 0.0)
+						b.call("_transition_to", 3)])
+			await _film(id, rows, 4, Vector2i(320, 236), 1.0)
 			await _clean(s)
 		"boss_sentinel":
 			var s := _stage("route_lab", 8)
