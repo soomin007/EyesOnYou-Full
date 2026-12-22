@@ -77,7 +77,7 @@ func _build_mid_gate() -> void:
 	_mid_gate_visual.add_child(_mid_gate_lamp)
 	if _mid_gate_mode == "lever":
 		var lv: Vector2 = g.get("lever", Vector2(_mid_gate_x - 480.0, host.GROUND_Y - 32.0))
-		var lever := host._spawn_lever(lv, "mid_gate_power")
+		var lever := host.secrets._spawn_lever(lv, "mid_gate_power")
 		lever.hint_color = Color(0.95, 0.75, 0.35)
 		lever.pulled.connect(func(_id: String) -> void:
 			_open_mid_gate())
