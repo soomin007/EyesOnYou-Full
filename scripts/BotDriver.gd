@@ -27,6 +27,8 @@ var _stuck_t: float = 0.0
 var _react_t: float = 0.0
 var _jump_pulse: int = 0            # >0이면 이번 틱 jump 유지 후 해제
 var _dash_pulse: int = 0
+var _drop_pulse: int = 0            # 발판을 뚫고 내려가는 아래 키
+var _drop_t: float = 0.0
 # 포기하고 지나가기(사람 습관) · 같은 표적을 6s 쏴도 못 잡으면(방패병 정면 등) 10s 무시.
 var _tgt_id: int = 0
 var _tgt_t: float = 0.0
@@ -106,6 +108,10 @@ func _physics_process(delta: float) -> void:
 		_dash_pulse -= 1
 		if _dash_pulse == 0:
 			Input.action_release("dash")
+	if _drop_pulse > 0:
+		_drop_pulse -= 1
+		if _drop_pulse == 0:
+			Input.action_release("move_down")
 	if _pull_pulse > 0:
 		_pull_pulse -= 1
 		if _pull_pulse == 0:
@@ -447,6 +453,17 @@ func _physics_process(delta: float) -> void:
 	else:
 		_climb_seq = 0
 		_climb_t = 0.0
+	# 발밑의 적은 위에서 맞힐 수 없다(탄은 옆으로만 난다). 발판 위에 서 있으면 아래 키로 뚫고 내려가 같은 높이에서 싸운다.
+	var under: Node2D = target if target != null else nav
+	if under != null and under.global_position.y - _player.global_position.y > 50.0 \
+			and absf(under.global_position.x - _player.global_position.x) < 260.0 and (_player as CharacterBody2D).is_on_floor():
+		_drop_t += delta
+		if _drop_t > 0.4 and _drop_pulse == 0:
+			Input.action_press("move_down")
+			_drop_pulse = 2
+			_drop_t = 0.0
+	else:
+		_drop_t = 0.0
 	# 레버 앞 도착 · 당기기(공격 키 = 상호작용 · just_pressed 필요라 펄스로 누른다). 0.6s 재시도.
 	if at_lever and target == null and not blind_fire \
 			and absf(lever_dx) < 46.0 and absf(_player.global_position.y - lever_pos.y) < 96.0:
@@ -539,7 +556,7 @@ func stop() -> void:
 	_release_all()
 
 func _release_all() -> void:
-	for act in ["move_left", "move_right", "jump", "attack", "dash", "skill"]:
+	for act in ["move_left", "move_right", "move_down", "jump", "attack", "dash", "skill"]:
 		Input.action_release(act)
 	_gren_hold = -1.0
 
