@@ -637,20 +637,25 @@ class _BossSpotlight extends Node2D:
 	var apex_dx: float = 0.0
 	const APEX_Y: float = 40.0
 	func _ready() -> void:
-		z_index = 1
+		z_index = -1   # 보스 뒤에 깔린다. 앞에 두면 빛기둥 세 겹이 몸을 뿌옇게 덮는다
 	func _process(_delta: float) -> void:
 		queue_redraw()
+	# 빛기둥은 등 쪽이 밝고 내려올수록 옅어지며, 양옆 가장자리는 투명하게 풀린다. 또렷한 사다리꼴로 보이지 않게 한다.
 	func _draw() -> void:
 		if target == null or not is_instance_valid(target) or bool(target.get("dead")):
 			return
 		var tp: Vector2 = to_local((target as Node2D).global_position)
 		var apex := Vector2(tp.x + apex_dx, APEX_Y)
-		var half: float = 70.0
-		var col := Color(0.85, 0.92, 1.0, 0.09)
-		draw_colored_polygon(PackedVector2Array([
-			apex + Vector2(-14.0, 0.0), apex + Vector2(14.0, 0.0),
-			tp + Vector2(half, 30.0), tp + Vector2(-half, 30.0)]), col)
-		draw_circle(tp + Vector2(0.0, 24.0), 58.0, Color(0.85, 0.92, 1.0, 0.06))
+		var top := Color(0.85, 0.92, 1.0, 0.17)
+		var low := Color(0.85, 0.92, 1.0, 0.035)
+		var none := Color(0.85, 0.92, 1.0, 0.0)
+		var foot: Vector2 = tp + Vector2(0.0, 40.0)
+		draw_polygon(PackedVector2Array([apex + Vector2(-5.0, 0.0), apex + Vector2(5.0, 0.0), foot + Vector2(42.0, 0.0), foot + Vector2(-42.0, 0.0)]),
+				PackedColorArray([top, top, low, low]))
+		for s in [-1.0, 1.0]:
+			var side: float = float(s)
+			draw_polygon(PackedVector2Array([apex + Vector2(5.0 * side, 0.0), apex + Vector2(16.0 * side, 0.0), foot + Vector2(94.0 * side, 0.0), foot + Vector2(42.0 * side, 0.0)]),
+					PackedColorArray([top, none, none, low]))
 
 func _spawn_spotlights() -> void:
 	if boss == null or not is_instance_valid(boss) or GameState.story_mode:

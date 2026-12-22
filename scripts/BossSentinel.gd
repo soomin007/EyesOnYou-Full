@@ -257,8 +257,8 @@ var _sd_line: Line2D = null
 var _heat_glow: Node2D = null
 var _vent_label: Label = null
 
-const LABEL_PURGE: String = "과열 · 김 배출"
-const LABEL_STALL: String = "과열 · 제어 불능"
+const LABEL_PURGE: String = "과열, 김 배출"
+const LABEL_STALL: String = "과열, 제어 불능"
 
 # 과열 글로우 · 열 누적(_heat/heat_cap)에 비례하는 주황 발광. modulate 틴트는 피격
 # 플래시·페이즈 틴트가 덮어쓰므로(known_issues) 별도 자식 노드로 그린다.
@@ -435,9 +435,8 @@ func _ready() -> void:
 	shape.size = Vector2(95.0, 68.0)   # 70×50 → ×1.36(2026-09-11 저녁 · 사용자 "보스 크기 키우자")
 	col.shape = shape
 	add_child(col)
-	# Visual · 일반 drone 스프라이트 2.5배 스케일 (피격 범위와 함께 확대)
-	visual = CharacterArt.build_drone(self)
-	visual.scale = Vector2(3.4, 3.4)   # 2.5 → 3.4(2026-09-11 저녁)
+	# 겉모습은 SentinelRig 가 실제 크기로 그린다. 가운데 몸이 판정(95x68)과 같고 둘레의 고리는 판정이 없다.
+	visual = CharacterArt.build_sentinel(self)
 	# 텔레그래프용 빨간 점 (폭탄 발사 직전)
 	bomb_dot = ColorRect.new()
 	bomb_dot.color = Color(1.0, 0.20, 0.20, 0.0)
@@ -468,7 +467,7 @@ func _ready() -> void:
 	_vent_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_vent_label.add_theme_constant_override("outline_size", 4)
 	_vent_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_vent_label.position = Vector2(-70.0, -92.0)
+	_vent_label.position = Vector2(-70.0, -112.0)   # 고리가 활짝 벌어져도 겹치지 않는 높이
 	_vent_label.size = Vector2(140.0, 18.0)
 	_vent_label.visible = false
 	add_child(_vent_label)
