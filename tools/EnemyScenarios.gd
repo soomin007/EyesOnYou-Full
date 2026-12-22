@@ -43,7 +43,7 @@ const CASES: Array = [
 	"rule_sight_front", "rule_sight_back", "rule_sight_wall", "rule_sight_height", "rule_hear", "rule_hear_gate",
 	"rule_pain", "rule_grief", "rule_lose", "rule_post", "rule_roused", "rule_offscreen",
 	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_turns_act1", "rule_turns_act5",
-	"rule_shove", "rule_shove_jump", "rule_bomber", "rule_drone_wait", "rule_drone_gate", "rule_drone_jump", "rule_drone_follow",
+	"rule_shove", "rule_shove_jump", "rule_bomber", "rule_drone_wait", "rule_drone_gate", "rule_drone_jump", "rule_drone_follow", "rule_drone_spread",
 	"rule_grenade_stand", "rule_grenade_leave", "rule_grenade_close", "rule_grenade_cover", "rule_grenade_roof", "rule_grenade_up",
 	"rule_grenade_offscreen", "rule_grenade_elite", "rule_grenade_death",
 ]
@@ -1507,6 +1507,20 @@ func _sc_rule_drone_follow() -> void:
 		_place(300.0, minf(300.0 + 130.0 * float(f) / 60.0, FLOOR_Y)))
 	_expect(float(_marks.get("high", INF)) <= 360.0, "활강하는 요원을 두고 드론이 위에 남았다. 가장 멀 때 %.0fpx" % float(_marks.get("high", INF)))
 	_expect(absf(FLOOR_Y - 220.0 - _foe(0).global_position.y) <= 8.0, "요원이 내려선 바닥에서 220px 위에 떠야 한다. 실제 %.0fpx" % (FLOOR_Y - _foe(0).global_position.y))
+
+# 같은 쪽 같은 거리를 뽑은 드론 다섯도 겹쳐서 하나로 보이지 않는다.
+func _sc_rule_drone_spread() -> void:
+	for i in 5:
+		_spawn(DRONE, Vector2(700.0 + 40.0 * float(i), 380.0), {"hover_side": 1.0, "hover_gap": 130.0})
+		_brain(i).set("bomb_cd", 99.0)
+	await _play(420, func(_f: int) -> void: _place(300.0))
+	var xs: Array[float] = []
+	for i in 5:
+		xs.append(_foe(i).global_position.x)
+	xs.sort()
+	for i in 4:
+		_expect(xs[i + 1] - xs[i] >= 48.0, "드론 둘이 %.0fpx 로 겹쳐 떠 있다" % (xs[i + 1] - xs[i]))
+	_expect(xs[4] - 300.0 <= 320.0 and 300.0 - xs[0] <= 320.0, "너무 멀리서 기다린다. %.0f~%.0f" % [xs[0], xs[4]])
 
 # 처음부터 교전 상태로 나온 적은 느낌표 없이 움직이고, 배치된 적은 요원을 모른다.
 func _sc_rule_roused() -> void:

@@ -24,6 +24,7 @@ const LEAD_FLY: float = 0.35          # 자리를 잡을 때도 요원이 이만
 # 처음 놓인 드론이 깨어나는 가로 거리. 화면 반 폭(640)보다 조금 길다. 방에 들어서자마자 쫓아오던 때는
 # 뒤쪽 조우에 놓은 드론까지 모두 첫 조우에 모여서, 앞은 겹치고 뒤는 비었다.
 const WAKE_DX: float = 700.0
+const SPREAD: float = 60.0            # 기다리는 드론끼리 벌어지는 거리. 몸(폭 42)보다 넓어 둘이 하나로 보이지 않는다
 
 # 엘리트 수치(elite_enemies_plan.md §2)
 const ELITE_SPEED: float = 125.0
@@ -41,6 +42,7 @@ const HOVER_MAX_DIST: float = 1100.0       # 이 너머는 무음 · 화면 폭 
 const HOVER_ATTENUATION: float = 2.0       # 클수록 가파른 falloff · 가까이 vs 멀리 차이 극적
 
 var bomb_cd: float = 1.2  # 스폰 직후 즉시 폭격 방지
+var placed: bool = false  # 기다릴 옆자리를 정했는가
 var _hover_audio: AudioStreamPlayer2D = null
 
 func _init() -> void:
@@ -82,6 +84,8 @@ func tick(delta: float) -> void:
 	# 호버 SFX는 AudioStreamPlayer2D loop라 매 tick 별도 트리거 불필요.
 	# 슬라이더 볼륨만 동기화.
 	_sync_hover_volume()
+	if not placed:
+		_take_place()
 	e.senses.track_floor(p, RISE_DY)
 	var armed: bool = bomb_cd <= 0.0 and not e.harmless and _sees(p)
 	if armed and _is_over(p) and e.on_screen():
@@ -114,6 +118,25 @@ func _wakes_to(p: Node2D) -> bool:
 	if absf(p.global_position.x - at) <= WAKE_DX and not EnemySenses.gate_between(e, p.global_position.x, at):
 		e.parked = false
 	return not e.parked
+
+# 깨어난 순간 한 번, 먼저 깬 드론과 겹치지 않는 옆자리를 고른다. 찼으면 반대쪽을 보고, 거기도 찼으면 바깥으로 한 칸 나간다.
+func _take_place() -> void:
+	placed = true
+	while not _is_free(e.hover_side):
+		if _is_free(-e.hover_side):
+			e.hover_side = -e.hover_side
+			return
+		e.hover_gap += SPREAD
+
+func _is_free(side: float) -> bool:
+	for node in e.get_tree().get_nodes_in_group("enemy"):
+		var o := node as Enemy
+		if o == null or o == e or o.dead or o.hover_side != side or absf(o.hover_gap - e.hover_gap) >= SPREAD:
+			continue
+		var other := o.behavior as DroneBehavior
+		if other != null and other.placed:
+			return false
+	return true
 
 func _fly_to(target: Vector2, p: Node2D) -> void:
 	var to: Vector2 = target - e.global_position
