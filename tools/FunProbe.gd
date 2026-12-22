@@ -12,13 +12,14 @@ extends Node
 # 봇이 어떻게 싸우는지 숫자로 모자랄 때 눈으로 본다. python tools/fun_probe.py film 이 이 기능을 쓴다.
 # FUN_START=x,y 이면 요원을 그 자리에 세우고 시작한다. 봇이 못 오르는 세로 방의 위층을 볼 때 쓴다.
 # FUN_HITS=1 이면 맞을 때마다 자리와 때린 스크립트를, 유탄이 날아올 때마다 떨어질 자리를, 매복이 터질 때마다 앞에 남은
-# 적의 수를, 수색 빔이 요원을 지나갈 때마다 숨어 있었는지를, 저격수마다 겨누고 쏜 횟수를 적는다(run --hits). 피해가 튀는 방에서
-# 무엇이 때리는지, 유탄병과 저격수가 놓인 자리에서 정말 일을 하는지, 매복이 싸움과 겹치는지, 빔을 방마다 몇 번 만나는지 본다.
+# 적의 수를, 수색 빔이 요원을 지나갈 때마다 숨어 있었는지를, 저격수마다 겨누고 쏜 횟수를, 엄폐물이 몇 초에 부서졌는지를
+# 적는다(run --hits). 피해가 튀는 방에서 무엇이 때리는지, 유탄병과 저격수가 놓인 자리에서 정말 일을 하는지, 매복이 싸움과
+# 겹치는지, 빔을 방마다 몇 번 만나는지, 숨을 자리가 싸움이 끝날 때까지 남는지 본다.
 
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const SEED: int = 20261223
 const HP_POOL: int = 60
-const LIMIT_S: float = 80.0
+const LIMIT_S: float = 120.0       # 웨이브 여섯 개짜리 방이 70초를 넘긴다
 const WALL_LIMIT_MS: int = 25000   # 실제 시간이 이만큼 걸리면 SLOW 로 끊는다. 적이나 탄이 끝없이 쌓이는 방을 찾아낸다
 const SKIP: Array = ["route_lab", "route_core_recovery", "route_hidden"]   # 보스전은 전용 감사가 있고, 숨은 방에는 적이 없다
 const SCREEN_X: float = 640.0
@@ -152,6 +153,11 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	var beam: SweepBeam = (stage.get("gimmicks") as StageGimmicks)._sweep_beam_node
 	var beam_gap: float = 0.0
 	var snipers: Dictionary = {}   # 저격수마다 {처음 선 자리, 겨눈 횟수, 쏜 횟수}
+	var covers: Dictionary = {}    # 부서지는 엄폐물의 노드 번호와 서 있는 x
+	if _hits:
+		for c in stage.get_children():
+			if c is DestructibleCover:
+				covers[c.get_instance_id()] = int((c as DestructibleCover).position.x)
 	while frames < int(LIMIT_S * 60.0):
 		await get_tree().physics_frame
 		frames += 1
@@ -208,6 +214,11 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 		if _hits and _ambushes_left(stage) < traps_set:
 			traps_set = _ambushes_left(stage)
 			print("[FUN] HIT %s:%d %s %d %d (매복이 터짐, 화면 안에 남은 적 %d)" % [rid, seg, style, p.global_position.x, p.global_position.y, _in_view(p)])
+		for id in covers.keys():
+			var cover: DestructibleCover = instance_from_id(int(id)) as DestructibleCover
+			if cover == null or cover._dead:
+				print("[FUN] HIT %s:%d %s %d %d (엄폐물이 부서짐, 뒤의 숫자는 초)" % [rid, seg, style, int(covers[id]), frames / 60])
+				covers.erase(id)
 		if _hits and beam != null:
 			var gap: float = p.global_position.x - beam._beam_x if beam._phase == "sweep" else 0.0
 			if beam_gap > 0.0 and gap < 0.0:
