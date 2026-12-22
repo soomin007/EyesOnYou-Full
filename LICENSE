@@ -29,7 +29,7 @@ It does NOT cover the following bundled third-party assets, which remain
 subject to their own licenses and terms of use:
 
 - assets/fonts/Pretendard-Regular.otf
-    SIL Open Font License 1.1 — see assets/fonts/OFL.txt.
+    SIL Open Font License 1.1, see assets/fonts/OFL.txt.
 
 - assets/bgm/*  (background music)
     Generated with Suno; subject to Suno's terms of use.

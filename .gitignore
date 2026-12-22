@@ -23,7 +23,7 @@ export.cfg
 export_credentials.cfg
 *.tmp
 
-# 포스터/스크린샷 산출물 — 게임 빌드·배포와 무관. 소스(scripts/Poster*.gd, Screenshotter.gd)가
+# 포스터와 스크린샷 산출물. 게임 빌드나 배포와 무관하다. 소스(scripts/Poster*.gd, Screenshotter.gd)가
 # 진실이고 PNG는 --gen으로 재생성 가능. QR 등 입력 PNG도 로컬에만 두고 git엔 안 올림.
 poster_out/
 
@@ -34,7 +34,7 @@ build/
 *.zip
 *.pck
 *.exe
-# Godot Web export artifacts (root에 export될 때 — 워크플로는 build/로 보냄)
+# Godot Web export artifacts (저장소 맨 위로 export 했을 때. 워크플로는 build/ 로 보낸다)
 Eyes on You.*.png
 Eyes on You.png
 Eyes on You.html
