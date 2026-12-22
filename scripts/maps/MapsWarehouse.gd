@@ -30,14 +30,20 @@ static func _warehouse_dock() -> Dictionary:
 			{"pos": Vector2(1780, 470), "w": 180.0},
 			{"pos": Vector2(2350, 450), "w": 180.0},
 		],
+		# 묻는 것: 벨트에 실려 누구 앞으로 가는가. 벨트 끝마다 앞을 막는 적과 위에서 내려다보는 적을 짝지었다.
+		# 예전 배치는 "별거 없이 쉽게 지나왔어"(사용자 2026-08-18)라는 말을 들었다. 수를 줄이지 않는다.
 		"enemies": {
-			# 밀도 보강(사용자 2026-08-18 "별거 없이 쉽게 지나왔어") · 하역 단마다 경비.
-			"patrol": [Vector2(820, 600.0), Vector2(1560, 600.0), Vector2(2250, 600.0), Vector2(2620, 600.0)],
-			"sniper": [], "drone":  [], "shield": [],
-			"bomber": [Vector2(1250, 600.0), Vector2(2450, 600.0)],
+			"patrol": [
+				{"pos": Vector2(700, 600), "face": 1},
+				{"pos": Vector2(1240, 428), "face": -1, "post": true},
+				{"pos": Vector2(2660, 600), "face": -1},
+			],
+			"bomber": [Vector2(1640, 600), Vector2(2560, 600)],
+			"shield": [{"pos": Vector2(1320, 600), "face": -1}],
+			"grenadier": [{"pos": Vector2(2350, 428), "face": -1, "post": true}],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1240, 420.0), Vector2(2350, 420.0)],
+			"xp_orbs":    [Vector2(1295, 420.0), Vector2(2405, 420.0)],   # 둘 다 발판 위 적의 등 뒤
 			"hp_pickups": [],
 		},
 		"spikes": [],
@@ -80,18 +86,27 @@ static func _warehouse_racks() -> Dictionary:
 			{"pos": Vector2(3760, 460), "w": 200.0},
 			{"pos": Vector2(4180, 450), "w": 160.0},
 		],
+		# 묻는 것: 밀려나는 발밑에서 무엇부터 쏠 것인가. 벨트마다 방향이 다르고, 구간마다 앞, 위, 달려오는 적을 하나씩 섞었다.
+		# 거꾸로 흐르는 구간(1650~2350, 3600~4300)에 방패병을 둔다. 저항을 몰아 둔 자리다(사용자 2026-08-18).
 		"enemies": {
-			# 밀도 보강(사용자 2026-08-18) · 역벨트 구간(1650~2350·3600~4300)에 저항 집중.
-			"patrol": [Vector2(860, 600.0), Vector2(1700, 600.0), Vector2(2400, 600.0),
-				Vector2(3150, 600.0), Vector2(4050, 600.0), Vector2(2900, 600.0)],
-			"sniper": [Vector2(3300, 310.0)],
-			"drone":  [],
-			"bomber": [Vector2(1800, 600.0), Vector2(2560, 600.0), Vector2(3650, 600.0)],
-			"shield": [Vector2(1080, 600.0), Vector2(3760, 600.0)],
+			"patrol": [
+				{"pos": Vector2(860, 600), "face": 1},
+				{"pos": Vector2(1500, 428), "face": -1},
+				{"pos": Vector2(1860, 308), "face": -1, "post": true},   # 적재탑 B
+				{"pos": Vector2(2980, 428), "face": -1},
+				{"pos": Vector2(4180, 428), "face": -1, "post": true},
+			],
+			"sniper": [Vector2(3300, 308)],                              # 적재탑 C
+			"bomber": [Vector2(2440, 600), Vector2(3440, 600), Vector2(4300, 600)],
+			"shield": [
+				{"pos": Vector2(2120, 600), "face": -1},
+				{"pos": Vector2(3860, 600), "face": -1},
+			],
+			"grenadier": [{"pos": Vector2(1180, 308), "face": -1, "post": true}],   # 적재탑 A
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1180, 300.0), Vector2(2060, 410.0), Vector2(3300, 300.0)],
-			"hp_pickups": [Vector2(2560, 430.0), Vector2(4180, 420.0)],
+			"xp_orbs":    [Vector2(1215, 300.0), Vector2(2060, 410.0), Vector2(3335, 300.0)],
+			"hp_pickups": [Vector2(1895, 300.0), Vector2(4230, 420.0)],   # 적재탑 B와 마지막 발판, 경비의 등 뒤
 		},
 		"spikes": [],
 		# 시그니처 · 컨베이어 바닥(§8 확산 6호, 2026-08-17): 지면 구간이 흐른다.
@@ -126,19 +141,22 @@ static func _warehouse_shipping() -> Dictionary:
 			{"pos": Vector2(1900, 450), "w": 170.0},
 			{"pos": Vector2(2640, 460), "w": 180.0},   # 검수 구역 상단(저격 배점)
 		],
+		# 묻는 것: 누구부터 끊어야 문이 열리는가. 노란 선 안쪽에 역할이 다른 넷을 두었다(관문 저항은 사용자 2026-08-18 요청).
+		# 방패병은 구역(2300~) 밖에만 둔다. 구역 안에 넣으면 정면 교착에서 문이 안 열린다(봇 실측 90초 초과).
 		"enemies": {
-			# 밀도 보강(사용자 2026-08-18) · 검수 존 가드 3→5(관문 저항 체감).
-			"patrol": [Vector2(900, 600.0), Vector2(1700, 600.0), Vector2(2450, 600.0), Vector2(2600, 600.0)],
-			"sniper": [Vector2(2640, 440.0)],
-			"drone":  [],
-			"bomber": [Vector2(2350, 600.0), Vector2(2800, 600.0)],
-			# 방패병은 검수 존(2300~) 밖 · 존 가드에 넣으면 정면 교착 시 관문이 소프트락
-			# (봇 실측 90s TIMEOUT · 수류탄 없는 플레이어도 동형 위험).
-			"shield": [Vector2(1420, 600.0)],
+			"patrol": [
+				Vector2(900, 600),
+				{"pos": Vector2(1900, 428), "face": -1},
+				{"pos": Vector2(2400, 600), "face": -1},
+				{"pos": Vector2(2540, 600), "face": -1},
+			],
+			"sniper": [Vector2(2640, 428)],
+			"shield": [{"pos": Vector2(1420, 600), "face": -1}],
+			"grenadier": [{"pos": Vector2(2800, 600), "face": -1}],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1300, 410.0), Vector2(1900, 420.0)],
-			"hp_pickups": [Vector2(700, 430.0)],
+			"xp_orbs":    [Vector2(1300, 410.0), Vector2(1955, 420.0)],
+			"hp_pickups": [Vector2(2695, 430.0)],   # 구역 안, 저격수의 자리
 		},
 		"spikes": [],
 		"no_spike_fallback": true,

@@ -24,24 +24,30 @@ static func _testing_grounds() -> Dictionary:
 			{"pos": Vector2(2460, 470), "w": 200.0},
 			{"pos": Vector2(2900, 470), "w": 180.0},
 		],
+		# 묻는 것: 가려진 그늘에 누가 있는지 모르고 쏠 것인가. 방패병 뒤의 방해 장치가 그 뒤 폭탄병의 표시를 지운다.
 		"enemies": {
-			"patrol": [Vector2(820, 600.0), Vector2(2200, 600.0)],
-			"sniper": [],
-			"drone":  [],
+			"patrol": [
+				Vector2(820, 600),
+				{"pos": Vector2(1980, 428), "face": -1, "post": true},
+			],
 			# 자폭병 · 붙기 전에 화력으로(상성=fire_boost).
-			"bomber": [Vector2(1700, 600.0)],
+			"bomber": [Vector2(1720, 600)],
 			# 방패병 · 정면 차단(상성=폭발물).
-			"shield": [Vector2(2460, 600.0)],
+			"shield": [
+				{"pos": Vector2(1400, 600), "face": -1},
+				{"pos": Vector2(2460, 600), "face": -1},
+			],
 			# 재머 · "부재로 가르치기"(인지 강화 ③, 2026-08-14): 중반 재밍 그늘에서 마커가 꺼지는
-			# 대비를 초반부(s3~5)에 한 번 겪게 한다. 봉인 실험 베이의 관측 차단 장치(관측창이
-			# 지워진 이유)라는 로어와도 맞물림. 자폭병(1700)이 그늘 안 무표시 기습 담당.
-			"jammer": [Vector2(1560, 600.0)],
+			# 대비를 초반부(s3~5)에 한 번 겪게 한다. 봉인 실험 베이의 관측 차단 장치라는 설정과도 맞물린다.
+			"jammer": [Vector2(1560, 600)],
+			"grenadier": [{"pos": Vector2(2660, 600), "face": -1}],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1020, 420.0), Vector2(1980, 420.0)],
-			"hp_pickups": [Vector2(2900, 440.0)],
+			"xp_orbs":    [Vector2(1020, 420.0), Vector2(2035, 420.0)],
+			"hp_pickups": [Vector2(2460, 440.0)],   # 마지막 방패병의 머리 위
 		},
 		"spikes": [],
+		"no_spike_fallback": true,   # 짜 놓은 조우 사이에 자동 가시가 끼지 않게
 		# 하향 포탑 · 관측 발판 밑면 주기 발사(subway 포탑 패턴). 통로 체류 견제.
 		"traps": [
 			{"x": 1020, "y": 468.0, "dir": "down", "interval": 1.8, "phase": 0.0},
@@ -132,10 +138,12 @@ static func _gauntlet_entry() -> Dictionary:
 		"route_lines": [
 			{"x": 300.0, "who": "veil", "text": "여기는 경비보다 포탑이 많습니다. 발사 간격을 읽고, 바닥의 붉은 감지선은 밟지 마십시오.", "dur": 4.0},
 		],
+		# 묻는 것: 포탑의 박자에 적을 끼워 넣을 수 있는가. 적보다 함정이 많은 방이라 둘만 둔다.
 		"enemies": {
-			# 압력: 하향 포탑 1250 타이밍 × 순찰 1400 압박 교차 1개(학습 강도).
-			"patrol": [Vector2(1400, 600.0)],
-			"sniper": [], "drone": [], "bomber": [], "shield": [],
+			"patrol": [
+				{"pos": Vector2(1400, 600), "face": -1},
+				{"pos": Vector2(1900, 438), "face": -1, "post": true},   # 둘째 포탑이 달린 발판 위
+			],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1250, 420.0)],
@@ -163,13 +171,13 @@ static func _gauntlet_main() -> Dictionary:
 			{"pos": Vector2(2060, 440), "w": 180.0},
 			{"pos": Vector2(2560, 460), "w": 200.0},
 		],
+		# 묻는 것: 감지선 너머의 적을 어디서 쏠 것인가. 적은 셋뿐이고 해저드가 주력이다.
 		"enemies": {
-			# 적 최소 · patrol 2만. 해저드가 주력.
-			"patrol": [Vector2(900, 600.0), Vector2(2300, 600.0)],
-			"sniper": [],
-			"drone":  [],
-			"bomber": [],
-			"shield": [],
+			"patrol": [
+				{"pos": Vector2(900, 600), "face": 1},
+				{"pos": Vector2(1510, 438), "face": -1, "post": true},   # 감지선(1620) 바로 앞
+				{"pos": Vector2(2300, 600), "face": -1},
+			],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1060, 410.0), Vector2(2060, 410.0)],
@@ -230,14 +238,17 @@ static func _gauntlet_grid() -> Dictionary:
 		"route_lines": [
 			{"x": 2000.0, "who": "veil", "text": "마지막 포탑열 안쪽의 동력 레버가 문을 엽니다. 포탑이 쉬는 틈에 당기십시오.", "dur": 3.6},
 		],
+		# 묻는 것: 쉬는 박자에 레버를 당길 수 있는가. 하향 포탑의 위상 격자에 경비 셋이 끼어들어 제자리에 서지 못하게 한다.
 		"enemies": {
-			# 압력: 하향 포탑 위상 격자 × 순찰 2기 압박(제자리 금지). 적은 여전히 최소.
-			"patrol": [Vector2(700, 600.0), Vector2(1900, 600.0)],
-			"sniper": [], "drone": [], "bomber": [], "shield": [],
+			"patrol": [
+				{"pos": Vector2(700, 600), "face": 1},
+				{"pos": Vector2(1750, 438), "face": -1},
+				{"pos": Vector2(2440, 600), "face": -1},
+			],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1150, 410.0)],
-			"hp_pickups": [Vector2(560, 430.0)],
+			"hp_pickups": [Vector2(1805, 430.0)],   # 둘째 포탑이 달린 발판, 경비의 등 뒤
 		},
 		"spikes": [],
 	}

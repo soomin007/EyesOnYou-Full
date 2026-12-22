@@ -41,7 +41,9 @@ def cmd_run(a: argparse.Namespace) -> int:
         with ThreadPoolExecutor(a.shards) as ex:
             for i, f in enumerate([ex.submit(_shard, i, a.shards, a, out, Path(td)) for i in range(a.shards)]):
                 rc, log = f.result()
-                print("\n".join(ln for ln in log.splitlines() if "[FUN] SLOW" in ln), end="", flush=True)
+                for ln in log.splitlines():
+                    if "[FUN] SLOW" in ln or "[FUN] STUCK" in ln:
+                        print(ln, flush=True)
                 errs = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "Parse Error" in ln]
                 if rc != 0 or errs or "[FUN] DONE" not in log:
                     bad += 1

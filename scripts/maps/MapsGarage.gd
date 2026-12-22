@@ -89,20 +89,32 @@ static func _checkpoint() -> Dictionary:
 			{"pos": Vector2(5460, 460), "w": 180.0},
 			{"pos": Vector2(5940, 470), "w": 200.0},
 		],
+		# 묻는 것: 저 선을 언제 끊을 것인가. 선을 넘으면 포탑이 쏘고, 선 앞에 서 있으면 저격수와 유탄병이 노린다.
+		# 관문 구역(2780~3330)에는 경비 둘과 저격수를 둔다. 방패병은 구역 밖(1900, 5000)에만 둔다(정면 교착에서 문이 안 열린다).
 		"enemies": {
-			"patrol": [Vector2(820, 600.0), Vector2(2400, 600.0),
-				Vector2(2900, 600.0), Vector2(4200, 600.0), Vector2(5200, 600.0)],
-			"sniper": [Vector2(1640, 438.0), Vector2(3120, 428.0)],
-			"drone":  [Vector2(4700, 240.0), Vector2(5700, 230.0)],
-			"bomber": [Vector2(5450, 600.0)],
-			"shield": [Vector2(2160, 600.0), Vector2(3080, 600.0)],
+			"patrol": [
+				Vector2(820, 600),
+				{"pos": Vector2(2160, 438), "face": -1},
+				{"pos": Vector2(2900, 600), "face": -1}, {"pos": Vector2(3200, 600), "face": -1},
+				{"pos": Vector2(4200, 600), "face": 1},
+				{"pos": Vector2(5240, 600), "face": -1},
+			],
+			"sniper": [Vector2(1640, 438), Vector2(3120, 428)],
+			"drone":  [Vector2(4700, 240), Vector2(5700, 230)],
+			"bomber": [Vector2(5600, 600)],
+			"shield": [
+				{"pos": Vector2(1900, 600), "face": -1},
+				{"pos": Vector2(5000, 600), "face": -1},
+			],
+			"grenadier": [{"pos": Vector2(2600, 600), "face": -1}],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1080, 430.0), Vector2(2160, 430.0),
-				Vector2(3120, 430.0), Vector2(4420, 430.0), Vector2(5000, 560.0)],
+			"xp_orbs":    [Vector2(1080, 430.0), Vector2(2215, 430.0),
+				Vector2(3180, 430.0), Vector2(4420, 430.0), Vector2(5000, 560.0)],
 			"hp_pickups": [Vector2(2680, 440.0), Vector2(5940, 440.0)],
 		},
 		"spikes": [],
+		"no_spike_fallback": true,   # 감지선과 짜 놓은 조우 사이에 자동 가시가 끼지 않게
 		# 검문선(세로 레이저) 밟으면 앞쪽 triggered 포탑 일제 발사 → 달려들며 회피.
 		# 전반 cp1(기존) + 후반 cp2(2차 검문 · 관문 넘은 뒤 같은 문법의 고조 반복).
 		"traps": [

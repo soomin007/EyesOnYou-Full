@@ -169,6 +169,8 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 		if bool(stage.get("goal_reached")) or arena_clear:
 			done = "GOAL"
 			break
+	if done == "TIME":
+		print("[FUN] STUCK %s:%d %s, %s" % [rid, seg, style, _who_is_left()])
 	bot.stop()
 	bot.queue_free()
 	var row: String = "%s:%d,%d,%s,%d,%s,%.1f,%d,%d,%d,%d,%d,%.1f,%s" % [rid, seg, act + 1, style, sd, done, frames / 60.0, dmg,
@@ -186,3 +188,13 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 		get_tree().unload_current_scene()
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+# 제한 시간까지 골에 못 간 방에서, 요원과 살아 있는 적이 어디에 있는가.
+func _who_is_left() -> String:
+	var p: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+	var out: Array = ["요원(%d,%d)" % [p.global_position.x, p.global_position.y]] if p != null else []
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e is Node2D and (e as Node2D).get("dead") != true:
+			var b: Variant = e.get("behavior")
+			out.append("%s(%d,%d)" % [b.id if b != null else e.name, (e as Node2D).global_position.x, (e as Node2D).global_position.y])
+	return " ".join(out)
