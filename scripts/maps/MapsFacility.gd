@@ -59,7 +59,8 @@ static func _datacenter() -> Dictionary:
 				"trigger": "prev_half",  # 직전 웨이브 절반 처치 시
 				"banner":  "WAVE 2",
 				"enemies": {
-					"sniper": [Vector2(200, 550.0), Vector2(1700, 550.0)],
+					# 오른쪽 저격수는 랙(1260~1540) 위에 세운다. 전에는 x1700이라 밑에 랙이 없어 158px 아래 디딤판 끝에 서 있었다.
+					"sniper": [Vector2(200, 550.0), Vector2(1480, 550.0)],
 					"drone":  [Vector2(960, 200.0)],
 				},
 			},
@@ -92,10 +93,11 @@ static func _datacenter() -> Dictionary:
 				"trigger": "prev_clear",
 				"banner":  "WAVE 5",
 				"enemies": {
-					# 우측 스쿼드(방패+정찰 호위+후방 랙 저격) · 좌측 자폭 측면.
+					# 바닥에서는 방패병과 호위 순찰병이 오른쪽을 막고 왼쪽에서 폭탄병이 온다.
+					# 랙 위로 피하면 오른쪽 랙의 유탄병이 그 자리로 던진다. 한자리에 머무는 답이 여기서 깨진다.
 					"shield": [Vector2(1420, 790.0)],
 					"patrol": [Vector2(1510, 790.0)],
-					"sniper": [Vector2(1700, 550.0)],
+					"grenadier": [Vector2(1400, 550.0)],
 					"bomber": [Vector2(200, 790.0)],
 				},
 			},
@@ -106,7 +108,7 @@ static func _datacenter() -> Dictionary:
 					# 중앙 스쿼드 + 양익 저격 + 재머 절정.
 					"shield": [Vector2(960, 790.0)],
 					"patrol": [Vector2(880, 790.0), Vector2(1040, 790.0)],
-					"sniper": [Vector2(200, 550.0), Vector2(1700, 550.0)],
+					"sniper": [Vector2(200, 550.0), Vector2(1480, 550.0)],
 					# 라이벌 VEIL 확산(§5·§6, 막3 s6) - server_hall 재머를 ARENA로 옮긴 새 쓰임새.
 					# 절정(근접 웨이브)에 클러스터 마커가 반경(340) 안에서 꺼지고 시야가 무너진다.
 					# ENEMY_CLEAR = 반드시 부숴야 클리어 - "우선 표적" 손맛 강제. 막3 = 맵당 1기.
@@ -117,9 +119,10 @@ static func _datacenter() -> Dictionary:
 		# 폴백 enemies (waves 미인식 환경에서도 비슷한 도전이 되도록 합집합 유지)
 		"enemies": {
 			"patrol": [Vector2(400, 790.0), Vector2(1200, 790.0), Vector2(1700, 790.0)],
-			"sniper": [Vector2(200, 550.0), Vector2(1700, 550.0)],
+			"sniper": [Vector2(200, 550.0), Vector2(1480, 550.0)],
 			"drone":  [Vector2(960, 200.0)],
 			"bomber": [Vector2(200, 790.0), Vector2(1700, 790.0)],
+			"grenadier": [Vector2(1400, 550.0)],
 			"shield": [Vector2(960, 790.0)],
 			"jammer": [Vector2(1080, 790.0)],
 			"caller": [Vector2(1620, 790.0)],
@@ -241,13 +244,18 @@ static func _server_stacks() -> Dictionary:
 			{"pos": Vector2(1250, 470), "w": 200.0},
 			{"pos": Vector2(1850, 470), "w": 200.0},
 		],
+		# 묻는 것: 위에서 볼 것인가 아래로 지나갈 것인가. 서버 위는 유리하지만, 마지막 서버 밑의 유탄병이 위에 머무는 요원을 노린다.
 		"enemies": {
-			"patrol": [Vector2(950, 600.0), Vector2(1650, 600.0)],
+			"patrol": [
+				Vector2(950, 600.0),
+				{"pos": Vector2(1220, 448.0), "face": -1},
+				{"pos": Vector2(2100, 600.0), "face": -1},
+			],
 			"sniper": [Vector2(1850, 438.0)],
-			"drone":  [], "bomber": [], "shield": [],
+			"grenadier": [{"pos": Vector2(1760, 600.0), "face": -1, "post": true}],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1250, 440.0)],
+			"xp_orbs":    [Vector2(1310, 440.0)],   # 서버 위 경비의 등 뒤
 			"hp_pickups": [],
 		},
 		"spikes": [],
@@ -279,21 +287,32 @@ static func _server_main() -> Dictionary:
 			{"pos": Vector2(3500, 470), "w": 220.0},
 			{"pos": Vector2(4050, 470), "w": 220.0},
 			# 지면 칸막이(낮은 엄폐)
-			{"pos": Vector2(1300, 560), "w": 120.0},
-			{"pos": Vector2(2750, 560), "w": 120.0},
+			{"pos": Vector2(1300, 548), "w": 120.0},
+			{"pos": Vector2(2750, 548), "w": 120.0},
 		],
+		# 묻는 것: 발밑, 머리 위, 서버 위 세 높이 가운데 어디가 비는가. 구간마다 비는 높이가 다르다.
+		# 비밀 레버가 있는 서버(2000,470)와 위장 가시 두 자리(2150, 2450)에는 아무도 세우지 않는다.
 		"enemies": {
-			# 핵심부 직전 · 드론·저격 동시 압박(데이터센터와 같은 적, 통과형 복도).
-			"patrol": [Vector2(900, 600), Vector2(2200, 600), Vector2(3400, 600)],
-			"sniper": [Vector2(1500, 438), Vector2(3500, 438)],
+			"patrol": [
+				Vector2(900, 600),
+				{"pos": Vector2(1050, 448), "face": -1},
+				{"pos": Vector2(2300, 600), "face": -1, "range": 70.0},
+				{"pos": Vector2(2540, 448), "face": -1},
+				{"pos": Vector2(3420, 600), "face": -1},
+			],
+			"sniper": [Vector2(1500, 438), Vector2(3000, 438)],
 			"drone":  [Vector2(2500, 180), Vector2(4050, 180)],
-			"bomber": [], "shield": [],
+			"shield": [
+				{"pos": Vector2(1760, 600), "face": -1},
+				{"pos": Vector2(4250, 600), "face": -1},
+			],
+			"grenadier": [{"pos": Vector2(3540, 448), "face": -1, "post": true}],
 			# 라이벌 VEIL 첫 간섭(rival_veil_concept §5·§6, 막3부터). 후반 클러스터 옆에 재밍 장치 ·
-			# 반경(340) 안 patrol@3400·sniper@3500 마커가 꺼진다. 부수면 시야 복구("우선 표적").
+			# 반경(340) 안의 유탄병과 순찰병과 저격수 표시가 꺼진다. 부수면 시야 복구("우선 표적").
 			"jammer": [Vector2(3300, 600)],
 		},
 		# §4 거짓 렌더 2번째 타입 · 위장 함정(가시를 안전한 바닥으로 렌더 강탈). rack@2000 직후 개활
-		# 지면, 드론@2500·patrol@2200을 보느라 바닥을 방심하는 지점(위→드론 보는 통과형 특성 이용).
+		# 지면, 드론@2500·patrol@2300을 보느라 바닥을 방심하는 지점(위→드론 보는 통과형 특성 이용).
 		# 항상 붉은 지직거림 tell(원거리 가독) + 근접/신뢰 warm 시 리빌 + 밟으면 실제 dmg2(하드 페널티).
 		# server_hall의 deception은 이 1개(재머는 §3 정직-블랙아웃이라 거짓 아님) → 맵당 ≤1(§4.1 드물게).
 		"deceit_spikes": [
@@ -305,7 +324,7 @@ static func _server_main() -> Dictionary:
 			{"x": 2450, "w": 120, "dmg": 2},
 		],
 		"rewards": {
-			"xp_orbs":    [Vector2(2000, 440), Vector2(3000, 440), Vector2(3500, 438)],
+			"xp_orbs":    [Vector2(2000, 440), Vector2(3055, 440), Vector2(3555, 438)],
 			"hp_pickups": [Vector2(4050, 440)],
 		},
 		"spikes": [],
@@ -328,17 +347,24 @@ static func _server_switchroom() -> Dictionary:
 			{"pos": Vector2(1350, 460), "w": 180.0},
 			{"pos": Vector2(2000, 470), "w": 180.0},
 		],
+		# 묻는 것: 표시가 지워진 방에서 무엇을 먼저 부술 것인가. 방패병이 방해 장치 앞을 막고, 위의 발판으로 넘어가면 드론이 있다.
+		# 비틀기: 앞에서 폭탄병이 뛰어와 걸음을 멈추게 하고, 뒤에서 경비가 쏜다. 방해 장치를 남겨 두고 지나왔다면 그 경비의 표시는 지워져 있다.
 		"enemies": {
-			"patrol": [Vector2(1000, 600.0), Vector2(1900, 600.0)],
+			"patrol": [
+				Vector2(860, 600.0),
+				{"pos": Vector2(2160, 600.0), "face": -1},
+			],
 			"sniper": [],
 			"drone":  [Vector2(1500, 240.0)],
 			"bomber": [],
-			"shield": [Vector2(1500, 600.0)],
-			"jammer": [Vector2(1350, 600.0)],
+			"shield": [{"pos": Vector2(1230, 600.0), "face": -1}],
+			"jammer": [Vector2(1420, 600.0)],
+			"grenadier": [{"pos": Vector2(1990, 448.0), "face": -1, "post": true}],
 		},
+		"ambushes": [{"x": 1880.0, "enemies": {"patrol": [Vector2(1620, 600)], "bomber": [Vector2(2340, 600)]}}],
 		"rewards": {
-			"xp_orbs":    [Vector2(1350, 430.0), Vector2(2000, 440.0)],
-			"hp_pickups": [Vector2(700, 440.0)],
+			"xp_orbs":    [Vector2(1350, 430.0), Vector2(1935, 440.0)],
+			"hp_pickups": [Vector2(2060, 440.0)],   # 유탄병의 등 뒤
 		},
 		"spikes": [],
 		"no_spike_fallback": true,
@@ -372,16 +398,23 @@ static func _control_anteroom() -> Dictionary:
 			{"pos": Vector2(1350, 460), "w": 180.0},
 			{"pos": Vector2(1900, 470), "w": 180.0},
 		],
+		# 묻는 것: 저 사람은 정말 나를 못 보았는가. 첫 경비(900)는 딴청을 부리고, 다음 경비(1310)는 정말로 등을 돌리고 있다.
 		"enemies": {
-			"patrol": [Vector2(1600, 600.0)],
+			"patrol": [
+				{"pos": Vector2(1310, 438.0), "face": 1, "post": true},
+				{"pos": Vector2(1640, 600.0), "face": -1},
+			],
 			"sniper": [Vector2(1900, 438.0)],
-			"drone":  [], "bomber": [], "shield": [],
+			"drone":  [], "bomber": [], "shield": [{"pos": Vector2(2060, 600.0), "face": -1}],
 		},
 		"feigns": [
 			{"pos": Vector2(900, 600.0)},
 		],
+		# 비틀기: 방패병이 앞을 막고 저격수가 겨누는 동안, 다 살폈다고 믿은 뒤쪽에서 나온다.
+		# 앞에 경비만 있으면 멀리서 쓰러뜨리고 걸어가 버린다. 뒤에서 쏘는 탄은 걷는 요원을 따라잡지 못한다.
+		"ambushes": [{"x": 1480.0, "enemies": {"patrol": [Vector2(1180, 600), Vector2(1100, 600)]}}],
 		"rewards": {
-			"xp_orbs":    [Vector2(1350, 430.0)],
+			"xp_orbs":    [Vector2(1405, 430.0)],   # 등 돌린 경비의 눈앞
 			"hp_pickups": [],
 		},
 		"spikes": [],
@@ -410,16 +443,23 @@ static func _control_main() -> Dictionary:
 			{"pos": Vector2(2560, 470), "w": 210.0},
 			{"pos": Vector2(3060, 470), "w": 200.0},
 			{"pos": Vector2(3600, 470), "w": 210.0},
-			{"pos": Vector2(1320, 560), "w": 120.0},
-			{"pos": Vector2(2820, 560), "w": 120.0},
+			{"pos": Vector2(1320, 548), "w": 120.0},
+			{"pos": Vector2(2820, 548), "w": 120.0},
 		],
+		# 묻는 것: 나란히 선 순찰 셋 가운데 누가 방패를 숨기고 있는가. 가운데 무리(2260, 2440, 2650)의 마지막이 위장이다.
 		"enemies": {
-			# 첫 patrol(900)은 feigns로 이전 · "딴 데 보는 척" 정찰병(§4 시선 거짓). 나머지 2기는 정상.
-			"patrol": [Vector2(2300, 600.0), Vector2(3500, 600.0)],
+			# 첫 patrol(900)은 feigns로 이전 · "딴 데 보는 척" 정찰병(§4 시선 거짓). 나머지는 정상.
+			"patrol": [
+				{"pos": Vector2(2020, 448.0), "face": -1},
+				{"pos": Vector2(2260, 600.0), "face": -1},
+				{"pos": Vector2(2440, 600.0), "face": -1},
+				{"pos": Vector2(3480, 600.0), "face": -1},
+			],
 			"sniper": [Vector2(1560, 438.0), Vector2(3060, 438.0)],
 			"drone":  [Vector2(2060, 180.0), Vector2(3600, 180.0)],
 			"bomber": [],
 			"shield": [],
+			"grenadier": [{"pos": Vector2(3580, 448.0), "face": -1, "post": true}],
 		},
 		# §4 거짓 렌더 3번째 타입 · 시선 거짓(딴 데 보는 척 기습). 회랑 초입(900)의 정찰병이 각성을 숨긴 채
 		# 정지·플레이어 반대로 응시(안전해 보임)하다, 접근하면(170) 홱 돌아 기습. 붉은 지직거림 tell로
@@ -428,7 +468,7 @@ static func _control_main() -> Dictionary:
 		"feigns": [
 			{"pos": Vector2(900, 600.0)},
 		],
-		# §4 거짓 렌더(라이벌 VEIL): 정찰병으로 위장한 방패병. 순찰 무리(2300·3500) 사이에 섞임 ·
+		# §4 거짓 렌더(라이벌 VEIL): 정찰병으로 위장한 방패병. 순찰 무리(2260·2440)의 끝에 섞임 ·
 		# 멀리선 붉은 지직거림 tell로 "저건 이상하다"가 읽히고, 정찰병인 줄 알고 정면 사격하면 방패에 튕기며
 		# 정체가 드러난다("적 종류 둔갑", §4). 방패병(HP3)이라 1방에 안 죽어 위장이 실제로 손해로 이어진다
 		# (정면 낭비 사격 → 접근 허용). tell을 미리 보면 처음부터 측면/대시로 상대. 막3부터(§6).
@@ -436,8 +476,8 @@ static func _control_main() -> Dictionary:
 			{"pos": Vector2(2650, 600.0), "true": "shield", "as": "patrol"},
 		],
 		"rewards": {
-			"xp_orbs":    [Vector2(2060, 440.0), Vector2(3060, 438.0), Vector2(3600, 440.0)],
-			"hp_pickups": [Vector2(1080, 440.0)],
+			"xp_orbs":    [Vector2(2115, 440.0), Vector2(3115, 438.0), Vector2(3660, 440.0)],   # 모두 적이 선 발판 위
+			"hp_pickups": [Vector2(1080, 440.0)],   # 첫 저격수의 사선 안
 		},
 		"spikes": [],
 	}
@@ -464,13 +504,18 @@ static func _control_checkgate() -> Dictionary:
 			{"pos": Vector2(1780, 510), "w": 150.0},
 			{"pos": Vector2(2240, 460), "w": 180.0},   # 검증 구역 상단(저격 배점)
 		],
+		# 묻는 것: 문 앞의 넷을 어떤 순서로 끊을 것인가. 저격수, 가까운 경비, 먼 경비, 마지막에 달려오는 폭탄병이 한 구역에 있다.
 		"enemies": {
-			"patrol": [Vector2(1000, 600.0), Vector2(2100, 600.0), Vector2(2400, 600.0)],
+			"patrol": [
+				Vector2(1000, 600.0),
+				{"pos": Vector2(2100, 600.0), "face": -1},
+				{"pos": Vector2(2390, 600.0), "face": -1},
+			],
 			"sniper": [Vector2(2240, 438.0)],
 			"drone":  [],
-			# 자폭병 존 후열(2300→2430) · 교전 개시 순간 즉시 돌진하지 않고, 존 깊숙이
+			# 자폭병 존 후열(2300→2450) · 교전 개시 순간 즉시 돌진하지 않고, 존 깊숙이
 			# 밀고 들어갈 때 2파로 온다(원거리 1샷 답을 낼 시간이 생김).
-			"bomber": [Vector2(2430, 600.0)],
+			"bomber": [Vector2(2450, 600.0)],
 			"shield": [],
 		},
 		"deceits": [
@@ -478,7 +523,7 @@ static func _control_checkgate() -> Dictionary:
 		],
 		"rewards": {
 			"xp_orbs":    [Vector2(1400, 430.0)],
-			"hp_pickups": [Vector2(700, 440.0)],
+			"hp_pickups": [Vector2(1620, 570.0)],   # 위장한 방패병의 등 뒤
 		},
 		"spikes": [],
 		"no_spike_fallback": true,

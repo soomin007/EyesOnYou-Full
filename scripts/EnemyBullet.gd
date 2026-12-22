@@ -5,14 +5,17 @@ extends Area2D
 # 플레이어 Bullet과 분리한 이유: collision mask, 색상, 속도, 데미지 규칙이 달라
 # 한 클래스에 분기를 넣기보다 별도 클래스가 깔끔.
 
-# 사용자 피드백(2026-05-16): 360은 회피가 거의 불가능 · 240으로 낮춤.
-# Player bullet 900 대비 27% 속도라 점프/대시로 충분히 피할 수 있는 영역.
-const BASE_SPEED: float = 240.0
-const BASE_LIFETIME: float = 1.6  # 속도 낮춘 만큼 lifetime 늘려 사거리 유지(384px → 384px)
+# 속도. 360은 회피가 거의 불가능하다는 피드백(2026-05-16)으로 240까지 낮췄는데, 240은 요원의 걸음과 같아
+# 뒤로 걷기만 해도 맞지 않았다(2026-12-23). 330은 걸어서는 못 벗어나고 점프나 대시로는 피하는 속도다.
+# 그때는 260px 안에서 쐈고 지금은 순찰병이 240~460px 에서 쏘므로 보고 뛸 시간은 그때보다 길다.
+const BASE_SPEED: float = 330.0
+const REACH: float = 480.0                             # 요원의 탄(495)과 맞먹는 사거리
+const BASE_LIFETIME: float = REACH / BASE_SPEED
 
 var velocity: Vector2 = Vector2.ZERO
 var damage: int = 1
 var lifetime: float = BASE_LIFETIME
+var by_enemy: bool = true        # 포탑의 탄이면 false. 박자가 정해져 있어 대시로 흘려보내도 회복 조각을 주지 않는다
 var muzzle_flash: bool = true    # 쏘는 쪽의 몸 그림이 제 총구에 불꽃을 그리면 false (정찰병)
 const TAIL: float = 36.0         # 꼬리 길이(px). 셰이더(K_EBOLT)의 숫자와 같다
 var _flown: float = 0.0          # 날아온 거리. 꼬리는 이만큼까지만 자라서 쏜 적의 몸을 뚫고 나오지 않는다
@@ -60,7 +63,7 @@ func _process(delta: float) -> void:
 func _on_body_entered(body: Node) -> void:
 	if body.is_in_group("player"):
 		if body.has_method("take_hit"):
-			body.take_hit(damage)
+			body.take_hit(damage, by_enemy)
 		queue_free()
 	elif body is StaticBody2D:
 		# 부서지는 엄폐물(DestructibleCover)은 피격마다 데미지를 받는다. 일반 벽/발판은 그냥 소멸.

@@ -62,7 +62,7 @@ func _case(id: String, rid: String, mid: int, end: int) -> Image:
 	for seg in MapData.segment_count(rid):
 		GameState.start_main_game()
 		GameState.player_level = 99
-		GameState.seen_enemies = ["patrol", "sniper", "drone", "bomber", "shield", "jammer", "elite", "caller"]
+		GameState.seen_enemies = BestiaryData.all_ids()
 		GameState.current_stage = 1
 		GameState.record_route_choice(route, "")
 		GameState.current_segment = seg

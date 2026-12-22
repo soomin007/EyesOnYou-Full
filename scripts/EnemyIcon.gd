@@ -17,6 +17,7 @@ const FRAMES: Dictionary = {
 	"shield": [Rect2(-30.0, -61.0, 64.0, 64.0), Rect2(-12.0, -59.0, 34.0, 34.0)],
 	"jammer": [Rect2(-34.0, -61.0, 68.0, 64.0), Rect2(-24.0, -52.0, 48.0, 48.0)],
 	"caller": [Rect2(-32.0, -61.0, 64.0, 64.0), Rect2(-20.0, -59.0, 36.0, 36.0)],
+	"grenadier": [Rect2(-30.0, -57.0, 60.0, 60.0), Rect2(-15.0, -54.0, 31.0, 31.0)],
 	"elite": [Rect2(-39.0, -76.0, 78.0, 79.0), Rect2(-20.0, -73.0, 40.0, 40.0)],
 }
 
@@ -73,6 +74,7 @@ func _figure(kind: String) -> ActorRig:
 		"shield": return CharacterArt.build_shield(_stand) as ActorRig
 		"jammer": return CharacterArt.build_jammer(_stand) as ActorRig
 		"caller": return CharacterArt.build_caller(_stand) as ActorRig
+		"grenadier": return CharacterArt.build_grenadier(_stand) as ActorRig
 	return CharacterArt.build_patrol(_stand) as ActorRig
 
 func _whole() -> bool:

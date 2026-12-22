@@ -9,7 +9,7 @@ extends RefCounted
 const ENEMIES: Dictionary = {
 	"patrol": {
 		"name": "정찰병",
-		"blurb": "좌우 순찰. 중거리에선 멈춰서 사격(노란 점멸), 가까이 가면 머리 LED가 붉게 깜빡이며 돌진한다.",
+		"blurb": "좌우 순찰. 머리 위에 느낌표가 뜨면 들킨 것이다. 거리를 두고 쏘다가(노란 점멸), 가까이 붙으면 붉게 깜빡이며 들이받는다. 발판도 오르내린다.",
 	},
 	"sniper": {
 		"name": "저격수",
@@ -17,15 +17,19 @@ const ENEMIES: Dictionary = {
 	},
 	"drone": {
 		"name": "공습 드론",
-		"blurb": "공중에서 머리 위로 따라온다. 그림자를 본다.",
+		"blurb": "공중에서 머리 위로 따라온다. 서 있으면 그 자리에, 달리면 가는 쪽 앞에 폭탄을 떨어뜨린다. 요원이 뛰어도 따라 오르지 않으니 옆에서 높이를 맞춰 쏜다.",
 	},
 	"bomber": {
 		"name": "자폭병",
-		"blurb": "느리게 배회. 시야에 들면 따라붙고, 빨갛게 깜빡인다.",
+		"blurb": "느리게 배회. 요원을 보면 달려온다. 곁에서 빨갛게 깜빡이면 곧 터진다.",
 	},
 	"shield": {
 		"name": "방패병",
-		"blurb": "정면에 큰 방패. 정면 사격은 튕겨낸다.",
+		"blurb": "정면에 큰 방패. 정면 사격은 튕겨낸다. 가까이 가면 방패를 당겼다가 밀친다. 밀친 직후엔 앞이 빈다.",
+	},
+	"grenadier": {
+		"name": "유탄병",
+		"blurb": "멀리서 유탄을 던진다. 바닥에 붉은 표시가 뜨면 거기서 비킨다. 바싹 붙으면 던지지 못하고 물러난다.",
 	},
 	"jammer": {
 		"name": "교란기",
@@ -44,3 +48,7 @@ const ENEMIES: Dictionary = {
 
 static func get_data(id: String) -> Dictionary:
 	return ENEMIES.get(id, {})
+
+# 도감에 있는 이름 전부. 검사 도구가 첫 조우 카드를 이미 본 것으로 칠 때 쓴다. 카드가 뜨면 게임이 멈춘다.
+static func all_ids() -> Array:
+	return ENEMIES.keys()

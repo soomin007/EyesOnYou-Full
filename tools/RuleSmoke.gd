@@ -31,11 +31,18 @@ extends Node
 #   ⑪ 타이틀 pause 안전망(09-10): pause·time_scale이 넘어온 상태로 타이틀 진입 → _ready가 복원 ·
 #      버튼 can_process · 뒤늦게 pause가 걸려도 타이틀 버튼은 can_process(PROCESS_MODE_ALWAYS)
 #   ⑫ 탈출로의 음악: 터널 안에서는 제 음량이고, 터널을 나서면 골까지 서서히 잦아든다. 다음 방은 다시 제 음량이다.
+#   ⑬ 회복 조각(12-23): 200px 안에서 잡으면 하나, 멀리서 잡으면 없음 · 네 개 = 체력 한 칸 · 가득하면 네 개까지 모아 두었다가
+#      맞은 뒤의 무적이 끝날 때 쓴다 · 저장과 막 되감기 · 대시로 적의 공격을 흘려보내면 0.25초 느려지고 하나(1.5초에 한 번) ·
+#      장치의 피해와 맞은 뒤의 무적은 세지 않는다 · 스토리 모드에는 없다
+#   ⑭ 호출병이 증원을 부르고 0.6초 안에 죽어도 증원은 온다(12-23)
+#   ⑮ 매복(12-23): 선을 넘기 전에는 없고, 넘으면 예고가 먼저 뜬 뒤 0.85초에 요원을 보며 나온다. 한 번 터진 매복은
+#      되돌아와도 다시 터지지 않고, 이야기 모드에서는 걸리지 않는다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
-	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music"]
+	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
+	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -48,7 +55,7 @@ func _boot(route_id: String, stage_idx: int, pre: Callable = Callable(), seg: in
 	GameState.current_stage = stage_idx
 	if pre.is_valid():
 		pre.call()
-	GameState.seen_enemies = ["patrol", "sniper", "drone", "bomber", "shield", "jammer", "elite", "caller"]
+	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.player_level = 99
 	var route: Dictionary = {}
 	for r in RouteData.ALL_ROUTES:
@@ -129,6 +136,10 @@ func _rival_p1p2_case() -> void:
 		stage.queue_free()
 		await get_tree().process_frame
 		return
+	var set_y: float = (MapData.get_layout("route_core_recovery")["enemies"]["jammer"][0] as Vector2).y
+	_check("P1 목표물은 맵이 놓은 높이를 지킨다(바닥에 붙지 않는다)",
+		is_equal_approx((active as Node2D).global_position.y, set_y) and is_equal_approx((dormant as Node2D).global_position.y, set_y),
+		"y=%.0f, %.0f" % [(active as Node2D).global_position.y, (dormant as Node2D).global_position.y])
 	var hp0: int = int(active.get("hp"))
 	_check("켜진 기 · 항상 맞는 상태(layer 4)", int(active.get("collision_layer")) == 4, "layer=%d" % int(active.get("collision_layer")))
 	_check("꺼진 장치 · 탄이 통과(layer 0)", int(dormant.get("collision_layer")) == 0, "layer=%d" % int(dormant.get("collision_layer")))
@@ -529,8 +540,191 @@ func _discharge_case() -> void:
 class FakePlayer extends Node2D:
 	var hits: int = 0
 	var clear_protect: bool = false
-	func take_hit(d: int) -> void:
+	func take_hit(d: int, _attack: bool = false) -> void:
 		hits += d
+
+# ⑫ 회복 조각과 아슬아슬하게 피하기(docs/design/fun_pass.md 3.4).
+func _heal_shards_case() -> void:
+	var stage: Node = await _boot("route_back_alley", 1)
+	var p: Player = get_tree().get_first_node_in_group("player") as Player
+	_clear_enemies()
+	GameState.player_hp = 3
+	# 처치
+	await _kill_at(stage, p, 150.0)
+	_check("가까이(150px)에서 잡으면 조각 하나", GameState.heal_shards == 1, "n=%d" % GameState.heal_shards)
+	await _kill_at(stage, p, 300.0)
+	_check("멀리(300px)에서 잡으면 조각 없음", GameState.heal_shards == 1, "n=%d" % GameState.heal_shards)
+	GameState.player_hp = 1
+	for i in 3:
+		await _kill_at(stage, p, 120.0)
+	_check("네 개 = 체력 한 칸", GameState.player_hp == 2 and GameState.heal_shards == 0, "hp=%d n=%d" % [GameState.player_hp, GameState.heal_shards])
+	GameState.player_hp = 3
+	GameState.heal_shards = 4
+	await _kill_at(stage, p, 120.0)
+	_check("체력이 가득하면 네 개까지만 모아 둔다", GameState.player_hp == 3 and GameState.heal_shards == 4 and get_tree().get_nodes_in_group("heal_shard").is_empty())
+	p.take_hit(1, true)
+	await get_tree().create_timer(0.7).timeout
+	_check("맞은 직후에는 아직 빈 칸이 보인다", GameState.player_hp == 2 and GameState.heal_shards == 4)
+	await get_tree().create_timer(0.7).timeout
+	_check("무적이 끝나면 모아 둔 네 개로 채운다", GameState.player_hp == 3 and GameState.heal_shards == 0, "hp=%d n=%d" % [GameState.player_hp, GameState.heal_shards])
+	GameState.heal_shards = 0
+	p.invuln = 1.0
+	var bomber: Enemy = (stage.get("waves") as StageWaves)._spawn_enemy(3, p.global_position + Vector2(70.0, 0.0)) as Enemy
+	await get_tree().physics_frame
+	bomber.behavior.call("_explode")
+	await get_tree().create_timer(0.9).timeout
+	_check("스스로 터진 자폭병은 조각을 내지 않는다", GameState.heal_shards == 0, "n=%d" % GameState.heal_shards)
+	# 저장과 되감기
+	GameState.heal_shards = 2
+	var cf := ConfigFile.new()
+	RunStore.store_run_state(cf, "run")
+	GameState.heal_shards = 0
+	RunStore.restore_run_state(cf, "run")
+	_check("이어하기에 조각 수가 남는다", GameState.heal_shards == 2)
+	GameState.capture_act_checkpoint()
+	GameState.heal_shards = 4
+	GameState.register_death()
+	_check("쓰러지면 막을 시작할 때의 수로 돌아간다", GameState.heal_shards == 2)
+	# 아슬아슬하게 피하기
+	GameState.heal_shards = 0
+	GameState.player_hp = 3
+	_dash_through(p, true)
+	_check("대시로 공격을 흘려보내면 조각 하나 · 느려짐", GameState.heal_shards == 1 and GameState.player_hp == 3 and Engine.time_scale < 0.5, "n=%d ts=%.2f" % [GameState.heal_shards, Engine.time_scale])
+	await get_tree().create_timer(0.4, true, false, true).timeout
+	_check("느려짐은 0.25초 뒤에 풀린다", is_equal_approx(Engine.time_scale, 1.0), "ts=%.2f" % Engine.time_scale)
+	await get_tree().create_timer(0.6).timeout
+	_dash_through(p, true)
+	_check("1.5초 안의 두 번째는 세지 않는다", GameState.heal_shards == 1, "n=%d" % GameState.heal_shards)
+	await get_tree().create_timer(1.2).timeout
+	_dash_through(p, false)
+	_check("장치의 피해를 대시로 지나가도 조각 없음", GameState.heal_shards == 1 and GameState.player_hp == 3, "n=%d" % GameState.heal_shards)
+	await get_tree().create_timer(0.5).timeout
+	p.take_hit(1, true)
+	_dash_through(p, true)
+	_check("맞은 뒤의 무적으로는 조각 없음", GameState.heal_shards == 1 and GameState.player_hp == 2, "n=%d hp=%d" % [GameState.heal_shards, GameState.player_hp])
+	await get_tree().create_timer(1.0).timeout
+	_dash_through(p, true)
+	_check("무적이 끝난 뒤에는 다시 센다", GameState.heal_shards == 2, "n=%d" % GameState.heal_shards)
+	await get_tree().create_timer(0.4, true, false, true).timeout
+	# 스토리 모드
+	GameState.story_mode = true
+	GameState.heal_shards = 0
+	await _kill_at(stage, p, 120.0)
+	_check("스토리 모드에는 조각이 없다", GameState.heal_shards == 0)
+	GameState.story_mode = false
+	stage.queue_free()
+	await get_tree().process_frame
+
+func _clear_enemies() -> void:
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if is_instance_valid(e):
+			(e as Node).queue_free()
+
+# 요원에게서 dx 떨어진 곳에 순찰병을 세우고 바로 쓰러뜨린다. 조각이 날아올 시간을 준다.
+func _kill_at(stage: Node, p: Node2D, dx: float) -> void:
+	var e: Node = (stage.get("waves") as StageWaves)._spawn_enemy(0, p.global_position + Vector2(dx, 0.0))
+	e.set("harmless", true)
+	await get_tree().physics_frame
+	e.call("take_damage", 99, 1)
+	await get_tree().create_timer(0.9).timeout
+
+# 대시를 시작하자마자 한 대 맞는다.
+func _dash_through(p: Player, attack: bool) -> void:
+	p.dash_cd = 0.0
+	p.call("_try_dash")
+	p.take_hit(1, attack)
+
+# ⑬ 호출병이 부르고 바로 죽어도 불러 둔 증원은 온다.
+func _caller_summon_case() -> void:
+	var stage: Node = await _boot("route_back_alley", 1)
+	var p: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+	_clear_enemies()
+	await get_tree().process_frame
+	var waves := stage.get("waves") as StageWaves
+	var c: Node2D = waves._spawn_enemy(6, p.global_position + Vector2(260.0, 0.0))
+	c.set("harmless", true)
+	await get_tree().physics_frame
+	waves.request_caller_summon(c)
+	await get_tree().create_timer(0.2).timeout
+	c.call("take_damage", 99, 1)
+	await get_tree().create_timer(0.8).timeout
+	var came: int = 0
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if is_instance_valid(e) and not (e as Node).is_queued_for_deletion() and not bool((e as Node).get("dead")):
+			came += 1
+	var want: int = (StageWaves.CALLER_SUMMON_KINDS[0] as Array).size()
+	_check("호출병이 0.2초 만에 죽어도 증원이 온다", came == want, "%d/%d" % [came, want])
+	stage.queue_free()
+	await get_tree().process_frame
+
+# 맵에 처음부터 놓인 드론만 요원을 기다린다. 웨이브와 증원으로 온 드론은 나오자마자 쫓아온다.
+func _drone_wait_case() -> void:
+	# 막 1에는 드론이 없다. 첫 방에 드론이 놓인 중계소를 막 4의 둘째 스테이지로 띄운다(막 진입 컷씬을 피한다).
+	var stage: Node = await _boot("route_relay_station", 10)
+	var p: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+	var waves := stage.get("waves") as StageWaves
+	var placed: Array = []
+	for n in get_tree().get_nodes_in_group("enemy"):
+		if int((n as Node).get("enemy_type")) == 2:
+			placed.append(n)
+	_check("드론이 놓인 맵이다", not placed.is_empty(), "%d기" % placed.size())
+	var spots: Array = placed.map(func(d: Node2D) -> Vector2: return d.global_position)
+	var far: Vector2 = p.global_position + Vector2(1500.0, -300.0)
+	var late: Node2D = waves._spawn_enemy(2, far)
+	waves.set("_placing", true)
+	var first_wave: Node2D = waves._spawn_enemy(2, far + Vector2(200.0, 0.0), 0)
+	waves.set("_placing", false)
+	for i in 30:
+		await get_tree().physics_frame
+	var still: int = 0
+	for i in placed.size():
+		var d := placed[i] as Node2D
+		if d.get("parked") == true and d.global_position.is_equal_approx(spots[i] as Vector2):
+			still += 1
+	_check("멀리 놓인 드론은 제자리에서 기다린다", still == placed.size(), "%d/%d" % [still, placed.size()])
+	_check("증원으로 온 드론은 바로 쫓아온다", late.global_position.x < far.x - 20.0, "%.0fpx" % (far.x - late.global_position.x))
+	_check("첫 웨이브의 드론은 바로 쫓아온다", first_wave.global_position.x < far.x + 180.0, "%.0fpx" % (far.x + 200.0 - first_wave.global_position.x))
+	p.global_position.x = (spots[0] as Vector2).x - DroneBehavior.WAKE_DX + 20.0
+	p.reset_physics_interpolation()
+	for i in 10:
+		await get_tree().physics_frame
+	_check("요원이 700px 안에 들어오면 깨어난다", (placed[0] as Node).get("parked") == false)
+	stage.queue_free()
+	await get_tree().process_frame
+
+# 진짜 요원이 평지에서 옆으로 비껴 서서 두 번 뛰어 쏘면 드론이 맞는다. 점프 높이와 총구, 드론이 뜨는 높이 가운데 하나만 바뀌어도 어긋난다.
+func _drone_shot_case() -> void:
+	var stage: Node = await _boot("route_back_alley", 1)
+	var p := get_tree().get_first_node_in_group("player") as Player
+	_clear_enemies()
+	await get_tree().process_frame
+	GameState.skills["double_jump"] = 1
+	var d := (stage.get("waves") as StageWaves)._spawn_enemy(2, p.global_position + Vector2(130.0, -220.0)) as Enemy
+	d.hover_side = 1.0
+	d.hover_gap = 130.0
+	d.behavior.set("bomb_cd", 99.0)
+	for i in 60:
+		await get_tree().physics_frame
+	var ground: float = p.global_position.y
+	_check("요원의 바닥에서 220px 위에 뜬다", absf(ground - d.global_position.y - 220.0) <= 8.0, "%.0fpx" % (ground - d.global_position.y))
+	p.facing = 1
+	for jump in 2:
+		Input.action_press("jump")
+		for i in 3:
+			await get_tree().physics_frame
+		Input.action_release("jump")
+		while p.velocity.y < 0.0:
+			await get_tree().physics_frame
+	var muzzle: float = ground - p.global_position.y - Player.ATTACK_MUZZLE_Y
+	var gap: float = ground - d.global_position.y - muzzle if is_instance_valid(d) else INF
+	Input.action_press("attack")
+	for i in 3:
+		await get_tree().physics_frame
+	Input.action_release("attack")
+	await get_tree().create_timer(0.4).timeout
+	_check("평지에서 두 번 뛰어 쏘면 드론이 맞는다", not is_instance_valid(d) or d.dead, "총구 %.0fpx, 드론까지 %.0fpx" % [muzzle, gap])
+	stage.queue_free()
+	await get_tree().process_frame
 
 func _platform_case() -> void:
 	# 막4 2번째 스테이지로 부팅(막 진입 잠금 컷씬의 시간 감속·pause 회피).
@@ -579,6 +773,137 @@ func _platform_case() -> void:
 	_check("수직 리프트 접지 유지 · 윗면 오차 ≤ 3.5px", lost == 0 and worst_y <= 3.5, "lost=%d worst_y=%.2f" % [lost, worst_y])
 	stage.queue_free()
 	await get_tree().process_frame
+
+func _ambush_case() -> void:
+	var stage: Node = await _boot("route_back_alley", 1)
+	var p: CharacterBody2D = get_tree().get_first_node_in_group("player") as CharacterBody2D
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if is_instance_valid(e):
+			e.set("harmless", true)
+	var waves: StageWaves = stage.get("waves") as StageWaves
+	stage._map_data["ambushes"] = [{"x": 900.0, "enemies": {"patrol": [{"pos": Vector2(620.0, 600.0), "post": true}]}}]
+	waves._arm_ambushes()
+	var count := func() -> int:
+		return get_tree().get_nodes_in_group("enemy").filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()).size()
+	var before: int = count.call()
+	var stand := func(x: float, sec: float) -> void:
+		var t: float = 0.0
+		while t < sec:
+			p.global_position = Vector2(x, 600.0)
+			p.velocity = Vector2.ZERO
+			await get_tree().physics_frame
+			t += get_physics_process_delta_time()
+	await stand.call(880.0, 1.2)
+	_check("선을 넘기 전에는 나오지 않는다", count.call() == before and waves._ambushes.size() == 1)
+	await stand.call(930.0, 0.4)
+	_check("선을 넘으면 예고가 먼저 뜬다", waves._wave_pending_spawns == 1 and count.call() == before, "pending=%d" % waves._wave_pending_spawns)
+	await stand.call(930.0, 0.6)
+	var born: Node2D = null
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if absf((e as Node2D).global_position.x - 620.0) < 60.0 and not bool(e.get("harmless")):
+			born = e
+	_check("0.85초 뒤에 요원을 보며 나온다", count.call() == before + 1 and born != null and int(born.get("dir")) == 1 and waves._wave_pending_spawns == 0)
+	if born != null:
+		born.set("harmless", true)
+	await stand.call(700.0, 0.2)
+	await stand.call(960.0, 1.2)
+	_check("한 번 터진 매복은 다시 터지지 않는다", count.call() == before + 1 and waves._ambushes.is_empty())
+	GameState.story_mode = true
+	waves._arm_ambushes()
+	_check("이야기 모드에서는 걸리지 않는다", waves._ambushes.is_empty())
+	GameState.story_mode = false
+	stage.queue_free()
+	await get_tree().process_frame
+
+# 감시 회랑의 빔은 요원의 화면 둘레만 훑는다. 화면 안에서 켜지거나 꺼지지 않아야 하고, 관문 앞에 서 있으면 문이 제때 열려야 한다.
+# 폰은 화면이 1600px까지 넓어지므로 두 폭에서 본다. 정비 갱도는 예전처럼 방 전체를 훑는다.
+func _sweep_beam_case() -> void:
+	var win: Window = get_window()
+	for wide in [1280, 1600]:
+		win.content_scale_size = Vector2i(int(wide), 720)
+		var stage: Node = await _boot("route_scanner_sweep", 10)
+		_clear_enemies()
+		var got: Dictionary = {"cues": 0}
+		var hear := func(id: String) -> void:
+			if id == "beam_near":
+				got["cues"] = int(got["cues"]) + 1
+		SfxPlayer.sfx_played.connect(hear)
+		# 출발점에서 기다리기, 앞으로 걷기, 관문 앞에서 기다리기, 물러났다가 돌아오기, 관문을 지나 끝까지 걷기
+		await _watch_beam(stage, got, 180.0, 180.0, 4.5)
+		_check("%d: 출발점에 서 있으면 빔에 닿지 않는다" % wide, int(got["touch"]) == 0)
+		await _watch_beam(stage, got, 180.0, 3520.0, 14.0)
+		var seen: String = str(got["popped"])
+		await _watch_beam(stage, got, 3520.0, 3520.0, 14.0)
+		_check("%d: 관문 앞에 서 있으면 문이 다시 열린다" % wide, int(got["opens"]) >= 2 and float(got["shut"]) <= 5.5 and float(got["open"]) >= 2.2,
+			"열림 %d번, 닫힌 채 가장 길게 %.1f초, 열린 시간 %.1f초" % [int(got["opens"]), float(got["shut"]), float(got["open"])])
+		_check("%d: 소리가 빔보다 먼저 온다" % wide, float(got["warn"]) >= 2.4 and float(got["cycle"]) >= 5.0, "닿기 %.1f초 전, 간격 %.1f초" % [float(got["warn"]), float(got["cycle"])])
+		seen += str(got["popped"])
+		await _watch_beam(stage, got, 3520.0, 2300.0, 3.0)
+		await _watch_beam(stage, got, 2300.0, 3560.0, 3.0)
+		await _watch_beam(stage, got, 3560.0, 3560.0, 7.0)
+		_check("%d: 물러났다가 돌아와도 문이 열린다" % wide, int(got["opens"]) >= 1 and float(got["open"]) >= 2.2, "열림 %d번, %.1f초" % [int(got["opens"]), float(got["open"])])
+		seen += str(got["popped"])
+		await _watch_beam(stage, got, 3760.0, 6480.0, 8.0)
+		seen += str(got["popped"])
+		_check("%d: 빔이 화면 안에서 켜지거나 꺼지지 않는다" % wide, seen == "", seen)
+		SfxPlayer.sfx_played.disconnect(hear)
+		stage.queue_free()
+		await get_tree().process_frame
+	win.content_scale_size = Vector2i(1280, 720)
+	var tunnel: Node = await _boot("route_escape_conceal", 13)
+	_clear_enemies()
+	var log: Dictionary = {}
+	await _watch_beam(tunnel, log, 350.0, 1450.0, 4.0)
+	await _watch_beam(tunnel, log, 1450.0, 1450.0, 18.0)
+	_check("정비 갱도의 빔은 방 전체를 훑는다", absf(float(log["cycle"]) - 10.5) <= 0.2 and float(log["from"]) == 420.0 and float(log["to"]) >= 3380.0,
+		"%.0f~%.0f, 간격 %.1f초" % [float(log["from"]), float(log["to"]), float(log["cycle"])])
+	tunnel.queue_free()
+	await get_tree().process_frame
+
+# 요원을 x0에서 x1까지 sec초 동안 옮기면서 빔을 지켜본다. 켜진 자리와 꺼진 자리가 화면 안이면 popped에 적는다(레일의 양 끝은 빼고).
+func _watch_beam(stage: Node, got: Dictionary, x0: float, x1: float, sec: float) -> void:
+	var p := get_tree().get_first_node_in_group("player") as CharacterBody2D
+	var cam: Camera2D = stage.get("camera")
+	var gate: Object = stage.get("mid_gate") as Object
+	var beam: SweepBeam = (stage.get("gimmicks") as StageGimmicks)._sweep_beam_node
+	var dt: float = 1.0 / 60.0
+	got.merge({"touch": 0, "opens": 0, "shut": 0.0, "open": 0.0, "warn": 99.0, "cycle": 99.0, "popped": "", "from": 0.0, "to": 0.0}, true)
+	var phase: String = beam._phase
+	var was_open: bool = bool(gate.get("_mid_gate_pass_open"))
+	var held: float = -1.0
+	var lit: float = -1.0
+	var n: int = roundi(sec / dt)
+	p.set("clear_protect", true)
+	for i in n:
+		p.global_position = Vector2(lerpf(x0, x1, float(i) / float(n)), 599.0)
+		p.velocity = Vector2.ZERO
+		await get_tree().physics_frame
+		var t: float = float(i) * dt
+		var half: float = p.get_viewport_rect().size.x * 0.5
+		var mid: float = cam.get_screen_center_position().x
+		if beam._phase != phase:
+			var at: float = beam._from if beam._phase == "telegraph" else (beam._stop if beam._phase == "rest" else INF)
+			if at < beam.x_end and at > beam.x_start and absf(at - mid) < half + 46.0:
+				got["popped"] = str(got["popped"]) + "%s %.0f(화면 %.0f~%.0f) " % [beam._phase, at, mid - half, mid + half]
+			if beam._phase == "telegraph":
+				got["from"] = at
+				if lit >= 0.0:
+					got["cycle"] = minf(float(got["cycle"]), t - lit)
+				lit = t
+			elif beam._phase == "rest":
+				got["to"] = beam._stop
+			phase = beam._phase
+		if phase == "sweep" and absf(p.global_position.x - beam._beam_x) <= beam.beam_half:
+			got["touch"] = int(got["touch"]) + 1
+			if lit >= 0.0:
+				got["warn"] = minf(float(got["warn"]), t - lit)
+		var open_now: bool = bool(gate.get("_mid_gate_pass_open"))
+		if open_now != was_open:
+			if held >= 0.0:
+				got["open" if was_open else "shut"] = maxf(float(got["open" if was_open else "shut"]), t - held)
+			got["opens"] = int(got["opens"]) + (1 if open_now else 0)
+			held = t
+			was_open = open_now
 
 func _rival_cutscene_case() -> void:
 	# 첫 진입 · 1.0s 뒤 인트로 컷씬이 세계를 멈춘다.

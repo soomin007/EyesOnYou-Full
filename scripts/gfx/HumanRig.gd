@@ -1,7 +1,7 @@
 class_name HumanRig
 extends ActorRig
 
-# 사람형 인물의 뼈대와 걸음걸이. 요원, 정찰병, 저격수, 자폭병, 방패병, 호출병이 함께 쓴다.
+# 사람형 인물의 뼈대와 걸음걸이. 요원, 정찰병, 저격수, 자폭병, 방패병, 유탄병, 호출병이 함께 쓴다.
 #
 # 자세는 Stance 하나로 적는다. 발 위치와 골반과 총 위치를 정하면 무릎과 팔꿈치는 reach 가 푼다.
 # 걸음은 시간이 아니라 움직인 거리로 진행한다. 딛고 있는 발은 땅이 흐르는 만큼만 뒤로 가므로 미끄러지지 않는다.
@@ -61,6 +61,9 @@ var ball: float = 3.4               # 발목에서 발볼까지
 var heel: float = 2.2
 
 var st: Stance = Stance.new()       # 이번 프레임에 그릴 자세
+var start: float = 0.0              # 요원을 막 알아채고 움찔한 정도. 느낌표가 떠 있는 동안 1 이다
+var alert: float = 0.0              # 싸울 태세를 갖춘 정도. 요원을 알고 있는 동안 1 이다
+var look: float = 0.0               # 다른 층에 있는 요원을 보는 각도. 아래가 양수다
 var _shot: FxSprite = null          # 총구 불꽃. 처음 쏠 때 만든다
 var _shot_k: float = 0.0            # 직전 프레임의 반동
 var _shots: int = -1                # 마지막으로 본 발사 횟수
@@ -142,6 +145,19 @@ func stride_into(s: Stance, run: bool, dist: float, stride: float, k: float, lif
 	s.fa = lerpf(s.fa, a.z, k)
 	s.bf = s.bf.lerp(Vector2(c.x * half, c.y * lift), k)
 	s.ba = lerpf(s.ba, c.z, k)
+
+# 눈과 귀로 요원을 알아채는 적이 지금 어떤 상태인지 읽어 start, alert, look 을 옮긴다. 그런 상태가 없는 주인이면 모두 0 이다.
+func read_mood(dt: float) -> void:
+	var up: bool = b("startled")
+	start = ease_to(start, 1.0 if up else 0.0, 30.0 if up else 9.0, dt)
+	alert = ease_to(alert, 1.0 if b("alert") else 0.0, 9.0, dt)
+	look = ease_to(look, clampf(f("gaze"), -0.8, 0.8), 8.0, dt)
+
+# 다른 층의 요원을 눈과 총구로 따라간다. k 는 그럴 겨를이 있는 정도다(공격 동작을 하는 중이면 0). gun 은 총구가 따라가는 정도.
+func look_after(k: float, gun: float) -> void:
+	st.head += look * 0.72 * k
+	st.lean += look * 0.16 * k
+	st.ga += look * gun * k
 
 # ── 쓰러짐 ────────────────────────────────────────────────
 

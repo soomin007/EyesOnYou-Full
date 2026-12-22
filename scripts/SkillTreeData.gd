@@ -121,23 +121,9 @@ static func matchup_skill_for_route(route_id: String, player_skills: Dictionary)
 			return sk
 	return ""
 
-# 맵의 적 타입별 개체 수. enemies(고정 배치) + waves(ARENA) 합산.
+# 맵의 적 타입별 개체 수.
 static func _route_enemy_counts(route_id: String) -> Dictionary:
-	var out: Dictionary = {}
-	var layout: Dictionary = MapData.get_layout(route_id)
-	if layout.is_empty():
-		return out
-	var enemies: Dictionary = layout.get("enemies", {})
-	for etype in enemies.keys():
-		var arr: Array = enemies[etype]
-		out[str(etype)] = arr.size()
-	for w in layout.get("waves", []):
-		var wd: Dictionary = w
-		var wen: Dictionary = wd.get("enemies", {})
-		for etype in wen.keys():
-			var warr: Array = wen[etype]
-			out[str(etype)] = int(out.get(str(etype), 0)) + warr.size()
-	return out
+	return MapData.route_enemy_counts(route_id)
 
 static func find_line(line_id: String) -> Dictionary:
 	for line in LINES:

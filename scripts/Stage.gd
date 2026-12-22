@@ -421,6 +421,7 @@ func _process(delta: float) -> void:
 	veil_beats._tick_trap_warning()
 	veil_beats._tick_avoid_warning()
 	mid_gate._tick_mid_gate(delta)
+	waves.tick_ambushes()
 	if rival_director != null:
 		rival_director._tick_p3_camp(delta)
 	terrain._tick_hide_zone()
@@ -566,6 +567,9 @@ func _new_wave_telegraph(lifetime: float, pos: Vector2) -> Node2D:
 
 func request_caller_summon(caller: Node2D) -> void:
 	waves.request_caller_summon(caller)
+
+func gate_blocks_sound(x0: float, x1: float) -> bool:
+	return mid_gate.blocks_sound(x0, x1)
 
 func _dir_from_str(s: String) -> Vector2:
 	return terrain._dir_from_str(s)

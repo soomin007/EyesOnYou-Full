@@ -172,7 +172,10 @@ func _build_vitals() -> void:
 	p.add_child(v)
 	hp_hearts = HeartRow.new()
 	hp_hearts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(hp_hearts)
+	var life := UiKit.row(6)
+	v.add_child(life)
+	life.add_child(hp_hearts)
+	life.add_child(HealShardPips.new())
 	var grow_row := UiKit.row(8)
 	v.add_child(grow_row)
 	xp_bar = XpBar.new()

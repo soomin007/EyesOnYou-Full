@@ -501,7 +501,8 @@ func _add_enemies(route_id: String, tight: bool) -> void:
 	var kinds: Array = _route_enemy_kinds(route_id)
 	if kinds.is_empty():
 		return
-	var s: float = 38.0 if not tight else 30.0     # 가장 많은 방(데이터센터)의 일곱 종류가 판 너비 320에 한 줄로 들어간다
+	# 가장 많은 방(데이터센터)의 여덟 종류까지 판 너비 320에 한 줄로 들어가게 줄인다.
+	var s: float = minf(38.0 if not tight else 30.0, (320.0 - float(UiKit.S2) * float(kinds.size() - 1)) / float(kinds.size()))
 	var row: HBoxContainer = UiKit.row(UiKit.S2)
 	for k in kinds:
 		var ic := EnemyIcon.new()
@@ -568,26 +569,9 @@ func _add_voices(route: Dictionary, fs: int, w: float) -> void:
 		row.add_child(say)
 		detail.add_child(row)
 
-# 맵에 등장하는 적 타입(중복 제거, 등장 순서). enemies(고정) + waves(ARENA) 합산.
+# 맵에 등장하는 적 타입(중복 제거, 등장 순서). 방 체인이면 모든 방을 본다.
 func _route_enemy_kinds(route_id: String) -> Array:
-	var layout: Dictionary = MapData.get_layout(route_id)
-	if layout.is_empty():
-		return []
-	var kinds: Array = []
-	var enemies: Dictionary = layout.get("enemies", {})
-	for k in enemies.keys():
-		var arr: Array = enemies[k]
-		if arr.size() > 0 and not (str(k) in kinds):
-			kinds.append(str(k))
-	for w in layout.get("waves", []):
-		var wd: Dictionary = w
-		var wen: Dictionary = wd.get("enemies", {})
-		for k in wen.keys():
-			# wen[k]는 적 위치 배열(개수 아님), int() 생성자 없음(크래시 원인). size()로 검사.
-			var arr: Array = wen[k]
-			if arr.size() > 0 and not (str(k) in kinds):
-				kinds.append(str(k))
-	return kinds
+	return MapData.route_enemy_counts(route_id).keys()
 
 const _SKILL_DISPLAY: Dictionary = {"explosive": "폭발물", "barrier": "방어막", "glide": "글라이드", "fire_boost": "사격 강화", "multishot": "다중사격"}
 const _ENEMY_DISPLAY: Dictionary = {"shield": "방패병", "sniper": "저격수", "drone": "드론", "bomber": "자폭병", "patrol": "정찰병"}

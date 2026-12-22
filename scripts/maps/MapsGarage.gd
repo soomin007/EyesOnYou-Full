@@ -27,19 +27,24 @@ static func _parking_lot() -> Dictionary:
 			{"pos": Vector2(2000, 470), "w": 180.0},
 			{"pos": Vector2(2460, 470), "w": 180.0},
 			# 콘크리트 기둥 사이 낮은 엄폐
-			{"pos": Vector2(1240, 560), "w": 110.0},
-			{"pos": Vector2(2230, 560), "w": 110.0},
+			{"pos": Vector2(1240, 548), "w": 110.0},
+			{"pos": Vector2(2230, 548), "w": 110.0},
 		],
+		# 묻는 것: 문이 닫히는 동안 이쪽에 누가 남는가. 셔터는 몸도 탄도 막으므로, 닫힌 문이 싸움을 둘로 나눈다.
 		"enemies": {
-			"patrol": [Vector2(760, 600.0), Vector2(1700, 600.0), Vector2(2300, 600.0)],
-			"sniper": [],
-			"drone":  [],
-			"bomber": [],
-			# 방패병 1 · 통로 입구에서 정면 차단(상성=폭발물).
-			"shield": [Vector2(1480, 600.0)],
+			"patrol": [
+				{"pos": Vector2(620, 600), "face": 1},                    # 첫 셔터 앞에서 문을 보고 서 있다
+				{"pos": Vector2(1460, 328), "face": -1, "post": true},    # 상부 데크
+				{"pos": Vector2(1900, 600), "face": -1},
+				{"pos": Vector2(2460, 448), "face": -1},
+			],
+			# 방패병 하나 · 정면 차단을 처음 소개한다(상성은 폭발물).
+			"shield": [{"pos": Vector2(1080, 600), "face": -1}],
 		},
+		# 둘째 셔터를 지나 안심할 즈음, 방금 지나온 문 쪽에서 한 명이 들어온다.
+		"ambushes": [{"x": 2120.0, "enemies": {"patrol": [Vector2(1860, 600)]}}],
 		"rewards": {
-			"xp_orbs":    [Vector2(1330, 320.0), Vector2(1370, 320.0)],
+			"xp_orbs":    [Vector2(1510, 320.0), Vector2(1545, 320.0)],   # 상부 데크 경비의 등 뒤
 			"hp_pickups": [],
 		},
 		"spikes": [],
@@ -84,20 +89,32 @@ static func _checkpoint() -> Dictionary:
 			{"pos": Vector2(5460, 460), "w": 180.0},
 			{"pos": Vector2(5940, 470), "w": 200.0},
 		],
+		# 묻는 것: 저 선을 언제 끊을 것인가. 선을 넘으면 포탑이 쏘고, 선 앞에 서 있으면 저격수와 유탄병이 노린다.
+		# 관문 구역(2780~3330)에는 경비 둘과 저격수를 둔다. 방패병은 구역 밖(1900, 5000)에만 둔다(정면 교착에서 문이 안 열린다).
 		"enemies": {
-			"patrol": [Vector2(820, 600.0), Vector2(2400, 600.0),
-				Vector2(2900, 600.0), Vector2(4200, 600.0), Vector2(5200, 600.0)],
-			"sniper": [Vector2(1640, 438.0), Vector2(3120, 428.0)],
-			"drone":  [Vector2(4700, 240.0), Vector2(5700, 230.0)],
-			"bomber": [Vector2(5450, 600.0)],
-			"shield": [Vector2(2160, 600.0), Vector2(3080, 600.0)],
+			"patrol": [
+				Vector2(820, 600),
+				{"pos": Vector2(2160, 438), "face": -1},
+				{"pos": Vector2(2900, 600), "face": -1}, {"pos": Vector2(3200, 600), "face": -1},
+				{"pos": Vector2(4200, 600), "face": 1},
+				{"pos": Vector2(5240, 600), "face": -1},
+			],
+			"sniper": [Vector2(1640, 438), Vector2(3120, 428)],
+			"drone":  [Vector2(4700, 240), Vector2(5700, 230)],
+			"bomber": [Vector2(5600, 600)],
+			"shield": [
+				{"pos": Vector2(1900, 600), "face": -1},
+				{"pos": Vector2(5000, 600), "face": -1},
+			],
+			"grenadier": [{"pos": Vector2(2640, 448), "face": -1, "post": true}],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1080, 430.0), Vector2(2160, 430.0),
-				Vector2(3120, 430.0), Vector2(4420, 430.0), Vector2(5000, 560.0)],
-			"hp_pickups": [Vector2(2680, 440.0), Vector2(5940, 440.0)],
+			"xp_orbs":    [Vector2(1080, 430.0), Vector2(2215, 430.0),
+				Vector2(3180, 430.0), Vector2(4420, 430.0), Vector2(5000, 560.0)],
+			"hp_pickups": [Vector2(2720, 440.0), Vector2(5940, 440.0)],   # 앞의 것은 유탄병의 등 뒤
 		},
 		"spikes": [],
+		"no_spike_fallback": true,   # 감지선과 짜 놓은 조우 사이에 자동 가시가 끼지 않게
 		# 검문선(세로 레이저) 밟으면 앞쪽 triggered 포탑 일제 발사 → 달려들며 회피.
 		# 전반 cp1(기존) + 후반 cp2(2차 검문 · 관문 넘은 뒤 같은 문법의 고조 반복).
 		"traps": [
@@ -107,8 +124,8 @@ static func _checkpoint() -> Dictionary:
 			{"x": 5080, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "cp2", "burst": 3},
 		],
 		"tripwires": [
-			{"x": 1300, "y": 540.0, "dir": "up", "len": 200.0, "trigger_id": "cp1", "cooldown": 2.4},
-			{"x": 4620, "y": 540.0, "dir": "up", "len": 200.0, "trigger_id": "cp2", "cooldown": 2.4},
+			{"x": 1340, "y": 606.0, "dir": "up", "len": 80.0, "trigger_id": "cp1", "cooldown": 2.4},
+			{"x": 4660, "y": 606.0, "dir": "up", "len": 80.0, "trigger_id": "cp2", "cooldown": 2.4},
 		],
 	}
 
@@ -149,12 +166,15 @@ static func _carcover_row() -> Dictionary:
 			{"pos": Vector2(2080, 600), "w": 96.0, "h": 72.0, "hp": 3},
 			{"pos": Vector2(2440, 600), "w": 96.0, "h": 72.0, "hp": 3},
 		],
+		# 묻는 것: 숨은 자리가 무너지기 전에 어디까지 갈 것인가. 저격수 셋은 차 뒤에 숨으면 못 쏘지만,
+		# 유탄병은 차 너머로 던진다. 저격수를 목표 앞에 몰아 두면 숨어서는 못 치므로 통로에 나눠 세운다.
 		"enemies": {
-			# 앞쪽 warmup patrol + 통로에 저격 3을 분산(몰지 않음) · 엄폐로 전진하며 수류탄으로 하나씩 처리
-			# 하거나, 목표(POSITION)라 엄폐로 통과도 가능. 예전엔 목표 앞에 몰아둬 "숨어선 못 침" 문제.
-			"patrol": [Vector2(760, 540.0)],
-			"sniper": [Vector2(1320, 540.0), Vector2(1980, 540.0), Vector2(2600, 540.0)],
-			"drone": [], "bomber": [], "shield": [],
+			"patrol": [
+				{"pos": Vector2(880, 600), "face": -1},
+				{"pos": Vector2(1560, 600), "face": -1},
+			],
+			"sniper": [Vector2(1200, 600), Vector2(1900, 600), Vector2(2600, 600)],
+			"grenadier": [{"pos": Vector2(2270, 600), "face": -1}],
 		},
 		# 발사 함정 · 오른쪽 벽에서 통로를 왼쪽으로 훑어 먼 쪽 차량부터 침식(목표 근처 노출 압박).
 		# 출구(2960)는 이 포탑(2900)의 오른쪽 = 좌향 탄이 안 닿음. "마지막 포탑을 지나 탈출".
@@ -162,8 +182,9 @@ static func _carcover_row() -> Dictionary:
 			{"x": 2900.0, "y": 560.0, "dir": "left", "interval": 1.8, "phase": 0.0, "telegraph": 0.6, "dmg": 1},
 		],
 		"rewards": {
-			"xp_orbs":    [Vector2(600, 560.0), Vector2(1200, 560.0), Vector2(1880, 560.0)],
-			"hp_pickups": [Vector2(2300, 560.0)],  # 마지막 트로프 · 노출된 최종 진입 전 회복
+			# 차와 차 사이, 저격수와 순찰병이 선 칸에 둔다. 회복은 마지막 차를 지나 포탑이 훑는 자리에 있다.
+			"xp_orbs":    [Vector2(1130, 560.0), Vector2(1560, 560.0), Vector2(1960, 560.0)],
+			"hp_pickups": [Vector2(2720, 560.0)],
 		},
 		"spikes": [],
 	}
@@ -200,13 +221,15 @@ static func _carcover_yard() -> Dictionary:
 			{"pos": Vector2(2170, 600), "w": 110.0, "h": 64.0, "hp": 4},
 			{"pos": Vector2(2450, 600), "w": 96.0,  "h": 72.0, "hp": 3},
 		],
+		# 묻는 것: 어느 차의 그늘이 높은 조준선까지 가리는가. 육교 위 저격수는 낮은 차 너머를 보고, 컨테이너만 못 뚫는다.
 		"enemies": {
-			# 저격 램프 절정: 지상 2 + 육교(고가) 2. 고가는 차 너머를 보고, 컨테이너만 못 뚫는다.
-			"patrol": [Vector2(500, 540.0)],
-			"sniper": [Vector2(1100, 540.0), Vector2(1700, 540.0),
+			"patrol": [
+				{"pos": Vector2(560, 600), "face": 1, "range": 40.0},
+				{"pos": Vector2(2600, 600), "face": -1},
+			],
+			"sniper": [Vector2(1100, 600), Vector2(1700, 600),
 				Vector2(1420, 348.0), Vector2(2320, 428.0)],
-			"drone": [], "shield": [],
-			"bomber": [Vector2(1990, 540.0)],
+			"bomber": [{"pos": Vector2(1990, 600), "face": -1}],
 		},
 		# 양방향 침식 · 앞(2700 좌향)은 진행을 조준하고, 뒤(100 우향)는 지나온 엄폐의
 		# 등을 깎는다. 눌러앉으면 숨을 자리부터 사라진다.
@@ -218,9 +241,9 @@ static func _carcover_yard() -> Dictionary:
 			{"x": 350.0, "who": "veil", "text": "여기는 포탑까지 있어서 차가 빨리 부서집니다. 낮은 차 뒤는 저격수에게 훤히 보이니, 키 큰 컨테이너 뒤로 가십시오.", "dur": 4.4},
 		],
 		"rewards": {
-			# 컨테이너 사각 포켓 + 육교 A 위(올라가 끊는 루트의 보상).
-			"xp_orbs":    [Vector2(760, 560.0), Vector2(1420, 350.0)],
-			"hp_pickups": [Vector2(1830, 560.0)],
+			# 육교 A 위의 경험치는 올라가 저격수를 끊은 사람의 몫이다. 회복은 컨테이너 그늘을 벗어난 칸에 있다.
+			"xp_orbs":    [Vector2(780, 560.0), Vector2(1420, 350.0)],
+			"hp_pickups": [Vector2(2060, 560.0)],
 		},
 		"spikes": [],
 	}

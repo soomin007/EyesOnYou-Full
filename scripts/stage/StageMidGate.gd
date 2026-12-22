@@ -195,6 +195,13 @@ func _set_mid_gate_pass(open_now: bool) -> void:
 	if open_now:
 		SfxPlayer.play("gate_unlock", -10.0)
 
+# 닫힌 관문이 두 자리 사이에 있는가. 총소리와 쓰러지는 소리는 닫힌 관문 너머로 가지 않는다.
+# 관문 너머의 적은 어차피 넘어오지 못하므로, 소리로 깨우면 문 앞에 몰려 서기만 한다.
+func blocks_sound(x0: float, x1: float) -> bool:
+	if _mid_gate_mode == "" or _mid_gate_opened or _mid_gate_pass_open:
+		return false
+	return (x0 - _mid_gate_x) * (x1 - _mid_gate_x) < 0.0
+
 func _tick_mid_gate(_delta: float) -> void:
 	if _mid_gate_mode == "":
 		return

@@ -51,7 +51,7 @@ const ACT_CHECKPOINT_FIELDS: Array = [
 	"rec_count", "followed_count", "aggression_score", "trust_score", "shared_hardship",
 	"score", "rival_lure_shown", "rival_lure_followed",
 	"veilsight_recon_active", "veilsight_recon_next", "recon_note_pending",
-	"rival_lock_beat4_shown", "rival_lock_beat5_shown", "bonus_line_last_stage",
+	"rival_lock_beat4_shown", "rival_lock_beat5_shown", "bonus_line_last_stage", "heal_shards",
 ]
 var act_checkpoint: Dictionary = {}
 
@@ -211,6 +211,10 @@ var current_route_hidden: bool = false     # 히든 맵 여부 · 고비 판정�
 
 var player_max_hp: int = 3
 var player_hp: int = 3
+# 회복 조각(docs/design/fun_pass.md 3.4). 가까이에서 잡은 적이나 대시로 흘려보낸 공격에서 하나씩 얻고, 네 개가 체력 한 칸이다.
+# 언제 얻는지는 HealShard 와 Player.take_hit 이, 언제 쓰는지는 Player 가 정한다. 여기서는 세기만 한다.
+const HEAL_SHARDS_PER_HP: int = 4
+var heal_shards: int = 0
 var player_xp: int = 0
 var player_level: int = 1
 const XP_PER_LEVEL: int = 8
@@ -507,6 +511,7 @@ func reset() -> void:
 	current_route_hidden = false
 	player_max_hp = 3
 	player_hp = 3
+	heal_shards = 0
 	player_xp = 0
 	player_level = 1
 	_xp_risk_frac = 0.0
@@ -584,6 +589,7 @@ func start_main_game() -> void:
 	current_route_hidden = false
 	player_max_hp = 3
 	player_hp = player_max_hp
+	heal_shards = 0
 	player_xp = 0
 	player_level = 1
 	_xp_risk_frac = 0.0
@@ -838,6 +844,19 @@ func damage_player(amount: int) -> void:
 func heal_player(amount: int) -> void:
 	# 상한 = 실효 최대(라이벌 잠금 반영) · 잠긴 칸은 회복으로도 안 찬다(잠금이 잠금이려면).
 	player_hp = min(effective_max_hp(), player_hp + amount)
+
+# 회복 조각을 하나 얻는다. 스토리 모드는 체력이 닳지 않으므로 조각도 없다.
+func gain_heal_shard() -> void:
+	if not story_mode:
+		heal_shards = mini(heal_shards + 1, HEAL_SHARDS_PER_HP)
+
+# 조각 네 개를 체력 한 칸으로 바꾼다. 바꿨으면 true. 체력이 가득하면 그대로 모아 둔다.
+func spend_heal_shards() -> bool:
+	if heal_shards < HEAL_SHARDS_PER_HP or is_dead() or player_hp >= effective_max_hp():
+		return false
+	heal_shards -= HEAL_SHARDS_PER_HP
+	heal_player(1)
+	return true
 
 func is_dead() -> bool:
 	return player_hp <= 0

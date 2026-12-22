@@ -58,6 +58,10 @@ const VOLUME_OFFSETS: Dictionary = {
 	"enemy_bomber_beep":  -5.0,
 	"enemy_bomber_explode": -4.0,
 	"enemy_sniper_charge": -4.0,
+	"enemy_notice": -5.0,         # 적이 알아챈 소리. 총소리에 묻히지 않을 만큼만
+	"enemy_grenade_throw": -3.0,
+	"heal_shard": -4.0,           # 처치마다 날 수 있다. 처치음 뒤에 얌전히 깔리게
+	"near_dodge": -2.0,
 }
 
 # 알려진 SFX ID 목록. 새 파일 추가하면 여기 등록 (또는 _register_sfx 직접 호출).
@@ -77,12 +81,15 @@ const KNOWN_SFX: Array[String] = [
 	"enemy_drone_hover", "enemy_drone_drop",
 	"enemy_bomber_beep", "enemy_bomber_explode",
 	"enemy_hurt", "enemy_death",
+	"enemy_notice",   # 적이 요원을 알아챈 순간. 직접 만든 wav(짧은 두 음, 2026-12-23)
+	"enemy_grenade_throw",   # 유탄병이 던지는 소리. 직접 만든 wav(쇠고리 튕기는 소리와 팔을 휘두르는 바람, 2026-12-23)
 	# Boss · BossSentinel은 charge 공격 없음(bomb + missile + self-destruct only).
 	# 기존 KNOWN_SFX에 있던 boss_charge_* 항목은 코드와 불일치라 제거.
 	"boss_phase_change", "boss_missile_launch", "boss_hurt",
 	"boss_self_destruct_alarm", "boss_self_destruct_disarm", "boss_death",
 	# Pickups
 	"xp_collect", "hp_collect", "levelup", "skill_pick", "skill_active_use",
+	"heal_shard", "near_dodge",   # 회복 조각을 얻는 소리, 대시로 공격을 흘려보낸 소리. 직접 만든 wav(2026-12-23)
 	# Environment
 	"spike_hit", "lever_pull", "plate_step_inactive", "plate_step_active",
 	"hatch_open", "drop_platform_descend", "gate_unlock",

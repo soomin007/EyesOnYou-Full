@@ -70,7 +70,7 @@ func _new_game(stage_idx: int, skills: Dictionary, story: bool = false) -> void:
 	GameState.start_main_game()
 	GameState.story_mode = story
 	GameState.current_stage = stage_idx
-	GameState.seen_enemies = ["patrol", "sniper", "drone", "bomber", "shield", "jammer", "elite", "caller"]
+	GameState.seen_enemies = BestiaryData.all_ids()
 	for k in skills.keys():
 		GameState.skills[k] = int(skills[k])
 
@@ -129,8 +129,7 @@ func _aim_if_los(sniper: Node, do_fire: bool = false) -> bool:
 		return false
 	brain.aim_los_clear = true
 	brain._start_aim()
-	# 인자(표적, 임박도)가 빠져 있어 여기서 멈춘다. 행동 객체로 나누기 전부터 그랬고, 고치지 않고 옮기기만 했다(2026-12-22).
-	brain.call("_update_aim")
+	brain._update_aim(p, 0.8)   # 발사 직전에 가까운 굵은 조준선
 	if do_fire:
 		brain._fire()
 	sniper.set_physics_process(false)

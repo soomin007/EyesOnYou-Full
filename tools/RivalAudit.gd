@@ -19,13 +19,14 @@ extends Node
 #   먼저 godot --headless --path . --import 1회(전역 클래스 캐시 · known_issues 1131).
 # 옵션(환경 변수): AUDIT_BUILDS=standard,weak,base(기본 standard,base) · AUDIT_CASES=A,B,C,D,E,F,I(기본 전부 ·
 #   C~F는 B 런의 같은 표본을 쓰므로 하나라도 켜지면 B 런이 돈다) · AUDIT_VERBOSE=1 ·
+#   AUDIT_STARTS=1(가동률을 모을 출발의 수 · 전후 비교는 4) ·
 #   AUDIT_TIME_SCALE=1.0 · AUDIT_TIME_CAP=150(봇 런 1회 상한 게임 초 · base는 ×1.5) ·
 #   AUDIT_P3_NEAR=1(3장 근접 전략 · 기본은 파문 반경 밖 유지) ·
 #   AUDIT_LOG_FILE=<path>(godot --log-file 로 남긴 로그 · deferred_spawn 불변식이 이걸 읽는다).
 # 헤드리스 함정 대응(known_issues · 덩어리 ①~③ 실측):
 #   · 씬 전환·사망 박자 차단: playground_active + death_transition_enabled=false + _death_beat_active=true
 #     (박자가 Engine.time_scale을 0.05 → 0.001로 내려 create_timer await를 사실상 정지시킨다) +
-#     seen_enemies 8종(도감 카드 pause) + rival_cutscenes_seen_run 3종(컷씬 세계 정지).
+#     seen_enemies 전종(도감 카드 pause) + rival_cutscenes_seen_run 3종(컷씬 세계 정지).
 #   · 시간 대기는 전부 물리 프레임 누적(프레임 수 ≠ 게임 초 · known_issues 985).
 #   · 하니스는 노드를 스폰하지 않는다 · 지표는 보스 코드가 만든 노드를 폴링·구독해서만 센다.
 #   · bool(null) 금지 · get() 결과는 == true 로 비교.
@@ -35,6 +36,10 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 
 # ── 목표값(rival_v3_spec §11.11 · harness_spec §4) ──
 const DMG_MIN: Dictionary = {"p1": 12.0, "p2": 20.0, "p3": 6.0}
+# AUDIT_STARTS=4 로 돌리면 가동률만 출발을 달리한 네 판의 프레임을 모아 판정한다. 회피 봇의 판은 출발이 조금만 달라도
+# 갈라져서, 위협과 상관없는 변경에도 한 판의 가동률은 크게 흔들린다. 전과 후를 견줄 때 쓴다. 기본은 지금까지처럼 한 판이다
+# (기본을 여러 판으로 바꿀지는 docs/design/final_boss_rework.md 11.6의 4번에서 사용자 결정을 기다린다).
+const START_STEP: int = 14            # 판마다 봇이 이만큼의 물리 틱을 더 기다렸다가 움직인다
 const UPTIME_MAX_ALL: float = 0.60
 const UPTIME_MAX_PHASE: Dictionary = {"p1": 0.35, "p2": 0.40, "p3": 0.45}
 const FORCED_PER_MIN_MIN: float = 6.0
@@ -109,6 +114,7 @@ var skips: int = 0
 var verbose: bool = false
 var time_scale: float = 1.0
 var time_cap: float = TIME_CAP
+var starts: int = 1        # 가동률을 모을 출발의 수(AUDIT_STARTS)
 var p3_near: bool = false
 var builds: Array = []     # [{label, picks}]
 var cases: Array = []
@@ -171,6 +177,9 @@ func _ready() -> void:
 		c_env = "A,B,C,D,E,F,I"
 	for c in c_env.split(","):
 		cases.append(str(c).strip_edges().to_upper())
+	var s_env: String = OS.get_environment("AUDIT_STARTS")
+	if s_env.is_valid_int():
+		starts = clampi(int(s_env), 1, 16)
 	_load_plats()
 	var budget: float = _watchdog_budget()
 	get_tree().create_timer(budget).timeout.connect(func() -> void:
@@ -211,7 +220,7 @@ func _watchdog_budget() -> float:
 			# P1 · P2(발판 + 지면 + 스윕 종류 프로브) · P3(1장 + 3장) = 3 부팅
 			total += 3.0 * WATCHDOG_BOOT_SEC + STAND_SEC_P1 + 2.0 * STAND_SEC + STAND_GROUND_SEC + 24.0 + 28.0 + 40.0
 		if _wants_dodge():
-			total += _run_cap(str(bd["label"])) + WATCHDOG_BOOT_SEC
+			total += (_run_cap(str(bd["label"])) + WATCHDOG_BOOT_SEC) * float(starts if cases.has("B") else 1)
 	if cases.has("I"):
 		total += 4.0 * WATCHDOG_BOOT_SEC + 40.0
 	return total + WATCHDOG_MARGIN_SEC
@@ -265,7 +274,7 @@ func _apply_build(b: Dictionary) -> void:
 	GameState.debug_invincible = false
 	GameState.rival_kills = 0           # 좌 안테나가 켜진 기(앵커 좌표의 전제)
 	GameState.rival_boss_first_side = -1
-	GameState.seen_enemies = ["patrol", "sniper", "drone", "bomber", "shield", "jammer", "elite", "caller"]
+	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"]
 
 # 반환 {"stage", "director", "p"} · director == null이면 호출자가 중단(부팅 FAIL은 여기서 찍는다).
@@ -406,6 +415,14 @@ class _RunState extends RefCounted:
 		for s in ["discharge", "drone_bomb", "mortar_bomb", "fire", "sweep_edge", "sweep_trail",
 				"sweep_second", "beam", "ring", "volley5", "debris", "camp_spike", "touch", "other"]:
 			src[str(s)] = 0
+
+	# 가동률을 셈할 프레임만 더한다(출발을 달리한 판들을 모을 때).
+	func add_uptime(o: _RunState) -> void:
+		geo_frames += o.geo_frames
+		frames += o.frames
+		for k in o.frames_by_phase:
+			geo_by_phase[k] = int(geo_by_phase.get(k, 0)) + int(o.geo_by_phase.get(k, 0))
+			frames_by_phase[k] = int(frames_by_phase.get(k, 0)) + int(o.frames_by_phase[k])
 
 	func phase_key(director: Node) -> String:
 		var ph: int = int(director.get("_rival_phase"))
@@ -1418,7 +1435,7 @@ class _DodgeBot extends _BotBase:
 			_request("discharge", 8, Vector2(clampf(feet.x, stair_x - 60.0, stair_x + 60.0), 880.0), fk)
 			return
 
-	# 드론 투하 폭탄 · 머리 위 240 안 · |dx| ≤ 90이면 반대쪽으로 110px.
+	# 드론 투하 폭탄 · 머리 위 240 안 · 떨어질 자리가 90px 안이면 반대쪽으로 110px.
 	# 폭탄 회피는 "한 발 비킨다"다 · 발판을 떠나지 않고, 한 번 비키면 0.8s 쉰다.
 	# (쉬지 않으면 투하가 이어질 때마다 새 목표가 덮여 방 반대쪽까지 10s씩 끌려간다 · 기본 빌드 실측)
 	func _decide_bomb(feet: Vector2) -> void:
@@ -1429,7 +1446,10 @@ class _DodgeBot extends _BotBase:
 			if bn == null or not is_instance_valid(bn) or String(bn.get("owner_kind")) != "drone":
 				continue
 			var dy: float = feet.y - bn.global_position.y
-			if dy < 0.0 or dy > BOMB_ABOVE or absf(feet.x - bn.global_position.x) > BOMB_NEAR:
+			if dy < 0.0 or dy > BOMB_ABOVE:
+				continue
+			var land_x: float = _land_x(bn, dy)
+			if absf(feet.x - land_x) > BOMB_NEAR:
 				continue
 			# 폭탄 하나에 반응은 한 번 · 드론이 머리 위에 붙어 계속 투하하면(기본 빌드는 드론을 못 죽인다)
 			# 매 프레임 새 요청이 나가 회피가 항법을 굶겨 죽인다(실측: 60s 내내 evade=bomb · 등반 0).
@@ -1440,9 +1460,14 @@ class _DodgeBot extends _BotBase:
 			var fk: String = "bomb_step"
 			var side: float = _side_with_room(feet.x, BOMB_ESCAPE)
 			_bomb_cd = 0.8
-			_request("bomb", 6, _lateral_same_plat(feet, bn.global_position.x + side * BOMB_ESCAPE,
-				bn.global_position.x, BOMB_ESCAPE), fk)
+			_request("bomb", 6, _lateral_same_plat(feet, land_x + side * BOMB_ESCAPE, land_x, BOMB_ESCAPE), fk)
 			return
+
+	# 폭탄이 발 높이에 닿을 때의 가로 자리. 드론이 옆에서 던진 폭탄은 지금 자리가 아니라 떨어질 자리를 보고 비킨다(2026-12-23).
+	# 곧장 떨어지는 폭탄은 두 자리가 같아서 전과 똑같이 움직인다.
+	func _land_x(bomb: Node2D, drop: float) -> float:
+		var v: Vector2 = bomb.get("velocity")
+		return bomb.global_position.x + v.x * (sqrt(v.y * v.y + 2.0 * Bomb.GRAVITY * drop) - v.y) / Bomb.GRAVITY
 
 	# 포탄 마크 · 마크 ± 75 안이면 발판의 안 타는 틈으로 비킨다.
 	func _decide_shell(feet: Vector2) -> void:
@@ -2268,8 +2293,41 @@ func _stand_src_judge(label: String, seg: String, st: _RunState, keys: Array) ->
 
 # ─────────────────────────── B~F 회피 봇 ───────────────────────────
 
+func _make_dodge_bot(p: Node) -> _DodgeBot:
+	var bot := _DodgeBot.new()
+	bot.p = p as CharacterBody2D
+	bot.audit = self
+	bot.plats = _plats
+	bot.p3_near = p3_near
+	add_child(bot)
+	_bot = bot
+	return bot
+
+# 첫 판을 뺀 나머지 출발들. 가동률에 쓸 프레임만 모아서 돌려준다.
+func _other_starts(b: Dictionary) -> _RunState:
+	var pool := _RunState.new()
+	var label: String = str(b["label"])
+	for i in range(1, starts if cases.has("B") else 1):
+		var boot: Dictionary = await _boot_rival(0, b)
+		var director: Node = boot["director"]
+		var p: Node = boot["p"]
+		if director != null and p != null:
+			for f in i * START_STEP:
+				await get_tree().physics_frame
+			var st: _RunState = _new_run(label, boot["stage"], director, p)
+			await _run_until_kill(st, director, p, _make_dodge_bot(p), _run_cap(label))
+			_info("dodge %s start+%d uptime p1=%.2f p2=%.2f p3=%.2f" % [label, i * START_STEP, _phase_uptime(st, "p1"), _phase_uptime(st, "p2"), _phase_uptime(st, "p3")])
+			pool.add_uptime(st)
+			_end_run()
+		await _teardown(boot["stage"])
+	return pool
+
+func _phase_uptime(st: _RunState, key: String) -> float:
+	return float(st.geo_by_phase.get(key, 0)) / maxf(1.0, float(st.frames_by_phase.get(key, 0)))
+
 func _audit_dodge(b: Dictionary) -> void:
 	var label: String = str(b["label"])
+	var pool: _RunState = await _other_starts(b)
 	var boot: Dictionary = await _boot_rival(0, b)
 	var stage: Node = boot["stage"]
 	var director: Node = boot["director"]
@@ -2278,20 +2336,15 @@ func _audit_dodge(b: Dictionary) -> void:
 		await _teardown(stage)
 		return
 	var st: _RunState = _new_run(label, stage, director, p)
-	var bot := _DodgeBot.new()
-	bot.p = p as CharacterBody2D
-	bot.audit = self
-	bot.plats = _plats
-	bot.p3_near = p3_near
-	add_child(bot)
-	_bot = bot
+	var bot: _DodgeBot = _make_dodge_bot(p)
 	var cap: float = _run_cap(label)
 	await _run_until_kill(st, director, p, bot, cap)
+	pool.add_uptime(st)
 	var minutes: float = maxf(st.t, 1.0) / 60.0
-	var uptime: float = float(st.geo_frames) / maxf(1.0, float(st.frames))
+	var uptime: float = float(pool.geo_frames) / maxf(1.0, float(pool.frames))
 	var up: Dictionary = {}
 	for k in ["p1", "p2", "p3"]:
-		up[k] = float(st.geo_by_phase.get(k, 0)) / maxf(1.0, float(st.frames_by_phase.get(k, 0)))
+		up[k] = _phase_uptime(pool, k)
 	var forced_pm: float = float(bot.forced) / minutes
 	var kill_s: String = ("%.1fs" % st.kill_t) if st.kill_t >= 0.0 else "none(cap %.0f)" % cap
 	var unmeasurable: bool = st.kill_t < 0.0
@@ -2312,7 +2365,7 @@ func _audit_dodge(b: Dictionary) -> void:
 		_check("%s.dodge.uptime_all ≤ %.2f" % [label, UPTIME_MAX_ALL], uptime <= UPTIME_MAX_ALL, "%.2f" % uptime)
 		for k in ["p1", "p2", "p3"]:
 			var key: String = str(k)
-			var fr: int = int(st.frames_by_phase.get(key, 0))
+			var fr: int = int(pool.frames_by_phase.get(key, 0))
 			if fr < 60:
 				_skip("%s.dodge.uptime_%s" % [label, key], "체류 프레임 %d(미도달·짧음)" % fr)
 				continue

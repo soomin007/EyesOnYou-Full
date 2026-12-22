@@ -797,7 +797,7 @@ func _purge_check_hit() -> void:
 	elif dx <= purge_cloud_reach_now and bot >= global_position.y - PURGE_CLOUD_HALF_H and top <= global_position.y + PURGE_CLOUD_HALF_H:
 		hit = true
 	if hit and p.has_method("take_hit"):
-		p.call("take_hit", PURGE_DAMAGE)
+		p.call("take_hit", PURGE_DAMAGE, true)
 		SfxPlayer.play_at("spike_hit", p.global_position, -4.0)
 
 func _end_purge() -> void:
@@ -1155,7 +1155,7 @@ func _lunge_slam() -> void:
 	SfxPlayer.play_at("bomb_explode", slam_pos, -3.0)
 	var p: Node2D = _find_player()
 	if p != null and p.global_position.distance_to(slam_pos) <= LUNGE_SLAM_R and p.has_method("take_hit"):
-		p.call("take_hit", LUNGE_SLAM_DAMAGE)
+		p.call("take_hit", LUNGE_SLAM_DAMAGE, true)
 	Fx.shockwave(get_parent(), slam_pos, LUNGE_SLAM_R, Color(1.0, 0.40, 0.26))
 	Fx.rubble(get_parent(), slam_pos, 1.25)
 	Fx.impact(get_parent(), slam_pos + Vector2(0.0, -8.0), Vector2.UP, Fx.Mat.METAL, Color.WHITE, 2.0)

@@ -8,6 +8,12 @@ extends Node
 #
 # 실행: python tools/fun_probe.py run <출력 폴더> [--only route_a,route_b:1] [--styles runner,camper] [--seeds 2]
 # 환경 변수: FUN_OUT, FUN_ONLY, FUN_SHARD(0/7), FUN_STYLES, FUN_SEEDS
+# FUN_FILM 에 폴더를 주면 플레이하는 동안의 화면을 일정한 간격으로 찍는다(FUN_FILM_AT=처음,끝,간격, 단위는 프레임).
+# 봇이 어떻게 싸우는지 숫자로 모자랄 때 눈으로 본다. python tools/fun_probe.py film 이 이 기능을 쓴다.
+# FUN_START=x,y 이면 요원을 그 자리에 세우고 시작한다. 봇이 못 오르는 세로 방의 위층을 볼 때 쓴다.
+# FUN_HITS=1 이면 맞을 때마다 자리와 때린 스크립트를, 유탄이 날아올 때마다 떨어질 자리를, 매복이 터질 때마다 앞에 남은
+# 적의 수를, 수색 빔이 요원을 지나갈 때마다 숨어 있었는지를 적는다(run --hits). 피해가 튀는 방에서 무엇이 때리는지, 유탄병이 놓인
+# 자리에서 정말 던지는지, 매복이 싸움과 겹치는지, 빔을 방마다 몇 번 만나는지 본다.
 
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const SEED: int = 20261223
@@ -26,7 +32,11 @@ const BUILDS: Array = [
 	{"dash": 2, "double_jump": 1, "fire_boost": 3, "multishot": 3, "explosive": 2, "glide": 2},
 ]
 
+var _pool: int = HP_POOL
 var _rows: PackedStringArray = PackedStringArray()
+var _film: String = ""
+var _hits: bool = OS.get_environment("FUN_HITS") != ""
+var _film_at: PackedInt32Array = PackedInt32Array([0, 600, 20])
 
 func _ready() -> void:
 	GameState.persist_blocked = true   # 하니스 의무 플래그(실사용자 저장 보호)
@@ -42,6 +52,15 @@ func _run() -> void:
 	var styles: PackedStringArray = PackedStringArray(["runner", "camper", "fighter"])
 	if OS.get_environment("FUN_STYLES") != "":
 		styles = OS.get_environment("FUN_STYLES").split(",")
+	_film = OS.get_environment("FUN_FILM")
+	if _film != "":
+		# 게임은 화면비를 지키지만, 필름은 창을 넓히면(film --size 1600x720) 그만큼 더 보이게 찍는다.
+		get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+		_pool = 5   # 하트 예순 개가 화면 위를 덮어 천장의 장치가 보이지 않는다
+		GameState.sfx_captions = true   # 필름에는 소리가 없다. 소리로 먼저 오는 예고를 글로 남긴다
+	if OS.get_environment("FUN_FILM_AT") != "":
+		for i in 3:
+			_film_at[i] = int(OS.get_environment("FUN_FILM_AT").get_slice(",", i))
 	var seeds: int = maxi(1, int(OS.get_environment("FUN_SEEDS")))
 	var shard: PackedStringArray = OS.get_environment("FUN_SHARD").split("/")
 	var si: int = 0
@@ -84,21 +103,30 @@ func _stage_index_for(route: Dictionary) -> int:
 
 func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> void:
 	GameState.start_main_game()
-	GameState.seen_enemies = ["patrol", "sniper", "drone", "bomber", "shield", "jammer", "elite", "caller"]
+	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.current_stage = _stage_index_for(route)
 	GameState.record_route_choice(route, "")
 	GameState.current_segment = seg
 	GameState.bot_headless = true
+	# 라이벌이 하트를 잠그는 장면은 키를 눌러야 넘어간다. 봇은 못 넘기고 문 앞에 서 있게 되므로 이미 본 것으로 친다.
+	GameState.rival_lock_beat4_shown = true
+	GameState.rival_lock_beat5_shown = true
 	var act: int = GameState.act_for_stage(GameState.current_stage)
 	var build: Dictionary = BUILDS[clampi(act, 0, BUILDS.size() - 1)]
 	for key in build:
 		GameState.skills[str(key)] = int(build[key])
 	GameState.player_level = 99
-	GameState.player_max_hp = HP_POOL
-	GameState.player_hp = HP_POOL
+	GameState.player_max_hp = _pool
+	GameState.player_hp = _pool
 	seed(SEED + sd * 7919)
 	var stage: Node = (load(STAGE_SCENE) as PackedScene).instantiate()
 	add_child(stage)
+	var who: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+	if who != null and _hits:
+		who.connect("damaged", _log_hit.bind("%s:%d %s" % [rid, seg, style]))
+	var start: String = OS.get_environment("FUN_START")
+	if who != null and start != "":
+		who.global_position = Vector2(float(start.get_slice(",", 0)), float(start.get_slice(",", 1)))
 	var bot := BotDriver.new()
 	bot.style = style if style != "fighter" else ""
 	bot.setup(stage)
@@ -111,11 +139,24 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	var threat: int = 0      # 적탄이 가까이 있거나 적이 공격을 예고하던 프레임
 	var empty: int = 0       # 화면이 비어 있던 가장 긴 시간(프레임)
 	var empty_now: int = 0
+	var empty_from: Vector2 = Vector2.ZERO
+	var empty_at: String = ""   # 그 시간이 시작하고 끝난 자리(가로 방은 x, 세로 방은 y)
+	var tall: bool = str(MapData.get_layout(rid).get("world_type", "HORIZONTAL")).begins_with("VERTICAL")
+	var shards: int = 0      # 얻은 회복 조각. 네 개가 체력 한 칸이므로 맞은 횟수에서 이만큼을 되찾는 셈이다
 	var done: String = "TIME"
 	var t0: int = Time.get_ticks_msec()
+	var traps_set: int = _ambushes_left(stage)
+	var beam: SweepBeam = (stage.get("gimmicks") as StageGimmicks)._sweep_beam_node
+	var beam_gap: float = 0.0
 	while frames < int(LIMIT_S * 60.0):
 		await get_tree().physics_frame
 		frames += 1
+		if _film != "":
+			if frames > _film_at[1]:
+				break
+			if frames >= _film_at[0] and (frames - _film_at[0]) % maxi(_film_at[2], 1) == 0:
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png("%s/%s_%d_%s_%05d.png" % [_film, rid, seg, style, frames])
 		if not is_instance_valid(stage) or not stage.is_inside_tree():
 			done = "GONE"
 			break
@@ -123,9 +164,11 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 			done = "LOST"
 			break
 		GameState.player_xp = 0
-		if GameState.player_hp < HP_POOL:
-			dmg += HP_POOL - GameState.player_hp
-			GameState.player_hp = HP_POOL
+		shards += GameState.heal_shards
+		GameState.heal_shards = 0
+		if GameState.player_hp < _pool:
+			dmg += _pool - GameState.player_hp
+			GameState.player_hp = _pool
 		if frames % 60 == 0 and Time.get_ticks_msec() - t0 > WALL_LIMIT_MS:
 			done = "SLOW"
 			print("[FUN] SLOW %s:%d %s, 적 %d, 적탄 %d, 노드 %d" % [rid, seg, style,
@@ -149,23 +192,44 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 		for b in get_tree().get_nodes_in_group("enemy_bullet"):
 			if b is Node2D and ((b as Node2D).global_position - p.global_position).length() < 320.0:
 				danger = true
+		for g in get_tree().get_nodes_in_group("enemy_grenade"):
+			var spot: Vector2 = (g as EnemyGrenade).to
+			if (spot - p.global_position).length() < 160.0:
+				danger = true
+			if _hits and not g.has_meta("fun_seen"):
+				g.set_meta("fun_seen", true)
+				print("[FUN] HIT %s:%d %s %d %d (던진 유탄)" % [rid, seg, style, int(spot.x), int(spot.y)])
+		if _hits and _ambushes_left(stage) < traps_set:
+			traps_set = _ambushes_left(stage)
+			print("[FUN] HIT %s:%d %s %d %d (매복이 터짐, 화면 안에 남은 적 %d)" % [rid, seg, style, p.global_position.x, p.global_position.y, _in_view(p)])
+		if _hits and beam != null:
+			var gap: float = p.global_position.x - beam._beam_x if beam._phase == "sweep" else 0.0
+			if beam_gap > 0.0 and gap < 0.0:
+				print("[FUN] HIT %s:%d %s %d %d (빔이 지나감, %s)" % [rid, seg, style, p.global_position.x, p.global_position.y, "숨음" if p.get("hiding") == true else "드러남"])
+			beam_gap = gap
 		total = maxi(total, alive + GameState.kills_total - kills0)
 		near += 1 if seen else 0
 		threat += 1 if danger else 0
 		if seen or danger:
 			empty_now = 0
 		else:
+			if empty_now == 0:
+				empty_from = p.global_position
 			empty_now += 1
-			empty = maxi(empty, empty_now)
+			if empty_now > empty:
+				empty = empty_now
+				empty_at = "%d~%d" % ([empty_from.y, p.global_position.y] if tall else [empty_from.x, p.global_position.x])
 		var arena_clear: bool = str(stage.get("_goal_type")) == "ENEMY_CLEAR" and frames > 240 \
 			and bool(stage.call("_can_arena_clear"))
 		if bool(stage.get("goal_reached")) or arena_clear:
 			done = "GOAL"
 			break
+	if done == "TIME":
+		print("[FUN] STUCK %s:%d %s, %s" % [rid, seg, style, _who_is_left()])
 	bot.stop()
 	bot.queue_free()
-	var row: String = "%s:%d,%d,%s,%d,%s,%.1f,%d,%d,%d,%d,%d,%.1f" % [rid, seg, act + 1, style, sd, done, frames / 60.0, dmg,
-		GameState.kills_total - kills0, total, roundi(100.0 * near / maxi(frames, 1)), roundi(100.0 * threat / maxi(frames, 1)), empty / 60.0]
+	var row: String = "%s:%d,%d,%s,%d,%s,%.1f,%d,%d,%d,%d,%d,%.1f,%s,%d" % [rid, seg, act + 1, style, sd, done, frames / 60.0, dmg,
+		GameState.kills_total - kills0, total, roundi(100.0 * near / maxi(frames, 1)), roundi(100.0 * threat / maxi(frames, 1)), empty / 60.0, empty_at, shards]
 	_rows.append(row)
 	_save()
 	print("[FUN] ", row)
@@ -179,3 +243,46 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 		get_tree().unload_current_scene()
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+# 맞은 자리와, 요원의 take_hit 을 부른 스크립트.
+func _log_hit(tag: String) -> void:
+	var p: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+	var by: String = "?"
+	for bt in Engine.capture_script_backtraces():
+		for i in bt.get_frame_count():
+			var file: String = bt.get_frame_file(i).get_file().get_basename()
+			if by == "?" and file != "FunProbe" and file != "Player":
+				by = "%s.%s" % [file, bt.get_frame_function(i)]
+	if by == "Enemy._check_touch_player":
+		by = "몸에 닿음(%s)" % _nearest_kind(p.global_position)
+	print("[FUN] HIT %s %d %d %s" % [tag, p.global_position.x, p.global_position.y, by])
+
+func _ambushes_left(stage: Node) -> int:
+	var waves := stage.get("waves") as StageWaves
+	return waves._ambushes.size() if waves != null else 0
+
+func _in_view(p: Node2D) -> int:
+	var n: int = 0
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e is Enemy and not (e as Enemy).dead and absf((e as Enemy).global_position.x - p.global_position.x) <= SCREEN_X:
+			n += 1
+	return n
+
+func _nearest_kind(at: Vector2) -> String:
+	var kind: String = "?"
+	var best: float = INF
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e is Enemy and not (e as Enemy).dead and (e as Enemy).global_position.distance_to(at) < best:
+			best = (e as Enemy).global_position.distance_to(at)
+			kind = (e as Enemy).behavior.id
+	return kind
+
+# 제한 시간까지 골에 못 간 방에서, 요원과 살아 있는 적이 어디에 있는가.
+func _who_is_left() -> String:
+	var p: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+	var out: Array = ["요원(%d,%d)" % [p.global_position.x, p.global_position.y]] if p != null else []
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e is Node2D and (e as Node2D).get("dead") != true:
+			var b: Variant = e.get("behavior")
+			out.append("%s(%d,%d)" % [b.id if b != null else e.name, (e as Node2D).global_position.x, (e as Node2D).global_position.y])
+	return " ".join(out)

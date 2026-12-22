@@ -25,6 +25,7 @@ var _arm: float = 0.0
 var _arm_full: float = 0.0
 var _heat: float = 0.0
 var _air: float = 0.0
+var _dash: float = 0.0
 var _arm_pose: Stance = Stance.new()
 
 func _init() -> void:
@@ -145,6 +146,8 @@ func _pose(dt: float) -> void:
 	_air = ease_to(_air, 0.0 if ground else 1.0, 18.0, dt)
 	_rush = ease_to(_rush, 1.0 if state == STALK else 0.0, 10.0, dt)
 	_arm = ease_to(_arm, 1.0 if state == ARM else 0.0, 18.0, dt)
+	_dash = ease_to(_dash, 1.0 if mb("sprinting") else 0.0, 12.0, dt)
+	read_mood(dt)
 	# 남은 시간은 무장을 시작할 때의 값을 기준으로 센다.
 	var left: float = mf("state_timer")
 	if state == ARM:
@@ -170,7 +173,7 @@ func _pose(dt: float) -> void:
 	_g.two = 0.0
 	if ground:
 		if _rush > 0.5:
-			stride_into(_g, true, fwd * dt, 58.0, _walk, 0.72)
+			stride_into(_g, true, fwd * dt, lerpf(58.0, 74.0, _dash), _walk, lerpf(0.72, 0.9, _dash))
 		else:
 			stride_into(_g, false, fwd * dt, 34.0, _walk, 0.8)
 	var beat: float = cos(TAU * 2.0 * (phase - (0.125 if _rush > 0.5 else 0.05)))
@@ -187,7 +190,24 @@ func _pose(dt: float) -> void:
 		st.fa = lerpf(st.fa, 0.3, _air)
 		st.bf = st.bf.lerp(Vector2(-5.0, -5.0), _air)
 		st.ba = lerpf(st.ba, 0.8, _air)
+	look_after(1.0 - _arm, 0.0)
+	# 막 알아챘다. 고개를 번쩍 들고 두 손이 올라간다.
+	st.hip += Vector2(-0.8, -1.8) * start
+	st.lean -= 0.34 * start
+	st.head -= 0.10 * start
+	st.gun = st.gun.lerp(Vector2(6.8, -0.6), start)
+	st.off = st.off.lerp(Vector2(5.0, 1.0), start)
+	# 달려들 때는 몸을 더 던지고 뒤쪽 손을 앞으로 뻗는다.
+	st.lean += 0.12 * _dash * _walk
+	st.head -= 0.12 * _dash * _walk
+	st.off = st.off.lerp(Vector2(7.6 - sway * 1.6, 1.6), _dash * _walk)
 	st.toward(_arm_pose, _arm)
+	# 무장한 채 미끄러지는 동안에는 뒤로 버틴다.
+	var skid: float = clampf(absf(fwd) / 180.0, 0.0, 1.0) * _arm
+	st.hip.x -= 3.0 * skid
+	st.lean -= 0.62 * skid
+	st.ff.x += 4.0 * skid
+	st.fa = lerpf(st.fa, -0.35, skid)
 	if _arm > 0.05:
 		# 터지기 직전. 단추를 치켜들고, 남은 시간이 줄수록 심하게 떤다.
 		var shake: float = lerpf(0.25, 1.1, _heat) * _arm

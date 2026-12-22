@@ -127,9 +127,9 @@
 
 베이스라인 스킬 (`STARTING_SKILLS`): `dash`, `double_jump`. 시작부터 보유.
 
-### 적 (아래는 초기 3종의 상세, 현행은 7종 + 엘리트)
+### 적 (아래는 초기 3종의 상세, 현행은 8종과 엘리트)
 
-> 현행 `Enemy.gd`의 `enum EnemyType`은 **PATROL / SNIPER / DRONE / BOMBER / SHIELD / JAMMER / CALLER** 7종이고,
+> 현행 `Enemy.gd`의 `enum EnemyType`은 **PATROL / SNIPER / DRONE / BOMBER / SHIELD / JAMMER / CALLER / GRENADIER** 8종이고,
 > 여기에 막4부터 확률 승격되는 **엘리트**(같은 타입의 강화 개체)가 얹힌다. 자폭병·방패병·교란기·호출병·엘리트의
 > 요약은 [`../README.md`](../README.md) 적 표, 도감 문구는 `scripts/BestiaryData.gd`가 진실.
 > 아래 3종 상세는 초기 사양 그대로 보존한다(수치는 코드가 최종).
@@ -145,15 +145,23 @@
 | `scripts/enemy/` 파일 | 맡는 것 |
 |---|---|
 | `EnemyBehavior.gd` | 행동 객체의 바탕. 종류별 기본값과 덮어쓸 수 있는 함수 |
-| `PatrolBehavior.gd` | 순찰, 사격, 돌진, 딴 데 보는 척하기, 방패병 호위, 농성 사냥, 열차 대피 |
+| `EnemySenses.gd` | 적의 눈과 귀. 요원을 언제 알아채고 언제 놓치는지 정한다 |
+| `EnemyTurns.gd` | 공격 차례. 동시에 겨누고 달려드는 적의 수를 막마다 제한한다 |
+| `EnemyFooting.gd` | 교전 중에 발판을 뛰어오르거나 뚫고 내려가는 발 |
+| `PatrolBehavior.gd` | 순찰, 거리 지키며 사격, 들이받기, 딴 데 보는 척하기, 방패병 호위, 농성 사냥, 열차 대피 |
 | `SniperBehavior.gd` | 조준과 고정과 발사, 사선을 여는 자리 이동, 둥지 저격수 |
 | `DroneBehavior.gd` | 옆자리 대기와 파고들기, 폭탄 투하, 호버 소리 |
-| `BomberBehavior.gd` | 순찰, 추격, 자폭 |
-| `ShieldBehavior.gd` | 정면 맞추기, 사격 막기, 정면 접촉, 엘리트의 폭발 면역 |
+| `BomberBehavior.gd` | 순찰, 달려들기, 자폭 |
+| `ShieldBehavior.gd` | 정면 맞추기, 사격 막기, 밀치기와 그 뒤의 빈틈, 정면 접촉, 엘리트의 폭발 면역 |
+| `GrenadierBehavior.gd` | 거리 지키며 유탄 던지기, 붙으면 물러나기 |
 | `JammerBehavior.gd` | 재밍 장 설치. 움직이지 않는다 |
 | `CallerBehavior.gd` | 물러나기, 증원 호출 |
-| `JammerField.gd`, `CallerBeacon.gd`, `SniperAimLine.gd`, `SniperRangeRing.gd`, `ShieldImmuneRing.gd` | 한 종류에만 쓰는 표시 그림 |
+| `JammerField.gd`, `CallerBeacon.gd`, `SniperAimLine.gd`, `SniperRangeRing.gd` | 한 종류에만 쓰는 표시 그림 |
+| `NoticeMark.gd` | 요원을 알아챈 적의 머리 위에 0.35초 뜨는 느낌표 |
+| `EnemyGrenade.gd`, `LandingMark.gd` | 유탄병이 던진 유탄과, 떨어질 자리를 알리는 바닥 표시 |
 | `EnemyEliteCrest.gd`, `EnemyEliteTrim.gd`, `EnemyShinyAura.gd`, `EnemyShinyGlint.gd`, `EnemyGlitchTell.gd` | 어느 종류에나 얹히는 표시 그림 |
+
+> 요원을 알아채는 규칙과 종류별 교전 행동은 2026-12-23에 새로 짰다. 뜻과 숫자는 [`design/fun_pass.md`](design/fun_pass.md) 3절이 맡는다.
 
 #### 정찰병 (Patrol)
 좌우 순찰 (range 140px) + 중거리 사격 + 근접 시 텔레그래프 후 돌진:

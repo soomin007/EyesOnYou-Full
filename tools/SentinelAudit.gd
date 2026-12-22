@@ -19,7 +19,7 @@ extends Node
 # 옵션(환경 변수): AUDIT_BUILDS=standard,weak,base(기본 standard,base) · AUDIT_CASES=A,B,C,D,E(기본 전부 ·
 #   A=① 제자리 봇 · B=② ③ 회피 봇 + 런 불변식 · C=⑤ 자폭 시나리오 · D=story_simple ·
 #   E=정적 검사 + restore4 + purge_deadlock 프로브)
-#   · AUDIT_VERBOSE=1(프레임 로그) · AUDIT_TIME_SCALE=1.0(Engine.time_scale · 개발 루프 단축용 · 결과 해석 시 주의)
+#   · AUDIT_STARTS=1(가동률을 모을 출발의 수 · 전후 비교는 4) · AUDIT_VERBOSE=1(프레임 로그) · AUDIT_TIME_SCALE=1.0(Engine.time_scale · 개발 루프 단축용 · 결과 해석 시 주의)
 #   · AUDIT_TIME_CAP=120(봇 런 1회 상한 초 · base 변형은 ×1.5 = 180 · weak를 더하면 봇 런 2개가 늘어 벽시계도 그만큼 는다).
 # 2회차 소견 반영(09-11 · base 회피 봇 16 FAIL 단일 근원 = 봇 내비): 회피 봇은 이동·점프·회피 중에도 기하가 닿으면 쏜다
 #   (가동률 = 기하 ∧ 방아쇠) · 부채꼴 반각은 multishot 티어(0/10°/20°) · 사격 자리는 발판 단위 + 히스테리시스 · 발판 경로는
@@ -31,7 +31,7 @@ extends Node
 # 헤드리스 함정 대응(known_issues): Stage 단독 부팅 paused 잔존 → add_child 직후 paused=false · 시간 대기는 전부
 # create_timer/물리 dt 누적 · 하니스는 노드를 스폰하지 않는다(_arm_self_destruct 직접 호출은 physics_frame await 뒤 =
 # 콜백 밖) · 씬 전환 차단(playground_active + death_transition_enabled=false + _death_beat_active=true +
-# killed.disconnect(director._on_boss_killed) + seen_enemies 8종) · bool(null) 금지(get() 결과는 == true 비교).
+# killed.disconnect(director._on_boss_killed) + seen_enemies 전종) · bool(null) 금지(get() 결과는 == true 비교).
 
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 # 감시견은 builds×cases에서 계산(_watchdog_budget) · 아래는 항목별 예산(게임 초 · 부팅 포함 넉넉히).
@@ -41,6 +41,10 @@ const WATCHDOG_SD_SCENARIO_SEC: float = 22.0   # 1.5 + 3.7+0.5 + 0.3 + 1.8 · vi
 const WATCHDOG_STATIC_SEC: float = 10.0
 const TIME_CAP: float = 240.0          # 봇 런 1회 상한(게임 초) · 120 → 240(2026-09-11 저녁 · 체력 = 화력 배율로 표준 빌드도 제자리 52s · 회피 봇은 그 2~4배)
 # ── 목표값(sentinel_v2_spec §9.12 · harness §4) ──
+# AUDIT_STARTS=4 로 돌리면 가동률만 출발을 달리한 네 판의 프레임을 모아 판정한다. 회피 봇의 판은 출발이 조금만 달라도
+# 갈라져서, 위협과 상관없는 변경에도 한 판의 가동률은 크게 흔들린다. 전과 후를 견줄 때 쓴다. 기본은 지금까지처럼 한 판이다
+# (기본을 여러 판으로 바꿀지는 docs/design/final_boss_rework.md 11.6의 4번에서 사용자 결정을 기다린다).
+const START_STEP: int = 14            # 판마다 봇이 이만큼의 물리 틱을 더 기다렸다가 움직인다
 const UPTIME_MAX_ALL: float = 0.60
 const UPTIME_MAX_P1: float = 0.35
 const UPTIME_MAX_SWEEP: float = 0.30   # 0.25 → 0.30(2026-09-11 저녁 · 봇 편차 경계 0.26 반복 · 위협 밀도 판정은 uptime_all 0.60이 맡는다)
@@ -106,6 +110,7 @@ var skips: int = 0
 var verbose: bool = false
 var time_scale: float = 1.0
 var time_cap: float = TIME_CAP   # AUDIT_TIME_CAP 환경 변수로 단축 가능(개발 루프)
+var starts: int = 1               # 가동률을 모을 출발의 수(AUDIT_STARTS)
 var builds: Array = []      # [{label, picks}]
 var cases: Array = []       # ["A", ...]
 var _plats: Array = []      # [{x, top, half}] · 지면 포함
@@ -168,6 +173,9 @@ func _ready() -> void:
 		c_env = "A,B,C,D,E"
 	for c in c_env.split(","):
 		cases.append(str(c).strip_edges().to_upper())
+	var s_env: String = OS.get_environment("AUDIT_STARTS")
+	if s_env.is_valid_int():
+		starts = clampi(int(s_env), 1, 16)
 	_load_lab_platforms()
 	# 감시견 · 빌드×케이스 예산 + 여유(SceneTreeTimer는 time_scale을 따르므로 게임 초 = 봇 런 상한과 같은 단위).
 	var budget: float = _watchdog_budget()
@@ -205,7 +213,7 @@ func _watchdog_budget() -> float:
 		if cases.has("A"):
 			total += per_run
 		if cases.has("B"):
-			total += per_run
+			total += per_run * float(starts)
 	if cases.has("C"):
 		total += 8.0 * (WATCHDOG_SD_SCENARIO_SEC + WATCHDOG_BOOT_SEC)
 	if cases.has("D"):
@@ -255,7 +263,7 @@ func _boot_lab(b: Dictionary, phase_reached: int = 0, story: bool = false) -> Di
 	_apply_build(b)
 	GameState.story_mode = story
 	GameState.debug_invincible = false
-	GameState.seen_enemies = ["patrol", "sniper", "drone", "bomber", "shield", "jammer", "elite", "caller"]
+	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.current_stage = 8
 	var route: Dictionary = {}
 	for r in RouteData.ALL_ROUTES:
@@ -395,6 +403,16 @@ class _RunState extends RefCounted:
 	var sweep_pass_y: float = 0.0
 	var sweep_pass_frame: int = -1
 	var sd_started_frame: int = -1
+
+	# 가동률을 셈할 프레임만 더한다(출발을 달리한 판들을 모을 때).
+	func add_uptime(o: _RunState) -> void:
+		geo_frames += o.geo_frames
+		frames += o.frames
+		geo_sweep += o.geo_sweep
+		frames_sweep += o.frames_sweep
+		for k in o.frames_by_phase:
+			geo_by_phase[k] = int(geo_by_phase.get(k, 0)) + int(o.geo_by_phase.get(k, 0))
+			frames_by_phase[k] = int(frames_by_phase.get(k, 0)) + int(o.frames_by_phase[k])
 
 	func phase_key(boss: Node) -> String:
 		var ph: int = int(boss.get("phase"))
@@ -2050,8 +2068,40 @@ func _stand_source_gates(boss: Node, st: _RunState) -> Dictionary:
 
 # ─────────────────────────── ② ③ ④ 회피 봇 ───────────────────────────
 
+func _make_dodge_bot(boss: Node, p: Node, st: _RunState) -> _DodgeBot:
+	var bot := _DodgeBot.new()
+	bot.p = p as CharacterBody2D
+	bot.boss = boss as Node2D
+	bot.audit = self
+	bot.st = st
+	bot.plats = _plats
+	add_child(bot)
+	_bot = bot
+	return bot
+
+# 첫 판을 뺀 나머지 출발들. 가동률에 쓸 프레임만 모아서 돌려준다.
+func _other_starts(b: Dictionary) -> _RunState:
+	var pool := _RunState.new()
+	var label: String = str(b["label"])
+	for i in range(1, starts):
+		var boot: Dictionary = await _boot_lab(b)
+		var boss: Node = boot["boss"]
+		var p: Node = boot["p"]
+		if boss != null and p != null:
+			p.set("clear_protect", false)
+			for f in i * START_STEP:
+				await get_tree().physics_frame
+			var st: _RunState = _new_run(label, boss, boot["stage"], p)
+			await _run_loop(st, boot["stage"], boss, p, _make_dodge_bot(boss, p, st), _run_cap(label), true)
+			_info("dodge %s start+%d uptime sweep=%.2f frames=%d" % [label, i * START_STEP, float(st.geo_sweep) / maxf(1.0, float(st.frames_sweep)), st.frames_sweep])
+			pool.add_uptime(st)
+			_end_run()
+		await _teardown(boot["stage"])
+	return pool
+
 func _audit_dodge(b: Dictionary) -> void:
 	var label: String = str(b["label"])
+	var pool: _RunState = await _other_starts(b)
 	var boot: Dictionary = await _boot_lab(b)
 	var stage: Node = boot["stage"]
 	var boss: Node = boot["boss"]
@@ -2061,16 +2111,10 @@ func _audit_dodge(b: Dictionary) -> void:
 		return
 	p.set("clear_protect", false)
 	var st: _RunState = _new_run(label, boss, stage, p)
-	var bot := _DodgeBot.new()
-	bot.p = p as CharacterBody2D
-	bot.boss = boss as Node2D
-	bot.audit = self
-	bot.st = st
-	bot.plats = _plats
-	add_child(bot)
-	_bot = bot
+	var bot: _DodgeBot = _make_dodge_bot(boss, p, st)
 	var cap: float = _run_cap(label)
 	await _run_loop(st, stage, boss, p, bot, cap, true)
+	pool.add_uptime(st)
 	# 격파 실패 런의 "측정 불가" 판정(base만) · 도달한 최대 페이즈보다 뒤의 노출·증원 항목은 FAIL 대신 SKIP ·
 	# 가동률·forced/min·P1 노출은 그대로 FAIL 판정(봇 무능/위협 부족은 격파와 무관하게 드러나야 한다).
 	var max_phase: int = 1
@@ -2079,9 +2123,9 @@ func _audit_dodge(b: Dictionary) -> void:
 	var unmeasurable: bool = label == "base" and st.kill_t < 0.0
 	var unm_why: String = "격파 실패(cap %.0fs · 최대 P%d 도달) · 뒤 페이즈 측정 불가" % [cap, max_phase]
 	var minutes: float = maxf(st.t, 1.0) / 60.0
-	var uptime: float = float(st.geo_frames) / maxf(1.0, float(st.frames))
-	var up_p1: float = float(st.geo_by_phase.get("p1", 0)) / maxf(1.0, float(st.frames_by_phase.get("p1", 0)))
-	var up_sweep: float = float(st.geo_sweep) / maxf(1.0, float(st.frames_sweep))
+	var uptime: float = float(pool.geo_frames) / maxf(1.0, float(pool.frames))
+	var up_p1: float = float(pool.geo_by_phase.get("p1", 0)) / maxf(1.0, float(pool.frames_by_phase.get("p1", 0)))
+	var up_sweep: float = float(pool.geo_sweep) / maxf(1.0, float(pool.frames_sweep))
 	var cd_max: float = float(p.call("get_attack_cd_max")) if (is_instance_valid(p) and p.has_method("get_attack_cd_max")) else 0.42
 	var fire_ratio: float = float(st.shots) * cd_max / maxf(st.t, 0.01)
 	var forced_pm: float = float(bot.forced) / minutes
@@ -2109,8 +2153,8 @@ func _audit_dodge(b: Dictionary) -> void:
 		_check("%s.dodge.uptime_all ≥ %.2f" % [label, UPTIME_MIN_ALL], uptime >= UPTIME_MIN_ALL, "%.2f (봇이 사격 자리에 못 갔거나 회피만 했다)" % uptime)
 	_check("%s.dodge.fire_ratio ≥ %.2f" % [label, FIRE_RATIO_MIN], fire_ratio >= FIRE_RATIO_MIN, "%.2f shots=%d" % [fire_ratio, st.shots])
 	_check("%s.dodge.uptime_p1 ≤ %.2f" % [label, UPTIME_MAX_P1], up_p1 <= UPTIME_MAX_P1, "%.2f" % up_p1)
-	if st.frames_sweep > 0:
-		_check("%s.dodge.uptime_sweep ≤ %.2f" % [label, UPTIME_MAX_SWEEP], up_sweep <= UPTIME_MAX_SWEEP, "%.2f (frames %d)" % [up_sweep, st.frames_sweep])
+	if pool.frames_sweep > 0:
+		_check("%s.dodge.uptime_sweep ≤ %.2f" % [label, UPTIME_MAX_SWEEP], up_sweep <= UPTIME_MAX_SWEEP, "%.2f (출발 %d · frames %d)" % [up_sweep, starts, pool.frames_sweep])
 	elif unmeasurable and max_phase < 2:
 		_skip("%s.dodge.uptime_sweep" % label, unm_why)
 	else:
