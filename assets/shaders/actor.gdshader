@@ -21,8 +21,8 @@ uniform float edge = 0.75;                         // 테두리 두께
 uniform float halo = 0.5;                          // 테두리 바깥으로 번지는 폭. 정예는 넓혀서 빛무리로 쓴다
 uniform vec4 edge_col : source_color = vec4(0.02, 0.03, 0.05, 0.92);
 uniform float edge_glow = 0.0;                     // 1 이면 테두리가 스스로 빛난다(정예)
-uniform vec3 key_col : source_color = vec3(1.0, 0.985, 0.95);
-uniform vec3 shade_col : source_color = vec3(0.40, 0.47, 0.62);
+uniform vec3 key_col : source_color = vec3(1.0, 0.975, 0.92);
+uniform vec3 shade_col : source_color = vec3(0.50, 0.555, 0.69);
 uniform vec4 rim_col : source_color = vec4(0.66, 0.82, 1.0, 0.55);
 uniform vec4 lamp_tint = vec4(0.0);                // a 만큼 눈과 늘 켜진 빛을 rgb 로 바꾼다(정예는 눈빛이 보라)
 uniform float gild = 0.0;                          // 황금 개체. 밝기 단계는 남기고 색만 금으로
@@ -84,20 +84,21 @@ void fragment() {
 		float nl = min(dot(n, n), 1.0);
 		vec3 nn = vec3(n, sqrt(1.0 - nl));
 		float d = dot(nn, vec3(-0.40, -0.76, 0.51));
-		float hi = smoothstep(0.70, 0.86, d);
-		float lo = 1.0 - smoothstep(0.02, 0.26, d);
+		float hi = smoothstep(0.56, 0.71, d);
+		float lo = 1.0 - smoothstep(-0.14, 0.12, d);
 		vec3 base = v_col.rgb;
 		float e = clamp(v_mat.z, 0.0, 1.0);
 		if (kind < 0.5) base = mix(base, lamp_tint.rgb, lamp_tint.a * step(0.9, e) * smoothstep(0.0, 0.25, max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b))));
 		vec3 c = base * mix(vec3(1.0), shade_col, lo * 0.92);
-		c += (base * 0.34 + 0.035) * key_col * hi;
+		// 밝은 면은 바탕색을 키우기만 하지 않고 빛 색을 섞는다. 붉은 옷도 흑백으로 바꿨을 때 벽보다 밝게 남는다.
+		c = mix(c * (1.0 + 0.24 * hi), key_col, 0.17 * hi);
 		// 몸 위쪽 가장자리에 걸리는 하늘빛. 어두운 곳에서 윤곽을 배경과 떼어 놓는다.
 		float rim = smoothstep(0.62, 0.95, sqrt(nl)) * smoothstep(0.15, 0.85, dot(n, vec2(0.34, -0.94)));
 		c += rim_col.rgb * rim_col.a * rim * (0.35 + 0.65 * base);
 		// 어두운 장비가 어두운 배경에 묻히지 않게 가장자리 전체에 아주 옅은 빛을 남긴다.
 		c += rim_col.rgb * 0.11 * smoothstep(0.55, 0.95, nl);
 		// 발쪽은 빛이 덜 든다.
-		c *= mix(0.74, 1.0, smoothstep(0.0, 0.55, -v_p.y / tall));
+		c *= mix(0.84, 1.0, smoothstep(0.0, 0.45, -v_p.y / tall));
 		if (gild > 0.0) {
 			float l = dot(c, vec3(0.34, 0.50, 0.16));
 			vec3 gold = mix(vec3(0.24, 0.12, 0.02), vec3(0.92, 0.62, 0.14), smoothstep(0.05, 0.45, l));

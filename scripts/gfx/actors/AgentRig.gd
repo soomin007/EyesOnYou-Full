@@ -5,13 +5,13 @@ extends HumanRig
 # 밝은 몸은 어두운 시설에서 눈이 먼저 가게 하고, 검은 가리개와 총과 장화는 밝은 배경에서도 윤곽이 남게 한다.
 # 총구는 판정과 같은 자리(앞으로 13, 발에서 위로 31)에 온다.
 
-const SUIT := Color(0.72, 0.755, 0.805)          # 소매와 바지
-const HOOD := Color(0.665, 0.705, 0.765)         # 두건과 옷자락
-const SHELL := Color(0.80, 0.83, 0.87)           # 어깨 보호대
-const VEST := Color(0.205, 0.235, 0.305)         # 조끼
-const DARK := Color(0.165, 0.185, 0.24)          # 장갑, 띠
-const BOOT := Color(0.215, 0.24, 0.305)
-const GEAR := Color(0.36, 0.40, 0.48)            # 장비
+const SUIT := Color(0.755, 0.79, 0.84)          # 소매와 바지
+const HOOD := Color(0.72, 0.755, 0.81)         # 두건과 옷자락
+const SHELL := Color(0.86, 0.885, 0.915)           # 어깨 보호대
+const VEST := Color(0.36, 0.40, 0.49)         # 조끼
+const DARK := Color(0.195, 0.215, 0.28)          # 장갑, 띠
+const BOOT := Color(0.33, 0.365, 0.45)
+const GEAR := Color(0.55, 0.595, 0.68)            # 장비
 const CORE := Color(0.42, 0.80, 1.0)
 const VISOR := Color(0.52, 0.94, 1.0)
 
@@ -120,10 +120,10 @@ func leave_ghost(parent: Node, col: Color, life: float) -> void:
 	tw.tween_callback(g.queue_free)
 
 func _paint(p: ActorPainter) -> void:
-	_paint_wing(p, WING_FAR, 0.62)
-	_paint_arm(p, UARM_B, FARM_B, 0.62)
+	_paint_wing(p, WING_FAR, 0.74)
+	_paint_arm(p, UARM_B, FARM_B, 0.74)
 	_paint_grenade(p)
-	_paint_leg(p, THIGH_B, SHIN_B, FOOT_B, 0.62)
+	_paint_leg(p, THIGH_B, SHIN_B, FOOT_B, 0.74)
 	_paint_tail(p)
 	_paint_pack(p)
 	_paint_wing(p, WING_NEAR, 1.0)
@@ -481,7 +481,7 @@ func _pose(dt: float) -> void:
 	squash = Vector2(1.0 + _land * 0.07 - _hop * 0.05, 1.0 - _land * 0.07 + _hop * 0.05)
 	show_flash(Vector2(GUN_LEN + (3.0 if tier("fire_boost") >= 1 else 0.0) + (2.6 if tier("fire_boost") >= 3 else 0.0), -1.8), _kick)
 	if _windup > 0.5 and _throw <= 0.0:
-		put(X3, tip(FARM_B, Vector2(0.4, farm + 1.6)), clock * 0.0)
+		put(X3, tip(FARM_B, Vector2(0.4, farm + 1.6)))
 	else:
 		hide_bone(X3)
 	# 날개. 접으면 등을 따라 내려오고, 활강하면 뒤로 펴져 바람에 조금씩 흔들린다.
@@ -490,7 +490,7 @@ func _pose(dt: float) -> void:
 	var hinge: Vector2 = tip(CHEST, Vector2(-5.6, -12.6))
 	put(WING_NEAR, hinge, lerpf(-1.30, 0.30, open) + st.lean * (1.0 - open) + flutter, lerpf(0.62, 1.0, open))
 	put(WING_FAR, hinge + Vector2(1.6, -0.8), lerpf(-1.12, 0.62, open) + st.lean * (1.0 - open) - flutter, lerpf(0.58, 0.94, open))
-	glow.y = _jet * (0.82 + 0.18 * sin(clock * 41.0))
+	glow.y = _jet * (0.92 + 0.08 * sin(clock * 41.0))
 	glow.z = maxf(open, 0.25)
 	# 옷자락. 가는 쪽 반대로, 떨어질 때는 위로 날린다.
 	var drag: float = spring(clampf(fwd * 0.0030, -0.8, 1.15) + clampf(v.y * 0.0016, -0.45, 1.0), 150.0, 13.0, dt)

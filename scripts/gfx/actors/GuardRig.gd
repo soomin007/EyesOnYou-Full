@@ -1,16 +1,17 @@
 class_name GuardRig
 extends HumanRig
 
-# 정찰병. 붉은 제복에 넓은 어깨판, 각진 투구, 가슴을 가로지르는 노란 반사띠.
+# 정찰병. 붉은 방호복에 넓은 어깨판, 각진 투구, 챙 아래 붉은 눈 한 줄.
 # 몸통이 넓고 다리가 짧아 요원보다 무겁게 읽힌다. 어깨가 큰 이유는 어깨로 들이받기 때문이다.
 # 투구 옆 등은 돌진을 준비할 때 붉게 깜빡인다(도감이 그렇게 알려 준다).
 
-const RED := Color(0.66, 0.185, 0.20)
-const RED_DEEP := Color(0.47, 0.125, 0.155)
-const CLOTH := Color(0.42, 0.205, 0.235)        # 바지와 소매
-const BLACK := Color(0.215, 0.185, 0.22)
-const STEEL := Color(0.36, 0.355, 0.39)
+const RED := Color(0.82, 0.235, 0.19)
+const RED_DEEP := Color(0.64, 0.17, 0.165)
+const CLOTH := Color(0.58, 0.19, 0.185)        # 바지와 소매
+const BLACK := Color(0.27, 0.225, 0.25)
+const STEEL := Color(0.52, 0.505, 0.53)
 const BAND := Color(0.96, 0.84, 0.38)
+const BONE := Color(0.80, 0.755, 0.72)        # 무릎과 어깨 아랫단의 밝은 판
 const EYE := Color(1.0, 0.36, 0.30)
 
 const ROAM: int = 0
@@ -27,6 +28,7 @@ var _rest: float = 0.0
 var _kick: float = 0.0
 var _air: float = 0.0
 var _armed: bool = false
+var _tell_t: float = 0.0
 var _fire_pose: Stance = Stance.new()
 var _tell_pose: Stance = Stance.new()
 var _rest_pose: Stance = Stance.new()
@@ -66,9 +68,9 @@ func _init() -> void:
 	_rest_pose.ga = 1.15
 
 func _paint(p: ActorPainter) -> void:
-	_paint_arm(p, false, 0.60)
-	paint_leg(p, false, 0.60, CLOTH, BLACK, Vector4(3.9, 2.8, 2.7, 2.0), RED_DEEP)
-	paint_leg(p, true, 1.0, CLOTH, BLACK, Vector4(3.9, 2.8, 2.7, 2.0), RED_DEEP)
+	_paint_arm(p, false, 0.74)
+	paint_leg(p, false, 0.74, CLOTH, BLACK, Vector4(3.9, 2.8, 2.7, 2.0), RED_DEEP)
+	paint_leg(p, true, 1.0, CLOTH, BLACK, Vector4(3.9, 2.8, 2.7, 2.0), BONE)
 	_paint_torso(p)
 	_paint_head(p)
 	_paint_gun(p)
@@ -77,17 +79,19 @@ func _paint(p: ActorPainter) -> void:
 
 func _paint_arm(p: ActorPainter, front: bool, tone: float) -> void:
 	paint_arm(p, front, tone, CLOTH, BLACK, Vector4(2.6, 2.2, 2.3, 1.9))
-	# 들이받는 어깨판. 두 장을 겹치고 아랫단에 노란 줄을 둘렀다.
+	# 들이받는 어깨판. 두 장을 겹쳤고, 노란 계급 표시를 세로로 두 줄 붙였다.
 	p.tone = tone
 	p.bone = UARM_F if front else UARM_B
-	p.plate(1.0)
+	p.plate(1.2, Vector2(0.0, -0.10))
 	p.sep = 0.5 if front else 0.0
-	p.shape(p.rounded([Vector2(-3.9, 1.0), Vector2(4.1, 0.6), Vector2(3.3, 5.4), Vector2(-3.1, 5.6)], 1.0), RED_DEEP)
+	p.shape(p.rounded([Vector2(-3.9, 1.0), Vector2(4.1, 0.6), Vector2(3.3, 5.2), Vector2(-3.1, 5.4)], 1.0), BONE)
 	p.shape(p.smooth([Vector2(-4.4, 1.6), Vector2(-4.4, -2.2), Vector2(-1.4, -4.4), Vector2(2.8, -3.8), Vector2(4.8, -0.4), Vector2(4.2, 2.6), Vector2(0.0, 3.0)], 4), RED)
 	p.sep = 0.0
 	p.outline = false
 	p.lit(0.55)
-	p.shape(p.rounded([Vector2(-3.4, 3.2), Vector2(3.5, 2.8), Vector2(3.3, 4.3), Vector2(-3.2, 4.6)], 0.3), BAND)
+	for i in 2:
+		var x: float = -0.6 + 2.1 * float(i)
+		p.shape(p.rounded([Vector2(x, -1.6), Vector2(x + 1.2, -1.7), Vector2(x + 1.0, 1.5), Vector2(x - 0.2, 1.6)], 0.2), BAND)
 	p.outline = true
 	p.tone = 1.0
 
@@ -106,12 +110,13 @@ func _paint_torso(p: ActorPainter) -> void:
 			Vector2(5.2, -1.0), Vector2(5.2, -4.0), Vector2(7.6, -8.4), Vector2(7.4, -13.4), Vector2(3.6, -17.0)], 4), RED_DEEP)
 	p.sep = 0.0
 	# 가슴판
-	p.plate(1.2, Vector2(0.12, -0.2))
+	p.plate(1.4, Vector2(0.05, -0.10))
 	p.shape(p.rounded([Vector2(-1.8, -15.4), Vector2(5.0, -15.2), Vector2(8.2, -11.6), Vector2(7.4, -6.4), Vector2(0.4, -5.8), Vector2(-2.8, -9.4)], 1.4), RED)
 	p.outline = false
-	# 노란 반사띠
-	p.lit(0.55)
-	p.shape(p.rounded([Vector2(-2.4, -9.6), Vector2(7.9, -9.4), Vector2(7.5, -7.2), Vector2(-1.4, -7.4)], 0.3), BAND)
+	# 가슴판 가운데 이음매와 앞섶 주머니
+	p.stroke([Vector2(2.6, -15.0), Vector2(3.4, -10.6), Vector2(2.8, -6.2)], 0.6, RED_DEEP.darkened(0.25))
+	p.plate(0.5, Vector2(0.0, -0.2))
+	p.shape(p.rounded([Vector2(3.9, -10.6), Vector2(7.2, -10.4), Vector2(6.8, -7.4), Vector2(3.6, -7.2)], 0.5), RED_DEEP)
 	# 띠와 탄주머니
 	p.plate(0.6)
 	p.shape(p.box(-5.8, -3.4, 5.5, -1.2, 0.5), BLACK)
@@ -129,12 +134,17 @@ func _paint_head(p: ActorPainter) -> void:
 	p.plate(0.8)
 	p.shape(p.smooth([Vector2(0.6, -7.8), Vector2(5.4, -7.6), Vector2(5.8, -4.4), Vector2(4.6, -0.8), Vector2(1.4, -0.4), Vector2(-1.0, -3.0)], 4), Color(0.075, 0.055, 0.075))
 	# 각진 투구. 앞챙이 눈 위로 나온다.
-	p.cloth(2.4)
-	p.puff = 0.9
+	p.cloth(2.8)
+	p.puff = 0.95
+	p.dome = 0.62
 	p.shape(p.rounded([Vector2(-4.9, -1.6), Vector2(-5.6, -6.4), Vector2(-3.8, -10.4), Vector2(1.4, -11.2), Vector2(4.9, -9.6), Vector2(7.0, -6.6), Vector2(1.0, -6.2),
 			Vector2(-0.4, -2.0)], 1.6, 4), RED)
-	p.sep = 0.0
+	p.sep = 0.3
 	p.outline = false
+	# 투구 앞에서 뒤로 넘어가는 밝은 띠
+	p.plate(0.6, Vector2(0.0, -0.3))
+	p.shape(p.smooth([Vector2(4.6, -9.9), Vector2(1.4, -11.5), Vector2(-2.6, -10.9), Vector2(-5.0, -8.4), Vector2(-3.8, -8.0), Vector2(-1.8, -9.6), Vector2(1.4, -10.0), Vector2(4.0, -8.9)], 3), BONE.darkened(0.14))
+	p.sep = 0.0
 	# 눈. 챙 아래 붉은 한 줄.
 	p.lit()
 	p.shape(p.rounded([Vector2(1.6, -5.6), Vector2(5.9, -5.7), Vector2(5.7, -4.2), Vector2(1.8, -4.3)], 0.4), EYE)
@@ -232,6 +242,7 @@ func _pose(dt: float) -> void:
 	st.head -= hurt * 0.3
 	st.hip += Vector2(-hurt * 1.8, hurt * 0.8)
 	solve()
-	# 돌진 예고 등. 초당 다섯 번쯤 켜지지만 두 픽셀짜리다.
-	glow.x = maxf(_rush, _tell * (1.0 if fmod(clock * 5.0, 1.0) < 0.55 else 0.12))
+	# 돌진 예고 등. 예고가 시작되면 바로 켜지고 초당 세 번보다 느리게 깜빡인다.
+	_tell_t = _tell_t + dt if state == TELL else 0.0
+	glow.x = maxf(_rush, _tell * (1.0 if fmod(_tell_t * 2.8, 1.0) < 0.62 else 0.2))
 	show_flash(Vector2(11.0, -1.9), _kick)

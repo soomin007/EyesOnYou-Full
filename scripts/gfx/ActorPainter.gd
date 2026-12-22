@@ -28,6 +28,7 @@ var sep_col: Color = Color(0.03, 0.04, 0.07, 0.85)
 var bevel: float = 1.6         # 가장자리에서 안쪽으로 둥글어지는 폭
 var puff: float = 1.0          # 1 이면 가장자리가 옆을 본다(둥근 천), 0.5 면 덜 꺾인다(판)
 var tilt: Vector2 = Vector2.ZERO   # 면 전체가 기운 방향. (0, -0.5) 면 위를 보는 밝은 면
+var dome: float = 0.5          # 면이 볼록한 정도. 도형 위쪽은 하늘을, 아래쪽은 바닥을 보게 해서 판 하나에 세 단계가 생긴다
 var emit: float = 0.0          # 스스로 빛나는 정도. 빛과 그늘을 받지 않는다
 var chan: int = 0              # 0 이면 늘 켜짐, 1~4 면 ActorRig 의 빛 채널을 따른다
 var tone: float = 1.0          # 뒤쪽 팔다리를 가라앉힐 때 쓰는 밝기 배율
@@ -72,6 +73,7 @@ func no_grad() -> void:
 func cloth(b: float = 1.8) -> void:
 	bevel = b
 	puff = 1.0
+	dome = 0.5
 	tilt = Vector2.ZERO
 	emit = 0.0
 	chan = 0
@@ -79,6 +81,7 @@ func cloth(b: float = 1.8) -> void:
 func plate(b: float = 0.9, t: Vector2 = Vector2.ZERO) -> void:
 	bevel = b
 	puff = 0.72
+	dome = 0.55
 	tilt = t
 	emit = 0.0
 	chan = 0
@@ -86,6 +89,7 @@ func plate(b: float = 0.9, t: Vector2 = Vector2.ZERO) -> void:
 func lit(e: float = 1.0, channel: int = 0) -> void:
 	bevel = 0.5
 	puff = 0.2
+	dome = 0.0
 	tilt = Vector2.ZERO
 	emit = e
 	chan = channel
@@ -211,8 +215,15 @@ func shape(pts_in: PackedVector2Array, col: Color) -> void:
 		inner = pts.duplicate()
 		tri = Geometry2D.triangulate_polygon(inner)
 	var i0: int = _v.size()
+	var lo: Vector2 = inner[0]
+	var hi: Vector2 = inner[0]
+	for q in inner:
+		lo = lo.min(q)
+		hi = hi.max(q)
+	var mid: Vector2 = (lo + hi) * 0.5
+	var half: Vector2 = ((hi - lo) * 0.5).max(Vector2(0.01, 0.01))
 	for i in n:
-		_flat(inner[i], col)
+		_flat(inner[i], col, tilt + (inner[i] - mid) / half * dome)
 	for i in n:
 		var j: int = (i + 1) % n
 		_i.append_array(PackedInt32Array([o0 + i, o0 + j, e0 + j, o0 + i, e0 + j, e0 + i]))
@@ -374,8 +385,8 @@ func _vert(at: Vector2, nrm: Vector2, mitre: float, k_aa: float, col: Color, alp
 	var n: Vector2 = nrm * pf + tilt * (1.0 - pf)
 	_push(at, Vector2(float(bone), k_aa * mitre), c, n.limit_length(1.0), emit, chan)
 
-func _flat(at: Vector2, col: Color) -> void:
-	_push(at, Vector2(float(bone), 0.0), _paint(col, at), tilt.limit_length(1.0), emit, chan)
+func _flat(at: Vector2, col: Color, nrm: Vector2) -> void:
+	_push(at, Vector2(float(bone), 0.0), _paint(col, at), nrm.limit_length(1.0), emit, chan)
 
 func _edge_vert(at: Vector2, dir: Vector2, k_aa: float, col: Color, alpha: float) -> void:
 	var c: Color = _paint(col, at)
