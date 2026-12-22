@@ -209,7 +209,7 @@ func _tick_mid_gate(_delta: float) -> void:
 			"lever":
 				host.subtitles._show_veil_subtitle(VeilDialogue.banded("게이트가 잠겨 있습니다. 근처 동력 레버를 찾으십시오.", "게이트가 잠겨 있어요. 근처 동력 레버를 찾으세요."), 3.2)
 			"clear":
-				host.subtitles._show_veil_subtitle(VeilDialogue.banded("잠긴 게이트입니다. 바닥에 노란 선으로 칠한 구역, 그 안의 경비만 정리하면 열립니다.", "잠긴 게이트예요. 바닥에 노란 선으로 칠해 둔 구역, 그 안의 경비만 정리하면 열려요."), 3.6)
+				host.subtitles._show_veil_subtitle(VeilDialogue.banded("게이트가 잠겨 있습니다. 바닥의 노란 선 안에 있는 경비만 정리하면 열립니다.", "게이트가 잠겨 있는데, 바닥의 노란 선 안에 있는 경비만 정리하면 열려요."), 3.6)
 			"beam":
 				host.subtitles._show_veil_subtitle(VeilDialogue.banded("게이트는 스캔 빔이 지날 때만 열립니다. 빔 뒤에 붙어 통과하십시오.", "게이트는 스캔 빔이 지나갈 때만 열려요. 빔을 뒤따라 통과하세요."), 3.6)
 	if _mid_gate_mode == "beam" and host.gimmicks._sweep_beam_node != null and is_instance_valid(host.gimmicks._sweep_beam_node):
