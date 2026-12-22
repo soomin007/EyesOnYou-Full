@@ -19,7 +19,7 @@ signal closed
 # 마무리에 "감사합니다" 큰 글자 + 페이드.
 const CREDITS_LINES: Array[String] = [
 	"[HEADER]EYES ON YOU",
-	"[SUB]VEIL과 함께하는 임무",
+	"[SUB]VEIL과 함께하는 침투 작전",
 	"",
 	"",
 	"[HEADER]Direction",
@@ -29,25 +29,25 @@ const CREDITS_LINES: Array[String] = [
 	"",
 	"[HEADER]Development & Design",
 	"Claude (Anthropic)",
-	"[SUB]시스템 설계, GDScript 구현, 게임/레벨 디자인",
-	"[SUB]VEIL 대사, 엔딩, ARCTURUS 문서",
-	"[SUB]코드 생성 벡터 그래픽, UI, 사운드 통합, 디버깅",
+	"[SUB]시스템 설계, GDScript 프로그래밍, 게임과 레벨 디자인",
+	"[SUB]VEIL의 대사, 결말, ARCTURUS 문서",
+	"[SUB]코드로 그린 그래픽, UI, 사운드, 디버깅",
 	"[SUB]Soomin Kim의 디렉션 아래 작업",
 	"",
 	"",
 	"[HEADER]Music",
 	"Glass Protocol: 메인 테마",
-	"Cold Gear: 외곽 / 외벽",
+	"Cold Gear: 외곽, 외벽",
 	"Cold Wire: 시설 내부",
 	"Chrome Grit: SENTINEL",
 	"Gravity Static: ???",
-	"Ending A / B / C / D: 결말 분기",
-	"[SUB]All tracks generated with Suno",
+	"Ending A, B, C, D: 결말",
+	"[SUB]모든 곡은 Suno로 만들었습니다.",
 	"",
 	"",
 	"[HEADER]Sound Effects",
 	"Player, Enemy, Boss, Environment, UI, Story",
-	"[SUB]All SFX generated with ElevenLabs",
+	"[SUB]대부분의 효과음은 ElevenLabs로 만들었습니다.",
 	"",
 	"",
 	"[HEADER]Engine",
@@ -344,7 +344,7 @@ func _show_end_menu() -> void:
 	var feedback_btn: Button = UiKit.button("피드백 보내기", UiKit.NORMAL, UiKit.BODY, 380.0)
 	feedback_btn.pressed.connect(_on_feedback_pressed)
 	vb.add_child(feedback_btn)
-	var exit_btn: Button = UiKit.button("메인 화면으로 나가기", UiKit.NORMAL, UiKit.BODY, 380.0)
+	var exit_btn: Button = UiKit.button("메인 메뉴로", UiKit.NORMAL, UiKit.BODY, 380.0)
 	exit_btn.pressed.connect(_on_exit_pressed)
 	vb.add_child(exit_btn)
 	UiKit.ring_focus(vb.get_children(), true)

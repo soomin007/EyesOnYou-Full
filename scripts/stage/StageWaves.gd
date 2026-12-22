@@ -138,7 +138,7 @@ func _ambush_line_crossed(a: Dictionary, at: Vector2) -> bool:
 
 func _spring_ambush(a: Dictionary) -> void:
 	_wave_pending_spawns += 1
-	SfxPlayer.play("hatch_open")
+	SfxPlayer.play("hatch_open", 0.0, 1.0, "guards_in")
 	var enemies: Dictionary = a.get("enemies", {})
 	for kind_name in enemies.keys():
 		for entry in enemies[kind_name]:
@@ -237,7 +237,7 @@ func _telegraph_wave_spawn(idx: int) -> void:
 	_wave_pending_spawns += 1
 	var wave: Dictionary = _waves_data[idx]
 	var enemies: Dictionary = wave.get("enemies", {})
-	SfxPlayer.play("hatch_open")   # 차단문 개방음 · 증원 투입 신호
+	SfxPlayer.play("hatch_open", 0.0, 1.0, "guards_in")   # 차단문 개방음 · 증원 투입 신호
 	for kind_name in enemies.keys():
 		var positions: Array = enemies[kind_name]
 		for entry in positions:
@@ -310,7 +310,7 @@ func request_caller_summon(caller: Node2D) -> void:
 	var kinds: Array = CALLER_SUMMON_KINDS[calls % CALLER_SUMMON_KINDS.size()]
 	var world_w: float = (host._map_data.get("world_size", Vector2(1920.0, 1080.0)) as Vector2).x
 	var side: float = -1.0
-	SfxPlayer.play_at("hatch_open", caller.global_position)
+	SfxPlayer.play_at("hatch_open", caller.global_position, 0.0, 1.0, "guards_in")
 	for k in kinds:
 		var px: float = clampf(caller.global_position.x + side * randf_range(120.0, 190.0), 60.0, world_w - 60.0)
 		side = -side

@@ -19,73 +19,74 @@ const FAMILY_COLORS: Dictionary = {
 const TIER_MAX: int = 3
 
 # 각 라인은 id + family + tiers(1~3 효과 정의).
+# 글의 수는 Player.gd 의 상수와 맞춘다. 수를 바꾸면 여기와 번역도 함께 바꾼다. 말투는 docs/design/ui_text.md.
 # tiers[0] = T1, tiers[1] = T2, tiers[2] = T3.
 const LINES: Array = [
 	# 전투 ────────────────────────────────────────────
 	{
 		"id": "fire_boost", "family": FAMILY_COMBAT,
 		"tiers": [
-			{"name": "사격 강화",   "desc": "사격 데미지 +1",                  "active": false},
-			{"name": "속사",       "desc": "연사 속도 +40%, 쏘면서도 덜 느려짐", "active": false},
-			{"name": "관통",       "desc": "총알이 적을 뚫고 나감 (뚫을 때마다 피해 감소)", "active": false},
+			{"name": "사격 강화", "desc": "총알 피해가 1에서 2로 늘어납니다.", "active": false},
+			{"name": "속사", "desc": "40% 더 빨리 쏩니다. 쏘는 동안 발도 덜 느려집니다.", "active": false},
+			{"name": "관통", "desc": "총알이 적을 뚫고 나갑니다. 뚫을 때마다 피해가 줄어듭니다.", "active": false},
 		],
 	},
 	{
 		"id": "multishot", "family": FAMILY_COMBAT,
 		"tiers": [
-			{"name": "삼연사",       "desc": "한 번에 부채꼴 3발",            "active": false},
-			{"name": "오연사",       "desc": "한 번에 부채꼴 5발",            "active": false},
-			{"name": "오연사+사거리", "desc": "5발 + 사거리 연장",            "active": false},
+			{"name": "세 갈래 사격", "desc": "총알 세 발을 부채꼴로 쏩니다.", "active": false},
+			{"name": "다섯 갈래 사격", "desc": "총알 다섯 발을 부채꼴로 쏩니다.", "active": false},
+			{"name": "사거리 연장", "desc": "다섯 발이 45% 더 멀리 날아갑니다.", "active": false},
 		],
 	},
 	{
 		"id": "explosive", "family": FAMILY_COMBAT,
 		"tiers": [
-			{"name": "폭발물",       "desc": "꾹 눌러 던지는 광역 폭발 (3s 쿨다운)",  "active": true,  "key": "skill"},
-			{"name": "폭발물+",      "desc": "반경 +30%, 쿨다운 2.5s",        "active": true,  "key": "skill"},
-			{"name": "이중 충전",    "desc": "폭발물 2회 충전",               "active": true,  "key": "skill"},
+			{"name": "폭발물", "desc": "스킬 버튼을 꾹 눌러 폭발물을 던집니다. 3.5초마다 한 번 쓸 수 있습니다.", "active": true, "key": "skill"},
+			{"name": "폭발물+", "desc": "폭발 범위가 30% 넓어집니다. 3초마다 쓸 수 있습니다.", "active": true, "key": "skill"},
+			{"name": "이중 충전", "desc": "폭발물이 두 개까지 쌓입니다. 연달아 던질 수 있습니다.", "active": true, "key": "skill"},
 		],
 	},
 	# 이동 ────────────────────────────────────────────
 	{
 		"id": "glide", "family": FAMILY_MOBILITY,
 		"tiers": [
-			{"name": "공중 활강",   "desc": "낙하 중 점프 키를 누르고 있으면 천천히 떨어진다", "active": false},
-			{"name": "삼단 점프",   "desc": "공중 점프 1회 추가 (최대 3단)",     "active": false},
-			{"name": "유도 사격",   "desc": "공중에서 쏘면 가운데 한 발이 적을 따라감 (그 한 발 데미지 +1)", "active": false},
+			{"name": "활강", "desc": "점프를 누르고 있으면 천천히 떨어집니다.", "active": false},
+			{"name": "삼단 점프", "desc": "공중에서 한 번 더 뛸 수 있습니다. 모두 세 번까지 뜁니다.", "active": false},
+			{"name": "유도 사격", "desc": "공중에서 쏘면 총알 한 발이 적을 쫓습니다. 그 총알은 피해를 1 더 줍니다.", "active": false},
 		],
 	},
 	{
 		"id": "dash_boost", "family": FAMILY_MOBILITY,
 		"tiers": [
-			{"name": "대시 강화",    "desc": "대시 쿨다운 -20%",              "active": false},
-			{"name": "대시 거리+",   "desc": "대시 거리 +30%",                "active": false},
-			{"name": "대시 무적",    "desc": "대시 후 0.15s 무적",            "active": false},
+			{"name": "대시 강화", "desc": "대시 대기 시간이 20% 줄어듭니다.", "active": false},
+			{"name": "대시 거리+", "desc": "대시로 30% 더 멀리 갑니다.", "active": false},
+			{"name": "대시 무적", "desc": "대시하는 내내 다치지 않습니다. 대시가 끝난 직후에도 잠깐은 안전합니다.", "active": false},
 		],
 	},
 	# 생존 ────────────────────────────────────────────
 	{
 		"id": "hp", "family": FAMILY_SURVIVAL,
 		"tiers": [
-			{"name": "최대 체력 +1", "desc": "최대 HP +1 (즉시 1 회복)",      "active": false},
-			{"name": "최대 체력 +2", "desc": "최대 HP +2, 피격 후 1s 무적",   "active": false},
-			{"name": "피격 슬로모",  "desc": "피격 시 짧은 슬로모션",         "active": false},
+			{"name": "체력 강화", "desc": "체력 칸이 하나 늘고, 한 칸 회복합니다.", "active": false},
+			{"name": "체력 강화+", "desc": "체력 칸이 하나 더 늘고, 한 칸 회복합니다. 맞은 뒤에는 1초 동안 다치지 않습니다.", "active": false},
+			{"name": "슬로모션", "desc": "맞는 순간 시간이 잠깐 느려집니다.", "active": false},
 		],
 	},
 	{
 		"id": "shield", "family": FAMILY_SURVIVAL,
 		"tiers": [
-			{"name": "비상 부활",    "desc": "쓰러질 때 1회 부활 (HP 1)",     "active": false},
-			{"name": "부활 회복+",   "desc": "부활 시 HP 2 회복",             "active": false},
-			{"name": "부활 재충전",  "desc": "30s 후 부활 재무장",            "active": false},
+			{"name": "비상 부활", "desc": "쓰러지면 체력 한 칸으로 되살아납니다. 한 번 쓰면 사라집니다.", "active": false},
+			{"name": "부활 회복+", "desc": "쓰러지면 체력 두 칸으로 되살아납니다. 한 번 쓰면 사라집니다.", "active": false},
+			{"name": "부활 재충전", "desc": "한 번 써도 사라지지 않습니다. 30초가 지나면 또 되살아날 수 있습니다.", "active": false},
 		],
 	},
 	{
 		"id": "barrier", "family": FAMILY_SURVIVAL,
 		"tiers": [
-			{"name": "에너지 방어막",  "desc": "10초 충전 후 1회 피격 무효",      "active": false},
-			{"name": "방어막 가속",   "desc": "충전 시간 6초로 단축",           "active": false},
-			{"name": "방어막 잔향",   "desc": "무효 직후 0.6초 무적",           "active": false},
+			{"name": "방어막", "desc": "10초마다 방어막이 찹니다. 공격을 한 번 막아 줍니다.", "active": false},
+			{"name": "방어막 가속", "desc": "방어막이 6초마다 찹니다.", "active": false},
+			{"name": "방어막 무적", "desc": "공격을 막은 뒤 0.6초 동안 다치지 않습니다.", "active": false},
 		],
 	},
 ]
@@ -93,8 +94,8 @@ const LINES: Array = [
 # 베이스라인 스킬 (트리 외, 시작 시 자동 보유).
 # GameState.skills에 항상 tier 1로 들어 있고, 추가 티어 없음.
 const BASELINE: Dictionary = {
-	"dash": {"name": "대시", "desc": "짧은 무적 이동", "family": FAMILY_MOBILITY, "active": true, "key": "dash"},
-	"double_jump": {"name": "이중점프", "desc": "공중에서 한 번 더 점프", "family": FAMILY_MOBILITY, "active": false},
+	"dash": {"name": "대시", "desc": "짧게 내달립니다. 출발하는 순간에는 다치지 않습니다.", "family": FAMILY_MOBILITY, "active": true, "key": "dash"},
+	"double_jump": {"name": "이중 점프", "desc": "공중에서 한 번 더 뜁니다.", "family": FAMILY_MOBILITY, "active": false},
 }
 
 # ─── 스킬-적 상성 (밸런스) ──────────────────────────────────

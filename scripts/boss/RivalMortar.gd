@@ -140,7 +140,7 @@ func _fire_shell() -> void:
 	Fx.muzzle(parent, from, b.velocity.normalized(), COL_HOT, 1.6)
 	Fx.smoke_pop(parent, from, 0.45, Color(0.30, 0.27, 0.34))
 	emit_signal("shell_fired")
-	SfxPlayer.play_at("bomb_throw", global_position, -2.0)
+	SfxPlayer.play_at("bomb_throw", global_position, -2.0, 1.0, "boss_shell")
 
 func _on_patch_ignited(pos: Vector2) -> void:
 	emit_signal("patch_ignited", pos)

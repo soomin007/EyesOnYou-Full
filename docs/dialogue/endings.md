@@ -49,15 +49,15 @@
 | 기록: 신뢰 | 신뢰 | Trust |
 | 기록: 처리 | 처리 | Drive |
 | 기록: 사망 | 사망 | Deaths |
-| 기록: 스코어 | 스코어 | Score |
+| 기록: 점수 | 점수 | Score |
 | 기록: 진실을 본 회차 | 진실 | Truth |
-| 기록: 걸린 시간 | 클리어 | Time |
-| 기록: 맞은 횟수 | 피격 | Hits taken |
+| 기록: 걸린 시간 | 걸린 시간 | Time |
+| 기록: 맞은 횟수 | 맞은 횟수 | Hits taken |
 | 기록: 쓰러뜨린 수 | 처치 | Kills |
-| 기록: 스킬 | 스킬 | Skills |
-| 찍은 스킬이 없을 때 | 기본 장비만 | Standard gear only |
-| 키보드 안내 | SPACE : 길게  크레딧 (3초) | SPACE : Hold for credits (3s) |
-| 패드 안내 | A : 길게  크레딧 (3초) | A : Hold for credits (3s) |
+| 기록: 스킬 | 익힌 스킬 | Skills |
+| 익힌 스킬이 없을 때 | 없음 | None |
+| 키보드 안내 | SPACE : 3초 누르면 크레딧 | SPACE : Hold 3 seconds for credits |
+| 패드 안내 | A : 3초 누르면 크레딧 | A : Hold 3 seconds for credits |
 | 터치 버튼 | 크레딧 | Credits |
 
 아래 세 줄은 지금 플레이에서는 나오지 않는다. 결말의 줄이 비었을 때를 대비한 한 줄과, 쓰이지 않는 옛 선택지 버튼이다.
@@ -388,7 +388,7 @@
 - `[HEADER]`, `[SUB]`, `[BIG]` 은 글자 크기를 정하는 꼬리표라 그대로 둔다. 사람 이름, 곡 이름, 프로그램 이름은 옮기지 않는다.
 - KO:
   > [HEADER]EYES ON YOU
-  > [SUB]VEIL과 함께하는 임무
+  > [SUB]VEIL과 함께하는 침투 작전
   >
   > [HEADER]Direction
   > Soomin Kim
@@ -396,23 +396,23 @@
   >
   > [HEADER]Development & Design
   > Claude (Anthropic)
-  > [SUB]시스템 설계, GDScript 구현, 게임/레벨 디자인
-  > [SUB]VEIL 대사, 엔딩, ARCTURUS 문서
-  > [SUB]코드 생성 벡터 그래픽, UI, 사운드 통합, 디버깅
+  > [SUB]시스템 설계, GDScript 프로그래밍, 게임과 레벨 디자인
+  > [SUB]VEIL의 대사, 결말, ARCTURUS 문서
+  > [SUB]코드로 그린 그래픽, UI, 사운드, 디버깅
   > [SUB]Soomin Kim의 디렉션 아래 작업
   >
   > [HEADER]Music
   > Glass Protocol: 메인 테마
-  > Cold Gear: 외곽 / 외벽
+  > Cold Gear: 외곽, 외벽
   > Cold Wire: 시설 내부
   > Chrome Grit: SENTINEL
   > Gravity Static: ???
-  > Ending A / B / C / D: 결말 분기
-  > [SUB]All tracks generated with Suno
+  > Ending A, B, C, D: 결말
+  > [SUB]모든 곡은 Suno로 만들었습니다.
   >
   > [HEADER]Sound Effects
   > Player, Enemy, Boss, Environment, UI, Story
-  > [SUB]All SFX generated with ElevenLabs
+  > [SUB]대부분의 효과음은 ElevenLabs로 만들었습니다.
   >
   > [HEADER]Engine
   > Godot 4.6
@@ -426,7 +426,7 @@
   > [SUB]END
 - EN:
   > [HEADER]EYES ON YOU
-  > [SUB]A mission with VEIL
+  > [SUB]A break-in, with VEIL in your ear
   >
   > [HEADER]Direction
   > Soomin Kim
@@ -434,23 +434,23 @@
   >
   > [HEADER]Development & Design
   > Claude (Anthropic)
-  > [SUB]Systems design, GDScript, game and level design
-  > [SUB]VEIL dialogue, endings, ARCTURUS documents
-  > [SUB]Code-generated vector graphics, UI, sound integration, debugging
+  > [SUB]Systems design, GDScript programming, game and level design
+  > [SUB]VEIL's lines, endings, ARCTURUS documents
+  > [SUB]Graphics drawn in code, UI, sound, debugging
   > [SUB]Working under the direction of Soomin Kim
   >
   > [HEADER]Music
   > Glass Protocol: main theme
-  > Cold Gear: outskirts / outer wall
+  > Cold Gear: outskirts and outer wall
   > Cold Wire: inside the facility
   > Chrome Grit: SENTINEL
   > Gravity Static: ???
-  > Ending A / B / C / D: endings
-  > [SUB]All tracks generated with Suno
+  > Ending A, B, C, D: endings
+  > [SUB]All music was made with Suno.
   >
   > [HEADER]Sound Effects
   > Player, Enemy, Boss, Environment, UI, Story
-  > [SUB]All SFX generated with ElevenLabs
+  > [SUB]Most sound effects were made with ElevenLabs.
   >
   > [HEADER]Engine
   > Godot 4.6
@@ -491,7 +491,7 @@
 | 다시 플레이 | 다시 플레이하기 | Play Again |
 | 고르면 바뀌는 문구 | 덮어쓴 기록 찾으러 가기 | Look for the Overwritten Records |
 | 피드백 | 피드백 보내기 | Send Feedback |
-| 나가기 | 메인 화면으로 나가기 | Back to Title |
+| 나가기 | 메인 메뉴로 | Main Menu |
 | 키보드 안내 | SPACE : 빨리 감기   ESC : 닫기 | SPACE : Fast-forward   ESC : Close |
 | 패드 안내 | A : 빨리 감기   B : 닫기 | A : Fast-forward   B : Close |
 | 설정에서 볼 때 닫기 | 닫기 | Close |
@@ -500,8 +500,8 @@
 
 | 소스 | 글자열 |
 |---|---|
-| `Credits.gd` | 19 |
+| `Credits.gd` | 21 |
 | `DisposalChoiceOverlay.gd` | 11 |
 | `Ending.gd` | 17 |
 | `EndingResolver.gd` | 80 |
-| 합계 | 127 |
+| 합계 | 129 |

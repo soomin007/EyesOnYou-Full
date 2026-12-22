@@ -88,7 +88,7 @@ func _ready() -> void:
 	_start_line()
 
 func _hold_hint_text() -> String:
-	return GameState.hint("SPACE : 길게  크레딧 (3초)", "A : 길게  크레딧 (3초)")
+	return GameState.hint("SPACE : 3초 누르면 크레딧", "A : 3초 누르면 크레딧")
 
 func _on_input_kind_changed(_kind: String) -> void:
 	if hold_hint != null:
@@ -161,10 +161,10 @@ func _build_record(tight: bool, width: float) -> Control:
 	var facts: HBoxContainer = UiKit.row(UiKit.S6 if not tight else UiKit.S4)
 	facts.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(facts)
-	var items: Array = [["신뢰", ""], ["처리", EndingResolver.disposal_label(GameState.disposal_choice)], ["사망", str(GameState.death_count)], ["스코어", str(GameState.score)]]
+	var items: Array = [["신뢰", ""], ["처리", EndingResolver.disposal_label(GameState.disposal_choice)], ["사망", str(GameState.death_count)], ["점수", str(GameState.score)]]
 	if GameState.truth_seen:
 		items.append(["진실", ""])
-	items.append_array([["클리어", GameState.run_time_text()], ["피격", str(GameState.hits_taken)], ["처치", str(GameState.kills_total)]])
+	items.append_array([["걸린 시간", GameState.run_time_text()], ["맞은 횟수", str(GameState.hits_taken)], ["처치", str(GameState.kills_total)]])
 	for e in items:
 		var pair: HBoxContainer = UiKit.row(UiKit.S2)
 		pair.add_child(UiKit.label(str(e[0]), fs, UiKit.SOFT))
@@ -186,11 +186,12 @@ func _build_record(tight: bool, width: float) -> Control:
 		names.append(nm + (" T%d" % tier if tier > 1 else ""))
 	var gear: HBoxContainer = UiKit.row(UiKit.S2)
 	gear.alignment = BoxContainer.ALIGNMENT_CENTER
-	var cap: Label = UiKit.label("스킬", fs, UiKit.SOFT)
+	var cap: Label = UiKit.label("익힌 스킬", fs, UiKit.SOFT)
 	cap.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	gear.add_child(cap)
-	var body: String = ", ".join(names) if names.size() > 0 else Loc.t("기본 장비만")
-	var most: float = width - 52.0
+	var body: String = ", ".join(names) if names.size() > 0 else Loc.t("없음")
+	# 이름표의 폭은 언어마다 다르므로 재서 뺀다.
+	var most: float = width - UiKit.font(0).get_string_size(Loc.t(cap.text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x - float(UiKit.S4)
 	var wide: bool = UiKit.font(0).get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > most
 	if wide:
 		# 두 줄로 나뉠 때 이름과 단계가 갈라지지 않게 쉼표 뒤에서만 끊는다.

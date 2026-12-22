@@ -107,7 +107,7 @@ func _build_skip() -> void:
 		b.pressed.connect(_do_skip)
 		_skip = b
 	else:
-		var h: UiHint = UiHint.of("Enter : 건너뛰기", 1.0, UiKit.NOTE)
+		var h: UiHint = UiHint.of("ENTER : 건너뛰기", 1.0, UiKit.NOTE)
 		h.custom_minimum_size.x = h.natural_width()
 		_skip = h
 	_skip.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -475,7 +475,7 @@ func _show_end_panel() -> void:
 	var again_btn: Button = UiKit.button("다시 걷기")
 	again_btn.pressed.connect(_restart)
 	v.add_child(again_btn)
-	var exit_btn: Button = UiKit.button("타이틀로")
+	var exit_btn: Button = UiKit.button("메인 메뉴로")
 	exit_btn.pressed.connect(_exit_to_title)
 	v.add_child(exit_btn)
 	UiKit.ring_focus([preview_btn, again_btn, exit_btn])

@@ -237,7 +237,7 @@ func _p1_activate_dormant() -> void:
 	_p1_dormant = null
 	if e == null or not is_instance_valid(e) or bool(e.get("dead")):
 		return
-	SfxPlayer.play("hatch_open")
+	SfxPlayer.play("hatch_open", 0.0, 1.0, "antenna_on")
 	# 상승 0.8s(형태 2 무적 = 장치가 올라오는 그림) · 이 사이엔 아직 꺼진 장치라 탄이 통과한다.
 	# 이양 전체는 예고 1.4 + 상승 0.8 = 2.2s.
 	var ant: RivalAntenna = _p1_dormant_ant
@@ -491,7 +491,7 @@ func _start_rival_p2() -> void:
 func _p2_spawn_nodes() -> void:
 	if _rival_phase != 1 or host.goal_reached or not is_inside_tree():
 		return
-	SfxPlayer.play("hatch_open")
+	SfxPlayer.play("hatch_open", 0.0, 1.0, "core_up")
 	_p2_links.clear()
 	var side: int = 0
 	for cfg in [{"x": 350.0}, {"x": 2050.0}]:
@@ -1151,7 +1151,7 @@ func _on_p3_volley() -> void:
 			alive_p3 += 1
 	if alive_p3 >= 3:
 		return
-	SfxPlayer.play("hatch_open")
+	SfxPlayer.play("hatch_open", 0.0, 1.0, "guards_in")
 	for p in [Vector2(180.0, 1190.0), Vector2(2220.0, 1190.0)]:
 		var n: CharacterBody2D = host._spawn_enemy(0, p)
 		n.set_meta("no_marker", true)
@@ -1351,7 +1351,7 @@ func _p3_raise_camp_spikes(x0: float, x1: float, top: float) -> void:
 			g.queue_free()
 		if _p3_camp_spikes == g:
 			_p3_camp_spikes = null)
-	SfxPlayer.play_at("spike_hit", Vector2(cx, top), -10.0)
+	SfxPlayer.play_at("spike_hit", Vector2(cx, top), -10.0, 1.0, "spike_rise")
 	_p3_camp_spikes = g
 
 # 14-1 안테나·코어 공용 · 재밍 그늘(jammer 그룹 + JamField) 제거(2026-09-11 저녁 · 시야 비네트 어지러움).

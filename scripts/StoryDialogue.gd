@@ -140,7 +140,7 @@ func _ready() -> void:
 		tip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_hint = tip
 	else:
-		_hint = UiHint.of("스페이스 : 다음   ESC : 건너뛰기", 1.0, UiKit.NOTE)
+		_hint = UiHint.of("SPACE : 다음   ESC : 건너뛰기", 1.0, UiKit.NOTE)
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_hint.offset_left = 640.0
 	_hint.offset_right = -24.0

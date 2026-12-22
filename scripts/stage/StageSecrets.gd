@@ -14,7 +14,7 @@ var locked_door_triggered: bool = false
 var arcturus_state: String = "idle"
 var arcturus_lever: LeverInteractable = null
 var arcturus_plate: PressurePlate = null
-# 잠긴 문 시각 · 레버를 당기면 ACCESS DENIED(빨강) → GRANTED(초록)로 전환(사용자 지적).
+# 잠긴 문 시각. 레버를 당기면 "잠김"(빨강)이 "잠금 해제"(초록)로 바뀐다(사용자 지적).
 var arcturus_door_label: Label = null
 var arcturus_lock_led: Node2D = null
 var arcturus_lock_pulse: Tween = null
@@ -27,7 +27,7 @@ func _build_locked_door() -> void:
 	# 이스터에그 좌표는 MapData에서 (없으면 폴백 STAGE_LENGTH*0.55)
 	var egg: Dictionary = host._map_data.get("easter_egg", {})
 	var x: float = float(egg.get("trigger_x", host.STAGE_LENGTH * 0.55))
-	# 도면에 없는 문. 잠금등은 빨강에서 초록으로, 글자판은 DENIED 에서 GRANTED 로 바뀐다(_unlock_door_visual).
+	# 도면에 없는 문. 잠금등은 빨강에서 초록으로, 글자판은 "잠김"에서 "잠금 해제"로 바뀐다(_unlock_door_visual).
 	var foot := Vector2(x, host.GROUND_Y)
 	DeviceArt.sealed_door(host, foot, 0)
 	arcturus_lock_led = DeviceArt.lamp(host, foot + Vector2(17.0, -66.0), 8.0, 8.0, DeviceArt.DANGER, 3, 40.0)
@@ -35,7 +35,7 @@ func _build_locked_door() -> void:
 	arcturus_lock_pulse.set_loops()
 	arcturus_lock_pulse.tween_property(arcturus_lock_led, "modulate", DeviceArt.lit(DeviceArt.DANGER, 0.35), 0.9)
 	arcturus_lock_pulse.tween_property(arcturus_lock_led, "modulate", DeviceArt.DANGER, 0.9)
-	arcturus_door_label = UiKit.label("ACCESS DENIED", UiKit.NOTE, Color(1.0, 0.60, 0.56))
+	arcturus_door_label = UiKit.label("잠김", UiKit.NOTE, Color(1.0, 0.60, 0.56))
 	arcturus_door_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	arcturus_door_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	arcturus_door_label.z_index = 3
@@ -93,15 +93,15 @@ func _on_arcturus_lever_pulled(_id: String) -> void:
 	_unlock_door_visual()
 	host.subtitles._show_veil_subtitle(VeilDialogue.banded("문 잠금이 풀렸습니다. 아까 그 문 앞 발판에 올라서십시오.", "문 잠금이 풀렸어요. 아까 그 문 앞 발판에 올라서 보세요."), 3.0)
 
-# 잠긴 문 시각 전환 · ACCESS DENIED(빨강 펄스) → ACCESS GRANTED(초록 고정).
-# 사용자: 레버로 열어도 여전히 DENIED로 떠 의도가 안 보였음 → 잠금 해제 피드백으로 전환.
+# 잠긴 문 시각 전환. "잠김"(빨강으로 깜빡임)이 "잠금 해제"(초록으로 고정)로 바뀐다.
+# 사용자: 레버로 열어도 글이 그대로라 열린 줄 몰랐음. 그래서 글을 바꿔 알린다.
 func _unlock_door_visual() -> void:
 	if arcturus_lock_pulse != null and arcturus_lock_pulse.is_valid():
 		arcturus_lock_pulse.kill()
 	if arcturus_lock_led != null and is_instance_valid(arcturus_lock_led):
 		DeviceArt.set_lamp(arcturus_lock_led, DeviceArt.GO)
 	if arcturus_door_label != null and is_instance_valid(arcturus_door_label):
-		arcturus_door_label.text = "ACCESS GRANTED"
+		arcturus_door_label.text = "잠금 해제"
 		arcturus_door_label.add_theme_color_override("font_color", Color(0.55, 0.95, 0.6, 0.95))
 
 func _on_arcturus_plate_stepped(_id: String) -> void:

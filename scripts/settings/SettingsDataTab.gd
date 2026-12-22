@@ -9,28 +9,28 @@ var _facts: Array = []   # 완주, 엔딩, 도감, 이어하기의 값 라벨
 var _data_reset_btn: Button = null
 var _data_reset_arm_t: float = 0.0
 const DATA_RESET_ARM_WINDOW: float = 4.0
-const DATA_RESET_LABEL: String = "진행 데이터 초기화"
-const DATA_RESET_CONFIRM_LABEL: String = "정말 초기화할까요? 한 번 더 누르면 실행돼요"
+const DATA_RESET_LABEL: String = "진행 기록 지우기"
+const DATA_RESET_CONFIRM_LABEL: String = "정말 지울까요? 한 번 더 누르면 지워집니다."
 
 func _init() -> void:
 	name = "Data"
 	var v := SettingsWidgets.tab_body(self, UiKit.S4)
 
-	v.add_child(SettingsWidgets.header("진행 데이터"))
+	v.add_child(SettingsWidgets.header("진행 기록"))
 	var box: VBoxContainer = SettingsWidgets.column(UiKit.S2)
 	v.add_child(box)
-	for word in ["완주", "엔딩", "도감", "이어하기"]:
+	for word in ["완주", "결말", "도감", "이어하기"]:
 		_facts.append(SettingsWidgets.fact(box, word))
 	refresh_status()
 	v.add_child(SettingsWidgets.divider())
 
-	v.add_child(SettingsWidgets.note("엔딩, 도감, 이어하기, 완주 기록 등 진행 데이터를 처음 상태로 되돌립니다. 키 설정, 볼륨, 화면, 접근성 설정은 유지돼요."))
+	v.add_child(SettingsWidgets.note("완주 횟수와 결말, 도감, 이어하기 기록을 모두 지웁니다. 조작법과 화면, 소리, 접근성 설정은 그대로 둡니다."))
 
 	_data_reset_btn = SettingsWidgets.button(DATA_RESET_LABEL, UiKit.RISKY)
 	_data_reset_btn.pressed.connect(_on_data_reset_pressed)
 	v.add_child(_data_reset_btn)
 
-	v.add_child(SettingsWidgets.warn("되돌릴 수 없어요. 초기화하면 타이틀 화면으로 돌아갑니다."))
+	v.add_child(SettingsWidgets.warn("지운 기록은 되살릴 수 없습니다. 지운 뒤에는 메인 메뉴로 돌아갑니다."))
 
 # 유저용 현황 요약. 디버그 현황(_meta_status_text)과 달리 라이벌 기억 등 숨김 시스템은 노출하지 않는다.
 func refresh_status() -> void:

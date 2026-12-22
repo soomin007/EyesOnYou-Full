@@ -26,7 +26,7 @@ func _play_arrival_beat() -> void:
 	tw.tween_callback(func() -> void:
 		# 등 뒤에서 무너지는 굉음 한 번 · 두고 온 것의 크기를 소리로만.
 		# 낮고 느리게(pitch 0.62) · 플레이어 폭탄과 구분 + 멀고 큰 붕괴의 무게.
-		SfxPlayer.play("bomb_explode", 0.0, 0.62)
+		SfxPlayer.play("bomb_explode", 0.0, 0.62, "collapse")
 		BgmPlayer.set_ducked(false)
 		if is_instance_valid(layer):
 			layer.queue_free())

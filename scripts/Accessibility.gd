@@ -25,52 +25,63 @@ const CAPTION_TOP: float = 122.0        # 터치 기기에서는 일시정지 �
 const CAPTION_TOP_TOUCH: float = 210.0
 const CAPTION_DEDUP_WINDOW: float = 0.5  # 같은 자막 연속 발생 시 새 줄 대신 타이머만 리셋
 
-# 자막을 띄울 의미 있는 효과음만 매핑. 빈번한 잡음(발소리/사격/UI음/XP)은 제외 ·
-# 무음 플레이 시 "안 보이는 위협 / 중요한 상태 변화"를 글로 알리는 게 목적.
+# 자막을 띄울 소리만 적는다. 발소리, 요원의 사격, 메뉴 소리, 경험치처럼 잦은 소리와, 큰 글자가 함께 뜨는 소리(레벨 업, 클리어, 실패)는 뺀다.
+# 소리를 끄고 하는 사람이 놓치면 곤란한 일을 "무엇이 어떻게 함"으로 짧게 적는다(docs/design/ui_text.md).
+# 열쇠는 소리의 이름이거나, 다른 소리를 빌려 쓴 자리가 SfxPlayer 의 마지막 인자로 넘기는 이름이다. 여기 없는 이름은 자막이 뜨지 않는다.
 const CAPTION_MAP: Dictionary = {
-	# 적 행동 · 화면 밖/소리로만 예고되는 위협
-	"enemy_notice": "적이 알아챔",
-	"enemy_patrol_fire": "적 사격",
-	"enemy_sniper_charge": "저격 조준",
-	"enemy_sniper_fire": "저격 발사",
-	"enemy_call": "증원 호출",
-	"enemy_drone_drop": "드론 강하",
-	"enemy_grenade_throw": "유탄 투척",
-	"enemy_bomber_beep": "자폭 카운트다운",
-	"enemy_bomber_explode": "자폭 폭발",
-	"enemy_death": "적 처치",
-	# 보스 · 누가 하는 공격인지 분명하게 "보스" 접두.
-	"boss_phase_change": "보스 단계 전환",
-	"boss_windup": "보스 공격 예고",
-	"boss_missile_launch": "보스 미사일 발사",
-	"boss_self_destruct_alarm": "보스 자폭 경보",
-	"boss_self_destruct_disarm": "보스 자폭 해제",
-	"boss_death": "보스 파괴",
-	"boss_alert_text": "보스 경고",
-	# 폭발물 / 투사체 (bomb_throw는 보스 전용 · 보스 폭탄)
-	"bomb_throw": "보스 폭탄 투척",
+	# 적. 화면 밖에서 오는 위협
+	"enemy_notice": "적에게 들킴",
+	"enemy_patrol_fire": "적이 쏨",
+	"turret_fire": "포탑이 쏨",
+	"enemy_sniper_charge": "저격수가 겨눔",
+	"enemy_sniper_fire": "저격수가 쏨",
+	"enemy_call": "적이 증원을 부름",
+	"guards_in": "적이 더 나타남",
+	"enemy_drone_drop": "드론이 폭탄을 떨어뜨림",
+	"enemy_grenade_throw": "유탄이 날아옴",
+	"enemy_bomber_beep": "자폭병이 곧 터짐",
+	"enemy_bomber_explode": "자폭병이 터짐",
+	"enemy_death": "적이 쓰러짐",
+	# 보스
+	"boss_phase_change": "보스의 공격이 바뀜",
+	"boss_windup": "보스가 곧 공격함",
+	"boss_shot": "보스가 쏨",
+	"boss_missile_launch": "보스가 미사일을 쏨",
+	"bomb_throw": "보스가 폭탄을 떨어뜨림",
+	"boss_shell": "포탄이 날아옴",
+	"boss_dash": "보스가 돌진함",
+	"boss_slam": "보스가 내리찍음",
+	"boss_sweep": "보랏빛 벽이 지나감",
+	"boss_steam": "보스가 김을 뿜음",
+	"boss_stall": "보스가 멈춤",
+	"boss_self_destruct_alarm": "보스가 곧 자폭함",
+	"boss_self_destruct_disarm": "보스가 다시 떠오름",
+	"boss_death": "보스가 부서짐",
+	"antenna_on": "반대쪽 안테나가 켜짐",
+	"core_up": "제어 코어가 올라옴",
+	"spike_rise": "가시가 솟음",
+	"platform_gone": "발판이 사라짐",
+	# 방 안의 위험과 장치
 	"bomb_explode": "폭발",
-	"bullet_deflect_shield": "방패에 튕김",
-	# 환경 위협 / 상호작용
-	"spike_hit": "가시 작동",
-	"train_near": "열차 접근",
-	"beam_near": "수색등 접근",
-	"siren_flash": "경보등",
-	"blackout_fade_in": "정전",
-	"gate_unlock": "문 열림",
-	"hatch_open": "해치 열림",
-	"lever_pull": "레버 작동",
-	"drop_platform_descend": "발판 하강",
-	# 플레이어 상태
-	"player_hurt": "피격",
-	"player_death": "쓰러짐",
-	# 진행 / 보상
-	"hp_collect": "체력 회복",
-	"levelup": "레벨 업",
-	"challenge_clear": "도전 성공",
-	"challenge_fail": "도전 실패",
-	"stage_clear_chime": "구역 클리어",
-	"arcturus_enter": "기록 접근",
+	"bullet_deflect_shield": "총알이 튕김",
+	"train_near": "열차가 다가옴",
+	"train_pass": "열차가 지나감",
+	"beam_near": "수색등이 다가옴",
+	"debris_near": "천장에서 잔해가 떨어짐",
+	"water_rise": "물이 차오름",
+	"collapse": "시설이 무너짐",
+	"cover_break": "엄폐물이 부서짐",
+	"siren_flash": "경보가 울림",
+	"blackout_fade_in": "불이 꺼짐",
+	"gate_unlock": "문이 열림",
+	"hatch_open": "해치가 열림",
+	"lever_pull": "레버를 당김",
+	"drop_platform_descend": "발판이 내려옴",
+	# 요원
+	"player_hurt": "요원이 다침",
+	"player_death": "요원이 쓰러짐",
+	"hp_collect": "체력을 회복함",
+	"lock_break": "잠긴 체력 칸이 풀림",
 }
 
 func _ready() -> void:

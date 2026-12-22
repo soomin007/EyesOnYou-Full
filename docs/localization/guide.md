@@ -40,7 +40,7 @@ VEIL, ARCTURUS, SENTINEL, SILO-7, PALIMPSEST, Eyes on You, STAGE, SCORE, HP, XP,
 | 라이벌 | 시설 쪽의 또 다른 VEIL. 정중한데 어긋나 있다 | 끝까지 예의 바르게. 위협을 부드럽게 말한다 |
 | SENTINEL | 방어 설비. 사람이 아니다 | 주어 없는 통보문 |
 | ARCTURUS 문서 | 회사의 내부 기록 | 메마른 공문체. 농담처럼 읽히면 안 된다 |
-| 화면의 안내 | 메뉴와 설정 | 그 언어의 게임들이 흔히 쓰는 짧은 말 |
+| 화면의 안내 | 메뉴, 설정, 요령, 스킬과 도감의 설명, 소리 자막. VEIL 이 하는 말이 아니다 | 그 언어의 게임들이 흔히 쓰는 짧은 말. 자리마다의 말투와 한 가지 것을 부르는 이름은 [`../design/ui_text.md`](../design/ui_text.md) 를 따른다 |
 
 원문을 낱말대로 따라가지 않는다. 그 언어로 만든 게임에서 그 자리에 있을 법한 말인지를 먼저 묻는다.
 한국어의 주어 생략은 그대로 두면 누가 하는 일인지 사라지므로, 필요한 곳에서는 주어를 살린다.
@@ -80,12 +80,12 @@ VEIL, ARCTURUS, SENTINEL, SILO-7, PALIMPSEST, Eyes on You, STAGE, SCORE, HP, XP,
 | 설정 | Settings | 設定 | 设置 | Ajustes | Configurações | Paramètres | Einstellungen | Настройки |
 | 돌아가기 | Back | 戻る | 返回 | Volver | Voltar | Retour | Zurück | Назад |
 | 게임 종료 | Quit Game | ゲームを終了 | 退出游戏 | Salir del juego | Sair do jogo | Quitter le jeu | Spiel beenden | Выйти из игры |
-| 점프, 2단 점프 | Jump, Double Jump | ジャンプ, 二段ジャンプ | 跳跃, 二段跳 | Saltar, Doble salto | Pular, Pulo duplo | Sauter, Double saut | Springen, Doppelsprung | Прыжок, Двойной прыжок |
+| 점프, 이중 점프 | Jump, Double Jump | ジャンプ, 二段ジャンプ | 跳跃, 二段跳 | Saltar, Doble salto | Pular, Pulo duplo | Sauter, Double saut | Springen, Doppelsprung | Прыжок, Двойной прыжок |
 | 대시 | Dash | ダッシュ | 冲刺 | Impulso | Arrancada | Ruée | Sprint | Рывок |
 | 사격 | Shoot | 射撃 | 射击 | Disparar | Atirar | Tirer | Schießen | Стрельба |
 | 활강 | Glide | 滑空 | 滑翔 | Planeo | Planar | Planer | Gleiten | Планирование |
 | 방어막 | Barrier | バリア | 护盾 | Barrera | Barreira | Barrière | Barriere | Барьер |
-| 하트 | heart | ハート | 心 | corazón | coração | cœur | Herz | сердце |
+| 체력 한 칸, 하트 | heart | ハート | 心 | corazón | coração | cœur | Herz | сердце |
 | 회복 조각 | heal shard | 回復のかけら | 治疗碎片 | fragmento de vida | fragmento de vida | fragment de soin | Heilsplitter | осколок здоровья |
 | 레벨 업 | Level Up | レベルアップ | 升级 | Subida de nivel | Novo nível | Niveau supérieur | Stufenaufstieg | Новый уровень |
 | 스킬 트리 | Skill Tree | スキルツリー | 技能树 | Árbol de habilidades | Árvore de habilidades | Arbre de compétences | Fähigkeitenbaum | Дерево навыков |
@@ -94,7 +94,7 @@ VEIL, ARCTURUS, SENTINEL, SILO-7, PALIMPSEST, Eyes on You, STAGE, SCORE, HP, XP,
 | 구역 | sector | 区画 | 区域 | sector | setor | secteur | Sektor | сектор |
 | 표시 | marker | マーカー | 标记 | marca | marcador | marqueur | Markierung | метка |
 | 경비 | guard | 警備 | 守卫 | guardia | guarda | garde | Wache | охранник |
-| 순찰병 | patrol guard | 巡回兵 | 巡逻兵 | guardia de patrulla | guarda de patrulha | garde en patrouille | Patrouille | патрульный |
+| 정찰병 | patrol guard | 巡回兵 | 巡逻兵 | guardia de patrulla | guarda de patrulha | garde en patrouille | Patrouille | патрульный |
 | 저격수 | sniper | 狙撃兵 | 狙击手 | francotirador | atirador de elite | tireur d'élite | Scharfschütze | снайпер |
 | 드론 | drone | ドローン | 无人机 | dron | drone | drone | Drohne | дрон |
 | 방패병 | shield guard | 盾兵 | 盾卫 | guardia con escudo | guarda com escudo | garde au bouclier | Schildwache | щитоносец |

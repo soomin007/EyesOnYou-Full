@@ -124,7 +124,7 @@ func _surge_factor(delta: float) -> float:
 func _on_surge_start() -> void:
 	# 폭탄 소스 재활용이지만 낮고 느리게(pitch 0.68) · 플레이어 폭탄과 소리로 구분
 	# (2026-08-21 사용자 "낙석 소리가 내 폭탄 소리랑 똑같아 위화감").
-	SfxPlayer.play("bomb_explode", -9.0, 0.68)
+	SfxPlayer.play("bomb_explode", -9.0, 0.68, "collapse")
 	var st: Node = get_tree().get_first_node_in_group("stage")
 	if st != null and st.has_method("_camera_shake"):
 		st.call("_camera_shake", 5.0, 0.3)
@@ -149,7 +149,7 @@ func _tick_debris_x(delta: float) -> void:
 	_rumble_t -= delta
 	if _rumble_t <= 0.0:
 		_rumble_t = randf_range(1.8, 3.0)
-		SfxPlayer.play("bomb_explode", -12.0, 0.66)
+		SfxPlayer.play("bomb_explode", -12.0, 0.66, "rumble")   # 배경으로 울리는 소리라 소리 자막은 두지 않는다
 		var st: Node = get_tree().get_first_node_in_group("stage")
 		if st != null and st.has_method("_camera_shake"):
 			st.call("_camera_shake", 3.5, 0.22)

@@ -106,7 +106,7 @@ func _build_mid_gate_zone(zone: Array) -> void:
 	holder.add_child(plate)
 	var row: HBoxContainer = UiKit.row(12)
 	plate.add_child(row)
-	row.add_child(UiKit.label("검증 구역", UiKit.BODY, Color(1.0, 0.82, 0.44), 1))
+	row.add_child(UiKit.label("노란 선 안", UiKit.BODY, Color(1.0, 0.82, 0.44), 1))
 	_mid_gate_zone_label = UiKit.label("", UiKit.BODY, UiKit.TEXT)
 	_mid_gate_zone_label.visible = false
 	row.add_child(_mid_gate_zone_label)
@@ -115,7 +115,7 @@ func _set_mid_gate_zone_count(alive: int) -> void:
 	if _mid_gate_zone_label == null or not is_instance_valid(_mid_gate_zone_label):
 		return
 	_mid_gate_zone_label.visible = true
-	_mid_gate_zone_label.text = Loc.t("남은 경비 %d") % alive if alive > 0 else "정리 완료"
+	_mid_gate_zone_label.text = Loc.t("남은 경비 %d") % alive if alive > 0 else "모두 처치"
 
 # clear 모드 경비 수집 · 적 스폰이 _build_world 이후라 첫 tick에서 1회 수집한다.
 # 소프트락 방지(사용자 2026-08-17 검문소 보고 "벽 건너편 적을 잡을 수 없어 못 넘어감"):

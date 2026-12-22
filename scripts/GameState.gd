@@ -74,7 +74,7 @@ const STARTING_SKILLS: Dictionary = {"dash": 1, "double_jump": 1}
 # 즉시 효과(hp 라인 최대 체력)도 실런과 같게 적용된다.
 const STANDARD_BUILD_LV18: Array = [
 	"fire_boost", "fire_boost", "fire_boost",   # 사격 강화·속사·관통
-	"multishot", "multishot", "multishot",      # 삼연사·오연사·사거리
+	"multishot", "multishot", "multishot",      # 세 갈래, 다섯 갈래, 사거리 연장
 	"glide", "glide", "glide",                  # 활강·삼단 점프·유도 사격
 	"hp", "hp", "hp",                           # 최대 체력 +2·피격 슬로모
 	"explosive", "explosive",                   # 폭발물·폭발물+
@@ -222,7 +222,7 @@ var player_xp: int = 0
 var player_level: int = 1
 const XP_PER_LEVEL: int = 8
 # 만렙(모든 스킬 라인 T3) 이후 레벨업 보상 · 15스테이지 확장으로 s10쯤 만렙에 닿으면 레벨업이
-# 무보상이 되는 문제(사용자 보고 2026-08-10). 스킬 카드 대신 오버플로 카드 1장: 예비 장갑
+# 무보상이 되는 문제(사용자 보고 2026-08-10). 스킬 카드 대신 오버플로 카드 1장: 예비 체력
 # (최대 체력 +1, 상한 OVERFLOW_HP_CAP회) → 상한 뒤엔 응급 처치(체력 회복) → 가득이면 점수 폴백
 # (점수는 인게임에 안 보여 빈 보상이라는 피드백 2026-08-11 · 체감형 우선). 런 단위, run.cfg 영속.
 var overflow_hp_bonus: int = 0
@@ -392,16 +392,16 @@ func action_label(action: String, fallback: String = "?") -> String:
 				return s
 		elif ev is InputEventMouseButton:
 			match (ev as InputEventMouseButton).button_index:
-				MOUSE_BUTTON_LEFT: return "마우스 좌클릭"
-				MOUSE_BUTTON_RIGHT: return "마우스 우클릭"
+				MOUSE_BUTTON_LEFT: return "마우스 왼쪽"
+				MOUSE_BUTTON_RIGHT: return "마우스 오른쪽"
 				MOUSE_BUTTON_MIDDLE: return "마우스 가운데"
 	return fallback
 
 # 조작 안내 한 줄 · 키 라벨을 action_label로 동적 조립(단일 소스). 첫 방, 튜토리얼, 일시정지가 UiHint 로 그린다.
-# "키 : 하는 일" 을 띄어쓰기 세 칸으로 잇는다. 키 이름에 띄어쓰기가 있어도("마우스 좌클릭") 갈라지지 않는다.
+# "키 : 하는 일" 을 띄어쓰기 세 칸으로 잇는다. 키 이름에 띄어쓰기가 있어도("마우스 왼쪽") 갈라지지 않는다.
 func controls_hint_line() -> String:
 	if is_pad_mode():
-		return "좌스틱/D-Pad : 이동   A : 점프   ↓ : 내려가기   X/RT : 사격   B/RB : 대시   Y : 스킬   START : 일시정지"
+		return "왼쪽 스틱/D-Pad : 이동   A : 점프   ↓ : 내려가기   X/RT : 사격   B/RB : 대시   Y : 스킬   START : 일시정지"
 	# 일시정지는 보조 키 P 병기 · 웹 전체화면에서 ESC는 브라우저가 먼저 소비(전체화면 해제)해
 	# 한 번에 안 열리므로 P를 상시 보강(Main._bind_pause_fallback)하고 안내에도 노출.
 	var stop: String = action_label("pause", "ESC")
@@ -942,13 +942,13 @@ func on_stage_clear() -> bool:
 			# (route id 하드코딩 함정과 동형 · 라벨·효과만 바꾼다).
 			if player_hp < effective_max_hp():
 				player_hp = mini(player_hp + 1, effective_max_hp())
-				last_clear_reward_note = "체력 1칸 회복"
+				last_clear_reward_note = "체력 한 칸 회복"
 			else:
 				if add_xp(2, false):
 					leveled = true
 		"recon":
 			veilsight_recon_next = true
-			last_clear_reward_note = "정찰 데이터 확보\n다음 구간 숨은 요소 표시"
+			last_clear_reward_note = "정찰 자료 획득\n다음 스테이지의 숨은 레버와 보급품 표시"
 	# D축 "단일 기록" 보너스 폐지(2026-08-23 통일) · 사망 = 막 첫 스테이지 재시작 규칙에서는
 	# 클리어한 스테이지가 언제나 그 시도 내 무사망이라 per-스테이지 무사망 보너스가 퇴화한다.
 	# 무사망의 가치는 규칙 자체(막 되감기 회피)가 만들고, 솜씨 축은 무피격/전원 처치 보너스가 담당.

@@ -60,7 +60,7 @@ func erase(plat: Dictionary) -> bool:
 	erased = true
 	_t = 0.0
 	global_position = Vector2(px, py)
-	SfxPlayer.play_at("drop_platform_descend", global_position, -8.0)
+	SfxPlayer.play_at("drop_platform_descend", global_position, -8.0, 1.0, "platform_gone")
 	queue_redraw()
 	return true
 

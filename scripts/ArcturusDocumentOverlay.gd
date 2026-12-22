@@ -425,7 +425,7 @@ func _enter_unfold() -> void:
 	tw.parallel().tween_property(seal, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_interval(0.55)
 	# ② 봉인 뜯김(아래로 떨어져 나감 · 기존 자산 대타 SFX) + 봉투 반동 + 플랩 젖힘.
-	tw.tween_callback(func() -> void: SfxPlayer.play("hatch_open", -4.0))
+	tw.tween_callback(func() -> void: SfxPlayer.play("hatch_open", -4.0, 1.0, "envelope"))
 	tw.tween_property(seal, "rotation", 0.55, 0.32)
 	tw.parallel().tween_property(seal, "position", Vector2(ex + env_w * 0.5 - 40.0, ey + 240.0), 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(seal, "modulate:a", 0.0, 0.32)
@@ -1110,7 +1110,7 @@ func _enter_reading_done() -> void:
 	if OrientationGuard.is_touch_device():
 		close_hint.add_child(UiKit.label("탭: 닫기   위아래로 끌기: 스크롤", UiKit.NOTE, UiKit.TEXT))
 	else:
-		var keys: UiHint = UiHint.of("↑↓/W/S/휠 : 스크롤   Space/Enter : 닫기", 0.5, UiKit.NOTE)
+		var keys: UiHint = UiHint.of("↑/↓/W/S/휠 : 스크롤   SPACE/ENTER : 닫기", 0.5, UiKit.NOTE)
 		keys.say_col = UiKit.TEXT
 		keys.custom_minimum_size.x = keys.natural_width()
 		close_hint.add_child(keys)

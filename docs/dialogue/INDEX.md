@@ -3,23 +3,23 @@
 이 폴더에는 플레이어가 읽거나 듣는 글이 모두 모여 있다. 기준은 코드다. 코드에서 글을 고치면 여기도 같은 커밋에서 고친다.
 한국어 칸은 코드의 글자열 그대로이고, 줄이 있는 자리는 줄 번호 대신 파일과 함수 이름으로 적는다.
 
-이야기 대사의 영어 칸은 2026-12-23 에 모두 채웠다. 한국어를 직역하지 않고, 영어로 더빙했을 때 들릴 말로 썼다.
+영어 칸은 2026-12-23 에 모두 채웠다. 대사는 한국어를 직역하지 않고, 영어로 더빙했을 때 들릴 말로 썼다.
 다른 언어로 옮길 때도 이 영어를 한국어와 함께 본다. 게임이 실제로 읽는 번역은 `locale/<말>.po` 에 있고, 옮기는 방법은 `docs/localization/guide.md` 에 있다.
 
-말투의 기준은 `docs/design/dialogue_voice.md` 에 있다. 고쳐 온 기록과 사용자가 확정한 줄은 `docs/design/dialogue_review.md` 에 있다. 새 줄을 쓰기 전에 두 문서를 먼저 읽는다.
+대사의 말투는 `docs/design/dialogue_voice.md` 를, 메뉴와 설명의 말투는 `docs/design/ui_text.md` 를 따른다. 대사를 고쳐 온 기록과 사용자가 확정한 줄은 `docs/design/dialogue_review.md` 에 있다. 새 줄을 쓰기 전에 이 문서들을 먼저 읽는다.
 
 ## 1. 어느 파일에 무엇이 있는가
 
 | 파일 | 실린 것 | 글자열 수 |
 |---|---|---|
 | [briefing_routes.md](briefing_routes.md) | 오프닝과 첫 교신, 막과 방 앞의 브리핑, 스토리 모드 브리핑, 지도의 방 카드와 방에 들어설 때의 말, 방 안을 걸어갈 때의 말, 추천 까닭, 지도 화면의 고정 문구 | 426 |
-| [veil_ingame.md](veil_ingame.md) | 방 안에서 VEIL 이 하는 무전. 처음 만나는 적과 장치, 함정, 화면이 꺼지는 비트, 게이트와 레버, 특별한 경비, 정산판, 도전방, SENTINEL 보스전, 배경 표지판 | 118 |
+| [veil_ingame.md](veil_ingame.md) | 방 안에서 VEIL 이 하는 무전. 처음 만나는 적과 장치, 함정, 화면이 꺼지는 비트, 게이트와 레버, 특별한 경비, 정산판, 도전방, SENTINEL 보스전, 배경 표지판 | 119 |
 | [rival.md](rival.md) | 라이벌 '?' 의 말. 지도의 보라색 추천, 지난 결말을 기억하는 말, 체력 한 칸을 잠글 때, 14-1 보스전과 그때 VEIL 이 하는 안내 | 49 |
-| [endings.md](endings.md) | 드라이브 처리 고르기, 결말 아홉 가지의 이름과 장면, 탈출 직후의 말, 크레딧 | 127 |
-| [story_docs.md](story_docs.md) | 수임 기록, 드라이브의 화면과 VEIL 의 고백, 14-2 복도, 이름 없는 층, 격리 병동의 회사 문서, 서버 로그, 기록 재진입 화면 | 140 |
-| [ui.md](ui.md) | 타이틀, 설정, 최근 업데이트, 쓰러진 뒤의 화면, 레벨업, 스킬, 도감, 튜토리얼, HUD, 효과음 자막 | 이야기 대사 77 |
+| [endings.md](endings.md) | 드라이브 처리 고르기, 결말 아홉 가지의 이름과 장면, 탈출 직후의 말, 크레딧 | 129 |
+| [story_docs.md](story_docs.md) | 수임 기록, 드라이브의 화면과 VEIL 의 고백, 14-2 복도, 이름 없는 층, 격리 병동의 회사 문서, 서버 로그, 기록 재진입 화면 | 142 |
+| [ui.md](ui.md) | 타이틀, 최근 업데이트, 요령, 설정, 일시정지, 쓰러진 뒤의 화면, 레벨 업, 스킬, 도감, 튜토리얼, 놀이 중의 표시, 효과음 자막 | 이야기 대사 76, 화면 문구 329 |
 
-`ui.md` 의 글자열 수는 VEIL 이 말하는 절(5절과 6.1b)만 센 것이다. 화면 문구는 다른 작업에서 함께 바뀌고 있어서 영어 칸이 아직 비어 있다. 그 영어는 `locale/en.po` 를 채울 때 넣는다.
+`ui.md` 의 이야기 대사는 VEIL 이 말하는 5절과 6.1b 를 센 것이다. 2.1절의 최근 업데이트는 날짜가 있는 기록이라 번역하지 않고, 위의 수에도 넣지 않았다.
 
 ## 2. 누가 말하는가
 
@@ -52,7 +52,8 @@
 - 개발할 때만 보이는 화면의 글. `PlaygroundOverlay.gd`, `DebugOverlay.gd`, `Screenshotter.gd`, `IgShotter.gd`, `Poster*.gd`, `ThumbCanvas.gd`, 설정의 디버그 칸, `CoreTunnel.gd` 의 시험용 안내가 여기에 든다.
 - 주석, 로그 출력, 그룹 이름, 파일 경로처럼 플레이어가 보지 않는 글자열.
 - `MapsOutskirts.gd` 의 `easter_egg` 에 든 `veil_line`. 지금은 어디서도 읽지 않는 값이다.
-- `MISSION COMPLETE`, `DARK ZONE` 처럼 원문이 영어인 연출용 글. 다만 뜻을 알아야 옮길 수 있는 자리에는 설명으로 적어 두었다.
+- `MISSION COMPLETE`, `MISSION FAILED` 처럼 원문이 영어인 연출용 글. 다만 뜻을 알아야 옮길 수 있는 자리에는 설명으로 적어 두었다.
+- `RouteData.gd` 의 `tags`(우회, 은폐, 근접전 등)와 `StageChallenge.gd` 의 '타이머 초과'. 추천할 스킬을 고르거나 코드끼리 주고받는 값이라 화면에 나오지 않는다.
 
 ## 5. 소스마다 어디에 실렸는가
 
@@ -63,8 +64,8 @@
 | `ArcturusDocumentOverlay.gd` |  |  |  |  | 4 |  |
 | `Briefing.gd` | 5 |  | 6 |  |  |  |
 | `CoreTunnel.gd` |  |  |  |  | 3 |  |
-| `Credits.gd` |  |  |  | 19 |  |  |
-| `Death.gd` |  |  |  |  |  | 11 |
+| `Credits.gd` |  |  |  | 21 |  |  |
+| `Death.gd` |  |  |  |  |  | 10 |
 | `DisposalChoiceOverlay.gd` |  |  |  | 11 |  |  |
 | `Ending.gd` |  |  |  | 17 |  |  |
 | `EndingResolver.gd` |  |  |  | 80 |  |  |
@@ -88,18 +89,18 @@
 | `maps/MapsSubway.gd` | 2 |  |  |  |  |  |
 | `maps/MapsWarehouse.gd` | 5 |  |  |  |  |  |
 | `maps/MapsWater.gd` | 9 |  |  |  |  |  |
-| `stage/StageChallenge.gd` |  | 6 |  |  |  |  |
+| `stage/StageChallenge.gd` |  | 7 |  |  |  |  |
 | `stage/StageClear.gd` |  | 11 |  |  |  |  |
 | `stage/StageGimmicks.gd` |  | 2 |  |  |  |  |
 | `stage/StageHiddenArchive.gd` |  |  |  |  | 49 |  |
 | `stage/StageMidGate.gd` |  | 9 |  |  |  |  |
 | `stage/StageRewards.gd` |  | 3 |  |  |  |  |
 | `stage/StageRivalMarks.gd` |  |  | 4 |  |  |  |
-| `stage/StageSecrets.gd` |  | 5 |  |  | 8 |  |
+| `stage/StageSecrets.gd` |  | 5 |  |  | 10 |  |
 | `stage/StageTerrain.gd` |  | 1 |  |  |  |  |
 | `stage/StageVeilBeats.gd` |  | 21 |  |  |  |  |
-| 합계 | 426 | 118 | 49 | 127 | 140 | 77 |
+| 합계 | 426 | 119 | 49 | 129 | 142 | 76 |
 
 ## 6. 앞으로 볼 것
 
-- `ui.md` 의 화면 문구는 코드가 먼저 바뀐 자리가 있다. 화면 작업이 끝나면 코드에 맞춰 다시 적는다.
+- 스킬과 적의 설명에는 `Player.gd`, `Enemy.gd` 의 수치와 움직임이 적혀 있다. 수치를 바꾸면 `SkillTreeData.gd`, `BestiaryData.gd` 의 설명과 `ui.md`, `locale/` 의 번역을 같은 커밋에서 고친다.

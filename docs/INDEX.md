@@ -32,6 +32,7 @@
 | | 두 번째 판부터 무엇이 달라지는가 | [`design/replay_support_plan.md`](design/replay_support_plan.md), 대사는 [`design/veil_replay_dialogue.md`](design/veil_replay_dialogue.md) |
 | | 게임에 나오는 말은 어디에 모여 있는가 | [`dialogue/INDEX.md`](dialogue/INDEX.md) |
 | | VEIL 과 라이벌과 문서는 어떤 말투로 쓰는가 | [`design/dialogue_voice.md`](design/dialogue_voice.md), 고쳐 온 기록은 [`design/dialogue_review.md`](design/dialogue_review.md) |
+| | 메뉴와 스킬 설명과 소리 자막은 어떤 말투와 낱말로 쓰는가 | [`design/ui_text.md`](design/ui_text.md) |
 | | VEIL 은 언제 마음을 열고 그때 말이 어떻게 달라지는가 | [`design/veil_trust_arc.md`](design/veil_trust_arc.md), [`design/veil_pool_remap.md`](design/veil_pool_remap.md) |
 | | 글로 알려 줄 것인가, 겪어서 알게 할 것인가 | [`design/show_dont_tell.md`](design/show_dont_tell.md) |
 | | 다른 언어로는 어떻게 옮기는가 | [`localization/guide.md`](localization/guide.md) |

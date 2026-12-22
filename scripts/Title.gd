@@ -252,7 +252,7 @@ func _build_hint() -> void:
 	# F11 전체화면 안내(사용자 2026-08-14). 데스크톱(비터치)에서 전체화면이 아닐 때만 보인다.
 	# 모바일(터치)은 자동 전체화면이 담당하므로 뺀다.
 	if not OrientationGuard.is_touch_device():
-		_f11_hint = UiHint.of("F11 : 전체화면", 0.0, UiKit.NOTE)
+		_f11_hint = UiHint.of("F11 : 전체 화면", 0.0, UiKit.NOTE)
 		_f11_hint.custom_minimum_size.x = _f11_hint.natural_width()
 		_f11_hint.visible = not OrientationGuard.is_fullscreen_now()
 		bar.add_child(_f11_hint)
@@ -283,8 +283,8 @@ func _build_mode() -> void:
 	_place(q, MENU_X + 14.0, 24.0 if not tight else 30.0)
 	var picks: Array = []
 	var texts: Array = [
-		["일반 모드", "전투와 회피가 중심.", ["HP 3", Loc.t("%d 스테이지") % GameState.stages_through_act3(), "보스 3페이즈", "드론, 저격수 등 모든 적"], "normal"],
-		["스토리 모드", "쉽게 따라오는 흐름.", ["HP 무제한", Loc.t("%d 스테이지") % GameState.STORY_TOTAL_STAGES, "보스 단순화", "드론 없음"], "story"],
+		["일반 모드", "쓰러지면 그 막의 첫 스테이지로 돌아갑니다.", ["체력 3칸", Loc.t("스테이지 %d개") % GameState.stages_through_act3(), "보스전 3단계까지", "모든 종류의 적"], "normal"],
+		["스토리 모드", "쓰러지지 않고 이야기를 끝까지 볼 수 있습니다.", ["체력이 줄지 않음", Loc.t("스테이지 %d개") % GameState.STORY_TOTAL_STAGES, "보스전 1단계만", "드론 없음"], "story"],
 	]
 	var back_y: float = size.y - (26.0 if not tight else 8.0) - UiKit.touch()
 	for k in 2:
@@ -320,7 +320,7 @@ func _build_mode() -> void:
 	back.pressed.connect(_on_back_pressed)
 	back.focus_entered.connect(_on_mode_focused.bind("back"))
 	buttons_box.add_child(back)
-	_back_note = UiKit.label("메인 메뉴로 돌아가요.", UiKit.BODY, UiKit.SOFT)
+	_back_note = UiKit.label("메인 메뉴로 돌아갑니다.", UiKit.BODY, UiKit.SOFT)
 	_back_note.position = back.position + Vector2(136.0, 13.0)
 	_back_note.visible = false
 	buttons_box.add_child(_back_note)
@@ -351,7 +351,7 @@ func _build_tutor() -> void:
 	buttons_box.add_child(panel)
 	var v: VBoxContainer = UiKit.column(UiKit.S3)
 	panel.add_child(v)
-	var q: Label = UiKit.para("튜토리얼부터 진행할까요?", UiKit.HEAD, UiKit.TEXT, 0.0, 1)
+	var q: Label = UiKit.para("튜토리얼부터 할까요?", UiKit.HEAD, UiKit.TEXT, 0.0, 1)
 	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(q)
 	v.add_child(UiKit.gap(2.0))
@@ -368,7 +368,8 @@ func _build_confirm() -> void:
 	var v: VBoxContainer = UiKit.column(UiKit.S3)
 	var w: float = _menu_w() - 14.0
 	_place(v, MENU_X + 14.0, 296.0 if not _tight() else 276.0, w)
-	v.add_child(UiKit.para("진행 중인 게임이 있어요. 새로 시작하면 그 진행이 사라져요.", UiKit.read_size(_tight()), Color(1.0, 0.82, 0.66), w))
+	var fs: int = UiKit.read_size(_tight())
+	v.add_child(UiKit.para(UiKit.break_sentence("하던 게임이 있습니다. 새로 시작하면 그 기록은 지워집니다.", fs, w), fs, Color(1.0, 0.82, 0.66), w))
 	v.add_child(UiKit.gap(2.0))
 	var again: Button = _item("새로 시작", UiKit.RISKY, UiKit.BODY, maxf(52.0, UiKit.touch()), _set_state.bind(STATE_MODE))
 	var cancel: Button = _item("취소", UiKit.NORMAL, UiKit.BODY, maxf(52.0, UiKit.touch()), _set_state.bind(STATE_MAIN))
@@ -514,7 +515,7 @@ func _on_input_kind_changed(_kind: String) -> void:
 func _refresh_hint() -> void:
 	if _hint == null or not is_instance_valid(_hint):
 		return
-	_hint.text = GameState.hint("↑↓ : 이동   Enter : 선택", "↑↓ : D-Pad   A : 선택")
+	_hint.text = GameState.hint("↑/↓ : 이동   ENTER : 선택", "D-Pad/스틱 : 이동   A : 선택")
 	_hint.custom_minimum_size.x = _hint.natural_width()
 
 func _process(delta: float) -> void:
@@ -579,7 +580,7 @@ func _track_konami(ev: InputEventKey) -> void:
 		_konami_idx = 1 if ev.keycode == int(_KONAMI[0]) else 0
 
 func _show_skin_unlock_toast() -> void:
-	_toast("숨은 색 잠금 해제: VEIL 프로토콜 (다음 플레이부터 적용)", UiKit.VEIL, 2.8)
+	_toast("숨은 장비 색이 열렸습니다. 다음 게임부터 적용됩니다.", UiKit.VEIL, 2.8)
 
 func _toast(body: String, col: Color, hold: float) -> void:
 	var p: PanelContainer = UiKit.panel(UiKit.S4, UiKit.S2)
@@ -652,7 +653,7 @@ func _track_debug_unlock_sequence(ev: InputEventKey) -> void:
 		_show_debug_unlock_toast()
 
 func _show_debug_unlock_toast() -> void:
-	_toast("디버그 모드 잠금 해제: 설정의 디버그 탭", UiKit.VEIL, 2.4)
+	_toast("설정에 디버그 탭이 열렸습니다.", UiKit.VEIL, 2.4)
 
 # ── 버튼이 하는 일 ────────────────────────────────────────
 

@@ -89,7 +89,7 @@ func _fire_one() -> void:
 	b.global_position = global_position + direction * 14.0
 	b.reset_physics_interpolation()
 	Fx.muzzle(host, b.global_position, direction, Fx.ENEMY_FLASH, 1.0)
-	SfxPlayer.play_at("enemy_patrol_fire", global_position)
+	SfxPlayer.play_at("enemy_patrol_fire", global_position, 0.0, 1.0, "turret_fire")
 
 # 충전/경고 강도 0~1.
 func _glow() -> float:
