@@ -104,6 +104,24 @@ static func ground(l: Label, w: int = 6, a: float = 0.72) -> Label:
 static func plain(s: String) -> String:
 	return s.replace(" · ", ", ").replace("·", ", ")
 
+# 한 줄 글. 글 속의 화살표와 별 글자는 도형으로 바꿔 끼운다.
+const SIGNS: Dictionary = {"←": "left", "→": "right", "↑": "up", "↓": "down", "★": "star"}
+
+static func flow(body: String, size: int = BODY, col: Color = TEXT, weight: int = 0) -> HBoxContainer:
+	var r: HBoxContainer = row(2)
+	var run: String = ""
+	for ch in body:
+		if not SIGNS.has(ch):
+			run += ch
+			continue
+		if run != "":
+			r.add_child(label(run, size, col, weight))
+			run = ""
+		r.add_child(UiMark.of(str(SIGNS[ch]), size * 0.92, col))
+	if run != "":
+		r.add_child(label(run, size, col, weight))
+	return r
+
 # ── 판 ────────────────────────────────────────────────────
 
 # state: normal, hover, focus, disabled. line 은 보통 상태의 테두리 색(위험, 강조 버튼에서 바꾼다).

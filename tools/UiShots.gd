@@ -13,7 +13,7 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const JOBS: Array = [
 	"title", "title_continue", "title_mode", "title_mode_story", "title_tutor", "title_tutor_story", "title_confirm", "title_patch",
 	"routemap_first", "routemap", "routemap_s2", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
-	"routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_act2", "levelup",
+	"routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3", "briefing_act4", "briefing_act5", "levelup",
 	"skilltree", "settings", "settings_av", "death", "ending", "credits", "tutorial", "core_tunnel",
 	"core_tunnel_deep", "bestiary", "lock_cutscene", "pause", "clear_banner", "combat", "explosion",
 	"hud_skills", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival",
@@ -310,12 +310,35 @@ func _job(id: String) -> void:
 			await _route_map(id, 14, "")
 		"routemap_story":
 			await _route_map(id, 2, "")
-		"briefing_first", "briefing_act2":
-			_fresh(0 if id == "briefing_first" else GameState.act_start_stage(1))
+		"briefing_first", "briefing_act2", "briefing_act3", "briefing_act4", "briefing_act5":
+			# 막 카드를 먼저 찍고, 이어서 첫 말이 다 찍힌 모습을 찍는다.
+			var act: int = {"briefing_act2": 1, "briefing_act3": 2, "briefing_act4": 3, "briefing_act5": 4}.get(id, 0)
+			_fresh(GameState.act_start_stage(act))
+			GameState.rec_count = 5
+			GameState.followed_count = act
+			GameState.veil_degraded = act >= 3
+			GameState.playthrough_count = 1 if act >= 3 else 0
+			GameState.rival_last_disposal = "destroy" if act == 3 else ""
 			var n := _scene("res://scenes/briefing.tscn")
-			await _frames(40)
+			await _frames(60)
 			await _save(id + "_card")
-			await _frames(200)
+			await _frames(330)
+			if act == 3:
+				n.call("_advance")
+				await _frames(150)
+			await _save(id)
+			await _clean(n)
+			GameState.veil_degraded = false
+			GameState.playthrough_count = 0
+			GameState.rival_last_disposal = ""
+		"briefing_talk":
+			_fresh(0)
+			var n := _scene("res://scenes/briefing.tscn")
+			await _frames(6)
+			n.call("_finish_card")
+			for k in 3:
+				n.call("_advance")
+			await _frames(300)
 			await _save(id)
 			await _clean(n)
 		"levelup":
