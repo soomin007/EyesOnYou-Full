@@ -164,13 +164,21 @@ def _perf_table(rows: dict, base: dict | None, show_all: bool) -> int:
         print(f"{k:34s} {pair('draw', '.0f'):>12s} {pair('over', '.1f'):>14s} {pair('nodes', '.0f'):>12s} {r['custom']:8.0f} {r['gpu_ms']:7.3f} {r['cpu_ms']:7.3f} {r['boot_ms']:8.1f}{'  예산 초과 ' + ','.join(bad) if bad else ''}")
     if not show_all:
         over = sum(1 for r in rows.values() if any(float(r[b]) > lim for b, lim in BUDGET.items()))
-    n = max(1, len(rows))
-    avg = {key: sum(float(r[key]) for r in rows.values()) / n for key in ("draw", "over", "nodes", "gpu_ms", "cpu_ms", "boot_ms")}
-    print("평균 " + ", ".join(f"{a} {v:.2f}" for a, v in avg.items()))
-    if base:
-        avb = {key: sum(float(r[key]) for r in base.values()) / max(1, len(base)) for key in avg}
-        print("이전 " + ", ".join(f"{a} {v:.2f}" for a, v in avb.items()))
+    # 평균은 양쪽에 다 있는 방으로만 낸다. 한 갈래가 죽어 절반만 잰 결과를 전체 기준과 견주면 좋아진 것처럼 보인다.
+    both = [k for k in rows if base is None or k in base]
+
+    def mean(src: dict) -> str:
+        return ", ".join(f"{key} {sum(float(src[k][key]) for k in both) / max(1, len(both)):.2f}"
+                         for key in ("draw", "over", "nodes", "gpu_ms", "cpu_ms", "boot_ms"))
+
+    print("평균 " + mean(rows))
+    if base is not None:
+        print("이전 " + mean(base))
     print(f"[perf] 맵 {len(rows)}개, 예산(그리기 {BUDGET['draw']}, 겹침 {BUDGET['over']}배) 초과 {over}개")
+    lost = sorted(set(base or {}) - set(rows))
+    if lost:
+        over += 1
+        print(f"[perf] 경고: 이전에는 있는데 이번에 재지 못한 방이 {len(lost)}개다. {', '.join(lost[:6])}{' 등' if len(lost) > 6 else ''}")
     return over
 
 
@@ -193,7 +201,7 @@ def cmd_perf(args: argparse.Namespace) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(rows, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
     over = _perf_table(rows, None, args.all)
-    print(f"[perf] {time.time() - t0:.0f}s -> {out}")
+    print(f"[perf] {time.time() - t0:.0f}s -> {out}" + (f"  실패한 갈래 {bad}개, 결과가 온전하지 않다" if bad else ""))
     return 1 if bad or over else 0
 
 
