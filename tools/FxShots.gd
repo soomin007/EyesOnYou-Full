@@ -47,6 +47,7 @@ const ACTS: Array = [
 	{"id": "debris", "ages": [16, 48, 84, 88, 92, 98, 108, 118], "cell": Vector2i(170, 230), "off": Vector2(0.0, -84.0)},
 	{"id": "drip", "ages": [18, 50, 60, 66, 70, 74, 82], "cell": Vector2i(120, 240), "off": Vector2(0.0, -96.0)},
 	{"id": "jet", "ages": [14, 48, 58, 64, 80, 104, 126], "cell": Vector2i(430, 130), "off": Vector2(20.0, -46.0)},
+	{"id": "beam", "ages": [6, 26, 52, 58, 74, 98], "cell": Vector2i(400, 330), "off": Vector2(6.0, -132.0)},
 	{"id": "cover", "ages": [0, 3, 10, 21, 24, 30, 40], "cell": Vector2i(220, 150), "off": Vector2(0.0, -46.0)},
 	{"id": "missile", "ages": [2, 8, 14, 20, 24, 26, 30, 38], "cell": Vector2i(230, 140), "off": Vector2(0.0, -40.0)},
 ]
@@ -407,6 +408,12 @@ func _action(id: String, at: Vector2) -> void:
 			dj.setup({"x": at.x - 170.0, "dir": 1, "len": 340.0, "phase": 2.6 / 4.8}, at.y)
 			_stage.add_child(dj)
 			_temp.append(dj)
+		"beam":
+			var sb := SweepBeam.new()
+			sb.setup({"x_start": at.x - 150.0, "x_end": at.x + 170.0, "y_top": at.y - 270.0, "y_bot": at.y + 24.0, "speed": 380.0,
+				"rest": 0.2, "telegraph": 0.7, "beam_half": 24.0}, [], 90.0)
+			_stage.add_child(sb)
+			_temp.append(sb)
 		"cover":
 			var dc := DestructibleCover.new()
 			dc.setup(96.0, 72.0, 3)

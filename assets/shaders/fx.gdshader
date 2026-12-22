@@ -50,8 +50,13 @@ const int F_EVEN = 16;    // 속도와 방향을 흔들지 않는다(나란한 �
 
 varying vec2 v_c;
 varying flat vec4 v_k;    // 종류, 진행도 0~1, 씨앗, 반지름(px)
-varying flat vec4 v_col;
+varying vec4 v_col;         // 꼭짓점마다 다른 색을 줄 수 있게 평평하게 두지 않는다(장막의 옅어지는 쪽)
 varying float v_under;    // 바닥 선 아래로 내려간 거리(px)
+
+// 꺾은선 한 마디의 높이(-0.7~0.7). 해시는 셈의 끝자리 차이로 값이 튀어 이웃한 두 조각의 마디가 어긋난다.
+float node_y(float i, float a, float b) {
+	return clamp((textureLod(noise_tex, vec2(i * 0.371 + a * 0.173, b * 0.237 + a * 0.061), 0.0).g - 0.5) * 2.1, -0.70, 0.70);
+}
 
 float h1(float n) {
 	return fract(sin(n * 12.9898) * 43758.5453);
@@ -317,8 +322,8 @@ void fragment() {
 		float segs = 3.0 + floor(h1(seed * 0.31 + form * 1.7) * 2.99);
 		float f = x * segs;
 		float i = clamp(floor(f), 0.0, segs - 1.0);
-		float y_a = i < 0.5 ? 0.0 : (h1(i * 1.3 + seed * 0.7 + form * 3.1) - 0.5) * 1.35;
-		float y_b = i > segs - 1.5 ? 0.0 : (h1((i + 1.0) * 1.3 + seed * 0.7 + form * 3.1) - 0.5) * 1.35;
+		float y_a = i < 0.5 ? 0.0 : node_y(i, seed, form);
+		float y_b = i > segs - 1.5 ? 0.0 : node_y(i + 1.0, seed, form);
 		float half_h = 1.0 / max(1e-5, length(vec2(dFdx(c.y), dFdy(c.y))));   // 화면 px
 		float half_l = 1.0 / max(1e-5, length(vec2(dFdx(c.x), dFdy(c.x))));
 		float slope = (y_b - y_a) * segs * 0.5 * half_h / half_l;
@@ -489,12 +494,12 @@ void fragment() {
 		float x = c.x * 0.5 + 0.5;
 		float along = x * half_l * 2.0;
 		float sag = c.y - 0.16 * x * x;
-		float n = texture(noise_tex, vec2(along / 260.0 - u, sag * 0.20 + seed * 0.31)).r;
-		float n2 = texture(noise_tex, vec2(along / 130.0 - u * 2.0, sag * 0.52 - seed * 0.17)).g;
+		float n = texture(noise_tex, vec2(along / 760.0 - u, sag * 0.34 + seed * 0.31)).r;
+		float n2 = texture(noise_tex, vec2(along / 380.0 - u * 2.0, sag * 0.95 - seed * 0.17)).g;
 		float wide = mix(0.36, 0.60, smoothstep(0.0, 0.6, x)) * (0.72 + 0.60 * n);
 		float body = smoothstep(wide, wide * 0.70, abs(sag));
 		float core = smoothstep(wide * 0.62, 0.0, abs(sag));
-		float foam = smoothstep(0.46, 0.66, n2 * 0.70 + n * 0.36);
+		float foam = smoothstep(0.50, 0.74, n2 * 0.72 + n * 0.34);
 		float tip = smoothstep(1.0, 0.90, x + (n2 - 0.5) * 0.14);
 		float mist = max(0.0, 1.0 - abs(sag));
 		vec3 s = col * mix(0.42, 0.86, core) + vec3(0.92, 1.0, 1.0) * foam * (0.25 + 0.30 * core);

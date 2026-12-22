@@ -27,16 +27,16 @@ const DASH_SKY: Color = Color(0.55, 0.88, 1.0)
 const AIR: Color = Color(0.78, 0.90, 1.0)
 const XP_GREEN: Color = Color(0.40, 0.95, 0.60)
 const SHIELD_STEEL: Color = Color(0.74, 0.88, 1.0)
-const ARC_BLUE: Color = Color(0.62, 0.90, 1.0)
+const ARC_BLUE: Color = Color(0.66, 0.80, 1.0)      # 전기의 청백. 대시 하늘색과 갈라 둔다
 
 # 맞은 자리의 재질. 벽은 돌가루와 불티, 금속은 불티만, 살은 짙은 조각, 방패는 튕겨 낸 막이 보인다.
 enum Mat { WALL, METAL, FLESH, SHIELD }
 
 const _SHADER: Shader = preload("res://assets/shaders/fx.gdshader")
 const _NOISE: Texture2D = preload("res://assets/fx/fx_noise.png")
-const _NOISE_PX: float = 128.0
 
 static var _mat: ShaderMaterial = null
+static var _dot: ImageTexture = null
 static var _layer_ref: WeakRef = null
 static var _layer_host: int = 0
 # 탄이 닿은 자리(세계 좌표). Bullet이 피해를 넣기 직전에 적어 두면 hit_sparks가 몸 한가운데가 아니라
@@ -89,8 +89,12 @@ static func canvas(host: Node2D, paint: Callable, z: int = 0) -> Node2D:
 static func shape(ci: CanvasItem, kind: int, center: Vector2, half: Vector2, col: Color, u: float = 0.0, seed_q: int = 0) -> void:
 	var px: int = clampi(int(maxf(half.x, half.y) * 0.5), 0, 63)
 	var pack: int = clampi(int(u * 63.0), 0, 63) + 64 * (seed_q & 63) + 4096 * px
-	var src := Rect2(Vector2(float(kind) * 4.0 - 1.0, float(pack) * 4.0 - 1.0) * _NOISE_PX, Vector2(2.0, 2.0) * _NOISE_PX)
-	ci.draw_texture_rect_region(_NOISE, Rect2(center - half, half * 2.0), src, col, false, false)
+	if _dot == null:
+		_dot = ImageTexture.create_from_image(Image.create_empty(1, 1, false, Image.FORMAT_RGBA8))
+	# 좌표에 값을 실어 보내는 것이 목적이라 1px 그림을 깐다. 여기에 잡음 그림을 그대로 깔면 엔진이 그 그림의
+	# "되풀이" 설정을 꺼 버려서, 셰이더가 읽는 잡음까지 가장자리 한 값으로 굳는다(GLES3는 설정이 그림마다 하나다).
+	var src := Rect2(Vector2(float(kind) * 4.0 - 1.0, float(pack) * 4.0 - 1.0), Vector2(2.0, 2.0))
+	ci.draw_texture_rect_region(_dot, Rect2(center - half, half * 2.0), src, col, false, false)
 
 # 자리 아래에 있는 바닥까지의 거리. 읽기만 하므로 물리에 영향이 없다. 없으면 NO_GROUND.
 static func ground_below(parent: Node, at: Vector2, reach: float) -> float:
@@ -227,6 +231,15 @@ static func splash(parent: Node, at: Vector2, scl: float = 1.0, col: Color = Col
 	var l: FxLayer = layer(parent)
 	if l != null:
 		l.spawn(FxRecipes.R.SPLASH, at, scl, 0.0, col, 0.0)
+
+# 무거운 덩이가 바닥에 부딪혀 깨지는 자리. at은 바닥 위의 점이다. 전역 난수를 쓰지 않는다.
+static func rubble(parent: Node, at: Vector2, scl: float = 1.0, col: Color = Color(0.50, 0.48, 0.45)) -> void:
+	var l: FxLayer = layer(parent)
+	if l == null:
+		return
+	l.spawn(FxRecipes.R.DUST_LAND, at, 1.55 * scl, 0.0, Color(DUST.r, DUST.g, DUST.b, 1.0), 0.0)
+	l.spawn(FxRecipes.R.SMOKE_POP, at + Vector2(0.0, -10.0), 0.75 * scl, 0.0, Color(0.36, 0.35, 0.35), 10.0)
+	l.spawn(FxRecipes.R.SHARDS, at + Vector2(0.0, -7.0), 1.1 * scl, 0.0, col, 7.0)
 
 # 부서져 흩어지는 조각. ground를 주면 바닥에서 튄다.
 static func shards(parent: Node, at: Vector2, col: Color = STEEL, scl: float = 1.0, ground: float = FxLayer.NO_GROUND) -> void:

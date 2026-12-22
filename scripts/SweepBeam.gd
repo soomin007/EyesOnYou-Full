@@ -39,6 +39,7 @@ var _t: float = 0.0
 var _beam_x: float = 0.0
 var _dmg_cd: float = 0.0
 var _pulse: float = 0.0
+var _rail: Node2D = null
 var _armed: bool = true             # false = 아직 점등 전(arm_x 대기) · 레일만 어둡게 보인다
 var arm_x: float = 0.0
 
@@ -58,6 +59,11 @@ func setup(cfg: Dictionary, niches: Array, s_half: float) -> void:
 	_beam_x = x_start
 	z_index = 3                     # 플레이어(0) 위 · 위협 가시(반투명 글로우 + 얇은 코어)
 	position = Vector2.ZERO         # 로컬=월드(빔 x는 _draw에서 직접 그림, DefenseCore 방식)
+	material = Fx.material()        # 광선은 빛이라 더하기 재질로 그린다. 레일과 헤드는 보통 재질의 자식이 맡는다
+	_rail = Node2D.new()
+	_rail.show_behind_parent = true
+	_rail.draw.connect(_draw_rail.bind(_rail))
+	add_child(_rail)
 
 func _physics_process(delta: float) -> void:
 	if not is_inside_tree():
@@ -72,7 +78,7 @@ func _physics_process(delta: float) -> void:
 			_t = 0.0
 			_beam_x = x_start
 			SfxPlayer.play_at("enemy_sniper_charge", Vector2(x_start, (y_top + y_bot) * 0.5), -6.0)
-		queue_redraw()
+		_redraw()
 		return
 	_dmg_cd -= delta
 	_t += delta
@@ -95,7 +101,12 @@ func _physics_process(delta: float) -> void:
 				_phase = "rest"
 			else:
 				_check_hit()
+	_redraw()
+
+func _redraw() -> void:
 	queue_redraw()
+	if _rail != null:
+		_rail.queue_redraw()
 
 func _check_hit() -> void:
 	if _dmg_cd > 0.0:
@@ -122,60 +133,95 @@ func _check_hit() -> void:
 
 # ─── 렌더 ──────────────────────────────────────────────────────
 func _draw() -> void:
-	_draw_rail()
 	if not _armed:
 		return
 	if _phase == "telegraph":
 		_draw_telegraph()
 	elif _phase == "sweep":
 		_draw_beam()
+	else:
+		Fx.shape(self, FxRecipes.K_GLOW, Vector2(x_start, y_top + 18.0), Vector2(12.0, 12.0), Color(COL_BEAM.r, COL_BEAM.g, COL_BEAM.b, 0.35))
 
 # 천장 레일 + 스캐너 헤드 · 빔의 실물 출처. 레일 길이 = 수색 구간(광선이 어디서 시작해
 # 어디서 멈추는지 화면으로 보인다). 미기동(점등 전)엔 레일과 꺼진 렌즈만 어둡게.
-func _draw_rail() -> void:
-	var a: float = 0.85 if _armed else 0.4
-	draw_line(Vector2(x_start, y_top), Vector2(x_end, y_top), Color(0.44, 0.49, 0.56, a), 4.0)
-	draw_line(Vector2(x_start, y_top - 3.0), Vector2(x_end, y_top - 3.0), Color(0.24, 0.27, 0.32, a), 2.0)
-	# 양끝 스토퍼 · 수색 구간이 여기서 끝난다는 물리적 신호.
-	for ex in [x_start, x_end]:
-		draw_rect(Rect2(Vector2(float(ex) - 4.0, y_top - 8.0), Vector2(8.0, 22.0)), Color(0.50, 0.55, 0.62, a))
+func _draw_rail(ci: CanvasItem) -> void:
+	var a: float = 0.95 if _armed else 0.5
+	var run: float = x_end - x_start
+	ci.draw_rect(Rect2(Vector2(x_start - 4.0, y_top - 7.0), Vector2(run + 8.0, 3.0)), Color(0.26, 0.295, 0.345, a))
+	ci.draw_rect(Rect2(Vector2(x_start - 4.0, y_top - 4.0), Vector2(run + 8.0, 4.0)), Color(0.105, 0.12, 0.145, a))
+	ci.draw_rect(Rect2(Vector2(x_start - 4.0, y_top), Vector2(run + 8.0, 1.5)), Color(0.52, 0.58, 0.66, a))
 	# 고정 행어(레일을 천장에 거는 브래킷) · 시설물 질감.
 	var hx: float = x_start
 	while hx <= x_end + 1.0:
-		draw_rect(Rect2(Vector2(hx - 3.0, y_top - 10.0), Vector2(6.0, 10.0)), Color(0.38, 0.42, 0.48, a))
-		hx += 560.0
+		ci.draw_rect(Rect2(Vector2(hx - 2.0, y_top - 26.0), Vector2(4.0, 20.0)), Color(0.20, 0.225, 0.265, a))
+		ci.draw_rect(Rect2(Vector2(hx - 7.0, y_top - 9.0), Vector2(14.0, 4.0)), Color(0.36, 0.40, 0.46, a))
+		hx += 280.0
+	# 양끝 스토퍼. 수색 구간이 여기서 끝난다는 물리적 신호다.
+	for ex in [x_start, x_end]:
+		ci.draw_rect(Rect2(Vector2(float(ex) - 5.0, y_top - 10.0), Vector2(10.0, 22.0)), Color(0.30, 0.335, 0.39, a))
+		ci.draw_rect(Rect2(Vector2(float(ex) - 5.0, y_top + 8.0), Vector2(10.0, 4.0)), Color(COL_WARN.r, COL_WARN.g, COL_WARN.b, 0.8 * a))
 	# 스캐너 헤드 · sweep 중엔 빔을 따라 이동, 그 외엔 시작점에 대기.
-	var head_x: float = _beam_x if _phase == "sweep" else x_start
-	draw_rect(Rect2(Vector2(head_x - 14.0, y_top), Vector2(28.0, 16.0)), Color(0.20, 0.23, 0.27))
-	draw_rect(Rect2(Vector2(head_x - 14.0, y_top), Vector2(28.0, 4.0)), Color(0.36, 0.40, 0.46))
-	var lens: Color
-	if not _armed:
-		lens = Color(0.28, 0.22, 0.22)                    # 꺼진 렌즈
-	elif _phase == "sweep":
-		lens = COL_BEAM
-	elif _phase == "telegraph":
-		lens = COL_WARN
-	else:
-		lens = Color(0.55, 0.30, 0.28)                    # 대기 잔광
-	draw_circle(Vector2(head_x, y_top + 18.0), 5.0, lens)
+	var hd: float = _beam_x if _phase == "sweep" else x_start
+	ci.draw_rect(Rect2(Vector2(hd - 11.0, y_top - 2.0), Vector2(22.0, 4.0)), Color(0.42, 0.47, 0.54))
+	ci.draw_polygon(PackedVector2Array([Vector2(hd - 17.0, y_top + 2.0), Vector2(hd + 17.0, y_top + 2.0), Vector2(hd + 13.0, y_top + 15.0), Vector2(hd - 13.0, y_top + 15.0)]),
+		PackedColorArray([Color(0.31, 0.35, 0.41), Color(0.24, 0.27, 0.32), Color(0.10, 0.115, 0.14), Color(0.14, 0.16, 0.19)]))
+	ci.draw_line(Vector2(hd - 17.0, y_top + 2.0), Vector2(hd + 17.0, y_top + 2.0), Color(0.60, 0.66, 0.74), 1.0)
+	var lens: Color = Color(0.28, 0.22, 0.22)              # 꺼진 렌즈
+	if _armed:
+		lens = Color(0.60, 0.28, 0.25)                     # 대기 잔광
+		if _phase == "sweep":
+			lens = COL_BEAM
+		elif _phase == "telegraph":
+			lens = COL_WARN
+	ci.draw_rect(Rect2(Vector2(hd - 7.0, y_top + 14.0), Vector2(14.0, 4.0)), Color(0.07, 0.08, 0.10))
+	ci.draw_circle(Vector2(hd, y_top + 18.0), 5.0, lens)
 
 func _draw_telegraph() -> void:
-	# 왼쪽 가장자리 "스캔 시작" 경고 · 세로 경고 밴드가 빠르게 맥동. 광선은 헤드 렌즈(y_top+18)에서 시작.
-	var a: float = lerp(0.15, 0.55, 0.5 + 0.5 * sin(_pulse * 18.0))
+	# 광선이 켜질 자리를 1px 점선으로 먼저 긋는다(예고는 가늘게, 광선은 굵게). 밝기는 오르기만 하고 깜빡이지 않는다.
+	var k: float = clampf(_t / tele_dur, 0.0, 1.0)
 	var top: float = y_top + 18.0
-	draw_rect(Rect2(Vector2(x_start - 6.0, top), Vector2(44.0, y_bot - top)), Color(COL_WARN.r, COL_WARN.g, COL_WARN.b, a * 0.45))
-	draw_line(Vector2(x_start, top), Vector2(x_start, y_bot), Color(COL_WARN.r, COL_WARN.g, COL_WARN.b, a), 3.0)
+	var dash := PackedVector2Array()
+	var y: float = top + 4.0
+	while y < y_bot:
+		dash.append(Vector2(x_start, y))
+		dash.append(Vector2(x_start, minf(y + 8.0, y_bot)))
+		y += 14.0
+	draw_multiline(dash, Color(COL_WARN.r, COL_WARN.g, COL_WARN.b, 0.50 + 0.30 * k), 1.0)
+	# 훑고 갈 쪽으로 번지는 주황 기운.
+	var wide: float = 40.0 + 50.0 * k
+	var near := Color(COL_WARN.r, COL_WARN.g, COL_WARN.b, 0.10 + 0.24 * k)
+	var far := Color(COL_WARN.r, COL_WARN.g, COL_WARN.b, 0.0)
+	draw_polygon(PackedVector2Array([Vector2(x_start, top), Vector2(x_start + wide, top), Vector2(x_start + wide, y_bot), Vector2(x_start, y_bot)]),
+		PackedColorArray([near, far, far, near]))
+	Fx.shape(self, FxRecipes.K_GLOW, Vector2(x_start, top), Vector2.ONE * (20.0 + 26.0 * k), Color(COL_WARN.r, COL_WARN.g, COL_WARN.b, 0.45 + 0.50 * k))
+	Fx.shape(self, FxRecipes.K_CORE, Vector2(x_start, top), Vector2.ONE * (4.0 + 3.0 * k), Color(COL_WARN.r, COL_WARN.g, COL_WARN.b, 0.9))
+	for i in 3:
+		_chevron(x_start + 16.0 + 13.0 * float(i), top + 26.0, Color(COL_WARN.r, COL_WARN.g, COL_WARN.b, clampf(k * 3.0 - float(i) * 0.7, 0.0, 1.0) * 0.85))
+
+# 훑는 방향을 가리키는 꺾쇠.
+func _chevron(x: float, y: float, col: Color) -> void:
+	draw_polyline(PackedVector2Array([Vector2(x, y - 6.0), Vector2(x + 6.0, y), Vector2(x, y + 6.0)]), col, 2.0, true)
 
 func _draw_beam() -> void:
 	var top: float = y_top + 18.0   # 헤드 렌즈에서 광선이 나온다(실물 출처 일치)
-	var glow: float = 0.6 + 0.4 * sin(_pulse * 30.0)
-	# 넓은 반투명 글로우 밴드
-	draw_rect(Rect2(Vector2(_beam_x - beam_half, top), Vector2(beam_half * 2.0, y_bot - top)), Color(COL_BEAM.r, COL_BEAM.g, COL_BEAM.b, 0.16))
-	# 코어 광선(밝은 심 + 채색 외곽)
-	draw_line(Vector2(_beam_x, top), Vector2(_beam_x, y_bot), Color(COL_BEAM.r, COL_BEAM.g, COL_BEAM.b, 0.85), 6.0)
-	draw_line(Vector2(_beam_x, top), Vector2(_beam_x, y_bot), Color(1.0, 0.86, 0.8, glow), 3.0)
-	# 진행 방향 화살표(빔 상단) · "오른쪽으로 훑는 중"
-	var ay: float = top + 22.0
-	var tri := PackedVector2Array([
-		Vector2(_beam_x + 6.0, ay), Vector2(_beam_x + 20.0, ay + 8.0), Vector2(_beam_x + 6.0, ay + 16.0)])
-	draw_colored_polygon(tri, Color(COL_BEAM.r, COL_BEAM.g, COL_BEAM.b, 0.7))
+	var tall: float = y_bot - top
+	var breathe: float = 0.92 + 0.08 * sin(_pulse * 6.0)      # 초당 1회의 느린 숨. 예전 깜빡임(초당 4.8회)은 한도를 넘었다
+	# 빛 장막의 폭이 판정 폭(beam_half)이다. 양 끝에 가는 선을 세워 어디까지 위험한지 분명히 보인다.
+	var mid := Color(COL_BEAM.r, COL_BEAM.g, COL_BEAM.b, 0.38 * breathe)
+	var rim := Color(COL_BEAM.r, COL_BEAM.g, COL_BEAM.b, 0.13)
+	for side in [-1.0, 1.0]:
+		var ex: float = _beam_x + float(side) * beam_half
+		draw_polygon(PackedVector2Array([Vector2(_beam_x, top), Vector2(ex, top), Vector2(ex, y_bot), Vector2(_beam_x, y_bot)]),
+			PackedColorArray([mid, rim, rim, mid]))
+		draw_line(Vector2(ex, top), Vector2(ex, y_bot), Color(COL_BEAM.r, COL_BEAM.g, COL_BEAM.b, 0.55), 1.0)
+	draw_set_transform(Vector2(_beam_x, top + tall * 0.5), PI * 0.5, Vector2.ONE)
+	Fx.shape(self, FxRecipes.K_BEAM, Vector2.ZERO, Vector2(tall * 0.5, 12.0), Color(COL_BEAM.r, COL_BEAM.g, COL_BEAM.b, breathe))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# 빛줄기 속을 떠다니는 먼지.
+	for i in 9:
+		var my: float = top + tall * fposmod(float(i) * 0.377 + _pulse * 0.045 * float(1 + i % 3), 1.0)
+		Fx.shape(self, FxRecipes.K_GLOW, Vector2(_beam_x + sin(float(i) * 2.4 + _pulse * 1.3) * beam_half * 0.8, my), Vector2(3.0, 3.0), Color(1.0, 0.72, 0.62, 0.9))
+	Fx.shape(self, FxRecipes.K_GLOW, Vector2(_beam_x, top), Vector2(46.0, 40.0), Color(COL_BEAM.r, COL_BEAM.g, COL_BEAM.b, 0.95))
+	Fx.shape(self, FxRecipes.K_CORE, Vector2(_beam_x, top), Vector2(8.0, 8.0), COL_BEAM)
+	for i in 2:
+		_chevron(_beam_x + beam_half + 7.0 + 11.0 * float(i), top + 26.0, Color(COL_BEAM.r, COL_BEAM.g, COL_BEAM.b, 0.90 - 0.35 * float(i)))
