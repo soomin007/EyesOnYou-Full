@@ -15,7 +15,7 @@ var done: bool = false
 # 진입 직후 1초 입력 lockout · 사망 직전 점프 연타가 다음 화면을 자동 advance하는 사고 방지.
 var input_lockout_t: float = GameState.INPUT_LOCKOUT_DURATION
 # 오버레이 모드(2026-09-03 · 사망 한 박자 확장) · Stage가 pause로 얼린 죽은 플레이 화면 위에
-# 이 씬을 얹는다(Stage._open_death_overlay가 add_child 전에 켠다). 배경을 반투명으로 낮춰
+# 이 씬을 얹는다(StageDeath._open_death_overlay가 add_child 전에 켠다). 배경을 반투명으로 낮춰
 # 정지 장면이 비쳐 보이고, pause는 유지하다가 씬을 떠나는 순간 해제한다.
 var overlay_mode: bool = false
 

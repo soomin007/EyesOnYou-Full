@@ -7,7 +7,7 @@ extends RefCounted
 
 # ─── 8. 데이터 센터 (ARENA, 웨이브) ───────────────────────────
 # 지면 → step → mid(서버 랙) → step → 상층(드론) 단계화로 도달성 보장.
-# waves 필드가 있으면 Stage._spawn_enemies가 웨이브 모드로 동작 (enemies는 폴백용).
+# waves 필드가 있으면 StageWaves._spawn_enemies가 웨이브 모드로 동작 (enemies는 폴백용).
 # 웨이브 트리거: w2=w1 절반 처치 후, w3=w2 전원 처치 후. 모두 처치 시 ENEMY_CLEAR.
 # 라이벌 VEIL: 최종 웨이브에 재머 1기(막3 s6 확산 · server_hall/control_corridor와 함께).
 static func _datacenter() -> Dictionary:
@@ -68,7 +68,7 @@ static func _datacenter() -> Dictionary:
 			# 원거리 → 혼성 스쿼드 → 대공+호출 → 스쿼드 협공 → 재머 절정.
 			# 소프트락 규칙: 드론 단독 웨이브 금지(스토리 모드 드론 스킵 = 빈 웨이브 = 체인 정지).
 			# ── 혼성 진형(2026-08-20 사용자): 같은 타입끼리 몰려와 관통에 쓸리던 것을 스쿼드로 재편.
-			# 방패 근처(300px) 정찰병은 스폰 직후 그 방패의 호위가 된다(Stage._assign_wave_escorts).
+			# 방패 근처(300px) 정찰병은 스폰 직후 그 방패의 호위가 된다(StageWaves._assign_wave_escorts).
 			{
 				"trigger": "prev_clear",
 				"banner":  "WAVE 3",
@@ -192,7 +192,7 @@ static func _lab() -> Dictionary:
 		"spikes": [],
 		"arena_clear_xp": 6,
 		"is_boss_room":   true,
-		# 보스 메타 · Stage._spawn_enemies가 SentinelDirector를 만들고 _spawn_boss가 BossSentinel을 spawn.
+		# 보스 메타 · StageWaves._spawn_enemies가 SentinelDirector를 만들고 _spawn_boss가 BossSentinel을 spawn.
 		"boss": {
 			"type":  "sentinel",
 			"spawn": Vector2(1100.0, 520.0),  # P1 호버 라인 중앙 (BossSentinel.HOVER_Y와 일치)

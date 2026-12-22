@@ -381,7 +381,7 @@ func _input(event: InputEvent) -> void:
 		_track_konami(event as InputEventKey)
 
 # 이스터에그 · 코나미 코드(↑↑↓↓←→←→ B A)로 숨은 대체 색 잠금 해제(데스크톱 키보드).
-# 폰(키보드 없음)은 황금 3처치로 대신 열린다(Stage._reward_shiny_kill). 추적만 하고 입력은 소비 안 함.
+# 폰(키보드 없음)은 황금 3처치로 대신 열린다(StageRewards._reward_shiny_kill). 추적만 하고 입력은 소비 안 함.
 const _KONAMI: Array = [KEY_UP, KEY_UP, KEY_DOWN, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_LEFT, KEY_RIGHT, KEY_B, KEY_A]
 var _konami_idx: int = 0
 

@@ -624,7 +624,7 @@ func _build_veil_presence() -> void:
 	cap.position = Vector2(-96.0 - 30.0, 128.0)
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	veil_layer.add_child(cap)
-	# 하단 중앙 자막 스택 · Stage._show_veil_subtitle과 동일 톤(시안 글자 + 다크 pill).
+	# 하단 중앙 자막 스택 · StageSubtitles._show_veil_subtitle과 동일 톤(시안 글자 + 다크 pill).
 	veil_sub_box = VBoxContainer.new()
 	veil_sub_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	veil_sub_box.anchor_left = 0.0
@@ -658,7 +658,7 @@ func _veil_say(line: String, dur: float) -> void:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.modulate.a = 0.0
 	veil_sub_box.add_child(l)
-	# 타자기 출력: Stage._build_speaker_pill과 동일 규격(글자당 22ms, 0.2~1.1s 클램프).
+	# 타자기 출력: StageSubtitles._build_speaker_pill과 동일 규격(글자당 22ms, 0.2~1.1s 클램프).
 	# 화자 태그("VEIL   ")는 즉시 보이고 대사만 흘려 쓴다. 라벨 크기는 전체 텍스트 기준
 	# (visible_characters는 렌더만 자름)이라 레이아웃 안 튐.
 	var prefix_len: int = l.text.length() - line.length()
@@ -793,7 +793,7 @@ func _spawn_orb(pos: Vector2) -> void:
 	orb.reset_physics_interpolation()
 
 func _build_spike_zone() -> void:
-	# 가시 · Stage._build_spike와 동일 스타일(미니 플랫폼 베이스 + 모서리 캡 + 그림자 절반).
+	# 가시 · StageTerrain._build_spike와 동일 스타일(미니 플랫폼 베이스 + 모서리 캡 + 그림자 절반).
 	# 지면(GROUND_Y)에 박힌 형태. 체인 X.
 	var w: float = SPIKE_X_END - SPIKE_X_START
 	var x_start: float = SPIKE_X_START

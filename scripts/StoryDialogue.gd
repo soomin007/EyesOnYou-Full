@@ -13,7 +13,7 @@ extends CanvasLayer
 
 signal finished
 
-const TYPE_SEC_PER_CHAR: float = 0.016   # Stage._subtitle_type_time과 같은 속도(2026-08-25 가속 개편)
+const TYPE_SEC_PER_CHAR: float = 0.016   # StageSubtitles._subtitle_type_time과 같은 속도(2026-08-25 가속 개편)
 const HOLD_SKIP_SEC: float = 0.55
 const ENTER_LOCKOUT: float = 0.3
 
