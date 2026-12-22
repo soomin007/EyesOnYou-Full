@@ -14,8 +14,8 @@ const SNAP_UP: float = 20.0       # Enemy._snap_to_floor 가 발밑을 찾는 �
 const SNAP_DOWN: float = 240.0
 const MAX_DROP: float = 60.0      # 이보다 높이 뜬 자리는 적이 눈앞에서 뚝 떨어진다
 const LIP: float = 14.0           # 바닥에 깔린 턱. 이만큼은 발에 걸리지도 몸을 가리지도 않는다
-const START_CLEAR: float = 420.0  # 방에 들어서자마자 맞지 않을 거리
-const START_CLEAR_FACING: float = 500.0   # 출발점을 바라보는 적은 앞을 480px 본다
+const START_CLEAR: float = 420.0  # 방에 들어서자마자 맞지 않을 거리. 등을 보인 적과 방패병(앞을 420px 본다)과 드론은 이만큼이면 된다
+const START_CLEAR_FACING: float = 580.0   # 출발점을 바라보는 적은 앞을 560px 본다(EnemySenses.SIGHT_AHEAD)
 const START_CLEAR_SNIPER: float = 620.0   # 저격수의 사거리는 600이다
 const VIEW_HALF_W: float = 640.0
 const VIEW_HALF_H: float = 360.0
@@ -147,8 +147,9 @@ static func _check_start(layout: Dictionary, u: Dictionary) -> Array:
 	if _is_vertical(layout):
 		return ["%s 출발점과 너무 가깝다" % _name(u)] if at.distance_to(start) < 200.0 else []
 	var gap: float = absf(at.x - start.x)
-	var faces_start: bool = int((u["traits"] as Dictionary).get("face", 0)) == int(signf(start.x - at.x))
-	var need: float = START_CLEAR_FACING if faces_start else START_CLEAR
+	# 방향을 적지 않은 적은 처음에 요원 쪽을 본다(Enemy._settle).
+	var turned_away: bool = int((u["traits"] as Dictionary).get("face", 0)) == int(signf(at.x - start.x))
+	var need: float = START_CLEAR_FACING if not turned_away and u["kind"] in ["patrol", "bomber", "grenadier"] else START_CLEAR
 	if u["kind"] == "sniper":
 		need = START_CLEAR_SNIPER
 	return ["%s 출발점과 %dpx (필요 %d)" % [_name(u), int(gap), int(need)]] if gap < need else []

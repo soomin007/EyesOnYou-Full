@@ -152,6 +152,16 @@ func _physics_process(delta: float) -> void:
 			if absf(rel0.x) < nav_dx:
 				nav_dx = absf(rel0.x)
 				nav = e0
+	# 닫힌 전멸 관문 앞에서는 남은 경비를 찾아간다. 발판 위의 저격수를 두고는 문이 열리지 않는다.
+	if nav == null and _gate_wants_kills():
+		for g in (_stage.get("mid_gate") as Object).get("_mid_gate_guards"):
+			if not is_instance_valid(g) or (g as Node2D).get("dead") == true \
+					or (_ignore.has(g.get_instance_id()) and _clock < float(_ignore[g.get_instance_id()])):
+				continue
+			var gx: float = absf((g as Node2D).global_position.x - _player.global_position.x)
+			if gx < nav_dx:
+				nav_dx = gx
+				nav = g
 	if nav != null:
 		goal_dir = signf(nav.global_position.x - _player.global_position.x)
 		if goal_dir == 0.0:
