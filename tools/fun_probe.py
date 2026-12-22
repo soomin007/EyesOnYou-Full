@@ -1,0 +1,123 @@
+"""방마다 성격이 다른 봇 셋을 돌려 그 방이 무엇을 요구하는지 표로 만든다(tools/FunProbe.gd).
+
+    python tools/fun_probe.py run <출력 폴더> [--only route_a,route_b:1] [--styles runner,camper,fighter] [--seeds 2]
+    python tools/fun_probe.py show <폴더> [--before <이전 폴더>]
+
+표 읽는 법: runner 는 싸우지 않고 달리기만 한 봇, camper 는 멀리 서서 쏘기만 한 봇, fighter 는 평소 봇이다.
+피해 숫자는 방 하나에서 맞은 횟수이고, 빈 시간은 화면에 적도 탄도 없던 가장 긴 시간(초)이다.
+"""
+from __future__ import annotations
+
+import argparse
+import statistics as st
+import sys
+import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from map_shots import ROOT, isolated_env, run_headless  # noqa: E402
+
+COLS = ["room", "act", "style", "seed", "end", "time", "dmg", "kills", "total", "near", "threat", "empty"]
+
+
+def _shard(i: int, n: int, a: argparse.Namespace, out: Path, tmp: Path) -> tuple[int, str]:
+    env = isolated_env(tmp / f"ud{i}", {
+        "FUN_OUT": str(out / f"part{i}.csv").replace("\\", "/"), "FUN_SHARD": f"{i}/{n}",
+        "FUN_ONLY": a.only or "", "FUN_STYLES": a.styles or "", "FUN_SEEDS": str(a.seeds),
+    })
+    return run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "--fixed-fps", "60", "tools/fun_probe.tscn"], env, a.timeout)
+
+
+def cmd_run(a: argparse.Namespace) -> int:
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    for f in out.glob("part*.csv"):
+        f.unlink()
+    t0, bad = time.time(), 0
+    with tempfile.TemporaryDirectory(prefix="funprobe_", ignore_cleanup_errors=True) as td:
+        with ThreadPoolExecutor(a.shards) as ex:
+            for i, f in enumerate([ex.submit(_shard, i, a.shards, a, out, Path(td)) for i in range(a.shards)]):
+                rc, log = f.result()
+                print("\n".join(ln for ln in log.splitlines() if "[FUN] SLOW" in ln), end="", flush=True)
+                errs = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "Parse Error" in ln]
+                if rc != 0 or errs or "[FUN] DONE" not in log:
+                    bad += 1
+                    print(f"[fun] shard {i} rc={rc}\n" + ("\n".join(errs[:8]) or log[-1200:]))
+    print(f"[fun] rows={len(load(out))} bad_shards={bad} {time.time() - t0:.0f}s -> {out}")
+    return 1 if bad else 0
+
+
+def load(d: Path) -> list[dict]:
+    rows = []
+    for f in sorted(Path(d).glob("part*.csv")):
+        for ln in f.read_text(encoding="utf-8").splitlines():
+            if ln.strip():
+                rows.append(dict(zip(COLS, ln.split(","))))
+    return rows
+
+
+def _table(d: Path) -> dict:
+    t: dict = {}
+    for r in load(d):
+        t.setdefault((int(r["act"]), r["room"]), {}).setdefault(r["style"], []).append(r)
+    return t
+
+
+def _mean(rs: list[dict], k: str) -> float:
+    return st.mean(float(r[k]) for r in rs) if rs else float("nan")
+
+
+def cmd_show(a: argparse.Namespace) -> int:
+    now = _table(Path(a.out))
+    old = _table(Path(a.before)) if a.before else {}
+    print(f"{'막 방':32s}{'달리기 봇':>14s}{'멀리서 쏘는 봇':>16s}{'평소 봇':>18s}{'화면에 적':>9s}{'위협':>6s}{'빈 시간':>8s}")
+    for (act, room), s in sorted(now.items()):
+        cells = []
+        for k in ("runner", "camper", "fighter"):
+            rs = s.get(k, [])
+            c = f"{_mean(rs, 'time'):.0f}초 {_mean(rs, 'dmg'):.1f}" if rs else "-"
+            if rs and any(r["end"] != "GOAL" for r in rs):
+                c += "!"
+            o = old.get((act, room), {}).get(k)
+            if o:
+                c += f"({_mean(o, 'dmg'):.1f})"
+            if k == "fighter" and rs:
+                c += f" {_mean(rs, 'kills'):.0f}/{_mean(rs, 'total'):.0f}"
+            cells.append(c)
+        f = s.get("fighter") or s.get("camper") or s.get("runner")
+        print(f"{act} {room[6:]:26s}{cells[0]:>16s}{cells[1]:>18s}{cells[2]:>22s}{_mean(f, 'near'):>8.0f}%{_mean(f, 'threat'):>7.0f}%{_mean(f, 'empty'):>8.1f}")
+    for act in range(1, 6):
+        parts = []
+        for k in ("runner", "camper", "fighter"):
+            rs = [r for (ac, _), s in now.items() if ac == act for r in s.get(k, [])]
+            os_ = [r for (ac, _), s in old.items() if ac == act for r in s.get(k, [])]
+            if rs:
+                parts.append(f"{k} 방당 피해 {_mean(rs, 'dmg'):.2f}" + (f" (전 {_mean(os_, 'dmg'):.2f})" if os_ else "")
+                             + f", 무피해 {100 * sum(r['dmg'] == '0' for r in rs) // len(rs)}%")
+        print(f"막 {act}: " + " / ".join(parts))
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sp = ap.add_subparsers(dest="cmd", required=True)
+    r = sp.add_parser("run")
+    r.add_argument("out")
+    r.add_argument("--only")
+    r.add_argument("--styles")
+    r.add_argument("--seeds", type=int, default=1)
+    r.add_argument("--shards", type=int, default=7)
+    r.add_argument("--timeout", type=int, default=900)
+    r.set_defaults(fn=cmd_run)
+    s = sp.add_parser("show")
+    s.add_argument("out")
+    s.add_argument("--before")
+    s.set_defaults(fn=cmd_show)
+    a = ap.parse_args()
+    return a.fn(a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

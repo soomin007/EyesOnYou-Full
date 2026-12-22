@@ -18,6 +18,7 @@ var engage_range: float = 520.0     # 교전 개시 거리(프로필 avg_fire_di
 var same_level_dy: float = 90.0     # 이 높이 차 이내만 조준(수평 사격 근사)
 var hunt: bool = true               # 전멸 성향(프로필 hunt_ratio ≥ 0.6)
 var hunt_range: float = 760.0       # 사냥 탐지 반경(통과형 맵에서 우회 한도)
+var style: String = ""             # "" 평소 / "runner" 싸우지 않고 달리기 / "camper" 멀리 서서 쏘기(tools/FunProbe.gd)
 var hunt_dy: float = 280.0          # 사냥 목적지 높이 한도(등반 불가 지형 제외)
 
 var _stage: Node = null
@@ -72,6 +73,11 @@ func setup(stage: Node) -> void:
 	_hop_period = lerpf(2.2, 0.7, clampf(float(prof.get("air_shot_ratio", 0.5)), 0.0, 1.0))
 	_use_grenade = GameState.get_skill_tier("explosive") > 0
 	_kills_seen = GameState.kills_total
+	if style != "":
+		hunt = false
+		_use_grenade = false
+		engage_range = 480.0
+		_dash_period = 0.75 if style == "runner" else 1e9
 
 func _physics_process(delta: float) -> void:
 	if _stage == null or not is_instance_valid(_stage):
@@ -178,6 +184,8 @@ func _physics_process(delta: float) -> void:
 		if absf(rel.x) < best:
 			best = absf(rel.x)
 			target = e
+	if style == "runner" and not arena and not _gate_wants_kills():
+		target = null
 	# 같은 표적 6s 교착 = 포기(방패병 정면 등 · 사람도 지나친다). 10s 뒤 재고려 ·
 	# 2회 포기면 영구(hunt 성향이 못 잡는 적에게 무한 회귀하던 TIMEOUT 차단).
 	if target != null:
@@ -279,7 +287,7 @@ func _physics_process(delta: float) -> void:
 		var lever_tx: float = lever_pos.x + (_lever_stage_dx if _clock < _lever_stage_until else 0.0)
 		var lever_tdx: float = lever_tx - _player.global_position.x
 		move_dir = signf(lever_tdx) if absf(lever_tdx) > 14.0 else 0.0
-	elif target != null and best < engage_range * 0.75:
+	elif target != null and best < engage_range * (1.0 if style == "camper" else 0.75):
 		move_dir = 0.0
 	elif aa != null:
 		# 수평탄이라 바로 밑에선 못 맞힌다 · 옆 80~190px 밴드에 서서 정점 사격.
@@ -425,7 +433,7 @@ func _physics_process(delta: float) -> void:
 		_pull_t = 0.6   # 도착 즉시 첫 시도가 나가게
 	# 대시 ① 회피 · 날아오는 적탄이 가까우면 대시(무적 프레임 · 사람의 "보고 피하기").
 	_dodge_cd = maxf(_dodge_cd - delta, 0.0)
-	if _dodge_cd <= 0.0 and _dash_pulse == 0:
+	if _dodge_cd <= 0.0 and _dash_pulse == 0 and style == "":
 		for b in get_tree().get_nodes_in_group("enemy_bullet"):
 			if not is_instance_valid(b) or not (b is Node2D):
 				continue
@@ -476,6 +484,14 @@ func _physics_process(delta: float) -> void:
 				_stuck_t = 0.45   # 다음 펄스(이단 점프) 예약
 	else:
 		_stuck_t = 0.0
+
+# 닫힌 관문이 경비 처치를 요구하는가. 달리기만 하는 봇도 이때만은 싸운다.
+func _gate_wants_kills() -> bool:
+	if str(_stage.get("_mid_gate_mode")) != "clear" or bool(_stage.get("_mid_gate_opened")):
+		return false
+	var md: Variant = _stage.get("_map_data")
+	var gate: Dictionary = (md as Dictionary).get("mid_gate", {}) if md is Dictionary else {}
+	return absf(_player.global_position.x - float(gate.get("x", 0.0))) < 1000.0
 
 # 포기 등록 · 1회차는 10~12s 무시 후 재고려, 2회차부터 영구 무시(못 잡는 적 무한 회귀 차단).
 func _mark_giveup(id: int) -> void:

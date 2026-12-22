@@ -74,7 +74,7 @@ var skill_picked_id: String = ""
 
 var spike_zone: Area2D
 var barrier: StaticBody2D
-var barrier_visual: ColorRect
+var barrier_visual: Node2D
 var goal: Area2D
 var goal_reached: bool = false
 
@@ -100,10 +100,6 @@ func _ready() -> void:
 	_build_background()
 	_build_ground()
 	_build_jump_section()
-	_build_attack_section()
-	_build_levelup_section()
-	_build_skill_section()
-	_build_dash_section()
 	_build_walls()
 	_build_player()
 	_build_camera()
@@ -125,42 +121,13 @@ func _ready() -> void:
 
 # ─── 배경 / 지면 ───────────────────────────────────────────────
 
+# 배경, 바닥, 발판, 끝벽을 한 번에 그린다(Training.gd). 판정은 아래 함수들이 따로 만든다.
 func _build_background() -> void:
-	var bg := ColorRect.new()
-	bg.color = Color(0.06, 0.07, 0.10)
-	bg.position = Vector2(-200, -300)
-	bg.size = Vector2(STAGE_LENGTH + 400.0, 1200.0)
-	bg.z_index = -20
-	add_child(bg)
-
-	var top_grad := ColorRect.new()
-	top_grad.color = Color(0, 0, 0, 0.55)
-	top_grad.position = Vector2(-200, -300)
-	top_grad.size = Vector2(STAGE_LENGTH + 400.0, 320.0)
-	top_grad.z_index = -19
-	add_child(top_grad)
-
-	# 멀리 있는 실루엣 기둥
-	var pillars: Array = [120, 380, 720, 1180, 1620, 2050, 2480, 2920, 3350]
-	for px in pillars:
-		var w: float = 60.0
-		var h: float = 240.0 + float(int(px) % 7) * 18.0
-		var pillar := ColorRect.new()
-		pillar.color = Color(0.02, 0.025, 0.035, 0.85)
-		pillar.position = Vector2(float(px) - w * 0.5, GROUND_Y - h)
-		pillar.size = Vector2(w, h + 20.0)
-		pillar.z_index = -15
-		add_child(pillar)
-
-	# 천장 빛기둥 (구간 입구마다)
-	var beams: Array = [180, 950, 1850, 2450, 3050, 3500]
-	for bx in beams:
-		var beam := ColorRect.new()
-		beam.color = Color(0.95, 0.88, 0.55, 0.06)
-		beam.position = Vector2(float(bx) - 35.0, -200.0)
-		beam.size = Vector2(70.0, 720.0)
-		beam.z_index = -8
-		add_child(beam)
+	Training.build(self, Vector2(STAGE_LENGTH, 720.0), GROUND_Y, [
+		{"pos": JUMP_PLATFORM_1, "w": 180.0},
+		{"pos": JUMP_PLATFORM_2, "w": 160.0},
+		{"pos": JUMP_PLATFORM_3, "w": 160.0},
+	])
 
 func _build_ground() -> void:
 	var ground := StaticBody2D.new()
@@ -172,18 +139,6 @@ func _build_ground() -> void:
 	col.shape = shape
 	col.position = Vector2(STAGE_LENGTH * 0.5, GROUND_Y + 100.0)
 	ground.add_child(col)
-
-	var floor_visual := ColorRect.new()
-	floor_visual.color = Color(0.04, 0.045, 0.06)
-	floor_visual.position = Vector2(-200, GROUND_Y)
-	floor_visual.size = Vector2(STAGE_LENGTH + 400.0, 300.0)
-	add_child(floor_visual)
-
-	var line := ColorRect.new()
-	line.color = Color(0.55, 0.62, 0.78, 0.35)
-	line.position = Vector2(-200, GROUND_Y - 1.0)
-	line.size = Vector2(STAGE_LENGTH + 400.0, 1.0)
-	add_child(line)
 
 func _build_walls() -> void:
 	_make_wall(-50.0)
@@ -207,55 +162,6 @@ func _build_jump_section() -> void:
 	_make_platform(JUMP_PLATFORM_2.x, JUMP_PLATFORM_2.y, 160.0)
 	_make_platform(JUMP_PLATFORM_3.x, JUMP_PLATFORM_3.y, 160.0)
 
-func _build_attack_section() -> void:
-	# 살짝 낮춰진 아레나 느낌의 가는 라이트 라인
-	var arena := ColorRect.new()
-	arena.color = Color(0.85, 0.30, 0.30, 0.10)
-	arena.position = Vector2(1700.0, GROUND_Y - 80.0)
-	arena.size = Vector2(360.0, 80.0)
-	arena.z_index = -5
-	add_child(arena)
-
-func _build_levelup_section() -> void:
-	# 푸른 톤의 레벨업 아레나 · 더미 2마리만 들어가도록 폭 줄임 (스킬 구간과 분리)
-	var arena := ColorRect.new()
-	arena.color = Color(0.30, 0.55, 0.85, 0.10)
-	arena.position = Vector2(2200.0, GROUND_Y - 80.0)
-	arena.reset_physics_interpolation()
-	arena.size = Vector2(440.0, 80.0)
-	arena.z_index = -5
-	add_child(arena)
-	# 양쪽 가드레일 (장식)
-	for gx in [2210.0, 2640.0]:
-		var rail := ColorRect.new()
-		rail.color = Color(0.55, 0.62, 0.78, 0.6)
-		rail.position = Vector2(float(gx), GROUND_Y - 60.0)
-		rail.size = Vector2(2.0, 60.0)
-		add_child(rail)
-
-func _build_skill_section() -> void:
-	# 노란-주황 톤 스킬 시험 아레나. 레벨업 직후 등장.
-	var arena := ColorRect.new()
-	arena.color = Color(0.95, 0.65, 0.30, 0.10)
-	arena.position = Vector2(2700.0, GROUND_Y - 80.0)
-	arena.size = Vector2(360.0, 80.0)
-	arena.z_index = -5
-	add_child(arena)
-	for gx in [2710.0, 3060.0]:
-		var rail := ColorRect.new()
-		rail.color = Color(0.95, 0.75, 0.45, 0.6)
-		rail.position = Vector2(float(gx), GROUND_Y - 60.0)
-		rail.size = Vector2(2.0, 60.0)
-		add_child(rail)
-
-func _build_dash_section() -> void:
-	var arena := ColorRect.new()
-	arena.color = Color(0.85, 0.20, 0.25, 0.08)
-	arena.position = Vector2(SPIKE_X_START - 50.0, GROUND_Y - 80.0)
-	arena.size = Vector2(SPIKE_X_END - SPIKE_X_START + 100.0, 80.0)
-	arena.z_index = -5
-	add_child(arena)
-
 func _make_platform(x: float, y: float, w: float) -> void:
 	var body := StaticBody2D.new()
 	body.collision_layer = 1
@@ -268,17 +174,6 @@ func _make_platform(x: float, y: float, w: float) -> void:
 	col.shape = shape
 	col.position = Vector2(x, y)
 	body.add_child(col)
-
-	var visual := ColorRect.new()
-	visual.color = Color(0.16, 0.18, 0.22)
-	visual.position = Vector2(x - w * 0.5, y - 12.0)
-	visual.size = Vector2(w, 24.0)
-	add_child(visual)
-	var top := ColorRect.new()
-	top.color = Color(0.55, 0.62, 0.78, 0.55)
-	top.position = Vector2(x - w * 0.5, y - 12.0)
-	top.size = Vector2(w, 1.0)
-	add_child(top)
 
 # ─── 표지판 / HUD ──────────────────────────────────────────────
 
@@ -299,9 +194,13 @@ func _build_signs() -> void:
 	sign_attack.visible = false
 	sign_dash.visible = false
 
+# 훈련장의 조작 표지. 벽의 관에 매달고, 발판 아래에 있는 것은 그 발판에 매단다.
 func _sign(kb: Array, pad: Array, acts: Array, word: String, at: Vector2) -> KeySign:
-	var s: KeySign = KeySign.of(kb, pad, acts, word, at)
+	return _hang(KeySign.of(kb, pad, acts, word, at), at)
+
+func _hang(s: KeySign, at: Vector2) -> KeySign:
 	add_child(s)
+	s.hang(JUMP_PLATFORM_3.y + 12.0 if absf(at.x - JUMP_PLATFORM_3.x) < 90.0 else Training.PIPE_Y)
 	return s
 
 func _build_hud() -> void:
@@ -448,18 +347,7 @@ func _build_jump_pickup() -> void:
 	shape.radius = 22.0
 	col.shape = shape
 	jump_pickup.add_child(col)
-	# 빛나는 마름모 비주얼
-	var visual := Polygon2D.new()
-	visual.color = Color(0.55, 0.95, 0.75, 0.95)
-	visual.polygon = PackedVector2Array([
-		Vector2(0, -14), Vector2(14, 0), Vector2(0, 14), Vector2(-14, 0),
-	])
-	jump_pickup.add_child(visual)
-	var halo := ColorRect.new()
-	halo.color = Color(0.55, 0.95, 0.75, 0.18)
-	halo.position = Vector2(-26, -26)
-	halo.size = Vector2(52, 52)
-	jump_pickup.add_child(halo)
+	DeviceArt.token(jump_pickup)
 	jump_pickup.body_entered.connect(_on_pickup_taken)
 
 func _on_pickup_taken(body: Node) -> void:
@@ -514,79 +402,7 @@ func _spawn_orb(pos: Vector2) -> void:
 	orb.reset_physics_interpolation()
 
 func _build_spike_zone() -> void:
-	# 가시 · StageTerrain._build_spike와 동일 스타일(미니 플랫폼 베이스 + 모서리 캡 + 그림자 절반).
-	# 지면(GROUND_Y)에 박힌 형태. 체인 X.
-	var w: float = SPIKE_X_END - SPIKE_X_START
-	var x_start: float = SPIKE_X_START
-	var x_end: float = SPIKE_X_END
-	var base_y: float = GROUND_Y - 6.0
-	var base_x: float = x_start - 5.0
-	var base_w: float = w + 10.0
-	var base_top: float = base_y - 3.0
-	var dmg_color: Color = Color(0.85, 0.30, 0.30)
-	# 본체(어두운 금속, 10px)
-	var body := ColorRect.new()
-	body.color = Color(0.14, 0.16, 0.20)
-	body.position = Vector2(base_x, base_top + 2.0)
-	body.size = Vector2(base_w, 10.0)
-	add_child(body)
-	# 상단 위험 띠 2px
-	var top_band := ColorRect.new()
-	top_band.color = dmg_color
-	top_band.position = Vector2(base_x, base_top)
-	top_band.size = Vector2(base_w, 2.0)
-	add_child(top_band)
-	# 하단 그림자 2px
-	var bot := ColorRect.new()
-	bot.color = Color(0.04, 0.05, 0.07, 0.95)
-	bot.position = Vector2(base_x, base_top + 12.0)
-	bot.size = Vector2(base_w, 2.0)
-	add_child(bot)
-	# 외곽선
-	var outline := Line2D.new()
-	outline.points = PackedVector2Array([
-		Vector2(base_x, base_top),
-		Vector2(base_x + base_w, base_top),
-		Vector2(base_x + base_w, base_top + 14.0),
-		Vector2(base_x, base_top + 14.0),
-	])
-	outline.closed = true
-	outline.width = 0.8
-	outline.default_color = Color(0.02, 0.03, 0.04, 0.65)
-	outline.antialiased = true
-	add_child(outline)
-	# 좌우 모서리 위험 캡
-	var cap_l := ColorRect.new()
-	cap_l.color = dmg_color
-	cap_l.position = Vector2(base_x - 2.0, base_top + 3.0)
-	cap_l.size = Vector2(3.0, 5.0)
-	add_child(cap_l)
-	var cap_r := ColorRect.new()
-	cap_r.color = dmg_color
-	cap_r.position = Vector2(base_x + base_w - 1.0, base_top + 3.0)
-	cap_r.size = Vector2(3.0, 5.0)
-	add_child(cap_r)
-	# 가시 · 그림자 + 본체. 베이스 안으로 살짝 묻힘.
-	var spike_color: Color = Color(0.95, 0.30, 0.30)
-	var spike_dark: Color = Color(0.55, 0.16, 0.18)
-	for x in range(int(x_start) + 12, int(x_end), 24):
-		var fx: float = float(x)
-		var shadow := Polygon2D.new()
-		shadow.color = spike_dark
-		shadow.polygon = PackedVector2Array([
-			Vector2(fx, base_top + 1.0),
-			Vector2(fx + 6.0, base_top + 1.0),
-			Vector2(fx + 6.0, base_top - 20.0),
-		])
-		add_child(shadow)
-		var spike := Polygon2D.new()
-		spike.color = spike_color
-		spike.polygon = PackedVector2Array([
-			Vector2(fx, base_top + 1.0),
-			Vector2(fx + 12.0, base_top + 1.0),
-			Vector2(fx + 6.0, base_top - 20.0),
-		])
-		add_child(spike)
+	DeviceArt.spikes(self, Vector2((SPIKE_X_START + SPIKE_X_END) * 0.5, GROUND_Y - 9.0), SPIKE_X_END - SPIKE_X_START, false)
 
 	spike_zone = Area2D.new()
 	spike_zone.collision_layer = 0
@@ -609,11 +425,13 @@ func _build_barrier() -> void:
 	col.shape = shape
 	col.position = Vector2(BARRIER_X, GROUND_Y - 110.0)
 	barrier.add_child(col)
-	barrier_visual = ColorRect.new()
-	barrier_visual.color = Color(0.7, 0.55, 0.95, 0.55)
-	barrier_visual.position = Vector2(BARRIER_X - 10.0, GROUND_Y - 220.0)
-	barrier_visual.size = Vector2(20.0, 220.0)
+	# 빛 차단막. 본편의 관문과 같은 그림이라 붉은 막은 막힌 길임을 여기서 배운다.
+	var top := Vector2(BARRIER_X, GROUND_Y - 220.0)
+	DeviceArt.gate_emitters(self, top, 220.0, 2)
+	barrier_visual = Node2D.new()
+	barrier_visual.position = top
 	add_child(barrier_visual)
+	DeviceArt.gate_field(barrier_visual, 220.0).modulate = DeviceArt.DANGER
 
 func _build_goal() -> void:
 	goal = Area2D.new()
@@ -626,16 +444,7 @@ func _build_goal() -> void:
 	shape.size = Vector2(60.0, 200.0)
 	col.shape = shape
 	goal.add_child(col)
-	var visual := ColorRect.new()
-	visual.color = Color(0.95, 0.85, 0.3, 0.45)
-	visual.position = Vector2(-30.0, -100.0)
-	visual.size = Vector2(60.0, 200.0)
-	goal.add_child(visual)
-	var beam := ColorRect.new()
-	beam.color = Color(0.95, 0.85, 0.3, 0.18)
-	beam.position = Vector2(-90.0, -300.0)
-	beam.size = Vector2(180.0, 600.0)
-	goal.add_child(beam)
+	StageProps.exit_door(goal, 60.0)
 	goal.body_entered.connect(_on_goal_reached)
 
 # ─── 단계 전이 ────────────────────────────────────────────────
@@ -669,7 +478,9 @@ func _advance_to(next: int) -> void:
 				barrier.queue_free()
 				barrier = null
 			if barrier_visual != null:
-				barrier_visual.queue_free()
+				var tw := barrier_visual.create_tween()
+				tw.tween_property(barrier_visual, "modulate", DeviceArt.fade(0.0), 0.5)
+				tw.tween_callback(barrier_visual.queue_free)
 				barrier_visual = null
 	_refresh_hud()
 
@@ -746,11 +557,10 @@ func _build_skill_sign() -> void:
 			pad_keys = ["Y"]
 		# 폭발물(key=="skill")은 꾹 눌러 던지는 투척이라 라벨로 홀드를 명시. 그 외 액티브는 "스킬 사용".
 		var skill_label: String = "꾹 눌러 던지기" if key_action == "skill" else "스킬 사용"
-		sign_skill = KeySign.of(kb_keys, pad_keys, [key_action if TouchControls.LOOK.has(key_action) else "skill"], skill_label, pos)
+		sign_skill = _sign(kb_keys, pad_keys, [key_action if TouchControls.LOOK.has(key_action) else "skill"], skill_label, pos)
 	else:
 		var sname: String = str(skill.get("name", "패시브"))
-		sign_skill = KeySign.words("%s 자동 적용, 처리하면 진행" % sname, pos)
-	add_child(sign_skill)
+		sign_skill = _hang(KeySign.words("%s 자동 적용, 처리하면 진행" % sname, pos), pos)
 
 func _spawn_skill_dummies() -> void:
 	for pos in [SKILL_DUMMY_A, SKILL_DUMMY_B]:
@@ -801,8 +611,8 @@ func _update_levelup_sign(picked_id: String) -> void:
 		how = "자동 적용, 키 입력 불필요"
 	if sign_levelup != null and is_instance_valid(sign_levelup):
 		sign_levelup.queue_free()
-	sign_levelup = KeySign.words("%s 획득\n%s" % [sname, how], Vector2(2420.0, GROUND_Y - 280.0))
-	add_child(sign_levelup)
+	var at := Vector2(2420.0, GROUND_Y - 280.0)
+	sign_levelup = _hang(KeySign.words("%s 획득\n%s" % [sname, how], at), at)
 
 func _label_for_action(action: String) -> String:
 	return GameState.action_label(action)

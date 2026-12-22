@@ -16,7 +16,7 @@ var arcturus_lever: LeverInteractable = null
 var arcturus_plate: PressurePlate = null
 # 잠긴 문 시각 · 레버를 당기면 ACCESS DENIED(빨강) → GRANTED(초록)로 전환(사용자 지적).
 var arcturus_door_label: Label = null
-var arcturus_lock_led: ColorRect = null
+var arcturus_lock_led: Node2D = null
 var arcturus_lock_pulse: Tween = null
 
 func _build_locked_door() -> void:
@@ -27,45 +27,22 @@ func _build_locked_door() -> void:
 	# 이스터에그 좌표는 MapData에서 (없으면 폴백 STAGE_LENGTH*0.55)
 	var egg: Dictionary = host._map_data.get("easter_egg", {})
 	var x: float = float(egg.get("trigger_x", host.STAGE_LENGTH * 0.55))
-	# 외곽 프레임 · 더 큼
-	var frame := ColorRect.new()
-	frame.color = Color(0.18, 0.18, 0.22)
-	frame.position = Vector2(x - 26.0, host.GROUND_Y - 150.0)
-	frame.size = Vector2(52.0, 150.0)
-	frame.z_index = 0
-	host.add_child(frame)
-	# 안쪽 어두운 면
-	var inner := ColorRect.new()
-	inner.color = Color(0.05, 0.06, 0.08)
-	inner.position = Vector2(x - 22.0, host.GROUND_Y - 145.0)
-	inner.size = Vector2(44.0, 140.0)
-	inner.z_index = 1
-	host.add_child(inner)
-	# 잠금 표시 · 빨간 LED, 더 크고 펄스 (잠금 해제 시 초록으로 전환 · 멤버 보관)
-	arcturus_lock_led = ColorRect.new()
-	arcturus_lock_led.color = Color(0.95, 0.30, 0.30, 0.95)
-	arcturus_lock_led.position = Vector2(x - 5.0, host.GROUND_Y - 80.0)
-	arcturus_lock_led.size = Vector2(10.0, 10.0)
-	arcturus_lock_led.z_index = 3
-	host.add_child(arcturus_lock_led)
+	# 도면에 없는 문. 잠금등은 빨강에서 초록으로, 글자판은 DENIED 에서 GRANTED 로 바뀐다(_unlock_door_visual).
+	var foot := Vector2(x, host.GROUND_Y)
+	DeviceArt.sealed_door(host, foot, 0)
+	arcturus_lock_led = DeviceArt.lamp(host, foot + Vector2(17.0, -66.0), 8.0, 8.0, DeviceArt.DANGER, 3, 40.0)
 	arcturus_lock_pulse = arcturus_lock_led.create_tween()
 	arcturus_lock_pulse.set_loops()
-	arcturus_lock_pulse.tween_property(arcturus_lock_led, "modulate:a", 0.30, 0.7)
-	arcturus_lock_pulse.tween_property(arcturus_lock_led, "modulate:a", 1.0, 0.7)
-	# 잠금 주변 어두운 후광 (문이 거기 "있다"는 인지)
-	var halo := ColorRect.new()
-	halo.color = Color(0.95, 0.30, 0.30, 0.07)
-	halo.position = Vector2(x - 80.0, host.GROUND_Y - 200.0)
-	halo.size = Vector2(160.0, 230.0)
-	halo.z_index = -2
-	host.add_child(halo)
-	# "ACCESS DENIED" 작은 라벨 (잠금 해제 시 "ACCESS GRANTED" 초록으로 전환 · 멤버 보관)
-	arcturus_door_label = UiKit.ground(UiKit.label("ACCESS DENIED", UiKit.NOTE, Color(1.0, 0.60, 0.58), 1), 5, 0.85)
-	arcturus_door_label.position = Vector2(x - 90.0, host.GROUND_Y - 66.0)
-	arcturus_door_label.size = Vector2(180.0, 18.0)
+	arcturus_lock_pulse.tween_property(arcturus_lock_led, "modulate", DeviceArt.lit(DeviceArt.DANGER, 0.35), 0.9)
+	arcturus_lock_pulse.tween_property(arcturus_lock_led, "modulate", DeviceArt.DANGER, 0.9)
+	arcturus_door_label = UiKit.label("ACCESS DENIED", UiKit.NOTE, Color(1.0, 0.60, 0.56))
 	arcturus_door_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	arcturus_door_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	arcturus_door_label.z_index = 3
 	host.add_child(arcturus_door_label)
+	# 크기는 트리에 붙인 뒤에 정한다. 붙기 전에는 기본 글자 크기로 폭을 재서 칸보다 넓어지고 글이 밀린다.
+	arcturus_door_label.position = foot + Vector2(-68.0, -166.0)
+	arcturus_door_label.size = Vector2(136.0, 18.0)
 
 	# 첫 접근 VEIL 라인 트리거 영역 · 문 앞에 한 번 다가가면 한 줄 발화.
 	var approach := Area2D.new()
@@ -122,8 +99,7 @@ func _unlock_door_visual() -> void:
 	if arcturus_lock_pulse != null and arcturus_lock_pulse.is_valid():
 		arcturus_lock_pulse.kill()
 	if arcturus_lock_led != null and is_instance_valid(arcturus_lock_led):
-		arcturus_lock_led.modulate.a = 1.0
-		arcturus_lock_led.color = Color(0.45, 0.92, 0.55, 0.95)
+		DeviceArt.set_lamp(arcturus_lock_led, DeviceArt.GO)
 	if arcturus_door_label != null and is_instance_valid(arcturus_door_label):
 		arcturus_door_label.text = "ACCESS GRANTED"
 		arcturus_door_label.add_theme_color_override("font_color", Color(0.55, 0.95, 0.6, 0.95))
@@ -173,37 +149,7 @@ func _spawn_closed_hatch(pos: Vector2, size: Vector2, hint_color: Color) -> Node
 	var root := Node2D.new()
 	root.global_position = pos
 	host.add_child(root)
-	# 패널 본체 · 짙은 금속색
-	var panel := ColorRect.new()
-	panel.color = Color(0.18, 0.20, 0.24)
-	panel.position = -size * 0.5
-	panel.size = size
-	root.add_child(panel)
-	# 격자 라인 (잠긴 분위기)
-	var grid := ColorRect.new()
-	grid.color = Color(0.08, 0.09, 0.11, 0.85)
-	grid.position = Vector2(-size.x * 0.5, -1.5)
-	grid.size = Vector2(size.x, 3.0)
-	root.add_child(grid)
-	# 외곽선
-	var outline := Line2D.new()
-	outline.points = PackedVector2Array([
-		-size * 0.5,
-		Vector2(size.x * 0.5, -size.y * 0.5),
-		size * 0.5,
-		Vector2(-size.x * 0.5, size.y * 0.5),
-	])
-	outline.closed = true
-	outline.width = 1.2
-	outline.default_color = Color(hint_color.r, hint_color.g, hint_color.b, 0.55)
-	outline.antialiased = true
-	root.add_child(outline)
-	# 잠금 표시 · 작은 자물쇠 형태(사각형 위 호)
-	var lock := ColorRect.new()
-	lock.color = Color(hint_color.r, hint_color.g, hint_color.b, 0.75)
-	lock.position = Vector2(-3.0, -3.0)
-	lock.size = Vector2(6.0, 6.0)
-	root.add_child(lock)
+	DeviceArt.hatch(root, size, hint_color)
 	root.set_meta("opened", false)
 	# 비밀 칸(해치)도 정찰 POI · 정찰 보상 활성 시 VeilSight가 위치를 짚는다.
 	root.add_to_group("recon_poi")
@@ -217,7 +163,7 @@ func _open_hatch(hatch: Node2D) -> void:
 	SfxPlayer.play("hatch_open")
 	var tw := hatch.create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(hatch, "modulate:a", 0.0, 0.45)
+	tw.tween_property(hatch, "modulate", DeviceArt.fade(0.0), 0.45)
 	tw.tween_property(hatch, "scale", Vector2(0.85, 0.20), 0.45)
 	tw.chain().tween_callback(hatch.queue_free)
 
@@ -235,20 +181,10 @@ func _spawn_drop_platform(start_pos: Vector2, end_pos: Vector2, w: float) -> Nod
 	col.shape = shape
 	col.position = start_pos
 	body.add_child(col)
-	# 시각 · 일반 플랫폼보다 얇고 청록색 강조 (작동된 것 표시)
+	# 얇은 철망 발판에 하늘색 테두리. 레버로 부른 발판임을 색으로 알린다.
 	var visual := Node2D.new()
 	body.add_child(visual)
-	var px: float = -w * 0.5
-	var panel := ColorRect.new()
-	panel.color = Color(0.16, 0.20, 0.26)
-	panel.position = Vector2(px, -8.0)
-	panel.size = Vector2(w, 16.0)
-	visual.add_child(panel)
-	var top := ColorRect.new()
-	top.color = Color(0.55, 0.85, 0.95, 0.85)
-	top.position = Vector2(px + 2.0, -9.0)
-	top.size = Vector2(w - 4.0, 1.6)
-	visual.add_child(top)
+	DeviceArt.drop_deck(visual, w)
 	visual.position = start_pos
 	# 시작은 invisible + 콜리전 비활성 · 풀리기 전에 플레이어가 보이지 않는 발판에 부딪히지 않게
 	body.modulate.a = 0.0

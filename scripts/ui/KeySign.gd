@@ -18,6 +18,8 @@ var _caps: Control = null
 var _mid: Vector2 = Vector2.ZERO
 var _items: Array = []    # [{kind, text, w}]
 var _key_box: StyleBoxFlat = null
+var _from: float = INF    # 판을 매단 자리의 높이. INF 면 매달지 않고 어두운 판만 깐다
+var _board: Node2D = null
 
 static func of(kb_keys: Array, pad_keys: Array, touch_acts: Array, word: String, at: Vector2) -> KeySign:
 	var s := KeySign.new()
@@ -55,8 +57,26 @@ func _ready() -> void:
 	resized.connect(_seat)
 	_seat()
 
+# 벽의 관이나 발판(높이 from_y)에 판을 매달고 그 위에 적는다. 판은 훈련장의 다른 장치와 같은 그림이다.
+func hang(from_y: float) -> void:
+	_from = from_y
+	var bare := StyleBoxEmpty.new()
+	bare.content_margin_left = 20.0
+	bare.content_margin_right = 20.0
+	bare.content_margin_top = 14.0
+	bare.content_margin_bottom = 12.0
+	add_theme_stylebox_override("panel", bare)
+	reset_size()
+	_seat()
+
 func _seat() -> void:
 	position = _mid - size * 0.5
+	if _from == INF or not is_inside_tree():
+		return
+	if _board != null and is_instance_valid(_board):
+		_board.queue_free()
+	_board = DeviceArt.sign_board(self, size * 0.5, size, maxf(0.0, position.y - _from))
+	_board.show_behind_parent = true
 
 func move_to(mid: Vector2) -> void:
 	_mid = mid

@@ -10,14 +10,17 @@ signal pulled(lever_id: String)
 
 @export var lever_id: String = ""
 @export var one_shot: bool = true
-@export var hint_color: Color = Color(0.55, 0.85, 0.95)  # ARCTURUS 청색 · 기본 hint
+@export var hint_color: Color = Color(0.55, 0.85, 0.95):  # ARCTURUS 청색 · 기본 hint. 만든 뒤에 바꿔도 손잡이 색에 반영된다
+	set(v):
+		hint_color = v
+		if not active:
+			DeviceArt.set_lamp(_knob, v)
 
 var active: bool = false
 var locked: bool = false  # one_shot 후 다시 못 당기게
 
-var _base: ColorRect
-var _handle: ColorRect
-var _glow: ColorRect
+var _handle: Node2D
+var _knob: Node2D
 var _prompt: Label  # 근접 시 "공격으로 당기기" 안내 (피드백: 레버를 못 알아봄)
 
 func _ready() -> void:
@@ -42,32 +45,13 @@ func _ready() -> void:
 	_build_visual()
 
 func _build_visual() -> void:
-	# 베이스(고정 받침)
-	_base = ColorRect.new()
-	_base.color = Color(0.35, 0.35, 0.40)
-	_base.position = Vector2(-10.0, 8.0)
-	_base.size = Vector2(20.0, 14.0)
-	_base.z_index = -1
-	add_child(_base)
-	# 손잡이 · idle은 위로 기울어짐, active는 아래로
-	_handle = ColorRect.new()
-	_handle.color = Color(0.75, 0.75, 0.78)
-	_handle.position = Vector2(-3.0, -28.0)
-	_handle.size = Vector2(6.0, 36.0)
-	_handle.pivot_offset = Vector2(3.0, 36.0)
-	_handle.rotation = deg_to_rad(-22.0)
-	add_child(_handle)
-	# hint 빛 · 처음 발견을 돕는 작은 점멸
-	_glow = ColorRect.new()
-	_glow.color = Color(hint_color.r, hint_color.g, hint_color.b, 0.55)
-	_glow.position = Vector2(-14.0, -36.0)
-	_glow.size = Vector2(28.0, 6.0)
-	_glow.z_index = -2
-	add_child(_glow)
-	var tw := _glow.create_tween()
-	tw.set_loops()
-	tw.tween_property(_glow, "modulate:a", 0.25, 0.9)
-	tw.tween_property(_glow, "modulate:a", 1.0, 0.9)
+	# 스위치 함과 손잡이. 손잡이 끝의 공이 천천히 밝아졌다 어두워지며 만질 수 있음을 알린다.
+	DeviceArt.lever_base(self, -1)
+	var parts: Array[Node2D] = DeviceArt.lever_handle(self)
+	_handle = parts[0]
+	_knob = parts[1]
+	_handle.rotation = deg_to_rad(-26.0)
+	DeviceArt.set_lamp(_knob, hint_color)
 	# 근접 안내 프롬프트(평소 숨김) · 레버가 상호작용 대상임을 글자로 명시(피드백: "정체불명 상자").
 	_prompt = UiKit.ground(UiKit.label("공격으로 당기기", UiKit.NOTE, Color(0.88, 0.96, 1.0), 1), 6, 0.86)
 	_prompt.modulate.a = 0.0
@@ -112,13 +96,9 @@ func try_pull() -> bool:
 	return true
 
 func _animate_pull() -> void:
-	# 손잡이 회전 + 색 변화
+	# 손잡이가 넘어가고 공이 초록으로 바뀐다. 안내 글은 할 일이 끝났으니 사라진다.
 	var tw := create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(_handle, "rotation", deg_to_rad(28.0), 0.18)
-	tw.tween_property(_handle, "color", Color(0.95, 0.55, 0.35), 0.18)
-	# hint 빛·프롬프트 사라짐 · 더 이상 안내할 필요 없음
-	if is_instance_valid(_glow):
-		var tw2 := _glow.create_tween()
-		tw2.tween_property(_glow, "modulate:a", 0.0, 0.30)
+	tw.tween_property(_handle, "rotation", deg_to_rad(38.0), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_knob, "modulate", DeviceArt.GO, 0.18)
 	_show_prompt(false)

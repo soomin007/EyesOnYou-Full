@@ -71,19 +71,10 @@ func _build_challenge_gate() -> void:
 	host.add_child(challenge_curtain)
 	var curtain_x: float = gate_x + gate_w * 0.5  # 문 우측 경계부터 시작
 	var curtain_w: float = host.STAGE_LENGTH - curtain_x + 200.0  # 끝 벽 너머까지 여유
-	# 본체 · 짙은 보라-검정. 위협적 톤.
-	var c_body := ColorRect.new()
-	c_body.color = Color(0.04, 0.03, 0.06, 1.0)
-	c_body.position = Vector2(curtain_x, -200.0)
-	c_body.size = Vector2(curtain_w, 1200.0)
-	challenge_curtain.add_child(c_body)
-	# 좌측 진한 비네트 · 문 쪽으로 더 어둡게.
-	var fade_l := ColorRect.new()
-	fade_l.color = Color(0, 0, 0, 0.65)
-	fade_l.position = Vector2(curtain_x, -200.0)
-	fade_l.size = Vector2(80.0, 1200.0)
-	challenge_curtain.add_child(fade_l)
-	# 차폐막 위의 이름. 자막(화면 위쪽)과 겹치지 않게 눈높이 아래에 둔다.
+	# 창 하나 없는 콘크리트 벽. 안에 무엇이 있는지 짐작할 것이 없다.
+	var wall: Node2D = DeviceArt.quarantine_wall(challenge_curtain, curtain_w, 1200.0, host.GROUND_Y + 200.0)
+	wall.position = Vector2(curtain_x, -200.0)
+	# 벽에 적힌 이름. 자막(화면 위쪽)과 겹치지 않게 눈높이 아래에 둔다.
 	var name_box := CenterContainer.new()
 	name_box.position = Vector2(curtain_x + 150.0, host.GROUND_Y - 260.0)
 	name_box.size = Vector2(620.0, 120.0)
@@ -94,46 +85,21 @@ func _build_challenge_gate() -> void:
 	for l in [UiKit.label("DARK ZONE", UiKit.DISPLAY, Color(0.86, 0.36, 0.36), 2), UiKit.label("분류 미상", UiKit.HEAD, Color(0.86, 0.50, 0.50))]:
 		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		name_col.add_child(l)
-	# 시각 · Node2D wrapper에 패널 + 사선 줄무늬 + 경고 라벨.
+	# 문. 강판에 붉은 사선 띠, 그 옆에 경고판.
 	challenge_gate_visual = Node2D.new()
 	# 게이트는 차폐막 위에 그려져야 함 (커튼 z=9, 게이트 z>=10).
 	host.add_child(challenge_gate_visual)
-	var panel := ColorRect.new()
-	panel.color = Color(0.10, 0.05, 0.06, 0.95)
-	panel.position = Vector2(gate_x - gate_w * 0.5, 0.0)
-	panel.size = Vector2(gate_w, gate_h)
-	panel.z_index = 10
-	challenge_gate_visual.add_child(panel)
-	# 사선 줄무늬 (폴리스 라인) · 빨강/노랑 사선 줄 4개
-	for i in 5:
-		var stripe := Polygon2D.new()
-		stripe.color = Color(0.95, 0.78, 0.30) if i % 2 == 0 else Color(0.85, 0.30, 0.30)
-		var y0: float = 80.0 + float(i) * 130.0
-		stripe.polygon = PackedVector2Array([
-			Vector2(gate_x - gate_w * 0.5, y0),
-			Vector2(gate_x + gate_w * 0.5, y0 + 30.0),
-			Vector2(gate_x + gate_w * 0.5, y0 + 50.0),
-			Vector2(gate_x - gate_w * 0.5, y0 + 20.0),
-		])
-		stripe.z_index = 11
-		challenge_gate_visual.add_child(stripe)
-	# 문에 단 표지. 문보다 넓어 바탕 판을 함께 단다.
-	var sign_box := CenterContainer.new()
-	sign_box.position = Vector2(gate_x - 200.0, host.GROUND_Y - 190.0)
-	sign_box.size = Vector2(400.0, 60.0)
-	sign_box.z_index = 12
-	sign_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	challenge_gate_visual.add_child(sign_box)
-	var sign_plate := PanelContainer.new()
-	var sign_style: StyleBoxFlat = UiKit.shade(12.0, 6.0, 1.0)
-	sign_style.border_color = Color(0.85, 0.34, 0.34)
-	sign_style.set_border_width_all(1)
-	sign_plate.add_theme_stylebox_override("panel", sign_style)
-	sign_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sign_box.add_child(sign_plate)
-	var warn: Label = UiKit.label("출입 통제\nDARK ZONE", UiKit.NOTE, Color(1.0, 0.66, 0.62), 1)
+	var door: Node2D = DeviceArt.quarantine_door(challenge_gate_visual, gate_w, host.GROUND_Y)
+	door.position = Vector2(gate_x - gate_w * 0.5, 0.0)
+	# 경고판의 글자. 판은 문 왼쪽 벽에 그려져 있다.
+	var warn: Label = UiKit.label("출입 통제", UiKit.BODY, Color(1.0, 0.93, 0.90), 1)
 	warn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sign_plate.add_child(warn)
+	warn.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	warn.z_index = 12
+	challenge_gate_visual.add_child(warn)
+	# 크기는 트리에 붙인 뒤에 정한다. 붙기 전에는 기본 글자 크기로 폭을 재서 가운데가 밀린다.
+	warn.position = Vector2(gate_x - gate_w * 0.5 - 131.0, host.GROUND_Y - 252.0)
+	warn.size = Vector2(104.0, 48.0)
 	# 충돌 · StaticBody. 발판 step 후 disabled.
 	challenge_gate_door = StaticBody2D.new()
 	challenge_gate_door.collision_layer = 1
@@ -170,13 +136,13 @@ func _start_challenge_run() -> void:
 	# 1) 문 + 차폐막 fade out + 충돌 disable.
 	if challenge_gate_visual != null and is_instance_valid(challenge_gate_visual):
 		var tw_v := challenge_gate_visual.create_tween()
-		tw_v.tween_property(challenge_gate_visual, "modulate:a", 0.0, 0.5)
+		tw_v.tween_property(challenge_gate_visual, "modulate", DeviceArt.fade(0.0), 0.5)
 		tw_v.tween_callback(challenge_gate_visual.queue_free)
 	if challenge_curtain != null and is_instance_valid(challenge_curtain):
 		# 차폐막은 살짝 더 천천히 · 안이 점차 드러나는 톤. 사이렌 플래시 끝나갈 때 즈음 모두 보임.
 		var tw_c := challenge_curtain.create_tween()
 		tw_c.tween_interval(0.2)
-		tw_c.tween_property(challenge_curtain, "modulate:a", 0.0, 0.9)
+		tw_c.tween_property(challenge_curtain, "modulate", DeviceArt.fade(0.0), 0.9)
 		tw_c.tween_callback(challenge_curtain.queue_free)
 	if challenge_gate_door != null and is_instance_valid(challenge_gate_door):
 		for c in challenge_gate_door.get_children():
