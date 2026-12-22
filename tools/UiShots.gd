@@ -14,7 +14,7 @@ const JOBS: Array = [
 	"title", "title_continue", "title_mode", "title_mode_story", "title_tutor", "title_tutor_story", "title_confirm", "title_patch",
 	"routemap_first", "routemap", "routemap_s2", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
 	"routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3", "briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all",
-	"skilltree", "skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "death", "death_over", "death_boss", "death_many", "death_story", "ending", "ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo", "ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice", "credits", "credits_late", "credits_menu", "credits_log", "credits_over", "reentry", "reentry_last", "reentry_few", "disposal", "disposal_destroy", "disposal_conceal", "disposal_leave", "tutorial", "core_tunnel",
+	"skilltree", "skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "death", "death_over", "death_boss", "death_many", "death_story", "ending", "ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo", "ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice", "credits", "credits_late", "credits_menu", "credits_log", "credits_over", "reentry", "reentry_last", "reentry_few", "disposal", "disposal_destroy", "disposal_conceal", "disposal_leave", "archive", "archive_log", "tutorial", "core_tunnel",
 	"core_tunnel_deep", "bestiary", "lock_cutscene", "pause", "clear_banner", "combat", "explosion",
 	"hud_skills", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival",
 ]
@@ -545,6 +545,19 @@ func _job(id: String) -> void:
 			await _frames(60)
 			await _save(id)
 			await _clean(dc)
+		"archive", "archive_log":
+			var room: Node = _stage("route_hidden", 6)
+			await _frames(30)
+			var ar: ArchiveOverlay = room.get_node("ArchiveOverlay") as ArchiveOverlay
+			ar.play(room.call("_veil1_lines") if id == "archive" else room.call("_alt_veil2_final_log"))
+			Engine.time_scale = 12.0
+			while ar.line_idx < (4 if id == "archive" else 5) or ar.revealed < 15:
+				await _frames(1)
+			Engine.time_scale = 1.0
+			ar.set_process(false)
+			await _frames(2)
+			await _save(id)
+			await _clean(room)
 		"tutorial":
 			_fresh(0)
 			var n := _scene("res://scenes/tutorial.tscn")

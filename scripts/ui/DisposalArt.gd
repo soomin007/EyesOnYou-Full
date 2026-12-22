@@ -218,7 +218,7 @@ func _pocket(sheet: Node2D) -> void:
 	p.glow(Vector2(330.0, 150.0), 460.0, 280.0, Color(cool.r, cool.g, cool.b, 0.20), 1.7)
 	p.end_light()
 	# 가슴과 어깨. 왼쪽 위에서 든 찬 빛이 윤곽만 긋는다.
-	var body: Array = [[640, 92], [566, 104], [520, 128], [420, 158], [336, 204], [300, 286], [286, 420], [282, 560], [998, 560], [994, 420], [980, 286], [944, 204], [860, 158], [760, 128], [714, 104]]
+	var body: Array = [[640, 92], [566, 104], [520, 128], [420, 158], [336, 204], [300, 286], [284, 420], [282, 640], [280, 980], [1000, 980], [998, 640], [996, 420], [980, 286], [944, 204], [860, 158], [760, 128], [714, 104]]
 	for pass_k in 2:
 		var o: Vector2 = Vector2(-3.4, -3.0) if pass_k == 0 else Vector2.ZERO
 		var pts: PackedVector2Array = PackedVector2Array()
@@ -231,8 +231,7 @@ func _pocket(sheet: Node2D) -> void:
 	# 겨드랑이 그늘과 깃
 	for s in [-1.0, 1.0]:
 		var seam: PackedVector2Array = PackedVector2Array([Vector2(640.0 + s * 236.0, 214.0), Vector2(640.0 + s * 252.0, 270.0), Vector2(640.0 + s * 258.0, 350.0), Vector2(640.0 + s * 252.0, 560.0)])
-		p.path(UiInk.curve(seam, false), 9.0, Color(0.012, 0.015, 0.022, 0.55))
-		p.path(UiInk.curve(seam, false), 3.0, Color(0.010, 0.013, 0.019))
+		UiInk.stroke(p, UiInk.curve(seam, false), 8.0, Color(0.012, 0.015, 0.022, 0.75), 1.0, 2.0)
 		p.poly_v(PackedVector2Array([Vector2(640.0 + s * 12.0, 118.0), Vector2(640.0 + s * 78.0, 104.0), Vector2(640.0 + s * 96.0, 142.0), Vector2(640.0 + s * 16.0, 206.0)]), 104.0, Color(0.096, 0.108, 0.130), 206.0, Color(0.050, 0.058, 0.073), 1.0)
 		# 멜빵
 		p.poly_v(PackedVector2Array([Vector2(640.0 + s * 168.0, 142.0), Vector2(640.0 + s * 212.0, 160.0), Vector2(640.0 + s * 196.0, 470.0), Vector2(640.0 + s * 152.0, 470.0)]), 142.0, Color(0.112, 0.124, 0.146), 470.0, Color(0.044, 0.050, 0.063), 1.0)

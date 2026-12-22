@@ -1,7 +1,8 @@
 class_name ArchiveOverlay
 extends Node
 
-# ??? 맵 단말기 자막 · 화면 하단 중앙에 발화자 태그 + 텍스트 한 줄씩 타자기 출력.
+# ??? 맵 단말기 자막, 화면 하단 중앙에 발화자와 말이 한 줄씩 타자기로 찍힌다.
+# 단말기에 남은 기록이라 지나간 두 줄이 위에 흐리게 남고, 새 줄이 그 아래에서 찍힌다.
 # Stage._build_hidden_archive에서 단말기 트리거 시 play() 호출.
 #
 # lines: Array of {speaker: "VEIL-1"/"VEIL-2"/"VEIL", text: String, delay: float}
@@ -9,15 +10,18 @@ extends Node
 
 signal finished
 
-# 텍스트 속도 · 사용자: "좀 늦춰줘". 기존 0.045 → 0.08로 한 박자 느리게.
+# 텍스트 속도, 사용자: "좀 늦춰줘". 기존 0.045 → 0.08로 한 박자 느리게.
 const TYPE_INTERVAL: float = 0.08
-# 시작 전 정지 · 사용자: "시작하기 전에 1초 정도 딜레이".
+# 시작 전 정지, 사용자: "시작하기 전에 1초 정도 딜레이".
 const START_DELAY: float = 1.0
 
 var layer: CanvasLayer
 var panel: PanelContainer
-var speaker_label: Label
-var text_label: Label
+
+const ROWS: int = 3
+var _rows: Array = []        # 위에서 아래로 [발화자 라벨, 말 라벨]
+var _log: Array = []         # 지금까지 찍힌 줄
+var _live: Label = null      # 지금 찍히는 줄
 
 var queued_lines: Array = []
 var line_idx: int = 0
@@ -33,36 +37,37 @@ func _ready() -> void:
 	layer.layer = 25
 	add_child(layer)
 
-	panel = PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.04, 0.05, 0.07, 0.92)
-	style.border_color = Color(0.55, 0.62, 0.78, 0.45)
-	style.set_border_width_all(1)
-	style.content_margin_left = 28
-	style.content_margin_right = 28
-	style.content_margin_top = 18
-	style.content_margin_bottom = 18
-	panel.add_theme_stylebox_override("panel", style)
-	panel.position = Vector2(120, 540)
-	panel.size = Vector2(1040, 140)
+	panel = UiKit.panel(28.0, 18.0, 0.94)
 	panel.visible = false
 	layer.add_child(panel)
-
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
+	var v: VBoxContainer = UiKit.column(UiKit.S1)
 	panel.add_child(v)
+	for k in ROWS:
+		var row: HBoxContainer = UiKit.row(UiKit.S4)
+		var who: Label = UiKit.label(" ", UiKit.BODY, UiKit.SOFT, 1)
+		who.custom_minimum_size.x = 116.0
+		who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(who)
+		var said: Label = UiKit.label(" ", UiKit.HEAD, UiKit.TEXT)
+		said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		said.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(said)
+		v.add_child(row)
+		_rows.append([who, said])
+	_place()
+	get_viewport().size_changed.connect(_place)
+	panel.minimum_size_changed.connect(_place)
 
-	speaker_label = Label.new()
-	speaker_label.add_theme_font_size_override("font_size", 14)
-	speaker_label.add_theme_color_override("font_color", Color(0.55, 0.85, 0.95))
-	v.add_child(speaker_label)
-
-	text_label = Label.new()
-	text_label.add_theme_font_size_override("font_size", 18)
-	text_label.add_theme_color_override("font_color", Color(0.92, 0.92, 0.92))
-	text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text_label.custom_minimum_size = Vector2(980, 0)
-	v.add_child(text_label)
+# 화면 아래 가운데. 폰에서는 아래쪽이 조작 단추 자리라 위쪽 빈 하늘로 올린다.
+func _place() -> void:
+	var view: Vector2 = panel.get_viewport_rect().size
+	var w: float = minf(960.0, view.x - 320.0)
+	panel.size = Vector2(w, 0.0)
+	var y: float = view.y - panel.get_combined_minimum_size().y - 40.0
+	if OrientationGuard.is_touch_device():
+		y = view.y * 0.24
+	panel.position = Vector2((view.x - w) * 0.5, y)
 
 func play(lines: Array) -> void:
 	queued_lines = lines
@@ -70,10 +75,11 @@ func play(lines: Array) -> void:
 	line_idx = -1
 	_finalizing = false
 	panel.visible = true
-	panel.modulate.a = 1.0
-	# 시작 전 한 박자 · 텍스트가 갑자기 떠오르는 느낌 줄이고 패널이 인지된 뒤 전개.
-	speaker_label.text = ""
-	text_label.text = ""
+	panel.modulate.a = 0.0
+	panel.create_tween().tween_property(panel, "modulate:a", 1.0, 0.35)
+	# 시작 전 한 박자, 텍스트가 갑자기 떠오르는 느낌 줄이고 패널이 인지된 뒤 전개.
+	_log.clear()
+	_refresh()
 	typing = false
 	pause_remaining = START_DELAY
 	t = 0.0
@@ -89,20 +95,44 @@ func _start_line() -> void:
 	t = 0.0
 	typing = true
 	pause_remaining = 0.0
-	speaker_label.text = str(line.get("speaker", ""))
-	_color_for_speaker(str(line.get("speaker", "")))
-	text_label.text = ""
+	_log.append([str(line.get("speaker", "")), current_full])
+	_refresh()
+	if _live != null:
+		_live.visible_characters = 0
 
-func _color_for_speaker(sp: String) -> void:
+# 끝의 세 줄을 다시 앉힌다. 같은 이가 이어 말하면 이름은 한 번만 적는다.
+func _refresh() -> void:
+	var from: int = maxi(0, _log.size() - ROWS)
+	var above: String = ""
+	_live = null
+	for k in ROWS:
+		var who: Label = _rows[k][0]
+		var said: Label = _rows[k][1]
+		said.visible_characters = -1
+		if from + k >= _log.size():
+			who.text = " "
+			said.text = " "
+			continue
+		var sp: String = str(_log[from + k][0])
+		var newest: bool = from + k == _log.size() - 1
+		who.text = sp if sp != above else " "
+		above = sp
+		var col: Color = _speaker_color(sp)
+		who.add_theme_color_override("font_color", col if newest else col.lerp(UiKit.PLATE, 0.25))
+		said.text = TextUtil.keep_all(str(_log[from + k][1]))
+		said.add_theme_color_override("font_color", UiKit.TEXT if newest else UiKit.SOFT)
+		if newest:
+			_live = said
+
+func _speaker_color(sp: String) -> Color:
 	match sp:
 		"VEIL-1":
-			speaker_label.add_theme_color_override("font_color", Color(0.95, 0.55, 0.55))
+			return Color(0.95, 0.55, 0.55)
 		"VEIL-2":
-			speaker_label.add_theme_color_override("font_color", Color(0.85, 0.78, 0.45))
+			return Color(0.85, 0.78, 0.45)
 		"VEIL":
-			speaker_label.add_theme_color_override("font_color", Color(0.55, 0.85, 0.95))
-		_:
-			speaker_label.add_theme_color_override("font_color", Color(0.78, 0.78, 0.78))
+			return UiKit.VEIL
+	return UiKit.SOFT
 
 func _process(delta: float) -> void:
 	if line_idx >= queued_lines.size():
@@ -116,7 +146,8 @@ func _process(delta: float) -> void:
 				revealed = current_full.length()
 				typing = false
 				pause_remaining = float(queued_lines[line_idx].get("delay", 1.6))
-			text_label.text = current_full.substr(0, revealed)
+			if _live != null:
+				_live.visible_characters = TextUtil.keep_all(current_full.substr(0, revealed)).length() if typing else -1
 		return
 	# 줄 사이 침묵
 	pause_remaining -= delta
