@@ -18,12 +18,13 @@ var archive: StageHiddenArchive = StageHiddenArchive.new(self)   # ??? 방(격�
 var stage_clear: StageClear = StageClear.new(self)               # 골, 클리어 연출, 다음 장면으로
 var rival_marks: StageRivalMarks = StageRivalMarks.new(self)     # 라이벌의 흔적(체력 칸 잠금, 화면 글리치, 막4와 막5의 색조)
 var veil_beats: StageVeilBeats = StageVeilBeats.new(self)        # 맵을 지나며 나오는 VEIL 의 말과 시야 붕괴
+var death: StageDeath = StageDeath.new(self)                     # 사망 한 박자와 사망 화면
 
 func _init() -> void:
 	# 모듈은 맨 앞의 자식이 된다. 자식은 뒤에서부터 지워지므로, 다른 노드가 사라지며 모듈을 부르는 동안에도 모듈이 살아 있다.
 	for module: StageModule in [
 		terrain, gimmicks, hud, subtitles, waves, mid_gate, challenge,
-		secrets, rewards, archive, stage_clear, rival_marks, veil_beats,
+		secrets, rewards, archive, stage_clear, rival_marks, veil_beats, death,
 	]:
 		add_child(module)
 
@@ -241,7 +242,7 @@ func _build_player() -> void:
 	add_child(player)
 	player.global_position = PLAYER_START
 	player.reset_physics_interpolation()
-	player.died.connect(_on_player_died)
+	player.died.connect(death._on_player_died)
 	player.damaged.connect(_on_player_damaged)
 	player.revived.connect(_on_player_revived)
 	# 접지 그림자 · 점프 중에도 착지 지점이 바닥에 남는다(전 엔티티 공통 폴리시 2026-08-17).
@@ -323,89 +324,8 @@ var rival_director: RivalBossDirector = null
 @warning_ignore("unused_private_class_variable")   # 모듈이 host._enemies_remaining 로 쓴다
 var _enemies_remaining: int = 0  # ARENA enemy_clear 카운트
 
-func _on_player_died() -> void:
-	if _death_beat_active:
-		return
-	_death_beat_active = true
-	GameState.register_death()
-	_play_death_beat()
-
-# ─── 사망 한 박자(2026-08-30 사용자 안 · 종전엔 죽는 순간 바로 사망 화면으로 잘려 장면이 없었다) ───
-# 실시간 DEATH_BEAT_DUR: 히트스톱(0.05배) → 0.25배 슬로모가 완전 정지 직전(0.02배)까지 감속,
-# 카메라 1.08배 줌인 + 채도 감쇠 램프 + 음악 덕킹. 아무 키로 스킵(첫 0.25s는 잠금 · 죽게 만든
-# 입력이 그대로 스킵되지 않게). 점멸 없음. 반복 사망이 잦은 게임이라 1초를 넘기지 않는다.
-# 확장(2026-08-31 안 · 09-03 승인): 박자 끝 = 씬 전환이 아니라 tree pause(진짜 정지) + 사망
-# 화면을 죽은 플레이 화면 위 오버레이로 얹는다. time_scale은 pause 전에 1.0 복원
-# (known_issues · 전환/정지 뒤 배속이 남는 함정).
-const DEATH_BEAT_DUR: float = 0.9
-const DEATH_BEAT_STOP: float = 0.08
-const DEATH_BEAT_SCALE: float = 0.25
-const DEATH_BEAT_FLOOR: float = 0.02   # 감속 종점 · 0이면 delta도 0이 되어 루프가 못 끝난다
 var _death_beat_active: bool = false
 var death_transition_enabled: bool = true   # 하니스(RuleSmoke)가 끈다 · 오버레이 없이 박자만 검증
-
-func _play_death_beat() -> void:
-	if player != null and is_instance_valid(player) and player.has_method("cancel_hit_slowmo"):
-		player.call("cancel_hit_slowmo")
-	BgmPlayer.set_ducked(true)
-	var layer := CanvasLayer.new()
-	layer.layer = 36
-	add_child(layer)
-	var desat := ColorRect.new()
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://assets/shaders/desaturate.gdshader")
-	mat.set_shader_parameter("amount", 0.0)
-	desat.material = mat
-	desat.set_anchors_preset(Control.PRESET_FULL_RECT)
-	desat.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(desat)
-	var cam: Camera2D = camera
-	var z0: Vector2 = cam.zoom if (cam != null and is_instance_valid(cam)) else Vector2.ONE
-	Engine.time_scale = 0.05
-	var t: float = 0.0
-	while t < DEATH_BEAT_DUR and is_inside_tree():
-		await get_tree().process_frame
-		if not is_inside_tree():
-			break
-		t += get_process_delta_time() / maxf(Engine.time_scale, 0.001)
-		if t >= DEATH_BEAT_STOP:
-			# 슬로모 → 정지 직전까지 계단 없이 감속(ease-in · 뒤로 갈수록 가파르게 느려진다).
-			var k2: float = clampf((t - DEATH_BEAT_STOP) / (DEATH_BEAT_DUR - DEATH_BEAT_STOP), 0.0, 1.0)
-			Engine.time_scale = lerpf(DEATH_BEAT_SCALE, DEATH_BEAT_FLOOR, k2 * k2)
-		var k: float = clampf(t / DEATH_BEAT_DUR, 0.0, 1.0)
-		var e: float = 1.0 - (1.0 - k) * (1.0 - k)
-		if cam != null and is_instance_valid(cam):
-			cam.zoom = z0 * (1.0 + 0.08 * e)
-		mat.set_shader_parameter("amount", 0.75 * e)
-		if t > 0.25 and Input.is_anything_pressed():
-			break
-	Engine.time_scale = 1.0
-	if not death_transition_enabled:
-		return
-	_open_death_overlay()
-
-# 사망 화면 오버레이 · 세계를 pause로 얼리고(desat·줌 유지) 그 위에 death.tscn을 얹는다.
-# pause 해제는 Death가 씬을 떠나기 직전에 직접 한다(재시도/타이틀 공통).
-func _open_death_overlay() -> void:
-	get_tree().paused = true
-	var layer := CanvasLayer.new()
-	layer.layer = 37
-	layer.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(layer)
-	var death := (load(SceneRouter.DEATH) as PackedScene).instantiate()
-	death.set("overlay_mode", true)
-	layer.add_child(death)
-
-# 코어 함락 = 방어 실패. 플레이어 사망과 동일 경로(재시도)로 처리한다.
-# breached는 DefenseCore._physics_process 안에서 emit되므로 씬 전환은 call_deferred로 한 프레임 미룬다.
-func _on_core_breached() -> void:
-	if goal_reached:
-		return
-	GameState.register_death()
-	# 짧은 붉은 화면 플래시 · 즉시 전환하면 "함락"이 안 읽혀서.
-	_screen_flash(Color(1.0, 0.2, 0.24, 0.7), 0.08, 0.5)
-	SfxPlayer.play("challenge_fail")
-	get_tree().change_scene_to_file.call_deferred(SceneRouter.DEATH)
 
 func _on_player_damaged() -> void:
 	# 도전 방: 피격 = 시간 페널티(1피격 강제 종료 폐지 · 2026-08-29 사용자 "스치기만 해도 갑자기
@@ -649,3 +569,6 @@ func _server_log_doc_lines() -> Array:
 
 func _start_challenge_run() -> void:
 	challenge._start_challenge_run()
+
+func _open_death_overlay() -> void:
+	death._open_death_overlay()

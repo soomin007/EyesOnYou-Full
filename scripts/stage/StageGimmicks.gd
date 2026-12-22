@@ -71,7 +71,7 @@ func _build_defense_core() -> void:
 	core.position = cfg.get("pos", Vector2(960.0, 820.0))
 	core.reset_physics_interpolation()
 	core.setup(float(cfg.get("hp", 14.0)), float(cfg.get("radius", 360.0)), float(cfg.get("interval", 1.5)))
-	core.breached.connect(host._on_core_breached)
+	core.breached.connect(host.death._on_core_breached)
 	_defense_core = core
 
 # 감시 스위프 빔(SweepBeam 기믹) · MapData "sweep_beam" + "cover_niches".
