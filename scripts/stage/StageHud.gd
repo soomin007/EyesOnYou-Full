@@ -165,7 +165,7 @@ func _build_hud() -> void:
 	skill_label.add_theme_constant_override("outline_size", 3)
 	hb2.add_child(skill_label)
 	_refresh_hud()
-	host._maybe_rival_lock_beat()
+	host.rival_marks._maybe_rival_lock_beat()
 
 	# 상시 VEIL 눈 · 게임 내내 우상단에 "VEIL이 함께 본다"를 띄운다(튜토리얼 눈과 동일, 더 작게).
 	# 시야 붕괴(veil_degraded) 시 BriefingVisual이 알아서 글리치(드롭아웃·지터·흐려짐).
