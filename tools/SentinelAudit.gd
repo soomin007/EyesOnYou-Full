@@ -31,7 +31,7 @@ extends Node
 # 헤드리스 함정 대응(known_issues): Stage 단독 부팅 paused 잔존 → add_child 직후 paused=false · 시간 대기는 전부
 # create_timer/물리 dt 누적 · 하니스는 노드를 스폰하지 않는다(_arm_self_destruct 직접 호출은 physics_frame await 뒤 =
 # 콜백 밖) · 씬 전환 차단(playground_active + death_transition_enabled=false + _death_beat_active=true +
-# killed.disconnect(director._on_boss_killed) + seen_enemies 8종) · bool(null) 금지(get() 결과는 == true 비교).
+# killed.disconnect(director._on_boss_killed) + seen_enemies 전종) · bool(null) 금지(get() 결과는 == true 비교).
 
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 # 감시견은 builds×cases에서 계산(_watchdog_budget) · 아래는 항목별 예산(게임 초 · 부팅 포함 넉넉히).
@@ -255,7 +255,7 @@ func _boot_lab(b: Dictionary, phase_reached: int = 0, story: bool = false) -> Di
 	_apply_build(b)
 	GameState.story_mode = story
 	GameState.debug_invincible = false
-	GameState.seen_enemies = ["patrol", "sniper", "drone", "bomber", "shield", "jammer", "elite", "caller"]
+	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.current_stage = 8
 	var route: Dictionary = {}
 	for r in RouteData.ALL_ROUTES:

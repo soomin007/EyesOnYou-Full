@@ -27,6 +27,10 @@ const ENEMIES: Dictionary = {
 		"name": "방패병",
 		"blurb": "정면에 큰 방패. 정면 사격은 튕겨낸다. 가까이 가면 방패를 당겼다가 밀친다. 밀친 직후엔 앞이 빈다.",
 	},
+	"grenadier": {
+		"name": "유탄병",
+		"blurb": "멀리서 유탄을 던진다. 바닥에 붉은 표시가 뜨면 거기서 비킨다. 바싹 붙으면 던지지 못하고 물러난다.",
+	},
 	"jammer": {
 		"name": "교란기",
 		"blurb": "고정된 방출 장치. 바이올렛 반경 안에선 VEIL의 표시가 꺼진다. 부수면 시야가 돌아온다.",
@@ -44,3 +48,7 @@ const ENEMIES: Dictionary = {
 
 static func get_data(id: String) -> Dictionary:
 	return ENEMIES.get(id, {})
+
+# 도감에 있는 이름 전부. 검사 도구가 첫 조우 카드를 이미 본 것으로 칠 때 쓴다. 카드가 뜨면 게임이 멈춘다.
+static func all_ids() -> Array:
+	return ENEMIES.keys()

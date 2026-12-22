@@ -54,7 +54,7 @@ func _spawn_deceits() -> void:
 	var deceits: Array = _deceit_slots("deceits")
 	if deceits.is_empty() or GameState.story_mode:
 		return   # 스토리 모드는 단순화 · 거짓 렌더 제외
-	var kind_map: Dictionary = {"patrol": 0, "sniper": 1, "drone": 2, "bomber": 3, "shield": 4, "jammer": 5, "caller": 6}
+	var kind_map: Dictionary = {"patrol": 0, "sniper": 1, "drone": 2, "bomber": 3, "shield": 4, "jammer": 5, "caller": 6, "grenadier": 7}
 	for item in deceits:
 		var d: Dictionary = item
 		var true_kind: int = int(kind_map.get(str(d.get("true", "bomber")), 3))
@@ -75,7 +75,7 @@ func _spawn_feigns() -> void:
 # 웨이브 모드 / 일반 모드 공통 · enemies 딕셔너리에서 risk 배율 적용해 spawn.
 # wave_idx: 0+ 면 wave에 속한 적 (kill 시 wave 카운트 감소), -1이면 일반 적.
 func _spawn_from_enemies_dict(enemies: Dictionary, wave_idx: int) -> void:
-	var kind_map: Dictionary = {"patrol": 0, "sniper": 1, "drone": 2, "bomber": 3, "shield": 4, "jammer": 5, "caller": 6}
+	var kind_map: Dictionary = {"patrol": 0, "sniper": 1, "drone": 2, "bomber": 3, "shield": 4, "jammer": 5, "caller": 6, "grenadier": 7}
 	var mult: float = GameState.enemy_count_multiplier()
 	for kind_name in enemies.keys():
 		# 스토리 모드 · 드론은 위에서 떨어지는 폭격이라 패턴 인지가 어렵다. 통째로 스킵.
@@ -378,7 +378,7 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 		GameState.stage_enemies_spawned += 1
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
-	# kind: 0=patrol, 1=sniper, 2=drone, 3=bomber, 4=shield
+	# kind: 0=patrol, 1=sniper, 2=drone, 3=bomber, 4=shield, 5=jammer, 6=caller, 7=grenadier
 	# 사용자: patrol/shield/drone 크기 키우기 (drone 32×24 → 42×32, 시각 1.3배는 Enemy.gd).
 	if kind == 2:
 		shape.size = Vector2(42.0, 32.0)
@@ -397,6 +397,9 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 		# caller · 등짐 무전기 통신병(휴머노이드). build_caller 시각과 맞춤.
 		shape.size = Vector2(32.0, 48.0)
 		col.position = Vector2(0, -24.0)
+	elif kind == 7:
+		shape.size = Vector2(34.0, 52.0)
+		col.position = Vector2(0, -26.0)
 	else:
 		shape.size = Vector2(28.0, 40.0)
 		col.position = Vector2(0, -20.0)
@@ -412,10 +415,10 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 	e.set("disguise_as", disguise_kind)   # §4 거짓 렌더 · >=0이면 위장 렌더(_ready에서 소비)
 	e.set("feign_ambush", feign)          # §4 시선 거짓 · true면 딴 데 보는 척 기습(patrol, _ready에서 소비)
 	e.set("roused", not _placing and not feign)
-	# 농성(웨이브) 맵 사냥 모드 · waves_hunt 맵의 지상 적(patrol/bomber/shield)은 감지 범위 밖에서도
+	# 농성(웨이브) 맵 사냥 모드 · waves_hunt 맵의 지상 적(patrol/bomber/shield/grenadier)은 감지 범위 밖에서도
 	# 플레이어를 향해 전진하고 엄폐를 타넘는다(저지선: 좌우 스폰이 감지 밖 + 엄폐 솔리드에 막혀
 	# 스폰 지점만 순찰하던 버그, 2026-08-11). 위장/시선 거짓은 "평범해 보여야" 해서 제외.
-	if bool(host._map_data.get("waves_hunt", false)) and kind in [0, 3, 4] \
+	if bool(host._map_data.get("waves_hunt", false)) and kind in [0, 3, 4, 7] \
 			and disguise_kind < 0 and not feign:
 		e.set("hunt", true)
 	# 엘리트 롤 · 제외: 재머(라이벌의 "손"은 별개 문법) · 둥지 저격수(등반 완화 튜닝 역행) ·
@@ -442,7 +445,7 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 	if kind != 5:
 		var esh := GroundShadow.new()
 		esh.target = e
-		esh.base_width = 30.0 if kind in [0, 4] else 24.0
+		esh.base_width = 30.0 if kind in [0, 4, 7] else 24.0
 		host.add_child(esh)
 	_had_enemies = true   # 이스터에그(평화주의) · 적이 있던 맵에서만 인정
 	e.global_position = pos

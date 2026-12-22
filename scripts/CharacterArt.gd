@@ -6,7 +6,7 @@ extends RefCounted
 #
 # 원점은 사람과 장치는 발 가운데, 드론과 보스는 몸 가운데다. 좌우 반전은 돌려받은 노드의 scale.x 로 한다.
 # 부르는 쪽이 곱하는 크기(1.3배, 1.4배)는 그림이 스스로 지운다. 그림은 이미 제 크기로 그려져 있다.
-# 충돌 상자의 크기(가로 x 세로)는 요원 28x56, 정찰병 36x52, 저격수와 자폭병 28x40, 방패병 40x56, 호출병 32x48, 재머 44x44, 드론 42x32 다.
+# 충돌 상자의 크기(가로 x 세로)는 요원 28x56, 정찰병 36x52, 저격수와 자폭병 28x40, 방패병 40x56, 호출병 32x48, 유탄병 34x52, 재머 44x44, 드론 42x32 다.
 #
 # 걷기, 조준, 반동, 피격, 쓰러짐은 그림이 parent 의 속도와 상태를 읽어 스스로 움직인다(scripts/gfx/ActorRig.gd).
 
@@ -39,6 +39,9 @@ static func build_jammer(parent: Node2D) -> Node2D:
 
 static func build_caller(parent: Node2D) -> Node2D:
 	return CallerRig.new().mount(parent, "caller")
+
+static func build_grenadier(parent: Node2D) -> Node2D:
+	return GrenadierRig.new().mount(parent, "grenadier")
 
 static func build_tutorial_dummy(parent: Node2D) -> Node2D:
 	var rig := DummyRig.new()

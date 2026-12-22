@@ -160,3 +160,13 @@ func _walk_home(speed: float) -> void:
 		e.senses.settle_here()
 		return
 	e.velocity.x = float(way) * speed
+
+# 열차를 피하는 걸음. 가까운 대피 자리(e.shelter_x)로 서둘러 가서 열차가 지나갈 때까지 서 있는다.
+func walk_shelter(speed: float) -> void:
+	var gap: float = e.shelter_x - e.global_position.x
+	e.velocity.x = 0.0
+	if absf(gap) <= 12.0:
+		return
+	e.dir = 1 if gap > 0.0 else -1
+	if not e.is_on_floor() or e.has_ground_ahead(e.dir):
+		e.velocity.x = float(e.dir) * speed

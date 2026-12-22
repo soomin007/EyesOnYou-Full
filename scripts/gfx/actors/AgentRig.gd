@@ -46,7 +46,7 @@ var _windup: float = 0.0
 var _throw: float = 0.0
 var _was_charging: bool = false
 var _down: float = -1.0             # 0 이상이면 쓰러지는 중(실제 시간)
-static var _to_warm: Array = ["patrol", "sniper", "drone", "bomber", "shield", "caller", "jammer"]
+static var _to_warm: Array = ["patrol", "sniper", "drone", "bomber", "shield", "grenadier", "caller", "jammer"]
 var _glide_pose: Stance = Stance.new()
 var _throw_pose: Stance = Stance.new()
 var _dash_pose: Stance = Stance.new()
@@ -112,6 +112,7 @@ func _warm_next() -> void:
 		"drone": ActorRig.warm(DroneRig.new(), key)
 		"bomber": ActorRig.warm(BomberRig.new(), key)
 		"shield": ActorRig.warm(ShieldRig.new(), key)
+		"grenadier": ActorRig.warm(GrenadierRig.new(), key)
 		"caller": ActorRig.warm(CallerRig.new(), key)
 		"jammer": ActorRig.warm(JammerRig.new(), key)
 

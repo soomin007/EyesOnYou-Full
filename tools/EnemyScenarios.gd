@@ -18,7 +18,6 @@ extends Node
 const SEED: int = 20261222
 const FLOOR_Y: float = 600.0
 const ENEMY_SCRIPT: String = "res://scripts/Enemy.gd"
-const ALL_IDS: Array = ["patrol", "sniper", "drone", "bomber", "shield", "jammer", "elite", "caller"]
 
 const PATROL: int = 0
 const SNIPER: int = 1
@@ -27,6 +26,7 @@ const BOMBER: int = 3
 const SHIELD: int = 4
 const JAMMER: int = 5
 const CALLER: int = 6
+const GRENADIER: int = 7
 
 const CASES: Array = [
 	"patrol_roam", "patrol_engage", "patrol_engage_elite", "patrol_elite_cut", "patrol_high_ground",
@@ -35,6 +35,7 @@ const CASES: Array = [
 	"drone_bomb", "drone_elite", "drone_roof",
 	"bomber_chase", "bomber_elite", "bomber_stops", "bomber_hunt",
 	"shield_turn", "shield_damage", "shield_damage_act4", "shield_damage_act5", "shield_elite", "shield_hunt", "shield_touch",
+	"grenadier_throw", "grenadier_elite", "grenadier_hunt", "grenadier_shelter",
 	"jammer", "caller_summon", "caller_flee", "caller_cut", "caller_late_death",
 	"disguise_walk", "disguise_warm", "disguise_hit", "disguise_act",
 	"row_harmless", "row_shiny", "row_elite", "row_act4", "row_act5",
@@ -43,6 +44,8 @@ const CASES: Array = [
 	"rule_pain", "rule_grief", "rule_lose", "rule_post", "rule_roused", "rule_offscreen",
 	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_turns_act1", "rule_turns_act5",
 	"rule_shove", "rule_shove_jump", "rule_bomber",
+	"rule_grenade_stand", "rule_grenade_leave", "rule_grenade_close", "rule_grenade_cover", "rule_grenade_roof", "rule_grenade_up",
+	"rule_grenade_offscreen", "rule_grenade_elite", "rule_grenade_death",
 ]
 
 # 종류별로 적을 상태. [적는 이름, 행동 객체 쪽 이름]이고, 행동 객체에 없으면 Enemy 에서 적는 이름으로 찾는다.
@@ -57,6 +60,7 @@ const STATE_KEYS: Dictionary = {
 	JAMMER: [],
 	CALLER: [["caller_cycle_t", "cycle_t"], ["caller_charging", "charging"], ["caller_charge_t", "charge_t"],
 		["caller_calls", "caller_calls"]],
+	GRENADIER: [["grenadier_state", "state"], ["grenadier_state_timer", "state_timer"], ["throw_cd", "throw_cd"], ["gap_slot", "gap_slot"], ["crowded", "crowded"]],
 }
 const COMMON_KEYS: Array = ["dir", "touch_cd", "origin_x", "encountered", "_disguised", "shelter_x", "env_killed"]
 
@@ -144,7 +148,7 @@ func _picked(id: String) -> bool:
 func _begin() -> void:
 	GameState.start_main_game()
 	GameState.player_level = 99
-	GameState.seen_enemies = ALL_IDS.duplicate()
+	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.current_stage = 1
 	GameState.sfx_volume = 0.5
 	_lines.clear()
@@ -223,7 +227,7 @@ func _spawn(kind: int, pos: Vector2, opts: Dictionary = {}) -> CharacterBody2D:
 	e.collision_mask = 1
 	e.set("enemy_type", kind)
 	var sizes: Dictionary = {PATROL: Vector2(36.0, 52.0), DRONE: Vector2(42.0, 32.0), SHIELD: Vector2(40.0, 56.0),
-		JAMMER: Vector2(44.0, 44.0), CALLER: Vector2(32.0, 48.0)}
+		JAMMER: Vector2(44.0, 44.0), CALLER: Vector2(32.0, 48.0), GRENADIER: Vector2(34.0, 52.0)}
 	var size: Vector2 = opts.get("box", sizes.get(kind, Vector2(28.0, 40.0)))
 	var col := CollisionShape2D.new()
 	var box := RectangleShape2D.new()
@@ -392,6 +396,8 @@ func _loose_line(c: Node) -> String:
 		return "poly(%s %s %s %s n%d)" % [_s(g.global_position), _s(g.scale), _s(g.color), _s(g.modulate), g.polygon.size()]
 	if c is EnemyBullet or c is Bomb:
 		return "%s(%s v%s)" % ["bullet" if c is EnemyBullet else "bomb", _s((c as Node2D).global_position), _s(c.get("velocity"))]
+	if c is EnemyGrenade:
+		return "grenade(%s to%s)" % [_s((c as EnemyGrenade).global_position), _s((c as EnemyGrenade).to)]
 	if "parts" in c:
 		return "burst(%s n%d)" % [_s((c as Node2D).global_position), (c.get("parts") as Array).size()]
 	return ""
@@ -793,10 +799,37 @@ func _sc_caller_late_death() -> void:
 		if _alive(_foe(0)) and int(_foe(0).get("caller_calls")) > 0:
 			_hit(0, 9, 1))
 
+# ─── 유탄병 ───
+
+func _sc_grenadier_throw() -> void:
+	_spawn(GRENADIER, Vector2(300.0, 590.0))
+	await _play(1000, func(f: int) -> void: _walk([[0, 1400], [120, 760], [420, 760], [520, 480], [700, 480], [860, 1100]], f))
+
+func _sc_grenadier_elite() -> void:
+	_act(5)
+	_spawn(GRENADIER, Vector2(300.0, 590.0), {"elite": true, "roused": true})
+	await _play(700, func(f: int) -> void: _walk([[0, 760], [420, 760], [520, 480], [700, 900]], f))
+
+# 농성 맵. 멀리서도 다가오고, 낮은 턱은 넘는다.
+func _sc_grenadier_hunt() -> void:
+	_solid(620.0, 560.0, 60.0, 40.0)
+	_spawn(GRENADIER, Vector2(300.0, 590.0), {"hunt": true})
+	_place(1500.0)
+	await _play(900)
+
+func _sc_grenadier_shelter() -> void:
+	_spawn(GRENADIER, Vector2(600.0, 590.0), {"roused": true})
+	_place(1000.0)
+	await _play(420, func(f: int) -> void:
+		if f == 15:
+			_foe(0).set("shelter_x", 420.0)
+		if f == 300:
+			_foe(0).set("shelter_x", INF))
+
 # ─── 위장 ───
 
 const MASKS: Array = [[PATROL, SHIELD], [SNIPER, PATROL], [DRONE, JAMMER], [BOMBER, CALLER], [SHIELD, PATROL], [JAMMER, DRONE],
-	[CALLER, SNIPER], [PATROL, BOMBER]]
+	[CALLER, SNIPER], [PATROL, BOMBER], [GRENADIER, PATROL]]
 
 func _spawn_masked(harmless: bool) -> void:
 	for i in MASKS.size():
@@ -830,7 +863,7 @@ func _sc_disguise_act() -> void:
 # ─── 종류 줄 세우기 ───
 
 func _spawn_row(opts: Dictionary) -> void:
-	for k in 7:
+	for k in 8:
 		_spawn(k, Vector2(140.0 + float(k) * 165.0, 590.0 if k != DRONE else 420.0), opts)
 
 func _row_play(frames: int) -> void:
@@ -1196,6 +1229,8 @@ func _sc_rule_turns_act5() -> void:
 	_spawn(BOMBER, Vector2(150.0, 590.0), {"roused": true})
 	_spawn(BOMBER, Vector2(1150.0, 590.0), {"roused": true})
 	_spawn(SHIELD, Vector2(880.0, 590.0), {"roused": true})
+	_spawn(GRENADIER, Vector2(200.0, 590.0), {"roused": true})
+	_spawn(GRENADIER, Vector2(1100.0, 590.0), {"roused": true})
 	var top: Array = await _watch_turns(900)
 	_expect(int(top[0]) >= 2 and int(top[0]) <= 3 and int(top[1]) == 1, "막 5는 겨누는 적 셋, 달려드는 적 하나까지다. 실제 %s" % str(top))
 
@@ -1255,6 +1290,137 @@ func _sc_rule_bomber() -> void:
 	_expect(absf(float(top[0]) - 135.0) < 1.0 and absf(float(top[1]) - 210.0) < 1.0, "달리기 135, 달려들기 210이어야 한다. 실제 %s" % str(top))
 	_expect(_at("gone") - _at("arm") >= 41, "터지기까지 0.7초보다 짧다")
 	_expect(_player.hits == 1, "서 있으면 폭발에 맞아야 한다")
+
+func _shells() -> Array:
+	return get_tree().get_nodes_in_group("enemy_grenade").filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
+
+# 유탄 하나를 지켜본다. 팔을 든 때(tell), 표시가 뜬 때(throw), 터진 때(burst)와 던진 횟수(n), 떨어질 자리(to)를 적는다.
+func _watch_shells(f: int) -> void:
+	_mark("tell", _telegraphing(_foe(0)), f)
+	var now: Array = _shells()
+	if now.size() > int(_marks.get("alive", 0)):
+		_marks["n"] = int(_marks.get("n", 0)) + 1
+		_marks["throw"] = f
+		_marks["to"] = (now[0] as EnemyGrenade).to
+	elif now.is_empty() and int(_marks.get("alive", 0)) > 0:
+		_marks["burst"] = f
+	if not now.is_empty():
+		_marks["at"] = (now[0] as Node2D).global_position
+	_marks["alive"] = now.size()
+
+# 팔을 0.5초 들고, 표시가 뜬 뒤 0.9초에 표시한 바로 그 자리에서 터진다. 서 있으면 한 번 맞는다.
+func _sc_rule_grenade_stand() -> void:
+	_spawn(GRENADIER, Vector2(300.0, 590.0), {"roused": true})
+	_place(720.0)
+	await _play(170, _watch_shells)
+	_expect(_at("throw") - _at("tell") >= 29, "팔을 드는 시간은 0.5초 이상이어야 한다. 실제 %d프레임" % (_at("throw") - _at("tell")))
+	_expect(absi(_at("burst") - _at("throw") - 54) <= 1, "표시가 뜨고 0.9초 뒤에 터져야 한다. 실제 %d프레임" % (_at("burst") - _at("throw")))
+	var to: Vector2 = _marks.get("to", Vector2.INF)
+	var last: Vector2 = _marks.get("at", Vector2.ZERO)
+	_expect(to.distance_to(Vector2(720.0, FLOOR_Y - EnemyGrenade.BODY)) < 1.0, "요원이 선 자리를 겨눠야 한다. 실제 %s" % str(to))
+	_expect(last.distance_to(to) < 16.0, "표시한 자리와 터진 자리가 다르다. %.1fpx" % last.distance_to(to))
+	_expect(_player.hits == 1, "서 있으면 한 번 맞아야 한다. 실제 %d번" % _player.hits)
+
+# 표시를 보고 0.25초 뒤에 걸어 나가도 맞지 않는다. 다음 유탄은 뛰어올라 넘긴다. 제자리에서 뛰어도 산다.
+func _sc_rule_grenade_leave() -> void:
+	_spawn(GRENADIER, Vector2(300.0, 590.0), {"roused": true, "post": true, "patrol_range": 0.0})
+	var x: Array = [640.0]
+	await _play(380, func(f: int) -> void:
+		_watch_shells(f)
+		var since: int = f - _at("throw") if int(_marks.get("alive", 0)) > 0 else -1
+		if int(_marks.get("n", 0)) == 1 and since >= 15:
+			x[0] = float(x[0]) + 4.0
+		var up: float = 0.0
+		if int(_marks.get("n", 0)) == 2 and since >= 32:
+			var t: float = float(since - 32) / 60.0
+			up = maxf(540.0 * t - 700.0 * t * t, 0.0)      # 요원의 한 번 뛰기(Player.JUMP_VELOCITY, GRAVITY)
+		_place(float(x[0]), FLOOR_Y - up))
+	_expect(int(_marks.get("n", 0)) == 2, "두 번 던져야 한다. 실제 %d번" % int(_marks.get("n", 0)))
+	_expect(_player.hits == 0, "비켰는데 맞았다. 실제 %d번" % _player.hits)
+
+# 200px 안에서는 겨누지 않고 물러난다. 겨누는 중에 파고들면 내려놓는다.
+func _sc_rule_grenade_close() -> void:
+	_spawn(GRENADIER, Vector2(600.0, 590.0), {"roused": true})
+	await _play(420, func(f: int) -> void:
+		_watch_shells(f)
+		if f < 150:
+			_beside(_foe(0), 150.0)
+			_mark("early", _telegraphing(_foe(0)) and _gap(0) < 199.0, f)
+			_marks["back"] = maxf(float(_marks.get("back", 0.0)), 600.0 - _foe(0).global_position.x)
+		elif not _marks.has("rushed"):
+			_place(_foe(0).global_position.x + 420.0)
+			if _telegraphing(_foe(0)):
+				_marks["rushed"] = f + 10
+		elif f >= _at("rushed"):
+			_beside(_foe(0), 150.0)
+			_mark("still", _telegraphing(_foe(0)) and f > _at("rushed") + 2, f))
+	_expect(_at("early") < 0, "가까운데 겨눴다")
+	_expect(float(_marks.get("back", 0.0)) > 40.0, "가까우면 물러나야 한다. 실제 %.0fpx" % float(_marks.get("back", 0.0)))
+	_expect(_marks.has("rushed") and _at("still") < 0, "파고들었는데도 계속 겨눴다")
+	_expect(int(_marks.get("n", 0)) == 0, "가까운데 던졌다")
+
+# 엄폐물 바로 뒤에 붙어 있어도 날아온다.
+func _sc_rule_grenade_cover() -> void:
+	_solid(640.0, 530.0, 40.0, 70.0)
+	_spawn(GRENADIER, Vector2(300.0, 590.0), {"roused": true})
+	_place(700.0)
+	await _play(170, _watch_shells)
+	_expect(_player.hits == 1, "벽을 넘겨 던져야 한다. 던진 횟수 %d, 맞은 횟수 %d" % [int(_marks.get("n", 0)), _player.hits])
+
+# 천장이 낮아 길이 막히면 팔을 들지 않는다.
+func _sc_rule_grenade_roof() -> void:
+	_solid(-400.0, 500.0, 2400.0, 20.0)
+	_spawn(GRENADIER, Vector2(300.0, 590.0), {"roused": true})
+	_place(720.0)
+	await _play(300, _watch_shells)
+	_expect(_at("tell") < 0 and int(_marks.get("n", 0)) == 0, "천장에 막히는데 던졌다")
+
+# 요원이 발판 위에 있으면 유탄도 그 발판에 떨어진다. 뛰어오른 요원도 발판 위의 자리를 겨눈다.
+func _sc_rule_grenade_up() -> void:
+	_plank(600.0, 460.0, 260.0)
+	_spawn(GRENADIER, Vector2(300.0, 590.0), {"roused": true, "post": true, "patrol_range": 0.0})
+	await _play(170, func(f: int) -> void:
+		_watch_shells(f)
+		_place(730.0, 460.0 - (60.0 if f < 40 else 0.0)))
+	var to: Vector2 = _marks.get("to", Vector2.INF)
+	_expect(absf(to.y - (460.0 - EnemyGrenade.BODY)) < 1.0, "발판 위에 떨어져야 한다. 실제 %s" % str(to))
+	_expect(_player.hits == 1, "발판 위에서도 맞아야 한다. 실제 %d번" % _player.hits)
+
+func _sc_rule_grenade_offscreen() -> void:
+	_spawn(GRENADIER, Vector2(300.0, 590.0), {"roused": true, "post": true, "patrol_range": 0.0})
+	_place(700.0)
+	_cam.position.x = 420.0
+	await _play(260, func(f: int) -> void:
+		_watch_shells(f)
+		if f == 140:
+			_cam.position.x = 0.0)
+	_expect(_at("tell") >= 140 and int(_marks.get("n", 0)) == 1, "화면 밖에서 던졌다(%d프레임)" % _at("tell"))
+
+# 정예는 두 발을 함께 던진다. 둘째는 요원의 뒤쪽 150px 이다. 서 있으면 한 번만 맞고, 앞으로 나가면 맞지 않는다.
+func _sc_rule_grenade_elite() -> void:
+	_spawn(GRENADIER, Vector2(300.0, 590.0), {"roused": true, "elite": true, "post": true, "patrol_range": 0.0})
+	var spots: Array = []
+	await _play(380, func(f: int) -> void:
+		_watch_shells(f)
+		if spots.is_empty() and _shells().size() == 2:
+			spots.append_array([(_shells()[0] as EnemyGrenade).to.x, (_shells()[1] as EnemyGrenade).to.x])
+		if int(_marks.get("n", 0)) == 1 and int(_marks.get("alive", 0)) == 0 and not _marks.has("first"):
+			_marks["first"] = _player.hits
+		var on: bool = int(_marks.get("n", 0)) == 2 and int(_marks.get("alive", 0)) > 0
+		_place(700.0 - (4.0 * float(maxi(f - _at("throw") - 15, 0)) if on else 0.0)))
+	_expect(spots.size() == 2 and absf(float(spots[1]) - float(spots[0]) - 150.0) < 1.0, "두 발이 150px 떨어져야 한다. 실제 %s" % str(spots))
+	_expect(int(_marks.get("first", -1)) == 1, "서 있으면 한 번만 맞아야 한다. 실제 %s번" % str(_marks.get("first")))
+	_expect(int(_marks.get("n", 0)) == 2 and _player.hits == int(_marks.get("first", -1)), "앞으로 나갔는데 맞았다")
+
+# 팔을 들고 있을 때 쓰러뜨리면 유탄은 나오지 않는다.
+func _sc_rule_grenade_death() -> void:
+	_spawn(GRENADIER, Vector2(300.0, 590.0), {"roused": true})
+	_place(700.0)
+	await _play(120, func(f: int) -> void:
+		_watch_shells(f)
+		if _marks.has("tell") and f == _at("tell") + 20:
+			_hit(0, 9, -1))
+	_expect(_at("tell") >= 0 and int(_marks.get("n", 0)) == 0, "쓰러진 유탄병이 던졌다")
 
 # 처음부터 교전 상태로 나온 적은 느낌표 없이 움직이고, 배치된 적은 요원을 모른다.
 func _sc_rule_roused() -> void:

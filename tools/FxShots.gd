@@ -131,7 +131,7 @@ func _film_route(rid: String, seg: int) -> void:
 		return
 	GameState.start_main_game()
 	GameState.player_level = 99   # 레벨업 오버레이 pause 차단(하니스 표준 가드)
-	GameState.seen_enemies = ["patrol", "sniper", "drone", "bomber", "shield", "jammer", "elite", "caller"]
+	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.current_stage = _stage_index_for(route)
 	GameState.record_route_choice(route, "")
 	GameState.current_segment = seg

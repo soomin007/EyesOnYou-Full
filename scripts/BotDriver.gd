@@ -301,6 +301,10 @@ func _physics_process(delta: float) -> void:
 	elif nav != null and nav_dx < 90.0:
 		# 목적지 바로 아래 도착 · dx 부호 진동으로 좌우 떨림 방지(서서 싸운다).
 		move_dir = 0.0
+	if style == "":
+		var aside: float = _step_off_mark()
+		if aside != 0.0:
+			move_dir = aside
 	if move_dir > 0.0:
 		Input.action_release("move_left")
 		Input.action_press("move_right")
@@ -484,6 +488,17 @@ func _physics_process(delta: float) -> void:
 				_stuck_t = 0.45   # 다음 펄스(이단 점프) 예약
 	else:
 		_stuck_t = 0.0
+
+# 유탄이 떨어질 자리에 서 있으면 가까운 쪽으로 걸어 나간다. 표시를 보고 움직이기까지 사람만큼 걸린다. 비킬 일이 없으면 0.
+func _step_off_mark() -> float:
+	for node in get_tree().get_nodes_in_group("enemy_grenade"):
+		var shell := node as EnemyGrenade
+		if shell == null or shell.elapsed() < reaction_s:
+			continue
+		var off: Vector2 = _player.global_position - shell.to
+		if absf(off.x) < EnemyGrenade.RADIUS + 16.0 and absf(off.y) < EnemyGrenade.RADIUS:
+			return 1.0 if off.x >= 0.0 else -1.0
+	return 0.0
 
 # 닫힌 관문이 경비 처치를 요구하는가. 달리기만 하는 봇도 이때만은 싸운다.
 func _gate_wants_kills() -> bool:
