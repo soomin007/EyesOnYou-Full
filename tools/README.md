@@ -27,6 +27,7 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 | FunProbe (`tools/fun_probe.py`) | 성격이 다른 봇 셋(달리기, 멀리서 쏘기, 평소)으로 모든 방을 돌며 맞은 수, 위협이 있던 시간, 화면이 빈 시간을 잰다(6묶음 약 2분). `run <폴더> [--only 라우트:방] [--styles runner,camper]`, `show <폴더> [--before <이전 폴더>]`. 구조가 비었는지를 볼 뿐 재미를 판정하지 않는다. 목표와 기준은 `docs/design/fun_pass.md` |
 | DeviceSheet (`tools/device_sheet.tscn`) | 장치 그림(관문, 엄폐물, 레버, 셔터 등)을 한 화면에 늘어놓고 두 배로 찍는다(3장, 3초). 실행 줄은 `tools/DeviceSheet.gd` 머리말 |
 | `tutorial_shots.tscn` | 훈련장을 단계마다 한 장씩 일곱 장 찍는다. 단계를 억지로 넘겨 표지, 표적, 차단막이 꺼진 모습까지 본다. `hidden_desktop.py`로 띄우고 `SHOT_OUT`에 폴더를 준다. |
+| `tunnel_shots.tscn` | 14-2 코어로 가는 복도를 여덟 자리에 멈춰 놓고 찍고, 한 장을 그리는 데 걸리는 그래픽 카드 시간을 함께 잰다. `hidden_desktop.py`로 띄우고 `SHOT_OUT`에 폴더를 준다. |
 | DeviceStates (`tools/device_states.tscn`) | 장치가 눌리고 열리고 부서지는 순간을 전, 도중, 뒤 세 칸으로 찍어 한 장에 모은다(열 가지, 20초). `SHOT_ONLY`로 몇 줄만 찍을 수 있다 |
 | `i18n.py` | 스크립트에서 한국어 문장을 뽑아 번역 파일(`locale/*.po`)을 맞추고 자리표시, 줄바꿈, 빈 번역, 남은 한글을 검사한다. 한자 글꼴도 쓰인 글자만 남겨 만든다. 쓰는 법은 파일 머리말 |
 | `hidden_desktop.py` | 그림이 필요한 실행을 보이지 않는 별도 데스크톱에서 띄운다. 창모드 Godot은 반드시 이것으로 실행한다 |
