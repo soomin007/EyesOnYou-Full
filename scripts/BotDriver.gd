@@ -112,6 +112,16 @@ func _physics_process(delta: float) -> void:
 			Input.action_release("attack")
 	var arena: bool = str(_stage.get("_goal_type")) == "ENEMY_CLEAR"
 	var goal: Vector2 = _stage.get("_goal_pos")
+	if arena:
+		# 전멸해야 끝나는 방에는 골이 없다. 싸울 상대가 없으면 가운데로 돌아와, 포기했던 적을 처음부터 다시 노린다.
+		# 자리표만 보고 왼쪽 벽 끝에 서 있다가 시간이 다 가던 것을 고쳤다.
+		goal.x = _player.get_viewport_rect().size.x * 0.5
+		var room: Variant = _stage.get("_map_data")
+		if room is Dictionary:
+			goal.x = ((room as Dictionary).get("world_size", Vector2(goal.x * 2.0, 0.0)) as Vector2).x * 0.5
+		if absf(goal.x - _player.global_position.x) < 60.0:
+			_ignore.clear()
+			_giveup.clear()
 	var goal_dir: float = signf(goal.x - _player.global_position.x)
 	if goal_dir == 0.0:
 		goal_dir = 1.0
@@ -132,6 +142,16 @@ func _physics_process(delta: float) -> void:
 					and (arena or (absf(reln.x) <= hunt_range and absf(reln.y) <= hunt_dy)):
 				nav = heldn
 				nav_dx = absf(reln.x)
+	# 닫힌 전멸 관문 앞에서는 남은 경비를 먼저 찾아간다. 발판 위의 저격수를 두고는 문이 열리지 않는다.
+	if nav == null and _gate_wants_kills():
+		for g in (_stage.get("mid_gate") as Object).get("_mid_gate_guards"):
+			if not is_instance_valid(g) or (g as Node2D).get("dead") == true \
+					or (_ignore.has(g.get_instance_id()) and _clock < float(_ignore[g.get_instance_id()])):
+				continue
+			var gx: float = absf((g as Node2D).global_position.x - _player.global_position.x)
+			if gx < nav_dx:
+				nav_dx = gx
+				nav = g
 	if nav == null and (arena or hunt):
 		for e0 in get_tree().get_nodes_in_group("enemy"):
 			if not is_instance_valid(e0) or not (e0 is Node2D):
@@ -152,16 +172,6 @@ func _physics_process(delta: float) -> void:
 			if absf(rel0.x) < nav_dx:
 				nav_dx = absf(rel0.x)
 				nav = e0
-	# 닫힌 전멸 관문 앞에서는 남은 경비를 찾아간다. 발판 위의 저격수를 두고는 문이 열리지 않는다.
-	if nav == null and _gate_wants_kills():
-		for g in (_stage.get("mid_gate") as Object).get("_mid_gate_guards"):
-			if not is_instance_valid(g) or (g as Node2D).get("dead") == true \
-					or (_ignore.has(g.get_instance_id()) and _clock < float(_ignore[g.get_instance_id()])):
-				continue
-			var gx: float = absf((g as Node2D).global_position.x - _player.global_position.x)
-			if gx < nav_dx:
-				nav_dx = gx
-				nav = g
 	if nav != null:
 		goal_dir = signf(nav.global_position.x - _player.global_position.x)
 		if goal_dir == 0.0:
@@ -299,6 +309,11 @@ func _physics_process(delta: float) -> void:
 		move_dir = signf(lever_tdx) if absf(lever_tdx) > 14.0 else 0.0
 	elif target != null and best < engage_range * (1.0 if style == "camper" else 0.75):
 		move_dir = 0.0
+		# 몸이 겹치면 총구가 적을 지나쳐 맞지 않는다. 한 걸음 떨어져서 다시 겨눈다. 벽에 몰려 있으면 적을 지나 반대쪽으로 나간다.
+		if style == "" and best < 44.0:
+			var away: float = -1.0 if target.global_position.x > _player.global_position.x else 1.0
+			var walled: bool = (_player as CharacterBody2D).is_on_wall() and (_player as CharacterBody2D).get_wall_normal().x * away < 0.0
+			move_dir = -away if walled else away
 	elif aa != null:
 		# 수평탄이라 바로 밑에선 못 맞힌다 · 옆 80~190px 밴드에 서서 정점 사격.
 		if absf(aa_dx) < 70.0:
@@ -329,12 +344,9 @@ func _physics_process(delta: float) -> void:
 		var tdir: float = 0.0
 		if face != null:
 			tdir = signf(face.global_position.x - _player.global_position.x)
-		if tdir > 0.0:
-			Input.action_press("move_right")
-			Input.action_release("move_right")
-		elif tdir < 0.0:
-			Input.action_press("move_left")
-			Input.action_release("move_left")
+		# 한 틱 동안 눌러 둔다. 같은 틱에 눌렀다 떼면 Player 가 읽지 못해, 등 뒤의 적에게 등을 돌린 채 쏘고 있었다.
+		if tdir != 0.0 and int(_player.get("facing")) != int(tdir):
+			Input.action_press("move_right" if tdir > 0.0 else "move_left")
 	# 사격 · 반응 지연 후 꾹(꾹 누르면 쿨다운마다 자동 연발 = 게임 규칙 그대로).
 	# 같은 높이 표적이 없어도 근처에 적이 남았으면(공중 드론 등) "유도 믿고 갈기기" ·
 	# 유도 없는 빌드는 빗나간다(= 측정하려는 조준 비용 면제 그 자체). 단 8s 무진전이면

@@ -11,7 +11,8 @@ extends Node
 # FUN_FILM 에 폴더를 주면 플레이하는 동안의 화면을 일정한 간격으로 찍는다(FUN_FILM_AT=처음,끝,간격, 단위는 프레임).
 # 봇이 어떻게 싸우는지 숫자로 모자랄 때 눈으로 본다. python tools/fun_probe.py film 이 이 기능을 쓴다.
 # FUN_START=x,y 이면 요원을 그 자리에 세우고 시작한다. 봇이 못 오르는 세로 방의 위층을 볼 때 쓴다.
-# FUN_HITS=1 이면 맞을 때마다 자리와 때린 스크립트를 적는다. 피해가 튀는 방에서 무엇이 때리는지 본다(run --hits).
+# FUN_HITS=1 이면 맞을 때마다 자리와 때린 스크립트를, 유탄이 날아올 때마다 떨어질 자리를 적는다(run --hits).
+# 피해가 튀는 방에서 무엇이 때리는지, 유탄병이 놓인 자리에서 정말 던지는지 본다.
 
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const SEED: int = 20261223
@@ -32,6 +33,7 @@ const BUILDS: Array = [
 
 var _rows: PackedStringArray = PackedStringArray()
 var _film: String = ""
+var _hits: bool = OS.get_environment("FUN_HITS") != ""
 var _film_at: PackedInt32Array = PackedInt32Array([0, 600, 20])
 
 func _ready() -> void:
@@ -113,7 +115,7 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	var stage: Node = (load(STAGE_SCENE) as PackedScene).instantiate()
 	add_child(stage)
 	var who: Node2D = get_tree().get_first_node_in_group("player") as Node2D
-	if who != null and OS.get_environment("FUN_HITS") != "":
+	if who != null and _hits:
 		who.connect("damaged", _log_hit.bind("%s:%d %s" % [rid, seg, style]))
 	var start: String = OS.get_environment("FUN_START")
 	if who != null and start != "":
@@ -178,8 +180,12 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 			if b is Node2D and ((b as Node2D).global_position - p.global_position).length() < 320.0:
 				danger = true
 		for g in get_tree().get_nodes_in_group("enemy_grenade"):
-			if ((g as EnemyGrenade).to - p.global_position).length() < 160.0:
+			var spot: Vector2 = (g as EnemyGrenade).to
+			if (spot - p.global_position).length() < 160.0:
 				danger = true
+			if _hits and not g.has_meta("fun_seen"):
+				g.set_meta("fun_seen", true)
+				print("[FUN] HIT %s:%d %s %d %d (던진 유탄)" % [rid, seg, style, int(spot.x), int(spot.y)])
 		total = maxi(total, alive + GameState.kills_total - kills0)
 		near += 1 if seen else 0
 		threat += 1 if danger else 0
@@ -226,7 +232,18 @@ func _log_hit(tag: String) -> void:
 			var file: String = bt.get_frame_file(i).get_file().get_basename()
 			if by == "?" and file != "FunProbe" and file != "Player":
 				by = "%s.%s" % [file, bt.get_frame_function(i)]
+	if by == "Enemy._check_touch_player":
+		by = "몸에 닿음(%s)" % _nearest_kind(p.global_position)
 	print("[FUN] HIT %s %d %d %s" % [tag, p.global_position.x, p.global_position.y, by])
+
+func _nearest_kind(at: Vector2) -> String:
+	var kind: String = "?"
+	var best: float = INF
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e is Enemy and not (e as Enemy).dead and (e as Enemy).global_position.distance_to(at) < best:
+			best = (e as Enemy).global_position.distance_to(at)
+			kind = (e as Enemy).behavior.id
+	return kind
 
 # 제한 시간까지 골에 못 간 방에서, 요원과 살아 있는 적이 어디에 있는가.
 func _who_is_left() -> String:

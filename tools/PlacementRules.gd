@@ -26,6 +26,10 @@ const AMBUSH_MAX: int = 3
 const CROWD_WINDOW: float = 900.0
 const CROWD_MAX: int = 5
 const GRENADIER_GAP: float = 700.0
+const THROW_NEAR: float = 200.0   # 유탄병이 던지는 거리(GrenadierBehavior.NEAR, FAR)
+const THROW_FAR: float = 540.0
+const THROW_HAND: float = 47.0    # 발밑에서 손까지
+const THROW_SHARE: float = 0.35   # 요원이 다가오는 바닥 가운데 유탄이 닿아야 하는 몫
 const START_APART: float = 60.0   # 출발점과 기믹 사이. 요원 몸의 반폭 14에 한 걸음을 더했다
 # 바닥에 선 요원의 탄은 34~28px, 순찰병의 탄은 21~15px 높이로 난다. 발판의 두께가 요원의 탄만 가리는 높이가 있다.
 const SHOT_HIGH: float = 34.0
@@ -54,6 +58,7 @@ static func check(rid: String, act: int, layout: Dictionary) -> Array:
 		bad.append_array(_check_spot(layout, u))
 		bad.append_array(_check_start(layout, u))
 		bad.append_array(_check_goal(layout, u))
+		bad.append_array(_check_throw(layout, u))
 	bad.append_array(_check_start_ground(layout))
 	bad.append_array(_check_low_platforms(layout))
 	bad.append_array(_check_kinds(rid, act, standing))
@@ -214,6 +219,51 @@ static func _check_goal(layout: Dictionary, u: Dictionary) -> Array:
 		return []
 	var goal: Vector2 = layout.get("goal_pos", Vector2.ZERO)
 	return ["%s 골보다 뒤에 있다" % _name(u)] if (u["at"] as Vector2).x > goal.x - 40.0 else []
+
+# 유탄병은 떨어질 자리까지 길이 트여 있어야 팔을 든다. 요원의 머리 위나 둘 사이에 발판이 걸쳐 있으면 한 번도 던지지 못한다.
+static func _check_throw(layout: Dictionary, u: Dictionary) -> Array:
+	if u["kind"] != "grenadier" or _is_vertical(layout):
+		return []
+	var share: float = throw_share(layout, u)
+	if share >= THROW_SHARE:
+		return []
+	return ["%s 다가오는 바닥의 %d%%에만 유탄이 닿는다(필요 %d%%)" % [_name(u), int(share * 100.0), int(THROW_SHARE * 100.0)]]
+
+# 요원이 다가오는 쪽 바닥을 20px마다 짚어 유탄이 닿는 몫을 센다.
+static func throw_share(layout: Dictionary, u: Dictionary) -> float:
+	var at: Vector2 = u["at"]
+	var foot: Dictionary = _footing(layout, at)
+	if foot.is_empty():
+		return 0.0
+	var side: float = signf((layout.get("player_start", Vector2(140.0, 540.0)) as Vector2).x - at.x)
+	var hand := Vector2(at.x + side * 5.0, float(foot["top"]) - THROW_HAND)
+	var gy: float = ground_y(layout)
+	var seen: int = 0
+	var reached: int = 0
+	var gap: float = THROW_NEAR
+	while gap <= THROW_FAR:
+		var spot := Vector2(at.x + side * gap, gy - EnemyGrenade.BODY)
+		gap += 20.0
+		if spot.x < 40.0:
+			break
+		seen += 1
+		if _throw_clear(layout, hand, spot):
+			reached += 1
+	return float(reached) / float(maxi(1, seen))
+
+# EnemyGrenade.path_clear 를 자료 위에서 셈한다. 올라갈 때는 발판을 지나가고, 내려올 때는 무엇에도 걸리지 않아야 한다.
+static func _throw_clear(layout: Dictionary, a: Vector2, b: Vector2) -> bool:
+	var prev: Vector2 = a
+	for i in EnemyGrenade.PATH_STEPS:
+		var next: Vector2 = EnemyGrenade.point(a, b, float(i + 1) / float(EnemyGrenade.PATH_STEPS))
+		for s in _surfaces(layout):
+			if s["what"] == "지면" or (s["what"] == "발판" and next.y < prev.y):
+				continue
+			var box := Rect2(float(s["left"]), float(s["top"]), float(s["right"]) - float(s["left"]), float(s["bottom"]) - float(s["top"])).grow(EnemyGrenade.BODY - 1.0)
+			if box.has_point(prev) or box.has_point(next) or box.has_point((prev + next) * 0.5):
+				return false
+		prev = next
+	return true
 
 static func _is_vertical(layout: Dictionary) -> bool:
 	return str(layout.get("world_type", "HORIZONTAL")).begins_with("VERTICAL")
