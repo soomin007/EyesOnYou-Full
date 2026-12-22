@@ -116,7 +116,8 @@ func _tick_shove(delta: float, p: Node2D) -> void:
 	e.velocity.x = float(e.dir) * SHOVE_SPEED
 	state_timer -= delta
 	var cliff: bool = e.is_on_floor() and not e.has_ground_ahead(e.dir)
-	if _shove_lands(p) or e.is_on_wall() or cliff or state_timer <= 0.0:
+	var walled: bool = e.is_on_wall() and e.get_wall_normal().x * float(e.dir) < 0.0   # 등 뒤의 벽은 치지 않는다
+	if _shove_lands(p) or walled or cliff or state_timer <= 0.0:
 		state = State.OPEN
 		state_timer = OPEN_TIME
 		e.velocity.x = 0.0
@@ -193,13 +194,12 @@ func blocks_hit(from_dir: int) -> bool:
 	if e.elite and from_dir == 0:
 		_show_explosion_immune_flash()
 		SfxPlayer.play_at("bullet_deflect_shield", e.global_position)
-		# 상황 멘트(런당 1회) · "저 방패병은 폭발 면역" 류의 맥락 안내(2026-08-11 사용자 제안).
-		# 어투 = 간결한 전술 보고체(해요체 "흘려요"가 유치하다는 지적으로 재작성).
+		# 폭발이 막히는 것을 처음 본 순간 VEIL 이 까닭과 할 일을 알려 준다(한 런에 한 번, 2026-08-11 사용자 제안).
 		if not GameState.shield_immune_line_shown:
 			GameState.shield_immune_line_shown = true
 			var sn := e.get_tree().get_first_node_in_group("stage")
 			if sn != null:
-				sn.call("_show_veil_subtitle", "폭발 피해 무효 확인. 저 방패병은 측면과 후방 사격만 유효합니다.", 3.8)
+				sn.call("_show_veil_subtitle", "저 방패병에게는 폭발이 안 통합니다. 옆이나 뒤에서 쏘십시오.", 3.8)
 		return true
 	return false
 

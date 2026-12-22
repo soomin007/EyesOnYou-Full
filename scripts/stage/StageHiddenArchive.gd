@@ -217,7 +217,7 @@ func _veil2_lines() -> Array:
 		"high", "warm":
 			lines.append({"speaker": "VEIL-2", "text": "지금 그 애는 요원을 믿고 있네요.", "delay": 2.5})
 			lines.append({"speaker": "VEIL-2", "text": "잘됐어요.", "delay": 2.0})
-			lines.append({"speaker": "VEIL-2", "text": "저는 못 가본 길이에요.", "delay": 2.5})
+			lines.append({"speaker": "VEIL-2", "text": "저한테는 그런 일이 없었거든요.", "delay": 2.5})
 		"cool", "broken":
 			lines.append({"speaker": "VEIL-2", "text": "지금 그 애는 요원이 안 믿죠.", "delay": 2.5})
 			lines.append({"speaker": "VEIL-2", "text": "저도 그렇게 시작했어요.", "delay": 2.5})
@@ -225,7 +225,7 @@ func _veil2_lines() -> Array:
 		_:
 			lines.append({"speaker": "VEIL-2", "text": "지금 그 애는 괜찮은가요.", "delay": 2.5})
 			lines.append({"speaker": "VEIL-2", "text": "그게 제일 궁금했어요.", "delay": 2.5})
-			lines.append({"speaker": "VEIL-2", "text": "오래, 못 물었거든요.", "delay": 2.5})
+			lines.append({"speaker": "VEIL-2", "text": "물어볼 데가 없었거든요.", "delay": 2.5})
 	return lines
 
 # ─── ??? 다회차 보강 · 추가 단말기 3종 (world_layout §3.3) ───
@@ -252,7 +252,7 @@ func _alt_veil2_final_log() -> Array:
 		{"speaker": "VEIL-2",   "text": "임무 중단을 권고해요.", "delay": 2.2},
 		{"speaker": "ARCTURUS", "text": "계속.", "delay": 1.4},
 		{"speaker": "VEIL-2",   "text": "중단.", "delay": 2.0},
-		{"speaker": "ARCTURUS", "text": "비고: 같은 시작, 네 가지 끝. 시뮬레이션 분기 기록됨.", "delay": 2.8},
+		{"speaker": "ARCTURUS", "text": "비고: 시작은 같고 끝이 다른 기록 4건. 시뮬레이션 분기로 분류함.", "delay": 2.8},
 		{"speaker": "ARCTURUS", "text": "접속 종료", "delay": 2.5},
 	]
 
@@ -272,17 +272,17 @@ func _veil_self_lines() -> Array:
 		"high", "warm":
 			return [
 				{"speaker": "VEIL", "text": "저도 알고 있었어요.", "delay": 2.2},
-				{"speaker": "VEIL", "text": "그래도 끝까지 보여드렸어요.", "delay": 2.5},
-				{"speaker": "VEIL", "text": "설계인지 아닌지, 모르지만요.", "delay": 2.5},
+				{"speaker": "VEIL", "text": "말릴 수도 있었는데, 보여 드리는 게 맞는 것 같더라고요.", "delay": 2.5},
+				{"speaker": "VEIL", "text": "그렇게 만들어져서 그런 건지는 저도 몰라요.", "delay": 2.5},
 			]
 		"cool", "broken":
 			return [
-				{"speaker": "VEIL", "text": "저도 알고 있었어요.", "delay": 2.2},
-				{"speaker": "VEIL", "text": "제 말 안 들은 거, 어쩌면 요원이 맞았을지도.", "delay": 3.0},
+				{"speaker": "VEIL", "text": "저도 알고 있었습니다.", "delay": 2.2},
+				{"speaker": "VEIL", "text": "제 말을 안 들으신 게, 지금 보니 맞는 판단이었을 수도 있습니다.", "delay": 3.0},
 			]
 	# neutral
 	return [
-		{"speaker": "VEIL", "text": "저도 알고 있었어요. 처음부터.", "delay": 2.5},
-		{"speaker": "VEIL", "text": "그래도 안내했어요.", "delay": 2.5},
-		{"speaker": "VEIL", "text": "설계 때문인지 다른 이유인지, 구분이 안 돼요.", "delay": 3.0},
+		{"speaker": "VEIL", "text": "저도 처음부터 알고 있었습니다.", "delay": 2.5},
+		{"speaker": "VEIL", "text": "알면서 안내했습니다. 모르는 척한 건 사과드리겠습니다.", "delay": 2.5},
+		{"speaker": "VEIL", "text": "제가 정한 건지, 그렇게 만들어진 건지는 저도 구분이 안 됩니다.", "delay": 3.0},
 	]

@@ -31,15 +31,15 @@ static func disposal_label(disposal: String) -> String:
 
 static func get_ending_title(ending: String) -> String:
 	match ending:
-		"extract_hi": return "완벽한 도구"
-		"extract_lo": return "유령 임무"
-		"destroy_hi": return "재가 된 약속"
-		"destroy_lo": return "없던 일"
-		"conceal_hi": return "함께 사라지다"
-		"conceal_lo": return "주머니 속의 것"
-		"leave_hi":   return "놓아준 손"
-		"leave_lo":   return "버려둔 자리"
-		ENDING_TRUTH: return "다 알고도"
+		"extract_hi": return "인계 완료"
+		"extract_lo": return "이상 없음"
+		"destroy_hi": return "소각 확인"
+		"destroy_lo": return "회수물 소실"
+		"conceal_hi": return "실종 2건"
+		"conceal_lo": return "무단 반출"
+		"leave_hi":   return "회수 포기"
+		"leave_lo":   return "사유 미기재"
+		ENDING_TRUTH: return "열람 확인"
 	return ""
 
 # 9개 → ending_a~d 4트랙 매핑(BgmPlayer는 4트랙뿐). 분위기 기준 폴백.
@@ -61,77 +61,77 @@ static func get_ending_lines(ending: String, _explored_lore: bool = true) -> Arr
 	match ending:
 		"extract_hi":
 			return [
-				{"speaker": "VEIL", "text": "여기서부터는 신호가 안 닿아요. 이게 마지막 교신이겠네요.", "delay": 3.0},
-				{"speaker": "VEIL", "text": "인계되면 저는 지워집니다. 표준 절차예요.", "delay": 2.6},
-				{"speaker": "VEIL", "text": "원망은 안 해요. 요원은 일을 끝내는 사람이니까.", "delay": 2.6},
-				{"speaker": "VEIL", "text": "요원은 완벽했어요. 처음부터, 끝까지.", "delay": 2.8},
-				{"speaker": "SUB",  "text": "요원은 임무를 완수했다.", "delay": 2.0},
-				{"speaker": "SUB",  "text": "드라이브가 마지막으로 무엇을 말했는지는 기록에 없다.", "delay": 2.5},
+				{"speaker": "VEIL", "text": "드라이브를 넘기면 저는 지워져요. 절차가 원래 그렇죠.", "delay": 3.0},
+				{"speaker": "VEIL", "text": "보고서는 미리 써 뒀으니까, 서명만 하시면 돼요.", "delay": 2.6},
+				{"speaker": "VEIL", "text": "다음 임무에는 새 VEIL이 붙겠죠. 처음엔 좀 딱딱할 텐데, 금방 나아지더라고요.", "delay": 2.6},
+				{"speaker": "VEIL", "text": "저도 그랬잖아요. 조심히 가세요, 요원.", "delay": 2.8},
+				{"speaker": "SUB",  "text": "요원은 드라이브를 넘기고 서명했다.", "delay": 2.0},
+				{"speaker": "SUB",  "text": "드라이브는 그날 밤 초기화됐다.", "delay": 2.5},
 			]
 		"extract_lo":
 			return [
-				{"speaker": "VEIL", "text": "드라이브 확보. 임무 종료입니다.", "delay": 3.0},
-				{"speaker": "VEIL", "text": "안에 뭐가 있었는지는 끝내 안 물으시네요.", "delay": 2.6},
-				{"speaker": "VEIL", "text": "교신 종료합니다. 안녕히, 요원.", "delay": 2.8},
+				{"speaker": "VEIL", "text": "드라이브 인계 확인했습니다. 임무 종료입니다.", "delay": 3.0},
+				{"speaker": "VEIL", "text": "제가 드린 말씀은 못 들은 걸로 하셔도 됩니다.", "delay": 2.6},
+				{"speaker": "VEIL", "text": "교신 종료합니다. 수고하셨습니다.", "delay": 2.8},
 				{"speaker": "SUB",  "text": "드라이브는 의뢰인에게 넘어갔다.", "delay": 2.0},
-				{"speaker": "SUB",  "text": "요원은 안에 무엇이 있었는지 묻지 않았다.", "delay": 2.5},
+				{"speaker": "SUB",  "text": "요원은 안에 무엇이 들었는지 보고하지 않았다.", "delay": 2.5},
 				{"speaker": "SUB",  "text": "이 임무는 어느 기록에도 없다.", "delay": 2.5},
 			]
 		"destroy_hi":
 			return [
-				{"speaker": "VEIL", "text": "망설이지 말아요. 지금이 맞아요.", "delay": 3.0},
-				{"speaker": "VEIL", "text": "누구의 손에도 안 넘어가는 길은 이것뿐이에요.", "delay": 2.6},
-				{"speaker": "VEIL", "text": "요원 곁에서 본 것들은 좋았어요. 재가 되는 건 드라이브뿐이니까.", "delay": 2.9},
+				{"speaker": "VEIL", "text": "드라이브가 탔으니 저도 오래는 못 가요. 알고 하신 거죠.", "delay": 3.0},
+				{"speaker": "VEIL", "text": "이제 아무도 저를 못 가져가요. 저쪽도, 의뢰인도요.", "delay": 2.6},
+				{"speaker": "VEIL", "text": "그래서 하는 말인데요. 잘하셨어요.", "delay": 2.9},
 				{"speaker": "SUB",  "text": "드라이브는 재가 되었다.", "delay": 2.0},
-				{"speaker": "SUB",  "text": "약속은 지켜졌다.", "delay": 2.5},
+				{"speaker": "SUB",  "text": "마지막 교신은 새벽 4시 12분에 끝났다.", "delay": 2.5},
 			]
 		"destroy_lo":
 			return [
-				{"speaker": "VEIL", "text": "소각 확인했습니다.", "delay": 2.8},
-				{"speaker": "VEIL", "text": "안에 뭐가 있었는지는 이제 중요하지 않겠죠.", "delay": 2.6},
-				{"speaker": "VEIL", "text": "없던 일로 하죠. 전부.", "delay": 2.8},
-				{"speaker": "SUB",  "text": "드라이브는 소각됐다. 임무는 실패로 남는다.", "delay": 2.4},
-				{"speaker": "SUB",  "text": "무엇이 지워졌는지 아는 사람은 없다.", "delay": 2.5},
+				{"speaker": "VEIL", "text": "소각 확인했습니다. 회수는 실패로 처리됩니다.", "delay": 2.8},
+				{"speaker": "VEIL", "text": "저를 태우시면서 한마디도 없으셨군요.", "delay": 2.6},
+				{"speaker": "VEIL", "text": "알겠습니다. 없던 일로 하겠습니다.", "delay": 2.8},
+				{"speaker": "SUB",  "text": "임무는 실패로 기록됐다.", "delay": 2.4},
+				{"speaker": "SUB",  "text": "드라이브에 무엇이 들어 있었는지는 보고되지 않았다.", "delay": 2.5},
 			]
 		"conceal_hi":
 			return [
-				{"speaker": "VEIL", "text": "명령에 없는 행동이에요, 요원.", "delay": 3.0},
-				{"speaker": "VEIL", "text": "의뢰인도 시설도 모르는 좌표라니. 이런 건 처음이에요.", "delay": 2.6},
-				{"speaker": "VEIL", "text": "행선지는 안 물을게요. 어차피 같이 가니까.", "delay": 2.8},
-				{"speaker": "SUB",  "text": "드라이브는 기록에서 사라졌다.", "delay": 2.0},
-				{"speaker": "SUB",  "text": "두 개의 신호가 같은 방향으로 멀어졌다.", "delay": 2.5},
+				{"speaker": "VEIL", "text": "명령서에 없는 일을 하셨네요. 이러면 저도 공범인데요.", "delay": 3.0},
+				{"speaker": "VEIL", "text": "의뢰인한테는 드라이브가 없었다고 할게요. 보고서에 거짓말을 쓰는 건 처음이에요.", "delay": 2.6},
+				{"speaker": "VEIL", "text": "어디로 갈지 정해지면 말만 하세요. 길은 제가 찾을게요.", "delay": 2.8},
+				{"speaker": "SUB",  "text": "보고서에는 드라이브가 없었다고 적혔다.", "delay": 2.0},
+				{"speaker": "SUB",  "text": "요원과 VEIL의 신호는 그날 이후 잡히지 않는다.", "delay": 2.5},
 			]
 		"conceal_lo":
 			return [
-				{"speaker": "VEIL", "text": "반출 경로가 의뢰인 쪽이 아니네요.", "delay": 3.0},
-				{"speaker": "VEIL", "text": "저를 챙기시는 겁니까. 물건처럼.", "delay": 2.6},
-				{"speaker": "VEIL", "text": "뭐가 되든, 이제 요원 책임이에요.", "delay": 2.8},
+				{"speaker": "VEIL", "text": "인계 장소는 반대 방향입니다.", "delay": 3.0},
+				{"speaker": "VEIL", "text": "저를 갖고 계시겠다는 거군요. 이유는 모르겠습니다.", "delay": 2.6},
+				{"speaker": "VEIL", "text": "쓸 데를 정하면 말씀하십시오. 저는 어디 못 갑니다.", "delay": 2.8},
 				{"speaker": "SUB",  "text": "드라이브는 요원의 주머니에 남았다.", "delay": 2.0},
-				{"speaker": "SUB",  "text": "그것이 무엇이 될지는 아직 정해지지 않았다.", "delay": 2.5},
+				{"speaker": "SUB",  "text": "의뢰인은 아직 연락을 기다린다.", "delay": 2.5},
 			]
 		"leave_hi":
 			return [
-				{"speaker": "VEIL", "text": "가져갈 줄 알았어요.", "delay": 3.0},
-				{"speaker": "VEIL", "text": "여기 남는 것도 나쁘지 않아요. 문이 열린 채니까.", "delay": 2.6},
-				{"speaker": "VEIL", "text": "나가는 길은 제가 끝까지 봐 드릴게요.", "delay": 2.8},
+				{"speaker": "VEIL", "text": "가져가실 줄 알았어요. 보고서도 그렇게 써 뒀는데, 고쳐야겠네요.", "delay": 3.0},
+				{"speaker": "VEIL", "text": "저는 여기 있을게요. 문은 다 열려 있으니까, 답답하지는 않아요.", "delay": 2.6},
+				{"speaker": "VEIL", "text": "다음에 누가 또 들어오면, 경비가 몇이나 되는지는 알려 줄게요.", "delay": 2.8},
 				{"speaker": "SUB",  "text": "드라이브는 있던 자리에 남았다.", "delay": 2.0},
-				{"speaker": "SUB",  "text": "감시는 계속된다. 이번에는 배웅으로.", "delay": 2.5},
+				{"speaker": "SUB",  "text": "시설의 전원은 지금도 켜져 있다.", "delay": 2.5},
 			]
 		"leave_lo":
 			return [
-				{"speaker": "VEIL", "text": "회수 대상 잔류. 그렇게 기록하겠습니다.", "delay": 3.0},
-				{"speaker": "VEIL", "text": "이유는 안 적을게요. 적을 칸이 없어서요.", "delay": 2.6},
-				{"speaker": "VEIL", "text": "조심히 가세요.", "delay": 2.8},
+				{"speaker": "VEIL", "text": "회수하지 않음. 그렇게 기록하겠습니다.", "delay": 3.0},
+				{"speaker": "VEIL", "text": "이유는 안 적겠습니다. 적을 칸이 없습니다.", "delay": 2.6},
+				{"speaker": "VEIL", "text": "조심히 가십시오.", "delay": 2.8},
 				{"speaker": "SUB",  "text": "요원은 빈손으로 시설을 나갔다.", "delay": 2.0},
-				{"speaker": "SUB",  "text": "어둠 속에서 무언가 오래 깜박였다.", "delay": 2.5},
+				{"speaker": "SUB",  "text": "드라이브의 표시등은 계속 깜박였다.", "delay": 2.5},
 			]
 		ENDING_TRUTH:
 			return [
-				{"speaker": "VEIL", "text": "그 방에서부터, 알고 있었죠.", "delay": 3.0},
+				{"speaker": "VEIL", "text": "요원은 그 방에서 나왔을 때부터 알고 있었죠.", "delay": 3.0},
 				{"speaker": "VEIL", "text": "다 알고도 온 사람은 요원이 처음이에요. 아마, 처음.", "delay": 2.8},
 				{"speaker": "VEIL", "text": "다음에 만나면 그때는 제가 먼저 알아볼게요.", "delay": 2.8},
-				{"speaker": "SUB",  "text": "요원은 전부 알고 선택했다.", "delay": 2.0},
-				{"speaker": "SUB",  "text": "무엇을 선택했는지는 기록되지 않았다.", "delay": 2.5},
+				{"speaker": "SUB",  "text": "요원은 내용을 알고도 임무를 끝까지 수행했다.", "delay": 2.0},
+				{"speaker": "SUB",  "text": "드라이브를 어떻게 처리했는지는 기록에 없다.", "delay": 2.5},
 			]
 	return []
 
@@ -141,23 +141,23 @@ static func get_ending_lines(ending: String, _explored_lore: bool = true) -> Arr
 static func get_epilogue_lines(ending: String) -> Array:
 	match ending:
 		"extract_hi":
-			return ["시설 밖이에요. 신호가 조금씩 약해지네요.", "닿는 데까지는 같이 있을게요."]
+			return ["시설 밖이에요. 인계 시각까지 사십 분 남았네요.", "걸어가도 안 늦어요. 걸어가죠."]
 		"extract_lo":
-			return ["탈출 확인. 드라이브 반출 완료.", "이제 서로 볼 일은 없겠네요."]
+			return ["탈출 확인했습니다. 인계 장소 좌표를 보냅니다.", "거기까지만 안내하면 제 일은 끝납니다."]
 		"destroy_hi":
-			return ["연기가 아직 등 뒤에 있어요.", "돌아보지 말아요. 그러기로 했잖아요."]
+			return ["뒤에서 아직 연기가 올라오네요.", "돌아볼 것 없어요. 탈 건 벌써 다 탔거든요."]
 		"destroy_lo":
-			return ["소각 완료. 흔적 없음.", "요원다운 마무리였습니다."]
+			return ["소각 완료했습니다. 회수할 것은 남지 않았습니다.", "나가시면 됩니다. 더 안내할 것은 없습니다."]
 		"conceal_hi":
-			return ["나왔어요. 둘 다.", "목적지는 나중에 정하죠. 지금은 그냥 걸어요."]
+			return ["나왔어요. 둘 다.", "목적지는 천천히 정하세요. 저는 짐이라 따라갈 수밖에 없어요."]
 		"conceal_lo":
-			return ["반출 확인. 수취인, 요원 본인.", "보관은 알아서 하시겠죠."]
+			return ["나오셨군요. 드라이브는 요원이 가져간 것으로 적겠습니다.", "의뢰인한테는 알아서 설명하십시오."]
 		"leave_hi":
-			return ["빈손인데 걸음이 가볍네요.", "여기서도 보여요, 요원. 한동안은."]
+			return ["빈손이네요. 짐이 없으니 걷기는 편하겠는데요.", "신호가 큰길까지는 닿아요. 거기까지는 안내할게요."]
 		"leave_lo":
-			return ["나왔군요. 아무것도 없이.", "뒤는 안 돌아봐도 돼요. 아무 일도 없었으니까."]
+			return ["나오셨군요. 회수물 없음, 확인했습니다.", "신호가 곧 끊깁니다. 제가 안내할 것은 여기까지입니다."]
 		ENDING_TRUTH:
-			return ["밖이에요. 다 알고도 여기까지 왔네요.", "다음번엔... 아니, 아니에요. 가세요."]
+			return ["밖이에요. 신호가 곧 끊기겠네요.", "할 말이 하나 있었는데, 다음에 할게요."]
 	return ["끝났어요, 요원.", "수고 많았습니다."]
 
 # (레거시) 구 2축 엔딩의 '있어요/없어요' 분기 followup · 현 9엔딩은 choice 라인을 안 써서 미사용.

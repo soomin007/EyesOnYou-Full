@@ -24,15 +24,15 @@ const FM: float = 44.0
 const EYE_C: Vector2 = Vector2(620.0, 218.0)
 const EYE_R: float = 158.0
 
-# ── 엔딩 행 (수용률 × 전투 성향 → 4결말. EndingResolver.gd 진실) ──
+# ── 엔딩 행 (칸이 넷이라 드라이브 처리 네 가지마다 하나씩 싣는다. 이름은 EndingResolver.get_ending_title 과 같다) ──
 const END_Y: float = 758.0
 const END_H: float = 84.0
 const END_GAP: float = 18.0
 const ENDINGS: Array = [
-	["A", "완벽한 도구"],
-	["B", "혼자였던 사람"],
-	["C", "공생"],
-	["D", "유령 임무"],
+	["A", "인계 완료"],
+	["B", "소각 확인"],
+	["C", "실종 2건"],
+	["D", "사유 미기재"],
 ]
 
 # ── 스크린샷 스트립 (3장, 16:9) ──

@@ -98,7 +98,7 @@ var _morph_tween: Tween = null
 # 블록 셰이드(U+2591~2593, 2588)는 Pretendard 미커버 = 두부 위험. 커버 확인된 문자로 대체(2026-08-18).
 const GLITCH_CHARS: String = "■□▪◇◆#@%&/\\?ㅁㅇㄹㅂㅈ"
 const REPLAY_LABEL: String = "다시 플레이하기"
-const REPLAY_LABEL_GLITCH: String = "베일의 진실에 더 다가가기"
+const REPLAY_LABEL_GLITCH: String = "덮어쓴 기록 찾으러 가기"
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -363,7 +363,7 @@ func _show_observer_stinger() -> void:
 	_hide_hints()
 	if is_instance_valid(_scroll):
 		_scroll.visible = false
-	var lbl: Label = UiKit.para("기록 보관 완료.\n관측 세션 종료. 대상: VEIL-3, 현장 요원.\n\n...잔존 흔적: 검출됨. 덮어쓰기 대기.", UiKit.HEAD if not _tight else UiKit.BODY, UiKit.TEXT, 0.0)
+	var lbl: Label = UiKit.para("기록 보관 완료.\n관측 세션 종료. 대상: VEIL-3, 현장 요원.\n\n잔존 흔적 검출. 덮어쓰기 대기 중.", UiKit.HEAD if not _tight else UiKit.BODY, UiKit.TEXT, 0.0)
 	lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
 	lbl.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
 	lbl.grow_vertical = Control.GROW_DIRECTION_BOTH

@@ -102,6 +102,7 @@ VEIL, ARCTURUS, SENTINEL, SILO-7, PALIMPSEST, Eyes on You, STAGE, SCORE, HP, XP,
 | 유탄병 | grenadier | 擲弾兵 | 掷弹兵 | granadero | granadeiro | grenadier | Grenadier | гренадёр |
 | 방해 장치 | jammer | 妨害装置 | 干扰器 | inhibidor | bloqueador de sinal | brouilleur | Störsender | глушилка |
 | 엄폐물 | cover | 遮蔽物 | 掩体 | cobertura | cobertura | couverture | Deckung | укрытие |
-| 핵심부, 심장부 | core sector, the core | 中枢区画, 中枢 | 核心区, 核心 | sector central, el núcleo | setor central, o núcleo | secteur central, le cœur | Kernsektor, der Kern | центральный сектор, ядро |
+| 핵심부 (막3의 이름, SENTINEL 이 지키는 방) | The Core | 中枢区画 | 核心区 | Núcleo | Núcleo | Noyau | Kernsektor | Ядро |
+| 심장부 (드라이브가 있는 가장 안쪽) | the heart of the facility | 施設の最深部 | 设施最深处 | el corazón de la instalación | o coração da instalação | le cœur du site | das Herz der Anlage | сердце комплекса |
 | 이전 빌드, 폐기 | predecessor, retired | 前のビルド, 廃棄 | 前一版本, 报废 | versión anterior, retirada | versão anterior, desativada | version précédente, mise au rebut | Vorgängerversion, ausgemustert | прошлая версия, списана |
 

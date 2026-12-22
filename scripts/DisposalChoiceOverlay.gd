@@ -11,10 +11,10 @@ extends RefCounted
 # 런타임 지역으로 둔다(_choices), id가 GameState.DISPOSAL_*(오토로드 멤버)라 const 컨텍스트엔 못 넣음.
 static func _choices() -> Array:
 	return [
-		{"id": GameState.DISPOSAL_EXTRACT, "name": "반출", "desc": "의뢰대로 드라이브를 외부로 가지고 나간다."},
-		{"id": GameState.DISPOSAL_DESTROY, "name": "파기", "desc": "이 자리에서 드라이브를 소각한다. 아무도 가질 수 없다."},
-		{"id": GameState.DISPOSAL_CONCEAL, "name": "은닉", "desc": "빼돌려, 아무도 모르게 요원이 보관한다."},
-		{"id": GameState.DISPOSAL_LEAVE, "name": "잔류", "desc": "건드리지 않는다. 있던 그 자리에 그대로 둔다."},
+		{"id": GameState.DISPOSAL_EXTRACT, "name": "반출", "desc": "의뢰인에게 넘긴다. 처음에 받은 임무 그대로다."},
+		{"id": GameState.DISPOSAL_DESTROY, "name": "파기", "desc": "여기서 태운다. 아무도 가질 수 없게 된다."},
+		{"id": GameState.DISPOSAL_CONCEAL, "name": "은닉", "desc": "빼돌려서 요원이 직접 보관한다. 보고하지 않는다."},
+		{"id": GameState.DISPOSAL_LEAVE, "name": "잔류", "desc": "있던 자리에 둔다. 요원은 빈손으로 나간다."},
 	]
 
 static func show(host: Node, on_picked: Callable) -> CanvasLayer:
@@ -84,7 +84,7 @@ class Page:
 		top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 		top.offset_top = 34.0 if not tight else 12.0
 		_face.add_child(top)
-		var title: Label = UiKit.label("회수한 드라이브, 어떻게 할까요?", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1)
+		var title: Label = UiKit.label("드라이브를 어떻게 처리하시겠습니까?", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1)
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		top.add_child(title)
 		# VEIL 한 마디, 신뢰 톤색으로.
@@ -95,7 +95,7 @@ class Page:
 		var tone: Color = GameState.veil_tone_color()
 		say.add_child(UiKit.label("VEIL", UiKit.read_size(tight), tone, 1))
 		# 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, warm만 부드럽게.
-		say.add_child(UiKit.label(VeilDialogue.banded("요원이 정하십시오. 어느 쪽이든, 받아들이겠습니다.", "요원이 정하세요. 어느 쪽이든, 받아들일게요."), UiKit.read_size(tight), tone))
+		say.add_child(UiKit.label(VeilDialogue.banded("요원이 정하십시오. 어느 쪽을 고르셔도 따르겠습니다.", "요원이 정하세요. 뭘 고르든 원망은 안 할게요."), UiKit.read_size(tight), tone))
 
 		var side: float = 64.0 if not tight else 24.0
 		var gap: float = 16.0 if not tight else 12.0

@@ -34,8 +34,6 @@ RULES = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "deat
          "p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
          "heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam"]
 KEEP = ("FAIL", "SCRIPT ERROR", "Parse Error", "WATCHDOG", "ERROR: Failed to load script")
-# 고치기 전부터 있던 무해한 오류(known_issues 2026-09-11) · 늘어나면 보고한다.
-KNOWN_ERRORS = {"inv": 3}
 # 보스 감사: 보스, 빌드, 한 번만 돌리는 항목, 여러 판을 모으는 항목
 BOSSES = [("sentinel", "standard", "A,C,D,E", "B"), ("sentinel", "base", "A", "B"),
           ("rival", "standard", "A,I", "B,C,D,E,F"), ("rival", "base", "A", "B,C,D,E,F")]
@@ -57,8 +55,7 @@ def godot_job(name: str, scene: str, env_extra: dict, tmp: Path, timeout: int, *
         (logs / (name.replace(":", "_") + ".log")).write_text(log, encoding="utf-8")
     bad = [ln.strip() for ln in log.splitlines() if any(k in ln for k in KEEP)]
     n_err = sum("SCRIPT ERROR" in ln for ln in bad)
-    allowed = KNOWN_ERRORS.get(name, 0)
-    ok = rc == 0 and n_err <= allowed and not any("FAIL" in ln and "fails=0" not in ln and "0 FAIL" not in ln for ln in bad)
+    ok = rc == 0 and n_err == 0 and not any("FAIL" in ln and "fails=0" not in ln and "0 FAIL" not in ln for ln in bad)
     known = [ln.strip() for ln in log.splitlines() if "[AUDIT] KNOWN" in ln]
     detail = "\n      ".join(known if ok else bad[:14]) or ("" if ok else log[-900:])
     return name, ok, detail, time.time() - t0
