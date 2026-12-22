@@ -338,7 +338,7 @@ func _process(delta: float) -> void:
 	type_t += delta
 	if type_t >= TYPE_INTERVAL:
 		type_t = 0.0
-		revealed_chars += 1
+		revealed_chars += Loc.pace()
 		var full: String = str(lines[line_idx].get("text", ""))
 		if revealed_chars >= full.length():
 			_show_all(full)

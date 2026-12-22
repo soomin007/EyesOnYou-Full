@@ -41,7 +41,7 @@ func _ready() -> void:
 
 func _parse() -> void:
 	_groups.clear()
-	for part in text.split("   ", false):
+	for part in Loc.t(text).split("   ", false):
 		var g: String = part.strip_edges()
 		if g == "":
 			continue

@@ -12,7 +12,7 @@ const SEED: int = 20261222
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 
 const JOBS: Array = [
-	"title", "title_continue", "title_mode", "title_mode_story", "title_tutor", "title_tutor_story", "title_confirm", "title_patch",
+	"title", "title_continue", "title_mode", "title_mode_story", "title_tutor", "title_tutor_story", "title_confirm", "title_patch", "title_language",
 	"routemap_first", "routemap", "routemap_s2", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
 	"routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3",
 	"briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all", "skilltree",
@@ -85,7 +85,36 @@ func _frames(n: int) -> void:
 		await get_tree().physics_frame
 		await get_tree().process_frame
 
+# LOC_LEAK=1 이면 찍을 때마다 화면에 보이는 글을 훑어 한국어가 남은 자리를 알린다. EOY_LANG 과 함께 쓴다.
+# 직접 그리는 글(draw_string)은 여기서 볼 수 없으므로 그림으로 확인한다.
+var _leaks: Dictionary = {}
+
+func _leak(n: Node, id: String) -> void:
+	if n is CanvasItem and not (n as CanvasItem).is_visible_in_tree():
+		return
+	var said: String = ""
+	if n is Label:
+		said = n.atr((n as Label).text)
+	elif n is Button:
+		said = n.atr((n as Button).text)
+	elif n is RichTextLabel:
+		said = (n as RichTextLabel).get_parsed_text()
+	elif n is UiHint:
+		said = Loc.t((n as UiHint).text)
+	for ch in said:
+		var u: int = ch.unicode_at(0)
+		if u >= 0xAC00 and u <= 0xD7A3:
+			var key: String = said.replace(char(0x2060), "").replace("\n", " / ")
+			if not _leaks.has(key):
+				_leaks[key] = id
+				print("[LEAK] %s | %s | %s" % [id, str(n.get_path()).get_slice("/", 3) + "/.../" + str(n.name), key])
+			break
+	for c in n.get_children():
+		_leak(c, id)
+
 func _save(id: String) -> void:
+	if OS.get_environment("LOC_LEAK") == "1":
+		_leak(get_tree().root, id)
 	await RenderingServer.frame_post_draw
 	var img: Image = get_viewport().get_texture().get_image()
 	if img != null and img.save_png("%s/%s.png" % [_out, id]) == OK:
@@ -329,10 +358,10 @@ func _film(id: String, rows: Array, cols: int, cell: Vector2i, zoom: float) -> v
 
 func _job(id: String) -> void:
 	match id:
-		"title", "title_mode", "title_patch":
+		"title", "title_mode", "title_patch", "title_language":
 			_fake_saves(false, [])
 			GameState.playthrough_count = 0
-			var n: Node = await _title({"title": "", "title_mode": "STATE_MODE", "title_patch": "STATE_PATCHNOTES"}[id])
+			var n: Node = await _title({"title": "", "title_mode": "STATE_MODE", "title_patch": "STATE_PATCHNOTES", "title_language": "STATE_LANGUAGE"}[id])
 			await _save(id)
 			await _clean(n)
 		"title_continue", "title_confirm":

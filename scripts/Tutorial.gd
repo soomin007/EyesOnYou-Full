@@ -560,7 +560,7 @@ func _build_skill_sign() -> void:
 		sign_skill = _sign(kb_keys, pad_keys, [key_action if TouchControls.LOOK.has(key_action) else "skill"], skill_label, pos)
 	else:
 		var sname: String = str(skill.get("name", "패시브"))
-		sign_skill = _hang(KeySign.words("%s 자동 적용, 처리하면 진행" % sname, pos), pos)
+		sign_skill = _hang(KeySign.words(Loc.t("%s 자동 적용, 처리하면 진행") % Loc.t(sname), pos), pos)
 
 func _spawn_skill_dummies() -> void:
 	for pos in [SKILL_DUMMY_A, SKILL_DUMMY_B]:
@@ -606,13 +606,13 @@ func _update_levelup_sign(picked_id: String) -> void:
 	var how: String = ""
 	if bool(skill.get("active", false)):
 		var key_action: String = str(skill.get("key", ""))
-		how = "사용: %s" % _label_for_action(key_action)
+		how = Loc.t("사용: %s") % _label_for_action(key_action)
 	else:
 		how = "자동 적용, 키 입력 불필요"
 	if sign_levelup != null and is_instance_valid(sign_levelup):
 		sign_levelup.queue_free()
 	var at := Vector2(2420.0, GROUND_Y - 280.0)
-	sign_levelup = _hang(KeySign.words("%s 획득\n%s" % [sname, how], at), at)
+	sign_levelup = _hang(KeySign.words(Loc.t("%s 획득\n%s") % [Loc.t(sname), Loc.t(how)], at), at)
 
 func _label_for_action(action: String) -> String:
 	return GameState.action_label(action)

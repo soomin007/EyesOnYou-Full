@@ -34,8 +34,8 @@ func _init() -> void:
 
 # 유저용 현황 요약. 디버그 현황(_meta_status_text)과 달리 라이벌 기억 등 숨김 시스템은 노출하지 않는다.
 func refresh_status() -> void:
-	var now: Array = ["%d회" % GameState.playthrough_count, "%d/9" % GameState.endings_seen.size(),
-		"%d종" % GameState.seen_enemies.size(), "있음" if GameState.has_run() else "없음"]
+	var now: Array = [Loc.t("%d회") % GameState.playthrough_count, "%d/9" % GameState.endings_seen.size(),
+		Loc.t("%d종") % GameState.seen_enemies.size(), "있음" if GameState.has_run() else "없음"]
 	for k in _facts.size():
 		(_facts[k] as Label).text = str(now[k])
 

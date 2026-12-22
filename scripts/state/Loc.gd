@@ -1,0 +1,109 @@
+class_name Loc
+extends RefCounted
+
+# 화면에 나오는 말의 번역. 한국어 원문이 그대로 열쇠이고, 번역은 locale/<말>.po 에 있다. 고른 말의 것만 읽는다.
+#
+# 새 글을 넣을 때:
+# - Label 과 Button 의 text 에 원문을 그대로 넣으면 엔진이 알아서 바꿔 그린다. 할 일이 없다.
+# - 숫자나 이름을 끼우는 글은 틀을 먼저 옮긴다: Loc.t("남은 경비 %d") % n
+#   원문을 + 로 잇지 않는다. 말마다 순서가 달라서 옮길 수 없다.
+# - draw_string 으로 직접 그리거나 글자 수를 세는 자리(자막, 타자 연출, 폭 재기)는 받은 글을 Loc.t 에 한 번 넣는다.
+#   UiKit 과 TextUtil 의 함수는 안에서 이미 그렇게 한다. 두 번 넣어도 괜찮다.
+# - 그다음 python tools/i18n.py todo <말> <파일> 로 빠진 문장을 뽑아 옮기고 fill 로 넣는다.
+#   한국어가 남은 자리는 가짜 언어(i18n.py pseudo)로 화면을 찍으면 나온다:
+#   EOY_LANG=xx LOC_LEAK=1 python tools/map_shots.py run <폴더> --scene ui
+
+const LANGS: Array = [
+	["ko", "한국어"], ["en", "English"], ["ja", "日本語"], ["zh_CN", "简体中文"], ["es", "Español"],
+	["pt_BR", "Português (Brasil)"], ["fr", "Français"], ["de", "Deutsch"], ["ru", "Русский"],
+]
+const BASE_FONT: String = "res://assets/fonts/Pretendard-Regular.otf"
+# 터미널 문서에 쓰는 도트 글꼴. 여기에 없는 글자(러시아어, 한자)는 기본 글꼴에서 빌린다.
+const DOT_FONT: String = "res://assets/fonts/NeoDunggeunmo.ttf"
+# 기본 글꼴에 없는 글자를 채우는 글꼴. 번역문에 나오는 글자만 추려 담았다(tools/i18n.py fonts).
+const MORE_FONT: Dictionary = {"ja": "res://assets/fonts/han_ja.ttf", "zh_CN": "res://assets/fonts/han_zh.ttf"}
+
+static var lang: String = "ko"
+static var _book: Translation = null
+static var _dot: Font = null          # 이웃 글꼴을 붙여 둔 채로 붙들고 있어야 풀려나지 않는다
+
+static func t(s: String) -> String:
+	if _book == null or s == "":
+		return s
+	var got: String = str(_book.get_message(s))
+	return s if got == "" else got
+
+static func name_of(code: String) -> String:
+	for l in LANGS:
+		if str((l as Array)[0]) == code:
+			return str((l as Array)[1])
+	return code
+
+static func path_of(code: String) -> String:
+	return "res://locale/%s.po" % code
+
+# 고를 수 있는 말. 번역 파일이 있는 것만 보여 준다.
+static func ready_langs() -> Array:
+	var out: Array = []
+	for l in LANGS:
+		var row: Array = l
+		if str(row[0]) == "ko" or ResourceLoader.exists(path_of(str(row[0]))):
+			out.append(row)
+	return out
+
+static func use(code: String) -> void:
+	if _book != null:
+		TranslationServer.remove_translation(_book)
+		_book = null
+	lang = "ko"
+	if code != "ko" and ResourceLoader.exists(path_of(code)):
+		_book = load(path_of(code)) as Translation
+	if _book != null:
+		lang = code
+		_book.locale = code
+		TranslationServer.add_translation(_book)
+	var more: Array[Font] = []
+	if MORE_FONT.has(lang) and ResourceLoader.exists(str(MORE_FONT[lang])):
+		more.append(load(str(MORE_FONT[lang])) as Font)
+	var base: Font = load(BASE_FONT) as Font
+	base.fallbacks = more
+	if lang != "ko" and _dot == null:
+		_dot = load(DOT_FONT) as Font
+	if _dot != null:
+		var next: Array[Font] = []
+		if lang != "ko":
+			next.append(base)
+			next.append_array(more)
+		_dot.fallbacks = next
+	TranslationServer.set_locale(lang)
+
+# 한 글자씩 찍는 연출에서 한 번에 드러낼 글자 수. 한국어 한 글자는 알파벳 두 자 남짓에 맞먹는다.
+# 일본어와 중국어는 글자마다 줄바꿈 자리 표시(U+200B)가 끼어 있어 역시 두 자씩이다.
+static func pace() -> int:
+	return 1 if lang == "ko" else 2
+
+# 언어 이름은 그 말의 글자로 적으므로, 다른 말로 켜져 있어도 그 말의 글꼴을 빌려 와야 보인다.
+static func lend_font(l: Control, code: String) -> void:
+	if MORE_FONT.has(code) and ResourceLoader.exists(str(MORE_FONT[code])):
+		l.add_theme_font_override("font", load(str(MORE_FONT[code])) as Font)
+
+# 처음 켠 사람에게는 기기의 언어로 보여 준다. 번역이 없는 말이면 영어다.
+static func guess() -> String:
+	var here: String = OS.get_locale()
+	for l in LANGS:
+		var code: String = str((l as Array)[0])
+		if here.get_slice("_", 0) == code.get_slice("_", 0):
+			return code
+	return "en"
+
+# 설정에서 고른 말, 없으면 기기의 언어. 하니스는 EOY_LANG=en 처럼 정할 수 있고, 정하지 않으면 늘 한국어다.
+static func boot(chosen: String) -> void:
+	var forced: String = OS.get_environment("EOY_LANG")
+	if forced != "":
+		use(forced)
+	elif chosen != "":
+		use(chosen)
+	elif OS.has_feature("editor"):
+		use("ko")
+	else:
+		use(guess())

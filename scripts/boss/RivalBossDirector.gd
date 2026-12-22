@@ -570,7 +570,7 @@ func _rival_p2_cutscene() -> void:
 	var first: String
 	if GameState.rival_kills >= 1 and GameState.rival_boss_first_side >= 0:
 		var side_word: String = "왼쪽" if GameState.rival_boss_first_side == 0 else "오른쪽"
-		first = "지난번에는 %s 회선부터 끊으셨죠. 배선은 바꿔 뒀습니다." % side_word
+		first = Loc.t("지난번에는 %s 회선부터 끊으셨죠. 배선은 바꿔 뒀습니다.") % Loc.t(side_word)
 	else:
 		first = "병사들이 아깝네요. 그럼, 방하고 싸워 보시죠."
 	# 케이블 시각과 짝 · 장치의 기능(포탑 전원)과 위협(코어 옆 발판에 떨어지는 포탄)을 한 번에 짚는다.

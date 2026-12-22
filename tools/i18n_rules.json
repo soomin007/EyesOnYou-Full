@@ -1,0 +1,25 @@
+{
+ "skip_files": [
+  "PlaygroundOverlay.gd",
+  "PosterCanvas.gd",
+  "PosterCanvasV2.gd",
+  "BotRunner.gd",
+  "BotDriver.gd",
+  "IgShotter.gd",
+  "Screenshotter.gd",
+  "ChainShotter.gd",
+  "SettingsDebugTab.gd",
+  "DebugOverlay.gd",
+  "gfx/rooms/*"
+ ],
+ "skip_ranges": {
+  "GameInfo.gd": [
+   [
+    "const PATCH_NOTES",
+    "const TIPS"
+   ]
+  ]
+ },
+ "skip_text": [],
+ "notes": {}
+}

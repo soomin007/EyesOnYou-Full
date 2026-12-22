@@ -37,10 +37,10 @@ static func show(host: Node, advice: Variant, on_picked: Callable, forced_picks:
 					"desc": "모든 스킬이 최고 단계예요. 최대 체력이 1 올라요."}]
 			elif GameState.player_hp < GameState.effective_max_hp():
 				picks = [{"id": OVERFLOW_PICK_ID, "name": "응급 처치", "family": "", "tier": 0,
-					"desc": "모든 스킬이 최고 단계예요. 체력을 %d 회복해요." % GameState.OVERFLOW_HEAL_AMOUNT}]
+					"desc": Loc.t("모든 스킬이 최고 단계예요. 체력을 %d 회복해요.") % GameState.OVERFLOW_HEAL_AMOUNT}]
 			else:
 				picks = [{"id": OVERFLOW_PICK_ID, "name": "전술 기록", "family": "", "tier": 0,
-					"desc": "모든 스킬이 최고 단계예요. 점수를 %d 더 받아요. 점수는 화면 오른쪽 위에 보여요." % GameState.OVERFLOW_SCORE_BONUS}]
+					"desc": Loc.t("모든 스킬이 최고 단계예요. 점수를 %d 더 받아요. 점수는 화면 오른쪽 위에 보여요.") % GameState.OVERFLOW_SCORE_BONUS}]
 	if overflow_mode:
 		# 만렙 상태에선 추천 멘트가 가리킬 스킬 카드가 없다, 혼란 방지로 멘트/추천 생략.
 		advice_line = ""

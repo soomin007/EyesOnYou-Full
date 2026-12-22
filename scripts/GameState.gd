@@ -241,6 +241,7 @@ var bgm_volume: float = 1.0
 var sfx_volume: float = 1.0
 
 # 접근성 · settings.cfg에 영속. reset()에서 안 지움(볼륨처럼 사용자 환경 설정).
+var language: String = ""   # 고른 말(Loc.LANGS 의 코드). 비어 있으면 기기의 언어를 따른다.
 var screen_brightness: float = 1.0   # 0.5~1.5 (1.0=기본). Accessibility 오버레이가 반영.
 var sfx_captions: bool = false       # 효과음 자막 (무음 플레이 대응)
 # 연출 강도(2026-08-14 사용자) · 광과민·멀미 대응. 끄면 카메라 흔들림/헤드밥, 화면 효과
@@ -399,7 +400,7 @@ func controls_hint_line() -> String:
 	var stop: String = action_label("pause", "ESC")
 	if stop != "P":
 		stop += "/P"
-	return "%s/%s : 이동   %s : 점프   %s : 내려가기   %s : 사격   %s : 대시   %s : 스킬   %s : 일시정지" % [
+	return Loc.t("%s/%s : 이동   %s : 점프   %s : 내려가기   %s : 사격   %s : 대시   %s : 스킬   %s : 일시정지") % [
 		action_label("move_left", "A"), action_label("move_right", "D"),
 		action_label("jump", "W"), action_label("move_down", "S"),
 		action_label("attack", "J"), action_label("dash", "K"),
@@ -411,6 +412,7 @@ func _ready() -> void:
 	# 메모리 상태로 save_settings()를 만나 실사용자 settings.cfg를 기본값으로 덮는 사고가
 	# 반복됐다(2026-08-24 확정 · known_issues "하니스가 실저장을 덮는다" 항목).
 	load_settings()
+	Loc.boot(language)
 	# 에디터에서 실행하면 디버그 자동 해제 · 개발 중 매번 "snu" 시퀀스를 칠 필요 없게.
 	# 내보낸 릴리스 빌드(웹 등)는 has_feature("editor")=false라 그대로 잠김(일반 플레이어 노출 방지).
 	if OS.has_feature("editor"):

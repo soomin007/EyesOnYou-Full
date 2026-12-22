@@ -302,7 +302,7 @@ func _draw_button(pad: Control, b: Dictionary, down: bool) -> void:
 		pad.draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * ready_at, 56, Color(tone.r, tone.g, tone.b, 0.95), 3.5, true)
 	else:
 		pad.draw_arc(c, r, 0.0, TAU, 56, Color(edge.r, edge.g, edge.b, edge.a * (1.0 if dim >= DIM_COOLDOWN else 0.45)), 2.5, true)
-	var label: String = b["label"]
+	var label: String = Loc.t(str(b["label"]))
 	var at: Vector2 = c
 	if label != "":
 		var fs: int = UiKit.NOTE

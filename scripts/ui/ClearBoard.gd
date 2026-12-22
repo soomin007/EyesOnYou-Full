@@ -17,7 +17,7 @@ static func of(lines: Array, veil_line: String, total: int) -> ClearBoard:
 	var at: float = 0.05
 	for ln in lines:
 		var perf: bool = bool((ln as Dictionary).get("perf", false))
-		var parts: PackedStringArray = _split(str((ln as Dictionary).get("text", "")))
+		var parts: PackedStringArray = _split(Loc.t(str((ln as Dictionary).get("text", ""))))
 		var r: HBoxContainer = UiKit.row(UiKit.S5)
 		r.custom_minimum_size.x = WIDE
 		var l: Label = UiKit.label(parts[0], UiKit.HEAD, UiKit.TEXT, 1)

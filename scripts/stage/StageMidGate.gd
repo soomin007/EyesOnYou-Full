@@ -115,7 +115,7 @@ func _set_mid_gate_zone_count(alive: int) -> void:
 	if _mid_gate_zone_label == null or not is_instance_valid(_mid_gate_zone_label):
 		return
 	_mid_gate_zone_label.visible = true
-	_mid_gate_zone_label.text = "남은 경비 %d" % alive if alive > 0 else "정리 완료"
+	_mid_gate_zone_label.text = Loc.t("남은 경비 %d") % alive if alive > 0 else "정리 완료"
 
 # clear 모드 경비 수집 · 적 스폰이 _build_world 이후라 첫 tick에서 1회 수집한다.
 # 소프트락 방지(사용자 2026-08-17 검문소 보고 "벽 건너편 적을 잡을 수 없어 못 넘어감"):

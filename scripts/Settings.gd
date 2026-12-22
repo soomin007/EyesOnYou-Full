@@ -50,7 +50,9 @@ func _ready() -> void:
 	data_tab = SettingsDataTab.new()
 	_add_tab("조작법", keybind_tab)
 	_add_tab("그래픽 / 사운드", SettingsAvTab.new())
-	_add_tab("접근성", SettingsAccessTab.new())
+	# 말을 바꾸면 화면을 처음부터 다시 짜야 하므로, 타이틀에서 연 설정에만 언어 줄이 있다.
+	var host: Node = get_parent()
+	_add_tab("접근성", SettingsAccessTab.new(Callable(host, "open_language") if host != null and host.has_method("open_language") else Callable()))
 	_add_tab("데이터", data_tab)
 	_add_tab("크레딧", SettingsCreditsTab.new(self))
 	# 디버그 탭은 잠금 해제(GameState.debug_unlocked) 시에만 노출.

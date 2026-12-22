@@ -60,3 +60,7 @@ assets_src/
 
 # 파이썬 캐시
 __pycache__/
+
+# 배치 시험용 가짜 언어(python tools/i18n.py pseudo)
+locale/xx.po
+locale/messages.pot

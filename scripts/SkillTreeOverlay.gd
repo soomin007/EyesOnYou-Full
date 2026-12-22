@@ -195,7 +195,8 @@ func _draw_room(room: Vector2, cx: float, ground: float, k: float) -> void:
 	p.commit(_page, 0, "Room")
 
 # 단계 이름을 마디 아래 폭에 맞춘다. 넘치면 띄어쓰기나 더하기 뒤에서 한 번 나눈다.
-func _fit(body: String, width: float) -> String:
+func _fit(raw: String, width: float) -> String:
+	var body: String = Loc.t(raw)
 	if UiKit.font(0).get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.NOTE).x <= width:
 		return body
 	var cut: int = body.rfind(" ")
@@ -267,7 +268,7 @@ func _add_bud(bid: String, at: Vector2, from: Vector2, k: float) -> void:
 	n.position = at - b.position - n.size * 0.5
 	b.add_child(n)
 	n.add_child(_icon(bid, fam, n.size.x, true))
-	var l: Label = UiKit.label("%s (기본)" % str((SkillTreeData.BASELINE.get(bid, {}) as Dictionary).get("name", bid)), UiKit.NOTE, UiKit.TEXT, 1)
+	var l: Label = UiKit.label(Loc.t("%s (기본)") % Loc.t(str((SkillTreeData.BASELINE.get(bid, {}) as Dictionary).get("name", bid))), UiKit.NOTE, UiKit.TEXT, 1)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.position = Vector2(0.0, 53.0 * k)
 	l.size = Vector2(b.size.x, 18.0)
@@ -335,11 +336,12 @@ func _show_line_desc(sid: String) -> void:
 	var name1: String = str(base.get("name", sid)) if not base.is_empty() else str(SkillTreeData.find_tier(sid, 1).get("name", sid))
 	var top: HBoxContainer = UiKit.row(UiKit.S3)
 	_detail.add_child(top)
-	top.add_child(UiKit.label(name1 if not base.is_empty() else "%s 계열" % name1, UiKit.HEAD if wide else UiKit.BODY, hue, 1))
-	var note: Label = UiKit.label("기본 스킬" if not base.is_empty() else "(보유 T%d / 3)" % owned, fs, UiKit.SOFT)
+	top.add_child(UiKit.label(name1 if not base.is_empty() else Loc.t("%s 계열") % Loc.t(name1), UiKit.HEAD if wide else UiKit.BODY, hue, 1))
+	var note: Label = UiKit.label("기본 스킬" if not base.is_empty() else Loc.t("(보유 T%d / 3)") % owned, fs, UiKit.SOFT)
 	note.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(note)
+	UiKit.fit(top, _panel.custom_minimum_size.x - (44.0 if wide else 28.0))
 	_detail.add_child(UiKit.divider())
 	if not base.is_empty():
 		_step("own", hue, "", "", str(base.get("desc", "")), bool(base.get("active", false)), fs)
@@ -347,7 +349,7 @@ func _show_line_desc(sid: String) -> void:
 		for t in range(1, SkillTreeData.TIER_MAX + 1):
 			var td: Dictionary = SkillTreeData.find_tier(sid, t)
 			var state: String = "own" if t <= owned else ("next" if t == owned + 1 else "lock")
-			_step(state, hue, "T%d  %s" % [t, str(td.get("name", ""))], {"own": "", "next": "(다음 선택 가능)", "lock": "(잠김)"}[state], str(td.get("desc", "")), bool(td.get("active", false)), fs)
+			_step(state, hue, "T%d  %s" % [t, Loc.t(str(td.get("name", "")))], {"own": "", "next": "(다음 선택 가능)", "lock": "(잠김)"}[state], str(td.get("desc", "")), bool(td.get("active", false)), fs)
 	_panel.reset_size()
 
 # 단계 하나. 이름까지는 상태색, 설명은 중립색으로 나눠 경계가 보이게 한다.

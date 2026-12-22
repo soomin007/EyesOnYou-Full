@@ -638,7 +638,7 @@ func _rtl(parent: Control, x: float, y: float, w: float, px: int, col: Color, bb
 func _lab(parent: Control, x: float, y: float, w: float, px: int, col: Color, text: String, bold: bool = false, align: int = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	px = _fs(px)
 	var l := Label.new()
-	l.text = text
+	l.text = Loc.t(text)
 	l.add_theme_font_override("font", _font_bold if bold else _font_main)
 	l.add_theme_font_size_override("font_size", px)
 	l.add_theme_color_override("font_color", col)
@@ -647,6 +647,7 @@ func _lab(parent: Control, x: float, y: float, w: float, px: int, col: Color, te
 	l.horizontal_alignment = align
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(l)
+	UiKit.fit(l, w)
 	return l
 
 func _rect(parent: Control, x: float, y: float, w: float, h: float, col: Color) -> ColorRect:
@@ -660,7 +661,7 @@ func _rect(parent: Control, x: float, y: float, w: float, h: float, col: Color) 
 
 func _build_row(d: Dictionary) -> Dictionary:
 	var kind: String = str(d.get("kind", "body"))
-	var text: String = str(d.get("text", ""))
+	var text: String = Loc.t(str(d.get("text", "")))
 	var is_paper: bool = not (style == "terminal" or style == "drive")
 	var row := Control.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -730,7 +731,7 @@ func _build_row(d: Dictionary) -> Dictionary:
 			if d.has("right_label"):
 				vw = 560.0 - col_w
 				_lab(row, 560.0, 6.0, 90.0, lab_px, _c("dim"), str(d.get("right_label", "")), true)
-				_rtl(row, 650.0, 2.0, PAPER_WIDTH - 650.0, val_px, _c("body"), _to_bbcode(str(d.get("right_text", "")))).visible_characters = -1
+				_rtl(row, 650.0, 2.0, PAPER_WIDTH - 650.0, val_px, _c("body"), _to_bbcode(Loc.t(str(d.get("right_text", ""))))).visible_characters = -1
 			lbl = _rtl(row, col_w, 2.0, vw, val_px, _c("body"), _to_bbcode(text))
 			h = max(lbl.size.y, 28.0) + 8.0 + float(d.get("gap", 0.0))
 		"form":
@@ -782,7 +783,7 @@ func _build_row(d: Dictionary) -> Dictionary:
 			_rect(row, 600.0, 22.0, 240.0, 1.0, _c("rule"))
 			lbl = _rtl(row, 480.0, 30.0, 360.0, 22, _c("body"), "[right]%s[/right]" % _to_bbcode(text))
 			h = 30.0 + lbl.size.y + 6.0
-			var sub: String = str(d.get("sub", ""))
+			var sub: String = Loc.t(str(d.get("sub", "")))
 			if sub != "":
 				var sl: RichTextLabel = _rtl(row, 380.0, h, 460.0, 15, _c("dim"), "[right]%s[/right]" % _to_bbcode(sub))
 				sl.visible_characters = -1
@@ -1048,7 +1049,7 @@ func _process(delta: float) -> void:
 		t += delta
 		if t >= float(line.get("t_int", TYPE_INTERVAL)):
 			t = 0.0
-			revealed += 1
+			revealed += 1 if bool(line.get("slow", false)) else Loc.pace()
 			var label: RichTextLabel = labels[current_line]
 			var total: int = label.get_total_character_count()
 			if revealed >= total:
