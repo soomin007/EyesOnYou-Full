@@ -7,10 +7,14 @@ extends RefCounted
 # 저격수는 조준선이 따로 보이고 드론은 머리 위에서 내려오므로 세지 않는다. 숫자의 출처는 docs/design/fun_pass.md 3.3 이다.
 
 const AIM_LIMIT: Array[int] = [1, 2, 2, 3, 3]     # 막 1은 배우는 구간이라 한 번에 하나만 겨눈다
+const BOSS_AIM_LIMIT: int = 1                      # 보스와 싸우는 방. 보스도 공격 자리를 차지하므로 졸병은 하나씩만 겨눈다
 const RUSH_LIMIT: Array[int] = [1, 1, 1, 1, 1]    # 달려드는 적은 언제나 하나다. 둘이 겹치면 피할 쪽이 없다
 
 static func may_aim(e: Enemy) -> bool:
-	return _busy(e, EnemyBehavior.Turn.AIM) < _limit(AIM_LIMIT)
+	var limit: int = _limit(AIM_LIMIT)
+	if e.get_tree().get_first_node_in_group("boss_fight") != null:
+		limit = mini(limit, BOSS_AIM_LIMIT)
+	return _busy(e, EnemyBehavior.Turn.AIM) < limit
 
 static func may_rush(e: Enemy) -> bool:
 	return _busy(e, EnemyBehavior.Turn.RUSH) < _limit(RUSH_LIMIT)

@@ -27,6 +27,9 @@ var boss_clear_dialogue_played: bool = false
 # §7 SENTINEL reveal · 라이벌 첫 발화 비트. 보스 처치 후 정적→라이벌→내 VEIL 동요가 끝나야 회수로 진행.
 var _sentinel_reveal_done: bool = false
 
+func _init() -> void:
+	add_to_group("boss_fight")   # 이 방의 졸병은 한 번에 하나만 겨눈다(EnemyTurns)
+
 func _spawn_boss(boss_meta: Dictionary) -> void:
 	var btype: String = str(boss_meta.get("type", "sentinel"))
 	if btype != "sentinel":
