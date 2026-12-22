@@ -185,7 +185,7 @@ func _on_invincible_toggled(on: bool) -> void:
 func _on_force_elite_toggled(on: bool) -> void:
 	# 실런은 확률 램프(s9 5%→s12 30%)라 엘리트 전 타입을 못 만날 수 있다(2026-08-11 피드백).
 	# 연습장 한정 강제 승격 · 켠 뒤 맵을 다시 진입하면 적용. 재머/둥지 저격수/위장·시선 거짓
-	# 제외는 실런과 동일(Stage._spawn_enemy 가드). 일반 모드엔 영향 없음(playground_active 가드).
+	# 제외는 실런과 동일(StageWaves._spawn_enemy 가드). 일반 모드엔 영향 없음(playground_active 가드).
 	GameState.debug_force_elite = on
 
 func _close_panel() -> void:

@@ -851,9 +851,9 @@ VEIL:
 | `MapData.gd` | world_type/size/start/goal_type/camera_mode 필드 추가 | P0 (선행) |
 | `Stage.gd._build_world()` | 템플릿별 world_size, ground, camera limit 분기 | P0 |
 | `Stage.gd._build_player()` | player_start를 MapData에서 읽도록 | P0 |
-| `Stage.gd._build_goal()` | goal_type 분기 (POSITION / ENEMY_CLEAR / SEQUENCE) | P0 |
+| `StageClear.gd._build_goal()` | goal_type 분기 (POSITION / ENEMY_CLEAR / SEQUENCE) | P0 |
 | `Stage.gd._build_camera()` | camera_mode 분기 (가로/세로/고정) | P0 |
-| `Stage.gd._spawn_enemies()` | 웨이브 시스템 추가 (ARENA용) | P1 |
+| `StageWaves.gd._spawn_enemies()` | 웨이브 시스템 추가 (ARENA용) | P1 |
 | `Stage.gd` 신규 | 보스 SENTINEL 행동 로직 (3페이즈) | P1 |
 | `Stage.gd` 이스터에그 | 레버(2900,388) + 발판(2000,596) 두 단계 진입 | ✅ 2026-05-08 |
 | `Stage.gd` 도전 방 | 입구 게이트·차폐막·발판·사이렌·암전·배너 | ✅ 2026-05-08 |

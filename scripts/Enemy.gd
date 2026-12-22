@@ -18,7 +18,7 @@ enum BomberState { ROAMING, STALKING, ARMING }
 # §4 거짓 렌더 · 시선 거짓(딴 데 보는 척 기습). true면 patrol이 각성을 숨기고 정지·플레이어 반대로
 # 응시하다(안전해 보임) 근접(FEIGN_AMBUSH_RANGE) 시 홱 돌아 기습(압축 텔레그래프→돌진). Stage(feigns)가 set.
 @export var feign_ambush: bool = false
-# 엘리트(라이벌의 군대, elite_enemies_plan.md) · Stage._spawn_enemy가 add_child 전에 켠다.
+# 엘리트(라이벌의 군대, elite_enemies_plan.md) · StageWaves._spawn_enemy가 add_child 전에 켠다.
 # HP·템포 강화 + 바이올렛 고정 계급장(_EliteCrest). 텔레그래프 시간은 불변(§0.2 인지 계약).
 @export var elite: bool = false
 # 환경 처치 표식 · 열차 같은 해저드가 치명타를 넣는 순간에만 켠다(치명이 아니면 즉시 해제).
@@ -232,7 +232,7 @@ var visual: Node2D
 var _disguised: bool = false   # §4 거짓 렌더로 위장 중인가
 var _glitch: Node2D = null     # 지직거림 tell 노드(위장/거짓 렌더 공용)
 var _feigning: bool = false    # §4 시선 거짓 · 각성을 숨긴 채 딴 데 보는 척 중인가
-# 이스터에그 · 황금 희귀 개체(shiny). Stage._spawn_enemy가 낮은 확률로 켠다. 처치 시 보너스 XP.
+# 이스터에그 · 황금 희귀 개체(shiny). StageWaves._spawn_enemy가 낮은 확률로 켠다. 처치 시 보너스 XP.
 # 색은 visual/self modulate가 텔레그래프·피격 플래시로 흰색 리셋되므로, 독립된 오라 자식으로 표현.
 var shiny: bool = false
 
@@ -527,7 +527,7 @@ func _ready() -> void:
 		var crest := _EliteCrest.new()
 		crest.z_index = 3
 		add_child(crest)
-		# 몸체 트림 · 콜리전 박스 치수에 맞춤(Stage._spawn_enemy의 타입별 shape.size와 동기).
+		# 몸체 트림 · 콜리전 박스 치수에 맞춤(StageWaves._spawn_enemy의 타입별 shape.size와 동기).
 		var trim := _EliteTrim.new()
 		trim.z_index = 3
 		match enemy_type:
@@ -702,7 +702,7 @@ func _caller_live_summons() -> int:
 	_caller_summons = pruned
 	return pruned.size()
 
-# Stage._caller_do_spawn이 스폰 직후 호출 · 상한 판정 대상 등록.
+# StageWaves._caller_do_spawn이 스폰 직후 호출 · 상한 판정 대상 등록.
 func register_summon(e: Node) -> void:
 	_caller_summons.append(e)
 

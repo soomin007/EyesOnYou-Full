@@ -255,7 +255,7 @@ static func get_recovery_doc_lines() -> Array:
 		{"kind": "kv", "label": "빌드 서명", "text": "[[VEIL]]", "slow": true, "t_int": 0.26, "delay": 1.4},
 	]
 
-# ── ARCTURUS 아카이브 문서(격리 병동 잠긴 문 이스터에그 · Stage._arcturus_document_lines 래퍼) ──
+# ── ARCTURUS 아카이브 문서(격리 병동 잠긴 문 이스터에그 · StageSecrets._arcturus_document_lines 래퍼) ──
 # 문서 서식 리뉴얼(2026-08-30): 한 장 종이에 세 문서가 장 경계(sheet)로 나뉘어 쌓이고 각각 실물 서식을 따른다.
 #   A 사내 메모 = 머리 블록(수신·발신·제목 + 우측 일자) → 괘선 → 문단 → 번호 항목 → 우측 서명
 #   B 회의록   = 표(일시·장소·참석자·주제) → 결론·비고 상자 → 검열 바
@@ -303,7 +303,7 @@ static func get_arcturus_archive_lines() -> Array:
 	out.append({"kind": "cut", "text": "이하 2행 삭제 · 감시팀", "delay": 0.4})
 	return out
 
-# ── server_hall 숨은 서버 로그(선반 위 레버 · Stage._server_log_doc_lines 래퍼) · 라이벌 = 폐기된 선대 빌드 복선 ──
+# ── server_hall 숨은 서버 로그(선반 위 레버 · StageSecrets._server_log_doc_lines 래퍼) · 라이벌 = 폐기된 선대 빌드 복선 ──
 # 문서는 기록체만(2026-08-15) · VEIL 실황 반응은 문서 밖 자막(2026-08-16). 서식 리뉴얼(2026-08-30): 로그 행
 # (log · ts/lvl 열 + 메시지) + 덮어쓰인 구간 띠(corrupt). 14차 판정: "단편" 제거 · 덮어쓰임 줄 괄호 제거.
 # 15차 리뉴얼(2026-08-31): 앞의 일상 잡음 고속 덤프는 오버레이 preamble(영문 기술 표기) 담당. 여기는

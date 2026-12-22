@@ -51,7 +51,7 @@ func _process(_delta: float) -> void:
 	if global_position.distance_to(p.global_position) < REVEAL_RANGE + extra:
 		reveal()
 
-# 진짜 가시 노출 · 근접(위) 또는 밟는 순간(Stage._on_spike_touched)에 호출.
+# 진짜 가시 노출 · 근접(위) 또는 밟는 순간(StageTerrain._on_spike_touched)에 호출.
 func reveal() -> void:
 	if _revealed:
 		return

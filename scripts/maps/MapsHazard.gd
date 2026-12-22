@@ -53,7 +53,7 @@ static func _testing_grounds() -> Dictionary:
 # 5막 엔드게임 진입. 클리어(ENEMY_CLEAR, 페이즈 완주)하면 14-2 터널로 잇는다.
 # **2026-08-16 리워크(final_boss_rework §2.1, 사용자 확정)**: 1920×900 단층 → 2400×1300
 # **수직 복층 코어 관제홀**(지상층 + 중층 발판 링 + 상층 관측 데크). 카메라 FIXED → 완만 추적.
-# 시그니처 배경 = Stage._ambience_core_arena(거대 코어 링 + 회전 관측 링 + 데이터 폭포).
+# 시그니처 배경 = HazardBackdrop._ambience_core_arena(거대 코어 링 + 회전 관측 링 + 데이터 폭포).
 # P1 = 목표형 전투: 상층 데크의 **관측 안테나** 2기(재머 격상 · 잡몹은 끝없는 소규모 투입).
 # P2(Stage._start_rival_p2) = 소등 + 벽 포탑 4기(하/중층) + 위장 함정 + 중계 안테나 2기 +
 # 층별 교대 스윕. P3 = 거짓 VEIL + 가짜 눈 동반(변주 3단).
@@ -481,7 +481,7 @@ static func _holdout() -> Dictionary:
 			# 농성 아크: 개전 → 폭탄 압박 → 좌측 스쿼드 → 원거리+호출 → 우측 스쿼드 → 재머 절정.
 			# 엄폐(hp 4~6)는 유한 자원 - 후반일수록 노출 고조가 이 맵의 정체성.
 			# ── 혼성 진형(2026-08-20 사용자): 같은 타입 뭉침을 스쿼드로 재편. 방패 근처(300px)
-			# 정찰병은 스폰 직후 그 방패의 호위가 된다(Stage._assign_wave_escorts).
+			# 정찰병은 스폰 직후 그 방패의 호위가 된다(StageWaves._assign_wave_escorts).
 			{
 				"trigger": "prev_clear",
 				"banner":  "WAVE 3",

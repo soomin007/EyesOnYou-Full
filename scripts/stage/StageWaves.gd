@@ -1,0 +1,516 @@
+class_name StageWaves
+extends StageModule
+# 적: 맵 데이터대로 세우기, 웨이브 증원, 호출병의 증원, 황금과 엘리트 추첨, 처치 뒤 집계.
+# Stage._ready 가 _spawn_enemies 를 부르면 맵에 따라 보스(SentinelDirector), 웨이브, 일반 배치 가운데 하나로 갈린다.
+# 보스의 소환병을 뺀 적은 모두 _spawn_enemy 로 태어나고, 죽으면 _on_enemy_killed 가 점수, 오브, 다음 웨이브, 전멸형 맵의 클리어를 처리한다.
+#
+# - 남은 적 수는 host._enemies_remaining 이다. 라이벌 디렉터와 탐조등의 증원도 함께 세므로 Stage 에 둔다.
+# - 흔들기, 황금, 엘리트가 전역 난수를 뽑는 순서를 바꾸면 같은 시드의 판이 달라져 봇 궤적 비교(qa.py --trace)가 어긋난다.
+
+# 라이벌 기억(축 C) · 거짓 렌더 재배열: 완주 홀수 회차엔 대체 슬롯(_alt)을 쓴다.
+# "네가 외운 자리에는 없다." 대체 슬롯이 정의된 맵만 해당(§4.1 공정 배치 근거가 있는 곳만).
+func _deceit_slots(key: String) -> Array:
+	if GameState.playthrough_count % 2 == 1 and host._map_data.has(key + "_alt"):
+		return host._map_data.get(key + "_alt", [])
+	return host._map_data.get(key, [])
+
+func _spawn_enemies() -> void:
+	# 보스 모드 (lab 등): boss 필드가 있으면 보스만 spawn (일반 적 + 웨이브 무시).
+	var boss_meta: Dictionary = host._map_data.get("boss", {})
+	if not boss_meta.is_empty():
+		host.sentinel_director = SentinelDirector.new()
+		host.sentinel_director.name = "SentinelDirector"
+		host.sentinel_director.host = host
+		host.add_child(host.sentinel_director)
+		host.sentinel_director._spawn_boss(boss_meta)
+		return
+	# 웨이브 모드 (datacenter 등): waves 필드가 있으면 첫 웨이브만 즉시 spawn.
+	# 이후 웨이브는 _on_enemy_killed에서 트리거 조건 검사 후 spawn.
+	var waves: Array = host._map_data.get("waves", [])
+	if not waves.is_empty():
+		_init_waves(waves)
+		_spawn_wave(0)
+		return
+	# 일반 모드 · 모든 적 즉시 spawn.
+	var enemies: Dictionary = host._map_data.get("enemies", {})
+	if enemies.is_empty():
+		_spawn_enemies_fallback()
+		return
+	_spawn_from_enemies_dict(enemies, -1)
+	_spawn_deceits()
+	_spawn_feigns()
+
+# §4 거짓 렌더 · 위장한 적(참 종류로 스폰 + disguise_as). deceits: [{"pos","true","as"}]. 맵당 소수(드묾).
+func _spawn_deceits() -> void:
+	var deceits: Array = _deceit_slots("deceits")
+	if deceits.is_empty() or GameState.story_mode:
+		return   # 스토리 모드는 단순화 · 거짓 렌더 제외
+	var kind_map: Dictionary = {"patrol": 0, "sniper": 1, "drone": 2, "bomber": 3, "shield": 4, "jammer": 5, "caller": 6}
+	for item in deceits:
+		var d: Dictionary = item
+		var true_kind: int = int(kind_map.get(str(d.get("true", "bomber")), 3))
+		var as_kind: int = int(kind_map.get(str(d.get("as", "patrol")), 0))
+		var pos: Vector2 = d.get("pos", Vector2.ZERO)
+		_spawn_enemy(true_kind, pos, -1, as_kind)
+
+# §4 거짓 렌더 · 시선 거짓(딴 데 보는 척 기습). feigns: [{pos}]. patrol이 각성을 숨긴 채 응시하다 근접 시 홱 기습.
+func _spawn_feigns() -> void:
+	var feigns: Array = _deceit_slots("feigns")
+	if feigns.is_empty() or GameState.story_mode:
+		return   # 스토리 모드는 단순화 · 거짓 렌더 제외(deceits와 동형)
+	for item in feigns:
+		var d: Dictionary = item
+		var pos: Vector2 = d.get("pos", Vector2.ZERO)
+		_spawn_enemy(0, pos, -1, -1, true)   # patrol(0) + feign
+
+# 웨이브 모드 / 일반 모드 공통 · enemies 딕셔너리에서 risk 배율 적용해 spawn.
+# wave_idx: 0+ 면 wave에 속한 적 (kill 시 wave 카운트 감소), -1이면 일반 적.
+func _spawn_from_enemies_dict(enemies: Dictionary, wave_idx: int) -> void:
+	var kind_map: Dictionary = {"patrol": 0, "sniper": 1, "drone": 2, "bomber": 3, "shield": 4, "jammer": 5, "caller": 6}
+	var mult: float = GameState.enemy_count_multiplier()
+	for kind_name in enemies.keys():
+		# 스토리 모드 · 드론은 위에서 떨어지는 폭격이라 패턴 인지가 어렵다. 통째로 스킵.
+		if GameState.story_mode and str(kind_name) == "drone":
+			continue
+		var positions: Array = enemies[kind_name]
+		if positions.is_empty():
+			continue
+		var kind_int: int = int(kind_map.get(kind_name, 0))
+		# 둥지 저격수(좁은 64px 단독 발판 거치)는 risk 배율로 복제하지 않는다. 추가분이
+		# base_p±120 오프셋으로 스폰되면 둥지 발판을 벗어나 허공에서 떨어진다(감시탑 risk3에서
+		# 발생 · 우측 둥지 추가 저격수가 시작 지점으로 낙하). 정의된 위치에 정확히 1명씩만.
+		# 사용자 피드백 2026-06-12.
+		if str(kind_name) == "sniper" and bool(host._map_data.get("nest_snipers", false)):
+			for p in positions:
+				_spawn_enemy(kind_int, p, wave_idx)
+			continue
+		# 재머는 특정 지점에 놓인 장치 · risk 배율 복제/오프셋 대상이 아니다(nest_snipers와 동형).
+		# 호출병도 동일 · 자체가 증원 배수라 개체수 배율까지 겹치면 곱연산(기준 2 위반).
+		if str(kind_name) == "jammer" or str(kind_name) == "caller":
+			for p in positions:
+				_spawn_enemy(kind_int, p, wave_idx)
+			continue
+		var target: int = int(round(float(positions.size()) * mult))
+		target = clamp(target, 0, positions.size() * 2)
+		if target >= positions.size():
+			for p in positions:
+				_spawn_enemy(kind_int, p, wave_idx)
+			var extra: int = target - positions.size()
+			for i in extra:
+				var base_p: Vector2 = positions[i % positions.size()]
+				var jit: Vector2 = base_p + Vector2(randf_range(-120.0, 120.0), 0.0)
+				_spawn_enemy(kind_int, _keep_in_gate_zone(base_p, jit), wave_idx)
+		else:
+			for i in target:
+				_spawn_enemy(kind_int, positions[i], wave_idx)
+
+# risk 배율 추가 스폰(±120 흔들기)이 검증 구역 경계를 넘으면, 구역 안 배치를 복제한
+# 적인데도 문 조건에서 빠진다 · 플레이어 눈엔 "게이트 앞에 살아 있는데 세지 않는 적"이라
+# 판정이 고장난 것처럼 읽힌다. 원 위치가 구역 안이면 흔들린 위치도 구역 안에 묶는다.
+func _keep_in_gate_zone(base_p: Vector2, jittered: Vector2) -> Vector2:
+	var g: Dictionary = host._map_data.get("mid_gate", {})
+	if g.is_empty() or str(g.get("mode", "")) != "clear":
+		return jittered
+	var zone: Array = g.get("zone", [])
+	if zone.size() < 2:
+		return jittered
+	var z0: float = float(zone[0])
+	var z1: float = minf(float(zone[1]), float(g.get("x", 0.0)) - 40.0)
+	if base_p.x < z0 or base_p.x > z1:
+		return jittered
+	return Vector2(clampf(jittered.x, z0 + 20.0, z1 - 20.0), jittered.y)
+
+# ─── ARENA 웨이브 시스템 ───
+# datacenter (world_layout §2.8) 처럼 단계 spawn이 필요한 ARENA 전용.
+# trigger:
+#   "immediate"  · 즉시
+#   "prev_half"  · 직전 웨이브 절반(올림) 처치 시
+#   "prev_clear" · 직전 웨이브 전원 처치 시
+var _waves_data: Array = []
+var _wave_initial_count: Array = []  # 각 웨이브 spawn 직후 적 수 (risk mult 반영)
+var _wave_alive_count: Array = []    # 현재 살아있는 적 수
+var _wave_spawned: Array = []        # bool · spawn 이미 됐는지(예고 시작 시점에 set · 중복 트리거 방지)
+var _wave_banners_played: Array = [] # bool · 배너 표시 여부
+var _wave_pending_spawns: int = 0    # 예고(텔레그래프) 중이라 아직 투입 전인 웨이브 수 · 조기 클리어 방지
+
+func _init_waves(waves: Array) -> void:
+	_waves_data = waves
+	_wave_initial_count.clear()
+	_wave_alive_count.clear()
+	_wave_spawned.clear()
+	_wave_banners_played.clear()
+	_wave_pending_spawns = 0
+	for i in waves.size():
+		_wave_initial_count.append(0)
+		_wave_alive_count.append(0)
+		_wave_spawned.append(false)
+		_wave_banners_played.append(false)
+
+# 증원 스폰 예고 · 스폰 지점 바닥의 경고 셰브론 + 차단문 개방 광선. lifetime 뒤 스스로 소멸.
+class _WaveSpawnTelegraph extends Node2D:
+	var lifetime: float = 0.85
+	var t: float = 0.0
+	func _ready() -> void:
+		z_index = 5
+	func _process(delta: float) -> void:
+		t += delta
+		if t >= lifetime:
+			queue_free()
+			return
+		queue_redraw()
+	func _draw() -> void:
+		var k: float = clampf(t / maxf(lifetime, 0.01), 0.0, 1.0)
+		var blink: float = 0.55 + 0.45 * sin(t * 26.0)
+		var col := Color(1.0, 0.32, 0.30, (0.35 + 0.45 * k) * blink)
+		# 바닥 경고 셰브론(∨ 두 겹) · "여기로 온다"
+		for i in 2:
+			var off: float = -8.0 - float(i) * 10.0
+			draw_polyline(PackedVector2Array([
+				Vector2(-14.0, off - 8.0), Vector2(0.0, off), Vector2(14.0, off - 8.0),
+			]), col, 3.0)
+		# 개방 광선 · 차단문이 열리는 세로 빛기둥(점점 밝아짐)
+		var beam := Color(1.0, 0.55, 0.40, 0.10 + 0.22 * k)
+		draw_rect(Rect2(Vector2(-10.0, -86.0), Vector2(20.0, 86.0)), beam, true)
+
+# 외부 스크립트(scripts/boss/RivalBossDirector.gd)용 생성 진입점. Stage 의 같은 이름 함수가 여기로 넘긴다.
+# 원 호출 순서(lifetime → position → add_child) 그대로.
+func _new_wave_telegraph(lifetime: float, pos: Vector2) -> Node2D:
+	var tel := _WaveSpawnTelegraph.new()
+	tel.lifetime = lifetime
+	tel.position = pos
+	host.add_child(tel)
+	return tel
+
+const WAVE_SPAWN_TELEGRAPH: float = 0.85
+
+func _spawn_wave(idx: int) -> void:
+	if idx < 0 or idx >= _waves_data.size():
+		return
+	if _wave_spawned[idx]:
+		return
+	_wave_spawned[idx] = true
+	# 증원(두 번째 웨이브부터)은 예고 후 투입 · 배너와 함께 스폰 지점 경고 텔레그래프를 먼저 보여줘
+	# "어디서 오는지"를 읽게 한다(충원 연출 피드백 2026-08-11). 첫 웨이브는 입장 직후라 즉시.
+	if idx >= 1:
+		if not _wave_banners_played[idx]:
+			_wave_banners_played[idx] = true
+			host.subtitles._show_wave_banner(str(_waves_data[idx].get("banner", "WAVE %d" % (idx + 1))))
+		_telegraph_wave_spawn(idx)
+		return
+	_do_spawn_wave(idx)
+
+func _telegraph_wave_spawn(idx: int) -> void:
+	_wave_pending_spawns += 1
+	var wave: Dictionary = _waves_data[idx]
+	var enemies: Dictionary = wave.get("enemies", {})
+	SfxPlayer.play("hatch_open")   # 차단문 개방음 · 증원 투입 신호
+	for kind_name in enemies.keys():
+		var positions: Array = enemies[kind_name]
+		for p in positions:
+			var tel := _WaveSpawnTelegraph.new()
+			tel.lifetime = WAVE_SPAWN_TELEGRAPH
+			tel.position = p
+			host.add_child(tel)
+	# pause 존중 타이머(process_always=false). Stage가 해제되면 메서드 Callable은 자동 무효 ·
+	# 람다를 쓰면 freed self 참조 크래시 위험이 있어 반드시 메서드 bind로 연결.
+	host.get_tree().create_timer(WAVE_SPAWN_TELEGRAPH, false).timeout.connect(_do_spawn_wave.bind(idx))
+
+func _do_spawn_wave(idx: int) -> void:
+	if idx >= 1:
+		_wave_pending_spawns = maxi(0, _wave_pending_spawns - 1)
+	var before: int = host.get_tree().get_nodes_in_group("enemy").size()
+	var wave: Dictionary = _waves_data[idx]
+	var enemies: Dictionary = wave.get("enemies", {})
+	_spawn_from_enemies_dict(enemies, idx)
+	# 실제 spawn된 수 · group 차이로 계산 (mult 적용 후 정확)
+	var after: int = host.get_tree().get_nodes_in_group("enemy").size()
+	var spawned: int = after - before
+	_wave_initial_count[idx] = spawned
+	_wave_alive_count[idx] = spawned
+	# ARENA enemy_clear 카운트 갱신 · _setup_arena_clear_tracking이 wave 0 직후 측정한 값에
+	# 후속 웨이브 spawn 수를 누적. (idx==0은 _setup이 측정 전이라 카운트 누적 X)
+	if idx >= 1:
+		host._enemies_remaining += spawned
+	_assign_wave_escorts()
+
+# 혼성 진형(2026-08-20 사용자 "딜/힐/탱 조합을 갖춰서 오면 훨씬 위협적이지 않겠어?") ·
+# 웨이브 스폰 직후, 방패병 근처(300px)의 정찰병을 그 방패의 호위로 붙인다. 데이터 스키마 변경
+# 없이 좌표 근접만으로 스쿼드가 성립하고, risk 배율 복제분(±120px)도 자연히 같은 스쿼드에 든다.
+# 웨이브 맵 한정 · 일반 맵의 기존 배치 밸런스는 건드리지 않는다.
+func _assign_wave_escorts() -> void:
+	var shields: Array = []
+	var patrols: Array = []
+	for e in host.get_tree().get_nodes_in_group("enemy"):
+		if not is_instance_valid(e):
+			continue
+		var kt = (e as Node).get("enemy_type")
+		if kt == null:
+			continue
+		if (e as Node).get("dead"):   # truthiness · 속성 없는 노드는 위 enemy_type 게이트가 거름
+			continue
+		if int(kt) == 4:
+			shields.append(e)
+		elif int(kt) == 0 and (e as Node).get("escort_leader") == null:
+			patrols.append(e)
+	if shields.is_empty():
+		return
+	for pa in patrols:
+		var best: Node = null
+		var best_d: float = 300.0
+		for sh in shields:
+			var d: float = (pa as Node2D).global_position.distance_to((sh as Node2D).global_position)
+			if d < best_d:
+				best_d = d
+				best = sh
+		if best != null:
+			(pa as Node).set("escort_leader", best)
+
+# ─── 호출병(caller) 증원 ───
+# Enemy(CALLER)가 예고(안테나 신호 링)를 마치면 호출. 실제 스폰은 텔레그래프 0.6s 뒤 타이머로
+# (타이머는 메서드 bind · 람다 freed self 금지 · 물리 콜백 동기 스폰 금지 규약과 동형).
+# 불려 온 증원은 no_reward · 호출병을 살려두고 XP를 파밍하는 구멍을 원천 차단(경보 진압 경비 동형).
+const CALLER_SUMMON_KINDS: Array = [[0, 0], [0, 3]]   # 호출 회차별 구성 · 정찰 2 / 정찰+자폭 교대
+
+func request_caller_summon(caller: Node2D) -> void:
+	if host.goal_reached or not host.is_inside_tree():
+		return
+	var calls: int = int(caller.get("caller_calls"))
+	caller.set("caller_calls", calls + 1)
+	var kinds: Array = CALLER_SUMMON_KINDS[calls % CALLER_SUMMON_KINDS.size()]
+	var world_w: float = (host._map_data.get("world_size", Vector2(1920.0, 1080.0)) as Vector2).x
+	var side: float = -1.0
+	SfxPlayer.play_at("hatch_open", caller.global_position)
+	for k in kinds:
+		var px: float = clampf(caller.global_position.x + side * randf_range(120.0, 190.0), 60.0, world_w - 60.0)
+		side = -side
+		var pos := Vector2(px, caller.global_position.y)
+		var tel := _WaveSpawnTelegraph.new()
+		tel.lifetime = 0.6
+		tel.position = pos
+		host.add_child(tel)
+		host.get_tree().create_timer(0.6, false).timeout.connect(_caller_do_spawn.bind(int(k), pos, caller))
+
+func _caller_do_spawn(kind: int, pos: Vector2, caller: Node2D) -> void:
+	if host.goal_reached or not host.is_inside_tree():
+		return
+	var e := _spawn_enemy(kind, pos, -1, -1, false, true)   # no_reward · 호출 증원은 보상 없음
+	host._enemies_remaining += 1
+	if is_instance_valid(caller) and caller.has_method("register_summon"):
+		caller.call("register_summon", e)
+
+# 웨이브 진행 검사 · 적 처치 시점에 호출. 트리거 충족 시 다음 웨이브 spawn.
+func _check_wave_progress(killed_wave_idx: int) -> void:
+	if killed_wave_idx < 0 or killed_wave_idx >= _wave_alive_count.size():
+		return
+	# 다음 웨이브 트리거 검사
+	var next_idx: int = killed_wave_idx + 1
+	if next_idx >= _waves_data.size():
+		return
+	if _wave_spawned[next_idx]:
+		return
+	var next_wave: Dictionary = _waves_data[next_idx]
+	var trig: String = str(next_wave.get("trigger", "prev_clear"))
+	var should_spawn: bool = false
+	match trig:
+		"immediate":
+			should_spawn = true
+		"prev_half":
+			# 직전 웨이브가 절반 이상 처치됐는가
+			var initial: int = _wave_initial_count[killed_wave_idx]
+			var alive: int = _wave_alive_count[killed_wave_idx]
+			var killed: int = initial - alive
+			should_spawn = killed >= int(ceil(float(initial) * 0.5))
+		"prev_clear":
+			should_spawn = _wave_alive_count[killed_wave_idx] <= 0
+	if should_spawn:
+		_spawn_wave(next_idx)
+
+func _spawn_enemies_fallback() -> void:
+	# MapData 명세가 없을 때 (디버그/플레이그라운드 등) 단순 흩기 폴백.
+	var counts: Dictionary = {"patrol": 4, "sniper": 0, "drone": 0, "bomber": 0, "shield": 0}
+	for i in counts["patrol"]:
+		var x: float = lerp(400.0, host.STAGE_LENGTH - 300.0, float(i + 1) / float(counts["patrol"] + 1))
+		_spawn_enemy(0, Vector2(x, host.GROUND_Y - 30.0))
+
+# 이스터에그 · 황금 희귀 개체(shiny). 적 스폰당 확률·보너스 오브 가치.
+# 0.015는 런당 ~3기 꼴로 "이스터에그라기 민망"(사용자 2026-08-20) · 1/200로 희귀화.
+const SHINY_CHANCE: float = 0.005
+
+# 엘리트(라이벌의 군대, elite_enemies_plan.md §4) · 막4부터 확률 승격. 라이벌이 시설 유닛을
+# 물들여 군대를 만드는 중이라는 서사 = 스테이지 램프. risk3은 소폭 가산(개체수 배율로 모수가 이미 큼).
+# 맵당 상한 = "전원 엘리트" 클러스터 차단 안전핀.
+const ELITE_CHANCES_BY_STAGE: Dictionary = {9: 0.05, 10: 0.12, 11: 0.18, 12: 0.30}
+const ELITE_RISK3_BONUS: float = 0.05
+const ELITE_CAP_ACT4: int = 2
+const ELITE_CAP_ACT5: int = 4
+var _elite_spawned: int = 0
+
+func _elite_chance_here() -> float:
+	# MapData "elite_chance" 오버라이드(unfair 맵 0 잠금 / 세트피스 확정 배치) > 스테이지 램프.
+	var override_v: float = float(host._map_data.get("elite_chance", -1.0))
+	if override_v >= 0.0:
+		return override_v
+	var base: float = float(ELITE_CHANCES_BY_STAGE.get(GameState.current_stage, 0.0))
+	if base > 0.0 and GameState.is_high_risk():
+		base += ELITE_RISK3_BONUS
+	return base
+
+# 반환: 생성된 적 노드 · 호출자가 후처리(14-1 제어 노드 HP 오버라이드 등)에 쓸 수 있다(대부분 무시).
+func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: int = -1, feign: bool = false, no_reward: bool = false) -> CharacterBody2D:
+	var e := CharacterBody2D.new()
+	e.set_script(load("res://scripts/Enemy.gd"))
+	e.collision_layer = 4
+	e.collision_mask = 1
+	e.set("enemy_type", kind)
+	# 무보상 스폰(경보 진압·호출 증원)은 분모 제외(2026-08-23) · 전원 처치 보너스의 분모이자
+	# [RUN] 전멸 진단 분모인데, 무보상 적은 잡아도 kill에 안 들어가 분모만 부풀린다.
+	if not no_reward:
+		GameState.stage_enemies_spawned += 1
+	var col := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	# kind: 0=patrol, 1=sniper, 2=drone, 3=bomber, 4=shield
+	# 사용자: patrol/shield/drone 크기 키우기 (drone 32×24 → 42×32, 시각 1.3배는 Enemy.gd).
+	if kind == 2:
+		shape.size = Vector2(42.0, 32.0)
+		col.position = Vector2(0, 0)
+	elif kind == 0:
+		shape.size = Vector2(36.0, 52.0)
+		col.position = Vector2(0, -26.0)
+	elif kind == 4:
+		shape.size = Vector2(40.0, 56.0)
+		col.position = Vector2(0, -28.0)
+	elif kind == 5:
+		# jammer · 땅에 놓인 방출 장치(대략 44×44). Enemy.gd build_jammer 시각과 맞춤.
+		shape.size = Vector2(44.0, 44.0)
+		col.position = Vector2(0, -22.0)
+	elif kind == 6:
+		# caller · 등짐 무전기 통신병(휴머노이드). build_caller 시각과 맞춤.
+		shape.size = Vector2(32.0, 48.0)
+		col.position = Vector2(0, -24.0)
+	else:
+		shape.size = Vector2(28.0, 40.0)
+		col.position = Vector2(0, -20.0)
+	col.shape = shape
+	e.add_child(col)
+	# 이스터에그 · 낮은 확률로 황금 희귀 개체(shiny). add_child(→_ready) 전에 켜야 오라가 생성됨.
+	# 연습장(playground)에선 테스트 노이즈 방지로 제외. 제외 대상은 엘리트 롤과 동형(2026-08-15
+	# 재머 황금 보고): 재머(kind 5, 장치라 "개체"가 아님 + 라이벌의 손) · 위장/시선 거짓(금색이
+	# 위장을 깨는 모순).
+	var shiny: bool = (not GameState.playground_active) and kind != 5 \
+		and disguise_kind < 0 and not feign and randf() < SHINY_CHANCE
+	e.set("shiny", shiny)
+	e.set("disguise_as", disguise_kind)   # §4 거짓 렌더 · >=0이면 위장 렌더(_ready에서 소비)
+	e.set("feign_ambush", feign)          # §4 시선 거짓 · true면 딴 데 보는 척 기습(patrol, _ready에서 소비)
+	# 농성(웨이브) 맵 사냥 모드 · waves_hunt 맵의 지상 적(patrol/bomber/shield)은 감지 범위 밖에서도
+	# 플레이어를 향해 전진하고 엄폐를 타넘는다(저지선: 좌우 스폰이 감지 밖 + 엄폐 솔리드에 막혀
+	# 스폰 지점만 순찰하던 버그, 2026-08-11). 위장/시선 거짓은 "평범해 보여야" 해서 제외.
+	if bool(host._map_data.get("waves_hunt", false)) and kind in [0, 3, 4] \
+			and disguise_kind < 0 and not feign:
+		e.set("hunt", true)
+	# 엘리트 롤 · 제외: 재머(라이벌의 "손"은 별개 문법) · 둥지 저격수(등반 완화 튜닝 역행) ·
+	# 위장/시선 거짓(이중 기만 금지 §4.1, 계급장이 위장을 깨는 모순) · 스토리.
+	# 연습장은 기본 제외(테스트 노이즈), 단 "엘리트 강제" 토글이면 전원 승격(전 타입 체험용).
+	var elite: bool = false
+	if kind != 5 and kind != 6 and disguise_kind < 0 and not feign \
+			and not (kind == 1 and bool(host._map_data.get("nest_snipers", false))) \
+			and not GameState.story_mode:
+		if float(host._map_data.get("elite_chance", -1.0)) >= 1.0:
+			# 세트피스 확정(14-1 P1 "라이벌의 군대") · 확률 램프의 클러스터 안전핀(cap)과
+			# 연습장 노이즈 제외를 둘 다 무시한다. 전원 엘리트가 이 맵의 설계.
+			elite = true
+		elif GameState.playground_active:
+			elite = GameState.debug_force_elite
+		else:
+			var cap: int = ELITE_CAP_ACT5 if GameState.act_for_stage(GameState.current_stage) >= 4 else ELITE_CAP_ACT4
+			if _elite_spawned < cap and randf() < _elite_chance_here():
+				elite = true
+				_elite_spawned += 1
+	e.set("elite", elite)
+	host.add_child(e)
+	# 접지 그림자 · 재머(장치)는 제외, 나머지 전 유닛(공중 드론 포함 = 지면 투영이 높이감).
+	if kind != 5:
+		var esh := GroundShadow.new()
+		esh.target = e
+		esh.base_width = 30.0 if kind in [0, 4] else 24.0
+		host.add_child(esh)
+	_had_enemies = true   # 이스터에그(평화주의) · 적이 있던 맵에서만 인정
+	e.global_position = pos
+	# 측면 단독 둥지 저격수(회피 전용) 태깅 · VEIL이 "정면으론 못 잡는다"를 짚어주는 대상.
+	# (kind 1 = sniper. nest_snipers 맵에선 모든 저격수가 둥지.)
+	if kind == 1 and bool(host._map_data.get("nest_snipers", false)):
+		e.set_meta("avoid_only", true)
+	if wave_idx >= 0:
+		e.set_meta("wave_idx", wave_idx)
+	# no_reward는 스폰 시점 값이라 bind로 굳으면 안 된다 · 환경 처치(열차)는 죽는 순간에
+	# 정해지므로 그 시점의 적 상태를 읽어 합친다. 트리클 증원(p1_trickle)은 수확 체감 정산을
+	# 죽는 순간에 돌려 오브만 성기게 한다(점수·집계는 유지).
+	e.killed.connect(func(at_pos: Vector2) -> void:
+		var suppressed: bool = no_reward
+		var thin_orb: bool = false
+		if is_instance_valid(e):
+			if e.get("env_killed") == true:
+				suppressed = true
+			if e.has_meta("p1_trickle") and not suppressed and host.rival_director != null:
+				thin_orb = not host.rival_director._p1_harvest_tick()
+		_on_enemy_killed(at_pos, wave_idx, shiny, elite, suppressed, thin_orb))
+	return e
+
+func _on_enemy_killed(at_position: Vector2, wave_idx: int = -1, shiny: bool = false, elite: bool = false, no_reward: bool = false, skip_orb: bool = false) -> void:
+	# 처치 파편(그래픽 패키지 1차) · 보상 여부와 무관한 그림(환경 처치도 부서지는 건 같다).
+	# 엘리트·황금은 짧은 히트스톱까지(일반 처치는 빈도가 높아 제외 · 피로 방지).
+	Fx.death_burst(host, at_position, elite, shiny)
+	if elite or shiny:
+		Fx.kill_hitstop(host.get_tree())
+	# 무보상 경로 2종 · 점수도 XP도 없음. ⓐ 경보 진압 경비 · "들키면 파밍 이득"을 원천 차단
+	# (사용자 2026-08-17 "오히려 좋아 느낌, 위압감이 없다") ⓑ 환경 처치(열차 등) · 해저드에
+	# 밀어 넣어 얻는 것은 안전이지 경험치가 아니다(사용자 2026-08-19).
+	if not no_reward:
+		GameState.register_kill(elite, shiny)
+		host.hud._refresh_hud()   # 킬 점수 실시간 반영(우상단 SCORE)
+		# skip_orb = P1 트리클 수확 체감(_p1_harvest_tick) · 점수는 유지, 이번 처치만 드롭 없음.
+		if not skip_orb:
+			host.rewards._spawn_orb(at_position + Vector2(0, -20.0))
+			# 엘리트 · 오브 1개 추가(총 가치 2, 위험 증가에 보상 동행 §2).
+			if elite:
+				host.rewards._spawn_orb(at_position + Vector2(14.0, -26.0))
+		if shiny:
+			host.rewards._reward_shiny_kill(at_position + Vector2(0, -20.0))
+	# 웨이브 모드: 처치된 적의 웨이브 카운트 감소 + 다음 웨이브 트리거 검사
+	if wave_idx >= 0 and wave_idx < _wave_alive_count.size():
+		_wave_alive_count[wave_idx] -= 1
+		_check_wave_progress(wave_idx)
+	# ARENA enemy_clear 모드 · 모든 웨이브 spawn + 적 0이면 클리어
+	if host._goal_type == "ENEMY_CLEAR":
+		host._enemies_remaining -= 1
+		# 14-1 라이벌 보스(§7.2 재설계) · 페이즈 목표 = rival_node 파괴. 전멸형이 아니라 목표형
+		# (P1은 증원이 끝없어 전멸 자체가 불가능 · "몰살 빌드로 재미없음" 반려 2026-08-12).
+		if host.rival_director != null and host.rival_director._rival_nodes_alive() == 0:
+			if host.rival_director._rival_phase == 0:
+				host.rival_director.call_deferred("_start_rival_p2")
+				return
+			elif host.rival_director._rival_phase == 1:
+				host.rival_director.call_deferred("_start_fake_clear")
+				return
+		if _can_arena_clear():
+			host.stage_clear.call_deferred("_on_arena_cleared")
+
+# 웨이브가 있을 때는 모든 웨이브가 spawn된 뒤에야 클리어 가능.
+# 일반 ARENA에서는 _enemies_remaining만 보면 됨.
+func _can_arena_clear() -> bool:
+	# 14-1 보스 · P2 종료 연출(조명 복구 + 라이벌 퇴장 대사) 동안 클리어 보류.
+	if host.rival_director != null and host.rival_director._rival_hold:
+		return false
+	if host._enemies_remaining > 0:
+		return false
+	# 예고(텔레그래프) 중인 증원이 있으면 대기 · _wave_spawned는 예고 시작 시점에 켜지므로
+	# 이 가드가 없으면 예고 0.85s 사이에 남은 적 0으로 조기 클리어된다.
+	if _wave_pending_spawns > 0:
+		return false
+	if _waves_data.is_empty():
+		return true
+	for spawned in _wave_spawned:
+		if not bool(spawned):
+			return false
+	return true
+
+var _had_enemies: bool = false   # 이 스테이지에 적이 스폰됐는가(평화주의 이스터에그 판정)

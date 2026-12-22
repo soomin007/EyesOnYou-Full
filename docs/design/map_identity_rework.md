@@ -71,7 +71,7 @@
 ## 7. 적용 순서 + 미결
 
 ✅ **①② 구현 완료(2026-08-16, 사용자 승인)**: 방 체인 프리미티브(MapData.get_layout 세그먼트
-해석 + GameState.current_segment + Stage._begin_segment_transition 문 전환) + 방향 붕괴
+해석 + GameState.current_segment + StageClear._begin_segment_transition 문 전환) + 방향 붕괴
 (ChaseHazard axis y_up) + 붕괴 회랑 3방 재설계(샤프트/중층/지상, 시그니처 배경 2종 신설).
 전환 연출 = hatch_open + 0.55s 페이드(가볍게). e2e 하니스 방1→2→3 관통 PASS + 스크린샷 4장.
 **실플레이 대기**: 샤프트 붕괴 속도(60/catchup 140)·등반 페이스, 방 길이 체감, 전환 연출 톤.
