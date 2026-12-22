@@ -1,0 +1,152 @@
+# itch.io 에 올릴 때 쓰는 자료
+
+페이지를 만들고 공개하는 일은 직접 해야 한다. 여기에는 칸마다 넣을 말과 그림, 올리는 순서를 적어 둔다.
+게임이 바뀌면 이 문서의 숫자(스테이지, 방, 결말, 언어)부터 고친다.
+
+## 올리는 순서
+
+1. 프로젝트 폴더에서 아래를 차례로 돌려 올릴 파일을 만든다. `build/web` 에 웹 빌드가 생기고, ZIP 은 `build/eyes-on-you-web.zip` 이다.
+   ```powershell
+   python tools/web_check.py build build/web --sound
+   ```
+   ```powershell
+   python tools/web_music.py build/web --zip build/eyes-on-you-web.zip
+   ```
+2. itch.io 에서 Create new project 를 누르고 Kind of project 를 **HTML** 로 고른다.
+3. ZIP 을 올리고 "This file will be played in the browser" 를 켠다.
+4. Embed options 는 **Embed in page, 1280 x 720** 으로 하고 **Mobile friendly** 와 **Fullscreen button** 을 켠다.
+   Click to play 는 켜진 채로 둔다. 그래야 브라우저가 소리를 막지 않는다. 여러 스레드용 옵션(SharedArrayBuffer)은 필요 없다.
+5. 아래 표대로 칸을 채우고 그림을 넣는다.
+6. Draft 로 저장해 PC 와 폰에서 한 번씩 열어 본다. 소리가 나는지, 새로고침한 뒤 이어하기가 남는지 본다.
+7. 괜찮으면 Public 으로 바꾼다.
+
+ZIP 규정은 압축을 풀었을 때 500MB 이하, 파일 1,000개 이하, 파일 하나에 200MB 이하이고 index.html 이 맨 위에 있어야 한다.
+지금 빌드는 모두 안에 들어온다.
+
+## 칸마다 넣을 값
+
+| 칸 | 값 |
+|---|---|
+| Title | Eyes on You |
+| Short description | Break into a robot-guarded facility with a first-day AI in your ear. Listening to it is optional. |
+| Classification | Games |
+| Release status | In development 또는 Released (직접 정한다) |
+| Pricing | No payments 또는 Donate (직접 정한다. 브라우저 게임은 유료로 팔 수 없다) |
+| Genre | Action |
+| Tags | 2d, side-scroller, action-platformer, sci-fi, robots, multiple-endings, story-rich, singleplayer, godot |
+| Average session | 직접 플레이해 재 본 시간으로 고른다 |
+| Languages | English, Korean, Japanese, Chinese (Simplified), Spanish (Latin America), Portuguese (Brazil), French, German, Russian |
+| Inputs | Keyboard, Mouse, Gamepad (any), Touchscreen |
+| Accessibility | Configurable controls, Subtitles |
+| AI Disclosure | 아래 설명을 읽고 직접 정한다 |
+
+**AI 사용 표시.** 이 게임은 음악을 Suno 로, 효과음을 ElevenLabs 로 만들었고, 코드와 번역에 Claude 를 썼다.
+itch.io 는 생성형 AI 로 만든 것이 들어 있으면 편집 화면의 AI Disclosure 에서 표시해 달라고 한다. 게임 에셋과 사운드트랙은
+표시하지 않으면 목록에서 빠질 수 있다고 못 박았고, 게임은 부탁하는 정도로 적혀 있다. 사실대로 표시하는 쪽을 권한다.
+표시한 프로젝트는 AI Assisted 목록에도 함께 나온다. 게임의 크레딧에는 이미 세 도구가 모두 적혀 있어서, 표시하지 않으면 서로 어긋난다.
+
+## 짧은 소개 후보
+
+목록에서 제목 밑에 뜨는 한 줄이다. 첫 번째를 골랐다. 무엇을 하는지, 무엇이 다른지, 분위기가 어떤지가 한 줄에 다 들어간다.
+
+1. Break into a robot-guarded facility with a first-day AI in your ear. Listening to it is optional.
+2. An AI counts the guards for you. It miscounts sometimes, and it will admit it.
+3. A side-scrolling break-in where the voice on your radio is learning the job too.
+4. Shoot, dash and double-jump through a facility while a rookie AI tells you what it can see.
+5. The AI on your radio recommends a route before every stage. You don't have to take it.
+6. Fifteen stages, one voice on the radio. How much you trust it decides how the job ends.
+7. A 2D action game about working with an AI that is honest about what it doesn't know.
+
+## 본문 (English)
+
+> **You're breaking into a facility guarded by robots. The voice on your radio is VEIL, a tactical AI on its first day in the field.**
+>
+> VEIL counts the guards, marks the ones you can't see yet, and recommends a route before every stage. It's usually right. When it isn't, it says so.
+>
+> You don't have to listen. Follow its advice and it slowly stops sounding like a manual. Ignore it and it keeps things short and formal. How well the two of you worked together, and what you decide to do with the thing you came for, picks one of nine endings.
+>
+> Partway in, the map starts showing recommendations that VEIL didn't make.
+>
+> ### Fighting
+>
+> Guards shoot what they see and come looking when they hear a gun. They're much worse at noticing what's right behind them.
+>
+> Getting close pays off. A guard you take down at short range drops a shard, and four shards give you back a heart. Pick the same guard off from across the room and you stay safe, but you get no shard. Dash through an attack at the last moment and you earn one too.
+>
+> Each time you level up you pick one of three cards: a triple shot, a glide, a barrier that eats one hit, a second chance when you go down.
+>
+> ### Getting through
+>
+> Before each stage you choose between two or three places. There are 36, and most of them are built around one problem: cover that breaks while you hide behind it, a tunnel that collapses behind you, a corridor swept by a searchlight, a lift full of guards. One playthrough shows you less than half.
+>
+> ### In the game
+>
+> - 15 stages across five acts, two boss fights, nine endings
+> - Story Mode: five stages and unlimited health
+> - Keyboard and mouse, gamepad, or touch on a phone held sideways
+> - Remappable keys, captions for important sounds, and switches for screen shake and flashes
+> - Runs in the browser. Your progress is saved in that browser, so use the same one next time
+>
+> ### Controls
+>
+> | | Keyboard | Gamepad |
+> |---|---|---|
+> | Move | A / D or arrow keys | Left stick |
+> | Jump, double jump | Space or W | A |
+> | Drop down | S | Down |
+> | Shoot | J or X | X |
+> | Dash | K, C or Shift | B |
+> | Special skill | L or V | Y |
+> | Pause | Esc | Start |
+>
+> ### Languages
+>
+> The game was written in Korean. The other eight languages were translated with AI and haven't been checked by native speakers. If a line reads wrong, leave a comment with the language and what it should say.
+>
+> ### Made with
+>
+> Godot 4.6. Music generated with Suno, sound effects with ElevenLabs. Code and translations made with help from Claude.
+
+## 본문 (한국어)
+
+영어 본문 아래에 이어 붙인다. itch.io 는 영어로 읽는 사람이 많아 영어를 먼저 둔다.
+
+> **로봇이 지키는 시설에 침투합니다. 무전기 너머에는 오늘이 첫 현장인 전술 AI, VEIL 이 있습니다.**
+>
+> VEIL 은 경비를 세고, 아직 안 보이는 적을 표시하고, 스테이지마다 갈 길을 하나 추천합니다. 대개는 맞습니다. 틀리면 틀렸다고 말합니다.
+>
+> 꼭 그 말을 들을 필요는 없습니다. 추천을 따르다 보면 말투가 조금씩 풀리고, 따르지 않으면 끝까지 짧고 딱딱하게 보고합니다. 둘이 얼마나 손발을 맞췄는지, 그리고 찾아낸 물건을 어떻게 하기로 했는지에 따라 아홉 가지 결말 가운데 하나를 보게 됩니다.
+>
+> 시설 깊은 곳에 들어서면, VEIL 이 올리지 않은 추천이 지도에 뜨기 시작합니다.
+>
+> **전투**
+>
+> 경비는 눈에 보이면 쏘고, 총소리가 들리면 찾아옵니다. 등 뒤는 잘 못 봅니다. 가까이에서 쓰러뜨리면 회복 조각이 나오고, 네 개를 모으면 체력 한 칸이 찹니다. 멀리서 쏘면 안전하지만 조각은 없습니다. 공격이 닿기 직전에 대시해도 조각을 하나 얻습니다. 레벨이 오를 때마다 카드 세 장 가운데 하나를 골라 스킬을 키웁니다.
+>
+> **길**
+>
+> 스테이지마다 두세 곳 가운데 하나를 고릅니다. 맵은 모두 36곳이고, 저마다 다른 문제를 냅니다. 숨어 있는 동안 부서지는 엄폐물, 뒤에서 무너져 오는 갱도, 탐조등이 훑고 지나가는 복도, 경비가 가득한 화물 승강기가 있습니다. 한 번 끝내서는 절반도 다 못 봅니다.
+>
+> **구성**
+>
+> - 다섯 막 15스테이지, 보스전 둘, 결말 아홉 가지
+> - 스토리 모드: 다섯 스테이지, 체력 무제한
+> - 키보드와 마우스, 게임패드, 가로로 든 폰의 터치
+> - 키 설정, 중요한 소리의 자막, 흔들림과 번쩍임 끄기
+> - 설치 없이 브라우저에서 바로 됩니다. 진행 상황은 그 브라우저에 저장됩니다
+
+## 그림
+
+| 자리 | 파일 | 크기 |
+|---|---|---|
+| Cover image | `docs/release/itch/cover.png` | 630 x 500 |
+| Screenshots | `docs/release/itch/shot_1.png` ~ `shot_5.png` | 1280 x 720 |
+
+페이지 색은 게임 화면과 맞춘다. 배경 `#0b0e16`, 글 상자 `#11151f`, 글자 `#d6dde8`, 링크 `#5fd4e6`.
+
+## 참고한 글
+
+- [itch.io HTML5 문서](https://itch.io/docs/creators/html5), [itch.io 품질 지침](https://itch.io/docs/creators/quality-guidelines), [itch.io 페이지 꾸미기](https://itch.io/docs/creators/design)
+- [What makes a good game page on itch.io](https://itch.io/t/4901815/what-makes-a-good-game-page-on-itchio): 첫 줄에서 무엇을 하는 게임인지 알려 준다.
+- [My project short descriptions are too boring](https://itch.io/t/4976086/my-project-short-descriptions-too-boring): 짧은 소개는 따로 여러 벌을 써 보고 고른다.
+- [How to write a kickass game description](https://www.moddb.com/tutorials/how-to-write-a-kickass-game-description), [Kenney: tips for game promotion](https://www.kenney.nl/learn/tips-for-game-promotion): 설정보다 하는 일을 먼저, 부풀린 말은 빼고, 그림은 게임이 가장 잘 보이는 장면으로.
