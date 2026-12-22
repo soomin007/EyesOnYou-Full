@@ -109,7 +109,7 @@ func _fake_saves(run: bool, acts: Array) -> void:
 		var cf := ConfigFile.new()
 		cf.set_value("meta", "version", RunStore.RUN_VERSION)
 		cf.set_value("run", "current_stage", 4)
-		cf.save(GameState.RUN_PATH)
+		cf.save(RunStore.RUN_PATH)
 	if acts.size() > 0:
 		var pf := ConfigFile.new()
 		pf.set_value("meta", "version", RunStore.RUN_VERSION)
@@ -121,7 +121,7 @@ func _fake_saves(run: bool, acts: Array) -> void:
 			pf.set_value(sec, "rec_count", int(a) * 3)
 			pf.set_value(sec, "followed_count", int(a) * 2)
 			pf.set_value(sec, "truth_seen", int(a) >= 3)
-		pf.save(GameState.PALIMPSEST_PATH)
+		pf.save(PalimpsestStore.PALIMPSEST_PATH)
 
 func _title(state_name: String, settle: int = 60) -> Node:
 	_fresh(0)

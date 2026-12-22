@@ -359,11 +359,11 @@ static func row_plate(state: String) -> StyleBoxFlat:
 	b.expand_margin_right = BLEED
 	return b
 
-# 버튼 안에 얹은 내용이 여러 줄로 늘어나면 버튼의 높이도 따라 늘어난다.
-static func hug(b: Button, inner: Container, pad_y: float = S3) -> void:
+# 버튼 안에 얹은 내용이 여러 줄로 늘어나면 버튼의 높이도 따라 늘어난다. low 는 글이 짧을 때의 높이다.
+static func hug(b: Button, inner: Container, pad_y: float = S3, low: float = 0.0) -> void:
 	var fit: Callable = func() -> void:
 		if is_instance_valid(inner):
-			b.custom_minimum_size.y = maxf(touch(), inner.get_combined_minimum_size().y + pad_y)
+			b.custom_minimum_size.y = maxf(maxf(touch(), low), inner.get_combined_minimum_size().y + pad_y)
 	inner.minimum_size_changed.connect(fit)
 	b.resized.connect(fit)
 	fit.call()

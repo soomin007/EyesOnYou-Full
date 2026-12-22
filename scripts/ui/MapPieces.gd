@@ -19,6 +19,7 @@ class Spot:
 	var _shade: float = 0.0
 	var _frame: StyleBoxFlat
 	var _frame_on: StyleBoxFlat
+	var _name_box: StyleBoxFlat = null
 
 	func setup(title: String, risk_n: int, reward: String, fs: int, radius: float, marks: Array, chip: String) -> void:
 		risk = risk_n
@@ -94,6 +95,11 @@ class Spot:
 		var ink: Color = UiKit.INK
 		draw_polygon(PackedVector2Array([Vector2(1, top), Vector2(size.x - 1, top), Vector2(size.x - 1, size.y - 1), Vector2(1, size.y - 1)]),
 			PackedColorArray([Color(ink.r, ink.g, ink.b, 0.0), Color(ink.r, ink.g, ink.b, 0.0), Color(ink.r, ink.g, ink.b, 0.62), Color(ink.r, ink.g, ink.b, 0.62)]))
+		# 이름 뒤. 방 그림의 밝은 창이나 화면이 글자 사이로 비치지 않게 한다.
+		if _name_box == null:
+			_name_box = UiKit.shade(0.0, 0.0, 0.66)
+			_name_box.set_corner_radius_all(4)
+		draw_style_box(_name_box, Rect2(line.position - Vector2(6.0, 1.0), line.size + Vector2(12.0, 2.0)))
 		draw_style_box(_frame_on if lit else _frame, Rect2(Vector2.ZERO, size))
 		draw_circle(_at(), r, UiKit.PLATE_HI if lit else UiKit.PLATE, true, -1.0, true)
 		draw_arc(_at(), r - 1.5, 0.0, TAU, 48, UiKit.RISK[clampi(risk, 0, 3)], 3.0, true)
@@ -147,6 +153,7 @@ class Lines:
 
 # ── 단계 줄 ───────────────────────────────────────────────
 # 지나온 맵 이름, 지금, 아직 모르는 단계. 이름이 서로 닿을 만큼 촘촘하면 위아래로 엇갈려 적는다.
+# 그래도 닿으면 오래된 이름부터 비운다. 지금 자리와 가장 가까운 이름은 늘 남는다.
 class Strip:
 	extends Control
 
@@ -170,6 +177,7 @@ class Strip:
 			if k + 1 >= ext_start:
 				c = Color(UiKit.RIVAL.r, UiKit.RIVAL.g, UiKit.RIVAL.b, (0.70 if k < cur else 0.34) * fade)
 			draw_line(Vector2(pitch * (k + 0.5) + 9.0, y), Vector2(pitch * (k + 1.5) - 9.0, y), c, 2.0, true)
+		var seats: Dictionary = _seats(f, fs, pitch, y, zig)
 		for k in n:
 			var at: Vector2 = Vector2(pitch * (k + 0.5), y)
 			var ext: bool = k >= ext_start
@@ -185,9 +193,28 @@ class Strip:
 			else:
 				col.a = 0.95 * (fade if ext else 1.0)
 				draw_arc(at, 4.5, 0.0, TAU, 20, col, 1.6, true)
-			var body: String = str(names[k])
-			var tw: float = f.get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			var ty: float = y + 24.0
-			if zig and k % 2 == 1:
-				ty = y - 13.0
-			draw_string(f, Vector2(clampf(at.x - tw * 0.5, 0.0, size.x - tw), ty), body, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+			if seats.has(k):
+				draw_string(f, seats[k] as Vector2, str(names[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+
+	# 이름마다 앉을 자리. 지금부터 뒤로 거슬러 가며 앉히고, 옆 이름과 12px 보다 가까워지면 반대쪽 줄을 써 본다.
+	func _seats(f: Font, fs: int, pitch: float, y: float, zig: bool) -> Dictionary:
+		var out: Dictionary = {}
+		var taken: Array = [[], []]      # 아래 줄, 위 줄에 놓인 [왼쪽, 오른쪽]
+		var order: Array = [cur]
+		for k in range(cur - 1, -1, -1):
+			order.append(k)
+		for k in range(cur + 1, names.size()):
+			order.append(k)
+		for k in order:
+			var tw: float = f.get_string_size(str(names[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var x: float = clampf(pitch * (float(k) + 0.5) - tw * 0.5, 0.0, maxf(0.0, size.x - tw))
+			for row in ([int(k) % 2, 1 - int(k) % 2] if zig else [0]):
+				var free: bool = true
+				for t in taken[row]:
+					if x < float(t[1]) + 12.0 and x + tw > float(t[0]) - 12.0:
+						free = false
+				if free:
+					(taken[row] as Array).append([x, x + tw])
+					out[k] = Vector2(x, y + 24.0 if row == 0 else y - 13.0)
+					break
+		return out

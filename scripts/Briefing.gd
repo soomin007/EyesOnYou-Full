@@ -167,7 +167,10 @@ func _layout() -> void:
 	text_label.custom_minimum_size.x = w
 	if _target != null:
 		_target.reset_size()
-		_target.position = Vector2(size.x - _target.size.x - (56.0 if not tight else 24.0), size.y - _target.size.y - (84.0 if not tight else 56.0))
+		# 폰에서는 조금 줄여 옆에 선 요원을 가리지 않게 한다.
+		var k: float = 1.0 if not tight else 0.84
+		_target.scale = Vector2(k, k)
+		_target.position = Vector2(size.x - _target.size.x * k - (56.0 if not tight else 24.0), size.y - _target.size.y * k - (84.0 if not tight else 56.0))
 	_tip.position = Vector2(x, size.y - (58.0 if not tight else 40.0))
 	hint_label.position = Vector2(x, size.y - (118.0 if not tight else 84.0))
 	hint_label.size.x = 400.0
