@@ -101,7 +101,7 @@ func _gauge(s: float) -> void:
 		if on:
 			var c: Color = col
 			if kind == "risk":
-				c = [Color(1.0, 0.78, 0.36), Color(1.0, 0.58, 0.28), Color(1.0, 0.36, 0.28)][mini(2, n - 1)]
+				c = UiKit.RISK[clampi(n, 0, 3)]
 			_fill(pts, c)
 		else:
 			_outline(pts, off if kind != "risk" else Color(0.62, 0.66, 0.70, 0.55))

@@ -18,6 +18,7 @@ var key_col: Color = UiKit.TEXT
 var say_col: Color = UiKit.SOFT
 
 var _groups: Array = []           # [{keys: [..], say: ".."}]
+var _cap_box: StyleBoxFlat = _make_cap()
 
 static func of(body: String, at: float = 0.0, size_px: int = UiKit.BODY) -> UiHint:
 	var h := UiHint.new()
@@ -26,6 +27,12 @@ static func of(body: String, at: float = 0.0, size_px: int = UiKit.BODY) -> UiHi
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.text = body
 	return h
+
+static func _make_cap() -> StyleBoxFlat:
+	var b: StyleBoxFlat = UiKit.plate("hover")
+	b.set_corner_radius_all(4)
+	b.border_color = UiKit.EDGE.lightened(0.16)
+	return b
 
 func _ready() -> void:
 	resized.connect(_remeasure)
@@ -75,7 +82,7 @@ func _cap_h() -> float:
 func _key_w(k: String) -> float:
 	if ARROWS.contains(k):
 		return _cap_h()
-	return maxf(_cap_h(), UiKit.font(1).get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, fs - 1).x + 16.0)
+	return maxf(_cap_h(), UiKit.font(1).get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 16.0)
 
 func _group_w(g: Dictionary) -> float:
 	var w: float = 0.0
@@ -130,8 +137,8 @@ func _draw() -> void:
 				if ARROWS.contains(key):
 					_arrow(Vector2(x + w * 0.5, y + h * 0.5 - 1.0), float(DIR[key]))
 				else:
-					var tw: float = f1.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs - 1).x
-					draw_string(f1, Vector2(x + (w - tw) * 0.5, y + h * 0.5 + fs * 0.33 - 1.0), key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs - 1, key_col)
+					var tw: float = f1.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+					draw_string(f1, Vector2(x + (w - tw) * 0.5, y + h * 0.5 + fs * 0.33 ), key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, key_col)
 				x += w + 4.0
 			if str(g["say"]) != "":
 				x += 5.0
@@ -141,10 +148,7 @@ func _draw() -> void:
 		y += h + 8.0
 
 func _cap(r: Rect2) -> void:
-	draw_rect(Rect2(r.position + Vector2(0.0, 2.0), r.size), Color(0, 0, 0, 0.55))
-	draw_rect(r, Color(0.115, 0.140, 0.168, 0.96))
-	draw_rect(Rect2(r.position, Vector2(r.size.x, 1.5)), Color(0.46, 0.54, 0.62))
-	draw_rect(Rect2(r.position.x, r.end.y - 2.0, r.size.x, 2.0), Color(0.045, 0.058, 0.074))
+	draw_style_box(_cap_box, r)
 
 func _arrow(c: Vector2, a: float) -> void:
 	var f: Vector2 = Vector2.from_angle(a)

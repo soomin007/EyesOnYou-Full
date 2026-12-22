@@ -108,13 +108,13 @@ func _draw_far() -> void:
 		[0.62, Color(0.070, 0.106, 0.152)], [0.80, Color(0.176, 0.176, 0.186)], [1.0, Color(0.090, 0.090, 0.100)]])
 	SkyKit.stars(p, Rect2(420.0, -60.0, 1000.0, 440.0), 130, Color(0.82, 0.91, 1.0), rng)
 	var moon: Vector2 = Vector2(1132.0, 118.0)
-	p.disc(moon, 33.0, Color(0.560, 0.612, 0.650))
-	p.oval(moon + Vector2(-10.0, -8.0), 11.0, 8.0, Color(0.500, 0.556, 0.600))
-	p.oval(moon + Vector2(8.0, 4.0), 14.0, 9.0, Color(0.510, 0.565, 0.608))
-	p.oval(moon + Vector2(-2.0, 18.0), 9.0, 5.0, Color(0.520, 0.574, 0.616))
+	p.disc(moon, 33.0, Color(0.440, 0.492, 0.536))
+	p.oval(moon + Vector2(-10.0, -8.0), 11.0, 8.0, Color(0.390, 0.442, 0.488))
+	p.oval(moon + Vector2(8.0, 4.0), 14.0, 9.0, Color(0.398, 0.450, 0.496))
+	p.oval(moon + Vector2(-2.0, 18.0), 9.0, 5.0, Color(0.406, 0.458, 0.504))
 	p.begin_light()
 	p.glow(moon, 360.0, 290.0, Color(0.32, 0.45, 0.62, 0.32), 2.2)
-	p.glow(moon, 76.0, 72.0, Color(0.42, 0.52, 0.66, 0.16), 1.4)
+	p.glow(moon, 76.0, 72.0, Color(0.42, 0.52, 0.66, 0.14), 1.4)
 	p.glow(Vector2(780.0, 620.0), 980.0, 300.0, Color(0.66, 0.40, 0.18, 0.46), 1.5)
 	p.end_light()
 	# 달 아래쪽에만 구름을 걸친다. 가운데를 가로지르면 줄무늬 공처럼 보인다.
@@ -410,8 +410,16 @@ func _board_scene() -> void:
 	for x in [118.0, 610.0, 1210.0]:
 		BackdropProps.flange_h(p, o.x + float(x), o.y + 700.0, 9.0, STEEL.darkened(0.30))
 	p.grain = 0.0
-	BackdropProps.pendant_lamp(p, o.x + 250.0, o.y - 40.0, 58.0, SODIUM, STEEL, o.y + 420.0, 0.80, 420.0)
-	BackdropProps.pendant_lamp(p, o.x + 890.0, o.y - 40.0, 58.0, SODIUM, STEEL, o.y + 420.0, 0.45, 560.0)
+	# 갓등 두 개. 바닥이 보이지 않는 벽이라 빛 웅덩이 없이 벽을 타고 스러진다.
+	for e in [[250.0, 1.0], [890.0, 0.55]]:
+		var at: Vector2 = o + Vector2(float(e[0]), 18.0)
+		p.rect(at.x - 1.0, at.y - 60.0, 2.0, 54.0, STEEL.darkened(0.45))
+		p.poly_v(PackedVector2Array([at + Vector2(-7.0, -8.0), at + Vector2(7.0, -8.0), at + Vector2(24.0, 8.0), at + Vector2(-24.0, 8.0)]), at.y - 8.0, STEEL.lightened(0.2), at.y + 8.0, STEEL.darkened(0.25), 1.0)
+		p.begin_light()
+		p.glow(at + Vector2(0.0, 9.0), 20.0, 7.0, Color(1.0, 0.90, 0.74, 0.95), 1.2)
+		p.glow(at + Vector2(0.0, 10.0), 90.0, 48.0, Color(SODIUM.r, SODIUM.g, SODIUM.b, 0.36 * float(e[1])))
+		p.shaft(at + Vector2(0.0, 8.0), PI * 0.5, 460.0, 40.0, 560.0, Color(SODIUM.r, SODIUM.g, SODIUM.b, 0.22 * float(e[1])), 1.5, 1.4)
+		p.end_light()
 	p.commit(near, 0, "Board")
 
 func _door(p: MeshPainter, x: float, street: float, kind: int) -> void:

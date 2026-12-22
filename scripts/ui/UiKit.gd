@@ -4,39 +4,35 @@ extends RefCounted
 # 전투 밖 화면이 함께 쓰는 모양 모음. 색, 글자 크기, 여백, 판, 버튼, 초점, 선택 카드, 구분선, 등장 움직임.
 # 새 화면은 여기 있는 것만으로 짜고, 숫자를 화면 파일에 박지 않는다.
 #
-# 재료는 인게임 그림에서 가져온다. 판은 윗변에 빛이 걸린 강판이고, 고른 것에는 나트륨등이 켜진다.
-#   버튼 = 불 켜진 표지판(주황 바탕, 검은 글씨)   카드 = 위에서 등이 비춘 강판(주황 테두리)
-# 색의 뜻은 게임과 같다. 시안은 VEIL, 보라는 정체를 숨긴 목소리, 빨강과 주황은 위험, 초록은 경험치다.
+# 수치는 docs/design/art_direction.md 6.2절을 따른다. 판은 단색에 1px 테두리와 6px 모서리다.
+# 고른 것은 테두리 전체가 시안 2px 로 바뀌고 바탕이 한 단계 밝아진다. 다른 표시(번짐, 크기 변화)는 쓰지 않는다.
+# 색의 뜻은 게임과 같다. 시안은 VEIL 과 지금 고른 것, 주황은 위험, 보라는 정체를 숨긴 목소리, 초록은 경험치다.
 # 초점(키보드, 패드)과 마우스 올림은 늘 한 자리만 가리킨다. 마우스를 올리면 초점도 그리로 옮겨 온다.
 
 # ── 색 ────────────────────────────────────────────────────
 
-const INK: Color = Color(0.016, 0.022, 0.032)          # 화면 바닥
-const PLATE: Color = Color(0.080, 0.100, 0.122)        # 판 위쪽
-const PLATE_LOW: Color = Color(0.046, 0.060, 0.076)    # 판 아래쪽
-const LIP: Color = Color(0.40, 0.48, 0.56)             # 판 윗변의 빛
-const HAIR: Color = Color(0.23, 0.28, 0.33)            # 구분선
-const TEXT: Color = Color(0.93, 0.94, 0.93)            # 본문
-const SOFT: Color = Color(0.70, 0.76, 0.80)            # 보조 글
-const FAINT: Color = Color(0.53, 0.60, 0.66)           # 가장 옅은 글(판 위 대비 4.5:1 이상)
-const LAMP: Color = Color(1.0, 0.74, 0.42)             # 나트륨등. 초점과 갈 곳
-const LAMP_HI: Color = Color(1.0, 0.88, 0.66)
-const ON_LAMP: Color = Color(0.105, 0.070, 0.030)      # 주황 판 위의 글씨
-const DANGER: Color = Color(1.0, 0.42, 0.34)
-const VEIL: Color = Color(0.50, 0.88, 0.98)
+const INK: Color = Color(0.043, 0.055, 0.075)          # 화면 바탕 0b0e13
+const PLATE: Color = Color(0.075, 0.098, 0.133)        # 판 131922
+const PLATE_HI: Color = Color(0.122, 0.165, 0.220)     # 고른 판. 한 단계 밝은 바탕
+const EDGE: Color = Color(0.165, 0.204, 0.259)         # 판 테두리와 구분선 2a3442
+const TEXT: Color = Color(0.902, 0.922, 0.949)         # 본문 e6ebf2
+const SOFT: Color = Color(0.604, 0.651, 0.710)         # 보조 글 9aa6b5(판 위 대비 약 7:1)
+const FAINT: Color = Color(0.490, 0.537, 0.596)        # 잠긴 항목의 글(판 위 대비 4.5:1 이상)
+const VEIL: Color = Color(0.50, 0.88, 0.98)            # 강조색은 이것 하나다
+const DANGER: Color = Color(1.0, 0.56, 0.27)
 const RIVAL: Color = Color(0.85, 0.50, 1.0)
 const XP: Color = Color(0.36, 0.92, 0.56)
-const HEAL: Color = Color(0.98, 0.36, 0.34)
+const HEAL: Color = Color(0.98, 0.42, 0.40)
 const RECON: Color = Color(0.62, 0.82, 1.0)
+# 위험도 0~3. 높을수록 주황이 짙어진다.
+const RISK: Array = [Color(0.604, 0.651, 0.710), Color(0.71, 0.74, 0.78), Color(0.98, 0.76, 0.50), Color(1.0, 0.56, 0.27)]
 
 # ── 글자 크기와 여백 ──────────────────────────────────────
 
-const NOTE: int = 14       # 표식, 단위처럼 읽지 않고 훑는 것
-const BODY: int = 16       # 읽는 글
-const LEAD: int = 18
-const HEAD: int = 22
-const TITLE: int = 30
-const DISPLAY: int = 44
+const NOTE: int = 14       # 표식, 단위처럼 훑는 것
+const BODY: int = 18       # 읽는 글, 버튼
+const HEAD: int = 24       # 제목
+const DISPLAY: int = 40    # 한 화면에 한 줄
 
 const S1: int = 4
 const S2: int = 8
@@ -46,15 +42,22 @@ const S5: int = 24
 const S6: int = 32
 const S7: int = 48
 
-const TOUCH: float = 48.0  # 손가락으로 누르는 것의 최소 높이
+const TOUCH: float = 48.0  # 누르는 것의 최소 높이. 터치 기기에서는 touch() 가 돌려주는 값을 쓴다
+const RADIUS: int = 6
 
 enum { NORMAL, STRONG, RISKY, QUIET }   # 보통, 강조, 위험, 바탕 없이 그림 위에 얹는 목록
 
 const FONT: String = "res://assets/fonts/Pretendard-Regular.otf"
-const GRAIN: String = "res://assets/fx/grain.png"
 
 static var _fonts: Dictionary = {}
-static var _grain: Texture2D = null
+
+# 누르는 것의 높이. 터치 기기는 메뉴가 1.4배로 커지므로 여기 63이 화면에서 88px 이 된다.
+static func touch() -> float:
+	return 63.0 if OrientationGuard.is_touch_device() else TOUCH
+
+# 읽는 글의 크기. 폰은 1.4배로 커지므로 한 단계 낮춰도 화면에서 20px 이다.
+static func read_size(tight: bool) -> int:
+	return NOTE if tight else BODY
 
 # ── 글자 ──────────────────────────────────────────────────
 
@@ -86,7 +89,7 @@ static func para(body: String, size: int = BODY, col: Color = TEXT, width: float
 	l.add_theme_constant_override("line_spacing", int(round(size * 0.34)))
 	return l
 
-static func style(l: Label, size: int, col: Color, weight: int = 0) -> void:
+static func style(l: Control, size: int, col: Color, weight: int = 0) -> void:
 	l.add_theme_font_override("font", font(weight))
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", col)
@@ -103,62 +106,37 @@ static func plain(s: String) -> String:
 
 # ── 판 ────────────────────────────────────────────────────
 
-static func plate(pad_x: float = S4, pad_y: float = S3) -> UiPlate:
-	var p := UiPlate.new()
-	p.top = Color(PLATE.r, PLATE.g, PLATE.b, 0.95)
-	p.bottom = Color(PLATE_LOW.r, PLATE_LOW.g, PLATE_LOW.b, 0.96)
-	p.lip = LIP
-	p.halo = Color(0, 0, 0, 0.42)
-	p.halo_r = 14.0
-	p.halo_dy = 4.0
-	p.grain = 0.05
-	return p.pad(pad_x, pad_y)
-
-# 켜진 판. 버튼의 초점이다.
-static func lamp_plate(col: Color = LAMP, pad_x: float = S4, pad_y: float = S2) -> UiPlate:
-	var p := UiPlate.new()
-	p.top = col.lerp(Color.WHITE, 0.22)
-	p.bottom = col.darkened(0.14)
-	p.lip = col.lerp(Color.WHITE, 0.72)
-	p.edge = Color(1, 1, 1, 0.20)
-	p.halo = Color(col.r, col.g, col.b, 0.30)
-	p.halo_r = 16.0
-	p.grain = 0.05
-	return p.pad(pad_x, pad_y)
-
-static func card_plate(state: String, col: Color = LAMP, pad_x: float = S4, pad_y: float = S3) -> UiPlate:
-	var p: UiPlate = plate(pad_x, pad_y)
+# state: normal, hover, focus, disabled. line 은 보통 상태의 테두리 색(위험, 강조 버튼에서 바꾼다).
+static func plate(state: String = "normal", pad_x: float = S4, pad_y: float = S3, line: Color = EDGE, fill_a: float = 1.0) -> StyleBoxFlat:
+	var b := StyleBoxFlat.new()
+	b.set_corner_radius_all(RADIUS)
+	b.corner_detail = 5
+	b.anti_aliasing_size = 0.8
+	b.content_margin_left = pad_x
+	b.content_margin_right = pad_x
+	b.content_margin_top = pad_y
+	b.content_margin_bottom = pad_y
+	b.bg_color = Color(PLATE.r, PLATE.g, PLATE.b, fill_a)
+	b.border_color = line
+	b.set_border_width_all(1)
 	match state:
 		"hover":
-			p.lip = col.lerp(LIP, 0.35)
-			p.fall = Color(col.r, col.g, col.b, 0.07)
+			b.bg_color = PLATE.lerp(PLATE_HI, 0.55)
 		"focus":
-			p.top = PLATE.lerp(col, 0.16)
-			p.bottom = PLATE_LOW.lerp(col, 0.05)
-			p.fall = Color(col.r, col.g, col.b, 0.16)
-			p.lip = col.lerp(Color.WHITE, 0.45)
-			p.lip_h = 3.0
-			p.line = col
-			p.halo = Color(col.r, col.g, col.b, 0.26)
-			p.halo_r = 20.0
-			p.halo_dy = 0.0
-		"pressed":
-			p.top = PLATE_LOW
-			p.line = col
+			b.bg_color = PLATE_HI
+			b.border_color = VEIL
+			b.set_border_width_all(2)
 		"disabled":
-			p.top = Color(PLATE_LOW.r, PLATE_LOW.g, PLATE_LOW.b, 0.86)
-			p.bottom = Color(PLATE_LOW.r, PLATE_LOW.g, PLATE_LOW.b, 0.86)
-			p.lip = Color(HAIR.r, HAIR.g, HAIR.b, 0.8)
-			p.lip_h = 1.0
-	return p
+			b.bg_color = Color(INK.r, INK.g, INK.b, 0.92 * fill_a)
+	return b
 
-static func panel(pad_x: float = S5, pad_y: float = S4) -> PanelContainer:
+static func panel(pad_x: float = S5, pad_y: float = S4, fill_a: float = 0.97) -> PanelContainer:
 	var c := PanelContainer.new()
-	c.add_theme_stylebox_override("panel", plate(pad_x, pad_y))
+	c.add_theme_stylebox_override("panel", plate("normal", pad_x, pad_y, EDGE, fill_a))
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return c
 
-static func divider(col: Color = HAIR, thick: float = 1.0) -> ColorRect:
+static func divider(col: Color = EDGE, thick: float = 1.0) -> ColorRect:
 	var r := ColorRect.new()
 	r.color = col
 	r.custom_minimum_size = Vector2(0.0, thick)
@@ -189,7 +167,7 @@ static func scroll() -> ScrollContainer:
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var bar: VScrollBar = s.get_v_scroll_bar()
 	bar.custom_minimum_size.x = 6.0
-	for e in [["scroll", Color(1, 1, 1, 0.05)], ["grabber", Color(SOFT.r, SOFT.g, SOFT.b, 0.55)], ["grabber_highlight", LAMP], ["grabber_pressed", LAMP]]:
+	for e in [["scroll", Color(1, 1, 1, 0.05)], ["grabber", Color(SOFT.r, SOFT.g, SOFT.b, 0.55)], ["grabber_highlight", VEIL], ["grabber_pressed", VEIL]]:
 		var b := StyleBoxFlat.new()
 		b.bg_color = e[1]
 		b.content_margin_left = 3.0
@@ -199,74 +177,48 @@ static func scroll() -> ScrollContainer:
 
 # ── 버튼 ──────────────────────────────────────────────────
 
-static func button(body: String, kind: int = NORMAL, size: int = LEAD, min_w: float = 0.0) -> Button:
+static func button(body: String, kind: int = NORMAL, size: int = BODY, min_w: float = 0.0) -> Button:
 	var b := Button.new()
 	b.text = body
-	b.custom_minimum_size = Vector2(min_w, maxf(TOUCH, size * 2.2))
+	b.custom_minimum_size = Vector2(min_w, touch())
 	b.add_theme_font_override("font", font(1))
 	b.add_theme_font_size_override("font_size", size)
 	var pad_x: float = S4 if kind == QUIET else S5
-	var hot: Color = DANGER if kind == RISKY else LAMP
-	var base := plate(pad_x, S2)
-	base.halo_r = 6.0
-	base.halo_dy = 2.0
+	var line: Color = EDGE
 	var col: Color = TEXT
 	match kind:
 		QUIET:
-			base = UiPlate.new()
-			base.top = Color(0, 0, 0, 0)
-			base.bottom = Color(0, 0, 0, 0)
-			base.lip = Color(0, 0, 0, 0)
-			base.edge = Color(0, 0, 0, 0)
-			base.pad(pad_x, S2)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		STRONG:
-			base.line = Color(LAMP.r, LAMP.g, LAMP.b, 0.75)
-			base.line_w = 1.0
-			col = LAMP_HI
+			line = VEIL.lerp(EDGE, 0.35)
 		RISKY:
-			base.line = Color(DANGER.r, DANGER.g, DANGER.b, 0.70)
-			base.line_w = 1.0
-			col = Color(1.0, 0.72, 0.66)
-	var over: UiPlate = base.copy()
+			line = DANGER.lerp(EDGE, 0.25)
+			col = Color(1.0, 0.76, 0.58)
+	_dress(b, pad_x, S2, line)
 	if kind == QUIET:
-		over.top = Color(hot.r, hot.g, hot.b, 0.10)
-		over.bottom = Color(hot.r, hot.g, hot.b, 0.04)
-	else:
-		over.fall = Color(hot.r, hot.g, hot.b, 0.10)
-		over.lip = hot
-	var lit: UiPlate = lamp_plate(hot if kind != RISKY else Color(0.86, 0.27, 0.20), pad_x, S2)
-	var down: UiPlate = lit.copy()
-	down.top = lit.bottom
-	down.halo_r = 6.0
-	b.add_theme_stylebox_override("normal", base)
-	b.add_theme_stylebox_override("hover", over)
-	b.add_theme_stylebox_override("focus", lit)
-	b.add_theme_stylebox_override("pressed", down)
-	b.add_theme_stylebox_override("hover_pressed", down)
-	b.add_theme_stylebox_override("disabled", card_plate("disabled", hot, pad_x, S2) if kind != QUIET else base)
-	var on_lit: Color = ON_LAMP if kind != RISKY else Color(1.0, 0.97, 0.95)
-	b.add_theme_color_override("font_color", col)
-	b.add_theme_color_override("font_focus_color", on_lit)
-	b.add_theme_color_override("font_pressed_color", on_lit)
-	b.add_theme_color_override("font_hover_pressed_color", on_lit)
-	b.add_theme_color_override("font_hover_color", col.lerp(Color.WHITE, 0.4))
+		var none := StyleBoxEmpty.new()
+		none.content_margin_left = pad_x
+		none.content_margin_right = pad_x
+		b.add_theme_stylebox_override("normal", none)
+		b.add_theme_stylebox_override("disabled", none)
+	for k in ["font_color", "font_focus_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(k, col)
 	b.add_theme_color_override("font_disabled_color", FAINT)
-	# 올림 상태의 글자색은 초점 여부를 모른다. 초점이 바뀔 때 함께 바꿔 준다.
-	b.focus_entered.connect(func() -> void: b.add_theme_color_override("font_hover_color", on_lit))
-	b.focus_exited.connect(func() -> void: b.add_theme_color_override("font_hover_color", col.lerp(Color.WHITE, 0.4)))
 	return b
 
-# 내용을 자유롭게 얹는 선택 카드. 아이콘과 여러 줄 글이 들어가므로 바탕을 통째로 켜지 않고 테두리와 빛만 켠다.
-static func card(col: Color = LAMP, pad_x: float = S4, pad_y: float = S3) -> Button:
+# 내용을 자유롭게 얹는 선택 카드.
+static func card(pad_x: float = S4, pad_y: float = S3) -> Button:
 	var b := Button.new()
-	b.add_theme_stylebox_override("normal", card_plate("normal", col, pad_x, pad_y))
-	b.add_theme_stylebox_override("hover", card_plate("hover", col, pad_x, pad_y))
-	b.add_theme_stylebox_override("focus", card_plate("focus", col, pad_x, pad_y))
-	b.add_theme_stylebox_override("pressed", card_plate("pressed", col, pad_x, pad_y))
-	b.add_theme_stylebox_override("hover_pressed", card_plate("pressed", col, pad_x, pad_y))
-	b.add_theme_stylebox_override("disabled", card_plate("disabled", col, pad_x, pad_y))
+	_dress(b, pad_x, pad_y, EDGE)
 	return b
+
+static func _dress(b: Button, pad_x: float, pad_y: float, line: Color) -> void:
+	b.add_theme_stylebox_override("normal", plate("normal", pad_x, pad_y, line))
+	b.add_theme_stylebox_override("hover", plate("hover", pad_x, pad_y, line))
+	b.add_theme_stylebox_override("focus", plate("focus", pad_x, pad_y))
+	b.add_theme_stylebox_override("pressed", plate("focus", pad_x, pad_y))
+	b.add_theme_stylebox_override("hover_pressed", plate("focus", pad_x, pad_y))
+	b.add_theme_stylebox_override("disabled", plate("disabled", pad_x, pad_y))
 
 # 그림 자체가 카드인 자리(문, 방). 누르는 넓이만 잡고 바탕은 그리지 않는다. 초점은 화면이 따로 그린다.
 static func hotspot() -> Button:
@@ -275,8 +227,8 @@ static func hotspot() -> Button:
 		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 	return b
 
-# 켜고 끄는 문패. 누르는 것은 바깥의 hotspot 이고 이것은 이름과 불빛만 맡는다.
-static func tag(body: String, size: int = LEAD, pad_x: float = S5, pad_y: float = S2) -> PanelContainer:
+# 그림 앞에 다는 이름판. 누르는 것은 바깥의 hotspot 이고 이것은 이름과 선택 표시만 맡는다.
+static func tag(body: String, size: int = BODY, pad_x: float = S5, pad_y: float = S2) -> PanelContainer:
 	var c := PanelContainer.new()
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l: Label = label(body, size, TEXT, 1)
@@ -287,10 +239,9 @@ static func tag(body: String, size: int = LEAD, pad_x: float = S5, pad_y: float 
 	tag_light(c, false)
 	return c
 
-static func tag_light(c: PanelContainer, on: bool, col: Color = LAMP) -> void:
+static func tag_light(c: PanelContainer, on: bool) -> void:
 	var pad: Vector2 = c.get_meta("pad", Vector2(S5, S2))
-	c.add_theme_stylebox_override("panel", lamp_plate(col, pad.x, pad.y) if on else plate(pad.x, pad.y))
-	(c.get_node("Name") as Label).add_theme_color_override("font_color", ON_LAMP if on else TEXT)
+	c.add_theme_stylebox_override("panel", plate("focus" if on else "normal", pad.x, pad.y))
 
 # 마우스를 올리면 초점도 옮긴다. 켜진 자리가 둘이 되지 않게 한다.
 # hold_s 는 화면이 뜬 직후 손이 미끄러져 고르는 사고를 막는 시간이다(arm_focus_with_delay 와 같은 값을 준다).
@@ -332,28 +283,3 @@ static func enter(c: CanvasItem, delay: float = 0.0, slide: float = 0.0, dur: fl
 		var y: float = ctl.position.y
 		ctl.position.y = y + slide
 		tw.tween_property(ctl, "position:y", y, dur * 1.3).set_delay(delay).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-
-# ── 재료 ──────────────────────────────────────────────────
-
-# 판에 얹는 금속 결. 배경 셰이더가 쓰는 결 그림의 초록 채널(솔질한 금속)을 밝은 점과 어두운 점으로 바꿔 둔다.
-static func grain_texture() -> Texture2D:
-	if _grain == null:
-		var src: Texture2D = load(GRAIN) as Texture2D
-		var img: Image = src.get_image() if src != null else null
-		if img == null:
-			return null
-		img = img.duplicate() as Image
-		if img.is_compressed():
-			img.decompress()
-		img.clear_mipmaps()
-		img.convert(Image.FORMAT_RGBA8)
-		var data: PackedByteArray = img.get_data()
-		for k in range(0, data.size(), 4):
-			var g: int = data[k + 1] - 128
-			var lum: int = 255 if g > 0 else 0
-			data[k] = lum
-			data[k + 1] = lum
-			data[k + 2] = lum
-			data[k + 3] = mini(255, absi(g) * 2)
-		_grain = ImageTexture.create_from_image(Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, data))
-	return _grain

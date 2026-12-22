@@ -150,10 +150,12 @@ func _item(body: String, kind: int, size_px: int, h: float, act: Callable) -> Bu
 # 첫 화면. 게임으로 들어가는 것은 크게 한 줄씩, 나머지는 두 줄로 모은다.
 func _build_main() -> void:
 	var tight: bool = _tight()
-	var sub: Label = UiKit.label("VEIL과 함께하는 침투 작전", UiKit.LEAD if not tight else UiKit.BODY, Color(0.80, 0.83, 0.84))
+	var sub: Label = UiKit.label("VEIL과 함께하는 침투 작전", UiKit.read_size(tight), Color(0.84, 0.86, 0.88))
 	_place(sub, 68.0, 268.0 if not tight else 260.0)
-	var h: float = 52.0 if not tight else UiKit.TOUCH
-	var lead: int = UiKit.HEAD if not tight else UiKit.LEAD
+	var lead: int = UiKit.HEAD if not tight else UiKit.BODY
+	var h: float = maxf(52.0, UiKit.touch())
+	var low: float = UiKit.touch()
+	var fs: int = UiKit.read_size(tight)
 	var col: VBoxContainer = UiKit.column(0)
 	_place(col, MENU_X, 324.0 if not tight else 296.0, _menu_w())
 	var big: Array = []
@@ -165,22 +167,36 @@ func _build_main() -> void:
 	# 기록 재진입(팔림프세스트). 완주 1회 이상 + 확정 스냅샷 보유 시에만 노출(그 전엔 숨김).
 	if GameState.playthrough_count >= 1 and GameState.has_any_confirmed_snapshot():
 		big.append(_item("기록 재진입", UiKit.QUIET, lead, h, _on_reentry_pressed))
-	small.append(_item("설정", UiKit.QUIET, UiKit.BODY, UiKit.TOUCH, _on_settings_pressed))
+	small.append(_item("설정", UiKit.QUIET, fs, low, _on_settings_pressed))
 	if not GameInfo.PATCH_NOTES.is_empty():
-		small.append(_item("업데이트 내역", UiKit.QUIET, UiKit.BODY, UiKit.TOUCH, _set_state.bind(STATE_PATCHNOTES)))
-	small.append(_item("피드백 보내기", UiKit.QUIET, UiKit.BODY, UiKit.TOUCH, _on_feedback_pressed))
+		small.append(_item("업데이트 내역", UiKit.QUIET, fs, low, _set_state.bind(STATE_PATCHNOTES)))
+	small.append(_item("피드백 보내기", UiKit.QUIET, fs, low, _on_feedback_pressed))
 	# 검증 갤러리(개발용, 2026-08-23 사용자 요청). 실플레이 QA 큐 아티팩트로 바로 이동.
 	# 디버그 빌드에서만 노출: 배포(release/웹 배포) 빌드에는 버튼 자체가 없다.
 	# 개발용 "문서 열람"은 여기(메인 메뉴)가 아니라 설정 → 디버그 탭(Settings._build_debug_tab)에 있다.
 	# 메뉴 버튼으로 냈다가 회수(2026-08-30 사용자 "메뉴 8개는 난잡, 디버그 탭에 넣으라 했다").
 	if OS.is_debug_build():
-		small.append(_item("검증 갤러리", UiKit.QUIET, UiKit.BODY, UiKit.TOUCH, _on_verify_gallery_pressed))
+		small.append(_item("검증 갤러리", UiKit.QUIET, fs, low, _on_verify_gallery_pressed))
 	# 웹(브라우저)에선 get_tree().quit()이 탭을 못 닫고 페이지만 멈춤(브라우저 보안: 스크립트가
 	# 사용자가 직접 연 탭을 못 닫음). 그래서 종료 버튼을 숨긴다(탭은 사용자가 닫음). 데스크톱만 종료 제공.
 	if not OS.has_feature("web"):
-		small.append(_item("게임 종료", UiKit.QUIET, UiKit.BODY, UiKit.TOUCH, _on_quit_pressed))
-	for b in big:
-		col.add_child(b)
+		small.append(_item("게임 종료", UiKit.QUIET, fs, low, _on_quit_pressed))
+	# 폰에서는 이어하기와 기록 재진입을 한 줄에 나란히 두어 누르는 높이를 지킨다.
+	var pair: bool = tight and big.size() == 3
+	if tight:
+		var rows: int = (2 if pair else big.size()) + int(ceil(small.size() * 0.5))
+		var fit_h: float = clampf((size.y - col.position.y - 14.0) / rows, UiKit.TOUCH, UiKit.touch())
+		for b in big + small:
+			(b as Button).custom_minimum_size.y = fit_h
+	if pair:
+		col.add_child(big[0])
+		var two: HBoxContainer = UiKit.row(0)
+		col.add_child(two)
+		two.add_child(big[1])
+		two.add_child(big[2])
+	else:
+		for b in big:
+			col.add_child(b)
 	col.add_child(UiKit.gap(7.0 if not tight else 3.0))
 	var rule: ColorRect = UiKit.divider(Color(0.52, 0.56, 0.60, 0.36))
 	col.add_child(rule)
@@ -194,15 +210,18 @@ func _build_main() -> void:
 	for b in small:
 		grid.add_child(b)
 	_first = big[0]
-	_wire_main_focus(big, small)
+	_wire_main_focus(big, small, pair)
 	_build_hint()
 	_build_news()
 
 # 큰 항목은 위아래로, 작은 항목은 두 칸이라 좌우로도 옮겨 간다. 맨 위와 맨 아래는 서로 이어진다.
-func _wire_main_focus(big: Array, small: Array) -> void:
+func _wire_main_focus(big: Array, small: Array, pair: bool) -> void:
 	var rows: Array = []
-	for b in big:
-		rows.append([b, b])
+	if pair:
+		rows = [[big[0], big[0]], [big[1], big[2]]]
+	else:
+		for b in big:
+			rows.append([b, b])
 	for k in range(0, small.size(), 2):
 		rows.append([small[k], small[mini(k + 1, small.size() - 1)]])
 	for r in rows.size():
@@ -242,22 +261,22 @@ func _build_news() -> void:
 	head.add_child(UiKit.label("최근 업데이트", UiKit.NOTE, UiKit.SOFT))
 	head.add_child(UiKit.label(str(patch.get("date", "")), UiKit.NOTE, UiKit.SOFT))
 	v.add_child(head)
-	var x: float = art.to_ui(Vector2(938.0, 0.0)).x
-	v.add_child(UiKit.para(UiKit.plain(str(patch.get("title", ""))), UiKit.BODY if not _tight() else UiKit.NOTE, UiKit.TEXT, size.x - x - 16.0))
+	var x: float = art.to_ui(Vector2(924.0, 0.0)).x
+	v.add_child(UiKit.para(UiKit.plain(str(patch.get("title", ""))), UiKit.read_size(_tight()), UiKit.TEXT, size.x - x - 16.0))
 	buttons_box.add_child(v)
-	v.position = Vector2(x, art.to_ui(Vector2(0.0, 648.0)).y if not _tight() else art.to_ui(Vector2(0.0, 630.0)).y)
+	v.position = Vector2(x, art.to_ui(Vector2(0.0, 634.0 if not _tight() else 626.0)).y)
 
 # 모드 선택. 문 하나가 통째로 버튼이다. 두 모드의 차이는 고르기 전에 모두 보인다.
 func _build_mode() -> void:
 	var tight: bool = _tight()
-	var q: Label = UiKit.label("어느 모드로 시작할까요?", UiKit.TITLE if not tight else UiKit.HEAD, UiKit.TEXT, 1)
-	_place(q, MENU_X + 14.0, 44.0 if not tight else 36.0)
+	var q: Label = UiKit.label("어느 모드로 시작할까요?", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1)
+	_place(q, MENU_X + 14.0, 24.0 if not tight else 30.0)
 	var picks: Array = []
 	var texts: Array = [
 		["일반 모드", "전투와 회피가 중심.", ["HP 3", "7 스테이지", "보스 3페이즈", "드론, 저격수 등 모든 적"], "normal"],
 		["스토리 모드", "쉽게 따라오는 흐름.", ["HP 무제한", "5 스테이지", "보스 단순화", "드론 없음"], "story"],
 	]
-	var back_y: float = size.y - (74.0 if not tight else 56.0)
+	var back_y: float = size.y - (26.0 if not tight else 8.0) - UiKit.touch()
 	for k in 2:
 		var t: Array = texts[k]
 		var top: Vector2 = art.to_ui(Vector2(float(TitleArt.DOOR_X[k]), 132.0))
@@ -274,16 +293,16 @@ func _build_mode() -> void:
 		v.position = Vector2(0.0, art.to_ui(Vector2(0.0, TitleArt.STREET_Y + (26.0 if not tight else 14.0))).y - b.position.y)
 		v.size.x = w
 		b.add_child(v)
-		var plate: PanelContainer = UiKit.tag(str(t[0]), UiKit.HEAD if not tight else UiKit.LEAD)
+		var plate: PanelContainer = UiKit.tag(str(t[0]), UiKit.HEAD if not tight else UiKit.BODY)
 		plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		plate.custom_minimum_size.x = 220.0
 		v.add_child(plate)
 		_mode_plates.append(plate)
-		var lead: Label = UiKit.label(str(t[1]), UiKit.LEAD if not tight else UiKit.BODY, UiKit.TEXT)
+		var lead: Label = UiKit.label(str(t[1]), UiKit.read_size(tight), UiKit.TEXT)
 		lead.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(lead)
 		for f in (t[2] as Array):
-			var l: Label = UiKit.label(str(f), UiKit.BODY, UiKit.SOFT)
+			var l: Label = UiKit.label(str(f), UiKit.read_size(tight), UiKit.SOFT)
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(l)
 	var back: Button = UiKit.button("뒤로", UiKit.NORMAL, UiKit.BODY, 120.0)
@@ -326,9 +345,9 @@ func _build_tutor() -> void:
 	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(q)
 	v.add_child(UiKit.gap(2.0))
-	var yes: Button = _item("튜토리얼부터", UiKit.NORMAL, UiKit.LEAD, 52.0, _on_tutor_pressed.bind(true))
-	var no: Button = _item("바로 시작", UiKit.NORMAL, UiKit.LEAD, 52.0, _on_tutor_pressed.bind(false))
-	var back: Button = _item("뒤로", UiKit.NORMAL, UiKit.LEAD, 52.0, _on_back_pressed)
+	var yes: Button = _item("튜토리얼부터", UiKit.NORMAL, UiKit.BODY, maxf(52.0, UiKit.touch()), _on_tutor_pressed.bind(true))
+	var no: Button = _item("바로 시작", UiKit.NORMAL, UiKit.BODY, maxf(52.0, UiKit.touch()), _on_tutor_pressed.bind(false))
+	var back: Button = _item("뒤로", UiKit.NORMAL, UiKit.BODY, maxf(52.0, UiKit.touch()), _on_back_pressed)
 	for b in [yes, no, back]:
 		v.add_child(b)
 	UiKit.ring_focus([yes, no, back])
@@ -339,10 +358,10 @@ func _build_confirm() -> void:
 	var v: VBoxContainer = UiKit.column(UiKit.S3)
 	var w: float = _menu_w() - 14.0
 	_place(v, MENU_X + 14.0, 296.0 if not _tight() else 276.0, w)
-	v.add_child(UiKit.para("진행 중인 게임이 있어요. 새로 시작하면 그 진행이 사라져요.", UiKit.LEAD if not _tight() else UiKit.BODY, Color(1.0, 0.84, 0.62), w))
+	v.add_child(UiKit.para("진행 중인 게임이 있어요. 새로 시작하면 그 진행이 사라져요.", UiKit.read_size(_tight()), Color(1.0, 0.82, 0.66), w))
 	v.add_child(UiKit.gap(2.0))
-	var again: Button = _item("새로 시작", UiKit.RISKY, UiKit.LEAD, 52.0, _set_state.bind(STATE_MODE))
-	var cancel: Button = _item("취소", UiKit.NORMAL, UiKit.LEAD, 52.0, _set_state.bind(STATE_MAIN))
+	var again: Button = _item("새로 시작", UiKit.RISKY, UiKit.BODY, maxf(52.0, UiKit.touch()), _set_state.bind(STATE_MODE))
+	var cancel: Button = _item("취소", UiKit.NORMAL, UiKit.BODY, maxf(52.0, UiKit.touch()), _set_state.bind(STATE_MAIN))
 	v.add_child(again)
 	v.add_child(cancel)
 	UiKit.ring_focus([again, cancel])
@@ -353,12 +372,12 @@ func _build_confirm() -> void:
 func _build_patchnotes() -> void:
 	var tight: bool = _tight()
 	var x: float = art.to_ui(Vector2(48.0, 0.0)).x
-	var list_w: float = 466.0 if not tight else 400.0
+	var list_w: float = 516.0 if not tight else 400.0
 	var top: float = 74.0 if not tight else 46.0
-	var foot: float = size.y - (28.0 if not tight else 14.0) - UiKit.TOUCH
+	var foot: float = size.y - (28.0 if not tight else 14.0) - UiKit.touch()
 	var sc: ScrollContainer = UiKit.scroll()
 	sc.position = Vector2(x, top).round()
-	sc.size = Vector2(list_w, floorf((foot - top - 14.0) / UiKit.TOUCH) * UiKit.TOUCH)
+	sc.size = Vector2(list_w, floorf((foot - top - 14.0) / UiKit.touch()) * UiKit.touch())
 	sc.follow_focus = true
 	buttons_box.add_child(sc)
 	var list: VBoxContainer = UiKit.column(0)
@@ -367,7 +386,7 @@ func _build_patchnotes() -> void:
 	var items: Array = []
 	for i in GameInfo.PATCH_NOTES.size():
 		var p: Dictionary = GameInfo.PATCH_NOTES[i]
-		var b: Button = _item("%s   %s" % [str(p.get("date", "")), UiKit.plain(str(p.get("title", "")))], UiKit.QUIET, UiKit.BODY, UiKit.TOUCH, func() -> void: pass)
+		var b: Button = _item("%s   %s" % [str(p.get("date", "")), UiKit.plain(str(p.get("title", "")))], UiKit.QUIET, UiKit.read_size(tight), UiKit.touch(), func() -> void: pass)
 		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		b.clip_text = true
 		b.focus_entered.connect(_fill_patch.bind(p))
@@ -382,7 +401,7 @@ func _build_patchnotes() -> void:
 	var px: float = x + list_w + 28.0
 	var panel: PanelContainer = UiKit.panel(UiKit.S5, UiKit.S5)
 	panel.position = Vector2(px, top).round()
-	panel.size = Vector2(size.x - px - x, foot + UiKit.TOUCH - top)
+	panel.size = Vector2(size.x - px - x, foot + UiKit.touch() - top)
 	panel.custom_minimum_size = panel.size
 	buttons_box.add_child(panel)
 	var v: VBoxContainer = UiKit.column(UiKit.S2)
@@ -416,11 +435,11 @@ func _fill_patch(patch: Dictionary) -> void:
 	_patch_date.text = str(patch.get("date", ""))
 	for item in patch.get("items", []):
 		var r: HBoxContainer = UiKit.row(UiKit.S3)
-		var m: UiMark = UiMark.of("dot", 9.0, UiKit.LAMP)
+		var m: UiMark = UiMark.of("dot", 9.0, UiKit.SOFT)
 		m.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		m.custom_minimum_size.y = 22.0
 		r.add_child(m)
-		var l: Label = UiKit.para(UiKit.plain(str(item)), UiKit.BODY, Color(0.86, 0.89, 0.91))
+		var l: Label = UiKit.para(UiKit.plain(str(item)), UiKit.read_size(_tight()), UiKit.TEXT)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r.add_child(l)
 		_patch_body.add_child(r)
@@ -584,7 +603,7 @@ func _track_debug_unlock_sequence(ev: InputEventKey) -> void:
 		_show_debug_unlock_toast()
 
 func _show_debug_unlock_toast() -> void:
-	_toast("디버그 모드 잠금 해제: 설정 → 디버그 탭", UiKit.LAMP, 2.4)
+	_toast("디버그 모드 잠금 해제: 설정 → 디버그 탭", UiKit.VEIL, 2.4)
 
 # ── 버튼이 하는 일 ────────────────────────────────────────
 
