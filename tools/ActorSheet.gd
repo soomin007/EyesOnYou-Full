@@ -1,0 +1,239 @@
+extends Node2D
+
+# 인물 표. 인물 하나의 자세를 크게, 실제 크기로, 여러 배경 위에 한 장으로 찍는다.
+#   python tools/hidden_desktop.py --timeout 60 --env ACTOR_OUT=<png> --env ACTOR_JOB=agent -- \
+#       --path . --audio-driver Dummy --windowed --resolution 1280x720 --fixed-fps 60 --disable-vsync res://tools/ActorSheet.tscn
+# ACTOR_BG 에 배경 사진 경로를 쉼표로 넘기면 아래쪽에 실제 크기로 얹어 본다. ACTOR_ZOOM 은 위쪽 줄의 배율이다.
+
+# 주인 노드 흉내. 겉모습이 읽는 속성만 갖고 있다.
+class Puppet extends Node2D:
+	var velocity: Vector2 = Vector2.ZERO
+	var facing: int = 1
+	var dir: int = 1
+	var ground: bool = true
+	var hp: int = 3
+	var dash_timer: float = 0.0
+	var attack_cd: float = 0.0
+	var _hide_k: float = 0.0
+	var _charging: bool = false
+	var _grenade_charge: float = 0.0
+	var gliding: bool = false
+	var dead: bool = false
+	var enemy_type: int = 0
+	var patrol_state: int = 0
+	var patrol_state_timer: float = 0.0
+	var patrol_fire_armed: bool = false
+	var elite: bool = false
+	var shiny: bool = false
+	var harmless: bool = false
+	var aim_line: Line2D = null
+	var aim_lock_point: Vector2 = Vector2.INF
+	var fire_timer: float = 0.0
+	var bomber_state: int = 0
+	var bomber_state_timer: float = 0.0
+	var caller_charging: bool = false
+	var caller_charge_t: float = 0.0
+	var drone_bomb_cd: float = 0.0
+	var touch_cd: float = 0.0
+	var _disguised: bool = false
+	var _feigning: bool = false
+	var skill_only: bool = false
+	var aim_at: Vector2 = Vector2.INF
+
+	signal killed(at_position: Vector2)
+	signal died
+
+	func is_on_floor() -> bool:
+		return ground
+
+const DT: float = 1.0 / 60.0
+
+var zoom: float = 5.0
+
+func _ready() -> void:
+	RenderingServer.set_default_clear_color(Color(0.105, 0.125, 0.155))
+	zoom = float(OS.get_environment("ACTOR_ZOOM")) if OS.get_environment("ACTOR_ZOOM") != "" else 5.0
+	var job: String = OS.get_environment("ACTOR_JOB")
+	var poses: Array = _poses(job)
+	_big_row(poses)
+	_small_rows(poses)
+	for i in 3:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(OS.get_environment("ACTOR_OUT"))
+	print("[ACTOR] saved ", OS.get_environment("ACTOR_OUT"))
+	get_tree().quit()
+
+func _big_row(poses: Array) -> void:
+	var half := ColorRect.new()
+	half.color = Color(0.46, 0.50, 0.55)
+	half.position = Vector2(0.0, 330.0)
+	half.size = Vector2(1280.0, 60.0)
+	half.visible = false
+	add_child(half)
+	var step: float = 1280.0 / float(poses.size())
+	for i in poses.size():
+		var pose: Dictionary = poses[i]
+		var hold := Node2D.new()
+		hold.position = Vector2(step * (float(i) + 0.5) + float(pose.get("dx", 0.0)) * zoom, 60.0 * zoom + 16.0)
+		hold.scale = Vector2(zoom, zoom)
+		add_child(hold)
+		var line := ColorRect.new()
+		line.color = Color(0.30, 0.34, 0.40)
+		line.position = Vector2(-step * 0.5 / zoom, 0.0)
+		line.size = Vector2(step / zoom, 0.4)
+		hold.add_child(line)
+		if OS.get_environment("ACTOR_BOX") != "":
+			var sz: Vector2 = pose.get("box", Vector2(28.0, 56.0))
+			var r := ReferenceRect.new()
+			r.border_color = Color(1.0, 0.3, 0.3, 0.5)
+			r.border_width = 0.25
+			r.editor_only = false
+			r.position = Vector2(-sz.x * 0.5, -sz.y)
+			r.size = sz
+			hold.add_child(r)
+		_actor(hold, pose, 1)
+
+func _small_rows(poses: Array) -> void:
+	var shots: PackedStringArray = OS.get_environment("ACTOR_BG").split(",", false)
+	var y0: float = 60.0 * zoom + 40.0
+	var h: float = 720.0 - y0
+	if shots.is_empty():
+		return
+	var w: float = 1280.0 / float(shots.size())
+	for i in shots.size():
+		# 경로|왼쪽 x|바닥 y : 사진에서 잘라 올 자리
+		var part: PackedStringArray = shots[i].split("|")
+		var img: Image = Image.load_from_file(part[0])
+		if img == null:
+			continue
+		var gx: float = float(part[1]) if part.size() > 1 else 300.0
+		var gy: float = float(part[2]) if part.size() > 2 else 600.0
+		var tex := AtlasTexture.new()
+		tex.atlas = ImageTexture.create_from_image(img)
+		tex.region = Rect2(gx, gy - h * 0.72, w, h)
+		var sp := Sprite2D.new()
+		sp.texture = tex
+		sp.centered = false
+		sp.position = Vector2(w * float(i), y0)
+		add_child(sp)
+		var n: int = mini(poses.size(), int(w / 58.0))
+		for k in n:
+			var hold := Node2D.new()
+			hold.position = Vector2(w * float(i) + w * (float(k) + 0.5) / float(n), y0 + h * 0.72)
+			add_child(hold)
+			_actor(hold, poses[k], -1 if k % 2 == 1 else 1)
+
+func _actor(hold: Node2D, pose: Dictionary, side: int) -> void:
+	var who := Puppet.new()
+	hold.add_child(who)
+	who.enemy_type = int(pose.get("type", 0))
+	who.elite = bool(pose.get("elite", false))
+	who.shiny = bool(pose.get("shiny", false))
+	who.skill_only = bool(pose.get("skill_only", false))
+	var maker: String = pose["make"]
+	var art: GDScript = load("res://scripts/CharacterArt.gd") as GDScript
+	var rig: Node2D = art.call(maker, who)
+	if pose.has("skills"):
+		CharacterArt.attach_player_skill_parts(rig.get_node("Torso"), pose["skills"])
+	rig.scale = Vector2(float(side), 1.0)
+	who.facing = side
+	who.dir = side
+	var script: Array = pose.get("script", [[30, {}]])
+	for act in script:
+		var n: int = act[0]
+		var set_to: Dictionary = act[1]
+		for key in set_to:
+			var val: Variant = set_to[key]
+			if val is Vector2 and str(key) == "velocity":
+				var vv: Vector2 = val
+				val = Vector2(vv.x * float(side), vv.y)
+			who.set(str(key), val)
+		for k in n:
+			if act.size() > 2:
+				who.velocity.y += float(act[2]) * DT
+			if rig.has_method("advance"):
+				rig.call("advance", DT)
+			for t in ["attack_cd", "dash_timer"]:
+				who.set(t, maxf(0.0, float(who.get(t)) - DT))
+	if pose.has("dying"):
+		# 쓰러짐은 주인에서 떨어져 나온 뒤의 일이라 직접 불러 준다.
+		rig.set("_dying", 0.0)
+		rig.set("_floor", rig.global_position.y)
+		rig.set("_fell_forward", bool(pose.get("forward", false)))
+		var steps: int = pose["dying"]
+		for k in steps:
+			rig.call("_pose_dying", float(k + 1) * DT, DT)
+		rig.call("flush")
+	if pose.has("tint"):
+		rig.modulate = pose["tint"]
+	rig.set_process(false)
+
+# ── 자세 목록 ─────────────────────────────────────────────
+
+func _poses(job: String) -> Array:
+	var run := Vector2(240.0, 0.0)
+	match job:
+		"agent":
+			return [
+				{"make": "build_player", "script": [[40, {}]]},
+				{"make": "build_player", "script": [[40, {}], [2, {"attack_cd": 0.42}]]},
+				{"make": "build_player", "script": [[40, {"velocity": run}]]},
+				{"make": "build_player", "script": [[47, {"velocity": run}]]},
+				{"make": "build_player", "script": [[30, {"velocity": run}], [7, {"velocity": Vector2(240, -540), "ground": false}, 1400.0]]},
+				{"make": "build_player", "script": [[30, {"velocity": run}], [38, {"velocity": Vector2(240, -540), "ground": false}, 1400.0]]},
+				{"make": "build_player", "dx": -6.0, "script": [[30, {"velocity": run}], [6, {"velocity": Vector2(720, 0), "dash_timer": 0.18}]]},
+			]
+		"agent_run":
+			var out: Array = []
+			for i in 8:
+				out.append({"make": "build_player", "script": [[40 + i * 3, {"velocity": run}]]})
+			return out
+		"agent_kit":
+			var glide := Vector2(240.0, 200.0)
+			var full := {"fire_boost": 3, "multishot": 3, "explosive": 3, "glide": 3, "dash_boost": 3, "shield": 3, "hp": 3}
+			return [
+				{"make": "build_player", "skills": {"fire_boost": 1, "explosive": 1, "hp": 1}, "script": [[40, {}]]},
+				{"make": "build_player", "skills": {"fire_boost": 2, "multishot": 1, "shield": 2, "hp": 2, "dash_boost": 1}, "script": [[40, {}], [2, {"attack_cd": 0.42}]]},
+				{"make": "build_player", "skills": full, "script": [[40, {}]]},
+				{"make": "build_player", "skills": full, "script": [[40, {"velocity": run}]]},
+				{"make": "build_player", "skills": {"glide": 1, "explosive": 2}, "script": [[30, {"velocity": glide, "ground": false, "gliding": true}]]},
+				{"make": "build_player", "skills": full, "script": [[30, {"velocity": glide, "ground": false, "gliding": true}]]},
+				{"make": "build_player", "skills": {"explosive": 2}, "script": [[20, {}], [14, {"_charging": true}]]},
+				{"make": "build_player", "skills": {"dash_boost": 3}, "dx": -6.0, "script": [[30, {"velocity": run}], [6, {"velocity": Vector2(720, 0), "dash_timer": 0.18}]]},
+			]
+		"agent_more":
+			return [
+				{"make": "build_player", "script": [[40, {"_hide_k": 1.0}]]},
+				{"make": "build_player", "script": [[40, {}], [3, {"hp": 2}]]},
+				{"make": "build_player", "script": [[20, {"velocity": Vector2(0, 700), "ground": false}], [3, {"velocity": Vector2.ZERO, "ground": true}]]},
+				{"make": "build_player", "script": [[20, {}], [14, {"_charging": true}], [4, {"_charging": false}]]},
+				{"make": "build_player", "script": [[40, {"velocity": run}], [2, {"attack_cd": 0.42}]]},
+				{"make": "build_player", "script": [[40, {}]], "dying": 14},
+				{"make": "build_player", "script": [[40, {}]], "dying": 40},
+			]
+		"patrol":
+			var bx := Vector2(36.0, 52.0)
+			var walk := Vector2(70.0, 0.0)
+			return [
+				{"make": "build_patrol", "box": bx, "script": [[40, {}]]},
+				{"make": "build_patrol", "box": bx, "script": [[40, {"velocity": walk}]]},
+				{"make": "build_patrol", "box": bx, "script": [[50, {"velocity": walk}]]},
+				{"make": "build_patrol", "box": bx, "script": [[40, {"patrol_state": 1, "patrol_fire_armed": true}], [2, {"patrol_fire_armed": false}]]},
+				{"make": "build_patrol", "box": bx, "script": [[40, {"patrol_state": 2}]]},
+				{"make": "build_patrol", "box": bx, "script": [[40, {"patrol_state": 3, "velocity": Vector2(280, 0)}]]},
+				{"make": "build_patrol", "box": bx, "script": [[40, {"patrol_state": 4}]]},
+			]
+		"patrol_more":
+			var bx2 := Vector2(36.0, 52.0)
+			return [
+				{"make": "build_patrol", "box": bx2, "elite": true, "script": [[40, {}]]},
+				{"make": "build_patrol", "box": bx2, "elite": true, "script": [[40, {"patrol_state": 3, "velocity": Vector2(280, 0)}]]},
+				{"make": "build_patrol", "box": bx2, "shiny": true, "tint": Color(1.0, 1.0, 1.0), "script": [[40, {}]]},
+				{"make": "build_patrol", "box": bx2, "script": [[40, {}]], "tint": Color(1.6, 1.6, 1.6)},
+				{"make": "build_patrol", "box": bx2, "script": [[40, {"patrol_state": 2}]], "tint": Color(1.6, 0.55, 0.55)},
+				{"make": "build_patrol", "box": bx2, "script": [[40, {}]], "dying": 14},
+				{"make": "build_patrol", "box": bx2, "script": [[40, {}]], "dying": 40},
+				{"make": "build_patrol", "box": bx2, "script": [[40, {}]], "dying": 40, "forward": true},
+			]
+	return []
