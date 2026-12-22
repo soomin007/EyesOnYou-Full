@@ -60,12 +60,6 @@ var _use_grenade: bool = false
 var _kills_seen: int = 0
 var _pull_pulse: int = 0            # 레버 당기기(공격 키 just_pressed 펄스)
 var _pull_t: float = 0.0
-# 레버 스테이징(2026-08-21 펌프장 실측): 레버가 더블점프(~190px)로 안 닿는 높이면 바로 밑에서
-# 수직 점프만 반복하는 교착이 난다(계단식 접근 맵). 밑에서 일정 시간 막히면 옆(±230px)을
-# 경유 목표로 잡아 계단 발판을 밟고 오른다 · 좌우 교대로 시도.
-var _lever_stuck_t: float = 0.0
-var _lever_stage_dx: float = 0.0
-var _lever_stage_until: float = -1.0
 # 사용자 기법 이식(2026-08-18 직접 설명): 방패병 크로스 · 대공 점프샷.
 var _cross_t: float = -1.0          # ≥0이면 방패병 뛰어넘기 진행 중
 var _cross_dir: float = 0.0
@@ -159,6 +153,8 @@ func _physics_process(delta: float) -> void:
 	# 둥지의 저격수는 올라설 자리가 없어 피하는 적이다. 잡으러 가지 않는다.
 	var room_data: Variant = _stage.get("_map_data")
 	var nests: bool = room_data is Dictionary and bool((room_data as Dictionary).get("nest_snipers", false))
+	# 위아래로 난 방에는 앞뒤가 없다. 지나가기만 하는 봇도 양옆에서 겨누는 적을 본다.
+	var upright: bool = room_data is Dictionary and str((room_data as Dictionary).get("world_type", "")).begins_with("VERTICAL")
 	# 표적 고정(대공과 동형 · 2026-08-19) · 적 무리가 겹쳐 다니면 "최근접"이 프레임마다
 	# 스왑되어 교착 타이머가 리셋 → 포기가 안 온다. 기존 목적지가 유효하면 유지.
 	if _nav_id != 0 and (arena or hunt):
@@ -227,7 +223,7 @@ func _physics_process(delta: float) -> void:
 		if _ignore.has(e.get_instance_id()) and _clock < float(_ignore[e.get_instance_id()]):
 			continue
 		var rel: Vector2 = (e as Node2D).global_position - _player.global_position
-		if not (arena or hunt) and rel.x * goal_dir <= 0.0:
+		if not (arena or hunt or upright) and rel.x * goal_dir <= 0.0:
 			continue
 		# 위로 오르는 방에서는 한 층 위(90px)의 적을 밑에서 겨누지 않고, 그 층에 올라서서 쏜다.
 		if absf(rel.y) > (40.0 if climbing else same_level_dy):
@@ -333,11 +329,8 @@ func _physics_process(delta: float) -> void:
 	if _cross_t >= 0.0:
 		move_dir = _cross_dir
 	elif lever_pos != Vector2.INF and target == null:
-		# 레버 감지 Area가 40px 폭(반폭 20) · 정지 문턱이 넓으면 감지 밖에 서서 헛사격한다.
-		# 스테이징 중엔 경유 x(레버 ± 오프셋)로 · 계단 발판을 먼저 밟는다.
-		var lever_tx: float = lever_pos.x + (_lever_stage_dx if _clock < _lever_stage_until else 0.0)
-		var lever_tdx: float = lever_tx - _player.global_position.x
-		move_dir = signf(lever_tdx) if absf(lever_tdx) > 14.0 else 0.0
+		# 레버가 알아보는 폭은 40px(반폭 20)이다. 멈추는 문턱이 넓으면 그 밖에 서서 헛손질한다.
+		move_dir = signf(lever_dx) if absf(lever_dx) > 14.0 else 0.0
 	elif target != null and best < engage_range * (1.0 if style == "camper" else 0.75):
 		move_dir = 0.0
 		# 몸이 겹치면 총구가 적을 지나쳐 맞지 않는다. 한 걸음 떨어져서 다시 겨눈다. 벽에 몰려 있으면 적을 지나 반대쪽으로 나간다.
@@ -358,12 +351,22 @@ func _physics_process(delta: float) -> void:
 	elif nav != null and nav_dx < 90.0:
 		# 목적지 바로 아래 도착 · dx 부호 진동으로 좌우 떨림 방지(서서 싸운다).
 		move_dir = 0.0
-	# 이단 점프로 닿지 않는 높이에 볼일이 있으면 중간 발판부터 밟는다.
-	if target == null and lever_pos == Vector2.INF and _cross_t < 0.0:
+	# 이단 점프로 닿지 않는 높이에 볼일이 있으면 중간 발판부터 밟는다. 물이 차오르면 마른 발판이 먼저다.
+	var dry: Vector2 = _dry_spot() if style == "" and target == null and _cross_t < 0.0 else Vector2.INF
+	var hold_dry: bool = dry == _player.global_position
+	if hold_dry:
+		move_dir = 0.0
+		_step = Vector2.INF
+	elif target == null and _cross_t < 0.0:
 		_step_wait -= 1
 		if _step_wait <= 0 and (_player as CharacterBody2D).is_on_floor():
 			_step_wait = 8
-			_step = _next_step(nav.global_position if nav != null else goal) if nav != null or not arena else Vector2.INF
+			if dry != Vector2.INF:
+				_step = _next_step(dry)
+			elif lever_pos != Vector2.INF:
+				_step = _next_step(lever_pos)
+			else:
+				_step = _next_step(nav.global_position if nav != null else goal) if nav != null or not arena else Vector2.INF
 	elif (_player as CharacterBody2D).is_on_floor():
 		# 뛰어오른 몸이 적과 같은 높이가 되는 순간 멈춰 서서 도로 떨어지지 않게, 내려설 때까지는 그대로 간다.
 		_step = Vector2.INF
@@ -374,6 +377,8 @@ func _physics_process(delta: float) -> void:
 		move_dir = signf(step_dx) if absf(step_dx) > 12.0 else 0.0
 	if style == "":
 		var aside: float = _step_off_mark()
+		if aside == 0.0 and (_player as CharacterBody2D).is_on_floor():
+			aside = _off_spikes()
 		if aside != 0.0:
 			move_dir = aside
 		if not is_nan(cover) and cover != 0.0:
@@ -455,34 +460,19 @@ func _physics_process(delta: float) -> void:
 			_hop_t = 0.0
 	else:
 		_hop_t = 0.0
-	# 레버 교착 감지 · 바로 밑(수평 근접) 지면에서 더블점프로 안 닿는 높이차. 2.2s 지속 시
-	# 스테이징 발동(좌 → 우 교대 · 3.5s 유지). ⚠ 판정은 **접지 상태에서만** · 점프 정점에서
-	# 높이차가 순간적으로 좁혀져 타이머가 매번 리셋되는 구멍이 있었다(2026-08-21 펌프장 실측:
-	# 등반 점프 사이클마다 리셋 → 스테이징이 영영 발동 안 함). 공중에서는 판정을 건너뛴다.
-	if lever_pos != Vector2.INF and target == null and absf(lever_dx) < 70.0:
-		if _player is CharacterBody2D and (_player as CharacterBody2D).is_on_floor():
-			if _player.global_position.y - lever_pos.y > 210.0:
-				_lever_stuck_t += delta
-				if _lever_stuck_t > 2.2:
-					_lever_stage_dx = -230.0 if _lever_stage_dx >= 0.0 else 230.0
-					_lever_stage_until = _clock + 3.5
-					_lever_stuck_t = 0.0
-			else:
-				_lever_stuck_t = 0.0   # 계단 위(레버 높이대) 도달 · 교착 아님
-	else:
-		_lever_stuck_t = 0.0
-	# 머리 위 목적지(발판 위 저격수·레버) · 밑에서 등반 점프 리듬(이단 점프는 공중 재입력).
-	# 스테이징 경유 지점에서도 등반이 나가야 하므로 게이트 폭 220→260(오프셋 230 커버).
+	# 머리 위 목적지(발판 위의 저격수와 레버). 밑에서 뛰어오르고 공중에서 한 번 더 뛴다.
 	var climb_up: float = 0.0
-	if lever_pos != Vector2.INF and target == null and absf(lever_dx) < 260.0:
-		climb_up = _player.global_position.y - lever_pos.y
-	elif aa_fire:
-		# 대공 점프샷 · 더블점프 정점(~190)이 드론 고도(-220) 언저리의 조준 밴드에 든다.
-		climb_up = _player.global_position.y - aa.global_position.y
+	if hold_dry:
+		pass
 	elif _step != Vector2.INF:
 		# 발판 끝까지 걸어왔거나 내려설 자리 가까이 왔으면 뛴다.
 		if move_dir == 0.0 or absf(_step.x - _player.global_position.x) < STEP_GAP:
 			climb_up = _player.global_position.y - _step.y
+	elif lever_pos != Vector2.INF and target == null and absf(lever_dx) < 260.0:
+		climb_up = _player.global_position.y - lever_pos.y
+	elif aa_fire:
+		# 대공 점프샷 · 더블점프 정점(~190)이 드론 고도(-220) 언저리의 조준 밴드에 든다.
+		climb_up = _player.global_position.y - aa.global_position.y
 	elif nav != null and nav_dx < 220.0:
 		climb_up = _player.global_position.y - nav.global_position.y
 	# 사람의 등반 = 점프 직후 더블점프(합산 ~190px). 단발 점프 반복으로는 높은 발판(Δ>104)에
@@ -517,7 +507,7 @@ func _physics_process(delta: float) -> void:
 	# 아래로 내려가는 방에서는 싸울 상대가 없으면 골 쪽으로 한 층씩 뚫고 내려간다.
 	if under == null and room_data is Dictionary and str((room_data as Dictionary).get("world_type", "")) == "VERTICAL_DOWN":
 		below = goal.y - _player.global_position.y > 60.0
-	if below and (_player as CharacterBody2D).is_on_floor():
+	if below and not hold_dry and (_player as CharacterBody2D).is_on_floor():
 		_drop_t += delta
 		if _drop_t > 0.4 and _drop_pulse == 0:
 			Input.action_press("move_down")
@@ -595,27 +585,58 @@ func _physics_process(delta: float) -> void:
 	else:
 		_stuck_t = 0.0
 
-# 걷는 쪽으로 한 걸음 앞에 가시가 있는가.
-func _spike_ahead(way: float) -> bool:
+# 지금 선 높이에 놓인, 눈에 보이는 가시. 가운데 x 와 반폭을 준다.
+func _spikes_here() -> Array[Vector2]:
 	if not _spikes_read:
 		_spikes_read = true
 		for n in _stage.find_children("*", "Area2D", true, false):
-			# 위장 가시는 사람 눈에도 바닥으로 보이므로 뺀다.
-			if n.has_meta("damage") and not n.has_meta("disguised_ref"):
+			if n.has_meta("damage"):
 				_spikes.append(n as Area2D)
+	var out: Array[Vector2] = []
 	for z in _spikes:
 		if not is_instance_valid(z) or absf(z.global_position.y - _player.global_position.y) > 40.0:
 			continue
 		var col := z.get_child(0) as CollisionShape2D
 		if col == null or col.disabled:
 			continue
-		var near: float = (z.global_position.x - _player.global_position.x) * way - (col.shape as RectangleShape2D).size.x * 0.5
+		# 위장 가시는 정체가 드러나기 전까지 사람 눈에도 바닥으로 보인다.
+		if z.has_meta("disguised_ref") and not (z.get_meta("disguised_ref") as DisguisedSpike)._revealed:
+			continue
+		out.append(Vector2(z.global_position.x, (col.shape as RectangleShape2D).size.x * 0.5))
+	return out
+
+# 걷는 쪽으로 한 걸음 앞에 가시가 있는가.
+func _spike_ahead(way: float) -> bool:
+	for s in _spikes_here():
+		var near: float = (s.x - _player.global_position.x) * way - s.y
 		if near > 0.0 and near < 44.0:
 			return true
 	return false
 
+# 발판의 가시 위에 내려섰으면 디딜 곳이 남아 있는 쪽으로 비킨다. 밟고 있지 않으면 0. 바닥의 가시와 구덩이는 가던 쪽으로 뛰어 나온다.
+func _off_spikes() -> float:
+	var feet: Vector2 = _player.global_position
+	if absf(feet.y - float(_stage.get("GROUND_Y"))) < 40.0:
+		return 0.0
+	for s in _spikes_here():
+		if absf(feet.x - s.x) >= s.y + 24.0:   # 몸의 반폭까지 가시 밖으로
+			continue
+		var way: float = 1.0 if feet.x >= s.x else -1.0
+		return way if _ledge_at(s.x + way * (s.y + 30.0)) else -way
+	return 0.0
+
+# 지금 선 높이의 발판이 그 x 까지 이어지는가.
+func _ledge_at(x: float) -> bool:
+	var feet_y: float = _player.global_position.y
+	var room: Variant = _stage.get("_map_data")
+	for entry in ((room as Dictionary).get("platforms", []) if room is Dictionary else []):
+		var at: Vector2 = (entry as Dictionary).get("pos", Vector2.ZERO)
+		if absf(at.y - 12.0 - feet_y) < 12.0 and absf(x - at.x) < float((entry as Dictionary).get("w", 220.0)) * 0.5:
+			return true
+	return false
+
 # 지금 선 자리에서 to 까지 발판을 이어 보고, 가장 적게 밟는 길의 첫 발판을 준다. 같은 층이거나 길이 없으면 INF.
-const STEP_RISE: float = 176.0   # 이단 점프(190px)로 넉넉히 오르는 높이
+const STEP_RISE: float = 184.0   # 이단 점프(190px)로 오르는 높이
 const STEP_GAP: float = 150.0    # 발판 끝에서 다음 발판 끝까지 한 번에 건너는 폭
 func _next_step(to: Vector2) -> Vector2:
 	var feet: Vector2 = _player.global_position
@@ -670,6 +691,28 @@ func _next_step(to: Vector2) -> Vector2:
 				pick = Vector2(x, s.position.y)
 			x += 24.0
 	return pick
+
+# 물이 차오르거나 차 있는 동안 갈 자리. 잠길 자리에 서 있으면 올라설 마른 발판이고, 마른 자리에 있는데 다음에 디딜 곳이 잠기면
+# 지금 선 자리다. 물이 빠지면 INF. 사람도 수면을 보고 발판 위에서 기다린다.
+func _dry_spot() -> Vector2:
+	var water := get_tree().get_first_node_in_group("water_level") as WaterLevel
+	var room: Variant = _stage.get("_map_data")
+	if water == null or not (room is Dictionary) or water._state == WaterLevel.S.LOW or water._state == WaterLevel.S.FALLING:
+		return Vector2.INF
+	var feet: Vector2 = _player.global_position
+	var line: float = water.high_y + 24.0   # 발이 이보다 낮으면 머리까지 잠긴다
+	var landing: float = float(_stage.get("GROUND_Y"))
+	var ledge: Vector2 = Vector2.INF
+	for entry in (room as Dictionary).get("platforms", []):
+		var at: Vector2 = (entry as Dictionary).get("pos", Vector2.ZERO)
+		var top: float = at.y - 12.0
+		if top > feet.y + 8.0 and absf(at.x - feet.x) < float((entry as Dictionary).get("w", 220.0)) * 0.5:
+			landing = minf(landing, top)
+		if top <= line and feet.y - top > 24.0 and feet.y - top <= STEP_RISE and absf(at.x - feet.x) < absf(ledge.x - feet.x):
+			ledge = Vector2(at.x, top)
+	if feet.y > line:
+		return ledge
+	return feet if landing > line else Vector2.INF
 
 # 그 자리에 내려섰을 때 몸이 부딪힐 만큼 가까운 적과, 가는 길에 지나칠 적의 몫. 없으면 0.
 func _crowd(at: Vector2, from_x: float) -> float:
