@@ -30,11 +30,13 @@ extends Node
 #      피격 1 · 코어 접촉 피해 0 · 코어 격파 = 재스폰 없음 + 같은 쪽 포탑 정지 + 스윕 대기 단축
 #   ⑪ 타이틀 pause 안전망(09-10): pause·time_scale이 넘어온 상태로 타이틀 진입 → _ready가 복원 ·
 #      버튼 can_process · 뒤늦게 pause가 걸려도 타이틀 버튼은 can_process(PROCESS_MODE_ALWAYS)
+#   ⑫ 매복(12-23): 선을 넘기 전에는 없고, 넘으면 예고가 먼저 뜬 뒤 0.85초에 요원을 보며 나온다. 한 번 터진 매복은
+#      되돌아와도 다시 터지지 않고, 이야기 모드에서는 걸리지 않는다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
-	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause"]
+	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "ambush"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -576,6 +578,47 @@ func _platform_case() -> void:
 			lost += 1
 		worst_y = maxf(worst_y, absf(p.global_position.y - (vp.global_position.y - 12.0)))
 	_check("수직 리프트 접지 유지 · 윗면 오차 ≤ 3.5px", lost == 0 and worst_y <= 3.5, "lost=%d worst_y=%.2f" % [lost, worst_y])
+	stage.queue_free()
+	await get_tree().process_frame
+
+func _ambush_case() -> void:
+	var stage: Node = await _boot("route_back_alley", 1)
+	var p: CharacterBody2D = get_tree().get_first_node_in_group("player") as CharacterBody2D
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if is_instance_valid(e):
+			e.set("harmless", true)
+	var waves: StageWaves = stage.get("waves") as StageWaves
+	stage._map_data["ambushes"] = [{"x": 900.0, "enemies": {"patrol": [{"pos": Vector2(620.0, 600.0), "post": true}]}}]
+	waves._arm_ambushes()
+	var count := func() -> int:
+		return get_tree().get_nodes_in_group("enemy").filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()).size()
+	var before: int = count.call()
+	var stand := func(x: float, sec: float) -> void:
+		var t: float = 0.0
+		while t < sec:
+			p.global_position = Vector2(x, 600.0)
+			p.velocity = Vector2.ZERO
+			await get_tree().physics_frame
+			t += get_physics_process_delta_time()
+	await stand.call(880.0, 1.2)
+	_check("선을 넘기 전에는 나오지 않는다", count.call() == before and waves._ambushes.size() == 1)
+	await stand.call(930.0, 0.4)
+	_check("선을 넘으면 예고가 먼저 뜬다", waves._wave_pending_spawns == 1 and count.call() == before, "pending=%d" % waves._wave_pending_spawns)
+	await stand.call(930.0, 0.6)
+	var born: Node2D = null
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if absf((e as Node2D).global_position.x - 620.0) < 60.0 and not bool(e.get("harmless")):
+			born = e
+	_check("0.85초 뒤에 요원을 보며 나온다", count.call() == before + 1 and born != null and int(born.get("dir")) == 1 and waves._wave_pending_spawns == 0)
+	if born != null:
+		born.set("harmless", true)
+	await stand.call(700.0, 0.2)
+	await stand.call(960.0, 1.2)
+	_check("한 번 터진 매복은 다시 터지지 않는다", count.call() == before + 1 and waves._ambushes.is_empty())
+	GameState.story_mode = true
+	waves._arm_ambushes()
+	_check("이야기 모드에서는 걸리지 않는다", waves._ambushes.is_empty())
+	GameState.story_mode = false
 	stage.queue_free()
 	await get_tree().process_frame
 

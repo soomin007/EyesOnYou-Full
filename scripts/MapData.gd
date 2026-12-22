@@ -25,7 +25,12 @@ extends RefCounted
 #   "goal_pos":     Vector2 (goal_type == POSITION일 때만 의미)
 #   "camera_mode":  String  ("HORIZONTAL" / "VERTICAL" / "FIXED")
 #   "platforms":    Array of {"pos": Vector2, "w": float}
-#   "enemies":      Dictionary of {kind: Array of Vector2}
+#   "enemies":      Dictionary of {kind: Array}. 한 칸은 Vector2 하나거나, 성질을 붙인 사전이다.
+#                     {"pos": Vector2, "face": -1 또는 1(처음 보는 쪽), "post": true(제자리 경비),
+#                      "deaf": true(소리를 못 들음), "range": 순찰 반경}
+#                     통과형 방은 적힌 그대로 세우고, 웨이브만 위험 배율로 불린다(StageWaves).
+#   "ambushes":     Array of {"x" 또는 "y": 요원이 지나면 터지는 선, "enemies": 위와 같은 사전}. 방마다 하나까지.
+#                     배치 규칙과 방마다 묻는 것은 docs/design/encounters.md, 검사는 tools/PlacementRules.gd.
 #   "rewards":      Dictionary of {"xp_orbs": Array of Vector2, "hp_pickups": Array of Vector2}
 #   "spikes":       Array of {"x": float, "y": float}  (y 생략 가능)
 #   "waves":        Array of wave configs (ARENA 전용, 선택)
@@ -54,6 +59,43 @@ static func get_layout(route_id: String) -> Dictionary:
 static func segment_count(route_id: String) -> int:
 	var segs: Array = _layout_raw(route_id).get("segments", [])
 	return maxi(1, segs.size())
+
+# ─── 적 자료 읽기 ───
+# 적 한 칸의 두 형식(Vector2 하나, 성질을 붙인 사전)을 여기서만 가른다. 자료를 읽는 쪽은 아래 함수를 쓴다.
+
+static func enemy_pos(entry: Variant) -> Vector2:
+	if entry is Dictionary:
+		return (entry as Dictionary).get("pos", Vector2.ZERO)
+	return entry if entry is Vector2 else Vector2.ZERO
+
+# 사전으로 적은 성질. Vector2 하나로 적은 적은 빈 사전이다.
+static func enemy_traits(entry: Variant) -> Dictionary:
+	return entry if entry is Dictionary else {}
+
+# 방 하나에 나오는 적을 종류별로 센다. 처음부터 서 있는 적과 웨이브와 매복을 모두 더한다.
+static func enemy_counts(layout: Dictionary) -> Dictionary:
+	var groups: Array = [layout.get("enemies", {})]
+	for key: String in ["waves", "ambushes"]:
+		for w in layout.get(key, []):
+			groups.append((w as Dictionary).get("enemies", {}))
+	var out: Dictionary = {}
+	for g in groups:
+		var by_kind: Dictionary = g
+		for kind in by_kind:
+			var arr: Array = by_kind[kind]
+			if not arr.is_empty():
+				out[str(kind)] = int(out.get(str(kind), 0)) + arr.size()
+	return out
+
+# 라우트 하나에 나오는 적. 방 체인이면 모든 방을 더한다. 경로 지도의 적 표시와 스킬 추천이 쓴다.
+static func route_enemy_counts(route_id: String) -> Dictionary:
+	var raw: Dictionary = _layout_raw(route_id)
+	var out: Dictionary = {}
+	for room in raw.get("segments", [raw]):
+		var counts: Dictionary = enemy_counts(room)
+		for kind in counts:
+			out[kind] = int(out.get(kind, 0)) + int(counts[kind])
+	return out
 
 # 라우트 id 와 자료 함수를 잇는 줄. 호출할 때마다 사전을 새로 만들어 돌려주므로 받은 쪽이 고쳐 써도 된다.
 static func _layout_raw(route_id: String) -> Dictionary:

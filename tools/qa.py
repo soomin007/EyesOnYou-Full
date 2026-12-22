@@ -1,6 +1,6 @@
 """자동 검증을 한 번에, 동시에 돌린다. 끝에 한 줄씩 요약만 찍는다.
 
-    python tools/qa.py                          린트 2종 + 부팅 + 불변식 + 포탑 + 점프 + 규칙 11항목
+    python tools/qa.py                          린트 2종 + 부팅 + 불변식 + 포탑 + 점프 + 규칙 12항목
     python tools/qa.py --only rule,boot         일부만
     python tools/qa.py --shots <기준 폴더>      전 맵과 UI 를 다시 찍어 기준과 픽셀 비교(리팩토링 = 다름 0)
     python tools/qa.py --trace <기준 폴더>      봇 플레이 궤적을 다시 떠서 기준과 비교(동작 보존 = 다름 0)
@@ -27,7 +27,7 @@ from pathlib import Path
 from hidden_desktop import ROOT, isolated_env, run_headless
 
 RULES = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
-         "p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause"]
+         "p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "ambush"]
 KEEP = ("FAIL", "SCRIPT ERROR", "Parse Error", "WATCHDOG", "ERROR: Failed to load script")
 # 고치기 전부터 있던 무해한 오류(known_issues 2026-09-11) · 늘어나면 보고한다.
 KNOWN_ERRORS = {"inv": 3}

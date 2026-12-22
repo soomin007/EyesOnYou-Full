@@ -391,6 +391,7 @@ func _process(delta: float) -> void:
 	veil_beats._tick_trap_warning()
 	veil_beats._tick_avoid_warning()
 	mid_gate._tick_mid_gate(delta)
+	waves.tick_ambushes()
 	if rival_director != null:
 		rival_director._tick_p3_camp(delta)
 	terrain._tick_hide_zone()

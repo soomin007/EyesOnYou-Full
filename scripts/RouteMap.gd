@@ -395,26 +395,9 @@ func _format_button_text(route: Dictionary, recommended: bool, rival: bool = fal
 		rec += "  ?"   # §4 상충 추천 · 정체 불명의 별도 표(호버 시 "? 추천" 멘트로 설명)
 	return "%s%s%s\n\n위험  %s\n보상  %s" % [prefix, route_name, rec, risk_str, reward_str]
 
-# 맵에 등장하는 적 타입(중복 제거, 등장 순서). enemies(고정) + waves(ARENA) 합산.
+# 맵에 등장하는 적 타입(중복 제거, 등장 순서). 방 체인이면 모든 방을 본다.
 func _route_enemy_kinds(route_id: String) -> Array:
-	var layout: Dictionary = MapData.get_layout(route_id)
-	if layout.is_empty():
-		return []
-	var kinds: Array = []
-	var enemies: Dictionary = layout.get("enemies", {})
-	for k in enemies.keys():
-		var arr: Array = enemies[k]
-		if arr.size() > 0 and not (str(k) in kinds):
-			kinds.append(str(k))
-	for w in layout.get("waves", []):
-		var wd: Dictionary = w
-		var wen: Dictionary = wd.get("enemies", {})
-		for k in wen.keys():
-			# wen[k]는 적 위치 배열(개수 아님) · int() 생성자 없음(크래시 원인). size()로 검사.
-			var arr: Array = wen[k]
-			if arr.size() > 0 and not (str(k) in kinds):
-				kinds.append(str(k))
-	return kinds
+	return MapData.route_enemy_counts(route_id).keys()
 
 # 카드 하단 중앙에 적 타입 아이콘 행. 본 적(seen_enemies)은 EnemyIcon, 미확인은 흐린 "?".
 func _attach_enemy_row(card: Button, route_id: String) -> void:
