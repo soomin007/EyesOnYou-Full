@@ -258,6 +258,17 @@ func _poses(job: String) -> Array:
 				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "elite": true, "script": [[40, {}]]},
 				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "script": [[40, {}]], "tint": Color(1.6, 1.6, 1.6)},
 			]
+		"bomber":
+			var bb := Vector2(28.0, 40.0)
+			return [
+				{"make": "build_bomber", "type": 3, "box": bb, "script": [[40, {}]]},
+				{"make": "build_bomber", "type": 3, "box": bb, "script": [[44, {"velocity": Vector2(58, 0)}]]},
+				{"make": "build_bomber", "type": 3, "box": bb, "script": [[42, {"velocity": Vector2(93, 0), "bomber_state": 1}]]},
+				{"make": "build_bomber", "type": 3, "box": bb, "script": [[52, {"velocity": Vector2(93, 0), "bomber_state": 1}]]},
+				{"make": "build_bomber", "type": 3, "box": bb, "script": [[2, {"bomber_state": 2, "bomber_state_timer": 1.0}], [20, {"bomber_state_timer": 0.15}]]},
+				{"make": "build_bomber", "type": 3, "box": bb, "elite": true, "script": [[40, {}]]},
+				{"make": "build_bomber", "type": 3, "box": bb, "script": [[40, {}]], "dying": 40},
+			]
 		"patrol_more":
 			var bx2 := Vector2(36.0, 52.0)
 			return [

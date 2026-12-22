@@ -77,48 +77,7 @@ static func build_sentinel(parent: Node2D) -> Node2D:
 	return root
 
 static func build_bomber(parent: Node2D) -> Node2D:
-	var root := Node2D.new()
-	root.name = "Visual"
-	parent.add_child(root)
-
-	root.add_child(_ellipse(Vector2(0, -1), Vector2(16, 4), Color(0, 0, 0, 0.45)))
-
-	var torso := Node2D.new()
-	torso.name = "Torso"
-	root.add_child(torso)
-
-	_filled(torso, Color(0.32, 0.30, 0.34), PackedVector2Array([
-		Vector2(-10, -34), Vector2(10, -34),
-		Vector2(12, -22), Vector2(11, -10),
-		Vector2(8, 0), Vector2(-8, 0),
-		Vector2(-11, -10), Vector2(-12, -22),
-	]))
-
-	# 머리
-	_filled(torso, Color(0.42, 0.40, 0.45), PackedVector2Array([
-		Vector2(-7, -38), Vector2(-6, -40), Vector2(6, -40), Vector2(7, -38),
-		Vector2(7, -32), Vector2(-7, -32),
-	]))
-	# 헬멧 줄무늬
-	_filled(torso, Color(0.85, 0.30, 0.30, 0.95), PackedVector2Array([
-		Vector2(-7, -36), Vector2(7, -36), Vector2(7, -34), Vector2(-7, -34),
-	]))
-
-	# 가슴 폭탄
-	_filled_circle(torso, Vector2(0, -22), 5.5, Color(0.85, 0.20, 0.22))
-	var cross_v := Polygon2D.new()
-	cross_v.color = Color(1, 1, 1, 0.95)
-	cross_v.polygon = PackedVector2Array([
-		Vector2(-1, -27), Vector2(1, -27), Vector2(1, -17), Vector2(-1, -17),
-	])
-	torso.add_child(cross_v)
-	var cross_h := Polygon2D.new()
-	cross_h.color = Color(1, 1, 1, 0.95)
-	cross_h.polygon = PackedVector2Array([
-		Vector2(-5, -23), Vector2(5, -23), Vector2(5, -21), Vector2(-5, -21),
-	])
-	torso.add_child(cross_h)
-	return root
+	return BomberRig.new().mount(parent, "bomber")
 
 static func build_shield(parent: Node2D) -> Node2D:
 	var root := Node2D.new()

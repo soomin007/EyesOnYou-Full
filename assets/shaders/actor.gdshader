@@ -28,6 +28,7 @@ uniform vec4 lamp_tint = vec4(0.0);                // a 만큼 눈과 늘 켜진
 uniform float gild = 0.0;                          // 황금 개체. 밝기 단계는 남기고 색만 금으로
 uniform vec4 solid = vec4(0.0);                    // a 만큼 rgb 한 색으로 덮는다(잔상, 쓰러진 뒤 어두워짐)
 uniform float fade = 1.0;
+uniform float flash_gain = 1.0;                    // 1 을 넘는 modulate 를 번쩍임으로 바꾸는 세기
 uniform float glitch = 0.0;                        // 가로줄이 어긋나고 붉게 번지는 정도(거짓 모습)
 uniform float tall = 56.0;                         // 키. 발쪽을 어둡게 가라앉히는 기준
 
@@ -69,7 +70,7 @@ void fragment() {
 	// 1 을 넘는 modulate 는 밝기 배수가 아니라 섞는 색이다. 어두운 몸도 확실히 번쩍인다.
 	float peak = max(max(v_mod.r, v_mod.g), max(v_mod.b, 1.0));
 	vec3 hue = v_mod.rgb / peak;
-	float flash = clamp((peak - 1.0) * 1.15, 0.0, 0.82);
+	float flash = clamp((peak - 1.0) * 1.15, 0.0, 0.82) * flash_gain;
 	vec4 o;
 	if (kind > 19.5) {
 		float lv = kind > 20.5 ? chan[int(kind - 20.5)] : 1.0;

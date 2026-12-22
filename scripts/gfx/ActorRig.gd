@@ -54,6 +54,7 @@ var shift: Vector2 = Vector2.ZERO      # 몸 전체 이동(떨림)
 var glow: Vector4 = Vector4.ONE        # 빛 채널 네 개
 var hurt: float = 0.0                  # 맞은 직후 1, 곧 0
 var keep_scale: bool = false           # true 면 주인이 정한 크기를 그대로 받는다(숨기 때 작아지는 요원)
+var flash_gain: float = 1.0            # 주인이 1 보다 큰 modulate 를 줄 때 몸이 그 색으로 번쩍이는 세기
 var head_top: float = -56.0            # 머리 꼭대기. 계급장이 여기서 조금 위에 뜬다
 var middle: float = -28.0              # 몸 가운데 높이
 var ground_gap: float = 0.0            # 떨어져 누웠을 때 원점이 바닥에서 떠 있는 높이. 원점이 몸 가운데인 기계가 쓴다
@@ -83,6 +84,10 @@ func _pose(_dt: float) -> void:
 func _pose_dying(_t: float, _dt: float) -> void:
 	pass
 
+# 죽은 자리에 몸이 남는지. 제 폭탄에 터진 자폭병처럼 남을 몸이 없으면 false.
+func _leaves_body() -> bool:
+	return true
+
 # ── 붙이기 ────────────────────────────────────────────────
 
 func mount(parent: Node2D, key: String) -> ActorRig:
@@ -94,6 +99,7 @@ func mount(parent: Node2D, key: String) -> ActorRig:
 		bones[i] = Vector4(1.0, 0.0, 0.0, 0.0)
 	mat = ShaderMaterial.new()
 	mat.shader = load(SHADER_PATH) as Shader
+	mat.set_shader_parameter("flash_gain", flash_gain)
 	body = MeshInstance2D.new()
 	body.name = "Torso"
 	body.material = mat
@@ -256,7 +262,7 @@ func _overlay_name(node: Node) -> String:
 
 # 주인이 죽으면 그림만 떨어져 나와 쓰러진 뒤 사라진다. 판정이 없고 어떤 그룹에도 들지 않는다.
 func _on_killed(_at: Vector2) -> void:
-	if _dying >= 0.0 or not is_inside_tree():
+	if _dying >= 0.0 or not is_inside_tree() or not _leaves_body():
 		return
 	var stage: Node = host.get_parent()
 	if stage == null:
