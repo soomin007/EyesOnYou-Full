@@ -21,7 +21,7 @@ var locked: bool = false  # one_shot 후 다시 못 당기게
 
 var _handle: Node2D
 var _knob: Node2D
-var _prompt: Label  # 근접 시 "공격으로 당기기" 안내 (피드백: 레버를 못 알아봄)
+var _prompt: Label  # 근접 시 "사격 버튼으로 당기기" 안내 (피드백: 레버를 못 알아봄)
 
 func _ready() -> void:
 	add_to_group("lever")
@@ -53,7 +53,7 @@ func _build_visual() -> void:
 	_handle.rotation = deg_to_rad(-26.0)
 	DeviceArt.set_lamp(_knob, hint_color)
 	# 근접 안내 프롬프트(평소 숨김) · 레버가 상호작용 대상임을 글자로 명시(피드백: "정체불명 상자").
-	_prompt = UiKit.ground(UiKit.label("공격으로 당기기", UiKit.NOTE, Color(0.88, 0.96, 1.0), 1), 6, 0.86)
+	_prompt = UiKit.ground(UiKit.label("사격 버튼으로 당기기", UiKit.NOTE, Color(0.88, 0.96, 1.0), 1), 6, 0.86)
 	_prompt.modulate.a = 0.0
 	add_child(_prompt)
 	_prompt.position = Vector2(-_prompt.get_combined_minimum_size().x * 0.5, -66.0)

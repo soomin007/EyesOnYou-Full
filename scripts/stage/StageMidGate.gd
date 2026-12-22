@@ -106,7 +106,7 @@ func _build_mid_gate_zone(zone: Array) -> void:
 	holder.add_child(plate)
 	var row: HBoxContainer = UiKit.row(12)
 	plate.add_child(row)
-	row.add_child(UiKit.label("검증 구역", UiKit.BODY, Color(1.0, 0.82, 0.44), 1))
+	row.add_child(UiKit.label("노란 선 안", UiKit.BODY, Color(1.0, 0.82, 0.44), 1))
 	_mid_gate_zone_label = UiKit.label("", UiKit.BODY, UiKit.TEXT)
 	_mid_gate_zone_label.visible = false
 	row.add_child(_mid_gate_zone_label)
@@ -115,7 +115,7 @@ func _set_mid_gate_zone_count(alive: int) -> void:
 	if _mid_gate_zone_label == null or not is_instance_valid(_mid_gate_zone_label):
 		return
 	_mid_gate_zone_label.visible = true
-	_mid_gate_zone_label.text = "남은 경비 %d" % alive if alive > 0 else "정리 완료"
+	_mid_gate_zone_label.text = Loc.t("남은 경비 %d") % alive if alive > 0 else "모두 처치"
 
 # clear 모드 경비 수집 · 적 스폰이 _build_world 이후라 첫 tick에서 1회 수집한다.
 # 소프트락 방지(사용자 2026-08-17 검문소 보고 "벽 건너편 적을 잡을 수 없어 못 넘어감"):
@@ -216,7 +216,7 @@ func _tick_mid_gate(_delta: float) -> void:
 			"lever":
 				host.subtitles._show_veil_subtitle(VeilDialogue.banded("게이트가 잠겨 있습니다. 근처 동력 레버를 찾으십시오.", "게이트가 잠겨 있어요. 근처 동력 레버를 찾으세요."), 3.2)
 			"clear":
-				host.subtitles._show_veil_subtitle(VeilDialogue.banded("잠긴 게이트입니다. 바닥에 노란 선으로 칠한 구역, 그 안의 경비만 정리하면 열립니다.", "잠긴 게이트예요. 바닥에 노란 선으로 칠해 둔 구역, 그 안의 경비만 정리하면 열려요."), 3.6)
+				host.subtitles._show_veil_subtitle(VeilDialogue.banded("게이트가 잠겨 있습니다. 바닥의 노란 선 안에 있는 경비만 정리하면 열립니다.", "게이트가 잠겨 있는데, 바닥의 노란 선 안에 있는 경비만 정리하면 열려요."), 3.6)
 			"beam":
 				host.subtitles._show_veil_subtitle(VeilDialogue.banded("게이트는 스캔 빔이 지날 때만 열립니다. 빔 뒤에 붙어 통과하십시오.", "게이트는 스캔 빔이 지나갈 때만 열려요. 빔을 뒤따라 통과하세요."), 3.6)
 	if _mid_gate_mode == "beam" and host.gimmicks._sweep_beam_node != null and is_instance_valid(host.gimmicks._sweep_beam_node):

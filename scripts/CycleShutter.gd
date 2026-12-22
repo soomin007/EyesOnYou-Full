@@ -11,6 +11,7 @@ extends AnimatableBody2D
 
 const DOOR_W: float = 26.0
 const DOOR_H: float = 290.0
+const PLAYER_H: float = 56.0   # 요원의 키(Stage._build_player)
 const MOVE_SPEED: float = 330.0
 const WARN_DUR: float = 1.0    # 열림 상태 마지막 1s = 경고(램프 호박)
 
@@ -73,7 +74,18 @@ func _player_under_door() -> bool:
 	if not (p is Node2D):
 		return false
 	var pos: Vector2 = (p as Node2D).global_position
-	return absf(pos.x - position.x) < DOOR_W * 0.5 + 22.0 and pos.y > _top_y
+	# 문짝이 이미 머리보다 낮으면 옆에 붙어 선 것이다. 그때도 멈추면 반쯤 닫힌 문이 요원이 물러설 때까지 움직이지 않는다.
+	return absf(pos.x - position.x) < DOOR_W * 0.5 + 22.0 and pos.y > _top_y and pos.y - PLAYER_H >= position.y + DOOR_H * 0.5
+
+# 문짝 바로 밑에 적이 서 있는가. 그대로 내려가면 적이 바닥 속으로 밀려 들어간다. 옆에 붙어 선 적은 문을 붙들지 않는다.
+func _foe_under_door() -> bool:
+	var box := RectangleShape2D.new()
+	box.size = Vector2(DOOR_W - 2.0, 10.0)
+	var q := PhysicsShapeQueryParameters2D.new()
+	q.shape = box
+	q.transform = Transform2D(0.0, Vector2(position.x, position.y + DOOR_H * 0.5 + 6.0))
+	q.collision_mask = 4
+	return not get_world_2d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 func _physics_process(delta: float) -> void:
 	if not is_inside_tree():
@@ -84,10 +96,10 @@ func _physics_process(delta: float) -> void:
 			if _t >= open_dur:
 				_state = S.CLOSING
 				_t = 0.0
-				SfxPlayer.play_at("drop_platform_descend", global_position, -8.0)
+				SfxPlayer.play_at("drop_platform_descend", global_position, -8.0, 1.0, "shutter")   # 몇 초마다 되풀이되고 등이 먼저 알리므로 소리 자막은 두지 않는다
 		S.CLOSING:
 			# 안전 센서 · 문 아래 사람이 있으면 하강 정지(대기).
-			if not _player_under_door():
+			if not _player_under_door() and not _foe_under_door():
 				_k = minf(1.0, _k + MOVE_SPEED * delta / (ground_y - 280.0 - _top_y + DOOR_H * 0.5))
 				_apply()
 			if _k >= 1.0:
@@ -97,7 +109,7 @@ func _physics_process(delta: float) -> void:
 			if _t >= closed_dur:
 				_state = S.OPENING
 				_t = 0.0
-				SfxPlayer.play_at("gate_unlock", global_position, -12.0)
+				SfxPlayer.play_at("gate_unlock", global_position, -12.0, 1.0, "shutter")
 		S.OPENING:
 			_k = maxf(0.0, _k - MOVE_SPEED * delta / (ground_y - 280.0 - _top_y + DOOR_H * 0.5))
 			_apply()

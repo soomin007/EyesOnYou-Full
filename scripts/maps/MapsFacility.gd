@@ -262,7 +262,7 @@ static func _server_stacks() -> Dictionary:
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
-			{"x": 340.0, "who": "veil", "text": "서버 구역입니다. 서버 위 발판이 유리합니다. 위에서 보고, 위에서 쏘십시오.", "dur": 3.4},
+			{"x": 340.0, "who": "veil", "text": "저격수는 아래에서 쏘면 잘 안 맞습니다. 위쪽 발판으로 올라가 같은 높이에서 쏘십시오.", "dur": 3.4},
 		],
 	}
 
@@ -370,7 +370,7 @@ static func _server_switchroom() -> Dictionary:
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
-			{"x": 320.0, "who": "veil", "text": "이 안쪽은 제 표시가 다 지워집니다. 방해 장치부터 부수십시오. 그때까지는 요원 눈이 전부입니다.", "dur": 4.0},
+			{"x": 320.0, "who": "veil", "text": "케이블이 전부 한쪽으로 모입니다. 우리가 가는 쪽입니다.", "dur": 4.0},
 		],
 	}
 
@@ -529,6 +529,6 @@ static func _control_checkgate() -> Dictionary:
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
-			{"x": 1250.0, "who": "veil", "text": "게이트 앞 바닥이 노랗게 칠해져 있습니다. 그 선 안에 선 경비만 정리하면 문이 열립니다.", "dur": 3.6},
+			{"x": 1250.0, "who": "veil", "text": "게이트 앞에 노란 선이 있습니다. 그 안에 있는 경비만 정리하면 문이 열립니다.", "dur": 3.6},
 		],
 	}

@@ -24,12 +24,12 @@ static func show(host: Node) -> CanvasLayer:
 # 수렴하므로(EndingResolver) 정직하게 고지, 다른 갈래를 원하면 더 이른 기록으로.
 static func _mutable_hint(act: int, snap: Dictionary) -> String:
 	if bool(snap.get("truth_seen", false)):
-		return "없음, 이 기록의 결말은 진실로 고정"
+		return "없음. 이미 진실을 본 기록이라 결말이 정해져 있습니다."
 	if act >= 4:
-		return "처리 선택"
+		return "드라이브 처리"
 	if act == 3:
-		return "처리 선택, 신뢰(남은 구간만큼)"
-	return "처리 선택, 신뢰, 기록에 없는 방(???)"
+		return "드라이브 처리, 신뢰(남은 구간만큼)"
+	return "드라이브 처리, 신뢰, 기록에 없는 방(???)에 갈지 말지"
 
 static func _pick(layer: CanvasLayer, act: int) -> void:
 	if not GameState.start_reentry(act):
@@ -88,8 +88,8 @@ class Page:
 		_list.add_child(v)
 		v.add_child(UiKit.label("기록 재진입", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1))
 		var sub: HBoxContainer = UiKit.row(UiKit.S5)
-		sub.add_child(UiKit.label("덮어쓴 작전 기록의 막 경계에서 다시 시작합니다.", UiKit.read_size(tight), UiKit.SOFT))
-		sub.add_child(UiKit.label("기록된 결말  %d / 9" % GameState.endings_seen.size(), UiKit.read_size(tight), UiKit.TEXT))
+		sub.add_child(UiKit.label("덮어쓴 기록에서 막 하나를 골라 그 지점부터 다시 시작합니다.", UiKit.read_size(tight), UiKit.SOFT))
+		sub.add_child(UiKit.label(Loc.t("기록된 결말  %d / 9") % GameState.endings_seen.size(), UiKit.read_size(tight), UiKit.TEXT))
 		v.add_child(sub)
 		if GameState.has_run():
 			v.add_child(UiKit.label("진행 중인 작전이 있습니다. 재진입하면 그 기록 위에 덮어씁니다.", UiKit.read_size(tight), UiKit.DANGER))
@@ -134,10 +134,10 @@ class Page:
 		var small: int = UiKit.read_size(tight)
 		var head: HBoxContainer = UiKit.row(UiKit.S3)
 		v.add_child(head)
-		head.add_child(UiKit.label("ACT %s  %s" % [str(ROMAN[act]), str(d.get("name", ""))], UiKit.HEAD if not tight else UiKit.BODY, UiKit.TEXT if have else UiKit.SOFT, 1))
+		head.add_child(UiKit.label("ACT %s  %s" % [str(ROMAN[act]), Loc.t(str(d.get("name", "")))], UiKit.HEAD if not tight else UiKit.BODY, UiKit.TEXT if have else UiKit.SOFT, 1))
 		if not have:
 			head.add_child(UiMark.of("lock", 18.0 if not tight else 15.0, UiKit.SOFT))
-		var from: Label = UiKit.label("스테이지 %d부터" % (GameState.act_start_stage(act) + 1), small, UiKit.SOFT)
+		var from: Label = UiKit.label(Loc.t("스테이지 %d부터") % (GameState.act_start_stage(act) + 1), small, UiKit.SOFT)
 		from.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 		head.add_child(from)
 		if not have:
@@ -150,13 +150,13 @@ class Page:
 		b.focus_entered.connect(_show_act.bind(act))
 		var facts: HBoxContainer = UiKit.row(UiKit.S4)
 		v.add_child(facts)
-		var items: Array = ["Lv %d" % int(snap.get("level", 1)), "체력 %d" % int(snap.get("max_hp", 3)), "스킬 %d" % int(snap.get("skill_count", 0)),
-			"추천 수용 %d/%d" % [int(snap.get("followed_count", 0)), int(snap.get("rec_count", 0))]]
+		var items: Array = ["Lv %d" % int(snap.get("level", 1)), Loc.t("체력 %d") % int(snap.get("max_hp", 3)), Loc.t("스킬 %d") % int(snap.get("skill_count", 0)),
+			Loc.t("따른 추천 %d/%d") % [int(snap.get("followed_count", 0)), int(snap.get("rec_count", 0))]]
 		for e in items:
 			facts.add_child(UiKit.label(str(e), small, UiKit.TEXT))
 		if bool(snap.get("truth_seen", false)):
 			facts.add_child(UiKit.label("진실 목격", small, UiKit.VEIL, 1))
-		v.add_child(UiKit.label("여기서 바꿀 수 있는 것: " + ReentryOverlay._mutable_hint(act, snap), small, UiKit.SOFT))
+		v.add_child(UiKit.label(Loc.t("여기서 바꿀 수 있는 것: %s") % Loc.t(ReentryOverlay._mutable_hint(act, snap)), small, UiKit.SOFT))
 		return b
 
 	# 고른 막의 장소로 화면을 바꾼다. 앞의 그림은 서서히 물러난다.

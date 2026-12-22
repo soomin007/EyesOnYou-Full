@@ -5,6 +5,9 @@
     python tools/qa.py --shots <기준 폴더>      전 맵과 UI 를 다시 찍어 기준과 픽셀 비교(리팩토링 = 다름 0)
     python tools/qa.py --trace <기준 폴더>      봇 플레이 궤적을 다시 떠서 기준과 비교(동작 보존 = 다름 0)
     python tools/qa.py --bosses                 보스 감사 2종까지(SentinelAudit, RivalAudit)
+    python tools/qa.py --only bosses            보스 감사만. 회피 봇의 판을 출발을 달리해 여덟 번씩 동시에 돌리고 모아서 판정한다
+                                                (--only rival, --only sentinel 이면 한쪽만)
+    python tools/qa.py --logs <폴더>            Godot 이 찍은 글을 검사마다 파일로 남긴다(통과한 검사의 측정값까지 볼 때)
 
 기준 폴더는 고치기 전에 만들어 둔다:
     python tools/map_shots.py run <폴더>/map ; python tools/map_shots.py run <폴더>/ui --scene ui
@@ -17,6 +20,7 @@
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -27,25 +31,34 @@ from pathlib import Path
 from hidden_desktop import ROOT, isolated_env, run_headless
 
 RULES = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
-         "p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "heal_shards", "caller_summon", "drone_wait",
-         "drone_shot", "ambush", "sweep_beam", "cover", "wave_count"]
+         "p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
+         "heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
+         "cover", "wave_count"]
 KEEP = ("FAIL", "SCRIPT ERROR", "Parse Error", "WATCHDOG", "ERROR: Failed to load script")
-# 고치기 전부터 있던 무해한 오류(known_issues 2026-09-11) · 늘어나면 보고한다.
-KNOWN_ERRORS = {"inv": 3}
+# 보스 감사: 보스, 빌드, 한 번만 돌리는 항목, 여러 판을 모으는 항목
+BOSSES = [("sentinel", "standard", "A,C,D,E", "B"), ("sentinel", "base", "A", "B"),
+          ("rival", "standard", "A,I", "B,C,D,E,F"), ("rival", "base", "A", "B,C,D,E,F")]
+BOSS_STARTS = int(os.environ.get("AUDIT_STARTS")
+                  or re.search(r"const STARTS: int = (\d+)", (ROOT / "tools/AuditRuns.gd").read_text(encoding="utf-8"))[1])
 
 
-def godot_job(name: str, scene: str, env_extra: dict, tmp: Path, timeout: int) -> tuple[str, bool, str, float]:
+logs: Path | None = None
+
+
+def godot_job(name: str, scene: str, env_extra: dict, tmp: Path, timeout: int, *extra: str) -> tuple[str, bool, str, float]:
     env = isolated_env(tmp / name.replace(":", "_"), env_extra)
     t0 = time.time()
     try:
-        rc, log = run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "--fixed-fps", "60", scene], env, timeout)
+        rc, log = run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "--fixed-fps", "60", *extra, scene], env, timeout)
     except subprocess.TimeoutExpired:
         return name, False, f"{timeout}초 안에 끝나지 않았다", time.time() - t0
+    if logs:
+        (logs / (name.replace(":", "_") + ".log")).write_text(log, encoding="utf-8")
     bad = [ln.strip() for ln in log.splitlines() if any(k in ln for k in KEEP)]
     n_err = sum("SCRIPT ERROR" in ln for ln in bad)
-    allowed = KNOWN_ERRORS.get(name, 0)
-    ok = rc == 0 and n_err <= allowed and not any("FAIL" in ln and "fails=0" not in ln and "0 FAIL" not in ln for ln in bad)
-    detail = "" if ok else "\n      ".join(bad[:14]) or log[-900:]
+    ok = rc == 0 and n_err == 0 and not any("FAIL" in ln and "fails=0" not in ln and "0 FAIL" not in ln for ln in bad)
+    known = [ln.strip() for ln in log.splitlines() if "[AUDIT] KNOWN" in ln]
+    detail = "\n      ".join(known if ok else bad[:14]) or ("" if ok else log[-900:])
     return name, ok, detail, time.time() - t0
 
 
@@ -60,14 +73,19 @@ def py_job(name: str, cmd: list[str]) -> tuple[str, bool, str, float]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--only", default="", help="lint,load,boot,inv,trap,jump,enemy,rule")
+    ap.add_argument("--only", default="", help="lint,load,boot,inv,trap,jump,enemy,rule,bosses,rival,sentinel")
     ap.add_argument("--shots", default="")
     ap.add_argument("--trace", default="")
     ap.add_argument("--bosses", action="store_true")
+    ap.add_argument("--logs", default="")
     ap.add_argument("--jobs", type=int, default=10)
     args = ap.parse_args()
     only = set(filter(None, args.only.split(",")))
     want = lambda k: not only or k in only
+    global logs
+    if args.logs:
+        logs = Path(args.logs)
+        logs.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     res: list[tuple[str, bool, str, float]] = []
     with tempfile.TemporaryDirectory(prefix="qa_", ignore_cleanup_errors=True) as td:
@@ -78,7 +96,22 @@ def main() -> int:
             first = py_job(f"{name}:run", ["tools/map_shots.py"] + make)
             return [first, py_job(f"{name}:diff", ["tools/map_shots.py"] + diff)]
 
-        with ThreadPoolExecutor(max_workers=args.jobs) as ex, ThreadPoolExecutor(max_workers=3) as ex2:
+        # 회피 봇의 판은 하나씩 따로 띄워 동시에 돌린다. 다 끝나면 한 프로세스가 적어 둔 판들을 읽어 모아 판정한다(tools/AuditRuns.gd).
+        def boss(name: str, build: str, once: str, pooled: str) -> list[tuple[str, bool, str, float]]:
+            runs = tmp / f"runs_{name}_{build}"
+            runs.mkdir()
+            scene, env = f"tools/{name}_audit.tscn", {"AUDIT_BUILDS": build, "AUDIT_STARTS": str(BOSS_STARTS)}
+            many = {**env, "AUDIT_CASES": pooled, "AUDIT_RUNS": str(runs)}
+            # 감사 스크립트가 열리지 않으면 장면만 뜬 채 제한 시간까지 돈다. 판을 여럿 띄우기 전에 두 프레임만 열어 본다.
+            opened = godot_job(f"{name}:{build}:열기", scene, env, tmp, 60, "--quit-after", "2")
+            if not opened[1]:
+                return [opened]
+            parts = [ex.submit(godot_job, f"{name}:{build}:{i}번 판", scene, {**many, "AUDIT_START": str(i)}, tmp, 280) for i in range(BOSS_STARTS)]
+            alone = ex.submit(godot_job, f"{name}:{build}:제자리", scene, {**env, "AUDIT_CASES": once}, tmp, 280)
+            broken = [r for r in [p.result() for p in parts] if not r[1]]
+            return [alone.result(), *broken, godot_job(f"{name}:{build}:회피", scene, many, tmp, 120)]
+
+        with ThreadPoolExecutor(max_workers=args.jobs) as ex, ThreadPoolExecutor(max_workers=7) as ex2:
             fs, gs = [], []
             for kind in ("map", "ui"):
                 base = Path(args.shots) / kind
@@ -102,11 +135,7 @@ def main() -> int:
             if want("rule"):
                 for r in RULES:
                     fs.append(ex.submit(godot_job, f"rule:{r}", "tools/rule_smoke.tscn", {"SMOKE_ONLY": r}, tmp, 120))
-            if args.bosses:
-                fs.append(ex.submit(godot_job, "sentinel_audit", "tools/sentinel_audit.tscn", {}, tmp, 280))
-                # 라이벌 감사는 빌드 두 벌이 서로 독립이라 나눠 돌린다.
-                for b in ("standard", "base"):
-                    fs.append(ex.submit(godot_job, f"rival_audit:{b}", "tools/rival_audit.tscn", {"AUDIT_BUILDS": b}, tmp, 280))
+            gs += [ex2.submit(boss, *b) for b in BOSSES if args.bosses or {"bosses", b[0]} & only]
             res = [f.result() for f in fs]
             for g in gs:
                 res += g.result()

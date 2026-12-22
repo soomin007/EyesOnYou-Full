@@ -70,7 +70,7 @@ func _physics_process(delta: float) -> void:
 				_state = S.JET
 				_t = 0.0
 				_hit_this_jet = false
-				SfxPlayer.play_at("hatch_open", global_position, -8.0)
+				SfxPlayer.play_at("hatch_open", global_position, -8.0, 1.0, "jet")   # 되풀이되는 물줄기. 눈에 보이므로 소리 자막은 두지 않는다
 		S.JET:
 			_check_hit()
 			if _t >= JET_DUR:

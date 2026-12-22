@@ -256,8 +256,8 @@ var _sd_band: ColorRect = null
 var _heat_glow: Node2D = null
 var _vent_label: Label = null
 
-const LABEL_PURGE: String = "과열, 김 배출"
-const LABEL_STALL: String = "과열, 제어 불능"
+const LABEL_PURGE: String = "김을 뿜는 중"
+const LABEL_STALL: String = "과열로 멈춤"
 
 # 과열 글로우 · 열 누적(_heat/heat_cap)에 비례하는 주황 발광. modulate 틴트는 피격
 # 플래시·페이즈 틴트가 덮어쓰므로(known_issues) 별도 자식 노드로 그린다.
@@ -652,7 +652,7 @@ func _enter_stall() -> void:
 	stall_t = STALL_DURATION
 	_clear_telegraphs(true)   # 폭탄 예고는 _bomb_tick 보류 분기가 밀린 쌍으로 돌린다(실속이 끝나면 즉시)
 	SfxPlayer.play_at("boss_hurt", global_position)
-	SfxPlayer.play_at("hatch_open", global_position, -4.0)
+	SfxPlayer.play_at("hatch_open", global_position, -4.0, 1.0, "boss_stall")
 	_set_heat(1.0)
 	if _vent_label != null:
 		_vent_label.text = LABEL_STALL
@@ -711,7 +711,7 @@ func _begin_purge() -> void:
 	velocity = Vector2.ZERO
 	_clear_telegraphs(true)
 	_set_heat(1.0)
-	SfxPlayer.play_at("hatch_open", global_position)
+	SfxPlayer.play_at("hatch_open", global_position, 0.0, 1.0, "boss_steam")
 	if _vent_label != null:
 		_vent_label.text = LABEL_PURGE
 		_vent_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.32))
@@ -984,7 +984,7 @@ func _start_pass(idx: int) -> void:
 	_trail_last_x = global_position.x
 	# 돌진 시작 시 경로선 페이드 · 인트로 "빨간 신호가 멎은 틈에 쏘십시오"와 정합.
 	_free_sweep_line(SWEEP_LINE_FADE)
-	SfxPlayer.play_at("boss_missile_launch", global_position, -2.0)
+	SfxPlayer.play_at("boss_missile_launch", global_position, -2.0, 1.0, "boss_dash")
 	emit_signal("sweep_pass_started", idx, _sweep_y)
 
 # 관통 돌진 · 수평 고속 통과 + 김 꼬리. 무대 경계 도달로 패스 종료.
@@ -1135,7 +1135,7 @@ func _lunge_marker_step(delta: float) -> void:
 		(_lunge_marker_node as _LungeMarker).k = clampf(1.0 - _sweep_t / LUNGE_MARKER, 0.0, 1.0)
 	if _sweep_t <= 0.0:
 		_sweep_state = 6
-		SfxPlayer.play_at("boss_missile_launch", global_position, -2.0)
+		SfxPlayer.play_at("boss_missile_launch", global_position, -2.0, 1.0, "boss_dash")
 
 func _lunge_dive_step(delta: float) -> void:
 	var target: Vector2 = Vector2(_lunge_target.x, _lunge_target.y - 42.0)
@@ -1152,7 +1152,7 @@ func _lunge_dive_step(delta: float) -> void:
 
 func _lunge_slam() -> void:
 	var slam_pos: Vector2 = Vector2(_lunge_target.x, _lunge_target.y)
-	SfxPlayer.play_at("bomb_explode", slam_pos, -3.0)
+	SfxPlayer.play_at("bomb_explode", slam_pos, -3.0, 1.0, "boss_slam")
 	var p: Node2D = _find_player()
 	if p != null and p.global_position.distance_to(slam_pos) <= LUNGE_SLAM_R and p.has_method("take_hit"):
 		p.call("take_hit", LUNGE_SLAM_DAMAGE, true)

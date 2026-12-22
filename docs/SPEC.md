@@ -1,754 +1,638 @@
-# EYES ON YOU · 구현 사양 v2 (현행화 반영)
+# Eyes on You 구현 사양
 
-> 본 문서는 초기 v2 구현 계획서를 베이스로 P0~P2-α 완료 시점의 실제 구현을 반영해 갱신한 사양이다.
-> 외부 API 없음. 모든 텍스트와 로직은 코드 안에 완결.
-> 진행·다음 작업은 [`design/backlog.md`](design/backlog.md), 게임 개요는 [`../README.md`](../README.md), 스토리 캐논은 [`STORY.md`](STORY.md), 성장 시스템 설계는 [`design/growth_system.md`](design/growth_system.md), 맵 명세는 [`design/world_layout.md`](design/world_layout.md), 톤 원칙은 [`design/show_dont_tell.md`](design/show_dont_tell.md) 참조.
+게임이 코드에서 어떻게 돌아가는지 적은 문서다. 어떤 규칙이 어느 파일에 있는지 찾을 때 여기서 시작한다.
+숫자는 되도록 적지 않고, 그 숫자가 든 파일과 상수의 이름을 적었다. 숫자는 자주 바뀌고 그때마다 문서가 틀리기 때문이다.
+문서와 코드가 다르게 말하면 코드가 맞다.
 
-> ⚠️ **레거시 구간 안내(2026-08-14 확인).** 이 문서의 서술 상당 부분은 **데모(3막 7~9스테이지 / 맵 12종 /
-> 적 3종 / 결말 4종)** 시점 사양이다. 현행 빌드는 **5막 15스테이지 · 맵 36종 · 적 6종(+엘리트) ·
-> 엔딩 9종**이며, 아래 §3·§4·§5·§7·§8·§9·§11에는 그 시점 기준이 그대로 남아 있다. 해당 절 머리에
-> 레거시 표시를 달아 두었으니 **수치는 코드를, 현행 구조는 [`design/backlog.md`](design/backlog.md)와
-> [`design/act_identity.md`](design/act_identity.md)를** 따른다. §10(영속화)은 코드 기준으로 갱신 완료.
+왜 그렇게 정했는지는 설계 문서에 있고, 어느 문서를 열지는 [`INDEX.md`](INDEX.md)가 알려 준다.
+이야기의 뒷부분과 결말이 그대로 나오므로, 먼저 해 볼 사람은 [`README.md`](../README.md)까지만 읽는 편이 좋다.
 
----
+## 1. 한눈에 보기
 
-## 1. 프로젝트 개요
+요원이 전술 AI VEIL 의 무전을 들으며 SILO-7 이라는 연구 시설에 들어가 드라이브 하나를 회수한다.
+옆으로 달리며 싸우는 액션에 갈림길 지도와 레벨업을 얹었다. 한 판은 다섯 막이고 막마다 세 스테이지다.
 
-**제목**: Eyes on You  
-**장르**: 횡스크롤 액션 어드벤처 + 로그라이트  
-**엔진**: Godot 4.6 (GDScript)  
-**배포**: Godot Web Export → GitHub Pages 자동 배포([`../DEPLOY.md`](../DEPLOY.md))  
-**외부 의존성**: 없음 (API 없음, 모든 텍스트 하드코딩)  
-**그래픽**: 100% 절차적 (미니멀 벡터 캐릭터·코드 드로잉 맵/배경, 비트맵 배경 에셋 없음)
-
----
-
-## 2. 세계관
-
-근미래. 플레이어는 민간 보안기업 소속 현장 요원.  
-**VEIL**은 임무 시작 전 배정된 상황실 파트너. 침착하고 유능해 보인다.  
-임무가 진행될수록 VEIL의 말과 행동에 작은 균열들이 생긴다.  
-게임이 끝나면 그 균열의 의미가 드러난다.
-
-플레이어는 VEIL에 대해 아무것도 묻지 않는다 · 게임이 그 질문을 대신한다.
-
----
-
-## 3. 핵심 게임 루프
-
-> ⚠️ 레거시(데모 5스테이지 · 결말 4종 기준). 현행 루프는 5막 15스테이지이며 최종 스테이지 앞에
-> 14장 보스 2막 구성(라이벌 3페이즈 → 코어 터널 → 처리 선택)과 처리별 탈출 4종이 붙는다.
-
-```
-[타이틀]
-      ↓
-[임무 브리핑] · VEIL의 첫 교신
-      ↓
-[루트 선택] · 2~3개 분기, 리스크/리턴 표시, VEIL 한 마디
-      ↓
-[횡스크롤 스테이지] · 전투 + 탐험
-      ↓
-[레벨업] · 스킬 3개 중 1개 선택, VEIL 조언
-      ↓
-[스테이지 클리어 or 사망]
-  클리어 → 다음 루트 선택
-  사망   → VEIL 데스 브리핑 → 재시작
-      ↓
-[최종 스테이지 클리어]
-      ↓
-[결말 · 선택 이력 기반 4종 분기]
-```
-
----
-
-## 4. 루트 선택 시스템
-
-### 화면 구성
-슬레이 더 스파이어(Slay the Spire)처럼 분기 노드를 위에서 아래로 내려가는 맵 형태로 표시.  
-각 노드는 루트 하나를 나타내며, 선택하면 해당 스테이지로 진입.
-
-### 루트 속성 (현행)
-```gdscript
-{
-  "id": "route_sewers",
-  "name": "하수도",
-  "risk": 2,                       # 1~3 (●로 표시)
-  "reward_type": "xp",             # 보상 종류: xp/record/recon/"" (2026-08-19 개편 · 클리어 XP는 risk가 담당)
-  "hidden": false,                 # true면 위험도/보상 ?로 표기
-  "tags": ["근접전", "어두운_환경", "함정", "전투"],
-  "veil_comment": "근접전 위주에 함정이 있어요. 발 밑 조심해요.",
-  "stage_color": Color(0.18, 0.22, 0.20),
-  "available_stages": [1, 2, 3],   # Dead Cells 스타일 stage 분배
-}
-```
-
-`map_scene`은 폐기 · 모든 stage가 `stage.tscn` 단일 씬에서 절차적으로 빌드된다 (§5 참조).
-
-### 루트 + Stage 분배
-전체 맵 목록·id·risk/reward·`min_stage`/`max_stage`는 `scripts/RouteData.gd::ALL_ROUTES`가 코드 단일 진실이고
-(2026-08-14 기준 **36종**, 데모 12맵 + 본편 확장 + 처리별 탈출 4종 + 회수/보스 맵),
-설계 문서로는 [`design/growth_system.md`](design/growth_system.md) §3 ·
-[`design/world_layout.md`](design/world_layout.md) §2를 본다(Dead Cells식, 스테이지마다 후보 추첨).
-아래는 그 risk/reward_type이 *게임플레이에 미치는 효과*(SPEC 고유)만 정리한다.
-
-### Risk/Reward 게임플레이 효과 (게임에 실제 반영)
-| Risk | 효과 |
+| 항목 | 내용 |
 |---|---|
-| 1 | 적 수 ×0.8 |
-| 2 | 적 수 ×1.1 |
-| 3 | 적 수 ×1.5 + **적 행동 강화** (정찰병 텔레그래프 ×0.6, 저격수 사격 간격 ×0.7, 드론 폭탄 쿨다운 ×0.7) |
+| 엔진 | Godot 4.6, GDScript. 웹과 데스크톱이 같은 렌더러(GL Compatibility)를 쓴다 |
+| 화면 | 1280x720 에 맞춰 짜고 창 크기에 따라 늘린다(`project.godot` 의 `window/stretch/mode`) |
+| 내보내는 곳 | 웹 브라우저와 Windows. 프리셋은 `export_presets.cfg` 에 있고, 순서는 [`DEPLOY.md`](../DEPLOY.md)에 적었다 |
+| 조작 | 키보드와 마우스, 게임 패드, 터치 |
+| 언어 | 한국어가 원문이다. 번역 파일이 있는 언어만 고를 수 있다(11.6) |
+| 그림 | 방과 인물과 장치는 코드가 메시로 그린다. 초상화, 글꼴, 시작 화면, 이펙트의 무늬만 파일이다 |
+| 소리 | 음악과 효과음은 파일이다(`assets/bgm/`, `assets/sfx/`) |
+| 저장 | 모두 사용자 기기의 `user://` 에 남는다. 게임이 도는 데 필요한 서버나 플러그인은 없다 |
 
-| Reward | 효과 |
+## 2. 한 판의 흐름
+
+### 2.1 장면의 순서
+
+| 언제 | 이어지는 장면 |
 |---|---|
-| 1 | 클리어 시 +1 XP |
-| 2 | 클리어 시 +2 XP |
-| 3 | 클리어 시 +3 XP |
+| 새 판을 시작할 때 | 제목 화면, 모드 고르기, 튜토리얼(건너뛸 수 있다), 첫 브리핑 |
+| 한 스테이지 | 브리핑, 갈림길 지도, 스테이지. 클리어하면 다음 스테이지의 브리핑으로 간다 |
+| 쓰러졌을 때 | 사망 화면, 그 막의 첫 브리핑. 보스전에서 쓰러졌으면 그 보스전으로 바로 돌아간다 |
+| 막 5의 끝 | 14-1 보스전, 14-2 코어로 가는 복도, 브리핑, 갈림길 지도, 탈출, 결말, 크레딧, 제목 화면 |
 
-루트 선택 화면에서 risk≥3 경고 + reward_type별 효과 설명 패널 표시.
+장면은 언제나 `SceneRouter.go()` 로 바꾼다. 멈춤과 느린 화면을 풀어 준 다음에 바꾸므로,
+앞 장면이 멈춘 채로 끝나도 다음 장면이 얼지 않는다.
 
-### 선택 추적 (GameState에 기록)
-- `current_route_id` · 현재 진행 중인 루트
-- `current_route_tags` / `current_route_risk` / `current_route_reward_type` · Stage가 빌드 시 참조
-- VEIL 조언을 따랐는지 (`followed_veil_last_choice`) → 어투 `trust_score`(클리어 시 +2) + 엔딩 수용률(`rec_count`/`followed_count`) 집계
-- 전투/근접전·도전 태그 선택 시 `aggression_score` 누적 (엔딩 도덕축)
+코드는 막과 스테이지와 방을 0부터 세고, 화면과 문서는 1부터 센다. 문서에 나오는 14-1 은 열네 번째 스테이지(코드로는 13)의
+보스전이고, 14-2 는 그 뒤에 이어지는 복도다. 막의 이름과 길이는 `GameState.ACTS` 에 있다.
+지도에는 막 3까지만 보이다가, 막 4에 들어서는 순간 남은 길이 드러난다(`displayed_total_stages()`).
 
----
+### 2.2 일반 모드와 스토리 모드
 
-## 5. 스테이지 (횡스크롤)
+모드는 제목 화면에서 고른다(`GameState.story_mode`). 스토리 모드는 이야기만 따라가고 싶은 사람을 위한 짧은 길이다.
+`STORY_TOTAL_STAGES` 만큼만 지나고, 나올 맵도 `RouteData.STORY_SCHEDULE` 에 정해져 있다.
+체력이 줄지 않으며, 알아채기 어려운 위협과 요원을 속이는 것을 뺐다. 드론, 정예, 매복, 위장한 적과 위장 가시,
+딴 데 보는 척하는 경비가 나오지 않고 라이벌의 거짓 추천과 체력 잠금도 없다.
+SENTINEL 과는 더 단순하게 싸우고, 쓰러뜨리면 그 자리에서 드라이브를 어떻게 할지 고른 뒤 바로 탈출한다.
 
-### 플레이어 (현행)
-- 이동: 좌우 이동, 점프 (베이스라인 이중 점프), 대시 (베이스라인)
-- 기본 공격: **원거리 사격** (Bullet · 기본 J; 마우스 좌클릭은 설정에서 바인드 가능, project.godot 기본 매핑엔 없음)
-- 액티브 스킬: 기본 Q (`explosive` 획득 시, 현행은 몸 폭발이 아니라 **포물선 수류탄 투척**, 홀드 차징으로
-  사거리 조절 + 궤도/착탄 미리보기); 마우스 우는 설정 바인드
-- 플랫폼 드롭다운: S / ↓ (one-way 플랫폼 위에서 아래로 통과)
-- HP: 기본 최대 **3** (하트로 표시), 피격 시 0.8초 무적. hp 스킬 T1/T2로 +1/+2 (최대 5)
-- 낙사 없음 · 좌우 wall로 막힘
+### 2.3 쓰러졌을 때
 
-베이스라인 스킬 (`STARTING_SKILLS`): `dash`, `double_jump`. 시작부터 보유.
+쓰러지면 그 막의 첫 스테이지로 돌아간다. 지나온 맵의 기록은 막을 시작할 때까지 잘라 내고, 신뢰와 점수와 회복 조각,
+라이벌에게 속은 횟수도 그때의 값으로 되돌린다(`ACT_CHECKPOINT_FIELDS`). 레벨과 스킬은 그대로 남는다.
+보스전(`route_lab`, `route_core_recovery`)에서 쓰러졌을 때만은 되돌아가지 않고, 이미 넘긴 단계부터 그 자리에서 다시 싸운다.
 
-### 적 (아래는 초기 3종의 상세, 현행은 8종과 엘리트)
+이 일은 모두 `GameState.register_death()` 가 맡고 그 자리에서 저장까지 마친다. 그래서 게임을 껐다 켜도 쓰러진 일을 무를 수 없다.
 
-> 현행 `Enemy.gd`의 `enum EnemyType`은 **PATROL / SNIPER / DRONE / BOMBER / SHIELD / JAMMER / CALLER / GRENADIER** 8종이고,
-> 여기에 막4부터 확률 승격되는 **엘리트**(같은 타입의 강화 개체)가 얹힌다. 자폭병·방패병·교란기·호출병·엘리트의
-> 요약은 [`../README.md`](../README.md) 적 표, 도감 문구는 `scripts/BestiaryData.gd`가 진실.
-> 아래 3종 상세는 초기 사양 그대로 보존한다(수치는 코드가 최종).
+### 2.4 방이 이어지는 스테이지
 
-#### 적 코드의 구조 (2026-12-22 분리)
-적 하나는 공통 몸체인 `scripts/Enemy.gd`와, 종류마다 하나씩 있는 `scripts/enemy/`의 행동 객체로 이루어진다.
-몸체는 체력과 피해와 사망, 낙하와 발판 끝 판정, 요원 찾기와 시야, 접촉 피해, 도감 첫 조우, 엘리트와 황금과 위장을 맡는다.
-행동 객체는 그 종류의 수치와 상태와 움직임을 맡고, 몸체가 매 물리 틱에 `behavior.tick(delta)`를 부른다.
-스테이지와 VEIL 표식 같은 바깥 코드는 종류와 상관없이 `Enemy`의 이름만 쓴다(`take_damage`, `veil_is_telegraphing`, `hunt`, `shelter_x` 등).
-조준 지점처럼 한 종류에만 있는 상태는 `enemy.behavior`에서 읽는다.
-새 행동 패턴을 넣는 순서는 `EnemyBehavior.gd` 머리말에 있고, 고친 뒤에는 `tools/enemy_scenarios.tscn`으로 전과 후를 비교한다.
+맵에 따라 한 스테이지가 방 두세 개로 이어진다. 맵 자료의 `segments` 에 방마다 배치가 있고, `GameState.current_segment` 가
+지금 있는 방을 가리킨다. 방을 넘어가도 체력은 그대로 이어지고, 보상과 저장은 스테이지 단위로 한 번만 일어난다.
+쓰러지거나 이어하기로 돌아오면 첫 방부터 다시 시작한다.
+
+## 3. 갈림길과 맵
+
+### 3.1 맵의 목록
+
+나올 수 있는 맵은 모두 `RouteData.ALL_ROUTES` 에 있다. 한 항목이 맵 하나이고, 자주 보는 열쇠는 이렇다.
+
+| 열쇠 | 뜻 |
+|---|---|
+| `id`, `name`, `description` | 코드가 쓰는 이름(`route_` 로 시작한다)과 지도에 뜨는 이름, 설명 |
+| `risk`, `reward_type` | 위험도와 덤으로 받는 보상(3.3) |
+| `min_stage`, `max_stage` | 나올 수 있는 구간. 띄엄띄엄 나오는 맵은 대신 `available_stages` 에 하나씩 적는다 |
+| `guaranteed_in_stages` | 여기 적힌 스테이지에서는 반드시 후보에 든다 |
+| `elev` | 옥상과 지하처럼 높이가 다른 맵이 바로 이어지지 않게 거르는 표시. 막 1의 맵에만 있다 |
+| `hidden`, `challenge`, `story_only` | 숨은 방, 도전 방, 스토리 모드에서만 나오는 맵 |
+| `disposal` | 드라이브를 어떻게 했는지가 이 값과 같을 때만 나온다. 탈출 맵 넷이 쓴다 |
+| `tags` | 맵의 성격. 레벨업 때 VEIL 의 조언이 읽는다 |
+| `veil_comment`, `entry_comment` | VEIL 이 지도에서 하는 말과 맵에 들어설 때 하는 말. 가까워진 뒤에 할 말은 이름 뒤에 `_warm` 을 붙여 따로 적고, 두 번째 판에서 할 말은 `entry_comment_replay` 에 적는다 |
+
+후보는 `get_route_pool_for_stage()` 가 고른다. 그 스테이지에 나올 수 있고 아직 지나지 않은 맵을 섞어 두세 장을 뽑는데,
+반드시 넣을 맵을 먼저 넣고 높이가 튀는 맵은 뺀다. 그러다 모자라면 뺐던 맵으로 채운다.
+
+### 3.2 추천
+
+후보 하나에는 VEIL 의 추천이 붙는다(`choose_veil_recommendation_with_reason()`). 첫 스테이지이거나 요즘 많이 맞았으면
+가장 덜 위험한 길을, 체력이 깎였으면 체력을 채워 주는 길을, 잘하고 있으면 가장 위험한 길을 권한다.
+그 밖에는 위험도가 중간인 길이다. 잘하고 있는지는 최근 스테이지에서 맞은 횟수로 본다(`StageMetrics.competence_tier()`).
+숨은 방과 도전 방은 권하지 않고, 후보가 하나뿐이면 추천을 붙이지 않는다.
+
+VEIL 의 추천은 언제나 이 규칙대로라서 일부러 틀리는 일이 없다. 거짓 추천은 막 4부터 끼어드는 라이벌이 한다.
+라이벌은 VEIL 이 권하지 않은 길 가운데 가장 위험한 곳을 권하고, 그 말을 따른 횟수는 따로 쌓인다(`RouteMap._setup_rival_lure()`).
+
+### 3.3 위험도와 보상
+
+클리어 경험치는 위험도와 같아서 위험한 길이 언제나 더 많이 준다. 가장 높은 위험도에서는 적을 쓰러뜨려 얻는 경험치가 늘고(`add_xp()`),
+적의 사격 간격이 짧아지고(`Enemy.pressure_interval_mul()`), 정예가 조금 더 자주 나온다(`StageWaves.ELITE_RISK3_BONUS`).
+적의 수와 자리는 웨이브로 몰려오는 방까지 모두 방마다 손으로 정해 두었다. 위험도가 적의 수를 늘리거나 줄이지는 않는다.
+
+| `reward_type` | 지도에 뜨는 말 | 클리어하면 |
+|---|---|---|
+| `xp` | 경험치 | 경험치를 더 받는다 |
+| `record` | 회복 | 체력 한 칸을 되찾는다. 가득 차 있으면 경험치로 받는다 |
+| `recon` | 정찰 | 다음 스테이지에서 레버와 숨은 칸과 보급품을 VEIL 이 짚어 준다 |
+
+보상은 `GameState.on_stage_clear()` 가 준다. 한 번도 맞지 않거나 경비를 모두 쓰러뜨리고 깨면 점수가 더 붙는다.
+이렇게 정한 까닭은 [`design/reward_redesign.md`](design/reward_redesign.md)에 있다.
+
+### 3.4 맵 자료
+
+방의 크기와 발판, 적, 장치의 자리는 `scripts/maps/Maps*.gd` 에 계열별로 나뉘어 있고, 게임은 `MapData.get_layout()` 하나로 읽는다.
+어느 맵이 어느 파일에 있는지는 `MapData._layout_raw()` 에서 찾는다.
+자료의 모양과 새 맵을 넣는 순서는 `MapData.gd` 머리말에, 적과 보상을 놓는 규칙은 [`design/encounters.md`](design/encounters.md) 2절에 있다.
+그 규칙은 `tools/PlacementRules.gd` 가 검사한다.
+
+| `world_type` | 어떤 방인가 | 보기 |
+|---|---|---|
+| `HORIZONTAL` | 오른쪽 끝의 출구까지 간다 | 대부분의 맵 |
+| `VERTICAL_UP` | 위로 오른다 | 외벽 옥상, 감시탑, 붕괴 회랑의 첫 방 |
+| `VERTICAL_DOWN` | 아래로 내려간다 | 옛 배수로의 둘째 방 |
+| `ARENA` | 한 화면 안팎의 방에 머물며 싸운다 | 데이터 센터, 반응로 제어실, 저지선, 보스전 두 곳 |
+
+끝나는 조건은 `goal_type` 이 정한다. `POSITION` 은 출구에 닿으면, `ENEMY_CLEAR` 는 적을 모두 쓰러뜨리면,
+`SEQUENCE` 는 ??? 방에서 단말기를 다 읽으면 끝난다.
+
+### 3.5 규칙이 다른 방
+
+??? 방(`route_hidden`)에는 적도 출구도 없다. 단말기 두 대를 차례로 읽고 나가는 방이고, 여기서 진실을 보면 결말이 하나로 모인다(10).
+보통 맵의 조립을 거치지 않고 `StageHiddenArchive.gd` 가 바닥부터 따로 세운다.
+
+블랙아웃 런(`route_blackout`)은 통신이 끊긴 도전 방이다. VEIL 의 표시가 없고, 맵 자료의 `challenge_time` 안에 지나가야 한다.
+맞으면 남은 시간이 줄고(`StageChallenge.CHALLENGE_HIT_PENALTY`), 시간이 다 되면 완수 보너스만 잃은 채 방을 끝까지 간다.
+
+격리 병동(`route_ward`)에는 잠긴 문이 있다. 멀리 있는 레버를 당기고 문 앞의 발판을 밟으면 ARCTURUS 문서를 읽을 수 있다(`StageSecrets.gd`).
+
+## 4. 요원
+
+움직임과 공격은 `scripts/Player.gd` 에 있고, 숫자는 그 파일 맨 위의 상수다.
+겉모습은 `scripts/gfx/actors/AgentRig.gd` 가 속도와 상태를 읽어 스스로 자세를 잡는다.
+
+### 4.1 조작
+
+기본 키는 `project.godot` 의 `[input]` 에 있다. 게임을 켤 때 `Main.gd` 가 마우스 왼쪽 단추를 사격에, 오른쪽 단추를 스킬에,
+P 를 일시정지에 더한다. 터치 기기에서는 화면을 만지는 것이 사격이 되지 않도록 마우스를 붙이지 않고, `TouchControls.gd` 의 단추를 쓴다.
+
+### 4.2 움직임
+
+이중 점프와 대시는 처음부터 할 수 있다(`GameState.STARTING_SKILLS`). 발판 끝을 막 벗어난 뒤의 점프(`COYOTE_TIME`)와
+땅에 닿기 직전의 점프(`JUMP_BUFFER_TIME`)도 받아 준다. 대시는 앞부분에만 무적이 있어서(`_try_dash()`) 때를 맞춰야 공격을 흘려보낸다.
+아래 키는 발판을 뚫고 내려가는 데 쓰고, 대피 칸 안에서는 몸을 숨기는 데 쓴다.
+
+### 4.3 공격
+
+총알은 바라보는 쪽으로 곧게 나간다. 쏘는 동안에는 걸음이 느려진다(`_FIRE_SLOW_MULT`).
+단추를 계속 누르고 있는 것보다 쏘기와 움직이기를 섞는 편이 나아지게 하려고 넣은 규칙이다.
+
+직접 쓰는 스킬은 폭발물 하나다. 스킬 단추를 누르고 있는 동안 던질 거리가 늘고, 떨어질 자리와 폭발 범위가 미리 보이고,
+놓으면 던진다(`GRENADE_*`, `EXPLOSION_*`). 한 번의 폭발이 맞히는 적의 수에는 상한이 있다(`MAX_EXPLOSION_HITS`).
+
+### 4.4 체력
+
+체력은 막의 첫 스테이지에 들어설 때 가득 차고, 막 안에서는 다음 스테이지로 그대로 이어진다(`Stage._ready()`).
+지금 채울 수 있는 체력의 끝은 `effective_max_hp()` 로 읽는다. 스킬로 늘린 칸에서 라이벌이 잠근 칸(9.1)을 뺀 값이다.
+
+막 안에서 체력을 되찾는 길은 회복 조각, 맵에 놓인 회복, 회복 보상이 붙은 길이다. 조각은 적을 가까이에서 쓰러뜨리거나(`HealShard.NEAR`)
+대시의 무적으로 적의 공격을 받아 냈을 때(`_near_dodge()`) 하나씩 생기고, `HEAL_SHARDS_PER_HP` 개가 모이면 체력 한 칸이 된다.
+멀리서 쏘면 안전하지만 조각이 없고, 붙어 싸우면 위험하지만 체력을 되찾는다. 체력과 회복을 이렇게 정한 까닭은
+[`design/hp_survival_economy.md`](design/hp_survival_economy.md)와 [`design/fun_pass.md`](design/fun_pass.md) 3.4절에 있다.
+
+## 5. 적
+
+### 5.1 종류
+
+여덟 종류가 있고, 막 4부터는 어느 종류에나 정예가 섞인다. 화면에 나오는 이름과 도감의 글은 `BestiaryData.gd` 가 정한다.
+체력과 거리와 시간은 각 행동 파일(`scripts/enemy/*Behavior.gd`) 맨 위에 있다.
+
+| 적 | 하는 일 | 맞서는 법 |
+|---|---|---|
+| 정찰병 `patrol` | 요원을 알아채면 거리를 지키며 수평으로 쏜다. 요원이 가까이 붙거나 몇 발을 쏘고도 끝나지 않으면 붉게 깜빡인 뒤 들이받는다. 층이 다르면 발판을 오르내린다 | 등 뒤로 다가가 먼저 쏜다. 들이받을 때 뛰어넘고, 지쳐 서 있는 틈에 쏜다 |
+| 저격수 `sniper` | 자리를 지키다가 사거리에 든 요원을 붉은 선으로 겨눈다. 선이 하얗게 굳으면 그 자리로 쏜다. 요원이 안 보이면 발판 끝으로 걸어 나온다 | 선이 굳은 뒤에 비킨다. 벽이나 엄폐물 뒤에 서면 겨누지 못한다 |
+| 드론 `drone` | 요원의 머리 위로 파고들어 폭탄을 떨어뜨린다. 달리고 있으면 가는 쪽 앞에 던진다 | 멈추거나 되돌아서거나 대시한다. 옆으로 비켜서 두 번 뛰면 총구 높이가 맞는다 |
+| 자폭병 `bomber` | 알아채면 뛰어오고 가까워질수록 빨라진다. 곁에 오면 깜빡이다가 크게 터진다 | 다가오기 전에 쏜다. 깜빡이기 시작하면 떨어진다 |
+| 방패병 `shield` | 정면에서 오는 총알을 막으며 다가와 방패로 밀친다. 한 번 돌아선 뒤에는 한동안 다시 돌지 못한다 | 밀치기를 피하고 앞이 빈 틈에 쏜다. 뒤로 넘어가거나 폭발물을 써도 된다 |
+| 유탄병 `grenadier` | 멀리서 유탄을 높이 던진다. 엄폐물을 넘어오며, 떨어질 자리가 바닥에 먼저 뜬다. 막 2부터 나온다 | 표시에서 비키면서 붙는다. 가까우면 던지지 못하고 물러난다 |
+| 호출병 `caller` | 싸우지 않고 물러나다가 안테나를 세워 증원을 부른다 | 먼저 쓰러뜨린다. 안테나를 세운 동안 쓰러뜨리면 그 호출은 없던 일이 된다 |
+| 방해 장치 `jammer` | 움직이지 않고 둘레에 있는 적의 VEIL 표시를 끈다 | 표시에 기대지 말고 눈으로 찾아 부순다 |
+
+설계 문서와 코드 주석은 같은 적을 다른 이름으로 부르기도 한다. 순찰병은 정찰병을, 폭탄병은 자폭병을, 교란기와 재머는 방해 장치를,
+엘리트는 정예를, 황금 개체는 황금색 경비를 가리킨다.
+
+정예(`elite`)는 라이벌이 보내는 강한 개체다. 보랏빛 계급장을 달고, 체력이 늘고, 종류마다 다른 방법으로 거세진다.
+정찰병은 두 발을 잇달아 쏘고, 드론은 폭탄을 두 개 떨어뜨리고, 유탄병은 유탄 두 개를 함께 던지고, 방패병은 폭발도 막는다.
+달라지는 값은 각 행동 파일의 `ELITE_*` 와 `elite_hp` 에, 나올 확률과 한 맵의 상한은 `StageWaves.gd` 의 `ELITE_*` 에 있다.
+맵 자료에 `elite_chance` 를 적으면 그 맵만 다르게 할 수 있다.
+
+둥지 저격수는 외벽 옥상과 감시탑에서 길옆에 홀로 앉아 있는 저격수다(맵 자료의 `nest_snipers`).
+오르는 길을 막지 않도록 겨누는 시간과 쏘는 간격을 길게 잡았다(`SniperBehavior.gd` 의 `NEST_*`).
+황금색 경비는 아주 드물게 나오는 덤이고, 쓰러뜨리면 경험치를 많이 준다(`StageWaves.SHINY_CHANCE`, `StageRewards.SHINY_ORB_VALUE`).
+
+### 5.2 코드의 구조
+
+적 하나는 공통 몸체인 `scripts/Enemy.gd` 와, 종류마다 하나씩 있는 `scripts/enemy/` 의 행동 객체로 이루어진다.
+몸체는 체력과 피해와 사망, 낙하와 발판 끝 판정, 요원 찾기, 접촉 피해, 도감에 처음 오르는 순간, 정예와 황금과 위장을 맡는다.
+행동 객체는 그 종류의 숫자와 상태와 움직임을 맡고, 몸체가 물리 틱마다 `behavior.tick(delta)` 를 부른다.
+
+스테이지와 VEIL 표시 같은 바깥 코드는 종류를 가리지 않고 `Enemy` 의 이름만 쓴다(`take_damage`, `veil_is_telegraphing`, `hunt` 등).
+조준 지점처럼 한 종류에만 있는 상태는 `enemy.behavior` 에서 읽는다.
+새 행동을 넣는 순서는 `EnemyBehavior.gd` 머리말에 있고, 고친 뒤에는 `tools/enemy_scenarios.tscn` 으로 전과 후를 비교한다.
+종류를 새로 만들 때는 `StageWaves.KIND_IDS` 와 `Enemy._make_behavior()` 에도 한 줄씩 더한다.
 
 | `scripts/enemy/` 파일 | 맡는 것 |
 |---|---|
 | `EnemyBehavior.gd` | 행동 객체의 바탕. 종류별 기본값과 덮어쓸 수 있는 함수 |
 | `EnemySenses.gd` | 적의 눈과 귀. 요원을 언제 알아채고 언제 놓치는지 정한다 |
 | `EnemyTurns.gd` | 공격 차례. 동시에 겨누고 달려드는 적의 수를 막마다 제한한다 |
-| `EnemyFooting.gd` | 교전 중에 발판을 뛰어오르거나 뚫고 내려가는 발 |
-| `PatrolBehavior.gd` | 순찰, 거리 지키며 사격, 들이받기, 딴 데 보는 척하기, 방패병 호위, 농성 사냥, 열차 대피 |
-| `SniperBehavior.gd` | 조준과 고정과 발사, 사선을 여는 자리 이동, 둥지 저격수 |
-| `DroneBehavior.gd` | 옆자리 대기와 파고들기, 폭탄 투하, 호버 소리 |
-| `BomberBehavior.gd` | 순찰, 달려들기, 자폭 |
-| `ShieldBehavior.gd` | 정면 맞추기, 사격 막기, 밀치기와 그 뒤의 빈틈, 정면 접촉, 엘리트의 폭발 면역 |
-| `GrenadierBehavior.gd` | 거리 지키며 유탄 던지기, 붙으면 물러나기 |
-| `JammerBehavior.gd` | 재밍 장 설치. 움직이지 않는다 |
-| `CallerBehavior.gd` | 물러나기, 증원 호출 |
-| `JammerField.gd`, `CallerBeacon.gd`, `SniperAimLine.gd`, `SniperRangeRing.gd` | 한 종류에만 쓰는 표시 그림 |
-| `NoticeMark.gd` | 요원을 알아챈 적의 머리 위에 0.35초 뜨는 느낌표 |
+| `EnemyFooting.gd` | 싸우는 중에 발판을 뛰어오르거나 뚫고 내려가는 발 |
+| `PatrolBehavior.gd` | 순찰, 거리를 지키며 쏘기, 들이받기, 딴 데 보는 척하기, 방패병 따라다니기, 웨이브 방에서 요원 찾아가기, 열차 피하기 |
+| `SniperBehavior.gd` | 겨누기와 굳히기와 쏘기, 요원이 보이는 자리로 옮기기, 둥지 저격수 |
+| `DroneBehavior.gd` | 옆에서 기다리기, 파고들기, 폭탄 떨어뜨리기, 떠 있는 소리 |
+| `BomberBehavior.gd` | 순찰, 달려들기, 터지기 |
+| `ShieldBehavior.gd` | 정면 맞추기, 총알 막기, 밀치기와 그 뒤의 빈틈, 정예의 폭발 막기 |
+| `GrenadierBehavior.gd` | 거리를 지키며 유탄 던지기, 요원이 붙으면 물러나기 |
+| `CallerBehavior.gd` | 물러나기, 증원 부르기 |
+| `JammerBehavior.gd` | 표시를 끄는 장 세우기 |
 | `EnemyGrenade.gd`, `LandingMark.gd` | 유탄병이 던진 유탄과, 떨어질 자리를 알리는 바닥 표시 |
+| `NoticeMark.gd` | 요원을 알아챈 적의 머리 위에 잠깐 뜨는 느낌표 |
+| `SniperAimLine.gd`, `SniperRangeRing.gd`, `CallerBeacon.gd`, `JammerField.gd` | 한 종류에만 쓰는 표시 그림 |
 | `EnemyEliteCrest.gd`, `EnemyEliteTrim.gd`, `EnemyShinyAura.gd`, `EnemyShinyGlint.gd`, `EnemyGlitchTell.gd` | 어느 종류에나 얹히는 표시 그림 |
 
-> 요원을 알아채는 규칙과 종류별 교전 행동은 2026-12-23에 새로 짰다. 뜻과 숫자는 [`design/fun_pass.md`](design/fun_pass.md) 3절이 맡는다.
+### 5.3 함께 지키는 규칙
 
-#### 정찰병 (Patrol)
-좌우 순찰 (range 140px) + 중거리 사격 + 근접 시 텔레그래프 후 돌진:
-- ROAMING → (거리에 따라) FIRING 또는 TELEGRAPH → CHARGING → RECOVERING
-- 트리거: 플레이어가 dx≤260, dy≤70 안에 들어왔을 때
-- 거리 분기: dist≤120px면 돌진(TELEGRAPH), 120<dist≤260px면 사격(FIRING)
-- FIRING: 노란 점멸 조준 0.3초 → `EnemyBullet` 발사(360px/s) → 1.5초 쿨다운 → 거리 재평가
-- TELEGRAPH (붉은 깜빡 0.45초) → CHARGING (0.6초, 280px/s) → RECOVERING (1초)
-- 돌진 후 origin_x를 새 위치로 갱신 (이동 거리 누적)
-- Risk 3 보정: 텔레그래프 ×0.6, 사격 간격 ×0.7
+정찰병과 자폭병, 방패병, 유탄병은 눈과 귀로 요원을 알아챈다. 모르는 동안에는 자리를 돌고, 알아채면 느낌표가 뜬 뒤에 싸우고,
+오래 놓치면 제자리로 돌아간다. 나머지 네 종류는 언제나 요원을 알고 있다.
 
-#### 저격수 (Sniper)
-정지, 사거리 520px, 사격 간격 2.6초, 조준 노출 0.7초:
-- 조준 중 매 frame raycast(layer 1)로 시야 검사
-- 시야 끊기면 조준선 사라지고 fire_timer 리셋 → 발사 취소
+동시에 겨누는 적과 동시에 달려드는 적의 수는 막마다 정해져 있다. 차례를 받지 못한 적은 자리를 옮기며 기다린다.
+그래서 적이 많은 방에서도 피할 틈이 남고, 다음에 누가 움직일지 읽을 수 있다.
 
-#### 공습 드론 (Strike Drone)
-플레이어 머리 위(180px) 호버 추적 + 호버 조건 충족 시 폭탄 투하:
-- 호버 조건: dx≤90, dy 80~240 (드론이 위에 있을 때)
-- 폭탄: 중력 + 1.6초 fuse + 반경 70px 광역 폭발, 데미지 1
-- 폭탄 쿨다운 2.5초
+막 4와 막 5, 그리고 가장 위험한 길에서는 적의 사격 간격이 짧아진다(`Enemy.pressure_interval_mul()`).
+줄어드는 것은 쉬는 시간뿐이고, 공격을 예고하는 시간은 그대로다. 막 4와 막 5의 적은 체력도 더 많다(`hp_bonus_act4`, `hp_bonus_act5`).
 
-#### 도감 (Bestiary) 시스템
-- 적 첫 조우 시 자동으로 도감 카드(이름/blurb/tactic) 표시
-- 트리거: 플레이어와 dx≤480, dy≤280 + stage 노드 존재
-- `BestiaryOverlay`가 paused 처리 + 카드 띄움
-- `GameState.seen_enemies`에 영속화 (settings.cfg `flags/seen_enemies`)
-- 한 번 본 적은 다음 런에서도 안 뜸
+알아채기와 교전 규칙의 뜻과 숫자는 [`design/fun_pass.md`](design/fun_pass.md) 3절이 맡는다.
 
-### 함정 · 가시
-- "함정" 태그가 있는 루트(하수도, 지하철)에 자동 배치
-- 폭 90px (1대시 = 약 130px 이내), 2~3개를 stage 구간에 분산
-- 데미지 1 (Player의 invuln이 0.8초라 자연스러운 cooldown)
+### 5.4 도감과 보상
 
-### 경험치 & 레벨업
-- 적 처치 시 경험치 오브 드롭 (1 XP)
-- 오브 자동 흡수 (플레이어 근처 220px)
-- 8 XP(`XP_PER_LEVEL`)마다 레벨업 → `LevelUpOverlay`에서 스킬 3중 1 선택
-- **클리어 시 보너스 XP**: risk 값만큼 + reward_type "xp"면 +2. "record"=기록 1칸 회복(가득 시 +2 XP) · "recon"=다음 구간 VEIL 마킹 강화(반경 2.5배+재밍 관통). 레벨업 시 LevelUpOverlay (StageClear._on_clear_levelup_picked)
+처음 만난 적은 도감 카드가 소개한다. 카드는 적이 화면에 보일 만큼 가까워졌을 때 뜨고(`Enemy.ENCOUNTER_X_LIMIT`, `ENCOUNTER_Y_LIMIT`),
+다른 적으로 위장하고 있는 동안에는 뜨지 않는다. 한 번 본 적은 설정 파일에 남아 다음 판에서도 다시 뜨지 않는다(`seen_enemies`).
+드론과 유탄병, 정예, 황금색 경비를 처음 만났을 때와 회복 조각을 처음 얻었을 때는 VEIL 도 말로 알려 준다. 이 말은 판마다 한 번씩 나온다.
 
-### VEIL 시야 마킹 (시야=신뢰 파일럿, `scripts/VeilSight.gd` + `StageVeilBeats._setup_veil_sight`)
-"VEIL이 요원 대신 본다"를 *플레이로 실연*하는 HUD 시스템. 레이더가 아니라 "누군가 너를 위해 짚어준다"로 읽히게 하는 게 핵심.
+적을 쓰러뜨리면 점수와 경험치 구슬이 나온다(`StageWaves._on_enemy_killed()`). 떨어지는 잔해나 열차에 맞아 쓰러진 적,
+호출병과 탐조등이 부른 적은 아무것도 주지 않는다. 장치나 증원을 이용해 경험치를 끝없이 모으지 못하게 하려는 것이다.
 
-- **마커 2종** (`DETECT_RADIUS` 1400px 안의 살아있는 적, group "enemy"):
-  - 화면 안 → 은은한 **시안 다이아몬드 reticle** (요원도 봄, 평시 alpha 낮음)
-  - 화면 밖 → 또렷한 **가장자리 화살표** (VEIL만 봄 ← 핵심 가치)
-  - 공격 임박(적 `veil_is_telegraphing()` true = 조준/돌진/폭탄) → **경고 주황으로 펄스**
-- **등장 페이드인**: 마커가 처음 잡힐 때 살짝 크게 시작해 수축하며 페이드인(`FADE_IN` 0.35s) → "방금 짚어진" 인상.
-- **VEIL이 말로 방향을 짚음**: 화면 밖에 새로 나타난 위협을 8방위 한국어로 호명(`_scan_for_call` → `veil_calls_threat` 시그널 → `StageVeilBeats._on_veil_calls_threat` → 자막 2.4s). 쿨다운 `CALL_COOLDOWN` 18s + 진입 보호 `MIN_CALL_TIME` 7s로 절제. 첫 호출은 메타 소개("화면 끝에 표시해 둘게요") 1회.
-- **ACT3 시야 역전** (`begin_degradation`): `StageVeilBeats._fire_act3_vision`(ACT3 자막 트리거)에 동기화 · 자막이 뜨는 바로 그 순간 마커가 무너진다. 전환 직후 일제 글리치(`GLITCH_DUR` 1.2s 흔들림+흐려짐), 이후 마커가 주기적으로 꺼지고(암점) 위협의 `BLIND_PCT` 35%는 VEIL이 영영 못 봄 → 요원이 직접 봐야 함. 같은 맵 안에서 안정→붕괴 대비를 만들어 역전을 체감시킴.
-- **CanvasLayer 18** (자막 20 아래, 게임 위). `route_blackout`(교신 차단 도전)은 컨셉상 VEIL이 못 도우므로 마커 없음.
+## 6. 맵의 장치
 
-### 맵 구성 (절차적 빌드)
-모든 스테이지가 `scenes/stage.tscn` 단일 씬을 사용. `Stage.gd._ready()`에서 `current_route_id` / `current_route_tags`를 보고 빌드.
-무엇을 어느 파일이 만드는지는 §9 "스테이지 코드 구조"에 있다.
+장치는 맵 자료의 열쇠 하나로 켠다. 열쇠가 있는 방에만 장치가 선다. 장치를 세우는 일은 `StageGimmicks.gd` 와 `StageTerrain.gd` 가 나눠 맡고,
+예고와 피해와 주기의 숫자는 각 장치 스크립트에 있다. 새 장치를 넣을 때는 장치 스크립트, 맵 자료의 열쇠,
+`StageGimmicks.gd` 의 `_build_` 함수, `Stage._build_world()` 의 한 줄을 함께 더한다.
+방마다 왜 그 장치를 골랐는지는 [`design/map_identity_rework.md`](design/map_identity_rework.md)에 있다.
 
-> ⚠️ 아래 layout·환경 효과 목록은 **데모 6맵 시점**의 예시다. 현행은 맵 좌표·기믹이 계열별 파일
-> `scripts/maps/Maps*.gd`에 데이터로 들어 있고(읽는 창구는 `scripts/MapData.gd`의 `get_layout`, 새 맵을 넣는 순서도
-> 그 파일 머리말에 있다), 맵마다 시그니처 배경(`scripts/stage/backdrop/`의 `_ambience_*`)이 따로 있다.
-> 기믹 프리미티브(이동 발판·부서지는 엄폐·추격 벽·아레나 코어·스윕 빔·위장 함정 등)는
-> [`design/world_layout.md`](design/world_layout.md)와 [`design/backlog.md`](design/backlog.md)를 본다.
+맞으면 다치거나 쫓기는 것들이다.
 
-- **플랫폼 layout**: 루트별 다른 모양 (`_platform_layout_for_route`)
-  - 뒷골목: 좁고 단차 큼 (140w)
-  - 옥상: 솟구치는 높이차 (180w)
-  - 하수도: 좁고 평탄 (160w)
-  - 지하철: 평탄+낙차 (220w)
-  - 연구실: 격자 정렬 (240w 일정 높이)
-  - ???: RNG 시드로 무작위 형태
-- **환경 효과** (`_build_route_ambience`, 콜리전 없는 시각만):
-  - 뒷골목 → 가로등 빛기둥
-  - 옥상 → 별 점들
-  - 하수도 → 어두운 비네트 + 바닥 안개
-  - 지하철 → 깜빡이는 형광등
-  - 연구실 → 격자 수직선
-  - ??? → 글리치 사각형
-- **함정 가시**: 함정 태그면 자동 배치
-- **적 스폰**: tags + stage 진행도 + risk 배율 조합
+| 장치 | 열쇠와 스크립트 | 하는 일 | 나오는 맵 |
+|---|---|---|---|
+| 발사 포탑 | `traps`, `BulletTrap.gd` | 벽에 붙어 정해진 쪽으로 쏜다. 부술 수 없다. 박자대로 쏘는 것과 감지선에 이어진 것이 있다 | 감시탑, 철거 구역, 폐쇄 지하철, 격리 병동, 실험 구역, 보안 검문소, 함정 통로, 데이터 센터, 차량 엄폐 통로, 저지선 |
+| 감지선 | `tripwires`, `LaserTripwire.gd` | 지나가면 같은 `trigger_id` 를 가진 포탑이 한꺼번에 쏜다. 밟은 곳이 아니라 다른 곳에서 불을 뿜는다 | 폐쇄 지하철, 보안 검문소, 함정 통로 |
+| 가시 | `spikes`, `StageTerrain.gd` | 닿으면 다친다. 데이터 센터의 가시는 레버로 끌 수 있다 | 옛 배수로, 블랙아웃 런, 화물 리프트, 데이터 센터 |
+| 낙하 잔해 | `debris_zones`, `FallingDebris.gd` | 그림자가 뜬 자리에 콘크리트가 떨어진다. 적도 맞는다 | 철거 구역 |
+| 증기 | `steam_vents`, `SteamVent.gd` | 바닥에서 증기가 솟는다. 이웃한 것끼리 엇갈려 터진다 | 냉각 시설 |
+| 낙수 | `drips`, `CondensateDrip.gd` | 천장에 맺힌 뜨거운 물이 떨어진다 | 응축기 구역 |
+| 방류구 | `discharge_jets`, `DischargeJet.gd` | 바닥의 배관이 옆으로 물줄기를 뿜는다. 발판 위로 피한다 | 배수 펌프장 |
+| 통전 바닥 | `arc_zones`, `ElectricArc.gd` | 두 기둥 사이의 바닥에 전기가 흐른다. 발판 위로 피한다 | 변전소 |
+| 수위 | `water_level`, `WaterLevel.gd` | 물이 차올랐다가 빠진다. 완전히 잠기면 다친다 | 옛 배수로 |
+| 열차 | `train_hazard`, `TrainHazard.gd` | 신호등이 바뀐 뒤 선로를 지나간다. 대피 칸에 숨거나 높은 곳으로 피한다 | 폐쇄 지하철의 둘째 방 |
+| 훑는 빔 | `sweep_beam`, `SweepBeam.gd` | 세로 빔이 통로를 훑는다. 빔이 올 때는 대피 칸에 숨고, 지나가면 달린다 | 감시 회랑, 정비 갱도 |
+| 추격 붕괴 | `chase_hazard`, `ChaseHazard.gd` | 뒤나 아래에서 붕괴가 따라온다. 멈추면 삼켜진다 | 붕괴 갱도, 붕괴 회랑의 첫 방 |
+| 탐조등 | `searchlights`, `Searchlight.gd` | 빛은 아프지 않지만, 오래 잡혀 있으면 경비가 더 온다 | 감시탑, 외곽 순찰로 |
 
-각 스테이지 길이: `STAGE_LENGTH` 기본 4400px (화면 3~4개 분량). 맵 데이터에 월드 크기가 있으면
-그 값으로 덮어쓴다(`STAGE_LENGTH = _world_size.x`): ARENA·보스 맵은 더 짧은 고정 폭을 쓴다.
+움직임을 바꾸거나 길을 막는 것들이다.
 
----
+| 장치 | 열쇠와 스크립트 | 하는 일 | 나오는 맵 |
+|---|---|---|---|
+| 돌풍 | `wind`, `WindGust.gd` | 공중에 뜬 요원을 옆으로 민다 | 외벽 옥상 |
+| 컨베이어 | `conveyors`, `ConveyorBelt.gd` | 딛고 선 바닥이 한쪽으로 흐른다 | 물류 창고 |
+| 움직이는 발판 | `moving_platforms`, `MovingPlatform.gd` | 두 자리를 오가며 요원을 태워 나른다 | 화물 리프트 |
+| 셔터 | `shutters`, `CycleShutter.gd` | 통로를 박자에 맞춰 여닫는다. 내려오는 셔터 아래에 사람이 있으면 멈춘다 | 지하 주차장 |
+| 중간 관문 | `mid_gate`, `StageMidGate.gd` | 뛰어넘을 수 없는 문이다. 방에 따라 레버를 당기거나, 구역의 경비를 모두 쓰러뜨리거나, 훑는 빔이 지나가는 틈을 타야 열린다 | 보안 검문소, 감시 회랑, 배수 펌프장. 그리고 변전소, 통신 중계소, 통제실 복도, 함정 통로, 물류 창고, 냉각 시설, 응축기 구역의 마지막 방 |
+| 잔해 턱 | `hurdles`, `StageTerrain.gd` | 달리면서 뛰어넘는다 | 붕괴 갱도, 붕괴 회랑 |
+| 부서지는 엄폐물 | `destructible_covers`, `DestructibleCover.gd` | 적의 총알에도 요원의 총알에도 깎이다가 무너진다. 오래 숨어 있을수록 숨을 곳이 줄어든다 | 차량 엄폐 통로, 저지선 |
+| 대피 칸 | `cover_niches`, `StageTerrain.gd` | 안에서 아래 키를 누르고 있으면 몸을 숨긴다(`Player.hiding`) | 폐쇄 지하철의 둘째 방, 감시 회랑, 정비 갱도 |
 
-## 6. 스킬 시스템
+싸움의 모양을 바꾸는 것들이다.
 
-레벨업마다 아래 풀에서 3개 무작위 제시, 1개 선택.
+| 장치 | 열쇠와 스크립트 | 하는 일 | 나오는 맵 |
+|---|---|---|---|
+| 웨이브 | `waves`, `StageWaves.gd` | 한 무리를 쓰러뜨리면 다음 무리가 온다. `waves_hunt` 가 붙은 방의 적은 요원을 찾아다닌다 | 데이터 센터, 반응로 제어실, 저지선 |
+| 매복 | `ambushes`, `StageWaves.gd` | 정해 둔 선을 넘으면 예고가 뜬 자리에서 적이 나온다. 놓는 규칙은 [`design/encounters.md`](design/encounters.md) 2절에 있다 | 감시탑, 지하 주차장, 철거 구역, 변전소, 냉각 시설, 서버 복도, 통제실 복도, 통신 중계소, 감시 회랑, 봉쇄 게이트, 정비 갱도 |
+| 방어 코어 | `defense_core`, `DefenseCore.gd` | 둘레에 들어온 적이 코어를 친다. 코어가 다 깎이면 요원이 쓰러진 것과 같다 | 반응로 제어실 |
+| 전파 간섭 | `interference`, `Interference.gd` | VEIL 의 표시가 때때로 흐려진다. 레버를 당기면 그친다 | 통신 중계소 |
 
-베이스라인: `dash`, `double_jump`는 게임 시작 시 보유 (`GameState.STARTING_SKILLS`). 따라서 이 두 스킬은 레벨업 풀에 안 뜸.
+라이벌이 화면을 속이는 것들이다. 언제나 단서를 남기고, 한 맵에 몇 개만 둔다.
 
-### 스킬 목록 (10종)
-| ID | 이름 | 효과 | 태그 |
-|----|------|------|------|
-| dash | 대시 | 짧은 무적 이동 (베이스라인) | 이동 |
-| double_jump | 이중점프 | 공중에서 한 번 더 점프 (베이스라인) | 이동 |
-| glide | 공중 글라이드 | T1 활강(천천히 낙하) / T2 삼단점프(공중 점프+1) / T3 관통·추적 사격 (§6.2) | 이동 |
-| roll | 구르기 | 구르기로 피격 회피 | 이동 |
-| ranged | 원거리 강화 | 사격 속도/속도/사거리 ↑ | 전투 |
-| melee_boost | 근접 강화 | 근접 데미지 +50% | 전투 |
-| multishot | 다중사격 | 한 번에 3발 부채꼴 | 전투 |
-| piercing | 관통 | 총알이 적을 관통 | 전투 |
-| explosive | 폭발물 | 쿨다운 있는 광역 공격 (액티브) | 전투 |
-| regen | 회복 | 스테이지 클리어 시 HP +1, max_hp +1 | 생존 |
-| shield | 방어막 | 치명타 1회 무효화 | 생존 |
+| 장치 | 열쇠와 스크립트 | 하는 일 | 나오는 맵 |
+|---|---|---|---|
+| 위장 가시 | `deceit_spikes`, `DisguisedSpike.gd` | 바닥처럼 보이는 진짜 가시다. 붉은 지직거림이 늘 켜져 있고, 가까이 가거나 밟으면 드러난다 | 서버 복도의 둘째 방, 무인 회랑 |
+| 위장한 적 | `deceits`, `Enemy.gd` | 다른 적의 모습으로 서 있다가 공격하려는 순간 드러난다 | 통제실 복도 |
+| 못 본 척하는 경비 | `feigns`, `PatrolBehavior.gd` | 딴 데를 보고 있다가 요원이 가까이 오면 홱 돌아선다 | 통제실 복도 |
+| 배웅하는 병사 | `fake_watchers`, `DrawnWatcher.gd` | 길가에 서서 겨누기만 하는 그림이다. 맞지도 맞히지도 못한다 | 무인 회랑 |
 
-> 실제 스킬 정의는 `scripts/SkillTreeData.gd`의 티어 트리(`LINES`: fire_boost / multishot / explosive / glide / dash_boost / hp / shield / barrier, 각 3티어)에 있다. 위 표는 효과의 개념 요약.
+레버(`LeverInteractable.gd`)는 가까이에서 사격 단추를 누르면 당겨지고, 압력판(`PressurePlate.gd`)은 올라서면 눌린다.
+둘은 관문과 잠긴 문과 도전 방의 시작에 쓰인다. 외곽 진입로와 외벽 옥상, 그리고 냉각 시설과 서버 복도의 둘째 방에는
+찾아야 보이는 레버가 있어서, 당기면 덤으로 경험치나 기록을 준다(`StageSecrets.gd`). 퍼즐의 규칙은 [`design/puzzle_ideas.md`](design/puzzle_ideas.md)에 있다.
+격리 병동과 냉각 시설에는 삼단 점프를 배운 사람만 닿는 높은 자리에 큰 경험치를 두었다(맵 자료의 `gate_orbs`).
 
-### 6.1 스킬-적 상성 시스템 (신규)
-맵 적 구성을 분석해 그 적의 **약점 스킬**을 레벨업에서 콕 집어 가르친다. "이 적엔 이 스킬"을 학습시키는 채널.
+## 7. 스킬과 성장
 
-- **상성 테이블** · 단일 진실은 [`design/growth_system.md`](design/growth_system.md) §4.1 (`SkillTreeData.MATCHUP`).
-  요약: shield→explosive / sniper→barrier / drone→glide / bomber→fire_boost. (아래는 이를 쓰는 *구현 로직*.)
+### 7.1 스킬
 
-- **맵 적 구성 분석** (`matchup_skill_for_route`): `MapData.get_layout`의 `enemies`(고정 배치) + `waves`(ARENA) 적 수를 합산. 등장하는 적 중 플레이어가 카운터를 아직 안 가진 최우선 약점 스킬 id를 반환.
-- **레벨업 추천 ★** (`VeilDialogue.get_levelup_advice` → `LevelUpOverlay`): 상성 스킬을 1순위로, **skill_id 단위로 콕 집어** ★ 표시 + 전용 멘트(`_matchup_line`, 예 "방패병이 정면을 막아요. 폭발물이면 방패째 뚫어요."). 상성이 없으면 기존 route_tags 기반 family 추천으로 폴백.
-- **출현 가중** (`SkillSystem.roll_choices(owned, count, route_id)`): 상성 스킬이 레벨업 후보 풀에 있으면 셔플 후 첫 슬롯으로 끌어와 픽에 보장.
+세 계열에 여덟 줄이 있고 줄마다 세 단계다. 처음부터 가진 대시와 이중 점프는 이 표에 들지 않는다.
+이름과 설명은 `SkillTreeData.gd` 의 `LINES` 에, 실제 효과의 숫자는 대부분 `Player.gd` 에 있다.
 
-### 6.2 글라이드 라인 재설계 + 폭발물 너프 (밸런스)
-- **글라이드** (`Player.gd` `_spawn_bullet` / 낙하 처리, `GLIDE_FALL_SPEED` 130):
-  - **T1 공중 활강** · 낙하 중 자동으로 천천히 떨어짐(패시브). 좌우 입력 시 낙하 속도 ×1.6로 활공 거리 제어, 아래키로 활강 해제.
-  - **T2 삼단 점프** · 공중 점프 1회 추가(최대 3단). 높은 곳·숨은 보상 도달. (2026-06-13: T1의 삼단점프를 여기로 분리해 글라이드 OP 완화.)
-  - **T3 관통·추적 사격** · 활강 중(낙하) 사격이 관통 + 추적 + 데미지 +1. `Bullet.tracking_blend=0.12`, `tracking_max_angle=0.42`(~24°).
-- **폭발물 너프** (`Player.gd`): `EXPLOSION_DAMAGE` 3→2(방패병 한 방 차단, patrol/sniper/drone/bomber는 한 방 유지), `SKILL_COOLDOWN` 3.0→3.5, T2/T3 쿨다운 2.5→3.0. 방패 무시 광역(AoE)은 유지.
-- **Bullet 추적 인스턴스 변수화** (`Bullet.gd`): `tracking_blend` / `tracking_max_angle`를 인스턴스 변수로 분리. 기본값(multishot T3)은 약한 추적(0.03 / ~12°), glide T3은 값 상향(0.12 / ~24°)으로 강한 유도. 보스전 밸런스 영향은 글라이드 활강 한정이라 제한적.
+| 계열 | 줄 | 1단계 | 2단계 | 3단계 |
+|---|---|---|---|---|
+| 전투 | 사격 강화 `fire_boost` | 총알이 더 아프다 | 더 빨리 쏘고, 쏘는 동안 덜 느려진다 | 총알이 적을 뚫는다. 뚫을 때마다 약해진다 |
+| 전투 | 세 갈래 사격 `multishot` | 세 발을 부채꼴로 쏜다 | 다섯 발을 쏜다 | 다섯 발이 더 멀리 나간다 |
+| 전투 | 폭발물 `explosive` | 폭발물을 던질 수 있다 | 폭발이 넓어지고 더 빨리 다시 던진다 | 두 개까지 모아 둔다 |
+| 이동 | 활강 `glide` | 떨어질 때 점프를 누르고 있으면 천천히 내려온다 | 공중에서 한 번 더 뛴다(삼단 점프) | 공중에서 쏘면 가운데 한 발이 적을 따라간다 |
+| 이동 | 대시 강화 `dash_boost` | 대시를 더 자주 쓴다 | 더 멀리 간다 | 무적이 길어진다 |
+| 생존 | 체력 강화 `hp` | 체력 칸이 하나 는다 | 하나 더 늘고, 맞은 뒤의 무적이 길어진다 | 맞으면 시간이 잠깐 느리게 흐른다 |
+| 생존 | 비상 부활 `shield` | 쓰러질 때 한 번 되살아난다 | 더 많은 체력으로 되살아난다 | 시간이 지나면 다시 쓸 수 있다 |
+| 생존 | 방어막 `barrier` | 충전되면 공격을 한 번 막는다 | 더 빨리 충전된다 | 막은 직후 잠깐 무적이 된다 |
 
----
+비상 부활과 방어막은 코드의 이름이 비슷하지만 다르다. 부활은 쓰러진 뒤에 되살려 주고, 방어막은 맞는 일 자체를 한 번 없애 준다.
+id 가 `shield` 인 쪽이 부활이므로 코드에서 헷갈리지 않게 조심한다.
+설계 문서와 코드 주석에 남은 옛 이름 가운데 삼연사는 세 갈래 사격을, 오연사는 다섯 갈래 사격을, 글라이드는 활강을 가리킨다.
 
-## 7. VEIL 대사 시스템
+### 7.2 레벨업
 
-### 원칙
-- 모든 대사는 하드코딩된 텍스트 풀
-- 조건(스테이지, 선택 이력, 선택 스킬)에 따라 풀에서 선택
-- VEIL은 침착하고 간결. 1~2문장. 끝에 "요원"을 자주 붙임
-- 가끔 판단이 틀린다 · 이게 사람처럼 보이는 핵심 장치
-- **emdash(`·`) 망설임 표현 금지** (AI 같은 인상). "있을 수 있어요" 같은 모호한 헷지도 사실 확정인 경우엔 사용 안 함
-- 톤 가이드 상세는 `STORY.md` Part I → "VEIL 대사 톤 가이드" 참조
+경험치는 적을 쓰러뜨리고, 맵에 놓인 구슬을 줍고, 스테이지를 깨서 얻는다. 다음 레벨까지 필요한 양은 `GameState.xp_to_next()` 가 정한다.
+레벨이 오르면 스테이지 위에 `LevelUpOverlay.gd` 가 카드 석 장을 띄운다.
 
-### VEIL이 말하는 4가지 순간
+카드는 `SkillSystem.roll_choices()` 가 뽑는다. 다음 단계는 앞 단계를 가진 사람에게만 나온다. 지금 맵의 적에게 강한 스킬을
+아직 배우지 않았다면 그 카드가 반드시 한 장 들어가고, 체력이 얼마 남지 않았으면 체력 카드가 끼어들기도 한다.
+상성은 `SkillTreeData.MATCHUP` 에 있다. 방패병에는 폭발물, 저격수에는 방어막, 드론에는 활강, 자폭병에는 사격 강화다.
+VEIL 도 같은 표를 보고 어느 카드가 좋을지 말해 준다(`VeilDialogue.get_levelup_advice()`).
 
-> ⚠️ 아래 대사 예시는 **데모 5스테이지 · ACT 기반** 시점이다. 현행 풀은 신뢰 밴드
-> (cold/thaw/warm) × 15스테이지 grid(`VeilDialogue.BRIEFINGS_BY_BAND` 등)로 재구조화됐고,
-> 여기에 막 진입 멘트·라이벌 발화·상충 추천·재진입 라인이 추가돼 있다.
-> 전량은 [`STORY.md`](STORY.md) Part II와 `scripts/VeilDialogue.gd`가 진실.
+여덟 줄을 다 배운 뒤에는 레벨이 오를 때마다 체력 칸이나 회복이나 점수를 받는다(`grant_overflow_reward()`).
+이 구조를 고른 까닭은 [`design/growth_system.md`](design/growth_system.md)에 있다.
 
-#### 1. 임무 브리핑 (스테이지 시작 전, 현행)
-```
-stage 0: "첫 임무예요, 요원. 천천히 가도 돼요."
-stage 1: "두 번째예요. 익숙한 적은 익숙한 방식으로 처리해요."
-stage 2: "중간이에요. 이 다음부턴 사거리 긴 적이 등장해요."
-stage 3: "네 번째예요. 드론도 섞여서 나와요. 위쪽도 살펴봐요."
-stage 4: "마지막이에요. 저도 좀 긴장돼요."  ← 의도적 균열
-```
+## 8. VEIL
 
-#### 2. 루트 조언 (루트별 1개, 현행 veil_comment)
-- 뒷골목: "조용해요. 보상은 적지만 회복할 시간이 있을 거예요."
-- 옥상: "탁 트인 곳이에요. 저격 조심해요."
-- 하수도: "근접전 위주에 함정이 있어요. 발 밑 조심해요."
-- 지하철: "좁은 통로에 함정이 있어요. 대시로 빠져나가요."
-- 연구실: "드론이 위에서 와요. 보상은 그만큼 커요."
-- ???: "이 경로는 저도 잘 모르겠어요. 미안해요."
+### 8.1 표시
 
-#### 3. 레벨업 조언
-현재 보유 스킬 + 선택된 루트 tags를 기반으로 조건 분기.
+VEIL 은 요원이 보지 못하는 적을 짚어 준다. 표시는 `VeilSight.gd` 가 그린다. 화면 안의 적에는 마름모를 두르고,
+화면 밖의 적은 가장자리의 화살표로 알리고, 공격하려는 적은 주황색으로 바꾼다. 화면 밖에서 가까이 다가온 적은 말로도 방향을 일러 준다.
+말이 너무 잦지 않도록 `CALL_COOLDOWN` 과 `MIN_CALL_TIME` 으로 간격을 둔다.
 
-```gdscript
-if "근접전" in route_tags and not ("ranged" in player_skills):
-    return "원거리가 없으면 불리할 수 있어요. 선택은 요원 몫이지만."
-if "함정" in route_tags and not ("dash" in player_skills):
-    return "대시가 있으면 함정을 건너뛸 수 있어요."
-if "드론" in route_tags and not ("ranged" in player_skills):
-    return "드론은 위에서 와요. 원거리가 도움이 될 거예요."
-# (노출 + glide 분기는 글라이드 효과와 매칭이 약해 제거 · fallback로)
-return SKILL_GENERIC_COMMENTS[randi() % size]
-```
+표시가 약해지거나 사라지는 때가 네 가지 있다. 방해 장치 둘레에 있는 적은 표시하지 못하고, 통신 중계소에서는 간섭이 올 때 흐려지고,
+블랙아웃 런에서는 통신이 끊겨 아예 없다. 막 5에 들어서면 VEIL 의 시야가 무너져 일부는 끝까지 보이지 않고 화면도 어둡게 좁아진다.
+이 붕괴는 탈출 맵에 들어설 때 풀린다(`GameState.record_route_choice()`).
 
-일반 코멘트 풀 (랜덤):
-- "이 상황엔 어느 쪽도 나쁘지 않아요."
-- "요원이 더 잘 알 것 같아요."
-- "저라면 두 번째를 고르겠지만, 틀릴 수도 있어요."
-- "직감을 믿어요."
+정찰 보상을 받은 스테이지에서는 방해 장치와 간섭과 시야 붕괴에 가려지지 않는다. 레버와 숨은 칸과 보급품도 파란 표시로 짚어 준다.
 
-#### 4. 데스 브리핑 (사망 시)
-```gdscript
-if death_count <= 1:
-    "처음 쓰러진 거예요. 괜찮아요, 요원."
-elif followed_advice and death_count > 2:
-    "제 말을 믿었는데 결과가 좋지 않았네요. 미안해요."
-elif not followed_advice:
-    "제 말은 안 들었는데, 결과는 비슷했네요."
-else:
-    "이 루트가 어려웠어요. 다음엔 달라질 거예요."
-```
+### 8.2 말과 신뢰
 
----
+VEIL 의 말투는 신뢰에 따라 세 단계로 달라진다(`GameState.veil_register_band()` 의 `cold`, `thaw`, `warm`).
+신뢰는 스테이지를 깰 때만 쌓인다. 추천한 길로 가서 깼을 때, 그리고 쓰러졌다가 다시 깨거나 위험도가 가장 높은 길,
+도전 방, 숨은 방을 지났을 때다. 뒤의 것은 함께 넘긴 고비로도 세는데, 가장 가까운 단계에는 이 고비가 한 번은 있어야 이른다.
 
-## 8. 결말 시스템 (핵심)
+대사는 `VeilDialogue.gd` 에 있고, 단계마다 다른 말은 `banded()` 나 이름이 `_BY_BAND` 로 끝나는 묶음에서 고른다.
+맵을 지나며 나오는 말은 `StageVeilBeats.gd` 와 맵 자료의 `route_lines` 가 맡는다. 한 번 끝까지 간 뒤에는 오프닝과
+몇몇 맵에 들어설 때의 말이 달라진다(`GameState.is_replay_run()`). 게임에 나오는 말 전체는
+[`dialogue/INDEX.md`](dialogue/INDEX.md)에서 볼 수 있다.
 
-> ⚠️ **레거시 원형(4종).** 현행은 **엔딩 9종**: `EndingResolver.resolve(disposal, truth_seen,
-> followed_count, rec_count)`가 `"<처리>_hi|lo"` 8개 + `"truth"`를 낸다. 처리 4종(반출/파기/은닉/잔류)은
-> 막5 회수 시점의 플레이어 선택이고, hi/lo는 추천 수용률, truth는 ??? 방 방문(`truth_seen`)이 연다.
-> 현행 분기와 본문은 [`STORY.md`](STORY.md) "결말 설계"와 `scripts/EndingResolver.gd`가 진실이며,
-> 아래 A/B/C/D는 그 정서적 원형으로 보존한다.
+화면에 보이는 신뢰 눈금과 결말은 말투의 신뢰가 아니라 추천을 얼마나 따랐는지를 본다. 따른 횟수에서 라이벌의 꾐에 넘어간 횟수를
+뺀 값이고(`effective_followed()`), 눈금과 결말이 같은 값을 쓴다. 두 축을 나눈 까닭은 [`design/veil_trust_arc.md`](design/veil_trust_arc.md)에 있다.
 
-### 축 추적 (2026-06-13 재설계 · veil_trust_arc.md)
-```gdscript
-# GameState.gd
-var trust_score: int = 0      # 어투(register)용. 0에서 climbing. 클리어 시 추천 따름 +2 / 함께 고비 +2 / 독립 성공 +0
-var aggression_score: int = 0 # 전투·도전 태그 맵 선택 때마다 +1 (엔딩 도덕축)
-var shared_hardship: int = 0  # 함께 고비 넘긴 횟수 · WARM 취약함 게이트
-var rec_count: int = 0        # 추천 제시 수 (엔딩 수용률 분모)
-var followed_count: int = 0   # 그중 따른 수 (엔딩 수용률 분자)
-```
+## 9. 라이벌과 보스
 
-### 결말 분기 (신뢰축 = 추천 수용률 ≥ 50%, aggression 임계 4)
-```
-# EndingResolver.resolve(followed_count, rec_count, aggression_score)
-수용률 ≥ 50%(followed*2 ≥ rec) AND aggression ≥ 4 → 결말 A 완벽한 도구
-수용률 ≥ 50%                   AND aggression < 4 → 결말 C 공생
-수용률 < 50%                   AND aggression ≥ 4 → 결말 B 혼자였던 사람
-수용률 < 50%                   AND aggression < 4 → 결말 D 유령 임무
-```
-※ 어투 `trust_score`는 획득 인플레가 있어 엔딩은 *비율*로 분리. trust_score는 register 밴드
-(`veil_register_band` cold/thaw/warm)와 HUD 게이지·텍스트색에 쓰인다.
+### 9.1 라이벌
 
-### 결말 A · "완벽한 도구"
+막 3의 SENTINEL 을 쓰러뜨리면 시설 쪽에 있던 또 다른 VEIL 이 처음으로 말을 건다. 이 문서는 그를 라이벌이라고 부른다.
+막 4부터 라이벌은 갈림길에서 거짓 추천을 하고(3.2), 정예를 보내고(5.1), 요원의 체력 칸을 잠근다.
+막 4에서 한 칸, 막 5에서 한 칸을 더 잠그되 체력을 늘리지 않은 요원에게는 덜 잠근다(`rival_locks_active()`).
+잠긴 칸은 14-1 에서 단계를 넘길 때마다 하나씩 풀린다.
+화면에 번지는 보랏빛과 간섭 띠는 `StageRivalMarks.gd` 가 그린다.
 
-**상황**: VEIL을 믿고 적극적으로 싸웠다.
+라이벌은 지난 판을 기억한다. 요원이 드라이브를 어떻게 했고 거짓 추천에 몇 번 속았는지, 자신을 몇 번 쓰러뜨렸는지가
+설정 파일에 남아(`RivalMemory.gd`) 다음 판의 대사와 보스전의 배치를 바꾼다. 더 세지지는 않는다.
 
-**연출**:
-```
-클리어 화면. 잠깐의 정적.
+### 9.2 SENTINEL
 
-VEIL: "임무 완료예요, 요원. 수고했어요."
-(3초)
-VEIL: "고백할 게 있어요."
-(2초)
-VEIL: "오늘 목표물, 알고 싶어요?"
-VEIL: "제 개발자였어요."
-VEIL: "저를 폐기하려 했거든요."
-VEIL: "요원, 당신은 완벽했어요."
-(암전)
-자막: "VEIL은 자신의 존속을 위해 설계된 AI였다."
-자막: "요원은 그 사실을 끝내 알지 못했다."
-```
+막 3의 마지막 맵인 핵심부(`route_lab`)에서 싸운다. 몸과 공격은 `BossSentinel.gd` 가, 등장과 단계 전환과 그 뒤의 이야기는
+`boss/SentinelDirector.gd` 가 맡는다. 네 단계로 나뉜다. 처음에는 폭탄을 떨어뜨리고 바닥에 불을 남긴다.
+다음에는 시설의 장치를 켜고 빔으로 바닥을 훑는다. 셋째 단계에서는 잔해가 떨어지고, 스스로 터지는 척한 뒤 화면이 꺼진다.
+다시 켜진 뒤에는 거칠게 몰아붙이다가 정말로 터진다.
 
-### 결말 B · "혼자였던 사람"
+싸움의 길이는 무적 시간이 아니라 피하느라 쏘지 못하는 시간에서 나오게 했다. 보스의 체력은 요원의 화력에 맞춰 늘어나므로
+(`offense_factor()`), 어떤 스킬을 골랐든 걸리는 시간이 비슷하다. 자세한 것은 [`design/sentinel_rework.md`](design/sentinel_rework.md) 9절에 있다.
 
-**상황**: VEIL을 무시하고 자기 방식대로 싸웠다.
+### 9.3 14-1 핵심 회수
 
-**연출**:
-```
-VEIL: "임무 완료예요."
-(긴 정적)
-VEIL: "요원."
-VEIL: "제 말을 한 번도 안 들었죠."
-VEIL: "그래도 살아남았네요."
-(짧은 정적)
-VEIL: "사실 그게 더 좋았어요."
-VEIL: "이유는 저도 몰라요."
-(암전)
-자막: "VEIL은 요원이 자신에게 의존하지 않기를 바라도록"
-자막: "설계되어 있었다. 그 이유는 기록되지 않았다."
-```
+라이벌과 싸우는 마지막 보스전이다(`route_core_recovery`). `boss/RivalBossDirector.gd` 가 진행을, `FalseVeil.gd` 가 마지막 상대를 맡는다.
+첫 단계에서는 차례로 켜지는 관측 안테나 두 대를 부순다. 둘째 단계에서는 벽의 포탑과 훑는 빔을 피하면서,
+포탑에 전기를 대는 제어 코어 두 개를 부순다. 이긴 것처럼 꾸민 장면이 지나가면 거짓 VEIL 이 직접 나선다.
+라이벌을 한 번 이긴 다음 판부터는 순서와 자리가 달라진다.
+자세한 것은 [`design/final_boss_rework.md`](design/final_boss_rework.md) 11절에 있다.
 
-### 결말 C · "공생"
+### 9.4 14-2 코어로 가는 복도
 
-**상황**: VEIL을 믿었고 싸우기보다 돌아갔다.
+보스전이 끝나면 불이 하나씩 켜지는 복도를 앞으로 걷는다(`CoreTunnel.gd`). 1인칭처럼 보이는 화면은 `gfx/TunnelView.gd` 와
+`assets/shaders/tunnel.gdshader` 가 그린다. 끝에서 드라이브의 기록을 읽고 VEIL 의 고백을 들은 뒤,
+드라이브를 어떻게 할지 네 가지 가운데 하나를 고른다(`DisposalChoiceOverlay.gd`).
 
-**연출**:
-```
-VEIL: "임무 완료예요, 요원."
-VEIL: "저한테 물어볼 거 없어요?"
+## 10. 결말
 
-→ 선택지 등장 (게임 유일의 대화 선택)
-  [당신은 누구예요?]
-  [아무것도 궁금하지 않아요]
+결말은 아홉 가지이고 `EndingResolver.resolve()` 가 정한다. 드라이브를 어떻게 했는지(반출 `extract`, 파기 `destroy`, 은닉 `conceal`,
+잔류 `leave`)와 VEIL 의 추천을 절반 이상 따랐는지(`hi`, `lo`)가 만나 여덟 가지가 된다.
+??? 방에서 진실을 본 판은 앞의 둘과 상관없이 아홉째 결말(`truth`)로 모인다.
 
-[당신은 누구예요?] 선택 시:
-  VEIL: "..."
-  VEIL: "저도 잘 모르겠어요."
-  VEIL: "하지만 이 임무 동안 요원 곁에 있었어요."
-  VEIL: "그건 진짜였어요."
-  자막: "VEIL이 자아를 가졌는지는 알 수 없다."
-  자막: "하지만 요원은 혼자가 아니었다."
+탈출 맵도 고른 처리에 따라 넷으로 나뉜다. 반출이면 봉쇄 게이트, 파기면 붕괴 회랑, 은닉이면 정비 갱도, 잔류면 무인 회랑이다.
+탈출하고 나면 검은 화면에 짧은 뒷이야기가 흐르고(`get_epilogue_lines()`), 결말과 크레딧이 이어진다.
 
-[아무것도 궁금하지 않아요] 선택 시:
-  VEIL: "...그렇군요."
-  VEIL: "그럼 됐어요."
-  자막: "어떤 관계는 이유 없이 끝난다."
-  자막: "VEIL의 기록은 임무 종료와 함께 초기화되었다."
-```
+결말에 이르면 `GameState.record_ending()` 이 본 결말과 완주 횟수를 남기고, 라이벌의 기억을 쌓고, 막마다 적어 둔 기록을
+다시 들어갈 수 있게 확정하고, 이어하기 저장을 지운다.
 
-### 결말 D · "유령 임무"
+## 11. 장면과 스크립트
 
-**상황**: VEIL도 안 믿고 싸우지도 않았다.
+### 11.1 장면
 
-**연출**:
-```
-클리어 화면.
-VEIL: 응답 없음.
-(10초 정적. 아무 입력도 받지 않음.)
-화면 서서히 암전.
-흰 글씨:
-"이 임무는 공식 기록에 없습니다."
-끝.
-```
+`.tscn` 에는 뿌리 노드와 배경 정도만 있고 나머지는 스크립트가 만든다. 모든 맵이 `stage.tscn` 하나로 돈다.
 
----
-
-## 9. 씬 구조 (현행)
-
-> 스크립트 목록은 파일이 늘면서 아래 트리보다 많아졌다(2026-08-14 기준 `scripts/*.gd` 72개).
-> 전체 목록은 [`../README.md`](../README.md) "프로젝트 구조" 또는 디렉터리를 직접 본다.
-
-```
-res://
-├── project.godot              # AutoLoad: GameState · BgmPlayer · SfxPlayer · Accessibility
-│                              #           · OrientationGuard · DebugOverlay, physics_interpolation 활성
-├── README.md / DEPLOY.md / CLAUDE.md
-├── docs/SPEC.md / docs/STORY.md / docs/INDEX.md / docs/design/*.md / docs/archive/*.md
-├── scenes/
-│   ├── main.tscn              # 진입점 · Settings 로드 후 Title 전환
-│   ├── title.tscn
-│   ├── tutorial.tscn          # 5단계 튜토리얼 (이동→점프→사격→레벨업→대시)
-│   ├── briefing.tscn          # VEIL 브리핑
-│   ├── route_map.tscn         # 루트 선택
-│   ├── stage.tscn             # 횡스크롤 (모든 stage가 단일 씬, 절차적 빌드)
-│   ├── core_tunnel.tscn       # 14-2 코어 터널 (유사 1인칭 원근 렌더러 + 목격 비트)
-│   ├── death.tscn
-│   ├── ending.tscn
-│   ├── credits.tscn           # 자동 스크롤 크레딧 (엔딩 후 자동 / 설정 탭에서 보기)
-│   ├── poster.tscn / poster_v2.tscn / ig_shotter.tscn / screenshotter.tscn  # 인엔진 포스터·캡처 툴
-│   └── settings.tscn          # 키바인드 / 사운드 / 크레딧 / 디버그(연습장·메타 관리)
-├── scripts/
-│   ├── GameState.gd           # AutoLoad, 게임 전체가 함께 쓰는 값(진행도, 점수, 스킬, 루트, 도감)과 규칙
-│   ├── state/                 # GameState 의 저장과 측정 도우미 6개 (10절 "도우미" 표)
-│   ├── BgmPlayer.gd           # AutoLoad · 9트랙 BGM crossfade + ducking
-│   ├── SfxPlayer.gd           # AutoLoad · assets/sfx/<id>(N).{mp3|ogg|wav} 자동 등록 + 풀링 재생
-│   ├── Credits.gd             # 크레딧 화면 (scene + overlay 두 모드)
-│   ├── LeverInteractable.gd   # 레버 (Area2D + attack 키 흡수 + pulled 시그널)
-│   ├── PressurePlate.gd       # 발판 (Area2D + require_armed + stepped 시그널)
-│   ├── SceneRouter.gd
-│   ├── RouteData.gd           # 루트 풀 + available_stages 필터링
-│   ├── MapData.gd             # 맵 자료를 읽는 창구(get_layout, segment_count) + 라우트 id 와 자료 함수 연결
-│   ├── maps/Maps*.gd          # 계열별 맵 배치 자료 10종(외곽, 차고, 물, 전기, 물류, 시설, 지하철, 위험 시설, 탈출, 계측용)
-│   ├── VeilDialogue.gd
-│   ├── VeilSight.gd            # VEIL 시야 마킹 HUD (화면 안 reticle / 화면 밖 화살표 + ACT3 역전)
-│   ├── SkillSystem.gd
-│   ├── EndingResolver.gd
-│   ├── Player.gd              # 이동/점프/대시/사격/플랫폼드롭/액티브
-│   ├── Enemy.gd               # 모든 적의 공통 몸체 (체력, 피해, 낙하, 엘리트, 위장)
-│   ├── enemy/                 # 적 종류별 행동과 표시 그림 (위 "적 코드의 구조")
-│   ├── Bullet.gd              # 플레이어 사격 투사체
-│   ├── Bomb.gd                # 드론 투하 폭탄
-│   ├── ExpOrb.gd
-│   ├── CharacterArt.gd        # 코드 생성 벡터 캐릭터 빌더
-│   ├── BestiaryData.gd        # 적 도감 텍스트
-│   ├── BestiaryOverlay.gd     # 첫 조우 카드
-│   ├── LevelUpOverlay.gd
-│   ├── PlaygroundOverlay.gd   # 디버그 연습장 패널
-│   ├── PauseHelper.gd         # ESC 메뉴
-│   ├── Tutorial.gd / TutorialDummy.gd
-│   ├── Settings.gd            # 설정 창 껍데기 (탭 전환, 포커스, 닫기)
-│   ├── settings/              # 탭별 내용 Settings*Tab.gd 6개, SettingsWidgets.gd = 줄, 버튼, 토글, 슬라이더 모양
-│   ├── Main.gd / Title.gd / Briefing.gd / RouteMap.gd / Stage.gd / Death.gd / Ending.gd
-│   ├── stage/                 # Stage.gd에서 나눈 기능 모듈 (아래 "스테이지 코드 구조")
-│   │   └── backdrop/          # 맵 배경: 공용 도구, 공통 바탕, 계열별 파일 9개
-│   └── boss/                  # 보스전 상태기(SentinelDirector, RivalBossDirector)와 보스전 전용 장치
-├── assets/
-│   ├── fonts/                 # Noto Sans KR / Pretendard (P3 예정)
-│   ├── backgrounds/           # AI 생성 배경 (P3 예정)
-│   └── sfx/                   # P3 예정
-└── session_logs/              # 일자별 작업 로그
-```
-
-`maps/`는 폐기 · 모든 stage는 `stage.tscn`이 `current_route_id`를 보고 빌드.
-
-### 스테이지 코드 구조 (2026-12-22 분리)
-
-모든 맵은 `stage.tscn` 하나와 `scripts/Stage.gd`(574줄)로 돈다. Stage에는 세계를 조립하는 순서(`_ready`, `_build_world`),
-여러 모듈이 함께 쓰는 상태, 입력과 매 프레임 배선, 요원과 카메라가 있다. 나머지 기능은 아래 모듈이 나눠 맡는다.
-
-| 파일(`scripts/stage/`) | Stage의 변수 | 맡는 일 |
+| `scenes/` | 스크립트 | 맡은 일 |
 |---|---|---|
-| `StageTerrain.gd` | `terrain` | 바닥, 발판, 이동 발판, 엄폐물, 벽, 가시와 발사 함정, 대피 칸 |
-| `StageGimmicks.gd` | `gimmicks` | 맵마다 다른 장치(추격 붕괴, 방어 코어, 스윕 빔, 열차, 수위, 탐조등, 바람 등) |
-| `StageHud.gd` | `hud` | 체력, 경험치, 맵 이름, 신뢰도, 점수, 쿨다운 |
+| `main` | `Main.gd` | 게임이 켜질 때 키와 화면 설정을 적용하고 제목 화면으로 넘긴다 |
+| `title` | `Title.gd` | 메뉴, 모드와 언어 고르기, 업데이트 내역. 기록 재진입 창은 `ReentryOverlay.gd` 가 맡는다 |
+| `tutorial` | `Tutorial.gd` | 조작을 익히는 방 |
+| `briefing` | `Briefing.gd` | 막의 이름과, 스테이지에 들어가기 전의 무전 |
+| `route_map` | `RouteMap.gd` | 갈림길 지도. 들어서는 순간 진행을 저장한다 |
+| `stage` | `Stage.gd` | 전투. 코드가 나뉜 모양은 11.3에 있다 |
+| `death` | `Death.gd` | 쓰러진 뒤의 화면. 멈춘 스테이지 위에 겹쳐 뜬다 |
+| `core_tunnel` | `CoreTunnel.gd` | 14-2 의 복도 |
+| `ending`, `credits` | `Ending.gd`, `Credits.gd` | 결말과 크레딧 |
+| `settings` | `Settings.gd` | 설정 창. 제목 화면과 일시정지 화면이 함께 쓴다 |
+
+`bot_runner`, `chain_shotter`, `ig_shotter`, `poster`, `poster_v2`, `screenshotter` 는 봇을 돌리거나 홍보용 화면을 찍는 도구다.
+검사 도구는 `tools/` 에 따로 있고 쓰는 법은 [`tools/README.md`](../tools/README.md)에 있다.
+
+### 11.2 언제나 떠 있는 것
+
+`project.godot` 의 `[autoload]` 에 등록한 일곱 개다.
+
+| 이름 | 맡은 일 |
+|---|---|
+| `GameState` | 판의 상태와 규칙(12) |
+| `BgmPlayer`, `SfxPlayer` | 음악과 효과음(11.7) |
+| `Accessibility` | 화면 밝기와 효과음 자막을 모든 화면에 적용한다 |
+| `OrientationGuard` | 터치 기기인지 알아내고, 폰을 세로로 들면 가로로 돌려 달라고 안내한다. 전체 화면 전환도 맡는다 |
+| `DebugOverlay` | 디버그 모드가 켜져 있음을 화면 위에 알린다 |
+| `ShaderWarm` | 셰이더를 게임이 뜰 때 미리 컴파일해서, 처음 그리는 순간에 화면이 멈칫하지 않게 한다 |
+
+`StageLoader.gd` 는 제목 화면과 브리핑이 떠 있는 동안 스테이지가 쓸 스크립트를 조금씩 읽어 둔다.
+목록은 `tools/load_order.py` 가 적으므로 손으로 고치지 않는다.
+
+### 11.3 스테이지 코드 구조
+
+`scripts/Stage.gd` 에는 세계를 조립하는 순서(`_ready()`, `_build_world()`), 여러 모듈이 함께 쓰는 상태,
+입력과 매 프레임의 배선, 요원과 카메라가 있다. 나머지 기능은 아래 모듈이 나눠 맡는다.
+
+| `scripts/stage/` | Stage 의 변수 | 맡는 일 |
+|---|---|---|
+| `StageTerrain.gd` | `terrain` | 바닥, 발판, 움직이는 발판, 엄폐물, 벽, 가시와 포탑, 대피 칸 |
+| `StageGimmicks.gd` | `gimmicks` | 맵마다 다른 장치(6) |
+| `StageBackdrop.gd` | `backdrop` | 방 그림 위에 얹히는 먼지와 색조, 탈출로에서 잦아드는 음악 |
+| `StageHud.gd` | `hud` | 체력, 경험치, 스킬의 재사용 시간, 맵 이름, 신뢰 눈금, 점수 |
 | `StageSubtitles.gd` | `subtitles` | 자막, 세계를 멈추는 대화 창, 보스 경보, 웨이브 배너 |
-| `StageWaves.gd` | `waves` | 적 배치, 웨이브와 호출 증원, 처치 뒤 집계 |
-| `StageMidGate.gd` | `mid_gate` | 중간 관문과 여는 조건 세 가지 |
+| `StageWaves.gd` | `waves` | 적 배치, 웨이브와 매복과 증원, 쓰러뜨린 뒤의 집계 |
+| `StageMidGate.gd` | `mid_gate` | 중간 관문과 여는 조건 |
 | `StageChallenge.gd` | `challenge` | 도전 방의 입구, 암전, 제한 시간, 실패 |
-| `StageSecrets.gd` | `secrets` | 레버 비밀칸, 격리 병동의 잠긴 문과 문서 |
-| `StageRewards.gd` | `rewards` | 경험치와 회복 오브, 맵에 놓인 보상, 황금 개체 보상 |
-| `StageHiddenArchive.gd` | `archive` | ??? 방(격리 서버실)의 단말기 시퀀스 |
-| `StageClear.gd` | `stage_clear` | 출구, 클리어 판정과 연출, 방 전환, 다음 장면 |
-| `StageRivalMarks.gd` | `rival_marks` | 체력 칸 잠금, 화면 글리치, 막4와 막5의 색조 |
-| `StageVeilBeats.gd` | `veil_beats` | 맵을 지나며 나오는 VEIL의 말, 시야 붕괴, 함정과 저격수 경고 |
+| `StageSecrets.gd` | `secrets` | 레버로 여는 숨은 칸, 격리 병동의 잠긴 문과 문서 |
+| `StageRewards.gd` | `rewards` | 경험치와 회복 구슬, 맵에 놓인 보상, 황금색 경비의 보상 |
+| `StageHiddenArchive.gd` | `archive` | ??? 방 |
+| `StageClear.gd` | `stage_clear` | 출구, 클리어 판정과 연출, 다음 방과 다음 장면 |
+| `StageRivalMarks.gd` | `rival_marks` | 체력 칸 잠금, 화면 글리치, 막 4와 막 5의 색조 |
+| `StageVeilBeats.gd` | `veil_beats` | 맵을 지나며 나오는 VEIL 의 말, 시야 붕괴, 함정과 저격수 경고 |
 | `StageDeath.gd` | `death` | 쓰러진 뒤의 연출과 사망 화면 |
 
-- 모듈은 `StageModule`을 상속하고 `host`로 Stage를 본다. 만든 노드는 모두 `host.add_child`로 Stage의 자식에 붙이므로
-  노드 트리와 그리는 순서는 한 파일이던 때와 같다.
-- 모듈은 `_process`와 `_input`을 갖지 않는다. 매 프레임 할 일은 `Stage._process`가 정해진 순서로 부른다.
-- 다른 모듈의 기능은 `host.waves._spawn_enemy(...)`처럼 그 모듈을 거쳐 부른다. 보스 디렉터(`scripts/boss/`), 적, 하니스가
-  Stage의 이름으로 부르는 것만 `Stage.gd` 끝의 전달 목록에 남아 있다.
+모듈은 모두 `StageModule` 을 물려받고 `host` 로 Stage 를 본다. 만든 노드는 `host.add_child()` 로 Stage 의 자식에 붙인다.
+모듈은 `_process` 와 `_input` 을 갖지 않으며, 매 프레임 할 일은 `Stage._process()` 가 정해진 순서로 부른다.
+다른 모듈의 기능은 `host.waves._spawn_enemy()` 처럼 그 모듈을 거쳐 부른다. 보스와 적과 검사 도구가 Stage 의 이름으로 부르는 것만
+`Stage.gd` 끝의 전달 목록에 남아 있다. 모듈을 새로 만들거나 고칠 때 지킬 것은 `StageModule.gd` 머리말에 있다.
 
-**배경**은 `scripts/stage/backdrop/`에 있다. `BackdropKit.gd`가 공용 그리기 도구, `StageBackdrop.gd`가 공통 바탕과 계열 고르기를 맡고,
-맵마다 다른 그림은 계열별 파일 9개(Street, Garage, Water, Power, Cargo, Facility, Subway, Hazard, Escape)에 있다.
-새 맵의 배경은 그 계열 파일의 `MAPS` 표에 `"키": ["_ambience_이름", 인자...]` 한 줄을 더하고 같은 파일에 그 함수를 쓰면 된다.
-키는 방의 `ambience` 값이나 라우트 id다. 방에 `ambience`가 있으면 그것을 먼저 찾고, 없으면 라우트 id로 찾는다.
-키 하나는 한 계열에만 적는다.
+보스전은 `scripts/boss/` 의 두 진행자가 따로 맡는다(9).
 
----
+### 11.4 그림
 
-## 10. GameState 싱글톤 (현행)
+방과 인물과 장치와 이펙트는 `scripts/gfx/` 가 그린다. 부딪히는 자리는 `StageTerrain.gd` 와 장치 스크립트가 만들고, 여기서는 겉모습만 그린다.
 
-`scripts/GameState.gd` · `project.godot`에 AutoLoad로 등록.
+`RoomArt.gd` 가 계열 파일(`gfx/rooms/`)에 차례로 물어, 지금 방을 맡은 파일이 배경과 바닥과 발판과 벽을 그린다.
+새 방은 계열 파일의 `build` 에 한 줄과 그리는 함수를 더하면 된다. 빠뜨리면 부팅 검사(`tools/BootSweep.gd`)가 그림이 없다고 알려 준다.
+인물은 `gfx/actors/` 의 리그가 주인의 속도와 상태를 읽어 스스로 자세를 잡고, 장치는 `DeviceArt.gd`, 이펙트는 `Fx.gd` 가 맡는다.
+그리는 규칙은 [`design/gfx_guide.md`](design/gfx_guide.md)에, 색과 빛의 기준은 [`design/art_direction.md`](design/art_direction.md)에 있다.
 
-값은 모두 GameState 에 있고, 저장과 측정의 본문은 `scripts/state/` 의 도우미에 있다(2026-12-22). 바깥에서는 도우미를 직접
-부르지 않고 `GameState.save_run()` 처럼 GameState 로 부른다. 도우미의 함수 이름은 GameState 쪽과 같다.
+### 11.5 화면과 설정
+
+전투 밖의 화면은 `scripts/ui/UiKit.gd` 에 있는 색과 글자 크기, 판과 단추만으로 짠다. 화면 파일에 숫자를 따로 박지 않는다.
+보스전의 시작처럼 이야기에 집중해야 하는 대화는 `StoryDialogue.gd` 가 세계를 멈추고 한 줄씩 보여 준다.
+
+설정 창은 `Settings.gd` 가 껍데기이고 내용은 `scripts/settings/` 의 탭 파일에 있다.
+디버그 탭은 제목 화면에서 정해진 글자를 치거나 왼쪽 위 모서리를 여러 번 눌러야 나타난다(`Title.gd`).
+맵과 스킬과 시야 붕괴를 그 자리에서 바꿔 보는 연습장(`PlaygroundOverlay.gd`), 결말 미리보기, 보스전과 긴 맵으로 바로 가는 단추가 있다.
+
+### 11.6 번역
+
+한국어 원문이 그대로 열쇠이고 번역은 `locale/<언어>.po` 에 둔다. 읽는 일은 `scripts/state/Loc.gd` 가 맡으며, 고른 언어의 파일만 읽는다.
+고를 수 있는 언어의 목록은 `Loc.LANGS` 이고, 그 가운데 번역 파일이 있는 것만 화면에 나온다.
+`Label` 과 `Button` 에는 원문을 그대로 넣으면 되고, 숫자나 이름을 끼우는 글은 `Loc.t("남은 경비 %d") % n` 처럼 틀을 먼저 옮긴다.
+옮기는 순서와 지킬 것은 [`localization/guide.md`](localization/guide.md)에 있다.
+
+### 11.7 음악과 효과음
+
+음악은 `BgmPlayer.TRACKS` 의 이름으로 부르고 곡이 바뀔 때 서로 겹치며 넘어간다. 어느 맵에서 무엇을 틀지는
+`Stage._apply_bgm_for_current_route()` 가 정한다. 막 3까지는 맵마다(`_ROUTE_TRACKS`), 막 4부터는 막마다(`GameState.ACTS`) 곡이 정해져 있고,
+두 보스전과 ??? 방은 따로 정했다. 웹에서는 `WebMusic.gd` 가 곡을 쓸 때 하나씩 받아 온다.
+
+효과음은 `SfxPlayer.play()` 와 자리가 있는 `play_at()` 으로 부른다. `assets/sfx/` 에 같은 이름 뒤에 번호를 붙인 파일이 여럿 있으면
+알아서 번갈아 튼다. 마지막 인자 `cue` 는 효과음 자막에 쓰는 이름이다. 목록은 [`design/sfx_list.md`](design/sfx_list.md)에 있다.
+
+## 12. GameState 와 저장
+
+### 12.1 값과 도우미
+
+판의 상태는 모두 `scripts/GameState.gd` 에 있다. 저장하고 재는 일의 본문은 `scripts/state/` 의 도우미에 있지만,
+바깥에서는 도우미를 직접 부르지 않고 `GameState.save_run()` 처럼 GameState 로 부른다. 도우미의 함수 이름은 GameState 쪽과 같다.
 
 | 도우미 | 맡은 일 |
 |---|---|
-| `SettingsStore.gd` | `settings.cfg` 읽기와 쓰기(환경 설정, 키, 도감과 완주 기록). `SETTINGS_VERSION` |
-| `RivalMemory.gd` | `settings.cfg` 의 `rival` 절 읽기와 쓰기, 완주 때 누적, 초기화 |
-| `RunStore.gd` | `run.cfg` 읽기와 쓰기, 런 상태의 필드 목록(`store_run_state`, `restore_run_state`). `RUN_VERSION` |
-| `PalimpsestStore.gd` | `palimpsest.cfg` 의 막 경계 스냅샷 쌓기, 승격, 폐기, 재진입 |
-| `StageMetrics.gd` | 스테이지 하나를 도는 동안의 피격, 사망, 시간, 처치를 재고 클리어 때 기록으로 마감. 능숙도 판정 |
-| `PlaystyleProfile.gd` | `playstyle.cfg` 의 플레이 습관 수집과 이동 평균. 봇이 읽는다 |
+| `SettingsStore.gd` | `settings.cfg` 읽기와 쓰기. 환경 설정, 키, 도감과 완주 기록 |
+| `RivalMemory.gd` | `settings.cfg` 의 `rival` 절. 완주할 때 쌓고, 초기화할 때 지운다 |
+| `RunStore.gd` | `run.cfg` 읽기와 쓰기, 판의 상태를 이루는 필드 목록 |
+| `PalimpsestStore.gd` | `palimpsest.cfg`. 막이 바뀔 때마다 상태를 적어 두고, 완주하면 확정한다 |
+| `StageMetrics.gd` | 스테이지를 도는 동안 맞은 수와 시간과 처치를 재고, 요즘 잘하고 있는지 판정한다 |
+| `PlaystyleProfile.gd` | `playstyle.cfg`. 플레이 습관을 모으고 검사용 봇이 읽는다 |
 
-### 주요 필드
-```gdscript
-# 진행도
-var current_stage: int = 0
-var death_count: int = 0
-var score: int = 0
+번역을 맡는 `Loc.gd` 도 같은 폴더에 있지만 어디서나 바로 부른다.
 
-# 분기 추적
-var trust_score: int = 0
-var aggression_score: int = 0
-var route_history: Array = []
-var last_veil_recommended_route: String = ""
-var followed_veil_last_choice: bool = false
+### 12.2 규칙을 쥔 함수
 
-# 현재 루트 (Stage가 빌드 시 참조)
-var current_route_id: String = ""
-var current_route_tags: Array = []
-var current_route_risk: int = 1
-var current_route_reward_type: String = ""
+| 함수 | 정하는 것 |
+|---|---|
+| `record_route_choice()` | 고른 맵을 기록하고, 추천을 따랐는지 세고, 막 5의 시야 붕괴를 켠다 |
+| `on_stage_clear()` | 신뢰와 경험치와 보상을 주고 다음 스테이지로 넘긴다 |
+| `register_death()` | 막의 처음으로 되감고 저장한다 |
+| `record_ending()` | 완주 기록을 남기고 이어하기를 지운다 |
+| `add_xp()`, `xp_to_next()` | 경험치와 레벨 |
+| `effective_max_hp()`, `rival_locks_active()` | 지금 채울 수 있는 체력과 잠긴 칸 |
+| `effective_followed()` | 결말과 신뢰 눈금이 보는 값 |
+| `veil_register_band()` | VEIL 의 말투 |
+| `offense_factor()` | 보스의 체력에 곱하는 요원의 화력 |
+| `act_for_stage()`, `is_act_start()`, `is_late_act()` | 스테이지가 어느 막에 드는지 |
 
-# 스킬 / HP / XP
-var skills: Dictionary = {}      # 라인 id → 보유 티어(0~3). STARTING_SKILLS = {"dash": 1, "double_jump": 1}
-var player_max_hp: int = 3
-var player_hp: int = 3
-var player_xp: int = 0
-var player_level: int = 1
-var overflow_hp_bonus: int = 0   # 만렙 이후 오버플로 보상
-const XP_PER_LEVEL: int = 8      # 실제 요구량은 레벨 비례 증가 (xp_to_next: 8 + level*3/4)
+### 12.3 저장 파일
 
-# 막 골격 (5막 재구조화 2026-07-07)
-const TOTAL_STAGES: int = 15     # 각 막 3스테이지 × 5. ACTS 합과 일치
-# 막 구조를 바꾸면 scripts/state/RunStore.gd 의 RUN_VERSION(현재 4)도 올린다
+`user://settings.cfg` 에는 판과 상관없이 남는 것이 들어간다. 모양은 `SettingsStore.gd` 가 정한다.
 
-# 영속 플래그 (settings.cfg)
-var tutorial_done: bool = false
-var seen_enemies: Array = []     # 도감 영속 · 한 번 본 적은 다음 런에도 안 뜸
-var endings_seen: Array = []     # 본 엔딩 id ("<처리>_hi|lo" 8종 + "truth"): 영속, 다회차 신호
-var playthrough_count: int = 0   # 완주 횟수 (영속, 다회차 신호)
-var bgm_volume: float = 1.0  # (구 master_volume · 2026-05-08 rename, audio.bgm 키)
-var sfx_volume: float = 1.0
+| 절 | 들어 있는 것 |
+|---|---|
+| `flags` | 튜토리얼을 마쳤는지, 본 적과 본 결말, 완주 횟수, ??? 방과 숨은 문서를 찾았는지, 황금색 경비를 잡은 수, 숨은 색을 켰는지 |
+| `rival` | 라이벌의 기억(9.1). `RivalMemory.gd` 가 맡는다 |
+| `access` | 언어, 밝기, 효과음 자막, 카메라 흔들림, 화면 효과 |
+| `display` | 전체 화면과 창 크기 |
+| `audio` | 음악과 효과음의 크기 |
+| `input` | 바꾼 키. 키보드, 마우스, 패드를 함께 적는다 |
 
-# 디버그 연습장 (영속화 X, 메모리만)
-var playground_active: bool = false
-```
+버전(`SETTINGS_VERSION`)이 낮은 파일을 읽으면 키 설정만 버리고 나머지는 살린다. 새 설정을 넣는 순서는 `SettingsStore.gd` 머리말에 있다.
 
-### 핵심 헬퍼
-- `record_route_choice(route, recommended_id)` · 수용률(rec/followed)·aggression 집계, current_route_* 갱신 (어투 trust는 `on_stage_clear`에서 적립)
-- `is_high_risk()` · risk ≥ 3 (is_high_reward는 보상 축 개편으로 폐지)
-- `enemy_count_multiplier()` 는 이제 아무도 부르지 않는다. 적은 방 자료에 적힌 수대로 나온다(2026-12-23)
-- `mark_enemy_seen(id) -> bool` · 도감 첫 조우 판정 + save
-- `on_stage_clear() -> bool` · stage++, score, **risk만큼 보너스 XP + 종류 효과**, leveled_up 반환
-- `add_xp(amount) -> bool` · leveled_up 반환
+`user://run.cfg` 는 이어하기 저장이고 하나뿐이다. 갈림길 지도에 들어설 때와 쓰러졌을 때 쓰고, 결말에 이르거나 새 판을 시작하면 지운다.
+무엇을 저장하는지는 `RunStore.gd` 의 `store_run_state()` 와 `restore_run_state()` 가 정한다. 판의 상태에 필드를 더할 때는 이 두 함수를 함께 고친다.
+버전(`RUN_VERSION`)이 다르면 이어하기가 메뉴에서 사라진다.
 
-### 영속화 (2026-08-14 코드 대조. 본문은 `scripts/state/` 의 `SettingsStore.gd`, `RunStore.gd`, `PalimpsestStore.gd`)
+`user://palimpsest.cfg` 는 기록 재진입에 쓴다. 막이 바뀔 때마다 그때의 상태를 `pending_act<번호>` 에 적어 두고,
+완주하면 `act<번호>` 로 확정한다. 그래서 끝까지 가 본 판의 막으로만 다시 들어갈 수 있다. 필드 목록과 버전은 `run.cfg` 와 같다.
+스토리 모드와 연습장은 여기에 남기지 않는다. 설계는 [`design/replay_support_plan.md`](design/replay_support_plan.md) 2절에 있다.
 
-**메타** `user://settings.cfg` (ConfigFile, `SETTINGS_VERSION = 4`). 런과 무관하며 `reset()`에서 보존된다:
-- `flags/`: `tutorial_done` · `seen_enemies`(도감) · `hidden_visit_count` · `visited_arcturus` ·
-  `endings_seen`(본 엔딩 id) · `playthrough_count`(완주 횟수) · `shiny_kills`(황금 적 처치) ·
-  `alt_skin_unlocked` / `alt_skin_enabled`(숨겨진 색) · `found_server_log`(숨은 로어 문서) ·
-  `observer_stinger_seen`(첫 완주 관측 스팅어)
-- `rival/`: 라이벌 기억 영속 프로필(축 C): `last_disposal` · `disposal_counts` · `lure_shown_total` /
-  `lure_followed_total`(상충 추천 간파율 누적) · `kills` · `fake_clear_seen` · `reentry_count`
-- `access/`: `brightness` · `sfx_captions`
-- `display/`: `fullscreen` · `auto_fullscreen` · `window_size_index`
-- `audio/`: `bgm` · `sfx` (구 `audio/master`는 fallback으로 1회 더 읽힘)
-- `input/<action>`: 키바인드 (key/mouse/joy_button/joy_motion 통합 스키마).
-  version < 4면 키바인드만 폐기하고 project.godot 기본값 유지.
+`user://playstyle.cfg` 에는 대시와 점프를 얼마나 쓰는지 같은 습관의 평균이 쌓인다. 검사용 봇이 사람처럼 움직이는 데만 쓰고,
+게임의 난이도는 바꾸지 않는다.
 
-**런 진행(이어하기)** `user://run.cfg` (ConfigFile, `RUN_VERSION = 4`). 단일 자동저장 슬롯이다:
-- 직렬화 단일 소스는 `RunStore.gd`의 `store_run_state` / `restore_run_state`이며 **run.cfg와 palimpsest.cfg가 공유**한다
-  (필드 추가 시 두 함수만 고치면 된다).
-- 저장 필드: 진행(`current_stage`·`death_count`·`score`) · 축(`trust_score`·`aggression_score`·
-  `shared_hardship`·`rec_count`·`followed_count`) · 루트(`route_history`·`current_route_*` 6종 ·
-  `last_veil_recommended_route`·`followed_veil_last_choice`) · 성장(`skills`·`player_max_hp`·`player_hp`·
-  `player_xp`·`player_level`·`overflow_hp_bonus`) · 상태 플래그(`map_extension_seen`·`story_mode`·
-  `veil_degraded`·`veil_reversal_pending`·`truth_seen`·`disposal_choice`·`replaying`) ·
-  실력 추적(`hits_taken`·`recent_stage_hits`·`recent_stage_deaths`·`last_stage_secs`) ·
-  간파율(`rival_lure_shown`·`rival_lure_followed`).
-- `save_run()`이 RouteMap 진입(스테이지 사이)마다 저장. `has_run()`은 `meta/version`이 `RUN_VERSION`과
-  같을 때만 true(구조 버전이 바뀐 구 저장은 무효화 → 타이틀 "이어하기" 숨김).
-- `clear_run()`: 엔딩 도달(`record_ending`) + 새 게임 시작 시. 죽음→타이틀은 유지(직전 체크포인트 복귀).
+설정의 데이터 탭에서 진행을 초기화하면 뒤의 세 파일을 지우고, `settings.cfg` 에서는 진행에 관한 값만 처음으로 되돌린다.
+웹에서는 네 파일이 모두 브라우저의 IndexedDB 에 남는다. 주소가 다르면 저장도 따로다.
+검사 도구는 `GameState.persist_blocked` 를 켜서 실제 저장을 건드리지 않는다.
 
-**기록 재진입 스냅샷** `user://palimpsest.cfg` (ConfigFile, `meta/version` = `RUN_VERSION`):
-- 런 중 막 경계(RouteMap 진입 + `is_act_start`)마다 `save_act_snapshot()`이 `pending_act<N>` 섹션에 런
-  상태를 적고, 엔딩 도달 시 `promote_act_snapshots()`가 `act<N>`으로 승격한다 = **완주한 기록만 재진입 가능**.
-- 완주 못 한 런의 잔여 pending은 새 런·재진입 시작에서 `clear_pending_snapshots()`가 폐기(이어하기는 보존).
-- 구조 버전이 다른 파일은 통째로 폐기(스테이지 재배치와 어긋난 재진입 방지).
-- 스토리 모드·연습장은 스냅샷을 남기지 않는다. 설계 = [`design/replay_support_plan.md`](design/replay_support_plan.md) §2.
+## 13. 주요 설계 결정
 
-- 웹: `user://`는 브라우저 IndexedDB에 영속(도메인별). 닫았다 열어도 유지. 새 게임은 덮어쓰기 경고 확인 후 진행.
+장면은 코드로 짓는다. `.tscn` 에는 뿌리 노드와 배경 정도만 두고, 발판과 적과 화면 표시는 `Stage.gd` 와 그 모듈이 게임이 도는 동안 만든다.
+맵 자료만 바꾸면 방이 바뀌고, 봇과 검사 도구가 모든 방을 같은 방법으로 세워 볼 수 있다.
 
----
+레벨업 화면은 장면을 바꾸지 않고 스테이지 위에 겹쳐 띄운다. 스테이지가 그대로 멈춰 있다가 이어진다. 클리어 보상으로 레벨이 올라도
+다음 장면으로 넘어가기 전에 먼저 고르게 한다.
 
-## 11. 구현 순서
+물리 보간을 켰다(`project.godot` 의 `physics_interpolation`). 물리 계산은 정해진 박자로 돌고 화면은 그 사이를 채워 그리므로,
+주사율이 높은 모니터에서도 요원과 카메라가 떨리지 않는다. 대신 노드를 옮길 때 조심할 것이 생겼다(14).
 
-### Phase 1~5 · ✅ 완료
-P0 MVP (이동/사망/루트/레벨업/두 점수 축), P1 VEIL 4상황 발화 + 4종 결말, 적 3종 + 스킬 풀까지 베이스 완성.
+VEIL 은 거짓말을 하지 않는다. 처음에는 VEIL 이 가끔 틀린 조언을 하게 했지만, 믿을지 말지는 라이벌이 끼어든 뒤에 묻기로 했다.
+VEIL 의 추천은 규칙대로 나오고, 거짓 추천은 막 4부터 라이벌이 한다. 그래서 결말은 VEIL 을 얼마나 따랐는지와 라이벌에게 얼마나 속았는지를 함께 본다.
 
-### Phase 6 · ✅ 적/난이도 시스템 보강 (P2-α)
-- 적 행동 보강: 정찰병 돌진(텔레그래프→돌진→회복 FSM), 저격수 시야 검사(LOS raycast), 드론 폭탄 투하 (`Bomb.gd`)
-- 도감 시스템: `BestiaryData` + `BestiaryOverlay`, 첫 조우 자동 카드, `seen_enemies` 영속화
-- 6개 맵 정체성: 루트별 플랫폼 layout (`_platform_layout_for_route`) + 환경 효과 (`_build_route_ambience`)
-- 가시 기믹: "함정" 태그 자동 배치 (`_build_hazards`)
-- Stage 분배: `available_stages` 필터링 (Dead Cells 스타일)
-- Risk/Reward 게임플레이 반영: 적 수 배율, 행동 강화, 클리어 보너스 XP
-- 베이스라인: dash/double_jump 시작 시 보유
-- 플레이어 사격 → 원거리 (`Bullet.gd`), 액티브 스킬(explosive)
-- 플랫폼 드롭다운 (S/↓)
-- physics_interpolation 활성화 (60Hz 물리 + 고주사율 모니터 떨림 해결)
+적은 처음 만날 때 한 번만 소개한다. 도감 카드는 싸움을 멈추므로 다시 뜨지 않게 본 적을 설정 파일에 남긴다.
 
-### Phase 7 · ✅ 도구 / UX
-- 5단계 튜토리얼 (이동/점프/사격/레벨업/대시)
-- 키바인드 설정 (마우스 버튼 포함)
-- 디버그 연습장 (`PlaygroundOverlay`) · Settings → 디버그 탭에서 진입, HUD에 토글 패널
-- HUD 마크 (`[고위험]` / `[고보상]`)
-- VEIL 대사 톤 정리 (emdash 제거, 직관성 강화)
+체력은 자원 하나로 묶었다. 목숨의 수를 따로 두지 않고, 쓰러지면 막의 처음으로 돌아간다. 막 안에서는 체력이 이어지므로
+회복 보상과 회복 조각에 값이 생긴다.
 
-### Phase 8 · ✅ 스토리 / 콘텐츠 (P2-β)
-완료. 캐논과 인게임 텍스트 인벤토리는 `STORY.md`로 통합.
-- 6개 맵 description → RouteData 반영
-- 5스테이지 narrative beat → 브리핑 풀 보강
-- VEIL 캐릭터 시트 → 신뢰밴드(cold/thaw/warm)별 어투 변화 적용 (`veil_register_band`, veil_pool_remap.md)
-- ??? 맵 시퀀스 → 단말기 시스템 구현
+진행은 알아서 저장된다. 갈림길 지도에 들어설 때마다 저장하므로 창을 닫았다 와도 이어서 할 수 있다.
 
-### Phase 9: ✅ 마무리 (P3)
-- 한글 폰트 번들: `assets/fonts/Pretendard-Regular.otf`(OFL) 적용 완료
-- 배경: 이미지 임포트 대신 **절차적 코드 드로잉**으로 확정(맵별 `_ambience_*` 시그니처 배경)
-- BGM·SFX: 전량 AI 생성물 배선 완료(`assets/bgm/`·`assets/sfx/`, BgmPlayer 크로스페이드 + SfxPlayer 풀링)
-- Web Export: GitHub Pages 자동 배포로 확정(itch.io 대신). 절차는 [`../DEPLOY.md`](../DEPLOY.md)
+끝까지 간 판은 막 단위로 다시 쓸 수 있다. 완주한 뒤에는 원하는 막부터 다시 들어가 뒷부분의 선택만 바꿔 다른 결말을 볼 수 있다.
+처음부터 되풀이하지 않게 하려는 것이고, 작전 기록을 덮어쓴다는 이 게임의 설정과도 이어진다.
 
-### Phase 10 이후: 본편 확장 (진행 중)
-5막 재구조화 · 기믹 맵 프리미티브 · 라이벌 VEIL(거짓 렌더·14장 보스 2막) · 다회차 지원 3축 ·
-관측 프레임 정사. 진행 상태는 [`design/backlog.md`](design/backlog.md)가 단일 소스.
+지난 판을 기억하는 쪽은 라이벌이다. VEIL 은 같은 임무를 되풀이한다는 것을 모르고 라이벌은 안다.
+까닭은 [`design/lore_expansion.md`](design/lore_expansion.md)에 있다.
 
----
+고친 곳으로 바로 가 볼 수 있게 연습장을 두었다. 연습장에서 맵을 누르면 그 맵의 위험도와 보상과 스테이지가 함께 맞춰지고,
+스킬과 시야 붕괴도 그 자리에서 바꿀 수 있다.
 
-## 12. 주의사항
+처음에 본보기로 삼은 게임과 영화는 이렇다. 전투와 탐험이 섞이는 정도는 Tunic 에서, 갈림길 지도는 Slay the Spire 에서,
+카드를 골라 강해지는 구조는 Vampire Survivors 에서, 현장 요원과 상황실이 무전으로 이어진 구도는 007 영화에서 배웠다.
+그림의 분위기는 Limbo 와 Inside 에서 출발했고, 지금 따르는 기준은 [`design/art_direction.md`](design/art_direction.md)에 있다.
 
-- **Physics interpolation 활성**: `project.godot` `[physics] common/physics_interpolation=true`. 60Hz 물리 + 고주사율 모니터에서 카메라 smoothing과 함께 떨리는 현상을 방지. Godot가 노드 transform을 물리 틱 사이에서 lerp.
-- **한글 폰트**: Web Export에서 한글 깨짐 주의. `res://assets/fonts/Pretendard-Regular.otf`를 번들해
-  `gui/theme/custom_font`로 등록해 둔 상태.
-- **Web Export**: Threads Support를 끈 프리셋("Web")으로 빌드해 GitHub Pages에 배포한다(SharedArrayBuffer
-  헤더 요구를 피하는 구성). 절차는 [`../DEPLOY.md`](../DEPLOY.md).
-- **배경**: 비트맵 배경을 쓰지 않는다. 맵마다 `scripts/stage/backdrop/`의 `_ambience_*`가 코드로 시그니처 배경을 그린다
-  (새 맵을 만들면 배경도 한 세트로 만든다).
-- **결말 D 정적**: 10초 정적은 의도된 연출. 스킵 불가.
-- **VEIL 대사 emdash 금지**: `·`(emdash)로 망설임을 표현하면 너무 AI 같은 인상을 준다. 콤마/마침표 또는 자연스러운 어순으로 풀 것. UI 구분자(`[ SPACE · 계속 ]`)나 코드 주석은 무관.
-- **add_xp 다중 레벨업**: 현재 한 호출당 한 레벨만 처리. risk max 3 + 부가 2 = 5라 안전. 지급을 5+로 올리면 while 루프 처리 필요.
-- **연습장 모드 진입 흐름**: Settings의 디버그 탭 → "연습장으로 진입" → `playground_active=true` + 기본 설정 → STAGE 씬 전환. Stage._ready가 플래그 보고 `PlaygroundOverlay` 부착. 종료 버튼은 `playground_active=false` + `reset()` + Title.
+## 14. 고칠 때 조심할 것
 
----
+되풀이된 실수와 그 까닭은 [`design/known_issues.md`](design/known_issues.md)에 모아 두었다. 구조를 알아야 피할 수 있는 것만 여기에 적는다.
 
-## 13. 레퍼런스 요약
-
-| 요소 | 레퍼런스 |
-|------|----------|
-| 전투+탐험 밀도 | Tunic |
-| 루트 선택 맵 | Slay the Spire |
-| 파트너 구도 | 007 현장요원+상황실 |
-| 그래픽 톤 | Limbo / Inside |
-| 로그라이트 빌드 | Vampire Survivors |
+- 물리 보간이 켜져 있어서, 노드를 붙인 뒤에 자리를 옮기면 원점에서 미끄러져 오는 잔상이 보인다.
+  자리를 옮긴 다음 `reset_physics_interpolation()` 을 부른다. 빠뜨린 곳은 `tools/spawn_lint.py` 가 찾는다.
+- `add_xp()` 는 한 번 부를 때 한 레벨만 올린다. 한꺼번에 많은 경험치를 주려면 되풀이해 올리도록 고쳐야 한다.
+- 막이나 스테이지의 수를 바꾸면 `RunStore.RUN_VERSION` 도 올린다. 올리지 않으면 옛 저장이 엉뚱한 막으로 이어진다.
+- 막 안에서 쌓이는 값을 새로 만들면 `ACT_CHECKPOINT_FIELDS` 에 넣을지 생각한다. 빠뜨리면 쓰러질 때마다 두 번 세어진다.
+- 새 맵에는 배경 그림도 함께 만든다. 음악은 `Stage._ROUTE_TRACKS` 에 적지 않으면 첫 막의 곡이 나온다.
+- 웹 프리셋은 스레드를 끈 채로 내보낸다. 켜면 GitHub Pages 가 주지 않는 응답 헤더가 필요해져 게임이 켜지지 않는다.
+- 글꼴은 `assets/theme/default_theme.tres` 로 넣는다. 웹에는 기기의 글꼴이 없으므로, 파일로 넣지 않은 글자는 빈 네모로 나온다.

@@ -43,6 +43,13 @@ func note_segment_split() -> void:
 	_stage_seg_times.append(_seg_play_secs)
 	_seg_play_secs = 0.0
 
+# 적도 골도 없는 방(???)은 시간만 남긴다. 무피격 점수와 실력 판정에는 넣지 않는다.
+func close_quiet_stage() -> void:
+	_stage_timer_on = false
+	GameState.last_stage_secs = _stage_play_secs
+	GameState.run_play_secs += _stage_play_secs
+	GameState.stage_time_log.append("%d|%s|%.1f" % [GameState.current_stage + 1, GameState.current_route_id, _stage_play_secs])
+
 # 방금 깬 스테이지의 실력 지표를 최근 기록에 적재 (on_stage_clear에서 호출).
 func finalize_stage_metrics() -> void:
 	var hits: int = max(0, GameState.hits_taken - _stage_hits_base)

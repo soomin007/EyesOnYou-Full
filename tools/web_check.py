@@ -17,6 +17,7 @@ import sys
 import time
 from pathlib import Path
 
+import web_music
 from hidden_desktop import BELOW_NORMAL, GODOT, IS_WIN, NO_WINDOW, ROOT
 
 
@@ -38,6 +39,8 @@ def build(out: Path, sound: bool, debug: bool) -> int:
         if s2 == s:
             print("[web] 경고: 소리를 끄는 자리를 못 찾았다")
         html.write_text(s2, encoding="utf-8")
+    if web_music.copy(out) != 0:
+        return 1
     for f in sorted(out.glob("index.*")):
         if f.suffix in (".pck", ".wasm"):
             print(f"[web] {f.name} {f.stat().st_size / 1e6:.1f} MB")

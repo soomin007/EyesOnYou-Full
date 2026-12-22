@@ -68,6 +68,9 @@ const P2_MORTAR_ENABLE: float = 1.4     # 가동 유예 · 컷씬(1.35 · 세계
 const P1_TRICKLE_CAP: int = 5        # P1 동시 잡몹 상한 · 몰살 클러스터가 아니라 흐름 압박
 const _P1_TYPES: Array = [0, 3, 2, 0, 4, 2, 3, 0]   # patrol·bomber·drone 회전(드론=수평 관통 사선 밖)
 
+func _init() -> void:
+	add_to_group("boss_fight")   # 이 방의 졸병은 한 번에 하나만 겨눈다(EnemyTurns)
+
 func _init_rival_boss() -> void:
 	_rival_fx_layer = CanvasLayer.new()
 	_rival_fx_layer.layer = 12
@@ -215,7 +218,7 @@ func _on_discharge_telegraphed(_idx: int) -> void:
 	_discharge_line_shown = true
 	host._show_veil_subtitle(VeilDialogue.banded(
 		"안테나가 전기를 모읍니다. 터지기 전에 그 발판에서 내려오십시오.",
-		"안테나가 전기를 모으고 있어요. 터지기 전에 그 발판에서 내려오십시오."), 3.2)
+		"안테나가 전기를 모으고 있어요. 터지기 전에 그 발판에서 내려오세요."), 3.2)
 
 # P1 지휘 이양 · 켜진 안테나가 무너지면 1.4s 예고(대기 안테나 자리) 뒤 대기 기가 켜진다.
 func _p1_transfer_command() -> void:
@@ -234,7 +237,7 @@ func _p1_activate_dormant() -> void:
 	_p1_dormant = null
 	if e == null or not is_instance_valid(e) or bool(e.get("dead")):
 		return
-	SfxPlayer.play("hatch_open")
+	SfxPlayer.play("hatch_open", 0.0, 1.0, "antenna_on")
 	# 상승 0.8s(형태 2 무적 = 장치가 올라오는 그림) · 이 사이엔 아직 꺼진 장치라 탄이 통과한다.
 	# 이양 전체는 예고 1.4 + 상승 0.8 = 2.2s.
 	var ant: RivalAntenna = _p1_dormant_ant
@@ -398,10 +401,9 @@ func _rival_intro_cutscene() -> void:
 	# 기존 설정 그대로(세션 2 = 대상의 시야 스트림 열람). 다회차 인사가 우선(기억 언급 상한).
 	var first: String
 	if GameState.rival_kills >= 1:
-		first = "'어서 오세요, 요원.' 지난번에도 이 인사였죠."
+		first = "어서 오세요, 요원. 지난번에도 이렇게 인사드렸죠."
 	elif GameState.found_server_log:
-		# EN: "Welcome, agent. You read that recovered log in the server room.
-		#      'I have been waiting.' I wrote that line."
+		# EN: "Welcome, Agent. You read that server log, didn't you. 'I've been expecting you.' I wrote that line."
 		first = "어서 오세요, 요원. 서버에서 복구된 기록, 읽으셨죠.\n'기다리고 있었습니다.' 그 줄은 제가 쓴 겁니다."
 	else:
 		first = "어서 오세요, 요원. 여기서부터는 제 구역입니다."
@@ -409,7 +411,7 @@ func _rival_intro_cutscene() -> void:
 	# 순차 가동(2026-09-10) · 둘 중 켜진 쪽(빔·접시 회전)만 맞는다 · 꺼진 쪽은 덮개가 닫혀 있다.
 	host._play_story_dialogue([
 		{"who": "rival", "text": first},
-		{"who": "veil", "text": "적은 끝이 없습니다. 다 잡을 생각은 마십시오.\n증원은 위층의 관측 안테나가 부릅니다. 불이 켜진 쪽부터 부수십시오."},
+		{"who": "veil", "text": "적은 끝이 없습니다. 다 잡을 생각은 마십시오.\n위층 안테나가 계속 불러들이고 있습니다. 불이 켜진 쪽부터 부수십시오."},
 	])
 
 func _start_rival_p2() -> void:
@@ -489,7 +491,7 @@ func _start_rival_p2() -> void:
 func _p2_spawn_nodes() -> void:
 	if _rival_phase != 1 or host.goal_reached or not is_inside_tree():
 		return
-	SfxPlayer.play("hatch_open")
+	SfxPlayer.play("hatch_open", 0.0, 1.0, "core_up")
 	_p2_links.clear()
 	var side: int = 0
 	for cfg in [{"x": 350.0}, {"x": 2050.0}]:
@@ -571,14 +573,14 @@ func _rival_p2_cutscene() -> void:
 	var first: String
 	if GameState.rival_kills >= 1 and GameState.rival_boss_first_side >= 0:
 		var side_word: String = "왼쪽" if GameState.rival_boss_first_side == 0 else "오른쪽"
-		first = "지난번에는 %s 회선부터 끊으셨죠. 배선은 바꿔 뒀습니다." % side_word
+		first = Loc.t("지난번에는 %s 회선부터 끊으셨죠. 배선은 바꿔 뒀습니다.") % Loc.t(side_word)
 	else:
 		first = "병사들이 아깝네요. 그럼, 방하고 싸워 보시죠."
 	# 케이블 시각과 짝 · 장치의 기능(포탑 전원)과 위협(코어 옆 발판에 떨어지는 포탄)을 한 번에 짚는다.
 	# 단어는 실물(제어 코어 · 발판 · 포탄)과 일치 · 컷씬이 끝나는 즉시 첫 마크가 선다.
 	host._play_story_dialogue([
 		{"who": "rival", "text": first},
-		{"who": "veil", "text": "포탑 전원은 발판 위 저 제어 코어 둘입니다.\n포탄은 코어 옆 발판에 떨어집니다. 코어를 끊으면 그쪽 포탑이 멎습니다."},
+		{"who": "veil", "text": "포탑을 돌리는 건 발판 위의 제어 코어 두 개입니다.\n하나를 부수면 그쪽 포탑이 멎습니다.\n포탄이 코어 옆 발판에 떨어지니 오래 서 있지 마십시오."},
 	])
 
 # P2 제어 코어 격파 → 그 코어가 전원을 대던 같은 쪽 벽 포탑이 죽는다 · 파괴의 보상 즉시 체감.
@@ -777,30 +779,31 @@ func _p3_opening_cutscene() -> void:
 	# (? 귀띔)을 따랐으면 "그것도 나였다", 봤지만 안 따랐으면 그 불신을 짚는다. 조우 없으면 원형.
 	var confession: String
 	if GameState.rival_lure_followed >= 1:
-		# EN: "You know this screen. I drew it. Those tips I gave you
-		#      when you picked your routes. Also my voice."
-		confession = "이 화면, 익숙하시죠. 제가 그렸습니다.\n경로 고를 때 드린 귀띔도, 제 목소리였고요."
+		# EN: "You know this screen, don't you. I drew it. Those little tips when you picked a route? That was me,
+		#      too."
+		confession = "이 화면, 익숙하시죠. 제가 그렸습니다.\n경로 고를 때 드린 귀띔도 제 목소리였고요."
 	elif GameState.rival_lure_shown >= 1:
-		# EN: "You know this screen. I drew it. And you never once took my word at the forks."
-		confession = "이 화면, 익숙하시죠. 제가 그렸습니다.\n경로 고를 때는 저를 한 번도 안 믿으시더니."
+		# EN: "You know this screen, don't you. I drew it. You never once trusted my tips on the route map, though."
+		confession = "이 화면, 익숙하시죠. 제가 그렸습니다.\n경로 고를 때 드린 귀띔은 한 번도 안 믿으시더니."
 	else:
 		confession = "이 화면, 익숙하시죠. 제가 그렸습니다."
 	# B안(2026-09-04) · 이 순간 화면 = 스캔라인 짜임의 눈 하나(그림 상태). 안내는 창 문법만.
 	# 그려진 벽·발판은 2장에 실제로 나타날 때 라이벌이 직접 말한다(화면에 없는 것을 미리 지칭하지 않는다).
 	host._play_story_dialogue([
 		{"who": "rival", "text": confession},
-		# EN: "That signal just now. It wasn't mine."
-		{"who": "veil", "text": "방금 그 신호, 제가 보낸 게 아닙니다."},
-		# EN: "That eye is only a picture right now. Bullets land only while it shows itself."
-		{"who": "veil", "text": "저 눈, 지금은 그림입니다. 모습을 드러내는 동안에만 탄이 박힙니다."},
+		# EN: "That screen just now wasn't mine."
+		{"who": "veil", "text": "방금 그 화면은 제가 띄운 것이 아닙니다."},
+		# EN: "Most of the time that eye's just a picture, and bullets go right through. Shoot when a ring appears
+		#      around it."
+		{"who": "veil", "text": "저 눈은 평소에는 그림이라 총알이 안 맞습니다. 둘레에 고리가 나타나면 쏘십시오."},
 	])
 
 # 재시작·체크포인트 진입용 짧은 창 안내 · 억압(1.4s 컷) 안에 핵심어가 들어가게 짧게.
 func _p3_restart_line() -> void:
 	if not is_inside_tree() or host.goal_reached or _rival_phase != 2:
 		return
-	# EN: "Bullets land only while the eye shows itself."
-	host._show_veil_subtitle("눈이 드러날 때만 탄이 박힙니다.", 3.0)
+	# EN: "Shoot when a ring appears around the eye."
+	host._show_veil_subtitle("눈 둘레에 고리가 나타나면 쏘십시오.", 3.0)
 
 # ─── P3 · 거짓 VEIL의 눈(FalseVeil) 3장 구조 + 무표시 위협 + 무대 다시 그리기 ───
 # (final_boss_rework §9 B안 · 2026-09-04) 1장 겨눔(창 학습) → 2장 추격(눈이 도망가며 벽·발판을 그린다)
@@ -912,7 +915,7 @@ func _on_p3_chapter_changed(ch: int) -> void:
 	_rival_beat_flash()
 	SfxPlayer.play("boss_phase_change")
 	if ch == 2:
-		# EN: "Sharp eyes. Then let me fix the room. One wall up, one floor gone."
+		# EN: "You have good eyes. Then I'll fix up the room. Put in a wall, take out a platform."
 		host._show_rival_subtitle("잘 보시네요. 그럼 방을 고치죠. 벽 하나 세우고, 발판 하나 지우고.", 3.4)
 	elif ch == 3:
 		_p3_clear_drawn(true)
@@ -923,8 +926,8 @@ func _on_p3_chapter_changed(ch: int) -> void:
 			_p3_redraw_band = null
 		if _p3_assist_timer != null and is_instance_valid(_p3_assist_timer):
 			_p3_assist_timer.stop()
-		# EN: "...Nothing left to draw. Then we finish it in this room, as it is."
-		host._show_rival_subtitle("...더 그릴 게 없군요. 그럼 이 방 그대로 끝내죠.", 3.2)
+		# EN: "Nothing left to draw. Then let's finish this in the room as it is."
+		host._show_rival_subtitle("더 그릴 게 없군요. 그럼 이 방 그대로 끝내죠.", 3.2)
 		# 배경 벗김 · 발판 윤곽이 와이어로 남고 화면 전체에 옅은 스캔라인(1.5s에 걸쳐 차오름 · 점멸 없음).
 		if _p3_wire == null or not is_instance_valid(_p3_wire):
 			var wire := P3Wire.new()
@@ -1027,7 +1030,7 @@ func _p3_draw_region(_x0: float, _x1: float, perch: Vector2) -> void:
 		emit_signal("p3_front_wall_drawn", wall)
 		if not _p3_front_wall_line_shown:
 			_p3_front_wall_line_shown = true
-			# EN: "Shoot the wall. The eye is behind it."
+			# EN: "Shoot the wall. The eye's behind it."
 			host._show_veil_subtitle("벽을 쏘십시오. 눈은 그 뒤에 있습니다.", 3.0)
 	# ② 발판 지우기 · 이전에 지운 것을 먼저 되돌려 누적이 항상 1개다.
 	# 제외 = 눈이 앉은 발판(거기만 남기면 접근이 불가) · 요원 발밑(발밑이 빠지는 건 부당) · 상층 계단 2개.
@@ -1106,7 +1109,7 @@ func _on_p3_beam_aimed(_idx: int) -> void:
 	if _p3_chapter != 1:
 		return
 	_p3_beam_line_shown = true
-	# EN: "It fires along that line. Step off the line."
+	# EN: "It fires along that line. Get off the line."
 	host._show_veil_subtitle("저 선으로 쏩니다. 선에서 비키십시오.", 3.0)
 
 # 앞벽 소거 · fade=true면 흩어지는 연출로, false면 즉시(지운 발판 복원은 _p3_restore_erased).
@@ -1148,7 +1151,7 @@ func _on_p3_volley() -> void:
 			alive_p3 += 1
 	if alive_p3 >= 3:
 		return
-	SfxPlayer.play("hatch_open")
+	SfxPlayer.play("hatch_open", 0.0, 1.0, "guards_in")
 	for p in [Vector2(180.0, 1190.0), Vector2(2220.0, 1190.0)]:
 		var n: CharacterBody2D = host._spawn_enemy(0, p)
 		n.set_meta("no_marker", true)
@@ -1174,7 +1177,7 @@ func _veil_assist_tick() -> void:
 	if not _p3_assist_spoken:
 		_p3_assist_spoken = true
 		_p3_erase_line_shown = true
-		# EN: "That floor is gone. Step on it and you fall through."
+		# EN: "That platform's been erased. Step on it and you'll fall through."
 		host._show_veil_subtitle("저 발판, 지워졌습니다. 밟으면 빠집니다.", 2.6)
 
 func _on_false_veil_defeated() -> void:
@@ -1224,12 +1227,11 @@ func _rival_defeat_cutscene() -> void:
 		return
 	var first: String
 	if GameState.found_server_log:
-		# EN: "...You've stripped away every picture I drew. You saw the log.
-		#      The old build they never finished deleting. That's me."
+		# EN: "...You've torn down every picture I had. You saw it in the log. The old build they never finished
+		#      deleting. That would be me."
 		first = "...제 그림을 전부 걷어내셨군요. 로그에서 보셨죠.\n삭제가 덜 끝난 옛 빌드. 그게 접니다."
 	else:
-		# EN: "...You've stripped away every picture I drew.
-		#      That voice at your side, agent. It was built after me."
+		# EN: "...You've torn down every picture I had. That voice with you now. It was made after me."
 		first = "...제 그림을 전부 걷어내셨군요.\n지금 요원 곁의 그 목소리. 저보다 나중에 만들어진 겁니다."
 	host._play_story_dialogue([
 		{"who": "rival", "text": first},
@@ -1319,7 +1321,7 @@ func _tick_p3_camp(delta: float) -> void:
 		SfxPlayer.play("enemy_sniper_charge", -6.0, 1.0, "boss_windup")
 		if not _p3_camp_line_shown:
 			_p3_camp_line_shown = true
-			# EN: "Move. Purple on the ledge means spikes are coming."
+			# EN: "Move. When a platform turns purple, spikes come up."
 			# (억압 1.4s 컷 안에 행동 지시가 들어가게 앞에 둔다 · 무맥락 검수 비고 2026-09-04)
 			host._show_veil_subtitle("자리를 옮기십시오. 발판이 보라색으로 물들면 가시가 솟습니다.", 3.2)
 	elif _p3_camp_warn != null and is_instance_valid(_p3_camp_warn) and _p3_camp_t >= P3_CAMP_TIME + P3_CAMP_WARN:
@@ -1349,7 +1351,7 @@ func _p3_raise_camp_spikes(x0: float, x1: float, top: float) -> void:
 			g.queue_free()
 		if _p3_camp_spikes == g:
 			_p3_camp_spikes = null)
-	SfxPlayer.play_at("spike_hit", Vector2(cx, top), -10.0)
+	SfxPlayer.play_at("spike_hit", Vector2(cx, top), -10.0, 1.0, "spike_rise")
 	_p3_camp_spikes = g
 
 # 14-1 안테나·코어 공용 · 재밍 그늘(jammer 그룹 + JamField) 제거(2026-09-11 저녁 · 시야 비네트 어지러움).

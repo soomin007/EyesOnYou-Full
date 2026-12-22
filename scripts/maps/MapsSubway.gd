@@ -105,10 +105,10 @@ static func _subway_tracks() -> Dictionary:
 			"sniper": [Vector2(1000, 248), Vector2(2800, 248)],
 		},
 		"route_lines": [
-			# EN: "The track is still live. When the signal turns red, a train is coming.
-			#      Duck into a marked recess and hide, or get up onto a platform."
-			{"x": 260.0, "who": "veil", "text": "선로가 아직 살아 있습니다. 신호가 붉어지면 열차가 옵니다. 파란 띠가 칠해진 대피 칸에 들어가 숨거나, 높은 발판으로 오르십시오.", "dur": 4.0},
-			{"x": 1400.0, "who": "veil", "text": "열차는 누구 편도 아닙니다. 경비를 선로로 끌어내면 대신 치워 줍니다. 다만 그렇게 치운 건 아무것도 남지 않습니다.", "dur": 4.0},
+			# EN: "When the signal turns red, a train's coming. Hide in an alcove with a blue stripe, or get up on a
+			#      high platform."
+			{"x": 260.0, "who": "veil", "text": "신호등에 빨간불이 들어오면 열차가 옵니다. 파란 띠가 있는 대피 칸에 숨거나, 높은 발판으로 올라가십시오.", "dur": 4.0},
+			{"x": 1400.0, "who": "veil", "text": "열차는 경비도 칩니다. 선로로 끌어내면 열차가 대신 잡아 줍니다. 그렇게 잡으면 얻는 것은 없습니다.", "dur": 4.0},
 		],
 		"rewards": {
 			# 위험 보상 · 벽감 사이 선로 위(열차 리스크를 지나야 먹는다).

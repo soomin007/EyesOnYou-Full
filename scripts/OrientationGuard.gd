@@ -221,10 +221,10 @@ func _render(card: Control) -> void:
 	card.draw_arc(c + Vector2(-46.0, 24.0), 62.0, -PI * 0.46, -PI * 0.10, 24, ink, 3.0, true)
 	var tip: Vector2 = c + Vector2(-46.0, 24.0) + Vector2.from_angle(-PI * 0.10) * 62.0
 	card.draw_colored_polygon(PackedVector2Array([tip + Vector2(6.0, 13.0), tip + Vector2(-10.0, -1.0), tip + Vector2(9.0, -5.0)]), ink)
-	var msg: String = "기기를 가로로 돌려주세요"
+	var msg: String = Loc.t("기기를 가로로 돌려 주세요")
 	var y: float = vs.y * 0.5 + 24.0
 	card.draw_string(_font, Vector2(0.0, y), msg, HORIZONTAL_ALIGNMENT_CENTER, vs.x, _fit_size(msg, 40, vs.x - 48.0), ink)
-	var sub: String = "화면 회전 잠금이 켜져 있으면 꺼주세요"
+	var sub: String = Loc.t("화면 회전 잠금이 켜져 있으면 꺼 주세요")
 	card.draw_string(_font, Vector2(0.0, y + 46.0), sub, HORIZONTAL_ALIGNMENT_CENTER, vs.x, _fit_size(sub, 24, vs.x - 48.0), Color(0.604, 0.651, 0.710))
 
 func _phone(card: Control, c: Vector2, s: Vector2, col: Color) -> void:

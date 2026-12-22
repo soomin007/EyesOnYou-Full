@@ -92,7 +92,7 @@ func _on_goal_reached(body: Node) -> void:
 	# 도전 방: 실패 상태에선 골 도달해도 보너스 없음 (이미 fail 분기로 처리됨)
 	if host.challenge.challenge_active and not host.challenge.challenge_failed:
 		GameState.add_xp(host.challenge.challenge_xp_on_clear, false)
-		host.subtitles._show_veil_subtitle(VeilDialogue.banded("도전 완수 확인. 교신도 없이 해내셨습니다.", "혼자 해냈네요, 요원."), 2.5)
+		host.subtitles._show_veil_subtitle(VeilDialogue.banded("통신 돌아왔습니다. 혼자서 빠져나오셨네요.", "통신 돌아왔어요. 저 없이도 잘하시네요. 그래도 저는 계속 말할 거예요."), 2.5)
 	host.goal_reached = true
 	GameState.profile_stage_end(_profile_alive_enemies())
 	# 연습장 · 출구 도달 = 세계 정지(설정 조작 중 수위·열차 등 해저드에 죽는 것 방지,
@@ -100,7 +100,7 @@ func _on_goal_reached(body: Node) -> void:
 	# 맵/스테이지 변경(reload가 paused 해제)으로 재개.
 	if GameState.playground_active:
 		host.get_tree().paused = true
-		var note: AlertPlate = AlertPlate.of("출구 도달. 세계 정지 (F1 패널로 계속)", Color(1.0, 0.84, 0.44), "연습장", Color(1.0, 0.84, 0.44))
+		var note: AlertPlate = AlertPlate.of("출구에 닿았습니다. F1 패널에서 계속할 수 있습니다.", Color(1.0, 0.84, 0.44), "연습장", Color(1.0, 0.84, 0.44))
 		note.process_mode = Node.PROCESS_MODE_ALWAYS
 		host.hud.strip.add_child(note)
 		note.run(9999.0)
@@ -185,24 +185,7 @@ func _play_clear_player_fx() -> void:
 	var tw := host.player.create_tween()
 	tw.tween_property(host.player, "modulate", Color(2.6, 2.6, 3.0, 1.0), 0.15)
 	tw.tween_property(host.player, "modulate:a", 0.0, 0.7)
-	# 확장 백색 링
-	var ring := Line2D.new()
-	var pts := PackedVector2Array()
-	for i in 25:
-		var a: float = TAU * float(i) / 24.0
-		pts.append(Vector2(cos(a), sin(a)) * 40.0)
-	ring.points = pts
-	ring.closed = true
-	ring.width = 4.0
-	ring.default_color = Color(0.9, 0.95, 1.0, 0.9)
-	ring.global_position = ppos
-	ring.z_index = 30
-	host.add_child(ring)
-	var rtw := ring.create_tween()
-	rtw.set_parallel(true)
-	rtw.tween_property(ring, "scale", Vector2(3.6, 3.6), 0.55)
-	rtw.tween_property(ring, "modulate:a", 0.0, 0.55)
-	rtw.chain().tween_callback(ring.queue_free)
+	Fx.shockwave(host, ppos, 144.0, Color(0.9, 0.95, 1.0))
 
 # 평화주의 이스터에그 판정 · 통과형(POSITION) 맵에 적이 있었는데 한 발도 안 쐈고, 런당 첫 인정일 때.
 # ENEMY_CLEAR/보스는 안 쏘고 클리어가 불가/무의미해 제외. 서사용 맵(탈출로·??? 방)도 제외.
@@ -274,7 +257,7 @@ func _begin_clear_sequence() -> void:
 	if _check_pacifist_clear():
 		GameState.pacifist_line_shown = true
 		delay = maxf(delay, 3.2)   # 대사 읽을 여유
-		host.subtitles._show_veil_subtitle(VeilDialogue.banded("한 발도 쏘지 않으셨군요. 그런 답도 있습니다.", "한 발도 안 쏘고 지나왔네요. 그것도 하나의 답이겠죠."), 3.0)
+		host.subtitles._show_veil_subtitle(VeilDialogue.banded("한 발도 안 쏘고 지나오셨습니다. 탄약 기록이 깨끗합니다.", "한 발도 안 쏘고 지나왔네요. 보고서에 쓸 게 없어졌어요."), 3.0)
 	# 회수 문서 연출(ArcturusDocumentOverlay, layer 25)이 클리어 후 화면을 덮는 맵은 클리어 페이드
 	# (layer 38)가 문서를 가린다 → 페이드 생략(문서 자체 배경으로 어두워짐). ④ 이후 종이 문서는
 	# 스토리 lab 경로에만 남고, core_recovery는 터널 씬으로 전환이라 페이드가 자연스러운 이음새
@@ -312,15 +295,15 @@ func _begin_clear_sequence() -> void:
 	# ("단일 기록" 토스트는 2026-08-23 통일로 폐지 · 솜씨 축은 무피격/전원 처치가 담당.)
 	var banner_lines: Array = []
 	if GameState.last_clear_challenge:
-		banner_lines.append({"text": "도전 완수 · 보상 가산", "perf": false})
+		banner_lines.append({"text": "도전 완수\n보상 추가", "perf": false})
 	elif GameState.last_clear_reward_note != "":
 		# 종류 보상(기록·정찰)은 지급 순간이 안 보이면 없는 것과 같다 · 위 카드가 없을 때 표시.
 		banner_lines.append({"text": GameState.last_clear_reward_note, "perf": false})
 	# 수행 보너스(2026-08-23 사용자) · 무피격 / 전원 처치는 위 카드와 별개로 위에 쌓인다.
 	if GameState.last_clear_nohit:
-		banner_lines.append({"text": "무피격 통과  +150", "perf": true})
+		banner_lines.append({"text": "한 번도 맞지 않음  +150", "perf": true})
 	if GameState.last_clear_allkill:
-		banner_lines.append({"text": "경비 전원 처치  +150", "perf": true})
+		banner_lines.append({"text": "경비 모두 처치  +150", "perf": true})
 	# VEIL 수행 멘트 · 매 스테이지 도배 방지(3스테이지 간격). 자막 스택(레이어 20)은 페이드에
 	# 가려지므로 배너의 부속 줄로 함께 올린다.
 	var veil_line: String = ""
@@ -328,11 +311,11 @@ func _begin_clear_sequence() -> void:
 			and GameState.current_stage - GameState.bonus_line_last_stage >= 3:
 		GameState.bonus_line_last_stage = GameState.current_stage
 		if GameState.last_clear_nohit:
-			# EN: "Zero hits taken. Clean pass on this section."
-			veil_line = VeilDialogue.banded("피격 0. 이 구간, 깨끗하게 지나셨습니다.", "피격 0이에요. 이 구간, 깨끗하게 지나셨네요.")
+			# EN: "You didn't take a single hit in that sector."
+			veil_line = VeilDialogue.banded("이번 구역에서 한 대도 안 맞으셨습니다.", "한 대도 안 맞았네요. 제가 할 말이 없는데요.")
 		else:
-			# EN: "All area guards confirmed down. Nothing behind us now."
-			veil_line = VeilDialogue.banded("구역 경비, 전원 처치 확인했습니다. 등 뒤에 남은 적은 없습니다.", "구역 경비까지 전부 정리하셨네요. 등 뒤에 남은 적은 없어요.")
+			# EN: "Every guard in the sector's down. Nobody left behind us."
+			veil_line = VeilDialogue.banded("구역 경비를 전부 정리했습니다. 뒤에 남은 적은 없습니다.", "경비를 전부 정리했네요. 뒤는 안 봐도 되겠어요.")
 	if not banner_lines.is_empty():
 		var any_perf0: bool = GameState.last_clear_nohit or GameState.last_clear_allkill
 		_show_clear_banner(banner_lines, veil_line)
@@ -388,7 +371,7 @@ func _transition_after_clear() -> void:
 		# 최종 스테이지 = 탈출(escape, 양 모드 공통). 엔딩별 에필로그 1챕터를 거쳐 엔딩으로 잇는다.
 		_play_final_epilogue()
 	else:
-		host.get_tree().change_scene_to_file.call_deferred(SceneRouter.BRIEFING)
+		SceneRouter.go(host.get_tree(), SceneRouter.BRIEFING)
 
 # 막3 핵심부(lab) 클라이맥스 · 보스 처치 후: 회수한 드라이브를 문서로 reveal(ArcturusDocumentOverlay
 # 재사용) → 처리 선택(DisposalChoiceOverlay 4지선다) → 선택 저장 후 다음 스테이지(탈출 s8)로.
@@ -474,9 +457,9 @@ func _play_final_epilogue() -> void:
 		await lt.finished
 		await host.get_tree().create_timer(0.35).timeout
 	await host.get_tree().create_timer(0.6).timeout
-	host.get_tree().change_scene_to_file.call_deferred(SceneRouter.ENDING)
+	SceneRouter.go(host.get_tree(), SceneRouter.ENDING)
 
 func _show_playground_clear_msg() -> void:
-	var note: AlertPlate = AlertPlate.of("골 도달. 패널에서 다음 설정을 선택하세요", Color(1.0, 0.84, 0.44), "연습장", Color(1.0, 0.84, 0.44))
+	var note: AlertPlate = AlertPlate.of("출구에 닿았습니다. 패널에서 다음 설정을 고르세요.", Color(1.0, 0.84, 0.44), "연습장", Color(1.0, 0.84, 0.44))
 	host.hud.strip.add_child(note)
 	note.run(9999.0)

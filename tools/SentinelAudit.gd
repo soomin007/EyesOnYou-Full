@@ -19,8 +19,10 @@ extends Node
 # 옵션(환경 변수): AUDIT_BUILDS=standard,weak,base(기본 standard,base) · AUDIT_CASES=A,B,C,D,E(기본 전부 ·
 #   A=① 제자리 봇 · B=② ③ 회피 봇 + 런 불변식 · C=⑤ 자폭 시나리오 · D=story_simple ·
 #   E=정적 검사 + restore4 + purge_deadlock 프로브)
-#   · AUDIT_STARTS=1(가동률을 모을 출발의 수 · 전후 비교는 4) · AUDIT_VERBOSE=1(프레임 로그) · AUDIT_TIME_SCALE=1.0(Engine.time_scale · 개발 루프 단축용 · 결과 해석 시 주의)
-#   · AUDIT_TIME_CAP=120(봇 런 1회 상한 초 · base 변형은 ×1.5 = 180 · weak를 더하면 봇 런 2개가 늘어 벽시계도 그만큼 는다).
+#   · AUDIT_VERBOSE=1(프레임 로그) · AUDIT_TIME_SCALE=1.0(Engine.time_scale · 개발 루프 단축용 · 결과 해석 시 주의)
+#   · AUDIT_TIME_CAP=120(봇 런 1회 상한 초 · base 변형은 ×1.5 = 180 · weak를 더하면 봇 런 2개가 늘어 벽시계도 그만큼 는다)
+#   · 회피 봇은 출발을 달리한 여덟 판을 모아 판정한다. 판의 수와 나눠 돌리는 법(AUDIT_STARTS, AUDIT_RUNS, AUDIT_START, AUDIT_SEED)은
+#   tools/AuditRuns.gd 머리말에 있다. `python tools/qa.py --only bosses` 가 판들을 동시에 돌려 1분 반쯤에 끝낸다.
 # 2회차 소견 반영(09-11 · base 회피 봇 16 FAIL 단일 근원 = 봇 내비): 회피 봇은 이동·점프·회피 중에도 기하가 닿으면 쏜다
 #   (가동률 = 기하 ∧ 방아쇠) · 부채꼴 반각은 multishot 티어(0/10°/20°) · 사격 자리는 발판 단위 + 히스테리시스 · 발판 경로는
 #   그래프 최단 경로 + 가장자리 점프 · 불 이탈 목표는 발판 안 클램프 · base 격파 실패 시 미도달 페이즈 항목은 SKIP.
@@ -33,6 +35,7 @@ extends Node
 # 콜백 밖) · 씬 전환 차단(playground_active + death_transition_enabled=false + _death_beat_active=true +
 # killed.disconnect(director._on_boss_killed) + seen_enemies 전종) · bool(null) 금지(get() 결과는 == true 비교).
 
+const AuditRuns = preload("res://tools/AuditRuns.gd")
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 # 감시견은 builds×cases에서 계산(_watchdog_budget) · 아래는 항목별 예산(게임 초 · 부팅 포함 넉넉히).
 const WATCHDOG_MARGIN_SEC: float = 120.0
@@ -41,10 +44,6 @@ const WATCHDOG_SD_SCENARIO_SEC: float = 22.0   # 1.5 + 3.7+0.5 + 0.3 + 1.8 · vi
 const WATCHDOG_STATIC_SEC: float = 10.0
 const TIME_CAP: float = 240.0          # 봇 런 1회 상한(게임 초) · 120 → 240(2026-09-11 저녁 · 체력 = 화력 배율로 표준 빌드도 제자리 52s · 회피 봇은 그 2~4배)
 # ── 목표값(sentinel_v2_spec §9.12 · harness §4) ──
-# AUDIT_STARTS=4 로 돌리면 가동률만 출발을 달리한 네 판의 프레임을 모아 판정한다. 회피 봇의 판은 출발이 조금만 달라도
-# 갈라져서, 위협과 상관없는 변경에도 한 판의 가동률은 크게 흔들린다. 전과 후를 견줄 때 쓴다. 기본은 지금까지처럼 한 판이다
-# (기본을 여러 판으로 바꿀지는 docs/design/final_boss_rework.md 11.6의 4번에서 사용자 결정을 기다린다).
-const START_STEP: int = 14            # 판마다 봇이 이만큼의 물리 틱을 더 기다렸다가 움직인다
 const UPTIME_MAX_ALL: float = 0.60
 const UPTIME_MAX_P1: float = 0.35
 const UPTIME_MAX_SWEEP: float = 0.30   # 0.25 → 0.30(2026-09-11 저녁 · 봇 편차 경계 0.26 반복 · 위협 밀도 판정은 uptime_all 0.60이 맡는다)
@@ -110,7 +109,7 @@ var skips: int = 0
 var verbose: bool = false
 var time_scale: float = 1.0
 var time_cap: float = TIME_CAP   # AUDIT_TIME_CAP 환경 변수로 단축 가능(개발 루프)
-var starts: int = 1               # 가동률을 모을 출발의 수(AUDIT_STARTS)
+var batch: AuditRuns = AuditRuns.new()   # 회피 봇의 판을 모으는 일
 var builds: Array = []      # [{label, picks}]
 var cases: Array = []       # ["A", ...]
 var _plats: Array = []      # [{x, top, half}] · 지면 포함
@@ -173,9 +172,6 @@ func _ready() -> void:
 		c_env = "A,B,C,D,E"
 	for c in c_env.split(","):
 		cases.append(str(c).strip_edges().to_upper())
-	var s_env: String = OS.get_environment("AUDIT_STARTS")
-	if s_env.is_valid_int():
-		starts = clampi(int(s_env), 1, 16)
 	_load_lab_platforms()
 	# 감시견 · 빌드×케이스 예산 + 여유(SceneTreeTimer는 time_scale을 따르므로 게임 초 = 봇 런 상한과 같은 단위).
 	var budget: float = _watchdog_budget()
@@ -198,7 +194,9 @@ func _ready() -> void:
 		_audit_static()
 		await _audit_restore4(_pick_build("standard"))
 		await _audit_purge_probe(_pick_build("standard"))
-	if fails == 0:
+	if batch.only >= 0 and fails == 0:
+		_info("%d번 판을 적었다" % batch.only)
+	elif fails == 0:
 		_info("ALL PASS (%d WARN · %d SKIP)" % [warns, skips])
 	else:
 		_info("%d FAIL (%d WARN · %d SKIP)" % [fails, warns, skips])
@@ -213,7 +211,7 @@ func _watchdog_budget() -> float:
 		if cases.has("A"):
 			total += per_run
 		if cases.has("B"):
-			total += per_run * float(starts)
+			total += per_run * float(1 if batch.only >= 0 else batch.starts)
 	if cases.has("C"):
 		total += 8.0 * (WATCHDOG_SD_SCENARIO_SEC + WATCHDOG_BOOT_SEC)
 	if cases.has("D"):
@@ -259,7 +257,8 @@ func _apply_build(b: Dictionary) -> void:
 	GameState.player_hp = GameState.effective_max_hp()
 
 # 반환: {"stage", "sd", "boss", "p"} · boss == null이면 호출자가 중단(부팅 FAIL은 여기서 찍는다).
-func _boot_lab(b: Dictionary, phase_reached: int = 0, story: bool = false) -> Dictionary:
+func _boot_lab(b: Dictionary, phase_reached: int = 0, story: bool = false, start: int = 0) -> Dictionary:
+	batch.reseed(start)
 	_apply_build(b)
 	GameState.story_mode = story
 	GameState.debug_invincible = false
@@ -404,15 +403,37 @@ class _RunState extends RefCounted:
 	var sweep_pass_frame: int = -1
 	var sd_started_frame: int = -1
 
-	# 가동률을 셈할 프레임만 더한다(출발을 달리한 판들을 모을 때).
-	func add_uptime(o: _RunState) -> void:
-		geo_frames += o.geo_frames
-		frames += o.frames
-		geo_sweep += o.geo_sweep
-		frames_sweep += o.frames_sweep
-		for k in o.frames_by_phase:
-			geo_by_phase[k] = int(geo_by_phase.get(k, 0)) + int(o.geo_by_phase.get(k, 0))
-			frames_by_phase[k] = int(frames_by_phase.get(k, 0)) + int(o.frames_by_phase[k])
+	# 판이 끝날 때 봇과 보스에서 옮겨 적는 값
+	var forced: int = 0
+	var forced_detail: Dictionary = {}
+	var aborted: int = 0
+	var aborted_detail: Dictionary = {}
+	var attack_cd: float = 0.42
+	var missing: Array = []               # 보스 코드에 없는 필드
+
+	# 여러 판을 한 표본으로 더한다. 시간과 횟수는 더하고, 어겨서는 안 되는 것은 가장 나쁜 판을 남긴다.
+	func add(o: _RunState) -> void:
+		for k in ["t", "frames", "geo_frames", "geo_sweep", "frames_sweep", "shots", "dmg", "deaths", "forced", "aborted", "probe_n", "probe_viol",
+				"probe_skipped", "floor_hold_viol", "purge_deadlock"]:
+			set(k, get(k) + o.get(k))
+		for k in ["src", "geo_by_phase", "frames_by_phase", "forced_detail", "aborted_detail"]:
+			AuditRuns.add_into(get(k), o.get(k))
+		probe_net_dmg += absi(o.probe_net_dmg)
+		probe_detail += o.probe_detail
+		floor_hold_max = maxf(floor_hold_max, o.floor_hold_max)
+		geo_trail = AuditRuns.worst_of(geo_trail, o.geo_trail)
+		geo_cloud = AuditRuns.worst_of(geo_cloud, o.geo_cloud)
+		geo_band = AuditRuns.worst_of(geo_band, o.geo_band)
+		attack_cd = o.attack_cd
+		has_sig = o.has_sig
+		fallback.merge(o.fallback)
+		missing = o.missing
+
+	func max_phase() -> int:
+		var n: int = 1
+		for k in frames_by_phase:
+			n = maxi(n, int(str(k).substr(1)))
+		return n
 
 	func phase_key(boss: Node) -> String:
 		var ph: int = int(boss.get("phase"))
@@ -2068,7 +2089,48 @@ func _stand_source_gates(boss: Node, st: _RunState) -> Dictionary:
 
 # ─────────────────────────── ② ③ ④ 회피 봇 ───────────────────────────
 
-func _make_dodge_bot(boss: Node, p: Node, st: _RunState) -> _DodgeBot:
+func _audit_dodge(b: Dictionary) -> void:
+	var runs: Array = await _dodge_runs(b)
+	if batch.only < 0 and not runs.is_empty():
+		_judge_dodge(str(b["label"]), runs)
+
+# 출발을 달리한 판들. AUDIT_RUNS 폴더가 있으면 다른 프로세스가 돌려 둔 판을 읽는다.
+func _dodge_runs(b: Dictionary) -> Array:
+	var label: String = str(b["label"])
+	var out: Array = []
+	for i in batch.starts:
+		if batch.only >= 0 and i != batch.only:
+			continue
+		var st: _RunState = null
+		if batch.dir != "" and batch.only < 0:
+			st = _RunState.new()
+			if not batch.read(label, i, st):
+				st = null
+		else:
+			st = await _dodge_run(b, i)
+		if st == null:
+			_check("%s.dodge.run[%d]" % [label, i], false, "판이 없다(돌리다 멈췄거나 보스가 나오지 않았다)")
+			continue
+		if batch.only >= 0:
+			batch.write(label, i, st)
+		_dodge_report(i, st)
+		out.append(st)
+	return out
+
+# 회피 봇의 판 하나.
+func _dodge_run(b: Dictionary, start: int) -> _RunState:
+	var label: String = str(b["label"])
+	var boot: Dictionary = await _boot_lab(b, 0, false, start)
+	var stage: Node = boot["stage"]
+	var boss: Node = boot["boss"]
+	var p: Node = boot["p"]
+	if boss == null or p == null:
+		await _teardown(stage)
+		return null
+	p.set("clear_protect", false)
+	for f in start * AuditRuns.STEP:
+		await get_tree().physics_frame
+	var st: _RunState = _new_run(label, boss, stage, p)
 	var bot := _DodgeBot.new()
 	bot.p = p as CharacterBody2D
 	bot.boss = boss as Node2D
@@ -2077,71 +2139,60 @@ func _make_dodge_bot(boss: Node, p: Node, st: _RunState) -> _DodgeBot:
 	bot.plats = _plats
 	add_child(bot)
 	_bot = bot
-	return bot
+	await _run_loop(st, stage, boss, p, bot, _run_cap(label), true)
+	# 봇과 보스는 판과 함께 사라지므로, 판정에 쓸 값을 판 상태로 옮겨 둔다.
+	st.forced = bot.forced
+	st.forced_detail = bot.forced_detail
+	st.aborted = bot.aborted
+	st.aborted_detail = bot.aborted_detail
+	if is_instance_valid(p):
+		st.attack_cd = float(p.call("get_attack_cd_max"))
+	if is_instance_valid(boss):
+		for f in ["floor_hold_t", "_purge_t"]:
+			if boss.get(f) == null:
+				st.missing.append(f)
+		if start == 0:
+			_info(_math_line(boss, st))
+	_end_run()
+	await _teardown(stage)
+	return st
 
-# 첫 판을 뺀 나머지 출발들. 가동률에 쓸 프레임만 모아서 돌려준다.
-func _other_starts(b: Dictionary) -> _RunState:
-	var pool := _RunState.new()
-	var label: String = str(b["label"])
-	for i in range(1, starts):
-		var boot: Dictionary = await _boot_lab(b)
-		var boss: Node = boot["boss"]
-		var p: Node = boot["p"]
-		if boss != null and p != null:
-			p.set("clear_protect", false)
-			for f in i * START_STEP:
-				await get_tree().physics_frame
-			var st: _RunState = _new_run(label, boss, boot["stage"], p)
-			await _run_loop(st, boot["stage"], boss, p, _make_dodge_bot(boss, p, st), _run_cap(label), true)
-			_info("dodge %s start+%d uptime sweep=%.2f frames=%d" % [label, i * START_STEP, float(st.geo_sweep) / maxf(1.0, float(st.frames_sweep)), st.frames_sweep])
-			pool.add_uptime(st)
-			_end_run()
-		await _teardown(boot["stage"])
-	return pool
-
-func _audit_dodge(b: Dictionary) -> void:
-	var label: String = str(b["label"])
-	var pool: _RunState = await _other_starts(b)
-	var boot: Dictionary = await _boot_lab(b)
-	var stage: Node = boot["stage"]
-	var boss: Node = boot["boss"]
-	var p: Node = boot["p"]
-	if boss == null or p == null:
-		await _teardown(stage)
-		return
-	p.set("clear_protect", false)
-	var st: _RunState = _new_run(label, boss, stage, p)
-	var bot: _DodgeBot = _make_dodge_bot(boss, p, st)
-	var cap: float = _run_cap(label)
-	await _run_loop(st, stage, boss, p, bot, cap, true)
-	pool.add_uptime(st)
-	# 격파 실패 런의 "측정 불가" 판정(base만) · 도달한 최대 페이즈보다 뒤의 노출·증원 항목은 FAIL 대신 SKIP ·
-	# 가동률·forced/min·P1 노출은 그대로 FAIL 판정(봇 무능/위협 부족은 격파와 무관하게 드러나야 한다).
-	var max_phase: int = 1
-	for k in st.frames_by_phase.keys():
-		max_phase = maxi(max_phase, int(str(k).substr(1)))
-	var unmeasurable: bool = label == "base" and st.kill_t < 0.0
-	var unm_why: String = "격파 실패(cap %.0fs · 최대 P%d 도달) · 뒤 페이즈 측정 불가" % [cap, max_phase]
-	var minutes: float = maxf(st.t, 1.0) / 60.0
-	var uptime: float = float(pool.geo_frames) / maxf(1.0, float(pool.frames))
-	var up_p1: float = float(pool.geo_by_phase.get("p1", 0)) / maxf(1.0, float(pool.frames_by_phase.get("p1", 0)))
-	var up_sweep: float = float(pool.geo_sweep) / maxf(1.0, float(pool.frames_sweep))
-	var cd_max: float = float(p.call("get_attack_cd_max")) if (is_instance_valid(p) and p.has_method("get_attack_cd_max")) else 0.42
-	var fire_ratio: float = float(st.shots) * cd_max / maxf(st.t, 0.01)
-	var forced_pm: float = float(bot.forced) / minutes
-	var kill_s: String = ("%.1fs" % st.kill_t) if st.kill_t >= 0.0 else "none(cap %.0f)" % cap
-	_info("build=%s bot=dodge kill=%s uptime=%.2f(p1 %.2f sweep %.2f) fire_ratio=%.2f shots=%d forced/min=%.1f %s floor_hold_max=%.2f deaths=%d dmg=%d probe_dmg=%d(net %d · n %d · skip %d)" % [
-		label, kill_s, uptime, up_p1, up_sweep, fire_ratio, st.shots, forced_pm, _fmt_counts(st), st.floor_hold_max, st.deaths, st.dmg,
-		st.probe_n, st.probe_net_dmg, st.probe_n, st.probe_skipped])
+func _dodge_report(start: int, st: _RunState) -> void:
 	var per_phase: String = ""
 	for k in ["p1", "p2", "p3", "p4"]:
 		per_phase += "%s=%.2f(%d) " % [k, float(st.geo_by_phase.get(k, 0)) / maxf(1.0, float(st.frames_by_phase.get(k, 0))), int(st.frames_by_phase.get(k, 0))]
-	_info("dodge uptime by phase %s sweep_frames=%d forced=%s aborted=%d %s src=%s absorbed=%d deaths=%d" % [per_phase, st.frames_sweep,
-		str(bot.forced_detail), bot.aborted, str(bot.aborted_detail), str(st.src), st.absorbed, st.deaths])
-	if boss != null and is_instance_valid(boss):
-		_info(_math_line(boss, st))
+	_info("dodge %s %d번 판 kill=%s uptime=%.2f sweep=%.2f(%d) %sforced/min=%.1f %s floor_hold_max=%.2f deaths=%d dmg=%d" % [st.label, start,
+		("%.1fs" % st.kill_t) if st.kill_t >= 0.0 else "none(cap %.0f)" % _run_cap(st.label),
+		float(st.geo_frames) / maxf(1.0, float(st.frames)), float(st.geo_sweep) / maxf(1.0, float(st.frames_sweep)), st.frames_sweep,
+		per_phase, float(st.forced) * 60.0 / maxf(st.t, 1.0), _fmt_counts(st), st.floor_hold_max, st.deaths, st.dmg])
+	_vlog("%d번 판 forced=%s aborted=%s src=%s absorbed=%d" % [start, str(st.forced_detail), str(st.aborted_detail), str(st.src), st.absorbed])
+
+# 판마다 센 수가 lo 이상 hi 이하인 판이 절반을 넘는가.
+func _check_most(label: String, vals: Array, lo: int, hi: int = 1 << 30, note: String = "") -> void:
+	_check(label, AuditRuns.most(vals, lo, hi), "판마다 %s%s" % [str(vals), note])
+
+# 그 페이즈까지 가서 잴 수 있는 판들. 기본 빌드의 봇은 시간 안에 보스를 다 깎지 못하는 판이 있고, 가 보지 못한 페이즈의 패턴은 셀 수 없다.
+# 그런 판이 절반을 넘지 않으면 빈 배열이고, 부른 쪽은 FAIL 대신 SKIP 으로 적는다.
+func _reached(runs: Array, phase: int) -> Array:
+	var out: Array = runs.filter(func(r: _RunState) -> bool:
+		return r.label != "base" or r.kill_t >= 0.0 or r.max_phase() >= phase)
+	return out if out.size() * 2 > runs.size() else []
+
+# 여러 판을 모아 판정한다. 비율(가동률, 분당 횟수)은 판들의 프레임과 시간을 더해서 내고, 판마다 세는 것(패턴을 본 횟수, 증원)은
+# 절반이 넘는 판에서 지켜져야 하고, 어겨서는 안 되는 것(불변식)은 한 판이라도 어기면 FAIL 이다.
+func _judge_dodge(label: String, runs: Array) -> void:
+	var all := _RunState.new()
+	for r in runs:
+		all.add(r)
+	var uptime: float = float(all.geo_frames) / maxf(1.0, float(all.frames))
+	var up_p1: float = float(all.geo_by_phase.get("p1", 0)) / maxf(1.0, float(all.frames_by_phase.get("p1", 0)))
+	var up_sweep: float = float(all.geo_sweep) / maxf(1.0, float(all.frames_sweep))
+	var fire_ratio: float = float(all.shots) * all.attack_cd / maxf(all.t, 0.01)
+	var forced_pm: float = float(all.forced) * 60.0 / maxf(all.t, 1.0)
+	_info("dodge %s %d판을 모음 uptime=%.2f(p1 %.2f sweep %.2f) fire_ratio=%.2f forced/min=%.1f" % [label, runs.size(), uptime, up_p1, up_sweep, fire_ratio, forced_pm])
+	_info("dodge %s %s" % [label, AuditRuns.hits_line(all.dmg, all.deaths, all.src, all.t)])
 	# 프로브 검산 · 원복이 됐다면 순 피해 0(격파 시간·노출은 봇 화력만의 결과).
-	_check("%s.probe_net_dmg == 0" % label, st.probe_net_dmg == 0, "net=%d gross=%d" % [st.probe_net_dmg, st.probe_n])
+	_check("%s.probe_net_dmg == 0" % label, all.probe_net_dmg == 0, "net=%d gross=%d" % [all.probe_net_dmg, all.probe_n])
 	# ② 가동률 · 상한(위협 밀도)과 하한(봇이 사격 자리를 못 찾는 무능 검출)을 같이 본다.
 	_check("%s.dodge.uptime_all ≤ %.2f" % [label, UPTIME_MAX_ALL], uptime <= UPTIME_MAX_ALL, "%.2f" % uptime)
 	# 하한은 "봇이 사격 자리를 못 찾는 무능" 검출이라 표준 빌드에선 FAIL, 기본 빌드(1발/0.42s · 180s 캡 안 격파 없음 ·
@@ -2151,97 +2202,105 @@ func _audit_dodge(b: Dictionary) -> void:
 		_warn("%s.dodge.uptime_all ≥ %.2f" % [label, UPTIME_MIN_ALL], "%.2f (기본 빌드 · 봇 무능 경계 · WARN)" % uptime)
 	else:
 		_check("%s.dodge.uptime_all ≥ %.2f" % [label, UPTIME_MIN_ALL], uptime >= UPTIME_MIN_ALL, "%.2f (봇이 사격 자리에 못 갔거나 회피만 했다)" % uptime)
-	_check("%s.dodge.fire_ratio ≥ %.2f" % [label, FIRE_RATIO_MIN], fire_ratio >= FIRE_RATIO_MIN, "%.2f shots=%d" % [fire_ratio, st.shots])
+	_check("%s.dodge.fire_ratio ≥ %.2f" % [label, FIRE_RATIO_MIN], fire_ratio >= FIRE_RATIO_MIN, "%.2f shots=%d" % [fire_ratio, all.shots])
 	_check("%s.dodge.uptime_p1 ≤ %.2f" % [label, UPTIME_MAX_P1], up_p1 <= UPTIME_MAX_P1, "%.2f" % up_p1)
-	if pool.frames_sweep > 0:
-		_check("%s.dodge.uptime_sweep ≤ %.2f" % [label, UPTIME_MAX_SWEEP], up_sweep <= UPTIME_MAX_SWEEP, "%.2f (출발 %d · frames %d)" % [up_sweep, starts, pool.frames_sweep])
-	elif unmeasurable and max_phase < 2:
-		_skip("%s.dodge.uptime_sweep" % label, unm_why)
+	if all.frames_sweep > 0:
+		_check("%s.dodge.uptime_sweep ≤ %.2f" % [label, UPTIME_MAX_SWEEP], up_sweep <= UPTIME_MAX_SWEEP, "%.2f (frames %d)" % [up_sweep, all.frames_sweep])
+	elif _reached(runs, 2).is_empty():
+		_skip("%s.dodge.uptime_sweep" % label, "P2에 닿은 판이 적다")
 	else:
 		_check("%s.dodge.uptime_sweep" % label, false, "스윕 구간 프레임 0 · 스윕이 한 번도 없었다")
 	# ③ 강제 회피(목표 도달로 확정된 것만 · 덮임/타임아웃은 aborted로 따로)
-	_check("%s.dodge.forced_per_min ≥ %.0f" % [label, FORCED_PER_MIN_MIN], forced_pm >= FORCED_PER_MIN_MIN, "%.1f %s aborted=%s" % [forced_pm, str(bot.forced_detail), str(bot.aborted_detail)])
+	_check("%s.dodge.forced_per_min ≥ %.0f" % [label, FORCED_PER_MIN_MIN], forced_pm >= FORCED_PER_MIN_MIN, "%.1f %s aborted=%s" % [forced_pm, str(all.forced_detail), str(all.aborted_detail)])
 	# ④ 노출 카운트(첫 자폭 전)
 	var mins: Dictionary = EXPOSURE_MIN_STANDARD.duplicate()
 	if label == "base":
-		for k in EXPOSURE_MIN_BASE_EXTRA.keys():
-			mins[k] = EXPOSURE_MIN_BASE_EXTRA[k]
+		mins.merge(EXPOSURE_MIN_BASE_EXTRA, true)
+	var sig_for: Dictionary = {"sweep_dash": "sweep_pass_started", "pass2": "sweep_pass_started", "pass_complete": "sweep_pass_ended",
+		"purges": "purge_started", "bomb_pairs": "bomb_pair_dropped", "turn_missiles": "turn_missiles_fired", "lunges": "lunge_marker"}
 	for k in mins.keys():
 		var key: String = str(k)
 		var need: int = int(mins[k])
-		var got: int = int(st.counts.get(key, 0))
-		var sig_for: Dictionary = {"sweep_dash": "sweep_pass_started", "pass2": "sweep_pass_started", "pass_complete": "sweep_pass_ended",
-			"purges": "purge_started", "bomb_pairs": "bomb_pair_dropped", "turn_missiles": "turn_missiles_fired", "lunges": "lunge_marker"}
-		var note: String = ""
-		if unmeasurable and int(EXPOSURE_PHASE.get(key, 1)) > max_phase:
-			_skip("%s.dodge.exposure.%s ≥ %d" % [label, key, need], "%s(P%d 항목 · 현재 %d)" % [unm_why, int(EXPOSURE_PHASE.get(key, 1)), got])
+		var tag: String = "%s.dodge.exposure.%s ≥ %d" % [label, key, need]
+		var seen: Array = _reached(runs, int(EXPOSURE_PHASE.get(key, 1)))
+		if seen.is_empty():
+			_skip(tag, "P%d까지 간 판이 절반이 안 된다" % int(EXPOSURE_PHASE.get(key, 1)))
 			continue
-		if sig_for.has(key) and st.has_sig.get(str(sig_for[key]), false) != true:
-			note = " (시그널 %s 없음%s)" % [str(sig_for[key]), " · 상태 에지 폴백" if st.fallback.has(key) else ""]
-			if not st.fallback.has(key) and got == 0 and key in ["turn_missiles", "lunges"]:
-				_skip("%s.dodge.exposure.%s ≥ %d" % [label, key, need], "시그널 %s 미구현" % str(sig_for[key]))
+		var got: Array = seen.map(func(r: _RunState) -> int: return int(r.counts.get(key, 0)))
+		var note: String = ""
+		if sig_for.has(key) and all.has_sig.get(str(sig_for[key]), false) != true:
+			note = " (시그널 %s 없음%s)" % [str(sig_for[key]), " · 상태 에지 폴백" if all.fallback.has(key) else ""]
+			if not all.fallback.has(key) and int(got.max()) == 0 and key in ["turn_missiles", "lunges"]:
+				_skip(tag, "시그널 %s 미구현" % str(sig_for[key]))
 				continue
-		_check("%s.dodge.exposure.%s ≥ %d" % [label, key, need], got >= need, "%d%s" % [got, note])
+		_check_most(tag, got, need, 1 << 30, note)
+	var purges: Array = runs.map(func(r: _RunState) -> int: return int(r.counts["purges"]))
 	if label == "base":
-		var pg: int = int(st.counts["purges"])
-		if unmeasurable:
-			_skip("%s.dodge.exposure.purges %d~%d" % [label, PURGES_BASE_MIN, PURGES_BASE_MAX], "%s(전투 전체 횟수 · 현재 %d)" % [unm_why, pg])
+		# 전투 전체의 횟수라 끝까지 싸운 판만 센다.
+		var done: Array = runs.filter(func(r: _RunState) -> bool: return r.kill_t >= 0.0)
+		var tag2: String = "%s.dodge.exposure.purges %d~%d" % [label, PURGES_BASE_MIN, PURGES_BASE_MAX]
+		if done.size() * 2 <= runs.size():
+			_skip(tag2, "보스를 잡은 판이 %d/%d, 지금 %s" % [done.size(), runs.size(), str(purges)])
 		else:
-			_check("%s.dodge.exposure.purges %d~%d" % [label, PURGES_BASE_MIN, PURGES_BASE_MAX], pg >= PURGES_BASE_MIN and pg <= PURGES_BASE_MAX, "%d" % pg)
-	elif int(st.counts["purges"]) > PURGES_BASE_MAX:
-		_warn("%s.dodge.exposure.purges" % label, "%d > %d · 열 방출 잦음(리스크 1)" % [int(st.counts["purges"]), PURGES_BASE_MAX])
-	# ④ 증원 유효성
-	var eff: int = 0
-	var eff_a_only: int = 0
-	var mdetail: String = ""
-	for k in st.minion_rec.keys():
-		var rec: Dictionary = st.minion_rec[k]
-		var a: bool = float(rec["approach_t"]) >= 0.0 and float(rec["approach_t"]) <= MINION_APPROACH_SEC
-		var bb: bool = rec["caused_hit"] == true or rec["absorbed"] == true
-		if a or bb:
-			eff += 1
-		if a and not bb:
-			eff_a_only += 1
-		mdetail += "{t%.1f d%.0f min%.0f app%.1f hit%s abs%s} " % [float(rec["spawn_t"]), float(rec["spawn_dist"]), float(rec["min_dist"]), float(rec["approach_t"]), str(rec["caused_hit"]), str(rec["absorbed"])]
-	if unmeasurable and max_phase < 3:
-		# 증원 4 = P2 드론 2 + P3 순찰 2 · P3 미도달이면 총원·유효성 둘 다 측정 불가.
-		_skip("%s.dodge.minions == %d" % [label, MINION_TOTAL], "%s(현재 %d)" % [unm_why, int(st.counts["minions"])])
-		_skip("%s.dodge.minions_effective ≥ 3" % label, "%s(eff=%d %s)" % [unm_why, eff, mdetail])
+			_check_most(tag2, done.map(func(r: _RunState) -> int: return int(r.counts["purges"])), PURGES_BASE_MIN, PURGES_BASE_MAX)
+	elif not AuditRuns.most(purges, 0, PURGES_BASE_MAX):
+		_warn("%s.dodge.exposure.purges" % label, "%s > %d, 열 방출이 잦다(리스크 1)" % [str(purges), PURGES_BASE_MAX])
+	# ④ 증원 유효성. 증원 넷은 P2 드론 둘과 P3 순찰병 둘이라서 P3까지 간 판만 센다.
+	var came: Array = _reached(runs, 3)
+	if came.is_empty():
+		_skip("%s.dodge.minions == %d" % [label, MINION_TOTAL], "P3까지 간 판이 절반이 안 된다")
+		_skip("%s.dodge.minions_effective ≥ 3" % label, "P3까지 간 판이 절반이 안 된다")
 	else:
-		_check("%s.dodge.minions == %d" % [label, MINION_TOTAL], int(st.counts["minions"]) == MINION_TOTAL, "%d" % int(st.counts["minions"]))
-		_check("%s.dodge.minions_effective ≥ 3" % label, eff >= 3, "eff=%d %s" % [eff, mdetail])
-	if eff >= 3 and eff_a_only == eff:
-		_warn("%s.dodge.minions_approach_only" % label, "접근만 충족 · 피격 유발/볼리 흡수 0")
-	# 격파 시간(결과 · FAIL 아님)
-	if st.kill_t >= 0.0:
-		var band: Vector2 = KILL_BAND.get(label, Vector2(0.0, 9999.0))
-		if st.kill_t < band.x or st.kill_t > band.y:
-			_warn("%s.dodge.kill_time" % label, "%.1fs · 밴드 %.0f~%.0f 밖" % [st.kill_t, band.x, band.y])
-		else:
-			_info("PASS %s.dodge.kill_time(결과) %.1fs 밴드 %.0f~%.0f" % [label, st.kill_t, band.x, band.y])
+		var eff: Array = came.map(_minions_effective)
+		_check_most("%s.dodge.minions == %d" % [label, MINION_TOTAL], came.map(func(r: _RunState) -> int: return int(r.counts["minions"])), MINION_TOTAL, MINION_TOTAL)
+		_check_most("%s.dodge.minions_effective ≥ 3" % label, eff.map(func(v: Vector2i) -> int: return v.x), 3)
+		if eff.all(func(v: Vector2i) -> bool: return v.x == v.y):
+			_warn("%s.dodge.minions_approach_only" % label, "접근만 충족, 피격 유발/볼리 흡수 0")
+	# 격파 시간. 결과만 적고 FAIL 로 세지 않는다. 가운데 판을 본다
+	var kills: Array = runs.map(func(r: _RunState) -> float: return r.kill_t if r.kill_t >= 0.0 else 9999.0)
+	kills.sort()
+	var mid: float = float(kills[kills.size() / 2])
+	var band: Vector2 = KILL_BAND.get(label, Vector2(0.0, 9999.0))
+	if mid >= 9999.0:
+		_warn("%s.dodge.kill_time" % label, "cap %.0fs 안에 못 잡은 판이 절반이 넘는다" % _run_cap(label))
+	elif mid < band.x or mid > band.y:
+		_warn("%s.dodge.kill_time" % label, "가운데 %.1fs, 밴드 %.0f~%.0f 밖" % [mid, band.x, band.y])
 	else:
-		_warn("%s.dodge.kill_time" % label, "cap %.0fs 안 격파 없음" % cap)
+		_info("PASS %s.dodge.kill_time(결과) 가운데 %.1fs 밴드 %.0f~%.0f" % [label, mid, band.x, band.y])
 	# 불변식(런)
-	if boss != null and is_instance_valid(boss) and boss.get("floor_hold_t") == null:
+	if all.missing.has("floor_hold_t"):
 		_skip("%s.floor_hold" % label, "floor_hold_t 필드 없음")
 	else:
-		_check("%s.floor_hold ≤ %.1fs" % [label, FLOOR_HOLD_MAX], st.floor_hold_max <= FLOOR_HOLD_MAX, "max=%.2f" % st.floor_hold_max)
-		_check("%s.floor_hold.outside_dash == 0" % label, st.floor_hold_viol == 0, "frames=%d" % st.floor_hold_viol)
-	if boss != null and is_instance_valid(boss) and boss.get("_purge_t") == null:
+		_check("%s.floor_hold ≤ %.1fs" % [label, FLOOR_HOLD_MAX], all.floor_hold_max <= FLOOR_HOLD_MAX, "max=%.2f" % all.floor_hold_max)
+		_check("%s.floor_hold.outside_dash == 0" % label, all.floor_hold_viol == 0, "frames=%d" % all.floor_hold_viol)
+	if all.missing.has("_purge_t"):
 		_skip("%s.purge_deadlock" % label, "_purge_t/_heat/heat_cap 필드 없음")
 	else:
-		_check("%s.purge_deadlock == 0" % label, st.purge_deadlock == 0, "events=%d" % st.purge_deadlock)
-	_check("%s.hidden_invuln == 0" % label, st.probe_viol == 0, "viol=%d/%d skipped=%d %s" % [st.probe_viol, st.probe_n, st.probe_skipped, st.probe_detail])
-	if st.geo_trail >= 0:
-		_check("%s.geometry_eq.trail_half_h" % label, st.geo_trail == 1)
-	elif int(st.counts["trails"]) > 0:
+		_check("%s.purge_deadlock == 0" % label, all.purge_deadlock == 0, "events=%d" % all.purge_deadlock)
+	_check("%s.hidden_invuln == 0" % label, all.probe_viol == 0, "viol=%d/%d skipped=%d %s" % [all.probe_viol, all.probe_n, all.probe_skipped, all.probe_detail])
+	if all.geo_trail >= 0:
+		_check("%s.geometry_eq.trail_half_h" % label, all.geo_trail == 1)
+	elif runs.any(func(r: _RunState) -> bool: return int(r.counts["trails"]) > 0):
 		_skip("%s.geometry_eq.trail_half_h" % label, "TRAIL_HALF_H 상수 없음")
-	if st.geo_cloud >= 0:
-		_check("%s.geometry_eq.cloud_reach" % label, st.geo_cloud == 1)
-	if st.geo_band >= 0:
-		_check("%s.geometry_eq.sd_band_y" % label, st.geo_band == 1)
-	_end_run()
-	await _teardown(stage)
+	if all.geo_cloud >= 0:
+		_check("%s.geometry_eq.cloud_reach" % label, all.geo_cloud == 1)
+	if all.geo_band >= 0:
+		_check("%s.geometry_eq.sd_band_y" % label, all.geo_band == 1)
+
+# 제 몫을 한 증원의 수(x)와, 그 가운데 다가오기만 한 수(y). 8초 안에 요원 곁으로 왔거나, 요원을 맞혔거나, 요원의 탄을 대신 맞았으면 센다.
+func _minions_effective(st: _RunState) -> Vector2i:
+	var out := Vector2i.ZERO
+	for k in st.minion_rec.keys():
+		var rec: Dictionary = st.minion_rec[k]
+		var near: bool = float(rec["approach_t"]) >= 0.0 and float(rec["approach_t"]) <= MINION_APPROACH_SEC
+		var hit: bool = rec["caused_hit"] == true or rec["absorbed"] == true
+		if near or hit:
+			out.x += 1
+		if near and not hit:
+			out.y += 1
+		_vlog("minion %s t%.1f d%.0f min%.0f app%.1f hit%s abs%s" % [str(k), float(rec["spawn_t"]), float(rec["spawn_dist"]),
+			float(rec["min_dist"]), float(rec["approach_t"]), str(rec["caused_hit"]), str(rec["absorbed"])])
+	return out
 
 # ─────────────────────────── ⑤ 자폭 치명성 · 급습 ───────────────────────────
 

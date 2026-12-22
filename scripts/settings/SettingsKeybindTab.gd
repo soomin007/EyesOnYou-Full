@@ -5,13 +5,13 @@ extends MarginContainer
 
 # pad 는 Xbox 컨트롤러의 기본 배열이다. 슬롯에는 키와 마우스만 뜨고 패드는 늘 켜져 있다(project.godot 기본값, 되돌릴 때도 복원).
 const ACTIONS: Array = [
-	{"id": "move_left",  "name": "이동 (왼쪽)", "pad": "좌스틱/D-Pad"},
-	{"id": "move_right", "name": "이동 (오른쪽)", "pad": "좌스틱/D-Pad"},
+	{"id": "move_left",  "name": "왼쪽으로 이동", "pad": "왼쪽 스틱/D-Pad"},
+	{"id": "move_right", "name": "오른쪽으로 이동", "pad": "왼쪽 스틱/D-Pad"},
 	{"id": "jump",       "name": "점프", "pad": "A"},
 	{"id": "attack",     "name": "사격", "pad": "X/RT"},
 	{"id": "dash",       "name": "대시", "pad": "B/RB"},
-	{"id": "skill",      "name": "액티브 스킬 (폭발물 등)", "pad": "Y"},
-	{"id": "pause",      "name": "일시정지 / 메뉴", "pad": "START"},
+	{"id": "skill",      "name": "스킬 (폭발물)", "pad": "Y"},
+	{"id": "pause",      "name": "일시정지", "pad": "START"},
 ]
 
 const MAX_KEYS_PER_ACTION: int = 2
@@ -61,8 +61,8 @@ func _init() -> void:
 		pad.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		grid.add_child(pad)
 
-	v.add_child(SettingsWidgets.note("슬롯을 클릭한 뒤 새 키나 마우스 버튼을 누르면 변경됩니다. 액션당 슬롯은 2개까지 보여요. 화면에 없는 기본 보조 키(점프 Z와 위쪽 화살표, 사격 좌클릭, 대시 Shift, 스킬 우클릭)도 함께 작동하고, '기본값으로'를 누르면 모두 초기화됩니다."))
-	_reset_btn = SettingsWidgets.button("기본값으로")
+	v.add_child(SettingsWidgets.note("칸을 누른 뒤 새 키나 마우스 버튼을 누르면 바뀝니다.\n칸에 없는 Z와 위쪽 화살표(점프), 마우스 왼쪽(사격), Shift(대시), 마우스 오른쪽(스킬)도 쓸 수 있습니다."))
+	_reset_btn = SettingsWidgets.button("기본값으로 되돌리기")
 	_reset_btn.pressed.connect(reset_to_default)
 	v.add_child(_reset_btn)
 	# 명시적 focus_neighbor 설정 · 같은 column 내 위/아래 이동을 결정적으로.
@@ -158,7 +158,7 @@ func _event_label(ev: InputEvent) -> String:
 			MOUSE_BUTTON_MIDDLE: return "마우스 가운데"
 			MOUSE_BUTTON_XBUTTON1: return "마우스 X1"
 			MOUSE_BUTTON_XBUTTON2: return "마우스 X2"
-			_: return "마우스 버튼 %d" % mb.button_index
+			_: return Loc.t("마우스 버튼 %d") % mb.button_index
 	elif ev is InputEventJoypadButton:
 		var jb := ev as InputEventJoypadButton
 		match jb.button_index:
@@ -174,18 +174,18 @@ func _event_label(ev: InputEvent) -> String:
 			JOY_BUTTON_DPAD_DOWN: return "패드 아래"
 			JOY_BUTTON_DPAD_LEFT: return "패드 왼쪽"
 			JOY_BUTTON_DPAD_RIGHT: return "패드 오른쪽"
-			_: return "패드 버튼 %d" % jb.button_index
+			_: return Loc.t("패드 버튼 %d") % jb.button_index
 	elif ev is InputEventJoypadMotion:
 		var jm := ev as InputEventJoypadMotion
 		var sign_str: String = "+" if jm.axis_value >= 0.0 else "-"
 		match jm.axis:
-			JOY_AXIS_LEFT_X: return "좌스틱 " + ("오른쪽" if sign_str == "+" else "왼쪽")
-			JOY_AXIS_LEFT_Y: return "좌스틱 " + ("아래" if sign_str == "+" else "위")
-			JOY_AXIS_RIGHT_X: return "우스틱 " + ("오른쪽" if sign_str == "+" else "왼쪽")
-			JOY_AXIS_RIGHT_Y: return "우스틱 " + ("아래" if sign_str == "+" else "위")
+			JOY_AXIS_LEFT_X: return "좌스틱 오른쪽" if sign_str == "+" else "좌스틱 왼쪽"
+			JOY_AXIS_LEFT_Y: return "좌스틱 아래" if sign_str == "+" else "좌스틱 위"
+			JOY_AXIS_RIGHT_X: return "우스틱 오른쪽" if sign_str == "+" else "우스틱 왼쪽"
+			JOY_AXIS_RIGHT_Y: return "우스틱 아래" if sign_str == "+" else "우스틱 위"
 			JOY_AXIS_TRIGGER_LEFT: return "패드 LT"
 			JOY_AXIS_TRIGGER_RIGHT: return "패드 RT"
-			_: return "축 %d %s" % [jm.axis, sign_str]
+			_: return Loc.t("축 %d %s") % [jm.axis, sign_str]
 	return "-"
 
 func _on_key_button_pressed(action_id: String, index: int, btn: Button) -> void:
@@ -194,7 +194,7 @@ func _on_key_button_pressed(action_id: String, index: int, btn: Button) -> void:
 	capturing_action = action_id
 	capturing_index = index
 	capturing_button = btn
-	btn.text = "새 키를 누르세요..."
+	btn.text = "새 키를 누르세요"
 	_set_all_buttons_disabled(true)
 	btn.disabled = true
 

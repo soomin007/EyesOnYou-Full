@@ -194,7 +194,7 @@ class Strip:
 				col.a = 0.95 * (fade if ext else 1.0)
 				draw_arc(at, 4.5, 0.0, TAU, 20, col, 1.6, true)
 			if seats.has(k):
-				draw_string(f, seats[k] as Vector2, str(names[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+				draw_string(f, seats[k] as Vector2, Loc.t(str(names[k])), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 	# 이름마다 앉을 자리. 지금부터 뒤로 거슬러 가며 앉히고, 옆 이름과 12px 보다 가까워지면 반대쪽 줄을 써 본다.
 	func _seats(f: Font, fs: int, pitch: float, y: float, zig: bool) -> Dictionary:
@@ -206,7 +206,7 @@ class Strip:
 		for k in range(cur + 1, names.size()):
 			order.append(k)
 		for k in order:
-			var tw: float = f.get_string_size(str(names[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var tw: float = f.get_string_size(Loc.t(str(names[k])), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			var x: float = clampf(pitch * (float(k) + 0.5) - tw * 0.5, 0.0, maxf(0.0, size.x - tw))
 			for row in ([int(k) % 2, 1 - int(k) % 2] if zig else [0]):
 				var free: bool = true

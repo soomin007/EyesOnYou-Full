@@ -4,10 +4,11 @@ extends Control
 #   STATE_MAIN  : 게임 시작 / 이어하기 / 기록 재진입 / 설정 ...
 #   STATE_MODE  : 일반 모드 / 스토리 모드 / 뒤로
 #   STATE_TUTOR : 튜토리얼부터 시작? 예 / 아니오 / 뒤로
+#   STATE_LANGUAGE : 언어 고르기. 말을 바꾸면 화면을 처음부터 다시 짜야 하므로 여기에서만 바꾼다.
 # 단계가 바뀔 때마다 page 를 비우고 다시 짠다. ESC와 패드 B는 한 단계 뒤로.
 # 그림은 TitleArt 가 맡는다. 여기서는 그림 위에 글과 버튼을 놓고, 초점에 맞춰 등을 켜 달라고 할 뿐이다.
 
-enum { STATE_MAIN, STATE_MODE, STATE_TUTOR, STATE_NEWGAME_CONFIRM, STATE_PATCHNOTES }
+enum { STATE_MAIN, STATE_MODE, STATE_TUTOR, STATE_NEWGAME_CONFIRM, STATE_PATCHNOTES, STATE_LANGUAGE }
 
 const MENU_X: float = 52.0            # 메뉴의 왼쪽과 오른쪽 끝(그림 좌표). 제목을 칠한 벽 안에 머문다.
 const MENU_END: float = 426.0
@@ -51,6 +52,7 @@ func _ready() -> void:
 	GameState.input_kind_changed.connect(_on_input_kind_changed)
 	# 메인 테마(Glass Protocol)  타이틀/모드 선택/튜토리얼까지 동일 트랙 유지.
 	BgmPlayer.play("main_theme")
+	StageLoader.begin(get_tree())
 	art = TitleArt.new(GameState.playthrough_count >= 1)
 	add_child(art)
 	buttons_box = _page()
@@ -102,6 +104,8 @@ func _rebuild() -> void:
 			_build_confirm()
 		STATE_PATCHNOTES:
 			_build_patchnotes()
+		STATE_LANGUAGE:
+			_build_language()
 	for b in _buttons_in(buttons_box, []):
 		var btn: Button = b
 		btn.focus_entered.connect(_on_focus_moved.bind(btn))
@@ -168,9 +172,11 @@ func _build_main() -> void:
 	if GameState.playthrough_count >= 1 and GameState.has_any_confirmed_snapshot():
 		big.append(_item("기록 재진입", UiKit.QUIET, lead, h, _on_reentry_pressed))
 	small.append(_item("설정", UiKit.QUIET, fs, low, _on_settings_pressed))
-	if not GameInfo.PATCH_NOTES.is_empty():
+	if _has_news():
 		small.append(_item("업데이트 내역", UiKit.QUIET, fs, low, _set_state.bind(STATE_PATCHNOTES)))
 	small.append(_item("피드백 보내기", UiKit.QUIET, fs, low, _on_feedback_pressed))
+	if Loc.ready_langs().size() > 1:
+		small.append(_item("언어 (Language)", UiKit.QUIET, fs, low, _set_state.bind(STATE_LANGUAGE)))
 	# 검증 갤러리(개발용, 2026-08-23 사용자 요청). 실플레이 QA 큐 아티팩트로 바로 이동.
 	# 디버그 빌드에서만 노출: 배포(release/웹 배포) 빌드에는 버튼 자체가 없다.
 	# 개발용 "문서 열람"은 여기(메인 메뉴)가 아니라 설정 → 디버그 탭(SettingsDebugTab)에 있다.
@@ -246,15 +252,19 @@ func _build_hint() -> void:
 	# F11 전체화면 안내(사용자 2026-08-14). 데스크톱(비터치)에서 전체화면이 아닐 때만 보인다.
 	# 모바일(터치)은 자동 전체화면이 담당하므로 뺀다.
 	if not OrientationGuard.is_touch_device():
-		_f11_hint = UiHint.of("[ F11  전체화면 ]", 0.0, UiKit.NOTE)
+		_f11_hint = UiHint.of("F11 : 전체 화면", 0.0, UiKit.NOTE)
 		_f11_hint.custom_minimum_size.x = _f11_hint.natural_width()
 		_f11_hint.visible = not OrientationGuard.is_fullscreen_now()
 		bar.add_child(_f11_hint)
 
+# 업데이트 내역은 한국어로만 쓴다. 다른 말로 하는 사람에게는 읽지 못할 글을 내놓지 않는다.
+func _has_news() -> bool:
+	return Loc.lang == "ko" and not GameInfo.PATCH_NOTES.is_empty()
+
 # 오른쪽 아래 새 소식 한 줄. 전체 내용은 업데이트 내역에서 편다.
 func _build_news() -> void:
 	var patch: Dictionary = GameInfo.latest_patch()
-	if patch.is_empty():
+	if patch.is_empty() or not _has_news():
 		return
 	var v: VBoxContainer = UiKit.column(2)
 	var head: HBoxContainer = UiKit.row(UiKit.S2)
@@ -273,8 +283,8 @@ func _build_mode() -> void:
 	_place(q, MENU_X + 14.0, 24.0 if not tight else 30.0)
 	var picks: Array = []
 	var texts: Array = [
-		["일반 모드", "전투와 회피가 중심.", ["HP 3", "%d 스테이지" % GameState.stages_through_act3(), "보스 3페이즈", "드론, 저격수 등 모든 적"], "normal"],
-		["스토리 모드", "쉽게 따라오는 흐름.", ["HP 무제한", "%d 스테이지" % GameState.STORY_TOTAL_STAGES, "보스 단순화", "드론 없음"], "story"],
+		["일반 모드", "쓰러지면 그 막의 첫 스테이지로 돌아갑니다.", ["체력 3칸", Loc.t("스테이지 %d개") % GameState.stages_through_act3(), "보스전 3단계까지", "모든 종류의 적"], "normal"],
+		["스토리 모드", "쓰러지지 않고 이야기를 끝까지 볼 수 있습니다.", ["체력이 줄지 않음", Loc.t("스테이지 %d개") % GameState.STORY_TOTAL_STAGES, "보스전 1단계만", "드론 없음"], "story"],
 	]
 	var back_y: float = size.y - (26.0 if not tight else 8.0) - UiKit.touch()
 	for k in 2:
@@ -310,7 +320,7 @@ func _build_mode() -> void:
 	back.pressed.connect(_on_back_pressed)
 	back.focus_entered.connect(_on_mode_focused.bind("back"))
 	buttons_box.add_child(back)
-	_back_note = UiKit.label("메인 메뉴로 돌아가요.", UiKit.BODY, UiKit.SOFT)
+	_back_note = UiKit.label("메인 메뉴로 돌아갑니다.", UiKit.BODY, UiKit.SOFT)
 	_back_note.position = back.position + Vector2(136.0, 13.0)
 	_back_note.visible = false
 	buttons_box.add_child(_back_note)
@@ -341,7 +351,7 @@ func _build_tutor() -> void:
 	buttons_box.add_child(panel)
 	var v: VBoxContainer = UiKit.column(UiKit.S3)
 	panel.add_child(v)
-	var q: Label = UiKit.para("튜토리얼부터 진행할까요?", UiKit.HEAD, UiKit.TEXT, 0.0, 1)
+	var q: Label = UiKit.para("튜토리얼부터 할까요?", UiKit.HEAD, UiKit.TEXT, 0.0, 1)
 	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(q)
 	v.add_child(UiKit.gap(2.0))
@@ -358,7 +368,8 @@ func _build_confirm() -> void:
 	var v: VBoxContainer = UiKit.column(UiKit.S3)
 	var w: float = _menu_w() - 14.0
 	_place(v, MENU_X + 14.0, 296.0 if not _tight() else 276.0, w)
-	v.add_child(UiKit.para("진행 중인 게임이 있어요. 새로 시작하면 그 진행이 사라져요.", UiKit.read_size(_tight()), Color(1.0, 0.82, 0.66), w))
+	var fs: int = UiKit.read_size(_tight())
+	v.add_child(UiKit.para(UiKit.break_sentence("하던 게임이 있습니다. 새로 시작하면 그 기록은 지워집니다.", fs, w), fs, Color(1.0, 0.82, 0.66), w))
 	v.add_child(UiKit.gap(2.0))
 	var again: Button = _item("새로 시작", UiKit.RISKY, UiKit.BODY, maxf(52.0, UiKit.touch()), _set_state.bind(STATE_MODE))
 	var cancel: Button = _item("취소", UiKit.NORMAL, UiKit.BODY, maxf(52.0, UiKit.touch()), _set_state.bind(STATE_MAIN))
@@ -367,6 +378,45 @@ func _build_confirm() -> void:
 	UiKit.ring_focus([again, cancel])
 	_first = cancel
 	_build_hint()
+
+# 언어 고르기. 이름은 저마다의 글자로 적는다. 지금 고른 말은 시안색이다.
+func _build_language() -> void:
+	var tight: bool = _tight()
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 0)
+	grid.add_theme_constant_override("v_separation", 0)
+	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var top: float = 296.0 if not tight else 270.0
+	_place(grid, MENU_X, top, _menu_w())
+	var langs: Array = Loc.ready_langs()
+	var rows: int = int(ceil((langs.size() + 1) * 0.5))
+	var h: float = clampf((size.y - grid.position.y - 14.0) / rows, UiKit.TOUCH, maxf(52.0, UiKit.touch()))
+	var list: Array = []
+	for l in langs:
+		var code: String = str((l as Array)[0])
+		var b: Button = _item(str((l as Array)[1]), UiKit.QUIET, UiKit.read_size(tight), h, _on_language_picked.bind(code))
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		Loc.lend_font(b, code)
+		if code == Loc.lang:
+			_first = b
+			for k in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+				b.add_theme_color_override(k, UiKit.VEIL)
+		list.append(b)
+		grid.add_child(b)
+	var back: Button = _item("뒤로", UiKit.QUIET, UiKit.read_size(tight), h, _set_state.bind(STATE_MAIN))
+	list.append(back)
+	grid.add_child(back)
+	if _first == null:
+		_first = list[0]
+	_wire_main_focus([], list, false)
+	_build_hint()
+
+func _on_language_picked(code: String) -> void:
+	GameState.language = code
+	GameState.save_settings()
+	Loc.use(code)
+	_set_state(STATE_MAIN)
 
 # 업데이트 내역. 왼쪽 목록에서 고르면 오른쪽 판에 펴진다.
 func _build_patchnotes() -> void:
@@ -465,7 +515,7 @@ func _on_input_kind_changed(_kind: String) -> void:
 func _refresh_hint() -> void:
 	if _hint == null or not is_instance_valid(_hint):
 		return
-	_hint.text = GameState.hint("[ ↑↓ 이동   Enter 선택 ]", "[ ↑↓ D-Pad   A 선택 ]")
+	_hint.text = GameState.hint("↑/↓ : 이동   ENTER : 선택", "D-Pad/스틱 : 이동   A : 선택")
 	_hint.custom_minimum_size.x = _hint.natural_width()
 
 func _process(delta: float) -> void:
@@ -530,7 +580,7 @@ func _track_konami(ev: InputEventKey) -> void:
 		_konami_idx = 1 if ev.keycode == int(_KONAMI[0]) else 0
 
 func _show_skin_unlock_toast() -> void:
-	_toast("숨은 색 잠금 해제: VEIL 프로토콜 (다음 플레이부터 적용)", UiKit.VEIL, 2.8)
+	_toast("숨은 장비 색이 열렸습니다. 다음 게임부터 적용됩니다.", UiKit.VEIL, 2.8)
 
 func _toast(body: String, col: Color, hold: float) -> void:
 	var p: PanelContainer = UiKit.panel(UiKit.S4, UiKit.S2)
@@ -603,7 +653,7 @@ func _track_debug_unlock_sequence(ev: InputEventKey) -> void:
 		_show_debug_unlock_toast()
 
 func _show_debug_unlock_toast() -> void:
-	_toast("디버그 모드 잠금 해제: 설정 → 디버그 탭", UiKit.VEIL, 2.4)
+	_toast("설정에 디버그 탭이 열렸습니다.", UiKit.VEIL, 2.4)
 
 # ── 버튼이 하는 일 ────────────────────────────────────────
 
@@ -632,9 +682,9 @@ func _on_tutor_pressed(want_tutorial: bool) -> void:
 	# 새 게임 시작 · 이전 진행 저장(run.cfg) 삭제(이어하기와 분리). 모드는 모드 선택에서 이미 박혔다.
 	GameState.clear_run()
 	if want_tutorial:
-		get_tree().change_scene_to_file.call_deferred(SceneRouter.TUTORIAL)
+		SceneRouter.go(get_tree(), SceneRouter.TUTORIAL)
 	else:
-		get_tree().change_scene_to_file.call_deferred(SceneRouter.BRIEFING)
+		SceneRouter.go(get_tree(), SceneRouter.BRIEFING)
 
 func _on_back_pressed() -> void:
 	match state:
@@ -646,7 +696,7 @@ func _on_back_pressed() -> void:
 			_set_state(STATE_MAIN)
 		STATE_NEWGAME_CONFIRM:
 			_set_state(STATE_MAIN)
-		STATE_PATCHNOTES:
+		STATE_PATCHNOTES, STATE_LANGUAGE:
 			_set_state(STATE_MAIN)
 
 func _on_settings_pressed() -> void:
@@ -667,6 +717,11 @@ func _on_settings_closed() -> void:
 	# 설정 닫힌 뒤 포커스가 사라져 키/패드 입력이 먹히지 않던 버그. 첫 버튼에 다시 포커스.
 	if _first != null and is_instance_valid(_first):
 		_first.grab_focus.call_deferred()
+
+# 설정의 언어 줄에서 온다.
+func open_language() -> void:
+	_on_settings_closed()
+	_set_state(STATE_LANGUAGE)
 
 func _on_feedback_pressed() -> void:
 	GameState.open_feedback()

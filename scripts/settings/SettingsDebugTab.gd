@@ -196,8 +196,7 @@ func _on_ending_preview_pressed(ending_id: String) -> void:
 		GameState.followed_count = 4 if ending_id.ends_with("_hi") else 0
 	GameState.trust_score = 12 if GameState.followed_count >= 4 else 0  # stats 게이지 표시용.
 	GameState.visited_arcturus = true
-	get_tree().paused = false
-	get_tree().change_scene_to_file.call_deferred(SceneRouter.ENDING)
+	SceneRouter.go(get_tree(), SceneRouter.ENDING)
 
 func _on_playground_pressed() -> void:
 	GameState.playground_active = true
@@ -213,8 +212,7 @@ func _on_playground_pressed() -> void:
 	GameState.player_xp = 0
 	GameState.player_level = 1
 	# pause 메뉴에서 진입한 경우 paused 해제 후 scene 전환
-	get_tree().paused = false
-	get_tree().change_scene_to_file.call_deferred(SceneRouter.STAGE)
+	SceneRouter.go(get_tree(), SceneRouter.STAGE)
 
 # 검증 직행 · 연습장 모드로 특정 맵·페이즈에 바로 선다(PlaygroundOverlay._on_ch14_phase와 같은 세팅 +
 # 표준 빌드). rival_phase = 14-1 도달 페이즈(0/1/2 · RivalBossDirector._init_rival_boss 체크포인트 경로) ·
@@ -246,8 +244,7 @@ func _debug_jump_stage(rid: String, stage_idx: int, rival_phase: int, boss_phase
 	GameState.player_hp = GameState.effective_max_hp()
 	GameState.rival_phase_reached = rival_phase
 	GameState.boss_phase_reached = boss_phase
-	get_tree().paused = false
-	get_tree().change_scene_to_file.call_deferred(SceneRouter.STAGE)
+	SceneRouter.go(get_tree(), SceneRouter.STAGE)
 
 # 14-2 터널 실런 비트 직행(PlaygroundOverlay._on_tunnel_live와 동일 세팅) · 확인 후 일시정지 → 처음으로.
 func _debug_jump_tunnel() -> void:
@@ -256,5 +253,4 @@ func _debug_jump_tunnel() -> void:
 	GameState.core_tunnel_live = true
 	GameState.current_stage = 14
 	GameState.rival_phase_reached = 0
-	get_tree().paused = false
-	get_tree().change_scene_to_file.call_deferred(SceneRouter.CORE_TUNNEL)
+	SceneRouter.go(get_tree(), SceneRouter.CORE_TUNNEL)

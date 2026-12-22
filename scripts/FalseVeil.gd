@@ -582,7 +582,7 @@ func _fire_volley(count: int) -> void:
 	if p == null:
 		return
 	emit_signal("volley_fired", count)
-	SfxPlayer.play_at("enemy_patrol_fire", global_position)
+	SfxPlayer.play_at("enemy_patrol_fire", global_position, 0.0, 1.0, "boss_shot")
 	var base_dir: Vector2 = (p.global_position + Vector2(0, -24.0) - global_position).normalized()
 	var spreads: Array = [-0.22, 0.0, 0.22]
 	if count >= 5:

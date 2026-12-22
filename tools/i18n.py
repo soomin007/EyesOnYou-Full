@@ -5,6 +5,7 @@
   python tools/i18n.py pot                         locale/messages.pot 을 새로 만들고 locale/*.po 를 맞춘다
   python tools/i18n.py lint [en ja ...]            자리표시(%d), 꼬리표([b]), 줄바꿈, 빈 번역, 남은 한글을 검사한다
   python tools/i18n.py todo <언어> <파일.json>      아직 비어 있는 문장만 뽑아 준다(번역자에게 넘길 것)
+  python tools/i18n.py check <언어> <파일.json>     번역된 json 을 po 에 넣기 전에 검사한다
   python tools/i18n.py fill <언어> <파일.json>      번역된 {원문: 번역} 을 po 에 넣는다
   python tools/i18n.py pseudo                      빠진 곳을 찾는 가짜 언어(locale/xx.po)를 만든다
   python tools/i18n.py fonts <일본어.ttf> <중국어.ttf>   쓰인 글자만 남긴 글꼴을 assets/fonts 에 만든다
@@ -12,6 +13,7 @@
 형식 문자열은 코드에서 Loc.t("...") % 값 으로 쓴다. 라벨과 단추의 글은 엔진이 알아서 바꾼다.
 """
 import glob
+import fnmatch
 import json
 import os
 import re
@@ -33,6 +35,14 @@ if os.path.exists(RULES):
     SKIP_FILES = set(_r.get("skip_files", []))
 else:
     _r = {}
+
+
+def skipped(path):
+    """파일 이름이나, 빗금이 든 것은 scripts 아래 경로의 무늬(gfx/rooms/*)로 견준다."""
+    rel = os.path.relpath(path, os.path.join(ROOT, "scripts")).replace("\\", "/")
+    return any(fnmatch.fnmatch(rel if "/" in s else os.path.basename(path), s) for s in SKIP_FILES)
+
+
 SKIP_RANGES = _r.get("skip_ranges", {})     # {파일: [[시작 글귀, 끝 글귀], ...]}
 SKIP_TEXT = set(_r.get("skip_text", []))
 NOTES = _r.get("notes", {})                 # {파일: 번역자에게 줄 설명}
@@ -208,7 +218,7 @@ def literals(path):
 def scan(all_files=False):
     out = []
     for path in sorted(glob.glob(os.path.join(ROOT, "scripts", "**", "*.gd"), recursive=True)):
-        if not all_files and os.path.basename(path) in SKIP_FILES:
+        if not all_files and skipped(path):
             continue
         out += literals(path)
     for path in sorted(glob.glob(os.path.join(ROOT, "scenes", "**", "*.tscn"), recursive=True)):
@@ -258,18 +268,48 @@ def read_po(path):
         if row.startswith("msgid "):
             key, cur = unescape(row[7:-1]), "k"
         elif row.startswith("msgstr "):
-            val, cur = unescape(row[8:-1]), "v"
+            val, cur = unescape(row[8:-1]).replace(ZW, ""), "v"
         elif row.startswith('"') and cur:
             if cur == "k":
                 key += unescape(row[1:-1])
             else:
-                val += unescape(row[1:-1])
+                val += unescape(row[1:-1]).replace(ZW, "")
         elif row.strip() == "" or row.startswith("#"):
             if key is not None and val is not None:
                 if key:
                     out[key] = val
                 key = val = cur = None
     return out
+
+
+# 웹 빌드에는 일본어와 중국어의 줄바꿈 사전이 없어 띄어쓰기가 없는 글은 끝까지 한 줄로 간다.
+# 줄을 나눠도 되는 자리마다 폭 없는 빈칸(U+200B)을 넣어 둔다. 읽을 때(read_po)는 다시 걷어 낸다.
+ZW = "\u200b"
+WIDE = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uff01-\uff60\u3001-\u303f]")
+NO_HEAD = set("、。，．・：；？！）］｝」』】〉》〕ーゝゞ々ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ…‥～%％)]},.!?:;'\"”’")
+NO_TAIL = set("（［｛「『【〈《〔([{“‘")
+
+
+def _may_break(c, n):
+    return (WIDE.match(c) or WIDE.match(n)) and n not in NO_HEAD and c not in NO_TAIL and c not in " \n%" and n not in " \n"
+
+
+def soft_breaks(s, lang):
+    """중국어는 글자 사이마다, 일본어는 낱말 가운데에서 꺾이지 않게 히라가나나 문장부호가 끝나는 곳에서만 나눈다."""
+    cut = set()
+    for i in range(len(s) - 1):
+        c, n = s[i], s[i + 1]
+        if not _may_break(c, n):
+            continue
+        if lang != "ja" or c in "、。！？」』）" or ("\u3041" <= c <= "\u309f" and not "\u3041" <= n <= "\u309f"):
+            cut.add(i)
+    if lang == "ja":      # 끊을 곳 없이 길게 이어지는 토막은 어디서든 나눌 수 있게 한다
+        last = -1
+        for i in sorted(cut) + [len(s) - 1]:
+            if i - last > 14:
+                cut |= {k for k in range(last + 1, i) if _may_break(s[k], s[k + 1])}
+            last = i
+    return "".join(c + (ZW if i in cut else "") for i, c in enumerate(s))
 
 
 def write_po(path, lang, cat, tr):
@@ -292,7 +332,7 @@ def write_po(path, lang, cat, tr):
             out.append("#. " + note)
         out.append("#: " + " ".join(spots[:4]))
         out.append("msgid " + q(text))
-        out.append("msgstr " + q(tr.get(text, "")))
+        out.append("msgstr " + q(soft_breaks(tr.get(text, ""), lang) if lang in ("ja", "zh_CN") else tr.get(text, "")))
         out.append("")
     gone = {k: v for k, v in tr.items() if k not in cat and v}
     for k, v in gone.items():
@@ -308,12 +348,16 @@ def write_po(path, lang, cat, tr):
 
 FMT = re.compile(r"%(?:%|[-+0# ]*\d*(?:\.\d+)?[sdfcxXov])")
 TAG = re.compile(r"\[/?[a-z_]+(?:=[^\]]*)?\]")
+HINT = re.compile(r"\S : \S")
 
 
 def faults(src, dst):
     out = []
     a = [m for m in FMT.findall(src) if m != "%%"]
     b = [m for m in FMT.findall(dst) if m != "%%"]
+    if not a:
+        # 끼울 자리가 없는 글의 "40% faster", "30 % de plus" 는 퍼센트일 뿐이다.
+        b = [m for m in b if " " not in m]
     if a != b:
         out.append("자리표시 %s -> %s" % (a, b))
     if a and src.count("%%") != dst.count("%%"):
@@ -328,14 +372,38 @@ def faults(src, dst):
         out.append("앞뒤 빈칸")
     if "\u2014" in dst:
         out.append("긴 줄표")
+    if src.count("\n") != dst.count("\n"):
+        out.append("줄 수 %d -> %d" % (src.count("\n") + 1, dst.count("\n") + 1))
+    if src.count("[[") != dst.count("[[") or src.count("]]") != dst.count("]]"):
+        out.append("[[ ]] 개수")
+    if src.count("|") != dst.count("|"):
+        out.append("| 개수")
+    if HINT.search(src) and len(HINT.findall(src)) != len(HINT.findall(dst)):
+        out.append("조작 안내의 '키 : 하는 일' 꼴")
+    if re.search(r"\S   \S", src) and len(re.findall(r"\S   (?=\S)", src)) != len(re.findall(r"\S   (?=\S)", dst)):
+        out.append("항목 사이 빈칸 셋")
     return out
 
 
-def lint(langs):
+def keyword_faults(cat, tr):
+    """| 로 나뉜 낱말은 같은 파일의 번역문 어딘가에 똑같은 꼴로 나와야 굵게 칠해진다."""
+    out = []
+    for k, where in cat.items():
+        v = tr.get(k, "")
+        if "|" not in k or not v:
+            continue
+        body = " ".join(tr.get(o, "") for o, w in cat.items() if o != k and any(x.file.endswith("BestiaryData.gd") for x in w))
+        lost = [w for w in v.split("|") if w and w not in body]
+        if lost:
+            out.append((k, v, ["설명에 없는 낱말 %s" % lost]))
+    return out
+
+
+def lint(langs, given=None):
     cat = catalog()
     bad = 0
     for lang in langs:
-        tr = read_po(os.path.join(LOCALE, lang + ".po"))
+        tr = given if given is not None else read_po(os.path.join(LOCALE, lang + ".po"))
         empty = [k for k in cat if not tr.get(k)]
         rows = []
         longer = []
@@ -350,6 +418,7 @@ def lint(langs):
             base = max(sum(1.75 if HAN.match(c) else 1.0 for c in r) for r in k.split("\n"))
             if base >= 4 and wide > base * 1.9 and wide - base > 10:
                 longer.append((k, v))
+        rows += keyword_faults(cat, tr)
         print("[%s] 문장 %d, 빈 번역 %d, 잘못 %d, 많이 길어짐 %d" % (lang, len(cat), len(empty), len(rows), len(longer)))
         for k, v, f in rows[:60]:
             print("   잘못 | %s | %r -> %r" % (", ".join(f), k[:70], v[:90]))
@@ -393,10 +462,28 @@ def main():
     elif cmd == "todo":
         cat = catalog()
         tr = read_po(os.path.join(LOCALE, arg[1] + ".po"))
-        rows = [{"ko": k, "where": "%s:%d %s" % (v[0].file, v[0].line, v[0].func), "note": NOTES.get(os.path.basename(v[0].file), "")} for k, v in cat.items() if not tr.get(k)]
+        en = read_po(os.path.join(LOCALE, "en.po")) if arg[1] != "en" else {}
+        rows = []
+        for k, v in cat.items():
+            if tr.get(k):
+                continue
+            row = {"ko": k, "where": "%s:%d %s" % (v[0].file, v[0].line, v[0].func), "note": NOTES.get(os.path.basename(v[0].file), "")}
+            if en.get(k):
+                row["en"] = en[k]
+            rows.append(row)
         with open(arg[2], "w", encoding="utf-8") as f:
             json.dump(rows, f, ensure_ascii=False, indent=1)
         print("남은 문장", len(rows))
+    elif cmd == "check":
+        with open(arg[2], encoding="utf-8") as f:
+            new = json.load(f)
+        if isinstance(new, list):
+            new = {r["ko"]: r.get("tr", "") for r in new}
+        cat = catalog()
+        lost = [k for k in new if k not in cat]
+        for k in lost[:10]:
+            print("   원문에 없는 열쇠 | %r" % k[:90])
+        sys.exit(1 if lint([arg[1]], new) or lost else 0)
     elif cmd == "fill":
         cat = catalog()
         p = os.path.join(LOCALE, arg[1] + ".po")
@@ -418,8 +505,8 @@ def main():
 
         def fake(s):
             out = []
-            for part in re.split(r"(%%|%[-+0# ]*\d*(?:\.\d+)?[sdfcxXov]|\[/?[a-z_]+(?:=[^\]]*)?\])", s):
-                out.append(part if part[:1] in "%[" else HAN.sub("ä", part))
+            for part in re.split(r"(%%|%[-+0# ]*\d*(?:\.\d+)?[sdfcxXov]|\[\[|\[/?[A-Za-z_]+(?:=[^\]]*)?\])", s):
+                out.append(part if part[:1] in "%[" else HAN.sub("äöx", part))
             return "".join(out)
         os.makedirs(LOCALE, exist_ok=True)
         write_po(os.path.join(LOCALE, "xx.po"), "xx", cat, {k: fake(k) for k in cat})
@@ -434,7 +521,7 @@ def fonts(ja, zh):
     from fontTools import subset
     from fontTools.ttLib import TTFont
     base = set(TTFont(os.path.join(ROOT, "assets", "fonts", "Pretendard-Regular.otf")).getBestCmap())
-    for lang, src, name in [("ja", ja, "DroidSansJapanese-subset.ttf"), ("zh_CN", zh, "DroidSansFallback-subset.ttf")]:
+    for lang, src, name in [("ja", ja, "han_ja.ttf"), ("zh_CN", zh, "han_zh.ttf")]:
         used = set("".join(read_po(os.path.join(LOCALE, lang + ".po")).values()))
         used |= set("日本語简体中文、。，！？「」『』（）：；・～…")
         need = {ord(c) for c in used} - {c for c in base if not (0x3000 <= c < 0xa000 or 0xff00 <= c < 0xfff0)}

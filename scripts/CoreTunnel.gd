@@ -107,7 +107,7 @@ func _build_skip() -> void:
 		b.pressed.connect(_do_skip)
 		_skip = b
 	else:
-		var h: UiHint = UiHint.of("Enter : 건너뛰기", 1.0, UiKit.NOTE)
+		var h: UiHint = UiHint.of("ENTER : 건너뛰기", 1.0, UiKit.NOTE)
 		h.custom_minimum_size.x = h.natural_width()
 		_skip = h
 	_skip.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -343,16 +343,16 @@ func _advance_readout() -> void:
 		SfxPlayer.play("terminal_typewrite", -4.0)
 	elif bool(d.get("slow", false)):
 		# ③ 빌드 서명 · 라벨을 먼저 놓고 서명 글자를 하나씩 새긴다. 체인은 _type_signature가 이어감.
-		var sig: String = str(d.get("text", "")).replace("[[", "").replace("]]", "")
+		var sig: String = Loc.t(str(d.get("text", ""))).replace("[[", "").replace("]]", "")
 		var sl: Label = _readout_label("", Color(0.62, 0.92, 1.0))
 		_readout_box.add_child(sl)
-		_type_signature(sl, str(d.get("label", "")), sig, 0)
+		_type_signature(sl, Loc.t(str(d.get("label", ""))), sig, 0)
 		return
 	else:
 		# kv 행(라벨 + 값)은 한 줄로 합친다 · [[강조]] 표식은 종이 오버레이 전용이라 벗긴다.
-		var body: String = str(d.get("text", "")).replace("[[", "").replace("]]", "")
+		var body: String = Loc.t(str(d.get("text", ""))).replace("[[", "").replace("]]", "")
 		if d.has("label"):
-			body = "%s: %s" % [str(d.get("label", "")), body]
+			body = "%s: %s" % [Loc.t(str(d.get("label", ""))), body]
 		var l: Label = _readout_label(body,
 			Color(0.62, 0.92, 1.0) if kind == "title" else Color(0.80, 0.88, 0.94))
 		_readout_box.add_child(l)
@@ -475,7 +475,7 @@ func _show_end_panel() -> void:
 	var again_btn: Button = UiKit.button("다시 걷기")
 	again_btn.pressed.connect(_restart)
 	v.add_child(again_btn)
-	var exit_btn: Button = UiKit.button("타이틀로")
+	var exit_btn: Button = UiKit.button("메인 메뉴로")
 	exit_btn.pressed.connect(_exit_to_title)
 	v.add_child(exit_btn)
 	UiKit.ring_focus([preview_btn, again_btn, exit_btn])

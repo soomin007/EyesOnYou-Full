@@ -63,7 +63,7 @@ func _break_rival_lock(count: int) -> void:
 		return
 	GameState.rival_locks_broken = count
 	GameState.player_hp = mini(GameState.player_hp + 1, GameState.effective_max_hp())
-	SfxPlayer.play("gate_unlock")
+	SfxPlayer.play("gate_unlock", 0.0, 1.0, "lock_break")
 	host.hud._refresh_hud()
 
 # 막4/5 첫 스테이지 · 라이벌이 최대 HP를 1칸 잠그는 비트(런당 각 1회). 강탈은 보여야
@@ -134,17 +134,16 @@ func _open_rival_lock_cutscene(act_num: int, showcase: Control) -> void:
 	# 라이벌 초상은 은닉판 고정 · 이 비트의 라이벌은 실체 없는 무전 목소리다(정체 공개는 14-1).
 	# 다회차(공개 게이트 통과) 런에서 거대 눈이 뜨던 것도 함께 막는다(4차 피드백 "징그럽다").
 	if act_num == 4:
-		# EN: "One of those hearts is mine now. You always had more than you needed." /
-		#     "A slot of your max health is locked. The violet heart with the padlock,
-		#      right next to yours, is that slot. Healing will not fill it.
-		#      The one key to take it back: the owner of that voice."
+		# EN: "I'm locking one of your hearts. You always did have plenty to spare, Agent." / "One of your
+		#      hearts is locked. It's the purple one with the lock. Healing won't open it. We have to find whoever
+		#      locked it."
 		host.subtitles._play_story_dialogue([
 			{"who": "rival", "portrait": "hidden", "text": "체력 한 칸은 제가 잠급니다. 요원은 늘 여분이 많았으니까요."},
-			{"who": "veil", "text": "최대 체력 한 칸이 잠겼습니다. 하트 옆, 자물쇠가 걸린 보라색 하트가 그 칸입니다.\n회복으로도 안 찹니다. 되찾을 열쇠는 하나, 저 목소리의 주인입니다."},
+			{"who": "veil", "text": "최대 체력 한 칸이 잠겼습니다. 자물쇠가 걸린 보라색 하트입니다.\n회복으로는 안 풀립니다. 잠근 쪽을 찾아야 합니다."},
 		], Callable(), showcase)
 	else:
-		# EN: "One more is mine. Spend what is left carefully in my zone." /
-		#     "Another slot is locked. The hearts you see now are all you have."
+		# EN: "I'll take one more. In my sector, you'll have to be careful with them." / "Another one's locked. The
+		#      hearts you see now are all you've got."
 		host.subtitles._play_story_dialogue([
 			{"who": "rival", "portrait": "hidden", "text": "한 칸 더 가져갑니다. 제 구역에서는 아껴 쓰셔야죠."},
 			{"who": "veil", "text": "한 칸 더 잠겼습니다. 지금 보이는 하트가 전부입니다."},

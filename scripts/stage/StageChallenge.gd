@@ -82,9 +82,9 @@ func _build_challenge_gate() -> void:
 	challenge_curtain.add_child(name_box)
 	var name_col: VBoxContainer = UiKit.column(8)
 	name_box.add_child(name_col)
-	for l in [UiKit.label("DARK ZONE", UiKit.DISPLAY, Color(0.86, 0.36, 0.36), 2), UiKit.label("분류 미상", UiKit.HEAD, Color(0.86, 0.50, 0.50))]:
-		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_col.add_child(l)
+	var sign_l: Label = UiKit.label("통신 불가 구역", UiKit.DISPLAY, Color(0.86, 0.36, 0.36), 2)
+	sign_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_col.add_child(sign_l)
 	# 문. 강판에 붉은 사선 띠, 그 옆에 경고판.
 	challenge_gate_visual = Node2D.new()
 	# 게이트는 차폐막 위에 그려져야 함 (커튼 z=9, 게이트 z>=10).
@@ -92,7 +92,7 @@ func _build_challenge_gate() -> void:
 	var door: Node2D = DeviceArt.quarantine_door(challenge_gate_visual, gate_w, host.GROUND_Y)
 	door.position = Vector2(gate_x - gate_w * 0.5, 0.0)
 	# 경고판의 글자. 판은 문 왼쪽 벽에 그려져 있다.
-	var warn: Label = UiKit.label("출입 통제", UiKit.BODY, Color(1.0, 0.93, 0.90), 1)
+	var warn: Label = UiKit.label("출입 금지", UiKit.BODY, Color(1.0, 0.93, 0.90), 1)
 	warn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	warn.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	warn.z_index = 12
@@ -148,7 +148,7 @@ func _start_challenge_run() -> void:
 		for c in challenge_gate_door.get_children():
 			if c is CollisionShape2D:
 				(c as CollisionShape2D).set_deferred("disabled", true)
-	# 2) 사이렌 플래시 · 화면 빨강 두 번 깜빡.
+	# 2) 사이렌. 화면 가장자리가 두 번 붉어진다.
 	_play_siren_flash()
 	# 3) 암전 · 0 → 정상 강도 fade in. CanvasLayer 안의 Control 노드를 트윈.
 	_build_challenge_blackout()
@@ -166,20 +166,11 @@ func _start_challenge_run() -> void:
 
 func _play_siren_flash() -> void:
 	SfxPlayer.play("siren_flash")
-	var siren := CanvasLayer.new()
-	siren.layer = 18
-	host.add_child(siren)
-	var rect := ColorRect.new()
-	rect.color = Color(0.95, 0.20, 0.20, 0.0)
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	siren.add_child(rect)
-	var tw := rect.create_tween()
-	tw.tween_property(rect, "color:a", 0.55, 0.10)
-	tw.tween_property(rect, "color:a", 0.0, 0.18)
-	tw.tween_property(rect, "color:a", 0.45, 0.10)
-	tw.tween_property(rect, "color:a", 0.0, 0.20)
-	tw.tween_callback(siren.queue_free)
+	# 경광등처럼 가장자리가 두 번 붉어진다. 번쩍임을 끈 사람에게는 한 번만 옅게 물든다.
+	var red: Color = Color(0.95, 0.20, 0.20, 0.62)
+	host._edge_flash(red, 0.10, 0.18)
+	if GameState.screen_fx_enabled:
+		host.get_tree().create_timer(0.28, false).timeout.connect(host._edge_flash.bind(red, 0.10, 0.24))
 
 func _show_challenge_briefing_banner() -> void:
 	var layer := CanvasLayer.new()
@@ -199,8 +190,8 @@ func _show_challenge_briefing_banner() -> void:
 	var v: VBoxContainer = UiKit.column(8)
 	panel.add_child(v)
 	# 제목은 지금부터 할 일이고, 붙은 조건은 그 밑에 작게 둔다.
-	var parts: PackedStringArray = ("%d초 안에 출구 도달 / 맞으면 -%d초" % [int(ceil(challenge_time_remaining)), int(CHALLENGE_HIT_PENALTY)]).split(" / ")
-	for l in [UiKit.label("BLACKOUT RUN", UiKit.HEAD, UiKit.DANGER, 1), UiKit.label(parts[0], UiKit.HEAD, UiKit.TEXT, 1), UiKit.label(parts[1], UiKit.BODY, UiKit.TEXT)]:
+	var parts: PackedStringArray = (Loc.t("%d초 안에 출구로 나가기 / 맞으면 -%d초") % [int(ceil(challenge_time_remaining)), int(CHALLENGE_HIT_PENALTY)]).split(" / ")
+	for l in [UiKit.label("블랙아웃 런", UiKit.HEAD, UiKit.DANGER, 1), UiKit.label(parts[0], UiKit.HEAD, UiKit.TEXT, 1), UiKit.label(parts[1], UiKit.BODY, UiKit.TEXT)]:
 		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
 	panel.modulate.a = 0.0

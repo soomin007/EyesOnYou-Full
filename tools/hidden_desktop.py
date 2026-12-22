@@ -27,7 +27,20 @@ from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-GODOT = os.environ.get("GODOT", r"C:\Users\soomi\Godot\Godot_v4.6.1-stable_win64_console.exe")
+
+
+def _find_godot() -> str:
+    """환경 변수 GODOT, 없으면 저장소 위쪽 폴더들에서 Godot 4.6 콘솔 실행 파일을 찾는다."""
+    if os.environ.get("GODOT"):
+        return os.environ["GODOT"]
+    for up in ROOT.parents:
+        found = sorted(up.glob("Godot_v4.6*console.exe"))
+        if found:
+            return str(found[-1])
+    return "godot"
+
+
+GODOT = _find_godot()
 WINDOWED_SLOTS = 3
 HEADLESS_SLOTS = 7
 IS_WIN = sys.platform == "win32"

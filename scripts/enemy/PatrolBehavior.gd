@@ -151,7 +151,8 @@ func _tick_manoeuvre(p: Node2D) -> void:
 	var level: bool = absf(e.senses.player_floor - e.global_position.y) <= LEVEL_DY
 	var rushing: bool = volley >= SHOTS_BEFORE_RUSH or cornered
 	if level and e.senses.sees and e.on_screen():
-		if gap <= CHARGE_RANGE and EnemyTurns.may_rush(e):
+		# 앞이 끊겼으면 달려들지 않고 쏜다. 달려들어도 한 걸음 만에 멈추니, 옆 발판의 요원 앞에서 붉게 번쩍이기만 되풀이한다.
+		if gap <= CHARGE_RANGE and e.has_ground_ahead(e.dir, Enemy.EDGE_LOOKAHEAD_X_FAST) and EnemyTurns.may_rush(e):
 			_start_charge()
 			return
 		if fire_cd <= 0.0 and gap <= FIRE_RANGE and EnemyTurns.may_aim(e):
@@ -224,7 +225,9 @@ func _tick_charging(delta: float) -> void:
 	state_timer -= delta
 	# 가장자리 도달 시 즉시 RECOVERING · 빠른 속도라 lookahead 80px
 	var charge_edge_fall: bool = e.is_on_floor() and not e.has_ground_ahead(e.dir, Enemy.EDGE_LOOKAHEAD_X_FAST)
-	if e.is_on_wall() or charge_edge_fall or state_timer <= 0.0:
+	# 앞을 막은 벽만 본다. 등 뒤의 벽까지 치면, 벽에 부딪히고 돌아선 순찰병이 한 걸음도 못 떼고 제자리에서 번쩍이기만 되풀이한다.
+	var walled: bool = e.is_on_wall() and e.get_wall_normal().x * float(e.dir) < 0.0
+	if walled or charge_edge_fall or state_timer <= 0.0:
 		state = State.RECOVERING
 		state_timer = ELITE_RECOVERY if e.elite else RECOVERY
 		e.velocity.x = 0.0
@@ -238,12 +241,12 @@ func _tick_recovering(delta: float) -> void:
 		e.origin_x = e.global_position.x  # 돌진 후 새 위치 기준으로 순찰
 		state = State.ROAMING
 
-# 겨누던 총을 내린다.
+# 겨누던 총을 내린다. 겨누지 않았으면 색도 그대로 둔다. 맞아서 알아챈 순간에도 불려서, 지우면 맞은 번쩍임이 사라진다.
 func _stand_down() -> void:
 	if state == State.FIRING:
 		state = State.ROAMING
+		e.untint()
 	fire_armed = false
-	e.untint()
 
 # §4 시선 거짓 · 딴 데 보는 척: 각성을 숨긴 채 정지하고 플레이어 반대로 응시(안전해 보임).
 # 근접(FEIGN_AMBUSH_RANGE)하면 홱 돌아 기습. 지직거림 tell이 항상 켜져 있어 fair(주의하면 알아챔).

@@ -54,7 +54,7 @@ static func _substation_switchyard() -> Dictionary:
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
-			{"x": 320.0, "who": "veil", "text": "바닥 전선이 살아 있습니다. 불꽃이 튀면 곧 방전됩니다. 발판 위로 피하십시오.", "dur": 3.8},
+			{"x": 320.0, "who": "veil", "text": "불꽃이 튀면 곧 바닥으로 전기가 흐릅니다. 그때는 발판 위로 올라가십시오.", "dur": 3.8},
 		],
 	}
 
@@ -109,7 +109,7 @@ static func _substation_yard() -> Dictionary:
 			{"x1": 2160.0, "x2": 2400.0, "phase": 0.5},
 		],
 		"route_lines": [
-			{"x": 1150.0, "who": "veil", "text": "경비 유닛은 절연 몸체입니다. 방전 위를 태연히 걷더라도, 요원은 따라 하지 마십시오.", "dur": 3.8},
+			{"x": 1150.0, "who": "veil", "text": "경비는 감전되지 않습니다. 전선 위를 걸어 다녀도 따라 하지 마십시오.", "dur": 3.8},
 		],
 	}
 
@@ -208,7 +208,7 @@ static func _relay_yard() -> Dictionary:
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
-			{"x": 300.0, "who": "veil", "text": "전파가 고르지 않습니다. 주기적으로 제 표시가 흐려집니다. 흐려지는 동안은 요원 눈이 우선입니다.", "dur": 4.0},
+			{"x": 300.0, "who": "veil", "text": "안테나가 신호를 보낼 때마다 제 표시가 흐려집니다. 그때는 표시 말고 눈으로 보십시오.", "dur": 4.0},
 		],
 	}
 
@@ -254,7 +254,7 @@ static func _relay_hall() -> Dictionary:
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
-			{"x": 2350.0, "who": "veil", "text": "이 방엔 방해 장치도 있습니다. 주기 간섭과 달리 저건 부수면 걷힙니다.", "dur": 3.6},
+			{"x": 2350.0, "who": "veil", "text": "이 방에는 방해 장치도 따로 있습니다. 그건 부수면 표시가 돌아옵니다.", "dur": 3.6},
 		],
 	}
 
@@ -299,6 +299,6 @@ static func _relay_mast() -> Dictionary:
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
-			{"x": 1250.0, "who": "veil", "text": "앞쪽 송신 차단기를 내리면 간섭이 멎습니다. 문도 그 전원에 물려 있습니다.", "dur": 3.8},
+			{"x": 1250.0, "who": "veil", "text": "앞에 있는 차단기를 내리면 송신이 멎고, 잠긴 문도 같이 열립니다.", "dur": 3.8},
 		],
 	}

@@ -45,7 +45,7 @@ func _icon_fire_boost(c: Vector2, r: float, col: Color) -> void:
 		draw_line(c + Vector2(r * 0.7, 0.0) + d * 3.0, c + Vector2(r * 0.7, 0.0) + d * r * 0.5, col, 1.5, true)
 
 func _icon_multishot(c: Vector2, r: float, col: Color) -> void:
-	# 한 점에서 부채꼴 3발 · "삼연사"
+	# 한 점에서 부채꼴 3발 · "세 갈래 사격"
 	var origin: Vector2 = c + Vector2(-r * 0.85, 0.0)
 	for ang in [-0.52, 0.0, 0.52]:
 		var d := Vector2(cos(ang), sin(ang))
@@ -64,7 +64,7 @@ func _icon_explosive(c: Vector2, r: float, col: Color) -> void:
 
 # ── 이동 ──────────────────────────────────────────
 func _icon_glide(c: Vector2, r: float, col: Color) -> void:
-	# 완만한 활강 곡선 + 우하향 화살표 · "공중 활강"
+	# 완만한 활강 곡선 + 우하향 화살표 · "활강"
 	var pts := PackedVector2Array()
 	for i in 9:
 		var f: float = float(i) / 8.0

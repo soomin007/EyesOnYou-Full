@@ -117,7 +117,7 @@ func _ready() -> void:
 		add_child(TouchControls.new())
 	# 어투 아크의 출발점 · 튜토리얼은 첫 접촉이라 가장 차갑고 격식 있는 격식체(~습니다).
 	# 후반으로 갈수록 ~해요체로 풀린다(친근함). 동시에 SILO-7/요원/작전이라는 세계를 도입.
-	_veil_say("통신 연결됐습니다. 요원, 여기는 훈련 구역입니다. 실전에 들어가기 전에 조작을 익혀두십시오.", 5.0)
+	_veil_say("통신 연결됐습니다, 요원. 여기는 훈련 구역입니다. 작전에 들어가기 전에 조작을 익혀 두십시오.", 5.0)
 
 # ─── 배경 / 지면 ───────────────────────────────────────────────
 
@@ -272,12 +272,12 @@ func _refresh_hud() -> void:
 		Step.MOVE:    step_name = "이동"
 		Step.JUMP:    step_name = "점프"
 		Step.ATTACK:  step_name = "사격"
-		Step.LEVELUP: step_name = "레벨업"
+		Step.LEVELUP: step_name = "레벨 업"
 		Step.SKILL:   step_name = "스킬 사용"
 		Step.DASH:    step_name = "대시"
 		Step.DONE:    step_name = "튜토리얼 완료"
 	hud_label.text = step_name
-	hud_count.text = "골에 도달해요" if step == Step.DONE else "TUTORIAL %d/%d" % [step + 1, STEPS]
+	hud_count.text = "출구로 나가세요" if step == Step.DONE else Loc.t("튜토리얼 %d/%d") % [step + 1, STEPS]
 	hud_steps.visible = step != Step.DONE
 	hud_steps.fill_to(step + 1)
 
@@ -455,24 +455,24 @@ func _advance_to(next: int) -> void:
 		Step.JUMP:
 			sign_jump.visible = true
 			sign_drop.visible = true
-			_veil_say("공중에서 점프를 한 번 더 누르면 2단 도약입니다.", 3.5)
+			_veil_say("공중에서 점프를 한 번 더 누르십시오. 더 높이 올라갑니다.", 3.5)
 		Step.ATTACK:
 			sign_attack.visible = true
 			_build_attack_dummy()
-			_veil_say("전방에 표적 하나. 사격으로 제거하십시오.", 3.0)
+			_veil_say("앞에 표적이 하나 있습니다. 쏘십시오.", 3.0)
 		Step.LEVELUP:
 			_spawn_levelup_dummies()
-			_veil_say("적을 처치하면 경험치가 쌓입니다. 레벨이 오르면 더 강해집니다. 처리하십시오.", 4.0)
+			_veil_say("적을 잡으면 경험치를 얻습니다. 레벨이 오르면 스킬을 고를 수 있습니다. 저 둘을 잡으십시오.", 4.0)
 		Step.SKILL:
 			_build_skill_sign()
 			_spawn_skill_dummies()
 			_veil_say("폭발물입니다. 꾹 눌렀다 놓으면 던집니다.", 3.5)
-			_veil_after(4.3, "오래 누를수록 멀리 갑니다. 취소는 ▼입니다.", 3.5)
+			_veil_after(4.3, "오래 누를수록 멀리 갑니다. 아래 방향을 누르면 취소됩니다.", 3.5)
 		Step.DASH:
 			sign_dash.visible = true
-			_veil_say("전방 장애물. 대시로 통과하십시오.", 3.5)
+			_veil_say("앞에 가시가 있습니다. 대시로 지나가십시오.", 3.5)
 		Step.DONE:
-			_veil_say("점검 완료입니다. 요원이 저를 믿을수록, 제가 더 많이 도와드릴 수 있습니다.\n...SILO-7로 진입합니다. 행운을 빕니다, 요원.", 5.5)
+			_veil_say("점검 완료입니다. 요원이 저를 믿을수록 더 많이 도와드릴 수 있습니다.\n출구로 나가면 SILO-7입니다. 행운을 빕니다, 요원.", 5.5)
 			# 골 빛이 충분한 시각 유도 · 별도 안내문 없음.
 			if barrier != null:
 				barrier.queue_free()
@@ -513,7 +513,7 @@ func _show_levelup() -> void:
 	# 본편 진입 시 GameState.start_main_game()이 skills를 STARTING_SKILLS로 초기화함.
 	var explosive_card: Dictionary = SkillTreeData.make_card("explosive", 1)
 	var advice: Dictionary = {
-		"line": "임시 권한입니다. 훈련 구역에서만 유효하며, 본 작전에는 이관되지 않습니다.",
+		"line": "이 스킬은 훈련용입니다. 작전에는 가져갈 수 없습니다.",
 		"family": "",  # 단일 카드라 추천 표시 불필요
 	}
 	levelup_overlay = LevelUpOverlay.show(self, advice, _on_levelup_picked, [explosive_card])
@@ -527,14 +527,14 @@ func _on_levelup_picked(picked_id: String) -> void:
 
 # 스킬 표지판 · 레벨업에서 고른 스킬에 따라 키캡(액티브) / 안내문(패시브)을 동적으로 만든다.
 # Active: 키캡(스킬 키 또는 마우스 우클릭) + "스킬"
-# Passive: 텍스트 라벨 · "자동 적용 · 마음껏 처리해요"
+# Passive: 텍스트 라벨. "자동 적용"과 할 일을 두 줄로 적는다.
 func _build_skill_sign() -> void:
 	if sign_skill != null:
 		return  # 이미 만들었음
 	var pos: Vector2 = Vector2(2880.0, GROUND_Y - 220.0)
 	if skill_picked_id == "":
 		# 안전망 · 스킬 미선택 시 그냥 사격으로 진행
-		sign_skill = KeySign.words("두 명 더 처리해요", pos)
+		sign_skill = KeySign.words("표적 둘 더 쏘기", pos)
 		add_child(sign_skill)
 		return
 	var skill: Dictionary = SkillSystem.find_by_id(skill_picked_id)
@@ -560,7 +560,7 @@ func _build_skill_sign() -> void:
 		sign_skill = _sign(kb_keys, pad_keys, [key_action if TouchControls.LOOK.has(key_action) else "skill"], skill_label, pos)
 	else:
 		var sname: String = str(skill.get("name", "패시브"))
-		sign_skill = _hang(KeySign.words("%s 자동 적용, 처리하면 진행" % sname, pos), pos)
+		sign_skill = _hang(KeySign.words(Loc.t("%s 자동 적용\n표적 둘 쏘기") % Loc.t(sname), pos), pos)
 
 func _spawn_skill_dummies() -> void:
 	for pos in [SKILL_DUMMY_A, SKILL_DUMMY_B]:
@@ -585,9 +585,8 @@ func _on_skill_dummy_bullet_deflected() -> void:
 
 func _show_skill_hint_toast() -> void:
 	# 예전에는 이 줄을 방 안의 좌표에 붙여 화면 밖에 떠 있었다. 화면에 고정된 띠에 붙인다.
-	var note: AlertPlate = AlertPlate.of(GameState.hint(
-		"이 적은 총알이 안 들어가요. 폭발물(L / 마우스 우클릭)을 꾹 눌러 던져요.",
-		"이 적은 총알이 안 들어가요. 폭발물(Y 버튼)을 꾹 눌러 던져요."), Color(1.0, 0.78, 0.40))
+	# 무엇을 누르는지는 표적 위 안내판이 기기에 맞는 그림으로 보여 준다. 폰에는 키가 없으므로 여기에 키 이름을 적지 않는다.
+	var note: AlertPlate = AlertPlate.of("이 표적에는 총알이 통하지 않습니다. 폭발물을 던지세요.", Color(1.0, 0.78, 0.40))
 	hud_strip.add_child(note)
 	note.run(3.0)
 
@@ -605,14 +604,13 @@ func _update_levelup_sign(picked_id: String) -> void:
 	var sname: String = str(skill.get("name", picked_id))
 	var how: String = ""
 	if bool(skill.get("active", false)):
-		var key_action: String = str(skill.get("key", ""))
-		how = "사용: %s" % _label_for_action(key_action)
+		how = "스킬 버튼으로 사용"
 	else:
-		how = "자동 적용, 키 입력 불필요"
+		how = "누르지 않아도 적용됨"
 	if sign_levelup != null and is_instance_valid(sign_levelup):
 		sign_levelup.queue_free()
 	var at := Vector2(2420.0, GROUND_Y - 280.0)
-	sign_levelup = _hang(KeySign.words("%s 획득\n%s" % [sname, how], at), at)
+	sign_levelup = _hang(KeySign.words(Loc.t("%s 획득\n%s") % [Loc.t(sname), Loc.t(how)], at), at)
 
 func _label_for_action(action: String) -> String:
 	return GameState.action_label(action)
@@ -632,7 +630,7 @@ func _finish_tutorial() -> void:
 	GameState.save_settings()
 	# reset()이 아니라 start_main_game() · 튜토리얼에서 고른 스킬 보존
 	GameState.start_main_game()
-	get_tree().change_scene_to_file.call_deferred(SceneRouter.BRIEFING)
+	SceneRouter.go(get_tree(), SceneRouter.BRIEFING)
 
 # ─── 일시정지 / 설정 ──────────────────────────────────────────
 
@@ -686,4 +684,4 @@ func _on_settings_closed() -> void:
 func _on_pause_to_title() -> void:
 	get_tree().paused = false
 	GameState.reset()
-	get_tree().change_scene_to_file.call_deferred(SceneRouter.TITLE)
+	SceneRouter.go(get_tree(), SceneRouter.TITLE)

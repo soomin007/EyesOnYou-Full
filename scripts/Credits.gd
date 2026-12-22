@@ -19,40 +19,40 @@ signal closed
 # 마무리에 "감사합니다" 큰 글자 + 페이드.
 const CREDITS_LINES: Array[String] = [
 	"[HEADER]EYES ON YOU",
-	"[SUB]VEIL과 함께하는 임무",
+	"[SUB]VEIL과 함께하는 침투 작전",
 	"",
 	"",
 	"[HEADER]Direction",
 	"Soomin Kim",
-	"[SUB]기획 · 총괄 · 창작 방향 · 검수",
+	"[SUB]기획, 총괄, 창작 방향, 검수",
 	"",
 	"",
 	"[HEADER]Development & Design",
 	"Claude (Anthropic)",
-	"[SUB]시스템 설계 · GDScript 구현 · 게임/레벨 디자인",
-	"[SUB]VEIL 대사 · 엔딩 · ARCTURUS 문서",
-	"[SUB]코드 생성 벡터 그래픽 · UI · 사운드 통합 · 디버깅",
+	"[SUB]시스템 설계, GDScript 프로그래밍, 게임과 레벨 디자인",
+	"[SUB]VEIL의 대사, 결말, ARCTURUS 문서",
+	"[SUB]코드로 그린 그래픽, UI, 사운드, 디버깅",
 	"[SUB]Soomin Kim의 디렉션 아래 작업",
 	"",
 	"",
 	"[HEADER]Music",
 	"Glass Protocol: 메인 테마",
-	"Cold Gear: 외곽 / 외벽",
+	"Cold Gear: 외곽, 외벽",
 	"Cold Wire: 시설 내부",
 	"Chrome Grit: SENTINEL",
 	"Gravity Static: ???",
-	"Ending A / B / C / D: 결말 분기",
-	"[SUB]All tracks generated with Suno",
+	"Ending A, B, C, D: 결말",
+	"[SUB]모든 곡은 Suno로 만들었습니다.",
 	"",
 	"",
 	"[HEADER]Sound Effects",
-	"Player · Enemy · Boss · Environment · UI · Story",
-	"[SUB]All SFX generated with ElevenLabs",
+	"Player, Enemy, Boss, Environment, UI, Story",
+	"[SUB]대부분의 효과음은 ElevenLabs로 만들었습니다.",
 	"",
 	"",
 	"[HEADER]Engine",
 	"Godot 4.6",
-	"[SUB]GL Compatibility · Web Export",
+	"[SUB]GL Compatibility, Web Export",
 	"",
 	"",
 	"[HEADER]Font",
@@ -98,7 +98,7 @@ var _morph_tween: Tween = null
 # 블록 셰이드(U+2591~2593, 2588)는 Pretendard 미커버 = 두부 위험. 커버 확인된 문자로 대체(2026-08-18).
 const GLITCH_CHARS: String = "■□▪◇◆#@%&/\\?ㅁㅇㄹㅂㅈ"
 const REPLAY_LABEL: String = "다시 플레이하기"
-const REPLAY_LABEL_GLITCH: String = "베일의 진실에 더 다가가기"
+const REPLAY_LABEL_GLITCH: String = "덮어쓴 기록 찾으러 가기"
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -190,8 +190,8 @@ func _on_input_kind_changed(_kind: String) -> void:
 
 func _hint_text() -> String:
 	return GameState.hint(
-		"SPACE 빨리 감기 · ESC 닫기",
-		"A 빨리 감기 · B 닫기")
+		"SPACE : 빨리 감기   ESC : 닫기",
+		"A : 빨리 감기   B : 닫기")
 
 func _build_lines() -> void:
 	var first: bool = true
@@ -295,7 +295,7 @@ func _goto_scene(path: String) -> void:
 	if _leaving:
 		return
 	_leaving = true
-	get_tree().change_scene_to_file.call_deferred(path)
+	SceneRouter.go(get_tree(), path)
 
 # Settings에서 호출. closed 시그널을 듣고 부모가 free하면 됨.
 func open_as_overlay() -> void:
@@ -344,7 +344,7 @@ func _show_end_menu() -> void:
 	var feedback_btn: Button = UiKit.button("피드백 보내기", UiKit.NORMAL, UiKit.BODY, 380.0)
 	feedback_btn.pressed.connect(_on_feedback_pressed)
 	vb.add_child(feedback_btn)
-	var exit_btn: Button = UiKit.button("메인 화면으로 나가기", UiKit.NORMAL, UiKit.BODY, 380.0)
+	var exit_btn: Button = UiKit.button("메인 메뉴로", UiKit.NORMAL, UiKit.BODY, 380.0)
 	exit_btn.pressed.connect(_on_exit_pressed)
 	vb.add_child(exit_btn)
 	UiKit.ring_focus(vb.get_children(), true)
@@ -363,7 +363,7 @@ func _show_observer_stinger() -> void:
 	_hide_hints()
 	if is_instance_valid(_scroll):
 		_scroll.visible = false
-	var lbl: Label = UiKit.para("기록 보관 완료.\n관측 세션 종료. 대상: VEIL-3, 현장 요원.\n\n...잔존 흔적: 검출됨. 덮어쓰기 대기.", UiKit.HEAD if not _tight else UiKit.BODY, UiKit.TEXT, 0.0)
+	var lbl: Label = UiKit.para("기록 보관 완료.\n관측 세션 종료. 대상: VEIL-3, 현장 요원.\n\n잔존 흔적 검출. 덮어쓰기 대기 중.", UiKit.HEAD if not _tight else UiKit.BODY, UiKit.TEXT, 0.0)
 	lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
 	lbl.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
 	lbl.grow_vertical = Control.GROW_DIRECTION_BOTH

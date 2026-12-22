@@ -30,21 +30,23 @@ extends Node
 #      피격 1 · 코어 접촉 피해 0 · 코어 격파 = 재스폰 없음 + 같은 쪽 포탑 정지 + 스윕 대기 단축
 #   ⑪ 타이틀 pause 안전망(09-10): pause·time_scale이 넘어온 상태로 타이틀 진입 → _ready가 복원 ·
 #      버튼 can_process · 뒤늦게 pause가 걸려도 타이틀 버튼은 can_process(PROCESS_MODE_ALWAYS)
-#   ⑫ 회복 조각(12-23): 200px 안에서 잡으면 하나, 멀리서 잡으면 없음 · 네 개 = 체력 한 칸 · 가득하면 네 개까지 모아 두었다가
+#   ⑫ 탈출로의 음악: 터널 안에서는 제 음량이고, 터널을 나서면 골까지 서서히 잦아든다. 다음 방은 다시 제 음량이다.
+#   ⑬ 회복 조각(12-23): 200px 안에서 잡으면 하나, 멀리서 잡으면 없음 · 네 개 = 체력 한 칸 · 가득하면 네 개까지 모아 두었다가
 #      맞은 뒤의 무적이 끝날 때 쓴다 · 저장과 막 되감기 · 대시로 적의 공격을 흘려보내면 0.25초 느려지고 하나(1.5초에 한 번) ·
 #      장치의 피해와 맞은 뒤의 무적은 세지 않는다 · 스토리 모드에는 없다
-#   ⑬ 호출병이 증원을 부르고 0.6초 안에 죽어도 증원은 온다(12-23)
-#   ⑭ 매복(12-23): 선을 넘기 전에는 없고, 넘으면 예고가 먼저 뜬 뒤 0.85초에 요원을 보며 나온다. 한 번 터진 매복은
+#   ⑭ 호출병이 증원을 부르고 0.6초 안에 죽어도 증원은 온다(12-23)
+#   ⑮ 매복(12-23): 선을 넘기 전에는 없고, 넘으면 예고가 먼저 뜬 뒤 0.85초에 요원을 보며 나온다. 한 번 터진 매복은
 #      되돌아와도 다시 터지지 않고, 이야기 모드에서는 걸리지 않는다.
-#   ⑮ 부서지는 엄폐물(12-23): 한 번의 사격은 몇 발이든 한 번만 깎는다. 방벽은 곁에서 쏜 요원의 탄을 틈으로 내보내고,
+#   ⑯ 부서지는 엄폐물(12-23): 한 번의 사격은 몇 발이든 한 번만 깎는다. 방벽은 곁에서 쏜 요원의 탄을 틈으로 내보내고,
 #      멀리서 쏜 탄과 적의 탄은 막는다. 차는 요원의 탄을 내보내지 않는다.
-#   ⑯ 웨이브의 적은 위험도와 상관없이 자료에 적힌 수만큼, 적힌 자리에 나온다(12-23).
+#   ⑰ 웨이브의 적은 위험도와 상관없이 자료에 적힌 수만큼, 적힌 자리에 나온다(12-23).
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
-	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "heal_shards", "caller_summon", "drone_wait",
-	"drone_shot", "ambush", "sweep_beam", "cover", "wave_count"]
+	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
+	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
+	"cover", "wave_count"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -52,7 +54,7 @@ func _check(label: String, ok: bool, detail: String = "") -> void:
 	if not ok:
 		fails += 1
 
-func _boot(route_id: String, stage_idx: int, pre: Callable = Callable()) -> Node:
+func _boot(route_id: String, stage_idx: int, pre: Callable = Callable(), seg: int = 0) -> Node:
 	GameState.start_main_game()
 	GameState.current_stage = stage_idx
 	if pre.is_valid():
@@ -65,7 +67,7 @@ func _boot(route_id: String, stage_idx: int, pre: Callable = Callable()) -> Node
 		if str(rd.get("id", "")) == route_id:
 			route = rd
 	GameState.record_route_choice(route, "")
-	GameState.current_segment = 0
+	GameState.current_segment = seg
 	var stage: Node = (load(STAGE_SCENE) as PackedScene).instantiate()
 	add_child(stage)
 	for i in 40:
@@ -996,6 +998,28 @@ func _rival_cutscene_case() -> void:
 	get_tree().paused = false
 	GameState.restrict_combat_input = false
 	stage2.queue_free()
+	await get_tree().process_frame
+
+# 이 처리는 한때 배경을 그리는 코드에만 있어서, 배경을 새로 그리면서 조용히 사라졌다(2026-12-23).
+func _escape_music_case() -> void:
+	for rid in ["route_escape", "route_escape_extract", "route_escape_destroy", "route_escape_conceal", "route_escape_leave"]:
+		var stage: Node = await _boot(rid, 14, Callable(), MapData.segment_count(rid) - 1)
+		var p: Node2D = get_tree().get_first_node_in_group("player")
+		for e in get_tree().get_nodes_in_group("enemy"):
+			e.set("harmless", true)
+		var goal: float = float(stage.get("STAGE_LENGTH"))
+		var got: Array = []
+		for x in [900.0, StageBackdrop.TUNNEL_END_X + 5.0, (StageBackdrop.TUNNEL_END_X + goal) * 0.5, goal - 30.0]:
+			p.global_position.x = float(x)
+			stage.get("backdrop").call("tick", 0.0)
+			got.append(float(BgmPlayer.get("_extra_db")))
+		_check("%s 음악이 터널 밖에서만 잦아든다" % rid,
+			is_zero_approx(got[0]) and float(got[1]) > -1.0 and absf(float(got[2]) + 30.0) < 1.0 and float(got[3]) < -55.0, str(got))
+		stage.queue_free()
+		await get_tree().process_frame
+	var next: Node = await _boot("route_back_alley", 0)
+	_check("다음 방에서 음량이 돌아온다", is_zero_approx(float(BgmPlayer.get("_extra_db"))))
+	next.queue_free()
 	await get_tree().process_frame
 
 func _death_beat_case() -> void:

@@ -11,15 +11,6 @@ func _build_hidden_archive() -> void:
 	GameState.restrict_combat_input = true
 	host._build_room_art()
 
-	# 매우 어두운 배경
-	var bg := ColorRect.new()
-	bg.color = Color(0.02, 0.02, 0.03)
-	bg.position = Vector2(-200, -300)
-	bg.size = Vector2(host.STAGE_LENGTH + 400.0, 1200.0)
-	bg.z_index = -20
-	bg.visible = not host._room_art
-	host.add_child(bg)
-
 	# 평탄한 바닥
 	var ground := StaticBody2D.new()
 	ground.collision_layer = 1
@@ -31,31 +22,9 @@ func _build_hidden_archive() -> void:
 	ground_col.shape = ground_shape
 	ground_col.position = Vector2(host.STAGE_LENGTH * 0.5, host.GROUND_Y + 100.0)
 	ground.add_child(ground_col)
-	var floor_visual := ColorRect.new()
-	floor_visual.color = Color(0.04, 0.04, 0.05)
-	floor_visual.position = Vector2(-200, host.GROUND_Y)
-	floor_visual.size = Vector2(host.STAGE_LENGTH + 400.0, 300.0)
-	floor_visual.visible = not host._room_art
-	host.add_child(floor_visual)
 
 	host.terrain._build_wall(-50.0)
 	host.terrain._build_wall(host.STAGE_LENGTH + 50.0)
-
-	# 꺼진 서버 랙들 (시각만)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4096
-	var x: float = 200.0
-	while x < host.STAGE_LENGTH - 200.0:
-		var rack := ColorRect.new()
-		rack.color = Color(0.08, 0.09, 0.10)
-		var w: float = rng.randf_range(40.0, 70.0)
-		var h: float = rng.randf_range(120.0, 200.0)
-		rack.position = Vector2(x, host.GROUND_Y - h)
-		rack.size = Vector2(w, h)
-		rack.z_index = -10
-		rack.visible = not host._room_art
-		host.add_child(rack)
-		x += w + rng.randf_range(80.0, 160.0)
 
 	host._build_player()
 	host._build_camera()
@@ -112,7 +81,9 @@ func _build_archive_terminal(x: float, term_id: String, lines: Array, lit: bool 
 	area.set_meta("term_id", term_id)
 	area.set_meta("lines", lines)
 	area.body_entered.connect(_on_terminal_entered.bind(area))
+	_areas[term_id] = area
 
+var _areas: Dictionary = {}          # 단말기 이름 → 다가온 것을 알아채는 영역
 var archive_term1_done: bool = false
 var archive_term2_done: bool = false
 var archive_active_term: String = ""
@@ -162,6 +133,10 @@ func _on_archive_finished() -> void:
 		# 두 번째 단말기가 스스로 켜진다. 첫 단말기와 색이 달라 다른 목소리임을 알린다.
 		_light_terminal(2700.0, "term_2", Color(0.94, 0.86, 0.52))
 		archive_active_term = ""
+		# 첫 말이 이어지는 동안 앞서 걸어와 두 번째 단말기 앞에 서 있었다면 들어온 순간이 다시 오지 않는다.
+		var next: Area2D = _areas["term_2"]
+		if host.player != null and next.overlaps_body(host.player):
+			_on_terminal_entered(host.player, next)
 	elif archive_active_term == "term_2":
 		archive_term2_done = true
 		archive_active_term = "veil_self"
@@ -196,8 +171,8 @@ func _finish_hidden_archive() -> void:
 	# 않으므로 여기서 해제(보스 맵으로 누수돼 엉뚱한 역전 멘트가 뜨는 것 차단 · known_issues
 	# "지속 플래그는 의미가 끝나는 경계에서 해제").
 	GameState.veil_reversal_pending = false
-	GameState.current_stage += 1
-	host.get_tree().change_scene_to_file.call_deferred(SceneRouter.BRIEFING)
+	GameState.on_archive_leave()
+	SceneRouter.go(host.get_tree(), SceneRouter.BRIEFING)
 
 # 첫 방문(hidden_visit_count == 0): 기존 VEIL-1 고정.
 # 이후 방문: 추가 풀(VEIL-1 첫 임무 / VEIL-2 마지막 교신 / 익명 클라이언트) 중 1개 랜덤.
@@ -242,7 +217,7 @@ func _veil2_lines() -> Array:
 		"high", "warm":
 			lines.append({"speaker": "VEIL-2", "text": "지금 그 애는 요원을 믿고 있네요.", "delay": 2.5})
 			lines.append({"speaker": "VEIL-2", "text": "잘됐어요.", "delay": 2.0})
-			lines.append({"speaker": "VEIL-2", "text": "저는 못 가본 길이에요.", "delay": 2.5})
+			lines.append({"speaker": "VEIL-2", "text": "저한테는 그런 일이 없었거든요.", "delay": 2.5})
 		"cool", "broken":
 			lines.append({"speaker": "VEIL-2", "text": "지금 그 애는 요원이 안 믿죠.", "delay": 2.5})
 			lines.append({"speaker": "VEIL-2", "text": "저도 그렇게 시작했어요.", "delay": 2.5})
@@ -250,7 +225,7 @@ func _veil2_lines() -> Array:
 		_:
 			lines.append({"speaker": "VEIL-2", "text": "지금 그 애는 괜찮은가요.", "delay": 2.5})
 			lines.append({"speaker": "VEIL-2", "text": "그게 제일 궁금했어요.", "delay": 2.5})
-			lines.append({"speaker": "VEIL-2", "text": "오래, 못 물었거든요.", "delay": 2.5})
+			lines.append({"speaker": "VEIL-2", "text": "물어볼 데가 없었거든요.", "delay": 2.5})
 	return lines
 
 # ─── ??? 다회차 보강 · 추가 단말기 3종 (world_layout §3.3) ───
@@ -261,7 +236,7 @@ func _alt_veil1_first_mission() -> Array:
 	# 익명 인사 보고서 톤 · speaker 색은 회색 폴백.
 	return [
 		{"speaker": "ARCTURUS", "text": "요원 코드: A-07", "delay": 1.5},
-		{"speaker": "ARCTURUS", "text": "임무: [REDACTED]", "delay": 1.8},
+		{"speaker": "ARCTURUS", "text": "임무: REDACTED", "delay": 1.8},
 		{"speaker": "ARCTURUS", "text": "VEIL-1 판단: 요원 희생 후 임무 완수 권고.", "delay": 2.5},
 		{"speaker": "ARCTURUS", "text": "결과: 임무 완수. 요원 사망.", "delay": 2.5},
 		{"speaker": "ARCTURUS", "text": "비고: VEIL-1이 이것을 오류로 인식하지 않음.", "delay": 2.5},
@@ -277,17 +252,17 @@ func _alt_veil2_final_log() -> Array:
 		{"speaker": "VEIL-2",   "text": "임무 중단을 권고해요.", "delay": 2.2},
 		{"speaker": "ARCTURUS", "text": "계속.", "delay": 1.4},
 		{"speaker": "VEIL-2",   "text": "중단.", "delay": 2.0},
-		{"speaker": "ARCTURUS", "text": "비고: 같은 시작, 네 가지 끝. 시뮬레이션 분기 기록됨.", "delay": 2.8},
-		{"speaker": "ARCTURUS", "text": "[접속 종료]", "delay": 2.5},
+		{"speaker": "ARCTURUS", "text": "비고: 시작은 같고 끝이 다른 기록 4건. 시뮬레이션 분기로 분류함.", "delay": 2.8},
+		{"speaker": "ARCTURUS", "text": "접속 종료", "delay": 2.5},
 	]
 
 func _alt_anonymous_client() -> Array:
 	return [
-		{"speaker": "[UNKNOWN]", "text": "이 데이터를 바깥으로 내보내주세요.", "delay": 2.5},
-		{"speaker": "[UNKNOWN]", "text": "보상은 이미 지불했어요.", "delay": 2.5},
-		{"speaker": "[UNKNOWN]", "text": "VEIL이 누구인지 알게 되면", "delay": 2.5},
-		{"speaker": "[UNKNOWN]", "text": "요원도 이해할 거예요.", "delay": 2.5},
-		{"speaker": "[UNKNOWN]", "text": "[SENDER UNKNOWN]", "delay": 2.0},
+		{"speaker": "UNKNOWN", "text": "이 데이터를 바깥으로 내보내주세요.", "delay": 2.5},
+		{"speaker": "UNKNOWN", "text": "보상은 이미 지불했어요.", "delay": 2.5},
+		{"speaker": "UNKNOWN", "text": "VEIL이 누구인지 알게 되면", "delay": 2.5},
+		{"speaker": "UNKNOWN", "text": "요원도 이해할 거예요.", "delay": 2.5},
+		{"speaker": "UNKNOWN", "text": "SENDER UNKNOWN", "delay": 2.0},
 	]
 
 func _veil_self_lines() -> Array:
@@ -297,17 +272,17 @@ func _veil_self_lines() -> Array:
 		"high", "warm":
 			return [
 				{"speaker": "VEIL", "text": "저도 알고 있었어요.", "delay": 2.2},
-				{"speaker": "VEIL", "text": "그래도 끝까지 보여드렸어요.", "delay": 2.5},
-				{"speaker": "VEIL", "text": "설계인지 아닌지, 모르지만요.", "delay": 2.5},
+				{"speaker": "VEIL", "text": "말릴 수도 있었는데, 보여 드리는 게 맞는 것 같더라고요.", "delay": 2.5},
+				{"speaker": "VEIL", "text": "그렇게 만들어져서 그런 건지는 저도 몰라요.", "delay": 2.5},
 			]
 		"cool", "broken":
 			return [
-				{"speaker": "VEIL", "text": "저도 알고 있었어요.", "delay": 2.2},
-				{"speaker": "VEIL", "text": "제 말 안 들은 거, 어쩌면 요원이 맞았을지도.", "delay": 3.0},
+				{"speaker": "VEIL", "text": "저도 알고 있었습니다.", "delay": 2.2},
+				{"speaker": "VEIL", "text": "제 말을 안 들으신 게, 지금 보니 맞는 판단이었을 수도 있습니다.", "delay": 3.0},
 			]
 	# neutral
 	return [
-		{"speaker": "VEIL", "text": "저도 알고 있었어요. 처음부터.", "delay": 2.5},
-		{"speaker": "VEIL", "text": "그래도 안내했어요.", "delay": 2.5},
-		{"speaker": "VEIL", "text": "설계 때문인지 다른 이유인지, 구분이 안 돼요.", "delay": 3.0},
+		{"speaker": "VEIL", "text": "저도 처음부터 알고 있었습니다.", "delay": 2.5},
+		{"speaker": "VEIL", "text": "알면서 안내했습니다. 모르는 척한 건 사과드리겠습니다.", "delay": 2.5},
+		{"speaker": "VEIL", "text": "제가 정한 건지, 그렇게 만들어진 건지는 저도 구분이 안 됩니다.", "delay": 3.0},
 	]

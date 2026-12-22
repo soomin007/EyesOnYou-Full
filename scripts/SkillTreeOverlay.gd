@@ -71,7 +71,7 @@ func _layout() -> void:
 	_page.add_child(head)
 	head.add_child(UiKit.label("스킬 트리", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1))
 	var legend: HBoxContainer = UiKit.row(UiKit.S5 - 4)
-	for e in [["own", "보유"], ["next", "다음 선택 가능"], ["lock", "잠김"]]:
+	for e in [["own", "익힘"], ["next", "고를 수 있음"], ["lock", "잠김"]]:
 		var r: HBoxContainer = UiKit.row(7)
 		var kn := Knob.new()
 		kn.state = str(e[0])
@@ -95,7 +95,7 @@ func _layout() -> void:
 				(b as Button).grab_focus.call_deferred()
 	else:
 		_fresh_panel()
-		_detail.add_child(_say("계열에 마우스를 올리거나 방향키로 옮겨 보세요. T1~T3가 한눈에 보여요.", UiKit.SOFT))
+		_detail.add_child(_say("스킬을 고르면 세 단계의 효과가 여기에 보입니다.", UiKit.SOFT))
 	# 닫는 길은 언제나 오른쪽 아래에 둔다. 폰에는 Esc 가 없어 단추를 준다.
 	if OrientationGuard.is_touch_device():
 		var x: Button = UiKit.button("닫기", UiKit.NORMAL, UiKit.BODY, pw)
@@ -103,7 +103,7 @@ func _layout() -> void:
 		x.position = Vector2(_panel.position.x, view.y - m - UiKit.touch())
 		_page.add_child(x)
 	else:
-		var hint: UiHint = UiHint.of(GameState.hint("[ ←/→/↑/↓ : 둘러보기    ESC : 닫기 ]", "[ 방향 : 둘러보기    B : 닫기 ]"), 0.0, UiKit.NOTE)
+		var hint: UiHint = UiHint.of(GameState.hint("←/→/↑/↓ : 둘러보기   ESC : 닫기", "D-Pad/스틱 : 둘러보기   B : 닫기"), 0.0, UiKit.NOTE)
 		hint.position = Vector2(_panel.position.x + 2.0, view.y - 40.0)
 		hint.size.x = pw
 		_page.add_child(hint)
@@ -195,7 +195,8 @@ func _draw_room(room: Vector2, cx: float, ground: float, k: float) -> void:
 	p.commit(_page, 0, "Room")
 
 # 단계 이름을 마디 아래 폭에 맞춘다. 넘치면 띄어쓰기나 더하기 뒤에서 한 번 나눈다.
-func _fit(body: String, width: float) -> String:
+func _fit(raw: String, width: float) -> String:
+	var body: String = Loc.t(raw)
 	if UiKit.font(0).get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.NOTE).x <= width:
 		return body
 	var cut: int = body.rfind(" ")
@@ -267,7 +268,7 @@ func _add_bud(bid: String, at: Vector2, from: Vector2, k: float) -> void:
 	n.position = at - b.position - n.size * 0.5
 	b.add_child(n)
 	n.add_child(_icon(bid, fam, n.size.x, true))
-	var l: Label = UiKit.label("%s (기본)" % str((SkillTreeData.BASELINE.get(bid, {}) as Dictionary).get("name", bid)), UiKit.NOTE, UiKit.TEXT, 1)
+	var l: Label = UiKit.label(Loc.t("%s (기본)") % Loc.t(str((SkillTreeData.BASELINE.get(bid, {}) as Dictionary).get("name", bid))), UiKit.NOTE, UiKit.TEXT, 1)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.position = Vector2(0.0, 53.0 * k)
 	l.size = Vector2(b.size.x, 18.0)
@@ -310,7 +311,7 @@ func _say(body: String, col: Color) -> Label:
 	var wide: bool = _panel.custom_minimum_size.x > 300.0
 	var fs: int = UiKit.read_size(not wide)
 	var w: float = _panel.custom_minimum_size.x - (44.0 if wide else 28.0)
-	var l: Label = UiKit.para(UiKit.break_paren(UiKit.plain(body), fs, w), fs, col, w)
+	var l: Label = UiKit.para(UiKit.break_sentence(UiKit.break_paren(UiKit.plain(body), fs, w), fs, w), fs, col, w)
 	l.add_theme_constant_override("line_spacing", 4)
 	return l
 
@@ -335,11 +336,12 @@ func _show_line_desc(sid: String) -> void:
 	var name1: String = str(base.get("name", sid)) if not base.is_empty() else str(SkillTreeData.find_tier(sid, 1).get("name", sid))
 	var top: HBoxContainer = UiKit.row(UiKit.S3)
 	_detail.add_child(top)
-	top.add_child(UiKit.label(name1 if not base.is_empty() else "%s 계열" % name1, UiKit.HEAD if wide else UiKit.BODY, hue, 1))
-	var note: Label = UiKit.label("기본 스킬" if not base.is_empty() else "(보유 T%d / 3)" % owned, fs, UiKit.SOFT)
+	top.add_child(UiKit.label(name1 if not base.is_empty() else Loc.t("%s 계열") % Loc.t(name1), UiKit.HEAD if wide else UiKit.BODY, hue, 1))
+	var note: Label = UiKit.label("기본 스킬" if not base.is_empty() else Loc.t("(%d / 3단계)") % owned, fs, UiKit.SOFT)
 	note.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(note)
+	UiKit.fit(top, _panel.custom_minimum_size.x - (44.0 if wide else 28.0))
 	_detail.add_child(UiKit.divider())
 	if not base.is_empty():
 		_step("own", hue, "", "", str(base.get("desc", "")), bool(base.get("active", false)), fs)
@@ -347,7 +349,7 @@ func _show_line_desc(sid: String) -> void:
 		for t in range(1, SkillTreeData.TIER_MAX + 1):
 			var td: Dictionary = SkillTreeData.find_tier(sid, t)
 			var state: String = "own" if t <= owned else ("next" if t == owned + 1 else "lock")
-			_step(state, hue, "T%d  %s" % [t, str(td.get("name", ""))], {"own": "", "next": "(다음 선택 가능)", "lock": "(잠김)"}[state], str(td.get("desc", "")), bool(td.get("active", false)), fs)
+			_step(state, hue, "T%d  %s" % [t, Loc.t(str(td.get("name", "")))], {"own": "", "next": "(고를 수 있음)", "lock": "(잠김)"}[state], str(td.get("desc", "")), bool(td.get("active", false)), fs)
 	_panel.reset_size()
 
 # 단계 하나. 이름까지는 상태색, 설명은 중립색으로 나눠 경계가 보이게 한다.
@@ -367,7 +369,7 @@ func _step(state: String, hue: Color, title: String, after: String, desc: String
 			var tag := PanelContainer.new()
 			tag.add_theme_stylebox_override("panel", UiKit.plate("normal", 7.0, 1.0, UiKit.SOFT))
 			tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			tag.add_child(UiKit.label("액티브", UiKit.NOTE, UiKit.TEXT))
+			tag.add_child(UiKit.label("눌러서 사용", UiKit.NOTE, UiKit.TEXT))
 			r.add_child(tag)
 	pair.add_child(_say(desc, UiKit.TEXT if state != "lock" else UiKit.SOFT))
 

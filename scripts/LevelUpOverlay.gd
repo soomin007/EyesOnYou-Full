@@ -33,14 +33,14 @@ static func show(host: Node, advice: Variant, on_picked: Callable, forced_picks:
 			# 카드 종류는 GameState.grant_overflow_reward 우선순위와 동일하게 산출: 최대 체력 →
 			# 응급 처치(회복 여지) → 점수 폴백(가득일 때만, 점수가 빈 보상으로 읽힌 피드백 2026-08-11).
 			if GameState.has_overflow_hp_room():
-				picks = [{"id": OVERFLOW_PICK_ID, "name": "예비 장갑", "family": "", "tier": 0,
-					"desc": "모든 스킬이 최고 단계예요. 최대 체력이 1 올라요."}]
+				picks = [{"id": OVERFLOW_PICK_ID, "name": "예비 체력", "family": "", "tier": 0,
+					"desc": "스킬을 모두 익혔습니다. 대신 체력 칸이 하나 늘어납니다."}]
 			elif GameState.player_hp < GameState.effective_max_hp():
 				picks = [{"id": OVERFLOW_PICK_ID, "name": "응급 처치", "family": "", "tier": 0,
-					"desc": "모든 스킬이 최고 단계예요. 체력을 %d 회복해요." % GameState.OVERFLOW_HEAL_AMOUNT}]
+					"desc": Loc.t("스킬을 모두 익혔습니다. 대신 체력을 %d칸 회복합니다.") % GameState.OVERFLOW_HEAL_AMOUNT}]
 			else:
-				picks = [{"id": OVERFLOW_PICK_ID, "name": "전술 기록", "family": "", "tier": 0,
-					"desc": "모든 스킬이 최고 단계예요. 점수를 %d 더 받아요. 점수는 화면 오른쪽 위에 보여요." % GameState.OVERFLOW_SCORE_BONUS}]
+				picks = [{"id": OVERFLOW_PICK_ID, "name": "추가 점수", "family": "", "tier": 0,
+					"desc": Loc.t("스킬을 모두 익혔습니다. 대신 점수를 %d점 받습니다.") % GameState.OVERFLOW_SCORE_BONUS}]
 	if overflow_mode:
 		# 만렙 상태에선 추천 멘트가 가리킬 스킬 카드가 없다, 혼란 방지로 멘트/추천 생략.
 		advice_line = ""
@@ -105,7 +105,7 @@ static func show(host: Node, advice: Variant, on_picked: Callable, forced_picks:
 	var head: HBoxContainer = UiKit.row(UiKit.S4)
 	v.add_child(head)
 	head.add_child(UiKit.label("LEVEL UP", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1))
-	var sub: Label = UiKit.label("보상을 받아요" if overflow_mode else "스킬을 선택해요", UiKit.HEAD if not tight else UiKit.BODY, UiKit.SOFT, 1)
+	var sub: Label = UiKit.label("보상을 받으세요" if overflow_mode else "스킬을 고르세요", UiKit.HEAD if not tight else UiKit.BODY, UiKit.SOFT, 1)
 	sub.size_flags_vertical = Control.SIZE_SHRINK_END
 	sub.custom_minimum_size.y = 37.0 if not tight else 25.0
 	head.add_child(sub)
@@ -147,7 +147,7 @@ static func show(host: Node, advice: Variant, on_picked: Callable, forced_picks:
 
 	# 전체 스킬 트리 보기. 픽 3장만으론 안 보이는 라인 점증(T2, T3)을 확인하고 결정한다.
 	# 자체 완결 오버레이를 layer 위에 얹고 스스로 닫힘. paused 유지.
-	var tree_btn: Button = UiKit.button("전체 스킬 트리 보기", UiKit.NORMAL, UiKit.read_size(tight))
+	var tree_btn: Button = UiKit.button("스킬 트리 보기", UiKit.NORMAL, UiKit.read_size(tight))
 	tree_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	tree_btn.pressed.connect(func() -> void: SkillTreeOverlay.open(layer))
 	v.add_child(tree_btn)
@@ -189,7 +189,7 @@ static func _card(skill: Dictionary, starred: bool, tight: bool, w: float, alone
 	b.process_mode = Node.PROCESS_MODE_ALWAYS
 	var key: String = sid
 	if overflow:
-		key = "hp" if str(skill.get("name", "")) != "전술 기록" else ""
+		key = "hp" if str(skill.get("name", "")) != "추가 점수" else ""
 	var art: Control = SkillArt.view(key, family if not overflow else SkillTreeData.FAMILY_SURVIVAL, pic)
 	art.position = Vector2(2.0, 2.0)
 	art.size = pic
@@ -230,7 +230,7 @@ static func _card(skill: Dictionary, starred: bool, tight: bool, w: float, alone
 
 static func _finish(layer: CanvasLayer, picked_id: String, on_picked: Callable) -> void:
 	if picked_id == OVERFLOW_PICK_ID:
-		# 만렙 오버플로 보상, 스킬 대신 예비 장갑(최대 HP +1) → 응급 처치(회복) → 점수 폴백.
+		# 만렙 오버플로 보상, 스킬 대신 예비 체력(최대 HP +1) → 응급 처치(회복) → 점수 폴백.
 		SfxPlayer.play("skill_pick")
 		GameState.grant_overflow_reward()
 	elif picked_id != "":

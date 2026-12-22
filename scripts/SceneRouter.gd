@@ -27,6 +27,6 @@ static func go(tree: SceneTree, path: String) -> void:
 
 static func start_after_title(tree: SceneTree) -> void:
 	if not GameState.tutorial_done:
-		tree.change_scene_to_file.call_deferred(TUTORIAL)
+		go(tree, TUTORIAL)
 	else:
-		tree.change_scene_to_file.call_deferred(BRIEFING)
+		go(tree, BRIEFING)

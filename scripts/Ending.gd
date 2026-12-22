@@ -41,7 +41,7 @@ func _goto_credits() -> void:
 	if _leaving:
 		return
 	_leaving = true
-	get_tree().change_scene_to_file.call_deferred(SceneRouter.CREDITS)
+	SceneRouter.go(get_tree(), SceneRouter.CREDITS)
 
 func _ready() -> void:
 	# 안전망: 이전 scene에서 paused가 carry되어 Ending이 freeze되는 패턴 차단.
@@ -88,7 +88,7 @@ func _ready() -> void:
 	_start_line()
 
 func _hold_hint_text() -> String:
-	return GameState.hint("SPACE 길게  크레딧 (3초)", "A 길게  크레딧 (3초)")
+	return GameState.hint("SPACE : 3초 누르면 크레딧", "A : 3초 누르면 크레딧")
 
 func _on_input_kind_changed(_kind: String) -> void:
 	if hold_hint != null:
@@ -112,7 +112,7 @@ func _layout() -> void:
 	var head: VBoxContainer = UiKit.column(UiKit.S1)
 	head.position = Vector2(m, 44.0 if not tight else 20.0)
 	head.add_child(UiKit.label("MISSION COMPLETE", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.SOFT if quiet else UiKit.TEXT, 1))
-	head.add_child(UiKit.label("결말  %s" % EndingResolver.get_ending_title(ending_id), UiKit.HEAD if not tight else UiKit.BODY, UiKit.SOFT))
+	head.add_child(UiKit.label(Loc.t("결말  %s") % Loc.t(EndingResolver.get_ending_title(ending_id)), UiKit.HEAD if not tight else UiKit.BODY, UiKit.SOFT))
 	_page.add_child(head)
 
 	# 자막. 줄 전체의 자리를 먼저 잡고 글자만 드러내므로 가운데 정렬이 흔들리지 않는다.
@@ -161,10 +161,10 @@ func _build_record(tight: bool, width: float) -> Control:
 	var facts: HBoxContainer = UiKit.row(UiKit.S6 if not tight else UiKit.S4)
 	facts.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(facts)
-	var items: Array = [["신뢰", ""], ["처리", EndingResolver.disposal_label(GameState.disposal_choice)], ["사망", str(GameState.death_count)], ["스코어", str(GameState.score)]]
+	var items: Array = [["신뢰", ""], ["처리", EndingResolver.disposal_label(GameState.disposal_choice)], ["사망", str(GameState.death_count)], ["점수", str(GameState.score)]]
 	if GameState.truth_seen:
 		items.append(["진실", ""])
-	items.append_array([["클리어", GameState.run_time_text()], ["피격", str(GameState.hits_taken)], ["처치", str(GameState.kills_total)]])
+	items.append_array([["걸린 시간", GameState.run_time_text()], ["맞은 횟수", str(GameState.hits_taken)], ["처치", str(GameState.kills_total)]])
 	for e in items:
 		var pair: HBoxContainer = UiKit.row(UiKit.S2)
 		pair.add_child(UiKit.label(str(e[0]), fs, UiKit.SOFT))
@@ -182,15 +182,16 @@ func _build_record(tight: bool, width: float) -> Control:
 			continue
 		var tier: int = int(GameState.skills[sid])
 		var sk: Dictionary = SkillSystem.find_by_id(str(sid), tier)
-		var nm: String = str(sk.get("name", sid))
+		var nm: String = Loc.t(str(sk.get("name", sid)))
 		names.append(nm + (" T%d" % tier if tier > 1 else ""))
 	var gear: HBoxContainer = UiKit.row(UiKit.S2)
 	gear.alignment = BoxContainer.ALIGNMENT_CENTER
-	var cap: Label = UiKit.label("스킬", fs, UiKit.SOFT)
+	var cap: Label = UiKit.label("익힌 스킬", fs, UiKit.SOFT)
 	cap.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	gear.add_child(cap)
-	var body: String = ", ".join(names) if names.size() > 0 else "기본 장비만"
-	var most: float = width - 52.0
+	var body: String = ", ".join(names) if names.size() > 0 else Loc.t("없음")
+	# 이름표의 폭은 언어마다 다르므로 재서 뺀다.
+	var most: float = width - UiKit.font(0).get_string_size(Loc.t(cap.text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x - float(UiKit.S4)
 	var wide: bool = UiKit.font(0).get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > most
 	if wide:
 		# 두 줄로 나뉠 때 이름과 단계가 갈라지지 않게 쉼표 뒤에서만 끊는다.
@@ -312,7 +313,7 @@ func _process(delta: float) -> void:
 		t += delta
 		if t >= TYPE_INTERVAL:
 			t = 0.0
-			revealed += 1
+			revealed += Loc.pace()
 			var full: String = str(line.get("text", ""))
 			if revealed >= full.length():
 				revealed = full.length()

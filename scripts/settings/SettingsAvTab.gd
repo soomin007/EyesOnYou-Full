@@ -15,16 +15,16 @@ func _init() -> void:
 	if GameState.alt_skin_unlocked:
 		var skin_section := SettingsWidgets.column(UiKit.S1)
 		v.add_child(skin_section)
-		skin_section.add_child(SettingsWidgets.header("캐릭터"))
-		var sk: UiSwitch = SettingsWidgets.toggle("숨겨진 색 (황금 보상)", GameState.alt_skin_enabled)
+		skin_section.add_child(SettingsWidgets.header("요원"))
+		var sk: UiSwitch = SettingsWidgets.toggle("숨은 장비 색", GameState.alt_skin_enabled)
 		sk.toggled.connect(_on_skin_toggled)
 		skin_section.add_child(sk)
 
 	var section_b := SettingsWidgets.column(UiKit.S1)
 	v.add_child(section_b)
-	section_b.add_child(SettingsWidgets.header("사운드"))
-	section_b.add_child(_make_volume_row("배경음 볼륨", "bgm"))
-	section_b.add_child(_make_volume_row("효과음 볼륨", "sfx"))
+	section_b.add_child(SettingsWidgets.header("소리"))
+	section_b.add_child(_make_volume_row("배경 음악", "bgm"))
+	section_b.add_child(_make_volume_row("효과음", "sfx"))
 
 # 화면 섹션 · 전체화면 토글 + 창 크기 프리셋. 값은 GameState에 영속, apply_display_settings로 즉시 반영.
 # 웹에선 창 크기를 브라우저가 정하므로 전체화면 토글과 안내만 노출.
@@ -34,19 +34,20 @@ func _make_display_section() -> Control:
 	var v := SettingsWidgets.column(UiKit.S1)
 	v.add_child(SettingsWidgets.header("화면"))
 
-	var fs: UiSwitch = SettingsWidgets.toggle("전체화면", GameState.fullscreen)
+	var fs: UiSwitch = SettingsWidgets.toggle("전체 화면", GameState.fullscreen)
 	fs.toggled.connect(_on_fullscreen_toggled)
 	v.add_child(fs)
 
 	# 자동 전체화면 · 입력 시 자동으로 전체화면 전환(모바일 웹에서 브라우저 UI로 화면 잘림 완화).
 	# OrientationGuard._input이 이 설정을 보고 입력마다(전체화면 아닐 때) 재시도한다.
-	var af: UiSwitch = SettingsWidgets.toggle("입력 시 자동 전체화면", GameState.auto_fullscreen)
-	af.toggled.connect(_on_auto_fullscreen_toggled)
-	v.add_child(af)
+	if OrientationGuard.is_touch_device():   # 터치할 화면이 없으면 켜도 아무 일이 없다
+		var af: UiSwitch = SettingsWidgets.toggle("터치하면 전체 화면으로 바꾸기", GameState.auto_fullscreen)
+		af.toggled.connect(_on_auto_fullscreen_toggled)
+		v.add_child(af)
 
 	# 웹: 창 크기는 브라우저 캔버스가 정함 → 프리셋 버튼 없이 안내만.
 	if OS.has_feature("web"):
-		v.add_child(SettingsWidgets.note("창 크기는 브라우저 창에 맞춰져요. 전체화면은 위 토글로 전환하세요."))
+		v.add_child(SettingsWidgets.note("창 크기는 브라우저 창을 따라갑니다."))
 		return v
 
 	var pick: VBoxContainer = SettingsWidgets.column(UiKit.S2)
@@ -59,7 +60,7 @@ func _make_display_section() -> Control:
 	# 에디터 임베드 미리보기는 창 리사이즈를 막는다("Embedded window can't be resized").
 	# 내보낸 빌드에선 즉시 적용되므로, 에디터에서 돌릴 때만 안내를 띄운다(최종 빌드엔 안 보임).
 	if OS.has_feature("editor"):
-		pick.add_child(SettingsWidgets.paragraph("에디터 미리보기는 임베드 창이라 크기가 안 바뀔 수 있어요. 내보낸 빌드에선 바로 적용돼요.", UiKit.NOTE, UiKit.SOFT))
+		pick.add_child(SettingsWidgets.paragraph("에디터에서 실행하면 창 크기가 바뀌지 않을 수 있습니다.", UiKit.NOTE, UiKit.SOFT))
 	return v
 
 # 창 크기 버튼. 지금 크기에는 체크를 그려 넣는다. 전체화면이면 창 크기가 뜻이 없으므로 모두 잠근다.

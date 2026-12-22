@@ -241,7 +241,7 @@ func _shot_map_datacenter() -> void:
 	p.reset_physics_interpolation()
 	await _wait(8)
 	_aim_all_snipers(false)  # 사선 트인 저격수 조준선
-	_say(stage, "데이터 센터예요. 드론·저격 동시에 와요. 한 번에 정리해야 빠져요.")
+	_say(stage, "데이터 센터예요. 드론, 저격 동시에 와요. 한 번에 정리해야 빠져요.")
 	await _wait(14)
 	_freeze_for_capture(stage)
 	await _capture("map_datacenter", stage)

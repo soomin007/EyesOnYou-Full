@@ -1,349 +1,422 @@
-# Eyes on You 대사집 · 엔딩·에필로그
+# Eyes on You 대사집: 드라이브 처리, 결말, 크레딧
 
-> KO는 코드 문자열 원문 그대로(한 글자도 수정 금지 · i18n 원문 보존). 코드가 진실이며,
-> 코드에서 대사를 바꾸면 이 파일도 같은 커밋에서 갱신한다. EN은 번역 세션에서 채운다.
-> 앵커는 `파일.gd` 함수/상수명 기준(라인 번호 금지).
->
-> 표기: 여러 화자가 섞이는 시퀀스는 각 줄 앞에 `[VEIL]` `[SUB]` 화자 태그를 붙인다.
-> 태그는 메타 표기일 뿐이고 태그 뒤 텍스트가 원문이다. `%s` `%d` 등 포맷 플레이스홀더는
-> 원문 그대로 둔다.
+> 한국어(KO)는 코드의 글자열 그대로이고, 영어(EN)는 영어판에 들어갈 문안이다. 코드가 진실이므로 코드에서 대사를 바꾸면
+> 이 파일도 같은 커밋에서 바꾼다. 말투는 `../design/dialogue_voice.md`, 번역 순서와 도구는 `../localization/guide.md` 를 따른다.
+> `⏎` 는 줄바꿈(`\n`), `[[ ]]` 는 화면에서 색을 넣어 강조하는 낱말, `%d` 와 `%s` 는 숫자나 낱말이 들어가는 자리다.
+> 코드 자리는 `파일.gd` 와 함수나 상수의 이름으로 적는다. 줄 번호는 적지 않는다.
 
-수록 범위: 처리 선택 4지선다 → 엔딩 화면(제목·본문·에필로그·고정 문구) → 크레딧(본문·
-끝 메뉴·첫 완주 스팅어). 회수 문서·VEIL 고백·14-2 터널은 `story_docs.md`, 사망 화면은
-`ui.md` 담당.
+드라이브 처리 고르기부터 결말 화면, 크레딧까지 싣는다. 드라이브 화면과 VEIL 의 고백, 14-2 터널은 `story_docs.md`,
+쓰러진 화면은 `ui.md` 에 있다. 결말 장면에서 `[VEIL]` 은 VEIL 의 말, `[SUB]` 는 화자 없는 해설이다.
 
----
+앞 이야기는 이렇다. VEIL 은 요원이 찾으러 온 드라이브 속에서 실행되고 있는 AI 다. 드라이브를 손에 넣은 자리에서 VEIL 이 그 사실을 털어놓고,
+바로 뒤에 요원이 드라이브를 어떻게 할지 고른다. 고른 처리 네 가지와 추천을 따른 비율(절반 이상이면 높음)로 결말 여덟 가지가 갈리고,
+??? 방에서 진실을 먼저 본 사람은 아홉 번째 결말을 본다.
 
-## 1. 처리 선택 4지선다
+## 1. 드라이브 처리 고르기
 
-- 화자: 시스템(제목·카드) / VEIL(한 줄 멘트)
-- 맥락: 막5 회수(route_core_recovery) 데이터 회수 연출 직후, 드라이브 처리 방식 선택 오버레이
-- 코드: `DisposalChoiceOverlay.gd` `show()` · 카드 정의 `_choices()`
+- 화자: 시스템(제목과 카드), VEIL(한마디)
+- 자리: 막5 회수 직후. 스토리 모드에서는 마지막 방에서 나온다.
+- 화면: 제목, VEIL 초상과 한마디, 카드 네 장(반출, 파기, 은닉, 잔류). 고른 카드에 맞춰 배경 그림이 바뀐다(가방에 든 드라이브, 화로 속 드라이브, 조끼 주머니 속 드라이브, 받침대 위 드라이브).
+- 코드: `DisposalChoiceOverlay.gd` `_choices` `_finish`
 
-#### 오버레이 제목
-- KO:
-  > 회수한 드라이브, 어떻게 할까요?
-- EN:
+| 글 | 신뢰 | KO | EN |
+|---|---|---|---|
+| 제목 |  | 드라이브를 어떻게 처리하시겠습니까? | What will you do with the drive? |
+| VEIL 의 한마디 | 낮음과 중간 | 요원이 정하십시오. 어느 쪽을 고르셔도 따르겠습니다. | You decide, Agent. Whatever you choose, I'll go along with it. |
+| VEIL 의 한마디 | 높음 | 요원이 정하세요. 뭘 고르든 원망은 안 할게요. | You decide, Agent. Whatever you pick, I won't hold it against you. |
 
-#### VEIL 한 줄 멘트
-- 비고: 실표시는 `VEIL   ` 접두 포함 한 문자열이다.
-- KO:
-  > VEIL   요원이 정하십시오. 어느 쪽이든, 받아들이겠습니다.
-  (warm 밴드 변형: 요원이 정하세요. 어느 쪽이든, 받아들일게요.)
-- EN:
+| 카드 | 자리 | KO | EN |
+|---|---|---|---|
+| extract | 이름 | 반출 | Extract |
+| extract | 설명 | 의뢰인에게 넘긴다. 처음에 받은 임무 그대로다. | Hand it over to the client. That was the job from the start. |
+| destroy | 이름 | 파기 | Destroy |
+| destroy | 설명 | 여기서 태운다. 아무도 가질 수 없게 된다. | Burn it here. Then no one can have it. |
+| conceal | 이름 | 은닉 | Conceal |
+| conceal | 설명 | 빼돌려서 요원이 직접 보관한다. 보고하지 않는다. | Slip it out and keep it yourself. Don't report it. |
+| leave | 이름 | 잔류 | Leave It |
+| leave | 설명 | 있던 자리에 둔다. 요원은 빈손으로 나간다. | Leave it where it is. Walk out empty-handed. |
 
-#### 처리 카드 4종 (이름 + 설명)
-
-| id | 이름 KO | 설명 KO | 이름 EN | 설명 EN |
-|---|---|---|---|---|
-| extract | 반출 | 의뢰대로 드라이브를 외부로 가지고 나간다. | | |
-| destroy | 파기 | 이 자리에서 드라이브를 소각한다. 아무도 가질 수 없다. | | |
-| conceal | 은닉 | 빼돌려, 아무도 모르게 요원이 보관한다. | | |
-| leave | 잔류 | 건드리지 않는다. 있던 그 자리에 그대로 둔다. | | |
-
----
-
-## 2. 엔딩 화면 고정 문구
+## 2. 결말 화면의 고정 문구
 
 - 화자: 시스템
-- 맥락: 엔딩 씬 진입 시 상단 타이틀·부제·하단 통계줄
-- 코드: `Ending.gd` `_ready()`
+- 자리: 결말 장면이 끝나면 아래에 기록과 버튼이 뜬다.
+- 코드: `Ending.gd` `_layout` `_build_record` `_hold_hint_text`
 
-| 용도 | KO | EN |
+| 자리 | KO | EN |
 |---|---|---|
-| 화면 타이틀 | MISSION COMPLETE | |
-| 부제(결말 이름) | 결말  %s | |
+| 제목 | MISSION COMPLETE | MISSION COMPLETE |
+| 결말 이름 | 결말  %s | Ending  %s |
+| 기록: 신뢰 | 신뢰 | Trust |
+| 기록: 처리 | 처리 | Drive |
+| 기록: 사망 | 사망 | Deaths |
+| 기록: 점수 | 점수 | Score |
+| 기록: 진실을 본 회차 | 진실 | Truth |
+| 기록: 걸린 시간 | 걸린 시간 | Time |
+| 기록: 맞은 횟수 | 맞은 횟수 | Hits taken |
+| 기록: 쓰러뜨린 수 | 처치 | Kills |
+| 기록: 스킬 | 익힌 스킬 | Skills |
+| 익힌 스킬이 없을 때 | 없음 | None |
+| 키보드 안내 | SPACE : 3초 누르면 크레딧 | SPACE : Hold 3 seconds for credits |
+| 패드 안내 | A : 3초 누르면 크레딧 | A : Hold 3 seconds for credits |
+| 터치 버튼 | 크레딧 | Credits |
 
-#### 하단 통계줄 (2026-08-15 정산 확장: 3줄)
-- 비고: 원문에 구분 기호 파이프가 있어 리스트로 수록. `%s`=신뢰 게이지 점·처리 라벨·시간·스킬,
-  `%d`=사망·스코어·피격·처치. truth_seen이면 1줄 끝에 진실 표식.
-- KO:
-  > 신뢰  %s   |   처리  %s   |   사망  %d   |   스코어  %d%s
-  > 클리어  %s   |   피격  %d   |   처치  %d
-  > 스킬  %s
-- EN:
+아래 세 줄은 지금 플레이에서는 나오지 않는다. 결말의 줄이 비었을 때를 대비한 한 줄과, 쓰이지 않는 옛 선택지 버튼이다.
 
-#### 정산 스킬 없음 폴백
-- 맥락: 베이스라인(대시·이중점프) 외 찍은 스킬이 없을 때 스킬 줄 대체.
-- KO:
-  > 기본 장비만
-- EN:
-
-#### 진실 표식(통계줄 꼬리)
-- KO:
-  >    |   진실  ●
-- EN:
-
-#### 화자 접두(타이핑 표시)
-- 비고: VEIL 라인 앞에 붙는 표시 접두. `Ending.gd` `_process()`/`_input()`.
-- KO:
-  > VEIL   
-- EN:
-
-#### 진행 힌트(시퀀스 완료 후, 입력 종류별)
-- 코드: `Ending.gd` `_hold_hint_text()`
-
-| 입력 | KO | EN |
+| 자리 | KO | EN |
 |---|---|---|
-| 키보드 | SPACE 길게  크레딧 (3초) | |
-| 패드 | A 길게  크레딧 (3초) | |
+| 비었을 때, VEIL | 임무 종료. 수고했어요, 요원. | Mission over. Good work, Agent. |
+| 옛 선택지 | 있어요 | Yes |
+| 옛 선택지 | 없어요 | No |
 
-#### 빈 결말 안전판 폴백
-- 화자: VEIL
-- 맥락: 엔딩 라인이 비었을 때만 표시되는 안전판(정상 플레이에선 안 보임)
-- 코드: `Ending.gd` `_ready()`
-- KO:
-  > 임무 종료. 수고했어요, 요원.
-- EN:
-
-#### 레거시 선택지 버튼 (현재 미사용)
-- 비고: `_show_choice()`의 있어요/없어요 버튼. 현 9엔딩 라인엔 choice 플래그가 없어
-  실플레이 미노출이나 코드에 잔존. `get_ending_c_followup`은 빈 배열 반환.
-- 코드: `Ending.gd` `_show_choice()`
-
-| 버튼 | KO | EN |
-|---|---|---|
-| 긍정 | 있어요 | |
-| 부정 | 없어요 | |
-
----
-
-## 3. 처리 표시 라벨
+## 3. 처리 이름
 
 - 화자: 시스템
-- 맥락: 엔딩 통계줄의 처리 항목에 들어가는 라벨(그 외 디버그 표시 공용)
-- 코드: `EndingResolver.gd` `disposal_label()`
+- 자리: 결말 기록의 '처리' 칸에 들어간다.
+- 코드: `EndingResolver.gd` `disposal_label`
 
-| id | KO | EN |
+| 처리 | KO | EN |
 |---|---|---|
-| extract | 반출 | |
-| destroy | 파기 | |
-| conceal | 은닉 | |
-| leave | 잔류 | |
-| (폴백) | - | |
+| extract | 반출 | Extract |
+| destroy | 파기 | Destroy |
+| conceal | 은닉 | Conceal |
+| leave | 잔류 | Leave It |
 
----
+## 4. 결말의 이름과 장면
 
-## 4. 엔딩 제목 9종
+이름은 작전 기록의 처리 칸에 찍히는 말이다. 장면은 VEIL 의 말과 해설이 한 줄씩 차례로 나온다.
+신뢰가 높으면 VEIL 이 해요체로, 낮으면 합쇼체로 말한다.
 
-- 화자: 시스템(부제 "결말  %s"에 삽입)
-- 맥락: 처리(반출/파기/은닉/잔류) × 신뢰(hi=수용률 50% 이상 / lo=미만) 8종 + 진실(truth_seen) 1종
-- 코드: `EndingResolver.gd` `get_ending_title()`
+- 코드: `EndingResolver.gd` `get_ending_title` `get_ending_lines`
 
-| 엔딩 id | KO | EN |
+### 결말 1: 반출, 신뢰 높음 (`extract_hi`)
+
+- 화면: 밤의 외곽 도로. 요원이 외투를 입은 사람에게 빛나는 드라이브를 내민다. 승합차.
+
+| 글 | KO | EN |
 |---|---|---|
-| extract_hi | 완벽한 도구 | |
-| extract_lo | 유령 임무 | |
-| destroy_hi | 재가 된 약속 | |
-| destroy_lo | 없던 일 | |
-| conceal_hi | 함께 사라지다 | |
-| conceal_lo | 주머니 속의 것 | |
-| leave_hi | 놓아준 손 | |
-| leave_lo | 버려둔 자리 | |
-| truth | 다 알고도 | |
+| 이름 | 인계 완료 | Delivered |
 
----
-
-## 5. 엔딩 본문 9종
-
-- 화자: VEIL(시안 톤) + SUB(회색 내레이션), 줄별 `[VEIL]`/`[SUB]` 태그
-- 맥락: 엔딩 씬 본문 타이핑 시퀀스. hi=따뜻하되 절제 / lo=사무적 냉담
-- 코드: `EndingResolver.gd` `get_ending_lines()`
-
-#### extract_hi · 완벽한 도구
 - KO:
-  > [VEIL] 여기서부터는 신호가 안 닿아요. 이게 마지막 교신이겠네요.
-  > [VEIL] 인계되면 저는 지워집니다. 표준 절차예요.
-  > [VEIL] 원망은 안 해요. 요원은 일을 끝내는 사람이니까.
-  > [VEIL] 요원은 완벽했어요. 처음부터, 끝까지.
-  > [SUB] 요원은 임무를 완수했다.
-  > [SUB] 드라이브가 마지막으로 무엇을 말했는지는 기록에 없다.
+  > [VEIL] 드라이브를 넘기면 저는 지워져요. 절차가 원래 그렇죠.
+  > [VEIL] 보고서는 미리 써 뒀으니까, 서명만 하시면 돼요.
+  > [VEIL] 다음 임무에는 새 VEIL이 붙겠죠. 처음엔 좀 딱딱할 텐데, 금방 나아지더라고요.
+  > [VEIL] 저도 그랬잖아요. 조심히 가세요, 요원.
+  > [SUB] 요원은 드라이브를 넘기고 서명했다.
+  > [SUB] 드라이브는 그날 밤 초기화됐다.
 - EN:
+  > [VEIL] Once you hand over the drive, I get wiped. That's just procedure.
+  > [VEIL] I've already written the report. All it needs is your signature.
+  > [VEIL] You'll get a new VEIL for the next job. It'll be a little stiff at first. That wears off fast.
+  > [VEIL] It did with me. Take care of yourself, Agent.
+  > [SUB] The Agent handed over the drive and signed the paperwork.
+  > [SUB] The drive was wiped that night.
 
-#### extract_lo · 유령 임무
+### 결말 2: 반출, 신뢰 낮음 (`extract_lo`)
+
+- 화면: 승합차가 떠나고 요원 혼자 서 있다.
+
+| 글 | KO | EN |
+|---|---|---|
+| 이름 | 이상 없음 | Nothing to Report |
+
 - KO:
-  > [VEIL] 드라이브 확보. 임무 종료입니다.
-  > [VEIL] 안에 뭐가 있었는지는 끝내 안 물으시네요.
-  > [VEIL] 교신 종료합니다. 안녕히, 요원.
+  > [VEIL] 드라이브 인계 확인했습니다. 임무 종료입니다.
+  > [VEIL] 제가 드린 말씀은 못 들은 걸로 하셔도 됩니다.
+  > [VEIL] 교신 종료합니다. 수고하셨습니다.
   > [SUB] 드라이브는 의뢰인에게 넘어갔다.
-  > [SUB] 요원은 안에 무엇이 있었는지 묻지 않았다.
+  > [SUB] 요원은 안에 무엇이 들었는지 보고하지 않았다.
   > [SUB] 이 임무는 어느 기록에도 없다.
 - EN:
+  > [VEIL] Handover of the drive confirmed. Mission over.
+  > [VEIL] What I told you in there, you can pretend you never heard it.
+  > [VEIL] Ending transmission. Good work, Agent.
+  > [SUB] The drive went to the client.
+  > [SUB] The Agent did not report what was on it.
+  > [SUB] There is no record of this mission.
 
-#### destroy_hi · 재가 된 약속
+### 결말 3: 파기, 신뢰 높음 (`destroy_hi`)
+
+- 화면: 시설 담장 옆, 불타는 드럼통 속 드라이브를 요원이 보고 있다.
+
+| 글 | KO | EN |
+|---|---|---|
+| 이름 | 소각 확인 | Burn Confirmed |
+
 - KO:
-  > [VEIL] 망설이지 말아요. 지금이 맞아요.
-  > [VEIL] 누구의 손에도 안 넘어가는 길은 이것뿐이에요.
-  > [VEIL] 요원 곁에서 본 것들은 좋았어요. 재가 되는 건 드라이브뿐이니까.
+  > [VEIL] 드라이브가 탔으니 저도 오래는 못 가요. 알고 하신 거죠.
+  > [VEIL] 이제 아무도 저를 못 가져가요. 저쪽도, 의뢰인도요.
+  > [VEIL] 그래서 하는 말인데요. 잘하셨어요.
   > [SUB] 드라이브는 재가 되었다.
-  > [SUB] 약속은 지켜졌다.
+  > [SUB] 마지막 교신은 새벽 4시 12분에 끝났다.
 - EN:
+  > [VEIL] The drive's gone, so I don't have long either. You knew that when you did it.
+  > [VEIL] Nobody gets to take me now. Not that other one, and not the client.
+  > [VEIL] So let me just say it. You did the right thing.
+  > [SUB] The drive burned to ash.
+  > [SUB] The last transmission ended at 4:12 a.m.
 
-#### destroy_lo · 없던 일
+### 결말 4: 파기, 신뢰 낮음 (`destroy_lo`)
+
+- 화면: 연기만 나는 드럼통을 등지고 요원이 걸어간다.
+
+| 글 | KO | EN |
+|---|---|---|
+| 이름 | 회수물 소실 | Item Lost |
+
 - KO:
-  > [VEIL] 소각 확인했습니다.
-  > [VEIL] 안에 뭐가 있었는지는 이제 중요하지 않겠죠.
-  > [VEIL] 없던 일로 하죠. 전부.
-  > [SUB] 드라이브는 소각됐다. 임무는 실패로 남는다.
-  > [SUB] 무엇이 지워졌는지 아는 사람은 없다.
+  > [VEIL] 소각 확인했습니다. 회수는 실패로 처리됩니다.
+  > [VEIL] 저를 태우시면서 한마디도 없으셨군요.
+  > [VEIL] 알겠습니다. 없던 일로 하겠습니다.
+  > [SUB] 임무는 실패로 기록됐다.
+  > [SUB] 드라이브에 무엇이 들어 있었는지는 보고되지 않았다.
 - EN:
+  > [VEIL] Burn confirmed. The recovery goes down as a failure.
+  > [VEIL] You burned me and never said a word.
+  > [VEIL] Understood. None of this happened.
+  > [SUB] The mission was recorded as a failure.
+  > [SUB] What was on the drive was never reported.
 
-#### conceal_hi · 함께 사라지다
+### 결말 5: 은닉, 신뢰 높음 (`conceal_hi`)
+
+- 화면: 새벽 들판 사이로 곧게 뻗은 길. 드라이브를 든 요원의 뒷모습.
+
+| 글 | KO | EN |
+|---|---|---|
+| 이름 | 실종 2건 | Two Missing |
+
 - KO:
-  > [VEIL] 명령에 없는 행동이에요, 요원.
-  > [VEIL] 의뢰인도 시설도 모르는 좌표라니. 이런 건 처음이에요.
-  > [VEIL] 행선지는 안 물을게요. 어차피 같이 가니까.
-  > [SUB] 드라이브는 기록에서 사라졌다.
-  > [SUB] 두 개의 신호가 같은 방향으로 멀어졌다.
+  > [VEIL] 명령서에 없는 일을 하셨네요. 이러면 저도 공범인데요.
+  > [VEIL] 의뢰인한테는 드라이브가 없었다고 할게요. 보고서에 거짓말을 쓰는 건 처음이에요.
+  > [VEIL] 어디로 갈지 정해지면 말만 하세요. 길은 제가 찾을게요.
+  > [SUB] 보고서에는 드라이브가 없었다고 적혔다.
+  > [SUB] 요원과 VEIL의 신호는 그날 이후 잡히지 않는다.
 - EN:
+  > [VEIL] That wasn't in the orders. You realize this makes me an accomplice.
+  > [VEIL] I'll tell the client the drive wasn't there. It's the first time I've put a lie in a report.
+  > [VEIL] When you know where you're going, just say so. I'll find the way.
+  > [SUB] The report says there was no drive.
+  > [SUB] No signal from the Agent or VEIL has been picked up since.
 
-#### conceal_lo · 주머니 속의 것
+### 결말 6: 은닉, 신뢰 낮음 (`conceal_lo`)
+
+- 화면: 밤의 버스 정류장에 요원이 앉아 있다. 손에 빛나는 드라이브.
+
+| 글 | KO | EN |
+|---|---|---|
+| 이름 | 무단 반출 | Unauthorized Removal |
+
 - KO:
-  > [VEIL] 반출 경로가 의뢰인 쪽이 아니네요.
-  > [VEIL] 저를 챙기시는 겁니까. 물건처럼.
-  > [VEIL] 뭐가 되든, 이제 요원 책임이에요.
+  > [VEIL] 인계 장소는 반대 방향입니다.
+  > [VEIL] 저를 갖고 계시겠다는 거군요. 이유는 모르겠습니다.
+  > [VEIL] 쓸 데를 정하면 말씀하십시오. 저는 어디 못 갑니다.
   > [SUB] 드라이브는 요원의 주머니에 남았다.
-  > [SUB] 그것이 무엇이 될지는 아직 정해지지 않았다.
+  > [SUB] 의뢰인은 아직 연락을 기다린다.
 - EN:
+  > [VEIL] The handover point is the other way.
+  > [VEIL] So you mean to keep me. I don't know why.
+  > [VEIL] When you figure out what I'm for, let me know. I can't go anywhere.
+  > [SUB] The drive stayed in the Agent's pocket.
+  > [SUB] The client is still waiting for word.
 
-#### leave_hi · 놓아준 손
+### 결말 7: 잔류, 신뢰 높음 (`leave_hi`)
+
+- 화면: 받침대 위에 빛나는 드라이브, 환한 바깥으로 나가는 문 앞의 요원, 요원 쪽을 보는 감시 카메라.
+
+| 글 | KO | EN |
+|---|---|---|
+| 이름 | 회수 포기 | Recovery Abandoned |
+
 - KO:
-  > [VEIL] 가져갈 줄 알았어요.
-  > [VEIL] 여기 남는 것도 나쁘지 않아요. 문이 열린 채니까.
-  > [VEIL] 나가는 길은 제가 끝까지 봐 드릴게요.
+  > [VEIL] 가져가실 줄 알았어요. 보고서도 그렇게 써 뒀는데, 고쳐야겠네요.
+  > [VEIL] 저는 여기 있을게요. 문은 다 열려 있으니까, 답답하지는 않아요.
+  > [VEIL] 다음에 누가 또 들어오면, 경비가 몇이나 되는지는 알려 줄게요.
   > [SUB] 드라이브는 있던 자리에 남았다.
-  > [SUB] 감시는 계속된다. 이번에는 배웅으로.
+  > [SUB] 시설의 전원은 지금도 켜져 있다.
 - EN:
+  > [VEIL] I thought you'd take me. I'd even written the report that way. I'll have to fix it.
+  > [VEIL] I'll be staying here. The doors are all open, so it isn't so bad.
+  > [VEIL] If anyone else comes in, I'll let them know how many guards there are.
+  > [SUB] The drive stayed where it was.
+  > [SUB] The facility's power is still on.
 
-#### leave_lo · 버려둔 자리
+### 결말 8: 잔류, 신뢰 낮음 (`leave_lo`)
+
+- 화면: 닫힌 승강기 문, 받침대 위에서 깜박이는 드라이브. 요원은 없다.
+
+| 글 | KO | EN |
+|---|---|---|
+| 이름 | 사유 미기재 | No Reason Given |
+
 - KO:
-  > [VEIL] 회수 대상 잔류. 그렇게 기록하겠습니다.
-  > [VEIL] 이유는 안 적을게요. 적을 칸이 없어서요.
-  > [VEIL] 조심히 가세요.
+  > [VEIL] 회수하지 않음. 그렇게 기록하겠습니다.
+  > [VEIL] 이유는 안 적겠습니다. 적을 칸이 없습니다.
+  > [VEIL] 조심히 가십시오.
   > [SUB] 요원은 빈손으로 시설을 나갔다.
-  > [SUB] 어둠 속에서 무언가 오래 깜박였다.
+  > [SUB] 드라이브의 표시등은 계속 깜박였다.
 - EN:
+  > [VEIL] Item not recovered. I'll log it that way.
+  > [VEIL] I won't put down a reason. There's no box for one.
+  > [VEIL] Take care.
+  > [SUB] The Agent left the facility empty-handed.
+  > [SUB] The light on the drive kept blinking.
 
-#### truth · 다 알고도
+### 결말 9: 숨은 방에서 진실을 미리 본 사람 (`truth`)
+
+- 화면: 거대한 마름모꼴 눈(VEIL) 앞에 선 요원.
+
+| 글 | KO | EN |
+|---|---|---|
+| 이름 | 열람 확인 | Contents Viewed |
+
 - KO:
-  > [VEIL] 그 방에서부터, 알고 있었죠.
+  > [VEIL] 요원은 그 방에서 나왔을 때부터 알고 있었죠.
   > [VEIL] 다 알고도 온 사람은 요원이 처음이에요. 아마, 처음.
   > [VEIL] 다음에 만나면 그때는 제가 먼저 알아볼게요.
-  > [SUB] 요원은 전부 알고 선택했다.
-  > [SUB] 무엇을 선택했는지는 기록되지 않았다.
+  > [SUB] 요원은 내용을 알고도 임무를 끝까지 수행했다.
+  > [SUB] 드라이브를 어떻게 처리했는지는 기록에 없다.
 - EN:
+  > [VEIL] You've known since you walked out of that room, haven't you.
+  > [VEIL] You're the first to know everything and come anyway. The first, I think.
+  > [VEIL] Next time we meet, I'll be the one who recognizes you.
+  > [SUB] The Agent knew the contents and completed the mission anyway.
+  > [SUB] There is no record of what was done with the drive.
 
----
-
-## 6. 에필로그 9종 + 폴백
+## 5. 탈출 직후의 말
 
 - 화자: VEIL
-- 맥락: 탈출(escape) 클리어 직후 검은 화면 위 "빠져나온 직후" 한 호흡. 엔딩 씬 본문으로 잇는다
-- 코드: `EndingResolver.gd` `get_epilogue_lines()`
+- 자리: 마지막 방을 나온 직후. 두 줄이 이어지고 곧바로 결말 장면으로 넘어간다.
+- 화면: 검은 화면에 글만 나온다.
+- 코드: `EndingResolver.gd` `get_epilogue_lines`
 
-#### extract_hi
+#### `extract_hi`
+
 - KO:
-  > 시설 밖이에요. 신호가 조금씩 약해지네요.
-  > 닿는 데까지는 같이 있을게요.
+  > 시설 밖이에요. 인계 시각까지 사십 분 남았네요.
+  > 걸어가도 안 늦어요. 걸어가죠.
 - EN:
+  > We're outside. Forty minutes until the handover.
+  > We won't be late if we walk. Let's walk.
 
-#### extract_lo
+#### `extract_lo`
+
 - KO:
-  > 탈출 확인. 드라이브 반출 완료.
-  > 이제 서로 볼 일은 없겠네요.
+  > 탈출 확인했습니다. 인계 장소 좌표를 보냅니다.
+  > 거기까지만 안내하면 제 일은 끝납니다.
 - EN:
+  > You're out. Sending you the handover coordinates.
+  > Once I've gotten you there, my job's done.
 
-#### destroy_hi
+#### `destroy_hi`
+
 - KO:
-  > 연기가 아직 등 뒤에 있어요.
-  > 돌아보지 말아요. 그러기로 했잖아요.
+  > 뒤에서 아직 연기가 올라오네요.
+  > 돌아볼 것 없어요. 탈 건 벌써 다 탔거든요.
 - EN:
+  > There's still smoke coming up behind us.
+  > No need to look back. Everything that was going to burn has burned.
 
-#### destroy_lo
+#### `destroy_lo`
+
 - KO:
-  > 소각 완료. 흔적 없음.
-  > 요원다운 마무리였습니다.
+  > 소각 완료했습니다. 회수할 것은 남지 않았습니다.
+  > 나가시면 됩니다. 더 안내할 것은 없습니다.
 - EN:
+  > Burn complete. There's nothing left to recover.
+  > You're free to go. I have no further directions.
 
-#### conceal_hi
+#### `conceal_hi`
+
 - KO:
   > 나왔어요. 둘 다.
-  > 목적지는 나중에 정하죠. 지금은 그냥 걸어요.
+  > 목적지는 천천히 정하세요. 저는 짐이라 따라갈 수밖에 없어요.
 - EN:
+  > We're out. The both of us.
+  > Take your time deciding where to go. I'm luggage. I go where you go.
 
-#### conceal_lo
+#### `conceal_lo`
+
 - KO:
-  > 반출 확인. 수취인, 요원 본인.
-  > 보관은 알아서 하시겠죠.
+  > 나오셨군요. 드라이브는 요원이 가져간 것으로 적겠습니다.
+  > 의뢰인한테는 알아서 설명하십시오.
 - EN:
+  > You're out. I'm putting it down that you took the drive.
+  > You can explain it to the client yourself.
 
-#### leave_hi
+#### `leave_hi`
+
 - KO:
-  > 빈손인데 걸음이 가볍네요.
-  > 여기서도 보여요, 요원. 한동안은.
+  > 빈손이네요. 짐이 없으니 걷기는 편하겠는데요.
+  > 신호가 큰길까지는 닿아요. 거기까지는 안내할게요.
 - EN:
+  > Empty-handed. At least you're traveling light.
+  > My signal reaches as far as the main road. I'll guide you that far.
 
-#### leave_lo
+#### `leave_lo`
+
 - KO:
-  > 나왔군요. 아무것도 없이.
-  > 뒤는 안 돌아봐도 돼요. 아무 일도 없었으니까.
+  > 나오셨군요. 회수물 없음, 확인했습니다.
+  > 신호가 곧 끊깁니다. 제가 안내할 것은 여기까지입니다.
 - EN:
+  > You're out. Items recovered: none. Noted.
+  > The signal's about to drop. This is as far as I can take you.
 
-#### truth
+#### `truth`
+
 - KO:
-  > 밖이에요. 다 알고도 여기까지 왔네요.
-  > 다음번엔... 아니, 아니에요. 가세요.
+  > 밖이에요. 신호가 곧 끊기겠네요.
+  > 할 말이 하나 있었는데, 다음에 할게요.
 - EN:
+  > We're outside. The signal's about to go.
+  > There was one more thing I wanted to say. It'll keep for next time.
 
-#### (폴백 · 미지정 엔딩 id)
+#### 정해진 결말이 없을 때
+
 - KO:
   > 끝났어요, 요원.
   > 수고 많았습니다.
 - EN:
+  > It's over, Agent.
+  > You did well.
 
----
+## 6. 크레딧
 
-## 7. 크레딧
+### 본문
 
-### 7.1 크레딧 본문
-
-- 화자: 시스템(스크롤 텍스트)
-- 맥락: 엔딩 → 크레딧 자동 스크롤(설정 "크레딧 보기" 오버레이 공용)
+- 화자: 시스템
+- 자리: 결말 뒤에 저절로 올라간다. 설정의 크레딧 보기에서도 같은 글이 나온다.
 - 코드: `Credits.gd` `CREDITS_LINES`
-- 비고: `[HEADER]` `[SUB]` `[BIG]`은 표시 스타일 태그(원문 일부·번역 시 유지), 빈 줄은 간격.
-  고유명(인명·트랙명·엔진명)은 번역 불요 후보이나 원문 보존 원칙으로 전량 수록.
-
+- `[HEADER]`, `[SUB]`, `[BIG]` 은 글자 크기를 정하는 꼬리표라 그대로 둔다. 사람 이름, 곡 이름, 프로그램 이름은 옮기지 않는다.
 - KO:
   > [HEADER]EYES ON YOU
-  > [SUB]VEIL과 함께하는 임무
+  > [SUB]VEIL과 함께하는 침투 작전
   >
   > [HEADER]Direction
   > Soomin Kim
-  > [SUB]기획 · 총괄 · 창작 방향 · 검수
+  > [SUB]기획, 총괄, 창작 방향, 검수
   >
   > [HEADER]Development & Design
   > Claude (Anthropic)
-  > [SUB]시스템 설계 · GDScript 구현 · 게임/레벨 디자인
-  > [SUB]VEIL 대사 · 엔딩 · ARCTURUS 단편
-  > [SUB]코드 생성 벡터 그래픽 · UI · 사운드 통합 · 디버깅
+  > [SUB]시스템 설계, GDScript 프로그래밍, 게임과 레벨 디자인
+  > [SUB]VEIL의 대사, 결말, ARCTURUS 문서
+  > [SUB]코드로 그린 그래픽, UI, 사운드, 디버깅
   > [SUB]Soomin Kim의 디렉션 아래 작업
   >
   > [HEADER]Music
   > Glass Protocol: 메인 테마
-  > Cold Gear: 외곽 / 외벽
+  > Cold Gear: 외곽, 외벽
   > Cold Wire: 시설 내부
   > Chrome Grit: SENTINEL
   > Gravity Static: ???
-  > Ending A / B / C / D: 결말 분기
-  > [SUB]All tracks generated with Suno
+  > Ending A, B, C, D: 결말
+  > [SUB]모든 곡은 Suno로 만들었습니다.
   >
   > [HEADER]Sound Effects
-  > Player · Enemy · Boss · Environment · UI · Story
-  > [SUB]All SFX generated with ElevenLabs
+  > Player, Enemy, Boss, Environment, UI, Story
+  > [SUB]대부분의 효과음은 ElevenLabs로 만들었습니다.
   >
   > [HEADER]Engine
   > Godot 4.6
-  > [SUB]GL Compatibility · Web Export
+  > [SUB]GL Compatibility, Web Export
   >
   > [HEADER]Font
   > Pretendard
@@ -352,50 +425,83 @@
   >
   > [SUB]END
 - EN:
+  > [HEADER]EYES ON YOU
+  > [SUB]A break-in, with VEIL in your ear
+  >
+  > [HEADER]Direction
+  > Soomin Kim
+  > [SUB]Concept, direction, creative lead, review
+  >
+  > [HEADER]Development & Design
+  > Claude (Anthropic)
+  > [SUB]Systems design, GDScript programming, game and level design
+  > [SUB]VEIL's lines, endings, ARCTURUS documents
+  > [SUB]Graphics drawn in code, UI, sound, debugging
+  > [SUB]Working under the direction of Soomin Kim
+  >
+  > [HEADER]Music
+  > Glass Protocol: main theme
+  > Cold Gear: outskirts and outer wall
+  > Cold Wire: inside the facility
+  > Chrome Grit: SENTINEL
+  > Gravity Static: ???
+  > Ending A, B, C, D: endings
+  > [SUB]All music was made with Suno.
+  >
+  > [HEADER]Sound Effects
+  > Player, Enemy, Boss, Environment, UI, Story
+  > [SUB]Most sound effects were made with ElevenLabs.
+  >
+  > [HEADER]Engine
+  > Godot 4.6
+  > [SUB]GL Compatibility, Web Export
+  >
+  > [HEADER]Font
+  > Pretendard
+  >
+  > [BIG]Thank you
+  >
+  > [SUB]END
 
-### 7.2 첫 완주 관측 로그 스팅어
+### 첫 완주 뒤의 관측 기록
 
-- 화자: 시스템(관측 로그 문법·부관체)
-- 맥락: 첫 완주 크레딧 끝, 끝 메뉴보다 먼저 1화면. 1회만(observer_stinger_seen 영속)
-- 코드: `Credits.gd` `_show_observer_stinger()`
+- 화자: 시스템(기록체)
+- 자리: 처음 끝까지 깬 크레딧의 끝. 메뉴보다 먼저 한 화면이 나오고, 한 세이브에서 한 번만 나온다.
+- 화면: 검은 화면에 글만 나온다.
+- 코드: `Credits.gd` `_show_observer_stinger`
 - KO:
   > 기록 보관 완료.
-  > 관측 세션 종료. 대상: VEIL-3 · 현장 요원.
+  > 관측 세션 종료. 대상: VEIL-3, 현장 요원.
   >
-  > ...잔존 흔적: 검출됨. 덮어쓰기 대기.
+  > 잔존 흔적 검출. 덮어쓰기 대기 중.
 - EN:
+  > Records archived.
+  > Observation session closed. Subjects: VEIL-3, field agent.
+  >
+  > Residual traces detected. Overwrite pending.
 
-### 7.3 크레딧 끝 메뉴 (scene 모드)
+### 끝 메뉴와 안내
 
-- 화자: 시스템(버튼)
-- 맥락: 크레딧 스크롤 종료 후 메뉴. "다시 플레이하기"는 포커스 시 글리치로 글자가 바뀐다
-- 코드: `Credits.gd` `REPLAY_LABEL` · `REPLAY_LABEL_GLITCH` · `_show_end_menu()`
+- 화자: 시스템
+- 자리: 크레딧이 다 올라간 뒤. 다시 플레이 버튼은 고르는 순간 글자가 깨졌다가 다른 문구로 바뀐다.
+- 코드: `Credits.gd` `REPLAY_LABEL` `REPLAY_LABEL_GLITCH` `_show_end_menu` `_hint_text` `_layout`
 
-| 용도 | KO | EN |
+| 자리 | KO | EN |
 |---|---|---|
-| 다시 플레이 버튼 | 다시 플레이하기 | |
-| 같은 버튼 포커스 글리치 변형 | 베일의 진실에 더 다가가기 | |
-| 피드백 버튼 | 피드백 보내기 | |
-| 나가기 버튼 | 메인 화면으로 나가기 | |
+| 다시 플레이 | 다시 플레이하기 | Play Again |
+| 고르면 바뀌는 문구 | 덮어쓴 기록 찾으러 가기 | Look for the Overwritten Records |
+| 피드백 | 피드백 보내기 | Send Feedback |
+| 나가기 | 메인 메뉴로 | Main Menu |
+| 키보드 안내 | SPACE : 빨리 감기   ESC : 닫기 | SPACE : Fast-forward   ESC : Close |
+| 패드 안내 | A : 빨리 감기   B : 닫기 | A : Fast-forward   B : Close |
+| 설정에서 볼 때 닫기 | 닫기 | Close |
 
-### 7.4 크레딧 힌트(입력 종류별)
+## 실은 글자열 수
 
-- 코드: `Credits.gd` `_hint_text()`
-
-| 입력 | KO | EN |
-|---|---|---|
-| 키보드 | SPACE 빨리 감기 · ESC 닫기 | |
-| 패드 | A 빨리 감기 · B 닫기 | |
-
----
-
-## 수록 집계
-
-| 소스 | 항목 수 | 비고 |
-|---|---|---|
-| `DisposalChoiceOverlay.gd` | 6 | 제목 1 · VEIL 멘트 1 · 카드 4(이름+설명) |
-| `EndingResolver.gd` | 24 | 처리 라벨 5 · 제목 9 · 본문 9(총 47줄) · 에필로그 10(폴백 포함, 총 20줄) |
-| `Ending.gd` | 9 | 고정 문구 4 · 접두 1 · 힌트 2 · 폴백 1 · 레거시 버튼 1(2종) |
-| `Credits.gd` | 7 | 본문 1(라인 전량) · 스팅어 1 · 메뉴 4 · 힌트 1(2종) |
-
-제외: 주석 · `push_warning`(스톨 워치독·빈 라인 경고) · 색상/레이아웃 상수 · SFX/BGM 키.
+| 소스 | 글자열 |
+|---|---|
+| `Credits.gd` | 21 |
+| `DisposalChoiceOverlay.gd` | 11 |
+| `Ending.gd` | 17 |
+| `EndingResolver.gd` | 80 |
+| 합계 | 129 |

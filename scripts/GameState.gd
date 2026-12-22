@@ -74,7 +74,7 @@ const STARTING_SKILLS: Dictionary = {"dash": 1, "double_jump": 1}
 # 즉시 효과(hp 라인 최대 체력)도 실런과 같게 적용된다.
 const STANDARD_BUILD_LV18: Array = [
 	"fire_boost", "fire_boost", "fire_boost",   # 사격 강화·속사·관통
-	"multishot", "multishot", "multishot",      # 삼연사·오연사·사거리
+	"multishot", "multishot", "multishot",      # 세 갈래, 다섯 갈래, 사거리 연장
 	"glide", "glide", "glide",                  # 활강·삼단 점프·유도 사격
 	"hp", "hp", "hp",                           # 최대 체력 +2·피격 슬로모
 	"explosive", "explosive",                   # 폭발물·폭발물+
@@ -121,6 +121,9 @@ var truth_seen: bool = false
 # 막1→막2 문턱(B-4) · 런에서 드론이 처음 등장하는 맵(막2+)에 들어서면 VEIL이 1회 반응. 막1=인간 경비만이라
 # 첫 드론 = 시설 내부 진입의 페이오프. 런 단위 비영속(reset/start_main_game 해제) · 재개 시 1회 재발동은 무해.
 var drone_intro_seen: bool = false
+# 유탄병을 처음 마주쳤을 때와 회복 조각을 처음 얻었을 때의 VEIL 한마디. 드론과 같이 한 런에 한 번이고 저장하지 않는다.
+var grenadier_intro_seen: bool = false
+var heal_shard_line_shown: bool = false
 # 이스터에그 · 평화주의(발포 0 클리어) VEIL 대사를 이번 런에 이미 띄웠는가(런당 1회). 비영속, reset에서 초기화.
 var pacifist_line_shown: bool = false
 # 특별 개체 조우 VEIL 한마디 · 황금(shiny)/엘리트 각각 런당 1회(2026-08-11 사용자 제안).
@@ -219,7 +222,7 @@ var player_xp: int = 0
 var player_level: int = 1
 const XP_PER_LEVEL: int = 8
 # 만렙(모든 스킬 라인 T3) 이후 레벨업 보상 · 15스테이지 확장으로 s10쯤 만렙에 닿으면 레벨업이
-# 무보상이 되는 문제(사용자 보고 2026-08-10). 스킬 카드 대신 오버플로 카드 1장: 예비 장갑
+# 무보상이 되는 문제(사용자 보고 2026-08-10). 스킬 카드 대신 오버플로 카드 1장: 예비 체력
 # (최대 체력 +1, 상한 OVERFLOW_HP_CAP회) → 상한 뒤엔 응급 처치(체력 회복) → 가득이면 점수 폴백
 # (점수는 인게임에 안 보여 빈 보상이라는 피드백 2026-08-11 · 체감형 우선). 런 단위, run.cfg 영속.
 var overflow_hp_bonus: int = 0
@@ -245,6 +248,7 @@ var bgm_volume: float = 1.0
 var sfx_volume: float = 1.0
 
 # 접근성 · settings.cfg에 영속. reset()에서 안 지움(볼륨처럼 사용자 환경 설정).
+var language: String = ""   # 고른 말(Loc.LANGS 의 코드). 비어 있으면 기기의 언어를 따른다.
 var screen_brightness: float = 1.0   # 0.5~1.5 (1.0=기본). Accessibility 오버레이가 반영.
 var sfx_captions: bool = false       # 효과음 자막 (무음 플레이 대응)
 # 연출 강도(2026-08-14 사용자) · 광과민·멀미 대응. 끄면 카메라 흔들림/헤드밥, 화면 효과
@@ -388,22 +392,22 @@ func action_label(action: String, fallback: String = "?") -> String:
 				return s
 		elif ev is InputEventMouseButton:
 			match (ev as InputEventMouseButton).button_index:
-				MOUSE_BUTTON_LEFT: return "마우스 좌클릭"
-				MOUSE_BUTTON_RIGHT: return "마우스 우클릭"
+				MOUSE_BUTTON_LEFT: return "마우스 왼쪽"
+				MOUSE_BUTTON_RIGHT: return "마우스 오른쪽"
 				MOUSE_BUTTON_MIDDLE: return "마우스 가운데"
 	return fallback
 
 # 조작 안내 한 줄 · 키 라벨을 action_label로 동적 조립(단일 소스). 첫 방, 튜토리얼, 일시정지가 UiHint 로 그린다.
-# "키 : 하는 일" 을 띄어쓰기 세 칸으로 잇는다. 키 이름에 띄어쓰기가 있어도("마우스 좌클릭") 갈라지지 않는다.
+# "키 : 하는 일" 을 띄어쓰기 세 칸으로 잇는다. 키 이름에 띄어쓰기가 있어도("마우스 왼쪽") 갈라지지 않는다.
 func controls_hint_line() -> String:
 	if is_pad_mode():
-		return "좌스틱/D-Pad : 이동   A : 점프   ↓ : 내려가기   X/RT : 사격   B/RB : 대시   Y : 스킬   START : 일시정지"
+		return "왼쪽 스틱/D-Pad : 이동   A : 점프   ↓ : 내려가기   X/RT : 사격   B/RB : 대시   Y : 스킬   START : 일시정지"
 	# 일시정지는 보조 키 P 병기 · 웹 전체화면에서 ESC는 브라우저가 먼저 소비(전체화면 해제)해
 	# 한 번에 안 열리므로 P를 상시 보강(Main._bind_pause_fallback)하고 안내에도 노출.
 	var stop: String = action_label("pause", "ESC")
 	if stop != "P":
 		stop += "/P"
-	return "%s/%s : 이동   %s : 점프   %s : 내려가기   %s : 사격   %s : 대시   %s : 스킬   %s : 일시정지" % [
+	return Loc.t("%s/%s : 이동   %s : 점프   %s : 내려가기   %s : 사격   %s : 대시   %s : 스킬   %s : 일시정지") % [
 		action_label("move_left", "A"), action_label("move_right", "D"),
 		action_label("jump", "W"), action_label("move_down", "S"),
 		action_label("attack", "J"), action_label("dash", "K"),
@@ -415,6 +419,7 @@ func _ready() -> void:
 	# 메모리 상태로 save_settings()를 만나 실사용자 settings.cfg를 기본값으로 덮는 사고가
 	# 반복됐다(2026-08-24 확정 · known_issues "하니스가 실저장을 덮는다" 항목).
 	load_settings()
+	Loc.boot(language)
 	# 에디터에서 실행하면 디버그 자동 해제 · 개발 중 매번 "snu" 시퀀스를 칠 필요 없게.
 	# 내보낸 릴리스 빌드(웹 등)는 has_feature("editor")=false라 그대로 잠김(일반 플레이어 노출 방지).
 	if OS.has_feature("editor"):
@@ -522,6 +527,8 @@ func reset() -> void:
 	veil_reversal_pending = false
 	truth_seen = false
 	drone_intro_seen = false
+	grenadier_intro_seen = false
+	heal_shard_line_shown = false
 	pacifist_line_shown = false
 	shiny_line_shown = false
 	elite_line_shown = false
@@ -600,6 +607,8 @@ func start_main_game() -> void:
 	veil_reversal_pending = false
 	truth_seen = false
 	drone_intro_seen = false
+	grenadier_intro_seen = false
+	heal_shard_line_shown = false
 	pacifist_line_shown = false
 	shiny_line_shown = false
 	elite_line_shown = false
@@ -892,6 +901,11 @@ func register_death() -> void:
 	player_hp = effective_max_hp()
 	save_run()
 
+# ??? 방을 나설 때. 이 방은 클리어 보상도 실력 판정도 없지만, 머문 시간은 판의 총 시간에 들어가야 한다.
+func on_archive_leave() -> void:
+	_metrics.close_quiet_stage()
+	current_stage += 1
+
 func on_stage_clear() -> bool:
 	# 반환: 보너스 XP로 인한 레벨업이 발생했는지. 호출자가 LevelUpOverlay를
 	# 띄울지 판단할 수 있게 해 보너스 레벨업이 누락되지 않도록.
@@ -928,13 +942,13 @@ func on_stage_clear() -> bool:
 			# (route id 하드코딩 함정과 동형 · 라벨·효과만 바꾼다).
 			if player_hp < effective_max_hp():
 				player_hp = mini(player_hp + 1, effective_max_hp())
-				last_clear_reward_note = "체력 1칸 회복"
+				last_clear_reward_note = "체력 한 칸 회복"
 			else:
 				if add_xp(2, false):
 					leveled = true
 		"recon":
 			veilsight_recon_next = true
-			last_clear_reward_note = "정찰 데이터 확보 · 다음 구간 숨은 요소 표시"
+			last_clear_reward_note = "정찰 자료 획득\n다음 스테이지의 숨은 레버와 보급품 표시"
 	# D축 "단일 기록" 보너스 폐지(2026-08-23 통일) · 사망 = 막 첫 스테이지 재시작 규칙에서는
 	# 클리어한 스테이지가 언제나 그 시도 내 무사망이라 per-스테이지 무사망 보너스가 퇴화한다.
 	# 무사망의 가치는 규칙 자체(막 되감기 회피)가 만들고, 솜씨 축은 무피격/전원 처치 보너스가 담당.
@@ -1066,6 +1080,7 @@ func is_replay_run() -> bool:
 # 디버그 · 영속 메타를 "새 환경" 기본값으로 되돌린다(Settings 디버그 탭 초기화용).
 # 키바인드·볼륨·디스플레이는 안 건드림 · 완전한 새 환경은 파일 삭제 + 재시작으로.
 func reset_meta_memory() -> void:
+	_habits.forget()
 	tutorial_done = false
 	seen_enemies = []
 	hidden_visit_count = 0
