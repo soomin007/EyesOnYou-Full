@@ -261,7 +261,7 @@ func _alt_veil1_first_mission() -> Array:
 	# 익명 인사 보고서 톤 · speaker 색은 회색 폴백.
 	return [
 		{"speaker": "ARCTURUS", "text": "요원 코드: A-07", "delay": 1.5},
-		{"speaker": "ARCTURUS", "text": "임무: [REDACTED]", "delay": 1.8},
+		{"speaker": "ARCTURUS", "text": "임무: REDACTED", "delay": 1.8},
 		{"speaker": "ARCTURUS", "text": "VEIL-1 판단: 요원 희생 후 임무 완수 권고.", "delay": 2.5},
 		{"speaker": "ARCTURUS", "text": "결과: 임무 완수. 요원 사망.", "delay": 2.5},
 		{"speaker": "ARCTURUS", "text": "비고: VEIL-1이 이것을 오류로 인식하지 않음.", "delay": 2.5},
@@ -278,16 +278,16 @@ func _alt_veil2_final_log() -> Array:
 		{"speaker": "ARCTURUS", "text": "계속.", "delay": 1.4},
 		{"speaker": "VEIL-2",   "text": "중단.", "delay": 2.0},
 		{"speaker": "ARCTURUS", "text": "비고: 같은 시작, 네 가지 끝. 시뮬레이션 분기 기록됨.", "delay": 2.8},
-		{"speaker": "ARCTURUS", "text": "[접속 종료]", "delay": 2.5},
+		{"speaker": "ARCTURUS", "text": "접속 종료", "delay": 2.5},
 	]
 
 func _alt_anonymous_client() -> Array:
 	return [
-		{"speaker": "[UNKNOWN]", "text": "이 데이터를 바깥으로 내보내주세요.", "delay": 2.5},
-		{"speaker": "[UNKNOWN]", "text": "보상은 이미 지불했어요.", "delay": 2.5},
-		{"speaker": "[UNKNOWN]", "text": "VEIL이 누구인지 알게 되면", "delay": 2.5},
-		{"speaker": "[UNKNOWN]", "text": "요원도 이해할 거예요.", "delay": 2.5},
-		{"speaker": "[UNKNOWN]", "text": "[SENDER UNKNOWN]", "delay": 2.0},
+		{"speaker": "UNKNOWN", "text": "이 데이터를 바깥으로 내보내주세요.", "delay": 2.5},
+		{"speaker": "UNKNOWN", "text": "보상은 이미 지불했어요.", "delay": 2.5},
+		{"speaker": "UNKNOWN", "text": "VEIL이 누구인지 알게 되면", "delay": 2.5},
+		{"speaker": "UNKNOWN", "text": "요원도 이해할 거예요.", "delay": 2.5},
+		{"speaker": "UNKNOWN", "text": "SENDER UNKNOWN", "delay": 2.0},
 	]
 
 func _veil_self_lines() -> Array:

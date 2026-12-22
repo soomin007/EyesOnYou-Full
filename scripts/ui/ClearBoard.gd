@@ -55,7 +55,7 @@ static func of(lines: Array, veil_line: String, total: int) -> ClearBoard:
 	return b
 
 static func _split(body: String) -> PackedStringArray:
-	for sep in [" · ", "  "]:
+	for sep in ["\n", "  "]:
 		var k: int = body.find(str(sep))
 		if k > 0:
 			return PackedStringArray([body.substr(0, k), body.substr(k + str(sep).length()).strip_edges()])

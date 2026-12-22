@@ -312,7 +312,7 @@ func _begin_clear_sequence() -> void:
 	# ("단일 기록" 토스트는 2026-08-23 통일로 폐지 · 솜씨 축은 무피격/전원 처치가 담당.)
 	var banner_lines: Array = []
 	if GameState.last_clear_challenge:
-		banner_lines.append({"text": "도전 완수 · 보상 가산", "perf": false})
+		banner_lines.append({"text": "도전 완수\n보상 가산", "perf": false})
 	elif GameState.last_clear_reward_note != "":
 		# 종류 보상(기록·정찰)은 지급 순간이 안 보이면 없는 것과 같다 · 위 카드가 없을 때 표시.
 		banner_lines.append({"text": GameState.last_clear_reward_note, "perf": false})

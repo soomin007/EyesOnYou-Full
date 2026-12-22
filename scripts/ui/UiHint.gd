@@ -1,7 +1,8 @@
 class_name UiHint
 extends Control
 
-# 조작 안내 한 줄. "[ ←/→ : 선택 이동   ENTER : 결정 ]" 처럼 적힌 글을 받아 글쇠 모양과 설명으로 나눠 그린다.
+# 조작 안내 한 줄. "←/→ : 선택 이동   ENTER : 결정" 처럼 적힌 글을 받아 글쇠 모양과 설명으로 나눠 그린다.
+# 묶음 사이는 띄어쓰기 세 칸, 글쇠와 설명 사이는 " : " 이다.
 # 화살표는 글자가 아니라 도형으로 그린다. 폭이 모자라면 두 줄로 나눈다. 원문은 text 에 그대로 남는다.
 
 const ARROWS: String = "←→↑↓"
@@ -40,24 +41,12 @@ func _ready() -> void:
 
 func _parse() -> void:
 	_groups.clear()
-	var body: String = text.replace("]", "   ").replace("[", "   ").replace(" · ", "   ")
-	while body.contains("    "):
-		body = body.replace("    ", "   ")
-	for part in body.split("   ", false):
+	for part in text.split("   ", false):
 		var g: String = part.strip_edges()
 		if g == "":
 			continue
-		var key: String = g
-		var say: String = ""
-		if g.contains(" : "):
-			key = g.get_slice(" : ", 0)
-			say = g.substr(key.length() + 3)
-		else:
-			var cut: int = g.find(" ")
-			if cut > 0:
-				key = g.substr(0, cut)
-				say = g.substr(cut + 1).strip_edges()
-		_groups.append({"keys": _split_keys(key.strip_edges()), "say": say.strip_edges().replace("  ", " ")})
+		var key: String = g.get_slice(" : ", 0)
+		_groups.append({"keys": _split_keys(key.strip_edges()), "say": g.substr(key.length() + 3).strip_edges().replace("  ", " ")})
 	_remeasure()
 	queue_redraw()
 

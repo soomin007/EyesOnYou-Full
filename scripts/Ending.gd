@@ -88,7 +88,7 @@ func _ready() -> void:
 	_start_line()
 
 func _hold_hint_text() -> String:
-	return GameState.hint("SPACE 길게  크레딧 (3초)", "A 길게  크레딧 (3초)")
+	return GameState.hint("SPACE : 길게  크레딧 (3초)", "A : 길게  크레딧 (3초)")
 
 func _on_input_kind_changed(_kind: String) -> void:
 	if hold_hint != null:

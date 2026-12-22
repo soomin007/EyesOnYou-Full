@@ -408,8 +408,8 @@ func _refresh_hint() -> void:
 	if _hint == null or not is_instance_valid(_hint):
 		return
 	_hint.text = GameState.hint(
-		"[ ←/→ : 선택 이동   ENTER : 결정 ]",
-		"[ D-Pad/스틱 : 선택 이동   A : 결정 ]")
+		"←/→ : 선택 이동   ENTER : 결정",
+		"D-Pad/스틱 : 선택 이동   A : 결정")
 
 func _on_focus(idx: int) -> void:
 	hovered_idx = idx
