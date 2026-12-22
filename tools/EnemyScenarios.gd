@@ -45,6 +45,7 @@ const CASES: Array = [
 	"rule_rush_ledge",
 	"rule_shutter",
 	"rule_sniper_below",
+	"rule_bomber_below",
 	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_turns_act1", "rule_turns_act5",
 	"rule_shove", "rule_shove_jump", "rule_bomber",
 	"rule_drone_still", "rule_drone_pair", "rule_drone_wait", "rule_drone_gate", "rule_drone_jump", "rule_drone_follow", "rule_drone_spread",
@@ -1191,6 +1192,19 @@ func _sc_rule_sniper_below() -> void:
 			seen[0] = int(seen[0]) + 1
 		seen[1] = way)
 	_expect(int(seen[0]) <= 3, "요원이 바로 밑에 서 있는 4초 동안 몸을 %d번 뒤집었다" % int(seen[0]))
+
+# 곧게 뛰어오른 요원 밑에 들어온 폭탄병이 좌우로 떨지 않는다. 저격수와 같은 까닭이다.
+func _sc_rule_bomber_below() -> void:
+	_spawn(BOMBER, Vector2(900.0, 590.0), {"roused": true})
+	var seen: Array = [0, 0.0]   # 몸을 뒤집은 횟수, 앞 프레임의 좌우
+	await _play(150, func(_f: int) -> void:
+		_place(600.5, 480.0 if _gap(0) < 150.0 else FLOOR_Y)   # 층은 바닥 그대로이고 몸만 공중에 있다
+		var way: float = signf((_foe(0).get("visual") as Node2D).scale.x)
+		if way != float(seen[1]):
+			seen[0] = int(seen[0]) + 1
+		seen[1] = way)
+	_expect(_gap(0) < 10.0, "폭탄병이 요원 밑까지 오지 않아 시험이 되지 않는다. %.0fpx" % _gap(0))
+	_expect(int(seen[0]) <= 3, "요원이 머리 위에 떠 있는 동안 몸을 %d번 뒤집었다" % int(seen[0]))
 
 func _sc_rule_grief() -> void:
 	for x in [300.0, 580.0, 640.0]:
