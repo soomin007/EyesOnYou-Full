@@ -100,6 +100,7 @@ def cmd_trace(args: argparse.Namespace) -> int:
                     print(f"[trace] shard {i} rc={rc}")
                     print("\n".join(errs[:12]) or log[-1500:])
     n = len(list(out.glob("*.txt")))
+    (out / "_run.json").write_text(json.dumps({"shards": args.shards, "only": args.only or "", "frames": args.frames}), encoding="utf-8")
     print(f"[trace] saved={n} bad_shards={bad} {time.time() - t0:.0f}s -> {out}")
     return 1 if bad else 0
 
@@ -109,6 +110,11 @@ def cmd_tracediff(args: argparse.Namespace) -> int:
     na = {p.name for p in a.glob("*.txt")}
     nb = {p.name for p in b.glob("*.txt")}
     bad = 0
+    # 한 프로세스가 도는 방의 순서가 달라지면 같은 코드라도 궤적이 갈린다. 돌린 조건이 다르면 비교하지 않는다.
+    ra, rb = a / "_run.json", b / "_run.json"
+    if ra.exists() and rb.exists() and ra.read_text(encoding="utf-8") != rb.read_text(encoding="utf-8"):
+        print(f"[tracediff] 돌린 조건이 달라 비교할 수 없습니다. 전 {ra.read_text(encoding='utf-8')} 후 {rb.read_text(encoding='utf-8')}")
+        return 2
     for n in sorted(na | nb):
         if n not in na or n not in nb:
             bad += 1

@@ -135,10 +135,11 @@ func _build(key: String) -> ArrayMesh:
 		print("[ART] 인물 %s %.1f ms, 꼭짓점 %d개" % [key, float(Time.get_ticks_usec() - t0) / 1000.0, mesh.surface_get_array_len(0)])
 	return mesh
 
-# 아직 나오지 않은 인물의 몸을 미리 그려 둔다. rig 는 그리기만 하고 버린다.
+# 이 몸이 이미 그려져 있는가. 없으면 처음 붙일 때 그리느라 몇 ms 가 든다.
 static func is_drawn(key: String) -> bool:
 	return _meshes.has(key)
 
+# 아직 나오지 않은 인물의 몸을 미리 그려 둔다. rig 는 그리기만 하고 버린다.
 static func warm(rig: ActorRig, key: String) -> void:
 	if not _meshes.has(key):
 		_meshes[key] = rig._build(key)
