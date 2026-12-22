@@ -9,6 +9,9 @@ extends RefCounted
 
 const CLEAR: Color = Color(0, 0, 0, 0)
 
+# 높은 물건 꼭대기의 표시등. 붉은색과 주황은 위험 신호라서 배경에 쓰지 않는다.
+const WARN: Color = Color(1.0, 0.76, 0.46)
+
 static func _a(c: Color, a: float) -> Color:
 	return Color(c.r, c.g, c.b, a)
 
@@ -158,12 +161,17 @@ static func fence(p: MeshPainter, x: float, y: float, w: float, h: float, col: C
 		p.line(Vector2(x + minf(w, k + h), y - h + maxf(0.0, k + h - w)), Vector2(x + maxf(0.0, k), y - maxf(0.0, -k) ), 1.0, _a(col, 0.30))
 		k += s
 	p.rect(x, y - h, w, 2.5, col.lightened(0.15))
+	# 기둥 간격을 섞는다. 고르면 세로줄 무늬로 읽힌다.
 	var px: float = x
+	var n: int = int(absf(x) * 0.37)
 	while px <= x + w + 1.0:
 		tube_v(p, px, y - h - 6.0, h + 6.0, 2.6, col)
 		if barbed:
 			p.line(Vector2(px, y - h - 4.0), Vector2(px + 13.0, y - h - 22.0), 2.6, col.darkened(0.1))
-		px += post_gap
+		n += 1
+		px += post_gap * [1.0, 1.34, 0.78, 1.16, 0.90][n % 5]
+	if px - x - w < post_gap * 0.7:
+		tube_v(p, x + w, y - h - 6.0, h + 6.0, 2.6, col)
 	if barbed:
 		for j in 3:
 			p.line(Vector2(x + 4.0 + j * 4.0, y - h - 10.0 - j * 5.5), Vector2(x + w + 4.0 + j * 4.0, y - h - 10.0 - j * 5.5), 1.0, _a(col, 0.55))
@@ -279,7 +287,8 @@ static func window_dark(p: MeshPainter, x: float, y: float, w: float, h: float, 
 	_with_grain(p, 0.0, func() -> void:
 		p.rect(x - 4.0, y - 4.0, w + 8.0, h + 8.0, frame.darkened(0.35))
 		p.rect_v(x, y, w, h, sky.darkened(0.25), sky.darkened(0.6))
-		p.quad(Vector2(x + w * 0.10, y + h), Vector2(x + w * 0.42, y), Vector2(x + w * 0.60, y), Vector2(x + w * 0.28, y + h), _a(Color.WHITE, 0.03), _a(Color.WHITE, 0.08), _a(Color.WHITE, 0.08), _a(Color.WHITE, 0.02))
+		if int(absf(x) * 0.61 + absf(y) * 0.29) % 3 == 0:
+			p.quad(Vector2(x + w * 0.10, y + h), Vector2(x + w * 0.42, y), Vector2(x + w * 0.60, y), Vector2(x + w * 0.28, y + h), _a(Color.WHITE, 0.03), _a(Color.WHITE, 0.08), _a(Color.WHITE, 0.08), _a(Color.WHITE, 0.02))
 		for c in range(1, cols):
 			p.rect(x + w * c / cols - 1.5, y, 3.0, h, frame.darkened(0.2))
 		for r in range(1, rows):

@@ -58,16 +58,16 @@ static func back_alley(c: RoomCtx) -> void:
 	# 벽과 물건(월드에 고정)
 	var p: MeshPainter = c.layer(0.0)
 	_alley_fence(p, gy, rng)
-	_alley_wall(p, 640.0, 1560.0, 132.0, gy, [908.0], rng)
-	_alley_wall(p, 1900.0, c.w + 80.0, 96.0, gy, [1946.0, 2566.0], rng)
+	_alley_wall(p, 640.0, 1560.0, 150.0, gy, [[690.0, 250.0, 36.0], [1352.0, 208.0, 22.0]], rng)
+	_alley_wall(p, 1900.0, c.w + 80.0, 134.0, gy, [[2046.0, 420.0, 42.0]], rng)
 	_alley_gap(p, 1560.0, 1900.0, gy, rng)
 	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_CONCRETE, 0.30)
-	BackdropProps.wall_end(p, 626.0, 112.0, gy, 36.0, CONCRETE, -1.0)
+	BackdropProps.wall_end(p, 626.0, 130.0, gy, 36.0, CONCRETE, -1.0)
 	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_GRIME, 0.30)
-	p.text(Vector2(1210.0, 190.0), "SILO-7", 138.0, Color(0.262, 0.292, 0.316), 0.5, 14.0, 5.0)
+	p.text(Vector2(1210.0, 190.0), "SILO-7", 138.0, Color(0.232, 0.260, 0.284), 0.5, 14.0, 5.0)
 	for cut in [232.0, 268.0]:
 		p.rect(930.0, float(cut), 580.0, 3.5, CONCRETE.darkened(0.06))
-	p.text(Vector2(2240.0, 176.0), "정비 통로 07", 40.0, Color(0.330, 0.312, 0.268), 0.5, 3.0, 1.0)
+	p.text(Vector2(2240.0, 176.0), "정비 통로 07", 40.0, Color(0.290, 0.280, 0.250), 0.5, 3.0, 1.0)
 	_alley_props(p, gy, rng)
 	p.commit(c.host, -12, "ArtWall")
 
@@ -77,8 +77,8 @@ static func back_alley(c: RoomCtx) -> void:
 	sk.end_wall(t, -50.0, -260.0, gy + 200.0, -1.0)
 	sk.end_wall(t, c.w + 50.0, -260.0, gy + 200.0, 1.0)
 	sk.street(t, -220.0, c.w + 220.0, gy, rng, 1.0)
-	for lx in [352.0, 1036.0, 1730.0, 2452.0]:
-		BackdropProps.wet_glint(t, float(lx), gy, 230.0, SODIUM, 0.95)
+	for e in [[352.0, 0.45], [1036.0, 1.0], [1782.0, 0.55], [2452.0, 1.0]]:
+		BackdropProps.wet_glint(t, float(e[0]), gy, 230.0, SODIUM, float(e[1]))
 	for e in c.platforms():
 		var d: Dictionary = e
 		var pos: Vector2 = d.get("pos", Vector2.ZERO)
@@ -111,10 +111,10 @@ static func _alley_fence(p: MeshPainter, gy: float, rng: RandomNumberGenerator) 
 		var a: Vector2 = Vector2(102.0 + k * 4.0, gy - 190.0 + k * 9.0)
 		p.path(PackedVector2Array([a, a + Vector2(26.0 - k, 34.0 + k * 5.0), a + Vector2(20.0 - k * 2.5, 92.0 + k * 3.0)]), 1.2, Color(0.26, 0.31, 0.35, 0.65))
 	p.rect(100.0, gy - 196.0, 138.0, 2.5, Color(0.25, 0.29, 0.33))
-	BackdropProps.street_lamp(p, 292.0, gy, 262.0, 1.0, SODIUM, STEEL, 1.0)
+	BackdropProps.street_lamp(p, 292.0, gy, 262.0, 1.0, SODIUM, STEEL, 0.5)
 
-# 외벽. 콘크리트 판과 버팀벽, 위에는 가시철조망.
-static func _alley_wall(p: MeshPainter, x0: float, x1: float, top: float, gy: float, buttress: Array, rng: RandomNumberGenerator) -> void:
+# 외벽. 콘크리트 판과 가로 이음, 위에는 가시철조망. steps 는 벽 위 턱 [왼쪽 x, 너비, 높이].
+static func _alley_wall(p: MeshPainter, x0: float, x1: float, top: float, gy: float, steps: Array, rng: RandomNumberGenerator) -> void:
 	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_CONCRETE, 0.30)
 	BackdropProps.concrete_wall(p, x0, top, x1 - x0, gy - top, CONCRETE, rng)
 	p.rect_v(x0 - 8.0, top - 14.0, x1 - x0 + 16.0, 16.0, CONCRETE.lightened(0.20), CONCRETE.darkened(0.10))
@@ -123,20 +123,36 @@ static func _alley_wall(p: MeshPainter, x0: float, x1: float, top: float, gy: fl
 	p.rect_v(x0, top + 2.0, x1 - x0, 210.0, Color(0.05, 0.06, 0.07, 0.42), Color(0.05, 0.06, 0.07, 0.0))
 	p.rect_v(x0, gy - 120.0, x1 - x0, 120.0, Color(0.03, 0.04, 0.05, 0.0), Color(0.02, 0.026, 0.034, 0.72))
 	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_CONCRETE, 0.30)
-	for e in buttress:
-		var bx: float = e
-		p.poly_v(PackedVector2Array([Vector2(bx, top + 30.0), Vector2(bx + 13.0, top + 30.0), Vector2(bx + 15.0, gy), Vector2(bx - 14.0, gy)]), top, CONCRETE.lightened(0.13), gy, CONCRETE.darkened(0.30), 0.8)
-		p.poly_v(PackedVector2Array([Vector2(bx + 13.0, top + 30.0), Vector2(bx + 30.0, top + 30.0), Vector2(bx + 44.0, gy), Vector2(bx + 15.0, gy)]), top, CONCRETE.darkened(0.12), gy, CONCRETE.darkened(0.52), 0.8)
-		p.poly(PackedVector2Array([Vector2(bx, top + 30.0), Vector2(bx + 9.0, top + 16.0), Vector2(bx + 24.0, top + 16.0), Vector2(bx + 30.0, top + 30.0)]), CONCRETE.lightened(0.20), 0.8)
-		p.rect_h(bx + 40.0, top + 40.0, 22.0, gy - top - 40.0, Color(0, 0, 0, 0.30), Color(0, 0, 0, 0.0))
+	# 벽 위 턱. 높이가 달라져 윗변이 한 줄로 이어지지 않는다.
+	for e in steps:
+		var s: Array = e
+		var sx: float = s[0]
+		var sw: float = s[1]
+		var sh: float = s[2]
+		p.rect_v(sx, top - sh, sw, sh + 4.0, CONCRETE.lightened(0.07), CONCRETE.lightened(0.02))
+		p.rect_v(sx - 8.0, top - sh - 12.0, sw + 16.0, 13.0, CONCRETE.lightened(0.20), CONCRETE.darkened(0.10))
+		p.rect_h(sx + sw, top - 14.0, 26.0, 60.0, Color(0, 0, 0, 0.34), Color(0, 0, 0, 0.0))
+	# 허리 높이를 지나는 이음 띠. 벽의 결은 가로로 간다.
+	p.rect_v(x0, top + (gy - top) * 0.44, x1 - x0, 7.0, CONCRETE.lightened(0.07), CONCRETE.darkened(0.32))
+	p.rect_v(x0, top + (gy - top) * 0.44 + 7.0, x1 - x0, 18.0, Color(0, 0, 0, 0.30), Color(0, 0, 0, 0.0))
 	p.grain = 0.0
-	for j in 3:
-		var wy: float = top - 22.0 - j * 9.0
-		p.line(Vector2(x0, wy), Vector2(x1, wy), 1.1, Color(0.22, 0.26, 0.30, 0.8))
-	var px: float = x0 + 10.0
-	while px < x1:
-		p.line(Vector2(px, top - 12.0), Vector2(px - 8.0, top - 44.0), 2.4, Color(0.20, 0.235, 0.27))
-		px += rng.randf_range(96.0, 150.0)
+	var segs: Array = []
+	var at: float = x0
+	for e in steps:
+		var s: Array = e
+		segs.append([at, float(s[0]) - 8.0, top])
+		segs.append([float(s[0]) - 8.0, float(s[0]) + float(s[1]) + 8.0, top - float(s[2])])
+		at = float(s[0]) + float(s[1]) + 8.0
+	segs.append([at, x1, top])
+	for e in segs:
+		var g: Array = e
+		for j in 3:
+			var wy: float = float(g[2]) - 22.0 - j * 9.0
+			p.line(Vector2(float(g[0]), wy), Vector2(float(g[1]), wy), 1.1, Color(0.22, 0.26, 0.30, 0.8))
+		var px: float = float(g[0]) + 10.0
+		while px < float(g[1]):
+			p.line(Vector2(px, float(g[2]) - 12.0), Vector2(px - 8.0, float(g[2]) - 44.0), 2.4, Color(0.20, 0.235, 0.27))
+			px += rng.randf_range(84.0, 168.0)
 
 # 벽이 끊긴 자리. 철문 너머로 단지 안쪽이 보인다.
 static func _alley_gap(p: MeshPainter, x0: float, x1: float, gy: float, _rng: RandomNumberGenerator) -> void:
@@ -145,15 +161,16 @@ static func _alley_gap(p: MeshPainter, x0: float, x1: float, gy: float, _rng: Ra
 		p.rect_h(float(x), 96.0, 26.0, gy - 96.0, STEEL.lightened(0.05), STEEL.darkened(0.45))
 		p.rect(float(x) - 5.0, 90.0, 36.0, 8.0, STEEL.lightened(0.14))
 	p.grain = 0.0
-	var bx: float = x0 + 34.0
-	while bx < x1 - 30.0:
-		p.rect_h(bx, gy - 262.0, 4.0, 258.0, STEEL.lightened(0.02), STEEL.darkened(0.5))
-		p.poly(PackedVector2Array([Vector2(bx - 1.0, gy - 262.0), Vector2(bx + 2.0, gy - 276.0), Vector2(bx + 5.0, gy - 262.0)]), STEEL, 0.6)
-		bx += 19.0
-	for y in [gy - 246.0, gy - 140.0, gy - 22.0]:
-		p.rect_v(x0 + 22.0, float(y), x1 - x0 - 44.0, 6.0, STEEL.lightened(0.10), STEEL.darkened(0.35))
-	p.line(Vector2(x0 + 24.0, gy - 26.0), Vector2((x0 + x1) * 0.5, gy - 240.0), 4.0, STEEL.darkened(0.25))
-	p.line(Vector2(x1 - 24.0, gy - 26.0), Vector2((x0 + x1) * 0.5, gy - 240.0), 4.0, STEEL.darkened(0.25))
+	# 옆으로 미는 철망 문. 살은 가로로 눕히고 간격을 섞는다.
+	BackdropProps.fence(p, x0 + 22.0, gy - 8.0, x1 - x0 - 46.0, 250.0, STEEL.lightened(0.04), 400.0, false)
+	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_METAL, 0.16)
+	for e in [[262.0, 9.0], [176.0, 5.0], [118.0, 5.0], [26.0, 10.0]]:
+		p.rect_v(x0 + 22.0, gy - float(e[0]), x1 - x0 - 44.0, float(e[1]), STEEL.lightened(0.10), STEEL.darkened(0.35))
+	p.rect_h(x0 + 190.0, gy - 262.0, 9.0, 246.0, STEEL.lightened(0.06), STEEL.darkened(0.4))
+	p.line(Vector2(x0 + 26.0, gy - 24.0), Vector2(x0 + 190.0, gy - 256.0), 4.0, STEEL.darkened(0.25))
+	p.rect_v(x0 + 10.0, gy - 7.0, x1 - x0 - 26.0, 7.0, STEEL.darkened(0.30), STEEL.darkened(0.6))
+	for wx in [x0 + 48.0, x0 + 168.0, x0 + 286.0]:
+		p.disc(Vector2(float(wx), gy - 8.0), 8.0, STEEL.darkened(0.35))
 	# PROJECT VEIL 이 처음 눈에 띄는 자리. 등 바로 아래 걸린 경고판이다.
 	BackdropProps.sign_plate(p, 1628.0, gy - 212.0, 146.0, 62.0, Color(0.36, 0.31, 0.20), [["PROJECT VEIL", 17.0, Color(0.10, 0.09, 0.07)], ["시험 단계", 13.0, Color(0.14, 0.12, 0.09)]])
 
@@ -163,37 +180,40 @@ static func _alley_props(p: MeshPainter, gy: float, rng: RandomNumberGenerator) 
 	# 벽을 타는 배관. 문을 만나면 위로 돌아간다.
 	BackdropProps.tube_h(p, 640.0, 348.0, 236.0, 7.0, RUST)
 	BackdropProps.elbow(p, Vector2(876.0, 348.0), 7.0, 18.0, 1.0, 1.0, RUST)
-	BackdropProps.tube_v(p, 894.0, 366.0, gy - 366.0, 7.0, RUST)
+	BackdropProps.tube_v(p, 894.0, 366.0, 62.0, 7.0, RUST)
+	# 배관은 사람 키 위에서 벽 속 접속함으로 들어간다.
+	p.rect_v(870.0, 424.0, 48.0, 38.0, STEEL.lightened(0.02), STEEL.darkened(0.45))
+	p.rect(870.0, 424.0, 48.0, 1.5, STEEL.lightened(0.18))
+	BackdropProps.shade_below(p, 868.0, 462.0, 52.0, 16.0, 0.4)
 	for fx in [700.0, 812.0]:
 		BackdropProps.flange_h(p, float(fx), 348.0, 7.0, RUST)
-	BackdropProps.flange_v(p, 894.0, 470.0, 7.0, RUST)
-	BackdropProps.valve(p, 762.0, 342.0, 10.0, Color(0.58, 0.16, 0.12))
+	BackdropProps.flange_v(p, 894.0, 416.0, 7.0, RUST)
+	BackdropProps.valve(p, 762.0, 342.0, 10.0, Color(0.34, 0.37, 0.40))
 	BackdropProps.tube_h(p, 1900.0, 330.0, 900.0, 9.0, STEEL.darkened(0.05))
 	BackdropProps.tube_h(p, 1900.0, 352.0, 700.0, 5.0, RUST)
 	for fx in [1990.0, 2160.0, 2370.0, 2520.0]:
 		BackdropProps.flange_h(p, float(fx), 330.0, 9.0, STEEL.darkened(0.05))
 	# 등
 	BackdropProps.street_lamp(p, 976.0, gy, 250.0, 1.0, SODIUM, STEEL, 1.0)
-	BackdropProps.street_lamp(p, 1790.0, gy, 270.0, -1.0, SODIUM, STEEL, 0.9)
+	BackdropProps.street_lamp(p, 1842.0, gy, 270.0, -1.0, SODIUM, STEEL, 0.6)
 	BackdropProps.street_lamp(p, 2392.0, gy, 250.0, 1.0, SODIUM, STEEL, 1.0)
 	# 잠긴 정비문과 셔터
 	p.grain = metal
 	BackdropProps.door_steel(p, 1268.0, gy, 64.0, 128.0, Color(0.20, 0.235, 0.26), COLD)
 	BackdropProps.shutter(p, 2040.0, gy, 190.0, 150.0, Color(0.215, 0.240, 0.262))
 	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_METAL, 0.18)
-	# 쌓아 둔 물건. 등 아래와 등 사이의 어두운 곳에 무리 지어 둔다.
-	BackdropProps.container(p, 1360.0, gy, 176.0, 78.0, Color(0.120, 0.190, 0.215))
-	BackdropProps.crate(p, 1388.0, gy - 78.0, 46.0, 40.0, Color(0.215, 0.175, 0.125))
-	BackdropProps.barrel(p, 1096.0, gy, Color(0.150, 0.205, 0.235), 0.95)
-	BackdropProps.barrel(p, 1130.0, gy, Color(0.30, 0.165, 0.105), 0.95)
-	BackdropProps.crate(p, 2262.0, gy, 58.0, 52.0, Color(0.205, 0.168, 0.120))
-	BackdropProps.crate(p, 2326.0, gy, 44.0, 38.0, Color(0.185, 0.152, 0.112))
-	BackdropProps.barrel(p, 2560.0, gy, Color(0.150, 0.205, 0.235), 0.95)
+	# 쌓아 둔 물건. 등에서 떨어진 벽 그늘에 무리 지어 붙인다. 하나씩 놓으면 엄폐물로 보인다.
+	MachineProps.pallet_load(p, 1366.0, gy, 74.0, 62.0, Color(0.112, 0.138, 0.150), rng)
+	MachineProps.pallet_load(p, 1446.0, gy, 58.0, 40.0, Color(0.128, 0.132, 0.128), rng)
+	BackdropProps.barrel(p, 1518.0, gy, Color(0.106, 0.140, 0.160), 0.9)
+	BackdropProps.barrel(p, 1542.0, gy, Color(0.120, 0.130, 0.140), 0.9)
+	MachineProps.pallet_load(p, 2256.0, gy, 66.0, 48.0, Color(0.122, 0.134, 0.138), rng)
+	MachineProps.gas_bottles(p, 2330.0, gy, 3, [Color(0.120, 0.150, 0.168), Color(0.134, 0.142, 0.146)], STEEL.darkened(0.2))
 	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_CONCRETE, 0.30)
 	BackdropProps.rubble(p, 566.0, gy, 110.0, 34.0, Color(0.200, 0.222, 0.242), rng)
 	# 벽과 등주 사이에 늘어진 전선
 	p.grain = 0.0
-	for e in [[Vector2(292.0, gy - 262.0), Vector2(646.0, 126.0), 34.0], [Vector2(640.0, 122.0), Vector2(976.0, gy - 250.0), 30.0], [Vector2(976.0, gy - 250.0), Vector2(1556.0, 122.0), 40.0], [Vector2(1790.0, gy - 270.0), Vector2(2392.0, gy - 250.0), 44.0]]:
+	for e in [[Vector2(292.0, gy - 262.0), Vector2(646.0, 142.0), 34.0], [Vector2(640.0, 138.0), Vector2(976.0, gy - 250.0), 30.0], [Vector2(976.0, gy - 250.0), Vector2(1556.0, 128.0), 40.0], [Vector2(1842.0, gy - 270.0), Vector2(2392.0, gy - 250.0), 44.0]]:
 		var a: Vector2 = e[0]
 		var b: Vector2 = e[1]
 		p.cable(a, b, float(e[2]), 1.8, Color(0.020, 0.028, 0.038), 18)
@@ -209,9 +229,9 @@ static func rooftops(c: RoomCtx) -> void:
 	SkyKit.stars(sky, Rect2(sr.position, Vector2(sr.size.x, sr.size.y * 0.62)), 130, Color(0.80, 0.90, 1.0), rng)
 	# 구름 뒤의 달. 오른쪽 위 빈 하늘에 둔다.
 	var moon: Vector2 = Vector2(sr.position.x + sr.size.x * 0.80, sr.position.y + sr.size.y * 0.24)
-	sky.disc(moon, 25.0, Color(0.74, 0.82, 0.90))
-	sky.disc(moon + Vector2(-7.0, -4.0), 5.0, Color(0.62, 0.71, 0.80))
-	sky.disc(moon + Vector2(8.0, 7.0), 7.0, Color(0.64, 0.73, 0.82))
+	sky.disc(moon, 25.0, Color(0.56, 0.64, 0.73))
+	sky.disc(moon + Vector2(-7.0, -4.0), 5.0, Color(0.49, 0.57, 0.66))
+	sky.disc(moon + Vector2(8.0, 7.0), 7.0, Color(0.50, 0.58, 0.67))
 	sky.begin_light()
 	sky.glow(moon, 190.0, 150.0, Color(0.42, 0.56, 0.74, 0.30), 1.8)
 	sky.glow(Vector2(sr.position.x + sr.size.x * 0.34, c.anchor.y + 220.0), 820.0, 230.0, Color(0.50, 0.33, 0.18, 0.40), 1.5)
@@ -291,13 +311,15 @@ static func _roof_mass(p: MeshPainter, cx: float, y: float, w: float, base_y: fl
 	BackdropProps.shade_below(p, x, y + 12.0, hw * 2.0, 34.0, 0.62)
 	# 창 띠. 칸 수를 층마다 다르게 묶어 격자무늬가 되지 않게 한다.
 	p.grain = 0.0
+	var lit: int = 1 if idx % 3 != 1 else 0   # 불 켜진 창은 한 덩어리에 하나까지
 	var wy: float = y + 66.0
 	while wy < base_y - 30.0:
 		var wx: float = x + rng.randf_range(26.0, 60.0)
 		p.rect_v(x + 10.0, wy + 38.0, hw * 2.0 - 20.0, 5.0, col.lightened(0.10), col.darkened(0.30))
 		while wx < x + hw * 2.0 - 70.0:
 			var ww: float = [38.0, 52.0, 74.0][rng.randi_range(0, 2)]
-			if rng.randf() < 0.16:
+			if lit > 0 and rng.randf() < 0.16:
+				lit -= 1
 				BackdropProps.window_lit(p, wx, wy, ww, 30.0, Color(0.96, 0.70, 0.40).darkened(0.18), col, 2 if ww < 60.0 else 3, 1, 0.7)
 			else:
 				BackdropProps.window_dark(p, wx, wy, ww, 30.0, Color(0.095, 0.140, 0.190), col, 2 if ww < 60.0 else 3, 1)
@@ -323,7 +345,7 @@ static func _side_block(p: MeshPainter, x: float, y: float, w: float, base_y: fl
 	for k in int((base_y - y) / 150.0):
 		var wy: float = y + 90.0 + k * 150.0 + rng.randf_range(-20.0, 20.0)
 		var wx: float = x + rng.randf_range(80.0, w - 130.0)
-		if rng.randf() < 0.35:
+		if k == 2 and lit_side > 0.0:
 			BackdropProps.window_lit(p, wx, wy, 60.0, 34.0, Color(0.96, 0.70, 0.40).darkened(0.10), col, 2, 1, 0.8)
 		else:
 			BackdropProps.window_dark(p, wx, wy, 60.0, 34.0, Color(0.085, 0.125, 0.170), col, 2, 1)
