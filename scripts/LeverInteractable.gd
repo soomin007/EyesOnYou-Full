@@ -69,18 +69,10 @@ func _build_visual() -> void:
 	tw.tween_property(_glow, "modulate:a", 0.25, 0.9)
 	tw.tween_property(_glow, "modulate:a", 1.0, 0.9)
 	# 근접 안내 프롬프트(평소 숨김) · 레버가 상호작용 대상임을 글자로 명시(피드백: "정체불명 상자").
-	_prompt = Label.new()
-	_prompt.text = "공격으로 당기기"
-	_prompt.add_theme_font_size_override("font_size", 14)
-	_prompt.add_theme_color_override("font_color", Color(0.85, 0.95, 1.0))
-	_prompt.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.85))
-	_prompt.add_theme_constant_override("outline_size", 4)
-	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_prompt.position = Vector2(-70.0, -64.0)
-	_prompt.size = Vector2(140.0, 20.0)
+	_prompt = UiKit.ground(UiKit.label("공격으로 당기기", UiKit.NOTE, Color(0.88, 0.96, 1.0), 1), 6, 0.86)
 	_prompt.modulate.a = 0.0
-	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_prompt)
+	_prompt.position = Vector2(-_prompt.get_combined_minimum_size().x * 0.5, -66.0)
 
 func _show_prompt(show_it: bool) -> void:
 	if _prompt == null or not is_instance_valid(_prompt):

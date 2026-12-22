@@ -77,31 +77,23 @@ func _build_challenge_gate() -> void:
 	c_body.position = Vector2(curtain_x, -200.0)
 	c_body.size = Vector2(curtain_w, 1200.0)
 	challenge_curtain.add_child(c_body)
-	# 수직 grain · 가는 선 패턴(입자 같은 정적). 50px 간격.
-	var grain_count: int = int(curtain_w / 50.0)
-	for i in grain_count:
-		var line := ColorRect.new()
-		line.color = Color(0.10, 0.08, 0.12, 0.55)
-		line.position = Vector2(curtain_x + 5.0 + float(i) * 50.0, -200.0)
-		line.size = Vector2(1.0, 1200.0)
-		challenge_curtain.add_child(line)
 	# 좌측 진한 비네트 · 문 쪽으로 더 어둡게.
 	var fade_l := ColorRect.new()
 	fade_l.color = Color(0, 0, 0, 0.65)
 	fade_l.position = Vector2(curtain_x, -200.0)
 	fade_l.size = Vector2(80.0, 1200.0)
 	challenge_curtain.add_child(fade_l)
-	# 분류 미상 라벨 · 차폐막 위 큰 글자. 화면 가운데쯤(스크롤되어 보임)에 위치.
-	var unknown := Label.new()
-	unknown.text = "[ DARK ZONE ]\n\n분류 미상"
-	unknown.add_theme_font_size_override("font_size", 24)
-	unknown.add_theme_color_override("font_color", Color(0.65, 0.30, 0.32, 0.85))
-	unknown.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	unknown.add_theme_constant_override("outline_size", 3)
-	unknown.position = Vector2(curtain_x + 220.0, 280.0)
-	unknown.size = Vector2(380.0, 140.0)
-	unknown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	challenge_curtain.add_child(unknown)
+	# 차폐막 위의 이름. 자막(화면 위쪽)과 겹치지 않게 눈높이 아래에 둔다.
+	var name_box := CenterContainer.new()
+	name_box.position = Vector2(curtain_x + 150.0, host.GROUND_Y - 260.0)
+	name_box.size = Vector2(620.0, 120.0)
+	name_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	challenge_curtain.add_child(name_box)
+	var name_col: VBoxContainer = UiKit.column(8)
+	name_box.add_child(name_col)
+	for l in [UiKit.label("DARK ZONE", UiKit.DISPLAY, Color(0.86, 0.36, 0.36), 2), UiKit.label("분류 미상", UiKit.HEAD, Color(0.86, 0.50, 0.50))]:
+		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_col.add_child(l)
 	# 시각 · Node2D wrapper에 패널 + 사선 줄무늬 + 경고 라벨.
 	challenge_gate_visual = Node2D.new()
 	# 게이트는 차폐막 위에 그려져야 함 (커튼 z=9, 게이트 z>=10).
@@ -125,19 +117,23 @@ func _build_challenge_gate() -> void:
 		])
 		stripe.z_index = 11
 		challenge_gate_visual.add_child(stripe)
-	# 경고 라벨 · 큼지막한 빨강 한 줄
-	var warn := Label.new()
-	warn.text = "출입 통제\nDARK ZONE"
-	warn.add_theme_font_size_override("font_size", 14)
-	warn.add_theme_color_override("font_color", Color(0.95, 0.55, 0.55))
-	warn.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	warn.add_theme_constant_override("outline_size", 3)
-	warn.position = Vector2(gate_x - 120.0, 380.0)
-	warn.size = Vector2(240.0, 60.0)
+	# 문에 단 표지. 문보다 넓어 바탕 판을 함께 단다.
+	var sign_box := CenterContainer.new()
+	sign_box.position = Vector2(gate_x - 200.0, host.GROUND_Y - 190.0)
+	sign_box.size = Vector2(400.0, 60.0)
+	sign_box.z_index = 12
+	sign_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	challenge_gate_visual.add_child(sign_box)
+	var sign_plate := PanelContainer.new()
+	var sign_style: StyleBoxFlat = UiKit.shade(12.0, 6.0, 1.0)
+	sign_style.border_color = Color(0.85, 0.34, 0.34)
+	sign_style.set_border_width_all(1)
+	sign_plate.add_theme_stylebox_override("panel", sign_style)
+	sign_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sign_box.add_child(sign_plate)
+	var warn: Label = UiKit.label("출입 통제\nDARK ZONE", UiKit.NOTE, Color(1.0, 0.66, 0.62), 1)
 	warn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	warn.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	warn.z_index = 12
-	challenge_gate_visual.add_child(warn)
+	sign_plate.add_child(warn)
 	# 충돌 · StaticBody. 발판 step 후 disabled.
 	challenge_gate_door = StaticBody2D.new()
 	challenge_gate_door.collision_layer = 1

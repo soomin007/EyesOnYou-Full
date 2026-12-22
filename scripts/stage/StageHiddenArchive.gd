@@ -4,6 +4,8 @@ extends StageModule
 # 이 방이면 Stage._ready 가 _build_hidden_archive 만 부르고 끝난다. 배경, 지형, 적, 골을 짓는 보통 맵의 조립은 돌지 않으므로
 # 필요한 것(바닥, 벽, 요원, 카메라, HUD)을 여기서 직접 세운다. MapData 도 읽지 않아 맵 크기는 Stage 의 기본값이다.
 
+var _hint: PanelContainer = null   # 들어왔을 때 위 가운데에 뜨는 안내. 첫 단말기에 닿으면 사라진다
+
 func _build_hidden_archive() -> void:
 	# 격리 서버실 · 적/가시/골 없음, 단말기 2개 시퀀스 후 자동 ENDING 전환
 	GameState.restrict_combat_input = true
@@ -69,25 +71,13 @@ func _build_hidden_archive() -> void:
 	host.add_child(arch)
 
 	# 진입 안내 · 첫 단말기 트리거되면 사라짐
-	var hint_layer := CanvasLayer.new()
-	hint_layer.name = "ArchiveHint"
-	hint_layer.layer = 22
-	host.add_child(hint_layer)
-	var hint := Label.new()
-	hint.name = "Hint"
-	hint.text = "켜진 단말기에 다가가세요"
-	hint.add_theme_font_size_override("font_size", 16)
-	hint.add_theme_color_override("font_color", Color(0.62, 0.78, 0.92))
-	hint.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	hint.add_theme_constant_override("outline_size", 4)
-	hint.position = Vector2(140, 130)
-	hint.size = Vector2(1000, 28)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.modulate.a = 0.0
-	hint_layer.add_child(hint)
-	var fade_in := hint.create_tween()
-	fade_in.tween_interval(1.0)
-	fade_in.tween_property(hint, "modulate:a", 1.0, 0.6)
+	_hint = PanelContainer.new()
+	_hint.add_theme_stylebox_override("panel", UiKit.shade(16.0, 7.0))
+	_hint.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint.add_child(UiKit.label("켜진 단말기에 다가가세요", UiKit.BODY, UiKit.TEXT))
+	host.hud.strip.add_child(_hint)
+	UiKit.enter(_hint, 1.0, 0.0, 0.6)
 
 	if GameState.playground_active:
 		host.add_child(PlaygroundOverlay.new())
@@ -116,9 +106,9 @@ func _build_archive_terminal(x: float, term_id: String, lines: Array, lit: bool 
 	# 라벨 (ONLINE / OFFLINE)
 	var status := Label.new()
 	status.name = "Status_" + term_id
-	status.add_theme_font_size_override("font_size", 11)
-	status.position = Vector2(x - 32.0, host.GROUND_Y - 105.0)
-	status.size = Vector2(64.0, 16.0)
+	status.add_theme_font_size_override("font_size", UiKit.NOTE)
+	status.position = Vector2(x - 40.0, host.GROUND_Y - 108.0)
+	status.size = Vector2(80.0, 18.0)
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status.z_index = -2
 	host.add_child(status)
@@ -179,9 +169,8 @@ func _on_terminal_entered(body: Node, area: Area2D) -> void:
 		return
 	archive_active_term = term_id
 	# 안내 사라짐
-	var hint_layer := host.get_node_or_null("ArchiveHint")
-	if hint_layer != null:
-		hint_layer.queue_free()
+	if _hint != null and is_instance_valid(_hint):
+		_hint.queue_free()
 	var lines: Array = area.get_meta("lines", [])
 	var arch := host.get_node_or_null("ArchiveOverlay") as ArchiveOverlay
 	if arch == null:

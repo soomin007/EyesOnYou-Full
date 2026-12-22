@@ -25,7 +25,7 @@ var _mid_gate_hint_shown: bool = false
 # 존 밖 방패병을 안 잡았는데 문이 열려 버그로 읽힘). 데이터상 존재하는 판정 경계는
 # 화면에 없으면 없는 것과 같다([[repeated-report-recheck-onscreen]] 동형).
 var _mid_gate_zone_visual: Node2D = null
-var _mid_gate_zone_label: Label = null
+var _mid_gate_zone_label: Label = null   # 구역 이름 옆의 남은 수
 
 func _build_mid_gate() -> void:
 	var g: Dictionary = host._map_data.get("mid_gate", {})
@@ -120,27 +120,29 @@ func _build_mid_gate_zone(zone: Array) -> void:
 		mark.size = Vector2(10.0, 34.0)
 		_mid_gate_zone_visual.add_child(mark)
 	# 남은 경비 수 · 구역 위 표기. 숫자가 줄면 문이 언제 열릴지 예측 가능해진다.
-	_mid_gate_zone_label = Label.new()
-	_mid_gate_zone_label.add_theme_font_size_override("font_size", 15)
-	_mid_gate_zone_label.add_theme_color_override("font_color", Color(0.95, 0.78, 0.38, 0.9))
-	_mid_gate_zone_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	_mid_gate_zone_label.add_theme_constant_override("outline_size", 4)
 	# 캐릭터·발판 위로 띄운다(부모 z -6 기준 상대값) · 교전 중에 가려지면 셈이 안 읽힌다.
-	_mid_gate_zone_label.z_index = 14
-	_mid_gate_zone_label.position = Vector2((z0 + z1) * 0.5 - 110.0, host.GROUND_Y - 258.0)
-	_mid_gate_zone_label.size = Vector2(220.0, 26.0)
-	_mid_gate_zone_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_mid_gate_zone_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_mid_gate_zone_label.text = "검증 구역"
-	_mid_gate_zone_visual.add_child(_mid_gate_zone_label)
+	var holder := CenterContainer.new()
+	holder.z_index = 14
+	holder.position = Vector2((z0 + z1) * 0.5 - 300.0, host.GROUND_Y - 268.0)
+	holder.size = Vector2(600.0, 40.0)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mid_gate_zone_visual.add_child(holder)
+	var plate := PanelContainer.new()
+	plate.add_theme_stylebox_override("panel", UiKit.shade(12.0, 5.0, 0.74))
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(plate)
+	var row: HBoxContainer = UiKit.row(12)
+	plate.add_child(row)
+	row.add_child(UiKit.label("검증 구역", UiKit.BODY, Color(1.0, 0.82, 0.44), 1))
+	_mid_gate_zone_label = UiKit.label("", UiKit.BODY, UiKit.TEXT)
+	_mid_gate_zone_label.visible = false
+	row.add_child(_mid_gate_zone_label)
 
 func _set_mid_gate_zone_count(alive: int) -> void:
 	if _mid_gate_zone_label == null or not is_instance_valid(_mid_gate_zone_label):
 		return
-	if alive > 0:
-		_mid_gate_zone_label.text = "검증 구역 · 남은 경비 %d" % alive
-	else:
-		_mid_gate_zone_label.text = "검증 구역 · 정리 완료"
+	_mid_gate_zone_label.visible = true
+	_mid_gate_zone_label.text = "남은 경비 %d" % alive if alive > 0 else "정리 완료"
 
 # clear 모드 경비 수집 · 적 스폰이 _build_world 이후라 첫 tick에서 1회 수집한다.
 # 소프트락 방지(사용자 2026-08-17 검문소 보고 "벽 건너편 적을 잡을 수 없어 못 넘어감"):

@@ -661,42 +661,34 @@ func _start_fake_clear() -> void:
 	_fake_clear_layer.add_child(_fake_clear_rect)
 	var ftw := _fake_clear_rect.create_tween()
 	ftw.tween_property(_fake_clear_rect, "color:a", 0.88, 1.2)
-	_fake_clear_label = Label.new()
-	_fake_clear_label.text = "STAGE CLEAR"
+	_fake_clear_label = UiKit.label("STAGE CLEAR", UiKit.DISPLAY, UiKit.TEXT, 2)
 	_fake_clear_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fake_clear_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_fake_clear_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_fake_clear_label.add_theme_font_size_override("font_size", 46)
-	_fake_clear_label.add_theme_color_override("font_color", Color(0.95, 0.92, 0.85))
-	_fake_clear_label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	_fake_clear_label.add_theme_constant_override("outline_size", 6)
 	_fake_clear_label.modulate.a = 0.0
 	_fake_clear_layer.add_child(_fake_clear_label)
 	var ltw := _fake_clear_label.create_tween()
 	ltw.tween_interval(0.9)
 	ltw.tween_property(_fake_clear_label, "modulate:a", 1.0, 0.7)
-	# 장식 라인 2줄(중앙에서 확장) + 하단 가짜 정산 문구 · 진짜 클리어 UI다운 밀도.
-	# 중앙은 실제 뷰포트 폭에서 계산 · 설계 폭(1280)의 640을 박으면 와이드 화면에서
-	# 문구(앵커 중앙)와 축이 어긋난다(2026-08-15 보고).
-	var fc_cx: float = host.get_viewport().get_visible_rect().size.x * 0.5
-	for ry in [318.0, 402.0]:
-		var rule := ColorRect.new()
-		rule.color = Color(0.85, 0.80, 0.70, 0.55)
-		rule.position = Vector2(fc_cx, ry)
+	# 위아래 구분선(중앙에서 확장)과 하단 가짜 정산 문구 · 진짜 클리어 화면(ClearBoard)과 같은 선과 글자.
+	# 가운데는 실제 화면 크기에서 계산한다. 설계 크기(1280x720)의 절반을 박으면 화면 비율이나 터치 배율이
+	# 다를 때 문구(앵커 중앙)와 축이 어긋난다(2026-08-15 보고).
+	var mid: Vector2 = host.get_viewport().get_visible_rect().size * 0.5
+	for dy in [-42.0, 42.0]:
+		var rule: ColorRect = UiKit.divider(UiKit.EDGE.lightened(0.18))
+		rule.position = Vector2(mid.x, mid.y + float(dy))
 		rule.size = Vector2(0.0, 1.0)
 		_fake_clear_layer.add_child(rule)
 		var rt := rule.create_tween()
 		rt.tween_interval(1.1)
-		rt.tween_property(rule, "position:x", fc_cx - 240.0, 0.5)
+		rt.tween_property(rule, "position:x", mid.x - 240.0, 0.5)
 		rt.parallel().tween_property(rule, "size:x", 480.0, 0.5)
-	var sub := Label.new()
-	sub.text = "보상 정산 중..."
+	var sub: Label = UiKit.label("보상 정산 중...", UiKit.BODY, UiKit.SOFT)
 	sub.set_anchors_preset(Control.PRESET_FULL_RECT)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	sub.position = Vector2(0.0, 76.0)
-	sub.add_theme_font_size_override("font_size", 15)
-	sub.add_theme_color_override("font_color", Color(0.62, 0.60, 0.55))
+	sub.offset_top = 76.0
+	sub.offset_bottom = 76.0
 	sub.modulate.a = 0.0
 	_fake_clear_layer.add_child(sub)
 	var stw := sub.create_tween()

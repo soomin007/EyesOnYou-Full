@@ -60,12 +60,9 @@ func _build_locked_door() -> void:
 	halo.z_index = -2
 	host.add_child(halo)
 	# "ACCESS DENIED" 작은 라벨 (잠금 해제 시 "ACCESS GRANTED" 초록으로 전환 · 멤버 보관)
-	arcturus_door_label = Label.new()
-	arcturus_door_label.text = "ACCESS DENIED"
-	arcturus_door_label.add_theme_font_size_override("font_size", 9)
-	arcturus_door_label.add_theme_color_override("font_color", Color(0.95, 0.55, 0.55, 0.85))
-	arcturus_door_label.position = Vector2(x - 36.0, host.GROUND_Y - 60.0)
-	arcturus_door_label.size = Vector2(72.0, 12.0)
+	arcturus_door_label = UiKit.ground(UiKit.label("ACCESS DENIED", UiKit.NOTE, Color(1.0, 0.60, 0.58), 1), 5, 0.85)
+	arcturus_door_label.position = Vector2(x - 90.0, host.GROUND_Y - 66.0)
+	arcturus_door_label.size = Vector2(180.0, 18.0)
 	arcturus_door_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	arcturus_door_label.z_index = 3
 	host.add_child(arcturus_door_label)

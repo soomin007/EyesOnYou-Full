@@ -257,8 +257,8 @@ var _sd_line: Line2D = null
 var _heat_glow: Node2D = null
 var _vent_label: Label = null
 
-const LABEL_PURGE: String = "과열 · 김 배출"
-const LABEL_STALL: String = "과열 · 제어 불능"
+const LABEL_PURGE: String = "과열, 김 배출"
+const LABEL_STALL: String = "과열, 제어 불능"
 
 # 과열 글로우 · 열 누적(_heat/heat_cap)에 비례하는 주황 발광. modulate 틴트는 피격
 # 플래시·페이즈 틴트가 덮어쓰므로(known_issues) 별도 자식 노드로 그린다.
@@ -461,15 +461,10 @@ func _ready() -> void:
 	_heat_glow = _HeatGlow.new()
 	_heat_glow.z_index = -1
 	add_child(_heat_glow)
-	_vent_label = Label.new()
-	_vent_label.text = LABEL_PURGE
-	_vent_label.add_theme_font_size_override("font_size", 13)
-	_vent_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.32))
-	_vent_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	_vent_label.add_theme_constant_override("outline_size", 4)
+	_vent_label = UiKit.ground(UiKit.label(LABEL_PURGE, UiKit.NOTE, Color(1.0, 0.74, 0.36), 1), 6, 0.86)
 	_vent_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_vent_label.position = Vector2(-70.0, -92.0)
-	_vent_label.size = Vector2(140.0, 18.0)
+	_vent_label.position = Vector2(-120.0, -92.0)
+	_vent_label.size = Vector2(240.0, 18.0)
 	_vent_label.visible = false
 	add_child(_vent_label)
 
