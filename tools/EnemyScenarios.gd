@@ -43,7 +43,7 @@ const CASES: Array = [
 	"rule_sight_front", "rule_sight_back", "rule_sight_wall", "rule_sight_height", "rule_hear", "rule_hear_gate",
 	"rule_pain", "rule_grief", "rule_lose", "rule_post", "rule_roused", "rule_offscreen",
 	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_turns_act1", "rule_turns_act5",
-	"rule_shove", "rule_shove_jump", "rule_bomber",
+	"rule_shove", "rule_shove_jump", "rule_bomber", "rule_drone_wait", "rule_drone_gate",
 	"rule_grenade_stand", "rule_grenade_leave", "rule_grenade_close", "rule_grenade_cover", "rule_grenade_roof", "rule_grenade_up",
 	"rule_grenade_offscreen", "rule_grenade_elite", "rule_grenade_death",
 ]
@@ -54,7 +54,7 @@ const STATE_KEYS: Dictionary = {
 		["fire_cd", "fire_cd"], ["volley", "volley"], ["cornered", "cornered"], ["crouching", "crouching"], ["_feigning", "feigning"]],
 	SNIPER: [["fire_timer", "fire_timer"], ["aim_los_clear", "aim_los_clear"], ["aim_lock_point", "aim_lock_point"],
 		["_sniper_home_x", "home_x"]],
-	DRONE: [["drone_bomb_cd", "bomb_cd"]],
+	DRONE: [["drone_bomb_cd", "bomb_cd"], ["parked", "parked"]],
 	BOMBER: [["bomber_state", "state"], ["bomber_state_timer", "state_timer"], ["sprinting", "sprinting"]],
 	SHIELD: [["shield_state", "state"], ["shield_state_timer", "state_timer"], ["shield_dir_lock_timer", "dir_lock_timer"], ["shove_cd", "shove_cd"]],
 	JAMMER: [],
@@ -1421,6 +1421,39 @@ func _sc_rule_grenade_death() -> void:
 		if _marks.has("tell") and f == _at("tell") + 20:
 			_hit(0, 9, -1))
 	_expect(_at("tell") >= 0 and int(_marks.get("n", 0)) == 0, "쓰러진 유탄병이 던졌다")
+
+# 처음 놓인 드론은 요원이 가로 700px 안에 들어와야 움직이고, 한 번 깨면 요원이 멀어져도 쫓아온다.
+# 둘째는 멀리서 맞고 깨어난다. 셋째는 웨이브나 증원으로 온 드론이라 나오자마자 쫓아온다.
+func _sc_rule_drone_wait() -> void:
+	_spawn(DRONE, Vector2(1500.0, 380.0), {"parked": true})
+	_spawn(DRONE, Vector2(-1100.0, 380.0), {"parked": true, "elite": true})
+	_spawn(DRONE, Vector2(2400.0, 380.0))
+	var left_at: Array = [0.0]
+	await _play(400, func(f: int) -> void:
+		for i in 3:
+			_mark("move%d" % i, _foe(i).velocity != Vector2.ZERO, f)
+		if _at("move0") == f:
+			_marks["gap"] = _gap(0)
+		if f == 40:
+			_hit(1, 1, -1)
+		if f == 240:
+			left_at[0] = _foe(0).global_position.x
+		_walk([[0, 400], [60, 400], [180, 880], [220, 880], [221, 200]], f))
+	_expect(absf(float(_marks.get("gap", 0.0)) - DroneBehavior.WAKE_DX) <= 8.0, "가로 700px 에서 깨어나야 한다. 실제 %s" % str(_marks.get("gap")))
+	_expect(float(left_at[0]) - _foe(0).global_position.x > 200.0, "깨어난 드론은 멀어져도 쫓아와야 한다. 따라온 거리 %.0f" % (float(left_at[0]) - _foe(0).global_position.x))
+	_expect(_at("move1") > 40 and _at("move1") <= 42, "멀리서 맞은 드론은 바로 깨어나야 한다. 실제 %d프레임" % _at("move1"))
+	_expect(_at("move2") >= 0 and _at("move2") <= 2, "웨이브로 온 드론은 나오자마자 쫓아와야 한다. 실제 %d프레임" % _at("move2"))
+
+# 닫힌 관문 너머의 드론은 요원이 가까이 와도 깨지 않고, 관문이 열리면 깬다.
+func _sc_rule_drone_gate() -> void:
+	_spawn(DRONE, Vector2(700.0, 380.0), {"parked": true})
+	_place(300.0)
+	_world.gate_x = 500.0
+	await _play(100, func(f: int) -> void:
+		_mark("move", _foe(0).velocity != Vector2.ZERO, f)
+		if f == 60:
+			_world.gate_x = INF)
+	_expect(_at("move") > 60 and _at("move") <= 62, "관문이 열릴 때 깨어나야 한다. 실제 %d프레임" % _at("move"))
 
 # 처음부터 교전 상태로 나온 적은 느낌표 없이 움직이고, 배치된 적은 요원을 모른다.
 func _sc_rule_roused() -> void:

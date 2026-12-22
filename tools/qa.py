@@ -27,7 +27,7 @@ from pathlib import Path
 from hidden_desktop import ROOT, isolated_env, run_headless
 
 RULES = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
-         "p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "heal_shards", "caller_summon"]
+         "p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "heal_shards", "caller_summon", "drone_wait"]
 KEEP = ("FAIL", "SCRIPT ERROR", "Parse Error", "WATCHDOG", "ERROR: Failed to load script")
 # 고치기 전부터 있던 무해한 오류(known_issues 2026-09-11) · 늘어나면 보고한다.
 KNOWN_ERRORS = {"inv": 3}

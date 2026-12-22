@@ -201,14 +201,16 @@ static func _listeners(from: Node, at: Vector2, radius: float) -> Array:
 	var out: Array = []
 	if from == null or not from.is_inside_tree():
 		return out
-	var tree := from.get_tree()
-	var stage: Node = tree.get_first_node_in_group("stage")
-	for n in tree.get_nodes_in_group("enemy"):
+	for n in from.get_tree().get_nodes_in_group("enemy"):
 		var o := n as Enemy
 		if o == null or o.dead or o.senses == null or o.global_position.distance_to(at) > radius:
 			continue
-		if stage != null and stage.has_method("gate_blocks_sound") \
-				and stage.call("gate_blocks_sound", at.x, o.global_position.x) == true:
+		if gate_between(from, at.x, o.global_position.x):
 			continue
 		out.append(o)
 	return out
+
+# 닫힌 중간 관문이 두 자리 사이에 있는가. 소리는 그 너머로 가지 않고, 처음 놓인 드론도 그 너머의 요원에게는 깨지 않는다.
+static func gate_between(from: Node, x0: float, x1: float) -> bool:
+	var stage: Node = from.get_tree().get_first_node_in_group("stage")
+	return stage != null and stage.has_method("gate_blocks_sound") and stage.call("gate_blocks_sound", x0, x1) == true

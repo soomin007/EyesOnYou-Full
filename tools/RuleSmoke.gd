@@ -38,7 +38,7 @@ extends Node
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
-	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "heal_shards", "caller_summon"]
+	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "heal_shards", "caller_summon", "drone_wait"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -639,6 +639,40 @@ func _caller_summon_case() -> void:
 			came += 1
 	var want: int = (StageWaves.CALLER_SUMMON_KINDS[0] as Array).size()
 	_check("호출병이 0.2초 만에 죽어도 증원이 온다", came == want, "%d/%d" % [came, want])
+	stage.queue_free()
+	await get_tree().process_frame
+
+# 맵에 처음부터 놓인 드론만 요원을 기다린다. 웨이브와 증원으로 온 드론은 나오자마자 쫓아온다.
+func _drone_wait_case() -> void:
+	var stage: Node = await _boot("route_sewers", 4)
+	var p: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+	var waves := stage.get("waves") as StageWaves
+	var placed: Array = []
+	for n in get_tree().get_nodes_in_group("enemy"):
+		if int((n as Node).get("enemy_type")) == 2:
+			placed.append(n)
+	_check("드론이 놓인 맵이다", not placed.is_empty(), "%d기" % placed.size())
+	var spots: Array = placed.map(func(d: Node2D) -> Vector2: return d.global_position)
+	var far: Vector2 = p.global_position + Vector2(1500.0, -300.0)
+	var late: Node2D = waves._spawn_enemy(2, far)
+	waves.set("_placing", true)
+	var first_wave: Node2D = waves._spawn_enemy(2, far + Vector2(200.0, 0.0), 0)
+	waves.set("_placing", false)
+	for i in 30:
+		await get_tree().physics_frame
+	var still: int = 0
+	for i in placed.size():
+		var d := placed[i] as Node2D
+		if d.get("parked") == true and d.global_position.is_equal_approx(spots[i] as Vector2):
+			still += 1
+	_check("멀리 놓인 드론은 제자리에서 기다린다", still == placed.size(), "%d/%d" % [still, placed.size()])
+	_check("증원으로 온 드론은 바로 쫓아온다", late.global_position.x < far.x - 20.0, "%.0fpx" % (far.x - late.global_position.x))
+	_check("첫 웨이브의 드론은 바로 쫓아온다", first_wave.global_position.x < far.x + 180.0, "%.0fpx" % (far.x + 200.0 - first_wave.global_position.x))
+	p.global_position.x = (spots[0] as Vector2).x - DroneBehavior.WAKE_DX + 20.0
+	p.reset_physics_interpolation()
+	for i in 10:
+		await get_tree().physics_frame
+	_check("요원이 700px 안에 들어오면 깨어난다", (placed[0] as Node).get("parked") == false)
 	stage.queue_free()
 	await get_tree().process_frame
 

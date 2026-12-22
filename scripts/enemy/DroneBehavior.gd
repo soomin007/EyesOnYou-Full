@@ -3,6 +3,7 @@ extends EnemyBehavior
 
 # 공습 드론. 요원의 머리 위 옆자리에 떠 있다가, 폭탄이 준비되고 요원이 보이면 머리 위로 파고들어 떨어뜨린다.
 # 요원이 달리고 있으면 가는 쪽 앞으로 던진다. 그대로 달리면 맞고, 멈추거나 돌아서거나 대시하면 비껴간다.
+# 방에 처음부터 놓인 드론(Enemy.parked)은 요원이 다가올 때까지 제자리에 떠 있고, 한 번 깨면 끝까지 쫓아온다.
 # 늘 떠 있어서 중력도 발판도 보지 않는다.
 # 원래 Enemy.gd 의 _tick_drone, 2026-12-22 분리.
 
@@ -18,6 +19,9 @@ const BOMB_Y_MAX: float = 240.0
 const LEAD: float = 0.8               # 폭탄이 떨어질 때까지 요원이 갈 거리의 이만큼을 앞질러 던진다. 조금 모자라 대시로는 늘 벗어난다
 const LEAD_THROW_MAX: float = 220.0   # 옆으로 던지는 속도의 한계. 요원의 걸음(240)보다 느리다
 const LEAD_FLY: float = 0.35          # 자리를 잡을 때도 요원이 이만큼 뒤에 있을 자리의 위로 간다(초)
+# 처음 놓인 드론이 깨어나는 가로 거리. 화면 반 폭(640)보다 조금 길다. 방에 들어서자마자 쫓아오던 때는
+# 뒤쪽 조우에 놓은 드론까지 모두 첫 조우에 모여서, 앞은 겹치고 뒤는 비었다.
+const WAKE_DX: float = 700.0
 
 # 엘리트 수치(elite_enemies_plan.md §2)
 const ELITE_SPEED: float = 125.0
@@ -65,9 +69,12 @@ func setup() -> void:
 #    드론이 한 점에 떠 주는 공짜 표적은 없앤다. (스토리 모드는 드론 스폰 자체가 스킵이라 무관.)
 # 개체별 측면과 거리는 Enemy.hover_side, Enemy.hover_gap 에 있다(거기 둔 이유는 그 주석).
 func tick(delta: float) -> void:
+	var p := e.find_player()
+	if e.parked and not _wakes_to(p):
+		_sync_hover_volume()
+		return
 	if bomb_cd > 0.0:
 		bomb_cd -= delta
-	var p := e.find_player()
 	if p == null:
 		return
 	# 호버 SFX는 AudioStreamPlayer2D loop라 매 tick 별도 트리거 불필요.
@@ -86,6 +93,20 @@ func tick(delta: float) -> void:
 		var side: float = _pace(p) * LEAD_FLY if armed else e.hover_side * e.hover_gap
 		_fly_to(p.global_position + Vector2(side, HOVER_OFFSET_Y), p)
 	e.move_and_slide()
+
+# 맞으면 거리에 상관없이 깨어난다.
+func on_damaged() -> void:
+	e.parked = false
+
+# 처음 놓인 드론이 이제 깨어나는가. 닫힌 중간 관문 너머의 요원에게는 깨지 않는다. 깨 봐야 문에 붙어 기다리기만 한다.
+func _wakes_to(p: Node2D) -> bool:
+	if p == null:
+		return false
+	var at: float = e.global_position.x
+	e.flip_visual(p.global_position.x < at)
+	if absf(p.global_position.x - at) <= WAKE_DX and not EnemySenses.gate_between(e, p.global_position.x, at):
+		e.parked = false
+	return not e.parked
 
 func _fly_to(target: Vector2, p: Node2D) -> void:
 	var to: Vector2 = target - e.global_position
