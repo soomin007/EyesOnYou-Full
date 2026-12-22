@@ -11,7 +11,8 @@ const SEED: int = 20261222
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 
 const JOBS: Array = [
-	"title", "title_mode", "routemap", "routemap_act4", "briefing_first", "briefing_act2", "levelup",
+	"title", "title_continue", "title_mode", "title_mode_story", "title_tutor", "title_tutor_story", "title_confirm", "title_patch",
+	"routemap", "routemap_act4", "briefing_first", "briefing_act2", "levelup",
 	"skilltree", "settings", "settings_av", "death", "ending", "credits", "tutorial", "core_tunnel",
 	"core_tunnel_deep", "bestiary", "lock_cutscene", "pause", "clear_banner", "combat", "explosion",
 	"hud_skills", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival",
@@ -31,6 +32,8 @@ func _ready() -> void:
 	if o != "":
 		_out = o
 	DirAccess.make_dir_recursive_absolute(_out)
+	if OS.get_environment("SHOT_TOUCH") == "1":
+		OrientationGuard.set("_touch_cached", 1)   # 터치 기기인 척한다. 메뉴 배율 1.4 와 글쇠 안내 숨김이 따라온다.
 	_run.call_deferred()
 
 func _run() -> void:
@@ -89,6 +92,49 @@ func _scene(path: String) -> Node:
 	add_child(n)
 	return n
 
+# 이어하기와 기록 재진입이 열린 상태를 만든다. 저장 파일을 직접 쓰므로 촬영 도구가 나눠 준 폴더에서만 한다.
+func _fake_saves(run: bool, acts: Array) -> void:
+	if not OS.get_user_data_dir().contains("mapshots_"):
+		push_error("[SHOTS] 나눠 받은 저장 폴더가 아니어서 가짜 저장을 만들지 않습니다: " + OS.get_user_data_dir())
+		return
+	for f in ["run.cfg", "palimpsest.cfg"]:
+		if FileAccess.file_exists("user://" + str(f)):
+			DirAccess.remove_absolute("user://" + str(f))
+	if run:
+		var cf := ConfigFile.new()
+		cf.set_value("meta", "version", GameState.RUN_VERSION)
+		cf.set_value("run", "current_stage", 4)
+		cf.save(GameState.RUN_PATH)
+	if acts.size() > 0:
+		var pf := ConfigFile.new()
+		pf.set_value("meta", "version", GameState.RUN_VERSION)
+		for a in acts:
+			var sec: String = "act%d" % int(a)
+			pf.set_value(sec, "player_level", 2 + int(a) * 4)
+			pf.set_value(sec, "player_max_hp", 3 + int(a))
+			pf.set_value(sec, "skills", {"fire_boost": 1, "glide": 1, "hp": 1} if int(a) > 0 else {})
+			pf.set_value(sec, "rec_count", int(a) * 3)
+			pf.set_value(sec, "followed_count", int(a) * 2)
+			pf.set_value(sec, "truth_seen", int(a) >= 3)
+		pf.save(GameState.PALIMPSEST_PATH)
+
+func _title(state_name: String, settle: int = 60) -> Node:
+	_fresh(0)
+	var n := _scene("res://scenes/title.tscn")
+	await _frames(10)
+	if state_name != "":
+		n.call("_set_state", n.get(state_name))
+	await _frames(settle)
+	return n
+
+func _press(action: String) -> void:
+	for down in [true, false]:
+		var ev := InputEventAction.new()
+		ev.action = action
+		ev.pressed = down
+		Input.parse_input_event(ev)
+		await _frames(2)
+
 func _route(rid: String) -> Dictionary:
 	for r in RouteData.ALL_ROUTES:
 		var rd: Dictionary = r
@@ -136,20 +182,33 @@ func _hide_layers(stage: Node) -> void:
 
 func _job(id: String) -> void:
 	match id:
-		"title":
-			_fresh(0)
-			var n := _scene("res://scenes/title.tscn")
+		"title", "title_mode", "title_patch":
+			_fake_saves(false, [])
+			GameState.playthrough_count = 0
+			var n: Node = await _title({"title": "", "title_mode": "STATE_MODE", "title_patch": "STATE_PATCHNOTES"}[id])
+			await _save(id)
+			await _clean(n)
+		"title_continue", "title_confirm":
+			_fake_saves(true, [0, 1, 2, 3])
+			GameState.playthrough_count = 1
+			var n: Node = await _title("STATE_NEWGAME_CONFIRM" if id == "title_confirm" else "")
+			await _save(id)
+			await _clean(n)
+			_fake_saves(false, [])
+			GameState.playthrough_count = 0
+		"title_mode_story":
+			var n: Node = await _title("STATE_MODE")
+			await _press("ui_right")
 			await _frames(40)
 			await _save(id)
 			await _clean(n)
-		"title_mode":
-			_fresh(0)
-			var n := _scene("res://scenes/title.tscn")
-			await _frames(10)
-			n.call("_set_state", n.get("STATE_MODE"))
-			await _frames(30)
+		"title_tutor", "title_tutor_story":
+			var n: Node = await _title("STATE_MODE")
+			n.call("_on_mode_pressed", id == "title_tutor_story")
+			await _frames(50)
 			await _save(id)
 			await _clean(n)
+			GameState.story_mode = false
 		"routemap", "routemap_act4":
 			_fresh(1)
 			GameState.player_level = 3
