@@ -13,7 +13,7 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const JOBS: Array = [
 	"title", "title_continue", "title_mode", "title_mode_story", "title_tutor", "title_tutor_story", "title_confirm", "title_patch",
 	"routemap_first", "routemap", "routemap_s2", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
-	"routemap_act5", "routemap_exit", "routemap_story", "briefing_first", "briefing_act2", "levelup",
+	"routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_act2", "levelup",
 	"skilltree", "settings", "settings_av", "death", "ending", "credits", "tutorial", "core_tunnel",
 	"core_tunnel_deep", "bestiary", "lock_cutscene", "pause", "clear_banner", "combat", "explosion",
 	"hud_skills", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival",
@@ -167,6 +167,43 @@ func _route_map(id: String, stage_idx: int, want: String) -> void:
 	await _clean(n)
 	GameState.story_mode = false
 
+# 모든 방의 이름판에 별을 달아 늘어놓고, 이름이나 별이 카드 테두리를 넘으면 실패로 알린다. --touch 를 주면 폰 크기로 잰다.
+func _route_names(id: String) -> void:
+	_fresh(1)
+	var phone: bool = OrientationGuard.is_touch_device()
+	var k: float = 0.6527 if phone else 1.0
+	var page := ColorRect.new()
+	page.color = Color(0.10, 0.12, 0.15)
+	page.size = Vector2(1280.0, 720.0) * (1.0 if phone else 1.6)
+	page.scale = Vector2.ONE / (1.4 if phone else 1.6)
+	add_child(page)
+	var at: Vector2 = Vector2(8.0, 8.0)
+	var row_h: float = 0.0
+	for q in RouteData.ALL_ROUTES:
+		var route: Dictionary = q
+		var rid: String = str(route.get("id", ""))
+		if not MapRooms.PLACES.has(rid):
+			print("[SHOTS] FAIL 자리 없는 방 ", rid)
+			continue
+		var b := MapPieces.Spot.new()
+		b.size = (MapRooms.rect_of(rid).size * k).round()
+		if at.x + b.size.x > page.size.x - 8.0:
+			at = Vector2(8.0, at.y + row_h + 8.0)
+			row_h = 0.0
+		b.position = at
+		b.setup(UiKit.plain(str(route.get("name", "?"))), int(route.get("risk", 0)), "xp", UiKit.NOTE if phone else UiKit.BODY, 24.0 / (1.4 if phone else 1.0),
+			[["star", UiKit.VEIL]], "도전" if bool(route.get("challenge", false)) else "")
+		page.add_child(b)
+		for c in b.get_children():
+			var box: Rect2 = (c as Control).get_rect()
+			if box.end.x > b.size.x - 8.0 or box.position.x < 8.0 or box.position.y < 0.0:
+				print("[SHOTS] FAIL 이름판 넘침 ", rid, " ", box, " 카드 ", b.size)
+		at.x += b.size.x + 8.0
+		row_h = maxf(row_h, b.size.y)
+	await _frames(4)
+	await _save(id)
+	await _clean(page)
+
 func _press(action: String) -> void:
 	for down in [true, false]:
 		var ev := InputEventAction.new()
@@ -249,6 +286,8 @@ func _job(id: String) -> void:
 			await _save(id)
 			await _clean(n)
 			GameState.story_mode = false
+		"routemap_names":
+			await _route_names(id)
 		"routemap_first":
 			await _route_map(id, 0, "")
 		"routemap":

@@ -8,10 +8,14 @@ extends RefCounted
 class Spot:
 	extends Button
 
+	const MARK_GAP: float = 0.42         # 이름과 별 사이를 원 반지름에 견준 값. 1280x720 에서 10px 이다
+
 	var risk: int = 0
 	var kind: String = "unknown"
 	var r: float = 24.0
 	var lit: bool = false
+	var line: HBoxContainer = null
+	var tail: HBoxContainer = null
 	var _shade: float = 0.0
 	var _frame: StyleBoxFlat
 	var _frame_on: StyleBoxFlat
@@ -31,7 +35,8 @@ class Spot:
 		m.size = m.custom_minimum_size
 		m.position = _at() - m.size * 0.5
 		add_child(m)
-		var line: HBoxContainer = UiKit.row(6)
+		var gap: int = int(round(r * MARK_GAP))
+		line = UiKit.row(gap)
 		if chip != "":
 			var c := PanelContainer.new()
 			c.add_theme_stylebox_override("panel", UiKit.plate("normal", 7.0, 1.0, UiKit.DANGER))
@@ -40,16 +45,37 @@ class Spot:
 			c.add_child(UiKit.label(chip, UiKit.NOTE, UiKit.DANGER, 1))
 			line.add_child(c)
 		line.add_child(UiKit.ground(UiKit.label(title, fs, UiKit.TEXT, 1), 7, 0.9))
+		tail = UiKit.row(gap)
 		for e in marks:
-			line.add_child(UiMark.of(str(e[0]), fs + 1.0, e[1]))
+			tail.add_child(UiMark.of(str(e[0]), fs + 1.0, e[1]))
+		tail.visible = marks.size() > 0
 		add_child(line)
+		add_child(tail)
+
+	# 이름도 별도 카드 밖으로 나가지 않게 앉힌다. 글자 폭은 화면에 붙은 뒤에야 바르게 재어진다.
+	func _ready() -> void:
+		if line == null:
+			return
 		line.reset_size()
-		# 폭이 좁은 방(승강로)은 이름을 원 위에 올린다.
-		if _at().x + r + 14.0 + line.size.x > size.x:
-			line.position = Vector2(9.0, _at().y - r - line.size.y - 4.0).round()
-			_shade = line.size.y + 14.0
+		tail.reset_size()
+		var gap: float = round(r * MARK_GAP)
+		var room: float = size.x - 8.0
+		var beside: float = _at().x + r + 8.0
+		var whole: float = line.size.x + (gap + tail.size.x if tail.visible else 0.0)
+		var y: float = _at().y
+		if beside + line.size.x <= room:
+			line.position = Vector2(beside, y - line.size.y * 0.5).round()
+			if beside + whole > room:
+				tail.position = Vector2(room - tail.size.x, 8.0).round()      # 낮은 카드. 별은 오른쪽 위 구석으로 간다
+				return
 		else:
-			line.position = Vector2(_at().x + r + 8.0, _at().y - line.size.y * 0.5).round()
+			# 폭이 좁은 승강로. 이름을 원 위에 올린다.
+			line.position = Vector2(10.0, y - r - line.size.y - 4.0).round()
+			_shade = line.size.y + 14.0
+			if 10.0 + whole > room:
+				tail.position = Vector2(beside, y - tail.size.y * 0.5).round()
+				return
+		tail.position = Vector2(line.position.x + line.size.x + gap, line.position.y + (line.size.y - tail.size.y) * 0.5).round()
 
 	func _at() -> Vector2:
 		return Vector2(r + 10.0, size.y - r - 10.0)
