@@ -19,7 +19,7 @@ enum BomberState { ROAMING, STALKING, ARMING }
 # 응시하다(안전해 보임) 근접(FEIGN_AMBUSH_RANGE) 시 홱 돌아 기습(압축 텔레그래프→돌진). Stage(feigns)가 set.
 @export var feign_ambush: bool = false
 # 엘리트(라이벌의 군대, elite_enemies_plan.md) · Stage._spawn_enemy가 add_child 전에 켠다.
-# HP·템포 강화 + 바이올렛 고정 계급장(_EliteCrest). 텔레그래프 시간은 불변(§0.2 인지 계약).
+# HP·템포 강화 + 바이올렛 고정 계급장(EnemyEliteCrest). 텔레그래프 시간은 불변(§0.2 인지 계약).
 @export var elite: bool = false
 # 환경 처치 표식 · 열차 같은 해저드가 치명타를 넣는 순간에만 켠다(치명이 아니면 즉시 해제).
 # 켜진 채 죽으면 XP·점수가 나오지 않는다: 해저드에 밀어 넣는 전술의 대가는 "그 적의 보상 포기"
@@ -267,173 +267,6 @@ var _caller_beacon: Node2D = null
 # 몸통 자체가 항상 황금이게 한다(known_issues 함정의 ⓑ 해법: 리셋 목표를 틴트 값으로).
 var _base_tint: Color = Color(1, 1, 1)
 
-# 황금 오라 · modulate와 무관한 별도 발광(피격/텔레그래프 색 변화에 안 덮임).
-class _ShinyAura extends Node2D:
-	var t: float = 0.0
-	func _process(delta: float) -> void:
-		t += delta
-		queue_redraw()
-	func _draw() -> void:
-		var pulse: float = 0.5 + 0.5 * sin(t * 3.0)
-		var a: float = lerp(0.22, 0.44, pulse)
-		# 발광 이중 원 + 맥동 링 · "더 황금스럽게" 피드백(2026-08-11)으로 기존보다 넓고 밝게.
-		draw_circle(Vector2.ZERO, 34.0, Color(1.0, 0.80, 0.26, a * 0.4))
-		draw_circle(Vector2.ZERO, 18.0, Color(1.0, 0.90, 0.48, a))
-		draw_arc(Vector2.ZERO, 30.0 + 3.0 * pulse, 0.0, TAU, 40, Color(1.0, 0.88, 0.40, a * 0.8), 1.5, true)
-		# 회전 반짝이 4점 · 납작한 궤도(원근감)를 도는 작은 마름모.
-		for i in 4:
-			var ang: float = t * 1.6 + TAU * float(i) / 4.0
-			var c: Vector2 = Vector2(cos(ang), sin(ang) * 0.55) * 30.0
-			var s: float = 2.6 + 1.4 * sin(t * 5.0 + float(i) * 1.7)
-			draw_colored_polygon(PackedVector2Array([
-				c + Vector2(0, -s), c + Vector2(s, 0), c + Vector2(0, s), c + Vector2(-s, 0),
-			]), Color(1.0, 0.95, 0.62, 0.85))
-
-# 황금 글린트 · 몸통 위 가산 혼합(ADD) 금빛 워시 + 주기적 사선 스윕. modulate는 곱셈이라
-# 붉은 유니폼이 금색이 될 수 없다(빨강×금=주황) · 가산이라야 어떤 바탕색 위에서도 노랗게 뜬다.
-class _ShinyGlint extends Node2D:
-	var t: float = 0.0
-	# 몸통 워시 영역 · 지면형(발 원점) 기본. 드론 등 중심 원점 개체는 스폰 측에서 교체.
-	var body_rect: Rect2 = Rect2(-13.0, -46.0, 26.0, 44.0)
-	func _ready() -> void:
-		var m := CanvasItemMaterial.new()
-		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-		material = m
-	func _process(delta: float) -> void:
-		t += delta
-		queue_redraw()
-	func _draw() -> void:
-		var pulse: float = 0.5 + 0.5 * sin(t * 3.0)
-		var a: float = lerp(0.14, 0.26, pulse)
-		draw_rect(body_rect, Color(0.95, 0.72, 0.18, a), true)
-		# 사선 글린트 스윕 · 금속 광택처럼 1.6s마다 몸통을 훑는 밝은 금띠.
-		var ph: float = fmod(t, 1.6) / 1.6
-		if ph < 0.35:
-			var k: float = ph / 0.35
-			var x: float = lerp(body_rect.position.x - 3.0, body_rect.end.x + 3.0, k)
-			var ga: float = 0.55 * (1.0 - absf(k - 0.5) * 2.0)
-			draw_line(Vector2(x - 6.0, body_rect.position.y - 2.0), Vector2(x + 6.0, body_rect.end.y + 2.0), Color(1.0, 0.95, 0.55, ga), 3.0)
-
-# 호출병 안테나 표시 · 평상시 느린 점멸등, 호출 예고 중엔 안테나 끝에서 퍼지는 신호 링.
-# 링이 보이는 동안 처치하면 이번 호출이 무산된다(끊는 손맛). 점멸은 느리게(광과민 기준 준수).
-class _CallerBeacon extends Node2D:
-	var charge_frac: float = -1.0   # -1 = 예고 아님, 0~1 = 예고 진행도(소유자가 매 틱 갱신)
-	var t: float = 0.0
-	func _process(delta: float) -> void:
-		t += delta
-		queue_redraw()
-	func _draw() -> void:
-		var tip := Vector2(0.0, -56.0)
-		var idle_a: float = 0.45 + 0.25 * sin(t * 2.6)
-		draw_circle(tip, 2.8, Color(1.0, 0.64, 0.22, idle_a))
-		if charge_frac < 0.0:
-			return
-		for i in 3:
-			var k: float = fmod(charge_frac * 1.4 + float(i) / 3.0, 1.0)
-			draw_arc(tip, 7.0 + 30.0 * k, 0.0, TAU, 26, Color(1.0, 0.60, 0.20, 0.5 * (1.0 - k)), 2.0, true)
-
-# 재밍 필드 · 마커가 소등되는 구역을 라이벌 바이올렛 링으로 그린다.
-# 작가성(known_issues): "마커가 그냥 사라진다"가 아니라 "여기가 가로막혔다"로 읽히게, 반경을 눈에 보이게.
-# 중심 = 재머 발밑(local 0,0) · VeilSight 소등 판정도 global_position(발) 기준이라 시각/판정 일치.
-class _JamField extends Node2D:
-	var radius: float = 340.0
-	var owner_ref: Node = null
-	var t: float = 0.0
-	func _process(delta: float) -> void:
-		t += delta
-		if owner_ref != null and owner_ref.get("dead"):
-			visible = false
-			return
-		queue_redraw()
-	func _draw() -> void:
-		var vi: Color = Color(0.80, 0.34, 0.98)          # 라이벌 바이올렛 · VEIL 시안(0.42,0.86,1.0)의 대비
-		var pulse: float = 0.5 + 0.5 * sin(t * 2.2)
-		var edge_a: float = lerp(0.12, 0.24, pulse)
-		# 옅은 채움 · "이 안은 가려졌다"
-		draw_circle(Vector2.ZERO, radius, Color(vi.r, vi.g, vi.b, 0.045))
-		# 경계 링 · 회전 위상의 점선 스캔(교란되는 느낌)
-		var segs: int = 96
-		for i in range(0, segs, 2):
-			var a0: float = float(i) / float(segs) * TAU + t * 0.4
-			var a1: float = float(i + 1) / float(segs) * TAU + t * 0.4
-			draw_arc(Vector2.ZERO, radius, a0, a1, 4, Color(vi.r, vi.g, vi.b, edge_a), 2.0, true)
-		# 안쪽 보조 링
-		draw_arc(Vector2.ZERO, radius * 0.6, 0.0, TAU, 48, Color(vi.r, vi.g, vi.b, edge_a * 0.5), 1.2, true)
-
-# 지직거림 tell · 거짓 렌더가 있는 곳에 뜨는 붉은 글리치(§4.1: 모든 거짓엔 tell이 있어야 한다).
-# 근접·신뢰가 높을수록 또렷(신뢰가 지각을 산다). 대부분 시간엔 거의 안 보이게(남발 금지 §4.1).
-# 위장 적/거짓 함정 공용 프리미티브 · 소유자 몸통(-44..0, ±16)에 겹쳐 그린다.
-class _GlitchTell extends Node2D:
-	var owner_ref: Node = null
-	var t: float = 0.0
-	func _process(delta: float) -> void:
-		t += delta
-		queue_redraw()
-	func _draw() -> void:
-		var beat: float = fmod(t, 1.4)
-		if beat > 0.5:
-			return   # 주기적으로 번쩍(0.5s/1.4s · 조금 더 자주·길게)
-		var vis: float = 1.0 - (beat / 0.5)
-		# 원거리에서도 "저 적은 뭔가 이상하다"가 읽히게 · 범위 넓고 최소 강도 높게(피드백: 너무 좁았음).
-		var mul: float = 0.7
-		if owner_ref != null and owner_ref.has_method("_find_player"):
-			var pl: Node = owner_ref.call("_find_player")
-			if pl != null and is_instance_valid(pl):
-				var d: float = (owner_ref as Node2D).global_position.distance_to((pl as Node2D).global_position)
-				mul = clamp(1.0 - d / 850.0, 0.55, 1.0)
-				if GameState.veil_register_band() == "warm":
-					mul = min(1.0, mul + 0.25)
-		var a: float = vis * mul
-		if a < 0.04:
-			return
-		var red := Color(1.0, 0.18, 0.30, a)
-		# 전신 붉은 오프셋 고스트(크로매틱) · 작은 스캔라인보다 훨씬 멀리서 읽힌다. 크기·강도 상향(피드백).
-		var ox: float = sin(t * 40.0) * 4.0
-		draw_rect(Rect2(-21.0 + ox, -54.0, 42.0, 56.0), Color(red.r, red.g, red.b, a * 0.42), true)
-		# 붉은 외곽선(실루엣)
-		draw_rect(Rect2(-22.0, -55.0, 44.0, 57.0), Color(red.r, red.g, red.b, a), false, 2.5)
-		# 스캔라인 지직거림
-		for i in range(5):
-			var yy: float = -52.0 + float((int(t * 90.0) + i * 12) % 52)
-			draw_line(Vector2(-21, yy), Vector2(21, yy), Color(red.r, red.g, red.b, a), 2.0)
-
-# 엘리트 계급장 · 항상 켜진 고정 기하(머리 위 셰브론 2단 + 발밑 링). 깜빡이지 않는다:
-# "지직이면 거짓(_GlitchTell), 고정 기호면 정예"의 시각 문법(elite_enemies_plan.md §3).
-# modulate 함정 회피 · 텔레그래프/피격 플래시가 visual을 리셋해도 독립 자식이라 불변.
-class _EliteCrest extends Node2D:
-	func _draw() -> void:
-		var vi: Color = Color(0.72, 0.42, 1.0, 0.95)
-		for i in 2:
-			var y: float = -64.0 - float(i) * 9.0
-			draw_polyline(PackedVector2Array([
-				Vector2(-9.0, y), Vector2(0.0, y - 7.0), Vector2(9.0, y),
-			]), vi, 2.5, true)
-		draw_arc(Vector2.ZERO, 20.0, 0.0, TAU, 40, Color(vi.r, vi.g, vi.b, 0.55), 1.6, true)
-
-# 엘리트 몸체 트림 · "계급장만으론 원거리 구분이 약하다"(사용자 2026-08-12) 보강. 몸통 윤곽에
-# 바이올렛 액센트(어깨 L자 + 측면 라인 + 밑줄). 고정 발광(지직임 없음) = "고정 기호면 정예" 문법
-# 유지 → 거짓 렌더(_GlitchTell 지직임)와 혼동 없음. modulate 무관 독립 자식(플래시 리셋 함정 회피).
-# 치수는 콜리전 박스 기준(타입별 _ready에서 세팅) · 시각 스케일과 대체로 일치.
-class _EliteTrim extends Node2D:
-	var half_w: float = 18.0
-	var top_y: float = -52.0
-	var bot_y: float = 0.0
-	func _draw() -> void:
-		var vi := Color(0.72, 0.42, 1.0, 0.9)
-		var arm: float = 7.0
-		for side_raw in [-1.0, 1.0]:
-			var side: float = side_raw
-			var x: float = side * half_w
-			# 어깨 L자(상단 모서리)
-			draw_line(Vector2(x, top_y), Vector2(x - side * arm, top_y), vi, 2.0)
-			draw_line(Vector2(x, top_y), Vector2(x, top_y + arm), vi, 2.0)
-			# 측면 세로 라인(중단)
-			var mid0: float = lerpf(top_y, bot_y, 0.42)
-			var mid1: float = lerpf(top_y, bot_y, 0.78)
-			draw_line(Vector2(x, mid0), Vector2(x, mid1), Color(vi.r, vi.g, vi.b, 0.55), 2.0)
-		# 밑줄(발밑) · 지면 그림자 자리의 정예 표식
-		draw_line(Vector2(-half_w * 0.8, bot_y + 2.0), Vector2(half_w * 0.8, bot_y + 2.0), Color(vi.r, vi.g, vi.b, 0.45), 2.0)
-
 func _ready() -> void:
 	add_to_group("enemy")
 	origin_x = global_position.x
@@ -468,7 +301,7 @@ func _ready() -> void:
 			visual = CharacterArt.build_jammer(self)
 			# VeilSight가 마커 소등 대상 재머를 값싸게 찾도록 전용 그룹에도 등록.
 			add_to_group("jammer")
-			var field := _JamField.new()
+			var field := JammerField.new()
 			field.name = "JamField"   # Stage가 14-1 제어 코어에서 찢어 내기 위해 이름으로 찾는다
 			field.radius = JAMMER_RADIUS
 			field.owner_ref = self
@@ -478,7 +311,7 @@ func _ready() -> void:
 			hp = CALLER_HP
 			visual = CharacterArt.build_caller(self)
 			caller_cycle_t = CALLER_FIRST_DELAY
-			var beacon := _CallerBeacon.new()
+			var beacon := CallerBeacon.new()
 			beacon.z_index = 3
 			add_child(beacon)
 			_caller_beacon = beacon
@@ -500,7 +333,7 @@ func _ready() -> void:
 		if visual != null:
 			visual.free()   # _ready 안이라 즉시 free 안전(1프레임 이중 스프라이트 방지)
 		visual = _build_visual_for(disguise_as)
-		var g := _GlitchTell.new()
+		var g := EnemyGlitchTell.new()
 		g.owner_ref = self
 		g.z_index = 3
 		add_child(g)
@@ -509,7 +342,7 @@ func _ready() -> void:
 	# 각성을 동시에 속이면 과함 §4.1). 각성을 숨긴 채 정지·응시하다 근접 시 홱 기습. 지직거림 tell 공유.
 	if feign_ambush and enemy_type == EnemyType.PATROL and not _disguised:
 		_feigning = true
-		var fg := _GlitchTell.new()
+		var fg := EnemyGlitchTell.new()
 		fg.owner_ref = self
 		fg.z_index = 3
 		add_child(fg)
@@ -524,11 +357,11 @@ func _ready() -> void:
 			EnemyType.SNIPER: hp = 3
 			EnemyType.DRONE: hp = 3
 			EnemyType.SHIELD: hp = 7
-		var crest := _EliteCrest.new()
+		var crest := EnemyEliteCrest.new()
 		crest.z_index = 3
 		add_child(crest)
 		# 몸체 트림 · 콜리전 박스 치수에 맞춤(Stage._spawn_enemy의 타입별 shape.size와 동기).
-		var trim := _EliteTrim.new()
+		var trim := EnemyEliteTrim.new()
 		trim.z_index = 3
 		match enemy_type:
 			EnemyType.PATROL:
@@ -551,7 +384,7 @@ func _ready() -> void:
 		# 드론은 콜리전·시각이 몸 중심(0,0) 기준이라 지면형 발 기준 오프셋을 쓰면 오라가 위로
 		# 어긋난다(2026-08-11 사용자 보고) · 공중형은 중심 정렬.
 		var is_air: bool = enemy_type == EnemyType.DRONE
-		var aura := _ShinyAura.new()
+		var aura := EnemyShinyAura.new()
 		aura.position = Vector2.ZERO if is_air else Vector2(0.0, -22.0)
 		aura.z_index = -1                    # 캐릭터 아트 뒤
 		add_child(aura)
@@ -560,7 +393,7 @@ func _ready() -> void:
 		if visual != null:
 			visual.modulate = _base_tint
 		# 가산 글린트 · 붉은 유니폼 위에서도 금빛이 뜨게(곱셈 틴트의 한계 보완).
-		var glint := _ShinyGlint.new()
+		var glint := EnemyShinyGlint.new()
 		glint.z_index = 2
 		glint.body_rect = Rect2(-17.0, -17.0, 34.0, 34.0) if is_air else Rect2(-13.0, -46.0, 26.0, 44.0)
 		add_child(glint)
@@ -1667,7 +1500,7 @@ func _show_explosion_immune_flash() -> void:
 	tw.tween_property(f, "color:a", 0.0, 0.35)
 	tw.tween_callback(f.queue_free)
 	# 확산 링 · 폭발 연기 위에서도 "무효 판정"이 도드라지게.
-	var ring := _ImmuneRing.new()
+	var ring := ShieldImmuneRing.new()
 	ring.position = Vector2(0.0, -28.0)
 	ring.z_index = 5
 	add_child(ring)
@@ -1685,20 +1518,6 @@ func _show_explosion_immune_flash() -> void:
 	ltw.tween_property(lbl, "position:y", -116.0, 0.6)
 	ltw.parallel().tween_property(lbl, "modulate:a", 0.0, 0.6)
 	ltw.tween_callback(lbl.queue_free)
-
-# 폭발 무효 확산 링 · 바이올렛 원이 커지며 사라짐. 스스로 소멸.
-class _ImmuneRing extends Node2D:
-	var t: float = 0.0
-	func _process(delta: float) -> void:
-		t += delta
-		if t >= 0.45:
-			queue_free()
-			return
-		queue_redraw()
-	func _draw() -> void:
-		var k: float = t / 0.45
-		var r: float = lerp(20.0, 66.0, k)
-		draw_arc(Vector2.ZERO, r, 0.0, TAU, 40, Color(0.72, 0.42, 1.0, 0.85 * (1.0 - k)), 3.0, true)
 
 func _show_block_spark(from_dir: int) -> void:
 	# 방패 막힘 · 노란 짧은 라인이 방패 면(enemy.dir 쪽 외곽)에서 튀는 효과
