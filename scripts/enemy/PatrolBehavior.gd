@@ -238,12 +238,12 @@ func _tick_recovering(delta: float) -> void:
 		e.origin_x = e.global_position.x  # 돌진 후 새 위치 기준으로 순찰
 		state = State.ROAMING
 
-# 겨누던 총을 내린다.
+# 겨누던 총을 내린다. 겨누지 않았으면 색도 그대로 둔다. 맞아서 알아챈 순간에도 불려서, 지우면 맞은 번쩍임이 사라진다.
 func _stand_down() -> void:
 	if state == State.FIRING:
 		state = State.ROAMING
+		e.untint()
 	fire_armed = false
-	e.untint()
 
 # §4 시선 거짓 · 딴 데 보는 척: 각성을 숨긴 채 정지하고 플레이어 반대로 응시(안전해 보임).
 # 근접(FEIGN_AMBUSH_RANGE)하면 홱 돌아 기습. 지직거림 tell이 항상 켜져 있어 fair(주의하면 알아챔).

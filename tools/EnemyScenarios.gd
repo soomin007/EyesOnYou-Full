@@ -41,7 +41,7 @@ const CASES: Array = [
 	"row_harmless", "row_shiny", "row_elite", "row_act4", "row_act5",
 	"pressure", "encounter", "no_player", "player_gone", "no_stage", "snap", "boss_minion", "leave_tree",
 	"rule_sight_front", "rule_sight_back", "rule_sight_wall", "rule_sight_height", "rule_hear", "rule_hear_gate",
-	"rule_pain", "rule_grief", "rule_lose", "rule_post", "rule_roused", "rule_offscreen",
+	"rule_pain", "rule_flash", "rule_grief", "rule_lose", "rule_post", "rule_roused", "rule_offscreen",
 	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_turns_act1", "rule_turns_act5",
 	"rule_shove", "rule_shove_jump", "rule_bomber",
 	"rule_drone_still", "rule_drone_pair", "rule_drone_wait", "rule_drone_gate", "rule_drone_jump", "rule_drone_follow", "rule_drone_spread",
@@ -1102,6 +1102,20 @@ func _sc_rule_pain() -> void:
 		if f == 20:
 			_hit(0, 1, -1)
 			_expect(_mood(0) == NOTICING and int(_foe(0).get("dir")) == 1, "맞고 살아남으면 쏜 쪽으로 돌아봐야 한다"))
+
+# 모르고 있던 적도 첫 발에 하얗게 번쩍인다. 맞은 자리에서 알아채며 자세를 고치느라 그 색이 지워지면 맞았는지 알 수 없다.
+func _sc_rule_flash() -> void:
+	var kinds: Array = [PATROL, SHIELD, GRENADIER]   # 맞고도 살아 있는 종류만 본다
+	for i in kinds.size():
+		_spawn(int(kinds[i]), Vector2(500.0 + 130.0 * float(i), 590.0), {"post": true, "face": -1})
+	_place(1500.0)
+	await _play(30, func(f: int) -> void:
+		if f == 20:
+			for i in kinds.size():
+				_hit(i, 1, -1)
+				_expect(_alive(_foe(i)) and _mood(i) == NOTICING, "%d번 종류가 맞고 살아남아 알아채야 시험이 된다" % int(kinds[i]))
+				var look: Color = (_foe(i).get("visual") as Node2D).modulate
+				_expect(look == Enemy.HIT_FLASH, "%d번 종류가 첫 발에 번쩍이지 않았다. 실제 색 %s" % [int(kinds[i]), str(look)]))
 
 func _sc_rule_grief() -> void:
 	for x in [300.0, 580.0, 640.0]:
