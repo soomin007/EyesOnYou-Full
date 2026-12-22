@@ -21,7 +21,7 @@ static func build(c: RoomCtx) -> bool:
 		"route_substation:2":
 			control_room(c)
 		_:
-			return false
+			return Relay.build(c)
 	return true
 
 static func _skin() -> TerrainSkin:
