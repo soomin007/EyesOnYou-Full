@@ -936,3 +936,19 @@ static func quarantine_wall(host: Node, w: float, h: float, ground: float) -> No
 	p.rect(0.0, ground, w, 2.0, Color(0.16, 0.155, 0.17))
 	p.rect_h(0.0, 0.0, 130.0, h, Color(0, 0, 0, 0.62), Color(0, 0, 0, 0.0))
 	return p.commit(host, 0, "QuarantineWall")
+
+# 가시 구덩이 양끝의 붉은 비상등. 깜빡이지 않는다. 원점은 바닥.
+static func pit_lamp(host: Node) -> Node2D:
+	var p := MeshPainter.new()
+	p.rect_h(-5.0, -4.0, 10.0, 4.0, STEEL.darkened(0.2), STEEL.darkened(0.55))
+	p.rect_h(-1.6, -30.0, 3.2, 27.0, STEEL.lightened(0.12), STEEL.darkened(0.45))
+	p.rect_h(-4.5, -33.0, 9.0, 3.5, STEEL.lightened(0.05), STEEL.darkened(0.5))
+	p.glow(Vector2(0.0, -38.0), 34.0, 34.0, Color(DANGER.r, DANGER.g, DANGER.b, 0.34), 1.5)
+	p.glow(Vector2(0.0, -1.0), 40.0, 7.0, Color(DANGER.r, DANGER.g, DANGER.b, 0.22), 1.4)
+	p.oval(Vector2(0.0, -38.0), 4.4, 6.0, DANGER)
+	p.oval(Vector2(-0.6, -39.0), 2.0, 3.0, Color(1.0, 0.82, 0.76))
+	# 유리를 감싼 철망
+	p.rect(-4.8, -39.0, 9.6, 0.9, Color(0.05, 0.03, 0.03, 0.8))
+	p.rect(-0.5, -44.0, 1.0, 12.0, Color(0.05, 0.03, 0.03, 0.55))
+	p.disc(Vector2(0.0, -44.5), 1.6, STEEL)
+	return p.commit(host, 0, "PitLamp")

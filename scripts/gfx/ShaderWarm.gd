@@ -25,6 +25,7 @@ const LIST: Array = [
 	["desaturate", [Mode.RECT]],
 	["portrait_glitch", [Mode.RECT]],
 	["tunnel", [Mode.RECT]],
+	["blackout", [Mode.RECT]],
 	["tunnel_vignette", [Mode.RECT]],
 	["static_noise", [Mode.RECT]],
 ]
