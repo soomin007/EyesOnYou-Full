@@ -190,26 +190,16 @@ func _fire() -> void:
 	if not result.is_empty():
 		end = result.position
 		hit = result.collider == player
+	shots += 1
 	SfxPlayer.play_at("enemy_sniper_fire", e.global_position)
-	_show_tracer(from, end)
+	# 궤적은 그림 속 총구에서 시작한다. 판정의 시작점은 몸 가운데라 그대로 그리면 빛줄기가 저격수의 가슴을 덮는다.
+	Fx.tracer(e.get_parent(), from.move_toward(end, minf(SniperRig.REACH, from.distance_to(end) * 0.8)), end)
 	if hit:
 		if player.has_method("take_hit"):
 			player.take_hit(1)
 	else:
 		# 빗나감 · 착탄 스파크만(피했다는 확인).
 		Fx.hit_sparks(e.get_parent(), end, 0)
-
-func _show_tracer(from: Vector2, end: Vector2) -> void:
-	var tracer := Line2D.new()
-	tracer.width = 2.5
-	tracer.default_color = Color(1.0, 0.55, 0.30, 1.0)
-	tracer.z_index = 2
-	tracer.add_point(from)
-	tracer.add_point(end)
-	e.get_parent().add_child(tracer)
-	var tw := tracer.create_tween()
-	tw.tween_property(tracer, "default_color", Color(1.0, 0.55, 0.30, 0.0), 0.30)
-	tw.tween_callback(tracer.queue_free)
 
 # ─── 재기 ───
 

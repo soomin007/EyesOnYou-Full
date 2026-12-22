@@ -1,0 +1,244 @@
+class_name GuardRig
+extends HumanRig
+
+# 정찰병. 붉은 방호복에 넓은 어깨판, 각진 투구, 챙 아래 붉은 눈 한 줄.
+# 몸통이 넓고 다리가 짧아 요원보다 무겁게 읽힌다. 어깨가 큰 이유는 어깨로 들이받기 때문이다.
+# 투구 옆 등은 돌진을 준비할 때 붉게 깜빡인다(도감이 그렇게 알려 준다).
+
+const RED := Color(0.82, 0.235, 0.19)
+const RED_DEEP := Color(0.64, 0.17, 0.165)
+const CLOTH := Color(0.58, 0.19, 0.185)        # 바지와 소매
+const BLACK := Color(0.27, 0.225, 0.25)
+const STEEL := Color(0.52, 0.505, 0.53)
+const BAND := Color(0.96, 0.84, 0.38)
+const BONE := Color(0.80, 0.755, 0.72)        # 무릎과 어깨 아랫단의 밝은 판
+const EYE := Color(1.0, 0.36, 0.30)
+
+const ROAM: int = 0
+const FIRE: int = 1
+const TELL: int = 2
+const CHARGE: int = 3
+const REST: int = 4
+
+var _walk: float = 0.0
+var _fire: float = 0.0
+var _tell: float = 0.0
+var _rush: float = 0.0
+var _rest: float = 0.0
+var _kick: float = 0.0
+var _air: float = 0.0
+var _tell_t: float = 0.0
+var _fire_pose: Stance = Stance.new()
+var _tell_pose: Stance = Stance.new()
+var _rest_pose: Stance = Stance.new()
+
+func _init() -> void:
+	head_top = -52.0
+	middle = -26.0
+	thigh = 11.4
+	shin = 10.6
+	neck = Vector2(0.8, -17.0)
+	shoulder = Vector2(-0.2, -13.8)
+	uarm = 7.6
+	farm = 7.4
+	hip_gap = 3.2
+	grip_b = Vector2(5.6, 0.4)
+	# 무릎쏴. 총구가 탄이 태어나는 높이(발밑에서 18)에 오게 몸을 낮춘다.
+	_fire_pose.hip = Vector2(-2.6, -14.4)
+	_fire_pose.lean = 0.24
+	_fire_pose.head = 0.0
+	_fire_pose.ff = Vector2(7.6, 0.0)
+	_fire_pose.bf = Vector2(-13.6, -0.8)
+	_fire_pose.ba = 0.95
+	_fire_pose.gun = Vector2(5.0, 11.6)
+	_tell_pose.hip = Vector2(-3.5, -16.0)
+	_tell_pose.lean = 0.46
+	_tell_pose.head = -0.30
+	_tell_pose.ff = Vector2(7.0, 0.0)
+	_tell_pose.bf = Vector2(-10.0, 0.0)
+	_tell_pose.ba = 0.6
+	_tell_pose.gun = Vector2(1.0, 9.5)
+	_tell_pose.ga = 0.9
+	_rest_pose.hip = Vector2(-0.6, -19.8)
+	_rest_pose.lean = 0.52
+	_rest_pose.head = 0.30
+	_rest_pose.ff = Vector2(6.0, 0.0)
+	_rest_pose.bf = Vector2(-5.5, 0.0)
+	_rest_pose.gun = Vector2(3.2, 11.5)
+	_rest_pose.ga = 1.15
+
+func _paint(p: ActorPainter) -> void:
+	_paint_arm(p, false, 0.74)
+	paint_leg(p, false, 0.74, CLOTH, BLACK, Vector4(3.9, 2.8, 2.7, 2.0), RED_DEEP)
+	paint_leg(p, true, 1.0, CLOTH, BLACK, Vector4(3.9, 2.8, 2.7, 2.0), BONE)
+	_paint_torso(p)
+	_paint_head(p)
+	_paint_gun(p)
+	_paint_arm(p, true, 1.0)
+
+func _paint_arm(p: ActorPainter, front: bool, tone: float) -> void:
+	paint_arm(p, front, tone, CLOTH, BLACK, Vector4(2.6, 2.2, 2.3, 1.9))
+	# 들이받는 어깨판. 두 장을 겹쳤고, 노란 계급 표시를 세로로 두 줄 붙였다.
+	p.tone = tone
+	p.bone = UARM_F if front else UARM_B
+	p.plate(1.2, Vector2(0.0, -0.10))
+	p.sep = 0.5 if front else 0.0
+	p.shape(p.rounded([Vector2(-3.9, 1.0), Vector2(4.1, 0.6), Vector2(3.3, 5.2), Vector2(-3.1, 5.4)], 1.0), BONE)
+	p.shape(p.smooth([Vector2(-4.4, 1.6), Vector2(-4.4, -2.2), Vector2(-1.4, -4.4), Vector2(2.8, -3.8), Vector2(4.8, -0.4), Vector2(4.2, 2.6), Vector2(0.0, 3.0)], 4), RED)
+	p.sep = 0.0
+	p.outline = false
+	p.lit(0.55)
+	for i in 2:
+		var x: float = -0.6 + 2.1 * float(i)
+		p.shape(p.rounded([Vector2(x, -1.6), Vector2(x + 1.2, -1.7), Vector2(x + 1.0, 1.5), Vector2(x - 0.2, 1.6)], 0.2), BAND)
+	p.outline = true
+	p.tone = 1.0
+
+func _paint_torso(p: ActorPainter) -> void:
+	p.bone = HIP
+	p.cloth(2.2)
+	p.shape(p.smooth([Vector2(-5.4, -3.6), Vector2(5.0, -3.6), Vector2(5.6, 0.4), Vector2(1.6, 3.0), Vector2(-2.8, 3.0), Vector2(-5.8, 0.6)], 4), CLOTH)
+	p.bone = CHEST
+	# 등에 멘 무전기
+	p.plate(0.8)
+	p.shape(p.rounded([Vector2(-4.6, -14.0), Vector2(-8.8, -13.4), Vector2(-9.2, -5.4), Vector2(-4.6, -4.8)], 0.9), STEEL.darkened(0.15))
+	p.stroke([Vector2(-7.6, -13.4), Vector2(-8.8, -22.5)], 0.8, STEEL)
+	p.sep = 0.4
+	p.cloth(3.0)
+	p.shape(p.smooth([Vector2(-2.8, -17.0), Vector2(-7.0, -14.8), Vector2(-7.4, -9.0), Vector2(-5.6, -3.6), Vector2(-5.6, -1.0),
+			Vector2(5.2, -1.0), Vector2(5.2, -4.0), Vector2(7.6, -8.4), Vector2(7.4, -13.4), Vector2(3.6, -17.0)], 4), RED_DEEP)
+	p.sep = 0.0
+	# 가슴판
+	p.plate(1.4, Vector2(0.05, -0.10))
+	p.shape(p.rounded([Vector2(-1.8, -15.4), Vector2(5.0, -15.2), Vector2(8.2, -11.6), Vector2(7.4, -6.4), Vector2(0.4, -5.8), Vector2(-2.8, -9.4)], 1.4), RED)
+	p.outline = false
+	# 가슴판 가운데 이음매와 앞섶 주머니
+	p.stroke([Vector2(2.6, -15.0), Vector2(3.4, -10.6), Vector2(2.8, -6.2)], 0.6, RED_DEEP.darkened(0.25))
+	p.plate(0.5, Vector2(0.0, -0.2))
+	p.shape(p.rounded([Vector2(3.9, -10.6), Vector2(7.2, -10.4), Vector2(6.8, -7.4), Vector2(3.6, -7.2)], 0.5), RED_DEEP)
+	# 띠와 탄주머니
+	p.plate(0.6)
+	p.shape(p.box(-5.8, -3.4, 5.5, -1.2, 0.5), BLACK)
+	p.shape(p.box(-3.8, -4.2, -0.8, 0.8, 0.6), STEEL.darkened(0.25))
+	p.shape(p.box(0.2, -4.2, 3.2, 0.8, 0.6), STEEL.darkened(0.25))
+	p.outline = true
+
+func _paint_head(p: ActorPainter) -> void:
+	p.bone = HEAD
+	p.push(Vector2(0.2, 0.0), 0.0, Vector2(1.04, 1.0))
+	p.sep = 0.5
+	p.cloth(1.2)
+	p.shape(p.smooth([Vector2(-3.0, 0.8), Vector2(-3.2, -2.4), Vector2(3.0, -2.4), Vector2(3.4, 0.8)], 3), BLACK)
+	# 얼굴 가리개
+	p.plate(0.8)
+	p.shape(p.smooth([Vector2(0.6, -7.8), Vector2(5.4, -7.6), Vector2(5.8, -4.4), Vector2(4.6, -0.8), Vector2(1.4, -0.4), Vector2(-1.0, -3.0)], 4), Color(0.075, 0.055, 0.075))
+	# 각진 투구. 앞챙이 눈 위로 나온다.
+	p.cloth(2.8)
+	p.puff = 0.95
+	p.dome = 0.62
+	p.shape(p.rounded([Vector2(-4.9, -1.6), Vector2(-5.6, -6.4), Vector2(-3.8, -10.4), Vector2(1.4, -11.2), Vector2(4.9, -9.6), Vector2(7.0, -6.6), Vector2(1.0, -6.2),
+			Vector2(-0.4, -2.0)], 1.6, 4), RED)
+	p.sep = 0.3
+	p.outline = false
+	# 투구 앞에서 뒤로 넘어가는 밝은 띠
+	p.plate(0.6, Vector2(0.0, -0.3))
+	p.shape(p.smooth([Vector2(4.6, -9.9), Vector2(1.4, -11.5), Vector2(-2.6, -10.9), Vector2(-5.0, -8.4), Vector2(-3.8, -8.0), Vector2(-1.8, -9.6), Vector2(1.4, -10.0), Vector2(4.0, -8.9)], 3), BONE.darkened(0.14))
+	p.sep = 0.0
+	# 눈. 챙 아래 붉은 한 줄.
+	p.lit()
+	p.shape(p.rounded([Vector2(1.4, -6.0), Vector2(6.0, -6.1), Vector2(5.8, -4.0), Vector2(1.7, -4.2)], 0.5), EYE)
+	p.glow(Vector2(4.6, -5.0), 6.4, 4.6, Color(EYE.r, EYE.g, EYE.b, 0.55), 2.0)
+	# 투구 옆 등. 돌진 예고 때 켜진다.
+	p.plate(0.5)
+	p.disc(Vector2(-2.3, -5.4), 1.7, 1.7, BLACK)
+	p.chan = 1
+	p.lamp(Vector2(-2.3, -5.4), 1.1, Color(1.0, 0.30, 0.22), 7.0, 0.8)
+	p.chan = 0
+	p.outline = true
+	p.pop()
+
+func _paint_gun(p: ActorPainter) -> void:
+	p.bone = GUN
+	p.sep = 0.45
+	p.plate(0.7)
+	p.shape(p.rounded([Vector2(2.6, -0.6), Vector2(5.0, -0.6), Vector2(5.6, 5.0), Vector2(3.4, 5.2)], 0.5), STEEL.darkened(0.45))
+	p.shape(p.rounded([Vector2(-6.4, -2.6), Vector2(-2.0, -3.4), Vector2(7.0, -3.4), Vector2(7.4, -0.5), Vector2(-1.4, -0.1), Vector2(-6.6, 1.2)], 0.6), STEEL.darkened(0.18))
+	p.shape(p.box(7.0, -2.7, 11.0, -1.2, 0.3), STEEL.darkened(0.45))
+	p.sep = 0.0
+
+func _pose(dt: float) -> void:
+	var v: Vector2 = vel()
+	var fwd: float = v.x * face()
+	var speed: float = absf(fwd)
+	var state: int = int(mf("state"))
+	var ground: bool = grounded()
+	_air = ease_to(_air, 0.0 if ground else 1.0, 18.0, dt)
+	_fire = ease_to(_fire, 1.0 if state == FIRE else 0.0, 14.0, dt)
+	_tell = ease_to(_tell, 1.0 if state == TELL else 0.0, 18.0, dt)
+	_rush = ease_to(_rush, 1.0 if state == CHARGE else 0.0, 20.0, dt)
+	_rest = ease_to(_rest, 1.0 if state == REST else 0.0, 9.0, dt)
+	_kick = maxf(0.0, _kick - dt * 8.0)
+	if just_fired():
+		_kick = 1.0
+
+	var breath: float = sin(clock * 1.9)
+	_g.hip = Vector2(-0.6, -23.2 + breath * 0.3)
+	_g.lean = 0.06 + breath * 0.01
+	_g.head = 0.02
+	_g.ff = Vector2(5.2, 0.0)
+	_g.fa = 0.0
+	_g.bf = Vector2(-5.4, 0.0)
+	_g.ba = 0.0
+	_g.gun = Vector2(4.6, 10.4 + breath * 0.25)
+	_g.ga = 0.55
+	_g.two = 1.0
+	_walk = ease_to(_walk, clampf(speed / 40.0, 0.0, 1.0) if ground else 0.0, 12.0, dt)
+	if ground:
+		if _rush > 0.5:
+			stride_into(_g, true, fwd * dt, 112.0, _walk)
+		else:
+			stride_into(_g, false, fwd * dt, 50.0, _walk)
+	var beat: float = cos(TAU * 2.0 * (phase - (0.125 if _rush > 0.5 else 0.05)))
+	var sway: float = cos(TAU * phase)
+	_g.hip = _g.hip.lerp(Vector2(0.4, -23.0 + beat * lerpf(0.8, 1.6, _rush)), _walk)
+	_g.lean = lerpf(_g.lean, 0.10 + sway * 0.025, _walk)
+	_g.gun = _g.gun.lerp(Vector2(4.8 + sway * 0.7, 10.0 - beat * 0.5), _walk)
+	_g.ga = lerpf(_g.ga, 0.42, _walk)
+	# 돌진. 앞어깨를 내밀고 고개를 묻는다. 다리는 걸음 그대로 둔다.
+	if _rush > 0.01:
+		_g.hip = _g.hip.lerp(Vector2(-3.0, -18.6 + beat * 1.4), _rush)
+		_g.lean = lerpf(_g.lean, 0.86, _rush)
+		_g.head = lerpf(_g.head, -0.34, _rush)
+		_g.gun = _g.gun.lerp(Vector2(1.5, 8.6), _rush)
+		_g.ga = lerpf(_g.ga, 1.0, _rush)
+
+	st.copy(_g)
+	if _air > 0.01:
+		_a.copy(_g)
+		_a.hip = Vector2(0.0, -24.0)
+		_a.ff = Vector2(5.0, -4.0)
+		_a.fa = 0.3
+		_a.bf = Vector2(-5.0, -5.5)
+		_a.ba = 0.7
+		_a.lean = 0.10
+		st.toward(_a, _air)
+	st.toward(_fire_pose, _fire)
+	st.toward(_tell_pose, _tell)
+	st.toward(_rest_pose, _rest)
+	if _rest > 0.05:
+		st.hip.y += sin(clock * 9.0) * 0.7 * _rest
+		st.lean += sin(clock * 9.0) * 0.03 * _rest
+	if _tell > 0.05:
+		# 땅을 고르는 뒷발과 부르르 떠는 몸
+		st.hip.x += sin(clock * 46.0) * 0.45 * _tell
+		st.bf.x += sin(clock * 15.0) * 1.6 * _tell
+	st.gun.x -= _kick * 2.8
+	st.ga -= _kick * 0.10
+	st.lean -= hurt * 0.36 + _kick * 0.06
+	st.head -= hurt * 0.3
+	st.hip += Vector2(-hurt * 1.8, hurt * 0.8)
+	solve()
+	# 돌진 예고 등. 예고가 시작되면 바로 켜지고 초당 세 번보다 느리게 깜빡인다.
+	_tell_t = _tell_t + dt if state == TELL else 0.0
+	glow.x = maxf(_rush, _tell * (1.0 if fmod(_tell_t * 2.8, 1.0) < 0.62 else 0.2))
+	show_flash(Vector2(11.0, -1.9), _kick, Fx.ENEMY_FLASH, 20.0)

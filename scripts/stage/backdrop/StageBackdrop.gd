@@ -21,7 +21,16 @@ func tick(delta: float) -> void:
 	if _drawn_by != null:
 		_drawn_by.tick(delta)
 
+func _add_dust_motes() -> void:
+	var motes := _DustMotes.new()
+	motes.area = Rect2(-100.0, -150.0, host.STAGE_LENGTH + 200.0, host.GROUND_Y + 130.0)
+	motes.count = clampi(int(host.STAGE_LENGTH / 160.0), 12, 30)
+	host.add_child(motes)
+
 func _build_background() -> void:
+	if host._room_art:
+		_add_dust_motes()
+		return
 	# 세계 크기에 맞춰 배경 확장
 	var bg_height: float = host._world_size.y + 600.0
 	var bg_w: float = host.STAGE_LENGTH + 400.0
@@ -40,10 +49,7 @@ func _build_background() -> void:
 	_add_vgrad(Vector2(-200, host.GROUND_Y - 170.0), Vector2(bg_w, 170.0),
 		Color(air.r, air.g, air.b, 0.0), Color(air.r, air.g, air.b, 0.16), -19)
 	# 부유 먼지 모트 · 실내/실외 공통 공기감(플레이 영역 전체에 옅게).
-	var motes := _DustMotes.new()
-	motes.area = Rect2(-100.0, -150.0, host.STAGE_LENGTH + 200.0, host.GROUND_Y + 130.0)
-	motes.count = clampi(int(host.STAGE_LENGTH / 160.0), 12, 30)
-	host.add_child(motes)
+	_add_dust_motes()
 
 	# 별/티끌 · 외곽 루트(외곽 진입로 / 외벽 옥상 / 외곽 순찰로)에서만. 실내 맵엔 어색.
 	var outdoor_routes: Array = ["route_back_alley", "route_rooftops", "route_perimeter"]
@@ -332,6 +338,9 @@ func _backdrop_interior(pillar_col: Color, accent: Color, w: float) -> void:
 		dx += 860.0
 
 func _build_route_ambience() -> void:
+	if host._room_art:
+		host.rival_marks._apply_act_rival_tint()
+		return
 	# 루트별 시각 분위기 · 콜리전 없는 ColorRect/Polygon overlay만 사용.
 	# 방 체인 세그먼트는 layout의 "ambience" 키가 라우트 매핑보다 우선(방마다 배경이 다르다).
 	if not _draw_family(str(host._map_data.get("ambience", ""))):

@@ -24,6 +24,9 @@ const TRACKING_BLEND: float = 0.03  # 매 프레임 현재 방향과 타깃 방�
 const TRACKING_MAX_ANGLE: float = 0.21  # ~12도. 이전 25도는 보스전 밸런스 붕괴로 축소.
 var tracking_blend: float = TRACKING_BLEND
 var tracking_max_angle: float = TRACKING_MAX_ANGLE
+var _drawn_angle: float = 0.0   # 마지막으로 그린 각도(유도탄이 꺾일 때만 다시 그린다)
+const TAIL_MAX: float = 52.0    # 가장 긴 꼬리(px). 셰이더(K_BOLT)의 숫자와 같다
+var _flown: float = 0.0         # 날아온 거리. 꼬리는 이만큼까지만 자라서 총구 뒤로, 곧 요원의 등 뒤로 나오지 않는다
 
 func _ready() -> void:
 	collision_layer = 0
@@ -40,52 +43,40 @@ func _ready() -> void:
 	col.shape = shape
 	add_child(col)
 
-	# ── 외형: fire_boost 티어 + 관통 여부로 탄/잔상 모양 변화 (스킬 성장 가시화) ──
-	# T0 노랑 → T1 더 크고 밝은 주황 → T2 긴 잔상 → 관통(T3/활강) 길쭉한 트레이서.
-	var col_body: Color = Color(1.0, 0.95, 0.55, 1.0)
-	var col_trail: Color = Color(1.0, 0.92, 0.45, 0.55)
-	var body_w: float = 10.0
-	var body_h: float = 4.0
-	var trail_w: float = 20.0
-	var trail_h: float = 2.0
-	if style_tier >= 1:                       # 사격 강화 · 더 크고 밝은 주황 탄
-		col_body = Color(1.0, 0.72, 0.32, 1.0)
-		col_trail = Color(1.0, 0.62, 0.28, 0.6)
-		body_w = 12.0
-		body_h = 5.0
-	if style_tier >= 2:                       # 속사 · 긴 잔상
-		trail_w = 32.0
-		col_trail.a = 0.7
-	if pierce:                                # 관통(사격강화 T3) · 길쭉한 트레이서
-		body_w = 18.0
-		body_h = 3.0
-		trail_w = max(trail_w, 34.0)
-	if tracking and tracking_blend >= 0.1:    # 유도(활강 T3) · 시안 틴트 + 길쭉(약한 추적과 구분)
-		col_body = Color(0.55, 0.95, 1.0, 1.0)
-		col_trail = Color(0.5, 0.88, 1.0, 0.7)
-		body_w = max(body_w, 16.0)
-		trail_w = max(trail_w, 30.0)
+	material = Fx.material()
 
-	var trail := ColorRect.new()
-	trail.color = col_trail
-	trail.size = Vector2(trail_w, trail_h)
-	if dir > 0:
-		trail.position = Vector2(-trail_w, -trail_h * 0.5)
-	else:
-		trail.position = Vector2(0.0, -trail_h * 0.5)
-	add_child(trail)
-
-	var bullet := ColorRect.new()
-	bullet.color = col_body
-	bullet.size = Vector2(body_w, body_h)
-	bullet.position = Vector2(-body_w * 0.5, -body_h * 0.5)
-	add_child(bullet)
+# ── 외형: fire_boost 티어와 관통 여부로 탄과 꼬리가 달라진다(스킬 성장 가시화) ──
+# T0 노랑 → T1 더 크고 짙은 금빛 → T2 긴 꼬리 → 관통(T3) 가늘고 긴 궤적탄. 강한 유도(활강 T3)는 시안.
+# 밝은 심이 판정(14x6)과 겹친다. 사각형 한 장이라 여러 발이 떠도 한 번에 묶여 그려진다.
+func _draw() -> void:
+	var col: Color = Fx.PLAYER_SHOT
+	var scl: float = 1.0
+	var tail: float = 0.0
+	if style_tier >= 1:
+		col = Color(1.0, 0.80, 0.24)
+		scl = 1.10
+		tail = 0.20
+	if style_tier >= 2:
+		tail = 0.80
+	if pierce:
+		tail = 1.0
+	if tracking and tracking_blend >= 0.1:
+		col = Color(0.42, 0.90, 1.0)
+		tail = maxf(tail, 0.7)
+	draw_set_transform(Vector2.ZERO, Vector2(cos(angle) * float(dir), sin(angle)).angle(), Vector2(scl, scl))
+	var long: float = minf(36.0 + 16.0 * tail, _flown + 4.0)
+	Fx.shape(self, FxRecipes.K_BOLT, Vector2(-20.0, 0.0), Vector2(36.0, 10.0), col, long / TAIL_MAX, 1 if pierce else 0)
+	_drawn_angle = angle
 
 func _process(delta: float) -> void:
-	# 진행 벡터 · 수평 베이스(dir) + 각도(angle) 적용. 시각적 회전은 생략(스프라이트가
-	# 작아 어색하지 않음).
+	# 진행 벡터는 수평 방향(dir)에 각도(angle)를 더한 것이다. 그림은 _draw가 같은 각도로 눕힌다.
 	if tracking:
 		_apply_tracking(delta)
+		if absf(angle - _drawn_angle) > 0.02:
+			queue_redraw()
+	if _flown < TAIL_MAX:
+		_flown += BASE_SPEED * speed_mult * delta
+		queue_redraw()
 	var vx: float = cos(angle) * float(dir)
 	var vy: float = sin(angle)
 	position.x += BASE_SPEED * speed_mult * vx * delta
@@ -150,7 +141,11 @@ func _on_body_entered(body: Node) -> void:
 			# 충돌 시점에 enemy 안쪽으로 이미 들어가 있어 부호가 어긋날 수 있음.
 			# 반환 true = 방패에 막힘 → 관통이어도 탄 소멸("막혔는데 뒤가 죽는" 모순 차단
 			# 2026-08-21 사용자 지적). 반환 없는 take_damage(보스류)는 null이라 무시.
+			var sparks_before: int = Fx.hit_serial
+			Fx.contact = global_position   # 맞은 쪽이 그리는 불꽃이 탄이 닿은 높이에서 튀게
 			var blocked: Variant = body.take_damage(damage, dir)
+			Fx.contact = Vector2.INF
+			_show_enemy_hit(body, blocked == true, Fx.hit_serial != sparks_before)
 			if blocked == true:
 				queue_free()
 				return
@@ -166,16 +161,46 @@ func _on_body_entered(body: Node) -> void:
 		# 승격 시도 → 오연사+유도와 겹치면 지형 무시 전천후 사격 = 밸런스 붕괴(사용자 재지적,
 		# 같은 날) · 최종 철회. 관통은 적 관통만 담당한다.
 		SfxPlayer.play_at("bullet_impact_wall", global_position)
+		_show_wall_hit(Fx.Mat.METAL)
 		queue_free()
 	elif body is StaticBody2D:
 		# 부서지는 엄폐물(차량)은 내 탄에도 갉힌다(2026-08-21 사용자 "왜 적 탄에만 부서지냐" ·
 		# 규칙 일관성: 탄이면 갉는다). 내 엄폐를 아끼는 것도, 일부러 사선을 여는 것도 판단이 된다.
 		if body.has_method("hit_by_bullet"):
 			body.call("hit_by_bullet")   # 자체 SFX·균열 처리
+			_show_wall_hit(Fx.Mat.METAL)
 			queue_free()
 			return
 		# 벽/바닥 충돌 · 사라짐. 경계벽·바닥은 "수직 벽"이 아니라 impact SFX 생략.
 		var skip_sfx: bool = body.is_in_group("boundary_wall") or body.is_in_group("ground")
 		if not skip_sfx:
 			SfxPlayer.play_at("bullet_impact_wall", global_position)
+		if not body.is_in_group("boundary_wall"):
+			_show_wall_hit(Fx.Mat.WALL)
 		queue_free()
+
+func _heading() -> Vector2:
+	return Vector2(cos(angle) * float(dir), sin(angle))
+
+# 벽이나 발판에 박힌 자리. 한 프레임에 15px씩 날아가 이미 벽 속에 들어와 있으므로, 온 길을 되짚어 겉면을 찾는다.
+func _show_wall_hit(mat: int) -> void:
+	var fwd: Vector2 = _heading()
+	var at: Vector2 = global_position
+	var out: Vector2 = -fwd
+	var q := PhysicsRayQueryParameters2D.create(at - fwd * 26.0, at + fwd * 12.0, 1)
+	var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty() and (hit["normal"] as Vector2) != Vector2.ZERO:
+		at = hit["position"]
+		out = fwd.bounce(hit["normal"]).lerp(hit["normal"], 0.5)
+	Fx.impact(get_parent(), at, out, mat)
+
+# 맞은 쪽(Enemy)은 스스로 불꽃을 그린다. 방패에 막혔거나, 불꽃을 그리지 않는 보스류를 맞혔을 때만 여기서 채운다.
+func _show_enemy_hit(body: Node, blocked: bool, already: bool) -> void:
+	if already or body.has_meta("retracted") or not (body is Node2D):
+		return
+	if blocked:
+		var col: Color = Fx.ELITE_ACCENT if body.get("elite") == true else Fx.SHIELD_STEEL
+		var face: float = (body as Node2D).global_position.x - float(dir) * 25.0
+		Fx.impact(get_parent(), Vector2(face, global_position.y), -_heading(), Fx.Mat.SHIELD, col)
+	else:
+		Fx.impact(get_parent(), global_position - _heading() * 6.0, -_heading(), Fx.Mat.METAL)

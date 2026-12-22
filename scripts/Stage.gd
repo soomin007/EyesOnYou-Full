@@ -190,7 +190,14 @@ func _load_world_meta() -> void:
 	# ground_y는 맵별로 명시 가능 (subway는 천장 낮아 ground_y=420 등)
 	GROUND_Y = float(data.get("ground_y", _world_size.y - 120.0))
 
+@warning_ignore("unused_private_class_variable")   # 모듈이 host._room_art 로 쓴다
+var _room_art: bool = false   # 새 배경(scripts/gfx)이 이 방을 그렸다. 참이면 예전 배경과 지형 그림을 건너뛴다
+
+func _build_room_art() -> void:
+	_room_art = RoomArt.build(self, MapData.get_layout(GameState.current_route_id), _world_size, GROUND_Y, _camera_mode)
+
 func _build_world() -> void:
+	_build_room_art()
 	backdrop._build_background()
 	terrain._build_ground()
 	terrain._build_platforms()
@@ -428,12 +435,14 @@ func _show_pause() -> void:
 	SfxPlayer.play("ui_pause_open")
 	pause_overlay = PauseHelper.build(self, _on_pause_resume, _on_pause_settings, _on_pause_to_title)
 	add_child(pause_overlay)
+	hud.show_all(false)
 
 func _hide_pause() -> void:
 	if pause_overlay != null:
 		SfxPlayer.play("ui_cancel")
 		pause_overlay.queue_free()
 		pause_overlay = null
+		hud.show_all(true)
 	get_tree().paused = false
 
 func _on_pause_resume() -> void:
@@ -504,8 +513,8 @@ func _purge_subtitles() -> void:
 func _play_story_dialogue(lines: Array, on_done: Callable = Callable(), showcase: Control = null) -> void:
 	subtitles._play_story_dialogue(lines, on_done, showcase)
 
-func _show_boss_alert(message: String, color: Color, duration: float) -> void:
-	subtitles._show_boss_alert(message, color, duration)
+func _show_boss_alert(message: String, color: Color, duration: float, who: String = "VEIL") -> void:
+	subtitles._show_boss_alert(message, color, duration, who)
 
 func _refresh_hud() -> void:
 	hud._refresh_hud()

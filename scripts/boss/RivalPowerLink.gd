@@ -19,6 +19,7 @@ func power_off() -> void:
 
 func _ready() -> void:
 	z_index = 1
+	material = Fx.material()
 
 func _process(delta: float) -> void:
 	_t += delta
@@ -39,10 +40,11 @@ func _draw() -> void:
 	var local_pts := PackedVector2Array()
 	for p in pts:
 		local_pts.append(to_local(p))
+	draw_polyline(local_pts, Color(col.r, col.g, col.b, a * 0.30), 7.0, true)
 	draw_polyline(local_pts, col, 2.0, true)
 	# 모서리 정션 점 · 직선 런들이 "설치된 배선"으로 읽히게(케이블이 아니라 덕트 문법).
 	for i in range(1, local_pts.size() - 1):
-		draw_circle(local_pts[i], 3.0, Color(col.r, col.g, col.b, a * 0.9))
+		Fx.shape(self, FxRecipes.K_DISC, local_pts[i], Vector2(3.5, 3.5), Color(col.r, col.g, col.b, a))
 	if not _off:
 		# 전류 펄스 · 노드에서 포탑 쪽으로 경유점을 따라 흐른다(전원 방향, ~240px/s).
 		var total: float = 0.0
@@ -55,6 +57,8 @@ func _draw() -> void:
 			var seg_len: float = pts[i].distance_to(pts[i + 1])
 			if dist <= seg_len:
 				var pp: Vector2 = pts[i].lerp(pts[i + 1], dist / maxf(seg_len, 0.001))
-				draw_circle(to_local(pp), 3.5, Color(0.9, 0.7, 1.0, minf(1.0, a + 0.35)))
+				var at: Vector2 = to_local(pp)
+				Fx.shape(self, FxRecipes.K_GLOW, at, Vector2(22.0, 22.0), Color(0.72, 0.42, 1.0, 0.85))
+				Fx.shape(self, FxRecipes.K_CORE, at, Vector2(4.0, 4.0), Color(0.90, 0.70, 1.0, 1.0))
 				break
 			dist -= seg_len

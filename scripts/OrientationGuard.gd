@@ -212,7 +212,32 @@ func _render(card: Control) -> void:
 	card.draw_rect(Rect2(Vector2.ZERO, vs), Color(0.03, 0.04, 0.05, 0.98))
 	if _font == null:
 		return
+	# 세로로 든 전화기와 가로로 눕힌 전화기. 글을 못 읽어도 뜻이 통한다.
+	var c := Vector2(vs.x * 0.5, vs.y * 0.5 - 130.0)
+	var ink := Color(0.902, 0.922, 0.949)
+	var dim := Color(0.604, 0.651, 0.710, 0.55)
+	_phone(card, c + Vector2(-86.0, 0.0), Vector2(56.0, 104.0), dim)
+	_phone(card, c + Vector2(72.0, 24.0), Vector2(104.0, 56.0), ink)
+	card.draw_arc(c + Vector2(-46.0, 24.0), 62.0, -PI * 0.46, -PI * 0.10, 24, ink, 3.0, true)
+	var tip: Vector2 = c + Vector2(-46.0, 24.0) + Vector2.from_angle(-PI * 0.10) * 62.0
+	card.draw_colored_polygon(PackedVector2Array([tip + Vector2(6.0, 13.0), tip + Vector2(-10.0, -1.0), tip + Vector2(9.0, -5.0)]), ink)
 	var msg: String = "기기를 가로로 돌려주세요"
-	card.draw_string(_font, Vector2(0.0, vs.y * 0.5), msg, HORIZONTAL_ALIGNMENT_CENTER, vs.x, 40, Color(0.86, 0.92, 1.0, 0.96))
+	var y: float = vs.y * 0.5 + 24.0
+	card.draw_string(_font, Vector2(0.0, y), msg, HORIZONTAL_ALIGNMENT_CENTER, vs.x, _fit_size(msg, 40, vs.x - 48.0), ink)
 	var sub: String = "화면 회전 잠금이 켜져 있으면 꺼주세요"
-	card.draw_string(_font, Vector2(0.0, vs.y * 0.5 + 46.0), sub, HORIZONTAL_ALIGNMENT_CENTER, vs.x, 22, Color(0.62, 0.72, 0.82, 0.9))
+	card.draw_string(_font, Vector2(0.0, y + 46.0), sub, HORIZONTAL_ALIGNMENT_CENTER, vs.x, _fit_size(sub, 24, vs.x - 48.0), Color(0.604, 0.651, 0.710))
+
+func _phone(card: Control, c: Vector2, s: Vector2, col: Color) -> void:
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.075, 0.098, 0.133)
+	box.border_color = col
+	box.set_border_width_all(3)
+	box.set_corner_radius_all(10)
+	card.draw_style_box(box, Rect2(c - s * 0.5, s))
+	var tall: bool = s.y > s.x
+	card.draw_circle(c + (Vector2(0.0, s.y * 0.5 - 10.0) if tall else Vector2(s.x * 0.5 - 10.0, 0.0)), 2.6, col, true, -1.0, true)
+
+# 세로로 든 화면은 폭이 좁다. 글이 넘치면 크기를 줄인다.
+func _fit_size(body: String, want: int, room: float) -> int:
+	var w: float = _font.get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, want).x
+	return want if w <= room else int(float(want) * room / w)

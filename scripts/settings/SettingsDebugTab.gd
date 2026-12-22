@@ -10,26 +10,25 @@ var data_tab: SettingsDataTab   # 초기화 뒤 현황 글자를 함께 갱신�
 func _init(p_host: Control, p_data_tab: SettingsDataTab) -> void:
 	host = p_host
 	data_tab = p_data_tab
-	name = "디버그"
+	name = "Debug"
 	# 스크롤은 Settings._scroll_wrap(모든 탭 공통)이 담당한다. 여기서 ScrollContainer를 또 만들면 이중 래핑:
 	# 안쪽 스크롤이 최소 높이를 0으로 보고해 탭 내용 전체가 접혀 사라진다(2026-08-14, known_issues).
-	var v := SettingsWidgets.tab_body(self, 14)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var v := SettingsWidgets.tab_body(self, UiKit.S3)
 
 	v.add_child(SettingsWidgets.header("연습장"))
 
 	v.add_child(SettingsWidgets.note("스테이지/루트/난이도를 자유롭게 바꿔가며 테스트할 수 있어요. HUD에 토글 패널이 떠 있어 그 자리에서 설정을 바꾸면 맵이 즉시 다시 생성됩니다. 일반 진행 데이터에는 영향 없음."))
 
-	var enter_btn := SettingsWidgets.button("연습장으로 진입", Vector2(220, 40), 14)
+	var enter_btn := SettingsWidgets.button("연습장으로 진입")
 	enter_btn.pressed.connect(_on_playground_pressed)
 	v.add_child(enter_btn)
 
 	# 엔딩 미리보기 · 9종 직접 진입(처리 4 × 신뢰 2 + 진실 1). 처리/신뢰/진실 플래그를 임시 세팅해
 	# EndingResolver 분기를 강제한다. (대사는 플레이스홀더 · 사용자 검토.)
-	v.add_child(SettingsWidgets.spacer(12))
+	v.add_child(SettingsWidgets.spacer(UiKit.S3))
 	v.add_child(SettingsWidgets.header("엔딩 미리보기 (9종)"))
-	v.add_child(SettingsWidgets.note("각 엔딩을 즉시 진입해 텍스트·BGM·연출을 확인. 진행 데이터는 갱신되지 않아요."))
-	var ending_row := SettingsWidgets.grid(3, 10, 8)
+	v.add_child(SettingsWidgets.note("각 엔딩을 즉시 진입해 텍스트, BGM, 연출을 확인. 진행 데이터는 갱신되지 않아요."))
+	var ending_row := SettingsWidgets.wrap()
 	v.add_child(ending_row)
 	var ending_btns: Array = []
 	var ending_ids: Array = [
@@ -38,55 +37,53 @@ func _init(p_host: Control, p_data_tab: SettingsDataTab) -> void:
 		"leave_hi", "leave_lo", EndingResolver.ENDING_TRUTH,
 	]
 	for eid in ending_ids:
-		var btn := SettingsWidgets.button("%s (%s)" % [EndingResolver.get_ending_title(eid), eid], Vector2(190, 34), 11)
+		var btn := SettingsWidgets.small("%s (%s)" % [EndingResolver.get_ending_title(eid), eid])
 		btn.pressed.connect(_on_ending_preview_pressed.bind(eid))
 		ending_row.add_child(btn)
 		ending_btns.append(btn)
-	# 세로 포커스 연결 · 연습장 버튼 ↕ 엔딩 행. (HBox 내부 좌우는 Godot 자동.) 명시 안 하면
-	# 키보드로 엔딩 버튼에 도달 못 하던 문제(사용자 보고). 좌우는 기본 geometry로 충분.
+	# 연습장 버튼에서 아래로 내려가면 늘 첫 엔딩에 선다(줄이 접혀도 같다).
 	if ending_btns.size() > 0:
-		var first_ending: Button = ending_btns[0] as Button
-		enter_btn.focus_neighbor_bottom = enter_btn.get_path_to(first_ending)
-		for b in ending_btns:
-			var eb: Button = b as Button
-			eb.focus_neighbor_top = eb.get_path_to(enter_btn)
+		enter_btn.focus_neighbor_bottom = enter_btn.get_path_to(ending_btns[0] as Button)
 
 	# ── 메타데이터 관리(사용자 2026-08-13) · 새 환경 테스트용 초기화 + 현황 표시. ──
-	v.add_child(SettingsWidgets.spacer(12))
+	v.add_child(SettingsWidgets.spacer(UiKit.S3))
 	v.add_child(SettingsWidgets.header("메타데이터 관리"))
-	_meta_status_label = SettingsWidgets.note(_meta_status_text())
-	v.add_child(_meta_status_label)
-	var meta_grid := SettingsWidgets.grid(2, 10, 8)
+	var fact_box: VBoxContainer = SettingsWidgets.column(UiKit.S1)
+	v.add_child(fact_box)
+	for word in ["완주", "엔딩", "도감", "재진입 기록", "이어하기", "라이벌 처치"]:
+		_facts.append(SettingsWidgets.fact(fact_box, word))
+	_write_facts()
+	var meta_grid := SettingsWidgets.wrap()
 	v.add_child(meta_grid)
 	var meta_btn_defs: Array = [
 		{"label": "전체 초기화 (새 환경)", "cb": _on_meta_wipe_all},
-		{"label": "완주·엔딩 기록 초기화", "cb": _on_meta_reset_endings},
-		{"label": "도감·발견 초기화", "cb": _on_meta_reset_bestiary},
-		{"label": "이어하기·재진입 기록 삭제", "cb": _on_meta_reset_saves},
+		{"label": "완주, 엔딩 기록 초기화", "cb": _on_meta_reset_endings},
+		{"label": "도감, 발견 초기화", "cb": _on_meta_reset_bestiary},
+		{"label": "이어하기, 재진입 기록 삭제", "cb": _on_meta_reset_saves},
 	]
 	for entry in meta_btn_defs:
 		var d: Dictionary = entry
-		var mb := SettingsWidgets.button(str(d.get("label", "")), Vector2(290, 36), 13)
+		var mb := SettingsWidgets.small(str(d.get("label", "")))
 		mb.pressed.connect(d.get("cb"))
 		meta_grid.add_child(mb)
-	v.add_child(SettingsWidgets.warn("즉시 적용·되돌릴 수 없어요. 전체 초기화 후에는 게임 재시작(웹은 새로고침)을 권장해요. 키 바인드·볼륨은 유지됩니다."))
+	v.add_child(SettingsWidgets.warn("즉시 적용, 되돌릴 수 없어요. 전체 초기화 후에는 게임 재시작(웹은 새로고침)을 권장해요. 키 바인드, 볼륨은 유지됩니다."))
 
 	# ── 검증 직행(2026-09-04 · 검증 부담 상한 정책) · 갤러리 카드마다 2분 안에 그 장면에 닿는 점프. ──
 	# 연습장 모드(playground_active)로 들어가 죽어도 그 자리에서 다시 시작하고 진행 데이터를 건드리지 않는다.
 	# 빌드는 s13 시점 표준(lv18 · 2단 점프·대시·사격 강화 2·다발·활강). 맵별 세부는 연습장 HUD 패널에서.
-	v.add_child(SettingsWidgets.spacer(12))
+	v.add_child(SettingsWidgets.spacer(UiKit.S3))
 	v.add_child(SettingsWidgets.header("검증 직행"))
 	v.add_child(SettingsWidgets.note("검증 갤러리 카드의 장면으로 바로 들어가요. 연습장 모드라 진행 데이터에 영향 없고, 쓰러지면 그 자리에서 다시 시작합니다."))
 	var jump_defs: Array = [
-		{"label": "14-1 최종 보스전 · 처음부터 (P1 지휘 → P2 빙의 → P3 눈)", "rid": "route_core_recovery", "stage": 13, "rival": 0, "boss": 0},
-		{"label": "14-1 최종 보스전 · P3 눈부터 (1장 겨눔 → 2장 추격 → 3장 대면)", "rid": "route_core_recovery", "stage": 13, "rival": 2, "boss": 0},
-		{"label": "14-2 터널 · 코어 목격 → 리드아웃 → 고백 → 처리 선택", "tunnel": true},
-		{"label": "SENTINEL 보스전 · 처음부터", "rid": "route_lab", "stage": 8, "rival": 0, "boss": 0},
-		{"label": "SENTINEL 보스전 · 3페이즈부터 (사망 재개 상태 확인)", "rid": "route_lab", "stage": 8, "rival": 0, "boss": 3},
+		{"label": "14-1 최종 보스전, 처음부터 (P1 지휘, P2 빙의, P3 눈)", "rid": "route_core_recovery", "stage": 13, "rival": 0, "boss": 0},
+		{"label": "14-1 최종 보스전, P3 눈부터 (1장 겨눔, 2장 추격, 3장 대면)", "rid": "route_core_recovery", "stage": 13, "rival": 2, "boss": 0},
+		{"label": "14-2 터널 (코어 목격, 리드아웃, 고백, 처리 선택)", "tunnel": true},
+		{"label": "SENTINEL 보스전, 처음부터", "rid": "route_lab", "stage": 8, "rival": 0, "boss": 0},
+		{"label": "SENTINEL 보스전, 3페이즈부터 (사망 재개 상태 확인)", "rid": "route_lab", "stage": 8, "rival": 0, "boss": 3},
 	]
 	for jump_entry in jump_defs:
 		var jd: Dictionary = jump_entry
-		var jb := SettingsWidgets.button(str(jd.get("label", "")), Vector2(0, 36), 13)
+		var jb := SettingsWidgets.small(str(jd.get("label", "")))
 		if bool(jd.get("tunnel", false)):
 			jb.pressed.connect(_debug_jump_tunnel)
 		else:
@@ -97,17 +94,17 @@ func _init(p_host: Control, p_data_tab: SettingsDataTab) -> void:
 	# ── 문서 열람(개발용 · 2026-08-30 갤러리 14차 전체 메모 "서식을 직접 체험할 수 있게 디버그 탭에") ──
 	# 인게임 문서 3양식을 설정 위에서 바로 연다(문구 단일 소스 = VeilDialogue). 버튼에 실제 등장 위치를 적어
 	# 실플레이 확인 경로도 안내. 타이틀 메뉴 버튼으로 냈던 것은 같은 날 회수(사용자 지정 자리 = 디버그 탭).
-	v.add_child(SettingsWidgets.spacer(12))
+	v.add_child(SettingsWidgets.spacer(UiKit.S3))
 	v.add_child(SettingsWidgets.header("문서 열람"))
-	v.add_child(SettingsWidgets.note("인게임 문서 3양식을 바로 열어 서식·등장 연출을 확인해요. 괄호 뒤는 실제 등장 위치."))
+	v.add_child(SettingsWidgets.note("인게임 문서 3양식을 바로 열어 서식, 등장 연출을 확인해요. 괄호 뒤는 실제 등장 위치."))
 	var doc_defs: Array = [
-		{"label": "아카이브 문서 (종이) · 격리 병동 잠긴 문 너머", "style": "paper"},
-		{"label": "서버 로그 (콘솔) · 서버 복도 두 번째 방 선반 위 레버", "style": "terminal"},
-		{"label": "회수 드라이브 (뷰어) · 스토리 모드 핵심부 보스 뒤 (본편 14-2는 터널 리드아웃)", "style": "drive"},
+		{"label": "아카이브 문서 (종이), 격리 병동 잠긴 문 너머", "style": "paper"},
+		{"label": "서버 로그 (콘솔), 서버 복도 두 번째 방 선반 위 레버", "style": "terminal"},
+		{"label": "회수 드라이브 (뷰어), 스토리 모드 핵심부 보스 뒤 (본편 14-2는 터널 리드아웃)", "style": "drive"},
 	]
 	for doc_entry in doc_defs:
 		var dd: Dictionary = doc_entry
-		var db := SettingsWidgets.button(str(dd.get("label", "")), Vector2(0, 36), 13)
+		var db := SettingsWidgets.small(str(dd.get("label", "")))
 		db.set_meta("doc_style", str(dd.get("style", "")))
 		db.pressed.connect(_open_debug_doc.bind(str(dd.get("style", ""))))
 		v.add_child(db)
@@ -137,17 +134,16 @@ func _open_debug_doc(style: String) -> void:
 			doc.show_doc(VeilDialogue.get_arcturus_archive_lines())
 
 # ── 메타데이터 관리 · 현황/핸들러. 디버그 용도라 확인 대화 없음(라벨에 명시, 사용자가 알고 누름). ──
-var _meta_status_label: Label = null
+var _facts: Array = []
 
-func _meta_status_text() -> String:
-	return "완주 %d회 · 엔딩 %d/9 · 도감 %d종 · 재진입 기록 %s · 이어하기 %s · 라이벌 처치 %d회" % [
-		GameState.playthrough_count, GameState.endings_seen.size(), GameState.seen_enemies.size(),
-		"있음" if GameState.has_any_confirmed_snapshot() else "없음",
-		"있음" if GameState.has_run() else "없음", GameState.rival_kills]
+func _write_facts() -> void:
+	var now: Array = ["%d회" % GameState.playthrough_count, "%d/9" % GameState.endings_seen.size(), "%d종" % GameState.seen_enemies.size(),
+		"있음" if GameState.has_any_confirmed_snapshot() else "없음", "있음" if GameState.has_run() else "없음", "%d회" % GameState.rival_kills]
+	for k in _facts.size():
+		(_facts[k] as Label).text = str(now[k])
 
 func _refresh_meta_status() -> void:
-	if _meta_status_label != null and is_instance_valid(_meta_status_label):
-		_meta_status_label.text = _meta_status_text()
+	_write_facts()
 	# 데이터 탭 현황도 같이 갱신(디버그 탭 초기화 버튼을 눌러도 두 현황이 어긋나지 않게).
 	data_tab.refresh_status()
 

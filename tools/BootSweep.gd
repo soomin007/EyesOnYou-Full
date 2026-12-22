@@ -4,11 +4,17 @@ extends Node
 # 붕괴(스폰 크래시·플레이어 미생성·빌더 에러)를 잡는다. 자주 안 가는 맵의 회귀 감시자.
 # 실행: godot --headless --path . tools/boot_sweep.tscn
 # 실패 시 [BOOT] FAIL 줄 + 종료 코드 1. 스크립트 에러 자체는 콘솔의 SCRIPT ERROR로 드러난다.
+# 맵을 띄우기 전에 scripts/ 의 모든 파일을 한 번씩 읽는다. --import 는 다른 화면에서만 쓰는 파일의 오류를 놓친다.
+# BOOT_SCRIPTS=1 이면 파일만 읽고 끝낸다(2초).
 
 func _ready() -> void:
 	GameState.persist_blocked = true   # 하니스 의무 플래그
 	await get_tree().process_frame
-	var fails: int = 0
+	var fails: int = _read_scripts("res://scripts")
+	if OS.get_environment("BOOT_SCRIPTS") == "1":
+		print("[BOOT] scripts fails=", fails)
+		get_tree().quit(1 if fails > 0 else 0)
+		return
 	var booted: int = 0
 	for r in RouteData.ALL_ROUTES:
 		var route: Dictionary = r
@@ -46,3 +52,16 @@ func _ready() -> void:
 			await get_tree().process_frame
 	print("[BOOT] done maps=", booted, " fails=", fails)
 	get_tree().quit(1 if fails > 0 else 0)
+
+func _read_scripts(dir: String) -> int:
+	var bad: int = 0
+	for d in DirAccess.get_directories_at(dir):
+		bad += _read_scripts(dir + "/" + d)
+	for f in DirAccess.get_files_at(dir):
+		if not f.ends_with(".gd"):
+			continue
+		var s: GDScript = load(dir + "/" + f) as GDScript
+		if s == null or not s.can_instantiate():
+			bad += 1
+			print("[BOOT] FAIL script ", dir, "/", f)
+	return bad

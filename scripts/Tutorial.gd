@@ -47,16 +47,20 @@ enum Step { MOVE, JUMP, ATTACK, LEVELUP, SKILL, DASH, DONE }
 var step: int = Step.MOVE
 var player: CharacterBody2D
 var camera: Camera2D
-var hud_label: Label
-var hint_label: Label
+var hud: CanvasLayer
+var hud_label: Label          # 지금 익히는 동작
+var hud_count: Label          # 여섯 단계 가운데 몇 번째인지
+var hud_steps: UiMark         # 같은 것을 눈금으로
+var hud_strip: VBoxContainer  # 위 가운데의 알림
+var hint: UiHint              # 아래의 조작 안내. 터치 기기에는 없다
 
-var sign_move: Control
-var sign_jump: Control
-var sign_drop: Control  # JUMP 단계 정상에서 S 키로 내려가는 안내
-var sign_attack: Control
-var sign_levelup: Label  # 레벨업 후 스킬 이름이 표시되는 텍스트라 텍스트 라벨 유지
-var sign_skill: Control
-var sign_dash: Control
+var sign_move: KeySign
+var sign_jump: KeySign
+var sign_drop: KeySign     # JUMP 단계 정상에서 내려가는 안내
+var sign_attack: KeySign
+var sign_levelup: KeySign  # 레벨업에서 받은 스킬의 이름을 적는다
+var sign_skill: KeySign
+var sign_dash: KeySign
 
 var jump_pickup: Area2D
 var attack_dummy: TutorialDummy
@@ -70,7 +74,7 @@ var skill_picked_id: String = ""
 
 var spike_zone: Area2D
 var barrier: StaticBody2D
-var barrier_visual: ColorRect
+var barrier_visual: Node2D
 var goal: Area2D
 var goal_reached: bool = false
 
@@ -78,9 +82,9 @@ var pause_overlay: CanvasLayer
 var settings_overlay: Control
 
 # VEIL 존재감 · 조작만 가르치던 튜토리얼에 게임의 분위기·인물(VEIL)·배경(SILO-7)을 도입.
-# 우상단에 살아있는 VEIL 눈(BriefingVisual) + 단계마다 VEIL이 직접 말로 안내(자막).
-var veil_layer: CanvasLayer
-var veil_sub_box: VBoxContainer
+# 우상단에 살아있는 VEIL 눈(VeilEye) + 단계마다 VEIL이 직접 말로 안내(TalkBox).
+var talk_layer: CanvasLayer
+var talk: TalkBox = null
 
 func _ready() -> void:
 	add_to_group("stage")
@@ -96,10 +100,6 @@ func _ready() -> void:
 	_build_background()
 	_build_ground()
 	_build_jump_section()
-	_build_attack_section()
-	_build_levelup_section()
-	_build_skill_section()
-	_build_dash_section()
 	_build_walls()
 	_build_player()
 	_build_camera()
@@ -121,42 +121,13 @@ func _ready() -> void:
 
 # ─── 배경 / 지면 ───────────────────────────────────────────────
 
+# 배경, 바닥, 발판, 끝벽을 한 번에 그린다(Training.gd). 판정은 아래 함수들이 따로 만든다.
 func _build_background() -> void:
-	var bg := ColorRect.new()
-	bg.color = Color(0.06, 0.07, 0.10)
-	bg.position = Vector2(-200, -300)
-	bg.size = Vector2(STAGE_LENGTH + 400.0, 1200.0)
-	bg.z_index = -20
-	add_child(bg)
-
-	var top_grad := ColorRect.new()
-	top_grad.color = Color(0, 0, 0, 0.55)
-	top_grad.position = Vector2(-200, -300)
-	top_grad.size = Vector2(STAGE_LENGTH + 400.0, 320.0)
-	top_grad.z_index = -19
-	add_child(top_grad)
-
-	# 멀리 있는 실루엣 기둥
-	var pillars: Array = [120, 380, 720, 1180, 1620, 2050, 2480, 2920, 3350]
-	for px in pillars:
-		var w: float = 60.0
-		var h: float = 240.0 + float(int(px) % 7) * 18.0
-		var pillar := ColorRect.new()
-		pillar.color = Color(0.02, 0.025, 0.035, 0.85)
-		pillar.position = Vector2(float(px) - w * 0.5, GROUND_Y - h)
-		pillar.size = Vector2(w, h + 20.0)
-		pillar.z_index = -15
-		add_child(pillar)
-
-	# 천장 빛기둥 (구간 입구마다)
-	var beams: Array = [180, 950, 1850, 2450, 3050, 3500]
-	for bx in beams:
-		var beam := ColorRect.new()
-		beam.color = Color(0.95, 0.88, 0.55, 0.06)
-		beam.position = Vector2(float(bx) - 35.0, -200.0)
-		beam.size = Vector2(70.0, 720.0)
-		beam.z_index = -8
-		add_child(beam)
+	Training.build(self, Vector2(STAGE_LENGTH, 720.0), GROUND_Y, [
+		{"pos": JUMP_PLATFORM_1, "w": 180.0},
+		{"pos": JUMP_PLATFORM_2, "w": 160.0},
+		{"pos": JUMP_PLATFORM_3, "w": 160.0},
+	])
 
 func _build_ground() -> void:
 	var ground := StaticBody2D.new()
@@ -168,18 +139,6 @@ func _build_ground() -> void:
 	col.shape = shape
 	col.position = Vector2(STAGE_LENGTH * 0.5, GROUND_Y + 100.0)
 	ground.add_child(col)
-
-	var floor_visual := ColorRect.new()
-	floor_visual.color = Color(0.04, 0.045, 0.06)
-	floor_visual.position = Vector2(-200, GROUND_Y)
-	floor_visual.size = Vector2(STAGE_LENGTH + 400.0, 300.0)
-	add_child(floor_visual)
-
-	var line := ColorRect.new()
-	line.color = Color(0.55, 0.62, 0.78, 0.35)
-	line.position = Vector2(-200, GROUND_Y - 1.0)
-	line.size = Vector2(STAGE_LENGTH + 400.0, 1.0)
-	add_child(line)
 
 func _build_walls() -> void:
 	_make_wall(-50.0)
@@ -203,55 +162,6 @@ func _build_jump_section() -> void:
 	_make_platform(JUMP_PLATFORM_2.x, JUMP_PLATFORM_2.y, 160.0)
 	_make_platform(JUMP_PLATFORM_3.x, JUMP_PLATFORM_3.y, 160.0)
 
-func _build_attack_section() -> void:
-	# 살짝 낮춰진 아레나 느낌의 가는 라이트 라인
-	var arena := ColorRect.new()
-	arena.color = Color(0.85, 0.30, 0.30, 0.10)
-	arena.position = Vector2(1700.0, GROUND_Y - 80.0)
-	arena.size = Vector2(360.0, 80.0)
-	arena.z_index = -5
-	add_child(arena)
-
-func _build_levelup_section() -> void:
-	# 푸른 톤의 레벨업 아레나 · 더미 2마리만 들어가도록 폭 줄임 (스킬 구간과 분리)
-	var arena := ColorRect.new()
-	arena.color = Color(0.30, 0.55, 0.85, 0.10)
-	arena.position = Vector2(2200.0, GROUND_Y - 80.0)
-	arena.reset_physics_interpolation()
-	arena.size = Vector2(440.0, 80.0)
-	arena.z_index = -5
-	add_child(arena)
-	# 양쪽 가드레일 (장식)
-	for gx in [2210.0, 2640.0]:
-		var rail := ColorRect.new()
-		rail.color = Color(0.55, 0.62, 0.78, 0.6)
-		rail.position = Vector2(float(gx), GROUND_Y - 60.0)
-		rail.size = Vector2(2.0, 60.0)
-		add_child(rail)
-
-func _build_skill_section() -> void:
-	# 노란-주황 톤 스킬 시험 아레나. 레벨업 직후 등장.
-	var arena := ColorRect.new()
-	arena.color = Color(0.95, 0.65, 0.30, 0.10)
-	arena.position = Vector2(2700.0, GROUND_Y - 80.0)
-	arena.size = Vector2(360.0, 80.0)
-	arena.z_index = -5
-	add_child(arena)
-	for gx in [2710.0, 3060.0]:
-		var rail := ColorRect.new()
-		rail.color = Color(0.95, 0.75, 0.45, 0.6)
-		rail.position = Vector2(float(gx), GROUND_Y - 60.0)
-		rail.size = Vector2(2.0, 60.0)
-		add_child(rail)
-
-func _build_dash_section() -> void:
-	var arena := ColorRect.new()
-	arena.color = Color(0.85, 0.20, 0.25, 0.08)
-	arena.position = Vector2(SPIKE_X_START - 50.0, GROUND_Y - 80.0)
-	arena.size = Vector2(SPIKE_X_END - SPIKE_X_START + 100.0, 80.0)
-	arena.z_index = -5
-	add_child(arena)
-
 func _make_platform(x: float, y: float, w: float) -> void:
 	var body := StaticBody2D.new()
 	body.collision_layer = 1
@@ -265,419 +175,129 @@ func _make_platform(x: float, y: float, w: float) -> void:
 	col.position = Vector2(x, y)
 	body.add_child(col)
 
-	var visual := ColorRect.new()
-	visual.color = Color(0.16, 0.18, 0.22)
-	visual.position = Vector2(x - w * 0.5, y - 12.0)
-	visual.size = Vector2(w, 24.0)
-	add_child(visual)
-	var top := ColorRect.new()
-	top.color = Color(0.55, 0.62, 0.78, 0.55)
-	top.position = Vector2(x - w * 0.5, y - 12.0)
-	top.size = Vector2(w, 1.0)
-	add_child(top)
-
 # ─── 표지판 / HUD ──────────────────────────────────────────────
 
 func _build_signs() -> void:
-	# show-don't-tell · 키캡(둥근 박스 + 큰 글자) + 한 단어. 부연 설명은 환경/연출에 맡김.
+	# show-don't-tell · 글쇠 그림 + 한 단어. 부연 설명은 환경/연출에 맡김.
 	# 이중 점프는 PLATFORM_3가 1단 한계 위에 있어 자연 학습되므로 별도 안내 안 함.
-	sign_move = _make_keycap_sign(["A", "D"], ["←", "→"], "이동", Vector2(280.0, GROUND_Y - 200.0))
+	sign_move = _sign(["A", "D"], ["←", "→"], ["move_left", "move_right"], "이동", Vector2(280.0, GROUND_Y - 200.0))
 	# 점프는 W 와 SPACE 둘 다 가능 (패드는 A 한 버튼).
-	sign_jump = _make_keycap_sign(["W", "SPACE"], ["A"], "점프", Vector2(950.0, GROUND_Y - 280.0))
-	# 플랫폼 아래쪽에 표시 · JUMP_PICKUP(초록 마름모, y=270)이 위에 있어서
-	# 위쪽에 두면 겹침. 발판(y=310) 아래 y=400에 배치 → 위에서 내려보면 명확.
-	sign_drop = _make_keycap_sign(["S"], ["↓"], "내려가기", Vector2(JUMP_PLATFORM_3.x, JUMP_PLATFORM_3.y + 90.0))
-	# 사격 표지는 키보드 모드에서 "마우스 좌클릭 + J" 두 입력이 동등함을 보여줘야 함 · 마우스 픽토그램 포함.
-	sign_attack = _make_attack_sign_dynamic([GameState.action_label("attack", "J")], ["X", "RT"], "사격", Vector2(1750.0, GROUND_Y - 200.0))
-	sign_dash = _make_keycap_sign([GameState.action_label("dash", "K")], ["B"], "대시", Vector2(SPIKE_X_START + 100.0, GROUND_Y - 200.0))
-	# 레벨업 표지는 "스킬 획득" 알림용으로만 사용 · 진입 안내는 오버레이가 직접 함.
-	sign_levelup = Label.new()
-	sign_levelup.add_theme_font_size_override("font_size", 17)
-	sign_levelup.add_theme_color_override("font_color", Color(0.95, 0.92, 0.55))
-	sign_levelup.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	sign_levelup.add_theme_constant_override("outline_size", 4)
-	sign_levelup.position = Vector2(2420.0, GROUND_Y - 280.0) - Vector2(160, 32)
-	sign_levelup.size = Vector2(320, 64)
-	sign_levelup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sign_levelup.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	add_child(sign_levelup)
-	# sign_skill은 LEVELUP 종료 후 picked 스킬에 따라 동적으로 만든다.
-	sign_levelup.visible = false
+	sign_jump = _sign(["W", "SPACE"], ["A"], ["jump"], "점프", Vector2(950.0, GROUND_Y - 280.0))
+	# 발판 아래쪽에 표시 · JUMP_PICKUP(초록 마름모, y=270)이 위에 있어 위쪽에 두면 겹친다.
+	sign_drop = _sign(["S"], ["↓"], ["move_down"], "내려가기", Vector2(JUMP_PLATFORM_3.x, JUMP_PLATFORM_3.y + 90.0))
+	# 사격은 마우스 왼쪽 단추와 글쇠가 같은 일을 한다.
+	sign_attack = _sign(["LMB", "/", GameState.action_label("attack", "J")], ["X", "RT"], ["attack"], "사격", Vector2(1750.0, GROUND_Y - 200.0))
+	sign_dash = _sign([GameState.action_label("dash", "K")], ["B"], ["dash"], "대시", Vector2(SPIKE_X_START + 100.0, GROUND_Y - 200.0))
+	# sign_levelup과 sign_skill은 LEVELUP 종료 후 받은 스킬에 따라 만든다.
 	sign_jump.visible = false
 	sign_drop.visible = false
 	sign_attack.visible = false
 	sign_dash.visible = false
 
-func _make_keycap_sign(kb_keys: Array, pad_keys: Array, label_text: String, pos: Vector2) -> Control:
-	var holder := Control.new()
-	holder.position = pos - Vector2(160, 60)
-	holder.size = Vector2(320, 96)
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(holder)
-	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 10)
-	hbox.position = Vector2(0, 0)
-	hbox.size = Vector2(320, 56)
-	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	holder.add_child(hbox)
-	# 입력 모드 변경 시 키캡 children을 재구성할 수 있게 meta로 양쪽 라벨 보관.
-	holder.set_meta("hbox", hbox)
-	holder.set_meta("kb_keys", kb_keys)
-	holder.set_meta("pad_keys", pad_keys)
-	_populate_keycap_hbox(hbox, kb_keys, pad_keys)
-	var l := Label.new()
-	l.text = label_text
-	l.add_theme_font_size_override("font_size", 14)
-	l.add_theme_color_override("font_color", Color(0.62, 0.68, 0.78))
-	l.position = Vector2(0, 64)
-	l.size = Vector2(320, 24)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	holder.add_child(l)
-	return holder
+# 훈련장의 조작 표지. 벽의 관에 매달고, 발판 아래에 있는 것은 그 발판에 매단다.
+func _sign(kb: Array, pad: Array, acts: Array, word: String, at: Vector2) -> KeySign:
+	return _hang(KeySign.of(kb, pad, acts, word, at), at)
 
-func _populate_keycap_hbox(hbox: HBoxContainer, kb_keys: Array, pad_keys: Array, with_mouse: bool = false) -> void:
-	for c in hbox.get_children():
-		c.queue_free()
-	var is_pad: bool = GameState.is_pad_mode()
-	# 사격 표지는 키보드 모드에서만 마우스 좌클릭 픽토그램 + 슬래시 + J 키캡 · 두 입력 동등함을
-	# 한 줄에 표현. 패드 모드에선 X / RT 두 패드 버튼만 표시.
-	if with_mouse and not is_pad:
-		hbox.add_child(_make_mouse_icon(true))
-		var slash := Label.new()
-		slash.text = "/"
-		slash.add_theme_font_size_override("font_size", 22)
-		slash.add_theme_color_override("font_color", Color(0.62, 0.68, 0.78))
-		slash.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		hbox.add_child(slash)
-	var keys: Array = pad_keys if is_pad else kb_keys
-	for k in keys:
-		# allow_pad_style=true는 패드 모드일 때만 · 키보드 "A"/"B" 같은 글자가 Xbox A/B 색으로
-		# 잘못 표시되던 버그(사용자 보고: AD 이동 표지 키보드 모드에서도 A가 초록 둥근 버튼) 차단.
-		hbox.add_child(_make_keycap(str(k), is_pad))
-
-func _refresh_keycap_signs() -> void:
-	for sign in [sign_move, sign_jump, sign_drop, sign_dash, sign_attack, sign_skill]:
-		if sign == null or not is_instance_valid(sign):
-			continue
-		if not sign.has_meta("hbox"):
-			continue
-		var hbox: HBoxContainer = sign.get_meta("hbox") as HBoxContainer
-		if hbox == null:
-			continue
-		var with_mouse: bool = bool(sign.get_meta("with_mouse", false))
-		_populate_keycap_hbox(hbox, sign.get_meta("kb_keys", []), sign.get_meta("pad_keys", []), with_mouse)
-
-# 사격 표지(input-mode 따라 동적). 키보드: 마우스 좌클릭 + / + J. 패드: X / RT 패드 버튼.
-# _populate_keycap_hbox(with_mouse=true)가 좌클릭 픽토그램을 자동으로 prepend 한다.
-func _make_attack_sign_dynamic(kb_keys: Array, pad_keys: Array, label_text: String, pos: Vector2) -> Control:
-	var holder := Control.new()
-	holder.position = pos - Vector2(160, 60)
-	holder.size = Vector2(320, 96)
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(holder)
-	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 10)
-	hbox.position = Vector2(0, 0)
-	hbox.size = Vector2(320, 56)
-	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	holder.add_child(hbox)
-	holder.set_meta("hbox", hbox)
-	holder.set_meta("kb_keys", kb_keys)
-	holder.set_meta("pad_keys", pad_keys)
-	holder.set_meta("with_mouse", true)
-	_populate_keycap_hbox(hbox, kb_keys, pad_keys, true)
-	var l := Label.new()
-	l.text = label_text
-	l.add_theme_font_size_override("font_size", 14)
-	l.add_theme_color_override("font_color", Color(0.62, 0.68, 0.78))
-	l.position = Vector2(0, 64)
-	l.size = Vector2(320, 24)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	holder.add_child(l)
-	return holder
-
-# 사격 표지 · 마우스 그림(좌버튼만 빨강) + 보조 키 J 키캡 + 한 단어.
-func _make_attack_sign(pos: Vector2) -> Control:
-	var holder := Control.new()
-	holder.position = pos - Vector2(160, 60)
-	holder.size = Vector2(320, 96)
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(holder)
-	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 12)
-	hbox.position = Vector2(0, 0)
-	hbox.size = Vector2(320, 56)
-	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	holder.add_child(hbox)
-	hbox.add_child(_make_mouse_icon(true))
-	# "또는" 의미의 슬래시 · 한 글자만으로 두 입력 동등함을 표현
-	var slash := Label.new()
-	slash.text = "/"
-	slash.add_theme_font_size_override("font_size", 22)
-	slash.add_theme_color_override("font_color", Color(0.62, 0.68, 0.78))
-	slash.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hbox.add_child(slash)
-	hbox.add_child(_make_keycap("J"))
-	var l := Label.new()
-	l.text = "사격"
-	l.add_theme_font_size_override("font_size", 14)
-	l.add_theme_color_override("font_color", Color(0.62, 0.68, 0.78))
-	l.position = Vector2(0, 64)
-	l.size = Vector2(320, 24)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	holder.add_child(l)
-	return holder
-
-# 마우스 픽토그램 · Panel 본체 + 좌/우 버튼 영역 + 휠 점.
-# highlight_left=true면 좌버튼만 빨강 강조 (사격 입력 안내용).
-func _make_mouse_icon(highlight_left: bool) -> Control:
-	var w: float = 40.0
-	var h: float = 56.0
-	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(w, h)
-	# 본체 · 위쪽 모서리 둥글게, 아래쪽도 살짝 둥글게.
-	var body := Panel.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.12, 0.14, 0.18, 0.95)
-	sb.border_color = Color(0.65, 0.72, 0.85, 0.85)
-	sb.set_border_width_all(2)
-	sb.corner_radius_top_left = 18
-	sb.corner_radius_top_right = 18
-	sb.corner_radius_bottom_left = 14
-	sb.corner_radius_bottom_right = 14
-	body.add_theme_stylebox_override("panel", sb)
-	body.position = Vector2(0, 0)
-	body.size = Vector2(w, h)
-	holder.add_child(body)
-	# 좌버튼 영역 (좌상단 1/4) · highlight 시 빨강
-	if highlight_left:
-		var lb := Panel.new()
-		var lb_sb := StyleBoxFlat.new()
-		lb_sb.bg_color = Color(0.95, 0.30, 0.30, 0.92)
-		lb_sb.corner_radius_top_left = 16
-		lb.add_theme_stylebox_override("panel", lb_sb)
-		lb.position = Vector2(2, 2)
-		lb.size = Vector2(17, 22)
-		holder.add_child(lb)
-	# 좌/우 분리선 (위쪽 1/3 영역만)
-	var sep := ColorRect.new()
-	sep.color = Color(0.65, 0.72, 0.85, 0.6)
-	sep.position = Vector2(w * 0.5 - 1.0, 2.0)
-	sep.size = Vector2(2, 22)
-	holder.add_child(sep)
-	# 휠 점
-	var wheel := ColorRect.new()
-	wheel.color = Color(0.85, 0.88, 0.92, 0.85)
-	wheel.position = Vector2(w * 0.5 - 2.0, 12.0)
-	wheel.size = Vector2(4, 8)
-	holder.add_child(wheel)
-	return holder
-
-func _make_keycap(text: String, allow_pad_style: bool = true) -> Control:
-	# Xbox 패드 키 (A/B/X/Y/LB/RB/D-Pad/START)는 동그란 컬러 버튼으로.
-	# allow_pad_style=false면 (키보드 모드의 "A"/"B" 같은 글자) Xbox 색을 적용하지 않음.
-	var pad_col: Variant = _xbox_button_color(text) if allow_pad_style else null
-	if pad_col != null:
-		return _make_xbox_button(text, pad_col)
-	var box := PanelContainer.new()
-	box.custom_minimum_size = Vector2(48, 48)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.10, 0.12, 0.16, 0.92)
-	sb.border_color = Color(0.65, 0.72, 0.85, 0.85)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 4
-	box.add_theme_stylebox_override("panel", sb)
-	var l := Label.new()
-	l.text = text
-	# 키캡 글자 · "SHIFT"/"좌클릭"처럼 긴 라벨도 들어갈 수 있어 폭에 맞춰 줄어듦.
-	var fs: int = 22 if text.length() <= 2 else 16
-	l.add_theme_font_size_override("font_size", fs)
-	l.add_theme_color_override("font_color", Color(0.96, 0.96, 0.96))
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	box.add_child(l)
-	return box
-
-# Xbox 패드 버튼 색 매핑. null이면 키보드/마우스 키캡으로 처리.
-func _xbox_button_color(text: String) -> Variant:
-	match text:
-		"A": return Color(0.30, 0.78, 0.40)   # 녹색
-		"B": return Color(0.88, 0.32, 0.32)   # 빨강
-		"X": return Color(0.30, 0.55, 0.92)   # 파랑
-		"Y": return Color(0.95, 0.80, 0.30)   # 노랑
-		"LB", "RB", "LT", "RT": return Color(0.50, 0.50, 0.55)
-		"START", "BACK": return Color(0.45, 0.45, 0.50)
-		"←", "→", "↑", "↓": return Color(0.42, 0.42, 0.48)
-	return null
-
-func _make_xbox_button(text: String, color: Color) -> Control:
-	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(48, 48)
-	# 동그란 채움
-	var bg := Polygon2D.new()
-	bg.color = color
-	var radius: float = 22.0
-	var center := Vector2(24.0, 24.0)
-	var pts: PackedVector2Array = []
-	var n: int = 32
-	for i in n + 1:
-		var a: float = float(i) * TAU / float(n)
-		pts.append(center + Vector2(cos(a) * radius, sin(a) * radius))
-	bg.polygon = pts
-	holder.add_child(bg)
-	# 외곽선 (반사광 느낌)
-	var outline := Line2D.new()
-	outline.points = pts
-	outline.width = 2.0
-	outline.default_color = Color(1.0, 1.0, 1.0, 0.50)
-	outline.closed = true
-	holder.add_child(outline)
-	# 글자
-	var l := Label.new()
-	l.text = text
-	var fs: int = 24 if text.length() <= 1 else (18 if text.length() <= 2 else 14)
-	l.add_theme_font_size_override("font_size", fs)
-	l.add_theme_color_override("font_color", Color(0.98, 0.98, 0.98))
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	l.add_theme_constant_override("outline_size", 3)
-	l.position = Vector2(0, 0)
-	l.size = Vector2(48, 48)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	holder.add_child(l)
-	return holder
+func _hang(s: KeySign, at: Vector2) -> KeySign:
+	add_child(s)
+	s.hang(JUMP_PLATFORM_3.y + 12.0 if absf(at.x - JUMP_PLATFORM_3.x) < 90.0 else Training.PIPE_Y)
+	return s
 
 func _build_hud() -> void:
-	var hud := CanvasLayer.new()
+	hud = CanvasLayer.new()
+	hud.layer = 19
 	add_child(hud)
-	var top := MarginContainer.new()
-	top.add_theme_constant_override("margin_left", 24)
-	top.add_theme_constant_override("margin_top", 16)
-	top.add_theme_constant_override("margin_right", 24)
-	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	hud.add_child(top)
-	hud_label = Label.new()
-	hud_label.add_theme_font_size_override("font_size", 18)
-	hud_label.add_theme_color_override("font_color", Color(0.9, 0.9, 0.9))
-	top.add_child(hud_label)
-
-	var bottom := MarginContainer.new()
-	bottom.add_theme_constant_override("margin_left", 24)
-	bottom.add_theme_constant_override("margin_bottom", 16)
-	bottom.add_theme_constant_override("margin_right", 24)
-	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	hud.add_child(bottom)
-	hint_label = Label.new()
-	hint_label.add_theme_font_size_override("font_size", 13)
-	hint_label.add_theme_color_override("font_color", Color(0.55, 0.55, 0.6))
-	hint_label.text = _keys_hint_text()
-	bottom.add_child(hint_label)
+	# 왼쪽 위 · 지금 익히는 동작을 크게, 그 밑에 몇 번째인지.
+	var p: PanelContainer = _corner(Control.PRESET_TOP_LEFT, Vector2(16.0, 10.0))
+	p.position = Vector2(16.0, 16.0)
+	var v: VBoxContainer = UiKit.column(4)
+	p.add_child(v)
+	hud_label = UiKit.label("", UiKit.HEAD, UiKit.TEXT, 1)
+	v.add_child(hud_label)
+	var r: HBoxContainer = UiKit.row(10)
+	v.add_child(r)
+	hud_count = UiKit.label("", UiKit.NOTE, UiKit.SOFT)
+	r.add_child(hud_count)
+	hud_steps = UiMark.gauge("seg", 0, STEPS, 9.0, UiKit.VEIL)
+	hud_steps.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.add_child(hud_steps)
+	# 오른쪽 위 · 요원을 지켜보는 VEIL 의 눈. 본편의 HUD 와 같은 자리다.
+	var e: PanelContainer = _corner(Control.PRESET_TOP_RIGHT, Vector2(8.0, 8.0))
+	e.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	e.offset_right = -16.0
+	e.offset_left = -16.0
+	e.offset_top = 16.0
+	var eye := VeilEye.new()
+	eye.custom_minimum_size = Vector2(StageHud.EYE, StageHud.EYE)
+	e.add_child(eye)
+	hud_strip = UiKit.column(10)
+	hud_strip.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	hud_strip.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	hud_strip.offset_top = 16.0
+	hud_strip.offset_bottom = 16.0
+	hud.add_child(hud_strip)
+	if not OrientationGuard.is_touch_device():
+		var b: PanelContainer = _corner(Control.PRESET_CENTER_BOTTOM, Vector2(12.0, 6.0))
+		b.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		b.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		b.offset_bottom = -10.0
+		b.offset_top = -10.0
+		hint = UiHint.of(GameState.controls_hint_line(), 0.5, UiKit.NOTE)
+		hint.say_col = UiKit.TEXT
+		hint.custom_minimum_size.x = hint.natural_width()
+		b.add_child(hint)
 	GameState.input_kind_changed.connect(_on_input_kind_changed)
 
-func _keys_hint_text() -> String:
-	return GameState.controls_hint_line()
+func _corner(preset: int, pad: Vector2) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiKit.shade(pad.x, pad.y))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.set_anchors_preset(preset)
+	hud.add_child(p)
+	return p
 
 func _on_input_kind_changed(_kind: String) -> void:
-	if is_instance_valid(hint_label):
-		hint_label.text = _keys_hint_text()
-	_refresh_keycap_signs()
+	if hint != null and is_instance_valid(hint):
+		hint.text = GameState.controls_hint_line()
+		hint.custom_minimum_size.x = hint.natural_width()
+	for s in [sign_move, sign_jump, sign_drop, sign_dash, sign_attack, sign_skill]:
+		if s != null and is_instance_valid(s):
+			(s as KeySign).refresh()
+
+const STEPS: int = 6
 
 func _refresh_hud() -> void:
 	var step_name := ""
 	match step:
-		Step.MOVE:    step_name = "1/6  이동"
-		Step.JUMP:    step_name = "2/6  점프"
-		Step.ATTACK:  step_name = "3/6  사격"
-		Step.LEVELUP: step_name = "4/6  레벨업"
-		Step.SKILL:   step_name = "5/6  스킬 사용"
-		Step.DASH:    step_name = "6/6  대시"
-		Step.DONE:    step_name = "튜토리얼 완료  골에 도달해요"
-	hud_label.text = "TUTORIAL  %s" % step_name
+		Step.MOVE:    step_name = "이동"
+		Step.JUMP:    step_name = "점프"
+		Step.ATTACK:  step_name = "사격"
+		Step.LEVELUP: step_name = "레벨업"
+		Step.SKILL:   step_name = "스킬 사용"
+		Step.DASH:    step_name = "대시"
+		Step.DONE:    step_name = "튜토리얼 완료"
+	hud_label.text = step_name
+	hud_count.text = "골에 도달해요" if step == Step.DONE else "TUTORIAL %d/%d" % [step + 1, STEPS]
+	hud_steps.visible = step != Step.DONE
+	hud_steps.fill_to(step + 1)
 
-# ─── VEIL 존재감 (눈 + 음성 자막) ──────────────────────────────
+# ─── VEIL 존재감 (음성 자막) ──────────────────────────────
 # 조작만 가르치던 튜토리얼에 인물(VEIL)·분위기·배경을 도입. 우상단의 살아있는 감시 눈 +
 # 단계별 VEIL 음성. 어투는 게임 어투 아크의 시작점이라 가장 격식 있는 ~습니다체.
 func _build_veil_presence() -> void:
-	veil_layer = CanvasLayer.new()
-	veil_layer.layer = 20
-	add_child(veil_layer)
-	# 우상단 VEIL 눈 · "당신을 본다"의 시각적 존재(BriefingVisual 재사용, 자체 애니메이션).
-	var eye := Control.new()
-	eye.set_script(load("res://scripts/BriefingVisual.gd"))
-	eye.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	eye.size = Vector2(96.0, 96.0)
-	eye.position = Vector2(-96.0 - 30.0, 30.0)
-	eye.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	veil_layer.add_child(eye)
-	var cap := Label.new()
-	cap.text = "VEIL"
-	cap.add_theme_font_size_override("font_size", 12)
-	cap.add_theme_color_override("font_color", Color(0.46, 0.86, 1.0, 0.85))
-	cap.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	cap.add_theme_constant_override("outline_size", 3)
-	cap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	cap.size = Vector2(96.0, 18.0)
-	cap.position = Vector2(-96.0 - 30.0, 128.0)
-	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	veil_layer.add_child(cap)
-	# 하단 중앙 자막 스택 · StageSubtitles._show_veil_subtitle과 동일 톤(시안 글자 + 다크 pill).
-	veil_sub_box = VBoxContainer.new()
-	veil_sub_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	veil_sub_box.anchor_left = 0.0
-	veil_sub_box.anchor_right = 1.0
-	veil_sub_box.anchor_top = 1.0
-	veil_sub_box.anchor_bottom = 1.0
-	veil_sub_box.offset_top = -230.0
-	veil_sub_box.offset_bottom = -82.0
-	veil_sub_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	veil_layer.add_child(veil_sub_box)
+	talk_layer = CanvasLayer.new()
+	talk_layer.layer = 20
+	add_child(talk_layer)
+	talk = TalkBox.bottom()
+	if hint != null:
+		talk.lift = 14.0   # 조작 안내 줄 위
+	talk_layer.add_child(talk)
 
 func _veil_say(line: String, dur: float) -> void:
-	if veil_sub_box == null:
+	if talk == null:
 		return
 	SfxPlayer.play("veil_subtitle_in")
-	var l := Label.new()
-	l.text = "VEIL   " + line
-	l.add_theme_font_size_override("font_size", 20)
-	l.add_theme_color_override("font_color", Color(0.80, 0.92, 1.0))
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	l.add_theme_constant_override("outline_size", 4)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.05, 0.09, 0.82)
-	sb.set_corner_radius_all(7)
-	sb.content_margin_left = 18.0
-	sb.content_margin_right = 18.0
-	sb.content_margin_top = 8.0
-	sb.content_margin_bottom = 8.0
-	l.add_theme_stylebox_override("normal", sb)
-	l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.modulate.a = 0.0
-	veil_sub_box.add_child(l)
-	# 타자기 출력: StageSubtitles._build_speaker_pill과 동일 규격(글자당 22ms, 0.2~1.1s 클램프).
-	# 화자 태그("VEIL   ")는 즉시 보이고 대사만 흘려 쓴다. 라벨 크기는 전체 텍스트 기준
-	# (visible_characters는 렌더만 자름)이라 레이아웃 안 튐.
-	var prefix_len: int = l.text.length() - line.length()
-	l.visible_characters = prefix_len
-	var type_time: float = clampf(float(line.length()) * 0.016, 0.2, 0.85)
-	var type_tw := l.create_tween()
-	type_tw.tween_interval(0.15)
-	# 큐빅 in-out · Stage 자막과 동일(시작·끝 완속, 중간 가속 · 2026-08-25).
-	type_tw.tween_method(func(v: float) -> void:
-		if is_instance_valid(l):
-			l.visible_characters = int(v)
-	, float(prefix_len), float(l.text.length()), type_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	var tw := l.create_tween()
-	tw.tween_property(l, "modulate:a", 1.0, 0.3)
-	tw.tween_interval(dur + type_time)
-	tw.tween_property(l, "modulate:a", 0.0, 0.5)
-	tw.tween_callback(func() -> void:
-		if is_instance_valid(l):
-			l.queue_free())
+	talk.say("VEIL", line, dur)
 
 # 한 자막 뒤에 다음 자막을 이어 보여준다(한 번에 몰지 않고 나눠서). delay 초 뒤 _veil_say 호출.
 func _veil_after(delay: float, line: String, dur: float) -> void:
@@ -727,18 +347,7 @@ func _build_jump_pickup() -> void:
 	shape.radius = 22.0
 	col.shape = shape
 	jump_pickup.add_child(col)
-	# 빛나는 마름모 비주얼
-	var visual := Polygon2D.new()
-	visual.color = Color(0.55, 0.95, 0.75, 0.95)
-	visual.polygon = PackedVector2Array([
-		Vector2(0, -14), Vector2(14, 0), Vector2(0, 14), Vector2(-14, 0),
-	])
-	jump_pickup.add_child(visual)
-	var halo := ColorRect.new()
-	halo.color = Color(0.55, 0.95, 0.75, 0.18)
-	halo.position = Vector2(-26, -26)
-	halo.size = Vector2(52, 52)
-	jump_pickup.add_child(halo)
+	DeviceArt.token(jump_pickup)
 	jump_pickup.body_entered.connect(_on_pickup_taken)
 
 func _on_pickup_taken(body: Node) -> void:
@@ -793,79 +402,7 @@ func _spawn_orb(pos: Vector2) -> void:
 	orb.reset_physics_interpolation()
 
 func _build_spike_zone() -> void:
-	# 가시 · StageTerrain._build_spike와 동일 스타일(미니 플랫폼 베이스 + 모서리 캡 + 그림자 절반).
-	# 지면(GROUND_Y)에 박힌 형태. 체인 X.
-	var w: float = SPIKE_X_END - SPIKE_X_START
-	var x_start: float = SPIKE_X_START
-	var x_end: float = SPIKE_X_END
-	var base_y: float = GROUND_Y - 6.0
-	var base_x: float = x_start - 5.0
-	var base_w: float = w + 10.0
-	var base_top: float = base_y - 3.0
-	var dmg_color: Color = Color(0.85, 0.30, 0.30)
-	# 본체(어두운 금속, 10px)
-	var body := ColorRect.new()
-	body.color = Color(0.14, 0.16, 0.20)
-	body.position = Vector2(base_x, base_top + 2.0)
-	body.size = Vector2(base_w, 10.0)
-	add_child(body)
-	# 상단 위험 띠 2px
-	var top_band := ColorRect.new()
-	top_band.color = dmg_color
-	top_band.position = Vector2(base_x, base_top)
-	top_band.size = Vector2(base_w, 2.0)
-	add_child(top_band)
-	# 하단 그림자 2px
-	var bot := ColorRect.new()
-	bot.color = Color(0.04, 0.05, 0.07, 0.95)
-	bot.position = Vector2(base_x, base_top + 12.0)
-	bot.size = Vector2(base_w, 2.0)
-	add_child(bot)
-	# 외곽선
-	var outline := Line2D.new()
-	outline.points = PackedVector2Array([
-		Vector2(base_x, base_top),
-		Vector2(base_x + base_w, base_top),
-		Vector2(base_x + base_w, base_top + 14.0),
-		Vector2(base_x, base_top + 14.0),
-	])
-	outline.closed = true
-	outline.width = 0.8
-	outline.default_color = Color(0.02, 0.03, 0.04, 0.65)
-	outline.antialiased = true
-	add_child(outline)
-	# 좌우 모서리 위험 캡
-	var cap_l := ColorRect.new()
-	cap_l.color = dmg_color
-	cap_l.position = Vector2(base_x - 2.0, base_top + 3.0)
-	cap_l.size = Vector2(3.0, 5.0)
-	add_child(cap_l)
-	var cap_r := ColorRect.new()
-	cap_r.color = dmg_color
-	cap_r.position = Vector2(base_x + base_w - 1.0, base_top + 3.0)
-	cap_r.size = Vector2(3.0, 5.0)
-	add_child(cap_r)
-	# 가시 · 그림자 + 본체. 베이스 안으로 살짝 묻힘.
-	var spike_color: Color = Color(0.95, 0.30, 0.30)
-	var spike_dark: Color = Color(0.55, 0.16, 0.18)
-	for x in range(int(x_start) + 12, int(x_end), 24):
-		var fx: float = float(x)
-		var shadow := Polygon2D.new()
-		shadow.color = spike_dark
-		shadow.polygon = PackedVector2Array([
-			Vector2(fx, base_top + 1.0),
-			Vector2(fx + 6.0, base_top + 1.0),
-			Vector2(fx + 6.0, base_top - 20.0),
-		])
-		add_child(shadow)
-		var spike := Polygon2D.new()
-		spike.color = spike_color
-		spike.polygon = PackedVector2Array([
-			Vector2(fx, base_top + 1.0),
-			Vector2(fx + 12.0, base_top + 1.0),
-			Vector2(fx + 6.0, base_top - 20.0),
-		])
-		add_child(spike)
+	DeviceArt.spikes(self, Vector2((SPIKE_X_START + SPIKE_X_END) * 0.5, GROUND_Y - 9.0), SPIKE_X_END - SPIKE_X_START, false)
 
 	spike_zone = Area2D.new()
 	spike_zone.collision_layer = 0
@@ -888,11 +425,13 @@ func _build_barrier() -> void:
 	col.shape = shape
 	col.position = Vector2(BARRIER_X, GROUND_Y - 110.0)
 	barrier.add_child(col)
-	barrier_visual = ColorRect.new()
-	barrier_visual.color = Color(0.7, 0.55, 0.95, 0.55)
-	barrier_visual.position = Vector2(BARRIER_X - 10.0, GROUND_Y - 220.0)
-	barrier_visual.size = Vector2(20.0, 220.0)
+	# 빛 차단막. 본편의 관문과 같은 그림이라 붉은 막은 막힌 길임을 여기서 배운다.
+	var top := Vector2(BARRIER_X, GROUND_Y - 220.0)
+	DeviceArt.gate_emitters(self, top, 220.0, 2)
+	barrier_visual = Node2D.new()
+	barrier_visual.position = top
 	add_child(barrier_visual)
+	DeviceArt.gate_field(barrier_visual, 220.0).modulate = DeviceArt.DANGER
 
 func _build_goal() -> void:
 	goal = Area2D.new()
@@ -905,16 +444,7 @@ func _build_goal() -> void:
 	shape.size = Vector2(60.0, 200.0)
 	col.shape = shape
 	goal.add_child(col)
-	var visual := ColorRect.new()
-	visual.color = Color(0.95, 0.85, 0.3, 0.45)
-	visual.position = Vector2(-30.0, -100.0)
-	visual.size = Vector2(60.0, 200.0)
-	goal.add_child(visual)
-	var beam := ColorRect.new()
-	beam.color = Color(0.95, 0.85, 0.3, 0.18)
-	beam.position = Vector2(-90.0, -300.0)
-	beam.size = Vector2(180.0, 600.0)
-	goal.add_child(beam)
+	StageProps.exit_door(goal, 60.0)
 	goal.body_entered.connect(_on_goal_reached)
 
 # ─── 단계 전이 ────────────────────────────────────────────────
@@ -931,7 +461,6 @@ func _advance_to(next: int) -> void:
 			_build_attack_dummy()
 			_veil_say("전방에 표적 하나. 사격으로 제거하십시오.", 3.0)
 		Step.LEVELUP:
-			sign_levelup.visible = true
 			_spawn_levelup_dummies()
 			_veil_say("적을 처치하면 경험치가 쌓입니다. 레벨이 오르면 더 강해집니다. 처리하십시오.", 4.0)
 		Step.SKILL:
@@ -949,7 +478,9 @@ func _advance_to(next: int) -> void:
 				barrier.queue_free()
 				barrier = null
 			if barrier_visual != null:
-				barrier_visual.queue_free()
+				var tw := barrier_visual.create_tween()
+				tw.tween_property(barrier_visual, "modulate", DeviceArt.fade(0.0), 0.5)
+				tw.tween_callback(barrier_visual.queue_free)
 				barrier_visual = null
 	_refresh_hud()
 
@@ -1003,7 +534,7 @@ func _build_skill_sign() -> void:
 	var pos: Vector2 = Vector2(2880.0, GROUND_Y - 220.0)
 	if skill_picked_id == "":
 		# 안전망 · 스킬 미선택 시 그냥 사격으로 진행
-		sign_skill = _make_text_sign("두 명 더 처리해요", pos)
+		sign_skill = KeySign.words("두 명 더 처리해요", pos)
 		add_child(sign_skill)
 		return
 	var skill: Dictionary = SkillSystem.find_by_id(skill_picked_id)
@@ -1013,7 +544,7 @@ func _build_skill_sign() -> void:
 		var kb_keys: Array
 		var pad_keys: Array
 		if key_action == "skill":
-			kb_keys = [GameState.action_label("skill", "L"), "RMB"]
+			kb_keys = ["RMB", "/", GameState.action_label("skill", "L")]
 			pad_keys = ["Y"]
 		elif key_action == "dash":
 			kb_keys = [GameState.action_label("dash", "K")]
@@ -1026,29 +557,10 @@ func _build_skill_sign() -> void:
 			pad_keys = ["Y"]
 		# 폭발물(key=="skill")은 꾹 눌러 던지는 투척이라 라벨로 홀드를 명시. 그 외 액티브는 "스킬 사용".
 		var skill_label: String = "꾹 눌러 던지기" if key_action == "skill" else "스킬 사용"
-		sign_skill = _make_keycap_sign(kb_keys, pad_keys, skill_label, pos)
+		sign_skill = _sign(kb_keys, pad_keys, [key_action if TouchControls.LOOK.has(key_action) else "skill"], skill_label, pos)
 	else:
 		var sname: String = str(skill.get("name", "패시브"))
-		sign_skill = _make_text_sign("[%s] 자동 적용, 처리하면 진행" % sname, pos)
-	add_child(sign_skill)
-
-# 한 줄 안내문 표지 · 키캡 없는 짧은 문구. 패시브 스킬 안내 등에 사용.
-func _make_text_sign(text: String, pos: Vector2) -> Control:
-	var holder := Control.new()
-	holder.position = pos - Vector2(180, 22)
-	holder.size = Vector2(360, 44)
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", 16)
-	l.add_theme_color_override("font_color", Color(0.95, 0.85, 0.55))
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	l.add_theme_constant_override("outline_size", 4)
-	l.size = Vector2(360, 44)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	holder.add_child(l)
-	return holder
+		sign_skill = _hang(KeySign.words("%s 자동 적용, 처리하면 진행" % sname, pos), pos)
 
 func _spawn_skill_dummies() -> void:
 	for pos in [SKILL_DUMMY_A, SKILL_DUMMY_B]:
@@ -1072,22 +584,12 @@ func _on_skill_dummy_bullet_deflected() -> void:
 	_show_skill_hint_toast()
 
 func _show_skill_hint_toast() -> void:
-	var toast := Label.new()
-	toast.text = GameState.hint(
+	# 예전에는 이 줄을 방 안의 좌표에 붙여 화면 밖에 떠 있었다. 화면에 고정된 띠에 붙인다.
+	var note: AlertPlate = AlertPlate.of(GameState.hint(
 		"이 적은 총알이 안 들어가요. 폭발물(L / 마우스 우클릭)을 꾹 눌러 던져요.",
-		"이 적은 총알이 안 들어가요. 폭발물(Y 버튼)을 꾹 눌러 던져요.")
-	toast.add_theme_font_size_override("font_size", 18)
-	toast.add_theme_color_override("font_color", Color(0.95, 0.78, 0.45))
-	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	toast.size = Vector2(900, 30)
-	toast.position = Vector2((1280 - 900) * 0.5, 120)
-	toast.modulate.a = 0.0
-	add_child(toast)
-	var tw := toast.create_tween()
-	tw.tween_property(toast, "modulate:a", 1.0, 0.25)
-	tw.tween_interval(3.0)
-	tw.tween_property(toast, "modulate:a", 0.0, 0.4)
-	tw.tween_callback(toast.queue_free)
+		"이 적은 총알이 안 들어가요. 폭발물(Y 버튼)을 꾹 눌러 던져요."), Color(1.0, 0.78, 0.40))
+	hud_strip.add_child(note)
+	note.run(3.0)
 
 func _on_skill_dummy_killed(_pos: Vector2) -> void:
 	if step != Step.SKILL:
@@ -1101,13 +603,16 @@ func _update_levelup_sign(picked_id: String) -> void:
 		return
 	var skill: Dictionary = SkillSystem.find_by_id(picked_id)
 	var sname: String = str(skill.get("name", picked_id))
-	var hint: String = ""
+	var how: String = ""
 	if bool(skill.get("active", false)):
 		var key_action: String = str(skill.get("key", ""))
-		hint = "사용: %s" % _label_for_action(key_action)
+		how = "사용: %s" % _label_for_action(key_action)
 	else:
-		hint = "자동 적용, 키 입력 불필요"
-	sign_levelup.text = "[%s 획득]\n%s" % [sname, hint]
+		how = "자동 적용, 키 입력 불필요"
+	if sign_levelup != null and is_instance_valid(sign_levelup):
+		sign_levelup.queue_free()
+	var at := Vector2(2420.0, GROUND_Y - 280.0)
+	sign_levelup = _hang(KeySign.words("%s 획득\n%s" % [sname, how], at), at)
 
 func _label_for_action(action: String) -> String:
 	return GameState.action_label(action)
@@ -1144,11 +649,15 @@ func _show_pause() -> void:
 	get_tree().paused = true
 	pause_overlay = PauseHelper.build(self, _on_pause_resume, _on_pause_settings, _on_pause_to_title)
 	add_child(pause_overlay)
+	hud.visible = false
+	talk_layer.visible = false
 
 func _hide_pause() -> void:
 	if pause_overlay != null:
 		pause_overlay.queue_free()
 		pause_overlay = null
+		hud.visible = true
+		talk_layer.visible = true
 	get_tree().paused = false
 
 func _on_pause_resume() -> void:

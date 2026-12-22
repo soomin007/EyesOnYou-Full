@@ -1,0 +1,433 @@
+class_name UiKit
+extends RefCounted
+
+# 전투 밖 화면이 함께 쓰는 모양 모음. 색, 글자 크기, 여백, 판, 버튼, 초점, 선택 카드, 구분선, 등장 움직임.
+# 새 화면은 여기 있는 것만으로 짜고, 숫자를 화면 파일에 박지 않는다.
+#
+# 수치는 docs/design/art_direction.md 6.2절을 따른다. 판은 단색에 1px 테두리와 6px 모서리다.
+# 고른 것은 테두리 전체가 시안 2px 로 바뀌고 바탕이 한 단계 밝아진다. 다른 표시(번짐, 크기 변화)는 쓰지 않는다.
+# 색의 뜻은 게임과 같다. 시안은 VEIL 과 지금 고른 것, 주황은 위험, 보라는 정체를 숨긴 목소리, 초록은 경험치다.
+# 초점(키보드, 패드)과 마우스 올림은 늘 한 자리만 가리킨다. 마우스를 올리면 초점도 그리로 옮겨 온다.
+
+# ── 색 ────────────────────────────────────────────────────
+
+const INK: Color = Color(0.043, 0.055, 0.075)          # 화면 바탕 0b0e13
+const PLATE: Color = Color(0.075, 0.098, 0.133)        # 판 131922
+const PLATE_HI: Color = Color(0.122, 0.165, 0.220)     # 고른 판. 한 단계 밝은 바탕
+const EDGE: Color = Color(0.165, 0.204, 0.259)         # 판 테두리와 구분선 2a3442
+const TEXT: Color = Color(0.902, 0.922, 0.949)         # 본문 e6ebf2
+const SOFT: Color = Color(0.604, 0.651, 0.710)         # 보조 글 9aa6b5(판 위 대비 약 7:1)
+const FAINT: Color = Color(0.490, 0.537, 0.596)        # 잠긴 항목의 글(판 위 대비 4.5:1 이상)
+const VEIL: Color = Color(0.50, 0.88, 0.98)            # 강조색은 이것 하나다
+const DANGER: Color = Color(1.0, 0.56, 0.27)
+const RIVAL: Color = Color(0.85, 0.50, 1.0)
+const XP: Color = Color(0.36, 0.92, 0.56)
+const HEAL: Color = Color(0.98, 0.42, 0.40)
+const RECON: Color = Color(0.62, 0.82, 1.0)
+# 위험도 0~3. 높을수록 주황이 짙어진다.
+const RISK: Array = [Color(0.604, 0.651, 0.710), Color(0.71, 0.74, 0.78), Color(0.98, 0.76, 0.50), Color(1.0, 0.56, 0.27)]
+
+# ── 글자 크기와 여백 ──────────────────────────────────────
+
+const NOTE: int = 14       # 표식, 단위처럼 훑는 것
+const BODY: int = 18       # 읽는 글, 버튼
+const HEAD: int = 24       # 제목
+const DISPLAY: int = 40    # 한 화면에 한 줄
+
+const S1: int = 4
+const S2: int = 8
+const S3: int = 12
+const S4: int = 16
+const S5: int = 24
+const S6: int = 32
+const S7: int = 48
+
+const TOUCH: float = 48.0  # 누르는 것의 최소 높이. 터치 기기에서는 touch() 가 돌려주는 값을 쓴다
+const RADIUS: int = 6
+
+enum { NORMAL, STRONG, RISKY, QUIET }   # 보통, 강조, 위험, 바탕 없이 그림 위에 얹는 목록
+
+const FONT: String = "res://assets/fonts/Pretendard-Regular.otf"
+
+static var _fonts: Dictionary = {}
+
+# 누르는 것의 높이. 터치 기기는 메뉴가 1.4배로 커지므로 여기 63이 화면에서 88px 이 된다.
+static func touch() -> float:
+	return 63.0 if OrientationGuard.is_touch_device() else TOUCH
+
+# 읽는 글의 크기. 폰은 1.4배로 커지므로 한 단계 낮춰도 화면에서 20px 이다.
+static func read_size(tight: bool) -> int:
+	return NOTE if tight else BODY
+
+# ── 글자 ──────────────────────────────────────────────────
+
+# 굵기. 0 보통, 1 조금 굵게(제목, 버튼), 2 굵게(큰 제목). 글꼴이 한 벌뿐이라 획을 살짝 불린다.
+static func font(weight: int = 0) -> Font:
+	if not _fonts.has(weight):
+		var base: Font = load(FONT) as Font
+		if weight <= 0:
+			_fonts[weight] = base
+		else:
+			var f := FontVariation.new()
+			f.base_font = base
+			f.variation_embolden = 0.42 if weight == 1 else 0.80
+			_fonts[weight] = f
+	return _fonts[weight] as Font
+
+# 줄어드는 시간과 점수처럼 자리가 흔들리면 안 되는 숫자. 글자 폭이 모두 같다.
+static func digits(weight: int = 0) -> Font:
+	var key: int = 100 + weight
+	if not _fonts.has(key):
+		var f := FontVariation.new()
+		f.base_font = load(FONT) as Font
+		f.variation_embolden = 0.0 if weight <= 0 else (0.42 if weight == 1 else 0.80)
+		f.opentype_features = {"tnum": 1}
+		_fonts[key] = f
+	return _fonts[key] as Font
+
+static func label(body: String, size: int = BODY, col: Color = TEXT, weight: int = 0) -> Label:
+	var l := Label.new()
+	l.text = body
+	style(l, size, col, weight)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+# 여러 줄로 감기는 글. 어절 가운데에서 꺾이지 않는다.
+static func para(body: String, size: int = BODY, col: Color = TEXT, width: float = 0.0, weight: int = 0) -> Label:
+	var l: Label = label(TextUtil.keep_all(body), size, col, weight)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = width
+	l.add_theme_constant_override("line_spacing", int(round(size * 0.34)))
+	return l
+
+static func style(l: Control, size: int, col: Color, weight: int = 0) -> void:
+	l.add_theme_font_override("font", font(weight))
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+
+# 그림 위에 바로 얹는 글에 어두운 테두리를 둘러 바탕과 떼어 놓는다.
+static func ground(l: Label, w: int = 6, a: float = 0.72) -> Label:
+	l.add_theme_color_override("font_outline_color", Color(INK.r, INK.g, INK.b, a))
+	l.add_theme_constant_override("outline_size", w)
+	return l
+
+# 원문에서 낱말을 잇던 가운데 점을 쉼표로 바꿔 보여 준다. 저장하는 글은 건드리지 않는다.
+static func plain(s: String) -> String:
+	return s.replace(" · ", ", ").replace("·", ", ")
+
+# 한 줄에 다 들어가지 않는 글은 괄호 앞에서 줄을 나눈다. 괄호 안이 두 줄로 갈라지지 않는다.
+static func break_paren(body: String, size: int, width: float) -> String:
+	var f: Font = font(0)
+	var cut: int = body.find(" (")
+	if cut < 0 or f.get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width:
+		return body
+	if f.get_string_size(body.substr(0, cut), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+		return body
+	return body.substr(0, cut) + "\n" + body.substr(cut + 1)
+
+# 폭을 넘치는 줄은 문장이 끝나는 곳에서 나눈다. 끝 낱말 하나만 다음 줄로 떨어지지 않는다.
+static func break_sentence(body: String, size: int, width: float) -> String:
+	var f: Font = font(0)
+	var out: PackedStringArray = PackedStringArray()
+	for line in body.split("\n"):
+		if f.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width:
+			out.append(line)
+			continue
+		out.append(line.replace(". ", ".\n").replace("? ", "?\n").replace("! ", "!\n"))
+	return "\n".join(out)
+
+static func text_width(body: String, size: int, weight: int = 0) -> float:
+	var f: Font = font(weight)
+	var w: float = 0.0
+	for line in body.split("\n"):
+		w = maxf(w, f.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+	return w
+
+# 폭을 넘치는 글을 두 줄로 접는다. 문장이 끝나는 곳, 쉼표, 띄어쓰기 순으로 고르고 두 줄의 길이를 비슷하게 맞춘다.
+# 두 줄로도 모자라면 그대로 돌려주고, 줄을 바꾸는 일은 라벨에 맡긴다.
+static func fold(body: String, size: int, room: float) -> String:
+	if body.contains("\n") or text_width(body, size) <= room:
+		return body
+	var best: int = -1
+	var best_cost: float = INF
+	for i in range(1, body.length() - 1):
+		if body[i] != " ":
+			continue
+		var w: float = maxf(text_width(body.substr(0, i), size), text_width(body.substr(i + 1), size))
+		if w > room:
+			continue
+		var before: String = body[i - 1]
+		w += 0.0 if ".?!…".contains(before) else (room * 0.12 if before == "," else room * 0.24)
+		if w < best_cost:
+			best_cost = w
+			best = i
+	return body if best < 0 else body.substr(0, best) + "\n" + body.substr(best + 1)
+
+# 한 줄 글. 글 속의 화살표와 별 글자는 도형으로 바꿔 끼운다.
+const SIGNS: Dictionary = {"←": "left", "→": "right", "↑": "up", "↓": "down", "★": "star"}
+
+static func flow(body: String, size: int = BODY, col: Color = TEXT, weight: int = 0) -> HBoxContainer:
+	var r: HBoxContainer = row(2)
+	var run: String = ""
+	for ch in body:
+		if not SIGNS.has(ch):
+			run += ch
+			continue
+		if run != "":
+			r.add_child(label(run, size, col, weight))
+			run = ""
+		r.add_child(UiMark.of(str(SIGNS[ch]), size * 0.92, col))
+	if run != "":
+		r.add_child(label(run, size, col, weight))
+	return r
+
+# ── 판 ────────────────────────────────────────────────────
+
+# state: normal, hover, focus, disabled. line 은 보통 상태의 테두리 색(위험, 강조 버튼에서 바꾼다).
+static func plate(state: String = "normal", pad_x: float = S4, pad_y: float = S3, line: Color = EDGE, fill_a: float = 1.0) -> StyleBoxFlat:
+	var b := StyleBoxFlat.new()
+	b.set_corner_radius_all(RADIUS)
+	b.corner_detail = 5
+	b.anti_aliasing_size = 0.8
+	b.content_margin_left = pad_x
+	b.content_margin_right = pad_x
+	b.content_margin_top = pad_y
+	b.content_margin_bottom = pad_y
+	b.bg_color = Color(PLATE.r, PLATE.g, PLATE.b, fill_a)
+	b.border_color = line
+	b.set_border_width_all(1)
+	match state:
+		"hover":
+			b.bg_color = PLATE.lerp(PLATE_HI, 0.55)
+		"focus":
+			b.bg_color = PLATE_HI
+			b.border_color = VEIL
+			b.set_border_width_all(2)
+		"disabled":
+			b.bg_color = Color(INK.r, INK.g, INK.b, 0.92 * fill_a)
+	return b
+
+# 전투 화면의 글과 표식 뒤에 까는 어두운 바탕. 테두리가 없어 눈에 띄지 않고, 흰 벽 위에서도 글의 대비 4.5:1 을 지킨다.
+static func shade(pad_x: float = S3, pad_y: float = S2, a: float = 0.80) -> StyleBoxFlat:
+	var b: StyleBoxFlat = plate("normal", pad_x, pad_y)
+	b.bg_color = Color(INK.r, INK.g, INK.b, a)
+	b.set_border_width_all(0)
+	return b
+
+static func panel(pad_x: float = S5, pad_y: float = S4, fill_a: float = 0.97) -> PanelContainer:
+	var c := PanelContainer.new()
+	c.add_theme_stylebox_override("panel", plate("normal", pad_x, pad_y, EDGE, fill_a))
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+static func divider(col: Color = EDGE, thick: float = 1.0) -> ColorRect:
+	var r := ColorRect.new()
+	r.color = col
+	r.custom_minimum_size = Vector2(0.0, thick)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+# 말하는 이의 얼굴. veil, rival_eye, rival_hidden, agent.
+static func face(who: String, s: float) -> Control:
+	var t := TextureRect.new()
+	t.texture = load("res://assets/portraits/%s.webp" % who) as Texture2D
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	t.custom_minimum_size = Vector2(s, s)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
+
+static func gap(h: float, w: float = 0.0) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(w, h)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+static func column(sep: int = S2) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", sep)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return v
+
+static func row(sep: int = S2) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", sep)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return h
+
+# 세로로만 미는 자리. 막대는 가늘게 두고 바탕은 비운다.
+static func scroll() -> ScrollContainer:
+	var s := ScrollContainer.new()
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var bar: VScrollBar = s.get_v_scroll_bar()
+	bar.custom_minimum_size.x = 6.0
+	for e in [["scroll", Color(1, 1, 1, 0.05)], ["grabber", Color(SOFT.r, SOFT.g, SOFT.b, 0.55)], ["grabber_highlight", VEIL], ["grabber_pressed", VEIL]]:
+		var b := StyleBoxFlat.new()
+		b.bg_color = e[1]
+		b.content_margin_left = 3.0
+		b.content_margin_right = 3.0
+		bar.add_theme_stylebox_override(str(e[0]), b)
+	return s
+
+# ── 버튼 ──────────────────────────────────────────────────
+
+static func button(body: String, kind: int = NORMAL, size: int = BODY, min_w: float = 0.0) -> Button:
+	var b := Button.new()
+	b.text = body
+	b.custom_minimum_size = Vector2(min_w, touch())
+	b.add_theme_font_override("font", font(1))
+	b.add_theme_font_size_override("font_size", size)
+	var pad_x: float = S4 if kind == QUIET else S5
+	var line: Color = EDGE
+	var col: Color = TEXT
+	match kind:
+		QUIET:
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		STRONG:
+			line = VEIL.lerp(EDGE, 0.35)
+		RISKY:
+			line = DANGER.lerp(EDGE, 0.25)
+			col = Color(1.0, 0.76, 0.58)
+	_dress(b, pad_x, S2, line)
+	if kind == QUIET:
+		var none := StyleBoxEmpty.new()
+		none.content_margin_left = pad_x
+		none.content_margin_right = pad_x
+		b.add_theme_stylebox_override("normal", none)
+		b.add_theme_stylebox_override("disabled", none)
+	for k in ["font_color", "font_focus_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(k, col)
+	b.add_theme_color_override("font_disabled_color", FAINT)
+	return b
+
+# 한 줄에 여러 개를 늘어놓는 작은 버튼. now 는 지금 값이다. 체크를 그려 넣고 글을 시안으로 적는다.
+# lock 이 참이면 지금 값은 다시 누를 일이 없으므로 잠근다.
+static func chip(body: String, now: bool = false, lock: bool = true) -> Button:
+	var b: Button = button(body, NORMAL, NOTE)
+	b.custom_minimum_size = Vector2(36.0, 32.0)
+	_dress(b, 10.0, 5.0, EDGE)
+	if not now:
+		return b
+	b.disabled = lock
+	for st in ["normal", "hover", "focus", "pressed", "hover_pressed", "disabled"]:
+		var box: StyleBoxFlat = (b.get_theme_stylebox(st) as StyleBoxFlat).duplicate() as StyleBoxFlat
+		box.content_margin_left = 28.0
+		if st == "disabled" or st == "normal":
+			box.bg_color = PLATE_HI
+		b.add_theme_stylebox_override(st, box)
+	for k in ["font_color", "font_focus_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color", "font_disabled_color"]:
+		b.add_theme_color_override(k, VEIL)
+	var m: UiMark = UiMark.of("check", 13.0, VEIL)
+	m.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	m.offset_left = 10.0
+	m.offset_right = 23.0
+	m.offset_top = -6.5
+	m.offset_bottom = 6.5
+	b.add_child(m)
+	return b
+
+# 내용을 자유롭게 얹는 선택 카드.
+static func card(pad_x: float = S4, pad_y: float = S3) -> Button:
+	var b := Button.new()
+	_dress(b, pad_x, pad_y, EDGE)
+	return b
+
+static func _dress(b: Button, pad_x: float, pad_y: float, line: Color) -> void:
+	b.add_theme_stylebox_override("normal", plate("normal", pad_x, pad_y, line))
+	b.add_theme_stylebox_override("hover", plate("hover", pad_x, pad_y, line))
+	b.add_theme_stylebox_override("focus", plate("focus", pad_x, pad_y))
+	b.add_theme_stylebox_override("pressed", plate("focus", pad_x, pad_y))
+	b.add_theme_stylebox_override("hover_pressed", plate("focus", pad_x, pad_y))
+	b.add_theme_stylebox_override("disabled", plate("disabled", pad_x, pad_y))
+
+# 설정처럼 줄이 이어지는 목록의 한 줄. 보통은 바탕이 없고, 고른 줄만 판이 된다.
+# 줄의 글이 위아래 제목과 같은 자리에서 시작하도록 판은 글의 양옆으로 BLEED 만큼 넘쳐 그린다. 목록 쪽에 그만한 여백을 둔다.
+# 누른 채 머무는 단추(켜고 끄기)가 늘 눌린 모양으로 보이지 않게 눌림도 보통과 같게 둔다.
+const BLEED: float = 12.0
+
+static func row_look(b: Button) -> void:
+	for st in ["normal", "pressed"]:
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	for st in ["hover", "hover_pressed", "focus"]:
+		b.add_theme_stylebox_override(st, row_plate("focus" if st == "focus" else "hover"))
+
+static func row_plate(state: String) -> StyleBoxFlat:
+	var b: StyleBoxFlat = plate(state, 0.0, S1)
+	b.expand_margin_left = BLEED
+	b.expand_margin_right = BLEED
+	return b
+
+# 버튼 안에 얹은 내용이 여러 줄로 늘어나면 버튼의 높이도 따라 늘어난다. low 는 글이 짧을 때의 높이다.
+static func hug(b: Button, inner: Container, pad_y: float = S3, low: float = 0.0) -> void:
+	var fit: Callable = func() -> void:
+		if is_instance_valid(inner):
+			b.custom_minimum_size.y = maxf(maxf(touch(), low), inner.get_combined_minimum_size().y + pad_y)
+	inner.minimum_size_changed.connect(fit)
+	b.resized.connect(fit)
+	fit.call()
+
+# 그림 자체가 카드인 자리(문, 방). 누르는 넓이만 잡고 바탕은 그리지 않는다. 초점은 화면이 따로 그린다.
+static func hotspot() -> Button:
+	var b := Button.new()
+	for st in ["normal", "hover", "focus", "pressed", "hover_pressed", "disabled"]:
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	return b
+
+# 그림 앞에 다는 이름판. 누르는 것은 바깥의 hotspot 이고 이것은 이름과 선택 표시만 맡는다.
+static func tag(body: String, size: int = BODY, pad_x: float = S5, pad_y: float = S2) -> PanelContainer:
+	var c := PanelContainer.new()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l: Label = label(body, size, TEXT, 1)
+	l.name = "Name"
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	c.add_child(l)
+	c.set_meta("pad", Vector2(pad_x, pad_y))
+	tag_light(c, false)
+	return c
+
+static func tag_light(c: PanelContainer, on: bool) -> void:
+	var pad: Vector2 = c.get_meta("pad", Vector2(S5, S2))
+	c.add_theme_stylebox_override("panel", plate("focus" if on else "normal", pad.x, pad.y))
+
+# 마우스를 올리면 초점도 옮긴다. 켜진 자리가 둘이 되지 않게 한다.
+# hold_s 는 화면이 뜬 직후 손이 미끄러져 고르는 사고를 막는 시간이다(arm_focus_with_delay 와 같은 값을 준다).
+static func hover_focus(b: Button, hold_s: float = 0.0) -> void:
+	var born: int = Time.get_ticks_msec()
+	b.mouse_entered.connect(func() -> void:
+		if b.disabled or b.focus_mode == Control.FOCUS_NONE or not b.is_inside_tree():
+			return
+		if Time.get_ticks_msec() - born >= int(hold_s * 1000.0) and not b.has_focus():
+			b.grab_focus())
+
+# 목록의 위아래 끝을 이어 초점이 막히지 않게 한다. vertical 이 거짓이면 좌우로 잇는다.
+static func ring_focus(items: Array, vertical: bool = true) -> void:
+	var n: int = items.size()
+	for k in n:
+		var c: Control = items[k] as Control
+		var prev: Control = items[(k + n - 1) % n] as Control
+		var next: Control = items[(k + 1) % n] as Control
+		var a: NodePath = c.get_path_to(prev)
+		var z: NodePath = c.get_path_to(next)
+		if vertical:
+			c.focus_neighbor_top = a
+			c.focus_neighbor_bottom = z
+		else:
+			c.focus_neighbor_left = a
+			c.focus_neighbor_right = z
+		c.focus_previous = a
+		c.focus_next = z
+
+# ── 움직임 ────────────────────────────────────────────────
+
+# 짧은 등장. 살짝 아래에서 올라오며 나타난다. 컨테이너 안의 노드는 자리를 컨테이너가 정하므로 slide 를 0 으로 둔다.
+static func enter(c: CanvasItem, delay: float = 0.0, slide: float = 0.0, dur: float = 0.26) -> void:
+	c.modulate.a = 0.0
+	var tw: Tween = c.create_tween().set_parallel(true)
+	tw.tween_property(c, "modulate:a", 1.0, dur).set_delay(delay).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	if slide != 0.0 and c is Control:
+		var ctl: Control = c as Control
+		var y: float = ctl.position.y
+		ctl.position.y = y + slide
+		tw.tween_property(ctl, "position:y", y, dur * 1.3).set_delay(delay).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)

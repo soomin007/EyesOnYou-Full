@@ -21,8 +21,8 @@ var pressed: bool = false # 한 번이라도 step 됐는지
 var locked: bool = false
 var _player_inside: bool = false
 
-var _base: ColorRect
-var _glow: ColorRect
+var _base: Node2D
+var _strip: Node2D
 var _glow_tween: Tween = null
 
 func _ready() -> void:
@@ -42,41 +42,36 @@ func _ready() -> void:
 	_refresh_visual()
 
 func _build_visual() -> void:
-	# 베이스 · 짙은 금속색 사각판
-	_base = ColorRect.new()
-	_base.color = Color(0.18, 0.20, 0.24)
-	_base.position = Vector2(-plate_width * 0.5, -plate_thickness * 0.5)
-	_base.size = Vector2(plate_width, plate_thickness)
-	_base.z_index = -1
-	add_child(_base)
-	# 가운데 hint 띠 · armed 상태에 따라 색·강도 변화
-	_glow = ColorRect.new()
-	_glow.position = Vector2(-plate_width * 0.5 + 4.0, -plate_thickness * 0.5 + 1.0)
-	_glow.size = Vector2(plate_width - 8.0, 1.5)
-	add_child(_glow)
+	# 판과 그 위의 빛 띠. 띠의 색과 밝기가 상태를 알린다.
+	var parts: Array[Node2D] = DeviceArt.plate(self, plate_width, plate_thickness)
+	_base = parts[0]
+	_strip = parts[1]
 
 func _refresh_visual() -> void:
-	if _glow == null:
+	if _strip == null:
 		return
 	if _glow_tween != null and _glow_tween.is_valid():
 		_glow_tween.kill()
 	if pressed:
-		# 눌린 상태 · 베이스 살짝 어둡게, glow 꺼짐.
-		_base.color = Color(0.10, 0.12, 0.16)
-		_glow.color = Color(hint_color.r, hint_color.g, hint_color.b, 0.25)
-		_glow.modulate.a = 1.0
+		# 눌린 상태 · 판이 내려앉고 띠가 꺼진다.
+		_base.modulate = Color(0.62, 0.62, 0.62)
+		_base.position.y = 2.0
+		_strip.modulate = _lit(hint_color, 0.25)
 		return
 	if require_armed and not armed:
-		# 비활성 · 회색 glow, 점멸 없음.
-		_glow.color = Color(0.45, 0.45, 0.50, 0.45)
-		_glow.modulate.a = 1.0
+		# 비활성 · 회색 띠, 밝기 변화 없음.
+		_strip.modulate = _lit(Color(0.45, 0.45, 0.50), 0.55)
 		return
-	# 활성 대기 · hint_color로 점멸.
-	_glow.color = Color(hint_color.r, hint_color.g, hint_color.b, 0.85)
-	_glow_tween = _glow.create_tween()
+	# 활성 대기 · hint_color로 천천히 밝아졌다 어두워진다.
+	_strip.modulate = _lit(hint_color, 1.0)
+	_glow_tween = _strip.create_tween()
 	_glow_tween.set_loops()
-	_glow_tween.tween_property(_glow, "modulate:a", 0.30, 0.7)
-	_glow_tween.tween_property(_glow, "modulate:a", 1.0, 0.7)
+	_glow_tween.tween_property(_strip, "modulate", _lit(hint_color, 0.38), 0.7)
+	_glow_tween.tween_property(_strip, "modulate", _lit(hint_color, 1.0), 0.7)
+
+# 색에 밝기를 곱한다. 배경 메시는 알파를 미리 곱하므로 알파까지 함께 곱해야 어두워진다.
+func _lit(c: Color, k: float) -> Color:
+	return Color(c.r * k, c.g * k, c.b * k, k)
 
 func arm() -> void:
 	if armed:

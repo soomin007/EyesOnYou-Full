@@ -1,0 +1,181 @@
+extends Node
+
+# 재미 진단 하니스 · 방 하나를 성격이 다른 봇 셋으로 끝까지 플레이해 그 방이 플레이어에게 무엇을 요구하는지 잰다.
+#   runner  싸우지 않고 골까지 달린다. 거의 안 맞고 지나가면 그 방은 아무것도 요구하지 않는 방이다.
+#   camper  적이 사거리에 들어오면 멈춰 서서 쏘기만 한다. 피하지 않는데도 안 맞으면 멀리서 갈기면 되는 방이다.
+#   fighter 평소의 BotDriver. 피하고 쫓으며 싸운다.
+# 재는 것은 난이도가 아니라 구조다. 재미의 판정은 사람이 한다(2026-09-11 사용자 결정).
+#
+# 실행: python tools/fun_probe.py run <출력 폴더> [--only route_a,route_b:1] [--styles runner,camper] [--seeds 2]
+# 환경 변수: FUN_OUT, FUN_ONLY, FUN_SHARD(0/7), FUN_STYLES, FUN_SEEDS
+
+const STAGE_SCENE: String = "res://scenes/stage.tscn"
+const SEED: int = 20261223
+const HP_POOL: int = 60
+const LIMIT_S: float = 80.0
+const WALL_LIMIT_MS: int = 25000   # 실제 시간이 이만큼 걸리면 SLOW 로 끊는다. 적이나 탄이 끝없이 쌓이는 방을 찾아낸다
+const SKIP: Array = ["route_lab", "route_core_recovery", "route_hidden"]   # 보스전은 전용 감사가 있고, 숨은 방에는 적이 없다
+const SCREEN_X: float = 640.0
+
+# 막마다 플레이어가 들고 있을 만한 기술(풀런에서 고르는 개수에 맞춘 중간값).
+const BUILDS: Array = [
+	{"dash": 1, "double_jump": 1},
+	{"dash": 1, "double_jump": 1, "fire_boost": 1, "multishot": 1},
+	{"dash": 1, "double_jump": 1, "fire_boost": 2, "multishot": 1, "explosive": 1},
+	{"dash": 2, "double_jump": 1, "fire_boost": 2, "multishot": 2, "explosive": 1, "glide": 1},
+	{"dash": 2, "double_jump": 1, "fire_boost": 3, "multishot": 3, "explosive": 2, "glide": 2},
+]
+
+var _rows: PackedStringArray = PackedStringArray()
+
+func _ready() -> void:
+	GameState.persist_blocked = true   # 하니스 의무 플래그(실사용자 저장 보호)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	# 코어가 뚫리면 게임이 사망 장면으로 바꾼다. 이 노드가 현재 장면이면 함께 지워져 측정이 끝나지 않으므로 미리 떼어 둔다.
+	get_tree().current_scene = null
+	_run.call_deferred()
+
+func _run() -> void:
+	var only: PackedStringArray = PackedStringArray()
+	if OS.get_environment("FUN_ONLY") != "":
+		only = OS.get_environment("FUN_ONLY").split(",")
+	var styles: PackedStringArray = PackedStringArray(["runner", "camper", "fighter"])
+	if OS.get_environment("FUN_STYLES") != "":
+		styles = OS.get_environment("FUN_STYLES").split(",")
+	var seeds: int = maxi(1, int(OS.get_environment("FUN_SEEDS")))
+	var shard: PackedStringArray = OS.get_environment("FUN_SHARD").split("/")
+	var si: int = 0
+	var sn: int = 1
+	if shard.size() == 2:
+		si = int(shard[0])
+		sn = maxi(1, int(shard[1]))
+	var k: int = 0
+	for r in RouteData.ALL_ROUTES:
+		var route: Dictionary = r
+		var rid: String = str(route.get("id", ""))
+		if SKIP.has(rid):
+			continue
+		for seg in MapData.segment_count(rid):
+			if only.size() > 0 and not only.has(rid) and not only.has("%s:%d" % [rid, seg]):
+				continue
+			for st in styles:
+				for sd in seeds:
+					if k % sn == si:
+						await _play(route, rid, seg, st, sd)
+					k += 1
+	print("[FUN] DONE")
+	get_tree().quit()
+
+# 방 하나가 끝날 때마다 바로 적는다. 중간에 멈춰도 어디까지 갔는지 보인다.
+func _save() -> void:
+	var path: String = OS.get_environment("FUN_OUT")
+	if path == "":
+		return
+	var fa: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if fa != null:
+		fa.store_string("\n".join(_rows))
+		fa.close()
+
+func _stage_index_for(route: Dictionary) -> int:
+	for s in 15:
+		if RouteData._stage_in_range(route, s):
+			return s
+	return 1
+
+func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> void:
+	GameState.start_main_game()
+	GameState.seen_enemies = ["patrol", "sniper", "drone", "bomber", "shield", "jammer", "elite", "caller"]
+	GameState.current_stage = _stage_index_for(route)
+	GameState.record_route_choice(route, "")
+	GameState.current_segment = seg
+	GameState.bot_headless = true
+	var act: int = GameState.act_for_stage(GameState.current_stage)
+	var build: Dictionary = BUILDS[clampi(act, 0, BUILDS.size() - 1)]
+	for key in build:
+		GameState.skills[str(key)] = int(build[key])
+	GameState.player_level = 99
+	GameState.player_max_hp = HP_POOL
+	GameState.player_hp = HP_POOL
+	seed(SEED + sd * 7919)
+	var stage: Node = (load(STAGE_SCENE) as PackedScene).instantiate()
+	add_child(stage)
+	var bot := BotDriver.new()
+	bot.style = style if style != "fighter" else ""
+	bot.setup(stage)
+	add_child(bot)
+	var kills0: int = GameState.kills_total
+	var total: int = 0
+	var frames: int = 0
+	var dmg: int = 0
+	var near: int = 0        # 화면 안에 살아 있는 적이 있던 프레임
+	var threat: int = 0      # 적탄이 가까이 있거나 적이 공격을 예고하던 프레임
+	var empty: int = 0       # 화면이 비어 있던 가장 긴 시간(프레임)
+	var empty_now: int = 0
+	var done: String = "TIME"
+	var t0: int = Time.get_ticks_msec()
+	while frames < int(LIMIT_S * 60.0):
+		await get_tree().physics_frame
+		frames += 1
+		if not is_instance_valid(stage) or not stage.is_inside_tree():
+			done = "GONE"
+			break
+		if get_tree().current_scene != null:
+			done = "LOST"
+			break
+		GameState.player_xp = 0
+		if GameState.player_hp < HP_POOL:
+			dmg += HP_POOL - GameState.player_hp
+			GameState.player_hp = HP_POOL
+		if frames % 60 == 0 and Time.get_ticks_msec() - t0 > WALL_LIMIT_MS:
+			done = "SLOW"
+			print("[FUN] SLOW %s:%d %s, 적 %d, 적탄 %d, 노드 %d" % [rid, seg, style,
+				get_tree().get_node_count_in_group("enemy"), get_tree().get_node_count_in_group("enemy_bullet"), get_tree().get_node_count()])
+			break
+		var p: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+		if p == null:
+			continue
+		var seen: bool = false
+		var danger: bool = false
+		var alive: int = 0
+		for e in get_tree().get_nodes_in_group("enemy"):
+			if not (e is Node2D) or (e as Node2D).get("dead") == true or (e as Node2D).get("harmless") == true:
+				continue
+			alive += 1
+			var d: Vector2 = (e as Node2D).global_position - p.global_position
+			if absf(d.x) <= SCREEN_X and absf(d.y) <= 420.0:
+				seen = true
+				if e.has_method("veil_is_telegraphing") and bool(e.call("veil_is_telegraphing")) and d.length() < 620.0:
+					danger = true
+		for b in get_tree().get_nodes_in_group("enemy_bullet"):
+			if b is Node2D and ((b as Node2D).global_position - p.global_position).length() < 320.0:
+				danger = true
+		total = maxi(total, alive + GameState.kills_total - kills0)
+		near += 1 if seen else 0
+		threat += 1 if danger else 0
+		if seen or danger:
+			empty_now = 0
+		else:
+			empty_now += 1
+			empty = maxi(empty, empty_now)
+		var arena_clear: bool = str(stage.get("_goal_type")) == "ENEMY_CLEAR" and frames > 240 \
+			and bool(stage.call("_can_arena_clear"))
+		if bool(stage.get("goal_reached")) or arena_clear:
+			done = "GOAL"
+			break
+	bot.stop()
+	bot.queue_free()
+	var row: String = "%s:%d,%d,%s,%d,%s,%.1f,%d,%d,%d,%d,%d,%.1f" % [rid, seg, act + 1, style, sd, done, frames / 60.0, dmg,
+		GameState.kills_total - kills0, total, roundi(100.0 * near / maxi(frames, 1)), roundi(100.0 * threat / maxi(frames, 1)), empty / 60.0]
+	_rows.append(row)
+	_save()
+	print("[FUN] ", row)
+	GameState.bot_headless = false
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	GameState.restrict_combat_input = false
+	if is_instance_valid(stage):
+		stage.queue_free()
+	if get_tree().current_scene != null:
+		get_tree().unload_current_scene()
+	await get_tree().process_frame
+	await get_tree().process_frame

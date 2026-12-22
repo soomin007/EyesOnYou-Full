@@ -8,14 +8,15 @@ extends CanvasLayer
 #  - 조작: 스페이스/클릭/탭 = 줄 완성 → 다음 줄. ESC = 전체 건너뛰기. 아무 키나 길게(0.55s)도
 #    전체 건너뛰기(터치·패드 대응). 진입 직후 0.3s는 잔여 입력 무시(문서 오버레이와 동형 가드).
 #  - 일시정지 자립 관리: 열 때 pause, 닫을 때 복원(+ _exit_tree 안전판 · ArcturusDocumentOverlay 패턴).
-#  - 시각: 어둡게 깔린 정지 화면 + 레터박스(표준 컷씬 문법) + 기존 자막 pill 문법(화자 색 동일)을
-#    큰 폰트로. 게임 세계가 배경 무대로 얼어 있는 채 대사만 진행된다.
+#  - 시각: 어둡게 깔린 정지 화면 + 레터박스(표준 컷씬 문법) + 자막(TalkLine)과 같은 화자 색을 큰 글로.
+#    게임 세계가 배경 무대로 얼어 있는 채 대사만 진행된다. 판은 글이 길면 위로 자란다.
 
 signal finished
 
 const TYPE_SEC_PER_CHAR: float = 0.016   # StageSubtitles._subtitle_type_time과 같은 속도(2026-08-25 가속 개편)
 const HOLD_SKIP_SEC: float = 0.55
 const ENTER_LOCKOUT: float = 0.3
+const BAR_H: float = 52.0   # 레터박스 한 줄의 높이
 
 # 화자 초상(하데스식 액자 · 2026-08-23 사용자 제공 아트) · 아트가 어두운 배경까지 한 장이라
 # 투명화 대신 프레임에 담는다(글리치판은 배경과 본체 분리 불가 · 사용자 후처리 지침).
@@ -37,13 +38,12 @@ var _idx: int = -1
 var _typing: bool = false
 var _type_t: float = 0.0
 var _msg_label: Label = null
-var _pill: PanelContainer = null
 var _row: Control = null   # 초상 + 대사 패널 한 줄(하데스 구도 · 줄마다 재구성)
-var _dots: Label = null
+var _dots: _Steps = null
 var _dim: ColorRect = null
 var _bar_top: ColorRect = null
 var _bar_bot: ColorRect = null
-var _hint: Label = null
+var _hint: Control = null
 var _holder: Control = null
 var _hold_t: float = 0.0
 var _lockout_t: float = ENTER_LOCKOUT
@@ -59,34 +59,25 @@ var _glitch_burst: float = 0.0
 
 static var active: StoryDialogue = null
 
-# 패널 장식 · 이중 프레임(바깥 어두운 헤어라인) + 오른쪽 모서리 ㄱ자 브래킷 + 왼쪽 아래 틱 +
-# 윗 레일 눈금·접점 노드(전술 콘솔 문법). 왼쪽 위 모서리는 초상이 덮으므로 비운다.
-# 서식 리뉴얼 2차(5차 피드백 "여전히 너무 밋밋").
-class _PanelTrim extends Control:
-	var col: Color = Color.WHITE
-	var rail_from_x: float = 0.0   # 레일 눈금 시작 x(트림 로컬) · 초상 오른쪽부터. 0이면 생략.
+const PORTRAIT_BOX: Rect2 = Rect2(48.0, -516.0, 420.0, 420.0)   # 왼쪽 아래 구석을 기준으로 잡은 초상의 자리
+
+# 몇 줄 가운데 몇 번째인지. 지난 줄은 흐린 점, 지금 줄은 밝은 점, 남은 줄은 고리.
+class _Steps extends Control:
+	var count: int = 0
+	var at: int = 0
+	func put(n: int, now: int) -> void:
+		count = n
+		at = now
+		queue_redraw()
 	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		var arm: float = 16.0
-		var th: float = 2.0
-		# 이중 프레임 · 판 바깥 한 겹의 어두운 창틀 라인.
-		draw_rect(Rect2(0.5, 0.5, w - 1.0, h - 1.0), Color(col.r, col.g, col.b, 0.22), false, 1.0)
-		# 오른쪽 모서리 브래킷.
-		draw_rect(Rect2(w - arm, 0.0, arm, th), col, true)
-		draw_rect(Rect2(w - th, 0.0, th, arm), col, true)
-		draw_rect(Rect2(w - arm, h - th, arm, th), col, true)
-		draw_rect(Rect2(w - th, h - arm, th, arm), col, true)
-		# 왼쪽 아래 틱 · 초상에 안 덮이는 쪽 최소 마감(비대칭이 초상 자리를 설명한다).
-		draw_rect(Rect2(0.0, h - th, arm, th), col, true)
-		draw_rect(Rect2(0.0, h - arm, th, arm), col, true)
-		# 윗 레일 · 접점 노드(밝은 점) + 96px 간격 짧은 눈금(전술 눈금자).
-		if rail_from_x > 0.0:
-			draw_rect(Rect2(rail_from_x - 2.0, 3.0, 5.0, 8.0), col, true)
-			var tx: float = rail_from_x + 96.0
-			while tx < w - 20.0:
-				draw_rect(Rect2(tx, 5.0, 1.0, 5.0), Color(col.r, col.g, col.b, 0.55), true)
-				tx += 96.0
+		var gap_w: float = minf(16.0, 420.0 / maxf(1.0, float(count)))
+		var x: float = size.x * 0.5 - gap_w * float(count - 1) * 0.5
+		for i in count:
+			var c := Vector2(x + gap_w * float(i), size.y * 0.5)
+			if i > at:
+				draw_arc(c, 3.5, 0.0, TAU, 20, Color(UiKit.SOFT.r, UiKit.SOFT.g, UiKit.SOFT.b, 0.75), 1.4, true)
+			else:
+				draw_circle(c, 4.0 if i == at else 3.2, UiKit.TEXT if i == at else Color(UiKit.SOFT.r, UiKit.SOFT.g, UiKit.SOFT.b, 0.6), true, -1.0, true)
 
 func open(lines: Array) -> void:
 	_lines = lines.duplicate()
@@ -136,30 +127,25 @@ func _ready() -> void:
 		stw.tween_property(sc_wrap, "modulate:a", 1.0, 0.35)
 	# 하데스 구도(2026-08-23 사용자 "전혀 하데스스럽지 않다" 반려 반영) · 하단 전폭 대사
 	# 패널 + 그 왼쪽에 큰 초상이 패널 위로 솟는 배치. 줄마다 _build_line이 재구성한다.
-	# 진행 점 + 조작 힌트.
-	_dots = Label.new()
-	_dots.add_theme_font_size_override("font_size", 14)
-	_dots.add_theme_color_override("font_color", Color(0.75, 0.75, 0.8, 0.75))
-	_dots.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# 아래 레터박스 안에 진행 점과 조작 안내.
+	_dots = _Steps.new()
+	_dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dots.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_dots.offset_top = -46.0
-	_dots.offset_bottom = -20.0
+	_dots.offset_top = -BAR_H
+	_dots.offset_bottom = 0.0
 	_holder.add_child(_dots)
-	_hint = Label.new()
-	_hint.add_theme_font_size_override("font_size", 13)
-	_hint.add_theme_color_override("font_color", Color(0.7, 0.72, 0.78, 0.8))
-	_hint.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	_hint.add_theme_constant_override("outline_size", 4)
 	if OrientationGuard.is_touch_device():
-		_hint.text = "탭: 다음   길게 누르기: 건너뛰기"
+		var tip: Label = UiKit.label("탭: 다음   길게 누르기: 건너뛰기", UiKit.NOTE, UiKit.SOFT)
+		tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		tip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_hint = tip
 	else:
-		_hint.text = "스페이스: 다음   ESC: 건너뛰기"
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_hint = UiHint.of("스페이스 : 다음   ESC : 건너뛰기", 1.0, UiKit.NOTE)
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_hint.offset_left = -1000.0
-	_hint.offset_right = -18.0
-	_hint.offset_top = -40.0
-	_hint.offset_bottom = -14.0
+	_hint.offset_left = 640.0
+	_hint.offset_right = -24.0
+	_hint.offset_top = -BAR_H + (BAR_H - (UiKit.NOTE + 10.0)) * 0.5
+	_hint.offset_bottom = _hint.offset_top + UiKit.NOTE + 10.0
 	_hint.modulate.a = 0.0
 	_holder.add_child(_hint)
 	var htw := _hint.create_tween()
@@ -179,10 +165,8 @@ func _make_bar(top: bool) -> ColorRect:
 		bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 		bar.offset_top = 0.0
 	add_child(bar)
-	# 안쪽 가장자리 헤어라인 · 검은 바가 그냥 잘린 화면이 아니라 프레임으로 읽히게(서식 리뉴얼).
-	var edge := ColorRect.new()
-	edge.color = Color(0.45, 0.62, 0.78, 0.30)
-	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# 안쪽 가장자리의 가는 선 · 검은 띠가 잘린 화면이 아니라 틀로 읽히게(서식 리뉴얼).
+	var edge: ColorRect = UiKit.divider()
 	if top:
 		edge.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 		edge.offset_top = -1.0
@@ -193,191 +177,131 @@ func _make_bar(top: bool) -> ColorRect:
 	var tw := bar.create_tween()
 	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	if top:
-		tw.tween_property(bar, "offset_bottom", 52.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(bar, "offset_bottom", BAR_H, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	else:
-		tw.tween_property(bar, "offset_top", -52.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(bar, "offset_top", -BAR_H, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	return bar
 
-# 현재 줄 pill 재구성 · Stage 자막 pill과 같은 화자 문법(? 바이올렛 / VEIL 시안), 폰트만 큼.
+# 하데스 구도(레퍼런스 실물 기준) · 왼쪽 큰 초상이 액자 없이 아래에서 솟고(에셋 가장자리가 흐려지게 구워져
+# 있다), 대사 판은 그 오른쪽에, 이름표는 판의 윗변에 걸친다. 줄마다 다시 만든다.
+# 판 왼끝 466, 이름표와 글은 둘 다 486에서 시작한다(2026-08-30 사용자 "대화창을 거기로").
+# 위와 아래의 여백은 "글씨가 테두리에 딱 붙은 느낌"(2026-09-03) 뒤로 넉넉하게 둔다.
 func _build_line(ln: Dictionary) -> void:
 	if _row != null and is_instance_valid(_row):
 		_row.queue_free()
-	var who: String = str(ln.get("who", "veil"))
-	var sb := StyleBoxFlat.new()
-	var sp_color: Color
-	var msg_color: Color
-	var speaker: String
-	if who == "rival":
-		sb.bg_color = Color(0.07, 0.02, 0.11, 0.92)
-		sp_color = Color(0.85, 0.50, 1.0)
-		msg_color = Color(0.92, 0.84, 1.0)
-		speaker = "?"
-	else:
-		sb.bg_color = Color(0.03, 0.05, 0.09, 0.92)
-		sp_color = Color(0.42, 0.86, 1.0)
-		msg_color = Color(0.90, 0.96, 1.0)
-		speaker = "VEIL"
-	# 서식 리뉴얼(4차 피드백 "AI 기본 생성 틀 같다") · 둥근 말풍선 대신 전술 콘솔 판:
-	# 모서리를 세우고, 화자색 1px 테두리 + 아래 그림자로 정지 화면에서 판을 띄운다.
-	sb.set_corner_radius_all(3)
-	sb.border_color = Color(sp_color.r, sp_color.g, sp_color.b, 0.55)
-	sb.set_border_width_all(1)
-	sb.shadow_color = Color(0, 0, 0, 0.5)
-	sb.shadow_size = 14
-	sb.shadow_offset = Vector2(0.0, 6.0)
-	# 하데스 구도(레퍼런스 실물 기준) · 왼쪽 대형 초상이 액자 없이 하단에서 솟고(에셋에
-	# 가장자리 페더 알파 베이크), 대사 패널이 초상 하단을 덮으며, 이름표는 패널 윗변에
-	# 걸치는 별도 판. 줄마다 재구성.
+	var rival: bool = str(ln.get("who", "veil")) == "rival"
+	var tone: Color = UiKit.RIVAL if rival else UiKit.VEIL
 	_row = Control.new()
 	_row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_holder.add_child(_row)
-	# 초상을 먼저 추가 · 나중에 추가되는 패널이 위에 그려져 초상 하단을 자연스럽게 덮는다.
-	# 화자색 헤일로(라디얼 글로우)를 초상 뒤에 깔아 페더된 아트가 장면 위에 뜨는 근거를 만든다.
-	var halo := TextureRect.new()
-	var halo_grad := Gradient.new()
-	halo_grad.set_color(0, Color(sp_color.r, sp_color.g, sp_color.b, 0.50))
-	halo_grad.set_color(1, Color(sp_color.r, sp_color.g, sp_color.b, 0.0))
-	var halo_tex := GradientTexture2D.new()
-	halo_tex.gradient = halo_grad
-	halo_tex.fill = GradientTexture2D.FILL_RADIAL
-	halo_tex.fill_from = Vector2(0.5, 0.5)
-	halo_tex.fill_to = Vector2(0.5, 0.0)
-	halo_tex.width = 256
-	halo_tex.height = 256
-	halo.texture = halo_tex
-	halo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	halo.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	halo.offset_left = 8.0
-	halo.offset_right = 508.0
-	halo.offset_top = -556.0
-	halo.offset_bottom = -56.0
-	_row.add_child(halo)
-	var p_tex := TextureRect.new()
-	var p_path: String = PORTRAIT_VEIL
-	if who == "rival":
-		var revealed: bool = GameState.rival_kills >= 1 or GameState.rival_phase_reached >= 2
-		p_path = PORTRAIT_RIVAL_EYE if revealed else PORTRAIT_RIVAL_HIDDEN
-		if str(ln.get("portrait", "")) == "hidden":
-			p_path = PORTRAIT_RIVAL_HIDDEN   # 실체 없는 무전 비트 · 공개 게이트보다 우선
-	p_tex.texture = load(p_path)
-	p_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	p_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-	p_tex.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	p_tex.offset_left = 48.0
-	p_tex.offset_right = 468.0
-	p_tex.offset_top = -516.0
-	p_tex.offset_bottom = -96.0
-	# add_child는 패널·림·브래킷 뒤로 미룬다 · 초상이 대사 판 *위에* 그려져 경계를 넘어온
-	# 구도(2026-08-25 사용자 안).
+	_row.add_child(_halo(tone))
+
+	var box: StyleBoxFlat = UiKit.plate("normal", 20.0, 28.0, UiKit.EDGE.lightened(0.14), 0.95)
+	if rival:
+		box.bg_color = Color(0.07, 0.03, 0.11, 0.95)
+		box.border_color = Color(tone.r, tone.g, tone.b, 0.55)
+	box.content_margin_right = 40.0
+	box.content_margin_bottom = 26.0
 	var panel := PanelContainer.new()
-	# 대사 판 자체를 이름표 자리까지 당긴다(2026-08-30 사용자 "텍스트가 아니라 대화창을 거기로") ·
-	# 판 left 466, 이름표 486이 윗변에 걸터앉고 텍스트 시작 = 466 + 20 = 486(이름표 왼끝 정렬 유지 ·
-	# 왼쪽 여백 20은 이 정렬 계약이라 고정). 초상(48~468)은 판 왼쪽 바깥에 선다.
-	# 위/아래/오른쪽 여백 확대 + 판 8px 상향(15차 판정 "글씨가 테두리에 딱 붙은 느낌" · 2026-09-03).
-	sb.content_margin_left = 20.0
-	sb.content_margin_right = 46.0
-	sb.content_margin_top = 28.0
-	sb.content_margin_bottom = 26.0
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.add_theme_stylebox_override("panel", box)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	panel.offset_left = 466.0
-	panel.offset_right = -130.0
-	panel.offset_top = -216.0
-	panel.offset_bottom = -64.0
+	panel.offset_right = -minf(130.0, get_viewport().get_visible_rect().size.x * 0.06)
+	panel.offset_top = -72.0 - 144.0
+	panel.offset_bottom = -72.0
 	_row.add_child(panel)
-	# 윗변 림 · 초상 오른쪽부터 패널 오른끝까지 화자색 라인(이름표가 걸터앉는 레일).
-	var rim := ColorRect.new()
-	rim.color = Color(sp_color.r, sp_color.g, sp_color.b, 0.8)
-	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rim.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	rim.offset_left = 476.0
-	rim.offset_right = -138.0
-	rim.offset_top = -217.0
-	rim.offset_bottom = -215.0
-	_row.add_child(rim)
-	# 모서리 브래킷 + 이중 프레임 + 레일 눈금 · 패널보다 6px 바깥.
-	var trim := _PanelTrim.new()
-	trim.col = Color(sp_color.r, sp_color.g, sp_color.b, 0.75)
-	trim.rail_from_x = 476.0 - 460.0   # 림 시작(476)을 트림 로컬(left 460)로 환산
-	trim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	trim.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	trim.offset_left = 460.0
-	trim.offset_right = -124.0
-	trim.offset_top = -222.0
-	trim.offset_bottom = -58.0
-	_row.add_child(trim)
-	# 초상을 패널 위에 얹고, 월경부는 셰이더 글리치가 잇는다(명명 연출=셰이더급 규칙).
-	# edge_y = (초상 상단 516 - 패널 윗변 216) / 초상 높이 420 · 초상 에셋이 정사각이라
-	# KEEP_ASPECT로 렉트에 꽉 찬다(스크린샷 실측 확인).
+	_msg_label = UiKit.para(str(ln.get("text", "")), UiKit.HEAD, Color(0.93, 0.86, 1.0) if rival else UiKit.TEXT)
+	_msg_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_msg_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_msg_label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING   # 치는 동안 줄이 바뀌지 않게
+	_msg_label.visible_characters = 0
+	panel.add_child(_msg_label)
+
+	# 초상은 판 위에 그린다. 판의 윗변을 넘어온 자리는 셰이더 글리치가 잇는다(2026-08-25 사용자 아이디어).
+	var face := TextureRect.new()
+	face.texture = load(_portrait_path(ln, rival))
+	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_seat_bottom_left(face, PORTRAIT_BOX)
 	_portrait_mat = null
 	if GameState.screen_fx_enabled:
 		var pm := ShaderMaterial.new()
 		pm.shader = PORTRAIT_GLITCH
-		pm.set_shader_parameter("edge_y", (516.0 - 216.0) / 420.0)
 		pm.set_shader_parameter("block_tint",
-			Vector3(0.55, 0.30, 0.85) if who == "rival" else Vector3(0.30, 0.75, 1.0))
-		p_tex.material = pm
+			Vector3(0.55, 0.30, 0.85) if rival else Vector3(0.30, 0.75, 1.0))
+		face.material = pm
 		_portrait_mat = pm
 		_glitch_burst = 1.0   # 줄 시작 버스트 · 경계를 뚫고 들어오는 순간감, _process에서 감쇠
-	_row.add_child(p_tex)
-	_msg_label = Label.new()
-	_msg_label.text = str(ln.get("text", ""))
-	_msg_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_msg_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_msg_label.add_theme_font_size_override("font_size", 23)
-	_msg_label.add_theme_color_override("font_color", msg_color)
-	_msg_label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	_msg_label.add_theme_constant_override("outline_size", 4)
-	_msg_label.visible_characters = 0
-	panel.add_child(_msg_label)
-	# 이름표 · 패널 윗변 림에 걸터앉는 기운 판(하데스 명판 자리: 초상 오른쪽 어깨 높이).
-	# 서식 리뉴얼: 사각 칩 대신 평행사변형(skew) + 화자색 테두리 · 콘솔 탭 문법.
+	_row.add_child(face)
+
 	var plate := PanelContainer.new()
-	var pl_sb := StyleBoxFlat.new()
-	if who == "rival":
-		pl_sb.bg_color = Color(0.10, 0.04, 0.16, 0.97)
-	else:
-		pl_sb.bg_color = Color(0.04, 0.07, 0.12, 0.97)
-	pl_sb.border_color = Color(sp_color.r, sp_color.g, sp_color.b, 0.9)
-	pl_sb.set_border_width_all(1)
-	pl_sb.set_corner_radius_all(3)
-	pl_sb.skew = Vector2(0.18, 0.0)
-	pl_sb.shadow_color = Color(0, 0, 0, 0.4)
-	pl_sb.shadow_size = 6
-	pl_sb.content_margin_left = 20.0
-	pl_sb.content_margin_right = 20.0
-	pl_sb.content_margin_top = 5.0
-	pl_sb.content_margin_bottom = 5.0
-	plate.add_theme_stylebox_override("panel", pl_sb)
-	plate.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	plate.offset_left = 486.0
-	plate.offset_right = 586.0
-	plate.offset_top = -234.0
-	plate.offset_bottom = -200.0
-	var name_l := Label.new()
-	name_l.text = speaker
-	name_l.add_theme_font_size_override("font_size", 18)
-	name_l.add_theme_color_override("font_color", sp_color)
-	name_l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	name_l.add_theme_constant_override("outline_size", 5)
-	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	plate.add_child(name_l)
+	var tag_box: StyleBoxFlat = box.duplicate() as StyleBoxFlat
+	tag_box.bg_color.a = 1.0
+	tag_box.content_margin_left = 16.0
+	tag_box.content_margin_right = 16.0
+	tag_box.content_margin_top = 4.0
+	tag_box.content_margin_bottom = 4.0
+	plate.add_theme_stylebox_override("panel", tag_box)
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_child(UiKit.label("?" if rival else "VEIL", UiKit.BODY, tone, 1))
 	_row.add_child(plate)
+	# 판이 글을 따라 자라면 이름표와 글리치의 경계도 따라간다.
+	panel.resized.connect(_seat_tag.bind(panel, plate))
+	plate.resized.connect(_seat_tag.bind(panel, plate))
+	_seat_tag(panel, plate)
+
 	_typing = true
 	_type_t = 0.0
 	SfxPlayer.play("veil_subtitle_in")
 	_refresh_dots()
 
+func _seat_bottom_left(c: Control, r: Rect2) -> void:
+	c.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	c.offset_left = r.position.x
+	c.offset_right = r.end.x
+	c.offset_top = r.position.y
+	c.offset_bottom = r.end.y
+
+func _seat_tag(panel: Control, plate: Control) -> void:
+	plate.position = panel.position + Vector2(20.0, -plate.size.y * 0.55)
+	if _portrait_mat != null and _row != null:
+		var top: float = panel.position.y - _row.size.y   # 화면 아래에서 잰 판의 윗변
+		_portrait_mat.set_shader_parameter("edge_y", clampf((top - PORTRAIT_BOX.position.y) / PORTRAIT_BOX.size.y, 0.2, 0.95))
+
+# 화자 색의 옅은 빛. 가장자리가 흐린 초상이 정지 화면 위에 떠 보이지 않게 뒤를 받친다.
+func _halo(tone: Color) -> TextureRect:
+	var grad := Gradient.new()
+	grad.set_color(0, Color(tone.r, tone.g, tone.b, 0.34))
+	grad.set_color(1, Color(tone.r, tone.g, tone.b, 0.0))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(0.5, 0.0)
+	tex.width = 256
+	tex.height = 256
+	var halo := TextureRect.new()
+	halo.texture = tex
+	halo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_seat_bottom_left(halo, Rect2(8.0, -556.0, 500.0, 500.0))
+	return halo
+
+func _portrait_path(ln: Dictionary, rival: bool) -> String:
+	if not rival:
+		return PORTRAIT_VEIL
+	if str(ln.get("portrait", "")) == "hidden":
+		return PORTRAIT_RIVAL_HIDDEN   # 실체 없는 무전 비트 · 공개 게이트보다 우선
+	var revealed: bool = GameState.rival_kills >= 1 or GameState.rival_phase_reached >= 2
+	return PORTRAIT_RIVAL_EYE if revealed else PORTRAIT_RIVAL_HIDDEN
+
 func _refresh_dots() -> void:
-	if _dots == null or not is_instance_valid(_dots):
-		return
-	var s: String = ""
-	for i in _lines.size():
-		s += "●" if i <= _idx else "○"
-		if i < _lines.size() - 1:
-			s += " "
-	_dots.text = s
+	if _dots != null and is_instance_valid(_dots):
+		_dots.put(_lines.size(), _idx)
 
 func _advance() -> void:
 	if _done:

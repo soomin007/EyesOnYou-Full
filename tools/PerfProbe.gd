@@ -179,6 +179,8 @@ func _overdraw_walk(n: Node, view: Rect2, st: Dictionary) -> void:
 				fill = clampf(_poly_area(pg) / maxf(1.0, local.get_area()), 0.0, 1.0)
 		elif ci is Sprite2D:
 			local = (ci as Sprite2D).get_rect()
+		elif ci is MeshInstance2D and (ci as MeshInstance2D).mesh != null:
+			st["area"] = float(st["area"]) + _mesh_area(ci as MeshInstance2D, view)
 		elif ci.get_script() != null and ci.has_method("_draw"):
 			st["custom"] = int(st["custom"]) + 1
 		if local.has_area():
@@ -188,6 +190,32 @@ func _overdraw_walk(n: Node, view: Rect2, st: Dictionary) -> void:
 				st["area"] = float(st["area"]) + on.get_area() * fill
 	for ch in n.get_children():
 		_overdraw_walk(ch, view, st)
+
+# 배경 메시(MeshPainter)가 화면에서 칠하는 면적. 시차 이동을 셰이더와 같은 식으로 더해 화면에 걸린 삼각형만 센다.
+func _mesh_area(mi: MeshInstance2D, view: Rect2) -> float:
+	var arr: Array = mi.mesh.surface_get_arrays(0)
+	var vs: Variant = arr[Mesh.ARRAY_VERTEX]
+	if not (vs is PackedVector2Array):
+		return 0.0
+	var pts: PackedVector2Array = vs
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var t: Transform2D = mi.get_global_transform_with_canvas()
+	var shift: Vector2 = Vector2.ZERO
+	var mat: ShaderMaterial = mi.material as ShaderMaterial
+	if mat != null and mat.get_shader_parameter("anchor") != null:
+		var cam: Vector2 = mi.get_canvas_transform().affine_inverse() * view.get_center()
+		shift = cam - (mat.get_shader_parameter("anchor") as Vector2)
+	var sum: float = 0.0
+	for k in range(0, idx.size(), 3):
+		var a: Vector2 = t * (pts[idx[k]] + shift * (uv[idx[k]].x if not uv.is_empty() else 0.0))
+		var b: Vector2 = t * (pts[idx[k + 1]] + shift * (uv[idx[k + 1]].x if not uv.is_empty() else 0.0))
+		var c: Vector2 = t * (pts[idx[k + 2]] + shift * (uv[idx[k + 2]].x if not uv.is_empty() else 0.0))
+		var box: Rect2 = Rect2(a, Vector2.ZERO).expand(b).expand(c)
+		var on: Rect2 = box.intersection(view)
+		if on.has_area():
+			sum += absf((b - a).cross(c - a)) * 0.5 * on.get_area() / maxf(1.0, box.get_area())
+	return sum
 
 func _poly_area(pg: PackedVector2Array) -> float:
 	var a: float = 0.0
