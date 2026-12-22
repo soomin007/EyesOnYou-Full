@@ -44,6 +44,7 @@ const CASES: Array = [
 	"rule_pain", "rule_flash", "rule_rush_wall", "rule_grief", "rule_lose", "rule_post", "rule_roused", "rule_offscreen",
 	"rule_rush_ledge",
 	"rule_shutter",
+	"rule_shutter_wait",
 	"rule_sniper_below",
 	"rule_bomber_below",
 	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_turns_act1", "rule_turns_act5",
@@ -1179,6 +1180,27 @@ func _sc_rule_shutter() -> void:
 	_foe(0).global_position.x = 600.0 - CycleShutter.DOOR_W * 0.5 - 19.0
 	await _play(120)
 	_expect(door.position.y + CycleShutter.DOOR_H * 0.5 > FLOOR_Y - 1.0, "문 옆에 붙어 선 적 때문에 셔터가 %dpx 떠 있다" % int(FLOOR_Y - door.position.y - CycleShutter.DOOR_H * 0.5))
+
+# 반쯤 내려온 셔터에 붙어 서서 기다려도 셔터는 마저 닫혔다가 다시 열린다. 밑에 서 있으면 내려오지 않는다.
+func _sc_rule_shutter_wait() -> void:
+	var half: float = CycleShutter.DOOR_H * 0.5
+	var door := CycleShutter.new()
+	_world.add_child(door)
+	door.setup({"x": 600.0, "open": 0.5, "closed": 1.0}, FLOOR_Y)
+	_place(200.0)
+	await _play(420, func(f: int) -> void:
+		var bottom: float = door.position.y + half
+		_mark("low", bottom > FLOOR_Y - 40.0, f)
+		_mark("shut", bottom > FLOOR_Y - 1.0, f)
+		_mark("again", _at("shut") >= 0 and bottom < FLOOR_Y - 200.0, f)
+		if _at("low") >= 0 and _at("again") < 0:
+			_place(600.0 - CycleShutter.DOOR_W * 0.5 - 14.0))   # 요원의 몸이 문 옆면에 닿는 자리
+	_expect(_at("again") >= 0, "문에 붙어 기다리는 동안 셔터가 바닥에서 %dpx 뜬 채 멈춰 있다" % int(FLOOR_Y - door.position.y - half))
+	var least: Array = [INF]
+	_place(600.0)
+	await _play(240, func(_f: int) -> void:
+		least[0] = minf(float(least[0]), FLOOR_Y - door.position.y - half))
+	_expect(float(least[0]) >= 56.0, "요원이 밑에 서 있는데 셔터가 바닥에서 %dpx 까지 내려왔다" % int(least[0]))
 
 # 발판 바로 밑에 선 요원 위에서 저격수가 좌우로 떨지 않는다.
 func _sc_rule_sniper_below() -> void:

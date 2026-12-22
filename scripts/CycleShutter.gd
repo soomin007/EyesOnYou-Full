@@ -11,6 +11,7 @@ extends AnimatableBody2D
 
 const DOOR_W: float = 26.0
 const DOOR_H: float = 290.0
+const PLAYER_H: float = 56.0   # 요원의 키(Stage._build_player)
 const MOVE_SPEED: float = 330.0
 const WARN_DUR: float = 1.0    # 열림 상태 마지막 1s = 경고(램프 호박)
 
@@ -73,7 +74,8 @@ func _player_under_door() -> bool:
 	if not (p is Node2D):
 		return false
 	var pos: Vector2 = (p as Node2D).global_position
-	return absf(pos.x - position.x) < DOOR_W * 0.5 + 22.0 and pos.y > _top_y
+	# 문짝이 이미 머리보다 낮으면 옆에 붙어 선 것이다. 그때도 멈추면 반쯤 닫힌 문이 요원이 물러설 때까지 움직이지 않는다.
+	return absf(pos.x - position.x) < DOOR_W * 0.5 + 22.0 and pos.y > _top_y and pos.y - PLAYER_H >= position.y + DOOR_H * 0.5
 
 # 문짝 바로 밑에 적이 서 있는가. 그대로 내려가면 적이 바닥 속으로 밀려 들어간다. 옆에 붙어 선 적은 문을 붙들지 않는다.
 func _foe_under_door() -> bool:
