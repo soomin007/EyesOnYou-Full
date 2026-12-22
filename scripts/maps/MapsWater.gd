@@ -438,7 +438,7 @@ static func _condenser_inlet() -> Dictionary:
 				{"pos": Vector2(1180, 428), "face": -1},
 				{"pos": Vector2(2250, 438), "face": -1, "post": true},
 			],
-			"grenadier": [{"pos": Vector2(1960, 600), "face": -1}],
+			"grenadier": [{"pos": Vector2(1750, 448), "face": -1, "post": true}],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1225, 420.0)],   # 발판 위 경비의 등 뒤

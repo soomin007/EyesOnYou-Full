@@ -40,11 +40,11 @@ static func _testing_grounds() -> Dictionary:
 			# 재머 · "부재로 가르치기"(인지 강화 ③, 2026-08-14): 중반 재밍 그늘에서 마커가 꺼지는
 			# 대비를 초반부(s3~5)에 한 번 겪게 한다. 봉인 실험 베이의 관측 차단 장치라는 설정과도 맞물린다.
 			"jammer": [Vector2(1560, 600)],
-			"grenadier": [{"pos": Vector2(2660, 600), "face": -1}],
+			"grenadier": [{"pos": Vector2(2500, 448), "face": -1, "post": true}],   # 방패병 앞에 멈춰 선 자리로 던진다
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1020, 420.0), Vector2(2035, 420.0)],
-			"hp_pickups": [Vector2(2460, 440.0)],   # 마지막 방패병의 머리 위
+			"hp_pickups": [Vector2(2430, 440.0)],   # 마지막 방패병의 머리 위, 유탄병의 곁
 		},
 		"spikes": [],
 		"no_spike_fallback": true,   # 짜 놓은 조우 사이에 자동 가시가 끼지 않게

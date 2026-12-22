@@ -76,7 +76,7 @@ static func _escape_extract() -> Dictionary:
 				{"pos": Vector2(810, 448), "face": -1, "post": true},
 				{"pos": Vector2(1150, 600), "face": -1},
 				{"pos": Vector2(1430, 448), "face": -1, "post": true},   # 방패병 머리 위의 사수
-				{"pos": Vector2(2050, 600), "face": -1},
+				{"pos": Vector2(2480, 478), "face": -1, "post": true},
 				{"pos": Vector2(2650, 600), "face": -1},
 				{"pos": Vector2(3150, 600), "face": -1},
 			],
@@ -84,7 +84,7 @@ static func _escape_extract() -> Dictionary:
 			"bomber": [{"pos": Vector2(1780, 600), "face": -1}, {"pos": Vector2(3300, 600), "face": -1}],
 			"shield": [{"pos": Vector2(1470, 600), "face": -1}, {"pos": Vector2(2900, 600), "face": -1}],
 			"grenadier": [
-				{"pos": Vector2(2480, 478), "face": -1, "post": true},
+				{"pos": Vector2(1970, 488), "face": -1, "post": true},
 				{"pos": Vector2(3420, 448), "face": -1, "post": true},
 			],
 			# 재머는 터널 안(_TUNNEL_END_X 1600 이내)으로 · 야경 노상에 설비가 놓인 게

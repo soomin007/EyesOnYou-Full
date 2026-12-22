@@ -106,12 +106,12 @@ static func _checkpoint() -> Dictionary:
 				{"pos": Vector2(1900, 600), "face": -1},
 				{"pos": Vector2(5000, 600), "face": -1},
 			],
-			"grenadier": [{"pos": Vector2(2600, 600), "face": -1}],
+			"grenadier": [{"pos": Vector2(2640, 448), "face": -1, "post": true}],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1080, 430.0), Vector2(2215, 430.0),
 				Vector2(3180, 430.0), Vector2(4420, 430.0), Vector2(5000, 560.0)],
-			"hp_pickups": [Vector2(2680, 440.0), Vector2(5940, 440.0)],
+			"hp_pickups": [Vector2(2720, 440.0), Vector2(5940, 440.0)],   # 앞의 것은 유탄병의 등 뒤
 		},
 		"spikes": [],
 		"no_spike_fallback": true,   # 감지선과 짜 놓은 조우 사이에 자동 가시가 끼지 않게

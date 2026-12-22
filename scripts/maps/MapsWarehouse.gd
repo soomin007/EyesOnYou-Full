@@ -152,7 +152,7 @@ static func _warehouse_shipping() -> Dictionary:
 			],
 			"sniper": [Vector2(2640, 428)],
 			"shield": [{"pos": Vector2(1420, 600), "face": -1}],
-			"grenadier": [{"pos": Vector2(2800, 600), "face": -1}],
+			"grenadier": [{"pos": Vector2(2680, 600), "face": -1}],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1300, 410.0), Vector2(1955, 420.0)],
@@ -257,7 +257,7 @@ static func _freight_relay() -> Dictionary:
 			],
 			"sniper": [Vector2(2200, 398.0)],
 			"drone": [Vector2(1150, 230)],   # 첫 승강대를 기다리는 사람에게 온다. 기다리는 시간이 비지 않는다
-			"grenadier": [{"pos": Vector2(2830, 600), "face": -1}],
+			"grenadier": [{"pos": Vector2(2760, 600), "face": -1, "post": true}],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1325, 430.0)],

@@ -93,8 +93,8 @@ static func _datacenter() -> Dictionary:
 				"trigger": "prev_clear",
 				"banner":  "WAVE 5",
 				"enemies": {
-					# 오른쪽에서 방패병과 호위 순찰병이 길을 막고, 그 위 랙의 유탄병이 방패를 넘겨 던진다.
-					# 왼쪽에서는 폭탄병이 온다. 한자리에 서서 막는 답이 여기서 깨진다.
+					# 바닥에서는 방패병과 호위 순찰병이 오른쪽을 막고 왼쪽에서 폭탄병이 온다.
+					# 랙 위로 피하면 오른쪽 랙의 유탄병이 그 자리로 던진다. 한자리에 머무는 답이 여기서 깨진다.
 					"shield": [Vector2(1420, 790.0)],
 					"patrol": [Vector2(1510, 790.0)],
 					"grenadier": [Vector2(1400, 550.0)],
@@ -244,15 +244,15 @@ static func _server_stacks() -> Dictionary:
 			{"pos": Vector2(1250, 470), "w": 200.0},
 			{"pos": Vector2(1850, 470), "w": 200.0},
 		],
-		# 묻는 것: 위에서 볼 것인가 아래로 지나갈 것인가. 서버 위는 유리하지만, 마지막 유탄병이 위에 머무는 요원을 노린다.
+		# 묻는 것: 위에서 볼 것인가 아래로 지나갈 것인가. 서버 위는 유리하지만, 마지막 서버 밑의 유탄병이 위에 머무는 요원을 노린다.
 		"enemies": {
 			"patrol": [
 				Vector2(950, 600.0),
 				{"pos": Vector2(1220, 448.0), "face": -1},
-				{"pos": Vector2(1650, 600.0), "face": -1},
+				{"pos": Vector2(2100, 600.0), "face": -1},
 			],
 			"sniper": [Vector2(1850, 438.0)],
-			"grenadier": [{"pos": Vector2(2100, 600.0), "face": -1}],
+			"grenadier": [{"pos": Vector2(1760, 600.0), "face": -1, "post": true}],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1310, 440.0)],   # 서버 위 경비의 등 뒤
@@ -300,13 +300,13 @@ static func _server_main() -> Dictionary:
 				{"pos": Vector2(2540, 448), "face": -1},
 				{"pos": Vector2(3420, 600), "face": -1},
 			],
-			"sniper": [Vector2(1500, 438), Vector2(3500, 438)],
+			"sniper": [Vector2(1500, 438), Vector2(3000, 438)],
 			"drone":  [Vector2(2500, 180), Vector2(4050, 180)],
 			"shield": [
 				{"pos": Vector2(1760, 600), "face": -1},
 				{"pos": Vector2(4250, 600), "face": -1},
 			],
-			"grenadier": [{"pos": Vector2(3000, 448), "face": -1, "post": true}],
+			"grenadier": [{"pos": Vector2(3540, 448), "face": -1, "post": true}],
 			# 라이벌 VEIL 첫 간섭(rival_veil_concept §5·§6, 막3부터). 후반 클러스터 옆에 재밍 장치 ·
 			# 반경(340) 안의 유탄병과 순찰병과 저격수 표시가 꺼진다. 부수면 시야 복구("우선 표적").
 			"jammer": [Vector2(3300, 600)],
