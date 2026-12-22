@@ -1,7 +1,37 @@
 class_name DroneBehavior
 extends EnemyBehavior
 
-# 드론의 기본값과 그림. 움직임과 폭탄은 아직 Enemy.gd 의 _tick_drone 에 있다.
+# 공습 드론. 요원의 머리 위 옆자리에 떠 있다가, 폭탄이 준비되고 요원이 보이면 머리 위로 파고들어 떨어뜨린다.
+# 늘 떠 있어서 중력도 발판도 보지 않는다.
+# 원래 Enemy.gd 의 _tick_drone, 2026-12-22 분리.
+
+# Drone · 머리 위 호버 후 폭탄 투하
+const SPEED: float = 110.0
+# hover 거리 · 플레이어 머리 위 220px. 기존 -180은 플레이어가 플랫폼 바로
+# 아래에 있을 때 드론이 그 플랫폼에 시각적으로 붙어 보였음.
+const HOVER_OFFSET_Y: float = -220.0
+const BOMB_INTERVAL: float = 2.5
+const BOMB_X_BAND: float = 90.0
+const BOMB_Y_MIN: float = 80.0
+const BOMB_Y_MAX: float = 240.0
+
+# 엘리트 수치(elite_enemies_plan.md §2)
+const ELITE_SPEED: float = 125.0
+const ELITE_BOMB_INTERVAL: float = 2.8      # 2연 투하 보상으로 사이클은 완만
+const ELITE_SECOND_DROP_GAP: float = 0.25
+const ELITE_SECOND_DROP_SPREAD: float = 40.0  # 2발째 좌우 분산 · "그 자리 탈출"이 답
+
+# 드론 호버 positional loop SFX · listener는 Player.AudioListener2D.
+# 사용자 피드백(2026-05-16 #2): 거리 변화가 잘 안 느껴지고, 가까이 와도 별로 안 커짐.
+# 원인: base가 너무 낮아 가까이서도 muted, attenuation 곡선이 완만(1.6)해 falloff 미묘.
+# 조정: base 좀 올리고(가까이 잘 들리게), attenuation 가파르게(거리 변화 뚜렷), max_dist 키움(멀리서부터 미세하게 들림).
+const HOVER_SOUND_PATH: String = "res://assets/sfx/enemy_drone_hover.mp3"
+const HOVER_VOLUME_DB: float = -10.0       # 거리 0 기준 base
+const HOVER_MAX_DIST: float = 1100.0       # 이 너머는 무음 · 화면 폭 1280의 86%
+const HOVER_ATTENUATION: float = 2.0       # 클수록 가파른 falloff · 가까이 vs 멀리 차이 극적
+
+var bomb_cd: float = 1.2  # 스폰 직후 즉시 폭격 방지
+var _hover_audio: AudioStreamPlayer2D = null
 
 func _init() -> void:
 	id = "drone"
@@ -21,8 +51,99 @@ func build_visual() -> Node2D:
 	return v
 
 func setup() -> void:
-	e._setup_drone_hover_audio()
-	e.drone_bomb_cd = 1.2  # 스폰 직후 즉시 폭격 방지
+	_attach_hover_sound()
 
+# 드론 산개/각 잡기(2026-08-11) · 전 드론이 플레이어 머리 바로 위 한 점에 정직하게 뭉쳐,
+# 발판을 지붕 삼아 그 밑에서 수류탄으로 농사짓는 전략이 지배적이던 문제.
+# ⓐ 평시(쿨다운)엔 개체별 측면 오프셋에서 대기 · 뭉침·광역 몰살 방지.
+# ⓑ 폭탄이 준비되고 시야(LoS)가 열려 있을 때만 머리 위로 파고들어 투하 · "파고들면 온다"가 읽힘.
+# ⓒ 플레이어가 지붕 아래면(LoS 차단) 투하 낭비 대신 측면 대기 · 지붕은 유효 엄폐로 유지하되
+#    드론이 한 점에 떠 주는 공짜 표적은 없앤다. (스토리 모드는 드론 스폰 자체가 스킵이라 무관.)
+# 개체별 측면과 거리는 Enemy.hover_side, Enemy.hover_gap 에 있다(거기 둔 이유는 그 주석).
 func tick(delta: float) -> void:
-	e._tick_drone(delta)
+	if bomb_cd > 0.0:
+		bomb_cd -= delta
+	var p := e.find_player()
+	if p == null:
+		return
+	# 호버 SFX는 AudioStreamPlayer2D loop라 매 tick 별도 트리거 불필요.
+	# 슬라이더 볼륨만 동기화.
+	_sync_hover_volume()
+	var armed: bool = bomb_cd <= 0.0 and not e.harmless and _sees(p)
+	if armed and _is_over(p):
+		e.velocity = Vector2.ZERO
+		_drop_bomb()
+		# 엘리트 · 2연 투하(2발째 좌우 분산): "그 자리 탈출"이 답이 되게(§2).
+		if e.elite:
+			e.get_tree().create_timer(ELITE_SECOND_DROP_GAP).timeout.connect(_drop_second_bomb)
+		bomb_cd = (ELITE_BOMB_INTERVAL if e.elite else BOMB_INTERVAL) * e.pressure_interval_mul()
+	else:
+		# 목표 · 투하 준비 + 시야 열림: 머리 위 / 그 외: 개체별 측면 오프셋 대기.
+		var side: float = 0.0 if armed else e.hover_side * e.hover_gap
+		_fly_to(p.global_position + Vector2(side, HOVER_OFFSET_Y), p)
+	e.move_and_slide()
+
+func _fly_to(target: Vector2, p: Node2D) -> void:
+	var to: Vector2 = target - e.global_position
+	if to.length() > 6.0:
+		e.velocity = to.normalized() * (ELITE_SPEED if e.elite else SPEED)
+		e.flip_visual(p.global_position.x < e.global_position.x)
+	else:
+		e.velocity = Vector2.ZERO
+
+# 떨어뜨리면 맞을 자리인가. 요원 바로 위의 좁은 띠이고, 너무 높거나 낮으면 아니다.
+func _is_over(p: Node2D) -> bool:
+	var dx: float = abs(p.global_position.x - e.global_position.x)
+	var dy_above: float = p.global_position.y - e.global_position.y  # 양수면 드론이 위
+	return dx <= BOMB_X_BAND and dy_above >= BOMB_Y_MIN and dy_above <= BOMB_Y_MAX
+
+# 드론→플레이어 시야 · 사이에 지형(layer 1: 바닥/발판)이 있으면 폭탄이 지붕에 낭비된다.
+func _sees(p: Node2D) -> bool:
+	return e.is_clear(e.global_position, p.global_position + Vector2(0.0, -20.0))
+
+func _drop_bomb(offset_x: float = 0.0) -> void:
+	SfxPlayer.play_at("enemy_drone_drop", e.global_position)
+	var b := Bomb.new()
+	b.global_position = e.global_position + Vector2(offset_x, 8)
+	e.get_parent().add_child(b)
+
+# 짧은 지연 뒤에 불린다. 그 사이 격추됐거나 트리에서 빠졌으면 떨어뜨리지 않는다(콜백 안전 가드, known_issues).
+func _drop_second_bomb() -> void:
+	if not is_instance_valid(e) or e.dead or not e.is_inside_tree():
+		return
+	_drop_bomb(randf_range(-ELITE_SECOND_DROP_SPREAD, ELITE_SECOND_DROP_SPREAD))
+
+# ─── 호버 소리 ───
+
+# 드론 spawn 시 한 번만 호출 · AudioStreamPlayer2D를 자식으로 부착하고 loop 재생 시작.
+# 노드가 free될 때 자식 audio도 함께 정리되므로 별도 cleanup 불필요.
+func _attach_hover_sound() -> void:
+	if not ResourceLoader.exists(HOVER_SOUND_PATH):
+		return
+	var stream: AudioStream = load(HOVER_SOUND_PATH) as AudioStream
+	if stream == null:
+		return
+	# SfxPlayer는 단발 SFX라 loop=false로 강제하지만, 호버는 loop가 정체성.
+	# duplicate() 안 하면 다른 드론들과 stream 인스턴스 공유 · Godot에서는 same stream이
+	# 동시 재생되어도 문제 없지만 loop 플래그 변경이 공유될 수 있어 안전하게 복제.
+	stream = stream.duplicate()
+	if stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = true
+	_hover_audio = AudioStreamPlayer2D.new()
+	_hover_audio.stream = stream
+	_hover_audio.bus = "Master"
+	_hover_audio.max_distance = HOVER_MAX_DIST
+	_hover_audio.attenuation = HOVER_ATTENUATION
+	_hover_audio.autoplay = true
+	e.add_child(_hover_audio)
+	_sync_hover_volume()
+
+func _sync_hover_volume() -> void:
+	if _hover_audio == null:
+		return
+	# 슬라이더 0이면 -80dB로 완전 무음. 그 외엔 HOVER_VOLUME_DB + linear_to_db(slider).
+	var v: float = clampf(GameState.sfx_volume, 0.0, 1.0)
+	if v <= 0.001:
+		_hover_audio.volume_db = -80.0
+	else:
+		_hover_audio.volume_db = HOVER_VOLUME_DB + linear_to_db(v)

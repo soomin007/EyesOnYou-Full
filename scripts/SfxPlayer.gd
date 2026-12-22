@@ -40,7 +40,7 @@ const VOLUME_OFFSETS: Dictionary = {
 	"bomb_explode":       6.0,    # 너무 작음
 	"enemy_hurt":         -4.0,   # 적 피격 큼
 	"enemy_drone_drop":   -8.0,   # 너무 큼
-	# enemy_drone_hover는 SfxPlayer 경유 안 함 · Enemy.gd가 AudioStreamPlayer2D로 positional 처리.
+	# enemy_drone_hover는 SfxPlayer 경유 안 함 · DroneBehavior.gd가 AudioStreamPlayer2D로 positional 처리.
 	# 2026-06-05 사용자 피드백 · 첫 풀 플레이.
 	"skill_active_use":   6.0,    # 폭발 스킬 발동이 너무 작아 안 들림 (+ _spawn_explosion에서 bomb_explode 레이어로 임팩트 보강)
 	"boss_phase_change":  -4.0,   # 좀 큼
