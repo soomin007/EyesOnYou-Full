@@ -25,7 +25,8 @@ const JOBS: Array = [
 	"reentry", "reentry_last", "reentry_few",
 	"disposal", "disposal_destroy", "disposal_conceal", "disposal_leave", "archive", "archive_log",
 	"tutorial", "core_tunnel", "core_tunnel_deep", "bestiary", "bestiary_drone", "bestiary_none", "lock_cutscene", "pause", "clear_banner", "combat",
-	"explosion",
+	"explosion", "fight_alley", "fight_roof", "fight_server", "fight_checkpoint", "fight_datacenter", "fight_holdout",
+	"fight_sentinel", "fight_rival1", "fight_rival2", "fight_rival3",
 	"enemy_icons", "hud_skills", "lineup_ground", "lineup_elite", "lineup_marks", "lineup_player", "boss_sentinel", "boss_rival",
 	"film_agent", "film_enemies", "film_enemies2", "film_death", "film_sentinel", "film_false_veil", "film_rival_nodes", "film_rival_core",
 ]
@@ -711,6 +712,28 @@ func _job(id: String) -> void:
 				await _frames(3)
 			await _save(id)
 			await _clean(s)
+		"fight_alley": await _fight(id, "route_back_alley")
+		"fight_roof": await _fight(id, "route_rooftops")
+		"fight_server": await _fight(id, "route_server_hall")
+		"fight_checkpoint": await _fight(id, "route_checkpoint")
+		"fight_datacenter": await _fight(id, "route_datacenter")
+		"fight_holdout": await _fight(id, "route_holdout")
+		"fight_sentinel":
+			var s := _stage("route_lab", 8)
+			var sd: Node = s.get("sentinel_director")
+			sd.set("_boss_intro_skip", true)
+			await _frames(30)
+			var b: Node = sd.get("boss")
+			b.set("intro_hold", false)
+			await _boss_fight(id, s)
+		"fight_rival1", "fight_rival2", "fight_rival3":
+			_fresh(13)
+			GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"]
+			GameState.record_route_choice(_route("route_core_recovery"), "")
+			GameState.rival_phase_reached = int(id.right(1)) - 1     # 다시 시작할 때와 같은 자리. 0이면 첫 장부터
+			seed(SEED)
+			await _boss_fight(id, _scene(STAGE_SCENE))
+			GameState.rival_phase_reached = 0
 		"explosion":
 			var s := _stage("route_back_alley", 1)
 			await _frames(30)
@@ -1055,6 +1078,83 @@ func _job(id: String) -> void:
 			await _save(id)
 			await _clean(s)
 			GameState.rival_phase_reached = 0
+
+# 봇이 실제로 싸우는 장면을 방마다 네 번 찍는다. 화면 안의 적과 탄이 많은 순간을 고르고, 안 나오면 기준을 조금씩 낮춘다.
+# 자세를 하나씩 만들어 찍는 표로는 보이지 않는, 몸과 이펙트와 배경이 겹쳤을 때의 모습을 본다.
+const FIGHT_SHOTS: int = 4
+
+func _fight(id: String, rid: String) -> void:
+	var at: int = 1
+	for i in 15:
+		if RouteData._stage_in_range(_route(rid), i):
+			at = i
+			break
+	var s := _stage(rid, at)
+	for pair in [["fire_boost", 1], ["multishot", 1], ["explosive", 1], ["dash", 1], ["double_jump", 1]]:
+		GameState.skills[str((pair as Array)[0])] = int((pair as Array)[1])
+	GameState.bot_headless = true
+	var bot := BotDriver.new()
+	bot.setup(s)
+	add_child(bot)
+	var shot: int = 0
+	var rest: int = 60
+	var need: float = 8.0
+	for f in 2400:
+		await _frames(1)
+		if not is_instance_valid(s) or bool(s.get("goal_reached")) or shot >= FIGHT_SHOTS:
+			break
+		GameState.player_xp = 0
+		GameState.player_hp = GameState.player_max_hp
+		rest -= 1
+		RenderingServer.render_loop_enabled = rest < 12      # 찍기 직전에만 그려서 오래 걸리지 않게 한다
+		if rest > 0:
+			continue
+		need = maxf(2.0, need - 0.04)
+		if _busy() >= need:
+			shot += 1
+			await _save("%s_%d" % [id, shot])
+			rest = 90
+			need = 8.0
+	RenderingServer.render_loop_enabled = true
+	bot.stop()
+	bot.queue_free()
+	GameState.bot_headless = false
+	await _clean(s)
+
+# 보스전은 붐비는 때를 고르지 않고 2.5초마다 여덟 번 찍는다. 봇이 이기거나 문이 열리면 거기서 끝낸다.
+func _boss_fight(id: String, s: Node) -> void:
+	for pair in [["fire_boost", 2], ["multishot", 1], ["dash", 2], ["double_jump", 1], ["barrier", 1]]:
+		GameState.skills[str((pair as Array)[0])] = int((pair as Array)[1])
+	GameState.bot_headless = true
+	GameState.player_max_hp = 6
+	var bot := BotDriver.new()
+	bot.setup(s)
+	add_child(bot)
+	for f in 1260:
+		await _frames(1)
+		if not is_instance_valid(s) or bool(s.get("goal_reached")):
+			break
+		GameState.player_xp = 0
+		GameState.player_hp = GameState.player_max_hp
+		RenderingServer.render_loop_enabled = f % 150 > 135
+		if f > 0 and f % 150 == 0:
+			RenderingServer.render_loop_enabled = true
+			await _save("%s_%d" % [id, floori(f / 150.0)])
+	RenderingServer.render_loop_enabled = true
+	bot.stop()
+	bot.queue_free()
+	GameState.bot_headless = false
+	await _clean(s)
+
+# 지금 화면이 얼마나 붐비는가. 적 하나에 1, 적의 탄 하나에 2, 요원의 탄 하나에 1.
+func _busy() -> float:
+	var view: Rect2 = Rect2(Vector2(60.0, 60.0), get_viewport().get_visible_rect().size - Vector2(120.0, 120.0))
+	var sum: float = 0.0
+	for pair in [["enemy", 1.0], ["enemy_bullet", 2.0], ["player_bullet", 1.0]]:
+		for n in get_tree().get_nodes_in_group(str((pair as Array)[0])):
+			if n is Node2D and view.has_point((n as Node2D).get_global_transform_with_canvas().origin):
+				sum += float((pair as Array)[1])
+	return sum
 
 func _stage_bare() -> Node:
 	return _stage("route_back_alley", 1)

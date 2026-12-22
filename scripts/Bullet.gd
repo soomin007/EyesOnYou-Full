@@ -25,6 +25,8 @@ const TRACKING_MAX_ANGLE: float = 0.21  # ~12도. 이전 25도는 보스전 밸�
 var tracking_blend: float = TRACKING_BLEND
 var tracking_max_angle: float = TRACKING_MAX_ANGLE
 var _drawn_angle: float = 0.0   # 마지막으로 그린 각도(유도탄이 꺾일 때만 다시 그린다)
+const TAIL_MAX: float = 52.0    # 가장 긴 꼬리(px). 셰이더(K_BOLT)의 숫자와 같다
+var _flown: float = 0.0         # 날아온 거리. 꼬리는 이만큼까지만 자라서 총구 뒤로, 곧 요원의 등 뒤로 나오지 않는다
 
 func _ready() -> void:
 	collision_layer = 0
@@ -62,7 +64,8 @@ func _draw() -> void:
 		col = Color(0.42, 0.90, 1.0)
 		tail = maxf(tail, 0.7)
 	draw_set_transform(Vector2.ZERO, Vector2(cos(angle) * float(dir), sin(angle)).angle(), Vector2(scl, scl))
-	Fx.shape(self, FxRecipes.K_BOLT, Vector2(-20.0, 0.0), Vector2(36.0, 10.0), col, tail, 1 if pierce else 0)
+	var long: float = minf(36.0 + 16.0 * tail, _flown + 4.0)
+	Fx.shape(self, FxRecipes.K_BOLT, Vector2(-20.0, 0.0), Vector2(36.0, 10.0), col, long / TAIL_MAX, 1 if pierce else 0)
 	_drawn_angle = angle
 
 func _process(delta: float) -> void:
@@ -71,6 +74,9 @@ func _process(delta: float) -> void:
 		_apply_tracking(delta)
 		if absf(angle - _drawn_angle) > 0.02:
 			queue_redraw()
+	if _flown < TAIL_MAX:
+		_flown += BASE_SPEED * speed_mult * delta
+		queue_redraw()
 	var vx: float = cos(angle) * float(dir)
 	var vy: float = sin(angle)
 	position.x += BASE_SPEED * speed_mult * vx * delta
