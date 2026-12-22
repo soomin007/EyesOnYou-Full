@@ -61,7 +61,6 @@ class _Channel extends RefCounted:
 var _ch: Dictionary = {}
 var _live: Array = []            # 지금 살아 있는 이펙트가 있는 채널
 var _rng := RandomNumberGenerator.new()
-var _warm: int = 3
 
 func _init() -> void:
 	name = "FxLayer"
@@ -70,19 +69,7 @@ func _init() -> void:
 func _ready() -> void:
 	# 행렬에 나이가 실려 있어서 보간하면 그림이 뭉개진다.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	material = Fx.material()
-	# 첫 폭발에서 셰이더를 만드느라 멈칫하지 않도록, 두 가지 그리기 방식을 보이지 않게 한 번씩 미리 돌린다.
-	var c: _Channel = _channel(FxRecipes.R.SPARKS)
-	c.mm.set_instance_transform_2d(0, Transform2D(Vector2(-1.0, 1.0), Vector2.ZERO, Vector2.ZERO))
-	c.mm.set_instance_color(0, Color(0.0, 0.0, 0.0, 0.0))
-	c.mm.set_instance_custom_data(0, Color(NO_GROUND, 0.0, 0.0, 1.0))
-	c.mm.visible_instance_count = 1
-	c.node.visible = true
-	RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), true, EVERYWHERE)
-
-func _draw() -> void:
-	if _warm > 0:
-		Fx.shape(self, FxRecipes.K_GLOW, Vector2.ZERO, Vector2.ONE, Color(0.0, 0.0, 0.0, 0.0))
+	material = Fx.burst_material()
 
 func _channel(id: int) -> _Channel:
 	if _ch.has(id):
@@ -160,14 +147,6 @@ func rng() -> RandomNumberGenerator:
 	return _rng
 
 func _process(delta: float) -> void:
-	if _warm > 0:
-		_warm -= 1
-		if _warm == 0:
-			queue_redraw()
-			var w: _Channel = _ch[FxRecipes.R.SPARKS]
-			if w.n == 0:
-				w.mm.visible_instance_count = 0
-				w.node.visible = false
 	var origin: Vector2 = global_position
 	var li: int = _live.size() - 1
 	while li >= 0:

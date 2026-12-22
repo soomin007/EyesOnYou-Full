@@ -144,7 +144,7 @@ func set_secured() -> void:
 
 # ─── 렌더 ──────────────────────────────────────────────────────
 # 받침과 기둥은 메시 한 장, 돔과 핵의 빛은 이펙트 재질의 자식 둘(뒤와 앞), 남은 체력 막대는 이 노드가 그린다.
-var _body: MeshInstance2D = null
+var _body: Node2D = null
 var _dome: Node2D = null
 var _light: Node2D = null
 
