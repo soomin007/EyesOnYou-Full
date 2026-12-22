@@ -559,6 +559,13 @@ func _heal_shards_case() -> void:
 	_check("맞은 직후에는 아직 빈 칸이 보인다", GameState.player_hp == 2 and GameState.heal_shards == 4)
 	await get_tree().create_timer(0.7).timeout
 	_check("무적이 끝나면 모아 둔 네 개로 채운다", GameState.player_hp == 3 and GameState.heal_shards == 0, "hp=%d n=%d" % [GameState.player_hp, GameState.heal_shards])
+	GameState.heal_shards = 0
+	p.invuln = 1.0
+	var bomber: Enemy = (stage.get("waves") as StageWaves)._spawn_enemy(3, p.global_position + Vector2(70.0, 0.0)) as Enemy
+	await get_tree().physics_frame
+	bomber.behavior.call("_explode")
+	await get_tree().create_timer(0.9).timeout
+	_check("스스로 터진 자폭병은 조각을 내지 않는다", GameState.heal_shards == 0, "n=%d" % GameState.heal_shards)
 	# 저장과 되감기
 	GameState.heal_shards = 2
 	var cf := ConfigFile.new()

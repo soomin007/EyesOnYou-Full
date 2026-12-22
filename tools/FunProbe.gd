@@ -122,6 +122,7 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	var threat: int = 0      # 적탄이 가까이 있거나 적이 공격을 예고하던 프레임
 	var empty: int = 0       # 화면이 비어 있던 가장 긴 시간(프레임)
 	var empty_now: int = 0
+	var shards: int = 0      # 얻은 회복 조각. 네 개가 체력 한 칸이므로 맞은 횟수에서 이만큼을 되찾는 셈이다
 	var done: String = "TIME"
 	var t0: int = Time.get_ticks_msec()
 	while frames < int(LIMIT_S * 60.0):
@@ -140,6 +141,8 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 			done = "LOST"
 			break
 		GameState.player_xp = 0
+		shards += GameState.heal_shards
+		GameState.heal_shards = 0
 		if GameState.player_hp < HP_POOL:
 			dmg += HP_POOL - GameState.player_hp
 			GameState.player_hp = HP_POOL
@@ -184,8 +187,8 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 			break
 	bot.stop()
 	bot.queue_free()
-	var row: String = "%s:%d,%d,%s,%d,%s,%.1f,%d,%d,%d,%d,%d,%.1f" % [rid, seg, act + 1, style, sd, done, frames / 60.0, dmg,
-		GameState.kills_total - kills0, total, roundi(100.0 * near / maxi(frames, 1)), roundi(100.0 * threat / maxi(frames, 1)), empty / 60.0]
+	var row: String = "%s:%d,%d,%s,%d,%s,%.1f,%d,%d,%d,%d,%d,%.1f,%d" % [rid, seg, act + 1, style, sd, done, frames / 60.0, dmg,
+		GameState.kills_total - kills0, total, roundi(100.0 * near / maxi(frames, 1)), roundi(100.0 * threat / maxi(frames, 1)), empty / 60.0, shards]
 	_rows.append(row)
 	_save()
 	print("[FUN] ", row)

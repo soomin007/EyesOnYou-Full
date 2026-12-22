@@ -139,6 +139,9 @@ func _explode() -> void:
 	Fx.explosion(e.get_parent(), e.global_position, br)   # 고리가 판정 반경까지 퍼진다
 	e.die()
 
+func blew_up() -> bool:
+	return _blown
+
 # 스스로 터질 때는 _explode 가 폭발 소리를 이미 냈다. 총에 맞아 죽었을 때만 다른 적처럼 쓰러지는 소리를 낸다.
 func on_death() -> void:
 	if not _blown:

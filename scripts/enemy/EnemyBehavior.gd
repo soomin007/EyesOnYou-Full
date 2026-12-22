@@ -99,6 +99,10 @@ func damage_taken(amount: int, _from_dir: int) -> int:
 func on_damaged() -> void:
 	pass
 
+# 요원에게 당한 것이 아니라 스스로 터져 죽었는가. 회복 조각을 낼지 정할 때 본다.
+func blew_up() -> bool:
+	return false
+
 # 죽은 순간. killed 신호보다 먼저 불린다.
 func on_death() -> void:
 	SfxPlayer.play_at("enemy_death", e.global_position)
