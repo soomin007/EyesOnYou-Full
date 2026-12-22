@@ -13,6 +13,7 @@ const BODY_H: float = 54.0
 const SNAP_UP: float = 20.0       # Enemy._snap_to_floor 가 발밑을 찾는 범위
 const SNAP_DOWN: float = 240.0
 const MAX_DROP: float = 60.0      # 이보다 높이 뜬 자리는 적이 눈앞에서 뚝 떨어진다
+const LIP: float = 14.0           # 바닥에 깔린 턱. 이만큼은 발에 걸리지도 몸을 가리지도 않는다
 const START_CLEAR: float = 420.0  # 방에 들어서자마자 맞지 않을 거리
 const START_CLEAR_FACING: float = 500.0   # 출발점을 바라보는 적은 앞을 480px 본다
 const START_CLEAR_SNIPER: float = 620.0   # 저격수의 사거리는 600이다
@@ -29,7 +30,17 @@ const START_APART: float = 60.0   # 출발점과 기믹 사이. 요원 몸의 �
 
 static func check(rid: String, act: int, layout: Dictionary) -> Array:
 	var bad: Array = []
-	if layout.is_empty() or not (layout.get("waves", []) as Array).is_empty() or layout.has("boss"):
+	if layout.is_empty() or layout.has("boss"):
+		return bad
+	var waves: Array = layout.get("waves", [])
+	if not waves.is_empty():
+		# 한자리에서 막는 방. 적이 나오는 순간의 요원 자리를 모르므로, 딛고 설 곳이 있는지와 유탄병의 수만 본다.
+		for i in waves.size():
+			for u in _entries((waves[i] as Dictionary).get("enemies", {})):
+				for line in _check_spot(layout, u):
+					bad.append("웨이브 %d의 %s" % [i + 1, line])
+			for line in _check_kinds(rid, act, _entries((waves[i] as Dictionary).get("enemies", {}))):
+				bad.append("웨이브 %d의 %s" % [i + 1, line])
 		return bad
 	var standing: Array = _entries(layout.get("enemies", {}))
 	for d in layout.get("deceits", []):
@@ -121,7 +132,7 @@ static func _check_spot(layout: Dictionary, u: Dictionary) -> Array:
 		if s["what"] == "지면" or s == foot:
 			continue
 		var overlap_x: bool = at.x + BODY_HALF_W > float(s["left"]) and at.x - BODY_HALF_W < float(s["right"])
-		if overlap_x and float(s["bottom"]) > top - BODY_H and float(s["top"]) < top - 1.0:
+		if overlap_x and float(s["bottom"]) > top - BODY_H and float(s["top"]) < top - LIP:
 			bad.append("%s 몸이 %s(위 y%d)에 겹친다" % [_name(u), s["what"], int(s["top"])])
 	for sp in layout.get("spikes", []):
 		var d: Dictionary = sp
