@@ -54,7 +54,7 @@ static func _find_subject(host: Node, enemy_id: String) -> Node2D:
 static func _highlight_keywords(text: String) -> String:
 	var keywords: Array = [
 		"붉게 깜빡", "조준선", "그림자", "빨갛게 깜빡", "방패", "튕겨낸다",
-		"순찰", "호버", "자폭", "느낌표", "밀친 직후", "붉은 표시", "바싹 붙으면",
+		"순찰", "호버", "자폭", "느낌표", "밀친 직후", "붉은 표시", "바싹 붙으면", "높이를 맞춰",
 	]
 	var result: String = TextUtil.keep_all(text)
 	for k in keywords:

@@ -135,6 +135,7 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	var empty_from: Vector2 = Vector2.ZERO
 	var empty_at: String = ""   # 그 시간이 시작하고 끝난 자리(가로 방은 x, 세로 방은 y)
 	var tall: bool = str(MapData.get_layout(rid).get("world_type", "HORIZONTAL")).begins_with("VERTICAL")
+	var shards: int = 0      # 얻은 회복 조각. 네 개가 체력 한 칸이므로 맞은 횟수에서 이만큼을 되찾는 셈이다
 	var done: String = "TIME"
 	var t0: int = Time.get_ticks_msec()
 	var traps_set: int = _ambushes_left(stage)
@@ -154,6 +155,8 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 			done = "LOST"
 			break
 		GameState.player_xp = 0
+		shards += GameState.heal_shards
+		GameState.heal_shards = 0
 		if GameState.player_hp < HP_POOL:
 			dmg += HP_POOL - GameState.player_hp
 			GameState.player_hp = HP_POOL
@@ -211,8 +214,8 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 		print("[FUN] STUCK %s:%d %s, %s" % [rid, seg, style, _who_is_left()])
 	bot.stop()
 	bot.queue_free()
-	var row: String = "%s:%d,%d,%s,%d,%s,%.1f,%d,%d,%d,%d,%d,%.1f,%s" % [rid, seg, act + 1, style, sd, done, frames / 60.0, dmg,
-		GameState.kills_total - kills0, total, roundi(100.0 * near / maxi(frames, 1)), roundi(100.0 * threat / maxi(frames, 1)), empty / 60.0, empty_at]
+	var row: String = "%s:%d,%d,%s,%d,%s,%.1f,%d,%d,%d,%d,%d,%.1f,%s,%d" % [rid, seg, act + 1, style, sd, done, frames / 60.0, dmg,
+		GameState.kills_total - kills0, total, roundi(100.0 * near / maxi(frames, 1)), roundi(100.0 * threat / maxi(frames, 1)), empty / 60.0, empty_at, shards]
 	_rows.append(row)
 	_save()
 	print("[FUN] ", row)

@@ -11,6 +11,7 @@ film 은 봇 하나가 싸우는 모습을 일정한 간격(처음, 끝, 간격 
 빈 시간 옆의 숫자는 그 시간이 시작하고 끝난 자리다(가로 방은 x, 세로 방은 y).
 느낌표(!)는 80초 안에 끝내지 못한 방이고, X 는 지킬 것을 못 지켜 임무에 실패한 방이다.
 막마다의 줄은 중앙값(평균)이다. 무너지는 맵처럼 봇이 기믹에 맞기만 하는 방이 평균을 끌어올리기 때문이다.
+조각은 방 하나에서 얻은 회복 조각의 평균이다. 네 개가 체력 한 칸이다.
 """
 from __future__ import annotations
 
@@ -26,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hidden_desktop import run_hidden  # noqa: E402
 from map_shots import ROOT, WINDOW_ARGS, cmd_sheet, isolated_env, run_headless  # noqa: E402
 
-COLS = ["room", "act", "style", "seed", "end", "time", "dmg", "kills", "total", "near", "threat", "empty", "where"]
+COLS = ["room", "act", "style", "seed", "end", "time", "dmg", "kills", "total", "near", "threat", "empty", "where", "shards"]
 
 
 def _shard(i: int, n: int, a: argparse.Namespace, out: Path, tmp: Path) -> tuple[int, str]:
@@ -117,7 +118,8 @@ def cmd_show(a: argparse.Namespace) -> int:
             if rs:
                 parts.append(f"{k} 피해 {_mid(rs, 'dmg'):.1f}({_mean(rs, 'dmg'):.1f})"
                              + (f" [전 {_mid(os_, 'dmg'):.1f}({_mean(os_, 'dmg'):.1f})]" if os_ else "")
-                             + f" 무피해 {100 * sum(r['dmg'] == '0' for r in rs) // len(rs)}%")
+                             + f" 무피해 {100 * sum(r['dmg'] == '0' for r in rs) // len(rs)}%"
+                             + (f" 조각 {_mean([r for r in rs if 'shards' in r], 'shards'):.1f}" if any('shards' in r for r in rs) else ""))
         print(f"막 {act}: " + " / ".join(parts))
     return 0
 

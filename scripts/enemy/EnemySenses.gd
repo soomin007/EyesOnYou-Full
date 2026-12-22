@@ -70,7 +70,7 @@ func tick(delta: float, p: Node2D) -> void:
 		if mood != Mood.UNAWARE:
 			_calm()
 		return
-	_track_floor(p)
+	track_floor(p)
 	sees = _line_open(p)
 	match mood:
 		Mood.UNAWARE, Mood.LOST:
@@ -177,10 +177,11 @@ func _line_open(p: Node2D) -> bool:
 			or e.is_clear(eye, p.global_position + Vector2(0.0, TARGET_CHEST_Y))
 
 # 요원이 딛고 선 높이. 뛰는 동안에는 뛰기 전의 높이를 쓰고, 그 아래로 떨어지면 따라 내려간다.
-func _track_floor(p: Node2D) -> void:
+# 마지막 바닥보다 rise 넘게 떠오르면 위층으로 옮겨 간 것으로 친다. 드론도 떠 있을 높이를 여기서 잰다.
+func track_floor(p: Node2D, rise: float = AIR_DY) -> void:
 	var y: float = p.global_position.y
 	var body := p as CharacterBody2D
-	if not _floor_known or body == null or body.is_on_floor() or y > player_floor or player_floor - y > AIR_DY:
+	if not _floor_known or body == null or body.is_on_floor() or y > player_floor or player_floor - y > rise:
 		_floor_known = true
 		player_floor = y
 

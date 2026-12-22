@@ -3,15 +3,17 @@ extends EnemyBehavior
 
 # 공습 드론. 요원의 머리 위 옆자리에 떠 있다가, 폭탄이 준비되고 요원이 보이면 머리 위로 파고들어 떨어뜨린다.
 # 요원이 달리고 있으면 가는 쪽 앞으로 던진다. 그대로 달리면 맞고, 멈추거나 돌아서거나 대시하면 비껴간다.
+# 요원이 딛고 선 바닥에서 220px 위에 뜨고, 요원이 뛰어도 따라 떠오르지 않는다. 옆으로 비껴서 두 번 뛰면 총구가 맞는다.
 # 방에 처음부터 놓인 드론(Enemy.parked)은 요원이 다가올 때까지 제자리에 떠 있고, 한 번 깨면 끝까지 쫓아온다.
 # 늘 떠 있어서 중력도 발판도 보지 않는다.
 # 원래 Enemy.gd 의 _tick_drone, 2026-12-22 분리.
 
 # Drone · 머리 위 호버 후 폭탄 투하
 const SPEED: float = 110.0
-# hover 거리 · 플레이어 머리 위 220px. 기존 -180은 플레이어가 플랫폼 바로
-# 아래에 있을 때 드론이 그 플랫폼에 시각적으로 붙어 보였음.
+# hover 거리 · 요원이 딛고 선 바닥에서 220px 위. 두 번 뛴 요원의 총구(222px)와 맞는 높이라 늘리면 평지에서 못 맞힌다.
+# 기존 -180은 플레이어가 플랫폼 바로 아래에 있을 때 드론이 그 플랫폼에 시각적으로 붙어 보였음.
 const HOVER_OFFSET_Y: float = -220.0
+const RISE_DY: float = 300.0          # 요원이 세 번 뛰어 오르는 높이(280)보다 높다. 그 안에서는 따라 떠오르지 않는다
 const BOMB_INTERVAL: float = 2.5
 const BOMB_X_BAND: float = 90.0
 const BOMB_Y_MIN: float = 80.0
@@ -80,6 +82,7 @@ func tick(delta: float) -> void:
 	# 호버 SFX는 AudioStreamPlayer2D loop라 매 tick 별도 트리거 불필요.
 	# 슬라이더 볼륨만 동기화.
 	_sync_hover_volume()
+	e.senses.track_floor(p, RISE_DY)
 	var armed: bool = bomb_cd <= 0.0 and not e.harmless and _sees(p)
 	if armed and _is_over(p) and e.on_screen():
 		e.velocity = Vector2.ZERO
@@ -91,8 +94,12 @@ func tick(delta: float) -> void:
 	else:
 		# 목표 · 투하 준비 + 시야 열림: 머리 위 / 그 외: 개체별 측면 오프셋 대기.
 		var side: float = _pace(p) * LEAD_FLY if armed else e.hover_side * e.hover_gap
-		_fly_to(p.global_position + Vector2(side, HOVER_OFFSET_Y), p)
+		_fly_to(Vector2(p.global_position.x + side, e.senses.player_floor + HOVER_OFFSET_Y), p)
 	e.move_and_slide()
+
+# 몸으로는 때리지 않는다. 옆에서 뛰어올라 맞히는 것이 답인데, 그 사이에 머리 위로 파고들다 부딪히면 예고 없이 맞는 셈이다.
+func can_touch() -> bool:
+	return false
 
 # 맞으면 거리에 상관없이 깨어난다.
 func on_damaged() -> void:

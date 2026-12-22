@@ -41,7 +41,7 @@ extends Node
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
 	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "heal_shards", "caller_summon", "drone_wait",
-	"ambush"]
+	"drone_shot", "ambush"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -562,6 +562,13 @@ func _heal_shards_case() -> void:
 	_check("맞은 직후에는 아직 빈 칸이 보인다", GameState.player_hp == 2 and GameState.heal_shards == 4)
 	await get_tree().create_timer(0.7).timeout
 	_check("무적이 끝나면 모아 둔 네 개로 채운다", GameState.player_hp == 3 and GameState.heal_shards == 0, "hp=%d n=%d" % [GameState.player_hp, GameState.heal_shards])
+	GameState.heal_shards = 0
+	p.invuln = 1.0
+	var bomber: Enemy = (stage.get("waves") as StageWaves)._spawn_enemy(3, p.global_position + Vector2(70.0, 0.0)) as Enemy
+	await get_tree().physics_frame
+	bomber.behavior.call("_explode")
+	await get_tree().create_timer(0.9).timeout
+	_check("스스로 터진 자폭병은 조각을 내지 않는다", GameState.heal_shards == 0, "n=%d" % GameState.heal_shards)
 	# 저장과 되감기
 	GameState.heal_shards = 2
 	var cf := ConfigFile.new()
@@ -677,6 +684,40 @@ func _drone_wait_case() -> void:
 	for i in 10:
 		await get_tree().physics_frame
 	_check("요원이 700px 안에 들어오면 깨어난다", (placed[0] as Node).get("parked") == false)
+	stage.queue_free()
+	await get_tree().process_frame
+
+# 진짜 요원이 평지에서 옆으로 비껴 서서 두 번 뛰어 쏘면 드론이 맞는다. 점프 높이와 총구, 드론이 뜨는 높이 가운데 하나만 바뀌어도 어긋난다.
+func _drone_shot_case() -> void:
+	var stage: Node = await _boot("route_back_alley", 1)
+	var p := get_tree().get_first_node_in_group("player") as Player
+	_clear_enemies()
+	await get_tree().process_frame
+	GameState.skills["double_jump"] = 1
+	var d := (stage.get("waves") as StageWaves)._spawn_enemy(2, p.global_position + Vector2(130.0, -220.0)) as Enemy
+	d.hover_side = 1.0
+	d.hover_gap = 130.0
+	d.behavior.set("bomb_cd", 99.0)
+	for i in 60:
+		await get_tree().physics_frame
+	var ground: float = p.global_position.y
+	_check("요원의 바닥에서 220px 위에 뜬다", absf(ground - d.global_position.y - 220.0) <= 8.0, "%.0fpx" % (ground - d.global_position.y))
+	p.facing = 1
+	for jump in 2:
+		Input.action_press("jump")
+		for i in 3:
+			await get_tree().physics_frame
+		Input.action_release("jump")
+		while p.velocity.y < 0.0:
+			await get_tree().physics_frame
+	var muzzle: float = ground - p.global_position.y - Player.ATTACK_MUZZLE_Y
+	var gap: float = ground - d.global_position.y - muzzle if is_instance_valid(d) else INF
+	Input.action_press("attack")
+	for i in 3:
+		await get_tree().physics_frame
+	Input.action_release("attack")
+	await get_tree().create_timer(0.4).timeout
+	_check("평지에서 두 번 뛰어 쏘면 드론이 맞는다", not is_instance_valid(d) or d.dead, "총구 %.0fpx, 드론까지 %.0fpx" % [muzzle, gap])
 	stage.queue_free()
 	await get_tree().process_frame
 

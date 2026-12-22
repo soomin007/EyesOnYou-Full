@@ -495,7 +495,10 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 				suppressed = true
 			if e.has_meta("p1_trickle") and not suppressed and host.rival_director != null:
 				thin_orb = not host.rival_director._p1_harvest_tick()
-		_on_enemy_killed(at_pos, wave_idx, shiny, elite, suppressed, thin_orb))
+		_on_enemy_killed(at_pos, wave_idx, shiny, elite, suppressed, thin_orb)
+		# 회복 조각은 요원이 잡은 적만 낸다. 스스로 터진 자폭병은 맞아 준 것이지 잡은 것이 아니다.
+		if not suppressed and not thin_orb and is_instance_valid(e) and not (e as Enemy).behavior.blew_up():
+			HealShard.drop(host, at_pos, host.player))
 	return e
 
 func _on_enemy_killed(at_position: Vector2, wave_idx: int = -1, shiny: bool = false, elite: bool = false, no_reward: bool = false, skip_orb: bool = false) -> void:
@@ -516,7 +519,6 @@ func _on_enemy_killed(at_position: Vector2, wave_idx: int = -1, shiny: bool = fa
 			# 엘리트 · 오브 1개 추가(총 가치 2, 위험 증가에 보상 동행 §2).
 			if elite:
 				host.rewards._spawn_orb(at_position + Vector2(14.0, -26.0))
-			HealShard.drop(host, at_position, host.player)
 		if shiny:
 			host.rewards._reward_shiny_kill(at_position + Vector2(0, -20.0))
 	# 웨이브 모드: 처치된 적의 웨이브 카운트 감소 + 다음 웨이브 트리거 검사
