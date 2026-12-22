@@ -61,6 +61,8 @@ var ball: float = 3.4               # 발목에서 발볼까지
 var heel: float = 2.2
 
 var st: Stance = Stance.new()       # 이번 프레임에 그릴 자세
+var start: float = 0.0              # 요원을 막 알아채고 움찔한 정도. 느낌표가 떠 있는 동안 1 이다
+var alert: float = 0.0              # 싸울 태세를 갖춘 정도. 요원을 알고 있는 동안 1 이다
 var phase: float = 0.0              # 걸음 위상 0~1
 var _g: Stance = Stance.new()       # 땅에 있을 때
 var _a: Stance = Stance.new()       # 섞을 다른 자세
@@ -139,6 +141,12 @@ func stride_into(s: Stance, run: bool, dist: float, stride: float, k: float, lif
 	s.fa = lerpf(s.fa, a.z, k)
 	s.bf = s.bf.lerp(Vector2(c.x * half, c.y * lift), k)
 	s.ba = lerpf(s.ba, c.z, k)
+
+# 눈과 귀로 요원을 알아채는 적이 지금 어떤 상태인지 읽어 start 와 alert 를 옮긴다. 그런 상태가 없는 주인이면 둘 다 0 이다.
+func read_mood(dt: float) -> void:
+	var up: bool = b("startled")
+	start = ease_to(start, 1.0 if up else 0.0, 30.0 if up else 9.0, dt)
+	alert = ease_to(alert, 1.0 if b("alert") else 0.0, 9.0, dt)
 
 # ── 쓰러짐 ────────────────────────────────────────────────
 

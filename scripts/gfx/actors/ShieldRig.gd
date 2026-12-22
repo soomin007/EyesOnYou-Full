@@ -13,6 +13,15 @@ const STEEL := Color(0.70, 0.745, 0.80)
 const STEEL_DEEP := Color(0.43, 0.475, 0.545)
 const EYE := Color(1.0, 0.36, 0.30)
 
+# 주인(ShieldBehavior.State)의 상태 번호
+const GUARD: int = 0
+const TELL: int = 1
+const SHOVE: int = 2
+const OPEN: int = 3
+
+var _tell: float = 0.0
+var _shove: float = 0.0
+var _open: float = 0.0
 var _walk: float = 0.0
 var _bash: float = 0.0
 var _touch: float = 0.0
@@ -159,6 +168,11 @@ func _pose(dt: float) -> void:
 		_bash = 1.0
 	_touch = touch
 	_walk = ease_to(_walk, clampf(absf(fwd) / 30.0, 0.0, 1.0) if ground else 0.0, 10.0, dt)
+	var state: int = int(mf("state"))
+	_tell = ease_to(_tell, 1.0 if state == TELL else 0.0, 13.0 if state == TELL else 26.0, dt)
+	_shove = ease_to(_shove, 1.0 if state == SHOVE else 0.0, 30.0, dt)
+	_open = ease_to(_open, 1.0 if state == OPEN else 0.0, 12.0, dt)
+	read_mood(dt)
 
 	# 방패 뒤로 몸을 낮추고 버틴 자세
 	var breath: float = sin(clock * 1.8)
@@ -170,7 +184,10 @@ func _pose(dt: float) -> void:
 	_g.bf = Vector2(-12.4, 0.0)
 	_g.ba = 0.18
 	if ground:
-		stride_into(_g, false, fwd * dt, 44.0, _walk)
+		if _shove > 0.5:
+			stride_into(_g, true, fwd * dt, 104.0, _walk)
+		else:
+			stride_into(_g, false, fwd * dt, 44.0, _walk)
 	var beat: float = cos(TAU * 2.0 * (phase - 0.05))
 	_g.hip = _g.hip.lerp(Vector2(-4.6, -21.0 + beat * 1.0), _walk)
 	_g.ff.x -= 3.6 * _walk
@@ -186,8 +203,37 @@ func _pose(dt: float) -> void:
 	st.lean += push * 0.20 - _parry * 0.07 - hurt * 0.28
 	st.head -= hurt * 0.25
 	var at := Vector2(9.8 + push * 6.0 - _parry * 2.0 - _turn * 5.0, -25.4 + beat * 0.5 * _walk - _turn * 3.0 - push * 1.5)
-	st.gun = at - (st.hip + shoulder.rotated(st.lean))
 	st.ga = 0.02 + push * 0.12 - _parry * 0.05 + breath * 0.004 - _turn * 0.18
+	# 막 알아챘다. 방패를 세워 올리며 눈을 든다.
+	st.hip += Vector2(-1.2, -1.4) * start
+	st.lean -= 0.14 * start
+	st.head -= 0.10 * start
+	at.y -= 3.0 * start
+	# 밀치기 준비. 방패를 가슴까지 당기고 몸을 뒤로 깊이 웅크린다.
+	if _tell > 0.01:
+		var coil: float = sin(clock * 44.0) * 0.4 * _tell
+		st.hip = st.hip.lerp(Vector2(-13.0 + coil, -15.6), _tell)
+		st.lean = lerpf(st.lean, -0.20, _tell)
+		st.head = lerpf(st.head, 0.06, _tell)
+		st.bf.x = lerpf(st.bf.x, -19.0, _tell)
+		at = at.lerp(Vector2(-1.0 + coil, -23.0), _tell)
+		st.ga = lerpf(st.ga, -0.36, _tell)
+	# 밀치기. 온몸을 실어 방패를 앞으로 뻗는다.
+	if _shove > 0.01:
+		st.hip = st.hip.lerp(Vector2(-0.6, -19.0 + beat * 1.2), _shove)
+		st.lean = lerpf(st.lean, 0.72, _shove)
+		st.head = lerpf(st.head, -0.40, _shove)
+		at = at.lerp(Vector2(20.0, -25.6), _shove)
+		st.ga = lerpf(st.ga, 0.12, _shove)
+	# 빈틈. 내지른 방패가 앞으로 처지고, 가슴이 드러난 채 어깨로 숨을 쉰다.
+	if _open > 0.01:
+		var pant: float = sin(clock * 8.4)
+		st.hip = st.hip.lerp(Vector2(-6.0, -20.6 + pant * 0.6), _open)
+		st.lean = lerpf(st.lean, 0.40 + pant * 0.035, _open)
+		st.head = lerpf(st.head, 0.24 - pant * 0.05, _open)
+		at = at.lerp(Vector2(10.0, -13.4 + pant * 0.5), _open)
+		st.ga = lerpf(st.ga, 1.22, _open)
+	st.gun = at - (st.hip + shoulder.rotated(st.lean))
 	st.two = 0.0
 	st.off = Vector2(-9.0 - push * 3.0, 8.4 + breath * 0.2)
 	solve()

@@ -1,44 +1,49 @@
 class_name BomberBehavior
 extends EnemyBehavior
 
-# 폭탄병. 평소엔 천천히 좌우 순찰. 플레이어가 감지 범위에 들어오면 추적.
-# 근거리(ARM_RANGE)에 닿으면 점멸하며 자폭 카운트다운 시작 · 끝나면 폭발.
-# HP 1로 사격 한 번에 처치 가능 (멀리서 잡는 게 정답).
-# 쫓다가 요원이 감지 범위를 벗어나면 ROAMING 으로 돌아오고, 한번 ARMING 에 들어가면 되돌리지 않는다.
-# 원래 Enemy.gd 의 _tick_bomber, 2026-12-22 분리.
+# 폭탄병. 요원을 모를 때는 천천히 오가고, 알아채면 뛰어온다. 가까워지면 더 빨라지고, 90px 안에 들면 미끄러져 서며 터진다.
+# HP 1로 사격 한 번에 처치 가능 (멀리서 잡는 게 정답). 다른 적과 함께 나오면 무엇부터 쏠지 고르게 만든다.
+# 한번 ARMING 에 들어가면 되돌리지 않는다. 그 전에 요원을 놓치면 순찰로 돌아간다.
+# 원래 Enemy.gd 의 _tick_bomber, 2026-12-22 분리. 2026-12-23 에 달려들기를 넣었다(docs/design/fun_pass.md 3.2).
 
 enum State { ROAMING, STALKING, ARMING }
 
-# Bomber · 천천히 접근 + 근접 시 자폭
-# 강화(2026-08-21 사용자 "범위가 너무 좁고 사실상 역할을 못 한다"): 속도 50→58 ·
-# 감지 360→430 · 폭발 70→105. HP 1은 유지 · "멀리서 한 발"이 정답인 상성(fire_boost 카운터)의
-# 정체성이라, 접근을 허용했을 때의 대가(반경·추격)를 키우는 쪽으로 존재감을 만든다.
-const SPEED: float = 58.0
-const STALK_MULT: float = 1.6   # 1.4→1.6(2026-08-21 자폭병 존재감 강화)
-const DETECT_X: float = 430.0
-const DETECT_Y: float = 90.0
-const ARM_RANGE: float = 90.0   # 이 거리에 들어오면 카운트다운 시작
-const ARM_TIME: float = 0.7     # 카운트다운 길이
+# 강화(2026-08-21 사용자 "범위가 너무 좁고 사실상 역할을 못 한다"): 폭발 70→105. HP 1은 유지 · "멀리서 한 발"이
+# 정답인 상성(fire_boost 카운터)의 정체성이라, 접근을 허용했을 때의 대가(반경·추격)를 키우는 쪽으로 존재감을 만든다.
+const SPEED: float = 58.0              # 요원을 모를 때의 순찰 걸음
+const RUN_SPEED: float = 135.0         # 알아챈 뒤의 달리기. 요원의 절반을 넘어 뒷걸음으로는 떼어 놓지 못한다
+const SPRINT_SPEED: float = 210.0      # 마지막 달려들기. 요원(240)보다 조금 느려 등을 보이고 뛰면 벗어난다
+const SPRINT_RANGE: float = 240.0      # 이 안에 들면 달려든다
+const WAIT_GAP: float = 260.0          # 달려들 차례가 아니면 이만큼 떨어져 기다린다
+const LEVEL_DY: float = 60.0           # 층이 이만큼 이내로 같을 때만 달려든다
+const ARM_RANGE: float = 90.0          # 이 거리에 들어오면 카운트다운 시작
+const ARM_TIME: float = 0.7            # 카운트다운 길이
+const SKID: float = 900.0              # 터지기 전에 미끄러지며 멈추는 힘. 달리던 몸이 딱 멈추지 않는다
 const BLAST_RADIUS: float = 105.0
 const BLAST_DAMAGE: int = 1
 
-# 엘리트 수치(elite_enemies_plan.md §2)
-const ELITE_STALK_MULT: float = 1.8
-const ELITE_DETECT_X: float = 480.0    # 일반 강화(430)보다 앞서게 상향(2026-08-21)
+# 엘리트 수치(elite_enemies_plan.md §2). 달리기만 빠르고 카운트다운은 같다.
+const ELITE_RUN_MULT: float = 1.12
 const ELITE_BLAST_RADIUS: float = 125.0
 
 var state: int = State.ROAMING
 var state_timer: float = 0.0
+var sprinting: bool = false            # 달려드는 중인가. 공격 차례를 쥔다
+var _blown: bool = false               # 스스로 터졌는가
 
 func _init() -> void:
 	id = "bomber"
 	base_hp = 1
+	wakes = true
 
 func build_visual() -> Node2D:
 	return CharacterArt.build_bomber(e)
 
 func is_telegraphing() -> bool:
 	return state == State.ARMING
+
+func turn() -> int:
+	return Turn.RUSH if sprinting or state == State.ARMING else Turn.NONE
 
 # bomber는 자체 폭발만 · 평상시 근접 데미지 없음.
 func can_touch() -> bool:
@@ -47,10 +52,14 @@ func can_touch() -> bool:
 func tick(delta: float) -> void:
 	e.apply_gravity(delta)
 	var p := e.find_player()
-	match state:
-		State.ROAMING: _tick_roaming(delta, p)
-		State.STALKING: _tick_stalking(p)
-		State.ARMING: _tick_arming(delta)
+	if state == State.ARMING:
+		_tick_arming(delta)
+	elif tick_calm(delta, SPEED) or p == null:
+		state = State.ROAMING
+		sprinting = false
+	else:
+		state = State.STALKING
+		_tick_stalking(p)
 	if e.dead:
 		return   # 방금 터졌다
 	e.flip_visual(e.dir < 0)
@@ -58,51 +67,57 @@ func tick(delta: float) -> void:
 
 # ─── 상태별 ───
 
-func _tick_roaming(delta: float, p: Node2D) -> void:
-	if e.hunt and p != null and not e.harmless:
-		# 사냥 모드 · 감지 밖에서도 플레이어 쪽으로 전진(농성 맵 "밀려온다" 압박). 벽은 타넘기.
-		e.dir = e.dir_to(p)
-		e.velocity.x = float(e.dir) * SPEED
-		e.try_hunt_hop()
-	else:
-		e.velocity.x = float(e.dir) * SPEED
-		if e.global_position.x > e.origin_x + e.patrol_range:
-			e.dir = -1
-		elif e.global_position.x < e.origin_x - e.patrol_range:
-			e.dir = 1
-		if e.is_on_wall():
-			e.dir = -e.dir
-		# 발판 가장자리 감지
-		if e.turn_at_edge(delta):
-			e.velocity.x = float(e.dir) * SPEED
-	if not e.harmless and p != null and _player_in_reach(p):
-		state = State.STALKING
-
 func _tick_stalking(p: Node2D) -> void:
-	if p == null:
-		state = State.ROAMING
+	if not e.is_on_floor():
+		e.velocity.x = stride
 		return
 	e.dir = e.dir_to(p)
-	e.velocity.x = float(e.dir) * SPEED * (ELITE_STALK_MULT if e.elite else STALK_MULT)
-	if e.is_on_wall():
-		if e.hunt:
-			e.try_hunt_hop()   # 사냥 모드 · 엄폐에 막혀 멈추지 않고 타넘는다
-		else:
-			e.velocity.x = 0.0
-	# 가장자리 · STALKING 빠름 → fast lookahead. 사냥 모드는 낙하 안전(평지 농성 맵)이라 생략
-	# (엄폐 꼭대기에서 아래 지면이 lookahead 밖이라 동결되는 것 방지).
-	if not e.hunt and e.is_on_floor() and not e.has_ground_ahead(e.dir, Enemy.EDGE_LOOKAHEAD_X_FAST):
-		e.velocity.x = 0.0
-	if e.global_position.distance_to(p.global_position) <= ARM_RANGE:
+	var gap: float = absf(p.global_position.x - e.global_position.x)
+	if e.global_position.distance_to(p.global_position) <= ARM_RANGE and e.on_screen():
 		state = State.ARMING
 		state_timer = ARM_TIME
-		e.velocity.x = 0.0
+		sprinting = false
 		SfxPlayer.play_at("enemy_bomber_beep", e.global_position)
-	elif not _player_in_reach(p):
-		state = State.ROAMING
+		return
+	var level: bool = absf(e.senses.player_floor - e.global_position.y) <= LEVEL_DY
+	var near: bool = level and e.senses.sees and gap <= SPRINT_RANGE
+	sprinting = near and (sprinting or EnemyTurns.may_rush(e))
+	if near and not sprinting:
+		_run(0.0)          # 다른 적이 달려드는 중이다. 차례를 기다린다
+	elif not sprinting and gap <= (WAIT_GAP if level and not EnemyTurns.may_rush(e) else ARM_RANGE * 0.5):
+		_run(0.0)          # 차례가 없거나, 요원이 바로 위아래 층에 있다
+	else:
+		_run(SPRINT_SPEED if sprinting else RUN_SPEED)
+
+# 요원 쪽으로 달린다. 발판 끝에서는 멈추고, 요원이 아래에 있으면 뛰어내리고, 낮은 엄폐는 넘는다.
+func _run(speed: float) -> void:
+	stride = float(e.dir) * speed * (ELITE_RUN_MULT if e.elite else 1.0)
+	e.velocity.x = 0.0
+	if speed <= 0.0:
+		return
+	if e.post and (e.global_position.x - e.home.x) * float(e.dir) > e.patrol_range:
+		sprinting = false
+		return
+	# 달리는 중이라 발판 끝을 멀리(80px) 본다. 농성 맵은 평지라 보지 않는다(엄폐 꼭대기에서 굳지 않게).
+	if not e.hunt and not e.has_ground_ahead(e.dir, Enemy.EDGE_LOOKAHEAD_X_FAST) and not _drop_ahead():
+		sprinting = false
+		return
+	e.velocity.x = stride
+	if e.is_on_wall() and e.get_wall_normal().x * float(e.dir) < 0.0 and not e.try_hop(e.dir):
+		e.velocity.x = 0.0
+		sprinting = false
+
+# 끝에서 뛰어내려도 되는가. 요원이 아래에 있고 바닥이 보일 때만이다.
+func _drop_ahead() -> bool:
+	if e.post or e.senses.player_floor - e.global_position.y < LEVEL_DY:
+		return false
+	var from: Vector2 = e.global_position + Vector2(float(e.dir) * Enemy.EDGE_LOOKAHEAD_X_FAST, -6.0)
+	return not e.is_clear(from, from + Vector2(0.0, EnemyFooting.MAX_DROP))
 
 func _tick_arming(delta: float) -> void:
-	e.velocity.x = 0.0
+	e.velocity.x = move_toward(e.velocity.x, 0.0, SKID * delta)
+	if e.is_on_floor() and not e.has_ground_ahead(e.dir):
+		e.velocity.x = 0.0
 	state_timer -= delta
 	# 깜빡임 · 시간이 줄수록 빨라짐
 	var freq: float = lerpf(6.0, 18.0, 1.0 - state_timer / ARM_TIME)
@@ -110,12 +125,10 @@ func _tick_arming(delta: float) -> void:
 	if state_timer <= 0.0:
 		_explode()
 
-func _player_in_reach(p: Node2D) -> bool:
-	return e.is_within(p, ELITE_DETECT_X if e.elite else DETECT_X, DETECT_Y)
-
 # ─── 폭발 ───
 
 func _explode() -> void:
+	_blown = true
 	SfxPlayer.play_at("enemy_bomber_explode", e.global_position)
 	# 폭발 데미지 · 반경 안의 플레이어에게 (반경은 엘리트 유효치)
 	var br: float = ELITE_BLAST_RADIUS if e.elite else BLAST_RADIUS
@@ -144,6 +157,7 @@ func _show_blast(br: float) -> void:
 	tw.tween_property(blast, "modulate", Color(1, 1, 1, 0), 0.45)
 	tw.chain().tween_callback(blast.queue_free)
 
-# Bomber는 _explode가 폭발 SFX를 먼저 재생하므로 여기서 enemy_death는 생략 · 음향 중복 방지.
+# 스스로 터질 때는 _explode 가 폭발 소리를 이미 냈다. 총에 맞아 죽었을 때만 다른 적처럼 쓰러지는 소리를 낸다.
 func on_death() -> void:
-	pass
+	if not _blown:
+		super()

@@ -107,7 +107,7 @@ static func show_card(host: Node, enemy_id: String) -> CanvasLayer:
 static func _highlight_keywords(text: String) -> String:
 	var keywords: Array = [
 		"붉게 깜빡", "조준선", "그림자", "빨갛게 깜빡", "방패", "튕겨낸다",
-		"순찰", "호버", "자폭",
+		"순찰", "호버", "자폭", "느낌표", "밀친 직후",
 	]
 	var result: String = text
 	for k in keywords:

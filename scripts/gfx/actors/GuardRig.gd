@@ -29,6 +29,9 @@ var _kick: float = 0.0
 var _air: float = 0.0
 var _armed: bool = false
 var _tell_t: float = 0.0
+var _dip: float = 0.0
+var _start_pose: Stance = Stance.new()
+var _dip_pose: Stance = Stance.new()
 var _fire_pose: Stance = Stance.new()
 var _tell_pose: Stance = Stance.new()
 var _rest_pose: Stance = Stance.new()
@@ -44,6 +47,24 @@ func _init() -> void:
 	farm = 7.4
 	hip_gap = 3.2
 	grip_b = Vector2(5.6, 0.4)
+	# 움찔. 윗몸이 뒤로 젖혀지고 총구가 들린다.
+	_start_pose.hip = Vector2(-2.8, -22.6)
+	_start_pose.lean = -0.20
+	_start_pose.head = -0.06
+	_start_pose.ff = Vector2(7.6, 0.0)
+	_start_pose.bf = Vector2(-7.2, 0.0)
+	_start_pose.ba = 0.2
+	_start_pose.gun = Vector2(4.2, 7.0)
+	_start_pose.ga = -0.42
+	# 뛰기 전에 웅크린 자세. 고개를 들어 올라갈 곳을 본다.
+	_dip_pose.hip = Vector2(-2.6, -12.6)
+	_dip_pose.lean = 0.62
+	_dip_pose.head = -0.62
+	_dip_pose.ff = Vector2(4.6, 0.0)
+	_dip_pose.bf = Vector2(-7.4, 0.0)
+	_dip_pose.ba = 0.55
+	_dip_pose.gun = Vector2(1.6, 8.4)
+	_dip_pose.ga = 0.62
 	_fire_pose.hip = Vector2(-1.5, -17.0)
 	_fire_pose.lean = 0.20
 	_fire_pose.head = 0.02
@@ -178,6 +199,8 @@ func _pose(dt: float) -> void:
 	_tell = ease_to(_tell, 1.0 if state == TELL else 0.0, 18.0, dt)
 	_rush = ease_to(_rush, 1.0 if state == CHARGE else 0.0, 20.0, dt)
 	_rest = ease_to(_rest, 1.0 if state == REST else 0.0, 9.0, dt)
+	_dip = ease_to(_dip, 1.0 if mb("crouching") else 0.0, 22.0, dt)
+	read_mood(dt)
 	_kick = maxf(0.0, _kick - dt * 8.0)
 	# 겨누던 총이 풀리는 순간이 발사다.
 	var armed: bool = mb("fire_armed")
@@ -196,18 +219,25 @@ func _pose(dt: float) -> void:
 	_g.gun = Vector2(4.6, 10.4 + breath * 0.25)
 	_g.ga = 0.55
 	_g.two = 1.0
+	# 싸울 태세. 무릎을 굽히고 총을 어깨까지 올려 요원을 겨눈 채 움직인다.
+	_g.hip = _g.hip.lerp(Vector2(-1.2, -21.0 + breath * 0.3), alert)
+	_g.lean = lerpf(_g.lean, 0.16, alert)
+	_g.ff.x += 1.8 * alert
+	_g.bf.x -= 2.0 * alert
+	_g.gun = _g.gun.lerp(Vector2(4.2, 9.6), alert)
+	_g.ga = lerpf(_g.ga, 0.10, alert)
 	_walk = ease_to(_walk, clampf(speed / 40.0, 0.0, 1.0) if ground else 0.0, 12.0, dt)
 	if ground:
 		if _rush > 0.5:
 			stride_into(_g, true, fwd * dt, 112.0, _walk)
 		else:
-			stride_into(_g, false, fwd * dt, 50.0, _walk)
+			stride_into(_g, false, fwd * dt, lerpf(50.0, 58.0, alert), _walk)
 	var beat: float = cos(TAU * 2.0 * (phase - (0.125 if _rush > 0.5 else 0.05)))
 	var sway: float = cos(TAU * phase)
-	_g.hip = _g.hip.lerp(Vector2(0.4, -23.0 + beat * lerpf(0.8, 1.6, _rush)), _walk)
-	_g.lean = lerpf(_g.lean, 0.10 + sway * 0.025, _walk)
-	_g.gun = _g.gun.lerp(Vector2(4.8 + sway * 0.7, 10.0 - beat * 0.5), _walk)
-	_g.ga = lerpf(_g.ga, 0.42, _walk)
+	_g.hip = _g.hip.lerp(Vector2(0.4, lerpf(-23.0, -20.8, alert) + beat * lerpf(0.8, 1.6, _rush)), _walk)
+	_g.lean = lerpf(_g.lean, lerpf(0.10, 0.20, alert) + sway * 0.025, _walk)
+	_g.gun = _g.gun.lerp(Vector2(4.8 + sway * 0.7, 10.0 - beat * 0.5).lerp(Vector2(4.2 + sway * 0.3, 9.6 - beat * 0.3), alert), _walk)
+	_g.ga = lerpf(_g.ga, lerpf(0.42, 0.10, alert), _walk)
 	# 돌진. 앞어깨를 내밀고 고개를 묻는다. 다리는 걸음 그대로 둔다.
 	if _rush > 0.01:
 		_g.hip = _g.hip.lerp(Vector2(-3.0, -18.6 + beat * 1.4), _rush)
@@ -226,6 +256,8 @@ func _pose(dt: float) -> void:
 		_a.ba = 0.7
 		_a.lean = 0.10
 		st.toward(_a, _air)
+	st.toward(_start_pose, start)
+	st.toward(_dip_pose, _dip)
 	st.toward(_fire_pose, _fire)
 	st.toward(_tell_pose, _tell)
 	st.toward(_rest_pose, _rest)

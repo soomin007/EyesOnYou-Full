@@ -58,6 +58,7 @@ const VOLUME_OFFSETS: Dictionary = {
 	"enemy_bomber_beep":  -5.0,
 	"enemy_bomber_explode": -4.0,
 	"enemy_sniper_charge": -4.0,
+	"enemy_notice": -5.0,         # 적이 알아챈 소리. 총소리에 묻히지 않을 만큼만
 }
 
 # 알려진 SFX ID 목록. 새 파일 추가하면 여기 등록 (또는 _register_sfx 직접 호출).
@@ -77,6 +78,7 @@ const KNOWN_SFX: Array[String] = [
 	"enemy_drone_hover", "enemy_drone_drop",
 	"enemy_bomber_beep", "enemy_bomber_explode",
 	"enemy_hurt", "enemy_death",
+	"enemy_notice",   # 적이 요원을 알아챈 순간. 직접 만든 wav(짧은 두 음, 2026-12-23)
 	# Boss · BossSentinel은 charge 공격 없음(bomb + missile + self-destruct only).
 	# 기존 KNOWN_SFX에 있던 boss_charge_* 항목은 코드와 불일치라 제거.
 	"boss_phase_change", "boss_missile_launch", "boss_hurt",

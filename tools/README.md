@@ -22,7 +22,8 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 | MapShots (`tools/map_shots.tscn`) | 전 맵 61방을 같은 난수, 고정 프레임, 정지 상태로 세 자리씩 찍는다(177장, 약 12초). 같은 코드면 픽셀까지 같다 |
 | UiShots (`tools/ui_shots.tscn`) | 타이틀, 노드맵, 브리핑, 레벨업, 설정, 사망, 엔딩, 보스, 적과 요원 확대까지 30장(약 6초) |
 | SimTrace (`tools/sim_trace.tscn`) | 봇이 전 맵을 15초씩 플레이하는 동안 요원, 적, 탄 상태를 6프레임마다 적는다(약 15초). 동작 보존 증명용 |
-| EnemyScenarios (`tools/enemy_scenarios.tscn`) | 봇 궤적에 잘 안 나오는 적 행동(호출병 증원, 둥지 저격, 엘리트, 위장과 시선 거짓, 농성 사냥, 열차 대피, 호위, 방패 막기) 54가지를 빈 무대에서 일으키고 매 프레임 상태를 적는다(약 15초). `SCEN_OUT=<폴더>`로 전과 후를 각각 돌려 `diff -rq`로 비교한다. `SCEN_SHOTS=60`을 주고 `hidden_desktop.py`로 띄우면 적 그림도 찍는다(590장). 적 코드를 고치면 이것으로 무엇이 달라졌는지 본다 |
+| EnemyScenarios (`tools/enemy_scenarios.tscn`) | 봇 궤적에 잘 안 나오는 적 행동(호출병 증원, 둥지 저격, 엘리트, 위장과 시선 거짓, 농성 사냥, 열차 대피, 호위, 방패 막기) 54가지를 빈 무대에서 일으키고 매 프레임 상태를 적는다(약 15초). `SCEN_OUT=<폴더>`로 전과 후를 각각 돌려 `diff -rq`로 비교한다. `SCEN_SHOTS=60`을 주고 `hidden_desktop.py`로 띄우면 적 그림도 찍는다(590장). 적 코드를 고치면 이것으로 무엇이 달라졌는지 본다. 이름이 `rule_` 로 시작하는 시나리오는 적의 규칙(시야, 소리, 공격 차례, 예고 시간, 밀치기)을 스스로 판정하고, `qa.py` 의 `enemy` 항목이 이것을 돌린다 |
+| FunProbe (`tools/fun_probe.py`) | 성격이 다른 봇 셋(달리기, 멀리서 쏘기, 평소)으로 모든 방을 플레이해 맞은 횟수와 빈 시간을 잰다. `run <폴더>` 로 재고 `show <폴더> --before <이전 폴더>` 로 비교한다. `film <그림.jpg> --only route_a:1` 은 봇이 싸우는 모습을 한 장으로 묶는다. 설계와 바라는 값은 `docs/design/fun_pass.md` 에 있다 |
 | PerfProbe (`tools/perf_probe.tscn`) | 맵마다 그리기 호출 수, 겹쳐 칠한 면적, 노드 수를 잰다(약 15초). `map_shots.py perf <저장.json>`, `perfdiff <전> <후>`. 그래픽을 고치면 폰 브라우저 예산을 넘지 않는지 확인한다 |
 | `hidden_desktop.py` | 그림이 필요한 실행을 보이지 않는 별도 데스크톱에서 띄운다. 창모드 Godot은 반드시 이것으로 실행한다 |
 | MapDump (`tools/map_dump.tscn`) | 전 라우트, 전 방의 배치 자료를 키 순서까지 텍스트로 적는다(헤드리스, 1초). `MAP_DUMP_OUT=<폴더>`로 전과 후를 떠서 `map_shots.py tracediff <전> <후>`로 비교한다. 배치 파일을 옮기거나 한 맵만 고쳤을 때 다른 맵이 안 바뀌었는지 확인한다 |

@@ -54,6 +54,8 @@ const CH2_FLEE_TIMEOUT: float = 12.0  # 이 시간 안에 창이 안 열리면 �
 const CH2_PERCH_MIN_DX: float = 700.0 # 도망 자리 = 요원에게서 최소 이만큼
 # 3장 리듬 · 볼리 2.3s마다 5연 · 4.4s마다 워프(0.55s 무적).
 const CH3_VOLLEY_INTERVAL: float = 2.3
+const VOLLEY_SPEED: float = 216.0       # 조준 볼리의 탄 속도와 날아가는 시간. 순찰병의 탄과 따로 정한다
+const VOLLEY_LIFETIME: float = 1.6
 const CH3_WARP_INTERVAL: float = 4.4
 const WARP_DUR: float = 0.45
 const DRIFT_SPEED: float = 60.0
@@ -583,7 +585,8 @@ func _fire_volley(count: int) -> void:
 	for spread in spreads:
 		var b := EnemyBullet.new()
 		b.damage = 1
-		b.velocity = base_dir.rotated(float(spread)) * EnemyBullet.BASE_SPEED * 0.9
+		b.velocity = base_dir.rotated(float(spread)) * VOLLEY_SPEED
+		b.lifetime = VOLLEY_LIFETIME
 		b.global_position = global_position + base_dir * 30.0
 		get_parent().add_child(b)
 

@@ -487,6 +487,7 @@ func _try_attack() -> void:
 	GameState.profile_note_shot(not is_on_floor(), _nearest_enemy_dist())
 	fire_slow_t = _FIRE_SLOW_DURATION  # 사격 감속 창 갱신(티어 무관 · T2는 배율만 완화)
 	SfxPlayer.play("bullet_fire")
+	EnemySenses.make_noise(self, global_position, EnemySenses.HEAR_SHOT)
 	# multishot T1=3발, T2/T3=5발.
 	var ms_tier: int = GameState.get_skill_tier("multishot")
 	var shots: int = 1

@@ -1,0 +1,27 @@
+class_name EnemyTurns
+extends RefCounted
+
+# 공격 차례. 동시에 겨누는 적과 동시에 달려드는 적의 수를 막마다 제한한다.
+# 차례를 못 받은 적은 자리를 옮기며 기다린다. 적이 많아도 피할 틈이 남고, 다음에 누가 움직일지 읽을 수 있다.
+# 누가 차례를 쥐고 있는지 따로 적어 두지 않고 그때그때 센다. 차례를 쥔 채 죽거나 사라져도 막히지 않는다.
+# 저격수는 조준선이 따로 보이고 드론은 머리 위에서 내려오므로 세지 않는다. 숫자의 출처는 docs/design/fun_pass.md 3.3 이다.
+
+const AIM_LIMIT: Array[int] = [1, 2, 2, 3, 3]     # 막 1은 배우는 구간이라 한 번에 하나만 겨눈다
+const RUSH_LIMIT: Array[int] = [1, 1, 1, 1, 1]    # 달려드는 적은 언제나 하나다. 둘이 겹치면 피할 쪽이 없다
+
+static func may_aim(e: Enemy) -> bool:
+	return _busy(e, EnemyBehavior.Turn.AIM) < _limit(AIM_LIMIT)
+
+static func may_rush(e: Enemy) -> bool:
+	return _busy(e, EnemyBehavior.Turn.RUSH) < _limit(RUSH_LIMIT)
+
+static func _limit(by_act: Array[int]) -> int:
+	return by_act[clampi(GameState.act_for_stage(GameState.current_stage), 0, by_act.size() - 1)]
+
+static func _busy(me: Enemy, turn: int) -> int:
+	var n: int = 0
+	for node in me.get_tree().get_nodes_in_group("enemy"):
+		var o := node as Enemy
+		if o != null and o != me and not o.dead and o.behavior != null and o.behavior.turn() == turn:
+			n += 1
+	return n

@@ -14,7 +14,16 @@ func _deceit_slots(key: String) -> Array:
 		return host._map_data.get(key + "_alt", [])
 	return host._map_data.get(key, [])
 
+# 처음 배치하는 중인가. 이때 세운 적만 요원을 모르는 채로 시작하고, 그 뒤에 나온 적(증원, 호출, 경보, 매복)은
+# 요원을 잡으러 나온 것이라 처음부터 교전 상태다(Enemy.roused).
+var _placing: bool = false
+
 func _spawn_enemies() -> void:
+	_placing = true
+	_place_enemies()
+	_placing = false
+
+func _place_enemies() -> void:
 	# 보스 모드 (lab 등): boss 필드가 있으면 보스만 spawn (일반 적 + 웨이브 무시).
 	var boss_meta: Dictionary = host._map_data.get("boss", {})
 	if not boss_meta.is_empty():
@@ -290,13 +299,14 @@ func request_caller_summon(caller: Node2D) -> void:
 		host.add_child(tel)
 		host.get_tree().create_timer(0.6, false).timeout.connect(_caller_do_spawn.bind(int(k), pos, caller))
 
-func _caller_do_spawn(kind: int, pos: Vector2, caller: Node2D) -> void:
+# caller 의 형을 Node2D 로 적으면 호출병이 그사이 죽었을 때 이 함수가 아예 불리지 않아 증원이 사라진다.
+func _caller_do_spawn(kind: int, pos: Vector2, caller: Variant) -> void:
 	if host.goal_reached or not host.is_inside_tree():
 		return
 	var e := _spawn_enemy(kind, pos, -1, -1, false, true)   # no_reward · 호출 증원은 보상 없음
 	host._enemies_remaining += 1
-	if is_instance_valid(caller) and caller.has_method("register_summon"):
-		caller.call("register_summon", e)
+	if is_instance_valid(caller) and (caller as Node).has_method("register_summon"):
+		(caller as Node).call("register_summon", e)
 
 # 웨이브 진행 검사 · 적 처치 시점에 호출. 트리거 충족 시 다음 웨이브 spawn.
 func _check_wave_progress(killed_wave_idx: int) -> void:
@@ -401,6 +411,7 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 	e.set("shiny", shiny)
 	e.set("disguise_as", disguise_kind)   # §4 거짓 렌더 · >=0이면 위장 렌더(_ready에서 소비)
 	e.set("feign_ambush", feign)          # §4 시선 거짓 · true면 딴 데 보는 척 기습(patrol, _ready에서 소비)
+	e.set("roused", not _placing and not feign)
 	# 농성(웨이브) 맵 사냥 모드 · waves_hunt 맵의 지상 적(patrol/bomber/shield)은 감지 범위 밖에서도
 	# 플레이어를 향해 전진하고 엄폐를 타넘는다(저지선: 좌우 스폰이 감지 밖 + 엄폐 솔리드에 막혀
 	# 스폰 지점만 순찰하던 버그, 2026-08-11). 위장/시선 거짓은 "평범해 보여야" 해서 제외.

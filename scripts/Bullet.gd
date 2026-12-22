@@ -151,6 +151,7 @@ func _on_body_entered(body: Node) -> void:
 			# 반환 true = 방패에 막힘 → 관통이어도 탄 소멸("막혔는데 뒤가 죽는" 모순 차단
 			# 2026-08-21 사용자 지적). 반환 없는 take_damage(보스류)는 null이라 무시.
 			var blocked: Variant = body.take_damage(damage, dir)
+			EnemySenses.make_noise(self, global_position, EnemySenses.HEAR_IMPACT)
 			if blocked == true:
 				queue_free()
 				return
@@ -166,8 +167,10 @@ func _on_body_entered(body: Node) -> void:
 		# 승격 시도 → 오연사+유도와 겹치면 지형 무시 전천후 사격 = 밸런스 붕괴(사용자 재지적,
 		# 같은 날) · 최종 철회. 관통은 적 관통만 담당한다.
 		SfxPlayer.play_at("bullet_impact_wall", global_position)
+		EnemySenses.make_noise(self, global_position, EnemySenses.HEAR_IMPACT)
 		queue_free()
 	elif body is StaticBody2D:
+		EnemySenses.make_noise(self, global_position, EnemySenses.HEAR_IMPACT)
 		# 부서지는 엄폐물(차량)은 내 탄에도 갉힌다(2026-08-21 사용자 "왜 적 탄에만 부서지냐" ·
 		# 규칙 일관성: 탄이면 갉는다). 내 엄폐를 아끼는 것도, 일부러 사선을 여는 것도 판단이 된다.
 		if body.has_method("hit_by_bullet"):

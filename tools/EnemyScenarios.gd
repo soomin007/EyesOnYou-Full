@@ -5,6 +5,8 @@ extends Node
 # 진짜 Enemy.gd 와 대본대로 움직이는 가짜 요원을 돌리면서 물리 프레임마다 상태를 텍스트로 적는다.
 # Enemy.gd 나 scripts/enemy/ 를 옮기기만 했다면 고치기 전과 후의 파일이 글자까지 같아야 한다.
 # 줄마다 난수를 하나 뽑아 적으므로 난수 순서가 한 번이라도 어긋나면 그 프레임부터 바로 드러난다.
+# 이름이 rule_ 로 시작하는 시나리오는 기록만 남기지 않고 새 규칙(docs/design/fun_pass.md 3장)이 지켜졌는지 스스로 판정한다.
+# 어긋나면 [SCEN] FAIL 을 찍고, 끝줄의 fails 가 0이 아니게 된다. qa.py 가 이 판정을 함께 돌린다.
 #
 # 실행: godot --headless --path . --audio-driver Dummy --fixed-fps 60 tools/enemy_scenarios.tscn
 # 환경 변수:
@@ -37,17 +39,21 @@ const CASES: Array = [
 	"disguise_walk", "disguise_warm", "disguise_hit", "disguise_act",
 	"row_harmless", "row_shiny", "row_elite", "row_act4", "row_act5",
 	"pressure", "encounter", "no_player", "player_gone", "no_stage", "snap", "boss_minion", "leave_tree",
+	"rule_sight_front", "rule_sight_back", "rule_sight_wall", "rule_sight_height", "rule_hear", "rule_hear_gate",
+	"rule_pain", "rule_grief", "rule_lose", "rule_post", "rule_roused", "rule_offscreen",
+	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_turns_act1", "rule_turns_act5",
+	"rule_shove", "rule_shove_jump", "rule_bomber",
 ]
 
 # 종류별로 적을 상태. [적는 이름, 행동 객체 쪽 이름]이고, 행동 객체에 없으면 Enemy 에서 적는 이름으로 찾는다.
 const STATE_KEYS: Dictionary = {
 	PATROL: [["patrol_state", "state"], ["patrol_state_timer", "state_timer"], ["patrol_fire_armed", "fire_armed"],
-		["_feigning", "feigning"], ["edge_flip_cd", "edge_flip_cd"], ["wall_flip_cd", "wall_flip_cd"]],
+		["fire_cd", "fire_cd"], ["shots", "shots"], ["cornered", "cornered"], ["crouching", "crouching"], ["_feigning", "feigning"]],
 	SNIPER: [["fire_timer", "fire_timer"], ["aim_los_clear", "aim_los_clear"], ["aim_lock_point", "aim_lock_point"],
 		["_sniper_home_x", "home_x"]],
 	DRONE: [["drone_bomb_cd", "bomb_cd"]],
-	BOMBER: [["bomber_state", "state"], ["bomber_state_timer", "state_timer"], ["edge_flip_cd", "edge_flip_cd"]],
-	SHIELD: [["shield_dir_lock_timer", "dir_lock_timer"]],
+	BOMBER: [["bomber_state", "state"], ["bomber_state_timer", "state_timer"], ["sprinting", "sprinting"]],
+	SHIELD: [["shield_state", "state"], ["shield_state_timer", "state_timer"], ["shield_dir_lock_timer", "dir_lock_timer"], ["shove_cd", "shove_cd"]],
 	JAMMER: [],
 	CALLER: [["caller_cycle_t", "cycle_t"], ["caller_charging", "charging"], ["caller_charge_t", "charge_t"],
 		["caller_calls", "caller_calls"]],
@@ -60,14 +66,20 @@ var _shots: int = 0
 var _case: String = ""
 var _world: World = null
 var _player: Target = null
+var _cam: Camera2D = null
 var _foes: Array = []                                  # 스폰 순서대로 담는다. 해제된 자리도 남겨 번호를 지킨다
 var _lines: PackedStringArray = PackedStringArray()
 var _notes: PackedStringArray = PackedStringArray()    # 이번 프레임의 소리, 자막, 피격
+var _marks: Dictionary = {}                            # rule_ 시나리오가 적어 두는 첫 프레임과 값
+var _fails: int = 0
 
-# 가짜 스테이지. Enemy 가 "stage" 그룹에서 찾아 부르는 두 함수만 있다.
+# 가짜 스테이지. Enemy 가 "stage" 그룹에서 찾아 부르는 함수만 있다. gate_x 는 닫힌 중간 관문의 자리(INF 면 없다).
 class World extends Node2D:
 	var note: Callable
 	var summon: Callable
+	var gate_x: float = INF
+	func gate_blocks_sound(x0: float, x1: float) -> bool:
+		return is_finite(gate_x) and (x0 - gate_x) * (x1 - gate_x) < 0.0
 	func _show_veil_subtitle(text: String, dur: float) -> void:
 		note.call("veil:%s/%.1f" % [text, dur])
 	func request_caller_summon(caller: Node2D) -> void:
@@ -76,6 +88,7 @@ class World extends Node2D:
 # 가짜 요원. 맞은 것만 적는다. 층 2와 몸 크기는 진짜 요원과 같아 탄과 저격 레이에 똑같이 걸린다.
 class Target extends CharacterBody2D:
 	var note: Callable
+	var hits: int = 0
 	func _init() -> void:
 		collision_layer = 2
 		collision_mask = 0
@@ -87,6 +100,7 @@ class Target extends CharacterBody2D:
 		col.position = Vector2(0.0, -22.0)
 		add_child(col)
 	func take_hit(amount: int) -> void:
+		hits += 1
 		note.call("hit:%d" % amount)
 	func _draw() -> void:
 		draw_rect(Rect2(-12.0, -44.0, 24.0, 44.0), Color(0.35, 0.75, 0.80), true)
@@ -114,8 +128,8 @@ func _run() -> void:
 		await call("_sc_" + _case)
 		await _finish()
 		n += 1
-	print("[SCEN] DONE cases=%d -> %s" % [n, _out])
-	get_tree().quit()
+	print("[SCEN] DONE cases=%d fails=%d -> %s" % [n, _fails, _out])
+	get_tree().quit(1 if _fails > 0 else 0)
 
 func _picked(id: String) -> bool:
 	if _only.is_empty():
@@ -135,6 +149,7 @@ func _begin() -> void:
 	GameState.sfx_volume = 0.5
 	_lines.clear()
 	_notes.clear()
+	_marks.clear()
 	_foes.clear()
 	_world = World.new()
 	_world.note = _note
@@ -145,6 +160,11 @@ func _begin() -> void:
 	_player.note = _note
 	_world.add_child(_player)
 	_player.global_position = Vector2(4000.0, FLOOR_Y)
+	# 적은 화면에 보일 때만 공격한다. 게임처럼 요원을 따라다니는 화면을 둔다.
+	_cam = Camera2D.new()
+	_cam.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
+	_cam.position = Vector2(0.0, -200.0)
+	_player.add_child(_cam)
 	_solid(-3000.0, FLOOR_Y, 8000.0, 80.0)
 	await get_tree().physics_frame
 	seed(SEED)
@@ -187,6 +207,13 @@ func _solid(x: float, y: float, w: float, h: float) -> void:
 	body.add_child(look)
 	body.position = Vector2(x + w * 0.5, y + h * 0.5)
 	_world.add_child(body)
+
+# 아래에서 뛰어오르고 뚫고 내려갈 수 있는 발판. y 는 윗면이다(StageTerrain 의 발판과 같은 두께).
+func _plank(x: float, y: float, w: float) -> void:
+	_solid(x, y, w, 24.0)
+	var body: StaticBody2D = _world.get_child(_world.get_child_count() - 1)
+	body.add_to_group("platform")
+	(body.get_child(0) as CollisionShape2D).one_way_collision = true
 
 # StageWaves._spawn_enemy 와 같은 순서, 같은 충돌 크기. opts 의 "meta" 는 그쪽처럼 add_child 뒤에 붙인다.
 func _spawn(kind: int, pos: Vector2, opts: Dictionary = {}) -> CharacterBody2D:
@@ -322,6 +349,9 @@ func _foe_line(e: CharacterBody2D) -> String:
 	var out: PackedStringArray = PackedStringArray()
 	out.append("T%d %s v%s hp%s d%s fl%d wl%d tg%s" % [kind, _s(e.global_position), _s(e.velocity), _s(e.get("hp")),
 		_s(e.get("dead")), int(e.is_on_floor()), int(e.is_on_wall()), _s(e.call("veil_is_telegraphing"))])
+	var senses := e.get("senses") as EnemySenses
+	if senses != null and (e.get("behavior") as EnemyBehavior).wakes:
+		out.append("mood%d sees%d" % [senses.mood, int(senses.sees)])
 	for key in COMMON_KEYS:
 		out.append("%s=%s" % [key, _s(e.get(str(key)))])
 	var brain: Variant = e.get("behavior")
@@ -398,12 +428,13 @@ func _sc_patrol_roam() -> void:
 	_spawn(PATROL, Vector2(1050.0, 590.0))
 	await _play(900)
 
-# 사격 거리(240~260)에 붙어 조준, 발사, 대기, 재조준을 보고 돌진 거리, 이탈, 몸이 닿는 거리로 옮긴다.
+# 사격 거리(250)에 붙어 조준, 발사, 대기, 재조준을 보고, 돌진 거리(170 안쪽), 이탈, 몸이 닿는 거리로 옮긴다.
+# 2026-12-23: 돌진 거리가 240에서 170으로 줄어 180이던 가운데 구간을 150으로 당겼다.
 func _patrol_gap(f: int) -> float:
 	if f >= 60 and f < 420:
 		return 250.0
 	if f >= 420 and f < 700:
-		return 180.0
+		return 150.0
 	return 20.0 if f >= 780 else 600.0
 
 func _sc_patrol_engage() -> void:
@@ -422,18 +453,21 @@ func _sc_patrol_elite_cut() -> void:
 		if _count_shots("EnemyBullet.gd") > 0:
 			_hit(0, 99, 1))
 
-# 높이 차 55. 감지는 되지만 쏘지 않는다. 가까워지면 돌진하다 발판 끝에서 멈춘다.
+# 높이 차 55. 알아채지만 쏘지 않는다. 2026-12-23: 이제는 그 자리에서 버티지 않고 끝에서 뛰어내려 높이를 맞춘 뒤 싸운다.
 func _sc_patrol_high_ground() -> void:
 	_solid(300.0, 545.0, 420.0, 55.0)
-	_spawn(PATROL, Vector2(500.0, 535.0))
-	await _play(700, func(f: int) -> void: _beside(_foe(0), 250.0 if f < 300 else 150.0))
+	_spawn(PATROL, Vector2(500.0, 535.0), {"face": 1})
+	_place(960.0)
+	await _play(700)
 
+# 돌진하다 벽에 부딪히면 멈춘다. 2026-12-23: 높은 벽 너머의 요원은 이제 보지 못하므로 눈높이보다 낮은 턱(30)으로 바꿨다.
 func _sc_patrol_wall_charge() -> void:
-	_solid(560.0, 500.0, 30.0, 100.0)
-	_spawn(PATROL, Vector2(440.0, 590.0))
-	_place(640.0)
+	_solid(560.0, 570.0, 30.0, 30.0)
+	_spawn(PATROL, Vector2(440.0, 590.0), {"roused": true})
+	_place(600.0)
 	await _play(420)
 
+# 2026-12-23: 딴청을 피우다 맞으면(둘째) 들통나서 다른 순찰병처럼 알아채고 싸운다. 예전에는 맞고도 계속 딴청을 피웠다.
 func _sc_patrol_feign() -> void:
 	_spawn(PATROL, Vector2(400.0, 590.0), {"feign_ambush": true})
 	_spawn(PATROL, Vector2(1150.0, 590.0), {"feign_ambush": true})
@@ -474,7 +508,7 @@ func _sc_patrol_shelter() -> void:
 func _sc_patrol_shelter_charge() -> void:
 	_spawn(PATROL, Vector2(500.0, 590.0))
 	await _play(420, func(f: int) -> void:
-		_beside(_foe(0), 170.0 if f < 200 else 700.0)
+		_beside(_foe(0), 160.0 if f < 200 else 700.0)
 		if f < 200 and _telegraphing(_foe(0)):
 			_shelter(0, 420.0))
 
@@ -658,10 +692,11 @@ func _shield_script(i: int, f: int) -> void:
 		90: _hit(i, 1, facing)               # 등 뒤. 박힌다
 		130, 170, 210: _hit(i, 2, 0)         # 폭발. 두 방 계약
 
+# 2026-12-23: 방패병이 다가와 밀치면 앞이 열려 막기 판정이 달라진다. 피해 규칙만 보려고 요원을 멀리 두고 제자리 경비로 세웠다.
 func _sc_shield_damage() -> void:
-	_spawn(SHIELD, Vector2(400.0, 590.0))
-	_spawn(SHIELD, Vector2(800.0, 590.0))
-	_place(600.0)
+	_spawn(SHIELD, Vector2(400.0, 590.0), {"post": true, "face": 1})
+	_spawn(SHIELD, Vector2(900.0, 590.0), {"post": true, "face": -1})
+	_place(650.0, 200.0)
 	await _play(260, func(f: int) -> void:
 		_shield_script(0, f)
 		if f == 100 or f == 140:
@@ -677,9 +712,9 @@ func _sc_shield_damage_act5() -> void:
 
 func _sc_shield_elite() -> void:
 	_act(4)
-	_spawn(SHIELD, Vector2(420.0, 590.0), {"elite": true})
-	_spawn(SHIELD, Vector2(900.0, 590.0), {"elite": true})
-	_place(640.0)
+	_spawn(SHIELD, Vector2(420.0, 590.0), {"elite": true, "post": true, "face": 1})
+	_spawn(SHIELD, Vector2(900.0, 590.0), {"elite": true, "post": true, "face": -1})
+	_place(660.0, 200.0)
 	await _play(420, func(f: int) -> void:
 		_shield_script(0, f)
 		if f == 150:
@@ -836,7 +871,7 @@ func _sc_pressure() -> void:
 	_spawn(PATROL, Vector2(300.0, 590.0))
 	_spawn(SNIPER, Vector2(60.0, 590.0))
 	_spawn(DRONE, Vector2(800.0, 380.0))
-	await _play(900, func(f: int) -> void: _beside(_foe(0), 250.0 if f < 450 else 170.0))
+	await _play(900, func(f: int) -> void: _beside(_foe(0), 250.0 if f < 450 else 150.0))
 
 # 도감 첫 조우. 카드가 뜨면 게임이 멈춘다. 5프레임 뒤에 닫는다.
 func _sc_encounter() -> void:
@@ -919,3 +954,313 @@ func _sc_leave_tree() -> void:
 	_player = null
 	_world = null
 	await _play(60)
+
+# ─── 새 규칙 (docs/design/fun_pass.md 3.1 부터 3.3) ───
+# 여기부터는 기록만 남기지 않고 규칙이 지켜졌는지 스스로 판정한다. 어긋나면 [SCEN] FAIL 을 찍는다.
+
+const UNAWARE: int = EnemySenses.Mood.UNAWARE
+const NOTICING: int = EnemySenses.Mood.NOTICING
+const ENGAGED: int = EnemySenses.Mood.ENGAGED
+const LOST: int = EnemySenses.Mood.LOST
+
+func _expect(ok: bool, what: String) -> void:
+	if not ok:
+		_fails += 1
+		print("[SCEN] FAIL %s: %s" % [_case, what])
+
+# 어떤 일이 처음 일어난 프레임을 적어 둔다. 대본은 물리 틱보다 먼저 불리므로 보이는 것은 앞 틱의 결과다.
+func _mark(key: String, happened: bool, f: int) -> void:
+	if happened and not _marks.has(key):
+		_marks[key] = f
+
+func _at(key: String) -> int:
+	return int(_marks.get(key, -1))
+
+func _brain(i: int) -> EnemyBehavior:
+	var e := _foe(i) as Enemy
+	return e.behavior if e != null else null
+
+func _mood(i: int) -> int:
+	var e := _foe(i) as Enemy
+	return e.senses.mood if e != null else -1
+
+func _state(i: int) -> int:
+	var b := _brain(i)
+	return int(b.get("state")) if b != null else -1
+
+func _gap(i: int) -> float:
+	var e := _foe(i)
+	return absf(_player.global_position.x - e.global_position.x) if e != null else INF
+
+func _sc_rule_sight_front() -> void:
+	_spawn(PATROL, Vector2(300.0, 590.0), {"post": true, "face": 1})
+	await _play(260, func(f: int) -> void:
+		if not _marks.has("notice"):
+			_note("gap=%.1f" % _gap(0))
+		if _mood(0) == NOTICING and not _marks.has("notice"):
+			_marks["gap"] = _gap(0)
+		_mark("notice", _mood(0) == NOTICING, f)
+		_mark("engage", _mood(0) == ENGAGED, f)
+		_mark("tell", _telegraphing(_foe(0)), f)
+		_place(300.0 + maxf(EnemySenses.SIGHT_AHEAD + 40.0 - float(f), 400.0)))
+	_expect(_at("notice") > 0 and absf(float(_marks.get("gap", 0.0)) - EnemySenses.SIGHT_AHEAD) <= 1.5, "앞쪽 시야 끝에서 알아채야 한다. 실제 %s" % str(_marks.get("gap")))
+	_expect(absi(_at("engage") - _at("notice") - 21) <= 1, "느낌표는 0.35초(21프레임)여야 한다. 실제 %d" % (_at("engage") - _at("notice")))
+	_expect(_at("tell") >= _at("engage"), "느낌표가 떠 있는 동안 공격을 예고했다")
+
+func _sc_rule_sight_back() -> void:
+	_spawn(PATROL, Vector2(300.0, 590.0), {"post": true, "face": -1})
+	await _play(260, func(f: int) -> void:
+		if _mood(0) == NOTICING and not _marks.has("notice"):
+			_marks["gap"] = _gap(0)
+			_marks["dir"] = int(_foe(0).get("dir"))
+		_mark("notice", _mood(0) == NOTICING, f)
+		_place(300.0 + maxf(300.0 - float(f), 100.0)))
+	_expect(absf(float(_marks.get("gap", 0.0)) - EnemySenses.SIGHT_BEHIND) <= 1.5, "등 뒤는 140px 에서 알아채야 한다. 실제 %s" % str(_marks.get("gap")))
+	_expect(int(_marks.get("dir", 0)) == 1, "알아챈 순간 요원 쪽으로 돌아서야 한다")
+
+func _sc_rule_sight_wall() -> void:
+	_solid(450.0, 480.0, 20.0, 120.0)
+	_spawn(PATROL, Vector2(300.0, 590.0), {"post": true, "face": 1})
+	await _play(200, func(f: int) -> void:
+		_mark("notice", _mood(0) != UNAWARE, f)
+		_place(600.0 if f < 120 else 430.0))
+	_expect(_at("notice") >= 120, "벽 너머의 요원을 봤다(%d프레임)" % _at("notice"))
+
+func _sc_rule_sight_height() -> void:
+	_spawn(PATROL, Vector2(300.0, 590.0), {"post": true, "face": 1})
+	await _play(160, func(f: int) -> void:
+		_mark("notice", _mood(0) != UNAWARE, f)
+		_place(500.0, FLOOR_Y - (138.0 if f < 80 else 122.0)))
+	_expect(_at("notice") >= 80, "위아래 130px 밖의 요원을 봤다(%d프레임)" % _at("notice"))
+
+# 총소리 340, 수류탄 520. 소리를 못 듣는 적은 어느 쪽에도 깨지 않는다.
+func _sc_rule_hear() -> void:
+	for x in [630.0, 650.0, 600.0]:
+		_spawn(PATROL, Vector2(float(x), 590.0), {"post": true, "face": 1, "deaf": float(x) == 600.0})
+	_place(300.0)
+	var after: Array = []
+	await _play(100, func(f: int) -> void:
+		if f == 20:
+			EnemySenses.make_noise(_player, _player.global_position, EnemySenses.HEAR_SHOT)
+			after.append([_mood(0), _mood(1), _mood(2)])
+		if f == 60:
+			EnemySenses.make_noise(_player, _player.global_position, EnemySenses.HEAR_BLAST)
+			after.append([_mood(0), _mood(1), _mood(2)]))
+	_expect(after[0] == [NOTICING, UNAWARE, UNAWARE], "총소리는 340px 안의 귀 있는 적만 듣는다. 실제 %s" % str(after[0]))
+	_expect(after[1] == [ENGAGED, NOTICING, UNAWARE], "수류탄은 520px 까지 들린다. 실제 %s" % str(after[1]))
+
+func _sc_rule_hear_gate() -> void:
+	_spawn(PATROL, Vector2(560.0, 590.0), {"post": true, "face": 1})
+	_place(300.0)
+	_world.gate_x = 430.0
+	await _play(80, func(f: int) -> void:
+		_mark("notice", _mood(0) != UNAWARE, f)
+		if f == 20 or f == 50:
+			EnemySenses.make_noise(_player, _player.global_position, EnemySenses.HEAR_SHOT)
+		if f == 40:
+			_world.gate_x = INF)
+	_expect(_at("notice") > 50, "닫힌 관문 너머로 소리가 갔다(%d프레임)" % _at("notice"))
+
+func _sc_rule_pain() -> void:
+	_spawn(PATROL, Vector2(500.0, 590.0), {"post": true, "face": -1})
+	_place(900.0)
+	await _play(60, func(f: int) -> void:
+		if f == 20:
+			_hit(0, 1, -1)
+			_expect(_mood(0) == NOTICING and int(_foe(0).get("dir")) == 1, "맞고 살아남으면 쏜 쪽으로 돌아봐야 한다"))
+
+func _sc_rule_grief() -> void:
+	for x in [300.0, 580.0, 640.0]:
+		_spawn(PATROL, Vector2(float(x), 590.0), {"post": true, "face": 1})
+	_place(-900.0)
+	await _play(90, func(f: int) -> void:
+		_mark("near", _mood(1) == NOTICING, f)
+		_mark("far", _mood(2) != UNAWARE, f)
+		if f == 20:
+			_hit(0, 9, 1))
+	_expect(absi(_at("near") - 36) <= 1, "280px 옆의 동료는 0.25초 뒤에 알아채야 한다. 실제 %d프레임" % (_at("near") - 20))
+	_expect(_at("far") < 0, "340px 떨어진 적까지 알아챘다")
+
+# 놓치면 자리로 돌아가 다시 순찰한다.
+func _sc_rule_lose() -> void:
+	_solid(1100.0, 300.0, 30.0, 300.0)
+	_spawn(PATROL, Vector2(300.0, 590.0), {"face": 1})
+	await _play(1300, func(f: int) -> void:
+		_mark("engage", _mood(0) == ENGAGED, f)
+		_mark("lost", _mood(0) == LOST, f)
+		if _marks.has("lost"):
+			_mark("home", _mood(0) == UNAWARE, f)
+			if _at("home") == f:
+				_marks["x"] = _foe(0).global_position.x
+		_place(640.0 if f < 60 else 2300.0))
+	_expect(_at("lost") - 60 >= 239 and _at("lost") - 60 <= 262, "4초 동안 안 보이면 놓쳐야 한다. 실제 %.1f초" % (float(_at("lost") - 60) / 60.0))
+	_expect(_at("home") > 0 and absf(float(_marks.get("x", 0.0)) - 300.0) <= 15.0, "처음 자리로 돌아와야 한다. 실제 %s" % str(_marks.get("x")))
+
+func _sc_rule_post() -> void:
+	_plank(420.0, 470.0, 260.0)
+	_spawn(PATROL, Vector2(300.0, 590.0), {"post": true, "face": -1})
+	_place(1200.0)
+	var off: Array = [0.0, 0.0]
+	await _play(560, func(f: int) -> void:
+		if f == 200:
+			off[0] = absf(_foe(0).global_position.x - 300.0)
+			_hit(0, 1, -1)
+		if f > 200:
+			_place(660.0, 470.0)
+			off[1] = maxf(float(off[1]), FLOOR_Y - _foe(0).global_position.y))
+	_expect(float(off[0]) < 1.0, "제자리 경비가 순찰했다")
+	_expect(_mood(0) == ENGAGED and float(off[1]) < 4.0, "제자리 경비는 층을 옮기지 않는다. 오른 높이 %.0f" % float(off[1]))
+
+# 혼자 있는 순찰병의 박자. 조준 0.7초, 두 번 쏜 뒤에는 거리를 좁혀 들이받는다.
+func _sc_rule_patrol_rhythm() -> void:
+	_spawn(PATROL, Vector2(300.0, 590.0), {"roused": true})
+	_place(640.0)
+	var log: Dictionary = {"aim": -1, "shots": [], "short": 0, "tell": -1, "rush": -1}
+	await _play(900, func(f: int) -> void:
+		if not _alive(_foe(0)):
+			return
+		var st: int = _state(0)
+		if st == PatrolBehavior.State.FIRING and (_brain(0) as PatrolBehavior).fire_armed:
+			if int(log["aim"]) < 0:
+				log["aim"] = f
+		elif int(log["aim"]) >= 0:
+			(log["shots"] as Array).append(f)
+			log["short"] = maxi(int(log["short"]), 42 - (f - int(log["aim"])))
+			log["aim"] = -1
+		if st == PatrolBehavior.State.TELEGRAPH and int(log["tell"]) < 0:
+			log["tell"] = f
+			log["n"] = (log["shots"] as Array).size()
+		if st == PatrolBehavior.State.CHARGING and int(log["rush"]) < 0:
+			log["rush"] = f)
+	var shots: Array = log["shots"]
+	_expect(shots.size() >= 2 and int(log["short"]) <= 1, "조준은 0.7초 이상이어야 한다. 모자란 프레임 %d" % int(log["short"]))
+	_expect(shots.size() >= 2 and int(shots[1]) - int(shots[0]) >= 126, "사격 간격이 2.1초보다 짧다")
+	_expect(int(log["tell"]) > 0 and int(log.get("n", 0)) == 2, "두 번 쏜 뒤 들이받아야 한다. 실제 %s번" % str(log.get("n")))
+	_expect(int(log["rush"]) - int(log["tell"]) >= 26, "돌진 예고는 0.45초 이상이어야 한다. 실제 %d프레임" % (int(log["rush"]) - int(log["tell"])))
+
+# 요원이 발판 위에 있으면 웅크렸다가 뛰어오른다. 요원에게서 110px 안쪽에는 내려서지 않는다.
+func _sc_rule_patrol_climb() -> void:
+	_plank(560.0, 460.0, 420.0)
+	_spawn(PATROL, Vector2(300.0, 590.0), {"roused": true})
+	_place(950.0, 460.0)
+	await _play(700, func(f: int) -> void:
+		var e := _foe(0)
+		_mark("crouch", (_brain(0) as PatrolBehavior).crouching, f)
+		if _marks.has("crouch"):
+			_mark("leap", not e.is_on_floor(), f)
+		if e.is_on_floor() and absf(e.global_position.y - 460.0) < 3.0 and not _marks.has("land"):
+			_marks["land"] = f
+			_marks["gap"] = _gap(0))
+	_expect(_at("leap") - _at("crouch") >= 14, "웅크린 시간이 0.25초보다 짧다")
+	_expect(_at("land") > 0, "발판 위의 요원을 따라 오르지 못했다")
+	_expect(float(_marks.get("gap", 0.0)) >= 105.0, "요원에게 너무 가까이 내려섰다(%s)" % str(_marks.get("gap")))
+
+# 발판 위에서 요원을 내려다보면 쏘지 않고 먼저 내려온다. 발판을 뚫거나 끝에서 뛰어내린다.
+func _sc_rule_patrol_descend() -> void:
+	_plank(150.0, 460.0, 340.0)
+	_spawn(PATROL, Vector2(300.0, 450.0), {"roused": true})
+	_place(760.0)
+	await _play(600, func(f: int) -> void:
+		var e := _foe(0)
+		_mark("down", e.is_on_floor() and e.global_position.y > 595.0, f)
+		_mark("aim", _telegraphing(e), f))
+	_expect(_at("down") > 0, "아래에 있는 요원을 따라 내려오지 못했다")
+	_expect(_at("aim") > _at("down"), "높이가 다른데 겨눴다")
+
+func _turn_count(kind: int) -> int:
+	var n: int = 0
+	for i in _foes.size():
+		var b := _brain(i)
+		if b != null and _alive(_foe(i)) and b.turn() == kind:
+			n += 1
+	return n
+
+func _watch_turns(frames: int) -> Array:
+	var top: Array = [0, 0]
+	await _play(frames, func(f: int) -> void:
+		_place(640.0 + 60.0 * sin(float(f) * 0.02))
+		top[0] = maxi(int(top[0]), _turn_count(EnemyBehavior.Turn.AIM))
+		top[1] = maxi(int(top[1]), _turn_count(EnemyBehavior.Turn.RUSH)))
+	return top
+
+func _sc_rule_turns_act1() -> void:
+	for x in [240.0, 330.0, 960.0, 1060.0]:
+		_spawn(PATROL, Vector2(float(x), 590.0), {"roused": true})
+	var top: Array = await _watch_turns(900)
+	_expect(top == [1, 1], "막 1은 겨누는 적 하나, 달려드는 적 하나까지다. 실제 %s" % str(top))
+
+func _sc_rule_turns_act5() -> void:
+	_act(5)
+	for x in [240.0, 330.0, 420.0, 960.0, 1060.0]:
+		_spawn(PATROL, Vector2(float(x), 590.0), {"roused": true})
+	_spawn(BOMBER, Vector2(150.0, 590.0), {"roused": true})
+	_spawn(BOMBER, Vector2(1150.0, 590.0), {"roused": true})
+	_spawn(SHIELD, Vector2(880.0, 590.0), {"roused": true})
+	var top: Array = await _watch_turns(900)
+	_expect(int(top[0]) >= 2 and int(top[0]) <= 3 and int(top[1]) == 1, "막 5는 겨누는 적 셋, 달려드는 적 하나까지다. 실제 %s" % str(top))
+
+# 화면 밖의 적은 겨누지 않는다. 화면을 옆으로 밀어 두었다가 되돌린다.
+func _sc_rule_offscreen() -> void:
+	_spawn(PATROL, Vector2(300.0, 590.0), {"roused": true, "post": true, "patrol_range": 0.0})
+	_place(700.0)
+	_cam.position.x = 420.0
+	await _play(260, func(f: int) -> void:
+		_mark("aim", _telegraphing(_foe(0)), f)
+		if f == 140:
+			_cam.position.x = 0.0)
+	_expect(_at("aim") >= 140, "화면 밖에서 겨눴다(%d프레임)" % _at("aim"))
+
+# 밀치기: 예고 0.5초, 돌진 0.35초, 빈틈 0.9초. 빈틈 동안에는 정면 사격이 통한다.
+func _shove_watch(frames: int, dodge: bool) -> void:
+	_spawn(SHIELD, Vector2(400.0, 590.0), {"roused": true, "face": 1})
+	await _play(frames, func(f: int) -> void:
+		var st: int = _state(0)
+		_mark("tell", st == ShieldBehavior.State.TELL, f)
+		_mark("shove", st == ShieldBehavior.State.SHOVE, f)
+		_mark("open", st == ShieldBehavior.State.OPEN, f)
+		if _marks.has("open") and st == ShieldBehavior.State.GUARD and not _marks.has("close"):
+			_marks["close"] = f
+			_marks["hits"] = _player.hits      # 이 뒤로는 몸이 닿아서 아픈 것이라 세지 않는다
+		var up: bool = dodge and st == ShieldBehavior.State.SHOVE
+		_place(540.0, FLOOR_Y - (70.0 if up else 0.0))
+		if f == 4 or (_marks.has("open") and f == _at("open") + 10):
+			var hp0: int = int(_foe(0).get("hp"))
+			_hit(0, 1, -1)
+			_marks["hurt%d" % (0 if f == 4 else 1)] = hp0 - int(_foe(0).get("hp")))
+
+func _sc_rule_shove() -> void:
+	await _shove_watch(200, false)
+	_expect(_at("hurt0") == 0, "방패를 든 정면이 뚫렸다")
+	_expect(_at("shove") - _at("tell") >= 29, "밀치기 예고는 0.5초 이상이어야 한다. 실제 %d프레임" % (_at("shove") - _at("tell")))
+	_expect(_at("hits") == 1, "서 있으면 밀치기에 한 번 맞아야 한다. 실제 %d번" % _at("hits"))
+	_expect(_at("hurt1") == 1, "밀친 뒤 빈틈에 정면 사격이 통하지 않았다")
+	_expect(absi(_at("close") - _at("open") - 54) <= 1, "빈틈은 0.9초여야 한다. 실제 %d프레임" % (_at("close") - _at("open")))
+
+func _sc_rule_shove_jump() -> void:
+	await _shove_watch(150, true)
+	_expect(_at("shove") > 0 and _at("hits") == 0, "뛰어넘었는데 맞았다. 실제 %d번" % _at("hits"))
+
+func _sc_rule_bomber() -> void:
+	_spawn(BOMBER, Vector2(100.0, 590.0), {"roused": true})
+	_place(760.0)
+	var top: Array = [0.0, 0.0]
+	await _play(420, func(f: int) -> void:
+		if not _alive(_foe(0)):
+			_mark("gone", true, f)
+			return
+		var v: float = absf(_foe(0).velocity.x)
+		var far: int = 0 if _gap(0) > 245.0 else 1
+		top[far] = maxf(float(top[far]), v)
+		_mark("arm", _telegraphing(_foe(0)), f))
+	_expect(absf(float(top[0]) - 135.0) < 1.0 and absf(float(top[1]) - 210.0) < 1.0, "달리기 135, 달려들기 210이어야 한다. 실제 %s" % str(top))
+	_expect(_at("gone") - _at("arm") >= 41, "터지기까지 0.7초보다 짧다")
+	_expect(_player.hits == 1, "서 있으면 폭발에 맞아야 한다")
+
+# 처음부터 교전 상태로 나온 적은 느낌표 없이 움직이고, 배치된 적은 요원을 모른다.
+func _sc_rule_roused() -> void:
+	_spawn(PATROL, Vector2(300.0, 590.0), {"roused": true})
+	_spawn(PATROL, Vector2(300.0, 590.0), {"hunt": true})
+	_spawn(PATROL, Vector2(300.0, 590.0), {"post": true, "face": -1})
+	_place(900.0)
+	await _play(3)
+	_expect([_mood(0), _mood(1), _mood(2)] == [ENGAGED, ENGAGED, UNAWARE], "증원과 농성 맵의 적만 교전으로 시작한다. 실제 %s" % str([_mood(0), _mood(1), _mood(2)]))

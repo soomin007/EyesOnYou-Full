@@ -1,48 +1,61 @@
 class_name PatrolBehavior
 extends EnemyBehavior
 
-# 순찰병. 발판 위를 오가다가 조금 떨어진 요원에게는 멈춰서 쏘고, 가까우면 붉게 깜빡인 뒤 돌진한다.
-# ROAMING 에서 요원을 감지하면 거리에 따라 FIRING(조준, 발사, 대기를 되풀이한다)으로 가거나
-# TELEGRAPH, CHARGING, RECOVERING 을 차례로 지나 다시 ROAMING 으로 돌아온다.
-# ROAMING 의 걸음은 방패병 호위, 농성 사냥, 열차 대피, 평소 순찰의 네 가지이고 앞의 것이 이긴다.
-# 원래 Enemy.gd 의 _tick_patrol, 2026-12-22 분리.
+# 순찰병. 요원을 모를 때는 발판 위를 오가고, 알아채면 240~440px 을 지키며 수평으로 쏜다.
+# 요원이 170px 안으로 붙거나 두 번 쏘고도 끝나지 않으면 붉게 깜빡인 뒤 들이받는다. 요원이 다른 층에 있으면 뛰어오르거나 내려온다.
+#
+# 요원을 알아채는 일은 EnemySenses 가, 동시에 겨누고 달려드는 수는 EnemyTurns 가, 층 옮기기는 EnemyFooting 이 맡는다.
+# ROAMING 은 "공격 동작을 하고 있지 않은 때"다. 요원을 모르면 순찰이고, 교전 중이면 자리 옮기기(_tick_manoeuvre)다.
+# 공격은 두 갈래다. FIRING(조준, 발사, 자세 풀기)과 TELEGRAPH, CHARGING, RECOVERING.
+# 원래 Enemy.gd 의 _tick_patrol, 2026-12-22 분리. 2026-12-23 에 교전 행동을 새로 썼다(docs/design/fun_pass.md 3.2).
 
 enum State { ROAMING, FIRING, TELEGRAPH, CHARGING, RECOVERING }
 
-# Patrol · 평소 순찰 + 중거리 사격 + 근접 시 텔레그래프 후 돌진
-const SPEED: float = 70.0
+const SPEED: float = 70.0             # 요원을 모를 때의 순찰 걸음
+const FIGHT_SPEED: float = 115.0      # 교전 중 자리를 옮기는 걸음. 요원(240)의 절반이라 거리를 맞출 뿐 따라잡지는 못한다
+const GAPS: Array[float] = [270.0, 340.0, 410.0]   # 교전 중 지키려는 거리. 쏠 때마다 다음 값으로 옮겨 늘 같은 자리에 서지 않는다
+const GAP_SLACK: float = 26.0         # 지키려는 거리에서 이만큼은 어긋나도 움직이지 않는다
+const FRIEND_GAP: float = 46.0        # 앞선 동료와 이만큼 가까우면 멈춘다. 둘이 겹쳐 하나로 보이지 않게 한다
+
+# 사격
+const FIRE_AIM_TIME: float = 0.7      # 조준. 보고 뛰거나 숨을 수 있는 길이라 줄이지 않는다(2026-06-06 사용자 피드백으로 1.0에서 0.7)
+const FIRE_INTERVAL: float = 1.5      # 쏜 뒤 다시 겨눌 때까지
+const FIRE_FOLLOW: float = 0.25       # 쏜 뒤 자세를 푸는 시간. 이 동안은 서 있어 되받아치기 좋다
+const FIRE_RANGE: float = 460.0       # 탄 사거리(480) 바로 안쪽
+const LEVEL_DY: float = 30.0          # 층이 이만큼 이내로 같을 때만 쏘고 들이받는다. 탄이 수평이라 이보다 어긋나면 어차피 맞지 않는다
+const BULLET_DAMAGE: int = 1
+
+# 들이받기
+const CHARGE_RANGE: float = 170.0     # 돌진이 실제로 닿는 거리(280 x 0.6초 = 168). 예전 240은 가만히 선 요원에게도 닿지 않았다
 const CHARGE_SPEED: float = 280.0
-const DETECT_X: float = 260.0
-const DETECT_Y: float = 70.0
 const TELEGRAPH_TIME: float = 0.45
 const CHARGE_DURATION: float = 0.6
 const RECOVERY: float = 1.0
-# 사격 · DETECT 범위 안 + CHARGE 범위 밖일 때 멈춰서 발사. 근접하면 돌진으로 전환.
-# 사용자 피드백: 돌진이 메인이라 거의 항상 돌진으로 가도록 · DETECT 260의 92% 지점.
-# 사격 윈도우는 240~260px 좁게 남겨두어 가끔 한두 발만 쏘게.
-const CHARGE_RANGE: float = 240.0
+const SHOTS_BEFORE_RUSH: int = 2      # 이만큼 쏘고도 끝나지 않으면 거리를 좁혀 들이받는다. 한자리에서 버티는 요원을 움직이게 한다
+const RUSH_GAP: float = 140.0         # 들이받으려고 좁히는 거리
+
 const FEIGN_AMBUSH_RANGE: float = 170.0   # §4 시선 거짓 · 이 거리 안으로 접근하면 각성(홱 돌아 기습)
-const FIRE_INTERVAL: float = 1.5
-const FIRE_AIM_TIME: float = 0.7  # 2026-06-06 사용자 피드백 · 1.0은 너무 느슨. 0.7로 살짝 조여 인식/반응을 빠르게 (Sniper와 동일). 여전히 텔레그래프 인지 + 회피 윈도우는 남김.
-# 사격은 비슷한 높이의 표적에만 · 높이 차가 이보다 크면 사격 안 함(2026-06-14). 감시탑 입구처럼
-# 플레이어가 아래서 좁은 발판으로 등반 중일 때 위 정찰병이 *내려쏘는* 불합리(점프 최고점에서만 겨우
-# 반격 가능한데 한두 대 맞기 쉬움)를 해소. 근접 돌진은 그대로라 같은 높이로 붙으면 여전히 위협.
-const FIRE_MAX_DY: float = 48.0
-const BULLET_DAMAGE: int = 1
 const ESCORT_GAP: float = 80.0            # 리더 뒤 유지 거리
 
 # 엘리트 수치(elite_enemies_plan.md §2) · 텔레그래프 "시간"은 어디에도 안 건드림(§0.2)
 const ELITE_SPEED: float = 85.0
+const ELITE_FIGHT_SPEED: float = 135.0
 const ELITE_CHARGE_SPEED: float = 330.0
 const ELITE_RECOVERY: float = 0.6
 const ELITE_BURST_GAP: float = 0.15       # 2연 버스트 간격 · 수평탄이라 점프 하나로 함께 회피
 
 var state: int = State.ROAMING
 var state_timer: float = 0.0
-# FIRING phase 구분 · true면 조준 중(timer가면 발사), false면 쿨다운 중(timer가면 다시 조준 시작).
-var fire_armed: bool = false
+var fire_armed: bool = false    # FIRING 안에서 true 면 조준 중, false 면 쏜 뒤 자세를 푸는 중
+var fire_cd: float = 0.0        # 다시 겨눌 수 있을 때까지 남은 시간
+var shots: int = 0              # 마지막으로 들이받은 뒤 쏜 횟수
+var gap_slot: int = 0           # GAPS 의 몇 번째 거리를 지키는가
+var cornered: bool = false      # 물러설 곳이 없는가. 그러면 맞받아 들이받는다
 var feigning: bool = false      # §4 시선 거짓 · 각성을 숨긴 채 딴 데 보는 척 중인가
-var wall_flip_cd: float = 0.0   # 벽 반전 쿨다운 · 기둥 사이 끼임 진동 방지(2026-08-25)
+var foot: EnemyFooting = null
+# 뛰기 전에 웅크린 중인가. 그림(GuardRig)이 읽는다.
+var crouching: bool:
+	get: return foot != null and foot.crouching()
 
 func _init() -> void:
 	id = "patrol"
@@ -52,6 +65,7 @@ func _init() -> void:
 	elite_hp = 6
 	trim_half_w = 20.0
 	trim_top_y = -56.0
+	wakes = true
 
 func build_visual() -> Node2D:
 	var v := CharacterArt.build_patrol(e)
@@ -61,6 +75,8 @@ func build_visual() -> Node2D:
 	return v
 
 func setup() -> void:
+	foot = EnemyFooting.new(e)
+	gap_slot = e.get_index() % GAPS.size()   # 난수를 쓰면 그 뒤의 모든 우연이 밀린다. 태어난 순서로 나눈다
 	# §4 거짓 렌더 · 시선 거짓(딴 데 보는 척 기습). patrol 전용, 위장(_disguised)과 배타(한 적이 종류와
 	# 각성을 동시에 속이면 과함 §4.1). 각성을 숨긴 채 정지·응시하다 근접 시 홱 기습. 지직거림 tell 공유.
 	if e.feign_ambush and not e.is_disguised():
@@ -68,7 +84,25 @@ func setup() -> void:
 		e.show_glitch()
 
 func is_telegraphing() -> bool:
-	return state == State.TELEGRAPH or state == State.CHARGING
+	return state == State.TELEGRAPH or state == State.CHARGING or (state == State.FIRING and fire_armed)
+
+func turn() -> int:
+	if state == State.TELEGRAPH or state == State.CHARGING:
+		return Turn.RUSH
+	return Turn.AIM if state == State.FIRING and fire_armed else Turn.NONE
+
+func pretending() -> bool:
+	return feigning
+
+func on_notice() -> void:
+	super()
+	_stand_down()
+
+# 딴청을 피우다 맞으면 들통난 것이다. 다른 순찰병처럼 알아채고 싸운다.
+func on_damaged() -> void:
+	if feigning:
+		feigning = false
+		e.unmask_flash()
 
 func tick(delta: float) -> void:
 	e.apply_gravity(delta)
@@ -77,6 +111,7 @@ func tick(delta: float) -> void:
 		_tick_feign(p)
 		e.move_and_slide()
 		return
+	fire_cd = maxf(fire_cd - delta, 0.0)
 
 	# 호위 리더 유효성 · 해제/사망 리더는 해제(is_instance_valid가 항상 맨 앞, known_issues).
 	if e.escort_leader != null and (not is_instance_valid(e.escort_leader) or bool(e.escort_leader.get("dead"))):
@@ -84,9 +119,7 @@ func tick(delta: float) -> void:
 
 	# 열차 대피 · 예고가 뜨면 조준(FIRING)은 접고 대피부터(살고 봐야 하니까). 돌진 계열은 유지.
 	if is_finite(e.shelter_x) and state == State.FIRING:
-		state = State.ROAMING
-		fire_armed = false
-		e.untint()
+		_stand_down()
 
 	match state:
 		State.ROAMING: _tick_roaming(delta, p)
@@ -101,59 +134,80 @@ func tick(delta: float) -> void:
 # ─── 상태별 ───
 
 func _tick_roaming(delta: float, p: Node2D) -> void:
-	if e.escort_leader != null and p != null and not e.harmless:
-		_walk_escort(p)
-	elif e.hunt and p != null and not e.harmless:
-		_walk_hunt(p)
-	elif is_finite(e.shelter_x):
-		_walk_shelter()
-	else:
-		_walk_beat(delta)
-	# 대피 중엔 새 교전을 안 연다(열차부터) · 이미 걸린 돌진은 위 상태 분기가 이어 간다.
-	if not e.harmless and p != null and not is_finite(e.shelter_x) and _player_in_reach(p):
-		e.dir = e.dir_to(p)
-		e.velocity.x = 0.0
-		# 근접이면 돌진, 비슷한 높이의 중거리면 사격. 높이 차가 크면(등반 중) 사격하지 않고 순찰 유지.
-		var dist_p: float = e.global_position.distance_to(p.global_position)
-		if dist_p <= CHARGE_RANGE:
-			state = State.TELEGRAPH
-			state_timer = _telegraph_time()
-		elif absf(p.global_position.y - e.global_position.y) <= FIRE_MAX_DY:
+	if foot.tick(delta):
+		return
+	if is_finite(e.shelter_x):
+		_walk_shelter()   # 대피 중엔 새 교전을 안 연다(열차부터) · 이미 걸린 돌진은 위 상태 분기가 이어 간다
+	elif not tick_calm(delta, _speed()) and p != null:
+		_tick_manoeuvre(p)
+
+# 교전 중 자리 옮기기. 공격할 수 있으면 공격하고, 아니면 다음 공격을 위해 움직인다.
+func _tick_manoeuvre(p: Node2D) -> void:
+	if not e.is_on_floor():
+		e.velocity.x = stride   # 턱을 넘는 중
+		return
+	e.dir = e.dir_to(p)
+	var gap: float = absf(p.global_position.x - e.global_position.x)
+	var level: bool = absf(e.senses.player_floor - e.global_position.y) <= LEVEL_DY
+	var rushing: bool = shots >= SHOTS_BEFORE_RUSH or cornered
+	if level and e.senses.sees and e.on_screen():
+		if gap <= CHARGE_RANGE and EnemyTurns.may_rush(e):
+			_start_charge()
+			return
+		if fire_cd <= 0.0 and gap <= FIRE_RANGE and EnemyTurns.may_aim(e):
 			state = State.FIRING
 			fire_armed = true
 			state_timer = FIRE_AIM_TIME
+			e.velocity.x = 0.0
+			return
+	if e.escort_leader != null:
+		_walk_escort(p)
+	elif level:
+		_keep_gap(p, gap, RUSH_GAP if rushing else GAPS[gap_slot])
+	elif not foot.seek(e.senses.player_floor, p):
+		# 다른 층에 있다. 옮겨 갈 자리를 찾아 요원 쪽으로 다가가되 바로 밑이나 위에서는 멈춘다.
+		_fight_walk(e.dir if gap > EnemyFooting.LAND_GAP + 30.0 else 0, p)
+
+func _keep_gap(p: Node2D, gap: float, want: float) -> void:
+	if gap > want + GAP_SLACK:
+		if not _fight_walk(e.dir, p):
+			shots = 0          # 더 다가갈 길이 없다. 서서 쏘는 쪽으로 돌아간다
+			cornered = false
+	elif gap < want - GAP_SLACK and not cornered:
+		cornered = not _fight_walk(-e.dir, p)
+	else:
+		e.velocity.x = 0.0
+
+func _start_charge() -> void:
+	state = State.TELEGRAPH
+	state_timer = _telegraph_time()
+	e.velocity.x = 0.0
 
 func _tick_firing(delta: float, p: Node2D) -> void:
 	e.velocity.x = 0.0
-	# 플레이어 방향 추적은 조준/쿨다운 둘 다에서 유지.
-	if p != null:
-		e.dir = e.dir_to(p)
 	state_timer -= delta
-	# 조준 phase 시각 효과 · 텔레그래프(빨강)와 구분되는 노란 점멸.
 	if fire_armed:
+		if p == null or not e.on_screen(0.0):
+			_stand_down()   # 화면 밖으로 나간 채로는 쏘지 않는다
+			return
+		e.dir = e.dir_to(p)
+		# 조준 표시 · 돌진 예고(빨강)와 구분되는 노란 점멸.
 		e.blink(int(state_timer * 10.0) % 2 == 0, Color(1.4, 1.4, 0.85))
-	if state_timer > 0.0:
-		return
-	e.untint()
-	if fire_armed:
-		# 발사 순간 · 엘리트는 2연 버스트(수평탄이라 점프 하나로 함께 회피 가능, §2).
-		if p != null and not e.harmless:
+		if state_timer > 0.0:
+			return
+		e.untint()
+		if not e.harmless:
 			_fire()
 			if e.elite:
 				# 2발째 · 짧은 지연 뒤 생존/트리 확인 후 발사(콜백 안전 가드, known_issues).
 				e.get_tree().create_timer(ELITE_BURST_GAP).timeout.connect(_fire_second_shot)
 		fire_armed = false
-		state_timer = FIRE_INTERVAL * e.pressure_interval_mul()
-	else:
-		# 쿨다운 끝 · 상황에 따라 다음 행동 결정.
-		if p == null or not _player_in_reach(p):
-			state = State.ROAMING
-		elif e.global_position.distance_to(p.global_position) <= CHARGE_RANGE:
-			state = State.TELEGRAPH
-			state_timer = _telegraph_time()
-		else:
-			fire_armed = true
-			state_timer = FIRE_AIM_TIME
+		state_timer = FIRE_FOLLOW
+		shots += 1
+		gap_slot = (gap_slot + 1) % GAPS.size()
+	elif state_timer <= 0.0:
+		state = State.ROAMING
+		fire_cd = FIRE_INTERVAL * e.pressure_interval_mul() - FIRE_FOLLOW
 
 func _tick_telegraph(delta: float) -> void:
 	e.velocity.x = 0.0
@@ -174,6 +228,8 @@ func _tick_charging(delta: float) -> void:
 		state = State.RECOVERING
 		state_timer = ELITE_RECOVERY if e.elite else RECOVERY
 		e.velocity.x = 0.0
+		shots = 0
+		cornered = false
 
 func _tick_recovering(delta: float) -> void:
 	e.velocity.x = 0.0
@@ -181,6 +237,13 @@ func _tick_recovering(delta: float) -> void:
 	if state_timer <= 0.0:
 		e.origin_x = e.global_position.x  # 돌진 후 새 위치 기준으로 순찰
 		state = State.ROAMING
+
+# 겨누던 총을 내린다.
+func _stand_down() -> void:
+	if state == State.FIRING:
+		state = State.ROAMING
+	fire_armed = false
+	e.untint()
 
 # §4 시선 거짓 · 딴 데 보는 척: 각성을 숨긴 채 정지하고 플레이어 반대로 응시(안전해 보임).
 # 근접(FEIGN_AMBUSH_RANGE)하면 홱 돌아 기습. 지직거림 tell이 항상 켜져 있어 fair(주의하면 알아챔).
@@ -197,35 +260,52 @@ func _spring_ambush(p: Node2D) -> void:
 	e.dir = e.dir_to(p)   # 홱 돌아 플레이어 향함
 	e.velocity.x = 0.0
 	e.unmask_flash()
+	e.senses.rouse()
 	state = State.TELEGRAPH
 	state_timer = _telegraph_time() * 0.5   # 압축 텔레그래프(기습 · 일반 돌진보다 짧게)
 
-# ─── ROAMING 의 네 가지 걸음 ───
+# ─── 걸음 ───
+
+# 교전 중의 한 걸음. way 는 가는 쪽(0이면 선다)이고 몸은 늘 요원을 본다. 막혀서 못 가면 false.
+func _fight_walk(way: int, p: Node2D) -> bool:
+	e.velocity.x = 0.0
+	stride = 0.0
+	if way == 0:
+		return true
+	if e.post and (e.global_position.x - e.home.x) * float(way) > e.patrol_range:
+		return false   # 제자리 경비는 지키던 자리에서 멀리 가지 않는다
+	if way == e.dir and _friend_ahead(way):
+		return true
+	var speed: float = ELITE_FIGHT_SPEED if e.elite else FIGHT_SPEED
+	if e.is_on_floor() and not e.hunt and not e.has_ground_ahead(way):
+		if way == e.dir and foot.may_step_off(way, e.senses.player_floor, p):
+			foot.step_off(float(way) * speed)
+			return true
+		return false
+	stride = float(way) * speed
+	e.velocity.x = stride
+	if e.is_on_wall() and e.get_wall_normal().x * float(way) < 0.0:
+		return e.try_hop(way)
+	return true
+
+# 앞에 같은 쪽으로 가는 동료가 바싹 있으면 뒤에서 기다린다.
+func _friend_ahead(way: int) -> bool:
+	for node in e.get_tree().get_nodes_in_group("enemy"):
+		var o := node as Enemy
+		if o == null or o == e or o.dead or not o.behavior.wakes:
+			continue   # 저격수나 교란기처럼 자리를 지키는 것 뒤에서는 기다리지 않는다
+		var ahead: float = (o.global_position.x - e.global_position.x) * float(way)
+		if ahead > 0.0 and ahead < FRIEND_GAP and absf(o.global_position.y - e.global_position.y) < LEVEL_DY:
+			return true
+	return false
 
 # 혼성 진형 호위 · 방패 리더 뒤(플레이어 반대쪽) ESCORT_GAP 지점을 따라붙는다.
-# 방패가 전면 탄을 막는 동안 뒤에서 사격(사격/돌진 전환은 _tick_roaming의 공통 분기 그대로 ·
-# 플레이어가 파고들면 대형을 깨고 나오는 것도 정상 행동).
+# 방패가 전면 탄을 막는 동안 뒤에서 사격한다(플레이어가 파고들면 대형을 깨고 나오는 것도 정상 행동).
 func _walk_escort(p: Node2D) -> void:
 	var lead_x: float = e.escort_leader.global_position.x
 	var behind_x: float = lead_x - (1.0 if p.global_position.x > lead_x else -1.0) * ESCORT_GAP
 	var ddx: float = behind_x - e.global_position.x
-	if absf(ddx) > 12.0:
-		e.dir = 1 if ddx > 0.0 else -1
-		e.velocity.x = float(e.dir) * _speed() * 1.15
-		if e.is_on_floor() and not e.has_ground_ahead(e.dir):
-			e.velocity.x = 0.0
-		else:
-			e.try_hunt_hop()
-	else:
-		e.velocity.x = 0.0
-		e.dir = e.dir_to(p)
-
-# 사냥 모드 · 순찰 범위/벽 반전 무시, 플레이어 쪽으로 전진. 벽(엄폐)은 타넘기.
-# 가장자리 검사도 생략(농성 맵은 평지 + 엄폐 꼭대기 통과라 낙하가 안전).
-func _walk_hunt(p: Node2D) -> void:
-	e.dir = e.dir_to(p)
-	e.velocity.x = float(e.dir) * _speed()
-	e.try_hunt_hop()
+	_fight_walk(0 if absf(ddx) <= 12.0 else (1 if ddx > 0.0 else -1), p)
 
 # 대피 걸음 · 가까운 벽감으로 서둘러 이동, 도착하면 홀드(열차 세이프 밴드 안).
 func _walk_shelter() -> void:
@@ -238,27 +318,7 @@ func _walk_shelter() -> void:
 	else:
 		e.velocity.x = 0.0
 
-func _walk_beat(delta: float) -> void:
-	e.velocity.x = float(e.dir) * _speed()
-	if e.global_position.x > e.origin_x + e.patrol_range:
-		e.dir = -1
-	elif e.global_position.x < e.origin_x - e.patrol_range:
-		e.dir = 1
-	if wall_flip_cd > 0.0:
-		wall_flip_cd -= delta
-	elif e.is_on_wall():
-		e.dir = -e.dir
-		wall_flip_cd = Enemy.EDGE_FLIP_COOLDOWN
-		# 기둥 끼임 수정(2026-08-25 사용자 보고 "순찰이 기둥에 끼어 버벅"):
-		# 순찰 원점이 벽 너머면 위 범위 로직이 매 틱 벽 쪽으로 dir을 되돌려
-		# 벽 반전과 영구 진동했다. 벽을 만나면 원점을 현재 위치로 재고정해
-		# 순찰 대역이 닿을 수 있는 쪽으로 옮겨 앉는다(+반전 쿨다운).
-		e.origin_x = e.global_position.x
-	# 발판 가장자리 감지 · 떨어지지 않게 진행 방향에 ground 없으면 반전
-	if e.turn_at_edge(delta):
-		e.velocity.x = float(e.dir) * _speed()
-
-# ─── 판단과 사격 ───
+# ─── 수치와 사격 ───
 
 func _speed() -> float:
 	return ELITE_SPEED if e.elite else SPEED
@@ -267,9 +327,6 @@ func _speed() -> float:
 # 수치는 보수적으로 잡았으니 플레이테스트 후 조정 필요 (상의 항목).
 func _telegraph_time() -> float:
 	return TELEGRAPH_TIME * (0.6 if GameState.is_high_risk() else 1.0)
-
-func _player_in_reach(p: Node2D) -> bool:
-	return e.is_within(p, DETECT_X, DETECT_Y)
 
 func _fire() -> void:
 	SfxPlayer.play_at("enemy_patrol_fire", e.global_position)
