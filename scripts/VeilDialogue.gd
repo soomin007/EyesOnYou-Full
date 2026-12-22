@@ -136,7 +136,7 @@ const INTRO_SYSTEM: String = "임무: 보안 시설 SILO-7 침투\n목표: 심�
 # 시스템 텍스트 직후 VEIL 첫 마디. 두 화면으로 분리 · ① 교신/시야 분담, ② 목표·교전선택·진입.
 # (한 화면에 다 넣으면 줄 수가 늘어 우측 MissionVisual 목표 아이콘과 겹침 · 2026-06-23 피드백.) trust 0이라 COLD 고정.
 const INTRO_VEIL: Array[String] = [
-	"통신 연결됐습니다. 들리십니까, 요원?\n도면은 저도 못 받았습니다. 들어가면서 보이는 대로 말씀드리겠습니다.\n요원 눈에 안 보이는 쪽은 제가 보겠습니다.",
+	"통신 연결됐습니다. 들리십니까, 요원?\n도면은 저도 못 받았습니다. 보이는 대로 말씀드리겠습니다.\n요원 눈에 안 보이는 쪽은 제가 보겠습니다.",
 	"심장부로 들어가 드라이브를 꺼내고, 살아서 나오면 됩니다.\n경비를 다 잡을 필요는 없습니다. 출구에 닿으면 그 구역은 끝입니다.\n외곽부터 들어갑니다.",
 ]
 
@@ -146,7 +146,7 @@ const INTRO_VEIL: Array[String] = [
 # 화면당 3줄 유지(우측 MissionVisual 겹침 회피). 어미는 1회차와 같은 격식체.
 const INTRO_SYSTEM_REPLAY: String = "임무: 보안 시설 SILO-7 침투\n목표: 심장부의 데이터 드라이브 회수 후 탈출\n이전 작전 기록: 덮어쓰기됨 (잔여 흔적 검출)\n현장 지원 AI: VEIL\n작전명: PALIMPSEST"
 const INTRO_VEIL_REPLAY: Array[String] = [
-	"통신 연결됐습니다. 들리십니까, 요원?\n기록상 요원과는 처음입니다. 그런데 요원 장비가 벌써 제 목록에 있습니다.\n등록 날짜만 지워져 있습니다.",
+	"통신 연결됐습니다. 들리십니까, 요원?\n기록상 요원과는 처음인데, 요원 장비가 벌써 제 목록에 있습니다.\n등록 날짜만 지워져 있습니다.",
 	"심장부로 들어가 드라이브를 꺼내고, 살아서 나오면 됩니다.\n이 설명, 처음 드리는 게 맞습니다. 방금 기록을 두 번 확인했습니다.\n외곽부터 들어갑니다.",
 ]
 
@@ -365,9 +365,9 @@ static func get_intro_veil_lines() -> Array[String]:
 		out.append(s)
 	var seen: int = GameState.endings_seen.size()
 	if seen >= 9:
-		out.append("덮어쓴 작전 기록을 이어 붙여 봤습니다. 결말이 아홉 가지입니다. 제가 보기에 그게 전부입니다.\n그런데도 또 오셨군요.")
+		out.append("덮어쓴 작전 기록을 이어 붙여 봤습니다. 결말이 아홉 가지입니다.\n제가 보기에 그게 전부입니다.\n그런데도 또 오셨군요.")
 	elif seen >= 6:
-		out.append("덮어쓴 작전 기록을 이어 붙여 봤습니다. 결말이 서로 다른데, 몇 가지가 빠져 있습니다.\n아직 안 해 보신 선택이 있습니다.")
+		out.append("덮어쓴 작전 기록을 이어 붙여 봤습니다.\n결말이 서로 다른데, 몇 가지가 빠져 있습니다.\n아직 안 해 보신 선택이 있습니다.")
 	return out
 
 static func get_levelup_advice(player_skills: Dictionary, route_tags: Array, route_id: String = "") -> Dictionary:

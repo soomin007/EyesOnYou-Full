@@ -24,8 +24,8 @@
   > ARCTURUS / Record of Engagement
   > Client: Anonymous. Identity check waived.
   > Target: SILO-7, private research facility, city outskirts
-  > Item for recovery: one data drive. Contents not to be viewed.
-  > Article 7. All field records of this operation will be overwritten on completion.
+  > For recovery: one data drive. Contents not to be viewed.
+  > Article 7. All field records will be overwritten on completion.
 
 ## 2. 손에 넣은 드라이브의 화면
 

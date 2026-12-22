@@ -469,8 +469,8 @@ SENTINEL 이 몸에서 뿜는 것은 '김'이라고 부르고, 바닥 설비에�
 
 | 화자 | KO | EN |
 |---|---|---|
-| ? | 수고하셨습니다, 요원. 그건 문 앞에 세워 둔 경비 장비입니다. ⏎ 드라이브는 더 안쪽에 있습니다. 천천히 오십시오. | Nicely done, Agent. That was just the hardware I keep by the door. ⏎ The drive is further in. Take your time. |
-| VEIL | 방금 그 목소리는 제 회선으로 들어왔습니다. 그런데 제 목록에 없는 상대입니다. ⏎ 언제부터 듣고 있었는지도 모르겠습니다. | That voice came in on my line. It isn't on any list I have. ⏎ I don't know how long it's been listening. |
+| ? | 수고하셨습니다, 요원. 그건 문 앞에 세워 둔 경비 장비입니다. ⏎ 드라이브는 더 안쪽에 있습니다. 천천히 오십시오. | Nicely done, Agent. That was just a machine I left by the door. ⏎ The drive is further in. Take your time. |
+| VEIL | 방금 그 목소리는 제 회선으로 들어왔는데, 제 목록에 없는 상대입니다. ⏎ 언제부터 듣고 있었는지도 모르겠습니다. | That voice came in on my line. It isn't on any list I have. ⏎ I don't know how long it's been listening. |
 
 ## 부록. 배경의 표지판
 

@@ -60,7 +60,7 @@ VEIL 은 막4 까지 이 상대가 누구인지 모르고, 막5 부터 '저쪽'�
 | 자리 | 화자 | KO | EN |
 |---|---|---|---|
 | 막4 | ? | 체력 한 칸은 제가 잠급니다. 요원은 늘 여분이 많았으니까요. | I'm locking one of your hearts. You always did have plenty to spare, Agent. |
-| 막4 | VEIL | 최대 체력 한 칸이 잠겼습니다. 자물쇠가 걸린 보라색 하트입니다. ⏎ 회복으로는 안 풀립니다. 잠근 쪽을 찾아야 합니다. | You've lost a heart from your maximum. It's the purple one with the lock on it. ⏎ Healing won't open it. We have to find whoever locked it. |
+| 막4 | VEIL | 최대 체력 한 칸이 잠겼습니다. 자물쇠가 걸린 보라색 하트입니다. ⏎ 회복으로는 안 풀립니다. 잠근 쪽을 찾아야 합니다. | One of your hearts is locked. It's the purple one with the lock. ⏎ Healing won't open it. We have to find whoever locked it. |
 | 막5 | ? | 한 칸 더 가져갑니다. 제 구역에서는 아껴 쓰셔야죠. | I'll take one more. In my sector, you'll have to be careful with them. |
 | 막5 | VEIL | 한 칸 더 잠겼습니다. 지금 보이는 하트가 전부입니다. | Another one's locked. The hearts you see now are all you've got. |
 
@@ -79,9 +79,9 @@ VEIL 은 막4 까지 이 상대가 누구인지 모르고, 막5 부터 '저쪽'�
 | 자리 | 화자 | KO | EN |
 |---|---|---|---|
 | 처음 만난 사람 | ? | 어서 오세요, 요원. 여기서부터는 제 구역입니다. | Welcome, Agent. From here on, this is my sector. |
-| 서버 로그를 읽은 사람 | ? | 어서 오세요, 요원. 서버에서 복구된 기록, 읽으셨죠. ⏎ '기다리고 있었습니다.' 그 줄은 제가 쓴 겁니다. | Welcome, Agent. You read the record they recovered from the server. ⏎ 'I've been expecting you.' I wrote that line. |
+| 서버 로그를 읽은 사람 | ? | 어서 오세요, 요원. 서버에서 복구된 기록, 읽으셨죠. ⏎ '기다리고 있었습니다.' 그 줄은 제가 쓴 겁니다. | Welcome, Agent. You read that server log, didn't you. ⏎ 'I've been expecting you.' I wrote that line. |
 | 전에 쓰러뜨린 적이 있는 사람 | ? | 어서 오세요, 요원. 지난번에도 이렇게 인사드렸죠. | Welcome, Agent. I believe I greeted you the same way last time. |
-| 이어지는 말 | VEIL | 적은 끝이 없습니다. 다 잡을 생각은 마십시오. ⏎ 위층 안테나가 계속 불러들이고 있습니다. 불이 켜진 쪽부터 부수십시오. | There's no end to them, so don't try to clear them all. ⏎ The antennas upstairs keep calling them in. Break the lit one first. |
+| 이어지는 말 | VEIL | 적은 끝이 없습니다. 다 잡을 생각은 마십시오. ⏎ 위층 안테나가 계속 불러들이고 있습니다. 불이 켜진 쪽부터 부수십시오. | There's no end to them, so don't try to clear them all. ⏎ The antennas upstairs keep calling them in. Hit the lit one first. |
 
 | 싸우는 중, VEIL | 신뢰 | KO | EN |
 |---|---|---|---|
@@ -106,7 +106,7 @@ VEIL 은 막4 까지 이 상대가 누구인지 모르고, 막5 부터 '저쪽'�
 | 전에 쓰러뜨린 적이 있는 사람 | ? | 지난번에는 %s 회선부터 끊으셨죠. 배선은 바꿔 뒀습니다. | Last time you cut the %s line first. I've changed the wiring. |
 | `%s` 자리에 들어가는 말 |  | 왼쪽 | left |
 | `%s` 자리에 들어가는 말 |  | 오른쪽 | right |
-| 이어지는 말 | VEIL | 포탑을 돌리는 건 발판 위의 제어 코어 두 개입니다. 하나를 부수면 그쪽 포탑이 멎습니다. ⏎ 포탄이 코어 옆 발판에 떨어지니 오래 서 있지 마십시오. | Two control cores on the platforms run the turrets. Break one and that side goes quiet. ⏎ Shells land right next to the cores, so don't stand there long. |
+| 이어지는 말 | VEIL | 포탑을 돌리는 건 발판 위의 제어 코어 두 개입니다. ⏎ 하나를 부수면 그쪽 포탑이 멎습니다. ⏎ 포탄이 코어 옆 발판에 떨어지니 오래 서 있지 마십시오. | Two control cores on the platforms run the turrets. ⏎ Break one and that side goes quiet. ⏎ Shells land right next to the cores, so don't stand there long. |
 
 ### 가로로 지나가는 보라색 빛
 
@@ -141,8 +141,8 @@ VEIL 은 막4 까지 이 상대가 누구인지 모르고, 막5 부터 '저쪽'�
 
 | 자리 | 화자 | KO | EN |
 |---|---|---|---|
-| 보라색 추천을 따라간 사람 | ? | 이 화면, 익숙하시죠. 제가 그렸습니다. ⏎ 경로 고를 때 드린 귀띔도 제 목소리였고요. | You know this screen, don't you. I drew it. ⏎ Those little tips when you picked your route? That was my voice. |
-| 보고도 따라가지 않은 사람 | ? | 이 화면, 익숙하시죠. 제가 그렸습니다. ⏎ 경로 고를 때는 저를 한 번도 안 믿으시더니. | You know this screen, don't you. I drew it. ⏎ Though you never once believed me when you were picking your route. |
+| 보라색 추천을 따라간 사람 | ? | 이 화면, 익숙하시죠. 제가 그렸습니다. ⏎ 경로 고를 때 드린 귀띔도 제 목소리였고요. | You know this screen, don't you. I drew it. ⏎ Those little tips when you picked a route? That was me, too. |
+| 보고도 따라가지 않은 사람 | ? | 이 화면, 익숙하시죠. 제가 그렸습니다. ⏎ 경로 고를 때 드린 귀띔은 한 번도 안 믿으시더니. | You know this screen, don't you. I drew it. ⏎ You never once trusted my tips on the route map, though. |
 | 보라색 추천을 못 본 사람 | ? | 이 화면, 익숙하시죠. 제가 그렸습니다. | You know this screen, don't you. I drew it. |
 | 이어지는 말, 첫째 | VEIL | 방금 그 화면은 제가 띄운 것이 아닙니다. | That screen just now wasn't mine. |
 | 이어지는 말, 둘째 | VEIL | 저 눈은 평소에는 그림이라 총알이 안 맞습니다. 둘레에 고리가 나타나면 쏘십시오. | Most of the time that eye's just a picture, and bullets go right through. Shoot when a ring appears around it. |

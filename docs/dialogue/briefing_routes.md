@@ -36,11 +36,11 @@
 
 - KO:
   > 통신 연결됐습니다. 들리십니까, 요원?
-  > 도면은 저도 못 받았습니다. 들어가면서 보이는 대로 말씀드리겠습니다.
+  > 도면은 저도 못 받았습니다. 보이는 대로 말씀드리겠습니다.
   > 요원 눈에 안 보이는 쪽은 제가 보겠습니다.
 - EN:
   > Comms are up. Can you hear me, Agent?
-  > They didn't give me a floor plan either. I'll call things out as I see them.
+  > I didn't get a floor plan either. I'll call things out as we go.
   > Anything you can't see, I'll watch for you.
 
 - KO:
@@ -48,8 +48,8 @@
   > 경비를 다 잡을 필요는 없습니다. 출구에 닿으면 그 구역은 끝입니다.
   > 외곽부터 들어갑니다.
 - EN:
-  > We go into the heart of the facility, take the drive, and get out alive.
-  > You don't have to fight every guard. Reach the exit and that sector's done.
+  > Get to the heart of the facility, take the drive, get out alive.
+  > You don't have to fight every guard. Just reach the exit.
   > We'll start with the outskirts.
 
 #### 다회차, 시스템 화면
@@ -63,7 +63,7 @@
 - EN:
   > Mission: Infiltrate secure facility SILO-7
   > Objective: Recover the data drive from the heart of the facility and get out
-  > Previous operation record: overwritten (residual traces detected)
+  > Previous record: overwritten (residual traces detected)
   > Field support AI: VEIL
   > Codename: PALIMPSEST
 
@@ -73,11 +73,11 @@
 
 - KO:
   > 통신 연결됐습니다. 들리십니까, 요원?
-  > 기록상 요원과는 처음입니다. 그런데 요원 장비가 벌써 제 목록에 있습니다.
+  > 기록상 요원과는 처음인데, 요원 장비가 벌써 제 목록에 있습니다.
   > 등록 날짜만 지워져 있습니다.
 - EN:
   > Comms are up. Can you hear me, Agent?
-  > According to the records, we've never met. But your gear is already on my list.
+  > On record, we've never met. Your gear's already on my list.
   > Only the date's been erased.
 
 - KO:
@@ -85,8 +85,8 @@
   > 이 설명, 처음 드리는 게 맞습니다. 방금 기록을 두 번 확인했습니다.
   > 외곽부터 들어갑니다.
 - EN:
-  > We go into the heart of the facility, take the drive, and get out alive.
-  > This is the first time I've briefed you on this. I just checked the log twice.
+  > Get to the heart of the facility, take the drive, get out alive.
+  > This is my first time telling you this. I checked the log twice.
   > We'll start with the outskirts.
 
 #### 다회차, 결말을 아홉 가지 다 본 사람
@@ -94,19 +94,23 @@
 첫 교신 끝에 한 화면이 더 나온다.
 
 - KO:
-  > 덮어쓴 작전 기록을 이어 붙여 봤습니다. 결말이 아홉 가지입니다. 제가 보기에 그게 전부입니다.
+  > 덮어쓴 작전 기록을 이어 붙여 봤습니다. 결말이 아홉 가지입니다.
+  > 제가 보기에 그게 전부입니다.
   > 그런데도 또 오셨군요.
 - EN:
-  > I've been piecing the overwritten records back together. Nine different endings. As far as I can tell, that's all of them.
+  > I've been piecing the overwritten records back together.
+  > Nine different endings. As far as I can tell, that's all of them.
   > And yet here you are again.
 
 #### 다회차, 결말을 여섯 가지 이상 본 사람
 
 - KO:
-  > 덮어쓴 작전 기록을 이어 붙여 봤습니다. 결말이 서로 다른데, 몇 가지가 빠져 있습니다.
+  > 덮어쓴 작전 기록을 이어 붙여 봤습니다.
+  > 결말이 서로 다른데, 몇 가지가 빠져 있습니다.
   > 아직 안 해 보신 선택이 있습니다.
 - EN:
-  > I've been piecing the overwritten records back together. They all end differently, and a few are missing.
+  > I've been piecing the overwritten records back together.
+  > They all end differently, and a few are missing.
   > There are choices you haven't made yet.
 
 ## 2. 기록 재진입 뒤의 첫 브리핑
@@ -119,7 +123,7 @@
 | 화자 | KO | EN |
 |---|---|---|
 | 시스템 | 이전 작전 기록에서 남은 구간 검출. 해당 지점부터 재개. | Surviving section found in previous operation record. Resuming from that point. |
-| VEIL | 여기까지는 지나온 것으로 되어 있습니다. 저는 그런 기억이 없는데, 기록 형식은 제 것이 맞습니다. 이어서 가겠습니다. | The record says we've already been through this part. I don't remember it, but the formatting is mine. We'll pick it up from here. |
+| VEIL | 여기까지는 지나온 것으로 되어 있습니다. 저는 그런 기억이 없는데, 기록 형식은 제 것이 맞습니다. 이어서 가겠습니다. | The record says we've done this part. I don't remember it, but the formatting is mine. We'll pick it up from here. |
 
 ## 3. 본편 브리핑
 
@@ -212,7 +216,7 @@
 | 신뢰 | KO | EN |
 |---|---|---|
 | 낮음 | 핵심부입니다. 제 화면에도 안 잡히는 자리가 있습니다. 그런 곳은 요원이 직접 보셔야 합니다. | Core sector. There are spots in here that don't show on my screen. You'll have to check those yourself. |
-| 중간 | 핵심부입니다. 요원이 못 보는 쪽은 제가 보겠다고 했는데, 여기는 저도 안 보이는 자리가 있습니다. 미리 말씀드립니다. | Core sector. I told you I'd watch what you can't see. In here there are spots I can't see either. Figured you should know up front. |
+| 중간 | 핵심부입니다. 요원이 못 보는 쪽은 제가 보겠다고 했는데, 여기는 저도 안 보이는 자리가 있습니다. 미리 말씀드립니다. | Core sector. I said I'd watch what you can't see. In here there are spots I can't see either. Figured you should know. |
 | 높음 | 핵심부예요. 여긴 저도 군데군데 안 보이니까, 그런 데서는 제 말 기다리지 말고 먼저 움직이세요. | Core sector. Even I've got blind spots in here. When you're in one, don't wait for me. Just move. |
 
 #### 7번 방 앞
@@ -300,7 +304,7 @@
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 | 심장부입니다. 드라이브 신호 바로 옆에 하나가 더 잡힙니다. 지금까지 우리를 따라오던 신호입니다. | This is the heart of the facility. I've got the drive's signal, and another one right beside it. It's the one that's been following us. |
+| 낮음 | 심장부입니다. 드라이브 신호 바로 옆에 하나가 더 잡힙니다. 지금까지 우리를 따라오던 신호입니다. | This is the heart of the facility. I've got the drive's signal and another one right beside it. It's what's been following us. |
 | 중간 | 심장부입니다. 드라이브 옆에 신호가 하나 더 있네요. 우리를 따라오던 게 먼저 와 있습니다. | This is the heart of the facility. There's another signal next to the drive. The one that was following us got here first. |
 | 높음 | 심장부예요. 드라이브 옆에 신호가 하나 더 있는데, 우리를 따라오던 게 먼저 와 있네요. | This is the heart of the place. There's a second signal next to the drive. The one that was following us got here first. |
 
@@ -312,7 +316,7 @@
 | 낮음 ② | 저쪽은 우리가 뭘 찾으러 왔는지 압니다. 드라이브 앞에서 기다릴 겁니다. | Whoever it is, they know what we came for. They'll be waiting by the drive. |
 | 중간 ① | 드라이브까지 한 구역 남았습니다. 경비가 전부 이 앞에 있으니, 저라면 서두르지 않겠습니다. | One sector to the drive, and every guard they have is in front of it. If it were me, I wouldn't rush. |
 | 중간 ② | 저쪽도 드라이브를 노리는 것 같습니다. 우리가 먼저 손에 넣으면 됩니다. 간단하게 생각하려고 합니다. | I think it wants the drive too. So we get there first. I'm trying to keep this simple. |
-| 높음 | 드라이브까지 한 구역이에요. 경비가 전부 이 앞에 몰려 있네요. 어디부터 뚫을지는 요원이 정하세요. 저는 거기에 맞출게요. | One sector to the drive, and every guard they've got is in front of it. You pick where we break through. I'll work around you. |
+| 높음 | 드라이브까지 한 구역이에요. 경비가 전부 이 앞에 몰려 있네요. 어디부터 뚫을지는 요원이 정하세요. 저는 거기에 맞출게요. | One sector to the drive, and every guard they've got is in front of it. You pick the way through. I'll work around you. |
 
 #### 14번 방 앞
 

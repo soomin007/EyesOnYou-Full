@@ -400,8 +400,7 @@ func _rival_intro_cutscene() -> void:
 	if GameState.rival_kills >= 1:
 		first = "어서 오세요, 요원. 지난번에도 이렇게 인사드렸죠."
 	elif GameState.found_server_log:
-		# EN: "Welcome, Agent. You read the record they recovered from the server. 'I've been expecting you.' I wrote
-		#      that line."
+		# EN: "Welcome, Agent. You read that server log, didn't you. 'I've been expecting you.' I wrote that line."
 		first = "어서 오세요, 요원. 서버에서 복구된 기록, 읽으셨죠.\n'기다리고 있었습니다.' 그 줄은 제가 쓴 겁니다."
 	else:
 		first = "어서 오세요, 요원. 여기서부터는 제 구역입니다."
@@ -578,7 +577,7 @@ func _rival_p2_cutscene() -> void:
 	# 단어는 실물(제어 코어 · 발판 · 포탄)과 일치 · 컷씬이 끝나는 즉시 첫 마크가 선다.
 	host._play_story_dialogue([
 		{"who": "rival", "text": first},
-		{"who": "veil", "text": "포탑을 돌리는 건 발판 위의 제어 코어 두 개입니다. 하나를 부수면 그쪽 포탑이 멎습니다.\n포탄이 코어 옆 발판에 떨어지니 오래 서 있지 마십시오."},
+		{"who": "veil", "text": "포탑을 돌리는 건 발판 위의 제어 코어 두 개입니다.\n하나를 부수면 그쪽 포탑이 멎습니다.\n포탄이 코어 옆 발판에 떨어지니 오래 서 있지 마십시오."},
 	])
 
 # P2 제어 코어 격파 → 그 코어가 전원을 대던 같은 쪽 벽 포탑이 죽는다 · 파괴의 보상 즉시 체감.
@@ -777,13 +776,12 @@ func _p3_opening_cutscene() -> void:
 	# (? 귀띔)을 따랐으면 "그것도 나였다", 봤지만 안 따랐으면 그 불신을 짚는다. 조우 없으면 원형.
 	var confession: String
 	if GameState.rival_lure_followed >= 1:
-		# EN: "You know this screen, don't you. I drew it. Those little tips when you picked your route? That was my
-		#      voice."
+		# EN: "You know this screen, don't you. I drew it. Those little tips when you picked a route? That was me,
+		#      too."
 		confession = "이 화면, 익숙하시죠. 제가 그렸습니다.\n경로 고를 때 드린 귀띔도 제 목소리였고요."
 	elif GameState.rival_lure_shown >= 1:
-		# EN: "You know this screen, don't you. I drew it. Though you never once believed me when you were picking
-		#      your route."
-		confession = "이 화면, 익숙하시죠. 제가 그렸습니다.\n경로 고를 때는 저를 한 번도 안 믿으시더니."
+		# EN: "You know this screen, don't you. I drew it. You never once trusted my tips on the route map, though."
+		confession = "이 화면, 익숙하시죠. 제가 그렸습니다.\n경로 고를 때 드린 귀띔은 한 번도 안 믿으시더니."
 	else:
 		confession = "이 화면, 익숙하시죠. 제가 그렸습니다."
 	# B안(2026-09-04) · 이 순간 화면 = 스캔라인 짜임의 눈 하나(그림 상태). 안내는 창 문법만.

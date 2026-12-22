@@ -573,12 +573,11 @@ func _play_sentinel_reveal() -> void:
 	# 라이벌 첫 발화 · 화자 불명(정체는 14-1에서 공개). 재작성(2026-08-22 사용자 "'시설이
 	# 내민 손끝' 너무 이상함"): 은유 전면 폐기, 잡은 것의 실체(경비 장비)를 그대로 말하고
 	# "진짜 상대"의 존재만 남긴다. 승리를 깎아내리는 첫 목소리라는 비트는 유지.
-	# EN: "Nicely done, Agent. That was just the hardware I keep by the door. The drive is further in. Take your
-	#      time."
+	# EN: "Nicely done, Agent. That was just a machine I left by the door. The drive is further in. Take your time."
 	# 내 VEIL 동요 · §1 맹점 테마의 첫 실연(2026-08-14: 감정 직진술 대신 말끝 흐림).
 	host._play_story_dialogue([
 		{"who": "rival", "text": "수고하셨습니다, 요원. 그건 문 앞에 세워 둔 경비 장비입니다.\n드라이브는 더 안쪽에 있습니다. 천천히 오십시오."},
-		{"who": "veil", "text": "방금 그 목소리는 제 회선으로 들어왔습니다. 그런데 제 목록에 없는 상대입니다.\n언제부터 듣고 있었는지도 모르겠습니다."},
+		{"who": "veil", "text": "방금 그 목소리는 제 회선으로 들어왔는데, 제 목록에 없는 상대입니다.\n언제부터 듣고 있었는지도 모르겠습니다."},
 	], _finish_sentinel_reveal)
 
 func _finish_sentinel_reveal() -> void:
