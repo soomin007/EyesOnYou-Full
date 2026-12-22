@@ -185,24 +185,7 @@ func _play_clear_player_fx() -> void:
 	var tw := host.player.create_tween()
 	tw.tween_property(host.player, "modulate", Color(2.6, 2.6, 3.0, 1.0), 0.15)
 	tw.tween_property(host.player, "modulate:a", 0.0, 0.7)
-	# 확장 백색 링
-	var ring := Line2D.new()
-	var pts := PackedVector2Array()
-	for i in 25:
-		var a: float = TAU * float(i) / 24.0
-		pts.append(Vector2(cos(a), sin(a)) * 40.0)
-	ring.points = pts
-	ring.closed = true
-	ring.width = 4.0
-	ring.default_color = Color(0.9, 0.95, 1.0, 0.9)
-	ring.global_position = ppos
-	ring.z_index = 30
-	host.add_child(ring)
-	var rtw := ring.create_tween()
-	rtw.set_parallel(true)
-	rtw.tween_property(ring, "scale", Vector2(3.6, 3.6), 0.55)
-	rtw.tween_property(ring, "modulate:a", 0.0, 0.55)
-	rtw.chain().tween_callback(ring.queue_free)
+	Fx.shockwave(host, ppos, 144.0, Color(0.9, 0.95, 1.0))
 
 # 평화주의 이스터에그 판정 · 통과형(POSITION) 맵에 적이 있었는데 한 발도 안 쐈고, 런당 첫 인정일 때.
 # ENEMY_CLEAR/보스는 안 쏘고 클리어가 불가/무의미해 제외. 서사용 맵(탈출로·??? 방)도 제외.

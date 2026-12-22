@@ -21,6 +21,8 @@ uniform float aspect = 1.777;
 // 재밍이 시작되면 VeilSight가 0으로 내려 위의 계산으로 돌아간다.
 uniform float calm_rim : hint_range(0.0, 1.0) = 1.0;
 uniform vec2 screen_px = vec2(1280.0, 720.0);
+uniform float rim_px = 34.0;       // 가장자리 띠의 폭. 맞았을 때의 붉은 띠(Stage._edge_flash)는 이 값을 넓혀 쓴다.
+uniform float corner_dark = 0.34;
 
 // 정렬 안 된 해시 디더 — 밴딩을 1/255 수준 노이즈로 흩뜨려 그라데이션을 매끄럽게.
 float dither(vec2 p) {
@@ -43,9 +45,9 @@ void fragment() {
 	if (quiet > 0.0) {
 		vec2 px = UV * screen_px;
 		float corner = length((UV - vec2(0.5)) * vec2(aspect, 1.0));
-		float dark = smoothstep(0.62, 1.12, corner) * 0.34;
-		float edge = min(min(px.x, screen_px.x - px.x), min(px.y, screen_px.y - px.y));
-		float rim = pow(1.0 - clamp(edge / 34.0, 0.0, 1.0), 2.2) * calm_color.a * 1.6;
+		float dark = smoothstep(0.62, 1.12, corner) * corner_dark;
+		vec2 near = pow(1.0 - clamp(min(px, screen_px - px) / rim_px, 0.0, 1.0), vec2(2.2));
+		float rim = (near.x + near.y - near.x * near.y) * calm_color.a * 1.6;
 		rgb = mix(rgb, calm_color.rgb * rim, quiet);
 		a = mix(a, dark + rim, quiet);
 	}

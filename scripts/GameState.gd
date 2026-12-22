@@ -873,6 +873,11 @@ func register_death() -> void:
 	player_hp = effective_max_hp()
 	save_run()
 
+# ??? 방을 나설 때. 이 방은 클리어 보상도 실력 판정도 없지만, 머문 시간은 판의 총 시간에 들어가야 한다.
+func on_archive_leave() -> void:
+	_metrics.close_quiet_stage()
+	current_stage += 1
+
 func on_stage_clear() -> bool:
 	# 반환: 보너스 XP로 인한 레벨업이 발생했는지. 호출자가 LevelUpOverlay를
 	# 띄울지 판단할 수 있게 해 보너스 레벨업이 누락되지 않도록.

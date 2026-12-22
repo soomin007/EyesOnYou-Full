@@ -4,8 +4,8 @@ extends Node2D
 # 나머지 기능은 scripts/stage/ 의 모듈로 나뉘어 있다. 모듈은 host 로 이 노드를 보고, 만든 노드는 모두 이 노드의 자식으로 붙인다.
 
 # ─── 모듈 ───
-var backdrop: StageBackdrop = StageBackdrop.new(self)            # 배경. 계열별 파일은 scripts/stage/backdrop/
-var terrain: StageTerrain = StageTerrain.new(self)               # 바닥, 발판, 벽, 장식, 가시와 함정, 대피 칸
+var backdrop: StageBackdrop = StageBackdrop.new(self)            # 먼지, 색조, 탈출로 음악. 방 그림은 scripts/gfx/RoomArt.gd
+var terrain: StageTerrain = StageTerrain.new(self)               # 바닥, 발판, 벽, 가시와 함정, 대피 칸
 var gimmicks: StageGimmicks = StageGimmicks.new(self)            # 맵마다 다른 장치(추격 붕괴, 방어 코어, 스윕 빔, 열차, 수위, 탐조등, 바람 등)
 var hud: StageHud = StageHud.new(self)                           # 체력, 경험치, 맵 이름, 신뢰도, 점수, 쿨다운
 var subtitles: StageSubtitles = StageSubtitles.new(self)         # 자막, 대화 창, 보스 경보, 웨이브 배너
@@ -23,7 +23,7 @@ var death: StageDeath = StageDeath.new(self)                     # 사망 한 �
 func _init() -> void:
 	# 모듈은 맨 앞의 자식이 된다. 자식은 뒤에서부터 지워지므로, 다른 노드가 사라지며 모듈을 부르는 동안에도 모듈이 살아 있다.
 	for module: StageModule in [
-		terrain, gimmicks, hud, subtitles, waves, mid_gate, challenge,
+		backdrop, terrain, gimmicks, hud, subtitles, waves, mid_gate, challenge,
 		secrets, rewards, archive, stage_clear, rival_marks, veil_beats, death,
 	]:
 		add_child(module)
@@ -72,6 +72,7 @@ func _ready() -> void:
 	# 그 외에는 stage_index 기반으로 Cold Gear(초중반)/Cold Wire(중후반) 분기.
 	# Death 화면에서 set_ducked(true)였다면 stage 재진입에서 원복.
 	BgmPlayer.set_ducked(false)
+	BgmPlayer.set_extra_attenuation_db(0.0)   # 탈출로에서 잦아든 채 죽었어도 다음 방은 제 음량으로
 	_apply_bgm_for_current_route()
 	# 모바일 가상 패드 · 터치 기기에서만(데스크톱 무영향). route 분기 전에 둬서 ??? 방 포함 모든 맵에 적용.
 	_build_touch_controls()
@@ -191,7 +192,7 @@ func _load_world_meta() -> void:
 	GROUND_Y = float(data.get("ground_y", _world_size.y - 120.0))
 
 @warning_ignore("unused_private_class_variable")   # 모듈이 host._room_art 로 쓴다
-var _room_art: bool = false   # 새 배경(scripts/gfx)이 이 방을 그렸다. 참이면 예전 배경과 지형 그림을 건너뛴다
+var _room_art: bool = false   # 새 배경(scripts/gfx)이 이 방을 그렸다. 거짓이면 단색으로 자리만 보여 준다
 
 func _build_room_art() -> void:
 	_room_art = RoomArt.build(self, MapData.get_layout(GameState.current_route_id), _world_size, GROUND_Y, _camera_mode)
@@ -204,7 +205,6 @@ func _build_world() -> void:
 	terrain._build_moving_platforms()
 	terrain._build_destructible_covers()
 	terrain._build_hurdles()
-	terrain._build_decorations()
 	backdrop._build_route_ambience()
 	terrain._build_hazards()
 	terrain._build_traps()
@@ -339,13 +339,36 @@ func _on_player_damaged() -> void:
 	# 꺼지는 게 어이없다"). 체력은 평소처럼 깎이고, 도전은 시간이 다 돼야 실패한다.
 	if challenge.challenge_active and not challenge.challenge_failed and not goal_reached:
 		challenge._challenge_hit_penalty()
-	# 피격 · 화면 가장자리 짧은 붉은 플래시 + 가벼운 카메라 흔들림
-	_screen_flash(Color(1.0, 0.18, 0.22, 0.55), 0.06, 0.32)
+	# 맞으면 화면 가장자리만 짧게 붉어지고 카메라가 살짝 흔들린다.
+	_edge_flash(Color(1.0, 0.16, 0.20, 0.46), 0.05, 0.34)
 	_camera_shake(6.0, 0.18)
 
 func _on_player_revived() -> void:
 	# 부활 · 강한 흰 플래시 (전체 화면이 잠깐 밝아짐)
 	_screen_flash(Color(1.0, 1.0, 1.15, 0.85), 0.05, 0.5)
+
+# 가장자리에서 안쪽으로 옅어지는 색. 화면 전체를 덮으면 맞은 순간에 피할 곳이 안 보이고,
+# 붉은 화면이 통째로 번쩍이는 것은 광과민성 기준에서도 가장 피해야 하는 것이다.
+func _edge_flash(col: Color, fade_in: float, fade_out: float) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 35
+	add_child(layer)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets/shaders/veil_vignette.gdshader")
+	mat.set_shader_parameter("rim_px", 190.0)
+	mat.set_shader_parameter("corner_dark", 0.0)
+	mat.set_shader_parameter("screen_px", get_viewport_rect().size)
+	var paint: Callable = func(a: float) -> void: mat.set_shader_parameter("calm_color", Color(col.r, col.g, col.b, a))
+	paint.call(0.0)
+	var rect := ColorRect.new()
+	rect.material = mat
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(rect)
+	var tw := rect.create_tween()
+	tw.tween_method(paint, 0.0, col.a, fade_in)
+	tw.tween_method(paint, col.a, 0.0, fade_out)
+	tw.tween_callback(layer.queue_free)
 
 func _screen_flash(col: Color, fade_in: float, fade_out: float) -> void:
 	var layer := CanvasLayer.new()

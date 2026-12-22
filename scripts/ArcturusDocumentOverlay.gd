@@ -929,10 +929,16 @@ func _layout_paper_sheets(shadow: ColorRect) -> void:
 
 # 행 드러내기 · 컨테이너째 보이고, 게이지 행은 차오르는 연출 + % 카운트업, live 행은 ts를
 # 실제 현재 시각으로 채운다(지금 쓰이고 있는 줄 · 15차).
+# 닫히는 중에는 행이 먼저 사라질 수 있다. 사라진 행이면 null.
+func _row(i: int) -> Control:
+	if i < 0 or i >= rows.size() or not is_instance_valid(rows[i]):
+		return null
+	return rows[i]
+
 func _reveal_row(i: int) -> void:
-	if i < 0 or i >= rows.size():
+	var row: Control = _row(i)
+	if row == null:
 		return
-	var row: Control = rows[i]
 	row.modulate.a = 1.0
 	if row.has_meta("live_ts"):
 		var td: Dictionary = Time.get_time_dict_from_system()
@@ -959,9 +965,10 @@ func _is_static_row(i: int) -> bool:
 
 # 하니스용 · 특정 행이 화면 위쪽에 오도록 종이를 즉시 되감는다.
 func scroll_to_line(idx: int) -> void:
-	if idx < 0 or idx >= rows.size():
+	var row: Control = _row(idx)
+	if row == null:
 		return
-	paper_target_y = MARGIN_TOP - (rows[idx] as Control).position.y + 8.0
+	paper_target_y = MARGIN_TOP - row.position.y + 8.0
 	var min_y: float = -(paper.size.y - VIEWPORT_H + MARGIN_TOP * 2.0)
 	if min_y > MARGIN_TOP:
 		min_y = MARGIN_TOP
@@ -1009,10 +1016,8 @@ func _enter_line(i: int, skip_delay: bool) -> void:
 # slow 행(빌드 서명 VEIL) 완성 · 스팅 + 배경이 강조색으로 물든다(한 번 램프 · 점멸 아님,
 # 광과민 규칙). 스킵으로 완성해도 한 번은 낸다 · row 메타로 이중 발화 차단.
 func _slow_line_done() -> void:
-	if current_line < 0 or current_line >= rows.size():
-		return
-	var row: Control = rows[current_line]
-	if row.has_meta("slow_done"):
+	var row: Control = _row(current_line)
+	if row == null or row.has_meta("slow_done"):
 		return
 	row.set_meta("slow_done", true)
 	SfxPlayer.play("veil_subtitle_in")
@@ -1073,9 +1078,10 @@ func _process(delta: float) -> void:
 
 func _update_scroll_target() -> void:
 	# 현재 줄의 종이 내부 y 좌표
-	if current_line >= rows.size():
+	var row: Control = _row(current_line)
+	if row == null:
 		return
-	var lbl_y: float = (rows[current_line] as Control).position.y
+	var lbl_y: float = row.position.y
 	# 타이핑 줄 앵커 = 화면 아래쪽(15차 판정 A안 · 2026-09-03 승인). 종전 42%는 타이핑 줄 아래로
 	# 빈 종이/화면이 절반 넘게 미리 노출됐다. 콘솔·뷰어(어두운 창)는 78%, 종이는 70%.
 	# paper의 절대 좌표가 (앵커 - lbl_y)일 때 그 줄이 앵커 높이에 온다.
