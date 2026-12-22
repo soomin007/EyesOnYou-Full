@@ -94,9 +94,9 @@
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 | 회복 조각입니다. 적을 가까이에서 잡아야 나옵니다. 네 개를 모으면 체력이 한 칸 찹니다. | That's a heal shard. Enemies only drop one if you take them down up close. Four fill one heart. |
-| 중간 | 회복 조각이네요. 적을 가까이에서 잡아야 나옵니다. 네 개면 체력이 한 칸 차니, 위험해도 붙어 볼 만합니다. | That's a heal shard. Only close kills drop them. Four fill a heart, so getting in close may be worth the risk. |
-| 높음 | 회복 조각이에요. 적을 가까이에서 잡아야 나오고, 네 개 모으면 체력이 한 칸 차요. 붙어서 싸우셔도 안 말릴게요. | That's a heal shard. Only close kills drop them, and four fill a heart. Go on, get in there. I won't stop you. |
+| 낮음 | 회복 조각입니다. 적을 가까이에서 잡으면 나오고, 네 개가 모이면 체력이 한 칸 찹니다. | That's a heal shard. Enemies drop one when you take them down up close, and four fill one heart. |
+| 중간 | 회복 조각이네요. 적을 가까이에서 잡을 때 나옵니다. 네 개면 체력이 한 칸 차니, 위험해도 붙어 볼 만합니다. | That's a heal shard. Close kills drop them. Four fill a heart, so getting in close may be worth the risk. |
+| 높음 | 회복 조각이에요. 적을 가까이에서 잡으면 나오고, 네 개면 체력이 한 칸 차죠. 조금 위험해도 붙어 보세요. | That's a heal shard. Close kills drop them, and four fill a heart. It's risky, but try getting in close. |
 
 ### 숨는 칸
 

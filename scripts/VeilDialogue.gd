@@ -427,11 +427,11 @@ static func get_grenadier_intro() -> String:
 static func get_heal_shard_intro() -> String:
 	match GameState.veil_register_band():
 		"cold":
-			return "회복 조각입니다. 적을 가까이에서 잡아야 나옵니다. 네 개를 모으면 체력이 한 칸 찹니다."
+			return "회복 조각입니다. 적을 가까이에서 잡으면 나오고, 네 개가 모이면 체력이 한 칸 찹니다."
 		"warm":
-			return "회복 조각이에요. 적을 가까이에서 잡아야 나오고, 네 개 모으면 체력이 한 칸 차요. 붙어서 싸우셔도 안 말릴게요."
+			return "회복 조각이에요. 적을 가까이에서 잡으면 나오고, 네 개면 체력이 한 칸 차죠. 조금 위험해도 붙어 보세요."
 		_:
-			return "회복 조각이네요. 적을 가까이에서 잡아야 나옵니다. 네 개면 체력이 한 칸 차니, 위험해도 붙어 볼 만합니다."
+			return "회복 조각이네요. 적을 가까이에서 잡을 때 나옵니다. 네 개면 체력이 한 칸 차니, 위험해도 붙어 볼 만합니다."
 
 static func get_death_briefing(death_count: int, followed_advice: bool) -> String:
 	# 어투 밴드(신뢰) × 맥락 + 실력 오버레이. (ACT/stage가 아니라 신뢰로 톤 결정.)
