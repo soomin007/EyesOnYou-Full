@@ -7,6 +7,7 @@ var street: StreetBackdrop
 var garage: GarageBackdrop
 var water: WaterBackdrop
 var power: PowerBackdrop
+var cargo: CargoBackdrop
 
 func _init(stage: Stage) -> void:
 	super(stage)
@@ -14,6 +15,7 @@ func _init(stage: Stage) -> void:
 	garage = GarageBackdrop.new(stage)
 	water = WaterBackdrop.new(stage)
 	power = PowerBackdrop.new(stage)
+	cargo = CargoBackdrop.new(stage)
 
 func _build_background() -> void:
 	# 세계 크기에 맞춰 배경 확장
