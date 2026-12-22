@@ -84,7 +84,7 @@ func _physics_process(delta: float) -> void:
 			if _t >= open_dur:
 				_state = S.CLOSING
 				_t = 0.0
-				SfxPlayer.play_at("drop_platform_descend", global_position, -8.0)
+				SfxPlayer.play_at("drop_platform_descend", global_position, -8.0, 1.0, "shutter")   # 몇 초마다 되풀이되고 등이 먼저 알리므로 소리 자막은 두지 않는다
 		S.CLOSING:
 			# 안전 센서 · 문 아래 사람이 있으면 하강 정지(대기).
 			if not _player_under_door():
@@ -97,7 +97,7 @@ func _physics_process(delta: float) -> void:
 			if _t >= closed_dur:
 				_state = S.OPENING
 				_t = 0.0
-				SfxPlayer.play_at("gate_unlock", global_position, -12.0)
+				SfxPlayer.play_at("gate_unlock", global_position, -12.0, 1.0, "shutter")
 		S.OPENING:
 			_k = maxf(0.0, _k - MOVE_SPEED * delta / (ground_y - 280.0 - _top_y + DOOR_H * 0.5))
 			_apply()

@@ -63,7 +63,7 @@ func _break_rival_lock(count: int) -> void:
 		return
 	GameState.rival_locks_broken = count
 	GameState.player_hp = mini(GameState.player_hp + 1, GameState.effective_max_hp())
-	SfxPlayer.play("gate_unlock")
+	SfxPlayer.play("gate_unlock", 0.0, 1.0, "lock_break")
 	host.hud._refresh_hud()
 
 # 막4/5 첫 스테이지 · 라이벌이 최대 HP를 1칸 잠그는 비트(런당 각 1회). 강탈은 보여야

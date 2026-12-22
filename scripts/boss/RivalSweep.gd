@@ -143,7 +143,7 @@ func _begin_pass() -> void:
 	_second_x = NAN
 	_hit_done = false
 	emit_signal("sweep_pass_started", false)
-	SfxPlayer.play("drop_platform_descend", -4.0)
+	SfxPlayer.play("drop_platform_descend", -4.0, 1.0, "boss_sweep")
 
 # 패스 종료 = 두 번째 벽까지 반대쪽 끝을 지났을 때(두 번째가 항상 뒤에 온다).
 func _pass_over() -> bool:

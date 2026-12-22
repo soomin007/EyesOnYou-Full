@@ -295,8 +295,8 @@ func _shot(d: Dictionary) -> void:
 			# 정산 배너 · 무피격+전원 처치 2플레이트 + VEIL 부속 줄. 페이드 위 레이어(39) 확인용.
 			stage.call("_do_clear_fade", 0.8)
 			stage.call("_show_clear_banner", [
-				{"text": "무피격 통과  +150", "perf": true},
-				{"text": "경비 전원 처치  +150", "perf": true},
+				{"text": "한 번도 맞지 않음  +150", "perf": true},
+				{"text": "경비 모두 처치  +150", "perf": true},
 			], "구역 경비를 전부 정리했습니다. 뒤에 남은 적은 없습니다.")
 			for i in 55:
 				await get_tree().process_frame

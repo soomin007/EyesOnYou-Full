@@ -100,7 +100,7 @@ func _on_goal_reached(body: Node) -> void:
 	# 맵/스테이지 변경(reload가 paused 해제)으로 재개.
 	if GameState.playground_active:
 		host.get_tree().paused = true
-		var note: AlertPlate = AlertPlate.of("출구 도달. 세계 정지 (F1 패널로 계속)", Color(1.0, 0.84, 0.44), "연습장", Color(1.0, 0.84, 0.44))
+		var note: AlertPlate = AlertPlate.of("출구에 닿았습니다. F1 패널에서 계속할 수 있습니다.", Color(1.0, 0.84, 0.44), "연습장", Color(1.0, 0.84, 0.44))
 		note.process_mode = Node.PROCESS_MODE_ALWAYS
 		host.hud.strip.add_child(note)
 		note.run(9999.0)
@@ -301,9 +301,9 @@ func _begin_clear_sequence() -> void:
 		banner_lines.append({"text": GameState.last_clear_reward_note, "perf": false})
 	# 수행 보너스(2026-08-23 사용자) · 무피격 / 전원 처치는 위 카드와 별개로 위에 쌓인다.
 	if GameState.last_clear_nohit:
-		banner_lines.append({"text": "무피격 통과  +150", "perf": true})
+		banner_lines.append({"text": "한 번도 맞지 않음  +150", "perf": true})
 	if GameState.last_clear_allkill:
-		banner_lines.append({"text": "경비 전원 처치  +150", "perf": true})
+		banner_lines.append({"text": "경비 모두 처치  +150", "perf": true})
 	# VEIL 수행 멘트 · 매 스테이지 도배 방지(3스테이지 간격). 자막 스택(레이어 20)은 페이드에
 	# 가려지므로 배너의 부속 줄로 함께 올린다.
 	var veil_line: String = ""
@@ -460,6 +460,6 @@ func _play_final_epilogue() -> void:
 	SceneRouter.go(host.get_tree(), SceneRouter.ENDING)
 
 func _show_playground_clear_msg() -> void:
-	var note: AlertPlate = AlertPlate.of("골 도달. 패널에서 다음 설정을 선택하세요", Color(1.0, 0.84, 0.44), "연습장", Color(1.0, 0.84, 0.44))
+	var note: AlertPlate = AlertPlate.of("출구에 닿았습니다. 패널에서 다음 설정을 고르세요.", Color(1.0, 0.84, 0.44), "연습장", Color(1.0, 0.84, 0.44))
 	host.hud.strip.add_child(note)
 	note.run(9999.0)

@@ -208,8 +208,7 @@ func _on_boss_overheat_stalled() -> void:
 	_boss_stall_line_shown = true
 	# EN: "It took the steam head-on. It's lost control and it's sinking. Shoot now."
 	# (바닥 설비의 증기 기둥을 맞은 것이라 "증기"라고 부른다. SENTINEL 이 스스로 뿜는 것은 "김"이다)
-	# ("흡기구·코어" = 화면에 없는 내부 부품 지적 · 무맥락 검수 1차 · 화면의 라벨(과열·제어 불능)과
-	# 같은 말로 설명한다, 2026-08-23. 2차 리워크: 상한이 사라져 "전부 박힙니다"의 의미가 소멸 · 개정)
+	# 화면에 없는 부품 이름을 부르지 않고, 보스 위에 뜨는 글("과열로 멈춤")과 어긋나지 않게 말한다(무맥락 검수, 2026-08-23).
 	host._show_veil_subtitle(VeilDialogue.banded("증기를 그대로 뒤집어썼습니다. 제어를 잃고 가라앉습니다. 지금 쏘십시오.", "증기를 제대로 뒤집어썼어요. 지금 쏘세요."), 3.4)
 
 # 첫 열 방출(2차 리워크 · 배기 해설 대체) · 김의 "왜"와 대처(바로 밑·양옆 비우기)를 한 번은 말로.
@@ -240,7 +239,7 @@ func _on_boss_detonated(_pos: Vector2, is_final: bool) -> void:
 		_flash_count += 1
 	host._camera_shake(18.0, 0.6)
 	SfxPlayer.play("bomb_explode", 0.0)
-	SfxPlayer.play("hatch_open", -4.0)
+	SfxPlayer.play("hatch_open", -4.0, 1.0, "blast_layer")   # 폭발에 겹치는 쇳소리. 소리 자막은 "폭발" 하나면 된다
 	if is_final or GameState.story_mode:
 		return
 	# 암전 · 화면 위 어둠 한 밴드가 1.0s 머물고 재점화 0.6s 동안 걷힌다(BLACKOUT_DURATION + REIGNITE_RAMP).

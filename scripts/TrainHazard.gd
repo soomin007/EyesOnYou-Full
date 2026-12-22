@@ -127,7 +127,7 @@ func _physics_process(delta: float) -> void:
 				_hit_enemies.clear()
 				_train_x = x_min if _dir > 0 else x_max
 				_show_car()
-				SfxPlayer.play("boss_missile_launch")
+				SfxPlayer.play("boss_missile_launch", 0.0, 1.0, "train_pass")
 				_assign_shelters()
 		S.PASS:
 			_train_x += speed * float(_dir) * delta

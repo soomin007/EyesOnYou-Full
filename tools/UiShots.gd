@@ -1004,8 +1004,8 @@ func _job(id: String) -> void:
 			GameState.score = 1450
 			s.call("_do_clear_fade", 0.8)
 			s.call("_show_clear_banner", [
-				{"text": "무피격 통과  +150", "perf": true},
-				{"text": "경비 전원 처치  +150", "perf": true},
+				{"text": "한 번도 맞지 않음  +150", "perf": true},
+				{"text": "경비 모두 처치  +150", "perf": true},
 			], "구역 경비를 전부 정리했습니다. 뒤에 남은 적은 없습니다.")
 			await _frames(55)
 			await _save(id)
