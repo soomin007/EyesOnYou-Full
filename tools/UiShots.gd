@@ -12,7 +12,8 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 
 const JOBS: Array = [
 	"title", "title_continue", "title_mode", "title_mode_story", "title_tutor", "title_tutor_story", "title_confirm", "title_patch",
-	"routemap", "routemap_act4", "briefing_first", "briefing_act2", "levelup",
+	"routemap_first", "routemap", "routemap_s2", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
+	"routemap_act5", "routemap_exit", "routemap_story", "briefing_first", "briefing_act2", "levelup",
 	"skilltree", "settings", "settings_av", "death", "ending", "credits", "tutorial", "core_tunnel",
 	"core_tunnel_deep", "bestiary", "lock_cutscene", "pause", "clear_banner", "combat", "explosion",
 	"hud_skills", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival",
@@ -127,6 +128,45 @@ func _title(state_name: String, settle: int = 60) -> Node:
 	await _frames(settle)
 	return n
 
+# 경로 지도. 이력은 실제로 지나올 수 있는 순서로 채워 불변식(이력 수 == 스테이지 번호)을 지킨다.
+# want 를 주면 그 맵이 후보에 드는 씨앗을 찾아 쓴다.
+const WALK: Array = ["route_back_alley", "route_parking_lot", "route_sewers", "route_warehouse", "route_checkpoint", "route_substation",
+	"route_server_hall", "route_control_corridor", "route_lab", "route_freight_lift", "route_scanner_sweep", "route_collapse",
+	"route_core_defense", "route_core_recovery"]
+
+func _route_map(id: String, stage_idx: int, want: String) -> void:
+	_fresh(stage_idx)
+	GameState.story_mode = id == "routemap_story"
+	GameState.player_level = 3
+	GameState.route_history = WALK.slice(0, stage_idx)
+	GameState.current_route_id = str(WALK[stage_idx - 1]) if stage_idx > 0 else ""
+	GameState.rec_count = mini(5, stage_idx)
+	GameState.followed_count = int(stage_idx * 0.6)
+	if stage_idx == 0:
+		GameState.seen_enemies = []
+	elif stage_idx < 3:
+		GameState.seen_enemies = ["patrol", "sniper"]
+	var pick: int = SEED
+	for k in 200:
+		seed(SEED + k)
+		var ids: Array = []
+		for r in RouteData.get_route_pool_for_stage(stage_idx, GameState.route_history):
+			ids.append(str((r as Dictionary).get("id", "")))
+		if want == "" or want in ids:
+			pick = SEED + k
+			break
+	seed(pick)
+	var n := _scene("res://scenes/route_map.tscn")
+	await _frames(90)
+	if want != "":
+		for i in (n.get("pool") as Array).size():
+			if str(((n.get("pool") as Array)[i] as Dictionary).get("id", "")) == want:
+				((n.get("buttons") as Array)[i] as Button).grab_focus()
+		await _frames(24)
+	await _save(id)
+	await _clean(n)
+	GameState.story_mode = false
+
 func _press(action: String) -> void:
 	for down in [true, false]:
 		var ev := InputEventAction.new()
@@ -209,24 +249,28 @@ func _job(id: String) -> void:
 			await _save(id)
 			await _clean(n)
 			GameState.story_mode = false
-		"routemap", "routemap_act4":
-			_fresh(1)
-			GameState.player_level = 3
-			GameState.route_history = ["route_back_alley"]
-			if id == "routemap_act4":
-				# 막4 첫 스테이지 · 이력은 유효 라우트 id 로 채워 불변식(이력 수 == 스테이지 번호)을 지킨다.
-				var st: int = GameState.act_start_stage(3)
-				var hist: Array = []
-				for r in RouteData.ALL_ROUTES:
-					if hist.size() < st:
-						hist.append(str((r as Dictionary).get("id", "")))
-				GameState.current_stage = st
-				GameState.route_history = hist
-			seed(SEED)
-			var n := _scene("res://scenes/route_map.tscn")
-			await _frames(50)
-			await _save(id)
-			await _clean(n)
+		"routemap_first":
+			await _route_map(id, 0, "")
+		"routemap":
+			await _route_map(id, 1, "")
+		"routemap_s2":
+			await _route_map(id, 2, "route_watchtower")
+		"routemap_act2":
+			await _route_map(id, 4, "")
+		"routemap_challenge":
+			await _route_map(id, 5, "route_blackout")
+		"routemap_act3":
+			await _route_map(id, 7, "route_hidden")
+		"routemap_lab":
+			await _route_map(id, 8, "")
+		"routemap_act4":
+			await _route_map(id, 9, "")
+		"routemap_act5":
+			await _route_map(id, 12, "")
+		"routemap_exit":
+			await _route_map(id, 14, "")
+		"routemap_story":
+			await _route_map(id, 2, "")
 		"briefing_first", "briefing_act2":
 			_fresh(0 if id == "briefing_first" else GameState.act_start_stage(1))
 			var n := _scene("res://scenes/briefing.tscn")

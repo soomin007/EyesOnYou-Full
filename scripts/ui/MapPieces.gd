@@ -1,0 +1,167 @@
+class_name MapPieces
+extends RefCounted
+
+# 경로 지도 위에 얹는 조각들. 고를 수 있는 방(Spot), 길(Lines), 단계 줄(Strip).
+
+# ── 고를 수 있는 방 ───────────────────────────────────────
+# 방 그림 전체가 버튼이다. 왼쪽 아래 원의 테두리 색이 위험도, 안의 도형이 보상 종류다.
+class Spot:
+	extends Button
+
+	var risk: int = 0
+	var kind: String = "unknown"
+	var r: float = 24.0
+	var lit: bool = false
+	var _shade: float = 0.0
+	var _frame: StyleBoxFlat
+	var _frame_on: StyleBoxFlat
+
+	func setup(title: String, risk_n: int, reward: String, fs: int, radius: float, marks: Array, chip: String) -> void:
+		risk = risk_n
+		kind = reward
+		r = radius
+		for st in ["normal", "hover", "focus", "pressed", "hover_pressed", "disabled"]:
+			add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		_frame = UiKit.plate("normal")
+		_frame.draw_center = false
+		_frame.border_color = Color(UiKit.SOFT.r, UiKit.SOFT.g, UiKit.SOFT.b, 0.62)
+		_frame_on = UiKit.plate("focus")
+		_frame_on.draw_center = false
+		var m: UiMark = UiMark.of(reward, r * 0.98, UiKit.TEXT)
+		m.size = m.custom_minimum_size
+		m.position = _at() - m.size * 0.5
+		add_child(m)
+		var line: HBoxContainer = UiKit.row(6)
+		if chip != "":
+			var c := PanelContainer.new()
+			c.add_theme_stylebox_override("panel", UiKit.plate("normal", 7.0, 1.0, UiKit.DANGER))
+			c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			c.add_child(UiKit.label(chip, UiKit.NOTE, UiKit.DANGER, 1))
+			line.add_child(c)
+		line.add_child(UiKit.ground(UiKit.label(title, fs, UiKit.TEXT, 1), 7, 0.9))
+		for e in marks:
+			line.add_child(UiMark.of(str(e[0]), fs + 1.0, e[1]))
+		add_child(line)
+		line.reset_size()
+		# 폭이 좁은 방(승강로)은 이름을 원 위에 올린다.
+		if _at().x + r + 14.0 + line.size.x > size.x:
+			line.position = Vector2(9.0, _at().y - r - line.size.y - 4.0).round()
+			_shade = line.size.y + 14.0
+		else:
+			line.position = Vector2(_at().x + r + 8.0, _at().y - line.size.y * 0.5).round()
+
+	func _at() -> Vector2:
+		return Vector2(r + 10.0, size.y - r - 10.0)
+
+	# 길이 닿는 자리(부모 좌표)
+	func port() -> Vector2:
+		return position + _at()
+
+	func set_lit(on: bool) -> void:
+		if lit != on:
+			lit = on
+			queue_redraw()
+
+	func _draw() -> void:
+		var top: float = size.y - r * 2.0 - 20.0 - _shade
+		var ink: Color = UiKit.INK
+		draw_polygon(PackedVector2Array([Vector2(1, top), Vector2(size.x - 1, top), Vector2(size.x - 1, size.y - 1), Vector2(1, size.y - 1)]),
+			PackedColorArray([Color(ink.r, ink.g, ink.b, 0.0), Color(ink.r, ink.g, ink.b, 0.0), Color(ink.r, ink.g, ink.b, 0.62), Color(ink.r, ink.g, ink.b, 0.62)]))
+		draw_style_box(_frame_on if lit else _frame, Rect2(Vector2.ZERO, size))
+		draw_circle(_at(), r, UiKit.PLATE_HI if lit else UiKit.PLATE, true, -1.0, true)
+		draw_arc(_at(), r - 1.5, 0.0, TAU, 48, UiKit.RISK[clampi(risk, 0, 3)], 3.0, true)
+
+# ── 길 ────────────────────────────────────────────────────
+# 지나온 길은 실선, 갈 수 있는 길은 점선이다. 지금 고른 길만 시안이고 앞으로 흐른다.
+class Lines:
+	extends Control
+
+	var past: PackedVector2Array = PackedVector2Array()
+	var ways: Array = []                 # [{pts: PackedVector2Array, on: bool}]
+	var here: Vector2 = Vector2.ZERO
+	var tone: Color = Color.WHITE
+	var _t: float = 0.0
+
+	func _process(delta: float) -> void:
+		_t = fmod(_t + delta * 26.0, 15.0)
+		queue_redraw()
+
+	func _draw() -> void:
+		if past.size() >= 2:
+			draw_polyline(past, Color(0, 0, 0, 0.55), 6.0, true)
+			draw_polyline(past, Color(UiKit.SOFT.r, UiKit.SOFT.g, UiKit.SOFT.b, 0.75), 2.5, true)
+		for pass_on in [false, true]:
+			for e in ways:
+				if bool(e["on"]) == pass_on:
+					_dash(e["pts"], UiKit.VEIL if pass_on else Color(UiKit.SOFT.r, UiKit.SOFT.g, UiKit.SOFT.b, 0.72), 3.0 if pass_on else 2.0, _t if pass_on else 0.0)
+		for k in range(0, past.size() - 1):
+			draw_circle(past[k], 5.0, UiKit.INK, true, -1.0, true)
+			draw_circle(past[k], 3.4, UiKit.SOFT, true, -1.0, true)
+		draw_circle(here, 9.0, Color(0, 0, 0, 0.6), true, -1.0, true)
+		draw_circle(here, 7.0, tone, true, -1.0, true)
+		draw_circle(here, 3.0, UiKit.INK, true, -1.0, true)
+
+	func _dash(pts: PackedVector2Array, col: Color, w: float, shift: float) -> void:
+		var walked: float = -shift
+		for k in pts.size() - 1:
+			var a: Vector2 = pts[k]
+			var b: Vector2 = pts[k + 1]
+			var n: float = a.distance_to(b)
+			var d: Vector2 = (b - a) / maxf(n, 0.001)
+			var s: float = 0.0
+			while s < n:
+				var ph: float = fposmod(walked + s, 15.0)
+				var go: float = minf(n - s, (9.0 - ph) if ph < 9.0 else (15.0 - ph))
+				if ph < 9.0:
+					draw_line(a + d * s, a + d * (s + go), Color(0, 0, 0, 0.5 * col.a), w + 3.0, true)
+					draw_line(a + d * s, a + d * (s + go), col, w, true)
+				s += maxf(go, 0.05)
+			walked += n
+
+# ── 단계 줄 ───────────────────────────────────────────────
+# 지나온 맵 이름, 지금, 아직 모르는 단계. 이름이 서로 닿을 만큼 촘촘하면 위아래로 엇갈려 적는다.
+class Strip:
+	extends Control
+
+	var names: Array = []
+	var cur: int = 0
+	var ext_start: int = 99
+	var tone: Color = Color.WHITE
+	var fade: float = 1.0                # 새로 드러나는 구간의 밝기
+
+	func _draw() -> void:
+		var n: int = names.size()
+		if n == 0:
+			return
+		var f: Font = UiKit.font(0)
+		var fs: int = UiKit.NOTE
+		var pitch: float = size.x / n
+		var zig: bool = pitch < 88.0
+		var y: float = size.y * 0.5 if zig else 9.0
+		for k in n - 1:
+			var c: Color = Color(UiKit.SOFT.r, UiKit.SOFT.g, UiKit.SOFT.b, 0.80) if k < cur else UiKit.EDGE.lightened(0.10)
+			if k + 1 >= ext_start:
+				c = Color(UiKit.RIVAL.r, UiKit.RIVAL.g, UiKit.RIVAL.b, (0.70 if k < cur else 0.34) * fade)
+			draw_line(Vector2(pitch * (k + 0.5) + 9.0, y), Vector2(pitch * (k + 1.5) - 9.0, y), c, 2.0, true)
+		for k in n:
+			var at: Vector2 = Vector2(pitch * (k + 0.5), y)
+			var ext: bool = k >= ext_start
+			var col: Color = UiKit.SOFT
+			if ext:
+				col = UiKit.RIVAL.lerp(UiKit.SOFT, 0.30)
+			if k < cur:
+				draw_circle(at, 5.0, col, true, -1.0, true)
+			elif k == cur:
+				col = tone
+				draw_circle(at, 7.0, tone, true, -1.0, true)
+				draw_circle(at, 3.0, UiKit.INK, true, -1.0, true)
+			else:
+				col.a = 0.95 * (fade if ext else 1.0)
+				draw_arc(at, 4.5, 0.0, TAU, 20, col, 1.6, true)
+			var body: String = str(names[k])
+			var tw: float = f.get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var ty: float = y + 24.0
+			if zig and k % 2 == 1:
+				ty = y - 13.0
+			draw_string(f, Vector2(clampf(at.x - tw * 0.5, 0.0, size.x - tw), ty), body, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)

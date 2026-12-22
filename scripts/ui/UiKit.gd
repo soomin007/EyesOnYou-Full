@@ -143,6 +143,18 @@ static func divider(col: Color = EDGE, thick: float = 1.0) -> ColorRect:
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r
 
+# 말하는 이의 얼굴. veil, rival_eye, rival_hidden, agent.
+static func face(who: String, s: float) -> Control:
+	var t := TextureRect.new()
+	t.texture = load("res://assets/portraits/%s.webp" % who) as Texture2D
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	t.custom_minimum_size = Vector2(s, s)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
+
 static func gap(h: float, w: float = 0.0) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(w, h)

@@ -78,6 +78,12 @@ func _draw() -> void:
 			draw_rect(Rect2(c.x - r * 0.58, c.y - r * 0.06, r * 1.16, r * 0.92), col)
 			draw_arc(c + Vector2(0.0, -r * 0.10), r * 0.40, PI, TAU, 16, col, maxf(1.6, r * 0.22), true)
 			draw_circle(c + Vector2(0.0, r * 0.34), r * 0.16, Color(0, 0, 0, 0.55), true, -1.0, true)
+		"exit":
+			# 열린 문틀과 밖으로 나가는 화살표
+			var t2: float = maxf(1.6, r * 0.20)
+			draw_polyline(PackedVector2Array([c + Vector2(r * 0.10, -r * 0.40), c + Vector2(r * 0.10, -r * 0.84), c + Vector2(-r * 0.80, -r * 0.84),
+				c + Vector2(-r * 0.80, r * 0.84), c + Vector2(r * 0.10, r * 0.84), c + Vector2(r * 0.10, r * 0.40)]), col, t2, true)
+			_arrow(c + Vector2(r * 0.26, 0.0), r * 0.92, 0.0, col)
 		"left", "right", "up", "down":
 			_arrow(c, r, {"left": PI, "right": 0.0, "up": -PI * 0.5, "down": PI * 0.5}[kind], col)
 		"risk", "trust", "tier", "seg":
