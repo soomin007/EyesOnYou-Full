@@ -101,7 +101,7 @@ VEIL은 네 시야를 **렌더링**하는 존재다. 그래서 세계의 상태�
 - **복선**: SENTINEL 전투 중 가끔 거짓-렌더 tell과 *똑같은 지직거림*을 흘림. 1회차엔 못 잡고, reveal 후 재해석.
   ✅ `_start_boss_glitch_foreshadow`(랜덤 7~12s, 붉은-바이올렛 오버레이 flash).
 - 자산 재활용: 기존 `BossSentinel`은 **3막 페이크 보스로 잔류**. 새 **5막 최종 보스 = 라이벌의 몸**(A4와 합류). ✅ 잔류.
-- 구현 = `Stage._on_boss_killed`→`_play_sentinel_reveal`(정적 1.2s→라이벌→내 VEIL 동요, 완료까지 회수 게이트).
+- 구현 = `SentinelDirector._on_boss_killed`→`_play_sentinel_reveal`(정적 1.2s→라이벌→내 VEIL 동요, 완료까지 회수 게이트).
   **대사는 플레이스홀더**(§7 예시 그대로) · 사용자 검토/재작성. **타이밍·톤 실플레이 튜닝 대기**.
 
 ### 7.1 최종 보스 스테이지 = 2막 구성 (사용자 아이디어 2026-07-07 · 최종 스펙)

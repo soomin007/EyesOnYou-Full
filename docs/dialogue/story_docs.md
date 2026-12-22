@@ -89,7 +89,7 @@
 #### 진입 안내
 - 화자: 시스템
 - 맥락: ??? 방 진입 1초 후 페이드 인, 첫 단말기 트리거 시 사라짐.
-- 코드: `Stage.gd` `_build_hidden_archive` (`ArchiveHint`)
+- 코드: `StageHiddenArchive.gd` `_build_hidden_archive` (`ArchiveHint`)
 - KO:
   > 켜진 단말기에 다가가세요
 - EN:
@@ -97,7 +97,7 @@
 #### 단말기 상태 라벨
 - 화자: 시스템(디제시스 영문 라벨)
 - 맥락: 단말기 위 상태 표시. term_1 완료 시 term_2가 OFFLINE에서 ONLINE으로 점등.
-- 코드: `Stage.gd` `_build_archive_terminal` · `_on_archive_finished`
+- 코드: `StageHiddenArchive.gd` `_build_archive_terminal` · `_on_archive_finished`
 
 | KO(원문) | EN |
 |---|---|
@@ -107,7 +107,7 @@
 #### 첫 단말기 · VEIL-1 (첫 방문 고정)
 - 화자: VEIL-1
 - 맥락: ??? 방 첫 방문(hidden_visit_count 0, replaying 아님) 시 첫 단말기 고정 시퀀스.
-- 코드: `Stage.gd` `_veil1_lines`
+- 코드: `StageHiddenArchive.gd` `_veil1_lines`
 
 | # | KO | EN |
 |---|---|---|
@@ -124,7 +124,7 @@
 #### 첫 단말기 · 다회차 교체 풀 ① 인사 보고서
 - 화자: ARCTURUS
 - 맥락: 재방문(또는 replaying) 시 첫 단말기가 무작위 3종 중 하나로 교체. 익명 인사 보고서 톤.
-- 코드: `Stage.gd` `_alt_veil1_first_mission`
+- 코드: `StageHiddenArchive.gd` `_alt_veil1_first_mission`
 
 | # | KO | EN |
 |---|---|---|
@@ -140,7 +140,7 @@
 #### 첫 단말기 · 다회차 교체 풀 ② VEIL-2 마지막 교신
 - 화자: VEIL-2 / ARCTURUS 교차
 - 맥락: 위와 같은 교체 풀. 마지막 비고는 분기 존재 힌트(4종).
-- 코드: `Stage.gd` `_alt_veil2_final_log`
+- 코드: `StageHiddenArchive.gd` `_alt_veil2_final_log`
 
 | # | 화자 | KO | EN |
 |---|---|---|---|
@@ -155,7 +155,7 @@
 #### 첫 단말기 · 다회차 교체 풀 ③ 익명 의뢰인
 - 화자: [UNKNOWN]
 - 맥락: 위와 같은 교체 풀.
-- 코드: `Stage.gd` `_alt_anonymous_client`
+- 코드: `StageHiddenArchive.gd` `_alt_anonymous_client`
 
 | # | KO | EN |
 |---|---|---|
@@ -168,7 +168,7 @@
 #### 두 번째 단말기 · VEIL-2
 - 화자: VEIL-2
 - 맥락: term_1 완료 후 점등되는 두 번째 단말기. 공통 5줄 + 신뢰 tier 분기 3줄.
-- 코드: `Stage.gd` `_veil2_lines`
+- 코드: `StageHiddenArchive.gd` `_veil2_lines`
 
 공통:
 
@@ -207,7 +207,7 @@
 #### 내 VEIL의 자인 (시퀀스 마무리 자막)
 - 화자: VEIL
 - 맥락: term_2 종료 후 문서 패널이 아닌 인게임 자막창으로 한 줄씩. 신뢰 tier 분기.
-- 코드: `Stage.gd` `_veil_self_lines`
+- 코드: `StageHiddenArchive.gd` `_veil_self_lines`
 
 신뢰 high/warm:
 
@@ -242,7 +242,7 @@ visited_arcturus 영속.
 #### 잠긴 문 첫 발견
 - 화자: VEIL
 - 맥락: 잠긴 문 구역 첫 진입 시 1회.
-- 코드: `Stage.gd` `_on_locked_door_approached`
+- 코드: `StageSecrets.gd` `_on_locked_door_approached`
 - KO:
   > 그쪽은 임무 범위 밖이에요.
   > 그 문, 도면에는 없어요.
@@ -251,7 +251,7 @@ visited_arcturus 영속.
 #### 레버 당김
 - 화자: VEIL
 - 맥락: 아카이브 레버를 당긴 직후(발판 활성 안내).
-- 코드: `Stage.gd` `_on_arcturus_lever_pulled`
+- 코드: `StageSecrets.gd` `_on_arcturus_lever_pulled`
 - KO:
   > 뭔가 풀렸어요. 잠긴 문 앞 발판 위로.
 - EN:
@@ -259,7 +259,7 @@ visited_arcturus 영속.
 #### 잠긴 문 라벨
 - 화자: 시스템(디제시스 영문 라벨)
 - 맥락: 문 위 상태 표시. 레버로 해제 시 GRANTED로 전환.
-- 코드: `Stage.gd` (`arcturus_door_label`) · `_unlock_door_visual`
+- 코드: `StageSecrets.gd` (`arcturus_door_label`) · `_unlock_door_visual`
 
 | KO(원문) | EN |
 |---|---|
@@ -272,7 +272,7 @@ visited_arcturus 영속.
   봉투 시퀀스 v3(크라프트 봉투 + 봉인 도장 → 뜯김 → 접힌 편지 인출 → 펼침) 후, 물리적으로 분리된
   종이 3장(폭·색조 미묘 차)에 문서 A·B·C. 봉투 라벨 "발췌 사본 · 3매 · 감시팀"(오버레이 코드 ·
   무맥락 검수 PASS) + 각 장 절단부 cut 행 = 세 문서가 한 봉투에 묶인 이유(감시팀이 추린 발췌 사본).
-- 코드: `VeilDialogue.gd` `get_arcturus_archive_lines` (표시: `Stage.gd` `_arcturus_document_lines` ·
+- 코드: `VeilDialogue.gd` `get_arcturus_archive_lines` (표시: `StageSecrets.gd` `_arcturus_document_lines` ·
   설정 디버그 탭 "문서 열람")
 - 서식(2026-08-30 리뉴얼 · 무맥락 검수 27줄 PASS): A 사내 메모 = 머리 블록(수신·발신·제목 + 우측 일자)
   → 괘선 → 문단 → 번호 항목 → 우측 서명 + 부기 / B 회의록 = 표(일시·장소·참석자·주제) → 결론·비고
@@ -325,7 +325,7 @@ visited_arcturus 영속.
 #### 문서 종료 후 VEIL 자막
 - 화자: VEIL
 - 맥락: 문서를 닫은 직후 인게임 자막.
-- 코드: `Stage.gd` `_on_arcturus_lines_done`
+- 코드: `StageSecrets.gd` `_on_arcturus_lines_done`
 - KO(기본):
   > 저도 이 파일들, 읽은 적 있습니다.
   > 계속 가시죠, 요원.
@@ -342,7 +342,7 @@ visited_arcturus 영속.
 - 화자: 문서(기록체)
 - 맥락: 서버 랙 위 숨은 레버(청색 힌트)를 당기면 문서 연출. 스테이지당 1회,
   found_server_log 영속. 라이벌 = 폐기된 선대 빌드 복선.
-- 코드: `VeilDialogue.gd` `get_server_log_lines` (표시: `Stage.gd` `_server_log_doc_lines` · 설정 디버그 탭
+- 코드: `VeilDialogue.gd` `get_server_log_lines` (표시: `StageSecrets.gd` `_server_log_doc_lines` · 설정 디버그 탭
   "문서 열람")
 
 > 2026-08-15 재작성: 로그가 독자를 부르는 해설·시적 내레이션("하나는 당신을 본다..." 등)이
@@ -377,7 +377,7 @@ visited_arcturus 영속.
 #### 문서 닫힌 뒤 VEIL 반응 (통신 자막)
 - 화자: VEIL
 - 맥락: 서버 로그 문서를 닫고 0.8초 뒤 인게임 자막 1줄.
-- 코드: `Stage.gd` `_build_server_hall_secret` (doc.finished 연결)
+- 코드: `StageSecrets.gd` `_build_server_hall_secret` (doc.finished 연결)
 - KO(기본):
   > ...이 기록, 제가 남긴 게 아닙니다.
 - KO(warm):
@@ -446,12 +446,12 @@ visited_arcturus 영속.
 | CoreTunnel.gd | 1 | 프로토 패널 5건 제외(연습장 전용) |
 | ArcturusDocumentOverlay.gd | 2 | 닫기 안내(ui.md 후보) · 봉투 라벨(발췌 사본) |
 | ReentryOverlay.gd | 13 | 오버레이 전 문구 |
-| Stage.gd (??? 방) | 52 | 안내 1 · 라벨 2 · VEIL-1 9 · 교체 풀 18(6+7+5) · VEIL-2 14(공통 5+tier 9) · 자인 8 |
-| Stage.gd (ARCTURUS 아카이브) | 5 | 자막 3 · 문 라벨 2 (문서 38은 VeilDialogue) |
-| Stage.gd (서버 로그) | 1 | 닫힌 뒤 VEIL 자막 (문서 10은 VeilDialogue) |
-| Stage.gd (환경 표지판) | 0 | 전량 veil_ingame.md 부록 수록 |
+| StageHiddenArchive.gd (??? 방) | 52 | 안내 1 · 라벨 2 · VEIL-1 9 · 교체 풀 18(6+7+5) · VEIL-2 14(공통 5+tier 9) · 자인 8 |
+| StageSecrets.gd (ARCTURUS 아카이브) | 5 | 자막 3 · 문 라벨 2 (문서 38은 VeilDialogue) |
+| StageSecrets.gd (서버 로그) | 1 | 닫힌 뒤 VEIL 자막 (문서 10은 VeilDialogue) |
+| scripts/stage/backdrop/ (환경 표지판) | 0 | 전량 veil_ingame.md 부록 수록 |
 
-총 수록 138건 (Stage.gd 58 · VeilDialogue.gd 64 · 그 외 16). 2026-08-30 문서 서식 리뉴얼로 아카이브 +16 ·
+총 수록 138건 (StageHiddenArchive.gd와 StageSecrets.gd 58 · VeilDialogue.gd 64 · 그 외 16). 2026-08-30 문서 서식 리뉴얼로 아카이브 +16 ·
 리드아웃 +3 · 문서 3종 데이터는 VeilDialogue로 이동(설정 디버그 탭 "문서 열람" 공유 · 타이틀 메뉴 버튼은 같은 날 회수).
 2026-08-31 15차 리뉴얼로 리드아웃 +2(내용물 개정·상태 신설) · 아카이브 절단부 +3 · 서버 로그 gap +1 ·
 봉투 라벨 +1 (무맥락 검수 7행 PASS).

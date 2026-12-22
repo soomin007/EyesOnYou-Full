@@ -97,6 +97,8 @@ const SD_REACT_SEC: float = 0.6
 const SD_DASH_PERIOD: float = 0.56
 const GREP_PATTERN: String = "vent_t|_window_dmg|VENT_|SELF_DESTRUCT_OUTER"
 const GREP_FILES: Array = ["res://scripts/BossSentinel.gd", "res://scripts/boss/SentinelDirector.gd", "res://scripts/Stage.gd"]
+# Stage의 기능은 이 폴더의 모듈로 나뉘어 있다. 파일 이름을 적어 두면 나중에 생긴 모듈이 검사에서 빠지므로 폴더를 통째로 훑는다.
+const GREP_DIR: String = "res://scripts/stage"
 
 var fails: int = 0
 var warns: int = 0
@@ -2446,6 +2448,15 @@ func _audit_static() -> void:
 		var n: int = rx.search_all(txt).size()
 		total += n
 		detail += "%s=%d " % [fp.get_file(), n]
+	var in_dir: int = 0
+	var mods: int = 0
+	for fn: String in DirAccess.get_files_at(GREP_DIR):
+		if not fn.ends_with(".gd"):
+			continue
+		mods += 1
+		in_dir += rx.search_all(FileAccess.get_file_as_string("%s/%s" % [GREP_DIR, fn])).size()
+	total += in_dir
+	detail += "%s(%d개 파일)=%d" % [GREP_DIR.get_file(), mods, in_dir]
 	_check("grep_purge(%s) == 0" % GREP_PATTERN, total == 0, detail)
 	# geometry_eq · FirePatch 상수 = BossSentinel 상수(같은 값) · 클래스 파일 없으면 SKIP.
 	var bs: Script = load("res://scripts/BossSentinel.gd") as Script

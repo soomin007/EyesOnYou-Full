@@ -192,9 +192,9 @@
 - 적 처치 시 경험치 오브 드롭 (1 XP)
 - 오브 자동 흡수 (플레이어 근처 220px)
 - 8 XP(`XP_PER_LEVEL`)마다 레벨업 → `LevelUpOverlay`에서 스킬 3중 1 선택
-- **클리어 시 보너스 XP**: risk 값만큼 + reward_type "xp"면 +2. "record"=기록 1칸 회복(가득 시 +2 XP) · "recon"=다음 구간 VEIL 마킹 강화(반경 2.5배+재밍 관통). 레벨업 시 LevelUpOverlay (Stage._on_clear_levelup_picked)
+- **클리어 시 보너스 XP**: risk 값만큼 + reward_type "xp"면 +2. "record"=기록 1칸 회복(가득 시 +2 XP) · "recon"=다음 구간 VEIL 마킹 강화(반경 2.5배+재밍 관통). 레벨업 시 LevelUpOverlay (StageClear._on_clear_levelup_picked)
 
-### VEIL 시야 마킹 (시야=신뢰 파일럿, `scripts/VeilSight.gd` + `Stage._setup_veil_sight`)
+### VEIL 시야 마킹 (시야=신뢰 파일럿, `scripts/VeilSight.gd` + `StageVeilBeats._setup_veil_sight`)
 "VEIL이 요원 대신 본다"를 *플레이로 실연*하는 HUD 시스템. 레이더가 아니라 "누군가 너를 위해 짚어준다"로 읽히게 하는 게 핵심.
 
 - **마커 2종** (`DETECT_RADIUS` 1400px 안의 살아있는 적, group "enemy"):
@@ -202,16 +202,17 @@
   - 화면 밖 → 또렷한 **가장자리 화살표** (VEIL만 봄 ← 핵심 가치)
   - 공격 임박(적 `veil_is_telegraphing()` true = 조준/돌진/폭탄) → **경고 주황으로 펄스**
 - **등장 페이드인**: 마커가 처음 잡힐 때 살짝 크게 시작해 수축하며 페이드인(`FADE_IN` 0.35s) → "방금 짚어진" 인상.
-- **VEIL이 말로 방향을 짚음**: 화면 밖에 새로 나타난 위협을 8방위 한국어로 호명(`_scan_for_call` → `veil_calls_threat` 시그널 → `Stage._on_veil_calls_threat` → 자막 2.4s). 쿨다운 `CALL_COOLDOWN` 18s + 진입 보호 `MIN_CALL_TIME` 7s로 절제. 첫 호출은 메타 소개("화면 끝에 표시해 둘게요") 1회.
-- **ACT3 시야 역전** (`begin_degradation`): `Stage._fire_act3_vision`(ACT3 자막 트리거)에 동기화 · 자막이 뜨는 바로 그 순간 마커가 무너진다. 전환 직후 일제 글리치(`GLITCH_DUR` 1.2s 흔들림+흐려짐), 이후 마커가 주기적으로 꺼지고(암점) 위협의 `BLIND_PCT` 35%는 VEIL이 영영 못 봄 → 요원이 직접 봐야 함. 같은 맵 안에서 안정→붕괴 대비를 만들어 역전을 체감시킴.
+- **VEIL이 말로 방향을 짚음**: 화면 밖에 새로 나타난 위협을 8방위 한국어로 호명(`_scan_for_call` → `veil_calls_threat` 시그널 → `StageVeilBeats._on_veil_calls_threat` → 자막 2.4s). 쿨다운 `CALL_COOLDOWN` 18s + 진입 보호 `MIN_CALL_TIME` 7s로 절제. 첫 호출은 메타 소개("화면 끝에 표시해 둘게요") 1회.
+- **ACT3 시야 역전** (`begin_degradation`): `StageVeilBeats._fire_act3_vision`(ACT3 자막 트리거)에 동기화 · 자막이 뜨는 바로 그 순간 마커가 무너진다. 전환 직후 일제 글리치(`GLITCH_DUR` 1.2s 흔들림+흐려짐), 이후 마커가 주기적으로 꺼지고(암점) 위협의 `BLIND_PCT` 35%는 VEIL이 영영 못 봄 → 요원이 직접 봐야 함. 같은 맵 안에서 안정→붕괴 대비를 만들어 역전을 체감시킴.
 - **CanvasLayer 18** (자막 20 아래, 게임 위). `route_blackout`(교신 차단 도전)은 컨셉상 VEIL이 못 도우므로 마커 없음.
 
 ### 맵 구성 (절차적 빌드)
 모든 스테이지가 `scenes/stage.tscn` 단일 씬을 사용. `Stage.gd._ready()`에서 `current_route_id` / `current_route_tags`를 보고 빌드.
+무엇을 어느 파일이 만드는지는 §9 "스테이지 코드 구조"에 있다.
 
 > ⚠️ 아래 layout·환경 효과 목록은 **데모 6맵 시점**의 예시다. 현행은 맵 좌표·기믹이 계열별 파일
 > `scripts/maps/Maps*.gd`에 데이터로 들어 있고(읽는 창구는 `scripts/MapData.gd`의 `get_layout`, 새 맵을 넣는 순서도
-> 그 파일 머리말에 있다), 맵마다 시그니처 배경(`_ambience_*`)이 따로 있다.
+> 그 파일 머리말에 있다), 맵마다 시그니처 배경(`scripts/stage/backdrop/`의 `_ambience_*`)이 따로 있다.
 > 기믹 프리미티브(이동 발판·부서지는 엄폐·추격 벽·아레나 코어·스윕 빔·위장 함정 등)는
 > [`design/world_layout.md`](design/world_layout.md)와 [`design/backlog.md`](design/backlog.md)를 본다.
 
@@ -517,7 +518,10 @@ res://
 │   ├── Tutorial.gd / TutorialDummy.gd
 │   ├── Settings.gd            # 설정 창 껍데기 (탭 전환, 포커스, 닫기)
 │   ├── settings/              # 탭별 내용 Settings*Tab.gd 6개, SettingsWidgets.gd = 줄, 버튼, 토글, 슬라이더 모양
-│   └── Main.gd / Title.gd / Briefing.gd / RouteMap.gd / Stage.gd / Death.gd / Ending.gd
+│   ├── Main.gd / Title.gd / Briefing.gd / RouteMap.gd / Stage.gd / Death.gd / Ending.gd
+│   ├── stage/                 # Stage.gd에서 나눈 기능 모듈 (아래 "스테이지 코드 구조")
+│   │   └── backdrop/          # 맵 배경: 공용 도구, 공통 바탕, 계열별 파일 9개
+│   └── boss/                  # 보스전 상태기(SentinelDirector, RivalBossDirector)와 보스전 전용 장치
 ├── assets/
 │   ├── fonts/                 # Noto Sans KR / Pretendard (P3 예정)
 │   ├── backgrounds/           # AI 생성 배경 (P3 예정)
@@ -526,6 +530,40 @@ res://
 ```
 
 `maps/`는 폐기 · 모든 stage는 `stage.tscn`이 `current_route_id`를 보고 빌드.
+
+### 스테이지 코드 구조 (2026-12-22 분리)
+
+모든 맵은 `stage.tscn` 하나와 `scripts/Stage.gd`(574줄)로 돈다. Stage에는 세계를 조립하는 순서(`_ready`, `_build_world`),
+여러 모듈이 함께 쓰는 상태, 입력과 매 프레임 배선, 요원과 카메라가 있다. 나머지 기능은 아래 모듈이 나눠 맡는다.
+
+| 파일(`scripts/stage/`) | Stage의 변수 | 맡는 일 |
+|---|---|---|
+| `StageTerrain.gd` | `terrain` | 바닥, 발판, 이동 발판, 엄폐물, 벽, 가시와 발사 함정, 대피 칸 |
+| `StageGimmicks.gd` | `gimmicks` | 맵마다 다른 장치(추격 붕괴, 방어 코어, 스윕 빔, 열차, 수위, 탐조등, 바람 등) |
+| `StageHud.gd` | `hud` | 체력, 경험치, 맵 이름, 신뢰도, 점수, 쿨다운 |
+| `StageSubtitles.gd` | `subtitles` | 자막, 세계를 멈추는 대화 창, 보스 경보, 웨이브 배너 |
+| `StageWaves.gd` | `waves` | 적 배치, 웨이브와 호출 증원, 처치 뒤 집계 |
+| `StageMidGate.gd` | `mid_gate` | 중간 관문과 여는 조건 세 가지 |
+| `StageChallenge.gd` | `challenge` | 도전 방의 입구, 암전, 제한 시간, 실패 |
+| `StageSecrets.gd` | `secrets` | 레버 비밀칸, 격리 병동의 잠긴 문과 문서 |
+| `StageRewards.gd` | `rewards` | 경험치와 회복 오브, 맵에 놓인 보상, 황금 개체 보상 |
+| `StageHiddenArchive.gd` | `archive` | ??? 방(격리 서버실)의 단말기 시퀀스 |
+| `StageClear.gd` | `stage_clear` | 출구, 클리어 판정과 연출, 방 전환, 다음 장면 |
+| `StageRivalMarks.gd` | `rival_marks` | 체력 칸 잠금, 화면 글리치, 막4와 막5의 색조 |
+| `StageVeilBeats.gd` | `veil_beats` | 맵을 지나며 나오는 VEIL의 말, 시야 붕괴, 함정과 저격수 경고 |
+| `StageDeath.gd` | `death` | 쓰러진 뒤의 연출과 사망 화면 |
+
+- 모듈은 `StageModule`을 상속하고 `host`로 Stage를 본다. 만든 노드는 모두 `host.add_child`로 Stage의 자식에 붙이므로
+  노드 트리와 그리는 순서는 한 파일이던 때와 같다.
+- 모듈은 `_process`와 `_input`을 갖지 않는다. 매 프레임 할 일은 `Stage._process`가 정해진 순서로 부른다.
+- 다른 모듈의 기능은 `host.waves._spawn_enemy(...)`처럼 그 모듈을 거쳐 부른다. 보스 디렉터(`scripts/boss/`), 적, 하니스가
+  Stage의 이름으로 부르는 것만 `Stage.gd` 끝의 전달 목록에 남아 있다.
+
+**배경**은 `scripts/stage/backdrop/`에 있다. `BackdropKit.gd`가 공용 그리기 도구, `StageBackdrop.gd`가 공통 바탕과 계열 고르기를 맡고,
+맵마다 다른 그림은 계열별 파일 9개(Street, Garage, Water, Power, Cargo, Facility, Subway, Hazard, Escape)에 있다.
+새 맵의 배경은 그 계열 파일의 `MAPS` 표에 `"키": ["_ambience_이름", 인자...]` 한 줄을 더하고 같은 파일에 그 함수를 쓰면 된다.
+키는 방의 `ambience` 값이나 라우트 id다. 방에 `ambience`가 있으면 그것을 먼저 찾고, 없으면 라우트 id로 찾는다.
+키 하나는 한 계열에만 적는다.
 
 ---
 
@@ -688,7 +726,7 @@ P0 MVP (이동/사망/루트/레벨업/두 점수 축), P1 VEIL 4상황 발화 +
   `gui/theme/custom_font`로 등록해 둔 상태.
 - **Web Export**: Threads Support를 끈 프리셋("Web")으로 빌드해 GitHub Pages에 배포한다(SharedArrayBuffer
   헤더 요구를 피하는 구성). 절차는 [`../DEPLOY.md`](../DEPLOY.md).
-- **배경**: 비트맵 배경을 쓰지 않는다. 맵마다 `Stage.gd`의 `_ambience_*`가 코드로 시그니처 배경을 그린다
+- **배경**: 비트맵 배경을 쓰지 않는다. 맵마다 `scripts/stage/backdrop/`의 `_ambience_*`가 코드로 시그니처 배경을 그린다
   (새 맵을 만들면 배경도 한 세트로 만든다).
 - **결말 D 정적**: 10초 정적은 의도된 연출. 스킵 불가.
 - **VEIL 대사 emdash 금지**: `·`(emdash)로 망설임을 표현하면 너무 AI 같은 인상을 준다. 콤마/마침표 또는 자연스러운 어순으로 풀 것. UI 구분자(`[ SPACE · 계속 ]`)나 코드 주석은 무관.

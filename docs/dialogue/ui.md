@@ -606,9 +606,9 @@
 
 ---
 
-## 9. 인게임 HUD · 시스템 (`Stage.gd` 외)
+## 9. 인게임 HUD · 시스템 (`scripts/stage/StageHud.gd` 외)
 
-### 9.1 상단/하단 HUD (`Stage.gd` `_refresh_hud` / `_build_hud`)
+### 9.1 상단/하단 HUD (`StageHud.gd` `_refresh_hud` / `_build_hud`)
 
 | 요소 | KO | EN |
 |---|---|---|
@@ -626,7 +626,7 @@
 | 방어막 슬롯(`_refresh_hud` 인근) | 방어막 / 방어막  준비 / 방어막  %ds | |
 | 부활 슬롯 | 부활  준비 / 부활  %ds | |
 | 골 라벨(`_build_goal_position`) | ▼ 출구 | |
-| 황금 개체 태그(`Stage.gd` shiny 라벨) | 황금 개체 | |
+| 황금 개체 태그(`StageWaves.gd` shiny 라벨) | 황금 개체 | |
 | 보스 자폭 카운트다운(`boss/SentinelDirector.gd` `_on_boss_self_destruct_started` · 숫자 = `SELF_DESTRUCT_TIME` 4.2) | SENTINEL OVERLOAD  %.1f | |
 | 보스 자폭 회피 안내(`boss/SentinelDirector.gd` avoid_label · 2026-09-11 붉은 띠로 교체) | 붉은 띠 위로 올라가십시오 | Get above the red band |
 | ~~보스 자폭 회피 안내(구)~~ · 2026-09-11 거리 회피 폐지로 삭제 | ~~노란 원 밖으로 멀어져요~~ | |
@@ -667,7 +667,7 @@
 
 ---
 
-## 10. 도전방 · 블랙아웃 런 (`Stage.gd`)
+## 10. 도전방 · 블랙아웃 런 (`StageChallenge.gd`)
 
 시스템 문구만. 도전방 안 VEIL 자막(진입 경고·실패 위로·클리어 "혼자 해냈네요, 요원.")은
 `veil_ingame.md` 수록.
@@ -684,7 +684,7 @@
 
 ## 11. 배경 로어 라벨 → veil_ingame.md 부록 수록
 
-인월드 배경 시설 표지 텍스트(`Stage.gd` `_add_lore_label` 직접 호출 15 + 파라미터형 호출 6 +
+인월드 배경 시설 표지 텍스트(`scripts/stage/backdrop/`의 `_add_lore_label` 직접 호출 15 + 파라미터형 호출 6 +
 `DefenseCore.gd` 코어 태그, 전량 22종)는 `veil_ingame.md` "부록. 환경 라벨"에만 둔다(중복 수록 금지).
 
 ---

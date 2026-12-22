@@ -2,7 +2,7 @@ class_name CallerBehavior
 extends EnemyBehavior
 
 # 호출병. 요원이 다가오면 물러나고, 주기마다 안테나를 세워 증원을 부른다. 안테나를 세운 동안 끊으면 그 호출은 무산된다.
-# 몇 번째 호출인지는 Enemy.caller_calls 에 있다. Stage 가 그 이름으로 읽고 올린다.
+# 몇 번째 호출인지는 Enemy.caller_calls 에 있다. StageWaves 가 그 이름으로 읽고 올린다.
 # 원래 Enemy.gd 의 _tick_caller, 2026-12-22 분리.
 
 # Caller(호출병) · 직접 공격이 없는 증원 통신병(2026-08-20 사용자 제안 "호출기"). 살려두면
@@ -89,7 +89,7 @@ func _request_summon() -> void:
 	if sn != null and sn.has_method("request_caller_summon"):
 		sn.call("request_caller_summon", e)
 
-# Stage._caller_do_spawn이 스폰 직후 호출 · 상한 판정 대상 등록.
+# StageWaves._caller_do_spawn이 스폰 직후 호출 · 상한 판정 대상 등록.
 func register_summon(s: Node) -> void:
 	_summons.append(s)
 

@@ -205,7 +205,7 @@ ElevenLabs는 음악 용어를 그대로 해석한다 · **모호한 단어는 �
 ## 6. Environment / Hazards
 
 ### `spike_hit` ✅ P0 (0.18s)
-- **트리거**: `Stage.gd` spike 충돌 처리
+- **트리거**: `StageTerrain.gd` spike 충돌 처리
 - **prompt**: Single dull low-mid body impact with brief muted thud, mechanical NOT vocal, no metallic ring, no high-frequency stab, grounded and brief 0.18s.
 
 ### `lever_pull` ✅ P0 (0.35s)
@@ -221,19 +221,19 @@ ElevenLabs는 음악 용어를 그대로 해석한다 · **모호한 단어는 �
 - **prompt**: Soft pneumatic engage click followed by a single brief warm power-on hum in mid-low range (single sustained tone, not a melody), plate confirming under foot, no bright chime or sparkle, total 0.3s.
 
 ### `hatch_open` ✅ P1 (0.55s)
-- **트리거**: `Stage.gd::_open_hatch`
+- **트리거**: `StageSecrets.gd::_open_hatch`
 - **prompt**: Gentle pneumatic release with low-mid panel sliding, soft motor whir, dry and unobtrusive, no sharp hiss.
 
 ### `drop_platform_descend` ✅ P1 (0.7s)
-- **트리거**: `Stage.gd::_descend_drop_platform`
+- **트리거**: `StageSecrets.gd::_descend_drop_platform`
 - **prompt**: Low hydraulic rumble of platform lowering, warm low-mid body, soft thud landing at the end, no high mechanical detail.
 
 ### `gate_unlock` ✅ P0 (0.55s) · **이벤트성**
-- **트리거**: `Stage.gd` 도전방 게이트 fade
+- **트리거**: `StageChallenge.gd` 도전방 게이트 fade
 - **prompt**: Warm low magnetic disengage with muted panel slide, sci-fi access tone in mid range, no electric click sparkle, satisfying without harshness.
 
 ### `siren_flash` ✅ P0 (0.8s) · **이벤트성**
-- **트리거**: `Stage.gd::_play_siren_flash`
+- **트리거**: `StageChallenge.gd::_play_siren_flash`
 - **prompt**: Two short mid-low alarm whoops in quick succession (≈0.3s apart), warm warning tone, urgent but NOT piercing · no high-frequency klaxon edge.
 
 ### `blackout_fade_in` ✅ P1 (1.2s) · **이벤트성**
@@ -245,7 +245,7 @@ ElevenLabs는 음악 용어를 그대로 해석한다 · **모호한 단어는 �
 - **prompt**: Two or three soft warm rounded tones played sequentially one after another in rising pitch (arpeggio style, NOT simultaneous chord), each tone brief with gentle attack, relieved feeling, no crystalline sparkle or high shimmer, total 0.7s with soft decay on the last tone.
 
 ### `challenge_fail` ✅ P0 (0.55s) · **이벤트성**
-- **트리거**: `Stage.gd::_challenge_fail`
+- **트리거**: `StageChallenge.gd::_challenge_fail`
 - **prompt**: Low descending muted tone of failure, warm mid-low body, abrupt but not harsh, dry, no buzzer edge or high-frequency cut.
 
 ---
@@ -293,11 +293,11 @@ ElevenLabs는 음악 용어를 그대로 해석한다 · **모호한 단어는 �
 - **prompt**: Warm low resonant tone, single rounded note of catalog acknowledgment, brief weight without bell sparkle or high overtones.
 
 ### `stage_clear_chime` ✅ P1 (0.7s) · **이벤트성**
-- **트리거**: `Stage.gd::_begin_clear_sequence`
+- **트리거**: `StageClear.gd::_begin_clear_sequence`
 - **prompt**: Three soft warm notes played sequentially one after another in rising pitch (arpeggio style, NOT a chord), each note rounded and brief, mid-low warmth without crystalline ring or sparkle, satisfied accomplishment feeling, total 0.7s with gentle decay on the last note.
 
 ### `boss_alert_text` ✅ P1 (0.3s) · **이벤트성**
-- **트리거**: `Stage.gd::_show_boss_alert`
+- **트리거**: `StageSubtitles.gd::_show_boss_alert`
 - **prompt**: Low warm alarm sting with mid-range warning pulse, danger emphasis through weight not piercing edge, no high-frequency stab, brief 0.3s.
 
 ---

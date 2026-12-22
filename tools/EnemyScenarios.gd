@@ -188,7 +188,7 @@ func _solid(x: float, y: float, w: float, h: float) -> void:
 	body.position = Vector2(x + w * 0.5, y + h * 0.5)
 	_world.add_child(body)
 
-# Stage._spawn_enemy 와 같은 순서, 같은 충돌 크기. opts 의 "meta" 는 그쪽처럼 add_child 뒤에 붙인다.
+# StageWaves._spawn_enemy 와 같은 순서, 같은 충돌 크기. opts 의 "meta" 는 그쪽처럼 add_child 뒤에 붙인다.
 func _spawn(kind: int, pos: Vector2, opts: Dictionary = {}) -> CharacterBody2D:
 	var e := CharacterBody2D.new()
 	e.set_script(load(ENEMY_SCRIPT))

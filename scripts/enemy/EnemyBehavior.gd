@@ -29,7 +29,7 @@ var hp_bonus_act4: int = 0          # 막4와 막5의 일반 개체가 더 받�
 var hp_bonus_act5: int = 0
 var elite_hp: int = 0               # 엘리트 체력. 0이면 일반 개체와 같다
 var flies: bool = false             # 늘 떠 있는 종류. 바닥에 붙이지 않고 표시를 몸 중심에 맞춘다
-var trim_half_w: float = 16.0       # 엘리트 테두리 치수. Stage._spawn_enemy 의 충돌 상자와 맞춘다
+var trim_half_w: float = 16.0       # 엘리트 테두리 치수. StageWaves._spawn_enemy 의 충돌 상자와 맞춘다
 var trim_top_y: float = -42.0
 var trim_bot_y: float = 0.0
 var touch_damage: int = 1
@@ -40,7 +40,7 @@ func build_visual() -> Node2D:
 	return null
 
 # 스폰 때 한 번. 전용 노드(소리, 재밍 장, 표시)를 붙이고 첫 타이머를 채운다.
-# 이때 e.elite 는 정해져 있지만 위치와 메타(둥지 저격수의 avoid_only 등)는 아직이다. Stage 가 바로 뒤에 넣는다.
+# 이때 e.elite 는 정해져 있지만 위치와 메타(둥지 저격수의 avoid_only 등)는 아직이다. StageWaves 가 바로 뒤에 넣는다.
 func setup() -> void:
 	pass
 
