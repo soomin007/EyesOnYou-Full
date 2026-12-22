@@ -26,7 +26,7 @@ func _ensure_subtitle_stack() -> void:
 	# 도전방(블랙아웃 런)도 상단 · 하단 밴드가 바닥의 가시 함정을 통째로 가렸다(2026-08-15 보고).
 	# 도전은 지형 판독이 생사라 자막 인지보다 바닥 시야가 우선.
 	var holder := Control.new()
-	if host._camera_mode == "FIXED" or host.challenge_active or GameState.current_route_challenge:
+	if host._camera_mode == "FIXED" or host.challenge.challenge_active or GameState.current_route_challenge:
 		holder.set_anchors_preset(Control.PRESET_TOP_WIDE)
 		holder.offset_top = 100.0
 		holder.offset_bottom = 300.0
