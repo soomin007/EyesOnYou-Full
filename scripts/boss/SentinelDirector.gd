@@ -221,7 +221,7 @@ func _on_boss_purge_started() -> void:
 	_boss_purge_line_shown = true
 	host._show_veil_subtitle(VeilDialogue.banded("몸체가 달아오르면 밑과 양옆으로 김을 뿜습니다. 그 자리에서 비키십시오.", "몸체가 달아오르면 밑과 양옆으로 김을 뿜어요. 그 자리만 비키면 돼요."), 4.0)
 
-# 첫 잔류 불 · EN: "Fire stays where the bombs land. Keep off that platform until it burns out."
+# 첫 잔류 불. EN: "Fire stays where the bombs land. Keep off that platform until it burns out."
 func _on_boss_fire_patch_ignited(_pos: Vector2) -> void:
 	if _boss_fire_line_shown:
 		return

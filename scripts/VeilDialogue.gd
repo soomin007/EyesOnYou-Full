@@ -242,7 +242,7 @@ static func get_briefing(stage_index: int) -> String:
 # 복호화 리드아웃 라인. {text, kind(title/kv/blank), label?, delay}. 기록체만 · 해설·대사 혼입 금지.
 # 2026-08-30 서식 리뉴얼: "라벨: 값" 줄은 kv(label + text)로 분리 · 뷰어는 열 정렬, 터널 리드아웃은
 # CoreTunnel이 "라벨: 값"으로 다시 합쳐 한 줄로 찍는다(문구 동일).
-# 15차 리뉴얼(2026-08-31): 납득 사다리 · "자료가 아니라 실행 파일" → "지금 실행 중이고
+# 15차 리뉴얼(2026-08-31): 납득 사다리. "자료가 아니라 실행 파일" → "지금 실행 중이고
 # 연결 대상이 요원" → 그제서야 "빌드 서명: VEIL"(slow · 글자 하나씩 + 틱 SFX + 스팅·틴트).
 # 서명이 충격인 이유(드라이브 = 켜져서 나와 붙어 있는 프로그램 = VEIL 본체)를 서명 전에 다 준다.
 static func get_recovery_doc_lines() -> Array:
