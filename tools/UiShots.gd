@@ -15,7 +15,7 @@ const JOBS: Array = [
 	"title", "title_mode", "routemap", "routemap_act4", "briefing_first", "briefing_act2", "levelup",
 	"skilltree", "settings", "settings_av", "death", "ending", "credits", "tutorial", "core_tunnel",
 	"core_tunnel_deep", "bestiary", "lock_cutscene", "pause", "clear_banner", "combat", "explosion",
-	"hud_skills", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival",
+	"hud_skills", "lineup_ground", "lineup_elite", "lineup_marks", "lineup_player", "boss_sentinel", "boss_rival",
 	"film_agent", "film_enemies", "film_enemies2", "film_death", "film_sentinel", "film_false_veil", "film_rival_nodes", "film_rival_core",
 ]
 
@@ -399,6 +399,44 @@ func _job(id: String) -> void:
 			_hide_layers(s)
 			var cam := _zoom_cam(Vector2(1064.0, gy - 50.0), 2.5)
 			await _frames(3)
+			await _save(id)
+			cam.queue_free()
+			await _clean(s)
+		"lineup_marks":
+			# 왼쪽부터 황금 개체 둘, 다른 적의 모습을 쓴 적 둘(방패병이 정찰병으로, 정찰병이 호출병으로), 막 맞은 적 셋이다.
+			var s := _stage("route_back_alley", 1)
+			await _frames(12)
+			_remove_enemies()
+			_protect()
+			var gy: float = float(s.get("GROUND_Y"))
+			var plan: Array = [[0, -1, "shiny"], [1, -1, "shiny"], [4, 0, ""], [0, 6, ""], [4, -1, "hurt"], [0, -1, "hurt"], [2, -1, "hurt"]]
+			var made: Array = []
+			for i in plan.size():
+				var one: Array = plan[i]
+				var k: int = int(one[0])
+				var e: Node = s.call("_spawn_enemy", k, Vector2(880.0 + float(i) * 62.0, gy if k != 2 else gy - 44.0), -1, int(one[1]))
+				e.set("harmless", true)
+				e.set_physics_process(false)
+				if str(one[2]) == "shiny":
+					e.set("shiny", true)
+				if str(one[2]) == "hurt":
+					e.set("hp", 9)
+				made.append(e)
+			await _frames(2)
+			for e in made:
+				if int(e.get("enemy_type")) != 2:
+					var body: CharacterBody2D = e as CharacterBody2D
+					body.velocity = Vector2(0.0, 120.0)
+					body.move_and_slide()
+					body.velocity = Vector2.ZERO
+			await _frames(20)
+			_hide_layers(s)
+			var cam := _zoom_cam(Vector2(1064.0, gy - 50.0), 2.5)
+			await _frames(3)
+			for i in plan.size():
+				if str((plan[i] as Array)[2]) == "hurt":
+					(made[i] as Node).call("take_damage", 1, -1)
+			await _frames(2)
 			await _save(id)
 			cam.queue_free()
 			await _clean(s)
