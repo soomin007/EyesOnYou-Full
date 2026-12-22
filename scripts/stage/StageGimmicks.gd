@@ -147,7 +147,7 @@ func _on_searchlight_alert(ppos: Vector2) -> void:
 	if best == Vector2.ZERO:
 		return
 	var spawn_pos := Vector2(best.x, best.y - 30.0)
-	var tel := Stage._WaveSpawnTelegraph.new()
+	var tel := StageWaves._WaveSpawnTelegraph.new()
 	tel.lifetime = 0.7
 	tel.position = spawn_pos
 	host.add_child(tel)
@@ -159,7 +159,7 @@ func _searchlight_do_spawn(pos: Vector2) -> void:
 	# 진압 경비 = 추격 방패병 + 무보상(점수·XP 0) · 정면 사격이 안 통하는 게 쫓아오고,
 	# 잡아도 얻는 게 없어 "들키면 순손해"를 몸으로 학습(사용자 2026-08-17 위압감 재작업).
 	# 막1 "인간 경비만" 계약 준수(방패병 = 인간 팔레트).
-	var e := host._spawn_enemy(4, pos, -1, -1, false, true)
+	var e := host.waves._spawn_enemy(4, pos, -1, -1, false, true)
 	e.set("hunt", true)
 	host._enemies_remaining += 1
 

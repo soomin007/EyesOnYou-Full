@@ -433,7 +433,7 @@ func _on_spike_touched(body: Node, zone: Area2D) -> void:
 # §4 거짓 렌더 · 위장 함정 빌더. deceit_spikes: [{x, y?, w?, dmg?}]. 진짜 가시(시각+데미지 zone)를
 # _build_spike로 만든 뒤 시각만 숨기고(DisguisedSpike), 항상 켜진 지직거림 tell + 근접/밟기 리빌.
 func _build_disguised_spikes() -> void:
-	var arr: Array = host._deceit_slots("deceit_spikes")
+	var arr: Array = host.waves._deceit_slots("deceit_spikes")
 	if arr.is_empty() or GameState.story_mode:
 		return   # 스토리 모드는 단순화 · 거짓 렌더 제외(deceits와 동형)
 	for entry in arr:
