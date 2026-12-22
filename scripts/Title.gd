@@ -247,7 +247,7 @@ func _build_hint() -> void:
 	# F11 전체화면 안내(사용자 2026-08-14). 데스크톱(비터치)에서 전체화면이 아닐 때만 보인다.
 	# 모바일(터치)은 자동 전체화면이 담당하므로 뺀다.
 	if not OrientationGuard.is_touch_device():
-		_f11_hint = UiHint.of("[ F11  전체화면 ]", 0.0, UiKit.NOTE)
+		_f11_hint = UiHint.of("F11 : 전체화면", 0.0, UiKit.NOTE)
 		_f11_hint.custom_minimum_size.x = _f11_hint.natural_width()
 		_f11_hint.visible = not OrientationGuard.is_fullscreen_now()
 		bar.add_child(_f11_hint)
@@ -466,7 +466,7 @@ func _on_input_kind_changed(_kind: String) -> void:
 func _refresh_hint() -> void:
 	if _hint == null or not is_instance_valid(_hint):
 		return
-	_hint.text = GameState.hint("[ ↑↓ 이동   Enter 선택 ]", "[ ↑↓ D-Pad   A 선택 ]")
+	_hint.text = GameState.hint("↑↓ : 이동   Enter : 선택", "↑↓ : D-Pad   A : 선택")
 	_hint.custom_minimum_size.x = _hint.natural_width()
 
 func _process(delta: float) -> void:
@@ -604,7 +604,7 @@ func _track_debug_unlock_sequence(ev: InputEventKey) -> void:
 		_show_debug_unlock_toast()
 
 func _show_debug_unlock_toast() -> void:
-	_toast("디버그 모드 잠금 해제: 설정 → 디버그 탭", UiKit.VEIL, 2.4)
+	_toast("디버그 모드 잠금 해제: 설정의 디버그 탭", UiKit.VEIL, 2.4)
 
 # ── 버튼이 하는 일 ────────────────────────────────────────
 

@@ -920,7 +920,7 @@ func on_stage_clear() -> bool:
 					leveled = true
 		"recon":
 			veilsight_recon_next = true
-			last_clear_reward_note = "정찰 데이터 확보 · 다음 구간 숨은 요소 표시"
+			last_clear_reward_note = "정찰 데이터 확보\n다음 구간 숨은 요소 표시"
 	# D축 "단일 기록" 보너스 폐지(2026-08-23 통일) · 사망 = 막 첫 스테이지 재시작 규칙에서는
 	# 클리어한 스테이지가 언제나 그 시도 내 무사망이라 per-스테이지 무사망 보너스가 퇴화한다.
 	# 무사망의 가치는 규칙 자체(막 되감기 회피)가 만들고, 솜씨 축은 무피격/전원 처치 보너스가 담당.

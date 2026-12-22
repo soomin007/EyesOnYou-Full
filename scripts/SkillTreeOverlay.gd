@@ -103,7 +103,7 @@ func _layout() -> void:
 		x.position = Vector2(_panel.position.x, view.y - m - UiKit.touch())
 		_page.add_child(x)
 	else:
-		var hint: UiHint = UiHint.of(GameState.hint("[ ←/→/↑/↓ : 둘러보기    ESC : 닫기 ]", "[ 방향 : 둘러보기    B : 닫기 ]"), 0.0, UiKit.NOTE)
+		var hint: UiHint = UiHint.of(GameState.hint("←/→/↑/↓ : 둘러보기   ESC : 닫기", "방향 : 둘러보기   B : 닫기"), 0.0, UiKit.NOTE)
 		hint.position = Vector2(_panel.position.x + 2.0, view.y - 40.0)
 		hint.size.x = pw
 		_page.add_child(hint)

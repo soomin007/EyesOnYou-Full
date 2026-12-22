@@ -286,10 +286,9 @@ func _build_camera() -> void:
 			camera.limit_top = 0
 			camera.limit_bottom = int(_world_size.y)
 			camera.position_smoothing_enabled = false
-			# 현재 화면(visible_rect)에 _world_size 전체가 맞게 zoom out · 화면비 무관.
-			var vp_size: Vector2 = get_viewport().get_visible_rect().size
-			var zoom_fit: float = min(vp_size.x / _world_size.x, vp_size.y / _world_size.y)
-			camera.zoom = Vector2(zoom_fit, zoom_fit)
+			_fit_arena_camera()
+			# 화면 크기는 방이 열린 뒤에도 바뀐다(터치 기기는 다음 프레임에 화면 배율이 바뀐다). 한 번만 재면 둘레가 빈다.
+			get_viewport().size_changed.connect(_fit_arena_camera)
 			add_child(camera)
 			camera.global_position = _world_size * 0.5
 			camera.reset_physics_interpolation()
@@ -309,6 +308,14 @@ func _build_camera() -> void:
 			camera.limit_bottom = int(GROUND_Y + 200.0)
 			player.add_child(camera)
 	camera.make_current()
+
+# 방 전체가 화면에 들어오는 배율. 화면비가 어떻든 맞는다.
+func _fit_arena_camera() -> void:
+	if camera == null or not is_instance_valid(camera):
+		return
+	var seen: Vector2 = get_viewport().get_visible_rect().size
+	var fit: float = minf(seen.x / _world_size.x, seen.y / _world_size.y)
+	camera.zoom = Vector2(fit, fit)
 
 # ─── 보스 SENTINEL(막3 lab). 배선은 scripts/boss/SentinelDirector.gd(2026-09-11 분리) ───
 # world_layout §2.10. lab 챔버에서 단독 등장. StageWaves._spawn_enemies 가 MapData "boss" 메타를 보고 디렉터를 생성해

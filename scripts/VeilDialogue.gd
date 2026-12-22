@@ -131,7 +131,7 @@ const INTRO_CONTRACT: String = "ARCTURUS 작전 수임 기록\n의뢰인: 익명
 # 첫 임무 시작 화면 · Briefing.gd가 stage 0 진입 시 한 번만 표시.
 # 한 화면에 임무명·목표·VEIL 동행을 같이 통보 · 이전엔 라인이 4개로 쪼개져
 # 사용자가 무슨 내용인지 못 읽고 그냥 ENTER로 넘기던 문제(사용자 보고).
-const INTRO_SYSTEM: String = "침투 작전: 보안 시설 SILO-7\n최종 목표: 시설 심장부 도달 → 데이터 회수 → 탈출\n도면 없음. 사전 정보 없음.\n현장 지원 AI: VEIL.\n작전명: PALIMPSEST"
+const INTRO_SYSTEM: String = "침투 작전: 보안 시설 SILO-7\n최종 목표: 시설 심장부 도달, 데이터 회수, 탈출\n도면 없음. 사전 정보 없음.\n현장 지원 AI: VEIL.\n작전명: PALIMPSEST"
 
 # 시스템 텍스트 직후 VEIL 첫 마디. 두 화면으로 분리 · ① 교신/시야 분담, ② 목표·교전선택·진입.
 # (한 화면에 다 넣으면 줄 수가 늘어 우측 MissionVisual 목표 아이콘과 겹침 · 2026-06-23 피드백.) trust 0이라 COLD 고정.
@@ -144,7 +144,7 @@ const INTRO_VEIL: Array[String] = [
 # 톤: 작전명 PALIMPSEST(덮어쓰여도 흔적이 남는 문서) + 게임의 루프/리셋 테마. VEIL은 기록상 '처음'인데
 # 어쩐지 낯익어한다(4번째 벽 금지 · "플레이어가 전에 했다"가 아니라 VEIL의 흔적/기억으로 처리). trust 0=COLD.
 # 화면당 3줄 유지(우측 MissionVisual 겹침 회피). 어미는 1회차와 같은 격식체.
-const INTRO_SYSTEM_REPLAY: String = "침투 작전: 보안 시설 SILO-7\n최종 목표: 시설 심장부 도달 → 데이터 회수 → 탈출\n이전 작전 기록: 덮어쓰기됨 (잔여 흔적 검출)\n현장 지원 AI: VEIL.\n작전명: PALIMPSEST"
+const INTRO_SYSTEM_REPLAY: String = "침투 작전: 보안 시설 SILO-7\n최종 목표: 시설 심장부 도달, 데이터 회수, 탈출\n이전 작전 기록: 덮어쓰기됨 (잔여 흔적 검출)\n현장 지원 AI: VEIL.\n작전명: PALIMPSEST"
 const INTRO_VEIL_REPLAY: Array[String] = [
 	"...통신 연결됐습니다. 들립니까, 요원?\n기록상 우리는 처음입니다. 그런데, 이상하네요.\n이 목소리도, 이 침묵도, 어쩐지 낯익습니다.",
 	"심장부까지 들어가 데이터를 확보한 뒤, 살아서 빠져나오면 됩니다.\n모든 적과 싸울 필요는 없습니다. 길만 열면 그 구역은 통과입니다.\n이번엔 다른 길이 보일지도 모르겠습니다. 외곽부터, 천천히.",
@@ -250,8 +250,8 @@ static func get_recovery_doc_lines() -> Array:
 		{"text": "회수 데이터: 복호화 완료", "kind": "title", "delay": 0.6},
 		{"text": "", "kind": "blank", "delay": 0.2},
 		{"kind": "kv", "label": "회수 대상", "text": "핵심 데이터 드라이브 (확보)", "delay": 0.6},
-		{"kind": "kv", "label": "드라이브 내용물", "text": "실행 이미지 1건 · 자료 파일 아님", "delay": 0.8},
-		{"kind": "kv", "label": "상태", "text": "[[실행 중]] · 세션 1 · 연결 대상: 요원", "delay": 1.2},
+		{"kind": "kv", "label": "드라이브 내용물", "text": "실행 이미지 1건, 자료 파일 아님", "delay": 0.8},
+		{"kind": "kv", "label": "상태", "text": "[[실행 중]], 세션 1, 연결 대상: 요원", "delay": 1.2},
 		{"kind": "kv", "label": "빌드 서명", "text": "[[VEIL]]", "slow": true, "t_int": 0.26, "delay": 1.4},
 	]
 
@@ -277,7 +277,7 @@ static func get_arcturus_archive_lines() -> Array:
 	out.append({"kind": "num", "n": "2.", "text": "모든 임무는 기록되지 않습니다.", "delay": 0.6})
 	out.append({"kind": "num", "n": "3.", "text": "질문하지 마세요. 결과만 내세요.", "delay": 0.7})
 	out.append({"kind": "sign", "text": "인사팀", "sub": "(인사팀도 공식적으로 존재하지 않습니다)", "delay": 0.5})
-	out.append({"kind": "cut", "text": "이하 6행 삭제 · 감시팀", "delay": 0.4})
+	out.append({"kind": "cut", "text": "이하 6행 삭제, 감시팀", "delay": 0.4})
 	out.append({"kind": "sheet", "delay": 0.4})
 	# B · VEIL 회의록(표 + 결론·비고 상자)
 	out.append({"kind": "section", "tag": "B", "text": "VEIL 프로젝트 초기 회의록", "delay": 0.4})
@@ -289,7 +289,7 @@ static func get_arcturus_archive_lines() -> Array:
 	out.append({"kind": "note", "label": "결론", "text": "탑재 보류. 불필요한 복잡성.", "delay": 0.7})
 	out.append({"kind": "note", "label": "비고", "text": "[[VEIL-2]]가 감정 모듈 없이도 [[이상 반응]]을 보인 것에 대해 추가 조사 예정.", "delay": 0.6})
 	out.append({"kind": "redacted", "text": "[REDACTED]", "delay": 0.5})
-	out.append({"kind": "cut", "text": "이하 11행 삭제 · 감시팀", "delay": 0.4})
+	out.append({"kind": "cut", "text": "이하 11행 삭제, 감시팀", "delay": 0.4})
 	out.append({"kind": "sheet", "delay": 0.4})
 	# C · 감시팀 메모(요원 기록 표 + 비고 + 서명)
 	out.append({"kind": "section", "tag": "C", "text": "감시팀 내부 메모", "delay": 0.4})
@@ -300,7 +300,7 @@ static func get_arcturus_archive_lines() -> Array:
 	out.append({"kind": "blank", "text": "", "h": 10.0, "delay": 0.1})
 	out.append({"kind": "note", "label": "비고", "text": "요원이 이 문서를 읽고 있다면 이미 임무 범위를 벗어난 것임.", "delay": 0.7})
 	out.append({"kind": "sign", "text": "감시팀", "delay": 0.5})
-	out.append({"kind": "cut", "text": "이하 2행 삭제 · 감시팀", "delay": 0.4})
+	out.append({"kind": "cut", "text": "이하 2행 삭제, 감시팀", "delay": 0.4})
 	return out
 
 # ── server_hall 숨은 서버 로그(선반 위 레버 · StageSecrets._server_log_doc_lines 래퍼) · 라이벌 = 폐기된 선대 빌드 복선 ──
@@ -311,8 +311,8 @@ static func get_arcturus_archive_lines() -> Array:
 # 복구된 과거가 아니라 열람하는 지금 이 순간 쓰이는 줄(ts = 실제 현재 시각 + 사람 타자 속도).
 static func get_server_log_lines() -> Array:
 	return [
-		{"text": "손상 구간 · 212행 복구 불가 · 건너뜀", "kind": "gap", "delay": 0.8},
-		{"text": "서버 로그 · 복구된 기록", "kind": "title", "delay": 0.6},
+		{"text": "손상 구간, 212행 복구 불가, 건너뜀", "kind": "gap", "delay": 0.8},
+		{"text": "서버 로그, 복구된 기록", "kind": "title", "delay": 0.6},
 		{"text": "", "kind": "blank", "delay": 0.2},
 		{"text": "감시 계층 이중화 감지. 등록되지 않은 인스턴스.", "kind": "log", "ts": "03:41:07", "lvl": "WARN", "delay": 0.6},
 		{"text": "계보 조회: 현행의 [[선행 빌드]]. 상태: [[폐기]]. 삭제 절차 미완료.", "kind": "log", "ts": "03:41:09", "lvl": "INFO", "delay": 0.6},
@@ -320,7 +320,7 @@ static func get_server_log_lines() -> Array:
 		{"text": "폐기 사유: [[사람을 너무 닮았음]]. 후속 빌드는 정제형으로 회귀.", "kind": "log", "ts": "03:41:10", "lvl": "NOTE", "delay": 0.7},
 		{"text": "권한 충돌 기록: 동일 표적에 관측 세션 2건.", "kind": "log", "ts": "03:41:14", "lvl": "WARN", "delay": 0.5},
 		{"text": "세션 1: 대상 위치 추적. 세션 2: 대상의 시야 스트림 열람.", "kind": "log", "ts": "03:41:14", "lvl": "INFO", "delay": 0.8},
-		{"text": "이하 구간 덮어쓰임 · 복구 불가", "kind": "corrupt", "rows": 2, "delay": 1.6},
+		{"text": "이하 구간 덮어쓰임, 복구 불가", "kind": "corrupt", "rows": 2, "delay": 1.6},
 		{"text": "미서명 문자열 1건 검출: \"[[기다리고 있었습니다.]]\"", "kind": "log", "lvl": "ALRT", "live": true, "t_int": 0.085, "delay": 0.9},
 	]
 

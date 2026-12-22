@@ -93,7 +93,6 @@ func _ready() -> void:
 
 func show_doc(input_lines: Array) -> void:
 	SfxPlayer.play("arcturus_enter")
-	input_lines = _plain_rows(input_lines)
 	lines_data = input_lines
 	# 적응형 · 실제 화면 크기로 기준 갱신 (종이 중앙·하단 안내·스크롤 한계가 화면비 무관).
 	var vp: Vector2 = get_viewport().get_visible_rect().size
@@ -756,7 +755,7 @@ func _build_row(d: Dictionary) -> Dictionary:
 			h = lbl.size.y + 18.0
 		"num":
 			# 번호 항목 · 번호 열 + 내어쓰기(감긴 줄도 본문 열에 맞춘다).
-			_lab(row, 6.0, 2.0, 34.0, 22, _c("body"), str(d.get("n", "·")))
+			_lab(row, 6.0, 2.0, 34.0, 22, _c("body"), str(d.get("n", "")))
 			lbl = _rtl(row, 44.0, 2.0, PAPER_WIDTH - 44.0, 23, _c("body"), _to_bbcode(text))
 			h = lbl.size.y + 12.0
 		"note":
@@ -1094,17 +1093,6 @@ func _update_scroll_target() -> void:
 
 var _drag_len: float = 0.0     # 손가락이 눌린 뒤 위아래로 움직인 거리
 var _touching: bool = false    # 다 읽힌 뒤에 새로 누른 손가락인지. 앞 줄을 넘기던 손가락을 떼는 것으로 닫히지 않게 한다
-
-# 문서의 글에서 낱말을 잇던 가운데 점을 쉼표로 바꾼다. 원문(VeilDialogue)은 그대로 둔다.
-func _plain_rows(src: Array) -> Array:
-	var out: Array = []
-	for r in src:
-		var d: Dictionary = (r as Dictionary).duplicate()
-		for k in d:
-			if d[k] is String:
-				d[k] = str(d[k]).replace(" · ", ", ")
-		out.append(d)
-	return out
 
 func _enter_reading_done() -> void:
 	# 자동 진행 종료. 사용자 스크롤 + 확인 키 대기.

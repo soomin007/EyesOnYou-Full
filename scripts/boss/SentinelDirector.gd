@@ -297,13 +297,15 @@ func _play_boss_intro() -> void:
 	var bars := CanvasLayer.new()
 	bars.layer = 30
 	host.add_child(bars)
-	var vs: Vector2 = host.get_viewport().get_visible_rect().size
 	host.hud.cinema(true)
+	# 띠는 화면 변에 붙여 둔다. 터치 기기는 장면이 열린 다음 프레임에 화면 배율이 바뀌므로,
+	# 크기를 한 번 읽어 정하면 띠가 화면 끝까지 닿지 않는다.
 	for is_top in [true, false]:
 		var bar := ColorRect.new()
 		bar.color = Color(0.0, 0.0, 0.0, 0.92)
-		bar.position = Vector2(0.0, 0.0) if is_top else Vector2(0.0, vs.y - 64.0)
-		bar.size = Vector2(vs.x, 64.0)
+		bar.set_anchors_preset(Control.PRESET_TOP_WIDE if is_top else Control.PRESET_BOTTOM_WIDE)
+		bar.offset_top = 0.0 if is_top else -64.0
+		bar.offset_bottom = 64.0 if is_top else 0.0
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bar.modulate.a = 0.0
 		bars.add_child(bar)
@@ -334,7 +336,7 @@ func _run_boss_intro_beats(bars: CanvasLayer) -> void:
 # 무대 연출 · 소등(0.5) → 격납 셔터 두 판이 갈라짐(1.2) → 조명 3개 순차 점등(1.35) →
 # 어둠 걷힘(0.8). 전부 스킵 가능. 요소는 bars 레이어 자식이라 _end_boss_intro 정리에 편승.
 func _boss_intro_stagecraft(bars: CanvasLayer) -> bool:
-	var vs: Vector2 = host.get_viewport().get_visible_rect().size
+	var mid_x: float = 0.0
 	# 소등 · 시설 조명이 죽는다.
 	var dark := ColorRect.new()
 	dark.color = Color(0.01, 0.01, 0.03, 0.0)
@@ -347,11 +349,12 @@ func _boss_intro_stagecraft(bars: CanvasLayer) -> bool:
 	var skipped: bool = await _boss_intro_wait(1.0)
 	# 격납 셔터 · 화면 상부 중앙의 두 판이 좌우로 갈라진다.
 	if not skipped:
+		mid_x = host.get_viewport().get_visible_rect().size.x * 0.5   # 화면 배율이 자리 잡은 뒤에 잰다
 		SfxPlayer.play("hatch_open")
 		host._camera_shake(4.0, 0.3)
 		for side in [-1, 1]:
 			var panel := shutter_panel(int(side))
-			panel.position = Vector2(vs.x * 0.5, 70.0)
+			panel.position = Vector2(mid_x, 70.0)
 			bars.add_child(panel)
 			var ptw := panel.create_tween()
 			ptw.tween_property(panel, "position:x", panel.position.x + 280.0 * float(side), 1.0) \
@@ -362,7 +365,7 @@ func _boss_intro_stagecraft(bars: CanvasLayer) -> bool:
 	if not skipped:
 		for i in 3:
 			SfxPlayer.play("boss_alert_text", -8.0)
-			var cone := spot_cone(vs.x * 0.5 + float(i - 1) * 130.0)
+			var cone := spot_cone(mid_x + float(i - 1) * 130.0)
 			cone.modulate.a = 0.0
 			bars.add_child(cone)
 			bars.move_child(cone, 1)   # 위아래 검은 띠보다 뒤
