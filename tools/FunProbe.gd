@@ -10,6 +10,7 @@ extends Node
 # 환경 변수: FUN_OUT, FUN_ONLY, FUN_SHARD(0/7), FUN_STYLES, FUN_SEEDS
 # FUN_FILM 에 폴더를 주면 플레이하는 동안의 화면을 일정한 간격으로 찍는다(FUN_FILM_AT=처음,끝,간격, 단위는 프레임).
 # 봇이 어떻게 싸우는지 숫자로 모자랄 때 눈으로 본다. python tools/fun_probe.py film 이 이 기능을 쓴다.
+# FUN_HITS=1 이면 맞을 때마다 자리와 때린 스크립트를 적는다. 피해가 튀는 방에서 무엇이 때리는지 본다(run --hits).
 
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const SEED: int = 20261223
@@ -110,6 +111,10 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	seed(SEED + sd * 7919)
 	var stage: Node = (load(STAGE_SCENE) as PackedScene).instantiate()
 	add_child(stage)
+	if OS.get_environment("FUN_HITS") != "":
+		var who: Node = get_tree().get_first_node_in_group("player")
+		if who != null:
+			who.connect("damaged", _log_hit.bind("%s:%d %s" % [rid, seg, style]))
 	var bot := BotDriver.new()
 	bot.style = style if style != "fighter" else ""
 	bot.setup(stage)
@@ -205,6 +210,17 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 		get_tree().unload_current_scene()
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+# 맞은 자리와, 요원의 take_hit 을 부른 스크립트.
+func _log_hit(tag: String) -> void:
+	var p: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+	var by: String = "?"
+	for bt in Engine.capture_script_backtraces():
+		for i in bt.get_frame_count():
+			var file: String = bt.get_frame_file(i).get_file().get_basename()
+			if by == "?" and file != "FunProbe" and file != "Player":
+				by = "%s.%s" % [file, bt.get_frame_function(i)]
+	print("[FUN] HIT %s %d %d %s" % [tag, p.global_position.x, p.global_position.y, by])
 
 # 제한 시간까지 골에 못 간 방에서, 요원과 살아 있는 적이 어디에 있는가.
 func _who_is_left() -> String:

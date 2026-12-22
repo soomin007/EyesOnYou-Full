@@ -1,6 +1,6 @@
 """방마다 성격이 다른 봇 셋을 돌려 그 방이 무엇을 요구하는지 표로 만든다(tools/FunProbe.gd).
 
-    python tools/fun_probe.py run <출력 폴더> [--only route_a,route_b:1] [--styles runner,camper,fighter] [--seeds 2]
+    python tools/fun_probe.py run <출력 폴더> [--only route_a,route_b:1] [--styles runner,camper,fighter] [--seeds 2] [--hits]
     python tools/fun_probe.py show <폴더> [--before <이전 폴더>]
     python tools/fun_probe.py film <묶음 그림.jpg> --only route_a:1 [--style fighter] [--at 120,480,20] [--cols 4] [--width 480]
 
@@ -33,6 +33,7 @@ def _shard(i: int, n: int, a: argparse.Namespace, out: Path, tmp: Path) -> tuple
     env = isolated_env(tmp / f"ud{i}", {
         "FUN_OUT": str(out / f"part{i}.csv").replace("\\", "/"), "FUN_SHARD": f"{i}/{n}",
         "FUN_ONLY": a.only or "", "FUN_STYLES": a.styles or "", "FUN_SEEDS": str(a.seeds),
+        "FUN_HITS": "1" if a.hits else "",
     })
     return run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "--fixed-fps", "60", "tools/fun_probe.tscn"], env, a.timeout)
 
@@ -42,7 +43,7 @@ def cmd_run(a: argparse.Namespace) -> int:
     out.mkdir(parents=True, exist_ok=True)
     for f in out.glob("part*.csv"):
         f.unlink()
-    t0, bad = time.time(), 0
+    t0, bad, hits = time.time(), 0, {}
     with tempfile.TemporaryDirectory(prefix="funprobe_", ignore_cleanup_errors=True) as td:
         with ThreadPoolExecutor(a.shards) as ex:
             for i, f in enumerate([ex.submit(_shard, i, a.shards, a, out, Path(td)) for i in range(a.shards)]):
@@ -50,10 +51,15 @@ def cmd_run(a: argparse.Namespace) -> int:
                 for ln in log.splitlines():
                     if "[FUN] SLOW" in ln or "[FUN] STUCK" in ln:
                         print(ln, flush=True)
+                    elif "[FUN] HIT" in ln:
+                        room, style, x, y, by = ln.split("[FUN] HIT ")[1].split(" ", 4)
+                        hits.setdefault((room, by), {}).setdefault(style, []).append(f"{x},{y}")
                 errs = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "Parse Error" in ln]
                 if rc != 0 or errs or "[FUN] DONE" not in log:
                     bad += 1
                     print(f"[fun] shard {i} rc={rc}\n" + ("\n".join(errs[:8]) or log[-1200:]))
+    for (room, by), who in sorted(hits.items()):
+        print(f"{room[6:]:24s} {by}  " + "  ".join(f"[{k}] {' '.join(sorted(v, key=lambda s: int(s.split(',')[0])))}" for k, v in sorted(who.items())))
     print(f"[fun] rows={len(load(out))} bad_shards={bad} {time.time() - t0:.0f}s -> {out}")
     return 1 if bad else 0
 
@@ -138,6 +144,7 @@ def main() -> int:
     r = sp.add_parser("run")
     r.add_argument("out")
     r.add_argument("--only")
+    r.add_argument("--hits", action="store_true", help="맞은 자리와 때린 스크립트를 방마다 모아 적는다")
     r.add_argument("--styles")
     r.add_argument("--seeds", type=int, default=1)
     r.add_argument("--shards", type=int, default=7)
