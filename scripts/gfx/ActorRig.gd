@@ -56,6 +56,7 @@ var hurt: float = 0.0                  # 맞은 직후 1, 곧 0
 var keep_scale: bool = false           # true 면 주인이 정한 크기를 그대로 받는다(숨기 때 작아지는 요원)
 var head_top: float = -56.0            # 머리 꼭대기. 계급장이 여기서 조금 위에 뜬다
 var middle: float = -28.0              # 몸 가운데 높이
+var ground_gap: float = 0.0            # 떨어져 누웠을 때 원점이 바닥에서 떠 있는 높이. 원점이 몸 가운데인 기계가 쓴다
 var _key: String = ""
 var _elite: bool = false
 var _shiny: bool = false
@@ -274,7 +275,7 @@ func _on_killed(_at: Vector2) -> void:
 	_fall_v = Vector2(away * 95.0 + clampf(v.x, -120.0, 120.0) * 0.35, minf(v.y, 0.0) * 0.4 - 60.0)
 	if not hit.is_empty():
 		var ground_at: Vector2 = hit["position"]
-		_floor = ground_at.y
+		_floor = ground_at.y - ground_gap
 		if hit["collider"] is MovingPlatform:
 			stage = hit["collider"]
 	host.remove_child(self)

@@ -89,7 +89,7 @@ func _big_row(poses: Array) -> void:
 			r.border_color = Color(1.0, 0.3, 0.3, 0.5)
 			r.border_width = 0.25
 			r.editor_only = false
-			r.position = Vector2(-sz.x * 0.5, -sz.y)
+			r.position = Vector2(-sz.x * 0.5, -sz.y) if not pose.has("lift") else Vector2(-sz.x * 0.5, float(pose["lift"]) - sz.y * 0.5)
 			r.size = sz
 			hold.add_child(r)
 		_actor(hold, pose, 1)
@@ -127,6 +127,7 @@ func _small_rows(poses: Array) -> void:
 func _actor(hold: Node2D, pose: Dictionary, side: int) -> void:
 	var who := Puppet.new()
 	hold.add_child(who)
+	who.position.y = float(pose.get("lift", 0.0))
 	who.enemy_type = int(pose.get("type", 0))
 	who.elite = bool(pose.get("elite", false))
 	who.shiny = bool(pose.get("shiny", false))
@@ -246,6 +247,16 @@ func _poses(job: String) -> Array:
 				{"make": "build_sniper", "type": 1, "box": bs, "dx": -4.0, "script": [[40, {"velocity": Vector2(42, 0)}]]},
 				{"make": "build_sniper", "type": 1, "box": bs, "dx": -4.0, "elite": true, "script": [[40, {}]]},
 				{"make": "build_sniper", "type": 1, "box": bs, "script": [[40, {}]], "dying": 40},
+			]
+		"drone":
+			var bd := Vector2(42.0, 32.0)
+			return [
+				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "script": [[40, {}]]},
+				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "script": [[60, {"velocity": Vector2(110, 0)}]]},
+				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "script": [[60, {"velocity": Vector2(-110, 0)}]]},
+				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "script": [[40, {}], [6, {"drone_bomb_cd": 1.6}]]},
+				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "elite": true, "script": [[40, {}]]},
+				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "script": [[40, {}]], "tint": Color(1.6, 1.6, 1.6)},
 			]
 		"patrol_more":
 			var bx2 := Vector2(36.0, 52.0)

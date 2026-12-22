@@ -436,7 +436,7 @@ func _ready() -> void:
 	col.shape = shape
 	add_child(col)
 	# Visual · 일반 drone 스프라이트 2.5배 스케일 (피격 범위와 함께 확대)
-	visual = CharacterArt.build_drone(self)
+	visual = CharacterArt.build_sentinel(self)
 	visual.scale = Vector2(3.4, 3.4)   # 2.5 → 3.4(2026-09-11 저녁)
 	# 텔레그래프용 빨간 점 (폭탄 발사 직전)
 	bomb_dot = ColorRect.new()
