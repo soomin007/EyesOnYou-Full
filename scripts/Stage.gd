@@ -553,6 +553,7 @@ func _on_veil_calls_threat(text: String) -> void:
 func _build_hidden_archive() -> void:
 	# 격리 서버실 · 적/가시/골 없음, 단말기 2개 시퀀스 후 자동 ENDING 전환
 	GameState.restrict_combat_input = true
+	_room_art = RoomArt.build(self, MapData.get_layout(GameState.current_route_id), _world_size, GROUND_Y, _camera_mode)
 
 	# 매우 어두운 배경
 	var bg := ColorRect.new()
@@ -560,6 +561,7 @@ func _build_hidden_archive() -> void:
 	bg.position = Vector2(-200, -300)
 	bg.size = Vector2(STAGE_LENGTH + 400.0, 1200.0)
 	bg.z_index = -20
+	bg.visible = not _room_art
 	add_child(bg)
 
 	# 평탄한 바닥
@@ -577,6 +579,7 @@ func _build_hidden_archive() -> void:
 	floor_visual.color = Color(0.04, 0.04, 0.05)
 	floor_visual.position = Vector2(-200, GROUND_Y)
 	floor_visual.size = Vector2(STAGE_LENGTH + 400.0, 300.0)
+	floor_visual.visible = not _room_art
 	add_child(floor_visual)
 
 	_build_wall(-50.0)
@@ -594,6 +597,7 @@ func _build_hidden_archive() -> void:
 		rack.position = Vector2(x, GROUND_Y - h)
 		rack.size = Vector2(w, h)
 		rack.z_index = -10
+		rack.visible = not _room_art
 		add_child(rack)
 		x += w + rng.randf_range(80.0, 160.0)
 

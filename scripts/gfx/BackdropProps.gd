@@ -357,9 +357,11 @@ static func tube_lamp(p: MeshPainter, x: float, y: float, w: float, light: Color
 	if hang > 0.0:
 		p.rect(x + w * 0.18, y - hang, 1.5, hang, housing.darkened(0.3))
 		p.rect(x + w * 0.82, y - hang, 1.5, hang, housing.darkened(0.3))
-	p.rect_v(x - 4.0, y - 7.0, w + 8.0, 7.0, housing.lightened(0.12), housing.darkened(0.3))
+	p.rect_v(x - 7.0, y - 9.0, w + 14.0, 11.0, housing.darkened(0.12), housing.darkened(0.62))
+	p.rect_v(x - 7.0, y + 1.0, 7.0, 6.0, housing.darkened(0.30), housing.darkened(0.66))
+	p.rect_v(x + w, y + 1.0, 7.0, 6.0, housing.darkened(0.30), housing.darkened(0.66))
 	p.begin_light(MeshPainter.FAULTY if faulty >= 0.0 else MeshPainter.STEADY, maxf(0.0, faulty))
-	p.rect(x, y, w, 3.5, _a(light.lerp(Color.WHITE, 0.55), 0.95 * minf(1.0, power)))
+	p.rect_v(x, y, w, 6.0, _a(light.lerp(Color.WHITE, 0.40), 0.92 * minf(1.0, power)), _a(light, 0.66 * minf(1.0, power)))
 	p.glow(Vector2(x + w * 0.5, y + 3.0), w * 0.85 + 20.0, 30.0, _a(light, 0.42 * power))
 	p.shaft(Vector2(x + w * 0.5, y + 3.0), PI * 0.5, maxf(40.0, pool_y - y), w * 1.05, w * 2.7, _a(light, 0.17 * power), 1.3, 0.9)
 	p.glow(Vector2(x + w * 0.5, pool_y + 3.0), w * 1.45, 16.0, _a(light, 0.30 * power))
