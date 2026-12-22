@@ -116,9 +116,16 @@ def run_hidden(args: list[str], env: dict, timeout: float) -> tuple[int, str]:
 def _run_on_desktop(cmd: list[str], env: dict, timeout: float) -> tuple[int, str]:
     global _desktop_handle
     if _desktop_handle is None:
-        _desktop_handle = _u32.CreateDesktopW(_DESKTOP, None, None, 0, 0x10000000, None)
-        if not _desktop_handle:
-            raise ctypes.WinError(ctypes.get_last_error())
+        # 여러 실행이 같은 순간에 시작하면 드물게 접근 거부(5)가 난다. 잠깐 쉬었다 다시 연다.
+        for attempt in range(12):
+            _desktop_handle = _u32.CreateDesktopW(_DESKTOP, None, None, 0, 0x10000000, None)
+            if _desktop_handle:
+                break
+            error = ctypes.get_last_error()
+            time.sleep(0.15 + 0.1 * attempt)
+        else:
+            _desktop_handle = None
+            raise ctypes.WinError(error)
     si = _StartupInfo()
     si.cb = ctypes.sizeof(si)
     si.lpDesktop = "WinSta0\\" + _DESKTOP
