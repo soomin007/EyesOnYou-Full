@@ -284,7 +284,7 @@ msgstr "Patrol Guard"
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
 #: BestiaryData.gd:12
 msgid "요원을 보면 머리 위에 느낌표가 뜹니다. 거리를 두고 쏘다가 가까이 붙으면 들이받습니다. 쏘기 전에는 노랗게, 들이받기 전에는 붉게 깜빡입니다."
-msgstr "An exclamation mark pops up over its head when it sees you. It shoots from a distance and rams you up close. It flashes yellow before a shot, and flashes red before it rams."
+msgstr "An exclamation mark means it has seen you. It shoots from a distance and rams you up close. It flashes yellow before a shot and flashes red before it rams."
 
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
 #: BestiaryData.gd:15 RouteMap.gd:583
@@ -294,7 +294,7 @@ msgstr "Sniper"
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
 #: BestiaryData.gd:16
 msgid "붉은 조준선으로 요원을 따라 겨눕니다. 선이 하얗게 변하며 멈추면 곧 쏩니다. 그때 비키면 빗나갑니다."
-msgstr "Follows you with a red aim line. When the line stops and turns white, the shot is coming. Move then and it misses."
+msgstr "Follows you with a red aim line. When the line stops and turns white, it fires. Move then and it misses."
 
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
 #: BestiaryData.gd:19 RouteData.gd:110 RouteData.gd:163 RouteData.gd:266
@@ -314,7 +314,7 @@ msgstr "Bomber"
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
 #: BestiaryData.gd:24
 msgid "요원을 보면 달려옵니다. 곁에서 붉게 깜빡이면 곧 터집니다."
-msgstr "Runs at you as soon as it sees you. When it flashes red next to you, it's about to explode."
+msgstr "Runs at you as soon as it sees you. If it flashes red next to you, it's about to blow."
 
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
 #: BestiaryData.gd:27 RouteMap.gd:583
@@ -334,7 +334,7 @@ msgstr "Grenadier"
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
 #: BestiaryData.gd:32
 msgid "멀리서 유탄을 던집니다. 떨어질 자리가 먼저 바닥에 붉게 나타납니다. 바싹 붙으면 던지지 못하고 물러납니다."
-msgstr "Throws grenades from far away. A red mark shows on the floor where each one will land. Get in close and it backs off instead of throwing."
+msgstr "Throws grenades from far away. A red mark on the floor shows where they'll land. Get in close and it backs off instead of throwing."
 
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
 #: BestiaryData.gd:35
@@ -364,7 +364,7 @@ msgstr "Elite"
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
 #: BestiaryData.gd:45
 msgid "보랏빛 계급장을 달고, 시설 밖에서 신호를 받습니다. 더 빠르고 더 오래 버팁니다. 방패를 든 정예에게는 폭발물도 통하지 않습니다."
-msgstr "Wears a purple insignia and takes orders from outside the facility. Faster and tougher than the others. If it carries a shield, explosives don't work on it either."
+msgstr "Wears a purple insignia and takes orders from outside the facility. Faster and tougher than the others. If it carries a shield, explosives don't work either."
 
 #: BestiaryOverlay.gd:56
 msgid "느낌표|노랗게|붉게 깜빡|하얗게 변하며 멈추면|폭탄|따라 올라오지 않습니다|방패에 튕깁니다|밀친 직후|바닥에 붉게|바싹 붙으면|보랏빛 원|안테나가 올라가면|보랏빛 계급장"
@@ -1155,7 +1155,7 @@ msgstr "Press jump again in midair to go higher. Use a double jump for the high 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
 #: GameInfo.gd:434
 msgid "적의 머리 위에 느낌표가 뜨면 들킨 것입니다. 등 뒤로 돌아가면 들키지 않고 가까이 갈 수 있습니다."
-msgstr "An exclamation mark over an enemy's head means it has seen you. Come around from behind and you can get close without being noticed."
+msgstr "An exclamation mark over an enemy means it has seen you. Come from behind and you won't be noticed."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
 #: GameInfo.gd:435
@@ -1185,7 +1185,7 @@ msgstr "Dash right before an attack lands and time slows for a moment. You also 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
 #: GameInfo.gd:440
 msgid "저격수의 조준선이 하얗게 변하며 멈추면 곧 쏩니다. 그때 뛰거나 발판에서 내려서면 빗나갑니다."
-msgstr "When a sniper's aim line stops and turns white, the shot is coming. Jump or drop off the platform then and it misses."
+msgstr "When a sniper's aim line stops and turns white, it fires. Jump or drop off the platform and it misses."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
 #: GameInfo.gd:441
@@ -2858,7 +2858,7 @@ msgstr "All five bullets fly 45% farther."
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
 #: SkillTreeData.gd:45
 msgid "스킬 버튼을 꾹 눌러 폭발물을 던집니다. 3.5초마다 한 번 쓸 수 있습니다."
-msgstr "Hold the skill button to throw an explosive. You can throw one every 3.5 seconds."
+msgstr "Hold the skill button to throw. You can throw one every 3.5 seconds."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
 #: SkillTreeData.gd:46
@@ -2903,7 +2903,7 @@ msgstr "Homing Shot"
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
 #: SkillTreeData.gd:56
 msgid "공중에서 쏘면 총알 한 발이 적을 쫓습니다. 그 총알은 피해를 1 더 줍니다."
-msgstr "Shoot in midair and one bullet homes in on enemies. It deals 1 extra damage."
+msgstr "Midair shots include a homing bullet. It deals 1 extra damage."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
 #: SkillTreeData.gd:62
@@ -5379,7 +5379,7 @@ msgstr "Window size may not change when you run the game from the editor."
 
 #: settings/SettingsCreditsTab.gd:13
 msgid "누가 만들었고 어떤 음악과 글꼴을 썼는지 적어 두었습니다. 크레딧은 결말을 본 뒤에도 한 번 나옵니다."
-msgstr "See who made the game and which music and fonts it uses. The credits also play once after an ending."
+msgstr "See who made the game, plus its music and fonts. The credits also play once after an ending."
 
 #: settings/SettingsCreditsTab.gd:14
 msgid "크레딧 보기"
