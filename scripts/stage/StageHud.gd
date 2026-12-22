@@ -104,6 +104,21 @@ class HeartRow extends Control:
 			draw_polyline(bow, bright, 1.9 * k, true)
 			draw_rect(Rect2(lc + Vector2(-5.4, -2.6) * k, Vector2(10.8, 8.0) * k), bright, true)
 
+# 예전 HUD 의 눈은 VEIL 의 시야가 무너진 동안(GameState.veil_degraded) 그릴 때마다 전역 난수를 두 번 뽑았다.
+# 적의 판단이 같은 난수를 이어 쓰므로, 그 횟수가 사라지면 같은 씨앗의 봇 궤적이 달라진다(Fx._burn 과 같은 까닭).
+# 화면에 그리는 것은 없다. 궤적 기준을 새로 뜰 때 Fx._burn 과 함께 지우면 된다.
+class OldEyeDice extends Control:
+	var _t: float = 0.0
+	var _weak: bool = false
+	func _process(delta: float) -> void:
+		_t += delta
+		_weak = GameState.veil_degraded
+		if _weak:
+			queue_redraw()
+	func _draw() -> void:
+		if _weak and fmod(_t * 9.0, 1.0) >= 0.16:
+			Fx._burn(0, 2)
+
 # 경험치 막대. 얻은 만큼 부드럽게 차오른다.
 class XpBar extends Control:
 	var to: float = 0.0
@@ -134,6 +149,7 @@ func _build_hud() -> void:
 	host.add_child(canvas)
 	_build_vitals()
 	_build_place()
+	canvas.add_child(OldEyeDice.new())
 	_build_strip()
 	_refresh_hud()
 	host.rival_marks._maybe_rival_lock_beat()
