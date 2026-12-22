@@ -41,7 +41,7 @@ const CASES: Array = [
 	"row_harmless", "row_shiny", "row_elite", "row_act4", "row_act5",
 	"pressure", "encounter", "no_player", "player_gone", "no_stage", "snap", "boss_minion", "leave_tree",
 	"rule_sight_front", "rule_sight_back", "rule_sight_wall", "rule_sight_height", "rule_hear", "rule_hear_gate",
-	"rule_pain", "rule_flash", "rule_grief", "rule_lose", "rule_post", "rule_roused", "rule_offscreen",
+	"rule_pain", "rule_flash", "rule_rush_wall", "rule_grief", "rule_lose", "rule_post", "rule_roused", "rule_offscreen",
 	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_turns_act1", "rule_turns_act5",
 	"rule_shove", "rule_shove_jump", "rule_bomber",
 	"rule_drone_still", "rule_drone_pair", "rule_drone_wait", "rule_drone_gate", "rule_drone_jump", "rule_drone_follow", "rule_drone_spread",
@@ -1116,6 +1116,36 @@ func _sc_rule_flash() -> void:
 				_expect(_alive(_foe(i)) and _mood(i) == NOTICING, "%d번 종류가 맞고 살아남아 알아채야 시험이 된다" % int(kinds[i]))
 				var look: Color = (_foe(i).get("visual") as Node2D).modulate
 				_expect(look == Enemy.HIT_FLASH, "%d번 종류가 첫 발에 번쩍이지 않았다. 실제 색 %s" % [int(kinds[i]), str(look)]))
+
+# 벽에 부딪힌 뒤 등을 벽에 댄 채 돌아서 달려들어도 끝까지 달린다. 등 뒤의 벽은 앞을 막은 벽이 아니다.
+func _sc_rule_rush_wall() -> void:
+	_solid(620.0, 300.0, 40.0, 300.0)
+	_solid(1620.0, 300.0, 40.0, 300.0)
+	for i in 2:
+		var act: int = 3 if i == 0 else 2    # 돌진, 밀치기
+		var base: float = 1000.0 * float(i)
+		_spawn(PATROL if i == 0 else SHIELD, Vector2(base + 490.0, 590.0), {"roused": true, "face": 1})
+		var seen: Array = [0, 0, 0.0, -1]      # 달려든 횟수, 앞 프레임의 상태, 둘째 돌진을 시작한 자리, 둘째에 달린 거리
+		await _play(420, func(f: int) -> void:
+			var st: int = _state(i)
+			if st == act and int(seen[1]) != act:
+				seen[0] = int(seen[0]) + 1
+				seen[2] = _foe(i).global_position.x
+				_note("start%d=%.4f wall=%s" % [i, float(seen[2]), str(_foe(i).is_on_wall())])
+			elif st != act and int(seen[1]) == act and int(seen[0]) == 2:
+				seen[3] = int(absf(_foe(i).global_position.x - float(seen[2])))
+			seen[1] = st
+			# 처음에는 벽 쪽에 서서 달려들게 하고, 달려드는 동안 위로 비켰다가 반대편에 내려선다.
+			if int(seen[0]) == 0:
+				_place(base + 595.0)
+			elif int(seen[0]) == 1 and st == act:
+				_place(base + 595.0, 300.0)
+			else:
+				_place(base + 455.0)
+				if i == 1 and int(seen[0]) == 1:
+					_brain(1).set("shove_cd", 0.0))
+		_expect(int(seen[0]) >= 2, "%d번째 적이 두 번 달려들지 않아 시험이 되지 않는다" % i)
+		_expect(int(seen[3]) >= 60, "%d번째 적이 등 뒤의 벽에 걸려 달리다 말았다. 실제 %dpx" % [i, int(seen[3])])
 
 func _sc_rule_grief() -> void:
 	for x in [300.0, 580.0, 640.0]:

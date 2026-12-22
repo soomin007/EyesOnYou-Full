@@ -224,7 +224,9 @@ func _tick_charging(delta: float) -> void:
 	state_timer -= delta
 	# 가장자리 도달 시 즉시 RECOVERING · 빠른 속도라 lookahead 80px
 	var charge_edge_fall: bool = e.is_on_floor() and not e.has_ground_ahead(e.dir, Enemy.EDGE_LOOKAHEAD_X_FAST)
-	if e.is_on_wall() or charge_edge_fall or state_timer <= 0.0:
+	# 앞을 막은 벽만 본다. 등 뒤의 벽까지 치면, 벽에 부딪히고 돌아선 순찰병이 한 걸음도 못 떼고 제자리에서 번쩍이기만 되풀이한다.
+	var walled: bool = e.is_on_wall() and e.get_wall_normal().x * float(e.dir) < 0.0
+	if walled or charge_edge_fall or state_timer <= 0.0:
 		state = State.RECOVERING
 		state_timer = ELITE_RECOVERY if e.elite else RECOVERY
 		e.velocity.x = 0.0
