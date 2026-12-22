@@ -101,7 +101,8 @@ warm 에서 줄인 말과 농담을 풀어 줍니다. 라이벌은 어느 언어
 
 | 한국어 | English | 한국어 | English |
 |---|---|---|---|
-| 요원 | Agent | 핵심부, 심장부 | core sector, the core |
+| 요원 | Agent | 핵심부 | The Core (VEIL 은 core sector 라고도 부름) |
+| 라이벌 | it, that signal | 심장부 | the heart of the facility |
 | 구역 | sector | 경비 | guard |
 | 표시 | marker | 방해 장치 | jammer |
 | 대피 칸, 파란 띠 | alcove, blue stripe | 방패병, 자폭병 | shield guard, bomber |

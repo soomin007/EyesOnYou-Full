@@ -33,7 +33,7 @@
 | destroy | 설명 | 여기서 태운다. 아무도 가질 수 없게 된다. | Burn it here. Then no one can have it. |
 | conceal | 이름 | 은닉 | Conceal |
 | conceal | 설명 | 빼돌려서 요원이 직접 보관한다. 보고하지 않는다. | Slip it out and keep it yourself. Don't report it. |
-| leave | 이름 | 잔류 | Leave |
+| leave | 이름 | 잔류 | Leave It |
 | leave | 설명 | 있던 자리에 둔다. 요원은 빈손으로 나간다. | Leave it where it is. Walk out empty-handed. |
 
 ## 2. 결말 화면의 고정 문구
@@ -79,7 +79,7 @@
 | extract | 반출 | Extract |
 | destroy | 파기 | Destroy |
 | conceal | 은닉 | Conceal |
-| leave | 잔류 | Leave |
+| leave | 잔류 | Leave It |
 
 ## 4. 결말의 이름과 장면
 

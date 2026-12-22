@@ -182,7 +182,7 @@ VEIL-1 은 임무만 보고 요원을 희생했고, VEIL-2 는 요원만 보고 
   > 요원도 이해할 거예요.
   > SENDER UNKNOWN
 - EN:
-  > Please take this data outside.
+  > Please get this data out of here.
   > You've already been paid.
   > Once you know who VEIL is,
   > you'll understand.
@@ -241,7 +241,7 @@ VEIL-1 은 임무만 보고 요원을 희생했고, VEIL-2 는 요원만 보고 
 - EN:
   > You don't trust the one you have now.
   > That's how it started for me too.
-  > But it'll see you through to the end anyway.
+  > Even so, that one will see you through to the end.
 
 ### 두 단말기를 다 본 뒤: 지금의 VEIL
 
@@ -393,10 +393,10 @@ VEIL-1 은 임무만 보고 요원을 희생했고, VEIL-2 는 요원만 보고 
 
 | 자리 | KO | EN |
 |---|---|---|
-| 제목 | 기록 재진입 | Re-enter a Record |
+| 제목 | 기록 재진입 | Return to a Record |
 | 설명 | 덮어쓴 기록에서 막 하나를 골라 그 지점부터 다시 시작합니다. | Pick an act from the overwritten records and start again from there. |
 | 모은 결말 | 기록된 결말  %d / 9 | Endings recorded  %d / 9 |
-| 진행 중인 작전이 있을 때의 경고 | 진행 중인 작전이 있습니다. 재진입하면 그 기록 위에 덮어씁니다. | An operation is in progress. Re-entering will overwrite it. |
+| 진행 중인 작전이 있을 때의 경고 | 진행 중인 작전이 있습니다. 재진입하면 그 기록 위에 덮어씁니다. | An operation is in progress. Returning to a record will overwrite it. |
 | 뒤로 가는 버튼 | 돌아가기 | Back |
 | 카드, 시작하는 자리 | 스테이지 %d부터 | From stage %d |
 | 카드, 기록이 없을 때 | 기록 없음 | No record |

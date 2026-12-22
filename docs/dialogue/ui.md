@@ -478,8 +478,8 @@
 
 | 무엇을 권할 때 | 신뢰 | KO | EN |
 |---|---|---|---|
-| 폭발물 | 낮음과 중간 | 방패병이 정면을 막습니다. 폭발물이면 방패째 뚫립니다. | Shield guards block everything from the front. Explosives go right through the shield. |
-| 폭발물 | 높음 | 방패병이 정면을 막아요. 폭발물이면 방패째 뚫리죠. | Shield guards block the front. Explosives go straight through, though. |
+| 폭발물 | 낮음과 중간 | 방패병이 정면을 막습니다. 폭발물이면 방패째 뚫립니다. | Shield guards block shots from the front. Explosives go right through the shield. |
+| 폭발물 | 높음 | 방패병이 정면을 막아요. 폭발물이면 방패째 뚫리죠. | Shield guards stop your shots from the front. Explosives go straight through, though. |
 | 방어막 | 낮음과 중간 | 저격수가 노립니다. 방어막이 있으면 한 발은 막고 지나갑니다. | There are snipers. With a barrier you can take one shot and keep walking. |
 | 방어막 | 높음 | 저격수가 노리네요. 방어막이 있으면 한 발은 막고 지나가요. | There are snipers in this one. A barrier will eat one shot and get you past. |
 | 활강 | 낮음과 중간 | 드론이 위에서 폭탄을 떨어뜨립니다. 활강이 있으면 공중에서 비켜 갈 수 있습니다. | Drones drop bombs from above. With a glide you can slip aside in midair. |
@@ -683,7 +683,7 @@
 |---|---|---|
 | ACT 1 | 침투 | Break-In |
 | ACT 2 | 잠입 | Inside |
-| ACT 3 | 핵심부 | Core Sector |
+| ACT 3 | 핵심부 | The Core |
 | ACT 4 | 추적 | Pursuit |
 | ACT 5 | 대면 | Face to Face |
 

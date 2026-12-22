@@ -25,7 +25,7 @@
   > 작전명: PALIMPSEST
 - EN:
   > Mission: Infiltrate secure facility SILO-7
-  > Objective: Recover the data drive from the core and get out
+  > Objective: Recover the data drive from the heart of the facility and get out
   > No floor plan. No prior intel.
   > Field support AI: VEIL
   > Codename: PALIMPSEST
@@ -48,7 +48,7 @@
   > 경비를 다 잡을 필요는 없습니다. 출구에 닿으면 그 구역은 끝입니다.
   > 외곽부터 들어갑니다.
 - EN:
-  > We go into the core, take the drive, and get out alive.
+  > We go into the heart of the facility, take the drive, and get out alive.
   > You don't have to fight every guard. Reach the exit and that sector's done.
   > We'll start with the outskirts.
 
@@ -62,7 +62,7 @@
   > 작전명: PALIMPSEST
 - EN:
   > Mission: Infiltrate secure facility SILO-7
-  > Objective: Recover the data drive from the core and get out
+  > Objective: Recover the data drive from the heart of the facility and get out
   > Previous operation record: overwritten (residual traces detected)
   > Field support AI: VEIL
   > Codename: PALIMPSEST
@@ -85,7 +85,7 @@
   > 이 설명, 처음 드리는 게 맞습니다. 방금 기록을 두 번 확인했습니다.
   > 외곽부터 들어갑니다.
 - EN:
-  > We go into the core, take the drive, and get out alive.
+  > We go into the heart of the facility, take the drive, and get out alive.
   > This is the first time I've briefed you on this. I just checked the log twice.
   > We'll start with the outskirts.
 
@@ -197,7 +197,7 @@
 | 신뢰 | KO | EN |
 |---|---|---|
 | 낮음 ① | 다음 구역부터 핵심부입니다. 체력을 채울 수 있으면 여기서 채워 두십시오. | Core sector starts next. If you can top up your health, do it here. |
-| 낮음 ② | 핵심부 쪽 전력 사용량이 계속 오르고 있습니다. 안에서 큰 장비를 켠 것 같습니다. | Power draw from the core keeps climbing. Looks like they've switched on something big in there. |
+| 낮음 ② | 핵심부 쪽 전력 사용량이 계속 오르고 있습니다. 안에서 큰 장비를 켠 것 같습니다. | Power draw from the core sector keeps climbing. Looks like they've switched on something big in there. |
 | 중간 ① | 다음 구역부터 핵심부입니다. 저라면 여기서 체력을 채우고 가겠습니다. | Core sector starts next. If it were me, I'd top up my health before moving on. |
 | 중간 ② | 핵심부 쪽 전력 사용량이 계속 오르고 있습니다. 뭘 돌리는지는 모르겠지만, 작은 건 아니겠죠. | Power draw in the core sector keeps climbing. I don't know what they're running, but I doubt it's small. |
 | 높음 ① | 핵심부에서 전기를 엄청나게 쓰고 있어요. 이 정도면 냉방은 아니겠죠. | The core sector's pulling a ton of power. I'm guessing that's not the air conditioning. |
@@ -287,9 +287,9 @@
 | 신뢰 | KO | EN |
 |---|---|---|
 | 낮음 ① | 따라오던 신호가 사라졌습니다. 따돌린 것인지, 앞질러 간 것인지는 모르겠습니다. | The signal behind us is gone. Either we lost it, or it got ahead of us. |
-| 낮음 ② | 이 구역만 지나면 심장부입니다. 드라이브는 거기 있습니다. | One more sector and we're at the core. That's where the drive is. |
+| 낮음 ② | 이 구역만 지나면 심장부입니다. 드라이브는 거기 있습니다. | One more sector and we're at the heart of the facility. That's where the drive is. |
 | 중간 ① | 따라오던 신호가 사라졌습니다. 따돌린 거면 좋겠는데, 앞질러 갔을 수도 있습니다. | The signal behind us is gone. I'd like to think we lost it. It could also be ahead of us. |
-| 중간 ② | 이 구역만 지나면 심장부입니다. 여기까지 올 확률은 반반으로 보고 있었습니다. 이제 말씀드려도 되겠죠. | One more sector and we're at the core. I had us at fifty-fifty to make it this far. I figure I can say so now. |
+| 중간 ② | 이 구역만 지나면 심장부입니다. 여기까지 올 확률은 반반으로 보고 있었습니다. 이제 말씀드려도 되겠죠. | One more sector and we're at the heart of the facility. I had us at fifty-fifty to make it this far. I figure I can say so now. |
 | 높음 | 따라오던 신호가 사라졌어요. 포기했거나 앞질러 갔거나, 둘 중 하나겠죠. 저는 앞질러 간 쪽에 걸게요. | The signal behind us is gone. Either it gave up or it's ahead of us. I'm betting it's ahead. |
 
 ### 막5 대면
@@ -300,9 +300,9 @@
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 | 심장부입니다. 드라이브 신호 바로 옆에 하나가 더 잡힙니다. 지금까지 우리를 따라오던 신호입니다. | We're at the core. I've got the drive's signal, and another one right beside it. It's the one that's been following us. |
-| 중간 | 심장부입니다. 드라이브 옆에 신호가 하나 더 있네요. 우리를 따라오던 게 먼저 와 있습니다. | We're at the core. There's another signal next to the drive. The one that was following us got here first. |
-| 높음 | 심장부예요. 드라이브 옆에 신호가 하나 더 있는데, 우리를 따라오던 게 먼저 와 있네요. | This is the core. There's a second signal next to the drive. The one that was following us got here first. |
+| 낮음 | 심장부입니다. 드라이브 신호 바로 옆에 하나가 더 잡힙니다. 지금까지 우리를 따라오던 신호입니다. | This is the heart of the facility. I've got the drive's signal, and another one right beside it. It's the one that's been following us. |
+| 중간 | 심장부입니다. 드라이브 옆에 신호가 하나 더 있네요. 우리를 따라오던 게 먼저 와 있습니다. | This is the heart of the facility. There's another signal next to the drive. The one that was following us got here first. |
+| 높음 | 심장부예요. 드라이브 옆에 신호가 하나 더 있는데, 우리를 따라오던 게 먼저 와 있네요. | This is the heart of the place. There's a second signal next to the drive. The one that was following us got here first. |
 
 #### 13번 방 앞
 
@@ -389,7 +389,7 @@
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
-| 이름 |  | 외벽 옥상 | Rooftops |
+| 이름 |  | 외벽 옥상 | Perimeter Rooftops |
 | 설명 |  | 통신 안테나와 환풍기가 모인 외벽 옥상. 난간 없는 정비 발판을 타고 올라간다. | Antennas and vents crowd the top of the outer wall. The only way up is a set of service platforms with no railings. |
 | 카드 속 한마디 |  | 바람이 세고 숨을 데가 적습니다. 저격수도 자리를 잡고 있습니다. | The wind's strong and there isn't much cover. Snipers have already picked their spots. |
 | 들어간 직후 |  | 출구는 옥상입니다. 위로만 가면 되니 길 걱정은 없습니다. | The exit's on the roof. Just keep going up. You can't go wrong. |
@@ -436,7 +436,7 @@
 | 들어간 직후 | 높음 | 서버를 식히는 데예요. 저도 이런 데서 돌아가고 있을 텐데, 생각보다 시끄럽네요. | This is where they cool the servers. I must be running in a place like this. It's louder than I expected. |
 | 들어간 직후 | 다회차 | 서버를 식히는 곳입니다. 저를 돌리는 장비도 이런 데 있을 겁니다. 이 말을 전에도 한 것 같은데, 기록에는 없습니다. | This is where they cool the servers. I must be running somewhere like this. Have I said that before? The log says no. |
 | 걸어가다가, 1번째 구역 |  | 바닥 구멍에서 증기가 올라옵니다. 간격이 일정하니, 멎었을 때 지나가십시오. | Steam comes up through the floor vents. It's on a steady cycle, so cross when it stops. |
-| 걸어가다가, 3번째 구역 |  | 배기구 문이 닫혀 있습니다. 위쪽 배관의 밸브 레버를 당기면 열립니다. | The exhaust door's shut. Pull the valve lever up on the pipes and it'll open. |
+| 걸어가다가, 3번째 구역 |  | 배기구 문이 닫혀 있습니다. 위쪽 배관의 밸브 레버를 당기면 열립니다. | The exhaust door's shut. There's a valve lever on the pipes above. Pull it and the door will open. |
 
 #### 감시탑 (`route_watchtower`)
 
@@ -496,7 +496,7 @@
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
-| 이름 |  | 봉쇄 게이트 | Lockdown Gates |
+| 이름 |  | 봉쇄 게이트 | Lockdown Gate |
 | 설명 |  | 봉쇄 셔터 다섯 개가 이어지는 통로. 챙긴 드라이브가 계속 신호를 낸다. | A passage with five lockdown shutters in a row. The drive you're carrying won't stop broadcasting. |
 | 카드 속 한마디 |  | 드라이브 신호를 따라 경비가 전부 이쪽으로 옵니다. 돌아갈 길이 없으니 뚫고 나가야 합니다. | Every guard in the place is following the drive's signal to us. There's no way around, so we go through. |
 | 카드 속 한마디 | 높음 | 드라이브 신호를 따라 경비가 전부 이쪽으로 오고 있네요. 돌아갈 길이 없으니 뚫고 나가야 해요. | They're all following the drive's signal here. No way around. We go through. |
@@ -532,8 +532,8 @@
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
-| 이름 |  | 정비 갱도 | Service Tunnel |
-| 설명 |  | 기록에 없는 정비 갱도. 드라이브를 빼돌린 것을 의뢰인은 아직 모른다. | A service tunnel that isn't on any record. The client doesn't know yet that the drive isn't coming. |
+| 이름 |  | 정비 갱도 | Maintenance Shaft |
+| 설명 |  | 기록에 없는 정비 갱도. 드라이브를 빼돌린 것을 의뢰인은 아직 모른다. | A maintenance shaft that isn't on any record. The client doesn't know yet that the drive isn't coming. |
 | 카드 속 한마디 |  | 조용히 나가야 합니다. 드라이브가 없어진 것을 들키면 숨기는 의미가 없습니다. | We go out quiet. If they notice the drive's gone, there's no point hiding it. |
 | 카드 속 한마디 | 높음 | 조용히 나가야 해요. 들키면 숨긴 보람이 없잖아요. | Quiet on the way out. Get caught now and we hid it for nothing. |
 | 들어간 직후 |  | 아직 아무도 모릅니다. 소리 내지 말고 가십시오. | Nobody knows yet. Keep it quiet. |
@@ -565,7 +565,7 @@
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
-| 이름 |  | 핵심부 | Core Sector |
+| 이름 |  | 핵심부 | The Core |
 | 설명 |  | 드라이브가 있다고 알려진 시설 중심부. 높은 천장에 큰 경비 장비 한 대가 매달려 있다. | The center of the facility, where the drive is supposed to be. One huge security machine hangs from its high ceiling. |
 | 카드 속 한마디 |  | 큰 신호는 장비 한 대에서 나옵니다. 피해 갈 길은 없습니다. | The big signal is coming from a single machine. There's no way around it. |
 | 카드 속 한마디 | 높음 | 엄청 큰 신호, 장비 한 대에서 나와요. 피해 갈 길은 없고요. | That huge signal? It's one machine. And there's no way around it. |
@@ -619,10 +619,10 @@
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
-| 이름 |  | 지하 주차장 | Underground Parking |
+| 이름 |  | 지하 주차장 | Underground Garage |
 | 설명 |  | 외곽과 시설을 잇는 지하 주차장. 차단 셔터가 일정한 간격으로 오르내린다. | An underground garage between the outskirts and the facility. Its shutters go up and down on a timer. |
 | 카드 속 한마디 |  | 길은 평탄합니다. 대신 통로를 막는 셔터를 시간 맞춰 지나야 합니다. | It's flat ground. The catch is the shutters. You'll have to time them. |
-| 들어간 직후 |  | 지하 주차장입니다. 끝까지 가면 시설 쪽으로 나가는 문이 있습니다. | Underground parking. There's a door at the far end that takes us toward the facility. |
+| 들어간 직후 |  | 지하 주차장입니다. 끝까지 가면 시설 쪽으로 나가는 문이 있습니다. | Underground garage. There's a door at the far end that takes us toward the facility. |
 | 걸어가다가 |  | 셔터가 혼자 열렸다 닫혔다 합니다. 옆에 있는 등이 노란색으로 바뀌면 곧 닫힙니다. | The shutters open and close on their own. When the light beside one turns yellow, it's about to close. |
 
 #### 변전소 (`route_substation`)
@@ -746,7 +746,7 @@
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
-| 이름 |  | 응축기 구역 | Condenser Area |
+| 이름 |  | 응축기 구역 | Condenser Bay |
 | 설명 |  | 증기를 물로 되돌리는 응축 설비. 배관 이음새에서 끓는 물이 떨어진다. | Where the steam gets turned back into water. Boiling drops fall from the pipe joints. |
 | 카드 속 한마디 |  | 머리 위를 조심하셔야 합니다. 배관에서 끓는 물이 떨어지고, 드론도 떠 있습니다. | Watch what's over your head. The pipes drip boiling water, and there are drones up there too. |
 | 카드 속 한마디 | 높음 | 조심할 건 거의 다 머리 위에 있어요. 끓는 물 아니면 드론이죠. | Nearly everything bad in here is over your head. Boiling water or drones, take your pick. |
@@ -761,7 +761,7 @@
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
-| 이름 |  | 외곽 순찰로 | Perimeter Road |
+| 이름 |  | 외곽 순찰로 | Perimeter Patrol |
 | 설명 |  | 외벽을 따라 난 순찰 도로. 망루마다 경계등이 바닥을 비춘다. | The patrol road along the outer wall. Every guard post sweeps the ground with a light. |
 | 카드 속 한마디 |  | 지금 있는 경비는 상대할 만합니다. 대신 불빛에 걸리면 경비가 더 옵니다. | You can handle the guards already out there. But if a light catches you, more will come. |
 | 들어간 직후 |  | 외벽을 따라 끝까지 가면 출구입니다. 망루에 저격수가 있으니 위도 보십시오. | Follow the wall to the end and you're out. There's a sniper in one of the posts, so look up too. |
@@ -803,7 +803,7 @@
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
-| 이름 |  | 차량 엄폐 통로 | Vehicle Row |
+| 이름 |  | 차량 엄폐 통로 | Motor Pool |
 | 설명 |  | 버려진 정비 차량이 줄지어 선 통로. 육교 위 저격수가 길 전체를 내려다본다. | A lane lined with abandoned service vehicles. Snipers on the overpass can see all of it. |
 | 카드 속 한마디 |  | 차 뒤에 붙어 있으면 저격수가 못 봅니다. 대신 차가 맞을 때마다 부서집니다. | Stay tight behind a vehicle and the snipers can't see you. But every shot it takes breaks it down. |
 | 카드 속 한마디 | 높음 | 차 뒤에 붙어 있으면 저격수가 못 봐요. 대신 차도 맞을 때마다 부서지니까, 한 대에 오래 있지는 마세요. | Stick behind the vehicles and the snipers can't see you. They come apart with every hit, though, so don't stay behind one for long. |
@@ -818,7 +818,7 @@
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 붕괴 갱도 | Collapsing Tunnel |
-| 설명 |  | 무너지기 시작한 정비 갱도. 버팀목이 벌써 휘어 있고, 벽에는 대피 표지가 붙어 있다. | A service tunnel that has started to cave in. The supports are already bent, and there are evacuation signs on the walls. |
+| 설명 |  | 무너지기 시작한 정비 갱도. 버팀목이 벌써 휘어 있고, 벽에는 대피 표지가 붙어 있다. | A maintenance tunnel that has started to cave in. The supports are already bent, and there are evacuation signs on the walls. |
 | 카드 속 한마디 |  | 뒤에서부터 무너집니다. 경비를 상대할 시간은 없을 겁니다. | It's caving in from behind. I don't think you'll have time for the guards. |
 | 카드 속 한마디 | 높음 | 뒤에서부터 무너져요. 경비는 웬만하면 그냥 지나치세요. | It's caving in from behind. Just run past the guards if you can. |
 | 들어간 직후 |  | 벌써 무너지기 시작했습니다. 뒤를 보지 말고 앞으로 뛰십시오. | It's already coming down. Don't look back. Run. |
@@ -856,7 +856,7 @@
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
-| 이름 |  | 저지선 | Holdout Line |
+| 이름 |  | 저지선 | Last Line |
 | 설명 |  | 침입이 들켜 봉쇄된 통제 구역. 방 한가운데에 차량으로 쌓은 바리케이드가 있다. | A restricted sector, locked down after the break-in was discovered. There's a barricade of vehicles in the middle of the room. |
 | 카드 속 한마디 |  | 양쪽에서 경비가 옵니다. 바리케이드 뒤에 숨었다가 쏘고, 다시 숨으십시오. | Guards are coming from both sides. Hide behind the barricade, shoot, then hide again. |
 | 카드 속 한마디 | 높음 | 양쪽에서 경비가 와요. 바리케이드 뒤에 숨었다가 쏘고, 다시 숨으세요. | You'll have guards on both sides. Duck behind the barricade, shoot, duck again. |
@@ -870,7 +870,7 @@
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 핵심 회수 | Core Recovery |
-| 설명 |  | 시설의 심장부. 드라이브는 여기에 있다. | The core of the facility. The drive is here. |
+| 설명 |  | 시설의 심장부. 드라이브는 여기에 있다. | The heart of the facility. The drive is here. |
 | 카드 속 한마디 |  | 안에 신호가 둘 있습니다. 하나는 드라이브고, 하나는 우리를 따라오던 그 신호입니다. | There are two signals inside. One is the drive. The other is the one that's been following us. |
 | 들어간 직후 |  | 드라이브가 이 앞에 있습니다. 그리고 누가 먼저 와 있습니다. | The drive's right ahead. And somebody got here first. |
 
@@ -882,7 +882,7 @@
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
-| 이름 |  | 최종 탈출 | The Way Out |
+| 이름 |  | 최종 탈출 | Final Escape |
 | 설명 |  | 임무를 마치고 시설 밖으로 나가는 비상 통로. | The emergency passage out of the facility, now that the job is done. |
 | 카드 속 한마디 |  | 나가는 길입니다. 경비는 거의 없습니다. | This is the way out. Hardly any guards. |
 | 카드 속 한마디 | 높음 | 나가는 길이에요. 경비는 거의 없네요. | This is our way out. Hardly anyone on guard. |

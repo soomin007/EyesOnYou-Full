@@ -85,8 +85,8 @@ VEIL 은 막4 까지 이 상대가 누구인지 모르고, 막5 부터 '저쪽'�
 
 | 싸우는 중, VEIL | 신뢰 | KO | EN |
 |---|---|---|---|
-| 발판에 전기가 모일 때, 처음 | 낮음과 중간 | 안테나가 전기를 모읍니다. 터지기 전에 그 발판에서 내려오십시오. | The antenna's building a charge. Get off that platform before it goes. |
-| 발판에 전기가 모일 때, 처음 | 높음 | 안테나가 전기를 모으고 있어요. 터지기 전에 그 발판에서 내려오세요. | The antenna's charging up. Get off that platform before it goes. |
+| 발판에 전기가 모일 때, 처음 | 낮음과 중간 | 안테나가 전기를 모읍니다. 터지기 전에 그 발판에서 내려오십시오. | The antenna's building a charge. Get off that platform before it goes off. |
+| 발판에 전기가 모일 때, 처음 | 높음 | 안테나가 전기를 모으고 있어요. 터지기 전에 그 발판에서 내려오세요. | The antenna's charging up. Get off that platform before it goes off. |
 | 발판에 전기가 모일 때, 다시 | 모두 | 그 발판에서 내려오십시오. | Get down off that platform. |
 | 안테나 하나를 부순 뒤 | 낮음과 중간 | 반대쪽 안테나가 켜졌습니다. 저것도 부수십시오. | The antenna on the other side just came on. Take that one out too. |
 | 안테나 하나를 부순 뒤 | 높음 | 반대쪽 안테나가 켜졌어요. 저것도 부숩시다. | The other antenna's on now. Let's break that one too. |

@@ -205,7 +205,7 @@
 
 | 자리 | KO | EN |
 |---|---|---|
-| 구역 이름 | 검증 구역 | Checkpoint zone |
+| 구역 이름 | 검증 구역 | Verification Zone |
 | 남은 수 | 남은 경비 %d | Guards left %d |
 | 다 정리했을 때 | 정리 완료 | Clear |
 
@@ -342,7 +342,7 @@
 
 | 자리 | KO | EN |
 |---|---|---|
-| 표지, 분류 | 분류 미상 | Unclassified |
+| 표지, 분류 | 분류 미상 | Classification Unknown |
 | 표지, 통제 | 출입 통제 | No Entry |
 | 발판 앞의 안내 | 이 안은 통신이 끊깁니다. 발판을 밟으면 시간을 잽니다. ⏎ 맞으면 남은 시간이 깎입니다. | We lose comms in there. Step on the plate and the clock starts. ⏎ Every hit takes time off it. |
 | 시작할 때 뜨는 글 | %d초 안에 출구 도달 / 맞으면 -%d초 | Reach the exit in %d s / each hit -%d s |
@@ -439,7 +439,7 @@ SENTINEL 이 몸에서 뿜는 것은 '김'이라고 부르고, 바닥 설비에�
 | 상황 | KO | EN |
 |---|---|---|
 | 돌진 예고 | 높이를 바꾸십시오. | Move up or down. |
-| 김 뿜기 예고 | 밑과 양옆에서 비키십시오. | Get out from under it, and off to the side. |
+| 김 뿜기 예고 | 밑과 양옆에서 비키십시오. | Don't stay under it or beside it. |
 
 ### 자폭
 
