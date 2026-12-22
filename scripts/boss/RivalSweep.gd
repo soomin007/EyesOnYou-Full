@@ -62,6 +62,7 @@ var _hit_done: bool = false        # 패스당 피격 1(전연·잔류·두 번�
 
 func _ready() -> void:
 	z_index = 3
+	material = Fx.material()
 	add_to_group("rival_sweep")
 
 func _physics_process(delta: float) -> void:
@@ -205,36 +206,72 @@ func get_trail_rect() -> Rect2:
 	var bt: float = _band_top()
 	return Rect2(Vector2(minf(far, wall_x), bt), Vector2(TRAIL_LEN, _band_bot() - bt))
 
+const VIOLET: Color = Color(0.72, 0.42, 1.0)
+
 func _draw() -> void:
 	var bt: float = _band_top()
 	var bb: float = _band_bot()
 	if phase == "warn":
-		# 진입 방향 가장자리 광 + 이번에 훑을 층의 위·아래 경계선(어느 높이가 위험한지 먼저 읽힌다).
-		var wx: float = 40.0 if from_left else W - 120.0
-		var wa: float = 0.25 + 0.12 * sin(t * 9.0)
-		draw_rect(Rect2(Vector2(wx - 40.0, bt), Vector2(80.0, bb - bt)), Color(0.72, 0.42, 1.0, wa), true)
-		draw_rect(Rect2(Vector2(0.0, bt), Vector2(W, 3.0)), Color(0.72, 0.42, 1.0, 0.35), true)
-		draw_rect(Rect2(Vector2(0.0, bb - 3.0), Vector2(W, 3.0)), Color(0.72, 0.42, 1.0, 0.35), true)
+		# 이번에 훑을 층의 위아래 경계선과, 벽이 들어올 쪽 가장자리의 빛. 어느 높이가 위험한지 먼저 읽힌다.
+		var k: float = clampf(t / SWEEP_WARN, 0.0, 1.0)
+		var into: float = 1.0 if from_left else -1.0
+		var ex: float = 0.0 if from_left else W
+		var wide: float = 130.0 + 120.0 * k
+		var near := Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.30 + 0.28 * k)
+		var gone := Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.0)
+		draw_polygon(PackedVector2Array([Vector2(ex, bt), Vector2(ex + into * wide, bt), Vector2(ex + into * wide, bb), Vector2(ex, bb)]),
+			PackedColorArray([near, gone, gone, near]))
+		# 훑는 방향을 가리키는 꺾쇠가 안쪽으로 흐른다.
+		for i in 4:
+			var f: float = fposmod(t * 0.9 + float(i) * 0.25, 1.0)
+			var cx: float = ex + into * (30.0 + 190.0 * f)
+			var cy: float = lerpf(bt, bb, 0.5)
+			draw_polyline(PackedVector2Array([Vector2(cx - into * 7.0, cy - 14.0), Vector2(cx + into * 7.0, cy), Vector2(cx - into * 7.0, cy + 14.0)]),
+				Color(0.90, 0.74, 1.0, 0.85 * sin(PI * f) * (0.4 + 0.6 * k)), 3.0, true)
+		_draw_bounds(bt, bb, 0.40 + 0.35 * k)
 		return
 	if phase != "sweep":
 		return
 	var dirn: float = 1.0 if from_left else -1.0
 	var tail: float = wall_x - dirn * TRAIL_LEN
 	var lead: float = wall_x + dirn * EDGE_HW
-	# 층 경계선은 패스 중에도 옅게 남긴다(위험한 높이가 계속 보이게).
-	draw_rect(Rect2(Vector2(0.0, bt), Vector2(W, 2.0)), Color(0.72, 0.42, 1.0, 0.20), true)
-	draw_rect(Rect2(Vector2(0.0, bb - 2.0), Vector2(W, 2.0)), Color(0.72, 0.42, 1.0, 0.20), true)
-	# 잔류 · 전연에서 멀어질수록 옅어지지만 끝선까지가 전부 판정이다(그림 = 판정).
-	draw_polygon(
-		PackedVector2Array([Vector2(tail, bt), Vector2(lead, bt), Vector2(lead, bb), Vector2(tail, bb)]),
-		PackedColorArray([
-			Color(0.70, 0.42, 1.0, 0.10), Color(0.78, 0.50, 1.0, 0.34),
-			Color(0.78, 0.50, 1.0, 0.34), Color(0.70, 0.42, 1.0, 0.10)]))
-	draw_rect(Rect2(Vector2(tail - 1.0, bt), Vector2(2.0, bb - bt)), Color(0.72, 0.46, 1.0, 0.24), true)
-	# 전연 · 밝은 심 한 줄(연속 이동이라 점멸 아님 · 광과민 기준).
-	draw_rect(Rect2(Vector2(wall_x - EDGE_HW, bt), Vector2(EDGE_HW * 2.0, bb - bt)), Color(0.84, 0.56, 1.0, 0.26), true)
-	draw_rect(Rect2(Vector2(wall_x - 2.0, bt), Vector2(4.0, bb - bt)), Color(0.98, 0.88, 1.0, 0.85), true)
-	# 두 번째 벽 · 꼬리 없이 얇게. 첫 벽을 피한 자리를 0.45s 뒤에 한 번 더 지난다.
+	# 층 경계선은 벽이 지나는 동안에도 남긴다(위험한 높이가 계속 보이게).
+	_draw_bounds(bt, bb, 0.35)
+	# 잔류: 전연에서 멀어질수록 옅어지지만 끝선까지가 전부 판정이다(그림 = 판정).
+	draw_polygon(PackedVector2Array([Vector2(tail, bt), Vector2(lead, bt), Vector2(lead, bb), Vector2(tail, bb)]),
+		PackedColorArray([Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.12), Color(0.78, 0.50, 1.0, 0.42), Color(0.78, 0.50, 1.0, 0.42), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.12)]))
+	draw_line(Vector2(tail, bt), Vector2(tail, bb), Color(0.80, 0.55, 1.0, 0.45), 1.5)
+	# 전연 뒤로 끌리는 가로 줄기. 벽이 어느 쪽으로 가는지와 빠르기를 말해 준다.
+	var tall: float = bb - bt
+	var rows: int = clampi(int(tall / 34.0), 5, 22)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(dirn, 1.0))
+	for i in rows:
+		var ry: float = bt + tall * fposmod(float(i) * 0.6180 + 0.13, 1.0)
+		var reach: float = 60.0 + 95.0 * fposmod(float(i) * 0.7548 + t * 0.7, 1.0)
+		Fx.shape(self, FxRecipes.K_STREAK, Vector2(wall_x * dirn - reach + EDGE_HW * 0.5, ry), Vector2(reach, 2.5 + 1.5 * float(i % 3)), Color(0.86, 0.64, 1.0, 0.62))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_edge(wall_x, bt, bb, 1.0)
+	# 두 번째 벽: 꼬리 없이 얇게. 첫 벽을 피한 자리를 0.45초 뒤에 한 번 더 지난다.
 	if not is_nan(_second_x):
-		draw_rect(Rect2(Vector2(_second_x - EDGE_HW, bt), Vector2(EDGE_HW * 2.0, bb - bt)), Color(0.76, 0.48, 1.0, 0.20), true)
-		draw_rect(Rect2(Vector2(_second_x - 1.5, bt), Vector2(3.0, bb - bt)), Color(0.94, 0.80, 1.0, 0.70), true)
+		_draw_edge(_second_x, bt, bb, 0.80)
+
+# 벽의 앞날. 옅은 장막의 폭(EDGE_HW)이 판정이고 가운데에 하얀 심지가 선다.
+func _draw_edge(x: float, bt: float, bb: float, a: float) -> void:
+	for side in [-1.0, 1.0]:
+		var ex: float = x + float(side) * EDGE_HW
+		draw_polygon(PackedVector2Array([Vector2(x, bt), Vector2(ex, bt), Vector2(ex, bb), Vector2(x, bb)]),
+			PackedColorArray([Color(0.84, 0.56, 1.0, 0.50 * a), Color(0.84, 0.56, 1.0, 0.12 * a), Color(0.84, 0.56, 1.0, 0.12 * a), Color(0.84, 0.56, 1.0, 0.50 * a)]))
+		draw_line(Vector2(ex, bt), Vector2(ex, bb), Color(0.86, 0.62, 1.0, 0.50 * a), 1.0)
+	Fx.beam(self, Vector2(x, bt), Vector2(x, bb), Color(0.90, 0.70, 1.0, a))
+	draw_line(Vector2(x, bt), Vector2(x, bb), Color(1.0, 0.94, 1.0, 0.85 * a), 2.0)
+
+func _draw_bounds(bt: float, bb: float, a: float) -> void:
+	var dash := PackedVector2Array()
+	var x: float = 0.0
+	while x < W:
+		dash.append(Vector2(x, bt + 1.0))
+		dash.append(Vector2(minf(x + 16.0, W), bt + 1.0))
+		dash.append(Vector2(x, bb - 1.0))
+		dash.append(Vector2(minf(x + 16.0, W), bb - 1.0))
+		x += 28.0
+	draw_multiline(dash, Color(0.82, 0.58, 1.0, a), 2.0)

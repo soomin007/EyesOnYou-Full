@@ -234,7 +234,7 @@ func _fringe(pts: PackedVector2Array, y0: float, c0: Color, span: float, c1: Col
 		var k2: float = w / maxf(0.35, m.dot(n1))
 		var col: Color = c0.lerp(c1, clampf((b.y - y0) / span, 0.0, 1.0))
 		_vtx(b, col)
-		_vtx(b - m * k2, Color(col.r, col.g, col.b, 0.0))
+		_vtx(b + m * k2, Color(col.r, col.g, col.b, 0.0))
 	for k in cnt:
 		var i0: int = n + k * 2
 		var i1: int = n + ((k + 1) % cnt) * 2

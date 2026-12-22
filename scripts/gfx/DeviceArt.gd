@@ -295,13 +295,22 @@ static func cover(host: Node, w: float, h: float, style: String, dmg: int, hp: i
 	p.glow(Vector2(0.0, 0.0), w * 0.62, 9.0, Color(0, 0, 0, 0.72), 1.0)
 	match style:
 		"container":
-			_cover_container(p, w, h)
+			_cover_container(p, w, h, cover_paint(style, key))
 		"barricade":
-			_cover_barricade(p, w, h)
+			_cover_barricade(p, w, h, cover_paint(style, key))
 		_:
-			_cover_van(p, w, h, VAN_PAINT[key % VAN_PAINT.size()], 1.0 if key % 2 == 0 else -1.0, dmg)
+			_cover_van(p, w, h, cover_paint(style, key), 1.0 if key % 2 == 0 else -1.0, dmg)
 	_cover_damage(p, w, h, dmg, hp, rng)
 	return p.commit(host, 0, "CoverArt")
+
+# 몸체 색. 부서질 때 흩어지는 조각도 이 색을 쓴다(DestructibleCover._break).
+static func cover_paint(style: String, key: int) -> Color:
+	match style:
+		"container":
+			return Color(0.33, 0.37, 0.41)
+		"barricade":
+			return Color(0.31, 0.34, 0.36)
+	return VAN_PAINT[key % VAN_PAINT.size()]
 
 static func _cover_van(p: MeshPainter, w: float, h: float, col: Color, dir: float, dmg: int) -> void:
 	var x0: float = -w * 0.5
@@ -351,9 +360,8 @@ static func _cover_van(p: MeshPainter, w: float, h: float, col: Color, dir: floa
 	p.pop()
 	_cover_top(p, w, h)
 
-static func _cover_container(p: MeshPainter, w: float, h: float) -> void:
+static func _cover_container(p: MeshPainter, w: float, h: float, col: Color) -> void:
 	_metal(p, 0.10)
-	var col: Color = Color(0.33, 0.37, 0.41)
 	BackdropProps.container(p, -w * 0.5, 0.0, w, h, col)
 	# 문짝 이음새와 잠금 봉
 	p.rect(-1.2, -h + 8.0, 2.4, h - 16.0, Color(0, 0, 0, 0.62))
@@ -370,9 +378,8 @@ static func _cover_container(p: MeshPainter, w: float, h: float) -> void:
 	_cover_top(p, w, h)
 
 # 방벽. 두꺼운 강판을 틀에 끼워 세운 것. 양쪽 어디서 와도 같은 모양이다.
-static func _cover_barricade(p: MeshPainter, w: float, h: float) -> void:
+static func _cover_barricade(p: MeshPainter, w: float, h: float, s: Color) -> void:
 	_metal(p, 0.15)
-	var s: Color = Color(0.31, 0.34, 0.36)
 	var x0: float = -w * 0.5
 	# 버팀 다리
 	for side in [-1.0, 1.0]:

@@ -248,7 +248,7 @@ func take_damage(amount: int, from_dir: int = 0) -> bool:
 	behavior.on_damaged()
 	hp -= behavior.damage_taken(amount, from_dir)
 	# 타격 스파크(그래픽 패키지 1차) · 명중이 "박히는" 순간을 그림으로.
-	Fx.hit_sparks(get_parent(), global_position + Vector2(0, -14.0), from_dir)
+	Fx.hit_sparks(get_parent(), global_position + (Vector2.ZERO if behavior.flies else Vector2(0.0, -24.0)), from_dir)
 	modulate = Color(1.6, 1.6, 1.6)
 	create_tween().tween_property(self, "modulate", Color(1, 1, 1), 0.15)
 	if hp <= 0:
@@ -443,3 +443,10 @@ func blink(lit: bool, col: Color) -> void:
 func untint() -> void:
 	if visual != null:
 		visual.modulate = _base_tint
+
+# 몸을 한 번 물들였다가 평소 색으로 돌린다. 1 을 넘는 색을 주면 몸 윤곽 그대로 그 색으로 번쩍인다(actor.gdshader).
+func flash_visual(col: Color, dur: float) -> void:
+	if visual == null:
+		return
+	visual.modulate = col
+	visual.create_tween().tween_property(visual, "modulate", _base_tint, dur)

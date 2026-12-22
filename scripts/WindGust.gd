@@ -33,6 +33,7 @@ func setup(cfg: Dictionary, w: float, h: float) -> void:
 	world_w = w
 	world_h = h
 	z_index = 4
+	material = Fx.material()
 	add_to_group("wind_gust")
 	# 첫 돌풍은 이르게 · 기믹을 초반에 한 번 보여준다(열차·수위와 동형).
 	_t = calm_dur - 2.4
@@ -89,15 +90,24 @@ func _exit_tree() -> void:
 	if p != null:
 		p.set("wind_x", 0.0)
 
+# 먼지 줄기: 바람 방향으로 흐르는 가는 줄과, 그 뒤에서 느리게 밀려가는 흙먼지. 이어서 움직이므로 점멸이 없다.
 func _draw() -> void:
 	var k: float = _intensity()
 	if k <= 0.01:
 		return
-	# 먼지 줄기 · 바람 방향으로 흐르는 짧은 선(연속 이동 · 점멸 없음).
 	var flow: float = _t * speed * 3.4 * float(_dir)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(_dir), 1.0))
+	var i: int = 0
 	for e in _streaks:
 		var d: Dictionary = e
-		var sx: float = wrapf(float(d["x"]) + flow, -120.0, world_w + 120.0)
-		var ln: float = float(d["len"]) * (0.5 + 0.5 * k)
-		draw_line(Vector2(sx, float(d["y"])), Vector2(sx - ln * float(_dir), float(d["y"])),
-			Color(0.85, 0.90, 0.96, float(d["a"]) * k), 2.0)
+		var a: float = float(d["a"])
+		var y: float = float(d["y"])
+		if i % 4 == 0:
+			var lx: float = wrapf(float(d["x"]) + flow * 0.45, -260.0, world_w + 260.0)
+			Fx.shape(self, FxRecipes.K_STEAM, Vector2(lx * float(_dir), y), Vector2(250.0, 24.0), Color(0.62, 0.68, 0.76, 0.17 * k), 0.12, (i * 7) % 64)
+		var near: float = (a - 0.14) / 0.14          # 0이면 멀고 가늘다, 1이면 가깝고 굵다
+		var sx: float = wrapf(float(d["x"]) + flow * (0.8 + 0.35 * near), -160.0, world_w + 160.0)
+		var ln: float = float(d["len"]) * (0.7 + 0.9 * k) * (0.8 + 0.6 * near)
+		Fx.shape(self, FxRecipes.K_STREAK, Vector2(sx * float(_dir) - ln, y), Vector2(ln, 1.6 + 1.8 * near), Color(0.74, 0.82, 0.92, a * 2.3 * k), 0.4)
+		i += 1
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
