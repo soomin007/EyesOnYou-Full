@@ -108,6 +108,7 @@ var dead: bool = false
 var encountered: bool = false
 var visual: Node2D
 var _flash: Tween = null        # 맞거나 막아서 번쩍이는 중인 트윈
+var pinned: bool = false        # 맵이 놓은 높이를 그대로 지킨다. 바닥에 붙이지 않는다(14-1의 관측 안테나)
 var _settled: bool = false      # 자리를 잡았는가. 첫 물리 틱에 한 번 잡는다
 var _disguised: bool = false   # §4 거짓 렌더로 위장 중인가
 var _glitch: Node2D = null     # 지직거림 tell 노드(위장/거짓 렌더 공용)
@@ -145,7 +146,7 @@ func _ready() -> void:
 func _settle() -> void:
 	_settled = true
 	# 지면형 적은 spawn pos가 발판 살짝 위/아래여도 발판 top에 정확히 붙도록 snap. 드론은 늘 떠 있어 붙이지 않는다.
-	if not behavior.flies:
+	if not behavior.flies and not pinned:
 		_snap_to_floor()
 	home = global_position
 	origin_x = home.x

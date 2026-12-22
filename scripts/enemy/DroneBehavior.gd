@@ -2,7 +2,7 @@ class_name DroneBehavior
 extends EnemyBehavior
 
 # 공습 드론. 요원의 머리 위 옆자리에 떠 있다가, 폭탄이 준비되고 요원이 보이면 머리 위로 파고들어 떨어뜨린다.
-# 요원이 달리고 있으면 가는 쪽 앞으로 던진다. 그대로 달리면 맞고, 멈추거나 돌아서거나 대시하면 비껴간다.
+# 요원이 서 있으면 선 자리로, 달리고 있으면 가는 쪽 앞으로 던진다. 하던 대로 있으면 맞고, 걸어 나가거나 멈추거나 대시하면 비껴간다.
 # 요원이 딛고 선 바닥에서 220px 위에 뜨고, 요원이 뛰어도 따라 떠오르지 않는다. 옆으로 비껴서 두 번 뛰면 총구가 맞는다.
 # 방에 처음부터 놓인 드론(Enemy.parked)은 요원이 다가올 때까지 제자리에 떠 있고, 한 번 깨면 끝까지 쫓아온다.
 # 늘 떠 있어서 중력도 발판도 보지 않는다.
@@ -43,6 +43,7 @@ const HOVER_ATTENUATION: float = 2.0       # 클수록 가파른 falloff · 가�
 
 var bomb_cd: float = 1.2  # 스폰 직후 즉시 폭격 방지
 var placed: bool = false  # 기다릴 옆자리를 정했는가
+var aim_x: float = 0.0    # 폭탄을 떨어뜨릴 가로 자리. 첫 발을 놓는 순간에 정하고 정예의 둘째도 같은 자리를 쓴다
 var _hover_audio: AudioStreamPlayer2D = null
 
 func _init() -> void:
@@ -90,8 +91,9 @@ func tick(delta: float) -> void:
 	var armed: bool = bomb_cd <= 0.0 and not e.harmless and _sees(p)
 	if armed and _is_over(p) and e.on_screen():
 		e.velocity = Vector2.ZERO
+		aim_x = p.global_position.x + _pace(p) * _fall_time(p) * LEAD
 		_drop_bomb()
-		# 엘리트 · 2연 투하(2발째 좌우 분산): "그 자리 탈출"이 답이 되게(§2).
+		# 엘리트 · 2연 투하(2발째 좌우 분산): "그 자리 탈출"이 답이 되게(§2). 둘째가 요원을 다시 겨누면 빨리 비킨 사람만 맞는다.
 		if e.elite:
 			e.get_tree().create_timer(ELITE_SECOND_DROP_GAP).timeout.connect(_drop_second_bomb)
 		bomb_cd = (ELITE_BOMB_INTERVAL if e.elite else BOMB_INTERVAL) * e.pressure_interval_mul()
@@ -160,7 +162,7 @@ func _drop_bomb(offset_x: float = 0.0) -> void:
 	SfxPlayer.play_at("enemy_drone_drop", e.global_position)
 	var b := Bomb.new()
 	b.global_position = e.global_position + Vector2(offset_x, 8)
-	b.velocity.x = _throw_ahead()
+	b.velocity.x = _throw_speed()
 	e.get_parent().add_child(b)
 
 # 요원이 지금 좌우로 가고 있는 속도. 대시처럼 짧게 빠른 순간은 걸음 속도까지만 친다.
@@ -168,14 +170,17 @@ func _pace(p: Node2D) -> float:
 	var v: Variant = p.get("velocity")
 	return clampf((v as Vector2).x, -240.0, 240.0) if v is Vector2 else 0.0
 
-# 폭탄이 떨어지는 동안 요원이 갈 자리 쪽으로 던지는 속도. 요원이 서 있으면 0에 가까워 바로 밑으로 떨어진다.
-func _throw_ahead() -> float:
+# 지금 놓은 폭탄이 요원의 몸에 닿을 때까지 걸리는 시간.
+func _fall_time(p: Node2D) -> float:
+	return sqrt(2.0 * maxf(p.global_position.y - e.global_position.y - 20.0, 40.0) / Bomb.GRAVITY)
+
+# 겨눈 자리에 떨어지게 던지는 속도. 바로 밑으로 떨어뜨리던 때는 가로 90px 옆에서 놓은 폭탄이 반경(70) 밖에서 터져,
+# 드론 밑에 가만히 서 있는 것이 가장 안전했다.
+func _throw_speed() -> float:
 	var p := e.find_player()
-	if p == null or absf(_pace(p)) < 40.0:
+	if p == null:
 		return 0.0
-	var fall: float = sqrt(2.0 * maxf(p.global_position.y - e.global_position.y - 20.0, 40.0) / Bomb.GRAVITY)
-	var ahead: float = p.global_position.x + _pace(p) * fall * LEAD - e.global_position.x
-	return clampf(ahead / fall, -LEAD_THROW_MAX, LEAD_THROW_MAX)
+	return clampf((aim_x - e.global_position.x) / _fall_time(p), -LEAD_THROW_MAX, LEAD_THROW_MAX)
 
 # 짧은 지연 뒤에 불린다. 그 사이 격추됐거나 트리에서 빠졌으면 떨어뜨리지 않는다(콜백 안전 가드, known_issues).
 func _drop_second_bomb() -> void:

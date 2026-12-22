@@ -132,6 +132,10 @@ func _rival_p1p2_case() -> void:
 		stage.queue_free()
 		await get_tree().process_frame
 		return
+	var set_y: float = (MapData.get_layout("route_core_recovery")["enemies"]["jammer"][0] as Vector2).y
+	_check("P1 목표물은 맵이 놓은 높이를 지킨다(바닥에 붙지 않는다)",
+		is_equal_approx((active as Node2D).global_position.y, set_y) and is_equal_approx((dormant as Node2D).global_position.y, set_y),
+		"y=%.0f, %.0f" % [(active as Node2D).global_position.y, (dormant as Node2D).global_position.y])
 	var hp0: int = int(active.get("hp"))
 	_check("켜진 기 · 항상 맞는 상태(layer 4)", int(active.get("collision_layer")) == 4, "layer=%d" % int(active.get("collision_layer")))
 	_check("꺼진 장치 · 탄이 통과(layer 0)", int(dormant.get("collision_layer")) == 0, "layer=%d" % int(dormant.get("collision_layer")))

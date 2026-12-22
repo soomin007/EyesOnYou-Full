@@ -115,6 +115,7 @@ func _init_rival_boss() -> void:
 		var e: Node = anchors[i]
 		var is_active: bool = i == active_idx or anchors.size() == 1
 		e.set_meta("rival_node", true)
+		e.set("pinned", true)   # 탑과 조준 높이를 맵이 놓은 자리(데크에서 18px 위)에 맞춰 두었다
 		e.set("hp", _rival_node_hp_p1)
 		var ant := RivalAntenna.new()
 		ant.position = (e as Node2D).global_position + Vector2(0.0, 30.0)
