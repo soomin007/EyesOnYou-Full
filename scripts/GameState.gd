@@ -1,5 +1,16 @@
 extends Node
 
+# 게임 전체가 함께 쓰는 값과 규칙. 저장과 측정은 scripts/state/ 의 도우미가 맡고, 여기에는 값과 얇은 전달만 둔다.
+# 바깥에서는 도우미를 직접 부르지 않고 늘 GameState 로 부른다.
+#   SettingsStore     settings.cfg (환경 설정, 키, 도감과 완주 기록)
+#   RivalMemory       settings.cfg 의 rival 절 (라이벌이 회차를 넘어 기억하는 것)
+#   RunStore          run.cfg (이어하기) 와 런 상태의 필드 목록
+#   PalimpsestStore   palimpsest.cfg (막 경계 스냅샷, 기록 재진입)
+#   StageMetrics      스테이지 측정, 맵별 기록, 능숙도 판정
+#   PlaystyleProfile  playstyle.cfg (플레이 습관. 봇이 읽는다)
+var _metrics: StageMetrics = StageMetrics.new()
+var _habits: PlaystyleProfile = PlaystyleProfile.new()
+
 # 입력 모드 · 마지막으로 들어온 이벤트가 키보드/마우스인지 패드인지 추적.
 # UI hint 라벨/키캡 표지가 이 값에 따라 실시간 swap된다.
 # 변경 시 input_kind_changed 시그널 → 각 UI가 _refresh_hints 갱신.
@@ -12,6 +23,7 @@ var last_input_kind: String = "kb"  # "kb" | "pad"
 const TOTAL_STAGES: int = 15   # 5막 골격(2026-07-07): 각 막 3스테이지 × 5 = 15. ACTS 합과 일치.
 # 막(Act) 정의 · 가변 개수. 5막 재구조화(rival_veil_concept §6·§11 골격): 침투/잠입/핵심부(SENTINEL)/
 # 추적/대면(회수·처리·탈출). 불변식: 각 막 stages 합 == TOTAL_STAGES. boss 필드는 문서용(스폰은 MapData 구동).
+# 막 구조를 바꾸면 scripts/state/RunStore.gd 의 RUN_VERSION 도 올린다. 안 올리면 옛 이어하기가 새 구조로 열린다.
 # 내부 스테이지(0-based): 막1 0-2 / 막2 3-5 / 막3 6-7 전투+8 SENTINEL(lab) / 막4 9-11 / 막5 12 전투+13 회수+14 탈출.
 const ACTS: Array = [
 	{"id": "act1", "name": "침투",   "bgm": "early",    "stages": 3, "boss": ""},
@@ -23,12 +35,6 @@ const ACTS: Array = [
 	{"id": "act5", "name": "대면",   "bgm": "confront", "stages": 3, "boss": ""},
 ]
 const SCORE_THRESHOLD: int = 4
-const SETTINGS_PATH: String = "user://settings.cfg"
-# 런 진행 저장(이어하기) · 설정과 분리한 별도 파일. 웹에선 user://가 브라우저 IndexedDB에 영속.
-const RUN_PATH: String = "user://run.cfg"
-const RUN_VERSION: int = 4  # 4: 5막 재구조화(15스테이지 / 엔드게임 막5 이주) · 구 run.cfg(v3, 9스테이지) 무효화
-# 기록 재진입(팔림프세스트) 스냅샷 · 완주 런의 막 경계 상태(act0~4 확정 + pending_actN 대기).
-const PALIMPSEST_PATH: String = "user://palimpsest.cfg"
 # QA 하니스(VerifyShots·BotRunner 등 도구 씬 직부팅)가 _ready에서 켠다 · user:// 저장 4종
 # (settings/run/palimpsest/playstyle)과 run.cfg 삭제를 전면 차단해, 스테이징된 상태가
 # 실사용자 저장 파일을 덮는 오염을 막는다(2026-08-24, "에디터마다 설정 리셋" 원인).
@@ -60,7 +66,6 @@ func _restore_act_checkpoint() -> void:
 			set(f, act_checkpoint[f])
 # 플레이 피드백 설문(구글 폼). 타이틀·크레딧 끝 메뉴의 "피드백 보내기"가 연다.
 const FEEDBACK_URL: String = "https://forms.gle/byS8EABJitB9r6z88"
-const KEYBIND_ACTIONS: Array[String] = ["move_left", "move_right", "jump", "attack", "dash", "skill", "pause"]
 # 모든 플레이어가 기본 보유하는 베이스라인 스킬 (트리 외)
 # 자료형: Dictionary[String, int] · line_id → 보유 티어 (베이스라인은 항상 1).
 const STARTING_SKILLS: Dictionary = {"dash": 1, "double_jump": 1}
@@ -85,14 +90,8 @@ var score: int = 0
 # 피격·죽음을 스테이지 단위로 모아 "고전했나/잘했나"를 읽고 추천 톤을 정한다.
 # baseline은 record_route_choice(스테이지 진입 직전)에서, 마감은 on_stage_clear에서.
 # 죽음 재시도는 같은 baseline..clear 창에 누적돼 자연히 "고전" 신호가 된다.
+# 재는 일은 StageMetrics 가 하고, 저장되는 결과만 여기 둔다.
 var hits_taken: int = 0              # 누적 피격 수 (take_hit이 invuln 통과 시 +1)
-var _stage_hits_base: int = 0        # 현재 스테이지 진입 시점 hits_taken 스냅샷
-var _stage_deaths_base: int = 0      # 현재 스테이지 진입 시점 death_count 스냅샷
-# 스테이지 타이머 · wall clock이 아니라 _process delta 누적(2026-08-20). 일시정지(ESC 메뉴·
-# 레벨업·도감 카드) 중엔 _process가 멈추므로, 멈추고 메모하는 시간이 기록을 오염시키지 않는다.
-# 맵 선택·브리핑은 원래 측정 창 밖(record_route_choice ~ on_stage_clear).
-var _stage_timer_on: bool = false    # 스테이지 진입~클리어 동안만 누적
-var _stage_play_secs: float = 0.0    # 현재 스테이지 활동 시간(초)
 var recent_stage_hits: Array = []    # 최근 스테이지별 피격 수 (최대 2)
 var recent_stage_deaths: Array = []  # 최근 스테이지별 죽음 수 (최대 2)
 var last_stage_secs: float = 0.0     # 직전 스테이지 소요 시간 (참고용)
@@ -266,12 +265,6 @@ const WINDOW_SIZES: Array[Vector2i] = [
 	Vector2i(2560, 1440),
 	Vector2i(3840, 2160),
 ]
-# 구 cfg(2026-08-25 이전)의 window_size_index가 가리키던 3종 · 로드 시 새 배열로 이전.
-const _LEGACY_WINDOW_SIZES: Array[Vector2i] = [
-	Vector2i(1280, 720),
-	Vector2i(1600, 900),
-	Vector2i(1920, 1080),
-]
 
 # 스토리 모드 · 키보드/패드 조작이 어려운 사람을 위한 간략화 모드.
 # 체력 무제한 / 드론 배제 / 보스 P1만 / 스테이지·맵 수 축소.
@@ -443,18 +436,12 @@ var run_play_secs: float = 0.0  # 런 누적 플레이 시간(스테이지 소�
 # 맵별 상세 기록(설계 진단): "번호|route|총초|seg:방별초|kill:처치/스폰|hit:피격|xp:획득".
 # seg 항은 체인 맵만. 스폰 수는 스폰 이벤트 기준(사망 재시도 시 재스폰 포함 · 무사망이면 정확).
 var stage_time_log: Array = []
-var _seg_play_secs: float = 0.0      # 현재 방(세그먼트) 활동 시간 · 스테이지 타이머와 동일 누적
-var _stage_seg_times: Array = []
 var stage_enemies_spawned: int = 0
-var _stage_kills_base: int = 0
-var _stage_xp_gained: int = 0
 # risk 보너스 분수 캐리(add_xp) · 가치 1 오브의 +50%가 반올림으로 +100%가 되던 것 방지. 런 단위.
 var _xp_risk_frac: float = 0.0
 
-# 방 체인 전환에서 Stage가 호출 · 방별 스플릿 기록.
 func note_segment_split() -> void:
-	_stage_seg_times.append(_seg_play_secs)
-	_seg_play_secs = 0.0
+	_metrics.note_segment_split()
 
 # 처치 = 정산 카운트 + 실시간 점수(2026-08-15: 종전엔 점수가 클리어 시점에만 올라
 # "실시간으로 안 오른다" 지적). 기본 10, 엘리트 +20, 황금 +40. 클리어 가산(100×스테이지)과 병행.
@@ -559,7 +546,7 @@ func reset() -> void:
 	restrict_combat_input = false
 	debug_preview_run = false
 	act_checkpoint = {}
-	_reset_perf_metrics()
+	_metrics.reset_perf_metrics()
 
 # 튜토리얼 종료 후 본편 시작 시 호출. 진행/스킬/XP 모두 초기화 · 튜토리얼은
 # 연습용이라 본편에 영향 없음. VEIL이 "잠깐 빌려드려요" 멘트로 명시.
@@ -631,19 +618,8 @@ func start_main_game() -> void:
 	bonus_line_last_stage = -9  # 수행 멘트 간격 기준 리셋(2026-08-25 감사 A-4 · 전 런 값 잔존 시 새 런 침묵)
 	debug_preview_run = false
 	restrict_combat_input = false
-	_reset_perf_metrics()
+	_metrics.reset_perf_metrics()
 	capture_act_checkpoint()   # 막0 시작 검문 · 사망 되감기의 파생 상태 복원 기준점
-
-func _reset_perf_metrics() -> void:
-	hits_taken = 0
-	_stage_hits_base = 0
-	_stage_deaths_base = 0
-	_stage_timer_on = false
-	_stage_play_secs = 0.0
-	_seg_play_secs = 0.0
-	recent_stage_hits = []
-	recent_stage_deaths = []
-	last_stage_secs = 0.0
 
 func record_route_choice(route: Dictionary, recommended_id: String) -> void:
 	var rid: String = route.get("id", "")
@@ -686,80 +662,15 @@ func record_route_choice(route: Dictionary, recommended_id: String) -> void:
 		aggression_score += 1
 	if current_route_challenge:
 		aggression_score += 1
-	# 실력 추적 baseline · 이 스테이지에 들어가기 직전 스냅샷. 죽음 재시도엔 재호출되지
-	# 않으므로 baseline..on_stage_clear 한 창에 재시도의 피격·죽음이 모두 누적된다.
-	_stage_hits_base = hits_taken
-	_stage_deaths_base = death_count
-	_stage_timer_on = true
-	_stage_play_secs = 0.0
-	# 상세 런 로그(2026-08-18 사용자 "방별 타이머 등 자세하게") · 방별 스플릿·처치/스폰·XP.
-	_seg_play_secs = 0.0
-	_stage_seg_times = []
-	stage_enemies_spawned = 0
-	_stage_kills_base = kills_total
-	_stage_xp_gained = 0
+	_metrics.begin_stage_metrics()
 
 # 피격 1회 등록 · Player.take_hit이 invuln을 통과한 실제 타격마다 호출.
 # (스토리 모드 체력 무제한이어도 타격 자체는 카운트 → 모드 무관 실력 신호.)
 func register_hit() -> void:
 	hits_taken += 1
 
-# 방금 깬 스테이지의 실력 지표를 최근 기록에 적재 (on_stage_clear에서 호출).
-func _finalize_stage_metrics() -> void:
-	var hits: int = max(0, hits_taken - _stage_hits_base)
-	var deaths: int = max(0, death_count - _stage_deaths_base)
-	_stage_timer_on = false
-	last_stage_secs = _stage_play_secs
-	# 런 정산 · 스테이지 소요 누적 + 맵별 상세 기록(페이싱·전멸 플레이 진단).
-	run_play_secs += last_stage_secs
-	var segs_txt: String = ""
-	if _stage_seg_times.size() > 0:
-		# 마지막 방 스플릿 마감 후 "seg:a+b+c" 항 구성(체인 맵만).
-		_stage_seg_times.append(_seg_play_secs)
-		var parts: Array = []
-		for s in _stage_seg_times:
-			parts.append("%.1f" % float(s))
-		segs_txt = "|seg:" + "+".join(parts)
-	stage_time_log.append("%d|%s|%.1f%s|kill:%d/%d|hit:%d|xp:%d" % [
-		current_stage + 1, current_route_id, last_stage_secs, segs_txt,
-		kills_total - _stage_kills_base, stage_enemies_spawned, hits, _stage_xp_gained])
-	# 수행 보너스 판정(2026-08-23) · 무피격 / 전원 직접 처치(kills_total은 환경 처치 미포함이라
-	# 열차·낙석 킬은 자동 제외). 본편 런만(연습장·스토리 모드 점수 무의미).
-	last_clear_nohit = false
-	last_clear_allkill = false
-	if not story_mode and not playground_active:
-		if hits == 0:
-			last_clear_nohit = true
-			score += 150
-		if stage_enemies_spawned > 0 and kills_total - _stage_kills_base >= stage_enemies_spawned:
-			last_clear_allkill = true
-			score += 150
-	recent_stage_hits.append(hits)
-	recent_stage_deaths.append(deaths)
-	if recent_stage_hits.size() > 2:
-		recent_stage_hits.pop_front()
-	if recent_stage_deaths.size() > 2:
-		recent_stage_deaths.pop_front()
-
-# 최근 스테이지 수행으로 능숙도 판정. 데이터 없으면(첫 선택) "steady".
-# 죽음이 있었거나 평균 피격이 잦으면 "struggling", 거의 안 맞았으면 "skilled".
-const PERF_SKILLED_HITS_MAX: float = 1.0   # 평균 이 이하 피격 = 능숙
-const PERF_STRUGGLE_HITS_MIN: float = 4.0  # 평균 이 이상 피격 = 고전
 func competence_tier() -> String:
-	if recent_stage_hits.is_empty():
-		return "steady"
-	var hit_sum: int = 0
-	for h in recent_stage_hits:
-		hit_sum += int(h)
-	var avg_hits: float = float(hit_sum) / float(recent_stage_hits.size())
-	var death_sum: int = 0
-	for d in recent_stage_deaths:
-		death_sum += int(d)
-	if death_sum >= 1 or avg_hits >= PERF_STRUGGLE_HITS_MIN:
-		return "struggling"
-	if death_sum == 0 and avg_hits <= PERF_SKILLED_HITS_MAX:
-		return "skilled"
-	return "steady"
+	return _metrics.competence_tier()
 
 # 신뢰 단계 · UI 톤색 + ??? 방 분기용. 어투 trust(0에서 climbing) 원값 기준(§3.4).
 # 재설계(2026-06-13): trust는 음수가 안 되므로 "거리감"은 낮은 값(broken/cool)으로 표현.
@@ -859,7 +770,7 @@ func add_xp(amount: int, apply_risk_bonus: bool = true) -> bool:
 		_xp_risk_frac = bonus - float(bonus_i)
 		gain = amount + bonus_i
 	player_xp += gain
-	_stage_xp_gained += gain   # 맵별 상세 로그(XP 경제 캘리브레이션 실측)
+	_metrics.stage_xp_gained += gain   # 맵별 상세 로그(XP 경제 캘리브레이션 실측)
 	var need: int = xp_to_next()
 	if player_xp >= need:
 		player_xp -= need
@@ -961,11 +872,11 @@ func on_stage_clear() -> bool:
 	# 반환: 보너스 XP로 인한 레벨업이 발생했는지. 호출자가 LevelUpOverlay를
 	# 띄울지 판단할 수 있게 해 보너스 레벨업이 누락되지 않도록.
 	# 방금 깬 스테이지의 실력 지표를 먼저 마감 (current_stage 증가 전).
-	_finalize_stage_metrics()
+	_metrics.finalize_stage_metrics()
 	# 어투 trust 적립(§3.2) · 클리어 시점에만. 추천 따라 깼으면 +2.
 	# 함께 고비 돌파(죽고 회복 / 고위험·도전·히든 클리어) +2 = 따뜻함의 주 소스.
 	# 독립적 성공(추천 무시하고 무난히 클리어)은 +0 · 따뜻함은 관계로만 번다(§3.5).
-	var deaths_this_stage: int = max(0, death_count - _stage_deaths_base)
+	var deaths_this_stage: int = max(0, death_count - _metrics.stage_deaths_base)
 	if followed_veil_last_choice:
 		trust_score += 2
 	var hardship: bool = deaths_this_stage > 0 or current_route_risk >= 3 or current_route_challenge or current_route_hidden
@@ -1032,6 +943,13 @@ func act_for_stage(stage: int) -> int:
 func act_def(stage: int) -> Dictionary:
 	var d: Dictionary = ACTS[act_for_stage(stage)]
 	return d
+
+func act_start_stage(act_idx: int) -> int:
+	var s: int = 0
+	for i in range(clampi(act_idx, 0, ACTS.size())):
+		var d: Dictionary = ACTS[i]
+		s += int(d.get("stages", 0))
+	return s
 
 # 막의 *첫* stage 판정 · 막 진입 카드(Briefing) 표시용. stage 0 또는 직전 stage와 막이 다르면 막 진입.
 # 본편(비스토리) 전용 의도 · 호출처(Briefing)에서 story_mode 가드. ACTS stages 누적 경계와 자동 일치.
@@ -1109,11 +1027,7 @@ func record_ending(id: String) -> void:
 	playthrough_count += 1
 	# 라이벌 기억 적립(축 C) · 본편 완주만. 처리 이력 + 상충 추천 간파율(런 누적 → 영속 합산).
 	if not story_mode:
-		if disposal_choice != "":
-			rival_last_disposal = disposal_choice
-			rival_disposal_counts[disposal_choice] = int(rival_disposal_counts.get(disposal_choice, 0)) + 1
-		rival_lure_shown_total += rival_lure_shown
-		rival_lure_followed_total += rival_lure_followed
+		RivalMemory.absorb_finished_run()
 	save_settings()
 	# 팔림프세스트 승격 · 완주한 런의 막 경계 스냅샷만 재진입 원료가 된다.
 	# 스토리 모드 완주는 본편 런이 아니므로 승격하지 않음(버려진 본편 pending 오염 방지).
@@ -1140,481 +1054,57 @@ func reset_meta_memory() -> void:
 	found_server_log = false
 	observer_stinger_seen = false
 	replaying = false
-	rival_last_disposal = ""
-	rival_disposal_counts = {}
-	rival_lure_shown_total = 0
-	rival_lure_followed_total = 0
-	rival_kills = 0
-	rival_fake_clear_seen = false
-	rival_reentry_count = 0
-	rival_boss_first_side = -1
-	rival_boss_explosive = false
+	RivalMemory.clear()
 
-# --- 런 진행 저장(이어하기) · user://run.cfg. RouteMap 진입(스테이지 사이)마다 자동저장. ---
-# 직렬화 단일 소스: _store_run_state/_restore_run_state를 run.cfg(이어하기)와
-# palimpsest.cfg(막 경계 스냅샷, 기록 재진입)가 공유한다. 필드 추가 시 두 함수만 고치면 된다.
+# --- 런 진행 저장(이어하기). 본문은 scripts/state/RunStore.gd ---
 func _store_run_state(cf: ConfigFile, section: String) -> void:
-	cf.set_value(section, "current_stage", current_stage)
-	cf.set_value(section, "death_count", death_count)
-	cf.set_value(section, "score", score)
-	cf.set_value(section, "trust_score", trust_score)
-	cf.set_value(section, "aggression_score", aggression_score)
-	cf.set_value(section, "shared_hardship", shared_hardship)
-	cf.set_value(section, "rec_count", rec_count)
-	cf.set_value(section, "followed_count", followed_count)
-	cf.set_value(section, "route_history", route_history)
-	cf.set_value(section, "last_veil_recommended_route", last_veil_recommended_route)
-	cf.set_value(section, "followed_veil_last_choice", followed_veil_last_choice)
-	cf.set_value(section, "skills", skills)
-	cf.set_value(section, "current_route_id", current_route_id)
-	cf.set_value(section, "current_route_tags", current_route_tags)
-	cf.set_value(section, "current_route_risk", current_route_risk)
-	cf.set_value(section, "current_route_reward_type", current_route_reward_type)
-	cf.set_value(section, "veilsight_recon_next", veilsight_recon_next)
-	cf.set_value(section, "veilsight_recon_active", veilsight_recon_active)
-	cf.set_value(section, "current_route_challenge", current_route_challenge)
-	cf.set_value(section, "current_route_hidden", current_route_hidden)
-	cf.set_value(section, "player_max_hp", player_max_hp)
-	cf.set_value(section, "player_hp", player_hp)
-	cf.set_value(section, "player_xp", player_xp)
-	cf.set_value(section, "player_level", player_level)
-	cf.set_value(section, "overflow_hp_bonus", overflow_hp_bonus)
-	cf.set_value(section, "map_extension_seen", map_extension_seen)
-	cf.set_value(section, "story_mode", story_mode)
-	cf.set_value(section, "veil_degraded", veil_degraded)
-	cf.set_value(section, "veil_reversal_pending", veil_reversal_pending)
-	cf.set_value(section, "truth_seen", truth_seen)
-	cf.set_value(section, "disposal_choice", disposal_choice)
-	cf.set_value(section, "replaying", replaying)
-	cf.set_value(section, "hits_taken", hits_taken)
-	cf.set_value(section, "recent_stage_hits", recent_stage_hits)
-	cf.set_value(section, "recent_stage_deaths", recent_stage_deaths)
-	cf.set_value(section, "last_stage_secs", last_stage_secs)
-	# §9 간파율 축적 · 기존 run.cfg 미저장 필드였음(이어하기 시 소실). 스냅샷 정합을 위해 추가.
-	cf.set_value(section, "rival_lure_shown", rival_lure_shown)
-	cf.set_value(section, "rival_lure_followed", rival_lure_followed)
-	cf.set_value(section, "rival_locks_broken", rival_locks_broken)
-	cf.set_value(section, "kills_total", kills_total)
-	cf.set_value(section, "run_play_secs", run_play_secs)
-	cf.set_value(section, "stage_time_log", stage_time_log)
-	# 2026-08-25 감사 B-3 · 잠금 컷씬 플래그가 rival_locks_broken과 짝인데 미저장이라
-	# 이어하기마다 컷씬이 재생됐다. 보스 인트로 1회 가드도 동반 저장.
-	cf.set_value(section, "rival_lock_beat4_shown", rival_lock_beat4_shown)
-	cf.set_value(section, "rival_lock_beat5_shown", rival_lock_beat5_shown)
-	cf.set_value(section, "boss_intro_seen_run", boss_intro_seen_run)
-	cf.set_value(section, "rival_cutscenes_seen_run", rival_cutscenes_seen_run)
-	# 보스전 페이즈 체크포인트(§9.4 · 2026-09-04) · 이어하기도 도달 페이즈에서 다시 선다.
-	cf.set_value(section, "rival_phase_reached", rival_phase_reached)
-	cf.set_value(section, "boss_phase_reached", boss_phase_reached)
-	# 막 시작 검문 스냅샷(감사 A-1) · 이어하기 후의 사망 되감기도 같은 기준점을 쓰게.
-	cf.set_value(section, "act_checkpoint", act_checkpoint)
+	RunStore.store_run_state(cf, section)
 
 func save_run() -> void:
-	# debug_preview_run(감사 A-9/B-1) · 디버그 파생 런이 실런 세이브를 덮어쓰지 않게.
-	if persist_blocked or debug_preview_run:
-		return
-	var cf := ConfigFile.new()
-	cf.set_value("meta", "version", RUN_VERSION)
-	_store_run_state(cf, "run")
-	cf.save(RUN_PATH)
+	RunStore.save_run()
 
 func has_run() -> bool:
-	if not FileAccess.file_exists(RUN_PATH):
-		return false
-	# 구조 버전 불일치(본편 막 재배치 등)면 무효 · 이어하기 버튼 숨김, 풀 어긋남 방지.
-	var cf := ConfigFile.new()
-	if cf.load(RUN_PATH) != OK:
-		return false
-	return int(cf.get_value("meta", "version", 0)) == RUN_VERSION
+	return RunStore.has_run()
 
 func clear_run() -> void:
-	# debug_preview_run · 디버그 파생 런의 엔딩 도달이 실런 이어하기를 지우지 않게(감사 A-9).
-	if persist_blocked or debug_preview_run:
-		return
-	var d := DirAccess.open("user://")
-	if d != null and d.file_exists("run.cfg"):
-		d.remove("run.cfg")
+	RunStore.clear_run()
 
 func _restore_run_state(cf: ConfigFile, section: String) -> void:
-	current_stage = int(cf.get_value(section, "current_stage", 0))
-	death_count = int(cf.get_value(section, "death_count", 0))
-	score = int(cf.get_value(section, "score", 0))
-	trust_score = int(cf.get_value(section, "trust_score", 0))
-	aggression_score = int(cf.get_value(section, "aggression_score", 0))
-	shared_hardship = int(cf.get_value(section, "shared_hardship", 0))
-	rec_count = int(cf.get_value(section, "rec_count", 0))
-	followed_count = int(cf.get_value(section, "followed_count", 0))
-	route_history = []
-	for v in cf.get_value(section, "route_history", []):
-		route_history.append(str(v))
-	# 불변식 복구(2026-08-25) · 사망 후퇴가 기록을 안 자르던 구버전 세이브는 history가
-	# current_stage보다 길어 맵 풀이 말라 있었다. 로드 시 잘라 기존 세이브도 치유한다.
-	if route_history.size() > current_stage:
-		route_history.resize(current_stage)
-	last_veil_recommended_route = str(cf.get_value(section, "last_veil_recommended_route", ""))
-	followed_veil_last_choice = bool(cf.get_value(section, "followed_veil_last_choice", false))
-	var saved_skills: Dictionary = cf.get_value(section, "skills", {})
-	skills = {}
-	for k in saved_skills:
-		skills[str(k)] = int(saved_skills[k])
-	current_route_id = str(cf.get_value(section, "current_route_id", ""))
-	current_segment = 0   # 방 체인 · 이어하기는 항상 체인 첫 방부터(중간 상태는 저장 안 됨)
-	current_route_tags = []
-	for t in cf.get_value(section, "current_route_tags", []):
-		current_route_tags.append(str(t))
-	current_route_risk = int(cf.get_value(section, "current_route_risk", 1))
-	current_route_reward_type = str(cf.get_value(section, "current_route_reward_type", ""))
-	veilsight_recon_next = bool(cf.get_value(section, "veilsight_recon_next", false))
-	veilsight_recon_active = bool(cf.get_value(section, "veilsight_recon_active", false))
-	current_route_challenge = bool(cf.get_value(section, "current_route_challenge", false))
-	current_route_hidden = bool(cf.get_value(section, "current_route_hidden", false))
-	player_max_hp = int(cf.get_value(section, "player_max_hp", 3))
-	player_hp = int(cf.get_value(section, "player_hp", player_max_hp))
-	player_xp = int(cf.get_value(section, "player_xp", 0))
-	player_level = int(cf.get_value(section, "player_level", 1))
-	overflow_hp_bonus = int(cf.get_value(section, "overflow_hp_bonus", 0))
-	map_extension_seen = bool(cf.get_value(section, "map_extension_seen", false))
-	story_mode = bool(cf.get_value(section, "story_mode", false))
-	veil_degraded = bool(cf.get_value(section, "veil_degraded", false))
-	veil_reversal_pending = bool(cf.get_value(section, "veil_reversal_pending", false))
-	truth_seen = bool(cf.get_value(section, "truth_seen", false))
-	disposal_choice = str(cf.get_value(section, "disposal_choice", ""))
-	replaying = bool(cf.get_value(section, "replaying", false))
-	hits_taken = int(cf.get_value(section, "hits_taken", 0))
-	recent_stage_hits = []
-	for h in cf.get_value(section, "recent_stage_hits", []):
-		recent_stage_hits.append(int(h))
-	recent_stage_deaths = []
-	for dd in cf.get_value(section, "recent_stage_deaths", []):
-		recent_stage_deaths.append(int(dd))
-	last_stage_secs = float(cf.get_value(section, "last_stage_secs", 0.0))
-	rival_lure_shown = int(cf.get_value(section, "rival_lure_shown", 0))
-	rival_lure_followed = int(cf.get_value(section, "rival_lure_followed", 0))
-	rival_locks_broken = int(cf.get_value(section, "rival_locks_broken", 0))
-	kills_total = int(cf.get_value(section, "kills_total", 0))
-	run_play_secs = float(cf.get_value(section, "run_play_secs", 0.0))
-	stage_time_log = []
-	for t in cf.get_value(section, "stage_time_log", []):
-		stage_time_log.append(str(t))
-	# 2026-08-25 감사 B-3/A-1 · 잠금 컷씬 플래그·보스 인트로 가드·막 검문 스냅샷 복원.
-	rival_lock_beat4_shown = bool(cf.get_value(section, "rival_lock_beat4_shown", false))
-	rival_lock_beat5_shown = bool(cf.get_value(section, "rival_lock_beat5_shown", false))
-	boss_intro_seen_run = bool(cf.get_value(section, "boss_intro_seen_run", false))
-	rival_phase_reached = int(cf.get_value(section, "rival_phase_reached", 0))
-	boss_phase_reached = int(cf.get_value(section, "boss_phase_reached", 0))
-	rival_cutscenes_seen_run = []
-	for k in cf.get_value(section, "rival_cutscenes_seen_run", []):
-		rival_cutscenes_seen_run.append(str(k))
-	act_checkpoint = {}
-	var saved_cp: Dictionary = cf.get_value(section, "act_checkpoint", {})
-	for k in saved_cp:
-		act_checkpoint[str(k)] = saved_cp[k]
-	if act_checkpoint.is_empty():
-		# 구버전 세이브 폴백 · 현재(복원 직후) 값을 기준점으로 삼는다 - 종전과 동일 동작.
-		capture_act_checkpoint()
+	RunStore.restore_run_state(cf, section)
 
-# run.cfg를 GameState에 복원. 성공 시 true(이어하기 → ROUTE_MAP 복귀). 실패 시 false(상태 불변).
 func load_run() -> bool:
-	var cf := ConfigFile.new()
-	if cf.load(RUN_PATH) != OK:
-		return false
-	if int(cf.get_value("meta", "version", 0)) != RUN_VERSION:
-		clear_run()
-		return false
-	_restore_run_state(cf, "run")
-	# 자가 치유(2026-08-29) · 막4 사망이 보스방으로 오인돼 lab을 다시 깬 세이브는 기록(route_history)
-	# 없이 current_stage만 앞서 있다. 불변식(기록 길이 == 스테이지)으로 되돌려 그 막의 선택부터 재개.
-	if not story_mode and route_history.size() < current_stage:
-		print("[RUN] heal: stage %d > history %d · 기록 끝으로 되감기" % [current_stage, route_history.size()])
-		current_stage = route_history.size()
-		current_route_id = str(route_history.back()) if not route_history.is_empty() else ""
-		death_restart_in_place = false
-		save_run()
-	return true
+	return RunStore.load_run()
 
-# --- 기록 재진입(팔림프세스트) · user://palimpsest.cfg. replay_support_plan §2 ---
-# 런 중 막 경계(RouteMap 진입 + is_act_start)마다 pending_actN에 스냅샷이 쌓이고,
-# 엔딩 도달(record_ending) 시 actN으로 승격된다 = "완주한 기록"만 재진입 가능(확정 §7-1).
-# 서사: 재진입 = 덮어쓴 기록의 진한 구간에서 다시 쓰기(PALIMPSEST 오프닝과 한 몸).
-
-func act_start_stage(act_idx: int) -> int:
-	var s: int = 0
-	for i in range(clampi(act_idx, 0, ACTS.size())):
-		var d: Dictionary = ACTS[i]
-		s += int(d.get("stages", 0))
-	return s
+# --- 기록 재진입(팔림프세스트). 본문은 scripts/state/PalimpsestStore.gd ---
 
 func save_act_snapshot() -> void:
-	if story_mode or playground_active or persist_blocked or debug_preview_run:
-		return
-	if not is_act_start(current_stage):
-		return
-	var act: int = act_for_stage(current_stage)
-	var cf := ConfigFile.new()
-	if cf.load(PALIMPSEST_PATH) == OK:
-		# 구조 버전이 바뀐 파일이면 구 스냅샷 전부 폐기(스테이지 재배치와 어긋난 재진입 방지).
-		if int(cf.get_value("meta", "version", 0)) != RUN_VERSION:
-			cf = ConfigFile.new()
-	cf.set_value("meta", "version", RUN_VERSION)
-	_store_run_state(cf, "pending_act%d" % act)
-	cf.save(PALIMPSEST_PATH)
+	PalimpsestStore.save_act_snapshot()
 
-# 엔딩 도달 · 이번 런이 지나온 막 경계 pending을 확정 스냅샷으로 승격.
-# 재진입 런은 진입한 막부터의 구간만 덮어쓴다(앞 구간은 이전 완주 기록 유지 = 팔림프세스트).
 func promote_act_snapshots() -> void:
-	if persist_blocked:
-		return
-	var cf := ConfigFile.new()
-	if cf.load(PALIMPSEST_PATH) != OK:
-		return
-	if int(cf.get_value("meta", "version", 0)) != RUN_VERSION:
-		return
-	var promoted: bool = false
-	for act in range(ACTS.size()):
-		var pend: String = "pending_act%d" % act
-		if cf.has_section(pend):
-			for key in cf.get_section_keys(pend):
-				cf.set_value("act%d" % act, key, cf.get_value(pend, key))
-			cf.erase_section(pend)
-			promoted = true
-	if promoted:
-		cf.save(PALIMPSEST_PATH)
+	PalimpsestStore.promote_act_snapshots()
 
-# 완주 못 한 런의 잔여 pending 폐기 · 새 런 시작(start_main_game)·재진입 시작에서 호출.
-# (이어하기는 같은 런의 연속이라 pending을 보존한다.)
 func clear_pending_snapshots() -> void:
-	if persist_blocked:
-		return
-	var cf := ConfigFile.new()
-	if cf.load(PALIMPSEST_PATH) != OK:
-		return
-	var changed: bool = false
-	for act in range(ACTS.size()):
-		var pend: String = "pending_act%d" % act
-		if cf.has_section(pend):
-			cf.erase_section(pend)
-			changed = true
-	if changed:
-		cf.save(PALIMPSEST_PATH)
+	PalimpsestStore.clear_pending_snapshots()
 
 func has_any_confirmed_snapshot() -> bool:
-	var cf := ConfigFile.new()
-	if cf.load(PALIMPSEST_PATH) != OK:
-		return false
-	if int(cf.get_value("meta", "version", 0)) != RUN_VERSION:
-		return false
-	for act in range(ACTS.size()):
-		if cf.has_section("act%d" % act):
-			return true
-	return false
+	return PalimpsestStore.has_any_confirmed_snapshot()
 
-# 재진입 UI용 요약 · 없으면 빈 사전(그 막은 "기록 없음").
 func get_act_snapshot_summary(act: int) -> Dictionary:
-	var cf := ConfigFile.new()
-	if cf.load(PALIMPSEST_PATH) != OK:
-		return {}
-	if int(cf.get_value("meta", "version", 0)) != RUN_VERSION:
-		return {}
-	var sec: String = "act%d" % act
-	if not cf.has_section(sec):
-		return {}
-	var skill_dict: Dictionary = cf.get_value(sec, "skills", {})
-	return {
-		"level": int(cf.get_value(sec, "player_level", 1)),
-		"max_hp": int(cf.get_value(sec, "player_max_hp", 3)),
-		"skill_count": skill_dict.size(),
-		"trust_score": int(cf.get_value(sec, "trust_score", 0)),
-		"rec_count": int(cf.get_value(sec, "rec_count", 0)),
-		"followed_count": int(cf.get_value(sec, "followed_count", 0)),
-		"truth_seen": bool(cf.get_value(sec, "truth_seen", false)),
-	}
+	return PalimpsestStore.get_act_snapshot_summary(act)
 
-# 확정 스냅샷(actN)을 현재 상태로 복원하고 그 막의 첫 스테이지에서 재개. 성공 시 true.
 func start_reentry(act: int) -> bool:
-	var cf := ConfigFile.new()
-	if cf.load(PALIMPSEST_PATH) != OK:
-		return false
-	if int(cf.get_value("meta", "version", 0)) != RUN_VERSION:
-		return false
-	var sec: String = "act%d" % act
-	if not cf.has_section(sec):
-		return false
-	reset()   # 런 파생 세션 상태 청소(체크포인트·터널 플래그 등) 후 스냅샷 복원
-	_restore_run_state(cf, sec)
-	# 스냅샷은 막 시작 스테이지의 RouteMap 진입 시점 상태라 current_stage가 이미 막 경계지만,
-	# 명시 고정으로 불변식(route_history.size() == current_stage)을 보증한다.
-	current_stage = act_start_stage(act)
-	clear_pending_snapshots()   # 이전에 버려진 런의 잔여 pending 제거 · 이번 런이 새로 쌓는다
-	reentry_run = true
-	reentry_act = act
-	reentry_line_pending = true
-	rival_reentry_count += 1   # 라이벌 기억(축 C) · 기록을 뒤진 횟수
-	# 감사 B-2 · 재진입 확인문("덮어씁니다")과 실제를 일치 - 옛 런의 이어하기를 즉시 정리
-	# (안 지우면 첫 RouteMap 저장 전까지 이어하기가 예전 런을 되살린다).
-	clear_run()
-	# 재진입 시작점 = 막 시작 검문(감사 A-1) · 이 지점의 사망 되감기 기준.
-	capture_act_checkpoint()
-	save_settings()
-	return true
+	return PalimpsestStore.start_reentry(act)
 
-# --- 설정 영속화 ---
-# v1: input.<action> = [physical_keycode, ...]  · 키보드 전용
-# v2: input.<action> = [{type, code/button}, ...]  · 키보드+마우스
-# v3 (현): v2 + joy_button/joy_motion 타입 · 게임패드 매핑 보존
-# 구 버전 cfg 로드 시 input 섹션은 무시 (project.godot 기본값 유지), 다음 저장에서 v3로 전환
-
-const SETTINGS_VERSION: int = 4  # 4: 키 기본배열 개편(JKL+ZXC+화살표). 구 cfg 키바인드 무효화→새 기본 적용.
-
+# --- 설정과 영속 기록 저장. 본문은 scripts/state/SettingsStore.gd ---
 func load_settings() -> void:
-	var cf := ConfigFile.new()
-	if cf.load(SETTINGS_PATH) != OK:
-		return
-	var version: int = int(cf.get_value("meta", "version", 1))
-	tutorial_done = bool(cf.get_value("flags", "tutorial_done", false))
-	# audio.bgm로 마이그레이션. 구 audio.master 키는 fallback으로 한 번 더 읽음.
-	bgm_volume = float(cf.get_value("audio", "bgm", cf.get_value("audio", "master", 1.0)))
-	sfx_volume = float(cf.get_value("audio", "sfx", 1.0))
-	seen_enemies = []
-	for v in cf.get_value("flags", "seen_enemies", []):
-		seen_enemies.append(str(v))
-	hidden_visit_count = int(cf.get_value("flags", "hidden_visit_count", 0))
-	visited_arcturus = bool(cf.get_value("flags", "visited_arcturus", false))
-	endings_seen = []
-	for ev in cf.get_value("flags", "endings_seen", []):
-		endings_seen.append(str(ev))
-	playthrough_count = int(cf.get_value("flags", "playthrough_count", 0))
-	shiny_kills = int(cf.get_value("flags", "shiny_kills", 0))
-	alt_skin_unlocked = bool(cf.get_value("flags", "alt_skin_unlocked", false))
-	alt_skin_enabled = bool(cf.get_value("flags", "alt_skin_enabled", true))
-	found_server_log = bool(cf.get_value("flags", "found_server_log", false))
-	observer_stinger_seen = bool(cf.get_value("flags", "observer_stinger_seen", false))
-	rival_last_disposal = str(cf.get_value("rival", "last_disposal", ""))
-	rival_disposal_counts = {}
-	var rdc: Dictionary = cf.get_value("rival", "disposal_counts", {})
-	for k in rdc:
-		rival_disposal_counts[str(k)] = int(rdc[k])
-	rival_lure_shown_total = int(cf.get_value("rival", "lure_shown_total", 0))
-	rival_lure_followed_total = int(cf.get_value("rival", "lure_followed_total", 0))
-	rival_kills = int(cf.get_value("rival", "kills", 0))
-	rival_fake_clear_seen = bool(cf.get_value("rival", "fake_clear_seen", false))
-	rival_reentry_count = int(cf.get_value("rival", "reentry_count", 0))
-	rival_boss_first_side = int(cf.get_value("rival", "boss_first_side", -1))
-	rival_boss_explosive = bool(cf.get_value("rival", "boss_explosive", false))
-	screen_brightness = clampf(float(cf.get_value("access", "brightness", 1.0)), 0.5, 1.5)
-	sfx_captions = bool(cf.get_value("access", "sfx_captions", false))
-	camera_shake_enabled = bool(cf.get_value("access", "camera_shake", true))
-	screen_fx_enabled = bool(cf.get_value("access", "screen_fx", true))
-	fullscreen = bool(cf.get_value("display", "fullscreen", false))
-	auto_fullscreen = bool(cf.get_value("display", "auto_fullscreen", true))
-	# 창 크기 · 신형 "가로x세로" 문자열 우선. 구형 인덱스 cfg는 legacy 3종 표를 거쳐
-	# 새 배열 인덱스로 이전(배열 확장·재정렬에도 저장된 크기가 보존되게, 2026-08-25).
-	var wsz_str: String = str(cf.get_value("display", "window_size", ""))
-	if wsz_str != "":
-		window_size_index = _window_size_index_from_string(wsz_str)
-	else:
-		var legacy_i: int = int(cf.get_value("display", "window_size_index", -1))
-		if legacy_i >= 0 and legacy_i < _LEGACY_WINDOW_SIZES.size():
-			window_size_index = maxi(WINDOW_SIZES.find(_LEGACY_WINDOW_SIZES[legacy_i]), 1)
-	if version < SETTINGS_VERSION:
-		# 구 스키마 · 키바인드 폐기, project.godot + Main.gd 기본값 유지
-		return
-	for action in KEYBIND_ACTIONS:
-		if not InputMap.has_action(action):
-			continue
-		var stored: Array = cf.get_value("input", action, [])
-		if stored.size() == 0:
-			continue
-		InputMap.action_erase_events(action)
-		for entry in stored:
-			if not (entry is Dictionary):
-				continue
-			var d: Dictionary = entry
-			var t: String = str(d.get("type", ""))
-			if t == "key":
-				var ev := InputEventKey.new()
-				ev.physical_keycode = int(d.get("code", 0))
-				InputMap.action_add_event(action, ev)
-			elif t == "mouse":
-				var ev2 := InputEventMouseButton.new()
-				ev2.button_index = int(d.get("button", 0))
-				InputMap.action_add_event(action, ev2)
-			elif t == "joy_button":
-				var ev3 := InputEventJoypadButton.new()
-				ev3.button_index = int(d.get("button", 0))
-				InputMap.action_add_event(action, ev3)
-			elif t == "joy_motion":
-				var ev4 := InputEventJoypadMotion.new()
-				ev4.axis = int(d.get("axis", 0))
-				ev4.axis_value = float(d.get("value", 1.0))
-				InputMap.action_add_event(action, ev4)
+	SettingsStore.load_settings()
 
 func save_settings() -> void:
-	if persist_blocked:
-		return
-	var cf := ConfigFile.new()
-	cf.set_value("meta", "version", SETTINGS_VERSION)
-	cf.set_value("flags", "tutorial_done", tutorial_done)
-	cf.set_value("flags", "seen_enemies", seen_enemies)
-	cf.set_value("flags", "hidden_visit_count", hidden_visit_count)
-	cf.set_value("flags", "visited_arcturus", visited_arcturus)
-	cf.set_value("flags", "endings_seen", endings_seen)
-	cf.set_value("flags", "playthrough_count", playthrough_count)
-	cf.set_value("flags", "shiny_kills", shiny_kills)
-	cf.set_value("flags", "alt_skin_unlocked", alt_skin_unlocked)
-	cf.set_value("flags", "alt_skin_enabled", alt_skin_enabled)
-	cf.set_value("flags", "found_server_log", found_server_log)
-	cf.set_value("flags", "observer_stinger_seen", observer_stinger_seen)
-	cf.set_value("rival", "last_disposal", rival_last_disposal)
-	cf.set_value("rival", "disposal_counts", rival_disposal_counts)
-	cf.set_value("rival", "lure_shown_total", rival_lure_shown_total)
-	cf.set_value("rival", "lure_followed_total", rival_lure_followed_total)
-	cf.set_value("rival", "kills", rival_kills)
-	cf.set_value("rival", "fake_clear_seen", rival_fake_clear_seen)
-	cf.set_value("rival", "reentry_count", rival_reentry_count)
-	cf.set_value("rival", "boss_first_side", rival_boss_first_side)
-	cf.set_value("rival", "boss_explosive", rival_boss_explosive)
-	cf.set_value("access", "brightness", screen_brightness)
-	cf.set_value("access", "sfx_captions", sfx_captions)
-	cf.set_value("access", "camera_shake", camera_shake_enabled)
-	cf.set_value("access", "screen_fx", screen_fx_enabled)
-	cf.set_value("display", "fullscreen", fullscreen)
-	cf.set_value("display", "auto_fullscreen", auto_fullscreen)
-	var wsz: Vector2i = WINDOW_SIZES[clampi(window_size_index, 0, WINDOW_SIZES.size() - 1)]
-	cf.set_value("display", "window_size", "%dx%d" % [wsz.x, wsz.y])
-	cf.set_value("audio", "bgm", bgm_volume)
-	cf.set_value("audio", "sfx", sfx_volume)
-	for action in KEYBIND_ACTIONS:
-		if not InputMap.has_action(action):
-			continue
-		var entries: Array = []
-		for ev in InputMap.action_get_events(action):
-			if ev is InputEventKey:
-				var k := ev as InputEventKey
-				entries.append({"type": "key", "code": int(k.physical_keycode)})
-			elif ev is InputEventMouseButton:
-				var m := ev as InputEventMouseButton
-				entries.append({"type": "mouse", "button": int(m.button_index)})
-			elif ev is InputEventJoypadButton:
-				var jb := ev as InputEventJoypadButton
-				entries.append({"type": "joy_button", "button": int(jb.button_index)})
-			elif ev is InputEventJoypadMotion:
-				var jm := ev as InputEventJoypadMotion
-				entries.append({"type": "joy_motion", "axis": int(jm.axis), "value": float(jm.axis_value)})
-		cf.set_value("input", action, entries)
-	cf.save(SETTINGS_PATH)
+	SettingsStore.save_settings()
 
 # 디스플레이 설정(전체화면/창 크기)을 DisplayServer에 즉시 반영.
 # Main.gd가 load_settings 직후 호출, Settings에서 값 바꿀 때도 호출.
 # 웹: 창 크기는 브라우저 캔버스가 정하므로 무시 · 전체화면만 적용(버튼 입력=사용자 제스처라 허용됨).
-# "1280x720" 형식 문자열 → WINDOW_SIZES 인덱스. 목록에 없는 값은 기본(1280×720)으로.
-func _window_size_index_from_string(s: String) -> int:
-	var parts: PackedStringArray = s.split("x")
-	if parts.size() == 2:
-		var idx: int = WINDOW_SIZES.find(Vector2i(int(parts[0]), int(parts[1])))
-		if idx >= 0:
-			return idx
-	return 1
-
 func apply_display_settings() -> void:
 	if fullscreen:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -1639,142 +1129,41 @@ func open_feedback() -> void:
 	else:
 		OS.shell_open(FEEDBACK_URL)
 
-# ─── 플레이 습관 프로필 (2026-08-18 사용자 "봇을 좀 더 나같이") ─────────────────────
-# 실플레이(스토리·연습장·봇 제외)에서 습관 지표를 스테이지 단위로 수집해 user://playstyle.cfg에
-# 이동 평균(EMA)으로 누적한다. BotDriver가 이 프로필을 읽어 봇의 습관(사냥 성향·대시·점프 사격·
-# 교전 거리)을 실측값에 맞춘다 · "사람 같은"이 아니라 "이 사용자 같은" 계측이 목적.
-# 표본 0이면 기본값(사용자의 알려진 스타일: 풀런 5:26·처치 133 = 전멸 성향 근사)이 쓰인다.
-
-const PLAYSTYLE_PATH: String = "user://playstyle.cfg"
-const PLAYSTYLE_EMA: float = 0.25   # 스테이지마다 새 표본 25% 반영(런 몇 번이면 수렴)
-const PLAYSTYLE_DEFAULTS: Dictionary = {
-	"dash_pm": 4.0,          # 분당 대시
-	"jump_pm": 22.0,         # 분당 점프
-	"air_shot_ratio": 0.5,   # 공중 발사 비율(유도 빌드 "뛰면서 갈기기" 습관)
-	"avg_fire_dist": 420.0,  # 발사 시점 최근접 적 평균 거리(교전 거리)
-	"hunt_ratio": 0.9,       # 처치/조우 비율(전멸 성향 · 골 직행이면 낮다)
-	"grenade_pm": 1.0,       # 분당 수류탄
-	"dmg_pm": 1.5,           # 분당 피격(봇 검증 대조용 · 봇 조작엔 직접 안 씀)
-	"stages": 0,             # 누적 표본 수(0 = 미계측 → 기본값 사용)
-}
+# --- 플레이 습관 프로필. 본문은 scripts/state/PlaystyleProfile.gd ---
 
 # BotRunner 전용 · 방 체인 전환의 씬 교체(SceneRouter.go)가 러너 씬을 파괴하므로,
 # 켜져 있으면 Stage가 씬 전환을 생략하고 러너가 다음 방을 직접 띄운다. 게임 플레이 무관.
 var bot_headless: bool = false
 
-var _playstyle: Dictionary = {}
-var _ps_loaded: bool = false
-var _ps_active: bool = false
-var _ps_time: float = 0.0
-var _ps_dash: int = 0
-var _ps_jump: int = 0
-var _ps_shots: int = 0
-var _ps_air_shots: int = 0
-var _ps_fire_dist_sum: float = 0.0
-var _ps_fire_dist_n: int = 0
-var _ps_grenades: int = 0
-var _ps_dmg: int = 0
-var _ps_kills0: int = 0
-
 func _process(delta: float) -> void:
 	# 일시정지(레벨업 오버레이 등) 중엔 _process가 멈추므로 활동 시간만 쌓인다.
-	if _ps_active:
-		_ps_time += delta
+	_habits.tick(delta)
 	# 스테이지/방 타이머도 같은 원리 · 일시정지·메모 시간은 [RUN] 기록에서 자동 제외.
-	if _stage_timer_on:
-		_stage_play_secs += delta
-		_seg_play_secs += delta
+	_metrics.tick(delta)
 
 func get_playstyle() -> Dictionary:
-	if not _ps_loaded:
-		_ps_loaded = true
-		_playstyle = PLAYSTYLE_DEFAULTS.duplicate()
-		var cf := ConfigFile.new()
-		if cf.load(PLAYSTYLE_PATH) == OK:
-			for k in PLAYSTYLE_DEFAULTS:
-				_playstyle[k] = cf.get_value("playstyle", k, PLAYSTYLE_DEFAULTS[k])
-	return _playstyle
+	return _habits.get_playstyle()
 
-func _save_playstyle() -> void:
-	if persist_blocked:
-		return
-	var cf := ConfigFile.new()
-	for k in _playstyle:
-		cf.set_value("playstyle", k, _playstyle[k])
-	cf.save(PLAYSTYLE_PATH)
-
-# Stage._ready에서 호출 · 실플레이만 수집(봇 스위트는 playground_active=true라 자동 제외).
 func profile_stage_begin() -> void:
-	_ps_active = false
-	if playground_active or story_mode:
-		return
-	_ps_active = true
-	_ps_time = 0.0
-	_ps_dash = 0
-	_ps_jump = 0
-	_ps_shots = 0
-	_ps_air_shots = 0
-	_ps_fire_dist_sum = 0.0
-	_ps_fire_dist_n = 0
-	_ps_grenades = 0
-	_ps_dmg = 0
-	_ps_kills0 = kills_total
+	_habits.profile_stage_begin()
 
-# 골 도달에서만 호출(사망·이탈 스테이지는 표본에서 버린다 · begin이 버퍼를 다시 초기화).
 func profile_stage_end(alive_enemies: int) -> void:
-	if not _ps_active:
-		return
-	_ps_active = false
-	if _ps_time < 6.0:
-		return   # 연출 방·초단기 방은 습관 표본으로 무의미
-	var minutes: float = _ps_time / 60.0
-	var sample: Dictionary = {
-		"dash_pm": _ps_dash / minutes,
-		"jump_pm": _ps_jump / minutes,
-		"grenade_pm": _ps_grenades / minutes,
-		"dmg_pm": _ps_dmg / minutes,
-	}
-	if _ps_shots >= 5:
-		sample["air_shot_ratio"] = float(_ps_air_shots) / float(_ps_shots)
-	if _ps_fire_dist_n >= 5:
-		sample["avg_fire_dist"] = _ps_fire_dist_sum / float(_ps_fire_dist_n)
-	var kills_here: int = kills_total - _ps_kills0
-	var encountered: int = kills_here + alive_enemies
-	if encountered >= 2:
-		sample["hunt_ratio"] = float(kills_here) / float(encountered)
-	var p: Dictionary = get_playstyle()
-	var first: bool = int(p.get("stages", 0)) == 0
-	for k in sample:
-		# 첫 표본은 그대로 대입(기본값 오염 방지), 이후 EMA.
-		p[k] = sample[k] if first else lerpf(float(p[k]), float(sample[k]), PLAYSTYLE_EMA)
-	p["stages"] = int(p.get("stages", 0)) + 1
-	_save_playstyle()
+	_habits.profile_stage_end(alive_enemies)
 
 func profile_note_dash() -> void:
-	if _ps_active:
-		_ps_dash += 1
+	_habits.profile_note_dash()
 
 func profile_note_jump() -> void:
-	if _ps_active:
-		_ps_jump += 1
+	_habits.profile_note_jump()
 
 func profile_note_shot(airborne: bool, fire_dist: float) -> void:
-	if not _ps_active:
-		return
-	_ps_shots += 1
-	if airborne:
-		_ps_air_shots += 1
-	if fire_dist >= 0.0:
-		_ps_fire_dist_sum += fire_dist
-		_ps_fire_dist_n += 1
+	_habits.profile_note_shot(airborne, fire_dist)
 
 func profile_note_grenade() -> void:
-	if _ps_active:
-		_ps_grenades += 1
+	_habits.profile_note_grenade()
 
 func profile_note_damage(amount: int) -> void:
-	if _ps_active:
-		_ps_dmg += amount
+	_habits.profile_note_damage(amount)
 
 # 14-1 컷씬 재생 게이트 · 이번 런에서 처음이면 true를 돌려주고 본 것으로 기록한다.
 func rival_cutscene_first_time(key: String) -> bool:

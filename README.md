@@ -223,7 +223,9 @@ EoY/
 │   ├── core_tunnel             최종 막 코어 터널 (유사 1인칭 원근 렌더러)
 │   └── settings                키바인드 + 디버그(연습장·메타 관리) 탭
 ├── scripts/
-│   ├── GameState.gd            AutoLoad · 진행도/점수/스킬/루트/도감 영속 + 막 스냅샷
+│   ├── GameState.gd            AutoLoad, 게임 전체가 함께 쓰는 값(진행도, 점수, 스킬, 루트, 도감)과 규칙
+│   ├── state/                  GameState 의 저장과 측정 도우미 6개: SettingsStore, RivalMemory, RunStore,
+│   │                           PalimpsestStore, StageMetrics, PlaystyleProfile (바깥에서는 GameState 로 부른다)
 │   ├── SceneRouter.gd
 │   ├── RouteData.gd            루트 풀 36종 (id/risk/reward/tags/min~max stage)
 │   ├── MapData.gd              맵 자료를 읽는 창구(get_layout) + 라우트 id 와 자료 함수 연결
