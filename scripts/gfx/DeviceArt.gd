@@ -295,13 +295,22 @@ static func cover(host: Node, w: float, h: float, style: String, dmg: int, hp: i
 	p.glow(Vector2(0.0, 0.0), w * 0.62, 9.0, Color(0, 0, 0, 0.72), 1.0)
 	match style:
 		"container":
-			_cover_container(p, w, h)
+			_cover_container(p, w, h, cover_paint(style, key))
 		"barricade":
-			_cover_barricade(p, w, h)
+			_cover_barricade(p, w, h, cover_paint(style, key))
 		_:
-			_cover_van(p, w, h, VAN_PAINT[key % VAN_PAINT.size()], 1.0 if key % 2 == 0 else -1.0, dmg)
+			_cover_van(p, w, h, cover_paint(style, key), 1.0 if key % 2 == 0 else -1.0, dmg)
 	_cover_damage(p, w, h, dmg, hp, rng)
 	return p.commit(host, 0, "CoverArt")
+
+# 몸체 색. 부서질 때 흩어지는 조각도 이 색을 쓴다(DestructibleCover._break).
+static func cover_paint(style: String, key: int) -> Color:
+	match style:
+		"container":
+			return Color(0.33, 0.37, 0.41)
+		"barricade":
+			return Color(0.31, 0.34, 0.36)
+	return VAN_PAINT[key % VAN_PAINT.size()]
 
 static func _cover_van(p: MeshPainter, w: float, h: float, col: Color, dir: float, dmg: int) -> void:
 	var x0: float = -w * 0.5
@@ -351,9 +360,8 @@ static func _cover_van(p: MeshPainter, w: float, h: float, col: Color, dir: floa
 	p.pop()
 	_cover_top(p, w, h)
 
-static func _cover_container(p: MeshPainter, w: float, h: float) -> void:
+static func _cover_container(p: MeshPainter, w: float, h: float, col: Color) -> void:
 	_metal(p, 0.10)
-	var col: Color = Color(0.33, 0.37, 0.41)
 	BackdropProps.container(p, -w * 0.5, 0.0, w, h, col)
 	# 문짝 이음새와 잠금 봉
 	p.rect(-1.2, -h + 8.0, 2.4, h - 16.0, Color(0, 0, 0, 0.62))
@@ -370,9 +378,8 @@ static func _cover_container(p: MeshPainter, w: float, h: float) -> void:
 	_cover_top(p, w, h)
 
 # 방벽. 두꺼운 강판을 틀에 끼워 세운 것. 양쪽 어디서 와도 같은 모양이다.
-static func _cover_barricade(p: MeshPainter, w: float, h: float) -> void:
+static func _cover_barricade(p: MeshPainter, w: float, h: float, s: Color) -> void:
 	_metal(p, 0.15)
-	var s: Color = Color(0.31, 0.34, 0.36)
 	var x0: float = -w * 0.5
 	# 버팀 다리
 	for side in [-1.0, 1.0]:
@@ -929,3 +936,19 @@ static func quarantine_wall(host: Node, w: float, h: float, ground: float) -> No
 	p.rect(0.0, ground, w, 2.0, Color(0.16, 0.155, 0.17))
 	p.rect_h(0.0, 0.0, 130.0, h, Color(0, 0, 0, 0.62), Color(0, 0, 0, 0.0))
 	return p.commit(host, 0, "QuarantineWall")
+
+# 가시 구덩이 양끝의 붉은 비상등. 깜빡이지 않는다. 원점은 바닥.
+static func pit_lamp(host: Node) -> Node2D:
+	var p := MeshPainter.new()
+	p.rect_h(-5.0, -4.0, 10.0, 4.0, STEEL.darkened(0.2), STEEL.darkened(0.55))
+	p.rect_h(-1.6, -30.0, 3.2, 27.0, STEEL.lightened(0.12), STEEL.darkened(0.45))
+	p.rect_h(-4.5, -33.0, 9.0, 3.5, STEEL.lightened(0.05), STEEL.darkened(0.5))
+	p.glow(Vector2(0.0, -38.0), 34.0, 34.0, Color(DANGER.r, DANGER.g, DANGER.b, 0.34), 1.5)
+	p.glow(Vector2(0.0, -1.0), 40.0, 7.0, Color(DANGER.r, DANGER.g, DANGER.b, 0.22), 1.4)
+	p.oval(Vector2(0.0, -38.0), 4.4, 6.0, DANGER)
+	p.oval(Vector2(-0.6, -39.0), 2.0, 3.0, Color(1.0, 0.82, 0.76))
+	# 유리를 감싼 철망
+	p.rect(-4.8, -39.0, 9.6, 0.9, Color(0.05, 0.03, 0.03, 0.8))
+	p.rect(-0.5, -44.0, 1.0, 12.0, Color(0.05, 0.03, 0.03, 0.55))
+	p.disc(Vector2(0.0, -44.5), 1.6, STEEL)
+	return p.commit(host, 0, "PitLamp")

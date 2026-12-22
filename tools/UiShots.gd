@@ -3,6 +3,7 @@ extends Node
 # UI 화면과 캐릭터 결정적 촬영 하니스(2026-12-22 신설) · tools/MapShots.gd 의 짝.
 # 타이틀, 노드맵, 브리핑, 레벨업, 스킬 트리, 설정, 사망, 엔딩, 크레딧, 튜토리얼, 코어 터널, 도감 카드,
 # 잠금 컷씬, 일시정지, 전투 장면, 적과 요원 확대 줄 세우기를 같은 조건으로 찍는다.
+# film_ 로 시작하는 것은 움직임을 여러 장 이어 붙인 띠다. 걸음, 대시, 사격, 쓰러짐이 실제 게임에서 어떻게 이어지는지 본다.
 #
 # 실행: python tools/map_shots.py run <출력 폴더> --scene ui [--only title,routemap]
 # 환경 변수는 MapShots 와 같다(SHOT_OUT, SHOT_ONLY, SHOT_SHARD). SHOT_LIST=1 이면 이름만 찍고 끝낸다.
@@ -13,14 +14,23 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const JOBS: Array = [
 	"title", "title_continue", "title_mode", "title_mode_story", "title_tutor", "title_tutor_story", "title_confirm", "title_patch",
 	"routemap_first", "routemap", "routemap_s2", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
-	"routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3", "briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all",
-	"skilltree", "skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "settings_access", "settings_data", "settings_credits", "settings_debug", "settings_debug_low", "settings_capture", "death", "death_over", "death_boss", "death_many", "death_story", "ending", "ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo", "ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice", "credits", "credits_late", "credits_menu", "credits_log", "credits_over", "reentry", "reentry_last", "reentry_few", "disposal", "disposal_destroy", "disposal_conceal", "disposal_leave", "archive", "archive_log", "tutorial", "core_tunnel",
-	"core_tunnel_deep", "core_tunnel_readout", "core_tunnel_talk", "bestiary", "bestiary_drone", "bestiary_none", "lock_cutscene", "talk_veil", "talk_rival", "talk_long", "fake_clear", "doc_paper", "doc_terminal", "doc_drive", "epilogue",
-	"mid_gate", "shiny", "secret_door", "archive_hint", "lever_prompt", "core_tag", "vent_label", "playground", "playground_goal", "orientation", "caption",
-	"tutorial_jump", "tutorial_attack", "tutorial_levelup", "tutorial_skill", "tutorial_dash", "pause", "pause_late", "clear_banner", "combat", "explosion",
-	"hud_skills", "hud_first", "hud_low", "hud_bright", "hud_dawn", "hud_boss_room", "subs_long", "subs_rival", "subs_arena", "alert", "alert_long", "wave", "destruct",
-	"challenge_gate", "challenge_banner", "challenge_run", "intro_alert",
-	"lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival",
+	"routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3",
+	"briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all", "skilltree",
+	"skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "settings_access", "settings_data", "settings_credits",
+	"settings_debug", "settings_debug_low", "settings_capture", "death", "death_over", "death_boss", "death_many", "death_story", "ending",
+	"ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo",
+	"ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice", "credits", "credits_late", "credits_menu", "credits_log",
+	"credits_over", "reentry", "reentry_last", "reentry_few", "disposal", "disposal_destroy", "disposal_conceal", "disposal_leave", "archive",
+	"archive_log", "tutorial", "core_tunnel", "core_tunnel_deep", "core_tunnel_readout", "core_tunnel_talk", "bestiary", "bestiary_drone",
+	"bestiary_none", "lock_cutscene", "talk_veil", "talk_rival", "talk_long", "fake_clear", "doc_paper", "doc_terminal", "doc_drive",
+	"epilogue", "mid_gate", "shiny", "secret_door", "archive_hint", "lever_prompt", "core_tag", "vent_label", "playground", "playground_goal",
+	"orientation", "caption", "tutorial_jump", "tutorial_attack", "tutorial_levelup", "tutorial_skill", "tutorial_dash", "tutorial_done", "pause",
+	"pause_late", "clear_banner", "combat", "explosion", "hud_skills", "hud_first", "hud_low", "hud_bright", "hud_dawn", "hud_boss_room",
+	"subs_long", "subs_rival", "subs_arena", "alert", "alert_long", "wave", "destruct", "challenge_gate", "challenge_banner", "challenge_run",
+	"intro_alert", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival", "fight_alley", "fight_roof",
+	"fight_server", "fight_checkpoint", "fight_datacenter", "fight_holdout", "fight_sentinel", "fight_rival1", "fight_rival2", "fight_rival3",
+	"enemy_icons", "lineup_marks", "film_agent", "film_enemies", "film_enemies2", "film_death", "film_sentinel", "film_false_veil",
+	"film_rival_nodes", "film_rival_core",
 ]
 
 var _out: String = "user://ui_shots"
@@ -272,6 +282,48 @@ func _hide_layers(stage: Node) -> void:
 	for c in stage.get_children():
 		if c is CanvasLayer:
 			(c as CanvasLayer).visible = false
+
+# 움직임을 한 장에 이어 붙인다. rows 의 한 줄은 [대상 또는 대상을 만드는 함수, 표본 수, 표본 사이 프레임, 매 프레임 할 일(프레임 번호)].
+# 대상이 사라지면(처치) 마지막 자리를 계속 찍는다. 그 자리에 남는 쓰러짐까지 보려는 것이다.
+func _film(id: String, rows: Array, cols: int, cell: Vector2i, zoom: float) -> void:
+	var lines: int = 0
+	for r in rows:
+		lines += ceili(float((r as Array)[1]) / float(cols))
+	var sheet := Image.create(cell.x * cols, cell.y * lines, false, Image.FORMAT_RGBA8)
+	var line: int = 0
+	for r in rows:
+		var row: Array = r
+		var who: Node2D = null
+		if row[0] is Callable:
+			who = (row[0] as Callable).call() as Node2D
+			await _frames(2)
+		else:
+			who = row[0] as Node2D
+		var n: int = row[1]
+		var every: int = row[2]
+		var act: Callable = row[3]
+		var at: Vector2 = who.global_position
+		var cam := _zoom_cam(at + Vector2(0.0, -26.0), zoom)
+		var f: int = 0
+		for i in n:
+			for k in every:
+				act.call(f)
+				f += 1
+				if is_instance_valid(who):
+					at = who.global_position
+				cam.global_position = at + Vector2(0.0, -26.0)
+				await _frames(1)
+			await RenderingServer.frame_post_draw
+			var img: Image = get_viewport().get_texture().get_image()
+			img.convert(Image.FORMAT_RGBA8)
+			sheet.blit_rect(img, Rect2i(Vector2i(img.get_width(), img.get_height()) / 2 - cell / 2, cell),
+					Vector2i((i % cols) * cell.x, (line + i / cols) * cell.y))
+		line += ceili(float(n) / float(cols))
+		cam.queue_free()
+	if sheet.save_png("%s/%s.png" % [_out, id]) == OK:
+		_saved += 1
+	else:
+		print("[SHOTS] FAIL ", id)
 
 # ─── 화면별 ───
 
@@ -648,6 +700,27 @@ func _job(id: String) -> void:
 			await _save(id)
 			BestiaryOverlay._active = false
 			await _clean(s)
+		"enemy_icons":
+			# 지도와 도감에 나오는 적 그림. 위에서부터 온몸, 지도 크기, 좁은 지도 크기이고, 아래 두 줄은 작은 것을 네 배로 키운 것이다.
+			var sheet := ColorRect.new()
+			sheet.color = UiKit.PLATE
+			sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			add_child(sheet)
+			var kinds: Array = ["patrol", "sniper", "drone", "bomber", "shield", "jammer", "caller", "elite", ""]
+			var rows: Array = [[Vector2(132.0, 104.0), 1.0, 30.0], [Vector2(40.0, 40.0), 1.0, 160.0], [Vector2(30.0, 30.0), 1.0, 226.0],
+				[Vector2(40.0, 40.0), 3.2, 290.0], [Vector2(30.0, 30.0), 3.2, 450.0]]
+			for r in rows:
+				var box: Vector2 = r[0]
+				for i in kinds.size():
+					var ic := EnemyIcon.new()
+					ic.enemy_id = str(kinds[i])
+					ic.size = box
+					ic.scale = Vector2.ONE * float(r[1])
+					ic.position = Vector2(20.0 + 139.0 * float(i), float(r[2]))
+					sheet.add_child(ic)
+			await _frames(30)
+			await _save(id)
+			await _clean(sheet)
 		"talk_veil", "talk_rival", "talk_long":
 			var s := _stage("route_lab", 8)
 			await _frames(30)
@@ -830,11 +903,11 @@ func _job(id: String) -> void:
 			await _save(id)
 			GameState.sfx_captions = false
 			await _clean(s)
-		"tutorial_jump", "tutorial_attack", "tutorial_levelup", "tutorial_skill", "tutorial_dash":
+		"tutorial_jump", "tutorial_attack", "tutorial_levelup", "tutorial_skill", "tutorial_dash", "tutorial_done":
 			_fresh(0)
 			var n := _scene("res://scenes/tutorial.tscn")
 			await _frames(40)
-			var to: int = {"tutorial_jump": 1, "tutorial_attack": 2, "tutorial_levelup": 3, "tutorial_skill": 4, "tutorial_dash": 5}[id]
+			var to: int = {"tutorial_jump": 1, "tutorial_attack": 2, "tutorial_levelup": 3, "tutorial_skill": 4, "tutorial_dash": 5, "tutorial_done": 6}[id]
 			var me: Node2D = n.get("player") as Node2D
 			for k in range(1, to + 1):
 				if k == 4:
@@ -843,7 +916,7 @@ func _job(id: String) -> void:
 					n.call("_advance_to", k)
 			if id == "tutorial_skill":
 				n.call("_show_skill_hint_toast")
-			me.global_position.x = {1: 900.0, 2: 1500.0, 3: 2100.0, 4: 2750.0, 5: 3400.0}[to]
+			me.global_position.x = {1: 900.0, 2: 1500.0, 3: 2100.0, 4: 2750.0, 5: 3400.0, 6: 3560.0}[to]
 			me.reset_physics_interpolation()
 			await _frames(110)
 			await _save(id)
@@ -905,6 +978,28 @@ func _job(id: String) -> void:
 				await _frames(3)
 			await _save(id)
 			await _clean(s)
+		"fight_alley": await _fight(id, "route_back_alley")
+		"fight_roof": await _fight(id, "route_rooftops")
+		"fight_server": await _fight(id, "route_server_hall")
+		"fight_checkpoint": await _fight(id, "route_checkpoint")
+		"fight_datacenter": await _fight(id, "route_datacenter")
+		"fight_holdout": await _fight(id, "route_holdout")
+		"fight_sentinel":
+			var s := _stage("route_lab", 8)
+			var sd: Node = s.get("sentinel_director")
+			sd.set("_boss_intro_skip", true)
+			await _frames(30)
+			var b: Node = sd.get("boss")
+			b.set("intro_hold", false)
+			await _boss_fight(id, s)
+		"fight_rival1", "fight_rival2", "fight_rival3":
+			_fresh(13)
+			GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"]
+			GameState.record_route_choice(_route("route_core_recovery"), "")
+			GameState.rival_phase_reached = int(id.right(1)) - 1     # 다시 시작할 때와 같은 자리. 0이면 첫 장부터
+			seed(SEED)
+			await _boss_fight(id, _scene(STAGE_SCENE))
+			GameState.rival_phase_reached = 0
 		"explosion":
 			var s := _stage("route_back_alley", 1)
 			await _frames(30)
@@ -1038,6 +1133,14 @@ func _job(id: String) -> void:
 				if e != null:
 					e.set("harmless", true)
 					e.set_physics_process(false)
+			await _frames(2)
+			# 한 번 바닥에 내려놓는다. 그래야 그림이 공중이 아니라 서 있는 자세를 잡는다.
+			for e in get_tree().get_nodes_in_group("enemy"):
+				if int(e.get("enemy_type")) != 2:
+					var body: CharacterBody2D = e as CharacterBody2D
+					body.velocity = Vector2(0.0, 120.0)
+					body.move_and_slide()
+					body.velocity = Vector2.ZERO
 			var p := _player()
 			if p != null:
 				p.global_position = Vector2(838.0, gy)
@@ -1046,6 +1149,44 @@ func _job(id: String) -> void:
 			_hide_layers(s)
 			var cam := _zoom_cam(Vector2(1064.0, gy - 50.0), 2.5)
 			await _frames(3)
+			await _save(id)
+			cam.queue_free()
+			await _clean(s)
+		"lineup_marks":
+			# 왼쪽부터 황금 개체 둘, 다른 적의 모습을 쓴 적 둘(방패병이 정찰병으로, 정찰병이 호출병으로), 막 맞은 적 셋이다.
+			var s := _stage("route_back_alley", 1)
+			await _frames(12)
+			_remove_enemies()
+			_protect()
+			var gy: float = float(s.get("GROUND_Y"))
+			var plan: Array = [[0, -1, "shiny"], [1, -1, "shiny"], [4, 0, ""], [0, 6, ""], [4, -1, "hurt"], [0, -1, "hurt"], [2, -1, "hurt"]]
+			var made: Array = []
+			for i in plan.size():
+				var one: Array = plan[i]
+				var k: int = int(one[0])
+				var e: Node = s.call("_spawn_enemy", k, Vector2(880.0 + float(i) * 62.0, gy if k != 2 else gy - 44.0), -1, int(one[1]))
+				e.set("harmless", true)
+				e.set_physics_process(false)
+				if str(one[2]) == "shiny":
+					e.set("shiny", true)
+				if str(one[2]) == "hurt":
+					e.set("hp", 9)
+				made.append(e)
+			await _frames(2)
+			for e in made:
+				if int(e.get("enemy_type")) != 2:
+					var body: CharacterBody2D = e as CharacterBody2D
+					body.velocity = Vector2(0.0, 120.0)
+					body.move_and_slide()
+					body.velocity = Vector2.ZERO
+			await _frames(20)
+			_hide_layers(s)
+			var cam := _zoom_cam(Vector2(1064.0, gy - 50.0), 2.5)
+			await _frames(3)
+			for i in plan.size():
+				if str((plan[i] as Array)[2]) == "hurt":
+					(made[i] as Node).call("take_damage", 1, -1)
+			await _frames(2)
 			await _save(id)
 			cam.queue_free()
 			await _clean(s)
@@ -1077,6 +1218,191 @@ func _job(id: String) -> void:
 			await _save(id)
 			cam.queue_free()
 			await _clean(s)
+		"film_agent":
+			var s := _stage("route_back_alley", 1)
+			await _frames(20)
+			_remove_enemies()
+			var p := _player()
+			p.global_position = Vector2(900.0, float(s.get("GROUND_Y")))
+			p.reset_physics_interpolation()
+			await _frames(10)
+			_hide_layers(s)
+			# 오른쪽 달리기, 점프, 달리며 사격, 대시, 멈춰 사격, 왼쪽으로 돌아 달리기
+			var keys: Dictionary = {
+				1: ["+move_right"], 34: ["+jump"], 40: ["-jump"], 92: ["+attack"], 96: ["-attack"], 116: ["+dash"], 118: ["-dash"],
+				140: ["-move_right"], 158: ["+attack"], 160: ["-attack"], 176: ["+move_left"], 206: ["-move_left"],
+			}
+			await _film(id, [[p, 40, 5, func(f: int) -> void:
+				for k in keys.get(f, []):
+					if str(k).begins_with("+"):
+						Input.action_press(str(k).substr(1))
+					else:
+						Input.action_release(str(k).substr(1))]], 8, Vector2i(160, 136), 1.6)
+			await _clean(s)
+		"film_enemies", "film_enemies2":
+			var s := _stage("route_back_alley", 1)
+			await _frames(20)
+			_remove_enemies()
+			_protect()
+			var gy: float = float(s.get("GROUND_Y"))
+			var p := _player()
+			_hide_layers(s)
+			# 종류, 요원과의 거리, 띄울 높이, 표본 간격, 쓰러뜨릴 프레임
+			var cast: Array = [[0, 200.0, 0.0, 16, 210], [0, 420.0, 0.0, 14, 190], [1, 420.0, 0.0, 12, 160], [2, 150.0, -150.0, 12, 150]] \
+					if id == "film_enemies" else [[3, 260.0, 0.0, 12, 60], [3, 150.0, 0.0, 9, 9999], [4, 120.0, 0.0, 12, 150], [6, 330.0, 0.0, 14, 190]]
+			var rows: Array = []
+			for one in cast:
+				var c: Array = one
+				rows.append([func() -> Node2D:
+					_remove_enemies()
+					p.global_position = Vector2(900.0, gy)
+					p.reset_physics_interpolation()
+					return s.call("_spawn_enemy", int(c[0]), Vector2(900.0 + float(c[1]), gy + float(c[2]))) as Node2D,
+					16, int(c[3]), func(f: int) -> void:
+						if f == int(c[4]):
+							for e in get_tree().get_nodes_in_group("enemy"):
+								(e as Node).call("take_damage", 99, 1)])
+			await _film(id, rows, 8, Vector2i(160, 112), 1.5)
+			await _clean(s)
+		"film_death":
+			var s := _stage("route_back_alley", 1)
+			await _frames(20)
+			_remove_enemies()
+			var p := _player()
+			p.global_position = Vector2(900.0, float(s.get("GROUND_Y")))
+			p.reset_physics_interpolation()
+			await _frames(10)
+			s.set("death_transition_enabled", false)
+			await _film(id, [[p, 16, 4, func(f: int) -> void:
+				if f == 6:
+					GameState.player_hp = 1
+					p.set("invuln", 0.0)
+					p.call("take_hit", 1)]], 8, Vector2i(160, 136), 1.6)
+			await _clean(s)
+		"film_sentinel":
+			# 열 방출, 돌진(예고부터), 과열 실속과 페이즈 전환, 자폭 카운트다운을 차례로 찍는다.
+			var s := _stage("route_lab", 8)
+			await _frames(30)
+			_protect()
+			_hide_layers(s)
+			var sd: Node = s.get("sentinel_director")
+			sd.set("_boss_intro_skip", true)
+			var b: Node2D = sd.get("boss") as Node2D
+			b.set("intro_hold", false)
+			var p := _player()
+			p.global_position = Vector2(1290.0, 930.0)
+			await _frames(20)
+			var steps: Array = [["_begin_purge", 14], ["_begin_sweep", 13], ["_enter_stall", 16], ["_arm_self_destruct", 30]]
+			var rows: Array = []
+			for one in steps:
+				var c: Array = one
+				rows.append([b, 8, int(c[1]), func(f: int) -> void:
+					if f == 1 and is_instance_valid(b):
+						b.call(str(c[0]))
+					if f == 66 and str(c[0]) == "_enter_stall" and is_instance_valid(b):
+						b.set("stall_t", 0.0)
+						b.call("_transition_to", 3)])
+			await _film(id, rows, 4, Vector2i(320, 236), 1.0)
+			await _clean(s)
+		"film_false_veil":
+			# 1장(그림, 예고, 실체), 2장(자리 옮김, 도망 자리, 벽이 찢긴 뒤), 3장(자리 옮김, 결투), 눈을 감는 마지막 순서다.
+			_fresh(13)
+			GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"]
+			GameState.record_route_choice(_route("route_core_recovery"), "")
+			GameState.rival_phase_reached = 2
+			seed(SEED)
+			var s := _scene(STAGE_SCENE)
+			await _frames(60)
+			_protect()
+			_hide_layers(s)
+			var rd: Node = s.get("rival_director")
+			var fv: Node2D = rd.get("_false_veil") as Node2D
+			var rows: Array = [
+				[fv, 8, 12, func(f: int) -> void:
+					if f == 1:
+						fv.set("state", 0)
+						fv.set("_state_t", 2.8)],
+				[fv, 8, 12, func(f: int) -> void:
+					if f == 1:
+						fv.call("debug_force_chapter", 2)
+					if f == 66:
+						fv.call("notify_wall_torn")],
+				[fv, 8, 10, func(f: int) -> void:
+					if f == 1:
+						fv.call("debug_force_chapter", 3)
+					if f == 56:
+						fv.call("take_damage", 1, 1)],
+				[fv, 8, 14, func(f: int) -> void:
+					if f == 1 and is_instance_valid(fv):
+						fv.set("state", 5)
+						fv.set("_die_t", 0.0)]]
+			await _film(id, rows, 4, Vector2i(300, 236), 1.0)
+			await _clean(s)
+			GameState.rival_phase_reached = 0
+		"film_rival_nodes":
+			# 안테나 탑(켜져 있음, 맞고 무너짐, 꺼져 있다가 켜짐)과 제어 코어의 받침(나타남, 맞고 무너짐)이다.
+			_fresh(13)
+			GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"]
+			GameState.record_route_choice(_route("route_core_recovery"), "")
+			seed(SEED)
+			var s := _scene(STAGE_SCENE)
+			await _frames(40)
+			_protect()
+			_hide_layers(s)
+			var ants: Array = []
+			for c in s.get_children():
+				if c is RivalAntenna:
+					ants.append(c)
+			var lit: Node2D = ants[0]
+			var dim: Node2D = ants[1]
+			var probe := Node2D.new()
+			s.add_child(probe)
+			probe.global_position = lit.global_position + Vector2(0.0, -76.0)
+			var probe2 := Node2D.new()
+			s.add_child(probe2)
+			probe2.global_position = dim.global_position + Vector2(0.0, -76.0)
+			var rows: Array = [
+				[probe, 8, 11, func(f: int) -> void:
+					if f == 14:
+						lit.call("jolt")
+					if f == 30:
+						for e in get_tree().get_nodes_in_group("enemy"):
+							if int(e.get("enemy_type")) == 5 and (e as Node2D).global_position.distance_to(lit.global_position) < 120.0:
+								e.call("take_damage", 999, 1)],
+				[probe2, 4, 20, func(f: int) -> void:
+					if f == 14:
+						dim.call("power_on")]]
+			await _film(id, rows, 4, Vector2i(300, 300), 1.0)
+			await _clean(s)
+		"film_rival_core":
+			_fresh(13)
+			GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"]
+			GameState.record_route_choice(_route("route_core_recovery"), "")
+			GameState.rival_phase_reached = 1
+			seed(SEED)
+			var s := _scene(STAGE_SCENE)
+			await _frames(60)
+			_protect()
+			_hide_layers(s)
+			var sock: Node2D = null
+			for i in 240:
+				for c in s.get_children():
+					if c is RivalCoreSocket and sock == null:
+						sock = c as Node2D
+				if sock != null:
+					break
+				await _frames(1)
+			var rows: Array = [
+				[sock, 8, 11, func(f: int) -> void:
+					if f == 20:
+						sock.call("jolt")
+					if f == 34:
+						for e in get_tree().get_nodes_in_group("enemy"):
+							if int(e.get("enemy_type")) == 5 and (e as Node2D).global_position.distance_to(sock.global_position) < 120.0:
+								e.call("take_damage", 999, 1)]]
+			await _film(id, rows, 4, Vector2i(300, 180), 1.0)
+			await _clean(s)
+			GameState.rival_phase_reached = 0
 		"boss_sentinel":
 			var s := _stage("route_lab", 8)
 			await _frames(30)
@@ -1107,6 +1433,83 @@ func _job(id: String) -> void:
 			await _save(id)
 			await _clean(s)
 			GameState.rival_phase_reached = 0
+
+# 봇이 실제로 싸우는 장면을 방마다 네 번 찍는다. 화면 안의 적과 탄이 많은 순간을 고르고, 안 나오면 기준을 조금씩 낮춘다.
+# 자세를 하나씩 만들어 찍는 표로는 보이지 않는, 몸과 이펙트와 배경이 겹쳤을 때의 모습을 본다.
+const FIGHT_SHOTS: int = 4
+
+func _fight(id: String, rid: String) -> void:
+	var at: int = 1
+	for i in 15:
+		if RouteData._stage_in_range(_route(rid), i):
+			at = i
+			break
+	var s := _stage(rid, at)
+	for pair in [["fire_boost", 1], ["multishot", 1], ["explosive", 1], ["dash", 1], ["double_jump", 1]]:
+		GameState.skills[str((pair as Array)[0])] = int((pair as Array)[1])
+	GameState.bot_headless = true
+	var bot := BotDriver.new()
+	bot.setup(s)
+	add_child(bot)
+	var shot: int = 0
+	var rest: int = 60
+	var need: float = 8.0
+	for f in 2400:
+		await _frames(1)
+		if not is_instance_valid(s) or bool(s.get("goal_reached")) or shot >= FIGHT_SHOTS:
+			break
+		GameState.player_xp = 0
+		GameState.player_hp = GameState.player_max_hp
+		rest -= 1
+		RenderingServer.render_loop_enabled = rest < 12      # 찍기 직전에만 그려서 오래 걸리지 않게 한다
+		if rest > 0:
+			continue
+		need = maxf(2.0, need - 0.04)
+		if _busy() >= need:
+			shot += 1
+			await _save("%s_%d" % [id, shot])
+			rest = 90
+			need = 8.0
+	RenderingServer.render_loop_enabled = true
+	bot.stop()
+	bot.queue_free()
+	GameState.bot_headless = false
+	await _clean(s)
+
+# 보스전은 붐비는 때를 고르지 않고 2.5초마다 여덟 번 찍는다. 봇이 이기거나 문이 열리면 거기서 끝낸다.
+func _boss_fight(id: String, s: Node) -> void:
+	for pair in [["fire_boost", 2], ["multishot", 1], ["dash", 2], ["double_jump", 1], ["barrier", 1]]:
+		GameState.skills[str((pair as Array)[0])] = int((pair as Array)[1])
+	GameState.bot_headless = true
+	GameState.player_max_hp = 6
+	var bot := BotDriver.new()
+	bot.setup(s)
+	add_child(bot)
+	for f in 1260:
+		await _frames(1)
+		if not is_instance_valid(s) or bool(s.get("goal_reached")):
+			break
+		GameState.player_xp = 0
+		GameState.player_hp = GameState.player_max_hp
+		RenderingServer.render_loop_enabled = f % 150 > 135
+		if f > 0 and f % 150 == 0:
+			RenderingServer.render_loop_enabled = true
+			await _save("%s_%d" % [id, floori(f / 150.0)])
+	RenderingServer.render_loop_enabled = true
+	bot.stop()
+	bot.queue_free()
+	GameState.bot_headless = false
+	await _clean(s)
+
+# 지금 화면이 얼마나 붐비는가. 적 하나에 1, 적의 탄 하나에 2, 요원의 탄 하나에 1.
+func _busy() -> float:
+	var view: Rect2 = Rect2(Vector2(60.0, 60.0), get_viewport().get_visible_rect().size - Vector2(120.0, 120.0))
+	var sum: float = 0.0
+	for pair in [["enemy", 1.0], ["enemy_bullet", 2.0], ["player_bullet", 1.0]]:
+		for n in get_tree().get_nodes_in_group(str((pair as Array)[0])):
+			if n is Node2D and view.has_point((n as Node2D).get_global_transform_with_canvas().origin):
+				sum += float((pair as Array)[1])
+	return sum
 
 func _stage_bare() -> Node:
 	return _stage("route_back_alley", 1)

@@ -135,12 +135,11 @@ func _summon_facility_hazards() -> void:
 	# 해치 개방 플래시 · 지면 분출구 2곳 + 데크 1단 방전 구간 2곳(리워크 §8 재배치).
 	for entry0 in [[480.0, host.GROUND_Y], [1720.0, host.GROUND_Y], [300.0, 668.0], [1900.0, 668.0]]:
 		var h: Array = entry0
-		var hatch := ColorRect.new()
-		hatch.color = Color(0.95, 0.75, 0.30, 0.55)
-		hatch.position = Vector2(float(h[0]) - 60.0, float(h[1]) - 4.0)
-		hatch.size = Vector2(120.0, 8.0)
-		hatch.z_index = 2
-		host.add_child(hatch)
+		var at := Vector2(float(h[0]), float(h[1]))
+		var hatch := Fx.canvas(host, _draw_hatch, 2)
+		hatch.position = at
+		Fx.spark_shower(host, at + Vector2(0.0, -6.0), 1.1, Color(1.0, 0.76, 0.36))
+		Fx.smoke_pop(host, at + Vector2(0.0, -8.0), 1.2, Color(0.30, 0.29, 0.31), at.y)
 		var htw := hatch.create_tween()
 		htw.tween_property(hatch, "modulate:a", 0.0, 1.2)
 		htw.tween_callback(hatch.queue_free)
@@ -351,11 +350,8 @@ func _boss_intro_stagecraft(bars: CanvasLayer) -> bool:
 		SfxPlayer.play("hatch_open")
 		host._camera_shake(4.0, 0.3)
 		for side in [-1, 1]:
-			var panel := ColorRect.new()
-			panel.color = Color(0.10, 0.12, 0.15, 0.96)
-			panel.position = Vector2(vs.x * 0.5 - (300.0 if side < 0 else 0.0), 70.0)
-			panel.size = Vector2(300.0, 330.0)
-			panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var panel := shutter_panel(int(side))
+			panel.position = Vector2(vs.x * 0.5, 70.0)
 			bars.add_child(panel)
 			var ptw := panel.create_tween()
 			ptw.tween_property(panel, "position:x", panel.position.x + 280.0 * float(side), 1.0) \
@@ -366,16 +362,12 @@ func _boss_intro_stagecraft(bars: CanvasLayer) -> bool:
 	if not skipped:
 		for i in 3:
 			SfxPlayer.play("boss_alert_text", -8.0)
-			var cone := Polygon2D.new()
-			var cx: float = vs.x * 0.5 + float(i - 1) * 130.0
-			cone.polygon = PackedVector2Array([
-				Vector2(cx - 26.0, -10.0), Vector2(cx + 26.0, -10.0),
-				Vector2(cx + 120.0, 330.0), Vector2(cx - 120.0, 330.0)])
-			cone.color = Color(0.85, 0.92, 1.0, 0.0)
+			var cone := spot_cone(vs.x * 0.5 + float(i - 1) * 130.0)
+			cone.modulate.a = 0.0
 			bars.add_child(cone)
 			bars.move_child(cone, 1)   # 위아래 검은 띠보다 뒤
 			var ct := cone.create_tween()
-			ct.tween_property(cone, "color:a", 0.16, 0.25)
+			ct.tween_property(cone, "modulate:a", 1.0, 0.25)
 			skipped = await _boss_intro_wait(0.45)
 			if skipped:
 				break
@@ -385,6 +377,70 @@ func _boss_intro_stagecraft(bars: CanvasLayer) -> bool:
 	if not skipped:
 		skipped = await _boss_intro_wait(0.6)
 	return skipped
+
+# 지면과 데크의 해치가 열리는 틈으로 새는 빛
+func _draw_hatch(ci: Node2D) -> void:
+	Fx.shape(ci, FxRecipes.K_GLOW, Vector2(0.0, -6.0), Vector2(104.0, 30.0), Color(1.0, 0.70, 0.30, 0.75))
+	Fx.shape(ci, FxRecipes.K_CORE, Vector2(0.0, -2.0), Vector2(64.0, 2.6), Color(1.0, 0.74, 0.34, 1.0))
+
+# 격납 셔터 한 판(300x330). 맞물리는 자리가 x 0이고, side가 -1이면 왼쪽, 1이면 오른쪽 판이다.
+static func shutter_panel(side: int) -> Node2D:
+	var n := Node2D.new()
+	n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var p := MeshPainter.new()
+	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_METAL, 0.10)
+	var x0: float = -300.0 if side < 0 else 0.0
+	p.rect_v(x0, 0.0, 300.0, 330.0, Color(0.175, 0.195, 0.235), Color(0.085, 0.095, 0.120))
+	p.rect(x0, 0.0, 300.0, 2.0, Color(0.42, 0.46, 0.54))
+	# 위아래로 움푹 들어간 판 둘과 그 안의 세로 골
+	var px: float = x0 + (14.0 if side < 0 else 34.0)
+	for i in 2:
+		var y: float = 16.0 + 168.0 * float(i)
+		p.rect(px, y, 252.0, 130.0, Color(0.030, 0.034, 0.046))
+		p.rect_v(px + 3.0, y + 4.0, 246.0, 123.0, Color(0.085, 0.096, 0.122), Color(0.135, 0.152, 0.188))
+		for j in 6:
+			p.rect_h(px + 16.0 + 40.0 * float(j), y + 10.0, 14.0, 111.0, Color(0.205, 0.228, 0.275), Color(0.090, 0.100, 0.126))
+		p.rect(px, y + 130.0, 252.0, 1.5, Color(0.33, 0.37, 0.44))
+	# 가운데를 가로지르는 보강 들보
+	p.rect(x0, 180.0, 300.0, 5.0, Color(0.030, 0.034, 0.046))
+	p.rect_v(x0, 149.0, 300.0, 31.0, Color(0.265, 0.295, 0.350), Color(0.140, 0.156, 0.192))
+	p.rect(x0, 149.0, 300.0, 1.5, Color(0.47, 0.52, 0.60))
+	for i in 6:
+		p.disc(Vector2(px + 23.0 + 41.0 * float(i), 164.5), 3.2, Color(0.075, 0.084, 0.106))
+		p.disc(Vector2(px + 22.4 + 41.0 * float(i), 163.7), 2.4, Color(0.40, 0.44, 0.51))
+	# 맞물리는 날: 노랑과 검정 빗금을 두른 두꺼운 테
+	var ex: float = -22.0 if side < 0 else 0.0
+	p.rect(ex, 0.0, 22.0, 330.0, Color(0.055, 0.055, 0.060))
+	for i in 9:
+		var y2: float = 4.0 + 37.0 * float(i)
+		var slant: float = 14.0 * float(side)
+		p.poly(PackedVector2Array([Vector2(ex, y2 + 7.0 - slant * 0.5), Vector2(ex + 22.0, y2 + 7.0 + slant * 0.5), Vector2(ex + 22.0, y2 + 23.0 + slant * 0.5), Vector2(ex, y2 + 23.0 - slant * 0.5)]), Color(0.56, 0.42, 0.13))
+	p.rect(-1.5 if side < 0 else 0.0, 0.0, 1.5, 330.0, Color(0.46, 0.50, 0.58))
+	p.commit(n, 0, "Shutter")
+	return n
+
+# 위에서 내리쬐는 조명 하나. 등 쪽이 밝고 아래와 양옆으로 스러진다.
+static func spot_cone(cx: float) -> Node2D:
+	var n := Node2D.new()
+	n.position = Vector2(cx, -10.0)
+	var paint: Callable = func(ci: Node2D) -> void:
+		var pts := PackedVector2Array()
+		var cols := PackedColorArray()
+		var idx := PackedInt32Array()
+		var rows: Array[float] = [0.0, 0.3, 0.65, 1.0]
+		var fall: Array[float] = [0.42, 0.24, 0.10, 0.0]
+		for r in 4:
+			for c in 5:
+				var u: float = float(c) * 0.5 - 1.0
+				pts.append(Vector2(u * lerpf(28.0, 132.0, rows[r]), 350.0 * rows[r]))
+				cols.append(Color(0.80, 0.90, 1.0, fall[r] * (1.0 - absf(u))))
+				if r > 0 and c > 0:
+					var o: int = (r - 1) * 5 + c - 1
+					idx.append_array(PackedInt32Array([o, o + 1, o + 5, o + 1, o + 6, o + 5]))
+		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, pts, cols)
+		Fx.shape(ci, FxRecipes.K_GLOW, Vector2(0.0, 6.0), Vector2(74.0, 34.0), Color(0.86, 0.94, 1.0, 0.8))
+	Fx.canvas(n, paint)
+	return n
 
 # sec 동안 대기 · _boss_intro_input이 세운 스킵 플래그를 매 프레임 확인. 스킵 시 true.
 # (씬 전환/보스 소멸 시에도 안전 종료.)
@@ -588,20 +644,25 @@ class _BossSpotlight extends Node2D:
 	var apex_dx: float = 0.0
 	const APEX_Y: float = 40.0
 	func _ready() -> void:
-		z_index = 1
+		z_index = -1   # 보스 뒤에 깔린다. 앞에 두면 빛기둥 세 겹이 몸을 뿌옇게 덮는다
 	func _process(_delta: float) -> void:
 		queue_redraw()
+	# 빛기둥은 등 쪽이 밝고 내려올수록 옅어지며, 양옆 가장자리는 투명하게 풀린다. 또렷한 사다리꼴로 보이지 않게 한다.
 	func _draw() -> void:
 		if target == null or not is_instance_valid(target) or bool(target.get("dead")):
 			return
 		var tp: Vector2 = to_local((target as Node2D).global_position)
 		var apex := Vector2(tp.x + apex_dx, APEX_Y)
-		var half: float = 70.0
-		var col := Color(0.85, 0.92, 1.0, 0.09)
-		draw_colored_polygon(PackedVector2Array([
-			apex + Vector2(-14.0, 0.0), apex + Vector2(14.0, 0.0),
-			tp + Vector2(half, 30.0), tp + Vector2(-half, 30.0)]), col)
-		draw_circle(tp + Vector2(0.0, 24.0), 58.0, Color(0.85, 0.92, 1.0, 0.06))
+		var top := Color(0.85, 0.92, 1.0, 0.17)
+		var low := Color(0.85, 0.92, 1.0, 0.035)
+		var none := Color(0.85, 0.92, 1.0, 0.0)
+		var foot: Vector2 = tp + Vector2(0.0, 40.0)
+		draw_polygon(PackedVector2Array([apex + Vector2(-5.0, 0.0), apex + Vector2(5.0, 0.0), foot + Vector2(42.0, 0.0), foot + Vector2(-42.0, 0.0)]),
+				PackedColorArray([top, top, low, low]))
+		for s in [-1.0, 1.0]:
+			var side: float = float(s)
+			draw_polygon(PackedVector2Array([apex + Vector2(5.0 * side, 0.0), apex + Vector2(16.0 * side, 0.0), foot + Vector2(94.0 * side, 0.0), foot + Vector2(42.0 * side, 0.0)]),
+					PackedColorArray([top, none, none, low]))
 
 func _spawn_spotlights() -> void:
 	if boss == null or not is_instance_valid(boss) or GameState.story_mode:

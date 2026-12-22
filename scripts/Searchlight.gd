@@ -40,6 +40,7 @@ func setup(cfg: Dictionary) -> void:
 	length = float(cfg.get("len", 950.0))
 	pole_h = float(cfg.get("pole_h", 0.0))
 	z_index = -2   # 배우 뒤 · 배경 위(빛은 공간에 깔린다)
+	_light = Fx.canvas(self, _draw_beam)
 	add_to_group("searchlight")
 
 func _current_angle() -> float:
@@ -76,6 +77,7 @@ func _physics_process(delta: float) -> void:
 		_exposure = maxf(0.0, _exposure - delta * 2.0)
 	_update_fan()
 	queue_redraw()
+	_light.queue_redraw()
 
 # 각도 샘플별 도달 거리 갱신 · 빛이 실제로 닿는 곳까지만 그려진다(물리 차폐).
 func _update_fan() -> void:
@@ -91,26 +93,78 @@ func _update_fan() -> void:
 		var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters2D.create(global_position, to, 1))
 		_fan_r[i] = length if hit.is_empty() else (Vector2(hit.get("position", to)) - global_position).length()
 
+var _light: Node2D = null
+
+func _tint() -> Color:
+	return Color(1.0, 0.40, 0.28) if _alert_t > 0.0 else Color(1.0, 0.93, 0.72)
+
+# 등의 몸: 지주, 받침 팔, 빛을 따라 고개를 돌리는 등갓.
 func _draw() -> void:
-	var ang: float = _current_angle()
-	var alerted_now: bool = _alert_t > 0.0
-	var base_a: float = 0.14 + 0.10 * clampf(_exposure / EXPOSE_NEED, 0.0, 1.0)
-	var col := Color(0.95, 0.38, 0.30) if alerted_now else Color(0.95, 0.90, 0.68)
-	# 차폐 팬 · 레이별 도달 지점까지만 채운다. 알파는 거리 감쇠(멀수록 옅게) ·
-	# 가까운 벽에 맞으면 밝은 채로 뚝 끊겨 "빛이 벽에 막혔다"가 그림으로 읽힌다.
-	if _fan_r.size() == FAN_RAYS + 1:
-		var pts := PackedVector2Array([Vector2.ZERO])
-		var cols := PackedColorArray([Color(col.r, col.g, col.b, base_a + 0.10)])
-		for i in FAN_RAYS + 1:
-			var a: float = lerpf(ang - HALF_ANGLE, ang + HALF_ANGLE, float(i) / float(FAN_RAYS))
-			var r: float = _fan_r[i]
-			pts.append(Vector2.from_angle(a) * r)
-			cols.append(Color(col.r, col.g, col.b, base_a * (1.0 - r / length)))
-		draw_polygon(pts, cols)
-	# 지주(지상 경계등) · 하우징 아래로 지면까지.
 	if pole_h > 0.0:
-		draw_rect(Rect2(Vector2(-4.0, 8.0), Vector2(8.0, pole_h)), Color(0.14, 0.15, 0.18))
-		draw_rect(Rect2(Vector2(-4.0, 8.0), Vector2(2.0, pole_h)), Color(0.24, 0.26, 0.32))
-	# 하우징 · 마운트 + 렌즈(경보 시 붉게 유지 · 점멸 없음).
-	draw_rect(Rect2(Vector2(-10.0, -10.0), Vector2(20.0, 20.0)), Color(0.10, 0.11, 0.15))
-	draw_circle(Vector2.ZERO, 6.0, Color(col.r, col.g, col.b, 0.9))
+		draw_rect(Rect2(Vector2(-5.0, 8.0), Vector2(10.0, pole_h)), Color(0.11, 0.12, 0.145))
+		draw_rect(Rect2(Vector2(-5.0, 8.0), Vector2(3.0, pole_h)), Color(0.27, 0.29, 0.34))
+		draw_rect(Rect2(Vector2(-14.0, pole_h - 2.0), Vector2(28.0, 10.0)), Color(0.15, 0.16, 0.19))
+		draw_rect(Rect2(Vector2(-14.0, pole_h - 2.0), Vector2(28.0, 1.5)), Color(0.32, 0.35, 0.40))
+	draw_rect(Rect2(Vector2(-4.0, 0.0), Vector2(8.0, 16.0)), Color(0.13, 0.14, 0.17))
+	draw_rect(Rect2(Vector2(-4.0, 0.0), Vector2(2.0, 16.0)), Color(0.30, 0.32, 0.38))
+	var ang: float = _current_angle()
+	var flip: float = -1.0 if cos(ang) < 0.0 else 1.0
+	draw_set_transform(Vector2.ZERO, ang, Vector2(1.0, flip))
+	draw_colored_polygon(PackedVector2Array([Vector2(-19.0, -7.0), Vector2(-13.0, -12.0), Vector2(8.0, -13.0), Vector2(8.0, 13.0), Vector2(-13.0, 12.0), Vector2(-19.0, 7.0)]), Color(0.125, 0.135, 0.165))
+	draw_colored_polygon(PackedVector2Array([Vector2(-13.0, -12.0), Vector2(8.0, -13.0), Vector2(8.0, -6.0), Vector2(-15.0, -5.0)]), Color(0.245, 0.265, 0.315))
+	draw_line(Vector2(-13.0, -12.0), Vector2(8.0, -13.0), Color(0.46, 0.50, 0.57), 1.5, true)
+	for i in 3:
+		draw_line(Vector2(-11.0 + 5.0 * float(i), -8.0), Vector2(-11.0 + 5.0 * float(i), 9.0), Color(0.07, 0.075, 0.095), 1.5)
+	draw_rect(Rect2(Vector2(8.0, -15.0), Vector2(6.0, 30.0)), Color(0.18, 0.195, 0.235))
+	draw_rect(Rect2(Vector2(8.0, -15.0), Vector2(6.0, 3.0)), Color(0.44, 0.48, 0.55))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+# 빛 원뿔: 레이마다 실제로 닿는 곳까지만 채운다. 가장자리도 눈에 보여야 하므로(빛 속이 곧 판정이다) 옅게만 풀고 끝선을 남긴다.
+func _draw_beam(ci: Node2D) -> void:
+	var ang: float = _current_angle()
+	var col: Color = _tint()
+	var base_a: float = 0.26 + 0.16 * clampf(_exposure / EXPOSE_NEED, 0.0, 1.0)
+	if _fan_r.size() == FAN_RAYS + 1:
+		var rows: Array[float] = [0.0, 0.16, 0.42, 0.72, 1.0]
+		var pts := PackedVector2Array()
+		var cols := PackedColorArray()
+		var idx := PackedInt32Array()
+		var rim := PackedVector2Array()
+		for i in FAN_RAYS + 1:
+			var t: float = float(i) / float(FAN_RAYS)
+			var v := Vector2.from_angle(lerpf(ang - HALF_ANGLE, ang + HALF_ANGLE, t))
+			var soft: float = 0.50 + 0.50 * (1.0 - pow(absf(t * 2.0 - 1.0), 2.2))
+			for k in rows.size():
+				var reach: float = _fan_r[i] * rows[k]
+				pts.append(v * reach)
+				cols.append(Color(col.r, col.g, col.b, base_a * soft * pow(1.0 - reach / (length * 1.04), 1.15)))
+			if i < FAN_RAYS:
+				var w: int = rows.size()
+				for k in w - 1:
+					var o: int = i * w + k
+					idx.append_array(PackedInt32Array([o, o + 1, o + w, o + 1, o + w + 1, o + w]))
+				# 빛이 부딪힌 면은 환하게 드러난다.
+				var near: float = maxf(_fan_r[i], _fan_r[i + 1])
+				if near < length - 1.0 and absf(_fan_r[i] - _fan_r[i + 1]) < 40.0:
+					rim.append(v * _fan_r[i])
+					rim.append(Vector2.from_angle(lerpf(ang - HALF_ANGLE, ang + HALF_ANGLE, float(i + 1) / float(FAN_RAYS))) * _fan_r[i + 1])
+		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, pts, cols)
+		if rim.size() >= 2:
+			ci.draw_multiline(rim, Color(col.r, col.g, col.b, 0.50), 2.0)
+		for side in [0, FAN_RAYS]:
+			var e: int = side
+			var ev := Vector2.from_angle(ang - HALF_ANGLE if e == 0 else ang + HALF_ANGLE)
+			ci.draw_line(ev * 14.0, ev * _fan_r[e], Color(col.r, col.g, col.b, 0.10), 1.0, true)
+		# 빛 속을 떠도는 먼지
+		for i in 14:
+			var far: float = fposmod(float(i) * 137.0 + _t * (9.0 + float(i % 4) * 4.0), length)
+			var u: float = 0.5 + 0.46 * sin(float(i) * 1.7 + _t * 0.31)
+			if far < _fan_r[int(u * float(FAN_RAYS))] - 6.0:
+				Fx.shape(ci, FxRecipes.K_CORE, Vector2.from_angle(lerpf(ang - HALF_ANGLE, ang + HALF_ANGLE, u)) * far, Vector2.ONE * (1.1 + 0.5 * float(i % 3)),
+					Color(col.r, col.g, col.b, 0.60 * (1.0 - far / length)))
+	# 렌즈
+	var lens: Vector2 = Vector2.from_angle(ang) * 13.0
+	Fx.shape(ci, FxRecipes.K_GLOW, lens + Vector2.from_angle(ang) * 16.0, Vector2(52.0, 52.0), Color(col.r, col.g, col.b, 0.42))
+	ci.draw_set_transform(lens, ang, Vector2.ONE)
+	Fx.shape(ci, FxRecipes.K_CORE, Vector2(1.0, 0.0), Vector2(3.5, 12.0), Color(col.r, col.g, col.b, 1.0))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

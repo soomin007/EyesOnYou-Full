@@ -1,6 +1,6 @@
 """전 맵 촬영을 나눠 돌리고, 두 폴더를 픽셀 단위로 비교하고, 한눈에 보는 묶음 그림을 만든다.
 
-    python tools/map_shots.py run   <출력 폴더> [--only route_a,route_b:1@1800+2400:300] [--scene ui] [--shards 5] [--act 4] [--no-hud] [--no-actors]
+    python tools/map_shots.py run   <출력 폴더> [--only route_a,route_b:1@1800+2400:300] [--scene ui|fx] [--shards 5] [--act 4] [--no-hud] [--no-actors]
                                     [--size 1600x720] [--touch]      창 크기 바꾸기, 터치 기기인 척하기(메뉴 글씨 1.4배)
     python tools/map_shots.py diff  <이전 폴더> <이후 폴더> [--out <비교 그림 폴더>] [--tol 0]
     python tools/map_shots.py sheet <폴더> <묶음 그림 경로> [--cols 3] [--width 640] [--match 문자열]
@@ -62,6 +62,9 @@ def cmd_run(args: argparse.Namespace) -> int:
             for i, f in enumerate(futs):
                 rc, log = f.result()
                 errs = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "Parse Error" in ln or "[SHOTS] FAIL" in ln]
+                for ln in log.splitlines():
+                    if ln.startswith("[FX] "):   # 이펙트 하니스의 그리기 호출 집계
+                        print(ln)
                 if rc != 0 or errs or "[SHOTS] DONE" not in log:
                     bad += 1
                     print(f"[shots] shard {i} rc={rc}")
@@ -97,6 +100,7 @@ def cmd_trace(args: argparse.Namespace) -> int:
                     print(f"[trace] shard {i} rc={rc}")
                     print("\n".join(errs[:12]) or log[-1500:])
     n = len(list(out.glob("*.txt")))
+    (out / "_run.json").write_text(json.dumps({"shards": args.shards, "only": args.only or "", "frames": args.frames}), encoding="utf-8")
     print(f"[trace] saved={n} bad_shards={bad} {time.time() - t0:.0f}s -> {out}")
     return 1 if bad else 0
 
@@ -106,6 +110,11 @@ def cmd_tracediff(args: argparse.Namespace) -> int:
     na = {p.name for p in a.glob("*.txt")}
     nb = {p.name for p in b.glob("*.txt")}
     bad = 0
+    # 한 프로세스가 도는 방의 순서가 달라지면 같은 코드라도 궤적이 갈린다. 돌린 조건이 다르면 비교하지 않는다.
+    ra, rb = a / "_run.json", b / "_run.json"
+    if ra.exists() and rb.exists() and ra.read_text(encoding="utf-8") != rb.read_text(encoding="utf-8"):
+        print(f"[tracediff] 돌린 조건이 달라 비교할 수 없습니다. 전 {ra.read_text(encoding='utf-8')} 후 {rb.read_text(encoding='utf-8')}")
+        return 2
     for n in sorted(na | nb):
         if n not in na or n not in nb:
             bad += 1
@@ -155,13 +164,21 @@ def _perf_table(rows: dict, base: dict | None, show_all: bool) -> int:
         print(f"{k:34s} {pair('draw', '.0f'):>12s} {pair('over', '.1f'):>14s} {pair('nodes', '.0f'):>12s} {r['custom']:8.0f} {r['gpu_ms']:7.3f} {r['cpu_ms']:7.3f} {r['boot_ms']:8.1f}{'  예산 초과 ' + ','.join(bad) if bad else ''}")
     if not show_all:
         over = sum(1 for r in rows.values() if any(float(r[b]) > lim for b, lim in BUDGET.items()))
-    n = max(1, len(rows))
-    avg = {key: sum(float(r[key]) for r in rows.values()) / n for key in ("draw", "over", "nodes", "gpu_ms", "cpu_ms", "boot_ms")}
-    print("평균 " + ", ".join(f"{a} {v:.2f}" for a, v in avg.items()))
-    if base:
-        avb = {key: sum(float(r[key]) for r in base.values()) / max(1, len(base)) for key in avg}
-        print("이전 " + ", ".join(f"{a} {v:.2f}" for a, v in avb.items()))
+    # 평균은 양쪽에 다 있는 방으로만 낸다. 한 갈래가 죽어 절반만 잰 결과를 전체 기준과 견주면 좋아진 것처럼 보인다.
+    both = [k for k in rows if base is None or k in base]
+
+    def mean(src: dict) -> str:
+        return ", ".join(f"{key} {sum(float(src[k][key]) for k in both) / max(1, len(both)):.2f}"
+                         for key in ("draw", "over", "nodes", "gpu_ms", "cpu_ms", "boot_ms"))
+
+    print("평균 " + mean(rows))
+    if base is not None:
+        print("이전 " + mean(base))
     print(f"[perf] 맵 {len(rows)}개, 예산(그리기 {BUDGET['draw']}, 겹침 {BUDGET['over']}배) 초과 {over}개")
+    lost = sorted(set(base or {}) - set(rows))
+    if lost:
+        over += 1
+        print(f"[perf] 경고: 이전에는 있는데 이번에 재지 못한 방이 {len(lost)}개다. {', '.join(lost[:6])}{' 등' if len(lost) > 6 else ''}")
     return over
 
 
@@ -184,7 +201,7 @@ def cmd_perf(args: argparse.Namespace) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(rows, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
     over = _perf_table(rows, None, args.all)
-    print(f"[perf] {time.time() - t0:.0f}s -> {out}")
+    print(f"[perf] {time.time() - t0:.0f}s -> {out}" + (f"  실패한 갈래 {bad}개, 결과가 온전하지 않다" if bad else ""))
     return 1 if bad or over else 0
 
 
@@ -261,7 +278,7 @@ def main() -> int:
     r = sp.add_parser("run")
     r.add_argument("out")
     r.add_argument("--only", default="")
-    r.add_argument("--scene", choices=["map", "ui"], default="map", help="map = 전 맵, ui = UI 화면과 캐릭터")
+    r.add_argument("--scene", choices=["map", "ui", "fx"], default="map", help="map = 전 맵, ui = UI 화면과 캐릭터, fx = 이펙트 연속 그림")
     r.add_argument("--shards", type=int, default=6, help="기준과 비교할 때는 같은 수로(셰이더 TIME 이 촬영 순서를 탄다)")
     r.add_argument("--frames", type=int, default=40)
     r.add_argument("--act", type=int, default=0)

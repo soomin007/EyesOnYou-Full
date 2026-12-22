@@ -1,0 +1,193 @@
+class_name CallerRig
+extends HumanRig
+
+# 호출병. 올리브색 군복에 제 등보다 큰 무전기를 멘 통신병. 무기가 없다.
+# 손에 든 수화기가 평소에는 가슴께, 부를 때는 입 앞으로 올라가므로 지금 끊어야 하는 순간이 자세로 보인다.
+# 안테나 끝은 신호 고리가 퍼지는 자리(발에서 위로 56)에 늘 맞닿는다.
+
+const OLIVE := Color(0.50, 0.545, 0.225)
+const OLIVE_DEEP := Color(0.355, 0.39, 0.17)
+const BLACK := Color(0.20, 0.205, 0.18)
+const RADIO := Color(0.42, 0.455, 0.30)
+const RADIO_DARK := Color(0.215, 0.23, 0.185)
+const SKIN := Color(0.86, 0.69, 0.56)
+const AMBER := Color(1.0, 0.64, 0.22)
+
+const TIP := Vector2(0.0, -56.0)
+const WHIP: int = X0
+const HANDSET: int = X1
+
+var _walk: float = 0.0
+var _call: float = 0.0
+var _air: float = 0.0
+
+func _init() -> void:
+	head_top = -58.0
+	middle = -24.0
+	thigh = 10.6
+	shin = 9.8
+	ankle = 2.3
+	neck = Vector2(0.6, -14.8)
+	shoulder = Vector2(0.0, -12.6)
+	uarm = 6.8
+	farm = 6.6
+	hip_gap = 2.4
+	ball = 3.2
+	heel = 2.1
+
+func _paint(p: ActorPainter) -> void:
+	paint_arm(p, false, 0.74, OLIVE, BLACK, Vector4(2.2, 1.9, 2.0, 1.6))
+	paint_leg(p, false, 0.74, OLIVE_DEEP, BLACK, Vector4(3.3, 2.5, 2.4, 1.9))
+	_paint_radio(p)
+	paint_leg(p, true, 1.0, OLIVE_DEEP, BLACK, Vector4(3.3, 2.5, 2.4, 1.9), OLIVE)
+	_paint_torso(p)
+	_paint_head(p)
+	_paint_handset(p)
+	paint_arm(p, true, 1.0, OLIVE, BLACK, Vector4(2.4, 2.0, 2.1, 1.7))
+
+func _paint_radio(p: ActorPainter) -> void:
+	# 안테나. 끝이 원점이고 아래로 내려와 무전기 속에 꽂힌다.
+	p.bone = WHIP
+	p.plate(0.4)
+	p.stroke([Vector2(0.0, 0.0), Vector2(0.0, 13.0)], 0.9, Color(0.72, 0.74, 0.66))
+	p.stroke([Vector2(0.0, 12.0), Vector2(0.0, 26.0)], 1.5, Color(0.50, 0.52, 0.45))
+	p.chan = 1
+	p.lamp(Vector2.ZERO, 1.6, AMBER, 5.0, 0.7)
+	p.chan = 0
+	p.bone = CHEST
+	p.sep = 0.4
+	p.plate(1.2)
+	p.shape(p.rounded([Vector2(-15.0, -17.6), Vector2(-4.4, -17.6), Vector2(-3.6, 1.6), Vector2(-14.4, 1.6)], 1.4), RADIO)
+	p.outline = false
+	p.sep = 0.0
+	# 위쪽 손잡이와 조작판
+	p.plate(0.5)
+	p.shape(p.box(-13.6, -15.6, -5.6, -9.4, 0.7), RADIO_DARK)
+	p.lit(1.0, 1)
+	p.shape(p.box(-12.8, -14.6, -9.4, -12.4, 0.3), AMBER)
+	p.glow(Vector2(-11.0, -13.6), 6.0, 5.0, Color(AMBER.r, AMBER.g, AMBER.b, 0.45))
+	p.chan = 0
+	p.plate(0.4)
+	p.disc(Vector2(-7.4, -13.4), 1.1, 1.1, Color(0.70, 0.72, 0.62), 0.0, 10)
+	p.disc(Vector2(-7.4, -10.9), 0.8, 0.8, Color(0.70, 0.72, 0.62), 0.0, 10)
+	# 소리 나오는 구멍
+	for i in 4:
+		p.stroke([Vector2(-13.2, -6.6 + 1.7 * float(i)), Vector2(-7.4, -6.6 + 1.7 * float(i))], 0.7, RADIO_DARK)
+	p.shape(p.box(-14.6, -8.6, -4.0, -7.6), RADIO.darkened(0.25))
+	p.outline = true
+	p.plate(0.5)
+	p.shape(p.rounded([Vector2(-12.4, -19.4), Vector2(-7.4, -19.4), Vector2(-6.8, -17.4), Vector2(-13.0, -17.4)], 0.5), RADIO_DARK)
+
+func _paint_torso(p: ActorPainter) -> void:
+	p.bone = HIP
+	p.cloth(2.0)
+	p.shape(p.smooth([Vector2(-4.2, -3.2), Vector2(4.0, -3.2), Vector2(4.4, 0.6), Vector2(1.4, 2.6), Vector2(-2.4, 2.6), Vector2(-4.6, 0.8)], 4), OLIVE_DEEP)
+	p.bone = CHEST
+	p.sep = 0.4
+	p.cloth(2.8)
+	p.shape(p.smooth([Vector2(-1.8, -15.2), Vector2(-5.2, -13.0), Vector2(-5.4, -7.0), Vector2(-4.6, -0.6), Vector2(4.4, -0.6), Vector2(5.6, -5.6), Vector2(5.2, -12.0), Vector2(2.8, -15.2)], 4), OLIVE)
+	p.sep = 0.0
+	p.outline = false
+	# 멜빵과 띠, 가슴 주머니
+	p.stroke([Vector2(-1.8, -14.6), Vector2(1.6, -11.6), Vector2(1.4, -6.0), Vector2(-3.4, -2.6)], 1.4, BLACK)
+	p.plate(0.6)
+	p.shape(p.rounded([Vector2(2.4, -9.6), Vector2(5.4, -9.4), Vector2(5.2, -5.8), Vector2(2.4, -5.8)], 0.5), OLIVE_DEEP)
+	p.shape(p.box(-4.8, -2.8, 4.8, -0.8, 0.4), BLACK)
+	p.outline = true
+
+func _paint_head(p: ActorPainter) -> void:
+	p.bone = HEAD
+	p.sep = 0.45
+	# 얼굴은 턱이 드러나 있다. 다른 적과 달리 싸우는 사람이 아니다.
+	p.cloth(2.0)
+	p.shape(p.smooth([Vector2(-2.6, 0.8), Vector2(-3.8, -4.0), Vector2(-2.0, -7.6), Vector2(3.0, -7.6), Vector2(4.8, -5.0), Vector2(4.6, -1.8), Vector2(2.6, 0.2)], 4), SKIN)
+	# 테가 둥근 철모
+	p.cloth(2.6)
+	p.dome = 0.62
+	p.shape(p.smooth([Vector2(-6.2, -4.2), Vector2(-5.6, -8.4), Vector2(-1.6, -11.2), Vector2(3.2, -10.6), Vector2(6.2, -7.4), Vector2(7.2, -5.4), Vector2(3.0, -6.0), Vector2(-2.0, -4.8)], 4), OLIVE)
+	p.sep = 0.0
+	p.outline = false
+	p.stroke([Vector2(-6.0, -5.2), Vector2(-1.6, -6.4), Vector2(3.0, -7.2), Vector2(6.8, -6.2)], 0.7, OLIVE_DEEP.darkened(0.2))
+	# 귀를 덮은 수신기
+	p.plate(0.7)
+	p.disc(Vector2(-1.6, -4.0), 2.4, 2.7, BLACK)
+	p.disc(Vector2(-1.6, -4.0), 1.2, 1.4, RADIO, 0.0, 10)
+	# 한쪽 눈을 덮은 호박빛 표시창
+	p.plate(0.4)
+	p.shape(p.rounded([Vector2(1.6, -5.8), Vector2(5.8, -5.6), Vector2(5.6, -3.0), Vector2(1.8, -3.0)], 0.6), BLACK)
+	p.lit()
+	p.shape(p.rounded([Vector2(2.6, -5.2), Vector2(5.8, -5.0), Vector2(5.6, -3.6), Vector2(2.6, -3.6)], 0.4), AMBER)
+	p.glow(Vector2(4.6, -4.4), 4.6, 3.4, Color(AMBER.r, AMBER.g, AMBER.b, 0.40))
+	p.outline = true
+
+func _paint_handset(p: ActorPainter) -> void:
+	p.bone = HANDSET
+	p.sep = 0.3
+	p.plate(0.6)
+	p.shape(p.smooth([Vector2(-1.1, -5.4), Vector2(2.4, -5.8), Vector2(2.6, -3.0), Vector2(0.9, -2.2), Vector2(0.9, 2.2), Vector2(2.6, 3.0), Vector2(2.4, 5.8), Vector2(-1.1, 5.4)], 3), BLACK.lightened(0.10))
+	p.sep = 0.0
+	p.outline = false
+	p.chan = 1
+	p.lamp(Vector2(0.0, 0.0), 0.7, AMBER, 3.6, 0.5)
+	p.chan = 0
+	p.outline = true
+
+func _pose(dt: float) -> void:
+	var v: Vector2 = vel()
+	var fwd: float = v.x * face()
+	var ground: bool = grounded()
+	var calling: bool = mb("charging")
+	_air = ease_to(_air, 0.0 if ground else 1.0, 18.0, dt)
+	_call = ease_to(_call, 1.0 if calling else 0.0, 13.0 if calling else 7.0, dt)
+	_walk = ease_to(_walk, clampf(absf(fwd) / 45.0, 0.0, 1.0) if ground else 0.0, 12.0, dt)
+	var breath: float = sin(clock * 2.6)
+	_g.hip = Vector2(0.6, -21.0 + breath * 0.3)
+	_g.lean = 0.20 + breath * 0.012
+	_g.head = -0.12
+	_g.ff = Vector2(5.0, 0.0)
+	_g.fa = 0.0
+	_g.bf = Vector2(-5.0, 0.0)
+	_g.ba = 0.0
+	_g.gun = Vector2(7.4, 6.4 + breath * 0.2)
+	_g.ga = 0.0
+	_g.off = Vector2(5.0, 8.4)
+	_g.two = 0.0
+	# 요원을 보면서 뒤로 물러난다. 앞으로 간 거리가 음수라 걸음이 거꾸로 감긴다.
+	if ground:
+		stride_into(_g, true, fwd * dt, 64.0, _walk, 0.62)
+	var beat: float = cos(TAU * 2.0 * (phase - 0.125))
+	_g.hip = _g.hip.lerp(Vector2(0.0, -20.2 + beat * 1.2), _walk)
+	_g.lean = lerpf(_g.lean, -0.04, _walk)
+	_g.off = _g.off.lerp(Vector2(4.0 + beat * 1.5, 4.0), _walk)
+	st.copy(_g)
+	if _air > 0.01:
+		st.ff = st.ff.lerp(Vector2(4.0, -4.0), _air)
+		st.bf = st.bf.lerp(Vector2(-5.0, -5.0), _air)
+		st.ba = lerpf(st.ba, 0.7, _air)
+	# 호출. 수화기를 입에 대고 몸을 웅크린 채 다른 손으로 무전기 조작판을 돌린다.
+	if _call > 0.01:
+		st.hip = st.hip.lerp(Vector2(0.0, -18.4), _call)
+		st.lean = lerpf(st.lean, 0.36 + sin(clock * 11.0) * 0.015, _call)
+		st.head = lerpf(st.head, 0.02 + sin(clock * 7.3) * 0.05, _call)
+		st.gun = st.gun.lerp(Vector2(8.6, -3.4), _call)
+		st.off = st.off.lerp(Vector2(-9.0, 1.0 + sin(clock * 13.0) * 0.8), _call)
+	st.lean -= hurt * 0.34
+	st.head -= hurt * 0.3
+	st.hip.x -= hurt * 1.6
+	solve()
+	put(HANDSET, tip(GUN, Vector2(1.4, 0.0)), lerpf(0.5, -0.22, _call))
+	_plant_whip()
+	glow.x = lerpf(0.42 + 0.10 * sin(clock * 2.6), 1.15, _call)
+
+# 안테나 끝을 신호 자리에 두고, 아래쪽이 무전기 꼭대기를 향하게 눕힌다.
+func _plant_whip() -> void:
+	var base: Vector2 = tip(CHEST, Vector2(-10.0, -17.0))
+	put(WHIP, TIP, (base - TIP).angle() - PI * 0.5)
+
+func _pose_dying(t: float, dt: float) -> void:
+	_fell_forward = true        # 등에 멘 무전기가 무거워 늘 앞으로 엎어진다
+	super._pose_dying(t, dt)
+	put(HANDSET, Vector2(bones[GUN].z, bones[GUN].w), bone_angle(GUN))
+	var a: float = bone_angle(CHEST)
+	put(WHIP, tip(CHEST, Vector2(-10.0, -40.0)), a)
+	glow.x = maxf(0.0, 0.5 - t)

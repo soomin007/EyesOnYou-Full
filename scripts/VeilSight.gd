@@ -34,7 +34,7 @@ const EDGE_MARGIN: float = 24.0               # 화면 밖 화살표가 가장�
 # 존재감 1차 패스(2026-08-21 사용자 "플레이 중 마커가 눈에 잘 안 들어온다" · 승인 방향 ⓐ):
 # 크기 17→20 · 선 1.6→2.2 · 평시 알파 0.62→0.78 + 등장 핑 링 + 위험 이중 링. 재머·간섭·정찰
 # 콘텐츠가 전부 "마커가 보인다/안 보인다"의 대비에 기대므로 기반 가시성이 먼저다.
-const RETICLE_R: float = 20.0
+const RETICLE_R: float = 27.0      # 사람 크기 적(키 52px 안팎)을 둘러싸는 크기. 멀리 잡은 방에서는 몸과 함께 작아진다
 const FADE_IN: float = 0.5                     # 마커가 "그어지는" 등장 시간(스트로크 연출, 인지 강화 ②)
 const CALL_COOLDOWN: float = 18.0             # VEIL이 말로 짚는 최소 간격 (노이즈 방지)
 const CALL_BAND: float = 240.0                # 위협 콜 대상 = 화면 밖 이 거리 이내(조우 직전만 말로)
@@ -375,7 +375,7 @@ func _draw() -> void:
 		var jitter: Vector2 = Vector2.ZERO
 		if glitch > 0.0:
 			jitter = Vector2(sin(_t * 37.0 + float(key % 997)), cos(_t * 41.0 + float(key % 997))) * 6.0 * glitch
-		var spos: Vector2 = xform * wpos + jitter
+		var spos: Vector2 = xform * _body_mid(en) + jitter
 		var on_screen: bool = spos.x >= 0.0 and spos.x <= view.x and spos.y >= 0.0 and spos.y <= view.y
 		# ① 런 첫 마커 서명(인지 강화 2026-08-14) · 첫 표식 옆에 1회 "VEIL" 태그를 붙여
 		# 마커·화살표가 시스템 UI가 아니라 VEIL의 행동임을 못박는다. 소개 대사와 별개의 시각 서명.
@@ -388,7 +388,7 @@ func _draw() -> void:
 			# 화면 안 · 평시에도 읽히게, 위험할 땐 확실하게(존재감 1차 패스 2026-08-21).
 			var rc: Color = col
 			rc.a *= (1.0 if danger else 0.78) * alpha_mul
-			_draw_reticle(spos, rc, danger, appear)
+			_draw_reticle(spos, rc, danger, appear, RETICLE_R * clampf(xform.get_scale().x, 0.66, 1.4))
 		else:
 			# 화면 밖 · VEIL의 봄이 빛나는 곳. 또렷하게.
 			var ec: Color = col
@@ -420,6 +420,15 @@ func _draw() -> void:
 				_draw_poi_marker(pspos)
 			else:
 				_draw_poi_edge_dot(pspos, view)
+
+# 표식을 거는 자리는 몸 가운데다. 땅에 선 적은 원점이 발밑이라, 원점에 걸면 표식이 반쯤 바닥에 묻힌다.
+# 판정 네모는 어깨 높이까지라, 머리까지 둘러싸이게 가운데를 조금(판정 높이의 1/8) 올린다.
+func _body_mid(en: Node2D) -> Vector2:
+	for c in en.get_children():
+		if c is CollisionShape2D:
+			var at: Vector2 = (c as CollisionShape2D).position
+			return en.global_position + at * 1.25
+	return en.global_position
 
 # 적마다 고정된 값. 시야 붕괴 때 VEIL이 못 보는 적과 깜빡임 위상을 이 값으로 고른다.
 # 객체 번호(get_instance_id)를 쓰면 부팅 때 만들어진 객체 수에 따라 고르는 적이 달라져,
@@ -456,10 +465,10 @@ func _draw_poi_edge_dot(spos: Vector2, view: Vector2) -> void:
 	])
 	draw_polyline(pts, col, 1.4)
 
-func _draw_reticle(pos: Vector2, col: Color, danger: bool, appear: float) -> void:
+func _draw_reticle(pos: Vector2, col: Color, danger: bool, appear: float, size_r: float) -> void:
 	# 등장 시 살짝 크게 시작해 수축 · 짚어지는 동작감.
 	var grow: float = 1.0 + (1.0 - appear) * 0.35
-	var r: float = (RETICLE_R + (4.0 if danger else 0.0)) * grow
+	var r: float = (size_r + (3.0 if danger else 0.0)) * grow
 	var pts: PackedVector2Array = PackedVector2Array([
 		pos + Vector2(0.0, -r),
 		pos + Vector2(r, 0.0),

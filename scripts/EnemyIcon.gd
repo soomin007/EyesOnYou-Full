@@ -1,111 +1,99 @@
 class_name EnemyIcon
 extends Control
 
-# 적 도감(조우 카드)용 절차적 아이콘 · 자산 없이 _draw 도형. enemy_id별 알아보기 쉬운 글리프.
-# 도감이 전부 텍스트라 "텍스트→그래픽" 방향으로 한 장씩 그림을 곁들인다.
+# 적의 그림. 싸울 때 보는 몸 그림(scripts/gfx/actors/)을 그대로 쓰므로, 지도와 도감에서 본 적을 무대에서 바로 알아본다.
+# 크게 놓으면 온몸이 서서 숨을 쉰다. 작게 놓으면 그 적을 알아보게 하는 자리(투구, 방패, 안테나)만 잘라 멈춘 그림으로 보여 준다.
+# enemy_id 가 비어 있으면 아직 만나지 못한 적이라 물음표가 나온다.
+
+const WHOLE_FROM: float = 60.0      # 짧은 변이 이보다 길면 온몸
+const PLATE: Color = Color(0.043, 0.055, 0.075)
+
+# 종류마다 [온몸이 담기는 네모, 작게 쓸 때 잘라 낼 네모]. 오른쪽을 볼 때의 인물 기준 좌표다. 발밑이 원점이고 드론은 몸 가운데가 원점이다.
+const FRAMES: Dictionary = {
+	"patrol": [Rect2(-30.0, -57.0, 60.0, 60.0), Rect2(-13.0, -55.0, 26.0, 26.0)],
+	"sniper": [Rect2(-18.0, -45.0, 60.0, 48.0), Rect2(-12.0, -42.0, 26.0, 26.0)],
+	"drone": [Rect2(-30.0, -28.0, 60.0, 56.0), Rect2(-27.0, -27.0, 54.0, 54.0)],
+	"bomber": [Rect2(-30.0, -57.0, 60.0, 60.0), Rect2(-18.0, -52.0, 35.0, 35.0)],
+	"shield": [Rect2(-30.0, -61.0, 64.0, 64.0), Rect2(-12.0, -59.0, 34.0, 34.0)],
+	"jammer": [Rect2(-34.0, -61.0, 68.0, 64.0), Rect2(-24.0, -52.0, 48.0, 48.0)],
+	"caller": [Rect2(-32.0, -61.0, 64.0, 64.0), Rect2(-20.0, -59.0, 36.0, 36.0)],
+	"elite": [Rect2(-39.0, -76.0, 78.0, 79.0), Rect2(-20.0, -73.0, 40.0, 40.0)],
+}
+
+static var _drew_on: int = -1       # 마지막으로 새 몸을 그린 프레임. 한 프레임에 하나씩만 그려 화면이 멈칫하지 않게 한다
 
 var enemy_id: String = ""
 
+var _pane: Control = null           # 테두리 안쪽만 남기고 잘라 내는 칸
+var _stand: Stand = null
+
+# 몸 그림이 올라서는 자리. 그림은 주인의 상태를 이름으로 읽으므로 필요한 것만 들고 있다.
+class Stand extends Node2D:
+	var elite: bool = false
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pane = Control.new()
+	_pane.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pane.clip_contents = true
+	_pane.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 1)
+	add_child(_pane)
+	_pane.resized.connect(_fit)
+	_place()
+
+func _process(_delta: float) -> void:
+	if _stand == null:
+		_place()
+	else:
+		set_process(false)
+
+func _place() -> void:
+	if not FRAMES.has(enemy_id):
+		var mark: UiMark = UiMark.of("unknown", 16.0, UiKit.SOFT)
+		_pane.add_child(mark)
+		mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 2)
+		set_process(false)
+		return
+	var kind: String = "patrol" if enemy_id == "elite" else enemy_id
+	if not ActorRig.is_drawn(kind):
+		if _drew_on == Engine.get_process_frames():
+			return      # 이번 프레임에는 다른 적을 그렸다. 다음 프레임에 다시 온다
+		_drew_on = Engine.get_process_frames()
+	_stand = Stand.new()
+	_stand.elite = enemy_id == "elite"
+	_pane.add_child(_stand)
+	_figure(kind).advance(0.1)
+	_fit()
+
+func _figure(kind: String) -> ActorRig:
+	match kind:
+		"sniper": return CharacterArt.build_sniper(_stand) as ActorRig
+		"drone": return CharacterArt.build_drone(_stand) as ActorRig
+		"bomber": return CharacterArt.build_bomber(_stand) as ActorRig
+		"shield": return CharacterArt.build_shield(_stand) as ActorRig
+		"jammer": return CharacterArt.build_jammer(_stand) as ActorRig
+		"caller": return CharacterArt.build_caller(_stand) as ActorRig
+	return CharacterArt.build_patrol(_stand) as ActorRig
+
+func _whole() -> bool:
+	return minf(size.x, size.y) >= WHOLE_FROM
+
+func _fit() -> void:
+	queue_redraw()
+	if _stand == null:
+		return
+	var pair: Array = FRAMES[enemy_id]
+	var r: Rect2 = pair[0 if _whole() else 1]
+	var k: float = minf(_pane.size.x / r.size.x, _pane.size.y / r.size.y)
+	# 요원은 왼쪽에서 오므로 적은 왼쪽을 본다. 몸은 오른쪽을 보고 서 있고 자리째로 뒤집는다.
+	_stand.scale = Vector2(-k, k)
+	_stand.position = _pane.size * 0.5 - r.get_center() * _stand.scale
+	_stand.process_mode = Node.PROCESS_MODE_INHERIT if _whole() else Node.PROCESS_MODE_DISABLED
 
 func _draw() -> void:
-	var c: Vector2 = size * 0.5
-	var r: float = minf(size.x, size.y) * 0.5 * 0.8
-	if r < 6.0:
-		return
-	match enemy_id:
-		"patrol": _patrol(c, r)
-		"sniper": _sniper(c, r)
-		"drone": _drone(c, r)
-		"bomber": _bomber(c, r)
-		"shield": _shield(c, r)
-		"jammer": _jammer(c, r)
-		"caller": _caller(c, r)
-		_: _generic(c, r)
-
-# 정찰병 · 머리 LED + 좌우 순찰 화살표
-func _patrol(c: Vector2, r: float) -> void:
-	var col := Color(0.93, 0.64, 0.46)
-	var head: Vector2 = c + Vector2(0.0, -r * 0.22)
-	draw_arc(head, r * 0.45, 0.0, TAU, 24, col, 2.5, true)
-	draw_circle(head + Vector2(0.0, -r * 0.18), r * 0.13, Color(1.0, 0.32, 0.3))  # LED
-	var y: float = c.y + r * 0.62
-	draw_line(Vector2(c.x - r * 0.66, y), Vector2(c.x + r * 0.66, y), col, 2.0, true)
-	draw_colored_polygon(_arrow(Vector2(c.x - r * 0.45, y), Vector2(c.x - r * 0.7, y), 5.0), col)
-	draw_colored_polygon(_arrow(Vector2(c.x + r * 0.45, y), Vector2(c.x + r * 0.7, y), 5.0), col)
-
-# 저격수 · 스코프 십자선 + 레이저
-func _sniper(c: Vector2, r: float) -> void:
-	var col := Color(0.96, 0.43, 0.43)
-	draw_arc(c, r * 0.62, 0.0, TAU, 30, col, 2.5, true)
-	draw_line(c + Vector2(-r * 0.62, 0.0), c + Vector2(r * 0.62, 0.0), col, 1.5, true)
-	draw_line(c + Vector2(0.0, -r * 0.62), c + Vector2(0.0, r * 0.62), col, 1.5, true)
-	draw_circle(c, r * 0.1, col)
-	draw_line(c, c + Vector2(r * 1.0, r * 0.5), Color(1.0, 0.3, 0.3, 0.85), 1.5, true)
-
-# 공습 드론 · 쿼드콥터(중앙 + 4 로터)
-func _drone(c: Vector2, r: float) -> void:
-	var col := Color(0.56, 0.8, 0.96)
-	draw_circle(c, r * 0.2, col)
-	for ang in [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]:
-		var d := Vector2(cos(ang), sin(ang))
-		var rotor: Vector2 = c + d * r * 0.72
-		draw_line(c, rotor, col, 2.0, true)
-		draw_arc(rotor, r * 0.22, 0.0, TAU, 14, col, 1.5, true)
-
-# 자폭병 · 폭탄 + 퓨즈 + 경고 펄스 링
-func _bomber(c: Vector2, r: float) -> void:
-	var col := Color(0.97, 0.62, 0.35)
-	var body: Vector2 = c + Vector2(0.0, r * 0.15)
-	draw_arc(body, r * 0.5, 0.0, TAU, 26, col, 2.5, true)
-	draw_arc(body, r * 0.78, 0.0, TAU, 30, Color(1.0, 0.4, 0.3, 0.5), 1.5, true)
-	draw_line(c + Vector2(0.0, -r * 0.35), c + Vector2(r * 0.28, -r * 0.72), col, 2.0, true)
-	draw_circle(c + Vector2(r * 0.28, -r * 0.72), r * 0.11, Color(1.0, 0.74, 0.35))
-
-# 방패병 · 큰 방패 + 중앙 보스
-func _shield(c: Vector2, r: float) -> void:
-	var col := Color(0.73, 0.81, 0.91)
-	var pts := PackedVector2Array([
-		c + Vector2(-r * 0.6, -r * 0.7), c + Vector2(r * 0.6, -r * 0.7),
-		c + Vector2(r * 0.6, r * 0.25), c + Vector2(0.0, r * 0.85), c + Vector2(-r * 0.6, r * 0.25)])
-	draw_polyline(_closed(pts), col, 2.5, true)
-	draw_circle(c + Vector2(0.0, -r * 0.1), r * 0.17, col)
-
-# 교란기 · 방출 마스트 + 소등 반경(점선 링, 바이올렛)
-func _jammer(c: Vector2, r: float) -> void:
-	var col := Color(0.75, 0.50, 0.95)
-	draw_line(c + Vector2(0.0, r * 0.5), c + Vector2(0.0, -r * 0.4), col, 2.5, true)
-	draw_circle(c + Vector2(0.0, -r * 0.52), r * 0.14, Color(0.92, 0.42, 1.0))
-	var segs: int = 12
-	for i in range(0, segs, 2):
-		var a0: float = float(i) / float(segs) * TAU
-		var a1: float = float(i + 1) / float(segs) * TAU
-		draw_arc(c, r * 0.72, a0, a1, 6, Color(0.72, 0.42, 1.0, 0.8), 1.5, true)
-
-# 호출병 · 안테나 + 퍼지는 신호 호(앰버, "부르는 중")
-func _caller(c: Vector2, r: float) -> void:
-	var col := Color(1.0, 0.64, 0.22)
-	var base: Vector2 = c + Vector2(-r * 0.1, r * 0.7)
-	var tip: Vector2 = c + Vector2(r * 0.18, -r * 0.55)
-	draw_line(base, tip, col, 2.5, true)
-	draw_circle(tip, r * 0.1, col)
-	for i in 3:
-		var rr: float = r * (0.28 + 0.24 * float(i))
-		draw_arc(tip, rr, -PI * 0.75, -PI * 0.15, 12, Color(1.0, 0.60, 0.20, 0.85 - 0.22 * float(i)), 2.0, true)
-
-func _generic(c: Vector2, r: float) -> void:
-	draw_arc(c, r * 0.7, 0.0, TAU, 24, Color(0.8, 0.5, 0.45), 2.0, true)
-	draw_circle(c, r * 0.18, Color(0.8, 0.5, 0.45))
-
-# ── 헬퍼 ──
-func _arrow(from_p: Vector2, to_p: Vector2, sz: float) -> PackedVector2Array:
-	var dir: Vector2 = (to_p - from_p).normalized()
-	var perp := Vector2(-dir.y, dir.x)
-	return PackedVector2Array([to_p, to_p - dir * sz * 1.6 + perp * sz, to_p - dir * sz * 1.6 - perp * sz])
-
-func _closed(pts: PackedVector2Array) -> PackedVector2Array:
-	var out := PackedVector2Array(pts)
-	if pts.size() > 0:
-		out.append(pts[0])
-	return out
+	var box := StyleBoxFlat.new()
+	box.bg_color = PLATE
+	box.border_color = UiKit.EDGE
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(4)
+	draw_style_box(box, Rect2(Vector2.ZERO, size))

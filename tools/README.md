@@ -19,14 +19,17 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 
 | 도구 | 하는 일 |
 |---|---|
-| MapShots (`tools/map_shots.tscn`) | `--only route_a:1@1800+2400:300` 처럼 @ 뒤에 자리를 적으면 그 방의 그 자리만 찍는다. 전 맵 61방을 같은 난수, 고정 프레임, 정지 상태로 세 자리씩 찍는다(177장, 약 12초). 같은 코드면 픽셀까지 같다 |
-| UiShots (`tools/ui_shots.tscn`) | 타이틀, 노드맵, 브리핑, 레벨업, 설정, 사망, 엔딩, 보스, 적과 요원 확대까지 30장(약 6초) |
+| MapShots (`tools/map_shots.tscn`) | 전 맵 61방을 같은 난수, 고정 프레임, 정지 상태로 세 자리씩 찍는다(177장, 약 12초). 같은 코드면 픽셀까지 같다. `--only route_a:1@1800+2400:300` 처럼 @ 뒤에 자리를 적으면 그 방의 그 자리만 찍는다 |
+| UiShots (`tools/ui_shots.tscn`) | 타이틀, 노드맵, 브리핑, 레벨업, 설정, 사망, 엔딩, 보스, 적과 요원 확대까지. 이름은 `--only`로 고른다 |
+| UiShots의 `lineup_*`, `film_*` | 적과 요원을 줄 세운 표, 움직임을 여러 장 이어 붙인 띠 |
+| UiShots의 `fight_*` | 봇이 실제로 싸우는 장면. 방 여섯 곳과 SENTINEL, 라이벌전 세 장(약 20초). 싸우는 동안은 그리지 않고 찍기 직전에만 그린다 |
+| FxShots (`--scene fx`) | 이펙트를 하나씩 일으켜 시간 순서로 이어 붙인 띠. `--only`는 배경으로 쓸 루트, 무엇을 찍을지는 환경 변수 `FX_ACTS=shoot,guard_fire`로 고른다 |
+| ActorSheet (`tools/ActorSheet.tscn`) | 인물 그림을 크게 확대한 표. 새 인물을 그릴 때 자세와 뼈를 하나씩 본다 |
 | SimTrace (`tools/sim_trace.tscn`) | 봇이 전 맵을 15초씩 플레이하는 동안 요원, 적, 탄 상태를 6프레임마다 적는다(약 15초). 동작 보존 증명용 |
 | EnemyScenarios (`tools/enemy_scenarios.tscn`) | 봇 궤적에 잘 안 나오는 적 행동(호출병 증원, 둥지 저격, 엘리트, 위장과 시선 거짓, 농성 사냥, 열차 대피, 호위, 방패 막기) 54가지를 빈 무대에서 일으키고 매 프레임 상태를 적는다(약 15초). `SCEN_OUT=<폴더>`로 전과 후를 각각 돌려 `diff -rq`로 비교한다. `SCEN_SHOTS=60`을 주고 `hidden_desktop.py`로 띄우면 적 그림도 찍는다(590장). 적 코드를 고치면 이것으로 무엇이 달라졌는지 본다 |
 | PerfProbe (`tools/perf_probe.tscn`) | 맵마다 그리기 호출 수, 겹쳐 칠한 면적, 노드 수를 잰다(약 15초). `map_shots.py perf <저장.json>`, `perfdiff <전> <후>`. 그래픽을 고치면 폰 브라우저 예산을 넘지 않는지 확인한다 |
 | FunProbe (`tools/fun_probe.py`) | 성격이 다른 봇 셋(달리기, 멀리서 쏘기, 평소)으로 모든 방을 돌며 맞은 수, 위협이 있던 시간, 화면이 빈 시간을 잰다(6묶음 약 2분). `run <폴더> [--only 라우트:방] [--styles runner,camper]`, `show <폴더> [--before <이전 폴더>]`. 구조가 비었는지를 볼 뿐 재미를 판정하지 않는다. 목표와 기준은 `docs/design/fun_pass.md` |
 | DeviceSheet (`tools/device_sheet.tscn`) | 장치 그림(관문, 엄폐물, 레버, 셔터 등)을 한 화면에 늘어놓고 두 배로 찍는다(3장, 3초). 실행 줄은 `tools/DeviceSheet.gd` 머리말 |
-| `tutorial_shots.tscn` | 훈련장을 단계마다 한 장씩 일곱 장 찍는다. 단계를 억지로 넘겨 표지, 표적, 차단막이 꺼진 모습까지 본다. `hidden_desktop.py`로 띄우고 `SHOT_OUT`에 폴더를 준다. |
 | `tunnel_shots.tscn` | 14-2 코어로 가는 복도를 여덟 자리에 멈춰 놓고 찍고, 한 장을 그리는 데 걸리는 그래픽 카드 시간을 함께 잰다. `hidden_desktop.py`로 띄우고 `SHOT_OUT`에 폴더를 준다. |
 | DeviceStates (`tools/device_states.tscn`) | 장치가 눌리고 열리고 부서지는 순간을 전, 도중, 뒤 세 칸으로 찍어 한 장에 모은다(열 가지, 20초). `SHOT_ONLY`로 몇 줄만 찍을 수 있다 |
 | `i18n.py` | 스크립트에서 한국어 문장을 뽑아 번역 파일(`locale/*.po`)을 맞추고 자리표시, 줄바꿈, 빈 번역, 남은 한글을 검사한다. 한자 글꼴도 쓰인 글자만 남겨 만든다. 쓰는 법은 파일 머리말 |
@@ -34,7 +37,7 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 | MapDump (`tools/map_dump.tscn`) | 전 라우트, 전 방의 배치 자료를 키 순서까지 텍스트로 적는다(헤드리스, 1초). `MAP_DUMP_OUT=<폴더>`로 전과 후를 떠서 `map_shots.py tracediff <전> <후>`로 비교한다. 배치 파일을 옮기거나 한 맵만 고쳤을 때 다른 맵이 안 바뀌었는지 확인한다 |
 | `map_shots.py diff / tracediff / sheet` | 두 폴더 비교(다르면 종료 코드 1), 한눈에 보는 묶음 그림 |
 
-나누는 수(`--shards`)와 대상(`--only`)은 기준과 비교본이 같아야 한다(셰이더 TIME이 촬영 순서를 탄다).
+나누는 수(`--shards`)와 대상(`--only`)은 기준과 비교본이 같아야 한다(셰이더 TIME이 촬영 순서를 탄다). 궤적은 그 조건을 `_run.json`에 적어 두고, 다르면 `tracediff`가 비교를 거절한다.
 
 ## 자동 탐지기 (헤드리스 · 종료 코드 연동)
 
@@ -48,6 +51,8 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 | RivalAudit | `godot --headless --path . --audio-driver Dummy tools/rival_audit.tscn` (옵션 `AUDIT_BUILDS=standard,weak,base` 기본 standard,base · `AUDIT_CASES=A,B,C,D,E,F,I` · `AUDIT_VERBOSE=1` · `AUDIT_TIME_SCALE=1.0` · `AUDIT_TIME_CAP=150` · `AUDIT_P3_NEAR=1` · `AUDIT_LOG_FILE=<path>`) | 14-1 라이벌 3차 리워크(위협 밀도) 지표 6종 + 불변식 12종을 실제 Stage·실탄 경로로 측정: A ① 회피 안 하는 더미(표적 hp 999 · 페이즈별 앵커) 피해/분 + 출처 분해(방전·드론 폭탄·포탄·불·스윕 전연/잔류/두 번째 벽·빔·파문·5연·잔해·캠핑 가시·접촉) · B ② 회피 봇 딜 가동률(전체·P1·P2·P3) · C ③ 분당 강제 회피 · D ④ 패턴 노출 카운트(spec §11.8 · 판정 rect 안 체류 ≥ 1프레임 또는 피격) · E ⑤ 증원·포탑·스윕 정의(§11.7 · 데크 드론 가동률·장판 점유율·틈 폭·밴드 추종·코어 격파 반응) · F 격파 시간 밴드(WARN) · I 불변식(grep_purge · retracted_silent · hidden_invuln · floor_hold · beam_fair · geometry_eq · dash_meet · sliver · erase_guard · front_wall_span · deferred_spawn · restart_phases). 계약 시그널·필드가 없으면 SKIP(미계측) · 제자리 더미가 구조적으로 못 보는 출처는 위치 트리거 프로브로 측정한다(스윕 잔류·두 번째 벽 = 밴드가 정해진 뒤 층을 비켜 전연을 보내고 지나간 자리로 내려 꽂기 · 빔·파문 = 매 프레임 invuln 0 + 캠핑 타이머 정지 · 잔해 = 예고된 낙하선으로 걸어 들어가기) · 종료 코드 0/1/2(감시견 = builds×cases 예산 + 150s). 새 `class_name`(RivalDeckDischarge · RivalMortar · RivalGazeBeam · P3ErasedPlatform)이 추가됐으면 `godot --headless --path . --import` 1회 선행 |
 | text_lint | `python tools/text_lint.py` | em dash(U+2014) 재유입(ERROR) · en dash(WARN) · .gd 문자열 내 노출 금지 조어(격벽·실체화·사선·벽감·차폐) |
 | spawn_lint | `python tools/spawn_lint.py` | add_child 후 global_position 대입에 reset_physics_interpolation 누락(원점 잔상 함정) |
+| name_lint | `python tools/name_lint.py` | 옮기거나 지운 이름을 부르는 자리(`GameState.옮긴상수`, `has_method("없는함수")`). 임포트로는 드러나지 않는다. 이름을 옮겼거나 브랜치를 합쳤으면 돌린다 |
+| LoadAll | `godot --headless --path . --audio-driver Dummy tools/load_all.tscn` | 모든 스크립트를 불러 컴파일 오류를 찾는다. 바뀐 함수의 인자 수, 상위 클래스와 겹친 상수 이름처럼 임포트가 알려 주지 않는 것 |
 
 ## 촬영·계측 하니스
 

@@ -39,12 +39,12 @@ static func show_card(host: Node, enemy_id: String) -> CanvasLayer:
 static func _find_subject(host: Node, enemy_id: String) -> Node2D:
 	var tree: SceneTree = host.get_tree()
 	var p: Node2D = tree.get_first_node_in_group("player") as Node2D
-	var best: Node2D = null
-	for e in tree.get_nodes_in_group("enemy"):
-		var n: Node2D = e as Node2D
-		if n == null or not n.has_method("_enemy_id"):
+	var best: Enemy = null
+	for node in tree.get_nodes_in_group("enemy"):
+		var n: Enemy = node as Enemy
+		if n == null or n.behavior == null:
 			continue
-		if not (bool(n.get("elite")) if enemy_id == "elite" else str(n.call("_enemy_id")) == enemy_id):
+		if not (n.elite if enemy_id == "elite" else n.behavior.id == enemy_id):
 			continue
 		if best == null or (p != null and n.global_position.distance_squared_to(p.global_position) < best.global_position.distance_squared_to(p.global_position)):
 			best = n
@@ -156,7 +156,7 @@ class Page:
 			v.add_child(UiKit.gap(4.0))
 			var icon := EnemyIcon.new()
 			icon.enemy_id = enemy_id
-			icon.custom_minimum_size = Vector2(76.0, 76.0)
+			icon.custom_minimum_size = Vector2(132.0, 104.0)
 			icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			v.add_child(icon)
 		var head: HBoxContainer = UiKit.row(UiKit.S3)

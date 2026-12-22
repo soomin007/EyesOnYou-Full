@@ -211,10 +211,11 @@ func _show_challenge_briefing_banner() -> void:
 	tw.tween_callback(layer.queue_free)
 
 var challenge_dark_root: Control = null
+var _dark_mat: ShaderMaterial = null
 var _challenge_dark_tween: Tween = null   # 암전 페이드 인 · 실패 시 kill(같은 속성 트윈 경합 방지)
 
 func _build_challenge_blackout() -> void:
-	# 화면 강 dim · 짙은 검정. 더 진하게(0.72), 가장자리 비네트도 더 두껍게.
+	# 요원 곁은 0.60, 화면 끝은 0.94 만큼 어둡다(assets/shaders/blackout.gdshader).
 	# 시야 압박: 가시 함정 / drone 폭탄 그림자 / bomber 점멸이 잘 안 보임.
 	# CanvasLayer 자체는 modulate가 없어 fade in을 위해 자식 Control 하나 두고
 	# 거기에 시각 children 모두 넣음. (사용자 보고 버그: line 2914 modulate 접근 에러)
@@ -225,36 +226,23 @@ func _build_challenge_blackout() -> void:
 	challenge_dark_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	challenge_dark_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	challenge_dark_layer.add_child(challenge_dark_root)
-	# 풀스크린 dim
-	var full_dim := ColorRect.new()
-	full_dim.color = Color(0, 0, 0, 0.72)
-	full_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	full_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	challenge_dark_root.add_child(full_dim)
-	# 가장자리 비네트 (상/하/좌/우 각각 짙은 띠 · 화면 가장자리에 앵커, 화면비 무관)
-	for side_data in [
-		{"preset": Control.PRESET_TOP_WIDE, "thick": 140.0},      # 상
-		{"preset": Control.PRESET_BOTTOM_WIDE, "thick": 140.0},   # 하
-		{"preset": Control.PRESET_LEFT_WIDE, "thick": 220.0},     # 좌
-		{"preset": Control.PRESET_RIGHT_WIDE, "thick": 220.0},    # 우
-	]:
-		var d: Dictionary = side_data
-		var v := ColorRect.new()
-		v.color = Color(0, 0, 0, 0.72)
-		var preset: int = d["preset"]
-		var thick: float = d["thick"]
-		v.set_anchors_preset(preset)
-		match preset:
-			Control.PRESET_TOP_WIDE:
-				v.offset_bottom = thick
-			Control.PRESET_BOTTOM_WIDE:
-				v.offset_top = -thick
-			Control.PRESET_LEFT_WIDE:
-				v.offset_right = thick
-			Control.PRESET_RIGHT_WIDE:
-				v.offset_left = -thick
-		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		challenge_dark_root.add_child(v)
+	_dark_mat = ShaderMaterial.new()
+	_dark_mat.shader = load("res://assets/shaders/blackout.gdshader") as Shader
+	var dark := ColorRect.new()
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dark.material = _dark_mat
+	challenge_dark_root.add_child(dark)
+	_aim_blackout()
+
+# 어둠이 걷히는 자리를 요원에게 맞춘다.
+func _aim_blackout() -> void:
+	if _dark_mat == null or host.player == null or not is_instance_valid(host.player):
+		return
+	var view: Vector2 = host.get_viewport().get_visible_rect().size
+	var at: Vector2 = (host.player as Node2D).get_global_transform_with_canvas().origin + Vector2(0.0, -26.0)
+	_dark_mat.set_shader_parameter("eye", at / view)
+	_dark_mat.set_shader_parameter("aspect", view.x / view.y)
 
 # 비상등 · 가시 구덩이 양끝에 붉은 등. 암전 레이어(17) 위의 뷰포트 추종 레이어(18)에 그려
 # 어둠 속에서도 함정 자리가 읽힌다(2026-08-29 사용자 "잘 보이지도 않는데 스치기만 해도").
@@ -271,16 +259,8 @@ func _build_challenge_lamps() -> void:
 		var w: float = float(d.get("w", 90.0))
 		var y: float = float(d.get("y", host.GROUND_Y - 6.0))
 		for sx in [cx - w * 0.5 - 12.0, cx + w * 0.5 + 12.0]:
-			var lamp := Node2D.new()
+			var lamp: Node2D = DeviceArt.pit_lamp(layer)
 			lamp.position = Vector2(float(sx), y + 6.0)
-			lamp.draw.connect(_draw_challenge_lamp.bind(lamp))
-			layer.add_child(lamp)
-
-func _draw_challenge_lamp(ci: CanvasItem) -> void:
-	# 기둥 + 붉은 등 + 옅은 글로우.
-	ci.draw_rect(Rect2(Vector2(-2.0, -34.0), Vector2(4.0, 34.0)), Color(0.38, 0.14, 0.12))
-	ci.draw_circle(Vector2(0.0, -37.0), 11.0, Color(1.0, 0.25, 0.20, 0.20))
-	ci.draw_circle(Vector2(0.0, -37.0), 4.5, Color(1.0, 0.48, 0.38, 1.0))
 
 func _build_challenge_timer_hud() -> void:
 	challenge_timer = CountPlate.of("TIME", Color(0.98, 0.84, 0.42))
@@ -292,6 +272,7 @@ func _build_challenge_timer_hud() -> void:
 func _tick_challenge(delta: float) -> void:
 	if not challenge_active or challenge_failed or host.goal_reached:
 		return
+	_aim_blackout()
 	challenge_time_remaining = max(0.0, challenge_time_remaining - delta)
 	if challenge_timer != null and is_instance_valid(challenge_timer):
 		challenge_timer.set_time(challenge_time_remaining)

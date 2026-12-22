@@ -17,7 +17,7 @@ extends RefCounted
 # e 에서 빌려 쓰는 공통 도구
 #  find_player, dir_to, is_within, is_clear                     요원을 찾고 거리와 시야를 잰다
 #  apply_gravity, has_ground_ahead, turn_at_edge, try_hunt_hop  걷고 떨어지고 발판 끝에서 돌아선다
-#  flip_visual, blink, untint, show_glitch, unmask_flash        몸 그림을 바꾼다
+#  flip_visual, blink, untint, flash_visual, show_glitch, unmask_flash        몸 그림을 바꾼다
 #  pressure_interval_mul, reveal_disguise, die                  공격 간격 배수, 위장 벗기, 죽기
 
 var e: Enemy = null
@@ -34,6 +34,8 @@ var trim_top_y: float = -42.0
 var trim_bot_y: float = 0.0
 var touch_damage: int = 1
 var touch_cooldown: float = 0.6
+
+var shots: int = 0                  # 지금까지 쏜 횟수. 몸 그림이 보고 반동과 총구 불꽃을 낸다(HumanRig.just_fired)
 
 # 이 종류의 그림을 e 에 붙이고 돌려준다. 다른 종류로 위장할 때는 그 종류의 이 함수를 빌려 쓴다.
 func build_visual() -> Node2D:

@@ -25,13 +25,17 @@ func setup(dir: Vector2, len: float, tid: String, cd: float = 2.2) -> void:
 func _ready() -> void:
 	add_to_group("laser_tripwire")
 	z_index = 2
+	material = Fx.material()
 
 func _get_player() -> Node2D:
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node2D
 	return _player
 
+var _age: float = 0.0
+
 func _process(delta: float) -> void:
+	_age += delta
 	if _flash > 0.0:
 		_flash -= delta
 	if _cd > 0.0:
@@ -56,15 +60,26 @@ func _trip() -> void:
 		if t is BulletTrap and (t as BulletTrap).trigger_id == trigger_id:
 			(t as BulletTrap).trigger_fire()
 
+# 가는 빛줄기와 양 끝 발광점. 발동하면 주황으로 부풀었다가 가라앉고, 식는 동안에는 꺼진 듯 흐리다.
 func _draw() -> void:
-	var a: float = 0.55
-	if _flash > 0.0:
-		a = 0.55 + 0.4 * (_flash / 0.45)   # 발동 순간 번쩍
+	var hot: float = clampf(_flash / 0.45, 0.0, 1.0)
+	var a: float = 0.56
+	if hot > 0.0:
+		a = 0.56 + 0.44 * hot
 	elif _cd > 0.0:
-		a = 0.22                            # 쿨다운 중 흐림(꺼진 듯)
-	var col: Color = (COL_ALARM if _flash > 0.0 else COL_LASER) * Color(1, 1, 1, a)
+		a = 0.18
+	var c: Color = COL_LASER.lerp(COL_ALARM, 1.0 if hot > 0.0 else 0.0)
+	var col := Color(c.r, c.g, c.b, a)
 	var endp: Vector2 = direction * length
-	draw_line(Vector2.ZERO, endp, col, 1.5 + 1.5 * _flash / 0.45 if _flash > 0.0 else 1.5, true)
-	# 양 끝 이미터 점.
-	draw_circle(Vector2.ZERO, 3.5, col)
-	draw_circle(endp, 3.5, col)
+	Fx.thread(self, Vector2.ZERO, endp, 6.0 + 9.0 * hot, col, 1.0 + 1.6 * hot)
+	for at in [Vector2.ZERO, endp]:
+		var p: Vector2 = at
+		Fx.shape(self, FxRecipes.K_GLOW, p, Vector2.ONE * (17.0 + 16.0 * hot), Color(c.r, c.g, c.b, 0.85 * a))
+		Fx.shape(self, FxRecipes.K_CORE, p, Vector2.ONE * (3.2 + 1.8 * hot), col)
+	# 줄을 따라 천천히 오가는 먼지 반짝임. 켜져 있는 빛이라는 것이 멈춘 화면에서도 읽힌다.
+	if _cd <= 0.0:
+		for i in 2:
+			var f: float = 0.5 - 0.5 * cos(_age * 0.7 + float(i) * 2.6)
+			draw_set_transform(endp * f, direction.angle(), Vector2.ONE)
+			Fx.shape(self, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(20.0, 4.0), Color(1.0, 0.72, 0.64, 0.55))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

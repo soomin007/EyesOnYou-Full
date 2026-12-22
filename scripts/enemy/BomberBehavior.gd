@@ -123,26 +123,8 @@ func _explode() -> void:
 	if p != null and e.global_position.distance_to(p.global_position) <= br:
 		if p.has_method("take_hit"):
 			p.take_hit(BLAST_DAMAGE)
-	_show_blast(br)
+	Fx.explosion(e.get_parent(), e.global_position, br)   # 고리가 판정 반경까지 퍼진다
 	e.die()
-
-func _show_blast(br: float) -> void:
-	var blast := Polygon2D.new()
-	blast.color = Color(1.0, 0.55, 0.30, 0.85)
-	blast.z_index = 3
-	var pts: Array = []
-	for i in 24:
-		var a: float = float(i) * TAU / 24.0
-		pts.append(Vector2(cos(a) * br, sin(a) * br))
-	blast.polygon = PackedVector2Array(pts)
-	blast.global_position = e.global_position
-	blast.scale = Vector2(0.2, 0.2)
-	e.get_parent().add_child(blast)
-	var tw := blast.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(blast, "scale", Vector2(1.0, 1.0), 0.25)
-	tw.tween_property(blast, "modulate", Color(1, 1, 1, 0), 0.45)
-	tw.chain().tween_callback(blast.queue_free)
 
 # Bomber는 _explode가 폭발 SFX를 먼저 재생하므로 여기서 enemy_death는 생략 · 음향 중복 방지.
 func on_death() -> void:
