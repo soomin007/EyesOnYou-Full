@@ -15,7 +15,9 @@ const JOBS: Array = [
 	"routemap_first", "routemap", "routemap_s2", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
 	"routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3", "briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all",
 	"skilltree", "skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "death", "death_over", "death_boss", "death_many", "death_story", "ending", "ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo", "ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice", "credits", "credits_late", "credits_menu", "credits_log", "credits_over", "reentry", "reentry_last", "reentry_few", "disposal", "disposal_destroy", "disposal_conceal", "disposal_leave", "archive", "archive_log", "tutorial", "core_tunnel",
-	"core_tunnel_deep", "bestiary", "bestiary_drone", "bestiary_none", "lock_cutscene", "pause", "clear_banner", "combat", "explosion",
+	"core_tunnel_deep", "core_tunnel_readout", "core_tunnel_talk", "bestiary", "bestiary_drone", "bestiary_none", "lock_cutscene", "talk_veil", "talk_rival", "talk_long", "fake_clear", "doc_paper", "doc_terminal", "doc_drive", "epilogue",
+	"mid_gate", "shiny", "secret_door", "archive_hint", "lever_prompt", "core_tag", "vent_label", "playground", "playground_goal", "orientation", "caption",
+	"tutorial_jump", "tutorial_attack", "tutorial_levelup", "tutorial_skill", "tutorial_dash", "pause", "pause_late", "clear_banner", "combat", "explosion",
 	"hud_skills", "hud_first", "hud_low", "hud_bright", "hud_dawn", "hud_boss_room", "subs_long", "subs_rival", "subs_arena", "alert", "alert_long", "wave", "destruct",
 	"challenge_gate", "challenge_banner", "challenge_run", "intro_alert",
 	"lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival",
@@ -584,11 +586,37 @@ func _job(id: String) -> void:
 		"core_tunnel", "core_tunnel_deep":
 			_fresh(14)
 			var n := _scene("res://scenes/core_tunnel.tscn")
+			if id == "core_tunnel":
+				await get_tree().create_timer(1.6).timeout
+				n.set("_elapsed", 5.0)   # 4초를 머뭇거리면 조작 표지가 뜬다
 			await _frames(100)
 			if id == "core_tunnel_deep":
 				n.set("player_z", float(n.get("WITNESS_Z")) - 1.0)
 				await _frames(120)
 			await _save(id)
+			await _clean(n)
+		"core_tunnel_readout", "core_tunnel_talk":
+			# 본편의 회수 장면. 다회차라 건너뛰기 안내도 함께 뜬다.
+			_fresh(14)
+			GameState.core_tunnel_live = true
+			var was: int = GameState.playthrough_count
+			GameState.playthrough_count = 1
+			var n := _scene("res://scenes/core_tunnel.tscn")
+			await _frames(20)
+			n.set("player_z", float(n.get("WITNESS_Z")) - 4.0)
+			n.set("debug_auto_walk", true)
+			Engine.time_scale = 6.0
+			for k in 3000:
+				if id == "core_tunnel_readout" and int(n.get("_readout_idx")) >= (n.get("_readout_lines") as Array).size() and (n.get("_readout_lines") as Array).size() > 0:
+					break
+				if id == "core_tunnel_talk" and int(n.get("_conf_idx")) >= 1:
+					break
+				await _frames(1)
+			Engine.time_scale = 1.0
+			await _frames(70)
+			await _save(id)
+			GameState.playthrough_count = was
+			GameState.core_tunnel_live = false
 			await _clean(n)
 		"bestiary", "bestiary_drone", "bestiary_none":
 			var s := _stage("route_back_alley", 1)
@@ -607,6 +635,206 @@ func _job(id: String) -> void:
 			await _save(id)
 			BestiaryOverlay._active = false
 			await _clean(s)
+		"talk_veil", "talk_rival", "talk_long":
+			var s := _stage("route_lab", 8)
+			await _frames(30)
+			_protect()
+			GameState.rival_kills = 1
+			var dlg := StoryDialogue.new()
+			var lines: Array = {
+				"talk_veil": [{"who": "veil", "text": "통신 회복했습니다."}, {"who": "veil", "text": "목소리가 하나 더 있었습니다. 기록에는 없는 쪽입니다."}, {"who": "veil", "text": "계속 가겠습니다."}],
+				"talk_rival": [{"who": "rival", "text": "여기까지 오셨군요."}, {"who": "rival", "text": "그쪽 말만 듣고 오셨으니, 이제 제 말도 들어 보시죠."}],
+				"talk_long": [{"who": "veil", "text": "적이 붉은 선 높이로 돌진합니다. 지나간 자리엔 김이 남습니다. 벽에서 돌아올 때 다시 겨누니, 높이를 바꾸십시오. 위쪽 발판이 비면 그때 쏘시고, 김이 걷히기 전에는 아래로 내려오지 마십시오."}],
+			}[id]
+			dlg.open(lines)
+			s.add_child(dlg)
+			await _frames(30)
+			for k in lines.size() - 1:
+				dlg.call("_advance")
+				dlg.call("_advance")
+			await _frames(100)
+			await _save(id)
+			GameState.rival_kills = 0
+			await _clean(s)
+		"fake_clear":
+			_fresh(13)
+			GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"]
+			GameState.rival_fake_clear_seen = false
+			GameState.record_route_choice(_route("route_core_recovery"), "")
+			GameState.rival_phase_reached = 1
+			seed(SEED)
+			var s := _scene(STAGE_SCENE)
+			await _frames(120)
+			_protect()
+			var rd: Object = s.get("rival_director") as Object
+			rd.set("_rival_phase", 1)
+			rd.call("_start_fake_clear")
+			await _frames(170)
+			await _save(id)
+			await _clean(s)
+			GameState.rival_phase_reached = 0
+		"doc_paper", "doc_terminal", "doc_drive":
+			var s := _stage("route_server_hall", 7)
+			await _frames(30)
+			_protect()
+			var doc := ArcturusDocumentOverlay.new()
+			doc.style = {"doc_paper": "paper", "doc_terminal": "terminal", "doc_drive": "drive"}[id]
+			s.add_child(doc)
+			doc.show_doc({"doc_paper": VeilDialogue.get_arcturus_archive_lines(), "doc_terminal": VeilDialogue.get_server_log_lines(), "doc_drive": VeilDialogue.get_recovery_doc_lines()}[id])
+			await _frames(100)
+			Engine.time_scale = 10.0
+			for k in 5000:
+				if bool(doc.get("reading_done")):
+					break
+				await _frames(1)
+			Engine.time_scale = 1.0
+			await _frames(120)
+			await _save(id)
+			doc.set("paper_target_y", 64.0)
+			await _frames(120)
+			await _save(id + "_top")
+			doc.queue_free()
+			await _clean(s)
+		"epilogue":
+			var s := _stage("route_escape_extract", 14)
+			await _frames(30)
+			_protect()
+			GameState.disposal_choice = "extract"
+			(s.get("stage_clear") as Object).call("_play_final_epilogue")
+			await _frames(260)
+			await _save(id)
+			await _clean(s)
+		"mid_gate":
+			var s := _stage("route_checkpoint", 4)
+			await _frames(30)
+			_protect()
+			_player().global_position = Vector2(2900.0, 560.0)
+			_player().reset_physics_interpolation()
+			await _frames(70)
+			await _save(id)
+			await _clean(s)
+		"shiny":
+			var s := _stage("route_back_alley", 1)
+			await _frames(30)
+			_protect()
+			(s.get("rewards") as Object).call("_show_shiny_toast", _player().global_position + Vector2(180.0, -20.0))
+			await _frames(14)
+			await _save(id)
+			await _clean(s)
+		"secret_door":
+			var s := _stage("route_ward", 10)
+			await _frames(20)
+			_protect()
+			_remove_enemies()
+			var door: Label = (s.get("secrets") as Object).get("arcturus_door_label") as Label
+			if door != null:
+				_player().global_position = Vector2(door.global_position.x - 40.0, float(s.get("GROUND_Y")) - 40.0)
+				_player().reset_physics_interpolation()
+			await _frames(60)
+			await _save(id)
+			await _clean(s)
+		"archive_hint":
+			var s := _stage("route_hidden", 6)
+			await _frames(170)
+			await _save(id)
+			await _clean(s)
+		"lever_prompt":
+			var s := _stage("route_server_hall", 7)
+			await _frames(20)
+			_protect()
+			var lev := LeverInteractable.new()
+			lev.position = Vector2(420.0, float(s.get("GROUND_Y")) - 20.0)
+			s.add_child(lev)
+			_player().global_position.x = 400.0
+			_player().reset_physics_interpolation()
+			await _frames(60)
+			await _save(id)
+			await _clean(s)
+		"core_tag":
+			var s := _stage("route_core_defense", 12)
+			await _frames(40)
+			_protect()
+			var core: Node2D = (s.get("gimmicks") as Object).get("_defense_core") as Node2D
+			if core != null:
+				_player().global_position = core.global_position + Vector2(-120.0, -20.0)
+				_player().reset_physics_interpolation()
+			await _frames(70)
+			await _save(id)
+			await _clean(s)
+		"vent_label":
+			var s := _stage("route_lab", 8)
+			await _frames(30)
+			_protect()
+			var sd: Object = s.get("sentinel_director") as Object
+			sd.set("_boss_intro_skip", true)
+			var b: Node2D = sd.get("boss") as Node2D
+			b.set("intro_hold", false)
+			(b.get("_vent_label") as Label).visible = true
+			_player().global_position = b.global_position + Vector2(-200.0, 60.0)
+			_player().reset_physics_interpolation()
+			b.set_physics_process(false)
+			await _frames(40)
+			(b.get("_vent_label") as Label).visible = true
+			await _frames(2)
+			await _save(id)
+			await _clean(s)
+		"playground", "playground_goal":
+			_fresh(1)
+			GameState.playground_active = true
+			var s := _stage("route_back_alley", 1)
+			GameState.playground_active = true
+			var pg := PlaygroundOverlay.new()
+			s.add_child(pg)
+			await _frames(40)
+			if id == "playground":
+				pg.call("_toggle_panel")
+			else:
+				(s.get("stage_clear") as Object).call("_on_goal_reached", _player())
+			await _frames(40)
+			await _save(id)
+			GameState.playground_active = false
+			await _clean(s)
+		"orientation":
+			var card := ColorRect.new()
+			card.set_anchors_preset(Control.PRESET_FULL_RECT)
+			card.color = Color.BLACK
+			var holder := CanvasLayer.new()
+			holder.layer = 120
+			add_child(holder)
+			holder.add_child(card)
+			card.draw.connect(func() -> void: OrientationGuard.call("_render", card))
+			await _frames(10)
+			await _save(id)
+			await _clean(holder)
+		"caption":
+			var s := _stage("route_back_alley", 1)
+			await _frames(30)
+			_protect()
+			GameState.sfx_captions = true
+			for cap in ["enemy_sniper_charge", "gate_unlock", "boss_missile_launch"]:
+				SfxPlayer.sfx_played.emit(str(cap))
+			await _frames(20)
+			await _save(id)
+			GameState.sfx_captions = false
+			await _clean(s)
+		"tutorial_jump", "tutorial_attack", "tutorial_levelup", "tutorial_skill", "tutorial_dash":
+			_fresh(0)
+			var n := _scene("res://scenes/tutorial.tscn")
+			await _frames(40)
+			var to: int = {"tutorial_jump": 1, "tutorial_attack": 2, "tutorial_levelup": 3, "tutorial_skill": 4, "tutorial_dash": 5}[id]
+			var me: Node2D = n.get("player") as Node2D
+			for k in range(1, to + 1):
+				if k == 4:
+					n.call("_on_levelup_picked", "explosive")   # 레벨업에서 폭발물을 받은 뒤의 표지
+				else:
+					n.call("_advance_to", k)
+			if id == "tutorial_skill":
+				n.call("_show_skill_hint_toast")
+			me.global_position.x = {1: 900.0, 2: 1500.0, 3: 2100.0, 4: 2750.0, 5: 3400.0}[to]
+			me.reset_physics_interpolation()
+			await _frames(110)
+			await _save(id)
+			await _clean(n)
 		"lock_cutscene":
 			var s := _stage("route_pump_station", GameState.act_start_stage(3))
 			await _frames(40)
@@ -615,17 +843,27 @@ func _job(id: String) -> void:
 			await _frames(170)
 			await _save(id)
 			await _clean(s)
-		"pause":
-			var s := _stage("route_back_alley", 1)
+		"pause", "pause_late":
+			var s := _stage("route_back_alley" if id == "pause" else "route_server_hall", 1 if id == "pause" else 7)
+			GameState.player_level = 4
+			GameState.player_xp = 9
+			if id == "pause_late":
+				for pair in [["fire_boost", 3], ["multishot", 2], ["explosive", 1], ["glide", 3], ["dash_boost", 2], ["hp", 3], ["shield", 1], ["barrier", 2]]:
+					GameState.skills[str((pair as Array)[0])] = int((pair as Array)[1])
+				GameState.player_level = 17
+			else:
+				GameState.skills["fire_boost"] = 1
 			await _frames(40)
+			_protect()
 			s.call("_show_pause")
-			await _frames(10)
+			await _frames(30)
 			await _save(id)
 			await _clean(s)
 		"clear_banner":
 			var s := _stage("route_back_alley", 1)
 			await _frames(40)
 			_protect()
+			GameState.score = 1450
 			s.call("_do_clear_fade", 0.8)
 			s.call("_show_clear_banner", [
 				{"text": "무피격 통과  +150", "perf": true},
