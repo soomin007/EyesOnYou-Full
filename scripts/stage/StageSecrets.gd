@@ -84,14 +84,14 @@ func _on_locked_door_approached(body: Node) -> void:
 	# 첫 진입 시 VEIL 발화 (1회만) · 한 호흡으로 두 줄 묶음.
 	if not locked_door_triggered:
 		locked_door_triggered = true
-		host.subtitles._show_veil_subtitle(VeilDialogue.banded("그쪽은 임무 범위 밖입니다.\n그 문, 도면에 없습니다.", "그쪽은 임무 범위 밖이에요.\n그 문, 도면에는 없어요."), 3.5)
+		host.subtitles._show_veil_subtitle(VeilDialogue.banded("그쪽은 임무 범위 밖입니다.\n안에 뭐가 있는지는 저도 모릅니다.", "그쪽은 임무 범위 밖이에요.\n안에 뭐가 있는지 저도 모르거든요."), 3.5)
 
 func _on_arcturus_lever_pulled(_id: String) -> void:
 	# 레버를 당겼다 · 발판 활성. 이미 발판 위에 서 있으면 PressurePlate.arm()이 즉시 step.
 	if arcturus_plate != null and is_instance_valid(arcturus_plate):
 		arcturus_plate.arm()
 	_unlock_door_visual()
-	host.subtitles._show_veil_subtitle(VeilDialogue.banded("잠금 하나가 풀렸습니다. 잠긴 문 앞, 발판 위입니다.", "뭔가 풀렸어요. 잠긴 문 앞 발판 위로."), 3.0)
+	host.subtitles._show_veil_subtitle(VeilDialogue.banded("문 잠금이 풀렸습니다. 아까 그 문 앞 발판에 올라서십시오.", "문 잠금이 풀렸어요. 아까 그 문 앞 발판에 올라서 보세요."), 3.0)
 
 # 잠긴 문 시각 전환 · ACCESS DENIED(빨강 펄스) → ACCESS GRANTED(초록 고정).
 # 사용자: 레버로 열어도 여전히 DENIED로 떠 의도가 안 보였음 → 잠금 해제 피드백으로 전환.
@@ -262,7 +262,7 @@ func _build_datacenter_secret() -> void:
 	lever.pulled.connect(func(_id: String) -> void:
 		host.terrain._set_spike_group_active(spike_a, false)
 		host.terrain._set_spike_group_active(spike_b, false)
-		host.subtitles._show_veil_subtitle(VeilDialogue.banded("전원 차단 확인. 발밑 가시 무력화.", "전기가 끊겼어요. 발 밑 가시 무력화."), 3.0)
+		host.subtitles._show_veil_subtitle(VeilDialogue.banded("전기가 끊겼습니다. 이제 바닥 가시 위로 지나가셔도 됩니다.", "전기가 끊겼으니까, 이제 바닥 가시 위로 지나가도 돼요."), 3.0)
 	)
 
 # ── back_alley 비밀칸 ─────────────────────────────────────────
@@ -289,7 +289,7 @@ func _build_back_alley_secret() -> void:
 			host.rewards._spawn_orb(p, true)
 		# 첫 레버 튜토리얼: 레버↔해치가 1000px 떨어져 인과가 한 화면에 안 보임 → VEIL이
 		# 무엇을/어디를 열었는지 방향까지 짚어준다(사용자: "뭘 여는 건지 알려주는 기능이 모자람").
-		host.subtitles._show_veil_subtitle("잠긴 칸이 열렸습니다. 바로 앞, 위로 올라가 보십시오.", 3.2)
+		host.subtitles._show_veil_subtitle("오른쪽 위의 잠긴 칸이 열렸습니다. 올라가 보십시오.", 3.2)
 	)
 
 # ── cooling 비밀칸 (후반 맵 레버 강화 · back_alley 인과를 한 번 더) ──────────────
