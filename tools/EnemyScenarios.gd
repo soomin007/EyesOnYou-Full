@@ -43,6 +43,7 @@ const CASES: Array = [
 	"rule_sight_front", "rule_sight_back", "rule_sight_wall", "rule_sight_height", "rule_hear", "rule_hear_gate",
 	"rule_pain", "rule_flash", "rule_rush_wall", "rule_grief", "rule_lose", "rule_post", "rule_roused", "rule_offscreen",
 	"rule_rush_ledge",
+	"rule_shutter",
 	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_turns_act1", "rule_turns_act5",
 	"rule_shove", "rule_shove_jump", "rule_bomber",
 	"rule_drone_still", "rule_drone_pair", "rule_drone_wait", "rule_drone_gate", "rule_drone_jump", "rule_drone_follow", "rule_drone_spread",
@@ -1160,6 +1161,22 @@ func _sc_rule_rush_ledge() -> void:
 			red[0] = int(red[0]) + 1
 		red[1] = _state(0))
 	_expect(_brain(0).shots >= 2, "옆 발판의 요원을 8초 동안 %d번 쏘았다. 달려들 자리가 없는데 번쩍이기만 %d번 했다" % [_brain(0).shots, int(red[0])])
+
+# 내려오는 셔터 밑에 적이 서 있으면 셔터가 기다린다. 그대로 내려오면 적이 바닥 속으로 밀려 들어간다.
+# 닫히는 문의 옆에 붙어 선 적은 문을 붙들지 않는다.
+func _sc_rule_shutter() -> void:
+	var door := CycleShutter.new()
+	_world.add_child(door)
+	door.setup({"x": 600.0, "open": 0.5, "closed": 30.0}, FLOOR_Y)
+	_spawn(PATROL, Vector2(600.0, 590.0), {"post": true, "face": 1})
+	_place(-900.0)
+	var low: Array = [0.0]
+	await _play(180, func(_f: int) -> void:
+		low[0] = maxf(float(low[0]), _foe(0).global_position.y - FLOOR_Y))
+	_expect(float(low[0]) < 2.0, "셔터가 밑에 선 적을 바닥 속으로 %dpx 밀어 넣었다" % int(low[0]))
+	_foe(0).global_position.x = 600.0 - CycleShutter.DOOR_W * 0.5 - 19.0
+	await _play(120)
+	_expect(door.position.y + CycleShutter.DOOR_H * 0.5 > FLOOR_Y - 1.0, "문 옆에 붙어 선 적 때문에 셔터가 %dpx 떠 있다" % int(FLOOR_Y - door.position.y - CycleShutter.DOOR_H * 0.5))
 
 func _sc_rule_grief() -> void:
 	for x in [300.0, 580.0, 640.0]:
