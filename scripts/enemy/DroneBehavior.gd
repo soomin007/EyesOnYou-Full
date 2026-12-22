@@ -100,7 +100,10 @@ func tick(delta: float) -> void:
 	else:
 		# 목표 · 투하 준비 + 시야 열림: 머리 위 / 그 외: 개체별 측면 오프셋 대기.
 		var side: float = _pace(p) * LEAD_FLY if armed else e.hover_side * e.hover_gap
-		_fly_to(Vector2(p.global_position.x + side, e.senses.player_floor + HOVER_OFFSET_Y), p)
+		var goal := Vector2(p.global_position.x + side, e.senses.player_floor + HOVER_OFFSET_Y)
+		if armed and _at_roof_edge(goal.x, p, delta):
+			goal.x = e.global_position.x
+		_fly_to(goal, p)
 	e.move_and_slide()
 
 # 몸으로는 때리지 않는다. 옆에서 뛰어올라 맞히는 것이 답인데, 그 사이에 머리 위로 파고들다 부딪히면 예고 없이 맞는 셈이다.
@@ -155,8 +158,14 @@ func _is_over(p: Node2D) -> bool:
 	return dx <= BOMB_X_BAND and dy_above >= BOMB_Y_MIN and dy_above <= BOMB_Y_MAX
 
 # 드론→플레이어 시야 · 사이에 지형(layer 1: 바닥/발판)이 있으면 폭탄이 지붕에 낭비된다.
-func _sees(p: Node2D) -> bool:
-	return e.is_clear(e.global_position, p.global_position + Vector2(0.0, -20.0))
+func _sees(p: Node2D, ahead: float = 0.0) -> bool:
+	return e.is_clear(e.global_position + Vector2(ahead, 0.0), p.global_position + Vector2(0.0, -20.0))
+
+# 한 걸음만 더 파고들면 지붕에 가려서 옆자리로 되돌아 나와야 하는가. 그 걸음을 떼면 들어갔다 나오기를 매 틱 되풀이해 몸이 떨린다.
+func _at_roof_edge(goal_x: float, p: Node2D, delta: float) -> bool:
+	var way: float = signf(goal_x - e.global_position.x)
+	var back: float = p.global_position.x + e.hover_side * e.hover_gap - e.global_position.x
+	return way * back < 0.0 and not _sees(p, way * (ELITE_SPEED if e.elite else SPEED) * delta)
 
 func _drop_bomb(offset_x: float = 0.0) -> void:
 	SfxPlayer.play_at("enemy_drone_drop", e.global_position)

@@ -49,7 +49,7 @@ const CASES: Array = [
 	"rule_bomber_below",
 	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_turns_act1", "rule_turns_act5",
 	"rule_shove", "rule_shove_jump", "rule_bomber",
-	"rule_drone_still", "rule_drone_pair", "rule_drone_wait", "rule_drone_gate", "rule_drone_jump", "rule_drone_follow", "rule_drone_spread",
+	"rule_drone_roof", "rule_drone_still", "rule_drone_pair", "rule_drone_wait", "rule_drone_gate", "rule_drone_jump", "rule_drone_follow", "rule_drone_spread",
 	"rule_grenade_stand", "rule_grenade_leave", "rule_grenade_close", "rule_grenade_cover", "rule_grenade_roof", "rule_grenade_up",
 	"rule_grenade_offscreen", "rule_grenade_elite", "rule_grenade_death",
 ]
@@ -1647,6 +1647,25 @@ func _sc_rule_drone_spread() -> void:
 	for i in 4:
 		_expect(xs[i + 1] - xs[i] >= 48.0, "드론 둘이 %.0fpx 로 겹쳐 떠 있다" % (xs[i + 1] - xs[i]))
 	_expect(xs[4] - 300.0 <= 320.0 and 300.0 - xs[0] <= 320.0, "너무 멀리서 기다린다. %.0f~%.0f" % [xs[0], xs[4]])
+
+# 지붕 밑에 선 요원을 지붕 끝에서 기다리는 드론은 떨지 않는다. 요원이 나오면 그대로 파고들어 떨어뜨린다.
+func _sc_rule_drone_roof() -> void:
+	_plank(560.0, 500.0, 80.0)
+	_spawn(DRONE, Vector2(430.0, 380.0), {"hover_side": -1.0, "hover_gap": 170.0})
+	var seen: Array = [0.0, 0]              # 지난 틱의 옆 속도, 되돌아선 횟수
+	await _play(300, func(f: int) -> void:
+		var vx: float = _foe(0).velocity.x
+		if f > 100 and vx * float(seen[0]) < 0.0:
+			seen[1] = int(seen[1]) + 1
+		seen[0] = vx
+		_mark("early", _count_shots("Bomb.gd") > 0, f)
+		_place(600.0))
+	_expect(int(seen[1]) <= 4, "지붕 밑에 선 요원 앞에서 드론이 3.3초 동안 %d번 되돌아섰다" % int(seen[1]))
+	_expect(_at("early") < 0, "지붕에 가려진 요원에게 폭탄을 버렸다")
+	await _play(150, func(f: int) -> void:
+		_mark("drop", _count_shots("Bomb.gd") > 0, f)
+		_place(480.0))
+	_expect(_at("drop") >= 0, "지붕 밖으로 나온 요원에게 드론이 파고들지 않는다")
 
 # 가만히 서 있으면 선 자리로 떨어져 맞는다. 떨어지는 것을 보고 0.3초 뒤에 걷기 시작하면 어느 쪽으로 가도 비껴간다.
 func _sc_rule_drone_still() -> void:
