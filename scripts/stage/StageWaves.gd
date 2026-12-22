@@ -492,7 +492,7 @@ func _on_enemy_killed(at_position: Vector2, wave_idx: int = -1, shiny: bool = fa
 				host.rival_director.call_deferred("_start_fake_clear")
 				return
 		if _can_arena_clear():
-			host.call_deferred("_on_arena_cleared")
+			host.stage_clear.call_deferred("_on_arena_cleared")
 
 # 웨이브가 있을 때는 모든 웨이브가 spawn된 뒤에야 클리어 가능.
 # 일반 ARENA에서는 _enemies_remaining만 보면 됨.
