@@ -426,10 +426,10 @@ func _action(id: String, at: Vector2) -> void:
 			_player.call("_play_skill_acquire_flash")
 		"xp":
 			for i in 3:
-				var orb: Node2D = _stage.call("_spawn_orb", at + Vector2(60.0 + 16.0 * i, -40.0))
+				var orb: Node2D = _orb_maker().call("_spawn_orb", at + Vector2(60.0 + 16.0 * i, -40.0))
 				orb.set("attract_range", 400.0)
 		"hp":
-			var h: Node2D = _stage.call("_spawn_hp_orb", at + Vector2(52.0, -26.0))
+			var h: Node2D = _orb_maker().call("_spawn_hp_orb", at + Vector2(52.0, -26.0))
 			_temp.append(h)
 			var tw: Tween = h.create_tween()
 			tw.tween_property(h, "global_position", at + Vector2(0.0, -20.0), 0.12)
@@ -691,6 +691,10 @@ func _action(id: String, at: Vector2) -> void:
 			m.set("homing", false)
 			_stage.add_child(m)
 			m.global_position = at + Vector2(-90.0, -44.0)
+
+# 경험치와 회복 오브를 만드는 함수가 있는 곳. Stage.gd를 나눈 뒤로는 Stage의 rewards(StageRewards)가 만든다.
+func _orb_maker() -> Object:
+	return _stage if _stage.has_method("_spawn_orb") else _stage.get("rewards") as Object
 
 func _enemy_shot(at: Vector2, vel: Vector2) -> Node2D:
 	var b := EnemyBullet.new()

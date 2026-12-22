@@ -144,7 +144,7 @@ func set_secured() -> void:
 
 # ─── 렌더 ──────────────────────────────────────────────────────
 # 받침과 기둥은 메시 한 장, 돔과 핵의 빛은 이펙트 재질의 자식 둘(뒤와 앞), 남은 체력 막대는 이 노드가 그린다.
-var _body: MeshInstance2D = null
+var _body: Node2D = null
 var _dome: Node2D = null
 var _light: Node2D = null
 
@@ -197,7 +197,7 @@ func _build_art() -> void:
 	# 핵을 무는 고리
 	p.ring(Vector2(0.0, -88.0), 24.0, 29.0, Color(0.20, 0.225, 0.27), 36)
 	p.ring(Vector2(0.0, -88.0), 28.0, 29.6, Color(0.40, 0.45, 0.53), 36)
-	p.disc(Vector2(0.0, -88.0), 24.0, Color(0.018, 0.022, 0.030), 36)
+	p.disc(Vector2(0.0, -88.0), 24.0, Color(0.018, 0.022, 0.030))
 	_body = p.commit(self, 0, "Body")
 	_light = Fx.canvas(self, _draw_light)
 
