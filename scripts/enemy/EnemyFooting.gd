@@ -1,0 +1,171 @@
+class_name EnemyFooting
+extends RefCounted
+
+# 교전 중인 적이 층을 옮기는 발. 발판으로 뛰어오르고, 발판을 뚫고 내려서고, 끝에서 뛰어내린다.
+# 행동 객체가 하나씩 들고 있다가 요원이 다른 높이에 있을 때 seek 를 부른다. 옮기는 동안에는 tick 이 걸음을 맡는다.
+#
+# 뛰기 전에 반드시 웅크린다. 요원은 웅크림을 보고 어디로 올지 짐작하고 자리를 뜰 수 있다.
+# 요원에게서 LAND_GAP 안쪽으로는 내려서지 않는다. 머리 위로 떨어져 부딪히는 일은 피할 길이 없기 때문이다.
+
+enum Step { NONE, CROUCH, AIR }
+
+const CROUCH_TIME: float = 0.25      # 뛰기 전 웅크리는 시간
+const MIN_CLIMB: float = 26.0        # 이보다 낮은 턱은 층이 다른 것으로 치지 않는다
+const MAX_CLIMB: float = 170.0       # 이 게임의 발판 사이 높이 차 열에 아홉이 이 안에 있다
+const CLEAR_ABOVE: float = 18.0      # 발판보다 이만큼 더 솟았다가 내려앉는다
+const MAX_DROP: float = 420.0        # 이보다 깊으면 바닥이 없는 것으로 보고 내려가지 않는다
+const LAND_GAP: float = 110.0        # 요원과 이만큼 떨어진 곳에만 내려선다
+const FOOT_HALF: float = 13.0        # 내려설 자리의 좌우로 이만큼 바닥이 있어야 한다
+const RETRY: float = 0.45            # 길을 못 찾으면 이만큼 뒤에 다시 찾는다
+const REST: float = 0.9              # 한 번 옮긴 뒤 다시 옮기기까지. 위아래로 쉴 새 없이 뛰어다니지 않게 한다
+const AIR_LIMIT: float = 1.6         # 무언가에 걸려 내려앉지 못할 때 손을 놓는 시간
+const HOLE_TIME: float = 0.35        # 딛고 있던 발판을 통과하는 동안 그 발판을 없는 것으로 치는 시간
+const REACH: Array[float] = [0.0, 40.0, -40.0, 80.0, -80.0, 120.0, -120.0, 160.0, -160.0]   # 뛰어오를 자리를 찾는 좌우 거리
+
+var e: Enemy = null
+var step: int = Step.NONE
+var _t: float = 0.0
+var _rest: float = 0.0
+var _vx: float = 0.0
+var _rise: float = 0.0               # 0보다 크면 뛰어오를 높이, 0이면 발판을 뚫고 내려간다
+var _hole: PhysicsBody2D = null
+var _hole_t: float = 0.0
+
+func _init(owner: Enemy) -> void:
+	e = owner
+
+func crouching() -> bool:
+	return step == Step.CROUCH
+
+# 층을 옮기는 중이면 걸음까지 정하고 true 를 준다. 중력을 더한 뒤, move_and_slide 앞에서 부른다.
+func tick(delta: float) -> bool:
+	_rest = maxf(_rest - delta, 0.0)
+	_mend_hole(delta)
+	match step:
+		Step.CROUCH:
+			e.velocity.x = 0.0
+			_t -= delta
+			if _t <= 0.0:
+				_leave()
+			return true
+		Step.AIR:
+			e.velocity.x = _vx
+			_t += delta
+			if (_t > 0.08 and e.is_on_floor()) or _t > AIR_LIMIT:
+				step = Step.NONE
+				_rest = REST
+				e.origin_x = e.global_position.x
+				return false
+			return true
+	return false
+
+# 요원이 선 높이(target_y)에 가까운 층으로 옮길 길을 찾는다. 찾으면 웅크리기 시작하고 true.
+func seek(target_y: float, p: Node2D) -> bool:
+	if step != Step.NONE or _rest > 0.0 or e.post or not e.is_on_floor():
+		return false
+	var diff: float = target_y - e.global_position.y
+	if diff < -MIN_CLIMB:
+		var perch: Vector2 = _find_perch(target_y, p)
+		if perch != Vector2.INF:
+			_rise = e.global_position.y - perch.y
+			_vx = (perch.x - e.global_position.x) / _air_time(_rise)
+			return _crouch()
+	elif diff > MIN_CLIMB and _can_sink(target_y, p):
+		_rise = 0.0
+		_vx = 0.0
+		return _crouch()
+	_rest = RETRY
+	return false
+
+# 발판 끝에서 걸어 내려가도 되는가. 요원이 아래에 있고, 떨어질 곳이 보이고, 요원 머리 위가 아닐 때만이다.
+func may_step_off(way: int, target_y: float, p: Node2D) -> bool:
+	if e.post or target_y - e.global_position.y < MIN_CLIMB:
+		return false
+	var x: float = e.global_position.x + float(way) * Enemy.EDGE_LOOKAHEAD_X
+	var land: Vector2 = _ray(Vector2(x, e.global_position.y - 6.0), Vector2(x, e.global_position.y + MAX_DROP))
+	return land != Vector2.INF and land.y <= target_y + MIN_CLIMB and absf(x + float(way) * 40.0 - p.global_position.x) > LAND_GAP
+
+func step_off(vx: float) -> void:
+	step = Step.AIR
+	_t = 0.0
+	_vx = vx
+
+func _crouch() -> bool:
+	step = Step.CROUCH
+	_t = CROUCH_TIME
+	if absf(_vx) > 1.0:
+		e.dir = 1 if _vx > 0.0 else -1
+	return true
+
+func _leave() -> void:
+	step = Step.AIR
+	_t = 0.0
+	if _rise > 0.0:
+		e.velocity.y = -sqrt(2.0 * Enemy.GRAVITY * (_rise + CLEAR_ABOVE))
+		return
+	_hole = _floor_body()
+	if _hole == null:
+		step = Step.NONE
+		return
+	_hole_t = HOLE_TIME
+	e.add_collision_exception_with(_hole)
+	e.position.y += 2.0
+	e.velocity.y = 80.0
+
+func _air_time(rise: float) -> float:
+	return sqrt(2.0 * (rise + CLEAR_ABOVE) / Enemy.GRAVITY) + sqrt(2.0 * CLEAR_ABOVE / Enemy.GRAVITY)
+
+# 뛰어오를 자리. 닿을 수 있는 자리 가운데 요원과 높이가 가장 가까운 곳을 고른다.
+func _find_perch(target_y: float, p: Node2D) -> Vector2:
+	var from: Vector2 = e.global_position
+	var best := Vector2.INF
+	var best_off: float = absf(target_y - from.y) - MIN_CLIMB * 0.5
+	for dx in REACH:
+		var x: float = from.x + dx
+		if absf(x - p.global_position.x) < LAND_GAP:
+			continue
+		var top: Vector2 = _ray(Vector2(x, from.y - MAX_CLIMB), Vector2(x, from.y - MIN_CLIMB))
+		if top == Vector2.INF or absf(target_y - top.y) >= best_off:
+			continue
+		if _flat_at(top.x - FOOT_HALF, top.y) and _flat_at(top.x + FOOT_HALF, top.y):
+			best = top
+			best_off = absf(target_y - top.y)
+	return best
+
+func _flat_at(x: float, y: float) -> bool:
+	return _ray(Vector2(x, y - 8.0), Vector2(x, y + 8.0)) != Vector2.INF
+
+# 딛고 있는 발판을 뚫고 내려갈 수 있는가. 바닥은 못 뚫고, 요원이 있는 층보다 더 아래로는 가지 않는다.
+func _can_sink(target_y: float, p: Node2D) -> bool:
+	if _floor_body() == null or absf(e.global_position.x - p.global_position.x) < LAND_GAP:
+		return false
+	var at: Vector2 = e.global_position
+	var land: Vector2 = _ray(at + Vector2(0.0, 30.0), at + Vector2(0.0, MAX_DROP))
+	return land != Vector2.INF and land.y <= target_y + MIN_CLIMB
+
+# 발밑의 뚫을 수 있는 발판. 움직이는 발판과 맨바닥은 아니다.
+func _floor_body() -> PhysicsBody2D:
+	var q := PhysicsRayQueryParameters2D.create(e.global_position + Vector2(0.0, -6.0), e.global_position + Vector2(0.0, 12.0), 1)
+	q.exclude = [e.get_rid()]
+	var hit: Dictionary = e.get_world_2d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return null
+	var body := hit["collider"] as PhysicsBody2D
+	if body == null or not body.is_in_group("platform") or body.is_in_group("moving_platform"):
+		return null
+	return body
+
+func _mend_hole(delta: float) -> void:
+	if _hole_t <= 0.0:
+		return
+	_hole_t -= delta
+	if _hole_t <= 0.0:
+		if is_instance_valid(_hole):
+			e.remove_collision_exception_with(_hole)
+		_hole = null
+
+func _ray(from: Vector2, to: Vector2) -> Vector2:
+	var q := PhysicsRayQueryParameters2D.create(from, to, 1)
+	q.exclude = [e.get_rid()]
+	var hit: Dictionary = e.get_world_2d().direct_space_state.intersect_ray(q)
+	return Vector2.INF if hit.is_empty() else hit["position"] as Vector2

@@ -144,6 +144,7 @@ func _on_body_entered(body: Node) -> void:
 			var sparks_before: int = Fx.hit_serial
 			Fx.contact = global_position   # 맞은 쪽이 그리는 불꽃이 탄이 닿은 높이에서 튀게
 			var blocked: Variant = body.take_damage(damage, dir)
+			EnemySenses.make_noise(self, global_position, EnemySenses.HEAR_IMPACT)
 			Fx.contact = Vector2.INF
 			_show_enemy_hit(body, blocked == true, Fx.hit_serial != sparks_before)
 			if blocked == true:
@@ -161,9 +162,11 @@ func _on_body_entered(body: Node) -> void:
 		# 승격 시도 → 오연사+유도와 겹치면 지형 무시 전천후 사격 = 밸런스 붕괴(사용자 재지적,
 		# 같은 날) · 최종 철회. 관통은 적 관통만 담당한다.
 		SfxPlayer.play_at("bullet_impact_wall", global_position)
+		EnemySenses.make_noise(self, global_position, EnemySenses.HEAR_IMPACT)
 		_show_wall_hit(Fx.Mat.METAL)
 		queue_free()
 	elif body is StaticBody2D:
+		EnemySenses.make_noise(self, global_position, EnemySenses.HEAR_IMPACT)
 		# 부서지는 엄폐물(차량)은 내 탄에도 갉힌다(2026-08-21 사용자 "왜 적 탄에만 부서지냐" ·
 		# 규칙 일관성: 탄이면 갉는다). 내 엄폐를 아끼는 것도, 일부러 사선을 여는 것도 판단이 된다.
 		if body.has_method("hit_by_bullet"):

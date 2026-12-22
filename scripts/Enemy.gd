@@ -3,6 +3,7 @@ extends CharacterBody2D
 
 # 모든 적의 공통 몸체. 체력과 피해와 사망, 낙하와 발판 끝, 요원 찾기와 시야, 접촉 피해, 도감 첫 조우,
 # 그리고 어느 종류에나 얹히는 엘리트와 황금과 위장을 맡는다.
+# 요원을 언제 알아채고 언제 놓치는지는 scripts/enemy/EnemySenses.gd(senses)가 정한다.
 # 종류마다 다른 행동과 수치와 그림은 scripts/enemy/ 의 행동 객체(behavior)가 맡는다.
 # 새 행동 패턴을 넣는 순서는 scripts/enemy/EnemyBehavior.gd 머리말에 있다.
 
@@ -47,6 +48,13 @@ var hunt: bool = false
 # 돌진(TELEGRAPH/CHARGING)은 못 멈춘다 · "끌어내면 열차가 대신 치운다" 유인 전술의 손잡이.
 var shelter_x: float = INF
 
+# 눈과 귀를 맵 데이터에서 정하는 값(docs/design/fun_pass.md 3.5). StageWaves 가 같은 이름으로 넣는다.
+@export var face: int = 0         # 처음 보는 쪽. -1 왼쪽, 1 오른쪽, 0이면 요원이 있는 쪽
+@export var post: bool = false    # 제자리 경비. 순찰하지 않고 face 쪽을 지킨다. 교전해도 층을 옮기지 않고 patrol_range 안에서만 움직인다
+@export var deaf: bool = false    # 소리를 못 듣는다. 보거나 맞아야 알아챈다
+# 처음부터 교전 상태로 나온다. 증원, 호출병이 부른 적, 탐조등 경비처럼 요원을 잡으러 나온 적에게 StageWaves 가 켠다.
+var roused: bool = false
+
 # 혼성 진형 호위(2026-08-20 사용자 "진형을 갖춰서 오면 위협적") · 웨이브 스폰 직후 Stage가
 # 방패병 근처 정찰병에 리더를 배정한다. 호위 정찰병은 방패 뒤(플레이어 반대쪽)를 따라붙어
 # "방패가 막고 사수가 쏘는" 대형이 된다. 리더가 죽으면 평소 행동으로 복귀.
@@ -58,7 +66,11 @@ var caller_calls: int = 0                 # 호출 회차(Stage가 증원 구성
 
 const GRAVITY: float = 1400.0
 const MAX_FALL_SPEED: float = 1100.0
-const HUNT_HOP_VELOCITY: float = -520.0   # 엄폐 최고 92px < 도약 ~123px
+const HUNT_HOP_VELOCITY: float = -520.0   # 솟는 높이 96px. 엄폐는 높아야 92px 이라 넘는다
+const HOP_CLEAR: float = 95.0             # 이 높이가 트여 있어야 뛴다. 관문이나 기둥 앞에서 헛뛰지 않는다
+
+const HIT_FLASH: Color = Color(2.2, 2.2, 2.2)   # 맞은 순간 몸 윤곽이 하얗게 번쩍인다
+const HIT_FLASH_TIME: float = 0.034             # 두 프레임. 길면 연달아 맞을 때 몸이 계속 하얗게 보인다
 
 # 가장자리 감지 · 발 앞쪽에 ground/platform이 없으면 떨어지지 않게 dir 반전.
 # 수직 맵에서 적이 작은 발판에서 떨어져 바닥에 모이는 문제 방지.
@@ -66,7 +78,6 @@ const HUNT_HOP_VELOCITY: float = -520.0   # 엄폐 최고 92px < 도약 ~123px
 const EDGE_LOOKAHEAD_X: float = 36.0
 const EDGE_LOOKAHEAD_X_FAST: float = 80.0
 const EDGE_LOOKAHEAD_Y: float = 80.0
-const EDGE_FLIP_COOLDOWN: float = 0.15
 
 # 도감 · 화면 안에 들어와야 트리거되도록 거리/높이 제한
 const ENCOUNTER_X_LIMIT: float = 480.0
@@ -79,13 +90,21 @@ const DISGUISE_REVEAL_RANGE: float = 70.0
 # ─── 상태 ───────────────────────────────────────────────────
 
 var behavior: EnemyBehavior = null   # 종류별 행동. _ready 가 enemy_type 을 보고 만든다
-var origin_x: float = 0.0
+var senses: EnemySenses = null       # 눈과 귀. behavior.wakes 인 종류만 쓴다
+# 그림(HumanRig)이 읽는다. 막 알아채고 움찔하는 중인가, 요원을 알고 싸울 태세인가.
+var startled: bool:
+	get: return senses != null and senses.noticing()
+var alert: bool:
+	get: return senses != null and senses.engaged()
+var home: Vector2 = Vector2.ZERO     # 처음 선 자리. 요원을 놓치면 여기로 돌아온다
+var origin_x: float = 0.0            # 지금 순찰의 가운데
 var dir: int = 1
 var touch_cd: float = 0.0
-var edge_flip_cd: float = 0.0
 var dead: bool = false
 var encountered: bool = false
 var visual: Node2D
+var _flash: Tween = null        # 맞거나 막아서 번쩍이는 중인 트윈
+var _settled: bool = false      # 자리를 잡았는가. 첫 물리 틱에 한 번 잡는다
 var _disguised: bool = false   # §4 거짓 렌더로 위장 중인가
 var _glitch: Node2D = null     # 지직거림 tell 노드(위장/거짓 렌더 공용)
 
@@ -102,8 +121,9 @@ var hover_gap: float = randf_range(100.0, 170.0)          # 개체별 대기 거
 
 func _ready() -> void:
 	add_to_group("enemy")
-	origin_x = global_position.x
 	behavior = _make_behavior(enemy_type)
+	senses = EnemySenses.new()
+	senses.e = self
 	hp = _start_hp()
 	# §4 거짓 렌더 · 위장 렌더: 참 종류의 hp/행동은 위에서 정해졌고, 시각만 위장 종류로 교체 + 지직거림 tell.
 	_disguised = disguise_as >= 0 and disguise_as != enemy_type
@@ -115,10 +135,23 @@ func _ready() -> void:
 		_add_elite_marks()
 	if shiny:
 		_add_shiny_look()
-	# 지면형 적은 spawn pos가 발판 살짝 위/아래여도 발판 top에 정확히 붙도록 snap.
-	# (drone은 공중 상시라 snap 안 함. 첫 frame 뒤로 미루기 위해 call_deferred)
+
+# 첫 물리 틱에 한 번 자리를 잡는다. _ready 때는 스폰 함수가 아직 자리를 넣기 전이라 순찰 원점이 0이 되고,
+# call_deferred 로 미뤄도 방금 만든 바닥이 물리 공간에 오르기 전이라 바닥을 못 찾았다(2026-12-23 고침).
+func _settle() -> void:
+	_settled = true
+	# 지면형 적은 spawn pos가 발판 살짝 위/아래여도 발판 top에 정확히 붙도록 snap. 드론은 늘 떠 있어 붙이지 않는다.
 	if not behavior.flies:
-		call_deferred("_snap_to_floor")
+		_snap_to_floor()
+	home = global_position
+	origin_x = home.x
+	var p := find_player()
+	if face != 0:
+		dir = signi(face)
+	elif p != null:
+		dir = dir_to(p)
+	if hunt or roused:
+		senses.rouse()
 
 # 종류별 행동 객체를 만든다. 종류를 가르는 match 는 여기 하나뿐이다.
 func _make_behavior(kind: int) -> EnemyBehavior:
@@ -182,8 +215,6 @@ func _add_shiny_look() -> void:
 	add_child(glint)
 
 func _snap_to_floor() -> void:
-	if not is_inside_tree():
-		return
 	var space := get_world_2d().direct_space_state
 	var origin: Vector2 = global_position + Vector2(0.0, -20.0)
 	var target: Vector2 = global_position + Vector2(0.0, 240.0)
@@ -195,7 +226,7 @@ func _snap_to_floor() -> void:
 		var ground_y: float = float(hit.position.y)
 		# 발 위치(global_position.y)가 ground top 바로 위 1px 안에 들어오게.
 		global_position.y = ground_y - 1.0
-		origin_x = global_position.x
+		reset_physics_interpolation()
 
 func _exit_tree() -> void:
 	behavior.on_exit_tree()
@@ -205,11 +236,15 @@ func _exit_tree() -> void:
 func _physics_process(delta: float) -> void:
 	if dead or not is_inside_tree():
 		return
+	if not _settled:
+		_settle()
 	if touch_cd > 0.0:
 		touch_cd -= delta
 	_check_first_encounter()
 	if _disguised:
 		_update_disguise()
+	if behavior.wakes:
+		senses.tick(delta, find_player())
 	behavior.tick(delta)
 	_check_touch_player()
 
@@ -239,6 +274,7 @@ func take_damage(amount: int, from_dir: int = 0) -> bool:
 	if has_meta("retracted"):
 		return true
 	if behavior.blocks_hit(from_dir):
+		senses.hurt(from_dir)
 		return true
 	# 교전(피격) = 위장이 벗겨지는 주 시점 · 지직거림 tell을 못 봤어도 여기서 정체가 드러난다.
 	reveal_disguise()
@@ -249,17 +285,18 @@ func take_damage(amount: int, from_dir: int = 0) -> bool:
 	hp -= behavior.damage_taken(amount, from_dir)
 	# 타격 스파크(그래픽 패키지 1차) · 명중이 "박히는" 순간을 그림으로.
 	Fx.hit_sparks(get_parent(), global_position + (Vector2.ZERO if behavior.flies else Vector2(0.0, -24.0)), from_dir)
-	modulate = Color(1.6, 1.6, 1.6)
-	create_tween().tween_property(self, "modulate", Color(1, 1, 1), 0.15)
+	flash_visual(HIT_FLASH, HIT_FLASH_TIME)
 	if hp <= 0:
 		die()
 	else:
 		SfxPlayer.play_at("enemy_hurt", global_position)
+		senses.hurt(from_dir)
 	return false
 
 func die() -> void:
 	dead = true
 	behavior.on_death()
+	EnemySenses.cry_out(self)
 	killed.emit(global_position)
 	queue_free()
 
@@ -389,6 +426,14 @@ func is_clear(from: Vector2, to: Vector2) -> bool:
 	query.exclude = [get_rid()]
 	return get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
+# 화면에 보이는가. 보이지 않는 적은 공격을 시작하지 않는다. inset 만큼 안쪽이어야 보이는 것으로 친다.
+func on_screen(inset: float = 12.0) -> bool:
+	var view := get_viewport()
+	if view == null:
+		return false
+	var at: Vector2 = view.get_canvas_transform() * (global_position + Vector2(0.0, 0.0 if behavior.flies else -24.0))
+	return view.get_visible_rect().grow(-inset).has_point(at)
+
 func apply_gravity(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y = minf(velocity.y + GRAVITY * delta, MAX_FALL_SPEED)
@@ -401,22 +446,21 @@ func has_ground_ahead(check_dir: int, lookahead: float = EDGE_LOOKAHEAD_X) -> bo
 	var origin: Vector2 = global_position + Vector2(float(check_dir) * lookahead, -6.0)
 	return not is_clear(origin, origin + Vector2(0.0, EDGE_LOOKAHEAD_Y))
 
-# 순찰 중 발판 끝이면 돌아선다. 돌아섰으면 true. 한 번 돌면 EDGE_FLIP_COOLDOWN 동안 다시 보지 않는다.
-func turn_at_edge(delta: float) -> bool:
-	if edge_flip_cd > 0.0:
-		edge_flip_cd -= delta
-		return false
-	if not is_on_floor() or has_ground_ahead(dir):
-		return false
-	dir = -dir
-	edge_flip_cd = EDGE_FLIP_COOLDOWN
-	return true
-
 # 사냥 모드 · 진행 방향 벽(부서지는 엄폐 등)에 막히면 반전 대신 짧은 도약으로 타넘는다.
 # 지면+벽 접촉일 때만 발동, 도약 중(공중)엔 재발동 없음.
 func try_hunt_hop() -> void:
 	if is_on_floor() and is_on_wall():
 		velocity.y = HUNT_HOP_VELOCITY
+
+# 앞을 막은 턱을 뛰어넘는다. 넘을 수 있는 높이일 때만 뛰고, 못 넘으면 false.
+func try_hop(way: int) -> bool:
+	if not is_on_floor():
+		return true
+	var at: Vector2 = global_position + Vector2(0.0, -HOP_CLEAR)
+	if not is_clear(at, at + Vector2(float(way) * 60.0, 0.0)):
+		return false
+	velocity.y = HUNT_HOP_VELOCITY
+	return true
 
 # 사격 빈도 압박 배수 · risk3(0.7)과 막 진행(막4 0.85 / 막5 0.75)을 곱하지 않고 min으로 결합
 # (기준 2 곱연산 차단은 적 쪽도 동일 · SniperBehavior.ELITE_FIRE_INTERVAL "회피 가능선" 주석의 0.7 하한 보존).
@@ -431,13 +475,14 @@ func pressure_interval_mul() -> float:
 		act_mul = 0.85
 	return minf(risk_mul, act_mul)
 
+# 종류마다 정한 크기(1.3배, 1.4배)는 그대로 두고 좌우만 바꾼다.
 func flip_visual(facing_left: bool) -> void:
 	if visual != null:
-		visual.scale.x = -1.0 if facing_left else 1.0
+		visual.scale.x = absf(visual.scale.x) * (-1.0 if facing_left else 1.0)
 
-# 예고 점멸의 한 틱. lit 이면 그 색으로, 아니면 평소 색으로 칠한다.
+# 예고 점멸의 한 틱. lit 이면 그 색으로, 아니면 평소 색으로 칠한다. 맞아서 번쩍이는 동안은 건드리지 않는다.
 func blink(lit: bool, col: Color) -> void:
-	if visual != null:
+	if visual != null and (_flash == null or not _flash.is_running()):
 		visual.modulate = col if lit else _base_tint
 
 func untint() -> void:
@@ -448,5 +493,8 @@ func untint() -> void:
 func flash_visual(col: Color, dur: float) -> void:
 	if visual == null:
 		return
+	if _flash != null:
+		_flash.kill()
 	visual.modulate = col
-	visual.create_tween().tween_property(visual, "modulate", _base_tint, dur)
+	_flash = visual.create_tween()
+	_flash.tween_property(visual, "modulate", _base_tint, dur)
