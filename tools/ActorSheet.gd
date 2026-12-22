@@ -279,6 +279,28 @@ func _poses(job: String) -> Array:
 				{"make": "build_shield", "type": 4, "box": bh, "elite": true, "script": [[40, {}]]},
 				{"make": "build_shield", "type": 4, "box": bh, "script": [[40, {}]], "dying": 40},
 			]
+		"caller":
+			var bc := Vector2(32.0, 48.0)
+			return [
+				{"make": "build_caller", "type": 6, "box": bc, "script": [[40, {}]]},
+				{"make": "build_caller", "type": 6, "box": bc, "script": [[40, {"caller_charging": true}]]},
+				{"make": "build_caller", "type": 6, "box": bc, "script": [[44, {"velocity": Vector2(-95, 0)}]]},
+				{"make": "build_caller", "type": 6, "box": bc, "script": [[52, {"velocity": Vector2(-95, 0)}]]},
+				{"make": "build_caller", "type": 6, "box": bc, "script": [[40, {}]], "dying": 14},
+				{"make": "build_caller", "type": 6, "box": bc, "script": [[40, {}]], "dying": 40},
+			]
+		"fixtures":
+			var bj := Vector2(44.0, 44.0)
+			var bm := Vector2(28.0, 40.0)
+			return [
+				{"make": "build_jammer", "type": 5, "box": bj, "script": [[40, {}]]},
+				{"make": "build_jammer", "type": 5, "box": bj, "script": [[90, {}]]},
+				{"make": "build_jammer", "type": 5, "box": bj, "script": [[40, {}]], "dying": 40},
+				{"make": "build_tutorial_dummy", "box": bm, "script": [[40, {}]]},
+				{"make": "build_tutorial_dummy", "box": bm, "script": [[40, {}], [6, {"hp": 2}]]},
+				{"make": "build_tutorial_dummy", "box": bm, "skill_only": true, "script": [[40, {}]]},
+				{"make": "build_tutorial_dummy", "box": bm, "script": [[40, {}]], "dying": 40},
+			]
 		"patrol_more":
 			var bx2 := Vector2(36.0, 52.0)
 			return [
