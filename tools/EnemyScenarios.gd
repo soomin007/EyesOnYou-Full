@@ -43,7 +43,7 @@ const CASES: Array = [
 	"rule_sight_front", "rule_sight_back", "rule_sight_wall", "rule_sight_height", "rule_hear", "rule_hear_gate",
 	"rule_pain", "rule_grief", "rule_lose", "rule_post", "rule_roused", "rule_offscreen",
 	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_turns_act1", "rule_turns_act5",
-	"rule_shove", "rule_shove_jump", "rule_bomber", "rule_drone_wait", "rule_drone_gate",
+	"rule_shove", "rule_shove_jump", "rule_bomber", "rule_drone_wait", "rule_drone_gate", "rule_drone_jump", "rule_drone_follow",
 	"rule_grenade_stand", "rule_grenade_leave", "rule_grenade_close", "rule_grenade_cover", "rule_grenade_roof", "rule_grenade_up",
 	"rule_grenade_offscreen", "rule_grenade_elite", "rule_grenade_death",
 ]
@@ -1454,6 +1454,59 @@ func _sc_rule_drone_gate() -> void:
 		if f == 60:
 			_world.gate_x = INF)
 	_expect(_at("move") > 60 and _at("move") <= 62, "관문이 열릴 때 깨어나야 한다. 실제 %d프레임" % _at("move"))
+
+# 두 번 뛰기를 진짜 요원과 같은 순서로 셈한다(바닥을 떠나는 틱에는 중력이 없다). 발이 191px 까지 오른다.
+# arc 는 [발 높이, 위아래 속도, 뛴 횟수]이고, 두 번째 정점에 닿은 틱에만 true 를 준다.
+func _leap(arc: Array) -> bool:
+	if int(arc[2]) == 1 and float(arc[1]) >= 0.0:
+		arc[1] = Player.JUMP_VELOCITY * 0.92
+		arc[2] = 2
+	if float(arc[0]) < FLOOR_Y:
+		arc[1] = float(arc[1]) + Player.GRAVITY / 60.0
+	arc[0] = minf(float(arc[0]) + float(arc[1]) / 60.0, FLOOR_Y)
+	if int(arc[2]) == 2 and float(arc[1]) >= 0.0:
+		arc[2] = 3
+		return true
+	return false
+
+# 평지에서 옆으로 비껴 서서 두 번 뛰어 쏘면 맞는다. 드론은 요원이 뛰어도 따라 떠오르지 않는다.
+# 그다음 둘째를 머리 바로 위로 불러 다시 뛰어오른다. 몸이 닿아도 다치지 않는다. 두 드론 모두 폭탄은 비워 둔다.
+func _sc_rule_drone_jump() -> void:
+	_spawn(DRONE, Vector2(420.0, 380.0), {"hover_side": 1.0, "hover_gap": 130.0})
+	_spawn(DRONE, Vector2(180.0, 380.0), {"hover_side": -1.0, "hover_gap": 130.0})
+	for i in 2:
+		_brain(i).set("bomb_cd", 99.0)
+	var arc: Array = [FLOOR_Y, 0.0, 0]
+	await _play(360, func(f: int) -> void:
+		if f == 60 or f == 260:
+			arc[1] = Player.JUMP_VELOCITY
+			arc[2] = 1
+		if f == 160:
+			_foe(1).set("hover_gap", 0.0)
+		if _leap(arc) and f < 160:
+			_marks["rose"] = 380.0 - _foe(0).global_position.y
+			var b := Bullet.new()
+			b.global_position = Vector2(300.0 + Player.ATTACK_MUZZLE_X, float(arc[0]) + Player.ATTACK_MUZZLE_Y)
+			_world.add_child(b)
+		_place(300.0, float(arc[0]))
+		_marks["near"] = minf(float(_marks.get("near", INF)), _foe(1).global_position.distance_to(_player.global_position)))
+	_expect(absf(float(_marks.get("rose", INF))) <= 8.0, "요원이 뛰는 동안 드론이 따라 떠올랐다. %.0fpx" % float(_marks.get("rose", INF)))
+	_expect(not _alive(_foe(0)), "옆에서 두 번 뛰어 쏜 탄이 드론에 맞지 않았다")
+	_expect(float(_marks["near"]) < 36.0, "둘째 드론에 몸이 닿지 않아 시험이 되지 않는다. %.0fpx" % float(_marks["near"]))
+	_expect(_player.hits == 0, "뛰어오르다 드론의 몸에 닿아 다쳤다")
+
+# 드론은 요원이 공중에 있을 때 깨어나면 그 높이에서 시작하고, 요원이 활강으로 내려오면 함께 내려온다.
+# 활강(130)이 드론(110)보다 빨라 조금 뒤처지지만, 제자리에 남아 있었다면 520px 까지 벌어진다.
+func _sc_rule_drone_follow() -> void:
+	_spawn(DRONE, Vector2(700.0, 180.0), {"parked": true, "hover_side": 1.0, "hover_gap": 130.0})
+	_brain(0).set("bomb_cd", 99.0)
+	await _play(300, func(f: int) -> void:
+		var above: float = _player.global_position.y - _foe(0).global_position.y
+		if f > 100:
+			_marks["high"] = maxf(float(_marks.get("high", 0.0)), above)
+		_place(300.0, minf(300.0 + 130.0 * float(f) / 60.0, FLOOR_Y)))
+	_expect(float(_marks.get("high", INF)) <= 360.0, "활강하는 요원을 두고 드론이 위에 남았다. 가장 멀 때 %.0fpx" % float(_marks.get("high", INF)))
+	_expect(absf(FLOOR_Y - 220.0 - _foe(0).global_position.y) <= 8.0, "요원이 내려선 바닥에서 220px 위에 떠야 한다. 실제 %.0fpx" % (FLOOR_Y - _foe(0).global_position.y))
 
 # 처음부터 교전 상태로 나온 적은 느낌표 없이 움직이고, 배치된 적은 요원을 모른다.
 func _sc_rule_roused() -> void:
