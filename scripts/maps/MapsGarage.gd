@@ -51,7 +51,7 @@ static func _parking_lot() -> Dictionary:
 			{"x": 1750.0, "open": 3.0, "closed": 2.8, "phase": 0.5},
 		],
 		"route_lines": [
-			{"x": 300.0, "who": "veil", "text": "차단 셔터가 열렸다 닫혔다 합니다. 램프가 붉어지면 멈추고, 열리면 지나가십시오.", "dur": 3.8},
+			{"x": 300.0, "who": "veil", "text": "셔터가 혼자 열렸다 닫혔다 합니다. 옆에 있는 등이 노란색으로 바뀌면 곧 닫힙니다.", "dur": 3.8},
 		],
 	}
 
@@ -215,7 +215,7 @@ static func _carcover_yard() -> Dictionary:
 			{"x": 100.0,  "y": 560.0, "dir": "right", "interval": 1.9, "phase": 0.5, "telegraph": 0.6, "dmg": 1},
 		],
 		"route_lines": [
-			{"x": 350.0, "who": "veil", "text": "포탑이 양쪽에서 엄폐를 깎고, 육교 위 저격은 낮은 차 너머까지 봅니다. 키 큰 컨테이너 뒤가 그 사각입니다.", "dur": 4.4},
+			{"x": 350.0, "who": "veil", "text": "여기는 포탑까지 있어서 차가 빨리 부서집니다. 낮은 차 뒤는 저격수에게 훤히 보이니, 키 큰 컨테이너 뒤로 가십시오.", "dur": 4.4},
 		],
 		"rewards": {
 			# 컨테이너 사각 포켓 + 육교 A 위(올라가 끊는 루트의 보상).

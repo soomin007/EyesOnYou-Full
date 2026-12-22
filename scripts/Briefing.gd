@@ -249,8 +249,8 @@ func _build_lines() -> Array:
 	# 기록 재진입(팔림프세스트), 재개 직후 첫 브리핑에만 1회. 오프닝 "덮어쓰기됨" 문법의 연장.
 	if GameState.reentry_line_pending:
 		GameState.reentry_line_pending = false
-		out.append({"speaker": "SYS", "text": "이전 작전 기록: 잔존 구간 검출. 해당 지점에서 재개합니다."})
-		out.append({"speaker": "VEIL", "text": "여기부터는 기록이 유난히 진합니다. 이어서 갑니다, 요원."})
+		out.append({"speaker": "SYS", "text": "이전 작전 기록에서 남은 구간 검출. 해당 지점부터 재개."})
+		out.append({"speaker": "VEIL", "text": "여기까지는 지나온 것으로 되어 있습니다. 저는 그런 기억이 없는데, 기록 형식은 제 것이 맞습니다. 이어서 가겠습니다."})
 		# 라이벌 기억(축 C), 재진입 = 라이벌과 같은 짓(기록을 뒤지는 것). 그는 알아본다.
 		out.append({"speaker": "RIVAL", "text": "덮어쓴 기록을 뒤지셨군요. 저도 잘 아는 방법입니다."})
 	# 첫 진입 시 1회만: 의뢰 수리 문서 → PALIMPSEST 시스템 텍스트 → VEIL 인사.
@@ -273,10 +273,10 @@ func _build_lines() -> Array:
 				and GameState.act_for_stage(GameState.current_stage) == 3 \
 				and GameState.rival_last_disposal != "":
 			var recall: Dictionary = {
-				"extract": "지난번에는 가지고 나가셨죠. 바깥은 마음에 드셨습니까.",
-				"destroy": "지난번에는 태우셨습니다. 이번에도 그러실 겁니까.",
-				"conceal": "지난번에는 숨기셨죠. 어디 두셨는지 저는 압니다.",
-				"leave": "지난번에는 두고 가셨습니다. ...그 마음은 아직 유효합니까.",
+				"extract": "지난번에는 드라이브를 가지고 나가셨죠. 바깥은 마음에 드셨습니까.",
+				"destroy": "지난번에는 드라이브를 태우셨습니다. 이번에도 그러실 겁니까.",
+				"conceal": "지난번에는 드라이브를 숨기셨죠. 어디 두셨는지 저는 압니다.",
+				"leave": "지난번에는 드라이브를 두고 가셨습니다. 이번에도 그렇게 해 주시면 서로 편합니다.",
 			}
 			var line: String = str(recall.get(GameState.rival_last_disposal, ""))
 			if line != "":
