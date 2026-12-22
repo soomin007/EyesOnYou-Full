@@ -1,7 +1,7 @@
 shader_type canvas_item;
 render_mode blend_mix;
 
-// 14-2 터널 상하 비네트 — 이전에는 draw_rect 6단 띠로 그려 알파 계단(줄무늬)이 그대로
+// 14-2 터널 상하 비네트. 이전에는 draw_rect 6단 띠로 그려 알파 계단(줄무늬)이 그대로
 // 보였다(사용자 지적 2026-08-14). veil_vignette와 같은 방식: 픽셀 단위 smoothstep 감쇠
 // + 미세 해시 디더로 8비트 양자화 밴딩까지 흩뜨린다.
 uniform float band : hint_range(0.0, 0.5) = 0.16;      // 상/하 비네트 각각의 화면 비율

@@ -17,6 +17,7 @@ BANNED_JARGON = ["격벽", "실체화", "사선", "벽감", "차폐", "랙"]
 GD_GLOBS = ["scripts/**/*.gd", "tools/*.gd"]
 MD_GLOBS = ["*.md", "docs/**/*.md", "session_logs/*.md"]
 PY_GLOBS = ["tools/**/*.py"]
+ETC_GLOBS = ["assets/shaders/*.gdshader", ".github/workflows/*.yml", ".gitignore", "LICENSE", "project.godot", "export_presets.cfg"]
 
 
 def string_spans(line: str):
@@ -48,7 +49,7 @@ def main() -> int:
     errors = 0
     warns = 0
     files = []
-    for g in GD_GLOBS + MD_GLOBS + PY_GLOBS:
+    for g in GD_GLOBS + MD_GLOBS + PY_GLOBS + ETC_GLOBS:
         files.extend(glob.glob(g, recursive=True))
     for f in sorted(set(files)):
         try:

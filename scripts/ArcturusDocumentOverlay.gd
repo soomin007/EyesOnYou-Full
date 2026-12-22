@@ -985,6 +985,8 @@ func _to_bbcode(raw: String) -> String:
 	return out
 
 func _start_typing() -> void:
+	if done or not is_instance_valid(paper):   # 여는 장면이 끝나기 전에 닫혔다. 종이는 이미 지워졌다
+		return
 	started = true
 	enter_lockout_t = ENTER_LOCKOUT
 	current_line = 0
