@@ -28,7 +28,7 @@ func run(hold: float, fade_in: float = 0.22) -> void:
 	var body: String = str(r.get_meta("say"))
 	var used: float = 0.0 if r.get_child_count() == 0 else (r.get_child(0) as Control).get_combined_minimum_size().x + 16.0
 	# 좌우의 체력 판과 방 이름 판 사이
-	var room: float = minf(880.0, get_viewport_rect().size.x * 0.56) - used - 40.0
+	var room: float = minf(880.0, get_viewport_rect().size.x * 0.50) - used - 40.0
 	var folded: String = UiKit.fold(body, UiKit.HEAD, room)
 	var say: Label = UiKit.para(folded, UiKit.HEAD, UiKit.TEXT)
 	say.custom_minimum_size.x = minf(room, UiKit.text_width(folded, UiKit.HEAD) + 2.0)

@@ -14,22 +14,24 @@ extends CanvasLayer
 # 멀티터치: 손가락(index)별로 어떤 버튼을 누르는지 추적해 "이동하면서 점프+사격 동시"를 지원한다.
 # 게이팅: DisplayServer.is_touchscreen_available()인 기기에서만 Stage가 생성한다(데스크톱 무영향).
 
-const FONT_PATH: String = "res://assets/fonts/Pretendard-Regular.otf"
+# 바탕은 어두운 색이다. 밝은 창이나 천창 위에서도 흰 그림이 읽힌다.
+const BG_COL: Color = Color(0.043, 0.055, 0.075, 0.46)
+const EDGE_COL: Color = Color(0.82, 0.90, 1.0, 0.50)
+const ICON_COL: Color = Color(0.94, 0.96, 1.0, 0.94)
 
-const BG_COL: Color = Color(0.70, 0.78, 0.92, 0.13)
-const BG_DOWN_COL: Color = Color(0.45, 0.78, 1.0, 0.42)
-const EDGE_COL: Color = Color(0.82, 0.90, 1.0, 0.42)
-const EDGE_DOWN_COL: Color = Color(0.78, 0.96, 1.0, 0.95)
-const ICON_COL: Color = Color(0.92, 0.96, 1.0, 0.88)
+# 동작마다 쓰는 그림과 색. 색은 HUD 의 기술 칸(StageHud)과 같다. 훈련 구역의 표지(KeySign)도 이것을 쓴다.
+const LOOK: Dictionary = {
+	"move_left": ["left", ICON_COL], "move_right": ["right", ICON_COL], "move_down": ["down", ICON_COL], "move_up": ["up", ICON_COL], "jump": ["jump", ICON_COL],
+	"attack": ["shot", Color(1.0, 0.88, 0.45)], "dash": ["dash", Color(0.55, 0.90, 1.0)], "skill": ["burst", Color(1.0, 0.66, 0.34)],
+	"pause": ["pause", ICON_COL],
+}
 
 # 버튼 상태 흐림 계수(알파 배율). 미보유=더 흐리게(비활성), 쿨다운=중간(눌러도 무시되지만 곧 준비됨).
 const DIM_UNOWNED: float = 0.22
 const DIM_COOLDOWN: float = 0.40
 
-var _font: Font = null
 var _pad: Control = null
-# 버튼 목록 · 각 항목 {action,label,kind,center:Vector2,radius:float}.
-# kind: "tri_left"/"tri_right"/"tri_down"/"text"/"pause".
+# 버튼 목록 · 각 항목 {action,label,center:Vector2,radius:float}. 그림과 색은 LOOK, 이름은 그림 밑에 작게 적는다.
 var _buttons: Array = []
 var _finger: Dictionary = {}   # 터치 index -> 누르고 있는 버튼 인덱스
 var _down: Dictionary = {}     # 버튼 인덱스 -> true (시각 하이라이트용)
@@ -50,10 +52,6 @@ func _ready() -> void:
 	# paused/portrait면 직접 가드해 게임에 입력이 새지 않게 한다.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 5
-	if ResourceLoader.exists(FONT_PATH):
-		_font = load(FONT_PATH)
-	if _font == null:
-		_font = ThemeDB.fallback_font
 	_pad = _Pad.new()
 	_pad.host = self
 	_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE  # gui_input을 가로채지 않게 · 입력은 _input에서 직접 처리
@@ -66,14 +64,14 @@ func _ready() -> void:
 
 func _build_buttons() -> void:
 	_buttons = [
-		{"action": "move_left",  "label": "",   "kind": "tri_left",  "radius": 58.0, "center": Vector2.ZERO},
-		{"action": "move_right", "label": "",   "kind": "tri_right", "radius": 58.0, "center": Vector2.ZERO},
-		{"action": "move_down",  "label": "",   "kind": "tri_down",  "radius": 44.0, "center": Vector2.ZERO},
-		{"action": "attack",     "label": "사격", "kind": "text",      "radius": 62.0, "center": Vector2.ZERO},
-		{"action": "jump",       "label": "점프", "kind": "text",      "radius": 56.0, "center": Vector2.ZERO},
-		{"action": "dash",       "label": "대시", "kind": "text",      "radius": 46.0, "center": Vector2.ZERO},
-		{"action": "skill",      "label": "스킬", "kind": "text",      "radius": 46.0, "center": Vector2.ZERO},
-		{"action": "pause",      "label": "",   "kind": "pause",     "radius": 30.0, "center": Vector2.ZERO},
+		{"action": "move_left",  "label": "",   "radius": 58.0, "center": Vector2.ZERO},
+		{"action": "move_right", "label": "",   "radius": 58.0, "center": Vector2.ZERO},
+		{"action": "move_down",  "label": "",   "radius": 44.0, "center": Vector2.ZERO},
+		{"action": "attack",     "label": "사격", "radius": 62.0, "center": Vector2.ZERO},
+		{"action": "jump",       "label": "점프", "radius": 56.0, "center": Vector2.ZERO},
+		{"action": "dash",       "label": "대시", "radius": 46.0, "center": Vector2.ZERO},
+		{"action": "skill",      "label": "스킬", "radius": 46.0, "center": Vector2.ZERO},
+		{"action": "pause",      "label": "",   "radius": 40.0, "center": Vector2.ZERO},
 	]
 
 func _fit() -> void:
@@ -100,8 +98,8 @@ func _layout(vs: Vector2) -> void:
 	_set_center("jump",   Vector2(w - 288.0, h - 146.0))
 	_set_center("dash",   Vector2(w - 150.0, h - 250.0))
 	_set_center("skill",  Vector2(w - 286.0, h - 264.0))
-	# 우상단 = 일시정지. HUD 우상단의 VEIL 눈(BriefingVisual, y≈14~84)과 겹치지 않게 그 아래로.
-	_set_center("pause",  Vector2(w - 48.0, 128.0))
+	# 우상단 = 일시정지. HUD 오른쪽 위 판(y 16~109) 바로 아래.
+	_set_center("pause",  Vector2(w - 56.0, 160.0))
 
 func _set_center(action: String, c: Vector2) -> void:
 	for i in _buttons.size():
@@ -220,6 +218,7 @@ func _update_states() -> void:
 		var vis: bool = true
 		var en: bool = true
 		var dim: float = 1.0
+		var ready_at: float = 1.0
 		match action:
 			"attack":
 				# 전투 차단 중(??? 방·연출)엔 사격 자체가 무의미 → 숨김.
@@ -235,6 +234,7 @@ func _update_states() -> void:
 					dim = DIM_UNOWNED
 				elif dash_cd > 0.0:
 					dim = DIM_COOLDOWN
+					ready_at = 1.0 - dash_cd / maxf(0.01, float(pl.call("get_dash_cd_max")))
 			"skill":
 				if restrict:
 					vis = false
@@ -244,10 +244,12 @@ func _update_states() -> void:
 					dim = DIM_UNOWNED
 				elif skill_cd > 0.0 or charges <= 0:
 					dim = DIM_COOLDOWN
+					ready_at = 1.0 - skill_cd / maxf(0.01, float(pl.call("get_skill_cd_max")))
 		b["vis"] = vis
 		b["en"] = en
 		b["dim"] = dim
-		sig += "%d%d%.2f|" % [1 if vis else 0, 1 if en else 0, dim]
+		b["ready"] = clampf(ready_at, 0.0, 1.0)
+		sig += "%d%d%.2f%d|" % [1 if vis else 0, 1 if en else 0, dim, int(ready_at * 48.0)]
 	if sig != _state_sig:
 		_state_sig = sig
 		if _pad != null:
@@ -286,32 +288,63 @@ func _draw_button(pad: Control, b: Dictionary, down: bool) -> void:
 		return  # 전투 차단(??? 방 등)으로 숨긴 버튼
 	var c: Vector2 = b["center"]
 	var r: float = b["radius"]
-	var kind: String = b["kind"]
-	# 미보유/쿨다운 흐림 · 모든 색의 알파에 곱한다.
+	var look: Array = LOOK[b["action"]]
+	var kind: String = str(look[0])
+	var tone: Color = look[1]
+	# 미보유와 쿨다운은 흐리게. 바탕은 그대로 두어 자리를 잃지 않게 한다.
 	var dim: float = float(b.get("dim", 1.0))
-	var bg_c: Color = BG_DOWN_COL if down else BG_COL
-	var edge_c: Color = EDGE_DOWN_COL if down else EDGE_COL
-	var icon_c: Color = ICON_COL
-	bg_c.a *= dim
-	edge_c.a *= dim
-	icon_c.a *= dim
-	pad.draw_circle(c, r, bg_c)
-	pad.draw_arc(c, r, 0.0, TAU, 40, edge_c, 2.5, true)
-	if kind == "tri_left":
-		pad.draw_colored_polygon(PackedVector2Array([
-			c + Vector2(-r * 0.38, 0.0), c + Vector2(r * 0.26, -r * 0.42), c + Vector2(r * 0.26, r * 0.42)]), icon_c)
-	elif kind == "tri_right":
-		pad.draw_colored_polygon(PackedVector2Array([
-			c + Vector2(r * 0.38, 0.0), c + Vector2(-r * 0.26, -r * 0.42), c + Vector2(-r * 0.26, r * 0.42)]), icon_c)
-	elif kind == "tri_down":
-		pad.draw_colored_polygon(PackedVector2Array([
-			c + Vector2(0.0, r * 0.38), c + Vector2(-r * 0.42, -r * 0.26), c + Vector2(r * 0.42, -r * 0.26)]), icon_c)
-	elif kind == "pause":
-		var bw: float = r * 0.22
-		var bh: float = r * 0.72
-		pad.draw_rect(Rect2(c + Vector2(-bw * 1.6, -bh * 0.5), Vector2(bw, bh)), icon_c)
-		pad.draw_rect(Rect2(c + Vector2(bw * 0.6, -bh * 0.5), Vector2(bw, bh)), icon_c)
-	elif kind == "text" and _font != null:
-		var label: String = b["label"]
-		var fs: int = 28
-		pad.draw_string(_font, c + Vector2(-r, fs * 0.34), label, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, fs, icon_c)
+	var ink: Color = Color(tone.r, tone.g, tone.b, tone.a * (0.45 + 0.55 * dim if dim >= DIM_COOLDOWN else 0.34))
+	var ready_at: float = float(b.get("ready", 1.0))
+	pad.draw_circle(c, r, BG_COL.lerp(Color(tone.r, tone.g, tone.b, 0.50), 0.75 if down else 0.0), true, -1.0, true)
+	var edge: Color = EDGE_COL if not down else Color(tone.r, tone.g, tone.b, 1.0)
+	if ready_at < 1.0:
+		pad.draw_arc(c, r, 0.0, TAU, 56, Color(edge.r, edge.g, edge.b, edge.a * 0.45), 2.5, true)
+		pad.draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * ready_at, 56, Color(tone.r, tone.g, tone.b, 0.95), 3.5, true)
+	else:
+		pad.draw_arc(c, r, 0.0, TAU, 56, Color(edge.r, edge.g, edge.b, edge.a * (1.0 if dim >= DIM_COOLDOWN else 0.45)), 2.5, true)
+	var label: String = b["label"]
+	var at: Vector2 = c
+	if label != "":
+		var fs: int = UiKit.NOTE
+		var w: float = UiKit.font(1).get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		if w < r * 1.72:   # 이름이 원보다 길면 그림만 둔다
+			at.y -= r * 0.17
+			pad.draw_string(UiKit.font(1), c + Vector2(-w * 0.5, r * 0.62), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(ICON_COL.r, ICON_COL.g, ICON_COL.b, ink.a))
+	draw_sign(pad, kind, at, r, ink)
+
+# 버튼의 그림. 글자가 아니라 도형이라 언어가 바뀌어도 그대로 쓴다.
+static func draw_sign(pad: Control, kind: String, c: Vector2, r: float, ink: Color) -> void:
+	match kind:
+		"left", "right", "down", "up":
+			var f: Vector2 = {"left": Vector2.LEFT, "right": Vector2.RIGHT, "down": Vector2.DOWN, "up": Vector2.UP}[kind]
+			var o: Vector2 = f.orthogonal()
+			_fill(pad, PackedVector2Array([c + f * r * 0.40, c - f * r * 0.24 + o * r * 0.38, c - f * r * 0.24 - o * r * 0.38]), ink)
+		"jump":
+			for k in 2:
+				var y: float = r * (0.16 - 0.30 * k)
+				pad.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.32, y), c + Vector2(0.0, y - r * 0.27), c + Vector2(r * 0.32, y)]), Color(ink.r, ink.g, ink.b, ink.a * (0.55 if k == 0 else 1.0)), 4.0, true)
+		"dash":
+			for k in 2:
+				var x: float = r * (-0.10 + 0.32 * k)
+				pad.draw_polyline(PackedVector2Array([c + Vector2(x - r * 0.18, -r * 0.30), c + Vector2(x + r * 0.16, 0.0), c + Vector2(x - r * 0.18, r * 0.30)]), ink, 4.0, true)
+			for k in 3:
+				pad.draw_line(c + Vector2(-r * 0.58, r * (-0.20 + 0.20 * k)), c + Vector2(-r * 0.38, r * (-0.20 + 0.20 * k)), Color(ink.r, ink.g, ink.b, ink.a * 0.6), 2.5, true)
+		"shot":
+			pad.draw_line(c + Vector2(-r * 0.46, 0.0), c + Vector2(r * 0.06, 0.0), ink, 6.0, true)
+			_fill(pad, PackedVector2Array([c + Vector2(r * 0.06, -r * 0.10), c + Vector2(r * 0.28, 0.0), c + Vector2(r * 0.06, r * 0.10)]), ink)
+			for a in [-0.75, 0.0, 0.75]:
+				var d: Vector2 = Vector2.from_angle(float(a))
+				pad.draw_line(c + Vector2(r * 0.30, 0.0) + d * r * 0.07, c + Vector2(r * 0.30, 0.0) + d * r * 0.24, ink, 2.5, true)
+		"burst":
+			for k in 8:
+				var d: Vector2 = Vector2.from_angle(TAU * float(k) / 8.0)
+				pad.draw_line(c + d * r * 0.17, c + d * r * (0.42 if k % 2 == 0 else 0.29), ink, 3.0, true)
+			pad.draw_circle(c, r * 0.11, ink, true, -1.0, true)
+		"pause":
+			for k in 2:
+				pad.draw_rect(Rect2(c + Vector2(r * (-0.30 + 0.38 * k), -r * 0.34), Vector2(r * 0.22, r * 0.68)), ink)
+
+static func _fill(pad: Control, pts: PackedVector2Array, ink: Color) -> void:
+	pad.draw_colored_polygon(pts, ink)
+	pts.append(pts[0])
+	pad.draw_polyline(pts, ink, 1.0, true)

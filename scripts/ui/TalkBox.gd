@@ -10,6 +10,7 @@ const MARGIN: float = 44.0
 var at_top: bool = false
 var floor_y: Callable = Callable() # 바닥 선의 화면 y 를 돌려주는 함수. 없으면 여백만 지킨다
 var lift: float = 0.0              # 첫 방의 조작 안내 줄 위로 올리는 높이
+var thumbs: bool = true            # 터치 기기에서 양옆에 버튼이 있는 화면인가
 var _shallow: bool = false
 
 static func bottom() -> TalkBox:
@@ -42,13 +43,14 @@ func say(who: String, body: String, hold: float, fade_in: float = 0.3, cut: bool
 	if at_top:
 		live.reverse()
 	# 말이 한꺼번에 몰리면 한 덩이까지는 더 남겨 둔다.
-	var keep: int = 1 if _shallow else 2
+	var touch: bool = OrientationGuard.is_touch_device()
+	var keep: int = 1 if _shallow or touch else 2
 	for k in live.size():
 		var old: TalkLine = live[k]
 		var after: int = live.size() - k
 		if after > keep or (after == keep and old.age > TalkLine.MIN_SHOWN):
 			old.leave(0.15)
-	var t: TalkLine = TalkLine.of(who, body, _room())
+	var t: TalkLine = TalkLine.of(who, body, _room(), UiKit.BODY if touch else TalkLine.SIZE)
 	add_child(t)
 	if at_top:
 		move_child(t, 0)
@@ -58,7 +60,7 @@ func say(who: String, body: String, hold: float, fade_in: float = 0.3, cut: bool
 # 글이 쓸 수 있는 폭. 터치 기기는 두 엄지의 버튼 사이만 쓴다.
 func _room() -> float:
 	var w: float = get_viewport_rect().size.x
-	if OrientationGuard.is_touch_device() and not at_top:
+	if OrientationGuard.is_touch_device() and not at_top and thumbs:
 		return clampf(w - 800.0, 300.0, 560.0)
 	return minf(820.0, w * 0.64)
 

@@ -49,6 +49,11 @@ func run(hold: float, fade_in: float = 0.3, cut: bool = false) -> void:
 	tw.tween_callback(leave.bind(0.5))
 	type_in()
 
+# 검은 화면의 정산처럼 다른 것과 함께 나타나는 자리. 치지 않고 한 번에 보인다.
+func show_plain(wait: float) -> void:
+	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	UiKit.enter(self, wait, 0.0, 0.25)
+
 func type_in(wait: float = 0.15) -> void:
 	_say.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_say.visible_characters = 0
