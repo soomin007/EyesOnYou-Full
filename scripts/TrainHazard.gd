@@ -118,7 +118,7 @@ func _physics_process(delta: float) -> void:
 				_state = S.TELEGRAPH
 				_t = telegraph
 				_set_lights_red(true)
-				SfxPlayer.play("enemy_sniper_charge")
+				SfxPlayer.play("enemy_sniper_charge", 0.0, 1.0, "train_near")
 				_assign_shelters()
 		S.TELEGRAPH:
 			if _t <= 0.0:

@@ -97,7 +97,7 @@ func _begin_mark() -> void:
 	_mark_x = _aim_x()
 	_tele_t = MORTAR_TELE
 	emit_signal("shell_marked", _mark_x)
-	SfxPlayer.play_at("enemy_sniper_charge", global_position, -6.0)
+	SfxPlayer.play_at("enemy_sniper_charge", global_position, -6.0, 1.0, "boss_windup")
 
 # 요원이 그 발판에 서 있으면 그 자리를, 아니면 발판 중앙을 노린다. 어느 쪽이든 양끝 75px 안.
 func _aim_x() -> float:

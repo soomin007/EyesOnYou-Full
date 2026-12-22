@@ -82,7 +82,7 @@ func _tick_cycle(delta: float) -> void:
 		if cycle_t <= 0.0 and _live_summons() < LIVE_CAP:
 			charging = true
 			charge_t = CHARGE_TIME
-			SfxPlayer.play_at("enemy_sniper_charge", e.global_position)
+			SfxPlayer.play_at("enemy_sniper_charge", e.global_position, 0.0, 1.0, "enemy_call")
 
 func _request_summon() -> void:
 	var sn := e.get_tree().get_first_node_in_group("stage")

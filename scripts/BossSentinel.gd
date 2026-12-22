@@ -917,7 +917,7 @@ func _begin_sweep() -> void:
 	# (점 표식은 날개와 별개 · 예고 중에도 폭탄은 떨어진다 · 돌진이 시작되면 _bomb_tick 보류 분기가 밀린 것으로 돌린다).
 	_clear_telegraphs(true)
 	_show_sweep_line(SWEEP_TELEGRAPH * 0.85)
-	SfxPlayer.play_at("enemy_sniper_charge", global_position, -4.0)
+	SfxPlayer.play_at("enemy_sniper_charge", global_position, -4.0, 1.0, "boss_windup")
 	# 첫 예고 해설은 디렉터가 이 시그널로.
 	emit_signal("sweep_telegraphed")
 
@@ -1048,7 +1048,7 @@ func _begin_turn() -> void:
 	_show_sweep_line(0.2)
 	_turn_missiles_left = TURN_MISSILES
 	_turn_missile_t = 0.0
-	SfxPlayer.play_at("enemy_sniper_charge", global_position, -6.0)
+	SfxPlayer.play_at("enemy_sniper_charge", global_position, -6.0, 1.0, "boss_windup")
 
 # 재조준 · 마지막 착지 y 기준 · 경로선도 같이 옮긴다.
 func _retarget_sweep() -> void:
@@ -1124,7 +1124,7 @@ func _begin_lunge() -> void:
 		m.z_index = 4
 		parent.add_child(m)
 		_lunge_marker_node = m
-	SfxPlayer.play_at("enemy_sniper_charge", global_position, -4.0)
+	SfxPlayer.play_at("enemy_sniper_charge", global_position, -4.0, 1.0, "boss_windup")
 	emit_signal("lunge_marker", _lunge_target)
 
 func _lunge_marker_step(delta: float) -> void:
