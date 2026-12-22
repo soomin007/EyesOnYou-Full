@@ -14,7 +14,7 @@ extends RefCounted
 # (막·맵이 더 늘면 행도 함께 확대. 밴드별 빈 셀은 하위 밴드로 폴백됨.)
 const BRIEFINGS_BY_BAND: Dictionary = {
 	"cold": [
-		["외곽 경비는 안쪽보다 허술합니다. 총과 대시는 여기서 손에 익혀 두십시오.", "저도 현장은 처음입니다. 모르는 것은 모른다고 말씀드리겠습니다.", "외곽 경비는 도는 길이 정해져 있습니다. 먼저 보고 움직이셔도 늦지 않습니다."],
+		["외곽 경비는 안쪽보다 허술합니다. 총과 대시는 여기서 손에 익혀 두십시오.", "저도 현장은 처음입니다. 모르는 것은 모른다고 말씀드리겠습니다.", "외곽 경비는 정해진 길만 돕니다. 대신 들키면 발판 위까지 쫓아옵니다. 먼저 살펴보고 움직이십시오."],
 		["경비는 총소리를 듣고 모입니다. 쏘기로 하셨으면 빨리 끝내십시오.", "경비는 등 뒤를 잘 못 봅니다. 뒤로 돌아갈 길이 있으면 그쪽을 쓰십시오.", "첫 구역은 통과했습니다. 시설 입구까지 두 구역 남았습니다."],
 		["여기만 지나면 시설 안입니다. 체력이 모자라면 들어가기 전에 채워 두십시오.", "이 구역 끝이 시설 입구입니다. 안에서는 천장 쪽도 보셔야 합니다."],
 		["앞쪽에 신호가 하나 잡혔다가 사라졌습니다. 장비 오류로 기록하겠습니다. 계속 가십시오.", "방금 경비를 하나 더 셌는데, 다시 세니 없습니다. 제가 잘못 셌습니다."],
@@ -31,7 +31,7 @@ const BRIEFINGS_BY_BAND: Dictionary = {
 		["나가는 길만 남았습니다. 제 표시는 이제 믿지 마십시오. 눈에 보이는 대로 가십시오.", "마지막 구역입니다. 밖에 나갈 때까지 회선은 열어 두겠습니다."],
 	],
 	"thaw": [
-		["외곽 경비는 안쪽보다 허술합니다. 저도 현장은 처음이라, 여기서 서로 손발을 맞춰 보죠.", "외곽 경비는 도는 길이 정해져 있습니다. 저라면 한 바퀴 지켜보고 움직이겠습니다."],
+		["외곽 경비는 안쪽보다 허술합니다. 저도 현장은 처음이라, 여기서 서로 손발을 맞춰 보죠.", "외곽 경비는 정해진 길만 돕니다. 들키면 발판 위까지 쫓아오니, 저라면 한 바퀴 도는 걸 보고 움직이겠습니다."],
 		["경비는 총소리를 듣고 모입니다. 저라면 피할 수 있는 싸움은 피하겠습니다.", "벌써 첫 구역이 끝났네요. 솔직히 더 걸릴 줄 알았습니다."],
 		["이 구역만 지나면 시설 안입니다. 안에서 뭐가 나올지는 저도 모릅니다. 아는 척은 안 하겠습니다."],
 		["방금 경비를 하나 더 셌는데, 다시 세니 없습니다. 장비 오류라고 적긴 했는데, 찜찜하네요.", "앞쪽에 신호가 잡혔다가 사라졌습니다. 경비라고 적으려다 말았습니다. 움직임이 경비 같지가 않아서요.", "제 회선에 잡음이 조금 섞입니다. 고쳐 보고 있는데, 원인을 못 찾겠네요."],
@@ -202,7 +202,7 @@ const DEATH_BY_BAND: Dictionary = {
 # 실력 오버레이(§5). struggling(사망 누적)=위로 강화, skilled(드물게 죽은 고수)=terse·의외.
 const DEATH_STRUGGLE: Dictionary = {
 	"cold": ["여러 번 막혔습니다. 쏘는 것보다 피하는 것부터 하십시오.", "여기는 원래 어려운 구간입니다. 한 번 더 가십시오."],
-	"thaw": ["저도 여기는 뾰족한 수가 없습니다. 조금씩 익히는 게 빠르겠네요.", "급하게 붙으면 대개 이렇게 됩니다. 한 박자만 늦춰 보시죠."],
+	"thaw": ["저도 여기는 뾰족한 수가 없습니다. 조금씩 익히는 게 빠르겠네요.", "여기는 서두를수록 더 막히는 것 같습니다. 한 박자만 늦춰 보시죠."],
 	"warm": ["쉬었다 가셔도 돼요. 시설이 어디 가겠어요.", "제가 더 빨리 말했으면 피했을 공격도 있었어요. 다음엔 빨리 말할게요."],
 }
 const DEATH_SKILLED: Dictionary = {
@@ -383,7 +383,7 @@ static func get_levelup_advice(player_skills: Dictionary, route_tags: Array, rou
 	var has_mobility_buff: bool = player_skills.has("dash_boost") or player_skills.has("glide")
 	var has_survival: bool = player_skills.has("hp") or player_skills.has("shield") or player_skills.has("barrier")
 	if "근접전" in route_tags and not has_ranged_buff:
-		return {"line": banded("가까이 붙는 적이 많은 구간입니다. 빨리 쓰러뜨릴 화력이 필요합니다.", "붙어서 싸우는 적이 많아요. 저라면 화력부터 올리겠는데요."), "family": SkillTreeData.FAMILY_COMBAT, "skill_id": ""}
+		return {"line": banded("가까이에서 싸울 일이 많은 구간입니다. 빨리 쓰러뜨릴 화력이 필요합니다.", "붙어서 싸울 일이 많은 곳이에요. 저라면 화력부터 올리겠는데요."), "family": SkillTreeData.FAMILY_COMBAT, "skill_id": ""}
 	if "함정" in route_tags and not has_mobility_buff:
 		return {"line": banded("함정이 많은 구간입니다. 대시 강화나 활강이 있으면 지나가기 쉽습니다.", "함정이 많은 구간이라, 대시 강화나 활강이 있으면 지나가기 쉬워요."), "family": SkillTreeData.FAMILY_MOBILITY, "skill_id": ""}
 	if "드론" in route_tags and not has_ranged_buff:
@@ -393,7 +393,7 @@ static func get_levelup_advice(player_skills: Dictionary, route_tags: Array, rou
 	if "수직" in route_tags and not has_mobility_buff:
 		return {"line": banded("위로 가는 길입니다. 이동 능력이 있으면 수월합니다.", "계속 올라가는 길이에요. 이동 쪽이 있으면 다리가 덜 고생하겠죠."), "family": SkillTreeData.FAMILY_MOBILITY, "skill_id": ""}
 	if "도전" in route_tags and not has_survival:
-		return {"line": banded("맞으면 손해가 큰 구간입니다. 생존 능력을 하나 챙겨 두십시오.", "맞으면 손해가 큰 데예요. 생존 쪽으로 하나 챙기세요."), "family": SkillTreeData.FAMILY_SURVIVAL, "skill_id": ""}
+		return {"line": banded("맞으면 손해가 큰 구간입니다. 생존 능력을 하나 챙겨 두십시오.", "맞으면 손해가 큰 곳이에요. 생존 쪽으로 하나 챙기세요."), "family": SkillTreeData.FAMILY_SURVIVAL, "skill_id": ""}
 	if "전투" in route_tags and not has_ranged_buff:
 		return {"line": banded("정면으로 싸워야 하는 구간입니다. 화력이 모자라면 길어집니다.", "정면으로 싸워야 하는 데라, 화력이 모자라면 길어져요."), "family": SkillTreeData.FAMILY_COMBAT, "skill_id": ""}
 	var pool: Array = SKILL_GENERIC_COMMENTS_WARM if GameState.veil_register_band() == "warm" else SKILL_GENERIC_COMMENTS
@@ -408,6 +408,30 @@ static func _matchup_line(skill_id: String) -> String:
 		"glide":     return banded("드론이 위에서 폭탄을 떨어뜨립니다. 활강이 있으면 공중에서 비켜 갈 수 있습니다.", "드론이 위에서 폭탄을 떨어뜨리는데, 활강이 있으면 공중에서 비켜 갈 수 있어요.")
 		"fire_boost": return banded("자폭병은 붙기 전에 잡아야 합니다. 화력부터 올려 두십시오.", "자폭병은 붙기 전에 잡아야 해요. 화력부터 올려 두세요.")
 	return banded("이 구역에는 이 스킬이 잘 맞습니다.", "이 구역엔 이게 잘 맞아요.")
+
+# ─── 처음 마주친 것을 알려 주는 한 줄 ─────────────────────
+# 한 런에 한 번씩만 나온다. 언제 부를지는 부르는 쪽이 정하고 GameState 의 깃발을 세운다.
+# 드론의 첫 줄은 방에 들어서고 조금 뒤에 나오므로 StageVeilBeats 에 있다.
+
+# 유탄병이 처음 가까이 보일 때(Enemy). 떨어질 자리를 알리는 붉은 표시는 LandingMark 가 그린다.
+static func get_grenadier_intro() -> String:
+	match GameState.veil_register_band():
+		"cold":
+			return "유탄병입니다. 바닥에 붉은 표시가 뜨면 거기서 비키십시오. 바싹 붙으면 못 던집니다."
+		"warm":
+			return "유탄병이에요. 바닥에 붉은 표시가 뜨면 거기서 비키세요. 바싹 붙으면 못 던지니까, 붙을지 피할지는 요원한테 맡길게요."
+		_:
+			return "유탄병입니다. 바닥에 붉은 표시가 뜨면 그 자리에 유탄이 떨어집니다. 바싹 붙으면 못 던지니, 저라면 달려들겠습니다."
+
+# 가까이에서 잡은 적의 회복 조각이 처음 손에 들어왔을 때(HealShard). 붙어서 싸우면 회복한다는 것을 이 줄로 안다.
+static func get_heal_shard_intro() -> String:
+	match GameState.veil_register_band():
+		"cold":
+			return "회복 조각입니다. 적을 가까이에서 잡아야 나옵니다. 네 개를 모으면 체력이 한 칸 찹니다."
+		"warm":
+			return "회복 조각이에요. 적을 가까이에서 잡아야 나오고, 네 개 모으면 체력이 한 칸 차요. 붙어서 싸우셔도 안 말릴게요."
+		_:
+			return "회복 조각이네요. 적을 가까이에서 잡아야 나옵니다. 네 개면 체력이 한 칸 차니, 위험해도 붙어 볼 만합니다."
 
 static func get_death_briefing(death_count: int, followed_advice: bool) -> String:
 	# 어투 밴드(신뢰) × 맥락 + 실력 오버레이. (ACT/stage가 아니라 신뢰로 톤 결정.)

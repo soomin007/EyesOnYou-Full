@@ -4,6 +4,7 @@ extends Node2D
 # 회복 조각. 가까이에서 잡은 적에게서 튀어나와 요원에게 날아간다(docs/design/fun_pass.md 3.4).
 # 멀리서 쏘면 안전하지만 조각이 없고, 붙어서 싸우면 위험하지만 체력을 되찾는다.
 # 나오는 조건과 날아가는 그림만 여기 있다. 몇 개가 한 칸인지는 GameState, 언제 쓰는지는 Player 가 정한다.
+# 처음 얻었을 때 VEIL 이 하는 말은 VeilDialogue 에 있다.
 
 const NEAR: float = 200.0            # 이 안에서 잡아야 나온다. 순찰병이 거리를 버리고 들이받는 170px 보다 조금 넓다
 const POP_TIME: float = 0.18         # 튀어나와 떠 있는 시간. 어디서 나왔는지 눈에 띌 만큼만
@@ -62,7 +63,19 @@ func _arrive(player: Node2D) -> void:
 	SfxPlayer.play("heal_shard", 0.0, 1.0 + 0.09 * float(GameState.heal_shards - 1))
 	Fx.pickup(get_parent(), global_position, TINT, 0.7)
 	HealShardPips.pop_over(player)
+	_introduce()
 	queue_free()
+
+# 이번 런에서 처음 얻은 조각이면 VEIL 이 무엇이고 어떻게 얻는지 알려 준다. 공격을 대시로 흘려 얻은 조각은
+# 쓰러진 적도 날아오는 것도 없어 이 말과 맞지 않으므로, 적에게서 나온 조각이 닿은 여기서만 부른다.
+func _introduce() -> void:
+	if GameState.heal_shard_line_shown or GameState.playground_active:
+		return
+	var stage_node := get_tree().get_first_node_in_group("stage")
+	if stage_node == null:
+		return
+	GameState.heal_shard_line_shown = true
+	stage_node.call("_show_veil_subtitle", VeilDialogue.get_heal_shard_intro(), 4.4)
 
 func _draw() -> void:
 	if _t >= POP_TIME:

@@ -74,6 +74,30 @@
 | 중간 | 드론입니다. 요원이 움직이는 걸 보고 폭탄 떨어뜨릴 자리를 정합니다. 저라면 폭탄이 보이는 순간 방향부터 바꾸겠습니다. | That's a drone. It aims its bombs by the way you move. If it were me, I'd change direction the second I saw one drop. |
 | 높음 | 드론이에요. 달리면 가는 쪽 앞에, 서 있으면 그 자리에 폭탄을 떨어뜨려요. 떨어지는 걸 보고 비키세요. | That's a drone. Run, and it bombs ahead of you. Stand still, and it bombs you. Watch for the drop, then move. |
 
+### 유탄병
+
+- 자리: 막2부터 나오는 유탄병에게 처음 가까이 갔을 때 한 번.
+- 화면: 대여섯 걸음 앞에 두꺼운 방폭복을 입은 경비가 유탄을 들고 서 있다. 던지는 순간 떨어질 바닥에 붉은 표시가 뜨고 1초쯤 뒤에 터진다. 바싹 다가가면 던지지 못하고 물러난다.
+- 코드: `VeilDialogue.gd` `get_grenadier_intro`, `Enemy.gd` `_check_first_encounter`
+
+| 신뢰 | KO | EN |
+|---|---|---|
+| 낮음 | 유탄병입니다. 바닥에 붉은 표시가 뜨면 거기서 비키십시오. 바싹 붙으면 못 던집니다. | That's a grenadier. Get clear of any red mark on the ground. Up close, it can't throw. |
+| 중간 | 유탄병입니다. 바닥에 붉은 표시가 뜨면 그 자리에 유탄이 떨어집니다. 바싹 붙으면 못 던지니, 저라면 달려들겠습니다. | That's a grenadier. A red mark means a grenade's about to land there. Get in close and it can't throw, so I'd rush it. |
+| 높음 | 유탄병이에요. 바닥에 붉은 표시가 뜨면 거기서 비키세요. 바싹 붙으면 못 던지니까, 붙을지 피할지는 요원한테 맡길게요. | That's a grenadier. See a red mark, get clear. Up close, it can't throw. Rush it or dodge, your call. |
+
+### 회복 조각
+
+- 자리: 가까이에서 잡은 적에게서 나온 조각을 처음 얻었을 때 한 번. 붙어서 싸우면 회복한다는 것을 플레이어는 이 줄로 안다.
+- 화면: 쓰러진 적에게서 분홍빛 십자 조각이 튀어나와 요원에게 날아왔다. 요원 머리 위에 네 쪽으로 나뉜 작은 하트가 잠깐 뜨고 한 쪽이 찬다.
+- 코드: `VeilDialogue.gd` `get_heal_shard_intro`, `HealShard.gd` `_introduce`
+
+| 신뢰 | KO | EN |
+|---|---|---|
+| 낮음 | 회복 조각입니다. 적을 가까이에서 잡아야 나옵니다. 네 개를 모으면 체력이 한 칸 찹니다. | That's a heal shard. Enemies only drop one if you take them down up close. Four fill one heart. |
+| 중간 | 회복 조각이네요. 적을 가까이에서 잡아야 나옵니다. 네 개면 체력이 한 칸 차니, 위험해도 붙어 볼 만합니다. | That's a heal shard. Only close kills drop them. Four fill a heart, so getting in close may be worth the risk. |
+| 높음 | 회복 조각이에요. 적을 가까이에서 잡아야 나오고, 네 개 모으면 체력이 한 칸 차요. 붙어서 싸우셔도 안 말릴게요. | That's a heal shard. Only close kills drop them, and four fill a heart. Go on, get in there. I won't stop you. |
+
 ### 숨는 칸
 
 - 자리: 파란 띠가 있는 칸에 처음 들어섰을 때.
@@ -254,25 +278,18 @@
 
 ## 5. 특별한 경비
 
-- 자리: 처음 가까이 갔을 때 한 번씩. 방패병의 줄은 폭발물이 통하지 않는 정예 방패병을 폭발물로 맞혔을 때 나온다.
-- 화면: 금색으로 빛나는 경비, 다른 문장을 단 경비, 보라색으로 번쩍이는 방패병.
-- 코드: `Enemy.gd`, `enemy/ShieldBehavior.gd`
-- 이 네 줄은 전투 코드에 있어서 이번에 고치지 않았다. KO 는 코드 그대로이고, 말투를 맞춘 문안은 아래에 따로 적는다.
+- 자리: 처음 가까이 갔을 때 한 번씩. 방패병의 줄은 폭발이 통하지 않는 정예 방패병을 수류탄으로 맞혔을 때 나온다.
+- 화면: 온몸이 황금색으로 빛나는 적, 머리 위에 보라색 계급장이 뜬 적, 방패가 보라색으로 번쩍이는 방패병.
+- 코드: `Enemy.gd` `_check_first_encounter`, `enemy/ShieldBehavior.gd` `blocks_hit`
+
+신뢰 단계를 나누지 않고 언제나 같은 보고로 말한다. 황금색과 계급장은 드론에게도 붙으므로 두 줄은 그 적을 경비라고 부르지 않는다.
 
 | 자리 | KO | EN |
 |---|---|---|
-| 황금색 경비 | 미확인 개체 포착. 데이터베이스에 없는 사양입니다. 회수 가치가 높습니다. | Unidentified unit. It isn't in my database. Worth a lot if you can take it down. |
-| 다른 문장을 단 경비 | 저 계급장은 시설 편제에 없습니다. 외부 신호 수신 중. 교전에 주의하십시오. | That insignia doesn't belong to this facility. It's picking up a signal from outside. Be careful with that one. |
-| 폭발물이 안 통하는 방패병 | 폭발 피해 무효 확인. 저 방패병은 측면과 후방 사격만 유효합니다. | Explosives do nothing to it. You can only hurt that shield guard from the side or behind. |
+| 황금색으로 빛나는 적 | 저 황금색은 제 목록에 없는 기종입니다. 드문 만큼, 잡으면 경험치도 많이 나올 겁니다. | That gold one isn't on my list. Something that rare should be worth a lot of XP if you take it down. |
+| 보라색 계급장을 단 적 | 저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 받는 적입니다. 조심하십시오. | That insignia isn't from this facility. Whatever's wearing it answers to someone else. Be careful. |
+| 폭발이 안 통하는 방패병 | 저 방패병에게는 폭발이 안 통합니다. 옆이나 뒤에서 쏘십시오. | Explosives don't work on that shield guard. Shoot it from the side or from behind. |
 | 방패병 위에 뜨는 글자 | 무효 | Immune |
-
-다음에 전투 코드를 고칠 때 아래 문안으로 바꾸면 다른 무전과 말투가 맞는다. 영어는 위의 표 그대로 써도 된다.
-
-| 자리 | 바꿀 문안 |
-|---|---|
-| 황금색 경비 | 처음 보는 경비입니다. 제 목록에 없습니다. 잡으면 경험치를 많이 줄 겁니다. |
-| 다른 문장을 단 경비 | 저 계급장은 이 시설 것이 아닙니다. 바깥에서 신호를 받고 있습니다. 조심하십시오. |
-| 폭발물이 안 통하는 방패병 | 저 방패병에게는 폭발이 안 통합니다. 옆이나 뒤에서 쏘십시오. |
 
 ### 황금색 경비를 세 번째 잡았을 때
 
@@ -500,9 +517,12 @@ SENTINEL 이 몸에서 뿜는 것은 '김'이라고 부르고, 바닥 설비에�
 
 | 소스 | 글자열 |
 |---|---|
+| `Enemy.gd` | 2 |
 | `Stage.gd` | 2 |
+| `VeilDialogue.gd` | 6 |
 | `VeilSight.gd` | 17 |
 | `boss/SentinelDirector.gd` | 31 |
+| `enemy/ShieldBehavior.gd` | 2 |
 | `stage/StageChallenge.gd` | 6 |
 | `stage/StageClear.gd` | 11 |
 | `stage/StageGimmicks.gd` | 2 |
@@ -511,4 +531,4 @@ SENTINEL 이 몸에서 뿜는 것은 '김'이라고 부르고, 바닥 설비에�
 | `stage/StageSecrets.gd` | 5 |
 | `stage/StageTerrain.gd` | 1 |
 | `stage/StageVeilBeats.gd` | 21 |
-| 합계 | 108 |
+| 합계 | 118 |
