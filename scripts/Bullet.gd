@@ -27,6 +27,7 @@ var tracking_max_angle: float = TRACKING_MAX_ANGLE
 var _drawn_angle: float = 0.0   # 마지막으로 그린 각도(유도탄이 꺾일 때만 다시 그린다)
 const TAIL_MAX: float = 52.0    # 가장 긴 꼬리(px). 셰이더(K_BOLT)의 숫자와 같다
 var _flown: float = 0.0         # 날아온 거리. 꼬리는 이만큼까지만 자라서 총구 뒤로, 곧 요원의 등 뒤로 나오지 않는다
+var _from: Vector2 = Vector2.ZERO   # 쏜 자리
 
 func _ready() -> void:
 	collision_layer = 0
@@ -36,6 +37,7 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	z_index = 2
 	lifetime = BASE_LIFETIME * lifetime_mult
+	_from = global_position
 
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
@@ -166,11 +168,17 @@ func _on_body_entered(body: Node) -> void:
 		_show_wall_hit(Fx.Mat.METAL)
 		queue_free()
 	elif body is StaticBody2D:
+		var cover := body as DestructibleCover
+		if cover != null and cover.lets_out(_from):
+			return
 		EnemySenses.make_noise(self, global_position, EnemySenses.HEAR_IMPACT)
 		# 부서지는 엄폐물(차량)은 내 탄에도 갉힌다(2026-08-21 사용자 "왜 적 탄에만 부서지냐" ·
 		# 규칙 일관성: 탄이면 갉는다). 내 엄폐를 아끼는 것도, 일부러 사선을 여는 것도 판단이 된다.
 		if body.has_method("hit_by_bullet"):
-			body.call("hit_by_bullet")   # 자체 SFX·균열 처리
+			if cover != null:
+				cover.hit_by_volley()
+			else:
+				body.call("hit_by_bullet")   # 자체 SFX·균열 처리
 			_show_wall_hit(Fx.Mat.METAL)
 			queue_free()
 			return

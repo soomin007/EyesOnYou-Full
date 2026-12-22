@@ -341,12 +341,14 @@ static func _core_defense() -> Dictionary:
 		# 성립하지 않는다(저지선과 같은 함정 · 2026-08-11 저지선 실플레이에서 발견, 여기도 동형).
 		"waves_hunt": true,
 		# waves: 방어 압박이 단계적으로 고조. 모두 dome 밖(x<600 또는 x>1320)에서 스폰해 밀려온다.
+		# 양쪽의 무게를 다르게 둔다. 첫 웨이브는 오른쪽이 무겁고, 마지막은 표시가 꺼진 왼쪽으로 둘이 온다.
+		# 무거운 쪽으로 나가면 가벼운 쪽이 코어에 닿으므로, 어느 쪽을 비울지 웨이브마다 다시 정해야 한다.
 		"waves": [
 			{
 				"trigger": "immediate",
 				"banner":  "WAVE 1",
 				"enemies": {
-					"patrol": [Vector2(220, 790.0), Vector2(1700, 790.0)],
+					"patrol": [Vector2(220, 790.0), Vector2(1700, 790.0), Vector2(1790, 790.0)],
 				},
 			},
 			{
@@ -355,6 +357,7 @@ static func _core_defense() -> Dictionary:
 				"enemies": {
 					"bomber": [Vector2(200, 790.0), Vector2(1720, 790.0)],
 					"sniper": [Vector2(260, 530.0)],
+					"patrol": [Vector2(1800, 790.0)],   # 왼쪽 저격수를 잡으러 가면 이쪽이 코어에 닿는다
 				},
 			},
 			{
@@ -362,7 +365,8 @@ static func _core_defense() -> Dictionary:
 				"banner":  "FINAL WAVE",
 				"enemies": {
 					"shield": [Vector2(1700, 790.0)],
-					"patrol": [Vector2(220, 790.0), Vector2(1800, 790.0)],   # 오른쪽 순찰병은 방패 뒤에 붙어 온다
+					# 오른쪽 순찰병은 방패 뒤에 붙어 오고, 왼쪽 둘은 방해 장치가 표시를 지운 길로 온다
+					"patrol": [Vector2(130, 790.0), Vector2(220, 790.0), Vector2(1800, 790.0)],
 					"sniper": [Vector2(1660, 530.0)],
 					"drone":  [Vector2(960, 220.0)],
 					# 막5 s12 절정(act_identity §7) · 코어 방어 최고조에서 좌측 시야가 꺼진다. dome 밖
@@ -467,12 +471,15 @@ static func _holdout() -> Dictionary:
 		"goal_pos":     Vector2.ZERO,
 		"camera_mode":  "FIXED",
 		"ground_y":     820.0,
-		# 부서지는 바리케이드 · 안쪽 2개(주 엄폐, hp5) + 바깥 2개(완충, hp4). 좌우 대칭.
+		# 부서지는 바리케이드 · 안쪽 2개(주 엄폐) + 바깥 2개(완충). 좌우 대칭.
+		# 안쪽 두 방벽 사이에서 쏜 탄은 방벽의 틈으로 나가고 적의 탄은 막힌다(DestructibleCover.lets_out).
+		# 내구는 바깥이 둘째 웨이브쯤, 안쪽이 넷째와 마지막 웨이브 사이에 무너지게 잡았다. 앞의 싸움에서는 버티고,
+		# 뒤로 갈수록 자리를 잃는다. 바꾸면 fun_probe run --hits 의 (엄폐물이 부서짐) 줄에서 몇 초를 버티는지 본다.
 		"destructible_covers": [
-			{"pos": Vector2(740.0, 820.0),  "w": 92.0, "h": 92.0, "hp": 6},
-			{"pos": Vector2(1180.0, 820.0), "w": 92.0, "h": 92.0, "hp": 6},
-			{"pos": Vector2(470.0, 820.0),  "w": 84.0, "h": 78.0, "hp": 4},
-			{"pos": Vector2(1450.0, 820.0), "w": 84.0, "h": 78.0, "hp": 4},
+			{"pos": Vector2(740.0, 820.0),  "w": 92.0, "h": 92.0, "hp": 16},
+			{"pos": Vector2(1180.0, 820.0), "w": 92.0, "h": 92.0, "hp": 16},
+			{"pos": Vector2(470.0, 820.0),  "w": 84.0, "h": 78.0, "hp": 8},
+			{"pos": Vector2(1450.0, 820.0), "w": 84.0, "h": 78.0, "hp": 8},
 		],
 		# 좌우 벽 포탑 · 안쪽으로 훑어 바리케이드를 갉는다(LoS 무관). 엄폐 몸통 높이(y782)로 발사.
 		# 엄폐가 다 부서지면 이 탄이 플레이어에게 도달 → "엄폐 소모 = 노출" 압박.

@@ -12,9 +12,18 @@ extends StaticBody2D
 # 지적). 원웨이 발판이 아니라 두 방향 솔리드라 "platform" 그룹엔 넣지 않는다(넣으면 원웨이
 # 통과가 되어 탄·플레이어가 뚫음).
 #
+# 요원의 탄은 두 가지가 다르다(2026-12-23). 여러 발이 함께 나간 사격은 한 번으로 센다(hit_by_volley). 발마다 세었더니
+# 다섯 발씩 쏘는 요원이 저지선의 방벽 넷을 6초 만에 제 손으로 다 부쉈다. 그리고 방벽에는 내다보는 틈이 있어서, 가까이
+# 붙어 쏜 탄은 막지 않고 내보낸다(lets_out). 그러지 않으면 "엄폐 뒤에서 쏘라"는 안내대로 할 방법이 없다.
+#
 # 사용: MapData 맵의 "destructible_covers" 배열 항목 1개 = {pos(바닥 접점=하단 중앙), w, h, hp, style}.
 # 그림은 DeviceArt.cover 가 그린다. 맞을 때만 다시 그린다.
 
+const SLIT_REACH: float = 180.0   # 방벽 옆면에서 이 안에서 쏜 요원의 탄은 틈으로 나간다. 저지선의 안쪽 두 방벽 사이(348px)를 덮는다
+const VOLLEY_FRAMES: int = 6      # 이만큼 안에 닿은 요원의 탄은 한 번의 사격이다. 가장 빠른 연사도 17프레임 간격이다
+const WEAR_STEPS: int = 6         # 그림이 망가지는 단계. 내구가 이보다 크면 몇 발에 한 단계씩 망가지고, 마지막 단계에서 연기가 난다
+
+var _volley_at: int = -VOLLEY_FRAMES
 var _hp: int = 3
 var _max_hp: int = 3
 var _w: float = 96.0
@@ -54,11 +63,24 @@ func _build_art() -> void:
 func _paint() -> void:
 	for c in _art.get_children():
 		c.queue_free()
-	DeviceArt.cover(_art, _w, _h, _style, _max_hp - _hp, _max_hp, _key())
+	var steps: int = mini(_max_hp, WEAR_STEPS)
+	DeviceArt.cover(_art, _w, _h, _style, floori(float((_max_hp - _hp) * steps) / float(_max_hp)), steps, _key())
 
 # 자리로 정하는 번호. 같은 자리의 엄폐물은 늘 같은 색과 방향이다.
 func _key() -> int:
 	return absi(int(position.x / 10.0))
+
+# 요원이 from 에서 쏜 탄을 막지 않고 내보내는가.
+func lets_out(from: Vector2) -> bool:
+	return _style == "barricade" and absf(from.x - global_position.x) <= _w * 0.5 + SLIT_REACH
+
+# 요원의 탄이 닿았을 때 Bullet 이 부른다.
+func hit_by_volley() -> void:
+	var now: int = Engine.get_physics_frames()
+	if now - _volley_at < VOLLEY_FRAMES:
+		return
+	_volley_at = now
+	hit_by_bullet()
 
 # EnemyBullet이 StaticBody 충돌 시 호출 · 데미지 1 + 균열/흔들림, 0에서 파괴.
 func hit_by_bullet() -> void:

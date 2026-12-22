@@ -639,7 +639,7 @@ var playground_active: bool = false
 ### 핵심 헬퍼
 - `record_route_choice(route, recommended_id)` · 수용률(rec/followed)·aggression 집계, current_route_* 갱신 (어투 trust는 `on_stage_clear`에서 적립)
 - `is_high_risk()` · risk ≥ 3 (is_high_reward는 보상 축 개편으로 폐지)
-- `enemy_count_multiplier()` → 0.7 / 1.0 / 1.4
+- `enemy_count_multiplier()` 는 이제 아무도 부르지 않는다. 적은 방 자료에 적힌 수대로 나온다(2026-12-23)
 - `mark_enemy_seen(id) -> bool` · 도감 첫 조우 판정 + save
 - `on_stage_clear() -> bool` · stage++, score, **risk만큼 보너스 XP + 종류 효과**, leveled_up 반환
 - `add_xp(amount) -> bool` · leveled_up 반환
