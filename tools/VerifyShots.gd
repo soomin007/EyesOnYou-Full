@@ -3,7 +3,8 @@ extends Node
 # 검증 갤러리 샷 하니스(2026-08-23 신설 · 재사용) · TARGETS를 순회하며 스테이지를 부팅하고
 # 연출/상태를 세팅한 뒤 스크린샷을 user://verify_shots/에 남긴다. 갤러리(HTML)는 세션이
 # 이 이미지를 수집해 만든다. 실행:
-#   godot --path . --audio-driver Dummy --resolution 1280x720 --windowed res://tools/verify_shots.tscn
+#   python tools/hidden_desktop.py --timeout 200 --env APPDATA=<저장 폴더> -- --path . --audio-driver Dummy --windowed --resolution 1280x720 tools/verify_shots.tscn
+#   (창모드로 직접 띄우면 사용자 화면 위에 창이 뜬다 · known_issues 2026-12-22)
 # TARGETS 원소: {id, route, seg?, stage?, setup?(콜백 문자열), wait?(초)}
 # setup 종류: "" 없음 · "dash"(대시+잔상) · "cutscene_lock"(잠금 컷씬) · "doc"(서버 로그 문서) ·
 #   "death"(사망 화면 진입 직전 상태는 씬 전환이라 제외 · Death 씬 직접 부팅) 등 아래 match 참조.
