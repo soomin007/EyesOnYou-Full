@@ -64,6 +64,11 @@ const ACTS: Array = [
 	{"id": "eye", "ages": [4, 30, 44, 50, 58, 66, 92, 120, 134, 150], "cell": Vector2i(380, 330), "off": Vector2(0.0, -130.0)},
 	{"id": "antenna", "ages": [4, 40, 62, 70, 80, 100], "cell": Vector2i(300, 380), "off": Vector2(0.0, -150.0)},
 	{"id": "socket", "ages": [4, 40, 62, 70, 80, 100], "cell": Vector2i(300, 220), "off": Vector2(0.0, -70.0)},
+	{"id": "water", "ages": [2, 40, 70, 100, 140], "cell": Vector2i(560, 300), "off": Vector2(0.0, -80.0)},
+	{"id": "light", "ages": [2, 60, 120], "cell": Vector2i(860, 420), "off": Vector2(0.0, -150.0)},
+	{"id": "trap", "ages": [4, 30, 44, 48, 50, 52, 60], "cell": Vector2i(400, 160), "off": Vector2(60.0, -60.0)},
+	{"id": "trip", "ages": [4, 30, 44, 50, 64, 90], "cell": Vector2i(260, 260), "off": Vector2(0.0, -110.0)},
+	{"id": "wind", "ages": [20, 80, 120, 160], "cell": Vector2i(640, 360), "off": Vector2(0.0, -130.0)},
 	{"id": "cover", "ages": [0, 3, 10, 21, 24, 30, 40], "cell": Vector2i(220, 150), "off": Vector2(0.0, -46.0)},
 	{"id": "missile", "ages": [2, 8, 14, 20, 24, 26, 30, 38], "cell": Vector2i(230, 140), "off": Vector2(0.0, -40.0)},
 ]
@@ -530,6 +535,36 @@ func _action(id: String, at: Vector2) -> void:
 			_temp.append(dev)
 			dev.position = at
 			get_tree().create_timer(1.0, true).timeout.connect(func() -> void: dev.call("collapse"))
+		"water":
+			var wl := WaterLevel.new()
+			_stage.add_child(wl)
+			wl.setup({"low_y": at.y - 10.0, "high_y": at.y - 130.0, "rise": 1.2, "hold_high": 9.0, "hold_low": 0.0, "start_delay": 0.0, "dmg": 0}, 6000.0, at.y + 20.0, at.y)
+			_temp.append(wl)
+		"light":
+			var sl := Searchlight.new()
+			_stage.add_child(sl)
+			sl.setup({"x": at.x - 330.0, "y": at.y - 280.0, "from_deg": 12.0, "to_deg": 44.0, "period": 4.0, "len": 900.0, "pole_h": 272.0})
+			_temp.append(sl)
+		"trap":
+			var bt := BulletTrap.new()
+			bt.setup(Vector2.RIGHT, 0.8, 0.0, 0.5)
+			_stage.add_child(bt)
+			bt.position = at + Vector2(-90.0, -60.0)
+			_temp.append(bt)
+		"trip":
+			var tw2 := LaserTripwire.new()
+			tw2.setup(Vector2.DOWN, 210.0, "none", 1.0)
+			_stage.add_child(tw2)
+			tw2.position = at + Vector2(0.0, -214.0)
+			_temp.append(tw2)
+			get_tree().create_timer(0.7, true).timeout.connect(func() -> void: tw2.call("_trip"))
+		"wind":
+			var wg := WindGust.new()
+			_stage.add_child(wg)
+			wg.setup({"calm": 2.4, "telegraph": 0.8, "gust": 4.0, "speed": 0.0001}, 2600.0, at.y + 200.0)
+			wg.speed = 170.0
+			wg.set("_t", 2.2)
+			_temp.append(wg)
 		"boss_purge":
 			var hub := Node2D.new()
 			_stage.add_child(hub)

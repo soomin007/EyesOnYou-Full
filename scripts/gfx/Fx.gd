@@ -109,6 +109,15 @@ static func beam(ci: CanvasItem, a: Vector2, b: Vector2, col: Color, u: float = 
 	shape(ci, FxRecipes.K_BEAM, Vector2.ZERO, Vector2(a.distance_to(b) * 0.5, 12.0), col, u)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
+# 가운데가 밝고 양옆으로 half px만큼 번지는 가는 빛줄기를 제 _draw에서 그린다. 켜져 있기만 한 탐지선처럼 광선(beam)보다 약한 빛에 쓴다.
+static func thread(ci: CanvasItem, a: Vector2, b: Vector2, half: float, col: Color, core: float = 1.2) -> void:
+	var n: Vector2 = (b - a).normalized().orthogonal() * half
+	var mid := Color(col.r, col.g, col.b, col.a * 0.45)
+	var gone := Color(col.r, col.g, col.b, 0.0)
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), PackedInt32Array([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4]),
+		PackedVector2Array([a - n, b - n, a, b, a + n, b + n]), PackedColorArray([gone, gone, mid, mid, gone, gone]))
+	ci.draw_line(a, b, Color(minf(1.0, col.r + 0.25), minf(1.0, col.g + 0.25), minf(1.0, col.b + 0.25), col.a), core, true)
+
 # 한쪽 끝만 밝고 반대쪽으로 스러지는 둥근 띠를 제 _draw에서 그린다. r_edge가 밝은 쪽 반지름이라 판정 반경을 정확히 보여 줄 때 쓴다.
 static func band(ci: CanvasItem, at: Vector2, r_edge: float, r_fade: float, col: Color, seg: int = 48) -> void:
 	var pts := PackedVector2Array()
