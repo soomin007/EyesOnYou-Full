@@ -18,7 +18,11 @@ const PRONG_L: int = 3
 const PRONG_R: int = 4
 const WAVE: int = 5             # 5, 6, 7 고리 셋
 const CORE_BONE: int = 8
+const STAND: int = 9            # 바닥보다 높은 자리에 놓였을 때 드러나는 받침대
+const CABLE: int = 10
 
+var _gap: float = 0.0           # 장치 밑에서 바닥까지의 거리
+var _gap_at: Vector2 = Vector2.INF
 var _pulse: float = 0.0
 var _shake: float = 0.0
 
@@ -27,7 +31,16 @@ func _init() -> void:
 	middle = -22.0
 
 func _paint(p: ActorPainter) -> void:
-	p.bone = BASE
+	# 받침대. 네 다리가 벌어진 짧은 탁자라, 떠 있는 장치가 바닥에 놓인 물건으로 보인다. 평소에는 몸통 뒤에 숨어 있다.
+	p.bone = STAND
+	p.plate(0.8)
+	for s in [-1.0, 1.0]:
+		var d: float = float(s)
+		p.limb(Vector2(8.0 * d, -34.0), Vector2(8.0 * d, -20.0), 1.8, 1.8, DARK)
+		p.limb(Vector2(8.0 * d, -22.0), Vector2(14.0 * d, -2.0), 2.0, 1.7, DARK.lightened(0.10))
+	p.stroke([Vector2(-11.0, -10.5), Vector2(11.0, -10.5)], 1.8, DARK)
+	p.shape(p.rounded([Vector2(-21.0, 0.0), Vector2(-18.0, -3.2), Vector2(18.0, -3.2), Vector2(21.0, 0.0)], 0.8), PURPLE_DEEP)
+	p.bone = CABLE
 	# 뒤로 늘어진 케이블
 	p.plate(0.6)
 	p.stroke([Vector2(-10.0, -8.0), Vector2(-17.0, -6.4), Vector2(-19.6, -1.6), Vector2(-27.0, -0.9)], 2.0, DARK)
@@ -113,6 +126,12 @@ func _pose(dt: float) -> void:
 	# 재밍 구역의 테두리와 같은 박자로 숨 쉰다.
 	_pulse = 0.5 + 0.5 * sin(clock * 2.2)
 	var jolt: float = sin(clock * 60.0) * _shake
+	_find_floor()
+	put(CABLE, Vector2(0.0, _gap))
+	if _gap > 4.0:
+		put(STAND, Vector2(0.0, _gap))
+	else:
+		hide_bone(STAND)
 	put(BASE, Vector2.ZERO, 0.0)
 	put(CORE_BONE, Vector2(0.0, -14.4), 0.0, 0.94 + 0.10 * _pulse)
 	put(MAST, Vector2(jolt * 0.6, -26.0), jolt * 0.05)
@@ -126,12 +145,27 @@ func _pose(dt: float) -> void:
 		put(WAVE + i, tip(MAST, Vector2(0.0, lerpf(1.0, -17.0, k))), 0.0, sin(k * PI) * lerpf(1.15, 0.65, k))
 	glow.x = (0.62 + 0.38 * _pulse) * (1.0 - 0.6 * _shake)
 
+# 교란 장치는 중력을 받지 않아 놓인 높이에 그대로 떠 있다. 바닥까지의 거리를 재서 받침대로 메운다.
+func _find_floor() -> void:
+	var at: Vector2 = host.global_position
+	if at.is_equal_approx(_gap_at) or clock < 0.05:
+		return
+	_gap_at = at
+	var ray := PhysicsRayQueryParameters2D.create(at + Vector2(0.0, -6.0), at + Vector2(0.0, 36.0), 1)
+	var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(ray)
+	_gap = 0.0
+	if not hit.is_empty():
+		var ground_at: Vector2 = hit["position"]
+		_gap = clampf(ground_at.y - at.y, 0.0, 32.0)
+
 # 기둥이 부러져 넘어지고 눈이 꺼진다. 바닥에 박은 몸통은 그 자리에 남았다가 사라진다.
 func _pose_dying(t: float, dt: float) -> void:
 	_fall_v.x = 0.0
 	var k: float = clampf(t / 0.5, 0.0, 1.0)
 	k = k * k
 	var side: float = 1.0 if _fell_forward else -1.0
+	hide_bone(STAND)
+	put(CABLE, Vector2.ZERO)
 	put(BASE, Vector2.ZERO, 0.0)
 	put(MAST, Vector2(lerpf(0.0, 5.0 * side, k), lerpf(-26.0, -25.0, k)), k * 1.45 * side)
 	put(PRONG_L, tip(MAST, Vector2(0.0, -1.0)), k * 1.45 * side - 0.12)

@@ -16,7 +16,7 @@ const JOBS: Array = [
 	"skilltree", "settings", "settings_av", "death", "ending", "credits", "tutorial", "core_tunnel",
 	"core_tunnel_deep", "bestiary", "lock_cutscene", "pause", "clear_banner", "combat", "explosion",
 	"hud_skills", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival",
-	"film_agent", "film_enemies", "film_enemies2", "film_death", "film_sentinel", "film_false_veil",
+	"film_agent", "film_enemies", "film_enemies2", "film_death", "film_sentinel", "film_false_veil", "film_rival_nodes", "film_rival_core",
 ]
 
 var _out: String = "user://ui_shots"
@@ -541,6 +541,70 @@ func _job(id: String) -> void:
 						fv.set("state", 5)
 						fv.set("_die_t", 0.0)]]
 			await _film(id, rows, 4, Vector2i(300, 236), 1.0)
+			await _clean(s)
+			GameState.rival_phase_reached = 0
+		"film_rival_nodes":
+			# 안테나 탑(켜져 있음, 맞고 무너짐, 꺼져 있다가 켜짐)과 제어 코어의 받침(나타남, 맞고 무너짐)이다.
+			_fresh(13)
+			GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"]
+			GameState.record_route_choice(_route("route_core_recovery"), "")
+			seed(SEED)
+			var s := _scene(STAGE_SCENE)
+			await _frames(40)
+			_protect()
+			_hide_layers(s)
+			var ants: Array = []
+			for c in s.get_children():
+				if c is RivalAntenna:
+					ants.append(c)
+			var lit: Node2D = ants[0]
+			var dim: Node2D = ants[1]
+			var probe := Node2D.new()
+			s.add_child(probe)
+			probe.global_position = lit.global_position + Vector2(0.0, -76.0)
+			var probe2 := Node2D.new()
+			s.add_child(probe2)
+			probe2.global_position = dim.global_position + Vector2(0.0, -76.0)
+			var rows: Array = [
+				[probe, 8, 11, func(f: int) -> void:
+					if f == 14:
+						lit.call("jolt")
+					if f == 30:
+						for e in get_tree().get_nodes_in_group("enemy"):
+							if int(e.get("enemy_type")) == 5 and (e as Node2D).global_position.distance_to(lit.global_position) < 120.0:
+								e.call("take_damage", 999, 1)],
+				[probe2, 4, 20, func(f: int) -> void:
+					if f == 14:
+						dim.call("power_on")]]
+			await _film(id, rows, 4, Vector2i(300, 300), 1.0)
+			await _clean(s)
+		"film_rival_core":
+			_fresh(13)
+			GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"]
+			GameState.record_route_choice(_route("route_core_recovery"), "")
+			GameState.rival_phase_reached = 1
+			seed(SEED)
+			var s := _scene(STAGE_SCENE)
+			await _frames(60)
+			_protect()
+			_hide_layers(s)
+			var sock: Node2D = null
+			for i in 240:
+				for c in s.get_children():
+					if c is RivalCoreSocket and sock == null:
+						sock = c as Node2D
+				if sock != null:
+					break
+				await _frames(1)
+			var rows: Array = [
+				[sock, 8, 11, func(f: int) -> void:
+					if f == 20:
+						sock.call("jolt")
+					if f == 34:
+						for e in get_tree().get_nodes_in_group("enemy"):
+							if int(e.get("enemy_type")) == 5 and (e as Node2D).global_position.distance_to(sock.global_position) < 120.0:
+								e.call("take_damage", 999, 1)]]
+			await _film(id, rows, 4, Vector2i(300, 180), 1.0)
 			await _clean(s)
 			GameState.rival_phase_reached = 0
 		"boss_sentinel":

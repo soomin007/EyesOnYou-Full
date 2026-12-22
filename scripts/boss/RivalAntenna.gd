@@ -14,10 +14,12 @@ var _spin: float = 0.0
 var _t: float = 0.0
 var _collapsed: bool = false
 var _col_t: float = 0.0
-var _jolt_t: float = 0.0   # 피격 흔들림(타격감 · 사용자 2026-08-17 "맞는지 모르겠다")
+var _jolt_t: float = 0.0   # 피격 흔들림(타격감, 사용자 2026-08-17 "맞는지 모르겠다")
+var _seated: bool = false
 
 func _ready() -> void:
-	z_index = 1   # 재머 장치(적, z 2+)보다 뒤 · 배경 구조물
+	z_index = -1   # 재머 장치(적, z 0)와 요원보다 뒤에 선다
+	RivalAntennaRig.new().mount(self, "rival_antenna")
 
 func collapse() -> void:
 	if _collapsed:
@@ -37,8 +39,20 @@ func jolt() -> void:
 func _power_k() -> float:
 	return (_boot_t if powered else 0.0)
 
+# 발판 두께는 자리마다 달라서, 세워 둔 높이 그대로면 다리가 발판에 묻힌다. 바닥을 한 번 찾아 그 위에 세운다.
+func _seat() -> void:
+	_seated = true
+	var ray := PhysicsRayQueryParameters2D.create(global_position + Vector2(0.0, -28.0), global_position + Vector2(0.0, 24.0), 1)
+	var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(ray)
+	if not hit.is_empty():
+		var ground_at: Vector2 = hit["position"]
+		global_position.y = ground_at.y
+		reset_physics_interpolation()
+
 func _process(delta: float) -> void:
 	_t += delta
+	if not _seated and _t > 0.05:
+		_seat()
 	_jolt_t = maxf(0.0, _jolt_t - delta)
 	if powered and _boot_t < 1.0:
 		_boot_t = minf(1.0, _boot_t + delta / 1.2)
@@ -49,40 +63,31 @@ func _process(delta: float) -> void:
 		_spin += delta * 2.2 * _power_k()
 	queue_redraw()
 
+# 탑과 접시는 RivalAntennaRig 가 그린다. 여기서는 하늘로 뻗는 빛과 파문만 그린다.
 func _draw() -> void:
-	# 피격 흔들림 · 마스트가 잠깐 떨린다(연속 감쇠 · 점멸 아님).
-	if _jolt_t > 0.0:
-		draw_set_transform(Vector2(sin(_t * 70.0) * 4.0 * (_jolt_t / 0.22), 0.0), 0.0, Vector2.ONE)
 	var h: float = 110.0 if small else 200.0
 	var pw: float = _power_k()
-	var alive: float = 1.0 if not _collapsed else maxf(0.0, 1.0 - _col_t / 0.9)
-	# 마스트 + 리브 · 붕괴 후에도 잔해로 남는다(전장의 흔적). 대기 중엔 윤곽이 어둡다.
-	var mast := Color(0.15, 0.12, 0.20) if not _collapsed else Color(0.10, 0.09, 0.13)
-	draw_rect(Rect2(Vector2(-7.0, -h), Vector2(14.0, h)), mast)
-	draw_rect(Rect2(Vector2(-7.0, -h), Vector2(14.0, h)), Color(0.45, 0.32, 0.62, 0.20 + 0.50 * alive * (0.3 + 0.7 * pw)), false, 2.0)
-	for i in 3:
-		var ry: float = -h * (0.30 + 0.25 * float(i))
-		draw_rect(Rect2(Vector2(-20.0, ry), Vector2(40.0, 5.0)), mast.lightened(0.06))
-	# 라이벌 광선 · 접시에서 하늘로 뻗는 바이올렛 빔(가동 중에만, 완만 맥동 · 켜지는 동안 위로 자란다).
+	# 접시에서 하늘로 뻗는 보라 빛기둥. 켜져 있을 때만 있고, 켜지는 동안 위로 자란다. 위로 갈수록, 옆으로 갈수록 풀린다.
 	if not _collapsed and pw > 0.0:
-		var ba: float = (0.22 + 0.08 * sin(_t * 1.7)) * pw
-		var top: float = -h - 14.0 - 606.0 * pw
-		draw_line(Vector2(0.0, -h - 14.0), Vector2(0.0, top), Color(0.72, 0.42, 1.0, ba), 5.0)
-		draw_line(Vector2(0.0, -h - 14.0), Vector2(0.0, top), Color(0.90, 0.72, 1.0, ba + 0.10 * pw), 2.0)
-	# 회전 접시(상단) · 대기 중엔 멎어 있고 어둡다 · 붕괴 시 낙하하며 사라진다.
-	if _col_t < 1.2:
-		var dish_y: float = -h - 12.0 + (_col_t * _col_t * 320.0 if _collapsed else 0.0)
-		var da: float = 1.0 if not _collapsed else maxf(0.0, 1.0 - _col_t / 1.1)
-		da *= 0.35 + 0.65 * pw
-		draw_set_transform(Vector2(0.0, dish_y), _spin, Vector2(1.0, 0.45))
-		draw_arc(Vector2.ZERO, 26.0 if not small else 18.0, 0.0, TAU, 24, Color(0.72, 0.42, 1.0, 0.85 * da), 3.0, true)
-		draw_arc(Vector2.ZERO, 15.0 if not small else 10.0, 0.0, TAU, 18, Color(0.88, 0.70, 1.0, 0.6 * da), 2.0, true)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# 기부 필드 링 · 방출부(재머 장치) 주변 완만 맥동(가동 중에만).
+		var ba: float = (0.34 + 0.08 * sin(_t * 1.7)) * pw
+		var y0: float = -h - 14.0
+		var y1: float = y0 - 606.0 * pw
+		var none := Color(0.72, 0.42, 1.0, 0.0)
+		for w in [[15.0, 0.42], [4.0, 1.0]]:
+			var one: Array = w
+			var half: float = float(one[0])
+			var col := Color(0.72, 0.42, 1.0, ba * float(one[1])) if half > 8.0 else Color(0.90, 0.74, 1.0, ba * float(one[1]))
+			for s in [-1.0, 1.0]:
+				var d: float = float(s)
+				draw_polygon(PackedVector2Array([Vector2(0.0, y0), Vector2(half * d, y0), Vector2(half * 1.5 * d, y1), Vector2(0.0, y1)]),
+						PackedColorArray([col, none, none, none]))
+	# 받침 둘레의 파문. 방출부(교란 장치) 주변에서 천천히 숨 쉰다(켜져 있을 때만).
 	if not _collapsed and pw > 0.0:
-		var fa: float = (0.30 + 0.12 * sin(_t * 2.1)) * pw
-		draw_arc(Vector2(0.0, -16.0), 36.0, 0.0, TAU, 28, Color(0.72, 0.42, 1.0, fa), 2.0, true)
-	# 붕괴 파문 · 필드가 터지며 걷힌다.
+		var fa: float = (0.26 + 0.10 * sin(_t * 2.1)) * pw
+		draw_arc(Vector2(0.0, -26.0), 40.0, 0.0, TAU, 40, Color(0.72, 0.42, 1.0, fa * 0.35), 5.0, true)
+		draw_arc(Vector2(0.0, -26.0), 40.0, 0.0, TAU, 40, Color(0.80, 0.56, 1.0, fa), 1.5, true)
+	# 무너질 때 퍼지는 파문
 	if _collapsed and _col_t < 0.8:
 		var k: float = _col_t / 0.8
-		draw_arc(Vector2(0.0, -h * 0.4), 40.0 + 150.0 * k, 0.0, TAU, 36, Color(0.85, 0.60, 1.0, 0.55 * (1.0 - k)), 3.0, true)
+		draw_arc(Vector2(0.0, -h * 0.4), 40.0 + 150.0 * k, 0.0, TAU, 48, Color(0.85, 0.60, 1.0, 0.20 * (1.0 - k)), 9.0, true)
+		draw_arc(Vector2(0.0, -h * 0.4), 40.0 + 150.0 * k, 0.0, TAU, 48, Color(0.90, 0.70, 1.0, 0.55 * (1.0 - k)), 2.0, true)
