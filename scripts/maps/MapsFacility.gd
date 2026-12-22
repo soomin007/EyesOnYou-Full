@@ -348,7 +348,7 @@ static func _server_switchroom() -> Dictionary:
 			{"pos": Vector2(2000, 470), "w": 180.0},
 		],
 		# 묻는 것: 표시가 지워진 방에서 무엇을 먼저 부술 것인가. 방패병이 방해 장치 앞을 막고, 위의 발판으로 넘어가면 드론이 있다.
-		# 방해 장치를 남겨 두고 지나가면 뒤에서 나오는 둘의 표시도 지워진다.
+		# 비틀기: 앞에서 폭탄병이 뛰어와 걸음을 멈추게 하고, 뒤에서 경비가 쏜다. 방해 장치를 남겨 두고 지나왔다면 그 경비의 표시는 지워져 있다.
 		"enemies": {
 			"patrol": [
 				Vector2(860, 600.0),
@@ -361,7 +361,7 @@ static func _server_switchroom() -> Dictionary:
 			"jammer": [Vector2(1420, 600.0)],
 			"grenadier": [{"pos": Vector2(1990, 448.0), "face": -1, "post": true}],
 		},
-		"ambushes": [{"x": 1880.0, "enemies": {"patrol": [Vector2(1620, 600)], "bomber": [Vector2(1540, 600)]}}],
+		"ambushes": [{"x": 1880.0, "enemies": {"patrol": [Vector2(1620, 600)], "bomber": [Vector2(2340, 600)]}}],
 		"rewards": {
 			"xp_orbs":    [Vector2(1350, 430.0), Vector2(1935, 440.0)],
 			"hp_pickups": [Vector2(2060, 440.0)],   # 유탄병의 등 뒤
@@ -403,15 +403,15 @@ static func _control_anteroom() -> Dictionary:
 			"patrol": [
 				{"pos": Vector2(1310, 438.0), "face": 1, "post": true},
 				{"pos": Vector2(1640, 600.0), "face": -1},
-				{"pos": Vector2(2080, 600.0), "face": -1},
 			],
 			"sniper": [Vector2(1900, 438.0)],
-			"drone":  [], "bomber": [], "shield": [],
+			"drone":  [], "bomber": [], "shield": [{"pos": Vector2(2060, 600.0), "face": -1}],
 		},
 		"feigns": [
 			{"pos": Vector2(900, 600.0)},
 		],
-		# 비틀기: 앞의 저격수와 경비를 보는 동안, 다 살폈다고 믿은 뒤쪽에서 나온다.
+		# 비틀기: 방패병이 앞을 막고 저격수가 겨누는 동안, 다 살폈다고 믿은 뒤쪽에서 나온다.
+		# 앞에 경비만 있으면 멀리서 쓰러뜨리고 걸어가 버린다. 뒤에서 쏘는 탄은 걷는 요원을 따라잡지 못한다.
 		"ambushes": [{"x": 1480.0, "enemies": {"patrol": [Vector2(1180, 600), Vector2(1100, 600)]}}],
 		"rewards": {
 			"xp_orbs":    [Vector2(1405, 430.0)],   # 등 돌린 경비의 눈앞

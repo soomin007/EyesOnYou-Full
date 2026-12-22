@@ -255,7 +255,8 @@ static func _cooling_core() -> Dictionary:
 			"grenadier": [{"pos": Vector2(1900, 438), "face": -1, "post": true}],
 			"shield": [{"pos": Vector2(3560, 600), "face": -1}],
 		},
-		"ambushes": [{"x": 3950.0, "enemies": {"bomber": [Vector2(3600, 600)]}}],
+		# 비틀기: 다 지났다고 믿은 출구 쪽에서 폭탄병이 뛰어온다. 방패병(3560)을 그냥 넘어왔다면 앞뒤로 끼인다.
+		"ambushes": [{"x": 3900.0, "enemies": {"bomber": [Vector2(4360, 600)]}}],
 		"rewards": {
 			"xp_orbs":    [Vector2(1200, 410.0), Vector2(1950, 430.0), Vector2(2580, 410.0), Vector2(3850, 410.0)],
 			# 글라이드 게이트 알코브(2120,180) · 흡인 반경 축소(직접 도달 필요). XP 3.
@@ -432,13 +433,15 @@ static func _condenser_inlet() -> Dictionary:
 			{"x": 300.0, "who": "veil", "text": "천장 배관에서 끓는 냉각수가 떨어집니다. 맞으면 데입니다. 방울이 맺히면 바닥 표시를 피하십시오.", "dur": 4.0},
 		],
 		# 묻는 것: 멈춰 서서 쏠 자리가 어디인가. 낙수가 떨어지는 자리에서는 설 수 없고, 유탄병은 선 자리를 노린다.
+		# 길을 막는 방패병(2000)은 서서 쏘아서는 뚫리지 않는다. 낙수와 유탄이 닿지 않는 자리(유탄병의 발밑)를 골라 상대한다.
+		# 경비를 두면 사거리 끝에서 쓰러뜨리고 걸어가 버려, 멈출 까닭이 없었다.
 		"enemies": {
 			"patrol": [
 				Vector2(780, 600),
 				{"pos": Vector2(1180, 428), "face": -1},
-				{"pos": Vector2(2250, 438), "face": -1, "post": true},
 			],
 			"grenadier": [{"pos": Vector2(1750, 448), "face": -1, "post": true}],
+			"shield": [{"pos": Vector2(2000, 600), "face": -1}],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1225, 420.0)],   # 발판 위 경비의 등 뒤

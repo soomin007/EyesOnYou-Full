@@ -23,6 +23,7 @@ const AMBUSH_NEAR: float = 220.0  # 예고 0.85초 동안 요원이 물러설 �
 const AMBUSH_FAR_BEHIND: float = 560.0
 const AMBUSH_FAR_AHEAD: float = 500.0     # 카메라가 뒤따라오는 만큼 앞쪽은 좁게 본다
 const AMBUSH_MAX: int = 3
+const AMBUSH_HOLD: float = 700.0          # 매복 선에서 이 안에 요원을 붙잡는 것이 있어야 한다
 const CROWD_WINDOW: float = 900.0
 const CROWD_MAX: int = 5
 const GRENADIER_GAP: float = 700.0
@@ -370,7 +371,30 @@ static func _check_ambushes(layout: Dictionary, act: int, rid: String) -> Array:
 			bad.append_array(_check_spot(layout, u))
 			bad.append_array(_check_goal(layout, u))
 			bad.append_array(_check_ambush_view(layout, u, line, vertical))
+		# 막 1(act 0)은 뒤에서도 나온다는 것을 배우는 곳이라 그냥 지나칠 수 있어도 된다.
+		if act >= 1 and not vertical and not _held_ahead(layout, units, line, signf(e - s)):
+			bad.append("매복(선 x%d)이 뒤에서만 나오는데 앞에 요원을 붙잡는 것이 없다. 걷기만 해도 지나친다" % int(line))
 	return bad
+
+# 뒤에서 나온 적은 걸어가는 요원을 따라잡지 못한다. 적탄은 480px 를 나는 동안 요원(240)보다 130px 밖에 더 가지 못하고,
+# 폭탄병은 210으로 뛴다. 그래서 앞에서도 나오거나, 닫힌 문이나 방패병이나 훑는 빔이 앞에서 요원을 붙잡아야 한다.
+static func _held_ahead(layout: Dictionary, units: Array, line: float, way: float) -> bool:
+	if layout.has("sweep_beam"):
+		return true
+	var stops: Array = []
+	for u in units:
+		stops.append((u["at"] as Vector2).x)
+	for u in _entries(layout.get("enemies", {})):
+		if u["kind"] == "shield":
+			stops.append((u["at"] as Vector2).x)
+	var g: Dictionary = layout.get("mid_gate", {})
+	if not g.is_empty():
+		stops.append(float(g.get("x", 0.0)))
+	for x in stops:
+		var gap: float = (float(x) - line) * way
+		if gap > 0.0 and gap < AMBUSH_HOLD:
+			return true
+	return false
 
 # 선을 넘는 순간 예고가 화면 안에서 보이는가, 요원과 너무 가깝지 않은가, 관문이 둘 사이를 막지 않는가.
 static func _check_ambush_view(layout: Dictionary, u: Dictionary, line: float, vertical: bool) -> Array:
