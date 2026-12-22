@@ -3,6 +3,12 @@ extends BackdropKit
 # 맵 배경의 조립 담당. 공통 바탕(하늘과 도시 실루엣, 또는 실내 벽과 천장)을 깔고, 그 위에 계열 파일의 시그니처 배경을 얹는다.
 # Stage._build_world 가 맨 먼저 _build_background 를 부른다.
 
+var street: StreetBackdrop
+
+func _init(stage: Stage) -> void:
+	super(stage)
+	street = StreetBackdrop.new(stage)
+
 func _build_background() -> void:
 	# 세계 크기에 맞춰 배경 확장
 	var bg_height: float = host._world_size.y + 600.0
