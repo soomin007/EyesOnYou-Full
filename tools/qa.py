@@ -30,8 +30,6 @@ RULES = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "deat
          "p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
          "heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam"]
 KEEP = ("FAIL", "SCRIPT ERROR", "Parse Error", "WATCHDOG", "ERROR: Failed to load script")
-# 고치기 전부터 있던 무해한 오류(known_issues 2026-09-11) · 늘어나면 보고한다.
-KNOWN_ERRORS = {"inv": 3}
 
 
 def godot_job(name: str, scene: str, env_extra: dict, tmp: Path, timeout: int) -> tuple[str, bool, str, float]:
@@ -43,8 +41,7 @@ def godot_job(name: str, scene: str, env_extra: dict, tmp: Path, timeout: int) -
         return name, False, f"{timeout}초 안에 끝나지 않았다", time.time() - t0
     bad = [ln.strip() for ln in log.splitlines() if any(k in ln for k in KEEP)]
     n_err = sum("SCRIPT ERROR" in ln for ln in bad)
-    allowed = KNOWN_ERRORS.get(name, 0)
-    ok = rc == 0 and n_err <= allowed and not any("FAIL" in ln and "fails=0" not in ln and "0 FAIL" not in ln for ln in bad)
+    ok = rc == 0 and n_err == 0 and not any("FAIL" in ln and "fails=0" not in ln and "0 FAIL" not in ln for ln in bad)
     detail = "" if ok else "\n      ".join(bad[:14]) or log[-900:]
     return name, ok, detail, time.time() - t0
 

@@ -101,7 +101,6 @@ VEIL 의 표시를 끄는 방해 장치가 하는 일이 없어 보인다는 말
 - 하던 판을 멈추고 연습장이나 검증 직행으로 들어가면 레벨과 체력이 바뀐다. 저장 파일은 그대로라 "이어하기"로 돌아올 수 있지만, 들어갈 때 상태를 담아 두었다가 되돌리는 편이 맞다(`scripts/settings/SettingsDebugTab.gd`, `scripts/state/RunStore.gd`).
 - 디버그 탭의 결말 미리보기는 진행 데이터가 바뀌지 않는다고 안내하지만 본 결말은 도감에 남는다. 안내를 고칠지 등록을 막을지 정한다(`GameState.record_ending()`).
 - 다회차에 SENTINEL 을 잡아도 VEIL 은 처음과 같은 말을 한다. 전에 본 듯하다는 한 줄을 넣는다(`scripts/boss/SentinelDirector.gd`, 대사는 사용자 검토).
-- 상태 검사(`tools/InvariantSweep.gd`)가 늘 스크립트 오류 세 줄을 낸다. `tools/qa.py` 가 알고 넘기고 있지만 새 오류를 가릴 수 있으니 없앤다.
 - 틀린 주석을 고친다. `scripts/BgmPlayer.gd` 머리말은 `boss` 곡을 쓰지 않는다고 적었고, `MapsHazard.gd` 와 `MapsGarage.gd` 는 막 4와 막 5로 옮긴 방을 막 2라고 적었다.
   `StageChallenge.gd` 와 `GameState.on_stage_clear()` 에는 도전 방에서 한 번 맞으면 끝난다는 옛 규칙이, `SceneRouter.gd` 에는 코어로 가는 복도가 연습장에서만 열린다는 옛 사정이 남아 있다.
   `MapData.gd` 와 `RouteData.gd` 는 맵이 25개라고, `EndingResolver.gd` 와 `DisposalChoiceOverlay.gd` 는 드라이브를 막 3에서 처리한다고 적었다.
