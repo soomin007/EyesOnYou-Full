@@ -385,7 +385,7 @@ VEIL 첫 마디 (`VeilDialogue.INTRO_VEIL`, 한 화면으로 묶음):
 2026-05-08 리뉴얼 · 각 루트는 `veil_comment`(맵 선택 화면) + `entry_comment`(진입 직후 자막)
 두 줄. 단일 진실은 `scripts/RouteData.gd::ALL_ROUTES`. **아래 표는 데모 12맵 발췌이며, 현행은 36종**
 (본편 확장 맵 · 기믹 맵 · 처리별 탈출 4종 · 회수/보스 맵이 더 있다).
-`entry_comment`는 진입 직후 또렷하게 인지되도록 빠른 fade-in(0.12s)·긴 표시(4.5s)로 띄운다 (`Stage._show_veil_subtitle(..., fast_in=true)`).
+`entry_comment`는 진입 직후 또렷하게 인지되도록 빠른 fade-in(0.12s)·긴 표시(4.5s)로 띄운다 (`StageSubtitles._show_veil_subtitle(..., fast_in=true)`).
 
 | id | name | veil_comment (선택 화면) | entry_comment (진입 직후) |
 |---|---|---|---|
@@ -466,8 +466,8 @@ stage 고정, 어투는 `veil_register_band`로 선택(빈 셀은 인접 밴드 
 ```
 
 ### Stage 6 · ACT 3 (3단계 역전 완성 · 서버 직전)
-안심 줄("제가 보는 한")은 이 풀에서 빼 보스 처치 후 자막으로 이전(Stage._on_boss_killed). 최고조 비트는
-ACT3 인게임 자막(Stage._arm_act3_vision_subtitle)으로도 한 번 더 보강.
+안심 줄("제가 보는 한")은 이 풀에서 빼 보스 처치 후 자막으로 이전(SentinelDirector._on_boss_killed). 최고조 비트는
+ACT3 인게임 자막(StageVeilBeats._arm_act3_vision_subtitle)으로도 한 번 더 보강.
 ```
 "다 와서... 앞이 안 보여요. 이런 적 없어요."
 "여기, 제가 잘 안 보여요. 이제 요원이 봐줘요. 저 대신."
@@ -505,7 +505,7 @@ VEIL이 화면 밖 새 위협을 *말로 짚을 때* 나가는 자막. 마커를
 ```
 방향은 8방위 한국어(오른쪽/오른쪽 위/위쪽 …). 교신 차단 도전(route_blackout)에선 마커·호출 둘 다 없음.
 
-## 5.6. ACT3 시야 역전 인게임 자막 (`Stage._arm_act3_vision_subtitle`)
+## 5.6. ACT3 시야 역전 인게임 자막 (`StageVeilBeats._arm_act3_vision_subtitle`)
 
 브리핑(스킵 가능)이 아니라 *플레이 중* 결정론적으로 한 번 박는 자막. 자막이 뜨는 순간 VEIL 마커가 무너진다(`begin_degradation`). **현행 onset 판정은 `GameState.is_late_act(stage)`**: 일반 모드는 **마지막 막(막5 = stage 12~14)** 진입 맵부터, **스토리 모드는 stage 2(ward/sewers, 보스 직전)~stage 3(lab 보스, 클라이맥스)**다. (스토리 모드는 원래 stage 3 보스에서 시작했으나 보스전이 ARENA라 마킹할 잡몹이 없어 역전이 실연되지 않음 → stage 2로 앞당김. 일반 모드는 데모 시절 `stage>=4` 고정이었으나 5막 재구조화로 막 기반 판정이 됐다.) 탈출 라우트(`route_escape*`)는 진입 시 붕괴가 해제된다.
 ```

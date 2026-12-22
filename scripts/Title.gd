@@ -276,7 +276,7 @@ func _set_state(new_state: int) -> void:
 				var b_verify := _make_button("검증 갤러리")
 				b_verify.pressed.connect(_on_verify_gallery_pressed)
 				buttons_box.add_child(b_verify)
-				# 개발용 "문서 열람"은 여기(메인 메뉴)가 아니라 설정 → 디버그 탭(Settings._build_debug_tab)에 있다.
+				# 개발용 "문서 열람"은 여기(메인 메뉴)가 아니라 설정 → 디버그 탭(SettingsDebugTab)에 있다.
 				# 메뉴 버튼으로 냈다가 회수(2026-08-30 사용자 "메뉴 8개는 난잡 · 디버그 탭에 넣으라 했다").
 			# 웹(브라우저)에선 get_tree().quit()이 탭을 못 닫고 페이지만 멈춤(브라우저 보안: 스크립트가
 			# 사용자가 직접 연 탭을 못 닫음) → 종료 버튼을 숨긴다(탭은 사용자가 닫음). 데스크톱만 종료 제공.
@@ -381,7 +381,7 @@ func _input(event: InputEvent) -> void:
 		_track_konami(event as InputEventKey)
 
 # 이스터에그 · 코나미 코드(↑↑↓↓←→←→ B A)로 숨은 대체 색 잠금 해제(데스크톱 키보드).
-# 폰(키보드 없음)은 황금 3처치로 대신 열린다(Stage._reward_shiny_kill). 추적만 하고 입력은 소비 안 함.
+# 폰(키보드 없음)은 황금 3처치로 대신 열린다(StageRewards._reward_shiny_kill). 추적만 하고 입력은 소비 안 함.
 const _KONAMI: Array = [KEY_UP, KEY_UP, KEY_DOWN, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_LEFT, KEY_RIGHT, KEY_B, KEY_A]
 var _konami_idx: int = 0
 

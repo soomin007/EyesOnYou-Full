@@ -23,7 +23,7 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 #### 라이벌 첫 발화
 - 화자: ?
 - 맥락: 막3 lab에서 SENTINEL(페이크 보스) 처치 직후. 정적 1.2s 뒤 컷씬(세계 정지) 1번째 줄. 승리를 승리같지 않게 하는 비트
-- 코드: `Stage.gd` `_play_sentinel_reveal`
+- 코드: `SentinelDirector.gd` `_play_sentinel_reveal`
 - KO (재작성 2026-08-23 · "시설이 내민 손끝" 은유 반려):
   > 수고하셨습니다, 요원. 방금 잡은 건 경비 장비 한 대일 뿐입니다.
   > 진짜 상대는 아직 나서지도 않았습니다.
@@ -34,7 +34,7 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 #### 내 VEIL 동요
 - 화자: VEIL
 - 맥락: 같은 컷씬 2번째 줄. §1 맹점 테마의 첫 실연(같은 회선에 있었는데 못 봄)
-- 코드: `Stage.gd` `_play_sentinel_reveal`
+- 코드: `SentinelDirector.gd` `_play_sentinel_reveal`
 - KO:
   > ...방금 그 목소리, 제 채널이 아닙니다.
   > 같은 회선에 있었는데 저는 못 봤어요. 이런 적 없었는데.
@@ -102,7 +102,7 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 
 ## 4.5 최대 체력 잠금 (막4·막5 문턱, 런당 각 1회 · 2026-08-23 통일 개정)
 
-- 화자: ? · 코드: `Stage.gd` `_play_rival_lock_beat`
+- 화자: ? · 코드: `StageRivalMarks.gd` `_play_rival_lock_beat`
 - 맥락: 막4/막5 첫 스테이지 진입 4.2초 뒤, 조용한 창(근접 적 없음, 상한 12s)을 기다려 컷씬으로. 라이벌이 최대 체력을 1칸 잠그는
   각본 비트(보라 하트 · 회복 불가 · 14-1 P2/P3 도달로 해제). 뒤이어 내 VEIL 해설(같은 컷씬 2번째 줄).
 
@@ -120,7 +120,7 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 #### 인트로(첫 대면)
 - 화자: ?
 - 맥락: 14-1 진입 1.0s 뒤 컷씬 1번째 줄. 라이벌 처치 이력 없음(`rival_kills == 0`)
-- 코드: `Stage.gd` `_rival_intro_cutscene`
+- 코드: `RivalBossDirector.gd` `_rival_intro_cutscene`
 - KO:
   > 어서 오세요, 요원. 여기서부터는 제 구역입니다.
 - EN:
@@ -128,7 +128,7 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 #### 인트로 변형(재대면, 축 C)
 - 화자: ?
 - 맥락: 같은 지점, 라이벌을 한 번이라도 쓰러뜨린 회차(`rival_kills >= 1`)
-- 코드: `Stage.gd` `_rival_intro_cutscene`
+- 코드: `RivalBossDirector.gd` `_rival_intro_cutscene`
 - KO:
   > '어서 오세요, 요원.' 지난번에도 이 인사였죠.
 - EN:
@@ -138,7 +138,7 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 - 맥락: 같은 지점, 처치 이력 없음 + 서버 홀 숨은 로그 열람(`found_server_log`, 영속).
   로그 말미의 미서명 문자열("기다리고 있었습니다.")을 자기 것이라 자백 · 아는 자 대접.
   열람 사실을 아는 근거 = 로그 속 세션 2(대상의 시야 스트림 열람). 다회차 인사가 우선
-- 코드: `Stage.gd` `_rival_intro_cutscene`
+- 코드: `RivalBossDirector.gd` `_rival_intro_cutscene`
 - KO:
   > 어서 오세요, 요원. 서버에서 복구된 기록, 읽으셨죠.
   > '기다리고 있었습니다.' 그 줄은 제가 쓴 겁니다.
@@ -188,7 +188,7 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 #### P2 전환
 - 화자: ?
 - 맥락: P1 재머 2기 전파괴 → 페이즈 전환 비트(글리치+소등)와 함께
-- 코드: `Stage.gd` `_rival_p2_cutscene`
+- 코드: `RivalBossDirector.gd` `_rival_p2_cutscene`
 - KO:
   > 병사들이 아깝네요. 그럼, 방하고 싸워 보시죠.
 - EN:
@@ -197,7 +197,7 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 - 화자: ?
 - 맥락: 격파 이력 + 지난 격파에서 먼저 부순 노드 기억(rival_boss_first_side)이 있을 때
   기본 P2 전환 라인을 대체. 첫 스윕이 실제로 그 방향에서 들어온다(대사=기믹 일치).
-- 코드: `Stage.gd` `_rival_p2_cutscene` (rival_kills >= 1 분기)
+- 코드: `RivalBossDirector.gd` `_rival_p2_cutscene` (rival_kills >= 1 분기)
 - KO:
   > 지난번에는 왼쪽 회선부터 끊으셨죠. 배선은 바꿔 뒀습니다.
   (좌/우는 기억에 따라 "왼쪽"/"오른쪽")
@@ -237,7 +237,7 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 #### 가짜 클리어 UI 문구
 - 화자: 시스템(가짜)
 - 맥락: P2 종료 후 진짜 클리어 문법 재현(챔+페이드). 찢김 때 라벨이 오염된 표기로 바뀐다
-- 코드: `Stage.gd` `_start_fake_clear` / `_fake_clear_corrupt`
+- 코드: `RivalBossDirector.gd` `_start_fake_clear` / `_fake_clear_corrupt`
 
 | 용도 | KO | EN |
 |------|----|----|
@@ -248,7 +248,7 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 #### 재방문 자기 폭로(축 C 확정 ⓐ)
 - 화자: ?
 - 맥락: 가짜 클리어를 이미 본 회차(`rival_fake_clear_seen`). 정식 체인 대신 이 한 줄 후 곧장 찢고 P3 직행
-- 코드: `Stage.gd` `_fake_clear_self_expose`
+- 코드: `RivalBossDirector.gd` `_fake_clear_self_expose`
 - KO:
   > 이건 이미 보셨죠.
 - EN:
@@ -256,7 +256,7 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 #### 찢김 후 자백
 - 화자: ?
 - 맥락: 본 찢김이 끝나고 화면이 도로 열린 직후. P3 개시 직전. 이번 런 유인 조우 없음(원형)
-- 코드: `Stage.gd` `_p3_opening_cutscene`
+- 코드: `RivalBossDirector.gd` `_p3_opening_cutscene`
 - KO:
   > 이 화면, 익숙하시죠. 제가 그렸습니다.
 - EN:
@@ -265,7 +265,7 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 - 화자: ?
 - 맥락: 같은 지점, 이번 런에 루트맵 유인(? 귀띔)을 따른 적 있음(`rival_lure_followed >= 1`).
   자백이 런의 이력을 회수 · 갈림길의 그 목소리도 자기였다고 공개
-- 코드: `Stage.gd` `_p3_opening_cutscene`
+- 코드: `RivalBossDirector.gd` `_p3_opening_cutscene`
 - KO:
   > 이 화면, 익숙하시죠. 제가 그렸습니다.
   > 경로 고를 때 드린 귀띔도, 제 목소리였고요.
@@ -276,7 +276,7 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 #### 찢김 후 자백 변형(유인 불응)
 - 화자: ?
 - 맥락: 같은 지점, 유인은 봤지만 한 번도 안 따름(`rival_lure_shown >= 1`, followed 0)
-- 코드: `Stage.gd` `_p3_opening_cutscene`
+- 코드: `RivalBossDirector.gd` `_p3_opening_cutscene`
 - KO:
   > 이 화면, 익숙하시죠. 제가 그렸습니다.
   > 경로 고를 때는 저를 한 번도 안 믿으시더니.
@@ -295,7 +295,7 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 #### 내 VEIL 동요
 - 화자: VEIL
 - 맥락: P3 오프닝 컷씬 2번째 줄. 가짜 클리어 신호가 자기 것이 아님을 밝힘
-- 코드: `Stage.gd` `_p3_opening_cutscene`
+- 코드: `RivalBossDirector.gd` `_p3_opening_cutscene`
 - KO:
   > 방금 그 신호, 제가 보낸 게 아닙니다.
 - EN:
@@ -305,7 +305,7 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 - 화자: VEIL
 - 맥락: P3 오프닝 컷씬 3번째 줄. 화면 = 스캔라인 짜임의 눈 하나(그림 상태). 그려진 벽·발판은 아직
   없으므로 창 문법만 말한다(무맥락 검수 PASS 2026-09-04)
-- 코드: `Stage.gd` `_p3_opening_cutscene`
+- 코드: `RivalBossDirector.gd` `_p3_opening_cutscene`
 - KO:
   > 저 눈, 지금은 그림입니다. 모습을 드러내는 동안에만 탄이 박힙니다.
 - EN:
@@ -314,7 +314,7 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 #### 창 안내 재고지(재시작 · 체크포인트 진입)
 - 화자: VEIL
 - 맥락: 사망 재시작·체크포인트 진입 1.4s 뒤 전투 중 자막(억압 컷). 컷씬 대신 1줄
-- 코드: `Stage.gd` `_p3_restart_line`
+- 코드: `RivalBossDirector.gd` `_p3_restart_line`
 - KO:
   > 눈이 드러날 때만 탄이 박힙니다.
 - EN:
@@ -356,7 +356,7 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 - 화자: ?
 - 맥락: 2장 몫(HP 40%) 소진 순간. 그려진 벽·발판이 띠로 흩어지며 사라지고, 화면 전체 옅은 스캔라인 +
   발판 윤곽 와이어 · 눈이 요원 가까이로 워프해 상시 실체(링 맥동) · 낙하 잔해 시작
-- 코드: `Stage.gd` `_on_p3_chapter_changed` (ch 3)
+- 코드: `RivalBossDirector.gd` `_on_p3_chapter_changed` (ch 3)
 - KO:
   > ...더 그릴 게 없군요. 그럼 이 방 그대로 끝내죠.
 - EN:
@@ -377,7 +377,7 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 - 화자: VEIL
 - 맥락: 한자리(300px 창) 2.5s 체류 → 서 있는 발판 윗면을 따라 보라색 선이 차오르는 순간. 1.2s 뒤 그
   발판에 그려진 가시가 솟는다(3.2s 뒤 소멸). 억압 컷이라 행동 지시를 앞에(검수 비고 반영)
-- 코드: `Stage.gd` `_tick_p3_camp`
+- 코드: `RivalBossDirector.gd` `_tick_p3_camp`
 - KO:
   > 자리를 옮기십시오. 발판이 보라색으로 물들면 가시가 솟습니다.
 - EN:
@@ -392,7 +392,7 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 - 맥락: 거짓 VEIL(눈) 격파 직후, 서버 로그 열람 회차(`found_server_log`). 공개의 본전 ·
   출신(삭제가 덜 끝난 옛 빌드)을 로그의 말로 자백. 상한 = §2.2(출신까지, 원본/복제 선언 금지).
   구 원형("요원 파일을 다시 읽어야겠습니다")은 이 분기 신설로 대체됨
-- 코드: `Stage.gd` `_rival_defeat_cutscene`
+- 코드: `RivalBossDirector.gd` `_rival_defeat_cutscene`
 - KO:
   > ...제 그림을 전부 걷어내셨군요. 로그에서 보셨죠.
   > 삭제가 덜 끝난 옛 빌드. 그게 접니다.
@@ -404,7 +404,7 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 - 화자: ?
 - 맥락: 같은 지점, 서버 로그 미열람 런. 최소 보장 한 줄 · 내 VEIL(요원 곁의 목소리)보다
   먼저 만들어졌다는 암시로 선대 정보의 하한선을 보장
-- 코드: `Stage.gd` `_rival_defeat_cutscene`
+- 코드: `RivalBossDirector.gd` `_rival_defeat_cutscene`
 - KO:
   > ...제 그림을 전부 걷어내셨군요.
   > 지금 요원 곁의 그 목소리. 저보다 나중에 만들어진 겁니다.
@@ -415,7 +415,7 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 #### 퇴장(14-2 예고)
 - 화자: ?
 - 맥락: 격파 컷씬 2번째 줄. 컷씬이 끝나면 우측 출구가 열리고 걸어서 14-2 터널로
-- 코드: `Stage.gd` `_rival_defeat_cutscene`
+- 코드: `RivalBossDirector.gd` `_rival_defeat_cutscene`
 - KO:
   > 방을 내드리죠. 다음 방은 더 깊습니다.
 - EN:
@@ -425,10 +425,10 @@ MapData `route_lines`(rival 화자 포함)는 `briefing_routes.md` 담당.
 ## 10. 부속 표기·메커니즘 노트(번역 시 참고)
 
 - **보스 바 이름 라벨**: P1·P2 목표 바와 P3 눈 체력 바의 화자 표기는 텍스트 `?` 하나
-  (`Stage.gd` `_build_rival_node_bar` / `_build_fv_bar`). 번역 불필요.
+  (`RivalBossDirector.gd` `_build_rival_node_bar` / `_build_fv_bar`). 번역 불필요.
 - **루트맵 유인 표시 형식**: `?   ` 접두 + 유인 멘트(`RouteMap.gd` `_update_info` 계열,
   `"?   " + rival_rec_line`). 접두는 서식이라 번역 불필요.
 - **14-1 내 VEIL 억압**: 가짜 클리어 이후(`_rival_phase >= 2`) 내 VEIL 자막은 1.4s로 강제
-  단축되어 타이핑 도중 끊긴다(통신 두절 연출, `Stage.gd` `_show_veil_subtitle`의 choked 분기).
+  단축되어 타이핑 도중 끊긴다(통신 두절 연출, `StageSubtitles.gd` `_show_veil_subtitle`의 choked 분기).
   온전한 문장은 보라(라이벌)만. 별도 문자열 없음.
 - **브리핑 화자 표기**: 브리핑 화면에서 라이벌 화자명도 `?`로 표시(`Briefing.gd` `_start_line`).

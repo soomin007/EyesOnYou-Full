@@ -5,7 +5,7 @@ extends Node
 # 재머(국소·상시·파괴 가능)의 시간판: 전역이지만 지나간다. 시각은 VeilSight 마커 알파에만
 # 작용(광과민: 점멸 없음, 0.6s 램프로 흐려졌다 돌아온다). 정찰 보상(recon)은 관통(VeilSight).
 # 사용: MapData "interference" = {"period": 평시 s, "blur": 간섭 유지 s, "lever_stops": bool}.
-# lever_stops는 Stage._open_mid_gate가 읽어 halt()를 부른다(송신 차단기 서사).
+# lever_stops는 StageMidGate._open_mid_gate가 읽어 halt()를 부른다(송신 차단기 서사).
 
 const RAMP: float = 0.6
 

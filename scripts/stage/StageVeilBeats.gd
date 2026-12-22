@@ -1,0 +1,393 @@
+class_name StageVeilBeats
+extends StageModule
+# 맵을 지나며 나오는 VEIL 의 말과 VEIL 의 시야: 진입 멘트, 첫 드론, 격리 병동 복선, 시야 붕괴, 위협 표식(VeilSight)과 전파 간섭,
+# 맵 데이터의 진행 자막(route_lines), 함정과 둥지 저격수 경고. 자막을 그리는 일은 StageSubtitles 가 한다.
+# 셋업은 Stage._ready 와 _build_world 가, 두 경고(_tick_trap_warning, _tick_avoid_warning)는 Stage._process 가 부른다.
+
+# 전파 간섭 펄스(중계소 시그니처) · MapData "interference" 키가 있으면 생성.
+# blackout은 VeilSight 자체가 없어(_setup_veil_sight early-return) 자동 무효.
+func _build_interference() -> void:
+	var cfg: Dictionary = host._map_data.get("interference", {})
+	if cfg.is_empty() or _veil_sight == null or not is_instance_valid(_veil_sight):
+		return
+	var node := Interference.new()
+	host.add_child(node)
+	node.setup(cfg, _veil_sight)
+
+# ─── VEIL 실수 스크립트 ─────────────────────────────────────
+# 의도된 작은 균열 · VEIL이 한 번 틀리고 짧게 인정한다.
+# Stage 0과 Stage 2에서 각 한 번씩 (1회 플래그).
+
+var veil_mistake_triggered: bool = false
+var ward_foreshadow_triggered: bool = false
+var act3_vision_triggered: bool = false
+var _veil_sight: VeilSight = null
+
+func _setup_veil_mistakes() -> void:
+	if GameState.playground_active:
+		return
+	# 격리 병동 통과 시 ??? 맵 복선 (stage 3 또는 4).
+	# x=900 · 진입 직후 분기 결정 전에 분위기 깔리도록 일찍 트리거.
+	if GameState.current_route_id == "route_ward":
+		_arm_ward_foreshadow_at(900.0)
+	# 진입 직후 한 줄 안내 · 모든 루트가 RouteData.entry_comment를 가짐.
+	# "어디로 가야 하나" "이 맵의 위협이 뭔가"를 단숨에 통보. 사용자: 맵 진입 멘트 리뉴얼.
+	# 시야 역전 onset 맵은 "진입부터 붕괴" · 일반 entry_comment 대신 역전 멘트 한 줄만 진입에 띄워 자막
+	# 겹침 없이 깔끔하게(VeilSight는 이미 degraded로 시작). 그 외 맵은 평소대로 entry_comment.
+	if GameState.veil_reversal_pending:
+		host.subtitles._show_veil_subtitle(_act3_vision_line(GameState.current_stage), 4.4, false, true)
+	elif GameState.current_segment == 0:
+		# 방 체인 중간 방(세그먼트 1+)은 진입 멘트 반복 안 함 · 첫 방에서 이미 들었다.
+		var entry: String = ""
+		var entry_rep: String = ""
+		for r in RouteData.ALL_ROUTES:
+			if r.get("id", "") == GameState.current_route_id:
+				# 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, warm 밴드는 _warm 변형(없으면 기본).
+				entry = VeilDialogue.banded(str(r.get("entry_comment", "")), str(r.get("entry_comment_warm", "")))
+				entry_rep = str(r.get("entry_comment_replay", ""))
+				break
+		# 다회차(완주 1회+/리플레이)면 그 맵의 진입 멘트 변형을 우선(있을 때만). 없으면 1회차 멘트.
+		if GameState.is_replay_run() and entry_rep != "":
+			entry = entry_rep
+		if entry != "":
+			# 맵 진입 첫 멘트 · 빠른 fade-in(0.12s) + 긴 표시(4.5s)로 진입 직후 바로/오래 인지되게.
+			host.subtitles._show_veil_subtitle(entry, 4.5, false, true)
+	# 막1→막2 문턱(B-4) · 런 첫 드론 맵 진입 시 VEIL 1회 반응(진입 멘트 뒤 지연).
+	_arm_drone_intro()
+	# ACT3 시야 역전 · onset은 위 진입 멘트로 소비(아래는 veil_degraded 가드로 early-return되는 fallback).
+	_arm_act3_vision_subtitle()
+
+# 막1→막2 문턱(B-4) · 막1은 인간 경비만(드론 0)이라, 런에서 드론이 처음 깔린 맵(막2+)에 들어서면
+# "기계가 깨어났다"를 VEIL이 1회 짚어준다. 진입 멘트(4.5s)와 안 겹치게 지연. 플래그는 *발동 시* 세워
+# 발동 전 사망/재시도엔 다시 armed → 살아남으면 그때 1회 발동(한 번 떴으면 런 내내 재발동 없음).
+func _arm_drone_intro() -> void:
+	if GameState.story_mode or GameState.playground_active:
+		return
+	if GameState.drone_intro_seen:
+		return
+	if GameState.act_for_stage(GameState.current_stage) < 1:
+		return  # 막1(드론 없음) 안전 가드
+	var enemies: Dictionary = host._map_data.get("enemies", {})
+	var drones: Array = enemies.get("drone", [])
+	if drones.is_empty():
+		return
+	var tw := host.create_tween()
+	tw.tween_interval(5.2)
+	tw.tween_callback(_fire_drone_intro)
+
+func _fire_drone_intro() -> void:
+	if not host.is_inside_tree():
+		return
+	if GameState.drone_intro_seen:
+		return
+	GameState.drone_intro_seen = true
+	host.subtitles._show_veil_subtitle(_drone_intro_line(), 4.0)
+
+# 재작성(2026-08-22 사용자: "떨어뜨려요"의 목적어 누락 + "위도 같이 봐요"는 요원에게 할 말이
+# 아님) · 전 밴드 보고체 정합: 떨어뜨리는 것 = 폭탄을 명시, 지시는 "확인하십시오/챙기세요".
+func _drone_intro_line() -> String:
+	match GameState.veil_register_band():
+		"cold":
+			# EN: "Drone overhead. It drops bombs. Watch the sky."
+			# ("부유 유닛" = 내부 용어 지적 · 무맥락 검수 1차, 2026-08-23)
+			return "머리 위에 드론입니다. 폭탄을 떨어뜨립니다. 위쪽을 경계하십시오."
+		"warm":
+			# EN: "Drone overhead. It drops bombs, so keep an eye above you too."
+			return "드론이에요. 폭탄을 머리 위에 떨어뜨립니다. 위쪽도 챙기세요."
+		_:
+			# EN: "That's a drone. It drops bombs from overhead. Check above you as well."
+			return "드론입니다. 폭탄을 머리 위에 떨어뜨립니다. 위쪽도 확인하십시오."
+
+func _arm_ward_foreshadow_at(trigger_x: float) -> void:
+	var area := Area2D.new()
+	area.name = "WardForeshadow"
+	area.collision_layer = 0
+	area.collision_mask = 2
+	area.position = Vector2(trigger_x, host.GROUND_Y - 50.0)
+	host.add_child(area)
+	var col := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(120.0, 200.0)
+	col.shape = shape
+	area.add_child(col)
+	area.body_entered.connect(_on_ward_foreshadow_zone)
+
+func _on_ward_foreshadow_zone(body: Node) -> void:
+	if ward_foreshadow_triggered:
+		return
+	if not (body is CharacterBody2D and body == host.player):
+		return
+	ward_foreshadow_triggered = true
+	# 한 줄에 합쳐 큐 부담 최소화 · 이전 3줄(...,오래됐어요,봉인했는지 몰라요)이
+	# 이스터에그 paused 동안 쌓였다가 풀린 뒤 줄줄이 표시되어 겹친 듯 보이던 문제.
+	host.subtitles._show_veil_subtitle(VeilDialogue.banded("오래된 구역입니다. 누가 봉인했는지, 기록에 없습니다.", "이 구역은 오래됐어요. 누가 봉인했는지 저도 몰라요."), 3.6)
+
+func _arm_veil_mistake_at(trigger_x: float, before_line: String, after_line: String) -> void:
+	# 트리거가 월드 밖이면 (vertical 등 좁은 맵) 건너뛰기
+	if trigger_x > host._world_size.x:
+		return
+	var area := Area2D.new()
+	area.name = "VeilMistakeTrigger"
+	area.collision_layer = 0
+	area.collision_mask = 2
+	area.position = Vector2(trigger_x, host.GROUND_Y - 50.0)
+	host.add_child(area)
+	var col := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(80.0, 200.0)
+	col.shape = shape
+	area.add_child(col)
+	area.set_meta("before", before_line)
+	area.set_meta("after", after_line)
+	area.body_entered.connect(_on_veil_mistake_zone.bind(area))
+
+func _on_veil_mistake_zone(body: Node, area: Area2D) -> void:
+	if veil_mistake_triggered:
+		return
+	if not (body is CharacterBody2D and body == host.player):
+		return
+	veil_mistake_triggered = true
+	# before/after 두 줄을 한 호흡(2-line) 자막으로. after가 비면 한 줄만.
+	var before_line: String = str(area.get_meta("before", ""))
+	var after_line: String = str(area.get_meta("after", ""))
+	if before_line == "" and after_line == "":
+		return
+	if after_line == "":
+		host.subtitles._show_veil_subtitle(before_line, 3.0)
+	elif before_line == "":
+		host.subtitles._show_veil_subtitle(after_line, 3.0)
+	else:
+		host.subtitles._show_veil_subtitle(before_line + "\n" + after_line, 3.4)
+
+# ─── ACT3 인게임 시야 역전 자막 (v3 §4 ★) ─────────────────────
+# 최고조 비트("이제 요원이 VEIL 대신 본다")를 *플레이 중* 한 번 띄운다. 브리핑(ENTER로 스킵 가능)에만
+# 싣지 않고 플레이필드 자막으로 한 번 더 박아 스킵 불가하게 · §1-2(단일 채널 의존) 해결.
+# POSITION 골 맵은 진행 ~62% 지점을 가로지르는 트리거 밴드로, 트래버스가 없는 ARENA(보스/datacenter)는
+# 진입 멘트가 가신 뒤 지연 자막으로. ACT3에서만(일반 stage5+/스토리 s3), 회당 1회.
+func _arm_act3_vision_subtitle() -> void:
+	var stage: int = GameState.current_stage
+	# 비상 탈출로는 "탈출" 비트 · 시야 붕괴 아크에서 제외(스토리 stage4는 아래 조건으로 이미 빠지지만,
+	# 일반 모드 stage6은 stage>=5에 걸려 여기서 재발동되므로 route로 명시 차단). 사용자: 탈출 맵은 붕괴 꺼져야 함.
+	if GameState.current_route_id.begins_with("route_escape"):
+		return
+	# 시야 역전(reversal)은 딱 한 번만 발동 · 이미 붕괴된 뒤 후속 맵은 _arm_degraded_hazard_warning이
+	# "여기 잘 못 봐요" 경고를 맡는다. 여기서 또 reversal 자막+begin_degradation을 내면 중복이라 가드.
+	if GameState.veil_degraded:
+		return
+	# 일반 모드: 보스(lab=ARENA, 잡몹 없어 마커 무의미)·탈출 직전의 *잡몹 전투 맵*(데이터센터 등, index 4)에서
+	# 역전을 실연한다. 기존 stage>=5는 보스/탈출에서만 떠 시각이 전투 맵에 안 내려앉고 대사 아크(stage4~)와
+	# 어긋났음(사용자 보고). → 막3(마지막 막) 첫 후보 전투 맵에서 1회 발동(위 veil_degraded 가드로 중복 없음).
+	# 스토리 ACT3 = 보스 직전(ward/sewers, stage 2)에서 먼저 · 보스(stage 3, ARENA)는 마커 무의미라 제외.
+	# 막 경계 판정은 GameState.is_late_act로 통일(스토리 s2~3 / 본편 마지막 막).
+	var is_act3: bool = GameState.is_late_act(stage)
+	if not is_act3:
+		return
+	var line: String = _act3_vision_line(stage)
+	if line == "":
+		return
+	# 트래버스가 없는 ARENA(FIXED 카메라) · 위치 트리거가 무의미하니 진입 멘트 뒤 지연 자막으로.
+	# 사용자: "안 보인다 시점이 너무 늦다" → 4.8→3.0s로 앞당김.
+	if host._goal_type != "POSITION":
+		var tw := host.create_tween()
+		tw.tween_interval(3.0)
+		tw.tween_callback(_fire_act3_vision.bind(line))
+		return
+	# 진행 방향(시작 → 골)의 ~48% 지점에 진행 축을 가로지르는 트리거 밴드(사용자: 역전이 너무 늦음 → 62%→48%).
+	# 세로 맵은 폭 전체를, 가로 맵은 높이 전체를 덮어 어느 발판/높이로 지나도 통과하게.
+	var approach: Vector2 = host.PLAYER_START.lerp(host._goal_pos, 0.48)
+	var box: Vector2
+	if host._world_size.y > host._world_size.x:
+		box = Vector2(host._world_size.x, 260.0)
+		approach.x = host._world_size.x * 0.5
+	else:
+		box = Vector2(220.0, host._world_size.y)
+		approach.y = host._world_size.y * 0.5
+	var area := Area2D.new()
+	area.name = "Act3VisionTrigger"
+	area.collision_layer = 0
+	area.collision_mask = 2
+	area.position = approach
+	area.set_meta("line", line)
+	host.add_child(area)
+	var col := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = box
+	col.shape = shape
+	area.add_child(col)
+	area.body_entered.connect(_on_act3_vision_zone.bind(area))
+
+func _on_act3_vision_zone(body: Node, area: Area2D) -> void:
+	if act3_vision_triggered:
+		return
+	if not (body is CharacterBody2D and body == host.player):
+		return
+	_fire_act3_vision(str(area.get_meta("line", "")))
+
+func _fire_act3_vision(line: String) -> void:
+	if act3_vision_triggered:
+		return
+	act3_vision_triggered = true
+	# 역전을 한 사건으로 · 자막이 뜨는 바로 그 순간 VEIL의 마커가 무너진다(B).
+	if _veil_sight != null and is_instance_valid(_veil_sight):
+		_veil_sight.begin_degradation()
+	if line != "":
+		host.subtitles._show_veil_subtitle(line, 4.0)
+
+# 시야 역전 최고조 한 줄 (v3 §4). 스토리 s3 = 최고조(서버 접근 톤),
+# 일반 모드는 첫 ACT3(stage 5) 핵심부 진입 → 최종 stage 서버 접근으로 점증.
+func _act3_vision_line(stage: int) -> String:
+	# 서사 비트라 밴드 이원화(어투 스윕) · 기본 = 중립 보고체, warm은 기존 부드러운 문안 유지.
+	if GameState.story_mode:
+		# 보스 직전(stage 2)은 역전의 시작, 보스(stage 3)는 클라이맥스로 점증.
+		if stage >= 3:
+			return VeilDialogue.banded("여기는... 저도 안 보입니다. 이제 요원이 보십시오. 저는 듣겠습니다.", "여기는... 저도 안 보여요. 이제 요원이 봐요. 저는 들을게요.")
+		return VeilDialogue.banded("여기서부터는 잘 안 보입니다. 이제 요원이 제 눈입니다.", "여기서부터는 잘 안 보여요. 이제 요원이 제 눈이 돼 줘요.")
+	if stage >= GameState.effective_total_stages() - 1:
+		return VeilDialogue.banded("여기는... 저도 안 보입니다. 이제 요원이 보십시오. 저는 듣겠습니다.", "여기는... 저도 안 보여요. 이제 요원이 봐요. 저는 들을게요.")
+	# 본편 onset은 막5(재구조화 후) · 막3 붕괴·reveal·막4 추적을 다 겪은 뒤의 재발이라
+	# "처음 알리는" 옛 문장은 시점이 안 맞았다(2026-08-15 지적). 겪어 본 현상의 귀환 톤으로.
+	return VeilDialogue.banded("또 시작입니다. 심장부에 드니 시야가 다시 죽습니다. 전처럼, 안 보이는 쪽은 요원 몫입니다.", "또 시작이네요. 심장부에 드니 시야가 다시 죽습니다. 전처럼, 안 보이는 쪽은 요원이 봐 줘요.")
+
+# ─── 시야 붕괴 후 위험 미리 경고 (못 잡는 적 안내 §2) ───────────────
+# 이미 시야가 붕괴(GameState.veil_degraded)한 ACT3 후속 맵에 진입하면, VEIL은 함정·매복을
+# 마커로 못 짚어준다. 그래서 마커 대신 "여기는 잘 못 본다, 직접 살펴라"를 진입 직후 말로 경고.
+# 이 맵 안에서 degradation이 막 시작되는 케이스(_fire_act3_vision)는 그 자막이 이미 비트를
+# 잡으므로, 여기선 *처음부터* 붕괴 상태로 들어온 맵에서만 발화(중복 방지).
+func _arm_degraded_hazard_warning() -> void:
+	if not GameState.veil_degraded:
+		return
+	# 시야 역전 onset 맵은 _setup_veil_mistakes가 역전 멘트를 띄우므로 함정 경고는 생략(중복 방지).
+	if GameState.veil_reversal_pending:
+		return
+	var traps: Array = host._map_data.get("traps", [])
+	var tripwires: Array = host._map_data.get("tripwires", [])
+	var has_traps: bool = not traps.is_empty() or not tripwires.is_empty()
+	var has_nest: bool = bool(host._map_data.get("nest_snipers", false))
+	if not (has_traps or has_nest):
+		return
+	var line: String = VeilDialogue.banded("여기는 제 시야가 흐립니다. 함정이 있어도 못 짚어줄 수 있습니다. 직접 살피십시오.", "여기, 제가 잘 못 봐요. 함정이 있어도 못 짚어줄 수 있어요. 직접 살펴요.")
+	if has_nest and not has_traps:
+		line = VeilDialogue.banded("여기는 제 시야가 흐립니다. 매복이 있어도 못 짚어줄 수 있습니다. 직접 살피십시오.", "여기, 제가 잘 못 봐요. 매복이 있어도 못 짚어줄 수 있어요. 직접 살펴요.")
+	# 진입 멘트(4.5s)가 가신 뒤 한 박자 늦게 · 겹쳐서 줄줄이 뜨지 않게.
+	var tw := host.create_tween()
+	tw.tween_interval(6.0)
+	tw.tween_callback(func() -> void:
+		if host.player != null and is_instance_valid(host.player):
+			host.subtitles._show_veil_subtitle(line, 3.8)
+	)
+
+# ─── VEIL 시야 마킹 셋업 (시야=신뢰 파일럿) ───────────────────────
+# VEIL이 원거리/공중 위협을 HUD로 짚어준다. ACT3에선 그 마킹이 흐려지고 꺼진다 = 역전을 플레이로.
+func _setup_veil_sight() -> void:
+	# 교신 차단 도전(blackout)은 VEIL이 못 도와주는 게 컨셉 → 마커 없음(엔트리 멘트와도 일관).
+	if GameState.current_route_id == "route_blackout":
+		return
+	if host.player == null:
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "VeilSightLayer"
+	layer.layer = 18  # 자막(20) 아래, 게임 위
+	host.add_child(layer)
+	var sight := VeilSight.new()
+	sight.player = host.player
+	sight.veil_calls_threat.connect(_on_veil_calls_threat)
+	layer.add_child(sight)
+	_veil_sight = sight
+	# degradation은 ACT3 자막 트리거(_fire_act3_vision)에 동기화한다 · 같은 맵 안에서
+	# 안정→붕괴 대비를 만들어 역전을 체감시키기 위해(B). 여기선 baseline(안정)으로만 시작.
+
+func _on_veil_calls_threat(text: String) -> void:
+	# VEIL이 화면 밖 위협을 말로 짚는다 · 마커를 "레이더"가 아닌 "누군가의 봄"으로 만드는 채널(A).
+	host.subtitles._show_veil_subtitle(text, 2.4)
+
+# 맵 데이터 구동 진행 자막 · MapData "route_lines": [{x, who("veil"/"rival"), text, dur?, glitch?}].
+# 플레이어가 x를 처음 넘는 순간 1회 출력(탈출 4종의 배웅/중계 비트, replay_support_plan §3.2).
+func _build_route_lines() -> void:
+	var arr: Array = host._map_data.get("route_lines", [])
+	if arr.is_empty() or GameState.story_mode:
+		return
+	var trig := _RouteLineTriggers.new()
+	trig.host = host
+	trig.lines = arr
+	host.add_child(trig)
+
+class _RouteLineTriggers extends Node:
+	var host: Node = null
+	var lines: Array = []
+	var _fired: Array = []
+	func _physics_process(_delta: float) -> void:
+		if host == null or not is_instance_valid(host):
+			return
+		var tree := get_tree()
+		if tree == null:
+			return
+		var players := tree.get_nodes_in_group("player")
+		if players.is_empty():
+			return
+		var ppos: Vector2 = (players[0] as Node2D).global_position
+		for i in lines.size():
+			if i in _fired:
+				continue
+			var d: Dictionary = lines[i]
+			# 트리거 축 · "y" = 상승 맵(그 높이 위로 오르면) / "y_down" = 하강 맵(그 깊이
+			# 아래로 내려가면) / 기본 = 수평(x 통과).
+			if d.has("y"):
+				if ppos.y > float(d.get("y", 0.0)):
+					continue
+			elif d.has("y_down"):
+				if ppos.y < float(d.get("y_down", 0.0)):
+					continue
+			elif ppos.x < float(d.get("x", 0.0)):
+				continue
+			_fired.append(i)
+			# 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체("text"), warm 밴드는 "text_warm"(있을 때만).
+			var txt: String = VeilDialogue.banded(str(d.get("text", "")), str(d.get("text_warm", "")))
+			var dur: float = float(d.get("dur", 3.2))
+			if bool(d.get("glitch", false)):
+				host.call("_run_glitch", 0.4, 0.3)
+			if str(d.get("who", "veil")) == "rival":
+				host.call("_show_rival_subtitle", txt, dur)
+			else:
+				host.call("_show_veil_subtitle", txt, dur)
+
+var _trap_warned: bool = false
+var _avoid_warned: bool = false
+
+# 발사 함정에 처음 가까워지면 VEIL이 "파괴 불가, 회피" 1회 안내(못 잡는 함정 명시).
+func _tick_trap_warning() -> void:
+	if not host.terrain._traps_present or _trap_warned or host.player == null or not is_instance_valid(host.player):
+		return
+	for grp in ["bullet_trap", "laser_tripwire"]:
+		for t in host.get_tree().get_nodes_in_group(grp):
+			if t is Node2D and host.player.global_position.distance_to((t as Node2D).global_position) < 320.0:
+				_trap_warned = true
+				# 시야 붕괴(ACT3) 후엔 마커로 못 짚어주니 "잘 안 보인다"는 톤으로.
+				if GameState.veil_degraded:
+					host.subtitles._show_veil_subtitle("전방에 함정 신호. 확신이 없습니다. 발밑과 천장을 직접 살피십시오.", 3.4)
+				else:
+					# 런당 2회까지만 · 함정 맵마다 같은 멘트가 반복돼 지겹다는 피드백(2026-08-11).
+					# 붕괴 경고는 상황성(그 맵의 시야 상태)이라 제한 없이 유지. 어투 = 전술 보고체.
+					if GameState.trap_warn_count >= 2:
+						return
+					GameState.trap_warn_count += 1
+					host.subtitles._show_veil_subtitle("저 포탑은 파괴할 수 없습니다. 발사 간격을 읽고 통과하십시오.", 3.2)
+				return
+
+# 측면 단독 둥지 저격수(회피 전용)에 처음 가까워지면 VEIL이 1회 안내 · "정면으론 못 잡으니
+# 사선 피하거나 글라이드로 덮쳐라". 못 잡는 적 명시 + 글라이드-저격 상성 학습.
+func _tick_avoid_warning() -> void:
+	if _avoid_warned or host.player == null or not is_instance_valid(host.player):
+		return
+	for e in host.get_tree().get_nodes_in_group("enemy"):
+		if not is_instance_valid(e) or not (e is Node2D):
+			continue
+		var en: Node2D = e as Node2D
+		if not en.has_meta("avoid_only") or bool(en.get("dead")):
+			continue
+		if host.player.global_position.distance_to(en.global_position) < 430.0:
+			_avoid_warned = true
+			if GameState.veil_degraded:
+				host.subtitles._show_veil_subtitle("저 위 저격수, 제 쪽에선 흐릿합니다. 조준선을 피하거나, 글라이드로 위에서 덮치십시오.", 3.6)
+			else:
+				host.subtitles._show_veil_subtitle("저 저격수는 정면으로 안 닿습니다. 조준선을 피해 가거나, 글라이드로 위에서 덮치십시오.", 3.6)
+			return

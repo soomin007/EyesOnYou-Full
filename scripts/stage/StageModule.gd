@@ -1,0 +1,20 @@
+class_name StageModule
+extends Node
+# Stage 의 기능을 나눠 담은 모듈(scripts/stage/Stage*.gd)의 바탕 클래스. host 가 Stage 다.
+#
+# 모듈을 고치거나 새로 만들 때 지킬 것:
+# - 만든 노드는 host.add_child 로 Stage 의 자식에 붙인다. 모듈은 화면에 자리가 없는 Node 라서, 모듈 밑에 붙이면
+#   좌표와 그리는 순서가 끊기고 Stage 의 자식에서 찾는 코드(보스, 하니스)도 못 찾는다.
+# - 여러 모듈이 함께 쓰는 상태(요원, 카메라, 맵 데이터, 골 도달 여부)는 Stage 에 두고 host.player 처럼 쓴다.
+#   다른 모듈의 것은 host.waves._spawn_enemy(...) 처럼 그 모듈을 거친다.
+# - _process 와 _input 을 두지 않는다. 매 프레임 할 일은 Stage._process 가 정해진 순서로 부른다.
+# - 이름 앞의 밑줄은 Stage 한 파일이던 때의 것이다. 검색이 끊기지 않게 그대로 뒀고, 모듈끼리 불러도 된다.
+# - 바깥(보스 디렉터, 적, 하니스)이 Stage 의 이름으로 불러야 하면 Stage.gd 끝의 전달 목록에 한 줄을 더한다.
+# - host 뒤의 이름이 틀려도 컴파일은 통과하고, 그 줄이 실행될 때에야 오류가 난다. 이름을 옮기거나 바꿨으면
+#   docs/design/known_issues.md 의 "큰 파일을 나눌 때"에 적힌 경고 검사로 확인한다.
+
+var host: Stage
+
+func _init(stage: Stage) -> void:
+	host = stage
+	name = (get_script() as Script).get_global_name()

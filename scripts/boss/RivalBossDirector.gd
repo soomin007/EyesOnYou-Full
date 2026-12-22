@@ -1,9 +1,9 @@
 class_name RivalBossDirector
 extends Node
 # 14-1 라이벌 보스전 상태기 · 원래 Stage.gd의 14-1 절(P1·P2 · 가짜 클리어 · P3 · P3 캠핑 방지) · 2026-09-11 분리.
-# rival_boss 맵(route_core_recovery)에서 Stage._build_goal이 생성해 자식으로 붙이고 _init_rival_boss()를 부른다.
+# rival_boss 맵(route_core_recovery)에서 StageClear._build_goal이 생성해 자식으로 붙이고 _init_rival_boss()를 부른다.
 # Stage 멤버(player · goal_reached · _enemies_remaining · 자막·연출·스폰 헬퍼 · add_child)는 host. 경유 ·
-# 물리 콜백 경로(killed → Stage._on_enemy_killed → 페이즈 전환 call_deferred)와 _tick_p3_camp 구동은 Stage에 남아
+# 물리 콜백 경로(killed → StageWaves._on_enemy_killed → 페이즈 전환 call_deferred)와 Stage._process(_tick_p3_camp)가
 # 이 디렉터를 부른다. 내부 클래스 14종은 같은 폴더의 class_name 파일.
 
 var host: Node = null   # Stage

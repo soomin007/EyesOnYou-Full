@@ -223,10 +223,13 @@ EoY/
 │   ├── core_tunnel             최종 막 코어 터널 (유사 1인칭 원근 렌더러)
 │   └── settings                키바인드 + 디버그(연습장·메타 관리) 탭
 ├── scripts/
-│   ├── GameState.gd            AutoLoad · 진행도/점수/스킬/루트/도감 영속 + 막 스냅샷
+│   ├── GameState.gd            AutoLoad, 게임 전체가 함께 쓰는 값(진행도, 점수, 스킬, 루트, 도감)과 규칙
+│   ├── state/                  GameState 의 저장과 측정 도우미 6개: SettingsStore, RivalMemory, RunStore,
+│   │                           PalimpsestStore, StageMetrics, PlaystyleProfile (바깥에서는 GameState 로 부른다)
 │   ├── SceneRouter.gd
 │   ├── RouteData.gd            루트 풀 36종 (id/risk/reward/tags/min~max stage)
-│   ├── MapData.gd              맵 좌표 + 함정/트립와이어 + 보스/웨이브/기믹/이스터에그 메타
+│   ├── MapData.gd              맵 자료를 읽는 창구(get_layout) + 라우트 id 와 자료 함수 연결
+│   ├── maps/Maps*.gd           계열별 맵 배치 자료 10종: 좌표, 함정, 트립와이어, 보스, 웨이브, 기믹, 이스터에그
 │   ├── SkillSystem.gd          레벨업 3중 1 카드 풀 빌더
 │   ├── VeilDialogue.gd         신뢰밴드별 브리핑/사망 풀(*_BY_BAND) + 레벨업 조언
 │   ├── EndingResolver.gd       추천 수용률 × aggression → 결말 결정
@@ -255,8 +258,13 @@ EoY/
 │   ├── PlaygroundOverlay.gd    디버그 연습장 패널 (맵/스킬/시야붕괴 즉시 조정)
 │   ├── LeverInteractable.gd / PressurePlate.gd   레버·발판 상호작용
 │   ├── SfxPlayer.gd / BgmPlayer.gd / Accessibility.gd
-│   ├── PauseHelper.gd / Tutorial.gd / TutorialDummy.gd / Settings.gd / Credits.gd
-│   └── Main.gd / Title.gd / Briefing.gd / RouteMap.gd / Stage.gd / Death.gd / Ending.gd
+│   ├── PauseHelper.gd / Tutorial.gd / TutorialDummy.gd / Credits.gd
+│   ├── Settings.gd             설정 창 껍데기 (탭 전환, 포커스, 닫기)
+│   ├── settings/Settings*Tab.gd   설정 탭별 내용 6개, SettingsWidgets.gd = 줄, 버튼, 토글, 슬라이더 모양
+│   ├── Main.gd / Title.gd / Briefing.gd / RouteMap.gd / Stage.gd / Death.gd / Ending.gd
+│   ├── stage/                  Stage.gd가 조립하는 기능 모듈 (지형, 장치, HUD, 자막, 웨이브, 클리어 등)
+│   │   └── backdrop/           맵 배경. 계열별 파일 9개
+│   └── boss/                   보스전 상태기 2종 + 보스전 전용 장치
 └── session_logs/               일자별 작업 로그
 ```
 

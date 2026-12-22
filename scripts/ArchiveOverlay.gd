@@ -2,7 +2,7 @@ class_name ArchiveOverlay
 extends Node
 
 # ??? 맵 단말기 자막 · 화면 하단 중앙에 발화자 태그 + 텍스트 한 줄씩 타자기 출력.
-# Stage._build_hidden_archive에서 단말기 트리거 시 play() 호출.
+# StageHiddenArchive._build_hidden_archive에서 단말기 트리거 시 play() 호출.
 #
 # lines: Array of {speaker: "VEIL-1"/"VEIL-2"/"VEIL", text: String, delay: float}
 # 다 끝나면 finished 시그널 emit.
