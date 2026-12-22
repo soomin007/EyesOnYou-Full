@@ -57,6 +57,7 @@ var keep_scale: bool = false           # true 면 주인이 정한 크기를 그
 var flash_gain: float = 1.0            # 주인이 1 보다 큰 modulate 를 줄 때 몸이 그 색으로 번쩍이는 세기
 var head_top: float = -56.0            # 머리 꼭대기. 계급장이 여기서 조금 위에 뜬다
 var middle: float = -28.0              # 몸 가운데 높이
+var bounds: Rect2 = Rect2(-90.0, -120.0, 180.0, 180.0)   # 뼈가 움직여 닿을 수 있는 범위. 화면 밖 판정에 쓴다
 var ground_gap: float = 0.0            # 떨어져 누웠을 때 원점이 바닥에서 떠 있는 높이. 원점이 몸 가운데인 기계가 쓴다
 var _key: String = ""
 var _elite: bool = false
@@ -120,7 +121,7 @@ func repaint(key: String) -> void:
 		_paint_aura(p)
 		_paint(p)
 		_paint_mark(p)
-		mesh = p.to_mesh()
+		mesh = p.to_mesh(bounds)
 		_meshes[key] = mesh
 	body.mesh = mesh
 

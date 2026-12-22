@@ -39,6 +39,22 @@ class Puppet extends Node2D:
 	var _feigning: bool = false
 	var skill_only: bool = false
 	var aim_at: Vector2 = Vector2.INF
+	# 보스가 읽는 것
+	var phase: int = 1
+	var intro_hold: bool = false
+	var phase_freeze_t: float = 0.0
+	var stall_t: float = 0.0
+	var missile_telegraph_t: float = 0.0
+	var bomb_telegraph_t: float = 0.0
+	var self_destruct_active: bool = false
+	var self_destruct_t: float = 0.0
+	var heat_cap: int = 10
+	var _heat: int = 0
+	var _purge_t: float = 0.0
+	var _blackout_t: float = 0.0
+	var _reignite_t: float = 0.0
+	var _sweep_state: int = 0
+	var _sweep_dir: int = 1
 
 	signal killed(at_position: Vector2)
 	signal died
@@ -49,12 +65,14 @@ class Puppet extends Node2D:
 const DT: float = 1.0 / 60.0
 
 var zoom: float = 5.0
+var tall: float = 60.0      # 위쪽 줄에서 바닥선 위로 비워 두는 높이(게임 픽셀). 보스는 더 높다
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(0.105, 0.125, 0.155))
 	zoom = float(OS.get_environment("ACTOR_ZOOM")) if OS.get_environment("ACTOR_ZOOM") != "" else 5.0
 	var job: String = OS.get_environment("ACTOR_JOB")
 	var poses: Array = _poses(job)
+	tall = float((poses[0] as Dictionary).get("tall", 60.0))
 	_big_row(poses)
 	_small_rows(poses)
 	for i in 3:
@@ -75,7 +93,7 @@ func _big_row(poses: Array) -> void:
 	for i in poses.size():
 		var pose: Dictionary = poses[i]
 		var hold := Node2D.new()
-		hold.position = Vector2(step * (float(i) + 0.5) + float(pose.get("dx", 0.0)) * zoom, 60.0 * zoom + 16.0)
+		hold.position = Vector2(step * (float(i) + 0.5) + float(pose.get("dx", 0.0)) * zoom, tall * zoom + 16.0)
 		hold.scale = Vector2(zoom, zoom)
 		add_child(hold)
 		var line := ColorRect.new()
@@ -96,7 +114,7 @@ func _big_row(poses: Array) -> void:
 
 func _small_rows(poses: Array) -> void:
 	var shots: PackedStringArray = OS.get_environment("ACTOR_BG").split(",", false)
-	var y0: float = 60.0 * zoom + 40.0
+	var y0: float = tall * zoom + 40.0
 	var h: float = 720.0 - y0
 	if shots.is_empty():
 		return
@@ -117,7 +135,7 @@ func _small_rows(poses: Array) -> void:
 		sp.centered = false
 		sp.position = Vector2(w * float(i), y0)
 		add_child(sp)
-		var n: int = mini(poses.size(), int(w / 58.0))
+		var n: int = mini(poses.size(), int(w / (58.0 if tall <= 60.0 else 190.0)))
 		for k in n:
 			var hold := Node2D.new()
 			hold.position = Vector2(w * float(i) + w * (float(k) + 0.5) / float(n), y0 + h * 0.72)
@@ -181,6 +199,11 @@ func _actor(hold: Node2D, pose: Dictionary, side: int) -> void:
 	if pose.has("tint"):
 		rig.modulate = pose["tint"]
 	rig.set_process(false)
+
+func _with(base: Dictionary, script: Array) -> Dictionary:
+	var out: Dictionary = base.duplicate()
+	out["script"] = script
+	return out
 
 # ── 자세 목록 ─────────────────────────────────────────────
 
@@ -301,6 +324,14 @@ func _poses(job: String) -> Array:
 				{"make": "build_tutorial_dummy", "box": bm, "skill_only": true, "script": [[40, {}]]},
 				{"make": "build_tutorial_dummy", "box": bm, "script": [[40, {}]], "dying": 40},
 			]
+		"sentinel":
+			var q := {"make": "build_sentinel", "type": 0, "box": Vector2(95.0, 68.0), "lift": -84.0, "tall": 172.0}
+			return [_with(q, [[60, {}]]), _with(q, [[60, {"_heat": 9}]]), _with(q, [[60, {"phase": 2, "_sweep_state": 1}]]),
+					_with(q, [[60, {"phase": 3, "_sweep_state": 2, "velocity": Vector2(640, 0)}]])]
+		"sentinel_more":
+			var q := {"make": "build_sentinel", "type": 0, "box": Vector2(95.0, 68.0), "lift": -84.0, "tall": 172.0}
+			return [_with(q, [[60, {"intro_hold": true}]]), _with(q, [[60, {"phase": 2, "stall_t": 2.0}]]), _with(q, [[60, {"phase": 3, "_purge_t": 1.0, "bomb_telegraph_t": 0.4}]]),
+					_with(q, [[60, {"phase": 3, "_blackout_t": 1.0}]])]
 		"patrol_more":
 			var bx2 := Vector2(36.0, 52.0)
 			return [

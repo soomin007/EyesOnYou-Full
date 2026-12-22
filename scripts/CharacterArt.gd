@@ -34,47 +34,7 @@ static func build_drone(parent: Node2D) -> Node2D:
 	return DroneRig.new().mount(parent, "drone")
 
 static func build_sentinel(parent: Node2D) -> Node2D:
-	var root := Node2D.new()
-	root.name = "Visual"
-	parent.add_child(root)
-
-	# Drone은 공중에 떠 있으므로 그림자는 별도 처리(현재 없음).
-	var torso := Node2D.new()
-	torso.name = "Torso"
-	root.add_child(torso)
-
-	_filled(torso, Color(0.30, 0.34, 0.55), PackedVector2Array([
-		Vector2(-12, 0), Vector2(-6, -10), Vector2(6, -10),
-		Vector2(12, 0), Vector2(6, 10), Vector2(-6, 10),
-	]))
-
-	# 카메라 렌즈
-	_filled_circle(torso, Vector2(0, 0), 4.5, Color(0.55, 0.85, 1.0))
-	var pupil := Polygon2D.new()
-	pupil.color = Color(1.0, 1.0, 1.0, 0.95)
-	var ppts: Array = []
-	for i in 12:
-		var ang: float = float(i) * TAU / 12.0
-		ppts.append(Vector2(cos(ang) * 1.8, sin(ang) * 1.8))
-	pupil.polygon = PackedVector2Array(ppts)
-	torso.add_child(pupil)
-
-	# 좌우 로터 · 회전 가능하도록 노드로 분리
-	var rotor_l := Node2D.new()
-	rotor_l.name = "RotorL"
-	rotor_l.position = Vector2(-13, 0)
-	torso.add_child(rotor_l)
-	_filled(rotor_l, Color(0.60, 0.60, 0.70, 0.85), PackedVector2Array([
-		Vector2(-3, -1), Vector2(3, -1), Vector2(3, 1), Vector2(-3, 1),
-	]))
-	var rotor_r := Node2D.new()
-	rotor_r.name = "RotorR"
-	rotor_r.position = Vector2(13, 0)
-	torso.add_child(rotor_r)
-	_filled(rotor_r, Color(0.60, 0.60, 0.70, 0.85), PackedVector2Array([
-		Vector2(-3, -1), Vector2(3, -1), Vector2(3, 1), Vector2(-3, 1),
-	]))
-	return root
+	return SentinelRig.new().mount(parent, "sentinel")
 
 static func build_bomber(parent: Node2D) -> Node2D:
 	return BomberRig.new().mount(parent, "bomber")
