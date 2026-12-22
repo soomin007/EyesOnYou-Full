@@ -110,7 +110,7 @@ func _shot(d: Dictionary) -> void:
 	if bool(d.get("act4", false)):
 		GameState.current_stage = GameState.act_start_stage(3)   # 막4 첫 스테이지 = 잠금 1 활성
 	GameState.current_segment = int(d.get("seg", 0))
-	GameState.seen_enemies = ["patrol", "sniper", "drone", "bomber", "shield", "jammer", "elite", "caller"]
+	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.player_level = 99   # 레벨업 오버레이 pause 차단(하니스 표준 가드)
 	var route: Dictionary = {}
 	for r in RouteData.ALL_ROUTES:
@@ -379,7 +379,7 @@ func _shot_anim(d: Dictionary) -> void:
 	if bool(d.get("act4", false)):
 		GameState.current_stage = GameState.act_start_stage(3)   # 막4 첫 스테이지 = 잠금 1 활성
 	GameState.current_segment = int(d.get("seg", 0))
-	GameState.seen_enemies = ["patrol", "sniper", "drone", "bomber", "shield", "jammer", "elite", "caller"]
+	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.player_level = 99
 	var route: Dictionary = {}
 	for r in RouteData.ALL_ROUTES:

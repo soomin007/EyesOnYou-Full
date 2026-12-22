@@ -9,7 +9,7 @@ extends StageModule
 # - 흔들기, 황금, 엘리트가 전역 난수를 뽑는 순서를 바꾸면 같은 시드의 판이 달라져 봇 궤적 비교(qa.py --trace)가 어긋난다.
 
 # 맵 자료에 적는 이름과 Enemy.EnemyType 번호. 새 종류는 여기 한 줄을 더하면 배치, 위장, 웨이브, 매복이 모두 안다.
-const KIND_IDS: Dictionary = {"patrol": 0, "sniper": 1, "drone": 2, "bomber": 3, "shield": 4, "jammer": 5, "caller": 6}
+const KIND_IDS: Dictionary = {"patrol": 0, "sniper": 1, "drone": 2, "bomber": 3, "shield": 4, "jammer": 5, "caller": 6, "grenadier": 7}
 
 # 라이벌 기억(축 C) · 거짓 렌더 재배열: 완주 홀수 회차엔 대체 슬롯(_alt)을 쓴다.
 # "네가 외운 자리에는 없다." 대체 슬롯이 정의된 맵만 해당(§4.1 공정 배치 근거가 있는 곳만).
@@ -93,7 +93,8 @@ func _spawn_from_enemies_dict(enemies: Dictionary, wave_idx: int) -> void:
 		var kind_int: int = int(KIND_IDS.get(kind_name, 0))
 		# 재머는 특정 지점에 놓인 장치라 불리지 않는다.
 		# 호출병도 같다. 자체가 증원 배수라 개체수 배율까지 겹치면 곱연산이 된다(기준 2 위반).
-		var kind_mult: float = 1.0 if str(kind_name) == "jammer" or str(kind_name) == "caller" else mult
+		# 유탄병도 한 조우에 하나다. 착탄 예고가 둘 겹치면 피할 자리가 없다(docs/design/encounters.md).
+		var kind_mult: float = 1.0 if str(kind_name) in ["jammer", "caller", "grenadier"] else mult
 		var target: int = clampi(int(round(float(entries.size()) * kind_mult)), 0, entries.size() * 2)
 		for i in mini(target, entries.size()):
 			_spawn_enemy(kind_int, MapData.enemy_pos(entries[i]), wave_idx, -1, false, false, MapData.enemy_traits(entries[i]))
@@ -405,7 +406,7 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 		GameState.stage_enemies_spawned += 1
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
-	# kind: 0=patrol, 1=sniper, 2=drone, 3=bomber, 4=shield
+	# kind: 0=patrol, 1=sniper, 2=drone, 3=bomber, 4=shield, 5=jammer, 6=caller, 7=grenadier
 	# 사용자: patrol/shield/drone 크기 키우기 (drone 32×24 → 42×32, 시각 1.3배는 Enemy.gd).
 	if kind == 2:
 		shape.size = Vector2(42.0, 32.0)
@@ -424,6 +425,9 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 		# caller · 등짐 무전기 통신병(휴머노이드). build_caller 시각과 맞춤.
 		shape.size = Vector2(32.0, 48.0)
 		col.position = Vector2(0, -24.0)
+	elif kind == 7:
+		shape.size = Vector2(34.0, 52.0)
+		col.position = Vector2(0, -26.0)
 	else:
 		shape.size = Vector2(28.0, 40.0)
 		col.position = Vector2(0, -20.0)
@@ -439,10 +443,10 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 	e.set("disguise_as", disguise_kind)   # §4 거짓 렌더 · >=0이면 위장 렌더(_ready에서 소비)
 	e.set("feign_ambush", feign)          # §4 시선 거짓 · true면 딴 데 보는 척 기습(patrol, _ready에서 소비)
 	e.set("roused", not _placing and not feign)
-	# 농성(웨이브) 맵 사냥 모드 · waves_hunt 맵의 지상 적(patrol/bomber/shield)은 감지 범위 밖에서도
+	# 농성(웨이브) 맵 사냥 모드 · waves_hunt 맵의 지상 적(patrol/bomber/shield/grenadier)은 감지 범위 밖에서도
 	# 플레이어를 향해 전진하고 엄폐를 타넘는다(저지선: 좌우 스폰이 감지 밖 + 엄폐 솔리드에 막혀
 	# 스폰 지점만 순찰하던 버그, 2026-08-11). 위장/시선 거짓은 "평범해 보여야" 해서 제외.
-	if bool(host._map_data.get("waves_hunt", false)) and kind in [0, 3, 4] \
+	if bool(host._map_data.get("waves_hunt", false)) and kind in [0, 3, 4, 7] \
 			and disguise_kind < 0 and not feign:
 		e.set("hunt", true)
 	# 엘리트 롤 · 제외: 재머(라이벌의 "손"은 별개 문법) · 둥지 저격수(등반 완화 튜닝 역행) ·
@@ -469,7 +473,7 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 	if kind != 5:
 		var esh := GroundShadow.new()
 		esh.target = e
-		esh.base_width = 30.0 if kind in [0, 4] else 24.0
+		esh.base_width = 30.0 if kind in [0, 4, 7] else 24.0
 		host.add_child(esh)
 	_had_enemies = true   # 이스터에그(평화주의) · 적이 있던 맵에서만 인정
 	e.global_position = pos

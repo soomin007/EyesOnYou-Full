@@ -137,7 +137,7 @@ func _tick_roaming(delta: float, p: Node2D) -> void:
 	if foot.tick(delta):
 		return
 	if is_finite(e.shelter_x):
-		_walk_shelter()   # 대피 중엔 새 교전을 안 연다(열차부터) · 이미 걸린 돌진은 위 상태 분기가 이어 간다
+		walk_shelter(_speed() * 1.3)   # 대피 중엔 새 교전을 안 연다(열차부터) · 이미 걸린 돌진은 위 상태 분기가 이어 간다
 	elif not tick_calm(delta, _speed()) and p != null:
 		_tick_manoeuvre(p)
 
@@ -306,17 +306,6 @@ func _walk_escort(p: Node2D) -> void:
 	var behind_x: float = lead_x - (1.0 if p.global_position.x > lead_x else -1.0) * ESCORT_GAP
 	var ddx: float = behind_x - e.global_position.x
 	_fight_walk(0 if absf(ddx) <= 12.0 else (1 if ddx > 0.0 else -1), p)
-
-# 대피 걸음 · 가까운 벽감으로 서둘러 이동, 도착하면 홀드(열차 세이프 밴드 안).
-func _walk_shelter() -> void:
-	var sdx: float = e.shelter_x - e.global_position.x
-	if absf(sdx) > 12.0:
-		e.dir = 1 if sdx > 0.0 else -1
-		e.velocity.x = float(e.dir) * _speed() * 1.3
-		if e.is_on_floor() and not e.has_ground_ahead(e.dir):
-			e.velocity.x = 0.0
-	else:
-		e.velocity.x = 0.0
 
 # ─── 수치와 사격 ───
 

@@ -37,7 +37,7 @@ func _ready() -> void:
 func _run_variant(interval: float, dmg: int, bonus: int, salvo: Array = []) -> float:
 	GameState.start_main_game()
 	GameState.player_level = 99
-	GameState.seen_enemies = ["patrol", "sniper", "drone", "bomber", "shield", "jammer", "elite", "caller"]
+	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.current_stage = 8
 	var route: Dictionary = {}
 	for r in RouteData.ALL_ROUTES:

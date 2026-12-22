@@ -59,7 +59,7 @@ func _stage_index_for(route: Dictionary) -> int:
 
 func _trace(route: Dictionary, rid: String, seg: int) -> void:
 	GameState.start_main_game()
-	GameState.seen_enemies = ["patrol", "sniper", "drone", "bomber", "shield", "jammer", "elite", "caller"]
+	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.current_stage = _stage_index_for(route)
 	GameState.record_route_choice(route, "")
 	GameState.current_segment = seg

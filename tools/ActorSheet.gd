@@ -27,6 +27,8 @@ class Puppet extends Node2D:
 	var shots: int = 0
 	var crouching: bool = false
 	var sprinting: bool = false
+	var crowded: bool = false
+	var gaze: float = 0.0
 	var startled: bool = false
 	var alert: bool = false
 	var elite: bool = false
@@ -355,6 +357,30 @@ func _poses(job: String) -> Array:
 				{"make": "build_caller", "type": 6, "box": bc, "script": [[52, {"velocity": Vector2(-95, 0)}]]},
 				{"make": "build_caller", "type": 6, "box": bc, "script": [[40, {}]], "dying": 14},
 				{"make": "build_caller", "type": 6, "box": bc, "script": [[40, {}]], "dying": 40},
+			]
+		"grenadier":
+			var bg2 := Vector2(34.0, 52.0)
+			return [
+				{"make": "build_grenadier", "type": 7, "box": bg2, "script": [[40, {}]]},
+				{"make": "build_grenadier", "type": 7, "box": bg2, "script": [[118, {}]]},
+				{"make": "build_grenadier", "type": 7, "box": bg2, "script": [[40, {"velocity": Vector2(52, 0)}]]},
+				{"make": "build_grenadier", "type": 7, "box": bg2, "script": [[56, {"velocity": Vector2(52, 0)}]]},
+				{"make": "build_grenadier", "type": 7, "box": bg2, "elite": true, "script": [[40, {"alert": true}]]},
+				{"make": "build_grenadier", "type": 7, "box": bg2, "script": [[40, {}]], "dying": 14},
+				{"make": "build_grenadier", "type": 7, "box": bg2, "script": [[40, {}]], "dying": 40},
+			]
+		"grenadier_fight":
+			var bg3 := Vector2(34.0, 52.0)
+			var ready := [40, {"alert": true}]
+			var wind := [30, {"state": 1}]
+			return [
+				{"make": "build_grenadier", "type": 7, "box": bg3, "script": [[40, {}], [16, {"startled": true}]]},
+				{"make": "build_grenadier", "type": 7, "box": bg3, "script": [ready]},
+				{"make": "build_grenadier", "type": 7, "box": bg3, "script": [ready, wind]},
+				{"make": "build_grenadier", "type": 7, "box": bg3, "script": [ready, wind, [4, {"state": 2, "shots": 1}]]},
+				{"make": "build_grenadier", "type": 7, "box": bg3, "script": [ready, wind, [15, {"state": 2, "shots": 1}]]},
+				{"make": "build_grenadier", "type": 7, "box": bg3, "script": [ready, wind, [30, {"state": 2, "shots": 1}], [36, {"state": 0}]]},
+				{"make": "build_grenadier", "type": 7, "box": bg3, "script": [ready, [50, {"crowded": true, "velocity": Vector2(-112, 0)}]]},
 			]
 		"fixtures":
 			var bj := Vector2(44.0, 44.0)

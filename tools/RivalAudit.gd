@@ -25,7 +25,7 @@ extends Node
 # 헤드리스 함정 대응(known_issues · 덩어리 ①~③ 실측):
 #   · 씬 전환·사망 박자 차단: playground_active + death_transition_enabled=false + _death_beat_active=true
 #     (박자가 Engine.time_scale을 0.05 → 0.001로 내려 create_timer await를 사실상 정지시킨다) +
-#     seen_enemies 8종(도감 카드 pause) + rival_cutscenes_seen_run 3종(컷씬 세계 정지).
+#     seen_enemies 전종(도감 카드 pause) + rival_cutscenes_seen_run 3종(컷씬 세계 정지).
 #   · 시간 대기는 전부 물리 프레임 누적(프레임 수 ≠ 게임 초 · known_issues 985).
 #   · 하니스는 노드를 스폰하지 않는다 · 지표는 보스 코드가 만든 노드를 폴링·구독해서만 센다.
 #   · bool(null) 금지 · get() 결과는 == true 로 비교.
@@ -265,7 +265,7 @@ func _apply_build(b: Dictionary) -> void:
 	GameState.debug_invincible = false
 	GameState.rival_kills = 0           # 좌 안테나가 켜진 기(앵커 좌표의 전제)
 	GameState.rival_boss_first_side = -1
-	GameState.seen_enemies = ["patrol", "sniper", "drone", "bomber", "shield", "jammer", "elite", "caller"]
+	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"]
 
 # 반환 {"stage", "director", "p"} · director == null이면 호출자가 중단(부팅 FAIL은 여기서 찍는다).

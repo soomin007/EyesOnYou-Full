@@ -34,6 +34,7 @@ const CAPTION_MAP: Dictionary = {
 	"enemy_sniper_charge": "저격 조준",
 	"enemy_sniper_fire": "저격 발사",
 	"enemy_drone_drop": "드론 강하",
+	"enemy_grenade_throw": "유탄 투척",
 	"enemy_bomber_beep": "자폭 카운트다운",
 	"enemy_bomber_explode": "자폭 폭발",
 	"enemy_death": "적 처치",

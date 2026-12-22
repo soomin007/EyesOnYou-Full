@@ -127,9 +127,9 @@
 
 베이스라인 스킬 (`STARTING_SKILLS`): `dash`, `double_jump`. 시작부터 보유.
 
-### 적 (아래는 초기 3종의 상세, 현행은 7종 + 엘리트)
+### 적 (아래는 초기 3종의 상세, 현행은 8종과 엘리트)
 
-> 현행 `Enemy.gd`의 `enum EnemyType`은 **PATROL / SNIPER / DRONE / BOMBER / SHIELD / JAMMER / CALLER** 7종이고,
+> 현행 `Enemy.gd`의 `enum EnemyType`은 **PATROL / SNIPER / DRONE / BOMBER / SHIELD / JAMMER / CALLER / GRENADIER** 8종이고,
 > 여기에 막4부터 확률 승격되는 **엘리트**(같은 타입의 강화 개체)가 얹힌다. 자폭병·방패병·교란기·호출병·엘리트의
 > 요약은 [`../README.md`](../README.md) 적 표, 도감 문구는 `scripts/BestiaryData.gd`가 진실.
 > 아래 3종 상세는 초기 사양 그대로 보존한다(수치는 코드가 최종).
@@ -153,10 +153,12 @@
 | `DroneBehavior.gd` | 옆자리 대기와 파고들기, 폭탄 투하, 호버 소리 |
 | `BomberBehavior.gd` | 순찰, 달려들기, 자폭 |
 | `ShieldBehavior.gd` | 정면 맞추기, 사격 막기, 밀치기와 그 뒤의 빈틈, 정면 접촉, 엘리트의 폭발 면역 |
+| `GrenadierBehavior.gd` | 거리 지키며 유탄 던지기, 붙으면 물러나기 |
 | `JammerBehavior.gd` | 재밍 장 설치. 움직이지 않는다 |
 | `CallerBehavior.gd` | 물러나기, 증원 호출 |
 | `JammerField.gd`, `CallerBeacon.gd`, `SniperAimLine.gd`, `SniperRangeRing.gd` | 한 종류에만 쓰는 표시 그림 |
 | `NoticeMark.gd` | 요원을 알아챈 적의 머리 위에 0.35초 뜨는 느낌표 |
+| `EnemyGrenade.gd`, `LandingMark.gd` | 유탄병이 던진 유탄과, 떨어질 자리를 알리는 바닥 표시 |
 | `EnemyEliteCrest.gd`, `EnemyEliteTrim.gd`, `EnemyShinyAura.gd`, `EnemyShinyGlint.gd`, `EnemyGlitchTell.gd` | 어느 종류에나 얹히는 표시 그림 |
 
 > 요원을 알아채는 규칙과 종류별 교전 행동은 2026-12-23에 새로 짰다. 뜻과 숫자는 [`design/fun_pass.md`](design/fun_pass.md) 3절이 맡는다.

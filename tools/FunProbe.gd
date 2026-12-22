@@ -94,7 +94,7 @@ func _stage_index_for(route: Dictionary) -> int:
 
 func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> void:
 	GameState.start_main_game()
-	GameState.seen_enemies = ["patrol", "sniper", "drone", "bomber", "shield", "jammer", "elite", "caller"]
+	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.current_stage = _stage_index_for(route)
 	GameState.record_route_choice(route, "")
 	GameState.current_segment = seg
@@ -176,6 +176,9 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 					danger = true
 		for b in get_tree().get_nodes_in_group("enemy_bullet"):
 			if b is Node2D and ((b as Node2D).global_position - p.global_position).length() < 320.0:
+				danger = true
+		for g in get_tree().get_nodes_in_group("enemy_grenade"):
+			if ((g as EnemyGrenade).to - p.global_position).length() < 160.0:
 				danger = true
 		total = maxi(total, alive + GameState.kills_total - kills0)
 		near += 1 if seen else 0

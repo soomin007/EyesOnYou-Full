@@ -9,7 +9,7 @@ extends CharacterBody2D
 
 signal killed(at_position: Vector2)
 
-enum EnemyType { PATROL, SNIPER, DRONE, BOMBER, SHIELD, JAMMER, CALLER }
+enum EnemyType { PATROL, SNIPER, DRONE, BOMBER, SHIELD, JAMMER, CALLER, GRENADIER }
 
 # ─── 바깥에서 넣는 값 ───────────────────────────────────────
 
@@ -36,7 +36,7 @@ var shiny: bool = false
 # (경보 진압 경비 무보상과 동형 · 2026-08-19 사용자 "열차가 다 치우고 경험치 방울만 남는다").
 var env_killed: bool = false
 
-# 농성(웨이브) 맵 사냥 모드 · Stage가 waves_hunt 맵의 지상 적(patrol/bomber/shield)에 켠다.
+# 농성(웨이브) 맵 사냥 모드 · Stage가 waves_hunt 맵의 지상 적(patrol/bomber/shield/grenadier)에 켠다.
 # 감지 범위 밖에서도 플레이어 쪽으로 전진하고, 진행 방향 벽(부서지는 엄폐 등)은 반전 대신
 # 짧은 도약으로 타넘는다. (저지선: 좌우 스폰 적이 감지 260px 밖 + 엄폐 솔리드에 막혀
 # 스폰 지점만 순찰하던 버그의 해법, 2026-08-11 피드백.)
@@ -166,6 +166,7 @@ func _make_behavior(kind: int) -> EnemyBehavior:
 		EnemyType.SHIELD: b = ShieldBehavior.new()
 		EnemyType.JAMMER: b = JammerBehavior.new()
 		EnemyType.CALLER: b = CallerBehavior.new()
+		EnemyType.GRENADIER: b = GrenadierBehavior.new()
 		_: b = EnemyBehavior.new()
 	b.e = self
 	return b

@@ -105,6 +105,15 @@ ElevenLabs는 음악 용어를 그대로 해석한다 · **모호한 단어는 �
 
 ## 3. Enemy
 
+### `enemy_notice` ✅ P0 (0.26s, 직접 만든 wav, 2026-12-23)
+- **트리거**: `enemy/EnemySenses.gd::notice` (적이 요원을 알아챈 순간, 느낌표와 함께)
+- **소리**: 짧게 올라가는 두 음. 여럿이 한꺼번에 알아채도 거슬리지 않게 작고 둥글게 만들었다.
+
+### `enemy_grenade_throw` ✅ P0 (0.34s, 직접 만든 wav, 2026-12-23)
+- **트리거**: `enemy/GrenadierBehavior.gd::_throw` (유탄이 손을 떠나고 바닥에 표시가 뜨는 순간)
+- **현재 보정**: `-3dB`
+- **소리**: 안전 고리가 튕기는 쇳소리에 팔을 휘두르는 바람 소리를 겹쳤다. 터지는 소리는 `bomb_explode` 를 함께 쓴다.
+
 ### `enemy_patrol_fire` ✅ P0 (0.18s)
 - **트리거**: `enemy/PatrolBehavior.gd::_fire` (Patrol FIRING 상태에서 `EnemyBullet` 발사 시)
 - **prompt**: Mid-range military pistol shot, slightly muffled and heavier than player_fire, single dry crack with very small low-end punch, no high sparkle.
