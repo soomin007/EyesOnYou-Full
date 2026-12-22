@@ -23,7 +23,7 @@ extends Node
 #   AUDIT_P3_NEAR=1(3장 근접 전략 · 기본은 파문 반경 밖 유지) ·
 #   AUDIT_LOG_FILE=<path>(godot --log-file 로 남긴 로그 · deferred_spawn 불변식이 이걸 읽는다).
 #   회피 봇은 출발을 달리한 여덟 판을 모아 판정한다. 판의 수와 나눠 돌리는 법(AUDIT_STARTS, AUDIT_RUNS, AUDIT_START, AUDIT_SEED)은
-#   tools/AuditRuns.gd 머리말에 있다. `python tools/qa.py --only bosses` 가 판들을 동시에 돌려 1분 남짓에 끝낸다.
+#   tools/AuditRuns.gd 머리말에 있다. `python tools/qa.py --only bosses` 가 판들을 동시에 돌려 1분 반쯤에 끝낸다.
 # 헤드리스 함정 대응(known_issues · 덩어리 ①~③ 실측):
 #   · 씬 전환·사망 박자 차단: playground_active + death_transition_enabled=false + _death_beat_active=true
 #     (박자가 Engine.time_scale을 0.05 → 0.001로 내려 create_timer await를 사실상 정지시킨다) +

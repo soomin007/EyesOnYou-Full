@@ -22,7 +22,7 @@ extends Node
 #   · AUDIT_VERBOSE=1(프레임 로그) · AUDIT_TIME_SCALE=1.0(Engine.time_scale · 개발 루프 단축용 · 결과 해석 시 주의)
 #   · AUDIT_TIME_CAP=120(봇 런 1회 상한 초 · base 변형은 ×1.5 = 180 · weak를 더하면 봇 런 2개가 늘어 벽시계도 그만큼 는다)
 #   · 회피 봇은 출발을 달리한 여덟 판을 모아 판정한다. 판의 수와 나눠 돌리는 법(AUDIT_STARTS, AUDIT_RUNS, AUDIT_START, AUDIT_SEED)은
-#   tools/AuditRuns.gd 머리말에 있다. `python tools/qa.py --only bosses` 가 판들을 동시에 돌려 1분 남짓에 끝낸다.
+#   tools/AuditRuns.gd 머리말에 있다. `python tools/qa.py --only bosses` 가 판들을 동시에 돌려 1분 반쯤에 끝낸다.
 # 2회차 소견 반영(09-11 · base 회피 봇 16 FAIL 단일 근원 = 봇 내비): 회피 봇은 이동·점프·회피 중에도 기하가 닿으면 쏜다
 #   (가동률 = 기하 ∧ 방아쇠) · 부채꼴 반각은 multishot 티어(0/10°/20°) · 사격 자리는 발판 단위 + 히스테리시스 · 발판 경로는
 #   그래프 최단 경로 + 가장자리 점프 · 불 이탈 목표는 발판 안 클램프 · base 격파 실패 시 미도달 페이즈 항목은 SKIP.
