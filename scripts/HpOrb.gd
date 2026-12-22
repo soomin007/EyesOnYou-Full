@@ -14,13 +14,27 @@ const HEAL_AMOUNT: int = 1
 
 var collected: bool = false
 var _attract_v: float = 0.0
+var _shine: float = 0.0
+const TINT: Color = Color(1.0, 0.33, 0.33)
 
 func _ready() -> void:
 	add_to_group("hp_orb")
+	# 만드는 쪽이 넣어 준 색칠 사각형(십자 둘과 후광)은 숨기고 십자 한 장으로 그린다.
+	for c in get_children():
+		if c is ColorRect:
+			(c as ColorRect).visible = false
+	material = Fx.material()
+
+func _draw() -> void:
+	var beat: float = 0.5 + 0.5 * sin(_shine * 2.6)      # 느린 숨쉬기(초당 0.4회)
+	Fx.shape(self, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(30.0, 30.0), Color(TINT.r, TINT.g, TINT.b, 0.26 + 0.16 * beat))
+	Fx.shape(self, FxRecipes.K_CROSS, Vector2.ZERO, Vector2(16.0, 16.0) * (1.0 + 0.05 * beat), TINT, clampf(fposmod(_shine, 2.4) / 0.5, 0.0, 1.0))
 
 func _process(delta: float) -> void:
 	if collected:
 		return
+	_shine += delta
+	queue_redraw()
 	var player := _find_player()
 	if player == null:
 		return
@@ -44,5 +58,6 @@ func _find_player() -> Node2D:
 func _collect() -> void:
 	collected = true
 	SfxPlayer.play("hp_collect")
+	Fx.pickup(get_parent(), global_position, TINT, 1.35)
 	GameState.heal_player(HEAL_AMOUNT)
 	queue_free()

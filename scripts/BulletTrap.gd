@@ -41,6 +41,7 @@ func setup(dir: Vector2, intv: float, phase: float, tel: float = 0.5, p_mode: St
 func _ready() -> void:
 	add_to_group("bullet_trap")
 	z_index = 2
+	_light = Fx.canvas(self, _draw_light)
 
 func _process(delta: float) -> void:
 	if mode == "periodic":
@@ -50,7 +51,7 @@ func _process(delta: float) -> void:
 			_fire_one()
 	else:
 		_advance_burst(delta)
-	queue_redraw()
+	_light.queue_redraw()
 
 # LaserTripwire가 호출 · 대기 중인 triggered 포탑을 발사시킴.
 func trigger_fire() -> void:
@@ -85,6 +86,7 @@ func _fire_one() -> void:
 	host.add_child(b)
 	b.global_position = global_position + direction * 14.0
 	b.reset_physics_interpolation()
+	Fx.muzzle(host, b.global_position, direction, Fx.ENEMY_FLASH, 1.0)
 	SfxPlayer.play_at("enemy_patrol_fire", global_position)
 
 # 충전/경고 강도 0~1.
@@ -98,35 +100,55 @@ func _glow() -> float:
 		return 0.0
 	return clampf(1.0 - remaining / telegraph, 0.0, 1.0)
 
+var _light: Node2D = null
+
+# 몸체는 바뀌지 않으므로 처음 한 번만 그린다. 조준선과 구경의 불빛은 _draw_light가 그린다.
 func _draw() -> void:
-	var g: float = _glow()
 	var perp := Vector2(-direction.y, direction.x)
-	# 조준 라인 · periodic은 점선(텔레그래프 시 밝아짐), triggered는 평소 흐릿하게 발사 방향만 암시.
-	var base_a: float = 0.08 if mode == "triggered" else 0.10
-	var line_col: Color = COL_HOT * Color(1, 1, 1, base_a + 0.55 * g)
-	var seg: float = 16.0
-	var n: int = int(LINE_LEN / seg)
-	for i in range(0, n, 2):
-		draw_line(direction * (float(i) * seg + 18.0), direction * (float(i + 1) * seg + 18.0), line_col, 2.0, true)
-	# 장착 베이스(브래킷) · -direction 쪽 표면에 붙음.
-	var bracket := PackedVector2Array([
-		perp * 15.0 - direction * 16.0, -perp * 15.0 - direction * 16.0,
-		-perp * 13.0 - direction * 9.0, perp * 13.0 - direction * 9.0])
-	draw_colored_polygon(bracket, COL_PORT.darkened(0.2))
-	# 포탑 하우징.
+	var up: float = 1.0 if perp.y < 0.0 or (perp.y == 0.0 and perp.x < 0.0) else -1.0   # 위(또는 왼쪽)를 보는 쪽이 빛을 받는다
+	# 장착 베이스(브래킷)는 -direction 쪽 표면에 붙는다.
+	draw_colored_polygon(PackedVector2Array([
+		perp * 16.0 - direction * 16.0, -perp * 16.0 - direction * 16.0,
+		-perp * 14.0 - direction * 9.0, perp * 14.0 - direction * 9.0]), COL_PORT.darkened(0.25))
+	draw_line(perp * 16.0 * up - direction * 16.0, perp * 14.0 * up - direction * 9.0, COL_EDGE.darkened(0.15), 1.5, true)
+	for s in [-1.0, 1.0]:
+		draw_circle(perp * 10.5 * float(s) - direction * 12.5, 1.6, COL_EDGE.darkened(0.35))
+	# 포탑 하우징: 밝은 면과 어두운 면으로 나눈 깎인 통.
 	var housing := PackedVector2Array([
 		perp * 12.0 - direction * 9.0, -perp * 12.0 - direction * 9.0,
 		-perp * 9.0 + direction * 6.0, perp * 9.0 + direction * 6.0])
 	draw_colored_polygon(housing, COL_PORT)
+	draw_colored_polygon(PackedVector2Array([
+		perp * 12.0 * up - direction * 9.0, perp * 3.0 * up - direction * 9.0,
+		perp * 2.0 * up + direction * 6.0, perp * 9.0 * up + direction * 6.0]), COL_PORT.lightened(0.16))
 	draw_polyline(_closed(housing), COL_EDGE, 1.5, true)
-	# 구경 · 충전 글로우.
-	draw_line(perp * 7.0 + direction * 4.0, -perp * 7.0 + direction * 4.0,
-		COL_HOT * Color(1, 1, 1, 0.45 + 0.55 * g), 3.0, true)
-	# ⚠ 경고 · 하우징 뒤(장착면).
+	draw_line(perp * 11.0 - direction * 4.0, -perp * 11.0 - direction * 4.0, COL_PORT.darkened(0.5), 1.5, true)
+	# 앞으로 나온 짧은 총열과 검은 구경
+	draw_line(direction * 6.0, direction * 13.0, COL_PORT.lightened(0.10), 11.0)
+	draw_line(direction * 11.5, direction * 13.5, COL_EDGE, 13.0)
+	draw_line(direction * 12.0, direction * 14.0, Color(0.03, 0.025, 0.022), 7.0)
+
+func _draw_light(ci: Node2D) -> void:
+	var g: float = _glow()
+	# 조준선: 1px 점선. 길이가 곧 실제 사거리다. 평소에는 흐리다가 쏘기 직전에 또렷해진다.
+	var a: float = (0.14 if mode == "triggered" else 0.20) + 0.55 * g
+	var dash := PackedVector2Array()
+	var s: float = 20.0
+	while s < LINE_LEN:
+		dash.append(direction * s)
+		dash.append(direction * minf(s + 7.0, LINE_LEN))
+		s += 15.0
+	ci.draw_multiline(dash, Color(COL_HOT.r, COL_HOT.g, COL_HOT.b, a), 1.0)
+	var perp := Vector2(-direction.y, direction.x)
+	ci.draw_line(direction * LINE_LEN - perp * 5.0, direction * LINE_LEN + perp * 5.0, Color(COL_HOT.r, COL_HOT.g, COL_HOT.b, a), 1.5, true)
+	# 구경에 차오르는 불빛
+	Fx.shape(ci, FxRecipes.K_GLOW, direction * 14.0, Vector2.ONE * (13.0 + 19.0 * g), Color(COL_HOT.r, COL_HOT.g, COL_HOT.b, 0.45 + 0.55 * g))
+	Fx.shape(ci, FxRecipes.K_CORE, direction * 14.0, Vector2.ONE * (2.2 + 3.0 * g), Color(COL_HOT.r, COL_HOT.g, COL_HOT.b, 0.50 + 0.50 * g))
+	# 경고 삼각형은 하우징 뒤(장착면)에 붙는다.
 	var wc: Vector2 = -direction * 22.0
-	draw_polyline(_closed(PackedVector2Array([wc + Vector2(0, -5), wc + Vector2(-5, 4), wc + Vector2(5, 4)])),
-		Color(1.0, 0.78, 0.2, 0.9), 1.5, true)
-	draw_line(wc + Vector2(0, -2), wc + Vector2(0, 1.5), Color(1.0, 0.78, 0.2, 0.9), 1.5, true)
+	var warn := Color(1.0, 0.78, 0.2, 0.9)
+	ci.draw_polyline(_closed(PackedVector2Array([wc + Vector2(0, -5), wc + Vector2(-5, 4), wc + Vector2(5, 4)])), warn, 1.5, true)
+	ci.draw_line(wc + Vector2(0, -2), wc + Vector2(0, 1.5), warn, 1.5, true)
 
 func _closed(pts: PackedVector2Array) -> PackedVector2Array:
 	var out := PackedVector2Array(pts)

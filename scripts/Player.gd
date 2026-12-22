@@ -119,6 +119,7 @@ var visual: Node2D
 var torso: Node2D = null      # 몸 메시. 스킬을 얻은 순간의 섬광에 쓴다
 var gliding: bool = false     # 활강 중(점프를 누른 채 천천히 떨어지는 중). 겉모습이 날개를 편다
 var _flash_k: float = 0.0     # 방어막과 부활의 흰 섬광. 1 에서 0 으로 옅어진다
+var _glide_wisp_t: float = 0.0
 
 # explosive T3 · 2회 충전. 사용 시 charges -1, cd 끝나면 +1 누적.
 var skill_charges: int = 1
@@ -166,33 +167,24 @@ func _ready() -> void:
 	CharacterArt.attach_player_skill_parts(torso, GameState.skills)
 	if not GameState.skills_changed.is_connected(_on_skills_changed):
 		GameState.skills_changed.connect(_on_skills_changed)
-	# barrier indicator · 머리 위 점, 충전 완료 시 푸른빛 펄스. 사용자
-	# 사용자: 동심원이 허벅지에 작게 그려짐 → 캐릭터 전체(28x56)를 감싸는
-	# 세로 긴 타원으로. 본체 가운데 y=-28 부근 + 상하 반경 32, 좌우 반경 22.
-	barrier_indicator = Node2D.new()
+	# barrier 표시: 충전이 끝나면 몸 전체(28x56)를 감싸는 얇은 막이 숨쉬듯 뛴다.
+	# 가장자리만 빛나고 안은 비어 있어 몸을 가리지 않는다. 세기와 크기는 _tick_barrier가 정한다.
+	barrier_indicator = _BarrierAura.new()
 	barrier_indicator.name = "BarrierAura"
 	barrier_indicator.position = Vector2(0.0, -28.0)
 	barrier_indicator.modulate.a = 0.0
 	add_child(barrier_indicator)
-	var aura_outer := Polygon2D.new()
-	aura_outer.color = Color(0.55, 0.85, 1.0, 0.16)
-	aura_outer.polygon = _make_ellipse_polygon(28.0, 38.0)
-	barrier_indicator.add_child(aura_outer)
-	var aura_mid := Polygon2D.new()
-	aura_mid.color = Color(0.65, 0.92, 1.0, 0.24)
-	aura_mid.polygon = _make_ellipse_polygon(22.0, 32.0)
-	barrier_indicator.add_child(aura_mid)
-	var aura_inner := Polygon2D.new()
-	aura_inner.color = Color(0.85, 0.97, 1.0, 0.34)
-	aura_inner.polygon = _make_ellipse_polygon(16.0, 26.0)
-	barrier_indicator.add_child(aura_inner)
+	Fx.warm.call_deferred(get_parent())
 
-func _make_ellipse_polygon(rx: float, ry: float, n: int = 36) -> PackedVector2Array:
-	var pts: PackedVector2Array = []
-	for i in n + 1:
-		var a: float = float(i) * TAU / float(n)
-		pts.append(Vector2(cos(a) * rx, sin(a) * ry))
-	return pts
+class _BarrierAura extends Node2D:
+	func _ready() -> void:
+		material = Fx.material()
+	func _process(_delta: float) -> void:
+		if modulate.a > 0.01 and is_visible_in_tree():
+			queue_redraw()
+	func _draw() -> void:
+		var flow: float = fposmod(Time.get_ticks_msec() * 0.00032, 1.0)
+		Fx.shape(self, FxRecipes.K_BUBBLE, Vector2(0.0, -1.0), Vector2(25.0, 34.0), Color(0.62, 0.90, 1.0, 1.5), flow, 5)
 
 var _was_on_floor: bool = true
 const _STEP_INTERVAL: float = 0.32
@@ -264,24 +256,21 @@ func _physics_process(delta: float) -> void:
 		_step_t = _STEP_INTERVAL  # 다시 걷기 시작하면 즉시 첫 step 트리거되도록.
 	_update_visual()
 
-# 대시 잔상(2026-08-23). dash_boost 를 가진 대시 동안 0.045초마다 몸 실루엣이 하늘색으로 남았다 흩어진다.
+# 대시가 남기는 것(2026-08-23). 모든 대시는 몸 높이에 맞춘 하늘색 바람 줄기를 뒤로 흘리고,
+# dash_boost 를 가진 대시는 몸 실루엣도 하늘색으로 남긴다. 발목 분사구의 불빛은 AgentRig 가 속도를 읽어 스스로 켠다.
 func _update_dash_visuals(delta: float) -> void:
 	# 대시 끝자락(잔여 0.05s 미만)엔 안 남긴다 · 대시 직후 낙하하면 마지막 잔상이 허공에
 	# 걸려 "캐릭터 위에 남는 버그"로 읽혔다(연습장 실플레이 2026-08-23). 페이드도 짧게.
-	if dash_timer > 0.05 and GameState.get_skill_tier("dash_boost") >= 1:
+	if dash_timer > 0.05:
 		_ghost_cd -= delta
 		if _ghost_cd <= 0.0:
 			_ghost_cd = 0.045
-			_spawn_dash_ghost()
+			Fx.dash_trail(get_parent(), global_position, facing)
+			var rig := visual as AgentRig
+			if rig != null and GameState.get_skill_tier("dash_boost") >= 1:
+				rig.leave_ghost(get_parent(), Color(Fx.DASH_SKY.r, Fx.DASH_SKY.g, Fx.DASH_SKY.b, 0.42), 0.15)
 	else:
 		_ghost_cd = 0.0
-
-func _spawn_dash_ghost() -> void:
-	if visual == null or not is_instance_valid(visual) or not is_inside_tree():
-		return
-	var rig := visual as AgentRig
-	if rig != null:
-		rig.leave_ghost(get_parent(), Color(0.55, 0.90, 1.0, 0.42), 0.13)
 
 func _tick_timers(delta: float) -> void:
 	if attack_cd > 0.0:
@@ -459,6 +448,7 @@ func _try_jump() -> bool:
 		jumps_used += 1
 		# 사용자: 더블점프 전용 사운드는 어색해서 일반 점프 사운드 재사용.
 		SfxPlayer.play("player_jump")
+		Fx.air_jump(get_parent(), global_position)
 		GameState.profile_note_jump()
 		return true
 	return false
@@ -687,33 +677,11 @@ func _on_skills_changed() -> void:
 		CharacterArt.attach_player_skill_parts(torso, GameState.skills)
 		_play_skill_acquire_flash()
 
-# 스킬 획득/티어업 순간을 눈에 띄게 · 캐릭터에 밝은 확산 링 + 본체 섬광.
-# 레벨업은 일시정지 중 skills_changed가 오므로, 일반(pausable) tween이면 오버레이가
-# 닫히고 게임이 재개되는 순간 자연히 재생된다(부착물 변화에 시선을 끈다).
+# 스킬 획득과 티어업 순간을 눈에 띄게 한다. 발밑에서 번져 몸을 감싸고 오르는 빛 + 본체 섬광.
+# 레벨업은 일시정지 중 skills_changed가 오는데, 이펙트 층도 함께 멈춰 있다가 오버레이가
+# 닫히고 게임이 재개되는 순간 재생된다(부착물 변화에 시선을 끈다).
 func _play_skill_acquire_flash() -> void:
-	var ring := Node2D.new()
-	ring.name = "SkillAcquireFlash"
-	ring.position = Vector2(0, -28)
-	ring.z_index = 6
-	add_child(ring)
-	var line := Line2D.new()
-	var pts: PackedVector2Array = []
-	for i in 20:
-		var ang: float = float(i) * TAU / 20.0
-		pts.append(Vector2(cos(ang) * 22.0, sin(ang) * 30.0))
-	line.points = pts
-	line.closed = true
-	line.width = 3.0
-	line.default_color = Color(0.75, 0.95, 1.0, 0.95)
-	line.antialiased = true
-	ring.add_child(line)
-	ring.scale = Vector2(0.45, 0.45)
-	var tw := ring.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(ring, "scale", Vector2(1.7, 1.7), 0.45).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-	tw.tween_property(line, "default_color:a", 0.0, 0.45)
-	tw.set_parallel(false)
-	tw.tween_callback(ring.queue_free)
+	Fx.level_up(get_parent(), self)
 	# 본체 섬광 · torso.modulate는 다른 곳에서 안 건드려 충돌 없음(피격은 visual.modulate).
 	if torso != null:
 		var ft := torso.create_tween()
@@ -736,6 +704,11 @@ func _apply_gravity(delta: float) -> void:
 			fall_speed = GLIDE_FALL_SPEED * 1.6
 		velocity.y = min(velocity.y, fall_speed)
 		gliding = true
+		# 활강 결. 몸 양옆으로 바람 줄기가 위로 스친다.
+		_glide_wisp_t -= delta
+		if _glide_wisp_t <= 0.0:
+			_glide_wisp_t = 0.09
+			Fx.glide_wisp(get_parent(), global_position + Vector2(velocity.x * 0.04, -26.0))
 
 func take_hit(amount: int) -> void:
 	# 0뎀 타격은 피격이 아니다 · 보스 자폭 반경(700px) 밖처럼 거리 감쇠로 0뎀이 된 경우,
@@ -829,34 +802,19 @@ func _exit_tree() -> void:
 func _show_shield_flash() -> void:
 	# 방어막 발동 · 강한 흰 플래시 + 확장하는 후광 (한 번에 인지되도록 강화).
 	_flash_k = 1.0
-	var halo := Polygon2D.new()
-	halo.color = Color(1.0, 1.0, 1.2, 0.85)
-	var pts: Array = []
-	for i in 28:
-		var a: float = float(i) * TAU / 28.0
-		pts.append(Vector2(cos(a) * 28.0, sin(a) * 28.0))
-	halo.polygon = PackedVector2Array(pts)
-	halo.position = Vector2(0, -28)
-	halo.z_index = 5
-	add_child(halo)
-	var tw := halo.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(halo, "scale", Vector2(3.4, 3.4), 0.55)
-	tw.tween_property(halo, "modulate:a", 0.0, 0.55)
-	tw.chain().tween_callback(halo.queue_free)
-	# 두 번째 후광 (살짝 늦게 따라옴 · 섬광 느낌)
-	var halo2 := Polygon2D.new()
-	halo2.color = Color(0.85, 0.95, 1.0, 0.5)
-	halo2.polygon = PackedVector2Array(pts)
-	halo2.position = Vector2(0, -28)
-	halo2.z_index = 4
-	add_child(halo2)
-	var tw2 := halo2.create_tween()
-	tw2.tween_interval(0.12)
-	tw2.set_parallel(true)
-	tw2.tween_property(halo2, "scale", Vector2(4.5, 4.5), 0.5)
-	tw2.tween_property(halo2, "modulate:a", 0.0, 0.5)
-	tw2.chain().tween_callback(halo2.queue_free)
+	# 몸을 감싼 막이 부풀어 터지고, 뒤이어 고리가 한 겹 더 번진다.
+	var pop := FxSprite.new()
+	pop.kind = FxRecipes.K_BUBBLE
+	pop.half = Vector2(27.0, 36.0)
+	pop.grow = 2.2
+	pop.life = 0.26
+	pop.fade = true
+	pop.tint = Color(0.74, 0.92, 1.0, 1.8)
+	pop.position = Vector2(0, -28)
+	pop.z_index = 5
+	add_child(pop)
+	pop.play_once()
+	Fx.shockwave(get_parent(), global_position + Vector2(0.0, -28.0), 96.0, Color(0.72, 0.92, 1.0))
 
 # 겉모습에 넘기는 값. 자세는 AgentRig 가 스스로 잡는다.
 func _update_visual() -> void:
@@ -868,6 +826,6 @@ func _update_visual() -> void:
 	var hide_dark: float = 1.0 - 0.38 * _hide_k
 	var tone := Color(_skin_tint.r * hide_dark, _skin_tint.g * hide_dark, _skin_tint.b * hide_dark)
 	# 1 을 넘는 값은 셰이더가 흰 섬광으로 바꿔 그린다.
-	tone = tone.lerp(Color(1.9, 1.9, 2.0), _flash_k)
+	tone = tone.lerp(Color(1.9, 1.9, 2.0), _flash_k * _flash_k)
 	tone.a = 0.4 if invuln > 0.0 and int(invuln * 20.0) % 2 == 0 else 1.0
 	visual.modulate = tone

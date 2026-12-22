@@ -54,7 +54,11 @@ func _build_art() -> void:
 func _paint() -> void:
 	for c in _art.get_children():
 		c.queue_free()
-	DeviceArt.cover(_art, _w, _h, _style, _max_hp - _hp, _max_hp, absi(int(position.x / 10.0)))
+	DeviceArt.cover(_art, _w, _h, _style, _max_hp - _hp, _max_hp, _key())
+
+# 자리로 정하는 번호. 같은 자리의 엄폐물은 늘 같은 색과 방향이다.
+func _key() -> int:
+	return absi(int(position.x / 10.0))
 
 # EnemyBullet이 StaticBody 충돌 시 호출 · 데미지 1 + 균열/흔들림, 0에서 파괴.
 func hit_by_bullet() -> void:
@@ -80,11 +84,15 @@ func _break() -> void:
 	if _col != null:
 		_col.set_deferred("disabled", true)
 	SfxPlayer.play_at("enemy_death", global_position)  # 붕괴음(기존 sfx 재사용)
-	# 잔해 낙하 페이드 후 제거.
+	# 강판과 앰버 띠가 조각나 흩어지고 먼지가 깔린다. 남은 몸체는 그 뒤에서 짧게 주저앉는다.
+	var body: Color = DeviceArt.cover_paint(_style, _key())
+	Fx.rubble(get_parent(), global_position, 1.25, body.lightened(0.16))
+	Fx.shards(get_parent(), global_position + Vector2(0.0, -_h * 0.62), body.lightened(0.10), 1.35, _h * 0.62)
+	Fx.shards(get_parent(), global_position + Vector2(0.0, -_h * 0.85), DeviceArt.AMBER, 1.0, _h * 0.85)
 	var tw := create_tween()
 	if _art != null:
-		tw.tween_property(_art, "modulate", DeviceArt.fade(0.0), 0.35)
-		tw.parallel().tween_property(_art, "position:y", 12.0, 0.35)
+		tw.tween_property(_art, "modulate", DeviceArt.fade(0.0), 0.16)
+		tw.parallel().tween_property(_art, "position:y", 14.0, 0.16)
 	else:
-		tw.tween_interval(0.35)
+		tw.tween_interval(0.16)
 	tw.tween_callback(queue_free)

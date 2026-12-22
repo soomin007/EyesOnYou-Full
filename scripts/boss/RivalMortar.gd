@@ -59,6 +59,7 @@ func setup(dir: Vector2, x0: float, x1: float, surf_y: float, phase: float = 0.0
 func _ready() -> void:
 	add_to_group("rival_mortar")
 	z_index = 2
+	_light = Fx.canvas(self, _draw_light)      # 표시와 불빛은 더하기 재질의 자식이, 몸체는 이 노드가 그린다
 
 # 같은 쪽 제어 코어가 무너지면 디렉터가 부른다(RivalDeckDischarge.stop()과 같은 꼴).
 # 진행 중이던 착탄 마크를 먼저 지운다: set_process(false)만 걸면 _tele_t가 0.7~0.0 사이 값으로
@@ -77,6 +78,8 @@ func aim_clamp_range() -> Vector2:
 	var hi: float = plat_x1 - MORTAR_CLAMP_IN
 	return Vector2(minf(lo, hi), maxf(lo, hi))
 
+var _light: Node2D = null
+
 func _process(delta: float) -> void:
 	if _tele_t >= 0.0:
 		_tele_t -= delta
@@ -88,6 +91,7 @@ func _process(delta: float) -> void:
 		_t -= MORTAR_PERIOD
 		_begin_mark()
 	queue_redraw()
+	_light.queue_redraw()
 
 func _begin_mark() -> void:
 	_mark_x = _aim_x()
@@ -133,6 +137,8 @@ func _fire_shell() -> void:
 	b.global_position = from
 	b.velocity = _shell_velocity(from, _mark_x)
 	b.reset_physics_interpolation()
+	Fx.muzzle(parent, from, b.velocity.normalized(), COL_HOT, 1.6)
+	Fx.smoke_pop(parent, from, 0.45, Color(0.30, 0.27, 0.34))
 	emit_signal("shell_fired")
 	SfxPlayer.play_at("bomb_throw", global_position, -2.0)
 
@@ -157,33 +163,35 @@ func _draw() -> void:
 	var muz: Vector2 = Vector2(direction.x, -1.0).normalized() * 26.0
 	draw_line(Vector2.ZERO, muz, COL_BODY.lightened(0.12), 9.0, true)
 	draw_line(Vector2.ZERO, muz, COL_EDGE, 2.0, true)
-	draw_circle(muz, 4.5, COL_HOT * Color(1.0, 1.0, 1.0, 0.30 + 0.60 * g))
+
+# 빛으로 그리는 몫: 포구의 달아오름, 비행 호, 착탄 표시.
+func _draw_light(ci: Node2D) -> void:
+	var g: float = 0.0
+	if _tele_t >= 0.0:
+		g = clampf(1.0 - _tele_t / MORTAR_TELE, 0.0, 1.0)
+	var muz: Vector2 = Vector2(direction.x, -1.0).normalized() * 26.0
+	Fx.shape(ci, FxRecipes.K_GLOW, muz, Vector2.ONE * (11.0 + 16.0 * g), Color(COL_HOT.r, COL_HOT.g, COL_HOT.b, 0.35 + 0.60 * g))
+	Fx.shape(ci, FxRecipes.K_CORE, muz, Vector2.ONE * (3.0 + 2.5 * g), Color(COL_HOT.r, COL_HOT.g, COL_HOT.b, 0.45 + 0.55 * g))
 	if _tele_t < 0.0:
 		return
-	# 비행 호 · 포구에서 마크까지 점선. 어디서 어디로 가는지 먼저 보이게 한다.
+	# 비행 호: 포구에서 표시까지 이어지는 1.5px 점선. 어디서 어디로 가는지 먼저 보이게 한다.
 	var from_g: Vector2 = _muzzle()
 	var vel: Vector2 = _shell_velocity(from_g, _mark_x)
-	var prev: Vector2 = to_local(from_g)
-	for i in range(1, 13):
-		var s: float = MORTAR_FLIGHT * float(i) / 12.0
-		var pt: Vector2 = to_local(from_g + vel * s + Vector2(0.0, 0.5 * Bomb.GRAVITY * s * s))
-		if i % 2 == 1:
-			draw_line(prev, pt, Color(0.82, 0.55, 1.0, 0.10 + 0.18 * g), 2.0, true)
-		prev = pt
-	# 착탄 마크 · 발판 윗면의 타원 + 반원 링(점점 진해진다).
-	var m: Vector2 = to_local(Vector2(_mark_x, surface_y))
-	draw_set_transform(m + Vector2(0.0, -3.0), 0.0, Vector2(1.0, 0.30))
-	draw_circle(Vector2.ZERO, MARK_R, Color(0.55, 0.30, 0.80, 0.18 + 0.34 * g))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	draw_arc(m + Vector2(0.0, -4.0), MARK_R - 2.0, PI, TAU, 18,
-		Color(0.82, 0.55, 1.0, 0.30 + 0.55 * g), 2.0, true)
-	# 불이 덮을 폭(150) · 양 끝 눈금으로 "여기까지만 탄다 · 나머지는 설 자리"를 읽히게.
+	var dash := PackedVector2Array()
+	for i in 25:
+		var s: float = MORTAR_FLIGHT * float(i) / 24.0
+		dash.append(ci.to_local(from_g + vel * s + Vector2(0.0, 0.5 * Bomb.GRAVITY * s * s)))
+	dash.resize(24)
+	ci.draw_multiline(dash, Color(0.86, 0.62, 1.0, 0.25 + 0.35 * g), 1.5)
+	# 착탄 표시: 발판 윗면의 빛 번짐과 반원 고리. 바깥 고리가 남은 시간만큼 좁혀 든다.
+	var m: Vector2 = ci.to_local(Vector2(_mark_x, surface_y))
+	Fx.shape(ci, FxRecipes.K_GLOW, m + Vector2(0.0, -5.0), Vector2(MARK_R * 1.9, 24.0), Color(0.66, 0.36, 1.0, 0.35 + 0.50 * g))
+	ci.draw_arc(m + Vector2(0.0, -4.0), MARK_R - 2.0, PI, TAU, 24, Color(0.86, 0.62, 1.0, 0.40 + 0.60 * g), 2.0, true)
+	ci.draw_arc(m + Vector2(0.0, -4.0), lerpf(MARK_R * 2.6, MARK_R, g), PI, TAU, 28, Color(0.86, 0.62, 1.0, 0.10 + 0.40 * g), 1.0, true)
+	# 불이 덮을 폭(150): 양 끝 눈금으로 "여기까지만 탄다, 나머지는 설 자리"를 읽히게 한다.
 	var hw: float = FirePatch.W * 0.5
-	var tick_col := Color(0.82, 0.55, 1.0, 0.22 + 0.38 * g)
-	draw_line(m + Vector2(-hw, -11.0), m + Vector2(-hw, -1.0), tick_col, 2.0, true)
-	draw_line(m + Vector2(hw, -11.0), m + Vector2(hw, -1.0), tick_col, 2.0, true)
-	draw_line(m + Vector2(-hw, -1.0), m + Vector2(hw, -1.0),
-		Color(0.82, 0.55, 1.0, 0.12 + 0.26 * g), 2.0, true)
+	ci.draw_multiline(PackedVector2Array([m + Vector2(-hw, -13.0), m + Vector2(-hw, -1.0), m + Vector2(hw, -13.0), m + Vector2(hw, -1.0),
+		m + Vector2(-hw, -1.5), m + Vector2(hw, -1.5)]), Color(0.86, 0.62, 1.0, 0.30 + 0.50 * g), 2.0)
 
 func _closed(pts: PackedVector2Array) -> PackedVector2Array:
 	var out := PackedVector2Array(pts)

@@ -35,17 +35,14 @@ func _build_locked_door() -> void:
 	arcturus_lock_pulse.set_loops()
 	arcturus_lock_pulse.tween_property(arcturus_lock_led, "modulate", DeviceArt.lit(DeviceArt.DANGER, 0.35), 0.9)
 	arcturus_lock_pulse.tween_property(arcturus_lock_led, "modulate", DeviceArt.DANGER, 0.9)
-	arcturus_door_label = Label.new()
-	arcturus_door_label.text = "ACCESS DENIED"
-	arcturus_door_label.add_theme_font_size_override("font_size", 11)
-	arcturus_door_label.add_theme_color_override("font_color", Color(1.0, 0.52, 0.46))
+	arcturus_door_label = UiKit.label("ACCESS DENIED", UiKit.NOTE, Color(1.0, 0.60, 0.56))
 	arcturus_door_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	arcturus_door_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	arcturus_door_label.z_index = 3
 	host.add_child(arcturus_door_label)
 	# 크기는 트리에 붙인 뒤에 정한다. 붙기 전에는 기본 글자 크기로 폭을 재서 칸보다 넓어지고 글이 밀린다.
-	arcturus_door_label.position = foot + Vector2(-46.0, -165.0)
-	arcturus_door_label.size = Vector2(92.0, 16.0)
+	arcturus_door_label.position = foot + Vector2(-68.0, -166.0)
+	arcturus_door_label.size = Vector2(136.0, 18.0)
 
 	# 첫 접근 VEIL 라인 트리거 영역 · 문 앞에 한 번 다가가면 한 줄 발화.
 	var approach := Area2D.new()

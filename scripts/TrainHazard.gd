@@ -67,24 +67,38 @@ func setup(cfg: Dictionary, g_y: float, stage_len: float, niche_xs: Array, n_hal
 
 # 선로 신호등 · 평시 녹색, 텔레그래프/통과 중 적색(점멸 없이 전환 유지).
 func _spawn_light(lx: float) -> void:
-	var pole := ColorRect.new()
-	pole.color = Color(0.16, 0.17, 0.20)
-	pole.position = Vector2(lx - 3.0, ground_y - 250.0)
-	pole.size = Vector2(6.0, 84.0)
-	pole.z_index = -3
-	add_child(pole)
+	var p := MeshPainter.new()
+	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_METAL, 0.6)
+	p.rect_h(lx - 3.0, ground_y - 250.0, 6.0, 84.0, Color(0.25, 0.27, 0.31), Color(0.10, 0.11, 0.13))
+	p.rect_v(lx - 13.0, ground_y - 273.0, 26.0, 30.0, Color(0.15, 0.16, 0.19), Color(0.08, 0.085, 0.10))
+	p.rect(lx - 13.0, ground_y - 273.0, 26.0, 2.0, Color(0.36, 0.39, 0.45))
+	p.rect(lx - 16.0, ground_y - 277.0, 32.0, 4.0, Color(0.20, 0.22, 0.26))
+	p.rect_v(lx - 8.0, ground_y - 172.0, 16.0, 6.0, Color(0.22, 0.24, 0.28), Color(0.11, 0.12, 0.14))
+	p.commit(self, -3, "SignalPost")
 	var lamp := ColorRect.new()
 	lamp.color = Color(0.25, 0.85, 0.45, 0.9)
 	lamp.position = Vector2(lx - 8.0, ground_y - 266.0)
 	lamp.size = Vector2(16.0, 16.0)
 	lamp.z_index = -3
+	lamp.visible = false          # 색만 들고 있다. 렌즈와 번짐은 아래 자식이 그린다
 	add_child(lamp)
 	_lights.append(lamp)
+	Fx.canvas(self, _draw_lamp.bind(lamp), -3).name = "SignalLight%d" % _lights.size()
+
+func _draw_lamp(ci: Node2D, lamp: ColorRect) -> void:
+	var c: Color = lamp.color
+	var at: Vector2 = lamp.position + lamp.size * 0.5
+	Fx.shape(ci, FxRecipes.K_GLOW, at, Vector2(58.0, 58.0), Color(c.r, c.g, c.b, 0.55))
+	Fx.shape(ci, FxRecipes.K_DISC, at, Vector2(7.5, 7.5), Color(c.r, c.g, c.b, 1.0))
+	Fx.shape(ci, FxRecipes.K_CORE, at + Vector2(-1.5, -1.5), Vector2(4.5, 4.5), Color(c.r, c.g, c.b, 0.8))
 
 func _set_lights_red(red: bool) -> void:
 	for l in _lights:
 		if is_instance_valid(l):
 			(l as ColorRect).color = Color(0.95, 0.25, 0.2, 1.0) if red else Color(0.25, 0.85, 0.45, 0.9)
+	for c in get_children():
+		if str(c.name).begins_with("SignalLight"):
+			(c as CanvasItem).queue_redraw()
 
 func _physics_process(delta: float) -> void:
 	if not is_inside_tree():
@@ -112,13 +126,14 @@ func _physics_process(delta: float) -> void:
 				_hit_done = false
 				_hit_enemies.clear()
 				_train_x = x_min if _dir > 0 else x_max
+				_show_car()
 				SfxPlayer.play("boss_missile_launch")
 				_assign_shelters()
 		S.PASS:
 			_train_x += speed * float(_dir) * delta
 			_check_player_hit()
 			_check_enemy_hits()
-			queue_redraw()
+			_move_car(delta)
 			if (_dir > 0 and _train_x > x_max) or (_dir < 0 and _train_x < x_min):
 				_state = S.IDLE
 				_t = interval
@@ -126,7 +141,7 @@ func _physics_process(delta: float) -> void:
 				_dir = -_dir
 				_set_lights_red(false)
 				_clear_shelters()
-				queue_redraw()
+				_car.visible = false
 
 func _check_player_hit() -> void:
 	if _hit_done:
@@ -219,29 +234,118 @@ func _check_enemy_hits() -> void:
 			if is_instance_valid(en) and not en.get("dead"):
 				en.set("env_killed", false)
 
-func _draw() -> void:
-	if _state != S.PASS:
+# ─── 그림 ──────────────────────────────────────────────────
+# 차체는 메시 한 장, 불빛과 흐르는 줄기와 바퀴 먼지는 이펙트 재질의 자식이 그린다. 판정 상자는 TRAIN_W x TRAIN_H 그대로다.
+const LAMP_WARM: Color = Color(1.0, 0.92, 0.70)
+const RAIL_DUST: Color = Color(0.40, 0.40, 0.43)
+var _car: Node2D = null
+var _car_light: Node2D = null
+var _dust_left: float = 0.0
+
+func _show_car() -> void:
+	if _car == null:
+		_car = Node2D.new()
+		_car.name = "Car"
+		add_child(_car)
+		_build_car()
+		_car_light = Fx.canvas(_car, _draw_car_light)
+	_car.position = Vector2(_train_x, ground_y)
+	_car.scale = Vector2(float(_dir), 1.0)
+	_car.visible = true
+	_car.reset_physics_interpolation()
+
+func _move_car(delta: float) -> void:
+	_car.position.x = _train_x
+	_car_light.queue_redraw()
+	# 지나간 자리에 남는 먼지와 바퀴 불티. 요원 둘레에서만 피운다.
+	_dust_left -= speed * delta
+	if _dust_left > 0.0:
 		return
-	var top: float = ground_y - TRAIN_H
+	_dust_left = 190.0
+	var tail: float = _train_x - float(_dir) * TRAIN_W * 0.42
+	var p: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+	if p != null and absf(p.global_position.x - tail) < 900.0:
+		Fx.smoke_pop(get_parent(), Vector2(tail, ground_y - 14.0), 0.9, RAIL_DUST, ground_y)
+		Fx.spark_shower(get_parent(), Vector2(tail, ground_y - 5.0), 0.7)
+
+# 무인 저상 화물 열차. 원점은 바닥 한가운데이고 오른쪽이 앞이다(왼쪽으로 갈 때는 노드를 뒤집는다).
+func _build_car() -> void:
+	var p := MeshPainter.new()
+	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_METAL, 0.28)
 	var half: float = TRAIN_W * 0.5
-	# 속도 잔상 · 차체 뒤로 페이드되는 밴드(진행 반대쪽).
-	for i in 3:
-		var trail_x: float = _train_x - half * float(_dir) - float(_dir) * (half * 2.0) * (0.35 + 0.35 * float(i))
-		var trail_w: float = half * 0.7
-		var tx0: float = minf(trail_x, trail_x - float(_dir) * trail_w)
-		draw_rect(Rect2(Vector2(tx0, top + 10.0), Vector2(trail_w, TRAIN_H - 22.0)), Color(0.06, 0.065, 0.085, 0.22 - 0.06 * float(i)))
-	# 차체 · 거의 검정 저상 화물차 + 밝은 외곽선(어두운 터널 배경과 분리).
-	draw_rect(Rect2(Vector2(_train_x - half, top), Vector2(TRAIN_W, TRAIN_H - 6.0)), Color(0.055, 0.06, 0.08, 1.0))
-	draw_rect(Rect2(Vector2(_train_x - half, top), Vector2(TRAIN_W, TRAIN_H - 6.0)), Color(0.50, 0.53, 0.62, 0.8), false, 2.0)
-	draw_rect(Rect2(Vector2(_train_x - half, top), Vector2(TRAIN_W, 8.0)), Color(0.32, 0.34, 0.40))
-	# 창/해치 열 · 따뜻한 불빛 4개.
-	for i in 4:
-		var wx: float = _train_x - half + 60.0 + float(i) * 120.0
-		draw_rect(Rect2(Vector2(wx, top + 34.0), Vector2(42.0, 26.0)), Color(0.95, 0.82, 0.45, 0.85))
-	# 헤드라이트 · 진행 방향 앞쪽 원뿔 글로우.
-	var nose: float = _train_x + half * float(_dir)
-	for i in 3:
-		var r: float = 26.0 + 20.0 * float(i)
-		draw_circle(Vector2(nose + float(_dir) * 10.0, top + TRAIN_H * 0.45), r, Color(1.0, 0.95, 0.7, 0.10))
-	# 하부 대차 그림자.
-	draw_rect(Rect2(Vector2(_train_x - half, ground_y - 8.0), Vector2(TRAIN_W, 8.0)), Color(0.05, 0.05, 0.06))
+	var iron := Color(0.075, 0.080, 0.098)
+	var edge := Color(0.46, 0.50, 0.58)
+	# 대차와 바퀴
+	p.rect_v(-half + 6.0, -30.0, TRAIN_W - 22.0, 24.0, Color(0.050, 0.052, 0.062), Color(0.026, 0.027, 0.032))
+	for bx in [-206.0, -76.0, 34.0, 190.0]:
+		p.rect_v(float(bx) - 38.0, -28.0, 76.0, 14.0, Color(0.13, 0.14, 0.165), iron)
+		for s in [-21.0, 21.0]:
+			var w := Vector2(float(bx) + float(s), -11.0)
+			p.disc(w, 11.0, Color(0.045, 0.047, 0.056))
+			p.ring(w, 8.0, 10.6, Color(0.27, 0.29, 0.335))
+			p.disc(w, 3.4, Color(0.22, 0.24, 0.28))
+	# 짐칸 둘. 골이 진 화물 상자라 세로 골의 밝기가 번갈아 바뀐다.
+	_crate(p, -half + 2.0, 160.0, Color(0.150, 0.185, 0.225))
+	_crate(p, -half + 174.0, 156.0, Color(0.235, 0.160, 0.125))
+	p.rect(-half + 162.0, -44.0, 12.0, 12.0, iron)
+	p.rect(-half + 330.0, -44.0, 12.0, 12.0, iron)
+	# 앞머리(기관부). 앞이 비스듬히 깎였다.
+	var x0: float = -half + 342.0
+	var hull := PackedVector2Array([Vector2(x0, -122.0), Vector2(x0 + 8.0, -128.0), Vector2(192.0, -128.0), Vector2(232.0, -112.0), Vector2(half, -56.0), Vector2(half, -26.0), Vector2(x0, -26.0)])
+	p.poly_v(hull, -128.0, Color(0.235, 0.260, 0.310), -26.0, Color(0.085, 0.093, 0.115), 1.0)
+	p.poly_v(PackedVector2Array([Vector2(192.0, -128.0), Vector2(232.0, -112.0), Vector2(half, -56.0), Vector2(half, -26.0), Vector2(238.0, -26.0), Vector2(206.0, -106.0)]), -128.0, Color(0.33, 0.36, 0.42), -26.0, Color(0.115, 0.125, 0.15), 1.0)
+	p.path(PackedVector2Array([Vector2(x0 + 8.0, -127.0), Vector2(192.0, -127.0), Vector2(232.0, -111.0), Vector2(half - 1.0, -56.0)]), 2.4, edge)
+	# 앞 유리 자리의 검은 감지 창
+	p.poly(PackedVector2Array([Vector2(214.0, -103.0), Vector2(229.0, -99.0), Vector2(249.0, -64.0), Vector2(236.0, -64.0)]), Color(0.020, 0.022, 0.028), 1.0)
+	# 옆면 판 이음과 환기창
+	for vx in [x0 + 26.0, x0 + 74.0, x0 + 118.0]:
+		p.rect(float(vx), -120.0, 1.6, 90.0, Color(0.055, 0.060, 0.075))
+		p.rect(float(vx) + 1.6, -120.0, 1.0, 90.0, Color(0.27, 0.30, 0.35))
+	for i in 5:
+		p.rect(x0 + 34.0, -74.0 + 7.0 * float(i), 32.0, 3.6, Color(0.045, 0.049, 0.060))
+		p.rect(x0 + 34.0, -70.4 + 7.0 * float(i), 32.0, 1.0, Color(0.25, 0.27, 0.32))
+	# 아래 받침의 주의 줄무늬
+	p.rect(x0, -40.0, half - x0, 14.0, Color(0.055, 0.058, 0.070))
+	var sx: float = x0 + 6.0
+	while sx < half - 12.0:
+		p.poly(PackedVector2Array([Vector2(sx, -27.0), Vector2(sx + 9.0, -39.0), Vector2(sx + 17.0, -39.0), Vector2(sx + 8.0, -27.0)]), Color(0.62, 0.45, 0.15), 0.8)
+		sx += 20.0
+	# 배장기: 바닥에 닿을 듯한 앞 삽
+	p.poly_v(PackedVector2Array([Vector2(204.0, -26.0), Vector2(half, -26.0), Vector2(half, -14.0), Vector2(248.0, -3.0), Vector2(204.0, -3.0)]), -26.0, Color(0.24, 0.26, 0.30), -3.0, Color(0.07, 0.075, 0.09), 1.0)
+	# 지붕의 낮은 상자
+	p.rect_v(x0 + 30.0, -130.0, 60.0, 3.5, Color(0.30, 0.33, 0.38), Color(0.18, 0.20, 0.23))
+	p.commit(_car, 0, "Hull")
+
+func _crate(p: MeshPainter, x: float, w: float, col: Color) -> void:
+	p.rect_v(x, -124.0, w, 86.0, col.lightened(0.10), col.darkened(0.42))
+	var n: int = int(w / 13.0)
+	for i in n:
+		var gx: float = x + 7.0 + float(i) * ((w - 14.0) / float(n))
+		p.rect_v(gx, -117.0, 4.6, 72.0, col.darkened(0.42), col.darkened(0.62))
+		p.rect_v(gx + 4.6, -117.0, 1.6, 72.0, col.lightened(0.24), col.darkened(0.10))
+	for cx in [x, x + w - 6.0]:
+		p.rect_v(float(cx), -124.0, 6.0, 86.0, col.lightened(0.05), col.darkened(0.5))
+	p.rect(x, -124.0, w, 2.4, Color(0.44, 0.48, 0.55))
+	p.rect_v(x, -45.0, w, 7.0, col.darkened(0.30), col.darkened(0.60))
+	p.rect_v(x - 2.0, -38.0, w + 4.0, 12.0, Color(0.15, 0.16, 0.19), Color(0.07, 0.075, 0.09))
+
+func _draw_car_light(ci: Node2D) -> void:
+	var half: float = TRAIN_W * 0.5
+	# 뒤로 흐르는 줄기. 빠르기를 말해 준다.
+	for i in 7:
+		var y: float = -118.0 + 16.0 * float(i)
+		var long: float = 190.0 + 60.0 * float((i * 5) % 4)
+		var warm: bool = i == 2 or i == 5
+		var c: Color = Color(1.0, 0.80, 0.44, 0.40) if warm else Color(0.52, 0.60, 0.74, 0.26)
+		Fx.shape(ci, FxRecipes.K_STREAK, Vector2(-half - long + 40.0, y), Vector2(long, 2.6 if warm else 5.0), c)
+	# 옆 표시등
+	for wx in [-half + 82.0, -half + 252.0, -half + 440.0]:
+		Fx.shape(ci, FxRecipes.K_GLOW, Vector2(float(wx), -52.0), Vector2(40.0, 24.0), Color(1.0, 0.72, 0.34, 0.60))
+		ci.draw_line(Vector2(float(wx) - 9.0, -52.0), Vector2(float(wx) + 9.0, -52.0), Color(1.0, 0.86, 0.56, 0.95), 4.0)
+	# 전조등: 두 알과 앞을 비추는 번짐, 바닥에 깔린 빛.
+	Fx.shape(ci, FxRecipes.K_GLOW, Vector2(half + 150.0, -52.0), Vector2(270.0, 74.0), Color(LAMP_WARM.r, LAMP_WARM.g, LAMP_WARM.b, 0.42))
+	Fx.shape(ci, FxRecipes.K_GLOW, Vector2(half + 170.0, -3.0), Vector2(290.0, 20.0), Color(LAMP_WARM.r, LAMP_WARM.g, LAMP_WARM.b, 0.60))
+	for at in [Vector2(half - 6.0, -47.0), Vector2(half - 28.0, -88.0)]:
+		var lamp: Vector2 = at
+		Fx.shape(ci, FxRecipes.K_GLOW, lamp, Vector2(44.0, 44.0), Color(LAMP_WARM.r, LAMP_WARM.g, LAMP_WARM.b, 0.55))
+		Fx.shape(ci, FxRecipes.K_CORE, lamp, Vector2(6.0, 6.0), Color(LAMP_WARM.r, LAMP_WARM.g, LAMP_WARM.b, 1.0))

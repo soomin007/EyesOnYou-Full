@@ -47,19 +47,15 @@ func setup(hp: float, radius: float, interval: float) -> void:
 	_hp = max_hp
 	breach_radius = maxf(radius, 80.0)
 	hit_interval = maxf(interval, 0.5)
+	_build_art()
 	z_index = -1   # 배우(플레이어/적, z=0) 뒤 · 적이 코어 앞에 겹쳐 보이게. 배경(-12..-20)보다는 앞.
 	_build_tag()
 
 func _build_tag() -> void:
 	# 코어 상단 라벨 · 프로젝트 기본 테마 폰트(한글 지원) 상속.
-	_tag = Label.new()
-	_tag.text = "코어"
-	_tag.add_theme_font_size_override("font_size", 18)
-	_tag.add_theme_color_override("font_color", COL_SAFE)
-	_tag.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	_tag.add_theme_constant_override("outline_size", 4)
-	_tag.position = Vector2(-24.0, -178.0)
+	_tag = UiKit.ground(UiKit.label("코어", UiKit.BODY, COL_SAFE, 1), 6, 0.86)
 	add_child(_tag)
+	_tag.position = Vector2(-_tag.get_combined_minimum_size().x * 0.5, -180.0)
 
 func _hp_ratio() -> float:
 	return clampf(_hp / max_hp, 0.0, 1.0)
@@ -111,7 +107,7 @@ func _physics_process(delta: float) -> void:
 		i -= 1
 	_pulse_t += delta
 	_update_tag_color()
-	queue_redraw()
+	_refresh()
 
 # 한 대 · 인과가 보이는 이산 피해(스파크 + 타격음 + 흔들림). breach는 여기서만 발생.
 func _strike(attacker_pos: Vector2) -> void:
@@ -119,7 +115,9 @@ func _strike(attacker_pos: Vector2) -> void:
 		return
 	_hp -= 1.0
 	_shake_t = 0.22
-	_hits.append({"side": signf(attacker_pos.x - global_position.x), "t": 0.0})
+	var side: float = 1.0 if attacker_pos.x >= global_position.x else -1.0
+	_hits.append({"side": side, "t": 0.0})
+	Fx.impact(get_parent(), global_position + Vector2(34.0 * side, -62.0), Vector2(side, -0.35).normalized(), Fx.Mat.METAL, Color(1.0, 0.72, 0.35), 1.5)
 	SfxPlayer.play_at("bullet_impact_wall", global_position, 3.0)
 	if _hp <= 0.0:
 		_hp = 0.0
@@ -137,19 +135,85 @@ func set_secured() -> void:
 	_engaged = false
 	if _tag != null:
 		_tag.add_theme_color_override("font_color", COL_SAFE)
-	queue_redraw()
+	_refresh()
 
 # ─── 렌더 ──────────────────────────────────────────────────────
+# 받침과 기둥은 메시 한 장, 돔과 핵의 빛은 이펙트 재질의 자식 둘(뒤와 앞), 남은 체력 막대는 이 노드가 그린다.
+var _body: Node2D = null
+var _dome: Node2D = null
+var _light: Node2D = null
+
+func _refresh() -> void:
+	queue_redraw()
+	if _light == null:
+		return
+	_dome.queue_redraw()
+	_light.queue_redraw()
+	# 맞을 때는 밝기를 깜빡이지 않고 몸이 옆으로 떤다(광과민 기준).
+	var off: float = sin(_pulse_t * 70.0) * 4.0 * (_shake_t / 0.22)
+	_body.position.x = off
+	_light.position.x = off
+
 func _draw() -> void:
-	var col: Color = COL_ALERT if _engaged else COL_SAFE
-	_draw_dome(col)
-	_draw_core_body(col)
 	_draw_hp_bar()
-	_draw_windups()
-	_draw_hit_sparks()
+
+func _tint() -> Color:
+	return COL_ALERT if _engaged else COL_SAFE
+
+func _build_art() -> void:
+	_dome = Fx.canvas(self, _draw_dome)
+	_dome.show_behind_parent = true
+	var p := MeshPainter.new()
+	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_METAL, 0.28)
+	var steel := Color(0.165, 0.185, 0.225)
+	var dark := Color(0.055, 0.060, 0.075)
+	var edge := Color(0.42, 0.47, 0.55)
+	# 바닥판과 계단진 받침
+	p.rect_v(-62.0, -8.0, 124.0, 8.0, steel.lightened(0.06), dark)
+	p.rect(-62.0, -8.0, 124.0, 1.6, edge)
+	p.poly_v(PackedVector2Array([Vector2(-52.0, -8.0), Vector2(-44.0, -34.0), Vector2(44.0, -34.0), Vector2(52.0, -8.0)]), -34.0, steel.lightened(0.05), -8.0, steel.darkened(0.52), 1.0)
+	p.rect(-44.0, -34.0, 88.0, 2.0, edge)
+	for bx in [-36.0, -12.0, 12.0, 36.0]:
+		p.disc(Vector2(float(bx), -15.0), 2.4, Color(0.30, 0.33, 0.39))
+		p.disc(Vector2(float(bx), -14.4), 1.5, dark)
+	for i in 3:
+		p.rect(-20.0, -29.0 + 4.6 * float(i), 40.0, 2.2, dark)
+	# 뒤 기둥과 옆 팔. 가운데가 비어 핵이 들어앉는다.
+	p.rect_h(-14.0, -128.0, 28.0, 94.0, Color(0.075, 0.083, 0.102), Color(0.040, 0.044, 0.055))
+	for side in [-1.0, 1.0]:
+		var s: float = side
+		p.poly_v(PackedVector2Array([Vector2(18.0 * s, -34.0), Vector2(40.0 * s, -34.0), Vector2(44.0 * s, -88.0), Vector2(34.0 * s, -124.0), Vector2(22.0 * s, -124.0), Vector2(31.0 * s, -88.0)]),
+			-124.0, steel.lightened(0.16 if s < 0.0 else 0.04), -34.0, steel.darkened(0.45), 1.0)
+		p.path(PackedVector2Array([Vector2(40.0 * s, -34.0), Vector2(44.0 * s, -88.0), Vector2(34.0 * s, -124.0)]), 1.6, edge if s < 0.0 else edge.darkened(0.45))
+		p.rect(30.0 * s - (0.0 if s > 0.0 else 14.0), -92.0, 14.0, 8.0, Color(0.26, 0.29, 0.34))
+	# 윗덮개
+	p.poly_v(PackedVector2Array([Vector2(-38.0, -122.0), Vector2(-30.0, -136.0), Vector2(30.0, -136.0), Vector2(38.0, -122.0)]), -136.0, steel.lightened(0.18), -122.0, steel.darkened(0.30), 1.0)
+	p.rect(-30.0, -136.0, 60.0, 2.0, edge)
+	# 핵을 무는 고리
+	p.ring(Vector2(0.0, -88.0), 24.0, 29.0, Color(0.20, 0.225, 0.27), 36)
+	p.ring(Vector2(0.0, -88.0), 28.0, 29.6, Color(0.40, 0.45, 0.53), 36)
+	p.disc(Vector2(0.0, -88.0), 24.0, Color(0.018, 0.022, 0.030))
+	_body = p.commit(self, 0, "Body")
+	_light = Fx.canvas(self, _draw_light)
+
+func _draw_light(ci: Node2D) -> void:
+	var col: Color = _tint()
+	var glow: float = 0.5 + 0.5 * sin(_pulse_t * 4.0)
+	var life: float = lerpf(0.35, 1.0, _hp_ratio())
+	var at := Vector2(0.0, -88.0)
+	# 핵: 유리알 속에서 도는 빛과 둘레의 번짐. 체력이 줄수록 어두워진다.
+	Fx.shape(ci, FxRecipes.K_GLOW, at, Vector2(92.0, 92.0), Color(col.r, col.g, col.b, 0.62 * life))
+	Fx.shape(ci, FxRecipes.K_CORE, at, Vector2.ONE * lerpf(14.0, 17.0, glow), Color(col.r, col.g, col.b, life))
+	Fx.shape(ci, FxRecipes.K_BUBBLE, at, Vector2(24.0, 24.0), Color(col.r, col.g, col.b, 0.9 * life), fposmod(_pulse_t * 0.18, 1.0))
+	for i in 2:
+		ci.draw_arc(at, 20.0, _pulse_t * 0.9 + PI * float(i), _pulse_t * 0.9 + PI * float(i) + 1.1, 12, Color(col.r, col.g, col.b, 0.75 * life), 2.0, true)
+	# 받침의 표시 줄과 바닥에 번진 빛
+	ci.draw_line(Vector2(-30.0, -38.0), Vector2(30.0, -38.0), Color(col.r, col.g, col.b, 0.80 * life), 2.0)
+	Fx.shape(ci, FxRecipes.K_GLOW, Vector2(0.0, -4.0), Vector2(120.0, 20.0), Color(col.r, col.g, col.b, 0.55 * life))
+	_draw_windups(ci)
 
 # 와인드업 예고 · 밴드 안 적 머리 위에 차오르는 게이지 아크(가득 = 타격). 요격 우선순위가 보인다.
-func _draw_windups() -> void:
+func _draw_windups(ci: Node2D) -> void:
 	for a_raw in _attackers:
 		var a: Dictionary = a_raw
 		var rel: Vector2 = a.get("rel", Vector2.ZERO)
@@ -157,87 +221,46 @@ func _draw_windups() -> void:
 		if prog <= 0.02:
 			continue
 		var p: Vector2 = rel + Vector2(0.0, -74.0)
-		var warn := Color(0.98, 0.45, 0.28, 0.5 + 0.4 * prog)
-		draw_arc(p, 11.0, -PI * 0.5, -PI * 0.5 + TAU * prog, 20, warn, 3.0, true)
+		var warn := Color(1.0, 0.46, 0.26, 0.60 + 0.40 * prog)
+		ci.draw_arc(p, 11.0, 0.0, TAU, 24, Color(1.0, 0.46, 0.26, 0.22), 3.0, true)
+		ci.draw_arc(p, 11.0, -PI * 0.5, -PI * 0.5 + TAU * prog, 24, warn, 3.0, true)
+		Fx.shape(ci, FxRecipes.K_GLOW, p, Vector2.ONE * (18.0 + 10.0 * prog), Color(1.0, 0.40, 0.20, 0.45 * prog))
 		if prog > 0.8:
-			draw_circle(p, 3.5, warn)
+			Fx.shape(ci, FxRecipes.K_CORE, p, Vector2(5.0, 5.0), warn)
 
-# 타격 스파크 · 코어 기둥의 맞은 면에서 튀는 파편 선(0.35s 페이드). 광과민성 기준 준수(점멸 아님).
-func _draw_hit_sparks() -> void:
-	for h_raw in _hits:
-		var h: Dictionary = h_raw
-		var t: float = float(h.get("t", 0.0))
-		var k: float = clampf(t / 0.35, 0.0, 1.0)
-		var side: float = float(h.get("side", 1.0))
-		if side == 0.0:
-			side = 1.0
-		var origin := Vector2(34.0 * side, -62.0)
-		var a: float = (1.0 - k) * 0.9
-		var col := Color(1.0, 0.72, 0.35, a)
-		for j in 4:
-			var ang: float = -PI * 0.5 + (float(j) - 1.5) * 0.5 + side * 0.4
-			var dir := Vector2(cos(ang), sin(ang))
-			var r0: float = 6.0 + 20.0 * k
-			draw_line(origin + dir * r0, origin + dir * (r0 + 9.0), col, 2.0)
-		draw_circle(origin, 5.0 * (1.0 - k) + 1.0, Color(1.0, 0.85, 0.55, a))
-
-func _draw_dome(col: Color) -> void:
-	# 침입 구역 · 지면에 얹힌 반원형(반타원) 반투명 필드 + 경계 아크. 침입 중엔 붉게 빠르게 맥동.
+# 침입 구역: 지면에 얹힌 반타원. 테두리 안쪽으로 옅어지는 빛이라 요원과 적을 가리지 않는다. 침입 중에는 붉어진다.
+func _draw_dome(ci: Node2D) -> void:
+	var col: Color = _tint()
 	var rx: float = breach_radius
 	var ry: float = breach_radius * 0.52
-	var speed: float = 6.0 if _engaged else 2.2
-	var pulse: float = 0.5 + 0.5 * sin(_pulse_t * speed)
-	var fill_a: float = (lerp(0.07, 0.17, pulse)) if _engaged else (lerp(0.045, 0.085, pulse))
-	var seg: int = 26
-	var fill := PackedVector2Array()
-	for i in seg + 1:
-		var a: float = PI * float(i) / float(seg)   # 0..PI (윗 반원)
-		fill.append(Vector2(-cos(a) * rx, -sin(a) * ry))
-	fill.append(Vector2(rx, 0.0))
-	fill.append(Vector2(-rx, 0.0))
-	draw_colored_polygon(fill, Color(col.r, col.g, col.b, fill_a))
-	# 경계 아크
+	var pulse: float = 0.5 + 0.5 * sin(_pulse_t * (6.0 if _engaged else 2.2))
+	var edge_a: float = lerpf(0.26, 0.40, pulse) if _engaged else lerpf(0.16, 0.24, pulse)
+	var seg: int = 44
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
 	var arc := PackedVector2Array()
 	for i in seg + 1:
-		var a2: float = PI * float(i) / float(seg)
-		arc.append(Vector2(-cos(a2) * rx, -sin(a2) * ry))
-	draw_polyline(arc, Color(col.r, col.g, col.b, 0.5), 2.0, true)
-	# 지면 경계 라인(양 끝 표시)
-	draw_line(Vector2(-rx, 3.0), Vector2(rx, 3.0), Color(col.r, col.g, col.b, 0.35), 2.0)
-	# 지면 위험 셰브런 · dome 안쪽 양옆에 방향 표시(여기를 비워라)
-	_draw_chevrons(col)
-
-func _draw_chevrons(col: Color) -> void:
-	var cc := Color(col.r, col.g, col.b, 0.22)
-	var rx: float = breach_radius
+		var a: float = PI * float(i) / float(seg)
+		var on := Vector2(-cos(a) * rx, -sin(a) * ry)
+		pts.append(on)
+		arc.append(on)
+		cols.append(Color(col.r, col.g, col.b, edge_a))
+	for i in range(seg, -1, -1):
+		var b: float = PI * float(i) / float(seg)
+		pts.append(Vector2(-cos(b) * (rx - 64.0), -sin(b) * (ry - 44.0)))
+		cols.append(Color(col.r, col.g, col.b, edge_a * 0.10))
+	ci.draw_polygon(pts, cols)
+	ci.draw_polyline(arc, Color(col.r, col.g, col.b, 0.75), 2.0, true)
+	# 지면 경계선과 양 끝의 말뚝 빛
+	ci.draw_line(Vector2(-rx, 1.0), Vector2(rx, 1.0), Color(col.r, col.g, col.b, 0.55), 2.0)
 	for side in [-1.0, 1.0]:
-		var base_x: float = side * (rx * 0.78)
+		var s: float = side
+		Fx.shape(ci, FxRecipes.K_GLOW, Vector2(rx * s, -6.0), Vector2(26.0, 44.0), Color(col.r, col.g, col.b, 0.60))
+		# 안쪽을 가리키는 꺾쇠: 적이 여기로 들어오면 핵을 친다.
 		for k in 3:
-			var ox: float = base_x - side * float(k) * 22.0
-			var pts := PackedVector2Array([
-				Vector2(ox, -6.0), Vector2(ox + side * 12.0, -18.0), Vector2(ox, -30.0)])
-			draw_polyline(pts, cc, 3.0, true)
-
-func _draw_core_body(col: Color) -> void:
-	# 피격 흔들림 · 밝기 점멸이 아니라 위치 미세 진동(광과민성 기준). _draw 끝에서 transform 복원.
-	var off := Vector2(sin(_pulse_t * 70.0) * 4.0 * (_shake_t / 0.22), 0.0)
-	draw_set_transform(off, 0.0, Vector2.ONE)
-	# 받침대
-	draw_rect(Rect2(Vector2(-48.0, -34.0), Vector2(96.0, 34.0)), Color(0.16, 0.18, 0.22))
-	draw_rect(Rect2(Vector2(-48.0, -34.0), Vector2(96.0, 34.0)), Color(0.05, 0.05, 0.07), false, 2.0)
-	# 기둥
-	draw_rect(Rect2(Vector2(-30.0, -134.0), Vector2(60.0, 102.0)), Color(0.13, 0.15, 0.19))
-	draw_rect(Rect2(Vector2(-30.0, -134.0), Vector2(60.0, 102.0)), Color(0.05, 0.05, 0.07), false, 2.0)
-	# 기둥 발광 슬릿(코어 색)
-	draw_rect(Rect2(Vector2(-4.0, -128.0), Vector2(8.0, 40.0)), Color(col.r, col.g, col.b, 0.5))
-	# 코어 오브 · 발광(HP 낮을수록 어두워짐)
-	var glow: float = 0.5 + 0.5 * sin(_pulse_t * 4.0)
-	var life: float = lerp(0.35, 1.0, _hp_ratio())
-	var oc: Color = col
-	draw_circle(Vector2(0.0, -88.0), 27.0, Color(oc.r, oc.g, oc.b, 0.18 * life))
-	draw_circle(Vector2(0.0, -88.0), 16.0, Color(oc.r, oc.g, oc.b, lerp(0.45, 0.92, glow) * life))
-	draw_circle(Vector2(0.0, -88.0), 8.0, Color(1.0, 1.0, 1.0, lerp(0.55, 0.92, glow) * life))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			var f: float = fposmod(_pulse_t * 0.35 + float(k) / 3.0, 1.0)
+			var ox: float = s * (rx * 0.86 - 78.0 * f)
+			ci.draw_polyline(PackedVector2Array([Vector2(ox, -8.0), Vector2(ox - s * 11.0, -19.0), Vector2(ox, -30.0)]), Color(col.r, col.g, col.b, 0.42 * sin(PI * f)), 3.0, true)
 
 func _draw_hp_bar() -> void:
 	var ratio: float = _hp_ratio()

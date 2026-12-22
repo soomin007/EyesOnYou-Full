@@ -43,15 +43,10 @@ func _spawn_shiny_orb(pos: Vector2) -> void:
 	orb.set("value", SHINY_ORB_VALUE)   # 일반 1 → 황금 5 (흡인/충돌은 일반 오브와 동일)
 
 func _show_shiny_toast(pos: Vector2) -> void:
-	var lbl := Label.new()
-	lbl.text = "황금 개체"
-	lbl.add_theme_font_size_override("font_size", 15)
-	lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
-	lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
-	lbl.add_theme_constant_override("outline_size", 3)
+	var lbl: Label = UiKit.ground(UiKit.label("황금 개체", UiKit.BODY, Color(1.0, 0.85, 0.35), 1), 6, 0.86)
 	lbl.z_index = 40
 	host.add_child(lbl)
-	lbl.global_position = pos + Vector2(-24.0, -40.0)
+	lbl.global_position = pos + Vector2(-lbl.get_combined_minimum_size().x * 0.5, -44.0)
 	lbl.reset_physics_interpolation()
 	var tw := lbl.create_tween()
 	tw.tween_property(lbl, "global_position:y", lbl.global_position.y - 26.0, 0.9)

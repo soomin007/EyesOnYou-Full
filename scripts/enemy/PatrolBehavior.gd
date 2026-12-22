@@ -272,9 +272,11 @@ func _player_in_reach(p: Node2D) -> bool:
 	return e.is_within(p, DETECT_X, DETECT_Y)
 
 func _fire() -> void:
+	shots += 1
 	SfxPlayer.play_at("enemy_patrol_fire", e.global_position)
 	var b := EnemyBullet.new()
 	b.damage = BULLET_DAMAGE
+	b.muzzle_flash = false   # 불꽃은 GuardRig 가 총구에 그린다. 탄은 몸 가까이에서 태어나 총구보다 뒤에 있다
 	# 2026-06-05 사용자 피드백 · 발사가 수평이 아니라 살짝 비스듬해서 옆으로 날아옴.
 	# Patrol은 sniper가 아니므로 정밀 조준 안 함. 그냥 자기 dir 방향으로 수평 발사.
 	# 플레이어가 위/아래에 있으면 점프/숙임으로 회피 가능 · 정찰병 정체성에 맞음.

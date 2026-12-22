@@ -36,6 +36,7 @@ func setup(pos: Vector2, w: float = W) -> void:
 	add_to_group("fire_patch")
 
 func _ready() -> void:
+	material = Fx.material()
 	_enforce_cap()
 
 # 상한 적용 · 자신을 뺀 기존 불 중 같은 발판 것부터 MAX_SAME_SURFACE-1개만 남기고, 이어 전체를 MAX_TOTAL-1개만 남긴다.
@@ -90,18 +91,17 @@ func _check_hit() -> void:
 		SfxPlayer.play_at("spike_hit", pos, -6.0)
 
 func _draw() -> void:
-	var k: float = clampf(life / DURATION, 0.0, 1.0)
-	var t: float = Time.get_ticks_msec() * 0.001 + _seed
+	# 그린 폭과 높이가 판정(폭 W, 높이 H)이다. 불은 남아 있는 내내 해롭기 때문에 서서히 옅어지지 않고,
+	# 확 붙었다가 마지막 0.35초에만 낮게 사그라든다.
+	var age: float = DURATION - life
+	var k: float = clampf(age / 0.10, 0.0, 1.0) * clampf(life / 0.35, 0.0, 1.0)
+	var t: float = age + _seed
 	var hw: float = width * 0.5
-	# 바닥 불 띠(판정 폭 = 그린 폭).
-	draw_rect(Rect2(Vector2(-hw, -H), Vector2(width, H)), Color(1.0, 0.45, 0.12, 0.22 * k))
-	draw_rect(Rect2(Vector2(-hw, -10.0), Vector2(width, 10.0)), Color(1.0, 0.62, 0.18, 0.55 * k))
-	# 일렁이는 불꽃 혀 · 폭 안에서만.
-	var n: int = 9
-	for i in n:
-		var fx: float = -hw + (float(i) + 0.5) * width / float(n)
-		var fh: float = (0.55 + 0.45 * absf(sin(t * 7.0 + float(i) * 1.7))) * H * k
-		var fw: float = width / float(n) * 0.45
-		var pts := PackedVector2Array([
-			Vector2(fx - fw, -2.0), Vector2(fx + sin(t * 11.0 + float(i)) * 4.0, -fh), Vector2(fx + fw, -2.0)])
-		draw_polygon(pts, PackedColorArray([Color(1.0, 0.72 - 0.3 * k, 0.2, 0.7 * k)]))
+	var tall: float = H * (0.45 + 0.55 * k)
+	Fx.shape(self, FxRecipes.K_GLOW, Vector2(0.0, -6.0), Vector2(hw * 1.18, 40.0), Color(1.0, 0.42, 0.12, 0.60 * k))
+	Fx.shape(self, FxRecipes.K_FLAME, Vector2(0.0, -tall * 0.5), Vector2(hw, tall * 0.5), Color(1.0, 0.52, 0.16, k), fposmod(t * 0.80, 1.0), int(_seed * 6.0))
+	for i in 5:
+		var run: float = t * 0.85 + float(i) * 0.2
+		var f: float = fposmod(run, 1.0)
+		var x: float = hw * 0.88 * sin(float(i) * 2.4 + floorf(run) * 1.7) + sin(t * 4.0 + float(i)) * 3.0
+		Fx.shape(self, FxRecipes.K_CORE, Vector2(x, -H * (0.25 + 0.75 * f)), Vector2.ONE * (2.3 - 1.4 * f), Color(1.0, 0.62, 0.22, k * (1.0 - f * 0.6)))

@@ -6,105 +6,28 @@ extends StageModule
 #
 # - 클리어 연출 동안 게임은 멈추지 않는다. 스스로 다가오는 위협을 새로 만들면 _trigger_stage_clear 에서 함께 멈춘다.
 
-# 클리어 가산 토스트(도전 완수·보상·수행 보너스) · 관측 로그 온도의 짧은 확인 도장.
-# 클리어 정산 배너 · 클리어 페이드(레이어 38) 위(39)에 화면 고정으로 쌓는 수행·보상 플레이트.
+# 클리어 정산 · 클리어 페이드(레이어 38) 위(39)의 검은 화면에 수행 보너스와 보상을 적는다(ClearBoard).
 # 암전된 화면 위의 정산 비트로 읽히는 게 의도(5차 피드백 "보너스 있었는지도 못 느꼈음" 해소).
-# pause(레벨업 카드)에도 살아야 하므로 ALWAYS + PROCESS 트윈. 씬 전환 시 Stage와 함께 정리.
+# pause(레벨업 카드)에도 살아야 하므로 ALWAYS. 씬 전환 시 Stage와 함께 정리.
 func _show_clear_banner(lines: Array, veil_line: String) -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 39
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	host.add_child(layer)
-	var box := VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	box.offset_top = 150.0
-	box.add_theme_constant_override("separation", 10)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(box)
-	var any_perf: bool = false
-	var idx: int = 0
-	for ln in lines:
-		var d: Dictionary = ln
-		var perf: bool = bool(d.get("perf", false))
-		any_perf = any_perf or perf
-		var wrap := CenterContainer.new()
-		wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(wrap)
-		var plate := PanelContainer.new()
-		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var sb := StyleBoxFlat.new()
-		# 수행(금색) / 보상 카드(시안) · 콘솔 탭 문법(모서리 3px + 화자색 테두리 + skew).
-		var accent: Color = Color(1.0, 0.82, 0.35) if perf else Color(0.42, 0.86, 1.0)
-		sb.bg_color = Color(0.09, 0.07, 0.02, 0.94) if perf else Color(0.03, 0.05, 0.09, 0.94)
-		sb.border_color = Color(accent.r, accent.g, accent.b, 0.85)
-		sb.set_border_width_all(1)
-		sb.set_corner_radius_all(3)
-		sb.skew = Vector2(0.14, 0.0)
-		sb.shadow_color = Color(0, 0, 0, 0.5)
-		sb.shadow_size = 10
-		sb.content_margin_left = 26.0
-		sb.content_margin_right = 26.0
-		sb.content_margin_top = 8.0
-		sb.content_margin_bottom = 8.0
-		plate.add_theme_stylebox_override("panel", sb)
-		var lbl := Label.new()
-		lbl.text = str(d.get("text", ""))
-		lbl.add_theme_font_size_override("font_size", 20 if perf else 17)
-		lbl.add_theme_color_override("font_color", accent)
-		lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-		lbl.add_theme_constant_override("outline_size", 4)
-		plate.add_child(lbl)
-		wrap.add_child(plate)
-		# 순차 팝 인 · 살짝 커진 채 나타나 자리 잡는다(0.12s 스태거). 피벗은 레이아웃 확정 후 중앙.
-		plate.resized.connect(func() -> void: plate.pivot_offset = plate.size / 2.0)
-		plate.modulate.a = 0.0
-		plate.scale = Vector2(1.14, 1.14)
-		var tw := plate.create_tween()
-		tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-		tw.tween_interval(0.12 * float(idx))
-		tw.tween_property(plate, "modulate:a", 1.0, 0.16)
-		tw.parallel().tween_property(plate, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		idx += 1
-	# 합산 점수 한 줄 · "+150"이 어디에 쌓였는지 배너 안에서 답한다(HUD는 페이드 밑).
-	if any_perf:
-		var score_l := Label.new()
-		score_l.text = "SCORE %d" % GameState.score
-		score_l.add_theme_font_size_override("font_size", 14)
-		score_l.add_theme_color_override("font_color", Color(0.85, 0.78, 0.55, 0.9))
-		score_l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-		score_l.add_theme_constant_override("outline_size", 3)
-		score_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		score_l.modulate.a = 0.0
-		box.add_child(score_l)
-		var stw := score_l.create_tween()
-		stw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-		stw.tween_interval(0.12 * float(idx) + 0.18)
-		stw.tween_property(score_l, "modulate:a", 1.0, 0.2)
-	# VEIL 수행 멘트 · 배너 부속 줄(자막 스택은 페이드에 가려 여기로 승격).
-	if veil_line != "":
-		var v_wrap := CenterContainer.new()
-		v_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(v_wrap)
-		var v_lbl := Label.new()
-		v_lbl.text = "VEIL │ " + veil_line
-		v_lbl.add_theme_font_size_override("font_size", 15)
-		v_lbl.add_theme_color_override("font_color", Color(0.42, 0.86, 1.0, 0.95))
-		v_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-		v_lbl.add_theme_constant_override("outline_size", 3)
-		v_lbl.modulate.a = 0.0
-		v_wrap.add_child(v_lbl)
-		var vtw := v_lbl.create_tween()
-		vtw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-		vtw.tween_interval(0.35)
-		vtw.tween_property(v_lbl, "modulate:a", 1.0, 0.25)
+	var holder := CenterContainer.new()
+	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(holder)
+	holder.add_child(ClearBoard.of(lines, veil_line, GameState.score))
 	# 사운드 · 수행 보너스가 있을 때만 짧은 클리어 스팅(도배 방지: 종류 보상 단독은 무음).
-	if any_perf:
-		SfxPlayer.play("challenge_clear", -8.0)
+	for ln in lines:
+		if bool((ln as Dictionary).get("perf", false)):
+			SfxPlayer.play("challenge_clear", -8.0)
+			break
 	# 수명 · 홀드 뒤 페이드 아웃(씬 전환이 먼저 오면 Stage와 함께 정리되고, 암전 위라 잘림이 안 보인다).
-	var out := layer.create_tween()
-	out.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	var out := holder.create_tween()
 	out.tween_interval(2.6)
-	out.tween_property(box, "modulate:a", 0.0, 0.4)
+	out.tween_property(holder, "modulate:a", 0.0, 0.4)
 	out.tween_callback(layer.queue_free)
 
 func _build_goal() -> void:
@@ -177,21 +100,10 @@ func _on_goal_reached(body: Node) -> void:
 	# 맵/스테이지 변경(reload가 paused 해제)으로 재개.
 	if GameState.playground_active:
 		host.get_tree().paused = true
-		var fl := CanvasLayer.new()
-		fl.layer = 32
-		fl.process_mode = Node.PROCESS_MODE_ALWAYS
-		host.add_child(fl)
-		var lbl := Label.new()
-		lbl.text = "연습장 · 출구 도달 · 세계 정지 (F1 패널로 계속)"
-		lbl.add_theme_font_size_override("font_size", 18)
-		lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.5))
-		lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-		lbl.add_theme_constant_override("outline_size", 4)
-		lbl.set_anchors_preset(Control.PRESET_CENTER_TOP)
-		lbl.position = Vector2(-220.0, 120.0)
-		lbl.size = Vector2(440.0, 30.0)
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		fl.add_child(lbl)
+		var note: AlertPlate = AlertPlate.of("출구 도달. 세계 정지 (F1 패널로 계속)", Color(1.0, 0.84, 0.44), "연습장", Color(1.0, 0.84, 0.44))
+		note.process_mode = Node.PROCESS_MODE_ALWAYS
+		host.hud.strip.add_child(note)
+		note.run(9999.0)
 		return
 	# 방 체인 · 마지막 방이 아니면 스테이지 클리어가 아니라 다음 방으로 문 전환.
 	if int(host._map_data.get("segment_count", 1)) > int(host._map_data.get("segment_index", 0)) + 1:
@@ -534,15 +446,13 @@ func _play_final_epilogue() -> void:
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg.modulate.a = 0.0
 	ep_layer.add_child(bg)
-	var label := Label.new()
+	# 한 번에 한 줄. 화면 가운데에 넉넉한 크기로 두고, 길면 뜻이 나뉘는 곳에서 접는다.
+	var label: Label = UiKit.para("", UiKit.HEAD, Color(0.86, 0.95, 1.0))
 	label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	label.offset_left = 80.0
+	label.offset_right = -80.0
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", 22)
-	label.add_theme_color_override("font_color", Color(0.80, 0.92, 1.0))
-	label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	label.add_theme_constant_override("outline_size", 4)
 	label.modulate.a = 0.0
 	ep_layer.add_child(label)
 	# 검은 화면으로 가라앉히기
@@ -556,7 +466,7 @@ func _play_final_epilogue() -> void:
 	var eid: String = EndingResolver.resolve(GameState.disposal_choice, GameState.truth_seen, GameState.effective_followed(), GameState.rec_count)
 	var lines: Array = EndingResolver.get_epilogue_lines(eid)
 	for ln in lines:
-		label.text = str(ln)
+		label.text = TextUtil.keep_all(UiKit.fold(str(ln), UiKit.HEAD, minf(900.0, host.get_viewport().get_visible_rect().size.x - 160.0)))
 		var lt := label.create_tween()
 		lt.tween_property(label, "modulate:a", 1.0, 0.6)
 		lt.tween_interval(1.9)
@@ -567,17 +477,6 @@ func _play_final_epilogue() -> void:
 	host.get_tree().change_scene_to_file.call_deferred(SceneRouter.ENDING)
 
 func _show_playground_clear_msg() -> void:
-	# PlaygroundOverlay(layer 30) 위로 띄우기 위해 별도 CanvasLayer 사용
-	var msg_layer := CanvasLayer.new()
-	msg_layer.layer = 35
-	host.add_child(msg_layer)
-	var l := Label.new()
-	l.text = "[연습장] 골 도달. 패널에서 다음 설정을 선택하세요"
-	l.add_theme_font_size_override("font_size", 18)
-	l.add_theme_color_override("font_color", Color(0.95, 0.85, 0.30))
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	l.add_theme_constant_override("outline_size", 4)
-	l.position = Vector2(140, 130)
-	l.size = Vector2(1000, 28)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	msg_layer.add_child(l)
+	var note: AlertPlate = AlertPlate.of("골 도달. 패널에서 다음 설정을 선택하세요", Color(1.0, 0.84, 0.44), "연습장", Color(1.0, 0.84, 0.44))
+	host.hud.strip.add_child(note)
+	note.run(9999.0)
