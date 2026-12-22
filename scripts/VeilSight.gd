@@ -44,7 +44,8 @@ const BLIND_PCT: int = 50                    # degradation 중 VEIL이 영영 �
 
 # 화면 비네트 · 적 수가 적어 마커만으론 약하니 화면 전체로 "VEIL의 봄/안 봄"을 항상 체감시킨다.
 # 기본: 테두리에 은은한 VEIL 시안(함께 본다). degradation: 어둡게 + 안쪽으로 좁아짐(시야 축소 = 페널티).
-const VIG_RADIUS_FAR: float = 0.55            # 기본 · 반경 큼(얇은 가장자리 테두리)
+const VIG_RADIUS_FAR: float = 1.06            # 기본 · 화면 양옆과 모서리에만 걸리는 옅은 테두리
+const VIG_INNER_FAR: float = 0.66             # 기본 · 이 안쪽은 투명하다. 배경 색을 물들이지 않는다(2026-12-22)
 const VIG_RADIUS_NEAR: float = 0.32           # degradation · 반경 작음(중앙만 보이는 시야 축소)
 const VIG_CALM_A: float = 0.10                # 기본 시안 테두리 알파 (은은하게 · 너무 진하지 않게)
 const VIG_DARK_A: float = 0.66                # degradation 검정 비네트 알파
@@ -93,6 +94,7 @@ func _build_vignette() -> void:
 	_vig_mat.set_shader_parameter("calm_color", Color(CALM.r, CALM.g, CALM.b, VIG_CALM_A))
 	_vig_mat.set_shader_parameter("dark_color", Color(0.0, 0.0, 0.02, VIG_DARK_A))
 	_vig_mat.set_shader_parameter("radius_far", VIG_RADIUS_FAR)
+	_vig_mat.set_shader_parameter("inner_far", VIG_INNER_FAR)
 	_vig_mat.set_shader_parameter("radius_near", VIG_RADIUS_NEAR)
 	_vig_mat.set_shader_parameter("vig", 0.0)
 	_vig_mat.set_shader_parameter("time", 0.0)

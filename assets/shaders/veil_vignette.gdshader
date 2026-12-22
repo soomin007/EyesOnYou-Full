@@ -10,6 +10,7 @@ uniform float time = 0.0;
 uniform vec4 calm_color : source_color = vec4(0.46, 0.86, 1.0, 0.10);
 uniform vec4 dark_color : source_color = vec4(0.0, 0.0, 0.02, 0.66);
 uniform float radius_far = 0.62;   // 기본 — 반경 큼(얇은 가장자리 테두리)
+uniform float inner_far = 0.0;     // 기본 — 이 거리까지는 완전히 투명(배경 색을 덮지 않게)
 uniform float radius_near = 0.34;  // 붕괴 — 반경 작음(중앙만 보이는 시야 축소)
 // 비네트 중심(UV). 기본 화면 중심(0.5,0.5). 붕괴 시 VeilSight가 플레이어 캐릭터 위치로 옮긴다.
 uniform vec2 vig_center = vec2(0.5, 0.5);
@@ -28,7 +29,7 @@ void fragment() {
 	float dist = length(d);
 	float radius = mix(radius_far, radius_near, vig);
 	// 중앙 투명 → 반경에서 불투명. smoothstep으로 부드러운 falloff.
-	float a = smoothstep(0.0, radius, dist);
+	float a = smoothstep(mix(inner_far, 0.0, vig), radius, dist);
 	vec4 col = mix(calm_color, dark_color, vig);
 	// 붕괴 중엔 약한 맥동으로 불안정함.
 	float pulse = 1.0 + 0.08 * sin(time * 4.0) * vig;

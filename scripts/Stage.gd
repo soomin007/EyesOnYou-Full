@@ -907,7 +907,11 @@ func _veil_self_lines() -> Array:
 		{"speaker": "VEIL", "text": "설계 때문인지 다른 이유인지, 구분이 안 돼요.", "delay": 3.0},
 	]
 
+# 새 배경(scripts/gfx)이 그려진 방이면 true. 예전 배경과 바닥, 발판, 벽의 겉모습을 건너뛴다.
+var _room_art: bool = false
+
 func _build_world() -> void:
+	_room_art = RoomArt.build(self, MapData.get_layout(GameState.current_route_id), _world_size, GROUND_Y, _camera_mode)
 	_build_background()
 	_build_ground()
 	_build_platforms()
@@ -1366,6 +1370,9 @@ class _DustMotes extends Node2D:
 			draw_circle(Vector2(xx, yy), float(d["sz"]), Color(0.80, 0.86, 0.95, float(d["a"])))
 
 func _build_background() -> void:
+	if _room_art:
+		_add_dust_motes()
+		return
 	# 세계 크기에 맞춰 배경 확장
 	var bg_height: float = _world_size.y + 600.0
 	var bg_w: float = STAGE_LENGTH + 400.0
@@ -1384,10 +1391,7 @@ func _build_background() -> void:
 	_add_vgrad(Vector2(-200, GROUND_Y - 170.0), Vector2(bg_w, 170.0),
 		Color(air.r, air.g, air.b, 0.0), Color(air.r, air.g, air.b, 0.16), -19)
 	# 부유 먼지 모트 · 실내/실외 공통 공기감(플레이 영역 전체에 옅게).
-	var motes := _DustMotes.new()
-	motes.area = Rect2(-100.0, -150.0, STAGE_LENGTH + 200.0, GROUND_Y + 130.0)
-	motes.count = clampi(int(STAGE_LENGTH / 160.0), 12, 30)
-	add_child(motes)
+	_add_dust_motes()
 
 	# 별/티끌 · 외곽 루트(외곽 진입로 / 외벽 옥상 / 외곽 순찰로)에서만. 실내 맵엔 어색.
 	var outdoor_routes: Array = ["route_back_alley", "route_rooftops", "route_perimeter"]
@@ -1449,6 +1453,12 @@ func _build_background() -> void:
 		x2 += w2 + rng2.randf_range(60.0, 180.0)
 
 # 후경 실루엣 · Polygon2D + 미세한 외곽 highlight 라인.
+func _add_dust_motes() -> void:
+	var motes := _DustMotes.new()
+	motes.area = Rect2(-100.0, -150.0, STAGE_LENGTH + 200.0, GROUND_Y + 130.0)
+	motes.count = clampi(int(STAGE_LENGTH / 160.0), 12, 30)
+	add_child(motes)
+
 func _add_silhouette_pillar(pos: Vector2, size: Vector2, color: Color, z: int) -> void:
 	var p := Polygon2D.new()
 	p.color = color
@@ -3392,6 +3402,8 @@ func _build_ground() -> void:
 	col.shape = shape
 	col.position = Vector2(STAGE_LENGTH * 0.5, GROUND_Y + 100.0)
 	ground.add_child(col)
+	if _room_art:
+		return
 
 	var fw: float = STAGE_LENGTH + 400.0
 	# 바닥 본체 (어두운)
@@ -3957,6 +3969,8 @@ func _build_platforms_fallback() -> void:
 		_build_platform(p.x, p.y, float(d.get("w", 220.0)))
 
 func _build_decorations() -> void:
+	if _room_art:
+		return
 	# 천장 라이트 (드문드문)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = GameState.current_stage * 31 + 5
@@ -4240,6 +4254,9 @@ func _set_spike_group_active(group: Node2D, active: bool) -> void:
 				(c as CollisionShape2D).set_deferred("disabled", not active)
 
 func _build_route_ambience() -> void:
+	if _room_art:
+		_apply_act_rival_tint()
+		return
 	# 루트별 시각 분위기 · 콜리전 없는 ColorRect/Polygon overlay만 사용.
 	# 방 체인 세그먼트는 layout의 "ambience" 키가 라우트 매핑보다 우선(방마다 배경이 다르다).
 	match str(_map_data.get("ambience", "")):
@@ -5667,6 +5684,8 @@ func _build_platform(x: float, y: float, w: float) -> void:
 	col.shape = shape
 	col.position = Vector2(x, y)
 	body.add_child(col)
+	if _room_art:
+		return
 
 	# 플랫폼 비주얼 · 3단 패널(밝은 상부 / 어두운 본체 / 더 어두운 그림자) + 외곽선
 	# + 상단 발광 라인 + 좌우 모서리 발광 캡으로 입체감.
@@ -5761,6 +5780,8 @@ func _build_wall(x: float) -> void:
 	col.shape = shape
 	col.position = Vector2(x, _world_size.y * 0.5)
 	body.add_child(col)
+	if _room_art:
+		return
 
 	# 벽 시각 · 본체 + 안쪽 모서리 발광 라인 + 패널 분할 (수직 stripe).
 	var wx: float = x - 30.0
@@ -7556,8 +7577,7 @@ func _build_goal_position() -> void:
 	shape.size = Vector2(60.0, 200.0)
 	col.shape = shape
 	goal.add_child(col)
-	# 골 비주얼 폴리시(2026-08-17) · 플랫 노란 사각 2장 → 그라디언트 문 + 위로 잦아드는
-	# 빛기둥 + 바닥 착지 글로우. "문/출구" 가독(외곽선·라벨)은 유지.
+	# 출구 그림은 StageProps.exit_door(2026-12-22) · 빛이 쏟아지는 열린 문과 불 켜진 표지.
 	# 그림 = 판정의 부분집합(사용자 2026-08-18 "그림이랑 판정 위치 같게 · 그림을 줄여라"):
 	# 예전엔 지면 박힘을 비주얼 *이동*으로 보정해 그림과 판정이 어긋났다. 이제 이동 없이
 	# 문 하단을 지면에 클램프해 *축소*하고, 빛기둥·글로우 폭도 판정 폭(60)에 맞춘다.
@@ -7574,63 +7594,9 @@ func _build_goal_position() -> void:
 		if absf(pp.x - pos.x) <= pw * 0.5 and pp.y >= pos.y:
 			support_y = minf(support_y, pp.y)
 	var vbot: float = clampf(100.0 - maxf(0.0, (pos.y + 100.0) - support_y), 30.0, 100.0)
-	var door := Polygon2D.new()
-	door.polygon = PackedVector2Array([
-		Vector2(-30.0, -100.0), Vector2(30.0, -100.0), Vector2(30.0, vbot), Vector2(-30.0, vbot)])
-	door.vertex_colors = PackedColorArray([
-		Color(0.95, 0.85, 0.3, 0.16), Color(0.95, 0.85, 0.3, 0.16),
-		Color(1.0, 0.92, 0.5, 0.55), Color(1.0, 0.92, 0.5, 0.55)])
-	vis.add_child(door)
-	# 빛기둥 · 바닥에서 위로 잦아드는 세로 그라디언트(판정 폭 언저리 겹 + 좁은 코어 겹).
-	for entry in [[100.0, 0.14, 600.0], [52.0, 0.20, 460.0]]:
-		var e: Array = entry
-		var bw: float = float(e[0])
-		var beam := Polygon2D.new()
-		beam.polygon = PackedVector2Array([
-			Vector2(-bw * 0.5, vbot - float(e[2])), Vector2(bw * 0.5, vbot - float(e[2])),
-			Vector2(bw * 0.5, vbot), Vector2(-bw * 0.5, vbot)])
-		beam.vertex_colors = PackedColorArray([
-			Color(0.95, 0.85, 0.3, 0.0), Color(0.95, 0.85, 0.3, 0.0),
-			Color(0.95, 0.85, 0.3, float(e[1])), Color(0.95, 0.85, 0.3, float(e[1]))])
-		vis.add_child(beam)
-	# 바닥 착지 글로우 · 문 아래 얇고 밝은 띠 + 옆으로 번지는 빛(판정 폭 언저리).
-	var base_core := ColorRect.new()
-	base_core.color = Color(1.0, 0.94, 0.6, 0.85)
-	base_core.position = Vector2(-30.0, vbot - 3.0)
-	base_core.size = Vector2(60.0, 3.0)
-	vis.add_child(base_core)
-	var base_spread := Polygon2D.new()
-	base_spread.polygon = PackedVector2Array([
-		Vector2(-48.0, vbot - 4.0), Vector2(48.0, vbot - 4.0), Vector2(48.0, vbot), Vector2(-48.0, vbot)])
-	base_spread.vertex_colors = PackedColorArray([
-		Color(1.0, 0.9, 0.5, 0.0), Color(1.0, 0.9, 0.5, 0.0),
-		Color(1.0, 0.9, 0.5, 0.35), Color(1.0, 0.9, 0.5, 0.35)])
-	vis.add_child(base_spread)
-	# 박스 외곽선 · "배경 장식"이 아니라 *문/출구*로 읽히게(피드백: 노란 네모가 끝인지 모름).
-	var border := Line2D.new()
-	border.points = PackedVector2Array([
-		Vector2(-30.0, -100.0), Vector2(30.0, -100.0), Vector2(30.0, vbot), Vector2(-30.0, vbot),
-	])
-	border.closed = true
-	border.width = 2.0
-	border.default_color = Color(1.0, 0.9, 0.45, 0.85)
-	vis.add_child(border)
-	# "출구" 라벨 + 점멸 · 글자로 명시(시선 유도).
-	var exit_lbl := Label.new()
-	exit_lbl.text = "▼ 출구"
-	exit_lbl.add_theme_font_size_override("font_size", 20)
-	exit_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.5))
-	exit_lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.85))
-	exit_lbl.add_theme_constant_override("outline_size", 5)
-	exit_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	exit_lbl.position = Vector2(-60.0, -150.0)
-	exit_lbl.size = Vector2(120.0, 26.0)
-	exit_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vis.add_child(exit_lbl)
-	var pulse := exit_lbl.create_tween()
-	pulse.set_loops()
-	pulse.tween_property(exit_lbl, "modulate:a", 0.55, 0.8)
-	pulse.tween_property(exit_lbl, "modulate:a", 1.0, 0.8)
+	# 발판 위 출구는 판정 하단이 발판 윗면보다 조금 떠 있다. 문턱이 허공에 뜨지 않게 그림만 윗면까지 내린다.
+	var sill: float = (support_y - (0.0 if support_y >= GROUND_Y else 12.0)) - pos.y
+	StageProps.exit_door(vis, sill if sill > vbot and sill - vbot < 40.0 else vbot)
 	goal.body_entered.connect(_on_goal_reached)
 
 func _on_goal_reached(body: Node) -> void:
