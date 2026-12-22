@@ -15,7 +15,7 @@ const JOBS: Array = [
 	"routemap_first", "routemap", "routemap_s2", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
 	"routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3", "briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all",
 	"skilltree", "skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "death", "death_over", "death_boss", "death_many", "death_story", "ending", "ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo", "ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice", "credits", "credits_late", "credits_menu", "credits_log", "credits_over", "reentry", "reentry_last", "reentry_few", "disposal", "disposal_destroy", "disposal_conceal", "disposal_leave", "archive", "archive_log", "tutorial", "core_tunnel",
-	"core_tunnel_deep", "bestiary", "lock_cutscene", "pause", "clear_banner", "combat", "explosion",
+	"core_tunnel_deep", "bestiary", "bestiary_drone", "bestiary_none", "lock_cutscene", "pause", "clear_banner", "combat", "explosion",
 	"hud_skills", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival",
 ]
 
@@ -573,10 +573,19 @@ func _job(id: String) -> void:
 				await _frames(120)
 			await _save(id)
 			await _clean(n)
-		"bestiary":
+		"bestiary", "bestiary_drone", "bestiary_none":
 			var s := _stage("route_back_alley", 1)
 			await _frames(30)
-			BestiaryOverlay.show_card(s, "sniper")
+			_protect()
+			if id == "bestiary_drone":
+				# 오른쪽 위의 드론. 카드는 왼쪽에 달린다.
+				_remove_enemies()
+				var fly: Node = s.call("_spawn_enemy", 2, Vector2(900.0, float(s.get("GROUND_Y")) - 250.0))
+				if fly != null:
+					fly.set("harmless", true)
+					fly.set_physics_process(false)
+				await _frames(10)
+			BestiaryOverlay.show_card(s, {"bestiary": "patrol", "bestiary_drone": "drone", "bestiary_none": "caller"}[id])
 			await _frames(40)
 			await _save(id)
 			BestiaryOverlay._active = false

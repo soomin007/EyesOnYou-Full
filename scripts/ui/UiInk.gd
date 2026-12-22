@@ -81,3 +81,15 @@ static func dense(pts: PackedVector2Array, step: float) -> PackedVector2Array:
 		for j in m:
 			out.append(a.lerp(b, float(j) / float(m)))
 	return out
+
+# 한 곳만 남기고 둘레를 어둡게 닫는 조리개. stops 는 [반지름, 짙기] 를 안쪽부터 적는다.
+static func iris(p: MeshPainter, at: Vector2, stops: Array, col: Color, seg: int = 56) -> void:
+	for i in stops.size() - 1:
+		var r0: float = float(stops[i][0])
+		var r1: float = float(stops[i + 1][0])
+		var c0: Color = Color(col.r, col.g, col.b, float(stops[i][1]))
+		var c1: Color = Color(col.r, col.g, col.b, float(stops[i + 1][1]))
+		for j in seg:
+			var a: Vector2 = Vector2.from_angle(TAU * float(j) / float(seg))
+			var b: Vector2 = Vector2.from_angle(TAU * float(j + 1) / float(seg))
+			p.quad(at + a * r0, at + b * r0, at + b * r1, at + a * r1, c0, c0, c1, c1)

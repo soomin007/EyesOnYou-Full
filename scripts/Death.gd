@@ -149,16 +149,7 @@ func _draw_shade(view: Vector2, at: Vector2, right: bool, reach: float) -> void:
 	var k: Color = UiKit.INK
 	if overlay_mode:
 		var s: float = view.y / 720.0
-		var radii: Array = [[120.0, 0.0], [210.0, 0.34], [330.0, 0.74], [560.0, 0.90], [1700.0, 0.93]]
-		for i in radii.size() - 1:
-			var r0: float = float(radii[i][0]) * s
-			var r1: float = float(radii[i + 1][0]) * s
-			var c0: Color = Color(k.r, k.g, k.b, float(radii[i][1]))
-			var c1: Color = Color(k.r, k.g, k.b, float(radii[i + 1][1]))
-			for j in 56:
-				var a: Vector2 = Vector2.from_angle(TAU * float(j) / 56.0)
-				var b: Vector2 = Vector2.from_angle(TAU * float(j + 1) / 56.0)
-				p.quad(at + a * r0, at + b * r0, at + b * r1, at + a * r1, c0, c0, c1, c1)
+		UiInk.iris(p, at, [[120.0 * s, 0.0], [210.0 * s, 0.34], [330.0 * s, 0.74], [560.0 * s, 0.90], [1700.0 * s, 0.93]], k)
 		# 발밑의 땅과 그 아래 조작 안내는 덮는다.
 		var under: Color = Color(k.r, k.g, k.b, 0.94)
 		p.rect_v(0.0, at.y + 40.0 * s, view.x, 56.0 * s, Color(k.r, k.g, k.b, 0.0), under)
