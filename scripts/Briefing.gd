@@ -165,6 +165,8 @@ func _layout() -> void:
 	text_label.add_theme_font_size_override("font_size", UiKit.HEAD if not tight else UiKit.BODY)
 	text_label.add_theme_constant_override("line_spacing", 9 if not tight else 6)
 	text_label.custom_minimum_size.x = w
+	if text_label.text != "" and line_idx < lines.size():
+		_put_text()
 	if _target != null:
 		_target.reset_size()
 		# 폰에서는 조금 줄여 옆에 선 요원을 가리지 않게 한다.
@@ -307,9 +309,15 @@ func _start_line() -> void:
 		_face.texture = load("res://assets/portraits/veil.webp") as Texture2D
 	_shake_face(sp == "RIVAL" or (sp == "VEIL" and GameState.veil_degraded), sp)
 	text_label.add_theme_color_override("font_color", tone)
-	text_label.text = TextUtil.keep_all(str(line.get("text", "")))
+	_put_text()
 	text_label.visible_ratio = 0.0
 	_seat_text()
+
+# 긴 말은 문장이 끝나는 곳에서 두 줄로 접는다. 폭과 글자 크기는 지금 화면의 것을 쓰므로 화면이 바뀌면 다시 접는다.
+# 접을 때 빈칸 하나가 줄바꿈 하나로 바뀔 뿐이라 글자 수와 타이핑 속도는 그대로다.
+func _put_text() -> void:
+	var raw: String = str((lines[line_idx] as Dictionary).get("text", ""))
+	text_label.text = TextUtil.keep_all(UiKit.fold(raw, text_label.get_theme_font_size("font_size"), text_label.custom_minimum_size.x))
 
 # 정체를 숨긴 목소리와 시야가 무너진 VEIL 은 얼굴이 어긋나 보인다. 장면 대사(StoryDialogue)와 같은 셰이더를 쓴다.
 func _shake_face(on: bool, sp: String) -> void:

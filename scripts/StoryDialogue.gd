@@ -213,7 +213,9 @@ func _build_line(ln: Dictionary) -> void:
 	panel.offset_top = -72.0 - 144.0
 	panel.offset_bottom = -72.0
 	_row.add_child(panel)
-	_msg_label = UiKit.para(str(ln.get("text", "")), UiKit.HEAD, Color(0.93, 0.86, 1.0) if rival else UiKit.TEXT)
+	# 판 안쪽 폭을 재어, 한 줄이 넘는 말은 문장이 끝나는 곳에서 접는다.
+	var room: float = get_viewport().get_visible_rect().size.x + panel.offset_right - panel.offset_left - box.content_margin_left - box.content_margin_right
+	_msg_label = UiKit.para(UiKit.fold(str(ln.get("text", "")), UiKit.HEAD, room), UiKit.HEAD, Color(0.93, 0.86, 1.0) if rival else UiKit.TEXT)
 	_msg_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_msg_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_msg_label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING   # 치는 동안 줄이 바뀌지 않게
