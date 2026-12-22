@@ -353,7 +353,7 @@ func _build_back_alley_secret() -> void:
 			Vector2(2290.0, 290.0), Vector2(2330.0, 290.0),
 		]
 		for p in spots:
-			host._spawn_orb(p, true)
+			host.rewards._spawn_orb(p, true)
 		# 첫 레버 튜토리얼: 레버↔해치가 1000px 떨어져 인과가 한 화면에 안 보임 → VEIL이
 		# 무엇을/어디를 열었는지 방향까지 짚어준다(사용자: "뭘 여는 건지 알려주는 기능이 모자람").
 		host.subtitles._show_veil_subtitle("잠긴 칸이 열렸습니다. 바로 앞, 위로 올라가 보십시오.", 3.2)
@@ -371,7 +371,7 @@ func _build_cooling_secret() -> void:
 		# 없다"(사용자 2026-08-29). 레버 기단에서 부채꼴로 튀어오르게 해 보상이 눈에 보이게 한다.
 		var launches: Array = [Vector2(-150.0, -300.0), Vector2(0.0, -340.0), Vector2(150.0, -300.0)]
 		for lv in launches:
-			var orb: Node2D = host._spawn_orb(Vector2(1560.0, 372.0))
+			var orb: Node2D = host.rewards._spawn_orb(Vector2(1560.0, 372.0))
 			orb.set("bounce_velocity", lv)
 			orb.set("placed", true)
 		host.subtitles._show_veil_subtitle(VeilDialogue.banded("레버에서 경험치가 튀어나왔습니다. 챙기십시오.", "레버에서 경험치가 나왔어요. 놓치지 말고 챙기세요."), 3.0)
@@ -390,13 +390,13 @@ func _build_rooftops_secret() -> void:
 		_open_hatch(hatch)
 		_descend_drop_platform(step1)
 		_descend_drop_platform(step2)
-		host._spawn_hp_orb(Vector2(200.0, 2820.0))
+		host.rewards._spawn_hp_orb(Vector2(200.0, 2820.0))
 		# 레버 보상 상향(XP2→4) · 외곽 진입로 해치(XP5)보다 어려운 맵(수직 등반+저격)인데
 		# 더 적던 역전 해소. 글라이드 게이트 제거 보전도 겸함. 사용자 피드백 2026-06-12.
-		host._spawn_orb(Vector2(160.0, 2810.0), true)
-		host._spawn_orb(Vector2(200.0, 2810.0), true)
-		host._spawn_orb(Vector2(240.0, 2810.0), true)
-		host._spawn_orb(Vector2(200.0, 2770.0), true)
+		host.rewards._spawn_orb(Vector2(160.0, 2810.0), true)
+		host.rewards._spawn_orb(Vector2(200.0, 2810.0), true)
+		host.rewards._spawn_orb(Vector2(240.0, 2810.0), true)
+		host.rewards._spawn_orb(Vector2(200.0, 2770.0), true)
 	)
 
 # 레버 + 발판 트리거 · ArcturusDocumentOverlay (풀스크린 문서 + 카메라 스크롤 + 시간 정지).

@@ -469,12 +469,12 @@ func _on_enemy_killed(at_position: Vector2, wave_idx: int = -1, shiny: bool = fa
 		host.hud._refresh_hud()   # 킬 점수 실시간 반영(우상단 SCORE)
 		# skip_orb = P1 트리클 수확 체감(_p1_harvest_tick) · 점수는 유지, 이번 처치만 드롭 없음.
 		if not skip_orb:
-			host._spawn_orb(at_position + Vector2(0, -20.0))
+			host.rewards._spawn_orb(at_position + Vector2(0, -20.0))
 			# 엘리트 · 오브 1개 추가(총 가치 2, 위험 증가에 보상 동행 §2).
 			if elite:
-				host._spawn_orb(at_position + Vector2(14.0, -26.0))
+				host.rewards._spawn_orb(at_position + Vector2(14.0, -26.0))
 		if shiny:
-			host._reward_shiny_kill(at_position + Vector2(0, -20.0))
+			host.rewards._reward_shiny_kill(at_position + Vector2(0, -20.0))
 	# 웨이브 모드: 처치된 적의 웨이브 카운트 감소 + 다음 웨이브 트리거 검사
 	if wave_idx >= 0 and wave_idx < _wave_alive_count.size():
 		_wave_alive_count[wave_idx] -= 1
