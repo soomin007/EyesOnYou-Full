@@ -61,6 +61,7 @@
 ## 예산과 확인
 
 - 만드는 시간 20 ms(데스크톱, `tools/art_time.tscn`, 넓은 방은 35 ms까지), 정점 7만 개, 겹쳐 칠한 면적 7배 이하. 휴대폰은 대여섯 배 느리므로 방을 옮길 때 멈칫하는 시간이 된다. 화면 전체를 덮는 반투명 층은 세 장까지만.
+- 셰이더를 새로 만들거나 이미 있는 셰이더를 다른 방식(사각형, 메시, 메시 묶음, 선)으로 그리기 시작하면 `scripts/gfx/ShaderWarm.gd`의 목록에 적는다. 웹에서는 처음 그리는 순간에 0.02초에서 0.35초를 멈추는데, 목록에 있으면 그 시간이 로딩 화면 뒤로 간다.
 - 밝기는 인물이 다니는 띠(화면 y 110~520)에서 중앙값 26~40, 12 이하인 어두운 면적 15% 이하로 맞춘다.
 - 방의 발판과 장치 좌표는 `python tools/hidden_desktop.py --env SHOT_ONLY=route_cooling:1 -- --headless --path . --audio-driver Dummy tools/layout_dump.tscn`으로 짧게 뽑는다.
 - 창이 뜨는 실행은 반드시 `tools/hidden_desktop.py`나 `tools/map_shots.py`로만 한다. 직접 띄우면 사용자 화면 위에 창이 뜬다.
