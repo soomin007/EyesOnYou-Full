@@ -11,6 +11,7 @@ var target: Node2D = null
 var base_width: float = 30.0
 
 var _dist: float = -1.0
+static var _disc: ArrayMesh = null
 
 func _ready() -> void:
 	z_index = -1   # 배경 위 · 엔티티 아래
@@ -39,7 +40,34 @@ func _draw() -> void:
 		return
 	var k: float = clampf(1.0 - _dist / MAX_DIST, 0.0, 1.0)
 	var wgt: float = base_width * (0.45 + 0.55 * k)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.30))
-	draw_circle(Vector2.ZERO, wgt * 0.5, Color(0.0, 0.0, 0.0, 0.10 + 0.16 * k))
-	draw_circle(Vector2.ZERO, wgt * 0.3, Color(0.0, 0.0, 0.0, 0.10 + 0.10 * k))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_mesh(_soft_disc(), null, Transform2D(0.0, Vector2(wgt * 0.70, wgt * 0.18), 0.0, Vector2.ZERO), Color(0.0, 0.0, 0.0, 0.20 + 0.32 * k))
+
+# 가운데가 짙고 가장자리가 투명하게 풀리는 반지름 1짜리 원. 모든 그림자가 하나를 돌려쓴다.
+static func _soft_disc() -> ArrayMesh:
+	if _disc != null:
+		return _disc
+	const SEG: int = 24
+	var pts := PackedVector2Array([Vector2.ZERO])
+	var cols := PackedColorArray([Color(1.0, 1.0, 1.0, 1.0)])
+	var idx := PackedInt32Array()
+	for ring in [[0.45, 0.72], [0.75, 0.26], [1.0, 0.0]]:
+		var one: Array = ring
+		for i in SEG:
+			var a: float = TAU * float(i) / float(SEG)
+			pts.append(Vector2(cos(a), sin(a)) * float(one[0]))
+			cols.append(Color(1.0, 1.0, 1.0, float(one[1])))
+	for i in SEG:
+		var n: int = (i + 1) % SEG
+		idx.append_array([0, 1 + i, 1 + n])
+		for r in 2:
+			var p0: int = 1 + r * SEG
+			var p1: int = p0 + SEG
+			idx.append_array([p0 + i, p1 + i, p1 + n, p0 + i, p1 + n, p0 + n])
+	var arr: Array = []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = pts
+	arr[Mesh.ARRAY_COLOR] = cols
+	arr[Mesh.ARRAY_INDEX] = idx
+	_disc = ArrayMesh.new()
+	_disc.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return _disc

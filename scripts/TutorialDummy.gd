@@ -23,14 +23,7 @@ func _ready() -> void:
 	col.position = Vector2(0, -20.0)
 	add_child(col)
 	visual = CharacterArt.build_tutorial_dummy(self)
-	# 스킬 전용 더미는 시각적으로 구분 · 약간 주황 + 외곽 광택.
-	if skill_only and visual != null:
-		visual.modulate = Color(1.25, 0.85, 0.55)
-		var ring := ColorRect.new()
-		ring.color = Color(0.95, 0.55, 0.30, 0.55)
-		ring.position = Vector2(-22.0, -52.0)
-		ring.size = Vector2(44.0, 4.0)
-		add_child(ring)
+	# 스킬 전용 더미는 가슴에 강철판을 덧댄 그림이 따로 있다(DummyRig). 탄이 튕기는 까닭이 그림에 보인다.
 	# 사용자 피드백: 슈슉 날아오는 느낌 → 부드러운 페이드인으로 등장.
 	if visual != null:
 		var orig_alpha: float = visual.modulate.a

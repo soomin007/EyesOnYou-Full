@@ -1,0 +1,411 @@
+class_name ActorRig
+extends Node2D
+
+# 인물 겉모습의 바탕. CharacterArt 가 만들어 "Visual" 이라는 이름으로 주인 노드 밑에 붙인다.
+#
+# 주인(Player, Enemy, TutorialDummy, BossSentinel)의 속도와 상태를 읽기만 하고 스스로 자세를 잡는다. 판정은 건드리지 않는다.
+# 몸은 메시 한 장이고 종류마다 한 번만 만들어 돌려쓴다. 매 프레임 바뀌는 것은 뼈 행렬 24개뿐이라
+# 인물 하나가 그리기 호출 하나로 끝난다.
+#
+# 새 인물을 만들 때는 _paint(그리기)와 _pose(자세)만 덮어쓴다.
+# 주인이 이 노드의 scale.x 부호로 좌우를 뒤집고 modulate 로 색을 바꾸는 약속은 예전 그대로다.
+
+const SHADER_PATH: String = "res://assets/shaders/actor.gdshader"
+const BONES: int = 24
+
+# 뼈 번호. 사람형은 이름대로, 기계는 자유롭게 쓴다.
+const HIP: int = 0
+const CHEST: int = 1
+const HEAD: int = 2
+const UARM_F: int = 3      # 앞(보는 사람 쪽) 위팔
+const FARM_F: int = 4
+const UARM_B: int = 5      # 뒤쪽 위팔
+const FARM_B: int = 6
+const THIGH_F: int = 7
+const SHIN_F: int = 8
+const FOOT_F: int = 9
+const THIGH_B: int = 10
+const SHIN_B: int = 11
+const FOOT_B: int = 12
+const GUN: int = 13
+const TAIL: int = 14       # 옷자락, 가방처럼 늦게 따라오는 것
+const FLASH: int = 15      # 총구 불꽃. 평소에는 크기 0
+const X0: int = 16
+const X1: int = 17
+const X2: int = 18
+const X3: int = 19
+const X4: int = 20
+const X5: int = 21
+const AURA: int = 22       # 황금 개체의 빛무리
+const MARK: int = 23       # 정예 계급장
+
+const VIOLET := Color(0.72, 0.42, 1.0)
+
+static var _meshes: Dictionary = {}
+static var _overlay_names: Dictionary = {}     # 주인 스크립트의 내부 클래스 -> 이름. 덧그림 찾기용
+
+var host: Node2D = null
+var mind: Object = null               # 주인의 종류별 행동 객체. 이 그림과 종류가 다르면 비어 있다
+var body: MeshInstance2D = null
+var mat: ShaderMaterial = null
+var bones: PackedVector4Array = PackedVector4Array()
+var clock: float = 0.0
+var squash: Vector2 = Vector2.ONE      # 발밑 기준 눌림
+var shift: Vector2 = Vector2.ZERO      # 몸 전체 이동(떨림)
+var glow: Vector4 = Vector4.ONE        # 빛 채널 네 개
+var hurt: float = 0.0                  # 맞은 직후 1, 곧 0
+var keep_scale: bool = false           # true 면 주인이 정한 크기를 그대로 받는다(숨기 때 작아지는 요원)
+var flash_gain: float = 1.0            # 주인이 1 보다 큰 modulate 를 줄 때 몸이 그 색으로 번쩍이는 세기
+var head_top: float = -56.0            # 머리 꼭대기. 계급장이 여기서 조금 위에 뜬다
+var middle: float = -28.0              # 몸 가운데 높이
+var bounds: Rect2 = Rect2(-90.0, -120.0, 180.0, 180.0)   # 뼈가 움직여 닿을 수 있는 범위. 화면 밖 판정에 쓴다
+var ground_gap: float = 0.0            # 떨어져 누웠을 때 원점이 바닥에서 떠 있는 높이. 원점이 몸 가운데인 기계가 쓴다
+var _key: String = ""
+var _elite: bool = false
+var _shiny: bool = false
+var _fake: float = 0.0
+var _kids: int = -1
+var _fake_node: Node = null                 # 거짓 모습 표시(EnemyGlitchTell). 보이는 박자를 여기서 이어받는다
+var _dying: float = -1.0               # 0 이상이면 쓰러지는 중(지난 시간)
+var _fall_v: Vector2 = Vector2.ZERO
+var _floor: float = INF
+var _fell_forward: bool = false        # 등 뒤에서 맞으면 앞으로 넘어진다
+var _hp: float = INF
+var _spring_a: float = 0.0
+var _spring_v: float = 0.0
+
+# ── 덮어쓰는 것 ───────────────────────────────────────────
+
+func _paint(_p: ActorPainter) -> void:
+	pass
+
+func _pose(_dt: float) -> void:
+	pass
+
+# 쓰러지는 자세. t 는 쓰러지기 시작한 뒤 지난 시간. 덮어쓰지 않으면 마지막 자세 그대로 기울어 넘어간다.
+func _pose_dying(_t: float, _dt: float) -> void:
+	pass
+
+# 죽은 자리에 몸이 남는지. 제 폭탄에 터진 자폭병처럼 남을 몸이 없으면 false.
+func _leaves_body() -> bool:
+	return true
+
+# ── 붙이기 ────────────────────────────────────────────────
+
+func mount(parent: Node2D, key: String) -> ActorRig:
+	name = "Visual"
+	host = parent
+	_key = key
+	# 걷고 겨누는 상태는 적의 종류별 행동 객체(scripts/enemy/)가 들고 있다. 그림과 같은 종류일 때만 읽는다.
+	var who: Object = parent.get("behavior") as Object
+	if who != null and str(who.get("id")) == key:
+		mind = who
+	bones.resize(BONES)
+	for i in BONES:
+		bones[i] = Vector4(1.0, 0.0, 0.0, 0.0)
+	mat = ShaderMaterial.new()
+	mat.shader = load(SHADER_PATH) as Shader
+	mat.set_shader_parameter("flash_gain", flash_gain)
+	body = MeshInstance2D.new()
+	body.name = "Torso"
+	body.material = mat
+	add_child(body)
+	repaint(key)
+	_ready_pose()
+	flush()
+	parent.add_child(self)
+	if parent.has_signal("killed"):
+		parent.connect("killed", _on_killed)
+	return self
+
+# 몸 메시를 key 로 찾아 쓰고, 없으면 그려서 넣어 둔다.
+func repaint(key: String) -> void:
+	if not _meshes.has(key):
+		_meshes[key] = _build(key)
+	body.mesh = _meshes[key] as ArrayMesh
+
+# ART_TIME=1 이면 그리는 데 걸린 시간을 찍는다.
+func _build(key: String) -> ArrayMesh:
+	var t0: int = Time.get_ticks_usec()
+	var p := ActorPainter.new()
+	_paint_aura(p)
+	_paint(p)
+	_paint_mark(p)
+	var mesh: ArrayMesh = p.to_mesh(bounds)
+	if OS.get_environment("ART_TIME") == "1":
+		print("[ART] 인물 %s %.1f ms, 꼭짓점 %d개" % [key, float(Time.get_ticks_usec() - t0) / 1000.0, mesh.surface_get_array_len(0)])
+	return mesh
+
+# 아직 나오지 않은 인물의 몸을 미리 그려 둔다. rig 는 그리기만 하고 버린다.
+static func warm(rig: ActorRig, key: String) -> void:
+	if not _meshes.has(key):
+		_meshes[key] = rig._build(key)
+	rig.free()
+
+func _ready_pose() -> void:
+	_pose(0.0)
+
+func _process(delta: float) -> void:
+	if _dying >= 0.0:
+		_advance_dying(delta)
+		return
+	if host == null or not _near_view():
+		return
+	advance(delta)
+
+# 한 걸음 진행. 촬영용 인물 표는 이 함수를 직접 불러 원하는 시점의 자세를 만든다.
+func advance(delta: float) -> void:
+	clock += delta
+	_watch_hp(delta)
+	_watch_marks()
+	_pose(delta)
+	_place_marks()
+	flush()
+
+func flush() -> void:
+	mat.set_shader_parameter("bones", bones)
+	var k: Vector2 = Vector2.ONE if keep_scale else Vector2(1.0 / maxf(absf(scale.x), 0.01), 1.0 / maxf(absf(scale.y), 0.01))
+	mat.set_shader_parameter("root", Vector4(squash.x * k.x, squash.y * k.y, shift.x * k.x, shift.y * k.y))
+	mat.set_shader_parameter("chan", glow)
+
+# 화면에서 멀리 떨어진 인물은 자세를 계산하지 않는다.
+func _near_view() -> bool:
+	if not is_inside_tree():
+		return false
+	var vp: Viewport = get_viewport()
+	var at: Vector2 = vp.get_canvas_transform() * global_position
+	var size: Vector2 = vp.get_visible_rect().size
+	return at.x > -160.0 and at.x < size.x + 160.0 and at.y > -160.0 and at.y < size.y + 220.0
+
+func _watch_hp(delta: float) -> void:
+	hurt = maxf(0.0, hurt - delta * 5.0)
+	var raw: Variant = host.get("hp")
+	if raw == null:
+		return
+	var now: float = float(raw)
+	if now < _hp and _hp != INF:
+		hurt = 1.0
+	_hp = now
+
+# ── 정예, 황금, 거짓 모습 ─────────────────────────────────
+
+# 황금 개체의 빛무리. 몸 뒤에 깔린다.
+func _paint_aura(p: ActorPainter) -> void:
+	p.bone = AURA
+	p.glow(Vector2.ZERO, 40.0, 40.0, Color(1.0, 0.76, 0.26, 0.42), 1.8, 20, 5)
+	p.glow(Vector2.ZERO, 22.0, 24.0, Color(1.0, 0.86, 0.45, 0.34), 1.4, 20, 4)
+
+# 정예 계급장. 깜빡이지 않는 갈매기 두 줄이다. 지직거리면 거짓이고 가만히 켜져 있으면 정예라는 약속을 지킨다.
+func _paint_mark(p: ActorPainter) -> void:
+	p.bone = MARK
+	p.outline = true
+	p.sep = 0.0
+	p.lit()
+	for i in 2:
+		var y: float = -float(i) * 5.4
+		p.shape(PackedVector2Array([Vector2(-6.4, y + 1.0), Vector2(0.0, y - 3.4), Vector2(6.4, y + 1.0), Vector2(6.4, y + 3.2),
+				Vector2(0.0, y - 1.1), Vector2(-6.4, y + 3.2)]), Color(0.80, 0.55, 1.0))
+	p.outline = false
+	p.glow(Vector2(0.0, -2.6), 14.0, 11.0, Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.34), 2.0)
+	p.outline = true
+
+func _watch_marks() -> void:
+	if b("elite") != _elite:
+		_elite = not _elite
+		mat.set_shader_parameter("edge", 1.0 if _elite else 0.75)
+		mat.set_shader_parameter("halo", 3.4 if _elite else 0.5)
+		mat.set_shader_parameter("edge_col", Color(0.58, 0.32, 0.90, 0.80) if _elite else Color(0.02, 0.03, 0.05, 0.92))
+		mat.set_shader_parameter("edge_glow", 0.7 if _elite else 0.0)
+		mat.set_shader_parameter("rim_col", Color(0.78, 0.56, 1.0, 0.75) if _elite else Color(0.66, 0.82, 1.0, 0.55))
+		mat.set_shader_parameter("lamp_tint", Vector4(0.80, 0.50, 1.0, 0.9) if _elite else Vector4.ZERO)
+	if b("shiny") != _shiny:
+		_shiny = not _shiny
+		mat.set_shader_parameter("gild", 0.92 if _shiny else 0.0)
+	if host.get_child_count() != _kids:
+		_kids = host.get_child_count()
+		_take_over_overlays()
+	var fake: float = 0.0
+	if _fake_node != null and is_instance_valid(_fake_node):
+		# 1.4초마다 0.5초씩 지직거린다. EnemyGlitchTell 과 같은 박자다.
+		var beat: float = fmod(float(_fake_node.get("t")), 1.4)
+		fake = 1.0 - beat / 0.5 if beat < 0.5 else 0.0
+	if fake != _fake:
+		_fake = fake
+		mat.set_shader_parameter("glitch", fake)
+
+func _place_marks() -> void:
+	if _elite:
+		put(MARK, Vector2(0.0, head_top - 5.0))
+	else:
+		hide_bone(MARK)
+	if _shiny:
+		put(AURA, Vector2(0.0, middle), 0.0, 1.0 + 0.10 * sin(clock * 3.0))
+	else:
+		hide_bone(AURA)
+
+# Enemy 가 몸통 네모에 맞춰 얹던 덧그림(정예 테두리, 황금 칠, 지직거림)은 사람 모양에 맞지 않아 네모로 뜬다.
+# 같은 뜻을 이 그림이 몸에 맞춰 직접 그리므로 덧그림은 숨긴다. Enemy 쪽에서 덧그림을 걷어 내면 이 함수도 지워도 된다.
+func _take_over_overlays() -> void:
+	for c in host.get_children():
+		var ci: CanvasItem = c as CanvasItem
+		if ci == null or ci == self:
+			continue
+		match _overlay_name(ci):
+			"EnemyEliteCrest", "EnemyEliteTrim", "EnemyShinyGlint", "EnemyShinyAura":
+				ci.visible = false
+			"EnemyGlitchTell":
+				ci.visible = false
+				_fake_node = ci
+
+func _overlay_name(node: Node) -> String:
+	var sc: Script = node.get_script() as Script
+	if sc == null:
+		return ""
+	if sc.resource_path != "" and not sc.resource_path.contains("::"):
+		return sc.resource_path.get_file().get_basename()
+	var own: Script = host.get_script() as Script
+	if own == null:
+		return ""
+	if not _overlay_names.has(own):
+		var names: Dictionary = {}
+		var consts: Dictionary = own.get_script_constant_map()
+		for key in consts:
+			if consts[key] is Script and str(key).begins_with("_"):
+				names[consts[key]] = "Enemy" + str(key).substr(1)
+		_overlay_names[own] = names
+	var found: Dictionary = _overlay_names[own]
+	return str(found.get(sc, ""))
+
+# ── 쓰러짐 ────────────────────────────────────────────────
+
+# 주인이 죽으면 그림만 떨어져 나와 쓰러진 뒤 사라진다. 판정이 없고 어떤 그룹에도 들지 않는다.
+func _on_killed(_at: Vector2) -> void:
+	if _dying >= 0.0 or not is_inside_tree() or not _leaves_body():
+		return
+	var stage: Node = host.get_parent()
+	if stage == null:
+		return
+	var v: Vector2 = vel()
+	var at: Vector2 = global_position
+	var hero: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+	var away: float = -face()
+	if hero != null:
+		away = 1.0 if at.x >= hero.global_position.x else -1.0
+	var probe: Vector2 = at + Vector2(0.0, middle)
+	var ray := PhysicsRayQueryParameters2D.create(probe, probe + Vector2(0.0, 420.0), 1)
+	var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(ray)
+	var keep: Transform2D = global_transform
+	_dying = 0.0
+	_fall_v = Vector2(away * 95.0 + clampf(v.x, -120.0, 120.0) * 0.35, minf(v.y, 0.0) * 0.4 - 60.0)
+	if not hit.is_empty():
+		var ground_at: Vector2 = hit["position"]
+		_floor = ground_at.y - ground_gap
+		if hit["collider"] is MovingPlatform:
+			stage = hit["collider"]
+	host.remove_child(self)
+	host = null
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # 화면 프레임마다 직접 옮긴다
+	stage.add_child(self)
+	z_index = 0
+	global_transform = keep
+	modulate = Color.WHITE
+	mat.set_shader_parameter("glitch", 0.0)
+	hide_bone(MARK)
+	hide_bone(AURA)
+	_fell_forward = away * face() > 0.0
+
+const LIE_TIME: float = 1.5
+
+func _advance_dying(delta: float) -> void:
+	_dying += delta
+	clock += delta
+	var at: Vector2 = global_position
+	_fall_v.y += 1250.0 * delta
+	at += _fall_v * delta
+	if at.y >= _floor:
+		at.y = _floor
+		_fall_v.y = 0.0
+		_fall_v.x *= exp(-delta * 7.0)
+	else:
+		_fall_v.x *= exp(-delta * 0.8)
+	global_position = at
+	_pose_dying(_dying, delta)
+	flush()
+	# 쓰러진 몸은 어두워지며 빛을 잃고 사라진다.
+	mat.set_shader_parameter("solid", Color(0.05, 0.06, 0.08, 0.55 * smoothstep(0.15, 0.7, _dying)))
+	mat.set_shader_parameter("fade", 1.0 - smoothstep(LIE_TIME - 0.6, LIE_TIME, _dying))
+	if _dying >= LIE_TIME:
+		queue_free()
+
+# ── 주인 읽기 ─────────────────────────────────────────────
+
+func f(prop: String, fallback: float = 0.0) -> float:
+	var v: Variant = host.get(prop)
+	return fallback if v == null else float(v)
+
+func b(prop: String) -> bool:
+	var v: Variant = host.get(prop)
+	return false if v == null else bool(v)
+
+# 종류별 행동 객체에서 읽는다. 다른 적으로 위장한 동안에는 mind 가 비어 있어 평소 자세가 나온다.
+func mf(prop: String, fallback: float = 0.0) -> float:
+	var v: Variant = mind.get(prop) if mind != null else null
+	return fallback if v == null else float(v)
+
+func mb(prop: String) -> bool:
+	var v: Variant = mind.get(prop) if mind != null else null
+	return false if v == null else bool(v)
+
+func vel() -> Vector2:
+	var v: Variant = host.get("velocity")
+	if v == null:
+		return Vector2.ZERO
+	var out: Vector2 = v
+	return out
+
+func grounded() -> bool:
+	return bool(host.call("is_on_floor")) if host.has_method("is_on_floor") else true
+
+func face() -> float:
+	return -1.0 if scale.x < 0.0 else 1.0
+
+# ── 뼈 ────────────────────────────────────────────────────
+
+func put(i: int, at: Vector2, ang: float = 0.0, s: float = 1.0) -> void:
+	bones[i] = Vector4(cos(ang) * s, sin(ang) * s, at.x, at.y)
+
+func hide_bone(i: int) -> void:
+	bones[i] = Vector4(0.0, 0.0, bones[i].z, bones[i].w)
+
+# 뼈에 붙은 점이 지금 어디 있는지(인물 기준 좌표).
+func tip(i: int, local: Vector2) -> Vector2:
+	var m: Vector4 = bones[i]
+	return Vector2(local.x * m.x - local.y * m.y + m.z, local.x * m.y + local.y * m.x + m.w)
+
+func bone_angle(i: int) -> float:
+	return atan2(bones[i].y, bones[i].x)
+
+# 두 마디 팔다리. from 에서 to 까지 la, lb 길이로 닿게 하고, 두 뼈 번호에 자세를 적는다.
+# bend 가 1 이면 무릎처럼 앞으로, -1 이면 팔꿈치처럼 아래뒤로 접힌다. 끝점(손목, 발목)을 돌려준다.
+func reach(ia: int, ib: int, from: Vector2, to: Vector2, la: float, lb: float, bend: float) -> Vector2:
+	var d: Vector2 = to - from
+	var l: float = clampf(d.length(), absf(la - lb) + 0.2, la + lb - 0.02)
+	var base: float = d.angle()
+	var ca: float = clampf((la * la + l * l - lb * lb) / (2.0 * la * l), -1.0, 1.0)
+	var a0: float = base - bend * acos(ca)
+	var mid: Vector2 = from + Vector2(cos(a0), sin(a0)) * la
+	var end: Vector2 = from + Vector2(cos(base), sin(base)) * l
+	var a1: float = (end - mid).angle()
+	put(ia, from, a0 - PI * 0.5)
+	put(ib, mid, a1 - PI * 0.5)
+	return end
+
+# 늦게 따라오는 것(옷자락, 가방끈)의 각도. 감쇠 용수철.
+func spring(target: float, stiff: float, damp: float, dt: float) -> float:
+	var h: float = minf(dt, 0.033)
+	_spring_v += ((target - _spring_a) * stiff - _spring_v * damp) * h
+	_spring_a = clampf(_spring_a + _spring_v * h, -1.7, 1.7)
+	return _spring_a
+
+static func ease_to(cur: float, target: float, rate: float, dt: float) -> float:
+	return lerpf(cur, target, 1.0 - exp(-rate * dt))
