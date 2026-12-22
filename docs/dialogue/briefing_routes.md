@@ -143,9 +143,9 @@
 |---|---|---|
 | 낮음 ① | 외곽 경비는 안쪽보다 허술합니다. 총과 대시는 여기서 손에 익혀 두십시오. | Security's looser out here than it is inside. Good place to get used to your gun and your dash. |
 | 낮음 ② | 저도 현장은 처음입니다. 모르는 것은 모른다고 말씀드리겠습니다. | This is my first field deployment too. If I don't know something, I'll say so. |
-| 낮음 ③ | 외곽 경비는 도는 길이 정해져 있습니다. 먼저 보고 움직이셔도 늦지 않습니다. | The guards out here walk the same route every time. Take a second to watch before you move. |
+| 낮음 ③ | 외곽 경비는 정해진 길만 돕니다. 대신 들키면 발판 위까지 쫓아옵니다. 먼저 살펴보고 움직이십시오. | Guards out here walk a fixed route, but once they spot you, they'll chase you up the platforms. Look before you move. |
 | 중간 ① | 외곽 경비는 안쪽보다 허술합니다. 저도 현장은 처음이라, 여기서 서로 손발을 맞춰 보죠. | Security's looser out here than it is inside. It's my first time in the field too, so let's get used to each other while we can. |
-| 중간 ② | 외곽 경비는 도는 길이 정해져 있습니다. 저라면 한 바퀴 지켜보고 움직이겠습니다. | The patrols out here never change their route. If it were me, I'd watch one full lap first. |
+| 중간 ② | 외곽 경비는 정해진 길만 돕니다. 들키면 발판 위까지 쫓아오니, 저라면 한 바퀴 도는 걸 보고 움직이겠습니다. | Guards out here walk a fixed route, but they'll chase you up the platforms if they spot you. I'd watch one full lap first. |
 
 #### 2번 방 앞
 
@@ -437,7 +437,7 @@
 | 카드 속 한마디 |  | 바닥에서 증기가 솟고, 위에는 드론이 떠 있습니다. 위아래를 번갈아 보셔야 합니다. | Steam coming up from the floor, drones overhead. You'll have to keep checking both. |
 | 카드 속 한마디 | 높음 | 바닥에서는 증기, 위에서는 드론이에요. 좀 바쁘시겠네요. | Steam below, drones above. You'll be busy. |
 | 들어간 직후 |  | 서버를 식히는 곳입니다. 저를 돌리는 장비도 어딘가에서 이렇게 식히고 있을 겁니다. | This is where they cool the servers. Whatever I'm running on is being cooled like this somewhere too. |
-| 들어간 직후 | 높음 | 서버를 식히는 데예요. 저도 이런 데서 돌아가고 있을 텐데, 생각보다 시끄럽네요. | This is where they cool the servers. I must be running in a place like this. It's louder than I expected. |
+| 들어간 직후 | 높음 | 서버를 식히는 곳이에요. 저도 이런 데서 돌아가고 있을 텐데, 생각보다 시끄럽네요. | This is where they cool the servers. I'm probably running somewhere like this myself. It's louder than I expected. |
 | 들어간 직후 | 다회차 | 서버를 식히는 곳입니다. 저를 돌리는 장비도 이런 데 있을 겁니다. 이 말을 전에도 한 것 같은데, 기록에는 없습니다. | This is where they cool the servers. I must be running somewhere like this. Have I said that before? The log says no. |
 | 걸어가다가, 1번째 구역 |  | 바닥 구멍에서 증기가 올라옵니다. 간격이 일정하니, 멎었을 때 지나가십시오. | Steam comes up through the floor vents. It's on a steady cycle, so cross when it stops. |
 | 걸어가다가, 3번째 구역 |  | 배기구 문이 닫혀 있습니다. 위쪽 배관의 밸브 레버를 당기면 열립니다. | The exhaust door's shut. There's a valve lever on the pipes above. Pull it and the door will open. |

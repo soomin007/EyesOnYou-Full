@@ -121,6 +121,9 @@ var truth_seen: bool = false
 # 막1→막2 문턱(B-4) · 런에서 드론이 처음 등장하는 맵(막2+)에 들어서면 VEIL이 1회 반응. 막1=인간 경비만이라
 # 첫 드론 = 시설 내부 진입의 페이오프. 런 단위 비영속(reset/start_main_game 해제) · 재개 시 1회 재발동은 무해.
 var drone_intro_seen: bool = false
+# 유탄병을 처음 마주쳤을 때와 회복 조각을 처음 얻었을 때의 VEIL 한마디. 드론과 같이 한 런에 한 번이고 저장하지 않는다.
+var grenadier_intro_seen: bool = false
+var heal_shard_line_shown: bool = false
 # 이스터에그 · 평화주의(발포 0 클리어) VEIL 대사를 이번 런에 이미 띄웠는가(런당 1회). 비영속, reset에서 초기화.
 var pacifist_line_shown: bool = false
 # 특별 개체 조우 VEIL 한마디 · 황금(shiny)/엘리트 각각 런당 1회(2026-08-11 사용자 제안).
@@ -524,6 +527,8 @@ func reset() -> void:
 	veil_reversal_pending = false
 	truth_seen = false
 	drone_intro_seen = false
+	grenadier_intro_seen = false
+	heal_shard_line_shown = false
 	pacifist_line_shown = false
 	shiny_line_shown = false
 	elite_line_shown = false
@@ -602,6 +607,8 @@ func start_main_game() -> void:
 	veil_reversal_pending = false
 	truth_seen = false
 	drone_intro_seen = false
+	grenadier_intro_seen = false
+	heal_shard_line_shown = false
 	pacifist_line_shown = false
 	shiny_line_shown = false
 	elite_line_shown = false
