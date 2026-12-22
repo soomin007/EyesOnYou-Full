@@ -295,7 +295,7 @@ func _goto_scene(path: String) -> void:
 	if _leaving:
 		return
 	_leaving = true
-	get_tree().change_scene_to_file.call_deferred(path)
+	SceneRouter.go(get_tree(), path)
 
 # Settings에서 호출. closed 시그널을 듣고 부모가 free하면 됨.
 func open_as_overlay() -> void:

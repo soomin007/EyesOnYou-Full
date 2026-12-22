@@ -166,7 +166,7 @@ func _finish_hidden_archive() -> void:
 	# "지속 플래그는 의미가 끝나는 경계에서 해제").
 	GameState.veil_reversal_pending = false
 	GameState.on_archive_leave()
-	host.get_tree().change_scene_to_file.call_deferred(SceneRouter.BRIEFING)
+	SceneRouter.go(host.get_tree(), SceneRouter.BRIEFING)
 
 # 첫 방문(hidden_visit_count == 0): 기존 VEIL-1 고정.
 # 이후 방문: 추가 풀(VEIL-1 첫 임무 / VEIL-2 마지막 교신 / 익명 클라이언트) 중 1개 랜덤.

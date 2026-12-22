@@ -57,12 +57,12 @@ func _on_data_reset_pressed() -> void:
 	# 기본값으로 되돌린 뒤 save_settings로 덮어쓴다(settings.cfg의 키·볼륨·화면 값은 그대로 재기록).
 	GameState.clear_run()
 	remove_user_file("palimpsest.cfg")
+	remove_user_file("playstyle.cfg")
 	GameState.reset_meta_memory()
 	GameState.save_settings()
 	# 타이틀로 복귀: 런 도중 초기화해도 다음 RouteMap 자동저장이 run.cfg를 되살리는 누수를 막고,
 	# 타이틀의 이어하기 버튼 표시도 새 상태로 갱신된다.
-	get_tree().paused = false
-	get_tree().change_scene_to_file.call_deferred(SceneRouter.TITLE)
+	SceneRouter.go(get_tree(), SceneRouter.TITLE)
 
 func disarm_reset() -> void:
 	_data_reset_arm_t = 0.0

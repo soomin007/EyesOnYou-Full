@@ -215,7 +215,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		GameState.reset()
 		get_tree().paused = false   # 오버레이 모드의 pause 해제(비오버레이에선 이미 false, 무해)
-		get_tree().change_scene_to_file.call_deferred(SceneRouter.TITLE)
+		SceneRouter.go(get_tree(), SceneRouter.TITLE)
 		return
 	if event.is_action_pressed("ui_skip") or event.is_action_pressed("jump") or tap:
 		get_viewport().set_input_as_handled()
@@ -229,18 +229,18 @@ func _restart_stage() -> void:
 	GameState.player_hp = GameState.effective_max_hp()
 	# 스토리 모드, 연습장 = 그 스테이지 재시작(쉬운 모드 문법 유지).
 	if GameState.story_mode or GameState.playground_active:
-		get_tree().change_scene_to_file.call_deferred(SceneRouter.STAGE)
+		SceneRouter.go(get_tree(), SceneRouter.STAGE)
 		return
 	# 보스전 사망 = 같은 자리, 도달한 페이즈부터(§9.4, 2026-09-04, 14-1 rival_phase_reached /
 	# SENTINEL boss_phase_reached는 그대로 둔다. 구 규칙 "14-1 P1 리셋"(08-15) 폐지).
 	# 판정은 register_death가 "죽은 맵" 기준으로 세운 플래그만 본다. current_route_id로 보면 막
 	# 되감기 뒤 직전 맵이 lab인 막4 사망이 보스전으로 오인된다(2026-08-29 실사고).
 	if GameState.death_restart_in_place:
-		get_tree().change_scene_to_file.call_deferred(SceneRouter.STAGE)
+		SceneRouter.go(get_tree(), SceneRouter.STAGE)
 		return
 	# 본편 사망 = 막 첫 스테이지(2026-08-23 통일). current_stage 후퇴, 저장은 register_death가
 	# 이미 마쳤고, 여기선 브리핑으로 보낸다(막 첫 구역의 루트 재선택부터).
-	get_tree().change_scene_to_file.call_deferred(SceneRouter.BRIEFING)
+	SceneRouter.go(get_tree(), SceneRouter.BRIEFING)
 
 # 보스전 재개 지점 문구, 도달한 단계 번호를 그대로 적는다(14-1 = 지휘/빙의/눈, SENTINEL = 1/2/3페이즈).
 # SENTINEL 4 = 위장 자폭 뒤 재점화 구간(sentinel_v2 §9.14-11), 번호 대신 말로. "재점화"는 대사에 없는 설계 용어라

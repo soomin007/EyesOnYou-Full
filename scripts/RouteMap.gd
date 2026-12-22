@@ -668,7 +668,7 @@ func _on_settings_closed() -> void:
 func _on_pause_to_title() -> void:
 	get_tree().paused = false
 	GameState.reset()
-	get_tree().change_scene_to_file.call_deferred(SceneRouter.TITLE)
+	SceneRouter.go(get_tree(), SceneRouter.TITLE)
 
 func _on_button_pressed(idx: int) -> void:
 	if idx < 0 or idx >= pool.size():
@@ -685,4 +685,4 @@ func _on_button_pressed(idx: int) -> void:
 	# (choose_veil_recommendation_with_reason). 어투 trust +2도 같이 안 붙는다(선택이 아니므로).
 	var counted_rec: String = recommended_id if recommended_reason != "" else ""
 	GameState.record_route_choice(route, counted_rec)
-	get_tree().change_scene_to_file.call_deferred(SceneRouter.STAGE)
+	SceneRouter.go(get_tree(), SceneRouter.STAGE)

@@ -1054,6 +1054,7 @@ func is_replay_run() -> bool:
 # 디버그 · 영속 메타를 "새 환경" 기본값으로 되돌린다(Settings 디버그 탭 초기화용).
 # 키바인드·볼륨·디스플레이는 안 건드림 · 완전한 새 환경은 파일 삭제 + 재시작으로.
 func reset_meta_memory() -> void:
+	_habits.forget()
 	tutorial_done = false
 	seen_enemies = []
 	hidden_visit_count = 0

@@ -41,7 +41,7 @@ func _goto_credits() -> void:
 	if _leaving:
 		return
 	_leaving = true
-	get_tree().change_scene_to_file.call_deferred(SceneRouter.CREDITS)
+	SceneRouter.go(get_tree(), SceneRouter.CREDITS)
 
 func _ready() -> void:
 	# 안전망: 이전 scene에서 paused가 carry되어 Ending이 freeze되는 패턴 차단.

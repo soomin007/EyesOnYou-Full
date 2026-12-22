@@ -501,7 +501,7 @@ func _on_settings_closed() -> void:
 func _on_pause_to_title() -> void:
 	get_tree().paused = false
 	GameState.reset()
-	get_tree().change_scene_to_file.call_deferred(SceneRouter.TITLE)
+	SceneRouter.go(get_tree(), SceneRouter.TITLE)
 
 # ─── 바깥에서 Stage 의 이름으로 닿는 것 ───
 # 보스 디렉터, 적과 봇, 검증 하니스(tools/)가 쓴다. 본문은 모듈에 있고 여기서는 넘기기만 한다.

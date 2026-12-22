@@ -371,7 +371,7 @@ func _transition_after_clear() -> void:
 		# 최종 스테이지 = 탈출(escape, 양 모드 공통). 엔딩별 에필로그 1챕터를 거쳐 엔딩으로 잇는다.
 		_play_final_epilogue()
 	else:
-		host.get_tree().change_scene_to_file.call_deferred(SceneRouter.BRIEFING)
+		SceneRouter.go(host.get_tree(), SceneRouter.BRIEFING)
 
 # 막3 핵심부(lab) 클라이맥스 · 보스 처치 후: 회수한 드라이브를 문서로 reveal(ArcturusDocumentOverlay
 # 재사용) → 처리 선택(DisposalChoiceOverlay 4지선다) → 선택 저장 후 다음 스테이지(탈출 s8)로.
@@ -457,7 +457,7 @@ func _play_final_epilogue() -> void:
 		await lt.finished
 		await host.get_tree().create_timer(0.35).timeout
 	await host.get_tree().create_timer(0.6).timeout
-	host.get_tree().change_scene_to_file.call_deferred(SceneRouter.ENDING)
+	SceneRouter.go(host.get_tree(), SceneRouter.ENDING)
 
 func _show_playground_clear_msg() -> void:
 	var note: AlertPlate = AlertPlate.of("골 도달. 패널에서 다음 설정을 선택하세요", Color(1.0, 0.84, 0.44), "연습장", Color(1.0, 0.84, 0.44))

@@ -50,6 +50,11 @@ func get_playstyle() -> Dictionary:
 				_playstyle[k] = cf.get_value("playstyle", k, PLAYSTYLE_DEFAULTS[k])
 	return _playstyle
 
+# 전체 초기화. 파일은 SettingsDataTab 이 지운다.
+func forget() -> void:
+	_ps_loaded = false
+	_playstyle = {}
+
 func _save_playstyle() -> void:
 	if GameState.persist_blocked:
 		return
