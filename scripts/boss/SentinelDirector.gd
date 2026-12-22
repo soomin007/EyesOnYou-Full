@@ -630,11 +630,38 @@ func _tick_boss(delta: float) -> void:
 	if boss == null or not is_instance_valid(boss):
 		return
 	_refresh_boss_hp_bar()
+	_frame_boss(delta)
 	# 자폭 카운트다운 라벨 갱신
 	if boss_self_destruct_plate != null and is_instance_valid(boss_self_destruct_plate):
 		if bool(boss.get("self_destruct_active")):
 			boss_self_destruct_timer_t = float(boss.get("self_destruct_t"))
 			boss_self_destruct_plate.set_time(BossSentinel.SELF_DESTRUCT_TIME - boss_self_destruct_timer_t)
+
+# ─── 보스와 요원을 한 화면에 담기 ───
+# 첫 단계의 보스는 높이 500 에 떠 있는데, 요원이 바닥에 서면 화면의 위 끝이 453 이라 몸이 체력 바 뒤로 들어갔다.
+# 보스의 높이는 데크에서 쏜 탄이 닿는 높이라 옮길 수 없다. 그래서 가려질 때만 둘 다 보일 만큼 카메라가 천천히 물러난다.
+# 여럿을 함께 담는 카메라의 흔한 해법이다(Itay Keren, "Scroll Back", GDC 2015).
+const FRAME_FAR: float = 0.76          # 높이 720 화면의 한계. 이보다 더 물러나면 인물이 작아져 읽기 어렵다
+const FRAME_HEAD: float = 104.0        # 보스의 가운데가 화면 위에서 이만큼 내려와 있어야 체력 바에 가리지 않는다
+var _frame_near: float = 0.0           # 방이 정한 평소 배율
+
+func _frame_boss(delta: float) -> void:
+	var cam: Camera2D = host.camera
+	if cam == null or not is_instance_valid(cam) or host.player == null or host._death_beat_active:
+		return
+	if _frame_near == 0.0:
+		_frame_near = cam.zoom.x
+	var h: float = host.get_viewport_rect().size.y
+	var by: float = (boss as Node2D).global_position.y
+	var py: float = host.player.global_position.y
+	# 카메라는 요원을 따라가되 방의 아래 끝을 넘지 않는다. 두 경우 가운데 덜 물러나도 되는 쪽을 고른다.
+	var low: float = (h - FRAME_HEAD) / maxf(1.0, float(cam.limit_bottom) - by)
+	var free: float = (h * 0.5 - FRAME_HEAD) / (py - by) if py > by else INF
+	# 터치 화면은 글자를 키우느라 보이는 높이가 720 보다 낮다. 화면에서 인물이 차지하는 크기가 같도록 한계도 낮춘다.
+	var far: float = minf(FRAME_FAR * minf(1.0, h / 720.0), _frame_near)
+	var want: float = clampf(maxf(low, free), far, _frame_near)
+	var z: float = lerpf(cam.zoom.x, want, 1.0 - exp(-1.8 * delta))
+	cam.zoom = Vector2(z, z)
 
 # ─── 추적 스포트라이트(2026-09-11 저녁 · 사용자 "등장 연출의 스포트라이트를 보스전 내내 적용해 보자") ───
 # 인트로에서 켜진 조명 3개가 꺼지지 않고 보스를 따라다닌다: 천장(y 40)에 고정된 세 광원이 보스 위치로

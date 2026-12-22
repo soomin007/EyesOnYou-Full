@@ -86,31 +86,8 @@ func _frames(n: int) -> void:
 		await get_tree().process_frame
 
 # LOC_LEAK=1 이면 찍을 때마다 화면에 보이는 글을 훑어 한국어가 남은 자리를 알린다. EOY_LANG 과 함께 쓴다.
-# 직접 그리는 글(draw_string)은 여기서 볼 수 없으므로 그림으로 확인한다.
+const LocLeak = preload("res://tools/LocLeak.gd")
 var _leaks: Dictionary = {}
-
-func _leak(n: Node, id: String) -> void:
-	if n is CanvasItem and not (n as CanvasItem).is_visible_in_tree():
-		return
-	var said: String = ""
-	if n is Label:
-		said = n.atr((n as Label).text)
-	elif n is Button:
-		said = n.atr((n as Button).text)
-	elif n is RichTextLabel:
-		said = (n as RichTextLabel).get_parsed_text()
-	elif n is UiHint:
-		said = Loc.t((n as UiHint).text)
-	for ch in said:
-		var u: int = ch.unicode_at(0)
-		if u >= 0xAC00 and u <= 0xD7A3:
-			var key: String = said.replace(char(0x2060), "").replace("\n", " / ")
-			if not _leaks.has(key):
-				_leaks[key] = id
-				print("[LEAK] %s | %s | %s" % [id, str(n.get_path()).get_slice("/", 3) + "/.../" + str(n.name), key])
-			break
-	for c in n.get_children():
-		_leak(c, id)
 
 # UI_AUDIT=1 이면 화면마다 글의 자리와 색, 초점이 닿지 못하는 단추를 <폴더>/audit/<화면>.json 에 적는다.
 # python tools/ui_audit.py <폴더> 가 사진과 견주어 대비를 잰다.
@@ -158,7 +135,7 @@ func _audit_walk(n: Node, said: Array, seats: Array) -> void:
 
 func _save(id: String) -> void:
 	if OS.get_environment("LOC_LEAK") == "1":
-		_leak(get_tree().root, id)
+		LocLeak.scan(get_tree().root, id, _leaks)
 	if OS.get_environment("UI_AUDIT") == "1":
 		_audit(id)
 	await RenderingServer.frame_post_draw

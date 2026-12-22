@@ -354,9 +354,15 @@ func _on_player_revived() -> void:
 	# 부활 · 강한 흰 플래시 (전체 화면이 잠깐 밝아짐)
 	_screen_flash(Color(1.0, 1.0, 1.15, 0.85), 0.05, 0.5)
 
+# 설정에서 번쩍임을 끄면 이만큼 옅고 느리게만 물든다. 무슨 일이 있었는지는 알아야 하므로 아예 없애지는 않는다.
+const FLASH_SOFT: float = 0.3
+
 # 가장자리에서 안쪽으로 옅어지는 색. 화면 전체를 덮으면 맞은 순간에 피할 곳이 안 보이고,
 # 붉은 화면이 통째로 번쩍이는 것은 광과민성 기준에서도 가장 피해야 하는 것이다.
 func _edge_flash(col: Color, fade_in: float, fade_out: float) -> void:
+	if not GameState.screen_fx_enabled:
+		col.a *= FLASH_SOFT
+		fade_in = maxf(fade_in, 0.2)
 	var layer := CanvasLayer.new()
 	layer.layer = 35
 	add_child(layer)
@@ -378,6 +384,9 @@ func _edge_flash(col: Color, fade_in: float, fade_out: float) -> void:
 	tw.tween_callback(layer.queue_free)
 
 func _screen_flash(col: Color, fade_in: float, fade_out: float) -> void:
+	if not GameState.screen_fx_enabled:
+		col.a *= FLASH_SOFT
+		fade_in = maxf(fade_in, 0.2)
 	var layer := CanvasLayer.new()
 	layer.layer = 35
 	add_child(layer)

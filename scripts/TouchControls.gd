@@ -51,7 +51,7 @@ func _ready() -> void:
 	# paused(레벨업·일시정지) 중에도 _process로 가시성을 끄려면 ALWAYS여야 한다. 대신 _input은
 	# paused/portrait면 직접 가드해 게임에 입력이 새지 않게 한다.
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	layer = 5
+	layer = 19   # 암전(12, 17)과 비네트(18) 위. 시야가 좁아진 방에서 단추까지 어두워지면 어디를 누를지 알 수 없다
 	_pad = _Pad.new()
 	_pad.host = self
 	_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE  # gui_input을 가로채지 않게 · 입력은 _input에서 직접 처리

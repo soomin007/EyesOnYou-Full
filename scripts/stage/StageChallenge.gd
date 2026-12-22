@@ -148,7 +148,7 @@ func _start_challenge_run() -> void:
 		for c in challenge_gate_door.get_children():
 			if c is CollisionShape2D:
 				(c as CollisionShape2D).set_deferred("disabled", true)
-	# 2) 사이렌 플래시 · 화면 빨강 두 번 깜빡.
+	# 2) 사이렌. 화면 가장자리가 두 번 붉어진다.
 	_play_siren_flash()
 	# 3) 암전 · 0 → 정상 강도 fade in. CanvasLayer 안의 Control 노드를 트윈.
 	_build_challenge_blackout()
@@ -166,20 +166,11 @@ func _start_challenge_run() -> void:
 
 func _play_siren_flash() -> void:
 	SfxPlayer.play("siren_flash")
-	var siren := CanvasLayer.new()
-	siren.layer = 18
-	host.add_child(siren)
-	var rect := ColorRect.new()
-	rect.color = Color(0.95, 0.20, 0.20, 0.0)
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	siren.add_child(rect)
-	var tw := rect.create_tween()
-	tw.tween_property(rect, "color:a", 0.55, 0.10)
-	tw.tween_property(rect, "color:a", 0.0, 0.18)
-	tw.tween_property(rect, "color:a", 0.45, 0.10)
-	tw.tween_property(rect, "color:a", 0.0, 0.20)
-	tw.tween_callback(siren.queue_free)
+	# 경광등처럼 가장자리가 두 번 붉어진다. 번쩍임을 끈 사람에게는 한 번만 옅게 물든다.
+	var red: Color = Color(0.95, 0.20, 0.20, 0.62)
+	host._edge_flash(red, 0.10, 0.18)
+	if GameState.screen_fx_enabled:
+		host.get_tree().create_timer(0.28, false).timeout.connect(host._edge_flash.bind(red, 0.10, 0.24))
 
 func _show_challenge_briefing_banner() -> void:
 	var layer := CanvasLayer.new()

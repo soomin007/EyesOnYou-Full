@@ -81,9 +81,24 @@ if IS_WIN:
     _k32.TerminateProcess.argtypes = [W.HANDLE, W.UINT]
     _k32.CloseHandle.argtypes = [W.HANDLE]
     _k32.SetHandleInformation.argtypes = [W.HANDLE, W.DWORD, W.DWORD]
-    _k32.CreateSemaphoreW.argtypes = [ctypes.c_void_p, W.LONG, W.LONG, W.LPCWSTR]
-    _k32.CreateSemaphoreW.restype = W.HANDLE
-    _k32.ReleaseSemaphore.argtypes = [W.HANDLE, W.LONG, ctypes.c_void_p]
+    _k32.CreateMutexW.argtypes = [ctypes.c_void_p, W.BOOL, W.LPCWSTR]
+    _k32.CreateMutexW.restype = W.HANDLE
+    _k32.ReleaseMutex.argtypes = [W.HANDLE]
+    _k32.WaitForMultipleObjects.argtypes = [W.DWORD, ctypes.POINTER(W.HANDLE), W.BOOL, W.DWORD]
+    _k32.WaitForMultipleObjects.restype = W.DWORD
+    _k32.CreateJobObjectW.argtypes = [ctypes.c_void_p, W.LPCWSTR]
+    _k32.CreateJobObjectW.restype = W.HANDLE
+    _k32.SetInformationJobObject.argtypes = [W.HANDLE, ctypes.c_int, ctypes.c_void_p, W.DWORD]
+    _k32.AssignProcessToJobObject.argtypes = [W.HANDLE, W.HANDLE]
+    _k32.TerminateJobObject.argtypes = [W.HANDLE, W.UINT]
+
+    class _JobLimit(ctypes.Structure):   # JOBOBJECT_EXTENDED_LIMIT_INFORMATION
+        _fields_ = [
+            ("PerProcessTime", ctypes.c_int64), ("PerJobTime", ctypes.c_int64), ("LimitFlags", W.DWORD),
+            ("MinSet", ctypes.c_size_t), ("MaxSet", ctypes.c_size_t), ("ActiveLimit", W.DWORD),
+            ("Affinity", ctypes.c_size_t), ("Priority", W.DWORD), ("Scheduling", W.DWORD),
+            ("Io", ctypes.c_uint64 * 6), ("Memory", ctypes.c_size_t * 4),
+        ]
 
 _DESKTOP = "eoy_capture"
 _desktop_handle = None   # 핸들을 쥐고 있어야 데스크톱이 사라지지 않는다
@@ -91,28 +106,70 @@ _desktop_handle = None   # 핸들을 쥐고 있어야 데스크톱이 사라지�
 
 @contextmanager
 def _slot(kind: str, count: int):
-    """컴퓨터 전체에서 동시에 도는 Godot 수를 제한한다. 자리가 안 나면 3분 뒤에는 그냥 진행한다."""
+    """컴퓨터 전체에서 동시에 도는 Godot 수를 제한한다. 자리가 안 나면 3분 뒤에는 그냥 진행한다.
+
+    자리마다 뮤텍스 하나다. 세마포어로 세면 쥐고 있던 프로그램이 강제로 끝났을 때 자리가 돌아오지 않는다
+    (2026-12-23 에 일곱 자리 가운데 넷이 새어 나가 모든 검사가 3분씩 기다렸다). 뮤텍스는 윈도우가 돌려준다."""
     if not IS_WIN:
         yield
         return
-    h = _k32.CreateSemaphoreW(None, count, count, f"Local\\eoy_{kind}_slots")
-    got = bool(h) and _k32.WaitForSingleObject(h, 180_000) == 0
+    seats = (W.HANDLE * count)(*[_k32.CreateMutexW(None, False, f"Local\\eoy_{kind}_seat_{i}") for i in range(count)])
+    r = _k32.WaitForMultipleObjects(count, seats, False, 180_000)
+    mine = r & 0x7F if r < 0x80 + count and (r & 0x7F) < count else -1     # 0x80 부터는 주인이 죽어 돌아온 자리
     try:
         yield
     finally:
-        if got:
-            _k32.ReleaseSemaphore(h, 1, None)
-        if h:
+        if mine >= 0:
+            _k32.ReleaseMutex(seats[mine])
+        for h in seats:
             _k32.CloseHandle(h)
+
+
+class _Tree:
+    """실행 하나의 프로세스 묶음. Godot 콘솔판은 본체를 자식으로 띄우므로 묶음째 끝내야 한다.
+    이 파이썬이 강제로 끝나도 묶음이 닫히면서 함께 끝난다."""
+
+    def __init__(self) -> None:
+        self.h = None
+        if IS_WIN:
+            self.h = _k32.CreateJobObjectW(None, None)
+            lim = _JobLimit()
+            lim.LimitFlags = 0x2000   # KILL_ON_JOB_CLOSE
+            _k32.SetInformationJobObject(self.h, 9, ctypes.byref(lim), ctypes.sizeof(lim))
+
+    def add(self, process: int) -> None:
+        if self.h:
+            _k32.AssignProcessToJobObject(self.h, process)
+
+    def kill(self) -> None:
+        if self.h:
+            _k32.TerminateJobObject(self.h, 1)
+
+    def __enter__(self) -> "_Tree":
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        if self.h:
+            _k32.CloseHandle(self.h)
+            self.h = None
 
 
 def run_headless(args: list[str], env: dict, timeout: float) -> tuple[int, str]:
     """헤드리스 실행. 우선순위를 낮추고 콘솔 창도 만들지 않는다."""
     cmd = [GODOT, "--headless"] + args
-    with _slot("headless", HEADLESS_SLOTS):
-        p = subprocess.run(cmd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                           timeout=timeout, creationflags=(BELOW_NORMAL | NO_WINDOW) if IS_WIN else 0)
-    return p.returncode, p.stdout + p.stderr
+    with _slot("headless", HEADLESS_SLOTS), _Tree() as tree:
+        p = subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",
+                             errors="replace", creationflags=(BELOW_NORMAL | NO_WINDOW) if IS_WIN else 0)
+        if IS_WIN:
+            tree.add(int(p._handle))
+        try:
+            out, err = p.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            tree.kill()
+            p.kill()
+            p.communicate()
+            raise
+    return p.returncode, out + err
 
 
 def run_hidden(args: list[str], env: dict, timeout: float) -> tuple[int, str]:
@@ -143,7 +200,7 @@ def _run_on_desktop(cmd: list[str], env: dict, timeout: float) -> tuple[int, str
     si.cb = ctypes.sizeof(si)
     si.lpDesktop = "WinSta0\\" + _DESKTOP
     si.dwFlags = 0x100   # STARTF_USESTDHANDLES
-    with tempfile.TemporaryFile() as out, open(os.devnull, "rb") as nul:
+    with tempfile.TemporaryFile() as out, open(os.devnull, "rb") as nul, _Tree() as tree:
         h_out, h_nul = msvcrt.get_osfhandle(out.fileno()), msvcrt.get_osfhandle(nul.fileno())
         for h in (h_out, h_nul):
             _k32.SetHandleInformation(h, 1, 1)
@@ -154,10 +211,10 @@ def _run_on_desktop(cmd: list[str], env: dict, timeout: float) -> tuple[int, str
         if not _k32.CreateProcessW(None, ctypes.create_unicode_buffer(subprocess.list2cmdline(cmd)), None, None, True, flags,
                                    ctypes.create_unicode_buffer(block), None, ctypes.byref(si), ctypes.byref(pi)):
             raise ctypes.WinError(ctypes.get_last_error())
+        tree.add(pi.hProcess)
         try:
             if _k32.WaitForSingleObject(pi.hProcess, int(timeout * 1000)) != 0:
-                # _console.exe 는 본체를 자식으로 띄우므로 가지째 끝낸다(내가 띄운 프로세스만).
-                subprocess.run(["taskkill", "/PID", str(pi.dwProcessId), "/T", "/F"], capture_output=True, creationflags=NO_WINDOW)
+                tree.kill()
                 raise subprocess.TimeoutExpired(cmd, timeout)
             code = W.DWORD()
             _k32.GetExitCodeProcess(pi.hProcess, ctypes.byref(code))
