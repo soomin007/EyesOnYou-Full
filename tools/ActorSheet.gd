@@ -20,20 +20,19 @@ class Puppet extends Node2D:
 	var gliding: bool = false
 	var dead: bool = false
 	var enemy_type: int = 0
-	var patrol_state: int = 0
-	var patrol_state_timer: float = 0.0
-	var patrol_fire_armed: bool = false
+	# 적의 종류별 행동이 들고 있는 것. 표에서는 인형이 행동 객체 노릇까지 한다.
+	var behavior: Object = null
+	var id: String = ""
+	var state_timer: float = 0.0
+	var fire_armed: bool = false
 	var elite: bool = false
 	var shiny: bool = false
 	var harmless: bool = false
 	var aim_line: Line2D = null
 	var aim_lock_point: Vector2 = Vector2.INF
 	var fire_timer: float = 0.0
-	var bomber_state: int = 0
-	var bomber_state_timer: float = 0.0
-	var caller_charging: bool = false
-	var caller_charge_t: float = 0.0
-	var drone_bomb_cd: float = 0.0
+	var charging: bool = false
+	var bomb_cd: float = 0.0
 	var touch_cd: float = 0.0
 	var _disguised: bool = false
 	var _feigning: bool = false
@@ -158,6 +157,8 @@ func _actor(hold: Node2D, pose: Dictionary, side: int) -> void:
 	who.shiny = bool(pose.get("shiny", false))
 	who.skill_only = bool(pose.get("skill_only", false))
 	var maker: String = pose["make"]
+	who.id = maker.trim_prefix("build_")
+	who.behavior = who
 	var art: GDScript = load("res://scripts/CharacterArt.gd") as GDScript
 	var rig: Node2D = art.call(maker, who)
 	if pose.has("skills"):
@@ -262,10 +263,10 @@ func _poses(job: String) -> Array:
 				{"make": "build_patrol", "box": bx, "script": [[40, {}]]},
 				{"make": "build_patrol", "box": bx, "script": [[40, {"velocity": walk}]]},
 				{"make": "build_patrol", "box": bx, "script": [[50, {"velocity": walk}]]},
-				{"make": "build_patrol", "box": bx, "script": [[40, {"patrol_state": 1, "patrol_fire_armed": true}], [2, {"patrol_fire_armed": false}]]},
-				{"make": "build_patrol", "box": bx, "script": [[40, {"patrol_state": 2}]]},
-				{"make": "build_patrol", "box": bx, "script": [[40, {"patrol_state": 3, "velocity": Vector2(280, 0)}]]},
-				{"make": "build_patrol", "box": bx, "script": [[40, {"patrol_state": 4}]]},
+				{"make": "build_patrol", "box": bx, "script": [[40, {"state": 1, "fire_armed": true}], [2, {"fire_armed": false}]]},
+				{"make": "build_patrol", "box": bx, "script": [[40, {"state": 2}]]},
+				{"make": "build_patrol", "box": bx, "script": [[40, {"state": 3, "velocity": Vector2(280, 0)}]]},
+				{"make": "build_patrol", "box": bx, "script": [[40, {"state": 4}]]},
 			]
 		"sniper":
 			var bs := Vector2(28.0, 40.0)
@@ -284,7 +285,7 @@ func _poses(job: String) -> Array:
 				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "script": [[40, {}]]},
 				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "script": [[60, {"velocity": Vector2(110, 0)}]]},
 				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "script": [[60, {"velocity": Vector2(-110, 0)}]]},
-				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "script": [[40, {}], [6, {"drone_bomb_cd": 1.6}]]},
+				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "script": [[40, {}], [6, {"bomb_cd": 1.6}]]},
 				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "elite": true, "script": [[40, {}]]},
 				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "script": [[40, {}]], "tint": Color(1.6, 1.6, 1.6)},
 			]
@@ -293,9 +294,9 @@ func _poses(job: String) -> Array:
 			return [
 				{"make": "build_bomber", "type": 3, "box": bb, "script": [[40, {}]]},
 				{"make": "build_bomber", "type": 3, "box": bb, "script": [[44, {"velocity": Vector2(58, 0)}]]},
-				{"make": "build_bomber", "type": 3, "box": bb, "script": [[42, {"velocity": Vector2(93, 0), "bomber_state": 1}]]},
-				{"make": "build_bomber", "type": 3, "box": bb, "script": [[52, {"velocity": Vector2(93, 0), "bomber_state": 1}]]},
-				{"make": "build_bomber", "type": 3, "box": bb, "script": [[2, {"bomber_state": 2, "bomber_state_timer": 1.0}], [20, {"bomber_state_timer": 0.15}]]},
+				{"make": "build_bomber", "type": 3, "box": bb, "script": [[42, {"velocity": Vector2(93, 0), "state": 1}]]},
+				{"make": "build_bomber", "type": 3, "box": bb, "script": [[52, {"velocity": Vector2(93, 0), "state": 1}]]},
+				{"make": "build_bomber", "type": 3, "box": bb, "script": [[2, {"state": 2, "state_timer": 1.0}], [20, {"state_timer": 0.15}]]},
 				{"make": "build_bomber", "type": 3, "box": bb, "elite": true, "script": [[40, {}]]},
 				{"make": "build_bomber", "type": 3, "box": bb, "script": [[40, {}]], "dying": 40},
 			]
@@ -313,7 +314,7 @@ func _poses(job: String) -> Array:
 			var bc := Vector2(32.0, 48.0)
 			return [
 				{"make": "build_caller", "type": 6, "box": bc, "script": [[40, {}]]},
-				{"make": "build_caller", "type": 6, "box": bc, "script": [[40, {"caller_charging": true}]]},
+				{"make": "build_caller", "type": 6, "box": bc, "script": [[40, {"charging": true}]]},
 				{"make": "build_caller", "type": 6, "box": bc, "script": [[44, {"velocity": Vector2(-95, 0)}]]},
 				{"make": "build_caller", "type": 6, "box": bc, "script": [[52, {"velocity": Vector2(-95, 0)}]]},
 				{"make": "build_caller", "type": 6, "box": bc, "script": [[40, {}]], "dying": 14},
@@ -347,10 +348,10 @@ func _poses(job: String) -> Array:
 			var bx2 := Vector2(36.0, 52.0)
 			return [
 				{"make": "build_patrol", "box": bx2, "elite": true, "script": [[40, {}]]},
-				{"make": "build_patrol", "box": bx2, "elite": true, "script": [[40, {"patrol_state": 3, "velocity": Vector2(280, 0)}]]},
+				{"make": "build_patrol", "box": bx2, "elite": true, "script": [[40, {"state": 3, "velocity": Vector2(280, 0)}]]},
 				{"make": "build_patrol", "box": bx2, "shiny": true, "tint": Color(1.0, 1.0, 1.0), "script": [[40, {}]]},
 				{"make": "build_patrol", "box": bx2, "script": [[40, {}]], "tint": Color(1.6, 1.6, 1.6)},
-				{"make": "build_patrol", "box": bx2, "script": [[40, {"patrol_state": 2}]], "tint": Color(1.6, 0.55, 0.55)},
+				{"make": "build_patrol", "box": bx2, "script": [[40, {"state": 2}]], "tint": Color(1.6, 0.55, 0.55)},
 				{"make": "build_patrol", "box": bx2, "script": [[40, {}]], "dying": 14},
 				{"make": "build_patrol", "box": bx2, "script": [[40, {}]], "dying": 40},
 				{"make": "build_patrol", "box": bx2, "script": [[40, {}]], "dying": 40, "forward": true},

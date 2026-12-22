@@ -132,7 +132,7 @@ func _pose(dt: float) -> void:
 			to.x *= face()
 	_look = _look.lerp(to.normalized(), 1.0 - exp(-8.0 * dt)) if dt > 0.0 else to.normalized()
 	# 폭탄은 다 채워졌을 때만 매달려 있다.
-	var cd: float = f("drone_bomb_cd")
+	var cd: float = mf("bomb_cd")
 	if cd > _cd + 0.05:
 		_open = 1.0
 		_load = 0.0

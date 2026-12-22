@@ -45,6 +45,7 @@ static var _meshes: Dictionary = {}
 static var _overlay_names: Dictionary = {}     # 주인 스크립트의 내부 클래스 -> 이름. 덧그림 찾기용
 
 var host: Node2D = null
+var mind: Object = null               # 주인의 종류별 행동 객체. 이 그림과 종류가 다르면 비어 있다
 var body: MeshInstance2D = null
 var mat: ShaderMaterial = null
 var bones: PackedVector4Array = PackedVector4Array()
@@ -95,6 +96,10 @@ func mount(parent: Node2D, key: String) -> ActorRig:
 	name = "Visual"
 	host = parent
 	_key = key
+	# 걷고 겨누는 상태는 적의 종류별 행동 객체(scripts/enemy/)가 들고 있다. 그림과 같은 종류일 때만 읽는다.
+	var who: Object = parent.get("behavior") as Object
+	if who != null and str(who.get("id")) == key:
+		mind = who
 	bones.resize(BONES)
 	for i in BONES:
 		bones[i] = Vector4(1.0, 0.0, 0.0, 0.0)
@@ -340,6 +345,15 @@ func f(prop: String, fallback: float = 0.0) -> float:
 
 func b(prop: String) -> bool:
 	var v: Variant = host.get(prop)
+	return false if v == null else bool(v)
+
+# 종류별 행동 객체에서 읽는다. 다른 적으로 위장한 동안에는 mind 가 비어 있어 평소 자세가 나온다.
+func mf(prop: String, fallback: float = 0.0) -> float:
+	var v: Variant = mind.get(prop) if mind != null else null
+	return fallback if v == null else float(v)
+
+func mb(prop: String) -> bool:
+	var v: Variant = mind.get(prop) if mind != null else null
 	return false if v == null else bool(v)
 
 func vel() -> Vector2:

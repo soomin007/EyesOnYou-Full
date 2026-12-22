@@ -3,7 +3,7 @@ extends StaticBody2D
 
 # 부서지는 엄폐물(정비 차량) · 적 탄을 막지만 피격마다 HP가 줄고 균열, 0에서 파괴된다.
 #
-# 솔리드(layer 1): 플레이어·양측 탄이 모두 막힌다. 저격수 LoS(Enemy._has_line_of_sight, raycast mask 1)를
+# 솔리드(layer 1): 플레이어·양측 탄이 모두 막힌다. 저격수 LoS(SniperBehavior._has_line_of_sight, raycast mask 1)를
 # 차단하므로 엄폐 뒤에 붙으면 저격이 발사를 보류(안전) → 넘어갈 때만 노출된다. 발사 함정(BulletTrap) 탄이
 # LoS 무관하게 통로를 훑어 먼 쪽 차량부터 침식 → "머물면 엄폐가 깨진다" 압박(목표 근처가 점점 노출).
 #

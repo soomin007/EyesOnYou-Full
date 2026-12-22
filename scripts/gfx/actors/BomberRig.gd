@@ -140,13 +140,13 @@ func _paint_switch(p: ActorPainter) -> void:
 func _pose(dt: float) -> void:
 	var v: Vector2 = vel()
 	var fwd: float = v.x * face()
-	var state: int = int(f("bomber_state"))
+	var state: int = int(mf("state"))
 	var ground: bool = grounded()
 	_air = ease_to(_air, 0.0 if ground else 1.0, 18.0, dt)
 	_rush = ease_to(_rush, 1.0 if state == STALK else 0.0, 10.0, dt)
 	_arm = ease_to(_arm, 1.0 if state == ARM else 0.0, 18.0, dt)
 	# 남은 시간은 무장을 시작할 때의 값을 기준으로 센다.
-	var left: float = f("bomber_state_timer")
+	var left: float = mf("state_timer")
 	if state == ARM:
 		_arm_full = maxf(_arm_full, left)
 		_heat = 1.0 - left / maxf(_arm_full, 0.01)
@@ -208,7 +208,7 @@ func _pose(dt: float) -> void:
 
 # 제 폭탄에 터졌으면 남는 몸이 없다.
 func _leaves_body() -> bool:
-	return not (int(f("bomber_state")) == ARM and f("bomber_state_timer") <= 0.0)
+	return not (int(mf("state")) == ARM and mf("state_timer") <= 0.0)
 
 func _pose_dying(t: float, dt: float) -> void:
 	_fell_forward = true        # 등짐이 무거워 늘 앞으로 엎어진다

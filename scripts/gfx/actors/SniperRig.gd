@@ -154,9 +154,9 @@ func _pose(dt: float) -> void:
 	var ground: bool = grounded()
 	if _side == 0.0:
 		_side = face()
-	var line: Line2D = host.get("aim_line") as Line2D
+	var line: Line2D = mind.get("aim_line") as Line2D if mind != null else null
 	var aiming: bool = line != null and is_instance_valid(line) and line.get_point_count() > 1
-	var lock_at: Vector2 = host.get("aim_lock_point")
+	var lock_at: Vector2 = mind.get("aim_lock_point") if mind != null else Vector2.INF
 	var locked: bool = lock_at != Vector2.INF
 	var want: float = 0.24 + sin(clock * 0.7) * 0.05
 	if aiming:

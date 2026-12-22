@@ -88,7 +88,7 @@ ElevenLabs는 음악 용어를 그대로 해석한다 · **모호한 단어는 �
 - **prompt**: Dull thud of bullet hitting armored synthetic body, low frequency punch with subtle soft impact, dry, no ring.
 
 ### `bullet_deflect_shield` ✅ P0 (0.25s)
-- **트리거**: `Enemy.gd::take_damage` SHIELD 정면 막힘 + `TutorialDummy.gd::take_damage` 스킬 더미 튕김
+- **트리거**: `enemy/ShieldBehavior.gd::blocks_hit` 정면 막힘과 엘리트의 폭발 무효 + `TutorialDummy.gd::take_damage` 스킬 더미 튕김
 - **prompt**: Loud metallic clang of bullet ricocheting off heavy steel shield, bright high frequency ring with short tail, sci-fi armor deflect.
 
 ### `bomb_throw` ✅ P0 (0.2s) · **보스 전용**
@@ -106,33 +106,33 @@ ElevenLabs는 음악 용어를 그대로 해석한다 · **모호한 단어는 �
 ## 3. Enemy
 
 ### `enemy_patrol_fire` ✅ P0 (0.18s)
-- **트리거**: `Enemy.gd::_patrol_fire` (Patrol FIRING 상태에서 `EnemyBullet` 발사 시)
+- **트리거**: `enemy/PatrolBehavior.gd::_fire` (Patrol FIRING 상태에서 `EnemyBullet` 발사 시)
 - **prompt**: Mid-range military pistol shot, slightly muffled and heavier than player_fire, single dry crack with very small low-end punch, no high sparkle.
 
 ### `enemy_sniper_charge` ✅ P0 (0.45s)
-- **트리거**: `Enemy.gd::_start_aim` (조준선 생성 순간)
+- **트리거**: `enemy/SniperBehavior.gd::_start_aim` (조준선 생성 순간), `enemy/CallerBehavior.gd::_tick_cycle` (호출 예고 시작)
 - **prompt**: Rising electric hum charge-up, faint pulsing rhythm at increasing rate, ends WITHOUT release/click, sci-fi targeting laser warming up. Should sound incomplete on its own · paired with sniper_fire.
 
 ### `enemy_sniper_fire` ✅ P0 (0.18s)
-- **트리거**: `Enemy.gd::_fire_at_player`
+- **트리거**: `enemy/SniperBehavior.gd::_fire`
 - **prompt**: Sharp cracking high-velocity rifle shot, bright snap with brief tail, distinctly louder and harsher than enemy_patrol_fire, single shot only.
 
 ### `enemy_drone_hover` ✅ P1 (3s seamless loop) · **positional, AudioStreamPlayer2D**
-- **트리거**: `Enemy.gd::_setup_drone_hover_audio` · 드론 spawn 시 1회 attach 후 자동 loop. SfxPlayer 경유 안 함.
+- **트리거**: `enemy/DroneBehavior.gd::_attach_hover_sound` · 드론 spawn 시 1회 attach 후 자동 loop. SfxPlayer 경유 안 함.
 - **거리 감쇠**: `max_distance=900px`, `attenuation=1.6` (가까울수록 가속 커짐). base `volume_db=-14dB`에 `GameState.sfx_volume` 동기화.
 - **prompt**: Steady low electric drone hum with quadcopter rotor whine layered on top, seamless 3-second loop, no variation across the loop. The loop must be cleanly cuttable · no fade in/out within the sample. Texture should be present but unobtrusive so multiple drones don't cumulatively overwhelm.
 
 ### `enemy_drone_drop` ✅ P1 (0.2s)
-- **트리거**: `Enemy.gd::_drop_bomb` (드론이 폭탄 투하 직전)
+- **트리거**: `enemy/DroneBehavior.gd::_drop_bomb` (드론이 폭탄 투하 직전)
 - **현재 보정**: `-8dB` (너무 큼)
 - **prompt**: Brief mechanical release click followed by faint object detachment whoosh, dry, subtle. NOT explosive · just the moment of release.
 
 ### `enemy_bomber_beep` ✅ P0 (1.5s, loop+accelerating recommended)
-- **트리거**: `Enemy.gd::_tick_bomber` ARMING 진입 1회 (현재 단발 · 추후 loop 전환 검토)
+- **트리거**: `enemy/BomberBehavior.gd::_tick_stalking` ARMING 진입 1회 (현재 단발 · 추후 loop 전환 검토)
 - **prompt**: Electronic warning beep that accelerates from slow (≈3Hz) to fast (≈10Hz) over 1.5 seconds, single pulse tone, sci-fi proximity arming alarm. Each pulse should be very short and clean.
 
 ### `enemy_bomber_explode` ✅ P0 (0.6s)
-- **트리거**: `Enemy.gd::_bomber_explode`
+- **트리거**: `enemy/BomberBehavior.gd::_explode`
 - **prompt**: Closer compact explosion than bomb_explode, sharper attack, slight glass-and-metal debris crackle, brief sub-bass thump under, no long tail.
 
 ### `enemy_hurt` ✅ P0 (0.12s, variants OK)
@@ -141,7 +141,7 @@ ElevenLabs는 음악 용어를 그대로 해석한다 · **모호한 단어는 �
 - **prompt**: Brief mechanical buzz layered with a subtle low robotic grunt, dry. Short · should not linger past 0.15s.
 
 ### `enemy_death` ✅ P0 (0.35s)
-- **트리거**: `Enemy.gd::_die` (Bomber 제외 · `_bomber_explode`가 죽음 소리 역할)
+- **트리거**: `enemy/EnemyBehavior.gd::on_death` (Bomber 제외 · `BomberBehavior._explode`가 죽음 소리 역할)
 - **prompt**: Robotic shutdown thud, mid-low frequency drop with brief electronic dissipation tail and tiny servo whine fading out.
 
 ---
@@ -307,5 +307,5 @@ ElevenLabs는 음악 용어를 그대로 해석한다 · **모호한 단어는 �
 - 파일 위치: `assets/sfx/<id>.mp3`. 확장자 mp3/ogg/wav 모두 가능 (`SfxPlayer._SFX_EXTENSIONS` 순서대로 시도).
 - variant: `<id>1.mp3`, `<id>2.mp3` … 자동 등록. `SfxPlayer.play(id)`가 무작위 하나 재생.
 - 볼륨 보정은 `scripts/SfxPlayer.gd::VOLUME_OFFSETS` 사전에 dB 값 추가.
-- loop 처리: `drone_hover`만 `AudioStreamPlayer2D` positional loop (`Enemy.gd::_setup_drone_hover_audio`). `enemy_bomber_beep` / `boss_self_destruct_alarm`은 단발 재생 유지 결정.
+- loop 처리: `drone_hover`만 `AudioStreamPlayer2D` positional loop (`enemy/DroneBehavior.gd::_attach_hover_sound`). `enemy_bomber_beep` / `boss_self_destruct_alarm`은 단발 재생 유지 결정.
 - 신규 SFX ID 추가 시 `KNOWN_SFX` 배열에도 등록.

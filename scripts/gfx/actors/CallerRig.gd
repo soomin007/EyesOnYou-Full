@@ -136,7 +136,7 @@ func _pose(dt: float) -> void:
 	var v: Vector2 = vel()
 	var fwd: float = v.x * face()
 	var ground: bool = grounded()
-	var calling: bool = b("caller_charging")
+	var calling: bool = mb("charging")
 	_air = ease_to(_air, 0.0 if ground else 1.0, 18.0, dt)
 	_call = ease_to(_call, 1.0 if calling else 0.0, 13.0 if calling else 7.0, dt)
 	_walk = ease_to(_walk, clampf(absf(fwd) / 45.0, 0.0, 1.0) if ground else 0.0, 12.0, dt)

@@ -171,7 +171,7 @@ func _pose(dt: float) -> void:
 	var v: Vector2 = vel()
 	var fwd: float = v.x * face()
 	var speed: float = absf(fwd)
-	var state: int = int(f("patrol_state"))
+	var state: int = int(mf("state"))
 	var ground: bool = grounded()
 	_air = ease_to(_air, 0.0 if ground else 1.0, 18.0, dt)
 	_fire = ease_to(_fire, 1.0 if state == FIRE else 0.0, 14.0, dt)
@@ -180,7 +180,7 @@ func _pose(dt: float) -> void:
 	_rest = ease_to(_rest, 1.0 if state == REST else 0.0, 9.0, dt)
 	_kick = maxf(0.0, _kick - dt * 8.0)
 	# 겨누던 총이 풀리는 순간이 발사다.
-	var armed: bool = b("patrol_fire_armed")
+	var armed: bool = mb("fire_armed")
 	if _armed and not armed and state == FIRE:
 		_kick = 1.0
 	_armed = armed
