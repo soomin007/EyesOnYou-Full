@@ -13,7 +13,7 @@
 | 파일 | 실린 것 | 글자열 수 |
 |---|---|---|
 | [briefing_routes.md](briefing_routes.md) | 오프닝과 첫 교신, 막과 방 앞의 브리핑, 스토리 모드 브리핑, 지도의 방 카드와 방에 들어설 때의 말, 방 안을 걸어갈 때의 말, 추천 까닭, 지도 화면의 고정 문구 | 426 |
-| [veil_ingame.md](veil_ingame.md) | 방 안에서 VEIL 이 하는 무전. 처음 만나는 적과 장치, 함정, 화면이 꺼지는 비트, 게이트와 레버, 특별한 경비, 정산판, 도전방, SENTINEL 보스전, 배경 표지판 | 108 |
+| [veil_ingame.md](veil_ingame.md) | 방 안에서 VEIL 이 하는 무전. 처음 만나는 적과 장치, 함정, 화면이 꺼지는 비트, 게이트와 레버, 특별한 경비, 정산판, 도전방, SENTINEL 보스전, 배경 표지판 | 118 |
 | [rival.md](rival.md) | 라이벌 '?' 의 말. 지도의 보라색 추천, 지난 결말을 기억하는 말, 체력 한 칸을 잠글 때, 14-1 보스전과 그때 VEIL 이 하는 안내 | 49 |
 | [endings.md](endings.md) | 드라이브 처리 고르기, 결말 아홉 가지의 이름과 장면, 탈출 직후의 말, 크레딧 | 127 |
 | [story_docs.md](story_docs.md) | 수임 기록, 드라이브의 화면과 VEIL 의 고백, 14-2 복도, 이름 없는 층, 격리 병동의 회사 문서, 서버 로그, 기록 재진입 화면 | 140 |
@@ -68,15 +68,17 @@
 | `DisposalChoiceOverlay.gd` |  |  |  | 11 |  |  |
 | `Ending.gd` |  |  |  | 17 |  |  |
 | `EndingResolver.gd` |  |  |  | 80 |  |  |
+| `Enemy.gd` |  | 2 |  |  |  |  |
 | `ReentryOverlay.gd` |  |  |  |  | 17 |  |
 | `RouteData.gd` | 232 |  |  |  |  |  |
 | `RouteMap.gd` | 30 |  | 4 |  |  |  |
 | `Stage.gd` |  | 2 |  |  |  |  |
-| `VeilDialogue.gd` | 107 |  |  |  | 59 | 66 |
+| `VeilDialogue.gd` | 107 | 6 |  |  | 59 | 66 |
 | `VeilSight.gd` |  | 17 |  |  |  |  |
 | `boss/RivalBossDirector.gd` |  |  | 33 |  |  |  |
 | `boss/RivalSweep.gd` |  |  | 2 |  |  |  |
 | `boss/SentinelDirector.gd` |  | 31 |  |  |  |  |
+| `enemy/ShieldBehavior.gd` |  | 2 |  |  |  |  |
 | `maps/MapsElectrical.gd` | 6 |  |  |  |  |  |
 | `maps/MapsEscape.gd` | 17 |  |  |  |  |  |
 | `maps/MapsFacility.gd` | 4 |  |  |  |  |  |
@@ -96,9 +98,8 @@
 | `stage/StageSecrets.gd` |  | 5 |  |  | 8 |  |
 | `stage/StageTerrain.gd` |  | 1 |  |  |  |  |
 | `stage/StageVeilBeats.gd` |  | 21 |  |  |  |  |
-| 합계 | 426 | 108 | 49 | 127 | 140 | 77 |
+| 합계 | 426 | 118 | 49 | 127 | 140 | 77 |
 
 ## 6. 앞으로 볼 것
 
 - `ui.md` 의 화면 문구는 코드가 먼저 바뀐 자리가 있다. 화면 작업이 끝나면 코드에 맞춰 다시 적는다.
-- `scripts/Enemy.gd` 와 `scripts/enemy/ShieldBehavior.gd` 에 있는 VEIL 의 말 세 줄은 아직 옛 문장이다. 바꿀 문안은 `veil_ingame.md` 5절에 적어 두었다.

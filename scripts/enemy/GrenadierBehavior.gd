@@ -134,12 +134,12 @@ func _tick_follow(delta: float) -> void:
 	if state_timer <= 0.0:
 		state = State.ROAMING
 
-# 들었던 팔을 내린다.
+# 들었던 팔을 내린다. 들지 않았으면 색도 그대로 둔다. 맞은 순간에도 불려서, 지우면 맞은 번쩍임이 사라진다.
 func _stand_down() -> void:
 	if state == State.WINDUP:
 		state = State.ROAMING
 		throw_cd = maxf(throw_cd, RETRY)
-	e.untint()
+		e.untint()
 
 func _next_gap(wait: float) -> void:
 	throw_cd = wait

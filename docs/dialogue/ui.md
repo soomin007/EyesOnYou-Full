@@ -447,7 +447,7 @@
 | 자주 쓰러지는 사람 | 낮음 | 여러 번 막혔습니다. 쏘는 것보다 피하는 것부터 하십시오. | That's several times now. Dodge first, shoot second. |
 | 자주 쓰러지는 사람 | 낮음 | 여기는 원래 어려운 구간입니다. 한 번 더 가십시오. | This stretch is hard for anyone. Go again. |
 | 자주 쓰러지는 사람 | 중간 | 저도 여기는 뾰족한 수가 없습니다. 조금씩 익히는 게 빠르겠네요. | I don't have a clever answer for this one either. We'll have to learn it a bit at a time. |
-| 자주 쓰러지는 사람 | 중간 | 급하게 붙으면 대개 이렇게 됩니다. 한 박자만 늦춰 보시죠. | This is usually what happens when you rush in. Try it half a beat slower. |
+| 자주 쓰러지는 사람 | 중간 | 여기는 서두를수록 더 막히는 것 같습니다. 한 박자만 늦춰 보시죠. | The more you rush this part, the worse it seems to go. Try it a beat slower. |
 | 자주 쓰러지는 사람 | 높음 | 쉬었다 가셔도 돼요. 시설이 어디 가겠어요. | You can take a break. The facility isn't going anywhere. |
 | 자주 쓰러지는 사람 | 높음 | 제가 더 빨리 말했으면 피했을 공격도 있었어요. 다음엔 빨리 말할게요. | Some of those hits you'd have dodged if I'd called them sooner. I'll be quicker. |
 | 좀처럼 안 쓰러지는 사람 | 낮음 | 드문 일이라 기록해 두겠습니다. 바로 다시 갑니다. | That doesn't happen often. I'm making a note of it. Straight back in. |
@@ -484,12 +484,12 @@
 | 방어막 | 높음 | 저격수가 노리네요. 방어막이 있으면 한 발은 막고 지나가요. | There are snipers in this one. A barrier will eat one shot and get you past. |
 | 활강 | 낮음과 중간 | 드론이 위에서 폭탄을 떨어뜨립니다. 활강이 있으면 공중에서 비켜 갈 수 있습니다. | Drones drop bombs from above. With a glide you can slip aside in midair. |
 | 활강 | 높음 | 드론이 위에서 폭탄을 떨어뜨리는데, 활강이 있으면 공중에서 비켜 갈 수 있어요. | Drones drop bombs from above. A glide lets you slip out of the way in midair. |
-| 화력 | 낮음과 중간 | 자폭병은 붙기 전에 잡아야 합니다. 화력부터 올려 두십시오. | Bombers have to go down before they reach you. Raise your firepower first. |
+| 화력 | 낮음과 중간 | 자폭병은 붙기 전에 잡아야 합니다. 화력부터 올려 두십시오. | Bombers have to go down before they reach you. Go for firepower first. |
 | 화력 | 높음 | 자폭병은 붙기 전에 잡아야 해요. 화력부터 올려 두세요. | You want bombers down before they reach you. Get your firepower up. |
 | 그 밖의 맞는 스킬 | 낮음과 중간 | 이 구역에는 이 스킬이 잘 맞습니다. | This skill suits the sector we're in. |
 | 그 밖의 맞는 스킬 | 높음 | 이 구역엔 이게 잘 맞아요. | This one's a good fit for where we are. |
-| 붙어서 싸우는 방 | 낮음과 중간 | 가까이 붙는 적이 많은 구간입니다. 빨리 쓰러뜨릴 화력이 필요합니다. | A lot of them get in close here. You'll want enough firepower to drop them fast. |
-| 붙어서 싸우는 방 | 높음 | 붙어서 싸우는 적이 많아요. 저라면 화력부터 올리겠는데요. | They like to get up close here. If it were me, I'd raise firepower first. |
+| 붙어서 싸우는 방 | 낮음과 중간 | 가까이에서 싸울 일이 많은 구간입니다. 빨리 쓰러뜨릴 화력이 필요합니다. | You'll be fighting up close a lot here. You'll want enough firepower to drop them fast. |
+| 붙어서 싸우는 방 | 높음 | 붙어서 싸울 일이 많은 곳이에요. 저라면 화력부터 올리겠는데요. | Lots of close fighting here. If it were me, I'd go for firepower first. |
 | 함정이 많은 방 | 낮음과 중간 | 함정이 많은 구간입니다. 대시 강화나 활강이 있으면 지나가기 쉽습니다. | This stretch is full of traps. A better dash or a glide makes it a lot easier. |
 | 함정이 많은 방 | 높음 | 함정이 많은 구간이라, 대시 강화나 활강이 있으면 지나가기 쉬워요. | Lots of traps in here. A better dash or a glide would make it easier. |
 | 드론이 많은 방 | 낮음과 중간 | 드론은 폭탄을 떨어뜨리기 전에 잡아야 합니다. 화력을 추천합니다. | You want drones down before they drop their bombs. I'd go with firepower. |
@@ -499,7 +499,7 @@
 | 위로 올라가는 방 | 낮음과 중간 | 위로 가는 길입니다. 이동 능력이 있으면 수월합니다. | It's a climb. Better movement will make it easier. |
 | 위로 올라가는 방 | 높음 | 계속 올라가는 길이에요. 이동 쪽이 있으면 다리가 덜 고생하겠죠. | It's uphill the whole way. Your legs will thank you for a movement skill. |
 | 도전방 | 낮음과 중간 | 맞으면 손해가 큰 구간입니다. 생존 능력을 하나 챙겨 두십시오. | Getting hit costs a lot in there. Take something that keeps you alive. |
-| 도전방 | 높음 | 맞으면 손해가 큰 데예요. 생존 쪽으로 하나 챙기세요. | Every hit costs you in there. Grab something for survival. |
+| 도전방 | 높음 | 맞으면 손해가 큰 곳이에요. 생존 쪽으로 하나 챙기세요. | Every hit costs you in there. Grab something for survival. |
 | 정면으로 싸우는 방 | 낮음과 중간 | 정면으로 싸워야 하는 구간입니다. 화력이 모자라면 길어집니다. | This one's a head-on fight. If you're short on firepower, it'll drag. |
 | 정면으로 싸우는 방 | 높음 | 정면으로 싸워야 하는 데라, 화력이 모자라면 길어져요. | It's a head-on fight. It'll drag if you're short on firepower. |
 

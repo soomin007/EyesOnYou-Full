@@ -41,10 +41,15 @@ const CASES: Array = [
 	"row_harmless", "row_shiny", "row_elite", "row_act4", "row_act5",
 	"pressure", "encounter", "no_player", "player_gone", "no_stage", "snap", "boss_minion", "leave_tree",
 	"rule_sight_front", "rule_sight_back", "rule_sight_wall", "rule_sight_height", "rule_hear", "rule_hear_gate",
-	"rule_pain", "rule_grief", "rule_lose", "rule_post", "rule_roused", "rule_offscreen",
+	"rule_pain", "rule_flash", "rule_rush_wall", "rule_grief", "rule_lose", "rule_post", "rule_roused", "rule_offscreen",
+	"rule_rush_ledge",
+	"rule_shutter",
+	"rule_shutter_wait",
+	"rule_sniper_below",
+	"rule_bomber_below",
 	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_turns_act1", "rule_turns_act5",
 	"rule_shove", "rule_shove_jump", "rule_bomber",
-	"rule_drone_still", "rule_drone_pair", "rule_drone_wait", "rule_drone_gate", "rule_drone_jump", "rule_drone_follow", "rule_drone_spread",
+	"rule_drone_roof", "rule_drone_still", "rule_drone_pair", "rule_drone_wait", "rule_drone_gate", "rule_drone_jump", "rule_drone_follow", "rule_drone_spread",
 	"rule_grenade_stand", "rule_grenade_leave", "rule_grenade_close", "rule_grenade_cover", "rule_grenade_roof", "rule_grenade_up",
 	"rule_grenade_offscreen", "rule_grenade_elite", "rule_grenade_death",
 ]
@@ -1103,6 +1108,126 @@ func _sc_rule_pain() -> void:
 			_hit(0, 1, -1)
 			_expect(_mood(0) == NOTICING and int(_foe(0).get("dir")) == 1, "맞고 살아남으면 쏜 쪽으로 돌아봐야 한다"))
 
+# 모르고 있던 적도 첫 발에 하얗게 번쩍인다. 맞은 자리에서 알아채며 자세를 고치느라 그 색이 지워지면 맞았는지 알 수 없다.
+func _sc_rule_flash() -> void:
+	var kinds: Array = [PATROL, SHIELD, GRENADIER]   # 맞고도 살아 있는 종류만 본다
+	for i in kinds.size():
+		_spawn(int(kinds[i]), Vector2(500.0 + 130.0 * float(i), 590.0), {"post": true, "face": -1})
+	_place(1500.0)
+	await _play(30, func(f: int) -> void:
+		if f == 20:
+			for i in kinds.size():
+				_hit(i, 1, -1)
+				_expect(_alive(_foe(i)) and _mood(i) == NOTICING, "%d번 종류가 맞고 살아남아 알아채야 시험이 된다" % int(kinds[i]))
+				var look: Color = (_foe(i).get("visual") as Node2D).modulate
+				_expect(look == Enemy.HIT_FLASH, "%d번 종류가 첫 발에 번쩍이지 않았다. 실제 색 %s" % [int(kinds[i]), str(look)]))
+
+# 벽에 부딪힌 뒤 등을 벽에 댄 채 돌아서 달려들어도 끝까지 달린다. 등 뒤의 벽은 앞을 막은 벽이 아니다.
+func _sc_rule_rush_wall() -> void:
+	_solid(620.0, 300.0, 40.0, 300.0)
+	_solid(1620.0, 300.0, 40.0, 300.0)
+	for i in 2:
+		var act: int = 3 if i == 0 else 2    # 돌진, 밀치기
+		var base: float = 1000.0 * float(i)
+		_spawn(PATROL if i == 0 else SHIELD, Vector2(base + 490.0, 590.0), {"roused": true, "face": 1})
+		var seen: Array = [0, 0, 0.0, -1]      # 달려든 횟수, 앞 프레임의 상태, 둘째 돌진을 시작한 자리, 둘째에 달린 거리
+		await _play(420, func(f: int) -> void:
+			var st: int = _state(i)
+			if st == act and int(seen[1]) != act:
+				seen[0] = int(seen[0]) + 1
+				seen[2] = _foe(i).global_position.x
+				_note("start%d=%.4f wall=%s" % [i, float(seen[2]), str(_foe(i).is_on_wall())])
+			elif st != act and int(seen[1]) == act and int(seen[0]) == 2:
+				seen[3] = int(absf(_foe(i).global_position.x - float(seen[2])))
+			seen[1] = st
+			# 처음에는 벽 쪽에 서서 달려들게 하고, 달려드는 동안 위로 비켰다가 반대편에 내려선다.
+			if int(seen[0]) == 0:
+				_place(base + 595.0)
+			elif int(seen[0]) == 1 and st == act:
+				_place(base + 595.0, 300.0)
+			else:
+				_place(base + 455.0)
+				if i == 1 and int(seen[0]) == 1:
+					_brain(1).set("shove_cd", 0.0))
+		_expect(int(seen[0]) >= 2, "%d번째 적이 두 번 달려들지 않아 시험이 되지 않는다" % i)
+		_expect(int(seen[3]) >= 60, "%d번째 적이 등 뒤의 벽에 걸려 달리다 말았다. 실제 %dpx" % [i, int(seen[3])])
+
+# 높이가 같은 옆 발판에 요원이 서 있다. 건너갈 수 없으니 달려들지 말고 쏘아야 한다. 지하 주차장 위층의 두 발판과 같은 자리다.
+func _sc_rule_rush_ledge() -> void:
+	_plank(1090.0, 350.0, 220.0)
+	_plank(1350.0, 350.0, 220.0)
+	_spawn(PATROL, Vector2(1400.0, 340.0), {"post": true, "roused": true, "face": -1})
+	_place(1280.0, 350.0)
+	var red: Array = [0, 0]      # 붉게 번쩍인 횟수, 앞 프레임의 상태
+	await _play(480, func(_f: int) -> void:
+		if _state(0) == PatrolBehavior.State.TELEGRAPH and int(red[1]) != PatrolBehavior.State.TELEGRAPH:
+			red[0] = int(red[0]) + 1
+		red[1] = _state(0))
+	_expect(_brain(0).shots >= 2, "옆 발판의 요원을 8초 동안 %d번 쏘았다. 달려들 자리가 없는데 번쩍이기만 %d번 했다" % [_brain(0).shots, int(red[0])])
+
+# 내려오는 셔터 밑에 적이 서 있으면 셔터가 기다린다. 그대로 내려오면 적이 바닥 속으로 밀려 들어간다.
+# 닫히는 문의 옆에 붙어 선 적은 문을 붙들지 않는다.
+func _sc_rule_shutter() -> void:
+	var door := CycleShutter.new()
+	_world.add_child(door)
+	door.setup({"x": 600.0, "open": 0.5, "closed": 30.0}, FLOOR_Y)
+	_spawn(PATROL, Vector2(600.0, 590.0), {"post": true, "face": 1})
+	_place(-900.0)
+	var low: Array = [0.0]
+	await _play(180, func(_f: int) -> void:
+		low[0] = maxf(float(low[0]), _foe(0).global_position.y - FLOOR_Y))
+	_expect(float(low[0]) < 2.0, "셔터가 밑에 선 적을 바닥 속으로 %dpx 밀어 넣었다" % int(low[0]))
+	_foe(0).global_position.x = 600.0 - CycleShutter.DOOR_W * 0.5 - 19.0
+	await _play(120)
+	_expect(door.position.y + CycleShutter.DOOR_H * 0.5 > FLOOR_Y - 1.0, "문 옆에 붙어 선 적 때문에 셔터가 %dpx 떠 있다" % int(FLOOR_Y - door.position.y - CycleShutter.DOOR_H * 0.5))
+
+# 반쯤 내려온 셔터에 붙어 서서 기다려도 셔터는 마저 닫혔다가 다시 열린다. 밑에 서 있으면 내려오지 않는다.
+func _sc_rule_shutter_wait() -> void:
+	var half: float = CycleShutter.DOOR_H * 0.5
+	var door := CycleShutter.new()
+	_world.add_child(door)
+	door.setup({"x": 600.0, "open": 0.5, "closed": 1.0}, FLOOR_Y)
+	_place(200.0)
+	await _play(420, func(f: int) -> void:
+		var bottom: float = door.position.y + half
+		_mark("low", bottom > FLOOR_Y - 40.0, f)
+		_mark("shut", bottom > FLOOR_Y - 1.0, f)
+		_mark("again", _at("shut") >= 0 and bottom < FLOOR_Y - 200.0, f)
+		if _at("low") >= 0 and _at("again") < 0:
+			_place(600.0 - CycleShutter.DOOR_W * 0.5 - 14.0))   # 요원의 몸이 문 옆면에 닿는 자리
+	_expect(_at("again") >= 0, "문에 붙어 기다리는 동안 셔터가 바닥에서 %dpx 뜬 채 멈춰 있다" % int(FLOOR_Y - door.position.y - half))
+	var least: Array = [INF]
+	_place(600.0)
+	await _play(240, func(_f: int) -> void:
+		least[0] = minf(float(least[0]), FLOOR_Y - door.position.y - half))
+	_expect(float(least[0]) >= 56.0, "요원이 밑에 서 있는데 셔터가 바닥에서 %dpx 까지 내려왔다" % int(least[0]))
+
+# 발판 바로 밑에 선 요원 위에서 저격수가 좌우로 떨지 않는다.
+func _sc_rule_sniper_below() -> void:
+	_plank(400.0, 440.0, 400.0)
+	_spawn(SNIPER, Vector2(560.0, 430.0), {"face": 1})
+	_place(600.5)
+	var seen: Array = [0, 0.0]   # 몸을 뒤집은 횟수, 앞 프레임의 좌우
+	await _play(240, func(_f: int) -> void:
+		var way: float = signf((_foe(0).get("visual") as Node2D).scale.x)
+		if way != float(seen[1]):
+			seen[0] = int(seen[0]) + 1
+		seen[1] = way)
+	_expect(int(seen[0]) <= 3, "요원이 바로 밑에 서 있는 4초 동안 몸을 %d번 뒤집었다" % int(seen[0]))
+
+# 곧게 뛰어오른 요원 밑에 들어온 폭탄병이 좌우로 떨지 않는다. 저격수와 같은 까닭이다.
+func _sc_rule_bomber_below() -> void:
+	_spawn(BOMBER, Vector2(900.0, 590.0), {"roused": true})
+	var seen: Array = [0, 0.0]   # 몸을 뒤집은 횟수, 앞 프레임의 좌우
+	await _play(150, func(_f: int) -> void:
+		_place(600.5, 480.0 if _gap(0) < 150.0 else FLOOR_Y)   # 층은 바닥 그대로이고 몸만 공중에 있다
+		var way: float = signf((_foe(0).get("visual") as Node2D).scale.x)
+		if way != float(seen[1]):
+			seen[0] = int(seen[0]) + 1
+		seen[1] = way)
+	_expect(_gap(0) < 10.0, "폭탄병이 요원 밑까지 오지 않아 시험이 되지 않는다. %.0fpx" % _gap(0))
+	_expect(int(seen[0]) <= 3, "요원이 머리 위에 떠 있는 동안 몸을 %d번 뒤집었다" % int(seen[0]))
+
 func _sc_rule_grief() -> void:
 	for x in [300.0, 580.0, 640.0]:
 		_spawn(PATROL, Vector2(float(x), 590.0), {"post": true, "face": 1})
@@ -1522,6 +1647,25 @@ func _sc_rule_drone_spread() -> void:
 	for i in 4:
 		_expect(xs[i + 1] - xs[i] >= 48.0, "드론 둘이 %.0fpx 로 겹쳐 떠 있다" % (xs[i + 1] - xs[i]))
 	_expect(xs[4] - 300.0 <= 320.0 and 300.0 - xs[0] <= 320.0, "너무 멀리서 기다린다. %.0f~%.0f" % [xs[0], xs[4]])
+
+# 지붕 밑에 선 요원을 지붕 끝에서 기다리는 드론은 떨지 않는다. 요원이 나오면 그대로 파고들어 떨어뜨린다.
+func _sc_rule_drone_roof() -> void:
+	_plank(560.0, 500.0, 80.0)
+	_spawn(DRONE, Vector2(430.0, 380.0), {"hover_side": -1.0, "hover_gap": 170.0})
+	var seen: Array = [0.0, 0]              # 지난 틱의 옆 속도, 되돌아선 횟수
+	await _play(300, func(f: int) -> void:
+		var vx: float = _foe(0).velocity.x
+		if f > 100 and vx * float(seen[0]) < 0.0:
+			seen[1] = int(seen[1]) + 1
+		seen[0] = vx
+		_mark("early", _count_shots("Bomb.gd") > 0, f)
+		_place(600.0))
+	_expect(int(seen[1]) <= 4, "지붕 밑에 선 요원 앞에서 드론이 3.3초 동안 %d번 되돌아섰다" % int(seen[1]))
+	_expect(_at("early") < 0, "지붕에 가려진 요원에게 폭탄을 버렸다")
+	await _play(150, func(f: int) -> void:
+		_mark("drop", _count_shots("Bomb.gd") > 0, f)
+		_place(480.0))
+	_expect(_at("drop") >= 0, "지붕 밖으로 나온 요원에게 드론이 파고들지 않는다")
 
 # 가만히 서 있으면 선 자리로 떨어져 맞는다. 떨어지는 것을 보고 0.3초 뒤에 걷기 시작하면 어느 쪽으로 가도 비껴간다.
 func _sc_rule_drone_still() -> void:

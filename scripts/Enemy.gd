@@ -328,15 +328,18 @@ func _check_first_encounter() -> void:
 	if stage_node == null:
 		return
 	encountered = true
-	# 특별 개체 조우 · VEIL 한마디(각 런당 1회, 2026-08-11 사용자 제안). 황금=희귀 반응 /
-	# 엘리트="다른 신호" 복선(라이벌의 군대 §6). 어투 = 간결한 전술 보고체(사용자 지시 2026-08-11:
-	# 해요체 남발이 "유치원 교사" 같다 · AI 전술 요원의 짧은 보고로). 문구는 dialogue_review §8 검토 대상.
+	# 처음 마주친 것을 VEIL 이 한마디로 알려 준다(한 런에 한 번씩, 2026-08-11 사용자 제안).
+	# 황금과 엘리트는 어느 신뢰 단계에서나 같은 보고다(사용자 지시 2026-08-11). 드론일 수도 있으므로 경비라고 부르지
+	# 않고, 엘리트의 말은 라이벌이 따로 부리는 군대라는 복선이다. 유탄병은 드론의 첫 줄처럼 신뢰 단계마다 다르다.
 	if shiny and not GameState.shiny_line_shown:
 		GameState.shiny_line_shown = true
-		stage_node.call("_show_veil_subtitle", "미확인 개체 포착. 데이터베이스에 없는 사양입니다. 회수 가치가 높습니다.", 4.0)
+		stage_node.call("_show_veil_subtitle", "저 황금색은 제 목록에 없는 기종입니다. 드문 만큼, 잡으면 경험치도 많이 나올 겁니다.", 4.0)
 	elif elite and not GameState.elite_line_shown:
 		GameState.elite_line_shown = true
-		stage_node.call("_show_veil_subtitle", "저 계급장은 시설 편제에 없습니다. 외부 신호 수신 중. 교전에 주의하십시오.", 4.2)
+		stage_node.call("_show_veil_subtitle", "저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 받는 적입니다. 조심하십시오.", 4.2)
+	elif behavior.id == "grenadier" and not GameState.grenadier_intro_seen and not GameState.playground_active:
+		GameState.grenadier_intro_seen = true
+		stage_node.call("_show_veil_subtitle", VeilDialogue.get_grenadier_intro(), 4.4)
 	if GameState.mark_enemy_seen(behavior.id):
 		# 기반 타입 카드 우선 · 같은 조우에서 elite 카드까지 겹치면 과함(다음 조우로 미룸).
 		BestiaryOverlay.show_card(stage_node, behavior.id)

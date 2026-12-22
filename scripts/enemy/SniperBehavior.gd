@@ -116,7 +116,9 @@ func _walk_to_open_shot(delta: float, p: Node2D) -> void:
 		if e.global_position.distance_to(p.global_position) <= shot_range() and not _has_line_of_sight(p):
 			var d: int = e.dir_to(p)
 			var next_x: float = e.global_position.x + float(d) * WALK_SPEED * delta
-			if absf(next_x - home_x) <= LEASH_X and not e.is_on_wall() and e.has_ground_ahead(d, EDGE_LOOKAHEAD):
+			# 요원이 바로 밑이면 선다. 한 걸음에 요원을 지나치고 다음 틱에 되돌아와서, 몸이 매 틱 좌우로 뒤집힌다.
+			var below: bool = absf(p.global_position.x - e.global_position.x) <= WALK_SPEED * delta
+			if not below and absf(next_x - home_x) <= LEASH_X and not e.is_on_wall() and e.has_ground_ahead(d, EDGE_LOOKAHEAD):
 				walk_dir = d
 	e.velocity.x = float(walk_dir) * WALK_SPEED
 	if walk_dir != 0:

@@ -16,6 +16,7 @@ const SPRINT_SPEED: float = 210.0      # 마지막 달려들기. 요원(240)보�
 const SPRINT_RANGE: float = 240.0      # 이 안에 들면 달려든다
 const WAIT_GAP: float = 260.0          # 달려들 차례가 아니면 이만큼 떨어져 기다린다
 const LEVEL_DY: float = 60.0           # 층이 이만큼 이내로 같을 때만 달려든다
+const UNDER_GAP: float = 6.0           # 이만큼 겹치면 더 달리지 않는다. 한 걸음(4px)보다 좁으면 요원을 지나쳤다 되돌아오기를 매 틱 되풀이한다
 const ARM_RANGE: float = 90.0          # 이 거리에 들어오면 카운트다운 시작
 const ARM_TIME: float = 0.7            # 카운트다운 길이
 const SKID: float = 900.0              # 터지기 전에 미끄러지며 멈추는 힘. 달리던 몸이 딱 멈추지 않는다
@@ -84,6 +85,8 @@ func _tick_stalking(p: Node2D) -> void:
 	sprinting = near and (sprinting or EnemyTurns.may_rush(e))
 	if near and not sprinting:
 		_run(0.0)          # 다른 적이 달려드는 중이다. 차례를 기다린다
+	elif gap <= UNDER_GAP:
+		_run(0.0)          # 뛰어오른 요원의 바로 밑이다. 내려올 때까지 선다
 	elif not sprinting and gap <= (WAIT_GAP if level and not EnemyTurns.may_rush(e) else ARM_RANGE * 0.5):
 		_run(0.0)          # 차례가 없거나, 요원이 바로 위아래 층에 있다
 	else:
