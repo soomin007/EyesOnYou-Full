@@ -28,7 +28,7 @@ static func gauge(k: String, filled: int, count: int, s: float, c: Color) -> UiM
 	m.n = filled
 	m.total = count
 	var w: float = {"risk": 0.95, "trust": 0.92, "tier": 1.0, "seg": 2.4}.get(k, 1.0) * s
-	m.gap = maxf(3.0, s * 0.26)
+	m.gap = maxf(3.0, s * (0.26 if k != "seg" else 0.62))
 	m.custom_minimum_size = Vector2(w * count + m.gap * (count - 1) + (s * 0.36 if k == "risk" else 0.0), s)
 	return m
 

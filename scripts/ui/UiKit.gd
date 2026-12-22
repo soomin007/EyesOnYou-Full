@@ -104,6 +104,16 @@ static func ground(l: Label, w: int = 6, a: float = 0.72) -> Label:
 static func plain(s: String) -> String:
 	return s.replace(" · ", ", ").replace("·", ", ")
 
+# 한 줄에 다 들어가지 않는 글은 괄호 앞에서 줄을 나눈다. 괄호 안이 두 줄로 갈라지지 않는다.
+static func break_paren(body: String, size: int, width: float) -> String:
+	var f: Font = font(0)
+	var cut: int = body.find(" (")
+	if cut < 0 or f.get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width:
+		return body
+	if f.get_string_size(body.substr(0, cut), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+		return body
+	return body.substr(0, cut) + "\n" + body.substr(cut + 1)
+
 # 한 줄 글. 글 속의 화살표와 별 글자는 도형으로 바꿔 끼운다.
 const SIGNS: Dictionary = {"←": "left", "→": "right", "↑": "up", "↓": "down", "★": "star"}
 
