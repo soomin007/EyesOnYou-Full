@@ -383,6 +383,14 @@ func _job(id: String) -> void:
 				if e != null:
 					e.set("harmless", true)
 					e.set_physics_process(false)
+			await _frames(2)
+			# 한 번 바닥에 내려놓는다. 그래야 그림이 공중이 아니라 서 있는 자세를 잡는다.
+			for e in get_tree().get_nodes_in_group("enemy"):
+				if int(e.get("enemy_type")) != 2:
+					var body: CharacterBody2D = e as CharacterBody2D
+					body.velocity = Vector2(0.0, 120.0)
+					body.move_and_slide()
+					body.velocity = Vector2.ZERO
 			var p := _player()
 			if p != null:
 				p.global_position = Vector2(838.0, gy)
