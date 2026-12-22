@@ -12,6 +12,7 @@
 형식 문자열은 코드에서 Loc.t("...") % 값 으로 쓴다. 라벨과 단추의 글은 엔진이 알아서 바꾼다.
 """
 import glob
+import fnmatch
 import json
 import os
 import re
@@ -33,6 +34,14 @@ if os.path.exists(RULES):
     SKIP_FILES = set(_r.get("skip_files", []))
 else:
     _r = {}
+
+
+def skipped(path):
+    """파일 이름이나, 빗금이 든 것은 scripts 아래 경로의 무늬(gfx/rooms/*)로 견준다."""
+    rel = os.path.relpath(path, os.path.join(ROOT, "scripts")).replace("\\", "/")
+    return any(fnmatch.fnmatch(rel if "/" in s else os.path.basename(path), s) for s in SKIP_FILES)
+
+
 SKIP_RANGES = _r.get("skip_ranges", {})     # {파일: [[시작 글귀, 끝 글귀], ...]}
 SKIP_TEXT = set(_r.get("skip_text", []))
 NOTES = _r.get("notes", {})                 # {파일: 번역자에게 줄 설명}
@@ -208,7 +217,7 @@ def literals(path):
 def scan(all_files=False):
     out = []
     for path in sorted(glob.glob(os.path.join(ROOT, "scripts", "**", "*.gd"), recursive=True)):
-        if not all_files and os.path.basename(path) in SKIP_FILES:
+        if not all_files and skipped(path):
             continue
         out += literals(path)
     for path in sorted(glob.glob(os.path.join(ROOT, "scenes", "**", "*.tscn"), recursive=True)):
