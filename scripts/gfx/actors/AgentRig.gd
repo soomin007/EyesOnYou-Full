@@ -45,6 +45,7 @@ var _jet: float = 0.0
 var _windup: float = 0.0
 var _throw: float = 0.0
 var _was_charging: bool = false
+var _down: float = -1.0             # 0 이상이면 쓰러지는 중(실제 시간)
 var _glide_pose: Stance = Stance.new()
 var _throw_pose: Stance = Stance.new()
 var _dash_pose: Stance = Stance.new()
@@ -84,6 +85,16 @@ func _init() -> void:
 	_throw_pose.ga = 0.95
 	_throw_pose.off = Vector2(-12.5, -6.0)
 	_throw_pose.two = 0.0
+
+func mount(parent: Node2D, key: String) -> ActorRig:
+	super.mount(parent, key)
+	if parent.has_signal("died"):
+		parent.connect("died", func() -> void: _down = 0.0)
+	if parent.has_signal("revived"):
+		parent.connect("revived", func() -> void:
+			_down = -1.0
+			_drop = null)
+	return self
 
 # 스킬에 따라 장비를 바꿔 그린다. 같은 조합은 한 번 그린 메시를 다시 쓴다.
 func wear(skills: Dictionary) -> void:
@@ -397,6 +408,13 @@ func _paint_gun(p: ActorPainter) -> void:
 	p.outline = true
 
 func _pose(dt: float) -> void:
+	if _down >= 0.0:
+		# 사망 박자(Stage._play_death_beat)는 시간을 아주 느리게 돌린다. 쓰러지는 그림은 느려지지 않은 시간으로 진행해
+		# 화면이 멈추기 전(약 0.9초)에 바닥에 닿게 한다.
+		var real: float = dt / maxf(Engine.time_scale, 0.02)
+		_down += real
+		_pose_dying(_down * 0.62, real * 0.62)
+		return
 	var v: Vector2 = vel()
 	var side: float = face()
 	if side != _side:
@@ -502,9 +520,10 @@ func _pose(dt: float) -> void:
 func _pose_dying(t: float, dt: float) -> void:
 	super._pose_dying(t, dt)
 	hide_bone(X3)
-	var limp: float = bone_angle(CHEST) * 0.5
-	put(TAIL, tip(CHEST, Vector2(-2.6, -1.6)), limp)
-	put(X0, tip(TAIL, Vector2(0.0, 5.2)), limp * 0.6)
+	# 코트 자락은 몸을 따라 눕는다. 바닥 밑으로 처지지 않게 가슴과 같은 각도까지 돌린다.
+	var limp: float = bone_angle(CHEST) * lerpf(0.5, 1.04, clampf(t / 0.40, 0.0, 1.0))
+	put(TAIL, tip(CHEST, Vector2(-1.0, -1.6)), limp)
+	put(X0, tip(TAIL, Vector2(0.0, 5.2)), limp)
 	var hinge: Vector2 = tip(CHEST, Vector2(-5.6, -12.6))
 	put(WING_NEAR, hinge, bone_angle(CHEST) - 1.30, 0.62)
 	put(WING_FAR, hinge, bone_angle(CHEST) - 1.12, 0.58)

@@ -163,9 +163,9 @@ func _pose_dying(t: float, dt: float) -> void:
 			_lie.hip = Vector2(3.0, -4.8)
 			_lie.lean = 1.50
 			_lie.head = 0.15
-			_lie.ff = Vector2(3.0 - reach_x, -1.0)
+			_lie.ff = Vector2(-2.0 - reach_x, -1.0)      # 엎드리면 무릎이 아래로 접히므로 다리를 곧게 편다
 			_lie.fa = 1.35
-			_lie.bf = Vector2(5.0 - reach_x * 0.92, -0.2)
+			_lie.bf = Vector2(2.0 - reach_x, -0.2)
 			_lie.ba = 1.2
 			_lie.gun = Vector2(uarm + farm - 3.0, 1.0)
 			_lie.off = Vector2(5.0, 2.0)
@@ -191,7 +191,13 @@ func _pose_dying(t: float, dt: float) -> void:
 		var bounce: float = absf(sin(after * 17.0)) * exp(-after * 11.0)
 		st.hip.y -= bounce * 2.6
 		st.lean += bounce * (0.10 if not _fell_forward else -0.10)
+	st.ff = _unsink(st.ff, st.fa)
+	st.bf = _unsink(st.bf, st.ba)
 	solve()
+	var knee: float = maxf(bones[SHIN_F].w, bones[SHIN_B].w) + 2.6
+	if knee > 0.0:
+		st.hip.y -= knee
+		solve()
 	hide_bone(FLASH)
 	_gun_v.y += 620.0 * dt
 	_gun_at += _gun_v * dt
@@ -202,6 +208,12 @@ func _pose_dying(t: float, dt: float) -> void:
 		_gun_w *= 0.3
 		_gun_a = lerpf(_gun_a, roundf(_gun_a / PI) * PI, 0.5)
 	put(GUN, _gun_at, _gun_a)
+
+# 발끝이나 뒤꿈치가 바닥 밑으로 들어간 만큼 발을 들어 올린다. 엎어질 때 발이 세워지기 때문이다.
+func _unsink(sole: Vector2, ang: float) -> Vector2:
+	var at: Vector2 = _ankle_of(sole, ang)
+	var low: float = maxf((at + Vector2(ball + 2.4, ankle).rotated(ang)).y, (at + Vector2(-heel - 1.0, ankle).rotated(ang)).y)
+	return Vector2(sole.x, sole.y - maxf(low, 0.0))
 
 # ── 팔다리 그리기 ─────────────────────────────────────────
 

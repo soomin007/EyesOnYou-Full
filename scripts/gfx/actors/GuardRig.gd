@@ -147,8 +147,8 @@ func _paint_head(p: ActorPainter) -> void:
 	p.sep = 0.0
 	# 눈. 챙 아래 붉은 한 줄.
 	p.lit()
-	p.shape(p.rounded([Vector2(1.6, -5.6), Vector2(5.9, -5.7), Vector2(5.7, -4.2), Vector2(1.8, -4.3)], 0.4), EYE)
-	p.glow(Vector2(4.6, -4.9), 5.4, 3.8, Color(EYE.r, EYE.g, EYE.b, 0.40), 2.2)
+	p.shape(p.rounded([Vector2(1.4, -6.0), Vector2(6.0, -6.1), Vector2(5.8, -4.0), Vector2(1.7, -4.2)], 0.5), EYE)
+	p.glow(Vector2(4.6, -5.0), 6.4, 4.6, Color(EYE.r, EYE.g, EYE.b, 0.55), 2.0)
 	# 투구 옆 등. 돌진 예고 때 켜진다.
 	p.plate(0.5)
 	p.disc(Vector2(-2.3, -5.4), 1.7, 1.7, BLACK)

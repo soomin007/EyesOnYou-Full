@@ -3,6 +3,7 @@ extends Node
 # UI 화면과 캐릭터 결정적 촬영 하니스(2026-12-22 신설) · tools/MapShots.gd 의 짝.
 # 타이틀, 노드맵, 브리핑, 레벨업, 스킬 트리, 설정, 사망, 엔딩, 크레딧, 튜토리얼, 코어 터널, 도감 카드,
 # 잠금 컷씬, 일시정지, 전투 장면, 적과 요원 확대 줄 세우기를 같은 조건으로 찍는다.
+# film_ 로 시작하는 것은 움직임을 여러 장 이어 붙인 띠다. 걸음, 대시, 사격, 쓰러짐이 실제 게임에서 어떻게 이어지는지 본다.
 #
 # 실행: python tools/map_shots.py run <출력 폴더> --scene ui [--only title,routemap]
 # 환경 변수는 MapShots 와 같다(SHOT_OUT, SHOT_ONLY, SHOT_SHARD). SHOT_LIST=1 이면 이름만 찍고 끝낸다.
@@ -15,6 +16,7 @@ const JOBS: Array = [
 	"skilltree", "settings", "settings_av", "death", "ending", "credits", "tutorial", "core_tunnel",
 	"core_tunnel_deep", "bestiary", "lock_cutscene", "pause", "clear_banner", "combat", "explosion",
 	"hud_skills", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival",
+	"film_agent", "film_enemies", "film_enemies2", "film_death",
 ]
 
 var _out: String = "user://ui_shots"
@@ -131,6 +133,48 @@ func _hide_layers(stage: Node) -> void:
 	for c in stage.get_children():
 		if c is CanvasLayer:
 			(c as CanvasLayer).visible = false
+
+# 움직임을 한 장에 이어 붙인다. rows 의 한 줄은 [대상 또는 대상을 만드는 함수, 표본 수, 표본 사이 프레임, 매 프레임 할 일(프레임 번호)].
+# 대상이 사라지면(처치) 마지막 자리를 계속 찍는다. 그 자리에 남는 쓰러짐까지 보려는 것이다.
+func _film(id: String, rows: Array, cols: int, cell: Vector2i, zoom: float) -> void:
+	var lines: int = 0
+	for r in rows:
+		lines += ceili(float((r as Array)[1]) / float(cols))
+	var sheet := Image.create(cell.x * cols, cell.y * lines, false, Image.FORMAT_RGBA8)
+	var line: int = 0
+	for r in rows:
+		var row: Array = r
+		var who: Node2D = null
+		if row[0] is Callable:
+			who = (row[0] as Callable).call() as Node2D
+			await _frames(2)
+		else:
+			who = row[0] as Node2D
+		var n: int = row[1]
+		var every: int = row[2]
+		var act: Callable = row[3]
+		var at: Vector2 = who.global_position
+		var cam := _zoom_cam(at + Vector2(0.0, -26.0), zoom)
+		var f: int = 0
+		for i in n:
+			for k in every:
+				act.call(f)
+				f += 1
+				if is_instance_valid(who):
+					at = who.global_position
+				cam.global_position = at + Vector2(0.0, -26.0)
+				await _frames(1)
+			await RenderingServer.frame_post_draw
+			var img: Image = get_viewport().get_texture().get_image()
+			img.convert(Image.FORMAT_RGBA8)
+			sheet.blit_rect(img, Rect2i(Vector2i(img.get_width(), img.get_height()) / 2 - cell / 2, cell),
+					Vector2i((i % cols) * cell.x, (line + i / cols) * cell.y))
+		line += ceili(float(n) / float(cols))
+		cam.queue_free()
+	if sheet.save_png("%s/%s.png" % [_out, id]) == OK:
+		_saved += 1
+	else:
+		print("[SHOTS] FAIL ", id)
 
 # ─── 화면별 ───
 
@@ -377,6 +421,67 @@ func _job(id: String) -> void:
 			await _frames(3)
 			await _save(id)
 			cam.queue_free()
+			await _clean(s)
+		"film_agent":
+			var s := _stage("route_back_alley", 1)
+			await _frames(20)
+			_remove_enemies()
+			var p := _player()
+			p.global_position = Vector2(900.0, float(s.get("GROUND_Y")))
+			p.reset_physics_interpolation()
+			await _frames(10)
+			_hide_layers(s)
+			# 오른쪽 달리기, 점프, 달리며 사격, 대시, 멈춰 사격, 왼쪽으로 돌아 달리기
+			var keys: Dictionary = {
+				1: ["+move_right"], 34: ["+jump"], 40: ["-jump"], 92: ["+attack"], 96: ["-attack"], 116: ["+dash"], 118: ["-dash"],
+				140: ["-move_right"], 158: ["+attack"], 160: ["-attack"], 176: ["+move_left"], 206: ["-move_left"],
+			}
+			await _film(id, [[p, 40, 5, func(f: int) -> void:
+				for k in keys.get(f, []):
+					if str(k).begins_with("+"):
+						Input.action_press(str(k).substr(1))
+					else:
+						Input.action_release(str(k).substr(1))]], 8, Vector2i(160, 136), 1.6)
+			await _clean(s)
+		"film_enemies", "film_enemies2":
+			var s := _stage("route_back_alley", 1)
+			await _frames(20)
+			_remove_enemies()
+			_protect()
+			var gy: float = float(s.get("GROUND_Y"))
+			var p := _player()
+			_hide_layers(s)
+			# 종류, 요원과의 거리, 띄울 높이, 표본 간격, 쓰러뜨릴 프레임
+			var cast: Array = [[0, 200.0, 0.0, 16, 210], [0, 420.0, 0.0, 14, 190], [1, 420.0, 0.0, 12, 160], [2, 150.0, -150.0, 12, 150]] \
+					if id == "film_enemies" else [[3, 260.0, 0.0, 12, 60], [3, 150.0, 0.0, 9, 9999], [4, 120.0, 0.0, 12, 150], [6, 330.0, 0.0, 14, 190]]
+			var rows: Array = []
+			for one in cast:
+				var c: Array = one
+				rows.append([func() -> Node2D:
+					_remove_enemies()
+					p.global_position = Vector2(900.0, gy)
+					p.reset_physics_interpolation()
+					return s.call("_spawn_enemy", int(c[0]), Vector2(900.0 + float(c[1]), gy + float(c[2]))) as Node2D,
+					16, int(c[3]), func(f: int) -> void:
+						if f == int(c[4]):
+							for e in get_tree().get_nodes_in_group("enemy"):
+								(e as Node).call("take_damage", 99, 1)])
+			await _film(id, rows, 8, Vector2i(160, 112), 1.5)
+			await _clean(s)
+		"film_death":
+			var s := _stage("route_back_alley", 1)
+			await _frames(20)
+			_remove_enemies()
+			var p := _player()
+			p.global_position = Vector2(900.0, float(s.get("GROUND_Y")))
+			p.reset_physics_interpolation()
+			await _frames(10)
+			s.set("death_transition_enabled", false)
+			await _film(id, [[p, 16, 4, func(f: int) -> void:
+				if f == 6:
+					GameState.player_hp = 1
+					p.set("invuln", 0.0)
+					p.call("take_hit", 1)]], 8, Vector2i(160, 136), 1.6)
 			await _clean(s)
 		"boss_sentinel":
 			var s := _stage("route_lab", 8)
