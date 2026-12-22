@@ -81,7 +81,9 @@ func _build_archive_terminal(x: float, term_id: String, lines: Array, lit: bool 
 	area.set_meta("term_id", term_id)
 	area.set_meta("lines", lines)
 	area.body_entered.connect(_on_terminal_entered.bind(area))
+	_areas[term_id] = area
 
+var _areas: Dictionary = {}          # 단말기 이름 → 다가온 것을 알아채는 영역
 var archive_term1_done: bool = false
 var archive_term2_done: bool = false
 var archive_active_term: String = ""
@@ -131,6 +133,10 @@ func _on_archive_finished() -> void:
 		# 두 번째 단말기가 스스로 켜진다. 첫 단말기와 색이 달라 다른 목소리임을 알린다.
 		_light_terminal(2700.0, "term_2", Color(0.94, 0.86, 0.52))
 		archive_active_term = ""
+		# 첫 말이 이어지는 동안 앞서 걸어와 두 번째 단말기 앞에 서 있었다면 들어온 순간이 다시 오지 않는다.
+		var next: Area2D = _areas["term_2"]
+		if host.player != null and next.overlaps_body(host.player):
+			_on_terminal_entered(host.player, next)
 	elif archive_active_term == "term_2":
 		archive_term2_done = true
 		archive_active_term = "veil_self"
