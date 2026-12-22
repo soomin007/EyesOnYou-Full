@@ -80,51 +80,7 @@ static func build_bomber(parent: Node2D) -> Node2D:
 	return BomberRig.new().mount(parent, "bomber")
 
 static func build_shield(parent: Node2D) -> Node2D:
-	var root := Node2D.new()
-	root.name = "Visual"
-	parent.add_child(root)
-
-	root.add_child(_ellipse(Vector2(0, -1), Vector2(20, 4), Color(0, 0, 0, 0.5)))
-
-	var torso := Node2D.new()
-	torso.name = "Torso"
-	root.add_child(torso)
-
-	_filled(torso, Color(0.30, 0.36, 0.42), PackedVector2Array([
-		Vector2(-10, -34), Vector2(10, -34),
-		Vector2(12, -22), Vector2(11, -10),
-		Vector2(8, 0), Vector2(-8, 0),
-		Vector2(-11, -10), Vector2(-12, -22),
-	]))
-
-	# 어깨 패드
-	_filled(torso, Color(0.20, 0.24, 0.28), PackedVector2Array([
-		Vector2(-12, -34), Vector2(-8, -34), Vector2(-8, -28), Vector2(-12, -28),
-	]))
-	_filled(torso, Color(0.20, 0.24, 0.28), PackedVector2Array([
-		Vector2(8, -34), Vector2(12, -34), Vector2(12, -28), Vector2(8, -28),
-	]))
-
-	# 머리
-	_filled_circle(torso, Vector2(0, -36), 5.5, Color(0.42, 0.46, 0.50))
-	# 바이저(빨간 띠)
-	_filled(torso, Color(0.85, 0.30, 0.30, 0.95), PackedVector2Array([
-		Vector2(-3, -37), Vector2(3, -37), Vector2(3, -35), Vector2(-3, -35),
-	]))
-
-	# 방패 · Enemy.gd가 "Shield" 이름으로 참조
-	var shield := Node2D.new()
-	shield.name = "Shield"
-	torso.add_child(shield)
-	_filled(shield, Color(0.55, 0.60, 0.66), PackedVector2Array([
-		Vector2(11, -38), Vector2(17, -38),
-		Vector2(17, -4), Vector2(11, -4),
-	]))
-	# 보스(중앙 돌기)
-	_filled(shield, Color(0.78, 0.82, 0.88), PackedVector2Array([
-		Vector2(13, -24), Vector2(15, -24), Vector2(15, -18), Vector2(13, -18),
-	]))
-	return root
+	return ShieldRig.new().mount(parent, "shield")
 
 static func build_jammer(parent: Node2D) -> Node2D:
 	# 라이벌 VEIL의 '손' · 고정형 방출 장치. 바이올렛/마젠타로 VEIL 시안(0.42,0.86,1.0)과 대비.

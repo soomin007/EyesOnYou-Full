@@ -269,6 +269,16 @@ func _poses(job: String) -> Array:
 				{"make": "build_bomber", "type": 3, "box": bb, "elite": true, "script": [[40, {}]]},
 				{"make": "build_bomber", "type": 3, "box": bb, "script": [[40, {}]], "dying": 40},
 			]
+		"shield":
+			var bh := Vector2(40.0, 56.0)
+			return [
+				{"make": "build_shield", "type": 4, "box": bh, "script": [[40, {}]]},
+				{"make": "build_shield", "type": 4, "box": bh, "script": [[44, {"velocity": Vector2(55, 0)}]]},
+				{"make": "build_shield", "type": 4, "box": bh, "script": [[62, {"velocity": Vector2(55, 0)}]]},
+				{"make": "build_shield", "type": 4, "box": bh, "script": [[40, {}], [7, {"touch_cd": 0.8}]]},
+				{"make": "build_shield", "type": 4, "box": bh, "elite": true, "script": [[40, {}]]},
+				{"make": "build_shield", "type": 4, "box": bh, "script": [[40, {}]], "dying": 40},
+			]
 		"patrol_more":
 			var bx2 := Vector2(36.0, 52.0)
 			return [
