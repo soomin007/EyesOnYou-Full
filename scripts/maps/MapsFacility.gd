@@ -245,13 +245,14 @@ static func _server_stacks() -> Dictionary:
 			{"pos": Vector2(1850, 470), "w": 200.0},
 		],
 		# 묻는 것: 위에서 볼 것인가 아래로 지나갈 것인가. 서버 위는 유리하지만, 마지막 서버 밑의 유탄병이 위에 머무는 요원을 노린다.
+		# 저격수는 서버의 왼쪽 끝에 세운다. 가운데(1850)에서는 유탄병을 멀리서 쏘고 밑으로 걸어가면 겨누기만 하다 끝났다.
 		"enemies": {
 			"patrol": [
 				Vector2(950, 600.0),
 				{"pos": Vector2(1220, 448.0), "face": -1},
 				{"pos": Vector2(2100, 600.0), "face": -1},
 			],
-			"sniper": [Vector2(1850, 438.0)],
+			"sniper": [Vector2(1780, 438.0)],
 			"grenadier": [{"pos": Vector2(1760, 600.0), "face": -1, "post": true}],
 		},
 		"rewards": {
