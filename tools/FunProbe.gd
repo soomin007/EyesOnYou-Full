@@ -116,7 +116,10 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	for key in build:
 		GameState.skills[str(key)] = int(build[key])
 	GameState.player_level = 99
+	# 막 4부터 라이벌이 하트를 한두 칸 잠근다. 그만큼 미리 늘려 두지 않으면 방에 들어서는 순간과 회복을 집는 순간에 체력이 깎여,
+	# 맞지 않았는데도 막 4는 1대, 막 5는 2대를 맞은 것으로 세었다.
 	GameState.player_max_hp = _pool
+	GameState.player_max_hp += GameState.rival_locks_active()
 	GameState.player_hp = _pool
 	seed(SEED + sd * 7919)
 	var stage: Node = (load(STAGE_SCENE) as PackedScene).instantiate()
