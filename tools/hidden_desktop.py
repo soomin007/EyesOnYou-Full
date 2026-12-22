@@ -9,6 +9,10 @@
 여기서는 윈도우의 별도 데스크톱(Win32 desktop)을 만들어 그 위에서 실행한다. GPU 는 그대로 쓰고, 사용자 화면에는
 아무것도 나타나지 않는다. 윈도우가 아니면 평소처럼 실행한다.
 
+게임 패드는 데스크톱이나 초점과 상관없이 모든 프로그램에 전달된다. 사용자가 패드로 다른 게임을 하면 그 입력이 여기
+들어와 컷씬이 넘어가고 조작 안내가 패드 표기로 바뀐다. 거꾸로 여기서 패드를 진동시킬 수도 있다. 그래서 패드를 아예
+못 보게 막는다(PAD_OFF).
+
 사용자가 컴퓨터를 쓰는 중일 수 있으므로 우선순위를 낮추고, 동시에 도는 수를 컴퓨터 전체에서 제한한다
 (창모드 3개, 헤드리스 7개 · 여러 작업 폴더에서 동시에 불러도 합쳐서 이 수를 넘지 않는다).
 """
@@ -27,6 +31,8 @@ GODOT = os.environ.get("GODOT", r"C:\Users\soomi\Godot\Godot_v4.6.1-stable_win64
 WINDOWED_SLOTS = 3
 HEADLESS_SLOTS = 7
 IS_WIN = sys.platform == "win32"
+# 있을 수 없는 장치 번호만 허용해 연결된 패드를 전부 무시하게 한다(Godot 은 SDL 로 패드를 읽는다).
+PAD_OFF = {"SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT": "0x0001/0x0001"}
 BELOW_NORMAL = 0x4000
 NO_WINDOW = 0x08000000
 
@@ -99,6 +105,7 @@ def run_headless(args: list[str], env: dict, timeout: float) -> tuple[int, str]:
 def run_hidden(args: list[str], env: dict, timeout: float) -> tuple[int, str]:
     """그림이 필요한 실행. 창은 별도 데스크톱에만 생긴다. 시간을 넘기면 subprocess.TimeoutExpired."""
     cmd = [GODOT] + args
+    env = {**env, **PAD_OFF}
     with _slot("windowed", WINDOWED_SLOTS):
         if not IS_WIN:
             p = subprocess.run(cmd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
