@@ -53,14 +53,9 @@ func setup(hp: float, radius: float, interval: float) -> void:
 
 func _build_tag() -> void:
 	# 코어 상단 라벨 · 프로젝트 기본 테마 폰트(한글 지원) 상속.
-	_tag = Label.new()
-	_tag.text = "코어"
-	_tag.add_theme_font_size_override("font_size", 18)
-	_tag.add_theme_color_override("font_color", COL_SAFE)
-	_tag.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	_tag.add_theme_constant_override("outline_size", 4)
-	_tag.position = Vector2(-24.0, -178.0)
+	_tag = UiKit.ground(UiKit.label("코어", UiKit.BODY, COL_SAFE, 1), 6, 0.86)
 	add_child(_tag)
+	_tag.position = Vector2(-_tag.get_combined_minimum_size().x * 0.5, -180.0)
 
 func _hp_ratio() -> float:
 	return clampf(_hp / max_hp, 0.0, 1.0)

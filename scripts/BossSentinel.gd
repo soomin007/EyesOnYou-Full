@@ -505,15 +505,10 @@ func _ready() -> void:
 	_heat_glow = _HeatGlow.new()
 	_heat_glow.z_index = -1
 	add_child(_heat_glow)
-	_vent_label = Label.new()
-	_vent_label.text = LABEL_PURGE
-	_vent_label.add_theme_font_size_override("font_size", 13)
-	_vent_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.32))
-	_vent_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	_vent_label.add_theme_constant_override("outline_size", 4)
+	_vent_label = UiKit.ground(UiKit.label(LABEL_PURGE, UiKit.NOTE, Color(1.0, 0.74, 0.36), 1), 6, 0.86)
 	_vent_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_vent_label.position = Vector2(-70.0, -112.0)   # 고리가 활짝 벌어져도 겹치지 않는 높이
-	_vent_label.size = Vector2(140.0, 18.0)
+	_vent_label.position = Vector2(-120.0, -112.0)   # 고리가 활짝 벌어져도 겹치지 않는 높이
+	_vent_label.size = Vector2(240.0, 18.0)
 	_vent_label.visible = false
 	add_child(_vent_label)
 

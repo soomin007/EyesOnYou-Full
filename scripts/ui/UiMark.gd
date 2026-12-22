@@ -32,6 +32,11 @@ static func gauge(k: String, filled: int, count: int, s: float, c: Color) -> UiM
 	m.custom_minimum_size = Vector2(w * count + m.gap * (count - 1) + (s * 0.36 if k == "risk" else 0.0), s)
 	return m
 
+func fill_to(k: int) -> void:
+	if k != n:
+		n = k
+		queue_redraw()
+
 func recolor(c: Color) -> void:
 	if c != col:
 		col = c

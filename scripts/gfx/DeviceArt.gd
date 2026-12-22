@@ -760,10 +760,10 @@ static func sealed_door(host: Node, at: Vector2, z: int) -> Node2D:
 		p.line(c, c + d * 12.0, 3.0, s.lightened(0.18), s.darkened(0.10))
 	p.disc(c, 4.4, s.lightened(0.30))
 	p.disc(c, 2.0, s.darkened(0.50))
-	# 글자판 자리
-	p.rect_v(-48.0, -167.0, 96.0, 20.0, s.darkened(0.30), s.darkened(0.55))
-	p.rect(-48.0, -167.0, 96.0, 1.4, s.lightened(0.30))
-	p.rect_v(-45.0, -164.0, 90.0, 14.0, Color(0.010, 0.013, 0.017), Color(0.030, 0.036, 0.044))
+	# 글자판 자리. 14px 글자가 들어가는 폭이다.
+	p.rect_v(-72.0, -168.0, 144.0, 21.0, s.darkened(0.30), s.darkened(0.55))
+	p.rect(-72.0, -168.0, 144.0, 1.4, s.lightened(0.30))
+	p.rect_v(-69.0, -165.0, 138.0, 15.0, Color(0.010, 0.013, 0.017), Color(0.030, 0.036, 0.044))
 	var n: Node2D = p.commit(host, z, "SealedDoor")
 	n.position = at
 	return n

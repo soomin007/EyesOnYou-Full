@@ -6,23 +6,11 @@ extends StageModule
 
 const CHALLENGE_HIT_PENALTY: float = 5.0   # 도전 방 피격당 시간 차감(초)
 
-# 도전 피격 페널티 · 타이머 -5s + 라벨 옆 "-5" 팝. 체력 감소·플래시는 일반 피격 경로가 처리.
+# 도전 피격 페널티 · 타이머 -5s + 숫자 옆 "-5" 팝. 체력 감소·플래시는 일반 피격 경로가 처리.
 func _challenge_hit_penalty() -> void:
 	challenge_time_remaining = maxf(0.0, challenge_time_remaining - CHALLENGE_HIT_PENALTY)
-	if challenge_timer_label == null or not is_instance_valid(challenge_timer_label):
-		return
-	var pop := Label.new()
-	pop.text = "-%d" % int(CHALLENGE_HIT_PENALTY)
-	pop.add_theme_font_size_override("font_size", 22)
-	pop.add_theme_color_override("font_color", Color(1.0, 0.30, 0.30))
-	pop.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	pop.add_theme_constant_override("outline_size", 4)
-	pop.position = challenge_timer_label.position + Vector2(206.0, 0.0)
-	challenge_timer_label.get_parent().add_child(pop)
-	var tw := pop.create_tween()
-	tw.tween_property(pop, "position:y", pop.position.y - 26.0, 0.7)
-	tw.parallel().tween_property(pop, "modulate:a", 0.0, 0.5).set_delay(0.25)
-	tw.tween_callback(pop.queue_free)
+	if challenge_timer != null and is_instance_valid(challenge_timer):
+		challenge_timer.lose(int(CHALLENGE_HIT_PENALTY))
 
 # 도전 실패 = 완수 보너스만 잃는다 · 방은 끝까지 정상 진행(1피격 강제 종료·즉시 다음 구역 폐지,
 # 2026-08-29). 교신 복구 연출: 암전이 걷히고 타이머가 꺼진다. 골 도달은 평소 클리어와 같다.
@@ -39,9 +27,8 @@ func _challenge_fail(_reason: String) -> void:
 			_challenge_dark_tween.kill()
 		var tw_d := challenge_dark_root.create_tween()
 		tw_d.tween_property(challenge_dark_root, "modulate:a", 0.0, 0.9)
-	if challenge_timer_label != null and is_instance_valid(challenge_timer_label):
-		challenge_timer_label.text = "TIME  0.0"
-		challenge_timer_label.add_theme_color_override("font_color", Color(0.55, 0.55, 0.55))
+	if challenge_timer != null and is_instance_valid(challenge_timer):
+		challenge_timer.spent()
 	host.subtitles._show_veil_subtitle(VeilDialogue.banded("시간 초과입니다. 통신 복구, 조명 켭니다. 출구까지 그대로 가십시오.", "시간이 다 됐어요. 통신 돌아왔고 불도 켰으니, 출구까지 그대로 가세요."), 3.4)
 
 # ─── 도전 방(블랙아웃 런) · world_layout §3.2 ───
@@ -51,7 +38,7 @@ var challenge_pending: bool = false      # 입구 발판 대기 중(맵은 깔�
 var challenge_time_remaining: float = 30.0
 var challenge_failed: bool = false
 var challenge_xp_on_clear: int = 5
-var challenge_timer_label: Label = null
+var challenge_timer: CountPlate = null
 var challenge_dark_layer: CanvasLayer = null
 var challenge_gate_door: StaticBody2D = null
 var challenge_gate_visual: Node2D = null
@@ -87,34 +74,32 @@ func _build_challenge_gate() -> void:
 	# 창 하나 없는 콘크리트 벽. 안에 무엇이 있는지 짐작할 것이 없다.
 	var wall: Node2D = DeviceArt.quarantine_wall(challenge_curtain, curtain_w, 1200.0, host.GROUND_Y + 200.0)
 	wall.position = Vector2(curtain_x, -200.0)
-	# 분류 미상 라벨 · 차폐막 위 큰 글자. 화면 가운데쯤(스크롤되어 보임)에 위치.
-	var unknown := Label.new()
-	unknown.text = "DARK ZONE\n분류 미상"
-	unknown.add_theme_font_size_override("font_size", 24)
-	unknown.add_theme_color_override("font_color", Color(0.65, 0.30, 0.32, 0.85))
-	unknown.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	unknown.add_theme_constant_override("outline_size", 3)
-	unknown.position = Vector2(curtain_x + 220.0, 280.0)
-	unknown.size = Vector2(380.0, 140.0)
-	unknown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	challenge_curtain.add_child(unknown)
-	# 문. 강판에 붉은 사선 띠, 그 옆에 경고 글자.
+	# 벽에 적힌 이름. 자막(화면 위쪽)과 겹치지 않게 눈높이 아래에 둔다.
+	var name_box := CenterContainer.new()
+	name_box.position = Vector2(curtain_x + 150.0, host.GROUND_Y - 260.0)
+	name_box.size = Vector2(620.0, 120.0)
+	name_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	challenge_curtain.add_child(name_box)
+	var name_col: VBoxContainer = UiKit.column(8)
+	name_box.add_child(name_col)
+	for l in [UiKit.label("DARK ZONE", UiKit.DISPLAY, Color(0.86, 0.36, 0.36), 2), UiKit.label("분류 미상", UiKit.HEAD, Color(0.86, 0.50, 0.50))]:
+		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_col.add_child(l)
+	# 문. 강판에 붉은 사선 띠, 그 옆에 경고판.
 	challenge_gate_visual = Node2D.new()
 	# 게이트는 차폐막 위에 그려져야 함 (커튼 z=9, 게이트 z>=10).
 	host.add_child(challenge_gate_visual)
 	var door: Node2D = DeviceArt.quarantine_door(challenge_gate_visual, gate_w, host.GROUND_Y)
 	door.position = Vector2(gate_x - gate_w * 0.5, 0.0)
-	# 경고판의 글자 · 문 왼쪽 벽
-	var warn := Label.new()
-	warn.text = "출입 통제"
-	warn.add_theme_font_size_override("font_size", 19)
-	warn.add_theme_color_override("font_color", Color(0.97, 0.90, 0.86))
-	warn.position = Vector2(gate_x - gate_w * 0.5 - 131.0, host.GROUND_Y - 252.0)
-	warn.size = Vector2(104.0, 48.0)
+	# 경고판의 글자. 판은 문 왼쪽 벽에 그려져 있다.
+	var warn: Label = UiKit.label("출입 통제", UiKit.BODY, Color(1.0, 0.93, 0.90), 1)
 	warn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	warn.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	warn.z_index = 12
 	challenge_gate_visual.add_child(warn)
+	# 크기는 트리에 붙인 뒤에 정한다. 붙기 전에는 기본 글자 크기로 폭을 재서 가운데가 밀린다.
+	warn.position = Vector2(gate_x - gate_w * 0.5 - 131.0, host.GROUND_Y - 252.0)
+	warn.size = Vector2(104.0, 48.0)
 	# 충돌 · StaticBody. 발판 step 후 disabled.
 	challenge_gate_door = StaticBody2D.new()
 	challenge_gate_door.collision_layer = 1
@@ -205,41 +190,25 @@ func _show_challenge_briefing_banner() -> void:
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(holder)
 	var panel := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.05, 0.07, 0.92)
-	sb.border_color = Color(0.95, 0.55, 0.30, 0.85)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 32
-	sb.content_margin_right = 32
-	sb.content_margin_top = 20
-	sb.content_margin_bottom = 20
-	panel.add_theme_stylebox_override("panel", sb)
+	var box: StyleBoxFlat = UiKit.shade(32.0, 18.0, 0.92)
+	box.border_color = UiKit.DANGER.lerp(UiKit.EDGE, 0.25)
+	box.set_border_width_all(1)
+	panel.add_theme_stylebox_override("panel", box)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
+	var v: VBoxContainer = UiKit.column(8)
 	panel.add_child(v)
-	var title_lbl := Label.new()
-	title_lbl.text = "BLACKOUT RUN"
-	title_lbl.add_theme_font_size_override("font_size", 28)
-	title_lbl.add_theme_color_override("font_color", Color(0.95, 0.55, 0.30))
-	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(title_lbl)
-	var body_lbl := Label.new()
-	body_lbl.text = "%d초 안에 출구 도달 / 맞으면 -%d초" % [int(ceil(challenge_time_remaining)), int(CHALLENGE_HIT_PENALTY)]
-	body_lbl.add_theme_font_size_override("font_size", 18)
-	body_lbl.add_theme_color_override("font_color", Color(0.95, 0.92, 0.85))
-	body_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(body_lbl)
+	# 제목은 지금부터 할 일이고, 붙은 조건은 그 밑에 작게 둔다.
+	var parts: PackedStringArray = ("%d초 안에 출구 도달 / 맞으면 -%d초" % [int(ceil(challenge_time_remaining)), int(CHALLENGE_HIT_PENALTY)]).split(" / ")
+	for l in [UiKit.label("BLACKOUT RUN", UiKit.HEAD, UiKit.DANGER, 1), UiKit.label(parts[0], UiKit.HEAD, UiKit.TEXT, 1), UiKit.label(parts[1], UiKit.BODY, UiKit.TEXT)]:
+		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
 	panel.modulate.a = 0.0
-	panel.scale = Vector2(0.92, 0.92)
 	var tw := panel.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(panel, "modulate:a", 1.0, 0.30)
-	tw.tween_property(panel, "scale", Vector2(1.0, 1.0), 0.30).set_trans(Tween.TRANS_BACK)
-	tw.chain().tween_interval(2.4)
-	tw.chain().tween_property(panel, "modulate:a", 0.0, 0.5)
-	tw.chain().tween_callback(layer.queue_free)
+	tw.tween_property(panel, "modulate:a", 1.0, 0.25)
+	tw.tween_interval(2.4)
+	tw.tween_property(panel, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(layer.queue_free)
 
 var challenge_dark_root: Control = null
 var _challenge_dark_tween: Tween = null   # 암전 페이드 인 · 실패 시 kill(같은 속성 트윈 경합 방지)
@@ -314,29 +283,17 @@ func _draw_challenge_lamp(ci: CanvasItem) -> void:
 	ci.draw_circle(Vector2(0.0, -37.0), 4.5, Color(1.0, 0.48, 0.38, 1.0))
 
 func _build_challenge_timer_hud() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "ChallengeTimer"
-	layer.layer = 22
-	host.add_child(layer)
-	challenge_timer_label = Label.new()
-	challenge_timer_label.text = "TIME  30.0"
-	challenge_timer_label.add_theme_font_size_override("font_size", 22)
-	challenge_timer_label.add_theme_color_override("font_color", Color(0.95, 0.85, 0.30))
-	challenge_timer_label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	challenge_timer_label.add_theme_constant_override("outline_size", 4)
-	challenge_timer_label.position = Vector2(540.0, 36.0)
-	challenge_timer_label.size = Vector2(200.0, 28.0)
-	challenge_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	layer.add_child(challenge_timer_label)
+	challenge_timer = CountPlate.of("TIME", Color(0.98, 0.84, 0.42))
+	challenge_timer.hurry = true
+	challenge_timer.set_time(challenge_time_remaining)
+	host.hud.strip.add_child(challenge_timer)
+	host.hud.strip.move_child(challenge_timer, 0)
 
 func _tick_challenge(delta: float) -> void:
 	if not challenge_active or challenge_failed or host.goal_reached:
 		return
 	challenge_time_remaining = max(0.0, challenge_time_remaining - delta)
-	if challenge_timer_label != null and is_instance_valid(challenge_timer_label):
-		challenge_timer_label.text = "TIME  %.1f" % challenge_time_remaining
-		# 5초 이하면 빨강 점멸
-		if challenge_time_remaining <= 5.0:
-			challenge_timer_label.add_theme_color_override("font_color", Color(1.0, 0.30, 0.30))
+	if challenge_timer != null and is_instance_valid(challenge_timer):
+		challenge_timer.set_time(challenge_time_remaining)
 	if challenge_time_remaining <= 0.0:
 		_challenge_fail("타이머 초과")

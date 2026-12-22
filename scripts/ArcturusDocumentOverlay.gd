@@ -65,7 +65,7 @@ var reading_done: bool = false
 var read_lockout_t: float = 0.0
 const READ_LOCKOUT: float = 0.7
 const SCROLL_STEP: float = 200.0
-var close_hint_label: Label = null
+var close_hint: PanelContainer = null   # 다 읽힌 뒤에 뜨는 안내
 # 페이드인 중 _process가 자동 진행해 line 1/2가 미리 visible되던 버그(사용자:
 # "[A] 인사팀 온보까지만 보이다가 지워졌다 다시 써짐") 차단. _start_typing이
 # 콜백으로 호출될 때 비로소 typing 시작.
@@ -93,6 +93,7 @@ func _ready() -> void:
 
 func show_doc(input_lines: Array) -> void:
 	SfxPlayer.play("arcturus_enter")
+	input_lines = _plain_rows(input_lines)
 	lines_data = input_lines
 	# 적응형 · 실제 화면 크기로 기준 갱신 (종이 중앙·하단 안내·스크롤 한계가 화면비 무관).
 	var vp: Vector2 = get_viewport().get_visible_rect().size
@@ -154,14 +155,15 @@ func show_doc(input_lines: Array) -> void:
 		bar.modulate.a = 0.0   # 켜짐 연출(_enter_power_on)이 창 점등 후 페이드 인
 		_chrome_nodes.append(bar)
 		layer.add_child(bar)
-		var dots := Label.new()
-		dots.text = "● ● ●"
-		dots.add_theme_font_size_override("font_size", 9)
-		dots.add_theme_color_override("font_color", Color(0.45, 0.55, 0.60))
-		dots.position = Vector2(14.0, 7.0)
+		var dots := Control.new()
+		dots.position = Vector2(14.0, 15.0)
+		dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dots.draw.connect(func() -> void:
+			for k in 3:
+				dots.draw_circle(Vector2(4.0 + 13.0 * k, 0.0), 3.4, Color(0.45, 0.55, 0.60), true, -1.0, true))
 		bar.add_child(dots)
 		var path_l := Label.new()
-		path_l.text = "svr-03 : /var/log/veil.d/recovered.log" if is_term else "drive-A7 : decrypt · read-only"
+		path_l.text = "svr-03 : /var/log/veil.d/recovered.log" if is_term else "drive-A7 : decrypt, read-only"
 		if mono != null:
 			path_l.add_theme_font_override("font", mono)
 		path_l.add_theme_font_size_override("font_size", 16)
@@ -199,9 +201,9 @@ func show_doc(input_lines: Array) -> void:
 		layer.add_child(foot)
 		var foot_l := Label.new()
 		if is_term:
-			foot_l.text = "svr-03 · READ-ONLY · %d LINES RECOVERED" % input_lines.size()
+			foot_l.text = "svr-03   READ-ONLY   %d LINES RECOVERED" % input_lines.size()
 		else:
-			foot_l.text = "drive-A7 · DECRYPT OK · %d ENTRIES" % input_lines.size()
+			foot_l.text = "drive-A7   DECRYPT OK   %d ENTRIES" % input_lines.size()
 		if mono != null:
 			foot_l.add_theme_font_override("font", mono)
 		foot_l.add_theme_font_size_override("font_size", 16)
@@ -209,13 +211,11 @@ func show_doc(input_lines: Array) -> void:
 		foot_l.position = Vector2(14.0, 4.0)
 		foot_l.size = Vector2(foot.size.x - 48.0, 18.0)
 		foot.add_child(foot_l)
-		var cur := Label.new()
-		cur.text = "▮"
-		if mono != null:
-			cur.add_theme_font_override("font", mono)
-		cur.add_theme_font_size_override("font_size", 16)
-		cur.add_theme_color_override("font_color", Color(0.45, 0.85, 0.58) if is_term else Color(0.75, 0.55, 1.0))
-		cur.position = Vector2(foot.size.x - 26.0, 3.0)
+		var cur := ColorRect.new()
+		cur.color = Color(0.45, 0.85, 0.58) if is_term else Color(0.75, 0.55, 1.0)
+		cur.position = Vector2(foot.size.x - 24.0, 6.0)
+		cur.size = Vector2(8.0, 14.0)
+		cur.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		foot.add_child(cur)
 		var ctw := cur.create_tween()
 		ctw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
@@ -223,13 +223,15 @@ func show_doc(input_lines: Array) -> void:
 		ctw.tween_property(cur, "modulate:a", 0.12, 0.5)
 		ctw.tween_property(cur, "modulate:a", 1.0, 0.5)
 	else:
-		# 종이 양식 · 레터헤드(기관명 + 이중 괘선) + 붉은 분류 스탬프. 인사 아카이브 컨셉.
-		# 4차 피드백 "레터헤드와 스탬프가 좀 더 커도 될 것 같다" · 19px/20px로 확대.
-		var lh := Label.new()
-		lh.text = "ARCTURUS · PERSONNEL ARCHIVE"
-		lh.add_theme_font_size_override("font_size", 19)
-		lh.add_theme_color_override("font_color", Color(0.33, 0.36, 0.48, 0.9))
-		lh.position = Vector2(0.0, -60.0)
+		# 종이 양식 · 레터헤드(기관명과 문서철 이름, 이중 괘선) + 오른쪽에 찍힌 붉은 분류 표시.
+		# 4차 피드백 "레터헤드와 스탬프가 좀 더 커도 될 것 같다" 뒤의 크기를 지킨다.
+		var lh: HBoxContainer = UiKit.row(12)
+		var org: Label = UiKit.label("ARCTURUS", UiKit.HEAD, Color(0.20, 0.23, 0.34), 1)
+		lh.add_child(org)
+		var file_l: Label = UiKit.label("PERSONNEL ARCHIVE", UiKit.BODY, Color(0.33, 0.36, 0.48))
+		file_l.size_flags_vertical = Control.SIZE_SHRINK_END
+		lh.add_child(file_l)
+		lh.position = Vector2(0.0, -64.0)
 		lh.modulate.a = 0.0   # 접힌 밴드에서 눌린 잔상 방지 · 펼침 연출과 함께 페이드 인
 		_head_nodes.append(lh)
 		paper.add_child(lh)
@@ -257,8 +259,7 @@ func show_doc(input_lines: Array) -> void:
 		st_sb.content_margin_top = 3.0
 		st_sb.content_margin_bottom = 3.0
 		_stamp.add_theme_stylebox_override("panel", st_sb)
-		_stamp.position = Vector2(PAPER_WIDTH - 225.0, -64.0)
-		_stamp.rotation = -0.045
+		_stamp.position = Vector2(PAPER_WIDTH - 172.0, -68.0)
 		_stamp.modulate.a = 0.0   # 봉인 펼침 연출(_enter_unfold)이 끝나며 페이드 인
 		var st_l := Label.new()
 		st_l.text = "RESTRICTED"
@@ -356,7 +357,7 @@ func _enter_unfold() -> void:
 	wrap.add_child(env)
 	# 봉투 라벨 · 발췌 사본 픽션(세 문서가 한 봉투에 묶인 이유 = 감시팀이 추린 사본 묶음).
 	var env_lab := Label.new()
-	env_lab.text = "발췌 사본 · 3매 · 감시팀"
+	env_lab.text = "발췌 사본, 3매, 감시팀"
 	env_lab.add_theme_font_size_override("font_size", 15)
 	env_lab.add_theme_color_override("font_color", Color(0.35, 0.29, 0.18, 0.85))
 	env_lab.position = Vector2(22.0, env_h - 36.0)
@@ -383,7 +384,6 @@ func _enter_unfold() -> void:
 	seal_l.add_theme_font_size_override("font_size", 28)
 	seal_l.add_theme_color_override("font_color", Color(0.72, 0.18, 0.16, 0.9))
 	seal.add_child(seal_l)
-	seal.rotation = -0.05
 	seal.modulate.a = 0.0
 	seal.scale = Vector2(1.7, 1.7)
 	# 도장 중심 = 플랩 꼭짓점 근처(플랩+몸통 면 위 · 크기 확정 후 중심 정렬).
@@ -567,7 +567,7 @@ func _style_preamble() -> Array:
 				"/_/   \\_\\_| \\_\\\\____| |_|  \\___/|_| \\_\\\\___/|____/",
 			]:
 				out.append({"kind": "hex", "text": ln, "fast": true, "delay": 0.03})
-			out.append({"kind": "hex", "text": "svr-03 · restricted shell · unauthorized access is logged", "fast": true, "delay": 0.3})
+			out.append({"kind": "hex", "text": "svr-03: restricted shell, unauthorized access is logged", "fast": true, "delay": 0.3})
 			out.append({"kind": "blank", "text": "", "h": 12.0, "delay": 0.15})
 			out.append({"kind": "prompt", "text": "tail -n 200 /var/log/veil.d/recovered.log", "delay": 0.55})
 			# 일상 잡음 로그 · 백업·온도·인증 실패 같은 무해한 운영 기록이 빠르게 흘러가
@@ -842,7 +842,7 @@ func _build_row(d: Dictionary) -> Dictionary:
 			h = yy + 2.0 + lbl.size.y + 12.0
 		"gap":
 			# 손상 구간 건너뜀 · 복구 도구가 남기는 생략 표기(로그 흐름이 여기서 끊겼다).
-			lbl = _rtl(row, 0.0, 8.0, PAPER_WIDTH, 16, _c("dim"), "[center]· · ·  %s  · · ·[/center]" % _to_bbcode(text))
+			lbl = _rtl(row, 0.0, 8.0, PAPER_WIDTH, 16, _c("dim"), "[center]%s[/center]" % _to_bbcode(text))
 			h = lbl.size.y + 20.0
 		"cut":
 			# 발췌 절단부 · 절취 점선 + 표기. 원본에서 이 아래를 잘라냈다는 자리(발췌 사본 픽션).
@@ -1086,6 +1086,20 @@ func _update_scroll_target() -> void:
 		target = MARGIN_TOP
 	paper_target_y = target
 
+var _drag_len: float = 0.0     # 손가락이 눌린 뒤 위아래로 움직인 거리
+var _touching: bool = false    # 다 읽힌 뒤에 새로 누른 손가락인지. 앞 줄을 넘기던 손가락을 떼는 것으로 닫히지 않게 한다
+
+# 문서의 글에서 낱말을 잇던 가운데 점을 쉼표로 바꾼다. 원문(VeilDialogue)은 그대로 둔다.
+func _plain_rows(src: Array) -> Array:
+	var out: Array = []
+	for r in src:
+		var d: Dictionary = (r as Dictionary).duplicate()
+		for k in d:
+			if d[k] is String:
+				d[k] = str(d[k]).replace(" · ", ", ")
+		out.append(d)
+	return out
+
 func _enter_reading_done() -> void:
 	# 자동 진행 종료. 사용자 스크롤 + 확인 키 대기.
 	if reading_done:
@@ -1093,21 +1107,27 @@ func _enter_reading_done() -> void:
 	reading_done = true
 	read_lockout_t = READ_LOCKOUT
 	# 화면 하단 닫기 안내.
-	close_hint_label = Label.new()
-	close_hint_label.text = "[ ↑↓ · W/S · 휠 스크롤   Space·Enter로 닫기 ]"
-	close_hint_label.add_theme_font_size_override("font_size", 14)
-	close_hint_label.add_theme_color_override("font_color", Color(0.95, 0.92, 0.78))
-	close_hint_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	close_hint_label.add_theme_constant_override("outline_size", 4)
-	close_hint_label.position = Vector2(0, VIEWPORT_H - 40.0)
-	close_hint_label.size = Vector2(VIEWPORT_W, 28.0)
-	close_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	close_hint_label.modulate.a = 0.0
-	layer.add_child(close_hint_label)
-	var tw := close_hint_label.create_tween()
+	close_hint = PanelContainer.new()
+	close_hint.add_theme_stylebox_override("panel", UiKit.shade(14.0, 6.0, 0.92))
+	close_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if OrientationGuard.is_touch_device():
+		close_hint.add_child(UiKit.label("탭: 닫기   위아래로 끌기: 스크롤", UiKit.NOTE, UiKit.TEXT))
+	else:
+		var keys: UiHint = UiHint.of("↑↓/W/S/휠 : 스크롤   Space/Enter : 닫기", 0.5, UiKit.NOTE)
+		keys.say_col = UiKit.TEXT
+		keys.custom_minimum_size.x = keys.natural_width()
+		close_hint.add_child(keys)
+	close_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	close_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	close_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	close_hint.offset_top = -34.0 if style != "paper" else -12.0
+	close_hint.offset_bottom = close_hint.offset_top
+	close_hint.modulate.a = 0.0
+	layer.add_child(close_hint)
+	var tw := close_hint.create_tween()
 	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.tween_interval(READ_LOCKOUT)
-	tw.tween_property(close_hint_label, "modulate:a", 1.0, 0.4)
+	tw.tween_property(close_hint, "modulate:a", 1.0, 0.4)
 
 func _handle_user_scroll(_delta: float) -> void:
 	# 위/아래 hold로 paper_target_y 조정 · 사용자가 다시 읽을 수 있게.
@@ -1145,9 +1165,24 @@ func _input(event: InputEvent) -> void:
 				_scroll_paper(-48.0)
 				get_viewport().set_input_as_handled()
 				return
+		# 터치 · 끌면 종이가 따라오고, 끌지 않고 떼면 닫힌다.
+		if event is InputEventScreenDrag:
+			_drag_len += absf((event as InputEventScreenDrag).relative.y)
+			_scroll_paper((event as InputEventScreenDrag).relative.y)
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventScreenTouch:
+			get_viewport().set_input_as_handled()
+			if (event as InputEventScreenTouch).pressed:
+				_drag_len = 0.0
+				_touching = true
+			elif _touching and _drag_len < 14.0:
+				_touching = false
+				_start_finalize()
+			return
 		# 닫기 · 확인 키(Space/Enter)·스킵·공격·좌클릭·화면 탭. jump(W)는 스크롤에 쓰므로 닫기에서 뺀다.
 		var close_pressed: bool = false
-		if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_skip") or event.is_action_pressed("attack") or OrientationGuard.is_tap(event):
+		if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_skip") or event.is_action_pressed("attack"):
 			close_pressed = true
 		# 터치 기기에선 화면 탭이 좌클릭으로도 합성(emulate_mouse_from_touch)돼 is_tap과 중복 → 데스크톱만.
 		elif not OrientationGuard.is_touch_device() and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:

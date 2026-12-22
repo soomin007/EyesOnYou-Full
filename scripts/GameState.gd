@@ -378,6 +378,8 @@ func action_label(action: String, fallback: String = "?") -> String:
 			if kc == 0:
 				kc = k.keycode
 			var s: String = OS.get_keycode_string(kc)
+			if s == "Escape":
+				return "ESC"   # 다른 안내와 같은 이름
 			if s != "":
 				return s
 		elif ev is InputEventMouseButton:
@@ -387,18 +389,21 @@ func action_label(action: String, fallback: String = "?") -> String:
 				MOUSE_BUTTON_MIDDLE: return "마우스 가운데"
 	return fallback
 
-# 하단 조작 안내 한 줄 · 키 라벨을 action_label로 동적 조립(단일 소스).
-# Tutorial·Stage 일시정지 등이 공유한다. 키 변경/리매핑 시 자동 반영.
+# 조작 안내 한 줄 · 키 라벨을 action_label로 동적 조립(단일 소스). 첫 방, 튜토리얼, 일시정지가 UiHint 로 그린다.
+# "키 : 하는 일" 을 띄어쓰기 세 칸으로 잇는다. 키 이름에 띄어쓰기가 있어도("마우스 좌클릭") 갈라지지 않는다.
 func controls_hint_line() -> String:
 	if is_pad_mode():
-		return "좌스틱/D-Pad 이동   A 점프   ↓ 내려가기   X/RT 사격   B/RB 대시   Y 스킬   START 일시정지"
+		return "좌스틱/D-Pad : 이동   A : 점프   ↓ : 내려가기   X/RT : 사격   B/RB : 대시   Y : 스킬   START : 일시정지"
 	# 일시정지는 보조 키 P 병기 · 웹 전체화면에서 ESC는 브라우저가 먼저 소비(전체화면 해제)해
 	# 한 번에 안 열리므로 P를 상시 보강(Main._bind_pause_fallback)하고 안내에도 노출.
-	return "%s/%s 이동   %s 점프   %s 내려가기   %s 사격   %s 대시   %s 스킬   %s·P 일시정지" % [
+	var stop: String = action_label("pause", "ESC")
+	if stop != "P":
+		stop += "/P"
+	return "%s/%s : 이동   %s : 점프   %s : 내려가기   %s : 사격   %s : 대시   %s : 스킬   %s : 일시정지" % [
 		action_label("move_left", "A"), action_label("move_right", "D"),
 		action_label("jump", "W"), action_label("move_down", "S"),
 		action_label("attack", "J"), action_label("dash", "K"),
-		action_label("skill", "L"), action_label("pause", "ESC")]
+		action_label("skill", "L"), stop]
 
 func _ready() -> void:
 	# 저장 설정을 진입 경로와 무관하게 가장 먼저 올린다 · F5(main.tscn)든 F6(현재 씬)이든

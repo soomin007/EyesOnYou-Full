@@ -151,13 +151,13 @@ func _item(body: String, kind: int, size_px: int, h: float, act: Callable) -> Bu
 func _build_main() -> void:
 	var tight: bool = _tight()
 	var sub: Label = UiKit.label("VEIL과 함께하는 침투 작전", UiKit.read_size(tight), Color(0.84, 0.86, 0.88))
-	_place(sub, 68.0, 268.0 if not tight else 260.0)
+	_place(sub, 68.0, 268.0 if not tight else 265.0)
 	var lead: int = UiKit.HEAD if not tight else UiKit.BODY
 	var h: float = maxf(52.0, UiKit.touch())
 	var low: float = UiKit.touch()
 	var fs: int = UiKit.read_size(tight)
 	var col: VBoxContainer = UiKit.column(0)
-	_place(col, MENU_X, 324.0 if not tight else 296.0, _menu_w())
+	_place(col, MENU_X, 324.0 if not tight else 310.0, _menu_w())
 	var big: Array = []
 	var small: Array = []
 	big.append(_item("게임 시작", UiKit.QUIET, lead, h, _on_start_pressed))
@@ -264,7 +264,7 @@ func _build_news() -> void:
 	var x: float = art.to_ui(Vector2(924.0, 0.0)).x
 	v.add_child(UiKit.para(UiKit.plain(str(patch.get("title", ""))), UiKit.read_size(_tight()), UiKit.TEXT, size.x - x - 16.0))
 	buttons_box.add_child(v)
-	v.position = Vector2(x, art.to_ui(Vector2(0.0, 634.0 if not _tight() else 626.0)).y)
+	v.position = Vector2(x, art.to_ui(Vector2(0.0, 634.0 if not _tight() else 612.0)).y)
 
 # 모드 선택. 문 하나가 통째로 버튼이다. 두 모드의 차이는 고르기 전에 모두 보인다.
 func _build_mode() -> void:

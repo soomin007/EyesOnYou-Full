@@ -60,6 +60,8 @@ static func show(host: Node, advice: Variant, on_picked: Callable, forced_picks:
 			tree.paused = false
 	)
 
+	_hide_hud(host, layer)
+
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -82,16 +84,22 @@ static func show(host: Node, advice: Variant, on_picked: Callable, forced_picks:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(dim)
 	var band := PanelContainer.new()
-	band.set_anchors_and_offsets_preset(Control.PRESET_HCENTER_WIDE)
+	# 폰에서는 띠가 화면을 거의 채운다. 위아래로 남는 가는 틈에 잘린 HUD 가 비치지 않게 끝까지 덮는다.
+	var fill: bool = tight or OrientationGuard.is_touch_device()
+	band.set_anchors_and_offsets_preset(Control.PRESET_HCENTER_WIDE if not fill else Control.PRESET_FULL_RECT)
 	band.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var ground: StyleBoxFlat = UiKit.plate("normal", pad, 26.0 if not tight else 14.0)
 	ground.bg_color = Color(UiKit.INK.r, UiKit.INK.g, UiKit.INK.b, 0.96)
 	ground.set_corner_radius_all(0)
 	ground.border_width_left = 0
 	ground.border_width_right = 0
+	if fill:
+		ground.border_width_top = 0
+		ground.border_width_bottom = 0
 	band.add_theme_stylebox_override("panel", ground)
 	root.add_child(band)
 	var v: VBoxContainer = UiKit.column(UiKit.S5 - 4 if not tight else UiKit.S3)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	band.add_child(v)
 
 	var head: HBoxContainer = UiKit.row(UiKit.S4)
@@ -153,6 +161,20 @@ static func show(host: Node, advice: Variant, on_picked: Callable, forced_picks:
 	GameState.arm_focus_with_delay(layer, hb.get_child(0) as Button, GameState.INPUT_LOCKOUT_DURATION, false)
 	return layer
 
+# 고르는 동안 HUD 와 자막을 감춘다. 띠의 가장자리에 반쯤 잘린 글이 비치지 않게 하려는 것이다.
+# 닫히면 감춘 것만 되돌린다. 원래 꺼져 있던 층은 건드리지 않는다.
+static func _hide_hud(host: Node, layer: CanvasLayer) -> void:
+	var hid: Array = []
+	for n in host.find_children("*", "CanvasLayer", true, false):
+		var c: CanvasLayer = n as CanvasLayer
+		if c.visible and c.layer >= 18 and c.layer <= 24:
+			c.visible = false
+			hid.append(c)
+	layer.tree_exited.connect(func() -> void:
+		for c in hid:
+			if is_instance_valid(c):
+				(c as CanvasLayer).visible = true)
+
 # 스킬 한 장. 위는 그 스킬이 하는 일을 그린 장면, 아래는 이름과 계열, 단계, 설명이다.
 static func _card(skill: Dictionary, starred: bool, tight: bool, w: float, alone: bool) -> Button:
 	var sid: String = str(skill.get("id", ""))
@@ -197,9 +219,13 @@ static func _card(skill: Dictionary, starred: bool, tight: bool, w: float, alone
 			mid.add_child(star)
 			mid.add_child(UiKit.label("VEIL 추천", UiKit.read_size(tight), UiKit.VEIL, 1))
 		v.add_child(mid)
-	var desc: Label = UiKit.para(UiKit.break_paren(UiKit.plain(str(skill.get("desc", ""))), UiKit.read_size(tight), w - pad * 2.0), UiKit.read_size(tight), UiKit.SOFT, w - pad * 2.0)
+	var fs: int = UiKit.read_size(tight)
+	var room: float = w - pad * 2.0
+	var desc: Label = UiKit.para(UiKit.break_sentence(UiKit.break_paren(UiKit.plain(str(skill.get("desc", ""))), fs, room), fs, room), fs, UiKit.SOFT, room)
 	desc.add_theme_constant_override("line_spacing", 3)
 	v.add_child(desc)
+	# 설명이 길면 카드가 아래로 늘어난다. 나란한 세 장은 줄이 높이를 맞춰 준다.
+	UiKit.hug(b, v, v.position.y + pad, b.custom_minimum_size.y)
 	return b
 
 static func _finish(layer: CanvasLayer, picked_id: String, on_picked: Callable) -> void:

@@ -74,6 +74,17 @@ static func font(weight: int = 0) -> Font:
 			_fonts[weight] = f
 	return _fonts[weight] as Font
 
+# 줄어드는 시간과 점수처럼 자리가 흔들리면 안 되는 숫자. 글자 폭이 모두 같다.
+static func digits(weight: int = 0) -> Font:
+	var key: int = 100 + weight
+	if not _fonts.has(key):
+		var f := FontVariation.new()
+		f.base_font = load(FONT) as Font
+		f.variation_embolden = 0.0 if weight <= 0 else (0.42 if weight == 1 else 0.80)
+		f.opentype_features = {"tnum": 1}
+		_fonts[key] = f
+	return _fonts[key] as Font
+
 static func label(body: String, size: int = BODY, col: Color = TEXT, weight: int = 0) -> Label:
 	var l := Label.new()
 	l.text = body
@@ -125,6 +136,33 @@ static func break_sentence(body: String, size: int, width: float) -> String:
 		out.append(line.replace(". ", ".\n").replace("? ", "?\n").replace("! ", "!\n"))
 	return "\n".join(out)
 
+static func text_width(body: String, size: int, weight: int = 0) -> float:
+	var f: Font = font(weight)
+	var w: float = 0.0
+	for line in body.split("\n"):
+		w = maxf(w, f.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+	return w
+
+# 폭을 넘치는 글을 두 줄로 접는다. 문장이 끝나는 곳, 쉼표, 띄어쓰기 순으로 고르고 두 줄의 길이를 비슷하게 맞춘다.
+# 두 줄로도 모자라면 그대로 돌려주고, 줄을 바꾸는 일은 라벨에 맡긴다.
+static func fold(body: String, size: int, room: float) -> String:
+	if body.contains("\n") or text_width(body, size) <= room:
+		return body
+	var best: int = -1
+	var best_cost: float = INF
+	for i in range(1, body.length() - 1):
+		if body[i] != " ":
+			continue
+		var w: float = maxf(text_width(body.substr(0, i), size), text_width(body.substr(i + 1), size))
+		if w > room:
+			continue
+		var before: String = body[i - 1]
+		w += 0.0 if ".?!…".contains(before) else (room * 0.12 if before == "," else room * 0.24)
+		if w < best_cost:
+			best_cost = w
+			best = i
+	return body if best < 0 else body.substr(0, best) + "\n" + body.substr(best + 1)
+
 # 한 줄 글. 글 속의 화살표와 별 글자는 도형으로 바꿔 끼운다.
 const SIGNS: Dictionary = {"←": "left", "→": "right", "↑": "up", "↓": "down", "★": "star"}
 
@@ -167,6 +205,13 @@ static func plate(state: String = "normal", pad_x: float = S4, pad_y: float = S3
 			b.set_border_width_all(2)
 		"disabled":
 			b.bg_color = Color(INK.r, INK.g, INK.b, 0.92 * fill_a)
+	return b
+
+# 전투 화면의 글과 표식 뒤에 까는 어두운 바탕. 테두리가 없어 눈에 띄지 않고, 흰 벽 위에서도 글의 대비 4.5:1 을 지킨다.
+static func shade(pad_x: float = S3, pad_y: float = S2, a: float = 0.80) -> StyleBoxFlat:
+	var b: StyleBoxFlat = plate("normal", pad_x, pad_y)
+	b.bg_color = Color(INK.r, INK.g, INK.b, a)
+	b.set_border_width_all(0)
 	return b
 
 static func panel(pad_x: float = S5, pad_y: float = S4, fill_a: float = 0.97) -> PanelContainer:
@@ -257,6 +302,32 @@ static func button(body: String, kind: int = NORMAL, size: int = BODY, min_w: fl
 	b.add_theme_color_override("font_disabled_color", FAINT)
 	return b
 
+# 한 줄에 여러 개를 늘어놓는 작은 버튼. now 는 지금 값이다. 체크를 그려 넣고 글을 시안으로 적는다.
+# lock 이 참이면 지금 값은 다시 누를 일이 없으므로 잠근다.
+static func chip(body: String, now: bool = false, lock: bool = true) -> Button:
+	var b: Button = button(body, NORMAL, NOTE)
+	b.custom_minimum_size = Vector2(36.0, 32.0)
+	_dress(b, 10.0, 5.0, EDGE)
+	if not now:
+		return b
+	b.disabled = lock
+	for st in ["normal", "hover", "focus", "pressed", "hover_pressed", "disabled"]:
+		var box: StyleBoxFlat = (b.get_theme_stylebox(st) as StyleBoxFlat).duplicate() as StyleBoxFlat
+		box.content_margin_left = 28.0
+		if st == "disabled" or st == "normal":
+			box.bg_color = PLATE_HI
+		b.add_theme_stylebox_override(st, box)
+	for k in ["font_color", "font_focus_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color", "font_disabled_color"]:
+		b.add_theme_color_override(k, VEIL)
+	var m: UiMark = UiMark.of("check", 13.0, VEIL)
+	m.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	m.offset_left = 10.0
+	m.offset_right = 23.0
+	m.offset_top = -6.5
+	m.offset_bottom = 6.5
+	b.add_child(m)
+	return b
+
 # 내용을 자유롭게 얹는 선택 카드.
 static func card(pad_x: float = S4, pad_y: float = S3) -> Button:
 	var b := Button.new()
@@ -270,6 +341,32 @@ static func _dress(b: Button, pad_x: float, pad_y: float, line: Color) -> void:
 	b.add_theme_stylebox_override("pressed", plate("focus", pad_x, pad_y))
 	b.add_theme_stylebox_override("hover_pressed", plate("focus", pad_x, pad_y))
 	b.add_theme_stylebox_override("disabled", plate("disabled", pad_x, pad_y))
+
+# 설정처럼 줄이 이어지는 목록의 한 줄. 보통은 바탕이 없고, 고른 줄만 판이 된다.
+# 줄의 글이 위아래 제목과 같은 자리에서 시작하도록 판은 글의 양옆으로 BLEED 만큼 넘쳐 그린다. 목록 쪽에 그만한 여백을 둔다.
+# 누른 채 머무는 단추(켜고 끄기)가 늘 눌린 모양으로 보이지 않게 눌림도 보통과 같게 둔다.
+const BLEED: float = 12.0
+
+static func row_look(b: Button) -> void:
+	for st in ["normal", "pressed"]:
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	for st in ["hover", "hover_pressed", "focus"]:
+		b.add_theme_stylebox_override(st, row_plate("focus" if st == "focus" else "hover"))
+
+static func row_plate(state: String) -> StyleBoxFlat:
+	var b: StyleBoxFlat = plate(state, 0.0, S1)
+	b.expand_margin_left = BLEED
+	b.expand_margin_right = BLEED
+	return b
+
+# 버튼 안에 얹은 내용이 여러 줄로 늘어나면 버튼의 높이도 따라 늘어난다. low 는 글이 짧을 때의 높이다.
+static func hug(b: Button, inner: Container, pad_y: float = S3, low: float = 0.0) -> void:
+	var fit: Callable = func() -> void:
+		if is_instance_valid(inner):
+			b.custom_minimum_size.y = maxf(maxf(touch(), low), inner.get_combined_minimum_size().y + pad_y)
+	inner.minimum_size_changed.connect(fit)
+	b.resized.connect(fit)
+	fit.call()
 
 # 그림 자체가 카드인 자리(문, 방). 누르는 넓이만 잡고 바탕은 그리지 않는다. 초점은 화면이 따로 그린다.
 static func hotspot() -> Button:

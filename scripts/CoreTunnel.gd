@@ -41,24 +41,26 @@ var _witness_t: float = 0.0
 var _touch_forward: bool = false
 var _touch_back: bool = false
 var _view: Control = null
-var _hint_label: Label = null
+var _hint: KeySign = null
 var _end_panel: PanelContainer = null
 # 실런 모드(④) · Stage 보스 클리어에서 core_tunnel_live로 진입. 목격 비트가 프로토 패널 대신
 # 회수 리드아웃 → VEIL 고백 → 처리 선택(DisposalChoiceOverlay)을 실행하고 브리핑(탈출)으로 잇는다.
 var _live: bool = false
+const READOUT_W: float = 392.0           # 단말 글씨(16px)로 헥스 한 줄(열두 바이트)이 들어가는 폭
+var _readout_panel: PanelContainer = null
 var _readout_box: VBoxContainer = null
 var _readout_lines: Array = []
 var _readout_idx: int = 0
 var _mono_font: Font = null   # 리드아웃 터미널 폰트(네오둥근모) · 15차
 var _conf_lines: Array = []
 var _conf_idx: int = 0
-var _conf_label: Label = null
+var _talk: TalkBox = null
 # 다회차 스킵(2026-08-19 사용자 "거기까지 걸어가는 거 여러 번 보려니 답답하다").
 # 첫 완주 전에는 못 건너뛴다 · 이 구간이 처음 보는 사람에겐 클라이맥스이기 때문.
 # 건너뛰어도 처리 선택(disposal_choice)은 반드시 통과한다: 엔딩 분기가 여기서 갈린다.
 var _skip_allowed: bool = false
 var _skipped: bool = false
-var _skip_label: Label = null
+var _skip: Control = null
 
 func _ready() -> void:
 	# 진입 안전판 · 직전 화면(연습장 등)의 paused 누수 차단(SceneRouter.go와 동일 규약).
@@ -79,27 +81,43 @@ func _ready() -> void:
 	vig_mat.shader = load("res://assets/shaders/tunnel_vignette.gdshader") as Shader
 	vig.material = vig_mat
 	add_child(vig)
-	_hint_label = Label.new()
-	_hint_label.text = "↑ / W  전진"
-	_hint_label.add_theme_font_size_override("font_size", 15)
-	_hint_label.add_theme_color_override("font_color", Color(0.72, 0.78, 0.85))
-	_hint_label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	_hint_label.add_theme_constant_override("outline_size", 4)
-	_hint_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_hint_label.position = Vector2(-40, -90)
-	_hint_label.modulate.a = 0.0
-	add_child(_hint_label)
+	_hint = KeySign.of(["↑", "/", "W"], ["↑"], ["move_up"], "전진", Vector2.ZERO)
+	_hint.modulate.a = 0.0
+	add_child(_hint)
+	_seat()
+	get_viewport().size_changed.connect(_seat)
 	_skip_allowed = _live and GameState.playthrough_count >= 1
 	if _skip_allowed:
-		_skip_label = Label.new()
-		_skip_label.text = "Enter  건너뛰기"
-		_skip_label.add_theme_font_size_override("font_size", 14)
-		_skip_label.add_theme_color_override("font_color", Color(0.62, 0.68, 0.76, 0.75))
-		_skip_label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-		_skip_label.add_theme_constant_override("outline_size", 4)
-		_skip_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		_skip_label.position = Vector2(-150, -46)
-		add_child(_skip_label)
+		_build_skip()
+
+# 화면 크기에 따라 자리가 달라지는 것. 터치 기기는 장면이 뜬 뒤에 배율이 바뀌므로 그때 다시 부른다.
+func _seat() -> void:
+	var vs: Vector2 = get_viewport_rect().size
+	if _hint != null and is_instance_valid(_hint):
+		# 터치 기기는 화면 오른쪽 절반을 누르면 나아가므로 그쪽에 띄운다.
+		_hint.move_to(Vector2(vs.x * (0.75 if OrientationGuard.is_touch_device() else 0.5), vs.y - 110.0))
+	if _readout_panel != null and is_instance_valid(_readout_panel):
+		_readout_panel.position = Vector2(roundf(vs.x * 0.05), roundf(vs.y * 0.16))
+
+# 다회차 건너뛰기 안내. 터치 기기에는 글쇠가 없으므로 누르는 단추를 둔다.
+func _build_skip() -> void:
+	if OrientationGuard.is_touch_device():
+		var b: Button = UiKit.button("건너뛰기", UiKit.QUIET)
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(_do_skip)
+		_skip = b
+	else:
+		var h: UiHint = UiHint.of("Enter : 건너뛰기", 1.0, UiKit.NOTE)
+		h.custom_minimum_size.x = h.natural_width()
+		_skip = h
+	_skip.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_skip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_skip.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_skip.offset_right = -24.0
+	_skip.offset_left = -24.0
+	_skip.offset_bottom = -20.0
+	_skip.offset_top = -20.0
+	add_child(_skip)
 
 func _process(delta: float) -> void:
 	_elapsed += delta
@@ -248,12 +266,12 @@ func _begin_witness() -> void:
 	SfxPlayer.play("arcturus_enter", -2.0)
 
 func _update_hint(delta: float) -> void:
-	if _hint_label == null:
+	if _hint == null:
 		return
 	# 걷기 전 4초 이상 머뭇거리면 조작 힌트 페이드 인 · 움직이면 사라짐.
 	var want: bool = _phase == "walk" and player_z < 80.0 and _elapsed > 4.0 and absf(_speed) < 20.0
-	var goal: float = 0.85 if want else 0.0
-	_hint_label.modulate.a = lerpf(_hint_label.modulate.a, goal, minf(1.0, delta * 3.0))
+	var goal: float = 1.0 if want else 0.0
+	_hint.modulate.a = lerpf(_hint.modulate.a, goal, minf(1.0, delta * 3.0))
 
 # ── 실런 회수 비트(④) · 목격 → 복호화 리드아웃 → VEIL 고백 → 처리 선택 ──────────
 # 회수 "문서"의 14-2 리디자인: 종이 오버레이(ArcturusDocumentOverlay) 대신 코어 곁 터미널
@@ -264,11 +282,15 @@ func _update_hint(delta: float) -> void:
 # 소스)은 글자 하나씩 + 틱 SFX + 스팅 + 시안 틴트 홀드 · 서명 공개가 이 비트의 정점이다.
 func _begin_recovery_beat() -> void:
 	_mono_font = load("res://assets/fonts/NeoDunggeunmo.ttf")
-	_readout_box = VBoxContainer.new()
-	_readout_box.add_theme_constant_override("separation", 8)
-	_readout_box.position = Vector2(90, 170)
-	_readout_box.custom_minimum_size = Vector2(430, 0)
-	add_child(_readout_box)
+	# 코어 앞에 켜지는 단말 화면. 코어의 빛이 글자 뒤로 비치지 않게 어두운 판을 깐다.
+	_readout_panel = UiKit.panel(UiKit.S5, UiKit.S4, 0.90)
+	_readout_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_readout_panel)
+	_readout_box = UiKit.column(8)
+	_readout_box.custom_minimum_size = Vector2(READOUT_W, 0.0)
+	_readout_panel.add_child(_readout_box)
+	_seat()
+	UiKit.enter(_readout_panel, 0.0, 0.0, 0.3)
 	var pre: Array = []
 	for i in 4:
 		var line: String = "%04x  " % (i * 12)
@@ -277,6 +299,11 @@ func _begin_recovery_beat() -> void:
 		pre.append({"kind": "hex", "text": line.strip_edges(), "delay": 0.14})
 	pre.append({"kind": "gauge", "delay": 1.7})
 	_readout_lines = pre + VeilDialogue.get_recovery_doc_lines()
+	# 줄이 찍힐 때마다 판이 자라지 않게 다 찍힌 높이를 미리 잡는다.
+	var full_h: float = 8.0 * (_readout_lines.size() - 1)
+	for d0 in _readout_lines:
+		full_h += 6.0 if str((d0 as Dictionary).get("kind", "")) == "blank" else 16.0
+	_readout_box.custom_minimum_size.y = full_h
 	_readout_idx = 0
 	get_tree().create_timer(0.8, false).timeout.connect(_advance_readout)
 
@@ -335,7 +362,7 @@ func _advance_readout() -> void:
 # 리드아웃 공용 라벨 · 터미널 폰트(픽셀 16px 격자) + 외곽선.
 func _readout_label(text: String, col: Color) -> Label:
 	var l := Label.new()
-	l.text = text
+	l.text = UiKit.plain(text)
 	if _mono_font != null:
 		l.add_theme_font_override("font", _mono_font)
 	l.add_theme_font_size_override("font_size", 16)
@@ -371,18 +398,9 @@ func _begin_confession() -> void:
 		return
 	_conf_lines = VeilDialogue.get_recovery_confession(GameState.truth_seen)
 	_conf_idx = 0
-	_conf_label = Label.new()
-	_conf_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_conf_label.position = Vector2(-420, -160)
-	_conf_label.custom_minimum_size = Vector2(840, 0)
-	_conf_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_conf_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_conf_label.add_theme_font_size_override("font_size", 19)
-	_conf_label.add_theme_color_override("font_color", GameState.veil_tone_color())
-	_conf_label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	_conf_label.add_theme_constant_override("outline_size", 5)
-	_conf_label.modulate.a = 0.0
-	add_child(_conf_label)
+	_talk = TalkBox.bottom()
+	_talk.thumbs = false
+	add_child(_talk)
 	_advance_confession()
 
 func _advance_confession() -> void:
@@ -395,23 +413,9 @@ func _advance_confession() -> void:
 	_conf_idx += 1
 	var dur: float = float(ln.get("dur", 3.8))
 	var line: String = str(ln.get("text", ""))
-	_conf_label.text = "VEIL   " + line
 	SfxPlayer.play("veil_subtitle_in")
-	# 타자기 출력: Stage 자막과 동일 규격(글자당 22ms, 0.2~1.1s 클램프). 태그는 즉시,
-	# 대사만 흘려 쓴다. 진행 타이머(dur+1.0)가 별도라 표시 간격은 늘리지 않는다.
-	var prefix_len: int = _conf_label.text.length() - line.length()
-	_conf_label.visible_characters = prefix_len
-	var type_tw := _conf_label.create_tween()
-	type_tw.tween_interval(0.15)
-	# 큐빅 in-out · Stage 자막과 동일(시작·끝 완속, 중간 가속 · 2026-08-25).
-	type_tw.tween_method(func(v: float) -> void:
-		if is_instance_valid(_conf_label):
-			_conf_label.visible_characters = int(v)
-	, float(prefix_len), float(_conf_label.text.length()), clampf(float(line.length()) * 0.016, 0.2, 0.85)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	var tw := _conf_label.create_tween()
-	tw.tween_property(_conf_label, "modulate:a", 1.0, 0.4)
-	tw.tween_interval(dur)
-	tw.tween_property(_conf_label, "modulate:a", 0.0, 0.4)
+	# 진행 타이머(dur+1.0)가 따로 있으므로 치는 시간만큼 더 머무르지 않는다(cut).
+	_talk.say("VEIL", line, dur, 0.4, true)
 	get_tree().create_timer(dur + 1.0, false).timeout.connect(_advance_confession)
 
 # 건너뛰기 · 걷기·목격·리드아웃·고백을 접고 처리 선택으로 직행한다. 진행 중이던 타이머
@@ -429,13 +433,14 @@ func _do_skip() -> void:
 		st["on"] = true
 		st["t"] = 2.0
 	_lights_on = _light_states.size()
-	for n in [_skip_label, _hint_label, _readout_box, _conf_label]:
+	for n in [_skip, _hint, _readout_panel, _talk]:
 		if n != null and is_instance_valid(n):
 			(n as Node).queue_free()
-	_skip_label = null
-	_hint_label = null
+	_skip = null
+	_hint = null
+	_readout_panel = null
 	_readout_box = null
-	_conf_label = null
+	_talk = null
 	_show_live_choice()
 
 func _show_live_choice() -> void:
@@ -453,48 +458,27 @@ func _on_live_choice_picked(choice_id: String) -> void:
 func _show_end_panel() -> void:
 	if _end_panel != null:
 		return
-	_end_panel = PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.05, 0.05, 0.08, 0.92)
-	style.border_color = Color(0.55, 0.45, 0.75, 0.6)
-	style.set_border_width_all(1)
-	style.content_margin_left = 22
-	style.content_margin_right = 22
-	style.content_margin_top = 16
-	style.content_margin_bottom = 16
-	_end_panel.add_theme_stylebox_override("panel", style)
-	_end_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_end_panel.position = Vector2(-230, 60)
-	add_child(_end_panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	v.custom_minimum_size = Vector2(460, 0)
+	var mid := CenterContainer.new()
+	mid.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(mid)
+	_end_panel = UiKit.panel(UiKit.S5, UiKit.S5)
+	mid.add_child(_end_panel)
+	var v: VBoxContainer = UiKit.column(UiKit.S3)
 	_end_panel.add_child(v)
-	var title := Label.new()
-	title.text = "14-2 프로토 종료 지점"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 19)
-	title.add_theme_color_override("font_color", Color(0.85, 0.75, 0.98))
-	v.add_child(title)
-	var desc := Label.new()
-	desc.text = "본편에서는 코어를 목격하는 이 순간, 처리 선택이 등장합니다."
-	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.add_theme_font_size_override("font_size", 14)
-	desc.add_theme_color_override("font_color", Color(0.80, 0.83, 0.88))
-	v.add_child(desc)
-	var preview_btn := Button.new()
-	preview_btn.text = "처리 선택 미리보기"
+	v.add_child(UiKit.label("14-2 프로토 종료 지점", UiKit.HEAD, UiKit.TEXT, 1))
+	v.add_child(UiKit.para("본편에서는 코어를 목격하는 이 순간, 처리 선택이 등장합니다.", UiKit.BODY, UiKit.SOFT, 460.0))
+	v.add_child(UiKit.gap(UiKit.S2))
+	var preview_btn: Button = UiKit.button("처리 선택 미리보기", UiKit.STRONG)
 	preview_btn.pressed.connect(_on_preview_choice)
 	v.add_child(preview_btn)
-	var again_btn := Button.new()
-	again_btn.text = "다시 걷기"
+	var again_btn: Button = UiKit.button("다시 걷기")
 	again_btn.pressed.connect(_restart)
 	v.add_child(again_btn)
-	var exit_btn := Button.new()
-	exit_btn.text = "타이틀로"
+	var exit_btn: Button = UiKit.button("타이틀로")
 	exit_btn.pressed.connect(_exit_to_title)
 	v.add_child(exit_btn)
+	UiKit.ring_focus([preview_btn, again_btn, exit_btn])
 	GameState.arm_focus_with_delay(_end_panel, preview_btn, 0.6)
 
 func _on_preview_choice() -> void:
@@ -524,7 +508,7 @@ func _restart() -> void:
 		st["on"] = false
 		st["t"] = 0.0
 	if _end_panel != null:
-		_end_panel.queue_free()
+		_end_panel.get_parent().queue_free()
 		_end_panel = null
 
 func _exit_to_title() -> void:
