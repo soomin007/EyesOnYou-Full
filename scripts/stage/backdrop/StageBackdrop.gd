@@ -5,11 +5,13 @@ extends BackdropKit
 
 var street: StreetBackdrop
 var garage: GarageBackdrop
+var water: WaterBackdrop
 
 func _init(stage: Stage) -> void:
 	super(stage)
 	street = StreetBackdrop.new(stage)
 	garage = GarageBackdrop.new(stage)
+	water = WaterBackdrop.new(stage)
 
 func _build_background() -> void:
 	# 세계 크기에 맞춰 배경 확장
