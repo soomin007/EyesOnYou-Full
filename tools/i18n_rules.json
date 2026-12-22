@@ -49,6 +49,7 @@
   "SettingsAvTab.gd": "설정의 그래픽과 사운드 탭",
   "SettingsAccessTab.gd": "설정의 접근성 탭",
   "TouchControls.gd": "폰 화면 단추 이름(영어 7자 안쪽)",
-  "MapsEscape.gd": "탈출로에서 VEIL과 라이벌이 하는 말"
+  "MapsEscape.gd": "탈출로에서 VEIL과 라이벌이 하는 말",
+  "StageProps.gd": "문 위의 불 켜진 표지. 다섯 글자 안쪽(EXIT 을 그대로 써도 된다)"
  }
 }
