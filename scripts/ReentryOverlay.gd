@@ -1,148 +1,35 @@
 class_name ReentryOverlay
 extends RefCounted
 
-# 기록 재진입(팔림프세스트) · 타이틀에서 진입(replay_support_plan §2).
+# 기록 재진입(팔림프세스트), 타이틀에서 진입(replay_support_plan §2).
 # 완주한 런의 막 경계 스냅샷(act0~4)을 골라 그 지점부터 재개한다. 재진입 지점이 곧 전략:
 # 늦게 들어가면 빠르지만 바꿀 수 있는 게 적고(막5 = 처리 선택뿐), 일찍 들어가면 느리지만
-# 신뢰·진실(???)까지 갈아탈 수 있다(§2.3 속도 vs 가변성). Zero Escape "보이되 잠김" 문법.
+# 신뢰, 진실(???)까지 갈아탈 수 있다(§2.3 속도 vs 가변성). Zero Escape "보이되 잠김" 문법.
 # 구조는 DisposalChoiceOverlay 계열(static show → CanvasLayer). 문구는 초안(dialogue_review 대상).
+# 기록 하나에 초점이 오면 화면 전체가 그 막의 장소(ActScene)로 바뀐다. 기록이 없는 막은 장소도 보이지 않는다.
 
 const ROMAN: Array = ["I", "II", "III", "IV", "V"]
 
 static func show(host: Node) -> CanvasLayer:
 	var layer := CanvasLayer.new()
 	layer.layer = 42
-
-	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.02, 0.04, 0.94)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(dim)
-
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(center)
-
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	center.add_child(v)
-
-	var title := Label.new()
-	title.text = "기록 재진입"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 26)
-	title.add_theme_color_override("font_color", Color(0.62, 0.72, 0.85))
-	v.add_child(title)
-
-	var sub := Label.new()
-	sub.text = "덮어쓴 작전 기록의 막 경계에서 다시 시작합니다.  ·  기록된 결말  %d / 9" % GameState.endings_seen.size()
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 14)
-	sub.add_theme_color_override("font_color", Color(0.72, 0.75, 0.80))
-	v.add_child(sub)
-
-	if GameState.has_run():
-		var warn := Label.new()
-		warn.text = "진행 중인 작전이 있습니다. 재진입하면 그 기록 위에 덮어씁니다."
-		warn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		warn.add_theme_font_size_override("font_size", 13)
-		warn.add_theme_color_override("font_color", Color(0.95, 0.78, 0.5))
-		v.add_child(warn)
-
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, 6)
-	v.add_child(spacer)
-
-	var first_btn: Button = null
-	for act in range(GameState.ACTS.size()):
-		var row := _make_row(layer, act)
-		v.add_child(row)
-		if first_btn == null and row is Button and not (row as Button).disabled:
-			first_btn = row as Button
-
-	var spacer2 := Control.new()
-	spacer2.custom_minimum_size = Vector2(0, 6)
-	v.add_child(spacer2)
-
-	var b_close := Button.new()
-	b_close.text = "돌아가기"
-	b_close.custom_minimum_size = Vector2(640, 40)
-	b_close.pressed.connect(func() -> void:
-		if is_instance_valid(layer):
-			layer.queue_free()
-	)
-	v.add_child(b_close)
-
+	var page := Page.new()
+	page.host_layer = layer
+	page.prev_focus = host.get_viewport().gui_get_focus_owner()
+	layer.add_child(page)
 	host.add_child(layer)
-	SfxPlayer.wire_ui_buttons(v)
-	if first_btn != null:
-		first_btn.grab_focus.call_deferred()
-	else:
-		b_close.grab_focus.call_deferred()
 	return layer
 
-static func _make_row(layer: CanvasLayer, act: int) -> Control:
-	var d: Dictionary = GameState.ACTS[act]
-	var snap: Dictionary = GameState.get_act_snapshot_summary(act)
-	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(640, 76)
-	if snap.is_empty():
-		btn.disabled = true
-	else:
-		btn.pressed.connect(func() -> void: _pick(layer, act))
-
-	var content := VBoxContainer.new()
-	content.set_anchors_preset(Control.PRESET_FULL_RECT)
-	content.alignment = BoxContainer.ALIGNMENT_CENTER
-	content.add_theme_constant_override("separation", 2)
-	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	var head := Label.new()
-	head.text = "ACT %s  %s   ·   스테이지 %d부터" % [
-		str(ROMAN[act]), str(d.get("name", "")), GameState.act_start_stage(act) + 1]
-	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	head.add_theme_font_size_override("font_size", 18)
-	head.add_theme_color_override("font_color",
-		Color(0.92, 0.92, 0.92) if not snap.is_empty() else Color(0.55, 0.55, 0.58))
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_child(head)
-
-	var info := Label.new()
-	if snap.is_empty():
-		info.text = "기록 없음 · 이 구간을 지나 완주하면 기록이 남습니다"
-		info.add_theme_color_override("font_color", Color(0.52, 0.52, 0.56))
-	else:
-		var truth_mark: String = "  ·  진실 목격" if bool(snap.get("truth_seen", false)) else ""
-		info.text = "Lv %d  ·  체력 %d  ·  스킬 %d  ·  추천 수용 %d/%d%s" % [
-			int(snap.get("level", 1)), int(snap.get("max_hp", 3)), int(snap.get("skill_count", 0)),
-			int(snap.get("followed_count", 0)), int(snap.get("rec_count", 0)), truth_mark]
-		info.add_theme_color_override("font_color", Color(0.78, 0.82, 0.88))
-	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	info.add_theme_font_size_override("font_size", 13)
-	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_child(info)
-
-	if not snap.is_empty():
-		var hint := Label.new()
-		hint.text = "여기서 바꿀 수 있는 것: " + _mutable_hint(act, snap)
-		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		hint.add_theme_font_size_override("font_size", 12)
-		hint.add_theme_color_override("font_color", Color(0.62, 0.72, 0.85))
-		hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		content.add_child(hint)
-
-	btn.add_child(content)
-	return btn
-
 # 이 지점에서 아직 바꿀 수 있는 엔딩 축 안내(§2.3). 진실을 이미 목격한 기록은 결말이 진실로
-# 수렴하므로(EndingResolver) 정직하게 고지 · 다른 갈래를 원하면 더 이른 기록으로.
+# 수렴하므로(EndingResolver) 정직하게 고지, 다른 갈래를 원하면 더 이른 기록으로.
 static func _mutable_hint(act: int, snap: Dictionary) -> String:
 	if bool(snap.get("truth_seen", false)):
-		return "없음 · 이 기록의 결말은 진실로 고정"
+		return "없음, 이 기록의 결말은 진실로 고정"
 	if act >= 4:
 		return "처리 선택"
 	if act == 3:
-		return "처리 선택 · 신뢰(남은 구간만큼)"
-	return "처리 선택 · 신뢰 · 기록에 없는 방(???)"
+		return "처리 선택, 신뢰(남은 구간만큼)"
+	return "처리 선택, 신뢰, 기록에 없는 방(???)"
 
 static func _pick(layer: CanvasLayer, act: int) -> void:
 	if not GameState.start_reentry(act):
@@ -153,3 +40,155 @@ static func _pick(layer: CanvasLayer, act: int) -> void:
 		layer.queue_free()
 	if tree != null:
 		SceneRouter.go(tree, SceneRouter.BRIEFING)
+
+# ── 화면 ──────────────────────────────────────────────────
+class Page:
+	extends Control
+
+	var host_layer: CanvasLayer = null
+	var prev_focus: Control = null
+	var _art: Control = null                 # 막 그림이 겹쳐 놓이는 자리
+	var _scenes: Dictionary = {}             # 막 번호 → ActScene. 처음 볼 때 그린다
+	var _list: Control = null
+	var _rows: Array = []                    # 고를 수 있는 줄과 돌아가기
+	var _act: int = -1
+
+	func _ready() -> void:
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var bg := ColorRect.new()
+		bg.color = UiKit.INK
+		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(bg)
+		_art = Control.new()
+		_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_art)
+		_layout()
+		get_viewport().size_changed.connect(_layout)
+		UiKit.enter(_list)
+
+	func _layout() -> void:
+		var view: Vector2 = get_viewport().get_visible_rect().size
+		if view.x < 8.0:
+			return
+		if _list != null:
+			remove_child(_list)
+			_list.queue_free()
+		_rows.clear()
+		var tight: bool = view.y < 600.0
+		var m: float = 64.0 if not tight else 24.0
+		var wide: float = 600.0 if not tight else 500.0
+		_list = Control.new()
+		_list.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_list)
+		var v: VBoxContainer = UiKit.column(UiKit.S2 if not tight else 5)
+		v.position = Vector2(m, 34.0 if not tight else 10.0)
+		v.custom_minimum_size.x = wide
+		_list.add_child(v)
+		v.add_child(UiKit.label("기록 재진입", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1))
+		var sub: HBoxContainer = UiKit.row(UiKit.S5)
+		sub.add_child(UiKit.label("덮어쓴 작전 기록의 막 경계에서 다시 시작합니다.", UiKit.read_size(tight), UiKit.SOFT))
+		sub.add_child(UiKit.label("기록된 결말  %d / 9" % GameState.endings_seen.size(), UiKit.read_size(tight), UiKit.TEXT))
+		v.add_child(sub)
+		if GameState.has_run():
+			v.add_child(UiKit.label("진행 중인 작전이 있습니다. 재진입하면 그 기록 위에 덮어씁니다.", UiKit.read_size(tight), UiKit.DANGER))
+		v.add_child(UiKit.gap(4.0 if not tight else 0.0))
+		for act in GameState.ACTS.size():
+			var row: Button = _make_row(act, wide, tight)
+			v.add_child(row)
+			if not row.disabled:
+				_rows.append(row)
+		var back: Button = UiKit.button("돌아가기", UiKit.NORMAL, UiKit.BODY, 180.0)
+		back.pressed.connect(_close)
+		_list.add_child(back)
+		var edge: Vector2 = Vector2(32.0, 28.0) if not tight else Vector2(20.0, 16.0)
+		back.position = view - Vector2(180.0, UiKit.touch()) - edge
+		_rows.append(back)
+		UiKit.ring_focus(_rows, true)
+		for b in _rows:
+			UiKit.hover_focus(b as Button)
+		SfxPlayer.wire_ui_buttons(_list)
+		var want: Button = _rows[0]
+		for b in _rows:
+			if (b as Button).has_meta("act") and int((b as Button).get_meta("act")) == _act:
+				want = b
+		want.grab_focus.call_deferred()
+
+	func _make_row(act: int, wide: float, tight: bool) -> Button:
+		var d: Dictionary = GameState.ACTS[act]
+		var snap: Dictionary = GameState.get_act_snapshot_summary(act)
+		var have: bool = not snap.is_empty()
+		var b: Button = UiKit.card(0.0, 0.0)
+		b.set_meta("act", act)
+		b.custom_minimum_size = Vector2(wide, 92.0 if not tight else 72.0)
+		b.disabled = not have
+		b.focus_mode = Control.FOCUS_ALL if have else Control.FOCUS_NONE
+		var pad: float = 20.0 if not tight else 14.0
+		var v: VBoxContainer = UiKit.column(3 if not tight else 1)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		v.offset_left = pad
+		v.offset_right = -pad
+		b.add_child(v)
+		var small: int = UiKit.read_size(tight)
+		var head: HBoxContainer = UiKit.row(UiKit.S3)
+		v.add_child(head)
+		head.add_child(UiKit.label("ACT %s  %s" % [str(ROMAN[act]), str(d.get("name", ""))], UiKit.HEAD if not tight else UiKit.BODY, UiKit.TEXT if have else UiKit.SOFT, 1))
+		if not have:
+			head.add_child(UiMark.of("lock", 18.0 if not tight else 15.0, UiKit.SOFT))
+		var from: Label = UiKit.label("스테이지 %d부터" % (GameState.act_start_stage(act) + 1), small, UiKit.SOFT)
+		from.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+		head.add_child(from)
+		if not have:
+			var none: HBoxContainer = UiKit.row(UiKit.S4)
+			none.add_child(UiKit.label("기록 없음", small, UiKit.SOFT))
+			none.add_child(UiKit.label("이 구간을 지나 완주하면 기록이 남습니다", small, UiKit.SOFT))
+			v.add_child(none)
+			return b
+		b.pressed.connect(func() -> void: ReentryOverlay._pick(host_layer, act))
+		b.focus_entered.connect(_show_act.bind(act))
+		var facts: HBoxContainer = UiKit.row(UiKit.S4)
+		v.add_child(facts)
+		var items: Array = ["Lv %d" % int(snap.get("level", 1)), "체력 %d" % int(snap.get("max_hp", 3)), "스킬 %d" % int(snap.get("skill_count", 0)),
+			"추천 수용 %d/%d" % [int(snap.get("followed_count", 0)), int(snap.get("rec_count", 0))]]
+		for e in items:
+			facts.add_child(UiKit.label(str(e), small, UiKit.TEXT))
+		if bool(snap.get("truth_seen", false)):
+			facts.add_child(UiKit.label("진실 목격", small, UiKit.VEIL, 1))
+		v.add_child(UiKit.label("여기서 바꿀 수 있는 것: " + ReentryOverlay._mutable_hint(act, snap), small, UiKit.SOFT))
+		return b
+
+	# 고른 막의 장소로 화면을 바꾼다. 앞의 그림은 서서히 물러난다.
+	func _show_act(act: int) -> void:
+		if act == _act:
+			return
+		var old: Control = _scenes.get(_act) as Control
+		_act = act
+		if not _scenes.has(act):
+			var made := ActScene.new(act, true)
+			_art.add_child(made)
+			made.dim(true, 0.0)
+			made.modulate.a = 0.0
+			_scenes[act] = made
+		var now: Control = _scenes[act]
+		now.visible = true
+		_art.move_child(now, _art.get_child_count() - 1)
+		now.modulate.a = 0.0
+		var tw: Tween = now.create_tween()
+		tw.tween_property(now, "modulate:a", 1.0, 0.30)
+		if old != null:
+			tw.tween_callback(func() -> void:
+				if is_instance_valid(old) and _scenes.get(_act) != old:
+					old.visible = false)
+
+	func _input(event: InputEvent) -> void:
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			_close()
+
+	func _close() -> void:
+		if prev_focus != null and is_instance_valid(prev_focus):
+			prev_focus.grab_focus()
+		if is_instance_valid(host_layer):
+			host_layer.queue_free()

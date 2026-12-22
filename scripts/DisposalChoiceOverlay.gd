@@ -3,17 +3,18 @@ extends RefCounted
 
 # 막3 핵심부(lab) 보스 처치 + 데이터 회수 연출 직후 호출. 회수한 드라이브(=VEIL 소스코드)를
 # 어떻게 "처리"할지 4지선다 → on_picked.call(disposal_id) 후 오버레이 자동 정리.
-# 구조는 LevelUpOverlay 복제(같은 카드 UI/포커스/SFX/paused 안전판) · 선택 항목만 고정 4종.
+# 화면은 드라이브 하나를 가운데 두고(DisposalArt), 초점이 온 처리에 맞춰 그 둘레가 바뀐다.
+# 포커스, SFX, paused 안전판은 LevelUpOverlay 와 같다. 선택 항목만 고정 4종.
 # 대사 문구는 플레이스홀더(사용자 검토 대기). 선택지 정의 단일 소스 = GameState.DISPOSAL_*.
 
-# 4종 처리 · id / 이름 / 한 줄 설명 / 카드 강조색. (문구는 플레이스홀더)
-# 런타임 지역으로 둔다(_choices) · id가 GameState.DISPOSAL_*(오토로드 멤버)라 const 컨텍스트엔 못 넣음.
+# 4종 처리, id / 이름 / 한 줄 설명. (문구는 플레이스홀더)
+# 런타임 지역으로 둔다(_choices), id가 GameState.DISPOSAL_*(오토로드 멤버)라 const 컨텍스트엔 못 넣음.
 static func _choices() -> Array:
 	return [
-		{"id": GameState.DISPOSAL_EXTRACT, "name": "반출", "desc": "의뢰대로 드라이브를 외부로 가지고 나간다.", "color": Color(0.95, 0.78, 0.42)},
-		{"id": GameState.DISPOSAL_DESTROY, "name": "파기", "desc": "이 자리에서 드라이브를 소각한다. 아무도 가질 수 없다.", "color": Color(0.95, 0.45, 0.40)},
-		{"id": GameState.DISPOSAL_CONCEAL, "name": "은닉", "desc": "빼돌려, 아무도 모르게 요원이 보관한다.", "color": Color(0.55, 0.80, 0.95)},
-		{"id": GameState.DISPOSAL_LEAVE, "name": "잔류", "desc": "건드리지 않는다. 있던 그 자리에 그대로 둔다.", "color": Color(0.70, 0.85, 0.70)},
+		{"id": GameState.DISPOSAL_EXTRACT, "name": "반출", "desc": "의뢰대로 드라이브를 외부로 가지고 나간다."},
+		{"id": GameState.DISPOSAL_DESTROY, "name": "파기", "desc": "이 자리에서 드라이브를 소각한다. 아무도 가질 수 없다."},
+		{"id": GameState.DISPOSAL_CONCEAL, "name": "은닉", "desc": "빼돌려, 아무도 모르게 요원이 보관한다."},
+		{"id": GameState.DISPOSAL_LEAVE, "name": "잔류", "desc": "건드리지 않는다. 있던 그 자리에 그대로 둔다."},
 	]
 
 static func show(host: Node, on_picked: Callable) -> CanvasLayer:
@@ -27,87 +28,16 @@ static func show(host: Node, on_picked: Callable) -> CanvasLayer:
 		if tree != null:
 			tree.paused = false
 	)
-	# 시간정지(자체) · RefCounted라 get_tree()가 없어 메인 루프로 직접 설정.
+	# 시간정지(자체), RefCounted라 get_tree()가 없어 메인 루프로 직접 설정.
 	var tree0 := Engine.get_main_loop() as SceneTree
 	if tree0 != null:
 		tree0.paused = true
 
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.88)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.process_mode = Node.PROCESS_MODE_ALWAYS
-	layer.add_child(dim)
-
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.process_mode = Node.PROCESS_MODE_ALWAYS
-	layer.add_child(center)
-
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 18)
-	center.add_child(v)
-
-	var title := Label.new()
-	title.text = "회수한 드라이브, 어떻게 할까요?"
-	title.add_theme_font_size_override("font_size", 24)
-	title.add_theme_color_override("font_color", Color(0.95, 0.95, 0.95))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(title)
-
-	# VEIL 한 마디 · 신뢰 톤색으로.
-	var veil_lbl := Label.new()
-	# 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, warm만 부드럽게.
-	veil_lbl.text = "VEIL   " + VeilDialogue.banded("요원이 정하십시오. 어느 쪽이든, 받아들이겠습니다.", "요원이 정하세요. 어느 쪽이든, 받아들일게요.")
-	veil_lbl.add_theme_font_size_override("font_size", 18)
-	veil_lbl.add_theme_color_override("font_color", GameState.veil_tone_color())
-	veil_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(veil_lbl)
-
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 16)
-	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(hb)
-
-	for entry in _choices():
-		var choice: Dictionary = entry
-		var cid: String = str(choice.get("id", ""))
-		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(214, 184)
-		btn.process_mode = Node.PROCESS_MODE_ALWAYS
-		btn.pressed.connect(func() -> void: _finish(layer, cid, on_picked))
-		btn.focus_entered.connect(SfxPlayer.play.bind("ui_focus", 0.0))
-
-		var content := VBoxContainer.new()
-		content.set_anchors_preset(Control.PRESET_FULL_RECT)
-		content.add_theme_constant_override("separation", 10)
-		content.alignment = BoxContainer.ALIGNMENT_CENTER
-		content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		content.process_mode = Node.PROCESS_MODE_ALWAYS
-
-		var name_lbl := Label.new()
-		name_lbl.text = str(choice.get("name", ""))
-		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_lbl.add_theme_font_size_override("font_size", 22)
-		name_lbl.add_theme_color_override("font_color", choice.get("color", Color(0.95, 0.95, 0.95)))
-		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		content.add_child(name_lbl)
-
-		var desc_lbl := Label.new()
-		desc_lbl.text = str(choice.get("desc", ""))
-		desc_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc_lbl.custom_minimum_size = Vector2(190, 0)
-		desc_lbl.add_theme_font_size_override("font_size", 14)
-		desc_lbl.add_theme_color_override("font_color", Color(0.82, 0.85, 0.9))
-		desc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		content.add_child(desc_lbl)
-
-		btn.add_child(content)
-		hb.add_child(btn)
-
+	var page := Page.new()
+	page.host_layer = layer
+	page.on_picked = on_picked
+	layer.add_child(page)
 	host.add_child(layer)
-	# 카드 버튼은 별도 SFX(아래 pick)라 wire_sfx=false. focus_entered만 ui_focus에 연결(위 loop).
-	GameState.arm_focus_with_delay(layer, hb.get_child(0) as Button, GameState.INPUT_LOCKOUT_DURATION, false)
 	return layer
 
 static func _finish(layer: CanvasLayer, picked_id: String, on_picked: Callable) -> void:
@@ -117,3 +47,104 @@ static func _finish(layer: CanvasLayer, picked_id: String, on_picked: Callable) 
 		on_picked.call(picked_id)
 	if is_instance_valid(layer):
 		layer.queue_free()
+
+# ── 화면 ──────────────────────────────────────────────────
+class Page:
+	extends Control
+
+	var host_layer: CanvasLayer = null
+	var on_picked: Callable = Callable()
+	var _art: DisposalArt = null
+	var _face: Control = null
+	var _held: String = ""
+
+	func _ready() -> void:
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		_art = DisposalArt.new()
+		add_child(_art)
+		_art.turn(str(DisposalChoiceOverlay._choices()[0].get("id", "")))
+		_layout(GameState.INPUT_LOCKOUT_DURATION)
+		get_viewport().size_changed.connect(_layout.bind(0.05))
+		UiKit.enter(self, 0.0, 0.0, 0.4)
+
+	func _layout(hold: float) -> void:
+		var view: Vector2 = get_viewport().get_visible_rect().size
+		if view.x < 8.0:
+			return
+		if _face != null:
+			remove_child(_face)
+			_face.queue_free()
+		_face = Control.new()
+		_face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_face)
+		var tight: bool = view.y < 600.0
+		var top: VBoxContainer = UiKit.column(UiKit.S3 if not tight else UiKit.S1)
+		top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		top.offset_top = 34.0 if not tight else 12.0
+		_face.add_child(top)
+		var title: Label = UiKit.label("회수한 드라이브, 어떻게 할까요?", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		top.add_child(title)
+		# VEIL 한 마디, 신뢰 톤색으로.
+		var say: HBoxContainer = UiKit.row(UiKit.S3)
+		say.alignment = BoxContainer.ALIGNMENT_CENTER
+		top.add_child(say)
+		say.add_child(UiKit.face("veil", 40.0 if not tight else 28.0))
+		var tone: Color = GameState.veil_tone_color()
+		say.add_child(UiKit.label("VEIL", UiKit.read_size(tight), tone, 1))
+		# 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, warm만 부드럽게.
+		say.add_child(UiKit.label(VeilDialogue.banded("요원이 정하십시오. 어느 쪽이든, 받아들이겠습니다.", "요원이 정하세요. 어느 쪽이든, 받아들일게요."), UiKit.read_size(tight), tone))
+
+		var side: float = 64.0 if not tight else 24.0
+		var gap: float = 16.0 if not tight else 12.0
+		var wide: float = (view.x - side * 2.0 - gap * 3.0) / 4.0
+		var row: HBoxContainer = UiKit.row(int(gap))
+		_face.add_child(row)
+		var first: Button = null
+		var again: Button = null
+		for entry in DisposalChoiceOverlay._choices():
+			var choice: Dictionary = entry
+			var cid: String = str(choice.get("id", ""))
+			var b: Button = _card(choice, wide, tight)
+			b.pressed.connect(func() -> void: DisposalChoiceOverlay._finish(host_layer, cid, on_picked))
+			b.focus_entered.connect(_on_focus.bind(cid))
+			UiKit.hover_focus(b, hold)
+			row.add_child(b)
+			if first == null:
+				first = b
+			if cid == _held:
+				again = b
+		# 가장 긴 설명에 네 장의 높이를 맞춘다
+		var tall: float = 0.0
+		for c in row.get_children():
+			tall = maxf(tall, (c.get_child(0) as Control).get_combined_minimum_size().y)
+		tall += 40.0 if not tight else 24.0
+		for c in row.get_children():
+			(c as Control).custom_minimum_size.y = tall
+		row.position = Vector2(side, view.y - tall - (40.0 if not tight else 16.0))
+		UiKit.ring_focus(row.get_children(), false)
+		# 카드 버튼은 별도 SFX(고를 때 skill_pick)라 wire_sfx=false. 초점 소리는 _on_focus 가 낸다.
+		GameState.arm_focus_with_delay(self, again if again != null else first, hold, false)
+
+	func _card(choice: Dictionary, wide: float, tight: bool) -> Button:
+		var pad: float = 20.0 if not tight else 14.0
+		var b: Button = UiKit.card(0.0, 0.0)
+		b.custom_minimum_size = Vector2(wide, 0.0)
+		var v: VBoxContainer = UiKit.column(UiKit.S2 if not tight else UiKit.S1)
+		v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		v.offset_left = pad
+		v.offset_right = -pad
+		v.offset_top = 18.0 if not tight else 11.0
+		b.add_child(v)
+		v.add_child(UiKit.label(str(choice.get("name", "")), UiKit.HEAD if not tight else UiKit.BODY, UiKit.TEXT, 1))
+		var size: int = UiKit.read_size(tight)
+		v.add_child(UiKit.para(UiKit.break_sentence(str(choice.get("desc", "")), size, wide - pad * 2.0), size, UiKit.SOFT, wide - pad * 2.0))
+		return b
+
+	func _on_focus(cid: String) -> void:
+		if _held != "":
+			SfxPlayer.play("ui_focus", 0.0)
+		_held = cid
+		_art.turn(cid)

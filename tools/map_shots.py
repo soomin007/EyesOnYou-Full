@@ -1,6 +1,7 @@
 """전 맵 촬영을 나눠 돌리고, 두 폴더를 픽셀 단위로 비교하고, 한눈에 보는 묶음 그림을 만든다.
 
     python tools/map_shots.py run   <출력 폴더> [--only route_a,route_b:1] [--scene ui|fx] [--shards 5] [--act 4] [--no-hud] [--no-actors]
+                                    [--size 1600x720] [--touch]      창 크기 바꾸기, 터치 기기인 척하기(메뉴 글씨 1.4배)
     python tools/map_shots.py diff  <이전 폴더> <이후 폴더> [--out <비교 그림 폴더>] [--tol 0]
     python tools/map_shots.py sheet <폴더> <묶음 그림 경로> [--cols 3] [--width 640] [--match 문자열]
     python tools/map_shots.py trace <출력 폴더> [--only route_a] [--shards 8] [--frames 900]
@@ -45,7 +46,9 @@ def _shard(i: int, n: int, args: argparse.Namespace, out: Path, tmp: Path) -> tu
         "SHOT_ACTORS": "0" if args.no_actors else "1",
         "SHOT_ACT": str(args.act) if args.act else "",
     })
-    return run_hidden(WINDOW_ARGS + [f"tools/{args.scene}_shots.tscn"], env, args.timeout)
+    env["SHOT_TOUCH"] = "1" if args.touch else ""
+    window = [args.size if a == "1280x720" else a for a in WINDOW_ARGS]
+    return run_hidden(window + [f"tools/{args.scene}_shots.tscn"], env, args.timeout)
 
 
 def cmd_run(args: argparse.Namespace) -> int:
@@ -267,6 +270,8 @@ def main() -> int:
     r.add_argument("--act", type=int, default=0)
     r.add_argument("--no-hud", action="store_true")
     r.add_argument("--no-actors", action="store_true")
+    r.add_argument("--size", default="1280x720", help="창 크기. 폰 가로 1600x720, 태블릿 1024x768 처럼 비율을 바꿔 볼 때")
+    r.add_argument("--touch", action="store_true", help="터치 기기로 찍는다(ui 전용). 메뉴가 1.4배로 커진 배치를 확인한다")
     r.add_argument("--timeout", type=int, default=280)
     r.set_defaults(fn=cmd_run)
     d = sp.add_parser("diff")

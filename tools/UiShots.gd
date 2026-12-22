@@ -12,9 +12,20 @@ const SEED: int = 20261222
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 
 const JOBS: Array = [
-	"title", "title_mode", "routemap", "routemap_act4", "briefing_first", "briefing_act2", "levelup",
-	"skilltree", "settings", "settings_av", "death", "ending", "credits", "tutorial", "core_tunnel",
-	"core_tunnel_deep", "bestiary", "lock_cutscene", "pause", "clear_banner", "combat", "explosion",
+	"title", "title_continue", "title_mode", "title_mode_story", "title_tutor", "title_tutor_story", "title_confirm", "title_patch",
+	"routemap_first", "routemap", "routemap_s2", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
+	"routemap_act5", "routemap_exit", "routemap_story", "routemap_names",
+	"briefing_first", "briefing_talk", "briefing_act2", "briefing_act3", "briefing_act4", "briefing_act5",
+	"levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all",
+	"skilltree", "skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av",
+	"death", "death_over", "death_boss", "death_many", "death_story",
+	"ending", "ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo",
+	"ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice",
+	"credits", "credits_late", "credits_menu", "credits_log", "credits_over",
+	"reentry", "reentry_last", "reentry_few",
+	"disposal", "disposal_destroy", "disposal_conceal", "disposal_leave", "archive", "archive_log",
+	"tutorial", "core_tunnel", "core_tunnel_deep", "bestiary", "bestiary_drone", "bestiary_none", "lock_cutscene", "pause", "clear_banner", "combat",
+	"explosion",
 	"hud_skills", "lineup_ground", "lineup_elite", "lineup_marks", "lineup_player", "boss_sentinel", "boss_rival",
 	"film_agent", "film_enemies", "film_enemies2", "film_death", "film_sentinel", "film_false_veil", "film_rival_nodes", "film_rival_core",
 ]
@@ -33,6 +44,8 @@ func _ready() -> void:
 	if o != "":
 		_out = o
 	DirAccess.make_dir_recursive_absolute(_out)
+	if OS.get_environment("SHOT_TOUCH") == "1":
+		OrientationGuard.set("_touch_cached", 1)   # 터치 기기인 척한다. 메뉴 배율 1.4 와 글쇠 안내 숨김이 따라온다.
 	_run.call_deferred()
 
 func _run() -> void:
@@ -90,6 +103,125 @@ func _scene(path: String) -> Node:
 	var n: Node = (load(path) as PackedScene).instantiate()
 	add_child(n)
 	return n
+
+# 이어하기와 기록 재진입이 열린 상태를 만든다. 저장 파일을 직접 쓰므로 촬영 도구가 나눠 준 폴더에서만 한다.
+func _fake_saves(run: bool, acts: Array) -> void:
+	if not OS.get_user_data_dir().contains("mapshots_"):
+		push_error("[SHOTS] 나눠 받은 저장 폴더가 아니어서 가짜 저장을 만들지 않습니다: " + OS.get_user_data_dir())
+		return
+	for f in ["run.cfg", "palimpsest.cfg"]:
+		if FileAccess.file_exists("user://" + str(f)):
+			DirAccess.remove_absolute("user://" + str(f))
+	if run:
+		var cf := ConfigFile.new()
+		cf.set_value("meta", "version", RunStore.RUN_VERSION)
+		cf.set_value("run", "current_stage", 4)
+		cf.save(RunStore.RUN_PATH)
+	if acts.size() > 0:
+		var pf := ConfigFile.new()
+		pf.set_value("meta", "version", RunStore.RUN_VERSION)
+		for a in acts:
+			var sec: String = "act%d" % int(a)
+			pf.set_value(sec, "player_level", 2 + int(a) * 4)
+			pf.set_value(sec, "player_max_hp", 3 + int(a))
+			pf.set_value(sec, "skills", {"fire_boost": 1, "glide": 1, "hp": 1} if int(a) > 0 else {})
+			pf.set_value(sec, "rec_count", int(a) * 3)
+			pf.set_value(sec, "followed_count", int(a) * 2)
+			pf.set_value(sec, "truth_seen", int(a) >= 3)
+		pf.save(PalimpsestStore.PALIMPSEST_PATH)
+
+func _title(state_name: String, settle: int = 60) -> Node:
+	_fresh(0)
+	var n := _scene("res://scenes/title.tscn")
+	await _frames(10)
+	if state_name != "":
+		n.call("_set_state", n.get(state_name))
+	await _frames(settle)
+	return n
+
+# 경로 지도. 이력은 실제로 지나올 수 있는 순서로 채워 불변식(이력 수 == 스테이지 번호)을 지킨다.
+# want 를 주면 그 맵이 후보에 드는 씨앗을 찾아 쓴다.
+const WALK: Array = ["route_back_alley", "route_parking_lot", "route_sewers", "route_warehouse", "route_checkpoint", "route_substation",
+	"route_server_hall", "route_control_corridor", "route_lab", "route_freight_lift", "route_scanner_sweep", "route_collapse",
+	"route_core_defense", "route_core_recovery"]
+
+func _route_map(id: String, stage_idx: int, want: String) -> void:
+	_fresh(stage_idx)
+	GameState.story_mode = id == "routemap_story"
+	GameState.player_level = 3
+	GameState.route_history = WALK.slice(0, stage_idx)
+	GameState.current_route_id = str(WALK[stage_idx - 1]) if stage_idx > 0 else ""
+	GameState.rec_count = mini(5, stage_idx)
+	GameState.followed_count = int(stage_idx * 0.6)
+	if stage_idx == 0:
+		GameState.seen_enemies = []
+	elif stage_idx < 3:
+		GameState.seen_enemies = ["patrol", "sniper"]
+	var pick: int = SEED
+	for k in 200:
+		seed(SEED + k)
+		var ids: Array = []
+		for r in RouteData.get_route_pool_for_stage(stage_idx, GameState.route_history):
+			ids.append(str((r as Dictionary).get("id", "")))
+		if want == "" or want in ids:
+			pick = SEED + k
+			break
+	seed(pick)
+	var n := _scene("res://scenes/route_map.tscn")
+	await _frames(90)
+	if want != "":
+		for i in (n.get("pool") as Array).size():
+			if str(((n.get("pool") as Array)[i] as Dictionary).get("id", "")) == want:
+				((n.get("buttons") as Array)[i] as Button).grab_focus()
+		await _frames(24)
+	await _save(id)
+	await _clean(n)
+	GameState.story_mode = false
+
+# 모든 방의 이름판에 별을 달아 늘어놓고, 이름이나 별이 카드 테두리를 넘으면 실패로 알린다. --touch 를 주면 폰 크기로 잰다.
+func _route_names(id: String) -> void:
+	_fresh(1)
+	var phone: bool = OrientationGuard.is_touch_device()
+	var k: float = 0.6527 if phone else 1.0
+	var page := ColorRect.new()
+	page.color = Color(0.10, 0.12, 0.15)
+	page.size = Vector2(1280.0, 720.0) * (1.0 if phone else 1.6)
+	page.scale = Vector2.ONE / (1.4 if phone else 1.6)
+	add_child(page)
+	var at: Vector2 = Vector2(8.0, 8.0)
+	var row_h: float = 0.0
+	for q in RouteData.ALL_ROUTES:
+		var route: Dictionary = q
+		var rid: String = str(route.get("id", ""))
+		if not MapRooms.PLACES.has(rid):
+			print("[SHOTS] FAIL 자리 없는 방 ", rid)
+			continue
+		var b := MapPieces.Spot.new()
+		b.size = (MapRooms.rect_of(rid).size * k).round()
+		if at.x + b.size.x > page.size.x - 8.0:
+			at = Vector2(8.0, at.y + row_h + 8.0)
+			row_h = 0.0
+		b.position = at
+		b.setup(UiKit.plain(str(route.get("name", "?"))), int(route.get("risk", 0)), "xp", UiKit.NOTE if phone else UiKit.BODY, 24.0 / (1.4 if phone else 1.0),
+			[["star", UiKit.VEIL]], "도전" if bool(route.get("challenge", false)) else "")
+		page.add_child(b)
+		for c in b.get_children():
+			var box: Rect2 = (c as Control).get_rect()
+			if box.end.x > b.size.x - 8.0 or box.position.x < 8.0 or box.position.y < 0.0:
+				print("[SHOTS] FAIL 이름판 넘침 ", rid, " ", box, " 카드 ", b.size)
+		at.x += b.size.x + 8.0
+		row_h = maxf(row_h, b.size.y)
+	await _frames(4)
+	await _save(id)
+	await _clean(page)
+
+func _press(action: String) -> void:
+	for down in [true, false]:
+		var ev := InputEventAction.new()
+		ev.action = action
+		ev.pressed = down
+		Input.parse_input_event(ev)
+		await _frames(2)
 
 func _route(rid: String) -> Dictionary:
 	for r in RouteData.ALL_ROUTES:
@@ -180,64 +312,136 @@ func _film(id: String, rows: Array, cols: int, cell: Vector2i, zoom: float) -> v
 
 func _job(id: String) -> void:
 	match id:
-		"title":
-			_fresh(0)
-			var n := _scene("res://scenes/title.tscn")
+		"title", "title_mode", "title_patch":
+			_fake_saves(false, [])
+			GameState.playthrough_count = 0
+			var n: Node = await _title({"title": "", "title_mode": "STATE_MODE", "title_patch": "STATE_PATCHNOTES"}[id])
+			await _save(id)
+			await _clean(n)
+		"title_continue", "title_confirm":
+			_fake_saves(true, [0, 1, 2, 3])
+			GameState.playthrough_count = 1
+			var n: Node = await _title("STATE_NEWGAME_CONFIRM" if id == "title_confirm" else "")
+			await _save(id)
+			await _clean(n)
+			_fake_saves(false, [])
+			GameState.playthrough_count = 0
+		"title_mode_story":
+			var n: Node = await _title("STATE_MODE")
+			await _press("ui_right")
 			await _frames(40)
 			await _save(id)
 			await _clean(n)
-		"title_mode":
-			_fresh(0)
-			var n := _scene("res://scenes/title.tscn")
-			await _frames(10)
-			n.call("_set_state", n.get("STATE_MODE"))
-			await _frames(30)
-			await _save(id)
-			await _clean(n)
-		"routemap", "routemap_act4":
-			_fresh(1)
-			GameState.player_level = 3
-			GameState.route_history = ["route_back_alley"]
-			if id == "routemap_act4":
-				# 막4 첫 스테이지 · 이력은 유효 라우트 id 로 채워 불변식(이력 수 == 스테이지 번호)을 지킨다.
-				var st: int = GameState.act_start_stage(3)
-				var hist: Array = []
-				for r in RouteData.ALL_ROUTES:
-					if hist.size() < st:
-						hist.append(str((r as Dictionary).get("id", "")))
-				GameState.current_stage = st
-				GameState.route_history = hist
-			seed(SEED)
-			var n := _scene("res://scenes/route_map.tscn")
+		"title_tutor", "title_tutor_story":
+			var n: Node = await _title("STATE_MODE")
+			n.call("_on_mode_pressed", id == "title_tutor_story")
 			await _frames(50)
 			await _save(id)
 			await _clean(n)
-		"briefing_first", "briefing_act2":
-			_fresh(0 if id == "briefing_first" else GameState.act_start_stage(1))
+			GameState.story_mode = false
+		"routemap_names":
+			await _route_names(id)
+		"routemap_first":
+			await _route_map(id, 0, "")
+		"routemap":
+			await _route_map(id, 1, "")
+		"routemap_s2":
+			await _route_map(id, 2, "route_watchtower")
+		"routemap_act2":
+			await _route_map(id, 4, "")
+		"routemap_challenge":
+			await _route_map(id, 5, "route_blackout")
+		"routemap_act3":
+			await _route_map(id, 7, "route_hidden")
+		"routemap_lab":
+			await _route_map(id, 8, "")
+		"routemap_act4":
+			await _route_map(id, 9, "")
+		"routemap_act5":
+			await _route_map(id, 12, "")
+		"routemap_exit":
+			await _route_map(id, 14, "")
+		"routemap_story":
+			await _route_map(id, 2, "")
+		"briefing_first", "briefing_act2", "briefing_act3", "briefing_act4", "briefing_act5":
+			# 막 카드를 먼저 찍고, 이어서 첫 말이 다 찍힌 모습을 찍는다.
+			var act: int = {"briefing_act2": 1, "briefing_act3": 2, "briefing_act4": 3, "briefing_act5": 4}.get(id, 0)
+			_fresh(GameState.act_start_stage(act))
+			GameState.rec_count = 5
+			GameState.followed_count = act
+			GameState.veil_degraded = act >= 3
+			GameState.playthrough_count = 1 if act >= 3 else 0
+			GameState.rival_last_disposal = "destroy" if act == 3 else ""
 			var n := _scene("res://scenes/briefing.tscn")
-			await _frames(40)
+			await _frames(60)
 			await _save(id + "_card")
-			await _frames(200)
+			await _frames(330)
+			if act == 3:
+				n.call("_advance")
+				await _frames(150)
 			await _save(id)
 			await _clean(n)
-		"levelup":
+			GameState.veil_degraded = false
+			GameState.playthrough_count = 0
+			GameState.rival_last_disposal = ""
+		"briefing_talk":
+			_fresh(0)
+			var n := _scene("res://scenes/briefing.tscn")
+			await _frames(6)
+			n.call("_finish_card")
+			for k in 3:
+				n.call("_advance")
+			await _frames(300)
+			await _save(id)
+			await _clean(n)
+		"levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all":
 			_fresh(1)
 			GameState.player_level = 3
-			GameState.skills["fire_boost"] = 1
 			var host := _stage_bare()
 			await _frames(30)
+			GameState.skills["fire_boost"] = 1
+			GameState.rec_count = 5
+			GameState.followed_count = 3
+			var picks: Array = []
+			var advice: Dictionary = {"line": "사격 강화를 권합니다.", "family": "", "skill_id": "fire_boost"}
+			match id:
+				"levelup_first":
+					advice = {}
+					picks = [SkillTreeData.make_card("glide", 1)]                    # 튜토리얼의 한 장짜리
+				"levelup_long":
+					advice = {"line": "드론이 많습니다. 떠서 피하는 쪽을 권합니다.", "family": SkillTreeData.FAMILY_MOBILITY}
+					picks = [SkillTreeData.make_card("glide", 3), SkillTreeData.make_card("fire_boost", 3), SkillTreeData.make_card("dash_boost", 2)]
+				"levelup_overflow":
+					for l in SkillTreeData.LINES:
+						GameState.skills[str((l as Dictionary).get("id", ""))] = 3
+				"levelup_all":
+					advice = {}
+					picks = [SkillTreeData.make_card("shield", 2), SkillTreeData.make_card("barrier", 1), SkillTreeData.make_card("multishot", 1)]
 			seed(SEED)
-			LevelUpOverlay.show(host, {"line": "사격 강화를 권합니다.", "family": "", "skill_id": "fire_boost"},
-				func(_p: Variant) -> void: pass)
-			await _frames(40)
+			LevelUpOverlay.show(host, advice, func(_p: Variant) -> void: pass, picks)
+			await _frames(80)
 			await _save(id)
 			await _clean(host)
-		"skilltree":
+		"skilltree", "skilltree_new", "skilltree_full", "skilltree_base":
 			_fresh(3)
-			for pair in [["fire_boost", 2], ["glide", 1], ["hp", 1], ["multishot", 1]]:
+			var have: Array = [["fire_boost", 2], ["glide", 1], ["hp", 1], ["multishot", 1]]
+			if id == "skilltree_new":
+				have = []
+			elif id == "skilltree_full":
+				have = []
+				for l in SkillTreeData.LINES:
+					have.append([str((l as Dictionary).get("id", "")), 3])
+			for pair in have:
 				GameState.skills[str((pair as Array)[0])] = int((pair as Array)[1])
 			var o: Node = SkillTreeOverlay.open(self)
-			await _frames(24)
+			await _frames(40)
+			# 고른 가지가 저마다 다른 상태를 찍는다. 이름은 가지 버튼의 sid 이다.
+			var want: String = {"skilltree_full": "explosive", "skilltree_base": "dash"}.get(id, "")
+			if want != "":
+				for b in o.find_children("*", "Button", true, false):
+					if str((b as Button).get_meta("sid", "")) == want:
+						(b as Button).grab_focus()
+				await _frames(6)
 			await _save(id)
 			await _clean(o)
 		"settings", "settings_av":
@@ -249,26 +453,164 @@ func _job(id: String) -> void:
 				await _frames(6)
 			await _save(id)
 			await _clean(n)
-		"death":
+		"death", "death_boss", "death_many", "death_story":
 			_fresh(3)
 			GameState.death_count = 1
+			match id:
+				"death_boss":
+					_fresh(8)
+					GameState.death_count = 4
+					GameState.current_route_id = "route_lab"
+					GameState.boss_phase_reached = 4
+					GameState.death_restart_in_place = true
+				"death_many":
+					_fresh(12)
+					GameState.death_count = 27
+				"death_story":
+					_fresh(6)
+					GameState.death_count = 2
+					GameState.story_mode = true
+			seed(SEED)
 			var n := _scene("res://scenes/death.tscn")
-			await _frames(260)
+			if id != "death":
+				await _frames(20)
+				n.call("_finish_text")
+				await _frames(40)
+			else:
+				await _frames(260)
 			await _save(id)
 			await _clean(n)
-		"ending":
+			GameState.death_restart_in_place = false
+			GameState.story_mode = false
+		"death_over":
+			# 플레이 중의 진짜 사망. 한 박자 느려진 뒤 멈춘 화면 위에 스스로 얹힌다.
+			_fresh(1)
+			var host := _stage_bare()
+			await _frames(40)
+			var pl: Node = get_tree().get_first_node_in_group("player")
+			GameState.player_hp = 1
+			pl.set("invuln", 0.0)
+			pl.call("take_hit", 1)
+			var over: Node = null
+			for k in 400:
+				await _frames(1)
+				for d in host.find_children("*", "Control", true, false):
+					if d.get("overlay_mode") == true:
+						over = d
+				if over != null:
+					break
+			if over != null:
+				await _frames(10)
+				over.call("_finish_text")
+				await _frames(40)
+			await _save(id)
+			get_tree().paused = false
+			Engine.time_scale = 1.0
+			await _clean(host)
+		"ending", "ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo", "ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice":
 			_fresh(14)
-			GameState.disposal_choice = "extract"
+			var bits: PackedStringArray = id.split("_")
+			GameState.disposal_choice = bits[1] if bits.size() == 3 else "extract"
+			GameState.truth_seen = id == "ending_truth"
+			GameState.rec_count = 12
+			GameState.followed_count = 11 if id.ends_with("_hi") or id == "ending_truth" else 3
+			GameState.debug_preview_run = true
+			if id == "ending_truth":
+				for l in SkillTreeData.LINES:
+					GameState.skills[str((l as Dictionary).get("id", ""))] = 3
 			var n := _scene("res://scenes/ending.tscn")
-			await _frames(180)
-			await _save(id)
+			await _frames(90)
+			if id == "ending_choice":
+				var last: Dictionary = (n.get("lines") as Array)[0]
+				last["choice"] = true
+				n.set("revealed", 99)
+				await _frames(40)
+			elif id != "ending":
+				await _save(id)
+				n.call("_on_sequence_done")
+				await _frames(70)
+				await _save(id + "_done")
+			if id == "ending" or id == "ending_choice":
+				await _save(id)
 			await _clean(n)
-		"credits":
-			_fresh(0)
-			var n := _scene("res://scenes/credits.tscn")
-			await _frames(260)
+			GameState.debug_preview_run = false
+			GameState.truth_seen = false
+			GameState.disposal_choice = ""
+		"credits", "credits_late", "credits_menu", "credits_log", "credits_over":
+			_fresh(14)
+			GameState.disposal_choice = "conceal"
+			GameState.rec_count = 12
+			GameState.followed_count = 11
+			var seen0: bool = GameState.observer_stinger_seen
+			var runs0: int = GameState.playthrough_count
+			GameState.observer_stinger_seen = id != "credits_log"
+			GameState.playthrough_count = 1
+			var n: Node = (load("res://scenes/credits.tscn") as PackedScene).instantiate()
+			if id == "credits_over":
+				n.call("open_as_overlay")
+			get_tree().root.add_child(n)
+			await _frames(12)
+			match id:
+				"credits":
+					n.set("_scroll_y", 600.0)
+				"credits_late":
+					n.set("_scroll_y", 1560.0)
+				"credits_over":
+					n.set("_scroll_y", 980.0)
+				"credits_menu", "credits_log":
+					n.set("_scroll_y", 300.0)
+					await _frames(4)
+					n.call("_leave")
+					await _frames(90)
+			await _frames(4)
 			await _save(id)
-			await _clean(n)
+			n.queue_free()
+			await _frames(2)
+			GameState.observer_stinger_seen = seen0
+			GameState.playthrough_count = runs0
+			GameState.disposal_choice = ""
+		"reentry", "reentry_last", "reentry_few":
+			_fake_saves(id == "reentry", [0, 1, 2, 3, 4] if id != "reentry_few" else [0, 1])
+			var seen1: Array = GameState.endings_seen.duplicate()
+			var t: Node = await _title("", 20)
+			var ov: CanvasLayer = ReentryOverlay.show(t)
+			await _frames(30)
+			if id == "reentry_last":
+				for b in ov.find_children("*", "Button", true, false):
+					if int((b as Button).get_meta("act", -1)) == 4:
+						(b as Button).grab_focus()
+			elif id == "reentry_few":
+				for b in ov.find_children("*", "Button", true, false):
+					if int((b as Button).get_meta("act", -1)) == 1:
+						(b as Button).grab_focus()
+			await _frames(40)
+			await _save(id)
+			GameState.endings_seen.assign(seen1)
+			await _clean(t)
+			_fake_saves(false, [])
+		"disposal", "disposal_destroy", "disposal_conceal", "disposal_leave":
+			_fresh(13)
+			var dc: CanvasLayer = DisposalChoiceOverlay.show(self, Callable())
+			await _frames(60)
+			var at: int = ["disposal", "disposal_destroy", "disposal_conceal", "disposal_leave"].find(id)
+			var cards: Array = dc.find_children("*", "Button", true, false)
+			(cards[at] as Button).grab_focus()
+			await _frames(60)
+			await _save(id)
+			await _clean(dc)
+		"archive", "archive_log":
+			var room: Node = _stage("route_hidden", 6)
+			await _frames(30)
+			var ar: ArchiveOverlay = room.get_node("ArchiveOverlay") as ArchiveOverlay
+			ar.play(room.call("_veil1_lines") if id == "archive" else room.call("_alt_veil2_final_log"))
+			Engine.time_scale = 12.0
+			while ar.line_idx < (4 if id == "archive" else 5) or ar.revealed < 15:
+				await _frames(1)
+			Engine.time_scale = 1.0
+			ar.set_process(false)
+			await _frames(2)
+			await _save(id)
+			await _clean(room)
 		"tutorial":
 			_fresh(0)
 			var n := _scene("res://scenes/tutorial.tscn")
@@ -284,10 +626,19 @@ func _job(id: String) -> void:
 				await _frames(120)
 			await _save(id)
 			await _clean(n)
-		"bestiary":
+		"bestiary", "bestiary_drone", "bestiary_none":
 			var s := _stage("route_back_alley", 1)
 			await _frames(30)
-			BestiaryOverlay.show_card(s, "sniper")
+			_protect()
+			if id == "bestiary_drone":
+				# 오른쪽 위의 드론. 카드는 왼쪽에 달린다.
+				_remove_enemies()
+				var fly: Node = s.call("_spawn_enemy", 2, Vector2(900.0, float(s.get("GROUND_Y")) - 250.0))
+				if fly != null:
+					fly.set("harmless", true)
+					fly.set_physics_process(false)
+				await _frames(10)
+			BestiaryOverlay.show_card(s, {"bestiary": "patrol", "bestiary_drone": "drone", "bestiary_none": "caller"}[id])
 			await _frames(40)
 			await _save(id)
 			BestiaryOverlay._active = false
