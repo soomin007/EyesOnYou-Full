@@ -226,7 +226,7 @@ func _on_boss_fire_patch_ignited(_pos: Vector2) -> void:
 	if _boss_fire_line_shown:
 		return
 	_boss_fire_line_shown = true
-	host._show_veil_subtitle(VeilDialogue.banded("폭탄이 떨어진 자리에 불이 남습니다. 꺼질 때까지 그 발판은 쓰지 마십시오.", "폭탄 자리에 불이 남아요. 꺼질 때까지만 그 발판을 피하세요."), 3.4)
+	host._show_veil_subtitle(VeilDialogue.banded("폭탄이 떨어진 자리에 불이 남습니다. 꺼질 때까지 그 발판은 쓰지 마십시오.", "폭탄이 떨어진 자리에 불이 남아요. 꺼질 때까지만 그 발판을 피하세요."), 3.4)
 
 # P4 급습 슬램 · 짧은 흔들림(연출만 · 피해는 보스).
 func _on_boss_lunge_slam(_pos: Vector2) -> void:

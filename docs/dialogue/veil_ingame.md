@@ -429,7 +429,7 @@ SENTINEL 이 몸에서 뿜는 것은 '김'이라고 부르고, 바닥 설비에�
 | 첫 김 뿜기 예고 | 낮음과 중간 | 몸체가 달아오르면 밑과 양옆으로 김을 뿜습니다. 그 자리에서 비키십시오. | When its body heats up, it vents steam below and to both sides. Get clear of there. |
 | 첫 김 뿜기 예고 | 높음 | 몸체가 달아오르면 밑과 양옆으로 김을 뿜어요. 그 자리만 비키면 돼요. | When it heats up, it vents below and to both sides. Just don't be there. |
 | 폭탄 자리에 불이 남을 때 | 낮음과 중간 | 폭탄이 떨어진 자리에 불이 남습니다. 꺼질 때까지 그 발판은 쓰지 마십시오. | Fire stays where the bombs land. Keep off that platform until it burns out. |
-| 폭탄 자리에 불이 남을 때 | 높음 | 폭탄 자리에 불이 남아요. 꺼질 때까지만 그 발판을 피하세요. | The bombs leave fire behind. Just stay off that platform till it's out. |
+| 폭탄 자리에 불이 남을 때 | 높음 | 폭탄이 떨어진 자리에 불이 남아요. 꺼질 때까지만 그 발판을 피하세요. | The bombs leave fire behind. Just stay off that platform till it's out. |
 
 ### 같은 상황이 되풀이될 때
 

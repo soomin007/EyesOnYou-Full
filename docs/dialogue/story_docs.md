@@ -406,10 +406,10 @@ VEIL-1 은 임무만 보고 요원을 희생했고, VEIL-2 는 요원만 보고 
 | 카드, 따른 추천 수 | 따른 추천 %d/%d | Recommendations followed %d/%d |
 | 카드, 진실을 본 기록 | 진실 목격 | Truth seen |
 | 카드, 바꿀 수 있는 것 | 여기서 바꿀 수 있는 것: %s | What you can change here: %s |
-| 바꿀 수 있는 것: 진실을 본 기록 | 없음. 이미 진실을 본 기록이라 결말이 정해져 있습니다. | Nothing. This record has already seen the truth, so its ending is set. |
-| 바꿀 수 있는 것: 막5 | 드라이브 처리 | What happens to the drive |
-| 바꿀 수 있는 것: 막4 | 드라이브 처리, 신뢰(남은 구간만큼) | What happens to the drive, trust (for the sectors left) |
-| 바꿀 수 있는 것: 막2 와 막3 | 드라이브 처리, 신뢰, 기록에 없는 방(???) | What happens to the drive, trust, the unlisted room (???) |
+| 바꿀 수 있는 것: 진실을 본 기록 | 없음. 이미 진실을 본 기록이라 결말이 정해져 있습니다. | nothing. You saw the truth on this run, so the ending is set. |
+| 바꿀 수 있는 것: 막5 | 드라이브 처리 | the drive's fate |
+| 바꿀 수 있는 것: 막4 | 드라이브 처리, 신뢰(남은 구간만큼) | the drive's fate, trust (for the sectors left) |
+| 바꿀 수 있는 것: 막2 와 막3 | 드라이브 처리, 신뢰, 기록에 없는 방(???)에 갈지 말지 | the drive's fate, trust, visiting the unlisted room (???) |
 
 재진입한 뒤 첫 브리핑의 말은 `briefing_routes.md` 와 `rival.md` 에 있다.
 

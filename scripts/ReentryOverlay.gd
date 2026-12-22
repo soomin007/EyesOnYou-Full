@@ -29,7 +29,7 @@ static func _mutable_hint(act: int, snap: Dictionary) -> String:
 		return "드라이브 처리"
 	if act == 3:
 		return "드라이브 처리, 신뢰(남은 구간만큼)"
-	return "드라이브 처리, 신뢰, 기록에 없는 방(???)"
+	return "드라이브 처리, 신뢰, 기록에 없는 방(???)에 갈지 말지"
 
 static func _pick(layer: CanvasLayer, act: int) -> void:
 	if not GameState.start_reentry(act):
