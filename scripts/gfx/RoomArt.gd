@@ -23,7 +23,7 @@ static func build(stage: Node2D, layout: Dictionary, world: Vector2, ground_y: f
 		return true
 	MeshPainter.tape = []
 	MeshPainter.taping = true
-	var done: bool = Outskirts.build(c) or Underground.build(c) or Waterworks.build(c) or Power.build(c) \
+	var done: bool = Outskirts.build(c) or Grounds.build(c) or Underground.build(c) or Waterworks.build(c) or Power.build(c) \
 		or Cargo.build(c) or Security.build(c) or Servers.build(c) or Sealed.build(c) or Escapes.build(c) or CoreRooms.build(c)
 	MeshPainter.taping = false
 	if done:
