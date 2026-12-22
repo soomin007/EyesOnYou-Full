@@ -134,6 +134,27 @@
 > 요약은 [`../README.md`](../README.md) 적 표, 도감 문구는 `scripts/BestiaryData.gd`가 진실.
 > 아래 3종 상세는 초기 사양 그대로 보존한다(수치는 코드가 최종).
 
+#### 적 코드의 구조 (2026-12-22 분리)
+적 하나는 공통 몸체인 `scripts/Enemy.gd`와, 종류마다 하나씩 있는 `scripts/enemy/`의 행동 객체로 이루어진다.
+몸체는 체력과 피해와 사망, 낙하와 발판 끝 판정, 요원 찾기와 시야, 접촉 피해, 도감 첫 조우, 엘리트와 황금과 위장을 맡는다.
+행동 객체는 그 종류의 수치와 상태와 움직임을 맡고, 몸체가 매 물리 틱에 `behavior.tick(delta)`를 부른다.
+스테이지와 VEIL 표식 같은 바깥 코드는 종류와 상관없이 `Enemy`의 이름만 쓴다(`take_damage`, `veil_is_telegraphing`, `hunt`, `shelter_x` 등).
+조준 지점처럼 한 종류에만 있는 상태는 `enemy.behavior`에서 읽는다.
+새 행동 패턴을 넣는 순서는 `EnemyBehavior.gd` 머리말에 있고, 고친 뒤에는 `tools/enemy_scenarios.tscn`으로 전과 후를 비교한다.
+
+| `scripts/enemy/` 파일 | 맡는 것 |
+|---|---|
+| `EnemyBehavior.gd` | 행동 객체의 바탕. 종류별 기본값과 덮어쓸 수 있는 함수 |
+| `PatrolBehavior.gd` | 순찰, 사격, 돌진, 딴 데 보는 척하기, 방패병 호위, 농성 사냥, 열차 대피 |
+| `SniperBehavior.gd` | 조준과 고정과 발사, 사선을 여는 자리 이동, 둥지 저격수 |
+| `DroneBehavior.gd` | 옆자리 대기와 파고들기, 폭탄 투하, 호버 소리 |
+| `BomberBehavior.gd` | 순찰, 추격, 자폭 |
+| `ShieldBehavior.gd` | 정면 맞추기, 사격 막기, 정면 접촉, 엘리트의 폭발 면역 |
+| `JammerBehavior.gd` | 재밍 장 설치. 움직이지 않는다 |
+| `CallerBehavior.gd` | 물러나기, 증원 호출 |
+| `JammerField.gd`, `CallerBeacon.gd`, `SniperAimLine.gd`, `SniperRangeRing.gd`, `ShieldImmuneRing.gd` | 한 종류에만 쓰는 표시 그림 |
+| `EnemyEliteCrest.gd`, `EnemyEliteTrim.gd`, `EnemyShinyAura.gd`, `EnemyShinyGlint.gd`, `EnemyGlitchTell.gd` | 어느 종류에나 얹히는 표시 그림 |
+
 #### 정찰병 (Patrol)
 좌우 순찰 (range 140px) + 중거리 사격 + 근접 시 텔레그래프 후 돌진:
 - ROAMING → (거리에 따라) FIRING 또는 TELEGRAPH → CHARGING → RECOVERING
@@ -482,7 +503,8 @@ res://
 │   ├── SkillSystem.gd
 │   ├── EndingResolver.gd
 │   ├── Player.gd              # 이동/점프/대시/사격/플랫폼드롭/액티브
-│   ├── Enemy.gd               # 정찰병/저격수/드론 (행동 보강)
+│   ├── Enemy.gd               # 모든 적의 공통 몸체 (체력, 피해, 낙하, 엘리트, 위장)
+│   ├── enemy/                 # 적 종류별 행동과 표시 그림 (위 "적 코드의 구조")
 │   ├── Bullet.gd              # 플레이어 사격 투사체
 │   ├── Bomb.gd                # 드론 투하 폭탄
 │   ├── ExpOrb.gd
