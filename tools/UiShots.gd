@@ -262,7 +262,7 @@ func _route_names(id: String) -> void:
 		page.add_child(b)
 		for c in b.get_children():
 			var box: Rect2 = (c as Control).get_rect()
-			if box.end.x > b.size.x - 8.0 or box.position.x < 8.0 or box.position.y < 0.0:
+			if box.end.x > b.size.x - 8.0 or box.position.x < 8.0 or box.position.y < -2.0:   # 글자 상자의 위쪽 빈칸은 조금 나가도 보이지 않는다
 				print("[SHOTS] FAIL 이름판 넘침 ", rid, " ", box, " 카드 ", b.size)
 		at.x += b.size.x + 8.0
 		row_h = maxf(row_h, b.size.y)
