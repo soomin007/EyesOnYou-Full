@@ -2863,7 +2863,7 @@ msgstr "Hold the skill button to throw. You can throw one every 3.5 seconds."
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
 #: SkillTreeData.gd:46
 msgid "폭발물+"
-msgstr "Explosives+"
+msgstr "Wider Blast"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
 #: SkillTreeData.gd:46
@@ -5030,11 +5030,11 @@ msgid ""
 "언제부터 듣고 있었는지도 모르겠습니다."
 msgstr ""
 
-#: enemy/ShieldBehavior.gd:201
+#: enemy/ShieldBehavior.gd:202
 msgid "저 방패병에게는 폭발이 안 통합니다. 옆이나 뒤에서 쏘십시오."
 msgstr ""
 
-#: enemy/ShieldBehavior.gd:225
+#: enemy/ShieldBehavior.gd:226
 msgid "무효"
 msgstr "Immune"
 

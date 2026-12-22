@@ -714,7 +714,7 @@
 | multishot T3, 설명 | 다섯 발이 45% 더 멀리 날아갑니다. | All five bullets fly 45% farther. |
 | explosive T1, 이름 | 폭발물 | Explosives |
 | explosive T1, 설명 | 스킬 버튼을 꾹 눌러 폭발물을 던집니다. 3.5초마다 한 번 쓸 수 있습니다. | Hold the skill button to throw. You can throw one every 3.5 seconds. |
-| explosive T2, 이름 | 폭발물+ | Explosives+ |
+| explosive T2, 이름 | 폭발물+ | Wider Blast |
 | explosive T2, 설명 | 폭발 범위가 30% 넓어집니다. 3초마다 쓸 수 있습니다. | The blast is 30% wider. You can throw one every 3 seconds. |
 | explosive T3, 이름 | 이중 충전 | Double Charge |
 | explosive T3, 설명 | 폭발물이 두 개까지 쌓입니다. 연달아 던질 수 있습니다. | You can store up to two explosives and throw them back to back. |

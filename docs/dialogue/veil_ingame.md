@@ -354,13 +354,13 @@
 
 - 화자: 표지와 글은 시스템, 안내는 VEIL
 - 자리: 발판을 밟기 전과 밟은 순간.
-- 화면: 문 위에 '통신 불가 구역', 문에 '출입 금지'라고 적혀 있고 그 앞에 밟는 발판이 있다. 안쪽은 불이 꺼져 있다.
+- 화면: 문 앞 벽에 '출입 금지'라고 적힌 붉은 판이 걸려 있고 바닥에 밟는 발판이 있다. 문 너머는 불이 꺼져 어둡고, 그 어둠 위에 '통신 불가 구역'이라고 크게 적혀 있다.
 - 코드: `stage/StageChallenge.gd` `_build_challenge_gate` `_show_challenge_briefing_banner`
 
 | 자리 | KO | EN |
 |---|---|---|
-| 문 위의 표지 | 통신 불가 구역 | DEAD ZONE |
-| 문에 적힌 글 | 출입 금지 | KEEP OUT |
+| 문 너머의 큰 글 | 통신 불가 구역 | DEAD ZONE |
+| 문 앞 벽의 붉은 판 | 출입 금지 | KEEP OUT |
 | 발판 앞의 안내 | 이 안은 통신이 끊깁니다. 발판을 밟으면 시간을 잽니다. ⏎ 맞으면 남은 시간이 깎입니다. | We lose comms in there. Step on the plate and the clock starts. ⏎ Every hit takes time off it. |
 | 시작할 때 뜨는 제목 | 블랙아웃 런 | Blackout Run |
 | 시작할 때 뜨는 글. 빗금에서 두 줄로 갈라진다 | %d초 안에 출구로 나가기 / 맞으면 -%d초 | Reach the exit in %d seconds / Each hit costs %d seconds |
