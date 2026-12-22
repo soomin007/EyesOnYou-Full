@@ -943,7 +943,7 @@
 > 마감**(다회차·리플레이 포함), **그다음 본편을 실제 게임처럼 분량 확 늘려 제작**.
 
 - **본편 확장(분량 대폭 ↑)**: 스테이지/맵/적/스토리/엔딩을 정식판 규모로 확대. 현재 = EA 데모. *다음 큰 단위.*
-  → **제안/전략 단일 소스 = [`expansion_plan.md`](expansion_plan.md)** (아트가 절차적 코드라 확장은 코드·설계,
+  → **제안/전략 단일 소스 = [`expansion_plan.md`](../design/expansion_plan.md)** (아트가 절차적 코드라 확장은 코드·설계,
   병목은 BGM뿐. Phase A 분량·다양성[에셋 0] → B 스토리 깊이 → C 메타/스킨 → D 오디오). 착수 시 막 경계·맵 풀·
   적/스킬 목록부터 확정.
 - **웹 개인 플레이 전환**: (1차 ✅ 적용) 부스 도감 리셋(`Title._ready` `seen_enemies.clear()`) 제거 →
@@ -1006,14 +1006,14 @@
 
 - ✅ **Stage.gd 분리 완료**(2026-12-22). 8,898줄이던 파일 하나를 `Stage.gd`(574줄)와 `scripts/stage/`의 기능 모듈,
   `scripts/stage/backdrop/`의 맵 계열별 배경으로 나눴다. 구조는 [`../SPEC.md`](../SPEC.md) §9 "스테이지 코드 구조",
-  나누면서 배운 함정은 [`known_issues.md`](known_issues.md) "큰 파일을 나눌 때"에 있다.
+  나누면서 배운 함정은 [`known_issues.md`](../design/known_issues.md) "큰 파일을 나눌 때"에 있다.
 - **Pretendard-Medium 도입**: 외부 폰트 자산 필요. 전역 아웃라인 테마로 "중간 굵기" 체감 확보돼 우선순위 낮음.
 
 ## D. 문서 / 정리
 
 - ✅ **문서 전면 최신화 + 과거 문서 정리 완료**(2026-08-14, `doc_cleanup_workorder.md` 기준 수행).
   아카이브 이동 6종 · README/INDEX/SPEC/STORY 현행화 · 살아있는 설계 문서 상태 표기 갱신.
-  **결과와 판단 보류 목록 = [`doc_cleanup_report.md`](doc_cleanup_report.md)**(다음 세션에서 처리할 항목).
+  **결과와 판단 보류 목록 = [`doc_cleanup_report.md`](../design/doc_cleanup_report.md)**(다음 세션에서 처리할 항목).
 
 ---
 
