@@ -2,6 +2,10 @@ extends Node
 
 # 부팅 스윕(2026-08-25 신설) · 전 라우트 × 전 방을 실제 Stage로 인스턴스화해 맵 구성
 # 붕괴(스폰 크래시·플레이어 미생성·빌더 에러)를 잡는다. 자주 안 가는 맵의 회귀 감시자.
+# 방에 막 들어선 요원이 압력판, 레버, 가시, 단말기, 골의 판정 안에 이미 서 있지 않은지도 본다. 밟기도 전에 켜지는
+# 장치를 잡는다(어둠 구역의 시작 발판이 출발점과 겹쳐 제한 시간이 먼저 흐른 일, 2026-12-23).
+# 레버마다 바로 밑에 디딜 곳이 있는지도 본다. 코드에 좌표를 적어 둔 비밀 레버는 맵을 줄이거나 옮길 때 따라오지 않는다
+# (옥상의 비밀 레버가 맵을 줄인 뒤 땅속 680px 아래에 남아 여섯 달 동안 아무도 못 당긴 일, 2026-12-23).
 # 실행: godot --headless --path . tools/boot_sweep.tscn
 # 실패 시 [BOOT] FAIL 줄 + 종료 코드 1. 스크립트 에러 자체는 콘솔의 SCRIPT ERROR로 드러난다.
 # 맵을 띄우기 전에 scripts/ 의 모든 파일을 한 번씩 읽는다. --import 는 다른 화면에서만 쓰는 파일의 오류를 놓친다.
@@ -46,6 +50,12 @@ func _ready() -> void:
 				print("[BOOT] FAIL ", rid, " seg", seg, " 방 그림이 없다(scripts/gfx/RoomArt.gd 에 맡은 곳이 없음)")
 			else:
 				booted += 1
+				for area in _touching(stage, p as Node2D):
+					fails += 1
+					print("[BOOT] FAIL ", rid, " seg", seg, " 출발점이 ", area, " 판정 안이다")
+				for lever in _unreachable_levers(stage):
+					fails += 1
+					print("[BOOT] FAIL ", rid, " seg", seg, " 레버", lever, " 밑에 디딜 곳이 없다")
 			# 잔여 상태 청소 · 다음 맵 부팅이 이전 맵의 pause/time_scale에 안 끌려가게.
 			get_tree().paused = false
 			Engine.time_scale = 1.0
@@ -55,6 +65,26 @@ func _ready() -> void:
 			await get_tree().process_frame
 	print("[BOOT] done maps=", booted, " fails=", fails)
 	get_tree().quit(1 if fails > 0 else 0)
+
+# 요원을 알아채는 영역 가운데 지금 요원과 겹친 것의 이름.
+func _touching(stage: Node, p: Node2D) -> Array:
+	var out: Array = []
+	for n in stage.find_children("*", "Area2D", true, false):
+		var a: Area2D = n as Area2D
+		if a.collision_mask & 2 != 0 and a.monitoring and a.overlaps_body(p):
+			var owner_script: Script = a.get_script()
+			out.append("%s(x%d)" % [owner_script.resource_path.get_file() if owner_script != null else str(a.get_parent().name) + "/" + str(a.name), int(a.global_position.x)])
+	return out
+
+# 바로 밑 40px 안에 바닥이나 발판이 없는 레버의 자리.
+func _unreachable_levers(stage: Node) -> Array:
+	var out: Array = []
+	for n in get_tree().get_nodes_in_group("lever"):
+		var at: Vector2 = (n as Node2D).global_position
+		var ray := PhysicsRayQueryParameters2D.create(at, at + Vector2(0.0, 40.0), 1)
+		if stage.is_ancestor_of(n) and (stage as Node2D).get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
+			out.append("(%d,%d)" % [int(at.x), int(at.y)])
+	return out
 
 func _read_scripts(dir: String) -> int:
 	var bad: int = 0

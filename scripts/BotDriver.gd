@@ -27,6 +27,9 @@ var _stuck_t: float = 0.0
 var _react_t: float = 0.0
 var _jump_pulse: int = 0            # >0이면 이번 틱 jump 유지 후 해제
 var _dash_pulse: int = 0
+var _drop_pulse: int = 0            # 발판을 뚫고 내려가는 아래 키
+var _drop_t: float = 0.0
+var _ducking: bool = false          # 대피 칸에 숨어 있는 중
 # 포기하고 지나가기(사람 습관) · 같은 표적을 6s 쏴도 못 잡으면(방패병 정면 등) 10s 무시.
 var _tgt_id: int = 0
 var _tgt_t: float = 0.0
@@ -106,12 +109,37 @@ func _physics_process(delta: float) -> void:
 		_dash_pulse -= 1
 		if _dash_pulse == 0:
 			Input.action_release("dash")
+	if _drop_pulse > 0:
+		_drop_pulse -= 1
+		if _drop_pulse == 0:
+			Input.action_release("move_down")
 	if _pull_pulse > 0:
 		_pull_pulse -= 1
 		if _pull_pulse == 0:
 			Input.action_release("attack")
+	# 대피 칸 안이면 모든 키를 놓고 아래 키만 누른다. 빔이나 열차가 지나가면 다시 움직인다.
+	var cover: float = _cover_dir() if style == "" else NAN
+	if cover == 0.0 and (_player as CharacterBody2D).is_on_floor():
+		if not _ducking:
+			_release_all()
+			_ducking = true
+		Input.action_press("move_down")
+		return
+	if _ducking:
+		_ducking = false
+		Input.action_release("move_down")
 	var arena: bool = str(_stage.get("_goal_type")) == "ENEMY_CLEAR"
 	var goal: Vector2 = _stage.get("_goal_pos")
+	if arena:
+		# 전멸해야 끝나는 방에는 골이 없다. 싸울 상대가 없으면 가운데로 돌아와, 포기했던 적을 처음부터 다시 노린다.
+		# 자리표만 보고 왼쪽 벽 끝에 서 있다가 시간이 다 가던 것을 고쳤다.
+		goal.x = _player.get_viewport_rect().size.x * 0.5
+		var room: Variant = _stage.get("_map_data")
+		if room is Dictionary:
+			goal.x = ((room as Dictionary).get("world_size", Vector2(goal.x * 2.0, 0.0)) as Vector2).x * 0.5
+		if absf(goal.x - _player.global_position.x) < 60.0:
+			_ignore.clear()
+			_giveup.clear()
 	var goal_dir: float = signf(goal.x - _player.global_position.x)
 	if goal_dir == 0.0:
 		goal_dir = 1.0
@@ -132,6 +160,16 @@ func _physics_process(delta: float) -> void:
 					and (arena or (absf(reln.x) <= hunt_range and absf(reln.y) <= hunt_dy)):
 				nav = heldn
 				nav_dx = absf(reln.x)
+	# 닫힌 전멸 관문 앞에서는 남은 경비를 먼저 찾아간다. 발판 위의 저격수를 두고는 문이 열리지 않는다.
+	if nav == null and _gate_wants_kills():
+		for g in (_stage.get("mid_gate") as Object).get("_mid_gate_guards"):
+			if not is_instance_valid(g) or (g as Node2D).get("dead") == true \
+					or (_ignore.has(g.get_instance_id()) and _clock < float(_ignore[g.get_instance_id()])):
+				continue
+			var gx: float = absf((g as Node2D).global_position.x - _player.global_position.x)
+			if gx < nav_dx:
+				nav_dx = gx
+				nav = g
 	if nav == null and (arena or hunt):
 		for e0 in get_tree().get_nodes_in_group("enemy"):
 			if not is_instance_valid(e0) or not (e0 is Node2D):
@@ -289,6 +327,11 @@ func _physics_process(delta: float) -> void:
 		move_dir = signf(lever_tdx) if absf(lever_tdx) > 14.0 else 0.0
 	elif target != null and best < engage_range * (1.0 if style == "camper" else 0.75):
 		move_dir = 0.0
+		# 몸이 겹치면 총구가 적을 지나쳐 맞지 않는다. 한 걸음 떨어져서 다시 겨눈다. 벽에 몰려 있으면 적을 지나 반대쪽으로 나간다.
+		if style == "" and best < 44.0:
+			var away: float = -1.0 if target.global_position.x > _player.global_position.x else 1.0
+			var walled: bool = (_player as CharacterBody2D).is_on_wall() and (_player as CharacterBody2D).get_wall_normal().x * away < 0.0
+			move_dir = -away if walled else away
 	elif aa != null:
 		# 수평탄이라 바로 밑에선 못 맞힌다 · 옆 80~190px 밴드에 서서 정점 사격.
 		if absf(aa_dx) < 70.0:
@@ -305,6 +348,8 @@ func _physics_process(delta: float) -> void:
 		var aside: float = _step_off_mark()
 		if aside != 0.0:
 			move_dir = aside
+		if not is_nan(cover) and cover != 0.0:
+			move_dir = cover
 	if move_dir > 0.0:
 		Input.action_release("move_left")
 		Input.action_press("move_right")
@@ -319,12 +364,9 @@ func _physics_process(delta: float) -> void:
 		var tdir: float = 0.0
 		if face != null:
 			tdir = signf(face.global_position.x - _player.global_position.x)
-		if tdir > 0.0:
-			Input.action_press("move_right")
-			Input.action_release("move_right")
-		elif tdir < 0.0:
-			Input.action_press("move_left")
-			Input.action_release("move_left")
+		# 한 틱 동안 눌러 둔다. 같은 틱에 눌렀다 떼면 Player 가 읽지 못해, 등 뒤의 적에게 등을 돌린 채 쏘고 있었다.
+		if tdir != 0.0 and int(_player.get("facing")) != int(tdir):
+			Input.action_press("move_right" if tdir > 0.0 else "move_left")
 	# 사격 · 반응 지연 후 꾹(꾹 누르면 쿨다운마다 자동 연발 = 게임 규칙 그대로).
 	# 같은 높이 표적이 없어도 근처에 적이 남았으면(공중 드론 등) "유도 믿고 갈기기" ·
 	# 유도 없는 빌드는 빗나간다(= 측정하려는 조준 비용 면제 그 자체). 단 8s 무진전이면
@@ -425,6 +467,17 @@ func _physics_process(delta: float) -> void:
 	else:
 		_climb_seq = 0
 		_climb_t = 0.0
+	# 발밑의 적은 위에서 맞힐 수 없다(탄은 옆으로만 난다). 발판 위에 서 있으면 아래 키로 뚫고 내려가 같은 높이에서 싸운다.
+	var under: Node2D = target if target != null else nav
+	if under != null and under.global_position.y - _player.global_position.y > 50.0 \
+			and absf(under.global_position.x - _player.global_position.x) < 260.0 and (_player as CharacterBody2D).is_on_floor():
+		_drop_t += delta
+		if _drop_t > 0.4 and _drop_pulse == 0:
+			Input.action_press("move_down")
+			_drop_pulse = 2
+			_drop_t = 0.0
+	else:
+		_drop_t = 0.0
 	# 레버 앞 도착 · 당기기(공격 키 = 상호작용 · just_pressed 필요라 펄스로 누른다). 0.6s 재시도.
 	if at_lever and target == null and not blind_fire \
 			and absf(lever_dx) < 46.0 and absf(_player.global_position.y - lever_pos.y) < 96.0:
@@ -500,6 +553,45 @@ func _step_off_mark() -> float:
 			return 1.0 if off.x >= 0.0 else -1.0
 	return 0.0
 
+# 수색 빔이나 열차가 오면 그보다 먼저 닿을 수 있는 가장 가까운 대피 칸의 쪽. 0이면 이미 칸 안이고, NAN이면 비킬 일이 없거나 늦었다.
+func _cover_dir() -> float:
+	var pos: Vector2 = _player.global_position
+	var gim := _stage.get("gimmicks") as StageGimmicks
+	var beam: SweepBeam = gim._sweep_beam_node if gim != null else null
+	if beam != null and beam._phase == "sweep":
+		# 화면에 들어온 빔을 보고 나서 움직인다.
+		var gap: float = pos.x - beam._beam_x
+		if gap > -beam.beam_half - 16.0 and gap < 640.0 - beam.speed * reaction_s:
+			return _nearest_cover(beam.safe_bands, beam.safe_half, beam._beam_x + beam.beam_half, beam.speed, 0.0)
+	for n in get_tree().get_nodes_in_group("train_hazard"):
+		var train := n as TrainHazard
+		if train == null or train._state == TrainHazard.S.IDLE or pos.y < train.ground_y - TrainHazard.TRAIN_H:
+			continue
+		var way: float = float(train._dir)
+		var nose: float = TrainHazard.TRAIN_W * 0.5 * way
+		if train._state == TrainHazard.S.PASS:
+			if (pos.x - train._train_x) * way < -TrainHazard.TRAIN_W * 0.5 - 20.0:
+				continue
+			return _nearest_cover(train.niches, train.niche_half, train._train_x + nose, train.speed * way, 0.0)
+		if train.telegraph - train._t > reaction_s:
+			return _nearest_cover(train.niches, train.niche_half, (train.x_min if way > 0.0 else train.x_max) + nose, train.speed * way, train._t)
+	return NAN
+
+# from 에 있는 위험이 delay 초 뒤부터 speed 로 온다. 그 전에 걸어 들어갈 수 있는 칸만 고른다.
+func _nearest_cover(bands: Array, half: float, from: float, speed: float, delay: float) -> float:
+	var px: float = _player.global_position.x
+	var best: float = INF
+	var go: float = NAN
+	for b in bands:
+		var dx: float = float(b) - px
+		var walk: float = maxf(absf(dx) - half + 20.0, 0.0)
+		if walk == 0.0:
+			return 0.0
+		if walk < best and walk / 240.0 + 0.15 < delay + (px + signf(dx) * walk - from) / speed:
+			best = walk
+			go = signf(dx)
+	return go
+
 # 닫힌 관문이 경비 처치를 요구하는가. 달리기만 하는 봇도 이때만은 싸운다.
 func _gate_wants_kills() -> bool:
 	if str(_stage.get("_mid_gate_mode")) != "clear" or bool(_stage.get("_mid_gate_opened")):
@@ -517,7 +609,7 @@ func stop() -> void:
 	_release_all()
 
 func _release_all() -> void:
-	for act in ["move_left", "move_right", "jump", "attack", "dash", "skill"]:
+	for act in ["move_left", "move_right", "move_down", "jump", "attack", "dash", "skill"]:
 		Input.action_release(act)
 	_gren_hold = -1.0
 

@@ -1,11 +1,15 @@
 class_name StageWaves
 extends StageModule
-# 적: 맵 데이터대로 세우기, 웨이브 증원, 호출병의 증원, 황금과 엘리트 추첨, 처치 뒤 집계.
+# 적: 맵 데이터대로 세우기, 웨이브 증원, 매복, 호출병의 증원, 황금과 엘리트 추첨, 처치 뒤 집계.
 # Stage._ready 가 _spawn_enemies 를 부르면 맵에 따라 보스(SentinelDirector), 웨이브, 일반 배치 가운데 하나로 갈린다.
 # 보스의 소환병을 뺀 적은 모두 _spawn_enemy 로 태어나고, 죽으면 _on_enemy_killed 가 점수, 오브, 다음 웨이브, 전멸형 맵의 클리어를 처리한다.
 #
 # - 남은 적 수는 host._enemies_remaining 이다. 라이벌 디렉터와 탐조등의 증원도 함께 세므로 Stage 에 둔다.
+# - 통과형 방의 적은 맵 자료에 적힌 그대로 선다. 방마다 조우를 손으로 짜 두었다(docs/design/encounters.md).
 # - 흔들기, 황금, 엘리트가 전역 난수를 뽑는 순서를 바꾸면 같은 시드의 판이 달라져 봇 궤적 비교(qa.py --trace)가 어긋난다.
+
+# 맵 자료에 적는 이름과 Enemy.EnemyType 번호. 새 종류는 여기 한 줄을 더하면 배치, 위장, 웨이브, 매복이 모두 안다.
+const KIND_IDS: Dictionary = {"patrol": 0, "sniper": 1, "drone": 2, "bomber": 3, "shield": 4, "jammer": 5, "caller": 6, "grenadier": 7}
 
 # 라이벌 기억(축 C) · 거짓 렌더 재배열: 완주 홀수 회차엔 대체 슬롯(_alt)을 쓴다.
 # "네가 외운 자리에는 없다." 대체 슬롯이 정의된 맵만 해당(§4.1 공정 배치 근거가 있는 곳만).
@@ -48,17 +52,17 @@ func _place_enemies() -> void:
 	_spawn_from_enemies_dict(enemies, -1)
 	_spawn_deceits()
 	_spawn_feigns()
+	_arm_ambushes()
 
 # §4 거짓 렌더 · 위장한 적(참 종류로 스폰 + disguise_as). deceits: [{"pos","true","as"}]. 맵당 소수(드묾).
 func _spawn_deceits() -> void:
 	var deceits: Array = _deceit_slots("deceits")
 	if deceits.is_empty() or GameState.story_mode:
 		return   # 스토리 모드는 단순화 · 거짓 렌더 제외
-	var kind_map: Dictionary = {"patrol": 0, "sniper": 1, "drone": 2, "bomber": 3, "shield": 4, "jammer": 5, "caller": 6, "grenadier": 7}
 	for item in deceits:
 		var d: Dictionary = item
-		var true_kind: int = int(kind_map.get(str(d.get("true", "bomber")), 3))
-		var as_kind: int = int(kind_map.get(str(d.get("as", "patrol")), 0))
+		var true_kind: int = int(KIND_IDS.get(str(d.get("true", "bomber")), 3))
+		var as_kind: int = int(KIND_IDS.get(str(d.get("as", "patrol")), 0))
 		var pos: Vector2 = d.get("pos", Vector2.ZERO)
 		_spawn_enemy(true_kind, pos, -1, as_kind)
 
@@ -72,62 +76,83 @@ func _spawn_feigns() -> void:
 		var pos: Vector2 = d.get("pos", Vector2.ZERO)
 		_spawn_enemy(0, pos, -1, -1, true)   # patrol(0) + feign
 
-# 웨이브 모드 / 일반 모드 공통 · enemies 딕셔너리에서 risk 배율 적용해 spawn.
-# wave_idx: 0+ 면 wave에 속한 적 (kill 시 wave 카운트 감소), -1이면 일반 적.
+# 웨이브와 통과형 방이 함께 쓴다. wave_idx 가 0 이상이면 그 웨이브의 적이고(죽으면 웨이브 카운트가 준다), -1이면 통과형 방의 적이다.
+#
+# 통과형 방은 적힌 그대로 세운다. 예전에는 위험도에 따라 적을 ±120px 옆에 복제하거나 목록 뒤에서 덜어 냈는데,
+# 발판 위의 적이 떨어지고 짜 놓은 조우가 깨졌다. 위험도의 차이는 이제 방 자료의 적 수와 구성이 직접 담는다.
+# 웨이브는 같은 무리가 되풀이되는 자리라 수가 곧 난이도이므로 배율(GameState.enemy_count_multiplier)을 그대로 쓴다.
 func _spawn_from_enemies_dict(enemies: Dictionary, wave_idx: int) -> void:
-	var kind_map: Dictionary = {"patrol": 0, "sniper": 1, "drone": 2, "bomber": 3, "shield": 4, "jammer": 5, "caller": 6, "grenadier": 7}
-	var mult: float = GameState.enemy_count_multiplier()
+	var mult: float = GameState.enemy_count_multiplier() if wave_idx >= 0 else 1.0
 	for kind_name in enemies.keys():
 		# 스토리 모드 · 드론은 위에서 떨어지는 폭격이라 패턴 인지가 어렵다. 통째로 스킵.
 		if GameState.story_mode and str(kind_name) == "drone":
 			continue
-		var positions: Array = enemies[kind_name]
-		if positions.is_empty():
+		var entries: Array = enemies[kind_name]
+		if entries.is_empty():
 			continue
-		var kind_int: int = int(kind_map.get(kind_name, 0))
-		# 둥지 저격수(좁은 64px 단독 발판 거치)는 risk 배율로 복제하지 않는다. 추가분이
-		# base_p±120 오프셋으로 스폰되면 둥지 발판을 벗어나 허공에서 떨어진다(감시탑 risk3에서
-		# 발생 · 우측 둥지 추가 저격수가 시작 지점으로 낙하). 정의된 위치에 정확히 1명씩만.
-		# 사용자 피드백 2026-06-12.
-		if str(kind_name) == "sniper" and bool(host._map_data.get("nest_snipers", false)):
-			for p in positions:
-				_spawn_enemy(kind_int, p, wave_idx)
-			continue
-		# 재머는 특정 지점에 놓인 장치 · risk 배율 복제/오프셋 대상이 아니다(nest_snipers와 동형).
-		# 호출병도 동일 · 자체가 증원 배수라 개체수 배율까지 겹치면 곱연산(기준 2 위반).
-		if str(kind_name) == "jammer" or str(kind_name) == "caller":
-			for p in positions:
-				_spawn_enemy(kind_int, p, wave_idx)
-			continue
-		var target: int = int(round(float(positions.size()) * mult))
-		target = clamp(target, 0, positions.size() * 2)
-		if target >= positions.size():
-			for p in positions:
-				_spawn_enemy(kind_int, p, wave_idx)
-			var extra: int = target - positions.size()
-			for i in extra:
-				var base_p: Vector2 = positions[i % positions.size()]
-				var jit: Vector2 = base_p + Vector2(randf_range(-120.0, 120.0), 0.0)
-				_spawn_enemy(kind_int, _keep_in_gate_zone(base_p, jit), wave_idx)
-		else:
-			for i in target:
-				_spawn_enemy(kind_int, positions[i], wave_idx)
+		var kind_int: int = int(KIND_IDS.get(kind_name, 0))
+		# 재머는 특정 지점에 놓인 장치라 불리지 않는다.
+		# 호출병도 같다. 자체가 증원 배수라 개체수 배율까지 겹치면 곱연산이 된다(기준 2 위반).
+		# 유탄병도 한 조우에 하나다. 착탄 예고가 둘 겹치면 피할 자리가 없다(docs/design/encounters.md).
+		var kind_mult: float = 1.0 if str(kind_name) in ["jammer", "caller", "grenadier"] else mult
+		var target: int = clampi(int(round(float(entries.size()) * kind_mult)), 0, entries.size() * 2)
+		for i in mini(target, entries.size()):
+			_spawn_enemy(kind_int, MapData.enemy_pos(entries[i]), wave_idx, -1, false, false, MapData.enemy_traits(entries[i]))
+		for i in maxi(0, target - entries.size()):
+			var base_p: Vector2 = MapData.enemy_pos(entries[i % entries.size()])
+			_spawn_enemy(kind_int, base_p + Vector2(randf_range(-120.0, 120.0), 0.0), wave_idx)
 
-# risk 배율 추가 스폰(±120 흔들기)이 검증 구역 경계를 넘으면, 구역 안 배치를 복제한
-# 적인데도 문 조건에서 빠진다 · 플레이어 눈엔 "게이트 앞에 살아 있는데 세지 않는 적"이라
-# 판정이 고장난 것처럼 읽힌다. 원 위치가 구역 안이면 흔들린 위치도 구역 안에 묶는다.
-func _keep_in_gate_zone(base_p: Vector2, jittered: Vector2) -> Vector2:
-	var g: Dictionary = host._map_data.get("mid_gate", {})
-	if g.is_empty() or str(g.get("mode", "")) != "clear":
-		return jittered
-	var zone: Array = g.get("zone", [])
-	if zone.size() < 2:
-		return jittered
-	var z0: float = float(zone[0])
-	var z1: float = minf(float(zone[1]), float(g.get("x", 0.0)) - 40.0)
-	if base_p.x < z0 or base_p.x > z1:
-		return jittered
-	return Vector2(clampf(jittered.x, z0 + 20.0, z1 - 20.0), jittered.y)
+# ─── 매복 ───
+# 요원이 정해 둔 선을 지나면 등 뒤나 위아래에서 적이 나온다. 맵 자료의 "ambushes" 를 읽는다.
+#   {"x": 1800.0, "enemies": {"bomber": [Vector2(1500, 600)]}}      세로 방은 "x" 대신 "y"
+# - 방마다 하나까지, 그 방의 절정에 쓴다. 자주 쓰면 요원이 걸음마다 뒤를 보게 되고 놀라움도 사라진다.
+# - 선을 넘는 순간 바닥 예고(웨이브 증원과 같은 그림과 소리)가 뜨고 0.85초 뒤에 나온다. 예고가 안 보이면 억울한 매복이라
+#   나올 자리는 그 순간의 화면 안이어야 하고, 요원과 너무 가까워도 안 된다. 두 조건은 InvariantSweep 이 본다.
+# - 이야기 모드에서는 나오지 않는다(위장한 적과 같은 이유).
+var _ambushes: Array = []   # 아직 터지지 않은 것
+
+func _arm_ambushes() -> void:
+	_ambushes.clear()
+	if GameState.story_mode:
+		return
+	for a in host._map_data.get("ambushes", []):
+		_ambushes.append(a)
+
+# Stage._process 가 매 프레임 부른다.
+func tick_ambushes() -> void:
+	if _ambushes.is_empty() or host.goal_reached or not is_instance_valid(host.player):
+		return
+	for i in range(_ambushes.size() - 1, -1, -1):
+		var a: Dictionary = _ambushes[i]
+		if _ambush_line_crossed(a, host.player.global_position):
+			_ambushes.remove_at(i)
+			_spring_ambush(a)
+
+# 출발점의 반대편으로 넘어갔는가. 오르는 방과 내려가는 방, 오른쪽으로 가는 방을 한 식으로 본다.
+func _ambush_line_crossed(a: Dictionary, at: Vector2) -> bool:
+	var vertical: bool = a.has("y")
+	var line: float = float(a.get("y" if vertical else "x", INF))
+	var start: float = host.PLAYER_START.y if vertical else host.PLAYER_START.x
+	var here: float = at.y if vertical else at.x
+	return is_finite(line) and signf(start - line) != signf(here - line)
+
+func _spring_ambush(a: Dictionary) -> void:
+	_wave_pending_spawns += 1
+	SfxPlayer.play("hatch_open")
+	var enemies: Dictionary = a.get("enemies", {})
+	for kind_name in enemies.keys():
+		for entry in enemies[kind_name]:
+			_new_wave_telegraph(WAVE_SPAWN_TELEGRAPH, MapData.enemy_pos(entry))
+	host.get_tree().create_timer(WAVE_SPAWN_TELEGRAPH, false).timeout.connect(_do_spring_ambush.bind(enemies))
+
+func _do_spring_ambush(enemies: Dictionary) -> void:
+	_wave_pending_spawns = maxi(0, _wave_pending_spawns - 1)
+	if host.goal_reached or not host.is_inside_tree():
+		return
+	for kind_name in enemies.keys():
+		for entry in enemies[kind_name]:
+			_spawn_enemy(int(KIND_IDS.get(kind_name, 0)), MapData.enemy_pos(entry), -1, -1, false, false, MapData.enemy_traits(entry))
+			host._enemies_remaining += 1
 
 # ─── ARENA 웨이브 시스템 ───
 # datacenter (world_layout §2.8) 처럼 단계 spawn이 필요한 ARENA 전용.
@@ -215,11 +240,8 @@ func _telegraph_wave_spawn(idx: int) -> void:
 	SfxPlayer.play("hatch_open")   # 차단문 개방음 · 증원 투입 신호
 	for kind_name in enemies.keys():
 		var positions: Array = enemies[kind_name]
-		for p in positions:
-			var tel := _WaveSpawnTelegraph.new()
-			tel.lifetime = WAVE_SPAWN_TELEGRAPH
-			tel.position = p
-			host.add_child(tel)
+		for entry in positions:
+			_new_wave_telegraph(WAVE_SPAWN_TELEGRAPH, MapData.enemy_pos(entry))
 	# pause 존중 타이머(process_always=false). Stage가 해제되면 메서드 Callable은 자동 무효 ·
 	# 람다를 쓰면 freed self 참조 크래시 위험이 있어 반드시 메서드 bind로 연결.
 	host.get_tree().create_timer(WAVE_SPAWN_TELEGRAPH, false).timeout.connect(_do_spawn_wave.bind(idx))
@@ -366,12 +388,18 @@ func _elite_chance_here() -> float:
 	return base
 
 # 반환: 생성된 적 노드 · 호출자가 후처리(14-1 제어 노드 HP 오버라이드 등)에 쓸 수 있다(대부분 무시).
-func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: int = -1, feign: bool = false, no_reward: bool = false) -> CharacterBody2D:
+# traits 는 맵 자료에 사전으로 적은 성질이다(MapData 머리말). 같은 이름의 적 속성으로 넘긴다.
+func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: int = -1, feign: bool = false, no_reward: bool = false, traits: Dictionary = {}) -> CharacterBody2D:
 	var e := CharacterBody2D.new()
 	e.set_script(load("res://scripts/Enemy.gd"))
 	e.collision_layer = 4
 	e.collision_mask = 1
 	e.set("enemy_type", kind)
+	for key: String in ["face", "post", "deaf"]:
+		if traits.has(key):
+			e.set(key, traits[key])
+	if traits.has("range"):
+		e.set("patrol_range", float(traits["range"]))
 	# 무보상 스폰(경보 진압·호출 증원)은 분모 제외(2026-08-23) · 전원 처치 보너스의 분모이자
 	# [RUN] 전멸 진단 분모인데, 무보상 적은 잡아도 kill에 안 들어가 분모만 부풀린다.
 	if not no_reward:

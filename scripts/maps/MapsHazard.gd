@@ -24,24 +24,30 @@ static func _testing_grounds() -> Dictionary:
 			{"pos": Vector2(2460, 470), "w": 200.0},
 			{"pos": Vector2(2900, 470), "w": 180.0},
 		],
+		# 묻는 것: 가려진 그늘에 누가 있는지 모르고 쏠 것인가. 방패병 뒤의 방해 장치가 그 뒤 폭탄병의 표시를 지운다.
 		"enemies": {
-			"patrol": [Vector2(820, 600.0), Vector2(2200, 600.0)],
-			"sniper": [],
-			"drone":  [],
+			"patrol": [
+				Vector2(820, 600),
+				{"pos": Vector2(1980, 428), "face": -1, "post": true},
+			],
 			# 자폭병 · 붙기 전에 화력으로(상성=fire_boost).
-			"bomber": [Vector2(1700, 600.0)],
+			"bomber": [Vector2(1720, 600)],
 			# 방패병 · 정면 차단(상성=폭발물).
-			"shield": [Vector2(2460, 600.0)],
+			"shield": [
+				{"pos": Vector2(1400, 600), "face": -1},
+				{"pos": Vector2(2460, 600), "face": -1},
+			],
 			# 재머 · "부재로 가르치기"(인지 강화 ③, 2026-08-14): 중반 재밍 그늘에서 마커가 꺼지는
-			# 대비를 초반부(s3~5)에 한 번 겪게 한다. 봉인 실험 베이의 관측 차단 장치(관측창이
-			# 지워진 이유)라는 로어와도 맞물림. 자폭병(1700)이 그늘 안 무표시 기습 담당.
-			"jammer": [Vector2(1560, 600.0)],
+			# 대비를 초반부(s3~5)에 한 번 겪게 한다. 봉인 실험 베이의 관측 차단 장치라는 설정과도 맞물린다.
+			"jammer": [Vector2(1560, 600)],
+			"grenadier": [{"pos": Vector2(2500, 448), "face": -1, "post": true}],   # 방패병 앞에 멈춰 선 자리로 던진다
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1020, 420.0), Vector2(1980, 420.0)],
-			"hp_pickups": [Vector2(2900, 440.0)],
+			"xp_orbs":    [Vector2(1020, 420.0), Vector2(2035, 420.0)],
+			"hp_pickups": [Vector2(2430, 440.0)],   # 마지막 방패병의 머리 위, 유탄병의 곁
 		},
 		"spikes": [],
+		"no_spike_fallback": true,   # 짜 놓은 조우 사이에 자동 가시가 끼지 않게
 		# 하향 포탑 · 관측 발판 밑면 주기 발사(subway 포탑 패턴). 통로 체류 견제.
 		"traps": [
 			{"x": 1020, "y": 468.0, "dir": "down", "interval": 1.8, "phase": 0.0},
@@ -127,15 +133,17 @@ static func _gauntlet_entry() -> Dictionary:
 			{"x": 2250, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "ge1", "burst": 3},
 		],
 		"tripwires": [
-			{"x": 2120, "y": 540.0, "dir": "up", "len": 200.0, "trigger_id": "ge1", "cooldown": 2.6},
+			{"x": 2110, "y": 606.0, "dir": "up", "len": 80.0, "trigger_id": "ge1", "cooldown": 2.6},
 		],
 		"route_lines": [
 			{"x": 300.0, "who": "veil", "text": "여기는 경비보다 포탑이 많습니다. 발사 간격을 읽고, 바닥의 붉은 감지선은 밟지 마십시오.", "dur": 4.0},
 		],
+		# 묻는 것: 포탑의 박자에 적을 끼워 넣을 수 있는가. 적보다 함정이 많은 방이라 둘만 둔다.
 		"enemies": {
-			# 압력: 하향 포탑 1250 타이밍 × 순찰 1400 압박 교차 1개(학습 강도).
-			"patrol": [Vector2(1400, 600.0)],
-			"sniper": [], "drone": [], "bomber": [], "shield": [],
+			"patrol": [
+				{"pos": Vector2(1400, 600), "face": -1},
+				{"pos": Vector2(1900, 438), "face": -1, "post": true},   # 둘째 포탑이 달린 발판 위
+			],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1250, 420.0)],
@@ -163,17 +171,18 @@ static func _gauntlet_main() -> Dictionary:
 			{"pos": Vector2(2060, 440), "w": 180.0},
 			{"pos": Vector2(2560, 460), "w": 200.0},
 		],
+		# 묻는 것: 포탑이 쉬기를 기다릴 자리가 남아 있는가. 감지선을 넘은 뒤 포탑의 박자를 기다리면 마지막 발판의 유탄병이 그 자리로 던진다.
 		"enemies": {
-			# 적 최소 · patrol 2만. 해저드가 주력.
-			"patrol": [Vector2(900, 600.0), Vector2(2300, 600.0)],
-			"sniper": [],
-			"drone":  [],
-			"bomber": [],
-			"shield": [],
+			"patrol": [
+				{"pos": Vector2(900, 600), "face": 1},
+				{"pos": Vector2(1510, 438), "face": -1, "post": true},   # 감지선(1660) 바로 앞의 발판
+				{"pos": Vector2(2300, 600), "face": -1},
+			],
+			"grenadier": [{"pos": Vector2(2540, 438), "face": -1, "post": true}],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1060, 410.0), Vector2(2060, 410.0)],
-			"hp_pickups": [Vector2(2560, 430.0)],
+			"hp_pickups": [Vector2(2610, 430.0)],   # 유탄병의 등 뒤
 		},
 		"spikes": [],
 		# 상·하향 주기 포탑 + 트립와이어 연동 일제 발사. 통로 체류·점프 경로 견제.
@@ -186,7 +195,7 @@ static func _gauntlet_main() -> Dictionary:
 			{"x": 2180, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "gt1", "burst": 3},
 		],
 		"tripwires": [
-			{"x": 1620, "y": 540.0, "dir": "up", "len": 200.0, "trigger_id": "gt1", "cooldown": 2.6},
+			{"x": 1660, "y": 606.0, "dir": "up", "len": 80.0, "trigger_id": "gt1", "cooldown": 2.6},
 		],
 	}
 
@@ -224,20 +233,23 @@ static func _gauntlet_grid() -> Dictionary:
 			{"x": 2200, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "gg2", "burst": 3},
 		],
 		"tripwires": [
-			{"x": 900.0,  "y": 540.0, "dir": "up", "len": 200.0, "trigger_id": "gg1", "cooldown": 2.6},
-			{"x": 1950.0, "y": 540.0, "dir": "up", "len": 200.0, "trigger_id": "gg2", "cooldown": 2.6},
+			{"x": 850.0,  "y": 606.0, "dir": "up", "len": 80.0, "trigger_id": "gg1", "cooldown": 2.6},
+			{"x": 1900.0, "y": 606.0, "dir": "up", "len": 80.0, "trigger_id": "gg2", "cooldown": 2.6},
 		],
 		"route_lines": [
 			{"x": 2000.0, "who": "veil", "text": "마지막 포탑열 안쪽의 동력 레버가 문을 엽니다. 포탑이 쉬는 틈에 당기십시오.", "dur": 3.6},
 		],
+		# 묻는 것: 조준선 아래에서 포탑과 감지선을 읽을 수 있는가. 레버 발판에 올라서면 발판이 저격수의 조준선을 가려 준다.
 		"enemies": {
-			# 압력: 하향 포탑 위상 격자 × 순찰 2기 압박(제자리 금지). 적은 여전히 최소.
-			"patrol": [Vector2(700, 600.0), Vector2(1900, 600.0)],
-			"sniper": [], "drone": [], "bomber": [], "shield": [],
+			"patrol": [
+				{"pos": Vector2(700, 600), "face": 1},
+				{"pos": Vector2(1750, 438), "face": -1},
+			],
+			"sniper": [Vector2(2490, 600)],   # 닫힌 문 앞. 레버로 가는 바닥을 훑는다
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1150, 410.0)],
-			"hp_pickups": [Vector2(560, 430.0)],
+			"hp_pickups": [Vector2(1805, 430.0)],   # 둘째 포탑이 달린 발판, 경비의 등 뒤
 		},
 		"spikes": [],
 	}
@@ -278,14 +290,18 @@ static func _collapse() -> Dictionary:
 			{"x": 3420.0, "w": 56.0, "h": 124.0},
 			{"x": 3760.0, "w": 46.0, "h": 84.0},
 		],
+		# 묻는 것: 멈출 수 없을 때 앞의 적을 어떻게 지날 것인가. 벽이 주역이라 적은 길목마다 하나씩만 둔다.
 		"enemies": {
-			# 최소 · 달려 지나치는 정도. 벽이 주역이라 전투는 부차.
-			"patrol": [Vector2(700, 540.0), Vector2(2350, 540.0)],
-			"sniper": [], "drone": [], "bomber": [], "shield": [],
+			"patrol": [
+				{"pos": Vector2(700, 600), "face": 1},
+				{"pos": Vector2(2270, 600), "face": -1},
+				{"pos": Vector2(2920, 438), "face": 1, "post": true},   # 윗길의 보상을 지킨다. 등을 보이고 있다
+				{"pos": Vector2(3590, 600), "face": -1},
+			],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1600, 440.0), Vector2(2050, 560.0), Vector2(2900, 430.0), Vector2(3600, 560.0)],
-			"hp_pickups": [Vector2(2550, 560.0)],
+			"hp_pickups": [Vector2(2310, 560.0)],   # 두 번째 경비가 선 칸
 		},
 		"spikes": [],
 	}
@@ -342,8 +358,8 @@ static func _core_defense() -> Dictionary:
 				"trigger": "prev_clear",  # 2웨이브 전멸 시 · 최고조: 방패병 + 순찰 + 저격 + 드론
 				"banner":  "FINAL WAVE",
 				"enemies": {
-					"shield": [Vector2(1720, 790.0)],
-					"patrol": [Vector2(220, 790.0), Vector2(1700, 790.0)],
+					"shield": [Vector2(1700, 790.0)],
+					"patrol": [Vector2(220, 790.0), Vector2(1800, 790.0)],   # 오른쪽 순찰병은 방패 뒤에 붙어 온다
 					"sniper": [Vector2(1660, 530.0)],
 					"drone":  [Vector2(960, 220.0)],
 					# 막5 s12 절정(act_identity §7) · 코어 방어 최고조에서 좌측 시야가 꺼진다. dome 밖
@@ -391,35 +407,50 @@ static func _scanner_sweep() -> Dictionary:
 		"goal_pos":     Vector2(6480.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"mid_gate": {"x": 3700.0, "mode": "beam"},
-		# 수직 스캔 빔 · 왼→오 훑기, rest 후 반복. 구간 제한(2026-08-22 "맵 밖까지 따라온다"):
-		# 종전 -60~6660은 맵 양끝 바깥 + 골(6480) 위까지 훑었다. 레일이 화면에 보이는 안(60)에서
-		# 시작해 마지막 니치(6000) 너머 6320에서 멈춘다 · 골 앞은 이완(정비 갱도와 같은 결).
+		# 수직 스캔 빔. 왼쪽에서 오른쪽으로 훑고 rest 뒤에 되풀이한다. 레일은 마지막 니치(6000) 너머 6320에서 끝난다. 골 앞은 쉬는 자리다
+		# (2026-08-22 "맵 밖까지 따라온다").
+		# 2026-12-23: 방 전체를 다 훑으면 한 바퀴에 19초라 요원은 방을 지나는 동안 빔을 한두 번밖에 만나지 못했고, 때를 놓치면
+		# 관문 앞에서 17초를 기다렸다. near 로 화면 둘레만 훑어 6~7초마다 온다. 레일은 출발점(180) 오른쪽에서 시작해,
+		# 첫 빔은 요원 앞에서 켜져 멀어져 간다. 맞지 않고 서서 보고 배우는 자리다.
 		"sweep_beam": {
 			# y_top 120 = 카메라 시야 안(HUD 아래) · 레일·헤드가 화면에 보여야 실물 출처가 성립.
-			"x_start": 60.0, "x_end": 6320.0, "y_top": 120.0, "y_bot": 640.0,
-			"speed": 380.0, "rest": 1.8, "telegraph": 0.7, "beam_half": 24.0,
+			"x_start": 300.0, "x_end": 6320.0, "y_top": 120.0, "y_bot": 640.0,
+			"speed": 380.0, "rest": 1.2, "telegraph": 0.7, "beam_half": 24.0,
+			"near": true, "gate_open": [3740.0, 4640.0],
 		},
 		# 차폐 니치(세이프 밴드 중심 x) · 빔이 지날 때 이 x구간(±niche_half)에 있으면 스캔 사각.
-		# 첫 니치(480)는 시작점(180) 가까이 둬 첫 빔(rest 1.8+tele 0.7=2.5s) 전에 도달 가능.
+		# 첫 니치(480)는 시작점(180) 가까이 둬 첫 빔(rest 1.2+tele 0.7=1.9s) 전에 도달 가능.
 		# 3520 = 게이트(3700) 대기 니치. 후반 4140~6000은 간격 620(전반 440)으로 고조.
 		"cover_niches": [480.0, 900.0, 1340.0, 1780.0, 2220.0, 2660.0, 3100.0, 3520.0,
 			4140.0, 4760.0, 5380.0, 6000.0],
 		"niche_half": 90.0,
 		"platforms": [],
 		# 최소 · 니치 사이 갭에 배치. 빔 리듬 사이에 처리하거나 지나친다(빔이 주역).
+		# 묻는 것: 대피 칸을 누가 먼저 차지하고 있는가. 칸을 지키는 경비를 빔이 오기 전에 몰아내야 내가 숨는다.
+		# 관문(3700) 바로 앞뒤의 바닥은 빔을 쫓아 달리는 자리라 비워 둔다.
 		"enemies": {
-			"patrol": [Vector2(1120, 540.0), Vector2(2440, 540.0),
-				Vector2(4450, 540.0), Vector2(5690, 540.0)],
-			"sniper": [], "drone": [], "bomber": [], "shield": [],
+			"patrol": [
+				{"pos": Vector2(900, 600), "face": -1, "post": true},   # 대피 칸
+				{"pos": Vector2(2440, 600), "face": -1},
+				{"pos": Vector2(4450, 600), "face": 1, "range": 130.0},
+				{"pos": Vector2(5380, 600), "face": 1, "post": true},   # 대피 칸
+				{"pos": Vector2(6000, 600), "face": -1, "post": true},  # 마지막 대피 칸. 5690에 두면 멀리서 잡고 남은 1100px를 빈손으로 걸었다
+			],
+			"shield": [{"pos": Vector2(2220, 600), "face": -1}],        # 대피 칸
+			"grenadier": [{"pos": Vector2(4760, 600), "face": -1}],     # 대피 칸
+			"drone": [Vector2(3420, 220)],   # 관문 앞에서 빔을 기다리는 동안 온다. 기다리는 시간이 비지 않는다
 			# 막4 재머 흔해짐(act_identity §6) · 후반 니치(3100) 오염: 대피처에 서면 시야가 꺼진다.
 			# 빔 rest 동안 니치 안에서 부술 수 있어(HP3) fair. 대기 니치(3520)는 반경(340) 밖.
 			"jammer": [Vector2(3100, 540.0)],
 		},
+		# 비틀기: 관문은 빔이 지나는 2.4초만 열린다. 닫힌 문 앞에서 기다리는 동안 지나온 쪽에서 경비 둘이 따라붙는다.
+		# 문을 등지고 버티다가, 빔이 오면 대기 칸(3520)에 숨고, 지나가면 뒤쫓아 달린다.
+		"ambushes": [{"x": 3400.0, "enemies": {"patrol": [Vector2(3000, 600), Vector2(2920, 600)]}}],
 		"rewards": {
-			# 갭(노출 구간)의 xp = 빔 리듬을 타야 회수 / 니치 안 hp = 안전 회복.
+			# 모두 칸과 칸 사이(노출 구간)에 있다. 빔 리듬을 타야 줍는다.
 			"xp_orbs":    [Vector2(690, 540.0), Vector2(1560, 540.0), Vector2(2000, 540.0),
 				Vector2(2880, 540.0), Vector2(3300, 540.0), Vector2(4450, 540.0), Vector2(5070, 540.0)],
-			"hp_pickups": [Vector2(1780, 540.0), Vector2(5380, 540.0)],
+			"hp_pickups": [Vector2(2440, 540.0), Vector2(5690, 540.0)],
 		},
 		"spikes": [],
 	}
@@ -504,10 +535,11 @@ static func _holdout() -> Dictionary:
 				"trigger": "prev_clear",
 				"banner":  "WAVE 5",
 				"enemies": {
-					# 우측 전진 스쿼드: 방패+정찰 호위+자폭 측면.
-					"shield": [Vector2(1730, 790.0)],
-					"patrol": [Vector2(1800, 790.0)],
-					"bomber": [Vector2(1650, 790.0)],
+					# 오른쪽에서 방패병과 호위 순찰병이 오고, 그 뒤의 유탄병이 방벽 너머로 던진다.
+					# 여기까지 방벽 뒤에서 버틴 요원이 처음으로 자리를 옮겨야 하는 웨이브다.
+					"shield": [Vector2(1600, 790.0)],
+					"patrol": [Vector2(1680, 790.0)],
+					"grenadier": [Vector2(1780, 790.0)],
 				},
 			},
 			{
@@ -518,7 +550,7 @@ static func _holdout() -> Dictionary:
 					"shield": [Vector2(960, 790.0)],
 					"patrol": [Vector2(880, 790.0), Vector2(1040, 790.0)],
 					"sniper": [Vector2(340, 502.0), Vector2(1580, 502.0)],
-					"jammer": [Vector2(1240, 790.0)],
+					"jammer": [Vector2(1300, 790.0)],   # 오른쪽 방벽(1180)과 겹치지 않게 그 바깥에 둔다
 				},
 			},
 		],
@@ -529,8 +561,9 @@ static func _holdout() -> Dictionary:
 			"sniper": [Vector2(340, 502.0), Vector2(1580, 502.0)],
 			"shield": [Vector2(960, 790.0)],
 			"drone":  [],
-			"jammer": [Vector2(1240, 790.0)],
+			"jammer": [Vector2(1300, 790.0)],
 			"caller": [Vector2(1700, 790.0)],
+			"grenadier": [Vector2(1780, 790.0)],
 		},
 		"rewards": {
 			# 안쪽 엄폐 뒤(안전) xp / 중앙 뒤 hp · 거점을 오래 비우지 않게 중앙 근처에.

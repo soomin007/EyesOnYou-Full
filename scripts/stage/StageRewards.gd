@@ -4,6 +4,9 @@ extends StageModule
 # Stage._ready 가 _build_rewards 로 놓인 보상을 깔고, 처치 보상은 StageWaves._on_enemy_killed 가 부른다.
 
 const SHINY_ORB_VALUE: int = 5
+# 놓아 둔 경험치가 끌려오는 거리. 적이 떨어뜨린 것(220)보다 짧다. 220이면 발판 위에 놓은 보상이 아래를 지나는 요원에게
+# 저절로 날아와서, 위험한 자리에 놓아도 뜻이 없었다. 회복은 HpOrb.PICKUP_RANGE 가 같은 값이다.
+const PLACED_ATTRACT: float = 110.0
 
 # 황금 희귀 개체 처치 보상 · 황금 보너스 오브 + 떠오르는 라벨 + 누적 카운터(영속).
 func _reward_shiny_kill(pos: Vector2) -> void:
@@ -155,7 +158,7 @@ func _build_rewards() -> void:
 	# 청색 표식으로 짚는다. 적 처치 드롭은 제외(숨은 요소가 아님).
 	var rewards: Dictionary = host._map_data.get("rewards", {})
 	for pos in rewards.get("xp_orbs", []):
-		_spawn_orb(pos, true).add_to_group("recon_poi")
+		_spawn_orb(pos, true, PLACED_ATTRACT).add_to_group("recon_poi")
 	# 글라이드 게이트 보상 · is_gate로 황금 마름모 + 가치 3 + 흡인 44px + LoS 차단.
 	# 실제 알코브에 삼단점프로 도달해야만 획득 → 게이트 의미 보존(아래/옆 메인 경로에서 안 빨려옴).
 	for pos in rewards.get("gate_orbs", []):

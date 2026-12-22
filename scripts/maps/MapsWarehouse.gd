@@ -30,14 +30,20 @@ static func _warehouse_dock() -> Dictionary:
 			{"pos": Vector2(1780, 470), "w": 180.0},
 			{"pos": Vector2(2350, 450), "w": 180.0},
 		],
+		# 묻는 것: 벨트에 실려 누구 앞으로 가는가. 벨트 끝마다 앞을 막는 적과 위에서 내려다보는 적을 짝지었다.
+		# 예전 배치는 "별거 없이 쉽게 지나왔어"(사용자 2026-08-18)라는 말을 들었다. 수를 줄이지 않는다.
 		"enemies": {
-			# 밀도 보강(사용자 2026-08-18 "별거 없이 쉽게 지나왔어") · 하역 단마다 경비.
-			"patrol": [Vector2(820, 600.0), Vector2(1560, 600.0), Vector2(2250, 600.0), Vector2(2620, 600.0)],
-			"sniper": [], "drone":  [], "shield": [],
-			"bomber": [Vector2(1250, 600.0), Vector2(2450, 600.0)],
+			"patrol": [
+				{"pos": Vector2(700, 600), "face": 1},
+				{"pos": Vector2(1240, 428), "face": -1, "post": true},
+				{"pos": Vector2(2660, 600), "face": -1},
+			],
+			"bomber": [Vector2(1640, 600), Vector2(2560, 600)],
+			"shield": [{"pos": Vector2(1320, 600), "face": -1}],
+			"grenadier": [{"pos": Vector2(2350, 428), "face": -1, "post": true}],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1240, 420.0), Vector2(2350, 420.0)],
+			"xp_orbs":    [Vector2(1295, 420.0), Vector2(2405, 420.0)],   # 둘 다 발판 위 적의 등 뒤
 			"hp_pickups": [],
 		},
 		"spikes": [],
@@ -72,26 +78,35 @@ static func _warehouse_racks() -> Dictionary:
 			{"pos": Vector2(1860, 330), "w": 110.0},   # 적재탑 B(역벨트 상공 배점)
 			{"pos": Vector2(2060, 440), "w": 180.0},
 			{"pos": Vector2(2560, 460), "w": 220.0},
-			{"pos": Vector2(1320, 560), "w": 120.0},
-			{"pos": Vector2(2300, 560), "w": 120.0},
+			{"pos": Vector2(1320, 548), "w": 120.0},
+			{"pos": Vector2(2300, 548), "w": 120.0},
 			{"pos": Vector2(2980, 450), "w": 180.0},
 			{"pos": Vector2(3300, 330), "w": 120.0},   # 적재탑 C(저격 배점)
-			{"pos": Vector2(3250, 560), "w": 120.0},
+			{"pos": Vector2(3250, 548), "w": 120.0},
 			{"pos": Vector2(3760, 460), "w": 200.0},
 			{"pos": Vector2(4180, 450), "w": 160.0},
 		],
+		# 묻는 것: 밀려나는 발밑에서 무엇부터 쏠 것인가. 벨트마다 방향이 다르고, 구간마다 앞, 위, 달려오는 적을 하나씩 섞었다.
+		# 거꾸로 흐르는 구간(1650~2350, 3600~4300)에 방패병을 둔다. 저항을 몰아 둔 자리다(사용자 2026-08-18).
 		"enemies": {
-			# 밀도 보강(사용자 2026-08-18) · 역벨트 구간(1650~2350·3600~4300)에 저항 집중.
-			"patrol": [Vector2(860, 600.0), Vector2(1700, 600.0), Vector2(2400, 600.0),
-				Vector2(3150, 600.0), Vector2(4050, 600.0), Vector2(2900, 600.0)],
-			"sniper": [Vector2(3300, 310.0)],
-			"drone":  [],
-			"bomber": [Vector2(1800, 600.0), Vector2(2560, 600.0), Vector2(3650, 600.0)],
-			"shield": [Vector2(1080, 600.0), Vector2(3760, 600.0)],
+			"patrol": [
+				{"pos": Vector2(860, 600), "face": 1},
+				{"pos": Vector2(1500, 428), "face": -1},
+				{"pos": Vector2(1860, 308), "face": -1, "post": true},   # 적재탑 B
+				{"pos": Vector2(2980, 428), "face": -1},
+				{"pos": Vector2(4180, 428), "face": -1, "post": true},
+			],
+			"sniper": [Vector2(3300, 308)],                              # 적재탑 C
+			"bomber": [Vector2(2440, 600), Vector2(3440, 600), Vector2(4300, 600)],
+			"shield": [
+				{"pos": Vector2(2120, 600), "face": -1},
+				{"pos": Vector2(3860, 600), "face": -1},
+			],
+			"grenadier": [{"pos": Vector2(1180, 308), "face": -1, "post": true}],   # 적재탑 A
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1180, 300.0), Vector2(2060, 410.0), Vector2(3300, 300.0)],
-			"hp_pickups": [Vector2(2560, 430.0), Vector2(4180, 420.0)],
+			"xp_orbs":    [Vector2(1215, 300.0), Vector2(2060, 410.0), Vector2(3335, 300.0)],
+			"hp_pickups": [Vector2(1895, 300.0), Vector2(4230, 420.0)],   # 적재탑 B와 마지막 발판, 경비의 등 뒤
 		},
 		"spikes": [],
 		# 시그니처 · 컨베이어 바닥(§8 확산 6호, 2026-08-17): 지면 구간이 흐른다.
@@ -126,19 +141,22 @@ static func _warehouse_shipping() -> Dictionary:
 			{"pos": Vector2(1900, 450), "w": 170.0},
 			{"pos": Vector2(2640, 460), "w": 180.0},   # 검수 구역 상단(저격 배점)
 		],
+		# 묻는 것: 누구부터 끊어야 문이 열리는가. 노란 선 안쪽에 역할이 다른 넷을 두었다(관문 저항은 사용자 2026-08-18 요청).
+		# 방패병은 구역(2300~) 밖에만 둔다. 구역 안에 넣으면 정면 교착에서 문이 안 열린다(봇 실측 90초 초과).
 		"enemies": {
-			# 밀도 보강(사용자 2026-08-18) · 검수 존 가드 3→5(관문 저항 체감).
-			"patrol": [Vector2(900, 600.0), Vector2(1700, 600.0), Vector2(2450, 600.0), Vector2(2600, 600.0)],
-			"sniper": [Vector2(2640, 440.0)],
-			"drone":  [],
-			"bomber": [Vector2(2350, 600.0), Vector2(2800, 600.0)],
-			# 방패병은 검수 존(2300~) 밖 · 존 가드에 넣으면 정면 교착 시 관문이 소프트락
-			# (봇 실측 90s TIMEOUT · 수류탄 없는 플레이어도 동형 위험).
-			"shield": [Vector2(1420, 600.0)],
+			"patrol": [
+				Vector2(900, 600),
+				{"pos": Vector2(1900, 428), "face": -1},
+				{"pos": Vector2(2400, 600), "face": -1},
+				{"pos": Vector2(2540, 600), "face": -1},
+			],
+			"sniper": [Vector2(2640, 428)],
+			"shield": [{"pos": Vector2(1420, 600), "face": -1}],
+			"grenadier": [{"pos": Vector2(2680, 600), "face": -1}],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1300, 410.0), Vector2(1900, 420.0)],
-			"hp_pickups": [Vector2(700, 430.0)],
+			"xp_orbs":    [Vector2(1300, 410.0), Vector2(1955, 420.0)],
+			"hp_pickups": [Vector2(2695, 430.0)],   # 구역 안, 저격수의 자리
 		},
 		"spikes": [],
 		"no_spike_fallback": true,
@@ -185,12 +203,18 @@ static func _freight_yard() -> Dictionary:
 			{"from": Vector2(1330, 580), "to": Vector2(1330, 340), "w": 130.0, "cycle": 4.5, "phase": 0.2},
 			{"from": Vector2(1660, 480), "to": Vector2(2040, 480), "w": 180.0, "cycle": 5.5, "phase": 0.35},
 		],
+		# 묻는 것: 내리는 자리에 누가 서 있는가. 승강대에서는 물러설 곳이 없으니, 타기 전에 건너편을 보고 언제 뛰어내릴지 정한다.
 		"enemies": {
-			"patrol": [Vector2(460, 540.0), Vector2(2250, 540.0)],
-			"sniper": [], "drone": [], "bomber": [], "shield": [],
+			"patrol": [
+				{"pos": Vector2(610, 600), "face": 1},
+				{"pos": Vector2(1500, 600), "face": -1},
+				{"pos": Vector2(1370, 268), "face": 1, "post": true},   # 높은 칸의 보상을 지킨다
+				{"pos": Vector2(2390, 600), "face": -1},
+			],
+			"shield": [{"pos": Vector2(2270, 600), "face": -1}],   # 승강대에서 머리 위로 뛰어넘을 수 있다
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1300, 270.0), Vector2(1360, 270.0)],
+			"xp_orbs":    [Vector2(1300, 270.0), Vector2(1390, 270.0)],
 			"hp_pickups": [],
 		},
 		"spikes": [
@@ -224,12 +248,16 @@ static func _freight_relay() -> Dictionary:
 		"route_lines": [
 			{"x": 500.0, "who": "veil", "text": "여기부터는 리프트를 공중에서 갈아탑니다. 다음 리프트가 들어올 때를 보고 건너뛰십시오.", "dur": 3.8},
 		],
+		# 묻는 것: 갈아타며 저격수를 먼저 끊을 것인가. 거치대의 저격수는 갈아타는 자리(700~1950)를 겨누고,
+		# 마지막 승강대를 기다리는 자리에는 건너편 유탄병의 유탄이 떨어진다.
 		"enemies": {
-			# 압력: 갈아타기(700~1950) 상공 사선 = 거치대 저격(재조준이 릴레이 체류 비용) +
-			# 착지 지점 순찰 압박.
-			"patrol": [Vector2(500, 540.0), Vector2(2500, 540.0)],
+			"patrol": [
+				{"pos": Vector2(590, 600), "face": 1, "range": 40.0},
+				{"pos": Vector2(2310, 600), "face": -1},
+			],
 			"sniper": [Vector2(2200, 398.0)],
-			"drone": [], "bomber": [], "shield": [],
+			"drone": [Vector2(1150, 230)],   # 첫 승강대를 기다리는 사람에게 온다. 기다리는 시간이 비지 않는다
+			"grenadier": [{"pos": Vector2(2760, 600), "face": -1, "post": true}],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1325, 430.0)],
@@ -266,11 +294,13 @@ static func _freight_gantry() -> Dictionary:
 		"route_lines": [
 			{"x": 400.0, "who": "veil", "text": "마지막 구간입니다. 리프트 세 대를 이어 타야 합니다. 위 조준선은 갈아타는 순간을 노립니다.", "dur": 4.0},
 		],
+		# 묻는 것: 두 조준선 사이에서 언제 뛸 것인가. 첫 섬은 비워 둔다. 승강대를 기다리며 조준선이 도는 때를 재는 자리다.
 		"enemies": {
-			# 압력 절정: 저격 크로스(1250·2350)가 릴레이 상공을 좌우에서 교차 + 출구 순찰.
-			"patrol": [Vector2(350, 540.0), Vector2(2800, 540.0)],
+			"patrol": [
+				{"pos": Vector2(2750, 600), "face": -1},
+				{"pos": Vector2(2830, 600), "face": -1},
+			],
 			"sniper": [Vector2(1250, 348.0), Vector2(2350, 368.0)],
-			"drone": [], "bomber": [], "shield": [],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1600, 430.0)],

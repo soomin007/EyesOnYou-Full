@@ -31,10 +31,10 @@ static func _escape() -> Dictionary:
 		"enemies": {
 			# 사용자: 패트롤 2마리만, 모두 터널 안(_TUNNEL_END_X = 1600 이내)에서.
 			# 터널 빠져나오면 적 없는 야경 · "숨 고르기" 톤 강화.
-			"patrol": [Vector2(600, 600.0), Vector2(1100, 600.0)],
-			"sniper": [],
-			"drone":  [],
-			"bomber": [], "shield": [],
+			"patrol": [
+				{"pos": Vector2(600, 600), "face": 1},
+				{"pos": Vector2(1100, 600), "face": -1},
+			],
 		},
 		"rewards": {"xp_orbs": [], "hp_pickups": []},
 		"spikes": [],
@@ -67,16 +67,32 @@ static func _escape_extract() -> Dictionary:
 			{"pos": Vector2(3150, 520), "w": 160.0},
 			{"pos": Vector2(3400, 470), "w": 180.0},
 		],
+		# 묻는 것: 총력으로 막을 때 어디를 먼저 뚫을 것인가. 드라이브가 위치를 흘리므로 모두 이쪽을 보고 기다린다.
+		# 가장 붐비는 방이라 한 화면의 적 수 한도를 여기만 하나 올린다.
+		"crowd_max": 6,
 		"enemies": {
-			"patrol": [Vector2(650, 600.0), Vector2(1150, 600.0), Vector2(2050, 600.0), Vector2(2650, 600.0), Vector2(3150, 600.0)],
-			"sniper": [],
+			"patrol": [
+				{"pos": Vector2(730, 600), "face": -1},
+				{"pos": Vector2(810, 448), "face": -1, "post": true},
+				{"pos": Vector2(1150, 600), "face": -1},
+				{"pos": Vector2(1430, 448), "face": -1, "post": true},   # 방패병 머리 위의 사수
+				{"pos": Vector2(2480, 478), "face": -1, "post": true},
+				{"pos": Vector2(2650, 600), "face": -1},
+				{"pos": Vector2(3150, 600), "face": -1},
+			],
 			"drone":  [Vector2(2350, 300.0), Vector2(3050, 300.0)],
-			"bomber": [Vector2(1750, 600.0), Vector2(3300, 600.0)],
-			"shield": [Vector2(1450, 600.0), Vector2(2900, 600.0)],
+			"bomber": [{"pos": Vector2(1780, 600), "face": -1}, {"pos": Vector2(3300, 600), "face": -1}],
+			"shield": [{"pos": Vector2(1470, 600), "face": -1}, {"pos": Vector2(2900, 600), "face": -1}],
+			"grenadier": [
+				{"pos": Vector2(1970, 488), "face": -1, "post": true},
+				{"pos": Vector2(3420, 448), "face": -1, "post": true},
+			],
 			# 재머는 터널 안(_TUNNEL_END_X 1600 이내)으로 · 야경 노상에 설비가 놓인 게
 			# 부자연스럽다는 피드백(2026-08-14). 진입 밀집 구간의 마커를 지워 초반 압박 담당.
 			"jammer": [Vector2(1250, 600.0)],
 		},
+		# 비틀기: 앞만 막는 것이 아니다. 지나온 길에서도 따라온다.
+		"ambushes": [{"x": 2760.0, "enemies": {"patrol": [Vector2(2320, 600)], "bomber": [Vector2(2240, 600)]}}],
 		# 서사 재작성(사용자 2026-08-17 "무의미하고 이해 안 가는 스토리 · 멘트도 늦다"):
 		# 반출 = 드라이브가 위치를 흘려 경비가 미리 아는 길. 초입에 이유를 말하고,
 		# 중반 라이벌 비트(드라이브 = 그의 탈출 티켓 캐논), 게이트 앞 마무리.
@@ -169,9 +185,13 @@ static func _escape_destroy_mezz() -> Dictionary:
 			{"x": 1250.0, "w": 54.0, "h": 110.0},
 			{"x": 1800.0, "w": 46.0, "h": 90.0},
 		],
+		# 묻는 것: 무너지는 복도에서 남은 경비를 잡고 갈 것인가, 잔해를 넘어 지나갈 것인가.
 		"enemies": {
-			"patrol": [Vector2(1000, 600.0), Vector2(1900, 600.0)],
-			"sniper": [], "drone": [], "bomber": [], "shield": [],
+			"patrol": [
+				{"pos": Vector2(1000, 600), "face": 1},
+				{"pos": Vector2(1560, 600), "face": -1},
+				{"pos": Vector2(1950, 600), "face": -1},
+			],
 		},
 		"route_lines": [
 			{"x": 900.0, "who": "rival", "text": "요원. 요원, 요원, 요ㅇ", "dur": 2.4, "glitch": true},
@@ -201,8 +221,7 @@ static func _escape_destroy_surface() -> Dictionary:
 			{"x": 1150.0, "w": 46.0, "h": 100.0},
 		],
 		"enemies": {
-			"patrol": [Vector2(1250, 600.0)],
-			"sniper": [], "drone": [], "bomber": [], "shield": [],
+			"patrol": [{"pos": Vector2(1300, 600), "face": -1}],
 		},
 		"route_lines": [
 			{"x": 260.0,  "who": "veil", "text": "...나왔습니다. 하늘이 보입니다. 무너지는 소리는 이제 등 뒤입니다.", "text_warm": "...나왔어요. 하늘 보여요. 무너지는 소리는 이제 등 뒤예요.", "dur": 3.4},
@@ -237,10 +256,17 @@ static func _escape_conceal() -> Dictionary:
 		"cover_niches": [460.0, 950.0, 1450.0, 1950.0, 2450.0, 2950.0, 3450.0],
 		"niche_half": 90.0,
 		"platforms": [],
+		# 묻는 것: 빛과 수색대의 눈을 한꺼번에 피할 수 있는가. 칸에 숨으면 둘 다 피한다.
+		# 수색대는 칸과 칸 사이를 넓게 오간다. 지나가기를 기다릴 수도, 등을 보일 때 끊을 수도 있다.
 		"enemies": {
-			"patrol": [Vector2(1250, 600.0), Vector2(2650, 600.0)],
-			"sniper": [], "drone": [], "bomber": [], "shield": [],
+			"patrol": [
+				{"pos": Vector2(1230, 600), "face": 1, "range": 200.0},
+				{"pos": Vector2(2200, 600), "face": -1, "range": 200.0},
+				{"pos": Vector2(3200, 600), "face": -1, "range": 200.0},
+			],
 		},
+		# 비틀기: 라이벌이 부른 수색대가 지나온 쪽에서 들어온다. 앞의 칸(2950)에 숨으면 놓친다.
+		"ambushes": [{"x": 2700.0, "enemies": {"patrol": [Vector2(2280, 600), Vector2(2190, 600)]}}],
 		"route_lines": [
 			# EN: "Searchlights, live. This was supposed to be a quiet way out... someone leaked
 			#      our position. When the light comes, hide in a marked recess."

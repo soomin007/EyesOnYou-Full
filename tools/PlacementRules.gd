@@ -1,0 +1,423 @@
+extends RefCounted
+
+# 적과 매복의 자리가 지켜야 할 규칙. tools/InvariantSweep.gd 가 모든 방에 대고 돌린다.
+# 각 규칙이 왜 있는지는 docs/design/encounters.md 의 "배치 규칙"에 있다. 숫자를 바꾸면 그 문서도 함께 고친다.
+#
+# check(라우트, 막, 방 자료) 는 어긴 것을 한 줄씩 적어 돌려준다. 빈 배열이면 통과다.
+# 화면에 그려지는 것이 아니라 자료만 보므로, 배경에 묻히는지는 tools/map_shots.py 로 따로 본다.
+
+const FLYING: Array = ["drone"]
+const ACT1_KINDS: Array = ["patrol", "sniper", "shield"]   # 막 1은 사람 경비만 나온다(docs/design/act_identity.md)
+const BODY_HALF_W: float = 20.0
+const BODY_H: float = 54.0
+const SNAP_UP: float = 20.0       # Enemy._snap_to_floor 가 발밑을 찾는 범위
+const SNAP_DOWN: float = 240.0
+const MAX_DROP: float = 60.0      # 이보다 높이 뜬 자리는 적이 눈앞에서 뚝 떨어진다
+const LIP: float = 14.0           # 바닥에 깔린 턱. 이만큼은 발에 걸리지도 몸을 가리지도 않는다
+const START_CLEAR: float = 420.0  # 방에 들어서자마자 맞지 않을 거리. 등을 보인 적과 방패병(앞을 420px 본다)과 드론은 이만큼이면 된다
+const START_CLEAR_FACING: float = 580.0   # 출발점을 바라보는 적은 앞을 560px 본다(EnemySenses.SIGHT_AHEAD)
+const START_CLEAR_SNIPER: float = 620.0   # 저격수의 사거리는 600이다
+const VIEW_HALF_W: float = 640.0
+const VIEW_HALF_H: float = 360.0
+const AMBUSH_NEAR: float = 220.0  # 예고 0.85초 동안 요원이 물러설 거리
+const AMBUSH_FAR_BEHIND: float = 560.0
+const AMBUSH_FAR_AHEAD: float = 500.0     # 카메라가 뒤따라오는 만큼 앞쪽은 좁게 본다
+const AMBUSH_MAX: int = 3
+const AMBUSH_HOLD: float = 700.0          # 매복 선에서 이 안에 요원을 붙잡는 것이 있어야 한다
+const CROWD_WINDOW: float = 900.0
+const CROWD_MAX: int = 5
+const GRENADIER_GAP: float = 700.0
+const THROW_NEAR: float = 200.0   # 유탄병이 던지는 거리(GrenadierBehavior.NEAR, FAR)
+const THROW_FAR: float = 540.0
+const THROW_HAND: float = 47.0    # 발밑에서 손까지
+const THROW_SHARE: float = 0.35   # 요원이 다가오는 바닥 가운데 유탄이 닿아야 하는 몫
+const START_APART: float = 60.0   # 출발점과 기믹 사이. 요원 몸의 반폭 14에 한 걸음을 더했다
+# 바닥에 선 요원의 탄은 34~28px, 순찰병의 탄은 21~15px 높이로 난다. 발판의 두께가 요원의 탄만 가리는 높이가 있다.
+const SHOT_HIGH: float = 34.0
+const SHOT_LOW: float = 21.0
+
+static func check(rid: String, act: int, layout: Dictionary) -> Array:
+	var bad: Array = []
+	if layout.is_empty() or layout.has("boss"):
+		return bad
+	var waves: Array = layout.get("waves", [])
+	if not waves.is_empty():
+		# 한자리에서 막는 방. 적이 나오는 순간의 요원 자리를 모르므로, 딛고 설 곳이 있는지와 유탄병의 수만 본다.
+		for i in waves.size():
+			for u in _entries((waves[i] as Dictionary).get("enemies", {})):
+				for line in _check_spot(layout, u):
+					bad.append("웨이브 %d의 %s" % [i + 1, line])
+			for line in _check_kinds(rid, act, _entries((waves[i] as Dictionary).get("enemies", {}))):
+				bad.append("웨이브 %d의 %s" % [i + 1, line])
+		return bad
+	var standing: Array = _entries(layout.get("enemies", {}))
+	for d in layout.get("deceits", []):
+		standing.append(_unit(str((d as Dictionary).get("true", "bomber")), d))
+	for f in layout.get("feigns", []):
+		standing.append(_unit("patrol", f))
+	for u in standing:
+		bad.append_array(_check_spot(layout, u))
+		bad.append_array(_check_start(layout, u))
+		bad.append_array(_check_goal(layout, u))
+		bad.append_array(_check_throw(layout, u))
+	bad.append_array(_check_start_ground(layout))
+	bad.append_array(_check_low_platforms(layout))
+	bad.append_array(_check_tripwires(layout))
+	bad.append_array(_check_kinds(rid, act, standing))
+	bad.append_array(_check_crowd(layout, standing))
+	bad.append_array(_check_gate(layout, standing))
+	bad.append_array(_check_ambushes(layout, act, rid))
+	return bad
+
+# ─── 한 명의 자리 ───
+
+static func _entries(by_kind: Dictionary) -> Array:
+	var out: Array = []
+	for kind in by_kind:
+		for entry in by_kind[kind]:
+			out.append(_unit(str(kind), entry))
+	return out
+
+static func _unit(kind: String, entry: Variant) -> Dictionary:
+	return {"kind": kind, "at": MapData.enemy_pos(entry), "traits": MapData.enemy_traits(entry)}
+
+static func _name(u: Dictionary) -> String:
+	var at: Vector2 = u["at"]
+	return "%s(%d,%d)" % [u["kind"], int(at.x), int(at.y)]
+
+static func ground_y(layout: Dictionary) -> float:
+	var world: Vector2 = layout.get("world_size", Vector2(4400.0, 720.0))
+	return float(layout.get("ground_y", world.y - 120.0))
+
+# 적의 발밑. Enemy._snap_to_floor 처럼 위에서 아래로 훑어 처음 닿는 면을 고른다. 없으면 빈 사전이다.
+static func _footing(layout: Dictionary, at: Vector2) -> Dictionary:
+	var best: Dictionary = {}
+	for s in _surfaces(layout):
+		var top: float = float(s["top"])
+		if at.x < float(s["left"]) or at.x > float(s["right"]):
+			continue
+		if top < at.y - SNAP_UP or top > at.y + SNAP_DOWN:
+			continue
+		if best.is_empty() or top < float(best["top"]):
+			best = s
+	return best
+
+static func _surfaces(layout: Dictionary) -> Array:
+	var world: Vector2 = layout.get("world_size", Vector2(4400.0, 720.0))
+	var gy: float = ground_y(layout)
+	var out: Array = [{"top": gy, "left": 0.0, "right": world.x, "bottom": INF, "what": "지면"}]
+	for p in layout.get("platforms", []):
+		var d: Dictionary = p
+		var c: Vector2 = d.get("pos", Vector2.ZERO)
+		var half: float = float(d.get("w", 220.0)) * 0.5
+		out.append({"top": c.y - 12.0, "left": c.x - half, "right": c.x + half, "bottom": c.y + 12.0, "what": "발판"})
+	for b in layout.get("destructible_covers", []):
+		var d2: Dictionary = b
+		var foot: Vector2 = d2.get("pos", Vector2.ZERO)
+		var hw: float = float(d2.get("w", 96.0)) * 0.5
+		out.append({"top": foot.y - float(d2.get("h", 72.0)), "left": foot.x - hw, "right": foot.x + hw, "bottom": foot.y, "what": "엄폐물"})
+	for h in layout.get("hurdles", []):
+		var d3: Dictionary = h
+		var hx: float = float(d3.get("x", 0.0))
+		var hhw: float = float(d3.get("w", 50.0)) * 0.5
+		out.append({"top": gy - float(d3.get("h", 100.0)), "left": hx - hhw, "right": hx + hhw, "bottom": gy, "what": "잔해"})
+	return out
+
+# 바닥 위의 낮은 발판이 요원의 탄만 막고 적의 탄은 밑으로 보내면, 서로 마주 보고 쏘는데 한쪽만 맞는다.
+static func _check_low_platforms(layout: Dictionary) -> Array:
+	var bad: Array = []
+	var gy: float = ground_y(layout)
+	for p in layout.get("platforms", []):
+		var c: Vector2 = (p as Dictionary).get("pos", Vector2.ZERO)
+		var gap: float = gy - (c.y + 12.0)   # 바닥과 발판 밑면 사이
+		if gap < SHOT_HIGH and gap > SHOT_LOW:
+			bad.append("발판(%d,%d)이 요원의 탄만 막고 적의 탄은 지나 보낸다. %dpx 올린다" % [int(c.x), int(c.y), int(ceil(SHOT_HIGH - gap))])
+	return bad
+
+static func _check_spot(layout: Dictionary, u: Dictionary) -> Array:
+	var at: Vector2 = u["at"]
+	var world: Vector2 = layout.get("world_size", Vector2(4400.0, 720.0))
+	if at.x < 40.0 or at.x > world.x - 40.0 or at.y < 0.0 or at.y > world.y:
+		return ["%s 세계 밖" % _name(u)]
+	if u["kind"] in FLYING:
+		return []
+	var foot: Dictionary = _footing(layout, at)
+	if foot.is_empty():
+		return ["%s 발밑이 없다" % _name(u)]
+	var bad: Array = []
+	var top: float = float(foot["top"])
+	if top - at.y > MAX_DROP:
+		bad.append("%s 바닥에서 %dpx 떠 있다" % [_name(u), int(top - at.y)])
+	if foot["what"] != "지면" and (at.x - float(foot["left"]) < 14.0 or float(foot["right"]) - at.x < 14.0):
+		bad.append("%s 발판 끝에 걸쳐 있다" % _name(u))
+	for s in _surfaces(layout):
+		if s["what"] == "지면" or s == foot:
+			continue
+		var overlap_x: bool = at.x + BODY_HALF_W > float(s["left"]) and at.x - BODY_HALF_W < float(s["right"])
+		if overlap_x and float(s["bottom"]) > top - BODY_H and float(s["top"]) < top - LIP:
+			bad.append("%s 몸이 %s(위 y%d)에 겹친다" % [_name(u), s["what"], int(s["top"])])
+	for sp in layout.get("spikes", []):
+		var d: Dictionary = sp
+		var sy: float = float(d.get("y", ground_y(layout) - 6.0))
+		if absf(sy + 6.0 - top) < 30.0 and absf(at.x - float(d.get("x", 0.0))) < float(d.get("w", 90.0)) * 0.5 + BODY_HALF_W:
+			bad.append("%s 가시(x%d) 위에 선다" % [_name(u), int(d.get("x", 0.0))])
+	return bad
+
+static func _check_start(layout: Dictionary, u: Dictionary) -> Array:
+	var at: Vector2 = u["at"]
+	var start: Vector2 = layout.get("player_start", Vector2(140.0, 540.0))
+	if _is_vertical(layout):
+		return ["%s 출발점과 너무 가깝다" % _name(u)] if at.distance_to(start) < 200.0 else []
+	var gap: float = absf(at.x - start.x)
+	# 방향을 적지 않은 적은 처음에 요원 쪽을 본다(Enemy._settle).
+	var turned_away: bool = int((u["traits"] as Dictionary).get("face", 0)) == int(signf(at.x - start.x))
+	var need: float = START_CLEAR_FACING if not turned_away and u["kind"] in ["patrol", "bomber", "grenadier"] else START_CLEAR
+	if u["kind"] == "sniper":
+		need = START_CLEAR_SNIPER
+	return ["%s 출발점과 %dpx (필요 %d)" % [_name(u), int(gap), int(need)]] if gap < need else []
+
+# 들어서자마자 기믹 안에 서 있지 않은가. 코드가 놓는 판정(압력판, 단말기, 골)은 자료에 없으므로 BootSweep 이 방을 띄워서 본다.
+static func _check_start_ground(layout: Dictionary) -> Array:
+	if _is_vertical(layout):
+		return []
+	var x: float = (layout.get("player_start", Vector2(140.0, 540.0)) as Vector2).x
+	var bad: Array = []
+	for s in _gimmick_spans(layout):
+		var gap: float = maxf(float(s["left"]) - x, x - float(s["right"]))
+		if gap < START_APART:
+			bad.append("출발점(x%d)이 %s(x%d~%d)에 닿는다" % [int(x), s["what"], int(s["left"]), int(s["right"])])
+	return bad
+
+# 바닥을 차지하는 기믹의 좌우 폭. 판정 폭은 각 기믹 스크립트에 있는 값이다.
+static func _gimmick_spans(layout: Dictionary) -> Array:
+	var out: Array = []
+	for rule in [["steam_vents", 32.0, "증기 분출구"], ["drips", 30.0, "낙수"], ["tripwires", 4.0, "감지선"], ["shutters", 13.0, "셔터"]]:
+		for g in layout.get(rule[0], []):
+			var gx: float = float((g as Dictionary).get("x", 0.0))
+			out.append({"left": gx - float(rule[1]), "right": gx + float(rule[1]), "what": rule[2]})
+	for rule in [["arc_zones", "x1", "x2", "방전 구간"], ["conveyors", "x1", "x2", "벨트"], ["debris_zones", "x_min", "x_max", "낙하 잔해 구간"]]:
+		for g in layout.get(rule[0], []):
+			out.append({"left": float((g as Dictionary).get(rule[1], 0.0)), "right": float((g as Dictionary).get(rule[2], 0.0)), "what": rule[3]})
+	for rule in [["spikes", 90.0, "가시"], ["deceit_spikes", 120.0, "위장 가시"], ["deceit_spikes_alt", 120.0, "위장 가시"], ["hurdles", 50.0, "잔해"]]:
+		for g in layout.get(rule[0], []):
+			var d: Dictionary = g
+			var half: float = float(d.get("w", rule[1])) * 0.5
+			out.append({"left": float(d.get("x", 0.0)) - half, "right": float(d.get("x", 0.0)) + half, "what": rule[2]})
+	for c in layout.get("destructible_covers", []):
+		var at: Vector2 = (c as Dictionary).get("pos", Vector2.ZERO)
+		var hw: float = float((c as Dictionary).get("w", 96.0)) * 0.5
+		out.append({"left": at.x - hw, "right": at.x + hw, "what": "엄폐물"})
+	for j in layout.get("discharge_jets", []):
+		var jx: float = float((j as Dictionary).get("x", 0.0))
+		var end: float = jx + float((j as Dictionary).get("len", 480.0)) * float((j as Dictionary).get("dir", 1))
+		out.append({"left": minf(jx, end), "right": maxf(jx, end), "what": "방류"})
+	var lever: Variant = (layout.get("mid_gate", {}) as Dictionary).get("lever")
+	if lever is Vector2:
+		out.append({"left": (lever as Vector2).x - 20.0, "right": (lever as Vector2).x + 20.0, "what": "레버"})
+	return out
+
+# 감지선은 걷는 요원의 발에 걸려야 한다. LaserTripwire 는 발의 높이만 보므로, 바닥에서 떠 있는 선은 밑으로 걸어 지나가도 켜지지 않는다.
+static func _check_tripwires(layout: Dictionary) -> Array:
+	var bad: Array = []
+	if _is_vertical(layout):
+		return bad
+	var gy: float = ground_y(layout)
+	for t in layout.get("tripwires", []):
+		var wire: Dictionary = t
+		var y0: float = float(wire.get("y", 0.0))
+		var y1: float = y0 + float(wire.get("len", 240.0)) * (-1.0 if str(wire.get("dir", "down")) == "up" else 1.0)
+		if minf(y0, y1) > gy - 2.0 or maxf(y0, y1) < gy - 2.0:
+			bad.append("감지선(%d) 바닥(%d)에 닿지 않아 걸어서는 켜지지 않는다" % [int(wire.get("x", 0.0)), int(gy)])
+		var linked: Array = (layout.get("traps", []) as Array).filter(func(g: Dictionary) -> bool:
+			return str(g.get("trigger_id", "")) == str(wire.get("trigger_id", "")))
+		if linked.is_empty():
+			bad.append("감지선(%d) 이어진 포탑이 없다" % int(wire.get("x", 0.0)))
+	return bad
+
+static func _check_goal(layout: Dictionary, u: Dictionary) -> Array:
+	if str(layout.get("goal_type", "POSITION")) != "POSITION" or _is_vertical(layout):
+		return []
+	var goal: Vector2 = layout.get("goal_pos", Vector2.ZERO)
+	return ["%s 골보다 뒤에 있다" % _name(u)] if (u["at"] as Vector2).x > goal.x - 40.0 else []
+
+# 유탄병은 떨어질 자리까지 길이 트여 있어야 팔을 든다. 요원의 머리 위나 둘 사이에 발판이 걸쳐 있으면 한 번도 던지지 못한다.
+static func _check_throw(layout: Dictionary, u: Dictionary) -> Array:
+	if u["kind"] != "grenadier" or _is_vertical(layout):
+		return []
+	var share: float = throw_share(layout, u)
+	if share >= THROW_SHARE:
+		return []
+	return ["%s 다가오는 바닥의 %d%%에만 유탄이 닿는다(필요 %d%%)" % [_name(u), int(share * 100.0), int(THROW_SHARE * 100.0)]]
+
+# 요원이 다가오는 쪽 바닥을 20px마다 짚어 유탄이 닿는 몫을 센다.
+static func throw_share(layout: Dictionary, u: Dictionary) -> float:
+	var at: Vector2 = u["at"]
+	var foot: Dictionary = _footing(layout, at)
+	if foot.is_empty():
+		return 0.0
+	var side: float = signf((layout.get("player_start", Vector2(140.0, 540.0)) as Vector2).x - at.x)
+	var hand := Vector2(at.x + side * 5.0, float(foot["top"]) - THROW_HAND)
+	var gy: float = ground_y(layout)
+	var seen: int = 0
+	var reached: int = 0
+	var gap: float = THROW_NEAR
+	while gap <= THROW_FAR:
+		var spot := Vector2(at.x + side * gap, gy - EnemyGrenade.BODY)
+		gap += 20.0
+		if spot.x < 40.0:
+			break
+		seen += 1
+		if _throw_clear(layout, hand, spot):
+			reached += 1
+	return float(reached) / float(maxi(1, seen))
+
+# EnemyGrenade.path_clear 를 자료 위에서 셈한다. 올라갈 때는 발판을 지나가고, 내려올 때는 무엇에도 걸리지 않아야 한다.
+static func _throw_clear(layout: Dictionary, a: Vector2, b: Vector2) -> bool:
+	var prev: Vector2 = a
+	for i in EnemyGrenade.PATH_STEPS:
+		var next: Vector2 = EnemyGrenade.point(a, b, float(i + 1) / float(EnemyGrenade.PATH_STEPS))
+		for s in _surfaces(layout):
+			if s["what"] == "지면" or (s["what"] == "발판" and next.y < prev.y):
+				continue
+			var box := Rect2(float(s["left"]), float(s["top"]), float(s["right"]) - float(s["left"]), float(s["bottom"]) - float(s["top"])).grow(EnemyGrenade.BODY - 1.0)
+			if box.has_point(prev) or box.has_point(next) or box.has_point((prev + next) * 0.5):
+				return false
+		prev = next
+	return true
+
+static func _is_vertical(layout: Dictionary) -> bool:
+	return str(layout.get("world_type", "HORIZONTAL")).begins_with("VERTICAL")
+
+# ─── 방 전체 ───
+
+static func _check_kinds(rid: String, act: int, units: Array) -> Array:
+	var bad: Array = []
+	for u in units:
+		if act == 0 and not (u["kind"] in ACT1_KINDS):
+			bad.append("%s 막 1에는 사람 경비만 둔다(%s)" % [_name(u), rid])
+	var throwers: Array = units.filter(func(u: Dictionary) -> bool: return u["kind"] == "grenadier")
+	for i in throwers.size():
+		for j in range(i + 1, throwers.size()):
+			if (throwers[i]["at"] as Vector2).distance_to(throwers[j]["at"]) < GRENADIER_GAP:
+				bad.append("%s 와 %s 유탄병 둘이 한 조우에 있다" % [_name(throwers[i]), _name(throwers[j])])
+	return bad
+
+# 한 화면쯤 되는 폭에 몇이나 서 있는가. 늘리는 대신 구성을 바꾸라는 뜻의 상한이다.
+static func _check_crowd(layout: Dictionary, units: Array) -> Array:
+	var vertical: bool = _is_vertical(layout)
+	var limit: int = int(layout.get("crowd_max", CROWD_MAX))
+	for u in units:
+		var from: float = (u["at"] as Vector2).y if vertical else (u["at"] as Vector2).x
+		var n: int = 0
+		for v in units:
+			var t: float = (v["at"] as Vector2).y if vertical else (v["at"] as Vector2).x
+			if t >= from and t <= from + (CROWD_WINDOW * 0.6 if vertical else CROWD_WINDOW):
+				n += 1
+		if n > limit:
+			return ["%s 부터 한 화면에 %d명(상한 %d)" % [_name(u), n, limit]]
+	return []
+
+static func _check_gate(layout: Dictionary, units: Array) -> Array:
+	var g: Dictionary = layout.get("mid_gate", {})
+	if g.is_empty():
+		return []
+	var bad: Array = []
+	var gx: float = float(g.get("x", 0.0))
+	for u in units:
+		if absf((u["at"] as Vector2).x - gx) < 24.0 + BODY_HALF_W + 16.0:
+			bad.append("%s 관문(x%d)에 끼인다" % [_name(u), int(gx)])
+	match str(g.get("mode", "lever")):
+		"lever":
+			var lever: Vector2 = g.get("lever", Vector2.ZERO)
+			for u in units:
+				if u["kind"] == "drone" and (u["at"] as Vector2).distance_to(lever) < 300.0:
+					bad.append("%s 레버 위에 드론이 떠 있다" % _name(u))
+		"clear":
+			var zone: Array = g.get("zone", [])
+			var guards: int = 0
+			for u in units:
+				var x: float = (u["at"] as Vector2).x
+				if x < float(zone[0]) or x > minf(float(zone[1]), gx - 40.0):
+					continue
+				guards += 1
+				if u["kind"] == "shield":
+					bad.append("%s 전멸 관문 구역에 방패병을 두지 않는다" % _name(u))
+			if guards == 0:
+				bad.append("관문(x%d) 구역에 경비가 없다" % int(gx))
+	return bad
+
+# ─── 매복 ───
+
+static func _check_ambushes(layout: Dictionary, act: int, rid: String) -> Array:
+	var bad: Array = []
+	var list: Array = layout.get("ambushes", [])
+	if list.size() > 1:
+		bad.append("매복이 %d번이다. 방마다 하나까지다" % list.size())
+	for a0 in list:
+		var a: Dictionary = a0
+		var units: Array = _entries(a.get("enemies", {}))
+		if units.is_empty() or units.size() > AMBUSH_MAX:
+			bad.append("매복이 %d명이다(1~%d)" % [units.size(), AMBUSH_MAX])
+		bad.append_array(_check_kinds(rid, act, units))
+		var vertical: bool = a.has("y")
+		var line: float = float(a.get("y" if vertical else "x", 0.0))
+		var start: Vector2 = layout.get("player_start", Vector2(140.0, 540.0))
+		var goal: Vector2 = layout.get("goal_pos", Vector2.ZERO)
+		var s: float = start.y if vertical else start.x
+		var e: float = goal.y if vertical else goal.x
+		if (line - s) * (e - s) <= 0.0 or absf(line - s) >= absf(e - s) - 200.0:
+			bad.append("매복 선 %d 이 출발점과 골 사이에 없다" % int(line))
+		for u in units:
+			bad.append_array(_check_spot(layout, u))
+			bad.append_array(_check_goal(layout, u))
+			bad.append_array(_check_ambush_view(layout, u, line, vertical))
+		# 막 1(act 0)은 뒤에서도 나온다는 것을 배우는 곳이라 그냥 지나칠 수 있어도 된다.
+		if act >= 1 and not vertical and not _held_ahead(layout, units, line, signf(e - s)):
+			bad.append("매복(선 x%d)이 뒤에서만 나오는데 앞에 요원을 붙잡는 것이 없다. 걷기만 해도 지나친다" % int(line))
+	return bad
+
+# 뒤에서 나온 적은 걸어가는 요원을 따라잡지 못한다. 적탄은 480px 를 나는 동안 요원(240)보다 130px 밖에 더 가지 못하고,
+# 폭탄병은 210으로 뛴다. 그래서 앞에서도 나오거나, 닫힌 문이나 방패병이나 훑는 빔이 앞에서 요원을 붙잡아야 한다.
+static func _held_ahead(layout: Dictionary, units: Array, line: float, way: float) -> bool:
+	if layout.has("sweep_beam"):
+		return true
+	var stops: Array = []
+	for u in units:
+		stops.append((u["at"] as Vector2).x)
+	for u in _entries(layout.get("enemies", {})):
+		if u["kind"] == "shield":
+			stops.append((u["at"] as Vector2).x)
+	var g: Dictionary = layout.get("mid_gate", {})
+	if not g.is_empty():
+		stops.append(float(g.get("x", 0.0)))
+	for x in stops:
+		var gap: float = (float(x) - line) * way
+		if gap > 0.0 and gap < AMBUSH_HOLD:
+			return true
+	return false
+
+# 선을 넘는 순간 예고가 화면 안에서 보이는가, 요원과 너무 가깝지 않은가, 관문이 둘 사이를 막지 않는가.
+static func _check_ambush_view(layout: Dictionary, u: Dictionary, line: float, vertical: bool) -> Array:
+	var at: Vector2 = u["at"]
+	var world: Vector2 = layout.get("world_size", Vector2(4400.0, 720.0))
+	var bad: Array = []
+	if vertical:
+		if absf(at.y - line) > VIEW_HALF_H - 50.0:
+			bad.append("%s 매복 자리가 화면 밖이다(선 y%d)" % [_name(u), int(line)])
+		return bad
+	var ahead: bool = at.x > line
+	var gap: float = absf(at.x - line)
+	var cam: float = clampf(line, VIEW_HALF_W, maxf(VIEW_HALF_W, world.x - VIEW_HALF_W))
+	if gap < AMBUSH_NEAR:
+		bad.append("%s 매복 자리가 선(x%d)과 %dpx 로 너무 가깝다" % [_name(u), int(line), int(gap)])
+	if gap > (AMBUSH_FAR_AHEAD if ahead else AMBUSH_FAR_BEHIND) or absf(at.x - cam) > VIEW_HALF_W - 40.0:
+		bad.append("%s 매복 자리가 화면 밖이다(선 x%d)" % [_name(u), int(line)])
+	var g: Dictionary = layout.get("mid_gate", {})
+	if not g.is_empty():
+		var gx: float = float(g.get("x", 0.0))
+		if (line < gx) != (at.x < gx):
+			bad.append("%s 매복 자리와 선 사이를 관문(x%d)이 막는다" % [_name(u), int(gx)])
+		var zone: Array = g.get("zone", [])
+		if str(g.get("mode", "")) == "clear" and at.x >= float(zone[0]) - 40.0 and at.x <= gx:
+			bad.append("%s 전멸 관문이 세지 않는 적이 구역 안에 나온다" % _name(u))
+	return bad

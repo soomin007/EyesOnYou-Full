@@ -37,10 +37,15 @@ static func _sewers_inflow() -> Dictionary:
 			{"pos": Vector2(1580, 470), "w": 180.0},
 			{"pos": Vector2(2000, 480), "w": 160.0},
 		],
+		# 묻는 것: 물이 차기 전에 저 발판을 빼앗을 수 있는가. 대피할 발판 넷 가운데 두 곳에 먼저 차지한 사람이 있다.
 		"enemies": {
-			"patrol": [Vector2(760, 560.0), Vector2(1700, 560.0)],
-			"sniper": [], "bomber": [], "shield": [],
-			"drone":  [Vector2(1300, 430.0)],
+			"patrol": [
+				Vector2(760, 600),
+				{"pos": Vector2(1050, 438), "face": -1, "post": true},
+				Vector2(1330, 600),
+				{"pos": Vector2(1580, 448), "face": -1},
+			],
+			"shield": [{"pos": Vector2(1780, 600), "face": -1}],
 		},
 		"route_lines": [
 			{"x": 240.0, "who": "veil", "text": "펌프가 아직 살아 있습니다. 물이 차오르면 높은 발판으로 오르십시오. 잠긴 채 버티면 몸이 상합니다.", "dur": 4.0},
@@ -83,8 +88,7 @@ static func _sewers_junction() -> Dictionary:
 			{"pos": Vector2(200, 960),  "w": 220.0},
 			{"pos": Vector2(260, 1120), "w": 220.0},
 			{"pos": Vector2(200, 1280), "w": 240.0},
-			# 우측 · 좁은 파이프 (가시 + HP). 발판 폭 80으로 좁힘 · 가시
-			# 사이 통과를 빠듯하게 만들어 위협을 의미있게.
+			# 우측 · 좁은 파이프(폭 80). 가운데 저격수의 조준선을 받으며 내려가는 대신 보상이 크다.
 			{"pos": Vector2(960, 800),  "w": 80.0},
 			{"pos": Vector2(960, 960),  "w": 80.0},
 			{"pos": Vector2(960, 1120), "w": 80.0},
@@ -97,26 +101,27 @@ static func _sewers_junction() -> Dictionary:
 			# 합류
 			{"pos": Vector2(580, 1440), "w": 240.0},
 			{"pos": Vector2(480, 1620), "w": 220.0},
-			{"pos": Vector2(580, 1800), "w": 240.0},  # 하층 - bomber 자리
+			{"pos": Vector2(580, 1800), "w": 240.0},  # 하층, 쉬는 칸
 			# 하층 → 바닥
 			{"pos": Vector2(480, 1980), "w": 220.0},
 			{"pos": Vector2(580, 2160), "w": 280.0},  # 골 직전
 		],
+		# 묻는 것: 세 갈래 가운데 어디로 내려갈 것인가. 왼쪽은 넓지만 경비가 있고, 오른쪽은 보상이 크지만 조준선을 받는다.
+		# 가운데로 뛰어내리면 저격수 바로 위 발판(640,1000)이라 머리 위를 잡는다. 합류한 뒤에는 차오르는 물이 쫓아온다.
 		"enemies": {
-			# 좌측 통로 patrol · 발판 위 (y = platform y - 30 ≈ 발판 위 서있는 위치)
-			"patrol": [Vector2(280, 770.0), Vector2(200, 930.0), Vector2(260, 1090.0)],
-			"sniper": [],
-			"drone":  [],
-			# bomber: 합류점 직후 좁은 통로 압박
-			"bomber": [Vector2(480, 1410.0), Vector2(580, 1770.0), Vector2(480, 1950.0)],
-			"shield": [],
+			"patrol": [
+				{"pos": Vector2(230, 770), "face": -1},
+				{"pos": Vector2(190, 1090), "face": -1},
+				{"pos": Vector2(565, 1590), "face": 1},
+				Vector2(520, 1950),
+			],
+			"sniper": [Vector2(700, 1210)],
 		},
 		"rewards": {
-			# 좌측 (patrol+XP 통로) · XP 2개. patrol 처치 XP가 추가로 붙음.
+			# 좌측(경비 통로) XP 2개. 경비를 잡으면 경험치가 더 붙는다.
 			"xp_orbs": [
 				Vector2(200, 1240.0), Vector2(240, 1240.0),
-				# 우측 (가시+위험) 끝 · XP 3개 + HP. 가시 dmg 2를 감수한 만큼
-				# patrol 통로보다 의미있게 큰 보상.
+				# 우측(조준선 통로) 끝 XP 3개와 HP. 저격수를 끊거나 박자를 읽어야 닿는다.
 				Vector2(940, 1240.0), Vector2(980, 1240.0), Vector2(1020, 1240.0),
 			],
 			"hp_pickups": [Vector2(960, 1240.0)],
@@ -131,7 +136,7 @@ static func _sewers_junction() -> Dictionary:
 			{"x": 140.0, "y": 1268.0, "w": 60.0},
 			# 합류부(580, 1440, w=240) 좌측 · 양 분기 끝에서 진입 시 위협. dmg 2.
 			{"x": 500.0, "y": 1428.0, "w": 60.0, "dmg": 2},
-			# 하층 발판(580, 1800, w=240) 좌측 · bomber 자리와 함께 압박. dmg 2.
+			# 하층 발판(580, 1800, w=240) 좌측. dmg 2.
 			{"x": 500.0, "y": 1788.0, "w": 60.0, "dmg": 2},
 			# 골 직전 발판(580, 2160, w=280) 좌측 · 마지막 함정. dmg 2.
 			{"x": 480.0, "y": 2148.0, "w": 80.0, "dmg": 2},
@@ -173,12 +178,20 @@ static func _cooling_intake() -> Dictionary:
 			{"x": 2120, "h": 300.0},
 			{"x": 2460, "h": 260.0},
 		],
+		# 묻는 것: 김이 멎는 사이에 방패를 넘을 수 있는가. 방패병 둘 다 분출구를 지난 자리에서 앞을 막는다.
 		"enemies": {
-			"patrol": [Vector2(880, 540.0), Vector2(1500, 540.0), Vector2(2250, 540.0)],
-			"sniper": [], "drone": [], "bomber": [], "shield": [],
+			"patrol": [
+				{"pos": Vector2(860, 600), "face": 1},
+				{"pos": Vector2(1390, 438), "face": -1, "post": true},
+				{"pos": Vector2(1980, 448), "face": -1},
+			],
+			"shield": [
+				{"pos": Vector2(1320, 600), "face": -1},
+				{"pos": Vector2(2290, 600), "face": -1},   # 분출구 둘(2120, 2460) 사이
+			],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1350, 430.0), Vector2(1980, 440.0)],
+			"xp_orbs":    [Vector2(1425, 430.0), Vector2(2050, 440.0)],   # 둘 다 발판 위 경비의 등 뒤
 			"hp_pickups": [],
 		},
 		"spikes": [],
@@ -229,20 +242,29 @@ static func _cooling_core() -> Dictionary:
 			{"x": 3700, "h": 260.0},
 			{"x": 4100, "h": 300.0},
 		],
+		# 묻는 것: 발밑과 머리 위 가운데 어디를 먼저 볼 것인가. 발밑은 증기, 머리 위는 드론이 맡는다.
+		# 드론은 통로 위를 점한다(상성은 글라이드). 유탄병은 비밀 레버가 있는 높은 파이프(1560,380)를 사정거리에 두고,
+# 가만히 서서 드론만 쏘지 못하게 한다. 레버 발판 자체는 비워 둔다(사용자 2026-06-19, 레버는 안전한 자리에).
 		"enemies": {
-			"patrol": [Vector2(820, 540.0), Vector2(2500, 540.0), Vector2(3550, 540.0)],
-			"sniper": [],
-			# 드론 · 머리 위 호버(상성=글라이드). 통로 위를 점한다.
-			"drone":  [Vector2(1180, 250.0), Vector2(1900, 240.0), Vector2(2700, 260.0), Vector2(3850, 250.0)],
-			"bomber": [], "shield": [],
+			"patrol": [
+				Vector2(820, 600),
+				{"pos": Vector2(2500, 600), "face": -1},
+				{"pos": Vector2(2980, 448), "face": -1},
+			],
+			"drone":  [Vector2(1180, 250), Vector2(2700, 260), Vector2(3850, 250)],
+			"grenadier": [{"pos": Vector2(1900, 438), "face": -1, "post": true}],
+			"shield": [{"pos": Vector2(3560, 600), "face": -1}],
 		},
+		# 비틀기: 다 지났다고 믿은 출구 쪽에서 폭탄병이 뛰어온다. 방패병(3560)을 그냥 넘어왔다면 앞뒤로 끼인다.
+		"ambushes": [{"x": 3900.0, "enemies": {"bomber": [Vector2(4360, 600)]}}],
 		"rewards": {
-			"xp_orbs":    [Vector2(1160, 410.0), Vector2(1200, 410.0), Vector2(2580, 410.0), Vector2(3850, 410.0)],
+			"xp_orbs":    [Vector2(1200, 410.0), Vector2(1950, 430.0), Vector2(2580, 410.0), Vector2(3850, 410.0)],
 			# 글라이드 게이트 알코브(2120,180) · 흡인 반경 축소(직접 도달 필요). XP 3.
 			"gate_orbs":  [Vector2(2095, 158.0), Vector2(2120, 158.0), Vector2(2145, 158.0)],
-			"hp_pickups": [Vector2(2980, 440.0)],
+			"hp_pickups": [Vector2(3050, 440.0)],   # 발판 위 경비의 등 뒤
 		},
 		"spikes": [],
+		"no_spike_fallback": true,   # 증기와 짜 놓은 조우 사이에 자동 가시가 끼지 않게
 	}
 
 # 방3 · 배기 스택. 증기 최밀 구간을 뚫고 배기 밸브 레버(상단 배관)를 당겨야 격벽이 열린다
@@ -277,17 +299,18 @@ static func _cooling_exhaust() -> Dictionary:
 			{"x": 2700, "h": 300.0},
 			{"x": 2960, "h": 260.0},
 		],
+		# 묻는 것: 레버를 당기기 전에 뒤를 비웠는가. 레버로 오르는 순간 뒤에서 폭탄병이 달려온다.
 		"enemies": {
-			"patrol": [Vector2(950, 540.0), Vector2(1750, 540.0)],
-			"sniper": [],
+			"patrol": [Vector2(980, 600), {"pos": Vector2(2280, 600), "face": -1}],
 			# 드론은 레버(2560) 상공 초기 점유 금지 · 호버 고도가 레버 발판과 겹쳐 당기기
 			# 소프트락 위험(봇 실측 · 유도 없는 실플레이어도 동형).
-			"drone":  [Vector2(1150, 250.0), Vector2(1860, 240.0)],
-			"bomber": [], "shield": [],
+			"drone":  [Vector2(1150, 250), Vector2(1860, 240)],
+			"grenadier": [{"pos": Vector2(1800, 438), "face": -1, "post": true}],
 		},
+		"ambushes": [{"x": 2480.0, "enemies": {"bomber": [Vector2(2180, 600)]}}],
 		"rewards": {
 			"xp_orbs":    [Vector2(1150, 410.0), Vector2(2560, 350.0)],
-			"hp_pickups": [Vector2(620, 430.0)],
+			"hp_pickups": [Vector2(1855, 430.0)],   # 유탄병의 자리
 		},
 		"spikes": [],
 		"no_spike_fallback": true,
@@ -349,20 +372,21 @@ static func _pump_station() -> Dictionary:
 			{"x": 560.0, "who": "veil", "text": "여기부터 방류 구간입니다. 바닥의 방류구가 덜컹거리면 곧 물을 뿜습니다. 물길에서 비키거나, 발판 위로 오르십시오.", "dur": 4.4},
 			{"x": 1050.0, "who": "veil", "text": "저격이 파이프 통로 위에 거치돼 있습니다. 바로 밑은 안 보이는 사각입니다. 올라가서 끊거나, 조준 틈에 지나가십시오.", "dur": 4.4},
 		],
+		# 묻는 것: 바로 밑으로 갈 것인가, 올라가 끊을 것인가. 저격수 바로 밑은 사각이지만 방류가 그 바닥을 쓸고 간다.
+		# 레버로 가는 길목(2480, 2840 발판)과 관문 뒤(3900~4550)에 조우를 나눠 놓고, 3300~3800은 비운다.
 		"enemies": {
-			# 압력(파일럿 유지 + 고도 격상): 존1 = 거치대 저격 1500/2300의 하향 사선이 지상
-			# 중앙에서 겹치고 순찰 1750/2250이 조인다. 존2 = 방패병 4350 정면 × 거치대 저격
-			# 4150/4950의 위 사선 교차. 재조준이 지상 체류 비용.
-			"patrol": [Vector2(800, 600.0), Vector2(1750, 600.0), Vector2(2250, 600.0),
-				Vector2(3700, 600.0), Vector2(4700, 600.0), Vector2(5650, 600.0)],
-			# 저격 · 상부 파이프 거치(Δ260). 올라가면 같은 높이 = 정면 교전으로 끊을 수 있다.
-			"sniper": [Vector2(1500, 312.0), Vector2(2300, 312.0),
-				Vector2(4150, 312.0), Vector2(4950, 312.0)],
-			"drone":  [],
-			# 자폭병 제거(막1 팔레트 계약 위반 · act identity "막1 = 인간 경비만"에 자폭병이
-			# 새어 있었다 · 페이싱 확장 때 유입 추정) → 막1 합법인 방패병으로 교체(존2 정면 차단).
-			"bomber": [],
-			"shield": [Vector2(4350, 600.0)],
+			"patrol": [
+				{"pos": Vector2(800, 600), "face": 1},
+				{"pos": Vector2(1700, 600), "face": -1},
+				{"pos": Vector2(2480, 600), "face": -1, "post": true},
+				{"pos": Vector2(2840, 408), "face": 1},
+				{"pos": Vector2(3900, 600), "face": -1},
+				{"pos": Vector2(4550, 448), "face": -1},
+				Vector2(5350, 600),
+				{"pos": Vector2(5560, 448), "face": -1, "post": true},
+			],
+			"sniper": [Vector2(1500, 312), Vector2(2300, 312), Vector2(4150, 312), Vector2(4950, 312)],
+			"shield": [{"pos": Vector2(4400, 600), "face": -1}],
 		},
 		"rewards": {
 			# 거치대 위 XP = 올라가서 끊는 루트의 보상(저격 곁 · 리스크-리워드).
@@ -408,13 +432,19 @@ static func _condenser_inlet() -> Dictionary:
 		"route_lines": [
 			{"x": 300.0, "who": "veil", "text": "천장 배관에서 끓는 냉각수가 떨어집니다. 맞으면 데입니다. 방울이 맺히면 바닥 표시를 피하십시오.", "dur": 4.0},
 		],
+		# 묻는 것: 멈춰 서서 쏠 자리가 어디인가. 낙수가 떨어지는 자리에서는 설 수 없고, 유탄병은 선 자리를 노린다.
+		# 길을 막는 방패병(2000)은 서서 쏘아서는 뚫리지 않는다. 낙수와 유탄이 닿지 않는 자리(유탄병의 발밑)를 골라 상대한다.
+		# 경비를 두면 사거리 끝에서 쓰러뜨리고 걸어가 버려, 멈출 까닭이 없었다.
 		"enemies": {
-			# 압력: 낙수 1500의 회피 타이밍과 순찰 1650 압박이 겹치는 교차 1개(학습 강도).
-			"patrol": [Vector2(760, 600.0), Vector2(1650, 600.0)],
-			"sniper": [], "drone": [], "bomber": [], "shield": [],
+			"patrol": [
+				Vector2(780, 600),
+				{"pos": Vector2(1180, 428), "face": -1},
+			],
+			"grenadier": [{"pos": Vector2(1750, 448), "face": -1, "post": true}],
+			"shield": [{"pos": Vector2(2000, 600), "face": -1}],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1180, 420.0)],
+			"xp_orbs":    [Vector2(1225, 420.0)],   # 발판 위 경비의 등 뒤
 			"hp_pickups": [],
 		},
 		"spikes": [],
@@ -453,19 +483,20 @@ static func _condenser_hall() -> Dictionary:
 			{"x": 2300.0, "interval": 2.6, "phase": 0.55},
 			{"x": 2760.0, "interval": 3.0, "phase": 0.85},
 		],
+		# 묻는 것: 윗길로 갈 것인가. 코일 위(1560,340)에는 낙수가 없지만 드론과 가깝고, 꼭대기를 경비가 지킨다.
 		"enemies": {
-			# 압력: 존A(1100~1560) 드론 위 + 낙수 1340 + 순찰 1250 / 존B(2300~2760) 드론 +
-			# 낙수 2기 + 순찰 2200·3000 협공(제자리 금지 = 순찰 돌진 + 낙수 시한).
-			"patrol": [Vector2(820, 600.0), Vector2(1250, 600.0), Vector2(2200, 600.0),
-				Vector2(3000, 600.0)],
-			"sniper": [],
-			"drone":  [Vector2(1100, 250.0), Vector2(2040, 240.0), Vector2(2760, 250.0)],
-			"bomber": [],
-			"shield": [],
+			"patrol": [
+				Vector2(820, 600), Vector2(1250, 600),
+				{"pos": Vector2(1560, 318), "face": -1, "post": true},
+				{"pos": Vector2(2200, 600), "face": -1},
+				{"pos": Vector2(3000, 600), "face": -1},
+			],
+			"drone":  [Vector2(1100, 250), Vector2(2040, 240), Vector2(2760, 250)],
+			"grenadier": [{"pos": Vector2(2520, 418), "face": -1, "post": true}],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1100, 390.0), Vector2(1560, 310.0)],
-			"hp_pickups": [Vector2(2980, 440.0)],
+			"xp_orbs":    [Vector2(1100, 400.0), Vector2(1605, 310.0)],
+			"hp_pickups": [Vector2(3040, 440.0)],
 		},
 		"spikes": [],
 	}
@@ -502,18 +533,17 @@ static func _condenser_basin() -> Dictionary:
 		"route_lines": [
 			{"x": 1900.0, "who": "veil", "text": "앞의 밸브 레버를 당기면 배수구 문이 열립니다. 낙수 밑에 멈춰 서지 마십시오.", "dur": 3.6},
 		],
+		# 묻는 것: 멈추면 낙수, 움직이면 조준선. 어느 쪽을 맞을 것인가.
+		# 압력 절정은 레버 접근(1900~2380)이다. 낙수 2120과 2560의 박자, 발판 위 저격수 1700의 사선, 앞을 막는 방패병이 겹친다.
 		"enemies": {
-			# 압력 절정: 레버 접근(1900~2380) = 낙수 2120·2560 타이밍 × 발판 위 저격 1700
-			# 사선(재조준 = 레버 체류 비용) × 순찰 2250 압박.
-			"patrol": [Vector2(950, 600.0), Vector2(2250, 600.0)],
-			"sniper": [Vector2(1700, 428.0)],
-			"drone":  [Vector2(1150, 240.0)],
-			"bomber": [],
-			"shield": [],
+			"patrol": [Vector2(950, 600), Vector2(2250, 600)],
+			"sniper": [Vector2(1700, 428)],
+			"drone":  [Vector2(1150, 240)],
+			"shield": [{"pos": Vector2(2060, 600), "face": -1}],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1150, 410.0)],
-			"hp_pickups": [Vector2(600, 430.0)],
+			"hp_pickups": [Vector2(1530, 570.0)],   # 저격수의 사선 안, 낙수 둘(1320, 1740) 사이의 바닥
 		},
 		"spikes": [],
 	}

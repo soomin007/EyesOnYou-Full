@@ -3,7 +3,7 @@ extends Node2D
 # HP 회복 픽업 · 분기 보상으로 맵에 미리 배치된다 (적 처치 드롭 아님).
 # 플레이어가 가까이 오면 잡아당겨 흡수, HP 1 회복.
 
-const PICKUP_RANGE: float = 200.0
+const PICKUP_RANGE: float = 110.0   # 요원의 몸 가운데까지. 짧은 까닭은 StageRewards.PLACED_ATTRACT 주석에 있다
 # 흡인 가속 · ExpOrb와 동일 손맛(2026-08-20 "빨려들어왔으면").
 const ATTRACT_SPEED_START: float = 300.0
 const ATTRACT_ACCEL: float = 2400.0
