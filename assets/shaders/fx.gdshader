@@ -34,6 +34,13 @@ const int K_STAR = 16;
 const int K_BUBBLE = 17;
 const int K_ORB = 18;
 const int K_MISSILE = 19;
+const int K_CROSS = 20;
+const int K_ROCK = 21;
+const int K_DROP = 22;
+const int K_FLAME = 23;
+const int K_JET = 24;
+
+const float ATTACHED = -2000.0;   // v_under 가 이 값이면 노드에 붙은 그림이다
 
 const int F_GROUND = 1;   // 바닥 아래로 내려가지 않는다(파편은 튀고 연기는 옆으로 퍼진다)
 const int F_FLASH = 2;    // 번쩍임이다. 화면 효과를 끈 사람에게는 옅게 보인다
@@ -64,6 +71,7 @@ void vertex() {
 	v_under = -999.0;
 	if (INSTANCE_CUSTOM.w < 0.5) {
 		// 붙어 다니는 그림. 변환 행렬이 진짜 변환이다.
+		v_under = ATTACHED;
 		VERTEX = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 		v_k = vec4(float(kind), float(pack & 63) / 63.0, float((pack >> 6) & 63) * 1.37, float((pack >> 12) & 63) * 2.0 + 2.0);
 		v_col = COLOR;
@@ -128,6 +136,9 @@ void vertex() {
 		} else {
 			float grow = 1.0 - (1.0 - u) * (1.0 - u) * (kind == K_RING ? (1.0 - u) : 1.0);
 			float s = mix(CUSTOM1.z, CUSTOM1.w, grow) * scl;
+			if (kind == K_GLOW) {
+				s *= pow(max(1.0, scl), -0.28);   // 큰 폭발의 빛이 화면을 덮지 않게 덜 키운다
+			}
 			if (kind == K_SMOKE || kind == K_FIRE || kind == K_STEAM) {
 				s *= 0.8 + 0.4 * r3;
 				turn = (r1 - 0.5) * 1.6 * t + r2 * TAU;
@@ -143,7 +154,13 @@ void vertex() {
 			at.y = org.y + gy - (kind == K_SMOKE ? size.y * 0.5 : 0.0);
 		} else if ((fl & F_GROUND) != 0 && gy < 900.0) {
 			float floor_y = org.y + gy;
-			if (kind == K_SHARD) {
+			if (kind == K_STREAK) {
+				float over = at.y - floor_y;
+				if (over > 0.0) {
+					at.y = floor_y - over * 0.45;
+					turn = -turn;
+				}
+			} else if (kind == K_SHARD) {
 				float over = at.y - (floor_y - size.y);
 				if (over > 0.0) {
 					at.y = floor_y - size.y - min(over * 0.35, 9.0) * (1.0 - u);
@@ -240,17 +257,18 @@ void fragment() {
 		o = vec4(fc, 1.0) * a * solid * amt;
 		o.a *= mix(1.0, 0.72, smoothstep(0.55, 1.0, heat));
 	} else if (kind == K_RING) {
-		// 큰 고리는 앞날이 얇고 밝다. 작은 고리는 선이 아니라 번지는 띠로 그린다(가는 동그라미는 화면 표시로 읽힌다).
+		// 퍼지면서 얇아지는 띠. 앞날은 고르지 않고 군데군데 끊긴다.
+		// 안쪽까지 뿌옇게 채우거나 겉에 가는 선을 두르면 비눗방울로 읽히므로 띠 안팎을 비운다.
 		vec2 dn = c / max(d, 0.001);
 		float little = smoothstep(80.0, 24.0, px);
-		float n = texture(noise_tex, dn * mix(0.33, 0.14, little) + vec2(seed * 0.31, u * 0.15)).r;
-		float n2 = texture(noise_tex, dn * mix(0.90, 0.24, little) + vec2(seed * 0.17, -u * 0.3) + c * 0.12 * little).g;
-		float w = mix(mix(0.24, 0.05, sqrt(u)), mix(0.62, 0.22, sqrt(u)), little) * (0.35 + 1.1 * n);
-		float front = smoothstep(1.0, 0.985, d) * smoothstep(1.0 - w * 0.35 - 0.012, 1.0 - 0.006, d);
-		float wake = smoothstep(1.0 - w, mix(0.99, 0.90, little), d) * smoothstep(1.0, mix(0.985, 0.86, little), d);
-		float gap = smoothstep(0.16 + 0.55 * u, 0.42 + 0.45 * u, n * 0.65 + n2 * 0.55);
-		float b = (front * (1.0 - 0.85 * little) + wake * wake * mix(0.30, 0.95, little)) * mix(1.0, gap, mix(0.85, 0.60, little)) * pow(1.0 - u, 0.9);
-		o = vec4(mix(col, vec3(1.0, 0.98, 0.93), front * 0.35) * b, b * 0.25) * amt;
+		float n = texture(noise_tex, dn * mix(0.30, 0.14, little) + vec2(seed * 0.31, u * 0.12)).r;
+		float n2 = texture(noise_tex, dn * mix(0.36, 0.20, little) + c * mix(0.42, 0.14, little) + vec2(seed * 0.17, -u * 0.25)).g;
+		float w = mix(mix(0.40, 0.050, pow(u, 0.42)), mix(0.62, 0.24, sqrt(u)), little) * (0.40 + 1.15 * n);
+		float back = (1.0 - (0.10 * (1.0 - u) + 0.02) * n2 * (1.0 - little) - d) / w;   // 0이 앞날, 1이 뒤끝
+		float band = smoothstep(0.0, mix(0.22, 0.45, little), back) * pow(clamp(1.0 - back, 0.0, 1.0), mix(1.7, 1.2, little));
+		float gap = smoothstep(0.30 + 0.34 * u, 0.52 + 0.34 * u, n * 0.60 + n2 * 0.55);
+		float b = band * mix(1.0, gap, mix(0.92, 0.60, little)) * pow(1.0 - u, 0.8) * mix(1.25, 0.95, little);
+		o = vec4(mix(col, vec3(1.0, 0.96, 0.88), clamp(b * 1.3 - 0.75, 0.0, 0.6)) * b, b * 0.30) * amt;
 	} else if (kind == K_STREAK) {
 		float tt = c.x * 0.5 + 0.5;
 		float wide = mix(0.18, 1.0, tt * tt);
@@ -268,67 +286,82 @@ void fragment() {
 		s = mix(s, vec3(1.0, 0.55, 0.18), hot * 0.75);
 		o = vec4(s, 1.0) * a * amt * (1.0 - smoothstep(0.72, 1.0, u));
 	} else if (kind == K_FLARE) {
-		// 총구 불빛. 총구는 (-0.62, 0)이다. 앞(+x)으로 너울진 불꽃 한 줄기, 옆으로 짧은 불꽃 둘.
-		vec2 m = c - vec2(-0.62, 0.0);
-		float open = 1.0 - u;
-		float fx = m.x / (0.72 + 0.86 * open * (0.8 + 0.2 * h1(seed)));
-		float n = texture(noise_tex, vec2(m.x * 0.30 + seed * 0.37, m.y * 0.30 + seed * 0.71)).r;
-		float half_w = 0.52 * sqrt(max(fx, 0.0)) * (1.0 - fx) * (0.55 + 0.95 * n) * (0.35 + 0.65 * open);
-		float body = smoothstep(half_w, half_w * 0.45, abs(m.y)) * step(0.0, m.x) * step(fx, 1.0);
-		float sgn = m.y < 0.0 ? 0.0 : 1.0;
-		float tilt = mix(1.05, 1.45, h1(seed + sgn * 3.1));
-		vec2 ax = vec2(cos(tilt), sin(tilt));
-		vec2 o1 = vec2(m.x, abs(m.y));
-		float sl = dot(o1, ax) / (mix(0.38, 0.68, h1(seed * 1.7 + sgn)) * (0.4 + 0.6 * open));
-		float side = smoothstep(0.15 * (1.0 - sl), 0.0, abs(o1.y * ax.x - o1.x * ax.y)) * step(0.0, sl) * step(sl, 1.0);
-		float core = smoothstep(0.25 * (0.5 + 0.5 * open), 0.06, length(m));
-		float b = clamp(body + side * 0.8 + core, 0.0, 1.0);
-		float halo = max(0.0, 1.0 - length(vec2(max(0.0, abs(c.x + 0.1) - 0.35), c.y)) / 0.62);
-		vec3 w = mix(col, vec3(1.0, 0.98, 0.88), clamp(core * 1.2 + body * smoothstep(half_w * 0.7, 0.0, abs(m.y)) * (1.1 - fx), 0.0, 1.0));
-		o = vec4(w * b + col * halo * halo * 0.38, b * 0.5) * amt * (1.0 - u * u);
+		// 총구 불빛. 총구는 (-0.62, 0)이고 +x 가 쏘는 쪽이다. 앞으로 뻗는 쐐기 셋과 둥근 번짐 하나.
+		// 두 프레임 동안 다 펴져 있다가 뿌리 쪽으로 오그라들며 꺼진다.
+		vec2 m = vec2(c.x + 0.62, c.y * 0.80);
+		float gone = smoothstep(0.45, 1.0, u);
+		float n = texture(noise_tex, m * 0.42 + vec2(seed * 0.37, seed * 0.71)).r;
+		float b = 0.0;
+		for (int i = -1; i <= 1; i++) {
+			float fi = float(i);
+			float jit = h1(seed + fi * 2.7);
+			vec2 q = rot(m, -(fi * (0.46 + 0.14 * jit) + (jit - 0.5) * 0.10));
+			float len = (i == 0 ? 1.18 : 0.64 + 0.24 * jit) * (1.0 - 0.86 * gone);
+			float x = q.x / len;
+			float wid = (i == 0 ? 0.40 : 0.34) * smoothstep(-0.12, 0.20, x) * pow(max(0.0, 1.0 - x), 0.9) * (0.42 + 0.90 * n) * (1.0 - 0.70 * gone);
+			b = max(b, step(0.0, x) * step(x, 1.0) * smoothstep(wid + 0.012, wid * 0.30, abs(q.y)));
+		}
+		float root = smoothstep(0.27, 0.12, length(m - vec2(0.08, 0.0))) * (1.0 - gone);
+		b = max(b, root);
+		float halo = max(0.0, 1.0 - length((m - vec2(0.26, 0.0)) * vec2(0.92, 1.0)) / 0.72);
+		vec3 w = mix(col, vec3(1.0, 0.98, 0.90), clamp(root + b * smoothstep(0.75, 0.10, m.x) * 0.85, 0.0, 1.0));
+		w = mix(w, vec3(1.0, 0.60, 0.22), gone * 0.70);
+		o = vec4(w * b + col * halo * halo * 0.50 * (1.0 - b) * (1.0 - gone), b * 0.55 * (1.0 - gone)) * amt;
 	} else if (kind == K_ARC) {
+		// 세 마디에서 다섯 마디로 꺾인 선. 심지 2px, 번짐 8px. 꺾인 모양만 바뀌고 밝기는 흔들리지 않는다(광과민).
+		// 붙어 다니는 그림에서는 진행도가 모양 번호이고 저절로 꺼지지 않는다.
+		bool held = v_under < -1500.0;
+		float form = held ? floor(u * 63.0 + 0.5) : floor(u * 3.0);
 		float x = c.x * 0.5 + 0.5;
-		float step_t = floor(u * 5.0);
-		float env = smoothstep(0.0, 0.14, x) * smoothstep(1.0, 0.86, x);
-		float n = texture(noise_tex, vec2(x * 0.42 + seed * 0.173 + step_t * 0.39, seed * 0.291 + step_t * 0.57)).b - 0.5;
-		float n2 = texture(noise_tex, vec2(x * 1.9 + seed * 0.7, seed * 0.13 + step_t * 0.31)).b - 0.5;
-		float y0 = (n * 1.35 + n2 * 0.45) * env;
-		float dy = abs(c.y - y0);
-		float line = smoothstep(0.10, 0.02, dy);
-		float halo = max(0.0, 1.0 - dy * 2.2);
-		o = vec4(mix(col, vec3(1.0), 0.75) * line + col * halo * halo * 0.40, line * 0.5) * amt * (1.0 - u) * smoothstep(1.0, 0.97, abs(c.x));
+		x += 0.09 * sin(x * TAU + seed + form) * (1.0 - abs(c.x));
+		float segs = 3.0 + floor(h1(seed * 0.31 + form * 1.7) * 2.99);
+		float f = x * segs;
+		float i = clamp(floor(f), 0.0, segs - 1.0);
+		float y_a = i < 0.5 ? 0.0 : (h1(i * 1.3 + seed * 0.7 + form * 3.1) - 0.5) * 1.35;
+		float y_b = i > segs - 1.5 ? 0.0 : (h1((i + 1.0) * 1.3 + seed * 0.7 + form * 3.1) - 0.5) * 1.35;
+		float half_h = 1.0 / max(1e-5, length(vec2(dFdx(c.y), dFdy(c.y))));   // 화면 px
+		float half_l = 1.0 / max(1e-5, length(vec2(dFdx(c.x), dFdy(c.x))));
+		float slope = (y_b - y_a) * segs * 0.5 * half_h / half_l;
+		float dist = abs(c.y - mix(y_a, y_b, clamp(f - i, 0.0, 1.0))) * half_h / sqrt(1.0 + slope * slope);
+		float line = smoothstep(1.7, 0.6, dist);
+		float halo = max(0.0, 1.0 - dist / 8.0);
+		float ends = smoothstep(1.0, 0.985, abs(c.x));
+		o = vec4(mix(col, vec3(1.0), 0.85) * line + col * halo * halo * 0.62 * (1.0 - line), line * 0.6) * amt * ends * (held ? 1.0 : 1.0 - u * u);
 	} else if (kind == K_BEAM) {
-		float dy = abs(c.y);
-		float line = smoothstep(0.30 * (1.0 - u) + 0.02, 0.0, dy);
-		float halo = max(0.0, 1.0 - dy);
-		float ends = smoothstep(0.0, 0.05, 1.0 - abs(c.x));
-		o = vec4(mix(col, vec3(1.0, 0.98, 0.95), 0.8) * line + col * halo * halo * 0.5, line * 0.4) * amt * ends * (1.0 - u) * (1.0 - u);
+		// 쏘는 순간의 광선. 하얀 심지 3px에 색 번짐 12px이고, 꺼지면서 가늘어진다.
+		float half_h = 1.0 / max(1e-5, length(vec2(dFdx(c.y), dFdy(c.y))));
+		float dy = abs(c.y) * half_h;
+		float line = smoothstep(1.9, 0.9, dy + u * 1.4);
+		float halo = max(0.0, 1.0 - dy / 6.0);
+		float ends = smoothstep(0.0, 0.03, 1.0 - abs(c.x));
+		o = vec4(mix(col, vec3(1.0, 0.98, 0.95), 0.85) * line + col * halo * halo * 0.75 * (1.0 - line), line * 0.5) * amt * ends * (1.0 - u);
 	} else if (kind == K_BOLT) {
-		// 요원의 탄. 사각형은 56 x 20px, 노드 원점은 중심에서 앞으로 14px. 밝은 심이 판정 14 x 6px와 겹친다.
-		// 진행도 자리는 꼬리 길이(0~1), 씨앗 자리가 1 이상이면 가늘고 긴 관통탄이다.
-		vec2 p = c * vec2(28.0, 10.0) - vec2(14.0, 0.0);
+		// 요원의 탄. 사각형은 72 x 20px, 노드 원점은 중심에서 앞으로 20px. 밝은 심이 판정 14 x 6px와 겹친다.
+		// 꼬리는 36px이고 진행도 자리(0~1)만큼 16px까지 더 길어진다. 씨앗 자리가 1 이상이면 가늘고 긴 관통탄이다.
+		vec2 p = c * vec2(36.0, 10.0) - vec2(20.0, 0.0);
 		float thin = step(1.0, seed);
 		float hl = mix(5.0, 7.6, thin);
 		float body = length(vec2(max(0.0, abs(p.x) - hl), p.y)) - mix(2.7, 2.0, thin);
 		float solid = smoothstep(0.8, -0.8, body);
-		float tx = clamp(-(p.x + 2.0) / (15.0 + 24.0 * u), 0.0, 1.0);
+		float tx = clamp(-(p.x + 2.0) / (36.0 + 16.0 * u), 0.0, 1.0);
 		float ton = step(p.x, -2.0) * (1.0 - tx);
-		float tail = smoothstep(2.7 * ton + 0.15, 0.0, abs(p.y)) * ton;
+		float tail = smoothstep(2.6 * ton + 0.15, 0.0, abs(p.y)) * ton * ton;
 		float halo = max(0.0, 1.0 - length(vec2(max(0.0, abs(p.x) - 6.0) * 0.8, p.y)) / 9.6);
+		vec3 warm = mix(col, vec3(1.0, 0.60, 0.20), 0.45 * step(col.b, col.r));   // 옅은 노랑이 푸른 밤 위에서 풀빛으로 보이는 것을 막는다
 		vec3 w = mix(col, vec3(1.0, 0.99, 0.90), smoothstep(0.6, -2.4, body));
 		float rest = 1.0 - solid;
-		o = vec4(w * solid + (mix(col, vec3(1.0, 0.98, 0.9), tail * 0.35) * tail + col * halo * halo * 0.55) * rest,
+		o = vec4(w * solid + (mix(warm, vec3(1.0, 0.98, 0.9), tail * 0.45) * tail * 1.1 + warm * halo * halo * 0.55) * rest,
 			solid + (tail * 0.30 + halo * halo * 0.15) * rest) * amt;
 	} else if (kind == K_EBOLT) {
-		// 적의 탄. 사각형 44 x 24px, 원점은 중심에서 앞으로 6px, 판정 10 x 5px.
+		// 적의 탄. 사각형 56 x 24px, 원점은 중심에서 앞으로 12px, 판정 10 x 5px. 꼬리 36px.
 		// 붉은 껍질 둘레를 어둡게 눌러서 밝은 배경에서도 끊어 보인다. 요원 탄과 색뿐 아니라 둥근 모양으로도 갈린다.
-		vec2 p = c * vec2(22.0, 12.0) - vec2(6.0, 0.0);
+		vec2 p = c * vec2(28.0, 12.0) - vec2(12.0, 0.0);
 		float body = length(vec2(max(0.0, abs(p.x) - 2.4), p.y)) - 3.9;
 		float solid = smoothstep(0.8, -0.8, body);
 		float core = smoothstep(-1.4, -2.9, body);
 		float rest = 1.0 - solid;
 		float rim = smoothstep(4.6, 0.2, body) * rest;
-		float tx = clamp(-(p.x + 1.0) / 25.0, 0.0, 1.0);
+		float tx = clamp(-(p.x + 1.0) / 36.0, 0.0, 1.0);
 		float ton = step(p.x, -1.0) * (1.0 - tx);
 		float tail = smoothstep(3.7 * ton + 0.15, 0.0, abs(p.y)) * ton * ton;
 		float halo = max(0.0, 1.0 - length(p * vec2(0.85, 1.0)) / 12.0);
@@ -391,12 +424,87 @@ void fragment() {
 		float rim = smoothstep(3.4, 0.4, abs(p.y) - hw) * step(-11.0, p.x) * step(p.x, 12.5) * rest;
 		o = vec4(paint * solid + (mix(vec3(1.0, 0.46, 0.14), vec3(1.0, 0.95, 0.80), flame) * flame + vec3(1.0, 0.42, 0.16) * halo * halo * 0.65) * rest,
 			clamp(solid + rim * 0.40 + flame * 0.3, 0.0, 1.0)) * amt;
+	} else if (kind == K_CROSS) {
+		// 체력 회복 표시. 둘레를 어둡게 눌러 붉은 탄이나 밝은 벽 앞에서도 떨어져 보인다.
+		vec2 q = abs(c);
+		float sd = min(max(q.x - 0.58, q.y - 0.21), max(q.x - 0.21, q.y - 0.58));
+		float a = smoothstep(0.03, -0.03, sd);
+		float rim = smoothstep(0.17, 0.02, sd) * (1.0 - a);
+		float core = smoothstep(-0.05, -0.15, sd);
+		float glint = smoothstep(0.12, 0.0, abs(c.x * 0.8 + c.y * 0.6 - mix(-1.4, 1.4, u)));
+		float halo = max(0.0, 1.0 - d);
+		vec3 s = mix(col, vec3(1.0, 0.93, 0.90), core * 0.70) * (0.86 - c.y * 0.34) + glint * 0.35;
+		o = vec4(s * a + col * halo * halo * 0.60 * (1.0 - a), clamp(a + rim * 0.55, 0.0, 1.0)) * amt;
+	} else if (kind == K_ROCK) {
+		// 콘크리트 덩이. 일곱 면으로 각진 윤곽에 위에서 빛을 받는다. 진행도는 돌아간 각도(0~1이 한 바퀴)다.
+		vec2 q = rot(c, u * TAU);
+		float sd = -2.0;
+		vec2 face = vec2(0.0);
+		for (int i = 0; i < 7; i++) {
+			float ai = (float(i) + 0.42 * h1(float(i) * 1.7 + seed)) * TAU / 7.0;
+			vec2 nrm = vec2(cos(ai), sin(ai));
+			float f = dot(q, nrm) - (0.64 + 0.24 * h1(float(i) * 2.9 + seed));
+			if (f > sd) {
+				sd = f;
+				face = nrm;
+			}
+		}
+		float a = smoothstep(0.02, -0.04, sd);
+		float up = -rot(face, -u * TAU).y;
+		float n = texture(noise_tex, q * 0.20 + seed * 0.13).r;
+		float n2 = texture(noise_tex, q * 0.62 - seed * 0.21).g;
+		float bevel = smoothstep(-0.42, -0.04, sd);
+		float lit = 0.62 + 0.42 * up * bevel - c.y * 0.10 + (n - 0.45) * 0.55 + (n2 - 0.5) * 0.30;
+		o = vec4(col * clamp(lit, 0.16, 1.5), 1.0) * a * amt;
+	} else if (kind == K_DROP) {
+		// 물방울. 사각형 24 x 48px, 방울 중심은 사각형 중심에서 아래로 12px. 씨앗이 0이면 맺히는 방울(진행도 = 굵기), 아니면 떨어지는 방울이다.
+		vec2 p = c * vec2(12.0, 24.0) - vec2(0.0, 12.0);
+		bool falling = seed > 0.5;
+		float r = falling ? 5.0 : 1.8 + 4.6 * u;
+		float up = max(0.0, -p.y);
+		float len = falling ? 31.0 : r * 2.1;
+		float wide = p.y < 0.0 ? r * pow(max(0.0, 1.0 - up / len), 1.4) : sqrt(max(0.0, r * r - p.y * p.y));
+		float a = smoothstep(0.8, -0.6, abs(p.x) - wide) * step(-len, p.y) * step(p.y, r + 0.5);
+		float spec = smoothstep(r * 0.34, 0.0, length(p + vec2(r * 0.34, r * 0.30)));
+		float halo = max(0.0, 1.0 - length(p) / (r * 2.4));
+		float thin = falling ? mix(1.0, 0.18, clamp(up / len, 0.0, 1.0)) : 1.0;
+		vec3 s = col * (0.62 + 0.34 * clamp(p.y / r, -1.0, 1.0)) + spec * 0.8;
+		o = vec4(s * a * thin + col * halo * halo * 0.40 * (1.0 - a), a * thin * 0.72) * amt;
+	} else if (kind == K_FLAME) {
+		// 바닥에 붙은 불길. 사각형 아랫변이 바닥이다. 진행도는 시간(0~1이 한 바퀴)이라 이음매 없이 돈다.
+		float h = 0.5 - c.y * 0.5;
+		float half_l = 1.0 / max(1e-5, length(vec2(dFdx(c.x), dFdy(c.x))));
+		float x = c.x * half_l / 150.0;
+		float n = texture(noise_tex, vec2(x + seed * 0.37, h * 0.30 - u)).r;
+		float n2 = texture(noise_tex, vec2(x * 2.3 - seed * 0.71, h * 0.62 - u * 2.0)).g;
+		float ends = smoothstep(1.0, 0.86, abs(c.x) + (n2 - 0.5) * 0.10);
+		float f = (n * 0.95 + n2 * 0.55 - 0.18) * ends - h * 0.92;
+		float a = smoothstep(0.0, 0.20, f);
+		float heat = 0.34 + f * 0.85 + (1.0 - h) * (1.0 - h) * 0.26;
+		float bed = smoothstep(0.26, 0.0, h) * ends;
+		o = vec4(fire_ramp(heat) * a + col * bed * 0.35, a * mix(0.30, 0.62, smoothstep(0.4, 0.8, heat))) * amt;
+	} else if (kind == K_JET) {
+		// 물줄기. 왼쪽 끝이 배관 입구, 오른쪽 끝이 떨어지는 자리다. 진행도는 흐르는 정도(0~1이 한 바퀴)다.
+		float half_l = 1.0 / max(1e-5, length(vec2(dFdx(c.x), dFdy(c.x))));
+		float x = c.x * 0.5 + 0.5;
+		float along = x * half_l * 2.0;
+		float sag = c.y - 0.16 * x * x;
+		float n = texture(noise_tex, vec2(along / 260.0 - u, sag * 0.20 + seed * 0.31)).r;
+		float n2 = texture(noise_tex, vec2(along / 130.0 - u * 2.0, sag * 0.52 - seed * 0.17)).g;
+		float wide = mix(0.36, 0.60, smoothstep(0.0, 0.6, x)) * (0.72 + 0.60 * n);
+		float body = smoothstep(wide, wide * 0.70, abs(sag));
+		float core = smoothstep(wide * 0.62, 0.0, abs(sag));
+		float foam = smoothstep(0.46, 0.66, n2 * 0.70 + n * 0.36);
+		float tip = smoothstep(1.0, 0.90, x + (n2 - 0.5) * 0.14);
+		float mist = max(0.0, 1.0 - abs(sag));
+		vec3 s = col * mix(0.42, 0.86, core) + vec3(0.92, 1.0, 1.0) * foam * (0.25 + 0.30 * core);
+		o = vec4(s * body + col * mist * mist * 0.16 * (1.0 - body), body * 0.66) * tip * amt;
 	} else if (kind == K_BUBBLE) {
-		// 몸을 감싸는 얇은 막. 가장자리만 빛나고 안은 거의 비어 있어 인물을 가리지 않는다. 진행도는 결이 흐르는 정도다.
-		float rim = smoothstep(0.52, 0.97, d) * smoothstep(1.0, 0.965, d);
-		float sheen = smoothstep(0.30, 0.0, abs(c.x * 0.5 + c.y * 0.86 - mix(-1.7, 1.7, u))) * smoothstep(1.0, 0.7, d);
-		float n = texture(noise_tex, c * 0.18 + vec2(0.0, -u)).r;
-		o = vec4(col * (rim * rim * (0.65 + 0.7 * n) + sheen * 0.16 + 0.05 * step(d, 0.98)), rim * 0.12) * amt;
+		// 몸을 감싸는 얇은 막. 가장자리만 옅게 빛나고 안은 비어 있어 인물을 가리지 않는다. 진행도는 결이 흐르는 정도다.
+		float n = texture(noise_tex, c * 0.16 + vec2(0.0, -u)).r;
+		float rim = smoothstep(0.66, 0.965, d) * smoothstep(1.0, 0.970, d);
+		float sheen = smoothstep(0.26, 0.0, abs(c.x * 0.5 + c.y * 0.86 - mix(-1.7, 1.7, u))) * smoothstep(0.35, 0.95, d) * smoothstep(1.0, 0.96, d);
+		o = vec4(col * (rim * rim * (0.35 + 1.0 * n) + sheen * 0.35), rim * 0.08) * amt;
 	}
 
 	// 바닥 아래로 번진 몫. 불과 연기는 끊고, 빛은 바닥 앞면에 옅게 남긴다.
@@ -404,7 +512,7 @@ void fragment() {
 		if (kind == K_SMOKE || kind == K_FIRE || kind == K_STEAM || kind == K_CORE) {
 			o *= 1.0 - smoothstep(0.0, 5.0, v_under);
 		} else if (kind == K_RING) {
-			o *= mix(1.0, 0.22, smoothstep(0.0, 6.0, v_under));
+			o *= 1.0 - smoothstep(0.0, 7.0, v_under);
 		}
 	}
 	COLOR = o;

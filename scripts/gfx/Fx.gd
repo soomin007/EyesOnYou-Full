@@ -19,9 +19,10 @@ const ENEMY_ACCENT: Color = Color(0.85, 0.38, 0.34)   # 경비 유닛 적갈 계
 const ELITE_ACCENT: Color = Color(0.72, 0.42, 1.0)    # 엘리트 바이올렛
 const SPARK_HOT: Color = Color(1.0, 0.85, 0.45)
 const PLAYER_HURT: Color = Color(1.0, 0.45, 0.40)
-const DUST: Color = Color(0.62, 0.58, 0.52, 0.42)
+const DUST: Color = Color(0.60, 0.60, 0.62, 0.42)
 const PLAYER_SHOT: Color = Color(1.0, 0.86, 0.40)     # 요원 탄 노랑
 const ENEMY_SHOT: Color = Color(1.0, 0.25, 0.17)      # 적 탄 빨강
+const ENEMY_FLASH: Color = Color(1.0, 0.56, 0.20)     # 적 총구 불빛 주황(탄의 빨강과 갈라 둔다)
 const DASH_SKY: Color = Color(0.55, 0.88, 1.0)
 const AIR: Color = Color(0.78, 0.90, 1.0)
 const XP_GREEN: Color = Color(0.40, 0.95, 0.60)
@@ -72,6 +73,17 @@ static func layer(parent: Node) -> FxLayer:
 # 스테이지에 들어설 때 한 번 불러 셰이더를 미리 데운다(첫 발에서 멈칫하는 것을 막는다).
 static func warm(parent: Node) -> void:
 	layer(parent)
+
+# 보통 그리기와 빛 그리기를 한 노드에서 섞을 수 없어서(재질이 노드마다 하나다) 빛만 그릴 자식을 하나 단다.
+# paint는 그 자식을 받아 Fx.shape(자식, ...)로 그리는 함수다. 부모가 다시 그릴 때 자식의 queue_redraw도 함께 부른다.
+static func canvas(host: Node2D, paint: Callable, z: int = 0) -> Node2D:
+	var n := Node2D.new()
+	n.name = "FxCanvas"
+	n.material = material()
+	n.z_index = z
+	n.draw.connect(paint.bind(n))
+	host.add_child(n)
+	return n
 
 # 제 _draw에서 부르는 그리기. half는 반너비와 반높이(px), u는 진행도 0~1, seed_q는 0~63의 무늬 번호다.
 static func shape(ci: CanvasItem, kind: int, center: Vector2, half: Vector2, col: Color, u: float = 0.0, seed_q: int = 0) -> void:
@@ -210,6 +222,12 @@ static func electric_arc(parent: Node, from: Vector2, to: Vector2, col: Color = 
 	if l != null and from.distance_squared_to(to) > 1.0:
 		l.spawn(FxRecipes.R.ARC, from, from.distance_to(to), (to - from).angle(), col)
 
+# 물이 바닥을 때린 자리. at은 바닥 위의 점이다.
+static func splash(parent: Node, at: Vector2, scl: float = 1.0, col: Color = Color(0.62, 0.92, 1.0)) -> void:
+	var l: FxLayer = layer(parent)
+	if l != null:
+		l.spawn(FxRecipes.R.SPLASH, at, scl, 0.0, col, 0.0)
+
 # 부서져 흩어지는 조각. ground를 주면 바닥에서 튄다.
 static func shards(parent: Node, at: Vector2, col: Color = STEEL, scl: float = 1.0, ground: float = FxLayer.NO_GROUND) -> void:
 	var l: FxLayer = layer(parent)
@@ -242,7 +260,7 @@ static func enemy_death(parent: Node, at: Vector2, elite: bool = false, shiny: b
 		accent = ELITE_ACCENT
 	if shiny:
 		accent = Color(1.0, 0.82, 0.36)
-	l.spawn(FxRecipes.R.DEATH, at, 1.25 if elite else 1.0, l.rng().randf() * TAU, Color.WHITE)
+	l.spawn(FxRecipes.R.DEATH, at, 1.25 if elite else 1.0, l.rng().randf() * TAU, Color.WHITE, ground)
 	l.spawn(FxRecipes.R.SHARDS, at, 1.0, 0.0, STEEL, ground)
 	l.spawn(FxRecipes.R.SHARDS, at, 1.1 if elite else 0.9, 0.0, accent, ground)
 	if elite:
@@ -288,7 +306,11 @@ static func death_burst(parent: Node, pos: Vector2, elite: bool = false, shiny: 
 		return
 	var n: int = 9 if elite else 6
 	_burn(2 * n, 4 * n)
-	enemy_death(parent, pos, elite, shiny)
+	# 지상 적은 원점이 발이라 그대로 터뜨리면 절반이 바닥에 묻힌다. 발이 바닥에 닿아 있으면 몸 가운데로 올린다.
+	var at: Vector2 = pos
+	if ground_below(parent, pos + Vector2(0.0, -2.0), 12.0) < 900.0:
+		at.y -= 25.0
+	enemy_death(parent, at, elite, shiny)
 
 # 처치 히트스톱. 엘리트나 황금처럼 "무게 있는" 처치만 아주 짧게 시간을 문다.
 # 기존 슬로모(hp T3 피격, 보스 격파 비트)와 겹치지 않게 time_scale이 정상일 때만.

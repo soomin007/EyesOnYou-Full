@@ -49,11 +49,11 @@ func _ready() -> void:
 func _draw() -> void:
 	var col: Color = Fx.PLAYER_SHOT
 	var scl: float = 1.0
-	var tail: float = 0.25
+	var tail: float = 0.0
 	if style_tier >= 1:
 		col = Color(1.0, 0.70, 0.26)
 		scl = 1.10
-		tail = 0.40
+		tail = 0.20
 	if style_tier >= 2:
 		tail = 0.80
 	if pierce:
@@ -62,7 +62,7 @@ func _draw() -> void:
 		col = Color(0.42, 0.90, 1.0)
 		tail = maxf(tail, 0.7)
 	draw_set_transform(Vector2.ZERO, Vector2(cos(angle) * float(dir), sin(angle)).angle(), Vector2(scl, scl))
-	Fx.shape(self, FxRecipes.K_BOLT, Vector2(-14.0, 0.0), Vector2(28.0, 10.0), col, tail, 1 if pierce else 0)
+	Fx.shape(self, FxRecipes.K_BOLT, Vector2(-20.0, 0.0), Vector2(36.0, 10.0), col, tail, 1 if pierce else 0)
 	_drawn_angle = angle
 
 func _process(delta: float) -> void:
@@ -194,7 +194,7 @@ func _show_enemy_hit(body: Node, blocked: bool, already: bool) -> void:
 		return
 	if blocked:
 		var col: Color = Fx.ELITE_ACCENT if body.get("elite") == true else Fx.SHIELD_STEEL
-		var face: float = (body as Node2D).global_position.x - float(dir) * 17.0
+		var face: float = (body as Node2D).global_position.x - float(dir) * 25.0
 		Fx.impact(get_parent(), Vector2(face, global_position.y), -_heading(), Fx.Mat.SHIELD, col)
 	else:
 		Fx.impact(get_parent(), global_position - _heading() * 6.0, -_heading(), Fx.Mat.METAL)

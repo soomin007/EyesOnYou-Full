@@ -41,6 +41,13 @@ const ACTS: Array = [
 	{"id": "level_up", "ages": [0, 4, 10, 18, 28, 42], "cell": Vector2i(190, 190), "off": Vector2(0.0, -56.0)},
 	{"id": "xp", "ages": [2, 30, 34, 37, 40, 44, 50], "cell": Vector2i(190, 130), "off": Vector2(20.0, -34.0)},
 	{"id": "hp", "ages": [2, 6, 8, 10, 13, 18, 26], "cell": Vector2i(190, 130), "off": Vector2(20.0, -34.0)},
+	{"id": "steam", "ages": [14, 38, 46, 54, 68, 84, 96], "cell": Vector2i(170, 320), "off": Vector2(0.0, -140.0)},
+	{"id": "arc", "ages": [12, 40, 50, 56, 64, 76, 100], "cell": Vector2i(330, 100), "off": Vector2(0.0, -34.0)},
+	{"id": "fire", "ages": [2, 20, 44, 80, 110, 126], "cell": Vector2i(220, 90), "off": Vector2(0.0, -28.0)},
+	{"id": "debris", "ages": [16, 48, 84, 88, 92, 98, 108, 118], "cell": Vector2i(170, 230), "off": Vector2(0.0, -84.0)},
+	{"id": "drip", "ages": [18, 50, 60, 66, 70, 74, 82], "cell": Vector2i(120, 240), "off": Vector2(0.0, -96.0)},
+	{"id": "jet", "ages": [14, 48, 58, 64, 80, 104, 126], "cell": Vector2i(430, 130), "off": Vector2(20.0, -46.0)},
+	{"id": "cover", "ages": [0, 3, 10, 21, 24, 30, 40], "cell": Vector2i(220, 150), "off": Vector2(0.0, -46.0)},
 	{"id": "missile", "ages": [2, 8, 14, 20, 24, 26, 30, 38], "cell": Vector2i(230, 140), "off": Vector2(0.0, -40.0)},
 ]
 
@@ -272,9 +279,12 @@ func _prepare(id: String, at: Vector2) -> void:
 			_dummy(0, at + Vector2(66.0, 0.0), -1, false, 1)
 		"kill_elite":
 			_put_player(at + Vector2(-54.0, 0.0), 1)
+			# 엘리트 여부는 태어날 때 처치 신호에 묶이므로 연습장의 강제 승격 스위치를 잠깐 켠다.
+			GameState.playground_active = true
 			GameState.debug_force_elite = true
 			_dummy(0, at + Vector2(66.0, 0.0), -1, true, 1)
 			GameState.debug_force_elite = false
+			GameState.playground_active = false
 		"shield":
 			_put_player(at + Vector2(-54.0, 0.0), 1)
 			_dummy(4, at + Vector2(66.0, 0.0), -1, false, 9)
@@ -322,7 +332,7 @@ func _action(id: String, at: Vector2) -> void:
 			_player.call("_try_attack")
 		"enemy_fire":
 			_wall(at + Vector2(-104.0, -60.0), Vector2(20.0, 120.0))
-			_enemy_shot(at + Vector2(70.0, -30.0), Vector2(-240.0, 0.0))
+			_enemy_shot(at + Vector2(30.0, -30.0), Vector2(-240.0, 0.0))
 		"crossfire":
 			for i in 3:
 				_player_shot(at + Vector2(-240.0 + 34.0 * i, -31.0 - 24.0 * i), 0.0, 0)
@@ -335,17 +345,24 @@ func _action(id: String, at: Vector2) -> void:
 		"land":
 			Fx.land_dust(_stage, at, 0.8)
 		"air_jump":
-			_player.velocity.y = -200.0
-			_player.global_position = at + Vector2(0.0, -100.0)
+			# 땅에서 떨어진 것을 몸이 알아챌 때까지 두 틱 기다렸다가 두 번째 점프를 시킨다.
+			_player.global_position = at + Vector2(0.0, -104.0)
+			_player.velocity.y = 0.0
 			_player.reset_physics_interpolation()
+			for i in 2:
+				await get_tree().physics_frame
+			_player.set("_coyote_t", 0.0)
 			_player.set("jumps_used", 1)
-			await get_tree().physics_frame
 			_player.call("_try_jump")
 		"glide":
-			_player.global_position = at + Vector2(0.0, -150.0)
-			_player.velocity.y = 60.0
-			_player.reset_physics_interpolation()
+			# 점프 누름이 먼저 소비된 뒤에 공중으로 옮겨야 활강만 남는다.
 			Input.action_press("jump")
+			for i in 4:
+				await get_tree().physics_frame
+			_player.global_position = at + Vector2(0.0, -168.0)
+			_player.velocity = Vector2(0.0, 80.0)
+			_player.set("jumps_used", 9)
+			_player.reset_physics_interpolation()
 		"barrier_pop":
 			_player.call("_show_shield_flash")
 		"level_up":
@@ -359,6 +376,45 @@ func _action(id: String, at: Vector2) -> void:
 			_temp.append(h)
 			var tw: Tween = h.create_tween()
 			tw.tween_property(h, "global_position", at + Vector2(0.0, -20.0), 0.12)
+		"steam":
+			var v: Node2D = SteamVent.new()
+			_stage.add_child(v)
+			v.global_position = at
+			_temp.append(v)
+		"arc":
+			var ea := ElectricArc.new()
+			ea.setup(at.x - 140.0, at.x + 140.0, at.y, 1.9 / 3.6)
+			_stage.add_child(ea)
+			_temp.append(ea)
+		"fire":
+			var fp := FirePatch.new()
+			_stage.add_child(fp)
+			fp.setup(at)
+			_temp.append(fp)
+		"debris":
+			var fd := FallingDebris.new()
+			fd.top_y = at.y - 640.0
+			_stage.add_child(fd)
+			fd.trigger_once(at.x, at.y)
+			_temp.append(fd)
+		"drip":
+			var cd := CondensateDrip.new()
+			cd.setup({"x": at.x, "src_y": at.y - 196.0, "interval": 0.02}, at.y)
+			_stage.add_child(cd)
+			_temp.append(cd)
+		"jet":
+			var dj := DischargeJet.new()
+			dj.setup({"x": at.x - 170.0, "dir": 1, "len": 340.0, "phase": 2.6 / 4.8}, at.y)
+			_stage.add_child(dj)
+			_temp.append(dj)
+		"cover":
+			var dc := DestructibleCover.new()
+			dc.setup(96.0, 72.0, 3)
+			_stage.add_child(dc)
+			dc.global_position = at
+			_temp.append(dc)
+			for i in 3:
+				get_tree().create_timer(0.17 * i, true).timeout.connect(dc.hit_by_bullet)
 		"missile":
 			_wall(at + Vector2(110.0, -60.0), Vector2(20.0, 120.0))
 			var m: Node2D = load("res://scripts/BossMissile.gd").new()

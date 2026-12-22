@@ -59,6 +59,9 @@ def cmd_run(args: argparse.Namespace) -> int:
             for i, f in enumerate(futs):
                 rc, log = f.result()
                 errs = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "Parse Error" in ln or "[SHOTS] FAIL" in ln]
+                for ln in log.splitlines():
+                    if ln.startswith("[FX] "):   # 이펙트 하니스의 그리기 호출 집계
+                        print(ln)
                 if rc != 0 or errs or "[SHOTS] DONE" not in log:
                     bad += 1
                     print(f"[shots] shard {i} rc={rc}")

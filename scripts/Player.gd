@@ -177,9 +177,9 @@ func _ready() -> void:
 	muzzle_flash = FxSprite.new()
 	muzzle_flash.name = "MuzzleFlash"
 	muzzle_flash.kind = FxRecipes.K_FLARE
-	muzzle_flash.half = Vector2(23.0, 18.0)
+	muzzle_flash.half = Vector2(22.5, 18.0)
 	muzzle_flash.tint = Fx.PLAYER_SHOT
-	muzzle_flash.life = 0.075
+	muzzle_flash.life = 0.05
 	add_child(muzzle_flash)
 	# barrier 표시: 충전이 끝나면 몸 전체(28x56)를 감싸는 얇은 막이 숨쉬듯 뛴다.
 	# 가장자리만 빛나고 안은 비어 있어 몸을 가리지 않는다. 세기와 크기는 _tick_barrier가 정한다.
@@ -198,7 +198,7 @@ class _BarrierAura extends Node2D:
 			queue_redraw()
 	func _draw() -> void:
 		var flow: float = fposmod(Time.get_ticks_msec() * 0.00032, 1.0)
-		Fx.shape(self, FxRecipes.K_BUBBLE, Vector2.ZERO, Vector2(27.0, 37.0), Color(0.62, 0.90, 1.0, 1.9), flow, 5)
+		Fx.shape(self, FxRecipes.K_BUBBLE, Vector2(0.0, -1.0), Vector2(25.0, 34.0), Color(0.62, 0.90, 1.0, 1.5), flow, 5)
 
 var _was_on_floor: bool = true
 const _STEP_INTERVAL: float = 0.32
@@ -751,8 +751,8 @@ func _apply_gravity(delta: float) -> void:
 		# 활강 결. 몸 양옆으로 바람 줄기가 위로 스친다.
 		_glide_wisp_t -= delta
 		if _glide_wisp_t <= 0.0:
-			_glide_wisp_t = 0.10
-			Fx.glide_wisp(get_parent(), global_position + Vector2(velocity.x * 0.05, -22.0))
+			_glide_wisp_t = 0.09
+			Fx.glide_wisp(get_parent(), global_position + Vector2(velocity.x * 0.04, -26.0))
 
 func take_hit(amount: int) -> void:
 	# 0뎀 타격은 피격이 아니다 · 보스 자폭 반경(700px) 밖처럼 거리 감쇠로 0뎀이 된 경우,
@@ -851,11 +851,11 @@ func _show_shield_flash() -> void:
 	# 몸을 감싼 막이 부풀어 터지고, 뒤이어 고리가 한 겹 더 번진다.
 	var pop := FxSprite.new()
 	pop.kind = FxRecipes.K_BUBBLE
-	pop.half = Vector2(30.0, 38.0)
-	pop.grow = 2.3
-	pop.life = 0.34
+	pop.half = Vector2(27.0, 36.0)
+	pop.grow = 2.2
+	pop.life = 0.26
 	pop.fade = true
-	pop.tint = Color(0.80, 0.94, 1.0, 2.4)
+	pop.tint = Color(0.74, 0.92, 1.0, 1.8)
 	pop.position = Vector2(0, -28)
 	pop.z_index = 5
 	add_child(pop)

@@ -38,11 +38,11 @@ func _ready() -> void:
 # 적의 탄은 붉은 껍질에 하얀 심을 넣은 둥근 알이다. 요원의 노란 꼬리탄과 색으로도 모양으로도 갈린다.
 # 로컬 +x = 진행 방향. 그림이 판정(10x5)보다 1px쯤 커서 스쳤을 때 억울하지 않다.
 func _draw() -> void:
-	Fx.shape(self, FxRecipes.K_EBOLT, Vector2(-6.0, 0.0), Vector2(22.0, 12.0), Fx.ENEMY_SHOT)
+	Fx.shape(self, FxRecipes.K_EBOLT, Vector2(-12.0, 0.0), Vector2(28.0, 12.0), Fx.ENEMY_SHOT)
 
 func _show_muzzle() -> void:
 	if is_inside_tree() and velocity != Vector2.ZERO:
-		Fx.muzzle(get_parent(), global_position, velocity.normalized(), Color(1.0, 0.36, 0.22), 0.9)
+		Fx.muzzle(get_parent(), global_position, velocity.normalized(), Fx.ENEMY_FLASH, 0.9)
 
 func _process(delta: float) -> void:
 	position += velocity * delta

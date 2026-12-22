@@ -22,6 +22,8 @@ static func _static_init() -> void:
 
 func _init() -> void:
 	visible = false
+	# 자리를 옮기자마자 그린다. 보간을 켜 두면 첫 프레임이 옛 자리(부모의 발밑)에 나온다.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 
 func _ready() -> void:
 	material = Fx.material()
