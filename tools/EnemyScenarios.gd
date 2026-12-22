@@ -42,6 +42,7 @@ const CASES: Array = [
 	"pressure", "encounter", "no_player", "player_gone", "no_stage", "snap", "boss_minion", "leave_tree",
 	"rule_sight_front", "rule_sight_back", "rule_sight_wall", "rule_sight_height", "rule_hear", "rule_hear_gate",
 	"rule_pain", "rule_flash", "rule_rush_wall", "rule_grief", "rule_lose", "rule_post", "rule_roused", "rule_offscreen",
+	"rule_rush_ledge",
 	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_turns_act1", "rule_turns_act5",
 	"rule_shove", "rule_shove_jump", "rule_bomber",
 	"rule_drone_still", "rule_drone_pair", "rule_drone_wait", "rule_drone_gate", "rule_drone_jump", "rule_drone_follow", "rule_drone_spread",
@@ -1146,6 +1147,19 @@ func _sc_rule_rush_wall() -> void:
 					_brain(1).set("shove_cd", 0.0))
 		_expect(int(seen[0]) >= 2, "%d번째 적이 두 번 달려들지 않아 시험이 되지 않는다" % i)
 		_expect(int(seen[3]) >= 60, "%d번째 적이 등 뒤의 벽에 걸려 달리다 말았다. 실제 %dpx" % [i, int(seen[3])])
+
+# 높이가 같은 옆 발판에 요원이 서 있다. 건너갈 수 없으니 달려들지 말고 쏘아야 한다. 지하 주차장 위층의 두 발판과 같은 자리다.
+func _sc_rule_rush_ledge() -> void:
+	_plank(1090.0, 350.0, 220.0)
+	_plank(1350.0, 350.0, 220.0)
+	_spawn(PATROL, Vector2(1400.0, 340.0), {"post": true, "roused": true, "face": -1})
+	_place(1280.0, 350.0)
+	var red: Array = [0, 0]      # 붉게 번쩍인 횟수, 앞 프레임의 상태
+	await _play(480, func(_f: int) -> void:
+		if _state(0) == PatrolBehavior.State.TELEGRAPH and int(red[1]) != PatrolBehavior.State.TELEGRAPH:
+			red[0] = int(red[0]) + 1
+		red[1] = _state(0))
+	_expect(_brain(0).shots >= 2, "옆 발판의 요원을 8초 동안 %d번 쏘았다. 달려들 자리가 없는데 번쩍이기만 %d번 했다" % [_brain(0).shots, int(red[0])])
 
 func _sc_rule_grief() -> void:
 	for x in [300.0, 580.0, 640.0]:

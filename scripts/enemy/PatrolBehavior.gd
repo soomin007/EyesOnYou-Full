@@ -151,7 +151,8 @@ func _tick_manoeuvre(p: Node2D) -> void:
 	var level: bool = absf(e.senses.player_floor - e.global_position.y) <= LEVEL_DY
 	var rushing: bool = volley >= SHOTS_BEFORE_RUSH or cornered
 	if level and e.senses.sees and e.on_screen():
-		if gap <= CHARGE_RANGE and EnemyTurns.may_rush(e):
+		# 앞이 끊겼으면 달려들지 않고 쏜다. 달려들어도 한 걸음 만에 멈추니, 옆 발판의 요원 앞에서 붉게 번쩍이기만 되풀이한다.
+		if gap <= CHARGE_RANGE and e.has_ground_ahead(e.dir, Enemy.EDGE_LOOKAHEAD_X_FAST) and EnemyTurns.may_rush(e):
 			_start_charge()
 			return
 		if fire_cd <= 0.0 and gap <= FIRE_RANGE and EnemyTurns.may_aim(e):
