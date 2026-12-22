@@ -12,7 +12,8 @@ extends Node
 # 봇이 어떻게 싸우는지 숫자로 모자랄 때 눈으로 본다. python tools/fun_probe.py film 이 이 기능을 쓴다.
 # FUN_START=x,y 이면 요원을 그 자리에 세우고 시작한다. 봇이 못 오르는 세로 방의 위층을 볼 때 쓴다.
 # FUN_HITS=1 이면 맞을 때마다 자리와 때린 스크립트를, 유탄이 날아올 때마다 떨어질 자리를, 매복이 터질 때마다 앞에 남은
-# 적의 수를 적는다(run --hits). 피해가 튀는 방에서 무엇이 때리는지, 유탄병이 놓인 자리에서 정말 던지는지, 매복이 싸움과 겹치는지 본다.
+# 적의 수를, 수색 빔이 요원을 지나갈 때마다 숨어 있었는지를 적는다(run --hits). 피해가 튀는 방에서 무엇이 때리는지, 유탄병이 놓인
+# 자리에서 정말 던지는지, 매복이 싸움과 겹치는지, 빔을 방마다 몇 번 만나는지 본다.
 
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const SEED: int = 20261223
@@ -31,6 +32,7 @@ const BUILDS: Array = [
 	{"dash": 2, "double_jump": 1, "fire_boost": 3, "multishot": 3, "explosive": 2, "glide": 2},
 ]
 
+var _pool: int = HP_POOL
 var _rows: PackedStringArray = PackedStringArray()
 var _film: String = ""
 var _hits: bool = OS.get_environment("FUN_HITS") != ""
@@ -51,6 +53,10 @@ func _run() -> void:
 	if OS.get_environment("FUN_STYLES") != "":
 		styles = OS.get_environment("FUN_STYLES").split(",")
 	_film = OS.get_environment("FUN_FILM")
+	if _film != "":
+		# 게임은 화면비를 지키지만, 필름은 창을 넓히면(film --size 1600x720) 그만큼 더 보이게 찍는다.
+		get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+		_pool = 5   # 하트 예순 개가 화면 위를 덮어 천장의 장치가 보이지 않는다
 	if OS.get_environment("FUN_FILM_AT") != "":
 		for i in 3:
 			_film_at[i] = int(OS.get_environment("FUN_FILM_AT").get_slice(",", i))
@@ -109,8 +115,8 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	for key in build:
 		GameState.skills[str(key)] = int(build[key])
 	GameState.player_level = 99
-	GameState.player_max_hp = HP_POOL
-	GameState.player_hp = HP_POOL
+	GameState.player_max_hp = _pool
+	GameState.player_hp = _pool
 	seed(SEED + sd * 7919)
 	var stage: Node = (load(STAGE_SCENE) as PackedScene).instantiate()
 	add_child(stage)
@@ -139,6 +145,8 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	var done: String = "TIME"
 	var t0: int = Time.get_ticks_msec()
 	var traps_set: int = _ambushes_left(stage)
+	var beam: SweepBeam = (stage.get("gimmicks") as StageGimmicks)._sweep_beam_node
+	var beam_gap: float = 0.0
 	while frames < int(LIMIT_S * 60.0):
 		await get_tree().physics_frame
 		frames += 1
@@ -157,9 +165,9 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 		GameState.player_xp = 0
 		shards += GameState.heal_shards
 		GameState.heal_shards = 0
-		if GameState.player_hp < HP_POOL:
-			dmg += HP_POOL - GameState.player_hp
-			GameState.player_hp = HP_POOL
+		if GameState.player_hp < _pool:
+			dmg += _pool - GameState.player_hp
+			GameState.player_hp = _pool
 		if frames % 60 == 0 and Time.get_ticks_msec() - t0 > WALL_LIMIT_MS:
 			done = "SLOW"
 			print("[FUN] SLOW %s:%d %s, 적 %d, 적탄 %d, 노드 %d" % [rid, seg, style,
@@ -193,6 +201,11 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 		if _hits and _ambushes_left(stage) < traps_set:
 			traps_set = _ambushes_left(stage)
 			print("[FUN] HIT %s:%d %s %d %d (매복이 터짐, 화면 안에 남은 적 %d)" % [rid, seg, style, p.global_position.x, p.global_position.y, _in_view(p)])
+		if _hits and beam != null:
+			var gap: float = p.global_position.x - beam._beam_x if beam._phase == "sweep" else 0.0
+			if beam_gap > 0.0 and gap < 0.0:
+				print("[FUN] HIT %s:%d %s %d %d (빔이 지나감, %s)" % [rid, seg, style, p.global_position.x, p.global_position.y, "숨음" if p.get("hiding") == true else "드러남"])
+			beam_gap = gap
 		total = maxi(total, alive + GameState.kills_total - kills0)
 		near += 1 if seen else 0
 		threat += 1 if danger else 0

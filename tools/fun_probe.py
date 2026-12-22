@@ -134,7 +134,7 @@ def cmd_film(a: argparse.Namespace) -> int:
         env = isolated_env(Path(td), {"FUN_ONLY": a.only, "FUN_STYLES": a.style, "FUN_SEEDS": "1", "FUN_FILM_AT": a.at,
                                       "FUN_START": a.start,
                                       "FUN_FILM": str(d.resolve()).replace("\\", "/")})
-        rc, log = run_hidden(WINDOW_ARGS + ["tools/fun_probe.tscn"], env, a.timeout)
+        rc, log = run_hidden([a.size if x == "1280x720" else x for x in WINDOW_ARGS] + ["tools/fun_probe.tscn"], env, a.timeout)
     if rc != 0 or "[FUN] DONE" not in log or "SCRIPT ERROR" in log:
         print(log[-1500:])
         return 1
@@ -163,6 +163,7 @@ def main() -> int:
     fl.add_argument("--style", default="fighter")
     fl.add_argument("--at", default="120,480,20")
     fl.add_argument("--start", default="", help="요원을 세울 자리 x,y. 비우면 방의 출발점이다")
+    fl.add_argument("--size", default="1280x720", help="창 크기. 폰 가로는 1600x720")
     fl.add_argument("--cols", type=int, default=4)
     fl.add_argument("--width", type=int, default=480)
     fl.add_argument("--timeout", type=int, default=200)

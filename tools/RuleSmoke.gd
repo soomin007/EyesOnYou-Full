@@ -41,7 +41,7 @@ extends Node
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
 	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "heal_shards", "caller_summon", "drone_wait",
-	"drone_shot", "ambush"]
+	"drone_shot", "ambush", "sweep_beam"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -809,6 +809,96 @@ func _ambush_case() -> void:
 	GameState.story_mode = false
 	stage.queue_free()
 	await get_tree().process_frame
+
+# 감시 회랑의 빔은 요원의 화면 둘레만 훑는다. 화면 안에서 켜지거나 꺼지지 않아야 하고, 관문 앞에 서 있으면 문이 제때 열려야 한다.
+# 폰은 화면이 1600px까지 넓어지므로 두 폭에서 본다. 정비 갱도는 예전처럼 방 전체를 훑는다.
+func _sweep_beam_case() -> void:
+	var win: Window = get_window()
+	for wide in [1280, 1600]:
+		win.content_scale_size = Vector2i(int(wide), 720)
+		var stage: Node = await _boot("route_scanner_sweep", 10)
+		_clear_enemies()
+		var got: Dictionary = {"cues": 0}
+		var hear := func(id: String) -> void:
+			if id == "beam_near":
+				got["cues"] = int(got["cues"]) + 1
+		SfxPlayer.sfx_played.connect(hear)
+		# 출발점에서 기다리기, 앞으로 걷기, 관문 앞에서 기다리기, 물러났다가 돌아오기, 관문을 지나 끝까지 걷기
+		await _watch_beam(stage, got, 180.0, 180.0, 4.5)
+		_check("%d: 출발점에 서 있으면 빔에 닿지 않는다" % wide, int(got["touch"]) == 0)
+		await _watch_beam(stage, got, 180.0, 3520.0, 14.0)
+		var seen: String = str(got["popped"])
+		await _watch_beam(stage, got, 3520.0, 3520.0, 14.0)
+		_check("%d: 관문 앞에 서 있으면 문이 다시 열린다" % wide, int(got["opens"]) >= 2 and float(got["shut"]) <= 5.5 and float(got["open"]) >= 2.2,
+			"열림 %d번, 닫힌 채 가장 길게 %.1f초, 열린 시간 %.1f초" % [int(got["opens"]), float(got["shut"]), float(got["open"])])
+		_check("%d: 소리가 빔보다 먼저 온다" % wide, float(got["warn"]) >= 2.4 and float(got["cycle"]) >= 5.0, "닿기 %.1f초 전, 간격 %.1f초" % [float(got["warn"]), float(got["cycle"])])
+		seen += str(got["popped"])
+		await _watch_beam(stage, got, 3520.0, 2300.0, 3.0)
+		await _watch_beam(stage, got, 2300.0, 3560.0, 3.0)
+		await _watch_beam(stage, got, 3560.0, 3560.0, 7.0)
+		_check("%d: 물러났다가 돌아와도 문이 열린다" % wide, int(got["opens"]) >= 1 and float(got["open"]) >= 2.2, "열림 %d번, %.1f초" % [int(got["opens"]), float(got["open"])])
+		seen += str(got["popped"])
+		await _watch_beam(stage, got, 3760.0, 6480.0, 8.0)
+		seen += str(got["popped"])
+		_check("%d: 빔이 화면 안에서 켜지거나 꺼지지 않는다" % wide, seen == "", seen)
+		SfxPlayer.sfx_played.disconnect(hear)
+		stage.queue_free()
+		await get_tree().process_frame
+	win.content_scale_size = Vector2i(1280, 720)
+	var tunnel: Node = await _boot("route_escape_conceal", 13)
+	_clear_enemies()
+	var log: Dictionary = {}
+	await _watch_beam(tunnel, log, 350.0, 1450.0, 4.0)
+	await _watch_beam(tunnel, log, 1450.0, 1450.0, 18.0)
+	_check("정비 갱도의 빔은 방 전체를 훑는다", absf(float(log["cycle"]) - 10.5) <= 0.2 and float(log["from"]) == 420.0 and float(log["to"]) >= 3380.0,
+		"%.0f~%.0f, 간격 %.1f초" % [float(log["from"]), float(log["to"]), float(log["cycle"])])
+	tunnel.queue_free()
+	await get_tree().process_frame
+
+# 요원을 x0에서 x1까지 sec초 동안 옮기면서 빔을 지켜본다. 켜진 자리와 꺼진 자리가 화면 안이면 popped에 적는다(레일의 양 끝은 빼고).
+func _watch_beam(stage: Node, got: Dictionary, x0: float, x1: float, sec: float) -> void:
+	var p := get_tree().get_first_node_in_group("player") as CharacterBody2D
+	var cam: Camera2D = stage.get("camera")
+	var gate: Object = stage.get("mid_gate") as Object
+	var beam: SweepBeam = (stage.get("gimmicks") as StageGimmicks)._sweep_beam_node
+	var dt: float = 1.0 / 60.0
+	got.merge({"touch": 0, "opens": 0, "shut": 0.0, "open": 0.0, "warn": 99.0, "cycle": 99.0, "popped": "", "from": 0.0, "to": 0.0}, true)
+	var phase: String = beam._phase
+	var was_open: bool = bool(gate.get("_mid_gate_pass_open"))
+	var held: float = -1.0
+	var lit: float = -1.0
+	var n: int = roundi(sec / dt)
+	p.set("clear_protect", true)
+	for i in n:
+		p.global_position = Vector2(lerpf(x0, x1, float(i) / float(n)), 599.0)
+		p.velocity = Vector2.ZERO
+		await get_tree().physics_frame
+		var t: float = float(i) * dt
+		var half: float = p.get_viewport_rect().size.x * 0.5
+		var mid: float = cam.get_screen_center_position().x
+		if beam._phase != phase:
+			var at: float = beam._from if beam._phase == "telegraph" else (beam._stop if beam._phase == "rest" else INF)
+			if at < beam.x_end and at > beam.x_start and absf(at - mid) < half + 46.0:
+				got["popped"] = str(got["popped"]) + "%s %.0f(화면 %.0f~%.0f) " % [beam._phase, at, mid - half, mid + half]
+			if beam._phase == "telegraph":
+				got["from"] = at
+				if lit >= 0.0:
+					got["cycle"] = minf(float(got["cycle"]), t - lit)
+				lit = t
+			elif beam._phase == "rest":
+				got["to"] = beam._stop
+			phase = beam._phase
+		if phase == "sweep" and absf(p.global_position.x - beam._beam_x) <= beam.beam_half:
+			got["touch"] = int(got["touch"]) + 1
+			if lit >= 0.0:
+				got["warn"] = minf(float(got["warn"]), t - lit)
+		var open_now: bool = bool(gate.get("_mid_gate_pass_open"))
+		if open_now != was_open:
+			if held >= 0.0:
+				got["open" if was_open else "shut"] = maxf(float(got["open" if was_open else "shut"]), t - held)
+			got["opens"] = int(got["opens"]) + (1 if open_now else 0)
+			held = t
+			was_open = open_now
 
 func _rival_cutscene_case() -> void:
 	# 첫 진입 · 1.0s 뒤 인트로 컷씬이 세계를 멈춘다.
