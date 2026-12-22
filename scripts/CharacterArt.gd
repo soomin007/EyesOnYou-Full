@@ -33,6 +33,9 @@ static func build_sniper(parent: Node2D) -> Node2D:
 static func build_drone(parent: Node2D) -> Node2D:
 	return DroneRig.new().mount(parent, "drone")
 
+static func build_false_veil(parent: Node2D) -> Node2D:
+	return FalseVeilRig.new().mount(parent, "false_veil")
+
 static func build_sentinel(parent: Node2D) -> Node2D:
 	return SentinelRig.new().mount(parent, "sentinel")
 

@@ -55,6 +55,13 @@ class Puppet extends Node2D:
 	var _reignite_t: float = 0.0
 	var _sweep_state: int = 0
 	var _sweep_dir: int = 1
+	# 거짓 VEIL이 읽는 것
+	var state: int = 0
+	var chapter: int = 1
+	var _state_t: float = 0.0
+	var _lid: float = 0.0
+	var _gaze: Vector2 = Vector2.ZERO
+	var _die_t: float = 0.0
 
 	signal killed(at_position: Vector2)
 	signal died
@@ -332,6 +339,10 @@ func _poses(job: String) -> Array:
 			var q := {"make": "build_sentinel", "type": 0, "box": Vector2(95.0, 68.0), "lift": -84.0, "tall": 172.0}
 			return [_with(q, [[60, {"intro_hold": true}]]), _with(q, [[60, {"phase": 2, "stall_t": 2.0}]]), _with(q, [[60, {"phase": 3, "_purge_t": 1.0, "bomb_telegraph_t": 0.4}]]),
 					_with(q, [[60, {"phase": 3, "_blackout_t": 1.0}]])]
+		"false_veil":
+			var q := {"make": "build_false_veil", "type": 0, "box": Vector2(68.0, 68.0), "lift": -66.0, "tall": 136.0}
+			return [_with(q, [[60, {"state": 0}]]), _with(q, [[60, {"state": 2, "_gaze": Vector2(-9, 3)}]]), _with(q, [[60, {"state": 2, "chapter": 2, "_gaze": Vector2(8, 6)}]]),
+					_with(q, [[60, {"state": 2, "chapter": 3, "_gaze": Vector2(0, 8)}]]), _with(q, [[60, {"state": 3, "chapter": 2, "_lid": 0.5}]]), _with(q, [[60, {"state": 5, "chapter": 3, "_lid": 1.0}]])]
 		"patrol_more":
 			var bx2 := Vector2(36.0, 52.0)
 			return [

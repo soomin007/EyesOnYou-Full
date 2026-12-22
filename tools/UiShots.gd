@@ -16,7 +16,7 @@ const JOBS: Array = [
 	"skilltree", "settings", "settings_av", "death", "ending", "credits", "tutorial", "core_tunnel",
 	"core_tunnel_deep", "bestiary", "lock_cutscene", "pause", "clear_banner", "combat", "explosion",
 	"hud_skills", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival",
-	"film_agent", "film_enemies", "film_enemies2", "film_death", "film_sentinel",
+	"film_agent", "film_enemies", "film_enemies2", "film_death", "film_sentinel", "film_false_veil",
 ]
 
 var _out: String = "user://ui_shots"
@@ -508,6 +508,41 @@ func _job(id: String) -> void:
 						b.call("_transition_to", 3)])
 			await _film(id, rows, 4, Vector2i(320, 236), 1.0)
 			await _clean(s)
+		"film_false_veil":
+			# 1장(그림, 예고, 실체), 2장(자리 옮김, 도망 자리, 벽이 찢긴 뒤), 3장(자리 옮김, 결투), 눈을 감는 마지막 순서다.
+			_fresh(13)
+			GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"]
+			GameState.record_route_choice(_route("route_core_recovery"), "")
+			GameState.rival_phase_reached = 2
+			seed(SEED)
+			var s := _scene(STAGE_SCENE)
+			await _frames(60)
+			_protect()
+			_hide_layers(s)
+			var rd: Node = s.get("rival_director")
+			var fv: Node2D = rd.get("_false_veil") as Node2D
+			var rows: Array = [
+				[fv, 8, 12, func(f: int) -> void:
+					if f == 1:
+						fv.set("state", 0)
+						fv.set("_state_t", 2.8)],
+				[fv, 8, 12, func(f: int) -> void:
+					if f == 1:
+						fv.call("debug_force_chapter", 2)
+					if f == 66:
+						fv.call("notify_wall_torn")],
+				[fv, 8, 10, func(f: int) -> void:
+					if f == 1:
+						fv.call("debug_force_chapter", 3)
+					if f == 56:
+						fv.call("take_damage", 1, 1)],
+				[fv, 8, 14, func(f: int) -> void:
+					if f == 1 and is_instance_valid(fv):
+						fv.set("state", 5)
+						fv.set("_die_t", 0.0)]]
+			await _film(id, rows, 4, Vector2i(300, 236), 1.0)
+			await _clean(s)
+			GameState.rival_phase_reached = 0
 		"boss_sentinel":
 			var s := _stage("route_lab", 8)
 			await _frames(30)
