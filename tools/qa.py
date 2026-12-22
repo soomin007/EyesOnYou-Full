@@ -24,8 +24,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-GODOT = os.environ.get("GODOT", r"C:\Users\soomi\Godot\Godot_v4.6.1-stable_win64_console.exe")
+from hidden_desktop import ROOT, isolated_env, run_headless
+
 RULES = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
          "p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause"]
 KEEP = ("FAIL", "SCRIPT ERROR", "Parse Error", "WATCHDOG", "ERROR: Failed to load script")
@@ -34,22 +34,16 @@ KNOWN_ERRORS = {"inv": 3}
 
 
 def godot_job(name: str, scene: str, env_extra: dict, tmp: Path, timeout: int) -> tuple[str, bool, str, float]:
-    env = dict(os.environ)
-    ud = tmp / name.replace(":", "_")
-    ud.mkdir(parents=True, exist_ok=True)
-    env["APPDATA"] = str(ud)
-    env.update(env_extra)
-    cmd = [GODOT, "--headless", "--path", str(ROOT), "--audio-driver", "Dummy", "--fixed-fps", "60", scene]
+    env = isolated_env(tmp / name.replace(":", "_"), env_extra)
     t0 = time.time()
     try:
-        p = subprocess.run(cmd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+        rc, log = run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "--fixed-fps", "60", scene], env, timeout)
     except subprocess.TimeoutExpired:
         return name, False, f"{timeout}초 안에 끝나지 않았다", time.time() - t0
-    log = p.stdout + p.stderr
     bad = [ln.strip() for ln in log.splitlines() if any(k in ln for k in KEEP)]
     n_err = sum("SCRIPT ERROR" in ln for ln in bad)
     allowed = KNOWN_ERRORS.get(name, 0)
-    ok = p.returncode == 0 and n_err <= allowed and not any("FAIL" in ln and "fails=0" not in ln and "0 FAIL" not in ln for ln in bad)
+    ok = rc == 0 and n_err <= allowed and not any("FAIL" in ln and "fails=0" not in ln and "0 FAIL" not in ln for ln in bad)
     detail = "" if ok else "\n      ".join(bad[:14]) or log[-900:]
     return name, ok, detail, time.time() - t0
 
@@ -77,8 +71,22 @@ def main() -> int:
     res: list[tuple[str, bool, str, float]] = []
     with tempfile.TemporaryDirectory(prefix="qa_", ignore_cleanup_errors=True) as td:
         tmp = Path(td)
-        with ThreadPoolExecutor(max_workers=args.jobs) as ex:
-            fs = []
+
+        # 다시 찍고 비교하는 두 단계는 순서가 있으므로 한 묶음으로 돌린다. 묶음끼리는 동시에 돈다.
+        def redo(name: str, make: list[str], diff: list[str]) -> list[tuple[str, bool, str, float]]:
+            first = py_job(f"{name}:run", ["tools/map_shots.py"] + make)
+            return [first, py_job(f"{name}:diff", ["tools/map_shots.py"] + diff)]
+
+        with ThreadPoolExecutor(max_workers=args.jobs) as ex, ThreadPoolExecutor(max_workers=3) as ex2:
+            fs, gs = [], []
+            for kind in ("map", "ui"):
+                base = Path(args.shots) / kind
+                if args.shots and base.exists():
+                    now = tmp / f"shots_{kind}"
+                    gs.append(ex2.submit(redo, f"shots:{kind}", ["run", str(now), "--scene", kind, "--shards", "6"], ["diff", str(base), str(now)]))
+            if args.trace:
+                now = tmp / "trace"
+                gs.append(ex2.submit(redo, "trace", ["trace", str(now), "--shards", "8"], ["tracediff", args.trace, str(now)]))
             if want("lint"):
                 fs.append(ex.submit(py_job, "text_lint", ["tools/text_lint.py"]))
                 fs.append(ex.submit(py_job, "spawn_lint", ["tools/spawn_lint.py"]))
@@ -91,20 +99,12 @@ def main() -> int:
                     fs.append(ex.submit(godot_job, f"rule:{r}", "tools/rule_smoke.tscn", {"SMOKE_ONLY": r}, tmp, 120))
             if args.bosses:
                 fs.append(ex.submit(godot_job, "sentinel_audit", "tools/sentinel_audit.tscn", {}, tmp, 280))
-                fs.append(ex.submit(godot_job, "rival_audit", "tools/rival_audit.tscn", {}, tmp, 280))
+                # 라이벌 감사는 빌드 두 벌이 서로 독립이라 나눠 돌린다.
+                for b in ("standard", "base"):
+                    fs.append(ex.submit(godot_job, f"rival_audit:{b}", "tools/rival_audit.tscn", {"AUDIT_BUILDS": b}, tmp, 280))
             res = [f.result() for f in fs]
-        if args.shots:
-            for kind in ("map", "ui"):
-                base = Path(args.shots) / kind
-                if not base.exists():
-                    continue
-                now = tmp / f"shots_{kind}"
-                res.append(py_job(f"shots:{kind}:run", ["tools/map_shots.py", "run", str(now), "--scene", kind, "--shards", "6"]))
-                res.append(py_job(f"shots:{kind}:diff", ["tools/map_shots.py", "diff", str(base), str(now)]))
-        if args.trace:
-            now = tmp / "trace"
-            res.append(py_job("trace:run", ["tools/map_shots.py", "trace", str(now), "--shards", "8"]))
-            res.append(py_job("trace:diff", ["tools/map_shots.py", "tracediff", args.trace, str(now)]))
+            for g in gs:
+                res += g.result()
     bad = [r for r in res if not r[1]]
     for name, ok, detail, sec in res:
         print(f"[qa] {'PASS' if ok else 'FAIL'} {name} {sec:.0f}s" + (f"\n      {detail}" if detail else ""))

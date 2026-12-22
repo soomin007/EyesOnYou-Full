@@ -1,12 +1,12 @@
 extends Node
 
 # 전 맵 결정적 촬영 하니스(2026-12-22 신설).
-#  - 리팩토링 검증: 같은 커밋을 두 번 찍으면 픽셀까지 같다. 코드를 옮긴 뒤 다시 찍어 shot_diff.py로 비교한다.
+#  - 리팩토링 검증: 같은 커밋을 두 번 찍으면 픽셀까지 같다. 코드를 옮긴 뒤 다시 찍어 map_shots.py diff로 비교한다.
 #  - 그래픽 작업 검증: 바꾸기 전과 후를 같은 자리에서 찍어 나란히 본다.
 # 결정성의 근거: --fixed-fps 60(델타 고정) + 부팅 직전 seed() + 고정 프레임 뒤 트리 정지 + 자체 카메라.
 #
-# 실행(창모드 · 헤드리스는 그림이 안 나온다):
-#   godot --path . --audio-driver Dummy --windowed --resolution 1280x720 --fixed-fps 60 --disable-vsync tools/map_shots.tscn
+# 실행: python tools/map_shots.py run <출력 폴더>
+#   헤드리스는 그림이 안 나와 창이 필요하다. 직접 띄우면 사용자 화면 위에 창이 뜨므로 반드시 위 명령으로 실행한다.
 # 환경 변수:
 #   SHOT_OUT=<절대 경로>          저장 폴더(기본 user://map_shots)
 #   SHOT_ONLY=route_a,route_b:1   라우트 id 필터(":방번호"로 방 하나만)

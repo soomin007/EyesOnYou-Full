@@ -4,7 +4,7 @@
 
 ## 한 번에 돌리기 (2026-12-22 신설 · 평소에는 이것만)
 
-`python tools/qa.py` 가 아래 탐지기 전부와 RuleSmoke 11항목을 동시에 돌리고 한 줄씩 요약한다(약 6초).
+`python tools/qa.py` 가 아래 탐지기 전부와 RuleSmoke 11항목을 동시에 돌리고 한 줄씩 요약한다(약 10초).
 실행마다 `APPDATA`를 따로 줘서 `user://`를 나누므로 동시에 돌려도 되고 실제 세이브를 건드리지 않는다.
 `--fixed-fps 60`이라 게임 시간 대기가 실시간을 쓰지 않는다.
 
@@ -22,6 +22,8 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 | MapShots (`tools/map_shots.tscn`) | 전 맵 61방을 같은 난수, 고정 프레임, 정지 상태로 세 자리씩 찍는다(177장, 약 12초). 같은 코드면 픽셀까지 같다 |
 | UiShots (`tools/ui_shots.tscn`) | 타이틀, 노드맵, 브리핑, 레벨업, 설정, 사망, 엔딩, 보스, 적과 요원 확대까지 30장(약 6초) |
 | SimTrace (`tools/sim_trace.tscn`) | 봇이 전 맵을 15초씩 플레이하는 동안 요원, 적, 탄 상태를 6프레임마다 적는다(약 15초). 동작 보존 증명용 |
+| PerfProbe (`tools/perf_probe.tscn`) | 맵마다 그리기 호출 수, 겹쳐 칠한 면적, 노드 수를 잰다(약 15초). `map_shots.py perf <저장.json>`, `perfdiff <전> <후>`. 그래픽을 고치면 폰 브라우저 예산을 넘지 않는지 확인한다 |
+| `hidden_desktop.py` | 그림이 필요한 실행을 보이지 않는 별도 데스크톱에서 띄운다. 창모드 Godot은 반드시 이것으로 실행한다 |
 | `map_shots.py diff / tracediff / sheet` | 두 폴더 비교(다르면 종료 코드 1), 한눈에 보는 묶음 그림 |
 
 나누는 수(`--shards`)와 대상(`--only`)은 기준과 비교본이 같아야 한다(셰이더 TIME이 촬영 순서를 탄다).
@@ -43,7 +45,7 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 
 | 도구 | 실행 | 용도 |
 |---|---|---|
-| VerifyShots | `VERIFY_ONLY=id1,id2` 환경 변수 + `godot --path . --audio-driver Dummy tools/verify_shots.tscn` | 갤러리용 스크린샷·프레임 연사(창모드 · 오디오 무음) |
+| VerifyShots | `python tools/hidden_desktop.py --timeout 200 --env VERIFY_ONLY=id1,id2 --env APPDATA=<저장 폴더> -- --path . --audio-driver Dummy --windowed --resolution 1280x720 tools/verify_shots.tscn` | 갤러리용 스크린샷과 프레임 연사(그림은 `<저장 폴더>/Godot/app_userdata/Eyes on You/verify_shots`) |
 | BotRunner | `scenes/bot_runner.tscn` (헤드리스 가능) | 빌드×맵 자동 주파 계측([BOT] 지표) |
 | BossTimeBench | `godot --headless --path . tools/boss_time_bench.tscn` | SENTINEL 격파 시간 **모델치**(고정 화력 4변형 + 표준 17픽 살보 0.30s × [2,2,3,2,2] +16). 하한이 아니다(09-11 정정): 살보 모델 ≈ 7 DPS인데 같은 빌드 제자리 봇 실탄은 3배 넘게 깎는다 · 표준 빌드 실제 하한은 SentinelAudit ① 제자리 런의 first_sd·kill 시각. 모델 교체(배기 폐지)로 08-25 기록과 비교 불가 |
 | ChainShotter | `scenes/chain_shotter.tscn` | 방 체인 배경 촬영 |
@@ -55,6 +57,8 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 
 ## 규칙
 
+- 창모드 Godot을 직접 실행하지 않는다. 사용자가 하던 일 위에 창이 뜬다. 그림이 필요하면
+  `python tools/hidden_desktop.py --env KEY=VALUE -- --path . <장면>`으로 실행한다(known_issues 2026-12-22).
 - 새 하니스/스모크 씬은 `_ready` 첫 줄에서 `GameState.persist_blocked = true` 의무
   (실사용자 세이브 오염 방지 · known_issues 2026-08-24).
 - 헤드리스에서 시간 대기는 `create_timer`(게임 시간)로, 프레임 수 루프는 초기화 대기에만
