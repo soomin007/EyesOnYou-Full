@@ -9,8 +9,9 @@ extends Object
 #      FxLayer 하나가 자리를 돌려쓰며 그린다. 같은 종류는 몇 개가 떠도 그리기 호출이 한 번이다.
 #   2) 노드에 붙어 다니는 그림: 탄, 총구 불빛, 픽업, 김처럼 제 _draw에서 Fx.shape()로 그린다.
 #      그 노드의 material에 Fx.material()을 걸어야 한다. 사각형이라 이웃한 것끼리 저절로 묶여 그려진다.
-# 두 갈래가 재질 하나(assets/shaders/fx.gdshader)를 같이 쓴다. 새 모양이 필요하면 셰이더에 종류를 하나 더하고
-# FxRecipes에 조립법을 적는다.
+# 갈래마다 재질이 하나씩이고(fx.gdshader, fx_burst.gdshader) 모양을 그리는 셈은 fx_shapes.gdshaderinc를 같이 쓴다.
+# 새 모양이 필요하면 거기에 종류를 하나 더하고, 터지는 이펙트라면 FxRecipes에 조립법을 적는다.
+# FIRE, RING, STAR는 1)에서만, BOLT, EBOLT, DISC, ORB, MISSILE, CROSS, ROCK, DROP, FLAME, JET, BUBBLE은 2)에서만 그려진다.
 #
 # 화면 효과를 끈 사람(GameState.screen_fx_enabled)에게는 번쩍이는 빛만 옅어지고 모양과 반경은 그대로 보인다.
 
@@ -33,9 +34,11 @@ const ARC_BLUE: Color = Color(0.66, 0.80, 1.0)      # 전기의 청백. 대시 �
 enum Mat { WALL, METAL, FLESH, SHIELD }
 
 const _SHADER: Shader = preload("res://assets/shaders/fx.gdshader")
+const _SHADER_BURST: Shader = preload("res://assets/shaders/fx_burst.gdshader")
 const _NOISE: Texture2D = preload("res://assets/fx/fx_noise.png")
 
 static var _mat: ShaderMaterial = null
+static var _mat_burst: ShaderMaterial = null
 static var _dot: ImageTexture = null
 static var _layer_ref: WeakRef = null
 static var _layer_host: int = 0
@@ -54,6 +57,14 @@ static func material() -> ShaderMaterial:
 		_mat.set_shader_parameter("noise_tex", _NOISE)
 	return _mat
 
+# FxLayer의 MultiMesh만 쓰는 재질.
+static func burst_material() -> ShaderMaterial:
+	if _mat_burst == null:
+		_mat_burst = ShaderMaterial.new()
+		_mat_burst.shader = _SHADER_BURST
+		_mat_burst.set_shader_parameter("noise_tex", _NOISE)
+	return _mat_burst
+
 # 부모에 붙은 이펙트 층. 없으면 만든다. 부모가 화면에 없으면 null.
 static func layer(parent: Node) -> FxLayer:
 	if parent == null or not is_instance_valid(parent) or not parent.is_inside_tree():
@@ -70,7 +81,7 @@ static func layer(parent: Node) -> FxLayer:
 	_layer_host = parent.get_instance_id()
 	return l
 
-# 스테이지에 들어설 때 한 번 불러 셰이더를 미리 데운다(첫 발에서 멈칫하는 것을 막는다).
+# 스테이지에 들어설 때 한 번 불러 이펙트 층을 미리 만들어 둔다. 셰이더 컴파일은 ShaderWarm이 게임이 뜰 때 끝낸다.
 static func warm(parent: Node) -> void:
 	layer(parent)
 
@@ -87,6 +98,7 @@ static func canvas(host: Node2D, paint: Callable, z: int = 0) -> Node2D:
 
 # 제 _draw에서 부르는 그리기. half는 반너비와 반높이(px), u는 진행도 0~1, seed_q는 0~63의 무늬 번호다.
 static func shape(ci: CanvasItem, kind: int, center: Vector2, half: Vector2, col: Color, u: float = 0.0, seed_q: int = 0) -> void:
+	assert(kind != FxRecipes.K_FIRE and kind != FxRecipes.K_RING and kind != FxRecipes.K_STAR, "이 종류는 FxLayer 이펙트에서만 그려진다")
 	var px: int = clampi(int(maxf(half.x, half.y) * 0.5), 0, 63)
 	var pack: int = clampi(int(u * 63.0), 0, 63) + 64 * (seed_q & 63) + 4096 * px
 	if _dot == null:

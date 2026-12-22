@@ -10,6 +10,7 @@ const FAMILY_COLORS: Dictionary = SkillTreeData.FAMILY_COLORS
 
 var skill_id: String = ""
 var family: String = ""
+var tint: Color = Color(0, 0, 0, 0)   # 정하면 계열 색 대신 이 색으로 그린다(전투 화면의 기술 칸)
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -19,7 +20,7 @@ func _draw() -> void:
 	var r: float = minf(size.x, size.y) * 0.5 * 0.72
 	if r < 4.0:
 		return
-	var col: Color = FAMILY_COLORS.get(family, Color(0.85, 0.88, 0.92))
+	var col: Color = FAMILY_COLORS.get(family, Color(0.85, 0.88, 0.92)) if tint.a <= 0.0 else tint
 	match skill_id:
 		"fire_boost": _icon_fire_boost(c, r, col)
 		"multishot": _icon_multishot(c, r, col)

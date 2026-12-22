@@ -67,7 +67,7 @@ func _break_rival_lock(count: int) -> void:
 	host.hud._refresh_hud()
 
 # 막4/5 첫 스테이지 · 라이벌이 최대 HP를 1칸 잠그는 비트(런당 각 1회). 강탈은 보여야
-# 강탈이라 컷씬 + 하트 라벨을 바이올렛으로 잠깐 물들인다. 수치는 rival_locks_active()가
+# 강탈이라 컷씬을 틀고 잠긴 하트를 잠깐 맥동시킨다. 수치는 rival_locks_active()가
 # 막 함수로 이미 반영하므로 이 비트는 전달 전담(각본 비트 = 죽음 반응형 아님, 공정).
 func _maybe_rival_lock_beat() -> void:
 	if GameState.story_mode or GameState.playground_active:
@@ -99,16 +99,15 @@ func _play_rival_lock_beat(act_num: int, tries_left: int = 24) -> void:
 	SfxPlayer.play("boss_alert_text")
 	# 잠금 비트 = 컷씬(2026-08-23 통일) · 라이벌이 최대 HP 1칸을 잠근다(보라 하트). 강탈 +
 	# VEIL 해설(무엇을 빼앗겼는지 · 하트와 같은 단어로 실물 일치)을 정지 화면에서 잇는다.
-	# 하트 바이올렛 물들임은 컷씬 종료 후에도 2.6s 남아 해설의 지시 대상이 보인다.
-	if host.hud.hp_label != null and is_instance_valid(host.hud.hp_label):
-		host.hud.hp_label.add_theme_color_override("font_color", Color(0.72, 0.42, 1.0))
-		host.get_tree().create_timer(2.6, false).timeout.connect(host.hud._reset_hp_label_color)
+	# 잠긴 하트는 컷씬이 끝난 뒤에도 2.6s 동안 맥동해, 해설이 가리킨 칸을 화면에서 찾을 수 있다.
 	host.hud._refresh_hud()
+	host.hud.hp_hearts.pulse_locks = true
+	host.get_tree().create_timer(2.6, false).timeout.connect(host.hud._calm_hearts)
 	# 하트 쇼케이스 · 컷씬은 HUD를 레터박스·딤으로 가리므로, 대사가 가리키는 하트 실물을
 	# 컷씬 화면 안에 크게 띄운다(4차 피드백 "보라색 하트 문구가 이미지에 안 보임").
 	# 잠긴 하트만 맥동해 "새로 뺏긴 칸"을 지시한다. HUD와 같은 HeartRow 드로우 = 표기 일치.
 	var showcase := StageHud.HeartRow.new()
-	showcase.draw_scale = 1.9
+	showcase.draw_scale = 2.1
 	showcase.pulse_locks = true
 	showcase.call("set_state", GameState.player_hp, GameState.effective_max_hp(), GameState.rival_locks_active())
 	# 등장 완충(5차 피드백 "잠금 컷씬이 갑작스럽고 흐름을 끊는다") · 하드 컷 대신 ~1s 동안

@@ -1,0 +1,62 @@
+class_name CountPlate
+extends PanelContainer
+
+# 줄어드는 시간. 이름과 숫자를 한 줄에 두고, 할 일이 있으면 그 밑에 쓴다. 도전 방의 제한 시간과 보스의 자폭이 쓴다.
+# 숫자는 자릿수마다 폭이 같은 글꼴로 그려 줄어드는 동안 흔들리지 않는다.
+
+const HURRY: float = 5.0           # 이만큼 남으면 숫자가 붉어진다. 깜빡이지 않는다
+
+var hurry: bool = false
+var _num: Label = null
+var _tone: Color = UiKit.TEXT
+var _shown: String = ""
+
+static func of(what: String, tone: Color, todo: String = "") -> CountPlate:
+	var p := CountPlate.new()
+	p._tone = tone
+	var box: StyleBoxFlat = UiKit.shade(18.0, 6.0, 0.86)
+	box.border_color = Color(tone.r, tone.g, tone.b, 0.55)
+	box.set_border_width_all(1)
+	p.add_theme_stylebox_override("panel", box)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var v: VBoxContainer = UiKit.column(2)
+	p.add_child(v)
+	var r: HBoxContainer = UiKit.row(12)
+	r.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(r)
+	r.add_child(UiKit.label(what, UiKit.BODY, tone, 1))
+	p._num = UiKit.label("0.0", UiKit.HEAD, UiKit.TEXT, 1)
+	p._num.add_theme_font_override("font", UiKit.digits(1))
+	r.add_child(p._num)
+	if todo != "":
+		var l: Label = UiKit.label(todo, UiKit.BODY, UiKit.TEXT)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+	return p
+
+func set_time(t: float) -> void:
+	var s: String = "%.1f" % maxf(0.0, t)
+	if s == _shown:
+		return
+	_shown = s
+	_num.text = s
+	if hurry and t <= HURRY:
+		_num.add_theme_color_override("font_color", Color(1.0, 0.42, 0.36))
+
+# 시간을 잃었을 때 숫자 옆에 잠깐 뜨는 값.
+func lose(amount: int) -> void:
+	var pop: Label = UiKit.label("-%d" % amount, UiKit.HEAD, Color(1.0, 0.42, 0.36), 1)
+	UiKit.ground(pop, 6, 0.8)
+	_num.add_child(pop)
+	pop.position = Vector2(_num.size.x + 26.0, 0.0)
+	var tw: Tween = pop.create_tween().set_parallel(true)
+	tw.tween_property(pop, "position:y", -18.0, 0.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(pop, "modulate:a", 0.0, 0.5).set_delay(0.35)
+	tw.chain().tween_callback(pop.queue_free)
+
+# 다 쓴 시간. 숫자가 꺼진 채 남는다.
+func spent() -> void:
+	hurry = false
+	set_time(0.0)
+	modulate.a = 0.6

@@ -30,6 +30,10 @@ const ACTS: Array = [
 	{"id": "kill_elite", "ages": [4, 5, 7, 10, 15, 22, 30], "cell": Vector2i(230, 190), "off": Vector2(40.0, -50.0)},
 	{"id": "shield", "ages": [2, 4, 5, 6, 8, 11, 16], "cell": Vector2i(230, 130), "off": Vector2(30.0, -34.0)},
 	{"id": "enemy_fire", "ages": [0, 2, 4, 8, 16, 26, 30, 34], "cell": Vector2i(230, 120), "off": Vector2(0.0, -36.0)},
+	{"id": "guard_fire", "ages": [0, 1, 2, 3, 5, 8, 12, 20], "cell": Vector2i(230, 120), "off": Vector2(50.0, -36.0)},
+	{"id": "sniper_fire", "ages": [0, 1, 2, 4, 7, 12, 20], "cell": Vector2i(330, 120), "off": Vector2(0.0, -36.0)},
+	{"id": "bomber_blast", "ages": [0, 2, 4, 8, 14, 22, 32], "cell": Vector2i(300, 230), "off": Vector2(0.0, -60.0)},
+	{"id": "immune", "ages": [0, 3, 6, 12, 20, 34], "cell": Vector2i(230, 200), "off": Vector2(0.0, -50.0)},
 	{"id": "crossfire", "ages": [3, 6, 9], "cell": Vector2i(640, 230), "off": Vector2(0.0, -70.0)},
 	{"id": "dash", "ages": [1, 3, 5, 8, 11, 15, 20], "cell": Vector2i(250, 120), "off": Vector2(20.0, -34.0)},
 	{"id": "dash_boost", "ages": [1, 3, 5, 8, 11, 15, 20], "cell": Vector2i(250, 120), "off": Vector2(20.0, -34.0)},
@@ -283,9 +287,20 @@ func _dummy(kind: int, at: Vector2, face: int, elite: bool = false, hp: int = 0)
 		e.set("hp", hp)
 	e.set_physics_process(false)
 	e.set_process(false)
-	if e.has_method("_flip_visual"):
-		e.call("_flip_visual", face < 0)
+	e.call("flip_visual", face < 0)
+	# 얼려 두면 바닥에 닿았다는 판정이 없어 몸 그림이 공중 자세를 잡는다. 한 번 눌러 세워 둔다.
+	(e as CharacterBody2D).velocity = Vector2(0.0, 60.0)
+	(e as CharacterBody2D).move_and_slide()
+	(e as CharacterBody2D).velocity = Vector2.ZERO
 	return e
+
+# 진짜 행동 코드로 움직이는 적을 놓고, done 이 참이 되는 순간까지 기다린다(길어야 6초).
+func _until(done: Callable) -> void:
+	for i in 360:
+		await get_tree().physics_frame
+		if bool(done.call()):
+			return
+	print("[SHOTS] FAIL 기다린 일이 일어나지 않음")
 
 # 라이벌의 눈은 스스로 자리와 공격을 고르므로, 상태만 손으로 옮겨 가며 찍는다.
 func _drive_eye(fv: Node2D, at: Vector2) -> void:
@@ -345,6 +360,14 @@ func _prepare(id: String, at: Vector2) -> void:
 		"shield":
 			_put_player(at + Vector2(-54.0, 0.0), 1)
 			_dummy(4, at + Vector2(66.0, 0.0), -1, false, 9)
+		"guard_fire", "sniper_fire":
+			# 정찰병은 240에서 260 사이로 떨어져 있을 때만 쏘고, 더 가까우면 돌진한다.
+			_put_player(at + Vector2(-168.0 if id == "guard_fire" else -140.0, 0.0), 1)
+		"bomber_blast":
+			_put_player(at + Vector2(-90.0, 0.0), 1)
+		"immune":
+			_put_player(at + Vector2(-300.0, 0.0), 1)
+			_dummy(4, at, -1, true, 9)
 		"crossfire":
 			_put_player(at + Vector2(-260.0, 0.0), 1)
 		"dash", "dash_boost":
@@ -390,6 +413,21 @@ func _action(id: String, at: Vector2) -> void:
 		"enemy_fire":
 			_wall(at + Vector2(-104.0, -60.0), Vector2(20.0, 120.0))
 			_enemy_shot(at + Vector2(30.0, -30.0), Vector2(-240.0, 0.0))
+		"guard_fire":
+			_stage.call("_spawn_enemy", 0, at + Vector2(82.0, 0.0))
+			await _until(func() -> bool: return not get_tree().get_nodes_in_group("enemy_bullet").is_empty())
+		"sniper_fire":
+			var sn: Node2D = _stage.call("_spawn_enemy", 1, at + Vector2(110.0, 0.0))
+			var mind: Object = sn.get("behavior")
+			await _until(func() -> bool: return mind.get("aim_line") != null)
+			await _until(func() -> bool: return mind.get("aim_line") == null)
+		"bomber_blast":
+			var bo: Node2D = _stage.call("_spawn_enemy", 3, at + Vector2(10.0, 0.0))
+			await _until(func() -> bool: return not is_instance_valid(bo) or bool(bo.get("dead")))
+		"immune":
+			for n in get_tree().get_nodes_in_group("enemy"):
+				(n as Node).call("take_damage", 2, 0)
+			Fx.explosion(_stage, at + Vector2(-34.0, -6.0), 90.0)
 		"crossfire":
 			for i in 3:
 				_player_shot(at + Vector2(-240.0 + 34.0 * i, -31.0 - 24.0 * i), 0.0, 0)
@@ -426,10 +464,10 @@ func _action(id: String, at: Vector2) -> void:
 			_player.call("_play_skill_acquire_flash")
 		"xp":
 			for i in 3:
-				var orb: Node2D = _stage.call("_spawn_orb", at + Vector2(60.0 + 16.0 * i, -40.0))
+				var orb: Node2D = _orb_maker().call("_spawn_orb", at + Vector2(60.0 + 16.0 * i, -40.0))
 				orb.set("attract_range", 400.0)
 		"hp":
-			var h: Node2D = _stage.call("_spawn_hp_orb", at + Vector2(52.0, -26.0))
+			var h: Node2D = _orb_maker().call("_spawn_hp_orb", at + Vector2(52.0, -26.0))
 			_temp.append(h)
 			var tw: Tween = h.create_tween()
 			tw.tween_property(h, "global_position", at + Vector2(0.0, -20.0), 0.12)
@@ -691,6 +729,10 @@ func _action(id: String, at: Vector2) -> void:
 			m.set("homing", false)
 			_stage.add_child(m)
 			m.global_position = at + Vector2(-90.0, -44.0)
+
+# 경험치와 회복 오브를 만드는 함수가 있는 곳. Stage.gd를 나눈 뒤로는 Stage의 rewards(StageRewards)가 만든다.
+func _orb_maker() -> Object:
+	return _stage if _stage.has_method("_spawn_orb") else _stage.get("rewards") as Object
 
 func _enemy_shot(at: Vector2, vel: Vector2) -> Node2D:
 	var b := EnemyBullet.new()

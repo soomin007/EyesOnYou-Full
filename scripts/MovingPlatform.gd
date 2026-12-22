@@ -6,7 +6,7 @@ extends AnimatableBody2D
 # 속도를 계산하고, CharacterBody2D가 on_floor 시 move_and_slide에서 그 속도를 상속받아 자동으로 실린다.
 # (주의: sync_to_physics=true면 트랜스폼이 물리 서버에서 *역동기화*돼 직접 set이 덮어써져 안 움직임 ·
 #  AnimationPlayer로 애니메이트할 때만 켤 것. 여기선 끈다.)
-# 정적 발판과 구분되게 앰버 코션 엣지로 "움직인다"를 시각 신호로 준다.
+# 정적 발판과 구분되게 호박색 띠와 레일로 "움직인다"와 "어디까지 간다"를 보여 준다(그림은 DeviceArt).
 #
 # 사용: MapData 맵의 "moving_platforms" 배열 항목 1개 = {from, to, w, cycle, phase?}.
 #   from/to : 발판 *중심*의 양 끝 월드좌표
@@ -47,22 +47,10 @@ func _build_collision() -> void:
 	add_child(col)
 
 func _build_visual() -> void:
-	var hw: float = _w * 0.5
-	# 본체(어두운 금속) / 상단 앰버 패널 / 하단 그림자
-	_rect(Vector2(-hw, -8.0), Vector2(_w, 16.0), Color(0.17, 0.15, 0.11))
-	_rect(Vector2(-hw, -12.0), Vector2(_w, 4.0), Color(0.86, 0.63, 0.20))
-	_rect(Vector2(-hw, 8.0), Vector2(_w, 4.0), Color(0.05, 0.05, 0.04))
-	# 좌우 끝 코션 캡(움직임 신호)
-	_rect(Vector2(-hw, -12.0), Vector2(12.0, 24.0), Color(0.86, 0.63, 0.20, 0.5))
-	_rect(Vector2(hw - 12.0, -12.0), Vector2(12.0, 24.0), Color(0.86, 0.63, 0.20, 0.5))
-
-func _rect(pos: Vector2, size: Vector2, color: Color) -> void:
-	var r := ColorRect.new()
-	r.position = pos
-	r.size = size
-	r.color = color
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(r)
+	DeviceArt.moving_platform(self, _w)
+	# 레일은 움직이지 않으므로 부모(Stage)에 붙인다. 어디까지 오가는지 미리 보인다.
+	var rail: Node2D = DeviceArt.platform_rail(get_parent(), _from, _to, -3)
+	tree_exiting.connect(rail.queue_free)
 
 # 0..1 톱니 위상 u → 0→1→0 삼각(핑퐁). smoothstep으로 양 끝 감속(타이밍 읽기 쉽게).
 func _tri(u: float) -> float:

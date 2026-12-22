@@ -163,7 +163,6 @@ func _paint(p: ActorPainter) -> void:
 	_paint_head(p)
 	_paint_gun(p)
 	_paint_arm(p, UARM_F, FARM_F, 1.0)
-	paint_flash(p, 17.0, Color(1.0, 0.96, 0.78), Color(1.0, 0.62, 0.16))
 
 func _paint_leg(p: ActorPainter, t: int, s: int, ft: int, tone: float) -> void:
 	var front: bool = tone >= 1.0
@@ -517,7 +516,8 @@ func _pose(dt: float) -> void:
 	solve()
 
 	squash = Vector2(1.0 + _land * 0.07 - _hop * 0.05, 1.0 - _land * 0.07 + _hop * 0.05)
-	show_flash(Vector2(GUN_LEN + (3.0 if tier("fire_boost") >= 1 else 0.0) + (2.6 if tier("fire_boost") >= 3 else 0.0), -1.8), _kick)
+	show_flash(Vector2(GUN_LEN + (3.0 if tier("fire_boost") >= 1 else 0.0) + (2.6 if tier("fire_boost") >= 3 else 0.0), -1.8), _kick,
+			Fx.PLAYER_SHOT, 22.5 + 1.5 * float(tier("fire_boost")))
 	if _windup > 0.5 and _throw <= 0.0:
 		put(X3, tip(FARM_B, Vector2(0.4, farm + 1.6)))
 	else:

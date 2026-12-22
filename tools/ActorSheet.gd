@@ -24,7 +24,7 @@ class Puppet extends Node2D:
 	var behavior: Object = null
 	var id: String = ""
 	var state_timer: float = 0.0
-	var fire_armed: bool = false
+	var shots: int = 0
 	var elite: bool = false
 	var shiny: bool = false
 	var harmless: bool = false
@@ -263,7 +263,7 @@ func _poses(job: String) -> Array:
 				{"make": "build_patrol", "box": bx, "script": [[40, {}]]},
 				{"make": "build_patrol", "box": bx, "script": [[40, {"velocity": walk}]]},
 				{"make": "build_patrol", "box": bx, "script": [[50, {"velocity": walk}]]},
-				{"make": "build_patrol", "box": bx, "script": [[40, {"state": 1, "fire_armed": true}], [2, {"fire_armed": false}]]},
+				{"make": "build_patrol", "box": bx, "script": [[40, {"state": 1}], [2, {"shots": 1}]]},
 				{"make": "build_patrol", "box": bx, "script": [[40, {"state": 2}]]},
 				{"make": "build_patrol", "box": bx, "script": [[40, {"state": 3, "velocity": Vector2(280, 0)}]]},
 				{"make": "build_patrol", "box": bx, "script": [[40, {"state": 4}]]},

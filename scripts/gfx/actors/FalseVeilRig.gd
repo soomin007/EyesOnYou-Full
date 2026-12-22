@@ -361,7 +361,7 @@ func _pose(dt: float) -> void:
 		# 들어가 있을 때는 껍질 뒤에 숨는다.
 		put(ARC + i, bob + out * (_part * 9.0 * _out), a, lerpf(0.62, 1.0, _out))
 	put(HAND, bob, -clock * 0.9, lerpf(0.62, 1.0, _out))
-	modulate = Color.WHITE.lerp(Color(1.9, 1.7, 2.2), hurt * 0.8)
+	modulate = Color.WHITE.lerp(Color(1.9, 1.7, 2.2), hurt * 0.42)
 	mat.set_shader_parameter("weave", _ghost * 0.82)
 	mat.set_shader_parameter("fade", show)
 	if _veil != null:

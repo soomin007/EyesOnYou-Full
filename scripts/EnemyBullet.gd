@@ -13,6 +13,9 @@ const BASE_LIFETIME: float = 1.6  # 속도 낮춘 만큼 lifetime 늘려 사거�
 var velocity: Vector2 = Vector2.ZERO
 var damage: int = 1
 var lifetime: float = BASE_LIFETIME
+var muzzle_flash: bool = true    # 쏘는 쪽의 몸 그림이 제 총구에 불꽃을 그리면 false (정찰병)
+const TAIL: float = 36.0         # 꼬리 길이(px). 셰이더(K_EBOLT)의 숫자와 같다
+var _flown: float = 0.0          # 날아온 거리. 꼬리는 이만큼까지만 자라서 쏜 적의 몸을 뚫고 나오지 않는다
 
 func _ready() -> void:
 	add_to_group("enemy_bullet")   # BotDriver 회피 감지용(사람의 "날아오는 탄 보고 피하기" 근사)
@@ -33,12 +36,13 @@ func _ready() -> void:
 
 	material = Fx.material()
 	# 쏘는 쪽이 자리를 정하는 순서가 제각각이라(붙이기 전, 붙인 뒤) 총구 불빛은 이번 프레임 끝에 띄운다.
-	_show_muzzle.call_deferred()
+	if muzzle_flash:
+		_show_muzzle.call_deferred()
 
 # 적의 탄은 붉은 껍질에 하얀 심을 넣은 둥근 알이다. 요원의 노란 꼬리탄과 색으로도 모양으로도 갈린다.
 # 로컬 +x = 진행 방향. 그림이 판정(10x5)보다 1px쯤 커서 스쳤을 때 억울하지 않다.
 func _draw() -> void:
-	Fx.shape(self, FxRecipes.K_EBOLT, Vector2(-12.0, 0.0), Vector2(28.0, 12.0), Fx.ENEMY_SHOT)
+	Fx.shape(self, FxRecipes.K_EBOLT, Vector2(-12.0, 0.0), Vector2(28.0, 12.0), Fx.ENEMY_SHOT, minf(1.0, (_flown + 4.0) / TAIL))
 
 func _show_muzzle() -> void:
 	if is_inside_tree() and velocity != Vector2.ZERO:
@@ -46,6 +50,9 @@ func _show_muzzle() -> void:
 
 func _process(delta: float) -> void:
 	position += velocity * delta
+	if _flown < TAIL:
+		_flown += velocity.length() * delta
+		queue_redraw()
 	lifetime -= delta
 	if lifetime <= 0.0:
 		queue_free()
