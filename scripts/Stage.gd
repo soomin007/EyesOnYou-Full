@@ -511,8 +511,8 @@ func _purge_subtitles() -> void:
 func _play_story_dialogue(lines: Array, on_done: Callable = Callable(), showcase: Control = null) -> void:
 	subtitles._play_story_dialogue(lines, on_done, showcase)
 
-func _show_boss_alert(message: String, color: Color, duration: float) -> void:
-	subtitles._show_boss_alert(message, color, duration)
+func _show_boss_alert(message: String, color: Color, duration: float, who: String = "VEIL") -> void:
+	subtitles._show_boss_alert(message, color, duration, who)
 
 func _refresh_hud() -> void:
 	hud._refresh_hud()

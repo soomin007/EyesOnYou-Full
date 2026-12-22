@@ -15,15 +15,13 @@ var host: Node = null   # Stage
 # world_layout §2.10. lab 챔버에서 단독 등장.
 
 var boss: Node = null
-var boss_hp_bar_layer: CanvasLayer = null
-var boss_hp_bar_fill: ColorRect = null
+var boss_bar: BossBar = null
 var _boss_purge_line_shown: bool = false  # 첫 열 방출 VEIL 해설 1회(2차 리워크 · 배기 해설 대체)
 var _boss_fire_line_shown: bool = false   # 첫 잔류 불 해설 1회
 var _boss_debris_line_shown: bool = false # 낙석 예고 1회(첫 자폭 카운트다운 시작 시)
 var _flash_count: int = 0                 # detonated당 _screen_flash 호출 수(하니스 flash_rate 대조)
-var boss_hp_label: Label = null
 var boss_self_destruct_layer: CanvasLayer = null
-var boss_self_destruct_label: Label = null
+var boss_self_destruct_plate: CountPlate = null
 var boss_self_destruct_timer_t: float = 0.0
 var boss_clear_dialogue_played: bool = false
 # §7 SENTINEL reveal · 라이벌 첫 발화 비트. 보스 처치 후 정적→라이벌→내 VEIL 동요가 끝나야 회수로 진행.
@@ -73,69 +71,39 @@ func _spawn_boss(boss_meta: Dictionary) -> void:
 	_play_boss_intro()
 
 func _build_boss_hp_bar() -> void:
-	# 화면 상단 중앙 · 보스 HP 게이지. 12칸 단위로 표시.
-	boss_hp_bar_layer = CanvasLayer.new()
-	boss_hp_bar_layer.layer = 21
-	host.add_child(boss_hp_bar_layer)
-	var holder := Control.new()
-	holder.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	boss_hp_bar_layer.add_child(holder)
-	boss_hp_label = Label.new()
-	boss_hp_label.text = "SENTINEL"
-	boss_hp_label.add_theme_font_size_override("font_size", 14)
-	boss_hp_label.add_theme_color_override("font_color", Color(0.95, 0.55, 0.55))
-	# 게이지 왼쪽 나란히 · 중앙 상단(560,60)은 HUD 2행(SKILL 목록)이 길어지면 겹친다
-	# (보스전쯤엔 스킬이 많아 반드시 겹침, 2026-08-11 피드백). 위(HUD ~y71)·아래(경고 96·자폭 110)
-	# 모두 선점돼 있어 바 옆이 유일한 빈 자리.
-	boss_hp_label.position = Vector2(320.0, 77.0)
-	boss_hp_label.size = Vector2(112.0, 20.0)
-	boss_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	holder.add_child(boss_hp_label)
-	var bg := ColorRect.new()
-	bg.color = Color(0.08, 0.06, 0.08, 0.85)
-	bg.position = Vector2(440.0, 84.0)
-	bg.size = Vector2(400.0, 8.0)
-	holder.add_child(bg)
-	boss_hp_bar_fill = ColorRect.new()
-	boss_hp_bar_fill.color = Color(0.95, 0.30, 0.30)
-	boss_hp_bar_fill.position = Vector2(440.0, 84.0)
-	boss_hp_bar_fill.size = Vector2(400.0, 8.0)
-	holder.add_child(boss_hp_bar_fill)
-	# 페이즈 눈금 70/35(HP_PHASE2/3_RATIO와 일치) · 몫 바닥에 HP바가 붙어 멈추는 것이 눈금 위로 읽히게.
-	for r in [BossSentinel.HP_PHASE2_RATIO, BossSentinel.HP_PHASE3_RATIO]:
-		var tick := ColorRect.new()
-		tick.color = Color(1.0, 1.0, 1.0, 0.6)
-		tick.position = Vector2(440.0 + 400.0 * float(r) - 1.0, 84.0)
-		tick.size = Vector2(2.0, 8.0)
-		holder.add_child(tick)
+	# 눈금 70/35(HP_PHASE2/3_RATIO와 일치) · 몫 바닥에 HP바가 붙어 멈추는 것이 눈금 위로 읽히게.
+	boss_bar = BossBar.of("SENTINEL", Color(1.0, 0.62, 0.58), Color(0.95, 0.30, 0.30),
+		[BossSentinel.HP_PHASE2_RATIO, BossSentinel.HP_PHASE3_RATIO])
+	host.hud.strip.add_child(boss_bar)
+	host.hud.strip.move_child(boss_bar, 0)
 
 func _refresh_boss_hp_bar() -> void:
 	if boss == null or not is_instance_valid(boss):
 		return
-	if boss_hp_bar_fill == null:
+	if boss_bar == null or not is_instance_valid(boss_bar):
 		return
 	# 분모는 인스턴스 max_hp · 성장 스케일(apply_hp_bonus)·스토리 축소가 반영된 실제 최대치.
 	var ratio: float = clamp(float(boss.get("hp")) / maxf(float(boss.get("max_hp")), 1.0), 0.0, 1.0)
 	# 위장 폭발 뒤 암전 · HP바 0 기만(§9.8).
 	if boss.get("hp_display_zero"):
 		ratio = 0.0
-	boss_hp_bar_fill.size.x = 400.0 * ratio
+	boss_bar.fill.size.x = BossBar.W * ratio
 	# 증기 과열 실속 중 · "지금이 보상 창"을 HP바 색으로도(과열 글로우와 같은 금색 계열).
 	var stall_v = boss.get("stall_t")
 	if stall_v != null and float(stall_v) > 0.0:
-		boss_hp_bar_fill.color = Color(0.98, 0.82, 0.30)
+		boss_bar.fill.color = Color(0.98, 0.82, 0.30)
 		return
 	# 열 방출 중 · 주황(글로우와 같은 계열 · 피격은 가능하므로 "안 박힌다" 청백은 폐지).
 	var purge_v = boss.get("_purge_t")
 	if purge_v != null and float(purge_v) > 0.0:
-		boss_hp_bar_fill.color = Color(1.0, 0.62, 0.25)
+		boss_bar.fill.color = Color(1.0, 0.62, 0.25)
 		return
 	# 페이즈에 따라 색 변화
 	var ph: int = int(boss.get("phase"))
 	match ph:
-		1: boss_hp_bar_fill.color = Color(0.95, 0.30, 0.30)
-		2: boss_hp_bar_fill.color = Color(0.95, 0.55, 0.20)
-		3: boss_hp_bar_fill.color = Color(1.0, 0.18, 0.18)
+		1: boss_bar.fill.color = Color(0.95, 0.30, 0.30)
+		2: boss_bar.fill.color = Color(0.95, 0.55, 0.20)
+		3: boss_bar.fill.color = Color(1.0, 0.18, 0.18)
 
 func _on_boss_phase_changed(new_phase: int) -> void:
 	# 페이즈 재시작(final_boss_rework §9.4 · 2026-09-04) · 도달한 페이즈를 런에 기록. 사망 후 재도전은 여기부터.
@@ -331,6 +299,7 @@ func _play_boss_intro() -> void:
 	bars.layer = 30
 	host.add_child(bars)
 	var vs: Vector2 = host.get_viewport().get_visible_rect().size
+	host.hud.cinema(true)
 	for is_top in [true, false]:
 		var bar := ColorRect.new()
 		bar.color = Color(0.0, 0.0, 0.0, 0.92)
@@ -349,17 +318,17 @@ func _run_boss_intro_beats(bars: CanvasLayer) -> void:
 	# "최종 방어선의 연극"에 걸맞은 등장 · 재도전은 _play_boss_intro의 seen_run 가드가 건너뛴다.
 	var skipped: bool = await _boss_intro_stagecraft(bars)
 	if not skipped:
-		host._show_boss_alert("침입자 식별. 회수 권한: 없음.", Color(1.0, 0.45, 0.40), 5.0)
+		host._show_boss_alert("침입자 식별. 회수 권한: 없음.", Color(1.0, 0.45, 0.40), 5.0, "SENTINEL")
 		skipped = await _boss_intro_wait(4.8)
 	if not skipped:
-		host._show_boss_alert("격리 프로토콜 SENTINEL, 기동.", Color(1.0, 0.45, 0.40), 5.0)
+		host._show_boss_alert("격리 프로토콜 SENTINEL, 기동.", Color(1.0, 0.45, 0.40), 5.0, "SENTINEL")
 		skipped = await _boss_intro_wait(4.8)
 	if not skipped:
 		# "커요"만 쓰면 주어 실종(사용자 지적 2026-08-10) · 대상을 명시.
 		host._show_veil_subtitle(VeilDialogue.banded("상대가 큽니다. 눈은 제가 맡습니다. 빨간 신호가 멎은 틈에 쏘십시오.", "상대가 커요. 그래도 눈은 제가 돼 드릴게요. 빨간 신호가 멎은 틈에 쏴요."), 5.4)
 		skipped = await _boss_intro_wait(5.6)
 	if not skipped:
-		host._show_boss_alert("제거를 시작한다.", Color(1.0, 0.30, 0.28), 3.0)
+		host._show_boss_alert("제거를 시작한다.", Color(1.0, 0.30, 0.28), 3.0, "SENTINEL")
 		skipped = await _boss_intro_wait(3.4)
 	_end_boss_intro(bars, skipped)
 
@@ -404,6 +373,7 @@ func _boss_intro_stagecraft(bars: CanvasLayer) -> bool:
 				Vector2(cx + 120.0, 330.0), Vector2(cx - 120.0, 330.0)])
 			cone.color = Color(0.85, 0.92, 1.0, 0.0)
 			bars.add_child(cone)
+			bars.move_child(cone, 1)   # 위아래 검은 띠보다 뒤
 			var ct := cone.create_tween()
 			ct.tween_property(cone, "color:a", 0.16, 0.25)
 			skipped = await _boss_intro_wait(0.45)
@@ -431,6 +401,7 @@ func _boss_intro_wait(sec: float) -> bool:
 
 func _end_boss_intro(bars: CanvasLayer, skipped: bool) -> void:
 	_boss_intro_active = false
+	host.hud.cinema(false)
 	GameState.restrict_combat_input = false
 	if boss != null and is_instance_valid(boss):
 		boss.set("intro_hold", false)
@@ -446,10 +417,10 @@ func _end_boss_intro(bars: CanvasLayer, skipped: bool) -> void:
 		cleanup.tween_callback(bars.queue_free)
 
 func _on_boss_self_destruct_started() -> void:
-	# 화면 전체 경고 · 큰 카운트다운 라벨
+	# 화면 전체 경고 · 위 가운데의 카운트다운
 	boss_self_destruct_timer_t = 0.0
 	boss_self_destruct_layer = CanvasLayer.new()
-	boss_self_destruct_layer.layer = 24
+	boss_self_destruct_layer.layer = 23
 	host.add_child(boss_self_destruct_layer)
 	# 붉은 비네트
 	var rect := ColorRect.new()
@@ -462,29 +433,11 @@ func _on_boss_self_destruct_started() -> void:
 	tw.set_loops()
 	tw.tween_property(rect, "color:a", 0.32, 0.4)
 	tw.tween_property(rect, "color:a", 0.10, 0.4)
-	# 카운트다운 라벨
-	boss_self_destruct_label = Label.new()
-	boss_self_destruct_label.text = "SENTINEL OVERLOAD  %.1f" % BossSentinel.SELF_DESTRUCT_TIME
-	boss_self_destruct_label.add_theme_font_size_override("font_size", 28)
-	boss_self_destruct_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.30))
-	boss_self_destruct_label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	boss_self_destruct_label.add_theme_constant_override("outline_size", 5)
-	# 화면 상단 가운데 · 보스가 화면 중앙에 있어 가운데에 두면 보스 위에 박혀 보임.
-	boss_self_destruct_label.position = Vector2(140.0, 110.0)
-	boss_self_destruct_label.size = Vector2(1000.0, 50.0)
-	boss_self_destruct_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	boss_self_destruct_layer.add_child(boss_self_destruct_label)
-	# 회피 안내 · 카운트다운 바로 아래. 판정 = 붉은 띠(y ≥ 900) 안 전부 3 · 거리 무관(§9.8). EN: "Get above the red band"
-	var avoid_label := Label.new()
-	avoid_label.text = "붉은 띠 위로 올라가십시오"
-	avoid_label.add_theme_font_size_override("font_size", 18)
-	avoid_label.add_theme_color_override("font_color", Color(0.95, 0.95, 0.95))
-	avoid_label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	avoid_label.add_theme_constant_override("outline_size", 4)
-	avoid_label.position = Vector2(140.0, 158.0)
-	avoid_label.size = Vector2(1000.0, 36.0)
-	avoid_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	boss_self_destruct_layer.add_child(avoid_label)
+	# 남은 시간과 피하는 법 · 보스가 화면 가운데에 있어 가운데에 두면 보스 위에 박혀 보인다.
+	# 판정 = 붉은 띠(y ≥ 900) 안 전부 3 · 거리 무관(§9.8). EN: "Get above the red band"
+	boss_self_destruct_plate = CountPlate.of("SENTINEL OVERLOAD", Color(1.0, 0.85, 0.30), "붉은 띠 위로 올라가십시오")
+	boss_self_destruct_plate.set_time(BossSentinel.SELF_DESTRUCT_TIME)
+	host.hud.strip.add_child(boss_self_destruct_plate)
 	if GameState.story_mode or boss == null or not is_instance_valid(boss):
 		return
 	if boss.get("_fake_destruct_done"):
@@ -502,6 +455,9 @@ func _on_boss_self_destruct_disarmed() -> void:
 	if boss_self_destruct_layer != null and is_instance_valid(boss_self_destruct_layer):
 		boss_self_destruct_layer.queue_free()
 		boss_self_destruct_layer = null
+	if boss_self_destruct_plate != null and is_instance_valid(boss_self_destruct_plate):
+		boss_self_destruct_plate.queue_free()
+		boss_self_destruct_plate = null
 	# 위장 자폭 재점화(보스 생존) vs 진짜 사망 · 같은 시그널이라 생존 여부로 가른다.
 	var b: Node = get_tree().get_first_node_in_group("boss")
 	if b != null and is_instance_valid(b) and not bool(b.get("dead")):
@@ -540,12 +496,8 @@ func _on_boss_killed(at_position: Vector2) -> void:
 			btw.tween_interval(0.35 * float(i))
 			btw.tween_property(band, "color:a", 0.26, 0.4)
 	# 보스 HP 바 페이드아웃
-	if boss_hp_bar_layer != null and is_instance_valid(boss_hp_bar_layer):
-		var holder := boss_hp_bar_layer.get_child(0) as Control
-		if holder != null:
-			var tw := holder.create_tween()
-			tw.tween_property(holder, "modulate:a", 0.0, 0.6)
-			tw.tween_callback(boss_hp_bar_layer.queue_free)
+	if boss_bar != null and is_instance_valid(boss_bar):
+		boss_bar.leave()
 	# §7 SENTINEL = 페이크 보스 reveal · "이긴 순간을 이긴 것 같지 않게". 예전 자신만만한 처치 대사
 	# ("처리됐어요, 회수해요") 대신, 정적 한 박자 → 라이벌 VEIL 첫 발화(§1 맹점의 실연) → 내 VEIL 동요.
 	# 승리 챔은 _begin_clear_sequence(lab)에서 억제되고, 회수(문서+처리선택)는 reveal이 끝난 뒤 이어진다.
@@ -620,11 +572,10 @@ func _tick_boss(delta: float) -> void:
 		return
 	_refresh_boss_hp_bar()
 	# 자폭 카운트다운 라벨 갱신
-	if boss_self_destruct_label != null and is_instance_valid(boss_self_destruct_label):
+	if boss_self_destruct_plate != null and is_instance_valid(boss_self_destruct_plate):
 		if bool(boss.get("self_destruct_active")):
 			boss_self_destruct_timer_t = float(boss.get("self_destruct_t"))
-			var remaining: float = max(0.0, BossSentinel.SELF_DESTRUCT_TIME - boss_self_destruct_timer_t)
-			boss_self_destruct_label.text = "SENTINEL OVERLOAD  %.1f" % remaining
+			boss_self_destruct_plate.set_time(BossSentinel.SELF_DESTRUCT_TIME - boss_self_destruct_timer_t)
 
 # ─── 추적 스포트라이트(2026-09-11 저녁 · 사용자 "등장 연출의 스포트라이트를 보스전 내내 적용해 보자") ───
 # 인트로에서 켜진 조명 3개가 꺼지지 않고 보스를 따라다닌다: 천장(y 40)에 고정된 세 광원이 보스 위치로

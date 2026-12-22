@@ -41,7 +41,7 @@ var _p2_links: Array = []            # 기둥→포탑 전원 케이블 시각(R
 var _p2_sweep_spoken: bool = false   # 첫 스윕 경고 1회(RivalSweep이 세팅)
 var _p2_sweep: RivalSweep = null     # P2 스윕 · 코어 격파 시 대기 시간 단축
 var _p1_discharges: Array = []       # 켜진 안테나마다 1기(RivalDeckDischarge · Stage 자식)
-var _rival_bar_layer: CanvasLayer = null   # P1·P2 페이즈 목표 바(노드 합산 HP)
+var _rival_bar: BossBar = null   # P1·P2 페이즈 목표 바(노드 합산 HP)
 const RIVAL_P1_NODE_HP: int = 8      # P1 관측 안테나 방출부 · 기본값. 레벨 스케일은 아래 변수.
 const RIVAL_P2_NODE_HP: int = 10     # P2 제어 코어 · 기본값.
 # 노드 HP 성장 스케일 · 고정 값은 s13 시점 빌드(연사·관통 만렙)에 몇 초 만에 녹아
@@ -611,34 +611,13 @@ func _on_p2_node_down(_pos: Vector2, side: int) -> void:
 			SfxPlayer.play_at("plate_step_inactive", (trap as Node2D).global_position)
 
 func _build_rival_node_bar() -> void:
-	_rival_bar_layer = CanvasLayer.new()
-	_rival_bar_layer.layer = 21
-	host.add_child(_rival_bar_layer)
-	var holder := Control.new()
-	holder.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_rival_bar_layer.add_child(holder)
-	var name_lbl := Label.new()
-	name_lbl.text = "?"
-	name_lbl.add_theme_font_size_override("font_size", 14)
-	name_lbl.add_theme_color_override("font_color", Color(0.85, 0.50, 1.0))
-	name_lbl.position = Vector2(320.0, 77.0)
-	name_lbl.size = Vector2(112.0, 20.0)
-	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	holder.add_child(name_lbl)
-	var bg := ColorRect.new()
-	bg.color = Color(0.08, 0.06, 0.10, 0.85)
-	bg.position = Vector2(440.0, 84.0)
-	bg.size = Vector2(400.0, 8.0)
-	holder.add_child(bg)
-	var fill := ColorRect.new()
-	fill.color = Color(0.85, 0.55, 1.0)
-	fill.position = Vector2(440.0, 84.0)
-	fill.size = Vector2(400.0, 8.0)
-	holder.add_child(fill)
+	_rival_bar = BossBar.of("?", UiKit.RIVAL, Color(0.85, 0.55, 1.0))
+	host.hud.strip.add_child(_rival_bar)
+	host.hud.strip.move_child(_rival_bar, 0)
 	var upd := RivalNodeBarUpdater.new()
 	upd.host = self
-	upd.fill = fill
-	_rival_bar_layer.add_child(upd)
+	upd.fill = _rival_bar.fill
+	_rival_bar.add_child(upd)
 
 # ─── 가짜 클리어(§7.2 확정 연출) · P2 종료를 "이긴 척"으로 위장한다 ───
 # 진짜 클리어 문법 재현(챔 + 소등 페이드 + STAGE CLEAR 문구) → 글리치 찢김 → 거짓 VEIL 등장.
@@ -667,9 +646,9 @@ func _start_fake_clear() -> void:
 	_p2_turrets.clear()
 	_p2_links.clear()
 	_p2_sweep = null
-	if _rival_bar_layer != null and is_instance_valid(_rival_bar_layer):
-		_rival_bar_layer.queue_free()
-		_rival_bar_layer = null
+	if _rival_bar != null and is_instance_valid(_rival_bar):
+		_rival_bar.queue_free()
+		_rival_bar = null
 	# 진짜 클리어 문법 · 챔 + 검은 페이드 + 문구.
 	SfxPlayer.play("stage_clear_chime")
 	_fake_clear_layer = CanvasLayer.new()
@@ -837,7 +816,7 @@ func _p3_restart_line() -> void:
 var _false_veil: Node2D = null
 var _p3_assist_timer: Timer = null
 var _p3_assist_spoken: bool = false   # 지각 보조 의도 발화 1회(이후 표시는 시안 취소선이 말한다)
-var _p3_bar_layer: CanvasLayer = null
+var _p3_bar: BossBar = null
 var _p3_chapter: int = 1
 var _p3_drawn: Array = []             # 2장 그림(앞벽) · 다시 그릴 때/3장 진입 시 정리
 var _p3_front_wall: Node = null        # 2장 · 지금 눈 앞에 선 벽(찢어야 창이 열린다)
@@ -861,41 +840,14 @@ const P3_ERASE_EXCLUDE: Array = [Vector2(700.0, 892.0), Vector2(1700.0, 892.0)]
 const P3_ERASE_ASSIST_DX: float = 320.0    # 지각 보조(시안 취소선)를 긋는 거리
 
 func _build_fv_bar(fv: Node2D) -> void:
-	_p3_bar_layer = CanvasLayer.new()
-	_p3_bar_layer.layer = 21
-	host.add_child(_p3_bar_layer)
-	var holder := Control.new()
-	holder.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_p3_bar_layer.add_child(holder)
-	var name_lbl := Label.new()
-	name_lbl.text = "?"
-	name_lbl.add_theme_font_size_override("font_size", 14)
-	name_lbl.add_theme_color_override("font_color", Color(0.85, 0.50, 1.0))
-	name_lbl.position = Vector2(320.0, 77.0)
-	name_lbl.size = Vector2(112.0, 20.0)
-	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	holder.add_child(name_lbl)
-	var bg := ColorRect.new()
-	bg.color = Color(0.08, 0.06, 0.10, 0.85)
-	bg.position = Vector2(440.0, 84.0)
-	bg.size = Vector2(400.0, 8.0)
-	holder.add_child(bg)
-	var fill := ColorRect.new()
-	fill.color = Color(0.45, 0.38, 0.55)
-	fill.position = Vector2(440.0, 84.0)
-	fill.size = Vector2(400.0, 8.0)
-	holder.add_child(fill)
 	# 장 경계 눈금 · 1장 30% / 2장 40% / 3장 30%(final_boss_rework §9.2).
-	for frac in [0.70, 0.30]:
-		var tick := ColorRect.new()
-		tick.color = Color(0.10, 0.07, 0.14, 0.95)
-		tick.position = Vector2(440.0 + 400.0 * float(frac) - 1.0, 83.0)
-		tick.size = Vector2(2.0, 10.0)
-		holder.add_child(tick)
+	_p3_bar = BossBar.of("?", UiKit.RIVAL, Color(0.45, 0.38, 0.55), [0.70, 0.30])
+	host.hud.strip.add_child(_p3_bar)
+	host.hud.strip.move_child(_p3_bar, 0)
 	var upd := FalseVeilBarUpdater.new()
 	upd.fv = fv
-	upd.fill = fill
-	_p3_bar_layer.add_child(upd)
+	upd.fill = _p3_bar.fill
+	_p3_bar.add_child(upd)
 
 # hold = 개시 응시 유예(FalseVeil intro_hold) · 컷씬 개정(2026-08-23) 후 읽기는 컷씬이 담당,
 # 유예는 응시 비트 전담. 첫 흐름 3.0s(컷씬 종료 후 눈맞춤 한 박자 뒤 첫 볼리) ·
@@ -1249,9 +1201,9 @@ func _on_false_veil_defeated() -> void:
 		_p3_assist_timer.stop()
 	if _p3_shudder_timer != null and is_instance_valid(_p3_shudder_timer):
 		_p3_shudder_timer.stop()
-	if _p3_bar_layer != null and is_instance_valid(_p3_bar_layer):
-		_p3_bar_layer.queue_free()
-		_p3_bar_layer = null
+	if _p3_bar != null and is_instance_valid(_p3_bar):
+		_p3_bar.queue_free()
+		_p3_bar = null
 	for fd in _p3_debris_nodes:
 		if is_instance_valid(fd):
 			(fd as Node).queue_free()

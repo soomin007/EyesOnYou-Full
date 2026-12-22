@@ -16,7 +16,9 @@ const JOBS: Array = [
 	"routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3", "briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all",
 	"skilltree", "skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "death", "death_over", "death_boss", "death_many", "death_story", "ending", "ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo", "ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice", "credits", "credits_late", "credits_menu", "credits_log", "credits_over", "reentry", "reentry_last", "reentry_few", "disposal", "disposal_destroy", "disposal_conceal", "disposal_leave", "archive", "archive_log", "tutorial", "core_tunnel",
 	"core_tunnel_deep", "bestiary", "bestiary_drone", "bestiary_none", "lock_cutscene", "pause", "clear_banner", "combat", "explosion",
-	"hud_skills", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival",
+	"hud_skills", "hud_first", "hud_low", "hud_bright", "hud_dawn", "hud_boss_room", "subs_long", "subs_rival", "subs_arena", "alert", "alert_long", "wave", "destruct",
+	"challenge_gate", "challenge_banner", "challenge_run", "intro_alert",
+	"lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival",
 ]
 
 var _out: String = "user://ui_shots"
@@ -103,12 +105,12 @@ func _fake_saves(run: bool, acts: Array) -> void:
 			DirAccess.remove_absolute("user://" + str(f))
 	if run:
 		var cf := ConfigFile.new()
-		cf.set_value("meta", "version", GameState.RUN_VERSION)
+		cf.set_value("meta", "version", RunStore.RUN_VERSION)
 		cf.set_value("run", "current_stage", 4)
 		cf.save(GameState.RUN_PATH)
 	if acts.size() > 0:
 		var pf := ConfigFile.new()
-		pf.set_value("meta", "version", GameState.RUN_VERSION)
+		pf.set_value("meta", "version", RunStore.RUN_VERSION)
 		for a in acts:
 			var sec: String = "act%d" % int(a)
 			pf.set_value(sec, "player_level", 2 + int(a) * 4)
@@ -249,6 +251,20 @@ func _zoom_cam(at: Vector2, zoom: float) -> Camera2D:
 	cam.reset_smoothing()
 	cam.reset_physics_interpolation()
 	return cam
+
+func _hud_low() -> void:
+	var p: Node = _player()
+	GameState.player_hp = 1
+	GameState.player_level = 11
+	GameState.player_xp = int(float(GameState.xp_to_next()) * 0.62)
+	p.set("dash_cd", 0.5)
+	p.set("barrier_charge_t", 3.0)
+	p.set("barrier_ready", false)
+	p.set("shield_spent", true)
+	p.set("shield_recharge_t", 21.0)
+	p.set("skill_max_charges", 2)
+	p.set("skill_charges", 1)
+	await _frames(14)
 
 func _hide_layers(stage: Node) -> void:
 	for c in stage.get_children():
@@ -549,7 +565,8 @@ func _job(id: String) -> void:
 			var room: Node = _stage("route_hidden", 6)
 			await _frames(30)
 			var ar: ArchiveOverlay = room.get_node("ArchiveOverlay") as ArchiveOverlay
-			ar.play(room.call("_veil1_lines") if id == "archive" else room.call("_alt_veil2_final_log"))
+			var talk: Object = room.get("archive") as Object   # 대사는 StageHiddenArchive 가 갖고 있다
+			ar.play(talk.call("_veil1_lines") if id == "archive" else talk.call("_alt_veil2_final_log"))
 			Engine.time_scale = 12.0
 			while ar.line_idx < (4 if id == "archive" else 5) or ar.revealed < 15:
 				await _frames(1)
@@ -661,6 +678,95 @@ func _job(id: String) -> void:
 			_protect()
 			s.call("_refresh_hud")
 			await _frames(30)
+			await _save(id)
+			await _clean(s)
+		"hud_first":
+			var s := _stage("route_back_alley", 0)
+			await _frames(70)
+			await _save(id)
+			await _clean(s)
+		"hud_low":
+			# 급한 상태가 한꺼번에: 체력 한 칸, 잠긴 두 칸, 방어막과 부활이 차는 중, 폭탄 한 발.
+			var s := _stage("route_pump_station", GameState.act_start_stage(3))
+			for pair in [["fire_boost", 1], ["explosive", 3], ["barrier", 1], ["shield", 3], ["dash_boost", 1], ["hp", 2]]:
+				GameState.skills[str((pair as Array)[0])] = int((pair as Array)[1])
+			await _frames(20)
+			_protect()
+			await _hud_low()
+			await _save(id)
+			await _clean(s)
+		"hud_bright", "hud_dawn", "hud_boss_room":
+			# 가장 밝은 자리에서 글자가 읽히는지 본다. 데이터 센터의 천창, 새벽빛이 드는 방, 바닥이 낮은 방.
+			var s := _stage({"hud_bright": "route_datacenter", "hud_dawn": "route_escape_leave", "hud_boss_room": "route_lab"}[id], 8 if id == "hud_boss_room" else 14)
+			for pair in [["fire_boost", 1], ["explosive", 2], ["barrier", 2], ["dash_boost", 1]]:
+				GameState.skills[str((pair as Array)[0])] = int((pair as Array)[1])
+			await _frames(20)
+			_protect()
+			_remove_enemies()
+			var p := _player()
+			if id == "hud_dawn" and p != null:
+				p.global_position.x = float(s.get("STAGE_LENGTH")) - 900.0
+				p.reset_physics_interpolation()
+			await _frames(40)
+			s.call("_purge_subtitles")
+			s.call("_show_veil_subtitle", "카메라 사각은 왼쪽 발판 아래입니다. 순찰이 돌아서면 바로 건너십시오.", 6.0)
+			await _frames(70)
+			await _save(id)
+			await _clean(s)
+		"subs_long", "subs_rival", "subs_arena":
+			var s := _stage("route_datacenter" if id == "subs_arena" else "route_back_alley", 1)
+			await _frames(30)
+			_protect()
+			s.call("_purge_subtitles")
+			s.call("_show_veil_subtitle", "외곽 진입 확인. 목표는 깊숙한 안쪽입니다.", 6.0)
+			await _frames(70)
+			if id == "subs_rival":
+				s.call("_show_rival_subtitle", "그쪽 말만 듣고 오셨군요. 여기까지는 저도 지켜봤습니다.", 6.0)
+			else:
+				s.call("_show_veil_subtitle", "적이 붉은 선 높이로 돌진합니다. 지나간 자리엔 김이 남습니다. 벽에서 돌아올 때 다시 겨누니, 높이를 바꾸십시오.", 6.0)
+			await _frames(90)
+			await _save(id)
+			await _clean(s)
+		"alert", "alert_long", "wave", "destruct":
+			var s := _stage("route_lab", 8)
+			await _frames(30)
+			_protect()
+			var boss: Object = s.get("sentinel_director") as Object
+			if boss != null:
+				boss.set("_boss_intro_skip", true)
+			await _frames(60)
+			match id:
+				"alert": s.call("_show_boss_alert", "격납 개방. 시설 설비가 전투에 개입합니다.", Color(1.0, 0.78, 0.40), 3.2)
+				"alert_long": s.call("_show_boss_alert", "빨간 불빛이 번뜩이면 그 자리를 비키십시오. 신호가 멎은 틈이 사격 타이밍입니다.", Color(0.95, 0.55, 0.55), 4.0)
+				"wave": (s.get("subtitles") as Object).call("_show_wave_banner", "WAVE 2")
+				"destruct": boss.call("_on_boss_self_destruct_started")
+			await _frames(45)
+			await _save(id)
+			await _clean(s)
+		"intro_alert":
+			var s := _stage("route_lab", 8)
+			GameState.boss_intro_seen_run = false
+			await _frames(330)
+			await _save(id)
+			await _clean(s)
+		"challenge_gate", "challenge_banner", "challenge_run":
+			var s := _stage("route_blackout", 5)
+			var me := _player()
+			me.global_position.x = 70.0   # 시작 자리가 발판과 겹쳐 바로 시작되므로 비켜 세운다
+			me.reset_physics_interpolation()
+			await _frames(60)
+			_protect()
+			if id != "challenge_gate":
+				var ch: Object = s.get("challenge") as Object
+				ch.call("_start_challenge_run")
+				await _frames(60)
+				if id == "challenge_run":
+					var p := _player()
+					p.global_position.x = 620.0
+					p.reset_physics_interpolation()
+					await _frames(200)
+					ch.call("_challenge_hit_penalty")
+					await _frames(14)
 			await _save(id)
 			await _clean(s)
 		"lineup_ground", "lineup_elite":
