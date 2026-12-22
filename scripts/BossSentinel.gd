@@ -252,7 +252,6 @@ var _lunge_target: Vector2 = Vector2.ZERO
 var _lunge_marker_node: Node2D = null
 # 자폭 띠
 var _sd_band: ColorRect = null
-var _sd_line: Line2D = null
 # 과열 가독 · 열이 찰수록 몸체 주변이 달아오르고(예고 tell), 방출 중엔 라벨이 상태를 글자로 말한다.
 var _heat_glow: Node2D = null
 var _vent_label: Label = null
@@ -1667,25 +1666,59 @@ func _make_sd_band() -> void:
 	tw.tween_property(band, "color:a", 0.22, 0.4)
 	tw.tween_property(band, "color:a", 0.10, 0.4)
 	_sd_band = band
-	var line := Line2D.new()
-	line.points = PackedVector2Array([Vector2(0.0, SD_BAND_Y), Vector2(SD_BAND_X_MAX, SD_BAND_Y)])
-	line.width = 3.0
-	line.default_color = Color(1.0, 0.32, 0.28, 0.9)
-	line.z_index = 5
-	parent.add_child(line)
-	_sd_line = line
+	var lit := _SdBand.new()
+	lit.w = SD_BAND_X_MAX
+	lit.h = GROUND_Y_LAB - SD_BAND_Y
+	lit.z_index = 4
+	band.add_child(lit)
 
 func _free_sd_band(fade: float) -> void:
-	for n in [_sd_band, _sd_line]:
-		if n != null and is_instance_valid(n):
-			if fade <= 0.0:
-				(n as Node).queue_free()
-			else:
-				var tw: Tween = (n as Node).create_tween()
-				tw.tween_property(n, "modulate:a", 0.0, fade)
-				tw.tween_callback((n as Node).queue_free)
+	if _sd_band != null and is_instance_valid(_sd_band):
+		if fade <= 0.0:
+			_sd_band.queue_free()
+		else:
+			var tw: Tween = _sd_band.create_tween()
+			tw.tween_property(_sd_band, "modulate:a", 0.0, fade)
+			tw.tween_callback(_sd_band.queue_free)
 	_sd_band = null
-	_sd_line = null
+
+# 자폭 띠의 빛. 위 경계선이 곧 판정선이므로 가장 밝고, 그 아래로 붉은 빛이 스러진다. 빗금 띠와 불티는 이어서 흐르므로 점멸이 없다.
+class _SdBand extends Node2D:
+	var w: float = 2200.0
+	var h: float = 320.0
+	var _t: float = 0.0
+
+	func _ready() -> void:
+		material = Fx.material()
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var red := Color(1.0, 0.24, 0.18)
+		var hot := Color(red.r, red.g, red.b, 0.20)
+		var low := Color(red.r, red.g, red.b, 0.015)
+		var pts := PackedVector2Array([Vector2.ZERO, Vector2(w, 0.0), Vector2(w, 96.0), Vector2(0.0, 96.0), Vector2(w, h), Vector2(0.0, h)])
+		var cols := PackedColorArray([hot, hot, low, low, Color(red.r, red.g, red.b, 0.07), Color(red.r, red.g, red.b, 0.07)])
+		var idx := PackedInt32Array([0, 1, 2, 0, 2, 3, 3, 2, 4, 3, 4, 5])
+		# 경계선 밑을 흐르는 빗금
+		var tape := Color(1.0, 0.46, 0.24, 0.50)
+		var x: float = fposmod(_t * 26.0, 44.0) - 44.0
+		while x < w:
+			var o: int = pts.size()
+			pts.append_array(PackedVector2Array([Vector2(x + 12.0, 5.0), Vector2(x + 32.0, 5.0), Vector2(x + 20.0, 17.0), Vector2(x, 17.0)]))
+			cols.append_array(PackedColorArray([tape, tape, tape, tape]))
+			idx.append_array(PackedInt32Array([o, o + 1, o + 2, o, o + 2, o + 3]))
+			x += 44.0
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols)
+		Fx.thread(self, Vector2.ZERO, Vector2(w, 0.0), 15.0, Color(1.0, 0.36, 0.26, 0.95), 3.0)
+		# 바닥에서 올라오는 불티
+		for i in 40:
+			var a: float = fposmod(sin(float(i) * 12.9898) * 43758.5453, 1.0)
+			var f: float = fposmod(_t * (0.16 + 0.14 * a) + a * 7.0, 1.0)
+			var at := Vector2((float(i) + 0.5) * w / 40.0 + 22.0 * sin(f * 5.0 + a * 6.0), h * (1.0 - f))
+			Fx.shape(self, FxRecipes.K_CORE, at, Vector2.ONE * (1.5 + 1.6 * a), Color(1.0, 0.50, 0.26, 0.9 * sin(f * PI)))
 
 func _detonate() -> void:
 	var pos: Vector2 = global_position

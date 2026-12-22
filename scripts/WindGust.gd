@@ -104,7 +104,7 @@ func _draw() -> void:
 		var y: float = float(d["y"])
 		if i % 4 == 0:
 			var lx: float = wrapf(float(d["x"]) + flow * 0.45, -260.0, world_w + 260.0)
-			Fx.shape(self, FxRecipes.K_STEAM, Vector2(lx * float(_dir), y), Vector2(170.0, 34.0), Color(0.62, 0.68, 0.76, 0.30 * k), 0.30, (i * 7) % 64)
+			Fx.shape(self, FxRecipes.K_STEAM, Vector2(lx * float(_dir), y), Vector2(250.0, 24.0), Color(0.62, 0.68, 0.76, 0.17 * k), 0.12, (i * 7) % 64)
 		var near: float = (a - 0.14) / 0.14          # 0이면 멀고 가늘다, 1이면 가깝고 굵다
 		var sx: float = wrapf(float(d["x"]) + flow * (0.8 + 0.35 * near), -160.0, world_w + 160.0)
 		var ln: float = float(d["len"]) * (0.7 + 0.9 * k) * (0.8 + 0.6 * near)

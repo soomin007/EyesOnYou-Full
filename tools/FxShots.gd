@@ -64,6 +64,9 @@ const ACTS: Array = [
 	{"id": "eye", "ages": [4, 30, 44, 50, 58, 66, 92, 120, 134, 150], "cell": Vector2i(380, 330), "off": Vector2(0.0, -130.0)},
 	{"id": "antenna", "ages": [4, 40, 62, 70, 80, 100], "cell": Vector2i(300, 380), "off": Vector2(0.0, -150.0)},
 	{"id": "socket", "ages": [4, 40, 62, 70, 80, 100], "cell": Vector2i(300, 220), "off": Vector2(0.0, -70.0)},
+	{"id": "sdband", "ages": [2, 60], "cell": Vector2i(900, 360), "off": Vector2(0.0, -120.0)},
+	{"id": "hatch", "ages": [1, 5, 12, 30, 55], "cell": Vector2i(320, 180), "off": Vector2(0.0, -50.0)},
+	{"id": "intro", "ages": [2, 30, 50, 80], "cell": Vector2i(900, 460), "off": Vector2(0.0, -150.0)},
 	{"id": "water", "ages": [2, 40, 70, 100, 140], "cell": Vector2i(560, 300), "off": Vector2(0.0, -80.0)},
 	{"id": "light", "ages": [2, 60, 120], "cell": Vector2i(860, 420), "off": Vector2(0.0, -150.0)},
 	{"id": "trap", "ages": [4, 30, 44, 48, 50, 52, 60], "cell": Vector2i(400, 160), "off": Vector2(60.0, -60.0)},
@@ -589,6 +592,53 @@ func _action(id: String, at: Vector2) -> void:
 				for c in parts:
 					c.reach = 260.0 * k
 					c.queue_redraw(), 0.0, 1.0, 1.6)
+		"sdband":
+			var sd := ColorRect.new()
+			sd.color = Color(0.95, 0.18, 0.18, 0.16)
+			sd.position = Vector2(at.x - 1100.0, at.y - 230.0)
+			sd.size = Vector2(2200.0, 230.0)
+			sd.z_index = 1
+			_stage.add_child(sd)
+			var sdl := BossSentinel._SdBand.new()
+			sdl.h = 230.0
+			sdl.z_index = 4
+			sd.add_child(sdl)
+			_temp.append(sd)
+		"hatch":
+			var sdir := SentinelDirector.new()
+			_temp.append(sdir)
+			var hn := Fx.canvas(_stage, sdir._draw_hatch, 2)
+			hn.position = at
+			_temp.append(hn)
+			hn.create_tween().tween_property(hn, "modulate:a", 0.0, 1.2)
+			Fx.spark_shower(_stage, at + Vector2(0.0, -6.0), 1.1, Color(1.0, 0.76, 0.36))
+			Fx.smoke_pop(_stage, at + Vector2(0.0, -8.0), 1.2, Color(0.30, 0.29, 0.31), at.y)
+		"intro":
+			var dim := ColorRect.new()
+			dim.color = Color(0.01, 0.01, 0.03, 0.74)
+			dim.position = at + Vector2(-700.0, -600.0)
+			dim.size = Vector2(1400.0, 900.0)
+			dim.z_index = 20
+			_stage.add_child(dim)
+			_temp.append(dim)
+			for s in [-1, 1]:
+				var pn := SentinelDirector.shutter_panel(int(s))
+				pn.position = at + Vector2(0.0, -370.0)
+				pn.z_index = 21
+				_stage.add_child(pn)
+				_temp.append(pn)
+				pn.create_tween().tween_property(pn, "position:x", pn.position.x + 280.0 * float(s), 1.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+				pn.create_tween().tween_property(pn, "modulate:a", 0.4, 1.0)
+			for i in 3:
+				var sc := SentinelDirector.spot_cone(at.x + float(i - 1) * 130.0)
+				sc.position.y = at.y - 440.0
+				sc.z_index = 22
+				sc.modulate.a = 0.0
+				_stage.add_child(sc)
+				_temp.append(sc)
+				var sct := sc.create_tween()
+				sct.tween_interval(0.35 + 0.3 * float(i))
+				sct.tween_property(sc, "modulate:a", 1.0, 0.25)
 		"boss_trail":
 			for i in 6:
 				var seg := BossSentinel._SweepTrail.new()
