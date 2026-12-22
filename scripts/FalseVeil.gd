@@ -540,7 +540,7 @@ func _fire_near_ring() -> void:
 		if global_position.distance_to(c) <= NEAR_RING_R:
 			var inv: float = float(p.get("invuln"))
 			if p.has_method("take_hit"):
-				p.call("take_hit", NEAR_RING_DAMAGE)
+				p.call("take_hit", NEAR_RING_DAMAGE, true)
 				hit = inv <= 0.0
 	SfxPlayer.play_at("bomb_explode", global_position, -14.0)
 	emit_signal("near_ring", hit)

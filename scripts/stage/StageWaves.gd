@@ -443,6 +443,7 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 	e.set("disguise_as", disguise_kind)   # §4 거짓 렌더 · >=0이면 위장 렌더(_ready에서 소비)
 	e.set("feign_ambush", feign)          # §4 시선 거짓 · true면 딴 데 보는 척 기습(patrol, _ready에서 소비)
 	e.set("roused", not _placing and not feign)
+	e.set("parked", kind == 2 and _placing and wave_idx < 0)   # 웨이브와 증원으로 온 드론은 나오자마자 쫓아온다
 	# 농성(웨이브) 맵 사냥 모드 · waves_hunt 맵의 지상 적(patrol/bomber/shield/grenadier)은 감지 범위 밖에서도
 	# 플레이어를 향해 전진하고 엄폐를 타넘는다(저지선: 좌우 스폰이 감지 밖 + 엄폐 솔리드에 막혀
 	# 스폰 지점만 순찰하던 버그, 2026-08-11). 위장/시선 거짓은 "평범해 보여야" 해서 제외.
@@ -515,6 +516,7 @@ func _on_enemy_killed(at_position: Vector2, wave_idx: int = -1, shiny: bool = fa
 			# 엘리트 · 오브 1개 추가(총 가치 2, 위험 증가에 보상 동행 §2).
 			if elite:
 				host.rewards._spawn_orb(at_position + Vector2(14.0, -26.0))
+			HealShard.drop(host, at_position, host.player)
 		if shiny:
 			host.rewards._reward_shiny_kill(at_position + Vector2(0, -20.0))
 	# 웨이브 모드: 처치된 적의 웨이브 카운트 감소 + 다음 웨이브 트리거 검사

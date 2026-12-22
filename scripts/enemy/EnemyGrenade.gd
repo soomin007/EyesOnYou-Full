@@ -71,7 +71,7 @@ func _blow() -> void:
 	for n in get_tree().get_nodes_in_group("player"):
 		var p := n as Node2D
 		if p != null and p.global_position.distance_to(to) <= RADIUS and p.has_method("take_hit"):
-			p.call("take_hit", DAMAGE)
+			p.call("take_hit", DAMAGE, true)
 	Fx.explosion(get_parent(), to, RADIUS)
 	queue_free()
 

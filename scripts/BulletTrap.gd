@@ -84,6 +84,7 @@ func _fire_one() -> void:
 	b.velocity = direction * BULLET_SPEED
 	b.lifetime = BULLET_LIFETIME
 	b.damage = damage
+	b.by_enemy = false
 	host.add_child(b)
 	b.global_position = global_position + direction * 14.0
 	b.reset_physics_interpolation()

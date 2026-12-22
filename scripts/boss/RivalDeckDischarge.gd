@@ -136,7 +136,7 @@ func _check_hit() -> void:
 	var inv: float = float(p.get("invuln"))
 	if not p.has_method("take_hit"):
 		return
-	p.call("take_hit", DISCHARGE_DAMAGE)
+	p.call("take_hit", DISCHARGE_DAMAGE, true)
 	if inv <= 0.0:
 		emit_signal("discharge_hit", idx)
 		SfxPlayer.play_at("spike_hit", p.global_position)

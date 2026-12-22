@@ -196,6 +196,16 @@ ElevenLabs는 음악 용어를 그대로 해석한다 · **모호한 단어는 �
 - **prompt**: Brief soft muted whoosh of warm air being absorbed, completely non-tonal · no pitch, no chord, no chime, no bell character. Single low-mid body like a cushioned cloth settling or a quiet exhale. Dry, 0.35s gentle decay.
 - **참고**: "heal/restoration/health" 같은 단어는 ElevenLabs가 bright fantasy chime으로 해석함 → prompt에서 의도적으로 제거. 대신 물리적 이벤트(공기 흡수/천 접힘)로 묘사.
 
+### `heal_shard` ✅ P0 (0.20s, 직접 만든 wav, 2026-12-23), 처치마다 날 수 있음
+- **트리거**: `HealShard.gd::_arrive` (회복 조각이 요원에게 닿은 순간)
+- **현재 보정**: `-4dB`. 모인 개수만큼 피치를 1.00, 1.09, 1.18, 1.27 로 올려서 몇 개째인지 귀로도 안다.
+- **소리**: 나무 건반을 손가락으로 누른 듯한 짧고 낮은 울림에 숨소리를 조금 얹었다. 네 개가 차면 `hp_collect` 가 이어진다.
+
+### `near_dodge` ✅ P0 (0.42s, 직접 만든 wav, 2026-12-23)
+- **트리거**: `Player.gd::_near_dodge` (대시의 무적 시간에 적의 공격을 받아 낸 순간, 1.5초에 한 번까지)
+- **현재 보정**: `-2dB`
+- **소리**: 스쳐 간 바람이 낮아지며 멀어지고, 그 아래에서 낮은 울림이 한 번 눌린다.
+
 ### `levelup` ✅ P0 (0.7s) · **이벤트성**
 - **트리거**: `LevelUpOverlay.gd` 진입
 - **prompt**: Three warm rounded notes played sequentially one after another in rising pitch (like do-mi-sol arpeggio, NOT a chord), each note brief and clean, mid-low body without crystalline shimmer or high sparkle, decisive but not piercing, total duration 0.7s with gentle decay on the last note.

@@ -135,7 +135,7 @@ func _explode() -> void:
 	var p := e.find_player()
 	if p != null and e.global_position.distance_to(p.global_position) <= br:
 		if p.has_method("take_hit"):
-			p.take_hit(BLAST_DAMAGE)
+			p.take_hit(BLAST_DAMAGE, true)
 	Fx.explosion(e.get_parent(), e.global_position, br)   # 고리가 판정 반경까지 퍼진다
 	e.die()
 

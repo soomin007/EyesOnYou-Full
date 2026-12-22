@@ -60,6 +60,8 @@ const VOLUME_OFFSETS: Dictionary = {
 	"enemy_sniper_charge": -4.0,
 	"enemy_notice": -5.0,         # 적이 알아챈 소리. 총소리에 묻히지 않을 만큼만
 	"enemy_grenade_throw": -3.0,
+	"heal_shard": -4.0,           # 처치마다 날 수 있다. 처치음 뒤에 얌전히 깔리게
+	"near_dodge": -2.0,
 }
 
 # 알려진 SFX ID 목록. 새 파일 추가하면 여기 등록 (또는 _register_sfx 직접 호출).
@@ -87,6 +89,7 @@ const KNOWN_SFX: Array[String] = [
 	"boss_self_destruct_alarm", "boss_self_destruct_disarm", "boss_death",
 	# Pickups
 	"xp_collect", "hp_collect", "levelup", "skill_pick", "skill_active_use",
+	"heal_shard", "near_dodge",   # 회복 조각을 얻는 소리, 대시로 공격을 흘려보낸 소리. 직접 만든 wav(2026-12-23)
 	# Environment
 	"spike_hit", "lever_pull", "plate_step_inactive", "plate_step_active",
 	"hatch_open", "drop_platform_descend", "gate_unlock",

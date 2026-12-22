@@ -54,6 +54,8 @@ var shelter_x: float = INF
 @export var deaf: bool = false    # 소리를 못 듣는다. 보거나 맞아야 알아챈다
 # 처음부터 교전 상태로 나온다. 증원, 호출병이 부른 적, 탐조등 경비처럼 요원을 잡으러 나온 적에게 StageWaves 가 켠다.
 var roused: bool = false
+# 방에 처음부터 놓인 드론. 요원이 가까이 오거나 맞을 때까지 제자리에 떠 있는다(DroneBehavior.WAKE_DX). StageWaves 가 켠다.
+var parked: bool = false
 
 # 혼성 진형 호위(2026-08-20 사용자 "진형을 갖춰서 오면 위협적") · 웨이브 스폰 직후 Stage가
 # 방패병 근처 정찰병에 리더를 배정한다. 호위 정찰병은 방패 뒤(플레이어 반대쪽)를 따라붙어
@@ -258,7 +260,8 @@ func _check_touch_player() -> void:
 	if player == null or not behavior.touches(player):
 		return
 	if player.has_method("take_hit"):
-		player.take_hit(behavior.touch_damage)
+		# 달려들어 들이받은 것만 공격으로 친다. 서 있는 적의 몸을 대시로 지나가는 것은 아슬아슬하게 피한 것이 아니다.
+		player.take_hit(behavior.touch_damage, behavior.turn() == EnemyBehavior.Turn.RUSH)
 		touch_cd = behavior.touch_cooldown
 
 # ─── 피해와 사망 ────────────────────────────────────────────

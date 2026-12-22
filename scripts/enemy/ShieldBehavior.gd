@@ -137,7 +137,7 @@ func _shove_lands(p: Node2D) -> bool:
 	if to.x * float(e.dir) < -8.0 or absf(to.x) > SHOVE_REACH or absf(to.y) > LEVEL_DY:
 		return false
 	var immune: Variant = p.get("invuln")
-	p.call("take_hit", SHOVE_DAMAGE)
+	p.call("take_hit", SHOVE_DAMAGE, true)
 	if immune != null and float(immune) > 0.0:
 		return false
 	if p.has_method("apply_knockback"):

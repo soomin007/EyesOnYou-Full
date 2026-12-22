@@ -29,7 +29,7 @@ const JOBS: Array = [
 	"subs_long", "subs_rival", "subs_arena", "alert", "alert_long", "wave", "destruct", "challenge_gate", "challenge_banner", "challenge_run",
 	"intro_alert", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival", "fight_alley", "fight_roof",
 	"fight_server", "fight_checkpoint", "fight_datacenter", "fight_holdout", "fight_sentinel", "fight_rival1", "fight_rival2", "fight_rival3",
-	"enemy_icons", "lineup_marks", "film_agent", "film_enemies", "film_enemies2", "film_grenade", "film_death", "film_sentinel", "film_false_veil",
+	"enemy_icons", "lineup_marks", "film_agent", "film_enemies", "film_enemies2", "film_grenade", "film_shard", "hud_shards", "film_death", "film_sentinel", "film_false_veil",
 	"film_rival_nodes", "film_rival_core",
 ]
 
@@ -1291,6 +1291,68 @@ func _job(id: String) -> void:
 					return mid,
 					9, 11, func(_f: int) -> void: pass])
 			await _film(id, rows, 3, Vector2i(560, 250), 1.0)
+			await _clean(s)
+		"film_shard":
+			# 첫 두 줄은 가까이에서 잡은 적이 네 번째 회복 조각을 내고 그것이 체력 한 칸이 될 때까지, 다음 두 줄은 대시로 탄을 흘려보낼 때다.
+			var s := _stage("route_back_alley", 1)
+			await _frames(20)
+			_remove_enemies()
+			_hide_layers(s)
+			var gy: float = float(s.get("GROUND_Y"))
+			var p := _player()
+			var mid := Node2D.new()
+			s.add_child(mid)
+			var ready_at := func(x: float) -> void:
+				_remove_enemies()
+				p.global_position = Vector2(900.0, gy)
+				p.reset_physics_interpolation()
+				mid.global_position = Vector2(x, gy - 24.0)
+			await _film(id, [[func() -> Node2D:
+					ready_at.call(960.0)
+					GameState.player_hp = 1
+					GameState.heal_shards = 3
+					(s.call("_spawn_enemy", 0, Vector2(1010.0, gy)) as Node).set("harmless", true)
+					return mid,
+					18, 4, func(f: int) -> void:
+						if f == 6:
+							for e in get_tree().get_nodes_in_group("enemy"):
+								(e as Node).call("take_damage", 99, 1)],
+				[func() -> Node2D:
+					ready_at.call(920.0)
+					GameState.player_hp = 3
+					GameState.heal_shards = 1
+					var b := EnemyBullet.new()
+					b.velocity = Vector2(-EnemyBullet.BASE_SPEED, 0.0)
+					b.position = Vector2(1080.0, gy - 26.0)
+					s.add_child(b)
+					return mid,
+					18, 2, func(f: int) -> void:
+						if f == 18:
+							p.set("facing", 1)
+							p.call("_try_dash")]], 9, Vector2i(210, 170), 1.5)
+			await _clean(s)
+		"hud_shards":
+			# 왼쪽 위 판. 조각 0~4개, 막 하나 얻은 순간, 체력이 한 칸 남았을 때.
+			var s := _stage("route_back_alley", 1)
+			await _frames(20)
+			_remove_enemies()
+			_protect()
+			var cut := Vector2i(300, 130)
+			var sheet := Image.create(cut.x * 4, cut.y * 2, false, Image.FORMAT_RGBA8)
+			for i in 8:
+				GameState.player_hp = 1 if i == 6 else 3
+				GameState.player_max_hp = 5 if i == 7 else 3
+				GameState.heal_shards = [0, 1, 2, 3, 4, 2, 2, 3][i]
+				await _frames(40)
+				if i == 5:
+					GameState.gain_heal_shard()
+					await _frames(4)
+				await RenderingServer.frame_post_draw
+				var img: Image = get_viewport().get_texture().get_image()
+				img.convert(Image.FORMAT_RGBA8)
+				sheet.blit_rect(img, Rect2i(Vector2i.ZERO, cut), Vector2i((i % 4) * cut.x, (i / 4) * cut.y))
+			if sheet.save_png("%s/%s.png" % [_out, id]) == OK:
+				_saved += 1
 			await _clean(s)
 		"film_death":
 			var s := _stage("route_back_alley", 1)

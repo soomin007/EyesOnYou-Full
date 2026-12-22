@@ -197,7 +197,7 @@ func _fire() -> void:
 	Fx.tracer(e.get_parent(), from.move_toward(end, minf(SniperRig.REACH, from.distance_to(end) * 0.8)), end)
 	if hit:
 		if player.has_method("take_hit"):
-			player.take_hit(1)
+			player.take_hit(1, true)
 	else:
 		# 빗나감 · 착탄 스파크만(피했다는 확인).
 		Fx.hit_sparks(e.get_parent(), end, 0)
