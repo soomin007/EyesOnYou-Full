@@ -14,7 +14,16 @@ func _deceit_slots(key: String) -> Array:
 		return host._map_data.get(key + "_alt", [])
 	return host._map_data.get(key, [])
 
+# 처음 배치하는 중인가. 이때 세운 적만 요원을 모르는 채로 시작하고, 그 뒤에 나온 적(증원, 호출, 경보, 매복)은
+# 요원을 잡으러 나온 것이라 처음부터 교전 상태다(Enemy.roused).
+var _placing: bool = false
+
 func _spawn_enemies() -> void:
+	_placing = true
+	_place_enemies()
+	_placing = false
+
+func _place_enemies() -> void:
 	# 보스 모드 (lab 등): boss 필드가 있으면 보스만 spawn (일반 적 + 웨이브 무시).
 	var boss_meta: Dictionary = host._map_data.get("boss", {})
 	if not boss_meta.is_empty():
@@ -45,7 +54,7 @@ func _spawn_deceits() -> void:
 	var deceits: Array = _deceit_slots("deceits")
 	if deceits.is_empty() or GameState.story_mode:
 		return   # 스토리 모드는 단순화 · 거짓 렌더 제외
-	var kind_map: Dictionary = {"patrol": 0, "sniper": 1, "drone": 2, "bomber": 3, "shield": 4, "jammer": 5, "caller": 6}
+	var kind_map: Dictionary = {"patrol": 0, "sniper": 1, "drone": 2, "bomber": 3, "shield": 4, "jammer": 5, "caller": 6, "grenadier": 7}
 	for item in deceits:
 		var d: Dictionary = item
 		var true_kind: int = int(kind_map.get(str(d.get("true", "bomber")), 3))
@@ -66,7 +75,7 @@ func _spawn_feigns() -> void:
 # 웨이브 모드 / 일반 모드 공통 · enemies 딕셔너리에서 risk 배율 적용해 spawn.
 # wave_idx: 0+ 면 wave에 속한 적 (kill 시 wave 카운트 감소), -1이면 일반 적.
 func _spawn_from_enemies_dict(enemies: Dictionary, wave_idx: int) -> void:
-	var kind_map: Dictionary = {"patrol": 0, "sniper": 1, "drone": 2, "bomber": 3, "shield": 4, "jammer": 5, "caller": 6}
+	var kind_map: Dictionary = {"patrol": 0, "sniper": 1, "drone": 2, "bomber": 3, "shield": 4, "jammer": 5, "caller": 6, "grenadier": 7}
 	var mult: float = GameState.enemy_count_multiplier()
 	for kind_name in enemies.keys():
 		# 스토리 모드 · 드론은 위에서 떨어지는 폭격이라 패턴 인지가 어렵다. 통째로 스킵.
@@ -290,13 +299,14 @@ func request_caller_summon(caller: Node2D) -> void:
 		host.add_child(tel)
 		host.get_tree().create_timer(0.6, false).timeout.connect(_caller_do_spawn.bind(int(k), pos, caller))
 
-func _caller_do_spawn(kind: int, pos: Vector2, caller: Node2D) -> void:
+# caller 의 형을 Node2D 로 적으면 호출병이 그사이 죽었을 때 이 함수가 아예 불리지 않아 증원이 사라진다.
+func _caller_do_spawn(kind: int, pos: Vector2, caller: Variant) -> void:
 	if host.goal_reached or not host.is_inside_tree():
 		return
 	var e := _spawn_enemy(kind, pos, -1, -1, false, true)   # no_reward · 호출 증원은 보상 없음
 	host._enemies_remaining += 1
-	if is_instance_valid(caller) and caller.has_method("register_summon"):
-		caller.call("register_summon", e)
+	if is_instance_valid(caller) and (caller as Node).has_method("register_summon"):
+		(caller as Node).call("register_summon", e)
 
 # 웨이브 진행 검사 · 적 처치 시점에 호출. 트리거 충족 시 다음 웨이브 spawn.
 func _check_wave_progress(killed_wave_idx: int) -> void:
@@ -368,7 +378,7 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 		GameState.stage_enemies_spawned += 1
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
-	# kind: 0=patrol, 1=sniper, 2=drone, 3=bomber, 4=shield
+	# kind: 0=patrol, 1=sniper, 2=drone, 3=bomber, 4=shield, 5=jammer, 6=caller, 7=grenadier
 	# 사용자: patrol/shield/drone 크기 키우기 (drone 32×24 → 42×32, 시각 1.3배는 Enemy.gd).
 	if kind == 2:
 		shape.size = Vector2(42.0, 32.0)
@@ -387,6 +397,9 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 		# caller · 등짐 무전기 통신병(휴머노이드). build_caller 시각과 맞춤.
 		shape.size = Vector2(32.0, 48.0)
 		col.position = Vector2(0, -24.0)
+	elif kind == 7:
+		shape.size = Vector2(34.0, 52.0)
+		col.position = Vector2(0, -26.0)
 	else:
 		shape.size = Vector2(28.0, 40.0)
 		col.position = Vector2(0, -20.0)
@@ -401,10 +414,12 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 	e.set("shiny", shiny)
 	e.set("disguise_as", disguise_kind)   # §4 거짓 렌더 · >=0이면 위장 렌더(_ready에서 소비)
 	e.set("feign_ambush", feign)          # §4 시선 거짓 · true면 딴 데 보는 척 기습(patrol, _ready에서 소비)
-	# 농성(웨이브) 맵 사냥 모드 · waves_hunt 맵의 지상 적(patrol/bomber/shield)은 감지 범위 밖에서도
+	e.set("roused", not _placing and not feign)
+	e.set("parked", kind == 2 and _placing and wave_idx < 0)   # 웨이브와 증원으로 온 드론은 나오자마자 쫓아온다
+	# 농성(웨이브) 맵 사냥 모드 · waves_hunt 맵의 지상 적(patrol/bomber/shield/grenadier)은 감지 범위 밖에서도
 	# 플레이어를 향해 전진하고 엄폐를 타넘는다(저지선: 좌우 스폰이 감지 밖 + 엄폐 솔리드에 막혀
 	# 스폰 지점만 순찰하던 버그, 2026-08-11). 위장/시선 거짓은 "평범해 보여야" 해서 제외.
-	if bool(host._map_data.get("waves_hunt", false)) and kind in [0, 3, 4] \
+	if bool(host._map_data.get("waves_hunt", false)) and kind in [0, 3, 4, 7] \
 			and disguise_kind < 0 and not feign:
 		e.set("hunt", true)
 	# 엘리트 롤 · 제외: 재머(라이벌의 "손"은 별개 문법) · 둥지 저격수(등반 완화 튜닝 역행) ·
@@ -431,7 +446,7 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 	if kind != 5:
 		var esh := GroundShadow.new()
 		esh.target = e
-		esh.base_width = 30.0 if kind in [0, 4] else 24.0
+		esh.base_width = 30.0 if kind in [0, 4, 7] else 24.0
 		host.add_child(esh)
 	_had_enemies = true   # 이스터에그(평화주의) · 적이 있던 맵에서만 인정
 	e.global_position = pos
@@ -452,7 +467,10 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 				suppressed = true
 			if e.has_meta("p1_trickle") and not suppressed and host.rival_director != null:
 				thin_orb = not host.rival_director._p1_harvest_tick()
-		_on_enemy_killed(at_pos, wave_idx, shiny, elite, suppressed, thin_orb))
+		_on_enemy_killed(at_pos, wave_idx, shiny, elite, suppressed, thin_orb)
+		# 회복 조각은 요원이 잡은 적만 낸다. 스스로 터진 자폭병은 맞아 준 것이지 잡은 것이 아니다.
+		if not suppressed and not thin_orb and is_instance_valid(e) and not (e as Enemy).behavior.blew_up():
+			HealShard.drop(host, at_pos, host.player))
 	return e
 
 func _on_enemy_killed(at_position: Vector2, wave_idx: int = -1, shiny: bool = false, elite: bool = false, no_reward: bool = false, skip_orb: bool = false) -> void:

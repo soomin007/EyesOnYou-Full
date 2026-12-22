@@ -8,12 +8,12 @@ extends Node2D
 # 총알은 EnemyBullet 재사용하되 속도를 높임(트랩은 더 위협적). SFX는 기존 enemy_patrol_fire.
 # 하우징이 장착면(-direction)에 붙어 부유 안 함. ⚠ 표식 + Stage가 근접 시 VEIL "파괴 불가" 1회 안내.
 
-const BULLET_SPEED: float = 460.0   # 적 일반탄(240)보다 빠름
-# 조준선 길이 = 실제 총알 사거리(속도 × 수명)와 일치시킴. 트랩 총알은 EnemyBullet을 그대로 쓰되
-# 속도만 460으로 올리고 수명(1.6s)은 그대로라, 실제론 460×1.6 = 736px 날아갔다(선은 460만 그려
-# 끝 너머에서도 맞던 불일치). 이제 그려지는 위협 라인이 진짜 사거리를 정직하게 보여준다.
+const BULLET_SPEED: float = 460.0   # 적 일반탄(330)보다 빠름
+const BULLET_LIFETIME: float = 1.6  # 날아가는 시간. 순찰병의 탄과 따로 정한다
+# 조준선 길이 = 실제 총알 사거리(속도 × 수명 = 736px)와 일치시킴. 예전에는 선을 460만 그려
+# 끝 너머에서도 맞던 불일치가 있었다. 이제 그려지는 위협 라인이 진짜 사거리를 정직하게 보여준다.
 # 사용자 피드백 2026-06-13.
-const LINE_LEN: float = BULLET_SPEED * EnemyBullet.BASE_LIFETIME
+const LINE_LEN: float = BULLET_SPEED * BULLET_LIFETIME
 const COL_PORT: Color = Color(0.16, 0.12, 0.10, 1.0)
 const COL_EDGE: Color = Color(0.58, 0.42, 0.32, 1.0)
 const COL_HOT: Color = Color(1.0, 0.55, 0.28)
@@ -82,7 +82,9 @@ func _fire_one() -> void:
 		return
 	var b := EnemyBullet.new()
 	b.velocity = direction * BULLET_SPEED
+	b.lifetime = BULLET_LIFETIME
 	b.damage = damage
+	b.by_enemy = false
 	host.add_child(b)
 	b.global_position = global_position + direction * 14.0
 	b.reset_physics_interpolation()

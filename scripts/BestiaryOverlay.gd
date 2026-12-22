@@ -53,7 +53,7 @@ static func _find_subject(host: Node, enemy_id: String) -> Node2D:
 # 행동 단서 단어만 밝고 굵게 적는다. 정보를 글로 풀지 않고 시선만 유도.
 static func _highlight_keywords(text: String) -> String:
 	# 다른 말로 옮길 때도 한 줄로 두고, 도감 글에 그 모양 그대로 나오는 낱말만 적는다.
-	var keywords: PackedStringArray = Loc.t("붉게 깜빡|조준선|그림자|빨갛게 깜빡|방패|튕겨낸다|순찰|호버|자폭").split("|", false)
+	var keywords: PackedStringArray = Loc.t("붉게 깜빡|조준선|그림자|빨갛게 깜빡|방패|튕겨낸다|순찰|호버|자폭|느낌표|밀친 직후|붉은 표시|바싹 붙으면|높이를 맞춰").split("|", false)
 	var result: String = TextUtil.keep_all(text)
 	for k in keywords:
 		var word: String = str(k)

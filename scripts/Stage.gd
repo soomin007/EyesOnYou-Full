@@ -567,6 +567,9 @@ func _new_wave_telegraph(lifetime: float, pos: Vector2) -> Node2D:
 func request_caller_summon(caller: Node2D) -> void:
 	waves.request_caller_summon(caller)
 
+func gate_blocks_sound(x0: float, x1: float) -> bool:
+	return mid_gate.blocks_sound(x0, x1)
+
 func _dir_from_str(s: String) -> Vector2:
 	return terrain._dir_from_str(s)
 

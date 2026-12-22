@@ -25,6 +25,12 @@ class Puppet extends Node2D:
 	var id: String = ""
 	var state_timer: float = 0.0
 	var shots: int = 0
+	var crouching: bool = false
+	var sprinting: bool = false
+	var crowded: bool = false
+	var gaze: float = 0.0
+	var startled: bool = false
+	var alert: bool = false
 	var elite: bool = false
 	var shiny: bool = false
 	var harmless: bool = false
@@ -268,6 +274,38 @@ func _poses(job: String) -> Array:
 				{"make": "build_patrol", "box": bx, "script": [[40, {"state": 3, "velocity": Vector2(280, 0)}]]},
 				{"make": "build_patrol", "box": bx, "script": [[40, {"state": 4}]]},
 			]
+		"patrol_fight":
+			var bf := Vector2(36.0, 52.0)
+			return [
+				{"make": "build_patrol", "box": bf, "script": [[40, {}], [5, {"startled": true}]]},
+				{"make": "build_patrol", "box": bf, "script": [[40, {}], [18, {"startled": true}]]},
+				{"make": "build_patrol", "box": bf, "script": [[40, {"alert": true}]]},
+				{"make": "build_patrol", "box": bf, "script": [[46, {"alert": true, "velocity": Vector2(115, 0)}]]},
+				{"make": "build_patrol", "box": bf, "script": [[46, {"alert": true, "velocity": Vector2(-115, 0)}]]},
+				{"make": "build_patrol", "box": bf, "script": [[30, {"alert": true}], [13, {"crouching": true}]]},
+				{"make": "build_patrol", "box": bf, "script": [[30, {"alert": true}], [12, {"velocity": Vector2(90, -300), "ground": false}]]},
+			]
+		"shield_fight":
+			var bg := Vector2(40.0, 56.0)
+			return [
+				{"make": "build_shield", "type": 4, "box": bg, "dx": -4.0, "script": [[40, {}], [18, {"startled": true}]]},
+				{"make": "build_shield", "type": 4, "box": bg, "dx": -4.0, "script": [[40, {}], [10, {"state": 1}]]},
+				{"make": "build_shield", "type": 4, "box": bg, "dx": -4.0, "script": [[40, {}], [29, {"state": 1}]]},
+				{"make": "build_shield", "type": 4, "box": bg, "dx": -6.0, "script": [[40, {}], [29, {"state": 1}], [12, {"state": 2, "velocity": Vector2(430, 0)}]]},
+				{"make": "build_shield", "type": 4, "box": bg, "dx": -6.0, "script": [[40, {}], [29, {"state": 1}], [20, {"state": 2, "velocity": Vector2(430, 0)}]]},
+				{"make": "build_shield", "type": 4, "box": bg, "dx": -6.0, "script": [[40, {}], [20, {"state": 2, "velocity": Vector2(430, 0)}], [8, {"state": 3, "velocity": Vector2.ZERO}]]},
+				{"make": "build_shield", "type": 4, "box": bg, "dx": -6.0, "script": [[40, {}], [20, {"state": 2, "velocity": Vector2(430, 0)}], [40, {"state": 3, "velocity": Vector2.ZERO}]]},
+			]
+		"bomber_fight":
+			var bk := Vector2(28.0, 40.0)
+			return [
+				{"make": "build_bomber", "type": 3, "box": bk, "script": [[40, {}], [18, {"startled": true}]]},
+				{"make": "build_bomber", "type": 3, "box": bk, "script": [[42, {"velocity": Vector2(135, 0), "state": 1}]]},
+				{"make": "build_bomber", "type": 3, "box": bk, "script": [[42, {"velocity": Vector2(210, 0), "state": 1, "sprinting": true}]]},
+				{"make": "build_bomber", "type": 3, "box": bk, "script": [[50, {"velocity": Vector2(210, 0), "state": 1, "sprinting": true}]]},
+				{"make": "build_bomber", "type": 3, "box": bk, "script": [[42, {"velocity": Vector2(210, 0), "state": 1, "sprinting": true}], [5, {"state": 2, "state_timer": 0.62, "sprinting": false, "velocity": Vector2(140, 0)}]]},
+				{"make": "build_bomber", "type": 3, "box": bk, "script": [[42, {"velocity": Vector2(210, 0), "state": 1, "sprinting": true}], [10, {"state": 2, "state_timer": 0.7, "sprinting": false, "velocity": Vector2(140, 0)}], [24, {"state_timer": 0.12, "velocity": Vector2.ZERO}]]},
+			]
 		"sniper":
 			var bs := Vector2(28.0, 40.0)
 			return [
@@ -319,6 +357,30 @@ func _poses(job: String) -> Array:
 				{"make": "build_caller", "type": 6, "box": bc, "script": [[52, {"velocity": Vector2(-95, 0)}]]},
 				{"make": "build_caller", "type": 6, "box": bc, "script": [[40, {}]], "dying": 14},
 				{"make": "build_caller", "type": 6, "box": bc, "script": [[40, {}]], "dying": 40},
+			]
+		"grenadier":
+			var bg2 := Vector2(34.0, 52.0)
+			return [
+				{"make": "build_grenadier", "type": 7, "box": bg2, "script": [[40, {}]]},
+				{"make": "build_grenadier", "type": 7, "box": bg2, "script": [[118, {}]]},
+				{"make": "build_grenadier", "type": 7, "box": bg2, "script": [[40, {"velocity": Vector2(52, 0)}]]},
+				{"make": "build_grenadier", "type": 7, "box": bg2, "script": [[56, {"velocity": Vector2(52, 0)}]]},
+				{"make": "build_grenadier", "type": 7, "box": bg2, "elite": true, "script": [[40, {"alert": true}]]},
+				{"make": "build_grenadier", "type": 7, "box": bg2, "script": [[40, {}]], "dying": 14},
+				{"make": "build_grenadier", "type": 7, "box": bg2, "script": [[40, {}]], "dying": 40},
+			]
+		"grenadier_fight":
+			var bg3 := Vector2(34.0, 52.0)
+			var ready := [40, {"alert": true}]
+			var wind := [30, {"state": 1}]
+			return [
+				{"make": "build_grenadier", "type": 7, "box": bg3, "script": [[40, {}], [16, {"startled": true}]]},
+				{"make": "build_grenadier", "type": 7, "box": bg3, "script": [ready]},
+				{"make": "build_grenadier", "type": 7, "box": bg3, "script": [ready, wind]},
+				{"make": "build_grenadier", "type": 7, "box": bg3, "script": [ready, wind, [4, {"state": 2, "shots": 1}]]},
+				{"make": "build_grenadier", "type": 7, "box": bg3, "script": [ready, wind, [15, {"state": 2, "shots": 1}]]},
+				{"make": "build_grenadier", "type": 7, "box": bg3, "script": [ready, wind, [30, {"state": 2, "shots": 1}], [36, {"state": 0}]]},
+				{"make": "build_grenadier", "type": 7, "box": bg3, "script": [ready, [50, {"crowded": true, "velocity": Vector2(-112, 0)}]]},
 			]
 		"fixtures":
 			var bj := Vector2(44.0, 44.0)

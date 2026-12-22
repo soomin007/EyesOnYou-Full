@@ -1,0 +1,74 @@
+class_name HealShard
+extends Node2D
+
+# 회복 조각. 가까이에서 잡은 적에게서 튀어나와 요원에게 날아간다(docs/design/fun_pass.md 3.4).
+# 멀리서 쏘면 안전하지만 조각이 없고, 붙어서 싸우면 위험하지만 체력을 되찾는다.
+# 나오는 조건과 날아가는 그림만 여기 있다. 몇 개가 한 칸인지는 GameState, 언제 쓰는지는 Player 가 정한다.
+
+const NEAR: float = 200.0            # 이 안에서 잡아야 나온다. 순찰병이 거리를 버리고 들이받는 170px 보다 조금 넓다
+const POP_TIME: float = 0.18         # 튀어나와 떠 있는 시간. 어디서 나왔는지 눈에 띌 만큼만
+const POP_SPEED: float = 230.0
+const SPEED_START: float = 260.0
+const ACCEL: float = 3000.0          # 200px 를 0.3초 안에 온다. 싸움이 끝나기 전에 손에 들어와야 한다
+const SPEED_MAX: float = 1300.0
+const REACH: float = 20.0
+const BODY: Vector2 = Vector2(0.0, -28.0)
+const TINT: Color = Color(1.0, 0.52, 0.50)   # 화면 위 하트 조각과 같은 산호색. 적의 탄은 더 짙은 주홍이고 길쭉하다
+
+var _t: float = 0.0
+var _v: Vector2 = Vector2.ZERO
+
+# 적이 at(발밑이나 몸 가운데)에서 쓰러졌다. 요원이 가까이 있었으면 조각을 하나 낸다.
+# 가득 차 있고 네 개를 다 모아 두었으면 더 담을 곳이 없으니 내지 않는다.
+static func drop(host: Node, at: Vector2, player: Node2D) -> void:
+	if GameState.story_mode or GameState.heal_shards >= GameState.HEAL_SHARDS_PER_HP:
+		return
+	if player == null or not is_instance_valid(player) or player.global_position.distance_to(at) > NEAR:
+		return
+	var s := HealShard.new()
+	s.position = at + Vector2(0.0, -24.0)
+	# 요원의 반대쪽 위로 튀었다가 돌아온다. 곧장 오면 적의 탄처럼 보인다.
+	var away: float = -1.0 if player.global_position.x > at.x else 1.0
+	s._v = Vector2(away * 0.55, -1.0).normalized() * POP_SPEED
+	host.add_child(s)
+
+func _ready() -> void:
+	add_to_group("heal_shard")
+	z_index = 6
+	material = Fx.material()
+
+func _process(delta: float) -> void:
+	_t += delta
+	queue_redraw()
+	if _t < POP_TIME:
+		_v = _v.move_toward(Vector2.ZERO, POP_SPEED / POP_TIME * 0.8 * delta)
+		position += _v * delta
+		return
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if player == null:
+		queue_free()
+		return
+	var to: Vector2 = player.global_position + BODY - global_position
+	var speed: float = minf(SPEED_START + ACCEL * (_t - POP_TIME), SPEED_MAX)
+	_v = to.normalized() * speed
+	if to.length() <= maxf(REACH, speed * delta):
+		_arrive(player)
+		return
+	position += _v * delta
+
+func _arrive(player: Node2D) -> void:
+	GameState.gain_heal_shard()
+	# 모인 만큼 소리가 조금씩 높아진다. 네 번째 뒤에는 체력이 차는 소리가 이어진다.
+	SfxPlayer.play("heal_shard", 0.0, 1.0 + 0.09 * float(GameState.heal_shards - 1))
+	Fx.pickup(get_parent(), global_position, TINT, 0.7)
+	HealShardPips.pop_over(player)
+	queue_free()
+
+func _draw() -> void:
+	if _t >= POP_TIME:
+		var tail: float = clampf(_v.length() * 0.024, 6.0, 26.0)
+		draw_set_transform(Vector2.ZERO, _v.angle(), Vector2.ONE)
+		Fx.shape(self, FxRecipes.K_STREAK, Vector2(-tail, 0.0), Vector2(tail, 4.0), Color(TINT.r, TINT.g, TINT.b, 0.8))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Fx.shape(self, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(18.0, 18.0), Color(TINT.r, TINT.g, TINT.b, 0.42))
+	Fx.shape(self, FxRecipes.K_CROSS, Vector2.ZERO, Vector2(11.0, 11.0), TINT)

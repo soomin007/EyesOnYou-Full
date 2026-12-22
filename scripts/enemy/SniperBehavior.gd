@@ -73,6 +73,7 @@ func is_telegraphing() -> bool:
 func tick(delta: float) -> void:
 	var p := e.find_player()
 	_walk_to_open_shot(delta, p)
+	_ring.queue_redraw()  # 사거리 고리를 다시 그린다. 요원이 사거리를 벗어나거나 사라져도 지워지게 맨 앞에서 부른다
 	if p == null:
 		_clear_aim()
 		return
@@ -93,7 +94,6 @@ func tick(delta: float) -> void:
 		fire_timer = _reaim_timer()
 		_fire()
 		_clear_aim()
-	_ring.queue_redraw()  # 사거리 링 갱신 · 플레이어 접근/조준 상태 반영
 
 # 저격수 · 조준 중(고정 포함) 피격 = 조준 취소 · "쏴서 끊는다"가 성립(2026-08-29).
 func on_damaged() -> void:
@@ -128,7 +128,8 @@ func _walk_to_open_shot(delta: float, p: Node2D) -> void:
 
 # 조준 구간. 보이는 동안 선이 표적을 따라가고, 가려지면 처음부터 다시 겨눈다.
 func _follow_aim(p: Node2D) -> void:
-	aim_los_clear = _has_line_of_sight(p)
+	# 화면에 보이지 않는 저격수는 겨누지 않는다. 겨누는 도중에 화면 끝에 걸친 것까지는 봐준다.
+	aim_los_clear = _has_line_of_sight(p) and e.on_screen(12.0 if aim_line == null else -40.0)
 	if not aim_los_clear:
 		# 시야 끊김 → 발사 취소, 조준 다시 처음부터. 재조준: 엄폐 빼꼼 반복이
 		# 사이클 리셋 파밍이 되지 않게 짧은 대기 후 곧바로 다시 조준(예고 시간은 그대로).
@@ -196,7 +197,7 @@ func _fire() -> void:
 	Fx.tracer(e.get_parent(), from.move_toward(end, minf(SniperRig.REACH, from.distance_to(end) * 0.8)), end)
 	if hit:
 		if player.has_method("take_hit"):
-			player.take_hit(1)
+			player.take_hit(1, true)
 	else:
 		# 빗나감 · 착탄 스파크만(피했다는 확인).
 		Fx.hit_sparks(e.get_parent(), end, 0)

@@ -3,12 +3,14 @@ extends RefCounted
 
 # 적 한 종류의 행동. Enemy 하나에 하나씩 붙어서 종류마다 다른 수치와 그림, 상태와 판단을 맡는다.
 # 체력과 피해, 낙하, 시야처럼 모든 적이 똑같이 하는 일은 Enemy.gd 에 있고 여기서는 e 로 부른다.
+# 요원을 알아채고 놓치는 일은 EnemySenses.gd(e.senses)가 맡는다. 여기서는 e.senses.mood 를 보고 무엇을 할지만 정한다.
 #
 # 새 행동 패턴을 넣는 순서
 #  1. 그 종류의 파일(PatrolBehavior.gd 등) 하나만 연다. 수치는 맨 위 const 에 있고, 지금 무엇을 하는지는 state 가 말한다.
 #  2. State 에 이름을 더하고, 그 상태를 처리하는 함수를 만들고, tick() 의 match 에 한 줄을 넣는다.
 #     언제 그 상태로 들어갈지는 평소 상태의 함수(_tick_roaming 등)에서 정한다.
 #  3. 공격을 예고하는 상태라면 is_telegraphing() 에도 넣는다. VEIL 표식의 경고색과 위장 해제가 이 값을 본다.
+#     시작하기 전에 e.on_screen() 과 EnemyTurns 의 차례를 묻고, turn() 에 겨누는 중인지 달려드는 중인지 적는다.
 #  4. 맞을 때, 막을 때, 죽을 때 끼어들려면 아래 훅을 덮어쓴다.
 #  5. randf 는 게임 전체가 한 줄로 나눠 쓴다. 새로 부르면 그 뒤의 모든 우연이 달라지므로,
 #     그 적이 나오는 맵은 봇 궤적과 기준 화면을 다시 떠야 한다(tools/README.md).
@@ -16,11 +18,19 @@ extends RefCounted
 #
 # e 에서 빌려 쓰는 공통 도구
 #  find_player, dir_to, is_within, is_clear                     요원을 찾고 거리와 시야를 잰다
-#  apply_gravity, has_ground_ahead, turn_at_edge, try_hunt_hop  걷고 떨어지고 발판 끝에서 돌아선다
+#  apply_gravity, has_ground_ahead, try_hunt_hop                걷고 떨어지고 턱을 넘는다
+#  on_screen                                                    화면에 보이는지 묻는다
 #  flip_visual, blink, untint, flash_visual, show_glitch, unmask_flash        몸 그림을 바꾼다
 #  pressure_interval_mul, reveal_disguise, die                  공격 간격 배수, 위장 벗기, 죽기
 
+# 공격 차례의 종류(EnemyTurns.gd)
+enum Turn { NONE, AIM, RUSH }
+
+const BEAT_PAUSE: float = 0.8       # 순찰 끝에서 멈춰 서는 시간. 곧 돌아선다는 신호라 등 뒤로 다가갈 때를 읽을 수 있다
+
 var e: Enemy = null
+var beat_pause: float = 0.0         # 순찰 끝에서 멈춰 있는 남은 시간
+var stride: float = 0.0             # 교전 중 마지막으로 내디딘 속도. 턱을 넘을 때 벽이 속도를 지워도 이걸로 계속 민다
 
 # ─── 종류별 기본값. 물려받은 파일이 _init 에서 채운다 ───
 var id: String = ""                 # 도감과 첫 조우 기록에 쓰는 이름
@@ -34,6 +44,8 @@ var trim_top_y: float = -42.0
 var trim_bot_y: float = 0.0
 var touch_damage: int = 1
 var touch_cooldown: float = 0.6
+var wakes: bool = false             # 눈과 귀로 요원을 알아채는 종류인가. false 면 언제나 요원을 알고 있다
+var sight: float = EnemySenses.SIGHT_AHEAD   # 바라보는 쪽으로 알아채는 거리
 
 var shots: int = 0                  # 지금까지 쏜 횟수. 몸 그림이 보고 반동과 총구 불꽃을 낸다(HumanRig.just_fired)
 
@@ -53,6 +65,19 @@ func tick(_delta: float) -> void:
 # 지금 공격을 예고하는 중인가.
 func is_telegraphing() -> bool:
 	return false
+
+# 지금 쥐고 있는 공격 차례. 겨누는 중이면 AIM, 달려드는 중이면 RUSH.
+func turn() -> int:
+	return Turn.NONE
+
+# 못 본 척하는 중인가(딴청). true 면 보고 듣는 것을 모두 숨긴다.
+func pretending() -> bool:
+	return false
+
+# 막 알아챈 순간. 하던 순찰을 멈춘다.
+func on_notice() -> void:
+	beat_pause = 0.0
+	e.velocity.x = 0.0
 
 # 닿으면 아픈 종류인가. false 면 접촉 피해가 아예 없다.
 func can_touch() -> bool:
@@ -74,6 +99,10 @@ func damage_taken(amount: int, _from_dir: int) -> int:
 func on_damaged() -> void:
 	pass
 
+# 요원에게 당한 것이 아니라 스스로 터져 죽었는가. 회복 조각을 낼지 정할 때 본다.
+func blew_up() -> bool:
+	return false
+
 # 죽은 순간. killed 신호보다 먼저 불린다.
 func on_death() -> void:
 	SfxPlayer.play_at("enemy_death", e.global_position)
@@ -81,3 +110,67 @@ func on_death() -> void:
 # 트리에서 빠질 때. 스테이지에 따로 붙여 둔 노드를 여기서 치운다.
 func on_exit_tree() -> void:
 	pass
+
+# ─── 요원을 모를 때의 걸음. 눈과 귀를 쓰는 종류가 함께 쓴다 ───
+
+# 요원을 모르거나, 막 알아챘거나, 놓쳤을 때의 한 틱. 교전 중이면 아무것도 하지 않고 false.
+func tick_calm(delta: float, speed: float) -> bool:
+	match e.senses.mood:
+		EnemySenses.Mood.UNAWARE:
+			_walk_beat(delta, speed)
+		EnemySenses.Mood.NOTICING:
+			e.velocity.x = 0.0
+		EnemySenses.Mood.LOST:
+			_walk_home(speed)
+		_:
+			return false
+	return true
+
+# 순찰. 원점에서 patrol_range 까지 걷고, 끝이나 벽이나 발판 가장자리에서 잠깐 멈췄다가 돌아선다.
+func _walk_beat(delta: float, speed: float) -> void:
+	if not e.is_on_floor():
+		e.velocity.x = 0.0
+		return
+	if e.post:
+		e.velocity.x = 0.0
+		if e.face != 0:
+			e.dir = signi(e.face)
+		return
+	if beat_pause > 0.0:
+		e.velocity.x = 0.0
+		beat_pause -= delta
+		if beat_pause <= 0.0:
+			e.dir = -e.dir
+		return
+	var walled: bool = e.is_on_wall() and e.get_wall_normal().x * float(e.dir) < 0.0
+	var out: bool = (e.global_position.x - e.origin_x) * float(e.dir) > e.patrol_range
+	if walled or out or not e.has_ground_ahead(e.dir):
+		if walled:
+			# 순찰 원점이 벽 너머에 있으면 벽과 원점 사이에서 영영 떤다(2026-08-25 기둥 끼임). 원점을 지금 자리로 옮긴다.
+			e.origin_x = e.global_position.x
+		e.velocity.x = 0.0
+		beat_pause = BEAT_PAUSE
+		return
+	e.velocity.x = float(e.dir) * speed
+
+# 놓친 뒤 자리로 돌아가는 걸음. 막히면 그 자리에 눌러앉는다.
+func _walk_home(speed: float) -> void:
+	var way: int = e.senses.way_home()
+	e.velocity.x = 0.0
+	if way == 0:
+		return
+	e.dir = way
+	if (e.is_on_floor() and not e.has_ground_ahead(way)) or (e.is_on_wall() and e.get_wall_normal().x * float(way) < 0.0):
+		e.senses.settle_here()
+		return
+	e.velocity.x = float(way) * speed
+
+# 열차를 피하는 걸음. 가까운 대피 자리(e.shelter_x)로 서둘러 가서 열차가 지나갈 때까지 서 있는다.
+func walk_shelter(speed: float) -> void:
+	var gap: float = e.shelter_x - e.global_position.x
+	e.velocity.x = 0.0
+	if absf(gap) <= 12.0:
+		return
+	e.dir = 1 if gap > 0.0 else -1
+	if not e.is_on_floor() or e.has_ground_ahead(e.dir):
+		e.velocity.x = float(e.dir) * speed

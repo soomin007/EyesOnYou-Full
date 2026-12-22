@@ -106,7 +106,7 @@ func _explode() -> void:
 		if p.global_position.distance_to(global_position) <= RADIUS:
 			covered = true
 			if p.has_method("take_hit"):
-				p.take_hit(DAMAGE)
+				p.take_hit(DAMAGE, true)
 	emit_signal("bomb_exploded", global_position, owner_kind, covered)
 	Fx.explosion(get_parent(), global_position, RADIUS)
 	if owner_kind == "mortar":

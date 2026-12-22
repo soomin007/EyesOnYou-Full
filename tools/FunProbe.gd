@@ -8,6 +8,8 @@ extends Node
 #
 # 실행: python tools/fun_probe.py run <출력 폴더> [--only route_a,route_b:1] [--styles runner,camper] [--seeds 2]
 # 환경 변수: FUN_OUT, FUN_ONLY, FUN_SHARD(0/7), FUN_STYLES, FUN_SEEDS
+# FUN_FILM 에 폴더를 주면 플레이하는 동안의 화면을 일정한 간격으로 찍는다(FUN_FILM_AT=처음,끝,간격, 단위는 프레임).
+# 봇이 어떻게 싸우는지 숫자로 모자랄 때 눈으로 본다. python tools/fun_probe.py film 이 이 기능을 쓴다.
 
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const SEED: int = 20261223
@@ -27,6 +29,8 @@ const BUILDS: Array = [
 ]
 
 var _rows: PackedStringArray = PackedStringArray()
+var _film: String = ""
+var _film_at: PackedInt32Array = PackedInt32Array([0, 600, 20])
 
 func _ready() -> void:
 	GameState.persist_blocked = true   # 하니스 의무 플래그(실사용자 저장 보호)
@@ -42,6 +46,10 @@ func _run() -> void:
 	var styles: PackedStringArray = PackedStringArray(["runner", "camper", "fighter"])
 	if OS.get_environment("FUN_STYLES") != "":
 		styles = OS.get_environment("FUN_STYLES").split(",")
+	_film = OS.get_environment("FUN_FILM")
+	if OS.get_environment("FUN_FILM_AT") != "":
+		for i in 3:
+			_film_at[i] = int(OS.get_environment("FUN_FILM_AT").get_slice(",", i))
 	var seeds: int = maxi(1, int(OS.get_environment("FUN_SEEDS")))
 	var shard: PackedStringArray = OS.get_environment("FUN_SHARD").split("/")
 	var si: int = 0
@@ -84,11 +92,14 @@ func _stage_index_for(route: Dictionary) -> int:
 
 func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> void:
 	GameState.start_main_game()
-	GameState.seen_enemies = ["patrol", "sniper", "drone", "bomber", "shield", "jammer", "elite", "caller"]
+	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.current_stage = _stage_index_for(route)
 	GameState.record_route_choice(route, "")
 	GameState.current_segment = seg
 	GameState.bot_headless = true
+	# 라이벌이 하트를 잠그는 장면은 키를 눌러야 넘어간다. 봇은 못 넘기고 문 앞에 서 있게 되므로 이미 본 것으로 친다.
+	GameState.rival_lock_beat4_shown = true
+	GameState.rival_lock_beat5_shown = true
 	var act: int = GameState.act_for_stage(GameState.current_stage)
 	var build: Dictionary = BUILDS[clampi(act, 0, BUILDS.size() - 1)]
 	for key in build:
@@ -111,11 +122,18 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	var threat: int = 0      # 적탄이 가까이 있거나 적이 공격을 예고하던 프레임
 	var empty: int = 0       # 화면이 비어 있던 가장 긴 시간(프레임)
 	var empty_now: int = 0
+	var shards: int = 0      # 얻은 회복 조각. 네 개가 체력 한 칸이므로 맞은 횟수에서 이만큼을 되찾는 셈이다
 	var done: String = "TIME"
 	var t0: int = Time.get_ticks_msec()
 	while frames < int(LIMIT_S * 60.0):
 		await get_tree().physics_frame
 		frames += 1
+		if _film != "":
+			if frames > _film_at[1]:
+				break
+			if frames >= _film_at[0] and (frames - _film_at[0]) % maxi(_film_at[2], 1) == 0:
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png("%s/%s_%d_%s_%05d.png" % [_film, rid, seg, style, frames])
 		if not is_instance_valid(stage) or not stage.is_inside_tree():
 			done = "GONE"
 			break
@@ -123,6 +141,8 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 			done = "LOST"
 			break
 		GameState.player_xp = 0
+		shards += GameState.heal_shards
+		GameState.heal_shards = 0
 		if GameState.player_hp < HP_POOL:
 			dmg += HP_POOL - GameState.player_hp
 			GameState.player_hp = HP_POOL
@@ -149,6 +169,9 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 		for b in get_tree().get_nodes_in_group("enemy_bullet"):
 			if b is Node2D and ((b as Node2D).global_position - p.global_position).length() < 320.0:
 				danger = true
+		for g in get_tree().get_nodes_in_group("enemy_grenade"):
+			if ((g as EnemyGrenade).to - p.global_position).length() < 160.0:
+				danger = true
 		total = maxi(total, alive + GameState.kills_total - kills0)
 		near += 1 if seen else 0
 		threat += 1 if danger else 0
@@ -164,8 +187,8 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 			break
 	bot.stop()
 	bot.queue_free()
-	var row: String = "%s:%d,%d,%s,%d,%s,%.1f,%d,%d,%d,%d,%d,%.1f" % [rid, seg, act + 1, style, sd, done, frames / 60.0, dmg,
-		GameState.kills_total - kills0, total, roundi(100.0 * near / maxi(frames, 1)), roundi(100.0 * threat / maxi(frames, 1)), empty / 60.0]
+	var row: String = "%s:%d,%d,%s,%d,%s,%.1f,%d,%d,%d,%d,%d,%.1f,%d" % [rid, seg, act + 1, style, sd, done, frames / 60.0, dmg,
+		GameState.kills_total - kills0, total, roundi(100.0 * near / maxi(frames, 1)), roundi(100.0 * threat / maxi(frames, 1)), empty / 60.0, shards]
 	_rows.append(row)
 	_save()
 	print("[FUN] ", row)

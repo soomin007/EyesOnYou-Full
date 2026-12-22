@@ -29,11 +29,13 @@ const CAPTION_DEDUP_WINDOW: float = 0.5  # 같은 자막 연속 발생 시 새 �
 # 무음 플레이 시 "안 보이는 위협 / 중요한 상태 변화"를 글로 알리는 게 목적.
 const CAPTION_MAP: Dictionary = {
 	# 적 행동 · 화면 밖/소리로만 예고되는 위협
+	"enemy_notice": "적이 알아챔",
 	"enemy_patrol_fire": "적 사격",
 	"enemy_sniper_charge": "저격 조준",
 	"enemy_sniper_fire": "저격 발사",
 	"enemy_call": "증원 호출",
 	"enemy_drone_drop": "드론 강하",
+	"enemy_grenade_throw": "유탄 투척",
 	"enemy_bomber_beep": "자폭 카운트다운",
 	"enemy_bomber_explode": "자폭 폭발",
 	"enemy_death": "적 처치",
