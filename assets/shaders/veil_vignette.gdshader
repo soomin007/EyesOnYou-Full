@@ -17,6 +17,10 @@ uniform vec2 vig_center = vec2(0.5, 0.5);
 // 화면 종횡비(가로/세로). UV는 축마다 0~1이라 그대로 재면 타원(가로로 납작)이 된다 → x를 aspect로
 // 보정해 픽셀 기준 원에 가깝게. VeilSight가 매 프레임 갱신.
 uniform float aspect = 1.777;
+// 평상시 마감. 1이면 모서리의 옅은 어둠과 화면 가장자리의 가는 시안 띠만 그린다(가운데는 손대지 않는다).
+// 재밍이 시작되면 VeilSight가 0으로 내려 위의 계산으로 돌아간다.
+uniform float calm_rim : hint_range(0.0, 1.0) = 1.0;
+uniform vec2 screen_px = vec2(1280.0, 720.0);
 
 // 정렬 안 된 해시 디더 — 밴딩을 1/255 수준 노이즈로 흩뜨려 그라데이션을 매끄럽게.
 float dither(vec2 p) {
@@ -34,6 +38,17 @@ void fragment() {
 	// 붕괴 중엔 약한 맥동으로 불안정함.
 	float pulse = 1.0 + 0.08 * sin(time * 4.0) * vig;
 	a = a * col.a * pulse;
-	a += dither(FRAGCOORD.xy) / 255.0;
-	COLOR = vec4(col.rgb, clamp(a, 0.0, 1.0));
+	vec3 rgb = col.rgb * a;
+	float quiet = calm_rim * (1.0 - vig);
+	if (quiet > 0.0) {
+		vec2 px = UV * screen_px;
+		float corner = length((UV - vec2(0.5)) * vec2(aspect, 1.0));
+		float dark = smoothstep(0.62, 1.12, corner) * 0.34;
+		float edge = min(min(px.x, screen_px.x - px.x), min(px.y, screen_px.y - px.y));
+		float rim = pow(1.0 - clamp(edge / 34.0, 0.0, 1.0), 2.2) * calm_color.a * 1.6;
+		rgb = mix(rgb, calm_color.rgb * rim, quiet);
+		a = mix(a, dark + rim, quiet);
+	}
+	float n = dither(FRAGCOORD.xy) / 255.0;
+	COLOR = vec4(rgb / max(a, 0.0001), clamp(a + n, 0.0, 1.0));
 }

@@ -1,0 +1,488 @@
+class_name MapsFacility
+extends RefCounted
+
+# 시설과 데이터 계열 맵의 배치 자료. 데이터 센터, 핵심부(SENTINEL 보스), ??? 방, 서버 복도, 통제실 복도.
+# 게임은 이 파일을 직접 부르지 않고 MapData.get_layout 으로 읽는다. 사전의 키 뜻과 맵을 새로 넣는 순서는
+# scripts/MapData.gd 머리말에 있다.
+
+# ─── 8. 데이터 센터 (ARENA, 웨이브) ───────────────────────────
+# 지면 → step → mid(서버 랙) → step → 상층(드론) 단계화로 도달성 보장.
+# waves 필드가 있으면 StageWaves._spawn_enemies가 웨이브 모드로 동작 (enemies는 폴백용).
+# 웨이브 트리거: w2=w1 절반 처치 후, w3=w2 전원 처치 후. 모두 처치 시 ENEMY_CLEAR.
+# 라이벌 VEIL: 최종 웨이브에 재머 1기(막3 s6 확산 · server_hall/control_corridor와 함께).
+static func _datacenter() -> Dictionary:
+	return {
+		"world_type":   "ARENA",
+		"world_size":   Vector2(1920.0, 900.0),
+		"player_start": Vector2(200.0, 760.0),
+		"goal_type":    "ENEMY_CLEAR",
+		"goal_pos":     Vector2.ZERO,
+		"camera_mode":  "FIXED",
+		"ground_y":     820.0,
+		"platforms": [
+			# Step 발판 (지면 820 → mid 580 도약용, gap 100)
+			{"pos": Vector2(150, 720),  "w": 100.0},
+			{"pos": Vector2(450, 720),  "w": 100.0},
+			{"pos": Vector2(750, 720),  "w": 100.0},
+			{"pos": Vector2(1050, 720), "w": 100.0},
+			{"pos": Vector2(1350, 720), "w": 100.0},
+			{"pos": Vector2(1650, 720), "w": 100.0},
+			# 서버 랙 (mid, y=580 · sniper 자리)
+			{"pos": Vector2(200, 580),  "w": 280.0},
+			{"pos": Vector2(600, 580),  "w": 280.0},
+			{"pos": Vector2(1000, 580), "w": 280.0},
+			{"pos": Vector2(1400, 580), "w": 280.0},
+			# Step (mid → top, gap 120)
+			{"pos": Vector2(400, 460),  "w": 100.0},
+			{"pos": Vector2(800, 460),  "w": 100.0},
+			{"pos": Vector2(1200, 460), "w": 100.0},
+			# 상층 (drone 영역, gap 120)
+			{"pos": Vector2(400, 340),  "w": 140.0},
+			{"pos": Vector2(800, 340),  "w": 140.0},
+			{"pos": Vector2(1200, 340), "w": 140.0},
+			# 지면 잔해 (시각적 cover)
+			{"pos": Vector2(500, 820),  "w": 100.0},
+			{"pos": Vector2(1100, 820), "w": 100.0},
+		],
+		# waves: 트리거 조건과 함께 웨이브 단위 spawn.
+		"waves": [
+			{
+				"trigger": "immediate",  # 진입 즉시
+				"banner":  "WAVE 1",
+				"enemies": {
+					# 첫 순찰 400→800(2026-08-25 사용자 "스폰 앞 패트롤 치워줄 것") · 스폰(200)
+					# 코앞 개전 대신 들어서며 살펴볼 여유를 준다.
+					"patrol": [Vector2(800, 790.0), Vector2(1200, 790.0), Vector2(1700, 790.0)],
+				},
+			},
+			{
+				"trigger": "prev_half",  # 직전 웨이브 절반 처치 시
+				"banner":  "WAVE 2",
+				"enemies": {
+					"sniper": [Vector2(200, 550.0), Vector2(1700, 550.0)],
+					"drone":  [Vector2(960, 200.0)],
+				},
+			},
+			# ── 배치 3 확장(2026-08-19): 웨이브 3 → 6. ARENA는 체인 대신 웨이브 수·구성으로
+			# 시간을 번다(room_chain_expansion §3 · 목표 막3 90~120s). 전개 아크: 지상 개전 →
+			# 원거리 → 혼성 스쿼드 → 대공+호출 → 스쿼드 협공 → 재머 절정.
+			# 소프트락 규칙: 드론 단독 웨이브 금지(스토리 모드 드론 스킵 = 빈 웨이브 = 체인 정지).
+			# ── 혼성 진형(2026-08-20 사용자): 같은 타입끼리 몰려와 관통에 쓸리던 것을 스쿼드로 재편.
+			# 방패 근처(300px) 정찰병은 스폰 직후 그 방패의 호위가 된다(StageWaves._assign_wave_escorts).
+			{
+				"trigger": "prev_clear",
+				"banner":  "WAVE 3",
+				"enemies": {
+					# 좌측 스쿼드: 방패 선두 + 정찰 2 후위(호위 대형) · 우측에서 자폭 협공.
+					"shield": [Vector2(560, 790.0)],
+					"patrol": [Vector2(470, 790.0), Vector2(410, 790.0)],
+					"bomber": [Vector2(1700, 790.0)],
+				},
+			},
+			{
+				"trigger": "prev_half",   # 스쿼드가 반쯤 정리되면 위가 열린다 - 겹침 압박
+				"banner":  "WAVE 4",
+				"enemies": {
+					# 대공 국면 + 호출병: 드론에 시선이 묶인 사이 지상 증원이 계속 불려 온다.
+					"drone":  [Vector2(600, 200.0), Vector2(1320, 200.0)],
+					"caller": [Vector2(1620, 790.0)],
+				},
+			},
+			{
+				"trigger": "prev_clear",
+				"banner":  "WAVE 5",
+				"enemies": {
+					# 우측 스쿼드(방패+정찰 호위+후방 랙 저격) · 좌측 자폭 측면.
+					"shield": [Vector2(1420, 790.0)],
+					"patrol": [Vector2(1510, 790.0)],
+					"sniper": [Vector2(1700, 550.0)],
+					"bomber": [Vector2(200, 790.0)],
+				},
+			},
+			{
+				"trigger": "prev_clear",
+				"banner":  "FINAL WAVE",
+				"enemies": {
+					# 중앙 스쿼드 + 양익 저격 + 재머 절정.
+					"shield": [Vector2(960, 790.0)],
+					"patrol": [Vector2(880, 790.0), Vector2(1040, 790.0)],
+					"sniper": [Vector2(200, 550.0), Vector2(1700, 550.0)],
+					# 라이벌 VEIL 확산(§5·§6, 막3 s6) - server_hall 재머를 ARENA로 옮긴 새 쓰임새.
+					# 절정(근접 웨이브)에 클러스터 마커가 반경(340) 안에서 꺼지고 시야가 무너진다.
+					# ENEMY_CLEAR = 반드시 부숴야 클리어 - "우선 표적" 손맛 강제. 막3 = 맵당 1기.
+					"jammer": [Vector2(1080, 790.0)],
+				},
+			},
+		],
+		# 폴백 enemies (waves 미인식 환경에서도 비슷한 도전이 되도록 합집합 유지)
+		"enemies": {
+			"patrol": [Vector2(400, 790.0), Vector2(1200, 790.0), Vector2(1700, 790.0)],
+			"sniper": [Vector2(200, 550.0), Vector2(1700, 550.0)],
+			"drone":  [Vector2(960, 200.0)],
+			"bomber": [Vector2(200, 790.0), Vector2(1700, 790.0)],
+			"shield": [Vector2(960, 790.0)],
+			"jammer": [Vector2(1080, 790.0)],
+			"caller": [Vector2(1620, 790.0)],
+		},
+		"rewards": {"xp_orbs": [], "hp_pickups": [Vector2(960, 310.0)]},   # 상층 중앙 · 6웨이브 장기전 유지력
+		"spikes": [],
+		"arena_clear_xp": 5,   # 웨이브 3→6 확장 상향(2026-08-19)
+		# 후반 ARENA 압박 · 양 벽 중층(서버 랙 높이)에서 가로 교차 발사. 랙 위 캠핑 차단, 타이밍 회피.
+		# 탄 사거리 ~736px라 좌 포탑은 좌측 랙(200/600), 우 포탑은 우측 랙(1400/1000)을 견제 → 중앙은 상대 안전지대.
+		"traps": [
+			# 랙 top(580)이 아니라 랙 위 body 높이(550)에 둬 랙 캠퍼 몸통을 지나가게(같은 높이면 무해).
+			{"x": 40,   "y": 550.0, "dir": "right", "interval": 2.2, "phase": 0.0, "telegraph": 0.6},
+			{"x": 1880, "y": 550.0, "dir": "left",  "interval": 2.2, "phase": 1.1, "telegraph": 0.6},
+		],
+	}
+
+# ─── 10. 핵심부 (ARENA, 보스 챔버) ────────────────────────────
+# ground 820. 점프 단계화 · 지면 → mid step → 상단 보상.
+# 보스 SENTINEL 단독 챔버 (world_layout §2.10). 일반 적은 spawn하지 않음 · 3페이즈 보스가 전부.
+# 격납고 리워크(2026-08-25 사용자 C안 · sentinel_rework §8): 세로 확장 무대 + 상부 정비 데크
+# 2단 + ARENA_FOLLOW 카메라(14-1 복층 문법 이식). 지면→스텝→중층→상층→데크1→데크2의
+# 수직 사다리(단차 124~156px)로, 보스가 P2+에서 플레이어 고도로 내려와 견제한다 ·
+# "상층 캠핑에 바닥 함정 무의미" 지적의 구조 해소.
+static func _lab() -> Dictionary:
+	return {
+		"world_type":   "ARENA",
+		"world_size":   Vector2(2200.0, 1300.0),
+		"player_start": Vector2(240.0, 1160.0),
+		"goal_type":    "ENEMY_CLEAR",
+		"goal_pos":     Vector2.ZERO,
+		"camera_mode":  "ARENA_FOLLOW",
+		"ground_y":     1220.0,
+		"platforms": [
+			# 스텝 (지면 → 중층 도약)
+			{"pos": Vector2(160, 1096),  "w": 110.0},
+			{"pos": Vector2(620, 1096),  "w": 110.0},
+			{"pos": Vector2(1100, 1096), "w": 120.0},
+			{"pos": Vector2(1580, 1096), "w": 110.0},
+			{"pos": Vector2(2040, 1096), "w": 110.0},
+			# 중층 (피난·이동)
+			{"pos": Vector2(340, 952),  "w": 210.0},
+			{"pos": Vector2(820, 940),  "w": 180.0},
+			{"pos": Vector2(1290, 960), "w": 220.0},
+			{"pos": Vector2(1760, 940), "w": 180.0},
+			{"pos": Vector2(2060, 952), "w": 160.0},
+			# 상층 사격 발판 (구 380 트리오 계승)
+			{"pos": Vector2(560, 812),  "w": 160.0},
+			{"pos": Vector2(1100, 800), "w": 210.0},
+			{"pos": Vector2(1640, 812), "w": 160.0},
+			# 정비 데크 1단 (좌/우 렉) + 연결 플레이트
+			{"pos": Vector2(300, 668),  "w": 280.0},
+			{"pos": Vector2(1900, 668), "w": 280.0},
+			{"pos": Vector2(700, 600),  "w": 120.0},
+			{"pos": Vector2(1500, 600), "w": 120.0},
+			# 정비 데크 2단 (중앙 꼭대기 · 보스 경합 지대, P2 방전 아크는 1단만)
+			{"pos": Vector2(1100, 528), "w": 320.0},
+			# 지면 잔해 (시각적 cover)
+			{"pos": Vector2(480, 1220),  "w": 120.0},
+			{"pos": Vector2(1100, 1220), "w": 130.0},
+			{"pos": Vector2(1720, 1220), "w": 120.0},
+		],
+		"enemies": {
+			# 보스 챔버 · 일반 적 없음
+			"patrol": [], "shield": [], "sniper": [], "drone": [], "bomber": [],
+		},
+		"rewards": {
+			"xp_orbs":    [Vector2(1080, 496.0), Vector2(1120, 496.0)],
+			"hp_pickups": [],
+		},
+		"spikes": [],
+		"arena_clear_xp": 6,
+		"is_boss_room":   true,
+		# 보스 메타 · StageWaves._spawn_enemies가 SentinelDirector를 만들고 _spawn_boss가 BossSentinel을 spawn.
+		"boss": {
+			"type":  "sentinel",
+			"spawn": Vector2(1100.0, 520.0),  # P1 호버 라인 중앙 (BossSentinel.HOVER_Y와 일치)
+		},
+	}
+
+# ─── 11. ??? (HORIZONTAL, hidden archive 유지) ────────────────
+static func _hidden() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(4400.0, 720.0),
+		"player_start": Vector2(140.0, 540.0),
+		"goal_type":    "SEQUENCE",
+		"goal_pos":     Vector2.ZERO,
+		"camera_mode":  "HORIZONTAL",
+		# hidden archive는 _build_hidden_archive가 별도로 처리. platforms/enemies 무시됨.
+		"platforms": [],
+		"enemies": {"patrol": [], "sniper": [], "drone": [], "bomber": [], "shield": []},
+		"rewards": {"xp_orbs": [], "hp_pickups": []},
+		"spikes": [],
+	}
+
+# ─── 12. 서버 복도 (HORIZONTAL, 막3 전투 · 핵심부 직전) ────────────────
+# A2 신규 맵. datacenter(ARENA 웨이브)와 달리 긴 통과형 복도 · 드론·저격을 랙(발판)으로
+# 엄폐하며 빠져나간다. (5막: 막3=핵심부. 시야붕괴 onset은 이제 막5 is_late_act · 여기선 재머+거짓렌더 담당.)
+# 서버 홀 · 방 체인 3방(2026-08-18 배치 2): 코어 접근 동선 그대로
+# 랙 열람실(가볍게) → 서버 홀 본실(원형 계승 · 재머+위장 함정+로어) → 코어 스위치룸
+# (재밍 어둠 속 혼성 전투 절정 · 관문 없음 = 재머 파괴가 사실상의 문). 목표 합산 90~120s.
+# 재머는 방당 1기(화면당 1기 유지 · §4.1 남발 금지의 정신).
+static func _server_hall() -> Dictionary:
+	return {"segments": [_server_stacks(), _server_main(), _server_switchroom()]}
+
+# 방1 · 랙 열람실. 랙 위 발판 리듬 학습 + 가벼운 경비.
+static func _server_stacks() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(2400.0, 720.0),
+		"player_start": Vector2(140.0, 540.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(2280.0, 540.0),
+		"camera_mode":  "HORIZONTAL",
+		"ambience":     "server_stacks",
+		"indoor_env":   "interior",
+		"platforms": [
+			{"pos": Vector2(650, 470),  "w": 200.0},
+			{"pos": Vector2(1250, 470), "w": 200.0},
+			{"pos": Vector2(1850, 470), "w": 200.0},
+		],
+		"enemies": {
+			"patrol": [Vector2(950, 600.0), Vector2(1650, 600.0)],
+			"sniper": [Vector2(1850, 438.0)],
+			"drone":  [], "bomber": [], "shield": [],
+		},
+		"rewards": {
+			"xp_orbs":    [Vector2(1250, 440.0)],
+			"hp_pickups": [],
+		},
+		"spikes": [],
+		"no_spike_fallback": true,
+		"route_lines": [
+			{"x": 340.0, "who": "veil", "text": "서버 구역입니다. 서버 위 발판이 유리합니다. 위에서 보고, 위에서 쏘십시오.", "dur": 3.4},
+		],
+	}
+
+# 방2 · 서버 홀 본실(원형 계승). 재머 + 위장 함정 + 드론·저격 · 본 손맛.
+static func _server_main() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(4800.0, 720.0),
+		"player_start": Vector2(140.0, 540.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(4680.0, 540.0),
+		"camera_mode":  "HORIZONTAL",
+		"ambience":     "server_main",
+		"indoor_env":   "interior",
+		"platforms": [
+			# 서버 랙 열. 랙 위(발판)로 드론·저격을 피하거나 유리고지 확보. 지면(540)에서 단순점프로 닿음.
+			{"pos": Vector2(600, 470),  "w": 220.0},
+			{"pos": Vector2(1050, 470), "w": 200.0},
+			{"pos": Vector2(1500, 470), "w": 220.0},
+			{"pos": Vector2(2000, 470), "w": 200.0},
+			{"pos": Vector2(2500, 470), "w": 220.0},
+			{"pos": Vector2(3000, 470), "w": 200.0},
+			{"pos": Vector2(3500, 470), "w": 220.0},
+			{"pos": Vector2(4050, 470), "w": 220.0},
+			# 지면 칸막이(낮은 엄폐)
+			{"pos": Vector2(1300, 560), "w": 120.0},
+			{"pos": Vector2(2750, 560), "w": 120.0},
+		],
+		"enemies": {
+			# 핵심부 직전 · 드론·저격 동시 압박(데이터센터와 같은 적, 통과형 복도).
+			"patrol": [Vector2(900, 600), Vector2(2200, 600), Vector2(3400, 600)],
+			"sniper": [Vector2(1500, 438), Vector2(3500, 438)],
+			"drone":  [Vector2(2500, 180), Vector2(4050, 180)],
+			"bomber": [], "shield": [],
+			# 라이벌 VEIL 첫 간섭(rival_veil_concept §5·§6, 막3부터). 후반 클러스터 옆에 재밍 장치 ·
+			# 반경(340) 안 patrol@3400·sniper@3500 마커가 꺼진다. 부수면 시야 복구("우선 표적").
+			"jammer": [Vector2(3300, 600)],
+		},
+		# §4 거짓 렌더 2번째 타입 · 위장 함정(가시를 안전한 바닥으로 렌더 강탈). rack@2000 직후 개활
+		# 지면, 드론@2500·patrol@2200을 보느라 바닥을 방심하는 지점(위→드론 보는 통과형 특성 이용).
+		# 항상 붉은 지직거림 tell(원거리 가독) + 근접/신뢰 warm 시 리빌 + 밟으면 실제 dmg2(하드 페널티).
+		# server_hall의 deception은 이 1개(재머는 §3 정직-블랙아웃이라 거짓 아님) → 맵당 ≤1(§4.1 드물게).
+		"deceit_spikes": [
+			{"x": 2150, "w": 120, "dmg": 2},
+		],
+		# 축 C 재배열 · 완주 홀수 회차 대체 슬롯. 같은 개활 지면(rack 2000 이후) 내 이동이라 공정
+		# 조건(주 동선 교차·시선 분산 지점) 유지. "외운 자리(2150)엔 없다."
+		"deceit_spikes_alt": [
+			{"x": 2450, "w": 120, "dmg": 2},
+		],
+		"rewards": {
+			"xp_orbs":    [Vector2(2000, 440), Vector2(3000, 440), Vector2(3500, 438)],
+			"hp_pickups": [Vector2(4050, 440)],
+		},
+		"spikes": [],
+	}
+
+# 방3 · 코어 스위치룸. 재머의 어둠 안에서 혼성 조우(방패·드론) · 마커 없이 싸우는 절정.
+# 재머를 부수면 시야가 돌아온다(재머 파괴 = 사실상의 문). mid_gate 없음.
+static func _server_switchroom() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(2600.0, 720.0),
+		"player_start": Vector2(140.0, 540.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(2480.0, 540.0),
+		"camera_mode":  "HORIZONTAL",
+		"ambience":     "server_switchroom",
+		"indoor_env":   "interior",
+		"platforms": [
+			{"pos": Vector2(700, 470),  "w": 200.0},
+			{"pos": Vector2(1350, 460), "w": 180.0},
+			{"pos": Vector2(2000, 470), "w": 180.0},
+		],
+		"enemies": {
+			"patrol": [Vector2(1000, 600.0), Vector2(1900, 600.0)],
+			"sniper": [],
+			"drone":  [Vector2(1500, 240.0)],
+			"bomber": [],
+			"shield": [Vector2(1500, 600.0)],
+			"jammer": [Vector2(1350, 600.0)],
+		},
+		"rewards": {
+			"xp_orbs":    [Vector2(1350, 430.0), Vector2(2000, 440.0)],
+			"hp_pickups": [Vector2(700, 440.0)],
+		},
+		"spikes": [],
+		"no_spike_fallback": true,
+		"route_lines": [
+			{"x": 320.0, "who": "veil", "text": "이 안쪽은 제 표시가 다 지워집니다. 방해 장치부터 부수십시오. 그때까지는 요원 눈이 전부입니다.", "dur": 4.0},
+		],
+	}
+
+# ─── 22. 통제실 복도 (HORIZONTAL, 막3 전투 s6) · 드론+저격 통과형(server_hall 계열) ──
+# 막3 전투 풀(s6)의 4번째 선택지. datacenter/server_hall과 같은 적, 핵심부 접근 복도.
+# (??? 진실 분기가 항상 보이도록 RouteData에서 hidden을 s6 guaranteed로 둠.)
+# 통제 회랑 · 방 체인 3방(2026-08-18 배치 2): 통제실 접근 검증 동선 그대로
+# 모니터 전실(시선 거짓 학습) → 통제 회랑 본실(원형 계승 · 위장+시선 거짓) →
+# 검증 게이트(clear 존 = "누가 진짜인지 가려내며 정리"의 절정). 목표 합산 90~120s.
+static func _control_corridor() -> Dictionary:
+	return {"segments": [_control_anteroom(), _control_main(), _control_checkgate()]}
+
+# 방1 · 모니터 전실. 시선 거짓 1기 · "저 경비는 이상하다"를 처음 배우는 곳.
+static func _control_anteroom() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(2400.0, 720.0),
+		"player_start": Vector2(140.0, 540.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(2280.0, 540.0),
+		"camera_mode":  "HORIZONTAL",
+		"ambience":     "control_anteroom",
+		"indoor_env":   "interior",
+		"platforms": [
+			{"pos": Vector2(700, 470),  "w": 200.0},
+			{"pos": Vector2(1350, 460), "w": 180.0},
+			{"pos": Vector2(1900, 470), "w": 180.0},
+		],
+		"enemies": {
+			"patrol": [Vector2(1600, 600.0)],
+			"sniper": [Vector2(1900, 438.0)],
+			"drone":  [], "bomber": [], "shield": [],
+		},
+		"feigns": [
+			{"pos": Vector2(900, 600.0)},
+		],
+		"rewards": {
+			"xp_orbs":    [Vector2(1350, 430.0)],
+			"hp_pickups": [],
+		},
+		"spikes": [],
+		"no_spike_fallback": true,
+		"route_lines": [
+			{"x": 340.0, "who": "veil", "text": "붉게 지직거리는 경비가 보이면 조심하십시오. 겉과 속이 다릅니다.", "dur": 3.4},
+		],
+	}
+
+# 방2 · 통제 회랑 본실(원형 계승). 위장 방패병 + 시선 거짓 + 드론·저격 · 본 손맛.
+static func _control_main() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(4400.0, 720.0),
+		"player_start": Vector2(140.0, 540.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(4280.0, 540.0),
+		"camera_mode":  "HORIZONTAL",
+		"ambience":     "control_main",
+		"indoor_env":   "interior",
+		"platforms": [
+			{"pos": Vector2(620, 470),  "w": 210.0},
+			{"pos": Vector2(1080, 470), "w": 200.0},
+			{"pos": Vector2(1560, 470), "w": 210.0},
+			{"pos": Vector2(2060, 470), "w": 200.0},
+			{"pos": Vector2(2560, 470), "w": 210.0},
+			{"pos": Vector2(3060, 470), "w": 200.0},
+			{"pos": Vector2(3600, 470), "w": 210.0},
+			{"pos": Vector2(1320, 560), "w": 120.0},
+			{"pos": Vector2(2820, 560), "w": 120.0},
+		],
+		"enemies": {
+			# 첫 patrol(900)은 feigns로 이전 · "딴 데 보는 척" 정찰병(§4 시선 거짓). 나머지 2기는 정상.
+			"patrol": [Vector2(2300, 600.0), Vector2(3500, 600.0)],
+			"sniper": [Vector2(1560, 438.0), Vector2(3060, 438.0)],
+			"drone":  [Vector2(2060, 180.0), Vector2(3600, 180.0)],
+			"bomber": [],
+			"shield": [],
+		},
+		# §4 거짓 렌더 3번째 타입 · 시선 거짓(딴 데 보는 척 기습). 회랑 초입(900)의 정찰병이 각성을 숨긴 채
+		# 정지·플레이어 반대로 응시(안전해 보임)하다, 접근하면(170) 홱 돌아 기습. 붉은 지직거림 tell로
+		# "저 경비는 이상하다"가 원거리에 읽힘(주의하면 우회/선제). 위장 적(2650)과 1750px 이격 · 회랑 =
+		# 라이벌이 적을 가지고 노는 구간(종류 거짓 + 시선 거짓 2타입). 맵당 소수(§4.1 드물게).
+		"feigns": [
+			{"pos": Vector2(900, 600.0)},
+		],
+		# §4 거짓 렌더(라이벌 VEIL): 정찰병으로 위장한 방패병. 순찰 무리(2300·3500) 사이에 섞임 ·
+		# 멀리선 붉은 지직거림 tell로 "저건 이상하다"가 읽히고, 정찰병인 줄 알고 정면 사격하면 방패에 튕기며
+		# 정체가 드러난다("적 종류 둔갑", §4). 방패병(HP3)이라 1방에 안 죽어 위장이 실제로 손해로 이어진다
+		# (정면 낭비 사격 → 접근 허용). tell을 미리 보면 처음부터 측면/대시로 상대. 막3부터(§6).
+		"deceits": [
+			{"pos": Vector2(2650, 600.0), "true": "shield", "as": "patrol"},
+		],
+		"rewards": {
+			"xp_orbs":    [Vector2(2060, 440.0), Vector2(3060, 438.0), Vector2(3600, 440.0)],
+			"hp_pickups": [Vector2(1080, 440.0)],
+		},
+		"spikes": [],
+	}
+
+# 방3 · 검증 게이트. 게이트 앞 검증 구역을 정리해야 개방(clear 존). 위장 방패병은 존 *앞*에
+# (존 가드에 방패·위장 금지 = 정면 교착 소프트락 규칙) · "가려내며 전진"의 절정.
+static func _control_checkgate() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(2800.0, 720.0),
+		"player_start": Vector2(140.0, 540.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(2680.0, 540.0),
+		"camera_mode":  "HORIZONTAL",
+		"ambience":     "control_checkgate",
+		"indoor_env":   "interior",
+		"mid_gate": {"x": 2560.0, "mode": "clear", "zone": [2000.0, 2500.0], "own_hint": true},
+		"platforms": [
+			{"pos": Vector2(700, 470),  "w": 200.0},
+			{"pos": Vector2(1400, 460), "w": 180.0},
+			# 접근 엄폐(2026-08-21 사용자 "대놓고 한 번 맞고 지나가라는 거냐"): 1400→2240이
+			# 840px 무엄폐 평지라 존 교전 개시 = 확정 피격이었다. 낮은 발판 = 저격 LoS 차단
+			# (발판이 탄·시선을 막음) + 교전 개시 거점. 밑에 붙으면 저격이 못 본다.
+			{"pos": Vector2(1780, 510), "w": 150.0},
+			{"pos": Vector2(2240, 460), "w": 180.0},   # 검증 구역 상단(저격 배점)
+		],
+		"enemies": {
+			"patrol": [Vector2(1000, 600.0), Vector2(2100, 600.0), Vector2(2400, 600.0)],
+			"sniper": [Vector2(2240, 438.0)],
+			"drone":  [],
+			# 자폭병 존 후열(2300→2430) · 교전 개시 순간 즉시 돌진하지 않고, 존 깊숙이
+			# 밀고 들어갈 때 2파로 온다(원거리 1샷 답을 낼 시간이 생김).
+			"bomber": [Vector2(2430, 600.0)],
+			"shield": [],
+		},
+		"deceits": [
+			{"pos": Vector2(1550, 600.0), "true": "shield", "as": "patrol"},
+		],
+		"rewards": {
+			"xp_orbs":    [Vector2(1400, 430.0)],
+			"hp_pickups": [Vector2(700, 440.0)],
+		},
+		"spikes": [],
+		"no_spike_fallback": true,
+		"route_lines": [
+			{"x": 1250.0, "who": "veil", "text": "게이트 앞 바닥이 노랗게 칠해져 있습니다. 그 선 안에 선 경비만 정리하면 문이 열립니다.", "dur": 3.6},
+		],
+	}

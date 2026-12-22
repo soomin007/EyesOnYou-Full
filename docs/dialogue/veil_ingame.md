@@ -21,7 +21,7 @@
   원문은 `ui.md`에만 둔다.
 
 ### 중간 관문 접근 힌트 (페이싱 확장, 맵당 1회)
-- 화자: VEIL · 코드: `Stage.gd` `_tick_mid_gate`
+- 화자: VEIL · 코드: `StageMidGate.gd` `_tick_mid_gate`
 - 맥락: mid_gate 있는 맵에서 관문 520px 이내 첫 접근 시 모드별 1회.
 - 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, `· warm` 행 = warm 밴드 변형(`VeilDialogue.banded`).
 
@@ -59,14 +59,14 @@
 | beam · warm | 게이트는 스캔 빔이 지나갈 때만 열려요. 빔을 뒤따라 통과하세요. | |
 
 ### 대피 칸 숨기 티칭 (대피 칸 첫 진입, 맵당 1회 · 2026-08-23 능동 숨기)
-- 화자: VEIL · 코드: `Stage.gd` `_tick_hide_zone`
+- 화자: VEIL · 코드: `StageTerrain.gd` `_tick_hide_zone`
 
 | 밴드 | KO | EN |
 |---|---|---|
 | 공용 | 칠해진 칸 안쪽은 몸을 숨길 만큼 깊습니다. 칸 안에서 아래 키를 꾹 누르십시오. | That recess is deep enough to hide in. Hold Down inside the marked bay. |
 
 ### 감시등 경보 (감시탑 탐조등·순찰로 경계등 공용, 맵당 1회)
-- 화자: VEIL · 맥락: 감시등 노출 0.45s 누적 → 경보 첫 발동 시. 진압 경비(추격 방패병) = 무보상 고지 포함 · 코드: `Stage.gd` `_on_searchlight_alert`
+- 화자: VEIL · 맥락: 감시등 노출 0.45s 누적 → 경보 첫 발동 시. 진압 경비(추격 방패병) = 무보상 고지 포함 · 코드: `StageGimmicks.gd` `_on_searchlight_alert`
 
 | 밴드 | KO | EN |
 |---|---|---|
@@ -74,7 +74,7 @@
 | warm | 감시등에 걸렸어요. 진압 경비가 붙어요. 잡아도 남는 건 없으니, 빛부터 피해요. | |
 
 ### 런 첫 드론 반응 (막1→막2 문턱, 런당 1회)
-- 화자: VEIL · 맥락: 런에서 드론이 처음 배치된 맵 진입 5.2초 뒤 · 코드: `Stage.gd` `_drone_intro_line`
+- 화자: VEIL · 맥락: 런에서 드론이 처음 배치된 맵 진입 5.2초 뒤 · 코드: `StageVeilBeats.gd` `_drone_intro_line`
 
 | 밴드 | KO | EN |
 |---|---|---|
@@ -85,7 +85,7 @@
 #### 격리 병동 봉인 복선
 - 화자: VEIL
 - 맥락: route_ward(격리 병동) 진입 직후 x=900 통과 시 1회. ??? 맵 복선.
-- 코드: `Stage.gd` `_on_ward_foreshadow_zone`
+- 코드: `StageVeilBeats.gd` `_on_ward_foreshadow_zone`
 - KO(기본):
   > 오래된 구역입니다. 누가 봉인했는지, 기록에 없습니다.
 - KO(warm):
@@ -97,7 +97,7 @@
 ## 2. 시야 역전 · 붕괴 (막3+)
 
 ### 시야 역전 자막
-- 화자: VEIL · 코드: `Stage.gd` `_act3_vision_line`
+- 화자: VEIL · 코드: `StageVeilBeats.gd` `_act3_vision_line`
 - 맥락: 막3 시야 붕괴 아크. 점증 2단(마지막 스테이지 직전까지 / 마지막 스테이지). 스토리·일반 모드 공용 문자열.
 - 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, warm 변형 병기. 스토리 전용 2줄도 동일 구조.
 
@@ -111,7 +111,7 @@
 | 스토리 · 역전 시작 · warm | 여기서부터는 잘 안 보여요. 이제 요원이 제 눈이 돼 줘요. | |
 
 ### 붕괴 상태 진입 맵의 위험 경고
-- 화자: VEIL · 코드: `Stage.gd` `_arm_degraded_hazard_warning`
+- 화자: VEIL · 코드: `StageVeilBeats.gd` `_arm_degraded_hazard_warning`
 - 맥락: 이미 시야가 붕괴된 상태로 함정/둥지 저격 맵에 들어오면 진입 6초 뒤 1회.
 
 | 조건 | KO | EN |
@@ -166,7 +166,7 @@
 ## 4. 함정 · 포탑 · 저격 경고
 
 ### 발사 포탑 첫 접근 (런당 2회 제한)
-- 화자: VEIL · 코드: `Stage.gd` `_tick_trap_warning`
+- 화자: VEIL · 코드: `StageVeilBeats.gd` `_tick_trap_warning`
 
 | 조건 | KO | EN |
 |---|---|---|
@@ -174,7 +174,7 @@
 | 평시 | 저 포탑은 파괴할 수 없습니다. 발사 간격을 읽고 통과하십시오. | |
 
 ### 둥지 저격수(회피 전용) 접근
-- 화자: VEIL · 코드: `Stage.gd` `_tick_avoid_warning`
+- 화자: VEIL · 코드: `StageVeilBeats.gd` `_tick_avoid_warning`
 
 | 조건 | KO | EN |
 |---|---|---|
@@ -188,7 +188,7 @@
 #### 잠긴 문 접근 (server_hall 숨은 문)
 - 화자: VEIL
 - 맥락: 잠긴 문에 처음 다가갈 때. 임무 밖 공간의 존재 암시.
-- 코드: `Stage.gd` `_on_locked_door_approached`
+- 코드: `StageSecrets.gd` `_on_locked_door_approached`
 - KO(기본):
   > 그쪽은 임무 범위 밖입니다.
   > 그 문, 도면에 없습니다.
@@ -200,7 +200,7 @@
 #### 잠긴 문 해제 (레버)
 - 화자: VEIL
 - 맥락: server_hall 숨은 레버를 당겨 문이 풀렸을 때.
-- 코드: `Stage.gd` `_on_arcturus_lever_pulled`
+- 코드: `StageSecrets.gd` `_on_arcturus_lever_pulled`
 - KO(기본):
   > 잠금 하나가 풀렸습니다. 잠긴 문 앞, 발판 위입니다.
 - KO(warm):
@@ -210,7 +210,7 @@
 #### 데이터센터 비밀 (가시 전원 차단)
 - 화자: VEIL
 - 맥락: datacenter 숨은 장치 작동 시. 바닥 가시가 무력화됨.
-- 코드: `Stage.gd` `_build_datacenter_secret`
+- 코드: `StageSecrets.gd` `_build_datacenter_secret`
 - KO(기본):
   > 전원 차단 확인. 발밑 가시 무력화.
 - KO(warm):
@@ -220,7 +220,7 @@
 #### 뒷골목 비밀 해치 (첫 레버 튜토리얼)
 - 화자: VEIL
 - 맥락: back_alley 레버로 잠긴 칸이 열렸을 때. 무엇이 어디에 열렸는지 방향 안내.
-- 코드: `Stage.gd` `_build_back_alley_secret`
+- 코드: `StageSecrets.gd` `_build_back_alley_secret`
 - KO:
   > 잠긴 칸이 열렸습니다. 바로 앞, 위로 올라가 보십시오.
 - EN:
@@ -229,7 +229,7 @@
 #### 냉각 시설 비밀 칸
 - 화자: VEIL
 - 맥락: cooling 숨은 칸 개방 시.
-- 코드: `Stage.gd` `_build_cooling_secret`
+- 코드: `StageSecrets.gd` `_build_cooling_secret`
 - KO(기본):
   > 레버에서 경험치가 튀어나왔습니다. 챙기십시오.
 - KO(warm):
@@ -265,7 +265,7 @@
 
 #### 황금 개체 토스트
 - 화자: 시스템(전장 라벨) · 맥락: 황금 개체 처치 지점 위 표시.
-- 코드: `Stage.gd` `_show_shiny_toast`
+- 코드: `StageRewards.gd` `_show_shiny_toast`
 - KO:
   > 황금 개체
 - EN:
@@ -273,7 +273,7 @@
 #### 코나미 스킨 해금 (황금 3처치)
 - 화자: VEIL
 - 맥락: 한 세이브에서 황금 개체를 3번 처치했을 때. 숨겨진 색(스킨) 해금 통보.
-- 코드: `Stage.gd` `_reward_shiny_kill`
+- 코드: `StageRewards.gd` `_reward_shiny_kill`
 - KO(기본):
   > 황금 개체, 세 번째 확인입니다. 보관해 둔 색을 하나 드리겠습니다.
 - KO(warm):
@@ -283,7 +283,7 @@
 #### 평화주의 클리어 인정 (런당 1회)
 - 화자: VEIL
 - 맥락: 적이 있는 통과형 맵을 한 발도 안 쏘고 클리어했을 때.
-- 코드: `Stage.gd` `_begin_clear_sequence` (`_check_pacifist_clear`)
+- 코드: `StageClear.gd` `_begin_clear_sequence` (`_check_pacifist_clear`)
 - KO(기본):
   > 한 발도 쏘지 않으셨군요. 그런 답도 있습니다.
 - KO(warm):
@@ -295,13 +295,12 @@
 ## 7. 막3 보스전 (SENTINEL) 자막
 
 > SENTINEL 처치 직후의 라이벌 첫 발화·내 VEIL 동요(`_play_sentinel_reveal`)는 `rival.md` 수록.
-> 2026-09-11: Stage.gd의 보스 절이 `scripts/boss/SentinelDirector.gd`로 옮겨졌다. 아래 `Stage.gd` 앵커는 전부
-> `boss/SentinelDirector.gd`의 같은 함수명으로 읽는다. 같은 날 2차 리워크(위협 밀도 · `sentinel_rework.md` §9)로
+> 2026-09-11: Stage.gd의 보스 절이 `scripts/boss/SentinelDirector.gd`로 옮겨졌다. 함수 이름은 그대로다. 같은 날 2차 리워크(위협 밀도 · `sentinel_rework.md` §9)로
 > 배기·거리 자폭 문구가 폐지되고 열 방출·불·붉은 띠·낙석·급습 문구가 신설됐다. **무맥락 서브에이전트 검수 미실시**
 > (커밋 전 의무 · 검수 입력용 화면 목록은 각 항목 비고).
 
 ### 보스 인트로 경보
-- 화자: 시설 경보(시스템) · 코드: `Stage.gd` `_run_boss_intro_beats` (`_show_boss_alert`)
+- 화자: 시설 경보(시스템) · 코드: `SentinelDirector.gd` `_run_boss_intro_beats` (`_show_boss_alert`)
 
 | 순서 | KO | EN |
 |---|---|---|
@@ -312,7 +311,7 @@
 #### 보스 인트로 VEIL 한마디
 - 화자: VEIL
 - 맥락: 인트로 경보 사이. 상대의 체급과 대응법(빨간 신호 틈에 사격)을 짚음.
-- 코드: `Stage.gd` `_run_boss_intro_beats`
+- 코드: `SentinelDirector.gd` `_run_boss_intro_beats`
 - KO(기본):
   > 상대가 큽니다. 눈은 제가 맡습니다. 빨간 신호가 멎은 틈에 쏘십시오.
 - KO(warm):
@@ -322,14 +321,14 @@
 #### 보스전 첫 안내 (경보 배너 채널)
 - 화자: VEIL(보스 경보 배너로 표시)
 - 맥락: SENTINEL 보스 스폰 시 조작 안내.
-- 코드: `Stage.gd` `_spawn_boss`
+- 코드: `SentinelDirector.gd` `_spawn_boss`
 - KO:
   > 빨간 불빛이 번뜩이면 그 자리를 비키십시오. 신호가 멎은 틈이 사격 타이밍입니다.
 - EN:
 - 비고: 전투 콜아웃 = 밴드 무관 보고체 단문(어투 규약 §6).
 
 ### 페이즈 전환 경보
-- 화자: VEIL(보스 경보 배너) · 코드: `Stage.gd` `_on_boss_phase_changed`
+- 화자: VEIL(보스 경보 배너) · 코드: `SentinelDirector.gd` `_on_boss_phase_changed`
 - 리워크(2026-08-22): P2 = 시설 소환 고지로 교체 + 소환 직후 VEIL 학습 회수 자막 1회.
 
 | 페이즈 | KO | EN |
@@ -410,7 +409,7 @@
 
 ## 8. 도전방(블랙아웃 런) VEIL 자막
 
-- 화자: VEIL · 코드: `Stage.gd` (앵커는 행별 표기) · 시스템 문구는 ui.md §10.
+- 화자: VEIL · 코드: `StageChallenge.gd` (앵커는 행별 표기) · 시스템 문구는 ui.md §10.
 - 2026-08-21 어투 스윕에서 수록 누락 발견분 등재.
 
 | 앵커 | KO | EN |
@@ -425,7 +424,7 @@
 
 ## 8.5 클리어 수행 보고 (무피격·전원 처치 보너스, 2026-08-23)
 
-- 화자: VEIL · 코드: `Stage.gd` `_begin_clear_sequence`(토스트 뒤) · 3스테이지 간격 도배 방지.
+- 화자: VEIL · 코드: `StageClear.gd` `_begin_clear_sequence`(토스트 뒤) · 3스테이지 간격 도배 방지.
 - 상황: 스테이지 클리어 직후. 무피격(그 구역 피격 0) 또는 전원 처치(경비 전원 직접 처치 ·
   환경 처치 제외) 시 +150점 토스트와 함께 1줄.
 
@@ -440,7 +439,7 @@
 
 ## 부록. 환경 라벨(배경 로어) (단일 수록처 = 이 표. 번역 대상 여부는 번역 세션에서 결정)
 
-- 화자: 없음(배경 표지판·로어 라벨) · 코드: `Stage.gd` 각 `_ambience_*` 함수(`_add_lore_label`),
+- 화자: 없음(배경 표지판·로어 라벨) · 코드: `scripts/stage/backdrop/` 각 `_ambience_*` 함수(`_add_lore_label`),
   `DefenseCore.gd` `_ready`(코어 태그). 맵 배경에 그려지는 안내판 문구.
 
 | 앵커 | KO | EN |
@@ -488,8 +487,8 @@
 |---|---|
 | `VeilDialogue.gd` | 0 (막 문턱 멘트는 briefing_routes.md §3) |
 | `GameState.gd` | 0 (막 이름은 ui.md) |
-| `Stage.gd` (자막·라벨) | 29 |
-| `Stage.gd` (환경 라벨 부록) | 30 |
+| `Stage.gd`와 `scripts/stage/`, `scripts/boss/` (자막·라벨) | 29 |
+| `scripts/stage/backdrop/` (환경 라벨 부록) | 30 |
 | `VeilSight.gd` | 16 |
 | `Enemy.gd` | 4 |
 | `DefenseCore.gd` | 1 |

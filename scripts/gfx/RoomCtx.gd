@@ -68,5 +68,18 @@ func span(depth: float, pad: float = 60.0) -> Rect2:
 	var hi: Vector2 = cam_hi + view * 0.5 - (cam_hi - anchor) * depth
 	return Rect2(lo - Vector2(pad, pad), hi - lo + Vector2(pad, pad) * 2.0)
 
+# 시차 층에 그릴 물건을 벽의 구멍(월드 x)과 맞출 때 쓰는 자리. 시작 화면에서 그 구멍 뒤에 놓인다.
+func par(depth: float, x: float) -> float:
+	return x - (x - anchor.x) * depth
+
+# 벽의 구멍 x0~x1 너머로 보일 수 있는 뒤 층의 가로 범위(x = 왼쪽 끝, y = 너비). 카메라가 갈 수 있는 곳만 센다.
+# 구멍이 여럿이면 이 범위끼리 겹치지 않게 구멍 사이를 띄우거나, 겹치는 곳에는 같은 풍경을 그린다.
+func behind(depth: float, x0: float, x1: float) -> Vector2:
+	var lo: float = clampf(x0 - view.x * 0.5 - 20.0, cam_lo.x, cam_hi.x)
+	var hi: float = clampf(x1 + view.x * 0.5 + 20.0, cam_lo.x, cam_hi.x)
+	var a: float = x0 - (hi - anchor.x) * depth - 10.0
+	var b: float = x1 - (lo - anchor.x) * depth + 10.0
+	return Vector2(a, b - a)
+
 func platforms() -> Array:
 	return layout.get("platforms", [])

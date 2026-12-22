@@ -1,0 +1,519 @@
+class_name MapsWater
+extends RefCounted
+
+# 물 계열 맵의 배치 자료. 옛 배수로, 냉각 시설, 배수 펌프장, 응축기 구역.
+# 게임은 이 파일을 직접 부르지 않고 MapData.get_layout 으로 읽는다. 사전의 키 뜻과 맵을 새로 넣는 순서는
+# scripts/MapData.gd 머리말에 있다.
+
+# ─── 3. 옛 배수로 (VERTICAL_DOWN) ───────────────────────────
+# 위에서 아래로 내려감 · 분기 좌(적 많음/XP) vs 우(가시 함정/HP)
+# 가시는 우측 통로의 다른 y에 분산 배치 (이전엔 spike y 버그로 모두 GROUND_Y에 겹침)
+# ─── 옛 배수로 · **수위 체인 2방**(map_identity_rework §5 "하수도 = 수위 변화", 2026-08-17) ─
+# 정체성 = 옛 배수로의 살아 있는 펌프. 방1 유입 수로(수평 · 수위 리듬 학습) → 방2 침수 정션
+# (기존 수직 하강 + 하부 침수 사이클 = "빠졌을 때 내려간다"). 확산(④) 첫 적용.
+static func _sewers() -> Dictionary:
+	return {"segments": [_sewers_inflow(), _sewers_junction()]}
+
+# 방1 · 유입 수로. 수위 사이클 도입 · 물이 차면 대피 발판으로, 빠지면 바닥으로 전진.
+# 체류 하한 = 2200÷240 ≈ 9s + 사이클 대기 → 수위 1~2회 조우(계산 근거, known_issues 규칙).
+static func _sewers_inflow() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(2200.0, 720.0),
+		"player_start": Vector2(140.0, 560.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(2080.0, 560.0),
+		"camera_mode":  "HORIZONTAL",
+		"ambience":     "sewer_inflow",
+		# 실내(지하) · 수평 맵 기본 배경의 도시 실루엣이 지하 배수로에 새는 것 차단
+		# (지하철 2026-08-15 지적과 동형). subway env = 기둥 없는 터널 벽.
+		"indoor_env":   "subway",
+		"water_level": {"low_y": 700.0, "high_y": 530.0, "rise": 2.0, "hold_high": 3.2,
+			"fall": 1.6, "hold_low": 4.5},
+		"platforms": [
+			# 대피 스텝 · 만수위(530)보다 위. 어디서든 반 박자면 닿는 간격(최대 공백 ~265px).
+			{"pos": Vector2(520, 470),  "w": 180.0},
+			{"pos": Vector2(1050, 460), "w": 200.0},
+			{"pos": Vector2(1580, 470), "w": 180.0},
+			{"pos": Vector2(2000, 480), "w": 160.0},
+		],
+		"enemies": {
+			"patrol": [Vector2(760, 560.0), Vector2(1700, 560.0)],
+			"sniper": [], "bomber": [], "shield": [],
+			"drone":  [Vector2(1300, 430.0)],
+		},
+		"route_lines": [
+			{"x": 240.0, "who": "veil", "text": "펌프가 아직 살아 있습니다. 물이 차오르면 높은 발판으로 오르십시오. 잠긴 채 버티면 몸이 상합니다.", "dur": 4.0},
+			# 적 방수 설명 · "나만 잠기고 적은 왜 괜찮냐"(사용자 2026-08-17) · 경비 = 밀폐 기계 유닛.
+			{"x": 860.0, "who": "veil", "text": "경비 유닛은 밀폐 설계라 물속에서도 멀쩡합니다. 요원은 아닙니다. 조심하십시오.", "dur": 3.8},
+		],
+		"rewards": {
+			# 바닥 보상 · 수위가 낮을 때만 편하게 줍는다(리듬과 보상의 결합).
+			"xp_orbs":    [Vector2(900, 570.0), Vector2(1350, 570.0)],
+			"hp_pickups": [],
+		},
+		"spikes": [],
+		# 수위 리듬이 시그니처 · 자동 가시 폴백 차단(체인 세그먼트 전부 명시, known_issues).
+		"no_spike_fallback": true,
+	}
+
+# 방2 · 침수 정션. 기존 수직 하강 레이아웃 + 하부 침수 사이클(합류부 y1520 아래가 잠긴다).
+# 물이 빠졌을 때 하강, 차오르면 합류부(y1440) 위에서 대기 · 잠긴 채 강행도 선택(피해 감수).
+static func _sewers_junction() -> Dictionary:
+	return {
+		"world_type":   "VERTICAL_DOWN",
+		"world_size":   Vector2(1280.0, 2400.0),
+		"player_start": Vector2(640.0, 160.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(640.0, 2250.0),
+		"camera_mode":  "VERTICAL",
+		"ambience":     "sewer_junction",
+		"water_level": {"low_y": 2500.0, "high_y": 1520.0, "rise": 2.6, "hold_high": 5.0,
+			"fall": 2.2, "hold_low": 9.0, "start_delay": 0.5},
+		"route_lines": [
+			{"y_down": 900.0, "who": "veil", "text": "아래는 물이 오르내리는 구간입니다. 빠졌을 때 내려가고, 차오르면 위에서 기다리십시오.", "dur": 4.0},
+		],
+		"platforms": [
+			# 진입 → 상층 (낙하)
+			{"pos": Vector2(560, 292), "w": 200.0},
+			{"pos": Vector2(560, 460), "w": 160.0},
+			{"pos": Vector2(480, 640), "w": 240.0},  # 분기점
+			# 좌측 · 넓은 통로 (적 + XP)
+			{"pos": Vector2(280, 800),  "w": 220.0},
+			{"pos": Vector2(200, 960),  "w": 220.0},
+			{"pos": Vector2(260, 1120), "w": 220.0},
+			{"pos": Vector2(200, 1280), "w": 240.0},
+			# 우측 · 좁은 파이프 (가시 + HP). 발판 폭 80으로 좁힘 · 가시
+			# 사이 통과를 빠듯하게 만들어 위협을 의미있게.
+			{"pos": Vector2(960, 800),  "w": 80.0},
+			{"pos": Vector2(960, 960),  "w": 80.0},
+			{"pos": Vector2(960, 1120), "w": 80.0},
+			{"pos": Vector2(960, 1280), "w": 120.0},  # 끝 · 안전
+			# 중앙 낙하 캐치 · 분기 사이(좌 x170~390 / 우 x920~1000)의 빈 중앙으로 떨어져도
+			# 맨 밑까지 추락하지 않게(사용자 보고). 한 번에 ~3칸 이상 못 떨어지도록 보강.
+			# 보상 높이(y1240)에 닿아 좌우 분기로 복귀 가능.
+			{"pos": Vector2(640, 1000), "w": 160.0},
+			{"pos": Vector2(640, 1240), "w": 160.0},
+			# 합류
+			{"pos": Vector2(580, 1440), "w": 240.0},
+			{"pos": Vector2(480, 1620), "w": 220.0},
+			{"pos": Vector2(580, 1800), "w": 240.0},  # 하층 - bomber 자리
+			# 하층 → 바닥
+			{"pos": Vector2(480, 1980), "w": 220.0},
+			{"pos": Vector2(580, 2160), "w": 280.0},  # 골 직전
+		],
+		"enemies": {
+			# 좌측 통로 patrol · 발판 위 (y = platform y - 30 ≈ 발판 위 서있는 위치)
+			"patrol": [Vector2(280, 770.0), Vector2(200, 930.0), Vector2(260, 1090.0)],
+			"sniper": [],
+			"drone":  [],
+			# bomber: 합류점 직후 좁은 통로 압박
+			"bomber": [Vector2(480, 1410.0), Vector2(580, 1770.0), Vector2(480, 1950.0)],
+			"shield": [],
+		},
+		"rewards": {
+			# 좌측 (patrol+XP 통로) · XP 2개. patrol 처치 XP가 추가로 붙음.
+			"xp_orbs": [
+				Vector2(200, 1240.0), Vector2(240, 1240.0),
+				# 우측 (가시+위험) 끝 · XP 3개 + HP. 가시 dmg 2를 감수한 만큼
+				# patrol 통로보다 의미있게 큰 보상.
+				Vector2(940, 1240.0), Vector2(980, 1240.0), Vector2(1020, 1240.0),
+			],
+			"hp_pickups": [Vector2(960, 1240.0)],
+		},
+		# 가시 · 사용자 피드백 "누가 가시를 매달아놓냐"로 mid-air 배치 폐지.
+		# 모든 가시는 발판 위(base_y = platform.y - 12)에 일부 폭만 차지.
+		# 안전 착지 영역과 가시 영역이 좌우로 나뉘어 정밀 점프 요구.
+		"spikes": [
+			# 분기점 발판(480, 640, w=240) 좌측 절반 · 분기 결정 전 위협.
+			{"x": 400.0, "y": 628.0, "w": 60.0},
+			# 좌측 끝 발판(200, 1280, w=240) 좌측 · patrol 통로 끝 위협. 우측 안전.
+			{"x": 140.0, "y": 1268.0, "w": 60.0},
+			# 합류부(580, 1440, w=240) 좌측 · 양 분기 끝에서 진입 시 위협. dmg 2.
+			{"x": 500.0, "y": 1428.0, "w": 60.0, "dmg": 2},
+			# 하층 발판(580, 1800, w=240) 좌측 · bomber 자리와 함께 압박. dmg 2.
+			{"x": 500.0, "y": 1788.0, "w": 60.0, "dmg": 2},
+			# 골 직전 발판(580, 2160, w=280) 좌측 · 마지막 함정. dmg 2.
+			{"x": 480.0, "y": 2148.0, "w": 80.0, "dmg": 2},
+		],
+	}
+
+# ─── 5. 냉각 시설 (VERTICAL_UP, 지그재그 파이프 + 비밀 스팟) ──
+# 냉각 시설 (HORIZONTAL) · 전면 리뉴얼(2026-06-14). 서사 훅: SILO-7이 서버(=VEIL의 하드웨어)를
+# 식히는 냉각 플랜트. 시그니처 해저드 = **증기 분출구(SteamVent)**: 바닥에서 주기적으로 수직 증기가
+# 뿜어져 타이밍 보고 지나간다. 드론이 주력(상성=글라이드) → 떠서 증기 넘고 드론 잡는 글라이드 학습 맵.
+# 글라이드 게이트는 새 레이아웃이라 *진짜로* 고립(삼단점프=글라이드 T2로만 닿는 알코브).
+# 냉각 시설 · 방 체인 3방(2026-08-18 방 체인 전면 확산 1호): 공기 흐름 그대로
+# 흡기 → 열교환 → 배기. 시그니처(증기 분출구)는 방마다 밀도·역할이 다르다:
+# 방1 = 증기 학습(낮은 밀도) / 방2 = 증기+드론 본 손맛(원 냉각 계승, 글라이드 게이트 유지) /
+# 방3 = 증기 최밀 + 배기 밸브 레버 관문(펌프장 ⓐ 재사용). 목표 합산 90~120s.
+static func _cooling() -> Dictionary:
+	return {"segments": [_cooling_intake(), _cooling_core(), _cooling_exhaust()]}
+
+# 방1 · 흡기 회랑. 증기 3기 엇갈림 · "분출 주기를 보고 지나간다"를 배우는 곳.
+static func _cooling_intake() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(2800.0, 720.0),
+		"player_start": Vector2(140.0, 540.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(2680.0, 540.0),
+		"camera_mode":  "HORIZONTAL",
+		"ambience":     "cooling_intake",
+		"indoor_env":   "water",   # 냉각 플랜트 = 실내(배관·물 계열) · 야경 스카이라인 오출력 수정(사용자 2026-08-18)
+		"platforms": [
+			{"pos": Vector2(700, 470),  "w": 180.0},
+			{"pos": Vector2(1350, 460), "w": 180.0},
+			{"pos": Vector2(1980, 470), "w": 180.0},
+		],
+		"steam_vents": [
+			{"x": 520,  "h": 260.0},
+			{"x": 1050, "h": 300.0},
+			{"x": 1600, "h": 260.0},
+			{"x": 2120, "h": 300.0},
+			{"x": 2460, "h": 260.0},
+		],
+		"enemies": {
+			"patrol": [Vector2(880, 540.0), Vector2(1500, 540.0), Vector2(2250, 540.0)],
+			"sniper": [], "drone": [], "bomber": [], "shield": [],
+		},
+		"rewards": {
+			"xp_orbs":    [Vector2(1350, 430.0), Vector2(1980, 440.0)],
+			"hp_pickups": [],
+		},
+		"spikes": [],
+		"no_spike_fallback": true,   # 증기 리듬이 시그니처 · 가시 소음 금지
+		"route_lines": [
+			{"x": 320.0, "who": "veil", "text": "흡기 라인이 살아 있습니다. 바닥 분출구는 주기가 있으니, 김이 잦아들 때 지나가십시오.", "dur": 4.0},
+		],
+	}
+
+# 방2 · 열교환 홀(원 냉각 계승). 증기 6기 + 머리 위 드론 · 이 맵의 본 손맛.
+# 글라이드 게이트(2120 알코브)도 그대로.
+static func _cooling_core() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(4600.0, 720.0),
+		"player_start": Vector2(140.0, 540.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(4480.0, 540.0),
+		"camera_mode":  "HORIZONTAL",
+		"ambience":     "cooling_core",
+		"indoor_env":   "water",
+		"platforms": [
+			# 파이프 발판 · 증기 분출구를 넘거나 드론을 피하는 위치.
+			{"pos": Vector2(620, 460),  "w": 180.0},
+			{"pos": Vector2(1180, 440), "w": 200.0},  # XP
+			{"pos": Vector2(1560, 380), "w": 160.0},
+			{"pos": Vector2(1900, 460), "w": 180.0},
+			# 글라이드 게이트 · 런치(2120,420) 위 240px 고립 알코브(2120,180). 더블점프(190) 못 닿고
+			# 삼단점프(글라이드 T2, ~280)로만. 주변 240px 안에 다른 발판 없음 → 진짜 글라이드 전용.
+			{"pos": Vector2(2120, 420), "w": 160.0},  # 게이트 런치
+			{"pos": Vector2(2120, 180), "w": 120.0},  # 게이트 알코브 (XP 3)
+			{"pos": Vector2(2600, 440), "w": 180.0},
+			{"pos": Vector2(2980, 470), "w": 200.0},
+			# 후반 연장(2026-08-18 방 체인 증량) · 열교환 2열째.
+			{"pos": Vector2(3400, 460), "w": 180.0},
+			{"pos": Vector2(3850, 440), "w": 180.0},
+			{"pos": Vector2(4250, 460), "w": 180.0},  # 골 직전
+		],
+		# 증기 분출구 · 바닥(GROUND_Y)에서 위로 h만큼 주기 분출. phase 생략 시 Stage가 x로 분산(엇갈림).
+		"steam_vents": [
+			{"x": 380,  "h": 300.0},
+			{"x": 900,  "h": 260.0},
+			{"x": 1380, "h": 320.0},
+			{"x": 1760, "h": 280.0},
+			{"x": 2360, "h": 300.0},
+			{"x": 2820, "h": 260.0},
+			{"x": 3250, "h": 300.0},
+			{"x": 3700, "h": 260.0},
+			{"x": 4100, "h": 300.0},
+		],
+		"enemies": {
+			"patrol": [Vector2(820, 540.0), Vector2(2500, 540.0), Vector2(3550, 540.0)],
+			"sniper": [],
+			# 드론 · 머리 위 호버(상성=글라이드). 통로 위를 점한다.
+			"drone":  [Vector2(1180, 250.0), Vector2(1900, 240.0), Vector2(2700, 260.0), Vector2(3850, 250.0)],
+			"bomber": [], "shield": [],
+		},
+		"rewards": {
+			"xp_orbs":    [Vector2(1160, 410.0), Vector2(1200, 410.0), Vector2(2580, 410.0), Vector2(3850, 410.0)],
+			# 글라이드 게이트 알코브(2120,180) · 흡인 반경 축소(직접 도달 필요). XP 3.
+			"gate_orbs":  [Vector2(2095, 158.0), Vector2(2120, 158.0), Vector2(2145, 158.0)],
+			"hp_pickups": [Vector2(2980, 440.0)],
+		},
+		"spikes": [],
+	}
+
+# 방3 · 배기 스택. 증기 최밀 구간을 뚫고 배기 밸브 레버(상단 배관)를 당겨야 격벽이 열린다
+# (mid_gate lever = 펌프장 ⓐ 재사용 · 배관 수직 동선). 체인의 절정.
+static func _cooling_exhaust() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(3200.0, 720.0),
+		"player_start": Vector2(140.0, 540.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(3080.0, 540.0),
+		"camera_mode":  "HORIZONTAL",
+		"ambience":     "cooling_exhaust",
+		"indoor_env":   "water",
+		# 레버 y = 발판 top(440) - 22(레버 받침 바닥 오프셋) · 공중 부양 금지(사용자 2026-08-18).
+		"mid_gate": {"x": 2840.0, "mode": "lever", "lever": Vector2(2560.0, 418.0), "own_hint": true},
+		"platforms": [
+			{"pos": Vector2(620, 460),  "w": 180.0},
+			{"pos": Vector2(1150, 440), "w": 180.0},
+			{"pos": Vector2(1800, 460), "w": 160.0},
+			{"pos": Vector2(2360, 450), "w": 150.0},
+			# 배기 밸브 레버 자리 · 지면에서 더블점프 직행 가능 높이(Δ160 · 190 한계 안).
+			# y 380(Δ220)이었을 땐 밑에서 수직 점프로 물리적으로 못 올라 관문 소프트락(봇 실측 3빌드 전부).
+			{"pos": Vector2(2560, 440), "w": 140.0},
+		],
+		"steam_vents": [
+			{"x": 420,  "h": 280.0},
+			{"x": 820,  "h": 320.0},
+			{"x": 1300, "h": 280.0},
+			{"x": 1660, "h": 300.0},
+			{"x": 2060, "h": 260.0},
+			{"x": 2700, "h": 300.0},
+			{"x": 2960, "h": 260.0},
+		],
+		"enemies": {
+			"patrol": [Vector2(950, 540.0), Vector2(1750, 540.0)],
+			"sniper": [],
+			# 드론은 레버(2560) 상공 초기 점유 금지 · 호버 고도가 레버 발판과 겹쳐 당기기
+			# 소프트락 위험(봇 실측 · 유도 없는 실플레이어도 동형).
+			"drone":  [Vector2(1150, 250.0), Vector2(1860, 240.0)],
+			"bomber": [], "shield": [],
+		},
+		"rewards": {
+			"xp_orbs":    [Vector2(1150, 410.0), Vector2(2560, 350.0)],
+			"hp_pickups": [Vector2(620, 430.0)],
+		},
+		"spikes": [],
+		"no_spike_fallback": true,
+		"route_lines": [
+			{"x": 1350.0, "who": "veil", "text": "배기구 문이 닫혀 있습니다. 위쪽 배관의 밸브 레버를 당기면 열립니다.", "dur": 3.5},
+		],
+	}
+
+# ─── 18. 배수 펌프장 (HORIZONTAL, 막1) · 저격 노출 + 좁은 통로 ──
+static func _pump_station() -> Dictionary:
+	# 페이싱 확장 파일럿(2026-08-16, pacing_expansion §1·§3): 3000→6200 + 중간 관문 ⓐ(동력 레버).
+	# 관문 텍스처 = 수직 동선: 격벽 옆 상단 파이프(2840→3060 등반)에 레버 · 펌프장의 배관 수직성.
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(6200.0, 720.0),
+		"player_start": Vector2(140.0, 540.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(6060.0, 540.0),
+		"camera_mode":  "HORIZONTAL",
+		# 레버 y = 발판 top(330) - 22 · 공중 부양 금지(냉각 레버와 동형 수정 2026-08-18).
+		"mid_gate": {"x": 3210.0, "mode": "lever", "lever": Vector2(3060.0, 308.0)},
+		# 정체성 실물화(2026-08-22 사용자 "'파이프 위에서 내려다본다'가 전혀 공감 안 됨"):
+		# 종전 저격 고도 Δ~140으론 "내려다봄"이 성립하지 않았다. → 상부 파이프 거치대(y340 ·
+		# Δ260)로 격상 + 배경에 대구경 파이프 실물(_ambience_pump_pipes). 거치대는 성기게 ·
+		# 연속 데크면 저격 자신의 발판이 하향 사선을 막는다(기하 검토). 답 2개: 바로 밑·스텝
+		# 뒤 = 사각(엄폐), 또는 스텝(y470)→거치대(Δ130)로 올라가 정면에서 끊기.
+		"platforms": [
+			# 워밍업 스텝.
+			{"pos": Vector2(540, 470),  "w": 150.0},
+			# 존1 · 파이프 거치대 2(저격) + 등반 스텝.
+			{"pos": Vector2(1150, 470), "w": 140.0},
+			{"pos": Vector2(1500, 340), "w": 120.0},
+			{"pos": Vector2(1900, 470), "w": 150.0},
+			{"pos": Vector2(2300, 340), "w": 120.0},
+			# 관문 동선 · 상단 파이프 계단(지면→430→330, 레버 자리). Δ190(더블)·Δ100(단일).
+			{"pos": Vector2(2840, 430), "w": 170.0},
+			{"pos": Vector2(3060, 330), "w": 150.0},
+			# 존2 · 격벽 너머 파이프 거치대 2 + 등반 스텝.
+			{"pos": Vector2(3800, 470), "w": 140.0},
+			{"pos": Vector2(4150, 340), "w": 120.0},
+			{"pos": Vector2(4550, 470), "w": 150.0},
+			{"pos": Vector2(4950, 340), "w": 120.0},
+			# 골 직전 스텝.
+			{"pos": Vector2(5560, 470), "w": 150.0},
+		],
+		# 방류 사이클(2026-08-22 사용자 "펌프장 컨셉을 모르겠다" 3회째) · "물을 퍼내는 시설"의
+		# 기믹 실물(DischargeJet). 지상이 주기적으로 위험해져 상부 거치대가 회피처가 된다 =
+		# 저격 고도와 수직 동선에 기믹 이유가 생김. 시설 유닛은 방수 설계라 무피해(환경 내성 캐논).
+		"discharge_jets": [
+			{"x": 880.0,  "dir": 1,  "len": 480.0, "phase": 0.0},
+			{"x": 2620.0, "dir": -1, "len": 520.0, "phase": 0.5},
+			{"x": 3620.0, "dir": 1,  "len": 500.0, "phase": 0.25},
+			{"x": 5180.0, "dir": -1, "len": 520.0, "phase": 0.65},
+		],
+		"route_lines": [
+			# EN: "Discharge cycle ahead. When an outlet rattles, it's about to blow.
+			#      Step out of the water line, or get up on the platforms."
+			# (호칭 통일 "배관 입구"→"방류구" · 진입 코멘트·브리핑과 한 이름 · 무맥락 검수 1차)
+			{"x": 560.0, "who": "veil", "text": "여기부터 방류 구간입니다. 바닥의 방류구가 덜컹거리면 곧 물을 뿜습니다. 물길에서 비키거나, 발판 위로 오르십시오.", "dur": 4.4},
+			{"x": 1050.0, "who": "veil", "text": "저격이 파이프 통로 위에 거치돼 있습니다. 바로 밑은 안 보이는 사각입니다. 올라가서 끊거나, 조준 틈에 지나가십시오.", "dur": 4.4},
+		],
+		"enemies": {
+			# 압력(파일럿 유지 + 고도 격상): 존1 = 거치대 저격 1500/2300의 하향 사선이 지상
+			# 중앙에서 겹치고 순찰 1750/2250이 조인다. 존2 = 방패병 4350 정면 × 거치대 저격
+			# 4150/4950의 위 사선 교차. 재조준이 지상 체류 비용.
+			"patrol": [Vector2(800, 600.0), Vector2(1750, 600.0), Vector2(2250, 600.0),
+				Vector2(3700, 600.0), Vector2(4700, 600.0), Vector2(5650, 600.0)],
+			# 저격 · 상부 파이프 거치(Δ260). 올라가면 같은 높이 = 정면 교전으로 끊을 수 있다.
+			"sniper": [Vector2(1500, 312.0), Vector2(2300, 312.0),
+				Vector2(4150, 312.0), Vector2(4950, 312.0)],
+			"drone":  [],
+			# 자폭병 제거(막1 팔레트 계약 위반 · act identity "막1 = 인간 경비만"에 자폭병이
+			# 새어 있었다 · 페이싱 확장 때 유입 추정) → 막1 합법인 방패병으로 교체(존2 정면 차단).
+			"bomber": [],
+			"shield": [Vector2(4350, 600.0)],
+		},
+		"rewards": {
+			# 거치대 위 XP = 올라가서 끊는 루트의 보상(저격 곁 · 리스크-리워드).
+			"xp_orbs":    [Vector2(2300, 282.0), Vector2(3060, 300.0), Vector2(4950, 282.0),
+				Vector2(5300, 560.0)],
+			"hp_pickups": [Vector2(1900, 440.0), Vector2(5560, 440.0)],
+		},
+		"spikes": [],
+	}
+
+# ─── 23. 응축기 구역 (HORIZONTAL, 막2) · 증기 타이밍 + 드론(cooling 자매, 게이트 없음) ──
+# 시그니처 = 증기 분출구(SteamVent) 타이밍 통과 + 머리 위 드론. cooling과 같은 해저드 계열이나
+# 글라이드 게이트 없는 순수 통과형(드론 처리·증기 회피 학습).
+# 방 체인 3방(2026-08-21 배치 4 · room_chain_expansion §3 "낙수 3방" · 사용자 "왜 이렇게
+# 작고 짧아" 대응): 인입 매니폴드(학습) → 응축기 홀(원형 계승 · 본 손맛) → 집수조(절정 ·
+# 배수 밸브 lever 관문). 압력 문법(hp_survival_economy §5b) 내장 · 방마다 사선 교차 1+.
+static func _condenser() -> Dictionary:
+	return {"segments": [_condenser_inlet(), _condenser_hall(), _condenser_basin()]}
+
+# 방1 · 인입 매니폴드. 낙수 3기(간격 넉넉) 학습 · 리듬 읽기를 가볍게.
+static func _condenser_inlet() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(2600.0, 720.0),
+		"player_start": Vector2(140.0, 540.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(2480.0, 540.0),
+		"camera_mode":  "HORIZONTAL",
+		"ambience":     "condenser_inlet",
+		"indoor_env":   "water",
+		"no_spike_fallback": true,
+		"platforms": [
+			{"pos": Vector2(620, 470),  "w": 180.0},
+			{"pos": Vector2(1180, 450), "w": 160.0},
+			{"pos": Vector2(1750, 470), "w": 180.0},
+			{"pos": Vector2(2250, 460), "w": 180.0},
+		],
+		"drips": [
+			{"x": 900.0,  "interval": 3.2, "phase": 0.0},
+			{"x": 1500.0, "interval": 3.4, "phase": 0.5},
+			{"x": 2050.0, "interval": 3.0, "phase": 0.25},
+		],
+		"route_lines": [
+			{"x": 300.0, "who": "veil", "text": "천장 배관에서 끓는 냉각수가 떨어집니다. 맞으면 데입니다. 방울이 맺히면 바닥 표시를 피하십시오.", "dur": 4.0},
+		],
+		"enemies": {
+			# 압력: 낙수 1500의 회피 타이밍과 순찰 1650 압박이 겹치는 교차 1개(학습 강도).
+			"patrol": [Vector2(760, 600.0), Vector2(1650, 600.0)],
+			"sniper": [], "drone": [], "bomber": [], "shield": [],
+		},
+		"rewards": {
+			"xp_orbs":    [Vector2(1180, 420.0)],
+			"hp_pickups": [],
+		},
+		"spikes": [],
+	}
+
+# 방2 · 응축기 홀(원형 계승). 낙수 6 + 드론 3 · 이 맵의 본 손맛.
+static func _condenser_hall() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(3400.0, 720.0),
+		"player_start": Vector2(140.0, 540.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(3280.0, 540.0),
+		"camera_mode":  "HORIZONTAL",
+		"ambience":     "condenser_hall",
+		"indoor_env":   "water",
+		"no_spike_fallback": true,
+		"platforms": [
+			# 상부 코일 포켓 + 저단차(수칙 3·4) · 낙수점(420~2760)과 간섭 없는 x 유지.
+			{"pos": Vector2(600, 460),  "w": 190.0},
+			{"pos": Vector2(1100, 432), "w": 160.0},
+			{"pos": Vector2(1560, 340), "w": 140.0},   # 응축 코일 상부(리스크-리워드 포켓)
+			{"pos": Vector2(2040, 460), "w": 200.0},
+			{"pos": Vector2(2520, 440), "w": 160.0},
+			{"pos": Vector2(2660, 530), "w": 100.0},   # 저단차 스텝
+			{"pos": Vector2(2980, 470), "w": 200.0},
+		],
+		# 시그니처 · 응축수 낙수(§8 확산 8호, 2026-08-17): 기존 바닥 증기 6기를 낙수로 교체 ·
+		# 증기를 그대로 두면 냉각 시설의 복제(§8 대장 검수에서 발견). 냉각 = 아래에서 솟는
+		# 증기 / 응축기 = 위에서 떨어지는 응축수(축 반전). 낙수점은 발판 사이 지면(간섭 없음).
+		"drips": [
+			{"x": 420.0,  "interval": 2.6, "phase": 0.0},
+			{"x": 880.0,  "interval": 3.0, "phase": 0.4},
+			{"x": 1340.0, "interval": 2.4, "phase": 0.7},
+			{"x": 1820.0, "interval": 2.8, "phase": 0.2},
+			{"x": 2300.0, "interval": 2.6, "phase": 0.55},
+			{"x": 2760.0, "interval": 3.0, "phase": 0.85},
+		],
+		"enemies": {
+			# 압력: 존A(1100~1560) 드론 위 + 낙수 1340 + 순찰 1250 / 존B(2300~2760) 드론 +
+			# 낙수 2기 + 순찰 2200·3000 협공(제자리 금지 = 순찰 돌진 + 낙수 시한).
+			"patrol": [Vector2(820, 600.0), Vector2(1250, 600.0), Vector2(2200, 600.0),
+				Vector2(3000, 600.0)],
+			"sniper": [],
+			"drone":  [Vector2(1100, 250.0), Vector2(2040, 240.0), Vector2(2760, 250.0)],
+			"bomber": [],
+			"shield": [],
+		},
+		"rewards": {
+			"xp_orbs":    [Vector2(1100, 390.0), Vector2(1560, 310.0)],
+			"hp_pickups": [Vector2(2980, 440.0)],
+		},
+		"spikes": [],
+	}
+
+# 방3 · 집수조(절정). 낙수 밀집 + 파이프 위 저격 + 배수 밸브 레버 관문.
+static func _condenser_basin() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(3000.0, 720.0),
+		"player_start": Vector2(140.0, 540.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(2880.0, 540.0),
+		"camera_mode":  "HORIZONTAL",
+		"ambience":     "condenser_basin",
+		"indoor_env":   "water",
+		"no_spike_fallback": true,
+		# 레버 y = 발판 top(440) - 22 · Δ160(더블점프 직행) · 상공 드론 초기 배치 금지 규칙 준수.
+		"mid_gate": {"x": 2700.0, "mode": "lever", "lever": Vector2(2380.0, 418.0), "own_hint": true},
+		"platforms": [
+			{"pos": Vector2(600, 460),  "w": 180.0},
+			{"pos": Vector2(1150, 440), "w": 160.0},
+			{"pos": Vector2(1700, 460), "w": 180.0},
+			{"pos": Vector2(2380, 440), "w": 150.0},   # 배수 밸브 레버 발판
+		],
+		# 낙수 절정 · 간격을 좁혀 리듬이 겹친다(학습 3.2s → 절정 2.0~2.4s).
+		"drips": [
+			{"x": 480.0,  "interval": 2.0, "phase": 0.0},
+			{"x": 900.0,  "interval": 2.2, "phase": 0.5},
+			{"x": 1320.0, "interval": 2.0, "phase": 0.25},
+			{"x": 1740.0, "interval": 2.2, "phase": 0.75},
+			{"x": 2120.0, "interval": 2.0, "phase": 0.5},
+			{"x": 2560.0, "interval": 2.4, "phase": 0.0},
+		],
+		"route_lines": [
+			{"x": 1900.0, "who": "veil", "text": "앞의 밸브 레버를 당기면 배수구 문이 열립니다. 낙수 밑에 멈춰 서지 마십시오.", "dur": 3.6},
+		],
+		"enemies": {
+			# 압력 절정: 레버 접근(1900~2380) = 낙수 2120·2560 타이밍 × 발판 위 저격 1700
+			# 사선(재조준 = 레버 체류 비용) × 순찰 2250 압박.
+			"patrol": [Vector2(950, 600.0), Vector2(2250, 600.0)],
+			"sniper": [Vector2(1700, 428.0)],
+			"drone":  [Vector2(1150, 240.0)],
+			"bomber": [],
+			"shield": [],
+		},
+		"rewards": {
+			"xp_orbs":    [Vector2(1150, 410.0)],
+			"hp_pickups": [Vector2(600, 430.0)],
+		},
+		"spikes": [],
+	}

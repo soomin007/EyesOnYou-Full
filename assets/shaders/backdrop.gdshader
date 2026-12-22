@@ -5,15 +5,22 @@ render_mode blend_premul_alpha;
 //   UV.x = 시차. 0 은 월드에 고정, 0.5 는 카메라를 절반만 따라가 멀어 보임, 1 은 화면에 고정, 음수는 앞쪽(더 빨리 지나감)
 //   UV.y = 질감. 0 = 없음, 0.x = 콘크리트, 1.x = 솔질한 금속, 2.x = 흘러내린 때(소수부가 세기).
 //          음수 = 빛(더하기). -1.x 늘 켜짐, -2.x 느린 맥동, -3.x 장비 표시등, -4.x 낡은 형광등(소수부가 위상)
+//          -5.x 도는 경광등, -6.x 합선 불꽃.
+//          크기가 8 이상이면 셰이더가 다듬는 모양이다. 8 로 나눈 몫이 모양(1~31 둥근 번짐, 32 원, 33 날개, 34 김)이고
+//          나머지가 위의 뜻이다. 모양은 사각형 하나이며 정점 번호를 4로 나눈 나머지로 모서리를 안다.
 // 시차를 여기서 계산하므로 스크립트가 매 프레임 할 일이 없고, 카메라와 한 프레임도 어긋나지 않는다.
 // unshaded 로 두지 않는다. 라이벌 구간의 CanvasModulate 색조가 배경에도 실려야 한다.
 
 uniform sampler2D grain_tex : repeat_enable, filter_linear;
+uniform sampler2D cloud_tex : repeat_enable, filter_linear;
 uniform vec2 anchor = vec2(640.0, 360.0);
 
 varying flat float fx;
 varying flat float lit;
 varying vec2 lp;
+varying vec2 q;
+varying flat float shape;
+varying flat float extra;
 
 float hash1(float n) {
 	return fract(sin(n * 12.9898) * 43758.5453);
@@ -26,14 +33,30 @@ float light_level(float code) {
 	if (kind < 1.5) return 1.0;
 	if (kind < 2.5) return 0.62 + 0.38 * sin(TIME * 2.1 + ph * 6.2832);
 	if (kind < 3.5) return hash1(floor(TIME * (0.6 + ph * 1.1) + ph * 31.0) + ph * 97.0) < 0.32 ? 0.12 : 1.0;
+	if (kind > 4.5 && kind < 5.5) {
+		float sweep = max(0.0, cos(TIME * 2.6 + ph * 6.2832));
+		return 0.10 + 0.90 * sweep * sweep * sweep;
+	}
+	if (kind > 5.5) {
+		float s = TIME * 0.7 + ph * 41.0;
+		float hit = hash1(floor(s) + ph * 53.0) < 0.35 ? 1.0 : 0.0;
+		float f = fract(s);
+		return hit * (1.0 - smoothstep(0.0, 0.16, f)) * (0.7 + 0.3 * hash1(floor(f * 24.0)));
+	}
 	float t = TIME * 0.8 + ph * 23.0;
 	float dip = hash1(floor(t) + ph * 61.0) < 0.30 ? smoothstep(0.0, 0.03, fract(t)) * (1.0 - smoothstep(0.10, 0.20, fract(t))) : 0.0;
 	return 1.0 - 0.5 * dip;
 }
 
 void vertex() {
-	fx = UV.y;
-	lit = fx < 0.0 ? light_level(-fx) : 1.0;
+	float code = abs(UV.y);
+	shape = floor(code / 8.0);
+	code = mod(code, 8.0);
+	extra = fract(code);
+	fx = UV.y < 0.0 ? -code : (shape > 0.0 && shape != 32.0 ? 0.0 : code);
+	lit = fx < 0.0 ? light_level(code) : 1.0;
+	int corner = VERTEX_ID & 3;
+	q = vec2(corner == 1 || corner == 2 ? 1.0 : -1.0, corner >= 2 ? 1.0 : -1.0);
 	lp = VERTEX;
 	vec2 cam = (inverse(SCREEN_MATRIX * CANVAS_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xy;
 	VERTEX += (inverse(MODEL_MATRIX) * vec4((cam - anchor) * UV.x, 0.0, 0.0)).xy;
@@ -41,6 +64,31 @@ void vertex() {
 
 void fragment() {
 	vec4 c = COLOR;
+	if (shape > 0.0) {
+		float r = length(q);
+		if (shape < 31.5) {
+			c.a *= pow(max(0.0, 1.0 - r), shape * 0.25);
+		} else if (shape < 32.5) {
+			c.a *= clamp((1.0 - r) / max(fwidth(r), 0.0001) + 0.5, 0.0, 1.0);
+		} else if (shape < 33.5) {
+			// 다섯 날개. 바깥으로 갈수록 휘고 넓어진다. 가운데 축은 꽉 찬 원이다.
+			float turn = atan(q.y, q.x) / 6.2832 * 5.0 + r * 0.55 + TIME * (extra - 0.5) * 25.0;
+			float blade = abs(fract(turn) - 0.5) * 2.0;
+			float w = max(fwidth(blade), 0.02);
+			w = min(w, 0.5);
+			float m = smoothstep(0.42 - w, 0.42 + w, blade);
+			c.rgb *= 0.72 + 0.5 * fract(turn);
+			m = max(m, 1.0 - smoothstep(0.20, 0.24, r));
+			c.a *= m * (1.0 - smoothstep(0.95, 1.0, r));
+		} else {
+			// 두 겹 잡음이 다른 빠르기로 올라가며 뭉쳤다 풀린다.
+			vec2 u = lp * vec2(0.0034, 0.0024) + extra * 7.3;
+			float n1 = texture(cloud_tex, u + vec2(0.0, TIME * 0.034)).r;
+			float n2 = texture(cloud_tex, u * 2.1 + vec2(TIME * 0.011, TIME * 0.071)).r;
+			float body = smoothstep(0.30, 0.86, n1 * 0.64 + n2 * 0.36 + 0.05);
+			c.a *= body * smoothstep(0.0, 0.75, 1.0 - r);
+		}
+	}
 	if (fx > 0.0) {
 		vec3 g = texture(grain_tex, lp * 0.00390625).rgb;
 		float n = fx < 1.0 ? g.r : (fx < 2.0 ? g.g : g.b);

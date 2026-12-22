@@ -1,0 +1,124 @@
+class_name PalimpsestStore
+extends RefCounted
+
+# --- 기록 재진입(팔림프세스트) · user://palimpsest.cfg. replay_support_plan §2 ---
+# 런 중 막 경계(RouteMap 진입 + is_act_start)마다 pending_actN에 스냅샷이 쌓이고,
+# 엔딩 도달(record_ending) 시 actN으로 승격된다 = "완주한 기록"만 재진입 가능(확정 §7-1).
+# 서사: 재진입 = 덮어쓴 기록의 진한 구간에서 다시 쓰기(PALIMPSEST 오프닝과 한 몸).
+# 런 상태의 필드 목록은 RunStore 와 함께 쓴다. 바깥에서는 GameState.start_reentry() 처럼 GameState 로 부른다.
+
+# 기록 재진입(팔림프세스트) 스냅샷 · 완주 런의 막 경계 상태(act0~4 확정 + pending_actN 대기).
+const PALIMPSEST_PATH: String = "user://palimpsest.cfg"
+
+static func save_act_snapshot() -> void:
+	if GameState.story_mode or GameState.playground_active or GameState.persist_blocked or GameState.debug_preview_run:
+		return
+	if not GameState.is_act_start(GameState.current_stage):
+		return
+	var act: int = GameState.act_for_stage(GameState.current_stage)
+	var cf := ConfigFile.new()
+	if cf.load(PALIMPSEST_PATH) == OK:
+		# 구조 버전이 바뀐 파일이면 구 스냅샷 전부 폐기(스테이지 재배치와 어긋난 재진입 방지).
+		if int(cf.get_value("meta", "version", 0)) != RunStore.RUN_VERSION:
+			cf = ConfigFile.new()
+	cf.set_value("meta", "version", RunStore.RUN_VERSION)
+	RunStore.store_run_state(cf, "pending_act%d" % act)
+	cf.save(PALIMPSEST_PATH)
+
+# 엔딩 도달 · 이번 런이 지나온 막 경계 pending을 확정 스냅샷으로 승격.
+# 재진입 런은 진입한 막부터의 구간만 덮어쓴다(앞 구간은 이전 완주 기록 유지 = 팔림프세스트).
+static func promote_act_snapshots() -> void:
+	if GameState.persist_blocked:
+		return
+	var cf := ConfigFile.new()
+	if cf.load(PALIMPSEST_PATH) != OK:
+		return
+	if int(cf.get_value("meta", "version", 0)) != RunStore.RUN_VERSION:
+		return
+	var promoted: bool = false
+	for act in range(GameState.ACTS.size()):
+		var pend: String = "pending_act%d" % act
+		if cf.has_section(pend):
+			for key in cf.get_section_keys(pend):
+				cf.set_value("act%d" % act, key, cf.get_value(pend, key))
+			cf.erase_section(pend)
+			promoted = true
+	if promoted:
+		cf.save(PALIMPSEST_PATH)
+
+# 완주 못 한 런의 잔여 pending 폐기 · 새 런 시작(start_main_game)·재진입 시작에서 호출.
+# (이어하기는 같은 런의 연속이라 pending을 보존한다.)
+static func clear_pending_snapshots() -> void:
+	if GameState.persist_blocked:
+		return
+	var cf := ConfigFile.new()
+	if cf.load(PALIMPSEST_PATH) != OK:
+		return
+	var changed: bool = false
+	for act in range(GameState.ACTS.size()):
+		var pend: String = "pending_act%d" % act
+		if cf.has_section(pend):
+			cf.erase_section(pend)
+			changed = true
+	if changed:
+		cf.save(PALIMPSEST_PATH)
+
+static func has_any_confirmed_snapshot() -> bool:
+	var cf := ConfigFile.new()
+	if cf.load(PALIMPSEST_PATH) != OK:
+		return false
+	if int(cf.get_value("meta", "version", 0)) != RunStore.RUN_VERSION:
+		return false
+	for act in range(GameState.ACTS.size()):
+		if cf.has_section("act%d" % act):
+			return true
+	return false
+
+# 재진입 UI용 요약 · 없으면 빈 사전(그 막은 "기록 없음").
+static func get_act_snapshot_summary(act: int) -> Dictionary:
+	var cf := ConfigFile.new()
+	if cf.load(PALIMPSEST_PATH) != OK:
+		return {}
+	if int(cf.get_value("meta", "version", 0)) != RunStore.RUN_VERSION:
+		return {}
+	var sec: String = "act%d" % act
+	if not cf.has_section(sec):
+		return {}
+	var skill_dict: Dictionary = cf.get_value(sec, "skills", {})
+	return {
+		"level": int(cf.get_value(sec, "player_level", 1)),
+		"max_hp": int(cf.get_value(sec, "player_max_hp", 3)),
+		"skill_count": skill_dict.size(),
+		"trust_score": int(cf.get_value(sec, "trust_score", 0)),
+		"rec_count": int(cf.get_value(sec, "rec_count", 0)),
+		"followed_count": int(cf.get_value(sec, "followed_count", 0)),
+		"truth_seen": bool(cf.get_value(sec, "truth_seen", false)),
+	}
+
+# 확정 스냅샷(actN)을 현재 상태로 복원하고 그 막의 첫 스테이지에서 재개. 성공 시 true.
+static func start_reentry(act: int) -> bool:
+	var cf := ConfigFile.new()
+	if cf.load(PALIMPSEST_PATH) != OK:
+		return false
+	if int(cf.get_value("meta", "version", 0)) != RunStore.RUN_VERSION:
+		return false
+	var sec: String = "act%d" % act
+	if not cf.has_section(sec):
+		return false
+	GameState.reset()   # 런 파생 세션 상태 청소(체크포인트·터널 플래그 등) 후 스냅샷 복원
+	RunStore.restore_run_state(cf, sec)
+	# 스냅샷은 막 시작 스테이지의 RouteMap 진입 시점 상태라 current_stage가 이미 막 경계지만,
+	# 명시 고정으로 불변식(route_history.size() == current_stage)을 보증한다.
+	GameState.current_stage = GameState.act_start_stage(act)
+	clear_pending_snapshots()   # 이전에 버려진 런의 잔여 pending 제거 · 이번 런이 새로 쌓는다
+	GameState.reentry_run = true
+	GameState.reentry_act = act
+	GameState.reentry_line_pending = true
+	GameState.rival_reentry_count += 1   # 라이벌 기억(축 C) · 기록을 뒤진 횟수
+	# 감사 B-2 · 재진입 확인문("덮어씁니다")과 실제를 일치 - 옛 런의 이어하기를 즉시 정리
+	# (안 지우면 첫 RouteMap 저장 전까지 이어하기가 예전 런을 되살린다).
+	GameState.clear_run()
+	# 재진입 시작점 = 막 시작 검문(감사 A-1) · 이 지점의 사망 되감기 기준.
+	GameState.capture_act_checkpoint()
+	GameState.save_settings()
+	return true

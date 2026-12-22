@@ -16,11 +16,11 @@ var bounce_velocity: Vector2 = Vector2.ZERO
 var _attract_v: float = 0.0   # 현재 흡인 속도(가속 누적)
 # 흡인 반경 · 기본 PICKUP_RANGE. 글라이드 게이트 오브는 작게(44) 설정.
 var attract_range: float = PICKUP_RANGE
-# 획득 시 부여 경험치 · 게이트 오브는 더 높게(글라이드 투자 보상). Stage._spawn_orb이 set.
+# 획득 시 부여 경험치 · 게이트 오브는 더 높게(글라이드 투자 보상). StageRewards._spawn_orb이 set.
 var value: int = VALUE
 # 글라이드 게이트 보상 여부 · true면 벽/바닥 너머로는 흡인되지 않는다(직접 알코브에 도달해야 획득).
 var is_gate: bool = false
-# 미리 배치된 보상(분기·게이트·레버) 여부 · 클리어 환급(Stage._begin_clear_sequence) 제외 대상.
+# 미리 배치된 보상(분기·게이트·레버) 여부 · 클리어 환급(StageClear._begin_clear_sequence) 제외 대상.
 # 배치 보상은 "가서 먹어야" 의미가 있다(안 먹으면 그냥 잃음). 환급은 처치 드롭 전용(2026-08-11).
 var placed: bool = false
 

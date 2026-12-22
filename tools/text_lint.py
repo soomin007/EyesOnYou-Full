@@ -14,7 +14,7 @@ import sys
 
 BANNED_JARGON = ["격벽", "실체화", "사선", "벽감", "차폐", "랙"]
 
-GD_GLOBS = ["scripts/*.gd", "tools/*.gd"]
+GD_GLOBS = ["scripts/**/*.gd", "tools/*.gd"]
 MD_GLOBS = ["*.md", "docs/**/*.md", "session_logs/*.md"]
 PY_GLOBS = ["tools/**/*.py"]
 

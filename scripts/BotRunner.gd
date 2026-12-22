@@ -33,7 +33,7 @@ const MAPS: Array = [
 	{"rid": "route_condenser",      "tags": ["드론", "함정", "전투"], "risk": 2, "stage": 4},
 	{"rid": "route_gauntlet",       "tags": ["함정", "이동"], "risk": 2, "stage": 4},
 	{"rid": "route_car_cover",      "tags": ["원거리", "이동", "전투"], "risk": 3, "stage": 10},
-	# 표준 조우 벤치(MapData._bot_bench · 게임 미노출): 평지 3웨이브, 빌드 화력의 순수 비교.
+	# 표준 조우 벤치(MapsBench._bot_bench · 게임 미노출): 평지 3웨이브, 빌드 화력의 순수 비교.
 	{"rid": "route_bot_bench",      "tags": ["전투"], "risk": 2, "stage": 3},
 	# 막5 벤치(stage 12) · 막 진행 적 강화(HP·사격 빈도) + 실전형 조우(저격·드론 혼성) 검증.
 	# 실런의 만렙 빌드가 실제로 만나는 조우는 이쪽(만렙이 stage 3에 있는 조합은 실런에 없다).

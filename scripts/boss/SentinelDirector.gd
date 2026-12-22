@@ -2,11 +2,11 @@ class_name SentinelDirector
 extends Node
 # 막3 보스 SENTINEL 배선 · 원래 Stage.gd의 SENTINEL 절(spawn·HP바·페이즈/자폭 hook·P2 시설 소환·인트로 컷씬·
 # reveal·글리치 복선·자폭 라벨 틱) · 2026-09-11 분리. 보스 본체는 scripts/BossSentinel.gd(여기서 건드리지 않는다).
-# lab 맵(MapData "boss" 메타)에서 Stage._spawn_enemies가 생성해 자식으로 붙이고 _spawn_boss(meta)를 부른다.
+# lab 맵(MapData "boss" 메타)에서 StageWaves._spawn_enemies가 생성해 자식으로 붙이고 _spawn_boss(meta)를 부른다.
 # Stage 멤버(자막·연출 헬퍼 · _on_enemy_killed · add_child · GROUND_Y)는 host. 경유 · boss와 소환 노드는 전부
 # host(Stage)의 자식으로 붙인다(BossSentinel이 get_parent()에 폭탄·미사일·잔해를 붙이므로 부모는 Stage여야 한다).
-# Stage에 남은 구동 경로: _input → _boss_intro_input · _process → _tick_boss · _begin_clear_sequence의
-# _sentinel_reveal_done 게이트 · _on_enemy_killed(보스 killed도 wave_idx=-1로 같은 경로).
+# 이 디렉터를 부르는 자리: Stage._input → _boss_intro_input, Stage._process → _tick_boss, StageClear._begin_clear_sequence의
+# _sentinel_reveal_done 게이트, StageWaves._on_enemy_killed(보스 killed도 wave_idx=-1로 같은 경로).
 # 하니스(RuleSmoke·VerifyShots·BossTimeBench)는 stage.get("sentinel_director") 경유로 boss·_boss_intro_skip에 닿는다.
 
 var host: Node = null   # Stage
