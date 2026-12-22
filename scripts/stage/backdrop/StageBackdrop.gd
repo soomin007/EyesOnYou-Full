@@ -10,6 +10,7 @@ var power: PowerBackdrop
 var cargo: CargoBackdrop
 var facility: FacilityBackdrop
 var subway: SubwayBackdrop
+var hazard: HazardBackdrop
 
 func _init(stage: Stage) -> void:
 	super(stage)
@@ -20,6 +21,7 @@ func _init(stage: Stage) -> void:
 	cargo = CargoBackdrop.new(stage)
 	facility = FacilityBackdrop.new(stage)
 	subway = SubwayBackdrop.new(stage)
+	hazard = HazardBackdrop.new(stage)
 
 func _build_background() -> void:
 	# 세계 크기에 맞춰 배경 확장
