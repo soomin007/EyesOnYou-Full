@@ -274,7 +274,7 @@
 
 ---
 
-## 3. 설정 (`Settings.gd`)
+## 3. 설정 (`Settings.gd`, 탭 내용은 `scripts/settings/`)
 
 ### 3.1 공통 프레임
 
@@ -284,7 +284,7 @@
 | 탭 전환 안내 | 탭 전환: Q / E   (패드: LB / RB) | |
 | 하단 버튼 | 기본값으로 / 닫기 | |
 
-### 3.2 조작법 탭 (`_build_keybind_tab` / `ACTIONS` / `_event_label`)
+### 3.2 조작법 탭 (`SettingsKeybindTab.gd` `_init` / `ACTIONS` / `_event_label`)
 
 | 요소 | KO | EN |
 |---|---|---|
@@ -296,7 +296,7 @@
 | 마우스 라벨(`_event_label`) | 마우스 왼쪽 / 마우스 오른쪽 / 마우스 가운데 / 마우스 X1 / 마우스 X2 / 마우스 버튼 %d | |
 | 패드 라벨(`_event_label`) | 패드 A / 패드 B / 패드 X / 패드 Y / 패드 LB / 패드 RB / 패드 BACK / 패드 START / 패드 ↑↓←→ / 패드 버튼 %d / 좌스틱·우스틱 방향 / 패드 LT / 패드 RT / 축 %d %s | |
 
-### 3.3 그래픽/사운드 탭 (`_build_av_tab` / `_make_display_section`)
+### 3.3 그래픽/사운드 탭 (`SettingsAvTab.gd` `_init` / `_make_display_section`)
 
 | 요소 | KO | EN |
 |---|---|---|
@@ -309,7 +309,7 @@
 | 에디터 안내(빌드 제외) | 에디터 미리보기는 임베드 창이라 크기가 안 바뀔 수 있어요. 내보낸 빌드에선 바로 적용돼요. | |
 | 볼륨 행 | 배경음 볼륨 / 효과음 볼륨 | |
 
-### 3.4 접근성 탭 (`_build_accessibility_tab`)
+### 3.4 접근성 탭 (`SettingsAccessTab.gd` `_init`)
 
 | 요소 | KO | EN |
 |---|---|---|
@@ -322,7 +322,7 @@
 | 연출 강도 안내 | 흔들림이나 번쩍임이 부담스러우면 끄세요. 게임 진행에는 영향 없습니다. | |
 | 연출 토글 | 카메라 흔들림 / 화면 효과 (글리치·번쩍임) | |
 
-### 3.5 데이터 탭 (`_build_data_tab` / `_data_status_text`)
+### 3.5 데이터 탭 (`SettingsDataTab.gd` `_init` / `_data_status_text`)
 
 | 요소 | KO | EN |
 |---|---|---|
@@ -335,7 +335,7 @@
 | 2단 확인(`DATA_RESET_CONFIRM_LABEL`) | 정말 초기화할까요? 한 번 더 누르면 실행돼요 | |
 | 경고문 | 되돌릴 수 없어요. 초기화하면 타이틀 화면으로 돌아갑니다. | |
 
-### 3.6 크레딧 탭 (`_build_credits_tab`)
+### 3.6 크레딧 탭 (`SettingsCreditsTab.gd` `_init`)
 
 | 요소 | KO | EN |
 |---|---|---|

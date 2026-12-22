@@ -240,7 +240,7 @@ func _load_plats() -> void:
 
 # ─────────────────────────── 부팅 · 해체 ───────────────────────────
 
-# Settings._debug_jump_stage(Settings.gd L513~545)와 같은 세팅 · 빌드만 교체한다.
+# SettingsDebugTab._debug_jump_stage 와 같은 세팅 · 빌드만 교체한다.
 func _apply_build(b: Dictionary) -> void:
 	GameState.start_main_game()
 	GameState.playground_active = true
