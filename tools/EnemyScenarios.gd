@@ -44,6 +44,7 @@ const CASES: Array = [
 	"rule_pain", "rule_flash", "rule_rush_wall", "rule_grief", "rule_lose", "rule_post", "rule_roused", "rule_offscreen",
 	"rule_rush_ledge",
 	"rule_shutter",
+	"rule_sniper_below",
 	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_turns_act1", "rule_turns_act5",
 	"rule_shove", "rule_shove_jump", "rule_bomber",
 	"rule_drone_still", "rule_drone_pair", "rule_drone_wait", "rule_drone_gate", "rule_drone_jump", "rule_drone_follow", "rule_drone_spread",
@@ -1177,6 +1178,19 @@ func _sc_rule_shutter() -> void:
 	_foe(0).global_position.x = 600.0 - CycleShutter.DOOR_W * 0.5 - 19.0
 	await _play(120)
 	_expect(door.position.y + CycleShutter.DOOR_H * 0.5 > FLOOR_Y - 1.0, "문 옆에 붙어 선 적 때문에 셔터가 %dpx 떠 있다" % int(FLOOR_Y - door.position.y - CycleShutter.DOOR_H * 0.5))
+
+# 발판 바로 밑에 선 요원 위에서 저격수가 좌우로 떨지 않는다.
+func _sc_rule_sniper_below() -> void:
+	_plank(400.0, 440.0, 400.0)
+	_spawn(SNIPER, Vector2(560.0, 430.0), {"face": 1})
+	_place(600.5)
+	var seen: Array = [0, 0.0]   # 몸을 뒤집은 횟수, 앞 프레임의 좌우
+	await _play(240, func(_f: int) -> void:
+		var way: float = signf((_foe(0).get("visual") as Node2D).scale.x)
+		if way != float(seen[1]):
+			seen[0] = int(seen[0]) + 1
+		seen[1] = way)
+	_expect(int(seen[0]) <= 3, "요원이 바로 밑에 서 있는 4초 동안 몸을 %d번 뒤집었다" % int(seen[0]))
 
 func _sc_rule_grief() -> void:
 	for x in [300.0, 580.0, 640.0]:
