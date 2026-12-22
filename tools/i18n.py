@@ -355,6 +355,9 @@ def faults(src, dst):
     out = []
     a = [m for m in FMT.findall(src) if m != "%%"]
     b = [m for m in FMT.findall(dst) if m != "%%"]
+    if not a:
+        # 끼울 자리가 없는 글의 "40% faster", "30 % de plus" 는 퍼센트일 뿐이다.
+        b = [m for m in b if " " not in m]
     if a != b:
         out.append("자리표시 %s -> %s" % (a, b))
     if a and src.count("%%") != dst.count("%%"):
