@@ -6,12 +6,13 @@ extends Node2D
 # ─── 모듈 ───
 var backdrop: StageBackdrop = StageBackdrop.new(self)      # 배경. 계열별 파일은 scripts/stage/backdrop/
 var terrain: StageTerrain = StageTerrain.new(self)         # 바닥, 발판, 벽, 장식, 가시와 함정, 대피 칸
+var gimmicks: StageGimmicks = StageGimmicks.new(self)      # 맵마다 다른 장치(추격 붕괴, 방어 코어, 스윕 빔, 열차, 수위, 탐조등, 바람 등)
 var hud: StageHud = StageHud.new(self)                     # 체력, 경험치, 맵 이름, 신뢰도, 점수, 쿨다운
 var subtitles: StageSubtitles = StageSubtitles.new(self)   # 자막, 대화 창, 보스 경보, 웨이브 배너
 
 func _init() -> void:
 	# 모듈은 맨 앞의 자식이 된다. 자식은 뒤에서부터 지워지므로, 다른 노드가 사라지며 모듈을 부르는 동안에도 모듈이 살아 있다.
-	for module: StageModule in [terrain, hud, subtitles]:
+	for module: StageModule in [terrain, gimmicks, hud, subtitles]:
 		add_child(module)
 
 # 기본값 · MapData가 비었을 때 폴백. 실제로는 _ready에서 MapData 기반으로 덮어씀.
@@ -841,49 +842,24 @@ func _build_world() -> void:
 	_build_locked_door()
 	terrain._build_wall(-50.0)
 	terrain._build_wall(STAGE_LENGTH + 50.0)
-	_build_chase_hazard()
-	_build_defense_core()
+	gimmicks._build_chase_hazard()
+	gimmicks._build_defense_core()
 	terrain._build_cover_niches()
-	_build_sweep_beam()
-	_build_train_hazard()
-	_build_water_level()
-	_build_searchlights()
-	_build_wind()
-	_build_arc_zones()
-	_build_debris_zones()
-	_build_conveyors()
-	_build_shutters()
-	_build_drips()
-	_build_discharge_jets()
+	gimmicks._build_sweep_beam()
+	gimmicks._build_train_hazard()
+	gimmicks._build_water_level()
+	gimmicks._build_searchlights()
+	gimmicks._build_wind()
+	gimmicks._build_arc_zones()
+	gimmicks._build_debris_zones()
+	gimmicks._build_conveyors()
+	gimmicks._build_shutters()
+	gimmicks._build_drips()
+	gimmicks._build_discharge_jets()
 	_build_mid_gate()
 	_build_route_lines()
-	_build_fake_watchers()
-	_play_arrival_beat()
-
-# 도착 비트(방 체인 페이오프) · MapData "arrival_beat" 구동. 표준 기법만 사용(화이트 인 +
-# BGM 덕킹 + 등 뒤 굉음 · 자막은 route_lines가 맡는다). 2026-08-18 붕괴 회랑 "감동 없음"
-# 피드백 대응 · 확산 배치의 다른 절정 방에도 재사용 가능.
-func _play_arrival_beat() -> void:
-	if str(_map_data.get("arrival_beat", "")) != "surface_breakout":
-		return
-	var layer := CanvasLayer.new()
-	layer.layer = 30
-	add_child(layer)
-	var white := ColorRect.new()
-	white.color = Color(1.0, 1.0, 1.0, 1.0)
-	white.set_anchors_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(white)
-	# 정적 · 어둠에서 빛으로 나오는 1.2초 동안 소리를 낮춘다.
-	BgmPlayer.set_ducked(true)
-	var tw := white.create_tween()
-	tw.tween_property(white, "color:a", 0.0, 1.2).set_ease(Tween.EASE_OUT)
-	tw.tween_callback(func() -> void:
-		# 등 뒤에서 무너지는 굉음 한 번 · 두고 온 것의 크기를 소리로만.
-		# 낮고 느리게(pitch 0.62) · 플레이어 폭탄과 구분 + 멀고 큰 붕괴의 무게.
-		SfxPlayer.play("bomb_explode", 0.0, 0.62)
-		BgmPlayer.set_ducked(false)
-		if is_instance_valid(layer):
-			layer.queue_free())
+	gimmicks._build_fake_watchers()
+	gimmicks._play_arrival_beat()
 
 var locked_door_triggered: bool = false
 
@@ -1020,21 +996,6 @@ func _on_arcturus_plate_stepped(_id: String) -> void:
 
 var _map_data: Dictionary = {}
 
-# 강제 전진 추격 붕괴(ChaseHazard 기믹) · MapData "chase_hazard" =
-# {start_x, speed, max_gap?, stop_x?, axis?("x"/"y_up"), catchup?}. start_x·stop_x는 axis가
-# "y_up"이면 y 좌표를 담는다. stop = 구조물 끝(붕괴는 구조 안까지만). 클리어/세그먼트 전환 시
-# halt용으로 참조 보관.
-var _chase_hazard: ChaseHazard = null
-
-func _build_chase_hazard() -> void:
-	var cfg: Dictionary = _map_data.get("chase_hazard", {})
-	if cfg.is_empty():
-		return
-	var hz := ChaseHazard.new()
-	add_child(hz)
-	hz.setup(float(cfg.get("start_x", -300.0)), float(cfg.get("speed", 210.0)), float(cfg.get("max_gap", 700.0)), float(cfg.get("stop_x", INF)), str(cfg.get("axis", "x")), float(cfg.get("catchup", 340.0)))
-	_chase_hazard = hz
-
 # 맵 데이터 구동 진행 자막 · MapData "route_lines": [{x, who("veil"/"rival"), text, dur?, glitch?}].
 # 플레이어가 x를 처음 넘는 순간 1회 출력(탈출 4종의 배웅/중계 비트, replay_support_plan §3.2).
 func _build_route_lines() -> void:
@@ -1085,47 +1046,6 @@ class _RouteLineTriggers extends Node:
 			else:
 				host.call("_show_veil_subtitle", txt, dur)
 
-# 구형 렌더 배웅 실루엣 · MapData "fake_watchers": [Vector2]. 잔류 탈출의 정체성(§3.2):
-# 옛 렌더러풍 병사 실루엣(DrawnWatcher · 2026-09-04 P3 B안 개편으로 FalseVeil에서 분리)이 길가에 서서
-# 플레이어를 겨눈 채 배웅한다. 콜리전 없음 · 쏘면 렌더가 찢겼다 재조립(2회면 흩어진다).
-func _build_fake_watchers() -> void:
-	var arr: Array = _map_data.get("fake_watchers", [])
-	if arr.is_empty() or GameState.story_mode:
-		return
-	for p in arr:
-		var m := DrawnWatcher.new()
-		m.lifetime = 99999.0
-		m.position = p
-		add_child(m)
-
-# 아레나 방어(DefenseCore 기믹) · MapData "defense_core" = {pos, hp?, radius?, interval?}.
-# dome 안 적이 와인드업(예고 게이지) 후 코어를 직접 타격, 0이면 방어 실패. 웨이브 전멸이 클리어.
-# (2026-08-12 재설계: 오라 드레인 → 이산 타격. 인과 가독 + 밀어내기 유효화.)
-func _build_defense_core() -> void:
-	var cfg: Dictionary = _map_data.get("defense_core", {})
-	if cfg.is_empty():
-		return
-	var core := DefenseCore.new()
-	add_child(core)
-	core.position = cfg.get("pos", Vector2(960.0, 820.0))
-	core.reset_physics_interpolation()
-	core.setup(float(cfg.get("hp", 14.0)), float(cfg.get("radius", 360.0)), float(cfg.get("interval", 1.5)))
-	core.breached.connect(_on_core_breached)
-	_defense_core = core
-
-# 감시 스위프 빔(SweepBeam 기믹) · MapData "sweep_beam" + "cover_niches".
-# 수직 스캔 빔이 통로를 주기적으로 훑고, 니치(세이프 밴드) 밖에서 빔에 덮이면 피해.
-func _build_sweep_beam() -> void:
-	var cfg: Dictionary = _map_data.get("sweep_beam", {})
-	if cfg.is_empty():
-		return
-	var niches: Array = _map_data.get("cover_niches", [])
-	var s_half: float = float(_map_data.get("niche_half", 90.0))
-	var beam := SweepBeam.new()
-	add_child(beam)
-	beam.setup(cfg, niches, s_half)
-	_sweep_beam_node = beam   # 중간 관문 beam 모드가 빔 위치를 읽는다(페이싱 §1)
-
 # ─── 중간 관문(페이싱 확장 §1) · MapData "mid_gate" 구동 ──────────────────
 # {"x", "mode": "lever"|"clear"|"beam", "lever": Vector2(lever 모드), "zone": [x0,x1](clear 모드)}
 # 통과형 맵의 체류 비트: 열릴 때까지 삼단점프로도 못 넘는 솔리드 격벽(높이 480).
@@ -1149,7 +1069,6 @@ var _mid_gate_hint_shown: bool = false
 # 화면에 없으면 없는 것과 같다([[repeated-report-recheck-onscreen]] 동형).
 var _mid_gate_zone_visual: Node2D = null
 var _mid_gate_zone_label: Label = null
-var _sweep_beam_node: SweepBeam = null
 
 func _build_mid_gate() -> void:
 	var g: Dictionary = _map_data.get("mid_gate", {})
@@ -1362,8 +1281,8 @@ func _tick_mid_gate(_delta: float) -> void:
 				subtitles._show_veil_subtitle(VeilDialogue.banded("잠긴 게이트입니다. 바닥에 노란 선으로 칠한 구역, 그 안의 경비만 정리하면 열립니다.", "잠긴 게이트예요. 바닥에 노란 선으로 칠해 둔 구역, 그 안의 경비만 정리하면 열려요."), 3.6)
 			"beam":
 				subtitles._show_veil_subtitle(VeilDialogue.banded("게이트는 스캔 빔이 지날 때만 열립니다. 빔 뒤에 붙어 통과하십시오.", "게이트는 스캔 빔이 지나갈 때만 열려요. 빔을 뒤따라 통과하세요."), 3.6)
-	if _mid_gate_mode == "beam" and _sweep_beam_node != null and is_instance_valid(_sweep_beam_node):
-		var bx: float = float(_sweep_beam_node.get("_beam_x"))
+	if _mid_gate_mode == "beam" and gimmicks._sweep_beam_node != null and is_instance_valid(gimmicks._sweep_beam_node):
+		var bx: float = float(gimmicks._sweep_beam_node.get("_beam_x"))
 		_set_mid_gate_pass(bx > _mid_gate_x + 40.0 and bx < _mid_gate_x + 940.0)
 	# clear 모드 주기 재검 · 경비가 죽는 순간 외에도(게이트 너머로 배회 등) 개방 조건을 놓치지
 	# 않게 매 tick 재확인(경비 ≤5라 비용 무시 가능 · 소프트락 안전판 ⓒ).
@@ -2717,7 +2636,7 @@ func _build_rooftops_secret() -> void:
 	)
 
 var _enemies_remaining: int = 0  # ARENA enemy_clear 카운트
-var _defense_core: DefenseCore = null  # 아레나 방어 맵의 코어(있을 때만)
+
 var _had_enemies: bool = false   # 이 스테이지에 적이 스폰됐는가(평화주의 이스터에그 판정)
 
 func _build_goal() -> void:
@@ -2867,157 +2786,6 @@ func _on_goal_reached(body: Node) -> void:
 		return
 	_trigger_stage_clear()
 
-# 무인 화물 열차(TrainHazard) · MapData "train_hazard" 키. 벽감(cover_niches) 값을 세이프존으로 공유.
-func _build_train_hazard() -> void:
-	var cfg: Dictionary = _map_data.get("train_hazard", {})
-	if cfg.is_empty():
-		return
-	var th := TrainHazard.new()
-	add_child(th)
-	var niche_xs: Array = _map_data.get("cover_niches", [])
-	th.setup(cfg, GROUND_Y, STAGE_LENGTH, niche_xs, float(_map_data.get("niche_half", 90.0)))
-
-# 수위 변화(WaterLevel) · MapData "water_level" 키. 하수도 시그니처(map_identity_rework §5).
-func _build_water_level() -> void:
-	var cfg: Dictionary = _map_data.get("water_level", {})
-	if cfg.is_empty():
-		return
-	var wl := WaterLevel.new()
-	add_child(wl)
-	wl.setup(cfg, _world_size.x, _world_size.y, GROUND_Y)
-
-# 탐조등(Searchlight) · MapData "searchlights" 키. 감시탑 시그니처 · 경보 = 경비 증원
-# (2026-08-17 사용자 확정 ⓑ · 즉시 피해 아님). 증원은 인간 경비만(막1 계약).
-var _searchlight_reinforced: int = 0
-var _searchlight_line_shown: bool = false
-
-func _build_searchlights() -> void:
-	for entry in _map_data.get("searchlights", []):
-		var sl := Searchlight.new()
-		add_child(sl)
-		sl.setup(entry)
-		sl.alerted.connect(_on_searchlight_alert)
-
-func _on_searchlight_alert(ppos: Vector2) -> void:
-	SfxPlayer.play("siren_flash", -8.0)
-	if not _searchlight_line_shown:
-		_searchlight_line_shown = true
-		# "감시등" = 감시탑 탐조등·순찰로 경계등의 상위 일상어(맵 공용 콜아웃).
-		# 위압감 재작업(사용자 2026-08-17 "파밍용 졸개라 오히려 좋아") · 진압 경비 = 무보상 고지.
-		subtitles._show_veil_subtitle(VeilDialogue.banded("감시등 노출. 진압 경비가 붙습니다. 잡아도 남는 게 없으니, 빛부터 피하십시오.", "감시등에 걸렸어요. 진압 경비가 붙어요. 잡아도 남는 건 없으니, 빛부터 피해요."), 3.8)
-	if _searchlight_reinforced >= 2:
-		return
-	_searchlight_reinforced += 1
-	# 증원 지점 · 플레이어보다 살짝 위의 넓은 발판(내려오며 압박 = 등반 저지 문법).
-	var best := Vector2.ZERO
-	var best_score: float = 1e12
-	for entry in _map_data.get("platforms", []):
-		var d: Dictionary = entry
-		var p: Vector2 = d.get("pos", Vector2.ZERO)
-		if float(d.get("w", 0.0)) < 200.0:
-			continue
-		var score: float = absf(p.y - (ppos.y - 140.0)) + absf(p.x - ppos.x) * 0.35
-		if score < best_score:
-			best_score = score
-			best = p
-	if best == Vector2.ZERO:
-		return
-	var spawn_pos := Vector2(best.x, best.y - 30.0)
-	var tel := _WaveSpawnTelegraph.new()
-	tel.lifetime = 0.7
-	tel.position = spawn_pos
-	add_child(tel)
-	get_tree().create_timer(0.7, false).timeout.connect(_searchlight_do_spawn.bind(spawn_pos))
-
-func _searchlight_do_spawn(pos: Vector2) -> void:
-	if goal_reached or not is_inside_tree():
-		return
-	# 진압 경비 = 추격 방패병 + 무보상(점수·XP 0) · 정면 사격이 안 통하는 게 쫓아오고,
-	# 잡아도 얻는 게 없어 "들키면 순손해"를 몸으로 학습(사용자 2026-08-17 위압감 재작업).
-	# 막1 "인간 경비만" 계약 준수(방패병 = 인간 팔레트).
-	var e := _spawn_enemy(4, pos, -1, -1, false, true)
-	e.set("hunt", true)
-	_enemies_remaining += 1
-
-# 돌풍(WindGust) · MapData "wind" 키. 옥상 시그니처 · 표류 보정형(2026-08-17 사용자 확정).
-func _build_wind() -> void:
-	var cfg: Dictionary = _map_data.get("wind", {})
-	if cfg.is_empty():
-		return
-	var wg := WindGust.new()
-	add_child(wg)
-	wg.setup(cfg, _world_size.x, _world_size.y)
-
-# 감전 아크(ElectricArc) · MapData "arc_zones" 키. 변전소 시그니처(확산 4호).
-func _build_arc_zones() -> void:
-	for entry in _map_data.get("arc_zones", []):
-		var d: Dictionary = entry
-		var arc := ElectricArc.new()
-		add_child(arc)
-		arc.setup(float(d.get("x1", 0.0)), float(d.get("x2", 100.0)), GROUND_Y,
-			float(d.get("phase", 0.0)), int(d.get("dmg", 1)))
-
-# 낙하 잔해(FallingDebris) · MapData "debris_zones" 키. 철거구역 시그니처(확산 5호).
-# 발판 예고(2026-08-20)는 맵 platforms에서 자동 파생 · 데이터 추가 없이 모든 잔해 맵에 적용.
-func _build_debris_zones() -> void:
-	var plats: Array = _debris_mark_platforms()
-	for entry in _map_data.get("debris_zones", []):
-		var fd := FallingDebris.new()
-		add_child(fd)
-		fd.setup(entry, GROUND_Y, plats)
-
-# 맵 platforms → FallingDebris 발판 예고 목록 [{x_min, x_max, y}].
-func _debris_mark_platforms() -> Array:
-	var out: Array = []
-	for p_entry in _map_data.get("platforms", []):
-		var pd: Dictionary = p_entry
-		var pp: Vector2 = pd.get("pos", Vector2.ZERO)
-		var pw: float = float(pd.get("w", 0.0))
-		out.append({"x_min": pp.x - pw * 0.5, "x_max": pp.x + pw * 0.5, "y": pp.y})
-	return out
-
-# 컨베이어(ConveyorBelt) · MapData "conveyors" 키. 물류 창고 시그니처(확산 6호).
-func _build_conveyors() -> void:
-	for entry in _map_data.get("conveyors", []):
-		var cb := ConveyorBelt.new()
-		add_child(cb)
-		cb.setup(entry, GROUND_Y)
-
-# 차단 셔터(CycleShutter) · MapData "shutters" 키. 지하 주차장 시그니처(확산 7호).
-func _build_shutters() -> void:
-	for entry in _map_data.get("shutters", []):
-		var sh := CycleShutter.new()
-		add_child(sh)
-		sh.setup(entry, GROUND_Y)
-
-# 응축수 낙수(CondensateDrip) · MapData "drips" 키. 응축기 시그니처(확산 8호 · 증기 교체).
-# 착지면 = 낙수점 아래 첫 표면. 발판이 낙수점 x를 덮으면 그 발판 위에서 튀고, 발판 아래는
-# 비 그늘(안전)이 된다 · 물이 발판을 뚫고 지나가지 않는다(사용자 2026-08-22 지적).
-func _build_drips() -> void:
-	for entry in _map_data.get("drips", []):
-		var d: Dictionary = entry
-		var dx: float = float(d.get("x", 0.0))
-		var src: float = float(d.get("src_y", 210.0))
-		var land: float = GROUND_Y
-		for pf in _map_data.get("platforms", []):
-			var p: Dictionary = pf
-			var pos: Vector2 = p.get("pos", Vector2.ZERO)
-			var half: float = float(p.get("w", 220.0)) * 0.5
-			if dx >= pos.x - half and dx <= pos.x + half and pos.y > src and pos.y < land:
-				land = pos.y
-		var dp := CondensateDrip.new()
-		add_child(dp)
-		dp.setup(d, land)
-
-# 방류 사이클(DischargeJet) · MapData "discharge_jets" 키. 펌프장 시그니처(2026-08-22) ·
-# "물을 퍼내는 시설"의 기믹 실물. 수평 물줄기라 회피 = 발판 위(펌프장 거치대의 존재 이유).
-func _build_discharge_jets() -> void:
-	for entry in _map_data.get("discharge_jets", []):
-		var d: Dictionary = entry
-		var dj := DischargeJet.new()
-		add_child(dj)
-		dj.setup(d, GROUND_Y)
-
 # 방 체인 전환(map_identity_rework §2) · RouteMap/Briefing 없이 짧은 문 전환으로 다음 방 로드.
 # XP·HP·성장은 GameState 소유라 유지되고, 스테이지 타이머는 record_route_choice 기준이라 체인
 # 합산이 자동이다([RUN] 로그·정산도 한 스테이지로 잡힘). 클리어 챔·발광·토스트·on_stage_clear는
@@ -3026,8 +2794,8 @@ func _build_discharge_jets() -> void:
 func _begin_segment_transition() -> void:
 	GameState.restrict_combat_input = true
 	# 전환 연출 중 잔여 위협 무력화 · 클리어 시퀀스와 같은 함정(known_issues 2026-08-16) 예방.
-	if _chase_hazard != null and is_instance_valid(_chase_hazard):
-		_chase_hazard.halt()
+	if gimmicks._chase_hazard != null and is_instance_valid(gimmicks._chase_hazard):
+		gimmicks._chase_hazard.halt()
 	if player != null and is_instance_valid(player):
 		player.set("clear_protect", true)
 	# 처치 드롭 회수 · 클리어 시퀀스와 동일한 자연 흡수 + 전환 직전 낙오분 수집(placed 제외).
@@ -3074,8 +2842,8 @@ func _on_arena_cleared() -> void:
 	goal_reached = true
 	GameState.profile_stage_end(_profile_alive_enemies())
 	# 방어 맵 · 코어를 "확보" 상태로 굳혀 잔여 드레인/경보 정지.
-	if _defense_core != null and is_instance_valid(_defense_core):
-		_defense_core.set_secured()
+	if gimmicks._defense_core != null and is_instance_valid(gimmicks._defense_core):
+		gimmicks._defense_core.set_secured()
 	# ARENA 클리어 보너스 XP · MapData arena_clear_xp
 	var data: Dictionary = MapData.get_layout(GameState.current_route_id)
 	var bonus_xp: int = int(data.get("arena_clear_xp", 0))
@@ -3127,8 +2895,8 @@ func _check_pacifist_clear() -> bool:
 func _trigger_stage_clear() -> void:
 	# 추격 벽 정지: 클리어 연출(입력 락 + 페이드 + 엔딩 멘트) 동안 게임이 pause되지 않아
 	# 벽이 계속 전진해 연출 중 사망 판정이 떴다(사용자 2026-08-16, 붕괴 회랑 엔딩 중 사망).
-	if _chase_hazard != null and is_instance_valid(_chase_hazard):
-		_chase_hazard.halt()
+	if gimmicks._chase_hazard != null and is_instance_valid(gimmicks._chase_hazard):
+		gimmicks._chase_hazard.halt()
 	if GameState.playground_active:
 		# 연습장에선 자동 진행 안 함 · 패널에서 직접 다음 stage/route 선택
 		_show_playground_clear_msg()
@@ -4094,3 +3862,6 @@ func _dir_from_str(s: String) -> Vector2:
 
 func _spawn_toggleable_spike(center_x: float, w: float, base_y: float, dmg: int = 1) -> Node2D:
 	return terrain._spawn_toggleable_spike(center_x, w, base_y, dmg)
+
+func _debris_mark_platforms() -> Array:
+	return gimmicks._debris_mark_platforms()
