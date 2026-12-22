@@ -236,7 +236,8 @@ func _shot(d: Dictionary) -> void:
 				(p as Node2D).global_position = Vector2(1250.0, 600.0)
 			_snap_camera(stage)
 			var tl: float = 0.0
-			while sn != null and tl < 6.0 and sn.get("aim_lock_point") == Vector2.INF:
+			var brain: SniperBehavior = (sn as Enemy).behavior as SniperBehavior if sn != null else null
+			while brain != null and tl < 6.0 and brain.aim_lock_point == Vector2.INF:
 				await get_tree().physics_frame
 				tl += get_physics_process_delta_time()
 				if p is Node2D:

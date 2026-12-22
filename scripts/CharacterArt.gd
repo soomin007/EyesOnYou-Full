@@ -420,7 +420,7 @@ static func build_caller(parent: Node2D) -> Node2D:
 	# 호출병 · 무기 대신 등짐 무전기를 진 통신병(2026-08-20 신설). 직접 공격이 없어 실루엣부터
 	# "총이 없다"가 읽히게: 양손이 비었고, 등 뒤 무전기 상자 + 비스듬한 채찍 안테나가 정체성.
 	# 발밑 origin(0,0), 대략 x∈[-17,12] y∈[-56,0] (콜리전 32×48에 맞춤). 악센트 = 앰버(신호등).
-	# 안테나 끝은 (0,-56) · Enemy._CallerBeacon 점멸등/신호 링과 정렬(비주얼 플립과 무관한 중심선).
+	# 안테나 끝은 (0,-56) · CallerBeacon 점멸등/신호 링과 정렬(비주얼 플립과 무관한 중심선).
 	var root := Node2D.new()
 	root.name = "Visual"
 	parent.add_child(root)

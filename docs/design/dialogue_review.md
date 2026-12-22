@@ -189,7 +189,7 @@
 
 ## 8. 특별 개체·상황 멘트 (2026-08-11 신규 · 사용자 제안으로 구현, 문구 검토 필요)
 
-위치: `scripts/Enemy.gd` `_check_first_encounter()`(조우 2종) / 피격 처리부(폭발 면역).
+위치: `scripts/Enemy.gd` `_check_first_encounter()`(조우 2종) / `scripts/enemy/ShieldBehavior.gd` `blocks_hit()`(폭발 면역).
 각 런당 1회. VEIL 시안 자막, 해요체.
 
 1. 황금 개체 첫 조우(현행 코드, 보고체 전환분): "미확인 개체 포착. 데이터베이스에 없는 사양입니다.
