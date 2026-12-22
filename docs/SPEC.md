@@ -493,7 +493,7 @@ res://
 │   ├── PauseHelper.gd         # ESC 메뉴
 │   ├── Tutorial.gd / TutorialDummy.gd
 │   ├── Settings.gd            # 설정 창 껍데기 (탭 전환, 포커스, 닫기)
-│   ├── settings/              # 탭별 내용 Settings*Tab.gd 6개, SettingsWidgets.gd = 제목과 버튼 모양
+│   ├── settings/              # 탭별 내용 Settings*Tab.gd 6개, SettingsWidgets.gd = 줄, 버튼, 토글, 슬라이더 모양
 │   └── Main.gd / Title.gd / Briefing.gd / RouteMap.gd / Stage.gd / Death.gd / Ending.gd
 ├── assets/
 │   ├── fonts/                 # Noto Sans KR / Pretendard (P3 예정)

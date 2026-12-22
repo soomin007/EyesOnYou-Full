@@ -1,7 +1,8 @@
 extends Control
 
 # 설정 창의 껍데기. 여기에는 창 모양과 크기 맞춤, 탭 전환, 포커스 이동, 닫기만 있다.
-# 탭 내용은 scripts/settings/Settings*Tab.gd, 제목과 버튼 모양은 scripts/settings/SettingsWidgets.gd 에 있다.
+# 탭 내용은 scripts/settings/Settings*Tab.gd 에 있고, 줄과 버튼과 토글과 슬라이더의 모양은
+# scripts/settings/SettingsWidgets.gd 한 곳에서 정한다.
 # 새 탭은 MarginContainer 를 잇는 스크립트를 하나 만들고(노드 이름 = 탭 제목) _ready 에서 끼운다.
 
 signal closed
@@ -53,8 +54,7 @@ func _ready() -> void:
 	panel.add_theme_stylebox_override("panel", panel_style)
 	center.add_child(panel)
 
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 22)
+	var v := SettingsWidgets.column(22)
 	panel.add_child(v)
 
 	var title := Label.new()
@@ -63,10 +63,7 @@ func _ready() -> void:
 	title.add_theme_color_override("font_color", Color(0.95, 0.95, 0.95))
 	v.add_child(title)
 
-	var divider := ColorRect.new()
-	divider.color = Color(0.55, 0.62, 0.78, 0.30)
-	divider.custom_minimum_size = Vector2(0, 1)
-	v.add_child(divider)
+	v.add_child(SettingsWidgets.divider())
 
 	var tab_hint := Label.new()
 	tab_hint.text = "탭 전환: Q / E   (패드: LB / RB)"
@@ -96,10 +93,7 @@ func _ready() -> void:
 	if GameState.debug_unlocked:
 		tabs.add_child(_scroll_wrap(SettingsDebugTab.new(self, data_tab)))
 
-	var divider2 := ColorRect.new()
-	divider2.color = Color(0.55, 0.62, 0.78, 0.30)
-	divider2.custom_minimum_size = Vector2(0, 1)
-	v.add_child(divider2)
+	v.add_child(SettingsWidgets.divider())
 
 	var bottom_hb := HBoxContainer.new()
 	bottom_hb.alignment = BoxContainer.ALIGNMENT_END

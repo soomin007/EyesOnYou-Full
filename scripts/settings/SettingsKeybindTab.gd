@@ -23,35 +23,15 @@ var key_buttons: Dictionary = {}  # action_id -> Array[Button]
 
 func _init() -> void:
 	name = "조작법"
-	add_theme_constant_override("margin_left", 16)
-	add_theme_constant_override("margin_right", 16)
-	add_theme_constant_override("margin_top", 18)
-	add_theme_constant_override("margin_bottom", 18)
+	var v := SettingsWidgets.tab_body(self, 14)
 
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 14)
-	add_child(v)
-
-	var hint := Label.new()
-	hint.text = "슬롯을 클릭한 뒤 새 키나 마우스 버튼을 누르면 변경됩니다. 액션당 슬롯은 2개까지 보여요. 화면에 없는 기본 보조 키(점프 Z·↑, 사격 좌클릭, 대시 Shift, 스킬 우클릭)도 함께 작동하고, '기본값으로'를 누르면 모두 초기화됩니다."
-	hint.add_theme_font_size_override("font_size", 13)
-	hint.add_theme_color_override("font_color", Color(0.62, 0.72, 0.85))
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(hint)
+	v.add_child(SettingsWidgets.note("슬롯을 클릭한 뒤 새 키나 마우스 버튼을 누르면 변경됩니다. 액션당 슬롯은 2개까지 보여요. 화면에 없는 기본 보조 키(점프 Z·↑, 사격 좌클릭, 대시 Shift, 스킬 우클릭)도 함께 작동하고, '기본값으로'를 누르면 모두 초기화됩니다."))
 
 	# 게임패드 안내 · Xbox 컨트롤러 기본 매핑. 슬롯에는 키/마우스만 표시되지만,
 	# 패드는 별도로 항상 활성화되어 있음 (project.godot 기본값 + 리셋 시에도 복원).
-	var pad_hint := Label.new()
-	pad_hint.text = "Xbox 컨트롤러:  좌스틱/D-Pad 이동 · A 점프 · X 사격(또는 RT) · B 대시(또는 RB) · Y 스킬 · START 메뉴"
-	pad_hint.add_theme_font_size_override("font_size", 12)
-	pad_hint.add_theme_color_override("font_color", Color(0.55, 0.65, 0.78))
-	pad_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(pad_hint)
+	v.add_child(SettingsWidgets.paragraph("Xbox 컨트롤러:  좌스틱/D-Pad 이동 · A 점프 · X 사격(또는 RT) · B 대시(또는 RB) · Y 스킬 · START 메뉴", 12, Color(0.55, 0.65, 0.78)))
 
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 18)
-	grid.add_theme_constant_override("v_separation", 10)
+	var grid := SettingsWidgets.grid(3, 18, 10)
 	v.add_child(grid)
 
 	for entry in ACTIONS:
@@ -66,9 +46,7 @@ func _init() -> void:
 
 		var btns: Array = []
 		for i in MAX_KEYS_PER_ACTION:
-			var btn := Button.new()
-			btn.custom_minimum_size = Vector2(160, 36)
-			btn.add_theme_font_size_override("font_size", 15)
+			var btn := SettingsWidgets.button("", Vector2(160, 36), 15)
 			# 가로/세로 size_flags를 SHRINK으로 고정 → 텍스트 길이로 인한 column 폭 변화 방지
 			# (이전엔 "마우스 왼쪽" 등 긴 라벨이 있는 행에서 포커스 이동이 두 번 필요했음).
 			btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

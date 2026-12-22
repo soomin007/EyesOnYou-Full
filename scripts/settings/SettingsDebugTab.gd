@@ -11,50 +11,25 @@ func _init(p_host: Control, p_data_tab: SettingsDataTab) -> void:
 	host = p_host
 	data_tab = p_data_tab
 	name = "디버그"
-	add_theme_constant_override("margin_left", 16)
-	add_theme_constant_override("margin_right", 16)
-	add_theme_constant_override("margin_top", 18)
-	add_theme_constant_override("margin_bottom", 18)
-
 	# 스크롤은 Settings._scroll_wrap(모든 탭 공통)이 담당한다. 여기서 ScrollContainer를 또 만들면 이중 래핑:
 	# 안쪽 스크롤이 최소 높이를 0으로 보고해 탭 내용 전체가 접혀 사라진다(2026-08-14, known_issues).
-	var v := VBoxContainer.new()
+	var v := SettingsWidgets.tab_body(self, 14)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_theme_constant_override("separation", 14)
-	add_child(v)
 
 	v.add_child(SettingsWidgets.header("연습장"))
 
-	var note := Label.new()
-	note.text = "스테이지/루트/난이도를 자유롭게 바꿔가며 테스트할 수 있어요. HUD에 토글 패널이 떠 있어 그 자리에서 설정을 바꾸면 맵이 즉시 다시 생성됩니다. 일반 진행 데이터에는 영향 없음."
-	note.add_theme_font_size_override("font_size", 13)
-	note.add_theme_color_override("font_color", Color(0.62, 0.72, 0.85))
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(note)
+	v.add_child(SettingsWidgets.note("스테이지/루트/난이도를 자유롭게 바꿔가며 테스트할 수 있어요. HUD에 토글 패널이 떠 있어 그 자리에서 설정을 바꾸면 맵이 즉시 다시 생성됩니다. 일반 진행 데이터에는 영향 없음."))
 
-	var enter_btn := Button.new()
-	enter_btn.text = "연습장으로 진입"
-	enter_btn.custom_minimum_size = Vector2(220, 40)
-	enter_btn.add_theme_font_size_override("font_size", 14)
+	var enter_btn := SettingsWidgets.button("연습장으로 진입", Vector2(220, 40), 14)
 	enter_btn.pressed.connect(_on_playground_pressed)
 	v.add_child(enter_btn)
 
 	# 엔딩 미리보기 · 9종 직접 진입(처리 4 × 신뢰 2 + 진실 1). 처리/신뢰/진실 플래그를 임시 세팅해
 	# EndingResolver 분기를 강제한다. (대사는 플레이스홀더 · 사용자 검토.)
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, 12)
-	v.add_child(spacer)
+	v.add_child(SettingsWidgets.spacer(12))
 	v.add_child(SettingsWidgets.header("엔딩 미리보기 (9종)"))
-	var endings_note := Label.new()
-	endings_note.text = "각 엔딩을 즉시 진입해 텍스트·BGM·연출을 확인. 진행 데이터는 갱신되지 않아요."
-	endings_note.add_theme_font_size_override("font_size", 13)
-	endings_note.add_theme_color_override("font_color", Color(0.62, 0.72, 0.85))
-	endings_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(endings_note)
-	var ending_row := GridContainer.new()
-	ending_row.columns = 3
-	ending_row.add_theme_constant_override("h_separation", 10)
-	ending_row.add_theme_constant_override("v_separation", 8)
+	v.add_child(SettingsWidgets.note("각 엔딩을 즉시 진입해 텍스트·BGM·연출을 확인. 진행 데이터는 갱신되지 않아요."))
+	var ending_row := SettingsWidgets.grid(3, 10, 8)
 	v.add_child(ending_row)
 	var ending_btns: Array = []
 	var ending_ids: Array = [
@@ -63,10 +38,7 @@ func _init(p_host: Control, p_data_tab: SettingsDataTab) -> void:
 		"leave_hi", "leave_lo", EndingResolver.ENDING_TRUTH,
 	]
 	for eid in ending_ids:
-		var btn := Button.new()
-		btn.text = "%s (%s)" % [EndingResolver.get_ending_title(eid), eid]
-		btn.custom_minimum_size = Vector2(190, 34)
-		btn.add_theme_font_size_override("font_size", 11)
+		var btn := SettingsWidgets.button("%s (%s)" % [EndingResolver.get_ending_title(eid), eid], Vector2(190, 34), 11)
 		btn.pressed.connect(_on_ending_preview_pressed.bind(eid))
 		ending_row.add_child(btn)
 		ending_btns.append(btn)
@@ -80,20 +52,11 @@ func _init(p_host: Control, p_data_tab: SettingsDataTab) -> void:
 			eb.focus_neighbor_top = eb.get_path_to(enter_btn)
 
 	# ── 메타데이터 관리(사용자 2026-08-13) · 새 환경 테스트용 초기화 + 현황 표시. ──
-	var spacer2 := Control.new()
-	spacer2.custom_minimum_size = Vector2(0, 12)
-	v.add_child(spacer2)
+	v.add_child(SettingsWidgets.spacer(12))
 	v.add_child(SettingsWidgets.header("메타데이터 관리"))
-	_meta_status_label = Label.new()
-	_meta_status_label.text = _meta_status_text()
-	_meta_status_label.add_theme_font_size_override("font_size", 13)
-	_meta_status_label.add_theme_color_override("font_color", Color(0.62, 0.72, 0.85))
-	_meta_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_meta_status_label = SettingsWidgets.note(_meta_status_text())
 	v.add_child(_meta_status_label)
-	var meta_grid := GridContainer.new()
-	meta_grid.columns = 2
-	meta_grid.add_theme_constant_override("h_separation", 10)
-	meta_grid.add_theme_constant_override("v_separation", 8)
+	var meta_grid := SettingsWidgets.grid(2, 10, 8)
 	v.add_child(meta_grid)
 	var meta_btn_defs: Array = [
 		{"label": "전체 초기화 (새 환경)", "cb": _on_meta_wipe_all},
@@ -103,32 +66,17 @@ func _init(p_host: Control, p_data_tab: SettingsDataTab) -> void:
 	]
 	for entry in meta_btn_defs:
 		var d: Dictionary = entry
-		var mb := Button.new()
-		mb.text = str(d.get("label", ""))
-		mb.custom_minimum_size = Vector2(290, 36)
-		mb.add_theme_font_size_override("font_size", 13)
+		var mb := SettingsWidgets.button(str(d.get("label", "")), Vector2(290, 36), 13)
 		mb.pressed.connect(d.get("cb"))
 		meta_grid.add_child(mb)
-	var meta_warn := Label.new()
-	meta_warn.text = "즉시 적용·되돌릴 수 없어요. 전체 초기화 후에는 게임 재시작(웹은 새로고침)을 권장해요. 키 바인드·볼륨은 유지됩니다."
-	meta_warn.add_theme_font_size_override("font_size", 12)
-	meta_warn.add_theme_color_override("font_color", Color(0.95, 0.78, 0.5))
-	meta_warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(meta_warn)
+	v.add_child(SettingsWidgets.warn("즉시 적용·되돌릴 수 없어요. 전체 초기화 후에는 게임 재시작(웹은 새로고침)을 권장해요. 키 바인드·볼륨은 유지됩니다."))
 
 	# ── 검증 직행(2026-09-04 · 검증 부담 상한 정책) · 갤러리 카드마다 2분 안에 그 장면에 닿는 점프. ──
 	# 연습장 모드(playground_active)로 들어가 죽어도 그 자리에서 다시 시작하고 진행 데이터를 건드리지 않는다.
 	# 빌드는 s13 시점 표준(lv18 · 2단 점프·대시·사격 강화 2·다발·활강). 맵별 세부는 연습장 HUD 패널에서.
-	var spacer_j := Control.new()
-	spacer_j.custom_minimum_size = Vector2(0, 12)
-	v.add_child(spacer_j)
+	v.add_child(SettingsWidgets.spacer(12))
 	v.add_child(SettingsWidgets.header("검증 직행"))
-	var jump_note := Label.new()
-	jump_note.text = "검증 갤러리 카드의 장면으로 바로 들어가요. 연습장 모드라 진행 데이터에 영향 없고, 쓰러지면 그 자리에서 다시 시작합니다."
-	jump_note.add_theme_font_size_override("font_size", 13)
-	jump_note.add_theme_color_override("font_color", Color(0.62, 0.72, 0.85))
-	jump_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(jump_note)
+	v.add_child(SettingsWidgets.note("검증 갤러리 카드의 장면으로 바로 들어가요. 연습장 모드라 진행 데이터에 영향 없고, 쓰러지면 그 자리에서 다시 시작합니다."))
 	var jump_defs: Array = [
 		{"label": "14-1 최종 보스전 · 처음부터 (P1 지휘 → P2 빙의 → P3 눈)", "rid": "route_core_recovery", "stage": 13, "rival": 0, "boss": 0},
 		{"label": "14-1 최종 보스전 · P3 눈부터 (1장 겨눔 → 2장 추격 → 3장 대면)", "rid": "route_core_recovery", "stage": 13, "rival": 2, "boss": 0},
@@ -138,10 +86,7 @@ func _init(p_host: Control, p_data_tab: SettingsDataTab) -> void:
 	]
 	for jump_entry in jump_defs:
 		var jd: Dictionary = jump_entry
-		var jb := Button.new()
-		jb.text = str(jd.get("label", ""))
-		jb.custom_minimum_size = Vector2(0, 36)
-		jb.add_theme_font_size_override("font_size", 13)
+		var jb := SettingsWidgets.button(str(jd.get("label", "")), Vector2(0, 36), 13)
 		if bool(jd.get("tunnel", false)):
 			jb.pressed.connect(_debug_jump_tunnel)
 		else:
@@ -152,16 +97,9 @@ func _init(p_host: Control, p_data_tab: SettingsDataTab) -> void:
 	# ── 문서 열람(개발용 · 2026-08-30 갤러리 14차 전체 메모 "서식을 직접 체험할 수 있게 디버그 탭에") ──
 	# 인게임 문서 3양식을 설정 위에서 바로 연다(문구 단일 소스 = VeilDialogue). 버튼에 실제 등장 위치를 적어
 	# 실플레이 확인 경로도 안내. 타이틀 메뉴 버튼으로 냈던 것은 같은 날 회수(사용자 지정 자리 = 디버그 탭).
-	var spacer3 := Control.new()
-	spacer3.custom_minimum_size = Vector2(0, 12)
-	v.add_child(spacer3)
+	v.add_child(SettingsWidgets.spacer(12))
 	v.add_child(SettingsWidgets.header("문서 열람"))
-	var docs_note := Label.new()
-	docs_note.text = "인게임 문서 3양식을 바로 열어 서식·등장 연출을 확인해요. 괄호 뒤는 실제 등장 위치."
-	docs_note.add_theme_font_size_override("font_size", 13)
-	docs_note.add_theme_color_override("font_color", Color(0.62, 0.72, 0.85))
-	docs_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(docs_note)
+	v.add_child(SettingsWidgets.note("인게임 문서 3양식을 바로 열어 서식·등장 연출을 확인해요. 괄호 뒤는 실제 등장 위치."))
 	var doc_defs: Array = [
 		{"label": "아카이브 문서 (종이) · 격리 병동 잠긴 문 너머", "style": "paper"},
 		{"label": "서버 로그 (콘솔) · 서버 복도 두 번째 방 선반 위 레버", "style": "terminal"},
@@ -169,10 +107,7 @@ func _init(p_host: Control, p_data_tab: SettingsDataTab) -> void:
 	]
 	for doc_entry in doc_defs:
 		var dd: Dictionary = doc_entry
-		var db := Button.new()
-		db.text = str(dd.get("label", ""))
-		db.custom_minimum_size = Vector2(0, 36)
-		db.add_theme_font_size_override("font_size", 13)
+		var db := SettingsWidgets.button(str(dd.get("label", "")), Vector2(0, 36), 13)
 		db.set_meta("doc_style", str(dd.get("style", "")))
 		db.pressed.connect(_open_debug_doc.bind(str(dd.get("style", ""))))
 		v.add_child(db)

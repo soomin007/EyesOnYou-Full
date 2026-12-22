@@ -14,42 +14,19 @@ const DATA_RESET_CONFIRM_LABEL: String = "정말 초기화할까요? 한 번 더
 
 func _init() -> void:
 	name = "데이터"
-	add_theme_constant_override("margin_left", 16)
-	add_theme_constant_override("margin_right", 16)
-	add_theme_constant_override("margin_top", 18)
-	add_theme_constant_override("margin_bottom", 18)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 14)
-	add_child(v)
+	var v := SettingsWidgets.tab_body(self, 14)
 
 	v.add_child(SettingsWidgets.header("진행 데이터"))
-	_data_status_label = Label.new()
-	_data_status_label.text = _data_status_text()
-	_data_status_label.add_theme_font_size_override("font_size", 13)
-	_data_status_label.add_theme_color_override("font_color", Color(0.62, 0.72, 0.85))
-	_data_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_data_status_label = SettingsWidgets.note(_data_status_text())
 	v.add_child(_data_status_label)
 
-	var note := Label.new()
-	note.text = "엔딩·도감·이어하기·완주 기록 등 진행 데이터를 처음 상태로 되돌립니다. 키 설정·볼륨·화면·접근성 설정은 유지돼요."
-	note.add_theme_font_size_override("font_size", 13)
-	note.add_theme_color_override("font_color", Color(0.62, 0.72, 0.85))
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(note)
+	v.add_child(SettingsWidgets.note("엔딩·도감·이어하기·완주 기록 등 진행 데이터를 처음 상태로 되돌립니다. 키 설정·볼륨·화면·접근성 설정은 유지돼요."))
 
-	_data_reset_btn = Button.new()
-	_data_reset_btn.text = DATA_RESET_LABEL
-	_data_reset_btn.custom_minimum_size = Vector2(300, 40)
-	_data_reset_btn.add_theme_font_size_override("font_size", 14)
+	_data_reset_btn = SettingsWidgets.button(DATA_RESET_LABEL, Vector2(300, 40), 14)
 	_data_reset_btn.pressed.connect(_on_data_reset_pressed)
 	v.add_child(_data_reset_btn)
 
-	var warn := Label.new()
-	warn.text = "되돌릴 수 없어요. 초기화하면 타이틀 화면으로 돌아갑니다."
-	warn.add_theme_font_size_override("font_size", 12)
-	warn.add_theme_color_override("font_color", Color(0.95, 0.78, 0.5))
-	warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(warn)
+	v.add_child(SettingsWidgets.warn("되돌릴 수 없어요. 초기화하면 타이틀 화면으로 돌아갑니다."))
 
 # 유저용 현황 요약. 디버그 현황(_meta_status_text)과 달리 라이벌 기억 등 숨김 시스템은 노출하지 않는다.
 func _data_status_text() -> String:
