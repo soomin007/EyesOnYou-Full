@@ -22,7 +22,7 @@ def main() -> int:
         pass
     warns = 0
     add_re = re.compile(r'(?:^|\s|\.)add_child\((\w+)\)')
-    for f in sorted(glob.glob("scripts/*.gd") + glob.glob("tools/*.gd")):
+    for f in sorted(glob.glob("scripts/**/*.gd", recursive=True) + glob.glob("tools/*.gd")):
         lines = io.open(f, encoding="utf-8").read().splitlines()
         for i, ln in enumerate(lines):
             m = add_re.search(ln)

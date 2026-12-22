@@ -1,4 +1,10 @@
+class_name Stage
 extends Node2D
+# 스테이지 한 판. 세계를 조립하는 순서(_ready, _build_world), 여러 모듈이 함께 쓰는 상태, 입력과 매 프레임 배선, 요원과 카메라를 맡는다.
+# 나머지 기능은 scripts/stage/ 의 모듈로 나뉘어 있다. 모듈은 host 로 이 노드를 보고, 만든 노드는 모두 이 노드의 자식으로 붙인다.
+
+# ─── 모듈 ───
+var backdrop: StageBackdrop = StageBackdrop.new(self)   # 배경. 계열별 파일은 scripts/stage/backdrop/
 
 # 기본값 · MapData가 비었을 때 폴백. 실제로는 _ready에서 MapData 기반으로 덮어씀.
 var STAGE_LENGTH: float = 4400.0
@@ -908,7 +914,7 @@ func _veil_self_lines() -> Array:
 	]
 
 func _build_world() -> void:
-	_build_background()
+	backdrop._build_background()
 	_build_ground()
 	_build_platforms()
 	_build_moving_platforms()
@@ -1317,416 +1323,6 @@ func _show_boss_alert(message: String, color: Color, duration: float) -> void:
 	tw.chain().tween_property(panel, "modulate:a", 0.0, 0.5)
 	tw.chain().tween_callback(msg_layer.queue_free)
 
-# 세로 그라디언트 사각형(Polygon2D 정점 색 보간) · 배경·바닥·발판 심도용 공용 헬퍼.
-# 플랫 단색 + 하드 밴드가 "투박하다"의 구조적 원인이라 전 맵 공유 레이어에 도입(2026-08-17).
-func _add_vgrad(pos: Vector2, size: Vector2, c_top: Color, c_bot: Color, z: int) -> void:
-	var p := Polygon2D.new()
-	p.polygon = PackedVector2Array([pos, pos + Vector2(size.x, 0.0), pos + size, pos + Vector2(0.0, size.y)])
-	p.vertex_colors = PackedColorArray([c_top, c_top, c_bot, c_bot])
-	p.z_index = z
-	add_child(p)
-
-# 램프 아래 빛 원뿔(사다리꼴 그라디언트) · 실내 조명이 공간을 실제로 비추는 느낌.
-func _add_light_cone(x: float, top_y: float, top_w: float, bot_w: float, h: float, col: Color, z: int = -11) -> void:
-	var p := Polygon2D.new()
-	p.polygon = PackedVector2Array([
-		Vector2(x - top_w * 0.5, top_y), Vector2(x + top_w * 0.5, top_y),
-		Vector2(x + bot_w * 0.5, top_y + h), Vector2(x - bot_w * 0.5, top_y + h)])
-	p.vertex_colors = PackedColorArray([col, col, Color(col.r, col.g, col.b, 0.0), Color(col.r, col.g, col.b, 0.0)])
-	p.z_index = z
-	add_child(p)
-
-# 부유 먼지 모트 · 느린 드리프트(연속 이동 · 점멸 없음). 공기감/공간감의 값싼 층.
-class _DustMotes extends Node2D:
-	var area: Rect2 = Rect2(0, 0, 2000, 600)
-	var count: int = 18
-	var _pts: Array = []
-	var _t: float = 0.0
-	func _ready() -> void:
-		z_index = -9
-		var rng := RandomNumberGenerator.new()
-		rng.seed = GameState.current_stage * 733 + GameState.current_segment * 31 + 3
-		for i in count:
-			_pts.append({
-				"x": rng.randf_range(area.position.x, area.end.x),
-				"y": rng.randf_range(area.position.y, area.end.y),
-				"ph": rng.randf_range(0.0, TAU),
-				"sp": rng.randf_range(5.0, 13.0),
-				"sz": rng.randf_range(1.2, 2.4),
-				"a": rng.randf_range(0.07, 0.16),
-			})
-	func _process(delta: float) -> void:
-		_t += delta
-		queue_redraw()
-	func _draw() -> void:
-		for e in _pts:
-			var d: Dictionary = e
-			var yy: float = wrapf(float(d["y"]) - _t * float(d["sp"]), area.position.y, area.end.y)
-			var xx: float = float(d["x"]) + sin(_t * 0.22 + float(d["ph"])) * 26.0
-			draw_circle(Vector2(xx, yy), float(d["sz"]), Color(0.80, 0.86, 0.95, float(d["a"])))
-
-func _build_background() -> void:
-	# 세계 크기에 맞춰 배경 확장
-	var bg_height: float = _world_size.y + 600.0
-	var bg_w: float = STAGE_LENGTH + 400.0
-	var bg := ColorRect.new()
-	bg.color = _stage_color()
-	bg.position = Vector2(-200, -300)
-	bg.size = Vector2(bg_w, bg_height)
-	bg.z_index = -20
-	add_child(bg)
-
-	# 상단 비네팅 · 하드 밴드 2겹 → 매끈한 그라디언트(2026-08-17 폴리시).
-	_add_vgrad(Vector2(-200, -300), Vector2(bg_w, 430.0), Color(0, 0, 0, 0.72), Color(0, 0, 0, 0.0), -19)
-	# 지면 공기층 · 지평 근처가 옅게 밝아지는 층(바닥과 배경이 만나는 자리의 깊이감).
-	var sc: Color = _stage_color()
-	var air := Color(minf(1.0, sc.r * 1.7 + 0.03), minf(1.0, sc.g * 1.7 + 0.04), minf(1.0, sc.b * 1.7 + 0.05))
-	_add_vgrad(Vector2(-200, GROUND_Y - 170.0), Vector2(bg_w, 170.0),
-		Color(air.r, air.g, air.b, 0.0), Color(air.r, air.g, air.b, 0.16), -19)
-	# 부유 먼지 모트 · 실내/실외 공통 공기감(플레이 영역 전체에 옅게).
-	var motes := _DustMotes.new()
-	motes.area = Rect2(-100.0, -150.0, STAGE_LENGTH + 200.0, GROUND_Y + 130.0)
-	motes.count = clampi(int(STAGE_LENGTH / 160.0), 12, 30)
-	add_child(motes)
-
-	# 별/티끌 · 외곽 루트(외곽 진입로 / 외벽 옥상 / 외곽 순찰로)에서만. 실내 맵엔 어색.
-	var outdoor_routes: Array = ["route_back_alley", "route_rooftops", "route_perimeter"]
-	if GameState.current_route_id in outdoor_routes:
-		var srng := RandomNumberGenerator.new()
-		srng.seed = GameState.current_stage * 911 + 17
-		var star_count: int = 80
-		for i in star_count:
-			var s := ColorRect.new()
-			var sa: float = srng.randf_range(0.10, 0.32)
-			s.color = Color(0.85, 0.92, 1.0, sa)
-			s.position = Vector2(srng.randf_range(-150, STAGE_LENGTH + 150), srng.randf_range(-280, GROUND_Y - 200))
-			var sz: float = srng.randf_range(1.0, 2.4)
-			s.size = Vector2(sz, sz)
-			s.z_index = -18
-			add_child(s)
-
-	# 멀리 있는 실루엣 기둥 · HORIZONTAL 맵에서만
-	if _world_type != "HORIZONTAL":
-		return
-	# 실내 맵(주차장/펌프장/변전소/창고/시설)은 야경 도시 실루엣 대신 실내 구조 배경.
-	# (원래 데모 맵은 _indoor_env가 빈 문자열 → 아래 기존 스카이라인 유지 = 무회귀.)
-	var _ienv: String = _indoor_env()
-	if _ienv != "":
-		_build_indoor_backdrop(_ienv)
-		return
-	# 핵심 회수는 자체 완결 배경(_ambience_core_arena) · 최심부에 도시 스카이라인은 모순.
-	if GameState.current_route_id == "route_core_recovery":
-		return
-	var rng := RandomNumberGenerator.new()
-	rng.seed = GameState.current_stage * 7919 + 13
-	# 후경 · 멀리, 어두움
-	var x: float = -100.0
-	while x < STAGE_LENGTH + 200.0:
-		var w: float = rng.randf_range(40.0, 90.0)
-		var h: float = rng.randf_range(180.0, 380.0)
-		_add_silhouette_pillar(Vector2(x, GROUND_Y - h), Vector2(w, h + 20.0), Color(0.02, 0.025, 0.035, 0.88), -15)
-		x += w + rng.randf_range(80.0, 220.0)
-	# 중경 · 살짝 가깝고 더 어두움 + 옥상 안테나/창문 점
-	var rng2 := RandomNumberGenerator.new()
-	rng2.seed = GameState.current_stage * 7919 + 41
-	var x2: float = -60.0
-	while x2 < STAGE_LENGTH + 200.0:
-		var w2: float = rng2.randf_range(60.0, 130.0)
-		var h2: float = rng2.randf_range(120.0, 260.0)
-		var pos2: Vector2 = Vector2(x2, GROUND_Y - h2)
-		var sz2: Vector2 = Vector2(w2, h2 + 20.0)
-		_add_silhouette_pillar(pos2, sz2, Color(0.04, 0.05, 0.07, 0.95), -13)
-		# 작은 창문 점들 (옅은 따뜻색)
-		var win_rows: int = int(h2 / 30.0)
-		for r in win_rows:
-			if rng2.randf() < 0.35:
-				var win := ColorRect.new()
-				win.color = Color(0.95, 0.85, 0.55, rng2.randf_range(0.35, 0.65))
-				win.position = Vector2(pos2.x + rng2.randf_range(8, w2 - 12), pos2.y + 18 + r * 30 + rng2.randf_range(0, 6))
-				win.size = Vector2(rng2.randf_range(2, 4), rng2.randf_range(2, 3))
-				win.z_index = -12
-				add_child(win)
-		x2 += w2 + rng2.randf_range(60.0, 180.0)
-
-# 후경 실루엣 · Polygon2D + 미세한 외곽 highlight 라인.
-func _add_silhouette_pillar(pos: Vector2, size: Vector2, color: Color, z: int) -> void:
-	var p := Polygon2D.new()
-	p.color = color
-	p.polygon = PackedVector2Array([
-		pos,
-		Vector2(pos.x + size.x, pos.y),
-		Vector2(pos.x + size.x, pos.y + size.y),
-		Vector2(pos.x, pos.y + size.y),
-	])
-	p.z_index = z
-	add_child(p)
-	# 윗면 가는 highlight (도시 윤곽 강조)
-	var line := ColorRect.new()
-	line.color = Color(0.18, 0.22, 0.30, 0.55)
-	line.position = pos
-	line.size = Vector2(size.x, 1.0)
-	line.z_index = z + 1
-	add_child(line)
-
-# ─── 실내 배경 (야경 도시 대체) ──────────────────────────────────
-# 새 실내 맵은 도시 스카이라인이 아니라 실내 구조(천장 슬래브 + 지지 기둥 + 형광등)를 그린다.
-# env별 팔레트로 톤을 구분해 "새 맵이 다 똑같은 야경" 문제를 해소. 시그니처 소품(주차 구획선·배관·물)은
-# 각 _ambience_* 가 이 배경 위에 얹는다. 빈 env(원래 데모 맵)는 기존 스카이라인 유지.
-func _indoor_env() -> String:
-	# 방 체인 세그먼트 · layout "indoor_env" 키가 라우트 매핑보다 우선(방마다 실내/실외가 다르다).
-	# _map_data가 아직 빈 시점(배경이 platforms보다 먼저)이라 get_layout을 직접 조회.
-	var seg_env: String = str(MapData.get_layout(GameState.current_route_id).get("indoor_env", ""))
-	if seg_env != "":
-		return seg_env
-	var m: Dictionary = {
-		"route_parking_lot": "garage", "route_car_cover": "garage",
-		"route_pump_station": "water", "route_condenser": "water",
-		"route_substation": "electrical", "route_relay_station": "electrical",
-		"route_warehouse": "warehouse", "route_freight_lift": "warehouse",
-		"route_testing_grounds": "interior", "route_demolition_zone": "interior",
-		"route_checkpoint": "interior", "route_gauntlet": "interior",
-		"route_control_corridor": "interior", "route_server_hall": "interior",
-			"route_collapse": "interior",
-		# 폐쇄 지하철 = 지하 터널 · 야경 스카이라인 위에 형광등이 뜨는 이질감(2026-08-15 지적) 해소.
-		"route_subway": "interior",
-	}
-	return str(m.get(GameState.current_route_id, ""))
-
-func _env_palette(env: String) -> Dictionary:
-	match env:
-		"garage":     return {"pillar": Color(0.17, 0.17, 0.19), "accent": Color(0.80, 0.85, 0.95)}
-		"water":      return {"pillar": Color(0.13, 0.18, 0.21), "accent": Color(0.45, 0.70, 0.90)}
-		"electrical": return {"pillar": Color(0.19, 0.17, 0.13), "accent": Color(0.95, 0.75, 0.35)}
-		"warehouse":  return {"pillar": Color(0.18, 0.16, 0.13), "accent": Color(0.90, 0.70, 0.45)}
-	return {"pillar": Color(0.15, 0.16, 0.18), "accent": Color(0.70, 0.78, 0.88)}  # interior
-
-func _build_indoor_backdrop(env: String) -> void:
-	var pal: Dictionary = _env_palette(env)
-	var pillar_col: Color = pal["pillar"]
-	var accent: Color = pal["accent"]
-	var w: float = STAGE_LENGTH
-	# 천장 슬래브 · 상단 구조물(도시 실루엣 대체).
-	var ceil := ColorRect.new()
-	ceil.color = pillar_col.darkened(0.35)
-	ceil.position = Vector2(-200.0, -300.0)
-	ceil.size = Vector2(w + 400.0, 210.0)
-	ceil.z_index = -16
-	add_child(ceil)
-	var ceil_edge := ColorRect.new()
-	ceil_edge.color = Color(accent.r, accent.g, accent.b, 0.22)
-	ceil_edge.position = Vector2(-200.0, -92.0)
-	ceil_edge.size = Vector2(w + 400.0, 3.0)
-	ceil_edge.z_index = -15
-	add_child(ceil_edge)
-	# 지하철 · 지지 기둥 없음. 등간격 수직 스트라이프가 "맵이 다 똑같은" 인상의 주범이었고
-	# (known_issues "수직 기둥" 규칙, 사용자 2026-08-17), 지하철의 정체성은 수평(선로·타일 줄눈).
-	# 벽 타일 밴드 + 가로 줄눈 2줄만 깔고, 방별 시그니처는 각 _ambience_subway_*가 얹는다.
-	if env == "subway":
-		var wall := ColorRect.new()
-		wall.color = pillar_col.lightened(0.05)
-		wall.position = Vector2(-200.0, 130.0)
-		wall.size = Vector2(w + 400.0, GROUND_Y - 130.0 + 60.0)
-		wall.z_index = -15
-		add_child(wall)
-		for gy in [210.0, 330.0]:
-			var grout := ColorRect.new()
-			grout.color = Color(accent.r, accent.g, accent.b, 0.10)
-			grout.position = Vector2(-200.0, float(gy))
-			grout.size = Vector2(w + 400.0, 2.0)
-			grout.z_index = -14
-			add_child(grout)
-		return
-	# 천장 형광등 + 빛 원뿔 · 전 실내 공통(등간격 램프는 천장 조명이라 디제시스에 맞다).
-	var gap: float = 360.0
-	var lx: float = 140.0
-	while lx < w:
-		var lamp := ColorRect.new()
-		lamp.color = Color(accent.r, accent.g, accent.b, 0.42)
-		lamp.position = Vector2(lx + gap * 0.5 - 55.0, -78.0)
-		lamp.size = Vector2(110.0, 5.0)
-		lamp.z_index = -12
-		add_child(lamp)
-		_add_light_cone(lx + gap * 0.5, -73.0, 110.0, 250.0, 320.0, Color(accent.r, accent.g, accent.b, 0.06), -12)
-		lx += gap
-	# env별 벽 구조 · 전 실내 공통이던 등간격 지지 기둥 폐지(known_issues "수직 기둥" 규칙 ·
-	# "맵이 다 똑같다"의 주범). 환경마다 그 장소다운 벽 어휘를 쓴다(2026-08-17).
-	match env:
-		"garage":
-			_backdrop_garage(pillar_col, accent, w)       # 콘크리트 기둥 = 주차장의 디제시스(유지·폴리시)
-		"water":
-			_backdrop_water(pillar_col, accent, w)        # 수평 배관 번들 + 습기 얼룩
-		"electrical":
-			_backdrop_electrical(pillar_col, accent, w)   # 배전 패널 + 케이블 트레이
-		"warehouse":
-			_backdrop_warehouse(pillar_col, accent, w)    # 상부 트러스 보 + 걸이 체인
-		_:
-			_backdrop_interior(pillar_col, accent, w)     # 벽 패널 이음새 + 드문 문 프레임
-
-# 주차장 · 콘크리트 기둥(이 env만 기둥이 디제시스). 그라디언트 + 베이스 스커트 + 주의 띠.
-func _backdrop_garage(pillar_col: Color, _accent: Color, w: float) -> void:
-	var x: float = 180.0
-	while x < w:
-		_add_vgrad(Vector2(x - 27.0, -92.0), Vector2(54.0, GROUND_Y + 60.0),
-			pillar_col.lightened(0.10), pillar_col.darkened(0.15), -14)
-		var hl := ColorRect.new()
-		hl.color = pillar_col.lightened(0.16)
-		hl.position = Vector2(x - 27.0, -92.0)
-		hl.size = Vector2(4.0, GROUND_Y + 60.0)
-		hl.z_index = -13
-		add_child(hl)
-		var stripe := ColorRect.new()
-		stripe.color = Color(0.85, 0.68, 0.25, 0.35)
-		stripe.position = Vector2(x - 27.0, GROUND_Y - 140.0)
-		stripe.size = Vector2(54.0, 14.0)
-		stripe.z_index = -13
-		add_child(stripe)
-		var base := ColorRect.new()
-		base.color = pillar_col.darkened(0.30)
-		base.position = Vector2(x - 30.0, GROUND_Y - 34.0)
-		base.size = Vector2(60.0, 34.0)
-		base.z_index = -13
-		add_child(base)
-		x += 470.0
-
-# 펌프장/응축기 · 벽을 달리는 대구경 배관 번들(수평) + 행어 + 바닥 습기 얼룩.
-func _backdrop_water(pillar_col: Color, accent: Color, w: float) -> void:
-	for entry in [[168.0, 20.0], [206.0, 12.0]]:
-		var e: Array = entry
-		var pipe := ColorRect.new()
-		pipe.color = pillar_col.lightened(0.06)
-		pipe.position = Vector2(-200.0, float(e[0]))
-		pipe.size = Vector2(w + 400.0, float(e[1]))
-		pipe.z_index = -14
-		add_child(pipe)
-		var glint := ColorRect.new()
-		glint.color = Color(accent.r, accent.g, accent.b, 0.20)
-		glint.position = Vector2(-200.0, float(e[0]) + 3.0)
-		glint.size = Vector2(w + 400.0, 2.0)
-		glint.z_index = -13
-		add_child(glint)
-	var hx: float = 260.0
-	while hx < w:
-		var hang := ColorRect.new()
-		hang.color = pillar_col.darkened(0.2)
-		hang.position = Vector2(hx, 146.0)
-		hang.size = Vector2(6.0, 22.0)
-		hang.z_index = -14
-		add_child(hang)
-		hx += 430.0
-	var rng := RandomNumberGenerator.new()
-	rng.seed = GameState.current_stage * 337 + 7
-	for i in 5:
-		var bx: float = rng.randf_range(200.0, w - 200.0)
-		_add_vgrad(Vector2(bx, GROUND_Y - rng.randf_range(60.0, 120.0)),
-			Vector2(rng.randf_range(60.0, 130.0), 80.0),
-			Color(0.05, 0.09, 0.10, 0.0), Color(0.05, 0.09, 0.10, 0.35), -13)
-
-# 변전소/중계소 · 벽면 배전 패널 + 케이블 트레이(수평) + 패널로 내려가는 드롭 케이블.
-func _backdrop_electrical(pillar_col: Color, accent: Color, w: float) -> void:
-	var tray := ColorRect.new()
-	tray.color = pillar_col.darkened(0.1)
-	tray.position = Vector2(-200.0, 150.0)
-	tray.size = Vector2(w + 400.0, 9.0)
-	tray.z_index = -14
-	add_child(tray)
-	var px: float = 300.0
-	while px < w:
-		var panel := ColorRect.new()
-		panel.color = pillar_col.lightened(0.08)
-		panel.position = Vector2(px, 208.0)
-		panel.size = Vector2(130.0, 92.0)
-		panel.z_index = -14
-		add_child(panel)
-		var pframe := ColorRect.new()
-		pframe.color = pillar_col.darkened(0.25)
-		pframe.position = Vector2(px + 4.0, 212.0)
-		pframe.size = Vector2(122.0, 84.0)
-		pframe.z_index = -13
-		add_child(pframe)
-		var cable := ColorRect.new()
-		cable.color = pillar_col.darkened(0.05)
-		cable.position = Vector2(px + 62.0, 159.0)
-		cable.size = Vector2(3.0, 49.0)
-		cable.z_index = -14
-		add_child(cable)
-		for di in 2:
-			var dot := ColorRect.new()
-			dot.color = Color(accent.r, accent.g, accent.b, 0.7)
-			dot.position = Vector2(px + 14.0 + float(di) * 14.0, 220.0)
-			dot.size = Vector2(5.0, 5.0)
-			dot.z_index = -12
-			add_child(dot)
-		px += 560.0
-
-# 창고 · 상부 트러스 보(수평 + 사선 브레이스) + 드문 걸이 체인.
-func _backdrop_warehouse(pillar_col: Color, _accent: Color, w: float) -> void:
-	var beam := ColorRect.new()
-	beam.color = pillar_col.lightened(0.05)
-	beam.position = Vector2(-200.0, 36.0)
-	beam.size = Vector2(w + 400.0, 10.0)
-	beam.z_index = -14
-	add_child(beam)
-	var bx: float = 60.0
-	var flip: bool = false
-	while bx < w:
-		var brace := Polygon2D.new()
-		brace.color = pillar_col.darkened(0.1)
-		var x1: float = bx + (150.0 if not flip else 0.0)
-		var x2: float = bx + (0.0 if not flip else 150.0)
-		brace.polygon = PackedVector2Array([
-			Vector2(x1, 46.0), Vector2(x1 + 6.0, 46.0),
-			Vector2(x2 + 6.0, 96.0), Vector2(x2, 96.0)])
-		brace.z_index = -14
-		add_child(brace)
-		flip = not flip
-		bx += 150.0
-	var cx: float = 520.0
-	while cx < w:
-		var chain := ColorRect.new()
-		chain.color = pillar_col.darkened(0.15)
-		chain.position = Vector2(cx, 46.0)
-		chain.size = Vector2(2.0, 52.0)
-		chain.z_index = -14
-		add_child(chain)
-		var hook := ColorRect.new()
-		hook.color = pillar_col.lightened(0.1)
-		hook.position = Vector2(cx - 3.0, 98.0)
-		hook.size = Vector2(8.0, 6.0)
-		hook.z_index = -14
-		add_child(hook)
-		cx += 760.0
-
-# 일반 시설 · 벽 패널 가로 이음새 + 걸레받이 + 드문 문 프레임(오목).
-func _backdrop_interior(pillar_col: Color, accent: Color, w: float) -> void:
-	for sy in [214.0, 372.0]:
-		var seam := ColorRect.new()
-		seam.color = Color(accent.r, accent.g, accent.b, 0.07)
-		seam.position = Vector2(-200.0, float(sy))
-		seam.size = Vector2(w + 400.0, 2.0)
-		seam.z_index = -14
-		add_child(seam)
-	var skirt := ColorRect.new()
-	skirt.color = pillar_col.darkened(0.25)
-	skirt.position = Vector2(-200.0, GROUND_Y - 16.0)
-	skirt.size = Vector2(w + 400.0, 16.0)
-	skirt.z_index = -14
-	add_child(skirt)
-	var dx: float = 420.0
-	while dx < w - 200.0:
-		var frame := ColorRect.new()
-		frame.color = pillar_col.darkened(0.30)
-		frame.position = Vector2(dx, GROUND_Y - 170.0)
-		frame.size = Vector2(92.0, 170.0)
-		frame.z_index = -14
-		add_child(frame)
-		var lintel := ColorRect.new()
-		lintel.color = Color(accent.r, accent.g, accent.b, 0.22)
-		lintel.position = Vector2(dx + 6.0, GROUND_Y - 164.0)
-		lintel.size = Vector2(80.0, 3.0)
-		lintel.z_index = -13
-		add_child(lintel)
-		dx += 860.0
-
 # ─── 실내 맵 시그니처 소품 ────────────────────────────────────
 # 지하 주차장 / 차량 엄폐 통로 · 주차 구획선 + 배경 주차 차량 실루엣(차 존재 신호) + 층 표지.
 func _ambience_garage_props() -> void:
@@ -1746,7 +1342,7 @@ func _ambience_garage_props() -> void:
 	while cx < w:
 		_add_parked_car(Vector2(cx, GROUND_Y - 8.0), rng)
 		cx += rng.randf_range(230.0, 350.0)
-	_add_lore_label(Vector2(360.0, -58.0), "B2 · 주차 구역", Color(0.80, 0.85, 0.95, 0.42), 15)
+	backdrop._add_lore_label(Vector2(360.0, -58.0), "B2 · 주차 구역", Color(0.80, 0.85, 0.95, 0.42), 15)
 
 func _add_parked_car(pos: Vector2, rng: RandomNumberGenerator) -> void:
 	var cw: float = rng.randf_range(94.0, 128.0)
@@ -1798,7 +1394,7 @@ func _ambience_pump_station(label: String = "배수 펌프 · B2") -> void:
 	water.size = Vector2(w + 400.0, 38.0)
 	water.z_index = -3
 	add_child(water)
-	_add_lore_label(Vector2(360.0, -22.0), label, Color(0.45, 0.70, 0.90, 0.45), 15)
+	backdrop._add_lore_label(Vector2(360.0, -22.0), label, Color(0.45, 0.70, 0.90, 0.45), 15)
 
 # 펌프장 전용 · 상부 파이프 실물화(2026-08-22 정체성 재작업 · "파이프 위 저격"이 배경
 # 어휘로 존재해야 읽힌다). 거치대 발판(y340) 바로 밑에 대구경 파이프 밴드를 깔아
@@ -1907,7 +1503,7 @@ func _ambience_gauntlet_entry() -> void:
 		band.size = Vector2(300.0, 8.0)
 		band.z_index = -8
 		add_child(band)
-	_add_lore_label(Vector2(320.0, GROUND_Y - 170.0), "사로 진입 · 통제 구역", Color(0.9, 0.6, 0.2, 0.5), 14)
+	backdrop._add_lore_label(Vector2(320.0, GROUND_Y - 170.0), "사로 진입 · 통제 구역", Color(0.9, 0.6, 0.2, 0.5), 14)
 
 # 함정 통로 방3 · 격자 사로 · 베이스 + 천장/바닥 포탑 장착 레일(수평 모티프) + 출력 표지.
 func _ambience_gauntlet_grid() -> void:
@@ -1927,7 +1523,7 @@ func _ambience_gauntlet_grid() -> void:
 		glow.size = Vector2(w + 400.0, 2.0)
 		glow.z_index = -7
 		add_child(glow)
-	_add_lore_label(Vector2(320.0, GROUND_Y - 170.0), "격자 사로 · 출력 제어", Color(0.9, 0.5, 0.25, 0.5), 14)
+	backdrop._add_lore_label(Vector2(320.0, GROUND_Y - 170.0), "격자 사로 · 출력 제어", Color(0.9, 0.5, 0.25, 0.5), 14)
 
 # 화물 리프트 방2 · 릴레이 홀 · 상부 갠트리 거더 + 호이스트 체인 + 매달린 컨테이너 실루엣.
 func _ambience_freight_relay() -> void:
@@ -1961,7 +1557,7 @@ func _ambience_freight_relay() -> void:
 		box.z_index = -11
 		add_child(box)
 		cx += rng.randf_range(520.0, 780.0)
-	_add_lore_label(Vector2(340.0, 150.0), "릴레이 홀 · 이송 중", Color(0.85, 0.75, 0.5, 0.5), 14)
+	backdrop._add_lore_label(Vector2(340.0, 150.0), "릴레이 홀 · 이송 중", Color(0.85, 0.75, 0.5, 0.5), 14)
 
 # 화물 리프트 방3 · 출하 갠트리 · 릴레이 홀 어휘 + 경광등 + 상차 표지(절정 톤).
 func _ambience_freight_gantry() -> void:
@@ -1980,7 +1576,7 @@ func _ambience_freight_gantry() -> void:
 		tw.tween_property(lamp, "modulate:a", 0.2, 0.8)
 		tw.tween_property(lamp, "modulate:a", 1.0, 0.8)
 		lx += 900.0
-	_add_lore_label(Vector2(340.0, 190.0), "출하 갠트리 · 상차 구역", Color(0.95, 0.65, 0.35, 0.55), 14)
+	backdrop._add_lore_label(Vector2(340.0, 190.0), "출하 갠트리 · 상차 구역", Color(0.95, 0.65, 0.35, 0.55), 14)
 
 # 차량 엄폐 방2 · 야적 마당 · 야외: 뒷줄 차량 실루엣 + 펜스 와이어 + 조명 마스트.
 func _ambience_carcover_yard() -> void:
@@ -2018,9 +1614,9 @@ func _ambience_carcover_yard() -> void:
 	# 조명 마스트 · 성긴 광원 + 빛 원뿔.
 	var mx: float = 800.0
 	while mx < w:
-		_add_light_cone(mx, 40.0, 60.0, 260.0, GROUND_Y - 40.0, Color(0.95, 0.90, 0.70, 0.05), -11)
+		backdrop._add_light_cone(mx, 40.0, 60.0, 260.0, GROUND_Y - 40.0, Color(0.95, 0.90, 0.70, 0.05), -11)
 		mx += 1400.0
-	_add_lore_label(Vector2(340.0, GROUND_Y - 230.0), "차량 야적장 · 검수 대기", Color(0.80, 0.85, 0.95, 0.45), 14)
+	backdrop._add_lore_label(Vector2(340.0, GROUND_Y - 230.0), "차량 야적장 · 검수 대기", Color(0.80, 0.85, 0.95, 0.45), 14)
 
 # 변전소/통신 중계소 · 변압기 박스(방열핀) + 상단 케이블 + 애자 앰버 점 + 표지.
 func _ambience_electrical(label: String) -> void:
@@ -2059,7 +1655,7 @@ func _ambience_electrical(label: String) -> void:
 		cab.size = Vector2(w + 400.0, 2.0)
 		cab.z_index = -9
 		add_child(cab)
-	_add_lore_label(Vector2(360.0, -30.0), label, Color(0.95, 0.75, 0.35, 0.5), 15)
+	backdrop._add_lore_label(Vector2(360.0, -30.0), label, Color(0.95, 0.75, 0.35, 0.5), 15)
 
 # 물류 창고/화물 구역 · 선반 랙(기둥+선반+상자) + 매달린 작업등 + 표지.
 func _ambience_warehouse(label: String) -> void:
@@ -2111,7 +1707,7 @@ func _ambience_warehouse(label: String) -> void:
 		lamp.z_index = -8
 		add_child(lamp)
 		lx += 700.0
-	_add_lore_label(Vector2(360.0, -30.0), label, Color(0.90, 0.70, 0.45, 0.5), 15)
+	backdrop._add_lore_label(Vector2(360.0, -30.0), label, Color(0.90, 0.70, 0.45, 0.5), 15)
 
 # 하역 도크(창고 체인 방1) · 트럭 베이 셔터(가로 슬랫 · 수직 스트라이프 금지 규칙 준수) +
 # 베이 번호 표지 + 바닥 안전선 + 낮은 팔레트 더미.
@@ -2139,7 +1735,7 @@ func _ambience_warehouse_dock() -> void:
 			slat.z_index = -11
 			add_child(slat)
 		# 베이 번호 표지
-		_add_lore_label(Vector2(bx + sw * 0.5 - 20.0, GROUND_Y - sh - 34.0),
+		backdrop._add_lore_label(Vector2(bx + sw * 0.5 - 20.0, GROUND_Y - sh - 34.0),
 			"BAY %d" % (i + 1), Color(0.90, 0.70, 0.45, 0.55), 13)
 		# 바닥 안전선(셔터 앞)
 		var line := ColorRect.new()
@@ -2169,7 +1765,7 @@ func _ambience_warehouse_dock() -> void:
 				pal2.z_index = -11
 				add_child(pal2)
 		px += rng.randf_range(140.0, 280.0)
-	_add_lore_label(Vector2(360.0, -30.0), "하역 도크 · 반입 관리", Color(0.90, 0.70, 0.45, 0.5), 15)
+	backdrop._add_lore_label(Vector2(360.0, -30.0), "하역 도크 · 반입 관리", Color(0.90, 0.70, 0.45, 0.5), 15)
 
 # 출하 구역(창고 체인 방3) · 롤러 라인(수평 도트 열) + 출하 상자 스택 + 행선 표지.
 func _ambience_warehouse_shipping() -> void:
@@ -2227,7 +1823,7 @@ func _ambience_warehouse_shipping() -> void:
 				band.z_index = -9
 				add_child(band)
 		sx += rng.randf_range(120.0, 240.0)
-	_add_lore_label(Vector2(360.0, -30.0), "출하 구역 · 검수 대기", Color(0.90, 0.70, 0.45, 0.5), 15)
+	backdrop._add_lore_label(Vector2(360.0, -30.0), "출하 구역 · 검수 대기", Color(0.90, 0.70, 0.45, 0.5), 15)
 
 # 서버 복도 · 서버 랙 실루엣 + LED 점멸 + 표지.
 # 서버 계열 공용 뒷벽 · 배경색보다 살짝 밝은 연속 벽 + 수직 이음새 + 허리 몰딩.
@@ -2275,7 +1871,7 @@ func _ambience_server_hall() -> void:
 			_add_server_rack(x, bank_h, rw, rng, true)
 			x += rw + 4.0
 		x += rng.randf_range(180.0, 300.0)
-	_add_lore_label(Vector2(360.0, -30.0), "서버실 · 코어 접근", Color(0.4, 0.85, 1.0, 0.5), 15)
+	backdrop._add_lore_label(Vector2(360.0, -30.0), "서버실 · 코어 접근", Color(0.4, 0.85, 1.0, 0.5), 15)
 
 # 랙 1기 · 몸체 + 유닛 줄눈 + 받침 + 점멸 LED. 뱅크 문법의 단위 부품(hall·stacks 공용).
 func _add_server_rack(x: float, rh: float, rw: float, rng: RandomNumberGenerator, blink: bool) -> void:
@@ -2350,7 +1946,7 @@ func _ambience_substation_switchyard() -> void:
 	band.size = Vector2(STAGE_LENGTH + 400.0, 26.0)
 	band.z_index = -8
 	add_child(band)
-	_add_lore_label(Vector2(360.0, -30.0), "인입 개폐소 · 활선 주의", Color(0.95, 0.78, 0.35, 0.5), 15)
+	backdrop._add_lore_label(Vector2(360.0, -30.0), "인입 개폐소 · 활선 주의", Color(0.95, 0.78, 0.35, 0.5), 15)
 
 # 배전 제어실(변전소 체인 방3) · 배전반 캐비닛 열 + 표시등 점멸 + 케이블 트레이.
 func _ambience_substation_control() -> void:
@@ -2387,7 +1983,7 @@ func _ambience_substation_control() -> void:
 	tray.size = Vector2(STAGE_LENGTH + 400.0, 10.0)
 	tray.z_index = -9
 	add_child(tray)
-	_add_lore_label(Vector2(360.0, -30.0), "배전 제어실 · 차단기", Color(0.95, 0.78, 0.35, 0.5), 15)
+	backdrop._add_lore_label(Vector2(360.0, -30.0), "배전 제어실 · 차단기", Color(0.95, 0.78, 0.35, 0.5), 15)
 
 # 안테나 마당(중계소 체인 방1, 옥외) · 격자 철탑 실루엣 + 접시 안테나 + 처진 가공 케이블.
 # 수직 스트라이프 습관 금지: 철탑은 3기 비등간격 + 사선 브레이스가 실루엣의 본체.
@@ -2463,7 +2059,7 @@ func _ambience_relay_yard() -> void:
 			shed.z_index = -12
 			add_child(shed)
 		sx2 += rng.randf_range(360.0, 640.0)
-	_add_lore_label(Vector2(340.0, -30.0), "중계 설비 · 출력 점검 중", Color(0.62, 0.72, 0.85, 0.5), 15)
+	backdrop._add_lore_label(Vector2(340.0, -30.0), "중계 설비 · 출력 점검 중", Color(0.62, 0.72, 0.85, 0.5), 15)
 
 # 중계 홀(중계소 체인 방2, 실내) · 장비 랙 열 + 파형 모니터(지그재그) + 케이블 트레이.
 func _ambience_relay_hall() -> void:
@@ -2508,7 +2104,7 @@ func _ambience_relay_hall() -> void:
 		tray.size = Vector2(STAGE_LENGTH + 400.0, 8.0)
 		tray.z_index = -9
 		add_child(tray)
-	_add_lore_label(Vector2(360.0, -30.0), "중계 홀 · 회선 점검", Color(0.62, 0.72, 0.85, 0.5), 15)
+	backdrop._add_lore_label(Vector2(360.0, -30.0), "중계 홀 · 회선 점검", Color(0.62, 0.72, 0.85, 0.5), 15)
 
 # 송신탑 기단(중계소 체인 방3) · 좌우 비대칭 거대 탑 다리 + 상방 케이블 + 앵커 블록.
 func _ambience_relay_mast() -> void:
@@ -2556,7 +2152,7 @@ func _ambience_relay_mast() -> void:
 		cable.add_point(Vector2(ax + rng.randf_range(500.0, 900.0) * (1.0 if k % 2 == 0 else -1.0), -160.0))
 		cable.z_index = -14
 		add_child(cable)
-	_add_lore_label(Vector2(340.0, -30.0), "송신탑 기단 · 출입 통제", Color(0.62, 0.72, 0.85, 0.5), 15)
+	backdrop._add_lore_label(Vector2(340.0, -30.0), "송신탑 기단 · 출입 통제", Color(0.62, 0.72, 0.85, 0.5), 15)
 
 # 모니터 전실(통제 회랑 체인 방1) · 소형 모니터 뱅크(대부분 꺼짐 · 한둘만 푸르게).
 func _ambience_control_anteroom() -> void:
@@ -2577,7 +2173,7 @@ func _ambience_control_anteroom() -> void:
 				mon.z_index = -11
 				add_child(mon)
 		x += float(cols) * 44.0 + rng.randf_range(240.0, 520.0)
-	_add_lore_label(Vector2(360.0, -30.0), "모니터 전실 · 무인 감시", Color(0.55, 0.75, 0.95, 0.5), 15)
+	backdrop._add_lore_label(Vector2(360.0, -30.0), "모니터 전실 · 무인 감시", Color(0.55, 0.75, 0.95, 0.5), 15)
 
 # 검증 게이트(통제 회랑 체인 방3) · ㄷ자 검증 아치 + 바닥 검증선(청색).
 func _ambience_control_checkgate() -> void:
@@ -2613,7 +2209,7 @@ func _ambience_control_checkgate() -> void:
 	guide.size = Vector2(STAGE_LENGTH + 400.0, 8.0)
 	guide.z_index = -9
 	add_child(guide)
-	_add_lore_label(Vector2(360.0, -30.0), "검증 게이트 · 통행 대조", Color(0.55, 0.75, 0.95, 0.5), 15)
+	backdrop._add_lore_label(Vector2(360.0, -30.0), "검증 게이트 · 통행 대조", Color(0.55, 0.75, 0.95, 0.5), 15)
 
 # 랙 열람실(서버 홀 체인 방1) · 낮은 랙 + 열람 콘솔 데스크(서버 홀보다 밝고 성김).
 func _ambience_server_stacks() -> void:
@@ -2640,7 +2236,7 @@ func _ambience_server_stacks() -> void:
 			desk.z_index = -11
 			add_child(desk)
 		x += rng.randf_range(170.0, 300.0)
-	_add_lore_label(Vector2(360.0, -30.0), "서버 열람실 · 접근 기록", Color(0.4, 0.85, 1.0, 0.5), 15)
+	backdrop._add_lore_label(Vector2(360.0, -30.0), "서버 열람실 · 접근 기록", Color(0.4, 0.85, 1.0, 0.5), 15)
 
 # 코어 스위치룸(서버 홀 체인 방3) · 대형 스위치 캐비닛 + 케이블 다발 + 붉은 비상등 워시.
 func _ambience_server_switchroom() -> void:
@@ -2669,7 +2265,7 @@ func _ambience_server_switchroom() -> void:
 		x += cw + rng.randf_range(180.0, 380.0)
 	# (붉은 전면 워시는 폐지 · 재밍 어둠과 겹치면 화면 전체가 진빨강으로 오염, 2026-08-19 실측.
 	#  비상 톤은 라벨·케이블 어휘로 충분.)
-	_add_lore_label(Vector2(360.0, -30.0), "코어 스위치룸 · 무전 끊김", Color(0.95, 0.5, 0.45, 0.5), 15)
+	backdrop._add_lore_label(Vector2(360.0, -30.0), "코어 스위치룸 · 무전 끊김", Color(0.95, 0.5, 0.45, 0.5), 15)
 
 # 통제실 복도 · 벽면 모니터 뱅크(점멸) + 표지.
 func _ambience_control_room() -> void:
@@ -2691,7 +2287,7 @@ func _ambience_control_room() -> void:
 				tw2.tween_property(sc, "modulate:a", rng.randf_range(0.4, 0.7), rng.randf_range(1.0, 2.5))
 				tw2.tween_property(sc, "modulate:a", 1.0, rng.randf_range(1.0, 2.5))
 		x += rng.randf_range(360.0, 560.0)
-	_add_lore_label(Vector2(360.0, -30.0), "통제실 · 감시망", Color(0.4, 0.7, 0.9, 0.5), 15)
+	backdrop._add_lore_label(Vector2(360.0, -30.0), "통제실 · 감시망", Color(0.4, 0.7, 0.9, 0.5), 15)
 
 # 보안 검문소 · 스캐너 아치(ㄷ자 프레임) + 상하 스캔 라인 + 표지.
 func _ambience_checkpoint() -> void:
@@ -2723,7 +2319,7 @@ func _ambience_checkpoint() -> void:
 		tw2.tween_property(scan, "position:y", GROUND_Y - 60.0, 2.2)
 		tw2.tween_property(scan, "position:y", -36.0, 0.0)
 		x += 800.0
-	_add_lore_label(Vector2(360.0, -30.0), "보안 검문 · 신원 확인", Color(0.7, 0.75, 0.85, 0.5), 15)
+	backdrop._add_lore_label(Vector2(360.0, -30.0), "보안 검문 · 신원 확인", Color(0.7, 0.75, 0.85, 0.5), 15)
 
 # 철거 구역 · 잔해 더미 + 주의 테이프 + 먼지 안개 + 표지.
 func _ambience_demolition() -> void:
@@ -2754,7 +2350,7 @@ func _ambience_demolition() -> void:
 	dust.size = Vector2(w + 400.0, 140.0)
 	dust.z_index = -6
 	add_child(dust)
-	_add_lore_label(Vector2(360.0, -30.0), "철거 구역 · 접근 주의", Color(0.9, 0.75, 0.3, 0.5), 15)
+	backdrop._add_lore_label(Vector2(360.0, -30.0), "철거 구역 · 접근 주의", Color(0.9, 0.75, 0.3, 0.5), 15)
 
 # 파쇄 마당(철거 체인 방2, 2026-08-20) · 시그니처: 대각 크레인 붐 + 매달린 철구 + 반쯤 헐린
 # 건물 단면(수평 슬래브 층). 중앙 캐노피(처마)가 낙하 없는 휴지 구간(1240~1480)의 "이유"를
@@ -2856,7 +2452,7 @@ func _ambience_demo_yard() -> void:
 	dust2.size = Vector2(w + 400.0, 160.0)
 	dust2.z_index = -6
 	add_child(dust2)
-	_add_lore_label(Vector2(340.0, -30.0), "파쇄 마당 · 중장비 작동 중", Color(0.9, 0.75, 0.3, 0.5), 15)
+	backdrop._add_lore_label(Vector2(340.0, -30.0), "파쇄 마당 · 중장비 작동 중", Color(0.9, 0.75, 0.3, 0.5), 15)
 
 # 실험 구역 · 격자 라인 + 관측 유리 패널 + 표지.
 func _ambience_testing() -> void:
@@ -2885,7 +2481,7 @@ func _ambience_testing() -> void:
 		frame.z_index = -8
 		add_child(frame)
 		px += 620.0
-	_add_lore_label(Vector2(360.0, -30.0), "실험 구역 · 관측", Color(0.5, 0.8, 0.85, 0.5), 15)
+	backdrop._add_lore_label(Vector2(360.0, -30.0), "실험 구역 · 관측", Color(0.5, 0.8, 0.85, 0.5), 15)
 
 # 함정 통로 · 상하 위험 스트라이프 + 붉은 경고등(점멸) + 표지.
 func _ambience_gauntlet() -> void:
@@ -2912,7 +2508,7 @@ func _ambience_gauntlet() -> void:
 		tw2.tween_property(light, "modulate:a", 0.15, 0.6)
 		tw2.tween_property(light, "modulate:a", 1.0, 0.6)
 		x += rng.randf_range(400.0, 600.0)
-	_add_lore_label(Vector2(360.0, -30.0), "함정 통로 · 경고", Color(0.9, 0.6, 0.2, 0.5), 15)
+	backdrop._add_lore_label(Vector2(360.0, -30.0), "함정 통로 · 경고", Color(0.9, 0.6, 0.2, 0.5), 15)
 
 # 붕괴 갱도(강제 전진) · 균열 벽 + 지지 빔 + 낙하 잔해 + 먼지 + 붉은 비상등.
 func _ambience_collapse() -> void:
@@ -2975,7 +2571,7 @@ func _ambience_collapse() -> void:
 		tl.tween_property(light, "modulate:a", 0.3, rng.randf_range(0.5, 1.0))
 		tl.tween_property(light, "modulate:a", 1.0, rng.randf_range(0.5, 1.0))
 		lx += rng.randf_range(700.0, 1000.0)
-	_add_lore_label(Vector2(360.0, -30.0), "붕괴 진행 · 대피", Color(0.9, 0.4, 0.25, 0.55), 15)
+	backdrop._add_lore_label(Vector2(360.0, -30.0), "붕괴 진행 · 대피", Color(0.9, 0.4, 0.25, 0.55), 15)
 
 # ─── 붕괴 회랑 방1 · 격리 구획 승강 샤프트(VERTICAL_UP) 시그니처 배경 ───────────
 # 지하 격리 구획에서 지상으로 오르는 콘크리트 샤프트: 양쪽 벽 + 이음매 + 배관 + 비상등(느린 맥동)
@@ -3061,8 +2657,8 @@ func _ambience_collapse_shaft() -> void:
 	heat.size = Vector2(1280.0, 700.0)
 	heat.z_index = -9
 	add_child(heat)
-	_add_lore_label(Vector2(200.0, h - 260.0), "격리 구획 승강로 · B7", Color(0.9, 0.4, 0.25, 0.55), 15)
-	_add_lore_label(Vector2(430.0, 400.0), "지상 방면 ↑", Color(0.55, 0.85, 0.95, 0.5), 15)
+	backdrop._add_lore_label(Vector2(200.0, h - 260.0), "격리 구획 승강로 · B7", Color(0.9, 0.4, 0.25, 0.55), 15)
+	backdrop._add_lore_label(Vector2(430.0, 400.0), "지상 방면 ↑", Color(0.55, 0.85, 0.95, 0.5), 15)
 
 # ─── 붕괴 회랑 방2 · 중층 정비 복도(HORIZONTAL) 시그니처 배경 ───────────
 # 구조가 "무너지는 중": 기울어진 천장 패널 + 늘어진 케이블 + 균열 + 분진 + 비상등.
@@ -3145,8 +2741,8 @@ func _ambience_collapse_mezz() -> void:
 		tl2.set_loops()
 		tl2.tween_property(light, "modulate:a", 0.4, rng.randf_range(0.9, 1.3))
 		tl2.tween_property(light, "modulate:a", 1.0, rng.randf_range(0.9, 1.3))
-	_add_lore_label(Vector2(340.0, -20.0), "중층 정비 통로 · B2", Color(0.9, 0.4, 0.25, 0.55), 15)
-	_add_lore_label(Vector2(float(int(w) - 560), -20.0), "지상 출구 →", Color(0.55, 0.85, 0.95, 0.5), 15)
+	backdrop._add_lore_label(Vector2(340.0, -20.0), "중층 정비 통로 · B2", Color(0.9, 0.4, 0.25, 0.55), 15)
+	backdrop._add_lore_label(Vector2(float(int(w) - 560), -20.0), "지상 출구 →", Color(0.55, 0.85, 0.95, 0.5), 15)
 
 # ─── 감시 회랑 (HORIZONTAL) · 쓸어내는 스캔 빔 맵 시그니처 배경 ───────────
 # 보안 스캔 시설: 천장 스캔 레일 + 벽면 감시 그리드 + 매달린 감시 렌즈(시안 맥동) + 스캔라인 스트로브.
@@ -3197,7 +2793,7 @@ func _ambience_scanner() -> void:
 	ts.set_loops()
 	ts.tween_property(strobe, "modulate:a", 0.5, 1.4)
 	ts.tween_property(strobe, "modulate:a", 1.0, 1.4)
-	_add_lore_label(Vector2(360.0, -30.0), "보안 스캔 · 감시 활성", Color(0.4, 0.8, 0.9, 0.55), 15)
+	backdrop._add_lore_label(Vector2(360.0, -30.0), "보안 스캔 · 감시 활성", Color(0.4, 0.8, 0.9, 0.55), 15)
 
 # ─── 반응로 제어실 (ARENA) · 아레나 방어 맵 시그니처 배경 ───────────
 # ARENA는 _build_indoor_backdrop(HORIZONTAL 전용)를 안 타므로 여기서 챔버 구조를 직접 그린다.
@@ -3299,7 +2895,7 @@ func _ambience_reactor() -> void:
 		tb.set_loops()
 		tb.tween_property(beacon, "modulate:a", 0.25, 0.7)
 		tb.tween_property(beacon, "modulate:a", 1.0, 0.7)
-	_add_lore_label(Vector2(w * 0.5 - 120.0, -212.0), "반응로 제어실 · 코어 방어", Color(0.45, 0.82, 0.95, 0.6), 15)
+	backdrop._add_lore_label(Vector2(w * 0.5 - 120.0, -212.0), "반응로 제어실 · 코어 방어", Color(0.45, 0.82, 0.95, 0.6), 15)
 
 # ─── 저지선 (ARENA) · 부서지는 엄폐 농성 맵 시그니처 배경 ───────────
 # 봉쇄된 통제 구역/로비: 뒷벽 + 좌우 봉쇄 셔터(적이 밀려오는 입구) + 방어 거점 바닥 라인 +
@@ -3378,7 +2974,7 @@ func _ambience_holdout() -> void:
 	ta.set_loops()
 	ta.tween_property(alarm, "modulate:a", 0.4, 0.9)
 	ta.tween_property(alarm, "modulate:a", 1.0, 0.9)
-	_add_lore_label(Vector2(w * 0.5 - 110.0, -212.0), "통제 구역 봉쇄 · 저지선", Color(0.9, 0.45, 0.3, 0.6), 15)
+	backdrop._add_lore_label(Vector2(w * 0.5 - 110.0, -212.0), "통제 구역 봉쇄 · 저지선", Color(0.9, 0.45, 0.3, 0.6), 15)
 
 func _build_ground() -> void:
 	var ground := StaticBody2D.new()
@@ -3407,7 +3003,7 @@ func _build_ground() -> void:
 	floor_top.size = Vector2(fw, 4.0)
 	add_child(floor_top)
 	# 지평선 발광 라인 (위) · env 액센트 색조(맵 성격이 지평선 색에도 실리게, 2026-08-17).
-	var acc: Color = _env_palette(_indoor_env())["accent"]
+	var acc: Color = backdrop._env_palette(backdrop._indoor_env())["accent"]
 	var line := ColorRect.new()
 	line.color = Color(acc.r, acc.g, acc.b, 0.5)
 	line.position = Vector2(-200, GROUND_Y - 1.0)
@@ -3435,7 +3031,7 @@ func _build_ground() -> void:
 		add_child(dot)
 		gx += gap
 	# 깊이 그라디언트 · 표면에서 아래로 갈수록 어둡게(스트라이프·노이즈 위에 얹어 플랫 탈피).
-	_add_vgrad(Vector2(-200, GROUND_Y + 6.0), Vector2(fw, 250.0), Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.55), 0)
+	backdrop._add_vgrad(Vector2(-200, GROUND_Y + 6.0), Vector2(fw, 250.0), Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.55), 0)
 
 var _map_data: Dictionary = {}
 
@@ -4610,8 +4206,8 @@ func _ambience_core_arena() -> void:
 	rail.size = Vector2(w - 240.0, 8.0)
 	rail.z_index = -15
 	add_child(rail)
-	_add_lore_label(Vector2(300.0, GROUND_Y - 250.0), "코어 관제홀 · 최상위 권한 구역", Color(0.80, 0.58, 1.0, 0.45), 15)
-	_add_lore_label(Vector2(float(int(w) - 780), 640.0), "OBSERVATION DECK", Color(0.40, 0.90, 1.0, 0.35), 13)
+	backdrop._add_lore_label(Vector2(300.0, GROUND_Y - 250.0), "코어 관제홀 · 최상위 권한 구역", Color(0.80, 0.58, 1.0, 0.45), 15)
+	backdrop._add_lore_label(Vector2(float(int(w) - 780), 640.0), "OBSERVATION DECK", Color(0.40, 0.90, 1.0, 0.35), 13)
 
 # 코어 링 스피너 · 거대 코어 글로우(느린 박동) + 원근 타원 관측 링 2겹(반대 방향 회전).
 class _CoreRingSpinner extends Node2D:
@@ -4700,9 +4296,9 @@ func _ambience_sewer_inflow() -> void:
 		slit.size = Vector2(90.0, 5.0)
 		slit.z_index = -9
 		add_child(slit)
-		_add_light_cone(gx + 45.0, 101.0, 90.0, 170.0, 300.0, Color(0.55, 0.80, 0.72, 0.05), -9)
+		backdrop._add_light_cone(gx + 45.0, 101.0, 90.0, 170.0, 300.0, Color(0.55, 0.80, 0.72, 0.05), -9)
 		gx += 480.0
-	_add_lore_label(Vector2(300.0, 150.0), "구 배수 간선 · 펌프 가동 중", Color(0.55, 0.75, 0.70, 0.5), 14)
+	backdrop._add_lore_label(Vector2(300.0, 150.0), "구 배수 간선 · 펌프 가동 중", Color(0.55, 0.75, 0.70, 0.5), 14)
 
 # ─── 옛 배수로 방2 · 침수 정션(VERTICAL_DOWN) 시그니처 배경 ───────────
 # 기존 하수도 톤 + 만수위 자국 링(하강 중 "여기부터 잠긴다"가 벽에 보임) + 하단 펌프 실루엣.
@@ -4733,7 +4329,7 @@ func _ambience_sewer_junction() -> void:
 	tw.set_loops()
 	tw.tween_property(lamp, "modulate:a", 0.45, 1.4)
 	tw.tween_property(lamp, "modulate:a", 1.0, 1.4)
-	_add_lore_label(Vector2(430.0, 1470.0), "정션 P-3 · 만수위 주의", Color(0.55, 0.75, 0.70, 0.5), 14)
+	backdrop._add_lore_label(Vector2(430.0, 1470.0), "정션 P-3 · 만수위 주의", Color(0.55, 0.75, 0.70, 0.5), 14)
 
 func _ambience_rooftops() -> void:
 	# 별 점 + 멀리 도시 실루엣은 _build_background의 기둥이 이미 함
@@ -4804,7 +4400,7 @@ func _ambience_lab() -> void:
 		strip.z_index = -5
 		add_child(strip)
 	# ⑤ 격납고 명패 · 시설 표지(다른 맵의 로어 라벨과 같은 문법).
-	_add_lore_label(Vector2(300.0, 300.0), "제7 격납고 · 출입 통제", Color(0.55, 0.85, 0.95, 0.45), 14)
+	backdrop._add_lore_label(Vector2(300.0, 300.0), "제7 격납고 · 출입 통제", Color(0.55, 0.85, 0.95, 0.45), 14)
 
 func _ambience_back_alley() -> void:
 	# 노란 가로등 · 띄엄띄엄
@@ -4820,7 +4416,7 @@ func _ambience_back_alley() -> void:
 		add_child(lamp)
 		x += rng.randf_range(540.0, 820.0)
 	# 그래피티 · 외곽 시작 지점 벽에 코드명 한 줄. 계속 등장하는 PROJECT VEIL의 첫 등장.
-	_add_lore_label(Vector2(1700.0, GROUND_Y - 320.0), "PROJECT VEIL\n시험 단계", Color(0.95, 0.78, 0.35, 0.50), 14)
+	backdrop._add_lore_label(Vector2(1700.0, GROUND_Y - 320.0), "PROJECT VEIL\n시험 단계", Color(0.95, 0.78, 0.35, 0.50), 14)
 
 # (구 _ambience_subway는 노선 체인 재설계로 삭제 · 표지판 두 종은 방1/방2 배경으로 이주.)
 
@@ -4843,7 +4439,7 @@ func _ambience_subway_platform() -> void:
 			tw.set_loops()
 			tw.tween_property(tube, "modulate:a", 0.15, rng.randf_range(0.05, 0.15))
 			tw.tween_property(tube, "modulate:a", 1.0, rng.randf_range(0.4, 1.2))
-		_add_light_cone(x, -174.0, 120.0, 280.0, 360.0, Color(0.85, 0.92, 1.0, 0.05), -10)
+		backdrop._add_light_cone(x, -174.0, 120.0, 280.0, 360.0, Color(0.85, 0.92, 1.0, 0.05), -10)
 		x += rng.randf_range(380.0, 620.0)
 	# 승강장 안전선 · 노란 점선 띠(수평 모티프). 스크린도어 기둥 쌍은 제거 ·
 	# 수직 스트라이프 반복 금지(known_issues, 사용자 2026-08-17 "그놈의 기둥") +
@@ -4893,8 +4489,8 @@ func _ambience_subway_platform() -> void:
 			leg.size = Vector2(8.0, 22.0)
 			leg.z_index = -8
 			add_child(leg)
-	_add_lore_label(Vector2(430.0, 176.0), "SILO-7  접근 통로\n폐쇄: 2025.11", Color(0.65, 0.72, 0.85, 0.55), 14)
-	_add_lore_label(Vector2(float(int(STAGE_LENGTH) - 500), GROUND_Y - 260.0), "선로 방면 →", Color(0.65, 0.72, 0.85, 0.5), 14)
+	backdrop._add_lore_label(Vector2(430.0, 176.0), "SILO-7  접근 통로\n폐쇄: 2025.11", Color(0.65, 0.72, 0.85, 0.55), 14)
+	backdrop._add_lore_label(Vector2(float(int(STAGE_LENGTH) - 500), GROUND_Y - 260.0), "선로 방면 →", Color(0.65, 0.72, 0.85, 0.5), 14)
 
 # ─── 폐쇄 지하철 방2 · 선로(HORIZONTAL) 시그니처 배경 ───────────
 # 살아 있는 선로: 침목 + 레일 + 낮은 천장 + 벽면 케이블 트레이(전부 수평 모티프 ·
@@ -4954,8 +4550,8 @@ func _ambience_subway_tracks() -> void:
 		work.z_index = -7
 		add_child(work)
 		lx2 += rng.randf_range(900.0, 1300.0)
-	_add_lore_label(Vector2(240.0, GROUND_Y - 260.0), "선로 진입 금지 · 무인 운행 중", Color(0.9, 0.45, 0.25, 0.6), 14)
-	_add_lore_label(Vector2(float(int(STAGE_LENGTH) - 640), GROUND_Y - 260.0), "MAINTENANCE ONLY\nARCTURUS 발주", Color(0.65, 0.72, 0.85, 0.45), 13)
+	backdrop._add_lore_label(Vector2(240.0, GROUND_Y - 260.0), "선로 진입 금지 · 무인 운행 중", Color(0.9, 0.45, 0.25, 0.6), 14)
+	backdrop._add_lore_label(Vector2(float(int(STAGE_LENGTH) - 640), GROUND_Y - 260.0), "MAINTENANCE ONLY\nARCTURUS 발주", Color(0.65, 0.72, 0.85, 0.45), 13)
 
 # ─── 폐쇄 지하철 방3 · 환승홀(HORIZONTAL) 시그니처 배경 ───────────
 # 환승 통로: 형광등 + 벽면 계단 실루엣 + 개찰 게이트 잔해. 정차 차량(발판)이 전투 지형.
@@ -5040,7 +4636,7 @@ func _ambience_subway_transfer() -> void:
 			tw.set_loops()
 			tw.tween_property(tube, "modulate:a", 0.2, rng.randf_range(0.05, 0.15))
 			tw.tween_property(tube, "modulate:a", 1.0, rng.randf_range(0.4, 1.2))
-		_add_light_cone(x, -174.0, 120.0, 280.0, 360.0, Color(0.85, 0.92, 1.0, 0.05), -10)
+		backdrop._add_light_cone(x, -174.0, 120.0, 280.0, 360.0, Color(0.85, 0.92, 1.0, 0.05), -10)
 		x += rng.randf_range(420.0, 680.0)
 	# 벽면 계단 실루엣 · 지상으로 오르는 환승 계단(배경 로어).
 	for base_x in [500.0, float(int(w) - 800)]:
@@ -5060,8 +4656,8 @@ func _ambience_subway_transfer() -> void:
 		gate.size = Vector2(12.0, 46.0)
 		gate.z_index = -8
 		add_child(gate)
-	_add_lore_label(Vector2(560.0, 150.0), "환승 → 지상", Color(0.65, 0.72, 0.85, 0.55), 14)
-	_add_lore_label(Vector2(1120.0, GROUND_Y - 260.0), "개찰 구역 · 통행 기록 없음", Color(0.65, 0.72, 0.85, 0.45), 13)
+	backdrop._add_lore_label(Vector2(560.0, 150.0), "환승 → 지상", Color(0.65, 0.72, 0.85, 0.55), 14)
+	backdrop._add_lore_label(Vector2(1120.0, GROUND_Y - 260.0), "개찰 구역 · 통행 기록 없음", Color(0.65, 0.72, 0.85, 0.45), 13)
 
 func _ambience_cooling() -> void:
 	# 냉각 시설(열교환 홀) · 차가운 푸른 톤. 2026-08-18 재작업: 등간격 수직 파이프 폐지
@@ -5149,7 +4745,7 @@ func _ambience_cooling_intake() -> void:
 	fog.size = Vector2(STAGE_LENGTH + 400.0, 90.0)
 	fog.z_index = -3
 	add_child(fog)
-	_add_lore_label(Vector2(360.0, -30.0), "흡기 라인 · 필터 구역", Color(0.45, 0.85, 1.0, 0.5), 15)
+	backdrop._add_lore_label(Vector2(360.0, -30.0), "흡기 라인 · 필터 구역", Color(0.45, 0.85, 1.0, 0.5), 15)
 
 # 배기 스택(냉각 체인 방3) · 위로 모이는 배기 덕트 깔때기 + 따뜻한 하이라이트(열기) +
 # 짙은 안개. 증기 최밀 구간의 시각 근거.
@@ -5182,7 +4778,7 @@ func _ambience_cooling_exhaust() -> void:
 	fog.size = Vector2(STAGE_LENGTH + 400.0, 130.0)
 	fog.z_index = -3
 	add_child(fog)
-	_add_lore_label(Vector2(360.0, -30.0), "배기 스택 · 밸브 제어", Color(0.45, 0.85, 1.0, 0.5), 15)
+	backdrop._add_lore_label(Vector2(360.0, -30.0), "배기 스택 · 밸브 제어", Color(0.45, 0.85, 1.0, 0.5), 15)
 
 func _ambience_watchtower() -> void:
 	# 감시탑 · 붉은 스캔라인 (노출 = 위험 신호)
@@ -5606,22 +5202,6 @@ func _tick_escape_transition(_delta: float) -> void:
 		else:
 			BgmPlayer.set_extra_attenuation_db(0.0)
 
-## 환경 라벨/그래피티 · 맵에 떡밥 텍스트 한 줄 깔아 코드명을 다른 맵과 묶음.
-## PROJECT VEIL / ARCTURUS / PALIMPSEST / SILO-7 등이 여러 맵에 반복 등장 → 호기심.
-func _add_lore_label(pos: Vector2, text: String, color: Color = Color(0.55, 0.62, 0.72, 0.55), font_size: int = 13, rotation: float = 0.0) -> void:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	l.add_theme_constant_override("outline_size", 3)
-	l.position = pos
-	l.size = Vector2(360, 60)
-	l.rotation = rotation
-	l.z_index = -3
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(l)
-
 func _ambience_hidden() -> void:
 	# 글리치 · 무작위 위치에 작은 색 사각형이 짧게 깜빡
 	var rng := RandomNumberGenerator.new()
@@ -5638,22 +5218,6 @@ func _ambience_hidden() -> void:
 		tw.tween_property(g, "modulate:a", 0.0, rng.randf_range(0.05, 0.2))
 		tw.tween_interval(rng.randf_range(0.4, 2.0))
 		tw.tween_property(g, "modulate:a", 0.5, rng.randf_range(0.05, 0.2))
-
-func _stage_color() -> Color:
-	# 1순위: RouteData에 정의된 stage_color
-	for r in RouteData.ALL_ROUTES:
-		var route: Dictionary = r
-		if route.get("id", "") == GameState.current_route_id:
-			return route.get("stage_color", Color(0.06, 0.07, 0.09))
-	# 폴백: tags 기반 (튜토리얼 등 route_id 없을 때)
-	var tags: Array = GameState.current_route_tags
-	if "어두운_환경" in tags:
-		return Color(0.03, 0.04, 0.06)
-	if "밝은_환경" in tags:
-		return Color(0.13, 0.14, 0.18)
-	if "노출" in tags:
-		return Color(0.08, 0.11, 0.18)
-	return Color(0.06, 0.07, 0.09)
 
 func _build_platform(x: float, y: float, w: float) -> void:
 	var body := StaticBody2D.new()
@@ -5675,12 +5239,12 @@ func _build_platform(x: float, y: float, w: float) -> void:
 	var px: float = x - w * 0.5
 	var py: float = y - 12.0
 	# 본체 (16px, 어두운) + 상단이 살짝 밝은 그라디언트 오버레이
-	_add_filled_rect(Vector2(px, py + 4.0), Vector2(w, 16.0), Color(0.14, 0.16, 0.20))
-	_add_vgrad(Vector2(px, py + 4.0), Vector2(w, 16.0), Color(1, 1, 1, 0.06), Color(0, 0, 0, 0.14), 0)
+	backdrop._add_filled_rect(Vector2(px, py + 4.0), Vector2(w, 16.0), Color(0.14, 0.16, 0.20))
+	backdrop._add_vgrad(Vector2(px, py + 4.0), Vector2(w, 16.0), Color(1, 1, 1, 0.06), Color(0, 0, 0, 0.14), 0)
 	# 상단 패널 (4px, 밝은)
-	_add_filled_rect(Vector2(px, py), Vector2(w, 4.0), Color(0.42, 0.46, 0.54))
+	backdrop._add_filled_rect(Vector2(px, py), Vector2(w, 4.0), Color(0.42, 0.46, 0.54))
 	# 하단 패널 (4px, 가장 어두운 · 그림자)
-	_add_filled_rect(Vector2(px, py + 20.0), Vector2(w, 4.0), Color(0.06, 0.07, 0.09))
+	backdrop._add_filled_rect(Vector2(px, py + 20.0), Vector2(w, 4.0), Color(0.06, 0.07, 0.09))
 	# 하부 브래킷 · 발판 양끝 밑의 짧은 사선 지지(허공 부유감 완화). 폭이 충분할 때만.
 	if w >= 100.0:
 		for bk in [px + w * 0.16, px + w * 0.84]:
@@ -5691,7 +5255,7 @@ func _build_platform(x: float, y: float, w: float) -> void:
 				Vector2(float(bk) + 3.0, py + 34.0), Vector2(float(bk) - 3.0, py + 34.0)])
 			add_child(br)
 	# 아래 드롭 섀도 · 발판이 공간에 떠 있음을 배경 위에 옅게.
-	_add_vgrad(Vector2(px + 3.0, py + 24.0), Vector2(w - 6.0, 14.0), Color(0, 0, 0, 0.22), Color(0, 0, 0, 0.0), 0)
+	backdrop._add_vgrad(Vector2(px + 3.0, py + 24.0), Vector2(w - 6.0, 14.0), Color(0, 0, 0, 0.22), Color(0, 0, 0, 0.0), 0)
 	# 본체 표면 마이크로 패널 라인 (입체감) · 너비가 충분할 때만
 	if w >= 120.0:
 		var seam_x: float = px + w * 0.5
@@ -5714,7 +5278,7 @@ func _build_platform(x: float, y: float, w: float) -> void:
 	outline.antialiased = true
 	add_child(outline)
 	# 상단 발광 라인 (착지면 인지) · env 액센트 색조(맵 성격이 발판 조명에도 실림, 2026-08-17).
-	var pacc: Color = _env_palette(_indoor_env())["accent"]
+	var pacc: Color = backdrop._env_palette(backdrop._indoor_env())["accent"]
 	var glow_col: Color = pacc.lerp(Color(1, 1, 1), 0.30)
 	var glow := ColorRect.new()
 	glow.color = Color(glow_col.r, glow_col.g, glow_col.b, 0.7)
@@ -5733,19 +5297,6 @@ func _build_platform(x: float, y: float, w: float) -> void:
 	cap_r.position = Vector2(px + w - 1.0, py + 2.0)
 	cap_r.size = Vector2(3.0, 4.0)
 	add_child(cap_r)
-
-# 단순 사각형 폴리곤 · 외곽선 없는 채움. _build_platform/_build_background에서 사용.
-func _add_filled_rect(pos: Vector2, size: Vector2, color: Color) -> Polygon2D:
-	var p := Polygon2D.new()
-	p.color = color
-	p.polygon = PackedVector2Array([
-		pos,
-		Vector2(pos.x + size.x, pos.y),
-		Vector2(pos.x + size.x, pos.y + size.y),
-		Vector2(pos.x, pos.y + size.y),
-	])
-	add_child(p)
-	return p
 
 func _build_wall(x: float) -> void:
 	# 세로 맵에서도 벽이 월드 전체 높이를 덮도록 height를 동적으로.
@@ -5766,7 +5317,7 @@ func _build_wall(x: float) -> void:
 	var wx: float = x - 30.0
 	var wtop: float = -200.0
 	var wh: float = wall_height
-	_add_filled_rect(Vector2(wx, wtop), Vector2(60.0, wh), Color(0.06, 0.07, 0.09))
+	backdrop._add_filled_rect(Vector2(wx, wtop), Vector2(60.0, wh), Color(0.06, 0.07, 0.09))
 	# 안쪽 면(보이는 쪽) · STAGE_LENGTH 끝(x>STAGE_LENGTH)이면 왼쪽이 안쪽, 시작(x<0)이면 오른쪽이 안쪽
 	var inner_left: bool = x >= 0.0   # 우측 벽이면 왼쪽 면이 실내를 향한다
 	var inner_x: float = wx if inner_left else (wx + 56.0)
@@ -5783,7 +5334,7 @@ func _build_wall(x: float) -> void:
 	face_grad.z_index = -2
 	add_child(face_grad)
 	# 안쪽 모서리 발광 · env 액센트 색조(발판·지평선과 같은 계열).
-	var wacc: Color = _env_palette(_indoor_env())["accent"]
+	var wacc: Color = backdrop._env_palette(backdrop._indoor_env())["accent"]
 	var glow := ColorRect.new()
 	glow.color = Color(wacc.r, wacc.g, wacc.b, 0.5)
 	glow.position = Vector2(inner_x, wtop)
