@@ -92,7 +92,7 @@ func _on_goal_reached(body: Node) -> void:
 	# 도전 방: 실패 상태에선 골 도달해도 보너스 없음 (이미 fail 분기로 처리됨)
 	if host.challenge.challenge_active and not host.challenge.challenge_failed:
 		GameState.add_xp(host.challenge.challenge_xp_on_clear, false)
-		host.subtitles._show_veil_subtitle(VeilDialogue.banded("도전 완수 확인. 교신도 없이 해내셨습니다.", "혼자 해냈네요, 요원."), 2.5)
+		host.subtitles._show_veil_subtitle(VeilDialogue.banded("통신 돌아왔습니다. 혼자서 빠져나오셨네요.", "통신 돌아왔어요. 저 없이도 잘하시네요. 그래도 저는 계속 말할 거예요."), 2.5)
 	host.goal_reached = true
 	GameState.profile_stage_end(_profile_alive_enemies())
 	# 연습장 · 출구 도달 = 세계 정지(설정 조작 중 수위·열차 등 해저드에 죽는 것 방지,
@@ -257,7 +257,7 @@ func _begin_clear_sequence() -> void:
 	if _check_pacifist_clear():
 		GameState.pacifist_line_shown = true
 		delay = maxf(delay, 3.2)   # 대사 읽을 여유
-		host.subtitles._show_veil_subtitle(VeilDialogue.banded("한 발도 쏘지 않으셨군요. 그런 답도 있습니다.", "한 발도 안 쏘고 지나왔네요. 그것도 하나의 답이겠죠."), 3.0)
+		host.subtitles._show_veil_subtitle(VeilDialogue.banded("한 발도 안 쏘고 지나오셨습니다. 탄약 기록이 깨끗합니다.", "한 발도 안 쏘고 지나왔네요. 보고서에 쓸 게 없어졌어요."), 3.0)
 	# 회수 문서 연출(ArcturusDocumentOverlay, layer 25)이 클리어 후 화면을 덮는 맵은 클리어 페이드
 	# (layer 38)가 문서를 가린다 → 페이드 생략(문서 자체 배경으로 어두워짐). ④ 이후 종이 문서는
 	# 스토리 lab 경로에만 남고, core_recovery는 터널 씬으로 전환이라 페이드가 자연스러운 이음새
@@ -295,7 +295,7 @@ func _begin_clear_sequence() -> void:
 	# ("단일 기록" 토스트는 2026-08-23 통일로 폐지 · 솜씨 축은 무피격/전원 처치가 담당.)
 	var banner_lines: Array = []
 	if GameState.last_clear_challenge:
-		banner_lines.append({"text": "도전 완수\n보상 가산", "perf": false})
+		banner_lines.append({"text": "도전 완수\n보상 추가", "perf": false})
 	elif GameState.last_clear_reward_note != "":
 		# 종류 보상(기록·정찰)은 지급 순간이 안 보이면 없는 것과 같다 · 위 카드가 없을 때 표시.
 		banner_lines.append({"text": GameState.last_clear_reward_note, "perf": false})
@@ -311,11 +311,11 @@ func _begin_clear_sequence() -> void:
 			and GameState.current_stage - GameState.bonus_line_last_stage >= 3:
 		GameState.bonus_line_last_stage = GameState.current_stage
 		if GameState.last_clear_nohit:
-			# EN: "Zero hits taken. Clean pass on this section."
-			veil_line = VeilDialogue.banded("피격 0. 이 구간, 깨끗하게 지나셨습니다.", "피격 0이에요. 이 구간, 깨끗하게 지나셨네요.")
+			# EN: "You didn't take a single hit in that sector."
+			veil_line = VeilDialogue.banded("이번 구역에서 한 대도 안 맞으셨습니다.", "한 대도 안 맞았네요. 제가 할 말이 없는데요.")
 		else:
-			# EN: "All area guards confirmed down. Nothing behind us now."
-			veil_line = VeilDialogue.banded("구역 경비, 전원 처치 확인했습니다. 등 뒤에 남은 적은 없습니다.", "구역 경비까지 전부 정리하셨네요. 등 뒤에 남은 적은 없어요.")
+			# EN: "Every guard in the sector's down. Nobody left behind us."
+			veil_line = VeilDialogue.banded("구역 경비를 전부 정리했습니다. 뒤에 남은 적은 없습니다.", "경비를 전부 정리했네요. 뒤는 안 봐도 되겠어요.")
 	if not banner_lines.is_empty():
 		var any_perf0: bool = GameState.last_clear_nohit or GameState.last_clear_allkill
 		_show_clear_banner(banner_lines, veil_line)

@@ -1,0 +1,330 @@
+extends Node
+# 타이틀에서 결말을 지나 다시 타이틀로 돌아올 때까지, 한 판을 실제 장면 전환으로 끝내 본다.
+# 요원은 다치지 않고 방의 길을 따라 옮겨지며, 적과 보스에게는 피해를 직접 준다. 글은 확인 키로 넘기고 단추는 눌러서 고른다.
+# 재미나 난이도를 재는 도구가 아니다. 어디선가 게임이 멈추지 않는지, 화면이 빠짐없이 이어지는지만 본다.
+# 90초(게임 시간) 동안 아무것도 나아가지 않으면 막힌 것으로 보고, 그때 떠 있던 것을 적는다.
+#
+# 실행: python tools/campaign.py [--cases act3,destroy,...] [--lang en]
+# 환경: CAMP_CASE=<갈래>, CAMP_FROM=<시작할 스테이지, 0부터>, CAMP_UNTIL=<이 스테이지에 닿으면 끝. 비우면 결말까지>,
+#       CAMP_PICK=<갈림길에서 고를 길의 차례>, CAMP_WALL=<실제 시간 제한(초)>,
+#       CAMP_CASE=tour 와 CAMP_TOUR=<맵,맵,...> 이면 갈림길에서 그 맵들을 차례로 골라 전부 지나간다.
+# EOY_LANG 을 함께 주면 지나가는 화면마다 한국어가 남은 글을 [LEAK] 으로 알린다.
+# 마지막 줄: [CAMP] PASS|FAIL <갈래> 결말=<이름> 지나온 방=<목록>
+
+const LocLeak = preload("res://tools/LocLeak.gd")
+const STEP: float = 24.0          # 한 틱에 옮기는 거리(px)
+const STUCK: int = 90 * 60        # 이만큼 나아가지 않으면 막힌 것이다(프레임)
+
+var case_id: String = "extract"
+var from_stage: int = 0
+var until: int = 99
+var pick: int = 0                 # 갈림길마다 몇 번째 길로 갈지
+var tour: PackedStringArray = []  # 비어 있지 않으면 갈림길에서 이 맵들을 차례로 고른다(다 돌면 끝)
+var _tick: int = 0
+var _in_scene: int = 0            # 이 장면에 들어온 뒤의 프레임
+var _last_scene: Node = null
+var _moved_at: int = 0            # 마지막으로 나아간 프레임
+var _mark: String = ""
+var _started: bool = false
+var _seen: Array = []             # 지나온 방
+var _screens: Dictionary = {}     # 지나온 화면
+var _leaks: Dictionary = {}
+var _up: Array = []               # 다음 틱에 뗄 키
+var _was: Vector2 = Vector2.ZERO  # 지난 틱의 요원 자리
+var _held: int = 0                # 앞이 막혀 제자리걸음한 틱
+var _ending: String = ""
+var _over: bool = false
+var _wall: int = 0                # 실제 시간으로 이만큼(ms) 지나면 그 자리의 상태를 적고 끝낸다. 0이면 재지 않는다.
+
+func _ready() -> void:
+	GameState.persist_blocked = true
+	if OS.get_environment("CAMP_CASE") != "":
+		case_id = OS.get_environment("CAMP_CASE")
+	if OS.get_environment("CAMP_FROM") != "":
+		from_stage = int(OS.get_environment("CAMP_FROM"))
+	if OS.get_environment("CAMP_UNTIL") != "":
+		until = int(OS.get_environment("CAMP_UNTIL"))
+	pick = int(OS.get_environment("CAMP_PICK"))
+	tour = OS.get_environment("CAMP_TOUR").split(",", false)
+	_wall = int(OS.get_environment("CAMP_WALL")) * 1000
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_leave_scene.call_deferred()
+
+# 장면이 바뀌어도 남도록 뿌리로 옮기고, 지금 장면 자리에는 빈 노드를 둔다.
+func _leave_scene() -> void:
+	var tree: SceneTree = get_tree()
+	var root: Node = tree.root
+	get_parent().remove_child(self)
+	var stub := Node.new()
+	root.add_child(stub)
+	tree.current_scene = stub
+	root.add_child(self)
+	SceneRouter.go(tree, SceneRouter.TITLE)
+
+func _physics_process(_delta: float) -> void:
+	if _over:
+		return
+	_tick += 1
+	for a in _up:
+		_press(str(a), false)
+	_up.clear()
+	var sc: Node = get_tree().current_scene
+	if sc == null or sc.scene_file_path == "":
+		return
+	if sc != _last_scene:
+		_last_scene = sc
+		_in_scene = 0
+		_moved_at = _tick
+		_screens[_name(sc)] = true
+	_in_scene += 1
+	if _tick % 30 == 0 and not TranslationServer.get_locale().begins_with("ko"):
+		LocLeak.scan(get_tree().root, _name(sc), _leaks)
+	if _started and _name(sc) == "briefing" and GameState.current_stage >= until:
+		_finish(true, "")
+		return
+	if _tick % 60 == 0:           # 온 화면을 훑는 일이라 1초에 한 번만 본다
+		var m: String = _progress(sc)
+		if m != _mark:
+			_mark = m
+			_moved_at = _tick
+		elif _tick - _moved_at > STUCK:
+			_finish(false, "막힘: " + _describe(sc))
+			return
+		if _wall > 0 and Time.get_ticks_msec() > _wall:
+			_finish(false, "시간 초과: " + _describe(sc))
+			return
+	match _name(sc):
+		"title":
+			_on_title(sc)
+		"route_map":
+			if _in_scene == 40 and case_id == "tour":
+				if tour.is_empty():
+					_finish(true, "")
+					return
+				var route: Dictionary = RouteData.get_route_by_id(tour[0])
+				tour.remove_at(0)
+				for n in 14:
+					if RouteData._stage_in_range(route, n):
+						GameState.current_stage = n
+						break
+				sc.set("pool", [route])
+				sc.call("_on_button_pressed", 0)
+			elif _in_scene == 40:
+				var pool: Array = sc.get("pool")
+				sc.call("_on_button_pressed", pick % maxi(1, pool.size()))
+		"stage":
+			_on_stage(sc)
+		"core_tunnel":
+			_hold("move_right", str(sc.get("_phase")) == "walk")
+			_push_on()
+		"death":
+			_finish(false, "다치지 않아야 하는데 사망 화면이 떴다: " + _describe(sc))
+		"credits":
+			if bool(sc.get("_menu_shown")):
+				if _in_scene % 30 == 0:
+					sc.call("_on_exit_pressed")
+			else:
+				_push_on()
+		_:
+			if _name(sc) == "ending":
+				_hold("jump", bool(sc.get("sequence_complete")))      # 마지막은 길게 눌러 크레딧으로 간다
+				if bool(sc.get("sequence_complete")):
+					return
+			if _name(sc) == "ending" and _ending == "":
+				_ending = EndingResolver.resolve(GameState.disposal_choice, GameState.truth_seen, GameState.effective_followed(), GameState.rec_count)
+			_push_on()
+
+func _name(sc: Node) -> String:
+	return sc.scene_file_path.get_file().get_basename()
+
+# ── 타이틀 ────────────────────────────────────────────────
+
+func _on_title(sc: Node) -> void:
+	if _started:
+		if _in_scene == 30:
+			_finish(_ending != "", "결말 없이 타이틀로 돌아왔다" if _ending == "" else "")
+		return
+	if _in_scene == 20:
+		sc.call("_on_start_pressed")
+	elif _in_scene == 40:
+		sc.call("_on_mode_pressed", case_id == "story")
+	elif _in_scene == 60:
+		_started = true
+		sc.call("_on_tutor_pressed", false)
+		GameState.current_stage = from_stage
+
+# ── 스테이지 ──────────────────────────────────────────────
+
+func _on_stage(sc: Node) -> void:
+	if _in_scene == 1:
+		_seen.append("%s:%d" % [GameState.current_route_id.trim_prefix("route_"), GameState.current_segment])
+		if case_id == "truth":
+			GameState.truth_seen = true
+	_push_on()
+	if get_tree().paused:
+		return
+	var p: Node2D = sc.get("player")
+	if p == null or not is_instance_valid(p):
+		return
+	GameState.player_hp = GameState.player_max_hp
+	p.set("clear_protect", true)
+	if _tick % 12 == 0:
+		_hurt_all()
+	# 마지막 보스는 요원이 다가가 그려 낸 벽을 쏴 찢어야 모습을 드러낸다.
+	for b in get_tree().get_nodes_in_group("boss_hittable"):
+		var at: Vector2 = (b as Node2D).global_position
+		p.global_position = p.global_position.move_toward(at + Vector2(-260.0 if at.x > 700.0 else 260.0, 20.0), STEP)
+		p.set("velocity", Vector2.ZERO)
+	if bool(sc.get("goal_reached")) or _boss_here():
+		return
+	var goal: Vector2 = sc.get("_goal_pos")
+	if GameState.current_route_id == "route_hidden":
+		# 숨은 방. 첫 단말기를 켜 놓고, 말이 끝나기 전에 두 번째 단말기 앞에 먼저 가서 기다린다.
+		var ar: Object = sc.get("archive")
+		var first: bool = str(ar.get("archive_active_term")) == "" and not bool(ar.get("archive_term1_done"))
+		goal = Vector2(1500.0 if first else 2700.0, p.global_position.y)
+		_held = 0
+	elif str(sc.get("_goal_type")) != "POSITION":
+		return        # 다 쓰러뜨려야 끝나는 방은 제자리에서 기다린다
+	var gate: Object = sc.get("mid_gate")
+	var gx: float = INF
+	if gate != null and str(gate.get("_mid_gate_mode")) != "" and not bool(gate.get("_mid_gate_opened")) and not bool(gate.get("_mid_gate_pass_open")):
+		gx = float(gate.get("_mid_gate_x")) if p.global_position.x < float(gate.get("_mid_gate_x")) else INF
+	if gx < INF and str(gate.get("_mid_gate_mode")) == "lever":
+		# 레버 앞에 서서 공격으로 당긴다. 겹친 것을 알아채는 데 몇 틱이 걸린다.
+		for l in get_tree().get_nodes_in_group("lever"):
+			if not bool(l.get("active")) and (l as Node2D).global_position.x < gx:
+				goal = (l as Node2D).global_position
+				break
+		if p.global_position.distance_to(goal) < 30.0:
+			_held = 0        # 레버 앞에 서 있는 것은 막힌 것이 아니다
+			if _tick % 30 == 0:
+				_press("attack", true)
+				_up.append("attack")
+	var to: Vector2 = p.global_position.move_toward(goal, STEP)
+	to.x = minf(to.x, gx - 90.0)
+	# 턱이나 잔해에 막히면 점프하듯 위로 오르며 민다. 두 번 뛰어 닿는 높이(260px)를 넘는 벽은 넘지 않는다.
+	_held = _held + 1 if p.global_position.distance_to(_was) < 6.0 else maxi(0, _held - 1)
+	_was = p.global_position
+	if _held > 8:
+		to = p.global_position + Vector2(signf(goal.x - p.global_position.x) * STEP * 0.5, -STEP)
+		if _held > 8 + int(260.0 / STEP):
+			_held = 0
+	p.global_position = to
+	p.set("velocity", Vector2.ZERO)
+
+func _boss_here() -> bool:
+	return get_tree().get_nodes_in_group("boss").size() > 0 or get_tree().get_nodes_in_group("boss_hittable").size() > 0
+
+func _hurt_all() -> void:
+	var done: Dictionary = {}
+	for w in get_tree().get_nodes_in_group("drawn_wall"):
+		w.call("hit_by_bullet")
+	for g in ["enemy", "boss", "boss_hittable"]:
+		for n in get_tree().get_nodes_in_group(g):
+			if done.has(n) or not n.has_method("take_damage") or n.is_queued_for_deletion():
+				continue
+			done[n] = true
+			var hard: bool = n.is_in_group("boss") or n.is_in_group("boss_hittable")
+			# 방패는 앞에서 막으므로 양쪽에서 한 번씩 준다.
+			n.call("take_damage", 6 if hard else 99, 1)
+			if is_instance_valid(n):
+				n.call("take_damage", 6 if hard else 99, -1)
+
+# ── 글과 단추 ─────────────────────────────────────────────
+
+# 떠 있는 것을 하나 넘긴다. 단추가 있으면 갈래에 맞는 것을 누르고, 없으면 확인 키를 누른다.
+func _push_on() -> void:
+	if _tick % 8 != 0:
+		return
+	var bs: Array = []
+	_buttons(get_tree().root, bs)
+	if bs.is_empty():
+		# 브리핑과 자막은 점프로, 대화 창과 문서는 확인 키로 넘어간다.
+		var k: String = "jump" if (_tick / 8) % 2 == 0 else "ui_accept"
+		_press(k, true)
+		_up.append(k)
+		return
+	if _tick % 40 != 0:
+		return        # 화면이 자리 잡을 틈
+	for page in get_tree().root.find_children("*", "Control", true, false):
+		if page is DisposalChoiceOverlay.Page:
+			var ids: Array = [GameState.DISPOSAL_EXTRACT, GameState.DISPOSAL_DESTROY, GameState.DISPOSAL_CONCEAL, GameState.DISPOSAL_LEAVE]
+			var at: int = maxi(0, ["extract", "destroy", "conceal", "leave"].find(case_id))
+			var picked: Callable = (page as DisposalChoiceOverlay.Page).on_picked
+			DisposalChoiceOverlay._finish((page as DisposalChoiceOverlay.Page).host_layer, str(ids[at]), picked)
+			return
+	(bs[0] as Button).pressed.emit()
+
+func _buttons(n: Node, out: Array) -> void:
+	if n is CanvasLayer and not (n as CanvasLayer).visible:
+		return
+	if n is CanvasItem and not (n as CanvasItem).visible:
+		return
+	if n is Button and not (n as Button).disabled and (n as Button).focus_mode != Control.FOCUS_NONE:
+		out.append(n)
+	for c in n.get_children():
+		_buttons(c, out)
+
+func _press(action: String, down: bool) -> void:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = down
+	Input.parse_input_event(e)
+
+func _hold(action: String, on: bool) -> void:
+	if on != Input.is_action_pressed(action):
+		_press(action, on)
+
+# ── 나아가는지 보기 ───────────────────────────────────────
+
+func _progress(sc: Node) -> String:
+	if _name(sc) != "stage":
+		return _name(sc) + ":" + _words()
+	var p: Node2D = sc.get("player")
+	var at: String = "%d" % int(p.global_position.distance_to(sc.get("_goal_pos")) / 60.0) if p != null and is_instance_valid(p) else ""
+	var hp: String = ""
+	for g in ["boss", "boss_hittable"]:
+		for n in get_tree().get_nodes_in_group(g):
+			hp += str(n.get("hp")) + ","
+	return "%s:%d:%s:%s:%d:%s" % [GameState.current_route_id, GameState.current_segment, at, hp, get_tree().get_nodes_in_group("enemy").size(), _words()]
+
+# 화면에 떠 있는 글의 앞부분. 글이 바뀌면 나아가고 있는 것이다.
+func _words() -> String:
+	var out: Array = []
+	_collect(get_tree().root, out)
+	return "/".join(out).left(400)
+
+func _collect(n: Node, out: Array) -> void:
+	if n is CanvasItem and not (n as CanvasItem).is_visible_in_tree():
+		return
+	if n is Label and (n as Label).text.length() > 6:
+		out.append((n as Label).text.left(24) + str((n as Label).visible_characters))
+	elif n is RichTextLabel:
+		out.append(str((n as RichTextLabel).visible_characters) + (n as RichTextLabel).get_parsed_text().left(24))
+	for c in n.get_children():
+		_collect(c, out)
+
+func _describe(sc: Node) -> String:
+	var d: String = _name(sc)
+	if _name(sc) == "stage":
+		var p: Node2D = sc.get("player")
+		var foes: Array = []
+		for e in get_tree().get_nodes_in_group("enemy"):
+			foes.append("%s@%d,%d" % [str(e.get("kind") if e.get("kind") != null else e.name), int((e as Node2D).global_position.x), int((e as Node2D).global_position.y)])
+		d += " %s 방%d 요원=%s 골=%s 멈춤=%s 관문=%s 적=%s" % [GameState.current_route_id, GameState.current_segment,
+			str(p.global_position.round()) if p != null and is_instance_valid(p) else "없음", str(sc.get("_goal_pos")), str(get_tree().paused),
+			str(sc.get("mid_gate").get("_mid_gate_mode")), ",".join(foes.slice(0, 8))]
+		var rd: Object = sc.get("rival_director")
+		if rd != null:
+			d += " 라이벌 단계=%s 대기 안테나=%s 보스=%s" % [str(rd.get("_rival_phase")), str(rd.get("_p1_dormant")), str(get_tree().get_nodes_in_group("boss_hittable"))]
+		var ch: Object = sc.get("challenge")
+		if ch != null and (bool(ch.get("challenge_active")) or bool(ch.get("challenge_pending"))):
+			d += " 도전 대기=%s 진행=%s 남은 시간=%s" % [str(ch.get("challenge_pending")), str(ch.get("challenge_active")), str(ch.get("challenge_time_remaining"))]
+	return d + " 글=" + _words().left(300)
+
+func _finish(ok: bool, why: String) -> void:
+	_over = true
+	print("[CAMP] %s %s 결말=%s 게임 %d초, 실제 %d초 화면=%s 지나온 방(%d)=%s%s" % ["PASS" if ok else "FAIL", case_id, _ending, _tick / 60.0, Time.get_ticks_msec() / 1000.0,
+		",".join(_screens.keys()), _seen.size(), " ".join(_seen), "" if why == "" else " | " + why])
+	get_tree().quit(0 if ok else 1)

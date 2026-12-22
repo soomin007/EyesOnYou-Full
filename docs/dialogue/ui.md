@@ -1,7 +1,8 @@
 # Eyes on You 대사집 · UI·시스템
 
 > KO는 코드 문자열 원문 그대로(한 글자도 수정 금지 · i18n 원문 보존). 코드가 진실이며,
-> 코드에서 대사를 바꾸면 이 파일도 같은 커밋에서 갱신한다. EN은 번역 세션에서 채운다.
+> 코드에서 대사를 바꾸면 이 파일도 같은 커밋에서 갱신한다. EN 은 VEIL 이 말하는 절(5절, 6.1b)과
+> 막 이름(9.3)만 채웠고, 나머지는 `locale/en.po` 를 채울 때 넣는다.
 > 앵커는 `파일.gd` 함수/상수명 기준(라인 번호 금지).
 >
 > 범위: 타이틀·설정·일시정지·사망·레벨업·스킬·도감·튜토리얼·HUD·도전방·배경 라벨·
@@ -393,63 +394,68 @@
 
 ## 5. 사망 화면
 
-### 5.1 고정 프레임 (`Death.gd` `_ready` / `_done_hint`)
+### 5.1 고정 문구 (`Death.gd` `_ready` `_layout` `_done_hint` `_boss_resume_line`)
 
-| 요소 | KO | EN |
+제목 `MISSION FAILED` 와 화자 이름 `VEIL` 은 옮기지 않는다.
+
+| 자리 | KO | EN |
 |---|---|---|
-| 제목 | MISSION FAILED | |
-| 화자 칩 | VEIL | |
-| 통계(스토리·연습장) | 사망 횟수  %d  /  도달 스테이지  %d | |
-| 통계(본편) | 사망 횟수  %d  /  도달 스테이지  %d  /  기록 덮어쓰기 잔여  %d | |
-| 진행 힌트(키보드) | [ SPACE  다시 시도 ]   [ ESC  타이틀 ] | |
-| 진행 힌트(패드) | [ A  다시 시도 ]   [ B  타이틀 ] | |
-| 첫 사망 추가 문장 | ...요원, 다른 결말도 있을지 모릅니다. | |
-| 재개 고지(일반) | [ 막 %d 첫 구역에서 재개 ] | |
-| 재개 고지(보스전 · 첫 단계) | [ 보스전 처음부터 재개 ] | |
-| 재개 고지(보스전 · 도달 단계 · 2026-09-04 §9.4 · `_boss_resume_line`) | [ 보스전 2단계부터 재개 ] / [ 보스전 3단계부터 재개 ] | |
-| 재개 고지(SENTINEL · 위장 자폭 뒤 재점화 구간 · 2026-09-11 `_boss_resume_line` ph ≥ 4) | [ 보스전 · 위장 자폭 뒤부터 재개 ] | |
+| 기록, 쓰러진 횟수 | 사망 횟수  %d | Deaths  %d |
+| 기록, 닿은 곳 | 도달 스테이지  %d | Stage reached  %d |
+| 버튼 | 다시 시도 | Try Again |
+| 버튼 | 타이틀 | Title |
+| 키보드 안내 | SPACE : 다시 시도   ESC : 타이틀 | SPACE : Try Again   ESC : Title |
+| 패드 안내 | A : 다시 시도   B : 타이틀 | A : Try Again   B : Title |
+| 처음 쓰러졌을 때 VEIL 의 말 뒤에 붙는 줄 | 꼭 이렇게 끝나라는 법은 없습니다. 이번에는 다르게 해 보셔도 됩니다. | It doesn't have to end this way. Try something different this time. |
+| 어디서 다시 시작하는지 | 막 %d 첫 구역에서 재개 | Resuming from the first sector of Act %d |
+| 어디서 다시 시작하는지, 보스전 첫 단계 | 보스전 처음부터 재개 | Boss fight, resuming from the start |
+| 어디서 다시 시작하는지, 보스전 2, 3단계 | 보스전 %d단계부터 재개 | Boss fight, resuming from phase %d |
+| 어디서 다시 시작하는지, SENTINEL 의 가짜 자폭 뒤 | 보스전, 위장 자폭 뒤부터 재개 | Boss fight, resuming after the fake self-destruct |
 
-### 5.2 VEIL 사망 브리핑 풀 (`VeilDialogue.gd` `DEATH_BY_BAND`)
+### 5.2 쓰러진 뒤 VEIL 의 말 (`VeilDialogue.gd` `DEATH_BY_BAND`)
 
-화자 전부 VEIL. 신뢰 밴드(cold/thaw/warm) × 맥락(첫 죽음/추천 따름/추천 무시)로 1개 랜덤.
+화자는 VEIL 이다. 화면에는 쓰러진 요원의 그림과 VEIL 의 초상, 글 상자가 있다. 신뢰 단계와 상황에 맞는 두 줄 가운데 하나가 무작위로 나온다.
+추천이 뜨지 않던 방에서 쓰러져도 '추천을 따르지 않았을 때'의 줄이 나오므로, 그 줄들은 추천을 말하지 않고도 뜻이 통하게 적었다.
 
-| 밴드 | 맥락 | KO | EN |
+| 신뢰 | 상황 | KO | EN |
 |---|---|---|---|
-| cold | first | 첫 손실입니다. 재정비하고 다시 갑니다. | |
-| cold | first | 괜찮습니다, 요원. 처음은 다 이렇습니다. | |
-| cold | followed | 제 경로가 까다로웠습니다. 다시 갑니다. | |
-| cold | followed | 제 판단이 어긋났던 모양입니다. 다시 가십시오. | |
-| cold | ignored | 다른 경로를 택하셨군요. 다시 갑니다. | |
-| cold | ignored | 이 경로는 아니었던 모양입니다. | |
-| thaw | first | 저도 좀 걱정했어요. 다시 가죠. | |
-| thaw | first | 이 구역이 어렵네요. 같이 풀어 봐요. | |
-| thaw | followed | 제 말을 믿었는데 결과가 안 좋았네요. 미안해요. | |
-| thaw | followed | 제 판단이 틀렸어요. 미안해요, 요원. | |
-| thaw | ignored | 제 말은 안 들었는데, 결과는 비슷하네요. | |
-| thaw | ignored | 요원 방식대로 해 봤는데, 쉽지 않죠. | |
-| warm | first | 거의 다 왔어요. 다시 해 봐요. | |
-| warm | first | 여기서 멈출 우리가 아니잖아요. | |
-| warm | followed | 제가 잘못 봤어요... 미안해요. 다시 가요. | |
-| warm | followed | 마지막인데 쉽지 않네요. 저도 그래요. | |
-| warm | ignored | 여기서 멈추지 않아도 돼요, 요원. | |
-| warm | ignored | 요원 방식이 틀린 건 아니었어요. | |
+| 낮음 | 처음 쓰러졌을 때 | 요원 신호가 끊겼다가 돌아왔습니다. 움직일 수 있으면 다시 갑니다. | I lost your signal for a moment. If you can move, we go again. |
+| 낮음 | 처음 쓰러졌을 때 | 첫 실패입니다. 어디서 막혔는지는 적어 뒀습니다. 다시 가십시오. | First time down. I've marked where it went wrong. Go again. |
+| 낮음 | 추천을 따랐을 때 | 제가 안내한 길이었습니다. 제 판단이 틀렸습니다. 다시 가십시오. | I led you in there. I got it wrong. Go again. |
+| 낮음 | 추천을 따랐을 때 | 제 안내대로 가다가 쓰러지셨습니다. 놓친 것이 없는지 다시 보겠습니다. | You went down following my directions. I'm going back over what I missed. |
+| 낮음 | 추천을 따르지 않았을 때 | 여기까지는 통했습니다. 이다음부터 방법을 바꿔 보십시오. | It worked up to this point. Change your approach from here on. |
+| 낮음 | 추천을 따르지 않았을 때 | 멈춘 지점은 기록했습니다. 준비되면 다시 가십시오. | I've logged where you stopped. Go again when you're ready. |
+| 중간 | 처음 쓰러졌을 때 | 신호가 잠깐 끊겼습니다. 그 몇 초가 꽤 길더군요. 다시 가시죠. | I lost your signal for a few seconds. They were long ones. Let's go again. |
+| 중간 | 처음 쓰러졌을 때 | 저도 여기는 처음이라 놓친 게 있었네요. 이번에는 더 잘 보겠습니다. | This sector's new to me too, and I missed something. I'll watch closer this time. |
+| 중간 | 추천을 따랐을 때 | 제 말대로 했다가 이렇게 됐네요. 죄송합니다. 이번에는 더 따져 보겠습니다. | You did what I said and this is what you got. I'm sorry. I'll think it through this time. |
+| 중간 | 추천을 따랐을 때 | 이번 건 제가 잘못 봤습니다. 변명은 안 하겠습니다. | I read that one wrong. No excuses. |
+| 중간 | 추천을 따르지 않았을 때 | 방금 건 저도 늦게 봤습니다. 둘 다 조금만 빨라지면 되겠네요. | I was late on that one too. We both just need to be a little faster. |
+| 중간 | 추천을 따르지 않았을 때 | 방금 그 움직임은 말릴까 하다가 말았습니다. 말릴 걸 그랬네요. | I almost told you not to try that. I should have. |
+| 높음 | 처음 쓰러졌을 때 | 여기까지 와서 처음 쓰러졌네요. 기록은 깨졌어도 요원은 멀쩡하니까 됐어요. | First time down, all this way in. Your streak's broken. You aren't. That'll do. |
+| 높음 | 처음 쓰러졌을 때 | 신호 돌아왔네요. 이런 건 한 번이면 충분해요. 다음엔 조심 좀 하세요. | Got your signal back. Once is plenty. Be more careful next time. |
+| 높음 | 추천을 따랐을 때 | 제 말 듣다가 이렇게 됐네요. 제가 잘못 봤어요. 다음은 요원 감으로 가 보죠. | That's what you get for listening to me. I read it wrong. Let's go with your gut next time. |
+| 높음 | 추천을 따랐을 때 | 이번 건 제 탓이니까 원망하셔도 돼요. 대신 다시 가면서 하세요. | That one's on me. You're allowed to hold it against me. Just do it while moving. |
+| 높음 | 추천을 따르지 않았을 때 | 어디까지 통하는지는 알았네요. 다음엔 그 앞에서 한 번 쉬어 가요. | Well, now we know how far that gets us. Take a breath before that spot next time. |
+| 높음 | 추천을 따르지 않았을 때 | 요원 방식이 틀린 건 아니에요. 운이 없었죠. 다시 가요. | Nothing wrong with how you did it. Just bad luck. Let's go again. |
 
-### 5.3 실력 오버레이 풀 (`VeilDialogue.gd` `DEATH_STRUGGLE` / `DEATH_SKILLED`)
+### 5.3 실력에 따라 달라지는 말 (`VeilDialogue.gd` `DEATH_STRUGGLE` `DEATH_SKILLED`)
 
-| 풀 | 밴드 | KO | EN |
+화자는 VEIL 이다. 조건에 맞으면 5.2 의 줄을 대신한다.
+
+| 누구에게 | 신뢰 | KO | EN |
 |---|---|---|---|
-| 고전(STRUGGLE) | cold | 고전 중이군요. 침착하게, 다시 갑니다. | |
-| 고전 | cold | 어려운 구간입니다. 한 번 더 가시죠. | |
-| 고전 | thaw | 많이 막히죠. ...같이 천천히 가 봐요. | |
-| 고전 | thaw | 여기 어렵네요. 제가 더 짚어 드릴게요. | |
-| 고전 | warm | 이 임무가 너무 버거우면, 말해 줘도 돼요. | |
-| 고전 | warm | 제가 더 잘 안내했어야 했는데. | |
-| 고수(SKILLED) | cold | 흔치 않네요, 요원. 바로 갑니다. | |
-| 고수 | cold | 드문 일입니다. 재시도. | |
-| 고수 | thaw | 이런 적 잘 없는데. 바로 가요. | |
-| 고수 | thaw | 어, 막혔네요. 다시 가요. | |
-| 고수 | warm | 여기서 잡힐 줄은 몰랐네요. 다시 가요. | |
-| 고수 | warm | 이런 데서 멈출 요원이 아닌데. 가죠. | |
+| 자주 쓰러지는 사람 | 낮음 | 여러 번 막혔습니다. 쏘는 것보다 피하는 것부터 하십시오. | That's several times now. Dodge first, shoot second. |
+| 자주 쓰러지는 사람 | 낮음 | 여기는 원래 어려운 구간입니다. 한 번 더 가십시오. | This stretch is hard for anyone. Go again. |
+| 자주 쓰러지는 사람 | 중간 | 저도 여기는 뾰족한 수가 없습니다. 조금씩 익히는 게 빠르겠네요. | I don't have a clever answer for this one either. We'll have to learn it a bit at a time. |
+| 자주 쓰러지는 사람 | 중간 | 급하게 붙으면 대개 이렇게 됩니다. 한 박자만 늦춰 보시죠. | This is usually what happens when you rush in. Try it half a beat slower. |
+| 자주 쓰러지는 사람 | 높음 | 쉬었다 가셔도 돼요. 시설이 어디 가겠어요. | You can take a break. The facility isn't going anywhere. |
+| 자주 쓰러지는 사람 | 높음 | 제가 더 빨리 말했으면 피했을 공격도 있었어요. 다음엔 빨리 말할게요. | Some of those hits you'd have dodged if I'd called them sooner. I'll be quicker. |
+| 좀처럼 안 쓰러지는 사람 | 낮음 | 드문 일이라 기록해 두겠습니다. 바로 다시 갑니다. | That doesn't happen often. I'm making a note of it. Straight back in. |
+| 좀처럼 안 쓰러지는 사람 | 낮음 | 지금까지 기록으로 보면 나올 수 없는 결과입니다. 다시 가십시오. | Going by your record, that shouldn't have happened. Go again. |
+| 좀처럼 안 쓰러지는 사람 | 중간 | 솔직히 예상 못 했습니다. 바로 다시 가시죠. | Honestly, I didn't see that coming. Let's go straight back in. |
+| 좀처럼 안 쓰러지는 사람 | 중간 | 요원이 여기서 막힐 줄은 몰랐네요. 저도 방심했습니다. | I didn't expect this place to stop you. I let my guard down too. |
+| 좀처럼 안 쓰러지는 사람 | 높음 | 못 본 걸로 할게요. 다시 가요. | I didn't see that. Let's go again. |
+| 좀처럼 안 쓰러지는 사람 | 높음 | 가끔은 져 줘야 저쪽도 할 맛이 나겠죠. 다시 가요. | Have to let them win one now and then. Let's go. |
 
 ---
 
@@ -466,49 +472,53 @@
 | 하단 버튼 | 전체 스킬 트리 보기 | |
 | 카드 계열 병기 | %s\n[%s] (이름\n[계열]) | |
 
-### 6.1b 레벨업 VEIL 조언 (`VeilDialogue.gd` `get_levelup_advice` / `_matchup_line` / `SKILL_GENERIC_COMMENTS`)
+### 6.1b 레벨업 때 VEIL 의 조언 (`VeilDialogue.gd` `get_levelup_advice` `_matchup_line` `SKILL_GENERIC_COMMENTS`)
 
-- 화자: VEIL · 맥락: 레벨업 카드 위 조언 1줄. 상성 추천(★) > 태그 추천 > 범용 순.
-- 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, `· warm` = warm 밴드 변형(`banded`).
+화자는 VEIL 이다. 스킬 카드 석 장 위에 한 줄이 나온다. 다음 방의 적에게 잘 듣는 스킬이 있으면 그 줄이, 없으면 방의 성격에 맞는 줄이, 그것도 없으면 아무 때나 쓰는 줄이 나온다.
 
-| 키 | KO | EN |
+| 무엇을 권할 때 | 신뢰 | KO | EN |
+|---|---|---|---|
+| 폭발물 | 낮음과 중간 | 방패병이 정면을 막습니다. 폭발물이면 방패째 뚫립니다. | Shield guards block shots from the front. Explosives go right through the shield. |
+| 폭발물 | 높음 | 방패병이 정면을 막아요. 폭발물이면 방패째 뚫리죠. | Shield guards stop your shots from the front. Explosives go straight through, though. |
+| 방어막 | 낮음과 중간 | 저격수가 노립니다. 방어막이 있으면 한 발은 막고 지나갑니다. | There are snipers. With a barrier you can take one shot and keep walking. |
+| 방어막 | 높음 | 저격수가 노리네요. 방어막이 있으면 한 발은 막고 지나가요. | There are snipers in this one. A barrier will eat one shot and get you past. |
+| 활강 | 낮음과 중간 | 드론이 위에서 폭탄을 떨어뜨립니다. 활강이 있으면 공중에서 비켜 갈 수 있습니다. | Drones drop bombs from above. With a glide you can slip aside in midair. |
+| 활강 | 높음 | 드론이 위에서 폭탄을 떨어뜨리는데, 활강이 있으면 공중에서 비켜 갈 수 있어요. | Drones drop bombs from above. A glide lets you slip out of the way in midair. |
+| 화력 | 낮음과 중간 | 자폭병은 붙기 전에 잡아야 합니다. 화력부터 올려 두십시오. | Bombers have to go down before they reach you. Raise your firepower first. |
+| 화력 | 높음 | 자폭병은 붙기 전에 잡아야 해요. 화력부터 올려 두세요. | You want bombers down before they reach you. Get your firepower up. |
+| 그 밖의 맞는 스킬 | 낮음과 중간 | 이 구역에는 이 스킬이 잘 맞습니다. | This skill suits the sector we're in. |
+| 그 밖의 맞는 스킬 | 높음 | 이 구역엔 이게 잘 맞아요. | This one's a good fit for where we are. |
+| 붙어서 싸우는 방 | 낮음과 중간 | 가까이 붙는 적이 많은 구간입니다. 빨리 쓰러뜨릴 화력이 필요합니다. | A lot of them get in close here. You'll want enough firepower to drop them fast. |
+| 붙어서 싸우는 방 | 높음 | 붙어서 싸우는 적이 많아요. 저라면 화력부터 올리겠는데요. | They like to get up close here. If it were me, I'd raise firepower first. |
+| 함정이 많은 방 | 낮음과 중간 | 함정이 많은 구간입니다. 대시 강화나 활강이 있으면 지나가기 쉽습니다. | This stretch is full of traps. A better dash or a glide makes it a lot easier. |
+| 함정이 많은 방 | 높음 | 함정이 많은 구간이라, 대시 강화나 활강이 있으면 지나가기 쉬워요. | Lots of traps in here. A better dash or a glide would make it easier. |
+| 드론이 많은 방 | 낮음과 중간 | 드론은 폭탄을 떨어뜨리기 전에 잡아야 합니다. 화력을 추천합니다. | You want drones down before they drop their bombs. I'd go with firepower. |
+| 드론이 많은 방 | 높음 | 드론은 폭탄을 떨어뜨리기 전에 잡는 게 편해요. 화력 쪽을 보세요. | Drones are easier to deal with before they drop anything. I'd go for firepower. |
+| 숨을 데가 없는 방 | 낮음과 중간 | 이 구간은 숨을 데가 없습니다. 생존 계열을 추천합니다. | Nowhere to hide in this stretch. I'd recommend something that keeps you alive. |
+| 숨을 데가 없는 방 | 높음 | 숨을 데가 없는 구간이에요. 버틸 수 있는 걸로 고르세요. | There's nowhere to hide in this one. Pick something that lets you take a hit. |
+| 위로 올라가는 방 | 낮음과 중간 | 위로 가는 길입니다. 이동 능력이 있으면 수월합니다. | It's a climb. Better movement will make it easier. |
+| 위로 올라가는 방 | 높음 | 계속 올라가는 길이에요. 이동 쪽이 있으면 다리가 덜 고생하겠죠. | It's uphill the whole way. Your legs will thank you for a movement skill. |
+| 도전방 | 낮음과 중간 | 맞으면 손해가 큰 구간입니다. 생존 능력을 하나 챙겨 두십시오. | Getting hit costs a lot in there. Take something that keeps you alive. |
+| 도전방 | 높음 | 맞으면 손해가 큰 데예요. 생존 쪽으로 하나 챙기세요. | Every hit costs you in there. Grab something for survival. |
+| 정면으로 싸우는 방 | 낮음과 중간 | 정면으로 싸워야 하는 구간입니다. 화력이 모자라면 길어집니다. | This one's a head-on fight. If you're short on firepower, it'll drag. |
+| 정면으로 싸우는 방 | 높음 | 정면으로 싸워야 하는 데라, 화력이 모자라면 길어져요. | It's a head-on fight. It'll drag if you're short on firepower. |
+
+아무 때나 쓰는 줄이다.
+
+| 신뢰 | KO | EN |
 |---|---|---|
-| 상성 explosive | 방패병이 정면을 막습니다. 폭발물이면 방패째 뚫립니다. | |
-| 상성 explosive · warm | 방패병이 정면을 막아요. 폭발물이면 방패째 뚫리죠. | |
-| 상성 barrier | 저격수가 노립니다. 방어막이 있으면 한 발은 막고 지나갑니다. | |
-| 상성 barrier · warm | 저격수가 노리네요. 방어막이 있으면 한 발은 막고 지나가요. | |
-| 상성 glide | 드론이 위에서 옵니다. 글라이드로 떠서 피하며 처리하십시오. | |
-| 상성 glide · warm | 드론이 위에서 와요. 글라이드로 떠서 피하면서 처리해 보세요. | |
-| 상성 fire_boost | 자폭병이 붙기 전에 화력부터 올려 두십시오. | |
-| 상성 fire_boost · warm | 자폭병이 붙기 전에 화력을 올려 두는 게 어때요? | |
-| 상성 폴백 | 이 구역에 맞는 한 수가 있습니다. | |
-| 상성 폴백 · warm | 이 구역에 맞는 한 수가 있어요. | |
-| 태그 근접전 | 근접전이 많은 구간입니다. 화력이 필요합니다. | |
-| 태그 근접전 · warm | 근접전이 많아요. 화력이 있으면 좋겠어요. | |
-| 태그 함정 | 함정 구간입니다. 대시 강화나 글라이드가 유효합니다. | |
-| 태그 함정 · warm | 함정 구간이에요. 대시 강화나 글라이드가 도움돼요. | |
-| 태그 드론 | 드론은 위에서 옵니다. 원거리 화력이 있으면 한결 안전합니다. | |
-| 태그 드론 · warm | 드론은 위에서 와요. 원거리가 있으면 한결 안전하죠. | |
-| 태그 노출 | 이 구간은 숨을 데가 없습니다. 생존 계열을 추천합니다. | |
-| 태그 노출 · warm | 이 구간은 숨을 데가 없어요. 생존 쪽이 안심돼요. | |
-| 태그 수직 | 위로 가는 길입니다. 이동 능력이 있으면 수월합니다. | |
-| 태그 수직 · warm | 위로 가는 길이네요. 이동 능력이 있으면 편하고요. | |
-| 태그 도전 | 위험한 구간입니다. 생존 능력 한 줄을 챙겨 두십시오. | |
-| 태그 도전 · warm | 여기 위험해요. 생존 능력 한 줄 챙겨두는 게 어때요. | |
-| 태그 전투 | 정면 교전입니다. 화력이 부족하면 길어집니다. | |
-| 태그 전투 · warm | 정면 교전이에요. 화력이 부족하면 길어져요. | |
-| 범용 ① | 어느 쪽도 나쁘지 않습니다. 요원이 고르십시오. | |
-| 범용 ② | 딱 집어드릴 게 없습니다. 끌리는 쪽으로. | |
-| 범용 ③ | 지금 스타일에 맞는 쪽으로 가시죠. | |
-| 범용 ④ | 이건 요원 판단이 낫습니다. | |
-| 범용 ⑤ | 무엇을 골라도 받치겠습니다. | |
-| 범용 ⑥ | 어느 쪽이든, 이유가 있으면 됩니다. | |
-| 범용 warm ① | 이번엔 어느 쪽도 나쁘지 않아요. 요원이 골라요. | |
-| 범용 warm ② | 딱 집어줄 게 없네요. 끌리는 쪽으로. | |
-| 범용 warm ③ | 지금 스타일에 맞는 걸로 가요. | |
-| 범용 warm ④ | 이건 요원 판단이 더 나아요. | |
-| 범용 warm ⑤ | 뭘 골라도 받쳐줄게요. | |
-| 범용 warm ⑥ | 어느 쪽이든 이유가 있으면 돼요. | |
+| 낮음과 중간 | 어느 쪽도 나쁘지 않습니다. 요원이 고르십시오. | No bad picks here. Your choice, Agent. |
+| 낮음과 중간 | 딱 집어 드릴 것이 없습니다. 손에 맞는 걸로 고르십시오. | I can't single one out. Go with whatever feels right. |
+| 낮음과 중간 | 지금까지 싸우신 방식에 맞는 걸 고르십시오. | Pick whatever fits the way you've been doing this. |
+| 낮음과 중간 | 이건 저보다 요원이 더 잘 아실 겁니다. | You'd know this one better than I would. |
+| 낮음과 중간 | 뭘 고르셔도 거기에 맞추겠습니다. | Whatever you take, I'll work around it. |
+| 낮음과 중간 | 다 쓸 데가 있습니다. 급한 것부터 고르십시오. | They're all useful. Start with what you need most. |
+| 높음 | 어느 쪽도 나쁘지 않아요. 요원이 고르세요. | None of these is a bad pick. You choose. |
+| 높음 | 이번엔 저도 딱 집어 말을 못 하겠네요. 손에 맞는 걸로 고르세요. | I can't call it this time. Take whatever feels right in your hands. |
+| 높음 | 지금까지 보니까 뭘 골라도 잘 쓰시던데요. | From what I've seen, you make good use of whatever you pick. |
+| 높음 | 이건 저보다 요원이 더 잘 알죠. | You know this one better than I do. |
+| 높음 | 뭘 고르든 제가 거기에 맞출게요. | Pick anything. I'll work around it. |
+| 높음 | 웬일로 제가 의견이 없네요. 이런 기회 흔치 않으니까 마음대로 고르세요. | No opinion from me. Doesn't happen often, so enjoy it. |
 
 ### 6.2 만렙 오버플로 보상 카드 (`LevelUpOverlay.gd` `show`)
 
@@ -640,7 +650,6 @@
 |---|---|---|
 | 체력 | HP  %s (하트) | |
 | 덮어쓰기 잔여 핍 | 기록  (● 잔여 · ○ 소모 · × 라이벌 잠김) | |
-| 도전 완수 토스트(`_show_clear_toast`) | 도전 완수 · 보상 가산 | |
 | 보상 지급 토스트(`last_clear_reward_note`) | 체력 1칸 회복 / 정찰 데이터 확보 · 다음 구간 표시 강화 | |
 | 레벨·경험치 | LV %d   XP %d/%d | |
 | 점수 | SCORE %d | |
@@ -652,13 +661,11 @@
 | 방어막 슬롯(`_refresh_hud` 인근) | 방어막 / 방어막  준비 / 방어막  %ds | |
 | 부활 슬롯 | 부활  준비 / 부활  %ds | |
 | 골 라벨(`_build_goal_position`) | ▼ 출구 | |
-| 황금 개체 태그(`StageWaves.gd` shiny 라벨) | 황금 개체 | |
 | 보스 자폭 카운트다운(`boss/SentinelDirector.gd` `_on_boss_self_destruct_started` · 숫자 = `SELF_DESTRUCT_TIME` 4.2) | SENTINEL OVERLOAD  %.1f | |
-| 보스 자폭 회피 안내(`boss/SentinelDirector.gd` avoid_label · 2026-09-11 붉은 띠로 교체) | 붉은 띠 위로 올라가십시오 | Get above the red band |
-| ~~보스 자폭 회피 안내(구)~~ · 2026-09-11 거리 회피 폐지로 삭제 | ~~노란 원 밖으로 멀어져요~~ | |
 | 보스 열 방출 라벨(`BossSentinel.gd` `LABEL_PURGE` · 2026-09-11 배기 → 열 방출) | 과열 · 김 배출 | |
 | 보스 실속 라벨(`BossSentinel.gd` `LABEL_STALL`) | 과열 · 제어 불능 | |
-| ~~보스 과부하 배기 라벨(구 `_vent_label`)~~ · 2026-09-11 삭제 | ~~과열 · 열 배출 중~~ | |
+
+정산판의 글자, 황금 개체, SENTINEL 의 붉은 띠 안내는 `veil_ingame.md` 에 있다.
 
 ### 9.2 조작 힌트 한 줄 (`GameState.gd` `controls_hint_line` / `action_label`)
 
@@ -668,15 +675,17 @@
 | 키보드(동적 조립) | %s/%s 이동   %s 점프   %s 내려가기   %s 사격   %s 대시   %s 스킬   %s·P 일시정지 | |
 | 마우스 라벨(`action_label`) | 마우스 좌클릭 / 마우스 우클릭 / 마우스 가운데 | |
 
-### 9.3 막 이름 (`GameState.gd` `ACTS`) · 막 진입 카드에 노출
+### 9.3 막 이름 (`GameState.gd` `ACTS`)
+
+막이 바뀔 때 뜨는 카드와 기록 재진입 화면에 나온다. 영어는 카드 제목처럼 첫 글자를 대문자로 쓴다.
 
 | 막 | KO | EN |
 |---|---|---|
-| ACT 1 | 침투 | |
-| ACT 2 | 잠입 | |
-| ACT 3 | 핵심부 | |
-| ACT 4 | 추적 | |
-| ACT 5 | 대면 | |
+| ACT 1 | 침투 | Break-In |
+| ACT 2 | 잠입 | Inside |
+| ACT 3 | 핵심부 | The Core |
+| ACT 4 | 추적 | Pursuit |
+| ACT 5 | 대면 | Face to Face |
 
 ### 9.4 상호작용 · 터치 (`LeverInteractable.gd` / `TouchControls.gd`)
 
@@ -685,33 +694,27 @@
 | 레버 근접 프롬프트(`_build_visual`) | 공격으로 당기기 | |
 | 터치 버튼 라벨(`_build_buttons`) | 사격 / 점프 / 대시 / 스킬 | |
 
-### 9.5 브리핑 목표 아이콘 (`MissionObjective.gd` `_draw`)
+### 9.5 브리핑 그림의 이름표
 
-| 요소 | KO | EN |
-|---|---|---|
-| 라벨 | 목표: 핵심 데이터 | |
+`briefing_routes.md` 7절에 있다.
 
 ---
 
-## 10. 도전방 · 블랙아웃 런 (`StageChallenge.gd`)
+## 10. 도전방 (`StageChallenge.gd`)
 
-시스템 문구만. 도전방 안 VEIL 자막(진입 경고·실패 위로·클리어 "혼자 해냈네요, 요원.")은
-`veil_ingame.md` 수록.
+표지와 시작 안내, VEIL 의 말은 `veil_ingame.md` 7절에 있다. 여기에는 원문이 영어라 옮기지 않는 글만 적는다.
 
-| 요소 | KO | EN |
-|---|---|---|
-| 차폐막 라벨(`_build_challenge_gate`) | [ DARK ZONE ]\n\n분류 미상 | |
-| 게이트 경고(`_build_challenge_gate`) | 출입 통제\nDARK ZONE | |
-| 시작 배너 제목(`_show_challenge_briefing_banner`) | BLACKOUT RUN | |
-| 시작 배너 본문 | %d초 안에 출구 도달 / 맞으면 -%d초 | |
-| 타이머 HUD(`_build_challenge_timer_hud`) | TIME  %.1f | |
+| 자리 | 글 |
+|---|---|
+| 입구 표지 | DARK ZONE |
+| 시작할 때 뜨는 제목 | BLACKOUT RUN |
+| 남은 시간 | TIME  %.1f |
 
 ---
 
-## 11. 배경 로어 라벨 → veil_ingame.md 부록 수록
+## 11. 배경의 표지판
 
-인월드 배경 시설 표지 텍스트(`scripts/stage/backdrop/`의 `_add_lore_label` 직접 호출 15 + 파라미터형 호출 6 +
-`DefenseCore.gd` 코어 태그, 전량 22종)는 `veil_ingame.md` "부록. 환경 라벨"에만 둔다(중복 수록 금지).
+방 그림 속에 그려 넣은 글이고 번역하지 않는다. `veil_ingame.md` 의 부록에 모아 두었다.
 
 ---
 

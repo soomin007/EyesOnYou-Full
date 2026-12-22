@@ -88,15 +88,18 @@ func _fire_drone_intro() -> void:
 func _drone_intro_line() -> String:
 	match GameState.veil_register_band():
 		"cold":
-			# EN: "Drone overhead. It drops bombs. Watch the sky."
+			# EN: "That's a drone. Run, and it bombs ahead of you. Stand still, and it bombs you. Watch for the drop
+			#      and move."
 			# ("부유 유닛" = 내부 용어 지적 · 무맥락 검수 1차, 2026-08-23)
-			return "머리 위에 드론입니다. 폭탄을 떨어뜨립니다. 위쪽을 경계하십시오."
+			return "드론입니다. 달리면 가는 쪽 앞에, 서 있으면 그 자리에 폭탄을 떨어뜨립니다. 떨어지는 걸 보고 비키십시오."
 		"warm":
-			# EN: "Drone overhead. It drops bombs, so keep an eye above you too."
-			return "드론이에요. 폭탄을 머리 위에 떨어뜨립니다. 위쪽도 챙기세요."
+			# EN: "That's a drone. Run, and it bombs ahead of you. Stand still, and it bombs you. Watch for the drop,
+			#      then move."
+			return "드론이에요. 달리면 가는 쪽 앞에, 서 있으면 그 자리에 폭탄을 떨어뜨려요. 떨어지는 걸 보고 비키세요."
 		_:
-			# EN: "That's a drone. It drops bombs from overhead. Check above you as well."
-			return "드론입니다. 폭탄을 머리 위에 떨어뜨립니다. 위쪽도 확인하십시오."
+			# EN: "That's a drone. It aims its bombs by the way you move. If it were me, I'd change direction the
+			#      second I saw one drop."
+			return "드론입니다. 요원이 움직이는 걸 보고 폭탄 떨어뜨릴 자리를 정합니다. 저라면 폭탄이 보이는 순간 방향부터 바꾸겠습니다."
 
 func _arm_ward_foreshadow_at(trigger_x: float) -> void:
 	var area := Area2D.new()
@@ -120,7 +123,7 @@ func _on_ward_foreshadow_zone(body: Node) -> void:
 	ward_foreshadow_triggered = true
 	# 한 줄에 합쳐 큐 부담 최소화 · 이전 3줄(...,오래됐어요,봉인했는지 몰라요)이
 	# 이스터에그 paused 동안 쌓였다가 풀린 뒤 줄줄이 표시되어 겹친 듯 보이던 문제.
-	host.subtitles._show_veil_subtitle(VeilDialogue.banded("오래된 구역입니다. 누가 봉인했는지, 기록에 없습니다.", "이 구역은 오래됐어요. 누가 봉인했는지 저도 몰라요."), 3.6)
+	host.subtitles._show_veil_subtitle(VeilDialogue.banded("이 근처에 전기를 쓰는 층이 하나 더 있습니다. 그런데 가는 길이 안 보입니다.", "전기를 쓰는 층이 하나 더 있어요. 그런데 가는 길이 안 보이네요. 신경 쓰이게."), 3.6)
 
 func _arm_veil_mistake_at(trigger_x: float, before_line: String, after_line: String) -> void:
 	# 트리거가 월드 밖이면 (vertical 등 좁은 맵) 건너뛰기
@@ -240,13 +243,13 @@ func _act3_vision_line(stage: int) -> String:
 	if GameState.story_mode:
 		# 보스 직전(stage 2)은 역전의 시작, 보스(stage 3)는 클라이맥스로 점증.
 		if stage >= 3:
-			return VeilDialogue.banded("여기는... 저도 안 보입니다. 이제 요원이 보십시오. 저는 듣겠습니다.", "여기는... 저도 안 보여요. 이제 요원이 봐요. 저는 들을게요.")
-		return VeilDialogue.banded("여기서부터는 잘 안 보입니다. 이제 요원이 제 눈입니다.", "여기서부터는 잘 안 보여요. 이제 요원이 제 눈이 돼 줘요.")
+			return VeilDialogue.banded("제 화면이 꺼졌습니다. 소리는 들리니, 앞은 요원이 보십시오.", "제 화면이 꺼졌어요. 소리는 들리니까, 앞은 요원한테 맡길게요.")
+		return VeilDialogue.banded("여기부터는 제 표시를 너무 믿지 마십시오.", "여기부터는 제 표시를 너무 믿지 마세요.")
 	if stage >= GameState.effective_total_stages() - 1:
-		return VeilDialogue.banded("여기는... 저도 안 보입니다. 이제 요원이 보십시오. 저는 듣겠습니다.", "여기는... 저도 안 보여요. 이제 요원이 봐요. 저는 들을게요.")
+		return VeilDialogue.banded("제 화면이 꺼졌습니다. 소리는 들리니, 앞은 요원이 보십시오.", "제 화면이 꺼졌어요. 소리는 들리니까, 앞은 요원한테 맡길게요.")
 	# 본편 onset은 막5(재구조화 후) · 막3 붕괴·reveal·막4 추적을 다 겪은 뒤의 재발이라
 	# "처음 알리는" 옛 문장은 시점이 안 맞았다(2026-08-15 지적). 겪어 본 현상의 귀환 톤으로.
-	return VeilDialogue.banded("또 시작입니다. 심장부에 드니 시야가 다시 죽습니다. 전처럼, 안 보이는 쪽은 요원 몫입니다.", "또 시작이네요. 심장부에 드니 시야가 다시 죽습니다. 전처럼, 안 보이는 쪽은 요원이 봐 줘요.")
+	return VeilDialogue.banded("요원 눈에 안 보이는 쪽은 제가 보겠다고 했는데, 여기서는 못 합니다. 표시가 거의 안 잡힙니다.", "요원 눈에 안 보이는 쪽은 제가 보겠다고 했는데, 여기서는 못 하겠네요. 표시가 거의 안 잡혀요.")
 
 # ─── 시야 붕괴 후 위험 미리 경고 (못 잡는 적 안내 §2) ───────────────
 # 이미 시야가 붕괴(GameState.veil_degraded)한 ACT3 후속 맵에 진입하면, VEIL은 함정·매복을
@@ -265,9 +268,9 @@ func _arm_degraded_hazard_warning() -> void:
 	var has_nest: bool = bool(host._map_data.get("nest_snipers", false))
 	if not (has_traps or has_nest):
 		return
-	var line: String = VeilDialogue.banded("여기는 제 시야가 흐립니다. 함정이 있어도 못 짚어줄 수 있습니다. 직접 살피십시오.", "여기, 제가 잘 못 봐요. 함정이 있어도 못 짚어줄 수 있어요. 직접 살펴요.")
+	var line: String = VeilDialogue.banded("여기는 함정이 있어도 제 화면에 안 잡힐 수 있습니다. 발밑과 천장을 직접 보십시오.", "여기는 함정이 있어도 제 화면에 안 잡힐 수 있어요. 발밑이랑 천장을 직접 봐 주세요.")
 	if has_nest and not has_traps:
-		line = VeilDialogue.banded("여기는 제 시야가 흐립니다. 매복이 있어도 못 짚어줄 수 있습니다. 직접 살피십시오.", "여기, 제가 잘 못 봐요. 매복이 있어도 못 짚어줄 수 있어요. 직접 살펴요.")
+		line = VeilDialogue.banded("여기는 저격수가 있어도 제 화면에 안 잡힐 수 있습니다. 높은 곳을 직접 보십시오.", "여기는 저격수가 있어도 제 화면에 안 잡힐 수 있어요. 높은 데를 직접 봐 주세요.")
 	# 진입 멘트(4.5s)가 가신 뒤 한 박자 늦게 · 겹쳐서 줄줄이 뜨지 않게.
 	var tw := host.create_tween()
 	tw.tween_interval(6.0)
@@ -363,14 +366,14 @@ func _tick_trap_warning() -> void:
 				_trap_warned = true
 				# 시야 붕괴(ACT3) 후엔 마커로 못 짚어주니 "잘 안 보인다"는 톤으로.
 				if GameState.veil_degraded:
-					host.subtitles._show_veil_subtitle("전방에 함정 신호. 확신이 없습니다. 발밑과 천장을 직접 살피십시오.", 3.4)
+					host.subtitles._show_veil_subtitle("앞에 함정이 있는 것 같은데, 제 화면으로는 확실하지 않습니다. 발밑과 천장을 보십시오.", 3.4)
 				else:
 					# 런당 2회까지만 · 함정 맵마다 같은 멘트가 반복돼 지겹다는 피드백(2026-08-11).
 					# 붕괴 경고는 상황성(그 맵의 시야 상태)이라 제한 없이 유지. 어투 = 전술 보고체.
 					if GameState.trap_warn_count >= 2:
 						return
 					GameState.trap_warn_count += 1
-					host.subtitles._show_veil_subtitle("저 포탑은 파괴할 수 없습니다. 발사 간격을 읽고 통과하십시오.", 3.2)
+					host.subtitles._show_veil_subtitle("저 포탑은 쏴도 안 부서집니다. 포탑이 쏘고 나서 잠깐 쉴 때 지나가십시오.", 3.2)
 				return
 
 # 측면 단독 둥지 저격수(회피 전용)에 처음 가까워지면 VEIL이 1회 안내 · "정면으론 못 잡으니
@@ -387,7 +390,7 @@ func _tick_avoid_warning() -> void:
 		if host.player.global_position.distance_to(en.global_position) < 430.0:
 			_avoid_warned = true
 			if GameState.veil_degraded:
-				host.subtitles._show_veil_subtitle("저 위 저격수, 제 쪽에선 흐릿합니다. 조준선을 피하거나, 글라이드로 위에서 덮치십시오.", 3.6)
+				host.subtitles._show_veil_subtitle("저 위 저격수는 제 화면에 흐리게 잡힙니다. 조준선을 피하거나, 활강으로 위에서 덮치십시오.", 3.6)
 			else:
-				host.subtitles._show_veil_subtitle("저 저격수는 정면으로 안 닿습니다. 조준선을 피해 가거나, 글라이드로 위에서 덮치십시오.", 3.6)
+				host.subtitles._show_veil_subtitle("저 저격수는 아래에서 쏴도 안 맞습니다. 조준선을 피해 지나가거나, 활강으로 위에서 덮치십시오.", 3.6)
 			return

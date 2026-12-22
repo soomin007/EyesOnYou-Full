@@ -27,9 +27,9 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 | ActorSheet (`tools/ActorSheet.tscn`) | 인물 그림을 크게 확대한 표. 새 인물을 그릴 때 자세와 뼈를 하나씩 본다 |
 | SimTrace (`tools/sim_trace.tscn`) | 봇이 전 맵을 15초씩 플레이하는 동안 요원, 적, 탄 상태를 6프레임마다 적는다(약 15초). 동작 보존 증명용 |
 | EnemyScenarios (`tools/enemy_scenarios.tscn`) | 봇 궤적에 잘 안 나오는 적 행동(호출병 증원, 둥지 저격, 엘리트, 위장과 시선 거짓, 농성 사냥, 열차 대피, 호위, 방패 막기) 54가지를 빈 무대에서 일으키고 매 프레임 상태를 적는다(약 15초). `SCEN_OUT=<폴더>`로 전과 후를 각각 돌려 `diff -rq`로 비교한다. `SCEN_SHOTS=60`을 주고 `hidden_desktop.py`로 띄우면 적 그림도 찍는다(590장). 적 코드를 고치면 이것으로 무엇이 달라졌는지 본다. 이름이 `rule_` 로 시작하는 시나리오는 적의 규칙(시야, 소리, 공격 차례, 예고 시간, 밀치기)을 스스로 판정하고, `qa.py` 의 `enemy` 항목이 이것을 돌린다 |
-| FunProbe (`tools/fun_probe.py`) | 성격이 다른 봇 셋(달리기, 멀리서 쏘기, 평소)으로 모든 방을 플레이해 맞은 횟수와 빈 시간을 잰다. `run <폴더>` 로 재고 `show <폴더> --before <이전 폴더>` 로 비교한다. `film <그림.jpg> --only route_a:1` 은 봇이 싸우는 모습을 한 장으로 묶는다. 설계와 바라는 값은 `docs/design/fun_pass.md` 에 있다 |
+| FunProbe (`tools/fun_probe.py`) | 성격이 다른 봇 셋(달리기, 멀리서 쏘기, 평소)으로 모든 방을 돌며 맞은 수, 위협이 있던 시간, 화면이 빈 시간을 잰다(6묶음 약 2분). `run <폴더> [--only 라우트:방] [--styles runner,camper] [--hits]` 로 재고 `show <폴더> [--before <이전 폴더>]` 로 비교한다. `film <그림.jpg> --only route_a:1` 은 봇이 싸우는 모습을 한 장으로 묶는다. 구조가 비었는지를 볼 뿐 재미를 판정하지 않는다. 목표와 기준은 `docs/design/fun_pass.md` |
 | PerfProbe (`tools/perf_probe.tscn`) | 맵마다 그리기 호출 수, 겹쳐 칠한 면적, 노드 수를 잰다(약 15초). `map_shots.py perf <저장.json>`, `perfdiff <전> <후>`. 그래픽을 고치면 폰 브라우저 예산을 넘지 않는지 확인한다 |
-| FunProbe (`tools/fun_probe.py`) | 성격이 다른 봇 셋(달리기, 멀리서 쏘기, 평소)으로 모든 방을 돌며 맞은 수, 위협이 있던 시간, 화면이 빈 시간을 잰다(6묶음 약 2분). `run <폴더> [--only 라우트:방] [--styles runner,camper]`, `show <폴더> [--before <이전 폴더>]`. 구조가 비었는지를 볼 뿐 재미를 판정하지 않는다. 목표와 기준은 `docs/design/fun_pass.md` |
+| CampaignSmoke (`tools/campaign.py`) | 타이틀에서 결말과 크레딧까지 한 판을 실제 장면 전환으로 끝내 본다. 막 다섯, 처리 네 가지, 진실, 스토리 모드, 그리고 갈림길에 나오는 맵 전부(열다섯 갈래, 약 20초). 어디선가 멈추면 그때의 방, 요원 자리, 떠 있던 글을 적는다. `--lang en` 을 주면 지나가는 화면마다 한국어가 남은 글을 찾는다. 장면을 잇는 코드나 관문, 단말기, 보스 단계를 고치면 돌린다 |
 | DeviceSheet (`tools/device_sheet.tscn`) | 장치 그림(관문, 엄폐물, 레버, 셔터 등)을 한 화면에 늘어놓고 두 배로 찍는다(3장, 3초). 실행 줄은 `tools/DeviceSheet.gd` 머리말 |
 | `tunnel_shots.tscn` | 14-2 코어로 가는 복도를 여덟 자리에 멈춰 놓고 찍고, 한 장을 그리는 데 걸리는 그래픽 카드 시간을 함께 잰다. `hidden_desktop.py`로 띄우고 `SHOT_OUT`에 폴더를 준다. |
 | DeviceStates (`tools/device_states.tscn`) | 장치가 눌리고 열리고 부서지는 순간을 전, 도중, 뒤 세 칸으로 찍어 한 장에 모은다(열 가지, 20초). `SHOT_ONLY`로 몇 줄만 찍을 수 있다 |

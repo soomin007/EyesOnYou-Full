@@ -145,7 +145,7 @@ class XpBar extends Control:
 
 func _build_hud() -> void:
 	canvas = CanvasLayer.new()
-	canvas.layer = 19   # 비네트(1)와 암전(12, 17) 위. 불이 꺼져도 체력은 보인다. 자막(20)보다는 아래다
+	canvas.layer = 19   # 암전(12, 17)과 비네트(18) 위. 불이 꺼져도 체력은 보인다. 자막(20)보다는 아래다
 	host.add_child(canvas)
 	_build_vitals()
 	_build_place()

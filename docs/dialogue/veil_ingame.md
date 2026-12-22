@@ -1,496 +1,514 @@
-# Eyes on You 대사집 · 인게임 VEIL 자막
+# Eyes on You 대사집: 방 안의 무전
 
-> KO는 코드 문자열 원문 그대로(한 글자도 수정 금지 · i18n 원문 보존). 코드가 진실이며,
-> 코드에서 대사를 바꾸면 이 파일도 같은 커밋에서 갱신한다. EN은 번역 세션에서 채운다.
-> 앵커는 `파일.gd` 함수/상수명 기준(라인 번호 금지).
+> 한국어(KO)는 코드의 글자열 그대로이고, 영어(EN)는 영어판에 들어갈 문안이다. 코드가 진실이므로 코드에서 대사를 바꾸면
+> 이 파일도 같은 커밋에서 바꾼다. 말투는 `../design/dialogue_voice.md`, 번역 순서와 도구는 `../localization/guide.md` 를 따른다.
+> `⏎` 는 줄바꿈(`\n`), `[[ ]]` 는 화면에서 색을 넣어 강조하는 낱말, `%d` 와 `%s` 는 숫자나 낱말이 들어가는 자리다.
+> 코드 자리는 `파일.gd` 와 함수나 상수의 이름으로 적는다. 줄 번호는 적지 않는다.
 
-수록 범위: 스테이지 플레이 중 뜨는 VEIL 자막(진입·문턱·시야·경고·특별 개체·막3 보스전)과
-그 주변 시스템 문구. 14-1 라이벌 보스전 → `rival.md` / 브리핑·루트 코멘트 → `briefing_routes.md` /
-??? 방·회수 문서·서버 로그 → `story_docs.md` / 사망·튜토리얼·도전방·HUD 라벨 → `ui.md`.
+방 안에서 VEIL 이 요원에게 하는 무전과 SENTINEL 전투의 자막, 방을 깬 뒤의 정산판을 싣는다. 방마다 걸어가다가 나오는 자막은 `briefing_routes.md`,
+'?'와 싸우는 14-1 의 말은 `rival.md`, 잠긴 문과 서버 기록 앞의 말은 `story_docs.md` 에 있다.
 
----
+따로 적지 않으면 화자는 VEIL 이고, 자막은 화면 아래 글 상자에 잠깐 떴다가 사라진다. 신뢰 단계는 낮음(cold), 중간(thaw), 높음(warm)이며,
+표에 단계가 둘로만 나뉘어 있으면 낮음과 중간이 같은 줄을 쓴다.
 
-## 1. 막 진입 · 문턱
+## 1. 처음 만나는 것들
 
-### 막 진입 문턱 멘트 → briefing_routes.md §3 수록
-- `VeilDialogue.gd` `ACT_ENTRY_BY_BAND`는 Briefing 화면에서 출력되므로(`Briefing.gd`가
-  브리핑 앞에 1줄 끼움) 원문은 `briefing_routes.md` §3에만 둔다(중복 수록 금지).
+### 화면 가장자리의 표시
 
-### 막 이름 (막 진입 카드 "ACT N · 이름") → ui.md 수록
-- `GameState.gd` `ACTS`의 막 이름 5종(침투/잠입/핵심부/추적/대면)은 시스템 라벨이라
-  원문은 `ui.md`에만 둔다.
+- 자리: 화면 밖에 있는 적을 처음 알려 줄 때 한 번.
+- 화면: 화면 가장자리에 적이 있는 방향을 가리키는 하늘색 표시가 떴다. 적은 아직 화면 밖에 있다.
+- 코드: `VeilSight.gd` `_call_threat`
 
-### 중간 관문 접근 힌트 (페이싱 확장, 맵당 1회)
-- 화자: VEIL · 코드: `StageMidGate.gd` `_tick_mid_gate`
-- 맥락: mid_gate 있는 맵에서 관문 520px 이내 첫 접근 시 모드별 1회.
-- 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, `· warm` 행 = warm 밴드 변형(`VeilDialogue.banded`).
-
-| 모드 | KO | EN |
+| 신뢰 | KO | EN |
 |---|---|---|
-| lever | 게이트가 잠겨 있습니다. 근처 동력 레버를 찾으십시오. | |
-| lever · warm | 게이트가 잠겨 있어요. 근처 동력 레버를 찾으세요. | |
-| clear | 잠긴 게이트입니다. 바닥에 노란 선으로 칠한 구역, 그 안의 경비만 정리하면 열립니다. | |
-| clear · warm | 잠긴 게이트예요. 바닥에 노란 선으로 칠해 둔 구역, 그 안의 경비만 정리하면 열려요. | |
-| 정찰 발동(`Stage._ready`) | 정찰 데이터를 반영했습니다. 이 구간의 숨겨진 레버와 보급품, 청색 표식으로 짚어 두겠습니다. | |
-| 정찰 발동 · warm | 정찰 데이터 반영했어요. 숨겨진 레버랑 보급품, 청색으로 짚어 둘게요. | |
-| lab 위장 자폭 재점화(`boss/SentinelDirector.gd` `_on_boss_self_destruct_disarmed` · 2026-09-11 개정 · 전문·화면 목록은 §7) | ...위장 자폭입니다. 다시 떠오릅니다. 붉은 표시가 발밑에 생기면 그 자리에서 비키십시오. | ...A fake blast. It is lifting off again. If a red mark forms under your feet, move off that spot. |
-| lab 위장 자폭 재점화 · warm | ...위장 자폭이었습니다. 다시 떠오릅니다. 붉은 표시가 발밑에 생기면 그 자리에서 비켜 주십시오. | |
-| ~~lab 위장 자폭 재기동(구)~~ · 2026-09-11 삭제("코어" = 화면에 없는 부품) | ~~...자폭은 위장입니다. 코어가 다시 점화됩니다. 침착하게, 마무리하십시오.~~ | |
-| lab 첫 열 방출(`boss/SentinelDirector.gd` `_on_boss_purge_started` · 2026-09-11 배기 해설 대체) | 몸체가 달아오르면 밑과 양옆으로 김을 뿜습니다. 그 자리에서 비키십시오. | When the hull glows hot, it vents steam downward. Get out from right below and from both sides. |
-| lab 첫 열 방출 · warm | 몸체가 달아오르면 밑과 양옆으로 김을 뿜습니다. 그 자리만 비키면 됩니다. | |
-| ~~lab 첫 과부하 배기(구 `_on_boss_vent_started`)~~ · 2026-09-11 배기 폐지로 삭제 | ~~김을 빼는 동안엔 총알이 안 박힙니다. 대신 쏠수록 배출이 빨라집니다. 그 사이 증원부터 정리하십시오.~~ | |
-| ~~14-1 첫 덮개 닫힘(`_on_rival_dome_closed`, P1 안테나·P2 제어 코어 공용)~~ · 2026-09-11 저녁 덮개 전면 폐지로 삭제 | ~~덮개가 닫힌 동안엔 총알이 안 박힙니다. 곧 다시 열립니다.~~ | |
-| ~~14-1 첫 덮개 닫힘 · warm~~ | ~~덮개가 닫힌 동안엔 총알이 안 박혀요. 곧 다시 열립니다.~~ | |
-| 14-1 P1 지휘 이양(`RivalBossDirector.gd` `_p1_finish_rise` · 2026-09-11 · 반대쪽 안테나 가동 순간) | 반대쪽 안테나가 켜졌습니다. 저것도 부수십시오. | The antenna on the other side is up. Take that one down too. |
-| 14-1 P1 지휘 이양 · warm | 반대쪽 안테나가 켜졌어요. 저것도 부숩시다. | |
-| 14-1 P1 데크 방전 예고(`RivalBossDirector.gd` `_on_discharge_telegraphed`, 안테나당 1회 · 2026-09-11 저녁 신설 · D1) | 안테나가 전기를 모읍니다. 터지기 전에 그 발판에서 내려오십시오. | The antenna is building a charge. Get off that ledge before it fires. |
-| 14-1 P1 데크 방전 예고 · warm | 안테나가 전기를 모으고 있어요. 터지기 전에 그 발판에서 내려오십시오. | |
-| 14-1 P2 첫 스윕 경고(`RivalSweep.gd` 첫 `sweep_warned` → `_p2_sweep_spoken`, 1회 · 2026-09-11 저녁 신설 · D3 · 격벽 힌트 #8 삭제 대체) | 보랏빛이 요원이 선 높이를 훑습니다. 지나간 자리에도 잠깐 남습니다. 다른 높이로 피하십시오. | The violet sweeps the height you are standing at, and it lingers where it passed. Move to another height. |
-| 14-1 P2 첫 스윕 경고 · warm | 보랏빛이 요원이 선 높이를 훑어요. 지나간 자리에도 잠깐 남습니다. 다른 높이로 피하십시오. | |
-| ~~14-1 P2 노드 재접속(`_on_p2_node_down`)~~ · 2026-09-11 재스폰 폐지로 삭제 | ~~...같은 자리에 회선이 다시 붙습니다. 한 번 더 끊어야 합니다.~~ | |
-| 14-1 P3 창 안내 재고지(`_p3_restart_line`, 재시작 1회 · 2026-09-04) | 눈이 드러날 때만 탄이 박힙니다. | Bullets land only while the eye shows itself. |
-| 14-1 P3 1장 첫 조준선(`FalseVeil.gd` 첫 `beam_aimed(0)` → `_p3_beam_line_shown`, 1회 · 2026-09-11 저녁 신설 · D4) | 저 선으로 쏩니다. 선에서 비키십시오. | It fires along that line. Step off the line. |
-| 14-1 P3 2장 첫 앞벽(`_p3_draw_region` → `_p3_front_wall_line_shown`, 1회 · 2026-09-11 저녁 신설 · D6) | 벽을 쏘십시오. 눈은 그 뒤에 있습니다. | Shoot the wall. The eye is behind it. |
-| 14-1 P3 캠핑 경고(`_tick_p3_camp`, 1회 · 2026-09-04 경고 후 가시) | 자리를 옮기십시오. 발판이 보라색으로 물들면 가시가 솟습니다. | Move. Purple on the ledge means spikes are coming. |
-| 14-1 P3 지워진 발판 표시(`_veil_assist_tick` → `_p3_erased.mark_by_veil()`, warm/thaw 1회 · 2026-09-11 저녁 교체 · D7 · 거짓 발판 폐지) | 저 발판, 지워졌습니다. 밟으면 빠집니다. | That floor is gone. Step on it and you fall through. |
-| 14-1 P1 수확 체감(`_p1_harvest_tick`, 1회 · 2026-09-03) | 증원만 계속 잡으면 얻는 것이 줄어듭니다. 목표는 위층 안테나입니다. | |
-| 14-1 P1 수확 체감 · warm | 증원만 계속 잡으면 얻는 게 줄어요. 위층 안테나부터 부숩시다. | |
-| beam | 게이트는 스캔 빔이 지날 때만 열립니다. 빔 뒤에 붙어 통과하십시오. | |
-| beam · warm | 게이트는 스캔 빔이 지나갈 때만 열려요. 빔을 뒤따라 통과하세요. | |
+| 낮음과 중간 | 화면 밖에 있는 적은 제가 화면 끝에 표시하겠습니다. | I'll mark enemies you can't see at the edge of your screen. |
+| 높음 | 위험한 건 화면 끝에 표시해 둘게요. 요원은 앞만 보세요. | I'll mark anything dangerous at the edge of your screen. You just look ahead. |
 
-### 대피 칸 숨기 티칭 (대피 칸 첫 진입, 맵당 1회 · 2026-08-23 능동 숨기)
-- 화자: VEIL · 코드: `StageTerrain.gd` `_tick_hide_zone`
+### 적의 방향 보고
 
-| 밴드 | KO | EN |
-|---|---|---|
-| 공용 | 칠해진 칸 안쪽은 몸을 숨길 만큼 깊습니다. 칸 안에서 아래 키를 꾹 누르십시오. | That recess is deep enough to hide in. Hold Down inside the marked bay. |
+- 자리: 화면 밖의 적을 표시할 때마다. `%s` 자리에는 아래 표의 방향이 들어간다.
+- 화면: 화면 가장자리의 하늘색 표시. 흐릴 때는 표시가 깜박인다.
+- 코드: `VeilSight.gd` `_call_threat`
 
-### 감시등 경보 (감시탑 탐조등·순찰로 경계등 공용, 맵당 1회)
-- 화자: VEIL · 맥락: 감시등 노출 0.45s 누적 → 경보 첫 발동 시. 진압 경비(추격 방패병) = 무보상 고지 포함 · 코드: `StageGimmicks.gd` `_on_searchlight_alert`
-
-| 밴드 | KO | EN |
-|---|---|---|
-| 기본 | 감시등 노출. 진압 경비가 붙습니다. 잡아도 남는 게 없으니, 빛부터 피하십시오. | |
-| warm | 감시등에 걸렸어요. 진압 경비가 붙어요. 잡아도 남는 건 없으니, 빛부터 피해요. | |
-
-### 런 첫 드론 반응 (막1→막2 문턱, 런당 1회)
-- 화자: VEIL · 맥락: 런에서 드론이 처음 배치된 맵 진입 5.2초 뒤 · 코드: `StageVeilBeats.gd` `_drone_intro_line`
-
-| 밴드 | KO | EN |
-|---|---|---|
-| cold | 머리 위에 드론입니다. 폭탄을 떨어뜨립니다. 위쪽을 경계하십시오. | Drone overhead. It drops bombs. Watch the sky. |
-| thaw | 드론입니다. 폭탄을 머리 위에 떨어뜨립니다. 위쪽도 확인하십시오. | That's a drone. It drops bombs from overhead. Check above you as well. |
-| warm | 드론이에요. 폭탄을 머리 위에 떨어뜨립니다. 위쪽도 챙기세요. | Drone overhead. It drops bombs, so keep an eye above you too. |
-
-#### 격리 병동 봉인 복선
-- 화자: VEIL
-- 맥락: route_ward(격리 병동) 진입 직후 x=900 통과 시 1회. ??? 맵 복선.
-- 코드: `StageVeilBeats.gd` `_on_ward_foreshadow_zone`
-- KO(기본):
-  > 오래된 구역입니다. 누가 봉인했는지, 기록에 없습니다.
-- KO(warm):
-  > 이 구역은 오래됐어요. 누가 봉인했는지 저도 몰라요.
-- EN:
-
----
-
-## 2. 시야 역전 · 붕괴 (막3+)
-
-### 시야 역전 자막
-- 화자: VEIL · 코드: `StageVeilBeats.gd` `_act3_vision_line`
-- 맥락: 막3 시야 붕괴 아크. 점증 2단(마지막 스테이지 직전까지 / 마지막 스테이지). 스토리·일반 모드 공용 문자열.
-- 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, warm 변형 병기. 스토리 전용 2줄도 동일 구조.
-
-| 단계 | KO | EN |
-|---|---|---|
-| 역전 시작 | 또 시작입니다. 심장부에 드니 시야가 다시 죽습니다. 전처럼, 안 보이는 쪽은 요원 몫입니다. | |
-| 역전 시작 · warm | 또 시작이네요. 심장부에 드니 시야가 다시 죽습니다. 전처럼, 안 보이는 쪽은 요원이 봐 줘요. | |
-| 클라이맥스(최종 스테이지) | 여기는... 저도 안 보입니다. 이제 요원이 보십시오. 저는 듣겠습니다. | |
-| 클라이맥스 · warm | 여기는... 저도 안 보여요. 이제 요원이 봐요. 저는 들을게요. | |
-| 스토리 · 역전 시작 | 여기서부터는 잘 안 보입니다. 이제 요원이 제 눈입니다. | |
-| 스토리 · 역전 시작 · warm | 여기서부터는 잘 안 보여요. 이제 요원이 제 눈이 돼 줘요. | |
-
-### 붕괴 상태 진입 맵의 위험 경고
-- 화자: VEIL · 코드: `StageVeilBeats.gd` `_arm_degraded_hazard_warning`
-- 맥락: 이미 시야가 붕괴된 상태로 함정/둥지 저격 맵에 들어오면 진입 6초 뒤 1회.
-
-| 조건 | KO | EN |
-|---|---|---|
-| 함정 있음 | 여기는 제 시야가 흐립니다. 함정이 있어도 못 짚어줄 수 있습니다. 직접 살피십시오. | |
-| 함정 있음 · warm | 여기, 제가 잘 못 봐요. 함정이 있어도 못 짚어줄 수 있어요. 직접 살펴요. | |
-| 둥지 저격만 있음 | 여기는 제 시야가 흐립니다. 매복이 있어도 못 짚어줄 수 있습니다. 직접 살피십시오. | |
-| 둥지 저격만 · warm | 여기, 제가 잘 못 봐요. 매복이 있어도 못 짚어줄 수 있어요. 직접 살펴요. | |
-
----
-
-## 3. 위협 콜아웃 (VeilSight)
-
-### 재밍 필드 첫 진입 반응 (맵당 1회)
-- 화자: VEIL · 코드: `VeilSight.gd` `_scan_for_jam`
-
-| 밴드 | KO | EN |
-|---|---|---|
-| warm | 여기... 제 시야가 안 닿아요. 뭔가가 가로막고 있어요. 조심해요. | |
-| 그 외 | 이 구역, 시야가 차단됩니다. 무언가 개입하고 있습니다. 직접 확인하십시오. | |
-
-### 화면 밖 위협 콜 (마킹 소개 = 런당 1회, 이후 방향 콜)
-- 화자: VEIL · 코드: `VeilSight.gd` `_call_threat`
-- 맥락: 화면 밖 새 위협 감지 시. `{방향}` 자리는 `_direction_word` 결과가 연결됨.
-
-| 조건 | KO | EN |
-|---|---|---|
-| 소개(warm) | 위험한 건 제가 먼저 볼게요. 화면 끝에 띄워둘게요. 요원은 앞만 봐요. | |
-| 소개(그 외) | 위험한 건 제가 먼저 확인하겠습니다. 화면 끝에 띄워둘 테니, 요원은 전방만 보십시오. | |
-| 붕괴 상태(warm) | {방향} 어딘가... 저도 잘 안 보여요. 직접 살펴요. | |
-| 붕괴 상태(그 외) | {방향} 어딘가... 저도 잘 안 보입니다. 직접 살피십시오. | |
-| cold | {방향}, 표시하겠습니다. | |
-| 기본(thaw/warm) | {방향}, 표시해 둘게요. | |
-
-### 방향어 (콜에 연결되는 8방위 + 근접)
-- 화자: VEIL(문장 조각) · 코드: `VeilSight.gd` `_direction_word`
-
-| 방위 | KO | EN |
-|---|---|---|
-| 근접 | 가까이 | |
-| 우 | 오른쪽 | |
-| 우하 | 오른쪽 아래 | |
-| 하 | 아래쪽 | |
-| 좌하 | 왼쪽 아래 | |
-| 좌 | 왼쪽 | |
-| 좌상 | 왼쪽 위 | |
-| 상 | 위쪽 | |
-| 우상 | 오른쪽 위 | |
-
----
-
-## 4. 함정 · 포탑 · 저격 경고
-
-### 발사 포탑 첫 접근 (런당 2회 제한)
-- 화자: VEIL · 코드: `StageVeilBeats.gd` `_tick_trap_warning`
-
-| 조건 | KO | EN |
-|---|---|---|
-| 시야 붕괴 후 | 전방에 함정 신호. 확신이 없습니다. 발밑과 천장을 직접 살피십시오. | |
-| 평시 | 저 포탑은 파괴할 수 없습니다. 발사 간격을 읽고 통과하십시오. | |
-
-### 둥지 저격수(회피 전용) 접근
-- 화자: VEIL · 코드: `StageVeilBeats.gd` `_tick_avoid_warning`
-
-| 조건 | KO | EN |
-|---|---|---|
-| 시야 붕괴 후 | 저 위 저격수, 제 쪽에선 흐릿합니다. 조준선을 피하거나, 글라이드로 위에서 덮치십시오. | |
-| 평시 | 저 저격수는 정면으로 안 닿습니다. 조준선을 피해 가거나, 글라이드로 위에서 덮치십시오. | |
-
----
-
-## 5. 잠긴 문 · 레버 · 해치
-
-#### 잠긴 문 접근 (server_hall 숨은 문)
-- 화자: VEIL
-- 맥락: 잠긴 문에 처음 다가갈 때. 임무 밖 공간의 존재 암시.
-- 코드: `StageSecrets.gd` `_on_locked_door_approached`
-- KO(기본):
-  > 그쪽은 임무 범위 밖입니다.
-  > 그 문, 도면에 없습니다.
-- KO(warm):
-  > 그쪽은 임무 범위 밖이에요.
-  > 그 문, 도면에는 없어요.
-- EN:
-
-#### 잠긴 문 해제 (레버)
-- 화자: VEIL
-- 맥락: server_hall 숨은 레버를 당겨 문이 풀렸을 때.
-- 코드: `StageSecrets.gd` `_on_arcturus_lever_pulled`
-- KO(기본):
-  > 잠금 하나가 풀렸습니다. 잠긴 문 앞, 발판 위입니다.
-- KO(warm):
-  > 뭔가 풀렸어요. 잠긴 문 앞 발판 위로.
-- EN:
-
-#### 데이터센터 비밀 (가시 전원 차단)
-- 화자: VEIL
-- 맥락: datacenter 숨은 장치 작동 시. 바닥 가시가 무력화됨.
-- 코드: `StageSecrets.gd` `_build_datacenter_secret`
-- KO(기본):
-  > 전원 차단 확인. 발밑 가시 무력화.
-- KO(warm):
-  > 전기가 끊겼어요. 발 밑 가시 무력화.
-- EN:
-
-#### 뒷골목 비밀 해치 (첫 레버 튜토리얼)
-- 화자: VEIL
-- 맥락: back_alley 레버로 잠긴 칸이 열렸을 때. 무엇이 어디에 열렸는지 방향 안내.
-- 코드: `StageSecrets.gd` `_build_back_alley_secret`
-- KO:
-  > 잠긴 칸이 열렸습니다. 바로 앞, 위로 올라가 보십시오.
-- EN:
-- 비고: 막1 전용(첫 레버 튜토리얼)이라 warm 도달 불가 · 중립 단일.
-
-#### 냉각 시설 비밀 칸
-- 화자: VEIL
-- 맥락: cooling 숨은 칸 개방 시.
-- 코드: `StageSecrets.gd` `_build_cooling_secret`
-- KO(기본):
-  > 레버에서 경험치가 튀어나왔습니다. 챙기십시오.
-- KO(warm):
-  > 레버에서 경험치가 나왔어요. 놓치지 말고 챙기세요.
-- EN:
-
----
-
-## 6. 특별 개체 · 이스터에그
-
-### 첫 조우 한마디 (각 런당 1회)
-- 화자: VEIL · 코드: `Enemy.gd` `_check_first_encounter`
-
-| 대상 | KO | EN |
-|---|---|---|
-| 황금(shiny) 개체 | 미확인 개체 포착. 데이터베이스에 없는 사양입니다. 회수 가치가 높습니다. | |
-| 엘리트 | 저 계급장은 시설 편제에 없습니다. 외부 신호 수신 중. 교전에 주의하십시오. | |
-
-#### 엘리트 방패병 폭발 무효 목격 (런당 1회)
-- 화자: VEIL
-- 맥락: 엘리트 방패병에게 폭발 피해가 무효 처리된 것을 처음 봤을 때.
-- 코드: `enemy/ShieldBehavior.gd` `blocks_hit`
-- KO:
-  > 폭발 피해 무효 확인. 저 방패병은 측면과 후방 사격만 유효합니다.
-- EN:
-
-#### 폭발 무효 판정 라벨
-- 화자: 시스템(전장 라벨) · 맥락: 무효 판정 시 몸 위로 떠오르는 짧은 라벨.
-- 코드: `enemy/ShieldBehavior.gd` `_show_explosion_immune_flash`
-- KO:
-  > 무효
-- EN:
-
-#### 황금 개체 토스트
-- 화자: 시스템(전장 라벨) · 맥락: 황금 개체 처치 지점 위 표시.
-- 코드: `StageRewards.gd` `_show_shiny_toast`
-- KO:
-  > 황금 개체
-- EN:
-
-#### 코나미 스킨 해금 (황금 3처치)
-- 화자: VEIL
-- 맥락: 한 세이브에서 황금 개체를 3번 처치했을 때. 숨겨진 색(스킨) 해금 통보.
-- 코드: `StageRewards.gd` `_reward_shiny_kill`
-- KO(기본):
-  > 황금 개체, 세 번째 확인입니다. 보관해 둔 색을 하나 드리겠습니다.
-- KO(warm):
-  > 황금을 세 번 알아봤네요. 숨겨둔 색을 드릴게요.
-- EN:
-
-#### 평화주의 클리어 인정 (런당 1회)
-- 화자: VEIL
-- 맥락: 적이 있는 통과형 맵을 한 발도 안 쏘고 클리어했을 때.
-- 코드: `StageClear.gd` `_begin_clear_sequence` (`_check_pacifist_clear`)
-- KO(기본):
-  > 한 발도 쏘지 않으셨군요. 그런 답도 있습니다.
-- KO(warm):
-  > 한 발도 안 쏘고 지나왔네요. 그것도 하나의 답이겠죠.
-- EN:
-
----
-
-## 7. 막3 보스전 (SENTINEL) 자막
-
-> SENTINEL 처치 직후의 라이벌 첫 발화·내 VEIL 동요(`_play_sentinel_reveal`)는 `rival.md` 수록.
-> 2026-09-11: Stage.gd의 보스 절이 `scripts/boss/SentinelDirector.gd`로 옮겨졌다. 함수 이름은 그대로다. 같은 날 2차 리워크(위협 밀도 · `sentinel_rework.md` §9)로
-> 배기·거리 자폭 문구가 폐지되고 열 방출·불·붉은 띠·낙석·급습 문구가 신설됐다. **무맥락 서브에이전트 검수 미실시**
-> (커밋 전 의무 · 검수 입력용 화면 목록은 각 항목 비고).
-
-### 보스 인트로 경보
-- 화자: 시설 경보(시스템) · 코드: `SentinelDirector.gd` `_run_boss_intro_beats` (`_show_boss_alert`)
-
-| 순서 | KO | EN |
-|---|---|---|
-| 1 | 침입자 식별. 회수 권한: 없음. | |
-| 2 | 격리 프로토콜 SENTINEL, 기동. | |
-| 3 (SENTINEL 발화) | 제거를 시작한다. | |
-
-#### 보스 인트로 VEIL 한마디
-- 화자: VEIL
-- 맥락: 인트로 경보 사이. 상대의 체급과 대응법(빨간 신호 틈에 사격)을 짚음.
-- 코드: `SentinelDirector.gd` `_run_boss_intro_beats`
-- KO(기본):
-  > 상대가 큽니다. 눈은 제가 맡습니다. 빨간 신호가 멎은 틈에 쏘십시오.
-- KO(warm):
-  > 상대가 커요. 그래도 눈은 제가 돼 드릴게요. 빨간 신호가 멎은 틈에 쏴요.
-- EN:
-
-#### 보스전 첫 안내 (경보 배너 채널)
-- 화자: VEIL(보스 경보 배너로 표시)
-- 맥락: SENTINEL 보스 스폰 시 조작 안내.
-- 코드: `SentinelDirector.gd` `_spawn_boss`
-- KO:
-  > 빨간 불빛이 번뜩이면 그 자리를 비키십시오. 신호가 멎은 틈이 사격 타이밍입니다.
-- EN:
-- 비고: 전투 콜아웃 = 밴드 무관 보고체 단문(어투 규약 §6).
-
-### 페이즈 전환 경보
-- 화자: VEIL(보스 경보 배너) · 코드: `SentinelDirector.gd` `_on_boss_phase_changed`
-- 리워크(2026-08-22): P2 = 시설 소환 고지로 교체 + 소환 직후 VEIL 학습 회수 자막 1회.
-
-| 페이즈 | KO | EN |
-|---|---|---|
-| 2 | 격납 개방. 시설 설비가 전투에 개입합니다. | |
-| 3 (2026-09-11 개정) | 본체가 불안정합니다. 돌진이 잦아지고 천장 잔해가 떨어집니다. | Core body unstable. Charges come faster and ceiling debris falls. |
-| ~~3 (구)~~ | ~~코어가 불안정합니다. 거리 두고, 빠르게.~~ | |
-
-#### P2 시설 소환 자막 (`_summon_facility_hazards`, 1회)
-| 밴드 | KO | EN |
-|---|---|---|
-| 기본 | 증기와 방전, 지나온 설비들입니다. 리듬은 이미 배우셨습니다. 위쪽 발판의 방전을 조심하십시오. | |
-| warm | 증기랑 방전, 지나온 설비들이죠. 리듬은 이미 몸에 익었을 겁니다. 위쪽 발판의 방전만 조심해요. | |
-
-> 2026-08-25 리워크 §8: 방전 아크가 지면→정비 데크 1단 위로 이동("바닥 함정 무의미" 지적) ·
-> 마지막 문장을 배치와 일치하게 재작성.
-
-#### 카운터플레이 티칭 자막 (`_summon_facility_hazards` +6.2s, 1회 · 2026-08-22)
-| 밴드 | KO | EN |
-|---|---|---|
-| 기본 | 저 기계는 열에 약합니다. 증기 기둥 위로 몰아넣으면 잠깐 멈춥니다. | That machine runs hot. Herd it over a steam column and it will stop for a moment. |
-| warm | 저 기계, 열에 약해요. 증기 기둥 위로 몰아넣으면 잠깐 멈춥니다. | |
-
-#### 첫 데크 스윕 예고 자막 (`_on_boss_sweep_telegraphed`, 1회 · 2026-08-25 · 2026-09-11 2패스 개정 · 표시 5.5s)
-| 밴드 | KO | EN |
-|---|---|---|
-| 기본 | 적이 붉은 선 높이로 돌진합니다. 지나간 자리엔 김이 남습니다. 벽에서 돌아올 때 다시 겨누니, 높이를 바꾸십시오. | It charges along the red line. Steam lingers where it passed. It re-aims when it turns at the wall, so change your height. |
-| warm | 적이 붉은 선 높이로 돌진합니다. 지나간 자리엔 김이 남고, 벽에서 돌아올 때 한 번 더 겨눕니다. 높이만 바꾸면 됩니다. | |
-| ~~기본(검수 2차 전)~~ | ~~붉은 선 높이로 지나갑니다. 지나간 자리엔 김이 남습니다. 벽에서 돌아올 때 다시 겨누니, 높이를 바꾸십시오.~~ | 주어 없음 · "지나갑니다"가 위협을 못 전함 · 배너는 "돌진" |
-| ~~기본(구)~~ | ~~적이 겨눈 건 요원이 선 높이입니다. 붉은 선을 따라 지나갑니다. 그 높이만 피하십시오.~~ | |
-| ~~warm(구)~~ | ~~붉은 선 높이로 적이 돌진합니다. 그 높이만 벗어나면 됩니다. 요원이라면 어렵지 않을 겁니다.~~ | |
-
-- 화면(검수용): 무대를 가로지르는 붉은 경로선 · 보스 날개 주황 점멸 · (돌진 뒤) 경로를 따라 남는 흰 김 띠 · 벽에서 멈춘 보스와 새 경로선. 상황: P2 진입 freeze 끝 0.8s 예고 시작.
-
-#### 첫 과열 실속 자막 (`_on_boss_overheat_stalled`, 1회 · 2026-08-22 · 2026-09-11 개정: 상한이 사라져 "전부 박힙니다"의 의미 소멸)
-| 밴드 | KO | EN |
-|---|---|---|
-| 기본 | 김을 그대로 뒤집어썼습니다. 제어를 잃고 가라앉습니다. 지금 쏘십시오. | It took the steam head-on. It has lost control and is sinking. Fire now. |
-| warm | 김을 제대로 먹였습니다. 제어를 잃고 가라앉습니다. 지금 쏘십시오. | |
-| ~~기본·warm(검수 2차 전)~~ | ~~증기를 그대로 뒤집어썼습니다 / 증기를 제대로 먹였습니다~~ | 다른 줄·라벨은 전부 "김" · 통일 |
-| ~~기본(구)~~ | ~~증기를 그대로 뒤집어썼습니다. 과열로 제어를 잃었습니다. 지금은 쏘는 만큼 전부 박힙니다.~~ | |
-| ~~warm(구)~~ | ~~증기를 제대로 먹였습니다. 과열로 제어를 잃었어요. 지금은 쏘는 만큼 전부 박힙니다.~~ | |
-
-- 화면(검수용): 보스에 스파크 · 천천히 가라앉는 보스 · 라벨 "과열 · 제어 불능" · 아래 증기 기둥 · HP바 금색. 상황: 플레이어가 보스를 증기 기둥 위로 유인해 실속 발동.
-
-#### 첫 열 방출 자막 (`_on_boss_purge_started`, 1회 · 2026-09-11 신설 · 구 배기 해설 대체)
-| 밴드 | KO | EN |
-|---|---|---|
-| 기본 | 몸체가 달아오르면 밑과 양옆으로 김을 뿜습니다. 그 자리에서 비키십시오. | When the hull glows hot, it vents steam downward. Get out from right below and from both sides. |
-| warm | 몸체가 달아오르면 밑과 양옆으로 김을 뿜습니다. 그 자리만 비키면 됩니다. | |
-| ~~기본·warm(검수 2차 전)~~ | ~~바로 밑과 양옆을 비우십시오 / 밑과 양옆만 비우면 됩니다~~ | "비우십시오"는 직역투 · 패치 노트의 "비키십시오"로 |
-
-- 화면(검수용): 보스 몸체 주황 발광 · 머리 위 라벨 "과열 · 김 배출" · 0.5s 뒤 보스 아래로 뻗는 흰 증기 기둥 · 좌우로 퍼지는 증기 구름 · 보스 정지(피격 가능). 상황: 첫 열 방출 예고 시작 순간.
-
-#### 첫 불 장판 자막 (`_on_boss_fire_patch_ignited`, 1회 · 2026-09-11 신설)
-| 밴드 | KO | EN |
-|---|---|---|
-| 기본 | 폭탄이 떨어진 자리에 불이 남습니다. 꺼질 때까지 그 발판은 쓰지 마십시오. | The bomb leaves fire where it lands. Stay off that platform until it burns out. |
-| warm | 폭탄 자리에 불이 남습니다. 꺼질 때까지만 그 발판을 피해 주십시오. | |
-
-- 화면(검수용): 발판 윗면에 주황 불 띠(폭 150 · 2.2s 일렁임) · 직전에 터진 폭탄 폭발 원 · 보스에서 떨어지는 두 번째 폭탄. 상황: 첫 폭탄 착탄 직후.
-
-#### 자폭 시퀀스 자막 (`_on_boss_self_destruct_started` · 2026-09-11 신설)
-- HUD 라벨("SENTINEL OVERLOAD %.1f" · "붉은 띠 위로 올라가십시오")은 `ui.md` §9.1로 이동. 구 "노란 원 밖으로 멀어져요"는 거리 회피 폐지로 삭제.
-
-| 앵커 | 밴드 | KO | EN |
+| 신뢰 | 조건 | KO | EN |
 |---|---|---|---|
-| 첫(위장) 자폭 카운트다운 시작 · 낙석 예고 1회(`_boss_debris_line_shown`) | 기본 | 적이 터지면 천장에서 잔해가 떨어집니다. 주황 표시가 뜨면 그 발판에서 비키십시오. | After the blast, debris drops from the ceiling. Step off any platform that gets an orange mark. |
-| 〃 | warm | 적이 터지면 천장에서 잔해가 떨어집니다. 주황 표시가 뜨면 그 발판만 비켜 주십시오. | |
-| 두 번째(진짜) 자폭 카운트다운 시작(`_fake_destruct_done == true`) | 기본 | 이번엔 위장이 아닙니다. 붉은 띠 위로 올라가십시오. | This one is not a fake. Get above the red band. |
-| 〃 | warm | 이번엔 위장이 아닙니다. 붉은 띠 위로 가 주십시오. | |
-| 재점화(`_on_boss_self_destruct_disarmed` · 보스 생존 시 · 3.6s) | 기본 | ...위장 자폭입니다. 다시 떠오릅니다. 붉은 표시가 발밑에 생기면 그 자리에서 비키십시오. | ...A fake blast. It is lifting off again. If a red mark forms under your feet, move off that spot. |
-| 〃 | warm | ...위장 자폭이었습니다. 다시 떠오릅니다. 붉은 표시가 발밑에 생기면 그 자리에서 비켜 주십시오. | |
+| 낮음 | 표시가 또렷할 때 | %s에 적입니다. 표시했습니다. | Contact, %s. Marked. |
+| 중간과 높음 | 표시가 또렷할 때 | %s에 하나. 표시해 뒀습니다. | Contact, %s. I've marked it. |
+| 낮음과 중간 | 표시가 흐릴 때 | %s에 하나 있는데, 저도 흐리게만 보입니다. 직접 보십시오. | Contact, %s, but it's a blur to me. Check it yourself. |
+| 높음 | 표시가 흐릴 때 | %s에 하나 있는데, 저도 흐리게만 보여요. 직접 봐 주세요. | Contact, %s. It's a blur to me, so take a look for me. |
 
-- 화면(검수용): 낙석 줄 = 지면 위 붉은 띠(y 900~1220 · 윗 경계선) · 카운트다운 "SENTINEL OVERLOAD 4.2" · 안내 라벨 · 바닥으로 떨어져 기어 오는 보스(폭발 뒤 상층 발판 4곳에 주황 마커 0.9s → 잔해 덩이). 진짜 자폭 줄 = 같은 띠·카운트다운 · 붉은 틴트 보스 급강하. 재점화 줄 = 암전 뒤 다시 켜지는 보스 발광(빨강 틴트) · 0으로 비었던 HP바가 차오름 · 0.6s 뒤 플레이어 발밑 붉은 타원 마커 + 보스 쪽 점선.
-- 상황: 첫 자폭 카운트다운 시작(폭발 4.2s 전) / 두 번째 카운트다운 시작 / 암전 1.0s 끝·재점화 0.6s 시작.
-- 개정 경위: 초안 낙석 줄은 폭발 0.3s 뒤였으나 재점화 줄과 겹쳐 카운트다운 시작으로 앞당김 · 진짜 자폭 줄의 "더 높이"는 띠 위면 피해 0이라 없는 지시여서 삭제 · 재점화 줄 "발밑에 그림자"는 낙석 마커와 혼동돼 "붉은 표시"로.
+방향을 가리키는 말이다. 문장 안에 들어가므로 영어는 소문자로 시작한다.
 
-## 8. 도전방(블랙아웃 런) VEIL 자막
-
-- 화자: VEIL · 코드: `StageChallenge.gd` (앵커는 행별 표기) · 시스템 문구는 ui.md §10.
-- 2026-08-21 어투 스윕에서 수록 누락 발견분 등재.
-
-| 앵커 | KO | EN |
+| 자리 | KO | EN |
 |---|---|---|
-| 진입 안내(`_show_challenge_briefing`) | 이 안은 통신이 끊깁니다. 발판을 밟으면 시간을 잽니다.⏎맞으면 남은 시간이 깎입니다. | |
-| 시간 초과(통신 복구) | 시간 초과입니다. 통신 복구, 조명 켭니다. 출구까지 그대로 가십시오. | |
-| 시간 초과 · warm | 시간이 다 됐어요. 통신 돌아왔고 불도 켰으니, 출구까지 그대로 가세요. | |
-| 클리어 인정 | 도전 완수 확인. 교신도 없이 해내셨습니다. | |
-| 클리어 인정 · warm | 혼자 해냈네요, 요원. | |
+| 방향 | 가까이 | close by |
+| 방향 | 오른쪽 | right |
+| 방향 | 오른쪽 아래 | lower right |
+| 방향 | 아래쪽 | below |
+| 방향 | 왼쪽 아래 | lower left |
+| 방향 | 왼쪽 | left |
+| 방향 | 왼쪽 위 | upper left |
+| 방향 | 위쪽 | above |
+| 방향 | 오른쪽 위 | upper right |
 
----
+### 방해 장치
 
-## 8.5 클리어 수행 보고 (무피격·전원 처치 보너스, 2026-08-23)
+- 자리: 방해 장치의 반원 안에 처음 들어섰을 때.
+- 화면: 보라색 반원 안쪽에 들어왔고 화면 가장자리의 표시가 사라졌다. 근처 바닥에 안테나가 달린 작은 장치가 있다.
+- 코드: `VeilSight.gd` `_scan_for_jam`
 
-- 화자: VEIL · 코드: `StageClear.gd` `_begin_clear_sequence`(토스트 뒤) · 3스테이지 간격 도배 방지.
-- 상황: 스테이지 클리어 직후. 무피격(그 구역 피격 0) 또는 전원 처치(경비 전원 직접 처치 ·
-  환경 처치 제외) 시 +150점 토스트와 함께 1줄.
-
-| 조건 | KO | EN |
+| 신뢰 | KO | EN |
 |---|---|---|
-| 무피격 | 피격 0. 이 구간, 깨끗하게 지나셨습니다. | Zero hits taken. Clean pass on this section. |
-| 무피격 · warm | 피격 0이에요. 이 구간, 깨끗하게 지나셨네요. | |
-| 전원 처치 | 구역 경비, 전원 처치 확인했습니다. 등 뒤에 남은 적은 없습니다. | All area guards confirmed down. Nothing behind us now. |
-| 전원 처치 · warm | 구역 경비까지 전부 정리하셨네요. 등 뒤에 남은 적은 없어요. | |
+| 낮음과 중간 | 제 화면이 꺼졌습니다. 근처에 방해 장치가 있을 겁니다. 찾아서 부수십시오. | My screen's out. There should be a jammer nearby. Find it and break it. |
+| 높음 | 여기서는 제 화면이 안 나와요. 근처에 방해 장치가 있을 텐데, 찾아서 부숴 주세요. | I've got no picture in here. There must be a jammer nearby. Find it and break it for me. |
 
----
+### 드론
 
-## 부록. 환경 라벨(배경 로어) (단일 수록처 = 이 표. 번역 대상 여부는 번역 세션에서 결정)
+- 자리: 드론이 처음 나오는 방에서 한 번.
+- 화면: 공중에 떠서 따라오는 드론. 요원이 가는 쪽 앞에 폭탄을 떨어뜨린다.
+- 코드: `stage/StageVeilBeats.gd` `_drone_intro_line`
 
-- 화자: 없음(배경 표지판·로어 라벨) · 코드: `scripts/stage/backdrop/` 각 `_ambience_*` 함수(`_add_lore_label`),
-  `DefenseCore.gd` `_ready`(코어 태그). 맵 배경에 그려지는 안내판 문구.
-
-| 앵커 | KO | EN |
+| 신뢰 | KO | EN |
 |---|---|---|
-| `_ambience_garage_props` | B2 · 주차 구역 | |
-| `_ambience_pump_station` (기본값) | 배수 펌프 · B2 | |
-| `_build_route_ambience` (pump 호출 변형) | 응축기 구역 · 냉각수 | |
-| `_build_route_ambience` (electrical 호출) | 고압 위험 · 변전 구역 | |
-| `_build_route_ambience` (electrical 호출) | 통신 중계 · 안테나 정렬 | |
-| `_build_route_ambience` (warehouse 호출) | 물류 창고 · 구역 D | |
-| `_build_route_ambience` (warehouse 호출) | 화물 구역 · 리프트 | |
-| `_ambience_server_hall` | 서버실 · 코어 접근 | |
-| `_ambience_control_room` | 통제실 · 감시망 | |
-| `_ambience_checkpoint` | 보안 검문 · 신원 확인 | |
-| `_ambience_demolition` | 철거 구역 · 접근 주의 | |
-| `_ambience_demo_yard` | 파쇄 마당 · 중장비 작동 중 | |
-| `_ambience_testing` | 실험 구역 · 관측 | |
-| `_ambience_gauntlet` | 함정 통로 · 경고 | |
-| `_ambience_collapse` | 붕괴 진행 · 대피 | |
-| `_ambience_collapse_shaft` | 격리 구획 승강로 · B7 | |
-| `_ambience_collapse_shaft` | 지상 방면 ↑ | |
-| `_ambience_collapse_mezz` | 중층 정비 통로 · B2 | |
-| `_ambience_collapse_mezz` | 지상 출구 → | |
-| `_ambience_scanner` | 보안 스캔 · 감시 활성 | |
-| `_ambience_reactor` | 반응로 제어실 · 코어 방어 | |
-| `_ambience_holdout` | 통제 구역 봉쇄 · 저지선 | |
-| `_ambience_core_arena` | 코어 관제홀 · 최상위 권한 구역 | |
-| `_ambience_core_arena` | OBSERVATION DECK | |
-| `_ambience_back_alley` | PROJECT VEIL⏎시험 단계 | |
-| `_ambience_subway_platform` | SILO-7  접근 통로⏎폐쇄: 2025.11 | |
-| `_ambience_subway_platform` | 선로 방면 → | |
-| `_ambience_subway_tracks` | 선로 진입 금지 · 무인 운행 중 | |
-| `_ambience_subway_tracks` | MAINTENANCE ONLY⏎ARCTURUS 발주 | |
-| `_ambience_subway_transfer` | 환승 → 지상 | |
-| `_ambience_subway_transfer` | 개찰 구역 · 통행 기록 없음 | |
-| `DefenseCore.gd` 코어 태그 | 코어 | |
+| 낮음 | 드론입니다. 달리면 가는 쪽 앞에, 서 있으면 그 자리에 폭탄을 떨어뜨립니다. 떨어지는 걸 보고 비키십시오. | That's a drone. Run, and it bombs ahead of you. Stand still, and it bombs you. Watch for the drop and move. |
+| 중간 | 드론입니다. 요원이 움직이는 걸 보고 폭탄 떨어뜨릴 자리를 정합니다. 저라면 폭탄이 보이는 순간 방향부터 바꾸겠습니다. | That's a drone. It aims its bombs by the way you move. If it were me, I'd change direction the second I saw one drop. |
+| 높음 | 드론이에요. 달리면 가는 쪽 앞에, 서 있으면 그 자리에 폭탄을 떨어뜨려요. 떨어지는 걸 보고 비키세요. | That's a drone. Run, and it bombs ahead of you. Stand still, and it bombs you. Watch for the drop, then move. |
 
-(⏎ = 원문 개행. 표 안이라 기호로 표기 · 원문에는 실제 줄바꿈.)
+### 숨는 칸
 
----
+- 자리: 파란 띠가 있는 칸에 처음 들어섰을 때.
+- 화면: 벽에 움푹 파인 칸과 그 둘레의 파란 띠.
+- 코드: `stage/StageTerrain.gd` `_tick_hide_zone`
 
-## 수록 대조 (이 파일 몫)
+| 신뢰 | KO | EN |
+|---|---|---|
+| 모두 | 파란 띠가 있는 칸에는 숨을 수 있습니다. 안에 들어가서 아래 키를 누르고 계십시오. | You can hide in the alcoves with the blue stripe. Step inside and hold Down. |
 
-| 소스 | 수록 문자열 수 |
+### 망루의 불빛
+
+- 자리: 망루나 탐조등의 불빛에 몸이 닿았을 때.
+- 화면: 불빛이 붉게 바뀌고 경비가 새로 나타난다. 이 경비를 쓰러뜨려도 경험치가 없다.
+- 코드: `stage/StageGimmicks.gd` `_on_searchlight_alert`
+
+| 신뢰 | KO | EN |
+|---|---|---|
+| 낮음과 중간 | 불빛에 걸렸습니다. 경비가 더 옵니다. 잡아도 얻는 게 없으니 불빛부터 피하십시오. | The light caught you. More guards on the way. You get nothing for fighting them, so get out of the light. |
+| 높음 | 불빛에 걸려서 경비가 더 와요. 잡아도 얻는 게 없으니까 불빛부터 피하세요. | The light's got you, and more guards are coming. They're not worth the fight. Get out of the light first. |
+
+## 2. 함정과 저격수
+
+### 벽 포탑
+
+- 자리: 발사 함정에 처음 가까이 갔을 때. 한 번 시작한 작전에서 두 번까지만 나온다.
+- 화면: 벽이나 발판 밑에 붙은 포탑. 총으로 부술 수 없다.
+- 코드: `stage/StageVeilBeats.gd` `_tick_trap_warning`
+
+| 신뢰 | KO | EN |
+|---|---|---|
+| 모두 | 저 포탑은 쏴도 안 부서집니다. 포탑이 쏘고 나서 잠깐 쉴 때 지나가십시오. | You can't shoot that turret out. It pauses after it fires. Go then. |
+
+### VEIL 이 함정을 못 볼 때
+
+- 자리: VEIL 의 화면이 무너진 뒤에 함정 가까이 갔을 때.
+- 화면: 함정은 앞에 있지만 하늘색 표시가 뜨지 않는다.
+- 코드: `stage/StageVeilBeats.gd` `_tick_trap_warning`
+
+| 신뢰 | KO | EN |
+|---|---|---|
+| 모두 | 앞에 함정이 있는 것 같은데, 제 화면으로는 확실하지 않습니다. 발밑과 천장을 보십시오. | I think there's a trap ahead, but I can't be sure from here. Watch the floor and the ceiling. |
+
+### 높은 자리의 저격수
+
+- 자리: 아래에서 쏴도 맞지 않는 저격수에 처음 가까이 갔을 때.
+- 화면: 높은 발판 위의 저격수와 붉은 조준선.
+- 코드: `stage/StageVeilBeats.gd` `_tick_avoid_warning`
+
+| VEIL 의 화면 | KO | EN |
+|---|---|---|
+| 화면이 멀쩡할 때 | 저 저격수는 아래에서 쏴도 안 맞습니다. 조준선을 피해 지나가거나, 활강으로 위에서 덮치십시오. | You can't hit that sniper from down here. Slip past its aim line, or glide in from above. |
+| 화면이 무너진 뒤 | 저 위 저격수는 제 화면에 흐리게 잡힙니다. 조준선을 피하거나, 활강으로 위에서 덮치십시오. | That sniper up there is just a blur to me. Stay out of its aim line, or glide in and drop on it. |
+
+## 3. VEIL 의 화면이 무너지는 비트
+
+### 병동의 낌새
+
+- 자리: 격리 병동을 지나는 중. ??? 방이 있다는 것을 넌지시 알린다.
+- 화면: 유리관 침상이 있는 어두운 병동. 눈에 띄게 달라지는 것은 없다.
+- 코드: `stage/StageVeilBeats.gd` `_on_ward_foreshadow_zone`
+
+| 신뢰 | KO | EN |
+|---|---|---|
+| 낮음과 중간 | 이 근처에 전기를 쓰는 층이 하나 더 있습니다. 그런데 가는 길이 안 보입니다. | I'm picking up power on one more floor near here. I can't see a way to it. |
+| 높음 | 전기를 쓰는 층이 하나 더 있어요. 그런데 가는 길이 안 보이네요. 신경 쓰이게. | There's one more floor drawing power. I can't see how you'd get to it. It's bugging me. |
+
+### 본편에서 화면이 무너질 때
+
+- 자리: 막5 어느 방에서 한 번. 첫 교신에서 한 약속('요원 눈에 안 보이는 쪽은 제가 보겠습니다')을 되받는 말이다.
+- 화면: 화면이 한 번 지직거리고 가장자리의 하늘색 표시가 흐트러지며 사라진다.
+- 코드: `stage/StageVeilBeats.gd` `_act3_vision_line`
+
+| 자리 | 신뢰 | KO | EN |
+|---|---|---|---|
+| 막5 첫 방 | 낮음과 중간 | 요원 눈에 안 보이는 쪽은 제가 보겠다고 했는데, 여기서는 못 합니다. 표시가 거의 안 잡힙니다. | I said I'd watch what you can't see. In here, I can't. My markers barely hold. |
+| 막5 첫 방 | 높음 | 요원 눈에 안 보이는 쪽은 제가 보겠다고 했는데, 여기서는 못 하겠네요. 표시가 거의 안 잡혀요. | I said I'd watch what you can't see. I can't do it in here. My markers barely hold. |
+| 마지막 방 | 낮음과 중간 | 제 화면이 꺼졌습니다. 소리는 들리니, 앞은 요원이 보십시오. | My screen's gone dark. I can still hear, so you do the looking. |
+| 마지막 방 | 높음 | 제 화면이 꺼졌어요. 소리는 들리니까, 앞은 요원한테 맡길게요. | My screen just went dark. I can still hear, so I'm leaving the looking to you. |
+
+### 스토리 모드에서 화면이 무너질 때
+
+- 자리: 스토리 모드의 3번 방과 4번 방.
+- 화면: 본편과 같다.
+- 코드: `stage/StageVeilBeats.gd` `_act3_vision_line`
+
+| 자리 | 신뢰 | KO | EN |
+|---|---|---|---|
+| 보스 바로 앞 방 | 낮음과 중간 | 여기부터는 제 표시를 너무 믿지 마십시오. | From here on, don't count on my markers. |
+| 보스 바로 앞 방 | 높음 | 여기부터는 제 표시를 너무 믿지 마세요. | From here on, don't lean on my markers too much. |
+| 보스가 있는 방 | 낮음과 중간 | 제 화면이 꺼졌습니다. 소리는 들리니, 앞은 요원이 보십시오. | My screen's gone dark. I can still hear, so you do the looking. |
+| 보스가 있는 방 | 높음 | 제 화면이 꺼졌어요. 소리는 들리니까, 앞은 요원한테 맡길게요. | My screen just went dark. I can still hear, so I'm leaving the looking to you. |
+
+### 화면이 무너진 뒤에 들어간 방
+
+- 자리: 들어가고 6초쯤 지나서.
+- 화면: 보통 방과 같아 보이지만 하늘색 표시가 뜨지 않는다.
+- 코드: `stage/StageVeilBeats.gd` `_arm_degraded_hazard_warning`
+
+| 자리 | 신뢰 | KO | EN |
+|---|---|---|---|
+| 함정이 있는 방 | 낮음과 중간 | 여기는 함정이 있어도 제 화면에 안 잡힐 수 있습니다. 발밑과 천장을 직접 보십시오. | There could be traps in here that don't show on my screen. Check the floor and the ceiling yourself. |
+| 함정이 있는 방 | 높음 | 여기는 함정이 있어도 제 화면에 안 잡힐 수 있어요. 발밑이랑 천장을 직접 봐 주세요. | There could be traps here that I won't catch. Keep checking the floor and ceiling. |
+| 저격수가 자리 잡은 방 | 낮음과 중간 | 여기는 저격수가 있어도 제 화면에 안 잡힐 수 있습니다. 높은 곳을 직접 보십시오. | There could be snipers in here that don't show on my screen. Check the high spots yourself. |
+| 저격수가 자리 잡은 방 | 높음 | 여기는 저격수가 있어도 제 화면에 안 잡힐 수 있어요. 높은 데를 직접 봐 주세요. | There could be snipers I won't catch. Keep an eye on the high spots. |
+
+## 4. 게이트와 레버
+
+### 방 중간의 게이트
+
+- 자리: 잠긴 게이트에 가까이 갔을 때 한 번.
+- 화면: 빨간 등이 달린 세로 게이트. 경비를 정리하는 게이트 앞에는 바닥에 노란 선으로 그린 구역이 있다.
+- 코드: `stage/StageMidGate.gd` `_tick_mid_gate`
+
+| 게이트 | 신뢰 | KO | EN |
+|---|---|---|---|
+| 레버로 여는 게이트 | 낮음과 중간 | 게이트가 잠겨 있습니다. 근처 동력 레버를 찾으십시오. | The gate's locked. Look for a power lever nearby. |
+| 레버로 여는 게이트 | 높음 | 게이트가 잠겨 있어요. 근처 동력 레버를 찾으세요. | The gate's locked. There's a power lever around here somewhere. |
+| 경비를 정리하면 열리는 게이트 | 낮음과 중간 | 게이트가 잠겨 있습니다. 바닥의 노란 선 안에 있는 경비만 정리하면 열립니다. | The gate's locked. Clear the guards inside the yellow lines on the floor and it'll open. |
+| 경비를 정리하면 열리는 게이트 | 높음 | 게이트가 잠겨 있는데, 바닥의 노란 선 안에 있는 경비만 정리하면 열려요. | The gate's locked. Just clear the guards inside the yellow lines and it'll open. |
+| 스캔 빔이 지나갈 때 열리는 게이트 | 낮음과 중간 | 게이트는 스캔 빔이 지날 때만 열립니다. 빔 뒤에 붙어 통과하십시오. | The gate only opens when the scan beam passes. Stay right behind the beam and go through. |
+| 스캔 빔이 지나갈 때 열리는 게이트 | 높음 | 게이트는 스캔 빔이 지나갈 때만 열려요. 빔을 뒤따라 통과하세요. | The gate only opens when the scan beam goes by. Follow it through. |
+
+### 노란 선으로 그린 구역의 이름표
+
+- 화자: 시스템
+- 자리: 구역 위에 늘 떠 있다.
+- 코드: `stage/StageMidGate.gd` `_build_mid_gate_zone` `_set_mid_gate_zone_count`
+
+| 자리 | KO | EN |
+|---|---|---|
+| 구역 이름 | 검증 구역 | Verification Zone |
+| 남은 수 | 남은 경비 %d | Guards left %d |
+| 다 정리했을 때 | 정리 완료 | Clear |
+
+### 잠긴 칸의 레버, 외곽 진입로
+
+- 자리: 레버를 당겼을 때.
+- 화면: 오른쪽 위에 막혀 있던 작은 칸의 문이 열렸다.
+- 코드: `stage/StageSecrets.gd` `_build_back_alley_secret`
+
+| 신뢰 | KO | EN |
+|---|---|---|
+| 모두 | 오른쪽 위의 잠긴 칸이 열렸습니다. 올라가 보십시오. | That locked compartment just opened, up and to the right. Go take a look. |
+
+### 데이터 센터의 레버
+
+- 자리: 레버를 당겨 바닥 가시의 전원을 껐을 때.
+- 화면: 바닥 가시가 붉은색에서 어두운 회색으로 바뀌었다. 가시는 그대로 서 있지만 닿아도 다치지 않는다.
+- 코드: `stage/StageSecrets.gd` `_build_datacenter_secret`
+
+| 신뢰 | KO | EN |
+|---|---|---|
+| 낮음과 중간 | 전기가 끊겼습니다. 이제 바닥 가시 위로 지나가셔도 됩니다. | Power's off. You can walk over those floor spikes now. |
+| 높음 | 전기가 끊겼으니까, 이제 바닥 가시 위로 지나가도 돼요. | Power's off. Those floor spikes won't hurt you now. |
+
+### 냉각 시설의 레버
+
+- 자리: 레버를 당겼을 때.
+- 화면: 레버에서 경험치 구슬이 여러 개 튀어나온다.
+- 코드: `stage/StageSecrets.gd` `_build_cooling_secret`
+
+| 신뢰 | KO | EN |
+|---|---|---|
+| 낮음과 중간 | 레버에서 경험치가 튀어나왔습니다. 챙기십시오. | The lever threw out some XP. Grab it. |
+| 높음 | 레버에서 경험치가 나왔어요. 놓치지 말고 챙기세요. | That lever had XP in it. Don't leave it behind. |
+
+### 정찰 보상
+
+- 자리: 앞 방에서 정찰 보상을 받고 다음 방에 들어섰을 때.
+- 화면: 숨은 레버와 보급품이 있는 쪽을 가리키는 파란 표시.
+- 코드: `Stage.gd` `_ready`
+
+| 신뢰 | KO | EN |
+|---|---|---|
+| 낮음과 중간 | 정찰해 둔 자료가 있습니다. 숨은 레버와 보급품을 파란색으로 표시하겠습니다. | We've got recon on this sector. I'm marking the hidden levers and supplies in blue. |
+| 높음 | 정찰해 둔 자료가 있어요. 숨은 레버랑 보급품을 파란색으로 표시해 둘게요. | We've got recon on this one. Hidden levers and supplies will show up in blue. |
+
+## 5. 특별한 경비
+
+- 자리: 처음 가까이 갔을 때 한 번씩. 방패병의 줄은 폭발물이 통하지 않는 정예 방패병을 폭발물로 맞혔을 때 나온다.
+- 화면: 금색으로 빛나는 경비, 다른 문장을 단 경비, 보라색으로 번쩍이는 방패병.
+- 코드: `Enemy.gd`, `enemy/ShieldBehavior.gd`
+- 이 네 줄은 전투 코드에 있어서 이번에 고치지 않았다. KO 는 코드 그대로이고, 말투를 맞춘 문안은 아래에 따로 적는다.
+
+| 자리 | KO | EN |
+|---|---|---|
+| 황금색 경비 | 미확인 개체 포착. 데이터베이스에 없는 사양입니다. 회수 가치가 높습니다. | Unidentified unit. It isn't in my database. Worth a lot if you can take it down. |
+| 다른 문장을 단 경비 | 저 계급장은 시설 편제에 없습니다. 외부 신호 수신 중. 교전에 주의하십시오. | That insignia doesn't belong to this facility. It's picking up a signal from outside. Be careful with that one. |
+| 폭발물이 안 통하는 방패병 | 폭발 피해 무효 확인. 저 방패병은 측면과 후방 사격만 유효합니다. | Explosives do nothing to it. You can only hurt that shield guard from the side or behind. |
+| 방패병 위에 뜨는 글자 | 무효 | Immune |
+
+다음에 전투 코드를 고칠 때 아래 문안으로 바꾸면 다른 무전과 말투가 맞는다. 영어는 위의 표 그대로 써도 된다.
+
+| 자리 | 바꿀 문안 |
 |---|---|
-| `VeilDialogue.gd` | 0 (막 문턱 멘트는 briefing_routes.md §3) |
-| `GameState.gd` | 0 (막 이름은 ui.md) |
-| `Stage.gd`와 `scripts/stage/`, `scripts/boss/` (자막·라벨) | 29 |
-| `scripts/stage/backdrop/` (환경 라벨 부록) | 30 |
-| `VeilSight.gd` | 16 |
-| `Enemy.gd` | 2 |
-| `enemy/ShieldBehavior.gd` | 2 |
-| `DefenseCore.gd` | 1 |
-| 합계 | 88 |
+| 황금색 경비 | 처음 보는 경비입니다. 제 목록에 없습니다. 잡으면 경험치를 많이 줄 겁니다. |
+| 다른 문장을 단 경비 | 저 계급장은 이 시설 것이 아닙니다. 바깥에서 신호를 받고 있습니다. 조심하십시오. |
+| 폭발물이 안 통하는 방패병 | 저 방패병에게는 폭발이 안 통합니다. 옆이나 뒤에서 쏘십시오. |
+
+### 황금색 경비를 세 번째 잡았을 때
+
+- 자리: 세 번째로 쓰러뜨린 순간. 요원 장비의 색을 바꾸는 꾸미기 하나가 열린다.
+- 화면: 황금색 경비가 쓰러진 자리에 '황금 개체'라는 글자가 떴다.
+- 코드: `stage/StageRewards.gd` `_reward_shiny_kill`
+
+| 신뢰 | KO | EN |
+|---|---|---|
+| 낮음과 중간 | 황금색 경비를 세 번째 잡으셨습니다. 장비 색을 하나 열어 드리겠습니다. | That's your third gold guard. I'm unlocking a gear color for you. |
+| 높음 | 황금색 경비만 벌써 세 번째네요. 장비 색 하나 열어 드릴게요. | Three gold guards already. Here, I'll unlock a gear color for you. |
+
+| 자리 | KO | EN |
+|---|---|---|
+| 쓰러뜨릴 때마다 뜨는 글자 | 황금 개체 | Golden unit |
+
+## 6. 방을 깬 뒤
+
+### 한 발도 안 쏘고 지나왔을 때
+
+- 자리: 경비가 있던 방을 총을 쏘지 않고 지나왔을 때. 한 번 시작한 작전에서 한 번만 나온다.
+- 화면: 출구 앞. 화면이 천천히 어두워진다.
+- 코드: `stage/StageClear.gd` `_begin_clear_sequence`
+
+| 신뢰 | KO | EN |
+|---|---|---|
+| 낮음과 중간 | 한 발도 안 쏘고 지나오셨습니다. 탄약 기록이 깨끗합니다. | You got through without firing a shot. The ammo log's blank. |
+| 높음 | 한 발도 안 쏘고 지나왔네요. 보고서에 쓸 게 없어졌어요. | Not a single shot. Now I've got nothing to put in the report. |
+
+### 정산판 아래의 한마디
+
+- 자리: 수행 보너스가 있을 때. 적어도 세 방 간격으로 나온다.
+- 화면: '무피격 통과 +150' 같은 줄이 적힌 정산판.
+- 코드: `stage/StageClear.gd` `_begin_clear_sequence`
+
+| 조건 | 신뢰 | KO | EN |
+|---|---|---|---|
+| 한 대도 안 맞음 | 낮음과 중간 | 이번 구역에서 한 대도 안 맞으셨습니다. | You didn't take a single hit in that sector. |
+| 한 대도 안 맞음 | 높음 | 한 대도 안 맞았네요. 제가 할 말이 없는데요. | Not one hit. I've got nothing to say. |
+| 경비를 전부 정리함 | 낮음과 중간 | 구역 경비를 전부 정리했습니다. 뒤에 남은 적은 없습니다. | Every guard in the sector's down. Nobody left behind us. |
+| 경비를 전부 정리함 | 높음 | 경비를 전부 정리했네요. 뒤는 안 봐도 되겠어요. | You cleared out every guard. Don't think we need to watch our backs. |
+
+### 정산판의 글자
+
+- 화자: 시스템
+- 자리: 방을 깬 직후.
+- 코드: `stage/StageClear.gd` `_begin_clear_sequence`
+
+| 자리 | KO | EN |
+|---|---|---|
+| 도전방을 깼을 때 | 도전 완수 ⏎ 보상 추가 | Challenge complete ⏎ Bonus added |
+| 한 대도 안 맞았을 때 | 무피격 통과  +150 | No hits taken  +150 |
+| 경비를 전부 정리했을 때 | 경비 전원 처치  +150 | All guards down  +150 |
+
+두 칸 띄운 자리에서 이름과 점수가 갈라지므로, 옮길 때도 빈칸 두 개를 그대로 둔다.
+
+## 7. 도전방
+
+출입 통제 구역 '블랙아웃 런'에서는 통신이 끊겨 VEIL 이 말하지 않는다. 들어가기 직전과 나온 뒤에만 말한다. 카드의 글은 `briefing_routes.md` 에 있다.
+
+### 입구
+
+- 화자: 표지와 글은 시스템, 안내는 VEIL
+- 자리: 발판을 밟기 전과 밟은 순간.
+- 화면: 입구에 '출입 통제' 표지와 밟는 발판이 있고, 안쪽은 불이 꺼져 있다.
+- 코드: `stage/StageChallenge.gd` `_build_challenge_gate` `_show_challenge_briefing_banner`
+
+| 자리 | KO | EN |
+|---|---|---|
+| 표지, 분류 | 분류 미상 | Classification Unknown |
+| 표지, 통제 | 출입 통제 | No Entry |
+| 발판 앞의 안내 | 이 안은 통신이 끊깁니다. 발판을 밟으면 시간을 잽니다. ⏎ 맞으면 남은 시간이 깎입니다. | We lose comms in there. Step on the plate and the clock starts. ⏎ Every hit takes time off it. |
+| 시작할 때 뜨는 글 | %d초 안에 출구 도달 / 맞으면 -%d초 | Reach the exit in %d s / each hit -%d s |
+
+### 시간을 넘겼을 때
+
+- 자리: 남은 시간이 0이 된 순간.
+- 화면: 불이 켜지고 시계가 멈춘다.
+- 코드: `stage/StageChallenge.gd` `_challenge_fail`
+
+| 신뢰 | KO | EN |
+|---|---|---|
+| 낮음과 중간 | 시간 초과입니다. 통신 복구, 조명 켭니다. 출구까지 그대로 가십시오. | Time's up. Comms restored, lights coming on. Keep going, straight to the exit. |
+| 높음 | 시간이 다 됐어요. 통신 돌아왔고 불도 켰으니, 출구까지 그대로 가세요. | Time's up. Comms are back and the lights are on, so just keep going to the exit. |
+
+### 혼자 빠져나왔을 때
+
+- 자리: 시간 안에 출구에 닿은 순간.
+- 화면: 밝은 출구 앞.
+- 코드: `stage/StageClear.gd` `_on_goal_reached`
+
+| 신뢰 | KO | EN |
+|---|---|---|
+| 낮음과 중간 | 통신 돌아왔습니다. 혼자서 빠져나오셨네요. | Comms are back. You got out of there on your own. |
+| 높음 | 통신 돌아왔어요. 저 없이도 잘하시네요. 그래도 저는 계속 말할 거예요. | Comms are back. You do fine without me. I'm going to keep talking anyway. |
+
+## 8. SENTINEL
+
+막3 마지막 방에서 만나는 큰 경비 장비다. SENTINEL 의 통보는 감정이 없는 설비 경보문이고, 화면 위쪽에 큰 글씨로 뜬다.
+몸 양쪽의 등은 평소에는 꺼져 있다가 공격 직전에만 빨갛게 켜지고, 공격이 시작되면 꺼진다.
+SENTINEL 이 몸에서 뿜는 것은 '김'이라고 부르고, 바닥 설비에서 솟는 것은 '증기'라고 부른다.
+
+### 등장
+
+- 화자: SENTINEL, VEIL
+- 자리: 차례로 이어진다.
+- 화면: 불이 꺼졌다가 위쪽 거치대에서 큰 기계가 내려온다. 몸에 붉은 불빛.
+- 코드: `boss/SentinelDirector.gd` `_run_boss_intro_beats`
+
+| 화자 | 신뢰 | KO | EN |
+|---|---|---|---|
+| SENTINEL |  | 미등록 인원 1명 감지. 출입 권한 없음. | 1 unregistered person detected. No clearance. |
+| SENTINEL |  | 격리 장비 SENTINEL 기동. | Containment unit SENTINEL online. |
+| VEIL | 낮음과 중간 | 적 몸통 양쪽에 빨간불이 켜지면 곧 공격이 옵니다. 먼저 피하고, 그다음에 쏘십시오. | When its sides light up red, an attack's coming. Dodge first, then shoot. |
+| VEIL | 높음 | 적 몸통 양쪽에 빨간불이 켜지면 곧 공격이 와요. 먼저 피하고, 그다음에 쏘세요. | Red lights on its sides mean an attack's coming. Dodge first, then shoot. |
+| SENTINEL |  | 퇴거 불응. 제거 개시. | Failure to vacate. Commencing removal. |
+
+### 스토리 모드의 첫 안내
+
+- 자리: 스토리 모드에는 등장 장면이 없어서 이 줄이 대신 나온다.
+- 코드: `boss/SentinelDirector.gd` `_spawn_boss`
+
+| 신뢰 | KO | EN |
+|---|---|---|
+| 모두 | 적 몸통 양쪽에 빨간불이 켜지면 곧 공격이 옵니다. 먼저 피하고, 그다음에 쏘십시오. | When its sides light up red, an attack's coming. Dodge first, then shoot. |
+
+### 단계가 바뀔 때
+
+- 자리: SENTINEL 의 체력이 줄어 움직임이 바뀔 때. 화면 위쪽에 큰 글씨로 뜬다.
+- 화면: 바닥 덮개 네 개가 열린다. 다음 단계에서는 돌진이 잦아지고 천장에서 잔해가 떨어진다.
+- 코드: `boss/SentinelDirector.gd` `_on_boss_phase_changed`
+
+| 자리 | KO | EN |
+|---|---|---|
+| 2단계 | 바닥 덮개가 열리고 있습니다. 물러나십시오. | The floor hatches are opening. Step back. |
+| 3단계 | 움직임이 거칠어졌습니다. 더 자주 돌진하고, 천장에서도 잔해가 떨어집니다. | It's getting wilder. It'll charge more often, and there's debris coming off the ceiling. |
+
+### 싸우는 중에 처음 한 번씩
+
+- 자리: 상황이 처음 일어난 순간.
+- 화면: 여러 층 발판이 있는 높은 방. 바닥에서 증기 기둥이 솟고 위쪽 발판 두 곳에 전기가 흐른다. 돌진하기 전에는 붉은 선이 그어진다.
+- 코드: `boss/SentinelDirector.gd` `_summon_facility_hazards` `_on_boss_sweep_telegraphed` `_on_boss_overheat_stalled` `_on_boss_purge_started` `_on_boss_fire_patch_ignited`
+
+| 상황 | 신뢰 | KO | EN |
+|---|---|---|---|
+| 시설 장치가 나올 때 | 낮음과 중간 | 시설 장치를 끌어다 쓰고 있습니다. 증기는 바닥에서, 전기는 위쪽 발판에서 나옵니다. | It's pulling in the facility's own equipment. Steam from the floor, electricity on the upper platforms. |
+| 시설 장치가 나올 때 | 높음 | 시설 장치를 끌어다 쓰네요. 증기는 바닥에서, 전기는 위쪽 발판에서 나와요. | It's using the building against us. Steam from the floor, electricity on the upper platforms. |
+| 시설 장치가 나오고 5초 뒤 | 낮음과 중간 | 저 기계는 열에 약합니다. 증기 기둥 위로 몰아넣으면 잠깐 멈춥니다. | That machine can't take heat. Drive it over a steam column and it'll stall for a moment. |
+| 시설 장치가 나오고 5초 뒤 | 높음 | 저 기계, 열에 약해요. 증기 기둥 위로 몰아넣으면 잠깐 멈춥니다. | That thing can't take heat. Drive it over a steam column and it'll stall for a bit. |
+| 첫 돌진 예고 | 낮음과 중간 | 적이 붉은 선 높이로 돌진합니다. 지나간 자리엔 김이 남습니다. 벽에서 돌아올 때 다시 겨누니, 높이를 바꾸십시오. | It charges along the red line, leaving steam. It turns at the wall and aims again, so move up or down. |
+| 첫 돌진 예고 | 높음 | 적이 붉은 선 높이로 돌진해요. 지나간 자리엔 김이 남고, 벽에서 돌아올 때 한 번 더 겨누죠. 높이만 바꾸면 돼요. | It charges along the red line, leaves steam, then turns at the wall and aims again. Just move up or down. |
+| 증기에 맞아 가라앉을 때 | 낮음과 중간 | 증기를 그대로 뒤집어썼습니다. 제어를 잃고 가라앉습니다. 지금 쏘십시오. | It took the steam head-on. It's lost control and it's sinking. Shoot now. |
+| 증기에 맞아 가라앉을 때 | 높음 | 증기를 제대로 뒤집어썼어요. 지금 쏘세요. | The steam got it good. Shoot now. |
+| 첫 김 뿜기 예고 | 낮음과 중간 | 몸체가 달아오르면 밑과 양옆으로 김을 뿜습니다. 그 자리에서 비키십시오. | When its body heats up, it vents steam below and to both sides. Get clear of there. |
+| 첫 김 뿜기 예고 | 높음 | 몸체가 달아오르면 밑과 양옆으로 김을 뿜어요. 그 자리만 비키면 돼요. | When it heats up, it vents below and to both sides. Just don't be there. |
+| 폭탄 자리에 불이 남을 때 | 낮음과 중간 | 폭탄이 떨어진 자리에 불이 남습니다. 꺼질 때까지 그 발판은 쓰지 마십시오. | Fire stays where the bombs land. Keep off that platform until it burns out. |
+| 폭탄 자리에 불이 남을 때 | 높음 | 폭탄이 떨어진 자리에 불이 남아요. 꺼질 때까지만 그 발판을 피하세요. | The bombs leave fire behind. Just stay off that platform till it's out. |
+
+### 같은 상황이 되풀이될 때
+
+- 자리: 두 번째부터는 짧게 외친다.
+- 코드: `boss/SentinelDirector.gd` `_on_boss_sweep_telegraphed` `_on_boss_purge_started`
+
+| 상황 | KO | EN |
+|---|---|---|
+| 돌진 예고 | 높이를 바꾸십시오. | Move up or down. |
+| 김 뿜기 예고 | 밑과 양옆에서 비키십시오. | Don't stay under it or beside it. |
+
+### 자폭
+
+- 자리: 처음은 자폭하는 척하다가 다시 떠오르고, 두 번째가 진짜다.
+- 화면: 화면 아래쪽에 붉은 띠가 깔리고 남은 시간이 뜬다. 띠 위로 올라가면 산다.
+- 코드: `boss/SentinelDirector.gd` `_on_boss_self_destruct_disarmed` `_on_boss_self_destruct_started`
+
+| 상황 | 신뢰 | KO | EN |
+|---|---|---|---|
+| 속임수가 끝났을 때 | 낮음과 중간 | 속임수였습니다. 다시 떠오릅니다. 발밑에 붉은 표시가 생기면 비키십시오. | It was a trick. It's getting back up. If a red mark shows up under you, move. |
+| 속임수가 끝났을 때 | 높음 | 속임수였네요. 다시 떠올라요. 발밑에 붉은 표시가 생기면 비키세요. | It was faking. It's coming back up. Red mark under your feet, move. |
+| 진짜 자폭 | 낮음과 중간 | 이번에는 진짜입니다. 붉은 띠 위로 올라가십시오. | This time it's real. Get above the red band. |
+| 진짜 자폭 | 높음 | 이번에는 진짜예요. 붉은 띠 위로 올라가세요. | It's real this time. Get above the red band. |
+| 잔해 | 낮음과 중간 | 적이 터지면 천장에서 잔해가 떨어집니다. 주황 표시가 뜨면 그 발판에서 비키십시오. | When it blows, debris comes down from the ceiling. If you see an orange mark, get off that platform. |
+| 잔해 | 높음 | 적이 터지면 천장에서 잔해가 떨어져요. 주황 표시가 뜨는 발판만 피하세요. | When it blows, the ceiling drops debris. Just stay off any platform with an orange mark. |
+
+| 자리 | KO | EN |
+|---|---|---|
+| 붉은 띠 옆의 이름표, 시스템 | 붉은 띠 위로 올라가십시오 | Get above the red band |
+
+### 쓰러뜨린 뒤
+
+- 화자: ?, VEIL
+- 자리: '?'가 처음으로 말을 거는 장면. 두 줄이 이어진다.
+- 화면: 멈춘 화면. 바닥에 쓰러진 큰 기계. 왼쪽에 형체 없이 지직거리는 검은 얼룩(이름은 '?'), 다음 줄에서는 VEIL 초상.
+- 코드: `boss/SentinelDirector.gd` `_play_sentinel_reveal`
+
+| 화자 | KO | EN |
+|---|---|---|
+| ? | 수고하셨습니다, 요원. 그건 문 앞에 세워 둔 경비 장비입니다. ⏎ 드라이브는 더 안쪽에 있습니다. 천천히 오십시오. | Nicely done, Agent. That was just a machine I left by the door. ⏎ The drive is further in. Take your time. |
+| VEIL | 방금 그 목소리는 제 회선으로 들어왔는데, 제 목록에 없는 상대입니다. ⏎ 언제부터 듣고 있었는지도 모르겠습니다. | That voice came in on my line. It isn't on any list I have. ⏎ I don't know how long it's been listening. |
+
+## 부록. 배경의 표지판
+
+방 그림 속에 그려 넣은 글이다. 그림의 일부라서 번역하지 않는다(`tools/i18n_rules.json` 의 `skip_files`). 표지판을 고칠 때 방 이름과 어긋나지 않는지 보려고 모아 둔다.
+아래는 한글이 든 표지판이고, `EXIT` 나 `DARK ZONE` 처럼 원래 영어인 글은 싣지 않았다.
+
+| 그림 파일 | 적힌 말 |
+|---|---|
+| `gfx/rooms/Cargo.gd` | 하역 도크, 반입 관리, 출하 구역, 검수 대기 |
+| `gfx/rooms/Cooling.gd` | 흡기 라인, 필터 구역, 배기 스택, 밸브 제어, 응축 인입, 매니폴드, 집수조, 배수 밸브 |
+| `gfx/rooms/CoreRooms.gd` | 반응로 제어실, 코어 방어, 코어 관제홀, 최상위 권한 구역 |
+| `gfx/rooms/Hauling.gd` | 차량 야적장, 검수 대기 |
+| `gfx/rooms/LastLine.gd` | 붕괴 진행, 대피, 통제 구역 봉쇄, 저지선 |
+| `gfx/rooms/Outskirts.gd` | 정비 통로 07, 시험 단계 |
+| `gfx/rooms/Power.gd` | 고압 위험, 변전 구역, 인입 개폐소, 활선 주의, 배전, 제어실, 차단기 |
+| `gfx/rooms/Relay.gd` | 중계 설비, 출력 점검 중, 중계 홀, 회선 점검, 송신탑 기단, 출입 통제 |
+| `gfx/rooms/Ruins.gd` | 격리 구획 승강로, 지상 방면, 중층 정비 통로, 지상 출구 |
+| `gfx/rooms/Sealed.gd` | 실험 구역, 관측 |
+| `gfx/rooms/Security.gd` | 보안 검문, 신원 확인, 사로 진입, 통제 구역, 함정 통로, 경고 |
+| `gfx/rooms/Servers.gd` | 서버 열람실, 접근 기록, 서버실 07, 코어 접근, C 구역, 코어, 코어 스위치룸, 무전 끊김 |
+| `gfx/rooms/Underground.gd` | SILO-7 접근 통로, 폐쇄: 2025.11, 선로 방면, 선로 진입 금지, 무인 운행 중, ARCTURUS 발주, 환승, 지상, 개찰 구역, 통행 기록 없음, 주차 구역 |
+| `gfx/rooms/Vaults.gd` | 제7 격납고, 출입 통제 |
+| `gfx/rooms/Watch.gd` | 모니터 전실, 무인 감시, 통제실, 감시망, 검증 게이트, 통행 대조, 보안 스캔, 감시 활성 |
+| `gfx/rooms/Waterworks.gd` | 구 배수 간선, 펌프 가동 중, 정션 P-3, 만수위 주의, 배수 펌프 |
+
+## 실은 글자열 수
+
+| 소스 | 글자열 |
+|---|---|
+| `Stage.gd` | 2 |
+| `VeilSight.gd` | 17 |
+| `boss/SentinelDirector.gd` | 31 |
+| `stage/StageChallenge.gd` | 6 |
+| `stage/StageClear.gd` | 11 |
+| `stage/StageGimmicks.gd` | 2 |
+| `stage/StageMidGate.gd` | 9 |
+| `stage/StageRewards.gd` | 3 |
+| `stage/StageSecrets.gd` | 5 |
+| `stage/StageTerrain.gd` | 1 |
+| `stage/StageVeilBeats.gd` | 21 |
+| 합계 | 108 |

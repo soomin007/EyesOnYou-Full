@@ -86,31 +86,8 @@ func _frames(n: int) -> void:
 		await get_tree().process_frame
 
 # LOC_LEAK=1 이면 찍을 때마다 화면에 보이는 글을 훑어 한국어가 남은 자리를 알린다. EOY_LANG 과 함께 쓴다.
-# 직접 그리는 글(draw_string)은 여기서 볼 수 없으므로 그림으로 확인한다.
+const LocLeak = preload("res://tools/LocLeak.gd")
 var _leaks: Dictionary = {}
-
-func _leak(n: Node, id: String) -> void:
-	if n is CanvasItem and not (n as CanvasItem).is_visible_in_tree():
-		return
-	var said: String = ""
-	if n is Label:
-		said = n.atr((n as Label).text)
-	elif n is Button:
-		said = n.atr((n as Button).text)
-	elif n is RichTextLabel:
-		said = (n as RichTextLabel).get_parsed_text()
-	elif n is UiHint:
-		said = Loc.t((n as UiHint).text)
-	for ch in said:
-		var u: int = ch.unicode_at(0)
-		if u >= 0xAC00 and u <= 0xD7A3:
-			var key: String = said.replace(char(0x2060), "").replace("\n", " / ")
-			if not _leaks.has(key):
-				_leaks[key] = id
-				print("[LEAK] %s | %s | %s" % [id, str(n.get_path()).get_slice("/", 3) + "/.../" + str(n.name), key])
-			break
-	for c in n.get_children():
-		_leak(c, id)
 
 # UI_AUDIT=1 이면 화면마다 글의 자리와 색, 초점이 닿지 못하는 단추를 <폴더>/audit/<화면>.json 에 적는다.
 # python tools/ui_audit.py <폴더> 가 사진과 견주어 대비를 잰다.
@@ -158,7 +135,7 @@ func _audit_walk(n: Node, said: Array, seats: Array) -> void:
 
 func _save(id: String) -> void:
 	if OS.get_environment("LOC_LEAK") == "1":
-		_leak(get_tree().root, id)
+		LocLeak.scan(get_tree().root, id, _leaks)
 	if OS.get_environment("UI_AUDIT") == "1":
 		_audit(id)
 	await RenderingServer.frame_post_draw
@@ -495,13 +472,13 @@ func _job(id: String) -> void:
 			GameState.rec_count = 5
 			GameState.followed_count = 3
 			var picks: Array = []
-			var advice: Dictionary = {"line": "사격 강화를 권합니다.", "family": "", "skill_id": "fire_boost"}
+			var advice: Dictionary = {"line": "자폭병은 붙기 전에 잡아야 합니다. 화력부터 올려 두십시오.", "family": "", "skill_id": "fire_boost"}
 			match id:
 				"levelup_first":
 					advice = {}
 					picks = [SkillTreeData.make_card("glide", 1)]                    # 튜토리얼의 한 장짜리
 				"levelup_long":
-					advice = {"line": "드론이 많습니다. 떠서 피하는 쪽을 권합니다.", "family": SkillTreeData.FAMILY_MOBILITY}
+					advice = {"line": "드론이 위에서 폭탄을 떨어뜨립니다. 활강이 있으면 공중에서 비켜 갈 수 있습니다.", "family": SkillTreeData.FAMILY_MOBILITY}
 					picks = [SkillTreeData.make_card("glide", 3), SkillTreeData.make_card("fire_boost", 3), SkillTreeData.make_card("dash_boost", 2)]
 				"levelup_overflow":
 					for l in SkillTreeData.LINES:
@@ -803,9 +780,9 @@ func _job(id: String) -> void:
 			GameState.rival_kills = 1
 			var dlg := StoryDialogue.new()
 			var lines: Array = {
-				"talk_veil": [{"who": "veil", "text": "통신 회복했습니다."}, {"who": "veil", "text": "목소리가 하나 더 있었습니다. 기록에는 없는 쪽입니다."}, {"who": "veil", "text": "계속 가겠습니다."}],
-				"talk_rival": [{"who": "rival", "text": "여기까지 오셨군요."}, {"who": "rival", "text": "그쪽 말만 듣고 오셨으니, 이제 제 말도 들어 보시죠."}],
-				"talk_long": [{"who": "veil", "text": "적이 붉은 선 높이로 돌진합니다. 지나간 자리엔 김이 남습니다. 벽에서 돌아올 때 다시 겨누니, 높이를 바꾸십시오. 위쪽 발판이 비면 그때 쏘시고, 김이 걷히기 전에는 아래로 내려오지 마십시오."}],
+				"talk_veil": [{"who": "veil", "text": "최대 체력 한 칸이 잠겼습니다. 자물쇠가 걸린 보라색 하트입니다.\n회복으로는 안 풀립니다. 잠근 쪽을 찾아야 합니다."}, {"who": "veil", "text": "한 칸 더 잠겼습니다. 지금 보이는 하트가 전부입니다."}],
+				"talk_rival": [{"who": "rival", "text": "체력 한 칸은 제가 잠급니다. 요원은 늘 여분이 많았으니까요."}, {"who": "rival", "text": "한 칸 더 가져갑니다. 제 구역에서는 아껴 쓰셔야죠."}],
+				"talk_long": [{"who": "veil", "text": "포탑을 돌리는 건 발판 위의 제어 코어 두 개입니다.\n하나를 부수면 그쪽 포탑이 멎습니다.\n포탄이 코어 옆 발판에 떨어지니 오래 서 있지 마십시오."}],
 			}[id]
 			dlg.open(lines)
 			s.add_child(dlg)
@@ -1029,7 +1006,7 @@ func _job(id: String) -> void:
 			s.call("_show_clear_banner", [
 				{"text": "무피격 통과  +150", "perf": true},
 				{"text": "경비 전원 처치  +150", "perf": true},
-			], "피격 0. 이 구간, 깨끗하게 지나셨습니다.")
+			], "구역 경비를 전부 정리했습니다. 뒤에 남은 적은 없습니다.")
 			await _frames(55)
 			await _save(id)
 			await _clean(s)
@@ -1130,7 +1107,7 @@ func _job(id: String) -> void:
 				p.reset_physics_interpolation()
 			await _frames(40)
 			s.call("_purge_subtitles")
-			s.call("_show_veil_subtitle", "카메라 사각은 왼쪽 발판 아래입니다. 순찰이 돌아서면 바로 건너십시오.", 6.0)
+			s.call("_show_veil_subtitle", "경계등이 바닥을 훑습니다. 빛이 오면 발판 아래로 숨으십시오. 걸리면 경비가 붙습니다.", 6.0)
 			await _frames(70)
 			await _save(id)
 			await _clean(s)
@@ -1139,10 +1116,10 @@ func _job(id: String) -> void:
 			await _frames(30)
 			_protect()
 			s.call("_purge_subtitles")
-			s.call("_show_veil_subtitle", "외곽 진입 확인. 목표는 깊숙한 안쪽입니다.", 6.0)
+			s.call("_show_veil_subtitle", "외곽 경비는 안쪽보다 허술합니다. 총과 대시는 여기서 손에 익혀 두십시오.", 6.0)
 			await _frames(70)
 			if id == "subs_rival":
-				s.call("_show_rival_subtitle", "그쪽 말만 듣고 오셨군요. 여기까지는 저도 지켜봤습니다.", 6.0)
+				s.call("_show_rival_subtitle", "그 드라이브, 저한테도 꼭 필요한 물건입니다. 내려놓고 가시죠, 요원.", 6.0)
 			else:
 				s.call("_show_veil_subtitle", "적이 붉은 선 높이로 돌진합니다. 지나간 자리엔 김이 남습니다. 벽에서 돌아올 때 다시 겨누니, 높이를 바꾸십시오.", 6.0)
 			await _frames(90)
@@ -1157,8 +1134,8 @@ func _job(id: String) -> void:
 				boss.set("_boss_intro_skip", true)
 			await _frames(60)
 			match id:
-				"alert": s.call("_show_boss_alert", "격납 개방. 시설 설비가 전투에 개입합니다.", Color(1.0, 0.78, 0.40), 3.2)
-				"alert_long": s.call("_show_boss_alert", "빨간 불빛이 번뜩이면 그 자리를 비키십시오. 신호가 멎은 틈이 사격 타이밍입니다.", Color(0.95, 0.55, 0.55), 4.0)
+				"alert": s.call("_show_boss_alert", "바닥 덮개가 열리고 있습니다. 물러나십시오.", Color(1.0, 0.78, 0.40), 3.2)
+				"alert_long": s.call("_show_boss_alert", "적 몸통 양쪽에 빨간불이 켜지면 곧 공격이 옵니다. 먼저 피하고, 그다음에 쏘십시오.", Color(0.95, 0.55, 0.55), 4.0)
 				"wave": (s.get("subtitles") as Object).call("_show_wave_banner", "WAVE 2")
 				"destruct": boss.call("_on_boss_self_destruct_started")
 			await _frames(45)

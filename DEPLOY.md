@@ -1,6 +1,6 @@
 # 배포 자동화 · GitHub Pages
 
-`git push origin main` 하면 자동으로 빌드되어 `https://<user>.github.io/EyesOnYou/`에 올라가는 환경.
+`git push origin main` 하면 자동으로 빌드되어 `https://<user>.github.io/EyesOnYou-Full/`에 올라가는 환경.
 
 ---
 
@@ -60,7 +60,7 @@ build job:
 deploy job:
   5. actions/deploy-pages가 artifact를 Pages에 직접 배포
     ↓
-https://<user>.github.io/EyesOnYou/ 에서 서빙
+https://<user>.github.io/EyesOnYou-Full/ 에서 서빙
 ```
 
 별도 gh-pages 브랜치가 만들어지지 않음 · Actions API로 직접 Pages에 push.

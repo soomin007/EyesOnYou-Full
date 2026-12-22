@@ -24,12 +24,12 @@ static func show(host: Node) -> CanvasLayer:
 # 수렴하므로(EndingResolver) 정직하게 고지, 다른 갈래를 원하면 더 이른 기록으로.
 static func _mutable_hint(act: int, snap: Dictionary) -> String:
 	if bool(snap.get("truth_seen", false)):
-		return "없음, 이 기록의 결말은 진실로 고정"
+		return "없음. 이미 진실을 본 기록이라 결말이 정해져 있습니다."
 	if act >= 4:
-		return "처리 선택"
+		return "드라이브 처리"
 	if act == 3:
-		return "처리 선택, 신뢰(남은 구간만큼)"
-	return "처리 선택, 신뢰, 기록에 없는 방(???)"
+		return "드라이브 처리, 신뢰(남은 구간만큼)"
+	return "드라이브 처리, 신뢰, 기록에 없는 방(???)에 갈지 말지"
 
 static func _pick(layer: CanvasLayer, act: int) -> void:
 	if not GameState.start_reentry(act):
@@ -88,7 +88,7 @@ class Page:
 		_list.add_child(v)
 		v.add_child(UiKit.label("기록 재진입", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1))
 		var sub: HBoxContainer = UiKit.row(UiKit.S5)
-		sub.add_child(UiKit.label("덮어쓴 작전 기록의 막 경계에서 다시 시작합니다.", UiKit.read_size(tight), UiKit.SOFT))
+		sub.add_child(UiKit.label("덮어쓴 기록에서 막 하나를 골라 그 지점부터 다시 시작합니다.", UiKit.read_size(tight), UiKit.SOFT))
 		sub.add_child(UiKit.label(Loc.t("기록된 결말  %d / 9") % GameState.endings_seen.size(), UiKit.read_size(tight), UiKit.TEXT))
 		v.add_child(sub)
 		if GameState.has_run():
@@ -151,7 +151,7 @@ class Page:
 		var facts: HBoxContainer = UiKit.row(UiKit.S4)
 		v.add_child(facts)
 		var items: Array = ["Lv %d" % int(snap.get("level", 1)), Loc.t("체력 %d") % int(snap.get("max_hp", 3)), Loc.t("스킬 %d") % int(snap.get("skill_count", 0)),
-			Loc.t("추천 수용 %d/%d") % [int(snap.get("followed_count", 0)), int(snap.get("rec_count", 0))]]
+			Loc.t("따른 추천 %d/%d") % [int(snap.get("followed_count", 0)), int(snap.get("rec_count", 0))]]
 		for e in items:
 			facts.add_child(UiKit.label(str(e), small, UiKit.TEXT))
 		if bool(snap.get("truth_seen", false)):

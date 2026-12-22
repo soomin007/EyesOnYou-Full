@@ -219,9 +219,9 @@ func _scan_for_jam() -> void:
 			var band: String = GameState.veil_register_band()
 			var line: String
 			if band == "warm":
-				line = "여기... 제 시야가 안 닿아요. 뭔가가 가로막고 있어요. 조심해요."
+				line = "여기서는 제 화면이 안 나와요. 근처에 방해 장치가 있을 텐데, 찾아서 부숴 주세요."
 			else:
-				line = "이 구역, 시야가 차단됩니다. 무언가 개입하고 있습니다. 직접 확인하십시오."
+				line = "제 화면이 꺼졌습니다. 근처에 방해 장치가 있을 겁니다. 찾아서 부수십시오."
 			veil_calls_threat.emit(line)
 			return
 
@@ -276,19 +276,19 @@ func _call_threat(spos: Vector2, center: Vector2) -> void:
 	if not GameState.veilsight_intro_shown:
 		GameState.veilsight_intro_shown = true
 		if band == "warm":
-			line = "위험한 건 제가 먼저 볼게요. 화면 끝에 띄워둘게요. 요원은 앞만 봐요."
+			line = "위험한 건 화면 끝에 표시해 둘게요. 요원은 앞만 보세요."
 		else:
-			line = "위험한 건 제가 먼저 확인하겠습니다. 화면 끝에 띄워둘 테니, 요원은 전방만 보십시오."
+			line = "화면 밖에 있는 적은 제가 화면 끝에 표시하겠습니다."
 	elif _is_degraded():
 		# 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, warm만 부드럽게.
 		if band == "warm":
-			line = Loc.t("%s 어딘가... 저도 잘 안 보여요. 직접 살펴요.") % dir_txt
+			line = Loc.t("%s에 하나 있는데, 저도 흐리게만 보여요. 직접 봐 주세요.") % dir_txt
 		else:
-			line = Loc.t("%s 어딘가... 저도 잘 안 보입니다. 직접 살피십시오.") % dir_txt
+			line = Loc.t("%s에 하나 있는데, 저도 흐리게만 보입니다. 직접 보십시오.") % dir_txt
 	elif band == "cold":
-		line = Loc.t("%s, 표시하겠습니다.") % dir_txt
+		line = Loc.t("%s에 적입니다. 표시했습니다.") % dir_txt
 	else:
-		line = Loc.t("%s, 표시해 둘게요.") % dir_txt
+		line = Loc.t("%s에 하나. 표시해 뒀습니다.") % dir_txt
 	veil_calls_threat.emit(line)
 
 # 화면 중심 대비 위협 방향 → 8방위 한국어 (화면 좌표: y 아래가 +)

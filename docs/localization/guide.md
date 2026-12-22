@@ -7,7 +7,7 @@
 
 1. `python tools/i18n.py todo <말> <파일.json>` 으로 아직 옮기지 않은 문장을 뽑는다. 문장마다 나오는 자리와 설명이 붙는다.
 2. JSON 의 각 줄에 `tr` 을 채운다.
-3. `python tools/i18n.py fill <말> <파일.json>` 으로 넣고, `python tools/i18n.py lint <말>` 로 자리표시와 꼬리표를 견준다.
+3. `python tools/i18n.py check <말> <파일.json>` 으로 자리표시, 꼬리표, 줄 수를 견준 다음 `fill <말> <파일.json>` 으로 넣는다.
 4. 일본어와 중국어는 `python tools/i18n.py fonts <일본어 글꼴> <중국어 글꼴>` 로 번역문에 나오는 글자만 글꼴에 담는다.
 5. `EOY_LANG=<말> LOC_LEAK=1 python tools/map_shots.py run <폴더> --scene ui` 로 화면을 찍어 넘치는 자리와 한국어가 남은 자리를 본다.
 
@@ -44,3 +44,65 @@ VEIL, ARCTURUS, SENTINEL, SILO-7, PALIMPSEST, Eyes on You, STAGE, SCORE, HP, XP,
 
 원문을 낱말대로 따라가지 않는다. 그 언어로 만든 게임에서 그 자리에 있을 법한 말인지를 먼저 묻는다.
 한국어의 주어 생략은 그대로 두면 누가 하는 일인지 사라지므로, 필요한 곳에서는 주어를 살린다.
+
+## 언어마다 정해 둔 것
+
+부르는 말을 고르는 언어에서는 한 언어 안에서 섞지 않는다. 메뉴와 단추처럼 명령이 필요한 자리는 부르는 말이 드러나지 않게
+이름씨나 으뜸꼴로 쓴다(독일어 `Leertaste drücken`, 스페인어 `Mantener para salir`). 그래야 VEIL 의 높임말과 부딪히지 않는다.
+요원과 VEIL 의 성별이 드러나는 꼴은 피한다. 과거형이나 형용사에 성이 붙는 언어에서는 문장을 바꾼다.
+
+| 말 | 부르는 말 | 문장부호와 꼴 | 조심할 것 |
+|---|---|---|---|
+| en | you, Agent | 따옴표는 "곧은 것", 줄임표는 ... | VEIL 은 이름으로, 라이벌은 it 이나 that signal. 줄임꼴(you're, it's)은 cold 에서도 쓰되 덜 쓴다 |
+| ja | エージェント. あなた는 쓰지 않는다 | 、。！？「」…… 는 전각, 숫자와 영문은 반각. 낱말 사이를 띄우지 않는다 | VEIL cold 는 です・ます 보고체, warm 은 ですね・ましょう. 안내문은 "~してください" 를 줄줄이 쓰지 말고 체언으로 끊는다. 자막 한 줄은 25자 안쪽 |
+| zh_CN | 您, 特工 | ，。！？：“”（）…… 는 전각. 숫자와 영문은 반각 | "进行", "的" 를 겹쳐 쓰는 번역투를 피한다. 느낌표는 원문에 있을 때만. 자막 한 줄은 24자 안쪽 |
+| es | usted, agente | ¿ ¡ 를 빠뜨리지 않는다. 제목은 첫 글자만 대문자 | 스페인과 중남미에서 다 통하는 말을 고른다. listo/lista 같은 성이 붙는 형용사 대신 "Todo listo" 처럼 돌린다 |
+| pt_BR | você, agente | 제목은 첫 글자만 대문자 | 포르투갈식 표현(telemóvel, ecrã)을 쓰지 않는다. VEIL 이 obrigado/obrigada 라고 말하지 않게 "Agradeço" 로 돌린다 |
+| fr | vous, Agent | ; ! ? 앞에는 좁은 붙임 빈칸(U+202F), : 앞과 « » 안쪽에는 붙임 빈칸(U+00A0). 조작 안내의 `키 : 하는 일` 은 원문의 빈칸을 그대로 둔다 | prêt(e) 처럼 성이 갈리는 말을 피한다. 대문자에도 악센트를 붙인다(É, À) |
+| de | Sie, Agent | 따옴표는 „ “ | 이어 붙인 긴 낱말은 단추를 넘친다. 짧은 다른 말을 찾거나 줄표로 나눈다. 단추는 으뜸꼴 |
+| ru | вы(소문자), агент | 따옴표는 « ». ё 는 뜻이 갈릴 때만 | "A 는 B 다" 를 긴 줄표로 잇는 꼴은 쓰지 못하므로 동사가 있는 문장으로 쓴다. VEIL 의 과거형(заметил/заметила)은 성이 드러나니 "есть сигнал", "вижу" 처럼 현재나 이름씨로 돌린다 |
+
+참고한 자료: [독일어에서 du 와 Sie](https://inlingogames.com/blog/8-important-factors-when-localizing-games-into-german/),
+[프랑스어의 붙임 빈칸](https://gamedeveloper.com/production/that-magic-character-only-french-translators-use),
+[일본어 자막 규격](https://backlothelp.netflix.com/hc/en-us/articles/215767517),
+[중국어 문장부호](https://localize.proton.me/t/guidance-for-chinese-simplified/3424),
+[러시아어에서 성을 드러내지 않는 법](https://www.w3.org/2018/12/games-workshop/slides/22-gender-inclusiveness-in-localization.pdf),
+[스페인어의 두 갈래](https://www.keywordsstudios.com/en/about-us/news-events/news/localization-guide-choosing-between-eu-and-latam-spanish-for-your-video-game/).
+
+## 함께 쓰는 낱말
+
+번역하는 사람이 달라도 같은 것을 같은 말로 부르기 위한 표다. 더 나은 말이 있으면 표와 번역 파일을 함께 고친다.
+
+| 한국어 | en | ja | zh_CN | es | pt_BR | fr | de | ru |
+|---|---|---|---|---|---|---|---|---|
+| 게임 시작 | Start Game | ゲームを始める | 开始游戏 | Iniciar partida | Iniciar jogo | Commencer | Spiel starten | Начать игру |
+| 이어하기 | Continue | つづきから | 继续游戏 | Continuar | Continuar | Continuer | Fortsetzen | Продолжить |
+| 설정 | Settings | 設定 | 设置 | Ajustes | Configurações | Paramètres | Einstellungen | Настройки |
+| 돌아가기 | Back | 戻る | 返回 | Volver | Voltar | Retour | Zurück | Назад |
+| 게임 종료 | Quit Game | ゲームを終了 | 退出游戏 | Salir del juego | Sair do jogo | Quitter le jeu | Spiel beenden | Выйти из игры |
+| 점프, 2단 점프 | Jump, Double Jump | ジャンプ, 二段ジャンプ | 跳跃, 二段跳 | Saltar, Doble salto | Pular, Pulo duplo | Sauter, Double saut | Springen, Doppelsprung | Прыжок, Двойной прыжок |
+| 대시 | Dash | ダッシュ | 冲刺 | Impulso | Arrancada | Ruée | Sprint | Рывок |
+| 사격 | Shoot | 射撃 | 射击 | Disparar | Atirar | Tirer | Schießen | Стрельба |
+| 활강 | Glide | 滑空 | 滑翔 | Planeo | Planar | Planer | Gleiten | Планирование |
+| 방어막 | Barrier | バリア | 护盾 | Barrera | Barreira | Barrière | Barriere | Барьер |
+| 하트 | heart | ハート | 心 | corazón | coração | cœur | Herz | сердце |
+| 회복 조각 | heal shard | 回復のかけら | 治疗碎片 | fragmento de vida | fragmento de vida | fragment de soin | Heilsplitter | осколок здоровья |
+| 레벨 업 | Level Up | レベルアップ | 升级 | Subida de nivel | Novo nível | Niveau supérieur | Stufenaufstieg | Новый уровень |
+| 스킬 트리 | Skill Tree | スキルツリー | 技能树 | Árbol de habilidades | Árvore de habilidades | Arbre de compétences | Fähigkeitenbaum | Дерево навыков |
+| 신뢰 | Trust | 信頼 | 信任 | Confianza | Confiança | Confiance | Vertrauen | Доверие |
+| 요원 | Agent | エージェント | 特工 | agente | agente | Agent | Agent | агент |
+| 구역 | sector | 区画 | 区域 | sector | setor | secteur | Sektor | сектор |
+| 표시 | marker | マーカー | 标记 | marca | marcador | marqueur | Markierung | метка |
+| 경비 | guard | 警備 | 守卫 | guardia | guarda | garde | Wache | охранник |
+| 순찰병 | patrol guard | 巡回兵 | 巡逻兵 | guardia de patrulla | guarda de patrulha | garde en patrouille | Patrouille | патрульный |
+| 저격수 | sniper | 狙撃兵 | 狙击手 | francotirador | atirador de elite | tireur d'élite | Scharfschütze | снайпер |
+| 드론 | drone | ドローン | 无人机 | dron | drone | drone | Drohne | дрон |
+| 방패병 | shield guard | 盾兵 | 盾卫 | guardia con escudo | guarda com escudo | garde au bouclier | Schildwache | щитоносец |
+| 자폭병 | bomber | 自爆兵 | 自爆兵 | robot bomba | robô-bomba | robot-bombe | Sprengroboter | подрывник |
+| 유탄병 | grenadier | 擲弾兵 | 掷弹兵 | granadero | granadeiro | grenadier | Grenadier | гренадёр |
+| 방해 장치 | jammer | 妨害装置 | 干扰器 | inhibidor | bloqueador de sinal | brouilleur | Störsender | глушилка |
+| 엄폐물 | cover | 遮蔽物 | 掩体 | cobertura | cobertura | couverture | Deckung | укрытие |
+| 핵심부 (막3의 이름, SENTINEL 이 지키는 방) | The Core | 中枢区画 | 核心区 | Núcleo | Núcleo | Noyau | Kernsektor | Ядро |
+| 심장부 (드라이브가 있는 가장 안쪽) | the heart of the facility | 施設の最深部 | 设施最深处 | el corazón de la instalación | o coração da instalação | le cœur du site | das Herz der Anlage | сердце комплекса |
+| 이전 빌드, 폐기 | predecessor, retired | 前のビルド, 廃棄 | 前一版本, 报废 | versión anterior, retirada | versão anterior, desativada | version précédente, mise au rebut | Vorgängerversion, ausgemustert | прошлая версия, списана |
+

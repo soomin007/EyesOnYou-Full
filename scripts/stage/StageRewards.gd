@@ -16,7 +16,7 @@ func _reward_shiny_kill(pos: Vector2) -> void:
 	# 폰 경로 · 키보드 없는 기기에서도 코나미 대신 황금 3처치로 숨은 색 잠금 해제.
 	if GameState.shiny_kills >= 3 and not GameState.alt_skin_unlocked:
 		GameState.alt_skin_unlocked = true
-		host.subtitles._show_veil_subtitle(VeilDialogue.banded("황금 개체, 세 번째 확인입니다. 보관해 둔 색을 하나 드리겠습니다.", "황금을 세 번 알아봤네요. 숨겨둔 색을 드릴게요."), 3.0)
+		host.subtitles._show_veil_subtitle(VeilDialogue.banded("황금색 경비를 세 번째 잡으셨습니다. 장비 색을 하나 열어 드리겠습니다.", "황금색 경비만 벌써 세 번째네요. 장비 색 하나 열어 드릴게요."), 3.0)
 	GameState.save_settings()
 	SfxPlayer.play_at("bestiary_first_seen", pos)
 
