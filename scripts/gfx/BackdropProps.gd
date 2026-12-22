@@ -41,6 +41,29 @@ static func tube_v(p: MeshPainter, x: float, y: float, h: float, r: float, col: 
 	p.rect_h(x - r * 0.5, y, r * 0.55, h, hi, col)
 	p.rect_h(x + r * 0.05, y, r * 0.95, h, col, col.darkened(0.58))
 
+# 누운 원통의 끝을 막는 접시 모양 마감. x 는 원통 끝, bulge 는 불룩한 길이, side = +1 이면 오른쪽 끝.
+static func dome_h(p: MeshPainter, x: float, y: float, r: float, bulge: float, side: float, col: Color) -> void:
+	var stops: Array = [[-1.0, col.darkened(0.22)], [-0.5, col.lightened(0.24)], [0.05, col], [1.0, col.darkened(0.62)]]
+	var n: int = 18
+	var px: float = 0.0
+	var py: float = y - r
+	var pc: Color = col.darkened(0.22)
+	for k in n:
+		var v: float = -cos(PI * float(k + 1) / float(n))
+		var cc: Color = pc
+		for j in 3:
+			var s0: Array = stops[j]
+			var s1: Array = stops[j + 1]
+			if v <= float(s1[0]):
+				cc = (s0[1] as Color).lerp(s1[1], (v - float(s0[0])) / (float(s1[0]) - float(s0[0])))
+				break
+		var nx: float = side * bulge * sqrt(maxf(0.0, 1.0 - v * v))
+		var ny: float = y + v * r
+		p.quad(Vector2(x, py), Vector2(x + px, py), Vector2(x + nx, ny), Vector2(x, ny), pc, pc.darkened(0.30), cc.darkened(0.30), cc)
+		px = nx
+		py = ny
+		pc = cc
+
 # 배관 이음매(볼트 달린 원반을 옆에서 본 모습)
 static func flange_h(p: MeshPainter, x: float, y: float, r: float, col: Color) -> void:
 	tube_h(p, x - 4.0, y, 3.0, r * 1.32, col.lightened(0.05))

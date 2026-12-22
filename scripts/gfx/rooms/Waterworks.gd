@@ -22,7 +22,7 @@ static func build(c: RoomCtx) -> bool:
 		"route_pump_station:0":
 			pump_station(c)
 		_:
-			return false
+			return Cooling.build(c)   # 냉각 시설과 응축기 구역은 따로 둔다
 	return true
 
 static func _skin() -> TerrainSkin:
