@@ -1580,7 +1580,7 @@ func _spawn_minion(kind: int, pos: Vector2, hp_value: int) -> CharacterBody2D:
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
 	if kind == 2:
-		shape.size = Vector2(42.0, 32.0)  # 일반 drone과 동일 (시각 1.3배는 Enemy.gd)
+		shape.size = Vector2(42.0, 32.0)  # 일반 drone과 동일 (시각 1.3배는 DroneBehavior.gd)
 		col.position = Vector2(0, 0)
 	else:
 		shape.size = Vector2(28.0, 40.0)

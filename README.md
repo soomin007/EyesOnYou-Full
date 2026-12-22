@@ -234,7 +234,8 @@ EoY/
 │   ├── VeilDialogue.gd         신뢰밴드별 브리핑/사망 풀(*_BY_BAND) + 레벨업 조언
 │   ├── EndingResolver.gd       추천 수용률 × aggression → 결말 결정
 │   ├── Player.gd               이동/점프/대시/사격/활강/부활/방어막 등
-│   ├── Enemy.gd                5종 + 가장자리 raycast + spawn snap
+│   ├── Enemy.gd                모든 적의 공통 몸체 + 가장자리 raycast + spawn snap
+│   ├── enemy/                  적 7종의 행동과 표시 그림
 │   ├── BossSentinel.gd         핵심부 보스 (3페이즈 + 자폭)
 │   ├── BossMissile.gd          보스 측면 미사일 (약한 유도)
 │   ├── Bullet.gd / EnemyBullet.gd / Bomb.gd / ExpOrb.gd / HpOrb.gd

@@ -251,14 +251,14 @@
 #### 엘리트 방패병 폭발 무효 목격 (런당 1회)
 - 화자: VEIL
 - 맥락: 엘리트 방패병에게 폭발 피해가 무효 처리된 것을 처음 봤을 때.
-- 코드: `Enemy.gd` `take_damage`
+- 코드: `enemy/ShieldBehavior.gd` `blocks_hit`
 - KO:
   > 폭발 피해 무효 확인. 저 방패병은 측면과 후방 사격만 유효합니다.
 - EN:
 
 #### 폭발 무효 판정 라벨
 - 화자: 시스템(전장 라벨) · 맥락: 무효 판정 시 몸 위로 떠오르는 짧은 라벨.
-- 코드: `Enemy.gd` `_show_explosion_immune_flash`
+- 코드: `enemy/ShieldBehavior.gd` `_show_explosion_immune_flash`
 - KO:
   > 무효
 - EN:
@@ -490,6 +490,7 @@
 | `Stage.gd`와 `scripts/stage/`, `scripts/boss/` (자막·라벨) | 29 |
 | `scripts/stage/backdrop/` (환경 라벨 부록) | 30 |
 | `VeilSight.gd` | 16 |
-| `Enemy.gd` | 4 |
+| `Enemy.gd` | 2 |
+| `enemy/ShieldBehavior.gd` | 2 |
 | `DefenseCore.gd` | 1 |
 | 합계 | 88 |
