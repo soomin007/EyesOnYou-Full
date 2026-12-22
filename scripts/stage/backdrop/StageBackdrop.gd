@@ -339,13 +339,13 @@ func _backdrop_interior(pillar_col: Color, accent: Color, w: float) -> void:
 
 func _build_route_ambience() -> void:
 	if host._room_art:
-		host._apply_act_rival_tint()
+		host.rival_marks._apply_act_rival_tint()
 		return
 	# 루트별 시각 분위기 · 콜리전 없는 ColorRect/Polygon overlay만 사용.
 	# 방 체인 세그먼트는 layout의 "ambience" 키가 라우트 매핑보다 우선(방마다 배경이 다르다).
 	if not _draw_family(str(host._map_data.get("ambience", ""))):
 		_draw_family(GameState.current_route_id)
-	host._apply_act_rival_tint()
+	host.rival_marks._apply_act_rival_tint()
 
 func _draw_family(key: String) -> bool:
 	for family in _families:

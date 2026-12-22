@@ -173,7 +173,7 @@ func _build_main() -> void:
 	small.append(_item("피드백 보내기", UiKit.QUIET, fs, low, _on_feedback_pressed))
 	# 검증 갤러리(개발용, 2026-08-23 사용자 요청). 실플레이 QA 큐 아티팩트로 바로 이동.
 	# 디버그 빌드에서만 노출: 배포(release/웹 배포) 빌드에는 버튼 자체가 없다.
-	# 개발용 "문서 열람"은 여기(메인 메뉴)가 아니라 설정 → 디버그 탭(Settings._build_debug_tab)에 있다.
+	# 개발용 "문서 열람"은 여기(메인 메뉴)가 아니라 설정 → 디버그 탭(SettingsDebugTab)에 있다.
 	# 메뉴 버튼으로 냈다가 회수(2026-08-30 사용자 "메뉴 8개는 난잡, 디버그 탭에 넣으라 했다").
 	if OS.is_debug_build():
 		small.append(_item("검증 갤러리", UiKit.QUIET, fs, low, _on_verify_gallery_pressed))
@@ -511,7 +511,7 @@ func _input(event: InputEvent) -> void:
 		_track_konami(event as InputEventKey)
 
 # 이스터에그 · 코나미 코드(↑↑↓↓←→←→ B A)로 숨은 대체 색 잠금 해제(데스크톱 키보드).
-# 폰(키보드 없음)은 황금 3처치로 대신 열린다(Stage._reward_shiny_kill). 추적만 하고 입력은 소비 안 함.
+# 폰(키보드 없음)은 황금 3처치로 대신 열린다(StageRewards._reward_shiny_kill). 추적만 하고 입력은 소비 안 함.
 const _KONAMI: Array = [KEY_UP, KEY_UP, KEY_DOWN, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_LEFT, KEY_RIGHT, KEY_B, KEY_A]
 var _konami_idx: int = 0
 

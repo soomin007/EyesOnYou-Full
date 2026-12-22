@@ -3,7 +3,7 @@ extends Node
 
 # ??? 맵 단말기 자막, 화면 하단 중앙에 발화자와 말이 한 줄씩 타자기로 찍힌다.
 # 단말기에 남은 기록이라 지나간 두 줄이 위에 흐리게 남고, 새 줄이 그 아래에서 찍힌다.
-# Stage._build_hidden_archive에서 단말기 트리거 시 play() 호출.
+# StageHiddenArchive._build_hidden_archive에서 단말기 트리거 시 play() 호출.
 #
 # lines: Array of {speaker: "VEIL-1"/"VEIL-2"/"VEIL", text: String, delay: float}
 # 다 끝나면 finished 시그널 emit.

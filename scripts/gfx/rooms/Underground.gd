@@ -270,7 +270,7 @@ static func _silo_pipes(p: MeshPainter, x0: float, x1: float, y: float, gy: floa
 	p.rect(1672.0, y + 162.0, 56.0, 1.5, Color(0, 0, 0, 0.5))
 	BackdropProps.valve(p, 1590.0, y - 11.0, 11.0, Color(0.40, 0.43, 0.45))
 	BackdropProps.cable_tray(p, x0, y - 40.0, x1 - x0, Color(0.110, 0.124, 0.134), rng, 3)
-	p.text(Vector2(1396.0, gy - 124.0), "07", 58.0, Color(0.235, 0.250, 0.244), 0.5, 2.0, 2.0)
+	p.text(Vector2(1396.0, gy - 124.0), "07", 58.0, Color(0.235, 0.250, 0.244), 0.5, 2.0, 2.0, 0.6)
 	p.grain = 0.0
 
 # 승강장 앞면과 그 아래 선로. 자막이 얹히는 자리라 어둡게 둔다.
@@ -363,9 +363,9 @@ static func subway_tracks(c: RoomCtx) -> void:
 	_wall_cables(p, 470.0, 2330.0, 148.0, rng)
 	_wall_cables(p, 2572.0, 4250.0, 138.0, rng)
 	for e in [[430.0, 0.95], [1290.0, 0.42], [1960.0, 0.0], [2700.0, 0.30], [3330.0, 0.0], [3700.0, 0.85], [4170.0, 0.40]]:
-		_bulkhead(p, float(e[0]), 196.0, gy, float(e[1]))
-	p.text(Vector2(1180.0, 206.0), "K 2+140", 26.0, Color(0.200, 0.212, 0.216), 0.5, 2.0, 1.0)
-	p.text(Vector2(3060.0, 196.0), "K 2+320", 26.0, Color(0.200, 0.212, 0.216), 0.5, 2.0, 1.0)
+		BackdropProps.caged_lamp(p, float(e[0]), 196.0, gy, SODIUM, float(e[1]))
+	p.text(Vector2(1180.0, 206.0), "K 2+140", 26.0, Color(0.220, 0.232, 0.236), 0.5, 2.0, 1.0, 0.5)
+	p.text(Vector2(3060.0, 196.0), "K 2+320", 26.0, Color(0.220, 0.232, 0.236), 0.5, 2.0, 1.0, 0.5)
 	p.commit(c.host, -12, "ArtWall")
 
 	var sk: TerrainSkin = _skin()
@@ -416,21 +416,6 @@ static func _wall_cables(p: MeshPainter, x0: float, x1: float, y: float, rng: Ra
 			p.cable(Vector2(x, cy), Vector2(x + w, cy), rng.randf_range(5.0, 13.0), 4.0 if k < 2 else 2.6, Color(0.052 + 0.012 * (k % 2), 0.060 + 0.012 * (k % 2), 0.066 + 0.012 * (k % 2)), 7)
 		p.rect_h(x - 3.0, y - 9.0, 6.0, 50.0, STEEL.darkened(0.22), STEEL.darkened(0.55))
 		x += w
-
-# 벽부등. 철망 뒤의 타원 유리. power 0 이면 꺼져 있다.
-static func _bulkhead(p: MeshPainter, x: float, y: float, gy: float, power: float) -> void:
-	p.grain = 0.0
-	p.oval(Vector2(x, y), 20.0, 12.0, Color(0.090, 0.100, 0.106))
-	p.oval(Vector2(x, y), 15.0, 8.0, Color(0.170, 0.156, 0.130) if power <= 0.0 else SODIUM.lerp(Color.WHITE, 0.40).darkened(0.25 * (1.0 - power)))
-	for k in 3:
-		p.rect(x - 9.0 + k * 8.0, y - 9.0, 1.4, 18.0, Color(0.05, 0.055, 0.06, 0.85))
-	if power <= 0.0:
-		return
-	p.begin_light(MeshPainter.FAULTY if power < 0.35 else MeshPainter.STEADY, x * 0.01)
-	p.glow(Vector2(x, y), 46.0, 34.0, Color(1.0, 0.80, 0.54, 0.60 * power))
-	p.glow(Vector2(x, y + 58.0), 240.0, 170.0, Color(SODIUM.r, SODIUM.g, SODIUM.b, 0.36 * power), 1.5)
-	p.glow(Vector2(x, gy + 5.0), 200.0, 13.0, Color(SODIUM.r, SODIUM.g, SODIUM.b, 0.30 * power))
-	p.end_light()
 
 # 찢어진 대형 광고판. 웃는 얼굴 반쪽만 남았다. 액자와 벽지 아래 옛 광고가 드러난다.
 static func _torn_billboard(p: MeshPainter, x: float, y: float, w: float, h: float, rng: RandomNumberGenerator) -> void:
@@ -882,9 +867,9 @@ static func _bay_wall(p: MeshPainter, x0: float, x1: float, y0: float, gy: float
 	p.rect_v(x0, y0, x1 - x0, 150.0, Color(0.016, 0.020, 0.024, 0.50), Color(0.016, 0.020, 0.024, 0.0))
 	p.rect_v(x0, gy - 90.0, x1 - x0, 90.0, Color(0.012, 0.014, 0.018, 0.0), Color(0.012, 0.014, 0.018, 0.55))
 	if zone != "":
-		p.text(Vector2((x0 + x1) * 0.5 - (50.0 if sub != "" else 0.0), y0 + 92.0), zone, 104.0, Color(0.262, 0.268, 0.252), 0.5, 4.0, 5.0)
+		p.text(Vector2((x0 + x1) * 0.5 - (50.0 if sub != "" else 0.0), y0 + 92.0), zone, 104.0, Color(0.262, 0.268, 0.252), 0.5, 4.0, 5.0, 0.7)
 	if sub != "":
-		p.text(Vector2((x0 + x1) * 0.5 + 78.0, y0 + 158.0), sub, 24.0, Color(0.290, 0.296, 0.280), 0.5, 1.0, 1.0)
+		p.text(Vector2((x0 + x1) * 0.5 + 78.0, y0 + 158.0), sub, 24.0, Color(0.290, 0.296, 0.280), 0.5, 1.0, 1.0, 0.45)
 	p.grain = _conc(0.20)
 	BackdropProps.wall_end(p, x0 - 16.0, y0, gy, 20.0, CONCRETE, -1.0)
 	BackdropProps.wall_end(p, x1 - 4.0, y0, gy, 20.0, CONCRETE, 1.0)

@@ -1,7 +1,7 @@
 # 환경 퍼즐 · 현재 상태
 
 레버·발판 시스템과 비밀칸/이스터에그 진입 메커니즘 정리. 코드의 단일 진실은
-`scripts/LeverInteractable.gd` / `scripts/PressurePlate.gd` / `scripts/Stage.gd`.
+`scripts/LeverInteractable.gd` / `scripts/PressurePlate.gd` / `scripts/stage/StageSecrets.gd`.
 이 문서는 어떤 맵에 무엇이 깔려 있는지 빠르게 훑기 위한 인덱스.
 
 ## 1. 공통 메커니즘
@@ -19,7 +19,7 @@
 - `one_shot=true`(기본)면 한 번 step 후 잠김.
 - 시각: 짙은 금속판 + hint 띠. armed 전엔 회색, armed 후엔 청색 점멸.
 
-### 토글 가시 (`Stage._spawn_toggleable_spike` / `_set_spike_group_active`)
+### 토글 가시 (`StageTerrain._spawn_toggleable_spike` / `_set_spike_group_active`)
 - 일반 `_build_spike`가 self에 add_child하는 시각/Area2D를 wrapper Node2D로 reparent.
 - `_set_spike_group_active(group, false)`로 modulate dim + collision disabled 일괄 처리.
 

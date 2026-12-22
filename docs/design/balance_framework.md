@@ -34,7 +34,7 @@
 - `scripts/BotRunner.gd` + `scenes/bot_runner.tscn`: 빌드 프리셋(base/mid/max) × 맵
   스위트를 time_scale 3으로 자동 주파, `[BOT]` 한 줄 지표 출력.
   실행: `godot --path . --audio-driver Dummy scenes/bot_runner.tscn`
-- `MapData._bot_bench()`(route_bot_bench): 봇 계측 전용 표준 조우 벤치 · 게임 미노출
+- `MapsBench._bot_bench()`(route_bot_bench): 봇 계측 전용 표준 조우 벤치 · 게임 미노출
   (RouteData 미등록이라 선택지에 안 뜬다). 평지 ARENA에 동일 조우(순찰 2+폭탄병 1)
   3웨이브. 수직 지형은 봇 등반 한계가 측정을 오염시켜(datacenter 교훈) 평지로 고정,
   방패병은 상성 카운터(폭발물) 요구라 화력 비교에서 제외.
@@ -129,13 +129,13 @@ datacenter를 스위트에서 제외(수직 지형 봇 데드락 · 전멸형 �
 스킬을 더 깎는 대신 적을 강화한다. 후반 막 한정이라 "막3까지는 데모 느낌" 제약과
 엘리트 램프(막4+) 경계에 정합. 서사 = 라이벌 침식(라이벌의 군대와 같은 축).
 
-구현(`Enemy.gd`):
+구현(`Enemy.gd`, 종류별 값은 `scripts/enemy/`의 행동 파일):
 - **내구(HP)**: 막4 순찰 2→3 · 방패 3→4. 막5 순찰 4 · 방패 5 · 저격 1→2 · 드론 1→2.
   폭탄병 1 유지(원거리 1샷 정답 보존, 엘리트와 동형) · 재머 제외(라이벌의 "손"은 별개 문법).
   엘리트 절대값(6/7/3/3)이 뒤에서 덮어 계급 우위 유지.
-- **사격 빈도**: `_pressure_interval_mul()` = min(risk3 0.7, 막4 0.85, 막5 0.75).
+- **사격 빈도**: `pressure_interval_mul()` = min(risk3 0.7, 막4 0.85, 막5 0.75).
   risk와 막 배수는 **곱하지 않고 min 결합**(기준 2 곱연산 차단은 적 쪽도 동일 ·
-  ELITE_SNIPER_INTERVAL "회피 가능선" 주석의 0.7 하한 보존). 예고(텔레그래프) 시간은
+  `SniperBehavior.ELITE_FIRE_INTERVAL` "회피 가능선" 주석의 0.7 하한 보존). 예고(텔레그래프) 시간은
   안 건드림 · 빈도만 조이고 공정성 유지(elite_enemies_plan §0.2와 동형).
 
 검증(막5 벤치 `route_bot_bench_late` 신설 · stage 12 · 실전형 조우 = 순찰 2+저격 1,

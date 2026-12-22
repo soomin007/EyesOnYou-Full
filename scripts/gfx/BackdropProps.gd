@@ -41,6 +41,29 @@ static func tube_v(p: MeshPainter, x: float, y: float, h: float, r: float, col: 
 	p.rect_h(x - r * 0.5, y, r * 0.55, h, hi, col)
 	p.rect_h(x + r * 0.05, y, r * 0.95, h, col, col.darkened(0.58))
 
+# 누운 원통의 끝을 막는 접시 모양 마감. x 는 원통 끝, bulge 는 불룩한 길이, side = +1 이면 오른쪽 끝.
+static func dome_h(p: MeshPainter, x: float, y: float, r: float, bulge: float, side: float, col: Color) -> void:
+	var stops: Array = [[-1.0, col.darkened(0.22)], [-0.5, col.lightened(0.24)], [0.05, col], [1.0, col.darkened(0.62)]]
+	var n: int = 18
+	var px: float = 0.0
+	var py: float = y - r
+	var pc: Color = col.darkened(0.22)
+	for k in n:
+		var v: float = -cos(PI * float(k + 1) / float(n))
+		var cc: Color = pc
+		for j in 3:
+			var s0: Array = stops[j]
+			var s1: Array = stops[j + 1]
+			if v <= float(s1[0]):
+				cc = (s0[1] as Color).lerp(s1[1], (v - float(s0[0])) / (float(s1[0]) - float(s0[0])))
+				break
+		var nx: float = side * bulge * sqrt(maxf(0.0, 1.0 - v * v))
+		var ny: float = y + v * r
+		p.quad(Vector2(x, py), Vector2(x + px, py), Vector2(x + nx, ny), Vector2(x, ny), pc, pc.darkened(0.30), cc.darkened(0.30), cc)
+		px = nx
+		py = ny
+		pc = cc
+
 # 배관 이음매(볼트 달린 원반을 옆에서 본 모습)
 static func flange_h(p: MeshPainter, x: float, y: float, r: float, col: Color) -> void:
 	tube_h(p, x - 4.0, y, 3.0, r * 1.32, col.lightened(0.05))
@@ -334,9 +357,11 @@ static func tube_lamp(p: MeshPainter, x: float, y: float, w: float, light: Color
 	if hang > 0.0:
 		p.rect(x + w * 0.18, y - hang, 1.5, hang, housing.darkened(0.3))
 		p.rect(x + w * 0.82, y - hang, 1.5, hang, housing.darkened(0.3))
-	p.rect_v(x - 4.0, y - 7.0, w + 8.0, 7.0, housing.lightened(0.12), housing.darkened(0.3))
+	p.rect_v(x - 7.0, y - 9.0, w + 14.0, 11.0, housing.darkened(0.12), housing.darkened(0.62))
+	p.rect_v(x - 7.0, y + 1.0, 7.0, 6.0, housing.darkened(0.30), housing.darkened(0.66))
+	p.rect_v(x + w, y + 1.0, 7.0, 6.0, housing.darkened(0.30), housing.darkened(0.66))
 	p.begin_light(MeshPainter.FAULTY if faulty >= 0.0 else MeshPainter.STEADY, maxf(0.0, faulty))
-	p.rect(x, y, w, 3.5, _a(light.lerp(Color.WHITE, 0.55), 0.95 * minf(1.0, power)))
+	p.rect_v(x, y, w, 6.0, _a(light.lerp(Color.WHITE, 0.40), 0.92 * minf(1.0, power)), _a(light, 0.66 * minf(1.0, power)))
 	p.glow(Vector2(x + w * 0.5, y + 3.0), w * 0.85 + 20.0, 30.0, _a(light, 0.42 * power))
 	p.shaft(Vector2(x + w * 0.5, y + 3.0), PI * 0.5, maxf(40.0, pool_y - y), w * 1.05, w * 2.7, _a(light, 0.17 * power), 1.3, 0.9)
 	p.glow(Vector2(x + w * 0.5, pool_y + 3.0), w * 1.45, 16.0, _a(light, 0.30 * power))
@@ -621,6 +646,21 @@ static func sign_plate(p: MeshPainter, x: float, y: float, w: float, h: float, p
 		p.begin_light()
 		p.shaft(Vector2(x + w * 0.5, y - 14.0), PI * 0.5, h + 60.0, w * 0.7, w * 1.6, Color(lamp.r, lamp.g, lamp.b, 0.22), 1.3, 1.0)
 		p.end_light()
+
+# 철망을 씌운 타원 등. 벽에 바로 붙는다. power 0 은 꺼진 등, 0.35 아래는 가끔 깜빡인다.
+static func caged_lamp(p: MeshPainter, x: float, y: float, gy: float, light: Color, power: float) -> void:
+	p.grain = 0.0
+	p.oval(Vector2(x, y), 20.0, 12.0, Color(0.090, 0.100, 0.106))
+	p.oval(Vector2(x, y), 15.0, 8.0, light.darkened(0.84) if power <= 0.0 else light.lerp(Color.WHITE, 0.40).darkened(0.25 * (1.0 - power)))
+	for k in 3:
+		p.rect(x - 9.0 + k * 8.0, y - 9.0, 1.4, 18.0, Color(0.05, 0.055, 0.06, 0.85))
+	if power <= 0.0:
+		return
+	p.begin_light(MeshPainter.FAULTY if power < 0.35 else MeshPainter.STEADY, x * 0.01)
+	p.glow(Vector2(x, y), 46.0, 34.0, _a(light.lerp(Color.WHITE, 0.26), 0.60 * power))
+	p.glow(Vector2(x, y + 58.0), 240.0, 170.0, _a(light, 0.36 * power), 1.5)
+	p.glow(Vector2(x, gy + 5.0), 200.0, 13.0, _a(light, 0.30 * power))
+	p.end_light()
 
 # 벽 끝단. 두께가 보이는 콘크리트 기둥 마감. side = +1 이면 오른쪽으로 두께가 보인다.
 static func wall_end(p: MeshPainter, x: float, y0: float, y1: float, w: float, col: Color, side: float) -> void:

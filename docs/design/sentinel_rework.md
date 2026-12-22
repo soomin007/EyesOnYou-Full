@@ -66,7 +66,7 @@ SENTINEL은 진짜 최종 병기가 아니라 **시설(그리고 그 뒤의 라�
 - **인트로 무대 연출**: 소등(0.5) → 격납 셔터 두 판 개방(1.2 · hatch 사운드+흔들림) →
   조명 3개 순차 점등(실루엣 비춤) → 어둠 걷힘 + 기존 경보 비트. 전부 스킵 가능 ·
   총합이 음악 킥(25s)과 정합하게 기존 비트 대기 재배분.
-- **P2 시설 소환**(`Stage._summon_facility_hazards` · deferred · flushing 함정 준수):
+- **P2 시설 소환**(`SentinelDirector._summon_facility_hazards` · deferred · flushing 함정 준수):
   바닥 해치 플래시 4곳 + SteamVent 2기(x480/1440 · h200) + ElectricArc 2구간
   (620~820 · 1100~1300 · 위상 교대) + 경보 "격납 개방" + VEIL 학습 회수 자막 1회.
   보스 격파 시 즉시 정리(페이드 트윈은 격파 프레임 완주 불보장 · 스모크 실측).

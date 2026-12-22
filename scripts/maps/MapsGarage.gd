@@ -1,0 +1,226 @@
+class_name MapsGarage
+extends RefCounted
+
+# 차고와 검문 계열 맵의 배치 자료. 지하 주차장, 보안 검문소, 차량 엄폐 통로.
+# 게임은 이 파일을 직접 부르지 않고 MapData.get_layout 으로 읽는다. 사전의 키 뜻과 맵을 새로 넣는 순서는
+# scripts/MapData.gd 머리말에 있다.
+
+# ─── 14. 지하 주차장 (HORIZONTAL, 막1) · 차량/기둥 엄폐, 방패병 도입 ──
+# 외곽 침투 변형(s0~1 풀에 합류 → s0 선택지 확대). 차 지붕을 낮은 발판으로, patrol + 방패병 1로
+# "정면을 막는 적"(상성=폭발물)을 부담 없이 소개. 통과형(POSITION) · 다 싸울 필요 없음.
+static func _parking_lot() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(3000.0, 720.0),
+		"player_start": Vector2(140.0, 540.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(2880.0, 540.0),
+		"camera_mode":  "HORIZONTAL",
+		"platforms": [
+			# 주차 차량 지붕 + 2층 주차 데크(랜드마크 · 수칙 3·5). 데크는 셔터2(1750) 앞에서
+			# 끝나 관문 우회 불가.
+			{"pos": Vector2(520, 470),  "w": 180.0},
+			{"pos": Vector2(980, 470),  "w": 180.0},
+			{"pos": Vector2(1200, 350), "w": 220.0},   # 상부 데크(XP)
+			{"pos": Vector2(1460, 350), "w": 220.0},
+			{"pos": Vector2(1480, 470), "w": 200.0},
+			{"pos": Vector2(2000, 470), "w": 180.0},
+			{"pos": Vector2(2460, 470), "w": 180.0},
+			# 콘크리트 기둥 사이 낮은 엄폐
+			{"pos": Vector2(1240, 560), "w": 110.0},
+			{"pos": Vector2(2230, 560), "w": 110.0},
+		],
+		"enemies": {
+			"patrol": [Vector2(760, 600.0), Vector2(1700, 600.0), Vector2(2300, 600.0)],
+			"sniper": [],
+			"drone":  [],
+			"bomber": [],
+			# 방패병 1 · 통로 입구에서 정면 차단(상성=폭발물).
+			"shield": [Vector2(1480, 600.0)],
+		},
+		"rewards": {
+			"xp_orbs":    [Vector2(1330, 320.0), Vector2(1370, 320.0)],
+			"hp_pickups": [],
+		},
+		"spikes": [],
+		# 시그니처 · 차단 셔터(§8 확산 7호, 2026-08-17): 통로 셔터가 주기로 여닫힌다.
+		# 회피가 아니라 타이밍 대기 · 피해 없음 · 안전 센서(문 아래 사람 있으면 하강 정지).
+		# 위치는 발판·엄폐 없는 열린 지면(890~1070 발판 등과 간섭 금지).
+		"shutters": [
+			{"x": 760.0,  "open": 3.4, "closed": 2.6},
+			{"x": 1750.0, "open": 3.0, "closed": 2.8, "phase": 0.5},
+		],
+		"route_lines": [
+			{"x": 300.0, "who": "veil", "text": "차단 셔터가 열렸다 닫혔다 합니다. 램프가 붉어지면 멈추고, 열리면 지나가십시오.", "dur": 3.8},
+		],
+	}
+
+# ─── 21. 보안 검문소 (HORIZONTAL, 막2) · 저격 + 트립와이어 연동 포탑 ──
+# subway 트립와이어 패턴 재사용: 검문선(레이저)을 가로지르면 앞쪽 포탑 일제 발사.
+static func _checkpoint() -> Dictionary:
+	# 페이싱 확장 파일럿(2026-08-16): 3200→6400 + 중간 관문 ⓑ(국소 전멸 = 검문 게이트).
+	# 관문 텍스처 = 서사 그대로 "검문": 게이트 앞 통제 구역(2780~3330) 경비를 정리해야 개방.
+	# 후반은 검문선 2차 비트(cp2) + 막2 기계 도입(드론)로 전반과 결이 달라진다.
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(6400.0, 720.0),
+		"player_start": Vector2(140.0, 540.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(6260.0, 540.0),
+		"camera_mode":  "HORIZONTAL",
+		"mid_gate": {"x": 3350.0, "mode": "clear", "zone": [2780.0, 3330.0]},
+		"platforms": [
+			{"pos": Vector2(560, 470),  "w": 200.0},
+			{"pos": Vector2(1080, 460), "w": 180.0},
+			{"pos": Vector2(1640, 470), "w": 200.0},
+			{"pos": Vector2(2160, 460), "w": 180.0},
+			{"pos": Vector2(2680, 470), "w": 200.0},
+			# 관문 통제 구역 · 경비 저격 거치대.
+			{"pos": Vector2(3120, 460), "w": 180.0},
+			# 후반 · 2차 검문 구간.
+			{"pos": Vector2(3900, 470), "w": 200.0},
+			{"pos": Vector2(4420, 460), "w": 180.0},
+			{"pos": Vector2(4940, 470), "w": 200.0},
+			{"pos": Vector2(5460, 460), "w": 180.0},
+			{"pos": Vector2(5940, 470), "w": 200.0},
+		],
+		"enemies": {
+			"patrol": [Vector2(820, 600.0), Vector2(2400, 600.0),
+				Vector2(2900, 600.0), Vector2(4200, 600.0), Vector2(5200, 600.0)],
+			"sniper": [Vector2(1640, 438.0), Vector2(3120, 428.0)],
+			"drone":  [Vector2(4700, 240.0), Vector2(5700, 230.0)],
+			"bomber": [Vector2(5450, 600.0)],
+			"shield": [Vector2(2160, 600.0), Vector2(3080, 600.0)],
+		},
+		"rewards": {
+			"xp_orbs":    [Vector2(1080, 430.0), Vector2(2160, 430.0),
+				Vector2(3120, 430.0), Vector2(4420, 430.0), Vector2(5000, 560.0)],
+			"hp_pickups": [Vector2(2680, 440.0), Vector2(5940, 440.0)],
+		},
+		"spikes": [],
+		# 검문선(세로 레이저) 밟으면 앞쪽 triggered 포탑 일제 발사 → 달려들며 회피.
+		# 전반 cp1(기존) + 후반 cp2(2차 검문 · 관문 넘은 뒤 같은 문법의 고조 반복).
+		"traps": [
+			{"x": 1500, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "cp1", "burst": 3},
+			{"x": 1760, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "cp1", "burst": 3},
+			{"x": 4820, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "cp2", "burst": 3},
+			{"x": 5080, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "cp2", "burst": 3},
+		],
+		"tripwires": [
+			{"x": 1300, "y": 540.0, "dir": "up", "len": 200.0, "trigger_id": "cp1", "cooldown": 2.4},
+			{"x": 4620, "y": 540.0, "dir": "up", "len": 200.0, "trigger_id": "cp2", "cooldown": 2.4},
+		],
+	}
+
+# ─── 차량 엄폐 통로 (HORIZONTAL) · 부서지는 엄폐 기믹 맵 (막2 s4~5) ─────────
+# 정체성: 저격에 노출된 개활 통로를 "부서지는 차량"(DestructibleCover) 뒤에 붙어 전진.
+#   · 차량은 솔리드 → 저격수 LoS를 막아 뒤에 붙으면 안전, 넘어갈 때만 노출(넘는 순간 조준당함).
+#   · 통로 끝의 발사 함정(BulletTrap)이 LoS 무관하게 훑어 먼 쪽 차량부터 침식 → 목표 근처가 점점
+#     노출된다("머물면 엄폐가 깨진다"). 목표까지 커버가 남아있는 동안 전진하는 레이스.
+# 램프: risk3라 s3 금지(min_stage 4). 앞쪽 = 여유(엄폐 많음, warmup patrol) → 뒤쪽 = 저격 2 + 함정
+#   침식으로 노출 최고조(막2 고조에 맞는 곡선).
+# 방 체인 2방(2026-08-21 배치 4 · "엄폐 레이스 2방+저격 램프"): 정비로(원형 계승) →
+# 야적 마당(절정: 저격 4 + 양방향 침식 + 자폭병 플러시). 고가 저격은 배제 · 엄폐(h72) 위로
+# 사선이 넘어가 "숨으면 안전" 문법 자체가 깨진다(설계 검토에서 기각).
+static func _car_cover() -> Dictionary:
+	return {"segments": [_carcover_row(), _carcover_yard()]}
+
+# 방1 · 정비로(원형 계승). 저격 3 분산 + 우측 포탑 침식 · 엄폐 전진 학습과 본 손맛.
+static func _carcover_row() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(3000.0, 720.0),
+		"player_start": Vector2(130.0, 540.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(2960.0, 540.0),   # 포탑(2900) 너머 오른쪽 = 좌향 사선 밖(출구에선 안 맞음)
+		"camera_mode":  "HORIZONTAL",
+		"ambience":     "carcover_row",
+		"no_spike_fallback": true,
+		# 엘리트 잠금 · 저격 레이스 맵이라 강화 개체가 unfair(재머 금지와 같은 원칙).
+		"elite_chance": 0.0,
+		"platforms": [],
+		# 바닥(y=600)에 늘어선 정비 차량 = 엄폐물 행. 사이 트로프가 안전지대, 차량 넘기가 노출.
+		"destructible_covers": [
+			{"pos": Vector2(420, 600),  "w": 96.0, "h": 72.0, "hp": 3},
+			{"pos": Vector2(720, 600),  "w": 96.0, "h": 72.0, "hp": 3},
+			{"pos": Vector2(1040, 600), "w": 96.0, "h": 72.0, "hp": 3},
+			{"pos": Vector2(1360, 600), "w": 96.0, "h": 72.0, "hp": 3},
+			{"pos": Vector2(1720, 600), "w": 96.0, "h": 72.0, "hp": 3},
+			{"pos": Vector2(2080, 600), "w": 96.0, "h": 72.0, "hp": 3},
+			{"pos": Vector2(2440, 600), "w": 96.0, "h": 72.0, "hp": 3},
+		],
+		"enemies": {
+			# 앞쪽 warmup patrol + 통로에 저격 3을 분산(몰지 않음) · 엄폐로 전진하며 수류탄으로 하나씩 처리
+			# 하거나, 목표(POSITION)라 엄폐로 통과도 가능. 예전엔 목표 앞에 몰아둬 "숨어선 못 침" 문제.
+			"patrol": [Vector2(760, 540.0)],
+			"sniper": [Vector2(1320, 540.0), Vector2(1980, 540.0), Vector2(2600, 540.0)],
+			"drone": [], "bomber": [], "shield": [],
+		},
+		# 발사 함정 · 오른쪽 벽에서 통로를 왼쪽으로 훑어 먼 쪽 차량부터 침식(목표 근처 노출 압박).
+		# 출구(2960)는 이 포탑(2900)의 오른쪽 = 좌향 탄이 안 닿음. "마지막 포탑을 지나 탈출".
+		"traps": [
+			{"x": 2900.0, "y": 560.0, "dir": "left", "interval": 1.8, "phase": 0.0, "telegraph": 0.6, "dmg": 1},
+		],
+		"rewards": {
+			"xp_orbs":    [Vector2(600, 560.0), Vector2(1200, 560.0), Vector2(1880, 560.0)],
+			"hp_pickups": [Vector2(2300, 560.0)],  # 마지막 트로프 · 노출된 최종 진입 전 회복
+		},
+		"spikes": [],
+	}
+
+# 방2 · 야적 마당(절정). 고가 저격 도입(2026-08-22 사용자 "고가 저격을 만들면서도 안전해지는
+# 방법을 찾아서"): 육교 위 저격 2는 낮은 차(h72) 너머를 보지만, **키 큰 컨테이너(h150)** 가
+# 그 사선까지 막는다 · 지상 사선은 차량 뒤, 고가 사선은 컨테이너의 반대편 포켓이 답.
+# 육교는 올라갈 수 있어(스텝/더블점프) 위험을 감수하면 정면으로 끊는 것도 답.
+# + 양방향 침식(앞 좌향/뒤 우향 포탑) + 자폭병 1(엄폐 뒤 눌러앉기 플러시).
+static func _carcover_yard() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(2800.0, 720.0),
+		"player_start": Vector2(130.0, 540.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(2760.0, 540.0),   # 좌향 포탑(2700) 오른쪽 = 사선 밖
+		"camera_mode":  "HORIZONTAL",
+		"ambience":     "carcover_yard",
+		"no_spike_fallback": true,
+		"elite_chance": 0.0,
+		"platforms": [
+			# 육교 A(고가 · 스텝 경유 Δ110+Δ110) + 육교 B(저가 · 더블점프 직행 Δ140).
+			{"pos": Vector2(1090, 490), "w": 100.0},   # A 접근 스텝
+			{"pos": Vector2(1420, 380), "w": 160.0},   # 육교 A(고가 저격)
+			{"pos": Vector2(2320, 460), "w": 140.0},   # 육교 B(저가 저격)
+		],
+		"destructible_covers": [
+			{"pos": Vector2(380, 600),  "w": 96.0,  "h": 72.0, "hp": 3},
+			{"pos": Vector2(660, 600),  "w": 90.0,  "h": 150.0, "hp": 5, "style": "container"},
+			{"pos": Vector2(950, 600),  "w": 96.0,  "h": 72.0, "hp": 3},
+			{"pos": Vector2(1230, 600), "w": 110.0, "h": 64.0, "hp": 4},
+			{"pos": Vector2(1560, 600), "w": 96.0,  "h": 72.0, "hp": 3},
+			{"pos": Vector2(1890, 600), "w": 90.0,  "h": 150.0, "hp": 5, "style": "container"},
+			{"pos": Vector2(2170, 600), "w": 110.0, "h": 64.0, "hp": 4},
+			{"pos": Vector2(2450, 600), "w": 96.0,  "h": 72.0, "hp": 3},
+		],
+		"enemies": {
+			# 저격 램프 절정: 지상 2 + 육교(고가) 2. 고가는 차 너머를 보고, 컨테이너만 못 뚫는다.
+			"patrol": [Vector2(500, 540.0)],
+			"sniper": [Vector2(1100, 540.0), Vector2(1700, 540.0),
+				Vector2(1420, 348.0), Vector2(2320, 428.0)],
+			"drone": [], "shield": [],
+			"bomber": [Vector2(1990, 540.0)],
+		},
+		# 양방향 침식 · 앞(2700 좌향)은 진행을 조준하고, 뒤(100 우향)는 지나온 엄폐의
+		# 등을 깎는다. 눌러앉으면 숨을 자리부터 사라진다.
+		"traps": [
+			{"x": 2700.0, "y": 560.0, "dir": "left",  "interval": 1.7, "phase": 0.0, "telegraph": 0.6, "dmg": 1},
+			{"x": 100.0,  "y": 560.0, "dir": "right", "interval": 1.9, "phase": 0.5, "telegraph": 0.6, "dmg": 1},
+		],
+		"route_lines": [
+			{"x": 350.0, "who": "veil", "text": "포탑이 양쪽에서 엄폐를 깎고, 육교 위 저격은 낮은 차 너머까지 봅니다. 키 큰 컨테이너 뒤가 그 사각입니다.", "dur": 4.4},
+		],
+		"rewards": {
+			# 컨테이너 사각 포켓 + 육교 A 위(올라가 끊는 루트의 보상).
+			"xp_orbs":    [Vector2(760, 560.0), Vector2(1420, 350.0)],
+			"hp_pickups": [Vector2(1830, 560.0)],
+		},
+		"spikes": [],
+	}

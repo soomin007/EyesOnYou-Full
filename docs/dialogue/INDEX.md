@@ -49,17 +49,17 @@
 
 ## 5. 수록 대조표 (누락 추적)
 
-스윕 기준: `scripts/*.gd`에서 주석 제외, 큰따옴표 문자열 안에 한글이 있는 **라인 수**
+스윕 기준: `scripts/**/*.gd`에서 주석 제외, 큰따옴표 문자열 안에 한글이 있는 **라인 수**
 (`awk`, 2026-08-15). 수록 수는 **문자열 단위**라 1:1 대응이 아니다(한 라인에 여러 문자열,
 여러 라인이 한 문서). 큰 차이가 나는 파일만 추적하면 된다.
 
 | 소스 | 스윕 라인 | 수록처(수록 수) · 비고 |
 |---|---|---|
-| Stage.gd | 155 | veil_ingame(29+부록 21) · rival(19) · story_docs(58) · ui(19) |
+| Stage.gd, stage/*.gd, stage/backdrop/*.gd, boss/*.gd | 155 | veil_ingame(29+부록 21) · rival(19) · story_docs(58) · ui(19) |
 | RouteData.gd | 198 | briefing_routes(163) · 여러 라인 문자열로 스윕>수록 |
 | VeilDialogue.gd | 171 | briefing_routes(107) · story_docs(58) · ui(사망 30+레벨업 12) |
-| Settings.gd | 103 | ui(58) · 디버그 탭 제외분 큼 |
-| MapData.gd | 96 | briefing_routes(route_lines 9) · 나머지는 배너 영문/내부 키 |
+| Settings.gd, settings/*.gd | 103 | ui(58) · 디버그 탭 제외분 큼 |
+| maps/Maps*.gd | 96 | briefing_routes(route_lines 9) · 나머지는 배너 영문/내부 키 |
 | EndingResolver.gd | 70 | endings(24항목·본문 67줄) |
 | GameInfo.gd | 47 | ui(46) |
 | Tutorial.gd | 37 | ui(25) |

@@ -36,10 +36,9 @@ func _ready() -> void:
 				ok = RoomArt.build(host, layout, world, float(layout.get("ground_y", 600.0)), str(layout.get("camera_mode", "HORIZONTAL")))
 				times.append(float(Time.get_ticks_usec() - t0) / 1000.0)
 				verts = 0
-				for ch in host.get_children():
-					if ch is MeshInstance2D:
-						var arr: Array = (ch as MeshInstance2D).mesh.surface_get_arrays(0)
-						verts += (arr[Mesh.ARRAY_VERTEX] as PackedVector2Array).size()
+				for ch in host.find_children("*", "MeshInstance2D", true, false):
+					var arr: Array = (ch as MeshInstance2D).mesh.surface_get_arrays(0)
+					verts += (arr[Mesh.ARRAY_VERTEX] as PackedVector2Array).size()
 				host.free()
 				if not ok:
 					break

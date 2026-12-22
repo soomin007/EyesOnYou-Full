@@ -19,7 +19,7 @@ static func build(stage: Node2D, layout: Dictionary, world: Vector2, ground_y: f
 	if _kept.has(key):
 		for part in _kept[key]:
 			var a: Array = part
-			MeshPainter.mount(stage, a[0], a[1], a[2], a[3])
+			MeshPainter.mount(stage, a[0], a[1], a[2])
 		return true
 	MeshPainter.tape = []
 	MeshPainter.taping = true

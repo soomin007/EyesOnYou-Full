@@ -2,7 +2,7 @@ class_name BestiaryData
 extends RefCounted
 
 # 적 도감 · 첫 조우 시 BestiaryOverlay가 이 데이터를 카드로 표시.
-# id는 Enemy._enemy_id() 반환값과 일치해야 함.
+# id는 scripts/enemy/ 행동 파일의 id와 일치해야 함.
 
 # 도감은 "관찰 메모" 톤 · 행동 단서만 짧게 적고, 공략은 플레이로 알아가게.
 # (사용자 디자인 방향: 글로 명시 설명 < 체험으로 체득)

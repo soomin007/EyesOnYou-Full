@@ -5,7 +5,7 @@ extends Node
 # 높이" 항목의 수직 확장판). 지면·외벽에 끝나는 것은 정상이라 보고하지 않고, **플랫폼**에
 # 막히는 경우만 거리와 함께 찍는다. 실행:
 #   godot --headless --path . res://tools/trap_sweep.tscn
-# 기하 상수는 실제 코드와 동기: 슬래브 = pos.y ± 12(Stage._build_platform shape 24),
+# 기하 상수는 실제 코드와 동기: 슬래브 = pos.y ± 12(StageTerrain._build_platform shape 24),
 # 탄 스폰 = 포탑 + dir*14(BulletTrap._fire_one), 사거리 = 460 * 1.6 = 736(LINE_LEN).
 
 const SLAB_HALF: float = 12.0

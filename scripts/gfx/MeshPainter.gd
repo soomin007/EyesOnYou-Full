@@ -16,6 +16,7 @@ extends RefCounted
 # 그리는 순서가 곧 앞뒤 순서다. 전역 난수를 쓰지 않는다(봇 플레이 재현이 깨진다). 난수는 부르는 쪽이 rng 를 넘긴다.
 
 const SHADER_PATH: String = "res://assets/shaders/backdrop.gdshader"
+const TEXT_SHADER_PATH: String = "res://assets/shaders/wall_text.gdshader"
 const GRAIN_PATH: String = "res://assets/fx/grain.png"
 const CLOUD_PATH: String = "res://assets/fx/cloud.png"
 const FONT_PATH: String = "res://assets/fonts/Pretendard-Regular.otf"
@@ -43,6 +44,8 @@ var _xf: Transform2D = Transform2D.IDENTITY
 var _stack: Array[Transform2D] = []
 var _light: float = 0.0          # 0 이면 물체, 1 이상이면 빛(정수부 종류, 소수부 위상)
 
+var _parts: Array = []           # 끊어 둔 조각들. 글자를 만나면 메시를 끊어 그린 순서를 지킨다. [메시, 재질] 또는 [글자 줄들, 재질]
+var _spent: int = 0
 var _v: PackedVector2Array = PackedVector2Array()
 var _c: PackedColorArray = PackedColorArray()
 var _uv: PackedVector2Array = PackedVector2Array()
@@ -72,8 +75,9 @@ func begin_light(kind: int = STEADY, phase: float = 0.0) -> void:
 func end_light() -> void:
 	_light = 0.0
 
+# 지금까지 그린 꼭짓점 수
 func vertex_count() -> int:
-	return _v.size()
+	return _spent + _v.size()
 
 func _tone(col: Color) -> Color:
 	if _fog_amt <= 0.0 or _light > 0.0:
@@ -380,6 +384,7 @@ func shaft(from: Vector2, dir: float, length: float, w0: float, w1: float, col: 
 static var _grain_tex: Texture2D = null
 static var _cloud_tex: Texture2D = null
 static var _font: Font = null
+static var _heavy: Dictionary = {}
 
 static func material_for(at: Vector2) -> ShaderMaterial:
 	if _grain_tex == null:
@@ -392,9 +397,10 @@ static func material_for(at: Vector2) -> ShaderMaterial:
 	m.set_shader_parameter("anchor", at)
 	return m
 
-func commit(parent: Node, z: int, node_name: String = "") -> MeshInstance2D:
+# 지금까지 모은 도형을 메시 하나로 묶어 조각 목록에 넣는다.
+func _cut() -> void:
 	if _v.is_empty():
-		return null
+		return
 	var arr: Array = []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = _v
@@ -403,79 +409,114 @@ func commit(parent: Node, z: int, node_name: String = "") -> MeshInstance2D:
 	arr[Mesh.ARRAY_INDEX] = _i
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	var mat: ShaderMaterial = material_for(anchor)
-	if taping:
-		tape.append([mesh, mat, z, node_name])
-	return mount(parent, mesh, mat, z, node_name)
+	_parts.append([mesh, material_for(anchor)])
+	_spent += _v.size()
+	_v = PackedVector2Array()
+	_c = PackedColorArray()
+	_uv = PackedVector2Array()
+	_i = PackedInt32Array()
 
-# 만들어 둔 메시를 붙인다. RoomArt 가 같은 방을 다시 열 때(재시도) 그리지 않고 이것만 부른다.
+# 다 그린 뒤 host 에 붙인다. 글자가 없으면 메시 노드 하나, 있으면 메시와 글자판이 번갈아 든 노드 하나다.
+func commit(parent: Node, z: int, node_name: String = "") -> Node2D:
+	_cut()
+	if _parts.is_empty():
+		return null
+	var parts: Array = _parts
+	_parts = []
+	_spent = 0
+	if taping:
+		tape.append([parts, z, node_name])
+	return mount(parent, parts, z, node_name)
+
+# 만들어 둔 조각을 붙인다. RoomArt 가 같은 방을 다시 열 때(재시도) 그리지 않고 이것만 부른다.
 static var taping: bool = false
 static var tape: Array = []
 
-static func mount(parent: Node, mesh: Mesh, mat: Material, z: int, node_name: String) -> MeshInstance2D:
-	var mi := MeshInstance2D.new()
-	mi.mesh = mesh
-	mi.material = mat
-	mi.z_index = z
-	mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+static func mount(parent: Node, parts: Array, z: int, node_name: String) -> Node2D:
+	var root: Node2D = null
+	var items: Array[Node2D] = []
+	for e in parts:
+		var part: Array = e
+		var one: Node2D = null
+		if part[0] is Mesh:
+			var mi := MeshInstance2D.new()
+			mi.mesh = part[0]
+			one = mi
+		else:
+			var tp := TextPlate.new()
+			tp.rows = part[0]
+			one = tp
+		one.material = part[1]
+		items.append(one)
+	if items.size() == 1:
+		root = items[0]
+	else:
+		root = Node2D.new()
+		for one in items:
+			root.add_child(one)
+	root.z_index = z
+	root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	if node_name != "":
-		mi.name = node_name
-	parent.add_child(mi)
-	# 시차로 자리를 옮긴 메시가 원래 자리 기준으로 잘려 나가지 않게 한다.
-	RenderingServer.canvas_item_set_custom_rect(mi.get_canvas_item(), true, Rect2(-100000.0, -100000.0, 200000.0, 200000.0))
-	return mi
+		root.name = node_name
+	parent.add_child(root)
+	# 시차로 자리를 옮긴 그림이 원래 자리 기준으로 잘려 나가지 않게 한다.
+	for one in items:
+		RenderingServer.canvas_item_set_custom_rect(one.get_canvas_item(), true, Rect2(-100000.0, -100000.0, 200000.0, 200000.0))
+	return root
 
 # ── 글자 ──────────────────────────────────────────────────
 
-# 벽에 칠한 글씨. 글꼴 윤곽을 삼각형으로 바꿔 같은 메시에 넣으므로 시차와 질감, 안개가 그대로 실린다.
-# at 은 글자 상자의 왼쪽 위(align = 0), 가운데 위(0.5), 오른쪽 위(1). size 는 글자 높이(px).
-# bold 는 획을 사방으로 이만큼(px) 두껍게 한다. 겹쳐 그리므로 굵게 쓸 때는 불투명한 색을 준다.
-func text(at: Vector2, body: String, size: float, col: Color, align: float = 0.0, spacing: float = 0.0, bold: float = 0.0) -> float:
-	if _font == null:
-		_font = load(FONT_PATH) as Font
-	var font: Font = _font
-	var tm := TextMesh.new()
-	tm.font = font
-	tm.font_size = 64
-	tm.pixel_size = size / 64.0
-	tm.depth = 0.0
-	tm.curve_step = clampf(64.0 / size, 0.8, 5.0)   # 작은 글씨는 곡선을 성기게 나눈다
-	tm.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	tm.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	var pen: float = 0.0
+# 벽에 칠한 글씨. 글꼴 그림으로 그려(TextPlate) 작은 글씨도 획이 살아 있고, 시차와 질감, 안개는 메시와 똑같이 실린다.
+# at 은 글자 상자의 왼쪽 위(align = 0), 가운데 위(0.5), 오른쪽 위(1). size 는 글자 높이(px, 정수로 맞춘다).
+# bold 는 획을 이만큼(px) 두껍게 한다. worn 은 칠이 벗겨진 정도(0~1)로, 벽에 칠한 글씨에만 쓴다. 간판과 표지는 0.
+# 쓴 글의 너비를 돌려준다.
+func text(at: Vector2, body: String, size: float, col: Color, align: float = 0.0, spacing: float = 0.0, bold: float = 0.0, worn: float = 0.0) -> float:
+	var px: int = maxi(1, roundi(size))
+	var font: Font = _font_for(bold, px)
 	var width: float = 0.0
-	var parts: Array[Array] = []
+	var cells: Array[Array] = []
 	if spacing == 0.0:
-		tm.text = body
-		var a: Array = tm.get_mesh_arrays()
-		width = tm.get_aabb().end.x
-		parts.append([0.0, a])
+		width = font.get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
+		cells.append([0.0, body])
 	else:
 		for ch in body:
 			if ch != " ":
-				tm.text = ch
-				parts.append([pen, tm.get_mesh_arrays()])
-			pen += font.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * size / 64.0 + spacing
-		width = pen - spacing
-	for part in parts:
-		var arr: Array = part[1]
-		if arr.is_empty() or arr[Mesh.ARRAY_VERTEX] == null:
-			continue
-		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-		var off: Vector2 = at + Vector2(float(part[0]) - width * align, 0.0)
-		# 굵게 = 조금씩 어긋나게 겹쳐 그리기. 글자 하나가 점 수십 개라 작은 글씨는 두 번만 겹친다.
-		# (글꼴 굵기 변형은 윤곽이 스스로 겹치는 글자에서 삼각형 나누기가 실패해 글자가 빠진다)
-		var copies: int = 1 if bold <= 0.0 else (2 if bold < 3.0 else 5)
-		for k in copies:
-			var o: Vector2 = off
-			if copies == 2:
-				o.x += (float(k) - 0.5) * bold
-			elif copies == 5 and k > 0:
-				o += Vector2.from_angle(TAU * (float(k) - 0.5) / 4.0) * bold
-			var n: int = _v.size()
-			for v in vs:
-				_vtx(o + Vector2(v.x, -v.y), col)
-			for t in idx:
-				_i.append(n + t)
+				cells.append([width, ch])
+			width += font.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x + spacing
+		width -= spacing
+	var base: Vector2 = at + Vector2(-width * align, font.get_ascent(px))
+	var key: Array = [depth, grain if _light <= 0.0 else 0.0, worn, _light > 0.0]
+	_cut()
+	var rows: Array = []
+	if not _parts.is_empty() and _parts[_parts.size() - 1].size() > 2 and _parts[_parts.size() - 1][2] == key:
+		rows = _parts[_parts.size() - 1][0]
+	else:
+		var m := ShaderMaterial.new()
+		m.shader = load(TEXT_SHADER_PATH) as Shader
+		if _grain_tex == null:
+			_grain_tex = load(GRAIN_PATH) as Texture2D
+			_cloud_tex = load(CLOUD_PATH) as Texture2D
+		m.set_shader_parameter("grain_tex", _grain_tex)
+		m.set_shader_parameter("anchor", anchor)
+		m.set_shader_parameter("depth", depth)
+		m.set_shader_parameter("grain", key[1])
+		m.set_shader_parameter("worn", worn)
+		m.set_shader_parameter("glow", 1.0 if _light > 0.0 else 0.0)
+		_parts.append([rows, m, key])
+	for e in cells:
+		rows.append([_xf, base + Vector2(float(e[0]), 0.0), str(e[1]), px, _tone(col), font])
 	return width
+
+# 굵기를 더한 글꼴. 같은 굵기는 한 번만 만든다.
+static func _font_for(bold: float, px: int) -> Font:
+	if _font == null:
+		_font = load(FONT_PATH) as Font
+	if bold <= 0.0:
+		return _font
+	var k: int = roundi(bold * 160.0 / float(px))   # 글꼴 크기에 대한 비율(16 = 글자 높이의 16분의 1)을 열 배 한 값
+	if not _heavy.has(k):
+		var f := FontVariation.new()
+		f.base_font = _font
+		f.variation_embolden = float(k) / 10.0
+		_heavy[k] = f
+	return _heavy[k]

@@ -93,7 +93,7 @@ var hiding: bool = false
 var _hide_k: float = 0.0
 # 클리어 연출 보호: 연출 동안 게임이 pause되지 않아 잔여 위협(추격 벽·탄·빔)이 플레이어를
 # 죽일 수 있다(사용자 2026-08-16, 붕괴 회랑 엔딩 멘트 중 사망). invuln과 달리 깜빡임 없음.
-# Stage._begin_clear_sequence가 켜고 씬 전환까지 유지.
+# StageClear._begin_clear_sequence가 켜고 씬 전환까지 유지.
 var clear_protect: bool = false
 # 외부 넉백(열차 등) · _handle_input이 지속 시간 동안 입력 대신 이 속도를 쓴다.
 var _knockback_v: Vector2 = Vector2.ZERO
@@ -870,7 +870,7 @@ func _end_hit_slowmo() -> void:
 	slowmo_active = false
 	Engine.time_scale = 1.0
 
-# 사망 한 박자(Stage._play_death_beat)가 time_scale을 넘겨받는다 · 피격 슬로모의 0.35s 복원
+# 사망 한 박자(StageDeath._play_death_beat)가 time_scale을 넘겨받는다 · 피격 슬로모의 0.35s 복원
 # 타이머가 도중에 1.0으로 되돌리지 않게 끊는다. time_scale 자체는 건드리지 않는다(Stage가 관리).
 var _slowmo_timer: SceneTreeTimer = null
 func cancel_hit_slowmo() -> void:

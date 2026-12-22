@@ -43,7 +43,7 @@
 - **??? 방 첫 단말기**: `replaying or hidden_visit_count >= 1`이면 추가 풀(이미 본 사람), 아니면 VEIL-1 reveal.
 - **인게임 비트 (배선 ✅ 2026-06-23)**: 채택 A1(back_alley)·B2(lab)·C(보스 처치)·D(escape)·E(cooling).
   신호 `GameState.is_replay_run()`(완주 1회+ 또는 replaying). 맵 진입은 RouteData `entry_comment_replay`
-  키 → `Stage._setup_veil_mistakes`가 우선 사용, 보스 처치는 `Stage._on_boss_killed` 분기. **비트 F 드롭.**
+  키 → `StageVeilBeats._setup_veil_mistakes`가 우선 사용, 보스 처치는 `SentinelDirector._on_boss_killed` 분기. **비트 F 드롭.**
 
 ---
 
@@ -63,7 +63,7 @@
 - 후보 B2: `핵심부예요. 이 안쪽이 묘하게 익숙해요. 왜일까요. 거리 두고 움직이세요.`
 - (구안 "끝이 먼저 떠올라요"는 미래를 안다고 선언해 폐기)
 
-### 비트 C · 보스 처치 후 (Stage._on_boss_killed) ★우선(클라이맥스) · 후반→해요체
+### 비트 C · 보스 처치 후 (SentinelDirector._on_boss_killed) ★우선(클라이맥스) · 후반→해요체
 - 현행(일반): `처리됐어요, 요원. 서버실이 바로 앞이에요. 끝까지 같이 가요. 제가 보는 한.`
 - 후보(일반): `처리됐어요. 후련해야 하는데, 어쩐지 그렇지가 않네요. 그래도 같이 가요. 제가 보는 한.`
 - 현행(스토리): `처리됐어요, 요원. 이제 빠져나가요. 끝까지 같이 가요. 제가 보는 한.`
@@ -85,9 +85,9 @@
 
 ## 4. 배선 메모 (채택 후 구현)
 
-- **맵 진입 멘트(A·B·D·E)**: RouteData 각 route에 `entry_comment_replay` 키 추가 → `Stage._setup_veil_mistakes`가
+- **맵 진입 멘트(A·B·D·E)**: RouteData 각 route에 `entry_comment_replay` 키 추가 → `StageVeilBeats._setup_veil_mistakes`가
   `playthrough_count >= 1`이면 그걸 우선 사용(없으면 현행). 시야 역전 onset 맵은 역전 멘트가 우선이라 충돌 없음.
-- **보스 처치(C)**: `Stage._on_boss_killed`의 자막 분기에 `playthrough_count >= 1` 변형 추가(일반/스토리 각각).
+- **보스 처치(C)**: `SentinelDirector._on_boss_killed`의 자막 분기에 `playthrough_count >= 1` 변형 추가(일반/스토리 각각).
 - **브리핑 오버레이(F)**: `Briefing._build_lines` 또는 `VeilDialogue.get_briefing` 결과 뒤에 다회차 1줄 append.
 - 모두 표시 문자열이라 **em dash 금지** 규칙 적용. 어미 변형 확인.
 

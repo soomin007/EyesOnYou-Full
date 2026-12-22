@@ -1471,7 +1471,7 @@ func _spawn_debris_zones() -> void:
 		fd.setup(cfg0, GROUND_Y_LAB, plats)
 		_debris_nodes.append(fd)
 
-# 잔해 착지면 후보 · 맵 platforms → [{x_min, x_max, y}] (Stage._debris_mark_platforms와 같은 형식). 관통 폐지
+# 잔해 착지면 후보 · 맵 platforms → [{x_min, x_max, y}] (StageGimmicks._debris_mark_platforms와 같은 형식). 관통 폐지
 # (2026-08-23 · 표시 = 판정)를 보스 잔해(P3 2존 · 자폭 낙석)에도 적용 · 없이 부르면 덩이가 데크를 뚫고 내려갔다.
 func _debris_platforms() -> Array:
 	var parent: Node = get_parent()
@@ -1546,7 +1546,7 @@ func _emit_vent_steam(delta: float) -> void:
 func _summon_minions(new_phase: int) -> void:
 	if dead:
 		return
-	# 0=patrol, 2=drone (Stage._spawn_enemy의 kind와 일치)
+	# 0=patrol, 2=drone (StageWaves._spawn_enemy의 kind와 일치)
 	var kind: int = 2 if new_phase == 2 else 0
 	var hp_for: int = SUMMON_DRONE_HP if kind == 2 else SUMMON_PATROL_HP
 	var positions: Array = []
@@ -1580,7 +1580,7 @@ func _spawn_minion(kind: int, pos: Vector2, hp_value: int) -> CharacterBody2D:
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
 	if kind == 2:
-		shape.size = Vector2(42.0, 32.0)  # 일반 drone과 동일 (시각 1.3배는 Enemy.gd)
+		shape.size = Vector2(42.0, 32.0)  # 일반 drone과 동일 (시각 1.3배는 DroneBehavior.gd)
 		col.position = Vector2(0, 0)
 	else:
 		shape.size = Vector2(28.0, 40.0)

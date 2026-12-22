@@ -63,7 +63,7 @@
 
 ## 1. 보스 인트로 컷씬 (신규, 최우선 검토)
 
-위치: `scripts/Stage.gd` `_run_boss_intro_beats()`. Violet Signal 빌드업(0~25초)에 맞춰
+위치: `scripts/boss/SentinelDirector.gd` `_run_boss_intro_beats()`. Violet Signal 빌드업(0~25초)에 맞춰
 순서대로 표시. 미스킵 시 전투 개시가 음악 킥(25s)과 맞물린다. 대사당 표시 4~5.5초.
 
 1. SENTINEL: "침입자 식별. 회수 권한: 없음."
@@ -78,7 +78,7 @@
 
 ## 2. SENTINEL 처치 직후 reveal (§7 · 라이벌 첫 발화)
 
-위치: `scripts/Stage.gd` `_play_sentinel_reveal()`. 정적 1.2초 → 라이벌 → 내 VEIL 동요.
+위치: `scripts/boss/SentinelDirector.gd` `_play_sentinel_reveal()`. 정적 1.2초 → 라이벌 → 내 VEIL 동요.
 
 1. 라이벌(?): "수고했어요, 요원. 방금 이긴 건 시설이 내민 손끝일 뿐이에요.\n몸통은 따로 있어요."
    - ✅ 2026-08-10 사용자 지적("그냥 손"이 무슨 뜻인지 안 읽힘)으로 손끝/몸통 대비로 1차 수정 반영.
@@ -149,7 +149,7 @@
 
 ✅ 구조 변경(2026-08-10 사용자 지적: 문서 안에 해설·대사 혼입 X, "문서면 문서답게, 말은 컷씬처럼"):
 **문서(기록체만) → 문서 닫힘 → VEIL 고백 자막 비트 → 처리 선택** 순서로 분리.
-위치: `scripts/Stage.gd` `_lab_recovery_doc_lines()`(문서) + `_play_recovery_confession()`(고백).
+위치: `scripts/stage/StageClear.gd` `_lab_recovery_doc_lines()`(문서) + `_play_recovery_confession()`(고백).
 
 ### 문서 (기록체, truth_seen 무관 동일)
 1. [제목] "회수 데이터: 복호화 완료"
@@ -178,18 +178,18 @@
 
 - **엔딩 9종 본문 + 에필로그 9챕터**: `scripts/EndingResolver.gd`(`get_epilogue_lines` 포함)와
   `scripts/Ending.gd`. 처리 4 × 신뢰 2 + 진실 1. 분량이 커서 별도 요청 시 같은 형식으로 추출.
-- **server_hall 숨은 서버 로그(이스터에그, 라이벌 복선)**: `scripts/Stage.gd` `_server_log_doc_lines()`.
+- **server_hall 숨은 서버 로그(이스터에그, 라이벌 복선)**: `scripts/stage/StageSecrets.gd` `_server_log_doc_lines()`.
   **초안 2차(2026-08-12, 검토 대상)** · 14장 확정 설정을 복선으로 직조: 선행 빌드 계보(폐기·삭제
   미완료) · 설계 노트 "더 사람처럼"(인간형 대비축) · 폐기 사유 "사람을 너무 닮았음" · 덮어쓴 자리의
   서명 없는 정중한 한 줄 "기다리고 있었습니다."(말투 A + 갇힘 동기). 기존 핵심 비트(두 시선 대구 ·
   VEIL "제가 남긴 게 아니에요")는 유지.
-- **보스전 전투 콜아웃**(페이즈 전환 "패턴이 바뀌었어요..." 등): `scripts/Stage.gd`
+- **보스전 전투 콜아웃**(페이즈 전환 "패턴이 바뀌었어요..." 등): `scripts/boss/SentinelDirector.gd`
   `_on_boss_phase_changed()` 부근. 검증된 기존분이지만 SENTINEL 인트로와 톤 맞출지 검토 여지.
 - **오프닝(INTRO_SYSTEM/INTRO_VEIL) + 리플레이 변형**: `scripts/VeilDialogue.gd` 상수부. 기존분.
 
 ## 8. 특별 개체·상황 멘트 (2026-08-11 신규 · 사용자 제안으로 구현, 문구 검토 필요)
 
-위치: `scripts/Enemy.gd` `_check_first_encounter()`(조우 2종) / 피격 처리부(폭발 면역).
+위치: `scripts/Enemy.gd` `_check_first_encounter()`(조우 2종) / `scripts/enemy/ShieldBehavior.gd` `blocks_hit()`(폭발 면역).
 각 런당 1회. VEIL 시안 자막, 해요체.
 
 1. 황금 개체 첫 조우(현행 코드, 보고체 전환분): "미확인 개체 포착. 데이터베이스에 없는 사양입니다.

@@ -64,10 +64,10 @@ static func back_alley(c: RoomCtx) -> void:
 	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_CONCRETE, 0.30)
 	BackdropProps.wall_end(p, 626.0, 130.0, gy, 36.0, CONCRETE, -1.0)
 	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_GRIME, 0.30)
-	p.text(Vector2(1210.0, 190.0), "SILO-7", 138.0, Color(0.232, 0.260, 0.284), 0.5, 14.0, 5.0)
+	p.text(Vector2(1210.0, 190.0), "SILO-7", 138.0, Color(0.232, 0.260, 0.284), 0.5, 14.0, 7.0, 0.75)
 	for cut in [232.0, 268.0]:
 		p.rect(930.0, float(cut), 580.0, 3.5, CONCRETE.darkened(0.06))
-	p.text(Vector2(2240.0, 176.0), "정비 통로 07", 40.0, Color(0.290, 0.280, 0.250), 0.5, 3.0, 1.0)
+	p.text(Vector2(2240.0, 176.0), "정비 통로 07", 40.0, Color(0.290, 0.280, 0.250), 0.5, 3.0, 1.4, 0.55)
 	_alley_props(p, gy, rng)
 	p.commit(c.host, -12, "ArtWall")
 
