@@ -26,7 +26,7 @@ const JOBS: Array = [
 	"disposal", "disposal_destroy", "disposal_conceal", "disposal_leave", "archive", "archive_log",
 	"tutorial", "core_tunnel", "core_tunnel_deep", "bestiary", "bestiary_drone", "bestiary_none", "lock_cutscene", "pause", "clear_banner", "combat",
 	"explosion",
-	"hud_skills", "lineup_ground", "lineup_elite", "lineup_marks", "lineup_player", "boss_sentinel", "boss_rival",
+	"enemy_icons", "hud_skills", "lineup_ground", "lineup_elite", "lineup_marks", "lineup_player", "boss_sentinel", "boss_rival",
 	"film_agent", "film_enemies", "film_enemies2", "film_death", "film_sentinel", "film_false_veil", "film_rival_nodes", "film_rival_core",
 ]
 
@@ -643,6 +643,27 @@ func _job(id: String) -> void:
 			await _save(id)
 			BestiaryOverlay._active = false
 			await _clean(s)
+		"enemy_icons":
+			# 지도와 도감에 나오는 적 그림. 위에서부터 온몸, 지도 크기, 좁은 지도 크기이고, 아래 두 줄은 작은 것을 네 배로 키운 것이다.
+			var sheet := ColorRect.new()
+			sheet.color = UiKit.PLATE
+			sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			add_child(sheet)
+			var kinds: Array = ["patrol", "sniper", "drone", "bomber", "shield", "jammer", "caller", "elite", ""]
+			var rows: Array = [[Vector2(132.0, 104.0), 1.0, 30.0], [Vector2(40.0, 40.0), 1.0, 160.0], [Vector2(30.0, 30.0), 1.0, 226.0],
+				[Vector2(40.0, 40.0), 3.2, 290.0], [Vector2(30.0, 30.0), 3.2, 450.0]]
+			for r in rows:
+				var box: Vector2 = r[0]
+				for i in kinds.size():
+					var ic := EnemyIcon.new()
+					ic.enemy_id = str(kinds[i])
+					ic.size = box
+					ic.scale = Vector2.ONE * float(r[1])
+					ic.position = Vector2(20.0 + 139.0 * float(i), float(r[2]))
+					sheet.add_child(ic)
+			await _frames(30)
+			await _save(id)
+			await _clean(sheet)
 		"lock_cutscene":
 			var s := _stage("route_pump_station", GameState.act_start_stage(3))
 			await _frames(40)

@@ -500,20 +500,13 @@ func _add_enemies(route_id: String, tight: bool) -> void:
 	var kinds: Array = _route_enemy_kinds(route_id)
 	if kinds.is_empty():
 		return
-	var s: float = 28.0 if not tight else 22.0
+	var s: float = 38.0 if not tight else 30.0     # 가장 많은 방(데이터센터)의 일곱 종류가 판 너비 320에 한 줄로 들어간다
 	var row: HBoxContainer = UiKit.row(UiKit.S2)
 	for k in kinds:
-		var kind: String = str(k)
-		if kind in GameState.seen_enemies:
-			var ic := EnemyIcon.new()
-			ic.enemy_id = kind
-			ic.custom_minimum_size = Vector2(s, s)
-			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			row.add_child(ic)
-		else:
-			var q: UiMark = UiMark.of("unknown", s * 0.7, UiKit.SOFT)
-			q.custom_minimum_size = Vector2(s, s)
-			row.add_child(q)
+		var ic := EnemyIcon.new()
+		ic.enemy_id = str(k) if str(k) in GameState.seen_enemies else ""
+		ic.custom_minimum_size = Vector2(s, s)
+		row.add_child(ic)
 	detail.add_child(row)
 
 func _add_skill(route_id: String, tight: bool) -> void:

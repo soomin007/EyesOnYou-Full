@@ -136,6 +136,9 @@ func _build(key: String) -> ArrayMesh:
 	return mesh
 
 # 아직 나오지 않은 인물의 몸을 미리 그려 둔다. rig 는 그리기만 하고 버린다.
+static func is_drawn(key: String) -> bool:
+	return _meshes.has(key)
+
 static func warm(rig: ActorRig, key: String) -> void:
 	if not _meshes.has(key):
 		_meshes[key] = rig._build(key)
@@ -175,9 +178,9 @@ func unscale() -> Vector2:
 func _near_view() -> bool:
 	if not is_inside_tree():
 		return false
-	var vp: Viewport = get_viewport()
-	var at: Vector2 = vp.get_canvas_transform() * global_position
-	var size: Vector2 = vp.get_visible_rect().size
+	# 도감 카드처럼 따로 뜬 화면 층(CanvasLayer)에 놓인 그림도 화면 위의 자리로 잰다.
+	var at: Vector2 = get_global_transform_with_canvas().origin
+	var size: Vector2 = get_viewport().get_visible_rect().size
 	return at.x > -160.0 and at.x < size.x + 160.0 and at.y > -160.0 and at.y < size.y + 220.0
 
 func _watch_hp(delta: float) -> void:

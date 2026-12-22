@@ -156,7 +156,7 @@ class Page:
 			v.add_child(UiKit.gap(4.0))
 			var icon := EnemyIcon.new()
 			icon.enemy_id = enemy_id
-			icon.custom_minimum_size = Vector2(76.0, 76.0)
+			icon.custom_minimum_size = Vector2(132.0, 104.0)
 			icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			v.add_child(icon)
 		var head: HBoxContainer = UiKit.row(UiKit.S3)
