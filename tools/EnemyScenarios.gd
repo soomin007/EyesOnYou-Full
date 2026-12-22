@@ -48,7 +48,7 @@ const CASES: Array = [
 # 종류별로 적을 상태. [적는 이름, 행동 객체 쪽 이름]이고, 행동 객체에 없으면 Enemy 에서 적는 이름으로 찾는다.
 const STATE_KEYS: Dictionary = {
 	PATROL: [["patrol_state", "state"], ["patrol_state_timer", "state_timer"], ["patrol_fire_armed", "fire_armed"],
-		["fire_cd", "fire_cd"], ["shots", "shots"], ["cornered", "cornered"], ["crouching", "crouching"], ["_feigning", "feigning"]],
+		["fire_cd", "fire_cd"], ["volley", "volley"], ["cornered", "cornered"], ["crouching", "crouching"], ["_feigning", "feigning"]],
 	SNIPER: [["fire_timer", "fire_timer"], ["aim_los_clear", "aim_los_clear"], ["aim_lock_point", "aim_lock_point"],
 		["_sniper_home_x", "home_x"]],
 	DRONE: [["drone_bomb_cd", "bomb_cd"]],

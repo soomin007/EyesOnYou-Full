@@ -36,7 +36,7 @@ const REGRIP_TIME: float = 0.4            # 빈틈이 끝난 직후에는 몸이
 const DIR_LOCK_DURATION: float = 2.8
 const ELITE_DIR_LOCK_DURATION: float = 2.2              # 대시 쿨(0.7)의 3배 유지 · 측면 창 보존
 
-const IMMUNE_COLOR: Color = Color(0.72, 0.42, 1.0, 0.8)  # 라이벌 바이올렛 축(간섭 플래시와 동일)
+const IMMUNE_FLASH: Color = Color(1.30, 0.76, 1.80)      # 라이벌 바이올렛 축. 1 을 넘는 만큼 몸이 이 색으로 물든다
 
 var state: int = State.GUARD
 var state_timer: float = 0.0
@@ -183,7 +183,8 @@ func blocks_hit(from_dir: int) -> bool:
 	# enemy.dir=-1, bullet.dir=-1(같은 방향, 즉 뒤에서 옴) → 통과.
 	if from_dir * e.dir < 0 and state != State.OPEN:
 		e.reveal_disguise()   # 정찰병인 줄 알고 쏜 정면 사격이 튕김 = 정체 노출(§4 교전 리빌)
-		_show_block_spark(from_dir)
+		if e.visual is ShieldRig:
+			(e.visual as ShieldRig).parry()   # 방패가 밀리는 몸짓. 불꽃은 탄(Bullet)이 닿은 자리에 그린다
 		SfxPlayer.play_at("bullet_deflect_shield", e.global_position)
 		return true
 	# 엘리트 방패병 · 폭발 면역(§2, 사용자 제안: 만능이 된 수류탄을 라이벌이 학습해 카운터).
@@ -217,21 +218,9 @@ func damage_taken(amount: int, from_dir: int) -> int:
 # 엘리트 방패병 폭발 무효 tell · 몸 전체 바이올렛 번쩍 + 확산 링 + "무효" 라벨.
 # (플래시만으론 폭발 이펙트에 묻혀 안 읽힌다는 피드백 2026-08-11로 강화.)
 func _show_explosion_immune_flash() -> void:
-	var f := Polygon2D.new()
-	f.color = IMMUNE_COLOR
-	f.polygon = PackedVector2Array([
-		Vector2(-20.0, -58.0), Vector2(20.0, -58.0), Vector2(20.0, 2.0), Vector2(-20.0, 2.0),
-	])
-	f.z_index = 4
-	e.add_child(f)
-	var tw := f.create_tween()
-	tw.tween_property(f, "color:a", 0.0, 0.35)
-	tw.tween_callback(f.queue_free)
+	e.flash_visual(IMMUNE_FLASH, 0.35)
 	# 확산 링 · 폭발 연기 위에서도 "무효 판정"이 도드라지게.
-	var ring := ShieldImmuneRing.new()
-	ring.position = Vector2(0.0, -28.0)
-	ring.z_index = 5
-	e.add_child(ring)
+	Fx.shockwave(e.get_parent(), e.global_position + Vector2(0.0, -28.0), 66.0, Fx.ELITE_ACCENT)
 	# "무효" 라벨 · 위로 떠오르며 사라짐.
 	var lbl := Label.new()
 	lbl.text = "무효"
@@ -246,21 +235,3 @@ func _show_explosion_immune_flash() -> void:
 	ltw.tween_property(lbl, "position:y", -116.0, 0.6)
 	ltw.parallel().tween_property(lbl, "modulate:a", 0.0, 0.6)
 	ltw.tween_callback(lbl.queue_free)
-
-func _show_block_spark(from_dir: int) -> void:
-	# 방패 막힘 · 노란 짧은 라인이 방패 면(enemy.dir 쪽 외곽)에서 튀는 효과
-	var spark := Line2D.new()
-	spark.width = 2.0
-	spark.default_color = Color(1.0, 0.85, 0.30, 0.9)
-	spark.z_index = 4
-	var face_x: float = e.global_position.x + (1.0 if e.dir > 0 else -1.0) * 16.0
-	var y0: float = e.global_position.y - 26.0
-	# 스파크는 방패 면 바깥쪽으로 튀는 모양. bullet이 들어온 방향의 반대로 흩어지게.
-	var splash: float = -8.0 * float(from_dir)
-	spark.add_point(Vector2(face_x, y0 - 4.0))
-	spark.add_point(Vector2(face_x + splash, y0))
-	spark.add_point(Vector2(face_x, y0 + 4.0))
-	e.get_parent().add_child(spark)
-	var tw := spark.create_tween()
-	tw.tween_property(spark, "default_color", Color(1.0, 0.85, 0.30, 0.0), 0.18)
-	tw.tween_callback(spark.queue_free)

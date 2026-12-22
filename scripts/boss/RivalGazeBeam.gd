@@ -35,6 +35,7 @@ var _hit: bool = false
 
 func _ready() -> void:
 	z_index = 3
+	material = Fx.material()
 	add_to_group("rival_beam")
 	global_position = Vector2.ZERO
 
@@ -113,6 +114,9 @@ func fire() -> void:
 				p.call("take_hit", BEAM_DAMAGE)
 				if inv <= 0.0:
 					_hit = true
+	var back: Vector2 = (_from - _to).normalized()
+	Fx.muzzle(get_parent(), _from, -back, VIOLET, 1.7)
+	Fx.impact(get_parent(), _to, back, Fx.Mat.WALL if _blocked else Fx.Mat.SHIELD, VIOLET, 1.3)
 	emit_signal("fired", _hit)
 	queue_redraw()
 
@@ -122,28 +126,45 @@ func _player() -> Node2D:
 		return null
 	return tree.get_first_node_in_group("player") as Node2D
 
+const VIOLET: Color = Color(0.72, 0.42, 1.0)
+const PALE: Color = Color(0.86, 0.66, 1.0)
+
 func _draw() -> void:
 	var a: Vector2 = to_local(_from)
 	var b: Vector2 = to_local(_to)
 	match state:
 		"aim":
-			# 추적 조준선 · 가늘고 옅다("아직 안 쏜다") + 끝점 작은 십자.
-			draw_line(a, b, Color(0.72, 0.42, 1.0, 0.30), 1.5, true)
-			draw_line(b + Vector2(-6.0, 0.0), b + Vector2(6.0, 0.0), Color(0.88, 0.70, 1.0, 0.45), 1.5)
-			draw_line(b + Vector2(0.0, -6.0), b + Vector2(0.0, 6.0), Color(0.88, 0.70, 1.0, 0.45), 1.5)
+			# 추적 조준선: 1px 점선과 끝점의 작은 십자. 아직 쏘지 않는다는 뜻이라 가늘고 옅다.
+			var gap: Vector2 = (b - a).normalized()
+			var far: float = a.distance_to(b)
+			var dash := PackedVector2Array()
+			var s: float = fposmod(t * 60.0, 14.0)
+			while s < far:
+				dash.append(a + gap * s)
+				dash.append(a + gap * minf(s + 7.0, far))
+				s += 14.0
+			if dash.size() >= 2:
+				draw_multiline(dash, Color(PALE.r, PALE.g, PALE.b, 0.60), 1.0)
+			Fx.shape(self, FxRecipes.K_GLOW, b, Vector2(16.0, 16.0), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.55))
+			draw_multiline(PackedVector2Array([b + Vector2(-7.0, 0.0), b + Vector2(-2.0, 0.0), b + Vector2(2.0, 0.0), b + Vector2(7.0, 0.0),
+				b + Vector2(0.0, -7.0), b + Vector2(0.0, -2.0), b + Vector2(0.0, 2.0), b + Vector2(0.0, 7.0)]), Color(PALE.r, PALE.g, PALE.b, 0.80), 1.5)
 		"lock":
-			# 굳은 선 · 밝아지며 양끝에 고정 눈금("여기로 쏜다").
+			# 굳은 선: 이어지면서 밝아지고 양끝에 고정 눈금이 선다("여기로 쏜다"). 굵기는 쏠 때의 4분의 1 아래로 둔다.
 			var k: float = clampf(t / BEAM_LOCK, 0.0, 1.0)
-			draw_line(a, b, Color(0.80, 0.52, 1.0, 0.35 + 0.35 * k), 2.0 + 2.0 * k, true)
-			var n: Vector2 = (b - a).normalized().orthogonal() * (5.0 + 4.0 * k)
-			draw_line(b - n, b + n, Color(0.98, 0.90, 1.0, 0.75), 2.0)
-			draw_line(a - n * 0.6, a + n * 0.6, Color(0.98, 0.90, 1.0, 0.6), 2.0)
+			draw_line(a, b, Color(PALE.r, PALE.g, PALE.b, 0.65 + 0.35 * k), 1.5 + 1.0 * k, true)
+			var n: Vector2 = (b - a).normalized().orthogonal() * (6.0 + 5.0 * k)
+			draw_line(b - n, b + n, Color(0.97, 0.88, 1.0, 0.90), 2.0)
+			draw_line(a - n * 0.6, a + n * 0.6, Color(0.97, 0.88, 1.0, 0.70), 2.0)
+			Fx.shape(self, FxRecipes.K_GLOW, a, Vector2.ONE * (20.0 + 22.0 * k), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.60 + 0.40 * k))
+			Fx.shape(self, FxRecipes.K_GLOW, b, Vector2.ONE * (18.0 + 12.0 * k), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.55 + 0.40 * k))
 		"glow":
-			# 발사 + 잔광 · 굵은 심 + 넓은 번짐이 연속 감쇠(점멸 없음).
-			var g: float = 1.0 - clampf(t / AFTERGLOW, 0.0, 1.0)
-			draw_line(a, b, Color(0.72, 0.42, 1.0, 0.28 * g), BEAM_THICK * 1.7, true)
-			draw_line(a, b, Color(0.86, 0.62, 1.0, 0.55 * g), BEAM_THICK, true)
-			draw_line(a, b, Color(1.0, 0.96, 1.0, 0.85 * g), BEAM_THICK * 0.28, true)
-			# 막힌 끝 = 발판에 부딪는 자리(엄폐가 통했다는 근거를 그 자리에 남긴다).
-			if _blocked:
-				draw_arc(b, 8.0 + 14.0 * (1.0 - g), 0.0, TAU, 20, Color(0.95, 0.85, 1.0, 0.6 * g), 2.0, true)
+			# 발사와 잔광: 판정 굵기(BEAM_THICK)를 채운 빛과 하얀 심지가 0.2초 동안 가늘어지며 꺼진다.
+			var u: float = clampf(t / AFTERGLOW, 0.0, 1.0)
+			var g: float = 1.0 - u
+			var len: float = a.distance_to(b)
+			draw_line(a, b, Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.55 * g), BEAM_THICK * (0.35 + 0.65 * g), true)
+			draw_set_transform((a + b) * 0.5, (b - a).angle(), Vector2.ONE)
+			Fx.shape(self, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(len * 0.56, BEAM_THICK * 2.2), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.60 * g))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			draw_line(a, b, Color(1.0, 0.95, 1.0, g), BEAM_THICK * 0.42 * g + 0.5, true)
+			Fx.beam(self, a, b, Color(0.90, 0.72, 1.0, 1.0), u * 0.9)

@@ -1,0 +1,617 @@
+class_name MapRooms
+extends RefCounted
+
+# 경로 지도에 들어가는 작은 방 그림. 방마다 실제 맵에서 가장 먼저 눈에 드는 물건 한두 가지만 그린다.
+# 원점은 방의 왼쪽 위, 바닥은 h. 색은 막마다 두 가지(공기와 등)만 쓴다(art_direction.md 1.4절).
+#
+#   var r := MapRooms.new(painter, rng)
+#   r.draw("route_subway", 300.0, 100.0)
+
+# 방의 자리. [구역, x, y, 폭, 높이]. 구역은 0 외곽, 1 시설 안, 2 저장고, 3 지하 깊은 곳이다.
+const PLACES: Dictionary = {
+	"route_rooftops": [0, 30.0, 4.0, 236.0, 100.0],
+	"route_demolition_zone": [0, 300.0, 4.0, 236.0, 100.0],
+	"route_watchtower": [0, 576.0, 4.0, 172.0, 234.0],
+	"route_back_alley": [0, 30.0, 138.0, 236.0, 100.0],
+	"route_perimeter": [0, 300.0, 138.0, 244.0, 100.0],
+	"route_parking_lot": [0, 30.0, 276.0, 246.0, 100.0],
+	"route_pump_station": [0, 318.0, 276.0, 226.0, 100.0],
+	"route_subway": [0, 30.0, 412.0, 330.0, 100.0],
+	"route_sewers": [0, 400.0, 412.0, 330.0, 100.0],
+	"route_cooling": [1, 30.0, 4.0, 270.0, 100.0],
+	"route_ward": [1, 330.0, 4.0, 230.0, 100.0],
+	"route_testing_grounds": [1, 590.0, 4.0, 244.0, 100.0],
+	"route_checkpoint": [1, 30.0, 138.0, 226.0, 100.0],
+	"route_warehouse": [1, 286.0, 138.0, 310.0, 100.0],
+	"route_condenser": [1, 626.0, 138.0, 208.0, 100.0],
+	"route_gauntlet": [1, 30.0, 276.0, 380.0, 100.0],
+	"route_substation": [1, 440.0, 276.0, 250.0, 100.0],
+	"route_blackout": [1, 200.0, 412.0, 430.0, 100.0],
+	"route_datacenter": [2, 60.0, 30.0, 300.0, 108.0],
+	"route_server_hall": [2, 60.0, 196.0, 300.0, 108.0],
+	"route_control_corridor": [2, 500.0, 30.0, 300.0, 108.0],
+	"route_hidden": [2, 500.0, 196.0, 300.0, 108.0],
+	"route_lab": [2, 210.0, 366.0, 440.0, 140.0],
+	"route_freight_lift": [3, 30.0, 4.0, 150.0, 372.0],
+	"route_scanner_sweep": [3, 216.0, 4.0, 300.0, 100.0],
+	"route_relay_station": [3, 550.0, 4.0, 284.0, 100.0],
+	"route_car_cover": [3, 216.0, 138.0, 320.0, 100.0],
+	"route_collapse": [3, 570.0, 138.0, 264.0, 100.0],
+	"route_holdout": [3, 216.0, 276.0, 270.0, 100.0],
+	"route_core_defense": [3, 520.0, 276.0, 314.0, 100.0],
+	"route_core_recovery": [3, 150.0, 412.0, 300.0, 100.0],
+	"route_escape": [3, 500.0, 412.0, 334.0, 100.0],
+	"route_escape_extract": [3, 500.0, 412.0, 334.0, 100.0],
+	"route_escape_destroy": [3, 500.0, 412.0, 334.0, 100.0],
+	"route_escape_conceal": [3, 500.0, 412.0, 334.0, 100.0],
+	"route_escape_leave": [3, 500.0, 412.0, 334.0, 100.0],
+}
+
+# 스토리 모드는 한 단계에 두 구역의 방을 함께 내놓는다. 다른 구역에서 온 방은 여기 적힌 방의 자리를 빌린다.
+const GUEST_SEAT: Dictionary = {0: "route_subway", 1: "route_blackout", 2: "route_hidden", 3: "route_holdout"}
+
+const OPEN_AIR: Array = ["route_rooftops", "route_demolition_zone", "route_watchtower", "route_back_alley", "route_perimeter"]
+# 구역마다 [벽 위, 벽 아래, 쇠, 빛]
+const TONES: Array = [
+	[Color(0.080, 0.108, 0.138), Color(0.050, 0.068, 0.090), Color(0.140, 0.180, 0.225), Color(1.0, 0.72, 0.40)],
+	[Color(0.092, 0.120, 0.108), Color(0.056, 0.076, 0.068), Color(0.170, 0.205, 0.192), Color(0.86, 0.94, 0.87)],
+	[Color(0.080, 0.102, 0.158), Color(0.044, 0.058, 0.096), Color(0.155, 0.185, 0.255), Color(0.81, 0.85, 0.96)],
+	[Color(0.106, 0.110, 0.118), Color(0.060, 0.062, 0.068), Color(0.180, 0.186, 0.196), Color(0.95, 0.94, 0.90)],
+]
+const FLOOR: float = 7.0
+
+var p: MeshPainter
+var rng: RandomNumberGenerator
+var w: float = 0.0
+var h: float = 0.0
+var f: float = 0.0                      # 바닥 윗선
+var hi: Color
+var lo: Color
+var met: Color
+var lamp: Color
+
+func _init(painter: MeshPainter, r: RandomNumberGenerator) -> void:
+	p = painter
+	rng = r
+
+static func rect_of(id: String) -> Rect2:
+	var e: Array = PLACES.get(id, [])
+	return Rect2(float(e[1]), float(e[2]), float(e[3]), float(e[4])) if e.size() == 5 else Rect2()
+
+static func zone_of(id: String) -> int:
+	var e: Array = PLACES.get(id, [])
+	return int(e[0]) if e.size() == 5 else 0
+
+# look 은 벽과 등의 색을 빌릴 구역. 다른 구역에 끼어든 방은 그 구역의 색을 따른다.
+func draw(id: String, at: Vector2, ww: float, hh: float, look: int = -1) -> void:
+	w = ww
+	h = hh
+	f = h - FLOOR
+	var t: Array = TONES[look if look >= 0 else zone_of(id)]
+	hi = t[0]
+	lo = t[1]
+	met = t[2]
+	lamp = t[3]
+	p.push(at)
+	if not id in OPEN_AIR:
+		_shell()
+	var fn: String = "_" + id.trim_prefix("route_")
+	if fn.begins_with("_escape"):
+		_escape_way(id)
+	elif has_method(fn):
+		call(fn)
+	if not id in OPEN_AIR:
+		_slab()
+	p.pop()
+
+# ── 공통 ──────────────────────────────────────────────────
+
+func _shell() -> void:
+	var c: Color = met.darkened(0.30)
+	p.rect(-5.0, -5.0, w + 10.0, 5.0, c.lightened(0.06))
+	p.rect(-5.0, 0.0, 5.0, h + 5.0, c.darkened(0.12))
+	p.rect(w, 0.0, 5.0, h + 5.0, c.darkened(0.12))
+	p.rect_v(0.0, 0.0, w, h, hi, lo)
+	p.rect_v(0.0, 0.0, w, 14.0, Color(0, 0, 0, 0.42), Color(0, 0, 0, 0.0))
+
+func _slab(col: Color = Color(0, 0, 0, 0)) -> void:
+	var c: Color = met if col.a == 0.0 else col
+	p.rect_v(0.0, f, w, FLOOR, c.lightened(0.06), c.darkened(0.40))
+	p.rect(0.0, f, w, 1.4, c.lightened(0.30))
+
+# 갓등 하나와 그 아래 빛 웅덩이
+func _bulb(x: float, y: float, power: float = 1.0, spread: float = 130.0) -> void:
+	p.rect(x - 0.6, 0.0, 1.2, y, met.darkened(0.5))
+	p.poly(PackedVector2Array([Vector2(x - 3.0, y - 3.0), Vector2(x + 3.0, y - 3.0), Vector2(x + 9.0, y + 3.0), Vector2(x - 9.0, y + 3.0)]), met.lightened(0.10), 0.8)
+	p.begin_light()
+	p.glow(Vector2(x, y + 3.5), 8.0, 3.0, _a(lamp.lerp(Color.WHITE, 0.6), 0.95), 1.2)
+	p.glow(Vector2(x, y + 5.0), 40.0, 26.0, _a(lamp, 0.42 * power))
+	p.shaft(Vector2(x, y + 3.0), PI * 0.5, f - y - 2.0, 16.0, spread, _a(lamp, 0.32 * power), 1.5, 0.9)
+	p.glow(Vector2(x, f + 1.0), spread * 0.60, 9.0, _a(lamp, 0.42 * power))
+	p.end_light()
+
+# 길쭉한 등
+func _tube(x: float, y: float, n: float, power: float = 1.0) -> void:
+	p.rect(x - 2.0, y - 2.5, n + 4.0, 3.0, met.darkened(0.2))
+	p.begin_light()
+	p.rect(x, y + 0.5, n, 2.0, _a(lamp.lerp(Color.WHITE, 0.4), 0.9 * minf(1.0, power + 0.2)))
+	p.glow(Vector2(x + n * 0.5, y + 4.0), n * 0.9, 26.0, _a(lamp, 0.34 * power))
+	p.shaft(Vector2(x + n * 0.5, y + 2.0), PI * 0.5, f - y - 2.0, n, n * 2.4, _a(lamp, 0.20 * power), 1.4, 0.8)
+	p.end_light()
+
+func _a(c: Color, a: float) -> Color:
+	return Color(c.r, c.g, c.b, a)
+
+# 실제 크기로 만든 소품을 줄여 놓는다. (x, 바닥에서의 높이)에 원점을 둔다.
+func _put(x: float, y: float, s: float, body: Callable) -> void:
+	p.push(Vector2(x, y), Vector2(s, s))
+	body.call()
+	p.pop()
+
+func _box(x: float, bw: float, bh: float, c: Color, base: float = -1.0) -> void:
+	var b: float = f if base < 0.0 else base
+	p.rect_v(x, b - bh, bw, bh, c.lightened(0.05), c.darkened(0.25))
+	p.rect(x, b - bh, bw, 1.2, c.lightened(0.18))
+
+# ── 외곽 ──────────────────────────────────────────────────
+
+func _back_alley() -> void:
+	p.rect_v(0.0, 0.0, w, f, hi, lo)
+	BackdropProps.brick_patch(p, 8.0, 10.0, 5, 5, hi.lightened(0.05), rng)
+	BackdropProps.brick_patch(p, 176.0, 34.0, 4, 6, hi.lightened(0.05), rng)
+	_put(92.0, f, 0.42, func() -> void: BackdropProps.door_steel(p, 0.0, 0.0, 76.0, 132.0, met))
+	p.rect_v(150.0, 14.0, 2.5, f - 14.0, met, met.darkened(0.4))
+	p.rect_v(196.0, 26.0, 26.0, 20.0, lo.darkened(0.45), lo.darkened(0.25))
+	_put(18.0, f, 0.42, func() -> void: BackdropProps.container(p, 0.0, 0.0, 112.0, 62.0, met.darkened(0.12)))
+	_put(140.0, f, 0.42, func() -> void: BackdropProps.street_lamp(p, 0.0, 0.0, 204.0, -1.0, lamp, met, 1.0))
+	_slab()
+	BackdropProps.wet_glint(p, 122.0, f + 1.0, 80.0, lamp, 0.7)
+
+func _rooftops() -> void:
+	_box(16.0, 46.0, 30.0, met)
+	p.rect(20.0, f - 22.0, 38.0, 1.2, met.darkened(0.5))
+	p.rect(20.0, f - 16.0, 38.0, 1.2, met.darkened(0.5))
+	_box(92.0, 46.0, 50.0, hi.lightened(0.04))
+	_put(102.0, f, 0.40, func() -> void: BackdropProps.door_steel(p, 0.0, 0.0, 62.0, 100.0, met))
+	for x in [168.0, 206.0]:
+		p.rect(float(x), f - 32.0, 2.5, 32.0, met.darkened(0.1))
+	BackdropProps.tube_v(p, 188.5, f - 68.0, 38.0, 24.0, met)
+	p.poly_v(PackedVector2Array([Vector2(162.0, f - 68.0), Vector2(215.0, f - 68.0), Vector2(188.5, f - 82.0)]), f - 82.0, met.lightened(0.16), f - 68.0, met, 0.8)
+	p.rect(76.0, 14.0, 1.6, f - 14.0, met.darkened(0.1))
+	p.rect(68.0, 26.0, 18.0, 1.4, met.darkened(0.1))
+	p.begin_light()
+	p.glow(Vector2(115.0, f - 44.0), 6.0, 3.0, _a(lamp.lerp(Color.WHITE, 0.5), 0.95), 1.2)
+	p.glow(Vector2(115.0, f - 38.0), 44.0, 30.0, _a(lamp, 0.55))
+	p.glow(Vector2(115.0, f), 64.0, 8.0, _a(lamp, 0.42))
+	p.end_light()
+	_slab()
+
+func _demolition_zone() -> void:
+	p.poly_v(PackedVector2Array([Vector2(0, f), Vector2(0, 16), Vector2(22, 22), Vector2(30, 40), Vector2(58, 36), Vector2(66, 58), Vector2(88, 60), Vector2(94, f)]), 10.0, hi.lightened(0.04), f, lo, 0.8)
+	p.poly_v(PackedVector2Array([Vector2(156, f), Vector2(162, 40), Vector2(184, 44), Vector2(192, 14), Vector2(w, 8), Vector2(w, f)]), 8.0, hi.lightened(0.04), f, lo, 0.8)
+	for e in [[22.0, 22.0, 10.0, -9.0], [58.0, 36.0, 9.0, -11.0], [88.0, 60.0, 12.0, -5.0], [184.0, 44.0, -10.0, -10.0], [192.0, 14.0, -11.0, -4.0]]:
+		p.line(Vector2(float(e[0]), float(e[1])), Vector2(float(e[0]) + float(e[2]), float(e[1]) + float(e[3])), 1.1, met.lightened(0.08))
+	p.rect_v(202.0, 28.0, 20.0, 22.0, lo.darkened(0.5), lo.darkened(0.3))
+	p.rect_v(12.0, 50.0, 18.0, 24.0, lo.darkened(0.5), lo.darkened(0.3))
+	_put(96.0, f, 0.40, func() -> void: BackdropProps.rubble(p, 0.0, 0.0, 156.0, 52.0, met, rng))
+	p.line(Vector2(118.0, 0.0), Vector2(118.0, 34.0), 1.0, met.darkened(0.2))
+	p.poly(PackedVector2Array([Vector2(112, 34), Vector2(124, 34), Vector2(121, 46), Vector2(115, 46)]), met, 0.7)
+	p.begin_light()
+	p.glow(Vector2(142.0, f - 30.0), 7.0, 5.0, _a(lamp.lerp(Color.WHITE, 0.5), 0.95), 1.2)
+	p.shaft(Vector2(142.0, f - 30.0), PI * 1.04, 130.0, 6.0, 80.0, _a(lamp, 0.42), 1.5, 1.2)
+	p.glow(Vector2(142.0, f - 28.0), 46.0, 34.0, _a(lamp, 0.34))
+	p.end_light()
+	p.line(Vector2(142.0, f - 28.0), Vector2(142.0, f), 1.6, met)
+	_slab()
+
+func _watchtower() -> void:
+	var c: float = w * 0.5
+	MachineProps.lattice_tower(p, c, f, 78.0, 46.0, f - 74.0, met, 3.4)
+	p.rect_v(c - 34.0, 68.0, 68.0, 6.0, met.lightened(0.14), met.darkened(0.2))
+	p.rect_v(c - 27.0, 34.0, 54.0, 34.0, hi.lightened(0.05), lo)
+	p.poly_v(PackedVector2Array([Vector2(c - 36.0, 34.0), Vector2(c + 36.0, 34.0), Vector2(c + 20.0, 20.0), Vector2(c - 20.0, 20.0)]), 20.0, met.lightened(0.14), 34.0, met.darkened(0.2), 0.8)
+	BackdropProps.ladder(p, c - 5.0, 74.0, f - 74.0, 10.0, met.darkened(0.1))
+	p.begin_light()
+	p.rect(c - 22.0, 42.0, 44.0, 12.0, _a(lamp, 0.72))
+	p.glow(Vector2(c, 48.0), 60.0, 32.0, _a(lamp, 0.42))
+	p.shaft(Vector2(c - 30.0, 58.0), PI * 0.80, 190.0, 8.0, 74.0, _a(lamp.lerp(Color.WHITE, 0.4), 0.40), 1.5, 1.1)
+	p.glow(Vector2(c - 31.0, 58.0), 9.0, 7.0, _a(lamp.lerp(Color.WHITE, 0.6), 0.95), 1.2)
+	p.end_light()
+	p.rect(c - 0.8, 42.0, 1.6, 12.0, met.darkened(0.3))
+	p.rect(c + 14.0, 42.0, 1.6, 12.0, met.darkened(0.3))
+	_slab()
+
+func _perimeter() -> void:
+	p.rect_v(0.0, 34.0, 150.0, f - 34.0, hi.lightened(0.02), lo)
+	p.rect_v(0.0, 31.0, 154.0, 5.0, met.lightened(0.06), met.darkened(0.2))
+	_put(150.0, f, 0.42, func() -> void: BackdropProps.fence(p, 0.0, 0.0, 222.0, 122.0, met.lightened(0.06), 118.0))
+	_box(20.0, 38.0, 44.0, met)
+	p.rect(16.0, f - 48.0, 46.0, 4.0, met.lightened(0.12))
+	p.begin_light()
+	p.rect(26.0, f - 36.0, 26.0, 13.0, _a(lamp, 0.70))
+	p.glow(Vector2(39.0, f - 30.0), 38.0, 24.0, _a(lamp, 0.36))
+	p.end_light()
+	_put(114.0, f, 0.42, func() -> void: BackdropProps.street_lamp(p, 0.0, 0.0, 206.0, 1.0, lamp, met, 0.9))
+	_slab()
+	BackdropProps.wet_glint(p, 128.0, f + 1.0, 70.0, lamp, 0.6)
+
+func _parking_lot() -> void:
+	p.rect_v(0.0, 58.0, w, f - 58.0, _a(met, 0.10), _a(met, 0.34))
+	for e in [[70.0, 12.0], [182.0, 14.0]]:
+		p.rect_h(float(e[0]), 0.0, float(e[1]), f, met.lightened(0.04), met.darkened(0.35))
+		BackdropProps.hazard_band(p, float(e[0]), f - 26.0, float(e[1]), 9.0, Color(0.42, 0.33, 0.14), Color(0.06, 0.06, 0.06), 5.0)
+	_put(44.0, f, 0.40, func() -> void: MachineProps.vehicle(p, 0.0, 0.0, 0, Color(0.150, 0.175, 0.205), 1.0))
+	_put(136.0, f, 0.40, func() -> void: MachineProps.vehicle(p, 0.0, 0.0, 1, Color(0.175, 0.190, 0.205), -1.0))
+	BackdropProps.tube_h(p, 0.0, 12.0, w, 3.2, met.darkened(0.12))
+	_bulb(112.0, 24.0, 1.0, 120.0)
+
+func _pump_station() -> void:
+	BackdropProps.tube_h(p, 0.0, 18.0, w, 7.0, Color(0.250, 0.155, 0.110))
+	BackdropProps.tube_v(p, 176.0, 18.0, f - 18.0, 9.0, met)
+	BackdropProps.flange_v(p, 176.0, 44.0, 9.0, met)
+	_put(56.0, f, 0.44, func() -> void: MachineProps.pump_motor(p, 0.0, 0.0, 1.0, met.lightened(0.04), Color(0.30, 0.20, 0.12)))
+	_put(130.0, f, 0.40, func() -> void: MachineProps.pump_motor(p, 0.0, 0.0, 0.9, met, Color(0.30, 0.20, 0.12)))
+	BackdropProps.valve(p, 206.0, 40.0, 9.0, Color(0.34, 0.20, 0.12))
+	_bulb(92.0, 32.0, 1.0, 130.0)
+	p.rect_v(0.0, f - 5.0, w, 6.0, Color(0.10, 0.15, 0.19, 0.0), Color(0.16, 0.22, 0.27, 0.8))
+
+func _subway() -> void:
+	p.poly_v(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, 26), Vector2(w * 0.7, 10), Vector2(w * 0.35, 9), Vector2(0, 28)]), 0.0, lo.darkened(0.5), 28.0, hi.darkened(0.3), 0.8)
+	var x: float = 118.0
+	p.rect_v(x, 26.0, w - x, 50.0, met.lightened(0.08), met.darkened(0.30))
+	p.poly_v(PackedVector2Array([Vector2(x, 26), Vector2(x, 76), Vector2(x - 12, 76), Vector2(x - 14, 46), Vector2(x - 6, 28)]), 26.0, met.lightened(0.10), 76.0, met.darkened(0.28), 0.8)
+	p.rect(x - 10.0, 60.0, w - x + 10.0, 3.0, Color(0.42, 0.30, 0.17))
+	for e in [[128.0, 24.0], [160.0, 16.0], [184.0, 30.0], [226.0, 30.0], [264.0, 16.0], [288.0, 34.0]]:
+		p.rect_v(float(e[0]), 35.0, float(e[1]), 18.0, Color(0.030, 0.042, 0.056), Color(0.060, 0.080, 0.100))
+	p.begin_light()
+	p.rect(184.0, 35.0, 30.0, 18.0, _a(lamp, 0.46))
+	p.glow(Vector2(199.0, 46.0), 62.0, 34.0, _a(lamp, 0.36))
+	p.end_light()
+	for k in 7:
+		p.oval(Vector2(132.0 + k * 30.0 + (6.0 if k % 2 == 0 else -5.0), 80.0), 6.0, 6.0, met.darkened(0.45))
+	p.rect_v(0.0, f - 20.0, 92.0, 20.0, met.lightened(0.02), met.darkened(0.35))
+	p.rect(0.0, f - 20.0, 92.0, 1.4, met.lightened(0.30))
+	_bulb(46.0, 22.0, 0.9, 96.0)
+
+func _sewers() -> void:
+	for e in [[64.0, 42.0], [196.0, 50.0], [298.0, 28.0]]:
+		var c: Vector2 = Vector2(float(e[0]), f)
+		var r: float = float(e[1])
+		var arch: PackedVector2Array = PackedVector2Array([c + Vector2(-r, 0.0)])
+		var rim: PackedVector2Array = PackedVector2Array([c + Vector2(-r - 5.0, 0.0)])
+		for k in 15:
+			var a: float = PI + PI * float(k) / 14.0
+			arch.append(c + Vector2(cos(a) * r, -18.0 + sin(a) * (r + 6.0)))
+			rim.append(c + Vector2(cos(a) * (r + 5.0), -18.0 + sin(a) * (r + 11.0)))
+		arch.append(c + Vector2(r, 0.0))
+		rim.append(c + Vector2(r + 5.0, 0.0))
+		p.poly_v(rim, 0.0, met.lightened(0.05), f, met.darkened(0.3), 0.8)
+		p.poly_v(arch, 0.0, lo.darkened(0.62), f, lo.darkened(0.20), 0.8)
+	p.begin_light()
+	p.shaft(Vector2(132.0, -2.0), PI * 0.5 + 0.08, f + 4.0, 16.0, 62.0, _a(lamp, 0.48), 1.4, 0.5)
+	p.glow(Vector2(128.0, f - 6.0), 78.0, 10.0, _a(lamp, 0.55))
+	p.end_light()
+	for x in [125.0, 131.0, 137.0]:
+		p.rect(float(x), -3.0, 2.0, 5.0, met.darkened(0.5))
+	p.rect_v(0.0, f - 9.0, w, 10.0, Color(0.10, 0.15, 0.17, 0.92), Color(0.05, 0.08, 0.10, 0.96))
+	for k in 6:
+		p.rect(rng.randf_range(8.0, w - 60.0), f - 8.0 + k * 1.2, rng.randf_range(18.0, 52.0), 1.0, Color(0.42, 0.40, 0.34, 0.32))
+
+# ── 시설 안 ───────────────────────────────────────────────
+
+func _cooling() -> void:
+	_put(74.0, 44.0, 0.42, func() -> void: MachineProps.big_fan(p, Vector2.ZERO, 82.0, met, 0.5))
+	_put(168.0, 40.0, 0.42, func() -> void: MachineProps.big_fan(p, Vector2.ZERO, 58.0, met, -0.7))
+	BackdropProps.duct_h(p, 200.0, 14.0, w - 200.0, 22.0, met, 42.0)
+	BackdropProps.tube_v(p, 226.0, 36.0, f - 36.0, 6.0, met.darkened(0.1))
+	_box(196.0, 58.0, 26.0, met.darkened(0.08))
+	_tube(104.0, 8.0, 46.0, 0.9)
+	p.begin_light()
+	p.wisp(Vector2(80.0, f - 6.0), 80.0, 14.0, _a(lamp, 0.26), 0.1)
+	p.wisp(Vector2(190.0, f - 4.0), 74.0, 12.0, _a(lamp, 0.20), 0.6)
+	p.end_light()
+
+func _ward() -> void:
+	BackdropProps.tile_wall(p, 0.0, 30.0, w, f - 30.0, 13.0, 10.0, hi.lightened(0.02), rng, 0.04)
+	p.rect_v(148.0, 16.0, 62.0, 32.0, lamp.darkened(0.62), lamp.darkened(0.72))
+	p.rect(146.0, 14.0, 66.0, 2.0, met.lightened(0.1))
+	p.rect(146.0, 48.0, 66.0, 2.0, met)
+	for x in [22.0, 92.0, 166.0]:
+		var bx: float = x
+		p.rect_v(bx, f - 18.0, 46.0, 7.0, Color(0.50, 0.55, 0.52), Color(0.30, 0.34, 0.32))
+		p.rect(bx, f - 24.0, 11.0, 7.0, Color(0.56, 0.60, 0.57))
+		p.rect(bx - 2.0, f - 28.0, 2.0, 28.0, met.lightened(0.05))
+		p.rect(bx + 46.0, f - 20.0, 2.0, 20.0, met.lightened(0.05))
+	p.poly_v(PackedVector2Array([Vector2(72, 14), Vector2(88, 14), Vector2(86, f - 4), Vector2(80, f - 7), Vector2(73, f - 4)]), 14.0, Color(0.27, 0.32, 0.30), f, Color(0.17, 0.21, 0.19), 0.8)
+	p.rect(20.0, 13.0, 130.0, 1.6, met.lightened(0.05))
+	_tube(28.0, 8.0, 40.0, 0.9)
+
+func _testing_grounds() -> void:
+	p.rect_v(24.0, 14.0, 74.0, f - 14.0, Color(0.13, 0.17, 0.155), Color(0.09, 0.12, 0.11))
+	p.begin_light()
+	p.glow(Vector2(61.0, 22.0), 46.0, 22.0, _a(lamp, 0.44))
+	p.shaft(Vector2(61.0, 16.0), PI * 0.5, f - 16.0, 26.0, 66.0, _a(lamp, 0.34), 1.3, 0.7)
+	p.end_light()
+	for e in [[24.0, 2.0], [96.0, 2.5]]:
+		p.rect(float(e[0]), 12.0, float(e[1]), f - 12.0, met.lightened(0.16))
+	p.rect(24.0, 12.0, 74.0, 2.5, met.lightened(0.16))
+	p.oval(Vector2(61.0, f - 24.0), 8.0, 8.0, met.darkened(0.35))
+	p.poly(PackedVector2Array([Vector2(50, f), Vector2(52, f - 14), Vector2(70, f - 14), Vector2(72, f)]), met.darkened(0.35), 0.8)
+	_put(172.0, 12.0, 0.42, func() -> void: MachineProps.gantry(p, -110.0, 0.0, 230.0, met, 0.62, 70.0))
+	BackdropProps.hazard_band(p, 112.0, f - 5.0, 116.0, 5.0, Color(0.42, 0.36, 0.16), Color(0.06, 0.07, 0.06), 6.0)
+	p.rect_v(176.0, 48.0, 50.0, 24.0, lo.darkened(0.5), lo.darkened(0.3))
+	_box(126.0, 26.0, 20.0, met.darkened(0.1))
+
+func _checkpoint() -> void:
+	p.rect_v(82.0, 18.0, 58.0, f - 18.0, lo.darkened(0.55), lo.darkened(0.25))
+	for x in [76.0, 138.0]:
+		p.rect_h(float(x), 12.0, 9.0, f - 12.0, met.lightened(0.12), met.darkened(0.2))
+	p.rect_v(74.0, 8.0, 75.0, 10.0, met.lightened(0.14), met.darkened(0.15))
+	p.begin_light()
+	p.rect(86.0, 18.0, 50.0, 1.8, _a(lamp, 0.95))
+	p.shaft(Vector2(111.0, 18.0), PI * 0.5, f - 18.0, 50.0, 78.0, _a(lamp, 0.36), 1.2, 0.8)
+	p.glow(Vector2(111.0, f), 66.0, 8.0, _a(lamp, 0.40))
+	p.end_light()
+	_box(14.0, 46.0, 52.0, met.darkened(0.06))
+	p.rect_v(18.0, f - 46.0, 38.0, 22.0, Color(0.20, 0.25, 0.23), Color(0.12, 0.155, 0.142))
+	_box(162.0, 8.0, 26.0, met)
+	p.push(Vector2(166.0, f - 24.0), Vector2.ONE, -0.16)
+	BackdropProps.hazard_band(p, 0.0, -2.0, 54.0, 4.5, Color(0.50, 0.48, 0.42), Color(0.12, 0.13, 0.12), 8.0)
+	p.pop()
+	MachineProps.cctv(p, 194.0, 22.0, -1.0, met, false)
+
+func _warehouse() -> void:
+	var goods: Array = [Color(0.24, 0.21, 0.16), Color(0.18, 0.22, 0.20), Color(0.21, 0.19, 0.16)]
+	_put(16.0, f, 0.40, func() -> void: BackdropProps.shelf_rack(p, 0.0, 0.0, 200.0, 196.0, 3, met, goods, rng))
+	_put(206.0, f, 0.40, func() -> void: BackdropProps.shelf_rack(p, 0.0, 0.0, 226.0, 196.0, 3, met, goods, rng))
+	_put(110.0, 14.0, 0.40, func() -> void: MachineProps.gantry(p, 0.0, 0.0, 230.0, met.lightened(0.05), 0.5, 84.0))
+	_put(142.0, f, 0.40, func() -> void: MachineProps.pallet_load(p, 0.0, 0.0, 70.0, 54.0, Color(0.23, 0.20, 0.15), rng))
+	_bulb(152.0, 12.0, 0.9, 130.0)
+
+func _condenser() -> void:
+	for e in [[42.0, 34.0, 66.0], [92.0, 44.0, 74.0], [150.0, 30.0, 58.0]]:
+		_put(float(e[0]), f, 1.0, func() -> void: BackdropProps.tank(p, 0.0, 0.0, float(e[1]), float(e[2]), met.lightened(0.02)))
+	BackdropProps.tube_h(p, 0.0, 12.0, w, 4.0, met.darkened(0.05))
+	BackdropProps.tube_v(p, 186.0, 12.0, f - 12.0, 5.0, met)
+	_tube(98.0, 20.0, 34.0, 0.9)
+	p.begin_light()
+	MachineProps.steam(p, 176.0, f, 46.0, 62.0, _a(lamp, 0.28), 0.3)
+	p.end_light()
+
+func _gauntlet() -> void:
+	for e in [[72.0, 40.0], [190.0, 52.0], [286.0, 30.0]]:
+		var x: float = e[0]
+		var d: float = e[1]
+		p.rect_v(x + 9.0, 0.0, 8.0, d - 12.0, met.darkened(0.1), met.darkened(0.3))
+		p.rect_v(x, d - 14.0, 26.0, 14.0, met.lightened(0.14), met.darkened(0.15))
+		BackdropProps.hazard_band(p, x, d - 4.0, 26.0, 4.0, Color(0.46, 0.38, 0.16), Color(0.06, 0.07, 0.06), 5.0)
+		p.rect_v(x - 3.0, f - 3.0, 32.0, 3.0, met.lightened(0.1), met.darkened(0.2))
+	for x in [22.0, 140.0, 344.0]:
+		p.rect_v(float(x), 16.0, 20.0, f - 16.0, lo.darkened(0.42), lo.darkened(0.12))
+	p.begin_light()
+	p.rect(236.0, 38.0, 44.0, 1.4, _a(lamp, 0.8))
+	p.rect(236.0, 56.0, 44.0, 1.4, _a(lamp, 0.8))
+	p.glow(Vector2(258.0, 47.0), 40.0, 20.0, _a(lamp, 0.34))
+	p.end_light()
+	for y in [38.0, 56.0]:
+		p.rect(232.0, float(y) - 2.5, 5.0, 6.0, met.lightened(0.16))
+		p.rect(279.0, float(y) - 2.5, 5.0, 6.0, met.lightened(0.16))
+	_tube(112.0, 9.0, 40.0, 0.9)
+	_tube(318.0, 9.0, 24.0, 0.45)
+
+func _substation() -> void:
+	_put(56.0, f, 0.42, func() -> void: MachineProps.transformer(p, 0.0, 0.0, 150.0, 122.0, met, Color(0.46, 0.44, 0.38)))
+	_put(150.0, f, 0.36, func() -> void: MachineProps.transformer(p, 0.0, 0.0, 130.0, 110.0, met.darkened(0.06), Color(0.46, 0.44, 0.38)))
+	_put(196.0, f, 0.40, func() -> void: MachineProps.switchgear(p, 0.0, 0.0, 3, 42.0, 150.0, met, [lamp], rng, 0.7))
+	p.cable(Vector2(40.0, 18.0), Vector2(142.0, 14.0), 10.0, 1.2, met.darkened(0.5))
+	p.cable(Vector2(72.0, 20.0), Vector2(170.0, 12.0), 14.0, 1.2, met.darkened(0.5))
+	_tube(98.0, 8.0, 34.0, 0.9)
+	p.begin_light(MeshPainter.SPARK, 0.3)
+	p.glint(Vector2(118.0, 40.0), 12.0, Color(0.90, 0.95, 1.0, 0.9))
+	p.end_light()
+
+func _blackout() -> void:
+	p.rect(0.0, 0.0, w, f, Color(0, 0, 0, 0.46))
+	for x in [46.0, 168.0, 330.0]:
+		p.rect_v(float(x), 26.0, 34.0, f - 26.0, lo.darkened(0.55), lo.darkened(0.3))
+		p.rect(float(x) - 2.0, 24.0, 38.0, 2.0, met.darkened(0.15))
+	for x in [104.0, 260.0]:
+		p.rect(float(x), 9.0, 44.0, 3.0, met.darkened(0.25))
+	p.begin_light()
+	p.shaft(Vector2(232.0, f - 26.0), 0.05, 170.0, 5.0, 84.0, _a(lamp, 0.55), 1.4, 1.1)
+	p.glow(Vector2(232.0, f - 26.0), 9.0, 7.0, _a(lamp.lerp(Color.WHITE, 0.5), 0.9), 1.3)
+	p.end_light()
+	p.rect(226.0, f - 28.0, 6.0, 4.0, met)
+	p.poly(PackedVector2Array([Vector2(214, f), Vector2(216, f - 24), Vector2(226, f - 30), Vector2(230, f - 22), Vector2(228, f)]), Color(0.03, 0.036, 0.034), 0.8)
+	p.disc(Vector2(221.0, f - 35.0), 5.0, Color(0.03, 0.036, 0.034))
+
+# ── 저장고 ────────────────────────────────────────────────
+
+func _datacenter() -> void:
+	for e in [[14.0, 5], [122.0, 4], [212.0, 4]]:
+		for k in int(e[1]):
+			var x: float = float(e[0]) + k * 20.0
+			_put(x, f, 0.40, func() -> void: BackdropProps.server_rack(p, 0.0, 0.0, 48.0, 178.0, met.darkened(0.06), [lamp, lamp.darkened(0.3)], rng, 0.8))
+	BackdropProps.cable_tray(p, 0.0, 12.0, w, met, rng, 4)
+	_tube(118.0, 20.0, 74.0, 1.0)
+
+func _server_hall() -> void:
+	p.rect_v(118.0, 8.0, 66.0, f - 8.0, Color(0.17, 0.20, 0.28), Color(0.10, 0.12, 0.18))
+	p.begin_light()
+	p.glow(Vector2(151.0, 40.0), 76.0, 48.0, _a(lamp, 0.48))
+	p.shaft(Vector2(151.0, 4.0), PI * 0.5, f - 4.0, 40.0, 96.0, _a(lamp, 0.34), 1.3, 0.7)
+	p.end_light()
+	for k in 5:
+		var x: float = 8.0 + k * 22.0
+		_put(x, f, 0.44, func() -> void: BackdropProps.server_rack(p, 0.0, 0.0, 48.0, 196.0, met.darkened(0.10), [lamp], rng, 0.6))
+	for k in 5:
+		var x: float = 186.0 + k * 22.0
+		_put(x, f, 0.44, func() -> void: BackdropProps.server_rack(p, 0.0, 0.0, 48.0, 196.0, met.darkened(0.10), [lamp], rng, 0.6))
+	_put(0.0, 44.0, 0.40, func() -> void: MachineProps.catwalk(p, 0.0, 0.0, w / 0.40, met.lightened(0.05), 0.0, true))
+
+func _control_corridor() -> void:
+	_put(24.0, 14.0, 0.44, func() -> void: MachineProps.monitor_wall(p, 0.0, 0.0, 280.0, 108.0, lamp, met, rng, 0.9))
+	_put(48.0, f, 0.42, func() -> void: MachineProps.console(p, 0.0, 0.0, 180.0, met, lamp, rng, 0.8))
+	p.rect_v(178.0, 18.0, 104.0, 44.0, lo.darkened(0.45), lo.darkened(0.20))
+	p.rect(176.0, 16.0, 108.0, 2.4, met.lightened(0.12))
+	p.rect(176.0, 62.0, 108.0, 2.4, met.lightened(0.02))
+	p.rect(238.0, 18.0, 2.0, 44.0, met)
+	_tube(196.0, 8.0, 50.0, 0.8)
+
+func _hidden() -> void:
+	p.rect(0.0, 0.0, w, f, Color(0, 0, 0, 0.58))
+	for k in 5:
+		var y: float = 12.0 + k * 17.0 + rng.randf_range(-4.0, 4.0)
+		var x: float = rng.randf_range(0.0, 160.0)
+		p.rect(x, y, rng.randf_range(60.0, 140.0), rng.randf_range(2.0, 6.0), Color(met.r, met.g, met.b, 0.30))
+
+func _lab() -> void:
+	var c: Vector2 = Vector2(w * 0.5, 58.0)
+	for e in [[-1.0, 20.0, 46.0], [1.0, 24.0, 40.0], [-1.0, 74.0, 66.0], [1.0, 82.0, 72.0]]:
+		p.cable(c + Vector2(float(e[0]) * 30.0, -20.0), Vector2(c.x + float(e[0]) * (120.0 + float(e[1])), 0.0), 26.0, 2.2, met.darkened(0.45))
+	p.poly_v(PackedVector2Array([Vector2(c.x - 74, f), Vector2(c.x - 44, f - 26), Vector2(c.x + 44, f - 26), Vector2(c.x + 74, f)]), f - 26.0, met.lightened(0.10), f, met.darkened(0.3), 0.8)
+	p.ring(c, 44.0, 51.0, met.lightened(0.14), 40, 1.0)
+	p.disc(c, 40.0, Color(0.03, 0.04, 0.07))
+	p.begin_light()
+	p.glow(c, 150.0, 96.0, _a(lamp, 0.52), 1.9)
+	p.glow(c, 30.0, 30.0, _a(lamp.lerp(Color.WHITE, 0.5), 0.95), 1.1)
+	p.shaft(Vector2(c.x, -2.0), PI * 0.5, 40.0, 26.0, 30.0, _a(lamp, 0.5), 1.2, 0.2)
+	p.glow(Vector2(c.x, f), 170.0, 12.0, _a(lamp, 0.42))
+	p.end_light()
+	for e in [[24.0, 60.0], [348.0, 70.0]]:
+		_put(float(e[0]), f, 0.44, func() -> void: MachineProps.console(p, 0.0, 0.0, float(e[1]) * 2.2, met, lamp, rng, 0.6))
+
+# ── 깊은 곳 ───────────────────────────────────────────────
+
+func _freight_lift() -> void:
+	p.rect_h(8.0, 0.0, 8.0, f, met.lightened(0.05), met.darkened(0.3))
+	p.rect_h(w - 16.0, 0.0, 8.0, f, met.darkened(0.3), met.lightened(0.05))
+	for y in [44.0, 118.0, 236.0, 300.0]:
+		p.rect_v(16.0, float(y), w - 32.0, 5.0, met.darkened(0.2), met.darkened(0.5))
+	for x in [52.0, 70.0, 98.0]:
+		p.rect(float(x), 0.0, 1.4, 176.0, met.darkened(0.45))
+	p.rect_v(18.0, 176.0, w - 36.0, 9.0, met.lightened(0.18), met.darkened(0.2))
+	_box(34.0, 30.0, 24.0, met.darkened(0.05), 176.0)
+	_box(70.0, 44.0, 34.0, met, 176.0)
+	p.begin_light()
+	p.glow(Vector2(w * 0.5, 82.0), 60.0, 22.0, _a(lamp, 0.42))
+	p.rect(w * 0.5 - 20.0, 78.0, 40.0, 2.4, _a(lamp, 0.95))
+	p.shaft(Vector2(w * 0.5, 80.0), PI * 0.5, 96.0, 40.0, 110.0, _a(lamp, 0.40), 1.3, 0.6)
+	p.glow(Vector2(w * 0.5, 176.0), 66.0, 9.0, _a(lamp, 0.42))
+	p.end_light()
+	p.rect_v(16.0, 210.0, w - 32.0, f - 210.0, Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.62))
+
+func _scanner_sweep() -> void:
+	MachineProps.cctv(p, 72.0, 12.0, 1.0, met.lightened(0.08), false)
+	MachineProps.cctv(p, 236.0, 12.0, -1.0, met.lightened(0.08), false)
+	p.begin_light()
+	p.shaft(Vector2(88.0, 22.0), 1.05, 96.0, 4.0, 84.0, _a(lamp, 0.44), 1.3, 0.7)
+	p.shaft(Vector2(222.0, 22.0), PI - 1.20, 90.0, 4.0, 66.0, _a(lamp, 0.26), 1.3, 0.7)
+	p.glow(Vector2(134.0, f), 62.0, 8.0, _a(lamp, 0.40))
+	p.end_light()
+	for x in [18.0, 158.0, 268.0]:
+		p.rect_v(float(x), 20.0, 16.0, f - 20.0, lo.darkened(0.45), lo.darkened(0.15))
+	p.rect_v(0.0, 58.0, w, 3.0, _a(met, 0.5), _a(met, 0.2))
+	_box(188.0, 24.0, 16.0, met.darkened(0.1))
+
+func _relay_station() -> void:
+	_put(64.0, 46.0, 0.44, func() -> void: MachineProps.dish(p, Vector2.ZERO, 82.0, -0.5, met.lightened(0.12)))
+	p.rect_v(60.0, 50.0, 7.0, f - 50.0, met, met.darkened(0.3))
+	_put(138.0, 42.0, 0.36, func() -> void: MachineProps.dish(p, Vector2.ZERO, 62.0, -0.9, met.lightened(0.06)))
+	p.rect_v(136.0, 46.0, 5.0, f - 46.0, met, met.darkened(0.3))
+	_put(178.0, f, 0.40, func() -> void: MachineProps.switchgear(p, 0.0, 0.0, 4, 44.0, 160.0, met, [lamp], rng, 0.8))
+	p.cable(Vector2(66.0, 60.0), Vector2(182.0, 34.0), 20.0, 1.3, met.darkened(0.45))
+	_tube(196.0, 9.0, 40.0, 0.9)
+
+func _car_cover() -> void:
+	p.rect_v(0.0, 40.0, w, 4.0, met.darkened(0.05), met.darkened(0.4))
+	_put(66.0, f, 0.42, func() -> void: MachineProps.vehicle(p, 0.0, 0.0, 2, met.lightened(0.03), 1.0))
+	_put(182.0, f, 0.42, func() -> void: MachineProps.vehicle(p, 0.0, 0.0, 0, met.darkened(0.05), 1.0))
+	_put(268.0, f, 0.42, func() -> void: MachineProps.vehicle(p, 0.0, 0.0, 1, met.lightened(0.02), -1.0))
+	_tube(128.0, 8.0, 52.0, 1.0)
+
+func _collapse() -> void:
+	p.poly_v(PackedVector2Array([Vector2(60, 0), Vector2(168, 0), Vector2(150, 30), Vector2(128, 22), Vector2(112, 42), Vector2(84, 26)]), 0.0, Color(0.012, 0.012, 0.014), 42.0, lo.darkened(0.4), 0.8)
+	p.poly_v(PackedVector2Array([Vector2(74, f), Vector2(92, 40), Vector2(108, 34), Vector2(150, f)]), 34.0, met.lightened(0.10), f, met.darkened(0.3), 0.8)
+	p.poly_v(PackedVector2Array([Vector2(134, f), Vector2(176, 46), Vector2(190, 52), Vector2(178, f)]), 46.0, met.lightened(0.04), f, met.darkened(0.35), 0.8)
+	_put(48.0, f, 0.44, func() -> void: BackdropProps.rubble(p, 0.0, 0.0, 330.0, 66.0, met, rng))
+	for e in [[92.0, 40.0, -7.0, -12.0], [176.0, 46.0, 8.0, -11.0], [108.0, 34.0, 5.0, -10.0]]:
+		p.line(Vector2(float(e[0]), float(e[1])), Vector2(float(e[0]) + float(e[2]), float(e[1]) + float(e[3])), 1.2, met.lightened(0.05))
+	p.begin_light()
+	p.shaft(Vector2(236.0, f - 34.0), PI + 0.10, 190.0, 6.0, 96.0, _a(lamp, 0.46), 1.4, 1.1)
+	p.glow(Vector2(236.0, f - 34.0), 10.0, 8.0, _a(lamp.lerp(Color.WHITE, 0.5), 0.95), 1.2)
+	p.wisp(Vector2(120.0, 60.0), 90.0, 34.0, _a(lamp, 0.16), 0.4)
+	p.end_light()
+	p.line(Vector2(238.0, f - 32.0), Vector2(238.0, f), 2.0, met)
+
+func _holdout() -> void:
+	_put(206.0, f, 0.42, func() -> void: BackdropProps.shutter(p, 0.0, 0.0, 122.0, 168.0, met))
+	for e in [[62.0, 0.0, 34.0, 18.0], [98.0, 0.0, 30.0, 18.0], [74.0, 18.0, 34.0, 15.0], [130.0, 0.0, 26.0, 16.0], [84.0, 33.0, 22.0, 12.0]]:
+		_box(float(e[0]), float(e[2]), float(e[3]), met.lightened(0.02), f - float(e[1]))
+	p.poly(PackedVector2Array([Vector2(46, f), Vector2(58, f - 30), Vector2(62, f - 29), Vector2(52, f)]), met.lightened(0.08), 0.8)
+	p.begin_light()
+	p.shaft(Vector2(26.0, f - 46.0), 0.16, 190.0, 6.0, 104.0, _a(lamp, 0.46), 1.4, 1.1)
+	p.glow(Vector2(26.0, f - 46.0), 11.0, 9.0, _a(lamp.lerp(Color.WHITE, 0.5), 0.95), 1.2)
+	p.end_light()
+	p.line(Vector2(24.0, f - 44.0), Vector2(16.0, f), 1.8, met)
+	p.line(Vector2(24.0, f - 44.0), Vector2(33.0, f), 1.8, met)
+
+func _core_defense() -> void:
+	var c: float = 170.0
+	p.begin_light()
+	p.glow(Vector2(c, 48.0), 110.0, 62.0, _a(lamp, 0.42))
+	p.end_light()
+	BackdropProps.tube_v(p, c, 8.0, f - 8.0, 30.0, met)
+	p.begin_light()
+	p.rect_v(c - 17.0, 20.0, 34.0, 50.0, _a(lamp, 0.50), _a(lamp, 0.86))
+	p.glow(Vector2(c, 46.0), 30.0, 36.0, _a(lamp.lerp(Color.WHITE, 0.4), 0.55), 1.3)
+	p.end_light()
+	for y in [18.0, 42.0, 70.0]:
+		p.rect_v(c - 34.0, float(y), 68.0, 4.0, met.lightened(0.16), met.darkened(0.2))
+	BackdropProps.tube_h(p, 0.0, 14.0, c - 30.0, 4.0, met.darkened(0.1))
+	BackdropProps.tube_h(p, c + 30.0, 24.0, w - c - 30.0, 5.0, met.darkened(0.1))
+	_put(24.0, f, 0.44, func() -> void: MachineProps.console(p, 0.0, 0.0, 170.0, met, lamp, rng, 0.7))
+	_put(236.0, f, 0.42, func() -> void: MachineProps.switchgear(p, 0.0, 0.0, 3, 46.0, 140.0, met, [lamp], rng, 0.6))
+
+func _core_recovery() -> void:
+	var c: float = w * 0.5
+	p.begin_light()
+	p.shaft(Vector2(c, -2.0), PI * 0.5, f, 22.0, 90.0, _a(lamp, 0.46), 1.3, 0.4)
+	p.glow(Vector2(c, f - 34.0), 60.0, 36.0, _a(lamp, 0.42))
+	p.glow(Vector2(c, f), 92.0, 9.0, _a(lamp, 0.44))
+	p.end_light()
+	p.poly_v(PackedVector2Array([Vector2(c - 26, f), Vector2(c - 16, f - 20), Vector2(c + 16, f - 20), Vector2(c + 26, f)]), f - 20.0, met.lightened(0.14), f, met.darkened(0.3), 0.8)
+	p.rect_v(c - 9.0, f - 42.0, 18.0, 13.0, Color(0.86, 0.88, 0.96), Color(0.56, 0.60, 0.70))
+	p.rect(c - 6.0, f - 38.0, 12.0, 1.4, Color(0.20, 0.23, 0.30))
+	for s in [-1.0, 1.0]:
+		p.poly_v(PackedVector2Array([Vector2(c + s * 78.0, f), Vector2(c + s * 62.0, 26.0), Vector2(c + s * 44.0, 16.0), Vector2(c + s * 46.0, 24.0), Vector2(c + s * 56.0, 32.0), Vector2(c + s * 68.0, f)]), 16.0, met.lightened(0.10), f, met.darkened(0.3), 0.8)
+	_box(22.0, 34.0, 40.0, met.darkened(0.08))
+	_box(248.0, 30.0, 52.0, met.darkened(0.08))
+
+# 나가는 길. 오른쪽 끝이 바깥으로 열려 있다. 처분에 따라 길의 모양만 다르다.
+func _escape_way(id: String) -> void:
+	var x: float = w - 62.0
+	p.begin_light()
+	p.rect_v(x, 16.0, 50.0, f - 16.0, _a(lamp, 0.60), _a(lamp, 0.92))
+	p.glow(Vector2(x + 24.0, 52.0), 150.0, 60.0, _a(lamp, 0.40))
+	p.shaft(Vector2(x + 6.0, 54.0), PI, 230.0, 60.0, 90.0, _a(lamp, 0.30), 1.3, 1.0)
+	p.glow(Vector2(x - 20.0, f), 130.0, 10.0, _a(lamp, 0.46))
+	p.end_light()
+	p.rect_h(x - 8.0, 10.0, 8.0, f - 10.0, met.lightened(0.12), met.darkened(0.2))
+	p.rect_v(x - 8.0, 8.0, 66.0, 8.0, met.lightened(0.12), met.darkened(0.2))
+	match id:
+		"route_escape_extract":
+			for e in [[96.0, 30.0], [182.0, 44.0]]:
+				p.rect_v(float(e[0]), 0.0, 18.0, float(e[1]), met.lightened(0.08), met.darkened(0.2))
+				BackdropProps.hazard_band(p, float(e[0]), float(e[1]) - 5.0, 18.0, 5.0, Color(0.46, 0.44, 0.38), Color(0.08, 0.08, 0.09), 5.0)
+		"route_escape_destroy":
+			p.poly_v(PackedVector2Array([Vector2(60, 0), Vector2(82, 0), Vector2(150, f), Vector2(126, f)]), 0.0, met.lightened(0.08), f, met.darkened(0.3), 0.8)
+			_put(110.0, f, 0.40, func() -> void: BackdropProps.rubble(p, 0.0, 0.0, 240.0, 60.0, met, rng))
+		"route_escape_conceal":
+			BackdropProps.tube_h(p, 0.0, 16.0, x - 8.0, 6.0, met)
+			BackdropProps.tube_h(p, 0.0, 32.0, x - 8.0, 3.5, met.darkened(0.1))
+			BackdropProps.tube_v(p, 74.0, 32.0, f - 32.0, 5.0, met)
+			BackdropProps.valve(p, 74.0, 56.0, 8.0, met.lightened(0.1))
+		_:
+			for q in [40.0, 142.0]:
+				p.rect_v(float(q), 24.0, 30.0, f - 24.0, lo.darkened(0.42), lo.darkened(0.12))

@@ -29,7 +29,6 @@ const SHIN_B: int = 11
 const FOOT_B: int = 12
 const GUN: int = 13
 const TAIL: int = 14       # 옷자락, 가방처럼 늦게 따라오는 것
-const FLASH: int = 15      # 총구 불꽃. 평소에는 크기 0
 const X0: int = 16
 const X1: int = 17
 const X2: int = 18
@@ -136,6 +135,10 @@ func _build(key: String) -> ArrayMesh:
 		print("[ART] 인물 %s %.1f ms, 꼭짓점 %d개" % [key, float(Time.get_ticks_usec() - t0) / 1000.0, mesh.surface_get_array_len(0)])
 	return mesh
 
+# 이 몸이 이미 그려져 있는가. 없으면 처음 붙일 때 그리느라 몇 ms 가 든다.
+static func is_drawn(key: String) -> bool:
+	return _meshes.has(key)
+
 # 아직 나오지 않은 인물의 몸을 미리 그려 둔다. rig 는 그리기만 하고 버린다.
 static func warm(rig: ActorRig, key: String) -> void:
 	if not _meshes.has(key):
@@ -164,17 +167,21 @@ func advance(delta: float) -> void:
 
 func flush() -> void:
 	mat.set_shader_parameter("bones", bones)
-	var k: Vector2 = Vector2.ONE if keep_scale else Vector2(1.0 / maxf(absf(scale.x), 0.01), 1.0 / maxf(absf(scale.y), 0.01))
+	var k: Vector2 = unscale()
 	mat.set_shader_parameter("root", Vector4(squash.x * k.x, squash.y * k.y, shift.x * k.x, shift.y * k.y))
 	mat.set_shader_parameter("chan", glow)
+
+# 주인이 정한 크기를 되돌리는 배율. 몸은 주인의 scale 에서 좌우 부호만 받는다(keep_scale 이면 크기도 받는다).
+func unscale() -> Vector2:
+	return Vector2.ONE if keep_scale else Vector2(1.0 / maxf(absf(scale.x), 0.01), 1.0 / maxf(absf(scale.y), 0.01))
 
 # 화면에서 멀리 떨어진 인물은 자세를 계산하지 않는다.
 func _near_view() -> bool:
 	if not is_inside_tree():
 		return false
-	var vp: Viewport = get_viewport()
-	var at: Vector2 = vp.get_canvas_transform() * global_position
-	var size: Vector2 = vp.get_visible_rect().size
+	# 도감 카드처럼 따로 뜬 화면 층(CanvasLayer)에 놓인 그림도 화면 위의 자리로 잰다.
+	var at: Vector2 = get_global_transform_with_canvas().origin
+	var size: Vector2 = get_viewport().get_visible_rect().size
 	return at.x > -160.0 and at.x < size.x + 160.0 and at.y > -160.0 and at.y < size.y + 220.0
 
 func _watch_hp(delta: float) -> void:
@@ -381,6 +388,13 @@ func hide_bone(i: int) -> void:
 func tip(i: int, local: Vector2) -> Vector2:
 	var m: Vector4 = bones[i]
 	return Vector2(local.x * m.x - local.y * m.y + m.z, local.x * m.y + local.y * m.x + m.w)
+
+# 몸에 붙는 이펙트(FxSprite)를 인물 기준 좌표 at 에 ang 방향으로 놓는다. 셰이더의 root 와 같은 계산이라 몸과 함께 뒤집히고 눌린다.
+func seat(n: Node2D, at: Vector2, ang: float) -> void:
+	var k: Vector2 = unscale()
+	n.position = Vector2((at.x * squash.x + shift.x) * k.x, (at.y * squash.y + shift.y) * k.y)
+	n.rotation = Vector2(cos(ang) * signf(squash.x), sin(ang)).angle()
+	n.scale = k
 
 func bone_angle(i: int) -> float:
 	return atan2(bones[i].y, bones[i].x)

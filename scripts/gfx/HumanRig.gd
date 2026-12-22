@@ -63,6 +63,9 @@ var heel: float = 2.2
 var st: Stance = Stance.new()       # 이번 프레임에 그릴 자세
 var start: float = 0.0              # 요원을 막 알아채고 움찔한 정도. 느낌표가 떠 있는 동안 1 이다
 var alert: float = 0.0              # 싸울 태세를 갖춘 정도. 요원을 알고 있는 동안 1 이다
+var _shot: FxSprite = null          # 총구 불꽃. 처음 쏠 때 만든다
+var _shot_k: float = 0.0            # 직전 프레임의 반동
+var _shots: int = -1                # 마지막으로 본 발사 횟수
 var phase: float = 0.0              # 걸음 위상 0~1
 var _g: Stance = Stance.new()       # 땅에 있을 때
 var _a: Stance = Stance.new()       # 섞을 다른 자세
@@ -206,7 +209,6 @@ func _pose_dying(t: float, dt: float) -> void:
 	if knee > 0.0:
 		st.hip.y -= knee
 		solve()
-	hide_bone(FLASH)
 	_gun_v.y += 620.0 * dt
 	_gun_at += _gun_v * dt
 	_gun_a += _gun_w * dt
@@ -270,23 +272,31 @@ func paint_arm(p: ActorPainter, front: bool, tone: float, cloth: Color, glove: C
 	p.shape(p.smooth([Vector2(-k, farm - 2.8), Vector2(k, farm - 2.8), Vector2(k + 0.2, farm + 0.7), Vector2(0.2, farm + 1.8), Vector2(-k, farm + 0.9)], 3), glove)
 	p.tone = 1.0
 
-# 총구 불꽃. 총구가 원점이고 오른쪽으로 뻗는다.
-func paint_flash(p: ActorPainter, length: float, hot: Color, warm: Color) -> void:
-	p.bone = FLASH
-	p.outline = false
-	p.chan = 0
-	var h: float = length * 0.42
-	p.flare([Vector2(-1.5, -1.4), Vector2(length * 0.18, -2.4), Vector2(length * 0.34, -h), Vector2(length * 0.42, -2.1), Vector2(length, 0.0),
-			Vector2(length * 0.42, 2.1), Vector2(length * 0.34, h), Vector2(length * 0.18, 2.4), Vector2(-1.5, 1.4)], Vector2(length * 0.18, 0.0), hot,
-			Color(warm.r, warm.g, warm.b, 0.0))
-	p.glow(Vector2(length * 0.24, 0.0), length * 1.3, length * 1.05, Color(warm.r, warm.g * 1.15, warm.b * 1.6, 0.42), 2.0)
-	p.outline = true
+# 이번 프레임에 쏘았는가. 행동(EnemyBehavior.shots)이 센 횟수를 본다. 조준이 풀리는 것만으로는 쏜 것이 아니다.
+func just_fired() -> bool:
+	var n: int = int(mf("shots"))
+	var yes: bool = _shots >= 0 and n > _shots
+	_shots = n
+	return yes
 
-func show_flash(muzzle: Vector2, k: float) -> void:
-	if k > 0.5:
-		put(FLASH, tip(GUN, muzzle), st.ga, 0.55 + 0.45 * k)
-	else:
-		hide_bone(FLASH)
+# 총구 불꽃. 모양은 이펙트 모음의 것이고, 여기서는 쏘는 순간과 총구의 자리와 방향만 정한다. 이펙트 층에 띄우면 뛰면서 쏠 때
+# 총구에서 뒤처지기 때문에 몸에 붙인다. muzzle 은 총 기준의 총구 자리, half 는 불꽃의 반너비다.
+# k 는 반동(쏜 순간 1, 곧 0)이고, 갑자기 커지면 방금 쏜 것이다.
+func show_flash(muzzle: Vector2, k: float, col: Color, half: float) -> void:
+	if k > _shot_k + 0.1:
+		if _shot == null:
+			_shot = FxSprite.new()
+			_shot.name = "MuzzleFlash"
+			_shot.kind = FxRecipes.K_FLARE
+			_shot.life = 0.05
+			add_child(_shot)
+		_shot.half = Vector2(half, half * 0.8)
+		_shot.tint = col
+		_shot.play()
+	_shot_k = k
+	if _shot != null and _shot.visible:
+		# 불꽃의 뿌리는 그림 중심에서 반너비의 0.62 만큼 뒤에 있다.
+		seat(_shot, tip(GUN, muzzle) + Vector2.from_angle(st.ga) * half * 0.62, st.ga)
 
 # st 를 뼈로 옮긴다.
 func solve() -> void:

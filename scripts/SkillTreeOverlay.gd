@@ -1,19 +1,26 @@
 class_name SkillTreeOverlay
 extends CanvasLayer
 
-# 전체 스킬 트리 열람 오버레이 (독립).
-# 목적: 레벨업 픽 3장만으론 안 보이는 "라인 점증(T2·T3에 뭐가 오는지)"을 한눈에.
+# 전체 스킬 트리 열람 오버레이(독립).
+# 목적: 레벨업 픽 3장만으론 안 보이는 "라인 점증(T2, T3에 뭐가 오는지)"을 한눈에.
 # 일시정지 메뉴 / 레벨업 화면에서 버튼으로 열고, Esc/취소로 닫는다.
-# paused 상태는 건드리지 않는다 · 밑에 깔린 pause/levelup 오버레이가 계속 paused를 원함.
-# 라인 포커스/호버 시 하단 패널에 그 계열 T1~T3 전체를 보유/다음/잠김으로 표시.
+# paused 상태는 건드리지 않는다. 밑에 깔린 pause/levelup 오버레이가 계속 paused를 원함.
+#
+# 바닥에서 올라온 전선 다발이 요원 뒤에서 계열 셋으로 갈라지고, 라인마다 가지 하나가 T1, T2, T3 마디를 달고 자란다.
+# 마디마다 그 단계의 이름을 적어, 눌러 보지 않아도 다음에 무엇이 오는지 보인다.
+# 가지 하나가 버튼 하나다. 초점이 오면 그 가지에 테두리가 서고 오른쪽 판에 세 단계의 설명이 모두 적힌다.
 
-# 계열 색은 단일 소스(SkillTreeData)에서 · 트리 텍스트와 아이콘이 같은 색으로 보이게.
+# 계열 색은 단일 소스(SkillTreeData)에서. 트리 텍스트와 아이콘이 같은 색으로 보이게.
 const FAMILY_COLORS: Dictionary = SkillTreeData.FAMILY_COLORS
-const COL_NEXT: Color = Color(0.98, 0.85, 0.45)    # 다음 선택 가능 티어
-const COL_LOCKED: Color = Color(0.45, 0.48, 0.55)  # 잠긴 티어
 
-var desc_label: RichTextLabel = null
 var _prev_focus: Control = null
+var _root: Control = null
+var _page: Control = null
+var _wires: Wires = null
+var _detail: VBoxContainer = null
+var _panel: PanelContainer = null
+var _limbs: Array = []                   # 가지 버튼. 왼쪽부터
+var _picked: String = ""
 
 # host(보통 pause/levelup CanvasLayer) 위에 얹어 띄운다.
 static func open(host: Node) -> SkillTreeOverlay:
@@ -22,223 +29,347 @@ static func open(host: Node) -> SkillTreeOverlay:
 	return o
 
 func _init() -> void:
-	layer = 60  # pause(50)·levelup(40)보다 위
+	layer = 60  # pause(50), levelup(46)보다 위
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 func _ready() -> void:
 	_prev_focus = get_viewport().gui_get_focus_owner()
-	_build()
+	_root = Control.new()
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_root)
+	var bg := ColorRect.new()
+	bg.color = UiKit.INK
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(bg)
+	_layout()
+	get_viewport().size_changed.connect(_layout)
+	UiKit.enter(_page, 0.0)
+	# 트리거 입력(메뉴 버튼 Enter)이 첫 라인에 carry돼 바로 눌리는 사고 방지. 짧은 지연 후 포커스.
+	if _limbs.size() > 0:
+		GameState.arm_focus_with_delay(self, _limbs[0] as Button, 0.25)
 
-func _build() -> void:
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.88)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 14)
-	center.add_child(v)
-
-	var title := Label.new()
-	title.text = "스킬 트리"
-	title.add_theme_font_size_override("font_size", 26)
-	title.add_theme_color_override("font_color", Color(0.95, 0.95, 0.95))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(title)
-
-	var legend := RichTextLabel.new()
-	legend.bbcode_enabled = true
-	legend.fit_content = true
-	legend.scroll_active = false
-	legend.custom_minimum_size = Vector2(760, 0)
-	legend.text = "[center]● 보유      [color=#%s]◆ 다음 선택 가능[/color]      [color=#%s]○ 잠김[/color][/center]" % [
-		COL_NEXT.to_html(false), COL_LOCKED.to_html(false)]
-	legend.add_theme_font_size_override("normal_font_size", 15)
-	v.add_child(legend)
-
-	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 22)
-	cols.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(cols)
-	cols.add_child(_build_column(SkillTreeData.FAMILY_COMBAT))
-	cols.add_child(_build_column(SkillTreeData.FAMILY_MOBILITY))
-	cols.add_child(_build_column(SkillTreeData.FAMILY_SURVIVAL))
-
-	var desc_panel := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.10, 0.11, 0.14, 0.94)
-	sb.border_color = Color(0.30, 0.33, 0.40, 0.6)
-	sb.set_border_width_all(1)
-	sb.content_margin_left = 18
-	sb.content_margin_right = 18
-	sb.content_margin_top = 14
-	sb.content_margin_bottom = 14
-	sb.set_corner_radius_all(4)
-	desc_panel.add_theme_stylebox_override("panel", sb)
-	v.add_child(desc_panel)
-	desc_label = RichTextLabel.new()
-	desc_label.bbcode_enabled = true
-	desc_label.fit_content = true
-	desc_label.scroll_active = false
-	desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc_label.custom_minimum_size = Vector2(760, 150)
-	desc_label.add_theme_font_size_override("normal_font_size", 18)
-	desc_label.add_theme_font_size_override("bold_font_size", 18)
-	# 얇은 검정 아웃라인 · faux-bold([b])는 너무 두꺼웠으니, Regular + 외곽선으로 "중간 굵기 + 또렷한 가장자리".
-	desc_label.add_theme_constant_override("outline_size", 4)
-	desc_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	desc_label.add_theme_constant_override("line_separation", 8)  # T1~T3 줄 간격 · 빽빽하지 않게
-	desc_label.text = "[color=#8a909a]계열에 마우스를 올리거나 방향키로 옮겨 보세요. T1~T3가 한눈에 보여요.[/color]"
-	desc_panel.add_child(desc_label)
-
-	var footer := Label.new()
-	footer.text = GameState.hint("[ ←/→/↑/↓ : 둘러보기    ESC : 닫기 ]", "[ 방향 : 둘러보기    B : 닫기 ]")
-	footer.add_theme_font_size_override("font_size", 14)
-	footer.add_theme_color_override("font_color", Color(0.55, 0.55, 0.62))
-	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(footer)
-
-	# 트리거 입력(메뉴 버튼 Enter)이 첫 라인에 carry돼 바로 눌리는 사고 방지 · 짧은 지연 후 포커스.
-	var first: Button = cols.get_child(0).get_child(1) as Button  # 첫 계열 헤더(0) 다음 첫 라인
-	if first != null:
-		GameState.arm_focus_with_delay(self, first, 0.25)
-
-func _build_column(fam: String) -> VBoxContainer:
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 7)
-	var head := Label.new()
-	head.text = fam
-	head.add_theme_font_size_override("font_size", 20)
-	var hc: Color = FAMILY_COLORS.get(fam, Color.WHITE)
-	head.add_theme_color_override("font_color", hc)
-	head.add_theme_constant_override("outline_size", 4)
-	head.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(head)
-	for line in SkillTreeData.LINES:
-		var l: Dictionary = line
-		if str(l.get("family", "")) == fam:
-			col.add_child(_make_line_button(str(l.get("id", "")), fam))
-	# 이동 계열엔 베이스라인(대시·이중점프)도 함께 · 트리 외 기본 보유 스킬.
-	if fam == SkillTreeData.FAMILY_MOBILITY:
-		for bid in ["dash", "double_jump"]:
-			col.add_child(_make_baseline_button(bid, fam))
-	return col
-
-func _make_line_button(line_id: String, fam: String) -> Button:
-	var owned: int = GameState.get_skill_tier(line_id)
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(248, 48)
-	b.add_theme_font_size_override("font_size", 17)
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT  # 텍스트 왼쪽 · 오른쪽에 스킬 아이콘 자리
-	var t1: Dictionary = SkillTreeData.find_tier(line_id, 1)
-	b.text = "%s   %s" % [_tier_dots(owned), str(t1.get("name", line_id))]
-	var tint: Color = FAMILY_COLORS.get(fam, Color.WHITE)
-	if owned == 0:
-		tint = tint.darkened(0.32)
-	b.add_theme_color_override("font_color", tint)
-	b.add_theme_color_override("font_focus_color", tint.lightened(0.2))
-	b.add_theme_color_override("font_hover_color", tint.lightened(0.2))
-	_style_tree_button(b)
-	_attach_skill_icon(b, line_id, fam)
-	b.focus_entered.connect(_show_line_desc.bind(line_id, fam, false))
-	b.mouse_entered.connect(_show_line_desc.bind(line_id, fam, false))
-	return b
-
-func _make_baseline_button(bid: String, fam: String) -> Button:
-	var base: Dictionary = SkillTreeData.BASELINE.get(bid, {})
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(248, 48)
-	b.add_theme_font_size_override("font_size", 17)
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.text = "●     %s  (기본)" % str(base.get("name", bid))
-	var tint: Color = FAMILY_COLORS.get(fam, Color.WHITE)
-	b.add_theme_color_override("font_color", tint)
-	b.add_theme_color_override("font_focus_color", tint.lightened(0.2))
-	b.add_theme_color_override("font_hover_color", tint.lightened(0.2))
-	_style_tree_button(b)
-	_attach_skill_icon(b, bid, fam)
-	b.focus_entered.connect(_show_line_desc.bind(bid, fam, true))
-	b.mouse_entered.connect(_show_line_desc.bind(bid, fam, true))
-	return b
-
-# 트리 버튼 공통 · 얇은 검정 아웃라인으로 가독성/중간 굵기.
-func _style_tree_button(b: Button) -> void:
-	b.add_theme_constant_override("outline_size", 4)
-	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-
-# 라인 이름 옆(버튼 오른쪽)에 작은 스킬 아이콘. mouse IGNORE라 버튼 클릭/포커스는 그대로.
-func _attach_skill_icon(b: Button, sid: String, fam: String) -> void:
-	var icon := SkillIcon.new()
-	icon.skill_id = sid
-	icon.family = fam
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.anchor_left = 1.0
-	icon.anchor_right = 1.0
-	icon.anchor_top = 0.5
-	icon.anchor_bottom = 0.5
-	icon.offset_left = -40.0
-	icon.offset_right = -10.0
-	icon.offset_top = -15.0
-	icon.offset_bottom = 15.0
-	b.add_child(icon)
-
-func _tier_dots(owned: int) -> String:
-	var s: String = ""
-	for t in range(1, SkillTreeData.TIER_MAX + 1):
-		if t <= owned:
-			s += "●"
-		elif t == owned + 1:
-			s += "◆"
-		else:
-			s += "○"
-		if t < SkillTreeData.TIER_MAX:
-			# 연결선 U+2500(─)은 Pretendard 미커버 = 환경 따라 빈 네모(두부). 공백으로 잇는다
-			# (2026-08-18 사용자 발견 · 폰트 커버 전수 스캔으로 노출 3곳 일괄 수정).
-			s += " "
-	return s
-
-func _active_note(d: Dictionary) -> String:
-	if bool(d.get("active", false)):
-		return "  [color=#c9a24a]· 액티브[/color]"
-	return ""
-
-func _show_line_desc(line_id: String, fam: String, is_baseline: bool) -> void:
-	if desc_label == null:
+func _layout() -> void:
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	if view.x < 8.0:
 		return
-	var famc: Color = FAMILY_COLORS.get(fam, Color.WHITE)
-	var fam_hex: String = famc.to_html(false)
-	var next_hex: String = COL_NEXT.to_html(false)
-	var lock_hex: String = COL_LOCKED.to_html(false)
-	var txt: String = ""
-	if is_baseline:
-		var base: Dictionary = SkillTreeData.BASELINE.get(line_id, {})
-		txt += "[b][color=#%s]%s · 기본 스킬[/color][/b]\n" % [fam_hex, str(base.get("name", line_id))]
-		txt += "[color=#%s]✓ %s[/color]%s" % [fam_hex, str(base.get("desc", "")), _active_note(base)]
-		desc_label.text = txt
+	var redo: bool = _page != null
+	if redo:
+		_root.remove_child(_page)
+		_page.queue_free()
+	_page = Control.new()
+	_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_page)
+	var tight: bool = view.y < 600.0
+	var pw: float = 372.0 if view.x > 1200.0 else 286.0
+	var m: float = 14.0 if not tight else 8.0
+
+	_build_tree(Vector2(view.x - pw - m * 2.0, view.y), tight)
+
+	var head: VBoxContainer = UiKit.column(UiKit.S2 if not tight else UiKit.S1)
+	head.position = Vector2(28.0 if not tight else 18.0, 16.0 if not tight else 8.0)
+	_page.add_child(head)
+	head.add_child(UiKit.label("스킬 트리", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1))
+	var legend: HBoxContainer = UiKit.row(UiKit.S5 - 4)
+	for e in [["own", "보유"], ["next", "다음 선택 가능"], ["lock", "잠김"]]:
+		var r: HBoxContainer = UiKit.row(7)
+		var kn := Knob.new()
+		kn.state = str(e[0])
+		kn.hue = Color(0.80, 0.85, 0.91)
+		kn.custom_minimum_size = Vector2(20.0, 20.0) if not tight else Vector2(16.0, 16.0)
+		kn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		r.add_child(kn)
+		r.add_child(UiKit.label(str(e[1]), UiKit.NOTE if tight else UiKit.BODY, UiKit.TEXT if str(e[0]) != "lock" else UiKit.SOFT))
+		legend.add_child(r)
+	head.add_child(legend)
+
+	_panel = UiKit.panel(22.0 if not tight else 14.0, 20.0 if not tight else 12.0)
+	_panel.position = Vector2(view.x - pw - m, m)
+	_panel.custom_minimum_size = Vector2(pw, 0.0)
+	_page.add_child(_panel)
+	if redo and _picked != "":
+		var keep: String = _picked
+		_picked = ""
+		for b in _limbs:
+			if str((b as Button).get_meta("sid")) == keep:
+				(b as Button).grab_focus.call_deferred()
+	else:
+		_fresh_panel()
+		_detail.add_child(_say("계열에 마우스를 올리거나 방향키로 옮겨 보세요. T1~T3가 한눈에 보여요.", UiKit.SOFT))
+	# 닫는 길은 언제나 오른쪽 아래에 둔다. 폰에는 Esc 가 없어 단추를 준다.
+	if OrientationGuard.is_touch_device():
+		var x: Button = UiKit.button("닫기", UiKit.NORMAL, UiKit.BODY, pw)
+		x.pressed.connect(_close)
+		x.position = Vector2(_panel.position.x, view.y - m - UiKit.touch())
+		_page.add_child(x)
+	else:
+		var hint: UiHint = UiHint.of(GameState.hint("[ ←/→/↑/↓ : 둘러보기    ESC : 닫기 ]", "[ 방향 : 둘러보기    B : 닫기 ]"), 0.0, UiKit.NOTE)
+		hint.position = Vector2(_panel.position.x + 2.0, view.y - 40.0)
+		hint.size.x = pw
+		_page.add_child(hint)
+	if redo and _picked == "" and _limbs.size() > 0 and get_viewport().gui_get_focus_owner() == null:
+		GameState.arm_focus_with_delay(self, _limbs[0] as Button, 0.25)
+
+# ── 나무 ──────────────────────────────────────────────────
+
+func _build_tree(room: Vector2, tight: bool) -> void:
+	_limbs.clear()
+	var k: float = room.y / 720.0
+	var side: float = 22.0 if not tight else 6.0
+	var gap: float = 16.0 if not tight else 8.0
+	var pitch: float = (room.x - side * 2.0 - gap * 2.0) / 8.0
+	var cx: float = side + pitch * 4.0 + gap                    # 이동 계열 두 가지의 한가운데
+	var ground: float = room.y - 22.0 * k
+	_draw_room(room, cx, ground, k)
+
+	_wires = Wires.new()
+	_wires.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_wires.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wires.k = k
+	_page.add_child(_wires)
+
+	var fams: Array = [SkillTreeData.FAMILY_COMBAT, SkillTreeData.FAMILY_MOBILITY, SkillTreeData.FAMILY_SURVIVAL]
+	var x: float = side + pitch * 0.5
+	for f in 3:
+		var fam: String = str(fams[f])
+		var hue: Color = FAMILY_COLORS.get(fam, Color.WHITE)
+		var ids: Array = []
+		for l in SkillTreeData.LINES:
+			if str((l as Dictionary).get("family", "")) == fam:
+				ids.append(str((l as Dictionary).get("id", "")))
+		var mid: float = x + pitch * (ids.size() - 1) * 0.5
+		# 갈림 상자. 계열 이름이 이 상자에 적힌다.
+		var fork: Vector2 = Vector2(mid, (550.0 if f != 1 else 524.0) * k)
+		for i in ids.size():
+			var u: float = (x - cx) / (room.x * 0.5)
+			var drop: float = u * u * 34.0 * k                  # 바깥 가지일수록 낮아 나무 갓이 둥글다
+			var pts: Array = []
+			for t in 3:
+				pts.append(Vector2(x + u * (7.0 if not tight else 1.5) * t * k, [386.0, 264.0, 146.0][t] * k + drop))
+			var out: Vector2 = fork + Vector2((i - (ids.size() - 1) * 0.5) * 16.0 * k, -15.0 * k)
+			_add_limb(str(ids[i]), hue, out, pts, pitch, tight, k)
+			x += pitch
+		x += gap
+		_wires.trunks.append({"root": Vector2(cx + (f - 1) * 19.0 * k, ground), "split": 622.0 * k, "to": fork + Vector2(0.0, 15.0 * k), "hue": hue})
+		var box: PanelContainer = UiKit.panel(12.0 * k, 0.0, 1.0)
+		box.add_theme_stylebox_override("panel", UiKit.plate("normal", 12.0 * k, 0.0, hue.darkened(0.35)))
+		var fl: Label = UiKit.label(fam, UiKit.BODY if not tight else UiKit.NOTE, hue, 1)
+		fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		fl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		box.add_child(fl)
+		box.custom_minimum_size = Vector2(76.0, 30.0) * k
+		box.position = fork - box.custom_minimum_size * 0.5
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_page.add_child(box)
+
+	# 이동 계열에는 처음부터 가진 두 가지(대시, 이중점프)도 함께 둔다. 줄기 아래쪽에서 갈라진 짧은 마디다.
+	var way: float = -1.0
+	for bid in ["dash", "double_jump"]:
+		_add_bud(str(bid), Vector2(cx + way * 112.0 * k, 646.0 * k), Vector2(cx + way * 6.0 * k, 652.0 * k), k)
+		way = 1.0
+
+	# 나무 앞에 등을 보이고 선 요원
+	var p := MeshPainter.new()
+	p.push(Vector2(cx, ground), Vector2(1.30, 1.30) * k)
+	TitleArt.agent(p, Color(0.66, 0.78, 0.92, 0.95), Color(0.66, 0.78, 0.92, 0.95))
+	p.pop()
+	p.commit(_page, 0, "Agent")
+	_wire_focus()
+
+# 나무가 선 방. 바닥에 박힌 조명 한 줄이 나무 뒤 벽을 밝힌다.
+func _draw_room(room: Vector2, cx: float, ground: float, k: float) -> void:
+	var p := MeshPainter.new()
+	p.rect_v(0.0, 0.0, room.x + 420.0, ground, Color(0.030, 0.039, 0.053), Color(0.050, 0.062, 0.081))
+	for e in [[0.045, 1.0], [0.262, 0.7], [0.655, 0.9], [0.935, 0.8]]:
+		var sx: float = room.x * float(e[0])
+		p.rect(sx, 0.0, 2.0, ground, Color(0.016, 0.021, 0.030, 0.9 * float(e[1])))
+		p.rect(sx + 2.0, 0.0, 1.0, ground, Color(0.090, 0.110, 0.140, 0.6 * float(e[1])))
+	for e in [[0.0, 0.262, 0.335], [0.262, 0.655, 0.155], [0.655, 1.5, 0.47]]:
+		p.rect(room.x * float(e[0]), room.y * float(e[2]), room.x * (float(e[1]) - float(e[0])), 2.0, Color(0.016, 0.021, 0.030, 0.8))
+	p.rect_v(0.0, ground, room.x + 420.0, room.y - ground, Color(0.052, 0.063, 0.080), Color(0.028, 0.035, 0.046))
+	p.begin_light()
+	p.glow(Vector2(cx, ground - 40.0 * k), 420.0 * k, 330.0 * k, Color(0.42, 0.54, 0.70, 0.30), 1.8)
+	p.glow(Vector2(cx, ground), 210.0 * k, 15.0 * k, Color(0.72, 0.82, 0.95, 0.60), 1.3)
+	p.end_light()
+	p.rect(cx - 82.0 * k, ground - 2.0 * k, 164.0 * k, 3.0 * k, Color(0.86, 0.92, 1.0))
+	p.commit(_page, 0, "Room")
+
+# 단계 이름을 마디 아래 폭에 맞춘다. 넘치면 띄어쓰기나 더하기 뒤에서 한 번 나눈다.
+func _fit(body: String, width: float) -> String:
+	if UiKit.font(0).get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.NOTE).x <= width:
+		return body
+	var cut: int = body.rfind(" ")
+	if cut > 0:
+		return body.substr(0, cut) + "\n" + body.substr(cut + 1)
+	cut = body.find("+")
+	return body if cut < 0 or cut == body.length() - 1 else body.substr(0, cut + 1) + "\n" + body.substr(cut + 1)
+
+func _add_limb(sid: String, hue: Color, out: Vector2, pts: Array, pitch: float, tight: bool, k: float) -> void:
+	var owned: int = GameState.get_skill_tier(sid)
+	var b: Button = UiKit.hotspot()
+	var radii: Array = [27.0 * k, 21.0 * k, 21.0 * k]
+	var line_h: float = 18.0
+	var seat: Array = []                                        # 마디마다 이름이 끝나는 높이. 전선은 그 아래에 닿는다
+	var names: Array = []
+	for t in 3:
+		var body: String = _fit(str(SkillTreeData.find_tier(sid, t + 1).get("name", sid)), pitch - 6.0)
+		names.append(body)
+		seat.append((pts[t] as Vector2).y + float(radii[t]) + (6.0 if not tight else 3.0) + line_h * (2 if body.contains("\n") else 1))
+	var top: float = (pts[2] as Vector2).y - 34.0 * k
+	b.position = Vector2((pts[1] as Vector2).x - pitch * 0.5, top)
+	b.size = Vector2(pitch, float(seat[0]) + 9.0 * k - top)
+	b.set_meta("sid", sid)
+	_page.add_child(b)
+	_wires.limbs.append({"sid": sid, "hue": hue, "from": out, "pts": pts, "radii": radii, "seat": seat, "owned": owned, "box": Rect2(b.position, b.size)})
+	for t in 3:
+		var n := Knob.new()
+		n.state = "own" if t < owned else ("next" if t == owned else "lock")
+		n.hue = hue
+		n.body = "T%d" % (t + 1) if t > 0 else ""
+		var d: float = float(radii[t]) * 2.0
+		n.size = Vector2(d, d)
+		n.position = pts[t] - b.position - n.size * 0.5
+		b.add_child(n)
+		if t == 0:
+			n.add_child(_icon(sid, str(SkillTreeData.find_line(sid).get("family", "")), d, owned > 0))
+		var l: Label = UiKit.label(str(names[t]), UiKit.NOTE, UiKit.TEXT if t <= owned else UiKit.SOFT, 1 if t < owned else 0)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_constant_override("line_spacing", -1)
+		l.size = Vector2(pitch, line_h)
+		l.position = Vector2((pts[t] as Vector2).x - b.position.x - pitch * 0.5, (pts[t] as Vector2).y - b.position.y + float(radii[t]) + (5.0 if not tight else 2.0))
+		b.add_child(l)
+	_hook(b, sid)
+
+# 가진 마디는 계열 색으로 꽉 차 있으므로 그 위의 그림은 어두운 색으로 눌러 찍는다.
+func _icon(sid: String, fam: String, d: float, owned: bool) -> SkillIcon:
+	var ic := SkillIcon.new()
+	ic.skill_id = sid
+	ic.family = fam
+	ic.size = Vector2(d, d) * 0.84
+	ic.position = Vector2(d, d) * 0.08
+	if owned:
+		ic.modulate = Color(0.05, 0.07, 0.10)
+	return ic
+
+func _add_bud(bid: String, at: Vector2, from: Vector2, k: float) -> void:
+	var fam: String = SkillTreeData.FAMILY_MOBILITY
+	var hue: Color = FAMILY_COLORS.get(fam, Color.WHITE)
+	var b: Button = UiKit.hotspot()
+	b.size = Vector2(maxf(116.0 * k, 104.0), 26.0 * k + 52.0 * k)
+	b.position = Vector2(at.x - b.size.x * 0.5, at.y - 29.0 * k)
+	b.set_meta("sid", bid)
+	_page.add_child(b)
+	_wires.buds.append({"sid": bid, "from": from, "to": at, "hue": hue, "box": Rect2(b.position, b.size)})
+	var n := Knob.new()
+	n.state = "own"
+	n.hue = hue
+	n.size = Vector2(44.0, 44.0) * k
+	n.position = at - b.position - n.size * 0.5
+	b.add_child(n)
+	n.add_child(_icon(bid, fam, n.size.x, true))
+	var l: Label = UiKit.label("%s (기본)" % str((SkillTreeData.BASELINE.get(bid, {}) as Dictionary).get("name", bid)), UiKit.NOTE, UiKit.TEXT, 1)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.position = Vector2(0.0, 53.0 * k)
+	l.size = Vector2(b.size.x, 18.0)
+	b.add_child(l)
+	_hook(b, bid)
+
+func _hook(b: Button, sid: String) -> void:
+	b.focus_entered.connect(_show_line_desc.bind(sid))
+	b.mouse_entered.connect(_show_line_desc.bind(sid))
+	b.pressed.connect(_show_line_desc.bind(sid))
+	UiKit.hover_focus(b)
+	_limbs.append(b)
+
+# 가지 여덟은 좌우로 돌고, 아래로 내려가면 기본 마디 둘로 간다.
+func _wire_focus() -> void:
+	var up: Array = _limbs.slice(0, _limbs.size() - 2)
+	var down: Array = _limbs.slice(_limbs.size() - 2)
+	UiKit.ring_focus(up, false)
+	UiKit.ring_focus(down, false)
+	for i in up.size():
+		var b: Button = up[i]
+		b.focus_neighbor_bottom = b.get_path_to(down[0 if i < up.size() / 2 else 1])
+		b.focus_neighbor_top = NodePath(".")
+	for i in 2:
+		var d: Button = down[i]
+		d.focus_neighbor_top = d.get_path_to(up[3 + i])
+		d.focus_neighbor_bottom = NodePath(".")
+
+# ── 오른쪽 판 ─────────────────────────────────────────────
+
+func _fresh_panel() -> void:
+	if _detail != null and is_instance_valid(_detail):
+		if _detail.get_parent() == _panel:
+			_panel.remove_child(_detail)
+		_detail.queue_free()
+	_detail = UiKit.column(UiKit.S4 if _panel.custom_minimum_size.x > 300.0 else UiKit.S2)
+	_panel.add_child(_detail)
+
+func _say(body: String, col: Color) -> Label:
+	var wide: bool = _panel.custom_minimum_size.x > 300.0
+	var fs: int = UiKit.read_size(not wide)
+	var w: float = _panel.custom_minimum_size.x - (44.0 if wide else 28.0)
+	var l: Label = UiKit.para(UiKit.break_paren(UiKit.plain(body), fs, w), fs, col, w)
+	l.add_theme_constant_override("line_spacing", 4)
+	return l
+
+func _show_line_desc(sid: String) -> void:
+	if _wires == null or _panel == null or _picked == sid:
 		return
-	var owned: int = GameState.get_skill_tier(line_id)
-	var t1name: String = str(SkillTreeData.find_tier(line_id, 1).get("name", line_id))
-	txt += "[b][color=#%s]%s 계열[/color][/b]    [color=#7a8088](보유 T%d / 3)[/color]\n" % [fam_hex, t1name, owned]
-	# 단계 이름과 효과 설명이 같은 색으로 이어져 경계가 안 보인다는 지적(2026-08-18):
-	# 이름까지는 상태색, 설명은 중립 회색으로 분리. 굵기 차이는 반려 이력([b] faux-bold 과함).
-	var ds_hex: String = "9aa0a8"
-	for t in range(1, SkillTreeData.TIER_MAX + 1):
-		var td: Dictionary = SkillTreeData.find_tier(line_id, t)
-		var nm: String = str(td.get("name", ""))
-		var ds: String = str(td.get("desc", ""))
-		var note: String = _active_note(td)
-		if t <= owned:
-			txt += "[color=#%s]✓ T%d  %s[/color]   [color=#%s]%s[/color]%s\n" % [fam_hex, t, nm, ds_hex, ds, note]
-		elif t == owned + 1:
-			txt += "[color=#%s]▶ T%d  %s  (다음 선택 가능)[/color]   [color=#%s]%s[/color]%s\n" % [next_hex, t, nm, ds_hex, ds, note]
-		else:
-			txt += "[color=#%s]· T%d  %s  (잠김)[/color]   [color=#5c626b]%s[/color]%s\n" % [lock_hex, t, nm, ds, note]
-	desc_label.text = txt
+	_picked = sid
+	_wires.lit = sid
+	for b in _limbs:
+		var on: bool = str((b as Button).get_meta("sid")) == sid
+		for c in (b as Button).get_children():
+			if c is Knob:
+				(c as Knob).lit = on
+	_fresh_panel()
+	var wide: bool = _panel.custom_minimum_size.x > 300.0
+	var fs: int = UiKit.read_size(not wide)
+	var base: Dictionary = SkillTreeData.BASELINE.get(sid, {})
+	var fam: String = str(base.get("family", "")) if not base.is_empty() else str(SkillTreeData.find_line(sid).get("family", ""))
+	var hue: Color = FAMILY_COLORS.get(fam, UiKit.TEXT)
+	var owned: int = GameState.get_skill_tier(sid)
+	_detail.add_child(SkillArt.view(sid, fam, Vector2(_panel.custom_minimum_size.x - (44.0 if wide else 28.0), 158.0 if wide else 96.0)))
+	var name1: String = str(base.get("name", sid)) if not base.is_empty() else str(SkillTreeData.find_tier(sid, 1).get("name", sid))
+	var top: HBoxContainer = UiKit.row(UiKit.S3)
+	_detail.add_child(top)
+	top.add_child(UiKit.label(name1 if not base.is_empty() else "%s 계열" % name1, UiKit.HEAD if wide else UiKit.BODY, hue, 1))
+	var note: Label = UiKit.label("기본 스킬" if not base.is_empty() else "(보유 T%d / 3)" % owned, fs, UiKit.SOFT)
+	note.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(note)
+	_detail.add_child(UiKit.divider())
+	if not base.is_empty():
+		_step("own", hue, "", "", str(base.get("desc", "")), bool(base.get("active", false)), fs)
+	else:
+		for t in range(1, SkillTreeData.TIER_MAX + 1):
+			var td: Dictionary = SkillTreeData.find_tier(sid, t)
+			var state: String = "own" if t <= owned else ("next" if t == owned + 1 else "lock")
+			_step(state, hue, "T%d  %s" % [t, str(td.get("name", ""))], {"own": "", "next": "(다음 선택 가능)", "lock": "(잠김)"}[state], str(td.get("desc", "")), bool(td.get("active", false)), fs)
+	_panel.reset_size()
+
+# 단계 하나. 이름까지는 상태색, 설명은 중립색으로 나눠 경계가 보이게 한다.
+func _step(state: String, hue: Color, title: String, after: String, desc: String, active: bool, fs: int) -> void:
+	var col: Color = {"own": hue, "next": UiKit.VEIL, "lock": UiKit.SOFT}[state]
+	var pair: VBoxContainer = UiKit.column(UiKit.S1)
+	_detail.add_child(pair)
+	if title != "" or active:
+		var r: HBoxContainer = UiKit.row(UiKit.S2)
+		pair.add_child(r)
+		r.add_child(UiMark.of({"own": "check", "next": "right", "lock": "lock"}[state], fs, col))
+		if title != "":
+			r.add_child(UiKit.label(title, fs, col, 1))
+		if after != "":
+			r.add_child(UiKit.label(after, UiKit.NOTE, col))
+		if active:
+			var tag := PanelContainer.new()
+			tag.add_theme_stylebox_override("panel", UiKit.plate("normal", 7.0, 1.0, UiKit.SOFT))
+			tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			tag.add_child(UiKit.label("액티브", UiKit.NOTE, UiKit.TEXT))
+			r.add_child(tag)
+	pair.add_child(_say(desc, UiKit.TEXT if state != "lock" else UiKit.SOFT))
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
@@ -250,3 +381,119 @@ func _close() -> void:
 	if _prev_focus != null and is_instance_valid(_prev_focus):
 		_prev_focus.grab_focus()
 	queue_free()
+
+# ── 마디 ──────────────────────────────────────────────────
+# own 은 계열 색으로 꽉 찬 원, next 는 속이 빈 시안 테두리, lock 은 가라앉은 테두리다.
+# 이동 계열은 색이 시안과 가까워서 색이 아니라 채움으로 갈라야 헷갈리지 않는다. lit 이면 고른 가지다.
+class Knob:
+	extends Control
+
+	var state: String = "lock"
+	var hue: Color = Color.WHITE
+	var body: String = ""
+	var lit: bool = false:
+		set(v):
+			if v != lit:
+				lit = v
+				queue_redraw()
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c: Vector2 = size * 0.5
+		var r: float = minf(size.x, size.y) * 0.5 - 1.0
+		var ink: Color = UiKit.SOFT
+		match state:
+			"own":
+				draw_circle(c, r, hue.darkened(0.45), true, -1.0, true)
+				draw_circle(c, r * 0.90, hue if lit else hue.darkened(0.10), true, -1.0, true)
+				draw_arc(c, r * 0.80, PI * 1.12, PI * 1.72, 16, Color(1, 1, 1, 0.20), maxf(1.0, r * 0.05), true)
+				ink = Color(0.03, 0.05, 0.08)
+			"next":
+				draw_circle(c, r, UiKit.INK, true, -1.0, true)
+				draw_circle(c, r - 1.0, UiKit.PLATE_HI if lit else UiKit.PLATE, true, -1.0, true)
+				draw_arc(c, r - 1.4, 0.0, TAU, 48, UiKit.VEIL, 2.6, true)
+				ink = UiKit.TEXT
+			_:
+				draw_circle(c, r, UiKit.INK, true, -1.0, true)
+				draw_arc(c, r - 1.0, 0.0, TAU, 48, Color(0.27, 0.33, 0.40) if not lit else Color(0.40, 0.47, 0.55), 1.5, true)
+		if body != "":
+			var f: Font = UiKit.font(1)
+			var fs: int = UiKit.NOTE
+			var tw: float = f.get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			draw_string(f, Vector2(c.x - tw * 0.5, c.y + fs * 0.36), body, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+
+# ── 전선 가지 ─────────────────────────────────────────────
+class Wires:
+	extends Control
+
+	const SHADE: Color = Color(0.010, 0.013, 0.019)
+	const OFF: Color = Color(0.190, 0.228, 0.276)
+
+	var k: float = 1.0
+	var trunks: Array = []               # [{root, split, to, hue}]
+	var limbs: Array = []                # [{sid, hue, from, pts, radii, seat, owned, box}]
+	var buds: Array = []                 # [{sid, from, to, hue, box}]
+	var lit: String = "":
+		set(v):
+			if v != lit:
+				lit = v
+				queue_redraw()
+
+	# 두 점을 세로로 부드럽게 잇는 S 자 곡선
+	static func bend(a: Vector2, b: Vector2, stiff: float = 0.55) -> PackedVector2Array:
+		var pts: PackedVector2Array = PackedVector2Array()
+		var h: float = (b.y - a.y) * stiff
+		for i in 25:
+			pts.append(a.bezier_interpolate(a + Vector2(0.0, h), b - Vector2(0.0, h), b, float(i) / 24.0))
+		return pts
+
+	func _wire(pts: PackedVector2Array, w: float, col: Color) -> void:
+		draw_polyline(pts, SHADE, w + 3.5 * k, true)
+		draw_polyline(pts, col.darkened(0.30), w, true)
+		var hi: PackedVector2Array = PackedVector2Array()
+		for q in pts:
+			hi.append(q + Vector2(-w * 0.16, -w * 0.10))
+		draw_polyline(hi, col, maxf(1.0, w * 0.46), true)
+
+	func _draw() -> void:
+		for e in limbs + buds:
+			if str(e["sid"]) == lit:
+				var box: StyleBoxFlat = UiKit.plate("focus")
+				draw_style_box(box, e["box"])
+		for e in buds:
+			var a: Vector2 = e["from"]
+			var b: Vector2 = e["to"]
+			var arc: PackedVector2Array = PackedVector2Array()
+			for i in 17:
+				var t: float = float(i) / 16.0
+				arc.append(a.lerp(b, t) + Vector2(0.0, 9.0 * k * sin(PI * t)))
+			_wire(arc, 5.0 * k, (e["hue"] as Color).darkened(0.18))
+		# 줄기. 계열마다 전선 셋이 나란히 바닥에서 올라와 갈림 상자로 들어간다.
+		for f in [1, 0, 2]:
+			var e: Dictionary = trunks[f]
+			var hue: Color = e["hue"]
+			var root: Vector2 = e["root"]
+			for j in [-1, 1, 0]:
+				var side: float = float(j) * 6.0 * k
+				var pts: PackedVector2Array = PackedVector2Array([root + Vector2(side, 0.0)])
+				var knee: Vector2 = Vector2(root.x + side, float(e["split"]) + absf(side) * (0.0 if f == 1 else 0.6))
+				pts.append_array(bend(knee, (e["to"] as Vector2) + Vector2(side * 1.5, 0.0), 0.62))
+				_wire(pts, 5.0 * k, hue.darkened(0.42 - 0.10 * (1 - absi(j))))
+		for e in limbs:
+			var hue2: Color = e["hue"]
+			var pts2: Array = e["pts"]
+			var radii: Array = e["radii"]
+			var seat: Array = e["seat"]
+			var owned: int = int(e["owned"])
+			var on: bool = str(e["sid"]) == lit
+			for t in 3:
+				var end: Vector2 = Vector2((pts2[t] as Vector2).x, float(seat[t]) + 3.0 * k)
+				var start: Vector2 = e["from"]
+				if t > 0:
+					start = (pts2[t - 1] as Vector2) - Vector2(0.0, float(radii[t - 1]) - 1.0)
+				var col: Color = OFF if owned <= t else hue2
+				if on and owned <= t:
+					col = OFF.lightened(0.25)
+				_wire(bend(start, end), (6.0 - t * 1.1) * k, col)

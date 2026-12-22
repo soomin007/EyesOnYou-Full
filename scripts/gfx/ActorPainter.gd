@@ -214,6 +214,8 @@ func shape(pts_in: PackedVector2Array, col: Color) -> void:
 	if tri.is_empty():
 		inner = pts.duplicate()
 		tri = Geometry2D.triangulate_polygon(inner)
+		if tri.is_empty():
+			push_warning("인물 도형의 외곽선이 스스로를 가로질러 면이 비었다. 뼈 %d, 첫 점 %s" % [bone, str(pts[0])])
 	var i0: int = _v.size()
 	var lo: Vector2 = inner[0]
 	var hi: Vector2 = inner[0]

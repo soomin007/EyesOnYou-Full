@@ -20,7 +20,7 @@ extends RefCounted
 #  find_player, dir_to, is_within, is_clear                     요원을 찾고 거리와 시야를 잰다
 #  apply_gravity, has_ground_ahead, try_hunt_hop                걷고 떨어지고 턱을 넘는다
 #  on_screen                                                    화면에 보이는지 묻는다
-#  flip_visual, blink, untint, show_glitch, unmask_flash        몸 그림을 바꾼다
+#  flip_visual, blink, untint, flash_visual, show_glitch, unmask_flash        몸 그림을 바꾼다
 #  pressure_interval_mul, reveal_disguise, die                  공격 간격 배수, 위장 벗기, 죽기
 
 # 공격 차례의 종류(EnemyTurns.gd)
@@ -46,6 +46,8 @@ var touch_damage: int = 1
 var touch_cooldown: float = 0.6
 var wakes: bool = false             # 눈과 귀로 요원을 알아채는 종류인가. false 면 언제나 요원을 알고 있다
 var sight: float = EnemySenses.SIGHT_AHEAD   # 바라보는 쪽으로 알아채는 거리
+
+var shots: int = 0                  # 지금까지 쏜 횟수. 몸 그림이 보고 반동과 총구 불꽃을 낸다(HumanRig.just_fired)
 
 # 이 종류의 그림을 e 에 붙이고 돌려준다. 다른 종류로 위장할 때는 그 종류의 이 함수를 빌려 쓴다.
 func build_visual() -> Node2D:

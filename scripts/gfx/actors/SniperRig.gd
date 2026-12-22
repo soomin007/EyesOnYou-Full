@@ -17,6 +17,7 @@ const GLINT := Color(1.0, 0.86, 0.70)
 const AXIS := Vector2(0.0, -20.0)       # 판정이 쏘는 점
 const GRIP_ALONG: float = 5.0           # 축에서 손잡이까지
 const MUZZLE_X: float = 30.5            # 손잡이에서 총구까지
+const REACH: float = GRIP_ALONG + MUZZLE_X   # 축에서 총구까지. 쏘는 쪽이 궤적을 여기서 시작한다
 
 var _side: float = 0.0                  # 바라보는 쪽. 겨누는 동안에는 표적을 따라 돌아선다
 var _aim: float = 0.0
@@ -24,7 +25,6 @@ var _ang: float = 0.24
 var _kick: float = 0.0
 var _walk: float = 0.0
 var _prog: float = 0.0
-var _locked: bool = false
 var _air: float = 0.0
 var _up: Stance = Stance.new()
 
@@ -50,7 +50,6 @@ func _paint(p: ActorPainter) -> void:
 	_paint_gun(p)
 	paint_arm(p, true, 1.0, CLOAK_DEEP, BLACK, Vector4(2.4, 2.0, 2.1, 1.7))
 	_paint_hem(p)
-	paint_flash(p, 24.0, Color(1.0, 0.95, 0.82), Color(1.0, 0.42, 0.14))
 
 # 등 뒤로 늘어져 땅에 닿는 판초 자락
 func _paint_cape(p: ActorPainter) -> void:
@@ -165,13 +164,12 @@ func _pose(dt: float) -> void:
 			_side = signf(to.x)
 		want = Vector2(to.x * _side, to.y).angle()
 		# 조준선은 몸 한가운데가 아니라 총구에서 나간다. 쏘는 판정은 위치로 계산하므로 선은 그림일 뿐이다.
-		var gap: float = minf(GRIP_ALONG + MUZZLE_X, to.length() * 0.8)
+		var gap: float = minf(REACH, to.length() * 0.8)
 		line.set_point_position(0, host.global_position + AXIS + to.normalized() * gap)
 	elif speed > 5.0:
 		_side = signf(v.x)
-	if _locked and not locked and not b("harmless"):
+	if just_fired():
 		_kick = 1.0
-	_locked = locked
 	_kick = maxf(0.0, _kick - dt * 5.0)
 	_aim = ease_to(_aim, 1.0 if aiming else 0.0, 16.0 if aiming else 4.0, dt)
 	_ang = lerp_angle(_ang, want, 1.0 - exp(-(24.0 if aiming else 5.0) * dt))
@@ -224,10 +222,7 @@ func _pose(dt: float) -> void:
 		near = 1.0 if locked else 0.30 + 0.35 * clampf((line.width - 1.5) / 3.0, 0.0, 1.0)
 	_prog = ease_to(_prog, near, 18.0, dt)
 	glow.x = _prog
-	if _kick > 0.72:
-		put(FLASH, tip(GUN, Vector2(MUZZLE_X, -2.0)), st.ga, 0.6 + 0.4 * _kick)
-	else:
-		hide_bone(FLASH)
+	show_flash(Vector2(MUZZLE_X, -2.0), _kick, Fx.ENEMY_FLASH, 30.0)
 
 func _pose_dying(t: float, dt: float) -> void:
 	super._pose_dying(t, dt)

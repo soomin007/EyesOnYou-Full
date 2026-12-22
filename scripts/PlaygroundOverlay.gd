@@ -11,10 +11,10 @@ extends Node
 # 엔딩 에필로그(처리별 탈출 4종 + 스토리 원형) 직행 · disposal_choice까지 세팅해야 맵이
 # 실런과 같은 룰(경보 밀도·붕괴·수색·배웅)로 뜬다. 일반 루트 버튼에선 제외(아래 필터).
 const ENDING_ESCAPES: Array = [
-	{"rid": "route_escape_extract", "label": "반출·봉쇄", "disposal": "extract"},
-	{"rid": "route_escape_destroy", "label": "파기·붕괴", "disposal": "destroy"},
-	{"rid": "route_escape_conceal", "label": "은닉·갱도", "disposal": "conceal"},
-	{"rid": "route_escape_leave",   "label": "잔류·무인", "disposal": "leave"},
+	{"rid": "route_escape_extract", "label": "반출, 봉쇄", "disposal": "extract"},
+	{"rid": "route_escape_destroy", "label": "파기, 붕괴", "disposal": "destroy"},
+	{"rid": "route_escape_conceal", "label": "은닉, 갱도", "disposal": "conceal"},
+	{"rid": "route_escape_leave",   "label": "잔류, 무인", "disposal": "leave"},
 	{"rid": "route_escape",         "label": "원형(스토리)", "disposal": ""},
 ]
 
@@ -42,11 +42,10 @@ func _ready() -> void:
 	layer.layer = 30
 	add_child(layer)
 
-	toggle_button = Button.new()
-	toggle_button.text = "▼ 연습장 [F1]"
-	toggle_button.add_theme_font_size_override("font_size", 13)
-	toggle_button.position = Vector2(20, 56)
-	toggle_button.custom_minimum_size = Vector2(110, 28)
+	# HUD 의 체력 판(왼쪽 위) 바로 아래. 누르는 글이 아니라 글쇠로 여닫는 일이 많아 초점은 받지 않는다.
+	toggle_button = UiKit.chip("연습장 (F1)")
+	toggle_button.focus_mode = Control.FOCUS_NONE
+	toggle_button.position = Vector2(16, 124)
 	toggle_button.pressed.connect(_toggle_panel)
 	layer.add_child(toggle_button)
 
@@ -69,31 +68,33 @@ func _toggle_panel() -> void:
 
 func _open_panel() -> void:
 	open = true
-	toggle_button.text = "▲ 연습장 [F1]"
+	toggle_button.visible = false
 	# 열려 있는 동안 일시정지 · 화살표/Enter로 패널을 조작해도 뒤의 플레이어가 움직이지 않게
 	# (키보드 내비 지원). 닫기/reload/이탈 모든 경로에서 해제(known_issues paused carry 참조).
 	get_tree().paused = true
-	panel = PanelContainer.new()
-	panel.position = Vector2(20, 92)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.07, 0.08, 0.10, 0.95)
-	style.border_color = Color(0.55, 0.62, 0.78, 0.55)
-	style.set_border_width_all(1)
-	style.content_margin_left = 14
-	style.content_margin_right = 14
-	style.content_margin_top = 12
-	style.content_margin_bottom = 12
-	panel.add_theme_stylebox_override("panel", style)
+	panel = UiKit.panel(UiKit.S5, UiKit.S4, 1.0)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	panel.position = Vector2(16, 16)
 	layer.add_child(panel)
+	var page: VBoxContainer = UiKit.column(UiKit.S3)
+	panel.add_child(page)
+	var head: HBoxContainer = UiKit.row(UiKit.S3)
+	var head_l: Label = UiKit.label("연습장", UiKit.HEAD, UiKit.TEXT, 1)
+	head_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(head_l)
+	var close_b: Button = _mini_button("닫기 (F1)")
+	close_b.pressed.connect(_toggle_panel)
+	head.add_child(close_b)
+	page.add_child(head)
+	page.add_child(UiKit.divider())
 
 	# 행이 늘며 패널이 720px 화면 밖으로 넘치는 재발 방지(과거 스킬 8줄 사례와 동형 · 하단
 	# 버튼이 안 보인다는 보고 2026-08-12). 전체를 스크롤 박스에 담고 포커스를 따라 자동 스크롤.
-	var outer := ScrollContainer.new()
-	outer.custom_minimum_size = Vector2(700, 560)
-	outer.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	outer.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	var outer: ScrollContainer = UiKit.scroll()
+	var vs: Vector2 = get_viewport().get_visible_rect().size
+	outer.custom_minimum_size = Vector2(minf(860.0, vs.x - 96.0), vs.y - 148.0)
 	outer.follow_focus = true
-	panel.add_child(outer)
+	page.add_child(outer)
 
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
@@ -102,7 +103,7 @@ func _open_panel() -> void:
 
 	# ── 섹션 1 · 종반 직행 · 보스 페이즈 + 엔딩 에필로그. 맨 위 고정(오버플로로 안 보였던
 	# 이력, 2026-08-12) + 별도 세팅(페이즈 플래그·처리 플래그)이 필요해 일반 루트와 분리.
-	v.add_child(_make_section_header("종반 직행", Color(0.82, 0.60, 1.0)))
+	v.add_child(_make_section_header("종반 직행", UiKit.RIVAL))
 	var ch14 := HBoxContainer.new()
 	ch14.add_theme_constant_override("separation", 6)
 	ch14.add_child(_make_row_label("14장"))
@@ -131,20 +132,20 @@ func _open_panel() -> void:
 		be.pressed.connect(_on_ending_escape.bind(str(ed.get("rid", "")), str(ed.get("disposal", ""))))
 		end_hb.add_child(be)
 	v.add_child(end_hb)
-	v.add_child(HSeparator.new())
+	v.add_child(UiKit.divider())
 
 	# ── 섹션 2 · 진행 · 스테이지/위험·보상/루트.
-	v.add_child(_make_section_header("진행 · 맵", Color(0.60, 0.80, 0.95)))
+	v.add_child(_make_section_header("진행과 맵", UiKit.RECON))
 	v.add_child(_build_stage_row())
 	v.add_child(_build_risk_reward_row())
 	v.add_child(_build_route_section())
-	v.add_child(HSeparator.new())
+	v.add_child(UiKit.divider())
 
 	# ── 섹션 3 · 빌드 · 스킬 3계열 + 기본기 + 전체 조작.
-	v.add_child(_make_section_header("빌드 · 스킬 (티어 직접 지정)", Color(0.95, 0.75, 0.45)))
+	v.add_child(_make_section_header("스킬 (티어 직접 지정)", Color(0.95, 0.75, 0.45)))
 	v.add_child(_build_skill_families())
 	v.add_child(_build_baseline_row())
-	v.add_child(HSeparator.new())
+	v.add_child(UiKit.divider())
 
 	# ── 섹션 4 · 토글 + 종료.
 	var tg_hb := HBoxContainer.new()
@@ -153,25 +154,21 @@ func _open_panel() -> void:
 	var inv_cb := CheckButton.new()
 	inv_cb.text = "무적"
 	inv_cb.button_pressed = GameState.debug_invincible
-	inv_cb.add_theme_font_size_override("font_size", 13)
 	inv_cb.toggled.connect(_on_invincible_toggled)
 	tg_hb.add_child(inv_cb)
 	var el_cb := CheckButton.new()
 	el_cb.text = "엘리트 강제"
 	el_cb.button_pressed = GameState.debug_force_elite
-	el_cb.add_theme_font_size_override("font_size", 13)
 	el_cb.toggled.connect(_on_force_elite_toggled)
 	tg_hb.add_child(el_cb)
 	var vd_cb := CheckButton.new()
 	vd_cb.text = "시야 붕괴"
 	vd_cb.button_pressed = GameState.veil_degraded
-	vd_cb.add_theme_font_size_override("font_size", 13)
 	vd_cb.toggled.connect(_on_veil_degraded_cb)
 	tg_hb.add_child(vd_cb)
 	v.add_child(tg_hb)
-	var exit_btn := Button.new()
-	exit_btn.text = "연습장 종료 (타이틀로)"
-	exit_btn.add_theme_font_size_override("font_size", 13)
+	var exit_btn: Button = _mini_button("연습장 종료 (타이틀로)")
+	exit_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	exit_btn.pressed.connect(_on_exit)
 	v.add_child(exit_btn)
 	# 키보드 내비 · 첫 버튼 포커스(화살표/Tab 이동 · Enter 실행 · 포커스 따라 자동 스크롤).
@@ -190,7 +187,7 @@ func _on_force_elite_toggled(on: bool) -> void:
 
 func _close_panel() -> void:
 	open = false
-	toggle_button.text = "▼ 연습장 [F1]"
+	toggle_button.visible = true
 	get_tree().paused = false
 	if panel != null and is_instance_valid(panel):
 		panel.queue_free()
@@ -203,12 +200,7 @@ func _build_stage_row() -> HBoxContainer:
 	hb.add_theme_constant_override("separation", 6)
 	hb.add_child(_make_row_label("스테이지"))
 	for i in GameState.TOTAL_STAGES:
-		var b := Button.new()
-		b.text = "%d" % (i + 1)
-		b.custom_minimum_size = Vector2(36, 28)
-		b.add_theme_font_size_override("font_size", 13)
-		if GameState.current_stage == i:
-			b.disabled = true
+		var b: Button = _mini_button("%d" % (i + 1), GameState.current_stage == i)
 		b.pressed.connect(_on_stage_pressed.bind(i))
 		hb.add_child(b)
 	return hb
@@ -222,10 +214,9 @@ func _build_route_section() -> HBoxContainer:
 	var lbl := _make_row_label("루트")
 	lbl.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	hb.add_child(lbl)
-	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(560, 200)
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	var sc: ScrollContainer = UiKit.scroll()
+	sc.custom_minimum_size = Vector2(0, 260)
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.follow_focus = true
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
@@ -258,11 +249,11 @@ func _build_route_section() -> HBoxContainer:
 		var s_from: int = acc + 1
 		acc += int(adef.get("stages", 0))
 		var s_to: int = acc
-		var header: String = "막%d · %s (스%d~%d)" % [ai + 1, str(adef.get("name", "")), s_from, s_to]
+		var header: String = "막 %d  %s (스테이지 %d~%d)" % [ai + 1, str(adef.get("name", "")), s_from, s_to]
 		if not (buckets[ai] as Array).is_empty():
 			vb.add_child(_route_act_section(header, buckets[ai]))
 	if not special.is_empty():
-		vb.add_child(_route_act_section("특수 · 도전/서사", special))
+		vb.add_child(_route_act_section("특수 (도전, 서사)", special))
 	sc.add_child(vb)
 	hb.add_child(sc)
 	return hb
@@ -271,11 +262,7 @@ func _build_route_section() -> HBoxContainer:
 func _route_act_section(header: String, routes: Array) -> VBoxContainer:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 4)
-	var h := Label.new()
-	h.text = header
-	h.add_theme_font_size_override("font_size", 12)
-	h.add_theme_color_override("font_color", Color(0.60, 0.70, 0.95))
-	col.add_child(h)
+	col.add_child(UiKit.label(header, UiKit.NOTE, UiKit.SOFT))
 	var grid := GridContainer.new()
 	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 6)
@@ -283,21 +270,17 @@ func _route_act_section(header: String, routes: Array) -> VBoxContainer:
 	for r in routes:
 		var route: Dictionary = r
 		var rid: String = str(route.get("id", ""))
-		var b := Button.new()
-		b.text = str(route.get("name", rid))
-		b.custom_minimum_size = Vector2(104, 28)
-		b.add_theme_font_size_override("font_size", 12)
+		var b: Button = _mini_button(str(route.get("name", rid)), GameState.current_route_id == rid)
+		b.custom_minimum_size.x = 138.0
 		b.clip_text = true
 		# 툴팁 · id·위험/보상·태그(+라이벌 요소). 이름만으론 안 보이는 정보.
 		var rival: String = _route_rival_info(rid)
-		var tip: String = "%s\nrisk %d · %s" % [rid, int(route.get("risk", 1)), RouteData.reward_type_label(str(route.get("reward_type", "")))]
+		var tip: String = "%s\nrisk %d, %s" % [rid, int(route.get("risk", 1)), RouteData.reward_type_label(str(route.get("reward_type", "")))]
 		if rival != "":
 			tip += "\n라이벌: " + rival
-			b.add_theme_color_override("font_color", Color(0.82, 0.60, 1.0))   # 라이벌 맵 = 바이올렛 강조
-			b.add_theme_color_override("font_hover_color", Color(0.90, 0.72, 1.0))
+			for k in ["font_color", "font_hover_color", "font_focus_color"]:
+				b.add_theme_color_override(k, UiKit.RIVAL.lightened(0.2))   # 라이벌 맵 = 보라 강조
 		b.tooltip_text = tip
-		if GameState.current_route_id == rid:
-			b.disabled = true
 		b.pressed.connect(_on_route_pressed.bind(rid))
 		grid.add_child(b)
 	col.add_child(grid)
@@ -333,12 +316,7 @@ func _build_risk_reward_row() -> HBoxContainer:
 	hb.add_theme_constant_override("separation", 6)
 	hb.add_child(_make_row_label("위험/보상"))
 	for n in [1, 2, 3]:
-		var b := Button.new()
-		b.text = "위%d" % n
-		b.custom_minimum_size = Vector2(44, 28)
-		b.add_theme_font_size_override("font_size", 13)
-		if GameState.current_route_risk == n:
-			b.disabled = true
+		var b: Button = _mini_button("위험 %d" % n, GameState.current_route_risk == n)
 		b.pressed.connect(_on_risk_pressed.bind(n))
 		hb.add_child(b)
 	var gap := Label.new()
@@ -346,12 +324,7 @@ func _build_risk_reward_row() -> HBoxContainer:
 	hb.add_child(gap)
 	# 보상 축 개편(2026-08-19): 양 1~3 대신 종류 토글.
 	for t in ["xp", "record", "recon"]:
-		var b2 := Button.new()
-		b2.text = RouteData.reward_type_label(t)
-		b2.custom_minimum_size = Vector2(52, 28)
-		b2.add_theme_font_size_override("font_size", 13)
-		if GameState.current_route_reward_type == t:
-			b2.disabled = true
+		var b2: Button = _mini_button(RouteData.reward_type_label(t), GameState.current_route_reward_type == t)
 		b2.pressed.connect(_on_reward_type_pressed.bind(t))
 		hb.add_child(b2)
 	return hb
@@ -363,12 +336,7 @@ func _build_skill_row(line_id: String, label_text: String) -> HBoxContainer:
 	hb.add_child(_make_row_label(label_text))
 	var cur: int = GameState.get_skill_tier(line_id)
 	for n in [0, 1, 2, 3]:
-		var b := Button.new()
-		b.text = "%d" % n
-		b.custom_minimum_size = Vector2(30, 26)
-		b.add_theme_font_size_override("font_size", 12)
-		if cur == n:
-			b.disabled = true
+		var b: Button = _mini_button("%d" % n, cur == n)
 		b.pressed.connect(_on_skill_set.bind(line_id, n))
 		hb.add_child(b)
 	return hb
@@ -388,12 +356,8 @@ func _build_skill_families() -> HBoxContainer:
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 6)
 		# 계열 헤더 · FAMILY_COLORS 색으로 스킬트리와 동일한 계열 식별.
-		var head := Label.new()
-		head.text = str(fam)
-		head.add_theme_font_size_override("font_size", 12)
-		var fc: Color = SkillTreeData.FAMILY_COLORS.get(fam, Color(0.8, 0.85, 0.95))
-		head.add_theme_color_override("font_color", fc)
-		col.add_child(head)
+		var fc: Color = SkillTreeData.FAMILY_COLORS.get(fam, UiKit.TEXT)
+		col.add_child(UiKit.label(str(fam), UiKit.NOTE, fc, 1))
 		for line in SKILL_LINES:
 			var d: Dictionary = line
 			var sid: String = str(d.get("id", ""))
@@ -415,47 +379,30 @@ func _build_baseline_row() -> HBoxContainer:
 	for entry in [["dash", "대시"], ["double_jump", "이중점프"]]:
 		var bid: String = str(entry[0])
 		var has: bool = GameState.has_skill(bid)
-		var b := Button.new()
-		b.text = "%s %s" % [str(entry[1]), "켜짐" if has else "꺼짐"]
-		b.custom_minimum_size = Vector2(96, 26)
-		b.add_theme_font_size_override("font_size", 12)
+		var b: Button = _mini_button("%s %s" % [str(entry[1]), "켜짐" if has else "꺼짐"])
 		b.pressed.connect(_on_skill_set.bind(bid, 0 if has else 1))
 		hb.add_child(b)
 	var gap := Label.new()
 	gap.text = "  "
 	hb.add_child(gap)
-	var b_max := Button.new()
-	b_max.text = "전체 MAX"
-	b_max.add_theme_font_size_override("font_size", 12)
+	var b_max: Button = _mini_button("전체 MAX")
 	b_max.pressed.connect(_on_skill_all.bind(3))
 	hb.add_child(b_max)
-	var b_clr := Button.new()
-	b_clr.text = "전체 해제"
-	b_clr.add_theme_font_size_override("font_size", 12)
+	var b_clr: Button = _mini_button("전체 해제")
 	b_clr.pressed.connect(_on_skill_all.bind(0))
 	hb.add_child(b_clr)
 	return hb
 
 # 섹션 헤더 · 패널을 훑어 읽는 기준선(색 = 섹션 성격).
 func _make_section_header(text: String, col: Color) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", 13)
-	l.add_theme_color_override("font_color", col)
-	return l
+	return UiKit.label(text, UiKit.BODY, col, 1)
 
-func _mini_button(text: String) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.add_theme_font_size_override("font_size", 13)
-	return b
+func _mini_button(text: String, now: bool = false) -> Button:
+	return UiKit.chip(text, now)
 
 func _make_row_label(text: String) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.custom_minimum_size = Vector2(70, 28)
-	l.add_theme_font_size_override("font_size", 13)
-	l.add_theme_color_override("font_color", Color(0.78, 0.85, 0.95))
+	var l: Label = UiKit.label(text, UiKit.NOTE, UiKit.SOFT)
+	l.custom_minimum_size = Vector2(72, 32)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return l
 

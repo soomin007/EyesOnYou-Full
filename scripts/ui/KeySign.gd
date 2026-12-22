@@ -1,0 +1,172 @@
+class_name KeySign
+extends PanelContainer
+
+# 훈련 구역에 세우는 조작 표지. 글쇠나 패드 단추를 크게 그리고 그 밑에 낱말 하나를 둔다.
+# 터치 기기에서는 글쇠 대신 화면의 단추(TouchControls)와 같은 그림을 보여 준다.
+# 입력 장치가 바뀌면 refresh() 로 다시 그린다. 폭이 달라져도 처음 잡은 가운데는 움직이지 않는다.
+
+const CAP: float = 46.0
+const PAD_TONES: Dictionary = {
+	"A": Color(0.34, 0.78, 0.44), "B": Color(0.90, 0.38, 0.36), "X": Color(0.36, 0.60, 0.95), "Y": Color(0.95, 0.80, 0.34),
+}
+const DIR: Dictionary = {"←": "left", "→": "right", "↑": "up", "↓": "down"}
+
+var kb: Array = []        # "A", "SPACE". 마우스는 "LMB", "RMB". "/" 는 둘 중 아무거나라는 뜻
+var pad: Array = []
+var acts: Array = []      # 터치 기기에서 보여 줄 동작 이름(move_left, jump 등)
+var _caps: Control = null
+var _mid: Vector2 = Vector2.ZERO
+var _items: Array = []    # [{kind, text, w}]
+var _key_box: StyleBoxFlat = null
+var _from: float = INF    # 판을 매단 자리의 높이. INF 면 매달지 않고 어두운 판만 깐다
+var _board: Node2D = null
+
+static func of(kb_keys: Array, pad_keys: Array, touch_acts: Array, word: String, at: Vector2) -> KeySign:
+	var s := KeySign.new()
+	s.kb = kb_keys
+	s.pad = pad_keys
+	s.acts = touch_acts
+	s._mid = at
+	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	s.add_theme_stylebox_override("panel", UiKit.shade(16.0, 12.0, 0.86))
+	var v: VBoxContainer = UiKit.column(8)
+	s.add_child(v)
+	s._caps = Control.new()
+	s._caps.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	s._caps.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	s._caps.draw.connect(s._draw_caps)
+	v.add_child(s._caps)
+	var l: Label = UiKit.label(word, UiKit.BODY, UiKit.TEXT, 1)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(l)
+	s.refresh()
+	return s
+
+# 글쇠 없이 한 줄만 적는 표지.
+static func words(body: String, at: Vector2, col: Color = UiKit.TEXT) -> KeySign:
+	var s := KeySign.new()
+	s._mid = at
+	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	s.add_theme_stylebox_override("panel", UiKit.shade(16.0, 10.0, 0.86))
+	var l: Label = UiKit.label(UiKit.fold(body, UiKit.BODY, 420.0), UiKit.BODY, col, 1)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	s.add_child(l)
+	return s
+
+func _ready() -> void:
+	resized.connect(_seat)
+	_seat()
+
+# 벽의 관이나 발판(높이 from_y)에 판을 매달고 그 위에 적는다. 판은 훈련장의 다른 장치와 같은 그림이다.
+func hang(from_y: float) -> void:
+	_from = from_y
+	var bare := StyleBoxEmpty.new()
+	bare.content_margin_left = 20.0
+	bare.content_margin_right = 20.0
+	bare.content_margin_top = 14.0
+	bare.content_margin_bottom = 12.0
+	add_theme_stylebox_override("panel", bare)
+	reset_size()
+	_seat()
+
+func _seat() -> void:
+	position = _mid - size * 0.5
+	if _from == INF or not is_inside_tree():
+		return
+	if _board != null and is_instance_valid(_board):
+		_board.queue_free()
+	_board = DeviceArt.sign_board(self, size * 0.5, size, maxf(0.0, position.y - _from))
+	_board.show_behind_parent = true
+
+func move_to(mid: Vector2) -> void:
+	_mid = mid
+	_seat()
+
+func refresh() -> void:
+	if _caps == null:
+		return
+	_items.clear()
+	if OrientationGuard.is_touch_device():
+		for a in acts:
+			_items.append({"kind": "touch", "text": str(a), "w": CAP + 10.0})
+	else:
+		var on_pad: bool = GameState.is_pad_mode()
+		for k in (pad if on_pad else kb):
+			_items.append(_item(str(k), on_pad))
+	var w: float = 0.0
+	for it in _items:
+		w += float((it as Dictionary)["w"]) + (8.0 if w > 0.0 else 0.0)
+	_caps.custom_minimum_size = Vector2(w, CAP + (10.0 if OrientationGuard.is_touch_device() else 0.0))
+	_caps.queue_redraw()
+	reset_size()
+
+func _item(k: String, on_pad: bool) -> Dictionary:
+	if k == "/":
+		return {"kind": "or", "text": k, "w": 14.0}
+	if k == "LMB" or k == "RMB":
+		return {"kind": "mouse", "text": k, "w": 36.0}
+	if DIR.has(k):
+		return {"kind": "dir", "text": k, "w": CAP}
+	if on_pad and PAD_TONES.has(k):
+		return {"kind": "face", "text": k, "w": CAP}
+	return {"kind": "key", "text": k, "w": maxf(CAP, UiKit.text_width(k, _fs(k), 1) + 24.0)}
+
+func _fs(k: String) -> int:
+	return UiKit.HEAD if k.length() <= 2 else UiKit.BODY
+
+func _draw_caps() -> void:
+	if _key_box == null:
+		_key_box = UiKit.plate("hover")
+		_key_box.border_color = UiKit.EDGE.lightened(0.34)
+	var x: float = 0.0
+	var h: float = _caps.size.y
+	for it in _items:
+		var d: Dictionary = it
+		var w: float = float(d["w"])
+		var t: String = str(d["text"])
+		var c := Vector2(x + w * 0.5, h * 0.5)
+		match str(d["kind"]):
+			"or":
+				_write(t, c, UiKit.HEAD, UiKit.SOFT)
+			"mouse":
+				_mouse(c, t == "LMB")
+			"dir":
+				_caps.draw_style_box(_key_box, Rect2(x, (h - CAP) * 0.5, w, CAP))
+				TouchControls.draw_sign(_caps, str(DIR[t]), c, CAP * 0.5, UiKit.TEXT)
+			"face":
+				_caps.draw_circle(c, CAP * 0.5, PAD_TONES[t].darkened(0.42), true, -1.0, true)
+				_caps.draw_arc(c, CAP * 0.5 - 1.0, 0.0, TAU, 48, PAD_TONES[t], 2.0, true)
+				_write(t, c, UiKit.HEAD, Color.WHITE)
+			"touch":
+				var look: Array = TouchControls.LOOK[t]
+				_caps.draw_circle(c, w * 0.5, UiKit.INK, true, -1.0, true)
+				_caps.draw_arc(c, w * 0.5 - 1.0, 0.0, TAU, 48, TouchControls.EDGE_COL, 2.0, true)
+				TouchControls.draw_sign(_caps, str(look[0]), c, w * 0.5, look[1])
+			_:
+				_caps.draw_style_box(_key_box, Rect2(x, (h - CAP) * 0.5, w, CAP))
+				_write(t, c, _fs(t), UiKit.TEXT)
+		x += w + 8.0
+
+func _write(t: String, c: Vector2, fs: int, col: Color) -> void:
+	var f: Font = UiKit.font(1)
+	_caps.draw_string(f, c + Vector2(-f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x * 0.5, fs * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+
+# 마우스. 누를 단추만 사격의 노랑으로 칠한다.
+func _mouse(c: Vector2, left: bool) -> void:
+	var body := StyleBoxFlat.new()
+	body.bg_color = UiKit.PLATE_HI
+	body.border_color = UiKit.EDGE.lightened(0.34)
+	body.set_border_width_all(1)
+	body.set_corner_radius_all(16)
+	var r := Rect2(c - Vector2(17.0, 23.0), Vector2(34.0, 46.0))
+	_caps.draw_style_box(body, r)
+	var hot := StyleBoxFlat.new()
+	hot.bg_color = Color(1.0, 0.88, 0.45)
+	if left:
+		hot.corner_radius_top_left = 15
+	else:
+		hot.corner_radius_top_right = 15
+	_caps.draw_style_box(hot, Rect2(r.position + Vector2(1.0 if left else 17.5, 1.0), Vector2(15.5, 19.0)))
+	_caps.draw_line(c + Vector2(-17.0, -2.5), c + Vector2(17.0, -2.5), body.border_color, 1.0, true)
+	_caps.draw_line(c + Vector2(0.0, -23.0), c + Vector2(0.0, -2.5), body.border_color, 1.0, true)
+	_caps.draw_line(c + Vector2(0.0, -17.0), c + Vector2(0.0, -10.0), UiKit.TEXT, 3.0, true)

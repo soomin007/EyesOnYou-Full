@@ -435,12 +435,14 @@ func _show_pause() -> void:
 	SfxPlayer.play("ui_pause_open")
 	pause_overlay = PauseHelper.build(self, _on_pause_resume, _on_pause_settings, _on_pause_to_title)
 	add_child(pause_overlay)
+	hud.show_all(false)
 
 func _hide_pause() -> void:
 	if pause_overlay != null:
 		SfxPlayer.play("ui_cancel")
 		pause_overlay.queue_free()
 		pause_overlay = null
+		hud.show_all(true)
 	get_tree().paused = false
 
 func _on_pause_resume() -> void:
@@ -511,8 +513,8 @@ func _purge_subtitles() -> void:
 func _play_story_dialogue(lines: Array, on_done: Callable = Callable(), showcase: Control = null) -> void:
 	subtitles._play_story_dialogue(lines, on_done, showcase)
 
-func _show_boss_alert(message: String, color: Color, duration: float) -> void:
-	subtitles._show_boss_alert(message, color, duration)
+func _show_boss_alert(message: String, color: Color, duration: float, who: String = "VEIL") -> void:
+	subtitles._show_boss_alert(message, color, duration, who)
 
 func _refresh_hud() -> void:
 	hud._refresh_hud()

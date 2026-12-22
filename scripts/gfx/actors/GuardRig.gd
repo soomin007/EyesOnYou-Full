@@ -27,7 +27,6 @@ var _rush: float = 0.0
 var _rest: float = 0.0
 var _kick: float = 0.0
 var _air: float = 0.0
-var _armed: bool = false
 var _tell_t: float = 0.0
 var _dip: float = 0.0
 var _start_pose: Stance = Stance.new()
@@ -65,13 +64,14 @@ func _init() -> void:
 	_dip_pose.ba = 0.55
 	_dip_pose.gun = Vector2(1.6, 8.4)
 	_dip_pose.ga = 0.62
-	_fire_pose.hip = Vector2(-1.5, -17.0)
-	_fire_pose.lean = 0.20
-	_fire_pose.head = 0.02
-	_fire_pose.ff = Vector2(8.0, 0.0)
-	_fire_pose.bf = Vector2(-8.6, 0.0)
-	_fire_pose.ba = 0.35
-	_fire_pose.gun = Vector2(4.4, 11.0)
+	# 무릎쏴. 총구가 탄이 태어나는 높이(발밑에서 18)에 오게 몸을 낮춘다.
+	_fire_pose.hip = Vector2(-2.6, -14.4)
+	_fire_pose.lean = 0.24
+	_fire_pose.head = 0.0
+	_fire_pose.ff = Vector2(7.6, 0.0)
+	_fire_pose.bf = Vector2(-13.6, -0.8)
+	_fire_pose.ba = 0.95
+	_fire_pose.gun = Vector2(5.0, 11.6)
 	_tell_pose.hip = Vector2(-3.5, -16.0)
 	_tell_pose.lean = 0.46
 	_tell_pose.head = -0.30
@@ -96,7 +96,6 @@ func _paint(p: ActorPainter) -> void:
 	_paint_head(p)
 	_paint_gun(p)
 	_paint_arm(p, true, 1.0)
-	paint_flash(p, 14.0, Color(1.0, 0.92, 0.70), Color(1.0, 0.36, 0.12))
 
 func _paint_arm(p: ActorPainter, front: bool, tone: float) -> void:
 	paint_arm(p, front, tone, CLOTH, BLACK, Vector4(2.6, 2.2, 2.3, 1.9))
@@ -202,11 +201,8 @@ func _pose(dt: float) -> void:
 	_dip = ease_to(_dip, 1.0 if mb("crouching") else 0.0, 22.0, dt)
 	read_mood(dt)
 	_kick = maxf(0.0, _kick - dt * 8.0)
-	# 겨누던 총이 풀리는 순간이 발사다.
-	var armed: bool = mb("fire_armed")
-	if _armed and not armed and state == FIRE:
+	if just_fired():
 		_kick = 1.0
-	_armed = armed
 
 	var breath: float = sin(clock * 1.9)
 	_g.hip = Vector2(-0.6, -23.2 + breath * 0.3)
@@ -269,7 +265,7 @@ func _pose(dt: float) -> void:
 		st.hip.x += sin(clock * 46.0) * 0.45 * _tell
 		st.bf.x += sin(clock * 15.0) * 1.6 * _tell
 	st.gun.x -= _kick * 2.8
-	st.ga -= _kick * 0.16
+	st.ga -= _kick * 0.10
 	st.lean -= hurt * 0.36 + _kick * 0.06
 	st.head -= hurt * 0.3
 	st.hip += Vector2(-hurt * 1.8, hurt * 0.8)
@@ -277,4 +273,4 @@ func _pose(dt: float) -> void:
 	# 돌진 예고 등. 예고가 시작되면 바로 켜지고 초당 세 번보다 느리게 깜빡인다.
 	_tell_t = _tell_t + dt if state == TELL else 0.0
 	glow.x = maxf(_rush, _tell * (1.0 if fmod(_tell_t * 2.8, 1.0) < 0.62 else 0.2))
-	show_flash(Vector2(11.0, -1.9), _kick)
+	show_flash(Vector2(11.0, -1.9), _kick, Fx.ENEMY_FLASH, 20.0)

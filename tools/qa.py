@@ -1,6 +1,6 @@
 """자동 검증을 한 번에, 동시에 돌린다. 끝에 한 줄씩 요약만 찍는다.
 
-    python tools/qa.py                          린트 2종 + 부팅 + 불변식 + 포탑 + 점프 + 적 규칙 + 규칙 11항목
+    python tools/qa.py                          린트 3종 + 전부 불러오기 + 부팅 + 불변식 + 포탑 + 점프 + 적 규칙 + 규칙 11항목
     python tools/qa.py --only rule,boot         일부만
     python tools/qa.py --shots <기준 폴더>      전 맵과 UI 를 다시 찍어 기준과 픽셀 비교(리팩토링 = 다름 0)
     python tools/qa.py --trace <기준 폴더>      봇 플레이 궤적을 다시 떠서 기준과 비교(동작 보존 = 다름 0)
@@ -59,7 +59,7 @@ def py_job(name: str, cmd: list[str]) -> tuple[str, bool, str, float]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--only", default="", help="lint,boot,inv,trap,jump,enemy,rule")
+    ap.add_argument("--only", default="", help="lint,load,boot,inv,trap,jump,enemy,rule")
     ap.add_argument("--shots", default="")
     ap.add_argument("--trace", default="")
     ap.add_argument("--bosses", action="store_true")
@@ -90,7 +90,8 @@ def main() -> int:
             if want("lint"):
                 fs.append(ex.submit(py_job, "text_lint", ["tools/text_lint.py"]))
                 fs.append(ex.submit(py_job, "spawn_lint", ["tools/spawn_lint.py"]))
-            for key, scene in [("boot", "tools/boot_sweep.tscn"), ("inv", "tools/invariant_sweep.tscn"),
+                fs.append(ex.submit(py_job, "name_lint", ["tools/name_lint.py"]))
+            for key, scene in [("load", "tools/load_all.tscn"), ("boot", "tools/boot_sweep.tscn"), ("inv", "tools/invariant_sweep.tscn"),
                                ("trap", "tools/trap_sweep.tscn"), ("jump", "tools/jump_reach_sweep.tscn")]:
                 if want(key):
                     fs.append(ex.submit(godot_job, key, scene, {}, tmp, 180))

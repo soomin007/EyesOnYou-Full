@@ -3,14 +3,15 @@ extends MarginContainer
 
 # 설정 창의 조작법 탭. 키 칸을 누르면 새 키를 받고, 받는 동안의 입력은 설정 창이 capture_input 으로 넘긴다.
 
+# pad 는 Xbox 컨트롤러의 기본 배열이다. 슬롯에는 키와 마우스만 뜨고 패드는 늘 켜져 있다(project.godot 기본값, 되돌릴 때도 복원).
 const ACTIONS: Array = [
-	{"id": "move_left",  "name": "이동 (왼쪽)"},
-	{"id": "move_right", "name": "이동 (오른쪽)"},
-	{"id": "jump",       "name": "점프"},
-	{"id": "attack",     "name": "사격"},
-	{"id": "dash",       "name": "대시"},
-	{"id": "skill",      "name": "액티브 스킬 (폭발물 등)"},
-	{"id": "pause",      "name": "일시정지 / 메뉴"},
+	{"id": "move_left",  "name": "이동 (왼쪽)", "pad": "좌스틱/D-Pad"},
+	{"id": "move_right", "name": "이동 (오른쪽)", "pad": "좌스틱/D-Pad"},
+	{"id": "jump",       "name": "점프", "pad": "A"},
+	{"id": "attack",     "name": "사격", "pad": "X/RT"},
+	{"id": "dash",       "name": "대시", "pad": "B/RB"},
+	{"id": "skill",      "name": "액티브 스킬 (폭발물 등)", "pad": "Y"},
+	{"id": "pause",      "name": "일시정지 / 메뉴", "pad": "START"},
 ]
 
 const MAX_KEYS_PER_ACTION: int = 2
@@ -20,45 +21,61 @@ var capturing_index: int = -1
 var capturing_button: Button = null
 
 var key_buttons: Dictionary = {}  # action_id -> Array[Button]
+var _reset_btn: Button = null
 
 func _init() -> void:
-	name = "조작법"
-	var v := SettingsWidgets.tab_body(self, 14)
+	name = "Keys"
+	var v := SettingsWidgets.tab_body(self, UiKit.S4)
 
-	v.add_child(SettingsWidgets.note("슬롯을 클릭한 뒤 새 키나 마우스 버튼을 누르면 변경됩니다. 액션당 슬롯은 2개까지 보여요. 화면에 없는 기본 보조 키(점프 Z·↑, 사격 좌클릭, 대시 Shift, 스킬 우클릭)도 함께 작동하고, '기본값으로'를 누르면 모두 초기화됩니다."))
-
-	# 게임패드 안내 · Xbox 컨트롤러 기본 매핑. 슬롯에는 키/마우스만 표시되지만,
-	# 패드는 별도로 항상 활성화되어 있음 (project.godot 기본값 + 리셋 시에도 복원).
-	v.add_child(SettingsWidgets.paragraph("Xbox 컨트롤러:  좌스틱/D-Pad 이동 · A 점프 · X 사격(또는 RT) · B 대시(또는 RB) · Y 스킬 · START 메뉴", 12, Color(0.55, 0.65, 0.78)))
-
-	var grid := SettingsWidgets.grid(3, 18, 10)
+	var touch: bool = OrientationGuard.is_touch_device()
+	var grid := SettingsWidgets.grid(4, UiKit.S3, UiKit.S1)
 	v.add_child(grid)
+	for k in 3:
+		grid.add_child(Control.new())   # 표 머리의 빈칸. 패드 열에만 이름이 있다
+	var pad_h: Label = UiKit.label("Xbox 컨트롤러", UiKit.NOTE, UiKit.SOFT)
+	grid.add_child(pad_h)
 
 	for entry in ACTIONS:
 		var action_id: String = str(entry["id"])
-		var label := Label.new()
-		label.text = str(entry["name"])
-		label.custom_minimum_size = Vector2(180, 36)
-		label.add_theme_font_size_override("font_size", 15)
-		label.add_theme_color_override("font_color", Color(0.92, 0.92, 0.92))
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var label: Label = UiKit.para(str(entry["name"]), SettingsWidgets.read_size(), UiKit.TEXT)
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		grid.add_child(label)
 
 		var btns: Array = []
 		for i in MAX_KEYS_PER_ACTION:
-			var btn := SettingsWidgets.button("", Vector2(160, 36), 15)
-			# 가로/세로 size_flags를 SHRINK으로 고정 → 텍스트 길이로 인한 column 폭 변화 방지
-			# (이전엔 "마우스 왼쪽" 등 긴 라벨이 있는 행에서 포커스 이동이 두 번 필요했음).
+			# 폭을 고정한다. 글 길이에 따라 열의 폭이 흔들리면 위아래 이동이 두 번 눌러야 되던 일이 있었다.
+			var btn: Button = UiKit.button("", UiKit.NORMAL, SettingsWidgets.read_size(), 172.0 if not touch else 132.0)
+			_tighten(btn)
+			btn.custom_minimum_size.y = 44.0 if not touch else UiKit.touch()
 			btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			btn.clip_text = true
 			btn.pressed.connect(_on_key_button_pressed.bind(action_id, i, btn))
+			UiKit.hover_focus(btn)
 			grid.add_child(btn)
 			btns.append(btn)
 		key_buttons[action_id] = btns
+		var pad: UiHint = UiHint.of(str(entry["pad"]), 0.0, UiKit.NOTE)
+		pad.key_col = UiKit.SOFT
+		pad.custom_minimum_size.x = pad.natural_width()
+		pad.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		grid.add_child(pad)
+
+	v.add_child(SettingsWidgets.note("슬롯을 클릭한 뒤 새 키나 마우스 버튼을 누르면 변경됩니다. 액션당 슬롯은 2개까지 보여요. 화면에 없는 기본 보조 키(점프 Z와 위쪽 화살표, 사격 좌클릭, 대시 Shift, 스킬 우클릭)도 함께 작동하고, '기본값으로'를 누르면 모두 초기화됩니다."))
+	_reset_btn = SettingsWidgets.button("기본값으로")
+	_reset_btn.pressed.connect(reset_to_default)
+	v.add_child(_reset_btn)
 	# 명시적 focus_neighbor 설정 · 같은 column 내 위/아래 이동을 결정적으로.
 	# Godot 자동 계산은 인접 cell의 geometry가 미세하게 어긋나면(라벨 폭 차이 등)
 	# "두 번 눌러야 이동" 같은 결과를 낳을 수 있어서 직접 잡아준다.
 	_wire_keybind_focus()
+
+# 좁은 칸에 긴 이름("마우스 오른쪽")이 들어가도록 버튼의 안쪽 여백을 줄인다.
+func _tighten(b: Button) -> void:
+	for st in ["normal", "hover", "focus", "pressed", "hover_pressed", "disabled"]:
+		var box: StyleBox = b.get_theme_stylebox(st)
+		box.content_margin_left = UiKit.S2
+		box.content_margin_right = UiKit.S2
 
 func is_capturing() -> bool:
 	return capturing_action != ""
@@ -94,10 +111,16 @@ func _wire_keybind_focus() -> void:
 				btn.focus_neighbor_top = btn.get_path_to(btn)
 			if next_btns.size() > col and next_btns[col] is Control:
 				btn.focus_neighbor_bottom = btn.get_path_to(next_btns[col])
+			else:
+				btn.focus_neighbor_bottom = btn.get_path_to(_reset_btn)
 			if col == 0 and btns.size() > 1 and btns[1] is Control:
 				btn.focus_neighbor_right = btn.get_path_to(btns[1])
 			if col == 1 and btns[0] is Control:
 				btn.focus_neighbor_left = btn.get_path_to(btns[0])
+
+	var last: Array = key_buttons.get(str(ACTIONS[ACTIONS.size() - 1]["id"]), [])
+	if not last.is_empty():
+		_reset_btn.focus_neighbor_top = _reset_btn.get_path_to(last[0])
 
 func refresh_buttons() -> void:
 	for entry in ACTIONS:
@@ -105,7 +128,10 @@ func refresh_buttons() -> void:
 		var btns: Array = key_buttons.get(action_id, [])
 		var events: Array = []
 		if InputMap.has_action(action_id):
-			events = InputMap.action_get_events(action_id)
+			# 패드 배열은 오른쪽 열에 따로 적혀 있다. 슬롯에는 키와 마우스만 보인다.
+			for ev in InputMap.action_get_events(action_id):
+				if ev is InputEventKey or ev is InputEventMouseButton:
+					events.append(ev)
 		for i in btns.size():
 			var btn: Button = btns[i]
 			if i < events.size():
@@ -144,19 +170,19 @@ func _event_label(ev: InputEvent) -> String:
 			JOY_BUTTON_RIGHT_SHOULDER: return "패드 RB"
 			JOY_BUTTON_BACK: return "패드 BACK"
 			JOY_BUTTON_START: return "패드 START"
-			JOY_BUTTON_DPAD_UP: return "패드 ↑"
-			JOY_BUTTON_DPAD_DOWN: return "패드 ↓"
-			JOY_BUTTON_DPAD_LEFT: return "패드 ←"
-			JOY_BUTTON_DPAD_RIGHT: return "패드 →"
+			JOY_BUTTON_DPAD_UP: return "패드 위"
+			JOY_BUTTON_DPAD_DOWN: return "패드 아래"
+			JOY_BUTTON_DPAD_LEFT: return "패드 왼쪽"
+			JOY_BUTTON_DPAD_RIGHT: return "패드 오른쪽"
 			_: return "패드 버튼 %d" % jb.button_index
 	elif ev is InputEventJoypadMotion:
 		var jm := ev as InputEventJoypadMotion
 		var sign_str: String = "+" if jm.axis_value >= 0.0 else "-"
 		match jm.axis:
-			JOY_AXIS_LEFT_X: return "좌스틱 " + ("→" if sign_str == "+" else "←")
-			JOY_AXIS_LEFT_Y: return "좌스틱 " + ("↓" if sign_str == "+" else "↑")
-			JOY_AXIS_RIGHT_X: return "우스틱 " + ("→" if sign_str == "+" else "←")
-			JOY_AXIS_RIGHT_Y: return "우스틱 " + ("↓" if sign_str == "+" else "↑")
+			JOY_AXIS_LEFT_X: return "좌스틱 " + ("오른쪽" if sign_str == "+" else "왼쪽")
+			JOY_AXIS_LEFT_Y: return "좌스틱 " + ("아래" if sign_str == "+" else "위")
+			JOY_AXIS_RIGHT_X: return "우스틱 " + ("오른쪽" if sign_str == "+" else "왼쪽")
+			JOY_AXIS_RIGHT_Y: return "우스틱 " + ("아래" if sign_str == "+" else "위")
 			JOY_AXIS_TRIGGER_LEFT: return "패드 LT"
 			JOY_AXIS_TRIGGER_RIGHT: return "패드 RT"
 			_: return "축 %d %s" % [jm.axis, sign_str]

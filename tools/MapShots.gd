@@ -14,6 +14,7 @@ extends Node
 #   SHOT_FRAMES=40                정지 전 진행 프레임 수
 #   SHOT_HUD=0                    HUD와 자막 레이어를 숨기고 배경만 찍는다(기본 1)
 #   SHOT_ACTORS=0                 적과 요원을 숨기고 배경만 찍는다(기본 1)
+#   SHOT_ONLY=route_a:1@1800+2400:300   정해진 세 곳 대신 이 x(또는 x:y)를 화면 가운데에 두고 찍는다
 #   SHOT_ACT=4                    그 막의 스테이지 번호로 부팅한다(라이벌 색조 확인용 · 1부터)
 
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -58,17 +59,21 @@ func _run() -> void:
 	get_tree().quit()
 
 func _collect_jobs() -> Array:
-	var only: PackedStringArray = PackedStringArray()
+	# "라우트[:방][@x[:y]+x[:y]]" 를 쉼표로 나열한다. @ 뒤는 그 방에서 찍을 자리다.
+	var only: Dictionary = {}
 	if OS.get_environment("SHOT_ONLY") != "":
-		only = OS.get_environment("SHOT_ONLY").split(",")
+		for item in OS.get_environment("SHOT_ONLY").split(","):
+			var cut: PackedStringArray = item.split("@")
+			only[cut[0]] = cut[1] if cut.size() > 1 else ""
 	var jobs: Array = []
 	for r in RouteData.ALL_ROUTES:
 		var route: Dictionary = r
 		var rid: String = str(route.get("id", ""))
 		for seg in MapData.segment_count(rid):
-			if only.size() > 0 and not only.has(rid) and not only.has("%s:%d" % [rid, seg]):
+			var room: String = "%s:%d" % [rid, seg]
+			if only.size() > 0 and not only.has(rid) and not only.has(room):
 				continue
-			jobs.append({"route": route, "rid": rid, "seg": seg})
+			jobs.append({"route": route, "rid": rid, "seg": seg, "at": str(only.get(room, only.get(rid, "")))})
 	return jobs
 
 func _stage_index_for(route: Dictionary) -> int:
@@ -107,7 +112,7 @@ func _shoot(j: Dictionary) -> void:
 			for n in get_tree().get_nodes_in_group(g):
 				if n is CanvasItem:
 					(n as CanvasItem).visible = false
-	var spots: Array = _camera_spots(stage)
+	var spots: Array = _camera_spots(stage, str(j["at"]))
 	var cam := Camera2D.new()
 	cam.process_mode = Node.PROCESS_MODE_ALWAYS
 	var src: Camera2D = stage.get("camera") as Camera2D
@@ -143,7 +148,7 @@ func _shoot(j: Dictionary) -> void:
 	await get_tree().process_frame
 
 # 맵 모양에 따라 카메라 자리를 고른다. 가로 맵은 세 곳, 세로 맵은 위·가운데·아래, 고정 아레나는 한 곳.
-func _camera_spots(stage: Node) -> Array:
+func _camera_spots(stage: Node, want: String) -> Array:
 	var ws: Vector2 = Vector2(2000.0, 720.0)
 	var raw: Variant = stage.get("_world_size")
 	if raw is Vector2:
@@ -157,6 +162,12 @@ func _camera_spots(stage: Node) -> Array:
 	var hi := Vector2(float(src.limit_right) - half.x, float(src.limit_bottom) - half.y)
 	hi.x = maxf(lo.x, hi.x)
 	hi.y = maxf(lo.y, hi.y)
+	if want != "":
+		var at: Array = []
+		for item in want.split("+"):
+			var xy: PackedStringArray = item.split(":")
+			at.append(Vector2(clampf(float(xy[0]), lo.x, hi.x), clampf(float(xy[1]), lo.y, hi.y) if xy.size() > 1 else hi.y))
+		return at
 	match mode:
 		"FIXED":
 			return [ws * 0.5]

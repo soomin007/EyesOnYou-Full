@@ -1,7 +1,7 @@
 class_name DestructibleCover
 extends StaticBody2D
 
-# 부서지는 엄폐물(정비 차량) · 적 탄을 막지만 피격마다 HP가 줄고 균열, 0에서 파괴된다.
+# 부서지는 엄폐물(정비차, 적재함, 방벽) · 적 탄을 막지만 맞을 때마다 내구가 줄고 탄흔이 늘며, 0에서 파괴된다.
 #
 # 솔리드(layer 1): 플레이어·양측 탄이 모두 막힌다. 저격수 LoS(SniperBehavior._has_line_of_sight, raycast mask 1)를
 # 차단하므로 엄폐 뒤에 붙으면 저격이 발사를 보류(안전) → 넘어갈 때만 노출된다. 발사 함정(BulletTrap) 탄이
@@ -12,33 +12,20 @@ extends StaticBody2D
 # 지적). 원웨이 발판이 아니라 두 방향 솔리드라 "platform" 그룹엔 넣지 않는다(넣으면 원웨이
 # 통과가 되어 탄·플레이어가 뚫음).
 #
-# 사용: MapData 맵의 "destructible_covers" 배열 항목 1개 = {pos(바닥 접점=하단 중앙), w, h, hp}.
-
-const COL_BODY: Color = Color(0.21, 0.23, 0.27)
-const COL_CABIN: Color = Color(0.32, 0.42, 0.50, 0.85)
-const COL_TRIM: Color = Color(0.86, 0.63, 0.20)   # 앰버 · 엄폐물 신호(MovingPlatform과 같은 계열)
-const COL_WHEEL: Color = Color(0.06, 0.06, 0.07)
-const COL_EDGE: Color = Color(0.10, 0.10, 0.12)
-const COL_CRACK: Color = Color(0.02, 0.02, 0.03, 0.92)
+# 사용: MapData 맵의 "destructible_covers" 배열 항목 1개 = {pos(바닥 접점=하단 중앙), w, h, hp, style}.
+# 그림은 DeviceArt.cover 가 그린다. 맞을 때만 다시 그린다.
 
 var _hp: int = 3
 var _max_hp: int = 3
 var _w: float = 96.0
 var _h: float = 72.0
 # 스타일(2026-08-22 고가 저격 도입): "car" = 낮은 정비 차량(지상 사선 차단) /
-# "container" = 키 큰 적재 컨테이너(고가 저격 사선까지 차단 · 그 사각이 답).
+# "container" = 키 큰 적재 컨테이너(고가 저격 사선까지 차단 · 그 사각이 답) / "barricade" = 농성장의 방벽.
 var _style: String = "car"
 var _art: Node2D = null
 var _col: CollisionShape2D = null
 var _dead: bool = false
 var _shake_tw: Tween = null
-
-# 그리기 전용 자식 · StaticBody도 _draw가 있지만, 흔들림 오프셋을 아트에만 주려고 분리한다.
-class _CoverArt extends Node2D:
-	var host: Object = null
-	func _draw() -> void:
-		if host != null and host.has_method("_render_art"):
-			host.call("_render_art", self)
 
 func setup(w: float, h: float, hp: int, style: String = "car") -> void:
 	_w = maxf(w, 32.0)
@@ -60,12 +47,18 @@ func _build_collision() -> void:
 	add_child(_col)
 
 func _build_art() -> void:
-	_art = _CoverArt.new()
-	_art.host = self
+	_art = Node2D.new()   # 흔들림 오프셋을 그림에만 주려고 따로 둔다
 	add_child(_art)
+	_paint()
 
-func _hp_ratio() -> float:
-	return float(_hp) / float(_max_hp)
+func _paint() -> void:
+	for c in _art.get_children():
+		c.queue_free()
+	DeviceArt.cover(_art, _w, _h, _style, _max_hp - _hp, _max_hp, _key())
+
+# 자리로 정하는 번호. 같은 자리의 엄폐물은 늘 같은 색과 방향이다.
+func _key() -> int:
+	return absi(int(position.x / 10.0))
 
 # EnemyBullet이 StaticBody 충돌 시 호출 · 데미지 1 + 균열/흔들림, 0에서 파괴.
 func hit_by_bullet() -> void:
@@ -74,7 +67,7 @@ func hit_by_bullet() -> void:
 	_hp -= 1
 	SfxPlayer.play_at("bullet_impact_wall", global_position)
 	if _art != null:
-		_art.queue_redraw()
+		_paint()
 		# 짧은 피격 흔들림(아트만).
 		if _shake_tw != null and _shake_tw.is_valid():
 			_shake_tw.kill()
@@ -91,58 +84,15 @@ func _break() -> void:
 	if _col != null:
 		_col.set_deferred("disabled", true)
 	SfxPlayer.play_at("enemy_death", global_position)  # 붕괴음(기존 sfx 재사용)
-	# 잔해 낙하 페이드 후 제거.
+	# 강판과 앰버 띠가 조각나 흩어지고 먼지가 깔린다. 남은 몸체는 그 뒤에서 짧게 주저앉는다.
+	var body: Color = DeviceArt.cover_paint(_style, _key())
+	Fx.rubble(get_parent(), global_position, 1.25, body.lightened(0.16))
+	Fx.shards(get_parent(), global_position + Vector2(0.0, -_h * 0.62), body.lightened(0.10), 1.35, _h * 0.62)
+	Fx.shards(get_parent(), global_position + Vector2(0.0, -_h * 0.85), DeviceArt.AMBER, 1.0, _h * 0.85)
 	var tw := create_tween()
 	if _art != null:
-		tw.tween_property(_art, "modulate:a", 0.0, 0.35)
-		tw.parallel().tween_property(_art, "position:y", 12.0, 0.35)
+		tw.tween_property(_art, "modulate", DeviceArt.fade(0.0), 0.16)
+		tw.parallel().tween_property(_art, "position:y", 14.0, 0.16)
 	else:
-		tw.tween_interval(0.35)
+		tw.tween_interval(0.16)
 	tw.tween_callback(queue_free)
-
-# _CoverArt._draw에서 호출 · 스타일별 아트(차량/컨테이너) + 피해 균열.
-func _render_art(art: Node2D) -> void:
-	var hw: float = _w * 0.5
-	var ratio: float = _hp_ratio()
-	var body_col: Color = COL_BODY.darkened((1.0 - ratio) * 0.35)
-	if _style == "container":
-		# 적재 컨테이너 · 키 큰 박스 + 가로 골판 주름 + 모서리 캡. 바퀴·캐빈 없음.
-		art.draw_rect(Rect2(Vector2(-hw, -_h), Vector2(_w, _h)), body_col.lightened(0.04))
-		var ry: float = -_h + 14.0
-		while ry < -12.0:
-			art.draw_rect(Rect2(Vector2(-hw + 4.0, ry), Vector2(_w - 8.0, 3.0)),
-				Color(0.10, 0.11, 0.13, 0.8))
-			ry += 18.0
-		# 상단 앰버 트림 · "엄폐물" 신호(차량과 공통 어휘).
-		art.draw_rect(Rect2(Vector2(-hw, -_h), Vector2(_w, 5.0)), COL_TRIM)
-		# 모서리 캡(수직 보강재 · 좌우 얇은 기둥).
-		for cx in [-hw, hw - 6.0]:
-			art.draw_rect(Rect2(Vector2(float(cx), -_h), Vector2(6.0, _h)),
-				Color(0.14, 0.15, 0.18, 0.95))
-		art.draw_rect(Rect2(Vector2(-hw, -_h), Vector2(_w, _h)), COL_EDGE, false, 1.5)
-	else:
-		# 정비 차량 · 본체 + 캐빈 창 + 바퀴.
-		art.draw_rect(Rect2(Vector2(-hw, -_h), Vector2(_w, _h)), body_col)
-		var cab_y: float = -_h + _h * 0.20
-		art.draw_rect(Rect2(Vector2(-hw + _w * 0.12, cab_y), Vector2(_w * 0.76, _h * 0.26)), COL_CABIN)
-		art.draw_rect(Rect2(Vector2(-hw, -_h), Vector2(_w, 5.0)), COL_TRIM)
-		art.draw_circle(Vector2(-hw + _w * 0.22, -6.0), 9.0, COL_WHEEL)
-		art.draw_circle(Vector2(hw - _w * 0.22, -6.0), 9.0, COL_WHEEL)
-		art.draw_rect(Rect2(Vector2(-hw, -_h), Vector2(_w, _h)), COL_EDGE, false, 1.5)
-	# 균열 · 받은 피해 수만큼(결정적: idx로 분산).
-	var dmg: int = _max_hp - _hp
-	for i in dmg:
-		_draw_crack(art, i)
-
-func _draw_crack(art: Node2D, idx: int) -> void:
-	var hw: float = _w * 0.5
-	# 시작 x를 idx로 분산(양옆으로 번갈아).
-	var t: float = float(idx + 1) / float(_max_hp + 1)
-	var sx: float = lerp(-hw * 0.62, hw * 0.62, t)
-	var pts := PackedVector2Array([
-		Vector2(sx, -_h * 0.92),
-		Vector2(sx + _w * 0.09, -_h * 0.62),
-		Vector2(sx - _w * 0.07, -_h * 0.36),
-		Vector2(sx + _w * 0.06, -_h * 0.10),
-	])
-	art.draw_polyline(pts, COL_CRACK, 1.8, true)

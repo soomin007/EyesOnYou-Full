@@ -69,6 +69,9 @@ const MAX_FALL_SPEED: float = 1100.0
 const HUNT_HOP_VELOCITY: float = -520.0   # 솟는 높이 96px. 엄폐는 높아야 92px 이라 넘는다
 const HOP_CLEAR: float = 95.0             # 이 높이가 트여 있어야 뛴다. 관문이나 기둥 앞에서 헛뛰지 않는다
 
+const HIT_FLASH: Color = Color(2.2, 2.2, 2.2)   # 맞은 순간 몸 윤곽이 하얗게 번쩍인다
+const HIT_FLASH_TIME: float = 0.034             # 두 프레임. 길면 연달아 맞을 때 몸이 계속 하얗게 보인다
+
 # 가장자리 감지 · 발 앞쪽에 ground/platform이 없으면 떨어지지 않게 dir 반전.
 # 수직 맵에서 적이 작은 발판에서 떨어져 바닥에 모이는 문제 방지.
 # 일반 ROAMING은 36px 앞을 보고, 빠른 상태(CHARGING/STALKING)는 더 멀리(80px) 봐야 안전.
@@ -100,6 +103,7 @@ var touch_cd: float = 0.0
 var dead: bool = false
 var encountered: bool = false
 var visual: Node2D
+var _flash: Tween = null        # 맞거나 막아서 번쩍이는 중인 트윈
 var _settled: bool = false      # 자리를 잡았는가. 첫 물리 틱에 한 번 잡는다
 var _disguised: bool = false   # §4 거짓 렌더로 위장 중인가
 var _glitch: Node2D = null     # 지직거림 tell 노드(위장/거짓 렌더 공용)
@@ -280,9 +284,8 @@ func take_damage(amount: int, from_dir: int = 0) -> bool:
 	behavior.on_damaged()
 	hp -= behavior.damage_taken(amount, from_dir)
 	# 타격 스파크(그래픽 패키지 1차) · 명중이 "박히는" 순간을 그림으로.
-	Fx.hit_sparks(get_parent(), global_position + Vector2(0, -14.0), from_dir)
-	modulate = Color(1.6, 1.6, 1.6)
-	create_tween().tween_property(self, "modulate", Color(1, 1, 1), 0.15)
+	Fx.hit_sparks(get_parent(), global_position + (Vector2.ZERO if behavior.flies else Vector2(0.0, -24.0)), from_dir)
+	flash_visual(HIT_FLASH, HIT_FLASH_TIME)
 	if hp <= 0:
 		die()
 	else:
@@ -477,11 +480,21 @@ func flip_visual(facing_left: bool) -> void:
 	if visual != null:
 		visual.scale.x = absf(visual.scale.x) * (-1.0 if facing_left else 1.0)
 
-# 예고 점멸의 한 틱. lit 이면 그 색으로, 아니면 평소 색으로 칠한다.
+# 예고 점멸의 한 틱. lit 이면 그 색으로, 아니면 평소 색으로 칠한다. 맞아서 번쩍이는 동안은 건드리지 않는다.
 func blink(lit: bool, col: Color) -> void:
-	if visual != null:
+	if visual != null and (_flash == null or not _flash.is_running()):
 		visual.modulate = col if lit else _base_tint
 
 func untint() -> void:
 	if visual != null:
 		visual.modulate = _base_tint
+
+# 몸을 한 번 물들였다가 평소 색으로 돌린다. 1 을 넘는 색을 주면 몸 윤곽 그대로 그 색으로 번쩍인다(actor.gdshader).
+func flash_visual(col: Color, dur: float) -> void:
+	if visual == null:
+		return
+	if _flash != null:
+		_flash.kill()
+	visual.modulate = col
+	_flash = visual.create_tween()
+	_flash.tween_property(visual, "modulate", _base_tint, dur)

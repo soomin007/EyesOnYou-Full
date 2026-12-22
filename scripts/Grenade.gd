@@ -2,7 +2,7 @@ class_name Grenade
 extends Area2D
 
 # 플레이어 투척 폭발물(explosive 스킬). 포물선으로 날아가 벽/바닥/엄폐물/적에 닿거나 퓨즈가 다하면 폭발.
-# 폭발 = 반경 내 적을 거리순 최대 max_hits체에 데미지(몰살 방지) + 확산 링 연출. 파라미터(반경/데미지/
+# 폭발 = 반경 내 적을 거리순 최대 max_hits체에 데미지(몰살 방지) + 폭발 그림(Fx.explosion). 파라미터(반경/데미지/
 # 최대타수)는 Player가 스킬 티어로 세팅한다. 중력은 Player와 동일해 조준 궤도 미리보기와 실제 비행이 일치.
 #
 # 엄폐 게임플레이의 핵심 도구: 총알은 엄폐물에 막히지만 수류탄은 포물선으로 넘겨 숨은 채 먼 적을 친다.
@@ -27,17 +27,19 @@ func _ready() -> void:
 	shape.radius = 6.0
 	col.shape = shape
 	add_child(col)
-	# 외형 · 작은 어두운 구체 + 앰버 안전핀
-	var b := ColorRect.new()
-	b.color = Color(0.16, 0.17, 0.14)
-	b.size = Vector2(12.0, 12.0)
-	b.position = Vector2(-6.0, -6.0)
-	add_child(b)
-	var pin := ColorRect.new()
-	pin.color = Color(0.90, 0.70, 0.25)
-	pin.size = Vector2(4.0, 4.0)
-	pin.position = Vector2(-2.0, -9.0)
-	add_child(pin)
+	material = Fx.material()
+
+# 외형: 어두운 쇠구슬에 앰버 불빛 띠. 퓨즈가 탈수록 불빛이 빨라지고, 날아온 쪽으로 옅은 꼬리가 남는다.
+func _draw() -> void:
+	var speed: float = velocity.length()
+	if speed > 60.0:
+		draw_set_transform(Vector2.ZERO, velocity.angle() - rotation, Vector2.ONE)
+		var reach: float = clampf(speed * 0.045, 10.0, 34.0)
+		Fx.shape(self, FxRecipes.K_STREAK, Vector2(-reach, 0.0), Vector2(reach, 4.5), Color(1.0, 0.74, 0.34, 0.42))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var burnt: float = FUSE - _fuse
+	var beat: float = 0.5 + 0.5 * sin(burnt * (8.0 + 2.0 * burnt))   # 터지기 직전에도 초당 2.9회를 넘지 않는다
+	Fx.shape(self, FxRecipes.K_ORB, Vector2.ZERO, Vector2(20.0, 20.0), Color(1.0, 0.72, 0.26), beat)
 
 func _physics_process(delta: float) -> void:
 	if _dead:
@@ -45,6 +47,7 @@ func _physics_process(delta: float) -> void:
 	velocity.y += GRAVITY * delta
 	position += velocity * delta
 	rotation += delta * 7.0
+	queue_redraw()
 	_fuse -= delta
 	if _fuse <= 0.0:
 		explode()
@@ -83,27 +86,5 @@ func explode() -> void:
 		var e2: Node2D = it["e"]
 		e2.take_damage(damage)
 		hits += 1
-	_spawn_blast(center)
+	Fx.explosion(get_parent(), center, radius)
 	queue_free()
-
-# 확산 링 · 수류탄이 free돼도 남게 부모(Stage)에 붙인다.
-func _spawn_blast(center: Vector2) -> void:
-	var host: Node = get_parent()
-	if host == null:
-		return
-	var blast := Polygon2D.new()
-	blast.color = Color(1.0, 0.55, 0.30, 0.85)
-	blast.z_index = 3
-	var pts: Array = []
-	for i in 28:
-		var a: float = float(i) * TAU / 28.0
-		pts.append(Vector2(cos(a) * radius, sin(a) * radius))
-	blast.polygon = PackedVector2Array(pts)
-	blast.global_position = center
-	blast.scale = Vector2(0.2, 0.2)
-	host.add_child(blast)
-	var tw := blast.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(blast, "scale", Vector2(1.0, 1.0), 0.30)
-	tw.tween_property(blast, "modulate", Color(1, 1, 1, 0), 0.45)
-	tw.chain().tween_callback(blast.queue_free)

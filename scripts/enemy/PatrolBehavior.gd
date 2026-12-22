@@ -48,7 +48,7 @@ var state: int = State.ROAMING
 var state_timer: float = 0.0
 var fire_armed: bool = false    # FIRING 안에서 true 면 조준 중, false 면 쏜 뒤 자세를 푸는 중
 var fire_cd: float = 0.0        # 다시 겨눌 수 있을 때까지 남은 시간
-var shots: int = 0              # 마지막으로 들이받은 뒤 쏜 횟수
+var volley: int = 0              # 마지막으로 들이받은 뒤 쏜 횟수
 var gap_slot: int = 0           # GAPS 의 몇 번째 거리를 지키는가
 var cornered: bool = false      # 물러설 곳이 없는가. 그러면 맞받아 들이받는다
 var feigning: bool = false      # §4 시선 거짓 · 각성을 숨긴 채 딴 데 보는 척 중인가
@@ -149,7 +149,7 @@ func _tick_manoeuvre(p: Node2D) -> void:
 	e.dir = e.dir_to(p)
 	var gap: float = absf(p.global_position.x - e.global_position.x)
 	var level: bool = absf(e.senses.player_floor - e.global_position.y) <= LEVEL_DY
-	var rushing: bool = shots >= SHOTS_BEFORE_RUSH or cornered
+	var rushing: bool = volley >= SHOTS_BEFORE_RUSH or cornered
 	if level and e.senses.sees and e.on_screen():
 		if gap <= CHARGE_RANGE and EnemyTurns.may_rush(e):
 			_start_charge()
@@ -171,7 +171,7 @@ func _tick_manoeuvre(p: Node2D) -> void:
 func _keep_gap(p: Node2D, gap: float, want: float) -> void:
 	if gap > want + GAP_SLACK:
 		if not _fight_walk(e.dir, p):
-			shots = 0          # 더 다가갈 길이 없다. 서서 쏘는 쪽으로 돌아간다
+			volley = 0          # 더 다가갈 길이 없다. 서서 쏘는 쪽으로 돌아간다
 			cornered = false
 	elif gap < want - GAP_SLACK and not cornered:
 		cornered = not _fight_walk(-e.dir, p)
@@ -203,7 +203,7 @@ func _tick_firing(delta: float, p: Node2D) -> void:
 				e.get_tree().create_timer(ELITE_BURST_GAP).timeout.connect(_fire_second_shot)
 		fire_armed = false
 		state_timer = FIRE_FOLLOW
-		shots += 1
+		volley += 1
 		gap_slot = (gap_slot + 1) % GAPS.size()
 	elif state_timer <= 0.0:
 		state = State.ROAMING
@@ -228,7 +228,7 @@ func _tick_charging(delta: float) -> void:
 		state = State.RECOVERING
 		state_timer = ELITE_RECOVERY if e.elite else RECOVERY
 		e.velocity.x = 0.0
-		shots = 0
+		volley = 0
 		cornered = false
 
 func _tick_recovering(delta: float) -> void:
@@ -329,9 +329,11 @@ func _telegraph_time() -> float:
 	return TELEGRAPH_TIME * (0.6 if GameState.is_high_risk() else 1.0)
 
 func _fire() -> void:
+	shots += 1
 	SfxPlayer.play_at("enemy_patrol_fire", e.global_position)
 	var b := EnemyBullet.new()
 	b.damage = BULLET_DAMAGE
+	b.muzzle_flash = false   # 불꽃은 GuardRig 가 총구에 그린다. 탄은 몸 가까이에서 태어나 총구보다 뒤에 있다
 	# 2026-06-05 사용자 피드백 · 발사가 수평이 아니라 살짝 비스듬해서 옆으로 날아옴.
 	# Patrol은 sniper가 아니므로 정밀 조준 안 함. 그냥 자기 dir 방향으로 수평 발사.
 	# 플레이어가 위/아래에 있으면 점프/숙임으로 회피 가능 · 정찰병 정체성에 맞음.

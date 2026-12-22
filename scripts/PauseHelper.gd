@@ -1,7 +1,9 @@
 class_name PauseHelper
 extends RefCounted
 
-static func build(_owner: Node, on_resume: Callable, on_settings: Callable, on_to_title: Callable) -> CanvasLayer:
+# 일시정지 층을 만들어 돌려준다. 전투, 경로 지도, 튜토리얼이 같은 것을 쓴다.
+# 알맹이는 PausePage 가 그린다. 닫고 멈춤을 푸는 일은 부른 쪽이 맡는다.
+static func build(owner: Node, on_resume: Callable, on_settings: Callable, on_to_title: Callable) -> CanvasLayer:
 	var layer := CanvasLayer.new()
 	layer.layer = 50
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -17,54 +19,15 @@ static func build(_owner: Node, on_resume: Callable, on_settings: Callable, on_t
 		if bgm != null:
 			bgm.set_ducked(false)
 	)
-
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.78)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.process_mode = Node.PROCESS_MODE_ALWAYS
-	layer.add_child(dim)
-
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.process_mode = Node.PROCESS_MODE_ALWAYS
-	layer.add_child(center)
-
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 16)
-	center.add_child(v)
-
-	var title := Label.new()
-	title.text = "일시정지"
-	title.add_theme_font_size_override("font_size", 28)
-	title.add_theme_color_override("font_color", Color(0.95, 0.95, 0.95))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(title)
-
-	var btn_resume := _make_button("계속하기")
-	btn_resume.pressed.connect(on_resume)
-	v.add_child(btn_resume)
-
-	# 스킬 트리 열람 · 전체 트리(라인 점증)를 일시정지 중 확인. 자체 완결 오버레이라
-	# 콜백 불필요(layer 위에 직접 얹고 스스로 닫힘). paused는 건드리지 않음.
-	var btn_tree := _make_button("스킬 트리")
-	btn_tree.pressed.connect(func() -> void: SkillTreeOverlay.open(layer))
-	v.add_child(btn_tree)
-
-	var btn_settings := _make_button("설정")
-	btn_settings.pressed.connect(on_settings)
-	v.add_child(btn_settings)
-
-	var btn_title := _make_button("처음으로")
-	btn_title.pressed.connect(on_to_title)
-	v.add_child(btn_title)
-
-	GameState.arm_focus_with_delay(layer, btn_resume)
+	var page := PausePage.new()
+	page.layer = layer
+	page.scene_kind = {SceneRouter.STAGE: "stage", SceneRouter.ROUTE_MAP: "map", SceneRouter.TUTORIAL: "tutorial"}.get(owner.scene_file_path, "map")
+	# 스킬 트리는 일시정지 위에 얹혔다가 스스로 닫힌다. 멈춤은 건드리지 않는다.
+	page.acts = [
+		{"text": "계속하기", "cb": on_resume},
+		{"text": "스킬 트리", "cb": func() -> void: SkillTreeOverlay.open(layer)},
+		{"text": "설정", "cb": on_settings},
+		{"text": "처음으로", "cb": on_to_title},
+	]
+	layer.add_child(page)
 	return layer
-
-static func _make_button(text: String) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(220, 40)
-	b.add_theme_font_size_override("font_size", 16)
-	b.process_mode = Node.PROCESS_MODE_ALWAYS
-	return b
