@@ -622,6 +622,21 @@ static func sign_plate(p: MeshPainter, x: float, y: float, w: float, h: float, p
 		p.shaft(Vector2(x + w * 0.5, y - 14.0), PI * 0.5, h + 60.0, w * 0.7, w * 1.6, Color(lamp.r, lamp.g, lamp.b, 0.22), 1.3, 1.0)
 		p.end_light()
 
+# 철망을 씌운 타원 등. 벽에 바로 붙는다. power 0 은 꺼진 등, 0.35 아래는 가끔 깜빡인다.
+static func caged_lamp(p: MeshPainter, x: float, y: float, gy: float, light: Color, power: float) -> void:
+	p.grain = 0.0
+	p.oval(Vector2(x, y), 20.0, 12.0, Color(0.090, 0.100, 0.106))
+	p.oval(Vector2(x, y), 15.0, 8.0, light.darkened(0.84) if power <= 0.0 else light.lerp(Color.WHITE, 0.40).darkened(0.25 * (1.0 - power)))
+	for k in 3:
+		p.rect(x - 9.0 + k * 8.0, y - 9.0, 1.4, 18.0, Color(0.05, 0.055, 0.06, 0.85))
+	if power <= 0.0:
+		return
+	p.begin_light(MeshPainter.FAULTY if power < 0.35 else MeshPainter.STEADY, x * 0.01)
+	p.glow(Vector2(x, y), 46.0, 34.0, _a(light.lerp(Color.WHITE, 0.26), 0.60 * power))
+	p.glow(Vector2(x, y + 58.0), 240.0, 170.0, _a(light, 0.36 * power), 1.5)
+	p.glow(Vector2(x, gy + 5.0), 200.0, 13.0, _a(light, 0.30 * power))
+	p.end_light()
+
 # 벽 끝단. 두께가 보이는 콘크리트 기둥 마감. side = +1 이면 오른쪽으로 두께가 보인다.
 static func wall_end(p: MeshPainter, x: float, y0: float, y1: float, w: float, col: Color, side: float) -> void:
 	p.rect_h(x, y0, w, y1 - y0, col.lightened(0.16 if side < 0.0 else 0.02), col.darkened(0.42) if side > 0.0 else col.lightened(0.02))
