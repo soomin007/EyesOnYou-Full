@@ -13,8 +13,8 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const JOBS: Array = [
 	"title", "title_continue", "title_mode", "title_mode_story", "title_tutor", "title_tutor_story", "title_confirm", "title_patch",
 	"routemap_first", "routemap", "routemap_s2", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
-	"routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3", "briefing_act4", "briefing_act5", "levelup",
-	"skilltree", "settings", "settings_av", "death", "ending", "credits", "tutorial", "core_tunnel",
+	"routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3", "briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all",
+	"skilltree", "skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "death", "ending", "credits", "tutorial", "core_tunnel",
 	"core_tunnel_deep", "bestiary", "lock_cutscene", "pause", "clear_banner", "combat", "explosion",
 	"hud_skills", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival",
 ]
@@ -341,24 +341,54 @@ func _job(id: String) -> void:
 			await _frames(300)
 			await _save(id)
 			await _clean(n)
-		"levelup":
+		"levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all":
 			_fresh(1)
 			GameState.player_level = 3
-			GameState.skills["fire_boost"] = 1
 			var host := _stage_bare()
 			await _frames(30)
+			GameState.skills["fire_boost"] = 1
+			GameState.rec_count = 5
+			GameState.followed_count = 3
+			var picks: Array = []
+			var advice: Dictionary = {"line": "사격 강화를 권합니다.", "family": "", "skill_id": "fire_boost"}
+			match id:
+				"levelup_first":
+					advice = {}
+					picks = [SkillTreeData.make_card("glide", 1)]                    # 튜토리얼의 한 장짜리
+				"levelup_long":
+					advice = {"line": "드론이 많습니다. 떠서 피하는 쪽을 권합니다.", "family": SkillTreeData.FAMILY_MOBILITY}
+					picks = [SkillTreeData.make_card("glide", 3), SkillTreeData.make_card("fire_boost", 3), SkillTreeData.make_card("dash_boost", 2)]
+				"levelup_overflow":
+					for l in SkillTreeData.LINES:
+						GameState.skills[str((l as Dictionary).get("id", ""))] = 3
+				"levelup_all":
+					advice = {}
+					picks = [SkillTreeData.make_card("shield", 2), SkillTreeData.make_card("barrier", 1), SkillTreeData.make_card("multishot", 1)]
 			seed(SEED)
-			LevelUpOverlay.show(host, {"line": "사격 강화를 권합니다.", "family": "", "skill_id": "fire_boost"},
-				func(_p: Variant) -> void: pass)
-			await _frames(40)
+			LevelUpOverlay.show(host, advice, func(_p: Variant) -> void: pass, picks)
+			await _frames(80)
 			await _save(id)
 			await _clean(host)
-		"skilltree":
+		"skilltree", "skilltree_new", "skilltree_full", "skilltree_base":
 			_fresh(3)
-			for pair in [["fire_boost", 2], ["glide", 1], ["hp", 1], ["multishot", 1]]:
+			var have: Array = [["fire_boost", 2], ["glide", 1], ["hp", 1], ["multishot", 1]]
+			if id == "skilltree_new":
+				have = []
+			elif id == "skilltree_full":
+				have = []
+				for l in SkillTreeData.LINES:
+					have.append([str((l as Dictionary).get("id", "")), 3])
+			for pair in have:
 				GameState.skills[str((pair as Array)[0])] = int((pair as Array)[1])
 			var o: Node = SkillTreeOverlay.open(self)
-			await _frames(24)
+			await _frames(40)
+			# 고른 가지가 저마다 다른 상태를 찍는다. 이름은 가지 버튼의 sid 이다.
+			var want: String = {"skilltree_full": "explosive", "skilltree_base": "dash"}.get(id, "")
+			if want != "":
+				for b in o.find_children("*", "Button", true, false):
+					if str((b as Button).get_meta("sid", "")) == want:
+						(b as Button).grab_focus()
+				await _frames(6)
 			await _save(id)
 			await _clean(o)
 		"settings", "settings_av":
