@@ -22,6 +22,7 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 | MapShots (`tools/map_shots.tscn`) | 전 맵 61방을 같은 난수, 고정 프레임, 정지 상태로 세 자리씩 찍는다(177장, 약 12초). 같은 코드면 픽셀까지 같다 |
 | UiShots (`tools/ui_shots.tscn`) | 타이틀, 노드맵, 브리핑, 레벨업, 설정, 사망, 엔딩, 보스, 적과 요원 확대까지 30장(약 6초) |
 | SimTrace (`tools/sim_trace.tscn`) | 봇이 전 맵을 15초씩 플레이하는 동안 요원, 적, 탄 상태를 6프레임마다 적는다(약 15초). 동작 보존 증명용 |
+| EnemyScenarios (`tools/enemy_scenarios.tscn`) | 봇 궤적에 잘 안 나오는 적 행동(호출병 증원, 둥지 저격, 엘리트, 위장과 시선 거짓, 농성 사냥, 열차 대피, 호위, 방패 막기) 54가지를 빈 무대에서 일으키고 매 프레임 상태를 적는다(약 15초). `SCEN_OUT=<폴더>`로 전과 후를 각각 돌려 `diff -rq`로 비교한다. `SCEN_SHOTS=60`을 주고 `hidden_desktop.py`로 띄우면 적 그림도 찍는다(590장). 적 코드를 고치면 이것으로 무엇이 달라졌는지 본다 |
 | PerfProbe (`tools/perf_probe.tscn`) | 맵마다 그리기 호출 수, 겹쳐 칠한 면적, 노드 수를 잰다(약 15초). `map_shots.py perf <저장.json>`, `perfdiff <전> <후>`. 그래픽을 고치면 폰 브라우저 예산을 넘지 않는지 확인한다 |
 | `hidden_desktop.py` | 그림이 필요한 실행을 보이지 않는 별도 데스크톱에서 띄운다. 창모드 Godot은 반드시 이것으로 실행한다 |
 | `map_shots.py diff / tracediff / sheet` | 두 폴더 비교(다르면 종료 코드 1), 한눈에 보는 묶음 그림 |
