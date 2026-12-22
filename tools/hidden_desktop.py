@@ -1,0 +1,184 @@
+"""Godot 을 사용자 화면에 띄우지 않고 실행한다.
+
+    python tools/hidden_desktop.py [--timeout 120] [--env KEY=VALUE ...] -- <godot 인자...>
+    예) python tools/hidden_desktop.py --env SHOT_OUT=C:/tmp/a -- --path . --fixed-fps 60 --disable-vsync tools/map_shots.tscn
+
+왜 필요한가: 헤드리스로 띄우면 Godot 은 그림을 그리지 않는다. 그림이 필요하면 진짜 창이 있어야 하는데, 창을 화면 밖
+좌표에 두는 방법(--position -4000,-4000)은 통하지 않는다. Godot 이 창 좌표를 보이는 화면 범위로 끌어온다. 그래서 창이
+사용자가 하던 일 위에 뜨고 초점까지 빼앗는다(2026-12-22 사용자 지적).
+여기서는 윈도우의 별도 데스크톱(Win32 desktop)을 만들어 그 위에서 실행한다. GPU 는 그대로 쓰고, 사용자 화면에는
+아무것도 나타나지 않는다. 윈도우가 아니면 평소처럼 실행한다.
+
+사용자가 컴퓨터를 쓰는 중일 수 있으므로 우선순위를 낮추고, 동시에 도는 수를 컴퓨터 전체에서 제한한다
+(창모드 3개, 헤드리스 7개 · 여러 작업 폴더에서 동시에 불러도 합쳐서 이 수를 넘지 않는다).
+"""
+
+import ctypes
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from contextlib import contextmanager
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+GODOT = os.environ.get("GODOT", r"C:\Users\soomi\Godot\Godot_v4.6.1-stable_win64_console.exe")
+WINDOWED_SLOTS = 3
+HEADLESS_SLOTS = 7
+IS_WIN = sys.platform == "win32"
+BELOW_NORMAL = 0x4000
+NO_WINDOW = 0x08000000
+
+if IS_WIN:
+    import msvcrt
+    from ctypes import wintypes as W
+
+    _k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    _u32 = ctypes.WinDLL("user32", use_last_error=True)
+
+    class _StartupInfo(ctypes.Structure):
+        _fields_ = [
+            ("cb", W.DWORD), ("lpReserved", W.LPWSTR), ("lpDesktop", W.LPWSTR), ("lpTitle", W.LPWSTR),
+            ("dwX", W.DWORD), ("dwY", W.DWORD), ("dwXSize", W.DWORD), ("dwYSize", W.DWORD),
+            ("dwXCountChars", W.DWORD), ("dwYCountChars", W.DWORD), ("dwFillAttribute", W.DWORD),
+            ("dwFlags", W.DWORD), ("wShowWindow", W.WORD), ("cbReserved2", W.WORD), ("lpReserved2", ctypes.c_void_p),
+            ("hStdInput", W.HANDLE), ("hStdOutput", W.HANDLE), ("hStdError", W.HANDLE),
+        ]
+
+    class _ProcessInfo(ctypes.Structure):
+        _fields_ = [("hProcess", W.HANDLE), ("hThread", W.HANDLE), ("dwProcessId", W.DWORD), ("dwThreadId", W.DWORD)]
+
+    _u32.CreateDesktopW.argtypes = [W.LPCWSTR, W.LPCWSTR, ctypes.c_void_p, W.DWORD, W.DWORD, ctypes.c_void_p]
+    _u32.CreateDesktopW.restype = W.HANDLE
+    _k32.CreateProcessW.argtypes = [
+        W.LPCWSTR, W.LPWSTR, ctypes.c_void_p, ctypes.c_void_p, W.BOOL, W.DWORD, ctypes.c_void_p, W.LPCWSTR,
+        ctypes.POINTER(_StartupInfo), ctypes.POINTER(_ProcessInfo),
+    ]
+    _k32.CreateProcessW.restype = W.BOOL
+    _k32.WaitForSingleObject.argtypes = [W.HANDLE, W.DWORD]
+    _k32.WaitForSingleObject.restype = W.DWORD
+    _k32.GetExitCodeProcess.argtypes = [W.HANDLE, ctypes.POINTER(W.DWORD)]
+    _k32.TerminateProcess.argtypes = [W.HANDLE, W.UINT]
+    _k32.CloseHandle.argtypes = [W.HANDLE]
+    _k32.SetHandleInformation.argtypes = [W.HANDLE, W.DWORD, W.DWORD]
+    _k32.CreateSemaphoreW.argtypes = [ctypes.c_void_p, W.LONG, W.LONG, W.LPCWSTR]
+    _k32.CreateSemaphoreW.restype = W.HANDLE
+    _k32.ReleaseSemaphore.argtypes = [W.HANDLE, W.LONG, ctypes.c_void_p]
+
+_DESKTOP = "eoy_capture"
+_desktop_handle = None   # 핸들을 쥐고 있어야 데스크톱이 사라지지 않는다
+
+
+@contextmanager
+def _slot(kind: str, count: int):
+    """컴퓨터 전체에서 동시에 도는 Godot 수를 제한한다. 자리가 안 나면 3분 뒤에는 그냥 진행한다."""
+    if not IS_WIN:
+        yield
+        return
+    h = _k32.CreateSemaphoreW(None, count, count, f"Local\\eoy_{kind}_slots")
+    got = bool(h) and _k32.WaitForSingleObject(h, 180_000) == 0
+    try:
+        yield
+    finally:
+        if got:
+            _k32.ReleaseSemaphore(h, 1, None)
+        if h:
+            _k32.CloseHandle(h)
+
+
+def run_headless(args: list[str], env: dict, timeout: float) -> tuple[int, str]:
+    """헤드리스 실행. 우선순위를 낮추고 콘솔 창도 만들지 않는다."""
+    cmd = [GODOT, "--headless"] + args
+    with _slot("headless", HEADLESS_SLOTS):
+        p = subprocess.run(cmd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           timeout=timeout, creationflags=(BELOW_NORMAL | NO_WINDOW) if IS_WIN else 0)
+    return p.returncode, p.stdout + p.stderr
+
+
+def run_hidden(args: list[str], env: dict, timeout: float) -> tuple[int, str]:
+    """그림이 필요한 실행. 창은 별도 데스크톱에만 생긴다. 시간을 넘기면 subprocess.TimeoutExpired."""
+    cmd = [GODOT] + args
+    with _slot("windowed", WINDOWED_SLOTS):
+        if not IS_WIN:
+            p = subprocess.run(cmd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+            return p.returncode, p.stdout + p.stderr
+        return _run_on_desktop(cmd, env, timeout)
+
+
+def _run_on_desktop(cmd: list[str], env: dict, timeout: float) -> tuple[int, str]:
+    global _desktop_handle
+    if _desktop_handle is None:
+        _desktop_handle = _u32.CreateDesktopW(_DESKTOP, None, None, 0, 0x10000000, None)
+        if not _desktop_handle:
+            raise ctypes.WinError(ctypes.get_last_error())
+    si = _StartupInfo()
+    si.cb = ctypes.sizeof(si)
+    si.lpDesktop = "WinSta0\\" + _DESKTOP
+    si.dwFlags = 0x100   # STARTF_USESTDHANDLES
+    with tempfile.TemporaryFile() as out, open(os.devnull, "rb") as nul:
+        h_out, h_nul = msvcrt.get_osfhandle(out.fileno()), msvcrt.get_osfhandle(nul.fileno())
+        for h in (h_out, h_nul):
+            _k32.SetHandleInformation(h, 1, 1)
+        si.hStdInput, si.hStdOutput, si.hStdError = h_nul, h_out, h_out
+        block = "\0".join(f"{k}={v}" for k, v in sorted(env.items(), key=lambda t: t[0].upper())) + "\0\0"
+        pi = _ProcessInfo()
+        flags = 0x400 | NO_WINDOW | BELOW_NORMAL   # 0x400 = 환경 블록이 유니코드
+        if not _k32.CreateProcessW(None, ctypes.create_unicode_buffer(subprocess.list2cmdline(cmd)), None, None, True, flags,
+                                   ctypes.create_unicode_buffer(block), None, ctypes.byref(si), ctypes.byref(pi)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        try:
+            if _k32.WaitForSingleObject(pi.hProcess, int(timeout * 1000)) != 0:
+                # _console.exe 는 본체를 자식으로 띄우므로 가지째 끝낸다(내가 띄운 프로세스만).
+                subprocess.run(["taskkill", "/PID", str(pi.dwProcessId), "/T", "/F"], capture_output=True, creationflags=NO_WINDOW)
+                raise subprocess.TimeoutExpired(cmd, timeout)
+            code = W.DWORD()
+            _k32.GetExitCodeProcess(pi.hProcess, ctypes.byref(code))
+        finally:
+            _k32.CloseHandle(pi.hThread)
+            _k32.CloseHandle(pi.hProcess)
+        out.seek(0)
+        return code.value, out.read().decode("utf-8", "replace")
+
+
+def isolated_env(folder: Path, extra: dict | None = None) -> dict:
+    """APPDATA 를 바꿔 user:// 를 나눈다. 실제 세이브를 건드리지 않고 동시에 돌려도 섞이지 않는다."""
+    folder.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ)
+    env["APPDATA"] = str(folder)
+    env.update(extra or {})
+    return env
+
+
+def main() -> int:
+    argv = sys.argv[1:]
+    if "--" not in argv:
+        print(__doc__)
+        return 2
+    cut = argv.index("--")
+    head, args = argv[:cut], argv[cut + 1:]
+    timeout, extra = 120.0, {}
+    i = 0
+    while i < len(head):
+        if head[i] == "--timeout":
+            timeout = float(head[i + 1])
+        elif head[i] == "--env":
+            k, _, v = head[i + 1].partition("=")
+            extra[k] = v
+        i += 2
+    t0 = time.time()
+    with tempfile.TemporaryDirectory(prefix="hidden_", ignore_cleanup_errors=True) as td:
+        env = isolated_env(Path(td) / "ud", extra)
+        if "APPDATA" in extra:
+            env["APPDATA"] = extra["APPDATA"]
+        rc, log = (run_headless([a for a in args if a != "--headless"], env, timeout) if "--headless" in args
+                   else run_hidden(args, env, timeout))
+    print(log)
+    print(f"[hidden] rc={rc} {time.time() - t0:.1f}초")
+    return rc
+
+
+if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main())
