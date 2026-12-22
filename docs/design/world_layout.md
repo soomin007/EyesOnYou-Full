@@ -4,7 +4,7 @@
 > Stage.gd + MapData.gd가 이 문서를 따라 동작한다.
 >
 > ⚠️ 아래 좌표·맵별 명세는 **데모 11맵 시점**에 쓴 것이다(2026-08-14 확인). 현행 맵은 36종이고
-> 확장 맵·기믹 맵·처리별 탈출 4종의 좌표는 `scripts/MapData.gd::get_layout`이 단일 진실이다.
+> 확장 맵·기믹 맵·처리별 탈출 4종의 좌표는 `scripts/maps/Maps*.gd`가 단일 진실이다(`scripts/MapData.gd`가 읽는 창구).
 > 템플릿·메커닉 정의(이 문서의 본론)는 그대로 유효하며, 새 맵도 이 틀을 따른다.
 
 ---
@@ -271,7 +271,7 @@ platform layout:
 
 > ⚠️ **세로 등반 → 가로 냉각 통로로 전면 교체.** 서사 훅: 서버(=VEIL 하드웨어)를 식히는 냉각 플랜트.
 > 시그니처 해저드 = **증기 분출구**(`SteamVent.gd`, 바닥에서 주기 분출). 드론 주력(상성=글라이드) +
-> 고립 글라이드 게이트(삼단점프 전용). 라이브 좌표는 `MapData._cooling()` 참조. 아래 옛 VERTICAL 블록은 폐기.
+> 고립 글라이드 게이트(삼단점프 전용). 라이브 좌표는 `MapsWater._cooling()` 참조. 아래 옛 VERTICAL 블록은 폐기.
 
 ```
 (폐기 · 옛 VERTICAL_UP 레이아웃)
@@ -616,9 +616,9 @@ camera:       가로 follow
 
 ---
 
-### 2.x A2 확장 맵 (좌표 진실 = MapData.gd)
+### 2.x A2 확장 맵 (좌표 진실 = scripts/maps/Maps*.gd)
 
-본편 A2 분량 확대로 추가/합류한 맵. 상세 좌표는 `MapData.gd`가 진실 · 여기선 역할만.
+본편 A2 분량 확대로 추가/합류한 맵. 상세 좌표는 `scripts/maps/Maps*.gd`가 진실 · 여기선 역할만.
 
 - **서버 회랑 (server_hall) · HORIZONTAL, 막3 전투 s6**: datacenter와 같은 적(드론+저격) 통과형 회랑. 핵심부 직전.
 - **지하 주차장 (parking_lot) · HORIZONTAL, 막1 s0~1**: 차량/기둥 엄폐 + 방패병 1 도입. s0 선택지를 2→3으로.

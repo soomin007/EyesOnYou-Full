@@ -34,7 +34,7 @@
 - `scripts/BotRunner.gd` + `scenes/bot_runner.tscn`: 빌드 프리셋(base/mid/max) × 맵
   스위트를 time_scale 3으로 자동 주파, `[BOT]` 한 줄 지표 출력.
   실행: `godot --path . --audio-driver Dummy scenes/bot_runner.tscn`
-- `MapData._bot_bench()`(route_bot_bench): 봇 계측 전용 표준 조우 벤치 · 게임 미노출
+- `MapsBench._bot_bench()`(route_bot_bench): 봇 계측 전용 표준 조우 벤치 · 게임 미노출
   (RouteData 미등록이라 선택지에 안 뜬다). 평지 ARENA에 동일 조우(순찰 2+폭탄병 1)
   3웨이브. 수직 지형은 봇 등반 한계가 측정을 오염시켜(datacenter 교훈) 평지로 고정,
   방패병은 상성 카운터(폭발물) 요구라 화력 비교에서 제외.
