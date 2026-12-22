@@ -51,6 +51,7 @@ const VIG_DARK_A: float = 0.66                # degradation 검정 비네트 알
 
 var _t: float = 0.0
 var _seen: Dictionary = {}                    # instance_id → 처음 본 _t (페이드인용)
+var _key_next: int = 0                        # _marker_key 가 적에게 매기는 순번
 var _degrade_t: float = -1.0                  # >=0 이면 ACT3 degradation 진행 중 (시작 시각)
 var _jam_intro_called: bool = false           # 재밍 필드 첫 진입 시 VEIL 반응 1회(맵당)
 var _tag_id: int = -1                         # 런 첫 마커 서명 태그 대상(인지 강화 ①)
@@ -346,7 +347,8 @@ func _draw() -> void:
 		if _enemy_in_jam(en, jammers) and not _recon:
 			continue   # 재밍 구역 안 적은 VEIL이 못 봄 · 마커 없음. 정찰 보상은 관통(사전 좌표 확보 서사)
 		# degradation 중 일부 위협은 VEIL이 영영 못 본다 = 요원이 직접 봐야 함 (역전의 실물)
-		if degraded and (id % 100) < BLIND_PCT and not _recon:
+		var key: int = _marker_key(en)
+		if degraded and (key % 100) < BLIND_PCT and not _recon:
 			continue
 		var danger: bool = en.has_method("veil_is_telegraphing") and en.veil_is_telegraphing()
 		var col: Color = WARN if danger else CALM
@@ -357,18 +359,18 @@ func _draw() -> void:
 		if alpha_mul <= 0.01:
 			continue
 		if degraded:
-			var phase: float = float(id % 997) * 0.0131
+			var phase: float = float(key % 997) * 0.0131
 			# 주기의 ~45%는 VEIL이 못 봄 → 마커 꺼짐 (평시 대비 확실히 더 자주)
 			if fmod(_t * 0.9 + phase, 1.0) < 0.45:
 				continue
 			alpha_mul *= clamp(0.45 + 0.3 * sin(_t * 6.0 + phase), 0.18, 0.72)
 		if glitch > 0.0:
-			alpha_mul *= 1.0 - 0.6 * glitch * (0.5 + 0.5 * sin(_t * 40.0 + float(id)))
+			alpha_mul *= 1.0 - 0.6 * glitch * (0.5 + 0.5 * sin(_t * 40.0 + float(key % 997)))
 		if danger:
 			alpha_mul *= 0.7 + 0.3 * sin(_t * 11.0)
 		var jitter: Vector2 = Vector2.ZERO
 		if glitch > 0.0:
-			jitter = Vector2(sin(_t * 37.0 + float(id)), cos(_t * 41.0 + float(id))) * 6.0 * glitch
+			jitter = Vector2(sin(_t * 37.0 + float(key % 997)), cos(_t * 41.0 + float(key % 997))) * 6.0 * glitch
 		var spos: Vector2 = xform * wpos + jitter
 		var on_screen: bool = spos.x >= 0.0 and spos.x <= view.x and spos.y >= 0.0 and spos.y <= view.y
 		# ① 런 첫 마커 서명(인지 강화 2026-08-14) · 첫 표식 옆에 1회 "VEIL" 태그를 붙여
@@ -414,6 +416,15 @@ func _draw() -> void:
 				_draw_poi_marker(pspos)
 			else:
 				_draw_poi_edge_dot(pspos, view)
+
+# 적마다 고정된 값. 시야 붕괴 때 VEIL이 못 보는 적과 깜빡임 위상을 이 값으로 고른다.
+# 객체 번호(get_instance_id)를 쓰면 부팅 때 만들어진 객체 수에 따라 고르는 적이 달라져,
+# 코드 파일만 나눠도 화면 비교가 거짓으로 어긋난다(2026-12-22).
+func _marker_key(en: Node2D) -> int:
+	if not en.has_meta("veil_key"):
+		_key_next += 1
+		en.set_meta("veil_key", absi(hash(Vector2i(_key_next, GameState.current_stage * 16 + GameState.current_segment))))
+	return int(en.get_meta("veil_key"))
 
 # 정찰 POI · 화면 안: 작은 다이아 윤곽 + 중심점 + 느린 맥동(점멸 아님 · 광과민 배려).
 # 위협 마커(20px 시안/주황)보다 작고 차분한 청색 · "위험"이 아니라 "챙길 것"으로 읽히게.

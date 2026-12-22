@@ -9,6 +9,10 @@
 여기서는 윈도우의 별도 데스크톱(Win32 desktop)을 만들어 그 위에서 실행한다. GPU 는 그대로 쓰고, 사용자 화면에는
 아무것도 나타나지 않는다. 윈도우가 아니면 평소처럼 실행한다.
 
+게임 패드는 데스크톱이나 초점과 상관없이 모든 프로그램에 전달된다. 사용자가 패드로 다른 게임을 하면 그 입력이 여기
+들어와 컷씬이 넘어가고 조작 안내가 패드 표기로 바뀐다. 거꾸로 여기서 패드를 진동시킬 수도 있다. 그래서 패드를 아예
+못 보게 막는다(PAD_OFF).
+
 사용자가 컴퓨터를 쓰는 중일 수 있으므로 우선순위를 낮추고, 동시에 도는 수를 컴퓨터 전체에서 제한한다
 (창모드 3개, 헤드리스 7개 · 여러 작업 폴더에서 동시에 불러도 합쳐서 이 수를 넘지 않는다).
 """
@@ -27,6 +31,8 @@ GODOT = os.environ.get("GODOT", r"C:\Users\soomi\Godot\Godot_v4.6.1-stable_win64
 WINDOWED_SLOTS = 3
 HEADLESS_SLOTS = 7
 IS_WIN = sys.platform == "win32"
+# 있을 수 없는 장치 번호만 허용해 연결된 패드를 전부 무시하게 한다(Godot 은 SDL 로 패드를 읽는다).
+PAD_OFF = {"SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT": "0x0001/0x0001"}
 BELOW_NORMAL = 0x4000
 NO_WINDOW = 0x08000000
 
@@ -99,6 +105,7 @@ def run_headless(args: list[str], env: dict, timeout: float) -> tuple[int, str]:
 def run_hidden(args: list[str], env: dict, timeout: float) -> tuple[int, str]:
     """그림이 필요한 실행. 창은 별도 데스크톱에만 생긴다. 시간을 넘기면 subprocess.TimeoutExpired."""
     cmd = [GODOT] + args
+    env = {**env, **PAD_OFF}
     with _slot("windowed", WINDOWED_SLOTS):
         if not IS_WIN:
             p = subprocess.run(cmd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
@@ -109,9 +116,16 @@ def run_hidden(args: list[str], env: dict, timeout: float) -> tuple[int, str]:
 def _run_on_desktop(cmd: list[str], env: dict, timeout: float) -> tuple[int, str]:
     global _desktop_handle
     if _desktop_handle is None:
-        _desktop_handle = _u32.CreateDesktopW(_DESKTOP, None, None, 0, 0x10000000, None)
-        if not _desktop_handle:
-            raise ctypes.WinError(ctypes.get_last_error())
+        # 여러 실행이 같은 순간에 시작하면 드물게 접근 거부(5)가 난다. 잠깐 쉬었다 다시 연다.
+        for attempt in range(12):
+            _desktop_handle = _u32.CreateDesktopW(_DESKTOP, None, None, 0, 0x10000000, None)
+            if _desktop_handle:
+                break
+            error = ctypes.get_last_error()
+            time.sleep(0.15 + 0.1 * attempt)
+        else:
+            _desktop_handle = None
+            raise ctypes.WinError(error)
     si = _StartupInfo()
     si.cb = ctypes.sizeof(si)
     si.lpDesktop = "WinSta0\\" + _DESKTOP
@@ -146,9 +160,6 @@ def isolated_env(folder: Path, extra: dict | None = None) -> dict:
     folder.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
     env["APPDATA"] = str(folder)
-    # 사용자가 쓰는 게임패드를 이 실행에서만 무시한다. Godot 은 창이 어디에 있든 패드 입력을 읽어서, 사용자가 다른 게임을
-    # 하는 동안 찍으면 조작 안내가 패드용으로 바뀌고 요원이 스틱을 따라 움직였다(2026-12-22 실측, 177장 전부 다름).
-    env["SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT"] = "0x0001/0x0001"   # 없는 장치 번호 = 전부 무시
     env.update(extra or {})
     return env
 

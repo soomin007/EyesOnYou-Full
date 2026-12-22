@@ -57,3 +57,6 @@ Eyes on You.offline.html
 # Local Claude artifacts
 .claude/
 assets_src/
+
+# 파이썬 캐시
+__pycache__/
