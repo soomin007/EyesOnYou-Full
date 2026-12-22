@@ -24,6 +24,7 @@ const AMBUSH_MAX: int = 3
 const CROWD_WINDOW: float = 900.0
 const CROWD_MAX: int = 5
 const GRENADIER_GAP: float = 700.0
+const START_APART: float = 60.0   # 출발점과 기믹 사이. 요원 몸의 반폭 14에 한 걸음을 더했다
 
 static func check(rid: String, act: int, layout: Dictionary) -> Array:
 	var bad: Array = []
@@ -38,6 +39,7 @@ static func check(rid: String, act: int, layout: Dictionary) -> Array:
 		bad.append_array(_check_spot(layout, u))
 		bad.append_array(_check_start(layout, u))
 		bad.append_array(_check_goal(layout, u))
+	bad.append_array(_check_start_ground(layout))
 	bad.append_array(_check_kinds(rid, act, standing))
 	bad.append_array(_check_crowd(layout, standing))
 	bad.append_array(_check_gate(layout, standing))
@@ -136,6 +138,46 @@ static func _check_start(layout: Dictionary, u: Dictionary) -> Array:
 	var faces_start: bool = int((u["traits"] as Dictionary).get("face", 0)) == int(signf(start.x - at.x))
 	var need: float = START_CLEAR_FACING if faces_start else START_CLEAR
 	return ["%s 출발점과 %dpx (필요 %d)" % [_name(u), int(gap), int(need)]] if gap < need else []
+
+# 들어서자마자 기믹 안에 서 있지 않은가. 코드가 놓는 판정(압력판, 단말기, 골)은 자료에 없으므로 BootSweep 이 방을 띄워서 본다.
+static func _check_start_ground(layout: Dictionary) -> Array:
+	if _is_vertical(layout):
+		return []
+	var x: float = (layout.get("player_start", Vector2(140.0, 540.0)) as Vector2).x
+	var bad: Array = []
+	for s in _gimmick_spans(layout):
+		var gap: float = maxf(float(s["left"]) - x, x - float(s["right"]))
+		if gap < START_APART:
+			bad.append("출발점(x%d)이 %s(x%d~%d)에 닿는다" % [int(x), s["what"], int(s["left"]), int(s["right"])])
+	return bad
+
+# 바닥을 차지하는 기믹의 좌우 폭. 판정 폭은 각 기믹 스크립트에 있는 값이다.
+static func _gimmick_spans(layout: Dictionary) -> Array:
+	var out: Array = []
+	for rule in [["steam_vents", 32.0, "증기 분출구"], ["drips", 30.0, "낙수"], ["tripwires", 4.0, "감지선"], ["shutters", 13.0, "셔터"]]:
+		for g in layout.get(rule[0], []):
+			var gx: float = float((g as Dictionary).get("x", 0.0))
+			out.append({"left": gx - float(rule[1]), "right": gx + float(rule[1]), "what": rule[2]})
+	for rule in [["arc_zones", "x1", "x2", "방전 구간"], ["conveyors", "x1", "x2", "벨트"], ["debris_zones", "x_min", "x_max", "낙하 잔해 구간"]]:
+		for g in layout.get(rule[0], []):
+			out.append({"left": float((g as Dictionary).get(rule[1], 0.0)), "right": float((g as Dictionary).get(rule[2], 0.0)), "what": rule[3]})
+	for rule in [["spikes", 90.0, "가시"], ["deceit_spikes", 120.0, "위장 가시"], ["deceit_spikes_alt", 120.0, "위장 가시"], ["hurdles", 50.0, "잔해"]]:
+		for g in layout.get(rule[0], []):
+			var d: Dictionary = g
+			var half: float = float(d.get("w", rule[1])) * 0.5
+			out.append({"left": float(d.get("x", 0.0)) - half, "right": float(d.get("x", 0.0)) + half, "what": rule[2]})
+	for c in layout.get("destructible_covers", []):
+		var at: Vector2 = (c as Dictionary).get("pos", Vector2.ZERO)
+		var hw: float = float((c as Dictionary).get("w", 96.0)) * 0.5
+		out.append({"left": at.x - hw, "right": at.x + hw, "what": "엄폐물"})
+	for j in layout.get("discharge_jets", []):
+		var jx: float = float((j as Dictionary).get("x", 0.0))
+		var end: float = jx + float((j as Dictionary).get("len", 480.0)) * float((j as Dictionary).get("dir", 1))
+		out.append({"left": minf(jx, end), "right": maxf(jx, end), "what": "방류"})
+	var lever: Variant = (layout.get("mid_gate", {}) as Dictionary).get("lever")
+	if lever is Vector2:
+		out.append({"left": (lever as Vector2).x - 20.0, "right": (lever as Vector2).x + 20.0, "what": "레버"})
+	return out
 
 static func _check_goal(layout: Dictionary, u: Dictionary) -> Array:
 	if str(layout.get("goal_type", "POSITION")) != "POSITION" or _is_vertical(layout):
