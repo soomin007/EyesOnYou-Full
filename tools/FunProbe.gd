@@ -57,6 +57,7 @@ func _run() -> void:
 		# 게임은 화면비를 지키지만, 필름은 창을 넓히면(film --size 1600x720) 그만큼 더 보이게 찍는다.
 		get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 		_pool = 5   # 하트 예순 개가 화면 위를 덮어 천장의 장치가 보이지 않는다
+		GameState.sfx_captions = true   # 필름에는 소리가 없다. 소리로 먼저 오는 예고를 글로 남긴다
 	if OS.get_environment("FUN_FILM_AT") != "":
 		for i in 3:
 			_film_at[i] = int(OS.get_environment("FUN_FILM_AT").get_slice(",", i))
