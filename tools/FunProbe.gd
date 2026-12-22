@@ -11,8 +11,8 @@ extends Node
 # FUN_FILM 에 폴더를 주면 플레이하는 동안의 화면을 일정한 간격으로 찍는다(FUN_FILM_AT=처음,끝,간격, 단위는 프레임).
 # 봇이 어떻게 싸우는지 숫자로 모자랄 때 눈으로 본다. python tools/fun_probe.py film 이 이 기능을 쓴다.
 # FUN_START=x,y 이면 요원을 그 자리에 세우고 시작한다. 봇이 못 오르는 세로 방의 위층을 볼 때 쓴다.
-# FUN_HITS=1 이면 맞을 때마다 자리와 때린 스크립트를, 유탄이 날아올 때마다 떨어질 자리를 적는다(run --hits).
-# 피해가 튀는 방에서 무엇이 때리는지, 유탄병이 놓인 자리에서 정말 던지는지 본다.
+# FUN_HITS=1 이면 맞을 때마다 자리와 때린 스크립트를, 유탄이 날아올 때마다 떨어질 자리를, 매복이 터질 때마다 앞에 남은
+# 적의 수를 적는다(run --hits). 피해가 튀는 방에서 무엇이 때리는지, 유탄병이 놓인 자리에서 정말 던지는지, 매복이 싸움과 겹치는지 본다.
 
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const SEED: int = 20261223
@@ -137,6 +137,7 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	var tall: bool = str(MapData.get_layout(rid).get("world_type", "HORIZONTAL")).begins_with("VERTICAL")
 	var done: String = "TIME"
 	var t0: int = Time.get_ticks_msec()
+	var traps_set: int = _ambushes_left(stage)
 	while frames < int(LIMIT_S * 60.0):
 		await get_tree().physics_frame
 		frames += 1
@@ -186,6 +187,9 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 			if _hits and not g.has_meta("fun_seen"):
 				g.set_meta("fun_seen", true)
 				print("[FUN] HIT %s:%d %s %d %d (던진 유탄)" % [rid, seg, style, int(spot.x), int(spot.y)])
+		if _hits and _ambushes_left(stage) < traps_set:
+			traps_set = _ambushes_left(stage)
+			print("[FUN] HIT %s:%d %s %d %d (매복이 터짐, 화면 안에 남은 적 %d)" % [rid, seg, style, p.global_position.x, p.global_position.y, _in_view(p)])
 		total = maxi(total, alive + GameState.kills_total - kills0)
 		near += 1 if seen else 0
 		threat += 1 if danger else 0
@@ -235,6 +239,17 @@ func _log_hit(tag: String) -> void:
 	if by == "Enemy._check_touch_player":
 		by = "몸에 닿음(%s)" % _nearest_kind(p.global_position)
 	print("[FUN] HIT %s %d %d %s" % [tag, p.global_position.x, p.global_position.y, by])
+
+func _ambushes_left(stage: Node) -> int:
+	var waves := stage.get("waves") as StageWaves
+	return waves._ambushes.size() if waves != null else 0
+
+func _in_view(p: Node2D) -> int:
+	var n: int = 0
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e is Enemy and not (e as Enemy).dead and absf((e as Enemy).global_position.x - p.global_position.x) <= SCREEN_X:
+			n += 1
+	return n
 
 func _nearest_kind(at: Vector2) -> String:
 	var kind: String = "?"

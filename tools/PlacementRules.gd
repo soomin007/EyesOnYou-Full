@@ -61,6 +61,7 @@ static func check(rid: String, act: int, layout: Dictionary) -> Array:
 		bad.append_array(_check_throw(layout, u))
 	bad.append_array(_check_start_ground(layout))
 	bad.append_array(_check_low_platforms(layout))
+	bad.append_array(_check_tripwires(layout))
 	bad.append_array(_check_kinds(rid, act, standing))
 	bad.append_array(_check_crowd(layout, standing))
 	bad.append_array(_check_gate(layout, standing))
@@ -213,6 +214,24 @@ static func _gimmick_spans(layout: Dictionary) -> Array:
 	if lever is Vector2:
 		out.append({"left": (lever as Vector2).x - 20.0, "right": (lever as Vector2).x + 20.0, "what": "레버"})
 	return out
+
+# 감지선은 걷는 요원의 발에 걸려야 한다. LaserTripwire 는 발의 높이만 보므로, 바닥에서 떠 있는 선은 밑으로 걸어 지나가도 켜지지 않는다.
+static func _check_tripwires(layout: Dictionary) -> Array:
+	var bad: Array = []
+	if _is_vertical(layout):
+		return bad
+	var gy: float = ground_y(layout)
+	for t in layout.get("tripwires", []):
+		var wire: Dictionary = t
+		var y0: float = float(wire.get("y", 0.0))
+		var y1: float = y0 + float(wire.get("len", 240.0)) * (-1.0 if str(wire.get("dir", "down")) == "up" else 1.0)
+		if minf(y0, y1) > gy - 2.0 or maxf(y0, y1) < gy - 2.0:
+			bad.append("감지선(%d) 바닥(%d)에 닿지 않아 걸어서는 켜지지 않는다" % [int(wire.get("x", 0.0)), int(gy)])
+		var linked: Array = (layout.get("traps", []) as Array).filter(func(g: Dictionary) -> bool:
+			return str(g.get("trigger_id", "")) == str(wire.get("trigger_id", "")))
+		if linked.is_empty():
+			bad.append("감지선(%d) 이어진 포탑이 없다" % int(wire.get("x", 0.0)))
+	return bad
 
 static func _check_goal(layout: Dictionary, u: Dictionary) -> Array:
 	if str(layout.get("goal_type", "POSITION")) != "POSITION" or _is_vertical(layout):
