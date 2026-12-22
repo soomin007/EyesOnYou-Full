@@ -178,7 +178,7 @@ func _on_body_entered(body: Node) -> void:
 			if cover != null:
 				cover.hit_by_volley()
 			else:
-				body.call("hit_by_bullet")   # 자체 SFX·균열 처리
+				body.call("hit_by_bullet")   # 소리와 균열은 그쪽에서 처리한다
 			_show_wall_hit(Fx.Mat.METAL)
 			queue_free()
 			return

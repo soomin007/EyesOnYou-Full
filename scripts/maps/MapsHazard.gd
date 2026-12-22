@@ -471,7 +471,7 @@ static func _holdout() -> Dictionary:
 		"goal_pos":     Vector2.ZERO,
 		"camera_mode":  "FIXED",
 		"ground_y":     820.0,
-		# 부서지는 바리케이드 · 안쪽 2개(주 엄폐) + 바깥 2개(완충). 좌우 대칭.
+		# 부서지는 바리케이드. 안쪽 둘이 주 엄폐이고 바깥 둘은 완충이다. 좌우 대칭.
 		# 안쪽 두 방벽 사이에서 쏜 탄은 방벽의 틈으로 나가고 적의 탄은 막힌다(DestructibleCover.lets_out).
 		# 내구는 바깥이 둘째 웨이브쯤, 안쪽이 넷째와 마지막 웨이브 사이에 무너지게 잡았다. 앞의 싸움에서는 버티고,
 		# 뒤로 갈수록 자리를 잃는다. 바꾸면 fun_probe run --hits 의 (엄폐물이 부서짐) 줄에서 몇 초를 버티는지 본다.

@@ -240,7 +240,7 @@ func _do_spawn_wave(idx: int) -> void:
 	var wave: Dictionary = _waves_data[idx]
 	var enemies: Dictionary = wave.get("enemies", {})
 	_spawn_from_enemies_dict(enemies, idx)
-	# 실제 spawn된 수 · group 차이로 계산 (이야기 모드에서 빠지는 드론까지 맞게 센다)
+	# 실제로 나온 수. 그룹 크기의 차이로 세어, 이야기 모드에서 빠지는 드론까지 맞게 센다.
 	var after: int = host.get_tree().get_nodes_in_group("enemy").size()
 	var spawned: int = after - before
 	_wave_initial_count[idx] = spawned
