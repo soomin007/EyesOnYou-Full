@@ -112,9 +112,55 @@ func _leak(n: Node, id: String) -> void:
 	for c in n.get_children():
 		_leak(c, id)
 
+# UI_AUDIT=1 이면 화면마다 글의 자리와 색, 초점이 닿지 못하는 단추를 <폴더>/audit/<화면>.json 에 적는다.
+# python tools/ui_audit.py <폴더> 가 사진과 견주어 대비를 잰다.
+func _audit(id: String) -> void:
+	var said: Array = []
+	var seats: Array = []
+	_audit_walk(get_tree().root, said, seats)
+	var now: Control = get_viewport().gui_get_focus_owner()
+	var seen: Dictionary = {}
+	var line: Array = [now] if now != null else []
+	while not line.is_empty():
+		var c: Control = line.pop_back()
+		if c == null or seen.has(c):
+			continue
+		seen[c] = true
+		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			line.append(c.find_valid_focus_neighbor(side))
+	var lost: Array = []
+	for c in seats:
+		if not seen.has(c):
+			lost.append("%s %s" % [str((c as Node).get_path()).get_slice("/root/", 1), (c as Button).text if c is Button else (c as Node).get_class()])
+	DirAccess.make_dir_recursive_absolute(_out + "/audit")
+	var f: FileAccess = FileAccess.open("%s/audit/%s.json" % [_out, id], FileAccess.WRITE)
+	f.store_string(JSON.stringify({"size": [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y], "focus": str(now.get_path()) if now != null else "", "seats": seats.size(), "reach": seen.size(), "lost": lost, "said": said}))
+	f.close()
+
+func _audit_walk(n: Node, said: Array, seats: Array) -> void:
+	if n is CanvasItem and not (n as CanvasItem).is_visible_in_tree():
+		return
+	if n is Control:
+		var c: Control = n
+		var box: Rect2 = c.get_viewport_transform() * (c.get_global_transform() * Rect2(Vector2.ZERO, c.size))
+		var shade: float = 1.0
+		var up: Node = c
+		while up is CanvasItem:
+			shade *= (up as CanvasItem).modulate.a
+			up = up.get_parent()
+		if c.focus_mode == Control.FOCUS_ALL and not (c is BaseButton and (c as BaseButton).disabled) and shade > 0.1:
+			seats.append(c)
+		if (c is Label or c is Button) and shade > 0.1 and str(c.get("text")).strip_edges() != "":
+			var col: Color = c.get_theme_color("font_focus_color" if c is Button and c.has_focus() else "font_color")
+			said.append({"t": c.atr(str(c.get("text"))).left(60), "at": [box.position.x, box.position.y, box.size.x, box.size.y], "px": c.get_theme_font_size("font_size"), "col": [col.r, col.g, col.b, col.a * shade], "who": str(c.get_path()).get_slice("/root/", 1)})
+	for k in n.get_children():
+		_audit_walk(k, said, seats)
+
 func _save(id: String) -> void:
 	if OS.get_environment("LOC_LEAK") == "1":
 		_leak(get_tree().root, id)
+	if OS.get_environment("UI_AUDIT") == "1":
+		_audit(id)
 	await RenderingServer.frame_post_draw
 	var img: Image = get_viewport().get_texture().get_image()
 	if img != null and img.save_png("%s/%s.png" % [_out, id]) == OK:

@@ -517,7 +517,7 @@ func _setup_palette() -> void:
 		_:
 			_pal = {
 				"paper": Color(0.92, 0.90, 0.84, 0.96), "body": Color(0.10, 0.12, 0.18),
-				"dim": Color(0.45, 0.45, 0.55), "title": Color(0.18, 0.20, 0.28),
+				"dim": Color(0.31, 0.31, 0.39), "title": Color(0.18, 0.20, 0.28),
 				"rule": Color(0.30, 0.33, 0.45, 0.55), "tint": Color(0.30, 0.33, 0.45, 0.08),
 				"redact": Color(0.12, 0.12, 0.14), "kw": "#0a4a73", "accent": Color(0.33, 0.36, 0.48),
 				"bad": Color(0.72, 0.18, 0.16),
