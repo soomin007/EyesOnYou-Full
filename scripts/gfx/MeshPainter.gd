@@ -439,7 +439,7 @@ func text(at: Vector2, body: String, size: float, col: Color, align: float = 0.0
 	tm.font_size = 64
 	tm.pixel_size = size / 64.0
 	tm.depth = 0.0
-	tm.curve_step = 1.5
+	tm.curve_step = clampf(64.0 / size, 0.8, 5.0)   # 작은 글씨는 곡선을 성기게 나눈다
 	tm.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	tm.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	var pen: float = 0.0
@@ -464,9 +464,15 @@ func text(at: Vector2, body: String, size: float, col: Color, align: float = 0.0
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 		var off: Vector2 = at + Vector2(float(part[0]) - width * align, 0.0)
-		var copies: int = 1 if bold <= 0.0 else 8
+		# 굵게 = 조금씩 어긋나게 겹쳐 그리기. 글자 하나가 점 수십 개라 작은 글씨는 두 번만 겹친다.
+		# (글꼴 굵기 변형은 윤곽이 스스로 겹치는 글자에서 삼각형 나누기가 실패해 글자가 빠진다)
+		var copies: int = 1 if bold <= 0.0 else (2 if bold < 3.0 else 5)
 		for k in copies:
-			var o: Vector2 = off if bold <= 0.0 else off + Vector2.from_angle(TAU * float(k) / 8.0) * bold
+			var o: Vector2 = off
+			if copies == 2:
+				o.x += (float(k) - 0.5) * bold
+			elif copies == 5 and k > 0:
+				o += Vector2.from_angle(TAU * (float(k) - 0.5) / 4.0) * bold
 			var n: int = _v.size()
 			for v in vs:
 				_vtx(o + Vector2(v.x, -v.y), col)
