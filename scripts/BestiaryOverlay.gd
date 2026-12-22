@@ -53,7 +53,7 @@ static func _find_subject(host: Node, enemy_id: String) -> Node2D:
 # 행동 단서 단어만 밝고 굵게 적는다. 정보를 글로 풀지 않고 시선만 유도.
 static func _highlight_keywords(text: String) -> String:
 	# 다른 말로 옮길 때도 한 줄로 두고, 도감 글에 그 모양 그대로 나오는 낱말만 적는다.
-	var keywords: PackedStringArray = Loc.t("붉게 깜빡|조준선|그림자|빨갛게 깜빡|방패|튕겨낸다|순찰|호버|자폭|느낌표|밀친 직후|붉은 표시|바싹 붙으면|높이를 맞춰").split("|", false)
+	var keywords: PackedStringArray = Loc.t("느낌표|노랗게|붉게 깜빡|하얗게 변하며 멈추면|폭탄|따라 올라오지 않습니다|방패에 튕깁니다|밀친 직후|바닥에 붉게|바싹 붙으면|보랏빛 원|안테나가 올라가면|보랏빛 계급장").split("|", false)
 	var result: String = TextUtil.keep_all(text)
 	for k in keywords:
 		var word: String = str(k)
@@ -160,7 +160,7 @@ class Page:
 		var head: HBoxContainer = UiKit.row(UiKit.S3)
 		v.add_child(head)
 		head.add_child(UiKit.label(str(data.get("name", "???")), UiKit.HEAD, UiKit.TEXT, 1))
-		var met: Label = UiKit.label("조우", UiKit.BODY, UiKit.VEIL)
+		var met: Label = UiKit.label("처음 만난 적", UiKit.BODY, UiKit.VEIL)
 		met.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 		head.add_child(met)
 		# 관찰 메모, 짧은 행동 단서. 공략은 플레이로 알아가게 (글로 풀지 않음).
