@@ -61,6 +61,9 @@ const ACTS: Array = [
 	{"id": "chase_up", "ages": [20, 60, 110, 150], "cell": Vector2i(640, 420), "off": Vector2(0.0, -150.0)},
 	{"id": "train", "ages": [2, 18, 21, 24, 27, 30, 36], "cell": Vector2i(760, 300), "off": Vector2(0.0, -100.0)},
 	{"id": "core", "ages": [4, 40, 60, 66, 74], "cell": Vector2i(760, 330), "off": Vector2(0.0, -110.0)},
+	{"id": "eye", "ages": [4, 30, 44, 50, 58, 66, 92, 120, 134, 150], "cell": Vector2i(380, 330), "off": Vector2(0.0, -130.0)},
+	{"id": "antenna", "ages": [4, 40, 62, 70, 80, 100], "cell": Vector2i(300, 380), "off": Vector2(0.0, -150.0)},
+	{"id": "socket", "ages": [4, 40, 62, 70, 80, 100], "cell": Vector2i(300, 220), "off": Vector2(0.0, -70.0)},
 	{"id": "cover", "ages": [0, 3, 10, 21, 24, 30, 40], "cell": Vector2i(220, 150), "off": Vector2(0.0, -46.0)},
 	{"id": "missile", "ages": [2, 8, 14, 20, 24, 26, 30, 38], "cell": Vector2i(230, 140), "off": Vector2(0.0, -40.0)},
 ]
@@ -276,6 +279,38 @@ func _dummy(kind: int, at: Vector2, face: int, elite: bool = false, hp: int = 0)
 		e.call("_flip_visual", face < 0)
 	return e
 
+# 라이벌의 눈은 스스로 자리와 공격을 고르므로, 상태만 손으로 옮겨 가며 찍는다.
+func _drive_eye(fv: Node2D, at: Vector2) -> void:
+	var home: Vector2 = at + Vector2(0.0, -130.0)
+	for f in 160:
+		await get_tree().physics_frame
+		if not is_instance_valid(fv):
+			return
+		var t: float = float(f) / 60.0
+		fv.set("_t", t)
+		fv.set("_lid", 0.0)
+		fv.set("_warp_t", maxf(0.0, 0.4 - maxf(0.0, t - 1.9)) if t >= 1.9 else 0.0)
+		fv.set("_hit_flash_t", maxf(0.0, 0.25 - (t - 1.5)) if t >= 1.5 else 0.0)
+		if t < 0.7:
+			fv.set("state", 0 if t < 0.3 else 1)
+			fv.set("_state_t", t)
+		else:
+			fv.set("state", 2)
+			fv.set("_state_t", t - 0.7)
+			fv.set("_gaze_on", t < 1.0)
+			fv.set("_gaze_t", t - 0.7)
+			if f == 60:
+				fv.call("_fire_near_ring")
+			elif f > 60:
+				fv.set("_ring_t", t - 1.0)
+		if f == 114:
+			fv.set("_warp_from", home)
+			fv.global_position = home + Vector2(120.0, -20.0)
+			fv.reset_physics_interpolation()
+		fv.queue_redraw()
+		(fv.get("_glow") as Node2D).queue_redraw()
+		(fv.get("_light") as Node2D).queue_redraw()
+
 func _prepare(id: String, at: Vector2) -> void:
 	match id:
 		"shoot", "shoot_t2", "shoot_t3":
@@ -481,6 +516,20 @@ func _action(id: String, at: Vector2) -> void:
 			dc.setup(14.0, 330.0, 1.0)
 			_temp.append(dc)
 			_dummy(0, at + Vector2(150.0, 0.0), -1, false, 99)
+		"eye":
+			var fv := FalseVeil.new()
+			_stage.add_child(fv)
+			_temp.append(fv)
+			fv.global_position = at + Vector2(0.0, -130.0)
+			fv.reset_physics_interpolation()
+			fv.set_physics_process(false)
+			_drive_eye(fv, at)
+		"antenna", "socket":
+			var dev: Node2D = RivalAntenna.new() if id == "antenna" else RivalCoreSocket.new()
+			_stage.add_child(dev)
+			_temp.append(dev)
+			dev.position = at
+			get_tree().create_timer(1.0, true).timeout.connect(func() -> void: dev.call("collapse"))
 		"boss_purge":
 			var hub := Node2D.new()
 			_stage.add_child(hub)

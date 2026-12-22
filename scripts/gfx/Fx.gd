@@ -109,6 +109,24 @@ static func beam(ci: CanvasItem, a: Vector2, b: Vector2, col: Color, u: float = 
 	shape(ci, FxRecipes.K_BEAM, Vector2.ZERO, Vector2(a.distance_to(b) * 0.5, 12.0), col, u)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
+# 한쪽 끝만 밝고 반대쪽으로 스러지는 둥근 띠를 제 _draw에서 그린다. r_edge가 밝은 쪽 반지름이라 판정 반경을 정확히 보여 줄 때 쓴다.
+static func band(ci: CanvasItem, at: Vector2, r_edge: float, r_fade: float, col: Color, seg: int = 48) -> void:
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	var gone := Color(col.r, col.g, col.b, 0.0)
+	for i in seg + 1:
+		var v := Vector2.from_angle(TAU * float(i) / float(seg))
+		pts.append(at + v * r_edge)
+		pts.append(at + v * r_fade)
+		cols.append(col)
+		cols.append(gone)
+		if i < seg:
+			var k: int = i * 2
+			idx.append_array(PackedInt32Array([k, k + 1, k + 2, k + 1, k + 3, k + 2]))
+	# draw_polygon은 구멍 뚫린 고리를 삼각형으로 나누지 못해 아무것도 그리지 않는다. 나눈 삼각형을 그대로 넘긴다.
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, pts, cols)
+
 # 자리 아래에 있는 바닥까지의 거리. 읽기만 하므로 물리에 영향이 없다. 없으면 NO_GROUND.
 static func ground_below(parent: Node, at: Vector2, reach: float) -> float:
 	var ci := parent as CanvasItem
@@ -177,7 +195,7 @@ static func chain_blast(parent: Node, at: Vector2, reach: float = 300.0) -> void
 static func shockwave(parent: Node, at: Vector2, radius: float, col: Color = Color.WHITE) -> void:
 	var l: FxLayer = layer(parent)
 	if l != null:
-		l.spawn(FxRecipes.R.RING, at, radius / 100.0, 0.0, col)
+		l.spawn(FxRecipes.R.RING, at, radius / 100.0, 0.0, col, ground_below(parent, at, radius * 0.75))
 
 # ── 움직임 ───────────────────────────────────────────────────
 

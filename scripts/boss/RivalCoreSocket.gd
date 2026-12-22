@@ -10,6 +10,12 @@ var _col_t: float = 0.0
 var _jolt_t: float = 0.0   # 피격 흔들림(타격감)
 
 func collapse() -> void:
+	if not _collapsed:
+		var at: Vector2 = global_position + Vector2(0.0, -20.0)
+		Fx.shockwave(get_parent(), at, 136.0, Color(0.85, 0.60, 1.0))
+		Fx.spark_shower(get_parent(), at, 1.2, Color(1.0, 0.80, 0.55))
+		Fx.smoke_pop(get_parent(), at, 1.0, Color(0.24, 0.22, 0.28), 20.0)
+		Fx.shards(get_parent(), at, Color(0.30, 0.27, 0.38), 1.2, 20.0)
 	_collapsed = true
 
 func jolt() -> void:
@@ -17,6 +23,7 @@ func jolt() -> void:
 
 func _ready() -> void:
 	z_index = -1   # 노드(장치) 뒤에 깔리는 소켓
+	_light = Fx.canvas(self, _draw_light)
 
 func _process(delta: float) -> void:
 	_t += delta
@@ -24,6 +31,7 @@ func _process(delta: float) -> void:
 	if _collapsed:
 		_col_t += delta
 	queue_redraw()
+	_light.queue_redraw()
 
 func _draw() -> void:
 	if _jolt_t > 0.0:
@@ -44,12 +52,17 @@ func _draw() -> void:
 	draw_arc(Vector2.ZERO, 34.0, PI, TAU, 22, Color(0.22, 0.17, 0.30, shell_a), 5.0, true)
 	draw_arc(Vector2.ZERO, 24.0, PI, TAU, 18, Color(0.45, 0.32, 0.62, (0.5 + 0.2 * alive) * shell_a), 2.0, true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# 코어 구체 · 완만 맥동(±5% 안팎, 광과민 기준).
-	if not _collapsed:
-		var pulse: float = 0.75 + 0.05 * sin(_t * 2.0)
-		draw_circle(Vector2(0.0, -22.0), 9.0, Color(0.72, 0.42, 1.0, pulse))
-		draw_circle(Vector2(0.0, -22.0), 4.5, Color(0.92, 0.78, 1.0, pulse))
-	# 붕괴 파문.
-	if _collapsed and _col_t < 0.8:
-		var k: float = _col_t / 0.8
-		draw_arc(Vector2(0.0, -18.0), 26.0 + 110.0 * k, 0.0, TAU, 30, Color(0.85, 0.60, 1.0, 0.55 * (1.0 - k)), 3.0, true)
+
+var _light: Node2D = null
+
+# 핵의 빛. 아주 완만하게 숨 쉰다(위아래로 5% 안팎이라 광과민 기준에 든다).
+func _draw_light(ci: Node2D) -> void:
+	if _collapsed:
+		return
+	var off: float = sin(_t * 70.0) * 3.0 * (_jolt_t / 0.22) if _jolt_t > 0.0 else 0.0
+	var pulse: float = 0.90 + 0.05 * sin(_t * 2.0)
+	var at := Vector2(off, -22.0)
+	Fx.shape(ci, FxRecipes.K_GLOW, at, Vector2(64.0, 44.0), Color(0.72, 0.42, 1.0, 0.75 * pulse))
+	Fx.shape(ci, FxRecipes.K_CORE, at, Vector2(9.0, 9.0), Color(0.78, 0.50, 1.0, pulse))
+	Fx.shape(ci, FxRecipes.K_GLOW, Vector2(0.0, -2.0), Vector2(84.0, 12.0), Color(0.72, 0.42, 1.0, 0.60 * pulse))
+	ci.draw_line(Vector2(-44.0 + off, -9.0), Vector2(44.0 + off, -9.0), Color(0.80, 0.54, 1.0, 0.55 * pulse), 1.5)

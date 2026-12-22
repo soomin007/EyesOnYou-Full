@@ -51,7 +51,7 @@ func _draw() -> void:
 	var scl: float = 1.0
 	var tail: float = 0.0
 	if style_tier >= 1:
-		col = Color(1.0, 0.70, 0.26)
+		col = Color(1.0, 0.80, 0.24)
 		scl = 1.10
 		tail = 0.20
 	if style_tier >= 2:

@@ -37,7 +37,8 @@ func _draw() -> void:
 		var reach: float = clampf(speed * 0.045, 10.0, 34.0)
 		Fx.shape(self, FxRecipes.K_STREAK, Vector2(-reach, 0.0), Vector2(reach, 4.5), Color(1.0, 0.74, 0.34, 0.42))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var beat: float = 0.5 + 0.5 * sin((FUSE - _fuse) * (9.0 + 5.0 * (FUSE - _fuse)))
+	var burnt: float = FUSE - _fuse
+	var beat: float = 0.5 + 0.5 * sin(burnt * (8.0 + 2.0 * burnt))   # 터지기 직전에도 초당 2.9회를 넘지 않는다
 	Fx.shape(self, FxRecipes.K_ORB, Vector2.ZERO, Vector2(20.0, 20.0), Color(1.0, 0.72, 0.26), beat)
 
 func _physics_process(delta: float) -> void:
