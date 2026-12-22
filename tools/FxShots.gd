@@ -48,6 +48,11 @@ const ACTS: Array = [
 	{"id": "drip", "ages": [18, 50, 60, 66, 70, 74, 82], "cell": Vector2i(120, 240), "off": Vector2(0.0, -96.0)},
 	{"id": "jet", "ages": [14, 48, 58, 64, 80, 104, 126], "cell": Vector2i(430, 130), "off": Vector2(20.0, -46.0)},
 	{"id": "beam", "ages": [6, 26, 52, 58, 74, 98], "cell": Vector2i(400, 330), "off": Vector2(6.0, -132.0)},
+	{"id": "boss_purge", "ages": [8, 30, 60, 90], "cell": Vector2i(600, 330), "off": Vector2(0.0, -120.0)},
+	{"id": "boss_trail", "ages": [4, 20, 60, 100, 112], "cell": Vector2i(420, 150), "off": Vector2(0.0, -60.0)},
+	{"id": "boss_mark", "ages": [4, 22, 40], "cell": Vector2i(420, 260), "off": Vector2(40.0, -90.0)},
+	{"id": "boss_slam", "ages": [1, 4, 8, 14, 22, 32], "cell": Vector2i(320, 180), "off": Vector2(0.0, -50.0)},
+	{"id": "boss_blast", "ages": [1, 4, 8, 13, 19, 27, 36], "cell": Vector2i(640, 420), "off": Vector2(0.0, -150.0)},
 	{"id": "cover", "ages": [0, 3, 10, 21, 24, 30, 40], "cell": Vector2i(220, 150), "off": Vector2(0.0, -46.0)},
 	{"id": "missile", "ages": [2, 8, 14, 20, 24, 26, 30, 38], "cell": Vector2i(230, 140), "off": Vector2(0.0, -40.0)},
 ]
@@ -414,6 +419,67 @@ func _action(id: String, at: Vector2) -> void:
 				"rest": 0.2, "telegraph": 0.7, "beam_half": 24.0}, [], 90.0)
 			_stage.add_child(sb)
 			_temp.append(sb)
+		"boss_purge":
+			var hub := Node2D.new()
+			_stage.add_child(hub)
+			hub.global_position = at + Vector2(0.0, -200.0)
+			_temp.append(hub)
+			var glow := BossSentinel._HeatGlow.new()
+			glow.heat = 1.0
+			hub.add_child(glow)
+			var parts: Array = []
+			for side in [-1, 1]:
+				var pc := BossSentinel._PurgeCloud.new()
+				pc.side = side
+				hub.add_child(pc)
+				parts.append(pc)
+			var pl := BossSentinel._PurgeColumn.new()
+			pl.length = 200.0
+			hub.add_child(pl)
+			var tw: Tween = hub.create_tween()
+			tw.tween_method(func(k: float) -> void:
+				pl.k = k
+				pl.queue_redraw()
+				for c in parts:
+					c.reach = 260.0 * k
+					c.queue_redraw(), 0.0, 1.0, 1.6)
+		"boss_trail":
+			for i in 6:
+				var seg := BossSentinel._SweepTrail.new()
+				seg.band_y = at.y - 70.0
+				seg.life_t = 2.0
+				seg.life_max = 2.0
+				seg.x0 = at.x - 192.0 + 64.0 * float(i)
+				seg.x1 = seg.x0 + 64.0
+				seg.z_index = 3
+				_stage.add_child(seg)
+				_temp.append(seg)
+		"boss_mark":
+			var bh := Node2D.new()
+			_stage.add_child(bh)
+			bh.global_position = at + Vector2(170.0, -210.0)
+			_temp.append(bh)
+			var mk := BossSentinel._LungeMarker.new()
+			mk.boss_ref = bh
+			mk.z_index = 4
+			_stage.add_child(mk)
+			mk.global_position = at
+			_temp.append(mk)
+			mk.create_tween().tween_property(mk, "k", 1.0, 0.7)
+		"boss_slam":
+			Fx.shockwave(_stage, at, 130.0, Color(1.0, 0.40, 0.26))
+			Fx.rubble(_stage, at, 1.25)
+			Fx.impact(_stage, at + Vector2(0.0, -8.0), Vector2.UP, Fx.Mat.METAL, Color.WHITE, 2.0)
+		"boss_blast":
+			Fx.chain_blast(_stage, at + Vector2(0.0, -120.0), 320.0)
+			for i in 10:
+				var sh := BossSentinel._Shard.new()
+				_stage.add_child(sh)
+				sh.global_position = at + Vector2(0.0, -140.0)
+				sh.vel = Vector2(lerpf(-520.0, 520.0, float(i) / 9.0), -420.0 - 480.0 * absf(sin(float(i) * 2.4)))
+				sh.col = Color(1.0, 0.6, 0.3) if i % 2 == 0 else Color(1.0, 0.85, 0.45)
+				sh.z_index = 8
+				_temp.append(sh)
 		"cover":
 			var dc := DestructibleCover.new()
 			dc.setup(96.0, 72.0, 3)

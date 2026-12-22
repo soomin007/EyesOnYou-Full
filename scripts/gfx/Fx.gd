@@ -142,14 +142,24 @@ static func impact(parent: Node, at: Vector2, out: Vector2, mat: int = Mat.WALL,
 # ── 폭발 ─────────────────────────────────────────────────────
 
 # radius는 피해 반경이다. 충격파 고리가 정확히 이 반지름까지 펴진다.
-static func explosion(parent: Node, at: Vector2, radius: float, tint: Color = Color.WHITE) -> void:
+static func explosion(parent: Node, at: Vector2, radius: float, tint: Color = Color.WHITE, delay: float = 0.0) -> void:
 	var l: FxLayer = layer(parent)
 	if l == null:
 		return
 	var ground: float = ground_below(parent, at, radius * 0.75)
 	var turn: float = l.rng().randf() * TAU
-	l.spawn(FxRecipes.R.BLAST_BACK, at, radius / 100.0, 0.0, tint, ground)
-	l.spawn(FxRecipes.R.BLAST, at, radius / 100.0, turn, tint, ground)
+	l.spawn(FxRecipes.R.BLAST_BACK, at, radius / 100.0, 0.0, tint, ground, null, delay)
+	l.spawn(FxRecipes.R.BLAST, at, radius / 100.0, turn, tint, ground, null, delay)
+
+# 큰 기계가 통째로 터지는 연쇄 폭발. 가운데가 먼저 터지고 둘레 여섯 곳이 0.45초 동안 이어 터진다.
+# reach는 눈에 보이는 크기일 뿐이고 피해 범위와는 상관없다. 자리는 정해져 있어 난수를 쓰지 않는다.
+static func chain_blast(parent: Node, at: Vector2, reach: float = 300.0) -> void:
+	explosion(parent, at, reach * 0.80)
+	shockwave(parent, at, reach * 2.6, Color(1.0, 0.56, 0.26))
+	for i in 6:
+		var a: float = -0.5 + float(i) * 2.399
+		var far: float = reach * (0.42 + 0.13 * float(i % 3))
+		explosion(parent, at + Vector2(cos(a), sin(a) * 0.62) * far, reach * (0.46 - 0.03 * float(i)), Color.WHITE, 0.07 + 0.07 * float(i))
 
 static func shockwave(parent: Node, at: Vector2, radius: float, col: Color = Color.WHITE) -> void:
 	var l: FxLayer = layer(parent)

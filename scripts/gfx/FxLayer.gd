@@ -123,8 +123,9 @@ func _channel(id: int) -> _Channel:
 	return c
 
 # 이펙트 하나를 띄운다. ground는 바닥까지의 거리(px)로, 파편이 튀고 연기가 퍼질 자리를 정한다.
+# delay를 주면 그만큼 뒤에 시작한다(나이가 음수인 동안 셰이더가 숨긴다).
 func spawn(id: int, at: Vector2, scl: float = 1.0, ang: float = 0.0, col: Color = Color.WHITE,
-		ground: float = NO_GROUND, follow: Node2D = null) -> void:
+		ground: float = NO_GROUND, follow: Node2D = null, delay: float = 0.0) -> void:
 	var c: _Channel = _channel(id)
 	var i: int = c.n
 	if i >= CAP:
@@ -134,7 +135,7 @@ func spawn(id: int, at: Vector2, scl: float = 1.0, ang: float = 0.0, col: Color 
 				i = k
 	else:
 		c.n += 1
-	c.age[i] = 0.0
+	c.age[i] = -delay
 	c.scl[i] = maxf(0.001, scl)
 	c.ang[i] = ang
 	c.sid[i] = _rng.randf_range(1.0, 40.0)
