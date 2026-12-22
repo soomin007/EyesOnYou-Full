@@ -214,9 +214,7 @@ func _draw_beam() -> void:
 		draw_polygon(PackedVector2Array([Vector2(_beam_x, top), Vector2(ex, top), Vector2(ex, y_bot), Vector2(_beam_x, y_bot)]),
 			PackedColorArray([mid, rim, rim, mid]))
 		draw_line(Vector2(ex, top), Vector2(ex, y_bot), Color(COL_BEAM.r, COL_BEAM.g, COL_BEAM.b, 0.55), 1.0)
-	draw_set_transform(Vector2(_beam_x, top + tall * 0.5), PI * 0.5, Vector2.ONE)
-	Fx.shape(self, FxRecipes.K_BEAM, Vector2.ZERO, Vector2(tall * 0.5, 12.0), Color(COL_BEAM.r, COL_BEAM.g, COL_BEAM.b, breathe))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Fx.beam(self, Vector2(_beam_x, top), Vector2(_beam_x, y_bot), Color(COL_BEAM.r, COL_BEAM.g, COL_BEAM.b, breathe))
 	# 빛줄기 속을 떠다니는 먼지.
 	for i in 9:
 		var my: float = top + tall * fposmod(float(i) * 0.377 + _pulse * 0.045 * float(1 + i % 3), 1.0)

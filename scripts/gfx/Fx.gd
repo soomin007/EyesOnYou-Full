@@ -96,6 +96,19 @@ static func shape(ci: CanvasItem, kind: int, center: Vector2, half: Vector2, col
 	var src := Rect2(Vector2(float(kind) * 4.0 - 1.0, float(pack) * 4.0 - 1.0), Vector2(2.0, 2.0))
 	ci.draw_texture_rect_region(_dot, Rect2(center - half, half * 2.0), src, col, false, false)
 
+# 두 점을 잇는 꺾인 전기 한 가닥을 제 _draw에서 그린다. sway는 옆으로 벗어나는 폭(px)이고, form이 바뀌면 모양이 바뀐다.
+# 밝기는 부르는 쪽이 준 그대로 흔들리지 않는다. 모양은 초당 열 번쯤 바꿔도 되지만 밝기 변화는 초당 3회를 넘기지 않는다.
+static func bolt(ci: CanvasItem, a: Vector2, b: Vector2, sway: float, col: Color, form: int) -> void:
+	ci.draw_set_transform((a + b) * 0.5, (b - a).angle(), Vector2.ONE)
+	shape(ci, FxRecipes.K_ARC, Vector2.ZERO, Vector2(a.distance_to(b) * 0.5, sway), col, float(posmod(form * 5, 64)) / 63.0, posmod(form * 13, 64))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+# 두 점을 잇는 광선 한 줄(하얀 심지 3px, 번짐 12px)을 제 _draw에서 그린다. u가 커지면 가늘어지며 꺼진다.
+static func beam(ci: CanvasItem, a: Vector2, b: Vector2, col: Color, u: float = 0.0) -> void:
+	ci.draw_set_transform((a + b) * 0.5, (b - a).angle(), Vector2.ONE)
+	shape(ci, FxRecipes.K_BEAM, Vector2.ZERO, Vector2(a.distance_to(b) * 0.5, 12.0), col, u)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 # 자리 아래에 있는 바닥까지의 거리. 읽기만 하므로 물리에 영향이 없다. 없으면 NO_GROUND.
 static func ground_below(parent: Node, at: Vector2, reach: float) -> float:
 	var ci := parent as CanvasItem

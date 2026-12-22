@@ -53,6 +53,10 @@ const ACTS: Array = [
 	{"id": "boss_mark", "ages": [4, 22, 40], "cell": Vector2i(420, 260), "off": Vector2(40.0, -90.0)},
 	{"id": "boss_slam", "ages": [1, 4, 8, 14, 22, 32], "cell": Vector2i(320, 180), "off": Vector2(0.0, -50.0)},
 	{"id": "boss_blast", "ages": [1, 4, 8, 13, 19, 27, 36], "cell": Vector2i(640, 420), "off": Vector2(0.0, -150.0)},
+	{"id": "deck", "ages": [5, 24, 40, 46, 70, 104], "cell": Vector2i(360, 350), "off": Vector2(0.0, -140.0)},
+	{"id": "gaze", "ages": [6, 20, 32, 38, 41, 44, 48], "cell": Vector2i(460, 280), "off": Vector2(0.0, -110.0)},
+	{"id": "mortar", "ages": [4, 20, 40, 44, 50, 70], "cell": Vector2i(520, 330), "off": Vector2(20.0, -120.0)},
+	{"id": "rsweep", "ages": [10, 60, 82, 94, 112], "cell": Vector2i(700, 330), "off": Vector2(60.0, -130.0)},
 	{"id": "cover", "ages": [0, 3, 10, 21, 24, 30, 40], "cell": Vector2i(220, 150), "off": Vector2(0.0, -46.0)},
 	{"id": "missile", "ages": [2, 8, 14, 20, 24, 26, 30, 38], "cell": Vector2i(230, 140), "off": Vector2(0.0, -40.0)},
 ]
@@ -419,6 +423,39 @@ func _action(id: String, at: Vector2) -> void:
 				"rest": 0.2, "telegraph": 0.7, "beam_half": 24.0}, [], 90.0)
 			_stage.add_child(sb)
 			_temp.append(sb)
+		"deck":
+			var rd := RivalDeckDischarge.new()
+			rd.setup(at.x, at.y)
+			rd.rest_dur = 0.0
+			_stage.add_child(rd)
+			_temp.append(rd)
+		"gaze":
+			var ga := Node2D.new()
+			var gb := Node2D.new()
+			for g in [ga, gb]:
+				_stage.add_child(g)
+				_temp.append(g)
+			ga.global_position = at + Vector2(-190.0, -200.0)
+			gb.global_position = at + Vector2(170.0, 0.0)
+			var gz := RivalGazeBeam.new()
+			_stage.add_child(gz)
+			_temp.append(gz)
+			gz.aim(ga, gb)
+			get_tree().create_timer(0.5, true).timeout.connect(gz.lock)
+		"mortar":
+			var mo := RivalMortar.new()
+			mo.setup(Vector2.RIGHT, at.x - 60.0, at.x + 260.0, at.y)
+			_stage.add_child(mo)
+			mo.global_position = at + Vector2(-190.0, -170.0)
+			_temp.append(mo)
+		"rsweep":
+			var rs := RivalSweep.new()
+			_stage.add_child(rs)
+			rs.position = Vector2(at.x - 260.0, at.y - RivalSweep.H + 60.0)
+			rs.ground_known = true
+			rs.from_left = false        # 경고가 시작될 때 뒤집혀 왼쪽에서 들어온다
+			rs.t = 99.0
+			_temp.append(rs)
 		"boss_purge":
 			var hub := Node2D.new()
 			_stage.add_child(hub)

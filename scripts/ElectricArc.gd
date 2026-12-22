@@ -111,7 +111,7 @@ func _draw() -> void:
 			var side: float = 1.0 if x < 0.0 else -1.0
 			Fx.shape(self, FxRecipes.K_GLOW, Vector2(x, TIP_Y), Vector2.ONE * (16.0 + 12.0 * k), Color(WARN.r, WARN.g, WARN.b, 0.40 + 0.45 * k))
 			Fx.shape(self, FxRecipes.K_CORE, Vector2(x, TIP_Y), Vector2.ONE * (3.5 + 3.0 * k), Color(WARN.r, WARN.g, WARN.b, 0.60 + 0.40 * k))
-			_bolt(Vector2(x, TIP_Y), Vector2(x + side * (18.0 + 14.0 * k), -4.0), 7.0, Color(1.0, 0.82, 0.55, 0.35 + 0.50 * k), step + (3 if x > 0.0 else 0))
+			Fx.bolt(self, Vector2(x, TIP_Y), Vector2(x + side * (18.0 + 14.0 * k), -4.0), 7.0, Color(1.0, 0.82, 0.55, 0.35 + 0.50 * k), step + (3 if x > 0.0 else 0))
 		return
 	# 방전: 두 머리를 잇는 전기와 바닥을 기는 전기. 위험한 높이(BAND_H)만큼 푸른 기운이 찬다.
 	var bt: float = (ct - IDLE_DUR - TELE_DUR) / BURST_DUR
@@ -125,18 +125,12 @@ func _draw() -> void:
 	for i in n:
 		var a := Vector2(-half + span * float(i), -9.0 if i > 0 else TIP_Y)
 		var b := Vector2(-half + span * float(i + 1), -9.0 if i < n - 1 else TIP_Y)
-		_bolt(a, b, 13.0, Color(blue.r, blue.g, blue.b, on), step + i * 7)
+		Fx.bolt(self, a, b, 13.0, Color(blue.r, blue.g, blue.b, on), step + i * 7)
 	var m: int = maxi(2, n - 1)
 	var span2: float = half * 2.0 / float(m)
 	for i in m:
-		_bolt(Vector2(-half + span2 * float(i), TIP_Y - 4.0 * sin(float(i) * 2.1)), Vector2(-half + span2 * float(i + 1), TIP_Y - 4.0 * sin(float(i + 1) * 2.1)),
+		Fx.bolt(self, Vector2(-half + span2 * float(i), TIP_Y - 4.0 * sin(float(i) * 2.1)), Vector2(-half + span2 * float(i + 1), TIP_Y - 4.0 * sin(float(i + 1) * 2.1)),
 			14.0, Color(blue.r, blue.g, blue.b, 0.72 * on), int(_t * 7.0) + i * 11 + 29)
 	for sx in [-half, half]:
 		Fx.shape(self, FxRecipes.K_GLOW, Vector2(float(sx), TIP_Y), Vector2(34.0, 34.0), Color(blue.r, blue.g, blue.b, 0.85 * on))
 		Fx.shape(self, FxRecipes.K_CORE, Vector2(float(sx), TIP_Y), Vector2(8.0, 8.0), Color(blue.r, blue.g, blue.b, on))
-
-# 두 점을 잇는 꺾인 전기 한 가닥. sway는 옆으로 벗어나는 폭(px), form이 바뀌면 모양이 바뀐다.
-func _bolt(a: Vector2, b: Vector2, sway: float, col: Color, form: int) -> void:
-	draw_set_transform((a + b) * 0.5, (b - a).angle(), Vector2.ONE)
-	Fx.shape(self, FxRecipes.K_ARC, Vector2.ZERO, Vector2(a.distance_to(b) * 0.5, sway), col, float(posmod(form * 5, 64)) / 63.0, posmod(form * 13, 64))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
