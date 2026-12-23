@@ -267,6 +267,7 @@ func _half(n: Node2D) -> Vector2:
 # ── 움직이는 붙박이. 방 파일의 rig()["moves"] 가 적는다 ───────
 # sprite 그림 이름, at 제자리. 나머지는 있는 것만 쓴다.
 #   sway [x, y, 초]   제자리를 가운데 두고 천천히 오간다
+#   spin 라디안        제자리에서 1초에 이만큼 돈다. 송풍기의 날개가 그렇다
 #   host, rest        몇 번째 이동 발판을 따르는가와 그 발판의 기준 높이. 발판이 기준에서 내려간 거리를 d 라 하면
 #   y                 d 에 이 값을 곱한 만큼 아래로 간다. 평형추는 -1 이다
 #   turn              d 에 이 값을 곱한 각도(라디안)만큼 돈다
@@ -284,6 +285,8 @@ func _process(delta: float) -> void:
 		if m.has("sway"):
 			var s: Array = m["sway"]
 			to += Vector2(float(s[0]), float(s[1])) * sin(_age * TAU / float(s[2]))
+		if m.has("spin"):
+			n.rotation = fposmod(_age * float(m["spin"]), TAU)
 		if m.has("host"):
 			var i: int = int(m["host"])
 			if i >= _hosts.size() or not is_instance_valid(_hosts[i]):
