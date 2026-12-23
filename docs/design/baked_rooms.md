@@ -119,7 +119,7 @@ placed = dev.place(map, "back_alley_0")     # rig() 의 devices 에 placed 와 "
 
 ### 3.8 뼈대
 
-화물 승강기의 둘째 방으로 시험한 코드다. 방 이름과 `MapData.room`의 인자만 바꾸면 어느 가로 방에서나 바로 구워진다. 빛의 색과 밝기는 `<방>.look.json`에 적고, 없으면 견본 방의 것을 베껴 시작한다.
+화물 승강기의 둘째와 셋째 방, 지하철 승강장에서 시험한 코드다. 위의 설명과 `MapData.room`의 인자만 바꾸면 바로 구워진다. 빛의 색과 밝기는 `<방>.look.json`에 적고, 없으면 견본 방의 것을 베껴 시작한다.
 
 ```gdscript
 extends RefCounted
@@ -135,6 +135,7 @@ enum G { KEY = 1, LOW = 2, FILL = 4 }                   # 빛 묶음. 등마다 
 var k: RefCounted = null
 var p: RefCounted = null
 var map: Dictionary = MapData.room("route_freight_lift", 1)
+var gy: float = MapData.ground_y(map)                  # 바닥의 높이
 
 func setting() -> Dictionary:                           # 적지 않은 것은 Bake.gd 의 PLAIN 을 따른다
 	return {"view": Kit.view_of(map), "fog_lights": G.KEY | G.LOW}
@@ -146,7 +147,7 @@ func beams() -> Array:                                  # 등마다의 빛줄기
 	return []
 
 func rig() -> Dictionary:                               # 방과 함께 구운 장치, 바닥, 움직이는 것
-	return {"devices": ["spikes"], "hosts": [], "ground": 600.0, "slab": [600.0, 666.0, EDGE], "moves": []}
+	return {"devices": ["spikes"], "hosts": [], "ground": gy, "slab": [gy, gy + 66.0, EDGE], "moves": []}
 
 func spots() -> Dictionary:                             # 움직이는 것마다 원점과 다니는 자리
 	return {}
@@ -156,13 +157,13 @@ func build(kit: RefCounted) -> void:
 	p = Parts.new(kit)
 	var wide: float = (map["world_size"] as Vector2).x
 	k.zone = "near"
-	k.solid(Vector3(-400.0, -360.0, -420.0), Vector3(wide + 200.0, 600.0, BACK), Kit.M.CONCRETE, {"tint": Parts.CONC, "b": Vector4(232.0, 124.0, 1.0, 1.0)})
+	k.solid(Vector3(-400.0, -360.0, -420.0), Vector3(wide + 200.0, gy, BACK), Kit.M.CONCRETE, {"tint": Parts.CONC, "b": Vector4(232.0, 124.0, 1.0, 1.0)})
 	p.ground(map, BACK, EDGE)
 	p.under(map, G.LOW, G.FILL)
-	p.pillar(Vector3(380.0, -360.0, -430.0), Vector3(460.0, 600.0, -226.0), 13.0, Parts.CONC)
-	p.flood(Vector3(620.0, 60.0, -150.0), Vector3(680.0, 600.0, -110.0), Vector2(34.0, 24.0), 1500.0, 12.0, 30.0, G.KEY)
+	p.pillar(Vector3(380.0, -360.0, -430.0), Vector3(460.0, gy, -226.0), 13.0, Parts.CONC)
+	p.flood(Vector3(620.0, gy - 540.0, -150.0), Vector3(680.0, gy, -110.0), Vector2(34.0, 24.0), 1500.0, 12.0, 30.0, G.KEY)
 	# 보는 쪽 위에서 오는 약한 빛. 등이 닿지 않는 데가 까맣게 막히지 않을 만큼만 둔다
-	k.rect_light(Vector3(wide * 0.5, -640.0, 640.0), Vector3(wide * 0.5 + 600.0, 0.0, 0.0), Vector3(0.0, 90.0, 90.0), Vector3(0.0, 0.72, -0.69), Color(0.90, 0.95, 1.0), 0.22, 70.0, 88.0, G.FILL)
+	k.rect_light(Vector3(wide * 0.5, gy - 1240.0, 640.0), Vector3(wide * 0.5 + 600.0, 0.0, 0.0), Vector3(0.0, 90.0, 90.0), Vector3(0.0, 0.72, -0.69), Color(0.90, 0.95, 1.0), 0.22, 70.0, 88.0, G.FILL)
 ```
 
 ## 4. 자주 틀리는 것
