@@ -317,3 +317,55 @@ static func exit_door(host: Node2D, bottom: float) -> void:
 	p.text(Vector2(-half + 10.0, y - 9.4), word, 14.5, Color(0.10, 0.065, 0.02), 0.0, 0.0, 0.45)
 	p.poly(PackedVector2Array([Vector2(half - 24.0, y - 4.5), Vector2(half - 10.0, y - 4.5), Vector2(half - 17.0, y + 4.5)]), Color(0.10, 0.065, 0.02), 0.7)
 	p.commit(host, 0, "ExitSign")
+
+# ── 위험 장치의 틀 ────────────────────────────────────────
+# 물줄기, 김, 물방울, 번개는 장치 스크립트가 그린다. 여기서는 그것이 나오는 쇠붙이와 경고등만 그린다.
+# 경고등은 주황으로 물든 노드 하나이고 DeviceArt.fade 로 밝기를 바꾼다.
+
+const HEAT: Color = Color(1.0, 0.55, 0.20)
+const HEAT_GLASS: Color = Color(1.0, 0.42, 0.11)      # 유리의 색. 셰이더가 밝은 색의 비율을 눌러 노랗게 만들므로 그만큼 붉게 준다
+
+static func _heat(b: BakedDevice, at: Vector2, rx: float, ry: float) -> void:
+	b.halo(at, rx, ry, Color(HEAT.r, HEAT.g, HEAT.b, 0.24), 1.9)
+
+# 방류구. [입구를 덮은 철판, 경고등]. s 는 물을 뿜는 쪽이다. 철판은 도는 축에 놓여 있다.
+static func outlet(host: Node, s: float, z: int) -> Array[Node2D]:
+	if DeviceArt.baked_in("outlet"):
+		DeviceArt._blank(host)
+	else:
+		var b := BakedDevice.new()
+		b.shade(Vector2(0.0, 1.0), 48.0, 8.0, 0.5, 1.0)
+		b.part("outlet", Vector2.ZERO, {"flip": s < 0.0})
+		b.commit(host, z, "Outlet")
+	var flap: Node2D = BakedDevice.new().part("outlet_flap", Vector2.ZERO, {"flip": s < 0.0}).commit(host, z, "Flap")
+	flap.position = Vector2(25.4 * s, -65.0)
+	var q := BakedDevice.new()
+	_heat(q, Vector2(22.0 * s, -46.0), 17.0, 28.0)
+	q.part("outlet_lamps", Vector2(21.0 * s, -46.0), {"own": HEAT_GLASS})
+	return [flap, q.commit(host, z, "Lamps")]
+
+# 증기 분출구. 돌려주는 것은 경고등이다.
+static func vent(host: Node, z: int) -> Node2D:
+	if DeviceArt.baked_in("vent"):
+		DeviceArt._blank(host)
+	else:
+		BakedDevice.new().part("vent").commit(host, z, "Vent")
+	var q := BakedDevice.new()
+	_heat(q, Vector2(0.0, -5.0), 52.0, 15.0)
+	q.part("vent_lamps", Vector2.ZERO, {"own": HEAT_GLASS})
+	return q.commit(host, z, "Lamps")
+
+# 응축수가 떨어지는 관의 끝. at 은 물방울이 맺히는 자리다.
+static func drip(host: Node, at: Vector2, z: int) -> Node2D:
+	return BakedDevice.new().part("drip", at).commit(host, z, "Pipe")
+
+# 전기가 흐르는 구간의 두 기둥과 바닥의 전선. 원점은 구간의 가운데 바닥이다.
+static func arc(host: Node, half: float, z: int) -> Node2D:
+	var b := BakedDevice.new()
+	b.strip("arc_cable", Vector2(-half, 0.0), half * 2.0, 0.0)
+	var n: int = maxi(2, int(half * 2.0 / 70.0))
+	for i in range(1, n):
+		b.part("arc_clamp", Vector2(-half + half * 2.0 * float(i) / float(n), 0.0))
+	b.part("arc_post", Vector2(-half, 0.0))
+	b.part("arc_post", Vector2(half, 0.0), {"flip": true})
+	return b.commit(host, z, "Posts")

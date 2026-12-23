@@ -961,6 +961,186 @@ func drop_hoist(x: float, y: float, w: float) -> void:
 		_paint(Vector3(x + 12.6 * float(s) - 1.6, y - 28.0, -21.0), Vector3(x + 12.6 * float(s) + 1.6, y - 11.0, -5.0), tint * 0.8, 0.34, 0.9, Vector4(0.6, 0.0, 0.0, 0.9))
 		k.bar(Kit.S.CYL, Vector3(x + 10.0 * float(s), y - 14.0, -2.0), Vector3(x + (w * 0.5 - 10.0) * float(s), y - 13.4, 0.6), 0.9, 0.9, Kit.M.ROPE, {"tint": Color(0.230, 0.232, 0.235), "r": 0.2})
 
+# ── 위험 장치의 틀 ─────────────────────────────────────────
+# 물줄기, 김, 물방울, 번개는 게임이 그린다. 여기서는 그것이 나오는 쇠붙이만 짓는다. 주황으로 켜지는 경고등은 켜지고 꺼지므로 따로 찍는다.
+
+# 방류구. 받침 속에서 올라온 관이 옆으로 꺾여 물을 뿜고, 위에 얹힌 전동기가 관 속의 문을 들어 올린다. s 는 뿜는 쪽(1 오른쪽, -1 왼쪽)이다.
+# 관의 축은 바닥에서 46 위, 입구는 가운데에서 30 떨어져 있다(DischargeJet.MOUTH_Y, MOUTH_X).
+func outlet(x: float, ground: float, s: float = 1.0) -> void:
+	var z: float = -27.0
+	var axis: float = ground - 39.8          # 관은 게임 면보다 27 뒤에 있어 화면에서 6 올라가 보인다. 물이 나오는 높이(46)에 입구가 오게 그만큼 내려 짓는다
+	var iron := Color(0.086, 0.150, 0.174)
+	var pipe: Dictionary = {"tint": iron, "wear": 0.28, "r": 0.8, "b": Vector4(0.7, 0.0, 0.0, 0.3), "takes": true, "seed": 900}
+	# 콘크리트 받침과 바닥판
+	k.block(Vector3(x - 29.0, ground - 13.0, -50.0), Vector3(x + 29.0, ground + 0.4, -4.0), Kit.M.CONCRETE, {"tint": Parts.CONC * 0.62, "b": Vector4(0.0, 0.0, 0.9, 0.7), "wear": 0.9, "r": 2.4, "takes": true, "seed": 901})
+	k.block(Vector3(x - 28.0, ground - 13.5, -49.0), Vector3(x + 28.0, ground - 12.0, -5.4), Kit.M.PLAIN, {"tint": Color(0.050, 0.056, 0.050), "b": Vector4(0.6, 0.0, 0.0, 0.0), "r": 0.6, "takes": true, "seed": 908})      # 늘 젖어 물때가 앉은 윗면
+	_paint(Vector3(x - 19.0, ground - 15.4, -46.0), Vector3(x + 19.0, ground - 12.6, -8.0), iron * 0.8, 0.45, 0.6, Vector4(1.0, 0.0, 0.0, 0.8))
+	for e in [-15.4, 15.4]:
+		k.put(Kit.S.CYL, Vector3(x + float(e), ground - 16.6, -12.0), Vector3(1.9, 1.4, 1.9), Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.9, "wear": 0.5, "r": 0.4, "b": Vector4(0.8, 0.0, 0.0, 0.6)})
+	# 곧은 관과 이음테
+	k.put(Kit.S.CYL, Vector3(x, ground - 28.0, z), Vector3(11.4, 14.0, 11.4), Kit.M.PAINT, pipe)
+	k.put(Kit.S.CYL, Vector3(x, ground - 18.0, z), Vector3(15.4, 2.6, 15.4), Kit.M.PAINT, _with(pipe, {"tint": iron * 1.2, "wear": 0.34, "seed": 902}))
+	for a in [-64.0, -32.0, 0.0, 32.0, 64.0]:
+		var q := Vector2.UP.rotated(deg_to_rad(float(a)))
+		k.put(Kit.S.CYL, Vector3(x + q.x * 13.4, ground - 21.4, z - q.y * 13.4), Vector3(1.5, 1.3, 1.5), Kit.M.PAINT, {"tint": Parts.STEEL_L, "wear": 0.6, "r": 0.4, "b": Vector4(1.0, 0.0, 0.0, 0.4)})
+	# 꺾이는 몸통과 옆으로 뻗은 관
+	k.put(Kit.S.BALL, Vector3(x, axis, z), Vector3(14.8, 15.4, 15.4), Kit.M.PAINT, _with(pipe, {"seed": 903}))
+	k.put(Kit.S.CYL, Vector3(x + 13.0 * s, axis, z), Vector3(13.4, 12.0, 13.4), Kit.M.PAINT, _with(pipe, {"rot": Vector3(0.0, 0.0, 90.0), "seed": 904}))
+	for e in [[19.6, 17.6, 1.7], [24.2, 19.0, 2.1]]:
+		k.put(Kit.S.CYL, Vector3(x + float(e[0]) * s, axis, z), Vector3(float(e[1]), float(e[2]), float(e[1])), Kit.M.PAINT, _with(pipe, {"rot": Vector3(0.0, 0.0, 90.0), "tint": iron * 1.25, "wear": 0.34, "seed": 905}))
+	for a in [-70.0, 70.0]:
+		var q := Vector2.RIGHT.rotated(deg_to_rad(float(a)))
+		k.put(Kit.S.CYL, Vector3(x + 21.0 * s, axis + q.y * 16.0, z + q.x * 16.0), Vector3(1.5, 5.2, 1.5), Kit.M.STEEL, {"rot": Vector3(0.0, 0.0, 90.0), "tint": Parts.BARE * 0.7, "r": 0.4})
+	# 관의 까만 입
+	k.put(Kit.S.CYL, Vector3(x + 26.4 * s, axis, z), Vector3(13.0, 0.6, 13.0), Kit.M.PLAIN, _with(DULL, {"rot": Vector3(0.0, 0.0, 90.0), "tint": Color(0.008, 0.009, 0.010)}))
+	# 목과 전동기
+	k.put(Kit.S.CYL, Vector3(x, axis - 17.0, z), Vector3(9.0, 4.0, 9.0), Kit.M.PAINT, pipe)
+	k.put(Kit.S.CYL, Vector3(x, axis - 20.4, z), Vector3(13.0, 1.8, 13.0), Kit.M.PAINT, _with(pipe, {"tint": iron * 1.2, "wear": 0.34, "seed": 906}))
+	for e in [-9.0, 9.0]:
+		_rod(Vector3(x + float(e), axis - 20.0, z + 7.0), Vector3(x + float(e), axis - 30.0, z + 7.0), 1.5, Parts.BARE * 0.7)
+	_rod(Vector3(x, axis - 20.0, z + 2.0), Vector3(x, axis - 30.0, z + 2.0), 1.9, Parts.BARE)
+	_paint(Vector3(x - 13.0, ground - 84.0, z - 12.0), Vector3(x + 13.0, ground - 68.0, z + 10.0), Parts.STEEL_L * 0.62, 0.36, 2.6, Vector4(0.8, 0.0, 0.0, 1.0), {"seed": 907, "takes": true})
+	k.put(Kit.S.CYL, Vector3(x - 10.0 * s, ground - 76.0, z), Vector3(7.4, 8.4, 7.4), Kit.M.PAINT, {"rot": Vector3(0.0, 0.0, 90.0), "tint": Parts.STEEL_L * 0.52, "wear": 0.36, "r": 1.6, "b": Vector4(0.6, 0.0, 0.0, 0.8)})
+	k.put(Kit.S.SHEAVE, Vector3(x + 4.0 * s, ground - 75.6, z + 11.6), Vector3(5.6, 5.6, 1.3), Kit.M.PAINT, {"tint": Parts.STEEL_L, "wear": 0.5, "a": Vector4(1.2, 0.6, 1.7, 3.0), "b": Vector4(0.6, 0.0, 0.0, 0.0)})
+	# 전동기의 전선. 뒤로 내려가 바닥으로 들어간다
+	_rod(Vector3(x - 16.0 * s, ground - 72.0, z - 6.0), Vector3(x - 21.0 * s, ground - 60.0, z - 12.0), 1.7, Parts.BLACK * 1.5, Kit.M.RUBBER)
+	_rod(Vector3(x - 21.0 * s, ground - 60.0, z - 12.0), Vector3(x - 21.0 * s, ground - 10.0, z - 12.0), 1.7, Parts.BLACK * 1.5, Kit.M.RUBBER)
+	# 문을 매단 돌쩌귀의 받침
+	_paint(Vector3(x + 25.4 * s - 2.6, axis - 22.6, z - 3.0), Vector3(x + 25.4 * s + 2.6, axis - 16.6, z + 13.0), iron * 1.0, 0.34, 0.8, Vector4(0.8, 0.0, 0.0, 0.0))
+	# 새어 흐른 녹물과 물때
+	k.mark(Kit.K.RUN, Vector3(x + 20.0 * s, axis + 10.0, z + 12.0), Vector2(10.0, 14.0), Kit.F.WALL, Color(0.115, 0.060, 0.030), 0.5, Vector4(5.0, 0.0, 0.0, 0.0))
+	k.mark(Kit.K.SPLASH, Vector3(x, ground - 6.0, -4.0), Vector2(30.0, 8.0), Kit.F.WALL, Color(0.050, 0.062, 0.044), 0.8)
+
+# 입구를 덮은 철판. 물에 밀려 열리고 제 무게로 닫힌다. x, y 는 매달린 축이고 닫힌 모습이다.
+func outlet_flap(x: float, y: float) -> void:
+	var iron := Color(0.150, 0.196, 0.210)
+	k.put(D.RCYL, Vector3(x + 2.6, y + 19.6, 0.0), Vector3(17.8, 1.7, 17.8), Kit.M.PAINT, {"rot": Vector3(0.0, 0.0, 90.0), "tint": iron, "wear": 0.36, "r": 0.8, "b": Vector4(1.0, 0.0, 0.0, 0.0), "takes": true, "seed": 915})
+	k.put(D.RCYL, Vector3(x + 5.0, y + 19.6, 0.0), Vector3(11.0, 1.6, 11.0), Kit.M.PAINT, {"rot": Vector3(0.0, 0.0, 90.0), "tint": iron * 0.9, "wear": 0.36, "r": 1.4, "b": Vector4(1.0, 0.0, 0.0, 0.0), "seed": 916})
+	k.bar(Kit.S.BOX, Vector3(x, y, 13.0), Vector3(x + 5.4, y + 20.0, 13.0), 2.6, 1.6, Kit.M.PAINT, {"tint": iron * 1.1, "wear": 0.36, "r": 0.4})
+	_peg(Vector3(x, y, 14.4), 3.0, 2.0, Kit.M.STEEL, {"tint": Parts.BARE * 0.7, "r": 0.8})
+
+# 입구 테에 박힌 경고등 넷. x 는 테의 가운데, axis 는 관의 축이다. 물을 뿜기 전에 주황으로 달아오른다.
+func outlet_lamps(x: float, axis: float) -> void:
+	for i in 4:
+		var y: float = axis - 12.6 + 8.4 * float(i)
+		_paint(Vector3(x - 3.0, y - 3.2, -3.0), Vector3(x + 3.0, y + 3.2, -0.4), Parts.BLACK, 0.2, 0.8)
+		k.put(D.RBOX, Vector3(x, y, -0.2), Vector3(1.9, 2.2, 1.2), X.CRYSTAL, {"tint": Color.WHITE, "r": 0.9, "b": Vector4(0.78, 0.6, 0.0, 2.0), "seed": 7})
+
+# 증기 분출구. 바닥에 볼트로 조인 낮은 쇠 상자이고 위는 창살이다. 속은 깊고 까맣다. x 는 가운데, y 는 놓인 바닥의 높이다. 김의 폭은 64 다(SteamVent.WIDTH).
+func vent(x: float, y: float) -> void:
+	var z0: float = -25.0
+	var z1: float = -3.0
+	var tint: Color = Parts.STEEL * 0.66
+	# 바닥에 깔린 깃과 볼트
+	_paint(Vector3(x - 43.0, y - 1.9, z0 - 3.0), Vector3(x + 43.0, y + 0.4, z1 + 2.0), tint * 0.80, 0.34, 0.5, Vector4(0.8, 0.0, 0.0, 0.9), {"seed": 930})
+	for bx in [-39.6, 39.6]:
+		for bz in [-22.0, -7.0]:
+			k.put(Kit.S.CYL, Vector3(x + float(bx), y - 2.8, float(bz)), Vector3(1.7, 1.2, 1.7), Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.6, "wear": 0.4, "r": 0.4, "b": Vector4(0.8, 0.0, 0.0, 0.6)})
+	# 네 벽과 까만 속
+	_paint(Vector3(x - 36.0, y - 8.6, z1 - 3.0), Vector3(x + 36.0, y - 1.0, z1), tint, 0.34, 0.7, Vector4(0.9, 0.0, 0.0, 0.9), {"seed": 931, "takes": true})
+	_paint(Vector3(x - 36.0, y - 8.6, z0), Vector3(x + 36.0, y - 1.0, z0 + 3.0), tint, 0.30, 0.7, Vector4(0.6, 0.0, 0.0, 1.0))
+	for s in [-1.0, 1.0]:
+		_paint(Vector3(x + 34.4 * float(s) - 1.6, y - 8.6, z0), Vector3(x + 34.4 * float(s) + 1.6, y - 1.0, z1), tint, 0.30, 0.7, Vector4(0.6, 0.0, 0.0, 1.0))
+	_black(Vector3(x - 33.0, y - 3.0, z0 + 2.0), Vector3(x + 33.0, y - 2.2, z1 - 2.0))
+	# 창살. 굵은 살이 앞뒤로 걸리고 가운데를 가로대가 잡는다
+	for i in 7:
+		var bx: float = x - 27.9 + 9.3 * float(i)
+		_paint(Vector3(bx - 1.5, y - 9.2, z0 + 1.0), Vector3(bx + 1.5, y - 5.6, z1 - 1.0), Parts.STEEL_L * 0.46, 0.34, 0.5, Vector4(0.8, 0.0, 0.0, 0.4), {"seed": 940 + i})
+	_paint(Vector3(x - 33.0, y - 8.6, -15.2), Vector3(x + 33.0, y - 5.0, -12.8), Parts.STEEL_L * 0.34, 0.3, 0.4, Vector4(0.6, 0.0, 0.0, 0.6))
+	# 경고등이 박힌 비스듬한 자리
+	for i in 6:
+		k.put(Kit.S.BOX, Vector3(x - 27.5 + 11.0 * float(i), y - 4.8, z1 + 0.1), Vector3(3.0, 4.2, 0.5), Kit.M.PLAIN, {"rot": Vector3(0.0, 0.0, 34.0), "tint": Color(0.010, 0.010, 0.011), "r": 0.6})
+	k.mark(Kit.K.RUN, Vector3(x - 8.0, y - 4.0, z1), Vector2(30.0, 5.0), Kit.F.WALL, Color(0.115, 0.060, 0.030), 0.6, Vector4(5.0, 0.0, 0.0, 0.0))
+
+func vent_lamps(x: float, y: float) -> void:
+	for i in 6:
+		k.put(D.RBOX, Vector3(x - 27.5 + 11.0 * float(i), y - 4.8, -2.2), Vector3(2.4, 3.6, 1.0), X.CRYSTAL, {"rot": Vector3(0.0, 0.0, 34.0), "tint": Color.WHITE, "r": 0.8, "b": Vector4(0.78, 0.6, 0.0, 2.0), "seed": 7})
+
+# 응축수가 떨어지는 관. 위에서 내려온 관이 이음테 아래에서 좁아지고, 끝에 물때가 맺혀 있다. y 는 물방울이 맺히는 높이(CondensateDrip.src_y), top 은 관의 위 끝이다.
+func drip_pipe(x: float, y: float, top: float) -> void:
+	var z: float = -16.0
+	var iron := Color(0.120, 0.200, 0.228)
+	var o: Dictionary = {"tint": iron, "wear": 0.24, "r": 0.5, "b": Vector4(0.5, 0.0, 0.0, 0.2), "takes": true, "seed": 950}
+	k.bar(Kit.S.CYL, Vector3(x, top, z), Vector3(x, y - 8.0, z), 5.8, 5.8, Kit.M.PAINT, o)
+	# 볼트로 맞물린 이음테 두 장
+	for e in [[-14.6, 10.2, 1.9], [-9.6, 10.6, 2.1]]:
+		k.put(Kit.S.CYL, Vector3(x, y + float(e[0]), z), Vector3(float(e[1]), float(e[2]), float(e[1])), Kit.M.PAINT, _with(o, {"tint": iron * 1.3, "wear": 0.30, "seed": 951}))
+	for a in [-58.0, 0.0, 58.0]:
+		var q := Vector2.UP.rotated(deg_to_rad(float(a)))
+		k.put(Kit.S.CYL, Vector3(x + q.x * 8.4, y - 12.0, z - q.y * 8.4), Vector3(1.4, 5.8, 1.4), Kit.M.PAINT, {"tint": Parts.STEEL_L * 1.1, "wear": 0.4, "r": 0.4, "b": Vector4(0.6, 0.0, 0.0, 0.2)})
+	# 좁아지는 끝. 놋쇠 꼭지에 물때가 허옇게 앉았다
+	k.put(Kit.S.CYL, Vector3(x, y - 5.0, z), Vector3(7.0, 2.8, 7.0), Kit.M.PAINT, _with(o, {"r": 1.6}))
+	k.put(Kit.S.CYL, Vector3(x, y + 0.6, z), Vector3(4.5, 4.0, 4.5), Kit.M.PAINT, _with(o, {"tint": Color(0.46, 0.35, 0.17), "wear": 0.2, "r": 0.9, "b": Vector4(0.6, 0.0, 0.0, 0.0), "seed": 952}))
+	k.put(Kit.S.CYL, Vector3(x, y + 4.6, z), Vector3(3.2, 0.5, 3.2), Kit.M.PLAIN, _with(DULL, {"tint": Color(0.010, 0.011, 0.012)}))
+	k.mark(Kit.K.RUN, Vector3(x + 1.0, y - 6.0, z + 6.0), Vector2(8.0, 9.0), Kit.F.WALL, Color(0.42, 0.46, 0.45), 0.6, Vector4(5.0, 0.0, 0.0, 0.0))
+
+# 절연 기둥. 쇠 받침 위에 주름진 사기 애자가 서고 머리에 쇠공이 얹혀 있다. 바깥쪽에서 땅속 전선이 올라와 물린다. s 는 전선이 올라오는 쪽(1 왼쪽, -1 오른쪽)이다.
+# 쇠공의 가운데는 바닥에서 29 위다(ElectricArc.TIP_Y).
+func arc_post(x: float, y: float, s: float = 1.0) -> void:
+	var z: float = -14.0
+	var up: float = 3.5            # 게임 면보다 14 뒤에 있어 화면에서 그만큼 올라가 보인다. 번개가 나오는 자리에 쇠공이 오게 내려 짓는다
+	var glaze: Dictionary = {"tint": Color(0.200, 0.080, 0.046), "wear": 0.0, "r": 0.9, "b": Vector4(0.0, 0.0, 0.0, 0.0), "seed": 960}
+	# 받침과 볼트
+	_paint(Vector3(x - 12.0, y - 2.6, z - 11.0), Vector3(x + 12.0, y + 0.4, z + 11.0), Parts.STEEL * 0.8, 0.30, 0.6, Vector4(0.8, 0.0, 0.0, 0.9), {"seed": 961})
+	for bx in [-9.0, 9.0]:
+		k.put(Kit.S.CYL, Vector3(x + float(bx), y - 3.4, z + 8.0), Vector3(1.7, 1.2, 1.7), Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.7, "wear": 0.4, "r": 0.4, "b": Vector4(1.0, 0.0, 0.0, 0.4)})
+	k.put(Kit.S.CYL, Vector3(x, y - 4.6, z), Vector3(6.6, 2.4, 6.6), Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.62, "wear": 0.4, "r": 0.8, "b": Vector4(0.8, 0.0, 0.0, 0.5)})
+	# 애자 세 겹
+	k.put(Kit.S.CYL, Vector3(x, y - 12.6, z), Vector3(3.8, 8.0, 3.8), Kit.M.PAINT, glaze)
+	for i in 3:
+		var w: float = 8.6 - 0.9 * float(i)
+		var at: float = y - 7.6 - 4.9 * float(i)
+		k.put(Kit.S.BALL, Vector3(x, at + 0.6, z), Vector3(w, 2.7, w), Kit.M.PAINT, _with(glaze, {"seed": 962 + i}))
+		k.put(Kit.S.CYL, Vector3(x, at + 1.7, z), Vector3(w * 0.80, 0.8, w * 0.80), Kit.M.PAINT, _with(glaze, {"tint": Color(0.090, 0.038, 0.024), "r": 0.3}))
+	# 머리. 그을린 쇠공을 놋쇠 물림쇠가 잡고 있다
+	k.put(Kit.S.CYL, Vector3(x, y - 24.2 + up, z), Vector3(4.4, 1.5, 4.4), Kit.M.PAINT, {"tint": Color(0.260, 0.180, 0.080), "wear": 0.4, "r": 0.5, "b": Vector4(0.4, 0.0, 0.0, 0.0)})
+	k.put(Kit.S.BALL, Vector3(x, y - 29.0 + up, z), Vector3(5.0, 5.0, 5.0), Kit.M.STEEL, {"tint": Parts.BARE * 0.62, "wear": 0.4, "b": Vector4(0.3, 0.0, 0.0, 0.0), "takes": true, "seed": 966})
+	# 땅속에서 올라온 전선
+	var ox: float = x - 14.0 * s
+	k.put(Kit.S.CYL, Vector3(ox, y - 2.0, z - 3.0), Vector3(3.4, 2.4, 3.4), Kit.M.PAINT, {"tint": Parts.STEEL * 0.9, "wear": 0.3, "r": 0.6, "b": Vector4(0.8, 0.0, 0.0, 0.5)})
+	_rod(Vector3(ox, y - 2.0, z - 3.0), Vector3(ox, y - 13.0, z - 3.0), 1.7, Parts.BLACK * 1.6, Kit.M.RUBBER)
+	_rod(Vector3(ox, y - 13.0, z - 3.0), Vector3(x - 5.4 * s, y - 21.0, z), 1.7, Parts.BLACK * 1.6, Kit.M.RUBBER)
+	k.put(Kit.S.CYL, Vector3(x - 5.4 * s, y - 20.8, z), Vector3(1.7, 2.4, 1.7), Kit.M.STEEL, {"rot": Vector3(0.0, 0.0, 90.0), "tint": Color(0.42, 0.22, 0.10), "r": 0.3})
+
+# 두 기둥을 잇는 바닥의 전선. 피복이 벗겨져 구리가 드러난 자리가 있다.
+func arc_cable(x0: float, x1: float, y: float) -> void:
+	var z: float = -14.0
+	k.bar(Kit.S.CYL, Vector3(x0, y - 2.3, z), Vector3(x1, y - 2.3, z), 2.3, 2.3, Kit.M.RUBBER, {"tint": Parts.BLACK * 1.5, "r": 0.2})
+	k.bar(Kit.S.CYL, Vector3(x0, y - 1.7, z + 6.4), Vector3(x1, y - 1.7, z + 6.4), 1.7, 1.7, Kit.M.STEEL, {"tint": Color(0.34, 0.165, 0.075), "r": 0.2, "b": Vector4(0.2, 0.0, 0.0, 0.0), "wear": 0.2})
+
+# 전선을 바닥에 눌러 두는 고정쇠
+func arc_clamp(x: float, y: float) -> void:
+	var z: float = -14.0
+	_paint(Vector3(x - 3.6, y - 6.4, z - 5.0), Vector3(x + 3.6, y - 4.4, z + 9.6), Parts.STEEL_L * 0.50, 0.34, 0.5, Vector4(1.0, 0.0, 0.0, 0.8), {"seed": 970})
+	_paint(Vector3(x - 3.6, y - 5.4, z + 8.2), Vector3(x + 3.6, y + 0.2, z + 9.8), Parts.STEEL_L * 0.56, 0.34, 0.4, Vector4(1.0, 0.0, 0.0, 0.0), {"seed": 971})
+	_peg(Vector3(x, y - 2.8, z + 10.0), 1.3, 0.7, Kit.M.PAINT, {"tint": Parts.STEEL_L * 1.1, "wear": 0.7})
+
+# 전기가 흐르는 구간 하나. x0 과 x1 은 두 기둥의 자리다(맵 자료의 arc_zones). 고정쇠의 간격은 ElectricArc 와 같다.
+func arc(x0: float, x1: float, y: float) -> void:
+	arc_cable(x0, x1, y)
+	arc_post(x0, y, 1.0)
+	arc_post(x1, y, -1.0)
+	var n: int = maxi(2, int((x1 - x0) / 70.0))
+	for i in range(1, n):
+		arc_clamp(lerpf(x0, x1, float(i) / float(n)), y)
+
+# 물이 차올랐던 자국. 방의 뒷벽(앞면이 z)에 얼룩으로 남긴다. 벽은 takes 가 참이어야 한다. x0~x1 은 가로 범위, high 는 가장 높이 찼을 때의 물 높이다.
+# 물 높이에 물때 한 줄이 남고 그 아래는 젖어 어둡다. 이 줄을 보고 물이 어디까지 차는지 안다.
+func tide(x0: float, x1: float, high: float, ground: float, z: float) -> void:
+	var x: float = x0
+	var i: int = 0
+	while x < x1:
+		var w: float = 190.0 + 60.0 * sin(float(i) * 2.4)
+		var cx: float = x + w * 0.5
+		var hh: float = (ground - high) * 0.5
+		k.mark(Kit.K.DAMP, Vector3(cx, high + hh + 6.0, z), Vector2(w * 0.62, hh + 10.0), Kit.F.WALL, Color.BLACK, 0.9)
+		k.mark(Kit.K.STRIPE, Vector3(cx, high + 1.0, z), Vector2(w * 0.55, 2.2 + 0.8 * sin(float(i) * 1.7)), Kit.F.WALL, Color(0.150, 0.158, 0.112), 0.62)
+		k.mark(Kit.K.STRIPE, Vector3(cx + 20.0, high + 9.0 + 2.0 * sin(float(i) * 3.1), z), Vector2(w * 0.40, 1.6), Kit.F.WALL, Color(0.105, 0.115, 0.080), 0.45)
+		k.mark(Kit.K.RUN, Vector3(cx, high + minf(hh, 40.0), z), Vector2(w * 0.5, minf(hh, 40.0)), Kit.F.WALL, Color(0.034, 0.044, 0.030), 0.7, Vector4(9.0, 0.45, 0.0, 0.0))
+		k.mark(Kit.K.SPLASH, Vector3(cx, ground - minf(hh, 30.0), z), Vector2(w * 0.6, minf(hh, 30.0)), Kit.F.WALL, Color(0.040, 0.052, 0.034), 0.7)
+		x += w
+		i += 1
+
 # ── 방에 놓기 ─────────────────────────────────────────────
 # 방을 짓는 스크립트가 부른다. room 은 방의 이름("back_alley_0"), map 은 그 방의 배치 자료다. 자리는 모두 게임과 같은 자료에서 읽는다.
 #
@@ -1005,6 +1185,18 @@ func place(map: Dictionary, room: String) -> Array[String]:
 			signal_pipe(StageMidGate.wire(at, top.x, ground))
 			lever_base(at)
 			out.append_array(["line", "lever"])
+	for e in map.get("discharge_jets", []):
+		outlet(float((e as Dictionary)["x"]), ground, float((e as Dictionary).get("dir", 1)))
+		_once(out, "outlet")
+	for e in map.get("steam_vents", []):
+		vent(float((e as Dictionary)["x"]), ground)
+		_once(out, "vent")
+	for e in map.get("drips", []):
+		drip_pipe(float((e as Dictionary)["x"]), float((e as Dictionary).get("src_y", 210.0)), SKY)
+		_once(out, "drip")
+	for e in map.get("arc_zones", []):
+		arc(float((e as Dictionary)["x1"]), float((e as Dictionary)["x2"]), ground)
+		_once(out, "arc")
 	var spot: Dictionary = secret(room)
 	if spot.has("lever"):
 		lever_base(spot["lever"])
@@ -1141,4 +1333,14 @@ static func sheet() -> Array:
 	out.append({"name": "rail_rod", "make": "rail_rods", "args": [0.0, 490.0, 48.0], "at": Vector2(0.0, 490.0), "box": Rect2(-24.0, -4.0, 48.0, 18.0), "dots": 2.0, "page": "still"})
 	out.append({"name": "rail_tie", "make": "rail_tie", "args": [Vector2(0.0, 494.6), Vector2.RIGHT], "at": Vector2(0.0, 490.0), "box": Rect2(-4.0, -5.0, 8.0, 20.0), "dots": 2.0, "page": "still"})
 	out.append({"name": "rail_end", "make": "rail_end", "args": [Vector2(0.0, 494.6), Vector2.RIGHT], "at": Vector2(0.0, 490.0), "box": Rect2(-2.0, -7.0, 22.0, 24.0), "dots": 2.0, "page": "still"})
+	# 위험 장치
+	out.append({"name": "outlet", "make": "outlet", "args": [0.0, FLOOR_Y], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-34.0, -96.0, 68.0, 100.0), "dots": 2.0, "page": "hazard", "floor": true})
+	out.append({"name": "outlet_flap", "make": "outlet_flap", "args": [0.0, 535.0], "at": Vector2(0.0, 535.0), "box": Rect2(-5.0, -6.0, 16.0, 48.0), "dots": 2.0, "page": "hazard"})
+	out.append({"name": "outlet_lamps", "make": "outlet_lamps", "args": [0.0, 554.0], "at": Vector2(0.0, 554.0), "box": Rect2(-5.0, -18.0, 10.0, 36.0), "dots": 2.0, "page": "hazard", "peak": 2.0})
+	out.append({"name": "vent", "make": "vent", "args": [0.0, FLOOR_Y], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-46.0, -19.0, 92.0, 22.0), "dots": 2.0, "page": "hazard", "floor": true})
+	out.append({"name": "vent_lamps", "make": "vent_lamps", "args": [0.0, FLOOR_Y], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-34.0, -9.0, 68.0, 9.0), "dots": 2.0, "page": "hazard", "peak": 2.0})
+	out.append({"name": "drip", "make": "drip_pipe", "args": [0.0, 210.0, 150.0], "at": Vector2(0.0, 210.0), "box": Rect2(-13.0, -30.0, 26.0, 37.0), "dots": 2.0, "page": "hazard"})
+	out.append({"name": "arc_post", "make": "arc_post", "args": [0.0, FLOOR_Y, 1.0], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-20.0, -37.0, 34.0, 40.0), "dots": 2.0, "page": "hazard", "floor": true})
+	out.append({"name": "arc_cable", "make": "arc_cable", "args": [-64.0, 128.0, FLOOR_Y], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(0.0, -8.0, 64.0, 11.0), "dots": 2.0, "page": "hazard", "floor": true})
+	out.append({"name": "arc_clamp", "make": "arc_clamp", "args": [0.0, FLOOR_Y], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-8.0, -11.0, 16.0, 13.0), "dots": 2.0, "page": "hazard"})
 	return out

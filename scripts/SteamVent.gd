@@ -26,6 +26,7 @@ var _t: float = 0.0
 var _hit_this_burst: bool = false
 var _plate: Node2D = null        # 노즐 철판(상시 실물). 캐릭터 뒤 z에 따로 그린다
 var _plate_hot: float = -1.0
+var _lamps: Node2D = null        # 구운 그림의 경고등(DeviceBaked.vent). 이것이 있으면 _plate 는 없다
 
 func is_bursting() -> bool:
 	var ct: float = fmod(_t, PERIOD)
@@ -36,6 +37,9 @@ func _ready() -> void:
 	add_to_group("steam_vent")
 	_t = phase * PERIOD
 	material = Fx.material()
+	if BakedDevice.here("hazard"):
+		_lamps = DeviceBaked.vent(self, -2)
+		return
 	_plate = Node2D.new()
 	_plate.z_index = -2          # 상대 z. 부모 1에서 빼 실효 -1(ElectricArc의 포스트와 같은 층)
 	_plate.draw.connect(_draw_plate.bind(_plate))
@@ -56,7 +60,10 @@ func _process(delta: float) -> void:
 		hot = 0.4 + 0.6 * (ct / TELEGRAPH)
 	if hot != _plate_hot:
 		_plate_hot = hot
-		_plate.queue_redraw()
+		if _lamps != null:
+			_lamps.modulate = DeviceArt.fade(0.50 + 0.50 * hot)
+		else:
+			_plate.queue_redraw()
 	queue_redraw()
 
 func _check_hit() -> void:

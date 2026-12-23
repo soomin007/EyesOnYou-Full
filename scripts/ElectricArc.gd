@@ -37,10 +37,15 @@ func setup(x1: float, x2: float, ground_y: float, ph: float = 0.0, dmg: int = 1)
 	material = Fx.material()           # 예고와 방전은 빛이라 더하기 재질로 그린다(실물은 아래 _posts)
 	# 포스트·케이블은 상시 실물이라 캐릭터 뒤(실효 z -1)로 분리 · 순찰이 포스트 뒤로 숨지 않게
 	# (DischargeJet 하우징과 동형 · 2026-08-29).
-	_posts = Node2D.new()
-	_posts.z_index = -2                # 상대 z · 부모 1 + (-2) = -1
-	_posts.draw.connect(_draw_static.bind(_posts))
-	add_child(_posts)
+	if DeviceArt.baked_in("arc"):
+		pass                           # 방 그림에 기둥과 전선이 들어 있다
+	elif BakedDevice.here("hazard"):
+		_posts = DeviceBaked.arc(self, half, -2)
+	else:
+		_posts = Node2D.new()
+		_posts.z_index = -2            # 상대 z · 부모 1 + (-2) = -1
+		_posts.draw.connect(_draw_static.bind(_posts))
+		add_child(_posts)
 	add_to_group("electric_arc")
 
 func _cycle_t() -> float:
