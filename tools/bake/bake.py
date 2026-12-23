@@ -133,11 +133,16 @@ def cmd_shoot(a: argparse.Namespace) -> int:
 # 나머지 방의 plan.json 에는 다음이 더 적혀 있다(Kit.gd 의 _aim).
 #   seats   카메라가 다니는 네모들 [왼쪽, 오른쪽, 위, 아래, 배율]. 배율이 둘인 싸움터나 단을 오르내리는 방은 여럿이다
 #   level   카메라가 옆으로 다니지 않는가. 그러면 앞면도 그 자리에서 본 원근으로 구웠다
-#   lift    0 이 아니면 그림의 줄마다 제 높이에서 이만큼 위에 눈을 두고 구웠다
+#   lift    비어 있지 않으면 그림의 줄마다 눈높이를 따로 잡아 구웠다(eye_at). [가장 높은 눈, 가장 낮은 눈, 화면에서 눈 아래로 보이는 길이, 눈 위로 보이는 길이]
 #   rest    앞면 그림의 좌표를 재는 눈자리
 
 def seats_of(plan: dict) -> list[list[float]]:
     return plan.get("seats") or [[*plan["view"][:4], 1.0]]
+
+
+def eye_at(y: np.ndarray, q: np.ndarray, s: list[float]) -> np.ndarray:
+    """시차 q 의 그림에서 높이 y 의 줄을 구운 눈높이. Kit.gd 의 eye_at 과 같은 셈이다."""
+    return (np.clip(y - s[2] / (1.0 - q), s[0], s[1]) + np.clip(y + s[3] / (1.0 - q), s[0], s[1])) / 2.0
 
 
 def half_of(plan: dict) -> np.ndarray:
@@ -1089,7 +1094,9 @@ def slips(d: Path, order: list[Piece], plan: dict, cams: list[tuple], out: Path 
         if plan.get("level"):
             ex = ex * 0.0
         if plan.get("lift"):
-            ey = (((np.arange(h) + 0.5) / k - SCREEN[1] / 2)[:, None] + EYE_UP * cam[2]) / (1.0 - true) - plan["lift"] * cam[2]
+            q, here = np.where(on, got, true), cam[1] - EYE_UP
+            y = here + (((np.arange(h) + 0.5) / k - SCREEN[1] / 2)[:, None] / cam[2] + EYE_UP) / (1.0 - q)
+            ey = (here - eye_at(y, q, plan["lift"])) * cam[2]
         off = np.maximum(np.abs(gap * ex), np.abs(gap * ey))
         off[hit & ~on] = 99.0                                      # 있어야 할 것이 비어 있다
         off[~hit & on] = 0.0
@@ -1224,11 +1231,16 @@ def cmd_match(a: argparse.Namespace) -> int:
     with tempfile.TemporaryDirectory(prefix="match_", ignore_cleanup_errors=True) as td:
         shots = film(a.room, cams, Path(td) / "game", [])
         rows = edges(d, parts, plan, cams, shots, look)
+        away = [r for r in rows if r[0].split("_")[0] in AWAY]      # 먼 자리는 흐리고 성기게 구우므로 따로 센다
+        rows = [r for r in rows if r not in away]
         s = np.abs([r[2] for r in rows])
         for r in sorted(rows, key=lambda r: -abs(r[2]))[:a.top]:
             print(f"  {r[0]:14s} 카메라 {r[1][0]:.0f},{r[1][1]:.0f}  {r[2]:+.2f}px (잰 데 {r[4]}곳)")
         print(f"[match] 모서리 {len(set(r[0] for r in rows))}줄을 카메라 {len(cams)}자리에서 {len(rows)}번 쟀다. 정답과의 차이(1920 폭 기준)는 "
               f"가운데값 {np.median(s):.2f}px, 95 % 가 {np.percentile(s, 95):.2f}px 안, 가장 큰 것 {s.max():.2f}px, 2px 안에 든 것 {(s <= 2.0).mean() * 100:.1f} %")
+        if away:
+            t = np.abs([r[2] for r in away])
+            print(f"        먼 자리의 모서리는 {len(away)}번 쟀다. 가운데값 {np.median(t):.2f}px, 95 % 가 {np.percentile(t, 95):.2f}px 안")
         if a.out:
             for i, c in enumerate(cams):
                 shot = np.asarray(Image.open(shots[i]).convert("RGB"), np.float32) / 255.0

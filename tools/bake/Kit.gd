@@ -22,7 +22,8 @@ enum F { WALL = 0, TOP = 1, SIDE = 2 }     # 얼룩이 붙는 면: 보는 쪽을
 
 const SEE: int = 1              # 이번 그림에서 첫 광선이 보는 것. Bake.gd 가 그림마다 고쳐 적는다
 const CUT: Dictionary = {"l": 2, "r": 4, "t": 8, "b": 16}      # 따로 굽는 면. 앞면 그림에서는 뺀다(gl/trace.comp 의 mine)
-const OWNED: int = 256          # 덩어리에 든 것. 앞면에서 24px 넘게 들어간 데는 앞면 그림에 담지 않는다
+const OWNED: int = 256          # 덩어리에 든 것. 앞면에서 BEHIND 넘게 들어간 데는 앞면 그림에 담지 않는다
+const BEHIND: float = 24.0
 const SOLID: int = 1 << 16      # 빛을 막고 되비추는 것
 const LENS: int = 1 << 17       # 등의 유리. 그림자를 만들지 않고 거울 같은 면에만 비친다
 const MOVER: int = 1 << 18      # 움직이는 것. 붙박이 그림에는 그림자를 남기지 않는다
@@ -44,8 +45,9 @@ var seats: Array = []           # 카메라 가운데가 다니는 네모들 [�
 var rest: Vector2 = REST        # 앞면 그림을 재는 눈자리. 카메라가 꼼짝하지 않는 방에서는 바로 그 눈의 자리다
 var half: Vector2 = HALF        # 가장 넓게 잡을 때 화면의 반
 var level: bool = false         # 카메라가 옆으로 다니지 않는가. 그러면 앞면도 그 한 자리에서 본 원근으로 굽는다
-var lift: float = 0.0           # 0 이 아니면 그림의 줄마다 제 높이에서 이만큼 위에 눈을 두고 굽는다. 위아래로 멀리 다니는 방에서 쓴다
+var lift: Array = []            # 비어 있지 않으면 그림의 줄마다 눈높이를 따로 잡는다(eye_at). 위아래로 멀리 다니는 방에서 쓴다
 var loose: Dictionary = {}      # 자리 → 한 장에 모으는 깊이의 너비. 없으면 TOGETHER
+var dots: Dictionary = {}       # 자리 → 게임 면에서 1px 당 화소. 먼 덩어리의 앞면과 옆면을 얼마나 겹칠지 정할 때 쓴다(_lap)
 var zone: String = "near"       # 지금 짓는 자리. 해상도와 초점과 현상 방법이 자리마다 다르다(방 파일의 zones)
 var sprite: String = ""         # 움직이는 것의 이름. 비어 있으면 붙박이다
 var kind: int = SOLID
@@ -225,8 +227,10 @@ const STRIDE: float = 80.0
 const AHEAD: float = 260.0      # 카메라가 요원보다 뒤처지거나 앞서는 거리. 대시와 넉백까지 친다
 const JUMP: float = 245.0       # 이단 점프로 오르는 높이
 static func path_of(map: Dictionary) -> Array:
-	var v: Array = view_of(map)
 	var out: Array = []
+	if map.is_empty():      # 배치 자료에 없는 방. 부품을 세워 보는 진열용 방이 그렇다
+		return out
+	var v: Array = view_of(map)
 	if str(map.get("camera_mode", "HORIZONTAL")) != "HORIZONTAL" or float(v[3]) - float(v[2]) <= TALL:
 		return out
 	var wide: float = (map["world_size"] as Vector2).x
@@ -252,8 +256,8 @@ static func path_of(map: Dictionary) -> Array:
 		x = to
 	return out
 
-# 카메라가 다니는 모양에 맞춰 눈을 어디에 둘지 정한다. 카메라가 다니지 않는 쪽으로는 그 자리에서 본 진짜 원근으로 굽고, 다니는 쪽으로는 줄마다 바로 앞에서
-# 나란히 본다. 위아래로 조금만 다니는 방은 눈높이 하나로 넉넉하다.
+# 카메라가 다니는 모양에 맞춰 눈을 어디에 둘지 정한다. 카메라가 다니지 않는 쪽으로는 그 자리에서 본 진짜 원근으로 굽고, 다니는 쪽으로는 그것이 화면에 드는
+# 동안의 눈 가운데 한가운데에서 본다. 위아래로 조금만 다니는 방은 눈높이 하나로 넉넉하다.
 func _aim() -> void:
 	seats = []
 	for e in path:
@@ -270,7 +274,7 @@ func _aim() -> void:
 		half = half.max(HALF / float(e[4]))
 	level = float(view[1]) - float(view[0]) < 1.0
 	var deep: float = float(view[3]) - float(view[2])
-	lift = EYE_UP if deep > TALL else 0.0
+	lift = [float(view[2]) - EYE_UP, float(view[3]) - EYE_UP, half.y + EYE_UP, half.y - EYE_UP] if deep > TALL else []
 	rest = Vector2(float(view[0]) if level else REST.x, float(view[2]) - EYE_UP if deep < 1.0 else REST.y)
 
 # 카메라가 다니는 동안 화면에 들어올 수 있는 그림 좌표의 네모. eye 는 그 그림을 구운 눈자리, q0 과 q1 은 그림에 든 시차의 범위다.
@@ -412,12 +416,16 @@ func _cards(lo: PackedVector3Array, hi: PackedVector3Array) -> Array:
 			var q: float = par(z)
 			var free: bool = str(key).ends_with("|")
 			var all: Rect2 = reach(rest, q, q)
+			var deep: float = BEHIND              # 먼 자리에서는 한 장에 모은 덩어리들의 앞면이 서로 이보다 멀 수 있다
+			for j in range(at, to):
+				if int(_p[int(list[j][1])]["own"]) >= 0:
+					deep = maxf(deep, z - float(list[j][0]) + 2.0)
 			var ids: Array = []
 			var rects: Array = []
 			var box := Rect2()
 			for j in range(at, to):
 				var i: int = int(list[j][1])
-				var r: Rect2 = _shade(lo[i], hi[i], q)
+				var r: Rect2 = _shade(lo[i], hi[i], q, not free)
 				if free and not r.intersects(all):
 					continue
 				if free and seats.size() > 1:
@@ -447,19 +455,19 @@ func _cards(lo: PackedVector3Array, hi: PackedVector3Array) -> Array:
 					_p[i]["job"] = out.size() + 1
 					solids.append([snappedf(lo[i].x, 0.1), snappedf(lo[i].y, 0.1), snappedf(lo[i].z, 0.1), snappedf(hi[i].x, 0.1), snappedf(hi[i].y, 0.1), snappedf(hi[i].z, 0.1), int(_p[i]["own"])])
 				from = till
-				out.append(_eyed({"kind": "card", "zone": part[0], "sprite": part[1], "z": z, "eye": rest, "prims": mine, "rects": where, "solids": solids, "box": box.grow(2.0).intersection(all) if free else box.grow(2.0)}))
+				out.append(_eyed({"kind": "card", "zone": part[0], "sprite": part[1], "z": z, "eye": rest, "tol": deep, "prims": mine, "rects": where, "solids": solids, "box": box.grow(2.0).intersection(all) if free else box.grow(2.0)}))
 	return out
 
 # 그 그림을 어느 눈으로 볼지 적는다. 적지 않으면 옆으로는 나란히, 위아래로는 eye 의 높이에서 본다(Bake.gd 의 _options).
 func _eyed(j: Dictionary) -> Dictionary:
 	if level:
 		j["one"] = true
-	if lift > 0.0 and not ["t", "b"].has(str(j.get("side", ""))):      # 누운 면은 그 면의 높이가 하나라서 눈높이도 하나면 된다
-		j["lift"] = lift
+	if not ["t", "b"].has(str(j.get("side", ""))):      # 누운 면은 그 면의 높이가 하나라서 눈높이도 하나면 된다
+		j["lift"] = _rise(str(j["sprite"]) != "")
 	return j
 
 # 앞면 그림에서 도형 하나가 차지하는 네모. 가로는 그림의 깊이로, 세로는 제 깊이로 줄어든다.
-func _shade(lo: Vector3, hi: Vector3, q: float) -> Rect2:
+func _shade(lo: Vector3, hi: Vector3, q: float, moving: bool) -> Rect2:
 	var x0: float = rest.x + (lo.x - rest.x) * (1.0 - q)
 	var x1: float = rest.x + (hi.x - rest.x) * (1.0 - q)
 	if level:
@@ -467,15 +475,45 @@ func _shade(lo: Vector3, hi: Vector3, q: float) -> Rect2:
 		x1 = maxf(spot(hi, rest).x, spot(Vector3(hi.x, hi.y, lo.z), rest).x)
 	var y0: float = minf(spot(lo, rest).y, spot(Vector3(lo.x, lo.y, hi.z), rest).y)
 	var y1: float = maxf(spot(hi, rest).y, spot(Vector3(hi.x, hi.y, lo.z), rest).y)
-	if lift > 0.0:
-		y0 = minf(row(lo.y, lo.z, q, rest.y, lift), row(lo.y, hi.z, q, rest.y, lift))
-		y1 = maxf(row(hi.y, lo.z, q, rest.y, lift), row(hi.y, hi.z, q, rest.y, lift))
+	if not lift.is_empty():
+		var s: Array = _rise(moving)
+		y0 = minf(row(lo.y, lo.z, q, rest.y, s), row(lo.y, hi.z, q, rest.y, s))
+		y1 = maxf(row(hi.y, lo.z, q, rest.y, s), row(hi.y, hi.z, q, rest.y, s))
 	return Rect2(x0, y0, x1 - x0, y1 - y0).grow(3.0)
 
-# 줄마다 제 높이에서 up 만큼 위에 눈을 두고 볼 때, 높이 y 깊이 z 의 점이 시차 q 의 그림에서 놓이는 줄. at 은 그림 좌표를 재는 눈높이다.
-static func row(y: float, z: float, q: float, at: float, up: float) -> float:
-	var own: float = par(z)
-	return at + (y + up * (q - own) / (1.0 - own) - at) * (1.0 - q)
+# 줄마다 눈높이를 잡을 때의 네 수: 카메라가 닿는 가장 높은 눈과 가장 낮은 눈, 화면에서 눈 아래로 보이는 길이와 눈 위로 보이는 길이.
+# 움직이는 것은 지은 자리가 아니라 다니는 데서 보이므로 눈의 범위를 두지 않는다.
+func _rise(moving: bool) -> Array:
+	return [-1e6, 1e6, lift[2], lift[3]] if moving and not lift.is_empty() else lift
+
+# 옆면처럼 칸마다 시차가 다른 그림의 좌표를 재는 눈높이. 그 면의 가운데 높이에 맞춘다. 멀리 떨어진 눈높이에서 재면 가로줄이 가파르게 기울어 담기므로
+# 그림이 길어지고 위아래 끝이 실밥처럼 갈라진다.
+func abreast(y0: float, y1: float, moving: bool = false) -> float:
+	if lift.is_empty():
+		return rest.y
+	var y: float = (y0 + y1) * 0.5 - EYE_UP
+	return y if moving else clampf(y, lift[0], lift[1])
+
+# 시차 q 의 그림에서 높이 y 의 줄을 볼 눈높이. 그 줄이 화면에 드는 동안의 눈높이 가운데 한가운데다. 가까운 것은 바로 앞에서 보게 되고, 아주 먼 것은
+# 방 어디에서나 보이므로 방의 한가운데에서 보게 된다. 셰이더의 eye_up(gl/base.comp)과 bake.py 의 eye_at 이 같은 셈을 한다.
+static func eye_at(y: float, q: float, s: Array) -> float:
+	return (clampf(y - float(s[2]) / (1.0 - q), s[0], s[1]) + clampf(y + float(s[3]) / (1.0 - q), s[0], s[1])) * 0.5
+
+# 높이 y 깊이 z 의 점이 그 그림에서 놓이는 줄. at 은 그림 좌표를 재는 눈높이다. 줄마다 눈이 다르므로 반씩 좁혀 가며 찾는다.
+static func row(y: float, z: float, q: float, at: float, s: Array) -> float:
+	var r: float = (1.0 - q) / (1.0 - par(z))      # 눈에서 그 점까지가 그림의 면까지의 몇 배인가
+	var a: float = float(s[0]) + (y - float(s[0])) / r
+	var b: float = float(s[1]) + (y - float(s[1])) / r
+	var lo: float = minf(a, b)
+	var hi: float = maxf(a, b)
+	for i in 48:
+		var mid: float = (lo + hi) * 0.5
+		var e: float = eye_at(mid, q, s)
+		if e + (mid - e) * r < y:
+			lo = mid
+		else:
+			hi = mid
+	return at + ((lo + hi) * 0.5 - at) * (1.0 - q)
 
 # 덩어리의 면 가운데 보일 때가 있는 것. 다른 덩어리에 파묻힌 데와 카메라가 닿지 않는 데는 빼고 드러난 만큼만 굽는다.
 func _faces() -> Array:
@@ -513,13 +551,13 @@ func _faces() -> Array:
 				var d: float = 1.0 if side == "r" else -1.0
 				var x: float = hi.x if side == "r" else lo.x
 				var far: float = half.x / (1.0 - par(zb))
-				eye.x = x + d * far
+				eye = Vector2(x + d * far, abreast(lo.y, hi.y, moving))
 				if not moving:
 					eye.x = clampf(eye.x, float(view[0]), float(view[1]))
 				var open: float = (eye.x - x) * d
 				if (open < 4.0 or open * df < 1.5) and cut <= 0.0:
 					continue
-				knots = [[x - d * (cut + 3.0), hi.z], [x - d * cut, hi.z]]
+				knots = [[x - d * (cut + _lap(str(g["zone"]), hi.z)), hi.z], [x - d * cut, hi.z]]
 				(j["planes"] as Array).append(Vector4(0.0, 0.0, 1.0, hi.z))
 				(j["sees"] as Array).append([0.0, 0.0, 1.0])
 				if cut > 0.0:
@@ -540,7 +578,7 @@ func _faces() -> Array:
 					continue
 				var e0: float = ey0 if not moving else minf(ey0, y - 420.0)
 				var e1: float = ey1
-				if lift > 0.0:                    # 그 면이 화면에 드는 동안의 눈높이만 친다
+				if not lift.is_empty():           # 그 면이 화면에 드는 동안의 눈높이만 친다
 					e0 = y - (half.y + EYE_UP + SLACK) / (1.0 - par(zb))
 					e1 = y + (half.y - EYE_UP + SLACK) / (1.0 - par(zb))
 					if not moving:
@@ -549,13 +587,13 @@ func _faces() -> Array:
 				if side == "t":
 					if (y - e0) * df < 1.0:
 						continue
-					eye.y = minf(e0 + (minf(e1, y) - e0) * 0.75, y - 0.55 * (y - e0)) if lift > 0.0 else minf(ey0 + (ey1 - ey0) * 0.75, y - 0.55 * (y - e0))
+					eye.y = minf(ey0 + (ey1 - ey0) * 0.75, y - 0.55 * (y - e0)) if lift.is_empty() else minf(e0 + (minf(e1, y) - e0) * 0.75, y - 0.55 * (y - e0))
 				else:
 					if (e1 - y) * df < 1.0:
 						continue
 					eye.y = e1
 				eye.x = clampf((lo.x + hi.x) * 0.5, float(view[0]), float(view[1])) if not moving else (lo.x + hi.x) * 0.5
-				knots = [[y - d * 3.0, hi.z], [y, hi.z], [y, zb]]
+				knots = [[y - d * _lap(str(g["zone"]), hi.z), hi.z], [y, hi.z], [y, zb]]
 				j["planes"] = [Vector4(0.0, 0.0, 1.0, hi.z), Vector4(0.0, d, 0.0, d * y)]
 				j["sees"] = [[0.0, 0.0, 1.0], [0.0, d, -d * y]]
 				j["axis"] = 1
@@ -577,6 +615,12 @@ func _faces() -> Array:
 					give &= ~int(CUT[side])
 			_p[i]["bits"] = int(_p[i]["bits"]) | give
 	return out
+
+# 옆면 그림이 앞면 뒤로 겹쳐 들어가는 길이. 아주 먼 덩어리는 그림이 성겨서 두 그림의 가장자리가 저마다 화소 하나만큼 흐려진다.
+# 그 폭보다 넓게 겹치지 않으면 모서리를 따라 뒤의 하늘이 가는 줄로 비친다.
+func _lap(at_zone: String, z: float) -> float:
+	var near: float = 1.0 - par(z)
+	return 3.0 if near > 0.4 else 2.5 / (float(dots.get(at_zone, 2.0)) * maxf(0.4, near) * near)
 
 # 접힌 그림이 차지하는 네모
 func _fold_box(j: Dictionary, moving: bool) -> Rect2:
@@ -677,7 +721,7 @@ func _thin() -> Array:
 			if int(_p[i]["fold"]) == m:
 				ids.append(i)
 		var moving: bool = str(g["sprite"]) != ""
-		var eye := Vector2(float(g["eye"]), rest.y)
+		var eye := Vector2(float(g["eye"]), abreast(float(g["y0"]), float(g["y1"]), moving))
 		if is_nan(eye.x):
 			var x: float = (a.x + b.x) * 0.5
 			var far: float = half.x - 20.0

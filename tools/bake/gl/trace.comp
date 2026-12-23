@@ -266,12 +266,14 @@ const uint CUT_L = 2u, CUT_R = 4u, CUT_T = 8u, CUT_B = 16u, OWNED = 256u;      /
 // 이번 그림이 그릴 면인가. 덩어리의 옆면과 윗면은 따로 구우므로 앞면 그림에서는 빼고, 그 면을 굽는 그림에서는 그 면만 남긴다.
 bool mine(uint i, vec3 p, vec3 g) {
 	if (N_KEEP > 0) {
+		// 카메라가 위아래로 멀리 다니는 방에서는 눈이 발판의 윗면과 같은 높이를 자주 지난다. 그때 옆면의 끝에 묻어 온 윗면이 턱처럼 솟아 보이므로 담지 않는다.
+		if (LIFT.z != 0.0 && KNOT_X && abs(g.y) > 0.9) return false;
 		for (int k = 0; k < N_KEEP; k++) if (abs(dot(opt[13 + k].xyz, p) - opt[13 + k].w) < KEEP_TOL) return true;
 		return false;
 	}
 	uint b = prim[i].m.y;
 	if (samp.z == 2 || (b & OWNED) == 0u || p.z > CARD_Z - 1.5 - 1.5 * float((b >> 5) & 7u)) return true;
-	if (p.z < CARD_Z - 24.0) return false;
+	if (p.z < CARD_Z - KEEP_TOL) return false;
 	bool x = abs(g.x) > 0.5;
 	if (!x && abs(g.y) <= 0.5) return true;
 	if ((b & (x ? (g.x < 0.0 ? CUT_L : CUT_R) : (g.y < 0.0 ? CUT_T : CUT_B))) == 0u) return true;
@@ -286,7 +288,7 @@ bool mine(uint i, vec3 p, vec3 g) {
 void eye_ray(vec2 at, vec2 lens, out vec3 ro, out vec3 rd, out float t0) {
 	vec2 c = eye_at(at), u = eye_up(at);
 	vec3 e = vec3(c.x, u.x, EYE_D);
-	vec3 p = vec3(c.x + c.y, LIFT == 0.0 ? at.y : u.x + u.y, 0.0);
+	vec3 p = vec3(c.x + c.y, LIFT.z == 0.0 ? at.y : u.x + u.y, 0.0);
 	rd = p - e;
 	if (LENS > 0.0) {
 		vec3 f = e + rd * ((EYE_D - FOCUS_Z) / EYE_D);

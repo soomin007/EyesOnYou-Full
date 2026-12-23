@@ -53,6 +53,7 @@ func _run() -> void:
 	for name_ in zones:
 		if (zones[name_] as Dictionary).has("together"):
 			kit.loose[name_] = zones[name_]["together"]
+		kit.dots[name_] = float((zones[name_] as Dictionary).get("scale", 2.0)) * float(_job["res"])
 		_far = maxf(_far, float((zones[name_] as Dictionary).get("far", 0.0)))
 	if zones.has("front"):
 		_near = 1200.0
@@ -67,7 +68,7 @@ func _run() -> void:
 		parts.append(_beam(e, kit, still, float((room.rig() as Dictionary).get("ground", 600.0)) + 12.0))
 	print("[BAKE] 도형 %d, 빛 %d, 얼룩 %d, 그림 %d장, 짓기 %d ms" % [data["n"], _lamps, data["n_mark"], parts.size(), Time.get_ticks_msec() - t0])
 	var plan: Dictionary = {"eye_d": Kit.EYE_D, "eye_up": Kit.EYE_UP, "view": _set["view"], "rig": room.rig(), "spots": room.spots(), "parts": parts.map(_brief)}
-	if kit.seats.size() > 1 or kit.level or kit.lift > 0.0:      # 낮은 가로 방이 아니면 카메라가 어떻게 다니는지를 함께 적는다
+	if kit.seats.size() > 1 or kit.level or not kit.lift.is_empty():      # 낮은 가로 방이 아니면 카메라가 어떻게 다니는지를 함께 적는다
 		plan.merge({"seats": kit.seats, "level": kit.level, "lift": kit.lift, "rest": [kit.rest.x, kit.rest.y]})
 	_write("%s/plan.json" % _job["out"], JSON.stringify(plan))
 	if bool(_job.get("dry", false)):
@@ -125,13 +126,12 @@ func _name(jobs: Array, zones: Dictionary) -> Array:
 func _beam(e: Dictionary, kit: RefCounted, still: PackedInt32Array, low: float) -> Dictionary:
 	var a: Vector3 = e["from"]
 	var b: Vector3 = e["to"]
-	var eye: Vector2 = kit.rest
+	var eye := Vector2(kit.rest.x, kit.abreast(a.y, b.y))
 	var out: Dictionary = {"name": "beam_%s" % e["name"], "kind": "beam", "zone": "beam", "sprite": "", "eye": eye, "see": still, "rects": [], "scale": 0.5, "spp": 128,
 		"fog_lights": e["fog_lights"], "order": e["order"], "axis": 1, "knots": [[a.y, a.z], [b.y, b.z]]}
 	if kit.level:
 		out["one"] = true
-	if kit.lift > 0.0:
-		out["lift"] = kit.lift
+	out["lift"] = kit.lift
 	var box := Rect2(Kit.spot(a, eye), Vector2.ZERO)
 	var q0: float = minf(Kit.par(a.z), Kit.par(b.z))
 	var q1: float = maxf(Kit.par(a.z), Kit.par(b.z))
@@ -142,7 +142,7 @@ func _beam(e: Dictionary, kit: RefCounted, still: PackedInt32Array, low: float) 
 		for d in [Vector3(-r, 0.0, 0.0), Vector3(r, 0.0, 0.0), Vector3(0.0, -minf(r, 40.0), 0.0), Vector3(0.0, minf(r, 40.0), 0.0)]:
 			box = box.expand(Kit.spot(v + (d as Vector3), eye))
 	low = float(e.get("floor", low))
-	box.end.y = minf(box.end.y, low if kit.lift == 0.0 else Kit.spot(Vector3(0.0, low, b.z), eye).y)
+	box.end.y = minf(box.end.y, low if kit.lift.is_empty() else Kit.spot(Vector3(0.0, low, b.z), eye).y)
 	out["box"] = kit.reach(eye, q0, q1).intersection(box)
 	return out
 
@@ -226,7 +226,7 @@ func _options(tr: RefCounted, j: Dictionary) -> void:
 	var o: Dictionary = _set
 	var eye: Vector2 = j["eye"]
 	var one: bool = bool(j.get("one", false)) or int(j.get("axis", 1)) == 0      # 옆면은 한 자리에서, 앞면과 누운 면은 가로로 나란히 본다
-	var lift: float = float(j.get("lift", 0.0))
+	var lift: Array = j.get("lift", [])
 	var along: int = int(j.get("axis", 1))
 	tr.option(0, Vector4(eye.y, Kit.EYE_D, eye.x, 1.0 if one else 0.0))
 	tr.option(1, Vector4(float(j.get("z", 0.0)), float(j.get("lens", 0.0)), float(j.get("focus", 0.0)), float(j.get("near", 1200.0 if str(j.get("zone", "")) == "front" else 90.0))))
@@ -239,13 +239,13 @@ func _options(tr: RefCounted, j: Dictionary) -> void:
 	tr.option(6, j.get("fog_room", o["fog_room"]))
 	var planes: Array = j.get("planes", [])
 	var rows: Array = []
-	if (not one or lift > 0.0) and j.has("knots"):
+	if (not one or not lift.is_empty()) and j.has("knots"):
 		for e in j["knots"]:
 			var z: float = float(e[1])
 			rows.append(Vector2(Kit.spot(Vector3(float(e[0]), float(e[0]), z), eye)[along], Kit.par(z)))
 		rows.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
 	tr.option(7, Vector4(float(rows.size()) * (-1.0 if along == 0 else 1.0), float(planes.size()), float(j.get("tol", 3.0)), 0.0))
-	tr.option(12, Vector4(lift, 0.0, 0.0, 0.0))
+	tr.option(12, Vector4.ZERO if lift.is_empty() else Vector4(lift[0], lift[1], lift[2], lift[3]))
 	for i in 4:
 		tr.option(13 + i, planes[i] if i < planes.size() else Vector4.ZERO)
 		var a: Vector2 = rows[i * 2] if i * 2 < rows.size() else Vector2.ZERO
