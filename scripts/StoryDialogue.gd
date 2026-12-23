@@ -394,7 +394,7 @@ func _process(delta: float) -> void:
 			_hint.modulate = Color(1, 1, 1, _hint.modulate.a)
 
 func _input(event: InputEvent) -> void:
-	if _done or _lockout_t > 0.0:
+	if _done or _lockout_t > 0.0 or OrientationGuard.is_tap_echo(event):
 		return
 	# ESC = 전체 건너뛰기(즉시). ui_skip에 스페이스도 묶여 있어 키코드로 구분한다.
 	if event is InputEventKey and event.pressed and not event.echo \

@@ -81,6 +81,7 @@ extends Node
 #   ㊴ 폰의 전체 화면(12-23): 손가락을 뗄 때 청한다. 브라우저는 댈 때의 청을 거절한다.
 #   ㊵ 라이벌이 체력을 잠그는 장면(12-23): 첫 방을 달려서 지나가도 다음 방에서 나온다. 한 판에 한 번이다.
 #   ㊶ 라이벌의 가짜 클리어(12-23): 그동안에는 남은 포탄과 불에 쓰러지지 않는다. 쓰러지는 중에는 시작하지 않는다.
+#   ㊷ 터치 화면이 달린 노트북(12-23): 폰이 아니라 컴퓨터로 친다. 화면 단추가 뜨지 않고 글쇠 안내와 마우스 사격이 남는다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -90,7 +91,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save", "demo_save", "fullscreen_switch",
-	"tap_fullscreen", "lock_scene", "fake_clear"]
+	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2689,3 +2690,38 @@ func _fake_clear_case() -> void:
 		get_tree().paused = false
 		room.queue_free()
 		await get_tree().process_frame
+
+# ㊷ 브라우저는 터치 화면이 달린 노트북에서도 손가락을 셀 수 있다고 답한다. 기기마다 브라우저가 실제로 답하는 말로 가른다.
+func _touch_laptop_case() -> void:
+	for row in [
+		["터치 노트북", true, true, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36", false],
+		["터치 크롬북", true, true, "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36", false],
+		["자판을 뗀 윈도우 태블릿", true, false, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36", true],
+		["안드로이드 폰", true, false, "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36", true],
+		["펜이 달린 안드로이드 폰", true, true, "Mozilla/5.0 (Linux; Android 14; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36", true],
+		["아이폰", true, false, "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1", true],
+		["맥이라고 답하는 아이패드", true, false, "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15", true],
+		["터치가 없는 컴퓨터", false, true, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36", false],
+	]:
+		var r: Array = row
+		var said: bool = OrientationGuard.is_handheld(bool(r[1]), bool(r[2]), str(r[3]))
+		_check("%s: %s 배치로 켠다" % [r[0], "터치" if bool(r[4]) else "컴퓨터"], said == bool(r[4]))
+	# 노트북의 화면을 손가락으로 눌러도 대화는 한 번에 한 줄만 넘어간다.
+	_bind_like_main()
+	get_window().size = Vector2i(1280, 720)
+	var stage: Node = await _boot("route_back_alley", 0)
+	(stage.get("subtitles") as Object).call("_play_story_dialogue", [{"who": "rival", "text": "첫째 줄입니다."}, {"who": "veil", "text": "둘째 줄입니다."}, {"who": "veil", "text": "셋째 줄입니다."}])
+	await get_tree().create_timer(2.5).timeout
+	var talk: Object = StoryDialogue.active
+	_check("첫 줄이 다 나왔다", talk != null and int(talk.get("_idx")) == 0 and not bool(talk.get("_typing")))
+	for down in [true, false]:
+		var finger := InputEventScreenTouch.new()
+		finger.position = Vector2(640.0, 300.0)
+		finger.pressed = down
+		Input.parse_input_event(finger)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	_check("손가락으로 한 번 누르면 둘째 줄이 나오고, 그 줄을 끝까지 찍는다", int(talk.get("_idx")) == 1 and bool(talk.get("_typing")), "%s번째 줄, 찍는 중 %s" % [talk.get("_idx"), talk.get("_typing")])
+	talk.call("_skip_all")
+	stage.queue_free()
+	await get_tree().process_frame

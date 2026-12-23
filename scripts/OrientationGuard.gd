@@ -5,7 +5,7 @@ extends Node
 # 1) 세로(portrait)일 때 모든 화면 위에 "가로로 돌려주세요" 안내(layer 128).
 # 2) 웹이면 첫 사용자 제스처에 fullscreen + screen.orientation.lock('landscape') 시도(안드로이드 자동 가로).
 # 3) is_touch_device(): 모바일 웹에서 부정확한 DisplayServer.is_touchscreen_available() 대신
-#    navigator.maxTouchPoints로 터치 기기를 판정(Stage/Tutorial/Main 게이팅이 사용).
+#    브라우저에 물어 폰과 태블릿을 가린다(Stage/Tutorial/Main 게이팅이 사용). 터치 화면이 달린 노트북은 컴퓨터로 친다.
 # 4) is_tap(event): 키보드 없는 폰에서 오프닝·브리핑·엔딩 등 진행성 화면이 화면 탭을 진행 입력으로 받게.
 
 const FONT_PATH: String = "res://assets/fonts/Pretendard-Regular.otf"
@@ -21,20 +21,28 @@ var _portrait: bool = false
 var _touch_cached: int = -1  # -1 미판정, 0 아님, 1 터치 기기
 var _portrait_paused: bool = false  # 세로 전환으로 우리가 건 pause인지 · 우리 것만 해제
 
-# 터치 기기 여부(캐시). is_touchscreen_available()은 모바일 웹에서 false를 흔히 반환하므로 웹은 JS로 직접 확인.
+# 터치 기기 여부(캐시). is_touchscreen_available()은 모바일 웹에서 false를 흔히 반환하므로 웹은 브라우저에 직접 묻는다.
 func is_touch_device() -> bool:
 	if _touch_cached == -1:
 		_touch_cached = 1 if _detect_touch() else 0
 	return _touch_cached == 1
 
+# 손가락을 셀 수 있는가, 으뜸 장치가 마우스인가, 무슨 브라우저인가.
+const ASK_BROWSER: String = "[(('ontouchstart' in window)||((navigator.maxTouchPoints||0)>0))?1:0, (window.matchMedia&&matchMedia('(pointer: fine)').matches)?1:0, navigator.userAgent].join('|')"
+
 func _detect_touch() -> bool:
-	if DisplayServer.is_touchscreen_available():
-		return true
 	if OS.has_feature("web"):
-		var r: Variant = JavaScriptBridge.eval("(('ontouchstart' in window)||((navigator.maxTouchPoints||0)>0))?1:0", true)
-		if r != null:
-			return int(r) == 1
-	return false
+		var said: Variant = JavaScriptBridge.eval(ASK_BROWSER, true)
+		if said != null:
+			var part: PackedStringArray = str(said).split("|", true, 2)
+			return is_handheld(part[0] == "1", part[1] == "1", part[2])
+	return DisplayServer.is_touchscreen_available()
+
+# 터치 화면이 달린 노트북도 손가락을 셀 수 있다고 답한다. 그런 컴퓨터를 폰으로 치면 화면 단추가 뜨고, 글쇠를 알려 주는
+# 표지와 마우스 사격이 모두 사라진다. 그래서 컴퓨터라면 으뜸 장치가 마우스인지까지 본다.
+static func is_handheld(fingers: bool, mouse_first: bool, agent: String) -> bool:
+	var computer: bool = agent.contains("Windows") or agent.contains("CrOS") or agent.contains("X11")
+	return fingers and not (computer and mouse_first)
 
 # 터치 기기를 세로로 들고 있는가. 화면 배율이 16:9 를 지키므로(project.godot aspect "keep") 보이는 크기는 세로로 들어도 가로다.
 # 창의 크기로 본다. 컴퓨터의 세로로 긴 창은 위아래가 비어도 그대로 할 수 있으므로 치지 않는다.
@@ -46,6 +54,10 @@ func is_portrait() -> bool:
 # ScreenTouch만 인정한다(emulate 마우스 중복 방지 + 데스크톱 마우스 클릭엔 영향 없음).
 func is_tap(event: InputEvent) -> bool:
 	return event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed
+
+# 손가락으로 누르면 엔진이 마우스 클릭도 하나 만들어 보낸다. 탭과 클릭을 다 받는 화면이 이것까지 세면 한 번에 두 줄이 넘어간다.
+func is_tap_echo(event: InputEvent) -> bool:
+	return event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION
 
 # 그리기 전용 Control · CanvasLayer는 _draw가 없어 자식 Control의 _draw에서 host._render를 부른다.
 class _Card extends Control:
