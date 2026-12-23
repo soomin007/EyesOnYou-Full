@@ -363,7 +363,7 @@ func _stains() -> void:
 		k.mark(Kit.K.RUN, Vector3(float(e[0]), float(e[1]), DEEP), Vector2(float(e[2]), float(e[3])), Kit.F.WALL, Color(0.030, 0.034, 0.030), 0.62, Vector4(17.0, 0.5, 0.0, 0.0))
 	k.mark(Kit.K.TIDE, Vector3((FLAT.x + FLAT.y) * 0.5, gy - 15.0, DEEP), Vector2((FLAT.y - FLAT.x) * 0.5, 20.0), Kit.F.WALL, Color(0.17, 0.165, 0.135), 0.55)
 	k.letters("stack", Vector3(1430.0, 342.0, DEEP), 44.0, Kit.F.WALL, Color(0.300, 0.330, 0.310), 0.86)
-	k.letters("valve", Vector3(2532.0, 314.0, BACK), 34.0, Kit.F.WALL, Color(0.400, 0.440, 0.415), 0.98)
+	k.letters("valve", Vector3(2532.0, 314.0, BACK), 34.0, Kit.F.WALL, Color(0.322, 0.355, 0.334), 0.96)
 
 # ── 빛 ─────────────────────────────────────────────────────
 
@@ -387,7 +387,7 @@ func _lights() -> void:
 	c.fill(-200.0, 3400.0, 150.0, 0.24, {"group": G.FILL, "col": Color(0.90, 1.0, 0.95)})
 	# 들어온 문 위의 등
 	k.kind = Kit.LENS
-	k.block(Vector3(44.0, 488.0, -340.0), Vector3(47.0, 493.0, -316.0), Kit.M.LAMP, {"tint": Cool.TUBE, "b": Vector4(5.0, 0.0, 0.0, 0.0)})
+	k.solid(Vector3(44.0, 488.0, -340.0), Vector3(47.0, 493.0, -316.0), Kit.M.LAMP, {"tint": Cool.TUBE, "b": Vector4(5.0, 0.0, 0.0, 0.0)}, {"sides": "r"})
 	k.kind = Kit.SOLID
 	k.rect_light(Vector3(53.0, 494.0, -328.0), Vector3(0.0, 0.0, 11.0), Vector3(2.4, 0.0, 0.0), Vector3(0.30, 0.95, 0.06), Cool.WHITE, 60.0, 66.0, 88.0, G.ENTRY)
 
