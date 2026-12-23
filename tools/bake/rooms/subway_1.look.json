@@ -60,6 +60,9 @@
   },
   "hither": {
    "sharp": 0.0
+  },
+  "low": {
+   "exposure": 2.5
   }
  }
 }

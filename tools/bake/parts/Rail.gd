@@ -200,6 +200,72 @@ func viaduct(x0: float, x1: float, y: float, foot: float, z1: float = 6.4, o: Di
 	k.mark(Kit.K.RUN, Vector3((x0 + x1) * 0.5, low - thick * 0.5, zf), Vector2((x1 - x0) * 0.5, thick * 0.6), Kit.F.WALL, Color(0.034, 0.032, 0.029), 0.55, Vector4(9.0, 0.5, 0.0, 0.0))
 	settle(was)
 
+# 끊어진 고가의 끝. 부서진 보에서 철근이 나오고, 떠받치던 것이 사라진 레일 두 줄이 허공으로 나와 휘어 있다.
+# x 는 viaduct 가 끝난 자리, side 는 뜯긴 쪽(1 오른쪽, -1 왼쪽)이고, y 와 z1 은 viaduct 와 같다. o: bite(뜯긴 깊이 28), thick(20), tint, rails(레일이 나온 길이 54. 0 이면 없음)
+func viaduct_end(x: float, y: float, z1: float = 6.4, side: float = 1.0, o: Dictionary = {}) -> void:
+	var tint: Color = o.get("tint", Parts.CONC_DARK)
+	var bite: float = float(o.get("bite", 28.0))
+	var zc: float = z1 - CAR_Z
+	var top: float = y + RAIL_TOP
+	var low: float = top + 10.0 + float(o.get("thick", 20.0))
+	var lo := Vector3(minf(x, x + bite * side), top + 1.0, zc - 46.0)
+	var hi := Vector3(maxf(x, x + bite * side), low, zc + 44.6)
+	k.mass(lo, hi, {"sides": "rt" if side > 0.0 else "lt", "hollow": true})
+	k.put(Kit.S.RAGGED, (lo + hi) * 0.5 - Vector3(3.0 * side, 0.0, 0.0), (hi - lo) * 0.5 + Vector3(3.0, 0.0, 0.0), Kit.M.CONCRETE, {"rot": Vector3(0.0, 0.0 if side > 0.0 else 180.0, 0.0), "tint": tint * 0.74, "wear": 0.8, "r": 0.8, "a": Vector4(bite, 12.0, 0.0, 0.0), "b": Vector4(0.0, 0.0, 0.9, 0.5), "takes": true})
+	k.close()
+	var was: int = k._p.size()
+	for e in [[top + 13.0, 7], [low - 6.0, 8]]:
+		rebars(Vector3(x + bite * 0.35 * side, float(e[0]), zc - 38.0), Vector3(x + bite * 0.35 * side, float(e[0]), zc + 38.0), Vector3(side, 0.16, 0.0), 34.0, int(e[1]), 1.0, 0.7)
+	var long_: float = float(o.get("rails", 54.0))
+	if long_ > 0.0:
+		for s in [-1.0, 1.0]:
+			var a := Vector3(x - 8.0 * side, y + 3.0, zc + GAUGE * 0.5 * float(s))
+			var b: Vector3 = a + Vector3(long_ * 0.62 * side, 2.0, 0.0)
+			var c: Vector3 = b + Vector3(long_ * (0.40 + 0.16 * float(s)) * side, 11.0 + 4.0 * float(s), 3.0 * float(s))
+			bar(a, b, 1.5, 2.8, RUSTY * 0.8, Kit.M.RUST)
+			bar(b, c, 1.5, 2.8, RUSTY * 0.8, Kit.M.RUST)
+	settle(was)
+
+# 개찰구 한 줄. 기계와 기계 사이로 한 사람씩 지나고, 그 사이를 막는 날개가 달려 있다. xs 는 기계의 가운데, y 는 바닥, z 는 기계의 앞 끝이다.
+# o: open([차례, ...] 날개가 열린 채 멈춘 자리), tint, deep(기계의 길이 50)
+func gates(xs: Array, y: float, z: float, o: Dictionary = {}) -> void:
+	var was: int = k._p.size()
+	var tint: Color = o.get("tint", Color(0.150, 0.158, 0.158))
+	var deep: float = float(o.get("deep", 50.0))
+	var open_: Array = o.get("open", [])
+	for i in xs.size():
+		var x: float = float(xs[i])
+		k.block(Vector3(x - 6.0, y - 31.0, z - deep), Vector3(x + 6.0, y, z), Kit.M.PAINT, {"tint": tint, "wear": 0.5, "r": 2.4, "b": Vector4(0.7, 0.0, 0.0, 0.2), "takes": true})
+		k.block(Vector3(x - 6.6, y - 33.0, z - deep - 0.6), Vector3(x + 6.6, y - 30.4, z + 0.6), Kit.M.PAINT, {"tint": tint * 0.5, "wear": 0.5, "r": 1.0, "b": Vector4(0.6, 0.0, 0.0, 0.8)})
+		k.block(Vector3(x - 3.6, y - 27.0, z - 1.0), Vector3(x + 3.6, y - 20.0, z + 0.4), Kit.M.PLAIN, HOLE)
+		k.block(Vector3(x - 7.0, y - 3.0, z - deep - 1.0), Vector3(x + 7.0, y, z + 1.0), Kit.M.PAINT, {"tint": tint * 0.4, "wear": 0.7})
+		if i + 1 < xs.size() and float(xs[i + 1]) - x < 48.0:
+			var gap: float = float(xs[i + 1]) - x - 12.0
+			for s in [-1.0, 1.0]:
+				var hinge: float = x + 6.0 if float(s) < 0.0 else float(xs[i + 1]) - 6.0
+				var reach: float = gap * 0.47 * (0.3 if open_.has(i) else 1.0)
+				p.plate(Vector3(minf(hinge, hinge - reach * float(s)), y - 27.0, z - deep * 0.5 - 1.0), Vector3(maxf(hinge, hinge - reach * float(s)), y - 9.0, z - deep * 0.5 + 1.0), tint * 0.72, 0.5)
+	settle(was)
+
+# 천장에 매단 역 시계. 멈춘 지 오래되어 바늘이 그대로다. x, y 는 가운데, top 은 매단 천장의 y 다. hour 와 minute 은 바늘이 멈춘 시각이다.
+func clock(x: float, y: float, z: float, r: float, top: float, hour: float, minute: float) -> void:
+	var was: int = k._p.size()
+	for s in [-1.0, 1.0]:
+		dull(Vector3(x + r * 0.42 * float(s), top, z - 4.0), Vector3(x + r * 0.42 * float(s), y - r * 0.92, z - 4.0), 1.1)
+	disc(Vector3(x, y, z - 3.0), r + 3.0, 4.0, Kit.M.PAINT, {"tint": DARK, "wear": 0.55, "r": 0.8})
+	disc(Vector3(x, y, z + 1.2), r, 0.6, Kit.M.PLAIN, {"tint": Color(0.36, 0.35, 0.31), "b": Vector4(0.35, 0.0, 0.0, 0.0), "takes": true})
+	for i in 12:
+		var a: float = TAU * float(i) / 12.0
+		var d := Vector3(sin(a), -cos(a), 0.0)
+		var long_: float = 0.24 if i % 3 == 0 else 0.13
+		bar(Vector3(x, y, z + 2.0) + d * r * (0.92 - long_), Vector3(x, y, z + 2.0) + d * r * 0.92, r * (0.050 if i % 3 == 0 else 0.030), 0.3, Parts.INK, Kit.M.PLAIN)
+	for e in [[TAU * (hour + minute / 60.0) / 12.0, 0.52, 0.055], [TAU * minute / 60.0, 0.80, 0.036]]:
+		var d := Vector3(sin(float(e[0])), -cos(float(e[0])), 0.0)
+		bar(Vector3(x, y, z + 2.6) - d * r * 0.14, Vector3(x, y, z + 2.6) + d * r * float(e[1]), r * float(e[2]), 0.3, Parts.INK, Kit.M.PLAIN)
+	disc(Vector3(x, y, z + 3.0), r * 0.07, 0.5, Kit.M.PLAIN, {"tint": Parts.INK})
+	k.mark(Kit.K.RUN, Vector3(x, y, z + 1.8), Vector2(r * 0.9, r * 0.9), Kit.F.WALL, Color(0.10, 0.080, 0.055), 0.6, Vector4(5.0, 0.3, 0.0, 0.0))
+	settle(was)
+
 # 타일을 붙인 네모 기둥. 아래에 굽도리가 있고 모서리에 쇠를 댔다.
 func column(x: float, y0: float, y1: float, z: float, half: float = 17.0, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
@@ -245,26 +311,31 @@ func roundel(x: float, y: float, z: float, r: float = 46.0, o: Dictionary = {}) 
 # 벽과 천장이 만나는 귀퉁이를 둥글게 메운 콘크리트. x0~x1 로 길게 이어진다. (y0, z0) 이 벽과 천장이 만나는 모서리다.
 # 굽은 면은 깊이가 하나가 아니다. 한 장으로 구우면 화면 끝에서 벽과 6px 까지 어긋나 미끄러지므로, 앞뒤로 16px 마다 가로로 잘라 저마다의 깊이에 둔다.
 # 맨 아랫줄은 벽에 거의 붙은 채 길게 이어지므로 한 번 더 나눈다.
+# o 에는 재질값을 준다. bore 는 파낸 원통의 반지름이다(r). r 보다 작게 주면 그만큼 안쪽으로 나온 테가 된다(rib).
 func haunch(x0: float, x1: float, y0: float, z0: float, r: float, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
+	var bore: float = float(o.get("bore", r))
+	var skip: float = r - bore      # 테의 두께. 이 깊이까지는 곧은 기둥이 맡는다
 	var opt: Dictionary = {"rot": Vector3(0.0, 90.0, 0.0), "tint": Parts.CONC_DARK * 0.9, "b": Vector4(0.0, 0.0, 0.9, 0.7), "takes": true}
 	opt.merge(o, true)
-	var many: int = maxi(1, int(ceil(r / 16.0)))
+	var many: int = maxi(1, int(ceil(r / float(o.get("step", 16.0)))))
 	var low: float = y0 + r      # 이 줄의 아래 끝
-	var cuts: Array = [0.0, r * 0.3 / float(many)]
+	var cuts: Array = [skip, skip + r * 0.3 / float(many)]
 	for i in many:
-		cuts.append(r * float(i + 1) / float(many))
+		var to: float = r * float(i + 1) / float(many)
+		if to > float(cuts[-1]) + 2.0:
+			cuts.append(to)
 	for i in cuts.size() - 1:
 		var za: float = float(cuts[i])
 		var zb: float = float(cuts[i + 1])
-		var high: float = y0 + r - sqrt(maxf(0.0, r * r - (r - zb) * (r - zb)))
+		var high: float = y0 + r - sqrt(maxf(0.0, bore * bore - (r - zb) * (r - zb)))
 		if i == cuts.size() - 2:
 			high = y0
 		# 상자에서 원통을 파낸 도형이다. 파낸 자리는 어느 줄에서나 같은 원통(y0 + r, z0 + r)이다. 
 		# 상자는 아랫줄이 끝난 깊이에서 시작한다. 벽에서부터 채우면 줄마다 아래로 잘린 면이 제 그림에 검게 담겨 아랫줄을 덮는다
 		var half := Vector3((zb - za) * 0.5 + 1.0, (low - high) * 0.5, (x1 - x0) * 0.5)
 		var at := Vector3((x0 + x1) * 0.5, (low + high) * 0.5, z0 + (za + zb) * 0.5)
-		opt["a"] = Vector4(at.z - (z0 + r), y0 + r - at.y, r, 0.0)
+		opt["a"] = Vector4(at.z - (z0 + r), y0 + r - at.y, bore, 0.0)
 		k.card(z0 + (za + zb) * 0.5)
 		k.put(Kit.S.HOLED, at, half, int(o.get("mat", Kit.M.CONCRETE)), opt.duplicate())
 		k.uncard()
@@ -274,6 +345,7 @@ func haunch(x0: float, x1: float, y0: float, z0: float, r: float, o: Dictionary 
 # 터널의 단면을 받치는 뼈대 하나. 뒷벽의 기둥, 둥근 귀퉁이, 천장의 보가 한 몸이다. x 는 가운데, y0 은 천장, y1 은 바닥, z0 은 벽면이다.
 # 눈에 세로줄로 읽히므로 같은 간격으로 늘어놓지 않는다.
 # o: half(반 폭 11), thick(벽에서 나온 두께 13), r(귀퉁이의 반지름 70), z1(보가 앞으로 나온 끝 -4), steel(true 면 H형강을 이어 세운다), tint
+#    cap(굽은 천장이 여기서 끝나면 잘린 끝이 보는 쪽. 1 오른쪽, -1 왼쪽), from(그 끝을 막는 면이 시작하는 깊이. 벽보다 앞으로 나온 기둥이 곁에 있으면 그 앞면의 z)
 func rib(x: float, y0: float, y1: float, z0: float, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
 	var w: float = float(o.get("half", 11.0))
@@ -295,10 +367,28 @@ func rib(x: float, y0: float, y1: float, z0: float, o: Dictionary = {}) -> void:
 		settle(was)
 		return
 	var opt: Dictionary = {"tint": o.get("tint", Parts.CONC_DARK), "r": 1.4, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.9, 0.7), "takes": true}
-	k.block(Vector3(x - w, y0 + r + t, z0), Vector3(x + w, y1, z0 + t), Kit.M.CONCRETE, opt)
-	k.block(Vector3(x - w, y0, z0 + r + t), Vector3(x + w, y0 + t, z1), Kit.M.CONCRETE, opt)
-	haunch(x - w, x + w, y0, z0, r + t, opt.merged({"a": Vector4(-(r + t) * 0.5, (r + t) * 0.5, r, 0.0)}, true))
+	var big: float = r + t
+	k.block(Vector3(x - w, y0 + big, z0), Vector3(x + w, y1, z0 + t), Kit.M.CONCRETE, opt)
+	k.block(Vector3(x - w, y0, z0 + big), Vector3(x + w, y0 + t, z1), Kit.M.CONCRETE, opt)
+	haunch(x - w, x + w, y0, z0, big, opt.merged({"bore": r}))      # 뼈대 사이의 굽은 천장과 같은 깊이에서 썰려야 그림이 합쳐진다
 	settle(was)
+	# 옆면. 앞에서 본 토막만으로는 옆에서 볼 때 가장자리가 계단처럼 끊긴다
+	var cap: int = int(o.get("cap", 0))
+	for s in [-1, 1]:
+		var at: float = x + w * float(s)
+		var eye: float = clampf(at + 700.0 * float(s), float(k.view[0]) - 50.0, float(k.view[1]) + 50.0)
+		if (eye - at) * float(s) < 70.0:
+			continue
+		var turned: Dictionary = opt.merged({"rot": Vector3(0.0, 90.0, 0.0), "r": 0.0}, true)
+		var from: float = float(o.get("from", z0)) if cap == s else z0
+		k.fold(Vector2(at, from), Vector2(at, z0 + big), y0, y0 + big if from > z0 + t else y1, eye)
+		if cap == s:
+			k.put(Kit.S.HOLED, Vector3(at - float(s), y0 + big * 0.5, z0 + big * 0.5), Vector3(big * 0.5, big * 0.5, 1.0), Kit.M.CONCRETE, turned.merged({"a": Vector4(big * 0.5 if s < 0 else -big * 0.5, big * 0.5, r, 0.0)}, true))
+		else:
+			k.put(Kit.S.ARCH, Vector3(at - float(s), y0 + big * 0.5, z0 + big), Vector3(big, big * 0.5, 1.0), Kit.M.CONCRETE, turned.merged({"a": Vector4(t, big, 0.0, 0.0)}, true))
+		if from <= z0 + t:
+			k.block(Vector3(at - 1.0 - float(s), y0 + big, z0), Vector3(at + 1.0 - float(s), y1, z0 + t), Kit.M.CONCRETE, opt)
+		k.unfold()
 
 # 벽에 뚫린 아치 통로. 양옆으로 r + 24, 바닥에서 leg + r + 24 까지의 벽을 이 조각이 대신한다. 대신한 네모를 돌려주므로 wall_with 의 gaps 에 넘긴다.
 # x 는 가운데, y 는 바닥, z 는 벽면, r 은 아치의 반지름, leg 는 곧은 기둥의 높이, deep 은 통로의 깊이다. 통로 너머는 부르는 쪽이 세운다.
@@ -651,7 +741,7 @@ func adit(x: float, y: float, z: float, r: float = 92.0, o: Dictionary = {}) -> 
 
 # 멈춰 선 객차 한 량. 창이 진짜로 뚫려 있어 속의 등이 창 모양으로 새고, 창 너머로 빈 좌석과 뒤쪽 창이 보인다.
 # x 는 가운데, y 는 레일의 윗면, z1 은 지붕 앞 모서리다. 지붕의 윗면은 y - ROOF 이고 그 위를 걸을 수 있다.
-# o: long(객차의 길이 624. 발판의 너비에 맞춘다), power(실내등 기구 하나의 세기 34. 0 이면 어두운 객차), dead(꺼진 기구의 차례 배열. 0~5), spill(창밖으로 더 보태는 빛 2.0), tint(몸의 칠), band(허리띠의 색), lip(지붕 앞 모서리의 칠. true), foggy(뿌연 유리로 덮은 창의 차례 배열), open(열린 문의 차례 배열), spray(낙서. true), group, cab(운전실이 있는 끝. 0 없음, 1 오른쪽, -1 왼쪽)
+# o: long(객차의 길이 624. 발판의 너비에 맞춘다), power(실내등 기구 하나의 세기 34. 0 이면 어두운 객차), dead(꺼진 기구의 차례 배열. 0~5), spill(창밖으로 더 보태는 빛 2.0), back(뒤쪽 창밖으로 새는 빛 0), tint(몸의 칠), band(허리띠의 색), lip(지붕 앞 모서리의 칠. true), foggy(뿌연 유리로 덮은 창의 차례 배열), open(열린 문의 차례 배열), spray(낙서. true), group, cab(운전실이 있는 끝. 0 없음, 1 오른쪽, -1 왼쪽)
 func carriage(x: float, y: float, z1: float = 6.4, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
 	var tint: Color = o.get("tint", Color(0.165, 0.168, 0.160))
@@ -707,6 +797,9 @@ func carriage(x: float, y: float, z1: float = 6.4, o: Dictionary = {}) -> void:
 	if power > 0.0 and float(o.get("spill", 2.0)) > 0.0:
 		for i in 3:
 			k.rect_light(Vector3(x + 190.0 * wide * float(i - 1), y - 78.0, zf + 1.4), Vector3(88.0 * wide, 0.0, 0.0), Vector3(0.0, 12.0, 0.0), Vector3(0.0, 0.42, 1.0), o.get("col", AMBER), float(o.get("spill", 2.0)), 48.0, 86.0, g)
+	if power > 0.0 and float(o.get("back", 0.0)) > 0.0:      # 뒤쪽 창으로 새는 빛. 객차 뒤의 바닥과 벽을 밝혀 객차와 기둥이 검은 모양으로 도드라진다
+		for i in 3:
+			k.rect_light(Vector3(x + 190.0 * wide * float(i - 1), y - 78.0, zb - 4.6), Vector3(88.0 * wide, 0.0, 0.0), Vector3(0.0, 12.0, 0.0), Vector3(0.0, 0.14, -1.0), o.get("col", AMBER), float(o["back"]), 44.0, 84.0, g)
 	# 허리띠와 때
 	k.mark(Kit.K.STRIPE, Vector3(x, y - 53.0, zf), Vector2(hl, 5.4), Kit.F.WALL, band, 0.72)
 	k.mark(Kit.K.RUN, Vector3(x - 120.0, y - 78.0, zf), Vector2(150.0, 40.0), Kit.F.WALL, Color(0.040, 0.038, 0.034), 0.55, Vector4(8.0, 0.4, 0.0, 0.0))
