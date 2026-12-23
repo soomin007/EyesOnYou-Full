@@ -92,6 +92,8 @@ func _probe(j: Dictionary) -> void:
 			p0.set("clear_protect", true)
 	get_tree().paused = true
 	var src: Camera2D = stage.get("camera") as Camera2D
+	if src != null and (stage.get("_map_data") as Dictionary).get("camera_steps", false):
+		src.limit_bottom = roundi(float(stage.get("GROUND_Y")) + 200.0)   # 출발점의 단이 아니라 방의 가장 낮은 자리까지
 	var cam := Camera2D.new()
 	cam.process_mode = Node.PROCESS_MODE_ALWAYS
 	if src != null:

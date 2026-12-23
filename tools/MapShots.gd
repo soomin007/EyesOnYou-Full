@@ -112,10 +112,13 @@ func _shoot(j: Dictionary) -> void:
 			for n in get_tree().get_nodes_in_group(g):
 				if n is CanvasItem:
 					(n as CanvasItem).visible = false
+	var src: Camera2D = stage.get("camera") as Camera2D
+	# 단을 따라가는 화면은 출발점의 단에 맞춰져 있다. 아래 단도 제 높이에서 찍게 방의 가장 낮은 자리로 되돌린다.
+	if src != null and (stage.get("_map_data") as Dictionary).get("camera_steps", false):
+		src.limit_bottom = roundi(float(stage.get("GROUND_Y")) + 200.0)
 	var spots: Array = _camera_spots(stage, str(j["at"]))
 	var cam := Camera2D.new()
 	cam.process_mode = Node.PROCESS_MODE_ALWAYS
-	var src: Camera2D = stage.get("camera") as Camera2D
 	if src != null:
 		cam.zoom = src.zoom
 		cam.limit_left = src.limit_left
