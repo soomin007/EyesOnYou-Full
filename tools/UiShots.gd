@@ -168,8 +168,7 @@ func _fake_saves(run: bool, acts: Array) -> void:
 		push_error("[SHOTS] 나눠 받은 저장 폴더가 아니어서 가짜 저장을 만들지 않습니다: " + OS.get_user_data_dir())
 		return
 	for f in ["run.cfg", "palimpsest.cfg"]:
-		if FileAccess.file_exists("user://" + str(f)):
-			DirAccess.remove_absolute("user://" + str(f))
+		SaveFile.erase("user://" + str(f))
 	if run:
 		var cf := ConfigFile.new()
 		cf.set_value("meta", "version", RunStore.RUN_VERSION)

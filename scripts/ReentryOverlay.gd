@@ -32,7 +32,7 @@ static func _mutable_hint(act: int, snap: Dictionary) -> String:
 	return "드라이브 처리, 신뢰, 기록에 없는 방(???)에 갈지 말지"
 
 static func _pick(layer: CanvasLayer, act: int) -> void:
-	if not GameState.start_reentry(act):
+	if layer.is_queued_for_deletion() or not GameState.start_reentry(act):
 		return
 	SfxPlayer.play("skill_pick")
 	var tree := Engine.get_main_loop() as SceneTree
@@ -63,11 +63,15 @@ class Page:
 		_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_art)
-		_layout()
-		get_viewport().size_changed.connect(_layout)
+		# 고르면 하던 판이 그 자리에서 지워진다. 타이틀의 버튼을 두 번 누른 손이 막 하나를 고르지 않게, 뜨고 1초 동안은 받지 않는다.
+		if prev_focus != null:
+			prev_focus.release_focus()
+		_layout(GameState.INPUT_LOCKOUT_DURATION)
+		UiKit.hold_clicks(self, GameState.INPUT_LOCKOUT_DURATION)
+		get_viewport().size_changed.connect(_layout.bind(0.05))
 		UiKit.enter(_list)
 
-	func _layout() -> void:
+	func _layout(hold: float) -> void:
 		if not is_inside_tree():
 			return
 		var view: Vector2 = get_viewport().get_visible_rect().size
@@ -117,13 +121,12 @@ class Page:
 		_rows.append(back)
 		UiKit.ring_focus(_rows, true)
 		for b in _rows:
-			UiKit.hover_focus(b as Button)
-		SfxPlayer.wire_ui_buttons(_list)
+			UiKit.hover_focus(b as Button, hold)
 		var want: Button = _rows[0]
 		for b in _rows:
 			if (b as Button).has_meta("act") and int((b as Button).get_meta("act")) == _act:
 				want = b
-		want.grab_focus.call_deferred()
+		GameState.arm_focus_with_delay(self, want, hold)
 
 	func _make_row(act: int, wide: float, tight: bool) -> Button:
 		var d: Dictionary = GameState.ACTS[act]

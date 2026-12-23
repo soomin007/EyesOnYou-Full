@@ -148,15 +148,15 @@ func _on_archive_finished() -> void:
 		if arch_panel != null:
 			arch_panel.hide_panel()
 		# 잠시 침묵 · 패널 사라진 뒤 자막 시작.
-		await host.get_tree().create_timer(1.2).timeout
+		await host.get_tree().create_timer(1.2, false).timeout
 		var lines: Array = _veil_self_lines()
 		for entry in lines:
 			var d: Dictionary = entry
 			var dur: float = float(d.get("delay", 2.0))
 			host.subtitles._show_veil_subtitle(str(d.get("text", "")), dur)
 			# 이 줄이 fade-in(0.3)→유지(dur)→fade-out(0.5)으로 사라진 뒤 다음 줄.
-			await host.get_tree().create_timer(0.3 + dur + 0.5 + 0.2).timeout
-		await host.get_tree().create_timer(0.4).timeout
+			await host.get_tree().create_timer(0.3 + dur + 0.5 + 0.2, false).timeout
+		await host.get_tree().create_timer(0.4, false).timeout
 		_finish_hidden_archive()
 
 func _finish_hidden_archive() -> void:

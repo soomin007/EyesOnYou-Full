@@ -1153,7 +1153,7 @@ func _scroll_paper(amount: float) -> void:
 	paper_target_y = clamp(paper_target_y, min_y, MARGIN_TOP)
 
 func _input(event: InputEvent) -> void:
-	if done:
+	if done or OrientationGuard.is_tap_echo(event):
 		return
 	# 페이드인 중 + 진입 직후 마진 · 이전 화면 점프 키 잔여 입력 차단.
 	if not started or enter_lockout_t > 0.0:

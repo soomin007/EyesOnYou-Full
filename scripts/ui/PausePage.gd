@@ -26,6 +26,12 @@ func _ready() -> void:
 	UiKit.enter(_page, 0.0, 0.0, 0.14)
 	get_viewport().size_changed.connect(_layout)
 
+# 연 키로 닫는다. 전투와 훈련장은 멈춘 동안 입력을 받지 못하므로 여기서 받는다. 설정이나 스킬 트리가 위에 떠 있으면 그쪽이 받는다.
+func _unhandled_input(event: InputEvent) -> void:
+	if (event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause")) and layer.get_child_count() == 1:
+		get_viewport().set_input_as_handled()
+		((acts[0] as Dictionary)["cb"] as Callable).call()
+
 func _layout() -> void:
 	if not is_inside_tree():
 		return

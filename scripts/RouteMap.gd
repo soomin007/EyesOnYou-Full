@@ -67,6 +67,7 @@ var _reveal: bool = false
 # ESC 일시정지 메뉴, Stage와 동일 패턴(계속/스킬트리/설정/처음으로).
 var pause_overlay: CanvasLayer = null
 var settings_overlay: Control = null
+var _leaving: bool = false          # 길을 골랐다. 장면이 바뀌기 전에 한 번 더 눌러도 두 번 적지 않는다
 
 func _ready() -> void:
 	# 안전망: 이전 scene에서 paused가 carry되어 메뉴가 freeze되는 패턴 차단.
@@ -98,6 +99,7 @@ func _ready() -> void:
 		# 메뉴 등장 직후 1초 동안 포커스 보류, 점프 연타로 자동 활성화되는 사고 방지.
 		GameState.arm_focus_with_delay(self, buttons[0])
 	_settle = get_tree().create_timer(GameState.INPUT_LOCKOUT_DURATION)
+	UiKit.hold_clicks(self, GameState.INPUT_LOCKOUT_DURATION)
 	UiKit.enter(page, 0.12)
 	GameState.input_kind_changed.connect(_on_input_kind_changed)
 
@@ -638,20 +640,29 @@ func _input(event: InputEvent) -> void:
 			_point_at_hint()
 
 func _unhandled_input(event: InputEvent) -> void:
-	# ESC는 최우선, 선택 화면에서도 일시정지 메뉴를 연다(이전엔 ESC가 아무 반응 없었음).
-	if event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		if pause_overlay == null:
-			_show_pause()
-		else:
-			_hide_pause()
-		return
 	if pause_overlay != null:
-		return  # 일시정지 중엔 카드 확정 입력 무시(점프/스킵으로 뒤에서 결정되는 사고 방지).
-	if event is InputEventKey and event.is_action_pressed("jump"):
+		return  # 일시정지 중엔 카드 확정 입력 무시(점프/스킵으로 뒤에서 결정되는 사고 방지). 닫는 키는 PausePage 가 받는다.
+	# ESC는 최우선, 선택 화면에서도 일시정지 메뉴를 연다(이전엔 ESC가 아무 반응 없었음). P 와 패드 START 도 방에서와 같다.
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+		get_viewport().set_input_as_handled()
+		_show_pause()
+		return
+	# 지도가 뜨고 1초 동안 눌린 키는 앞 화면을 넘기던 손이므로 고르지 않는다. 키보드의 점프 키로는 언제든 고르지 않고 안내를 짚어 준다.
+	var awake: bool = _settle.time_left <= 0.0
+	var on_spot: bool = buttons.any(func(b: Button) -> bool: return b.has_focus())
+	var jump: bool = event.is_action_pressed("jump")
+	var pick: bool = jump or event.is_action_pressed("ui_skip")
+	if jump and event is InputEventKey:
 		_point_at_hint()
-	elif (event.is_action_pressed("ui_skip") or event.is_action_pressed("jump")) and _settle.time_left <= 0.0:
+	elif awake and on_spot and pick:
 		_on_button_pressed(hovered_idx)
+	if awake and not on_spot and (pick or ["ui_up", "ui_down", "ui_left", "ui_right"].any(event.is_action_pressed)):
+		_refocus()   # 어떤 까닭으로든 초점을 잃었으면 한 번 눌러 되찾는다
+
+# 고르던 길로 초점을 돌려놓는다.
+func _refocus() -> void:
+	if hovered_idx < buttons.size():
+		(buttons[hovered_idx] as Button).grab_focus.call_deferred()
 
 func _show_pause() -> void:
 	get_tree().paused = true
@@ -664,6 +675,7 @@ func _hide_pause() -> void:
 		SfxPlayer.play("ui_cancel")
 		pause_overlay.queue_free()
 		pause_overlay = null
+		_refocus()   # 멈춤 메뉴가 가져간 초점은 메뉴와 함께 사라진다
 	get_tree().paused = false
 
 func _on_pause_resume() -> void:
@@ -695,8 +707,9 @@ func _on_pause_to_title() -> void:
 	SceneRouter.go(get_tree(), SceneRouter.TITLE)
 
 func _on_button_pressed(idx: int) -> void:
-	if idx < 0 or idx >= pool.size():
+	if idx < 0 or idx >= pool.size() or _leaving:
 		return
+	_leaving = true
 	var route: Dictionary = pool[idx]
 	# §9 축적(간파율 기초), 상충 추천이 떠 있던 선택에서 유인을 따랐는가.
 	if rival_rec_id != "":

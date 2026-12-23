@@ -578,7 +578,11 @@ func _pick_route() -> void:
 			want = i
 	await _read()
 	if hand == "touch":
-		await _press_on((sc.get("buttons") as Array)[want])
+		# 지도는 뜨고 1초 동안 두드림을 받지 않는다(UiKit.hold_clicks). 바쁜 사람은 아무 일이 없으면 한 번 더 두드린다.
+		for i in 3:
+			await _press_on((sc.get("buttons") as Array)[want])
+			if await _until(func() -> bool: return not _at("route_map"), 0.9):
+				break
 	else:
 		if who == "rusher" and not _marks.has("died"):
 			# 브리핑을 다섯 번 내리 같은 키로 넘겼으니 여기서도 먼저 눌러 본다.

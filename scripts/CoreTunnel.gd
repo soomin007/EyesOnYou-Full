@@ -156,15 +156,16 @@ func _process(delta: float) -> void:
 # ── 걷기 ────────────────────────────────────────────────────────────────────
 # 전진 = ↑/W · 화면은 전방(깊이)으로 가는데 →키는 어색하다는 실플레이 피드백(2026-08-12).
 # ←/→도 계속 허용(수평 이동 근육기억 폴백). 물리 키 직접 판정이라 리매핑과 무관.
+# 패드의 스틱과 십자 단추 위쪽은 ui_up 으로 받는다. 안내가 패드에도 ↑ 를 보여 준다.
 func _forward_held() -> bool:
 	if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
 		return true
-	return Input.is_action_pressed("move_right")
+	return Input.is_action_pressed("ui_up") or Input.is_action_pressed("move_right")
 
 func _back_held() -> bool:
 	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
 		return true
-	return Input.is_action_pressed("move_left")
+	return Input.is_action_pressed("ui_down") or Input.is_action_pressed("move_left")
 
 func _update_walk(delta: float) -> void:
 	var forward: bool = _forward_held() or _touch_forward or debug_auto_walk
