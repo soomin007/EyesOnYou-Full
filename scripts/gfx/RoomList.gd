@@ -31,6 +31,7 @@ const FILES: Dictionary = {
 	"rooms/demolition_zone_0": [2028416, "f424aa5d"],
 	"rooms/demolition_zone_1": [2372800, "8127365c"],
 	"rooms/freight_lift_0": [2041078, "1806b46b"],
+	"rooms/perimeter_0": [2479074, "4da7f50a"],
 	"rooms/pump_station_0": [1593050, "ae52af00"],
 	"rooms/subway_0": [1550730, "8b9beba5"],
 	"rooms/training_0": [1404650, "38485880"],

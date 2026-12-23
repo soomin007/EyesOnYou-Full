@@ -85,6 +85,7 @@ var p: RefCounted = null
 var map: Dictionary = {map_}
 var placed: Array[String] = []
 var floor_: int = -1             # 바닥의 덩어리 번호
+var glow: Array = []             # 벽에서 먼 등의 번진 빛. 등의 인자에 "glow": glow 를 적으면 여기에 쌓인다
 
 func setting() -> Dictionary:
 	return {{
@@ -97,7 +98,7 @@ func zones() -> Dictionary:
 	return {zones}
 
 func beams() -> Array:
-	return []
+	return glow
 
 func rig() -> Dictionary:
 	return {{"devices": placed, "hosts": [], "ground": GROUND, "slab": [GROUND, GROUND + {thick:.1f}, EDGE], "moves": []}}

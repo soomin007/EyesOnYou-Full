@@ -53,16 +53,24 @@ vec3 car_axle(int kind) { return kind == 0 ? vec3(0.98, 3.72, 0.96) : (kind == 1
 // 잎이 무성한 덩이. 칸마다 잎 한 장이 제 방향으로 누워 있다. 칸을 하나씩 건너가며 재므로 잎이 많아도 값이 싸다. L 은 잎의 길이(px)
 float leaves(vec3 p, vec3 h, float L, float clump, float thin, float seed) {
 	float c = L * 1.12;
-	vec3 q = p / c + 40.5 + seed * 7.0, id = floor(q), f = q - id - 0.5;
+	// 모눈을 비스듬히 돌리고 칸을 겹마다 또 줄마다 밀어 놓는다. 반듯하게 쌓으면 앞에서 볼 때 앞뒤의 칸이 겹쳐, 성긴 데의 잎이 모눈에 찍은 점처럼 줄을 맞춘다
+	const mat3 turn = mat3(0.7687, 0.5185, -0.3746, -0.6177, 0.7537, -0.2243, 0.1661, 0.4038, 0.8996);
+	vec3 o = turn * p, q = o / c + 40.5 + seed * 7.0, id;
+	id.z = floor(q.z);
+	q.xy += h33(vec3(id.z, 3.0, 71.0)).xy * 7.0;
+	id.y = floor(q.y);
+	q.x += h33(vec3(id.z, id.y, 72.0)).z * 5.0;
+	id.x = floor(q.x);
+	vec3 f = q - id - 0.5;
 	vec3 r = h33(id), g = h33(id + 57.0);
-	vec3 mid = p - f * c;                                             // 이 칸의 가운데
+	vec3 mid = (o - f * c) * turn;                                    // 이 칸의 가운데. 뒤에 곱하면 돌린 것이 되돌아온다
 	float edge = (0.5 - max(abs(f.x), max(abs(f.y), abs(f.z)))) * c + 0.14;
 	float k = length(mid / h) + (noise(mid / clump + seed * 13.0) - 0.5) * 0.95;
 	if (k + (r.x - 0.5) * 0.25 > 0.90 || (thin > 0.0 && r.y < thin)) return edge;
 	vec3 n = normalize(vec3(g.x - 0.5, -0.35 - 0.5 * g.y, g.z - 0.35)), t, b;
 	frame(n, t, b);
 	float a = r.z * 2.0 * PI;
-	vec3 u = t * cos(a) + b * sin(a), v = cross(n, u), d = (f - (r - 0.5) * 0.22) * c;
+	vec3 u = t * cos(a) + b * sin(a), v = cross(n, u), d = ((f - (r - 0.5) * 0.22) * c) * turn;
 	vec3 w = vec3(dot(d, u), dot(d, v), dot(d, n) + 0.10 * sq(dot(d, u)) / L), s = vec3(L * 0.60, L * 0.32, 0.30);
 	float k0 = length(w / s), k1 = length(w / (s * s));
 	return min(k0 * (k0 - 1.0) / max(k1, 1e-4), edge);
