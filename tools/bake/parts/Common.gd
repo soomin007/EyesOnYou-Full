@@ -96,7 +96,8 @@ func settle(from: int, hole: Rect2 = Rect2(), z: float = 0.0, deep: float = 0.0)
 			arm.append(i)
 			arms.append(arm)
 			continue
-		rest.append([(e["at"] as Vector3).z if Kit.ROUND.has(int(e["s"])) else b.end.z, Rect2(b.position.x, b.position.y, b.size.x, b.size.y), i])
+		# 둥근 것은 테두리가 가운데에, 배가 앞 끝에 있다. 보이는 면의 평균 깊이로 놓는다
+		rest.append([lerpf((e["at"] as Vector3).z, b.end.z, 0.6) if Kit.ROUND.has(int(e["s"])) else b.end.z, Rect2(b.position.x, b.position.y, b.size.x, b.size.y), i])
 	_stack(_ringed(rest, _lean(arms)), seats)
 	if not cave.is_empty():
 		var back: float = z - clampf(deep * 0.3, 12.0, 60.0)
