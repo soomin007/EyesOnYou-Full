@@ -30,6 +30,22 @@ static func go(tree: SceneTree, path: String) -> void:
 		return
 	tree.change_scene_to_file.call_deferred(path)
 
+# 브리핑이 끝나면 지도에서 길을 고른다. 게임을 처음 켠 사람만은 첫 스테이지에서 지도를 거치지 않는다. 두 길을 견줄 것을 아직
+# 아무것도 모르고, VEIL 의 첫인사도 "외곽부터 들어갑니다"로 끝난다. 고르는 일은 길이 셋으로 늘어나는 둘째 스테이지부터 한다.
+const FIRST_ROUTE: String = "route_back_alley"
+
+static func straight_in() -> bool:
+	return GameState.current_stage == 0 and GameState.death_count == 0 and GameState.seen_enemies.is_empty() and not GameState.is_replay_run()
+
+static func after_briefing(tree: SceneTree) -> void:
+	if not straight_in():
+		go(tree, ROUTE_MAP)
+		return
+	GameState.save_run()             # 지도가 뜰 때 하던 저장(RouteMap)을 여기서 한다
+	GameState.save_act_snapshot()
+	GameState.record_route_choice(RouteData.get_route_by_id(FIRST_ROUTE), "")
+	go(tree, STAGE)
+
 static func start_after_title(tree: SceneTree) -> void:
 	if not GameState.tutorial_done:
 		go(tree, TUTORIAL)

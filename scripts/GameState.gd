@@ -240,6 +240,9 @@ const OVERFLOW_SCORE_BONUS: int = 500
 # 런 단위, run.cfg 영속(이어하기 재진입 시 연출 반복 방지).
 var map_extension_seen: bool = false
 
+# 브리핑이 막의 문턱에서 하는 한마디를 어느 막까지 했는가. 쓰러지면 막의 처음으로 돌아오므로 이것이 없으면 쓰러질 때마다 되풀이한다.
+var act_line_told: int = -1
+
 # 보스 인트로(막3 lab, Violet Signal 빌드업 컷씬)를 이번 런에서 봤는가 · 죽고 재도전 시 인트로를
 # 생략하고 음악만 비트 구간으로 점프하기 위한 세션 플래그. reset()/start_main_game()에서 해제.
 var boss_intro_seen_run: bool = false
@@ -561,6 +564,7 @@ func reset() -> void:
 	_xp_risk_frac = 0.0
 	overflow_hp_bonus = 0
 	map_extension_seen = false
+	act_line_told = -1
 	boss_intro_seen_run = false
 	rival_cutscenes_seen_run = []
 	story_mode = false
@@ -644,6 +648,7 @@ func start_main_game() -> void:
 	_xp_risk_frac = 0.0
 	overflow_hp_bonus = 0
 	map_extension_seen = false
+	act_line_told = -1
 	boss_intro_seen_run = false
 	rival_cutscenes_seen_run = []
 	skills = STARTING_SKILLS.duplicate()

@@ -600,7 +600,7 @@ func _briefing() -> void:
 				break
 			await _ticks(12)
 		n += 1
-		_seg("say %d" % n if _at("briefing") else "map")
+		_seg("say %d" % n if _at("briefing") else ("map" if _at("route_map") else "in"))
 
 # 글을 넘기는 키. 화살표로 움직이는 사람은 왼손이 Z 에 있다. 둘 다 게임에서는 점프다.
 func _next_key() -> Key:
@@ -609,7 +609,10 @@ func _next_key() -> Key:
 func _pick_route() -> void:
 	if _over:
 		return
-	await _until(_at.bind("route_map"), 5.0)
+	# 게임을 처음 켠 사람은 첫 스테이지에서 지도를 거치지 않는다(SceneRouter.straight_in).
+	await _until(func() -> bool: return _at("route_map") or _at("stage"), 5.0)
+	if _at("stage"):
+		return
 	var sc: Node = get_tree().current_scene
 	var pool: Array = sc.get("pool")
 	var want: int = 0
