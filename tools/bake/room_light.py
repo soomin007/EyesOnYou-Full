@@ -1,6 +1,6 @@
 """방마다 인물이 받을 빛을 방 그림에서 잰다.
 
-    python tools/bake/room_light.py              전 맵을 찍고 재서 assets/baked/room_light.webp 와 scripts/gfx/RoomLightMap.gd 를 쓴다(1분쯤)
+    python tools/bake/room_light.py              전 맵과 훈련장(route_training:0)을 찍고 재서 assets/baked/room_light.webp 와 scripts/gfx/RoomLightMap.gd 를 쓴다(1분쯤)
     python tools/bake/room_light.py --measure    찍어 둔 것으로 다시 재기만 한다
 
 배경 그림이 크게 바뀌면 다시 돌린다. 하는 일은 이렇다. 배경만 찍은 화면을 놓고, 80픽셀마다 한 점을 골라 그 둘레의 밝은 곳을 모두
