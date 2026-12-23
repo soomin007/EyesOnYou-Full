@@ -55,13 +55,15 @@ extends Node
 #      점수가 모두 되감긴다.
 #   ㉒ 막 뜬 화면(12-23): 레벨업 카드, 드라이브 처리, 처음 만난 적, 갈림길 지도가 뜨고 1초 안에 날아온 클릭은 아무것도 고르지 않는다.
 #      그 뒤의 클릭은 제대로 고른다.
+#   ㉓ 멈춤(12-23): 방, 훈련장, 갈림길 지도에서 ESC 와 P 와 패드 START 는 멈춤 메뉴를 열고, 한 번 더 누르면 닫는다. 설정이 떠 있으면
+#      P 를 눌러도 메뉴가 통째로 닫히지 않는다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
 	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
-	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click"]
+	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -1941,3 +1943,52 @@ func _click(at: Vector2, times: int = 1) -> void:
 		Input.parse_input_event(e)
 	for i in 4:
 		await get_tree().process_frame
+
+# ㉓ 멈춤 메뉴를 여닫는 키. 멈춘 동안에는 방이 입력을 받지 못하므로 닫는 쪽이 빠지기 쉽다.
+func _pause_keys_case() -> void:
+	RunStore.path = SMOKE_RUN
+	get_tree().current_scene = null
+	if not InputMap.action_get_events("pause").any(func(e: InputEvent) -> bool: return e is InputEventKey and (e as InputEventKey).physical_keycode == KEY_P):
+		InputMap.action_add_event("pause", _key(KEY_P))   # 게임에서는 Main 이 넣는다
+	for path in [SceneRouter.STAGE, SceneRouter.TUTORIAL, SceneRouter.ROUTE_MAP]:
+		GameState.start_main_game()
+		if path == SceneRouter.STAGE:
+			GameState.seen_enemies = BestiaryData.all_ids()
+			GameState.record_route_choice(RouteData.ALL_ROUTES[0], "")
+		SceneRouter.go(get_tree(), path)
+		var room: Node = await _arrive(path)
+		for key in [_key(KEY_ESCAPE), _key(KEY_P), _pad(JOY_BUTTON_START)]:
+			await _tap(key)
+			var opened: bool = get_tree().paused and room.get("pause_overlay") != null
+			await _tap(key)
+			_check("%s, %s 로 열고 닫는다" % [path.get_file(), (key as InputEvent).as_text()], opened and not get_tree().paused and room.get("pause_overlay") == null,
+				"열림=%s 멈춤=%s" % [opened, get_tree().paused])
+		await _tap(_key(KEY_ESCAPE))
+		room.call("_on_pause_settings")
+		await get_tree().process_frame
+		await _tap(_key(KEY_P))
+		_check("%s, 설정이 떠 있으면 P 로 닫히지 않는다" % path.get_file(), is_instance_valid(room.get("settings_overlay")) and room.get("pause_overlay") != null)
+		get_tree().paused = false
+	get_tree().current_scene.queue_free()
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+
+func _key(code: Key) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.keycode = code
+	return e
+
+func _pad(code: JoyButton) -> InputEventJoypadButton:
+	var e := InputEventJoypadButton.new()
+	e.button_index = code
+	return e
+
+# 한 번 눌렀다 뗀다.
+func _tap(e: InputEvent) -> void:
+	for down in [true, false]:
+		var now: InputEvent = e.duplicate()
+		now.set("pressed", down)
+		Input.parse_input_event(now)
+		await get_tree().process_frame
+	await get_tree().process_frame

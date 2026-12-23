@@ -607,16 +607,13 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-	# ESC는 최우선, 선택 화면에서도 일시정지 메뉴를 연다(이전엔 ESC가 아무 반응 없었음).
-	if event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		if pause_overlay == null:
-			_show_pause()
-		else:
-			_hide_pause()
-		return
 	if pause_overlay != null:
-		return  # 일시정지 중엔 카드 확정 입력 무시(점프/스킵으로 뒤에서 결정되는 사고 방지).
+		return  # 일시정지 중엔 카드 확정 입력 무시(점프/스킵으로 뒤에서 결정되는 사고 방지). 닫는 키는 PausePage 가 받는다.
+	# ESC는 최우선, 선택 화면에서도 일시정지 메뉴를 연다(이전엔 ESC가 아무 반응 없었음). P 와 패드 START 도 방에서와 같다.
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+		get_viewport().set_input_as_handled()
+		_show_pause()
+		return
 	if event.is_action_pressed("ui_skip") or event.is_action_pressed("jump"):
 		_on_button_pressed(hovered_idx)
 
