@@ -16,6 +16,7 @@ const CLEAR_ABOVE: float = 18.0      # 발판보다 이만큼 더 솟았다가 �
 const MAX_DROP: float = 420.0        # 이보다 깊으면 바닥이 없는 것으로 보고 내려가지 않는다
 const LAND_GAP: float = 110.0        # 요원과 이만큼 떨어진 곳에만 내려선다
 const FOOT_HALF: float = 13.0        # 내려설 자리의 좌우로 이만큼 바닥이 있어야 한다
+const TAKEN_COST: float = 12.0       # 다른 적이 서 있는 자리는 높이가 이만큼 더 어긋난 셈 친다. 옆이 비었으면 옆으로, 좁은 발판이면 겹쳐서라도 오른다
 const RETRY: float = 0.45            # 길을 못 찾으면 이만큼 뒤에 다시 찾는다
 const REST: float = 0.9              # 한 번 옮긴 뒤 다시 옮기기까지. 위아래로 쉴 새 없이 뛰어다니지 않게 한다
 const AIR_LIMIT: float = 1.6         # 무언가에 걸려 내려앉지 못할 때 손을 놓는 시간
@@ -135,9 +136,10 @@ func _find_perch(target_y: float, p: Node2D, far: float) -> Vector2:
 		var top: Vector2 = _ray(Vector2(x, from.y - MAX_CLIMB), Vector2(x, from.y - MIN_CLIMB))
 		if top == Vector2.INF or absf(target_y - top.y) >= best_off:
 			continue
-		if _flat_at(top.x - FOOT_HALF, top.y) and _flat_at(top.x + FOOT_HALF, top.y):
+		var off: float = absf(target_y - top.y) + (TAKEN_COST if e.behavior.taken(top) else 0.0)
+		if off < best_off and _flat_at(top.x - FOOT_HALF, top.y) and _flat_at(top.x + FOOT_HALF, top.y):
 			best = top
-			best_off = absf(target_y - top.y)
+			best_off = off
 	return best
 
 func _flat_at(x: float, y: float) -> bool:

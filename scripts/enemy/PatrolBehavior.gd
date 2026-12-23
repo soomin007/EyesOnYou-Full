@@ -33,6 +33,7 @@ const CHARGE_DURATION: float = 0.6
 const RECOVERY: float = 1.0
 const SHOTS_BEFORE_RUSH: int = 2      # 이만큼 쏘고도 끝나지 않으면 거리를 좁혀 들이받는다. 한자리에서 버티는 요원을 움직이게 한다
 const RUSH_GAP: float = 140.0         # 들이받으려고 좁히는 거리
+const PART_TIME: float = 0.8          # 다른 적과 겹쳐 있으면 쏘기를 이만큼까지 미루고 먼저 비켜선다. 갈 곳이 없으면 그 뒤로는 겹친 채로 쏜다
 
 const FEIGN_AMBUSH_RANGE: float = 170.0   # §4 시선 거짓 · 이 거리 안으로 접근하면 각성(홱 돌아 기습)
 const ESCORT_GAP: float = 80.0            # 리더 뒤 유지 거리
@@ -52,6 +53,7 @@ var volley: int = 0              # 마지막으로 들이받은 뒤 쏜 횟수
 var gap_slot: int = 0           # GAPS 의 몇 번째 거리를 지키는가
 var cornered: bool = false      # 물러설 곳이 없는가. 그러면 맞받아 들이받는다
 var boxed: bool = false         # 뒤가 막혀 나섰는데 앞도 막혔는가. 다음에 쏠 때까지 그 자리에 선다. 아니면 좁은 자리의 끝에서 끝으로 쉬지 않고 오간다
+var held: float = 0.0           # 다른 적과 겹쳐서 쏘기를 미룬 시간. 떨어지면 다시 0이다
 var feigning: bool = false      # §4 시선 거짓 · 각성을 숨긴 채 딴 데 보는 척 중인가
 var foot: EnemyFooting = null
 # 뛰기 전에 웅크린 중인가. 그림(GuardRig)이 읽는다.
@@ -140,10 +142,10 @@ func _tick_roaming(delta: float, p: Node2D) -> void:
 	if is_finite(e.shelter_x):
 		walk_shelter(_speed() * 1.3)   # 대피 중엔 새 교전을 안 연다(열차부터) · 이미 걸린 돌진은 위 상태 분기가 이어 간다
 	elif not tick_calm(delta, _speed()) and p != null:
-		_tick_manoeuvre(p)
+		_tick_manoeuvre(delta, p)
 
 # 교전 중 자리 옮기기. 공격할 수 있으면 공격하고, 아니면 다음 공격을 위해 움직인다.
-func _tick_manoeuvre(p: Node2D) -> void:
+func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 	if not e.is_on_floor():
 		e.velocity.x = stride   # 턱을 넘는 중
 		return
@@ -151,17 +153,24 @@ func _tick_manoeuvre(p: Node2D) -> void:
 	var gap: float = absf(p.global_position.x - e.global_position.x)
 	var level: bool = absf(e.senses.player_floor - e.global_position.y) <= LEVEL_DY
 	var rushing: bool = volley >= SHOTS_BEFORE_RUSH or cornered
+	var shared: bool = overlapping()
+	if not shared:
+		held = 0.0
+	elif absf(gap - GAPS[gap_slot]) <= GAP_SLACK:
+		gap_slot = (gap_slot + 1) % GAPS.size()   # 이 거리에는 누가 먼저 서 있다. 다음 거리로 옮긴다
 	if level and e.senses.sees and e.on_screen():
 		# 앞이 끊겼으면 달려들지 않고 쏜다. 달려들어도 한 걸음 만에 멈추니, 옆 발판의 요원 앞에서 붉게 번쩍이기만 되풀이한다.
 		if gap <= CHARGE_RANGE and e.can_rush(gap) and EnemyTurns.may_rush(e):
 			_start_charge()
 			return
 		if fire_cd <= 0.0 and gap <= FIRE_RANGE and EnemyTurns.may_aim(e):
-			state = State.FIRING
-			fire_armed = true
-			state_timer = FIRE_AIM_TIME
-			e.velocity.x = 0.0
-			return
+			if not shared or held >= PART_TIME:
+				state = State.FIRING
+				fire_armed = true
+				state_timer = FIRE_AIM_TIME
+				e.velocity.x = 0.0
+				return
+			held += delta
 	if e.escort_leader != null:
 		_walk_escort(p)
 	elif level:
@@ -230,7 +239,7 @@ func _tick_charging(delta: float) -> void:
 	var charge_edge_fall: bool = e.is_on_floor() and not e.has_ground_ahead(e.dir)
 	# 앞을 막은 벽만 본다. 등 뒤의 벽까지 치면, 벽에 부딪히고 돌아선 순찰병이 한 걸음도 못 떼고 제자리에서 번쩍이기만 되풀이한다.
 	var walled: bool = e.is_on_wall() and e.get_wall_normal().x * float(e.dir) < 0.0
-	if walled or charge_edge_fall or state_timer <= 0.0:
+	if walled or charge_edge_fall or state_timer <= 0.0 or will_overlap(state_timer):
 		state = State.RECOVERING
 		state_timer = ELITE_RECOVERY if e.elite else RECOVERY
 		e.velocity.x = 0.0
@@ -312,9 +321,19 @@ func _friend_ahead(way: int) -> bool:
 
 # 혼성 진형 호위 · 방패 리더 뒤(플레이어 반대쪽) ESCORT_GAP 지점을 따라붙는다.
 # 방패가 전면 탄을 막는 동안 뒤에서 사격한다(플레이어가 파고들면 대형을 깨고 나오는 것도 정상 행동).
+# 여럿이 한 방패를 따르면 한 점에 모이지 않고 줄을 선다. 차례는 지금 요원에게 가까운 쪽부터다. 서로 엇갈려 지나가지 않는다.
 func _walk_escort(p: Node2D) -> void:
 	var lead_x: float = e.escort_leader.global_position.x
-	var behind_x: float = lead_x - (1.0 if p.global_position.x > lead_x else -1.0) * ESCORT_GAP
+	var front: float = 1.0 if p.global_position.x > lead_x else -1.0
+	var place: int = 0
+	for node in e.get_tree().get_nodes_in_group("enemy"):
+		var o := node as Enemy
+		if o == null or o == e or o.dead or o.escort_leader != e.escort_leader:
+			continue
+		var ahead: float = (o.global_position.x - e.global_position.x) * front
+		if ahead > 0.0 or (ahead == 0.0 and o.get_index() < e.get_index()):
+			place += 1
+	var behind_x: float = lead_x - front * (ESCORT_GAP + FRIEND_GAP * float(place))
 	var ddx: float = behind_x - e.global_position.x
 	_fight_walk(0 if absf(ddx) <= 12.0 else (1 if ddx > 0.0 else -1), p)
 

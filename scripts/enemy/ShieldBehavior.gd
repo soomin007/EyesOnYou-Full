@@ -118,7 +118,7 @@ func _tick_shove(delta: float, p: Node2D) -> void:
 	state_timer -= delta
 	var cliff: bool = e.is_on_floor() and not e.has_ground_ahead(e.dir)
 	var walled: bool = e.is_on_wall() and e.get_wall_normal().x * float(e.dir) < 0.0   # 등 뒤의 벽은 치지 않는다
-	if _shove_lands(p) or walled or cliff or state_timer <= 0.0:
+	if _shove_lands(p) or walled or cliff or state_timer <= 0.0 or will_overlap(state_timer):
 		state = State.OPEN
 		state_timer = OPEN_TIME
 		e.velocity.x = 0.0
