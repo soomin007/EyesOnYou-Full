@@ -61,7 +61,7 @@ func _init() -> void:
 		pad.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		grid.add_child(pad)
 
-	v.add_child(SettingsWidgets.note("칸을 누른 뒤 새 키나 마우스 버튼을 누르면 바뀝니다.\n칸에 없는 Z와 위쪽 화살표(점프), 마우스 왼쪽(사격), Shift(대시), 마우스 오른쪽(스킬)도 쓸 수 있습니다."))
+	v.add_child(SettingsWidgets.note(Loc.t("칸을 누른 뒤 새 키나 마우스 버튼을 누르면 바뀝니다.\n칸에 없는 %s와 위쪽 화살표(점프), 마우스 왼쪽(사격), Shift(대시), 마우스 오른쪽(스킬)도 쓸 수 있습니다.") % KeyNames.of(KEY_Z)))
 	_reset_btn = SettingsWidgets.button("기본값으로 되돌리기")
 	_reset_btn.pressed.connect(reset_to_default)
 	v.add_child(_reset_btn)
