@@ -1,8 +1,7 @@
 """안내서(docs/design/gfx_guide.md)의 "방마다 쓸 부품" 토막으로 방의 첫 모습을 만든다.
 
     python tools/bake/start_room.py look back_alley_0 <그림을 둘 폴더>       반 해상도로 구워 본다. 저장소에는 아무것도 남기지 않는다
-    python tools/bake/start_room.py look rooftops_0 <폴더> --eye 1300        세로 방은 눈높이를 골라 그 토막만 굽는다
-    python tools/bake/start_room.py write back_alley_0                       rooms/back_alley_0.gd 와 look.json 과 words.json 을 만든다. 이미 있으면 그만둔다
+    python tools/bake/start_room.py write back_alley_0                       rooms/back_alley_0.gd 와 look.json 과 words.json 을 만든다
     python tools/bake/start_room.py list                                     토막이 있는 방의 이름
 
 토막은 방의 이름과 치수를 적은 줄과 코드로 되어 있다. 코드에 쓰인 이름(st, rl, wt, ru, dr, s, D, map, GROUND, BACK, CEIL)은 여기서 채운다.
@@ -32,16 +31,19 @@ def blocks() -> dict:
     return out
 
 
-def script(name: str, block: tuple, eye: float | None) -> str:
+def script(name: str, block: tuple) -> str:
     wide, ground, ceil, code, _ = block
     route, _, seg = name.rpartition("_")
     known = seg.isdigit()      # 튜토리얼은 배치 자료가 다른 데 있다
     map_ = f'MapData.room("route_{route}", {seg})' if known else "{}"
     view = "Kit.view_of(map)" if known else f"[640.0, {wide - 640:.1f}, 160.0, GROUND - 160.0]"
     night = "s.sky(" in code
-    # 판의 화소는 2,400만이 한도다. 실내는 너비 2600, 하늘이 트인 방은 3600 까지 1.9 배로 담기고 그보다 길면 너비에 맞춰 배율을 낮춘다.
+    # 판의 화소는 2,400만이 한도다. 실내는 너비 2600, 하늘이 트인 방은 3600 까지 1.9 배로 담기고 그보다 길면 너비를 따라 낮춘다.
+    # 세로 방은 키를 너비로 바꾸어 같은 셈을 한다. 1.7 배쯤이 되어 물건을 더할 몫이 화소로 3할 가까이 남는다.
     # low 는 바닥판 아래의 흙과 천장 위의 어두운 채움이다. 볼 것이 적으므로 낮은 배율로 담는다
-    fine = round(1.9 * min(1.0, (3600.0 if ceil == 0 else 2600.0) / wide) ** 0.62, 2)
+    tall = is_tall(wide, ground)
+    long = ground * 1280.0 / 720.0 if tall else wide
+    fine = round(1.9 * min(1.0, (3600.0 if tall or ceil == 0 else 2600.0) / long) ** 0.62, 2)
     dark = round(min(1.2, max(1.0, fine * 0.65)), 2)
     zones = f'{{"near": {{"scale": {fine}, "spp": 64}}, "low": {{"scale": {dark}, "spp": 64}}}}' + (".merged(Night.zones())" if night else "")
     floor = next((x for x in code.split("\n") if x.startswith("floor_ = ")), "")
@@ -56,14 +58,11 @@ def script(name: str, block: tuple, eye: float | None) -> str:
 	placed = dev.place(map, "{name}")
 	if not (map.get("spikes", []) as Array).is_empty():      # 가시는 바닥과 턱의 부품이 놓았다
 		placed.append("spikes")''' if known else ""
-    if eye is not None:
-        view = "[640.0, 640.0, 440.0, 440.0]"
-        device += f"\n\tNight.look_from(k, {eye:.1f})"
     return f'''extends RefCounted
 
 # {name}. tools/bake/start_room.py 가 안내서의 토막으로 만든 첫 모습이다. 여기서부터 고친다.
 #     python tools/bake/bake.py shoot {name} --res 0.5 --spp 0.2
-#     python tools/bake/bake.py view {name} <그림.jpg> --cam "640,{ground - 160:.0f}"
+#     python tools/bake/bake.py view {name} <그림.jpg> --cam "{';'.join(cams(wide, ground)[:3])}"
 
 const Kit: GDScript = preload("res://tools/bake/Kit.gd")
 const Parts: GDScript = preload("res://tools/bake/Parts.gd")
@@ -124,8 +123,22 @@ func _room() -> void:
 '''
 
 
-def save(name: str, block: tuple, eye: float | None, as_: str) -> None:
-    (ROOMS / f"{as_}.gd").write_text(script(name, block, eye), encoding="utf-8", newline="\n")
+def is_tall(wide: float, ground: float) -> bool:
+    return wide <= 1280 and ground > 900
+
+
+def cams(wide: float, ground: float) -> list[str]:
+    """그 방을 훑어볼 카메라 자리들. 가로 방은 왼쪽 끝에서 오른쪽 끝까지, 세로 방은 꼭대기에서 바닥까지 화면이 이어지게 나눈다."""
+    if is_tall(wide, ground):
+        low = ground - 240                                         # 세로 방의 카메라가 내려가는 끝(Kit.view_of)
+        n = max(2, round((low - 160) / 660) + 1)
+        return [f"640,{160 + (low - 160) * i / (n - 1):.0f}" for i in range(n)]
+    n = max(1, round((wide - 1280) / 1240) + 1)
+    return [f"{640 + (wide - 1280) * i / max(n - 1, 1):.0f},{ground - 160:.0f}" for i in range(n)]
+
+
+def save(name: str, block: tuple, as_: str) -> None:
+    (ROOMS / f"{as_}.gd").write_text(script(name, block), encoding="utf-8", newline="\n")
     (ROOMS / f"{as_}.look.json").write_text(json.dumps(LOOK, indent=1) + "\n", encoding="utf-8", newline="\n")
     if block[4]:
         (ROOMS / f"{as_}.words.json").write_text(json.dumps(block[4], ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
@@ -141,23 +154,22 @@ def bake(*args: str) -> str:
     return r.stdout + r.stderr
 
 
-def look(name: str, block: tuple, out: Path, eye: float | None, res: str, spp: str) -> bool:
-    wide, ground = block[0], block[1]
-    tall = wide <= 1280
-    if tall and eye is None:
-        eye = ground - 350
+def bare(path: Path) -> bool:
+    """덩어리만 세워 원근을 재는 데 쓴 뼈대인가. 그런 방 파일은 머리말에 뼈대라고 적혀 있고, 토막이 대신해도 잃는 것이 없다."""
+    return "지금은 뼈대다" in "\n".join(path.read_text(encoding="utf-8").splitlines()[:8])
+
+
+def look(name: str, block: tuple, out: Path, res: str, spp: str) -> bool:
     try:
         clean()
-        save(name, block, eye if tall else None, TRY)
+        save(name, block, TRY)
         log = bake("shoot", TRY, "--res", res, "--spp", spp, "--timeout", "500")
         bad = [x.strip() for x in log.splitlines() if re.search(r"SCRIPT ERROR|Parse Error|Invalid|FAIL|붙을 벽이 없다", x)]
         took = re.findall(r"\[bake\] ([\d.]+)초", log)
-        many = 1 if tall else max(1, round((wide - 1280) / 1240) + 1)
-        cams = ["640,440"] if tall else [f"{640 + (wide - 1280) * i / max(many - 1, 1):.0f},{ground - 160:.0f}" for i in range(many)]
-        shot = out / (f"{name}_{eye:.0f}.jpg" if tall else f"{name}.jpg")
-        seen = bake("view", TRY, str(shot), "--cam", ";".join(cams))
-        many_ = re.search(r"그림 (\d+)장, ([\d.]+) M", log)
-        print(f"{name}: {took[0] if took else '?'}초, 그림 {many_.group(1) if many_ else '?'}장, {shot if shot.exists() else seen.strip()[-200:]}", flush=True)
+        shot = out / f"{name}.jpg"
+        seen = bake("view", TRY, str(shot), "--cam", ";".join(cams(block[0], block[1])))
+        many = re.search(r"그림 (\d+)장, ([\d.]+) M", log)
+        print(f"{name}: {took[0] if took else '?'}초, 그림 {many.group(1) if many else '?'}장, {shot if shot.exists() else seen.strip()[-200:]}", flush=True)
         for x in bad[:6]:
             print("   ", x[:220], flush=True)
         return bool(took) and not bad
@@ -170,7 +182,6 @@ def main() -> int:
     a.add_argument("what", choices=["look", "write", "list"])
     a.add_argument("rooms", nargs="?", default="", help="방의 이름. 쉼표로 여럿을 적거나 all")
     a.add_argument("out", nargs="?", default="", help="look 이 그림을 둘 폴더")
-    a.add_argument("--eye", type=float, help="세로 방의 눈높이(y)")
     a.add_argument("--res", default="0.5")
     a.add_argument("--spp", default="0.3")
     o = a.parse_args()
@@ -185,17 +196,19 @@ def main() -> int:
         return 1
     if o.what == "write":
         for n in names:
-            if (ROOMS / f"{n}.gd").exists():
-                print(f"이미 있다: {ROOMS / f'{n}.gd'}")
+            to = ROOMS / f"{n}.gd"
+            old = to.exists()
+            if old and not bare(to):      # 누가 짓던 방이면 건드리지 않는다
+                print(f"이미 있다: {to}")
                 return 1
-            save(n, all_[n], None, n)
-            print(f"만들었다: {ROOMS / f'{n}.gd'}")
+            save(n, all_[n], n)
+            print(f"{'뼈대를 바꾸었다' if old else '만들었다'}: {to}")
         return 0
     if not o.out:
         print("그림을 둘 폴더를 적는다")
         return 1
     Path(o.out).mkdir(parents=True, exist_ok=True)
-    return 0 if all([look(n, all_[n], Path(o.out), o.eye, o.res, o.spp) for n in names]) else 1
+    return 0 if all([look(n, all_[n], Path(o.out), o.res, o.spp) for n in names]) else 1
 
 
 if __name__ == "__main__":

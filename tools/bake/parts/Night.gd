@@ -504,27 +504,3 @@ func pylon(x: float, foot: float, h: float, par: float, o: Dictionary = {}) -> v
 				var hy: float = h * 0.055
 				k.put(Kit.S.CABLE, at((ex + bx) * 0.5, ay + h * 0.030 + hy, z), Vector3(absf(bx - ex) * 0.5, hy, 1.0) * f, Kit.M.FAR, {"tint": Color(0.05, 0.05, 0.05), "a": Vector4(0.8 * f, 0.0, 0.0, 0.0), "b": b, "r": 0.1})
 	_done()
-
-# ── 위아래로 긴 방 ────────────────────────────────────────
-
-# 지은 것을 모두 위아래로 옮긴다. 앞면 그림은 눈높이 하나(Kit.REST 의 250)에서 굽기 때문에, 위아래로 긴 방은 보고 싶은 높이를 그 눈높이로 끌어다 놓고 그 토막만 굽는다.
-# eye 는 보고 싶은 눈높이(카메라 가운데보다 190 위)다. build() 의 맨 끝에서 부르고, setting() 의 view 는 [640, 640, 440, 440] 으로 적는다.
-static func look_from(kit: RefCounted, eye: float) -> void:
-	var up: float = Kit.REST.y - eye
-	var move := Vector3(0.0, up, 0.0)
-	for e in kit._p:
-		e["at"] = (e["at"] as Vector3) + move
-		if int(e["m"]) == Kit.M.FAR:
-			e["b"] = (e["b"] as Vector4) + Vector4(0.0, 0.0, 0.0, up * (1.0 - Kit.par((e["at"] as Vector3).z)))
-	for e in kit._l:
-		e[0] = (e[0] as Vector3) + move
-	for e in kit._k:
-		e["at"] = (e["at"] as Vector3) + move
-	for e in kit.masses:
-		e["lo"] = (e["lo"] as Vector3) + move
-		e["hi"] = (e["hi"] as Vector3) + move
-	for e in kit.folds:
-		e["y0"] = float(e["y0"]) + up
-		e["y1"] = float(e["y1"]) + up
-	kit.sky[1] += Vector4(0.0, 0.0, 0.0, 0.02 * up)
-	kit.sky[3] += Vector4(0.0, 0.02 * up, 0.0, 0.0)
