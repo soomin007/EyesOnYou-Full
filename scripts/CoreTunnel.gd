@@ -92,6 +92,8 @@ func _ready() -> void:
 
 # 화면 크기에 따라 자리가 달라지는 것. 터치 기기는 장면이 뜬 뒤에 배율이 바뀌므로 그때 다시 부른다.
 func _seat() -> void:
+	if not is_inside_tree():
+		return
 	var vs: Vector2 = get_viewport_rect().size
 	if _hint != null and is_instance_valid(_hint):
 		# 터치 기기는 화면 오른쪽 절반을 누르면 나아가므로 그쪽에 띄운다.

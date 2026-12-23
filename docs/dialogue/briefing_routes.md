@@ -12,6 +12,7 @@
 
 - 화자: 시스템, VEIL
 - 자리: 새 게임을 시작하면 수임 기록(`story_docs.md`) 다음에 차례로 나온다. 한 번이라도 끝까지 깬 사람에게는 다회차 문안이 나온다.
+  한 판에 한 번만 나온다. 1막에서 쓰러져 처음으로 돌아왔을 때는 수임 기록과 함께 건너뛰고 방 앞의 브리핑만 나온다.
 - 화면: 밤의 시설 외벽. 큰 저장 탱크, 가로등, 철조망, 문 앞에 선 요원의 뒷모습. 왼쪽 위에 STAGE 번호, 왼쪽에 VEIL 초상과 이름.
 - 코드: `VeilDialogue.gd` `INTRO_SYSTEM` `INTRO_VEIL` `INTRO_SYSTEM_REPLAY` `INTRO_VEIL_REPLAY` `get_intro_veil_lines`
 

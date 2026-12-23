@@ -61,6 +61,8 @@ func _ready() -> void:
 
 # 화면 아래 가운데. 폰에서는 아래쪽이 조작 단추 자리라 위쪽 빈 하늘로 올린다.
 func _place() -> void:
+	if not panel.is_inside_tree():
+		return
 	var view: Vector2 = panel.get_viewport_rect().size
 	var w: float = minf(960.0, view.x - 320.0)
 	panel.size = Vector2(w, 0.0)

@@ -80,6 +80,8 @@ func _ready() -> void:
 		_update_vignette(0.0)
 
 func _fit_to_viewport() -> void:
+	if not is_inside_tree():
+		return
 	position = Vector2.ZERO
 	size = get_viewport_rect().size
 

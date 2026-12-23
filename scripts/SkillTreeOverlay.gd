@@ -49,6 +49,8 @@ func _ready() -> void:
 		GameState.arm_focus_with_delay(self, _limbs[0] as Button, 0.25)
 
 func _layout() -> void:
+	if not is_inside_tree():
+		return
 	var view: Vector2 = get_viewport().get_visible_rect().size
 	if view.x < 8.0:
 		return
