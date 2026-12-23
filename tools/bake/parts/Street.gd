@@ -303,6 +303,7 @@ func gate(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> void:
 	settle(was)
 
 # 차량 차단봉. 상자가 땅에 볼트로 박혀 있고, 봉의 반대쪽에 추가 있고, 끝은 받침대에 얹힌다. dir 은 봉이 뻗는 쪽, up 은 들린 각도다.
+# o: tint(상자의 색), thick(봉 굵기의 반 1.9), pale(봉의 밝은 칠), sign(봉 가운데에 다는 둥근 진입 금지 판의 반지름. 0 이면 없음)
 func boom_gate(x: float, y: float, z: float, dir: float = 1.0, long_: float = 160.0, up: float = 0.0, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
 	var tint: Color = o.get("tint", Color(0.135, 0.140, 0.138))
@@ -318,10 +319,19 @@ func boom_gate(x: float, y: float, z: float, dir: float = 1.0, long_: float = 16
 	# 봉. 바랜 흰 칠과 검은 칠이 번갈아 있고, 길이가 조금씩 다르다
 	var step: float = 15.5
 	var n: int = int(long_ / step)
+	var thick: float = float(o.get("thick", 1.9))
+	var white: Color = o.get("pale", Color(0.30, 0.295, 0.275))
 	for i in n:
 		var from: Vector3 = axis + d * (4.0 + step * float(i))
 		var pale: bool = i % 2 == 0
-		bar(from, from + d * (step + 0.1), 1.9 - 0.5 * float(i) / float(n), 0.9, Color(0.30, 0.295, 0.275) if pale else Color(0.032, 0.032, 0.033), Kit.M.PAINT, {"wear": 0.62, "b": Vector4(0.6, 0.0, 0.0, 0.6)})
+		bar(from, from + d * (step + 0.1), thick - 0.5 * float(i) / float(n), 0.9, white if pale else Color(0.032, 0.032, 0.033), Kit.M.PAINT, {"wear": 0.62, "b": Vector4(0.6, 0.0, 0.0, 0.6)})
+	var sign: float = float(o.get("sign", 0.0))
+	if sign > 0.0:      # 가로줄 하나가 그려진 둥근 판. 봉에 두 고리로 매달려 있다
+		var c: Vector3 = axis + d * (long_ * 0.56) + Vector3(0.0, sign * 0.7, 1.6)
+		disc(c, sign, 0.6, Kit.M.PAINT, {"tint": Color(0.190, 0.036, 0.026), "wear": 0.5, "b": Vector4(0.4, 0.0, 0.0, 0.0)})
+		k.put(Kit.S.BOX, c + Vector3(0.0, 0.0, 0.6), Vector3(sign * 0.66, sign * 0.17, 0.2), Kit.M.PAINT, {"tint": white, "wear": 0.5, "r": 0.1})
+		for e in [-0.45, 0.45]:
+			bar(c + Vector3(sign * float(e), -sign * 0.86, 0.0), c + Vector3(sign * float(e), -sign * 0.7 - thick - 1.0, 0.0), 0.6, 0.5, DARK)
 	bar(axis - d * 20.0, axis, 2.6, 1.0, DARK)
 	k.put(Kit.S.BOX, axis - d * 18.0, Vector3(5.0, 5.4, 2.8), Kit.M.PAINT, {"rot": Vector3(0.0, 0.0, -up * dir), "tint": DARK, "wear": 0.6, "r": 1.0, "b": Vector4(0.8, 0.0, 0.0, 1.0)})
 	if up < 4.0:      # 봉 끝을 받는 받침대
