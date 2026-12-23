@@ -10,7 +10,7 @@ func beyond(s: RefCounted) -> void:
 
 func show() -> void:
 	var st: RefCounted = Street.new(k)
-	var ng: RefCounted = Night.new(k, setting())
+	var ng: RefCounted = Night.new(k, GROUND)
 	# 옥상
 	ground(-60.0, 1200.0, Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.8, "b": Vector4(140.0, 90.0, 0.6, 0.9), "r": 2.0})
 	st.parapet(-60.0, 1200.0, GROUND, BACK - 16.0, BACK, {"spout": [330.0]})

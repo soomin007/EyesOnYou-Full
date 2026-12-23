@@ -327,6 +327,8 @@ func _boot_rival(phase_reached: int, b: Dictionary, start: int = 0) -> Dictionar
 	return out
 
 func _teardown(stage: Node) -> void:
+	for id in RoomPages.unlisted(GameState.current_route_id, GameState.current_segment):
+		_check("구운 그림이 미리 받을 목록(RoomPages.needs)에 있다", false, str(id))
 	if _bot != null and is_instance_valid(_bot):
 		_bot.call("release_all")
 		_bot.queue_free()

@@ -445,11 +445,13 @@ vec3 night_air(float x, float y) {
 	return mix(SKY_TOP.rgb, SKY_LOW.rgb, exp(-up / 210.0)) + SKY_GLOW.rgb * exp(-up / SKY_GLOW.w) * dome;
 }
 
-vec2 on_screen(vec3 wp) { float k = EYE_D / (EYE_D - wp.z); return vec2(ANCHOR_X + (wp.x - ANCHOR_X) * k, EYE_Y + (wp.y - EYE_Y) * k); }
+// 그림 좌표. 앞면 그림을 재는 눈자리(Kit.gd 의 REST)에서 셈하므로 어느 자리에서 구워도 같은 하늘이 나온다.
+const vec2 REST = vec2(640.0, 250.0);
+vec2 on_screen(vec3 wp) { return REST + (wp.xy - REST) * (EYE_D / (EYE_D - wp.z)); }
 
 float cloud_deck(vec2 at, float seed, int oct) {
 	float e = max(SKY_LOW.w + 26.0 - at.y, 0.0) / EYE_D + 0.055;             // 올려다보는 각. 지평선에 가까울수록 납작하고 촘촘하다
-	vec2 q = vec2((at.x - ANCHOR_X) / EYE_D / e, 1.35 / e) * 1.30 + seed;
+	vec2 q = vec2((at.x - REST.x) / EYE_D / e, 1.35 / e) * 1.30 + seed;
 	q += (vec2(noise2(q * 1.3), noise2(q * 1.3 + 7.0)) - 0.5) * 0.55;
 	return fbm2(q, oct);
 }

@@ -1,14 +1,14 @@
 extends RefCounted
 
-# 밤하늘과 먼 풍경. 시차가 다른 층마다 함수 하나씩 부르고, 층의 see 로 나눠 굽는다.
+# 밤하늘과 먼 풍경. 시차 par 를 적어 부르면 함수가 알아서 하늘 자리("sky")나 먼 자리("far")에 짓는다. 0.95 를 넘는 것은 하늘과 한 장에 담긴다.
+# 방 파일의 zones() 에는 Night.zones() 를 더해 둔다.
 #
-# 자리는 모두 층 좌표로 적는다. 카메라가 anchor 에 서 있을 때의 월드 좌표와 같고, 시차 par 인 층은 카메라가 1px 갈 때 (1 - par) px 만 흐른다.
-# anchor_y 를 바닥 - 160 으로 두면 높이가 늘 바닥을 기준으로 맞는다. 지평선은 바닥 - 130, 땅에 선 먼 것의 밑동은 바닥 + 40 이다(바닥이 600 이면 470 과 640).
+# 자리는 모두 화면 좌표로 적는다. 카메라가 방의 왼쪽 끝(x 640)에서 바닥에 서 있을 때 보이는 자리의 월드 좌표이고, 시차 par 인 것은 카메라가 1px 갈 때 (1 - par) px 만 흐른다.
+# 높이는 늘 바닥을 기준으로 맞는다. 지평선은 바닥 - 130, 땅에 선 먼 것의 밑동은 바닥 + 40 이다(바닥이 600 이면 470 과 640).
 # 위아래로 긴 방은 카메라가 오르는 동안 먼 것의 밑이 드러난다. 시차 0.90 의 도시는 밑동을 바닥 + 130 으로 내리고, 그 뒤에 0.98 의 도시를 한 겹 더 둔다.
-# 층마다 정해진 깊이 z_of(par) 에 물건을 놓으므로 원근이 그림과 맞는다. 그래서 여기의 크기는 모두 화면에 보이는 px 이다.
+# 시차마다 정해진 깊이 z_of(par) 에 물건을 놓으므로 원근이 그림과 맞는다. 그래서 여기의 크기는 모두 화면에 보이는 px 이다.
 #
 # 먼 것은 빛을 추적하지 않는다. 재질 M.FAR 이 하늘빛을 식으로 셈하고, 멀수록 그 높이의 공기 색(하늘과 같은 식)으로 바래게 한다.
-# 그래서 층에는 "fog": 0.0, "clean": [], "spp": 16 을 적고, 보이는 거리 "far" 를 far_of(par) 로 늘린다. layer() 가 이 값을 채워 준다.
 
 const Kit: GDScript = preload("res://tools/bake/Kit.gd")
 
@@ -16,32 +16,50 @@ const SODIUM: Color = Color(1.0, 0.479, 0.133)          # 나트륨 등의 유�
 const MOON: Color = Color(0.52, 0.76, 1.0)              # 달빛이 비추는 색. 유리나 달 자체보다 물이 빠져 있다
 const HAZE: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(0.5, 0.10), Vector2(0.62, 0.20), Vector2(0.78, 0.42), Vector2(0.90, 0.60), Vector2(0.96, 0.80), Vector2(1.0, 0.95)]      # 시차와 공기에 묻히는 정도(art_direction 1.5)
 
+const GHOST: int = 1 << 19      # 눈에만 보이고 빛에는 없는 것
+
 var k: RefCounted = null
-var eye_y: float = 250.0
-var eye_d: float = 1300.0
-var ax: float = 640.0
+var eye_d: float = Kit.EYE_D
+var drop: float = 0.0           # 바닥이 600 이 아닌 방에서 화면 좌표를 그림 좌표로 옮기는 몫
 var horizon: float = 470.0
+var _was: Array = []
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
-func _init(kit: RefCounted, setting: Dictionary) -> void:
+# ground 는 그 방의 바닥 높이다.
+func _init(kit: RefCounted, ground: float = 600.0) -> void:
 	k = kit
-	eye_y = float(setting["eye_y"])
-	eye_d = float(setting["eye_d"])
-	ax = float(setting["anchor_x"])
+	drop = 600.0 - ground
+	horizon = ground - 130.0
 	rng.seed = 7331
 
-# ── 층과 자리 ─────────────────────────────────────────────
+# 하늘과 먼 풍경을 굽는 자리 둘. 방 파일의 zones() 에 merged 로 더한다.
+# 멀리 있는 것은 도구가 0.4 배까지 줄여 구우므로, 창 하나가 2px 인 도시가 뭉개지지 않게 배율을 그만큼 크게 적는다.
+static func zones() -> Dictionary:
+	return {
+		"sky": {"scale": 2.5, "spp": 16, "fog": 0.0, "fog_lights": 0, "clean": [], "far": 110000.0, "together": 1.0},
+		"far": {"scale": 3.75, "spp": 16, "fog": 0.0, "fog_lights": 0, "clean": [], "far": 26000.0, "together": 0.05},
+	}
+
+# 시차 par 의 자리를 연다. _done 으로 닫는다.
+func _far(par: float) -> void:
+	_was.append([k.zone, k.kind])
+	k.zone = "sky" if par > 0.95 else "far"
+	k.kind = GHOST
+
+func _done() -> void:
+	var e: Array = _was.pop_back()
+	k.zone = e[0]
+	k.kind = e[1]
+
+# ── 자리 ── ─────────────────────────────────────────────
 
 func z_of(par: float) -> float:
 	return eye_d - eye_d / (1.0 - par)
 
-func far_of(par: float) -> float:
-	return (eye_d / (1.0 - par)) * 1.6 + 2000.0
-
-# 층 좌표 (x, y) 에 보이는, 깊이 z 의 점
+# 화면 좌표 (x, y) 에 보이는, 깊이 z 의 점
 func at(x: float, y: float, z: float) -> Vector3:
 	var f: float = (eye_d - z) / eye_d
-	return Vector3(ax + (x - ax) * f, eye_y + (y - eye_y) * f, z)
+	return Vector3(Kit.REST.x + (x - Kit.REST.x) * f, Kit.REST.y + (y + (1.0 - 1.0 / f) * drop - Kit.REST.y) * f, z)
 
 func haze_of(par: float) -> float:
 	for i in HAZE.size() - 1:
@@ -49,13 +67,7 @@ func haze_of(par: float) -> float:
 			return lerpf(HAZE[i].y, HAZE[i + 1].y, inverse_lerp(HAZE[i].x, HAZE[i + 1].x, par))
 	return HAZE[-1].y
 
-# 먼 층 하나를 굽는 값. more 로 덮어쓴다.
-func layer(name_: String, see: int, par: float, box: Rect2, more: Dictionary = {}) -> Dictionary:
-	var out: Dictionary = {"name": name_, "see": see, "par": par, "box": box, "scale": 1.5, "spp": 16, "fog": 0.0, "fog_lights": 0, "clean": [], "far": far_of(par)}
-	out.merge(more, true)
-	return out
-
-# 층 좌표의 네모(밑변의 가운데 x, 밑변 y, 너비, 높이)를 깊이 z 에 세운 상자
+# 화면 좌표의 네모(밑변의 가운데 x, 밑변 y, 너비, 높이)를 깊이 z 에 세운 상자
 func _box(x: float, y: float, w: float, h: float, z: float, d: float, tint: Color, a: Vector4, b: Vector4, seed_: int = -1) -> void:
 	var f: float = (eye_d - z) / eye_d
 	var c: Vector3 = at(x, y - h * 0.5, z)
@@ -66,7 +78,7 @@ func _shape(shape: int, x: float, y: float, z: float, half: Vector3, tint: Color
 	var f: float = (eye_d - z) / eye_d
 	k.put(shape, at(x, y, z), half * f, Kit.M.FAR, {"tint": tint, "a": a, "b": b, "rot": rot, "r": 0.1, "seed": rng.randi() & 1023})
 
-# 두 점(층 좌표)을 잇는 가는 재료. 화면에서 2px 보다 가늘면 자글거리므로 w 는 2 이상으로 적는다.
+# 두 점(화면 좌표)을 잇는 가는 재료. 화면에서 2px 보다 가늘면 자글거리므로 w 는 2 이상으로 적는다.
 func _line(x0: float, y0: float, x1: float, y1: float, z: float, w: float, tint: Color, b: Vector4) -> void:
 	var f: float = (eye_d - z) / eye_d
 	k.bar(Kit.S.BOX, at(x0, y0, z), at(x1, y1, z), w * 0.5 * f, w * 0.5 * f, Kit.M.FAR, {"tint": tint, "b": b, "r": 0.1, "seed": rng.randi() & 1023})
@@ -78,7 +90,7 @@ func spark(x: float, y: float, z: float, r: float = 1.2, power: float = 0.35, co
 
 # 공기에 묻히는 정도를 재질의 b 로. foot 은 밑동의 화면 높이, mist 는 밑동에서 안개가 덮는 높이(px)다.
 func _air(par: float, foot: float, o: Dictionary) -> Vector4:
-	return Vector4(float(o.get("haze", haze_of(par))), 0.8, float(o.get("mist", 70.0)), foot)
+	return Vector4(float(o.get("haze", haze_of(par))), 0.8, float(o.get("mist", 70.0)), foot + par * drop)
 
 # 무리를 지어 오르내리는 값(0~1)
 func _swell(x: float, seed_: float) -> float:
@@ -91,27 +103,26 @@ func _swell(x: float, seed_: float) -> float:
 
 # 하늘 한 장. 맨 뒤 층에 한 번만 부른다. 먼 풍경의 공기 색도 여기서 정해지므로 먼 층을 짓기 전에 부른다.
 # o: top, low(지평선 가까이의 공기), glow(도시가 올려 비추는 빛) 색, reach(그 빛이 번지는 높이), horizon(지평선의 화면 높이), clouds(0~1),
-#    moon: Vector4(x, y, 반지름, 밝기). 밝기 0.19 가 화면의 180 쯤이다. x0, x1, y0, y1 은 덮을 범위(층 좌표)
+#    moon: Vector4(x, y, 반지름, 밝기). 밝기 0.19 가 화면의 180 쯤이다. x0, x1, y0, y1 은 덮을 범위(화면 좌표)
 func sky(o: Dictionary = {}) -> void:
 	var top: Color = o.get("top", Color(0.0033, 0.0056, 0.0091))
 	var low: Color = o.get("low", Color(0.0104, 0.0156, 0.0220))
 	var glow: Color = o.get("glow", Color(0.0172, 0.0084, 0.0029))
-	horizon = float(o.get("horizon", 470.0))
+	horizon = float(o.get("horizon", horizon))
 	k.sky[0] = Vector4(top.r, top.g, top.b, float(o.get("clouds", 0.55)))
-	k.sky[1] = Vector4(low.r, low.g, low.b, horizon)
+	k.sky[1] = Vector4(low.r, low.g, low.b, horizon + 0.98 * drop)
 	k.sky[2] = Vector4(glow.r, glow.g, glow.b, float(o.get("reach", 95.0)))
-	k.sky[3] = o.get("moon", Vector4.ZERO)
+	k.sky[3] = (o.get("moon", Vector4.ZERO) as Vector4) + Vector4(0.0, 0.98 * drop, 0.0, 0.0)
 	var z: float = z_of(0.98)
 	var a: Vector3 = at(float(o.get("x0", -300.0)), float(o.get("y0", horizon - 870.0)), z)
 	var b: Vector3 = at(float(o.get("x1", 1700.0)), float(o.get("y1", horizon + 430.0)), z)
-	var keep: int = k.kind
-	k.kind = Kit.GHOST
+	_far(0.98)
 	k.block(Vector3(a.x, a.y, z - 400.0), Vector3(b.x, b.y, z), Kit.M.SKY, {"r": 0.1, "seed": int(o.get("seed", 5))})
-	k.kind = keep
+	_done()
 
 # 하늘의 그 높이에서 공기의 색(gl/matter_street.comp 의 night_air 와 같은 식)
 func air(y: float) -> Color:
-	var up: float = maxf(k.sky[1].w - y, 0.0)
+	var up: float = maxf(horizon - y, 0.0)
 	var t: float = exp(-up / 210.0)
 	var g: float = exp(-up / k.sky[2].w)
 	return Color(lerpf(k.sky[0].x, k.sky[1].x, t) + k.sky[2].x * g, lerpf(k.sky[0].y, k.sky[1].y, t) + k.sky[2].y * g, lerpf(k.sky[0].z, k.sky[1].z, t) + k.sky[2].z * g)
@@ -119,8 +130,9 @@ func air(y: float) -> Color:
 # 물과 젖은 길과 유리에 비치는 하늘. 눈에는 안 보이고 비친 상에만 나타나며, 그림자를 만들지도 벽을 밝히지도 않는다.
 # z 는 방의 가장 뒤쪽보다 먼 깊이, foot 은 그 아래 끝의 월드 y 다. gain 은 비친 상의 밝기, sparks 는 멀리 켜진 등의 개수다.
 func mirror(x0: float, x1: float, foot: float, z: float, gain: float = 1.0, sparks: int = 9) -> void:
-	var keep: int = k.kind
+	_was.append([k.zone, k.kind])
 	k.kind = Kit.LENS
+	k.unseen()
 	var steps: Array[float] = [0.0, 60.0, 140.0, 260.0, 460.0, 900.0]
 	for i in steps.size() - 1:
 		var c: Color = air(horizon - (steps[i] + steps[i + 1]) * 0.5)
@@ -130,7 +142,8 @@ func mirror(x0: float, x1: float, foot: float, z: float, gain: float = 1.0, spar
 		var y: float = foot - rng.randf_range(20.0, 210.0)
 		var w: float = rng.randf_range(3.0, 9.0)
 		k.block(Vector3(x - w, y - 7.0, z), Vector3(x + w, y + 7.0, z + 2.0), Kit.M.GLOW, {"tint": SODIUM, "b": Vector4(rng.randf_range(0.6, 2.4) * gain, 0.0, 0.0, 0.0)})
-	k.kind = keep
+	k.unfold()
+	_done()
 
 # 달빛. 거의 나란한 빛이라 그림자가 또렷하다. from 은 빛이 오는 쪽, e 는 aim 이 곧장 받는 세기다(반사율 0.3 인 벽이 화면에서 회색 40쯤이 되는 값이 0.18).
 func moonlight(aim: Vector3, from: Vector3, e: float, group: int, col: Color = MOON, reach: float = 40.0) -> void:
@@ -143,13 +156,12 @@ func moonlight(aim: Vector3, from: Vector3, e: float, group: int, col: Color = M
 
 # ── 도시 ──────────────────────────────────────────────────
 
-# 도시의 윤곽 한 층. x0~x1 과 foot(밑동)은 층 좌표, low~high 는 건물의 높이(px)다.
+# 도시의 윤곽 한 층. x0~x1 과 foot(밑동)은 화면 좌표, low~high 는 건물의 높이(px)다.
 # o: lit(켜진 창의 비율. 0.10), power(창의 밝기. 0.16), haze, mist, seed, big(건물 너비의 배율), kinds(쓸 건물의 종류), gap(빈 터가 날 확률)
 # 창은 고르게 켜지지 않는다. 층마다 꺼진 층과 복도등만 켠 층과 밤새 도는 층이 있고, 어떤 건물은 통째로 꺼져 있다.
 func city(x0: float, x1: float, foot: float, low: float, high: float, par: float, o: Dictionary = {}) -> void:
 	rng.seed = int(o.get("seed", 100)) * 7919 + 17
-	var keep: int = k.kind
-	k.kind = Kit.GHOST
+	_far(par)
 	var b: Vector4 = _air(par, foot, o)
 	var big: float = float(o.get("big", 1.0))
 	var kinds: Array = o.get("kinds", [0, 1, 1, 2, 2, 3])
@@ -170,7 +182,7 @@ func city(x0: float, x1: float, foot: float, low: float, high: float, par: float
 			if rng.randf() > float(o.get("gap", 0.12)):
 				_house(x + w * 0.5, foot, w, h, z, kind, big, back, float(o.get("lit", 0.10)), float(o.get("power", 0.16)))
 			x += w * rng.randf_range(0.80, 1.04) + (rng.randf_range(10.0, 46.0) * big if rng.randf() < 0.24 else 0.0)
-	k.kind = keep
+	_done()
 
 # 건물 한 채. 0 넓은 아파트, 1 사무실 탑, 2 낮은 건물, 3 위로 갈수록 물러난 오래된 건물
 func _house(x: float, foot: float, w: float, h: float, z: float, kind: int, big: float, b: Vector4, lit: float, power: float) -> void:
@@ -223,8 +235,7 @@ func _house(x: float, foot: float, w: float, h: float, z: float, kind: int, big:
 # 멀리 이어진 산등성이. 도시의 맨 뒤에 깔면 낮은 하늘이 비지 않는다.
 func ridge(x0: float, x1: float, foot: float, high: float, par: float, o: Dictionary = {}) -> void:
 	rng.seed = int(o.get("seed", 300)) * 7919 + 5
-	var keep: int = k.kind
-	k.kind = Kit.GHOST
+	_far(par)
 	var b: Vector4 = _air(par, foot, {"haze": float(o.get("haze", haze_of(par) + 0.12)), "mist": float(o.get("mist", 40.0))})
 	var x: float = x0 - 120.0
 	while x < x1 + 120.0:
@@ -232,14 +243,13 @@ func ridge(x0: float, x1: float, foot: float, high: float, par: float, o: Dictio
 		var h: float = high * rng.randf_range(0.45, 1.0)
 		_shape(Kit.S.BALL, x, foot + h * 0.35, z_of(par) - rng.randf_range(0.0, 200.0) / (1.0 - par), Vector3(w, h * 1.35, 40.0), Color(0.050, 0.060, 0.048), Vector4.ZERO, b)
 		x += w * rng.randf_range(0.42, 0.85)
-	k.kind = keep
+	_done()
 
 # 나무숲의 윤곽. high 는 가장 큰 나무의 키(px). o: pines(뾰족한 바늘잎나무의 비율 0.25), seed, haze, mist
 # 두 줄로 심는다. 뒷줄은 더 높고 더 바래 있어서 앞줄 사이의 틈을 메운다. 땅의 뒤끝에 아래 100px 쯤이 가리므로 high 는 그만큼 크게 준다.
 func trees(x0: float, x1: float, foot: float, high: float, par: float, o: Dictionary = {}) -> void:
 	rng.seed = int(o.get("seed", 500)) * 7919 + 3
-	var keep: int = k.kind
-	k.kind = Kit.GHOST
+	_far(par)
 	var pines: float = float(o.get("pines", 0.25))
 	for row in 2:
 		var b: Vector4 = _air(par, foot, o)
@@ -267,7 +277,7 @@ func trees(x0: float, x1: float, foot: float, high: float, par: float, o: Dictio
 		_shape(Kit.S.BUSH, bx, foot - high * 0.34 + r * 0.4, bz, Vector3(r * 1.4, r, r), Color(0.030, 0.037, 0.024), Vector4(r * 0.30 * bf, r * 0.20 * bf, 0.2, 0.0), low)
 		_shape(Kit.S.BOX, bx, foot - high * 0.15, bz, Vector3(r * 1.3, high * 0.17, r * 0.3), Color(0.026, 0.032, 0.021), Vector4.ZERO, low)
 		bx += r * rng.randf_range(1.1, 1.9)
-	k.kind = keep
+	_done()
 
 # 바늘잎나무. 처진 가지가 층층이 겹쳐 가장자리가 들쭉날쭉하고 위로 갈수록 좁아진다. 매끈한 원뿔로 만들면 교회의 첨탑처럼 보인다.
 func _pine(x: float, foot: float, h: float, z: float, tint: Color, b: Vector4) -> void:
@@ -295,6 +305,7 @@ func _broadleaf(x: float, foot: float, h: float, z: float, tint: Color, b: Vecto
 
 # 저장 탱크. 지붕이 완만한 원뿔이고, 벽 위쪽에 바람을 버티는 테가 있고, 나선 계단이 벽을 감아 오른다.
 func tank(x: float, foot: float, r: float, h: float, par: float, o: Dictionary = {}) -> void:
+	_far(par)
 	var b: Vector4 = o.get("b", _air(par, foot, o))
 	var z: float = float(o.get("z", z_of(par)))
 	var f: float = (eye_d - z) / eye_d
@@ -314,9 +325,11 @@ func tank(x: float, foot: float, r: float, h: float, par: float, o: Dictionary =
 			{"rot": Vector3(0.0, rad_to_deg(a), rad_to_deg(atan2(h, r * 2.4))), "tint": tint * 0.45, "b": b, "r": 0.1})
 	# 지붕 둘레의 난간. 2px 짜리 관 하나로 보인다
 	_shape(Kit.S.TUBE, x, foot - h - 5.0, z, Vector3(r, 1.0, r), tint * 0.5, Vector4(1.6, 0.0, 0.0, 0.0) * f, b)
+	_done()
 
 # 굴뚝. 위로 갈수록 가늘고, 테와 점검대가 있다.
 func chimney(x: float, foot: float, r: float, h: float, par: float, o: Dictionary = {}) -> void:
+	_far(par)
 	var b: Vector4 = o.get("b", _air(par, foot, o))
 	var z: float = float(o.get("z", z_of(par)))
 	var f: float = (eye_d - z) / eye_d
@@ -327,9 +340,11 @@ func chimney(x: float, foot: float, r: float, h: float, par: float, o: Dictionar
 		var rr: float = lerpf(r, r * 0.62, float(t)) + 3.0
 		_shape(Kit.S.CYL, x, foot - h * float(t), z, Vector3(rr, 1.1, rr), tint * 0.45, Vector4.ZERO, b)
 		_shape(Kit.S.TUBE, x, foot - h * float(t) - 5.0, z, Vector3(rr, 1.0, rr), tint * 0.45, Vector4(1.6, 0.0, 0.0, 0.0) * f, b)
+	_done()
 
 # 증류탑. 가는 통에 점검대가 들쭉날쭉한 높이로 달려 있고 곁에 관이 따라 오른다.
 func column(x: float, foot: float, r: float, h: float, par: float, o: Dictionary = {}) -> void:
+	_far(par)
 	var b: Vector4 = o.get("b", _air(par, foot, o))
 	var z: float = float(o.get("z", z_of(par)))
 	var tint: Color = o.get("tint", Color(0.24, 0.24, 0.23))
@@ -343,13 +358,13 @@ func column(x: float, foot: float, r: float, h: float, par: float, o: Dictionary
 		y += h * rng.randf_range(0.13, 0.26)
 	_line(x + r + 3.4, foot, x + r + 3.4, foot - h * 0.86, z, 2.4, tint * 0.8, b)
 	_line(x + r + 3.4, foot - h * 0.86, x, foot - h * 0.86, z, 2.4, tint * 0.8, b)
+	_done()
 
 # 공장 한 무리. 탱크, 굴뚝, 증류탑이 관다리로 이어져 있다. 등은 점검대에 드문드문 켜져 있다.
 # o: tanks(탱크의 수), stacks(굴뚝의 수), columns(탑의 수), sparks(등의 수), seed, haze, mist
 func works(x0: float, x1: float, foot: float, high: float, par: float, o: Dictionary = {}) -> void:
 	rng.seed = int(o.get("seed", 700)) * 7919 + 11
-	var keep: int = k.kind
-	k.kind = Kit.GHOST
+	_far(par)
 	var b: Vector4 = _air(par, foot, o)
 	var w: float = x1 - x0
 	var step: float = 1.0 / (1.0 - par)
@@ -384,15 +399,14 @@ func works(x0: float, x1: float, foot: float, high: float, par: float, o: Dictio
 	for i in int(o.get("sparks", 7)):
 		var sx: float = spots[rng.randi() % spots.size()] + rng.randf_range(-6.0, 6.0) if not spots.is_empty() and rng.randf() < 0.6 else rng.randf_range(x0, x1)
 		spark(sx, foot - high * rng.randf_range(0.06, 0.52), z_of(par) + 40.0 * step, rng.randf_range(1.1, 1.6), rng.randf_range(0.10, 0.30))
-	k.kind = keep
+	_done()
 
 # SILO-7 본체. 납작한 둥근 지붕을 얹은 큰 콘크리트 원통이고, 난간 달린 점검 고리 네 줄이 몸을 두른다. 뒤에 낮은 건물과 굴뚝이 있고 양옆으로 통로가 나간다.
 # 게임의 다른 화면(SkyKit.silo)에 그려진 것과 같은 모습이다. h 는 원통의 높이(화면 px)이고, 지붕은 그 위로 0.16 h 더 올라간다. 폭은 건물까지 넣어 약 2 h 다.
 # o: tint, lit(건물 창이 켜진 비율 0.07), sparks(몸에 켜진 등의 수 5), seed, haze, mist
 func silo(x: float, foot: float, h: float, par: float, o: Dictionary = {}) -> void:
 	rng.seed = int(o.get("seed", 41)) * 7919 + 17
-	var keep: int = k.kind
-	k.kind = Kit.GHOST
+	_far(par)
 	var b: Vector4 = _air(par, foot, o)
 	var z: float = z_of(par)
 	var f: float = (eye_d - z) / eye_d
@@ -429,12 +443,11 @@ func silo(x: float, foot: float, h: float, par: float, o: Dictionary = {}) -> vo
 		var v: float = [0.0, 0.26, 0.56, 0.86, 0.56][i % 5]
 		var a: float = rng.randf_range(-1.1, 1.1)
 		spark(x + sin(a) * (r + 8.0 * s), foot - h + h * v - maxf(9.0 * s, 4.0), z + cos(a) * (r + 10.0 * s) * f, rng.randf_range(1.2, 1.7), rng.randf_range(0.14, 0.34))
-	k.kind = keep
+	_done()
 
 # 탑처럼 선 기중기. 팔이 한쪽으로 길고 반대쪽에 추가 있다. dir 이 1 이면 팔이 오른쪽이다.
 func crane(x: float, foot: float, h: float, arm: float, par: float, dir: float = 1.0, o: Dictionary = {}) -> void:
-	var keep: int = k.kind
-	k.kind = Kit.GHOST
+	_far(par)
 	var b: Vector4 = _air(par, foot, o)
 	var z: float = z_of(par)
 	var f: float = (eye_d - z) / eye_d
@@ -454,12 +467,11 @@ func crane(x: float, foot: float, h: float, arm: float, par: float, dir: float =
 	var drop: float = h * float(o.get("drop", 0.35))
 	_line(hx, foot - h, hx, foot - h + drop, z, 2.0, Color(0.05, 0.05, 0.05), b)
 	_box(hx, foot - h + drop + 5.0, 4.5, 5.0, z, 3.0, tint, Vector4.ZERO, b)
-	k.kind = keep
+	_done()
 
-# 송전탑과 늘어진 전선. to 를 적으면 그 자리까지 전선을 건다(층 좌표의 x).
+# 송전탑과 늘어진 전선. to 를 적으면 그 자리까지 전선을 건다(화면 좌표의 x).
 func pylon(x: float, foot: float, h: float, par: float, o: Dictionary = {}) -> void:
-	var keep: int = k.kind
-	k.kind = Kit.GHOST
+	_far(par)
 	var b: Vector4 = _air(par, foot, o)
 	var z: float = z_of(par)
 	var f: float = (eye_d - z) / eye_d
@@ -491,4 +503,28 @@ func pylon(x: float, foot: float, h: float, par: float, o: Dictionary = {}) -> v
 				var ex: float = x + aw * float(s)
 				var hy: float = h * 0.055
 				k.put(Kit.S.CABLE, at((ex + bx) * 0.5, ay + h * 0.030 + hy, z), Vector3(absf(bx - ex) * 0.5, hy, 1.0) * f, Kit.M.FAR, {"tint": Color(0.05, 0.05, 0.05), "a": Vector4(0.8 * f, 0.0, 0.0, 0.0), "b": b, "r": 0.1})
-	k.kind = keep
+	_done()
+
+# ── 위아래로 긴 방 ────────────────────────────────────────
+
+# 지은 것을 모두 위아래로 옮긴다. 앞면 그림은 눈높이 하나(Kit.REST 의 250)에서 굽기 때문에, 위아래로 긴 방은 보고 싶은 높이를 그 눈높이로 끌어다 놓고 그 토막만 굽는다.
+# eye 는 보고 싶은 눈높이(카메라 가운데보다 190 위)다. build() 의 맨 끝에서 부르고, setting() 의 view 는 [640, 640, 440, 440] 으로 적는다.
+static func look_from(kit: RefCounted, eye: float) -> void:
+	var up: float = Kit.REST.y - eye
+	var move := Vector3(0.0, up, 0.0)
+	for e in kit._p:
+		e["at"] = (e["at"] as Vector3) + move
+		if int(e["m"]) == Kit.M.FAR:
+			e["b"] = (e["b"] as Vector4) + Vector4(0.0, 0.0, 0.0, up * (1.0 - Kit.par((e["at"] as Vector3).z)))
+	for e in kit._l:
+		e[0] = (e[0] as Vector3) + move
+	for e in kit._k:
+		e["at"] = (e["at"] as Vector3) + move
+	for e in kit.masses:
+		e["lo"] = (e["lo"] as Vector3) + move
+		e["hi"] = (e["hi"] as Vector3) + move
+	for e in kit.folds:
+		e["y0"] = float(e["y0"]) + up
+		e["y1"] = float(e["y1"]) + up
+	kit.sky[1] += Vector4(0.0, 0.0, 0.0, 0.02 * up)
+	kit.sky[3] += Vector4(0.0, 0.02 * up, 0.0, 0.0)

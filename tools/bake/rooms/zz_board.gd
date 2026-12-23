@@ -19,23 +19,26 @@ var p: RefCounted = null
 
 func setting() -> Dictionary:
 	return {
-		"eye_y": 250.0, "eye_d": 1300.0, "home_x": 1320.0, "sway": 420.0, "anchor_x": 640.0, "anchor_y": 440.0,
-		"view": [640.0, 2000.0, 440.0, 440.0], "lights": 0xFFFF, "fog_lights": 1,
+		"view": [640.0, 2000.0, 300.0, 440.0], "lights": 0xFFFF, "fog_lights": 1,
 		"fog": 0.00016, "fog_g": 0.42, "amb": Vector4(0.0028, 0.0050, 0.0092, 0.020),
 		"fog_tint": Vector4(0.80, 0.92, 1.0, 0.0), "fog_room": Vector4(240.0, 900.0, 0.5, 0.6),
 	}
 
-func layers() -> Array:
-	return [{"name": "wall", "see": 1, "par": 0.0, "box": Rect2(-24.0, 56.0, 2688.0, 768.0), "scale": 2.0, "spp": 64}]
+func zones() -> Dictionary:
+	return {"near": {"scale": 1.9, "spp": 64}}
+
+func beams() -> Array:
+	return []
 
 func rig() -> Dictionary:
+	return {"devices": [], "hosts": [], "ground": GROUND, "slab": [GROUND, GROUND + 66.0, 9.0], "moves": []}
+
+func spots() -> Dictionary:
 	return {}
 
 func build(kit: RefCounted) -> void:
 	k = kit
 	p = Parts.new(kit)
-	k.layer = 1
-	k.kind = Kit.SOLID
 	var x: float = 0.0
 	for i in MANY:
 		_bay(i, x)
@@ -46,7 +49,7 @@ func build(kit: RefCounted) -> void:
 	# 하늘빛. 위와 앞에서 고루 든다.
 	k.rect_light(Vector3(1320.0, -500.0, 260.0), Vector3(1700.0, 0.0, 0.0), Vector3(0.0, 200.0, 420.0), Vector3(0.0, 1.0, -0.45), NIGHT, 0.75, 70.0, 89.0, 2)
 	# 벽 위의 어둠
-	k.block(Vector3(-200.0, 20.0, BACK - 60.0), Vector3(2860.0, 60.0, BACK + 60.0), Kit.M.PLAIN, {"tint": Color(0.03, 0.03, 0.03), "takes": false, "b": Vector4(0.0, 0.0, 0.0, 1.0)})
+	k.solid(Vector3(-200.0, 20.0, BACK - 60.0), Vector3(2860.0, 60.0, BACK + 60.0), Kit.M.PLAIN, {"tint": Color(0.03, 0.03, 0.03), "takes": false, "b": Vector4(0.0, 0.0, 0.0, 1.0)})
 
 func _lamp(x: float) -> void:
 	var at := Vector3(x, 96.0, BACK + 92.0)
@@ -56,7 +59,7 @@ func _wall(x: float, mat: int, o: Dictionary) -> void:
 	k.block(Vector3(x, 60.0, BACK - 40.0), Vector3(x + BAY, GROUND, BACK), mat, o)
 
 func _ground(x: float, mat: int, o: Dictionary) -> void:
-	k.block(Vector3(x, GROUND, BACK - 40.0), Vector3(x + BAY, GROUND + 260.0, 9.0), mat, o)
+	k.solid(Vector3(x, GROUND, BACK - 40.0), Vector3(x + BAY, GROUND + 260.0, 9.0), mat, o, {"sides": "t", "look": "floor"})
 
 func _bay(i: int, x: float) -> void:
 	var c: float = x + BAY * 0.5
@@ -86,9 +89,9 @@ func _bay(i: int, x: float) -> void:
 			_ground(x, Kit.M.GRAVEL, {"tint": Color(0.105, 0.089, 0.071), "b": Vector4(0.72, 0.0, 0.0, 0.0), "seed": 4, "r": 2.0})
 		4:      # 리벳을 박은 쇠와 물
 			_wall(x, Kit.M.IRON, {"tint": Color(0.080, 0.092, 0.090), "b": Vector4(110.0, 132.0, 0.8, 0.45), "seed": 9, "wear": 0.6})
-			k.block(Vector3(x, GROUND + 30.0, BACK - 40.0), Vector3(x + BAY, GROUND + 260.0, 9.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK})
-			k.block(Vector3(x, GROUND, BACK - 40.0), Vector3(x + BAY * 0.5, GROUND + 260.0, 9.0), Kit.M.WATER, {"tint": Color(0.010, 0.014, 0.013), "seed": 3, "r": 0.5})
-			k.block(Vector3(x + BAY * 0.5, GROUND, BACK - 40.0), Vector3(x + BAY, GROUND + 260.0, 9.0), Kit.M.WATER, {"tint": Color(0.010, 0.014, 0.013), "b": Vector4(0.7, 0.8, 0.0, 0.0), "seed": 6, "r": 0.5})
+			k.solid(Vector3(x, GROUND + 30.0, BACK - 40.0), Vector3(x + BAY, GROUND + 260.0, 9.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK})
+			k.solid(Vector3(x, GROUND, BACK - 40.0), Vector3(x + BAY * 0.5, GROUND + 260.0, 9.0), Kit.M.WATER, {"tint": Color(0.010, 0.014, 0.013), "seed": 3, "r": 0.5})
+			k.solid(Vector3(x + BAY * 0.5, GROUND, BACK - 40.0), Vector3(x + BAY, GROUND + 260.0, 9.0), Kit.M.WATER, {"tint": Color(0.010, 0.014, 0.013), "b": Vector4(0.7, 0.8, 0.0, 0.0), "seed": 6, "r": 0.5})
 			k.mark(Kit.K.TIDE, Vector3(c, 520.0, BACK), Vector2(164.0, 46.0), Kit.F.WALL, Color(0.24, 0.22, 0.17), 0.9)
 			p.caged(Vector3(x + 70.0, 548.0, BACK + 9.0), 7.0, 5.0, 1, SODIUM)      # 물에 비칠 낮은 등
 			p.caged(Vector3(x + 262.0, 556.0, BACK + 9.0), 6.0, 3.0, 1, SODIUM)

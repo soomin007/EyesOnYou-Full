@@ -1,8 +1,9 @@
 extends "res://tools/bake/rooms/zz_show.gd"
 
 # 진열용 방. 감시탑의 실제 발판 자리에 철탑과 정비 참과 둥지와 관제실을 세워 본다. 방의 y 에서 1780 을 뺀 자리다(땅 2380 이 600 이 된다).
-# 세로로 긴 방은 눈이 카메라를 따라 오르내려야 하는데 지금 굽는 도구의 눈높이는 방에 하나뿐이다. 그래서 여기서는 눈높이를 환경 변수로 바꿔 가며 토막을 따로 굽는다.
-#     TALL_EYE=-1300 python tools/bake/bake.py shoot zz_tall --res 0.5 --spp 0.5
+# 굽는 도구의 눈높이는 하나뿐이라, 보고 싶은 눈높이를 환경 변수로 골라 그 토막만 굽는다(Night.look_from).
+#     TALL_EYE=-1300 python tools/bake/bake.py shoot zz_tall --res 0.5 --spp 0.3
+#     python tools/bake/bake.py view zz_tall 그림.jpg --cam "640,440"
 
 const Street: GDScript = preload("res://tools/bake/parts/Street.gd")
 
@@ -15,11 +16,12 @@ func _eye() -> float:
 
 func setting() -> Dictionary:
 	var o: Dictionary = super.setting()
-	o["eye_y"] = _eye()
+	o["view"] = [640.0, 640.0, 440.0, 440.0]
 	return o
 
-func layers() -> Array:
-	return [{"name": "wall", "see": L.WALL, "par": 0.0, "box": Rect2(-24.0, _eye() - 400.0, 1328.0, 800.0), "scale": 2.0, "spp": 48}]
+func build(kit: RefCounted) -> void:
+	super.build(kit)
+	Night.look_from(kit, _eye())
 
 func show() -> void:
 	var st: RefCounted = Street.new(k)

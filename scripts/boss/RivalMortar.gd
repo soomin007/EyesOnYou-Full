@@ -60,6 +60,7 @@ func _ready() -> void:
 	add_to_group("rival_mortar")
 	z_index = 2
 	_light = Fx.canvas(self, _draw_light)      # 표시와 불빛은 더하기 재질의 자식이, 몸체는 이 노드가 그린다
+	_dress.call_deferred()                     # 쏘는 쪽은 디렉터가 방에 넣은 다음 setup 으로 정한다
 
 # 같은 쪽 제어 코어가 무너지면 디렉터가 부른다(RivalDeckDischarge.stop()과 같은 꼴).
 # 진행 중이던 착탄 마크를 먼저 지운다: set_process(false)만 걸면 _tele_t가 0.7~0.0 사이 값으로
@@ -71,6 +72,9 @@ func stop() -> void:
 	_t = 0.0
 	queue_redraw()
 	set_process(false)
+	if _kit != null:
+		_kit.pose(1, Vector2.ZERO, _tilt())
+		_kit.mat.set_shader_parameter("chan", Vector4(0.0, 0.0, 0.0, 0.0))
 
 # 조준이 들어올 수 있는 x 구간 · 하니스가 마크 위치를 대조한다.
 func aim_clamp_range() -> Vector2:
@@ -90,6 +94,12 @@ func _process(delta: float) -> void:
 	if _t >= MORTAR_PERIOD:
 		_t -= MORTAR_PERIOD
 		_begin_mark()
+	if _kit != null:
+		# 쏠 때가 다가올수록 코일이 달아오르고, 쏘면 포신이 물러났다가 돌아온다.
+		_kick = maxf(0.0, _kick - delta * 4.0)
+		var g: float = clampf(1.0 - _tele_t / MORTAR_TELE, 0.0, 1.0) if _tele_t >= 0.0 else 0.0
+		_kit.pose(1, Vector2.LEFT.rotated(_tilt()) * 5.0 * _kick * _kick, _tilt())
+		_kit.mat.set_shader_parameter("chan", Vector4(maxf(0.66 + 0.34 * g, _kick), 0.0, 0.0, 0.0))
 	queue_redraw()
 	_light.queue_redraw()
 
@@ -139,13 +149,44 @@ func _fire_shell() -> void:
 	b.reset_physics_interpolation()
 	Fx.muzzle(parent, from, b.velocity.normalized(), COL_HOT, 1.6)
 	Fx.smoke_pop(parent, from, 0.45, Color(0.30, 0.27, 0.34))
+	_kick = 1.0
 	emit_signal("shell_fired")
 	SfxPlayer.play_at("bomb_throw", global_position, -2.0, 1.0, "boss_shell")
 
 func _on_patch_ignited(pos: Vector2) -> void:
 	emit_signal("patch_ignited", pos)
 
+var _kit: BakedProp = null           # 3D 로 구운 몸(TexLook). 없으면 _draw 가 예전 그림을 그린다
+var _kick: float = 0.0               # 쏜 반동으로 포신이 물러난 정도
+const FOOT: float = 38.0             # 포신의 축에서 바닥까지. 받침의 키가 이만큼이다
+
+# 포신이 기운 각도. 예전 그림의 포신과 같은 쪽을 본다.
+func _tilt() -> float:
+	return Vector2(direction.x, -1.0).angle()
+
+# 구운 몸. 바닥에 박은 받침에 포신을 얹고, 제어 코어에서 온 전원이 뒤의 함으로 들어간다. 예전 그림은 뒤판만 있어 공중에 떠 보였다.
+func _dress() -> void:
+	var side: float = signf(direction.x)
+	_kit = BakedProp.make("rival_socket", "mortar %d" % int(side), func(p: MachinePainter) -> void:
+		p.chan = 1
+		p.put("mort_in_r" if side > 0.0 else "mort_in_l", 0, Vector2(-side * 18.0, FOOT), -3.0)
+		p.put("mort_base", 0, Vector2(0.0, FOOT), -2.0, 0.0, true)
+		p.put("mort_tube", 1, Vector2.ZERO, 0.0, 0.0, true)
+		p.put("mort_cheek", 0, Vector2.ZERO, 2.0, 0.0, true)
+		p.chan = 0, 60.0, Rect2(-60.0, -60.0, 120.0, 110.0), Vector3(0.95, 0.74, 1.30))
+	if _kit == null:
+		return
+	_kit.middle = 0.0
+	_kit.pose(1, Vector2.ZERO, _tilt())
+	_kit.mat.set_shader_parameter("calm", 0.5)
+	_kit.mat.set_shader_parameter("chan", Vector4(0.66, 0.0, 0.0, 0.0))
+	_kit.show_behind_parent = true
+	add_child(_kit)
+	queue_redraw()
+
 func _draw() -> void:
+	if _kit != null:
+		return
 	var g: float = 0.0
 	if _tele_t >= 0.0:
 		g = clampf(1.0 - _tele_t / MORTAR_TELE, 0.0, 1.0)

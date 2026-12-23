@@ -14,6 +14,7 @@ const SHEET: Vector2 = Vector2(38.0, 76.0)
 # holes: [[몇 번째 장, "door" 또는 "window"], ...]. 문은 34 x 70, 창은 44 x 30(바닥에서 40 위)이다.
 # o: tint, shots(탄흔의 수. 없으면 폭에 맞춘다), prop(뒤 버팀목이 나오는 거리 44. 0 이면 세우지 않는다), seed
 func ply_wall(x0: float, y: float, z: float, cols: int, rows: int, holes: Array = [], o: Dictionary = {}) -> void:
+	var was: int = k._p.size()
 	var d: RandomNumberGenerator = dice(Vector3(x0, y, float(o.get("seed", 3))))
 	var tint: Color = o.get("tint", PLY)
 	var w: float = SHEET.x * float(cols)
@@ -65,6 +66,7 @@ func ply_wall(x0: float, y: float, z: float, cols: int, rows: int, holes: Array 
 		if not _in(gaps, q, 6.0):
 			disc(Vector3(q.x, q.y, z + 0.05), d.randf_range(1.7, 2.6), 0.32, Kit.M.PLAIN, {"tint": tint * 1.25, "takes": false})      # 찢겨 나온 속살
 			disc(Vector3(q.x, q.y, z + 0.2), 1.25, 0.4, Kit.M.PLAIN, HOLE)
+	settle(was)
 
 func _in(gaps: Array, q: Vector2, pad: float) -> bool:
 	for e in gaps:
@@ -76,6 +78,7 @@ func _in(gaps: Array, q: Vector2, pad: float) -> bool:
 # 모래주머니 더미. x 는 왼쪽 끝, y 는 바닥, z 는 앞줄의 가운데다. 한 줄 올라갈 때마다 하나씩 줄고 반 칸씩 어긋난다. 자루 하나는 28 x 13 이다.
 # o: deep(앞뒤로 놓은 줄의 수 2), tint
 func sandbags(x: float, y: float, z: float, n: int, rows: int, o: Dictionary = {}) -> void:
+	var was: int = k._p.size()
 	var d: RandomNumberGenerator = dice(Vector3(x, y, z))
 	var tint: Color = o.get("tint", SACK)
 	for t in int(o.get("deep", 2)):
@@ -89,18 +92,22 @@ func sandbags(x: float, y: float, z: float, n: int, rows: int, o: Dictionary = {
 				if t == 0:      # 묶은 주둥이
 					var s: float = 1.0 if d.randf() > 0.5 else -1.0
 					k.put(Kit.S.BOX, c + Vector3(13.8 * s, d.randf_range(-1.6, 1.0), 3.0), Vector3(3.0, 1.9, 3.6), Kit.M.TARP, {"rot": Vector3(0.0, 0.0, d.randf_range(-30.0, 30.0)), "tint": tint * 0.66, "r": 1.2})
+	settle(was)
 
 # 표적을 매다는 레일. 천장이나 보(top)에서 내려온 봉 두 줄에 달려 있다. y 는 레일의 가운데다.
 func target_rail(x0: float, x1: float, y: float, z: float, top: float) -> void:
+	var was: int = k._p.size()
 	k.bar(Kit.S.CHANNEL, Vector3(x0, y, z), Vector3(x1, y, z), 3.6, 4.6, Kit.M.PAINT, {"tint": DARK, "wear": 0.6, "a": Vector4(1.0, 0.0, 0.0, 0.0), "b": Vector4(0.9, 0.0, 0.0, 1.0)})
 	for e in [0.10, 0.88]:
 		var hx: float = lerpf(x0, x1, float(e))
 		post(hx, top, y - 3.0, z, 1.2, DARK)
 		p.plate(Vector3(hx - 4.0, y - 5.0, z - 5.0), Vector3(hx + 4.0, y - 2.6, z + 5.0), DARK, 0.5, 1.0)
+	settle(was)
 
 # 레일에 매달린 종이 표적. 동심원만 있어 사람으로 보이지 않는다. y 는 레일의 가운데, s 는 크기(1 이면 46 x 62)다.
 # o: shots(뚫린 자리의 수 5), turn(돌아간 각도), tint
 func paper_target(x: float, y: float, z: float, s: float = 1.0, o: Dictionary = {}) -> void:
+	var was: int = k._p.size()
 	var d: RandomNumberGenerator = dice(Vector3(x, y, z))
 	var turn: float = float(o.get("turn", d.randf_range(-9.0, 9.0)))
 	var q := Quaternion(Vector3.UP, deg_to_rad(turn))
@@ -122,10 +129,12 @@ func paper_target(x: float, y: float, z: float, s: float = 1.0, o: Dictionary = 
 		var u := Vector2(d.randfn(0.0, 6.5), d.randfn(0.0, 8.0)) * s
 		if absf(u.x) < half.x - 3.0 and absf(u.y) < half.y - 4.0:
 			k.put(Kit.S.CYL, on + q * Vector3(u.x, u.y, 1.0), Vector3(1.5, 1.1, 1.5), Kit.M.PLAIN, HOLE.merged({"quat": q * Quaternion(Vector3.RIGHT, PI * 0.5)}))
+	settle(was)
 
 # 폭파 칸. 두꺼운 강판 여러 장을 형강 받침에 볼트로 세웠고, 터진 자리마다 그을음이 앉아 있다. x0 부터 x1 까지, y 는 바닥, z 는 강판의 앞면이다.
 # o: h(강판의 높이 172), tint, burns(그을린 자리 [[가로 비율, 높이 비율, 반지름], ...])
 func blast_bay(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> void:
+	var was: int = k._p.size()
 	var d: RandomNumberGenerator = dice(Vector3(x0, y, z))
 	var h: float = float(o.get("h", 172.0))
 	var tint: Color = o.get("tint", Color(0.104, 0.112, 0.116))
@@ -166,10 +175,12 @@ func blast_bay(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> 
 				disc(at_ + Vector3(0.0, 0.0, lift), q + 0.7, 0.25, Kit.M.STEEL, {"tint": Parts.BARE * 0.30, "b": Vector4(0.5, 0.0, 0.0, 0.0)})
 				disc(at_ + Vector3(0.0, 0.0, lift + 0.12), q, 0.25, Kit.M.PLAIN, HOLE)
 	k.mark(Kit.K.SOOT, Vector3((x0 + x1) * 0.5, y, z + 40.0), Vector2(w * 0.6, 44.0), Kit.F.TOP, Color(0.012, 0.012, 0.013), 0.85)
+	settle(was)
 
 # 옷장 n 칸. 칸 하나는 16 x 60 이다. x 는 왼쪽 끝, y 는 바닥, z 는 등을 댄 벽면이다.
 # o: tint, ajar(문이 열린 칸의 차례. -1 이면 없음)
 func lockers(x: float, y: float, z: float, n: int, o: Dictionary = {}) -> void:
+	var was: int = k._p.size()
 	var tint: Color = o.get("tint", Color(0.086, 0.098, 0.104))
 	var d: RandomNumberGenerator = dice(Vector3(x, y, z))
 	var f: float = z + 15.0
@@ -187,11 +198,13 @@ func lockers(x: float, y: float, z: float, n: int, o: Dictionary = {}) -> void:
 		for t in [y - 54.0, y - 51.4, y - 48.8, y - 13.0, y - 10.4]:      # 바람구멍
 			k.block(Vector3(q + 4.0, float(t), f - 0.4), Vector3(q + 12.0, float(t) + 1.1, f + 0.5), Kit.M.PLAIN, DULL)
 		k.block(Vector3(q + 11.6, y - 36.0, f - 0.2), Vector3(q + 13.4, y - 29.0, f + 1.8), Kit.M.STEEL, {"tint": Parts.BARE * 0.45, "b": Vector4(0.4, 0.0, 0.0, 0.0)})
+	settle(was)
 
 # 격납고 벽에 난 관찰실의 긴 창. 벽이 정말로 뚫려 있고 뒤에 방이 있다. x0~x1 과 y0~y1 은 창의 네 끝, z 는 벽의 앞면이다.
 # 대신한 네모를 돌려주므로 wall_with 의 gaps 에 넘긴다.
 # o: power(방 천장등의 세기 260. 0 이면 어둠), col(등의 색), door(복도로 열린 문의 가로 비율 0.30. -1 이면 없음), desks(화면의 수 4), group, thick(벽의 두께 40)
 func observation(x0: float, x1: float, y0: float, y1: float, z: float, o: Dictionary = {}) -> Rect2:
+	var was: int = k._p.size()
 	var thick: float = float(o.get("thick", 40.0))
 	var g: int = int(o.get("group", 1))
 	var col: Color = o.get("col", COLD)
@@ -228,4 +241,5 @@ func observation(x0: float, x1: float, y0: float, y1: float, z: float, o: Dictio
 		for e in [0.26, 0.74]:
 			var lx: float = x0 + w * float(e)
 			lens(Vector3(lx, y0 - 39.0, z - thick - 70.0), Vector3(minf(w * 0.12, 48.0), 0.0, 0.0), Vector3(0.0, 0.0, 5.0), Vector3(0.0, 1.0, 0.0), power, {"group": g, "col": col, "glass": col, "shine": 3.0, "inner": 60.0, "outer": 86.0})
+	settle(was)
 	return Rect2(x0, y0, w, y1 - y0)

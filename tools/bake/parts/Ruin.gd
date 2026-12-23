@@ -18,6 +18,7 @@ const DUST: Color = Color(0.150, 0.142, 0.128)         # 부순 콘크리트의 
 # o: thick(22), brick(false. 켜면 벽돌 벽), tint, b, bars(콘크리트에서 나온 철근의 수 9), seed, skin(벽의 재질값. 주면 구멍의 모양도 그 씨앗을 따른다)
 # 네 끝을 그대로 돌려주므로 wall_with 의 gaps 에 넘길 수 있다.
 func torn_wall(x0: float, x1: float, y0: float, y1: float, z: float, hx: float, hy: float, r: float, o: Dictionary = {}) -> Rect2:
+	var was: int = k._p.size()
 	var thick: float = float(o.get("thick", 22.0))
 	var brick: bool = bool(o.get("brick", false))
 	var c := Vector3((x0 + x1) * 0.5, (y0 + y1) * 0.5, z - thick * 0.5)
@@ -28,6 +29,7 @@ func torn_wall(x0: float, x1: float, y0: float, y1: float, z: float, hx: float, 
 	k.put(Kit.S.BREACH, c, half, Kit.M.BRICK if brick else Kit.M.CONCRETE, {"tint": o.get("tint", Color(0.140, 0.093, 0.076) if brick else Parts.CONC_DARK),
 		"a": Vector4(hx - c.x, hy - c.y, r, -5.6 if brick else 10.0), "b": o.get("b", Vector4(0.0, 0.0, 0.8, 0.7) if brick else Vector4(130.0, 90.0, 0.8, 0.5)), "takes": true, "seed": int(o.get("seed", 45)), "r": 0.4}.merged(o.get("skin", {}), true))
 	if brick:
+		settle(was)
 		return Rect2(x0, y0, x1 - x0, y1 - y0)
 	var d: RandomNumberGenerator = dice(Vector3(hx, hy, z))
 	var n: int = int(o.get("bars", 9))
@@ -43,11 +45,13 @@ func torn_wall(x0: float, x1: float, y0: float, y1: float, z: float, hx: float, 
 			1: rebar(Vector3(hx - from, hy + t * r, zz), Vector3(1.0, 0.05, 0.06), from - to, 0.9, 0.35)
 			2: rebar(Vector3(hx + from, hy + t * r, zz), Vector3(-1.0, 0.05, 0.06), from - to, 0.9, 0.35)
 			3: rebar(Vector3(hx + t * r, hy + from, zz), Vector3(0.0, -1.0, 0.06), from - to, 0.9, 0.1)
+	settle(was)
 	return Rect2(x0, y0, x1 - x0, y1 - y0)
 
 # 한쪽 끝이 뜯겨 나간 벽. cut 은 뜯긴 쪽(1 오른쪽, -1 왼쪽)이고 위도 함께 무너져 있다.
 # o: thick(16), mat, tint, b, bite(뜯긴 깊이 46), top(위가 무너진 정도 0.7. 0 이면 멀쩡함), bars(7), seed
 func stub_wall(x0: float, x1: float, y0: float, y1: float, z: float, cut: int = 1, o: Dictionary = {}) -> void:
+	var was: int = k._p.size()
 	var thick: float = float(o.get("thick", 16.0))
 	var bite: float = float(o.get("bite", 46.0))
 	var mat: int = int(o.get("mat", Kit.M.CONCRETE))
@@ -57,10 +61,12 @@ func stub_wall(x0: float, x1: float, y0: float, y1: float, z: float, cut: int = 
 	if n > 0:
 		var ex: float = x1 - bite if cut > 0 else x0 + bite
 		rebars(Vector3(ex, y0 + bite, z - thick * 0.5), Vector3(ex, y1 - 12.0, z - thick * 0.5), Vector3(float(cut), 0.0, 0.05), bite * 0.9 + 10.0, n, 0.9, 0.4)
+	settle(was)
 
 # 위가 부서진 콘크리트 기둥. 위 끝에서 철근과 그것을 묶은 띠철근이 드러나 있다. y0 은 부서진 위 끝, y1 은 아래다.
 # o: tint, bite(20), bars(6), bar(철근의 길이 34)
 func stump(x: float, y0: float, y1: float, z: float, half: float = 13.0, o: Dictionary = {}) -> void:
+	var was: int = k._p.size()
 	var d: RandomNumberGenerator = dice(Vector3(x, y0, z))
 	var bite: float = float(o.get("bite", 20.0))
 	k.put(Kit.S.RAGGED, Vector3(x, (y0 + y1) * 0.5, z), Vector3((y1 - y0) * 0.5, half, half), Kit.M.CONCRETE, {"rot": Vector3(0.0, 0.0, -90.0), "tint": o.get("tint", Parts.CONC_DARK * 0.8), "a": Vector4(bite, 8.0, 0.0, 0.0), "r": 1.0, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.9, 0.5)})
@@ -77,10 +83,12 @@ func stump(x: float, y0: float, y1: float, z: float, half: float = 13.0, o: Dict
 			var tilt: float = d.randf_range(-2.0, 2.0)
 			for e in [[-1.0, -1.0, 1.0, -1.0], [1.0, -1.0, 1.0, 1.0], [1.0, 1.0, -1.0, 1.0], [-1.0, 1.0, -1.0, -1.0]]:
 				rod(Vector3(x + q * float(e[0]), hy + tilt * float(e[0]), z + q * float(e[1])), Vector3(x + q * float(e[2]), hy + tilt * float(e[2]), z + q * float(e[3])), 0.75, RUSTY, Kit.M.RUST)
+	settle(was)
 
 # 남은 층바닥 조각. 콘크리트 보와 기둥이 떠받친다. 밟는 면은 y 이고, 기둥은 땅(foot)까지 내려간다. 받치는 것은 바닥판보다 어둡고 양쪽이 16px 넘게 좁다.
 # o: feet(기둥의 x 배열), cut(뜯긴 쪽 0 둘 다, 1 오른쪽, -1 왼쪽), half(기둥의 반 굵기 12), 그 밖은 slab() 과 같다
 func remnant(x0: float, x1: float, y: float, foot: float, z0: float, z1: float = 6.4, o: Dictionary = {}) -> void:
+	var was: int = k._p.size()
 	slab(x0, x1, y, z0, z1, int(o.get("cut", 0)), o)
 	var half: float = float(o.get("half", 12.0))
 	var thick: float = float(o.get("thick", 12.0))
@@ -89,12 +97,14 @@ func remnant(x0: float, x1: float, y: float, foot: float, z0: float, z1: float =
 	k.put(Kit.S.RAGGED, Vector3((x0 + x1) * 0.5, y + thick + 8.0, mid), Vector3((x1 - x0) * 0.5 - 18.0, 9.0, half * 0.8), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.78, "a": Vector4(10.0, 7.0, 1.0, 0.0), "r": 0.6, "wear": 0.8, "b": Vector4(0.0, 0.0, 1.0, 0.5)})
 	for e in at:
 		k.put(Kit.S.ROCK, Vector3(float(e), (y + thick + foot) * 0.5, mid), Vector3(half, (foot - y - thick) * 0.5, half), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.56, "a": Vector4(5.0, 14.0, 0.0, 0.0), "r": 1.0, "wear": 0.8, "b": Vector4(0.0, 0.0, 1.0, 0.5)})
+	settle(was)
 
 # 앞벽이 떨어져 나가 층마다 방의 속이 드러난 건물. 인형의 집처럼 앞에서 들여다보인다. 왼쪽은 서 있고, 위로 갈수록 오른쪽이 더 떨어져 나갔다.
 # 방의 속은 앞에서 드는 빛이 있어야 보인다. 옆에서 비추는 투광등만으로는 칸막이가 다 가리므로, 보이지 않는 약한 등을 앞에서 하나 더 비춘다(세기 0.4 안팎).
 # x0~x1 은 1층의 폭, y 는 땅, z0 은 뒷벽의 면, z1 은 바닥판이 뜯긴 앞 끝이다. 방마다 벽의 칠이 달라 몇 층 몇 칸이 있었는지 읽힌다. 층 바닥의 y 를 아래부터 담은 배열을 돌려준다.
 # o: floors(4), high(96), step(한 층마다 오른쪽이 줄어드는 길이 52), rooms(한 층의 칸 수 3), tones, seed
 func cutaway(x0: float, x1: float, y: float, z0: float, z1: float, o: Dictionary = {}) -> Array:
+	var was: int = k._p.size()
 	var floors: int = int(o.get("floors", 4))
 	var high: float = float(o.get("high", 96.0))
 	var tones: Array = o.get("tones", TONES)
@@ -152,6 +162,7 @@ func cutaway(x0: float, x1: float, y: float, z0: float, z1: float, o: Dictionary
 	if not first.is_empty():
 		var px: float = float(first[0]) + 11.0
 		p.pipe(Vector3(px, y - high * float(floors - 1) - 38.0, z0 + 6.0), Vector3(px, y, z0 + 6.0), 3.2, Color(0.115, 0.112, 0.104), 48.0, 0.6)
+	settle(was)
 	return levels
 
 # 방에 남아 있는 것 하나. 문틀, 창, 방열기, 벽에 걸렸던 것의 자국 가운데서 고른다.
@@ -185,6 +196,7 @@ func _leftover(a: float, b: float, y: float, top: float, z: float, d: RandomNumb
 # 부서진 콘크리트 한 덩이. at 은 덩이의 가운데가 놓일 땅의 자리, size 는 반 크기다. 기울어져 있어 디딜 자리로 보이지 않는다.
 # o: rot, tint, bars(휘어 나온 철근의 수 1)
 func chunk(at: Vector3, size: Vector3, o: Dictionary = {}) -> void:
+	var was: int = k._p.size()
 	var d: RandomNumberGenerator = dice(at)
 	var rot: Vector3 = o.get("rot", Vector3(d.randf_range(-16.0, 16.0), d.randf_range(-40.0, 40.0), d.randf_range(8.0, 24.0) * (1.0 if d.randf() > 0.5 else -1.0)))
 	var c: Vector3 = at - Vector3(0.0, size.y * 0.84, 0.0)
@@ -192,10 +204,12 @@ func chunk(at: Vector3, size: Vector3, o: Dictionary = {}) -> void:
 	for i in int(o.get("bars", 1)):
 		var s: float = 1.0 if d.randf() > 0.5 else -1.0
 		rebar(c + Vector3(size.x * 0.5 * s, d.randf_range(-0.2, 0.3) * size.y, d.randf_range(-0.3, 0.5) * size.z), Vector3(s, d.randf_range(-0.8, -0.1), 0.2), size.x * 0.5 + d.randf_range(9.0, 20.0), 0.9, 0.5)
+	settle(was)
 
 # 잔해 더미. x 는 가운데, y 는 땅, half 는 반 너비, high 는 높이다. 잔 부스러기의 비탈에 덩이와 벽돌과 널과 철근이 박혀 있다.
 # o: deep(앞뒤 반 너비 44), brick(벽돌이 섞인 정도 0.5), bars(5), planks(2), tint, seed
 func rubble(x: float, y: float, z: float, half: float, high: float, o: Dictionary = {}) -> void:
+	var was: int = k._p.size()
 	var d: RandomNumberGenerator = dice(Vector3(x, y, float(o.get("seed", 5))))
 	var deep: float = float(o.get("deep", 44.0))
 	var much: float = float(o.get("brick", 0.5))
@@ -223,10 +237,12 @@ func rubble(x: float, y: float, z: float, half: float, high: float, o: Dictionar
 	for i in int(o.get("bars", 5)):
 		var u: float = d.randf_range(-0.8, 0.8)
 		rebar(Vector3(x + half * u, y - high * (1.0 - absf(u)) * 0.6, z + deep * 0.3), Vector3(u + d.randf_range(-0.5, 0.5), -1.0, 0.4), d.randf_range(18.0, 40.0), 0.9, 0.5)
+	settle(was)
 
 # 잔해 위에 걸쳐 놓은 두꺼운 철판. y 는 밟는 윗면이다. 양 끝을 콘크리트 덩이를 쌓은 더미가 받친다. 받침은 철판보다 어둡고 18px 넘게 좁다.
 # o: feet(받침의 x 배열), tint, lip(true)
 func plate_bridge(x0: float, x1: float, y: float, foot: float, z0: float, z1: float = 6.4, o: Dictionary = {}) -> void:
+	var was: int = k._p.size()
 	var d: RandomNumberGenerator = dice(Vector3(x0, y, x1))
 	k.block(Vector3(x0, y, z0), Vector3(x1, y + 3.4, z1 - 0.6), Kit.M.PAINT, {"tint": o.get("tint", Color(0.080, 0.082, 0.080)), "wear": 0.86, "r": 0.4, "b": Vector4(0.9, 0.0, 0.0, 0.45), "takes": true})
 	k.mark(Kit.K.SCUFF, Vector3((x0 + x1) * 0.5, y, (z0 + z1) * 0.5), Vector2((x1 - x0) * 0.4, (z1 - z0) * 0.4), Kit.F.TOP, Color(0.18, 0.17, 0.155), 0.6)
@@ -244,6 +260,7 @@ func plate_bridge(x0: float, x1: float, y: float, foot: float, z0: float, z1: fl
 			k.put(Kit.S.ROCK, Vector3(float(e) + d.randf_range(-3.0, 3.0), at - h, mid), Vector3(w, h + 0.5, minf((z1 - z0) * 0.5 - 10.0, w * 1.1)), Kit.M.CONCRETE, {"rot": Vector3(0.0, d.randf_range(-16.0, 16.0), 0.0), "tint": Parts.CONC_DARK * d.randf_range(0.42, 0.60), "a": Vector4(4.2, 24.0, 0.0, 0.0), "r": 1.2, "wear": 0.9, "b": Vector4(0.0, 0.0, 0.8, 0.3)})
 			at -= h * 2.0
 			i += 1
+	settle(was)
 
 # ── 기계 ──────────────────────────────────────────────────
 
@@ -257,6 +274,7 @@ func _along(shape: int, a: Vector3, b: Vector3, half: Vector2, mat: int, o: Dict
 # o: half(벨트의 반 폭 16), tint, load(돌이 얹힌 정도 1), deep(트러스의 높이 반 8), legs(다리를 세울 자리의 배열. 1 이하면 a 에서 b 까지의 비율이고 1보다 크면 x 다), foot(다리가 닿는 y 600)
 # 다리는 높을수록 발을 벌리고 가로대와 가새로 묶는다. 길게 뻗은 붐은 260px 마다 하나쯤 세워야 떠 보이지 않는다.
 func conveyor(a: Vector3, b: Vector3, o: Dictionary = {}) -> void:
+	var was: int = k._p.size()
 	var w: float = float(o.get("half", 16.0))
 	var tint: Color = o.get("tint", MACHINE)
 	var deep: float = float(o.get("deep", 8.0))
@@ -293,6 +311,7 @@ func conveyor(a: Vector3, b: Vector3, o: Dictionary = {}) -> void:
 			rod(at + Vector3(0.0, 0.0, (w + 2.0) * float(s)), Vector3(at.x - 5.0, foot, at.z + (w + 7.0) * float(s)), 2.0, tint * 0.72)
 			base(Vector3(at.x - 5.0, foot, at.z + (w + 7.0) * float(s)), 5.0)
 		rod(Vector3(at.x - 3.0, lerpf(at.y, foot, 0.6), at.z - w - 4.0), Vector3(at.x - 3.0, lerpf(at.y, foot, 0.6), at.z + w + 4.0), 1.3, tint * 0.72)
+	settle(was)
 
 # 붐을 높이 받치는 버팀탑. 다리 넷이 아래로 벌어지고, 칸마다 가로대와 엇갈린 가새가 묶는다. at 은 붐의 아랫면이다.
 func _trestle(at: Vector3, foot: float, w: float, tint: Color) -> void:
@@ -323,6 +342,7 @@ func _trestle(at: Vector3, foot: float, w: float, tint: Color) -> void:
 # x 는 몸의 가운데, y 는 땅, z 는 몸의 가운데다. 왼쪽으로 224, 오른쪽으로 290, 위로 136, 앞뒤로 44 를 차지한다. 컨베이어 끝(돌이 떨어지는 자리)을 돌려준다.
 # o: tint, pile(쏟아진 돌무더기의 높이 56. 0 이면 없음), load(호퍼와 벨트에 돌이 있는가. true)
 func crusher(x: float, y: float, z: float, dir: float = 1.0, o: Dictionary = {}) -> Vector3:
+	var was: int = k._p.size()
 	var tint: Color = o.get("tint", MACHINE)
 	var dark: Color = tint * 0.62
 	var paint: Dictionary = {"tint": tint, "wear": 0.62, "r": 0.8, "b": Vector4(0.9, 0.0, 0.0, 1.0)}
@@ -405,6 +425,7 @@ func crusher(x: float, y: float, z: float, dir: float = 1.0, o: Dictionary = {})
 	var pile: float = float(o.get("pile", 56.0))
 	if pile > 0.0:      # 벨트 끝에서 쏟아진 돌무더기
 		k.put(Kit.S.HEAP, Vector3(head.x + 12.0 * dir, y - pile * 0.5 + 1.0, z), Vector3(pile * 1.30, pile * 0.5 + 1.0, minf(pile * 1.1, 60.0)), Kit.M.GRAVEL, {"tint": DUST * 0.66, "a": Vector4(0.03, 0.03, 7.0, 5.0), "b": Vector4(0.70, 3.4, 0.0, 0.0), "takes": false})
+	settle(was)
 	return head
 
 # 몸의 가운데에서 잰 왼쪽과 오른쪽(dx)과 땅에서 잰 높이로 칠한 상자를 놓는다. dir 이 -1 이면 좌우를 뒤집는다.
@@ -419,6 +440,7 @@ func _box(x: float, dir: float, dx0: float, dx1: float, y: float, h0: float, h1:
 # x0~x1 은 기둥의 자리, y 는 트러스의 아래 끝, foot 은 땅, z0 과 z1 은 뒷줄과 앞줄 기둥의 자리다. 등은 트러스에 매단다(shade_lamp 의 stem 을 늘인다). 트러스 아래 끝의 y 를 돌려준다.
 # o: high(트러스의 높이 34), over(지붕이 기둥 밖으로 나간 길이 34), tint, tin(함석의 색), gone(빠진 함석의 차례 배열. 적지 않으면 고른다)
 func canopy(x0: float, x1: float, y: float, foot: float, z0: float, z1: float, o: Dictionary = {}) -> float:
+	var was: int = k._p.size()
 	var d: RandomNumberGenerator = dice(Vector3(x0, y, x1))
 	var high: float = float(o.get("high", 34.0))
 	var over: float = float(o.get("over", 34.0))
@@ -456,11 +478,13 @@ func canopy(x0: float, x1: float, y: float, foot: float, z0: float, z1: float, o
 	# 앞 처마의 물받이와 내림관
 	k.bar(Kit.S.CHANNEL, Vector3(a - 2.0, top - 1.0, z1 + 19.0), Vector3(b + 2.0, top - 1.0, z1 + 19.0), 3.4, 3.4, Kit.M.PAINT, {"tint": DEEP * 1.2, "wear": 0.6, "a": Vector4(0.8, 0.0, 0.0, 0.0)}, 90.0)
 	run([Vector3(x1 + 9.0, top + 1.0, z1 + 18.0), Vector3(x1 + 9.0, top + 16.0, z1 + 18.0), Vector3(x1 + 9.0, top + 30.0, z1 + 4.0), Vector3(x1 + 9.0, foot - 4.0, z1 + 4.0)], 2.4, {"tint": DEEP * 1.2})
+	settle(was)
 	return y
 
 # 트러스 위에 놓은 발판. y 는 밟는 윗면이다. hang 을 적으면 그 높이(위 구조물의 아래 끝)에서 쇠막대로 매달고, foot 을 적으면 H형강 다리가 땅까지 내려간다.
 # o: hang, foot, high(트러스의 높이 22), solid, rail, lip, tint
 func truss_walk(x0: float, x1: float, y: float, z0: float, z1: float = 6.4, o: Dictionary = {}) -> void:
+	var was: int = k._p.size()
 	var high: float = float(o.get("high", 22.0))
 	var tint: Color = o.get("tint", DEEP * 1.1)
 	_deck(x0, x1, y, z0, z1, o)
@@ -483,10 +507,12 @@ func truss_walk(x0: float, x1: float, y: float, z0: float, z1: float = 6.4, o: D
 			rod(Vector3(float(e), foot - 14.0, z0 + 5.0), Vector3(float(e), y + 10.0 + high, z1 - 9.0), 1.1, tint)
 	if float(o.get("rail", 0.0)) > 0.0:
 		p.railing(x0 + 1.0, x1 - 1.0, y, z0 + 3.0, float(o["rail"]), 52.0, Color(0.028, 0.028, 0.029), 1.2, true)
+	settle(was)
 
 # 공사장을 둘러친 골함석 가림막. 뒤에 비계관 기둥과 가로대가 있고 콘크리트 덩이가 밑을 누른다. y 는 땅, z 는 함석의 앞면이다.
 # o: h(88), tint, gone(빠진 장의 차례 배열), bent(앞으로 들뜬 장의 차례 배열), rust(0.45)
 func hoarding(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> void:
+	var was: int = k._p.size()
 	var d: RandomNumberGenerator = dice(Vector3(x0, y, z))
 	var h: float = float(o.get("h", 88.0))
 	var tint: Color = o.get("tint", Color(0.092, 0.118, 0.122))
@@ -510,3 +536,4 @@ func hoarding(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> v
 		rod(Vector3(q, y - h * 0.72, z - 8.0), Vector3(q, y - 3.0, z - 44.0), 1.3, DEEP * 1.2)
 		k.put(Kit.S.ROCK, Vector3(q, y - 5.0, z - 42.0), Vector3(12.0, 6.0, 9.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.6, "a": Vector4(2.0, 9.0, 0.0, 0.0), "r": 1.0, "wear": 0.8})
 		q += d.randf_range(58.0, 78.0)
+	settle(was)

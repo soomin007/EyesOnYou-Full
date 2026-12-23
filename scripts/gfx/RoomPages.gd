@@ -25,6 +25,8 @@ const ALSO: Dictionary = {
 	"route_lab": ["sentinel", "patrol", "drone"],
 	"route_core_recovery": ["rival", "false_veil", "rival_antenna", "rival_socket", "patrol", "bomber", "shield", "drone", "jammer"],
 }
+# 방 자료의 열쇠 → 그 열쇠가 놓는 기계의 그림.
+const GEAR: Dictionary = {"train_hazard": "train", "traps": "gear", "searchlights": "gear", "sweep_beam": "gear", "tripwires": "gear", "defense_core": "defense_core", "chase_hazard": "chase"}
 const MAGIC: int = 0x52594f45      # "EOYR"
 const GIVE_UP: float = 20.0        # 이만큼 기다려도 오지 않으면 예전 그림으로 시작한다(초)
 const BAR_AFTER: float = 0.5       # 이보다 오래 걸릴 때만 막대를 보인다
@@ -251,7 +253,7 @@ static func id_of(rid: String, seg: int) -> String:
 	return id if known(id) else ""
 
 # 방 하나에 쓰는 그림 모두: 방, 요원, 그 방에 나오는 적, 그 방의 장치. 훈련장은 맵 자료에 없으므로 따로 적는다.
-const TRAINING: Array[String] = ["actors/agent", "actors/guard", "devices/common", "devices/still"]
+const TRAINING: Array[String] = ["actors/agent", "actors/guard", "actors/dummy", "devices/common", "devices/still"]
 
 static func needs(rid: String, seg: int) -> Array[String]:
 	var out: Array[String] = []
@@ -272,7 +274,7 @@ static func needs(rid: String, seg: int) -> Array[String]:
 			out.append("devices/" + page)
 	return out
 
-# 이 방에 나올 수 있는 적의 종류. 서 있는 적과 웨이브와 매복 말고도, 위장한 적과 호출병이 부르는 병력과 탐조등에 들키면 오는 방패병이 있다.
+# 이 방에 나올 수 있는 적과 기계의 종류. 서 있는 적과 웨이브와 매복 말고도, 위장한 적과 호출병이 부르는 병력과 탐조등에 들키면 오는 방패병이 있다.
 static func _foes(room: Dictionary) -> Array:
 	var out: Array = MapData.enemy_counts(room).keys()
 	for key: String in ["deceits", "deceits_alt"]:
@@ -284,7 +286,15 @@ static func _foes(room: Dictionary) -> Array:
 		out.append("shield")
 	if out.has("caller"):
 		out.append_array(["patrol", "bomber"])
+	for key: String in GEAR:
+		if room.has(key):
+			out.append(GEAR[key])
 	return out
+
+# 이 방에서 불러 쓴 그림 가운데 needs 에 없는 것. 웹은 needs 에 있는 것만 미리 받으므로 빠진 것은 예전 그림으로 나온다. 검사 도구가 묻는다.
+static func unlisted(rid: String, seg: int) -> Array:
+	var listed: Array[String] = needs(rid, seg)
+	return _it()._rooms.keys().filter(func(id: String) -> bool: return not listed.has(id))
 
 static func want(ids: Array[String]) -> void:
 	if _web():

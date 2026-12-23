@@ -130,7 +130,7 @@ func mount(parent: Node2D, key: String) -> ActorRig:
 		var tex: Dictionary = RoomPages.now("actors/" + baked).tex
 		mat.set_shader_parameter("tex_a", tex["a"])
 		mat.set_shader_parameter("tex_b", tex["b"])
-		mat.set_shader_parameter("sheet", BakedParts.SIZE[baked])
+		mat.set_shader_parameter("sheet", _sheet_size())
 		mat.set_shader_parameter("tall", -head_top)
 		_lit = RoomLight.Seat.new(mat, edge_light)
 		_dress_baked()
@@ -160,6 +160,10 @@ func _mesh_id(key: String) -> String:
 # 지금 쓸 수 있는 구운 그림의 이름. 스위치가 꺼졌거나 웹에서 아직 받는 중이면 빈 글자이고, 그러면 예전 그림으로 그린다.
 func _sheet_now() -> String:
 	return _sheet() if RoomPages.now("actors/" + _sheet()) != null else ""
+
+# 자리표를 적을 때의 그림 크기. 기계는 자리표가 따로 있어 덮어쓴다(MachineRig).
+func _sheet_size() -> Vector2:
+	return BakedParts.SIZE[baked]
 
 # ART_TIME=1 이면 그리는 데 걸린 시간을 찍는다.
 func _build(key: String) -> ArrayMesh:

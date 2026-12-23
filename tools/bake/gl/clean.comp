@@ -85,6 +85,7 @@ void main() {
 	}
 	// 내보내기
 	float total = float(samp.y);
+	if (samp.w == 9) { put(i, 0u, acc_nrm[i]); return; }
 	if (n < 0.5) {
 		put(i, 0u, vec4(0.0)); put(i, 1u, vec4(0.0)); put(i, 2u, vec4(0.0, 0.0, 1.0, 0.0));
 		return;

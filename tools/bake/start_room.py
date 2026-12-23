@@ -19,7 +19,7 @@ ROOMS = HERE / "rooms"
 GUIDE = HERE.parent.parent / "docs" / "design" / "gfx_guide.md"
 TRY = "zz_start"      # look 이 잠깐 쓰는 방의 이름
 LOOK = {"exposure": 1.7, "lift": 0.012, "halo": 0.1, "halo_from": 1.2, "halo_top": 7.0, "sharp": 0.5,
-        "layers": {"sky": {"sharp": 0.0}, "far": {"sharp": 0.0}, "near": {"sharp": 0.0}}}      # 먼 층은 날을 세우면 윤곽에 밝은 실선이 생긴다
+        "layers": {"sky": {"sharp": 0.0}, "far": {"sharp": 0.0}}}      # 먼 층은 날을 세우면 윤곽에 밝은 실선이 생긴다
 
 
 def blocks() -> dict:
@@ -32,45 +32,28 @@ def blocks() -> dict:
     return out
 
 
-def body(code: str) -> str:
-    """s. 로 시작하는 줄(하늘과 먼 풍경)은 시차에 맞는 층에 넣는다."""
-    out, now = [], "L.WALL"
-    for line in code.rstrip("\n").split("\n"):
-        want = "L.WALL"
-        if line.startswith("s.") and "moonlight" not in line:
-            want = "L.SKY" if line.startswith("s.sky") or "0.98" in line else "L.FAR" if "0.90" in line else "L.NEAR"
-        if want != now:
-            out.append(f"\tk.layer = {want}")
-            now = want
-        out.append("\t" + line)
-    return "\n".join(out)
-
-
 def script(name: str, block: tuple, eye: float | None) -> str:
     wide, ground, ceil, code, _ = block
-    tall = wide <= 1280
-    eye_y = ground - 350 if eye is None else eye
     route, _, seg = name.rpartition("_")
     known = seg.isdigit()      # 튜토리얼은 배치 자료가 다른 데 있다
-    low, high = (360.0, ground - 240) if tall else (ground - 440, ground - 160)      # 카메라 가운데가 오르내리는 범위
-    wall = (eye_y - 400, 800.0) if tall and eye is not None else (-24.0, ground + 144) if tall else (ground - 824, 1048.0)
-    far = ""
-    if "s.sky(" in code:
-        far = '''
-	var y: RefCounted = Night.new(null, setting())
-	out.append(y.layer("sky", L.SKY, 0.98, _span(0.98), {"scale": 1.0}))
-	out.append(y.layer("far", L.FAR, 0.90, _span(0.90)))
-	out.append(y.layer("near", L.NEAR, 0.62, _span(0.62)))'''
-    load_map = f'\n\tmap = MapData.room("route_{route}", {seg})' if known else ""
+    map_ = f'MapData.room("route_{route}", {seg})' if known else "{}"
+    view = "Kit.view_of(map)" if known else f"[640.0, {wide - 640:.1f}, 160.0, GROUND - 160.0]"
+    night = "s.sky(" in code
+    zones = '{"near": {"scale": 1.9, "spp": 64}}' + (".merged(Night.zones())" if night else "")
+    lines = "\n".join("\t" + line for line in code.rstrip("\n").split("\n"))
     device = f'''
-	k.layer = L.WALL
+	# 나가는 문, 레일, 셔터, 대피 칸처럼 움직이지 않는 장치와 그것이 붙는 벽
 	var dev: RefCounted = Devices.new(k)
-	placed = dev.place(map, "{name}")      # 나가는 문, 레일, 셔터, 대피 칸처럼 움직이지 않는 틀
-	dev.mount(map, "{name}", BACK)         # 그것들이 붙는 벽 덩어리''' if known else ""
+	dev.base = floor_
+	dev.mount(map, "{name}", BACK)
+	placed = dev.place(map, "{name}")''' if known else ""
+    if eye is not None:
+        view = "[640.0, 640.0, 440.0, 440.0]"
+        device += f"\n\tNight.look_from(k, {eye:.1f})"
     return f'''extends RefCounted
 
 # {name}. tools/bake/start_room.py 가 안내서의 토막으로 만든 첫 모습이다. 여기서부터 고친다.
-#     python tools/bake/bake.py shoot {name} --res 0.5 --spp 0.35
+#     python tools/bake/bake.py shoot {name} --res 0.5 --spp 0.2
 #     python tools/bake/bake.py view {name} <그림.jpg> --cam "640,{ground - 160:.0f}"
 
 const Kit: GDScript = preload("res://tools/bake/Kit.gd")
@@ -87,41 +70,37 @@ const WIDE: float = {wide:.1f}
 const GROUND: float = {ground:.1f}      # 바닥의 윗면
 const CEIL: float = {ceil:.1f}      # 천장의 아랫면. 0 이면 하늘이 트인 방이다
 const BACK: float = -240.0      # 뒷벽의 앞면
-enum L {{ WALL = 1, SKY = 2, FAR = 4, NEAR = 8 }}
+const EDGE: float = 9.0         # 바닥 앞 끝이 게임 면보다 나온 길이
 
 var k: RefCounted = null
 var p: RefCounted = null
-var map: Dictionary = {{}}
+var map: Dictionary = {map_}
 var placed: Array[String] = []
+var floor_: int = -1             # 바닥의 덩어리 번호
 
 func setting() -> Dictionary:
 	return {{
-		"eye_y": {eye_y:.1f}, "eye_d": 1300.0, "home_x": WIDE * 0.5, "sway": 420.0, "anchor_x": 640.0, "anchor_y": GROUND - 160.0,
-		"view": [640.0, {max(wide - 640, 641):.1f}, {low:.1f}, {high:.1f}], "lights": 0xFFFF, "fog_lights": 1,
+		"view": {view}, "fog_lights": 1,
 		"fog": 0.00016, "fog_g": 0.42, "amb": Vector4(0.0040, 0.0070, 0.0125, 0.020),
 		"fog_tint": Vector4(0.80, 0.92, 1.0, 0.0), "fog_room": Vector4(240.0, 900.0, 0.5, 0.6),
 	}}
 
-func layers() -> Array:
-	var out: Array = []{far}
-	out.append({{"name": "wall", "see": L.WALL, "par": 0.0, "box": Rect2(-24.0, {wall[0]:.1f}, WIDE + 48.0, {wall[1]:.1f}), "scale": 2.0, "spp": 48}})
-	return out
+func zones() -> Dictionary:
+	return {zones}
 
-# 시차 par 인 층에서 카메라가 닿는 데까지의 네모
-func _span(par: float) -> Rect2:
-	var v: Array = setting()["view"]
-	var y0: float = (1.0 - par) * float(v[2]) + par * (GROUND - 160.0) - 380.0
-	var y1: float = (1.0 - par) * float(v[3]) + par * (GROUND - 160.0) + 380.0
-	return Rect2(-24.0, y0, WIDE + 48.0 - (WIDE - 1280.0) * par, y1 - y0)
+func beams() -> Array:
+	return []
 
 func rig() -> Dictionary:
-	return {{"devices": placed}}
+	return {{"devices": placed, "hosts": [], "ground": GROUND, "slab": [GROUND, GROUND + 26.0, EDGE], "moves": []}}
+
+func spots() -> Dictionary:
+	return {{}}
 
 func build(kit: RefCounted) -> void:
 	k = kit
-	p = Parts.new(kit){load_map}
-	k.kind = Kit.SOLID
-	k.layer = L.WALL
+	p = Parts.new(kit)
+	k.zone = "near"
 	_room(){device}
 
 func _room() -> void:
@@ -130,9 +109,9 @@ func _room() -> void:
 	var wt: RefCounted = Water.new(k)
 	var ru: RefCounted = Ruin.new(k)
 	var dr: RefCounted = Drill.new(k)
-	var s: RefCounted = Night.new(k, setting())
+	var s: RefCounted = Night.new(k, GROUND)
 	var D: Array[Vector3] = st.decks(map)
-{body(code)}
+{lines}
 '''
 
 
@@ -160,14 +139,12 @@ def look(name: str, block: tuple, out: Path, eye: float | None, res: str, spp: s
         eye = ground - 350
     try:
         clean()
-        log = ""
-        for at, only in ([(None, "sky,far,near"), (eye, "wall")] if tall and "s.sky(" in block[3] else [(eye, "")]):      # 먼 층은 눈높이와 상관없이 한 번만 굽는다
-            save(name, block, at, TRY)
-            log += bake("shoot", TRY, "--res", res, "--spp", spp, "--timeout", "500", *(["--only", only] if only else []))
+        save(name, block, eye if tall else None, TRY)
+        log = bake("shoot", TRY, "--res", res, "--spp", spp, "--timeout", "500")
         bad = [x.strip() for x in log.splitlines() if re.search(r"SCRIPT ERROR|Parse Error|Invalid|FAIL|붙을 벽이 없다", x)]
         took = re.findall(r"\[bake\] ([\d.]+)초", log)
         many = 1 if tall else max(1, round((wide - 1280) / 1240) + 1)
-        cams = [f"640,{eye:.0f}"] if tall else [f"{640 + (wide - 1280) * i / max(many - 1, 1):.0f},{ground - 160:.0f}" for i in range(many)]
+        cams = ["640,440"] if tall else [f"{640 + (wide - 1280) * i / max(many - 1, 1):.0f},{ground - 160:.0f}" for i in range(many)]
         shot = out / (f"{name}_{eye:.0f}.jpg" if tall else f"{name}.jpg")
         seen = bake("view", TRY, str(shot), "--cam", ";".join(cams), "--zoom", "1.0", "--size", "1280x720")
         print(f"{name}: {'+'.join(took) or '?'}초, {shot if shot.exists() else seen.strip()[-200:]}")
@@ -185,7 +162,7 @@ def main() -> int:
     a.add_argument("out", nargs="?", default="", help="look 이 그림을 둘 폴더")
     a.add_argument("--eye", type=float, help="세로 방의 눈높이(y)")
     a.add_argument("--res", default="0.5")
-    a.add_argument("--spp", default="0.4")
+    a.add_argument("--spp", default="0.3")
     o = a.parse_args()
     all_ = blocks()
     if o.what == "list":

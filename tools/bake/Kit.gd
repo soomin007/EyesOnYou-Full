@@ -1,45 +1,71 @@
 extends RefCounted
 
-# 방을 짓는 부품 상자. 도형, 빛, 얼룩을 모아 굽는 셰이더가 읽는 꼴로 싼다.
+# 방을 짓는 부품 상자. 도형, 빛, 얼룩을 모아 굽는 셰이더가 읽는 꼴로 싸고, 무엇을 몇 장의 그림으로 나누어 구울지도 정한다.
 # 좌표는 게임과 같다(x 오른쪽, y 아래, 1 = 게임 1px). z 는 보는 사람 쪽이 + 이고 z = 0 이 게임 면이다.
+#
+# 카메라가 움직여도 원근이 맞게 하는 방법은 이렇다.
+#   앞면은 깊이마다 한 장씩 굽는다. 저마다 바로 앞에서 본 그림이라 옆면이 들어가지 않고, 게임에서는 제 깊이만큼 밀리기만 하면 된다.
+#   덩어리(mass)의 옆면과 윗면과 아랫면은 따로 한 장씩 굽는다. 게임은 그 네모의 꼭짓점마다 제 깊이의 시차를 준다. 평면은 눈이 옮겨 가도
+#   늘고 기울기만 하므로(아핀 변환) 이렇게 놓은 면은 어느 자리에서 보아도 진짜 원근과 똑같다.
+#   화면과 나란하지 않은 얇은 것(기둥 옆의 엇살, 벽에서 벽으로 늘어진 전선)은 fold 로 같은 방법을 쓴다.
+# 짓는 쪽은 zone 을 고르고, 굵은 것은 mass 로 감싸고, 여러 도형이 한 물건이면 card 로 깊이를 묶으면 된다. 나머지는 pack 이 나눈다.
 # 요원의 키 56px 를 1.75 m 로 보면 1 m 는 32px 이다. 난간은 35, 문은 70, 사다리 단은 10 이 알맞다.
 # 색은 선형 반사율로 적는다. 콘크리트 0.3, 어두운 칠 0.05~0.1, 눈 0.8 이 기준이다.
 
 enum S { BOX = 0, CYL = 1, BALL = 2, HBEAM = 8, CHANNEL = 9, ANGLE = 10, TUBE = 11, WAVE = 12, GRATE = 13, LADDER = 14, RAILING = 15, TRUSS = 16,
 	CONES = 17, CABLE = 18, CHAIN = 19, SHEAVE = 20, ROCK = 21, BOLTS = 22, ELBOW = 23, PLATES = 24, PIPE = 25, PERF = 26, CLOTH = 27, MESHWIRE = 28, STAIR = 29,
 	ARCH = 40, HOLED, TAPER, CONE, VOLUTE, HEAP, BLADES, BUSH, COIL, BARBED, HELIX, CAR, NET, SLATS, RAGGED, TREAD, PRISM, RINGS, FAN, BREACH }      # 야외와 지하(gl/shape_street.comp)
-enum M { CONCRETE = 1, FLOOR, PAINT, STEEL, GALV, RUST, RUBBER, ROPE, LAMP, GLOW, WOOD, TARP, PLAIN, HOT,
+enum M { CONCRETE = 1, FLOOR, PAINT, STEEL, GALV, RUST, RUBBER, ROPE, LAMP, GLOW, WOOD, TARP, PLAIN, SPIKE,
 	BRICK = 20, TILE, ASPHALT, GRAVEL, WATER, TIN, IRON, BOARD, LEAF, PANE, FAR, SKY, CAR }      # 야외와 지하(gl/matter_street.comp)
 enum K { RUN = 0, SOOT, CRACK, STRIPE, HAZARD, GLYPH, POOL, SCUFF, OIL, DAMP, SPLASH, TYRE, PATCH, BLEACH,
 	WET = 20, MOSS, SALT, TIDE, POSTER, SPRAY, MOSAIC, FOAM, STREAM }      # 야외와 지하(gl/matter_street.comp)
 enum F { WALL = 0, TOP = 1, SIDE = 2 }     # 얼룩이 붙는 면: 보는 쪽을 향한 면, 위를 보는 면, 옆을 보는 면
 
+const SEE: int = 1              # 이번 그림에서 첫 광선이 보는 것. Bake.gd 가 그림마다 고쳐 적는다
+const CUT: Dictionary = {"l": 2, "r": 4, "t": 8, "b": 16}      # 따로 굽는 면. 앞면 그림에서는 뺀다(gl/trace.comp 의 mine)
+const OWNED: int = 256          # 덩어리에 든 것. 앞면에서 24px 넘게 들어간 데는 앞면 그림에 담지 않는다
 const SOLID: int = 1 << 16      # 빛을 막고 되비추는 것
 const LENS: int = 1 << 17       # 등의 유리. 그림자를 만들지 않고 거울 같은 면에만 비친다
 const MOVER: int = 1 << 18      # 움직이는 것. 붙박이 그림에는 그림자를 남기지 않는다
-const GHOST: int = 1 << 19      # 눈에만 보이고 빛에는 없는 것(앞쪽 실루엣)
-const HOLD: int = 1 << 20       # 가림판. 층의 hold 에 적으면 첫 광선을 막되 그려지지 않는다
 const STREET: int = 20          # 재질과 얼룩은 이 번호부터, 도형은 이 두 배부터 야외와 지하의 셰이더가 맡는다
 const TAKES: Array[int] = [M.CONCRETE, M.FLOOR, M.PLAIN, M.BRICK, M.TILE, M.ASPHALT, M.GRAVEL, M.TIN, M.IRON]      # 따로 적지 않아도 얼룩을 받는 재질
 
-var layer: int = 1              # 지금 짓는 층(비트). 첫 광선은 굽는 층의 비트가 있는 것만 본다
+const EYE_D: float = 1300.0     # 눈이 게임 면에서 떨어진 거리
+const EYE_UP: float = 190.0     # 눈이 화면 가운데보다 높은 만큼
+const REST := Vector2(640.0, 250.0)      # 앞면 그림의 좌표를 재는 눈자리. 어디로 잡아도 같은 그림이 나온다
+const HALF := Vector2(640.0, 360.0)      # 화면의 반
+const SLACK: float = 24.0       # 화면이 흔들릴 때 드러나는 몫
+const TOGETHER: float = 0.0030  # 배율이 이만큼 안에서 다르면 한 장에 담는다. 화면 끝에서 1px 남짓 어긋나는 폭이다. 흐린 먼 자리는 방 파일이 더 넓게 잡는다
+const ROUND: Array = [1, 2, 11, 18, 19, 20, 23, 25, 43, 45, 47, 48, 49, 50, 56]      # 둥근 것은 앞 끝이 아니라 가운데의 깊이로 친다. 테두리가 거기에 있다
+const UNSEEN: int = 1 << 30      # 어느 그림에도 담지 않는 것(unseen)
+const APART: float = 160.0      # 깊이가 같아도 이만큼 떨어져 있으면 따로 굽는다. 사이의 빈 데를 굽지 않는다
+
+var view: Array = [640.0, 1960.0, 160.0, 440.0]      # 카메라 가운데가 움직이는 범위: 왼쪽, 오른쪽, 위, 아래
+var loose: Dictionary = {}      # 자리 → 한 장에 모으는 깊이의 너비. 없으면 TOGETHER
+var zone: String = "near"       # 지금 짓는 자리. 해상도와 초점과 현상 방법이 자리마다 다르다(방 파일의 zones)
+var sprite: String = ""         # 움직이는 것의 이름. 비어 있으면 붙박이다
 var kind: int = SOLID
+var shown: bool = true          # 거짓이면 그늘만 드리우고 그려지지 않는다. 장치를 한 장으로 찍을 때만 뜻이 있다(DeviceBake.gd)
+var masses: Array = []
+var folds: Array = []
+var _depth: Array = []          # card 로 정한 깊이의 더미
+var _own: int = -1              # 열려 있는 덩어리
+var _fold: int = -1             # 열려 있는 접힌 면
 var _p: Array = []
 var _l: Array = []
 var _k: Array = []
 var glyphs: Image = null
 var _glyph_at: Dictionary = {}
-var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 # 하늘의 색. 먼 풍경과 하늘 재질이 읽는다. parts/Night.gd 가 채운다(gl/matter_street.comp 의 SKY_ 참고).
 var sky: Array[Vector4] = [Vector4(0.0033, 0.0056, 0.0091, 0.55), Vector4(0.0104, 0.0156, 0.0220, 470.0), Vector4(0.0172, 0.0084, 0.0029, 95.0), Vector4.ZERO]
 
 func _init() -> void:
-	rng.seed = 20261223
 	glyphs = Image.create(1024, 512, false, Image.FORMAT_R8)
 
 # ── 바탕 ──────────────────────────────────────────────────
 
 # 도형 하나. o 에 적을 수 있는 것: rot(도, Vector3), r(모서리 둥글기), a와 b(치수, Vector4), tint(Color), wear(0~1), seed, takes(얼룩을 받는가)
+# seed 를 적지 않으면 자리와 크기에서 나온다. 다른 물건을 더하거나 빼도 결과 얼룩의 무늬가 그대로 남는다
 func put(shape: int, at: Vector3, half: Vector3, mat: int, o: Dictionary = {}) -> int:
 	var q := Quaternion.IDENTITY
 	if o.has("rot"):
@@ -49,10 +75,71 @@ func put(shape: int, at: Vector3, half: Vector3, mat: int, o: Dictionary = {}) -
 		q = o["quat"]
 	_p.append({
 		"s": shape, "at": at, "h": half, "q": q, "r": float(o.get("r", 0.7)), "a": o.get("a", Vector4.ZERO), "b": o.get("b", Vector4.ZERO),
-		"tint": o.get("tint", Color(0.3, 0.3, 0.3)), "wear": float(o.get("wear", 0.4)), "seed": int(o.get("seed", rng.randi() & 1023)),
-		"m": mat, "bits": layer | kind, "takes": bool(o.get("takes", TAKES.has(mat))),
+		"tint": o.get("tint", Color(0.3, 0.3, 0.3)), "wear": float(o.get("wear", 0.4)), "seed": int(o.get("seed", (hash(at) ^ (hash(half) * 31)) & 1023)),
+		"m": mat, "bits": kind, "shown": shown, "takes": bool(o.get("takes", TAKES.has(mat))),
+		"zone": zone, "sprite": sprite, "own": _own, "fold": _fold, "z": float(_depth.back()) if not _depth.is_empty() else (float((masses[_own]["hi"] as Vector3).z) if _own >= 0 else NAN),
 	})
 	return _p.size() - 1
+
+# ── 깊이를 나누는 방법 ─────────────────────────────────────
+
+# 여기부터 짓는 것은 모두 깊이 z 의 그림에 담는다. 등이나 배전함처럼 여러 도형이 한 물건일 때 쓴다.
+func card(z: float) -> void:
+	_depth.append(z)
+
+func uncard() -> void:
+	_depth.pop_back()
+
+# 덩어리를 연다. 앞면은 hi.z 의 그림에 담기고 옆면과 윗면과 아랫면은 보일 때가 있으면 따로 굽는다. 닫을 때까지 짓는 도형이 모두 이 덩어리에 든다.
+# o 에 적을 수 있는 것:
+#   cut    앞 모서리를 비스듬히 깎은 너비
+#   tol    면에서 이만큼 안에 있는 굴곡까지 그 면으로 친다. 골이 진 옆면이나 주름진 천은 6~8 이 알맞다
+#   sides  따로 구울 면. 기본은 "lrtb" 이고, 보일 때가 없는 면은 알아서 빠진다
+#   drop   굽지도 그리지도 않을 면. 다른 것이 그 자리를 그린다
+#   hollow 참이면 둘레 상자 속이 차 있지 않다. 다른 덩어리의 면이 이 속에 있어도 가려졌다고 치지 않는다
+#   with   같은 평면으로 이어지는 덩어리. 면을 구울 때 그 덩어리도 함께 보이게 해서 이음매에 틈이 서지 않는다
+#   look   현상할 때 쓸 이름(look.json 의 layers)
+func mass(lo: Vector3, hi: Vector3, o: Dictionary = {}) -> int:
+	masses.append({"lo": lo, "hi": hi, "cut": float(o.get("cut", 0.0)), "tol": float(o.get("tol", 3.0)), "sides": str(o.get("sides", "lrtb")), "drop": str(o.get("drop", "")),
+		"hollow": bool(o.get("hollow", false)), "with": int(o.get("with", -1)), "of": int(o.get("of", -1)), "look": str(o.get("look", "")), "zone": zone, "sprite": sprite})
+	_own = masses.size() - 1
+	return _own
+
+# 이미 지은 덩어리의 한 면을 따로 굽는다. 바닥에 낸 홈의 옆벽처럼 둘레 상자의 면이 아닌 자리에 쓴다.
+func face(of: int, side: String, lo: Vector3, hi: Vector3, o: Dictionary = {}) -> void:
+	var keep: int = _own
+	var opt: Dictionary = o.duplicate()
+	opt.merge({"sides": side, "of": of, "hollow": true}, true)
+	mass(lo, hi, opt)
+	_own = keep
+
+func close() -> void:
+	_own = -1
+
+# 닫은 덩어리에 더 붙일 것이 있을 때 다시 연다.
+func reopen(m: int) -> void:
+	_own = m
+
+# 상자 하나로 된 덩어리
+func solid(lo: Vector3, hi: Vector3, mat: int, o: Dictionary = {}, how: Dictionary = {}) -> int:
+	mass(lo, hi, how)
+	var i: int = block(lo, hi, mat, o)
+	close()
+	return i
+
+# 화면과 나란하지 않은 얇은 것을 연다. 위에서 내려다본 두 끝 a 와 b 를 (x, z) 로 적는다. y0 과 y1 은 위아래 끝이다.
+# eye 는 구울 때 눈이 있는 x 이다. 적지 않으면 가장 넓게 보이는 쪽에서 굽는다.
+func fold(a: Vector2, b: Vector2, y0: float, y1: float, eye: float = NAN) -> int:
+	folds.append({"a": a, "b": b, "y0": y0, "y1": y1, "eye": eye, "zone": zone, "sprite": sprite})
+	_fold = folds.size() - 1
+	return _fold
+
+func unfold() -> void:
+	_fold = -1
+
+# 그려지지 않고 빛에만 있는 것을 연다. 물과 젖은 길에 비치기만 하는 하늘이나, 화면 밖에서 그늘만 드리우는 것에 쓴다. unfold 로 닫는다.
+func unseen() -> void:
+	_fold = UNSEEN
 
 # 두 모서리로 적는 상자
 func block(lo: Vector3, hi: Vector3, mat: int, o: Dictionary = {}) -> int:
@@ -76,7 +163,7 @@ func ball_light(at: Vector3, radius: float, col: Color, power: float, group: int
 
 # 얼룩이나 칠. plane 은 F, k 는 종류마다 다른 치수(gl/matter.comp 의 marks 참고).
 func mark(kind_: int, at: Vector3, half: Vector2, plane: int, col: Color, power: float, k: Vector4 = Vector4.ZERO, angle: float = 0.0) -> void:
-	_k.append({"kind": kind_, "at": at, "half": half, "plane": plane, "col": col, "power": power, "k": k, "angle": deg_to_rad(angle), "bits": layer & 0xFFFF})
+	_k.append({"kind": kind_, "at": at, "half": half, "plane": plane, "col": col, "power": power, "k": k, "angle": deg_to_rad(angle), "zone": zone, "sprite": sprite})
 
 # 벽에 칠한 글자. 그림은 bake.py 가 만들어 넘긴 판에서 읽는다.
 func letters(word: String, at: Vector3, height: float, plane: int, col: Color, left: float) -> void:
@@ -114,7 +201,45 @@ func _bounds(e: Dictionary) -> AABB:
 		absf(b.x.z) * h.x + absf(b.y.z) * h.y + absf(b.z.z) * h.z) + Vector3(0.05, 0.05, 0.05)
 	return AABB((e["at"] as Vector3) - r, r * 2.0)
 
-func pack() -> Dictionary:
+static func par(z: float) -> float:
+	return 1.0 - EYE_D / (EYE_D - z)
+
+# 눈이 eye 에 있을 때 그 점이 그림에 찍히는 자리
+static func spot(v: Vector3, eye: Vector2) -> Vector2:
+	var q: float = par(v.z)
+	return Vector2(v.x, v.y) * (1.0 - q) + eye * q
+
+# 배치 자료에서 카메라 가운데가 움직이는 범위(왼쪽, 오른쪽, 위, 아래)를 읽는다. Stage.gd 의 _build_camera 와 같은 셈이다. 방 파일의 setting() 이 view 에 적는다.
+# 화면을 넓게 잡는 싸움터(FIXED, ARENA_FOLLOW)는 아직 굽지 못한다. 눈의 자리는 맞지만 한 화면에 드는 넓이가 달라서 HALF 와 bake.py 의 SCREEN 을 함께 넓혀야 한다.
+static func view_of(map: Dictionary) -> Array:
+	var size: Vector2 = map["world_size"]
+	var ground: float = float(map.get("ground_y", size.y - 120.0))
+	var mode: String = str(map.get("camera_mode", "HORIZONTAL"))
+	assert(mode in ["HORIZONTAL", "VERTICAL"], "[bake] 이 카메라는 아직 다루지 못한다: " + mode)
+	var out: Array = [HALF.x, size.x - HALF.x, HALF.y - 200.0, ground + (120.0 if mode == "VERTICAL" else 200.0) - HALF.y]
+	if float(out[3]) - float(out[2]) > 400.0:
+		# 앞면 그림은 눈높이 하나(REST.y)에서 굽는다. 카메라가 거기서 멀어질수록 한 장에 모은 것들이 서로 밀리고 발판의 옆면이 늘어진다
+		print("[BAKE] 주의: 카메라가 위아래로 %d px 움직이는 방이다. 그림마다 눈높이를 따로 잡기 전에는 어긋난다(docs/design/baked_rooms.md 3.1)" % int(float(out[3]) - float(out[2])))
+	return out
+
+# 카메라가 다니는 동안 화면에 들어올 수 있는 그림 좌표의 네모. eye 는 그 그림을 구운 눈자리, q0 과 q1 은 그림에 든 시차의 범위다.
+func reach(eye: Vector2, q0: float, q1: float) -> Rect2:
+	var out := Rect2()
+	var first: bool = true
+	for cx in [view[0], view[1]]:
+		for cy in [view[2], view[3]]:
+			var cam := Vector2(float(cx), float(cy))
+			for q in [q0, q1]:
+				var at: Vector2 = cam - (cam - Vector2(0.0, EYE_UP) - eye) * float(q)
+				var r := Rect2(at - HALF - Vector2(SLACK, SLACK), (HALF + Vector2(SLACK, SLACK)) * 2.0)
+				out = r if first else out.merge(r)
+				first = false
+	return out
+
+
+# 짓기가 끝나면 부른다. 도형을 셰이더가 읽는 꼴로 싸고, 구울 그림의 목록(jobs)을 함께 돌려준다.
+# split 이 거짓이면 그림을 나누지 않고 shown 인 것을 모두 한 장에 담는다. 방이 아니라 장치 하나를 찍을 때 쓴다.
+func pack(split: bool = true) -> Dictionary:
 	var n: int = _p.size()
 	var lo := PackedVector3Array()
 	var hi := PackedVector3Array()
@@ -122,8 +247,17 @@ func pack() -> Dictionary:
 		var box: AABB = _bounds(e)
 		lo.append(box.position)
 		hi.append(box.end)
+	var jobs: Array = []
+	if split:
+		jobs = _faces()
+		jobs.append_array(_thin())
+		jobs.append_array(_cards(lo, hi))
 	var tree: Dictionary = _tree(lo, hi)
 	var order: PackedInt32Array = tree["order"]
+	var slot := PackedInt32Array()
+	slot.resize(n)
+	for i in n:
+		slot[order[i]] = i
 	var prims := PackedByteArray()
 	prims.resize(n * 112)
 	var marks := PackedFloat32Array()
@@ -153,19 +287,317 @@ func pack() -> Dictionary:
 		for j in 96:
 			prims[o + j] = fb[j]
 		prims.encode_u32(o + 96, int(e["m"]))
-		prims.encode_u32(o + 100, int(e["bits"]))
-		prims.encode_u32(o + 104, int(e["seed"]))
+		prims.encode_u32(o + 100, (int(e["bits"]) & ~SEE) | (SEE if not split and bool(e["shown"]) else 0))
+		prims.encode_u32(o + 104, int(e["seed"]) | (int(e.get("job", 0)) << 10))
 		prims.encode_u32(o + 108, (from << 8) | mini(many - from, 255))
 	var lamps := PackedFloat32Array()
 	for e in _l:
 		var c: Color = e[8]
 		var w: float = float(e[9])
 		lamps.append_array([e[0].x, e[0].y, e[0].z, e[1], e[2].x, e[2].y, e[2].z, e[3], e[4].x, e[4].y, e[4].z, e[5], e[6].x, e[6].y, e[6].z, e[7], c.r * w, c.g * w, c.b * w, e[10]])
-	return {"prims": prims, "nodes": tree["nodes"], "lamps": lamps.to_byte_array(), "marks": marks.to_byte_array(), "n_lamp": _l.size(), "n": n, "n_mark": many}
+	for e in jobs:
+		var j: Dictionary = e
+		var seen := PackedInt32Array()
+		for i in j["prims"]:
+			seen.append(slot[int(i)])
+		j["see"] = seen
+	return {"prims": prims, "nodes": tree["nodes"], "lamps": lamps.to_byte_array(), "marks": marks.to_byte_array(), "n_lamp": _l.size(), "n": n, "n_mark": many, "jobs": jobs, "slot": slot}
 
-# 얼룩이 그 도형의 면에 닿는가. 같은 층이고, 네모가 겹치고, 면의 깊이가 8px 안에 있어야 한다.
+# 붙박이인 것과 움직이는 것의 자리 번호(첫 광선이 볼 것). 정답 그림과 빛줄기를 구울 때 쓴다.
+func still() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for i in _p.size():
+		if str(_p[i]["sprite"]) == "" and int(_p[i]["fold"]) != UNSEEN:
+			out.append(i)
+	return out
+
+# 깊이마다의 앞면. 자리와 물건이 같고 깊이가 비슷한 것끼리 한 장에 모은다.
+func _cards(lo: PackedVector3Array, hi: PackedVector3Array) -> Array:
+	var bag: Dictionary = {}
+	for i in _p.size():
+		var e: Dictionary = _p[i]
+		if int(e["fold"]) >= 0:
+			continue
+		var z: float = float(e["z"])
+		if is_nan(z):
+			z = (e["at"] as Vector3).z if ROUND.has(int(e["s"])) else hi[i].z
+		var key: String = "%s|%s" % [e["zone"], e["sprite"]]
+		if not bag.has(key):
+			bag[key] = []
+		var area: float = (hi[i].x - lo[i].x) * (hi[i].y - lo[i].y)
+		(bag[key] as Array).append([z, i, area * (1000.0 if int(e["own"]) >= 0 else 1.0)])
+	var out: Array = []
+	for key in bag:
+		var list: Array = bag[key]
+		var wide: float = float(loose.get(str(key).get_slice("|", 0), TOGETHER))
+		list.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+		var at: int = 0
+		while at < list.size():
+			var to: int = at
+			var w: float = 0.0
+			var zw: float = 0.0
+			while to < list.size() and par(float(list[at][0])) - par(float(list[to][0])) <= wide:
+				w += float(list[to][2])
+				zw += float(list[to][2]) * float(list[to][0])
+				to += 1
+			var z: float = snappedf(zw / w, 0.25)
+			var q: float = par(z)
+			var free: bool = str(key).ends_with("|")
+			var all: Rect2 = reach(REST, q, q)
+			var ids: Array = []
+			var rects: Array = []
+			var box := Rect2()
+			for j in range(at, to):
+				var i: int = int(list[j][1])
+				var r: Rect2 = _shade(lo[i], hi[i], q)
+				if free and not r.intersects(all):
+					continue
+				ids.append(i)
+				rects.append(r)
+			at = to
+			var part: PackedStringArray = str(key).split("|")
+			var turn: Array = range(ids.size())
+			turn.sort_custom(func(a: int, b: int) -> bool: return (rects[a] as Rect2).position.x < (rects[b] as Rect2).position.x)
+			var from: int = 0
+			while from < turn.size():
+				box = rects[turn[from]]
+				var till: int = from + 1
+				while till < turn.size() and (rects[turn[till]] as Rect2).position.x < box.end.x + APART:
+					box = box.merge(rects[turn[till]])
+					till += 1
+				var mine := PackedInt32Array()
+				var where: Array = []
+				var solids: Array = []             # 옆면과 앞뒤를 가릴 때 쓴다(bake.py 의 lay)
+				for j in range(from, till):
+					var i: int = ids[turn[j]]
+					mine.append(i)
+					where.append(rects[turn[j]])
+					_p[i]["job"] = out.size() + 1
+					solids.append([snappedf(lo[i].x, 0.1), snappedf(lo[i].y, 0.1), snappedf(lo[i].z, 0.1), snappedf(hi[i].x, 0.1), snappedf(hi[i].y, 0.1), snappedf(hi[i].z, 0.1), int(_p[i]["own"])])
+				from = till
+				out.append({"kind": "card", "zone": part[0], "sprite": part[1], "z": z, "eye": REST, "prims": mine, "rects": where, "solids": solids, "box": box.grow(2.0).intersection(all) if free else box.grow(2.0)})
+	return out
+
+# 앞면 그림에서 도형 하나가 차지하는 네모. 가로는 그림의 깊이로, 세로는 제 깊이로 줄어든다.
+func _shade(lo: Vector3, hi: Vector3, q: float) -> Rect2:
+	var x0: float = REST.x + (lo.x - REST.x) * (1.0 - q)
+	var x1: float = REST.x + (hi.x - REST.x) * (1.0 - q)
+	var y0: float = minf(spot(lo, REST).y, spot(Vector3(lo.x, lo.y, hi.z), REST).y)
+	var y1: float = maxf(spot(hi, REST).y, spot(Vector3(hi.x, hi.y, lo.z), REST).y)
+	return Rect2(x0, y0, x1 - x0, y1 - y0).grow(3.0)
+
+# 덩어리의 면 가운데 보일 때가 있는 것. 다른 덩어리에 파묻힌 데와 카메라가 닿지 않는 데는 빼고 드러난 만큼만 굽는다.
+func _faces() -> Array:
+	var out: Array = []
+	var ey0: float = float(view[2]) - EYE_UP
+	var ey1: float = float(view[3]) - EYE_UP
+	for m in masses.size():
+		var g: Dictionary = masses[m]
+		var lo: Vector3 = g["lo"]
+		var hi: Vector3 = g["hi"]
+		var cut: float = float(g["cut"])
+		var moving: bool = str(g["sprite"]) != ""
+		var from: int = int(g["of"]) if int(g["of"]) >= 0 else m
+		var ids := PackedInt32Array()
+		var near := PackedInt32Array()
+		for i in _p.size():
+			if int(_p[i]["own"]) == from:
+				ids.append(i)
+				near.append(i)
+			elif int(g["with"]) >= 0 and int(_p[i]["own"]) == int(g["with"]):
+				near.append(i)
+		var bits: int = OWNED | ((clampi(int(ceilf((float(g["tol"]) - 1.5) / 1.5)), 0, 7)) << 5)
+		for side in str(g["drop"]):
+			bits |= int(CUT[side])
+		for side in str(g["sides"]):
+			var bare: Rect2 = Rect2(0.0, 0.0, 1.0, 1.0) if moving else _bare(m, str(side))
+			if bare.size == Vector2.ZERO:
+				continue
+			var j: Dictionary = {"kind": "fold", "zone": g["zone"], "sprite": g["sprite"], "side": str(side), "look": g["look"], "own": from, "prims": near, "tol": g["tol"], "planes": [], "sees": []}
+			var knots: Array = []
+			var zb: float = lerpf(hi.z, lo.z, bare.end.y)
+			var df: float = par(zb) - par(hi.z)
+			var eye: Vector2 = REST
+			if side == "l" or side == "r":
+				var d: float = 1.0 if side == "r" else -1.0
+				var x: float = hi.x if side == "r" else lo.x
+				var far: float = HALF.x / (1.0 - par(zb))
+				eye.x = x + d * far
+				if not moving:
+					eye.x = clampf(eye.x, float(view[0]), float(view[1]))
+				var open: float = (eye.x - x) * d
+				if (open < 4.0 or open * df < 1.5) and cut <= 0.0:
+					continue
+				knots = [[x - d * (cut + 3.0), hi.z], [x - d * cut, hi.z]]
+				(j["planes"] as Array).append(Vector4(0.0, 0.0, 1.0, hi.z))
+				(j["sees"] as Array).append([0.0, 0.0, 1.0])
+				if cut > 0.0:
+					knots.append([x, hi.z - cut])
+					var s: float = sqrt(0.5)
+					(j["planes"] as Array).append(Vector4(d * s, 0.0, s, (d * (x - d * cut) + hi.z) * s))
+					(j["sees"] as Array).append([d, 0.0, EYE_D - hi.z - d * (x - d * cut)])
+				if open > 4.0 and hi.z - cut - zb > 2.0:
+					knots.append([x, zb])
+					(j["planes"] as Array).append(Vector4(d, 0.0, 0.0, d * x))
+					(j["sees"] as Array).append([d, 0.0, -d * x])
+				j["axis"] = 0
+				j["span"] = [lerpf(lo.y, hi.y, bare.position.x), lerpf(lo.y, hi.y, bare.end.x)]
+			else:
+				var d: float = 1.0 if side == "b" else -1.0
+				var y: float = hi.y if side == "b" else lo.y
+				if hi.z - lo.z < 8.0:
+					continue
+				var e0: float = ey0 if not moving else minf(ey0, y - 420.0)
+				if side == "t":
+					if (y - e0) * df < 1.0:
+						continue
+					eye.y = minf(ey0 + (ey1 - ey0) * 0.75, y - 0.55 * (y - e0))
+				else:
+					if (ey1 - y) * df < 1.0:
+						continue
+					eye.y = ey1
+				eye.x = clampf((lo.x + hi.x) * 0.5, float(view[0]), float(view[1])) if not moving else (lo.x + hi.x) * 0.5
+				knots = [[y - d * 3.0, hi.z], [y, hi.z], [y, zb]]
+				j["planes"] = [Vector4(0.0, 0.0, 1.0, hi.z), Vector4(0.0, d, 0.0, d * y)]
+				j["sees"] = [[0.0, 0.0, 1.0], [0.0, d, -d * y]]
+				j["axis"] = 1
+				j["span"] = [lerpf(lo.x, hi.x, bare.position.x), lerpf(lo.x, hi.x, bare.end.x)]
+			j["eye"] = eye
+			j["knots"] = knots
+			j["box"] = _fold_box(j, moving)
+			if (j["box"] as Rect2).size.x < 1.0 or (j["box"] as Rect2).size.y < 1.0:
+				continue
+			bits |= int(CUT[side])
+			out.append(j)
+		for i in ids:
+			# 덩어리의 끝까지 닿은 도형만 그 옆면을 내준다. 안쪽에 있는 것의 옆면은 따로 구운 면이 덮지 않는다
+			var b: AABB = _bounds(_p[i])
+			var give: int = bits
+			var off: Dictionary = {"l": b.position.x - lo.x, "r": b.end.x - hi.x, "t": b.position.y - lo.y, "b": b.end.y - hi.y}
+			for side in off:
+				if absf(float(off[side])) > cut + 4.0:
+					give &= ~int(CUT[side])
+			_p[i]["bits"] = int(_p[i]["bits"]) | give
+	return out
+
+# 접힌 그림이 차지하는 네모
+func _fold_box(j: Dictionary, moving: bool) -> Rect2:
+	var eye: Vector2 = j["eye"]
+	var out := Rect2()
+	var q0: float = 9.0
+	var q1: float = -9.0
+	var first: bool = true
+	for e in j["knots"]:
+		var u: float = float(e[0])
+		var z: float = float(e[1])
+		q0 = minf(q0, par(z))
+		q1 = maxf(q1, par(z))
+		for v in j["span"]:
+			var at: Vector2 = spot(Vector3(u, float(v), z) if int(j["axis"]) == 0 else Vector3(float(v), u, z), eye)
+			out = Rect2(at, Vector2.ZERO) if first else out.expand(at)
+			first = false
+	out = out.grow(2.5)
+	return out if moving else out.intersection(reach(eye, q0, q1))
+
+# 덩어리의 한 면에서 다른 덩어리 밖으로 드러난 데. 돌려주는 네모의 x 는 면의 길이 방향, y 는 앞(0)에서 뒤(1)로 간 비율이다.
+func _bare(m: int, side: String) -> Rect2:
+	var lo: Vector3 = masses[m]["lo"]
+	var hi: Vector3 = masses[m]["hi"]
+	const N: int = 24
+	var u0: int = N
+	var u1: int = -1
+	var w1: int = -1
+	var by: Array = _by(m, side)
+	for i in N:
+		for j in N:
+			var u: float = (float(i) + 0.5) / float(N)
+			var w: float = (float(j) + 0.5) / float(N)
+			var at := Vector3(0.0, 0.0, lerpf(hi.z, lo.z, w))
+			match side:
+				"l":
+					at = Vector3(lo.x - 1.0, lerpf(lo.y, hi.y, u), at.z)
+				"r":
+					at = Vector3(hi.x + 1.0, lerpf(lo.y, hi.y, u), at.z)
+				"t":
+					at = Vector3(lerpf(lo.x, hi.x, u), lo.y - 1.0, at.z)
+				"b":
+					at = Vector3(lerpf(lo.x, hi.x, u), hi.y + 1.0, at.z)
+			var open: bool = true
+			for b in by:
+				if (b as AABB).has_point(at):
+					open = false
+					break
+			if open:
+				u0 = mini(u0, i)
+				u1 = maxi(u1, i)
+				w1 = maxi(w1, j)
+	if u1 < 0:
+		return Rect2()
+	var a: float = maxf(0.0, float(u0) - 0.5) / float(N)
+	var b: float = minf(float(N), float(u1) + 1.5) / float(N)
+	return Rect2(a if u0 > 0 else 0.0, 0.0, (b if u1 < N - 1 else 1.0) - (a if u0 > 0 else 0.0), 1.0 if w1 == N - 1 else (float(w1) + 1.5) / float(N))
+
+# 덩어리의 한 면 바로 앞을 막을 수 있는 다른 덩어리들의 상자
+func _by(m: int, side: String) -> Array:
+	var lo: Vector3 = masses[m]["lo"]
+	var hi: Vector3 = masses[m]["hi"]
+	match side:
+		"l":
+			hi.x = lo.x - 0.9
+			lo.x -= 1.1
+		"r":
+			lo.x = hi.x + 0.9
+			hi.x += 1.1
+		"t":
+			hi.y = lo.y - 0.9
+			lo.y -= 1.1
+		"b":
+			lo.y = hi.y + 0.9
+			hi.y += 1.1
+	var here := AABB(lo, hi - lo)
+	var out: Array = []
+	for i in masses.size():
+		if i == m or i == int(masses[m]["of"]) or bool(masses[i]["hollow"]) or str(masses[i]["sprite"]) != "":
+			continue
+		var b := AABB(masses[i]["lo"], (masses[i]["hi"] as Vector3) - (masses[i]["lo"] as Vector3))
+		if b.intersects(here):
+			out.append(b)
+	return out
+
+# 화면과 나란하지 않은 얇은 것
+func _thin() -> Array:
+	var out: Array = []
+	for m in folds.size():
+		var g: Dictionary = folds[m]
+		var a: Vector2 = g["a"]
+		var b: Vector2 = g["b"]
+		if a.y < b.y:                     # 앞쪽 끝부터 적는다
+			a = g["b"]
+			b = g["a"]
+		var ids := PackedInt32Array()
+		for i in _p.size():
+			if int(_p[i]["fold"]) == m:
+				ids.append(i)
+		var moving: bool = str(g["sprite"]) != ""
+		var eye := Vector2(float(g["eye"]), REST.y)
+		if is_nan(eye.x):
+			var x: float = (a.x + b.x) * 0.5
+			eye.x = clampf(x + 620.0, float(view[0]), float(view[1])) if not moving else x + 620.0
+			if absf(eye.x - x) < 300.0:
+				eye.x = clampf(x - 620.0, float(view[0]), float(view[1]))
+			if absf(a.x - b.x) > absf(a.y - b.y):      # 화면과 나란한 데 가까운 것은 바로 앞에서 본다
+				eye.x = clampf(x, float(view[0]), float(view[1]))
+		var j: Dictionary = {"kind": "fold", "zone": g["zone"], "sprite": g["sprite"], "side": "x", "look": "", "prims": ids, "tol": 0.0, "planes": [], "sees": [[0.0, 0.0, 1.0]],
+			"axis": 0, "span": [g["y0"], g["y1"]], "eye": eye, "knots": [[a.x, a.y], [b.x, b.y]]}
+		j["box"] = _fold_box(j, moving)
+		if (j["box"] as Rect2).size.x < 1.0 or (j["box"] as Rect2).size.y < 1.0:
+			continue
+		out.append(j)
+	return out
+
+# 얼룩이 그 도형의 면에 닿는가. 같은 자리에서 지었고, 네모가 겹치고, 면의 깊이가 8px 안에 있어야 한다.
 func _touches(k: Dictionary, e: Dictionary, lo: Vector3, hi: Vector3) -> bool:
-	if (int(k["bits"]) & int(e["bits"])) == 0:
+	if str(k["zone"]) != str(e["zone"]) or str(k["sprite"]) != str(e["sprite"]):
 		return false
 	var at: Vector3 = k["at"]
 	var h: Vector2 = k["half"]

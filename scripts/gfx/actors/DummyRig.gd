@@ -1,5 +1,5 @@
 class_name DummyRig
-extends ActorRig
+extends MachineRig
 
 # 훈련용 더미. 용수철 기둥에 꽂은 자루 인형이고 가슴에 과녁이 그려져 있다. 맞으면 뒤로 넘어갔다가 오뚝이처럼 돌아온다.
 # 탄이 통하지 않는 더미는 과녁 위에 강철판을 덧대 놓았다. 튕겨 나가는 까닭이 그림에 있다.
@@ -93,6 +93,34 @@ func _paint(p: ActorPainter) -> void:
 	p.stroke([Vector2(3.4, -6.8), Vector2(4.8, -4.8)], 0.8, ink)
 	p.stroke([Vector2(4.8, -6.8), Vector2(3.4, -4.8)], 0.8, ink)
 	p.outline = true
+
+# ── 3D 로 구운 몸 ─────────────────────────────────────────
+# 부품의 원점은 위에서 쓰는 뼈와 같다(tools/bake/machines/dummy.gdshaderinc).
+
+func _sheet() -> String:
+	return "dummy"
+
+func _paint_baked(p: BakedPainter) -> void:
+	p.bone = STAND
+	p.shade(Vector2(0.0, 0.8), 15.0, 3.2, 0.80)
+	p.part("stand", STAND)
+	p.part("spring", POST, -1, 0.0, 1.0)
+	p.part("arms", ARMS, -1, 0.0, -3.0, 0.0, true)
+	p.part("sack", SACK_BONE, -1, 0.0, 2.0, 0.0, true)
+	if plated:
+		p.part("plate", SACK_BONE, -1, 0.0, 6.0, 0.0, true)
+		p.bone = SACK_BONE
+		p.glow(Vector2(1.0, -10.3), 9.0, 5.0, Color(1.0, 0.55, 0.20, 0.35))
+	p.part("skull", SKULL, -1, 0.0, 3.0, 0.0, true)
+
+func _dress_baked() -> void:
+	# 머리와 팔이 자루에, 자루가 용수철과 받침에 그늘을 떨군다.
+	mat.set_shader_parameter("bars", PackedVector4Array([Vector4(SACK_BONE, -14.0, -5.0, 6.2), Vector4(SKULL, -6.0, -1.0, 3.4), Vector4.ZERO, Vector4.ZERO,
+			Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]))
+	mat.set_shader_parameter("bar_z", PackedVector4Array([Vector4(2.6, 4.0, 0.0, 0.0), Vector4.ZERO]))
+	if plated:
+		mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(SACK_BONE, 1.0, -10.3, 9.5), Vector4.ZERO]))
+		mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(1.30, 0.62, 0.22, 11.0), Vector4.ZERO]))
 
 func _pose(dt: float) -> void:
 	# 맞은 쪽으로 넘어갔다가 흔들리며 돌아온다.

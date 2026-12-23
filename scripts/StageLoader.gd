@@ -52,6 +52,7 @@ const ORDER: Array = [
 	"scripts/gfx/HumanRig.gd",
 	"scripts/gfx/actors/BomberRig.gd",
 	"scripts/gfx/actors/CallerRig.gd",
+	"scripts/gfx/BakedMachines.gd",
 	"scripts/gfx/actors/DroneRig.gd",
 	"scripts/gfx/actors/GrenadierRig.gd",
 	"scripts/gfx/actors/GuardRig.gd",
@@ -121,6 +122,7 @@ const ORDER: Array = [
 	"scripts/StoryDialogue.gd",
 	"scripts/BulletTrap.gd",
 	"scripts/DisguisedSpike.gd",
+	"scripts/LaserTripwire.gd",
 	"scripts/VeilSight.gd",
 	"scripts/Player.gd",
 ]
