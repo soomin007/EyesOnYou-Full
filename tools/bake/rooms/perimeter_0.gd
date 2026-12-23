@@ -65,8 +65,8 @@ func zones() -> Dictionary:
 		"field": {"scale": 1.3, "spp": 64, "far": 9000.0, "together": 0.004},
 		"mid": {"scale": 1.9, "spp": 64},
 		"near": {"scale": 1.9, "spp": 64},
-		"low": {"scale": 1.4, "spp": 64, "lights": G.LOW | G.PIPE, "fog_lights": 0},
-		"bed": {"scale": 0.85, "spp": 64, "lights": G.LOW | G.PIPE, "fog_lights": 0, "near": 340.0},
+		"low": {"scale": 1.4, "spp": 64, "lights": G.SKY | G.LOW | G.PIPE, "fog_lights": 0},
+		"bed": {"scale": 0.95, "spp": 64, "lights": G.SKY | G.LOW | G.PIPE, "fog_lights": 0, "near": 340.0},
 	}.merged(Night.zones())
 	out["far"]["scale"] = 3.1
 	return out
@@ -129,7 +129,7 @@ func wall_z(x: float) -> float:
 
 # 자리는 카메라가 왼쪽 끝(640)에 있을 때의 화면 좌표다. 0.62 인 것은 카메라가 1px 갈 때 0.38px 흐른다.
 func _sky() -> void:
-	s.sky({"horizon": 345.0, "clouds": 0.62, "seed": 11, "top": Color(0.0027, 0.0046, 0.0076), "low": Color(0.0125, 0.0185, 0.0258), "glow": Color(0.0200, 0.0100, 0.0036), "reach": 105.0})
+	s.sky({"horizon": 345.0, "clouds": 0.62, "seed": 11, "top": Color(0.0010, 0.0019, 0.0036), "low": Color(0.0125, 0.0185, 0.0258), "glow": Color(0.0200, 0.0100, 0.0036), "reach": 105.0})
 	s.ridge(-260.0, 1700.0, 366.0, 44.0, 0.90, {"seed": 304})
 	s.trees(-120.0, 470.0, 410.0, 170.0, 0.62, {"seed": 507, "pines": 0.85, "mist": 1.0, "haze": 0.30})
 	s.chimney(764.0, 402.0, 11.0, 300.0, 0.62)
@@ -699,6 +699,10 @@ func _footings() -> void:
 
 # 옹벽의 물구멍. [x, y, 물때의 길이]
 const WEEPS: Array = [[-40.0, 656.0, 20.0], [148.0, 661.0, 24.0], [402.0, 653.0, 30.0], [604.0, 659.0, 16.0], [786.0, 652.0, 28.0], [1096.0, 657.0, 22.0], [1210.0, 657.0, 14.0], [1422.0, 654.0, 30.0], [1604.0, 658.0, 20.0], [1838.0, 652.0, 27.0], [2052.0, 656.0, 18.0], [2236.0, 653.0, 30.0], [2716.0, 657.0, 24.0], [2858.0, 654.0, 15.0], [3124.0, 656.0, 29.0], [3318.0, 652.0, 19.0], [3506.0, 658.0, 26.0]]
+# 물가의 갈대 [x, z, 키, 포기의 수]와, 물에 닿은 턱에 낀 이끼 [x, z, 가로 반, 앞뒤 반, 짙은 정도]
+const REEDS: Array = [[-96.0, 212.0, 44.0, 4], [322.0, 208.0, 58.0, 3], [398.0, 74.0, 30.0, 3], [872.0, 216.0, 38.0, 2], [1236.0, 72.0, 34.0, 4], [1532.0, 210.0, 62.0, 4], [1604.0, 222.0, 40.0, 2], [2098.0, 76.0, 27.0, 2], [2318.0, 214.0, 46.0, 3], [2868.0, 206.0, 56.0, 5], [3082.0, 73.0, 32.0, 3], [3470.0, 214.0, 42.0, 3]]
+const EDGES: Array = [[60.0, 72.0, 260.0, 13.0, 0.8], [760.0, 74.0, 320.0, 11.0, 0.6], [1500.0, 70.0, 210.0, 15.0, 0.9], [2350.0, 73.0, 440.0, 12.0, 0.7], [3300.0, 72.0, 360.0, 13.0, 0.8],
+	[240.0, 208.0, 300.0, 12.0, 0.8], [1010.0, 210.0, 240.0, 14.0, 0.6], [1660.0, 207.0, 280.0, 11.0, 0.9], [2560.0, 209.0, 330.0, 13.0, 0.7], [3360.0, 208.0, 260.0, 12.0, 0.8]]
 const RIBS_LOW: Array = [690.0, 1012.0, 1294.0, 1496.0, 1752.0, 2146.0, 2336.0, 2548.0, 2794.0, 3216.0, 3440.0, 3702.0]
 
 func _channel() -> void:
@@ -709,7 +713,7 @@ func _channel() -> void:
 	st._core(Vector3(STONE, GROUND + 9.0, -40.0), Vector3(RIGHT, BED + 6.0, 4.0), Kit.M.CONCRETE, wall)
 	k.zone = "bed"
 	k.solid(Vector3(LEFT, BED, 4.0), Vector3(RIGHT, BED + 3.0, 330.0), Kit.M.CONCRETE, {"tint": Color(0.110, 0.104, 0.090), "b": Vector4(150.0, 92.0, 1.0, 1.0), "seed": 45, "takes": true}, {"sides": "t", "look": "bed"})
-	k.solid(Vector3(LEFT, BED - 0.8, 84.0), Vector3(RIGHT, BED + 1.0, 196.0), Kit.M.WATER, {"tint": Color(0.016, 0.021, 0.019), "b": Vector4(1.5, 0.12, 0.0, 0.14), "takes": true}, {"sides": "t", "look": "bed"})
+	k.solid(Vector3(LEFT, BED - 0.8, 84.0), Vector3(RIGHT, BED + 1.0, 196.0), Kit.M.WATER, {"tint": Color(0.058, 0.067, 0.052), "b": Vector4(2.2, 0.12, 0.0, 0.26), "takes": true}, {"sides": "t", "look": "bed"})
 	k.zone = "low"
 	var d: RandomNumberGenerator = dice(9)
 	var was: int = k._p.size()
@@ -747,6 +751,20 @@ func _channel() -> void:
 	for e in [[-300.0, 560.0, 11.0, 15.0, 2.0, 41], [640.0, 1180.0, 11.0, 11.0, 6.0, 42], [1560.0, 2180.0, 11.0, 13.0, 5.0, 43], [2620.0, 3700.0, 11.0, 10.0, 9.0, 44], [-300.0, 900.0, 214.0, 17.0, 5.0, 45], [1300.0, 2700.0, 214.0, 15.0, 8.0, 46]]:
 		k.zone = "low" if float(e[2]) < 100.0 else "bed"
 		_grass(float(e[0]), float(e[1]), BED, float(e[2]), float(e[3]), float(e[4]), int(e[5]))
+	# 물가의 갈대. 화면을 가로지르는 물의 곧은 가장자리를 드문드문 끊는다
+	for i in REEDS.size():
+		var e: Array = REEDS[i]
+		k.zone = "low" if float(e[1]) < 90.0 else "bed"
+		k.card(float(e[1]))
+		for j in int(e[3]):
+			var high: float = float(e[2]) * d.randf_range(0.55, 1.0)
+			var w: float = d.randf_range(7.0, 17.0)
+			var at := Vector3(float(e[0]) + (float(j) - float(int(e[3]) - 1) * 0.5) * d.randf_range(12.0, 22.0), BED - high * 0.5, float(e[1]))
+			k.put(Kit.S.BLADES, at, Vector3(w, high * 0.5, 5.0), Kit.M.LEAF, {"tint": Color(0.165, 0.148, 0.098) * d.randf_range(0.65, 1.15), "a": Vector4(d.randf_range(4.0, 6.5), d.randf_range(0.8, 1.2), d.randf_range(6.0, 15.0), 0.75)})
+		k.uncard()
+	k.zone = "bed"
+	for e in EDGES:
+		k.mark(Kit.K.MOSS, Vector3(float(e[0]), BED, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color(0.036, 0.046, 0.022), float(e[4]), Vector4(1.0 if float(e[1]) < 100.0 else -1.0, 0.5, 0.0, 0.0))
 	k.mark(Kit.K.TIDE, Vector3(1800.0, BED - 13.0, 4.0), Vector2(2700.0, 14.0), Kit.F.WALL, Color(0.20, 0.185, 0.145), 0.7)
 	k.mark(Kit.K.MOSS, Vector3(1800.0, BED - 10.0, 4.0), Vector2(2700.0, 15.0), Kit.F.WALL, Color(0.050, 0.066, 0.030), 0.9, Vector4(1.0, 0.7, 0.0, 0.0))
 	k.zone = "near"
@@ -773,7 +791,7 @@ func _marks() -> void:
 func _lights() -> void:
 	st.skylight(-200.0, 3800.0, 400.0, 0.21, {"group": G.SKY})
 	st.fill(-200.0, 3800.0, 420.0, 0.115, {"group": G.SKY, "z": 700.0, "col": Color(0.62, 0.78, 1.0)})      # 앞이 트여 있어 보는 쪽의 하늘빛도 앞면에 옅게 든다
-	k.rect_light(Vector3(-240.0, 600.0, -2500.0), Vector3(900.0, 0.0, 0.0), Vector3(0.0, 70.0, 0.0), Vector3(0.0, -0.20, 1.0), Color(0.62, 0.78, 1.0), 13.0, 50.0, 84.0, G.MIST)
+	k.rect_light(Vector3(-240.0, 600.0, -2500.0), Vector3(900.0, 0.0, 0.0), Vector3(0.0, 70.0, 0.0), Vector3(0.0, -0.20, 1.0), Color(0.62, 0.78, 1.0), 25.0, 50.0, 84.0, G.MIST)
 	var beam: Vector3 = (WATCH_TO - WATCH_AT).normalized()
 	var u: Vector3 = Vector3.UP.cross(beam).normalized() * 5.0
 	k.zone = "deep"
@@ -781,4 +799,4 @@ func _lights() -> void:
 	st.lens(WATCH_AT, u, beam.cross(u).normalized() * 5.0, beam, 22000.0, {"group": G.WATCH, "col": Color(1.0, 0.86, 0.66), "inner": 2.6, "outer": 5.4, "shine": 7.0})
 	k.uncard()
 	k.zone = "near"
-	st.fill(-200.0, 3800.0, 640.0, 0.11, {"group": G.LOW, "z": 420.0, "col": Color(0.66, 0.80, 1.0)})      # 하늘빛이 옹벽과 배수로에 고인 몫
+	st.fill(-200.0, 3800.0, 640.0, 0.10, {"group": G.LOW, "z": 420.0, "col": Color(0.66, 0.80, 1.0)})      # 하늘빛이 옹벽과 배수로에 고인 몫

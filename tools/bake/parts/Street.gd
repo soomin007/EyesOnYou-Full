@@ -898,19 +898,48 @@ func car(x: float, y: float, z: float, dir: float = 1.0, kind: int = 0, o: Dicti
 	var axles: Vector2 = Vector2(0.98, 3.72) if kind == 0 else Vector2(1.12, 4.18)
 	var tint: Color = o.get("tint", Color(0.070, 0.082, 0.090) if kind == 0 else Color(0.160, 0.158, 0.150))
 	_car_body(Vector3(x, y - half.y, z), half, dir, kind, tint, o)
-	for e in [axles.x, axles.y]:
-		var wx: float = x + dir * (float(e) * 32.0 - half.x)
-		for s in [-1.0, 1.0]:
+	for s in [1.0, -1.0]:      # 앞쪽 바퀴는 몸통과 한 장에 담는다. 따로 두면 몸통 그림의 검은 바퀴집이 바퀴를 덮는다
+		for e in [axles.x, axles.y]:
+			var wx: float = x + dir * (float(e) * 32.0 - half.x)
 			var at := Vector3(wx, y - 10.5, z + (half.z - 5.6) * float(s))
 			if bool(o.get("blocks", false)):
 				for i in 2:
 					k.block(Vector3(wx - 6.0 + float(i), y - 3.6 * float(i + 1), at.z - 4.0), Vector3(wx + 6.0 - float(i), y - 3.6 * float(i), at.z + 4.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.8, "r": 0.5})
 			else:
 				_wheel(at, 10.5, 3.4, float(s))
+		if float(s) > 0.0:
+			_shut()
 	k.block(Vector3(x - half.x * 0.84, y - 11.0, z - half.z * 0.80), Vector3(x + half.x * 0.84, y - 6.6, z + half.z * 0.80), Kit.M.PLAIN, DULL)      # 차 밑
 	settle(was)
 
+# 앞뒤 끝면과 지붕과 보닛은 따로 굽는다. 옆모습 한 장만 두면 카메라가 비켜설 때 종이를 오려 세운 것처럼 보인다. 덩어리를 연 채로 돌아가므로 바퀴를 더하고 _shut 으로 닫는다.
+# 윗면은 높이가 3px 넘게 어긋나면 옆으로 미끄러진다. 그래서 비스듬한 앞창과 뒷창은 낮은 계단처럼 나눠 담는다. 종류마다 [뒤 끝에서 잰 시작, 끝, 높이](m)를 적는다.
+const CAR_TOPS: Array = [
+	[[0.24, 0.80, 1.065], [0.80, 1.16, 1.175], [1.16, 1.52, 1.335], [1.52, 2.80, 1.42], [2.80, 3.14, 1.29], [3.14, 3.48, 1.12], [3.48, 4.10, 0.985], [4.10, 4.54, 0.85]],
+	[[0.32, 3.20, 1.93], [3.20, 3.72, 1.865], [3.72, 3.895, 1.72], [3.895, 4.07, 1.564], [4.07, 4.245, 1.406], [4.245, 4.42, 1.249], [4.42, 4.90, 1.095]],
+	[[0.10, 0.30, 2.415], [0.30, 1.30, 2.43], [1.30, 1.46, 2.34]]]
+# 앞뒤 끝면. 종류마다 [앞이면 1 뒤면 -1, 아래 끝, 위 끝, 뒤 끝에서 잰 자리](m)를 적는다. 자리는 그 높이에서 가장 안쪽으로 들어간 데로 잡는다.
+# 바깥쪽으로 잡으면 앞창처럼 들어간 데의 앞 끝이 면을 벗어나 빠지고, 그것을 담으려고 면을 앞으로 늘이면 카메라가 지나간 뒤에 그 늘인 만큼이 차 앞에 떠 보인다.
+# 위 끝은 그 자리의 차 높이보다 0.09m 낮게 적는다. 면의 그림은 둘레로 3px 넓으므로, 높이대로 적으면 뒤에서 볼 때 그 여백이 지붕선 위로 가시처럼 솟는다.
+# 승합차의 가파른 앞창은 윗면과 끝면에 모두 담는다. 바로 앞에서는 윗면이, 멀리 비켜서면 끝면이 맞고 그 사이에서는 서로의 틈을 메운다.
+const CAR_ENDS: Array = [
+	[[1.0, 0.22, 0.60, 4.54], [-1.0, 0.22, 0.80, 0.10]],
+	[[1.0, 0.20, 0.77, 5.05], [1.0, 0.78, 0.92, 4.90], [1.0, 1.17, 1.24, 4.245], [1.0, 1.33, 1.39, 4.07], [1.0, 1.49, 1.55, 3.895], [1.0, 1.65, 1.71, 3.72],
+		[-1.0, 0.20, 1.67, 0.11], [-1.0, 1.74, 1.80, 0.30]],
+	[[1.0, 0.40, 1.32, 1.73], [1.0, 1.40, 1.76, 1.59], [1.0, 1.84, 2.19, 1.46], [-1.0, 0.42, 2.16, 0.03]]]
+
 func _car_body(at: Vector3, half: Vector3, dir: float, kind: int, tint: Color, o: Dictionary) -> void:
+	var own: int = _open(at - half, at + half, {"sides": "", "hollow": true, "tol": 6.0})
+	for e in CAR_ENDS[kind]:
+		var s: float = float(e[0]) * dir
+		var ex: float = at.x + dir * (float(e[3]) * 32.0 - half.x)
+		var past: float = minf(14.0, (float(e[2]) - float(e[1]) + 0.1) * 48.0)      # 바깥쪽으로 나온 데는 면의 뒤 끝을 넘어 비친다. 길게 늘이면 등을 돌렸을 때 차 위로 솟아 보인다
+		k.face(own, "r" if s > 0.0 else "l", Vector3(minf(ex, ex - 3.0 * s), at.y + half.y - float(e[2]) * 32.0, at.z - half.z - past), Vector3(maxf(ex, ex - 3.0 * s), at.y + half.y - float(e[1]) * 32.0, at.z + half.z), {"tol": 9.0})
+	for e in CAR_TOPS[kind]:
+		var x0: float = at.x + dir * (float(e[0]) * 32.0 - half.x)
+		var x1: float = at.x + dir * (float(e[1]) * 32.0 - half.x)
+		var top: float = at.y + half.y - float(e[2]) * 32.0
+		k.face(own, "t", Vector3(minf(x0, x1) - 5.0, top, at.z - half.z), Vector3(maxf(x0, x1) + 5.0, top + 3.0, at.z + half.z), {"tol": 4.5})      # 옆에서 보면 계단 사이로 뒤가 비치므로 서로 겹친다
 	k.put(Kit.S.CAR, at, half, Kit.M.CAR, {"rot": Vector3(0.0, 0.0 if dir > 0.0 else 180.0, 0.0), "tint": tint, "r": 3.0, "wear": 0.4, "takes": false,
 		"a": Vector4(float(kind), 0.0, 0.0, 0.0), "b": Vector4(float(kind), float(o.get("dust", 0.35)), float(o.get("rust", 0.25)), 1.0 if bool(o.get("on", false)) else 0.0)})
 
@@ -925,6 +954,8 @@ func truck(x: float, y: float, z: float, dir: float = 1.0, o: Dictionary = {}) -
 	var rear: float = x - dir * long_ * 0.5
 	var cab := Vector3(29.6, 39.2, 34.0)
 	_car_body(Vector3(front - dir * cab.x, y - cab.y, z), cab, dir, 2, tint, o)
+	_wheel(Vector3(front - dir * (59.2 - 1.05 * 32.0), y - 14.4, z + 28.0), 14.4, 4.0, 1.0)
+	_shut()
 	var a: float = minf(rear, front - dir * 66.0)
 	var b: float = maxf(rear, front - dir * 66.0)
 	for s in [-1.0, 1.0]:
@@ -940,8 +971,8 @@ func truck(x: float, y: float, z: float, dir: float = 1.0, o: Dictionary = {}) -
 	while i < b - 14.0:      # 옆면의 세운 살
 		p.plate(Vector3(i, y - 103.0, z + 34.0), Vector3(i + 2.0, y - 34.0, z + 36.0), box * 0.86, 0.5)
 		i += 27.0
+	_wheel(Vector3(front - dir * (59.2 - 1.05 * 32.0), y - 14.4, z - 28.0), 14.4, 4.0, -1.0)
 	for s in [-1.0, 1.0]:
-		_wheel(Vector3(front - dir * (59.2 - 1.05 * 32.0), y - 14.4, z + 28.0 * float(s)), 14.4, 4.0, float(s))
 		_wheel(Vector3(rear + dir * 44.0, y - 14.4, z + 26.0 * float(s)), 14.4, 7.0, float(s))
 		p.plate(Vector3(rear + dir * 44.0 - 17.0, y - 30.4, z + 26.0 * float(s) - 7.0), Vector3(rear + dir * 44.0 + 17.0, y - 29.0, z + 26.0 * float(s) + 7.0), DEEP, 0.5, 1.0)
 	k.put(Kit.S.CYL, Vector3(front - dir * 92.0, y - 19.0, z + 27.0), Vector3(7.0, 13.0, 7.0), Kit.M.STEEL, {"rot": Vector3(0.0, 0.0, 90.0), "tint": Parts.BARE * 0.42, "b": Vector4(0.4, 0.0, 0.0, 0.0)})
