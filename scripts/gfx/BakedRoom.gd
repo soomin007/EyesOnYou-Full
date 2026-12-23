@@ -11,7 +11,11 @@ const SHADER: String = "res://assets/shaders/baked.gdshader"
 const BEAM_BACK: float = 0.68
 const BEAM_BACK_Z: int = -14
 # 층을 놓는 z. 인물(0) 뒤, 옛 그림과 같은 자리다. 앞쪽 실루엣만 인물보다 앞이고, 바닥보다 아래에만 있어 인물을 가리지 않는다.
-const Z: Dictionary = {"far": -20, "mid": -19, "giant": -19, "wall": -18, "floor": -17, "yard": -16, "pier": -15, "fix": -11, "beam": -10, "beam_b": -14, "front": 6}
+const Z: Dictionary = {"far": -20, "mid": -19, "giant": -19, "wall": -18, "floor": -17, "yard": -16, "pier": -15, "fix": -11, "fix_off": -11, "beam": -10, "beam_b": -14, "front": 6}
+
+# 고장 난 형광등이 한 차례에 꺼지는 때(x 부터 y 초 동안). 몇 초에 한 번 서너 번 깜빡인다.
+const BLINK: Array[Vector2] = [Vector2(0.00, 0.05), Vector2(0.12, 0.04), Vector2(0.34, 0.15), Vector2(0.55, 0.04)]
+const BLINK_EVERY: float = 6.4
 
 static var live: BakedRoom = null      # 지금 방. 구운 그림이 없는 방이면 null
 
@@ -24,6 +28,7 @@ var _weight: Node2D = null
 var _wheels: Array[Node2D] = []
 var _ropes: Array[ColorRect] = []
 var _sway: Array[Node2D] = []          # 승강로에 매달려 천천히 오르내리는 큰 승강대
+var _sick: Array[MeshInstance2D] = []  # 고장 난 등이 꺼졌을 때 덮는 그림
 var _age: float = 0.0
 var _floor: Array[ShaderMaterial] = []  # 바닥 윗면. 인물과 이동 발판의 그림자를 받는다
 var _size: Dictionary = {}              # 노드마다 재어 둔 [반너비, 발까지의 높이]
@@ -57,6 +62,9 @@ func _mount() -> void:
 		if not bool(t["sprite"]):
 			var m: MeshInstance2D = _part(t, Vector2.ZERO, int(Z.get(str(t["layer"]), -12)))
 			add_child(m)
+			if bool(t["off"]):
+				m.visible = false
+				_sick.append(m)
 			if str(t["layer"]) == "beam":
 				var b: MeshInstance2D = m.duplicate() as MeshInstance2D
 				b.material = (m.material as ShaderMaterial).duplicate()
@@ -218,12 +226,23 @@ func _half(n: Node2D) -> Vector2:
 		_size[id] = h
 	return _size[id]
 
+# 고장 난 등이 지금 꺼져 있는지. 전역 난수를 쓰지 않으려고 몇 번째 차례인지로 때를 흩뜨린다.
+static func _out(age: float) -> bool:
+	var turn: float = floorf(age / BLINK_EVERY)
+	var t: float = age - turn * BLINK_EVERY - 0.6 - 4.6 * absf(fmod(sin(turn * 12.9898 + 1.7) * 43.7, 1.0))
+	for b in BLINK:
+		if t >= b.x and t < b.x + b.y:
+			return true
+	return false
+
 func _process(delta: float) -> void:
+	_age += delta
 	if not _floor.is_empty():
 		_cast()
+	for m in _sick:
+		m.visible = _out(_age)
 	if not _sway.is_empty():
 		var o: Dictionary = _rig["sway"]
-		_age += delta
 		for n in _sway:
 			n.position.y = float(o["by"]) * sin(_age * TAU / float(o["secs"]))
 	if _lift == null or not is_instance_valid(_lift):

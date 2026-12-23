@@ -19,10 +19,11 @@ const AMBER: Color = Color(0.50, 0.270, 0.040)
 const INK: Color = Color(0.022, 0.022, 0.023)
 const PAINT_W: Color = Color(0.55, 0.54, 0.50)
 
+const SICK_X: float = 560.0                      # 깜빡이는 형광등. 인물이 다니는 높이가 아니라 바닥 아래에 둔다
 # 층(비트). 뒤에서 앞으로. PIT 은 구덩이 옆벽, DEEP 은 구덩이 안쪽 벽이다.
 enum L { FAR = 1, MID = 2, WALL = 4, YARD = 8, PIER = 16, FLOOR = 32, FIX = 64, FRONT = 128, FERRY_A = 256, LIFT = 512, FERRY_B = 1024, WEIGHT = 2048, WHEEL = 4096, PIT = 8192, DEEP = 16384, GIANT = 32768 }
 # 빛 묶음(비트)
-enum G { KEY = 1, SECOND = 2, YARD = 4, CAGE = 8, DOOR = 16, HALL = 32, LOW = 64, FILL = 128, HOT = 256, PLAIN = 512, SKY = 1024 }
+enum G { KEY = 1, SECOND = 2, YARD = 4, CAGE = 8, DOOR = 16, HALL = 32, LOW = 64, FILL = 128, HOT = 256, PLAIN = 512, SKY = 1024, SICK = 2048 }
 
 var k: RefCounted = null
 var p: RefCounted = null
@@ -32,7 +33,7 @@ func setting() -> Dictionary:
 	return {
 		"eye_y": 250.0, "eye_d": 1300.0, "home_x": 1300.0, "sway": 420.0, "anchor_x": 640.0, "anchor_y": 440.0,
 		"view": [640.0, 1960.0, 160.0, 440.0],      # 게임 카메라의 가운데가 움직이는 범위: 왼쪽, 오른쪽, 위, 아래
-		"lights": 0xFFFF ^ G.PLAIN, "fog_lights": G.HALL | G.LOW,
+		"lights": 0xFFFF ^ G.PLAIN, "fog_lights": G.HALL | G.LOW | G.SICK,
 		"fog": 0.00062, "fog_g": 0.42, "amb": Vector4(0.0030, 0.0031, 0.0034, 0.024),
 		"fog_tint": Vector4(0.90, 0.95, 1.0, 0.0), "fog_room": Vector4(240.0, 900.0, 0.22, 0.7),
 	}
@@ -50,6 +51,9 @@ func layers() -> Array:
 		# 벽 가까이에 달린 등의 빛줄기는 벽을 따라 움직여야 빛 웅덩이와 어긋나지 않는다.
 		{"name": "beam_b", "see": 0x7FFF ^ (L.FERRY_A | L.FERRY_B | L.LIFT | L.WEIGHT | L.WHEEL | L.FIX), "par": _par(-180.0), "box": _span(_par(-180.0), 626.0), "scale": 0.5, "spp": 128, "beam": true, "fog_lights": G.SECOND | G.YARD | G.CAGE},
 		{"name": "fix", "see": L.FIX | L.PIT, "hold": Kit.HOLD, "par": 0.0, "box": Rect2(-24.0, -224.0, 2648.0, 1048.0), "scale": 2.0, "spp": 64},
+		# 고장 난 형광등이 꺼진 때의 그림. 등 하나만 빼고 같은 눈으로 구워 두고, 깜빡일 때만 위에 덮는다.
+		{"name": "fix_off", "see": L.FIX | L.PIT, "hold": Kit.HOLD, "par": 0.0, "box": Rect2(SICK_X - 160.0, 640.0, 320.0, 184.0), "scale": 2.0, "spp": 64, "off": true,
+			"lights": 0xFFFF ^ (G.PLAIN | G.SICK), "fog_lights": G.HALL | G.LOW},
 		{"name": "beam", "see": 0x7FFF ^ (L.FERRY_A | L.FERRY_B | L.LIFT | L.WEIGHT | L.WHEEL), "par": 0.0, "box": Rect2(-24.0, -224.0, 2648.0, 850.0), "scale": 0.5, "spp": 128, "beam": true, "fog_lights": G.KEY | G.DOOR},
 	]
 	out.append({"name": "front", "see": L.FRONT, "par": _par(240.0), "box": _front_box(), "scale": 0.75, "spp": 96, "lens": 13.0, "focus": 0.0, "near": 330.0})
@@ -677,7 +681,7 @@ func _lights() -> void:
 	k.rect_light(Vector3(x, 456.0, -76.0), Vector3(30.0, 0.0, 0.0), Vector3(0.0, 0.0, 30.0), Vector3(0.0, 1.0, 0.18), Color(1.0, 0.66, 0.30), 30.0, 70.0, 89.0, G.DOOR)
 	# 바닥 아래의 벽등. 관이 지나는 곳을 알아볼 만큼만 켠다.
 	for lx in [150.0, 560.0, 1420.0, 2180.0, 2480.0]:
-		p.tube(Vector3(float(lx), 673.0, 0.0), 17.0, 46.0, G.LOW, Color(1.0, 0.90, 0.74))
+		p.tube(Vector3(float(lx), 673.0, 0.0), 17.0, 46.0, G.SICK if float(lx) == SICK_X else G.LOW, Color(1.0, 0.90, 0.74))
 	# 승강로 꼭대기의 천창. 회랑의 턱과 짐의 윗면에 빛이 걸리고 아래층은 어둠에 잠긴다.
 	k.rect_light(Vector3(1250.0, -1250.0, -860.0), Vector3(1100.0, 0.0, 0.0), Vector3(0.0, 0.0, 260.0), Vector3(0.0, 1.0, 0.0), Color(0.84, 0.92, 1.0), 9.0, 60.0, 86.0, G.SKY)
 	# 깊은 홀의 높은 등. 빛이 위에만 고이고 아래로는 잦아든다. 매달린 승강대의 뒤와 위를 비춰 윤곽이 산다.

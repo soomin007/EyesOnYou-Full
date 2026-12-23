@@ -66,7 +66,7 @@ func _run() -> void:
 			f.store_buffer((got[i] as Image).get_data())
 			f.close()
 		_write("%s/%s.json" % [job["out"], lay["name"]], JSON.stringify({"x": box.position.x, "y": box.position.y, "w": size.x, "h": size.y, "scale": scale, "par": lay["par"], "beam": beam, "ground": lay.get("ground", 0.0),
-			"sprite": lay.get("sprite", false), "at": [(lay.get("at", Vector2.ZERO) as Vector2).x, (lay.get("at", Vector2.ZERO) as Vector2).y]}))
+			"sprite": lay.get("sprite", false), "off": lay.get("off", false), "at": [(lay.get("at", Vector2.ZERO) as Vector2).x, (lay.get("at", Vector2.ZERO) as Vector2).y]}))
 		print("[BAKE] %s %dx%d, 표본 %d, %d ms (그래픽 카드 %d ms)" % [lay["name"], size.x, size.y, spp, Time.get_ticks_msec() - t0, int(tr.busy_ms)])
 	print("[BAKE] DONE")
 	get_tree().quit()

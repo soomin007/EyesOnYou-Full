@@ -191,6 +191,12 @@ def develop(d: Path, room: str, only: list[str] | None = None) -> dict:
         own = {**look, **look.get("layers", {}).get(name, {})}
         al = np.clip(raw[..., 3:4], 0.0, 1.0)
         c = raw[..., :3]
+        if meta.get("off"):                                       # 등을 끈 그림. 빛은 빼고 구웠지만 유리는 스스로 빛나는 색으로 남으므로 식은 유리색으로 덮고, 가장자리는 원래 그림에 녹인다
+            glass = cv2.dilate(((c @ LUM) > 2.0).astype(np.uint8), np.ones((3, 3), np.uint8))[..., None] > 0
+            c = np.where(glass, np.array([0.013, 0.0125, 0.012], np.float32), c)
+            ramp = [np.clip((np.minimum(np.arange(n), n - 1 - np.arange(n)) + 0.5) / (40.0 * float(meta["scale"])), 0.0, 1.0) for n in c.shape[1::-1]]
+            ramp[1][c.shape[0] // 2:] = 1.0                       # 아래 끝은 화면 밖이다
+            al = al * (ramp[0][None, :] * ramp[1][:, None]).astype(np.float32)[..., None]
         if not meta.get("sprite") and float(own.get("halo", 0.0)) > 0.0:
             glow = halo(c * al, float(meta["scale"]), own)
             c = c + glow
@@ -367,7 +373,7 @@ def seen_cells(plan: dict, done: dict) -> dict:
         low = cv2.erode(rgba[..., 3], np.ones((k, k), np.uint8), borderType=cv2.BORDER_CONSTANT, borderValue=0.0)
         yy = np.clip(((np.arange(h) + 0.5) * CELL * sc).astype(int), 0, rgba.shape[0] - 1)
         xx = np.clip(((np.arange(w) + 0.5) * CELL * sc).astype(int), 0, rgba.shape[1] - 1)
-        solid[n] = (low[np.ix_(yy, xx)] > 0.996) & (n not in ("front", "giant") and not done[n][1].get("beam"))
+        solid[n] = (low[np.ix_(yy, xx)] > 0.996) & (n not in ("front", "giant") and not done[n][1].get("beam") and not done[n][1].get("off"))
     pad = 32.0                                                    # 화면이 흔들릴 때 드러나는 몫
     for cy in np.linspace(y0, y1, 9):
         for cx in np.linspace(x0, x1, 60):
@@ -491,7 +497,7 @@ def cmd_pack(a: argparse.Namespace) -> int:
             quads.setdefault(page, []).append([x, y, px, py, cw, ch])
         for page, q in quads.items():
             layers.append({"layer": name, "page": f"{book.tag}{page}", "x": round(meta["x"], 3), "y": round(meta["y"], 3), "scale": sc, "par": round(float(meta["par"]), 6),
-                           "beam": beam, "ground": bool(meta["ground"]), "sprite": sprite, "at": meta.get("at", [0, 0]), "quads": q})
+                           "beam": beam, "ground": bool(meta["ground"]), "sprite": sprite, "off": bool(meta.get("off")), "at": meta.get("at", [0, 0]), "quads": q})
     made, jobs, pixels, sizes = set(), [], 0, {}
     with ThreadPoolExecutor(max_workers=6) as pool:
         for book in (walls, rays):

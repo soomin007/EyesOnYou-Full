@@ -15,6 +15,7 @@ uniform float par = 0.0;
 uniform vec2 plane = vec2(0.0, 0.0);      // 바닥 띠일 때 x 바닥 높이, y 눈높이
 uniform float near = 1.0;                 // 순간 빛을 받는 정도. 안개 너머의 먼 층은 거의 받지 않는다
 uniform float beam = 0.0;                 // 0 보다 크면 안개 속 빛줄기이고 값은 얹는 몫이다. 더하기로 얹고 천천히 흐른다
+uniform float show = 1.0;                 // 덮는 정도. 고장 난 등이 꺼진 그림을 잠깐씩 덮을 때 쓴다
 uniform float drift = 0.0;                // 1 이면 먼 홀. 고인 안개가 천천히 흐른다
 uniform sampler2D cloud_tex : repeat_enable, filter_linear;
 uniform vec3 slab = vec3(0.0);            // 바닥판: x 윗면, y 아랫면, z 앞 끝의 깊이. 바닥 위에서 터진 빛은 이 판이 가린다
@@ -110,7 +111,7 @@ float cast(vec2 p) {
 
 void fragment() {
 	vec4 t = texture(TEXTURE, UV);
-	float a = t.a;
+	float a = t.a * show;
 	vec3 c = t.rgb * t.rgb;
 	if (feet_n > 0) {
 		c *= cast(wp);
