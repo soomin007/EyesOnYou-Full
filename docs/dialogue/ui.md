@@ -381,7 +381,7 @@
 
 | 순서 | KO | EN |
 |---|---|---|
-| 1 | 공중에서 점프를 한 번 더 누르면 더 높이 뜁니다. 높은 발판은 이중 점프로 오르세요. | Press jump again in midair to go higher. Use a double jump for the high platforms. |
+| 1 | 공중에서 점프를 한 번 더 누르면 더 높이 뜁니다. 높은 발판은 더블 점프로 오르세요. | Press jump again in midair to go higher. Use a double jump for the high platforms. |
 | 2 | 적의 머리 위에 느낌표가 뜨면 들킨 것입니다. 등 뒤로 돌아가면 들키지 않고 가까이 갈 수 있습니다. | An exclamation mark over an enemy means it has seen you. Come up behind it and you won't be noticed. |
 | 3 | 대시하는 순간에는 다치지 않습니다. 총알이 코앞에 왔을 때 대시하면 그대로 지나갑니다. | You can't be hurt at the start of a dash. Dash just as a bullet reaches you and it passes right through. |
 | 4 | 적을 모두 잡지 않아도 됩니다. 대부분의 방은 출구까지만 가면 지나갈 수 있습니다. | You don't have to take down every enemy. In most rooms, getting to the exit is enough. |
@@ -389,7 +389,7 @@
 | 6 | 가까이에서 적을 잡으면 회복 조각이 날아옵니다. 네 개를 모으면 체력 한 칸이 찹니다. | Take down an enemy up close and a heal shard flies to you. Four of them restore one heart. |
 | 7 | 공격이 닿기 직전에 대시하면 시간이 잠깐 느려지고 회복 조각을 하나 얻습니다. | Dash right before an attack lands and time slows for a moment. You also get a heal shard. |
 | 8 | 저격수의 조준선이 하얗게 변하며 멈추면 곧 쏩니다. 그때 뛰거나 발판에서 내려서면 빗나갑니다. | When a sniper's aim line stops and turns white, it fires. Jump or drop off the platform and it misses. |
-| 9 | 드론은 요원이 뛰어도 따라 올라오지 않습니다. 옆으로 비켜서 이중 점프로 높이를 맞추고 쏘세요. | Drones don't climb after you when you jump. Step aside, double jump to their height, then shoot. |
+| 9 | 드론은 밑에서 점프해도 따라 올라오지 않습니다. 옆으로 비켜서 더블 점프로 같은 높이까지 뛰어올라 쏘세요. | Drones don't rise when you jump. Step aside, double jump to their level, then shoot. |
 | 10 | 방패병이 방패로 밀친 직후에는 앞이 빕니다. 피한 다음 바로 쏘세요. | A shield guard's front is open right after it shoves. Dodge the shove, then shoot. |
 | 11 | 레벨이 올랐을 때 'VEIL 추천'이 붙은 카드는 지금 스테이지에 잘 맞는 스킬입니다. | When you level up, the card marked "VEIL's pick" is a skill that suits the stage you're in. |
 | 12 | 쏘는 동안에는 발이 느려집니다. 빨리 움직여야 할 때는 잠깐 사격을 멈추세요. | You move slower while you shoot. When you need to move fast, stop shooting for a moment. |
@@ -750,7 +750,7 @@
 | barrier T3, 설명 | 공격을 막은 뒤 0.6초 동안 다치지 않습니다. | You can't be hurt for 0.6 seconds after the barrier blocks a hit. |
 | dash, 처음부터 있음, 이름 | 대시 | Dash |
 | dash, 처음부터 있음, 설명 | 짧게 내달립니다. 출발하는 순간에는 다치지 않습니다. | A short burst of speed. You can't be hurt at the start of it. |
-| double_jump, 처음부터 있음, 이름 | 이중 점프 | Double Jump |
+| double_jump, 처음부터 있음, 이름 | 더블 점프 | Double Jump |
 | double_jump, 처음부터 있음, 설명 | 공중에서 한 번 더 뜁니다. | Jump once more in midair. |
 
 ### 6.4 스킬 트리 화면 (`SkillTreeOverlay.gd` `_layout` `_add_bud` `_show_line_desc` `_step`)
@@ -821,17 +821,19 @@
 ### 8.1 화면 위의 단계와 표지판 (`_refresh_hud` `_build_signs` `_build_skill_sign` `_update_levelup_sign`)
 
 단계는 `튜토리얼 1/6` 처럼 적고 그 옆에 할 일을 적는다. 벽의 표지판에는 지금 쓰는 기기의 키 그림과 동작 이름이 함께 있다. 요원을 화살표로 움직이면 화살표와 Z, X, C, V 로 바뀐다.
+더블 점프 표지판에는 같은 키를 두 번 그리는데, 그 사람이 조금 전에 점프할 때 누른 키를 적는다.
 
 | 자리 | KO | EN |
 |---|---|---|
 | 단계 | 튜토리얼 %d/%d | Tutorial %d/%d |
 | 1단계, 이동 표지판 | 이동 | Movement |
 | 2단계, 점프 표지판 | 점프 | Jump |
+| 2단계, 첫 발판에 올라선 다음. 둘째 발판 밑에 표지판이 걸리고 왼쪽 위의 이름도 바뀐다 | 더블 점프 | Double Jump |
 | 3단계, 사격 표지판 | 사격 | Shoot |
 | 4단계 | 레벨 업 | Level Up |
 | 5단계 | 스킬 사용 | Use a Skill |
 | 6단계, 대시 표지판 | 대시 | Dash |
-| 표지판 | 내려가기 | Drop Down |
+| 맨 위 발판 밑의 표지판. 보석을 집은 다음에 보인다 | 내려가기 | Drop Down |
 | 모두 마친 뒤의 단계 | 튜토리얼 완료 | Tutorial Complete |
 | 모두 마친 뒤 할 일 | 출구로 나가세요 | Head for the exit |
 | 스킬 표지판, 폭발물을 골랐을 때 | 꾹 눌러 던지기 | Hold to throw |
@@ -842,7 +844,7 @@
 | 레벨 업 뒤의 표지판, 폭발물 | 스킬 버튼으로 사용 | Use with the skill button |
 | 레벨 업 뒤의 표지판, 다른 스킬 | 누르지 않아도 적용됨 | Always on |
 
-### 8.2 VEIL 의 무전 (`Tutorial.gd` `_ready` `_advance_to` `_show_levelup`)
+### 8.2 VEIL 의 무전 (`Tutorial.gd` `_ready` `_advance_to` `_show_levelup` `_teach_double` `_miss` `_physics_process`)
 
 화자는 VEIL 이다. 처음 만난 사이라 합쇼체로 사실과 할 일만 말한다. 이어서 나오는 줄은 그사이에 다음 단계로 넘어갔으면 나오지 않는다.
 신뢰를 말하는 마지막 줄은 신뢰가 무엇에 쓰이는지 알려 주는 단 한 번의 자리라서 일부러 두었다(`docs/design/veil_trust_arc.md` 6절).
@@ -850,7 +852,10 @@
 | 단계 | KO | EN |
 |---|---|---|
 | 들어왔을 때 | 통신 연결됐습니다, 요원. 여기는 훈련 구역입니다. 작전에 들어가기 전에 조작을 익혀 두십시오. | Comms are up, Agent. This is the training area. Get used to the controls before we go in. |
-| 점프 | 공중에서 점프를 한 번 더 누르십시오. 더 높이 올라갑니다. | Press jump again in midair. It takes you higher. |
+| 점프 | 앞에 발판이 있습니다. 점프로 올라가십시오. | There's a platform ahead. Jump up onto it. |
+| 점프, 첫 발판에 올라섰을 때 | 다음 발판은 높아서 더블 점프가 필요합니다. 공중에서 점프를 한 번 더 누르십시오. | The next platform is too high for one jump. Press jump again in midair to double jump. |
+| 점프, 둘째 발판에 두 번 오르지 못했을 때. 그 뒤로는 세 번 못 오를 때마다. 이때부터는 뛸 때마다 누를 순간에 점프 키가 머리 위에 뜬다 | 뛰어올라 가장 높이 떴을 때 점프를 한 번 더 누르십시오. | Jump, then press jump again at the highest point. |
+| 점프, 발판에 오르지 않고 잠긴 문 앞까지 걸어갔을 때. 한 번만 | 문이 잠겨 있습니다. 발판을 타고 맨 위까지 올라가 초록색 보석을 집으면 열립니다. | The door's locked. Climb the platforms and grab the green gem at the top to open it. |
 | 사격 | 앞에 표적이 하나 있습니다. 쏘십시오. | There's a target up ahead. Shoot it. |
 | 레벨 업 | 적을 잡으면 경험치를 얻습니다. 레벨이 오르면 스킬을 고를 수 있습니다. 저 둘을 잡으십시오. | Enemies are worth XP. Level up and you pick a skill. Take out those two. |
 | 스킬을 고르는 화면 | 이 스킬은 훈련용입니다. 작전에는 가져갈 수 없습니다. | This skill is just for training. You can't take it on the mission. |

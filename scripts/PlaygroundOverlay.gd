@@ -371,12 +371,12 @@ func _on_veil_degraded_cb(on: bool) -> void:
 	GameState.veil_degraded = on
 	_reload()
 
-# 베이스라인(대시·이중점프) on/off + 전체 조작 한 줄 통합(패널 정리 2026-08-17).
+# 베이스라인(대시, 더블 점프) on/off + 전체 조작 한 줄 통합(패널 정리 2026-08-17).
 func _build_baseline_row() -> HBoxContainer:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 6)
 	hb.add_child(_make_row_label("기본"))
-	for entry in [["dash", "대시"], ["double_jump", "이중점프"]]:
+	for entry in [["dash", "대시"], ["double_jump", "더블 점프"]]:
 		var bid: String = str(entry[0])
 		var has: bool = GameState.has_skill(bid)
 		var b: Button = _mini_button("%s %s" % [str(entry[1]), "켜짐" if has else "꺼짐"])

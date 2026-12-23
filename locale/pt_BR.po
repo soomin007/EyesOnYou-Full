@@ -1168,7 +1168,7 @@ msgstr "Aquela insígnia não é desta instalação. Esse inimigo recebe ordens 
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
 #: GameInfo.gd:451
-msgid "공중에서 점프를 한 번 더 누르면 더 높이 뜁니다. 높은 발판은 이중 점프로 오르세요."
+msgid "공중에서 점프를 한 번 더 누르면 더 높이 뜁니다. 높은 발판은 더블 점프로 오르세요."
 msgstr "Aperte pular de novo no ar para subir mais. Use o pulo duplo para alcançar as plataformas altas."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
@@ -1208,7 +1208,7 @@ msgstr "Quando a mira do atirador de elite para e fica branca, o tiro sai em seg
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
 #: GameInfo.gd:459
-msgid "드론은 요원이 뛰어도 따라 올라오지 않습니다. 옆으로 비켜서 이중 점프로 높이를 맞추고 쏘세요."
+msgid "드론은 밑에서 점프해도 따라 올라오지 않습니다. 옆으로 비켜서 더블 점프로 같은 높이까지 뛰어올라 쏘세요."
 msgstr "Quando você pula, os drones não sobem atrás. Saia para o lado, suba até a altura deles com um pulo duplo e atire."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
@@ -3051,7 +3051,7 @@ msgstr "Uma corrida curta e veloz. No início dela, você não sofre dano."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
 #: SkillTreeData.gd:98
-msgid "이중 점프"
+msgid "더블 점프"
 msgstr "Pulo duplo"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
@@ -3351,9 +3351,24 @@ msgid "튜토리얼 %d/%d"
 msgstr "Tutorial %d/%d"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:452
-msgid "공중에서 점프를 한 번 더 누르십시오. 더 높이 올라갑니다."
-msgstr "Pule de novo no ar. Você vai mais alto."
+#: Tutorial.gd:508
+msgid "앞에 발판이 있습니다. 점프로 올라가십시오."
+msgstr "Há uma plataforma à frente. Pule para subir."
+
+#. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
+#: Tutorial.gd:567
+msgid "다음 발판은 높아서 더블 점프가 필요합니다. 공중에서 점프를 한 번 더 누르십시오."
+msgstr "A próxima plataforma é alta e exige um pulo duplo. Aperte pular de novo no ar."
+
+#. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
+#: Tutorial.gd:577
+msgid "뛰어올라 가장 높이 떴을 때 점프를 한 번 더 누르십시오."
+msgstr "Pule e, no ponto mais alto, aperte pular de novo."
+
+#. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
+#: Tutorial.gd:608
+msgid "문이 잠겨 있습니다. 발판을 타고 맨 위까지 올라가 초록색 보석을 집으면 열립니다."
+msgstr "A porta está trancada. Suba pelas plataformas até o topo e pegue a gema verde para abri-la."
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
 #: Tutorial.gd:456

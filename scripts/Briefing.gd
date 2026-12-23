@@ -95,7 +95,7 @@ func _build_tip() -> void:
 	var r: HBoxContainer = UiKit.row(UiKit.S4)
 	r.add_child(UiKit.label("TIP", UiKit.BODY, UiKit.TEXT, 1))
 	r.add_child(UiKit.flow(UiKit.plain(GameInfo.tip_at(GameState.current_stage)), UiKit.BODY, UiKit.SOFT))
-	# 첫 팁은 이중 점프다. 튜토리얼에서 조금 전에 해 본 사람에게 같은 말을 또 읽히지 않는다.
+	# 첫 팁은 더블 점프다. 튜토리얼에서 조금 전에 해 본 사람에게 같은 말을 또 읽히지 않는다.
 	r.visible = GameState.current_stage > 0 or not GameState.tutorial_done
 	_tip = r
 	_page.add_child(r)
