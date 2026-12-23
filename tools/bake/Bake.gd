@@ -34,7 +34,7 @@ func _run() -> void:
 	print("[BAKE] 셰이더 %d ms" % (Time.get_ticks_msec() - t0))
 	tr.load_scene(data["prims"], data["nodes"], data["lamps"], data["marks"], kit.glyphs)
 	var o: Dictionary = room.setting()
-	var plan: Dictionary = {"anchor": [o["anchor_x"], o["anchor_y"]], "eye_y": o["eye_y"], "ground": room.GROUND, "rig": room.rig(), "layers": []}
+	var plan: Dictionary = {"anchor": [o["anchor_x"], o["anchor_y"]], "eye_y": o["eye_y"], "ground": room.GROUND, "view": o["view"], "home": [o["home_x"], o["sway"]], "rig": room.rig(), "layers": []}
 	var only: Array = job["only"]
 	var crop: Array = job["crop"]
 	var jobs: Array = []

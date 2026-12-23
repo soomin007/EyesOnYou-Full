@@ -102,11 +102,6 @@ void concrete(vec2 uv, float seed, vec4 b, inout Skin s) {
 	v *= 1.0 - 0.40 * damp;
 	v *= 1.0 + 0.16 * tide;
 	v *= 1.0 - 0.52 * b.z * min(run, 1.0);
-	// 실금
-	float cr = abs(fbm2(uv * 0.017 + seed * 7.0, 4) - 0.5);
-	float crack = smoothstep(0.0032, 0.0008, cr) * smoothstep(0.58, 0.68, fbm2(uv * 0.0085 + seed * 9.0, 2));
-	s.hgt -= crack * 0.5;
-	v *= 1.0 - 0.5 * crack;
 	s.alb *= max(v, 0.07) * mix(vec3(0.98, 1.0, 1.02), vec3(1.05, 1.0, 0.93), sat(mid * 1.8 - 0.35 + 0.5 * run));
 	s.rough = mix(0.86, 0.50, damp);
 }
@@ -138,7 +133,7 @@ void floor_top(vec2 uv, float seed, vec4 b, inout Skin s) {
 }
 
 float chipped(vec3 p, float edge, float wear, float seed) {
-	float n = fbm(p * 0.34 + seed, 3) * 0.52 + noise(p * 0.075 + seed * 3.0) * 0.32 + noise(p * 1.7) * 0.16;
+	float n = fbm(p * 0.25 + seed, 3) * 0.56 + noise(p * 0.070 + seed * 3.0) * 0.34 + noise(p * 0.9) * 0.10;
 	return n + exp(-edge * 0.8) * 0.26 * (0.45 + wear) + (wear - 0.5) * 0.24;
 }
 
@@ -146,8 +141,10 @@ void painted(uint i, vec3 lp, vec3 wn, float edge, float seed, vec4 b, float wea
 	vec3 paint = s.alb;
 	float big = fbm(lp * 0.021 + seed, 3), mid = fbm(lp * 0.13 + seed, 3);
 	float f = chipped(lp, edge, wear, seed);
-	float chip = smoothstep(0.640, 0.668, f);
-	float core = smoothstep(0.690, 0.735, f) * smoothstep(0.30, 0.62, noise(lp * 0.11 + seed + 8.0) + exp(-edge) * 0.35);
+	float slim = smoothstep(1.6, 6.0, min(prim[i].box.x, min(prim[i].box.y, prim[i].box.z)));      // 가는 부재는 온 면이 모서리라 닳은 자국을 줄인다
+	f -= 0.06 * (1.0 - slim);
+	float chip = smoothstep(0.630, 0.680, f);
+	float core = smoothstep(0.690, 0.760, f) * smoothstep(0.30, 0.62, noise(lp * 0.11 + seed + 8.0) + exp(-edge) * 0.35) * (0.35 + 0.65 * slim);
 	// 벗겨진 자리 아래로 흐른 녹물. 위쪽을 몇 군데 더듬어 본다.
 	vec3 up = qinv(prim[i].rot, vec3(0.0, -1.0, 0.0));
 	float run = 0.0;
@@ -168,7 +165,7 @@ void painted(uint i, vec3 lp, vec3 wn, float edge, float seed, vec4 b, float wea
 	s.metal = 0.0;
 	s.alb = mix(s.alb, vec3(0.42, 0.41, 0.39) * (0.7 + 0.5 * mid), core);
 	s.metal = core * 0.9;
-	s.rough = mix(s.rough, 0.34 + 0.2 * mid, core);
+	s.rough = mix(s.rough, 0.44 + 0.2 * mid, core);
 	s.hgt = -0.34 * chip + (noise(lp * 1.3) - 0.5) * 0.05 + (rust.r * 1.6) * chip * noise(lp * 1.9);
 	// 긁힘
 	vec2 uv = abs(wn.z) > 0.6 ? lp.xy : (abs(wn.y) > 0.6 ? lp.xz : lp.zy);
@@ -228,12 +225,16 @@ void marks(uint i, vec3 wp, vec3 n, inout Skin s) {
 			float a = smoothstep(1.0, 0.1, r + (n1 - 0.5) * 0.7) * col.w;
 			s.alb = mix(s.alb, col.rgb, a);
 		} else if (ty == K_CRACK) {
-			float y = (fbm2(vec2(d.x * 0.045, c.y), 4) - 0.5) * h.y * 2.4 + (noise2(vec2(d.x * 0.4, c.x)) - 0.5) * 2.2;
-			float w = 0.42 * smoothstep(1.0, 0.2, abs(u.x)) * (0.5 + n2);
-			float a = smoothstep(w + 0.5, w * 0.4, abs(d.y - y));
-			s.hgt -= a * 0.9;
-			s.alb *= 1.0 - 0.75 * a;
-			s.alb *= 1.0 - 0.16 * smoothstep(5.0, 0.0, abs(d.y - y)) * rim;
+			// 큰 방향은 곧고 잘게 떨며, 가운데쯤에서 한 번 갈라진다. 끝으로 갈수록 가늘어진다.
+			float y = (noise2(vec2(d.x * 0.020, c.y)) - 0.5) * h.y * 0.55 + (fbm2(vec2(d.x * 0.085, c.y + 7.0), 3) - 0.5) * h.y * 0.26 + (noise2(vec2(d.x * 0.70, c.x)) - 0.5) * 1.3;
+			float x2 = d.x + h.x * 0.10;
+			float y2 = y + x2 * 0.30 + (fbm2(vec2(d.x * 0.11, c.x + 3.0), 3) - 0.5) * 7.0 * smoothstep(0.0, 14.0, x2);
+			float w = 0.36 * smoothstep(1.0, 0.1, abs(u.x)) * (0.30 + 1.2 * n2);
+			float a = smoothstep(w + 0.42, w * 0.4, abs(d.y - y)) * smoothstep(1.0, 0.75, abs(u.x));
+			if (x2 > 0.0) a = max(a, 0.8 * smoothstep(w * 0.7 + 0.36, w * 0.3, abs(d.y - y2)) * smoothstep(h.x * 0.75, h.x * 0.2, x2));
+			s.hgt -= a * 0.8;
+			s.alb *= 1.0 - 0.68 * a;
+			s.alb *= 1.0 - 0.10 * smoothstep(6.0, 0.0, abs(d.y - y)) * rim;
 		} else if (ty == K_STRIPE || ty == K_HAZARD || ty == K_GLYPH) {
 			float a = smoothstep(0.0, 0.8, min(h.x - abs(d.x), h.y - abs(d.y)) - n2 * 0.7);
 			if (ty == K_HAZARD) {
@@ -284,8 +285,8 @@ void marks(uint i, vec3 wp, vec3 n, inout Skin s) {
 			float a = smoothstep(0.0, 1.0, e);
 			s.alb = mix(s.alb, col.rgb * (0.75 + 0.5 * n1), a * col.w);
 			float trowel = fbm2(vec2(d.x * 0.035 + d.y * 0.06, d.y * 0.34 - d.x * 0.10) + c.xy, 3);      // 흙손이 지나간 결
-			s.hgt = mix(s.hgt, 0.55 + (trowel - 0.5) * 0.9 + (n2 - 0.5) * 0.12, a);
-			s.alb *= 1.0 + 0.24 * (trowel - 0.5) * a;
+			s.hgt = mix(s.hgt, 0.40 + (trowel - 0.5) * 0.34 + (n2 - 0.5) * 0.12, a);
+			s.alb *= 1.0 + 0.30 * (trowel - 0.5) * a;
 		} else if (ty == K_BLEACH) {
 			float dy = d.y + h.y;
 			float a = runs(vec2(d.x + 20.0, dy + 0.01), max(k.x, 3.0), h.y * 2.0, c.x + 2.0) * col.w * smoothstep(1.0, 0.5, abs(u.x));
@@ -393,6 +394,12 @@ Skin look(uint i, vec3 lp, vec3 wp, vec3 wn, float edge) {
 	if (mt != M_FLOOR && mt != M_LAMP && mt != M_GLOW && mt != M_HOT) {
 		// 사람이 밟고 다니는 철판(wear 가 큰 칠)은 먼지가 앉을 새가 없다.
 		float dust = smoothstep(0.55, 0.95, -wn.y) * (0.45 + 0.4 * noise(lp * 0.4)) * (1.0 - exp(-edge * 0.6)) * (mt == M_PAINT ? 1.0 - 0.8 * smoothstep(0.6, 0.85, wear) : 1.0);
+		// 기름때(칠의 b.w). 위를 보는 면이 검게 절고 먼지 대신 번들거린다.
+		float grease = mt == M_PAINT ? b.w * smoothstep(0.5, 0.9, -wn.y) : 0.0;
+		dust *= 1.0 - grease;
+		s.alb = mix(s.alb, vec3(0.024, 0.021, 0.018), 0.85 * grease);
+		s.rough = mix(s.rough, 0.62, grease);
+		s.metal *= 1.0 - grease;
 		s.alb = mix(s.alb, vec3(0.200, 0.195, 0.185), dust * 0.75);
 		s.metal *= 1.0 - dust;
 		s.rough = mix(s.rough, 0.92, dust);

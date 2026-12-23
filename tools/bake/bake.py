@@ -17,6 +17,7 @@ import os
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import cv2
@@ -153,43 +154,69 @@ def look_of(room: str) -> dict:
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
 
 
+def carry(glow: np.ndarray, src: dict, dst: dict, plan: dict) -> np.ndarray:
+    """층 src 에서 번진 눈부심을 빛줄기 층 dst 의 자리로 옮긴다. 두 층의 시차가 다르면 자리마다 옮기는 폭이 다르다(base.comp 의 eye_at 과 같은 셈)."""
+    ds, ss, ax = float(dst["scale"]), float(src["scale"]), plan["anchor"][0]
+    x = dst["x"] + (np.arange(int(dst["w"]), dtype=np.float32) + 0.5) / ds
+    y = dst["y"] + (np.arange(int(dst["h"]), dtype=np.float32) + 0.5) / ds
+    home, sway = plan.get("home", [1300.0, 420.0])
+    k = 1.0 - dst["par"]
+    w = (x - ax) - (home - ax) * k
+    eye = home + (w - sway * np.tanh(w / sway)) / k
+    mx = (x + (eye - ax) * (dst["par"] - src["par"]) - src["x"]) * ss - 0.5
+    my = (y - src["y"]) * ss - 0.5
+    soft = cv2.blur(glow, (max(1, int(ss / ds)),) * 2)
+    return cv2.remap(soft, np.repeat(mx[None, :], len(y), 0).astype(np.float32), np.repeat(my[:, None], len(x), 1).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+
+
+SPILL = {"fix": "beam", "yard": "beam_b", "pier": "beam_b"}          # 투명한 층의 등이 둘레 공기로 번진 빛을 받을 층
+
+
 def develop(d: Path, room: str, only: list[str] | None = None) -> dict:
     """날것을 읽어 화면 색으로 현상한다. {층: (색과 투명도(미리 곱한 것), 자리)}. 투명한 층에서 밖으로 번진 눈부심은 빛줄기 층에 옮겨 담는다."""
     look = look_of(room)
     plan = json.loads((d / "plan.json").read_text(encoding="utf-8"))
     names = [e["name"] for e in plan["layers"] if (d / f"{e['name']}_color.bin").exists() and (not only or e["name"] in only)]
-    out, spill, beam = {}, None, None
-    if "beam" in names:
-        bm = json.loads((d / "beam.json").read_text(encoding="utf-8"))
-        spill = np.zeros((int(bm["h"]), int(bm["w"]), 3), np.float32)
+    metas = {n: json.loads((d / f"{n}.json").read_text(encoding="utf-8")) for n in names}
+    out = {}
+    spill = {n: np.zeros((int(m["h"]), int(m["w"]), 3), np.float32) for n, m in metas.items() if m.get("beam")}
     for name in names:
-        meta = json.loads((d / f"{name}.json").read_text(encoding="utf-8"))
+        meta = metas[name]
+        if meta.get("beam"):
+            continue
         raw = read(d, name, "color")
         own = {**look, **look.get("layers", {}).get(name, {})}
         al = np.clip(raw[..., 3:4], 0.0, 1.0)
-        if meta.get("beam"):
-            beam = (raw[..., :3] * float(own.get("gain", 1.0)), al, own, meta)
-            continue
         c = raw[..., :3]
         if not meta.get("sprite") and float(own.get("halo", 0.0)) > 0.0:
             glow = halo(c * al, float(meta["scale"]), own)
             c = c + glow
-            if spill is not None and name in ("fix", "yard", "pier"):
-                bs, ls = float(bm["scale"]), float(meta["scale"])
-                m = np.float32([[bs / ls, 0, (meta["x"] - bm["x"]) * bs], [0, bs / ls, (meta["y"] - bm["y"]) * bs]])
-                away = cv2.warpAffine(cv2.blur(glow * (1.0 - al), (max(1, int(ls / bs)),) * 2), m, (spill.shape[1], spill.shape[0]), flags=cv2.INTER_LINEAR)
-                spill += away
+            to = SPILL.get(name)
+            if to in spill:
+                spill[to] += carry(glow * (1.0 - al), meta, metas[to], plan)
+        if float(own.get("calm", 0.0)) > 0.0:                     # 초점 밖의 작은 등은 표본이 모자라 톱니처럼 튄다. 밝은 자리만 로그 밝기로 풀어 매끈하게 한다
+            soft = np.expm1(cv2.GaussianBlur(np.log1p(c), (0, 0), float(own["calm"])))
+            near = cv2.GaussianBlur((cv2.dilate(c.max(-1), np.ones((5, 5), np.uint8)) > 0.8).astype(np.float32), (0, 0), 2.0)[..., None]
+            c = c + (soft - c) * np.clip(near * 1.4, 0.0, 1.0)
         if own.get("mist"):
             c = mist(c, meta, own["mist"])
+        if own.get("shade"):                                      # 인물이 서는 앞쪽을 가라앉힌다: [위 y, 아래 y, 위 배율, 아래 배율]
+            y0, y1, k0, k1 = own["shade"]
+            t = np.clip((meta["y"] + (np.arange(c.shape[0], dtype=np.float32) + 0.5) / float(meta["scale"]) - y0) / (y1 - y0), 0.0, 1.0)
+            c = c * (k0 + (k1 - k0) * t * t * (3.0 - 2.0 * t))[:, None, None]
         s = tone(c, own)
+        if own.get("knee"):                                       # 밝은 데를 눌러 인물이 묻히지 않게 한다: [누르기 시작하는 밝기, 남기는 기울기]
+            k0, k1 = own["knee"]
+            top = s.max(-1, keepdims=True)
+            s = s * (np.minimum(top, k0) + np.maximum(top - k0, 0.0) * k1) / np.maximum(top, 1e-4)
         if float(own.get("sharp", 0.0)) > 0.0:                    # 큰 화면으로 늘려도 흐릿하지 않게 잔 결을 조금 세운다
             k = float(own["sharp"])
             s = np.clip(s + np.clip(s - cv2.GaussianBlur(s, (0, 0), 0.9), -0.06, 0.06) * k, 0.0, 1.0)
         out[name] = (np.concatenate([s * al, al], -1), meta)
-    if beam is not None:
-        c, al, own, meta = beam
-        flat = {**own, "lift": 0.0}
-        out["beam"] = (np.concatenate([tone(c + spill, flat), np.zeros_like(al)], -1), meta)   # 더하기로 얹는다
+    for name, more in spill.items():                              # 빛줄기는 더하기로 얹는다
+        raw = read(d, name, "color")
+        own = {**look, **look.get("layers", {}).get(name, {}), "lift": 0.0}
+        out[name] = (np.concatenate([tone(raw[..., :3] * float(own.get("gain", 1.0)) + more, own), np.zeros_like(raw[..., 3:4])], -1), metas[name])
     return out
 
 
@@ -247,10 +274,15 @@ def cmd_view(a: argparse.Namespace) -> int:
     return 0
 
 
-# ── 싸기. 층을 1024 칸으로 자르고 빈 칸과 빈 가장자리를 버린다 ───────────────
+# ── 싸기 ──────────────────────────────────────────────────
+# 층을 128 화소짜리 조각으로 자르고, 카메라가 어디에 있어도 앞의 불투명한 그림에 가리는 조각은 버린다. 남은 조각을 층의 구별 없이
+# 큰 판(2048)에 모아 담고, 게임은 조각마다 네모 하나를 그린다. 방 하나의 그리기 호출은 층의 수만큼이면 된다.
 # 굴곡 그림(_n)은 폭발이 번쩍일 때만 읽는 것이라 가로세로 반 크기로 줄인다.
 
-TILE = 1024
+PAGE = 2048
+BLOCK = 128
+GUTTER = 4                     # 조각 둘레에 이웃 화소를 더 담는 너비. 늘려 그릴 때와 압축할 때 옆 조각의 색이 새지 않는다
+CELL = 8.0                     # 가려지는지 살피는 칸의 크기(월드 px)
 IMPORT = """[remap]
 
 importer="texture"
@@ -314,63 +346,158 @@ def bleed(rgb: np.ndarray, al: np.ndarray, reach: int = 24) -> np.ndarray:
     return out
 
 
+def seen_cells(plan: dict, done: dict) -> dict:
+    """층마다 칸(CELL)별로 카메라에 보일 때가 있는지를 돌려준다."""
+    x0, x1, y0, y1 = plan["view"]
+    names = [e["name"] for e in plan["layers"] if e["name"] in done and not done[e["name"]][1].get("sprite")]
+    grid, solid = {}, {}
+    for n in names:
+        rgba, meta = done[n]
+        sc = float(meta["scale"])
+        w, h = int(np.ceil(rgba.shape[1] / sc / CELL)), int(np.ceil(rgba.shape[0] / sc / CELL))
+        grid[n] = np.zeros((h, w), bool)
+        k = int(np.ceil(CELL * sc * 1.5)) | 1
+        low = cv2.erode(rgba[..., 3], np.ones((k, k), np.uint8), borderType=cv2.BORDER_CONSTANT, borderValue=0.0)
+        yy = np.clip(((np.arange(h) + 0.5) * CELL * sc).astype(int), 0, rgba.shape[0] - 1)
+        xx = np.clip(((np.arange(w) + 0.5) * CELL * sc).astype(int), 0, rgba.shape[1] - 1)
+        solid[n] = (low[np.ix_(yy, xx)] > 0.996) & (n not in ("front", "giant") and not done[n][1].get("beam"))
+    pad = 32.0                                                    # 화면이 흔들릴 때 드러나는 몫
+    for cy in np.linspace(y0, y1, 9):
+        for cx in np.linspace(x0, x1, 60):
+            wx = np.arange(cx - 640 - pad, cx + 640 + pad, CELL, np.float32)
+            wy = np.arange(cy - 360 - pad, cy + 360 + pad, CELL, np.float32)
+            dx, dy = cx - plan["anchor"][0], cy - plan["anchor"][1]
+            shut = np.zeros((len(wy), len(wx)), bool)
+            for n in reversed(names):
+                meta = done[n][1]
+                if meta["ground"] > 0:
+                    reach = meta["ground"] - plan["eye_y"]
+                    ly = (wy - dy * meta["ground"] / reach) / (1.0 - dy / reach)
+                    par = np.maximum((meta["ground"] - ly) / reach, 0.0)
+                else:
+                    par = np.full(len(wy), float(meta["par"]), np.float32)
+                    ly = wy - dy * par
+                iy = np.floor((ly - meta["y"]) / CELL).astype(int)
+                ix = np.floor((wx[None, :] - dx * par[:, None] - meta["x"]) / CELL).astype(int)
+                iy = np.repeat(iy[:, None], len(wx), 1)
+                h, w = grid[n].shape
+                ok = (iy >= 0) & (iy < h) & (ix >= 0) & (ix < w)
+                iy, ix = np.clip(iy, 0, h - 1), np.clip(ix, 0, w - 1)
+                vis = ok & ~shut
+                grid[n][iy[vis], ix[vis]] = True
+                shut |= ok & solid[n][iy, ix]
+    out = {}
+    for n in names:
+        r = 9 if n == plan.get("rig", {}).get("sway", {}).get("layer") else 5      # 오르내리는 층은 더 넉넉히 남긴다
+        out[n] = cv2.dilate(grid[n].astype(np.uint8), np.ones((r, r), np.uint8)) > 0
+    return out
+
+
+class Pages:
+    """조각을 판에 차례로 담는다. 판마다 화면 색과 굴곡을 짝지어 저장한다."""
+
+    def __init__(self, tag: str, body: bool, channels: int) -> None:
+        self.tag, self.body, self.channels = tag, body, channels
+        self.pages: list[list[np.ndarray]] = []
+        self.x = self.y = PAGE
+        self.used: list[int] = []
+
+    def add(self, img: np.ndarray, body: np.ndarray | None, x: int, y: int, w: int, h: int) -> tuple[int, int, int]:
+        """층 그림의 (x, y, w, h) 조각을 담고 (판, 판 위의 자리)를 돌려준다. 둘레는 이웃 화소로 채운다."""
+        step = BLOCK + GUTTER * 2
+        if self.x + step > PAGE:
+            self.x, self.y = 0, self.y + step
+        if self.y + step > PAGE:
+            self.x = self.y = 0
+            self.pages.append([np.zeros((PAGE, PAGE, self.channels), np.float32)] + ([np.full((PAGE // 2, PAGE // 2, 4), 0.5, np.float32)] if self.body else []))
+            self.used.append(0)
+        g = GUTTER
+        yy = np.clip(np.arange(y - g, y + h + g), 0, img.shape[0] - 1)
+        xx = np.clip(np.arange(x - g, x + w + g), 0, img.shape[1] - 1)
+        self.pages[-1][0][self.y:self.y + len(yy), self.x:self.x + len(xx)] = img[np.ix_(yy, xx)][..., :self.channels]
+        if self.body and body is not None:
+            yy = np.clip(np.arange((y - g) // 2, (y - g) // 2 + (h + 1) // 2 + g), 0, body.shape[0] - 1)
+            xx = np.clip(np.arange((x - g) // 2, (x - g) // 2 + (w + 1) // 2 + g), 0, body.shape[1] - 1)
+            self.pages[-1][1][self.y // 2:self.y // 2 + len(yy), self.x // 2:self.x // 2 + len(xx)] = body[np.ix_(yy, xx)]
+        at = (len(self.pages) - 1, self.x + g, self.y + g)
+        self.used[-1] = max(self.used[-1], self.y + step)
+        self.x += step
+        return at
+
+
 def cmd_pack(a: argparse.Namespace) -> int:
     d = raw_dir(a)
     done = develop(d, a.room)
     plan = json.loads((d / "plan.json").read_text(encoding="utf-8"))
     out = ROOT / "assets/baked" / a.room
     out.mkdir(parents=True, exist_ok=True)
-    made, tiles, total, pixels = set(), [], 0, 0
+    seen = seen_cells(plan, done)
+    walls, rays = Pages("a", True, 4), Pages("b", False, 3)
+    layers, dropped = [], 0
     for e in plan["layers"]:
         name = e["name"]
         if name not in done:
             continue
         rgba, meta = done[name]
         h, w = rgba.shape[:2]
-        beam = bool(meta.get("beam"))
+        sc, beam, sprite = float(meta["scale"]), bool(meta.get("beam")), bool(meta.get("sprite"))
+        al = rgba[..., 3]
         body = None
-        if not beam:
+        if beam:
+            img, there = np.sqrt(np.clip(rgba[..., :3], 0.0, 1.0)), rgba[..., :3].max(-1) > 0.006
+        else:
             base, shape = read(d, name, "base"), read(d, name, "shape")
-            lum = base[..., :3] @ LUM
+            lum = (base[..., :3] @ LUM) * (0.30 + 0.70 * np.clip(base[..., 3], 0.0, 1.0))      # 틈새에는 순간 빛도 덜 든다
             body = np.stack([shape[..., 0] * 0.5 + 0.5, shape[..., 1] * 0.5 + 0.5, np.sqrt(np.clip(lum, 0.0, 1.0)),
                              np.clip((shape[..., 3] + FAR) / (NEAR + FAR), 0.03, 1.0)], -1)
-            if float(rgba[..., 3].min()) < 0.996:
-                body = bleed(body, rgba[..., 3])
+            rgb = rgba[..., :3]
+            if float(al.min()) < 0.996:
+                rgb = bleed(rgb / np.maximum(al, 0.02)[..., None], al)
+                body = bleed(body, al)
                 body[..., 3] = np.maximum(body[..., 3], 0.03)
-        for ty in range(0, h, TILE):
-            for tx in range(0, w, TILE):
-                part = rgba[ty:ty + TILE, tx:tx + TILE]
-                seen = part.max(-1) > 0.004
-                if not seen.any():
+            body = cv2.resize(body, ((w + 1) // 2, (h + 1) // 2), interpolation=cv2.INTER_AREA)
+            img, there = np.concatenate([np.sqrt(np.clip(rgb, 0.0, 1.0)), al[..., None]], -1), al > 0.004    # 게임 셰이더가 제곱해서 되돌린다
+        if not sprite and not beam:                                # 보일 때가 없는 칸을 지운다
+            iy = np.minimum((np.arange(h) / sc / CELL).astype(int), seen[name].shape[0] - 1)
+            ix = np.minimum((np.arange(w) / sc / CELL).astype(int), seen[name].shape[1] - 1)
+            there = there & seen[name][np.ix_(iy, ix)]
+        book = rays if beam else walls
+        quads: dict[int, list] = {}
+        for ty in range(0, h, BLOCK):
+            for tx in range(0, w, BLOCK):
+                part = there[ty:ty + BLOCK, tx:tx + BLOCK]
+                if not part.any():
+                    dropped += 1
                     continue
-                ys, xs = np.where(seen.any(1))[0], np.where(seen.any(0))[0]
-                y0, y1 = max(0, ys[0] - 2), min(part.shape[0], ys[-1] + 3)
-                x0, x1 = max(0, xs[0] - 2), min(part.shape[1], xs[-1] + 3)
-                tag = f"{name}_{len([t for t in tiles if t['layer'] == name])}"
-                cut = part[y0:y1, x0:x1]
-                solid = float(cut[..., 3].min()) > 0.996
-                al = cut[..., 3]
-                rgb = cut[..., :3] if beam or solid else bleed(cut[..., :3] / np.maximum(al, 0.02)[..., None], al)
-                img = np.concatenate([np.sqrt(np.clip(rgb, 0.0, 1.0)), al[..., None]], -1)   # 게임 셰이더가 제곱해서 되돌린다
-                size = _save(img[..., :3] if beam or solid else img, out / f"{tag}.webp", 88)
-                made.add(f"{tag}.webp")
-                if body is not None:
-                    half = cv2.resize(body[ty:ty + TILE, tx:tx + TILE][y0:y1, x0:x1], (max(1, (x1 - x0) // 2), max(1, (y1 - y0) // 2)), interpolation=cv2.INTER_AREA)
-                    size += _save(half, out / f"{tag}_n.webp", 86)
-                    made.add(f"{tag}_n.webp")
-                    pixels += half.shape[0] * half.shape[1]
-                total += size
-                pixels += (y1 - y0) * (x1 - x0)
-                sc = float(meta["scale"])
-                tiles.append({"layer": name, "tex": tag, "x": round(meta["x"] + (tx + x0) / sc, 3), "y": round(meta["y"] + (ty + y0) / sc, 3),
-                              "w": round((x1 - x0) / sc, 3), "h": round((y1 - y0) / sc, 3), "par": round(float(meta["par"]), 6),
-                              "beam": beam, "ground": bool(meta["ground"]), "sprite": bool(meta.get("sprite")), "at": meta.get("at", [0, 0])})
-    for f in out.glob("*.webp*"):                                 # 예전 조각은 치운다
+                y0, y1, x0, x1 = 0, part.shape[0], 0, part.shape[1]
+                if not sprite and not meta["ground"]:              # 빈 가장자리를 짝수 자리까지 잘라 겹쳐 칠하는 넓이를 줄인다
+                    ys, xs = np.where(part.any(1))[0], np.where(part.any(0))[0]
+                    y0, y1 = max(0, (ys[0] - 2) & ~1), min(part.shape[0], (ys[-1] + 4) & ~1)
+                    x0, x1 = max(0, (xs[0] - 2) & ~1), min(part.shape[1], (xs[-1] + 4) & ~1)
+                page, px, py = book.add(img, body, tx + x0, ty + y0, x1 - x0, y1 - y0)
+                quads.setdefault(page, []).append([int(v) for v in (tx + x0, ty + y0, px, py, x1 - x0, y1 - y0)])
+        for page, q in quads.items():
+            layers.append({"layer": name, "page": f"{book.tag}{page}", "x": round(meta["x"], 3), "y": round(meta["y"], 3), "scale": sc, "par": round(float(meta["par"]), 6),
+                           "beam": beam, "ground": bool(meta["ground"]), "sprite": sprite, "at": meta.get("at", [0, 0]), "quads": q})
+    made, jobs, pixels, sizes = set(), [], 0, {}
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for book in (walls, rays):
+            for i, page in enumerate(book.pages):
+                for j, img in enumerate(page):
+                    img = img[:(book.used[i] + 1) >> j]            # 마지막 판의 빈 아래쪽을 잘라 낸다
+                    f = f"{book.tag}{i}{'_n' if j else ''}.webp"
+                    made.add(f)
+                    pixels += img.shape[0] * img.shape[1]
+                    sizes[f"{book.tag}{i}"] = [PAGE, book.used[i]] if j == 0 else sizes[f"{book.tag}{i}"]
+                    jobs.append(pool.submit(_save, img, out / f, 86 if j else 88))
+    total = sum(j.result() for j in jobs)
+    for f in out.glob("*.webp*"):                                 # 예전 판은 치운다
         if f.name.removesuffix(".import") not in made:
             f.unlink()
-    keep = {"anchor": plan["anchor"], "eye_y": plan["eye_y"], "ground": plan["ground"], "rig": plan.get("rig", {}), "tiles": tiles}
-    (out / "plan.json").write_text(json.dumps(keep, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
-    print(f"[pack] 조각 {len(tiles)}개, 파일 {total / 1e6:.2f} MB, 화소 {pixels / 1e6:.1f} M(그래픽 메모리 {pixels * 4 / 1e6:.0f} MB) -> {out}")
+    keep = {"anchor": plan["anchor"], "eye_y": plan["eye_y"], "ground": plan["ground"], "rig": plan.get("rig", {}), "pages": sizes, "layers": layers}
+    (out / "plan.json").write_text(json.dumps(keep, ensure_ascii=False, separators=(",", ":")), encoding="utf-8", newline="\n")
+    n = sum(len(e["quads"]) for e in layers)
+    print(f"[pack] 판 {len(made)}장, 조각 {n}개(버린 것 {dropped}개), 파일 {total / 1e6:.2f} MB, 화소 {pixels / 1e6:.1f} M(그래픽 메모리 {pixels * 4 / 1e6:.0f} MB) -> assets/baked/{a.room}")
     return 0
 
 

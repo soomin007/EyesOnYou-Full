@@ -1,8 +1,8 @@
 {
  "exposure": 1.7,
  "white": [
-  1.01,
-  1.035,
+  1.0,
+  1.072,
   1.0
  ],
  "cool": [
@@ -33,14 +33,36 @@
     "blur": 42,
     "amount": 0.62,
     "dim": 0.26
-   }
+   },
+   "calm": 1.6
   },
   "mid": {
    "exposure": 1.8,
-   "sharp": 0.2
+   "sharp": 0.2,
+   "calm": 1.6
   },
   "front": {
    "sharp": 0.0
+  },
+  "giant": {
+   "exposure": 1.8,
+   "sharp": 0.2,
+   "calm": 1.6
+  },
+  "beam_b": {
+   "gain": 1.5
+  },
+  "floor": {
+   "shade": [
+    546,
+    600,
+    1.0,
+    0.6
+   ],
+   "knee": [
+    0.24,
+    0.5
+   ]
   }
  }
 }

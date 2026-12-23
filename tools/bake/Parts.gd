@@ -33,8 +33,8 @@ func pillar(lo: Vector3, hi: Vector3, cut: float, tint: Color, o: Dictionary = {
 		k.put(Kit.S.BOX, Vector3(float(x), (lo.y + hi.y) * 0.5, hi.z - cut), Vector3(half, (hi.y - lo.y) * 0.5, half), Kit.M.CONCRETE, e)
 
 # 철골 기둥이나 보. 길이 방향으로 뻗은 H 형강.
-func beam(a: Vector3, b: Vector3, w: float, d: float, tint: Color = STEEL, wear: float = 0.42, roll: float = 0.0, web: float = 1.6, flange: float = 1.8, stiff: float = 0.0) -> void:
-	k.bar(Kit.S.HBEAM, a, b, w, d, Kit.M.PAINT, {"tint": tint, "wear": wear, "r": 0.35, "a": Vector4(flange, web, stiff, 0.0), "b": Vector4(0.8, 0.5, 0.0, 0.0)}, roll)
+func beam(a: Vector3, b: Vector3, w: float, d: float, tint: Color = STEEL, wear: float = 0.42, roll: float = 0.0, web: float = 1.6, flange: float = 1.8, stiff: float = 0.0, grease: float = 0.0) -> void:
+	k.bar(Kit.S.HBEAM, a, b, w, d, Kit.M.PAINT, {"tint": tint, "wear": wear, "r": 0.35, "a": Vector4(flange, web, stiff, 0.0), "b": Vector4(0.8, 0.5, 0.0, grease)}, roll)
 
 func plate(lo: Vector3, hi: Vector3, tint: Color = STEEL, wear: float = 0.45) -> void:
 	k.block(lo, hi, Kit.M.PAINT, {"tint": tint, "wear": wear, "r": 0.4, "b": Vector4(0.8, 0.5, 0.0, 0.0)})
