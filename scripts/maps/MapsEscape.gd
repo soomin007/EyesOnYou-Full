@@ -40,59 +40,79 @@ static func _escape() -> Dictionary:
 		"spikes": [],
 	}
 
-# ─── 9-b. 처리별 탈출 4종(replay_support_plan §3.2) · _escape() 뼈대(터널→야경 3800) 공유,
-# 룰과 톤을 처리 선택이 정한다. s14 배타, RouteData disposal 키로 1종만 풀 진입. ───
+# ─── 9-b. 처리별 탈출 4종(replay_support_plan §3.2) ───
+# 룰과 톤을 처리 선택이 정한다. s14 배타, RouteData disposal 키로 1종만 풀 진입.
+# 길의 모양도 처리마다 다르다(2026-12-23). 몸이 움직이는 방향이 고른 처리의 뜻을 말한다.
+#   반출(봉쇄 게이트) 막는 쪽이 위에 있는 다섯 단을 밀고 올라간다. 단은 갈수록 짧아져 다음 셔터가 점점 빨리 다가온다.
+#   파기(붕괴 회랑)   아래에서 무너지므로 곧게 위로 솟는다. 방 셋을 잇는다.
+#   은닉(정비 갱도)   되돌아갈 수 없는 턱 셋을 뛰어내려, 천장이 낮고 긴 굴에 들어간다.
+#   잔류(무인 회랑)   아무도 막지 않는다. 같은 간격으로 조금씩 낮아지는 바닥을 걷기만 하면 된다. 갈수록 넓고 밝아진다.
 
 # 반출 = 총력 저지. 드라이브가 신호를 뿜어 위치가 상시 노출 · 시설 전 유닛이 길목에 몰린다.
 # 정면 돌파, 최고 밀도. 재머 1기(§4.1 맵당 1) + 혼성 배치. 엘리트는 스테이지 램프대로(만렙 대응).
+# 단 하나의 높이 90 은 한 번 뛰어 오르는 높이(104)보다 낮고, 적이 뛰어오르는 높이(EnemyFooting)에도 든다.
+# 단의 앞면은 탄을 막고, 곧게 나간 탄은 수평으로만 난다. 밑에서는 뛰어야 위를 맞히고 위에서도 턱 밑은 맞히지 못하므로,
+# 단을 하나씩 빼앗으며 싸우게 된다.
 static func _escape_extract() -> Dictionary:
+	const GY: float = 1050.0
 	return {
 		"world_type":   "HORIZONTAL",
-		"world_size":   Vector2(3800.0, 720.0),
-		"player_start": Vector2(140.0, 540.0),
+		"world_size":   Vector2(3800.0, 1170.0),
+		"ground_y":     GY,
+		"player_start": Vector2(140.0, 990.0),
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(3680.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"camera_steps": true,
+		# 단마다 셔터가 하나씩 있다(왼쪽부터 5, 4, 3, 2, 1). 그 자리는 Escapes.lockdown 이 이 자료에서 읽는다.
+		# 단의 길이는 760, 720, 650, 560 으로 줄어든다.
+		"hurdles": [
+			MapData.terrace(600.0, 1360.0, 960.0, GY),
+			MapData.terrace(1360.0, 2080.0, 870.0, GY),
+			MapData.terrace(2080.0, 2730.0, 780.0, GY),
+			MapData.terrace(2730.0, 3290.0, 690.0, GY),
+			MapData.terrace(3290.0, 3900.0, 600.0, GY),
+		],
+		# 발판의 윗면은 모두 다음 단의 바닥과 높이가 같다. 올라서면 위 단의 적과 눈높이가 맞아 서로 쏠 수 있다.
+		# 30px 만 높아도 요원의 탄은 적의 머리 위로 지나가고, 30px 낮으면 턱에 박힌다. 방패병의 머리 위로 지나가는 윗길이기도 하다.
 		"platforms": [
-			# 클러스터-휴지 리듬 재배치(수칙 1·2, 2026-08-17): 기(진입 엄폐) → 재머 구간 →
-			# 휴지(1500~1800) → 승 클러스터 → 드론 구간 → 게이트 앞 최종 저지.
-			{"pos": Vector2(420, 510),  "w": 220.0},
-			{"pos": Vector2(760, 470),  "w": 200.0},
-			{"pos": Vector2(1150, 520), "w": 240.0},
-			{"pos": Vector2(1420, 470), "w": 160.0},
-			{"pos": Vector2(1950, 510), "w": 200.0},
-			{"pos": Vector2(2200, 460), "w": 140.0},
-			{"pos": Vector2(2450, 500), "w": 220.0},
-			{"pos": Vector2(2850, 470), "w": 240.0},
-			{"pos": Vector2(3150, 520), "w": 160.0},
-			{"pos": Vector2(3400, 470), "w": 180.0},
+			{"pos": Vector2(1120, 882), "w": 240.0},
+			{"pos": Vector2(1580, 792), "w": 180.0},
+			{"pos": Vector2(1900, 792), "w": 140.0},
+			{"pos": Vector2(2290, 702), "w": 140.0},
+			{"pos": Vector2(2400, 612), "w": 120.0},   # 드론이 뜬 자리의 회복
+			{"pos": Vector2(2540, 702), "w": 220.0},
+			{"pos": Vector2(2960, 612), "w": 200.0},   # 마지막 유탄병과 눈높이가 맞는다
 		],
 		# 묻는 것: 총력으로 막을 때 어디를 먼저 뚫을 것인가. 드라이브가 위치를 흘리므로 모두 이쪽을 보고 기다린다.
 		# 가장 붐비는 방이라 한 화면의 적 수 한도를 여기만 하나 올린다.
 		"crowd_max": 6,
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(730, 600), "face": -1},
-				{"pos": Vector2(810, 448), "face": -1, "post": true},
-				{"pos": Vector2(1150, 600), "face": -1},
-				{"pos": Vector2(1430, 448), "face": -1, "post": true},   # 방패병 머리 위의 사수
-				{"pos": Vector2(2480, 478), "face": -1, "post": true},
-				{"pos": Vector2(2650, 600), "face": -1},
-				{"pos": Vector2(3150, 600), "face": -1},
+				{"pos": Vector2(900, 960), "face": -1},
+				{"pos": Vector2(1190, 860), "face": -1, "post": true},
+				{"pos": Vector2(1220, 960), "face": -1},
+				{"pos": Vector2(1630, 770), "face": -1, "post": true},   # 방패병 머리 위의 사수
+				{"pos": Vector2(2600, 680), "face": -1, "post": true},
+				{"pos": Vector2(2650, 780), "face": -1},
+				{"pos": Vector2(3180, 690), "face": -1},
 			],
-			"drone":  [Vector2(2350, 300.0), Vector2(3050, 300.0)],
-			"bomber": [{"pos": Vector2(1780, 600), "face": -1}, {"pos": Vector2(3300, 600), "face": -1}],
-			"shield": [{"pos": Vector2(1470, 600), "face": -1}, {"pos": Vector2(2900, 600), "face": -1}],
+			"drone":  [Vector2(2400, 480.0), Vector2(3100, 390.0)],
+			"bomber": [{"pos": Vector2(1950, 870), "face": -1}, {"pos": Vector2(3420, 600), "face": -1}],
+			# 방패병은 턱에서 210 뒤까지만 나온다. 밀치기(150)가 턱 끝에 닿으면 올라설 자리가 없다.
+			"shield": [
+				{"pos": Vector2(1630, 870), "face": -1, "post": true, "range": 60.0},
+				{"pos": Vector2(3000, 690), "face": -1, "post": true, "range": 60.0},
+			],
 			"grenadier": [
-				{"pos": Vector2(1970, 488), "face": -1, "post": true},
-				{"pos": Vector2(3420, 448), "face": -1, "post": true},
+				{"pos": Vector2(2170, 780), "face": -1, "post": true},
+				{"pos": Vector2(3510, 600), "face": -1, "post": true},
 			],
-			# 재머는 터널 안(_TUNNEL_END_X 1600 이내)으로 · 야경 노상에 설비가 놓인 게
-			# 부자연스럽다는 피드백(2026-08-14). 진입 밀집 구간의 마커를 지워 초반 압박 담당.
-			"jammer": [Vector2(1250, 600.0)],
+			# 들어서자마자 마주치는 구간에 세워 표식을 지운다.
+			"jammer": [Vector2(1300, 960.0)],
 		},
-		# 비틀기: 앞만 막는 것이 아니다. 지나온 길에서도 따라온다.
-		"ambushes": [{"x": 2760.0, "enemies": {"patrol": [Vector2(2320, 600)], "bomber": [Vector2(2240, 600)]}}],
+		# 비틀기: 앞만 막는 것이 아니다. 셋째 단의 가운데에 서면, 방금 올라온 턱으로 뒤에서도 따라 올라온다.
+		"ambushes": [{"x": 2540.0, "enemies": {"patrol": [Vector2(2230, 780)], "bomber": [Vector2(2150, 780)]}}],
 		# 서사 재작성(사용자 2026-08-17 "무의미하고 이해 안 가는 스토리 · 멘트도 늦다"):
 		# 반출 = 드라이브가 위치를 흘려 경비가 미리 아는 길. 초입에 이유를 말하고,
 		# 중반 라이벌 비트(드라이브 = 그의 탈출 티켓 캐논), 게이트 앞 마무리.
@@ -101,7 +121,7 @@ static func _escape_extract() -> Dictionary:
 			{"x": 2150.0, "who": "rival", "text": "그 드라이브, 저한테도 꼭 필요한 물건입니다. 내려놓고 가시죠, 요원.", "dur": 3.4},
 			{"x": 3150.0, "who": "veil",  "text": "마지막 셔터가 보입니다. 멈추지 말고 나가십시오.", "dur": 3.0},
 		],
-		"rewards": {"xp_orbs": [], "hp_pickups": [Vector2(2200, 460.0)]},
+		"rewards": {"xp_orbs": [], "hp_pickups": [Vector2(2400, 612.0)]},
 		"spikes": [],
 	}
 
@@ -230,48 +250,58 @@ static func _escape_destroy_surface() -> Dictionary:
 
 # 은닉 = 밀고당하는 잠입. 시설은 모르지만 라이벌은 안다 · 수색 빔(SweepBeam 검문)이 통로를 훑고,
 # 니치 사이를 리듬으로 건넌다. 막1 침투 문법의 역방향(어둠·회피 중심, 적 최소).
+# 길은 두 부분이다. 먼저 턱 셋(250, 240, 210)을 뛰어내린다. 이단 점프(192)로는 돌아 올라갈 수 없으므로 내려설 때마다 되돌릴 수 없다.
+# 바닥부터는 천장이 높이 300 으로 낮은 굴이고, 숨을 곳은 벽의 대피 칸뿐이다.
 static func _escape_conceal() -> Dictionary:
+	const GY: float = 1300.0
 	return {
 		"world_type":   "HORIZONTAL",
-		"world_size":   Vector2(3800.0, 720.0),
+		"world_size":   Vector2(4000.0, 1420.0),
+		"ground_y":     GY,
 		"player_start": Vector2(140.0, 540.0),
 		"goal_type":    "POSITION",
-		"goal_pos":     Vector2(3680.0, 540.0),
+		"goal_pos":     Vector2(3880.0, 1240.0),
 		"camera_mode":  "HORIZONTAL",
 		"elite_chance": 0.0,
+		"hurdles": [
+			MapData.terrace(-100.0, 440.0, 600.0, GY),
+			MapData.terrace(440.0, 720.0, 850.0, GY),
+			MapData.terrace(720.0, 1000.0, 1090.0, GY),
+		],
+		"ceilings": [{"x0": 1180.0, "x1": 4100.0, "y": 1000.0}],
 		# 수색선 구간 제한(사용자 2026-08-17 "왜 맵 끝까지 쫓아오나 · 왜 있나 · 왜 늦나"):
-		# 갱도 본 구간(420~3380)만 훑는다 · 초입은 안전 도입, 출구 앞은 이완(기승전결 결).
+		# 굴 속(1240~3620)만 훑는다. 뛰어내리는 동안과 출구 앞에는 빔이 오지 않는다.
 		# 배신 비트(2026-08-22 "아무도 모르게라면서 왜 모두가 알지"): 시작은 약속대로 조용하다
-		# (수색등 꺼짐) → arm_x 340을 지나면 점등·기동 → VEIL "샜다" → 라이벌 밀고 자백.
+		# (수색등 꺼짐) → 굴 바닥에 내려서서 arm_x 를 지나면 수색등이 켜져 움직인다 → VEIL "샜다" → 라이벌 밀고 자백.
 		# "모두가 안다"가 모순이 아니라 이 루트의 사건이 되게 순서를 화면에 배열.
 		"sweep_beam": {
-			# y_top 120 = 카메라 시야 안(HUD 아래) · 레일·헤드가 화면에 보여야 실물 출처가 성립.
-			"x_start": 420.0, "x_end": 3380.0, "y_top": 120.0, "y_bot": 640.0,
+			# 레일은 굴 천장(1000)에 매달린다. 레일과 등이 화면에 보여야 빛이 어디서 나오는지 안다.
+			"x_start": 1240.0, "x_end": 3620.0, "y_top": 1024.0, "y_bot": 1340.0,
 			"speed": 380.0, "rest": 2.0, "telegraph": 0.7, "beam_half": 24.0,
-			"arm_x": 340.0,
+			"arm_x": 1160.0,
 		},
-		"cover_niches": [460.0, 950.0, 1450.0, 1950.0, 2450.0, 2950.0, 3450.0],
+		"cover_niches": [1280.0, 1770.0, 2260.0, 2750.0, 3240.0, 3690.0],
 		"niche_half": 90.0,
 		"platforms": [],
 		# 묻는 것: 빛과 수색대의 눈을 한꺼번에 피할 수 있는가. 칸에 숨으면 둘 다 피한다.
 		# 수색대는 칸과 칸 사이를 넓게 오간다. 지나가기를 기다릴 수도, 등을 보일 때 끊을 수도 있다.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(1230, 600), "face": 1, "range": 200.0},
-				{"pos": Vector2(2200, 600), "face": -1, "range": 200.0},
-				{"pos": Vector2(3200, 600), "face": -1, "range": 200.0},
+				{"pos": Vector2(2040, 1300), "face": 1, "range": 200.0},
+				{"pos": Vector2(2500, 1300), "face": -1, "range": 200.0},
+				{"pos": Vector2(3480, 1300), "face": -1, "range": 200.0},
 			],
 		},
-		# 비틀기: 라이벌이 부른 수색대가 지나온 쪽에서 들어온다. 앞의 칸(2950)에 숨으면 놓친다.
-		"ambushes": [{"x": 2700.0, "enemies": {"patrol": [Vector2(2280, 600), Vector2(2190, 600)]}}],
+		# 비틀기: 라이벌이 부른 수색대가 지나온 쪽에서 들어온다. 앞의 칸(3240)에 숨으면 놓친다.
+		"ambushes": [{"x": 2990.0, "enemies": {"patrol": [Vector2(2570, 1300), Vector2(2480, 1300)]}}],
 		"route_lines": [
 			# EN: "The searchlights just came on. Somebody gave us away. When the light comes, hide in an alcove with
 			#      a blue stripe."
 			# ("누가 흘렸습니다" 목적어 누락 + 수색등→빔 호칭 이탈 지적 · 무맥락 검수 1차, 2026-08-23)
-			{"x": 380.0,  "who": "veil",  "text": "수색등이 켜졌습니다. 누가 우리 위치를 알렸습니다. 불빛이 오면 파란 띠가 있는 대피 칸에 숨으십시오.", "dur": 4.4},
+			{"x": 1200.0, "who": "veil",  "text": "수색등이 켜졌습니다. 누가 우리 위치를 알렸습니다. 불빛이 오면 파란 띠가 있는 대피 칸에 숨으십시오.", "dur": 4.4},
 			# EN: "Were you planning to slip out quietly? I'm the one who called the search party."
-			{"x": 950.0,  "who": "rival", "text": "조용히 빠져나갈 생각이셨습니까. 수색대는 제가 불렀습니다.", "dur": 3.4},
-			{"x": 2450.0, "who": "rival", "text": "어디로 가시는 겁니까, 요원. 그건 제 것이기도 합니다.", "dur": 3.4},
+			{"x": 1770.0, "who": "rival", "text": "조용히 빠져나갈 생각이셨습니까. 수색대는 제가 불렀습니다.", "dur": 3.4},
+			{"x": 2740.0, "who": "rival", "text": "어디로 가시는 겁니까, 요원. 그건 제 것이기도 합니다.", "dur": 3.4},
 		],
 		"rewards": {"xp_orbs": [], "hp_pickups": []},
 		"spikes": [],
@@ -279,36 +309,38 @@ static func _escape_conceal() -> Dictionary:
 
 # 잔류 = 거짓 평온. 라이벌이 유일하게 만족한 결말 · 아무도 막지 않는다. 적 0, 대신 거짓 렌더의
 # 최후 변주: 구형 렌더 실루엣들이 길가에 서서 배웅하고(fake_watchers), 위장 함정 하나(§4.1 맵당 1).
+# 발판이 없고 뛰어야 할 곳도 없다. 620 마다 32 씩 낮아지는 바닥을 걸어 내려가기만 하면 된다. 간격이 자로 잰 듯 같은 것은 일부러다.
+# 화면이 딛고 선 바닥을 따라 내려가므로, 처음에 낮게 걸린 천장(바닥에서 350)이 걸을수록 멀어지다가 화면 위로 사라진다.
 static func _escape_leave() -> Dictionary:
+	const GY: float = 760.0
 	return {
 		"world_type":   "HORIZONTAL",
-		"world_size":   Vector2(3800.0, 720.0),
+		"world_size":   Vector2(3800.0, 880.0),
+		"ground_y":     GY,
 		"player_start": Vector2(140.0, 540.0),
 		"goal_type":    "POSITION",
-		"goal_pos":     Vector2(3680.0, 540.0),
+		"goal_pos":     Vector2(3680.0, 700.0),
 		"camera_mode":  "HORIZONTAL",
-		"platforms": [
-			{"pos": Vector2(400, 520),  "w": 240.0},
-			{"pos": Vector2(800, 480),  "w": 240.0},
-			{"pos": Vector2(1200, 520), "w": 240.0},
-			{"pos": Vector2(1600, 480), "w": 240.0},
-			{"pos": Vector2(2000, 520), "w": 240.0},
-			{"pos": Vector2(2400, 480), "w": 240.0},
-			{"pos": Vector2(2800, 520), "w": 240.0},
-			{"pos": Vector2(3200, 480), "w": 240.0},
-			{"pos": Vector2(3500, 520), "w": 200.0},
+		"camera_steps": true,
+		"hurdles": [
+			MapData.terrace(-100.0, 680.0, 600.0, GY),
+			MapData.terrace(680.0, 1300.0, 632.0, GY),
+			MapData.terrace(1300.0, 1920.0, 664.0, GY),
+			MapData.terrace(1920.0, 2540.0, 696.0, GY),
+			MapData.terrace(2540.0, 3160.0, 728.0, GY),
 		],
+		"platforms": [],
 		"enemies": {
 			"patrol": [], "sniper": [], "drone": [], "bomber": [], "shield": [],
 		},
 		# 위장 함정 1(§4.1 · 잔류 = 거짓 평온의 마지막 배신 비트). 종전 x2050은 발판(2000·w240)
-		# 아래에 깔려 "맵 밖에 숨은 가시"로 읽혔다(사용자 2026-08-23) · 발판 사이 열린 지상
-		# (2120~2280 갭)으로 옮겨 상시 지직거림 tell이 정면으로 보이게 한다. 라이벌의
+		# 아래에 깔려 "맵 밖에 숨은 가시"로 읽혔다(사용자 2026-08-23). 그래서 넷째 단(1920~2540)의 한가운데
+		# 트인 바닥에 두어 늘 지직거리는 것이 정면으로 보이게 한다. 라이벌의
 		# "두고 가시는군요"(x2200) 직전 자리 = 말과 함정이 같은 걸음에 겹친다.
 		"deceit_spikes": [
-			{"x": 2210, "w": 110, "dmg": 2},
+			{"x": 2210, "y": 690, "w": 110, "dmg": 2},
 		],
-		"fake_watchers": [Vector2(1250, 636.0), Vector2(2600, 636.0), Vector2(3350, 636.0)],
+		"fake_watchers": [Vector2(1250, 632.0), Vector2(2600, 728.0), Vector2(3350, 760.0)],   # 발이 그 단의 바닥에 닿는다
 		"route_lines": [
 			{"x": 900.0,  "who": "rival", "text": "가시는 길은 열어 두었습니다.", "dur": 3.0},
 			{"x": 2200.0, "who": "rival", "text": "두고 가시는군요. 고맙다는 말은 하지 않겠습니다.", "dur": 3.4},

@@ -49,6 +49,8 @@ func _ready() -> void:
 		GameState.arm_focus_with_delay(self, _limbs[0] as Button, 0.25)
 
 func _layout() -> void:
+	if not is_inside_tree():
+		return
 	var view: Vector2 = get_viewport().get_visible_rect().size
 	if view.x < 8.0:
 		return
@@ -92,7 +94,7 @@ func _layout() -> void:
 		_picked = ""
 		for b in _limbs:
 			if str((b as Button).get_meta("sid")) == keep:
-				(b as Button).grab_focus.call_deferred()
+				UiKit.focus_soon(b as Button)
 	else:
 		_fresh_panel()
 		_detail.add_child(_say("스킬을 고르면 세 단계의 효과가 여기에 보입니다.", UiKit.SOFT))

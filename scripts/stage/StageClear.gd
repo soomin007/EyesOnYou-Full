@@ -47,6 +47,24 @@ func _build_goal() -> void:
 		_:
 			_build_goal_position()
 
+# 출구 그림의 하단(골 자리에서 잰 높이). 방을 굽는 도구(tools/bake/Devices.gd 의 place)도 이것으로 문을 놓는다.
+# 판정 하단(+100)이 *받침면* 아래로 박히는 만큼 줄인다(최소 높이 보장).
+# 받침면 = 지면(단이 있으면 그 윗면) 또는 골 바로 아래 발판 top(발판 위 출구가 발판을 뚫고 내려와 보이던
+# 붕괴 샤프트 출구 데크 사건, 2026-08-20 사용자). 골 x를 덮는 발판 중 골 중심 아래 최상단.
+static func door_foot(map: Dictionary, pos: Vector2) -> float:
+	var floor_y: float = MapData.floor_top(map, pos.x)
+	var support_y: float = floor_y
+	for p_entry in map.get("platforms", []):
+		var pd: Dictionary = p_entry
+		var pp: Vector2 = pd.get("pos", Vector2.ZERO)
+		var pw: float = float(pd.get("w", 0.0))
+		if absf(pp.x - pos.x) <= pw * 0.5 and pp.y >= pos.y:
+			support_y = minf(support_y, pp.y)
+	var vbot: float = clampf(100.0 - maxf(0.0, (pos.y + 100.0) - support_y), 30.0, 100.0)
+	# 발판 위 출구는 판정 하단이 발판 윗면보다 조금 떠 있다. 문턱이 허공에 뜨지 않게 그림만 윗면까지 내린다.
+	var sill: float = (support_y - (0.0 if support_y >= floor_y else 12.0)) - pos.y
+	return sill if sill > vbot and sill - vbot < 40.0 else vbot
+
 func _build_goal_position() -> void:
 	var goal := Area2D.new()
 	goal.collision_layer = 0
@@ -68,20 +86,7 @@ func _build_goal_position() -> void:
 	# 문 하단을 지면에 클램프해 *축소*하고, 빛기둥·글로우 폭도 판정 폭(60)에 맞춘다.
 	var vis := Node2D.new()
 	goal.add_child(vis)
-	# 그림 하단(로컬) · 판정 하단(+100)이 *받침면* 아래로 박히는 만큼 줄인다(최소 높이 보장).
-	# 받침면 = 지면 또는 골 바로 아래 발판 top(발판 위 출구가 발판을 뚫고 내려와 보이던
-	# 붕괴 샤프트 출구 데크 사건, 2026-08-20 사용자). 골 x를 덮는 발판 중 골 중심 아래 최상단.
-	var support_y: float = host.GROUND_Y
-	for p_entry in host._map_data.get("platforms", []):
-		var pd: Dictionary = p_entry
-		var pp: Vector2 = pd.get("pos", Vector2.ZERO)
-		var pw: float = float(pd.get("w", 0.0))
-		if absf(pp.x - pos.x) <= pw * 0.5 and pp.y >= pos.y:
-			support_y = minf(support_y, pp.y)
-	var vbot: float = clampf(100.0 - maxf(0.0, (pos.y + 100.0) - support_y), 30.0, 100.0)
-	# 발판 위 출구는 판정 하단이 발판 윗면보다 조금 떠 있다. 문턱이 허공에 뜨지 않게 그림만 윗면까지 내린다.
-	var sill: float = (support_y - (0.0 if support_y >= host.GROUND_Y else 12.0)) - pos.y
-	StageProps.exit_door(vis, sill if sill > vbot and sill - vbot < 40.0 else vbot)
+	StageProps.exit_door(vis, door_foot(host._map_data, pos))
 	goal.body_entered.connect(_on_goal_reached)
 
 # 요원이 쓰러지는 사이(StageDeath)에는 출구에 닿거나 마지막 적이 쓰러져도 깬 것이 아니다. 쓰러진 순간 막의 처음으로
@@ -132,15 +137,16 @@ func _begin_segment_transition() -> void:
 				(orb as Node2D).set("spawn_anim_t", 1.0)
 				(orb as Node2D).set("attract_range", 999999.0)
 	SfxPlayer.play("hatch_open")
-	RoomPages.open(RoomPages.id_of(GameState.current_route_id, GameState.current_segment + 1))   # 화면이 어두워지는 동안 다음 방의 그림을 푼다
+	RoomPages.open(RoomPages.needs(GameState.current_route_id, GameState.current_segment + 1))   # 화면이 어두워지는 동안 다음 방의 그림을 푼다
 	_do_clear_fade(0.55)
-	await host.get_tree().create_timer(0.6).timeout
+	if not await rest(0.6):
+		return
 	for orb in host.get_tree().get_nodes_in_group("exp_orb"):
 		if orb is Node2D and not orb.is_queued_for_deletion() and not (orb as Node2D).get("placed"):
 			(orb as Node2D).call("_collect")
 	# 중간 방에서 레벨업 오브를 먹었을 수 있다 · 오버레이 정리 전 전환 금지(빈 화면 freeze 함정).
-	while host.pending_levelup:
-		await host.get_tree().process_frame
+	if not await until_calm():
+		return
 	GameState.note_segment_split()   # 방별 타이머(상세 런 로그)
 	GameState.current_segment += 1
 	# 봇 계측(BotRunner) 중엔 씬 전환이 러너 씬을 파괴한다 · 러너가 다음 방을 직접 띄운다.
@@ -268,7 +274,8 @@ func _begin_clear_sequence() -> void:
 	var doc_next: bool = GameState.current_route_id == "route_lab"
 	if not doc_next:
 		_do_clear_fade(delay)
-	await host.get_tree().create_timer(delay).timeout
+	if not await rest(delay):
+		return
 	# 흡수 낙오분 안전망 · 딜레이 안에 못 날아온 처치 드롭은 전환 직전 즉시 수집(XP 유실 방지).
 	for orb in host.get_tree().get_nodes_in_group("exp_orb"):
 		if orb is Node2D and not orb.is_queued_for_deletion() and not (orb as Node2D).get("placed"):
@@ -278,17 +285,19 @@ func _begin_clear_sequence() -> void:
 	# 가 사라진 채 paused만 남아 다음 씬(Briefing)이 freeze된다(사용자 보고: 스토리
 	# 모드 보스 후 stage 5/5만 뜨는 빈 화면). 따라서 mid-stage 레벨업이 정리될 때까지
 	# 여기서 대기.
-	while host.pending_levelup:
-		await host.get_tree().process_frame
+	if not await until_calm():
+		return
 	# §7 SENTINEL reveal · 라이벌 첫 발화 시퀀스가 끝나야 회수(recovery/처리선택)로 넘어간다.
 	# (lab 전용. 다른 맵은 _sentinel_reveal_done을 안 봐 영향 없음.) guard = 소프트락 방지 상한.
 	if GameState.current_route_id == "route_lab":
 		var reveal_guard: float = 0.0
 		while (host.sentinel_director == null or not host.sentinel_director._sentinel_reveal_done) and reveal_guard < 14.0:
 			await host.get_tree().process_frame
-			# 컷씬(StoryDialogue)이 떠 있는 동안은 상한을 세지 않는다 · 천천히 읽는 플레이어에게
+			if not host.is_inside_tree():
+				return
+			# 컷씬(StoryDialogue)이나 멈춤 메뉴가 떠 있는 동안은 상한을 세지 않는다 · 천천히 읽는 플레이어에게
 			# 14s가 차서 회수 단계가 컷씬 밑으로 진행되는 사고 방지(process_frame은 pause 무시).
-			if StoryDialogue.active == null:
+			if not host.get_tree().paused:
 				reveal_guard += host.get_process_delta_time()
 	GameState.restrict_combat_input = false
 	var leveled: bool = GameState.on_stage_clear()
@@ -323,7 +332,8 @@ func _begin_clear_sequence() -> void:
 		var any_perf0: bool = GameState.last_clear_nohit or GameState.last_clear_allkill
 		_show_clear_banner(banner_lines, veil_line)
 		# 읽을 시간 · 수행 보너스는 정산 비트로 길게, 종류 보상 단독은 짧게.
-		await host.get_tree().create_timer(1.6 if any_perf0 else 1.0).timeout
+		if not await rest(1.6 if any_perf0 else 1.0):
+			return
 	# 보스(route_lab) 또는 최종 스테이지 클리어 후엔 위협 없는 마무리라 스킬 선택이 무의미 ·
 	# 카드를 건너뛰고 보스 처치 대사/엔딩(서사 비트)이 보상을 대신한다(사용자 피드백 "1+3").
 	var skip_card: bool = GameState.current_route_id == "route_lab" or GameState.current_route_id == "route_core_recovery" or GameState.is_final_stage_done()
@@ -396,15 +406,13 @@ func _on_lab_recovery_doc_done() -> void:
 # 회수 문서 직후 VEIL의 고백 · 문서에서 빠진 해설("회수 대상 = VEIL")을 VEIL 자신의 입으로.
 # 대사 단일 소스 = VeilDialogue.get_recovery_confession(14-2 터널과 공유). 끝나면 처리 선택.
 func _play_recovery_confession() -> void:
-	await host.get_tree().create_timer(0.6).timeout
-	if not host.is_inside_tree():
+	if not await rest(0.6):
 		return
 	for ln_raw in VeilDialogue.get_recovery_confession(GameState.truth_seen):
 		var ln: Dictionary = ln_raw
 		var dur: float = float(ln.get("dur", 3.8))
 		host.subtitles._show_veil_subtitle(str(ln.get("text", "")), dur)
-		await host.get_tree().create_timer(dur + 0.6).timeout
-		if not host.is_inside_tree():
+		if not await rest(dur + 0.6):
 			return
 	DisposalChoiceOverlay.show(host, _on_disposal_picked)
 
@@ -445,7 +453,8 @@ func _play_final_epilogue() -> void:
 	var ft := bg.create_tween()
 	ft.tween_property(bg, "modulate:a", 1.0, 1.0)
 	await ft.finished
-	await host.get_tree().create_timer(0.6).timeout
+	if not await rest(0.6):
+		return
 	# 엔딩별 에필로그 · ENDING 씬과 같은 입력으로 resolve해 동일 id의 에필로그를 고른다.
 	# effective_followed = 엔딩 화면과 같은 분자(감사 A-5 · 유인 감점 반영). followed_count를
 	# 그대로 쓰면 에필로그 hi/lo와 직후 엔딩 화면 판정이 서로 모순될 수 있다.
@@ -458,8 +467,10 @@ func _play_final_epilogue() -> void:
 		lt.tween_interval(1.9)
 		lt.tween_property(label, "modulate:a", 0.0, 0.7)
 		await lt.finished
-		await host.get_tree().create_timer(0.35).timeout
-	await host.get_tree().create_timer(0.6).timeout
+		if not await rest(0.35):
+			return
+	if not await rest(0.6):
+		return
 	SceneRouter.go(host.get_tree(), SceneRouter.ENDING)
 
 func _show_playground_clear_msg() -> void:

@@ -16,6 +16,7 @@ const AMBER := Color(1.0, 0.64, 0.22)
 const TIP := Vector2(0.0, -56.0)
 const WHIP: int = X0
 const HANDSET: int = X1
+const CORD: int = X2            # 수화기에서 허리로 돌아가는 선(구운 그림에만 있다). 쓰러지면 빠진다
 
 var _walk: float = 0.0
 var _call: float = 0.0
@@ -34,6 +35,61 @@ func _init() -> void:
 	hip_gap = 2.4
 	ball = 3.2
 	heel = 2.1
+
+func _sheet() -> String:
+	return "caller"
+
+func _paint_baked(p: BakedPainter) -> void:
+	p.bone = SHADE
+	p.shade(Vector2(0.0, 0.7), 23.0, 3.6, 0.80)
+	p.tone = 0.86
+	p.part("sleeve", UARM_B, FARM_B, uarm, -6.5, 1.8)
+	p.part("open", FARM_B, HAND_B, farm, -6.0, 1.1)
+	p.part("boot", SHIN_B, FOOT_B, shin, -5.0, 1.6)
+	p.part("leg", THIGH_B, SHIN_B, thigh, -4.5, 2.4)
+	p.tone = 1.0
+	p.part("whip", WHIP, -1, 0.0, -2.6)
+	p.part("cord", CORD, -1, 0.0, -2.2)
+	p.part("radio", CHEST, -1, 0.0, -2.0)
+	p.outline = false
+	_paint_window(p)
+	p.part("torso", CHEST, HIP, 0.0, 0.0, 3.0, true)
+	p.part("boot", SHIN_F, FOOT_F, shin, 3.5, 1.6, true)
+	p.part("leg", THIGH_F, SHIN_F, thigh, 3.6, 2.4, true)
+	p.part("belt", HIP, -1, 0.0, 4.2, 0.0, true)
+	p.part("head", HEAD, -1, 0.0, 1.8, 0.0, true)
+	p.part("handset", HANDSET, -1, 0.0, 6.4)
+	p.part("sleeve", UARM_F, FARM_F, uarm, 7.0, 1.8, true)
+	p.part("fist", FARM_F, HAND_F, farm, 7.6, 1.1, true)
+	p.bone = HEAD
+	p.glow(Vector2(3.6, -4.5), 5.6, 4.0, Color(AMBER.r, AMBER.g, AMBER.b, 0.40), 2.0)
+	p.bone = WHIP
+	p.chan = 1
+	p.lamp(Vector2.ZERO, 1.7, AMBER, 6.4, 0.75)
+	p.chan = 0
+
+# 무전기의 창에 뜬 불빛. 부르는 동안 빛 채널 1을 따라 밝아진다.
+func _paint_window(p: ActorPainter) -> void:
+	p.bone = CHEST
+	p.lit(1.0, 1)
+	p.shape(p.box(-12.7, -14.5, -9.5, -12.5, 0.2), AMBER)
+	p.shape(p.box(-12.2, -13.4, -11.0, -12.9, 0.0), Color(1.0, 0.84, 0.56))
+	p.shape(p.box(-12.2, -14.1, -10.2, -13.7, 0.0), Color(1.0, 0.84, 0.56))
+	p.glow(Vector2(-11.1, -13.5), 6.4, 5.4, Color(AMBER.r, AMBER.g, AMBER.b, 0.42), 2.0)
+	p.chan = 0
+	p.emit = 0.0
+
+func _dress_baked() -> void:
+	mat.set_shader_parameter("bars", PackedVector4Array([
+		Vector4(UARM_F, -1.0, 6.4, 2.7), Vector4(FARM_F, 0.0, 6.0, 2.3), Vector4(HEAD, -7.0, -3.0, 5.0), Vector4(THIGH_F, 0.5, 10.0, 3.2),
+		Vector4(SHIN_F, 0.0, 9.0, 2.6), Vector4(CHEST, -12.0, -5.0, 5.2), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0)]))
+	mat.set_shader_parameter("bar_z", PackedVector4Array([Vector4(7.0, 7.0, 1.8, 3.6), Vector4(3.5, 0.0, 0.0, 0.0)]))
+	mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(HEAD, 6.0, -4.4, 4.0), Vector4(WHIP, 0.0, 1.0, 5.0)]))
+	_shine_lamps()
+
+# 부르는 동안 안테나 끝의 불빛이 철모와 무전기 꼭대기를 물들인다.
+func _shine_lamps() -> void:
+	mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(1.10, 0.62, 0.22, 7.0), Vector4(1.30 * glow.x, 0.72 * glow.x, 0.24 * glow.x, 26.0)]))
 
 func _paint(p: ActorPainter) -> void:
 	paint_arm(p, false, 0.74, OLIVE, BLACK, Vector4(2.2, 1.9, 2.0, 1.6))
@@ -178,6 +234,10 @@ func _pose(dt: float) -> void:
 	put(HANDSET, tip(GUN, Vector2(1.4, 0.0)), lerpf(0.5, -0.22, _call))
 	_plant_whip()
 	glow.x = lerpf(0.42 + 0.10 * sin(clock * 2.6), 1.15, _call)
+	if baked != "":
+		put(HAND_F, Vector2(bones[GUN].z, bones[GUN].w), bone_angle(HANDSET))      # 주먹은 수화기를 따라 기운다
+		bones[CORD] = bones[HANDSET]
+		_shine_lamps()
 
 # 안테나 끝을 신호 자리에 두고, 아래쪽이 무전기 꼭대기를 향하게 눕힌다.
 func _plant_whip() -> void:
@@ -191,3 +251,6 @@ func _pose_dying(t: float, dt: float) -> void:
 	var a: float = bone_angle(CHEST)
 	put(WHIP, tip(CHEST, Vector2(-10.0, -40.0)), a)
 	glow.x = maxf(0.0, 0.5 - t)
+	if baked != "":
+		hide_bone(CORD)
+		_shine_lamps()

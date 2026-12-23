@@ -1,0 +1,149 @@
+// 장치에만 쓰는 도형. DeviceTracer.gd 가 gl/shape.comp 의 shape() 를 shape_room() 으로 이름만 바꾼 뒤 이 글을 그 바로 뒤에 끼운다.
+// 방에 함께 굽는 부품(Devices.gd 의 붙박이)에는 쓰지 않는다. 방을 굽는 셰이더는 이 도형을 모른다.
+
+const int RBOX = 40;     // 모서리를 정말로 둥글게 깎은 상자(윤곽까지 둥글다)
+const int RCYL = 41;     // 모서리가 둥근 원기둥. 축은 y
+const int VAN = 42;      // 작은 승합차의 차체와 유리
+const int TYRE = 43;     // 바퀴. 축은 z
+const int GEM = 44;      // 깎은 결정
+const int CROSS = 45;    // 도톰한 십자
+const int TORUS = 46;    // 고리. 축은 z
+const int SHEET = 47;    // 구부러진 얇은 철판. 맞아서 휘거나 찢긴 자리에 쓴다
+const int SHARD = 48;    // 뾰족한 유리 조각
+const int SPRING = 49;   // 용수철. 축은 y
+const int BAG = 50;      // 모래주머니
+
+float smax(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return max(a, b) + h * h * k * 0.25; }
+float smin(float a, float b, float k) { return -smax(-a, -b, k); }
+
+// 승합차의 옆면이 나온 깊이. 허리 위는 안으로 눕고 문턱 쪽은 말려 들어간다.
+float van_side(float X, float Y, vec3 h) {
+	float H = 2.0 * h.y, belt = H * 0.5;
+	float up = sat((belt - Y) / belt), low = sat((Y - belt) / (H - belt));
+	float z = h.z - 5.4 * up * up - 1.8 * up - 2.8 * low * low * low;
+	z -= 2.4 * pow(abs(X) / h.x, 7.0);
+	z += 1.0 * smoothstep(-1.6, 0.2, Y - belt) * (1.0 - smoothstep(0.4, 6.0, Y - belt));      // 허리선의 턱
+	return z;
+}
+
+// a.x 하는 일(0 차체, 1 유리), a.y 앞문 유리가 깨진 정도(0~1), a.z 바퀴집 반지름, a.w 바퀴 축에서 앞뒤 끝까지
+float van(vec3 p, vec3 h, vec4 a, float seed) {
+	float H = 2.0 * h.y, X = p.x, Y = p.y + h.y, L = h.x, belt = H * 0.5;
+	vec2 n = normalize(vec2(belt, -11.4));
+	float shield = dot(vec2(X - (L - 13.0), Y), n);                      // 앞유리가 누운 면
+	float d2 = smax(shield, X - L + 0.7 * sq(sat((Y - belt) / belt)), 4.0);
+	d2 = smax(d2, -Y + 1.4 * sq(X / L), 6.0);
+	d2 = smax(d2, -(X + L) + 3.0 * sat((belt - Y) / belt), 5.0);
+	d2 = smax(d2, Y - H, 2.0);
+	d2 = smax(d2, dot(vec2(X - L, Y - H), vec2(0.7071)) + 3.2, 3.0);
+	float side = van_side(X, Y, h);
+	float skin = smax(d2, abs(p.z) - side, 5.0);
+	// 앞문 유리
+	float g = smax(smax(L - 33.0 - X, shield + 4.2, 3.0), smax(6.0 - Y, Y - belt + 3.0, 3.0), 3.0);
+	if (a.x > 0.5) {
+		float d = max(skin + 1.3, max(g + 0.3, side - 3.4 - p.z));
+		if (a.y > 0.55) {
+			// 유리가 빠지고 틀에 조각만 남았다
+			float an = atan(Y - belt * 0.55, X - (L - 20.0));
+			float jag = abs(fract(an * 1.9 + seed) - 0.5) * 2.0 * (0.5 + 0.5 * h11(floor(an * 1.9 + seed) + 3.0));
+			d = max(d, -g - 1.0 - 6.5 * jag * (1.6 - a.y));
+		}
+		return d * 0.7;
+	}
+	float d = skin;
+	d += 1.5 * smoothstep(0.5, -0.5, g);
+	if (a.y > 0.55) d = max(d, -max(g + 0.8, side - 22.0 - p.z));         // 속이 들여다보인다
+	// 짐칸 옆면을 눌러 찍은 판 둘
+	for (float i = 0.0; i < 2.0; i += 1.0) {
+		float w = (2.0 * L - 47.0) * 0.5;
+		float x0 = -L + 7.0 + i * (w + 1.0);
+		float q = smax(abs(X - x0 - w * 0.5) - w * 0.5 + 2.0, abs(Y - (belt + 4.0) * 0.5) - (belt - 6.0) * 0.5, 4.0);
+		d += 1.1 * smoothstep(0.9, -0.9, q);
+	}
+	// 문틈, 옆문이 미끄러지는 홈, 문턱의 이음매
+	float cut = 0.0;
+	cut = max(cut, exp(-sq((X - L + 35.5) / 0.55)) * smoothstep(2.0, 4.0, Y) * smoothstep(H - 3.0, H - 5.0, Y));
+	cut = max(cut, exp(-sq((X + 1.0) / 0.5)) * smoothstep(3.0, 5.0, Y) * smoothstep(H - 3.0, H - 5.0, Y));
+	cut = max(cut, exp(-sq((Y - H + 4.2) / 0.5)) * step(abs(X), L - 7.0));
+	cut = max(cut, 1.2 * exp(-sq((Y - belt - 9.5) / 0.9)) * smoothstep(L - 39.0, L - 41.0, X) * smoothstep(-L + 3.0, -L + 5.0, X));
+	cut = max(cut, 0.9 * exp(-sq((X - L + 3.0 + sat((belt - Y) / belt) * 0.0) / 0.5)) * step(belt + 3.0, Y));
+	d += cut * 0.95;
+	// 바퀴집. 둘레에 도톰한 테가 있다
+	for (float s = -1.0; s <= 1.0; s += 2.0) {
+		float c = length(vec2(X - s * (L - a.w), Y - H - 1.0)) - a.z;
+		d -= 1.0 * exp(-sq((c - 1.3) / 1.1)) * smoothstep(6.0, 2.0, abs(abs(p.z) - side));
+		d = smax(d, -max(c, side - 17.0 - p.z), 0.8);
+	}
+	return d * 0.72;
+}
+
+float shape(int ty, vec3 p, vec3 h, float r, vec4 a, float seed) {
+	if (ty < 40) return shape_room(ty, p, h, r, a, seed);
+	switch (ty) {
+	case RCYL: {     // r 모서리 둥글기, a.x 안쪽 반지름(0 이면 속이 찼다)
+		float q = length(p.xz);
+		float d = box2(vec2(q, p.y), vec2(h.x, h.y) - r) - r;
+		if (a.x > 0.0) d = max(d, a.x - q);
+		return d;
+	}
+	case VAN: return van(p, h, a, seed);
+	case TYRE: {     // a.x 테의 반지름, a.y 바람이 빠져 눌린 깊이
+		float q = length(p.xy);
+		if (a.y > 0.0) q = length(vec2(p.x * (1.0 - 0.10 * smoothstep(-h.x, h.x, p.y)), p.y));
+		float mid = (h.x + a.x) * 0.5, half_ = (h.x - a.x) * 0.5;
+		float bulge = 0.9 * a.y * 0.4 * smoothstep(0.0, h.x, p.y);
+		float d = box2(vec2(q - mid, p.z), vec2(half_, h.z + bulge) - r) - r;
+		float an = atan(p.y, p.x);
+		d += 0.16 * smoothstep(0.30, 0.42, abs(fract(an * 4.4563) - 0.5)) * smoothstep(h.x - 2.6, h.x - 1.6, q);
+		d += 0.35 * exp(-sq((q - mid - 0.3) / 0.35));
+		if (a.y > 0.0) d = smax(d, p.y - (h.x - a.y), 2.0);
+		return d * 0.85;
+	}
+	case GEM: {      // 위아래가 뾰족한 결정. a.x 옆 모서리의 수, a.y 허리의 위치(-1~1), a.z 끝을 자른 정도
+		float an = atan(p.z, p.x), s = 2.0 * PI / a.x;
+		an = an - s * round(an / s);
+		float q = length(p.xz) * cos(an);
+		float R = h.x * cos(s * 0.5);
+		float up = h.y * (1.0 + a.y), dn = h.y * (1.0 - a.y);
+		float y = p.y - h.y * a.y;                       // 허리에서 잰 높이
+		vec2 nu = normalize(vec2(up, R)), nd = normalize(vec2(dn, R));
+		float d = max((q - R) * nu.x + -y * nu.y, (q - R) * nd.x + y * nd.y);
+		return smax(d, abs(p.y) - h.y * (1.0 - a.z), 0.4);
+	}
+	case CROSS: {    // a.x 팔의 반 두께
+		vec3 q = abs(p);
+		float d = min(box3(q, vec3(h.x, a.x, h.z) - r), box3(q, vec3(a.x, h.y, h.z) - r)) - r;
+		return d;
+	}
+	case TORUS: return length(vec2(length(p.xy) - h.x + a.x, p.z)) - a.x;
+	case SHEET: {    // a.x 가로로 휜 깊이, a.y 세로로 휜 깊이, a.z 찢긴 가장자리의 깊이, a.w 구겨진 정도
+		float u = p.x / h.x, v = p.y / h.y;
+		float z = p.z - a.x * (u * u - 0.4) - a.y * (v * v - 0.4) - a.w * (noise(vec3(p.xy * 0.16, seed * 7.0)) - 0.5) * 2.0;
+		float tear = a.z * noise(vec3(p.xy * 0.45, seed * 3.0));
+		return (max(box2(p.xy, h.xy - r - a.z * 0.3) - r + tear, abs(z) - 0.55)) * 0.6;
+	}
+	case SHARD: {    // 세모꼴. 아래 변이 넓고 위 끝이 a.x 만큼 비켜 있다
+		float t = sat((h.y - p.y) / (2.0 * h.y));
+		float c = a.x * t;
+		return max(max(abs(p.x - c) - h.x * (1.0 - t), abs(p.y) - h.y), abs(p.z) - h.z) * 0.8;
+	}
+	case SPRING: {   // a.x 감긴 간격, a.y 철사 반지름
+		float an = atan(p.z, p.x) / (2.0 * PI);
+		float y = rep(p.y - an * a.x, a.x);
+		return max(length(vec2(length(p.xz) - h.x + a.y, y)) - a.y, abs(p.y) - h.y) * 0.8;
+	}
+	case BAG: {      // 속이 눌려 처진 자루. 가운데가 부르고 묶은 끝이 조금 튀어나온다
+		float u = p.x / h.x;
+		vec3 q = p + vec3(0.0, 0.35 * sin(p.x * 0.45 + seed * 9.0), 0.0);
+		float fat = 1.0 - 0.34 * pow(abs(u), 3.5);
+		float d = box3(q, max(vec3(h.x - 0.8, h.y * fat, h.z * fat) - r * fat, vec3(0.05))) - r * fat;
+		float side = p.x > 0.0 ? 1.0 : -1.0;
+		d = smin(d, box3(p - vec3(side * (h.x - 0.4), h.y * 0.1, 0.0), vec3(1.1, h.y * 0.32, h.z * 0.4)) - 0.5, 1.2);
+		d += 0.45 * exp(-sq((abs(u) - 0.86) * h.x / 0.7));                                       // 묶은 자리
+		d += 0.30 * exp(-sq((p.y + h.y * 0.18 + 0.5 * sin(p.x * 0.3)) / 0.45)) * step(0.0, p.z);      // 꿰맨 자리
+		d += (fbm(p * vec3(0.10, 0.16, 0.12) + seed * 5.0, 2) - 0.5) * 1.1;
+		return d * 0.7;
+	}
+	}
+	return box3(p, h - r) - r;      // RBOX
+}

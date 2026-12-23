@@ -7,6 +7,10 @@ extends RefCounted
 # rival 절은 RivalMemory 가 맡는다.
 
 const SETTINGS_PATH: String = "user://settings.cfg"
+# 지금 읽고 쓰는 자리. 까닭은 RunStore.path 와 같다.
+static var path: String = SETTINGS_PATH
+# 어느 패드의 단추든 받는다는 장치 번호. 적지 않으면 0 이라 첫째로 잡힌 패드만 듣는다. 다른 장치가 먼저 잡히면 하나뿐인 패드도 둘째가 된다.
+const ANY_PAD: int = -1
 const KEYBIND_ACTIONS: Array[String] = ["move_left", "move_right", "jump", "attack", "dash", "skill", "pause"]
 # 구 cfg(2026-08-25 이전)의 window_size_index가 가리키던 3종 · 로드 시 새 배열로 이전.
 const _LEGACY_WINDOW_SIZES: Array[Vector2i] = [
@@ -24,8 +28,8 @@ const _LEGACY_WINDOW_SIZES: Array[Vector2i] = [
 const SETTINGS_VERSION: int = 4  # 4: 키 기본배열 개편(JKL+ZXC+화살표). 구 cfg 키바인드 무효화→새 기본 적용.
 
 static func load_settings() -> void:
-	var cf := ConfigFile.new()
-	if cf.load(SETTINGS_PATH) != OK:
+	var cf: ConfigFile = SaveFile.read(path)
+	if cf == null:
 		return
 	var version: int = int(cf.get_value("meta", "version", 1))
 	GameState.tutorial_done = bool(cf.get_value("flags", "tutorial_done", false))
@@ -39,7 +43,9 @@ static func load_settings() -> void:
 	GameState.visited_arcturus = bool(cf.get_value("flags", "visited_arcturus", false))
 	GameState.endings_seen = []
 	for ev in cf.get_value("flags", "endings_seen", []):
-		GameState.endings_seen.append(str(ev))
+		# 6월 데모의 결말 A, B, C, D 는 지금의 아홉 가지에 들지 않는다. 함께 세면 "11/9" 가 된다.
+		if EndingResolver.get_ending_title(str(ev)) != "":
+			GameState.endings_seen.append(str(ev))
 	GameState.playthrough_count = int(cf.get_value("flags", "playthrough_count", 0))
 	GameState.shiny_kills = int(cf.get_value("flags", "shiny_kills", 0))
 	GameState.alt_skin_unlocked = bool(cf.get_value("flags", "alt_skin_unlocked", false))
@@ -88,16 +94,25 @@ static func load_settings() -> void:
 				InputMap.action_add_event(action, ev2)
 			elif t == "joy_button":
 				var ev3 := InputEventJoypadButton.new()
+				ev3.device = ANY_PAD
 				ev3.button_index = int(d.get("button", 0))
 				InputMap.action_add_event(action, ev3)
 			elif t == "joy_motion":
 				var ev4 := InputEventJoypadMotion.new()
+				ev4.device = ANY_PAD
 				ev4.axis = int(d.get("axis", 0))
 				ev4.axis_value = float(d.get("value", 1.0))
 				InputMap.action_add_event(action, ev4)
 
+static func _may_write() -> bool:
+	return not GameState.persist_blocked or path != SETTINGS_PATH
+
+static func forget() -> void:
+	if _may_write():
+		SaveFile.erase(path)
+
 static func save_settings() -> void:
-	if GameState.persist_blocked:
+	if not _may_write():
 		return
 	var cf := ConfigFile.new()
 	cf.set_value("meta", "version", SETTINGS_VERSION)
@@ -142,7 +157,7 @@ static func save_settings() -> void:
 				var jm := ev as InputEventJoypadMotion
 				entries.append({"type": "joy_motion", "axis": int(jm.axis), "value": float(jm.axis_value)})
 		cf.set_value("input", action, entries)
-	cf.save(SETTINGS_PATH)
+	SaveFile.write(cf, path)
 
 # "1280x720" 형식 문자열 → WINDOW_SIZES 인덱스. 목록에 없는 값은 기본(1280×720)으로.
 static func _window_size_index_from_string(s: String) -> int:

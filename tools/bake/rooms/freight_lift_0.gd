@@ -76,7 +76,7 @@ func beams() -> Array:
 func rig() -> Dictionary:
 	var rest: float = _middle(map["moving_platforms"][1]).y      # 승강기가 가운데 있을 때. 평형추도 그때 가운데 있다
 	var turn: float = -1.0 / WHEEL_R
-	return {"hosts": ["ferry_a", "lift", "ferry_b"], "ground": GROUND, "slab": [GROUND, GROUND + 66.0, EDGE], "moves": [
+	return {"devices": ["exit", "rail", "spikes"], "hosts": ["ferry_a", "lift", "ferry_b"], "ground": GROUND, "slab": [GROUND, GROUND + 66.0, EDGE], "moves": [
 		{"sprite": "giant", "at": [905.0, 118.0], "sway": [0.0, 24.0, 64.0]},
 		{"sprite": "wheel", "at": [WHEEL_A.x, WHEEL_A.y], "host": 1, "rest": rest, "turn": turn},
 		{"sprite": "wheel", "at": [WHEEL_B.x, WHEEL_B.y], "host": 1, "rest": rest, "turn": turn},

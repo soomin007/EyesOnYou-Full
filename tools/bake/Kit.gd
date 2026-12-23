@@ -39,6 +39,7 @@ var loose: Dictionary = {}      # 자리 → 한 장에 모으는 깊이의 너�
 var zone: String = "near"       # 지금 짓는 자리. 해상도와 초점과 현상 방법이 자리마다 다르다(방 파일의 zones)
 var sprite: String = ""         # 움직이는 것의 이름. 비어 있으면 붙박이다
 var kind: int = SOLID
+var shown: bool = true          # 거짓이면 그늘만 드리우고 그려지지 않는다. 장치를 한 장으로 찍을 때만 뜻이 있다(DeviceBake.gd)
 var masses: Array = []
 var folds: Array = []
 var _depth: Array = []          # card 로 정한 깊이의 더미
@@ -67,7 +68,7 @@ func put(shape: int, at: Vector3, half: Vector3, mat: int, o: Dictionary = {}) -
 	_p.append({
 		"s": shape, "at": at, "h": half, "q": q, "r": float(o.get("r", 0.7)), "a": o.get("a", Vector4.ZERO), "b": o.get("b", Vector4.ZERO),
 		"tint": o.get("tint", Color(0.3, 0.3, 0.3)), "wear": float(o.get("wear", 0.4)), "seed": int(o.get("seed", (hash(at) ^ (hash(half) * 31)) & 1023)),
-		"m": mat, "bits": kind, "takes": bool(o.get("takes", mat == M.CONCRETE or mat == M.FLOOR or mat == M.PLAIN)),
+		"m": mat, "bits": kind, "shown": shown, "takes": bool(o.get("takes", mat == M.CONCRETE or mat == M.FLOOR or mat == M.PLAIN)),
 		"zone": zone, "sprite": sprite, "own": _own, "fold": _fold, "z": float(_depth.back()) if not _depth.is_empty() else (float((masses[_own]["hi"] as Vector3).z) if _own >= 0 else NAN),
 	})
 	return _p.size() - 1
@@ -202,7 +203,8 @@ func reach(eye: Vector2, q0: float, q1: float) -> Rect2:
 
 
 # 짓기가 끝나면 부른다. 도형을 셰이더가 읽는 꼴로 싸고, 구울 그림의 목록(jobs)을 함께 돌려준다.
-func pack() -> Dictionary:
+# split 이 거짓이면 그림을 나누지 않고 shown 인 것을 모두 한 장에 담는다. 방이 아니라 장치 하나를 찍을 때 쓴다.
+func pack(split: bool = true) -> Dictionary:
 	var n: int = _p.size()
 	var lo := PackedVector3Array()
 	var hi := PackedVector3Array()
@@ -210,9 +212,11 @@ func pack() -> Dictionary:
 		var box: AABB = _bounds(e)
 		lo.append(box.position)
 		hi.append(box.end)
-	var jobs: Array = _faces()
-	jobs.append_array(_thin())
-	jobs.append_array(_cards(lo, hi))
+	var jobs: Array = []
+	if split:
+		jobs = _faces()
+		jobs.append_array(_thin())
+		jobs.append_array(_cards(lo, hi))
 	var tree: Dictionary = _tree(lo, hi)
 	var order: PackedInt32Array = tree["order"]
 	var slot := PackedInt32Array()
@@ -248,7 +252,7 @@ func pack() -> Dictionary:
 		for j in 96:
 			prims[o + j] = fb[j]
 		prims.encode_u32(o + 96, int(e["m"]))
-		prims.encode_u32(o + 100, int(e["bits"]) & ~SEE)
+		prims.encode_u32(o + 100, (int(e["bits"]) & ~SEE) | (SEE if not split and bool(e["shown"]) else 0))
 		prims.encode_u32(o + 104, int(e["seed"]) | (int(e.get("job", 0)) << 10))
 		prims.encode_u32(o + 108, (from << 8) | mini(many - from, 255))
 	var lamps := PackedFloat32Array()

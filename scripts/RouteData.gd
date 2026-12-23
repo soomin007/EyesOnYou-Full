@@ -4,7 +4,7 @@ extends RefCounted
 # 경로 36개. Dead Cells 처럼 스테이지마다 고를 수 있는 후보가 다르다. 방은 경로마다 하나에서 여럿이고 scripts/maps/ 에 있다.
 #   min_stage / max_stage : 등장 가능 stage 범위 (양 끝 포함)
 #   available_stages       : 명시적 리스트 (있으면 우선, 없으면 min/max 사용)
-#   guaranteed_in_stages   : 해당 stage 풀 빌드 시 항상 포함되는 맵 (셔플 전 fix-slot)
+#   guaranteed_in_stages   : 해당 stage 풀 빌드 시 항상 포함되는 맵 (셔플 전 fix-slot). 맨 앞이라 지도가 열릴 때 골라져 있다
 #   hidden                 : VEIL 추천 대상에서 제외 (??? 전용)
 #
 # ─── 어투 밴드 스윕(2026-08-21 사용자 승인) ───
@@ -40,6 +40,9 @@ const ALL_ROUTES: Array = [
 		"reward_type": "recon",
 		"hidden": false,
 		"min_stage": 0, "max_stage": 1,
+		# 첫 지도는 스토리 모드처럼 늘 이 길이 골라진 채로 열린다. 섞어 두었을 때는 읽지 않고 확인을 누른 사람의
+		# 절반이 첫 싸움을 저격수가 있는 옥상에서 했다.
+		"guaranteed_in_stages": [0],
 		"tags": ["우회", "어두운_환경"],
 		"veil_comment": "길이 하나라 헤맬 일이 없습니다. 경비가 등을 보이면 그때 다가가십시오.",
 		"entry_comment": "벽을 따라 오른쪽으로 가십시오. 출구는 통로 끝에 있습니다.",

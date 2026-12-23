@@ -25,18 +25,19 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 
 | 도구 | 하는 일 |
 |---|---|
-| MapShots (`tools/map_shots.tscn`) | 전 맵 61방을 같은 난수, 고정 프레임, 정지 상태로 세 자리씩 찍는다(177장, 약 12초). 같은 코드면 픽셀까지 같다. `--only route_a:1@1800+2400:300` 처럼 @ 뒤에 자리를 적으면 그 방의 그 자리만 찍는다 |
+| MapShots (`tools/map_shots.tscn`) | 전 맵 61방을 같은 난수, 고정 프레임, 정지 상태로 세 자리씩 찍는다(177장, 약 12초). 같은 코드면 픽셀까지 같다. `--only route_a:1@1800+2400:300` 처럼 @ 뒤에 자리를 적으면 그 방의 그 자리만 찍는다. 바닥에 단이 있는 방은 자리마다 그 단에 섰을 때의 높이에서 찍는다 |
 | UiShots (`tools/ui_shots.tscn`) | 타이틀, 노드맵, 브리핑, 레벨업, 설정, 사망, 엔딩, 보스, 적과 요원 확대까지. 이름은 `--only`로 고른다 |
 | UiShots의 `lineup_*`, `film_*` | 적과 요원을 줄 세운 표, 움직임을 여러 장 이어 붙인 띠 |
 | UiShots의 `fight_*` | 봇이 실제로 싸우는 장면. 방 여섯 곳과 SENTINEL, 라이벌전 세 장(약 20초). 싸우는 동안은 그리지 않고 찍기 직전에만 그린다 |
 | FxShots (`--scene fx`) | 이펙트를 하나씩 일으켜 시간 순서로 이어 붙인 띠. `--only`는 배경으로 쓸 루트, 무엇을 찍을지는 환경 변수 `FX_ACTS=shoot,guard_fire`로 고른다 |
 | ActorSheet (`tools/ActorSheet.tscn`) | 인물 그림을 크게 확대한 표. 새 인물을 그릴 때 자세와 뼈를 하나씩 본다 |
-| 부품 굽기 (`tools/bake/actors.py`, `tools/bake/room_light.py`) | 3D 로 만든 인물 부품을 구워 그림 두 장으로 모은다(인물 하나에 20초 남짓). 뒤의 것은 방 그림에서 인물이 받을 빛을 잰다(1분 남짓). 구운 인물은 `EOY_TEX=1` 일 때만 나온다. 순서는 `docs/design/gfx_guide.md` 의 "3D 로 구운 인물" 에 있다 |
+| 부품 굽기 (`tools/bake/actors.py`, `tools/bake/room_light.py`) | 3D 로 만든 인물 부품을 굽고 인물마다 파일 하나(`assets/baked/actors/<인물>.room`)로 묶는다(인물 하나에 20초 남짓). 뒤의 것은 방 그림에서 인물이 받을 빛을 잰다(1분 남짓). 구운 인물은 `EOY_TEX=1` 일 때만 나온다. 순서는 `docs/design/gfx_guide.md` 의 "3D 로 구운 인물" 에 있다 |
 | SimTrace (`tools/sim_trace.tscn`) | 봇이 전 맵을 15초씩 플레이하는 동안 요원, 적, 탄 상태를 6프레임마다 적는다(약 15초). 동작 보존 증명용 |
 | EnemyScenarios (`tools/enemy_scenarios.tscn`) | 봇 궤적에 잘 안 나오는 적 행동(호출병 증원, 둥지 저격, 엘리트, 위장과 시선 거짓, 농성 사냥, 열차 대피, 호위, 방패 막기) 54가지를 빈 무대에서 일으키고 매 프레임 상태를 적는다(약 15초). `SCEN_OUT=<폴더>`로 전과 후를 각각 돌려 `diff -rq`로 비교한다. `SCEN_SHOTS=60`을 주고 `hidden_desktop.py`로 띄우면 적 그림도 찍는다(590장). 적 코드를 고치면 이것으로 무엇이 달라졌는지 본다. 이름이 `rule_` 로 시작하는 시나리오는 적의 규칙(시야, 소리, 공격 차례, 예고 시간, 밀치기)을 스스로 판정하고, `qa.py` 의 `enemy` 항목이 이것을 돌린다 |
 | FunProbe (`tools/fun_probe.py`) | 성격이 다른 봇 셋(달리기, 멀리서 쏘기, 평소)으로 모든 방을 끝까지 돌며 맞은 수, 위협이 있던 시간, 화면이 빈 시간을 잰다(8묶음 3판씩이면 2분 남짓). `run <폴더> [--only 라우트:방] [--styles runner,camper] [--seeds 3]` 로 재고 `show <폴더> [--before <이전 폴더>]` 로 견준다. `--hits` 를 더하면 어디서 무엇에 맞았는지, 저격수가 몇 번 겨누고 쐈는지, 매복과 유탄과 빔이 언제 나왔는지, 엄폐물이 몇 초를 버텼는지 적는다. `film <그림.jpg> --only route_a:1 --style camper --at 시작,끝,간격` 은 싸우는 모습을 한 장으로 묶는다(`--start x,y`, `--size 1600x720`). `--plays 1` 을 더하면 한 번 완주한 사람의 판이 되어 거짓 표시가 다른 자리에 선다. 구조가 비었는지를 볼 뿐 재미를 판정하지 않는다. 목표와 기준은 `docs/design/fun_pass.md` |
 | PerfProbe (`tools/perf_probe.tscn`) | 맵마다 그리기 호출 수, 겹쳐 칠한 면적, 노드 수를 잰다(약 15초). `map_shots.py perf <저장.json>`, `perfdiff <전> <후>`. 그래픽을 고치면 폰 브라우저 예산을 넘지 않는지 확인한다 |
 | CampaignSmoke (`tools/campaign.py`) | 타이틀에서 결말과 크레딧까지 한 판을 실제 장면 전환으로 끝내 본다. 막 다섯, 처리 네 가지, 진실, 스토리 모드, 그리고 갈림길에 나오는 맵 전부(열다섯 갈래, 약 20초). 어디선가 멈추면 그때의 방, 요원 자리, 떠 있던 글을 적는다. `--lang en` 을 주면 지나가는 화면마다 한국어가 남은 글을 찾는다. 장면을 잇는 코드나 관문, 단말기, 보스 단계를 고치면 돌린다 |
+| FirstMinutes (`tools/first_minutes.py`) | 게임을 처음 켠 사람의 첫 몇 분을 진짜 키와 터치로 지나가며 잰다. 타이틀, 모드 고르기, 튜토리얼, 브리핑, 지도를 거쳐 첫 방의 출구까지다(열여덟 갈래, 약 40초). 처음 움직이고 쏘고 잡는 때, 움직일 수 없는 시간, 새로 읽을 글자 수, 누르는 횟수를 적는다. `run <폴더>` 로 재고 `show <폴더> --before <이전 폴더>` 로 견주며, `show <폴더> --steps reader-wasd-plain-ko` 는 화면마다 풀어 적고, `film <그림.jpg> --only rusher-touch-plain-ko --size 1600x720 --from 5 --to 30` 은 켠 뒤 5초부터 30초까지의 모습을 한 장으로 묶는다. 글을 다 읽는 사람과 바로 누르는 사람, 키보드 두 가지와 터치, 시키는 대로 하지 않는 네 가지 길(발판 밑으로 걷기, 표적 지나치기, 가시 뛰어넘기, 가시 밟기)과 첫 방에서 쓰러졌다가 다시 서는 길이 있다. 어디선가 나아갈 수 없으면 실패하고, `qa.py` 의 `first` 가 그중 셋을 돌린다 |
 | DeviceSheet (`tools/device_sheet.tscn`) | 장치 그림(관문, 엄폐물, 레버, 셔터 등)을 한 화면에 늘어놓고 두 배로 찍는다(3장, 3초). 실행 줄은 `tools/DeviceSheet.gd` 머리말 |
 | `tunnel_shots.tscn` | 14-2 코어로 가는 복도를 여덟 자리에 멈춰 놓고 찍고, 한 장을 그리는 데 걸리는 그래픽 카드 시간을 함께 잰다. `hidden_desktop.py`로 띄우고 `SHOT_OUT`에 폴더를 준다. |
 | DeviceStates (`tools/device_states.tscn`) | 장치가 눌리고 열리고 부서지는 순간을 전, 도중, 뒤 세 칸으로 찍어 한 장에 모은다(열 가지, 20초). `SHOT_ONLY`로 몇 줄만 찍을 수 있다 |

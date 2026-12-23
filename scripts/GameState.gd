@@ -344,8 +344,8 @@ var observer_stinger_seen: bool = false
 func _input(event: InputEvent) -> void:
 	# 입력 모드 자동 감지. autoload Node여서 모든 InputEvent를 받는다.
 	# 패드 motion은 데드존 이상만 인정 (스틱 미세 떨림 무시).
-	if event is InputEventKey and KeyNames.learn(event as InputEventKey):
-		input_kind_changed.emit.call_deferred(last_input_kind)   # 글자가 다른 자판이었다. 안내를 다시 그린다
+	if event is InputEventKey and (KeyNames.learn(event as InputEventKey) or _hand_moved(event as InputEventKey)):
+		input_kind_changed.emit.call_deferred(last_input_kind)   # 글자가 다른 자판이거나 다른 손으로 움직인다. 안내를 다시 그린다
 	var kind: String = ""
 	if event is InputEventKey or event is InputEventMouseButton or event is InputEventMouseMotion:
 		kind = "kb"
@@ -363,6 +363,23 @@ func _input(event: InputEvent) -> void:
 func is_pad_mode() -> bool:
 	return last_input_kind == "pad"
 
+# 화살표로 움직이는 사람은 왼손을 Z X C V 에 둔다. 한 동작에 글쇠가 여럿 묶여 있으면 그 사람에게는 이쪽을 적어 준다.
+const ARROW_HAND: Dictionary = {KEY_LEFT: "←", KEY_RIGHT: "→", KEY_DOWN: "↓", KEY_Z: "", KEY_X: "", KEY_C: "", KEY_V: ""}
+var arrow_hand: bool = false
+
+# 요원을 움직이는 손이 바뀌었는가. 메뉴에서는 누구나 화살표를 쓰므로 요원을 움직일 때만 본다.
+func _hand_moved(ev: InputEventKey) -> bool:
+	if not ev.pressed or not (ev.is_action("move_left") or ev.is_action("move_right")):
+		return false
+	if get_tree().paused or get_tree().get_first_node_in_group("player") == null:
+		return false
+	var was: bool = arrow_hand
+	arrow_hand = _spot(ev) == KEY_LEFT or _spot(ev) == KEY_RIGHT
+	return arrow_hand != was
+
+func _spot(ev: InputEventKey) -> int:
+	return ev.physical_keycode if ev.physical_keycode != KEY_NONE else ev.keycode
+
 # 입력 락아웃 · 메뉴/오버레이 등장 직후 일정 시간 동안 첫 버튼 포커스를 보류.
 # 사용자 피드백: 점프 연타로 메뉴를 본의 아니게 활성화시키는 사고 방지.
 # release 대기보다 시간 기반(기본 1.0s)이 더 단순·예측 가능.
@@ -376,9 +393,15 @@ func arm_focus_with_delay(host: Node, first_btn: Button, delay: float = INPUT_LO
 	if wire_sfx and host != null:
 		SfxPlayer.wire_ui_buttons(host)
 	var btn_ref: WeakRef = weakref(first_btn)
+	var host_ref: WeakRef = weakref(host)
 	get_tree().create_timer(delay).timeout.connect(func() -> void:
 		var b := btn_ref.get_ref() as Button
-		if b != null and is_instance_valid(b):
+		if b == null or not b.is_inside_tree():
+			return
+		# 그사이 이 화면의 다른 단추가 초점을 가졌으면(위에 뜬 멈춤 메뉴, 마우스로 고른 칸) 빼앗지 않는다.
+		var now: Control = b.get_viewport().gui_get_focus_owner()
+		var here := host_ref.get_ref() as Node
+		if now == null or here == null or not here.is_ancestor_of(now):
 			b.grab_focus()
 	)
 
@@ -392,13 +415,13 @@ func hint(kb_text: String, pad_text: String) -> String:
 func action_label(action: String, fallback: String = "?") -> String:
 	if not InputMap.has_action(action):
 		return fallback
+	for ev in InputMap.action_get_events(action) if arrow_hand else []:
+		if ev is InputEventKey and ARROW_HAND.has(_spot(ev as InputEventKey)):
+			var here: int = _spot(ev as InputEventKey)
+			return KeyNames.of(here) if str(ARROW_HAND[here]) == "" else str(ARROW_HAND[here])
 	for ev in InputMap.action_get_events(action):
 		if ev is InputEventKey:
-			var k := ev as InputEventKey
-			var kc: int = k.physical_keycode
-			if kc == 0:
-				kc = k.keycode
-			var s: String = KeyNames.of(kc)
+			var s: String = KeyNames.of(_spot(ev as InputEventKey))
 			if s == "Escape":
 				return "ESC"   # 다른 안내와 같은 이름
 			if s != "":
@@ -431,6 +454,10 @@ func _ready() -> void:
 	# 도구 씬 직부팅이든. 과거엔 Main._ready만 호출해, main.tscn을 안 거치는 실행이 기본값
 	# 메모리 상태로 save_settings()를 만나 실사용자 settings.cfg를 기본값으로 덮는 사고가
 	# 반복됐다(2026-08-24 확정 · known_issues "하니스가 실저장을 덮는다" 항목).
+	# 창 없이 도는 게임은 사람이 하는 게임이 아니다. tools/hidden_desktop.py 가 저장 폴더를 나눠 주면(EOY_TEST) 저장하고,
+	# 도구를 거치지 않고 바로 돌린 것이면 진짜 저장 폴더를 보고 있으니 아무것도 쓰지 않는다.
+	if DisplayServer.get_name() == "headless" and not OS.has_environment("EOY_TEST"):
+		persist_blocked = true
 	load_settings()
 	Loc.boot(language)
 	KeyNames.boot()
@@ -1166,12 +1193,13 @@ func save_settings() -> void:
 # Main.gd가 load_settings 직후 호출, Settings에서 값 바꿀 때도 호출.
 # 웹: 창 크기는 브라우저 캔버스가 정하므로 무시 · 전체화면만 적용(버튼 입력=사용자 제스처라 허용됨).
 func apply_display_settings() -> void:
+	if OS.has_feature("web"):
+		OrientationGuard.set_web_fullscreen(fullscreen)
+		return
 	if fullscreen:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		return
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-	if OS.has_feature("web"):
-		return
 	var idx: int = clampi(window_size_index, 0, WINDOW_SIZES.size() - 1)
 	var sz: Vector2i = WINDOW_SIZES[idx]
 	DisplayServer.window_set_size(sz)
@@ -1181,13 +1209,19 @@ func apply_display_settings() -> void:
 	var screen_size: Vector2i = DisplayServer.screen_get_size(screen_idx)
 	DisplayServer.window_set_position(screen_pos + (screen_size - sz) / 2)
 
-# 피드백 설문을 외부 브라우저(데스크톱) / 새 탭(웹)으로 연다.
-# 버튼 pressed에서 호출 · 웹의 window.open이 팝업 차단되지 않도록 사용자 제스처 컨텍스트 유지.
 func open_feedback() -> void:
-	if OS.has_feature("web"):
-		JavaScriptBridge.eval("window.open('%s', '_blank')" % FEEDBACK_URL, true)
+	open_page(FEEDBACK_URL)
+
+# 바깥 페이지를 브라우저(데스크톱)나 새 탭(웹)으로 연다. 웹의 window.open 은 사람이 누른 그 순간에만 열리므로 단추의 pressed 에서 부른다.
+# 시험으로 돌리는 게임에서는 열지 않는다. 단추를 마구 누르는 검사가 사용자의 크롬에 탭을 끝없이 연 적이 있다(2026-12-23).
+# 바깥을 여는 코드는 여기 하나뿐이다(tools/name_lint.py 가 본다).
+func open_page(url: String) -> void:
+	if persist_blocked or OS.has_environment("EOY_TEST") or DisplayServer.get_name() == "headless":
+		print("[page] 시험 중이라 열지 않는다: ", url)
+	elif OS.has_feature("web"):
+		JavaScriptBridge.eval("window.open('%s', '_blank')" % url, true)
 	else:
-		OS.shell_open(FEEDBACK_URL)
+		OS.shell_open(url)
 
 # --- 플레이 습관 프로필. 본문은 scripts/state/PlaystyleProfile.gd ---
 

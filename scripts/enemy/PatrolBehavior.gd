@@ -79,7 +79,7 @@ func build_visual() -> Node2D:
 
 func setup() -> void:
 	foot = EnemyFooting.new(e)
-	gap_slot = e.get_index() % GAPS.size()   # 난수를 쓰면 그 뒤의 모든 우연이 밀린다. 태어난 순서로 나눈다
+	gap_slot = birth_order() % GAPS.size()   # 난수를 쓰면 그 뒤의 모든 우연이 밀린다. 태어난 순서로 나눈다
 	# §4 거짓 렌더 · 시선 거짓(딴 데 보는 척 기습). patrol 전용, 위장(_disguised)과 배타(한 적이 종류와
 	# 각성을 동시에 속이면 과함 §4.1). 각성을 숨긴 채 정지·응시하다 근접 시 홱 기습. 지직거림 tell 공유.
 	if e.feign_ambush and not e.is_disguised():
@@ -182,8 +182,8 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 func _keep_gap(p: Node2D, gap: float, want: float) -> void:
 	if gap > want + GAP_SLACK:
 		if not _fight_walk(e.dir, p):
-			volley = 0          # 더 다가갈 길이 없다. 서서 쏘는 쪽으로 돌아간다
-			boxed = boxed or cornered
+			volley = 0          # 더 다가갈 길이 없다. 다음 발까지는 여기 서서 쏜다. 바로 물러서면 좁은 발판에서 끝과 끝을 오간다
+			boxed = true
 			cornered = false
 	elif gap < want - GAP_SLACK and not cornered and not boxed:
 		cornered = not _fight_walk(-e.dir, p)
@@ -212,7 +212,7 @@ func _tick_firing(delta: float, p: Node2D) -> void:
 			_fire()
 			if e.elite:
 				# 2발째 · 짧은 지연 뒤 생존/트리 확인 후 발사(콜백 안전 가드, known_issues).
-				e.get_tree().create_timer(ELITE_BURST_GAP).timeout.connect(_fire_second_shot)
+				e.get_tree().create_timer(ELITE_BURST_GAP, false).timeout.connect(_fire_second_shot)
 		fire_armed = false
 		state_timer = FIRE_FOLLOW
 		volley += 1

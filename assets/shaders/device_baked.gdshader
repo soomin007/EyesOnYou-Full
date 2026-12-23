@@ -1,0 +1,156 @@
+shader_type canvas_item;
+render_mode blend_premul_alpha;
+
+// 3D 로 구운 장치(scripts/gfx/BakedDevice.gd 가 만든 메시). 문짝, 엄폐물, 발판, 레버, 줍는 것처럼 움직이거나 상태가 바뀌는 물건이다.
+// 그림에는 바탕색과 굴곡과 재질만 있고 빛은 없다. 빛은 방마다 잰 값(grid)을 자리마다 읽어 비춘다. 그래서 물건이 움직이면 빛도 달라지고,
+// 긴 레일은 등 밑만 밝다. 판 하나에 재질 하나를 모든 장치가 함께 쓴다.
+//
+// 그림(tools/bake/devices.py)
+//   tex_a = rgb 바탕색, a 투명도. 물건이 놓인 자리의 그늘은 검정으로 들어 있다
+//   tex_b = rg 굴곡(x 오른쪽, y 아래), b 광택과 재질, a 구석 그늘
+//           b: 0 빛을 되쏘는 안전 칠, 0.10~0.56 칠과 돌과 고무, 0.62~0.86 쇠, 0.90 유리, 0.93 이상 스스로 빛남
+//   tex_c = rgb 왼쪽 위, 위, 오른쪽 위에서 오는 빛이 다른 부분에 가려지지 않는 정도, a 색을 입힐 몫이나 제 등이 비추는 빛
+// 꼭짓점
+//   UV      = 그림 자리. 빛무리는 -1~1 의 자리
+//   CUSTOM0 = xy 그림의 x 축이 향하는 쪽(빛무리와 그늘은 x 천천히 밝아졌다 어두워지는 몫, y 잘리는 높이), z 뒤집혔으면 -1,
+//             w 종류: 0 물건, 1 등이 켜진 빛만, 2 빛무리, 3 색을 입히는 물건, 4 둥근 그늘, 5 위가 잘리는 물건
+//   CUSTOM1 = 종류 0 과 1 은 제 등의 색과 세기, 2 와 4 는 색과 몰린 정도, 3 은 입힐 색과 훑고 지나가는 반짝임의 때(0 이면 없음),
+//             5 는 제 등의 색과 잘리는 높이(월드 y). 감겨 올라가는 문은 이 높이보다 위를 그리지 않아 상자 속으로 들어가 보인다
+//   COLOR   = 위아래로 흐려질 때의 몫(알파를 미리 곱한 흰색)
+// 흐려지게 하거나 물들일 때는 DeviceArt.fade, DeviceArt.lit 처럼 알파를 미리 곱한 modulate 를 쓴다.
+
+#include "res://assets/shaders/fx_light.gdshaderinc"
+
+uniform sampler2D tex_a : filter_linear_mipmap, repeat_disable;
+uniform sampler2D tex_b : filter_linear_mipmap, repeat_disable;
+uniform sampler2D tex_c : filter_linear_mipmap, repeat_disable;
+uniform sampler2D grid : filter_linear, repeat_disable;       // 방의 빛. 세 층(주된 빛과 방향 x, 위쪽 둘레 빛과 방향 y, 아래쪽 둘레 빛과 채움빛)
+uniform vec3 room = vec3(80.0, 1.0, 1.0);                     // 칸의 크기(월드 px), 가로 칸 수, 세로 칸 수
+
+varying vec2 v_uv;
+varying vec2 v_w;
+varying vec2 v_at;
+varying vec4 v_turn;                                          // 그림의 x 축과 y 축이 화면에서 향하는 쪽
+varying vec4 v_own;
+varying vec4 v_mod;
+varying float v_kind;
+varying vec2 v_more;                                          // 빛무리의 숨쉬기와 잘리는 높이
+
+void vertex() {
+	v_uv = UV;
+	v_own = CUSTOM1;
+	v_kind = CUSTOM0.w;
+	v_more = CUSTOM0.xy;
+	v_mod = COLOR;
+	// 알파만 내린 modulate 도 함께 흐려지게 한다. 그대로 두면 빛만 남은 유령처럼 보인다
+	if (v_mod.a < 0.999) v_mod.rgb *= min(1.0, v_mod.a / max(max(v_mod.r, v_mod.g), max(v_mod.b, 0.0001)));
+	v_at = VERTEX;
+	v_w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	vec2 ax = (MODEL_MATRIX * vec4(CUSTOM0.xy, 0.0, 0.0)).xy;
+	vec2 ay = (MODEL_MATRIX * vec4(vec2(-CUSTOM0.y, CUSTOM0.x) * CUSTOM0.z, 0.0, 0.0)).xy;
+	v_turn = vec4(ax / max(length(ax), 0.0001), ay / max(length(ay), 0.0001));
+}
+
+vec3 to_linear(vec3 c) {
+	return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
+}
+
+vec3 squeeze(vec3 c) {
+	return c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14);
+}
+
+// 밝은 쪽을 눌러 하얗게 날아가지 않게 한다. 구운 방 그림의 현상과 색이 맞도록 인물(actor_baked)보다 색의 비율을 덜 지킨다.
+vec3 to_screen(vec3 c) {
+	c = max(vec3(0.0), c);
+	float m = max(max(c.r, c.g), max(c.b, 0.0001));
+	c = mix(squeeze(c), c / m * squeeze(vec3(m)).r, 0.22);
+	return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2));
+}
+
+vec4 lit_by(float layer) {
+	vec2 at = clamp(v_w / room.x, vec2(0.0), room.yz - 1.0) + 0.5;
+	return texture(grid, vec2(at.x / room.y, (at.y + room.z * layer) / (room.z * 3.0)));
+}
+
+void fragment() {
+	vec4 o = vec4(0.0);
+	if ((v_kind > 3.5 && v_kind < 4.5) || (v_kind > 1.5 && v_kind < 2.5)) {
+		// 빛무리와 그늘. 가운데가 짙고 가장자리로 갈수록 스러진다
+		float r = pow(max(1.0 - dot(v_uv, v_uv), 0.0), v_own.a);
+		r *= (1.0 - v_more.x * (0.5 - 0.5 * sin(TIME * 2.1))) * smoothstep(v_more.y - 0.5, v_more.y + 0.5, v_w.y);
+		o = v_kind > 3.5 ? vec4(0.0, 0.0, 0.0, v_own.r * r * v_mod.a) : vec4(v_own.rgb * r * v_mod.rgb, 0.0);
+	} else {
+		vec4 ta = texture(tex_a, v_uv, -0.6);
+		vec4 tb = texture(tex_b, v_uv, -0.6);
+		vec4 tc = texture(tex_c, v_uv, -0.6);
+		vec3 base = to_linear(ta.rgb);
+		float glow = smoothstep(0.915, 0.945, tb.b);
+		if (v_kind > 0.5 && v_kind < 1.5) {
+			// 등이 켜졌을 때 더해지는 빛. 등의 유리와 등이 비추는 제 몸이 함께 밝아진다
+			vec3 c = v_own.rgb * (base * tc.a * tc.a * v_own.a * (1.0 - glow) + 2.4 * glow);
+			vec3 s = to_screen(c * max(v_mod.a, 0.0001));
+			o = vec4(s * ta.a * min(v_mod.rgb / max(v_mod.a, 0.0001), vec3(1.5)), 0.0);
+		} else {
+			vec2 nt = tb.rg * 2.0 - 1.0;
+			vec3 n = normalize(vec3(v_turn.xy * nt.x + v_turn.zw * nt.y, sqrt(max(0.0, 1.0 - dot(nt, nt))) + 0.001));
+			float g = tb.b;
+			float ao = tb.a;
+			float safe = 1.0 - smoothstep(0.02, 0.07, g);
+			float metal = smoothstep(0.57, 0.62, g) * (1.0 - smoothstep(0.865, 0.89, g));
+			float shine = clamp(mix(g > 0.875 ? 0.93 : (g - 0.10) * 1.87, (g - 0.62) * 4.167, metal), 0.0, 1.0);
+			// 화면 한 점 사이에 굴곡이 크게 바뀌면 반짝임을 무디게 한다. 그대로 두면 움직이는 발판의 볼트가 점점이 깜박인다.
+			shine *= 1.0 - 0.55 * smoothstep(0.20, 1.10, fwidth(nt.x) + fwidth(nt.y));
+			bool coat = v_kind > 2.5 && v_kind < 3.5;
+			if (coat) base = mix(base, base * 2.0 * v_own.rgb, tc.a);      // 색을 입힐 자리는 반사율 0.5 의 회색으로 구웠다
+
+			vec4 key = lit_by(0.0);
+			vec4 up_ = lit_by(1.0);
+			vec4 low = lit_by(2.0);
+			vec3 sun = vec3(key.a, up_.a, 0.0);
+			sun.z = sqrt(max(0.004, 1.0 - dot(sun.xy, sun.xy)));
+			// 구울 때 잰 세 방향의 가림을 지금 빛이 오는 쪽에 맞춰 섞는다. 그림이 뒤집히거나 돌아가 있으면 빛의 방향을 그만큼 되돌린다.
+			float side = clamp(dot(sun.xy, v_turn.xy) * 1.30, -1.0, 1.0);
+			float open = mix(tc.g, side < 0.0 ? tc.r : tc.b, abs(side));
+
+			float nl = max(dot(n, sun), 0.0);
+			float up = 0.5 - 0.5 * n.y;
+			up = up * up * (3.0 - 2.0 * up);
+			vec3 around = mix(low.rgb, up_.rgb, up);
+			vec3 body = base * (1.0 - 0.88 * metal);
+			vec3 c = body * (key.rgb * nl * open + (around + low.a) * ao);
+
+			// 반짝임
+			vec3 f0 = mix(vec3(0.04), base * 1.1, metal);
+			vec3 half_ = normalize(sun + vec3(0.0, 0.0, 1.0));
+			float power = exp2(1.5 + 8.0 * shine);
+			float glint = pow(max(dot(n, half_), 0.0), power) * (power + 6.0) * 0.045;
+			c += f0 * key.rgb * (glint * open * ao * smoothstep(0.05, 0.30, shine));
+			// 반들거리는 면에 비치는 방. 머리 위의 긴 등 하나와 지평선이다
+			float ry = -2.0 * n.z * n.y;
+			vec3 env = mix(low.rgb, up_.rgb, smoothstep(-0.35, 0.45, ry)) * 0.8;
+			env += key.rgb * 0.5 * smoothstep(0.55, 0.72, ry) * smoothstep(0.98, 0.86, ry);
+			vec3 fr = f0 + (1.0 - f0) * pow(1.0 - n.z, 5.0) * (0.2 + 0.8 * shine);
+			c += fr * env * (2.6 * ao * smoothstep(0.30, 0.95, shine));
+
+			// 폭발과 총구의 빛
+			if (fxl_p0.z > 1.0) {
+				c += (body * 2.4 + fr * shine) * fx_light(v_w, n, 0.12) * mix(ao, 1.0, 0.3);
+			}
+			// 안전 칠은 어두운 방에서도 제 색이 읽힌다
+			c += base * safe * 0.17;
+			// 제 등이 비추는 빛
+			if (v_kind < 0.5) c += v_own.rgb * base * (tc.a * tc.a * v_own.a);
+			vec3 shine_ = base * (0.6 + 2.8 * smoothstep(0.952, 1.0, g)) * (coat ? vec3(1.0) : v_own.rgb);
+			if (coat && v_own.a > 0.0) {
+				float s = (v_at.x * 0.8 + v_at.y * 0.5 - mix(-34.0, 110.0, fract(TIME * 0.42 + v_own.a))) / 5.0;
+				shine_ += (base * 1.6 + 0.10) * exp(-s * s);
+			}
+			c = mix(c, shine_, glow);
+			// 물들인 등은 가장 밝은 속만 하얗게 남긴다. 색을 그대로 곱하면 빛나는 유리가 아니라 색칠한 원판으로 보인다
+			float hot = glow * 0.62 * smoothstep(0.35, 0.95, smoothstep(0.952, 1.0, g));
+			o = vec4(to_screen(c) * ta.a * mix(v_mod.rgb, vec3(max(v_mod.r, max(v_mod.g, v_mod.b))), hot), ta.a * v_mod.a);
+			if (v_kind > 4.5) o *= smoothstep(v_own.a - 0.5, v_own.a + 0.5, v_w.y);
+		}
+	}
+	COLOR = o;
+}

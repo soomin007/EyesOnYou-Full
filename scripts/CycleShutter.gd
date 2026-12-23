@@ -52,7 +52,7 @@ func setup(cfg: Dictionary, g_y: float) -> void:
 
 # 문짝은 이 노드를 따라 움직이고, 상인방과 문턱과 상태등은 제자리에 있으므로 부모(Stage)에 붙인다.
 func _build_art() -> void:
-	DeviceArt.shutter_leaf(self, DOOR_W, DOOR_H)
+	DeviceArt.shutter_leaf(self, DOOR_W, DOOR_H, ground_y - 258.0)
 	var fixed: Node = get_parent()
 	var lintel: Vector2 = Vector2(position.x, ground_y - 280.0 + 24.0)
 	var still: Array[Node2D] = [

@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 # 이름 린트(2026-12-23 신설). 프로젝트 루트에서: python tools/name_lint.py
-# 임포트도, 모든 스크립트를 불러오는 것(tools/load_all.tscn)도 알려 주지 않는 두 가지 끊김을 찾는다.
+# 임포트도, 모든 스크립트를 불러오는 것(tools/load_all.tscn)도 알려 주지 않는 것 세 가지를 찾는다.
 #   1. 오토로드나 class_name 뒤에 붙은 이름이 그 스크립트에 없다. 그 줄이 실행될 때에야 오류가 난다.
 #   2. has_method("x"), call("x"), get("x")처럼 글자로 부르는 이름이 어디에도 정의돼 있지 않다. 오류 없이 조용히 넘어간다.
+#   3. 바깥 브라우저를 여는 코드가 GameState.open_page 밖에 있다. 시험이 그 단추를 누르면 사용자의 화면에 탭이 열린다.
 # 변수나 함수를 다른 파일로 옮겼거나 브랜치를 합쳤으면 반드시 돌린다(qa.py 의 lint 에 들어 있다).
 import glob
 import os
@@ -16,7 +17,7 @@ get_child_count get_children set_script resource_path get_script instantiate rel
 set_deferred has_meta get_meta set_meta PRESET_FULL_RECT remove_child tree_exited ready bind z_index get_parent get_class
 can_instantiate source_code notification has_node get_node_or_null find_child layer collision_layer collision_mask grab_focus
 disabled monitoring rotation scale self_modulate material text value color texture playing frame offset zoom volume_db
-button_pressed velocity is_on_floor is_on_wall get_property_list""".split())
+button_pressed velocity is_on_floor is_on_wall get_property_list is_processing""".split())
 # 없어진 것이 정말 없는지 묻는 검사(RuleSmoke)와, 이름을 이어 붙여 부르는 자리(EnemyScenarios).
 ON_PURPOSE = {"dome_cap", "_decoy", "_sc_"}
 MEMBER = re.compile(r"^(?:@\w+(?:\([^)]*\))?\s+)*(?:static\s+)?(?:@\w+(?:\([^)]*\))?\s+)*(?:var|const|func|signal|enum|class)\s+(\w+)", re.M)
@@ -73,6 +74,9 @@ def main() -> int:
         for i, line in enumerate(s.split("\n"), 1):
             if line.lstrip().startswith("#"):
                 continue
+            if ("shell_open(" in line or "window.open(" in line) and f != "scripts/GameState.gd":
+                bad += 1
+                print(f"[ERROR] {f}:{i} 바깥 페이지는 GameState.open_page 로만 연다")
             for n, m in re.findall(r"(?<![\w.$/])([A-Z]\w+)\.(\w+)", bare(line)):
                 if n in known and m not in known[n] and m not in NATIVE:
                     bad += 1
@@ -83,7 +87,7 @@ def main() -> int:
                 if name not in defined and name not in NATIVE and name not in ON_PURPOSE:
                     bad += 1
                     print(f'[ERROR] {f}:{i} "{name}" 이라는 이름이 어디에도 정의돼 있지 않다')
-    print(f"[name_lint] 스크립트 {len(files)}개, 끊긴 이름 {bad}개")
+    print(f"[name_lint] 스크립트 {len(files)}개, 잘못 {bad}개")
     return 1 if bad else 0
 
 
