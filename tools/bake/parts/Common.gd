@@ -114,6 +114,9 @@ func _arm(e: Dictionary, b: AABB) -> Array:
 		return []
 	var q := Basis(e["q"] as Quaternion)
 	var h: Vector3 = e["h"]
+	# 옆으로 지나는 관에 끼운 테와 띠. 보이는 것은 옆면이 아니라 앞에서 본 도톰한 띠이므로 관과 한 장에 담는다. 옆면으로 접으면 실금만 남는다
+	if int(e["s"]) == Kit.S.CYL and h.y <= 4.0 and h.x > h.y * 2.0 and h.x < 44.0 and absf(q.y.x) > 0.7:
+		return []
 	var ax: Array = [q.x, q.y, q.z]
 	var half: Array = [h.x, h.y, h.z]
 	var run_ := Vector3.ZERO
@@ -149,7 +152,7 @@ func _sides(e: Dictionary, b: AABB) -> String:
 	if b.size.y > 6.0 and 0.46 * b.size.z * b.size.y > SEEN:
 		out += "lr"
 	if 0.23 * b.size.z * b.size.x > SEEN:
-		out += "tb"
+		out += "bt"
 	return out
 
 # 덩어리의 윗면에 납작하게 놓인 것이면 tops 에서 몇 번째인지, 아니면 -1 을 돌려준다.
@@ -213,7 +216,7 @@ func _lean(arms: Array) -> Array:
 				var g: Array = made[i]
 				var ga: Vector2 = g[0]
 				var gb: Vector2 = g[1]
-				if absf(ga.x - gb.x) < 2.0 and absf(ga.x - a.x) < 3.0 and float(e[2]) < float(g[3]) + 60.0 and float(e[3]) > float(g[2]) - 60.0 and a.y > gb.y - 40.0 and b.y < ga.y + 40.0:
+				if absf(ga.x - gb.x) < 2.0 and absf(ga.x - a.x) < 4.0 and float(e[2]) < float(g[3]) + 60.0 and float(e[3]) > float(g[2]) - 60.0 and a.y > gb.y - 40.0 and b.y < ga.y + 40.0:
 					into = i
 		if into < 0:
 			made.append([a, b, float(e[2]), float(e[3]), [int(e[4])]])
@@ -381,6 +384,7 @@ func wall_with(x0: float, x1: float, y0: float, y1: float, z: float, mat: int, o
 # o: z1(앞 끝 9), roof_z(천장의 앞 끝. 적지 않으면 z1), deep(뒷벽 너머로 더 들어가는 깊이 60), up(천장 위를 채우는 높이 460), down(바닥 아래를 채우는 깊이 280), slab(단면에 보이는 판의 두께 26),
 #    earth(판 너머가 흙인가. false 면 물러난 콘크리트. true), mat(바닥의 재질 M.FLOOR), floor(바닥의 재질값), roof(천장의 재질값), lip(true),
 #    gaps(천장에 뚫을 네모의 배열. Rect2(x, z, 너비, 깊이)이고 격자나 맨홀 자리다. 앞의 단면은 뚫리지 않는다), pits(바닥에 낼 물길이나 구덩이의 네모. gaps 와 같은 꼴), spikes(배치 자료의 가시들. 바닥에 난 것만 골라 도랑을 내고 가시를 세운다), pit(그 깊이 60)
+#    ground(배치 자료 map. 주면 바닥은 p.ground 가 깐다. 컨베이어가 있는 방에서 쓴다. 그때는 pits, spikes, lip 을 보지 않고, rig() 의 slab 둘째 수는 바닥 + 66 이다)
 # 돌려주는 것은 바닥의 덩어리 번호다. 장치를 놓을 때 dev.base 에 적고, 바닥에 납작하게 붙는 것은 k.reopen(번호) 로 열고 짓는다.
 func hall(x0: float, x1: float, top: float, ground: float, back: float, o: Dictionary = {}) -> int:
 	var z1: float = float(o.get("z1", 9.0))
@@ -409,6 +413,10 @@ func hall(x0: float, x1: float, top: float, ground: float, back: float, o: Dicti
 	# 바닥판. 물길 자리에는 바닥이 낮은 도랑을 남긴다
 	var tiles: Dictionary = {"tint": Color(0.170, 0.168, 0.162), "b": Vector4(120.0, 0.35, 0.0, 0.0), "takes": true}
 	tiles.merge(o.get("floor", {}), true)
+	if o.has("ground"):      # 컨베이어 구덩이는 장치가 채울 모양 그대로 나야 하므로 p.ground 에 맡긴다. 판의 두께는 66 이다
+		var whole: int = p.ground(o["ground"], back, z1, {"top": tiles.merged({"mat": int(o.get("mat", Kit.M.FLOOR))}), "drain": false})
+		_core(Vector3(x0, ground + 62.0, zb), Vector3(x1, down, z1 - inset), fill_mat, fill)
+		return whole
 	var pits: Array = o.get("pits", [])
 	var teeth: Array = teeth_on(o.get("spikes", []), x0, x1, ground - 6.0)
 	var grooves: Array = teeth.map(func(e: Dictionary) -> Rect2: return _groove(e, x0, x1, back, z1))
@@ -544,13 +552,15 @@ func decks(map: Dictionary) -> Array[Vector3]:
 # o: feet(까치발 자리의 배열), on(까치발이 붙을 벽들의 네모 Rect2. 적으면 벽이 있는 데에만 까치발을 둔다. terrace 가 돌려준다), drop(까치발의 높이), solid(true 면 격자 대신 철판), lip(true), rail(뒤쪽 난간의 높이. 0)
 func shelf(x0: float, x1: float, y: float, z0: float, z1: float = 6.4, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
-	_deck(x0, x1, y, z0, z1, o)
+	_deck(x0, x1, y, z0 + 1.0, z1, o)      # 판을 벽에서 1px 떼고 벽판을 벽면에 둔다. 까치발이 판보다 뒤에서 시작해야 판을 내려다볼 때 까치발이 판 위로 그려지지 않는다
 	var drop: float = float(o.get("drop", maxf(34.0, (z1 - z0) * 0.46)))
 	for e in _feet(x0, x1, y, 88.0, o):
 		var x: float = float(e)
 		bar(Vector3(x, y + 5.4, z0), Vector3(x, y + 5.4, z1 - 6.0), 1.6, 1.9, DEEP)
 		bar(Vector3(x, y + drop, z0 + 1.0), Vector3(x, y + 7.0, z1 - 14.0), 1.5, 1.7, DEEP * 1.15)
+		k.card(z0)
 		p.bolted(Vector3(x, y + 4.0 + drop * 0.5, z0 + 1.8), Vector2(4.4, drop * 0.5 + 4.0), 1.8, DEEP, Vector2(5.2, maxf(drop * 0.5, 16.0)))
+		k.uncard()
 	if float(o.get("rail", 0.0)) > 0.0:
 		p.railing(x0 + 1.0, x1 - 1.0, y, z0 + 3.0, float(o["rail"]), 52.0, Color(0.028, 0.028, 0.029), 1.2, true)
 	settle(was)
@@ -583,9 +593,10 @@ func stand(x0: float, x1: float, y: float, foot: float, z0: float, z1: float = 6
 		p.railing(x0 + 1.0, x1 - 1.0, y, z0 + 3.0, float(o["rail"]), 52.0, Color(0.028, 0.028, 0.029), 1.2, true)
 	settle(was)
 
-# 발판의 판과 앞테와 앞 모서리의 칠
+# 발판의 판과 앞테와 앞 모서리의 칠. 아랫면을 윗면보다 먼저 적는다. 격자는 성겨서 묶는 도구가 까치발과의 앞뒤를 가리지 못하는데, 그럴 때는 적은 차례대로
+# 아랫면, 까치발, 윗면이 되어야 어느 높이에서 보아도 맞는다.
 func _deck(x0: float, x1: float, y: float, z0: float, z1: float, o: Dictionary) -> void:
-	_open(Vector3(x0, y, z0), Vector3(x1, y + (2.4 if bool(o.get("solid", false)) else 3.4), z1), {"sides": "tb", "hollow": not bool(o.get("solid", false))})
+	var m: int = _open(Vector3(x0, y, z0), Vector3(x1, y + (2.4 if bool(o.get("solid", false)) else 3.4), z1), {"sides": "bt", "hollow": not bool(o.get("solid", false))})
 	if bool(o.get("solid", false)):
 		k.block(Vector3(x0, y, z0), Vector3(x1, y + 2.4, z1 - 1.0), Kit.M.PAINT, {"tint": DARK, "wear": 0.72, "b": Vector4(0.8, 0.0, 0.0, 0.5)})
 	else:
@@ -596,6 +607,9 @@ func _deck(x0: float, x1: float, y: float, z0: float, z1: float, o: Dictionary) 
 	if bool(o.get("lip", true)):
 		lip(x0, x1, y, 3.6, z1)
 	_shut()
+	if (z1 - z0) * 0.46 * 6.0 > 260.0:      # 깊은 판은 옆테가 눈에 들어온다
+		for side in ["l", "r"]:
+			k.face(m, str(side), Vector3(x0, y, z0), Vector3(x1, y + 6.0, z1))
 
 # 받침의 자리. 고르게 나누되 가운데 것들은 조금씩 어긋나게 한다.
 func _feet(x0: float, x1: float, y: float, step: float, o: Dictionary) -> Array:
