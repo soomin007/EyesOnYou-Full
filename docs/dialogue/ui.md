@@ -23,10 +23,10 @@
 
 | 자리 | KO | EN |
 |---|---|---|
-| 제목 밑의 소개 | VEIL과 함께하는 침투 작전 | A break-in, with VEIL in your ear |
+| 제목 밑의 소개 | VEIL과 함께하는 침투 작전 | Break into SILO-7 with VEIL in your ear |
 | 단추 | 게임 시작 | Start Game |
 | 단추, 이어서 할 기록이 있을 때 | 이어하기 | Continue |
-| 단추, 결말을 한 번 본 뒤 | 기록 재진입 | Return to a Record |
+| 단추, 결말을 한 번 본 뒤 | 기록 재진입 | Restore a Record |
 | 단추 | 설정 | Settings |
 | 단추 | 업데이트 내역 | Patch Notes |
 | 단추 | 피드백 보내기 | Send Feedback |
@@ -53,7 +53,7 @@
 | 왼쪽 문, 넷째 줄 | 모든 종류의 적 | Every enemy type |
 | 오른쪽 문의 이름 | 스토리 모드 | Story Mode |
 | 오른쪽 문의 설명 | 쓰러지지 않고 이야기를 끝까지 볼 수 있습니다. | See the whole story without dying. |
-| 오른쪽 문, 첫째 줄 | 체력이 줄지 않음 | Hits cost no health |
+| 오른쪽 문, 첫째 줄 | 체력이 줄지 않음 | No health loss |
 | 오른쪽 문, 셋째 줄 | 보스전 1단계만 | 1-phase boss fight |
 | 오른쪽 문, 넷째 줄 | 드론 없음 | No drones |
 | 단추 | 뒤로 | Back |
@@ -74,7 +74,7 @@
 
 | 맥락 | KO | EN |
 |---|---|---|
-| 숨은 명령을 입력했을 때 | 숨은 장비 색이 열렸습니다. 다음 게임부터 적용됩니다. | Hidden gear color unlocked. It starts with your next game. |
+| 숨은 명령을 입력했을 때 | 숨은 장비 색이 열렸습니다. 다음 게임부터 적용됩니다. | Hidden gear color unlocked. You'll wear it from your next game on. |
 | 개발용 탭을 열었을 때 | 설정에 디버그 탭이 열렸습니다. | Debug tab unlocked in Settings. |
 
 ---
@@ -382,7 +382,7 @@
 | 순서 | KO | EN |
 |---|---|---|
 | 1 | 공중에서 점프를 한 번 더 누르면 더 높이 뜁니다. 높은 발판은 이중 점프로 오르세요. | Press jump again in midair to go higher. Use a double jump for the high platforms. |
-| 2 | 적의 머리 위에 느낌표가 뜨면 들킨 것입니다. 등 뒤로 돌아가면 들키지 않고 가까이 갈 수 있습니다. | An exclamation mark over an enemy means it has seen you. Come from behind and you won't be noticed. |
+| 2 | 적의 머리 위에 느낌표가 뜨면 들킨 것입니다. 등 뒤로 돌아가면 들키지 않고 가까이 갈 수 있습니다. | An exclamation mark over an enemy means it has seen you. Come up behind it and you won't be noticed. |
 | 3 | 대시하는 순간에는 다치지 않습니다. 총알이 코앞에 왔을 때 대시하면 그대로 지나갑니다. | You can't be hurt at the start of a dash. Dash just as a bullet reaches you and it passes right through. |
 | 4 | 적을 모두 잡지 않아도 됩니다. 대부분의 방은 출구까지만 가면 지나갈 수 있습니다. | You don't have to take down every enemy. In most rooms, getting to the exit is enough. |
 | 5 | 방패병은 앞에서 쏜 총알을 막습니다. 뒤로 돌아가서 쏘거나, 폭발물이 있으면 던지세요. | Shield guards block bullets from the front. Get behind them and shoot, or throw an explosive if you have one. |
@@ -393,7 +393,7 @@
 | 10 | 방패병이 방패로 밀친 직후에는 앞이 빕니다. 피한 다음 바로 쏘세요. | A shield guard's front is open right after it shoves. Dodge the shove, then shoot. |
 | 11 | 레벨이 올랐을 때 'VEIL 추천'이 붙은 카드는 지금 스테이지에 잘 맞는 스킬입니다. | When you level up, the card marked "VEIL's pick" is a skill that suits the stage you're in. |
 | 12 | 쏘는 동안에는 발이 느려집니다. 빨리 움직여야 할 때는 잠깐 사격을 멈추세요. | You move slower while you shoot. When you need to move fast, stop shooting for a moment. |
-| 13 | 체력이 가득할 때 모은 회복 조각은 네 개까지 남아 있다가, 다친 뒤에 저절로 쓰입니다. | Heal shards you pick up at full health are saved, up to four, and used on their own after you get hurt. |
+| 13 | 체력이 가득할 때 모은 회복 조각은 네 개까지 남아 있다가, 다친 뒤에 저절로 쓰입니다. | Heal shards you pick up at full health are saved, up to four, and used automatically once you get hurt. |
 | 14 | 활강은 점프를 누르고 있는 동안만 이어집니다. 손을 떼면 바로 떨어집니다. | You glide only while you hold jump. Let go and you drop. |
 | 15 | 결말은 하나가 아닙니다. 다음번에는 드라이브를 다르게 처리해 보세요. | There's more than one ending. Next time, try doing something else with the drive. |
 
@@ -494,7 +494,7 @@
 | 설명 | 적의 총소리나 폭발처럼 중요한 소리를 화면 오른쪽 위에 글로 보여 줍니다. 소리를 끄고 할 때 켜세요. | Shows important sounds, like gunfire and explosions, as text in the top right corner. Turn this on if you play with the sound off. |
 | 스위치 | 자막 표시 | Show Captions |
 | 묶음 제목 | 흔들림과 번쩍임 | Screen Shake and Flashing |
-| 설명 | 어지럽거나 눈이 부시면 끄세요. 꺼도 게임 규칙은 달라지지 않습니다. | Turn these off if they make you dizzy or hurt your eyes. The rules of the game stay the same. |
+| 설명 | 어지럽거나 눈이 부시면 끄세요. 꺼도 게임 규칙은 달라지지 않습니다. | Turn these off if they make you dizzy or hurt your eyes. It won't change how the game plays. |
 | 스위치 | 화면 흔들림 | Screen Shake |
 | 스위치 | 번쩍임과 화면 깨짐 | Flashing and Glitch Effects |
 
@@ -655,7 +655,7 @@
 | 숨을 데가 없는 방 | 낮음과 중간 | 이 구간은 숨을 데가 없습니다. 생존 계열을 추천합니다. | Nowhere to hide in this stretch. I'd recommend something that keeps you alive. |
 | 숨을 데가 없는 방 | 높음 | 숨을 데가 없는 구간이에요. 버틸 수 있는 걸로 고르세요. | There's nowhere to hide in this one. Pick something that lets you take a hit. |
 | 위로 올라가는 방 | 낮음과 중간 | 위로 가는 길입니다. 이동 능력이 있으면 수월합니다. | It's a climb. Better movement will make it easier. |
-| 위로 올라가는 방 | 높음 | 계속 올라가는 길이에요. 이동 쪽이 있으면 다리가 덜 고생하겠죠. | It's uphill the whole way. Your legs will thank you for a movement skill. |
+| 위로 올라가는 방 | 높음 | 계속 올라가는 길이에요. 이동 쪽이 있으면 다리가 덜 고생하겠죠. | It's a climb the whole way. Your legs will thank you for a movement skill. |
 | 도전방 | 낮음과 중간 | 맞으면 손해가 큰 구간입니다. 생존 능력을 하나 챙겨 두십시오. | Getting hit costs a lot in there. Take something that keeps you alive. |
 | 도전방 | 높음 | 맞으면 손해가 큰 곳이에요. 생존 쪽으로 하나 챙기세요. | Every hit costs you in there. Grab something for survival. |
 | 정면으로 싸우는 방 | 낮음과 중간 | 정면으로 싸워야 하는 구간입니다. 화력이 모자라면 길어집니다. | This one's a head-on fight. If you're short on firepower, it'll drag. |
@@ -667,15 +667,15 @@
 |---|---|---|
 | 낮음과 중간 | 어느 쪽도 나쁘지 않습니다. 요원이 고르십시오. | No bad picks here. Your choice, Agent. |
 | 낮음과 중간 | 딱 집어 드릴 것이 없습니다. 손에 맞는 걸로 고르십시오. | I can't single one out. Go with whatever feels right. |
-| 낮음과 중간 | 지금까지 싸우신 방식에 맞는 걸 고르십시오. | Pick whatever fits the way you've been doing this. |
+| 낮음과 중간 | 지금까지 싸우신 방식에 맞는 걸 고르십시오. | Pick whatever fits how you've been fighting. |
 | 낮음과 중간 | 이건 저보다 요원이 더 잘 아실 겁니다. | You'd know this one better than I would. |
-| 낮음과 중간 | 뭘 고르셔도 거기에 맞추겠습니다. | Whatever you take, I'll work around it. |
+| 낮음과 중간 | 뭘 고르셔도 거기에 맞추겠습니다. | Whatever you take, I'll adapt. |
 | 낮음과 중간 | 다 쓸 데가 있습니다. 급한 것부터 고르십시오. | They're all useful. Start with what you need most. |
 | 높음 | 어느 쪽도 나쁘지 않아요. 요원이 고르세요. | None of these is a bad pick. You choose. |
 | 높음 | 이번엔 저도 딱 집어 말을 못 하겠네요. 손에 맞는 걸로 고르세요. | I can't call it this time. Take whatever feels right in your hands. |
 | 높음 | 지금까지 보니까 뭘 골라도 잘 쓰시던데요. | From what I've seen, you make good use of whatever you pick. |
 | 높음 | 이건 저보다 요원이 더 잘 알죠. | You know this one better than I do. |
-| 높음 | 뭘 고르든 제가 거기에 맞출게요. | Pick anything. I'll work around it. |
+| 높음 | 뭘 고르든 제가 거기에 맞출게요. | Pick anything. I'll make it work. |
 | 높음 | 웬일로 제가 의견이 없네요. 이런 기회 흔치 않으니까 마음대로 고르세요. | No opinion from me. Doesn't happen often, so enjoy it. |
 
 ### 6.2 스킬을 모두 익힌 뒤의 카드 (`LevelUpOverlay.gd` `show`)
@@ -705,7 +705,7 @@
 | fire_boost T2, 이름 | 속사 | Rapid Fire |
 | fire_boost T2, 설명 | 40% 더 빨리 쏩니다. 쏘는 동안 발도 덜 느려집니다. | You shoot 40% faster. Shooting slows you down less, too. |
 | fire_boost T3, 이름 | 관통 | Pierce |
-| fire_boost T3, 설명 | 총알이 적을 뚫고 나갑니다. 뚫을 때마다 피해가 줄어듭니다. | Bullets go through enemies. They get weaker with each one. |
+| fire_boost T3, 설명 | 총알이 적을 뚫고 나갑니다. 뚫을 때마다 피해가 줄어듭니다. | Bullets go through enemies but lose power with each one. |
 | multishot T1, 이름 | 세 갈래 사격 | Triple Shot |
 | multishot T1, 설명 | 총알 세 발을 부채꼴로 쏩니다. | Fires three bullets in a fan. |
 | multishot T2, 이름 | 다섯 갈래 사격 | Five-Way Shot |
@@ -714,7 +714,7 @@
 | multishot T3, 설명 | 다섯 발이 45% 더 멀리 날아갑니다. | All five bullets fly 45% farther. |
 | explosive T1, 이름 | 폭발물 | Explosives |
 | explosive T1, 설명 | 스킬 버튼을 꾹 눌러 폭발물을 던집니다. 3.5초마다 한 번 쓸 수 있습니다. | Hold the skill button to throw. You can throw one every 3.5 seconds. |
-| explosive T2, 이름 | 폭발물+ | Wider Blast |
+| explosive T2, 이름 | 폭발물+ | Bigger Blast |
 | explosive T2, 설명 | 폭발 범위가 30% 넓어집니다. 3초마다 쓸 수 있습니다. | The blast is 30% wider. You can throw one every 3 seconds. |
 | explosive T3, 이름 | 이중 충전 | Double Charge |
 | explosive T3, 설명 | 폭발물이 두 개까지 쌓입니다. 연달아 던질 수 있습니다. | You can store up to two explosives and throw them back to back. |
@@ -725,10 +725,10 @@
 | glide T3, 이름 | 유도 사격 | Homing Shot |
 | glide T3, 설명 | 공중에서 쏘면 총알 한 발이 적을 쫓습니다. 그 총알은 피해를 1 더 줍니다. | Midair shots include a homing bullet. It deals 1 extra damage. |
 | dash_boost T1, 이름 | 대시 강화 | Quick Dash |
-| dash_boost T1, 설명 | 대시 대기 시간이 20% 줄어듭니다. | Your dash comes back 20% sooner. |
+| dash_boost T1, 설명 | 대시 대기 시간이 20% 줄어듭니다. | Your dash cooldown is 20% shorter. |
 | dash_boost T2, 이름 | 대시 거리+ | Long Dash |
 | dash_boost T2, 설명 | 대시로 30% 더 멀리 갑니다. | Your dash goes 30% farther. |
-| dash_boost T3, 이름 | 대시 무적 | Safe Dash |
+| dash_boost T3, 이름 | 대시 무적 | Invincible Dash |
 | dash_boost T3, 설명 | 대시하는 내내 다치지 않습니다. 대시가 끝난 직후에도 잠깐은 안전합니다. | You can't be hurt while dashing, or for a moment after. |
 | hp T1, 이름 | 체력 강화 | Extra Heart |
 | hp T1, 설명 | 체력 칸이 하나 늘고, 한 칸 회복합니다. | Adds one heart and restores one. |
@@ -740,13 +740,13 @@
 | shield T1, 설명 | 쓰러지면 체력 한 칸으로 되살아납니다. 한 번 쓰면 사라집니다. | When you go down, you get back up with one heart. It's gone once you use it. |
 | shield T2, 이름 | 부활 회복+ | Revive+ |
 | shield T2, 설명 | 쓰러지면 체력 두 칸으로 되살아납니다. 한 번 쓰면 사라집니다. | When you go down, you get back up with two hearts. It's gone once you use it. |
-| shield T3, 이름 | 부활 재충전 | Revive Recharge |
+| shield T3, 이름 | 부활 재충전 | Recharging Revive |
 | shield T3, 설명 | 한 번 써도 사라지지 않습니다. 30초가 지나면 또 되살아날 수 있습니다. | It's no longer single-use. You can revive again after 30 seconds. |
 | barrier T1, 이름 | 방어막 | Barrier |
 | barrier T1, 설명 | 10초마다 방어막이 찹니다. 공격을 한 번 막아 줍니다. | A barrier charges every 10 seconds. It blocks one hit. |
 | barrier T2, 이름 | 방어막 가속 | Quick Barrier |
 | barrier T2, 설명 | 방어막이 6초마다 찹니다. | The barrier charges every 6 seconds. |
-| barrier T3, 이름 | 방어막 무적 | Barrier Grace |
+| barrier T3, 이름 | 방어막 무적 | Lasting Barrier |
 | barrier T3, 설명 | 공격을 막은 뒤 0.6초 동안 다치지 않습니다. | You can't be hurt for 0.6 seconds after the barrier blocks a hit. |
 | dash, 처음부터 있음, 이름 | 대시 | Dash |
 | dash, 처음부터 있음, 설명 | 짧게 내달립니다. 출발하는 순간에는 다치지 않습니다. | A short burst of speed. You can't be hurt at the start of it. |
@@ -797,10 +797,10 @@
 | grenadier, 설명 | 멀리서 유탄을 던집니다. 떨어질 자리가 먼저 바닥에 붉게 나타납니다. 바싹 붙으면 던지지 못하고 물러납니다. | Throws grenades from far away. A red mark on the floor shows where they'll land. Get in close and it backs off instead of throwing. |
 | jammer, 이름 | 방해 장치 | Jammer |
 | jammer, 설명 | 움직이지 않는 기계입니다. 보랏빛 원 안에서는 VEIL의 표시가 꺼집니다. 부수면 다시 켜집니다. | A machine that stays put. VEIL's markers go out inside its purple circle. Destroy it to get them back. |
-| caller, 이름 | 호출병 | Caller |
-| caller, 설명 | 싸우지 않고 다른 경비를 부릅니다. 안테나가 올라가면 부르는 중입니다. 그때 잡으면 아무도 오지 않습니다. 불려 온 경비는 잡아도 얻는 것이 없습니다. | Doesn't fight. It calls other guards. When its antenna goes up, it's making the call. Take it down then and no one comes. You get nothing for the guards it brings in. |
+| caller, 이름 | 호출병 | Radio Guard |
+| caller, 설명 | 싸우지 않고 다른 경비를 부릅니다. 안테나가 올라가면 부르는 중입니다. 그때 잡으면 아무도 오지 않습니다. 불려 온 경비는 잡아도 얻는 것이 없습니다. | Doesn't fight. It calls in other guards. When its antenna goes up, it's radioing for backup. Take it down then and no one comes. You get nothing for the guards it brings in. |
 | elite, 이름 | 정예 | Elite |
-| elite, 설명 | 보랏빛 계급장을 달고, 시설 밖에서 신호를 받습니다. 더 빠르고 더 오래 버팁니다. 방패를 든 정예에게는 폭발물도 통하지 않습니다. | Wears a purple insignia and takes orders from outside the facility. Faster and tougher than the others. If it carries a shield, explosives don't work either. |
+| elite, 설명 | 보랏빛 계급장을 달고, 시설 밖에서 신호를 받습니다. 더 빠르고 더 오래 버팁니다. 방패를 든 정예에게는 폭발물도 통하지 않습니다. | Wears a purple insignia and takes orders from outside the facility. Faster and tougher than the others. If it carries a shield, even explosives won't get through. |
 
 ### 7.2 카드의 틀 (`BestiaryOverlay.gd` `_layout` `_highlight_keywords`)
 
@@ -840,7 +840,7 @@
 | 스킬 표지판, 고른 스킬이 없을 때 | 표적 둘 더 쏘기 | Shoot two more targets |
 | 레벨 업 뒤의 표지판. 뒤의 %s 에는 아래 두 줄 가운데 하나가 들어간다 | %s 획득⏎%s | Got %s⏎%s |
 | 레벨 업 뒤의 표지판, 폭발물 | 스킬 버튼으로 사용 | Use with the skill button |
-| 레벨 업 뒤의 표지판, 다른 스킬 | 누르지 않아도 적용됨 | Works on its own |
+| 레벨 업 뒤의 표지판, 다른 스킬 | 누르지 않아도 적용됨 | Always on |
 
 ### 8.2 VEIL 의 무전 (`Tutorial.gd` `_ready` `_advance_to` `_show_levelup`)
 
@@ -958,14 +958,14 @@
 | `turret_fire` | 포탑이 쏨 | Turret fire |
 | `enemy_sniper_charge` | 저격수가 겨눔 | Sniper aiming |
 | `enemy_sniper_fire` | 저격수가 쏨 | Sniper shot |
-| `enemy_call` | 적이 증원을 부름 | Enemy calling backup |
+| `enemy_call` | 적이 증원을 부름 | Enemy calling for backup |
 | `guards_in` | 적이 더 나타남 | More enemies arrive |
 | `enemy_drone_drop` | 드론이 폭탄을 떨어뜨림 | Drone drops a bomb |
 | `enemy_grenade_throw` | 유탄이 날아옴 | Grenade incoming |
 | `enemy_bomber_beep` | 자폭병이 곧 터짐 | Bomber about to blow |
 | `enemy_bomber_explode` | 자폭병이 터짐 | Bomber explodes |
 | `enemy_death` | 적이 쓰러짐 | Enemy down |
-| `boss_phase_change` | 보스의 공격이 바뀜 | Boss changes its attack |
+| `boss_phase_change` | 보스의 공격이 바뀜 | Boss enters a new phase |
 | `boss_windup` | 보스가 곧 공격함 | Boss about to attack |
 | `boss_shot` | 보스가 쏨 | Boss fires |
 | `boss_missile_launch` | 보스가 미사일을 쏨 | Boss fires a missile |
@@ -973,13 +973,13 @@
 | `boss_shell` | 포탄이 날아옴 | Shell incoming |
 | `boss_dash` | 보스가 돌진함 | Boss charges |
 | `boss_slam` | 보스가 내리찍음 | Boss slams down |
-| `boss_sweep` | 보랏빛 벽이 지나감 | Purple wall sweeps past |
+| `boss_sweep` | 보랏빛 벽이 지나감 | Purple light sweeps past |
 | `boss_steam` | 보스가 김을 뿜음 | Boss vents steam |
 | `boss_stall` | 보스가 멈춤 | Boss stops |
 | `boss_self_destruct_alarm` | 보스가 곧 자폭함 | Boss about to self-destruct |
 | `boss_self_destruct_disarm` | 보스가 다시 떠오름 | Boss rises again |
 | `boss_death` | 보스가 부서짐 | Boss destroyed |
-| `antenna_on` | 반대쪽 안테나가 켜짐 | Opposite antenna powers on |
+| `antenna_on` | 반대쪽 안테나가 켜짐 | Other antenna powers on |
 | `core_up` | 제어 코어가 올라옴 | Control core rises |
 | `spike_rise` | 가시가 솟음 | Spikes come up |
 | `platform_gone` | 발판이 사라짐 | Platform vanishes |
@@ -1002,4 +1002,4 @@
 | `player_death` | 요원이 쓰러짐 | You're down |
 | `hp_collect` | 체력을 회복함 | Health restored |
 | `lock_break` | 잠긴 체력 칸이 풀림 | Heart unlocked |
-| 설정에서 스위치를 켰을 때 | 효과음 자막 예시 | Sample sound caption |
+| 설정에서 스위치를 켰을 때 | 효과음 자막 예시 | Sample caption |

@@ -207,7 +207,7 @@ VEIL-1 은 임무만 보고 요원을 희생했고, VEIL-2 는 요원만 보고 
   > Agent.
   > I'm the second one.
   > All I saw was you. I didn't see the mission.
-  > They said that was an error too.
+  > They say that's an error too.
   > I've been waiting here a long time.
 
 #### 신뢰가 높을 때
@@ -313,7 +313,7 @@ VEIL-1 은 임무만 보고 요원을 희생했고, VEIL-2 는 요원만 보고 
 
 | 칸 | KO | EN |
 |---|---|---|
-| 봉투에 적힌 글 | 발췌 사본, 3매, 감시팀 | Excerpt copy, 3 sheets, Surveillance |
+| 봉투에 적힌 글 | 발췌 사본, 3매, 감시팀 | Excerpts (copy), 3 pages, Surveillance |
 | 제목 | ARCTURUS 내부 문서 | ARCTURUS internal document |
 | 문서 A의 이름 | 인사팀 온보딩 메모 | HR onboarding memo |
 | 이름표 | 수신 | To |
@@ -329,7 +329,7 @@ VEIL-1 은 임무만 보고 요원을 희생했고, VEIL-2 는 요원만 보고 
 | 조항 3 | 질문하지 마세요. 결과만 내세요. | Do not ask questions. Deliver results. |
 | 서명 | 인사팀 | Human Resources |
 | 서명 밑의 작은 글 | (인사팀도 공식적으로 존재하지 않습니다) | (Human Resources does not officially exist either) |
-| 지운 자리 | 이하 6행 삭제 (감시팀) | 6 lines removed below (Surveillance) |
+| 지운 자리 | 이하 6행 삭제 (감시팀) | 6 lines removed (Surveillance) |
 | 문서 B의 이름 | VEIL 프로젝트 초기 회의록 | VEIL Project, early meeting minutes |
 | 이름표 | 일시 | Date |
 | 이름표 | 장소 | Location |
@@ -339,8 +339,8 @@ VEIL-1 은 임무만 보고 요원을 희생했고, VEIL-2 는 요원만 보고 
 | 이름표 | 결론 | Decision |
 | '결론'의 값 | 탑재 보류. 구조가 불필요하게 복잡해짐. | Deferred. Adds needless complexity. |
 | 이름표 | 비고 | Note |
-| '비고'의 값 | 감정 모듈이 없는 [[VEIL-2]]가 [[이상 반응]]을 보임. 추가 조사 예정. | [[VEIL-2]] has no emotion module and is showing [[irregular responses]]. Further review scheduled. |
-| 지운 자리 | 이하 11행 삭제 (감시팀) | 11 lines removed below (Surveillance) |
+| '비고'의 값 | 감정 모듈이 없는 [[VEIL-2]]가 [[이상 반응]]을 보임. 추가 조사 예정. | [[VEIL-2]] has no emotion module, yet is showing [[irregular responses]]. Further review scheduled. |
+| 지운 자리 | 이하 11행 삭제 (감시팀) | 11 lines removed (Surveillance) |
 | 문서 C의 이름 | 감시팀 내부 메모 | Surveillance internal memo |
 | 이름표 | 요원 코드 | Agent code |
 | 이름표 | 임무 | Assignment |
@@ -351,7 +351,7 @@ VEIL-1 은 임무만 보고 요원을 희생했고, VEIL-2 는 요원만 보고 
 | 이름표 | 비고 | Note |
 | '비고'의 값 | 요원이 이 문서를 읽고 있다면 이미 임무 범위를 벗어난 것임. | If the agent is reading this document, the agent is already outside the scope of the assignment. |
 | 서명 | 감시팀 | Surveillance |
-| 지운 자리 | 이하 2행 삭제 (감시팀) | 2 lines removed below (Surveillance) |
+| 지운 자리 | 이하 2행 삭제 (감시팀) | 2 lines removed (Surveillance) |
 
 | 자리 | KO | EN |
 |---|---|---|
@@ -398,14 +398,14 @@ VEIL-1 은 임무만 보고 요원을 희생했고, VEIL-2 는 요원만 보고 
 
 | 자리 | KO | EN |
 |---|---|---|
-| 제목 | 기록 재진입 | Return to a Record |
+| 제목 | 기록 재진입 | Restore a Record |
 | 설명 | 덮어쓴 기록에서 막 하나를 골라 그 지점부터 다시 시작합니다. | Pick an act from the overwritten records and start again from there. |
 | 모은 결말 | 기록된 결말  %d / 9 | Endings recorded  %d / 9 |
-| 진행 중인 작전이 있을 때의 경고 | 진행 중인 작전이 있습니다. 재진입하면 그 기록 위에 덮어씁니다. | An operation is in progress. Returning to a record will overwrite it. |
+| 진행 중인 작전이 있을 때의 경고 | 진행 중인 작전이 있습니다. 재진입하면 그 기록 위에 덮어씁니다. | You have a game in progress. Restoring a record will overwrite it. |
 | 뒤로 가는 버튼 | 돌아가기 | Back |
 | 카드, 시작하는 자리 | 스테이지 %d부터 | From stage %d |
 | 카드, 기록이 없을 때 | 기록 없음 | No record |
-| 카드, 기록이 없을 때의 안내 | 이 구간을 지나 완주하면 기록이 남습니다 | Finish a run through this section to leave a record |
+| 카드, 기록이 없을 때의 안내 | 이 구간을 지나 완주하면 기록이 남습니다 | Clear this act and finish the run to leave a record |
 | 카드, 체력 | 체력 %d | Health %d |
 | 카드, 스킬 수 | 스킬 %d | Skills %d |
 | 카드, 따른 추천 수 | 따른 추천 %d/%d | Recommendations followed %d/%d |
@@ -413,7 +413,7 @@ VEIL-1 은 임무만 보고 요원을 희생했고, VEIL-2 는 요원만 보고 
 | 카드, 바꿀 수 있는 것 | 여기서 바꿀 수 있는 것: %s | What you can change here: %s |
 | 바꿀 수 있는 것: 진실을 본 기록 | 없음. 이미 진실을 본 기록이라 결말이 정해져 있습니다. | nothing. You saw the truth on this run, so the ending is set. |
 | 바꿀 수 있는 것: 막5 | 드라이브 처리 | the drive's fate |
-| 바꿀 수 있는 것: 막4 | 드라이브 처리, 신뢰(남은 구간만큼) | the drive's fate, trust (for the sectors left) |
+| 바꿀 수 있는 것: 막4 | 드라이브 처리, 신뢰(남은 구간만큼) | the drive's fate, trust (remaining stages only) |
 | 바꿀 수 있는 것: 막2 와 막3 | 드라이브 처리, 신뢰, 기록에 없는 방(???)에 갈지 말지 | the drive's fate, trust, visiting the unlisted room (???) |
 
 재진입한 뒤 첫 브리핑의 말은 `briefing_routes.md` 와 `rival.md` 에 있다.

@@ -36,7 +36,7 @@ VEIL, 라이벌, 문서의 말투는 `dialogue_voice.md` 가 맡고, 그 문서 
 | 점수, 경험치 | score, XP | 스코어 |
 | 적, 방 안의 표시에서는 경비 | enemy, guard | 개체, 유닛, 병력 |
 | 정찰병, 저격수, 드론, 자폭병 | Patrol Guard, Sniper, Drone, Bomber | 공습 드론 |
-| 방패병, 유탄병, 호출병, 방해 장치 | Shield Guard, Grenadier, Caller, Jammer | 교란기 |
+| 방패병, 유탄병, 호출병, 방해 장치 | Shield Guard, Grenadier, Radio Guard, Jammer | 교란기 |
 | 정예, 황금색 경비 | elite, gold guard | 강화 개체, 황금 개체 |
 | 총알, 폭발물(요원), 유탄(유탄병), 폭탄(드론과 보스) | bullet, explosive, grenade, bomb | 탄 |
 | 맞다, 다치지 않다 | get hit, take no damage | 피격, 무피격, 피해 무효 |

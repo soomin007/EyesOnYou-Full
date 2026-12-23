@@ -44,7 +44,7 @@ VEIL 은 막4 까지 이 상대가 누구인지 모르고, 막5 부터 '저쪽'�
 | 자리 | KO | EN |
 |---|---|---|
 | 기록 재진입 뒤 첫 브리핑 | 덮어쓴 기록을 뒤지셨군요. 저도 잘 아는 방법입니다. | You've been going through overwritten records. I know the trick. I've used it myself. |
-| 다회차 오프닝, VEIL 의 첫 교신 뒤 | '기록상'이라고 하는군요. 틀린 말은 아닙니다. | "According to the records," it says. Well. It isn't wrong. |
+| 다회차 오프닝, VEIL 의 첫 교신 뒤 | '기록상'이라고 하는군요. 틀린 말은 아닙니다. | "On record," it says. Well. It isn't wrong. |
 | 막4 문턱, 지난번에 반출한 사람 | 지난번에는 드라이브를 가지고 나가셨죠. 바깥은 마음에 드셨습니까. | You took the drive out with you last time. Did you like it out there? |
 | 막4 문턱, 지난번에 파기한 사람 | 지난번에는 드라이브를 태우셨습니다. 이번에도 그러실 겁니까. | Last time you burned the drive. Do you mean to do that again? |
 | 막4 문턱, 지난번에 은닉한 사람 | 지난번에는 드라이브를 숨기셨죠. 어디 두셨는지 저는 압니다. | Last time you hid the drive. I know where you put it. |
@@ -81,7 +81,7 @@ VEIL 은 막4 까지 이 상대가 누구인지 모르고, 막5 부터 '저쪽'�
 | 처음 만난 사람 | ? | 어서 오세요, 요원. 여기서부터는 제 구역입니다. | Welcome, Agent. From here on, this is my sector. |
 | 서버 로그를 읽은 사람 | ? | 어서 오세요, 요원. 서버에서 복구된 기록, 읽으셨죠. ⏎ '기다리고 있었습니다.' 그 줄은 제가 쓴 겁니다. | Welcome, Agent. You read that server log, didn't you. ⏎ 'I've been expecting you.' I wrote that line. |
 | 전에 쓰러뜨린 적이 있는 사람 | ? | 어서 오세요, 요원. 지난번에도 이렇게 인사드렸죠. | Welcome, Agent. I believe I greeted you the same way last time. |
-| 이어지는 말 | VEIL | 적은 끝이 없습니다. 다 잡을 생각은 마십시오. ⏎ 위층 안테나가 계속 불러들이고 있습니다. 불이 켜진 쪽부터 부수십시오. | There's no end to them, so don't try to clear them all. ⏎ The antennas upstairs keep calling them in. Hit the lit one first. |
+| 이어지는 말 | VEIL | 적은 끝이 없습니다. 다 잡을 생각은 마십시오. ⏎ 위층 안테나가 계속 불러들이고 있습니다. 불이 켜진 쪽부터 부수십시오. | There's no end to them, so don't try to clear them all. ⏎ The antennas up top keep calling them in. Hit the lit one first. |
 
 | 싸우는 중, VEIL | 신뢰 | KO | EN |
 |---|---|---|---|
@@ -90,8 +90,8 @@ VEIL 은 막4 까지 이 상대가 누구인지 모르고, 막5 부터 '저쪽'�
 | 발판에 전기가 모일 때, 다시 | 모두 | 그 발판에서 내려오십시오. | Get down off that platform. |
 | 안테나 하나를 부순 뒤 | 낮음과 중간 | 반대쪽 안테나가 켜졌습니다. 저것도 부수십시오. | The antenna on the other side just came on. Take that one out too. |
 | 안테나 하나를 부순 뒤 | 높음 | 반대쪽 안테나가 켜졌어요. 저것도 부숩시다. | The other antenna's on now. Let's break that one too. |
-| 경비만 계속 잡을 때 | 낮음과 중간 | 증원만 계속 잡으면 얻는 것이 줄어듭니다. 목표는 위층 안테나입니다. | The more reinforcements you fight, the less you get. The target is the antennas upstairs. |
-| 경비만 계속 잡을 때 | 높음 | 증원만 계속 잡으면 얻는 게 줄어요. 위층 안테나부터 부숩시다. | You get less and less for fighting reinforcements. Let's break the antennas upstairs first. |
+| 경비만 계속 잡을 때 | 낮음과 중간 | 증원만 계속 잡으면 얻는 것이 줄어듭니다. 목표는 위층 안테나입니다. | The more reinforcements you fight, the less you get. Go for the antennas up top. |
+| 경비만 계속 잡을 때 | 높음 | 증원만 계속 잡으면 얻는 게 줄어요. 위층 안테나부터 부숩시다. | You get less and less for fighting reinforcements. Let's break the antennas up top first. |
 
 ### 둘째 장면: 포탑이 도는 방
 
@@ -102,7 +102,7 @@ VEIL 은 막4 까지 이 상대가 누구인지 모르고, 막5 부터 '저쪽'�
 
 | 자리 | 화자 | KO | EN |
 |---|---|---|---|
-| 처음 온 사람 | ? | 병사들이 아깝네요. 그럼, 방하고 싸워 보시죠. | What a waste of good soldiers. Then why don't you try fighting the room? |
+| 처음 온 사람 | ? | 병사들이 아깝네요. 그럼, 방하고 싸워 보시죠. | What a waste of good soldiers. Very well. Try fighting the room instead. |
 | 전에 쓰러뜨린 적이 있는 사람 | ? | 지난번에는 %s 회선부터 끊으셨죠. 배선은 바꿔 뒀습니다. | Last time you cut the %s line first. I've changed the wiring. |
 | `%s` 자리에 들어가는 말 |  | 왼쪽 | left |
 | `%s` 자리에 들어가는 말 |  | 오른쪽 | right |
@@ -150,8 +150,8 @@ VEIL 은 막4 까지 이 상대가 누구인지 모르고, 막5 부터 '저쪽'�
 
 | 싸우는 중 | 화자 | KO | EN |
 |---|---|---|---|
-| 벽을 세우고 발판을 지우기 시작할 때 | ? | 잘 보시네요. 그럼 방을 고치죠. 벽 하나 세우고, 발판 하나 지우고. | You have good eyes. Then I'll fix up the room. Put in a wall, take out a platform. |
-| 그림이 다 벗겨졌을 때 | ? | 더 그릴 게 없군요. 그럼 이 방 그대로 끝내죠. | Nothing left to draw. Then let's finish this in the room as it is. |
+| 벽을 세우고 발판을 지우기 시작할 때 | ? | 잘 보시네요. 그럼 방을 고치죠. 벽 하나 세우고, 발판 하나 지우고. | You have good eyes. I'll have to redo the room, then. Add a wall, erase a platform. |
+| 그림이 다 벗겨졌을 때 | ? | 더 그릴 게 없군요. 그럼 이 방 그대로 끝내죠. | Nothing left to draw. Let's finish this in the room as it is, then. |
 | 눈 앞에 벽이 섰을 때 | VEIL | 벽을 쏘십시오. 눈은 그 뒤에 있습니다. | Shoot the wall. The eye's behind it. |
 | 조준선이 그어질 때 | VEIL | 저 선으로 쏩니다. 선에서 비키십시오. | It fires along that line. Get off the line. |
 | 지워진 발판을 밟으려 할 때 | VEIL | 저 발판, 지워졌습니다. 밟으면 빠집니다. | That platform's been erased. Step on it and you'll fall through. |

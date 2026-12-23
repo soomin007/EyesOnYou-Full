@@ -41,7 +41,7 @@
 - EN:
   > Comms are up. Can you hear me, Agent?
   > I didn't get a floor plan either. I'll call things out as we go.
-  > Anything you can't see, I'll watch for you.
+  > I'll watch what you can't see.
 
 - KO:
   > 심장부로 들어가 드라이브를 꺼내고, 살아서 나오면 됩니다.
@@ -77,7 +77,7 @@
   > 등록 날짜만 지워져 있습니다.
 - EN:
   > Comms are up. Can you hear me, Agent?
-  > On record, we've never met. Your gear's already on my list.
+  > On record, we've never met. But your gear's already on my list.
   > Only the date's been erased.
 
 - KO:
@@ -144,7 +144,7 @@
 | 낮음 ① | 외곽 경비는 안쪽보다 허술합니다. 총과 대시는 여기서 손에 익혀 두십시오. | Security's looser out here than it is inside. Good place to get used to your gun and your dash. |
 | 낮음 ② | 저도 현장은 처음입니다. 모르는 것은 모른다고 말씀드리겠습니다. | This is my first field deployment too. If I don't know something, I'll say so. |
 | 낮음 ③ | 외곽 경비는 정해진 길만 돕니다. 대신 들키면 발판 위까지 쫓아옵니다. 먼저 살펴보고 움직이십시오. | Guards out here walk a fixed route, but once they spot you, they'll chase you up the platforms. Look before you move. |
-| 중간 ① | 외곽 경비는 안쪽보다 허술합니다. 저도 현장은 처음이라, 여기서 서로 손발을 맞춰 보죠. | Security's looser out here than it is inside. It's my first time in the field too, so let's get used to each other while we can. |
+| 중간 ① | 외곽 경비는 안쪽보다 허술합니다. 저도 현장은 처음이라, 여기서 서로 손발을 맞춰 보죠. | Security's looser out here than it is inside. It's my first time in the field too, so let's find our rhythm here. |
 | 중간 ② | 외곽 경비는 정해진 길만 돕니다. 들키면 발판 위까지 쫓아오니, 저라면 한 바퀴 도는 걸 보고 움직이겠습니다. | Guards out here walk a fixed route, but they'll chase you up the platforms if they spot you. I'd watch one full lap first. |
 
 #### 2번 방 앞
@@ -173,7 +173,7 @@
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 | 시설 안으로 들어왔습니다. 설비가 전부 돌아가고 있습니다. 배관이든 전선이든, 닿기 전에 먼저 보십시오. | We're inside. Everything in here is still running. Pipes, wiring, look before you touch any of it. |
+| 낮음 | 시설 안으로 들어왔습니다. 설비가 전부 돌아가고 있습니다. 배관이든 전선이든, 닿기 전에 먼저 보십시오. | We're inside. Everything in here is still running. Pipes or wiring, look before you touch it. |
 | 중간 | 시설 안입니다. 설비가 전부 돌아가고 있습니다. 저라면 배관 근처에는 오래 서 있지 않겠습니다. | We're inside, and everything's still running. If it were me, I wouldn't stand near any pipes for long. |
 | 높음 | 시설 안이에요. 설비가 전부 돌고 있으니, 만지기 전에 한 번씩 보세요. 손은 요원한테만 있잖아요. | We're in, and everything's running. Look before you touch anything. You're the one with hands. |
 
@@ -200,9 +200,9 @@
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 ① | 다음 구역부터 핵심부입니다. 체력을 채울 수 있으면 여기서 채워 두십시오. | Core sector starts next. If you can top up your health, do it here. |
+| 낮음 ① | 다음 구역부터 핵심부입니다. 체력을 채울 수 있으면 여기서 채워 두십시오. | The core sector is next. If you can top up your health, do it here. |
 | 낮음 ② | 핵심부 쪽 전력 사용량이 계속 오르고 있습니다. 안에서 큰 장비를 켠 것 같습니다. | Power draw from the core sector keeps climbing. Looks like they've switched on something big in there. |
-| 중간 ① | 다음 구역부터 핵심부입니다. 저라면 여기서 체력을 채우고 가겠습니다. | Core sector starts next. If it were me, I'd top up my health before moving on. |
+| 중간 ① | 다음 구역부터 핵심부입니다. 저라면 여기서 체력을 채우고 가겠습니다. | The core sector's next. If it were me, I'd top up my health before moving on. |
 | 중간 ② | 핵심부 쪽 전력 사용량이 계속 오르고 있습니다. 뭘 돌리는지는 모르겠지만, 작은 건 아니겠죠. | Power draw in the core sector keeps climbing. I don't know what they're running, but I doubt it's small. |
 | 높음 ① | 핵심부에서 전기를 엄청나게 쓰고 있어요. 이 정도면 냉방은 아니겠죠. | The core sector's pulling a ton of power. I'm guessing that's not the air conditioning. |
 | 높음 ② | 여기까지 왔네요. 페이스 좋습니다, 요원. | We made it this far. Good pace, Agent. |
@@ -225,7 +225,7 @@
 |---|---|---|
 | 낮음 ① | 화면 끝에 띄운 표시가 꺼지면, 근처에 방해 장치가 있는 겁니다. 장치를 부수면 표시가 돌아옵니다. | If my markers cut out, there's a jammer nearby. Break it and they come back. |
 | 낮음 ② | 드론과 저격수가 같이 나옵니다. 한쪽만 보고 있으면 다른 쪽에 당합니다. | Drones and snipers work together here. Watch only one and the other gets you. |
-| 중간 ① | 화면 끝에 띄운 표시가 꺼지면, 근처에 방해 장치가 있는 겁니다. 그것만 부숴 주시면 제가 다시 볼 수 있습니다. | If my markers cut out, there's a jammer nearby. Take that one thing out for me and I can see again. |
+| 중간 ① | 화면 끝에 띄운 표시가 꺼지면, 근처에 방해 장치가 있는 겁니다. 그것만 부숴 주시면 제가 다시 볼 수 있습니다. | If my markers cut out, there's a jammer nearby. Take it out for me and I can see again. |
 | 중간 ② | 드론하고 저격수가 같이 나옵니다. 둘 다 표시하겠지만, 제 말이 늦을 수도 있습니다. | Drones and snipers together from here on. I'll mark both, but I might be slow calling them out. |
 | 높음 | 화면 끝에 띄운 표시가 꺼지면 근처에 방해 장치가 있는 거예요. 부숴 주시면 그다음은 제가 할게요. | If my markers drop out, there's a jammer nearby. Break it, and I'll take it from there. |
 
@@ -246,8 +246,8 @@
 | 신뢰 | KO | EN |
 |---|---|---|
 | 낮음 | 안쪽에 유난히 큰 신호가 하나 있습니다. 마지막 경비로 보입니다. 그것만 지나면 드라이브입니다. | There's one signal in there far bigger than the rest. Looks like the last guard. Get past it and we're at the drive. |
-| 중간 | 안쪽에 유난히 큰 신호가 하나 있습니다. 지금까지 본 경비를 다 합쳐도 그만큼은 안 나옵니다. 그게 마지막이면 좋겠네요. | There's one signal in there that's way too big. Add up every guard we've seen so far and it still doesn't come close. Here's hoping it's the last. |
-| 높음 | 안쪽에 엄청 큰 신호가 하나 있어요. 숫자는 말 안 할게요. 들어서 좋을 게 없거든요. 그것만 지나면 드라이브예요. | There's one huge signal in there. I won't give you the number, it won't help. Past that, we're at the drive. |
+| 중간 | 안쪽에 유난히 큰 신호가 하나 있습니다. 지금까지 본 경비를 다 합쳐도 그만큼은 안 나옵니다. 그게 마지막이면 좋겠네요. | There's one unusually big signal in there. Add up every guard we've seen so far and it still doesn't come close. Here's hoping it's the last. |
+| 높음 | 안쪽에 엄청 큰 신호가 하나 있어요. 숫자는 말 안 할게요. 들어서 좋을 게 없거든요. 그것만 지나면 드라이브예요. | There's one huge signal in there. I won't give you the number. It wouldn't help. Past that, we're at the drive. |
 
 ### 막4 추적
 
@@ -267,7 +267,7 @@
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 ① | 따라오는 신호는 우리가 멈추면 같이 멈춥니다. 잡으려는 움직임은 아닙니다. | Whatever's following us stops when we stop. It isn't moving to catch us. |
+| 낮음 ① | 따라오는 신호는 우리가 멈추면 같이 멈춥니다. 잡으려는 움직임은 아닙니다. | Whatever's following us stops when we stop. It isn't trying to catch us. |
 | 낮음 ② | 우리가 갈 길에 경비가 먼저 와 서 있습니다. 누가 알려 주고 있습니다. | The guards keep getting there before we do. Somebody's telling them where we're headed. |
 | 중간 ① | 따라오는 신호는 우리가 멈추면 같이 멈춥니다. 잡을 생각이면 벌써 잡았을 텐데, 그게 더 신경 쓰입니다. | The signal stops whenever we do. If it wanted to catch us it would have by now, and that bothers me more. |
 | 중간 ② | 우리가 갈 길에 경비가 먼저 와 서 있습니다. 누가 알려 주고 있는 겁니다. 저는 아닙니다. | The guards keep getting there before we do. Someone's feeding them our route. It isn't me. |
@@ -304,16 +304,16 @@
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 | 심장부입니다. 드라이브 신호 바로 옆에 하나가 더 잡힙니다. 지금까지 우리를 따라오던 신호입니다. | This is the heart of the facility. I've got the drive's signal and another one right beside it. It's what's been following us. |
+| 낮음 | 심장부입니다. 드라이브 신호 바로 옆에 하나가 더 잡힙니다. 지금까지 우리를 따라오던 신호입니다. | This is the heart of the facility. There's a second signal right beside the drive's. It's the one that's been following us. |
 | 중간 | 심장부입니다. 드라이브 옆에 신호가 하나 더 있네요. 우리를 따라오던 게 먼저 와 있습니다. | This is the heart of the facility. There's another signal next to the drive. The one that was following us got here first. |
-| 높음 | 심장부예요. 드라이브 옆에 신호가 하나 더 있는데, 우리를 따라오던 게 먼저 와 있네요. | This is the heart of the place. There's a second signal next to the drive. The one that was following us got here first. |
+| 높음 | 심장부예요. 드라이브 옆에 신호가 하나 더 있는데, 우리를 따라오던 게 먼저 와 있네요. | Heart of the facility. There's a second signal next to the drive. The one that was following us got here first. |
 
 #### 13번 방 앞
 
 | 신뢰 | KO | EN |
 |---|---|---|
 | 낮음 ① | 드라이브까지 한 구역 남았습니다. 경비가 전부 이 앞에 몰려 있습니다. | One sector left before the drive. Every guard they have is between us and it. |
-| 낮음 ② | 저쪽은 우리가 뭘 찾으러 왔는지 압니다. 드라이브 앞에서 기다릴 겁니다. | Whoever it is, they know what we came for. They'll be waiting by the drive. |
+| 낮음 ② | 저쪽은 우리가 뭘 찾으러 왔는지 압니다. 드라이브 앞에서 기다릴 겁니다. | Whatever it is, it knows what we came for. It'll be waiting by the drive. |
 | 중간 ① | 드라이브까지 한 구역 남았습니다. 경비가 전부 이 앞에 있으니, 저라면 서두르지 않겠습니다. | One sector to the drive, and every guard they have is in front of it. If it were me, I wouldn't rush. |
 | 중간 ② | 저쪽도 드라이브를 노리는 것 같습니다. 우리가 먼저 손에 넣으면 됩니다. 간단하게 생각하려고 합니다. | I think it wants the drive too. So we get there first. I'm trying to keep this simple. |
 | 높음 | 드라이브까지 한 구역이에요. 경비가 전부 이 앞에 몰려 있네요. 어디부터 뚫을지는 요원이 정하세요. 저는 거기에 맞출게요. | One sector to the drive, and every guard they've got is in front of it. You pick the way through. I'll work around you. |
@@ -340,7 +340,7 @@
 | 낮음 ② | 마지막 구역입니다. 밖에 나갈 때까지 회선은 열어 두겠습니다. | Last sector. I'll keep the line open until you're out. |
 | 중간 | 나가는 길만 남았습니다. 제 표시는 이제 거의 안 맞습니다. 밖에 나갈 때까지 회선은 열어 두겠습니다. | All that's left is the way out. My markers are barely worth anything now. I'll keep the line open until you're outside. |
 | 높음 ① | 나가는 길만 남았어요. 제 표시는 이제 못 쓰지만, 말은 끝까지 할게요. 시끄러워도 참으세요. | All that's left is the way out. My markers are done, but I can still talk, so you're stuck with that. |
-| 높음 ② | 마지막 구역이에요. 밖에 나갈 때까지 회선은 제가 잡고 있을게요. 앞만 보고 가세요. | Last sector. I'll hold the line until you're out. Just keep looking ahead. |
+| 높음 ② | 마지막 구역이에요. 밖에 나갈 때까지 회선은 제가 잡고 있을게요. 앞만 보고 가세요. | Last sector. I'll stay on the line until you're out. Just keep looking ahead. |
 
 ## 4. 스토리 모드 브리핑
 
@@ -351,7 +351,7 @@
 | 자리 | 신뢰 | KO | EN |
 |---|---|---|---|
 | 1번 방 앞 | 낮음 | 외곽 경비는 안쪽보다 허술합니다. 총과 대시는 여기서 손에 익혀 두십시오. | Security's looser out here than it is inside. Good place to get used to your gun and your dash. |
-| 1번 방 앞 | 중간 | 외곽 경비는 안쪽보다 허술합니다. 저도 현장은 처음이라, 여기서 서로 손발을 맞춰 보죠. | Security's looser out here than it is inside. It's my first time in the field too, so let's get used to each other while we can. |
+| 1번 방 앞 | 중간 | 외곽 경비는 안쪽보다 허술합니다. 저도 현장은 처음이라, 여기서 서로 손발을 맞춰 보죠. | Security's looser out here than it is inside. It's my first time in the field too, so let's find our rhythm here. |
 | 2번 방 앞 | 낮음 | 경비는 총소리를 듣고 모입니다. 쏘기로 했으면 빨리 끝내십시오. | Guards come toward gunfire. If you're going to shoot, finish it fast. |
 | 2번 방 앞 | 중간 | 경비는 총소리를 듣고 모입니다. 저라면 피할 수 있는 싸움은 피하겠습니다. | Guards come running at gunfire. If it were me, I'd skip any fight I could. |
 | 3번 방 앞 | 낮음 ① | 앞쪽에 신호가 하나 잡혔다가 사라졌습니다. 장비 오류로 기록하겠습니다. | Picked up a signal ahead, then lost it. I'm logging it as an equipment fault. |
@@ -360,7 +360,7 @@
 | 3번 방 앞 | 중간 ② | 여기부터 제 표시가 흐려집니다. 제 말하고 눈에 보이는 게 다르면, 눈을 믿으십시오. | My markers start to fade from here. If what I say doesn't match what you see, trust your eyes. |
 | 4번 방 앞, VEIL 의 화면이 꺼지는 곳 | 낮음 | 제 화면이 거의 꺼졌습니다. 여기서는 요원 눈이 저보다 낫습니다. | My screen's nearly gone. In here, your eyes are better than mine. |
 | 4번 방 앞, VEIL 의 화면이 꺼지는 곳 | 중간 | 제 화면이 거의 꺼졌습니다. 왜 이러는지 모르겠네요. 이번에는 요원이 앞을 봐 주셔야 합니다. | My screen's nearly gone. I don't know why. You'll have to do the looking this time. |
-| 4번 방 앞, VEIL 의 화면이 꺼지는 곳 | 높음 ① | 제 화면이 거의 꺼졌어요. 하필 여기서요. 이번엔 요원이 앞을 봐 주세요. | My screen's nearly gone. Of all places. You'll have to do the looking this time. |
+| 4번 방 앞, VEIL 의 화면이 꺼지는 곳 | 높음 ① | 제 화면이 거의 꺼졌어요. 하필 여기서요. 이번엔 요원이 앞을 봐 주세요. | My screen's nearly gone. Here, of all places. You'll have to do the looking this time. |
 | 4번 방 앞, VEIL 의 화면이 꺼지는 곳 | 높음 ② | 제 화면이 거의 안 나오네요. 지금은 요원 눈이 제일 좋은 장비예요. | I'm barely getting a picture. Right now your eyes are the best equipment we have. |
 | 5번 방 앞, 나가는 길 | 낮음 | 할 일은 끝났습니다. 밖으로 나가는 길만 남았습니다. | The job's done. All that's left is getting out. |
 | 5번 방 앞, 나가는 길 | 중간 | 할 일은 끝났습니다. 이제 나가시죠. 저도 여기 오래 있고 싶지는 않습니다. | The job's done. Let's get out. I don't want to be here any longer than you do. |
@@ -449,7 +449,7 @@
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 감시탑 | Watchtower |
-| 설명 |  | 외곽을 내려다보는 관제탑. 탐조등이 돌고, 저격수가 층마다 자리를 잡고 있다. | A control tower overlooking the outskirts. Searchlights sweep it, and there's a sniper on every level. |
+| 설명 |  | 외곽을 내려다보는 관제탑. 탐조등이 돌고, 저격수가 층마다 자리를 잡고 있다. | A control tower overlooking the outskirts. Searchlights sweep the grounds, and there's a sniper on every level. |
 | 카드 속 한마디 |  | 저격수가 많습니다. 조준선이 보이면 쏘기 전에 움직이십시오. | A lot of snipers. When you see an aim line, move before they fire. |
 | 들어간 직후 |  | 꼭대기 관제실이 출구입니다. 위로 갈수록 저격수 눈에 잘 띕니다. | The way out is the control room at the top. The higher you get, the easier you are to spot. |
 | 걸어가다가 |  | 탐조등이 돌고 있습니다. 빛이 오면 발판 아래로 숨으십시오. 걸리면 경비가 붙습니다. | Searchlights. When the beam comes, get under a platform. If it catches you, you'll have guards on you. |
@@ -464,8 +464,8 @@
 | 설명 |  | 오래 봉인된 격리 구역. 무엇을 가뒀는지 기록이 지워졌다. | An isolation wing, sealed for years. The record of what they kept here has been erased. |
 | 카드 속 한마디 |  | 안이 어둡고 위에서 포탑이 쏩니다. 병동에 포탑이 왜 있는지는 모르겠습니다. | It's dark in there, and there are turrets overhead. I can't tell you why a hospital ward needs turrets. |
 | 카드 속 한마디 | 높음 | 안이 어둡고 위에서 포탑이 쏴요. 병동에 포탑이 왜 필요했을까요. | It's dark, and there are turrets overhead. Why would a ward need turrets? |
-| 들어간 직후 |  | 유리관 침상이 전부 비어 있습니다. 누가 누워 있었는지는 기록에 없습니다. | The glass beds are all empty. There's no record of who was in them. |
-| 들어간 직후 | 높음 | 유리관 침상이 전부 비어 있어요. 누가 누워 있었는지는 기록에 없네요. | All these glass beds are empty. No record of who was in them. |
+| 들어간 직후 |  | 유리관 침상이 전부 비어 있습니다. 누가 누워 있었는지는 기록에 없습니다. | The glass pods are all empty. There's no record of who was in them. |
+| 들어간 직후 | 높음 | 유리관 침상이 전부 비어 있어요. 누가 누워 있었는지는 기록에 없네요. | All these glass pods are empty. No record of who was in them. |
 
 #### 데이터 센터 (`route_datacenter`)
 
@@ -474,7 +474,7 @@
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 데이터 센터 | Data Center |
-| 설명 |  | 핵심부 앞의 원형 서버 홀. 시설의 데이터가 전부 여기를 지난다. | A round server hall just outside the core sector. All of the facility's data passes through here. |
+| 설명 |  | 핵심부 앞의 원형 서버 홀. 시설의 데이터가 전부 여기를 지난다. | A round server room just outside the core sector. All of the facility's data passes through here. |
 | 카드 속 한마디 |  | 경비를 전부 정리해야 문이 열리는 방입니다. 드론과 저격수는 위쪽에 있습니다. | The door in there won't open until every guard is down. Drones and snipers are up high. |
 | 카드 속 한마디 | 높음 | 경비를 전부 정리해야 문이 열리는 방이에요. 드론하고 저격수는 위쪽에 있고요. | That door won't open till every guard is down. The drones and snipers are up high. |
 | 들어간 직후 |  | 문이 잠겼습니다. 경비가 계속 들어옵니다. 저격수부터 잡으십시오. | The door's locked, and more are coming in. Take the snipers first. |
@@ -490,9 +490,9 @@
 | 설명 |  | 핵심부를 돌아 나가는 비상 갱도. | An emergency tunnel that goes around the core sector. |
 | 카드 속 한마디 |  | 나가는 길입니다. 경비는 거의 없습니다. | This is the way out. Hardly any guards. |
 | 카드 속 한마디 | 높음 | 나가는 길이에요. 경비는 거의 없네요. | This is our way out. Hardly anyone on guard. |
-| 들어간 직후 |  | 벽에 적힌 숫자가 출구까지 남은 거리입니다. 줄어드는 쪽으로 가십시오. | The numbers on the wall are the distance to the exit. Go the way they get smaller. |
-| 들어간 직후 | 높음 | 벽에 적힌 숫자가 출구까지 남은 거리예요. 줄어드는 쪽으로 가세요. | Those numbers are how far it is to the exit. Follow them down. |
-| 들어간 직후 | 다회차 | 벽에 적힌 숫자가 출구까지 남은 거리입니다. 처음 보는 길인데, 그 숫자가 제 기록에 벌써 적혀 있습니다. | The numbers on the wall count down to the exit. I've never seen this tunnel, and they're already in my log. |
+| 들어간 직후 |  | 벽에 적힌 숫자가 출구까지 남은 거리입니다. 줄어드는 쪽으로 가십시오. | The numbers on the wall show the distance to the exit. Go whichever way they get smaller. |
+| 들어간 직후 | 높음 | 벽에 적힌 숫자가 출구까지 남은 거리예요. 줄어드는 쪽으로 가세요. | Those numbers are how far it is to the exit. Go whichever way they get smaller. |
+| 들어간 직후 | 다회차 | 벽에 적힌 숫자가 출구까지 남은 거리입니다. 처음 보는 길인데, 그 숫자가 제 기록에 벌써 적혀 있습니다. | The numbers on the wall count down to the exit. I've never seen this tunnel, but they're already in my log. |
 
 #### 봉쇄 게이트 (`route_escape_extract`)
 
@@ -505,8 +505,8 @@
 | 카드 속 한마디 |  | 드라이브 신호를 따라 경비가 전부 이쪽으로 옵니다. 돌아갈 길이 없으니 뚫고 나가야 합니다. | Every guard in the place is following the drive's signal to us. There's no way around, so we go through. |
 | 카드 속 한마디 | 높음 | 드라이브 신호를 따라 경비가 전부 이쪽으로 오고 있네요. 돌아갈 길이 없으니 뚫고 나가야 해요. | They're all following the drive's signal here. No way around. We go through. |
 | 들어간 직후 |  | 셔터에 5부터 1까지 번호가 있습니다. 1번을 지나면 밖입니다. | The shutters are numbered five down to one. Past number one, we're outside. |
-| 들어간 직후 | 높음 | 셔터에 5부터 1까지 번호가 있는데, 1번을 지나면 밖이에요. | The shutters count down from five. Once we're past one, we're out. |
-| 걸어가다가 |  | 경비가 드라이브 신호로 우리 위치를 보고 있습니다. 숨어도 소용없으니 먼저 쏘십시오. | They can see us by the drive's signal. No point hiding, so shoot first. |
+| 들어간 직후 | 높음 | 셔터에 5부터 1까지 번호가 있는데, 1번을 지나면 밖이에요. | The shutters count down from five. Once we're past number one, we're out. |
+| 걸어가다가 |  | 경비가 드라이브 신호로 우리 위치를 보고 있습니다. 숨어도 소용없으니 먼저 쏘십시오. | They're tracking us by the drive's signal. No point hiding, so shoot first. |
 | 걸어가다가, ? |  | 그 드라이브, 저한테도 꼭 필요한 물건입니다. 내려놓고 가시죠, 요원. | I need that drive too, you know. Why don't you put it down and go, Agent. |
 | 걸어가다가 |  | 마지막 셔터가 보입니다. 멈추지 말고 나가십시오. | There's the last shutter. Don't stop, just get out. |
 
@@ -518,7 +518,7 @@
 |---|---|---|---|
 | 이름 |  | 붕괴 회랑 | Collapsing Corridor |
 | 설명 |  | 시설 제어가 드라이브에 묶여 있었다. 드라이브를 태우자 제어 장치가 멎었고, 시설이 맨 아래층부터 무너지고 있다. | The facility's controls ran through the drive. When it burned, they shut down, and now the place is collapsing from the bottom floor up. |
-| 카드 속 한마디 |  | 저쪽도 드라이브와 함께 타고 있습니다. 지금은 경비보다 무너지는 바닥이 급합니다. | The other one's burning along with the drive. Right now the collapsing floor matters more than the guards. |
+| 카드 속 한마디 |  | 저쪽도 드라이브와 함께 타고 있습니다. 지금은 경비보다 무너지는 바닥이 급합니다. | The other one's burning along with the drive. Right now the collapsing floor is a bigger problem than the guards. |
 | 카드 속 한마디 | 높음 | 저쪽도 드라이브와 함께 타고 있어요. 지금은 경비보다 무너지는 바닥이 급하죠. | The other one's burning with the drive. Forget the guards for now. Worry about the floor. |
 | 들어간 직후 |  | 아래층부터 차례로 무너지고 있습니다. 위로 가십시오. 멈추면 안 됩니다. | It's collapsing floor by floor, from the bottom. Climb, and don't stop. |
 | 들어간 직후 | 높음 | 아래층부터 차례로 무너지고 있어요. 위로 가세요. 멈추면 안 돼요. | The floors are going one by one, from the bottom. Up. Don't stop. |
@@ -643,7 +643,7 @@
 | 들어간 직후 | 높음 | 변전소예요. 바닥 전선이 전부 살아 있으니까, 밟을 자리부터 보세요. | Substation. Every cable down there is live, so look before you step. |
 | 걸어가다가, 1번째 구역 |  | 불꽃이 튀면 곧 바닥으로 전기가 흐릅니다. 그때는 발판 위로 올라가십시오. | When the cables spark, the ground's about to go live. Get up on a platform. |
 | 걸어가다가, 2번째 구역 |  | 경비는 감전되지 않습니다. 전선 위를 걸어 다녀도 따라 하지 마십시오. | The guards don't get shocked. If you see one strolling over the cables, don't copy it. |
-| 걸어가다가, 3번째 구역 |  | 배전실 문이 닫혀 있습니다. 위 발판의 차단기를 내리면 열립니다. | The switchgear room is shut. Throw the breaker on the upper platform and it'll open. |
+| 걸어가다가, 3번째 구역 |  | 배전실 문이 닫혀 있습니다. 위 발판의 차단기를 내리면 열립니다. | The power room is shut. Throw the breaker on the upper platform and it'll open. |
 
 #### 실험 구역 (`route_testing_grounds`)
 
@@ -651,7 +651,7 @@
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
-| 이름 |  | 실험 구역 | Testing Grounds |
+| 이름 |  | 실험 구역 | Test Labs |
 | 설명 |  | 실험실 다섯 칸이 나란히 붙은 구역. 무엇을 시험했는지는 기록에 없다. | Five laboratories side by side. There's no record of what they tested. |
 | 카드 속 한마디 |  | 자폭병과 방패병, 포탑이 한데 있습니다. 뭘 시험했는지는 알 것 같습니다. | Bombers, shield guards and turrets, all in one place. I think I can guess what they were testing. |
 | 카드 속 한마디 | 높음 | 자폭병이랑 방패병, 포탑이 한데 있어요. 뭘 시험했는지는 알 것 같네요. | Bombers, shields, turrets. I've got a pretty good idea what they were testing. |
@@ -665,8 +665,8 @@
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 철거 구역 | Demolition Zone |
-| 설명 |  | 헐다 만 외곽 건물들. 철거가 멈춘 뒤로 굴착기와 철구가 그대로 서 있다. | Half-demolished buildings on the outskirts. The work stopped, and the excavator and the wrecking ball are still parked where they were. |
-| 카드 속 한마디 |  | 건물이 아직도 조금씩 무너집니다. 바닥에 그림자가 보이면 피하십시오. | The building's still coming down a piece at a time. If you see a shadow on the ground, get out from under it. |
+| 설명 |  | 헐다 만 외곽 건물들. 철거가 멈춘 뒤로 굴착기와 철구가 그대로 서 있다. | Half-demolished buildings on the outskirts. Work stopped partway, and the excavator and the wrecking ball are still there. |
+| 카드 속 한마디 |  | 건물이 아직도 조금씩 무너집니다. 바닥에 그림자가 보이면 피하십시오. | The building's still coming down a piece at a time. If you see a shadow on the ground, get out of it. |
 | 들어간 직후 |  | 철거하다 만 건물입니다. 안을 지나 뒷마당 끝까지 가면 출구입니다. | This building's half torn down. Go through it and across the back yard. The exit's at the far end. |
 | 걸어가다가, 1번째 구역 |  | 위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오. | Debris keeps falling from above. If a shadow shows up on the ground, get out of it. |
 | 걸어가다가, 2번째 구역 |  | 여기는 잔해가 더 자주 떨어집니다. 경비도 맞으면 쓰러지니, 그림자 쪽으로 유인해 보십시오. | Debris comes down more often here. It'll take out guards too, so try luring them under it. |
@@ -678,10 +678,10 @@
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 배수 펌프장 | Pump Station |
-| 설명 |  | 외곽의 빗물을 퍼내는 펌프장. 방류구가 일정한 간격으로 물을 쏟아 낸다. | The pumps that drain rainwater from the outskirts. The outlets blow on a steady cycle. |
+| 설명 |  | 외곽의 빗물을 퍼내는 펌프장. 방류구가 일정한 간격으로 물을 쏟아 낸다. | The pumps that clear rainwater from the outskirts. The outlets gush water on a steady cycle. |
 | 카드 속 한마디 |  | 물이 나올 때는 아래쪽이 위험하고, 위쪽 파이프에는 저격수가 있습니다. 오래 서 있을 자리가 없습니다. | When the water comes, the floor's dangerous. Up on the pipes, there are snipers. There's no good place to stand still. |
 | 들어간 직후 |  | 펌프가 아직 돌고 있습니다. 물이 나오는 자리에는 서 있지 마십시오. | The pumps are still running. Don't stand where the water comes out. |
-| 걸어가다가 |  | 방류구가 덜컹거리면 곧 물을 뿜습니다. 물은 바닥을 따라 옆으로 나가니, 발판 위로 올라가십시오. | When an outlet rattles, it's about to blow. The water shoots along the floor, so get up on a platform. |
+| 걸어가다가 |  | 방류구가 덜컹거리면 곧 물을 뿜습니다. 물은 바닥을 따라 옆으로 나가니, 발판 위로 올라가십시오. | When an outlet rattles, water's about to blast out. It shoots along the floor, so get up on a platform. |
 | 걸어가다가 |  | 저격수가 파이프 위에 있습니다. 바로 밑은 못 봅니다. 올라가서 잡거나, 밑에 붙어서 지나가십시오. | There are snipers up on the pipes. They can't see straight down. Climb up and take them out, or slip by underneath. |
 
 #### 통신 중계소 (`route_relay_station`)
@@ -707,13 +707,13 @@
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 물류 창고 | Warehouse |
-| 설명 |  | 시설 보급품을 쌓아 둔 창고. 사람은 없는데 바닥 컨베이어는 돌아간다. | Where the facility keeps its supplies. Nobody works here, and the floor conveyors are still running. |
-| 카드 속 한마디 |  | 바닥 벨트가 계속 돕니다. 거슬러 가는 길에 자폭병과 방패병이 있습니다. | The floor belts never stop. There are bombers and shield guards on the stretch where you have to walk against them. |
-| 카드 속 한마디 | 높음 | 바닥이 계속 움직여요. 거슬러 가는 길에 자폭병이랑 방패병이 있고요. | The floor never stops moving. There are bombers and shield guards on the stretch where you have to walk against it. |
+| 설명 |  | 시설 보급품을 쌓아 둔 창고. 사람은 없는데 바닥 컨베이어는 돌아간다. | Where the facility keeps its supplies. Nobody works here, but the conveyors are still running. |
+| 카드 속 한마디 |  | 바닥 벨트가 계속 돕니다. 거슬러 가는 길에 자폭병과 방패병이 있습니다. | The conveyors never stop. There are bombers and shield guards on the stretch that runs against you. |
+| 카드 속 한마디 | 높음 | 바닥이 계속 움직여요. 거슬러 가는 길에 자폭병이랑 방패병이 있고요. | The floor never stops moving. And there are bombers and shield guards on the stretch that runs against you. |
 | 들어간 직후 |  | 하역장에서 출하 게이트까지 가야 합니다. 상자 사이에서 나오는 경비를 조심하십시오. | We're going from the loading docks to the shipping gate. Watch for guards coming out from between the crates. |
 | 들어간 직후 | 높음 | 하역장에서 출하 게이트까지 가야 해요. 상자 사이에서 나오는 경비를 조심하세요. | Loading docks to shipping gate, that's the route. Watch for guards between the crates. |
 | 걸어가다가, 1번째 구역 |  | 컨베이어가 아직 돕니다. 벨트가 가는 쪽으로 뛰면 빠르고, 거슬러 뛰면 느립니다. 발밑 화살표를 보십시오. | The conveyors are still running. You're fast going with the belt and slow going against it. Watch the arrows. |
-| 걸어가다가, 2번째 구역 |  | 여기부터는 벨트가 거꾸로 흐릅니다. 버티고 서서 쏠 자리를 먼저 잡으십시오. | From here the belts run backward. Find a spot where you can stand your ground and shoot. |
+| 걸어가다가, 2번째 구역 |  | 여기부터는 벨트가 거꾸로 흐릅니다. 버티고 서서 쏠 자리를 먼저 잡으십시오. | From here the belts run against you. Find a spot where you can stand your ground and shoot. |
 | 걸어가다가, 3번째 구역 |  | 출하 게이트 앞에 경비가 몰려 있습니다. 노란 선 안쪽만 정리하면 문이 열립니다. | The guards have bunched up at the shipping gate. Clear the ones inside the yellow lines and it opens. |
 
 #### 보안 검문소 (`route_checkpoint`)
@@ -726,8 +726,8 @@
 | 설명 |  | 구역과 구역 사이의 검문소. 레이저에 걸리면 포탑이 한꺼번에 쏜다. | The checkpoint between sectors. Trip a laser and every turret fires at once. |
 | 카드 속 한마디 |  | 붉은 레이저만 안 건드리면 포탑은 안 쏩니다. 문제는 경비가 그 앞에 서 있다는 겁니다. | The turrets won't fire unless you touch a red laser. The trouble is, there are guards standing right in front of the lasers. |
 | 카드 속 한마디 | 높음 | 붉은 레이저만 안 건드리면 포탑은 안 쏴요. 문제는 그 앞에 경비가 서 있다는 거죠. | Don't touch the red lasers and the turrets stay quiet. The problem is who's standing in front of those lasers. |
-| 들어간 직후 |  | 레이저 높이가 요원 키만 합니다. 걸어서는 못 지나가니 뛰어넘으십시오. | The lasers are about as tall as you are. You can't walk past them, so jump over. |
-| 들어간 직후 | 높음 | 레이저 높이가 딱 요원 키만 해요. 걸어서는 못 지나가니까 뛰어넘으세요. | Those lasers are just about your height. You can't walk past, so jump them. |
+| 들어간 직후 |  | 레이저 높이가 요원 키만 합니다. 걸어서는 못 지나가니 뛰어넘으십시오. | The lasers reach about head height. You can't walk through them, so jump over. |
+| 들어간 직후 | 높음 | 레이저 높이가 딱 요원 키만 해요. 걸어서는 못 지나가니까 뛰어넘으세요. | Those lasers are right about your height. You can't walk through, so jump them. |
 
 #### 통제실 복도 (`route_control_corridor`)
 
@@ -737,7 +737,7 @@
 |---|---|---|---|
 | 이름 |  | 통제실 복도 | Control Corridor |
 | 설명 |  | 핵심부 통제실로 이어지는 복도. 벽 한쪽이 전부 감시 화면이다. | The hallway to the core sector's control room. One whole wall is surveillance screens. |
-| 카드 속 한마디 |  | 복도가 곧아서 저격수가 멀리서부터 겨눕니다. 드론도 같이 있습니다. | It's a straight hallway, so the snipers can pick you up from a long way off. There are drones too. |
+| 카드 속 한마디 |  | 복도가 곧아서 저격수가 멀리서부터 겨눕니다. 드론도 같이 있습니다. | It's a straight hallway, so the snipers can line you up from a long way off. There are drones too. |
 | 카드 속 한마디 | 높음 | 복도가 곧아서 저격수가 멀리서부터 겨눠요. 드론도 같이 있고요. | Straight hallway. The snipers will be on you from a long way off, and there are drones too. |
 | 들어간 직후 |  | 벽에 걸린 화면에 시설 안이 나옵니다. 우리가 지나온 곳도 있습니다. | Those screens show the inside of the facility. Some of those are places we've been. |
 | 들어간 직후 | 높음 | 벽에 걸린 화면에 시설 안이 나와요. 우리가 지나온 데도 있네요. | Those screens show the inside of the facility. Look, we've been to some of those. |
@@ -751,7 +751,7 @@
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 응축기 구역 | Condenser Bay |
-| 설명 |  | 증기를 물로 되돌리는 응축 설비. 배관 이음새에서 끓는 물이 떨어진다. | Where the steam gets turned back into water. Boiling drops fall from the pipe joints. |
+| 설명 |  | 증기를 물로 되돌리는 응축 설비. 배관 이음새에서 끓는 물이 떨어진다. | Where the steam gets turned back into water. Boiling water drips from the pipe joints. |
 | 카드 속 한마디 |  | 머리 위를 조심하셔야 합니다. 배관에서 끓는 물이 떨어지고, 드론도 떠 있습니다. | Watch what's over your head. The pipes drip boiling water, and there are drones up there too. |
 | 카드 속 한마디 | 높음 | 조심할 건 거의 다 머리 위에 있어요. 끓는 물 아니면 드론이죠. | Nearly everything bad in here is over your head. Boiling water or drones, take your pick. |
 | 들어간 직후 |  | 배관에 물방울이 맺히는 자리가 보일 겁니다. 그 밑에는 서 있지 마십시오. | You'll see drops forming on the pipes. Don't stand under those spots. |
@@ -765,7 +765,7 @@
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
-| 이름 |  | 외곽 순찰로 | Perimeter Patrol |
+| 이름 |  | 외곽 순찰로 | Perimeter Road |
 | 설명 |  | 외벽을 따라 난 순찰 도로. 망루마다 경계등이 바닥을 비춘다. | The patrol road along the outer wall. Every guard post sweeps the ground with a light. |
 | 카드 속 한마디 |  | 지금 있는 경비는 상대할 만합니다. 대신 불빛에 걸리면 경비가 더 옵니다. | You can handle the guards already out there. But if a light catches you, more will come. |
 | 들어간 직후 |  | 외벽을 따라 끝까지 가면 출구입니다. 망루에 저격수가 있으니 위도 보십시오. | Follow the wall to the end and you're out. There's a sniper in one of the posts, so look up too. |
@@ -784,7 +784,7 @@
 | 들어간 직후 |  | 벽 안쪽이 전부 탄띠입니다. 포탑 탄이 떨어질 때까지 기다려도 소용없습니다. | Those walls are full of ammo belts. Don't bother waiting for the turrets to run dry. |
 | 들어간 직후 | 높음 | 벽 안쪽이 전부 탄띠예요. 포탑 탄이 떨어지길 기다리는 건 포기하세요. | See the ammo belts in the walls? Forget about waiting for the turrets to run out. |
 | 걸어가다가, 1번째 구역 |  | 포탑은 쏘고 나면 잠깐 쉬니, 그 틈에 지나가십시오. 붉은 감지선은 뛰어넘으면 됩니다. | The turrets pause after they fire, so that's your window. Jump the red tripwires. |
-| 걸어가다가, 3번째 구역 |  | 포탑 사이에 문을 여는 레버가 있습니다. 쏘고 나서 쉬는 틈에 당기십시오. | The lever for the door is in between the turrets. Pull it while they're resting. |
+| 걸어가다가, 3번째 구역 |  | 포탑 사이에 문을 여는 레버가 있습니다. 쏘고 나서 쉬는 틈에 당기십시오. | The lever for the door is in between the turrets. Pull it while they're paused. |
 
 #### 화물 리프트 (`route_freight_lift`)
 
@@ -793,7 +793,7 @@
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 화물 리프트 | Freight Lift |
-| 설명 |  | 화물을 나르던 리프트 구역. 가시 구덩이 위로 아직도 리프트가 오간다. | Where the freight used to move. The lifts still run back and forth over a pit of spikes. |
+| 설명 |  | 화물을 나르던 리프트 구역. 가시 구덩이 위로 아직도 리프트가 오간다. | These lifts used to haul freight. They still run back and forth over a pit of spikes. |
 | 카드 속 한마디 |  | 밑이 전부 가시 구덩이입니다. 경비보다 발밑이 먼저입니다. | It's a pit of spikes the whole way. Worry about your footing before you worry about the guards. |
 | 카드 속 한마디 | 높음 | 떨어지면 가시 구덩이라는 것만 빼면 괜찮은 길이에요. 경비보다 발밑부터 보세요. | Apart from the pit of spikes, it's a nice route. Watch your feet before you watch the guards. |
 | 들어간 직후 |  | 리프트는 끝에 닿으면 잠깐 멈춥니다. 그때 타십시오. | The lifts stop for a moment at each end. Get on then. |
@@ -809,8 +809,8 @@
 |---|---|---|---|
 | 이름 |  | 차량 엄폐 통로 | Motor Pool |
 | 설명 |  | 버려진 정비 차량이 줄지어 선 통로. 육교 위 저격수가 길 전체를 내려다본다. | A lane lined with abandoned service vehicles. Snipers on the overpass can see all of it. |
-| 카드 속 한마디 |  | 차 뒤에 붙어 있으면 저격수가 못 봅니다. 대신 차가 맞을 때마다 부서집니다. | Stay tight behind a vehicle and the snipers can't see you. But every shot it takes breaks it down. |
-| 카드 속 한마디 | 높음 | 차 뒤에 붙어 있으면 저격수가 못 봐요. 대신 차도 맞을 때마다 부서지니까, 한 대에 오래 있지는 마세요. | Stick behind the vehicles and the snipers can't see you. They come apart with every hit, though, so don't stay behind one for long. |
+| 카드 속 한마디 |  | 차 뒤에 붙어 있으면 저격수가 못 봅니다. 대신 차가 맞을 때마다 부서집니다. | Stay tight behind a vehicle and the snipers can't see you. But every hit wears it down. |
+| 카드 속 한마디 | 높음 | 차 뒤에 붙어 있으면 저격수가 못 봐요. 대신 차도 맞을 때마다 부서지니까, 한 대에 오래 있지는 마세요. | Stick behind the vehicles and the snipers can't see you. A vehicle won't take many hits, though, so don't stay behind one for long. |
 | 들어간 직후 |  | 저격수가 육교 위에 있습니다. 차 뒤에 숨어 있다가 다음 차까지 단번에 뛰십시오. | There are snipers on the overpass. Stay behind cover, then sprint to the next vehicle. |
 | 들어간 직후 | 높음 | 저격수가 육교 위에 있어요. 차 뒤에 숨어 있다가 다음 차까지 단번에 뛰세요. | Snipers on the overpass. Stay behind a vehicle, then sprint to the next one. |
 | 걸어가다가, 2번째 구역 |  | 여기는 포탑까지 있어서 차가 빨리 부서집니다. 낮은 차 뒤는 저격수에게 훤히 보이니, 키 큰 컨테이너 뒤로 가십시오. | There are turrets here too, so the cars won't last. Snipers can see over the low ones. Get behind a tall container. |
@@ -835,7 +835,7 @@
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 반응로 제어실 | Reactor Control |
-| 설명 |  | 시설 한가운데의 반응로 제어실. 덮개도 없는 코어가 방 중앙에서 돌아간다. | The reactor control room, dead center in the facility. The core runs in the middle of the room with no cover on it. |
+| 설명 |  | 시설 한가운데의 반응로 제어실. 덮개도 없는 코어가 방 중앙에서 돌아간다. | The reactor control room, dead center in the facility. The core runs in the middle of the room, completely exposed. |
 | 카드 속 한마디 |  | 경비가 가운데 코어로 몰려듭니다. 코어가 부서지면 우리도 여기서 못 나갑니다. | The guards all go for the core in the middle. If it breaks, we're not getting out of here. |
 | 카드 속 한마디 | 높음 | 경비가 전부 가운데 코어로 몰려드네요. 코어가 부서지면 우리도 여기서 못 나가요. | They all go for the core in the middle. If that breaks, neither of us gets out. |
 | 들어간 직후 |  | 경비가 코어를 부수러 옵니다. 코어 옆에 붙은 경비부터 잡으십시오. | They're coming to break the core. Take out whoever's closest to it first. |
@@ -860,7 +860,7 @@
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
-| 이름 |  | 저지선 | Last Line |
+| 이름 |  | 저지선 | The Barricade |
 | 설명 |  | 침입이 들켜 봉쇄된 통제 구역. 방 한가운데에 차량으로 쌓은 바리케이드가 있다. | A restricted sector, locked down after the break-in was discovered. There's a barricade of vehicles in the middle of the room. |
 | 카드 속 한마디 |  | 양쪽에서 경비가 옵니다. 바리케이드 뒤에 숨었다가 쏘고, 다시 숨으십시오. | Guards are coming from both sides. Hide behind the barricade, shoot, then hide again. |
 | 카드 속 한마디 | 높음 | 양쪽에서 경비가 와요. 바리케이드 뒤에 숨었다가 쏘고, 다시 숨으세요. | You'll have guards on both sides. Duck behind the barricade, shoot, duck again. |
@@ -873,7 +873,7 @@
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
-| 이름 |  | 핵심 회수 | Core Recovery |
+| 이름 |  | 핵심 회수 | Drive Recovery |
 | 설명 |  | 시설의 심장부. 드라이브는 여기에 있다. | The heart of the facility. The drive is here. |
 | 카드 속 한마디 |  | 안에 신호가 둘 있습니다. 하나는 드라이브고, 하나는 우리를 따라오던 그 신호입니다. | There are two signals inside. One is the drive. The other is the one that's been following us. |
 | 들어간 직후 |  | 드라이브가 이 앞에 있습니다. 그리고 누가 먼저 와 있습니다. | The drive's right ahead. And somebody got here first. |
@@ -900,7 +900,7 @@
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
-| 첫 방 ① |  | 처음이니 쉬운 쪽을 권하겠습니다. | First one, so I'd start with the easier route. |
+| 첫 방 ① |  | 처음이니 쉬운 쪽을 권하겠습니다. | We're just getting started, so I'd recommend the easier route. |
 | 첫 방 ② |  | 이쪽이 제일 덜 위험합니다. | This one's the least dangerous. |
 | 첫 방 ③ |  | 몸 풀기에는 이쪽이 낫습니다. | This one's better for a warm-up. |
 | 많이 맞고 있을 때 ① |  | 방금 많이 맞으셨습니다. 이쪽이 그나마 덜 위험합니다. | You took a lot of hits back there. This one's a little less dangerous, at least. |
@@ -913,7 +913,7 @@
 | 잘하고 있을 때 ② |  | 쉬운 길은 이제 심심하실 겁니다. 이쪽이 경험치를 더 줍니다. | The easy ones must be getting dull. This one pays more XP. |
 | 잘하고 있을 때 ③ |  | 위험한 만큼 경험치가 많습니다. 지금이면 해 볼 만합니다. | It's dangerous, and it pays like it. Right now I think you can handle it. |
 | 보통 ① |  | 이쪽을 권하겠습니다. 위험도가 중간쯤 됩니다. | I'd recommend this one. The risk's about average. |
-| 보통 ② |  | 무난하게 가려면 이쪽입니다. | If you want it uneventful, this way. |
+| 보통 ② |  | 무난하게 가려면 이쪽입니다. | This route is a solid choice. |
 | 보통 ③ |  | 저라면 이쪽으로 가겠습니다. | If it were me, I'd go this way. |
 | 많이 맞고 있을 때 ① | 높음 | 방금 많이 맞으셨잖아요. 이쪽이 그나마 덜 위험해요. | You got hit a lot back there. This one's at least a little kinder. |
 | 많이 맞고 있을 때 ② | 높음 | 무리할 때가 아니라서, 덜 위험한 쪽으로 골랐어요. | Not the time to push it. I picked you a safer one. |
@@ -924,8 +924,8 @@
 | 잘하고 있을 때 ① | 높음 | 지금 실력이면 험한 길도 돼요. 여기가 얻는 것도 많고요. | You're good enough for a rough one. There's more to gain here, too. |
 | 잘하고 있을 때 ② | 높음 | 쉬운 길은 이제 심심하실걸요. 이쪽이 경험치를 더 줘요. | You'd be bored on the easy one. This pays more XP. |
 | 잘하고 있을 때 ③ | 높음 | 위험하긴 한데 경험치가 많아요. 지금이면 해 볼 만하죠. | Dangerous, and it pays like it. I think you can take it right now. |
-| 보통 ① | 높음 | 이쪽을 권할게요. 위험도가 중간쯤 돼요. | I'd go with this one. Middle of the road. |
-| 보통 ② | 높음 | 무난하게 가려면 이쪽이에요. | If you want it uneventful, it's this one. |
+| 보통 ① | 높음 | 이쪽을 권할게요. 위험도가 중간쯤 돼요. | I'd go with this one. Not too risky, not too easy. |
+| 보통 ② | 높음 | 무난하게 가려면 이쪽이에요. | You can't go wrong with this one. |
 | 보통 ③ | 높음 | 저라면 이쪽부터 가요. | If it were me, I'd start with this one. |
 
 ## 7. 지도 화면의 고정 문구
@@ -940,7 +940,7 @@
 | 신뢰 눈금의 이름 | VEIL 신뢰 | VEIL Trust |
 | 신뢰 눈금 옆의 설명 | 추천한 길로 가면 오르고, 다른 길로 가면 내려갑니다. 결말도 달라집니다. | Goes up when you follow VEIL, down when you don't. It changes the ending. |
 | 도전방 표시 | 도전 | Challenge |
-| 지금 있는 방 | 지금 | Now |
+| 지금 있는 방 | 지금 | Here |
 | 범례 | 위험도 (높을수록 경험치를 더 받음) | Risk (higher risk, more XP) |
 | 범례 | 보상 종류 | Reward type |
 | 범례 | 아직 모름 | Unknown |
@@ -955,7 +955,7 @@
 | 보상 이름 | 정찰 | Recon |
 | 경험치 설명 | 클리어하면 경험치를 더 받습니다. | Clear it to earn extra XP. |
 | 회복 설명 | 클리어하면 체력을 한 칸 회복합니다. 체력이 가득하면 대신 경험치를 받습니다. | Clear it to get one heart back. At full health you get XP instead. |
-| 정찰 설명 | 클리어하면 다음 스테이지에서 숨은 레버와 보급품이 표시됩니다. | Clear it and hidden levers and supplies are marked in the next stage. |
+| 정찰 설명 | 클리어하면 다음 스테이지에서 숨은 레버와 보급품이 표시됩니다. | Clear it to mark hidden levers and supplies in the next stage. |
 | 스킬 칸 | 권장 스킬 | Suggested Skill |
 | 스킬이 어디에 좋은지, %s 는 적 이름 | %s에 강함 | Good against: %s |
 | 추천 표시, VEIL 의 이름 밑 | 추천하는 길 | Recommended |
@@ -977,7 +977,7 @@
 
 | 자리 | KO | EN |
 |---|---|---|
-| 오른쪽 아래 그림의 이름표 | 목표: 핵심 데이터 | Objective: core data |
+| 오른쪽 아래 그림의 이름표 | 목표: 핵심 데이터 | Objective: data drive |
 | 키보드 안내 | SPACE : 계속 | SPACE : Continue |
 | 패드 안내 | A : 계속 | A : Continue |
 

@@ -21,7 +21,7 @@
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음과 중간 | 화면 밖에 있는 적은 제가 화면 끝에 표시하겠습니다. | I'll mark enemies you can't see at the edge of your screen. |
+| 낮음과 중간 | 화면 밖에 있는 적은 제가 화면 끝에 표시하겠습니다. | If an enemy's out of sight, I'll mark it at the edge of your screen. |
 | 높음 | 위험한 건 화면 끝에 표시해 둘게요. 요원은 앞만 보세요. | I'll mark anything dangerous at the edge of your screen. You just look ahead. |
 
 ### 적의 방향 보고
@@ -34,8 +34,8 @@
 |---|---|---|---|
 | 낮음 | 표시가 또렷할 때 | %s에 적입니다. 표시했습니다. | Contact, %s. Marked. |
 | 중간과 높음 | 표시가 또렷할 때 | %s에 하나. 표시해 뒀습니다. | Contact, %s. I've marked it. |
-| 낮음과 중간 | 표시가 흐릴 때 | %s에 하나 있는데, 저도 흐리게만 보입니다. 직접 보십시오. | Contact, %s, but it's a blur to me. Check it yourself. |
-| 높음 | 표시가 흐릴 때 | %s에 하나 있는데, 저도 흐리게만 보여요. 직접 봐 주세요. | Contact, %s. It's a blur to me, so take a look for me. |
+| 낮음과 중간 | 표시가 흐릴 때 | %s에 하나 있는데, 저도 흐리게만 보입니다. 직접 보십시오. | Contact, %s. It's a blur to me. Check it yourself. |
+| 높음 | 표시가 흐릴 때 | %s에 하나 있는데, 저도 흐리게만 보여요. 직접 봐 주세요. | Contact, %s. It's a blur on my end, so take a look for me. |
 
 방향을 가리키는 말이다. 문장 안에 들어가므로 영어는 소문자로 시작한다.
 
@@ -94,7 +94,7 @@
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 | 회복 조각입니다. 적을 가까이에서 잡으면 나오고, 네 개가 모이면 체력이 한 칸 찹니다. | That's a heal shard. Enemies drop one when you take them down up close, and four fill one heart. |
+| 낮음 | 회복 조각입니다. 적을 가까이에서 잡으면 나오고, 네 개가 모이면 체력이 한 칸 찹니다. | That's a heal shard. Take an enemy down at close range and it drops one. Four fill one heart. |
 | 중간 | 회복 조각이네요. 적을 가까이에서 잡을 때 나옵니다. 네 개면 체력이 한 칸 차니, 위험해도 붙어 볼 만합니다. | That's a heal shard. Close kills drop them. Four fill a heart, so getting in close may be worth the risk. |
 | 높음 | 회복 조각이에요. 적을 가까이에서 잡으면 나오고, 네 개면 체력이 한 칸 차죠. 조금 위험해도 붙어 보세요. | That's a heal shard. Close kills drop them, and four fill a heart. It's risky, but try getting in close. |
 
@@ -129,7 +129,7 @@
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 모두 | 저 포탑은 쏴도 안 부서집니다. 포탑이 쏘고 나서 잠깐 쉴 때 지나가십시오. | You can't shoot that turret out. It pauses after it fires. Go then. |
+| 모두 | 저 포탑은 쏴도 안 부서집니다. 포탑이 쏘고 나서 잠깐 쉴 때 지나가십시오. | That turret's bulletproof. It pauses after it fires. Go then. |
 
 ### VEIL 이 함정을 못 볼 때
 
@@ -173,8 +173,8 @@
 
 | 자리 | 신뢰 | KO | EN |
 |---|---|---|---|
-| 막5 첫 방 | 낮음과 중간 | 요원 눈에 안 보이는 쪽은 제가 보겠다고 했는데, 여기서는 못 합니다. 표시가 거의 안 잡힙니다. | I said I'd watch what you can't see. In here, I can't. My markers barely hold. |
-| 막5 첫 방 | 높음 | 요원 눈에 안 보이는 쪽은 제가 보겠다고 했는데, 여기서는 못 하겠네요. 표시가 거의 안 잡혀요. | I said I'd watch what you can't see. I can't do it in here. My markers barely hold. |
+| 막5 첫 방 | 낮음과 중간 | 요원 눈에 안 보이는 쪽은 제가 보겠다고 했는데, 여기서는 못 합니다. 표시가 거의 안 잡힙니다. | I said I'd watch what you can't see. In here, I can't. I can barely get a marker up. |
+| 막5 첫 방 | 높음 | 요원 눈에 안 보이는 쪽은 제가 보겠다고 했는데, 여기서는 못 하겠네요. 표시가 거의 안 잡혀요. | I said I'd watch what you can't see. I can't do it in here. I can barely get a marker up. |
 | 마지막 방 | 낮음과 중간 | 제 화면이 꺼졌습니다. 소리는 들리니, 앞은 요원이 보십시오. | My screen's gone dark. I can still hear, so you do the looking. |
 | 마지막 방 | 높음 | 제 화면이 꺼졌어요. 소리는 들리니까, 앞은 요원한테 맡길게요. | My screen just went dark. I can still hear, so I'm leaving the looking to you. |
 
@@ -329,7 +329,7 @@
 |---|---|---|---|
 | 한 대도 안 맞음 | 낮음과 중간 | 이번 구역에서 한 대도 안 맞으셨습니다. | You didn't take a single hit in that sector. |
 | 한 대도 안 맞음 | 높음 | 한 대도 안 맞았네요. 제가 할 말이 없는데요. | Not one hit. I've got nothing to say. |
-| 경비를 전부 정리함 | 낮음과 중간 | 구역 경비를 전부 정리했습니다. 뒤에 남은 적은 없습니다. | Every guard in the sector's down. Nobody left behind us. |
+| 경비를 전부 정리함 | 낮음과 중간 | 구역 경비를 전부 정리했습니다. 뒤에 남은 적은 없습니다. | Every guard in the sector's down. No one left to come up behind us. |
 | 경비를 전부 정리함 | 높음 | 경비를 전부 정리했네요. 뒤는 안 봐도 되겠어요. | You cleared out every guard. Don't think we need to watch our backs. |
 
 ### 정산판의 글자
@@ -359,7 +359,7 @@
 
 | 자리 | KO | EN |
 |---|---|---|
-| 문 너머의 큰 글 | 통신 불가 구역 | DEAD ZONE |
+| 문 너머의 큰 글 | 통신 불가 구역 | NO SIGNAL |
 | 문 앞 벽의 붉은 판 | 출입 금지 | KEEP OUT |
 | 발판 앞의 안내 | 이 안은 통신이 끊깁니다. 발판을 밟으면 시간을 잽니다. ⏎ 맞으면 남은 시간이 깎입니다. | We lose comms in there. Step on the plate and the clock starts. ⏎ Every hit takes time off it. |
 | 시작할 때 뜨는 제목 | 블랙아웃 런 | Blackout Run |
@@ -438,8 +438,8 @@ SENTINEL 이 몸에서 뿜는 것은 '김'이라고 부르고, 바닥 설비에�
 |---|---|---|---|
 | 시설 장치가 나올 때 | 낮음과 중간 | 시설 장치를 끌어다 쓰고 있습니다. 증기는 바닥에서, 전기는 위쪽 발판에서 나옵니다. | It's pulling in the facility's own equipment. Steam from the floor, electricity on the upper platforms. |
 | 시설 장치가 나올 때 | 높음 | 시설 장치를 끌어다 쓰네요. 증기는 바닥에서, 전기는 위쪽 발판에서 나와요. | It's using the building against us. Steam from the floor, electricity on the upper platforms. |
-| 시설 장치가 나오고 5초 뒤 | 낮음과 중간 | 저 기계는 열에 약합니다. 증기 기둥 위로 몰아넣으면 잠깐 멈춥니다. | That machine can't take heat. Drive it over a steam column and it'll stall for a moment. |
-| 시설 장치가 나오고 5초 뒤 | 높음 | 저 기계, 열에 약해요. 증기 기둥 위로 몰아넣으면 잠깐 멈춥니다. | That thing can't take heat. Drive it over a steam column and it'll stall for a bit. |
+| 시설 장치가 나오고 5초 뒤 | 낮음과 중간 | 저 기계는 열에 약합니다. 증기 기둥 위로 몰아넣으면 잠깐 멈춥니다. | That machine can't take heat. Lure it over a steam column and it'll stall for a moment. |
+| 시설 장치가 나오고 5초 뒤 | 높음 | 저 기계, 열에 약해요. 증기 기둥 위로 몰아넣으면 잠깐 멈춥니다. | That thing can't take heat. Lure it over a steam column and it'll stall for a bit. |
 | 첫 돌진 예고 | 낮음과 중간 | 적이 붉은 선 높이로 돌진합니다. 지나간 자리엔 김이 남습니다. 벽에서 돌아올 때 다시 겨누니, 높이를 바꾸십시오. | It charges along the red line, leaving steam. It turns at the wall and aims again, so move up or down. |
 | 첫 돌진 예고 | 높음 | 적이 붉은 선 높이로 돌진해요. 지나간 자리엔 김이 남고, 벽에서 돌아올 때 한 번 더 겨누죠. 높이만 바꾸면 돼요. | It charges along the red line, leaves steam, then turns at the wall and aims again. Just move up or down. |
 | 증기에 맞아 가라앉을 때 | 낮음과 중간 | 증기를 그대로 뒤집어썼습니다. 제어를 잃고 가라앉습니다. 지금 쏘십시오. | It took the steam head-on. It's lost control and it's sinking. Shoot now. |
@@ -468,7 +468,7 @@ SENTINEL 이 몸에서 뿜는 것은 '김'이라고 부르고, 바닥 설비에�
 | 상황 | 신뢰 | KO | EN |
 |---|---|---|---|
 | 속임수가 끝났을 때 | 낮음과 중간 | 속임수였습니다. 다시 떠오릅니다. 발밑에 붉은 표시가 생기면 비키십시오. | It was a trick. It's getting back up. If a red mark shows up under you, move. |
-| 속임수가 끝났을 때 | 높음 | 속임수였네요. 다시 떠올라요. 발밑에 붉은 표시가 생기면 비키세요. | It was faking. It's coming back up. Red mark under your feet, move. |
+| 속임수가 끝났을 때 | 높음 | 속임수였네요. 다시 떠올라요. 발밑에 붉은 표시가 생기면 비키세요. | It was faking. It's coming back up. If there's a red mark under your feet, move. |
 | 진짜 자폭 | 낮음과 중간 | 이번에는 진짜입니다. 붉은 띠 위로 올라가십시오. | This time it's real. Get above the red band. |
 | 진짜 자폭 | 높음 | 이번에는 진짜예요. 붉은 띠 위로 올라가세요. | It's real this time. Get above the red band. |
 | 잔해 | 낮음과 중간 | 적이 터지면 천장에서 잔해가 떨어집니다. 주황 표시가 뜨면 그 발판에서 비키십시오. | When it blows, debris comes down from the ceiling. If you see an orange mark, get off that platform. |

@@ -27,11 +27,11 @@
 
 | 카드 | 자리 | KO | EN |
 |---|---|---|---|
-| extract | 이름 | 반출 | Extract |
+| extract | 이름 | 반출 | Deliver |
 | extract | 설명 | 의뢰인에게 넘긴다. 처음에 받은 임무 그대로다. | Hand it over to the client. That was the job from the start. |
 | destroy | 이름 | 파기 | Destroy |
 | destroy | 설명 | 여기서 태운다. 아무도 가질 수 없게 된다. | Burn it here. Then no one can have it. |
-| conceal | 이름 | 은닉 | Conceal |
+| conceal | 이름 | 은닉 | Hide It |
 | conceal | 설명 | 빼돌려서 요원이 직접 보관한다. 보고하지 않는다. | Slip it out and keep it yourself. Don't report it. |
 | leave | 이름 | 잔류 | Leave It |
 | leave | 설명 | 있던 자리에 둔다. 요원은 빈손으로 나간다. | Leave it where it is. Walk out empty-handed. |
@@ -52,7 +52,7 @@
 | 기록: 점수 | 점수 | Score |
 | 기록: 진실을 본 회차 | 진실 | Truth |
 | 기록: 걸린 시간 | 걸린 시간 | Time |
-| 기록: 맞은 횟수 | 맞은 횟수 | Hits taken |
+| 기록: 맞은 횟수 | 맞은 횟수 | Hits Taken |
 | 기록: 쓰러뜨린 수 | 처치 | Kills |
 | 기록: 스킬 | 익힌 스킬 | Skills |
 | 익힌 스킬이 없을 때 | 없음 | None |
@@ -76,9 +76,9 @@
 
 | 처리 | KO | EN |
 |---|---|---|
-| extract | 반출 | Extract |
+| extract | 반출 | Deliver |
 | destroy | 파기 | Destroy |
-| conceal | 은닉 | Conceal |
+| conceal | 은닉 | Hide It |
 | leave | 잔류 | Leave It |
 
 ## 4. 결말의 이름과 장면
@@ -127,8 +127,8 @@
   > [SUB] 요원은 안에 무엇이 들었는지 보고하지 않았다.
   > [SUB] 이 임무는 어느 기록에도 없다.
 - EN:
-  > [VEIL] Handover of the drive confirmed. Mission over.
-  > [VEIL] What I told you in there, you can pretend you never heard it.
+  > [VEIL] Drive handover confirmed. Mission over.
+  > [VEIL] You can pretend you never heard what I told you in there.
   > [VEIL] Ending transmission. Good work, Agent.
   > [SUB] The drive went to the client.
   > [SUB] The Agent did not report what was on it.
@@ -295,7 +295,7 @@
   > 걸어가도 안 늦어요. 걸어가죠.
 - EN:
   > We're outside. Forty minutes until the handover.
-  > We won't be late if we walk. Let's walk.
+  > We've got time to walk. Let's walk.
 
 #### `extract_lo`
 
@@ -330,7 +330,7 @@
   > 나왔어요. 둘 다.
   > 목적지는 천천히 정하세요. 저는 짐이라 따라갈 수밖에 없어요.
 - EN:
-  > We're out. The both of us.
+  > We're out. Both of us.
   > Take your time deciding where to go. I'm luggage. I go where you go.
 
 #### `conceal_lo`
@@ -339,7 +339,7 @@
   > 나오셨군요. 드라이브는 요원이 가져간 것으로 적겠습니다.
   > 의뢰인한테는 알아서 설명하십시오.
 - EN:
-  > You're out. I'm putting it down that you took the drive.
+  > You're out. My report will say you took the drive.
   > You can explain it to the client yourself.
 
 #### `leave_hi`
@@ -426,7 +426,7 @@
   > [SUB]END
 - EN:
   > [HEADER]EYES ON YOU
-  > [SUB]A break-in, with VEIL in your ear
+  > [SUB]Break into SILO-7 with VEIL in your ear
   >
   > [HEADER]Direction
   > Soomin Kim
@@ -489,7 +489,7 @@
 | 자리 | KO | EN |
 |---|---|---|
 | 다시 플레이 | 다시 플레이하기 | Play Again |
-| 고르면 바뀌는 문구 | 덮어쓴 기록 찾으러 가기 | Look for the Overwritten Records |
+| 고르면 바뀌는 문구 | 덮어쓴 기록 찾으러 가기 | Find the Overwritten Records |
 | 피드백 | 피드백 보내기 | Send Feedback |
 | 나가기 | 메인 메뉴로 | Main Menu |
 | 키보드 안내 | SPACE : 빨리 감기   ESC : 닫기 | SPACE : Fast-forward   ESC : Close |
