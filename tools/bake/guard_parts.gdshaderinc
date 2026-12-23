@@ -212,8 +212,11 @@ vec2 shape(vec3 p) {
 void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out float shine, out float glow) {
 	vec3 a = toward(p, TURN);
 	glow = 0.0;
-	if (id < 1.5) cloth(a, CLOTH, worn, pit, col, shine);
-	else if (id < 2.5) hard(a, BLACK, 0.32, worn, pit, col, shine);
+	if (id < 1.5) {
+		cloth(a, CLOTH, worn, pit, col, shine);
+		vec3 way = toward(n, TURN);
+		col *= mix(1.0, 0.35, step(way.x * a.x + way.z * a.z, 0.0) * step(0.0, a.y));      // 반대쪽 자락의 안쪽은 어둡다
+	} else if (id < 2.5) hard(a, BLACK, 0.32, worn, pit, col, shine);
 	else if (id < 3.5) { cloth(a, STEEL * 0.74, worn, pit, col, shine); shine = 0.26; }
 	else metal(a, STEEL * 1.1, worn, pit, col, shine);
 }
@@ -336,7 +339,7 @@ vec2 shape(vec3 p) {
 	fore = smin(fore, limb(b, vec3(-0.15, 1.5, 0.0), vec3(-0.1, 2.9, 0.0), 2.50, 2.35), 0.8);
 	float inner = smoothstep(-0.7, 1.4, p.x);
 	float d = smin(up, fore, mix(1.4, 0.30, inner));
-	d -= (0.16 + 0.38 * k) * fold(atan(p.y, p.x) * 1.45 + 0.7 * cloudy(p * 0.5)) * inner * exp(-dot(p.xy, p.xy) / 12.0);
+	d -= (0.12 + 0.26 * k) * fold(atan(p.y, p.x) * 1.15 + 0.6 * cloudy(p * 0.4)) * inner * exp(-dot(p.xy, p.xy) / 14.0);
 	d -= 0.32 * drape(a, normalize(vec3(-0.45, 0.85, 0.25)), 3.0, 2.0, 6.0) * smoothstep(-0.8, -2.6, a.y);
 	d -= 0.38 * fold((b.y + 0.4 * b.x + 0.8 * cloudy(b * 0.5 + 6.0)) / 2.2) * smoothstep(1.0, 3.0, b.y);
 	vec2 r = vec2(d, 1.0);

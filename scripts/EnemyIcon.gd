@@ -63,7 +63,9 @@ func _place() -> void:
 	_stand = Stand.new()
 	_stand.elite = enemy_id == "elite"
 	_pane.add_child(_stand)
-	_figure(kind).advance(0.1)
+	var figure: ActorRig = _figure(kind)
+	figure.sit_for_card()
+	figure.advance(0.1)
 	_fit()
 
 func _figure(kind: String) -> ActorRig:

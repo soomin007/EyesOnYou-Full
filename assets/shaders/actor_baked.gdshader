@@ -71,6 +71,15 @@ vec2 spin(vec2 r, vec2 v) {
 	return vec2(r.x * v.x - r.y * v.y, r.y * v.x + r.x * v.y);
 }
 
+// 불꽃을 마주 보는 윤곽에 걸리는 뜨거운 한 줄. way 는 이 자리의 윤곽이 바깥을 향하는 쪽이다.
+vec3 sear(vec4 p, vec3 col, vec2 at, vec2 way) {
+	vec2 d = p.xy - at;
+	float r2 = dot(d, d) / max(p.z * p.z, 1.0);
+	if (r2 >= 1.0) return vec3(0.0);
+	vec3 c = col * (1.0 - r2) * (1.0 - r2);
+	return c / (1.0 + 0.34 * max(c.r, max(c.g, c.b))) * smoothstep(0.10, 0.75, dot(way, normalize(d + vec2(0.001))));
+}
+
 // 몸 한가운데에 닿는 큰 불빛의 세기(0~1). 눈이 밝은 빛에 적응하듯 다른 빛을 그만큼 가라앉히는 데 쓴다.
 // 폭발이 벽을 환하게 밝히면 몸은 불을 보는 쪽만 뜨겁고 나머지는 어두운 덩어리가 되어 벽에서 떨어져 나온다.
 // 총구 불꽃은 빛이 닿는 거리가 짧아 거의 치지 않는다. 치면 쏠 때마다 몸이 깜박인다.
@@ -223,13 +232,13 @@ void fragment() {
 		vec4 ta = texture(tex_a, v_uv, -0.6);
 		float d = (ta.a - 0.5) * 2.0 * REACH;                       // 윤곽까지의 거리(게임 픽셀). 안쪽이 양수
 		float unit = max(length(vec2(dFdx(v_p.x), dFdx(v_p.y))), 0.02);   // 화면 한 점이 게임 픽셀로 얼마인가
-		// 몸이 비쳐 보일 때(맞은 뒤의 깜박임, 숨기)는 겹친 그늘과 테두리가 비쳐 몸이 시커매진다. 그래서 그늘과 테두리는 투명도를 한 번 더 곱한다.
+		// 몸이 비쳐 보일 때(맞은 뒤의 깜박임, 숨기)는 겹친 그늘과 테두리가 비쳐 몸이 시커매진다. 그래서 그늘과 테두리는 투명도를 한 번 더 곱한다. 정예의 빛무리는 신호라서 그대로 둔다.
 		if (kind > 119.5) {
 			a *= a * 0.62 * smoothstep(-1.7, 0.5, d) * (1.0 - solid.a);
 			o = vec4(0.0, 0.0, 0.0, a);
 		} else if (kind > 109.5) {
 			vec3 e = mix(edge_col.rgb, hue, flash * 0.35);
-			float ea = mix(edge_col.a, max(edge_col.a, 0.80), v_day) * a * a * smoothstep(-edge - halo, -edge, d + unit * 0.25);
+			float ea = mix(edge_col.a, max(edge_col.a, 0.80), v_day) * a * mix(a, 1.0, step(0.01, edge_glow)) * smoothstep(-edge - halo, -edge, d + unit * 0.25);
 			o = vec4(mix(e, solid.rgb, solid.a) * ea, ea * (1.0 - 0.6 * edge_glow));
 		} else {
 			a *= clamp(d / unit + 0.5, 0.0, 1.0);
@@ -242,6 +251,8 @@ void fragment() {
 			float ao = tb.a;
 			vec3 base = to_linear(ta.rgb);
 			float metal = smoothstep(0.60, 0.70, shine) * (1.0 - smoothstep(0.88, 0.95, shine));
+			// 화면 한 점 사이에 굴곡이 크게 바뀌면 반짝임을 무디게 한다. 그대로 두면 작은 쇠붙이가 움직일 때마다 점점이 깜박인다.
+			shine *= 1.0 - 0.55 * smoothstep(0.20, 1.10, fwidth(nt.x) + fwidth(nt.y));
 			if (gild > 0.0) {
 				// 황금 개체. 옷의 어두운 자리는 붉은 금, 밝은 자리는 노란 금이 된다.
 				float l = dot(ta.rgb, vec3(0.34, 0.50, 0.16));
@@ -288,7 +299,7 @@ void fragment() {
 			vec2 way = v_turn.xy * out_.x + v_turn.zw * out_.y;
 			float line = smoothstep(0.95, 0.35, d) * smoothstep(0.15, 0.75, dot(way, normalize(back_dir.xy))) * smoothstep(0.35, 0.8, length(nt));
 			vec3 rc = mix(back_col, rim_col.rgb * 2.4, smoothstep(0.56, 0.74, rim_col.a));
-			c += rc * (wide * 0.20 + line * 1.15) * (0.12 + 0.88 * base) * mix(ao, 1.0, 0.4) * (1.0 - 0.75 * deep);
+			c += rc * (wide * 0.20 + line * 1.15) * (0.12 + 0.88 * base) * mix(ao, 1.0, 0.4) * (1.0 - 0.75 * deep) * mix(0.50, 1.0, high);
 			c *= mix(1.0, 0.36, v_day) * mix(vec3(1.0), vec3(1.42, 1.12, 0.62), gild);         // 금에 비치는 방은 푸른 기가 빠진다
 
 			// 몸에 달린 등, 폭발과 총구의 빛
@@ -303,8 +314,13 @@ void fragment() {
 					c += (body + 0.02) * wc * fall * fall * max(0.0, dot(n, normalize(to)) * 0.8 + 0.2) * ao;
 				}
 			}
-			c += (body * 6.4 + 0.03) * flashes(v_w, n, mix(0.05, 0.0, shine)) * mix(ao, 1.0, 0.35);
+			// 큰 폭발은 세게, 제 총구의 불꽃은 약하게 받는다. 쏠 때마다 온몸이 하얘지면 명암이 사라진다.
+			c += (body * mix(3.0, 8.0, v_day) + 0.03) * flashes(v_w, n, mix(0.05, 0.0, shine)) * mix(ao, 1.0, 0.35);
 			if (shine > 0.3) c += fr * flashes(v_w, r, -0.72) * 2.6 * shine * ao;
+			if (fxl_p0.z > 1.0) {
+				float brink = smoothstep(1.10, 0.40, d) * smoothstep(0.30, 0.75, length(nt));
+				c += (sear(fxl_p0, fxl_c0.rgb, v_w, way) + sear(fxl_p1, fxl_c1.rgb, v_w, way)) * brink * (0.5 + 3.0 * base) * mix(0.35, 1.6, v_day) * (1.0 - 0.6 * deep);
+			}
 
 			// 스스로 빛나는 자리
 			vec3 lamp = base;

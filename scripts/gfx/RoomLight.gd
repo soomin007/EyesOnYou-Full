@@ -63,6 +63,13 @@ class Seat:
 		_back = edge
 		_send()
 
+	func card() -> void:
+		_dir = Vector3(-0.36, -0.60, 0.72).normalized()
+		_sun = BASE_SUN * 0.80
+		_sky = BASE_SKY * 1.8
+		_low = BASE_FLOOR * 2.2
+		_send()
+
 	func follow(at: Vector2, dt: float) -> void:
 		if not _fresh and at.distance_squared_to(_last) < 0.25:
 			return
@@ -81,9 +88,9 @@ class Seat:
 		var low: Vector3 = got[4]
 		# 노란 출구나 붉은 경고등처럼 색이 진한 빛만 옷을 물들인다. 잿빛 벽의 옅은 색까지 받으면 흰 옷이 때 탄 것처럼 보인다.
 		var vivid: float = smoothstep(0.22, 0.75, 1.0 - minf(key.x, minf(key.y, key.z)) / maxf(key.x, maxf(key.y, maxf(key.z, 0.001))))
-		var sun: Vector3 = BASE_SUN * RoomLight._hue(key, 0.75 * vivid) * lerpf(0.95, 1.30, s)
+		var sun: Vector3 = BASE_SUN * RoomLight._hue(key, 0.62 * vivid) * lerpf(0.95, 1.30, s)
 		var sky: Vector3 = BASE_SKY * RoomLight._hue(up, 0.35) * 0.80 + up * 0.45
-		var under: Vector3 = BASE_FLOOR * RoomLight._hue(low, 0.5) * 0.75 + low * 0.45 + key * (s * maxf(way.y, 0.0) * 0.40)
+		var under: Vector3 = BASE_FLOOR * RoomLight._hue(low, 0.5) * 0.75 + low * 0.45 + key * (s * maxf(way.y, 0.0) * 0.14)
 		var back: Vector3 = _edge.lerp(RoomLight._hue(up, 0.7) * 1.15, 0.25)
 		var k: float = 1.0 if _fresh else 1.0 - exp(-dt * 7.0)
 		_fresh = false

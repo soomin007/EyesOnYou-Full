@@ -208,6 +208,11 @@ func advance(delta: float) -> void:
 		_lit.follow(global_position + Vector2(0.0, middle), delta)
 	flush()
 
+# 지도와 도감의 카드에 앉힌다. 거기에는 방이 없으므로 구운 몸은 앞쪽의 부드러운 빛을 받는다. 작은 그림에서도 종류가 읽혀야 한다.
+func sit_for_card() -> void:
+	if _lit != null:
+		_lit.card()
+
 func flush() -> void:
 	mat.set_shader_parameter("bones", bones)
 	var k: Vector2 = unscale()
@@ -270,8 +275,8 @@ func _watch_marks() -> void:
 		mat.set_shader_parameter("lamp_tint", Vector4(0.80, 0.50, 1.0, 0.9) if _elite else Vector4.ZERO)
 		if baked != "":
 			# 구운 그림은 윤곽에서 4픽셀까지만 거리를 알므로 빛무리가 그 안에서 끝나야 한다.
-			mat.set_shader_parameter("edge", 0.55 if _elite else 0.15)
-			mat.set_shader_parameter("halo", 2.85 if _elite else 1.1)
+			mat.set_shader_parameter("edge", 0.95 if _elite else 0.15)
+			mat.set_shader_parameter("halo", 2.75 if _elite else 1.1)
 			if not _elite:
 				mat.set_shader_parameter("edge_col", Color(0.01, 0.015, 0.03, 0.42))
 	if b("shiny") != _shiny:

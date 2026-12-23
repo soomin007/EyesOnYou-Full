@@ -232,8 +232,12 @@ vec2 shape(vec3 p) {
 void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out float shine, out float glow) {
 	vec3 a = toward(p, TURN);
 	glow = 0.0;
-	if (id < 1.5) cloth(a, SUIT, worn, pit, col, shine);
-	else if (id < 2.5) hard(a, DARK, 0.34, worn, pit, col, shine);
+	if (id < 1.5) {
+		cloth(a, SUIT, worn, pit, col, shine);
+		// 밑단 아래로 보이는 반대쪽 자락의 안쪽은 어둡다
+		vec3 way = toward(n, TURN);
+		col *= mix(1.0, 0.30, step(way.x * (a.x + 0.35) + way.z * a.z, 0.0) * step(0.0, a.y));
+	} else if (id < 2.5) hard(a, DARK, 0.34, worn, pit, col, shine);
 	else if (id < 3.5) {
 		cloth(a, VEST * 1.20, worn, pit, col, shine);
 		shine = 0.26;
@@ -519,7 +523,7 @@ vec2 shape(vec3 p) {
 	float t = fall(q);
 	q.x -= 0.5 * t;
 	float wide = mix(2.9, 1.0, t * t);
-	float wave = 1.05 * cos(q.x * 1.35 + 0.5) * mix(0.45, 1.0, t);
+	float wave = 0.80 * cos(q.x * 2.05 + 0.4 + 0.5 * t) * mix(0.40, 1.0, t);
 	float side = abs(q.x) - wide;
 	float hem_y = q.y - 7.4 - 0.55 * q.x;
 	float d = smax(abs(q.z - wave) - 0.42, max(side, max(-6.6 - q.y, hem_y)), 0.7);
@@ -527,7 +531,7 @@ vec2 shape(vec3 p) {
 }
 void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out float shine, out float glow) {
 	glow = 0.0;
-	cloth(p, HOOD * mix(0.80, 0.52, fall(p)), 0.0, pit, col, shine);
+	cloth(p, HOOD * mix(0.98, 0.76, fall(p)), 0.0, pit, col, shine);
 }
 #endif
 
