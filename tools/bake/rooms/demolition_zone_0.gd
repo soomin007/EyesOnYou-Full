@@ -237,25 +237,14 @@ func _earth() -> void:
 	k.zone = "earth"
 	k.card(EDGE - 1.0)
 	k.block(Vector3(-210.0, GROUND + 31.0, EDGE - 30.0), Vector3(WIDE + 500.0, 870.0, FRONT_Z), Kit.M.GRAVEL, {"tint": Color(0.112, 0.090, 0.070), "b": Vector4(0.20, 6.2, 0.15, 0.0), "seed": 23})
-	var x: float = -210.0
-	var d: RandomNumberGenerator = st.dice(Vector3(1.0, 2.0, 3.0))
-	while x < WIDE + 500.0:      # 본래의 땅. 켜의 경계가 자리마다 높고 낮다
-		var w: float = d.randf_range(320.0, 620.0)
-		var top: float = d.randf_range(682.0, 724.0)
-		k.put(Kit.S.RAGGED, Vector3(x + w * 0.5, (top + 880.0) * 0.5, EDGE - 9.0), Vector3(w * 0.5 + 40.0, (880.0 - top) * 0.5, 6.4), Kit.M.GRAVEL, {"rot": Vector3(0.0, 0.0, d.randf_range(-1.6, 1.6)), "tint": Color(0.074, 0.072, 0.070) * d.randf_range(0.86, 1.1), "a": Vector4(0.6, 31.0, 0.0, 22.0), "b": Vector4(0.10, 9.0, 0.2, 0.0), "seed": int(x) + 700})
-		x += w
+	ru.strata(-210.0, WIDE + 500.0, 703.0, 880.0, EDGE)
 	# 옛 기초. 깨진 옆면에서 철근이 나온다
 	for e in [[356.0, 646.0, 62.0, 26.0], [1424.0, 658.0, 78.0, 36.0], [2140.0, 644.0, 54.0, 22.0], [2664.0, 662.0, 70.0, 40.0]]:
 		k.put(Kit.S.ROCK, Vector3(float(e[0]), float(e[1]), EDGE - 6.0), Vector3(float(e[2]), float(e[3]), 5.8), Kit.M.CONCRETE, {"tint": Parts.CONC * 0.56, "a": Vector4(10.0, 21.0, 0.0, 0.0), "r": 1.0, "wear": 0.8, "b": Vector4(0.0, 0.0, 1.0, 0.6)})
 		ru.rebars(Vector3(float(e[0]) + float(e[2]) - 8.0, float(e[1]) - 12.0, EDGE - 2.0), Vector3(float(e[0]) + float(e[2]) - 8.0, float(e[1]) + 14.0, EDGE - 2.0), Vector3(1.0, 0.2, 0.1), 24.0, 4)
 	# 잘린 하수도. 벽돌로 쌓은 것이 둘, 토관이 하나
-	for e in [[906.0, 712.0, 38.0, Kit.M.BRICK], [1786.0, 698.0, 24.0, Kit.M.CONCRETE], [2952.0, 704.0, 33.0, Kit.M.BRICK]]:
-		var c := Vector3(float(e[0]), float(e[1]), EDGE - 5.0)
-		var q: float = float(e[2])
-		var brick: bool = int(e[3]) == Kit.M.BRICK
-		k.put(Kit.S.TUBE, c, Vector3(q, 5.0, q), int(e[3]), {"rot": Vector3(90.0, 0.0, 0.0), "tint": Color(0.215, 0.128, 0.098) if brick else Parts.CONC * 1.0, "a": Vector4(8.0 if brick else 4.0, 0.0, 0.0, 0.0), "wear": 0.8, "b": Vector4(0.0, 0.0, 0.8, 0.6)})
-		k.put(Kit.S.CYL, c - Vector3(0.0, 0.0, 2.6), Vector3(q - 4.0, 1.0, q - 4.0), Kit.M.PLAIN, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Color(0.004, 0.004, 0.005), "takes": false})
-		k.put(Kit.S.BOX, c + Vector3(0.0, q * 0.58, -1.0), Vector3(q * 0.62, q * 0.12, 1.0), Kit.M.PLAIN, {"tint": Color(0.050, 0.052, 0.050), "r": 1.0, "takes": false})      # 고인 흙탕물
+	for e in [[906.0, 712.0, 38.0, true], [1786.0, 698.0, 24.0, false], [2952.0, 704.0, 33.0, true]]:
+		ru.drain(Vector3(float(e[0]), float(e[1]), EDGE), float(e[2]), bool(e[3]))
 	k.uncard()
 	for i in 3:      # 땅의 단면만 앞에서 비춘다
 		k.rect_light(Vector3(300.0 + 1300.0 * float(i), 560.0, 520.0), Vector3(700.0, 0.0, 0.0), Vector3(0.0, 60.0, 30.0), Vector3(0.0, 0.40, -0.92), Color(0.94, 0.97, 1.0), 0.74, 70.0, 89.0, G.EARTH)

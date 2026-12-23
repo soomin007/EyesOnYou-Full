@@ -144,7 +144,7 @@ func _conc(gain: float, w: float, h: float, wear: float, seed_: int) -> Dictiona
 
 # 먼 것의 x 는 카메라가 왼쪽 끝에 있을 때 보이는 자리다. 카메라가 오른쪽 끝에 가면 492px 왼쪽으로 흐르므로 취수구와 방류지에서 보이는 도시가 다르다.
 func _sky() -> void:
-	s.sky({"horizon": 292.0, "clouds": 0.62, "moon": Vector4(484.0, 178.0, 14.0, 0.19), "reach": 130.0})
+	s.sky({"horizon": 292.0, "clouds": 0.62, "moon": Vector4(431.0, 171.0, 13.0, 0.19), "reach": 130.0})
 	s.city(-60.0, 780.0, 304.0, 40.0, 104.0, 0.92, {"seed": 21, "big": 0.8, "lit": 0.14})
 	s.city(800.0, 1960.0, 334.0, 34.0, 150.0, 0.90, {"seed": 34, "lit": 0.16})
 	# 강 건너 둑길의 등. 물에는 같은 자리의 등이 따로 비친다

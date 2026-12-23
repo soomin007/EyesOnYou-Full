@@ -637,13 +637,7 @@ func earth(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> void
 	var clay: Color = o.get("clay", Color(0.074, 0.072, 0.070))
 	k.card(z - 1.0)
 	k.block(Vector3(x0, y + 31.0, z - 30.0), Vector3(x1, low, z - 3.4), Kit.M.GRAVEL, {"tint": fill_, "b": Vector4(0.20, 6.2, 0.15, 0.0), "seed": 23})
-	var x: float = x0
-	var d: RandomNumberGenerator = dice(Vector3(1.0, 2.0, float(o.get("seed", 3))))
-	while x < x1:
-		var w: float = d.randf_range(320.0, 620.0)
-		var top: float = d.randf_range(682.0, 724.0) - 600.0 + y
-		k.put(Kit.S.RAGGED, Vector3(x + w * 0.5, (top + low + 10.0) * 0.5, z - 9.0), Vector3(w * 0.5 + 40.0, (low + 10.0 - top) * 0.5, 6.4), Kit.M.GRAVEL, {"rot": Vector3(0.0, 0.0, d.randf_range(-1.6, 1.6)), "tint": clay * d.randf_range(0.86, 1.1), "a": Vector4(0.6, 31.0, 0.0, 22.0), "b": Vector4(0.16, 5.4, 0.1, 0.0), "seed": int(x) + 9})
-		x += w
+	strata(x0, x1, y + 103.0, low + 10.0, z, {"seed": int(o.get("seed", 3)), "tint": clay, "b": Vector4(0.16, 5.4, 0.1, 0.0)})
 	for e in o.get("footings", []):      # 기둥이 잘려 나간 옛 기초. 밑판이 기둥보다 넓고, 잘린 자리에서 철근이 나온다
 		var at := Vector3(float(e[0]), float(e[1]), z - 6.0)
 		var half := Vector2(float(e[2]), float(e[3]))
@@ -653,16 +647,33 @@ func earth(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> void
 		k.put(Kit.S.ROCK, at + Vector3(half.x * 0.06, -stem + 2.0, 0.0), Vector3(half.x * 0.30, stem + 2.0, 5.6), Kit.M.CONCRETE, skin_)
 		rebars(at + Vector3(half.x * -0.18, -stem * 2.0 + 5.0, 4.0), at + Vector3(half.x * 0.30, -stem * 2.0 + 5.0, 4.0), Vector3(0.1, -1.0, 0.1), 20.0, 4)
 	for e in o.get("drains", []):
-		var c := Vector3(float(e[0]), float(e[1]), z - 5.0)
-		var q: float = float(e[2])
-		var brick: bool = bool(e[3])
-		k.put(Kit.S.TUBE, c, Vector3(q, 5.0, q), Kit.M.BRICK if brick else Kit.M.CONCRETE, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Color(0.215, 0.128, 0.098) if brick else Parts.CONC, "a": Vector4(8.0 if brick else 4.0, 0.0, 0.0, 0.0), "wear": 0.8, "b": Vector4(0.0, 0.0, 0.8, 0.6)})
-		k.put(Kit.S.CYL, c - Vector3(0.0, 0.0, 2.6), Vector3(q - 4.0, 1.0, q - 4.0), Kit.M.PLAIN, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Color(0.004, 0.004, 0.005), "takes": false})
-		k.put(Kit.S.BOX, c + Vector3(0.0, q * 0.58, -1.0), Vector3(q * 0.62, q * 0.12, 1.0), Kit.M.PLAIN, {"tint": Color(0.050, 0.052, 0.050), "r": 1.0, "takes": false})      # 고인 흙탕물
+		drain(Vector3(float(e[0]), float(e[1]), z), float(e[2]), bool(e[3]))
 	k.uncard()
 	var many: int = maxi(1, int(ceil((x1 - x0) / 1300.0)))
 	for i in many:
 		k.rect_light(Vector3(x0 + (x1 - x0) * (float(i) + 0.5) / float(many), y - 40.0, 520.0), Vector3(700.0, 0.0, 0.0), Vector3(0.0, 60.0, 30.0), Vector3(0.0, 0.40, -0.92), Color(0.94, 0.97, 1.0), float(o.get("power", 0.74)), 70.0, 89.0, int(o.get("group", 128)))
+
+# 본래의 찰흙. 켜의 경계가 완만하게 오르내린다. 판마다 윗면의 두 끝이 옆 판의 끝과 만나므로 경계에 곧은 턱이 생기지 않는다.
+# top 은 경계의 평균 높이, low 는 판의 아래 끝, z 는 땅 앞면의 깊이다. 부르기 전에 카드를 열어 둔다. o: seed(3), tint, b(자갈의 값)
+func strata(x0: float, x1: float, top: float, low: float, z: float, o: Dictionary = {}) -> void:
+	var d: RandomNumberGenerator = dice(Vector3(1.0, 2.0, float(o.get("seed", 3))))
+	var a := Vector3(x0, top + d.randf_range(-17.0, 17.0), z - 9.0)
+	while a.x < x1:
+		var b := Vector3(a.x + d.randf_range(320.0, 620.0), top + d.randf_range(-17.0, 17.0), a.z)
+		var turn := Quaternion(Vector3.RIGHT, (b - a).normalized())
+		var tall: float = (low - minf(a.y, b.y)) * 0.5
+		k.put(Kit.S.RAGGED, (a + b) * 0.5 + turn * Vector3(0.0, tall, 0.0), Vector3((b - a).length() * 0.5 + 16.0, tall, 6.4), Kit.M.GRAVEL, {"quat": turn, "tint": o.get("tint", Color(0.074, 0.072, 0.070)), "a": Vector4(0.6, 31.0, 0.0, 22.0), "b": o.get("b", Vector4(0.10, 9.0, 0.2, 0.0)), "seed": 700})
+		a = b
+
+# 땅의 단면에 잘린 하수도. at.z 는 땅 앞면의 깊이다. 눈은 언제나 관보다 높으므로 속의 아래쪽 벽이 조금 보이고 위로 갈수록 어둡다.
+# 속을 채우는 어두운 판은 흙의 앞면(z - 2.6)보다 앞에 있어야 한다. 뒤에 두면 고리 안으로 흙의 켜가 이어져, 흙 위에 그린 고리처럼 보인다.
+func drain(at: Vector3, r: float, brick: bool) -> void:
+	k.put(Kit.S.TUBE, at - Vector3(0.0, 0.0, 5.0), Vector3(r, 5.0, r), Kit.M.BRICK if brick else Kit.M.CONCRETE, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Color(0.215, 0.128, 0.098) if brick else Parts.CONC, "a": Vector4(8.0 if brick else 4.0, 0.0, 0.0, 0.0), "wear": 0.8, "b": Vector4(0.0, 0.0, 0.8, 0.6)})
+	var hole: float = r - (8.0 if brick else 4.0)
+	var wall: Color = Color(0.130, 0.086, 0.068) if brick else Parts.CONC * 0.7
+	for i in 5:
+		var f: float = 1.0 - 0.11 * float(i)
+		k.put(Kit.S.CYL, at + Vector3(0.0, -hole * (1.0 - f), -2.8 + 0.4 * float(i)), Vector3(hole * f + (1.5 if i == 0 else 0.0), 0.6, hole * f + (1.5 if i == 0 else 0.0)), Kit.M.PLAIN, {"rot": Vector3(90.0, 0.0, 0.0), "tint": wall * pow(0.46, float(i) + 1.0), "takes": false})
 
 # 맞물려 쌓는 콘크리트 블록 벽. 골재를 칸칸이 나누거나 철판을 받칠 때 쌓는다. y 는 윗면, foot 은 땅이다. 블록의 길이는 58, 높이는 19 쯤이고 켜마다 반 장씩 어긋난다.
 # 앞뒤로 더 길면 이음도 앞뒤로 어긋난다. o: studs(맨 위에 드러난 돌기. true), tint, gone(맨 위 켜에서 빠진 블록의 차례 배열), sides("lrt")
