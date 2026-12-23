@@ -82,6 +82,7 @@ func _ensure_pad_button(action: String, button_index: int) -> void:
 		if e is InputEventJoypadButton and (e as InputEventJoypadButton).button_index == button_index:
 			return
 	var ev := InputEventJoypadButton.new()
+	ev.device = SettingsStore.ANY_PAD
 	ev.button_index = button_index
 	InputMap.action_add_event(action, ev)
 
@@ -94,6 +95,7 @@ func _ensure_pad_axis(action: String, axis: int, value: float) -> void:
 			if jm.axis == axis and signf(jm.axis_value) == signf(value):
 				return
 	var ev := InputEventJoypadMotion.new()
+	ev.device = SettingsStore.ANY_PAD
 	ev.axis = axis
 	ev.axis_value = value
 	InputMap.action_add_event(action, ev)

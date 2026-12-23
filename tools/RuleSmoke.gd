@@ -71,6 +71,8 @@ extends Node
 #      돌리면 이어진다. 컴퓨터의 세로로 긴 창에서는 뜨지 않는다.
 #   ㉜ 조작법 탭(12-23): 패드로 칸을 열어도 패드의 아무 단추로 빠져나온다. 폰에서 칸을 연 뒤 화면을 두드려도 그 칸에 마우스가 들어가지 않는다.
 #      기본값으로 되돌려도 P 가 일시정지로 남는다.
+#   ㉝ 패드의 번호(12-23): 첫째가 아닌 번호로 잡힌 패드도 메뉴와 방에서 모두 듣는다. 저장한 키 배열을 다시 읽은 뒤와 기본값으로 되돌린
+#      뒤에도 같다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -79,7 +81,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
-	"portrait", "key_capture"]
+	"portrait", "key_capture", "any_pad"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2380,4 +2382,33 @@ func _key_capture_case() -> void:
 		InputMap.action_erase_events(id)
 		for e in before[id]:
 			InputMap.action_add_event(id, e)
+	await get_tree().process_frame
+
+# ㉝ 둘째 번호로 잡힌 패드. 다른 장치가 먼저 잡히면 하나뿐인 패드도 1번이 된다.
+func _any_pad_case() -> void:
+	SettingsStore.path = "user://smoke_settings.cfg"
+	_bind_like_main()
+	for when in ["처음 켰을 때", "저장을 다시 읽은 뒤", "기본값으로 되돌린 뒤"]:
+		if when == "저장을 다시 읽은 뒤":
+			SettingsStore.save_settings()
+			SettingsStore.load_settings()
+		elif when == "기본값으로 되돌린 뒤":
+			var tab := SettingsKeybindTab.new()
+			tab.call("_apply_default_keybindings")
+			tab.free()
+		var dead: PackedStringArray = []
+		for pair in [[JOY_BUTTON_A, "ui_accept"], [JOY_BUTTON_B, "ui_cancel"], [JOY_BUTTON_A, "jump"], [JOY_BUTTON_X, "attack"],
+				[JOY_BUTTON_B, "dash"], [JOY_BUTTON_Y, "skill"], [JOY_BUTTON_START, "pause"], [JOY_BUTTON_DPAD_LEFT, "move_left"]]:
+			var e: InputEventJoypadButton = _pad(pair[0])
+			e.device = 1
+			if not e.is_action(pair[1]):
+				dead.append(str(pair[1]))
+		var push: InputEventJoypadMotion = _stick(JOY_AXIS_LEFT_X, 1.0)
+		push.device = 1
+		if not push.is_action("move_right"):
+			dead.append("스틱 move_right")
+		_check("%s, 1번 패드가 모두 듣는다" % when, dead.is_empty(), ", ".join(dead))
+	DirAccess.remove_absolute(SettingsStore.path)
+	SettingsStore.path = SettingsStore.SETTINGS_PATH
+	InputMap.load_from_project_settings()
 	await get_tree().process_frame

@@ -314,10 +314,12 @@ func _apply_default_keybindings() -> void:
 				InputMap.action_add_event(action_id, mev)
 			elif t == "pad":
 				var pev := InputEventJoypadButton.new()
+				pev.device = SettingsStore.ANY_PAD
 				pev.button_index = int(entry[1])
 				InputMap.action_add_event(action_id, pev)
 			elif t == "axis":
 				var aev := InputEventJoypadMotion.new()
+				aev.device = SettingsStore.ANY_PAD
 				aev.axis = int(entry[1])
 				aev.axis_value = float(entry[2])
 				InputMap.action_add_event(action_id, aev)

@@ -7,6 +7,10 @@ extends RefCounted
 # rival 절은 RivalMemory 가 맡는다.
 
 const SETTINGS_PATH: String = "user://settings.cfg"
+# 지금 읽고 쓰는 자리. 까닭은 RunStore.path 와 같다.
+static var path: String = SETTINGS_PATH
+# 어느 패드의 단추든 받는다는 장치 번호. 적지 않으면 0 이라 첫째로 잡힌 패드만 듣는다. 다른 장치가 먼저 잡히면 하나뿐인 패드도 둘째가 된다.
+const ANY_PAD: int = -1
 const KEYBIND_ACTIONS: Array[String] = ["move_left", "move_right", "jump", "attack", "dash", "skill", "pause"]
 # 구 cfg(2026-08-25 이전)의 window_size_index가 가리키던 3종 · 로드 시 새 배열로 이전.
 const _LEGACY_WINDOW_SIZES: Array[Vector2i] = [
@@ -25,7 +29,7 @@ const SETTINGS_VERSION: int = 4  # 4: 키 기본배열 개편(JKL+ZXC+화살표)
 
 static func load_settings() -> void:
 	var cf := ConfigFile.new()
-	if cf.load(SETTINGS_PATH) != OK:
+	if cf.load(path) != OK:
 		return
 	var version: int = int(cf.get_value("meta", "version", 1))
 	GameState.tutorial_done = bool(cf.get_value("flags", "tutorial_done", false))
@@ -88,16 +92,18 @@ static func load_settings() -> void:
 				InputMap.action_add_event(action, ev2)
 			elif t == "joy_button":
 				var ev3 := InputEventJoypadButton.new()
+				ev3.device = ANY_PAD
 				ev3.button_index = int(d.get("button", 0))
 				InputMap.action_add_event(action, ev3)
 			elif t == "joy_motion":
 				var ev4 := InputEventJoypadMotion.new()
+				ev4.device = ANY_PAD
 				ev4.axis = int(d.get("axis", 0))
 				ev4.axis_value = float(d.get("value", 1.0))
 				InputMap.action_add_event(action, ev4)
 
 static func save_settings() -> void:
-	if GameState.persist_blocked:
+	if GameState.persist_blocked and path == SETTINGS_PATH:
 		return
 	var cf := ConfigFile.new()
 	cf.set_value("meta", "version", SETTINGS_VERSION)
@@ -142,7 +148,7 @@ static func save_settings() -> void:
 				var jm := ev as InputEventJoypadMotion
 				entries.append({"type": "joy_motion", "axis": int(jm.axis), "value": float(jm.axis_value)})
 		cf.set_value("input", action, entries)
-	cf.save(SETTINGS_PATH)
+	cf.save(path)
 
 # "1280x720" 형식 문자열 → WINDOW_SIZES 인덱스. 목록에 없는 값은 기본(1280×720)으로.
 static func _window_size_index_from_string(s: String) -> int:
