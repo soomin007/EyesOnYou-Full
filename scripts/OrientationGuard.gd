@@ -175,17 +175,21 @@ func is_fullscreen_now() -> bool:
 # F11 토글 · 웹은 브라우저 전체화면 요청/해제, 네이티브는 창 모드 전환(+설정 동기화).
 func _toggle_fullscreen() -> void:
 	if OS.has_feature("web"):
-		var in_fs: bool = is_fullscreen_now()
-		if in_fs:
-			JavaScriptBridge.eval("try{ if(document.exitFullscreen) document.exitFullscreen(); else if(document.webkitExitFullscreen) document.webkitExitFullscreen(); }catch(e){}", true)
-		else:
-			_try_web_landscape()
+		set_web_fullscreen(not is_fullscreen_now())
 		return
 	var mode: int = DisplayServer.window_get_mode()
 	var now_fs: bool = mode == DisplayServer.WINDOW_MODE_FULLSCREEN or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if now_fs else DisplayServer.WINDOW_MODE_FULLSCREEN)
 	GameState.fullscreen = not now_fs
 	GameState.save_settings()
+
+# 웹의 전체 화면. F11 과 설정의 스위치가 함께 쓴다. 엔진의 window_set_mode 는 문서가 아니라 canvas 를 전체 화면으로 만들어서,
+# F11 로 들어간 위에 겹치면 끌 때 하나만 꺼지고 전체 화면이 그대로 남는다.
+func set_web_fullscreen(on: bool) -> void:
+	if on:
+		_try_web_landscape()
+	elif is_fullscreen_now():
+		JavaScriptBridge.eval("try{ if(document.exitFullscreen) document.exitFullscreen(); else if(document.webkitExitFullscreen) document.webkitExitFullscreen(); }catch(e){}", true)
 
 func _try_web_landscape() -> void:
 	if not OS.has_feature("web"):

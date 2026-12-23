@@ -29,14 +29,15 @@ func _init() -> void:
 # 화면 섹션 · 전체화면 토글 + 창 크기 프리셋. 값은 GameState에 영속, apply_display_settings로 즉시 반영.
 # 웹에선 창 크기를 브라우저가 정하므로 전체화면 토글과 안내만 노출.
 var _size_row: HFlowContainer = null
+var _fs_switch: UiSwitch = null
 
 func _make_display_section() -> Control:
 	var v := SettingsWidgets.column(UiKit.S1)
 	v.add_child(SettingsWidgets.header("화면"))
 
-	var fs: UiSwitch = SettingsWidgets.toggle("전체 화면", GameState.fullscreen)
-	fs.toggled.connect(_on_fullscreen_toggled)
-	v.add_child(fs)
+	_fs_switch = SettingsWidgets.toggle("전체 화면", OrientationGuard.is_fullscreen_now())
+	_fs_switch.toggled.connect(_on_fullscreen_toggled)
+	v.add_child(_fs_switch)
 
 	# 자동 전체화면 · 입력 시 자동으로 전체화면 전환(모바일 웹에서 브라우저 UI로 화면 잘림 완화).
 	# OrientationGuard._input이 이 설정을 보고 입력마다(전체화면 아닐 때) 재시도한다.
@@ -65,7 +66,7 @@ func _make_display_section() -> Control:
 
 # 창 크기 버튼. 지금 크기에는 체크를 그려 넣는다. 전체화면이면 창 크기가 뜻이 없으므로 모두 잠근다.
 func _refresh_size_buttons() -> void:
-	var fs: bool = GameState.fullscreen
+	var fs: bool = OrientationGuard.is_fullscreen_now()
 	# 현재 모니터 해상도보다 큰 창 크기는 목록에서 숨긴다(사용자 2026-08-25).
 	var screen: Vector2i = DisplayServer.screen_get_size(DisplayServer.window_get_current_screen())
 	var held: int = -1
@@ -91,6 +92,23 @@ func _on_fullscreen_toggled(pressed: bool) -> void:
 	GameState.apply_display_settings()
 	GameState.save_settings()
 	SfxPlayer.play("ui_slider_tick")
+	if _size_row != null:
+		_refresh_size_buttons()
+	# 브라우저는 조금 뒤에 바뀌고, 다른 사이트에 끼워 넣은 화면이나 아이폰에서는 거절하기도 한다.
+	get_tree().create_timer(1.0).timeout.connect(_follow_fullscreen)
+
+func _enter_tree() -> void:
+	get_window().size_changed.connect(_follow_fullscreen)
+
+func _exit_tree() -> void:
+	get_window().size_changed.disconnect(_follow_fullscreen)
+
+# F11 이나 브라우저의 Esc 로도 전체 화면이 바뀐다. 스위치가 옛 상태로 남으면 두 번 눌러야 듣는다.
+func _follow_fullscreen() -> void:
+	GameState.fullscreen = OrientationGuard.is_fullscreen_now()
+	if _fs_switch.button_pressed == GameState.fullscreen:
+		return
+	_fs_switch.follow(GameState.fullscreen)
 	if _size_row != null:
 		_refresh_size_buttons()
 

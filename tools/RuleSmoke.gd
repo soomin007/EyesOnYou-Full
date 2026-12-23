@@ -77,6 +77,7 @@ extends Node
 #   ㉟ 멈춘 동안의 음악(12-23): 곡이 막 바뀐 때 멈춰도 먹먹해지고, 곧바로 계속해도 제 음량으로 돌아온다.
 #   ㊱ 반만 적힌 저장(12-23): 저장 파일이 어디서 잘려도 바로 앞의 저장으로 이어 간다. 지운 기록은 여벌에서 되살아나지 않는다.
 #   ㊲ 6월 데모의 저장(12-23): 데모의 결말을 아홉 가지에 섞어 세지 않는다. 도감과 볼륨은 이어받고, 하던 판은 이어받지 않는다.
+#   ㊳ 전체 화면 스위치(12-23): 저장된 값이 아니라 지금 화면을 따른다. 웹에서는 F11 과 같은 길로 켜고 끈다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -85,7 +86,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
-	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save", "demo_save"]
+	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save", "demo_save", "fullscreen_switch"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2558,4 +2559,28 @@ func _demo_save_case() -> void:
 	GameState.reset_meta_memory()
 	SettingsStore.path = SettingsStore.SETTINGS_PATH
 	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+
+# ㊳ 전체 화면은 F11 과 브라우저의 Esc 로도 바뀐다. 이 하니스에는 창이 없어서 언제나 전체 화면이 아니다.
+func _fullscreen_switch_case() -> void:
+	GameState.fullscreen = true      # 브라우저는 다음에 열 때 늘 창으로 연다
+	var tab := SettingsAvTab.new()
+	add_child(tab)
+	var all: Array = []
+	_collect_buttons(tab, all, "")
+	var sw: UiSwitch = all.filter(func(b: Button) -> bool: return b is UiSwitch)[0]
+	_check("전체 화면이 아니면 꺼짐으로 보인다", not sw.button_pressed)
+	sw.set_pressed_no_signal(true)
+	get_window().size = Vector2i(1280, 720)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check("스위치를 거치지 않고 화면이 바뀌면 따라간다", not sw.button_pressed)
+	_check("상태를 적은 글도 함께 바뀐다", str((sw.get("_state") as Label).text) == SettingsWidgets.on_off(false), str((sw.get("_state") as Label).text))
+	tab.queue_free()
+	# 엔진의 window_set_mode 는 canvas 를 전체 화면으로 만든다. F11 이 문서를 전체 화면으로 만든 위에 겹치면 끌 수 없다.
+	var src: String = (load("res://scripts/GameState.gd") as GDScript).source_code
+	src = src.substr(src.find("func apply_display_settings"), 900)
+	var web: int = src.find("set_web_fullscreen(fullscreen)")
+	_check("웹에서는 엔진의 창 모드를 쓰지 않는다", web > 0 and web < src.find("window_set_mode("))
+	GameState.fullscreen = false
 	await get_tree().process_frame

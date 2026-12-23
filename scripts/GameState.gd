@@ -1172,12 +1172,13 @@ func save_settings() -> void:
 # Main.gd가 load_settings 직후 호출, Settings에서 값 바꿀 때도 호출.
 # 웹: 창 크기는 브라우저 캔버스가 정하므로 무시 · 전체화면만 적용(버튼 입력=사용자 제스처라 허용됨).
 func apply_display_settings() -> void:
+	if OS.has_feature("web"):
+		OrientationGuard.set_web_fullscreen(fullscreen)
+		return
 	if fullscreen:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		return
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-	if OS.has_feature("web"):
-		return
 	var idx: int = clampi(window_size_index, 0, WINDOW_SIZES.size() - 1)
 	var sz: Vector2i = WINDOW_SIZES[idx]
 	DisplayServer.window_set_size(sz)
