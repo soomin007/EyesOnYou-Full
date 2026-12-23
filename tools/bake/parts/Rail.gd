@@ -17,7 +17,7 @@ const CAR_Z: float = 55.0        # 객차의 지붕 앞 모서리(z1)에서 대�
 # ── 선로 ──────────────────────────────────────────────────
 
 # 화면을 가로지르는 선로. y 는 자갈과 침목의 윗면, z 는 두 레일의 가운데다. 레일의 윗면은 y - RAIL_TOP 이다.
-# o: bed(자갈의 두께 30. 0 이면 자갈 없이 놓는다), wide(자갈의 반 폭 56), wood(나무 침목. true), worn(레일 윗면이 닳아 반들거리는가. false), third(전기가 흐르는 셋째 레일. false), gone([[x0, x1], ...] 레일이 뜯겨 나간 구간), wet(자갈이 젖은 정도 0.12. 0.76 부터는 낮은 자리에 물이 고여 등이 비친다), tint(자갈의 색)
+# o: bed(자갈의 두께 30. 0 이면 자갈 없이 놓는다), wide(자갈의 반 폭 56), wood(나무 침목. true), tie(침목의 색), worn(레일 윗면이 닳아 반들거리는가. false), third(전기가 흐르는 셋째 레일. false), gone([[x0, x1], ...] 레일이 뜯겨 나간 구간), wet(자갈이 젖은 정도 0.12. 0.76 부터는 낮은 자리에 물이 고여 등이 비친다), tint(자갈의 색)
 func track(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
 	var bed: float = float(o.get("bed", 30.0))
@@ -37,7 +37,7 @@ func track(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> void
 	while x < x1 - 3.0:      # 침목. 기름에 절고, 몇은 기울거나 갈라졌다
 		var tone: float = d.randf_range(0.72, 1.18)
 		k.put(Kit.S.BOX, Vector3(x, y + 2.6 + d.randf_range(-0.2, 0.7), z + d.randf_range(-1.6, 1.6)), Vector3(4.0, 3.0, 41.5), Kit.M.BOARD if wood else Kit.M.CONCRETE,
-			{"rot": Vector3(0.0, d.randf_range(-1.6, 1.6), 0.0), "tint": (Color(0.058, 0.048, 0.039) if wood else Parts.CONC_DARK * 0.62) * tone, "r": 0.5, "wear": 0.6, "b": Vector4(0.0, 1.0, 0.0, 0.25) if wood else Vector4(0.0, 0.0, 0.8, 0.4)})
+			{"rot": Vector3(0.0, d.randf_range(-1.6, 1.6), 0.0), "tint": (o.get("tie", Color(0.058, 0.048, 0.039) if wood else Parts.CONC_DARK * 0.62) as Color) * tone, "r": 0.5, "wear": 0.6, "b": Vector4(0.0, 1.0, 0.0, 0.25) if wood else Vector4(0.0, 0.0, 0.8, 0.4)})
 		x += 19.2
 		i += 1
 	for s in [-1.0, 1.0]:
@@ -351,6 +351,43 @@ func _throat(x: float, y: float, z: float, r: float, leg: float, deep: float, ma
 	k.unseen()
 	k.put(Kit.S.HOLED, Vector3(x, y - h, z - deep * 0.5), Vector3(w, h, deep * 0.5), mat, body)
 	k.unfold()
+
+# 벽에 뚫린 둥근 구멍에 멈춰 선 큰 환풍기. 날개 사이로 환기 갱의 빛이 새어 나온다. x, y 는 가운데, z 는 벽면, r 은 구멍의 반지름이다.
+# 양옆과 위아래로 r + 26 의 벽을 이 조각이 대신한다. 대신한 네모를 돌려주므로 wall_with 의 gaps 에 넘긴다. 구멍 너머의 방과 빛은 부르는 쪽이 세운다.
+# o: deep(벽의 두께 40), blades(날개 수 6), turn(날개가 멈춘 각도), guard(앞의 철망. true), skin(벽의 재질값), steel(테의 색)
+func ventilator(x: float, y: float, z: float, r: float = 88.0, o: Dictionary = {}) -> Rect2:
+	var was: int = k._p.size()
+	var deep: float = float(o.get("deep", 40.0))
+	var w: float = r + 26.0
+	var steel: Color = o.get("steel", Color(0.094, 0.104, 0.106))
+	var look: Dictionary = {"tint": Parts.CONC_DARK, "b": Vector4(130.0, 96.0, 0.9, 0.7), "takes": true}.merged(o.get("skin", {}), true)
+	k.put(Kit.S.HOLED, Vector3(x, y, z - deep * 0.5), Vector3(w, w, deep * 0.5), Kit.M.CONCRETE, look.merged({"a": Vector4(0.0, 0.0, r + 5.0, 0.0)}, true))
+	var lie := Vector3(90.0, 0.0, 0.0)
+	k.put(Kit.S.TUBE, Vector3(x, y, z - deep * 0.5), Vector3(r + 5.4, deep * 0.5, r + 5.4), Kit.M.IRON, {"rot": lie, "tint": steel * 0.72, "a": Vector4(5.0, 0.0, 0.0, 0.0), "b": Vector4(46.0, 40.0, 0.4, 0.5), "wear": 0.5})
+	k.put(Kit.S.TUBE, Vector3(x, y, z + 1.6), Vector3(r + 15.0, 2.0, r + 15.0), Kit.M.PAINT, {"rot": lie, "tint": steel * 0.9, "wear": 0.6, "r": 0.5, "a": Vector4(15.0, 0.0, 0.0, 0.0), "b": Vector4(0.9, 0.0, 0.0, 0.0), "takes": true})
+	for i in 16:
+		var a: float = TAU * (float(i) + 0.5) / 16.0
+		disc(Vector3(x + cos(a) * (r + 10.0), y + sin(a) * (r + 10.0), z + 3.8), 2.2, 1.0, Kit.M.STEEL, {"tint": Parts.BARE * 0.36, "b": Vector4(0.6, 0.0, 0.0, 0.0)})
+	settle(was)
+	was = k._p.size()
+	# 날개와 축. 뒤에서 모터가 받치고, 모터는 네 팔로 테에 매달려 있다
+	var fz: float = z - deep * 0.42
+	k.card(fz)
+	k.put(Kit.S.FAN, Vector3(x, y, fz), Vector3(r * 0.965, r * 0.965, 4.0), Kit.M.PAINT, {"tint": steel * 0.62, "wear": 0.55, "a": Vector4(float(o.get("blades", 6)), r * 0.21, r * 0.17, 0.62), "rot": Vector3(0.0, 0.0, float(o.get("turn", 11.0))), "b": Vector4(0.8, 0.0, 0.0, 0.6)})
+	disc(Vector3(x, y, fz + 5.0), r * 0.13, 1.6, Kit.M.PAINT, {"tint": steel * 0.8, "wear": 0.6})
+	k.uncard()
+	k.card(z - deep + 4.0)
+	disc(Vector3(x, y, z - deep + 6.0), r * 0.24, 9.0, Kit.M.PAINT, {"tint": steel * 0.5, "wear": 0.6})
+	for a in [38.0, 128.0, 218.0, 308.0]:
+		var d := Vector3(cos(deg_to_rad(float(a))), sin(deg_to_rad(float(a))), 0.0)
+		bar(Vector3(x, y, z - deep + 4.0) + d * r * 0.2, Vector3(x, y, z - deep + 4.0) + d * (r + 3.0), 3.6, 2.4, steel * 0.55, Kit.M.PAINT, {"wear": 0.6})
+	k.uncard()
+	if bool(o.get("guard", true)):
+		k.card(z + 2.0)
+		k.put(Kit.S.RINGS, Vector3(x, y, z + 2.0), Vector3(r + 1.0, r + 1.0, 1.4), Kit.M.PAINT, {"tint": DEEP, "wear": 0.6, "a": Vector4(r * 0.128, 0.62, 12.0, r * 0.13)})
+		k.uncard()
+	settle(was)
+	return Rect2(x - w, y - w, w * 2.0, w * 2.0)
 
 # 벽을 따라가는 전선 다발. 까치발마다 걸려 조금씩 처진다. 까치발의 간격은 고르지 않다.
 # 양 끝은 벽의 접속함으로 들어간다. 화면 밖까지 이어지는 끝은 ends 로 끈다.
