@@ -537,11 +537,11 @@ void car(uint i, vec3 lp, vec3 wp, vec3 wn, float edge, float seed, vec4 b, floa
 	if (side) {
 		float w = min(in_ - 0.075, q.y - ax.z - 0.05);
 		if (kind == 0) { w = min(w, min(abs(q.x - 2.28) - 0.045, min(q.x - 1.08, 3.42 - q.x))); gap = min(abs(q.x - 2.30 - 0.05 * (q.y - 0.9)), min(abs(q.x - 3.36 + 0.10 * (q.y - 0.6)), abs(q.x - 1.30 + 0.35 * sq(max(0.9 - q.y, 0.0))))); }
-		else if (kind == 1) { w = min(w, min(min(abs(q.x - 1.86), abs(q.x - 3.02)) - 0.05, min(q.x - 0.34, 4.30 - q.x))); gap = min(abs(q.x - 1.84), min(abs(q.x - 3.02), abs(q.x - 4.02))); }
+		else if (kind == 1) { w = min(w, min(min(abs(q.x - 1.86), abs(q.x - 3.34)) - 0.05, min(q.x - 0.34, 4.62 - q.x))); gap = min(abs(q.x - 1.84), min(abs(q.x - 3.34), abs(q.x - 4.44))); }
 		else { w = min(w, min(q.x - 0.72, 1.70 - q.x)); gap = min(abs(q.x - 0.62), abs(q.x - 1.66)); }
 		glass = smoothstep(0.0, 0.03, w);
 		gap = max(gap, max(0.34 - q.y, q.y - 1.30 - (kind == 0 ? 0.0 : 0.5)));
-	} else if (abs(ln.y) < 0.86 && q.y > ax.z + 0.05) {
+	} else if (abs(ln.y) < (kind == 0 ? 0.955 : 0.86) && q.y > ax.z + 0.05) {      // 승용차의 앞뒤 유리는 25도쯤만 서 있다
 		glass = smoothstep(0.92, 0.86, abs(z)) * smoothstep(0.0, 0.04, in_ + 0.02) * step(0.0, abs(q.x - L * 0.5) - L * 0.16) * smoothstep(0.0, 0.03, (kind == 0 ? 1.37 : (kind == 1 ? 1.80 : 2.26)) - q.y);
 		if (kind != 0 && q.x < L * 0.5 && kind == 2) glass = 0.0;
 	}

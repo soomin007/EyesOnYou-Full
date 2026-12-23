@@ -259,13 +259,13 @@ func build(kit: RefCounted) -> void:
 
 | 막 | 방 | 너비 x 높이 | 상태 |
 |---|---|---|---|
-| 1 | `back_alley_0` | 2800 x 720 | 예전 그림 |
+| 1 | `back_alley_0` | 2800 x 720 | 새 그림 |
 | 1 | `rooftops_0` (세로) | 1280 x 2500 | 예전 그림 |
 | 1 | `sewers_0` | 2200 x 720 | 예전 그림 |
 | 1 | `sewers_1` (세로) | 1280 x 2400 | 예전 그림(뼈대 있음) |
-| 1 | `subway_0`, `subway_1`, `subway_2` | 2000, 4600, 2600 x 480 | 예전 그림 |
+| 1 | `subway_0`, `subway_1`, `subway_2` | 2000, 4600, 2600 x 480 | 새 그림 |
 | 1 | `watchtower_0` (세로) | 1280 x 2500 | 새 그림 |
-| 1 | `parking_lot_0` | 3000 x 720 | 예전 그림 |
+| 1 | `parking_lot_0` | 3000 x 720 | 새 그림 |
 | 1 | `demolition_zone_0` | 3200 x 720 | 새 그림 |
 | 1 | `demolition_zone_1` | 2800 x 720 | 새 그림 |
 | 1 | `pump_station_0` | 6200 x 720 | 새 그림 |
