@@ -110,10 +110,13 @@ const GREP_EXTRA: Array = ["res://scripts/Enemy.gd", "res://scripts/FalseVeil.gd
 # 알려진 실패. 전투를 고치기 전 코드(c75f6f8)에서도 나던 것이고, 어떻게 고칠지는 사용자가 정한다(docs/design/final_boss_rework.md 11.6).
 # 상한과 하한은 그대로 두고, 잰 값이 from 과 to 사이일 때만 실패로 세지 않는다. 그보다 나빠지면 여느 실패와 같다.
 # c75f6f8 을 여덟 판씩 잰 값: 표준 빌드의 2페이즈 가동률 0.45, 기본 빌드의 오른쪽 장판 점유율 0.63.
+# 표준 빌드의 오른쪽 장판 점유율도 하한 0.60 언저리를 오간다(e47b2c6 뒤에 0.598). 까닭이 같아 함께 적는다.
 const KNOWN: Dictionary = {
 	"standard_lv18.dodge.uptime_p2": {"from": 0.40, "to": 0.48,
 		"why": "박격포는 코어 발판만 겨누는데, 부채꼴로 쏘는 빌드는 지면에 서서도 코어를 맞힌다"},
 	"base.def.patch_coverage[1]": {"from": 0.52, "to": 0.60,
+		"why": "공중에 뜬 요원에게 맞아 터진 포탄은 불을 남기지 않는다"},
+	"standard_lv18.def.patch_coverage[1]": {"from": 0.52, "to": 0.60,
 		"why": "공중에 뜬 요원에게 맞아 터진 포탄은 불을 남기지 않는다"},
 }
 

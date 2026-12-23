@@ -44,3 +44,4 @@
   번역 작업의 열쇠로 쓰이고 있다.
 - `doc_cleanup_workorder.md`, `doc_cleanup_report.md`: 2026년 8월의 문서 정리 지시서와 결과 보고. 그때 판단을 미룬 항목은
   보고서의 끝에 적혀 있다.
+- `game_text_demo.md`: `../STORY.md` 의 뒤쪽에 붙어 있던 데모 시절의 글 모음. 지금 쓰는 문장은 `../dialogue/` 에 있다.
