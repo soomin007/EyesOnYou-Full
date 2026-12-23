@@ -55,6 +55,7 @@ func zones() -> Dictionary:
 		"back": {"scale": 1.4, "spp": 96, "far": 26000.0, "lights": 0x7F},      # 맞벽과 굴착기와 가림막
 		"near": {"scale": 1.5, "spp": 64, "lights": 0x7F},
 		"earth": {"scale": 0.8, "spp": 64, "lights": G.EARTH},      # 땅의 잘린 앞면
+		"low": {"scale": 0.8, "spp": 64, "lights": 0x7F},      # 포장 밑의 흙. 땅의 잘린 앞면이 거의 다 가린다
 	}.merged(Night.zones())
 
 func beams() -> Array:
@@ -226,7 +227,7 @@ func _digger(x: float, z: float) -> void:
 # ── 땅 ───────────────────────────────────────────────────────
 
 func _ground() -> void:
-	floor_ = st.road(-210.0, WIDE + 500.0, GROUND, FENCE - 60.0, EDGE, {"mat": Kit.M.GRAVEL, "tint": Color(0.124, 0.108, 0.088), "b": Vector4(0.6, 4.2, 0.2, 0.0), "curb": false})
+	floor_ = st.road(-210.0, WIDE + 500.0, GROUND, FENCE - 60.0, EDGE, {"mat": Kit.M.GRAVEL, "tint": Color(0.124, 0.108, 0.088), "b": Vector4(0.6, 4.2, 0.2, 0.0), "curb": false, "deep": 40.0})
 	_earth()
 	k.zone = "near"
 
@@ -300,10 +301,10 @@ const ROOF: float = 112.0        # 맨 위 바닥판의 밑면. 장치(Devices.L
 
 func _frame() -> void:
 	var c: Dictionary = {"tint": Parts.CONC_DARK * 0.8, "r": 1.4, "wear": 0.8, "b": Vector4(0.0, 96.0, 0.9, 0.7), "takes": true}
-	# 뒷줄의 기둥과 보
-	k.card(PARTY)
+	# 뒷줄의 기둥과 보. 기둥은 옆면까지 구워야 얇은 판으로 보이지 않는다
 	for x in [1862.0, 2124.0, 2392.0, 2650.0, 2818.0]:
-		k.put(Kit.S.BOX, Vector3(float(x), 356.0, PARTY - 12.0), Vector3(13.0, 246.0, 12.0), Kit.M.CONCRETE, c)
+		k.solid(Vector3(float(x) - 13.0, 110.0, PARTY - 24.0), Vector3(float(x) + 13.0, GROUND, PARTY), Kit.M.CONCRETE, c, {"sides": "lr"})
+	k.card(PARTY)
 	k.block(Vector3(1800.0, 330.0, PARTY - 20.0), Vector3(2150.0, 352.0, PARTY - 4.0), Kit.M.CONCRETE, c)
 	k.block(Vector3(1800.0, ROOF, PARTY - 20.0), Vector3(2836.0, ROOF + 24.0, PARTY - 4.0), Kit.M.CONCRETE, c)
 	k.uncard()

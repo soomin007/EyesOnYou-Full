@@ -272,6 +272,7 @@ func plate_bridge(x0: float, x1: float, y: float, foot: float, z0: float, z1: fl
 	for e in o.get("feet", [x0 + 34.0, x1 - 34.0]):
 		var at: float = foot
 		var i: int = 0
+		_open(Vector3(float(e) - 17.0, y + 3.4, mid - 17.0), Vector3(float(e) + 17.0, foot, mid + 17.0), {"sides": "lr", "tol": 12.0})      # 비켜서면 덩이의 옆면이 드러난다
 		while at > y + 4.0:      # 밑의 덩이가 크고 위로 갈수록 작다
 			var h: float = minf(d.randf_range(11.0, 17.0), (at - y - 3.0) * 0.5)
 			if at - h * 2.0 - y < 9.0:
@@ -280,6 +281,7 @@ func plate_bridge(x0: float, x1: float, y: float, foot: float, z0: float, z1: fl
 			k.put(Kit.S.ROCK, Vector3(float(e) + d.randf_range(-3.0, 3.0), at - h, mid), Vector3(w, h + 0.5, minf((z1 - z0) * 0.5 - 10.0, w * 1.1)), Kit.M.CONCRETE, {"rot": Vector3(0.0, d.randf_range(-16.0, 16.0), 0.0), "tint": Parts.CONC_DARK * d.randf_range(0.42, 0.60), "a": Vector4(4.2, 24.0, 0.0, 0.0), "r": 1.2, "wear": 0.9, "b": Vector4(0.0, 0.0, 0.8, 0.3)})
 			at -= h * 2.0
 			i += 1
+		_shut()
 	settle(was)
 
 # ── 기계 ──────────────────────────────────────────────────
@@ -489,12 +491,15 @@ func canopy(x0: float, x1: float, y: float, foot: float, z0: float, z1: float, o
 	var gone: Array = o.get("gone", [d.randi_range(1, maxi(1, n / 3)), d.randi_range(n / 2, n - 2)])
 	var long_: float = z1 - z0 + 36.0
 	var slope: float = rad_to_deg(atan(fall_ / (z1 - z0 + 28.0)))
+	# 카메라가 지붕보다 높으면 함석의 윗면이 보인다. 없으면 뒷줄의 트러스가 지붕 위에 뜬다. 면의 높이는 앞 처마에 맞춘다. 가운데에 맞추면 물받이와의 사이로 뒤가 비친다
+	_open(Vector3(a, top - 6.0, z0 - 18.0), Vector3(b, top - 3.0, z1 + 18.0), {"sides": "t", "tol": 11.0, "hollow": true})
 	for i in n:
 		if gone.has(i):
 			continue
 		var cx: float = a + (b - a) * (float(i) + 0.5) / float(n)
 		var loose: bool = d.randf() < 0.12
-		k.put(Kit.S.WAVE, Vector3(cx, top - 8.0 - fall_ * 0.5 - (2.0 if loose else 0.0), (z0 + z1) * 0.5), Vector3((b - a) / float(n) * 0.5 + 1.2, long_ * 0.5, 1.6), Kit.M.TIN, {"rot": Vector3(90.0 + slope + (2.0 if loose else 0.0), 0.0, d.randf_range(-0.6, 0.6)), "tint": tin * d.randf_range(0.8, 1.15), "a": Vector4(7.6, 1.5, 0.0, 0.0), "b": Vector4((b - a) / float(n) + 2.0, long_, d.randf_range(0.35, 0.8), 0.0), "seed": 100 + i, "takes": false})
+		k.put(Kit.S.WAVE, Vector3(cx, top - 6.0 - fall_ * 0.5 - (2.0 if loose else 0.0), (z0 + z1) * 0.5), Vector3((b - a) / float(n) * 0.5 + 1.2, long_ * 0.5, 1.6), Kit.M.TIN, {"rot": Vector3(90.0 + slope + (2.0 if loose else 0.0), 0.0, d.randf_range(-0.6, 0.6)), "tint": tin * d.randf_range(0.8, 1.15), "a": Vector4(7.6, 1.5, 0.0, 0.0), "b": Vector4((b - a) / float(n) + 2.0, long_, d.randf_range(0.35, 0.8), 0.0), "seed": 100 + i, "takes": false})
+	_shut()
 	# 앞 처마의 물받이와 내림관
 	k.bar(Kit.S.CHANNEL, Vector3(a - 2.0, top - 1.0, z1 + 19.0), Vector3(b + 2.0, top - 1.0, z1 + 19.0), 3.4, 3.4, Kit.M.PAINT, {"tint": DEEP * 1.2, "wear": 0.6, "a": Vector4(0.8, 0.0, 0.0, 0.0)}, 90.0)
 	run([Vector3(x1 + 9.0, top + 1.0, z1 + 18.0), Vector3(x1 + 9.0, top + 16.0, z1 + 18.0), Vector3(x1 + 9.0, top + 30.0, z1 + 4.0), Vector3(x1 + 9.0, foot - 4.0, z1 + 4.0)], 2.4, {"tint": DEEP * 1.2})

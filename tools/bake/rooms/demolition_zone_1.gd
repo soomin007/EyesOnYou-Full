@@ -31,6 +31,7 @@ const BACK_TO := Vector3(318.0, 104.0, RETURN)
 const OUT_FROM := Vector3(1474.0, 238.0, STACK)     # 자갈을 쌓는 벨트의 처음과 끝
 const OUT_TO := Vector3(2370.0, 78.0, STACK)
 const PEAK: float = 2385.0       # 자갈 산의 꼭대기
+const NEXT: float = -236.0       # 오른쪽 마당에서 같은 산에 붓는 벨트의 줄
 const LAMP := Vector3(1352.0, 344.0, -116.0)        # 지붕 밑의 작업등
 const WEST := Vector3(452.0, 300.0, -66.0)          # 되돌이 벨트의 받침에 달린 투광등
 const WEST_TO := Vector3(222.0, 520.0, -170.0)
@@ -61,6 +62,7 @@ func zones() -> Dictionary:
 		"back": {"scale": 1.4, "spp": 96, "far": 26000.0, "lights": 0x7F},      # 마당 뒤쪽의 잔해와 골재 칸과 사무실
 		"near": {"scale": 1.5, "spp": 64, "lights": 0x7F},
 		"earth": {"scale": 0.8, "spp": 64, "lights": G.EARTH},      # 땅의 잘린 앞면
+		"low": {"scale": 0.8, "spp": 64, "lights": 0x7F},      # 포장 밑의 흙. 땅의 잘린 앞면이 거의 다 가린다
 	}.merged(Night.zones())
 
 func beams() -> Array:
@@ -121,7 +123,7 @@ func _sky() -> void:
 # ── 땅 ───────────────────────────────────────────────────────
 
 func _ground() -> void:
-	floor_ = st.road(-210.0, WIDE + 500.0, GROUND, REAR, EDGE, {"mat": Kit.M.GRAVEL, "tint": Color(0.116, 0.108, 0.096), "b": Vector4(0.6, 4.2, 0.2, 0.0), "curb": false, "seed": 47})
+	floor_ = st.road(-210.0, WIDE + 500.0, GROUND, REAR, EDGE, {"mat": Kit.M.GRAVEL, "tint": Color(0.116, 0.108, 0.096), "b": Vector4(0.6, 4.2, 0.2, 0.0), "curb": false, "deep": 40.0, "seed": 47})
 	k.zone = "earth"
 	# 지붕의 기둥 밑에는 기초가 있고, 그 사이로 헐린 건물의 기초와 옛 하수도가 묻혀 있다
 	ru.earth(-210.0, WIDE + 500.0, GROUND, EDGE, {"group": G.EARTH, "seed": 8,
@@ -224,6 +226,8 @@ func _belts() -> void:
 	k.uncard()
 	# 자갈을 쌓는 벨트와, 그것을 진 바퀴 달린 받침. 다리가 아래에서 하나로 모인다
 	ru.conveyor(OUT_FROM, OUT_TO, {"legs": []})
+	# 오른쪽 마당의 파쇄기에서 같은 산에 붓는 벨트. 꼬리는 화면 밖에 있다. 돌은 x 2620 까지 떨어지므로 그 위에도 돌을 나르는 것이 지나가야 한다
+	ru.conveyor(Vector3(3060.0, 194.0, NEXT), Vector3(2416.0, 74.0, NEXT), {"legs": [2736.0]})
 	var under := func(x: float) -> float: return lerpf(OUT_FROM.y, OUT_TO.y, (x - OUT_FROM.x) / (OUT_TO.x - OUT_FROM.x)) + 15.0
 	const HUB := Vector3(1908.0, 572.0, STACK)
 	var tint: Color = ru.MACHINE * 0.72
@@ -254,7 +258,11 @@ func _tower() -> void:
 	for x in [1238.0, 1482.0]:      # 지붕 위로 이어 올린 기둥
 		for z in [-206.0, -62.0]:
 			p.beam(Vector3(float(x), 118.0, float(z)), Vector3(float(x), 262.0, float(z)), 4.6, 4.6, steel, 0.62, 90.0, 1.1, 1.3)
+		# 앞뒤 기둥을 묶는 보와 가새. 앞에서 보면 겹쳐 있으므로 옆에서 구운 면으로 놓는다. 없으면 앞뒤의 틀이 따로 떠 보인다
+		k.fold(Vector2(float(x), -202.0), Vector2(float(x), -66.0), 114.0, 232.0)
 		p.beam(Vector3(float(x), 121.0, -206.0), Vector3(float(x), 121.0, -62.0), 4.0, 4.0, steel, 0.62, 0.0, 1.0, 1.2)
+		st.rod(Vector3(float(x), 226.0, -200.0), Vector3(float(x), 126.0, -110.0), 1.3, steel)
+		k.unfold()
 	for z in [-206.0, -62.0]:
 		p.beam(Vector3(1232.0, 121.0, float(z)), Vector3(1488.0, 121.0, float(z)), 4.0, 4.0, steel, 0.62, 0.0, 1.0, 1.2)
 		st.rod(Vector3(1238.0, 226.0, float(z) - 3.0), Vector3(1306.0, 126.0, float(z) - 3.0), 1.3, steel)
