@@ -555,7 +555,11 @@ def cover(part: Part, t: np.ndarray, thin: bool = False) -> np.ndarray:
     if part.core is None:
         full = part.rgba[..., 3] > 0.5
         k = 2 * int(round(1.2 * part.scale)) + 1
-        part.core = (full, cv2.erode(full.astype(np.uint8), np.ones((k, k), np.uint8), borderType=cv2.BORDER_CONSTANT, borderValue=0) > 0)
+        ink = full.astype(np.uint8)
+        core = cv2.erode(ink, np.ones((k, k), np.uint8), borderType=cv2.BORDER_CONSTANT, borderValue=0)
+        # 난간이나 전선이나 격자처럼 가는 것은 깎으면 통째로 사라진다. 깎고 남은 데서 멀리 있는 가는 것은 한 줄만 깎아 남긴다
+        thin_ = cv2.erode(ink, np.ones((3, 3), np.uint8), borderType=cv2.BORDER_CONSTANT, borderValue=0) & (1 - cv2.dilate(core, np.ones((k + 4, k + 4), np.uint8)))
+        part.core = (full, (core | thin_) > 0)
     x = np.floor((t[:, 0] - part.x) * part.scale).astype(int)
     y = np.floor((t[:, 1] - part.y) * part.scale).astype(int)
     ok = (x >= 0) & (x < part.w) & (y >= 0) & (y < part.h)
@@ -768,6 +772,7 @@ def lay(parts: list[Part], plan: dict) -> list[Piece]:
         ahead = h[:, 0] < h[:, 1]                                 # 시차가 작을수록 앞이다
         if min(worst(h, ahead), worst(h, ~ahead)) > SMALL:
             cuts.setdefault(i, set()).add(solid[j].z)
+    known: dict[int, set[float]] = {}                              # 접힌 면마다 한 번이라도 같은 묶음에 들었던 앞면들의 깊이. 매듭을 풀다 보면 앞면이 먼저 빠지고 접힌 면끼리만 남는다
     while True:
         pieces, of = split(solid, cuts)
         edges = rank(pieces, of)
@@ -775,7 +780,7 @@ def lay(parts: list[Part], plan: dict) -> list[Piece]:
         # 나눈 조각마다 둘레의 여백이 붙어 판이 커지므로, 묶음마다 매듭이 가장 많이 풀리는 한 자리씩만 나누고 다시 본다
         more = False
         for group in knots_in(len(pieces), edges):
-            deep = sorted({pieces[m].part.z for m in group if pieces[m].part.axis < 0})
+            deep = {pieces[m].part.z for m in group if pieces[m].part.axis < 0}
             tied = [(x, y, w) for (x, y), w in edges.items() if x in group and y in group]
             could: list[tuple[float, int, float]] = []
             for n in group:
@@ -783,9 +788,10 @@ def lay(parts: list[Part], plan: dict) -> list[Piece]:
                 if c.part.axis < 0 or c.part.sprite:
                     continue
                 i, (lo, hi) = solid.index(c.part), c.z_range()
+                known.setdefault(i, set()).update(deep)
                 over = [(sum(pieces[x].z_range()) / 2, w) for x, y, w in tied if y == n]      # 이 면이 가리는 것들의 깊이와 넓이
                 under = [(sum(pieces[y].z_range()) / 2, w) for x, y, w in tied if x == n]     # 이 면을 가리는 것들
-                for z in deep:
+                for z in sorted(known[i]):
                     if lo + 0.5 < z < hi - 0.5 and z not in cuts.setdefault(i, set()):
                         could.append((min(sum(w for d, w in over if d >= z), sum(w for d, w in under if d <= z)), i, z))
             if could:
