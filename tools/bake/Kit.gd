@@ -194,7 +194,11 @@ static func view_of(map: Dictionary) -> Array:
 	var ground: float = float(map.get("ground_y", size.y - 120.0))
 	var mode: String = str(map.get("camera_mode", "HORIZONTAL"))
 	assert(mode in ["HORIZONTAL", "VERTICAL"], "[bake] 이 카메라는 아직 다루지 못한다: " + mode)
-	return [HALF.x, size.x - HALF.x, HALF.y - 200.0, ground + (120.0 if mode == "VERTICAL" else 200.0) - HALF.y]
+	var out: Array = [HALF.x, size.x - HALF.x, HALF.y - 200.0, ground + (120.0 if mode == "VERTICAL" else 200.0) - HALF.y]
+	if float(out[3]) - float(out[2]) > 400.0:
+		# 앞면 그림은 눈높이 하나(REST.y)에서 굽는다. 카메라가 거기서 멀어질수록 한 장에 모은 것들이 서로 밀리고 발판의 옆면이 늘어진다
+		print("[BAKE] 주의: 카메라가 위아래로 %d px 움직이는 방이다. 그림마다 눈높이를 따로 잡기 전에는 어긋난다(docs/design/baked_rooms.md 3.1)" % int(float(out[3]) - float(out[2])))
+	return out
 
 # 카메라가 다니는 동안 화면에 들어올 수 있는 그림 좌표의 네모. eye 는 그 그림을 구운 눈자리, q0 과 q1 은 그림에 든 시차의 범위다.
 func reach(eye: Vector2, q0: float, q1: float) -> Rect2:

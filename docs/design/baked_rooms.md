@@ -51,6 +51,11 @@
 
 어느 깊이에 둔 것은 게임 면의 1300 / (1300 - z) 배로 보인다. z 는 보는 쪽이 +이고 게임 면이 0이다. 1m는 32px이고 요원의 키는 56px이다.
 
+다음 열두 방은 도구를 넓힌 뒤에 짓는다. 지금 구우면 어긋난다.
+
+- 카메라가 위아래로 400px 넘게 움직이는 일곱 방(`rooftops_0`, `sewers_1`, `watchtower_0`, `escape_destroy_0`, `escape_extract_0`, `escape_conceal_0`, `escape_leave_0`)은 그림마다 눈높이를 따로 잡아야 한다. 지금은 눈높이 하나에서 구우므로, `sewers_1`을 시험으로 구우니 바닥 가까이에서 3.5px 밀리고 발판의 옆면이 위아래로 늘어졌다. `check`와 `seams`도 옆으로만 훑는다.
+- 싸움터 다섯 방(`datacenter_0`, `lab_0`, `holdout_0`, `core_defense_0`, `core_recovery_0`)은 화면을 더 넓게 잡으므로 굽는 넓이와 훑는 자리를 함께 넓혀야 한다. `Kit.view_of`가 막는다.
+
 ### 3.2 지을 것과 넣는 것
 
 | 지을 것 | 넣는 것 |
@@ -213,11 +218,11 @@ func build(kit: RefCounted) -> void:
 | 막 | 방 | 너비 x 높이 | 상태 |
 |---|---|---|---|
 | 1 | `back_alley_0` | 2800 x 720 | 예전 그림 |
-| 1 | `rooftops_0` (세로) | 1280 x 2500 | 예전 그림 |
+| 1 | `rooftops_0` (세로) | 1280 x 2500 | 예전 그림(도구를 넓힌 뒤) |
 | 1 | `sewers_0` | 2200 x 720 | 예전 그림 |
-| 1 | `sewers_1` (세로) | 1280 x 2400 | 예전 그림 |
+| 1 | `sewers_1` (세로) | 1280 x 2400 | 예전 그림(도구를 넓힌 뒤) |
 | 1 | `subway_0`, `subway_1`, `subway_2` | 2000, 4600, 2600 x 480 | 예전 그림 |
-| 1 | `watchtower_0` (세로) | 1280 x 2500 | 예전 그림 |
+| 1 | `watchtower_0` (세로) | 1280 x 2500 | 예전 그림(도구를 넓힌 뒤) |
 | 1 | `parking_lot_0` | 3000 x 720 | 예전 그림 |
 | 1 | `demolition_zone_0`, `demolition_zone_1` | 3200, 2800 x 720 | 예전 그림 |
 | 1 | `pump_station_0` | 6200 x 720 | 예전 그림 |
@@ -232,10 +237,10 @@ func build(kit: RefCounted) -> void:
 | 2 | `checkpoint_0` | 6400 x 720 | 예전 그림 |
 | 2 | `condenser_0`, `condenser_1`, `condenser_2` | 2600, 3400, 3000 x 720 | 예전 그림 |
 | 2 | `gauntlet_0`, `gauntlet_1`, `gauntlet_2` | 2600, 3400, 3000 x 720 | 예전 그림 |
-| 3 | `datacenter_0` (싸움터) | 1920 x 900 | 예전 그림 |
+| 3 | `datacenter_0` (싸움터) | 1920 x 900 | 예전 그림(도구를 넓힌 뒤) |
 | 3 | `server_hall_0`, `server_hall_1`, `server_hall_2` | 2400, 4800, 2600 x 720 | 예전 그림 |
 | 3 | `control_corridor_0`, `control_corridor_1`, `control_corridor_2` | 2400, 4400, 2800 x 720 | 예전 그림 |
-| 3 | `lab_0` (싸움터) | 2200 x 1300 | 예전 그림 |
+| 3 | `lab_0` (싸움터) | 2200 x 1300 | 예전 그림(도구를 넓힌 뒤) |
 | 3 | `hidden_0` | 4400 x 720 | 예전 그림 |
 | 4 | `scanner_sweep_0` | 6600 x 720 | 예전 그림 |
 | 4 | `freight_lift_0` | 2600 x 720 | 새 그림(견본, 짚은 곳을 고쳤고 다시 볼 차례) |
@@ -243,13 +248,13 @@ func build(kit: RefCounted) -> void:
 | 4 | `relay_station_0`, `relay_station_1`, `relay_station_2` | 3200, 3800, 3200 x 720 | 예전 그림 |
 | 4 | `car_cover_0`, `car_cover_1` | 3000, 2800 x 720 | 예전 그림 |
 | 4 | `collapse_0` | 4200 x 720 | 예전 그림 |
-| 4 | `holdout_0` (싸움터) | 1920 x 900 | 예전 그림 |
-| 5 | `core_defense_0` (싸움터) | 1920 x 900 | 예전 그림 |
+| 4 | `holdout_0` (싸움터) | 1920 x 900 | 예전 그림(도구를 넓힌 뒤) |
+| 5 | `core_defense_0` (싸움터) | 1920 x 900 | 예전 그림(도구를 넓힌 뒤) |
 | 5 | `escape_0` | 3800 x 720 | 예전 그림 |
-| 5 | `escape_extract_0` | 3800 x 1170, 다섯 단 오름 | 예전 그림 |
-| 5 | `escape_destroy_0` (세로), `escape_destroy_1`, `escape_destroy_2` | 1280 x 2200, 2400, 3240 x 720 | 예전 그림 |
-| 5 | `escape_conceal_0` | 4000 x 1420, 떨어짐 | 예전 그림 |
-| 5 | `escape_leave_0` | 3800 x 880, 다섯 단 내림 | 예전 그림 |
-| 5 | `core_recovery_0` (싸움터) | 2400 x 1300 | 예전 그림 |
+| 5 | `escape_extract_0` | 3800 x 1170, 다섯 단 오름 | 예전 그림(도구를 넓힌 뒤) |
+| 5 | `escape_destroy_0` (세로), `escape_destroy_1`, `escape_destroy_2` | 1280 x 2200, 2400, 3240 x 720 | 예전 그림(첫 방만 도구를 넓힌 뒤) |
+| 5 | `escape_conceal_0` | 4000 x 1420, 떨어짐 | 예전 그림(도구를 넓힌 뒤) |
+| 5 | `escape_leave_0` | 3800 x 880, 다섯 단 내림 | 예전 그림(도구를 넓힌 뒤) |
+| 5 | `core_recovery_0` (싸움터) | 2400 x 1300 | 예전 그림(도구를 넓힌 뒤) |
 
 막의 나눔은 `art_direction.md` 3장과 같다. 어떤 막의 색으로 그릴지는 1.4를 따른다.
