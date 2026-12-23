@@ -3,6 +3,7 @@
     python tools/bake/machines.py dummy [--only stand,sack] [--draft]     부품을 굽고 다시 모은다(--only 는 그 부품만 새로 굽는다)
     python tools/bake/machines.py dummy --pack                            굽지 않고 모으기만 한다
     python tools/bake/machines.py dummy --view <그림.png> [--only sack]   구운 부품을 빛을 비춰 크게 늘어놓은 표
+    python tools/bake/machines.py --lamp 1,0.4,0.2                        켜진 등이 화면에서 이 색으로 보이게 할 바탕색
 
 부품 모양은 기계마다 tools/bake/machines/<기계>.gdshaderinc 에 거리 함수로 적혀 있고, 재질과 볼트는 machine_parts.gdshaderinc 에 있다.
 그림은 인물과 같은 곳(assets/baked/actors/<기계>.room)에 같은 뜻으로 담기고, 자리표는 scripts/gfx/BakedMachines.gd 에 적는다.
@@ -13,10 +14,14 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import re
 import sys
 from pathlib import Path
+
+import numpy as np
 
 import actors as A
 
@@ -26,6 +31,7 @@ HERE = Path(__file__).resolve().parent
 STILL = [0.0]
 PLAIN = [0, 0, 0, 0]
 FOES = {"drone", "jammer"}       # 정예가 되는 기계. 빛무리가 잘리지 않게 네모를 넓혀 굽는다(actors.py 의 MARGIN)
+ROUGH = {"chase"}                # 겉이 온통 거친 기계. 법선을 인물만큼 굵게 끊어도 티가 나지 않는다
 
 # 기계: 이름 -> (촘촘함, 부품 표). 부품: 이름 -> (셰이더의 부품 이름, 찍을 네모 [왼쪽, 위, 너비, 높이], 굽힌 각도들, 변형)
 MACHINES: dict[str, tuple] = {
@@ -168,11 +174,20 @@ def unit_of(machine: str) -> float:
     return unit
 
 
+COARSE = A.coarse
+
+
+def fine(ch, step: int, blur: float = 0.0):
+    """법선만 끊지 않고 그대로 둔다. 넓은 철판은 아주 천천히 휘어 있어서, 법선을 굵게 끊으면 빛이 갈리는 자리에 네모난 얼룩이 생긴다."""
+    return ch if ch.ndim == 3 else COARSE(ch, step, blur)
+
+
 def lend(machine: str) -> float:
     """인물 도구가 이 기계를 굽도록 표와 촘촘함을 바꿔 끼운다."""
     unit = unit_of(machine)
     dots, parts = MACHINES[machine]
     A.CACHE = CACHE
+    A.coarse = COARSE if machine in ROUGH else fine
     if machine in FOES:
         A.WIDENED = A.WIDENED | {machine}
     A.DOTS = dots * unit
@@ -188,11 +203,29 @@ def bake(machine: str, only: set[str], draft: bool) -> None:
 
 def pack(machine: str) -> dict:
     unit = lend(machine)
-    done = A.pack(machine)
+    said = io.StringIO()
+    with contextlib.redirect_stdout(said):
+        done = A.pack(machine)
+    # 네모가 좁으면 정예의 빛무리가 잘린다고 알려 주는데, 정예가 되지 않는 기계에는 상관없는 말이다
+    print("\n".join(ln for ln in said.getvalue().splitlines() if machine in FOES or "빛무리" not in ln))
     for row in done["parts"].values():
         row[6], row[7] = round(row[6] * unit, 3), round(row[7] * unit, 3)
     done["dots"] = MACHINES[machine][0]
     return done
+
+
+def lamp(want: list[float]) -> list[float]:
+    """게임은 켜진 등의 바탕색을 3.4배로 밝힌 다음 톤을 누른다(actor_baked.gdshader 의 own 과 to_screen). 보이길 바라는 색을
+    그대로 칠하면 희거나 노랗게 날아가므로, 그 셈을 거꾸로 풀어 칠할 색을 구한다."""
+    def shown(base: np.ndarray) -> np.ndarray:
+        c = base * (base * (base * 0.305306011 + 0.682171111) + 0.012522878) * 3.4
+        top = max(c.max(), 1e-4)
+        squeeze = lambda v: v * (2.51 * v + 0.03) / (v * (2.43 * v + 0.59) + 0.14)
+        return np.clip(squeeze(c) * 0.52 + c / top * squeeze(top) * 0.48, 0, 1) ** (1 / 2.2)
+    base = np.full(3, 0.5)
+    for _ in range(4000):
+        base = np.clip(base + (np.array(want) - shown(base)) * 0.05, 0.004, 0.96)
+    return [round(float(v), 3) for v in base]
 
 
 def write_table(done: dict[str, dict]) -> None:
@@ -224,14 +257,20 @@ def write_table(done: dict[str, dict]) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("machine", choices=list(MACHINES))
+    ap.add_argument("machine", nargs="?", choices=list(MACHINES))
     ap.add_argument("--only", default="")
     ap.add_argument("--draft", action="store_true", help="거칠게 굽는다. 모양을 고치는 동안 쓴다")
     ap.add_argument("--pack", action="store_true", help="굽지 않고 모으기만 한다")
     ap.add_argument("--view", default="", help="구운 부품을 늘어놓은 그림을 만든다(모으지 않는다)")
     ap.add_argument("--zoom", type=int, default=2)
     ap.add_argument("--every", type=int, default=3)
+    ap.add_argument("--lamp", default="", help="화면에 보일 색 r,g,b(0에서 1)를 주면 칠할 바탕색을 찍는다")
     a = ap.parse_args()
+    if a.lamp:
+        print("바탕색", lamp([float(v) for v in a.lamp.split(",")]))
+        return 0
+    if a.machine is None:
+        ap.error("기계 이름을 적는다")
     only = {s for s in a.only.split(",") if s}
     if a.view:
         lend(a.machine)
