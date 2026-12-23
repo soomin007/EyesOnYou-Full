@@ -81,7 +81,7 @@ VEIL, ARCTURUS, SENTINEL, SILO-7, PALIMPSEST, Eyes on You, STAGE, SCORE, XP, LV,
 | 설정 | Settings | 設定 | 设置 | Ajustes | Configurações | Paramètres | Einstellungen | Настройки |
 | 돌아가기 | Back | 戻る | 返回 | Volver | Voltar | Retour | Zurück | Назад |
 | 게임 종료 | Quit Game | ゲームを終了 | 退出游戏 | Salir del juego | Sair do jogo | Quitter le jeu | Spiel beenden | Выйти из игры |
-| 점프, 이중 점프 | Jump, Double Jump | ジャンプ, 二段ジャンプ | 跳跃, 二段跳 | Saltar, Doble salto | Pular, Pulo duplo | Sauter, Double saut | Springen, Doppelsprung | Прыжок, Двойной прыжок |
+| 점프, 더블 점프 | Jump, Double Jump | ジャンプ, 二段ジャンプ | 跳跃, 二段跳 | Saltar, Doble salto | Pular, Pulo duplo | Sauter, Double saut | Springen, Doppelsprung | Прыжок, Двойной прыжок |
 | 대시 | Dash | ダッシュ | 冲刺 | Impulso | Arrancada | Ruée | Sprint | Рывок |
 | 사격 | Shoot | 射撃 | 射击 | Disparar | Atirar | Tirer | Schießen | Стрельба |
 | 활강 | Glide | 滑空 | 滑翔 | Planeo | Planar | Planer | Gleiten | Парение |

@@ -30,7 +30,7 @@ const JOBS: Array = [
 	"intro_alert", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival", "fight_alley", "fight_roof",
 	"fight_server", "fight_checkpoint", "fight_datacenter", "fight_holdout", "fight_sentinel", "fight_rival1", "fight_rival2", "fight_rival3",
 	"enemy_icons", "lineup_marks", "film_agent", "film_enemies", "film_enemies2", "film_grenade", "film_shard", "hud_shards", "film_death", "film_sentinel", "film_false_veil",
-	"film_rival_nodes", "film_rival_core",
+	"film_rival_nodes", "film_rival_core", "tutorial_double", "tutorial_double_pad",
 ]
 
 var _out: String = "user://ui_shots"
@@ -963,6 +963,21 @@ func _job(id: String) -> void:
 			await _save(id)
 			GameState.sfx_captions = false
 			await _clean(s)
+		"tutorial_double", "tutorial_double_pad":
+			# 첫 발판에 올라서서 더블 점프를 배우는 순간
+			_fresh(0)
+			var kind: String = GameState.last_input_kind
+			GameState.last_input_kind = "pad" if id == "tutorial_double_pad" else "kb"
+			var n := _scene("res://scenes/tutorial.tscn")
+			await _frames(40)
+			n.call("_advance_to", 1)
+			var me: Node2D = n.get("player") as Node2D
+			me.global_position = Vector2(1080.0, 500.0)
+			me.reset_physics_interpolation()
+			await _frames(220)
+			await _save(id)
+			await _clean(n)
+			GameState.last_input_kind = kind
 		"tutorial_jump", "tutorial_attack", "tutorial_levelup", "tutorial_skill", "tutorial_dash", "tutorial_done":
 			_fresh(0)
 			var n := _scene("res://scenes/tutorial.tscn")

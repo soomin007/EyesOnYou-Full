@@ -20,7 +20,7 @@ const K_DRONE: int = 2
 const K_BOMBER: int = 3
 const K_SHIELD: int = 4
 
-# 풍부한 HUD를 위한 대표 빌드(SKILL 목록이 꽉 차게). 시작 스킬(대시·이중점프)에 더해진다.
+# 풍부한 HUD를 위한 대표 빌드(SKILL 목록이 꽉 차게). 시작 스킬(대시, 더블 점프)에 더해진다.
 const RICH_SKILLS: Dictionary = {
 	"fire_boost": 2, "multishot": 2, "explosive": 1,
 	"glide": 2, "dash_boost": 1, "hp": 1, "shield": 1, "barrier": 1,

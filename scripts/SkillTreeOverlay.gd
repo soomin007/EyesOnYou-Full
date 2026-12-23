@@ -164,7 +164,7 @@ func _build_tree(room: Vector2, tight: bool) -> void:
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_page.add_child(box)
 
-	# 이동 계열에는 처음부터 가진 두 가지(대시, 이중점프)도 함께 둔다. 줄기 아래쪽에서 갈라진 짧은 마디다.
+	# 이동 계열에는 처음부터 가진 두 가지(대시, 더블 점프)도 함께 둔다. 줄기 아래쪽에서 갈라진 짧은 마디다.
 	var way: float = -1.0
 	for bid in ["dash", "double_jump"]:
 		_add_bud(str(bid), Vector2(cx + way * 112.0 * k, 646.0 * k), Vector2(cx + way * 6.0 * k, 652.0 * k), k)

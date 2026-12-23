@@ -11,9 +11,9 @@ vec3 signal(uint i, int k) {
 
 vec3 place(ivec2 px, float z) {
 	vec2 at = org.xy + (vec2(px) + 0.5) / org.z;
-	vec2 c = eye_at(at);
+	vec2 c = eye_at(at), u = eye_up(at);
 	float f = (EYE_D - z) / EYE_D;
-	return vec3(c.x + c.y * f, EYE_Y + (at.y - EYE_Y) * f, z);
+	return vec3(c.x + c.y * f, u.x + u.y * f, z);
 }
 
 void put(uint i, uint sheet, vec4 v) { out_[sheet * uint(tile.z * tile.w) + i] = uvec2(packHalf2x16(v.xy), packHalf2x16(v.zw)); }

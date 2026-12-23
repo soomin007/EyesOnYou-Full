@@ -1168,7 +1168,7 @@ msgstr "Cet insigne n'est pas celui du site. Cet ennemi reçoit ses ordres d'ail
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
 #: GameInfo.gd:451
-msgid "공중에서 점프를 한 번 더 누르면 더 높이 뜁니다. 높은 발판은 이중 점프로 오르세요."
+msgid "공중에서 점프를 한 번 더 누르면 더 높이 뜁니다. 높은 발판은 더블 점프로 오르세요."
 msgstr "En l'air, appuyez de nouveau sur Sauter pour gagner de la hauteur. Le double saut permet d'atteindre les plateformes élevées."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
@@ -1208,7 +1208,7 @@ msgstr "Quand la ligne de visée d'un tireur d'élite se fige et devient blanche
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
 #: GameInfo.gd:459
-msgid "드론은 요원이 뛰어도 따라 올라오지 않습니다. 옆으로 비켜서 이중 점프로 높이를 맞추고 쏘세요."
+msgid "드론은 밑에서 점프해도 따라 올라오지 않습니다. 옆으로 비켜서 더블 점프로 같은 높이까지 뛰어올라 쏘세요."
 msgstr "Un drone ne monte pas avec vous quand vous sautez. Écartez-vous, montez à sa hauteur d'un double saut et tirez."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
@@ -3051,7 +3051,7 @@ msgstr "Un élan court et rapide. Au départ, rien ne peut vous blesser."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
 #: SkillTreeData.gd:98
-msgid "이중 점프"
+msgid "더블 점프"
 msgstr "Double saut"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
@@ -3351,9 +3351,24 @@ msgid "튜토리얼 %d/%d"
 msgstr "Tutoriel %d/%d"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:452
-msgid "공중에서 점프를 한 번 더 누르십시오. 더 높이 올라갑니다."
-msgstr "En l'air, appuyez de nouveau sur Sauter. Vous monterez plus haut."
+#: Tutorial.gd:508
+msgid "앞에 발판이 있습니다. 점프로 올라가십시오."
+msgstr "Il y a une plateforme devant vous. Sautez pour y monter."
+
+#. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
+#: Tutorial.gd:567
+msgid "다음 발판은 높아서 더블 점프가 필요합니다. 공중에서 점프를 한 번 더 누르십시오."
+msgstr "La plateforme suivante est haute, il faut un double saut. En l'air, appuyez de nouveau sur Sauter."
+
+#. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
+#: Tutorial.gd:577
+msgid "뛰어올라 가장 높이 떴을 때 점프를 한 번 더 누르십시오."
+msgstr "Sautez puis, au point le plus haut, appuyez de nouveau sur Sauter."
+
+#. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
+#: Tutorial.gd:608
+msgid "문이 잠겨 있습니다. 발판을 타고 맨 위까지 올라가 초록색 보석을 집으면 열립니다."
+msgstr "La porte est verrouillée. Montez de plateforme en plateforme et prenez la gemme verte tout en haut pour l'ouvrir."
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
 #: Tutorial.gd:456

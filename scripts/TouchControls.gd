@@ -30,6 +30,8 @@ const LOOK: Dictionary = {
 const DIM_UNOWNED: float = 0.22
 const DIM_COOLDOWN: float = 0.40
 
+var hide_unowned: bool = false   # 아직 받지 않은 스킬의 버튼을 그리지 않는다. 훈련 구역에서는 스킬을 받는 순간에 나타난다
+
 var _pad: Control = null
 # 버튼 목록 · 각 항목 {action,label,center:Vector2,radius:float}. 그림과 색은 LOOK, 이름은 그림 밑에 작게 적는다.
 var _buttons: Array = []
@@ -240,6 +242,7 @@ func _update_states() -> void:
 					vis = false
 					en = false
 				elif skill_tier == 0:
+					vis = not hide_unowned
 					en = false
 					dim = DIM_UNOWNED
 				elif skill_cd > 0.0 or charges <= 0:

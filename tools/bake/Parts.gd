@@ -423,7 +423,12 @@ func trench(x0: float, x1: float, ground: float, deep: float, z0: float, z1: flo
 				k.put(Kit.S.CYL, Vector3(x + pitch * 0.5, low - 3.4, z + 3.0), Vector3(1.9, 0.9, 1.9), Kit.M.STEEL, {"tint": BARE * 0.62, "r": 0.3, "b": Vector4(0.4, 0.0, 0.0, 0.0)})
 		k.uncard()
 
+# 컨베이어가 앉는 구덩이. 벨트의 끝에서 옆으로 남는 너비, 깊이, 뒷벽의 앞면 z. 바닥판(두께 66) 속에 들어가는 깊이라야 밑이 막혀 있다.
+# 너비는 게임이 그리는 끝 덮개의 반(19)보다 5 작다. 바닥의 앞 끝은 카메라에 따라 4px 남짓 밀리므로, 이만큼 겹쳐야 덮개 옆에 검은 틈이 서지 않는다
+const WELL := Vector3(14.0, 54.0, -78.0)
+
 # 방의 바닥을 한 번에 깐다. 배치 자료에서 바닥의 높이와 가시의 자리를 읽어, 가시마다 도랑을 파고 가시를 세운다.
+# 컨베이어(conveyors)가 있으면 그 자리에 구덩이도 파 둔다. 속은 Devices.place 가 채운다.
 # 앞 모서리의 쇠와 바랜 흰 칠, 도랑 양옆의 흰 빗금, 뒷벽 밑의 배수구도 함께 놓는다. 물과 기름과 바퀴 자국은 방마다 까닭이 다르므로 부르는 쪽이 칠한다.
 #   back   뒷벽의 앞면 z        edge   바닥 앞 끝의 z. rig() 의 slab 에 적는 셋째 수와 같아야 한다
 # o 에 적을 수 있는 것
@@ -449,9 +454,12 @@ func ground(map: Dictionary, back: float, edge: float = 9.0, o: Dictionary = {})
 	var teeth: Array = (map.get("spikes", []) as Array).filter(func(e: Dictionary) -> bool: return absf(float(e.get("y", y - 6.0)) + 6.0 - y) < 1.0)
 	teeth.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["x"]) < float(b["x"]))
 	var pits: Array = teeth.map(func(e: Dictionary) -> Vector2: return Vector2(float(e["x"]) - float(e["w"]) * 0.5 - 8.0, float(e["x"]) + float(e["w"]) * 0.5 + 8.0))
+	var wells: Array = (map.get("conveyors", []) as Array).map(func(e: Dictionary) -> Vector2: return Vector2(float(e["x1"]) - WELL.x, float(e["x2"]) + WELL.x))
+	var cuts: Array = pits + wells
+	cuts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
 	var spans: Array = []
 	var from: float = -400.0
-	for e in pits:
+	for e in cuts:
 		spans.append(Vector2(from, (e as Vector2).x))
 		from = (e as Vector2).y
 	spans.append(Vector2(from, wide + 200.0))
@@ -467,14 +475,19 @@ func ground(map: Dictionary, back: float, edge: float = 9.0, o: Dictionary = {})
 		k.block(Vector3(s.x, y, drain), Vector3(s.y, y + 6.0, behind), skin, top)
 		k.block(Vector3(s.x, y + DEEP + 2.0, back), Vector3(s.y, y + thick, edge - 2.0), Kit.M.CONCRETE, face)
 		k.block(Vector3(s.x, y + DEEP + 0.6, edge - 4.0), Vector3(s.y, y + DEEP + 9.0, edge), Kit.M.PAINT, iron)
+	for e in wells:
+		var s: Vector2 = e
+		k.block(Vector3(s.x, y, drain), Vector3(s.y, y + 6.0, WELL.z - 4.0), skin, top)
+		k.block(Vector3(s.x, y + WELL.y + 2.0, back), Vector3(s.y, y + thick, edge - 2.0), Kit.M.CONCRETE, face)
+		k.block(Vector3(s.x, y + WELL.y + 0.6, edge - 4.0), Vector3(s.y, y + WELL.y + 9.0, edge), Kit.M.PAINT, iron)
 	if bool(o.get("drain", true)):
 		# 배수구. 물때로 검어서 바닥 저쪽 끝에 밝은 줄이 서지 않는다
 		k.block(Vector3(-400.0, y, back - 4.0), Vector3(wide + 200.0, y + 6.0, drain), Kit.M.FLOOR, {"tint": CONC * 0.36, "b": Vector4(176.0, 0.40, 0.0, 0.0), "wear": 0.7, "r": 0.8})
-	# 앞 모서리의 바랜 흰 칠. 한 번에 칠한 것이 아니라 토막마다 닳은 모양이 다르다. 가시 도랑에는 칠하지 않는다
+	# 앞 모서리의 바랜 흰 칠. 한 번에 칠한 것이 아니라 토막마다 닳은 모양이 다르다. 가시 도랑과 구덩이에는 칠하지 않는다
 	for i in spans.size():
 		var s: Vector2 = spans[i]
 		var x: float = s.x + 4.5 if i > 0 else -60.0
-		var end: float = s.y - 4.5 if i < pits.size() else wide + 60.0
+		var end: float = s.y - 4.5 if i < cuts.size() else wide + 60.0
 		var n: int = 0
 		while x < end - 1.0:
 			var to: float = minf(x + [212.0, 268.0, 178.0, 244.0, 231.0][n % 5], end)
@@ -494,8 +507,8 @@ func ground(map: Dictionary, back: float, edge: float = 9.0, o: Dictionary = {})
 			xs.append(first + 24.0 * float(j))
 		trench((pits[i] as Vector2).x, (pits[i] as Vector2).y, y, DEEP, behind, edge, y - 30.0, xs, mass)
 	# 가시 도랑이 가까워지는 자리에만 칠한 흰 빗금. 노랑은 움직이는 것의 색이라 바닥에는 쓰지 않는다
-	for i in spans.size() if not pits.is_empty() else 0:
-		for x in [(spans[i] as Vector2).x + 47.0, (spans[i] as Vector2).y - 47.0]:
+	for e in pits:
+		for x in [(e as Vector2).x - 47.0, (e as Vector2).y + 47.0]:
 			if float(x) > -60.0 and float(x) < wide + 60.0:
 				k.mark(Kit.K.HAZARD, Vector3(float(x), y + 24.0, edge - 2.0), Vector2(46.0, 7.0), Kit.F.WALL, Color(0.34, 0.33, 0.30), 0.60, Vector4(15.0, 1.0, 0.0, 0.0))
 	return mass
