@@ -1,0 +1,399 @@
+"""인물 부품을 3D 로 굽고 인물마다 그림 두 장으로 모은다.
+
+    python tools/bake/actors.py agent [--only head,leg] [--draft]     부품을 굽고 다시 모은다(--only 는 그 부품만 새로 굽는다)
+    python tools/bake/actors.py agent --pack                          굽지 않고 모으기만 한다
+    python tools/bake/actors.py agent --view <그림.png> [--only leg]  구운 부품을 빛을 비춰 크게 늘어놓은 표
+
+만드는 순서는 셋이다. 부품 모양은 거리 함수로 적혀 있다(sdf.gdshaderinc 가 도구함, *_parts.gdshaderinc 가 부품).
+Godot 을 보이지 않는 데스크톱에 띄워 부품마다 색, 법선과 구석 그늘, 광택, 윤곽을 찍는다(PartBake.gd).
+찍은 것을 여기서 한 장으로 모으고, 자리표를 scripts/gfx/BakedParts.gd 에 적는다.
+
+인물마다 나오는 그림 두 장(assets/baked/actors/):
+    <인물>_a.webp   rgb 바탕색, a 윤곽까지의 거리(0.5 가 윤곽, 안쪽이 크다. 1 이 바뀌면 게임 픽셀로 REACH x 2)
+    <인물>_b.webp   rg 법선(화면 기준 x 오른쪽, y 아래), b 광택과 빛, a 구석 그늘
+빛은 굽지 않는다. 방마다 다른 빛은 assets/shaders/actor_baked.gdshader 가 비춘다.
+
+두 마디 부품(다리, 소매, 장화, 장갑)은 관절을 굽힌 각도마다 한 장씩 있다. 셰이더가 지금 각도에 가장 가까운 장을 고르고
+남은 각도만 비튼다. 그래서 무릎 뒤의 주름과 그늘이 굽힌 만큼 달라진다.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from hidden_desktop import isolated_env, run_hidden  # noqa: E402
+
+DOTS = 4            # 게임 픽셀 하나에 그림 점 몇 개. 2560x1440 화면(게임 픽셀당 두 점)의 두 배다
+REACH = 4.0         # 윤곽에서 이만큼(게임 픽셀)까지의 거리를 적는다. 정예의 빛무리가 이 안에서 번진다
+CACHE = ROOT / "build" / "bake" / "actors"
+OUT = ROOT / "assets" / "baked" / "actors"
+TABLE = ROOT / "scripts" / "gfx" / "BakedParts.gd"
+
+# 구운 그림의 임포트 설정. 밉맵이 있어야 1280x720 에서 자글거리지 않고, 투명한 곳의 색도 우리가 채운 값 그대로 두어야 한다.
+IMPORT = """[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+
+[deps]
+
+source_file="res://assets/baked/actors/{name}"
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=1
+compress/normal_map=2
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/channel_remap/red=0
+process/channel_remap/green=1
+process/channel_remap/blue=2
+process/channel_remap/alpha=3
+process/fix_alpha_border=false
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=0
+"""
+
+
+def bends(lo: float, hi: float, n: int) -> list[float]:
+    return [math.radians(lo + (hi - lo) * i / max(n - 1, 1)) for i in range(n)]
+
+
+# 부품: 이름 -> (셰이더의 부품 이름, 찍을 네모 [왼쪽, 위, 너비, 높이], 굽힌 각도들, 변형)
+# 네모는 넉넉히 잡는다. 모을 때 그려진 데까지만 잘라 낸다.
+AGENT: dict[str, tuple] = {
+    "head": ("AGENT_HEAD", [-9, -15, 18, 19], [0.0], [0, 0, 0, 0]),
+    "torso": ("AGENT_TORSO", [-9, -21, 18, 27], [0.0], [0, 0, 0, 0]),
+    "core": ("AGENT_CORE", [-1, -17, 11, 11], [0.0], [0, 0, 0, 0]),
+    "cowl": ("AGENT_COWL", [-9, -22, 18, 13], [0.0], [0, 0, 0, 0]),
+    "belt": ("AGENT_BELT", [-9, -7, 18, 13], [0.0], [0, 0, 0, 0]),
+    "leg": ("AGENT_LEG", [-19, -18, 26, 30], bends(0, 150, 16), [0, 0, 0, 0]),
+    "leg_far": ("AGENT_LEG", [-19, -18, 26, 30], bends(0, 150, 16), [1, 0, 0, 0]),
+    "boot": ("AGENT_BOOT", [-9, -9, 19, 15], bends(-60, 45, 8), [0, 0, 0, 0]),
+    "sleeve": ("AGENT_SLEEVE", [-7, -12, 21, 22], bends(-160, -10, 16), [0, 0, 0, 0]),
+    "pauldron": ("AGENT_PAULDRON", [-6, -6, 12, 13], [0.0], [0, 0, 0, 0]),
+    "pauldron_big": ("AGENT_PAULDRON", [-6, -6, 12, 13], [0.0], [1, 0, 0, 0]),
+    "grip": ("AGENT_HAND", [-7, -7, 15, 15], bends(45, 150, 8), [0, 0, 0, 0]),
+    "palm": ("AGENT_HAND", [-7, -7, 15, 15], bends(45, 150, 8), [1, 0, 0, 0]),
+    "tips": ("AGENT_HAND", [-7, -7, 15, 15], [0.0], [2, 0, 0, 0]),
+}
+AGENT |= {
+    "pack": ("AGENT_PACK", [-13, -18, 18, 17], [0.0], [0, 0, 0, 0]),
+    "tail": ("AGENT_TAIL", [-7, -9, 14, 19], [0.0], [0, 0, 0, 0]),
+    "frag": ("AGENT_FRAG", [-5, -6, 10, 11], [0.0], [0, 0, 0, 0]),
+    "sash": ("AGENT_SASH", [-9, -19, 18, 21], [0.0], [0, 0, 0, 0]),
+    "bracer": ("AGENT_PLATE", [-6, -3, 12, 12], [0.0], [0, 0, 0, 0]),
+    "cuisse": ("AGENT_PLATE", [-7, -4, 14, 16], [0.0], [1, 0, 0, 0]),
+    "cuirass": ("AGENT_PLATE", [-6, -19, 16, 16], [0.0], [2, 0, 0, 0]),
+    "casque": ("AGENT_PLATE", [-9, -15, 18, 16], [0.0], [3, 0, 0, 0]),
+}
+for _g in range(1, 4):
+    AGENT[f"jet{_g}"] = ("AGENT_JET", [-9, 1, 13, 15], [0.0], [_g, 0, 0, 0])
+    AGENT[f"revive{_g}"] = ("AGENT_REVIVE", [-16, -29, 18, 25], [0.0], [_g, 0, 0, 0])
+for _g in range(1, 3):
+    AGENT[f"wing{_g}"] = ("AGENT_WING", [-29, -11, 34, 18], [0.0], [_g, 0, 0, 0])
+for _fb in range(4):
+    for _ms in range(4):
+        AGENT[f"gun{_fb}{_ms}"] = ("AGENT_GUN", [-10, -8, 30, 16], [0.0], [_fb, _ms, 0, 0])
+
+GUARD: dict[str, tuple] = {
+    "helmet": ("GUARD_HELMET", [-10, -15, 21, 19], [0.0], [0, 0, 0, 0]),
+    "torso": ("GUARD_TORSO", [-11, -21, 24, 29], [0.0], [0, 0, 0, 0]),
+    "belt": ("GUARD_BELT", [-11, -8, 22, 15], [0.0], [0, 0, 0, 0]),
+    "radio": ("GUARD_RADIO", [-15, -27, 18, 25], [0.0], [0, 0, 0, 0]),
+    "leg": ("GUARD_LEG", [-19, -17, 27, 29], bends(0, 150, 16), [0, 0, 0, 0]),
+    "leg_far": ("GUARD_LEG", [-19, -17, 27, 29], bends(0, 150, 16), [1, 0, 0, 0]),
+    "boot": ("GUARD_BOOT", [-10, -10, 21, 17], bends(-60, 45, 8), [0, 0, 0, 0]),
+    "sleeve": ("GUARD_SLEEVE", [-7, -12, 21, 22], bends(-160, -10, 16), [0, 0, 0, 0]),
+    "pauldron": ("GUARD_PAULDRON", [-8, -8, 16, 16], [0.0], [0, 0, 0, 0]),
+    "grip": ("GUARD_HAND", [-7, -7, 15, 15], bends(45, 150, 8), [0, 0, 0, 0]),
+    "palm": ("GUARD_HAND", [-7, -7, 15, 15], bends(45, 150, 8), [1, 0, 0, 0]),
+    "tips": ("GUARD_HAND", [-7, -7, 15, 15], [0.0], [2, 0, 0, 0]),
+    "gun": ("GUARD_GUN", [-10, -8, 24, 17], [0.0], [0, 0, 0, 0]),
+}
+
+# 인물을 더할 때는 부품 파일과 부품 표를 하나씩 만들고 여기에 한 줄을 적는다.
+ACTORS = {"agent": ("agent_parts.gdshaderinc", AGENT), "guard": ("guard_parts.gdshaderinc", GUARD)}
+
+
+# ── 굽기 ──────────────────────────────────────────────────
+
+def bake(actor: str, only: set[str], draft: bool) -> None:
+    file, parts = ACTORS[actor]
+    out = CACHE / actor
+    out.mkdir(parents=True, exist_ok=True)
+    jobs = []
+    for name, (part, rect, angles, opt) in parts.items():
+        if only and name not in only:
+            continue
+        for old in out.glob(f"{name}_[0-9][0-9]_*.png"):
+            old.unlink()
+        jobs.append({"name": name, "file": file, "part": part, "rect": rect, "dots": [rect[2] * DOTS, rect[3] * DOTS], "bends": angles,
+                     "opt": opt, "fine": 2 if draft else 4, "rays": 12 if draft else 28})
+    with tempfile.TemporaryDirectory(prefix="partbake_", ignore_cleanup_errors=True) as td:
+        spec = Path(td) / "jobs.json"
+        spec.write_text(json.dumps(jobs), encoding="utf-8")
+        env = isolated_env(Path(td) / "ud", {"BAKE_JOBS": str(spec).replace("\\", "/"), "BAKE_OUT": str(out).replace("\\", "/")})
+        rc, log = run_hidden(["--path", str(ROOT), "--rendering-method", "forward_plus", "--rendering-driver", "vulkan", "--audio-driver", "Dummy",
+                              "--windowed", "--resolution", "320x180", "--disable-vsync", "res://tools/bake/part_bake.tscn"], env, 240)
+    # 셰이더 예열(ShaderWarm)이 Vulkan 에서 내는 파이프라인 오류는 굽기와 상관없다. 우리 셰이더와 스크립트의 오류만 본다.
+    bad = [ln for ln in log.splitlines() if "SHADER ERROR" in ln or "SCRIPT ERROR" in ln or "Parse Error" in ln]
+    done = [ln for ln in log.splitlines() if "[BAKE]" in ln]
+    print("\n".join(bad[:30] + done))
+    if rc != 0 or bad or not done:
+        print(log[-3000:] if not bad else "")
+        raise SystemExit(1)
+
+
+# ── 모으기 ────────────────────────────────────────────────
+
+def read(actor: str, name: str, k: int) -> dict[str, np.ndarray]:
+    d = CACHE / actor
+    return {p: np.asarray(Image.open(d / f"{name}_{k:02d}_{p}.png")) for p in ("col", "nrm", "mat", "cut")}
+
+
+def reach_of(cut: np.ndarray) -> np.ndarray:
+    """네 배로 찍은 윤곽에서 거리(게임 픽셀, 안쪽이 양수)를 재고 제 크기로 줄인다."""
+    solid = (cut > 127).astype(np.uint8)
+    inside = cv2.distanceTransform(solid, cv2.DIST_L2, 5)
+    outside = cv2.distanceTransform(1 - solid, cv2.DIST_L2, 5)
+    d = np.where(solid > 0, inside - 0.5, 0.5 - outside) / (DOTS * 4)
+    h, w = d.shape
+    return d.reshape(h // 4, 4, w // 4, 4).mean((1, 3))
+
+
+def bleed(img: np.ndarray, known: np.ndarray) -> np.ndarray:
+    """윤곽 바깥을 가장 가까운 안쪽 값으로 채운다. 작게 줄일 때 가장자리에 검은 테가 끼지 않는다."""
+    if known.all() or not known.any():
+        return img
+    _, lab = cv2.distanceTransformWithLabels((~known).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+    ys, xs = np.nonzero(known)
+    table = np.zeros((lab.max() + 1, img.shape[2]), img.dtype)
+    table[lab[ys, xs]] = img[ys, xs]
+    return table[lab]
+
+
+def cells(actor: str) -> dict[str, dict]:
+    _, parts = ACTORS[actor]
+    out: dict[str, dict] = {}
+    for name, (_, rect, angles, _) in parts.items():
+        a_list, b_list, lo, hi = [], [], np.array([10**6] * 2), np.array([-1, -1])
+        for k in range(len(angles)):
+            raw = read(actor, name, k)
+            if raw["cut"].max() < 128:
+                raise SystemExit(f"[pack] {name} 의 {k}번째 장이 비어 있다. 모양이 네모 밖에 있거나 거리 함수가 틀렸다")
+            near = reach_of(raw["cut"])
+            known = raw["col"][..., 3] > 0
+            col = bleed(raw["col"][..., :3], known)
+            nrm = bleed(raw["nrm"], known)
+            mat = bleed(raw["mat"], known)
+            # 광택 한 칸에 빛까지 적는다. 0~0.9 는 광택, 그 위는 스스로 빛나는 정도다.
+            shine, glow = mat[..., 0] / 255.0, mat[..., 1] / 255.0
+            gloss = np.where(glow > 0.02, 0.92 + 0.08 * glow, np.minimum(shine, 0.90))
+            a = np.dstack([col, np.clip(127.5 + near.astype(np.float64) / REACH * 127.5, 0, 255).round().astype(np.uint8)])
+            b = np.dstack([nrm[..., :2], (gloss * 255).round().astype(np.uint8), nrm[..., 2]])
+            a_list.append(a)
+            b_list.append(b)
+            ys, xs = np.nonzero(near > -REACH + 0.6)
+            lo = np.minimum(lo, [xs.min(), ys.min()])
+            hi = np.maximum(hi, [xs.max() + 1, ys.max() + 1])
+        lo = np.maximum(lo - 1, 0)
+        out[name] = {"a": [a[lo[1]:hi[1], lo[0]:hi[0]] for a in a_list], "b": [b[lo[1]:hi[1], lo[0]:hi[0]] for b in b_list],
+                     "at": (float(rect[0] + lo[0] / DOTS), float(rect[1] + lo[1] / DOTS)), "size": (int(hi[0] - lo[0]), int(hi[1] - lo[1])),
+                     "b0": angles[0], "db": angles[1] - angles[0] if len(angles) > 1 else 0.0, "n": len(angles)}
+    return out
+
+
+def place(blocks: list[tuple[str, int, int]], width: int) -> tuple[dict[str, tuple[int, int]], int]:
+    """키 큰 것부터 왼쪽 위의 가장 낮은 자리에 놓는다(스카이라인)."""
+    sky = [0] * width
+    at = {}
+    for name, w, h in sorted(blocks, key=lambda b: (-b[2], -b[1])):
+        best = None
+        x = 0
+        while x + w <= width:
+            y = max(sky[x:x + w])
+            if best is None or y < best[1]:
+                best = (x, y)
+            x += 4
+        if best is None:
+            raise SystemExit(f"{name} 이 너비 {width} 에 들어가지 않는다")
+        x, y = best
+        for i in range(x, x + w):
+            sky[i] = y + h
+        at[name] = (x, y)
+    return at, max(sky)
+
+
+def pack(actor: str) -> dict:
+    got = cells(actor)
+    best = None
+    for width in (512, 768, 1024, 1536, 2048):
+        blocks = []
+        cols = {}
+        for name, c in got.items():
+            w, h = c["size"]
+            w, h = (w + 3) // 4 * 4, (h + 3) // 4 * 4
+            c["cell"] = (w, h)
+            # 여러 장짜리는 전체 너비를 넘지 않는 선에서 되도록 네모나게 접는다
+            k = min(c["n"], max(1, width // w), max(1, round(math.sqrt(c["n"] * h / w) * 1.35)))
+            cols[name] = k
+            blocks.append((name, k * w, -(-c["n"] // k) * h))
+        try:
+            at, height = place(blocks, width)
+        except SystemExit:
+            continue
+        tall = 4 * math.ceil(height / 4)
+        if tall <= width * 2 and (best is None or width * tall < best[0]):
+            best = (width * tall, width, tall, at, cols)
+    _, width, tall, at, cols = best
+    side = 64
+    tall = -(-tall // side) * side
+    sheet_a = np.zeros((tall, width, 4), np.uint8)
+    sheet_b = np.zeros((tall, width, 4), np.uint8)
+    sheet_b[..., :2] = 128
+    sheet_b[..., 3] = 255
+    table = {}
+    for name, c in got.items():
+        x0, y0 = at[name]
+        w, h = c["cell"]
+        for k in range(c["n"]):
+            x, y = x0 + (k % cols[name]) * w, y0 + (k // cols[name]) * h
+            ch, cw = c["a"][k].shape[:2]
+            sheet_a[y:y + ch, x:x + cw] = c["a"][k]
+            sheet_b[y:y + ch, x:x + cw] = c["b"][k]
+        table[name] = [x0, y0, w, h, cols[name], c["n"], round(c["at"][0], 3), round(c["at"][1], 3), round(c["b0"], 5), round(c["db"], 5)]
+    OUT.mkdir(parents=True, exist_ok=True)
+    for sheet, tag in ((sheet_a, "a"), (sheet_b, "b")):
+        file = OUT / f"{actor}_{tag}.webp"
+        Image.fromarray(sheet).save(file, lossless=True, exact=True, quality=100, method=6)
+        rule = file.with_name(file.name + ".import")
+        if not rule.exists():
+            rule.write_text(IMPORT.format(name=file.name), encoding="utf-8", newline="\n")
+    used = sum(c["n"] * c["cell"][0] * c["cell"][1] for c in got.values()) / (width * tall)
+    size = [(OUT / f"{actor}_{s}.webp").stat().st_size // 1024 for s in "ab"]
+    print(f"[pack] {actor} {width}x{tall}, 채운 비율 {used:.0%}, 파일 {size[0]}+{size[1]} KB, 부품 {len(got)}개 {sum(c['n'] for c in got.values())}장")
+    return {"size": [width, tall], "parts": table}
+
+
+def write_table(done: dict[str, dict]) -> None:
+    old = json.loads((CACHE / "table.json").read_text(encoding="utf-8")) if (CACHE / "table.json").exists() else {}
+    old.update(done)
+    (CACHE / "table.json").write_text(json.dumps(old), encoding="utf-8")
+    ln = ["class_name BakedParts", "", "# 구운 인물 그림의 자리표. tools/bake/actors.py 가 적으므로 손으로 고치지 않는다.",
+          "# 부품마다 [그림 속 x, y, 한 장의 너비, 높이, 한 줄에 놓인 장수, 장수, 왼쪽 위 자리 x, y(뼈 기준, 게임 픽셀), 첫 장의 굽힌 각도, 장마다 늘어나는 각도]",
+          "", f"const DOTS: float = {DOTS}.0        # 게임 픽셀 하나에 그림 점 몇 개", f"const REACH: float = {REACH}       # 윤곽 거리의 범위(게임 픽셀)", ""]
+    ln.append("const SIZE: Dictionary = {")
+    for actor, d in old.items():
+        ln.append(f"\t\"{actor}\": Vector2({d['size'][0]}.0, {d['size'][1]}.0),")
+    ln += ["}", "", "const PARTS: Dictionary = {"]
+    for actor, d in old.items():
+        ln.append(f"\t\"{actor}\": {{")
+        for name, row in d["parts"].items():
+            ln.append(f"\t\t\"{name}\": {row},")
+        ln.append("\t},")
+    ln += ["}", ""]
+    TABLE.write_text("\n".join(ln), encoding="utf-8", newline="\n")
+
+
+# ── 보기 ──────────────────────────────────────────────────
+
+def light(a: dict[str, np.ndarray], zoom: int) -> np.ndarray:
+    """부품 하나에 게임과 비슷한 빛을 비춰 본다. 조각을 고칠 때만 쓴다."""
+    col = (a["col"][..., :3] / 255.0) ** 2.2
+    cov = a["col"][..., 3:] / 255.0
+    n = a["nrm"][..., :2] / 127.5 - 1.0
+    nz = np.sqrt(np.clip(1.0 - (n ** 2).sum(-1), 0.0, 1.0))
+    nn = np.dstack([n, nz])
+    ao = a["nrm"][..., 2:] / 255.0
+    shine, glow = a["mat"][..., 0:1] / 255.0, a["mat"][..., 1:2] / 255.0
+    key = np.array([-0.42, -0.72, 0.55])
+    key /= np.linalg.norm(key)
+    nl = np.clip((nn @ key)[..., None], 0, 1)
+    up = 0.5 - 0.5 * nn[..., 1:2]
+    amb = np.array([0.10, 0.12, 0.16]) * (1 - up) + np.array([0.28, 0.34, 0.44]) * up
+    half = key + np.array([0, 0, 1.0])
+    half /= np.linalg.norm(half)
+    power = 4.0 + 120.0 * shine ** 2
+    spec = np.clip((nn @ half)[..., None], 0, 1) ** power * (0.03 + 0.8 * shine ** 2)
+    c = col * (nl * np.array([2.0, 1.9, 1.75]) * (0.35 + 0.65 * ao) + amb * ao) + spec * ao + col * glow * 1.6
+    c = 1.0 - np.exp(-c * 1.15)
+    c = c ** (1 / 2.2)
+    bg = np.array([0.13, 0.15, 0.18])
+    out = c * cov + bg * (1 - cov)
+    img = Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8))
+    return img.resize((img.width * zoom, img.height * zoom), Image.LANCZOS)
+
+
+def view(actor: str, only: set[str], path: str, zoom: int, every: int) -> None:
+    _, parts = ACTORS[actor]
+    shots = []
+    for name, (_, _, angles, _) in parts.items():
+        if only and name not in only:
+            continue
+        for k in range(0, len(angles), every if len(angles) > 1 else 1):
+            shots.append((f"{name} {math.degrees(angles[k]):.0f}" if len(angles) > 1 else name, light(read(actor, name, k), zoom)))
+    width, x, y, row, spots = 1600, 0, 0, 0, []
+    for label, im in shots:
+        if x + im.width > width:
+            x, y, row = 0, y + row, 0
+        spots.append((x, y, im, label))
+        x += im.width
+        row = max(row, im.height)
+    sheet = Image.new("RGB", (width, y + row), (33, 38, 46))
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(sheet)
+    for x, y, im, label in spots:
+        sheet.paste(im, (x, y))
+        d.text((x + 4, y + 2), label, fill=(230, 200, 120))
+    sheet.save(path)
+    print(f"[view] {len(shots)}장 -> {path} {sheet.size}")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("actor", choices=list(ACTORS))
+    ap.add_argument("--only", default="")
+    ap.add_argument("--draft", action="store_true", help="거칠게 굽는다. 모양을 고치는 동안 쓴다")
+    ap.add_argument("--pack", action="store_true", help="굽지 않고 모으기만 한다")
+    ap.add_argument("--view", default="", help="구운 부품을 늘어놓은 그림을 만든다(모으지 않는다)")
+    ap.add_argument("--zoom", type=int, default=2)
+    ap.add_argument("--every", type=int, default=3)
+    a = ap.parse_args()
+    only = {s for s in a.only.split(",") if s}
+    if a.view:
+        view(a.actor, only, a.view, a.zoom, a.every)
+        return 0
+    if not a.pack:
+        bake(a.actor, only, a.draft)
+    write_table({a.actor: pack(a.actor)})
+    return 0
+
+
+if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main())
