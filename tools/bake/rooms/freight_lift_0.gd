@@ -15,8 +15,11 @@ const BACK: float = -260.0        # 뒷벽의 앞면
 const PIT_BACK: float = -236.0    # 구덩이 안쪽 벽
 const EDGE: float = 9.0           # 바닥 끝이 게임 면보다 나온 길이
 const TOP: float = -360.0         # 짓는 가장 높은 곳
-const AMBER: Color = Color(0.50, 0.270, 0.040)
+const SAFETY: Color = Color(0.80, 0.38, 0.014)      # 안전 노랑. 움직이는 발판과 그 레일의 끝에만 칠한다
+const LIP: Color = Color(0.56, 0.545, 0.505)        # 바랜 흰 칠. 움직이지 않는 바닥과 발판의 앞 모서리에만 칠한다
+const DANGER: Color = Color(0.27, 0.060, 0.022)     # 가시를 심은 틀의 검붉은 칠
 const INK: Color = Color(0.022, 0.022, 0.023)
+const DULL: Dictionary = {"tint": Color(0.028, 0.028, 0.029), "takes": false, "b": Vector4(0.0, 0.0, 0.0, 1.0)}      # 빛을 먹는 검은 것. 윗면이 밝으면 안 되는 물건에 쓴다
 const PAINT_W: Color = Color(0.55, 0.54, 0.50)
 
 const SICK_X: float = 560.0                      # 깜빡이는 형광등. 인물이 다니는 높이가 아니라 바닥 아래에 둔다
@@ -130,6 +133,7 @@ func build(kit: RefCounted) -> void:
 	_movers()
 	_front()
 	_lights()
+	_lips()
 
 func _on(layer: int, kind: int = Kit.SOLID) -> void:
 	k.layer = layer
@@ -240,7 +244,7 @@ func _giant() -> void:
 	_on(L.MID)
 	p.beam(Vector3(1500.0, 352.0, -700.0), Vector3(2620.0, 352.0, -700.0), 9.0, 15.0, tint, 0.4, 90.0, 2.4, 2.8, 70.0)
 	p.plate(Vector3(1500.0, 332.0, -800.0), Vector3(2620.0, 336.0, -684.0), tint)
-	p.railing(1500.0, 2620.0, 332.0, -688.0, 35.0, 56.0, tint)
+	p.railing(1500.0, 2620.0, 332.0, -688.0, 35.0, 56.0, tint * 0.5, 1.3, true)
 
 # ── 뒷벽. 두 군데가 트여 있다 ──────────────────────────────
 
@@ -266,9 +270,9 @@ func _walls() -> void:
 	# 트인 곳 위의 큰 보와 트러스
 	k.block(Vector3(760.0, TOP, -420.0), Vector3(2060.0, -186.0, -270.0), Kit.M.CONCRETE, c)
 	k.put(Kit.S.TRUSS, Vector3(1410.0, -120.0, -330.0), Vector3(650.0, 44.0, 7.0), Kit.M.PAINT, {"tint": Parts.STEEL, "wear": 0.4, "a": Vector4(100.0, 5.0, 3.0, 1.0), "b": Vector4(0.8, 0.0, 0.0, 0.0)})
-	# 승강로 쪽 난간
-	p.railing(788.0, 1520.0, GROUND, -250.0, 35.0, 52.0, Parts.STEEL)
-	p.railing(1630.0, 2048.0, GROUND, -250.0, 35.0, 52.0, Parts.STEEL)
+	# 승강로 쪽 난간. 뒤에서 오는 빛에 윗줄이 빛나면 밟는 선처럼 보이므로 번들거리지 않는 검은 칠을 했다.
+	p.railing(788.0, 1520.0, GROUND, -250.0, 35.0, 52.0, Parts.BLACK, 1.1, true)
+	p.railing(1630.0, 2048.0, GROUND, -250.0, 35.0, 52.0, Parts.BLACK, 1.1, true)
 
 # 전기함과 거기로 내려오는 전선관. 전기함 둘레의 벽은 그을었고, 턱의 이음매 아래로는 물이 흘렀다.
 func _left_wall() -> void:
@@ -297,13 +301,8 @@ func _quay() -> void:
 	for e in spans:
 		var s: Vector2 = e
 		k.block(Vector3(s.x, GROUND, PIT_BACK), Vector3(s.y, GROUND + 6.0, EDGE - 3.0), Kit.M.FLOOR, f)
-	k.block(Vector3(-400.0, GROUND, BACK - 4.0), Vector3(2800.0, GROUND + 6.0, PIT_BACK), Kit.M.FLOOR, f)
-	# 부두 끝을 따라 칠한 안전선. 밟을 수 있는 끝이 어디인지 이 선이 알려 준다.
-	for e in spans:
-		var s: Vector2 = e
-		var x0: float = maxf(s.x, -60.0)
-		var x1: float = minf(s.y, 2660.0)
-		k.mark(Kit.K.STRIPE, Vector3((x0 + x1) * 0.5, GROUND, 0.0), Vector2((x1 - x0) * 0.5 - 1.0, 4.6), Kit.F.TOP, Color(0.52, 0.505, 0.455), 0.80)
+	# 벽과 난간 밑을 따라 난 도랑. 물때로 검어서 바닥 저쪽 끝에 밝은 줄이 서지 않는다
+	k.block(Vector3(-400.0, GROUND, BACK - 4.0), Vector3(2800.0, GROUND + 6.0, PIT_BACK), Kit.M.FLOOR, {"tint": Parts.CONC * 0.36, "b": Vector4(176.0, 0.40, 0.0, 0.0), "wear": 0.7, "r": 0.8})
 	# 물이 고인 자리. 낮은 곳과 관 아래다. 승강로의 빛과 등이 비친다.
 	for e in [[1306.0, -112.0, 92.0, 40.0], [1586.0, -36.0, 74.0, 22.0], [742.0, -96.0, 52.0, 34.0], [1176.0, -190.0, 46.0, 30.0], [2370.0, -196.0, 64.0, 40.0], [2150.0, -60.0, 70.0, 24.0], [250.0, -58.0, 84.0, 26.0], [520.0, -118.0, 60.0, 30.0]]:
 		k.mark(Kit.K.POOL, Vector3(float(e[0]), GROUND, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color.BLACK, 1.0)
@@ -317,7 +316,7 @@ func _quay() -> void:
 	for e in pits:
 		var s: Vector2 = e
 		k.put(Kit.S.GRATE, Vector3((s.x + s.y) * 0.5, GROUND + 3.0, (PIT_BACK + EDGE) * 0.5 - 2.0), Vector3((s.y - s.x) * 0.5, 3.0, (EDGE - PIT_BACK) * 0.5 - 2.0), Kit.M.STEEL,
-			{"tint": Parts.BARE * 0.5, "a": Vector4(6.4, 0.7, 26.0, 0.8), "b": Vector4(0.5, 0.0, 0.0, 0.0)})
+			{"tint": Parts.BARE * 0.28, "a": Vector4(6.4, 0.7, 26.0, 0.8), "b": Vector4(0.9, 0.0, 0.0, 0.0)})
 	_on(Kit.HOLD, 0)
 	for e in pits:
 		var s: Vector2 = e
@@ -330,7 +329,7 @@ func _quay() -> void:
 		k.block(Vector3(s.x, GROUND + 5.0, -60.0), Vector3(s.y, GROUND + 66.0, EDGE - 2.0), Kit.M.CONCRETE, c)
 		k.block(Vector3(s.x + 10.0, GROUND + 60.0, -80.0), Vector3(s.y - 10.0, 1100.0, -34.0), Kit.M.CONCRETE, {"tint": Parts.CONC * 0.8, "b": Vector4(140.0, 96.0, 1.0, 1.0), "wear": 0.5})
 		# 바닥 끝에 박은 쇠 모서리
-		k.block(Vector3(s.x, GROUND, EDGE - 4.0), Vector3(s.y, GROUND + 13.0, EDGE), Kit.M.PAINT, {"tint": Parts.STEEL_L * 1.2, "wear": 0.95, "r": 1.1, "b": Vector4(0.7, 0.0, 0.0, 0.0)})
+		k.block(Vector3(s.x, GROUND + 0.6, EDGE - 4.0), Vector3(s.y, GROUND + 13.0, EDGE), Kit.M.PAINT, {"tint": Parts.STEEL, "wear": 0.6, "r": 1.1, "b": Vector4(0.7, 0.0, 0.0, 0.0)})
 	_under(spans)
 	# 구덩이의 옆벽과 안쪽 벽
 	_on(L.PIT)
@@ -345,10 +344,10 @@ func _under(spans: Array) -> void:
 	var z: float = EDGE - 2.0
 	for e in spans:
 		var s: Vector2 = e
-		# 구덩이가 가까워지는 자리에만 칠한 노랑 빗금. 발이 닿는 위쪽부터 닳았다
+		# 구덩이가 가까워지는 자리에만 칠한 흰 빗금. 노랑은 움직이는 것의 색이라 바닥에는 쓰지 않는다
 		for x in [s.x + 47.0, s.y - 47.0]:
 			if float(x) > -60.0 and float(x) < 2660.0:
-				k.mark(Kit.K.HAZARD, Vector3(float(x), GROUND + 22.0, z), Vector2(46.0, 7.0), Kit.F.WALL, Color(0.36, 0.265, 0.085), 0.72, Vector4(15.0, 1.0, 0.0, 0.0))
+				k.mark(Kit.K.HAZARD, Vector3(float(x), GROUND + 22.0, z), Vector2(46.0, 7.0), Kit.F.WALL, Color(0.34, 0.33, 0.30), 0.60, Vector4(15.0, 1.0, 0.0, 0.0))
 	for e in [[92.0, 30.0], [418.0, 44.0], [640.0, 26.0], [1192.0, 34.0], [1410.0, 40.0], [1560.0, 28.0], [2170.0, 36.0], [2372.0, 46.0], [2540.0, 26.0]]:
 		k.mark(Kit.K.RUN, Vector3(float(e[0]), GROUND + 42.0, z), Vector2(float(e[1]), 32.0), Kit.F.WALL, Color(0.085, 0.075, 0.064), 0.80, Vector4(8.0, 0.5, 0.0, 0.0))
 	for e in [[250.0, 60.0], [1300.0, 70.0], [2440.0, 60.0]]:
@@ -456,9 +455,9 @@ func _tower() -> void:
 	k.put(Kit.S.CYL, Vector3(1423.0, 530.0, -26.4), Vector3(3.6, 1.0, 3.6), Kit.M.PAINT, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Color(0.32, 0.31, 0.28), "wear": 0.7})
 	k.put(Kit.S.CYL, Vector3(1423.0, 519.0, -26.4), Vector3(1.5, 0.8, 1.5), Kit.M.GLOW, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Color(1.0, 0.95, 0.85), "b": Vector4(0.9, 0.0, 0.0, 0.0)})
 	p.conduit(Vector3(1423.0, 92.0, -31.0), Vector3(1423.0, 512.0, -31.0), 1.5)
-	# 고정 발판
-	p.plate(Vector3(x - w, y, -56.0), Vector3(x + w, y + 4.0, 5.0), Parts.STEEL_L, 0.7)
-	p.beam(Vector3(x - w, y + 12.0, 0.5), Vector3(x + w, y + 12.0, 0.5), 4.0, 8.0, Parts.STEEL_L, 0.55, 90.0)
+	# 고정 발판. 앞 모서리의 흰 칠은 _lips 가 두른다.
+	p.plate(Vector3(x - w, y + 0.4, -56.0), Vector3(x + w, y + 4.0, 4.0), Parts.STEEL_L * 0.8, 0.6)
+	p.beam(Vector3(x - w, y + 12.5, 0.5), Vector3(x + w, y + 12.5, 0.5), 4.0, 8.0, Parts.STEEL, 0.5, 90.0)
 	p.beam(Vector3(x - 92.0, y + 14.0, -50.0), Vector3(x + 92.0, y + 14.0, -50.0), 5.0, 9.0, Parts.STEEL, 0.5, 90.0)
 	for i in 4:
 		var bx: float = x - w + 10.0 + float(i) * (w * 2.0 - 20.0) / 3.0
@@ -476,31 +475,42 @@ func _lattice(x: float, y0: float, y1: float, z0: float, z1: float, half: float)
 			{"rot": Vector3(0.0, 0.0, 90.0), "tint": Parts.STEEL, "wear": 0.5, "a": Vector4(27.0, 0.9, 1.1, 0.0), "b": Vector4(0.9, 0.0, 0.0, 0.0)})
 
 # ── 구덩이를 건너는 레일 ────────────────────────────────────
+# 밟는 자리가 아니다. 형강으로 지으면 평평한 윗면이 발판으로 보여 플레이어가 뛰어내리므로, 가는 봉 두 줄만 건너지른다.
+# 봉은 빛을 먹는 검은색이라 위에 밝은 줄이 서지 않는다. 양 끝의 노란 멈춤쇠는 발판 끝이 거기까지 간다는 표시다.
 
-const RAIL_Z: float = -68.0
+const RAIL_Z: float = -22.0
 
 func _tracks() -> void:
 	_on(L.FIX)
-	_track(map["moving_platforms"][0], 664.0, 1226.0, [676.0, 788.0, 1134.0, 1216.0])
-	_track(map["moving_platforms"][2], 1512.0, 2206.0, [1656.0, 2044.0, 2192.0])
+	_track(map["moving_platforms"][0], [776.0, 884.0, 1013.0, 1118.0])
+	_track(map["moving_platforms"][2], [1662.0, 1771.0, 1863.0, 1968.0, 2057.0])
+	# 한쪽 끝은 승강탑의 다리와 1번 기둥이 잡고, 다른 쪽 끝만 가는 기둥이 뒤에서 받친다.
+	# 1번 기둥은 시차가 다른 층이라 잇는 쇠를 그리면 카메라가 움직일 때 어긋난다. 멈춤쇠가 가려 주므로 그리지 않는다.
+	var a: Vector2 = map["moving_platforms"][0]["from"]
+	var b: Vector2 = map["moving_platforms"][2]["from"]
+	p.plate(Vector3(1217.0, a.y + 6.0, -50.0), Vector3(1228.0, a.y + 14.0, -28.0), Parts.STEEL * 0.7, 0.4)
+	for e in [Vector2(698.0, a.y), Vector2(2142.0, b.y)]:
+		var v: Vector2 = e
+		p.plate(Vector3(v.x - 1.4, v.y - 2.0, -60.0), Vector3(v.x + 1.4, GROUND, -56.0), Parts.STEEL * 0.7, 0.35)
+		p.plate(Vector3(v.x - 1.4, v.y + 1.0, -58.0), Vector3(v.x + 1.4, v.y + 8.0, -28.0), Parts.STEEL * 0.7, 0.35)
 
-func _track(m: Dictionary, x0: float, x1: float, legs: Array) -> void:
-	var y: float = (m["from"] as Vector2).y + 14.0
-	var z: float = RAIL_Z
-	# 밟는 자리가 아니라서 윗면이 밝으면 안 된다. 바퀴가 다니는 보라 기름때로 검다.
-	p.beam(Vector3(x0, y + 11.0, z), Vector3(x1, y + 11.0, z), 9.0, 11.0, Parts.STEEL, 0.42, 90.0, 2.0, 2.2, 78.0, 1.0)
-	k.block(Vector3(x0, y - 2.2, z - 1.6), Vector3(x1, y, z + 1.6), Kit.M.PAINT, {"tint": Parts.STEEL * 0.5, "wear": 0.2, "b": Vector4(0.4, 0.0, 0.0, 1.0), "r": 0.6})
-	for x in legs:
-		p.beam(Vector3(float(x), y + 22.0, z), Vector3(float(x), GROUND, z), 6.0, 7.0, Parts.STEEL, 0.55)
-		p.plate(Vector3(float(x) - 11.0, GROUND - 2.5, z - 12.0), Vector3(float(x) + 11.0, GROUND, z + 12.0), Parts.STEEL, 0.7)
-	# 승강대가 닿아 서는 완충기. 버팀대에 기댄 쇠판과 검은 고무
+func _track(m: Dictionary, ties: Array) -> void:
+	var y: float = (m["from"] as Vector2).y + 4.6       # 뒤로 물러난 만큼 낮춰야 화면에서 발판 두께의 가운데를 지난다
 	var half: float = float(m["w"]) * 0.5
-	for e in [[(m["from"] as Vector2).x - half - 1.0, -1.0], [(m["to"] as Vector2).x + half + 1.0, 1.0]]:
+	var x0: float = (m["from"] as Vector2).x - half - 1.0
+	var x1: float = (m["to"] as Vector2).x + half + 1.0
+	for dy in [-4.6, 4.6]:
+		k.bar(Kit.S.CYL, Vector3(x0 - 8.0, y + float(dy), RAIL_Z), Vector3(x1 + 8.0, y + float(dy), RAIL_Z), 1.6, 1.6, Kit.M.PLAIN, DULL)
+	# 두 봉을 묶는 짧은 쇠
+	for x in ties:
+		k.block(Vector3(float(x) - 1.5, y - 7.0, RAIL_Z - 2.4), Vector3(float(x) + 1.5, y + 7.0, RAIL_Z + 1.0), Kit.M.PLAIN, DULL)
+	# 발판이 닿아 서는 멈춤쇠. 검은 고무를 물린 노란 쇳덩이다
+	for e in [[x0, -1.0], [x1, 1.0]]:
 		var x: float = e[0]
 		var d: float = e[1]
-		k.put(Kit.S.CYL, Vector3(x + 3.5 * d, y - 12.0, z), Vector3(5.2, 3.5, 5.2), Kit.M.RUBBER, {"rot": Vector3(0.0, 0.0, 90.0), "tint": Color(0.030, 0.030, 0.031), "r": 1.4})
-		p.plate(Vector3(x + 8.2 * d - 1.2, y - 21.0, z - 8.0), Vector3(x + 8.2 * d + 1.2, y - 2.0, z + 8.0), AMBER * 0.75, 0.55)
-		k.bar(Kit.S.ANGLE, Vector3(x + 9.0 * d, y - 19.0, z), Vector3(x + 25.0 * d, y - 2.0, z), 2.2, 2.2, Kit.M.PAINT, {"tint": Parts.STEEL, "wear": 0.4, "r": 0.2, "a": Vector4(1.0, 0.0, 0.0, 0.0), "b": Vector4(0.5, 0.0, 0.0, 0.0)})
+		k.put(Kit.S.CYL, Vector3(x + 2.4 * d, y, RAIL_Z), Vector3(5.0, 2.4, 5.0), Kit.M.RUBBER, {"rot": Vector3(0.0, 0.0, 90.0), "tint": Color(0.030, 0.030, 0.031), "r": 1.4})
+		k.block(Vector3(x + 10.5 * d - 6.0, y - 8.5, RAIL_Z - 7.0), Vector3(x + 10.5 * d + 6.0, y + 8.5, RAIL_Z + 7.0), Kit.M.PAINT, {"tint": SAFETY, "wear": 0.38, "r": 1.2, "b": Vector4(0.6, 0.0, 0.20, 0.0)})
+		k.put(Kit.S.CYL, Vector3(x + 10.5 * d, y, RAIL_Z + 7.4), Vector3(2.4, 0.9, 2.4), Kit.M.PAINT, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Parts.BLACK, "wear": 0.2, "r": 0.4})
 
 # ── 가시 ───────────────────────────────────────────────────
 # 앞줄의 끝은 판정과 같은 y = 570 이고 간격도 게임과 같다(24px). 뒷줄은 낮아서 화면에서 앞줄보다 솟지 않는다.
@@ -522,9 +532,9 @@ func _spikes() -> void:
 				var x: float = mid + (float(i) - float(many - 1) * 0.5) * 24.0
 				k.put(Kit.S.CONES, Vector3(x, (top + 594.0) * 0.5, z), Vector3(4.9, (594.0 - top) * 0.5, 4.9), Kit.M.HOT,
 						{"rot": Vector3(0.0, 45.0, 0.0), "tint": Color(1.0, 0.20, 0.022), "a": Vector4(9.8, 4.7, 1.0, 0.0), "b": Vector4(1.7 * float(row[3]), 0.0, 0.0, 0.0)})
-			p.plate(Vector3(c - half - 3.0, 593.0, z - 7.0), Vector3(c + half + 3.0, 601.0, z + 7.0), Parts.STEEL * 0.8, 0.8)
+			k.block(Vector3(c - half - 3.0, 593.0, z - 7.0), Vector3(c + half + 3.0, 601.0, z + 7.0), Kit.M.PAINT, {"tint": DANGER if z > -10.0 else Parts.STEEL * 0.4, "wear": 0.42, "r": 0.5, "b": Vector4(0.8, 0.0, 0.0, 0.85)})
 		for ex in [c - half - 1.0, c + half + 1.0]:
-			p.plate(Vector3(float(ex) - 3.0, 588.0, -70.0), Vector3(float(ex) + 3.0, 602.0, 7.0), Parts.STEEL, 0.7)
+			k.block(Vector3(float(ex) - 3.0, 588.0, -70.0), Vector3(float(ex) + 3.0, 602.0, 7.0), Kit.M.PAINT, {"tint": DANGER, "wear": 0.42, "r": 0.5, "b": Vector4(0.8, 0.0, 0.0, 0.7)})
 		k.rect_light(Vector3(c, 586.0, -16.0), Vector3(half - 10.0, 0.0, 0.0), Vector3(0.0, 0.0, 6.0), Vector3(0.0, -1.0, -0.4), Color(1.0, 0.33, 0.07), 0.55, 80.0, 90.0, G.HOT)
 		k.rect_light(Vector3(c, 606.0, -40.0), Vector3(half - 10.0, 0.0, 0.0), Vector3(0.0, 0.0, 40.0), Vector3(0.0, 1.0, -0.1), Color(1.0, 0.36, 0.09), 0.30, 80.0, 90.0, G.HOT)
 
@@ -600,19 +610,18 @@ func _movers() -> void:
 		_on(int(e[0]), Kit.MOVER)
 		var m: Dictionary = map["moving_platforms"][int(e[1])]
 		_deck(_middle(m), float(m["w"]) * 0.5)
-		_carriage(_middle(m), float(m["w"]) * 0.5)
 	_on(L.LIFT, Kit.MOVER)
 	var up: Dictionary = map["moving_platforms"][1]
 	var c: Vector2 = _middle(up)
 	_deck(c, float(up["w"]) * 0.5)
 	# 탑의 두 다리를 무는 안내 팔과 밧줄을 거는 멍에
-	p.beam(Vector3(c.x - 88.0, c.y + 6.0, -48.0), Vector3(c.x + 88.0, c.y + 6.0, -48.0), 4.0, 6.0, Parts.STEEL, 0.5, 90.0)
+	k.block(Vector3(c.x - 88.0, c.y + 1.0, -52.0), Vector3(c.x + 88.0, c.y + 10.0, -44.0), Kit.M.PLAIN, DULL)
 	for s in [-1.0, 1.0]:
 		for dy in [-9.0, 14.0]:
 			k.put(Kit.S.CYL, Vector3(c.x + 77.0 * float(s), c.y + float(dy), -46.0), Vector3(4.6, 3.0, 4.6), Kit.M.STEEL, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Parts.BARE * 0.8, "b": Vector4(0.2, 0.0, 0.0, 0.0)})
 		p.plate(Vector3(c.x + 79.0 * float(s) - 3.0, c.y - 16.0, -53.0), Vector3(c.x + 79.0 * float(s) + 3.0, c.y + 20.0, -49.0), Parts.STEEL, 0.5)
-	p.plate(Vector3(c.x - 11.0, c.y - 22.0, -66.0), Vector3(c.x + 11.0, c.y + 4.0, -58.0), Parts.STEEL, 0.6)
-	k.put(Kit.S.CYL, Vector3(c.x, c.y - 24.0, -62.0), Vector3(4.0, 5.0, 4.0), Kit.M.STEEL, {"tint": Parts.BARE * 0.7})
+	k.block(Vector3(c.x - 9.0, c.y - 20.0, -66.0), Vector3(c.x + 9.0, c.y + 4.0, -58.0), Kit.M.PLAIN, DULL)
+	k.put(Kit.S.CYL, Vector3(c.x, c.y - 23.0, -62.0), Vector3(3.4, 5.0, 3.4), Kit.M.PLAIN, DULL)
 	# 평형추. 쇳덩이를 틀에 포개 넣었다.
 	_on(L.WEIGHT, Kit.MOVER)
 	var wy: float = 350.0
@@ -627,36 +636,58 @@ func _movers() -> void:
 	k.put(Kit.S.SHEAVE, Vector3(WHEEL_A.x, WHEEL_A.y, -63.0), Vector3(WHEEL_R + 1.5, WHEEL_R + 1.5, 4.5), Kit.M.PAINT, {"tint": Parts.STEEL * 1.2, "wear": 0.7, "a": Vector4(4.2, 1.0, 5.0, 5.0), "b": Vector4(0.9, 0.0, 0.0, 0.0)})
 	k.rect_light(Vector3(WHEEL_A.x, WHEEL_A.y, 500.0), Vector3(300.0, 0.0, 0.0), Vector3(0.0, 300.0, 0.0), Vector3(0.0, 0.0, -1.0), Color(1.0, 1.0, 1.0), 0.35, 88.0, 89.0, G.PLAIN)
 
-# 승강대의 상판. 밟는 면은 가운데에서 12 위, 두께는 24 다. 앞 모서리의 호박색 띠와 양 끝의 빗금이 움직이는 발판이라는 표시다.
+# 승강대의 상판. 밟는 면은 가운데에서 12 위, 두께는 24 다.
+# 앞 모서리 전체에 안전 노랑을 두르고 양 끝에 빗금판을 단다. 노란 윗선과 빗금은 움직이는 발판에만 있다.
 func _deck(c: Vector2, half: float) -> void:
 	var y: float = c.y - 12.0
 	var x0: float = c.x - half
 	var x1: float = c.x + half
-	k.block(Vector3(x0, y, -50.0), Vector3(x1, y + 3.0, 4.0), Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.72, "wear": 0.88, "r": 0.6, "b": Vector4(0.7, 0.0, 0.0, 0.0), "takes": true})
-	k.mark(Kit.K.SCUFF, Vector3(c.x, y, -24.0), Vector2(half - 6.0, 22.0), Kit.F.TOP, Color(0.050, 0.048, 0.046), 0.75)
-	k.mark(Kit.K.TYRE, Vector3(c.x, y, -20.0), Vector2(half - 2.0, 14.0), Kit.F.TOP, Color.BLACK, 0.7, Vector4(5.0, 0.0, 0.0, 0.0))
+	# 미끄럼을 막는 검은 깔판. 앞의 노란 띠보다 밝거나 넓으면 회색 널빤지로 보인다
+	k.block(Vector3(x0, y + 0.3, -34.0), Vector3(x1, y + 3.0, 0.0), Kit.M.PLAIN, {"tint": Color(0.030, 0.030, 0.030), "r": 0.6, "b": Vector4(0.0, 0.0, 0.0, 1.0), "takes": true})
+	k.mark(Kit.K.SCUFF, Vector3(c.x, y + 0.3, -22.0), Vector2(half - 6.0, 10.0), Kit.F.TOP, Color(0.060, 0.058, 0.055), 0.5)
 	# 앞 보. 위아래 날개가 있는 홈강이다.
-	k.block(Vector3(x0, y + 2.0, 0.0), Vector3(x1, y + 21.0, 3.0), Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.72, "wear": 0.55, "r": 0.5, "b": Vector4(0.9, 0.0, 0.0, 0.0), "takes": true})
-	k.block(Vector3(x0, y, 1.0), Vector3(x1, y + 3.4, 6.5), Kit.M.PAINT, {"tint": AMBER * 1.25, "wear": 0.62, "r": 0.8, "b": Vector4(0.5, 0.0, 0.0, 0.0)})
-	k.block(Vector3(x0, y + 20.6, 1.0), Vector3(x1, y + 24.0, 6.0), Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.8, "wear": 0.7, "r": 0.7, "b": Vector4(0.9, 0.0, 0.0, 0.0)})
+	k.block(Vector3(x0, y + 2.0, 0.0), Vector3(x1, y + 21.0, 3.0), Kit.M.PAINT, {"tint": Parts.STEEL * 0.75, "wear": 0.45, "r": 0.5, "b": Vector4(0.9, 0.0, 0.0, 0.0), "takes": true})
+	k.block(Vector3(x0, y, -12.0), Vector3(x1, y + 4.6, 6.5), Kit.M.PAINT, {"tint": SAFETY, "wear": 0.46, "r": 0.9, "b": Vector4(0.5, 0.0, 0.22, 0.0), "takes": true})
+	k.mark(Kit.K.SCUFF, Vector3(c.x, y, -3.0), Vector2(half * 0.7, 7.0), Kit.F.TOP, Color(0.060, 0.052, 0.040), 0.45)
+	k.block(Vector3(x0, y + 20.6, 1.0), Vector3(x1, y + 24.0, 6.0), Kit.M.PAINT, {"tint": Parts.STEEL * 0.8, "wear": 0.5, "r": 0.7, "b": Vector4(0.9, 0.0, 0.0, 0.0)})
 	for s in [-1.0, 1.0]:
-		var ex: float = c.x + (half - 11.0) * float(s)
-		k.block(Vector3(ex - 11.0, y + 3.2, 2.0), Vector3(ex + 11.0, y + 21.0, 5.2), Kit.M.PAINT, {"tint": AMBER, "wear": 0.55, "r": 0.5, "b": Vector4(0.6, 0.0, 0.0, 0.0), "takes": true})
-		k.mark(Kit.K.HAZARD, Vector3(ex, y + 12.0, 5.2), Vector2(12.0, 10.0), Kit.F.WALL, INK, 0.95, Vector4(9.5, float(s), 0.0, 0.0))
-	# 보강판과 볼트
-	var n: int = int((half * 2.0 - 50.0) / 26.0)
-	for i in n:
-		var x: float = c.x + (float(i) - float(n - 1) * 0.5) * 26.0
-		k.block(Vector3(x - 0.8, y + 3.0, 2.5), Vector3(x + 0.8, y + 21.0, 5.0), Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.8, "wear": 0.6, "r": 0.3, "b": Vector4(0.8, 0.0, 0.0, 0.0)})
-	for bx in [x0 + 26.0, x1 - 26.0]:
-		p.beam(Vector3(float(bx), y + 12.0, -48.0), Vector3(float(bx), y + 12.0, 0.0), 4.0, 8.0, Parts.STEEL, 0.5)
+		var ex: float = c.x + (half - 12.0) * float(s)
+		k.block(Vector3(ex - 12.0, y + 4.6, 2.0), Vector3(ex + 12.0, y + 24.0, 6.2), Kit.M.PAINT, {"tint": SAFETY, "wear": 0.45, "r": 0.6, "b": Vector4(0.6, 0.0, 0.22, 0.0), "takes": true})
+		k.mark(Kit.K.HAZARD, Vector3(ex, y + 14.6, 6.2), Vector2(13.0, 10.0), Kit.F.WALL, INK, 1.0, Vector4(11.0, float(s), 0.0, 0.0))
+		# 봉을 무는 바퀴의 굴대집. 움직이는 물건이라는 것을 가운데에서 한 번 더 알린다
+		for ring in [[6.8, 5.0, Parts.BARE * 0.9, 0.05], [4.9, 5.4, Parts.BLACK, 0.0], [2.3, 6.6, Parts.BARE * 0.9, 0.06]]:
+			k.put(Kit.S.CYL, Vector3(c.x + 15.0 * float(s), y + 13.0, float(ring[1]) - 1.0), Vector3(float(ring[0]), 1.0, float(ring[0])), Kit.M.PAINT, {"rot": Vector3(90.0, 0.0, 0.0), "tint": ring[2], "wear": 0.4, "r": 0.5, "b": Vector4(0.5, 0.0, float(ring[3]), 0.0)})
+	# 보강판
+	for dx in [-52.0, -34.0, 34.0, 52.0]:
+		if absf(float(dx)) < half - 26.0:
+			k.block(Vector3(c.x + float(dx) - 0.8, y + 4.0, 2.5), Vector3(c.x + float(dx) + 0.8, y + 21.0, 5.0), Kit.M.PAINT, {"tint": Parts.STEEL * 0.8, "wear": 0.5, "r": 0.3, "b": Vector4(0.8, 0.0, 0.0, 0.0)})
 
-# 레일 위를 구르는 바퀴와 그 틀
-func _carriage(c: Vector2, half: float) -> void:
-	var y: float = c.y + 12.0
-	p.plate(Vector3(c.x - half + 18.0, y - 18.0, RAIL_Z - 5.0), Vector3(c.x + half - 18.0, y - 6.0, RAIL_Z + 18.0), Parts.STEEL, 0.5)
-	for s in [-1.0, 1.0]:
-		k.put(Kit.S.SHEAVE, Vector3(c.x + (half - 34.0) * float(s), y - 7.5, RAIL_Z), Vector3(8.0, 8.0, 3.0), Kit.M.STEEL, {"tint": Parts.BARE * 0.9, "a": Vector4(2.2, 1.0, 2.6, 0.0), "b": Vector4(0.2, 0.0, 0.0, 0.0)})
+# ── 밟는 끝 ─────────────────────────────────────────────────
+# 움직이지 않는 바닥과 발판의 앞 모서리에 바랜 흰 칠을 두른다. 화면에서 옅은 윗선이 있으면 설 수 있는 자리다.
+# 한 번에 칠한 것이 아니라 토막마다 닳은 모양이 다르다.
+
+func _lips() -> void:
+	_on(L.FIX)
+	var pits: Array = _pits()
+	var a: Vector2 = pits[0]
+	var b: Vector2 = pits[1]
+	for e in [Vector2(-60.0, a.x), Vector2(a.y, b.x), Vector2(b.y, (map["goal_pos"] as Vector2).x + 180.0)]:
+		var s: Vector2 = e
+		var x: float = s.x
+		var i: int = 0
+		while x < s.y - 1.0:
+			var to: float = minf(x + [212.0, 268.0, 178.0, 244.0, 231.0][i % 5], s.y)
+			if s.y - to < 70.0:
+				to = s.y
+			_lip(x, to, GROUND, 3.0, EDGE + 0.6, 0.14)
+			x = to + 0.7
+			i += 1
+	var up: Dictionary = map["platforms"][0]
+	var c: Vector2 = up["pos"]
+	_lip(c.x - float(up["w"]) * 0.5, c.x + float(up["w"]) * 0.5, c.y - 12.0, 4.0, 6.4, 0.18)
+
+func _lip(x0: float, x1: float, y: float, thick: float, z: float, shine: float) -> void:
+	k.block(Vector3(x0, y - 0.1, 0.0), Vector3(x1, y + thick, z), Kit.M.PAINT, {"tint": LIP, "wear": 0.46, "r": 0.9, "b": Vector4(0.5, 0.0, shine, 0.0)})
 
 # ── 빛 ─────────────────────────────────────────────────────
 

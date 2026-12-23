@@ -36,8 +36,8 @@ func pillar(lo: Vector3, hi: Vector3, cut: float, tint: Color, o: Dictionary = {
 func beam(a: Vector3, b: Vector3, w: float, d: float, tint: Color = STEEL, wear: float = 0.42, roll: float = 0.0, web: float = 1.6, flange: float = 1.8, stiff: float = 0.0, grease: float = 0.0) -> void:
 	k.bar(Kit.S.HBEAM, a, b, w, d, Kit.M.PAINT, {"tint": tint, "wear": wear, "r": 0.35, "a": Vector4(flange, web, stiff, 0.0), "b": Vector4(0.8, 0.5, 0.0, grease)}, roll)
 
-func plate(lo: Vector3, hi: Vector3, tint: Color = STEEL, wear: float = 0.45) -> void:
-	k.block(lo, hi, Kit.M.PAINT, {"tint": tint, "wear": wear, "r": 0.4, "b": Vector4(0.8, 0.5, 0.0, 0.0)})
+func plate(lo: Vector3, hi: Vector3, tint: Color = STEEL, wear: float = 0.45, grease: float = 0.0) -> void:
+	k.block(lo, hi, Kit.M.PAINT, {"tint": tint, "wear": wear, "r": 0.4, "b": Vector4(0.8, 0.5, 0.0, grease)})
 
 # 볼트로 죈 덧판
 func bolted(at: Vector3, half: Vector2, thick: float, tint: Color = STEEL, step: Vector2 = Vector2(7.0, 7.0)) -> void:
@@ -71,11 +71,12 @@ func sag(a: Vector3, b: Vector3, drop: float, r: float = 0.9, tint: Color = BLAC
 		{"rot": Vector3(0.0, turn, 0.0), "tint": tint, "a": Vector4(r, rise, 0.0, 0.0), "r": 0.1})
 
 # 난간. 관을 용접한 것이고 발끝 판이 있다.
-func railing(x0: float, x1: float, y: float, z: float, h: float = 35.0, step: float = 48.0, tint: Color = STEEL) -> void:
+# r 은 관의 반지름이다. dull 을 켜면 번들거리지 않는 검은 난간이 된다. 뒤에서 빛이 들어도 윗줄이 빛나지 않는다.
+func railing(x0: float, x1: float, y: float, z: float, h: float = 35.0, step: float = 48.0, tint: Color = STEEL, r: float = 1.5, dull: bool = false) -> void:
 	var w: float = x1 - x0
 	var n: float = maxf(1.0, roundf((w - 3.0) / step))
-	k.put(Kit.S.RAILING, Vector3((x0 + x1) * 0.5, y - h * 0.5, z), Vector3(w * 0.5, h * 0.5, 1.6), Kit.M.PAINT,
-		{"tint": tint, "wear": 0.55, "a": Vector4((w - 3.0) / n, 1.5, 1.0, 4.0), "b": Vector4(0.7, 0.0, 0.0, 0.0)})
+	k.put(Kit.S.RAILING, Vector3((x0 + x1) * 0.5, y - h * 0.5, z), Vector3(w * 0.5, h * 0.5, r + 0.1), Kit.M.PLAIN if dull else Kit.M.PAINT,
+		{"tint": tint, "wear": 0.55, "takes": false, "a": Vector4((w - 3.0) / n, r, 1.0, 4.0), "b": Vector4(0.0, 0.0, 0.0, 1.0) if dull else Vector4(0.7, 0.0, 0.0, 0.0)})
 
 # 투광등 하나. aim 쪽을 비춘다. power 는 유리의 밝기다.
 func flood(at: Vector3, aim: Vector3, size: Vector2, power: float, inner: float, outer: float, group: int = 1, col: Color = FLOOD, tint: Color = STEEL) -> void:
@@ -171,7 +172,7 @@ func shutter(x0: float, x1: float, y0: float, y1: float, z: float, tint: Color) 
 		{"tint": tint, "wear": 0.62, "r": 1.3, "a": Vector4(6.2, 0.25, 0.0, 0.0), "b": Vector4(0.9, 0.0, 0.0, 0.0), "takes": true})
 	for x in [x0, x1]:
 		plate(Vector3(float(x) - 4.0, y0, z - 5.0), Vector3(float(x) + 4.0, y1, z + 2.0), STEEL, 0.65)
-	plate(Vector3(x0 - 6.0, y0 - 17.0, z - 8.0), Vector3(x1 + 6.0, y0 + 1.0, z + 9.0), STEEL, 0.5)
+	plate(Vector3(x0 - 6.0, y0 - 17.0, z - 8.0), Vector3(x1 + 6.0, y0 + 1.0, z + 9.0), STEEL, 0.5, 1.0)      # 상자의 윗면은 때로 검다. 바로 위의 등을 받아 밝아지면 디딜 턱으로 보인다
 	plate(Vector3(x0 + 4.0, y1 - 6.0, z - 6.0), Vector3(x1 - 4.0, y1 - 1.0, z + 1.4), STEEL * 0.8, 0.75)
 
 # 갈고리와 도르래 덩이. at 은 갈고리 끝, top 은 사슬이 매달린 높이다.
