@@ -67,15 +67,18 @@ func zones() -> Dictionary:
 
 func beams() -> Array:
 	# 매단 등의 빛줄기는 등과 같은 깊이에 하나씩 둔다. 뒤의 벽에 함께 구우면 카메라가 움직일 때 등과 빛줄기가 어긋난다
+	# 김은 두 통의 뒤에서 짙고 앞에서 옅다. 뒤의 것은 통을 보지 않고 구워서, 카메라가 움직여도 김에 통 모양의 구멍이 나지 않는다
+	var steam: Dictionary = {"from": Vector3(3756.0, gy + 296.0, -280.0), "to": Vector3(3756.0, 120.0, -280.0), "wide": 25.0, "floor": gy + 90.0, "stop": BACK, "fog_lights": G.PIT, "soft": [40.0, 26.0, 120.0]}
 	var out: Array = [
-		{"name": "steam", "from": Vector3(3756.0, gy + 296.0, -280.0), "to": Vector3(3756.0, 120.0, -280.0), "wide": 25.0, "floor": gy + 90.0, "stop": BACK, "fog": 0.0080, "fog_lights": G.PIT, "order": [[-345.0, 0.8], [-150.0, 0.2]]},
+		steam.merged({"name": "steam_a", "fog": 0.0064, "behind": -345.0, "order": [[-345.0, 1.0]]}),
+		steam.merged({"name": "steam_b", "fog": 0.0018, "order": [[-150.0, 1.0]]}),
 	]
 	for i in SPOTS.size():
 		var at: Vector3 = SPOTS[i][0]
 		out.append({"name": "spot%d" % i, "from": at + Vector3(0.0, 8.0, 0.0), "to": Vector3(at.x, gy, at.z), "wide": 40.0, "stop": BACK, "fog": 0.0011, "fog_lights": G.TOP, "order": [[at.z + 24.0, 1.0]]})
 	for i in AISLE.size():
 		var e: Vector2 = AISLE[i]
-		out.append({"name": "aisle%d" % i, "from": Vector3(e.x, HANG + 8.0, e.y), "to": Vector3(e.x, gy, e.y), "wide": 50.0, "fog": 0.0011, "fog_lights": G.AISLE << i, "order": [[e.y + 34.0, 1.0]]})
+		out.append({"name": "aisle%d" % i, "from": Vector3(e.x, HANG + 8.0, e.y), "to": Vector3(e.x, gy, e.y), "wide": 50.0, "fog": 0.0011, "fog_lights": G.AISLE << i, "behind": e.y + 34.0, "order": [[e.y + 34.0, 1.0]]})
 	return out
 
 func rig() -> Dictionary:
