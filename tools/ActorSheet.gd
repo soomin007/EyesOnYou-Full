@@ -326,6 +326,8 @@ func _poses(job: String) -> Array:
 				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "script": [[40, {}], [6, {"bomb_cd": 1.6}]]},
 				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "elite": true, "script": [[40, {}]]},
 				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "script": [[40, {}]], "tint": Color(1.6, 1.6, 1.6)},
+				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "script": [[40, {}]], "dying": 14},
+				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "script": [[40, {}]], "dying": 40},
 			]
 		"bomber":
 			var bb := Vector2(28.0, 40.0)

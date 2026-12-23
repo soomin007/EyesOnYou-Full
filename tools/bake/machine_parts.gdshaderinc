@@ -42,27 +42,24 @@ float line2(vec2 p, vec2 a, vec2 b) {
 	return length(p - a - d * clamp(dot(p - a, d) / max(dot(d, d), 0.0001), 0.0, 1.0));
 }
 
-// 세 점으로 휘는 관이나 전선
+// 세 점으로 휘는 곡선에서 (떨어진 거리, 곡선을 따라간 정도 0~1). 짧은 막대 열여섯 개로 이어 재므로 겉에 요철이 생기지 않는다.
+vec2 along(vec3 p, vec3 a, vec3 b, vec3 c) {
+	vec2 best = vec2(1e6, 0.0);
+	vec3 u = a;
+	for (int i = 1; i <= 16; i++) {
+		float t = float(i) / 16.0;
+		vec3 v = mix(mix(a, b, t), mix(b, c, t), t);
+		vec3 d = v - u;
+		float k = clamp(dot(p - u, d) / dot(d, d), 0.0, 1.0);
+		float g = length(p - u - d * k);
+		if (g < best.x) best = vec2(g, (float(i) - 1.0 + k) / 16.0);
+		u = v;
+	}
+	return best;
+}
+
 float bent_tube(vec3 p, vec3 a, vec3 b, vec3 c, float r) {
-	float best = 1e6;
-	float at = 0.0;
-	for (int i = 0; i <= 8; i++) {
-		float t = float(i) / 8.0;
-		vec3 q = mix(mix(a, b, t), mix(b, c, t), t);
-		float d = dot(p - q, p - q);
-		if (d < best) { best = d; at = t; }
-	}
-	float span = 0.0625;
-	for (int i = 0; i < 4; i++) {
-		for (int k = -1; k <= 1; k += 2) {
-			float t = clamp(at + span * float(k), 0.0, 1.0);
-			vec3 q = mix(mix(a, b, t), mix(b, c, t), t);
-			float d = dot(p - q, p - q);
-			if (d < best) { best = d; at = t; }
-		}
-		span *= 0.5;
-	}
-	return sqrt(best) - r;
+	return along(p, a, b, c).x - r;
 }
 
 // 보는 쪽(z)으로 박힌 육각 볼트와 받침쇠
@@ -101,8 +98,8 @@ void painted(vec3 p, vec3 base, float gloss, float old, float worn, float pit, i
 	float faded = smoothstep(0.46, 0.72, cloudy(p * 0.33 + 70.0));
 	col = mix(col, col * vec3(0.98, 1.01, 1.02) + 0.020, faded * (0.35 + 0.65 * old));
 	shine -= 0.07 * faded;
-	float run = smoothstep(0.46, 0.72, cloudy(p * vec3(1.35, 0.30, 1.35) + 40.0));
-	col *= 1.0 - (0.10 + 0.20 * old) * run;
+	float run = smoothstep(0.44, 0.78, cloudy(p * vec3(0.95, 0.24, 0.95) + 40.0));          // 촘촘하고 짙으면 나뭇결로 읽힌다
+	col *= 1.0 - (0.05 + 0.15 * old) * run;
 	col = mix(col, col * vec3(0.48, 0.44, 0.45), pit * 0.58);
 	float e = worn * (0.86 + 0.44 * old) + (cloudy(p * 1.45 + 9.0) - 0.5) * 0.55;
 	col = mix(col, mix(base * 0.42, RUST, 0.35 * old), smoothstep(0.40, 0.50, e) * 0.60);

@@ -43,6 +43,26 @@ MACHINES: dict[str, tuple] = {
         "bogie": ("TRAIN_BOGIE", [-32, -36, 64, 42], STILL, PLAIN),
         "joint": ("TRAIN_JOINT", [-18, -66, 36, 64], STILL, PLAIN),
     }),
+    "drone": (4, {
+        "hull": ("DRONE_HULL", [-18, -14, 36, 26], STILL, PLAIN),
+        "motor": ("DRONE_MOTOR", [-6, -9, 12, 17], STILL, PLAIN),
+        "blade": ("DRONE_BLADE", [-12, -4, 24, 8], STILL, PLAIN),
+        "iris": ("DRONE_IRIS", [-6, -6, 12, 12], STILL, PLAIN),
+        "bomb": ("DRONE_BOMB", [-8, -9, 16, 17], STILL, PLAIN),
+        "claw_l": ("DRONE_CLAW", [-7, -5, 14, 16], STILL, [-1, 0, 0, 0]),
+        "claw_r": ("DRONE_CLAW", [-7, -5, 14, 16], STILL, [1, 0, 0, 0]),
+    }),
+    "jammer": (4, {
+        "base": ("JAMMER_BASE", [-26, -33, 52, 38], STILL, PLAIN),
+        "core": ("JAMMER_CORE", [-10, -10, 20, 20], STILL, PLAIN),
+        "mast": ("JAMMER_MAST", [-8, -17, 16, 22], STILL, PLAIN),
+        "prong_l": ("JAMMER_PRONG", [-16, -24, 20, 30], STILL, [-1, 0, 0, 0]),
+        "prong_r": ("JAMMER_PRONG", [-4, -24, 20, 30], STILL, [1, 0, 0, 0]),
+        "ball": ("JAMMER_BALL", [-8, -8, 16, 16], STILL, PLAIN),
+        "ball_off": ("JAMMER_BALL", [-8, -8, 16, 16], STILL, [1, 0, 0, 0]),
+        "stand": ("JAMMER_STAND", [-25, -40, 50, 44], STILL, PLAIN),
+        "cable": ("JAMMER_CABLE", [-32, -13, 62, 17], STILL, PLAIN),
+    }),
 }
 
 

@@ -1,5 +1,5 @@
 class_name JammerRig
-extends ActorRig
+extends MachineRig
 
 # 재머. 바닥에 받침을 박고 케이블을 끌어온 보라색 교란 장치. 움직이지 않는 설치물이다.
 # 가운데 분홍 고리는 이 기계의 눈이고, 꼭대기 공으로 고리들이 올라가는 모습이 "여기서 무언가를 내보낸다"는 뜻이다.
@@ -20,6 +20,7 @@ const WAVE: int = 5             # 5, 6, 7 고리 셋
 const CORE_BONE: int = 8
 const STAND: int = 9            # 바닥보다 높은 자리에 놓였을 때 드러나는 받침대
 const CABLE: int = 10
+const BALL_OFF: int = 11       # 꺼진 유리알. 구운 몸에만 있다
 
 var _gap: float = 0.0           # 장치 밑에서 바닥까지의 거리
 var _gap_at: Vector2 = Vector2.INF
@@ -119,6 +120,46 @@ func _paint_base(p: ActorPainter) -> void:
 	p.emit = 0.0
 	p.outline = true
 
+# ── 3D 로 구운 몸 ─────────────────────────────────────────
+
+func _sheet() -> String:
+	return "jammer"
+
+func _paint_baked(p: BakedPainter) -> void:
+	p.bone = CABLE
+	p.shade(Vector2(0.0, 0.6), 26.0, 3.4, 0.80)
+	p.part("stand", STAND, -1, 0.0, -1.0)
+	p.part("cable", CABLE, -1, 0.0, -1.0)
+	_baked_waves(p as MachinePainter, PI)          # 고리의 뒤쪽 반은 기둥 뒤로 지나간다
+	p.part("mast", MAST, -1, 0.0, 0.0)
+	p.part("prong_l", PRONG_L, -1, 0.0, 1.0, 0.0, true)
+	p.part("prong_r", PRONG_R, -1, 0.0, 1.0, 0.0, true)
+	_baked_waves(p as MachinePainter, 0.0)
+	p.part("ball_off", BALL_OFF, -1, 0.0, 2.0)
+	p.part("ball", BALL_BONE, -1, 0.0, 2.0, 0.0, false, false)
+	p.bone = BALL_BONE
+	p.chan = 1
+	p.glow(Vector2.ZERO, 17.0, 17.0, Color(BALL.r, BALL.g, BALL.b, 0.62), 2.0, 18)
+	p.chan = 0
+	p.part("base", BASE, -1, 0.0, 2.0, 0.0, true)
+	p.part("core", CORE_BONE, -1, 0.0, 3.0, 0.0, false, false)
+	p.bone = CORE_BONE
+	p.chan = 1
+	p.glow(Vector2.ZERO, 16.0, 16.0, Color(RING.r, RING.g, RING.b, 0.50), 2.0, 20)
+	p.chan = 0
+
+func _baked_waves(p: MachinePainter, from: float) -> void:
+	p.outline = false
+	for i in 3:
+		p.bone = WAVE + i
+		p.lit()
+		p.arc(Vector2.ZERO, Vector2(7.4, 2.3), from, from + PI, 1.0, Color(BALL.r, BALL.g, BALL.b, 0.85 if from == 0.0 else 0.50))
+
+func _dress_baked() -> void:
+	# 꼭대기의 공과 눈이 제 둘레의 갈고리와 함을 분홍으로 물들인다
+	mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(BALL_OFF, 0.0, 0.0, 5.0), Vector4(BASE, 0.0, -14.4, 8.0)]))
+	mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(1.30, 0.50, 1.35, 16.0), Vector4(0.90, 0.22, 0.80, 15.0)]))
+
 func _pose(dt: float) -> void:
 	_shake = maxf(0.0, _shake - dt * 4.0)
 	if hurt > 0.9:
@@ -139,6 +180,7 @@ func _pose(dt: float) -> void:
 	put(PRONG_L, tip(MAST, Vector2(0.0, -1.0)), -spread + jolt * 0.05)
 	put(PRONG_R, tip(MAST, Vector2(0.0, -1.0)), spread + jolt * 0.05)
 	put(BALL_BONE, tip(MAST, Vector2(0.0, -18.6 - 1.0 * sin(clock * 1.7))), 0.0, 0.95 + 0.08 * _pulse)
+	bones[BALL_OFF] = bones[BALL_BONE]
 	for i in 3:
 		# 고리 하나가 몸통에서 공까지 2.4초에 걸쳐 올라가며 작아진다.
 		var k: float = fposmod(clock / 2.4 + float(i) / 3.0, 1.0)
@@ -173,7 +215,12 @@ func _pose_dying(t: float, dt: float) -> void:
 	var drop: Vector2 = tip(MAST, Vector2(0.0, -18.6))
 	drop.y = minf(drop.y + maxf(0.0, t - 0.25) * maxf(0.0, t - 0.25) * 420.0, -3.4)
 	put(BALL_BONE, drop, 0.0, 0.95)
+	bones[BALL_OFF] = bones[BALL_BONE]
 	for i in 3:
 		hide_bone(WAVE + i)
 	put(CORE_BONE, Vector2(0.0, -14.4), 0.0, 0.94)
 	glow.x = maxf(0.0, 1.0 - t * 2.2)
+	if baked != "" and glow.x < 0.25:
+		hide_bone(BALL_BONE)         # 불이 꺼지면 어두운 유리만 남는다
+		hide_bone(CORE_BONE)
+		mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4.ZERO, Vector4.ZERO]))

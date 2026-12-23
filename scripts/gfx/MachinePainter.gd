@@ -41,3 +41,22 @@ func put(id: String, a: int, off: Vector2 = Vector2.ZERO, z: float = 0.0, ang: f
 			_halo.append_array(into)
 		else:
 			_i.append_array(into)
+
+# 납작한 고리의 한 도막. 양 끝을 blur(라디안)만큼 흐리므로 앞쪽 반과 뒤쪽 반을 따로 그려 겹치면 이음매가 없다.
+# from 에서 to 로 돌며 각도 0 은 오른쪽, PI/2 는 아래(앞쪽)다.
+func arc(at: Vector2, radius: Vector2, from: float, to: float, w: float, col: Color, blur: float = 0.35, seg: int = 14) -> void:
+	var base: int = _v.size()
+	for i in seg + 1:
+		var g: float = lerpf(from - blur * 0.5, to + blur * 0.5, float(i) / float(seg))
+		var q: Vector2 = _xf * (at + Vector2(cos(g) * radius.x, sin(g) * radius.y))
+		var side: Vector2 = _xf.basis_xform(Vector2(cos(g) * radius.y, sin(g) * radius.x)).normalized()
+		var c: Color = col
+		c.a *= clampf(minf(g - from, to - g) / maxf(blur, 0.001) + 0.5, 0.0, 1.0)
+		_edge_vert(q + side * w * 0.5, side, 1.0, c, 0.0)
+		_edge_vert(q + side * w * 0.5, side, -1.0, c, 1.0)
+		_edge_vert(q - side * w * 0.5, -side, -1.0, c, 1.0)
+		_edge_vert(q - side * w * 0.5, -side, 1.0, c, 0.0)
+	for i in seg:
+		var p: int = base + i * 4
+		for k in 3:
+			_i.append_array(PackedInt32Array([p + k, p + k + 4, p + k + 5, p + k, p + k + 5, p + k + 1]))
