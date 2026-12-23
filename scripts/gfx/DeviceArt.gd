@@ -662,7 +662,7 @@ static func platform_rail(host: Node, a: Vector2, b: Vector2, z: int, w: float =
 
 # 이동 발판. 원점은 발판 가운데, 밟는 면은 y = -12.
 static func moving_platform(host: Node, w: float) -> Node2D:
-	if BakedRoom.live != null and BakedRoom.live._rig.has("hosts"):      # 이 방의 발판은 방과 함께 구웠다
+	if BakedRoom.live != null and not (BakedRoom.live._rig.get("hosts", []) as Array).is_empty():      # 이 방의 발판은 방과 함께 구웠다
 		return BakedRoom.live.mover(host as Node2D)
 	if BakedDevice.here("common"):
 		return DeviceBaked.moving_platform(host, w)

@@ -14,6 +14,16 @@ const Kit: GDScript = preload("res://tools/bake/Kit.gd")
 
 const SCREEN := Vector2(1280.0, 720.0)
 
+# 방 파일의 setting() 에 적지 않은 것은 이 값으로 한다. 견본 방(freight_lift_0)의 값이다.
+#   lights, fog_lights   물건을 비추는 빛 묶음과 안개를 비추는 빛 묶음(비트)
+#   fog, fog_g           안개의 짙기와, 빛이 나아가는 쪽으로 쏠리는 정도
+#   fog_tint, fog_room   안개의 색과, 안개가 짙어지는 모양(짙어지기 시작하는 깊이, 다 짙어지는 깊이, 앞쪽의 비율, 얼룩의 세기)
+#   amb                  끝까지 튕긴 뒤 남는 빛(빨강, 초록, 파랑)과 안개에 고루 도는 빛
+const PLAIN: Dictionary = {
+	"lights": 0xFFFF, "fog_lights": 0xFFFF, "fog": 0.0006, "fog_g": 0.42, "fog_tint": Vector4(0.90, 0.95, 1.0, 0.0),
+	"fog_room": Vector4(240.0, 900.0, 0.22, 0.7), "amb": Vector4(0.0030, 0.0031, 0.0034, 0.024),
+}
+
 var _job: Dictionary = {}
 var _set: Dictionary = {}
 var _lamps: int = 0
@@ -35,7 +45,7 @@ func _run() -> void:
 		get_tree().quit(1)
 		return
 	var room: RefCounted = plan_of.new()
-	_set = room.setting()
+	_set = PLAIN.merged(room.setting(), true)
 	kit.view = _set["view"]
 	var zones: Dictionary = room.zones()
 	for name_ in zones:

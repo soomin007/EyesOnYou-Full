@@ -501,14 +501,16 @@ func ground(map: Dictionary, back: float, edge: float = 9.0, o: Dictionary = {})
 	return mass
 
 # 바닥 아래를 한 번에 짓는다. 앞으로 내민 바닥판을 콘크리트 받침이 떠받치고, 그 밑으로 급수관과 전선관이 방의 이 끝에서 저 끝까지 지난다.
-# 관은 벽에 박은 쇠 팔이 같은 간격으로 받친다. 등은 받침 사이의 가운데마다 하나씩 있어서, 관의 어느 토막도 어둠에 묻혀 끊긴 것으로 보이지 않는다.
-#   group   등의 빛 묶음. 다른 등과 섞이지 않게 아래만 비추는 것을 하나 준다
+# 관은 벽에 박은 쇠 팔이 같은 간격으로 받친다. 등은 받침 사이의 가운데마다 하나씩 있고, 등과 등 사이는 고인 약한 빛이 비춘다.
+# 그 빛이 없으면 관이 등 밑에서만 보여서 가다가 끊긴 토막으로 읽힌다.
+#   lamp    등의 빛 묶음. 다른 등과 섞이지 않게 아래만 비추는 것을 하나 준다
+#   fill    고인 빛의 묶음. 화면에 나오지 않는 빛이므로 setting() 의 fog_lights 에는 넣지 않는다
 # o 에 적을 수 있는 것
 #   thick   바닥판의 두께. ground 에 준 것과 같아야 한다
 #   wall    뒷벽의 설정(Kit.put 의 o)이다. mat 을 넣으면 재질도 바뀐다
 #   valves  밸브를 달 x 의 목록
 #   pipes   거짓이면 관을 놓지 않는다. 흙이나 돌뿐인 야외에 쓴다
-func under(map: Dictionary, group: int, o: Dictionary = {}) -> void:
+func under(map: Dictionary, lamp: int, fill: int, o: Dictionary = {}) -> void:
 	const BAY: float = 440.0          # 받침과 등의 간격
 	const STEP: float = 146.67        # 관을 받치는 쇠 팔의 간격
 	const WALL: float = -34.0         # 뒷벽의 앞면 z
@@ -532,7 +534,7 @@ func under(map: Dictionary, group: int, o: Dictionary = {}) -> void:
 		k.block(Vector3(x - 15.0, foot + 18.0, WALL), Vector3(x + 15.0, deep, -31.0), Kit.M.CONCRETE, c)
 		k.close()
 		k.mark(Kit.K.RUN, Vector3(x, foot + 64.0, -31.0), Vector2(13.0, 44.0), Kit.F.WALL, Color(0.075, 0.068, 0.058), 0.8, Vector4(6.0, 0.4, 0.0, 0.0))
-		tube(Vector3(x + BAY * 0.5, foot + 4.6, -8.0), 17.0, 40.0, group, Color(1.0, 0.90, 0.74))
+		tube(Vector3(x + BAY * 0.5, foot + 4.6, -8.0), 17.0, 40.0, lamp, Color(1.0, 0.90, 0.74))
 	if bool(o.get("pipes", true)):
 		# 굵은 급수관 하나와 가는 전선관 둘. 방의 끝에서 끝까지 한 번에 놓아 끊긴 데가 없다
 		var y: float = foot + 64.0
@@ -545,4 +547,8 @@ func under(map: Dictionary, group: int, o: Dictionary = {}) -> void:
 			plate(Vector3(x - 1.6, y + 16.0, -24.0), Vector3(x + 1.6, y + 33.0, -17.6), STEEL * 0.8, 0.5)
 		for x in o.get("valves", []):
 			valve(Vector3(float(x), y, -17.0), 8.0)
+	# 고인 빛. 등처럼 관보다 높은 데 두어야 관의 그림자가 등이 지운 것과 같은 쪽, 곧 관의 아래에 진다.
+	# 벽에 가까운 긴 등 하나로 두면 표본이 먼 데로 흩어져 반점이 남으므로 잘라 잇는다
+	for i in int(ceilf((wide + 920.0) / 293.4)) + 1:
+		k.rect_light(Vector3(-460.0 + 293.4 * float(i), foot + 18.0, 64.0), Vector3(146.7, 0.0, 0.0), Vector3(0.0, 9.4, 3.5), Vector3(0.0, 0.35, -0.94), Color(0.94, 0.97, 1.0), 0.40, 46.0, 64.0, fill)
 	k.zone = was

@@ -107,10 +107,13 @@ def shoot(a: argparse.Namespace, what: list[str], cams: list[tuple[float, float]
         env = isolated_env(Path(td), {"BAKE_JOB": str(d / "job.json").replace("\\", "/")})
         rc, log = run_hidden(BAKE_ARGS, env, a.timeout)
     # 게임의 자동 로드가 이 렌더러에서 내는 파이프라인 경고는 굽기와 상관없다.
+    # 스크립트 오류는 다르다. 함수가 도중에 그쳐도 굽기는 끝까지 가서 까만 그림이 나오므로, 오류를 보이고 실패로 끝낸다.
     keep = [ln for ln in log.splitlines() if ln.startswith("[BAKE]")]
-    if rc != 0 or "[BAKE] DONE" not in log:
+    if rc != 0 or "[BAKE] DONE" not in log or "SCRIPT ERROR" in log:
         bad = [ln for ln in log.splitlines() if any(k in ln for k in ("SCRIPT ERROR", "Parse Error", "ERROR: ", "at: ", "error:", "[BAKE]"))]
-        print("\n".join(bad[:60]) or log[-3000:])
+        bad = list(dict.fromkeys(bad))                             # 같은 오류가 그림마다 되풀이된다
+        first = next((i for i, ln in enumerate(bad) if "SCRIPT ERROR" in ln or "Parse Error" in ln), 0)
+        print("\n".join(bad[max(0, first - 2):first + 40]) or log[-3000:])
         return 1
     print("\n".join(keep))
     print(f"[bake] {time.time() - t0:.1f}초 -> {d}")
