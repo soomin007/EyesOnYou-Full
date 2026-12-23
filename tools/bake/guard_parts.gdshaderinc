@@ -12,24 +12,6 @@ const vec3 STEEL = vec3(0.56, 0.555, 0.58);
 const vec3 BAND = vec3(0.98, 0.80, 0.24);
 const vec3 BONE = vec3(0.830, 0.785, 0.725);
 const vec3 EYE = vec3(1.0, 0.300, 0.200);
-const vec3 BARE = vec3(0.56, 0.53, 0.52);
-
-// 칠한 쇠. 새 장난감처럼 번들거리지 않도록 무광에 가깝게 두고, 까닭이 있는 자국만 남긴다.
-// 넓게 바랜 자리, 위에서 아래로 흘러내린 때, 부딪히는 모서리에서 벗겨진 칠. rough 가 크면 더 많이 벗겨진다.
-void armor(vec3 p, vec3 base, float rough, float worn, float pit, inout vec3 col, inout float shine) {
-	hard(p, base, 0.31, worn * 0.4, pit, col, shine);
-	float faded = smoothstep(0.46, 0.72, cloudy(p * 0.38 + 70.0));
-	col = mix(col, col * vec3(0.94, 1.02, 1.04) + 0.018, faded * 0.8);
-	shine -= 0.07 * faded;
-	float run = smoothstep(0.44, 0.70, cloudy(p * vec3(1.5, 0.34, 1.5) + 40.0));
-	col *= 1.0 - 0.26 * run;
-	col = mix(col, col * vec3(0.52, 0.46, 0.50), pit * 0.55);
-	float edge_ = worn * (0.92 + 0.34 * rough) + (cloudy(p * 1.6 + 9.0) - 0.5) * 0.55;
-	col = mix(col, base * vec3(0.42, 0.34, 0.38), smoothstep(0.40, 0.50, edge_) * 0.55);       // 칠이 들뜬 어두운 테
-	float chip = smoothstep(0.52, 0.62, edge_);
-	col = mix(col, BARE, chip * 0.9);
-	shine = mix(shine, 0.66, chip);
-}
 
 // ── 투구와 얼굴 가리개 ────────────────────────────────────
 #ifdef GUARD_HELMET
