@@ -74,7 +74,7 @@ func setting() -> Dictionary:
 
 func zones() -> Dictionary:
 	return {
-		"near": {"scale": 1.66, "spp": 64},
+		"near": {"scale": 1.46, "spp": 64},
 		"mid": {"scale": 1.66, "spp": 64, "far": 9000.0, "together": 0.006},
 		"deep": {"scale": 1.20, "spp": 48, "far": 16000.0, "together": 0.01, "lights": G.SKY | G.MOON | G.FAR},
 		"low": {"scale": 1.12, "spp": 48, "lights": G.LOW, "fog_lights": 0},
@@ -126,7 +126,7 @@ func dice(n: int) -> RandomNumberGenerator:
 # ── 하늘과 먼 지붕 ──────────────────────────────────────────
 
 func _sky() -> void:
-	s.sky({"horizon": GROUND - 130.0, "clouds": 0.6, "seed": 41, "moon": Vector4(1062.0, GROUND - 470.0, 19.0, 0.19)})      # 먼 것의 높이도 바닥을 기준으로 적는다
+	s.sky({"horizon": GROUND - 130.0, "clouds": 0.6, "seed": 41, "top": Color(0.0036, 0.0062, 0.0104), "low": Color(0.0138, 0.0208, 0.0300), "glow": Color(0.0226, 0.0116, 0.0046), "moon": Vector4(1062.0, GROUND - 470.0, 19.0, 0.19)})      # 먼 것의 높이도 바닥을 기준으로 적는다
 	s.city(-40.0, 1320.0, GROUND + 10.0, 40.0, 130.0, 0.98, {"seed": 3})
 	s.city(-40.0, 1320.0, GROUND + 130.0, 130.0, 250.0, 0.90, {"seed": 9})
 
@@ -262,6 +262,16 @@ func _block() -> void:
 	k.mass(Vector3(LEFT, BLOCK_Y, deep), Vector3(BLOCK_X, GROUND + 6.0, BLOCK_Z), {"sides": "rt"})
 	k.block(Vector3(LEFT, BLOCK_Y + 4.0, deep), Vector3(BLOCK_X, GROUND + 6.0, BLOCK_Z), Kit.M.CONCRETE, _skin(MINT, 71))
 	k.block(Vector3(LEFT, BLOCK_Y, deep), Vector3(BLOCK_X, BLOCK_Y + 4.0, BLOCK_Z), Kit.M.CONCRETE, {"tint": PROOF * 0.8, "b": Vector4(0.0, 0.0, 0.9, 0.9), "takes": true})
+	for e in [[704.0, -270.0, 34.0, 40.0, 0.0], [812.0, -268.0, 34.0, 40.0, 0.0], [806.0, -150.0, 24.0, 24.0, 0.0], [920.0, -270.0, 34.0, 40.0, 0.22], [1026.0, -150.0, 24.0, 24.0, 0.0], [1130.0, -270.0, 34.0, 40.0, 0.0], [1236.0, -270.0, 34.0, 40.0, 0.0], [1232.0, -150.0, 24.0, 24.0, 0.0], [1344.0, -268.0, 34.0, 40.0, 0.0]]:
+		var c := Vector3(BLOCK_X, float(e[0]), float(e[1]))
+		k.put(Kit.S.BOX, c, Vector3(1.4, float(e[3]) * 0.5 + 3.0, float(e[2]) * 0.5 + 3.0), Kit.M.PAINT, {"tint": Color(0.085, 0.088, 0.085), "wear": 0.6, "r": 0.4})
+		k.put(Kit.S.BOX, c + Vector3(0.6, 0.0, 0.0), Vector3(1.2, float(e[3]) * 0.5, float(e[2]) * 0.5), Kit.M.PANE, {"tint": Color(1.0, 0.56, 0.25), "b": Vector4(float(e[4]), 0.0, 0.3, 2.0), "r": 0.1})
+		k.put(Kit.S.BOX, c + Vector3(1.2, 0.0, 0.0), Vector3(1.2, float(e[3]) * 0.5, 0.9), Kit.M.PAINT, {"tint": Color(0.085, 0.088, 0.085), "wear": 0.6, "r": 0.2})
+	for i in 7:
+		k.block(Vector3(BLOCK_X - 1.0, 750.0 + 106.0 * float(i), deep), Vector3(BLOCK_X + 1.6, 754.0 + 106.0 * float(i), BLOCK_Z), Kit.M.CONCRETE, {"tint": MINT * 0.55, "b": Vector4(0.0, 0.0, 0.9, 0.9), "wear": 0.7})
+	k.block(Vector3(BLOCK_X - 1.0, BLOCK_Y + 10.0, -206.0), Vector3(BLOCK_X + 2.6, GROUND, -200.0), Kit.M.PAINT, {"tint": Color(0.074, 0.076, 0.070), "wear": 0.6, "r": 1.6})
+	k.mark(Kit.K.RUN, Vector3(BLOCK_X, 900.0, -240.0), Vector2(90.0, 200.0), Kit.F.SIDE, Color(0.044, 0.044, 0.041), 0.7, Vector4(7.0, 0.4, 0.0, 0.0))
+	k.mark(Kit.K.DAMP, Vector3(BLOCK_X, 670.0, -210.0), Vector2(150.0, 60.0), Kit.F.SIDE, Color.BLACK, 0.6)
 	k.close()
 	st.parapet(LEFT, 92.0, BLOCK_Y, BLOCK_Z - 9.0, BLOCK_Z, {"tint": MINT * 1.05})
 	for i in 16:      # 층마다 창 둘
@@ -395,7 +405,7 @@ func _house() -> void:
 	st.window(800.0, 1836.0, -38.0, 88.0, 84.0, {"lit": 0.30, "light": Color(1.0, 0.56, 0.25), "style": 1.0, "dust": 0.85, "spill": 9.0, "group": G.GLASS, "panes": 4, "sill": false})
 	_slab(D[4], UP_Z, {"wet": 0.1, "tint": Parts.CONC_DARK * 0.5})
 	# 갈림길의 지붕
-	_slab(D[5], UP_Z, {"back": -330.0, "wet": 0.42, "feet": [396.0, 884.0], "drop": 60.0})
+	_slab(D[5], UP_Z, {"back": -330.0, "wet": 0.42, "feet": [430.0, 604.0, 858.0], "drop": 52.0})
 
 # ── 낡은 고층 ───────────────────────────────────────────────
 
@@ -407,6 +417,13 @@ func _tower() -> void:
 	k.block(Vector3(TOWER0, D[20].z, TOWER_Z - 210.0), Vector3(TOWER1, D[20].z + 4.0, TOWER_Z), Kit.M.CONCRETE, {"tint": PROOF * 0.8, "b": Vector4(0.0, 0.0, 0.9, 0.9), "takes": true})
 	k.close()
 	_slab(D[12], TOWER_Z, {"feet": [456.0, 610.0, 764.0], "wet": 0.40})
+	for z in [-114.0, -18.0]:
+		k.card(float(z))
+		st.bar(Vector3(TOWER0 + 4.0, D[12].z + 104.0, float(z)), Vector3(D[12].x + 14.0, D[12].z + 17.0, float(z)), 2.6, 2.4, st.DEEP * 1.15)
+		p.plate(Vector3(TOWER0 + 1.0, D[12].z + 92.0, float(z) - 3.0), Vector3(TOWER0 + 10.0, D[12].z + 116.0, float(z) + 3.0), st.DEEP, 0.6)
+		k.uncard()
+	st.bar(Vector3(TOWER0 + 5.0, D[12].z + 104.0, BASE_Z), Vector3(TOWER0 + 5.0, D[12].z + 104.0, -14.0), 2.2, 2.2, st.DEEP)
+	st.settle(k._p.size() - 1)
 	_slab(D[14], TOWER_Z, {"feet": [456.0, 664.0, 806.0]})
 	_slab(D[16], TOWER_Z, {"feet": [478.0, 652.0, 804.0], "wet": 0.2})
 	_slab(D[18], TOWER_Z, {"feet": [456.0, 624.0, 812.0], "wet": 0.36})
@@ -447,7 +464,7 @@ func _top() -> void:
 	k.block(Vector3(474.0, -36.0, TOP_Z - 170.0), Vector3(778.0, y, TOP_Z), Kit.M.CONCRETE, _cast(tint))
 	k.close()
 	k.solid(Vector3(464.0, -44.0, TOP_Z - 178.0), Vector3(788.0, -34.0, TOP_Z + 12.0), Kit.M.CONCRETE, {"tint": RENDER * 0.6, "b": Vector4(0.0, 0.0, 0.9, 0.9), "r": 1.0, "takes": true}, {"sides": "tb"})
-	_slab(D[21], TOP_Z, {"wet": 0.24, "feet": [458.0, 560.0, 664.0]})
+	_slab(D[21], TOP_Z, {"wet": 0.24, "feet": [488.0, 568.0, 666.0]})
 	# 기계실의 환기창과 사다리
 	for e in [[528.0, 120.0], [734.0, 120.0]]:
 		var r := Vector2(float(e[0]), float(e[1]))
@@ -765,7 +782,7 @@ func _roofs() -> void:
 	# 집과 집 사이에 걸린 줄. 빨래와 전선이다
 	al._laundry(BLOCK_X + 2.0, TOWER0 - 2.0, 1150.0, -176.0, 1150.0)
 	for e in [[Vector3(150.0, 830.0, -150.0), Vector3(440.0, 792.0, -150.0), 26.0], [Vector3(150.0, 838.0, -156.0), Vector3(440.0, 806.0, -156.0), 38.0], [Vector3(150.0, 1040.0, -140.0), Vector3(440.0, 1016.0, -140.0), 22.0],
-			[Vector3(830.0, 742.0, -140.0), Vector3(1024.0, 884.0, -100.0), 30.0], [Vector3(830.0, 1180.0, -150.0), Vector3(1010.0, 1440.0, -110.0), 40.0], [Vector3(326.0, 1902.0, -160.0), Vector3(412.0, 1880.0, -160.0), 12.0],
+			[Vector3(830.0, 742.0, -140.0), Vector3(1024.0, 884.0, -100.0), 30.0], [Vector3(830.0, 1180.0, -150.0), Vector3(1024.0, 1262.0, -96.0), 34.0], [Vector3(326.0, 1902.0, -160.0), Vector3(412.0, 1880.0, -160.0), 12.0],
 			[Vector3(872.0, 1836.0, -140.0), Vector3(965.0, 1790.0, -110.0), 14.0], [Vector3(872.0, 1850.0, -140.0), Vector3(965.0, 1812.0, -110.0), 20.0]]:
 		p.sag(e[0], e[1], float(e[2]), 0.9)
 
