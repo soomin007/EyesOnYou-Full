@@ -17,6 +17,8 @@ const Water: GDScript = preload("res://tools/bake/parts/Water.gd")
 const EDGE: float = 9.0             # 바닥 끝이 게임 면보다 나온 길이
 const BACK: float = -430.0          # 뒷벽의 앞면
 const AXIS: float = -250.0          # 교환기와 굵은 관의 가운데 줄이 지나는 깊이
+const PIER: float = -130.0           # 구역을 가르는 기둥의 앞면
+const CEIL: float = 0.6              # 벽은 천장에서 이만큼 밑에서 끝낸다. 꼭 맞추면 두 그림의 가장자리가 한 화소씩 번져 서로를 가린다
 const RUN: float = AXIS - 12.0      # 통으로 드나드는 관. 통의 가운데에 두면 관의 앞면이 통의 배보다 앞에 놓여, 관이 통 속으로 들어가는 자리에서 서로를 가린다
 const UP: float = -300.0            # 짓는 가장 높은 곳. 요원이 뛰어오르면 카메라도 오르므로 천장 위까지 채운다
 const TOPS: Array = [-70.0, -120.0, 60.0]      # 세 구역의 천장
@@ -63,7 +65,8 @@ func zones() -> Dictionary:
 		"far": {"scale": 1.45, "spp": 96, "lens": 1.6, "focus": -700.0, "far": 6000.0, "together": 0.010, "fog": 0.0011, "fog_lights": G.HALL | G.BAY, "lights": G.HALL | G.BAY | G.AISLE * 31},
 		"mid": {"scale": 0.95, "spp": 72},
 		"near": {"scale": 1.28, "spp": 72},
-		"low": {"scale": 0.95, "spp": 64},
+		"wall": {"scale": 1.28, "spp": 72},
+		"low": {"scale": 0.94, "spp": 64},
 		"rotor": {"spp": 160, "lights": G.PLAIN},      # 도는 그림이라 고른 빛 아래에서 굽는다
 	}
 
@@ -72,8 +75,8 @@ func beams() -> Array:
 	# 김은 두 통의 뒤에서 짙고 앞에서 옅다. 뒤의 것은 통을 보지 않고 구워서, 카메라가 움직여도 김에 통 모양의 구멍이 나지 않는다
 	var steam: Dictionary = {"from": Vector3(3756.0, gy + 296.0, -280.0), "to": Vector3(3756.0, 120.0, -280.0), "wide": 25.0, "floor": gy + 90.0, "stop": BACK, "fog_lights": G.PIT, "soft": [40.0, 26.0, 120.0]}
 	var out: Array = [
-		steam.merged({"name": "steam_a", "fog": 0.0064, "behind": -345.0, "order": [[-345.0, 1.0]]}),
-		steam.merged({"name": "steam_b", "fog": 0.0018, "order": [[-150.0, 1.0]]}),
+		steam.merged({"name": "steam_a", "fog": 0.0028, "behind": -345.0, "order": [[-345.0, 1.0]]}),
+		steam.merged({"name": "steam_b", "fog": 0.0012, "order": [[-150.0, 1.0]]}),
 	]
 	for i in SPOTS.size():
 		var at: Vector3 = SPOTS[i][0]
@@ -142,13 +145,7 @@ func _hall() -> void:
 	var dark: Dictionary = _flat(Color(0.050, 0.060, 0.062))
 	# 같은 교환기가 홀 안쪽까지 여러 줄로 누워 있다. 오른쪽은 사람이 다니는 통로라서 비어 있다
 	for e in [[-420.0, 330.0, 416.0, 78.0, -900.0], [-760.0, 372.0, 416.0, 78.0, -1420.0], [-1300.0, 300.0, 416.0, 78.0, -2080.0]]:
-		var z: float = float(e[4])
-		var r: float = float(e[3])
-		k.bar(Kit.S.CYL, Vector3(float(e[0]), float(e[2]), z), Vector3(float(e[1]), float(e[2]), z), r, r, Kit.M.PLAIN, dark)
-		k.bar(Kit.S.CYL, Vector3(float(e[1]) - 74.0, float(e[2]), z), Vector3(float(e[1]) - 52.0, float(e[2]), z), r + 11.0, r + 11.0, Kit.M.PLAIN, dark)
-		k.bar(Kit.S.CYL, Vector3(float(e[1]) - 5.0, float(e[2]), z), Vector3(float(e[1]) + 6.0, float(e[2]), z), r + 11.0, r + 11.0, Kit.M.PLAIN, dark)
-		for x in [float(e[1]) - 130.0, float(e[1]) - 470.0]:
-			k.block(Vector3(float(x) - 30.0, float(e[2]) + r * 0.7, z - 60.0), Vector3(float(x) + 30.0, gy, z + 60.0), Kit.M.PLAIN, dark)
+		c.far_shell(float(e[0]), float(e[1]), float(e[2]), float(e[4]), float(e[3]), gy, [float(e[1]) - 130.0, float(e[1]) - 470.0], dark)
 	# 통로를 따라 매단 등. 뒤로 갈수록 눈높이로 모인다
 	for i in AISLE.size():
 		c.highbay(Vector3(AISLE[i].x, HANG, AISLE[i].y), 30.0, 210.0, HIGH, {"group": G.AISLE << i})
@@ -202,37 +199,58 @@ func _floor() -> void:
 	k.close()
 	(k.masses[ground] as Dictionary)["lo"] = Vector3(-400.0, gy, BACK - 44.0)
 
-func _roof(x0: float, x1: float, y: float, back: float) -> void:
+func _roof(x0: float, x1: float, y: float, back: float, step: String = "", over: float = 0.0) -> void:
 	var o: Dictionary = _conc(0.62)
 	o["b"] = Vector4(124.0, 96.0, 0.3, 0.0)      # 천장 밑면은 비를 맞지 않아 젖은 자리가 없다
-	k.solid(Vector3(x0, y - 26.0, back), Vector3(x1, y, EDGE), Kit.M.CONCRETE, o, {"sides": "b"})
-	c._core(Vector3(x0, UP, back), Vector3(x1, y - 22.0, EDGE - 30.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.42, "b": Vector4(140.0, 96.0, 1.0, 1.0), "seed": 43})
+	k.solid(Vector3(x0, y - 26.0, back), Vector3(x1, y, EDGE), Kit.M.CONCRETE, o, {"sides": "b" + (step if step != "" else "lr")})
+	var deep: Dictionary = {"tint": Parts.CONC_DARK * 0.42, "b": Vector4(140.0, 96.0, 1.0, 1.0), "seed": 43}
+	var top: float = UP
+	if step != "":      # 더 높은 천장(over)과 만나는 끝. 두 천장 사이로 드러나는 마구리를 굽는다. 기둥보다 앞의 몫만 보인다
+		top = over + CEIL
+		k.solid(Vector3(x0, top, PIER - 1.0), Vector3(x1, y - 22.0, EDGE - 30.0), Kit.M.CONCRETE, deep, {"sides": step})
+		c._core(Vector3(x0, UP, back), Vector3(x1, top, EDGE - 30.0), Kit.M.CONCRETE, deep)
+		c._core(Vector3(x0, top, back), Vector3(x1, y - 22.0, PIER - 1.0), Kit.M.CONCRETE, deep)
+	else:
+		c._core(Vector3(x0, top, back), Vector3(x1, y - 22.0, EDGE - 30.0), Kit.M.CONCRETE, deep)
 
-# 벽 한 덩이. 옆면은 천장 밑까지만 굽는다. 천장 속으로 올라간 옆면은 천장의 밑면과 서로 꿰뚫어 둘 다 잘게 나뉜다. sides 는 [어느 쪽, 위 끝] 들이다.
+# 벽 한 덩이. 옆면이 있는 벽은 천장의 밑면에서 끝낸다. 천장을 뚫고 올라간 벽의 옆면은 천장의 밑면과 서로 꿰뚫어 둘 다 잘게 나뉜다.
+# sides 는 [어느 쪽, 그쪽 천장의 높이] 들이다. 두 쪽의 천장 높이가 다르면 낮은 천장의 높이에서 두 덩이로 나누어 쌓는다.
 func _wall(lo: Vector3, hi: Vector3, skin_: Dictionary, sides: Array) -> void:
-	var m: int = k.solid(lo, hi, Kit.M.CONCRETE, skin_, {"sides": ""})
+	var low: float = -INF
+	var high: float = INF
 	for e in sides:
-		k.face(m, str(e[0]), Vector3(lo.x, float(e[1]), lo.z), hi)
+		low = maxf(low, float(e[1]))
+		high = minf(high, float(e[1]))
+	var all: String = ""
+	var upper: String = ""
+	for e in sides:
+		all += str(e[0])
+		if float(e[1]) < low - 1.0:
+			upper += str(e[0])
+	k.solid(Vector3(lo.x, low + CEIL, lo.z), hi, Kit.M.CONCRETE, skin_, {"sides": all})
+	if upper != "":
+		k.solid(Vector3(lo.x, high + CEIL, lo.z), Vector3(hi.x, low + CEIL, hi.z), Kit.M.CONCRETE, skin_, {"sides": upper})
 
 func _walls() -> void:
 	var o: Dictionary = _conc()
-	_wall(Vector3(-400.0, TOPS[0] + 0.4, BACK - 50.0), Vector3(40.0, gy - Cool.SOLE, -60.0), _conc(0.9), [["r", TOPS[0] + 0.4]])
-	_wall(Vector3(40.0, UP, BACK - 40.0), Vector3(GATE.x, gy, BACK), o, [["r", TOPS[0]]])
-	_wall(Vector3(GATE.y, UP, BACK - 40.0), Vector3(PIERS[0] - 30.0, gy, BACK), o, [["l", TOPS[0]]])
+	_wall(Vector3(-400.0, 0.0, BACK - 50.0), Vector3(40.0, gy - Cool.SOLE, -60.0), _conc(0.9), [["r", TOPS[0]]])
+	_wall(Vector3(40.0, 0.0, BACK - 40.0), Vector3(GATE.x, gy, BACK), o, [["r", TOPS[0]]])
+	_wall(Vector3(GATE.y, 0.0, BACK - 40.0), Vector3(PIERS[0] - 30.0, gy, BACK), o, [["l", TOPS[0]]])
 	for i in 2:
 		var x: float = PIERS[i]
-		_wall(Vector3(x - 30.0, UP, BACK - 50.0), Vector3(x + 30.0, gy - Cool.SOLE, -130.0), _conc(1.0, 1000.0), [["l", TOPS[i]], ["r", TOPS[i + 1]]])
+		_wall(Vector3(x - 30.0, 0.0, BACK - 50.0), Vector3(x + 30.0, gy - Cool.SOLE, PIER), _conc(1.0, 1000.0), [["l", TOPS[i]], ["r", TOPS[i + 1]]])
 	# 가운데는 칠한 강판 벽이다. 긴 창이 구역의 이 끝에서 저 끝까지 나 있다
 	c.panels([BAND.position.x, 1716.0, 1862.0, 2090.0, 2296.0, 2470.0, 2702.0, 2880.0, BAND.end.x], BAND.end.y, gy, BACK, [], {"foot": 26.0})
 	c.panels([BAND.position.x, 1790.0, 2010.0, 2380.0, 2610.0, 2840.0, BAND.end.x], UP, BAND.position.y, BACK, [], {"foot": 15.0})
 	k.solid(Vector3(BAND.position.x, BAND.end.y - 3.0, BACK - 42.0), Vector3(BAND.end.x, BAND.end.y + 1.0, BACK + 1.5), Kit.M.PLAIN, Cool.DULL, {"sides": "t"})
 	for x in [1868.0]:
 		c.steel(Vector3(float(x), BAND.position.y - 2.0, BACK - 22.0), Vector3(float(x), BAND.end.y + 2.0, BACK - 22.0), 11.0, 12.0)
+	_in("wall")      # 반입구의 빛을 바로 받는 벽. 밝은 데를 따로 눌러, 앞에서 솟는 김이 벽에 묻히지 않게 한다
 	k.solid(Vector3(PIERS[1] + 30.0, UP, BACK - 40.0), Vector3(wide + 260.0, gy, BACK), Kit.M.TILE, {"tint": Color(0.150, 0.158, 0.143), "b": Vector4(24.0, 12.0, 0.8, 0.14), "wear": 0.5, "seed": 61}, {"sides": ""})
 	_in("mid")      # 천장은 넓고 어두운 한 가지 면이라 성기게 굽는다
-	_roof(-400.0, PIERS[0], TOPS[0], BACK - 40.0)
+	_roof(-400.0, PIERS[0], TOPS[0], BACK - 40.0, "r", TOPS[1])
 	_roof(PIERS[0], PIERS[1], TOPS[1], BACK - 40.0)
-	_roof(PIERS[1], wide + 260.0, TOPS[2], BACK - 40.0)
+	_roof(PIERS[1], wide + 260.0, TOPS[2], BACK - 40.0, "l", TOPS[1])
 	_in("near")
 	# 요원이 들어온 철문. 왼쪽 끝 벽에 있다
 	k.solid(Vector3(40.0, gy - 92.0, -352.0), Vector3(44.0, gy, -304.0), Kit.M.PAINT, {"tint": Cool.MACHINE * 1.5, "wear": 0.4, "b": Vector4(0.6, 0.0, 0.0, 0.0), "r": 0.6}, {"sides": "r"})
@@ -247,7 +265,9 @@ func _pit() -> void:
 	var o: Dictionary = {"tint": Parts.CONC * 0.9, "b": Vector4(1000.0, 400.0, 0.8, 0.8), "wear": 0.8, "seed": 39}
 	k.solid(Vector3(a - 24.0, gy + 1.0, z0 - 40.0), Vector3(a, gy + 330.0, z1), Kit.M.CONCRETE, o, {"sides": "r"})
 	k.solid(Vector3(b, gy + 1.0, z0 - 40.0), Vector3(b + 24.0, gy + 330.0, z1), Kit.M.CONCRETE, o, {"sides": "l"})
+	_in("wall")
 	k.block(Vector3(a - 24.0, gy - 0.5, z0 - 40.0), Vector3(b + 24.0, gy + 330.0, z0), Kit.M.CONCRETE, o)
+	_in("near")
 	k.block(Vector3(a - 24.0, gy + 62.0, z1 - 4.0), Vector3(b + 24.0, gy + 330.0, z1 + 8.0), Kit.M.PLAIN, Cool.DULL)
 	# 둘레의 쇠 모서리와 발막이판과 난간
 	p.plate(Vector3(a, gy - 0.6, z1 - 5.0), Vector3(b, gy + 9.0, z1), Cool.MACHINE, 0.5)
@@ -267,7 +287,7 @@ func _pipe(pts: Array, r: float, tint: Color, o: Dictionary = {}) -> void:
 
 func _cold() -> void:
 	var t: Color = Cool.COLD_TINT
-	c.exchanger(E1[0], E1[1], E1[2], AXIS, E1[3], {"tint": t, "ends": ["flat", "dome"], "head": [74.0, 54.0], "seams": [936.0, 1128.0], "straps": [1042.0], "beds": [[862.0, 17.0, Cool.MACHINE], [1200.0, 17.0, Cool.MACHINE]]})
+	c.exchanger(E1[0], E1[1], E1[2], AXIS, E1[3], {"tint": t, "ends": ["flat", "dome"], "head": [74.0, 7.0], "seams": [936.0, 1128.0], "straps": [1042.0], "beds": [[862.0, 17.0, Cool.MACHINE], [1200.0, 17.0, Cool.MACHINE]]})
 	for x in [862.0, 1200.0]:
 		c.cradle(float(x), E1[2], AXIS, E1[3], 420.0, foot, 17.0, Cool.MACHINE)
 	# 왼쪽 끝 벽에서 나온 관이 수실의 위로 들어가고, 반대쪽 위로 나와 다음 교환기로 간다
@@ -276,7 +296,7 @@ func _cold() -> void:
 	c.hand_valve(Vector3(738.0, 168.0, RUN), 19.0, Vector3.UP, {"tint": t * 0.8, "turn": 8.0})
 	_pipe([Vector3(738.0, E1[2] + E1[3] - 2.4, RUN), Vector3(738.0, gy - 2.4, RUN)], 15.0, t)
 	c.collar(Vector3(738.0, gy - 9.0, RUN), 15.0, Vector3.UP, Cool.DARK, 8)
-	_pipe([Vector3(1290.0, E1[2] - E1[3] + 3.0, RUN), Vector3(1290.0, LINE, RUN), Vector3(PIERS[0], LINE, RUN)], 19.0, Cool.MILD_TINT, {"hang": TOPS[0] + Cool.SOLE})
+	_pipe([Vector3(1254.0, E1[2] - E1[3] + 3.0, RUN), Vector3(1254.0, LINE, RUN), Vector3(PIERS[0], LINE, RUN)], 19.0, Cool.MILD_TINT, {"hang": TOPS[0] + Cool.SOLE})
 	c.collar(Vector3(PIERS[0] - 32.0, LINE, RUN), 19.0, Vector3.RIGHT, Cool.DARK, 10)
 	_dial(1136.0, E1, -66.0)
 
@@ -284,13 +304,13 @@ func _mild() -> void:
 	var t: Color = Cool.MILD_TINT
 	_pipe([Vector3(PIERS[0], LINE, RUN), Vector3(2120.0, LINE, RUN), Vector3(2120.0, E2[2] - E2[3] + 2.4, RUN)], 19.0, t, {"hang": TOPS[1] + Cool.SOLE})
 	c.collar(Vector3(PIERS[0] + 32.0, LINE, RUN), 19.0, Vector3.RIGHT, Cool.DARK, 10)
-	c.exchanger(E2[0], E2[1], E2[2], AXIS, E2[3], {"tint": t, "ends": ["flat", "dome"], "head": [98.0, 79.0], "seams": [2236.0, 2452.0], "straps": [2404.0], "beds": [[2124.0, 21.0, Cool.MACHINE * 0.9], [2590.0, 21.0, Cool.MACHINE * 0.9]]})
+	c.exchanger(E2[0], E2[1], E2[2], AXIS, E2[3], {"tint": t, "ends": ["flat", "dome"], "head": [98.0, 7.0], "seams": [2236.0, 2452.0], "straps": [2404.0], "beds": [[2124.0, 21.0, Cool.MACHINE * 0.9], [2590.0, 21.0, Cool.MACHINE * 0.9]]})
 	for x in [2124.0, 2590.0]:
 		c.cradle(float(x), E2[2], AXIS, E2[3], 438.0, foot, 21.0, Cool.MACHINE)
 	c.sight(PORT.x, PORT.y, AXIS + E2[3], PORT.z, {"group": G.PORT})
 	_pipe([Vector3(1998.0, E2[2] + E2[3] - 2.0, RUN), Vector3(1998.0, gy - 2.4, RUN)], 17.0, t)
 	c.collar(Vector3(1998.0, gy - 9.0, RUN), 17.0, Vector3.UP, Cool.DARK, 8)
-	_pipe([Vector3(2715.0, E2[2] - E2[3] + 2.4, RUN), Vector3(2715.0, LINE, RUN), Vector3(PIERS[1], LINE, RUN)], 19.0, Cool.HOT_TINT, {"hang": TOPS[1] + Cool.SOLE})
+	_pipe([Vector3(2700.0, E2[2] - E2[3] + 2.4, RUN), Vector3(2700.0, LINE, RUN), Vector3(PIERS[1], LINE, RUN)], 19.0, Cool.HOT_TINT, {"hang": TOPS[1] + Cool.SOLE})
 	c.collar(Vector3(PIERS[1] - 32.0, LINE, RUN), 19.0, Vector3.RIGHT, Cool.DARK, 10)
 	_dial(2196.0, E2, -14.0)
 	# 창 밑에 선 제어반. 문짝 위에 불이 켜져 있고, 전선관이 창턱을 따라간다
@@ -314,7 +334,7 @@ func _hot() -> void:
 	_pipe([Vector3(PIERS[1], LINE, RUN), Vector3(3560.0, LINE, RUN), Vector3(3560.0, E3[2] - E3[3] + 4.0, RUN)], 19.0, t, {"hang": TOPS[2] + Cool.SOLE})
 	c.collar(Vector3(PIERS[1] + 32.0, LINE, RUN), 19.0, Vector3.RIGHT, Cool.DARK, 10)
 	for y in [E3[2], E3[4]]:
-		c.exchanger(E3[0], E3[1], float(y), AXIS, E3[3], {"tint": t, "ends": ["flat", "dome"], "head": [58.0, 40.0], "seams": [3700.0], "straps": [3610.0, 3790.0], "beds": [[3542.0, 13.0, t * 0.62], [3946.0, 13.0, t * 0.62]]})
+		c.exchanger(E3[0], E3[1], float(y), AXIS, E3[3], {"tint": t, "ends": ["flat", "dome"], "head": [58.0, 7.0], "seams": [3700.0], "straps": [3610.0, 3790.0], "beds": [[3542.0, 13.0, t * 0.62], [3946.0, 13.0, t * 0.62]]})
 	for x in [3542.0, 3946.0]:
 		c.stack(float(x), E3[2], E3[4], AXIS, E3[3], 13.0, t * 0.62)
 		c.cradle(float(x), E3[4], AXIS, E3[3], 426.0, 0.0, 13.0, t * 0.62)
@@ -388,13 +408,12 @@ func _exit() -> void:
 		var m: Dictionary = k.masses[i]
 		if absf((m["lo"] as Vector3).x - END) > 1.0 or (m["hi"] as Vector3).y < gy - 100.0:
 			continue
-		m["sides"] = ""
-		k.face(i, "l", Vector3(END, TOPS[2], (m["lo"] as Vector3).z), m["hi"])
+		m["lo"] = Vector3(END, TOPS[2] + CEIL, (m["lo"] as Vector3).z)
 		for e in k._p:
 			var at: Vector3 = e["at"]
 			var h: Vector3 = e["h"]
-			if int(e["own"]) == i and at.y - h.y < TOPS[2]:
-				var lo: float = minf(TOPS[2] + 0.2, at.y + h.y - 0.5)
+			if int(e["own"]) == i and at.y - h.y < TOPS[2] + CEIL:
+				var lo: float = minf(TOPS[2] + CEIL, at.y + h.y - 0.5)
 				e["h"] = Vector3(h.x, (at.y + h.y - lo) * 0.5, h.z)
 				e["at"] = Vector3(at.x, (at.y + h.y + lo) * 0.5, at.z)
 	placed = dev.place(map, "cooling_1")
@@ -424,10 +443,12 @@ func _stains() -> void:
 	k.mark(Kit.K.SCUFF, Vector3(2330.0, gy, -372.0), Vector2(70.0, 20.0), Kit.F.TOP, Color(0.10, 0.105, 0.10), 0.5)
 	k.mark(Kit.K.OIL, Vector3(2966.0, gy, -186.0), Vector2(40.0, 15.0), Kit.F.TOP, Color.BLACK, 0.6)
 	# 뜨거운 쪽은 김이 마르면서 남긴 흰 물때가 앉는다. 타일 벽의 김이 닿는 높이와 관이 드나드는 자리에 몰려 있다
+	_in("wall")
 	for e in [[3540.0, 330.0, 70.0, 60.0], [4030.0, 380.0, 84.0, 52.0], [3820.0, 500.0, 120.0, 34.0]]:
 		k.mark(Kit.K.SALT, Vector3(float(e[0]), float(e[1]), BACK), Vector2(float(e[2]), float(e[3])), Kit.F.WALL, LIME, 0.7)
 	for e in [[3648.0, 250.0, 12.0, 124.0], [3776.0, 210.0, 10.0, 84.0], [4022.0, 268.0, 14.0, 142.0], [3300.0, 260.0, 12.0, 100.0]]:
 		k.mark(Kit.K.RUN, Vector3(float(e[0]), float(e[1]), BACK), Vector2(float(e[2]), float(e[3])), Kit.F.WALL, WET, 0.7, Vector4(5.0, 0.4, 0.0, 0.0))
+	_in("near")
 	k.mark(Kit.K.RUN, Vector3(4412.0 + 60.0, 240.0, -16.0), Vector2(14.0, 110.0), Kit.F.WALL, WET, 0.5, Vector4(6.0, 0.4, 0.0, 0.0))
 	k.letters("e1", Vector3(1000.0, E1[2], AXIS + E1[3]), 34.0, Kit.F.WALL, Color(0.19, 0.225, 0.235), 0.78)
 	k.letters("e2", Vector3(2510.0, E2[2], AXIS + E2[3]), 40.0, Kit.F.WALL, Color(0.235, 0.232, 0.205), 0.78)
@@ -440,6 +461,8 @@ func _lights() -> void:
 	for i in SPOTS.size():
 		c.highbay(SPOTS[i][0], 26.0, float(SPOTS[i][1]), TOPS[i] + Cool.SOLE, {"group": G.TOP, "inner": 34.0, "outer": 60.0})
 	c.fill(-200.0, 4800.0, 150.0, 0.32, {"group": G.FILL, "col": Color(0.90, 1.0, 0.95)})
+	# 둘째 교환기의 덮개를 비추는 작업등. 덮개를 열고 관 다발을 빼내는 자리다
+	c.bulkhead(Vector3(1786.0, 166.0, BACK), 6.0, 90.0, 40.0, {"group": G.ENTRY, "col": Cool.WHITE})
 	# 들어온 문 위의 등
 	k.kind = Kit.LENS
 	k.block(Vector3(44.0, 488.0, -340.0), Vector3(47.0, 493.0, -316.0), Kit.M.LAMP, {"tint": Cool.TUBE, "b": Vector4(5.0, 0.0, 0.0, 0.0)})

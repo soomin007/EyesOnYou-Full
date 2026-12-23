@@ -207,7 +207,7 @@ func hood(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, top:
 	var tint: Color = o.get("tint", SHEET * 0.34)
 	var was: int = k._p.size()
 	var skin_: Dictionary = {"tint": tint, "r": 0.8, "b": Vector4(0.25, 1.0, 0.0, 0.0), "takes": true, "seed": 67}
-	_open(Vector3(x0, y0, z0), Vector3(x1, y1, z1), {"sides": "lrb"})
+	_open(Vector3(x0, y0, z0), Vector3(x1, y1, z1), {"sides": "lrb", "tol": 9.0})
 	for e in [[Vector3(x0, y0, z1 - 2.0), Vector3(x1, y1, z1)], [Vector3(x0, y0, z0), Vector3(x1, y1, z0 + 2.0)], [Vector3(x0, y0, z0), Vector3(x0 + 2.0, y1, z1)], [Vector3(x1 - 2.0, y0, z0), Vector3(x1, y1, z1)]]:
 		k.block(e[0], e[1], Kit.M.GALV, skin_)
 	k.block(Vector3(x0 + 2.0, y1 - 9.0, z0 + 2.0), Vector3(x1 - 2.0, y1 - 7.0, z1 - 2.0), Kit.M.GALV, {"tint": tint * 1.5, "b": Vector4(0.25, 1.0, 0.0, 0.0)})
@@ -333,6 +333,29 @@ func exchanger(x0: float, x1: float, y: float, z: float, r: float, o: Dictionary
 			flanged(end - float(heads[i]) * s, y, z, r, tint)
 		if str(ends[i]) == "flat":
 			_lid(end, s, y, z, r + 11.0, tint)
+
+# 안개 속에 멀리 누운 통. 한 빛깔로만 지으므로 테와 덮개와 콘크리트 받침만 있다. 배와 둘레의 깊이가 달라서 그림 한 장으로 두면 화면 끝에서 10px 넘게 어긋나고,
+# 오른쪽에서 볼 때 덮개의 둥근 면과 받침의 옆면이 사라진다. x1 이 덮개가 있는 끝, feet 는 받침들의 x 이다.
+func far_shell(x0: float, x1: float, y: float, z: float, r: float, ground: float, feet: Array, skin_: Dictionary) -> void:
+	var big: float = r + 11.0
+	k.card(z)
+	k.bar(Kit.S.CYL, Vector3(x0, y, z), Vector3(x1, y, z), r - 1.0, r - 1.0, Kit.M.PLAIN, skin_)
+	for e in [[x1 - 74.0, x1 - 52.0], [x1 - 5.0, x1 + 5.0]]:
+		k.bar(Kit.S.CYL, Vector3(float(e[0]), y, z), Vector3(float(e[1]), y, z), big - 1.0, big - 1.0, Kit.M.PLAIN, skin_)
+	k.uncard()
+	k.barrel(x0, x1, y, z, r)
+	k.bar(Kit.S.CYL, Vector3(x0, y, z), Vector3(x1, y, z), r, r, Kit.M.PLAIN, skin_)
+	k.unfold()
+	for e in [[x1 - 74.0, x1 - 52.0], [x1 - 5.0, x1 + 6.0]]:
+		k.barrel(float(e[0]) - 2.0, float(e[1]) + (2.0 if float(e[1]) < x1 else 0.0), y, z, big)
+		k.bar(Kit.S.CYL, Vector3(float(e[0]), y, z), Vector3(float(e[1]), y, z), big, big, Kit.M.PLAIN, skin_)
+		k.unfold()
+	k.fold(Vector2(x1 + 6.0, z + big), Vector2(x1 + 6.0, z - big), y - big, y + big)
+	k.folds[k.folds.size() - 1]["sees"] = [[1.0, 0.0, -(x1 + 6.0)]]
+	k.bar(Kit.S.CYL, Vector3(x1 + 2.0, y, z), Vector3(x1 + 6.0, y, z), big, big, Kit.M.PLAIN, skin_)
+	k.unfold()
+	for x in feet:
+		k.solid(Vector3(float(x) - 30.0, y + r * 0.76, z - 60.0), Vector3(float(x) + 30.0, ground - SOLE, z + 60.0), Kit.M.PLAIN, skin_, {"sides": "r"})
 
 # 통과 통을 맞물린 플랜지 한 짝. 둘레를 따라 볼트가 가로로 꿰여 있다.
 func flanged(x: float, y: float, z: float, r: float, tint: Color) -> void:
