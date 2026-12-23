@@ -77,6 +77,7 @@ func _build_destructible_covers() -> void:
 
 # 솔리드 장애물(붕괴 잔해 등) · MapData "hurdles" 배열. {x, w, h}. 두 방향 솔리드(넘어야 함).
 # 강제 전진 맵에서 점프/등반을 강제해 시간 손실 → 추격 벽이 따라붙게 만드는 요소.
+# "floor" 를 적은 것은 딛고 다니는 바닥의 한 단이다(MapData.terrace). 겉모습은 바닥과 함께 방 그림이 그린다.
 func _build_hurdles() -> void:
 	for entry in host._map_data.get("hurdles", []):
 		var d: Dictionary = entry
@@ -93,9 +94,31 @@ func _build_hurdles() -> void:
 		col.shape = shape
 		col.position = Vector2(hx, host.GROUND_Y - hh * 0.5)
 		body.add_child(col)
+		if bool(d.get("floor", false)):
+			_plain(Vector2(hx - hw * 0.5, host.GROUND_Y - hh), Vector2(hw, hh), Color(0.13, 0.15, 0.19))
+			continue
 		# "배경 그림 같아 안 보인다"(사용자 2026-08-17 붕괴 갱도) · 판정 상자를 꽉 채운 덩어리에 호박색 윗변을 둘러
 		# 밟고 넘는 실물임을 알린다(known_issues 솔리드 가시성 규칙).
 		DeviceArt.hurdle(host, Vector2(hx, host.GROUND_Y), hw, hh, -1, int(hx / 10.0))
+
+# 머리 위를 막는 단단한 천장. MapData "ceilings" 배열의 {x0, x1, y}. 겉모습은 방 그림이 그린다.
+# 굴 위의 바위에는 이것을 꼭 둔다. 없으면 높은 데서 뛰어 활강한 요원이 바위 그림 속을 날아서 굴을 건너뛴다.
+func _build_ceilings() -> void:
+	for entry in host._map_data.get("ceilings", []):
+		var d: Dictionary = entry
+		var x0: float = float(d.get("x0", 0.0))
+		var size := Vector2(float(d.get("x1", 0.0)) - x0, float(d.get("y", 0.0)) + 400.0)
+		var body := StaticBody2D.new()
+		body.collision_layer = 1
+		body.collision_mask = 0
+		host.add_child(body)
+		var col := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = size
+		col.shape = shape
+		col.position = Vector2(x0, -400.0) + size * 0.5
+		body.add_child(col)
+		_plain(Vector2(x0, -400.0), size, Color(0.06, 0.07, 0.09))
 
 # 차폐 니치 · 빔의 세이프존(비솔리드, 자유 이동). 통로 뒷벽의 오목한 차폐 벽감 + 발밑 사각 마킹.
 # 세이프 판정은 SweepBeam이 x밴드로 하고, 여기선 "여기 서면 스캔 사각"을 읽히게 하는 시각만.

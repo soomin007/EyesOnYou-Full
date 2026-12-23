@@ -112,10 +112,13 @@ func _shoot(j: Dictionary) -> void:
 			for n in get_tree().get_nodes_in_group(g):
 				if n is CanvasItem:
 					(n as CanvasItem).visible = false
+	var src: Camera2D = stage.get("camera") as Camera2D
+	# 단을 따라가는 화면은 출발점의 단에 맞춰져 있다. 아래 단도 제 높이에서 찍게 방의 가장 낮은 자리로 되돌린다.
+	if src != null and (stage.get("_map_data") as Dictionary).get("camera_steps", false):
+		src.limit_bottom = roundi(float(stage.get("GROUND_Y")) + 200.0)
 	var spots: Array = _camera_spots(stage, str(j["at"]))
 	var cam := Camera2D.new()
 	cam.process_mode = Node.PROCESS_MODE_ALWAYS
-	var src: Camera2D = stage.get("camera") as Camera2D
 	if src != null:
 		cam.zoom = src.zoom
 		cam.limit_left = src.limit_left
@@ -166,7 +169,8 @@ func _camera_spots(stage: Node, want: String) -> Array:
 		var at: Array = []
 		for item in want.split("+"):
 			var xy: PackedStringArray = item.split(":")
-			at.append(Vector2(clampf(float(xy[0]), lo.x, hi.x), clampf(float(xy[1]), lo.y, hi.y) if xy.size() > 1 else hi.y))
+			var x: float = clampf(float(xy[0]), lo.x, hi.x)
+			at.append(Vector2(x, clampf(float(xy[1]) if xy.size() > 1 else _floor_view(stage, x, hi.y), lo.y, hi.y)))
 		return at
 	match mode:
 		"FIXED":
@@ -176,4 +180,11 @@ func _camera_spots(stage: Node, want: String) -> Array:
 			return [Vector2(cx, lo.y), Vector2(cx, (lo.y + hi.y) * 0.5), Vector2(cx, hi.y)]
 		"ARENA_FOLLOW":
 			return [Vector2(lo.x, hi.y), Vector2((lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5), Vector2(hi.x, lo.y)]
-	return [Vector2(lo.x, hi.y), Vector2(lerpf(lo.x, hi.x, 0.5), hi.y), Vector2(hi.x, hi.y)]
+	var mid: float = lerpf(lo.x, hi.x, 0.5)
+	return [Vector2(lo.x, _floor_view(stage, 140.0, hi.y)), Vector2(mid, _floor_view(stage, mid, hi.y)), Vector2(hi.x, _floor_view(stage, ws.x - 120.0, hi.y))]
+
+# 가로 맵에서 요원이 그 x 의 바닥에 서 있을 때 화면 가운데의 높이. 단이 있는 방은 자리마다 다르다(Stage._build_camera 와 _follow_floor).
+func _floor_view(stage: Node, x: float, lowest: float) -> float:
+	var room: Dictionary = stage.get("_map_data")
+	var top: float = MapData.floor_top(room, x)
+	return minf(lowest, top - 160.0 if room.get("camera_steps", false) else top)

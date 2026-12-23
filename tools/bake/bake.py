@@ -2,7 +2,7 @@
 
     python tools/bake/bake.py shoot <방> [--only 층,층] [--res 0.5] [--spp 0.5] [--crop x,y,w,h] [--raw 폴더] [--noisy]
     python tools/bake/bake.py view  <방> <그림.jpg> [--cam x,y] [--zoom 1] [--raw 폴더]      게임을 띄우지 않고 층을 포개 본다
-    python tools/bake/bake.py pack  <방> [--raw 폴더]                                       assets/baked/<방>/ 에 WebP 로 싼다
+    python tools/bake/bake.py pack  <방> [--raw 폴더]                                       assets/baked/rooms/<방>.room 하나로 묶는다
 
 방의 생김새는 tools/bake/rooms/<방>.gd 가 적는다. 굽는 일은 Godot 의 계산 셰이더(tools/bake/gl)가 하고, 창은 숨은 데스크톱에만 생긴다.
 날것(반 정밀도 실수)은 저장소 밖에 둔다. 폴더는 --raw 나 환경 변수 BAKE_RAW 로 정하고, 없으면 임시 폴더의 eoy_bake 다.
@@ -12,6 +12,7 @@
 """
 
 import argparse
+import io
 import json
 import os
 import sys
@@ -27,6 +28,7 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from hidden_desktop import ROOT, isolated_env, run_hidden  # noqa: E402
+import roomfile  # noqa: E402
 
 BAKE_ARGS = ["--path", str(ROOT), "--audio-driver", "Dummy", "--rendering-method", "forward_plus", "--rendering-driver", "vulkan",
              "--windowed", "--resolution", "320x180", "res://tools/bake/bake.tscn"]
@@ -296,49 +298,14 @@ PAGE = 2048
 BLOCK = 128
 GUTTER = 4                     # 조각 둘레에 이웃 화소를 더 담는 너비. 늘려 그릴 때와 압축할 때 옆 조각의 색이 새지 않는다
 CELL = 8.0                     # 가려지는지 살피는 칸의 크기(월드 px)
-IMPORT = """[remap]
 
-importer="texture"
-type="CompressedTexture2D"
-
-[deps]
-
-source_file="res://{res}"
-
-[params]
-
-compress/mode=1
-compress/high_quality=false
-compress/lossy_quality={quality}
-compress/hdr_compression=1
-compress/normal_map=0
-compress/channel_pack=0
-mipmaps/generate=false
-mipmaps/limit=-1
-roughness/mode=0
-roughness/src_normal=""
-process/channel_remap/red=0
-process/channel_remap/green=1
-process/channel_remap/blue=2
-process/channel_remap/alpha=3
-process/fix_alpha_border=false
-process/premult_alpha=false
-process/normal_map_invert_y=false
-process/hdr_as_srgb=false
-process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=0
-"""
 NEAR, FAR = 40.0, 300.0        # 깊이를 한 칸(0~255)에 담는 범위. 게임 셰이더의 값과 같아야 한다
 
 
-def _save(img: np.ndarray, path: Path, quality: int) -> int:
-    a = (np.clip(img, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
-    Image.fromarray(a).save(path, "WEBP", quality=quality, method=6, exact=True)
-    imp = path.with_name(path.name + ".import")
-    if not imp.exists():                                          # 있으면 엔진이 적어 둔 번호를 살린다
-        imp.write_text(IMPORT.format(res=path.relative_to(ROOT).as_posix(), quality=0.9), encoding="utf-8", newline="\n")
-    return path.stat().st_size
+def _webp(img: np.ndarray, quality: int) -> bytes:
+    b = io.BytesIO()
+    Image.fromarray((np.clip(img, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)).save(b, "WEBP", quality=quality, method=6, exact=True)
+    return b.getvalue()
 
 
 def bleed(rgb: np.ndarray, al: np.ndarray, reach: int = 24) -> np.ndarray:
@@ -444,8 +411,6 @@ def cmd_pack(a: argparse.Namespace) -> int:
     d = raw_dir(a)
     done = develop(d, a.room)
     plan = json.loads((d / "plan.json").read_text(encoding="utf-8"))
-    out = ROOT / "assets/baked" / a.room
-    out.mkdir(parents=True, exist_ok=True)
     seen = seen_cells(plan, done)
     walls, rays = Pages("a", True, 4), Pages("b", False, 3)
     layers, dropped = [], 0
@@ -498,25 +463,19 @@ def cmd_pack(a: argparse.Namespace) -> int:
         for page, q in quads.items():
             layers.append({"layer": name, "page": f"{book.tag}{page}", "x": round(meta["x"], 3), "y": round(meta["y"], 3), "scale": sc, "par": round(float(meta["par"]), 6),
                            "beam": beam, "ground": bool(meta["ground"]), "sprite": sprite, "off": bool(meta.get("off")), "at": meta.get("at", [0, 0]), "quads": q})
-    made, jobs, pixels, sizes = set(), [], 0, {}
+    jobs, pixels, sizes = {}, 0, {}
     with ThreadPoolExecutor(max_workers=6) as pool:
         for book in (walls, rays):
             for i, page in enumerate(book.pages):
                 for j, img in enumerate(page):
                     img = img[:(book.used[i] + j) >> j]            # 빈 아래쪽을 잘라 낸다. pages 에 적는 높이와 한 줄이라도 다르면 조각이 세로로 밀린다
-                    f = f"{book.tag}{i}{'_n' if j else ''}.webp"
-                    made.add(f)
                     pixels += img.shape[0] * img.shape[1]
                     sizes[f"{book.tag}{i}"] = [PAGE, book.used[i]] if j == 0 else sizes[f"{book.tag}{i}"]
-                    jobs.append(pool.submit(_save, img, out / f, 86 if j else 88))
-    total = sum(j.result() for j in jobs)
-    for f in out.glob("*.webp*"):                                 # 예전 판은 치운다
-        if f.name.removesuffix(".import") not in made:
-            f.unlink()
+                    jobs[f"{book.tag}{i}{'_n' if j else ''}"] = pool.submit(_webp, img, 86 if j else 88)
     keep = {"anchor": plan["anchor"], "eye_y": plan["eye_y"], "ground": plan["ground"], "rig": plan.get("rig", {}), "pages": sizes, "layers": layers}
-    (out / "plan.json").write_text(json.dumps(keep, ensure_ascii=False, separators=(",", ":")), encoding="utf-8", newline="\n")
+    total = roomfile.bundle(a.room, keep, {k: j.result() for k, j in jobs.items()})
     n = sum(len(e["quads"]) for e in layers)
-    print(f"[pack] 판 {len(made)}장, 조각 {n}개(버린 것 {dropped}개), 파일 {total / 1e6:.2f} MB, 화소 {pixels / 1e6:.1f} M(그래픽 메모리 {pixels * 4 / 1e6:.0f} MB) -> assets/baked/{a.room}")
+    print(f"[pack] 판 {len(jobs)}장, 조각 {n}개(버린 것 {dropped}개), 파일 {total / 1e6:.2f} MB, 화소 {pixels / 1e6:.1f} M(그래픽 메모리 {pixels * 4 / 1e6:.0f} MB) -> assets/baked/rooms/{a.room}.room")
     return 0
 
 

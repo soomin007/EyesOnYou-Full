@@ -69,9 +69,10 @@ func _build_goal_position() -> void:
 	var vis := Node2D.new()
 	goal.add_child(vis)
 	# 그림 하단(로컬) · 판정 하단(+100)이 *받침면* 아래로 박히는 만큼 줄인다(최소 높이 보장).
-	# 받침면 = 지면 또는 골 바로 아래 발판 top(발판 위 출구가 발판을 뚫고 내려와 보이던
+	# 받침면 = 지면(단이 있으면 그 윗면) 또는 골 바로 아래 발판 top(발판 위 출구가 발판을 뚫고 내려와 보이던
 	# 붕괴 샤프트 출구 데크 사건, 2026-08-20 사용자). 골 x를 덮는 발판 중 골 중심 아래 최상단.
-	var support_y: float = host.GROUND_Y
+	var floor_y: float = MapData.floor_top(host._map_data, pos.x)
+	var support_y: float = floor_y
 	for p_entry in host._map_data.get("platforms", []):
 		var pd: Dictionary = p_entry
 		var pp: Vector2 = pd.get("pos", Vector2.ZERO)
@@ -80,7 +81,7 @@ func _build_goal_position() -> void:
 			support_y = minf(support_y, pp.y)
 	var vbot: float = clampf(100.0 - maxf(0.0, (pos.y + 100.0) - support_y), 30.0, 100.0)
 	# 발판 위 출구는 판정 하단이 발판 윗면보다 조금 떠 있다. 문턱이 허공에 뜨지 않게 그림만 윗면까지 내린다.
-	var sill: float = (support_y - (0.0 if support_y >= host.GROUND_Y else 12.0)) - pos.y
+	var sill: float = (support_y - (0.0 if support_y >= floor_y else 12.0)) - pos.y
 	StageProps.exit_door(vis, sill if sill > vbot and sill - vbot < 40.0 else vbot)
 	goal.body_entered.connect(_on_goal_reached)
 
@@ -132,6 +133,7 @@ func _begin_segment_transition() -> void:
 				(orb as Node2D).set("spawn_anim_t", 1.0)
 				(orb as Node2D).set("attract_range", 999999.0)
 	SfxPlayer.play("hatch_open")
+	RoomPages.open(RoomPages.needs(GameState.current_route_id, GameState.current_segment + 1))   # 화면이 어두워지는 동안 다음 방의 그림을 푼다
 	_do_clear_fade(0.55)
 	await host.get_tree().create_timer(0.6).timeout
 	for orb in host.get_tree().get_nodes_in_group("exp_orb"):

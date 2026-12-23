@@ -20,6 +20,7 @@ render_mode blend_premul_alpha;
 uniform sampler2D tex_a : filter_linear_mipmap, repeat_disable;
 uniform sampler2D tex_b : filter_linear_mipmap, repeat_disable;
 uniform vec4 bones[28];
+uniform vec2 sheet = vec2(1024.0);                  // 자리표를 적을 때의 그림 크기(BakedParts.SIZE)
 uniform vec4 root = vec4(1.0, 1.0, 0.0, 0.0);
 uniform vec4 chan = vec4(1.0);
 uniform float aa = 0.5;
@@ -114,7 +115,7 @@ void vertex() {
 		float ch = floor(CUSTOM1.z / 4096.0);
 		float cw = CUSTOM1.z - ch * 4096.0;
 		int ik = int(k + 0.5);
-		v_uv += vec2(float(ik % cols) * cw, float(ik / cols) * ch) / vec2(textureSize(tex_a, 0));
+		v_uv += vec2(float(ik % cols) * cw, float(ik / cols) * ch) / sheet;      // 폰에는 반으로 줄인 그림이 오므로 textureSize 로 나누지 않는다
 		z = CUSTOM0.w;
 		if (CUSTOM1.w > 119.5) {
 			// 앞 부품이 떨구는 그늘은 빛이 오는 반대쪽으로 밀린다. 고르게 두르면 오려 붙인 종이처럼 보인다.

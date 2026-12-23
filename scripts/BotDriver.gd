@@ -148,8 +148,8 @@ func _physics_process(delta: float) -> void:
 	# 가장 가까운 적을 목적지로(사용자의 "다 잡고 지나간다" 습관). 없으면 골 방향.
 	var nav: Node2D = null
 	var nav_dx: float = 1e9
-	# 위로 오르는 방에서는 지나온 아래층의 적을 잡으러 도로 내려가지 않는다.
-	var climbing: bool = not arena and goal.y < _player.global_position.y - 300.0
+	# 위로 오르는 방에서는 지나온 아래층의 적을 잡으러 도로 내려가지 않는다. 바닥을 단으로 쌓아 올린 방은 꼭대기까지 그렇다.
+	var climbing: bool = not arena and (goal.y < _player.global_position.y - 300.0 or _on_stairs(goal))
 	# 둥지의 저격수는 올라설 자리가 없어 피하는 적이다. 잡으러 가지 않는다.
 	var room_data: Variant = _stage.get("_map_data")
 	var nests: bool = room_data is Dictionary and bool((room_data as Dictionary).get("nest_snipers", false))
@@ -625,10 +625,17 @@ func _off_spikes() -> float:
 		return way if _ledge_at(s.x + way * (s.y + 30.0)) else -way
 	return 0.0
 
+# 바닥이 골을 향해 단으로 높아지는 방인가. 단의 앞면은 탄을 막으므로, 위 단의 적은 밑에서 겨누지 않고 올라서서 쏜다.
+func _on_stairs(goal: Vector2) -> bool:
+	var room: Variant = _stage.get("_map_data")
+	return room is Dictionary and MapData.floor_top(room, goal.x) < MapData.ground_y(room) - 300.0
+
 # 지금 선 높이의 발판이 그 x 까지 이어지는가.
 func _ledge_at(x: float) -> bool:
 	var feet_y: float = _player.global_position.y
 	var room: Variant = _stage.get("_map_data")
+	if room is Dictionary and absf(MapData.floor_top(room, x) - feet_y) < 12.0:
+		return true   # 솟은 바닥의 한 단
 	for entry in ((room as Dictionary).get("platforms", []) if room is Dictionary else []):
 		var at: Vector2 = (entry as Dictionary).get("pos", Vector2.ZERO)
 		if absf(at.y - 12.0 - feet_y) < 12.0 and absf(x - at.x) < float((entry as Dictionary).get("w", 220.0)) * 0.5:
@@ -654,6 +661,12 @@ func _next_step(to: Vector2) -> Vector2:
 		spots.append(spot)
 		if absf(spot.position.y - feet.y) < 8.0 and feet.x > spot.position.x - 14.0 and feet.x < spot.end.x + 14.0:
 			here = spot
+	# 바닥의 단도 디딤돌이다.
+	for t in MapData.terraces(room):
+		var step := Rect2(t.position, Vector2(t.size.x, 0.0))
+		spots.append(step)
+		if absf(step.position.y - feet.y) < 8.0 and feet.x > step.position.x - 14.0 and feet.x < step.end.x + 14.0:
+			here = step
 	# 목적지에서 거꾸로 이어 온다. left[i] 는 그 발판에서 목적지까지 남은 발판의 수다.
 	_step_from = here
 	var left: Dictionary = {}

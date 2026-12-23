@@ -1,4 +1,4 @@
-"""인물 부품을 3D 로 굽고 인물마다 그림 두 장으로 모은다.
+"""인물 부품을 3D 로 굽고 인물마다 파일 하나로 모은다.
 
     python tools/bake/actors.py agent [--only head,leg] [--draft]     부품을 굽고 다시 모은다(--only 는 그 부품만 새로 굽는다)
     python tools/bake/actors.py agent --pack                          굽지 않고 모으기만 한다
@@ -8,9 +8,10 @@
 Godot 을 보이지 않는 데스크톱에 띄워 부품마다 색, 법선과 구석 그늘, 광택, 윤곽을 찍는다(PartBake.gd).
 찍은 것을 여기서 한 장으로 모으고, 자리표를 scripts/gfx/BakedParts.gd 에 적는다.
 
-인물마다 나오는 그림 두 장(assets/baked/actors/):
-    <인물>_a.webp   rgb 바탕색, a 윤곽까지의 거리(0.5 가 윤곽, 안쪽이 크다. 1 이 바뀌면 게임 픽셀로 REACH x 2)
-    <인물>_b.webp   rg 법선(화면 기준 x 오른쪽, y 아래), b 광택과 빛, a 구석 그늘
+인물마다 파일 하나(assets/baked/actors/<인물>.room, 짜임은 roomfile.py)이고 그림 두 장이 들어 있다.
+    a   rgb 바탕색, a 윤곽까지의 거리(0.5 가 윤곽, 안쪽이 크다. 1 이 바뀌면 게임 픽셀로 REACH x 2)
+    b   rg 법선(화면 기준 x 오른쪽, y 아래), b 광택과 빛, a 구석 그늘
+색은 손실 압축으로 담는다. 법선까지 그렇게 담으면 판의 이음매와 리벳이 뭉개지므로 b 는 값을 굵게 끊어 손실 없이 담는다.
 빛은 굽지 않는다. 방마다 다른 빛은 assets/shaders/actor_baked.gdshader 가 비춘다.
 
 두 마디 부품(다리, 소매, 장화, 장갑)은 관절을 굽힌 각도마다 한 장씩 있다. 셰이더가 지금 각도에 가장 가까운 장을 고르고
@@ -19,6 +20,7 @@ Godot 을 보이지 않는 데스크톱에 띄워 부품마다 색, 법선과 �
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import math
 import os
@@ -33,51 +35,14 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "bake"))
+import roomfile  # noqa: E402
 from hidden_desktop import isolated_env, run_hidden  # noqa: E402
 
 DOTS = 4            # 게임 픽셀 하나에 그림 점 몇 개. 2560x1440 화면(게임 픽셀당 두 점)의 두 배다
 REACH = 4.0         # 윤곽에서 이만큼(게임 픽셀)까지의 거리를 적는다. 정예의 빛무리가 이 안에서 번진다
 CACHE = ROOT / "build" / "bake" / "actors"
-OUT = ROOT / "assets" / "baked" / "actors"
 TABLE = ROOT / "scripts" / "gfx" / "BakedParts.gd"
-
-# 구운 그림의 임포트 설정. 밉맵이 있어야 1280x720 에서 자글거리지 않고, 투명한 곳의 색도 우리가 채운 값 그대로 두어야 한다.
-# 색 그림(_a)은 손실 압축으로 싣는다. 법선 그림(_b)은 손실 압축을 하면 판의 이음매와 리벳이 뭉개지므로 값을 굵게 끊어 손실 없이 싣는다.
-IMPORT = """[remap]
-
-importer="texture"
-type="CompressedTexture2D"
-
-[deps]
-
-source_file="res://assets/baked/actors/{name}"
-
-[params]
-
-compress/mode={mode}
-compress/high_quality=false
-compress/lossy_quality=0.9
-compress/uastc_level=0
-compress/rdo_quality_loss=0.0
-compress/hdr_compression=1
-compress/normal_map=2
-compress/channel_pack=0
-mipmaps/generate=true
-mipmaps/limit=-1
-roughness/mode=0
-roughness/src_normal=""
-process/channel_remap/red=0
-process/channel_remap/green=1
-process/channel_remap/blue=2
-process/channel_remap/alpha=3
-process/fix_alpha_border=false
-process/premult_alpha=false
-process/normal_map_invert_y=false
-process/hdr_as_srgb=false
-process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=0
-"""
 
 
 def bends(lo: float, hi: float, n: int) -> list[float]:
@@ -283,6 +248,12 @@ def place(blocks: list[tuple[str, int, int]], width: int) -> tuple[dict[str, tup
     return at, max(sky)
 
 
+def webp(sheet: np.ndarray, **how) -> bytes:
+    f = io.BytesIO()
+    Image.fromarray(sheet).save(f, "WEBP", exact=True, method=6, **how)
+    return f.getvalue()
+
+
 def pack(actor: str) -> dict:
     got = cells(actor)
     best = None
@@ -323,16 +294,11 @@ def pack(actor: str) -> dict:
         table[name] = [x0, y0, w, h, cols[name], c["n"], round(c["at"][0], 3), round(c["at"][1], 3), round(c["b0"], 5), round(c["db"], 5)]
         if c["dots"] != DOTS:
             table[name].append(c["dots"])
-    OUT.mkdir(parents=True, exist_ok=True)
-    for sheet, tag in ((sheet_a, "a"), (sheet_b, "b")):
-        file = OUT / f"{actor}_{tag}.webp"
-        Image.fromarray(sheet).save(file, lossless=True, exact=True, quality=100, method=6)
-        rule = file.with_name(file.name + ".import")
-        if not rule.exists():
-            rule.write_text(IMPORT.format(name=file.name, mode=1 if tag == "a" else 0), encoding="utf-8", newline="\n")
+    pages = {"a": webp(sheet_a, quality=90, alpha_quality=100), "b": webp(sheet_b, lossless=True, quality=100)}
+    size = roomfile.bundle(actor, {}, pages, "actors", True)
     used = sum(c["n"] * c["cell"][0] * c["cell"][1] for c in got.values()) / (width * tall)
-    size = [(OUT / f"{actor}_{s}.webp").stat().st_size // 1024 for s in "ab"]
-    print(f"[pack] {actor} {width}x{tall}, 채운 비율 {used:.0%}, 파일 {size[0]}+{size[1]} KB, 부품 {len(got)}개 {sum(c['n'] for c in got.values())}장")
+    print(f"[pack] {actor} {width}x{tall}, 채운 비율 {used:.0%}, 색 {len(pages['a']) // 1024} + 법선 {len(pages['b']) // 1024} = {size // 1024} KB, "
+          f"부품 {len(got)}개 {sum(c['n'] for c in got.values())}장")
     return {"size": [width, tall], "parts": table}
 
 
