@@ -318,6 +318,52 @@ static func exit_door(host: Node2D, bottom: float) -> void:
 	p.poly(PackedVector2Array([Vector2(half - 24.0, y - 4.5), Vector2(half - 10.0, y - 4.5), Vector2(half - 17.0, y + 4.5)]), Color(0.10, 0.065, 0.02), 0.7)
 	p.commit(host, 0, "ExitSign")
 
+# ── 컨베이어 ──────────────────────────────────────────────
+
+# 고무판과 옆날개. 구덩이 속은 구운 방에만 있다.
+static func belt(host: Node, x1: float, x2: float, gy: float) -> void:
+	BakedDevice.new().strip("belt_run", Vector2(x1, gy), x2 - x1, 0.0).commit(host, 2, "BeltBody")
+
+# 양 끝의 베어링 함. 흘러 나가는 끝은 축이 노랗다. 화살표 판이 이 밑으로 들고 난다.
+static func belt_caps(host: Node, x1: float, x2: float, gy: float, dir: int) -> void:
+	var b := BakedDevice.new()
+	b.part("belt_cap%d" % (0 if dir > 0 else 1), Vector2(x1, gy), {"flip": true})
+	b.part("belt_cap%d" % (1 if dir > 0 else 0), Vector2(x2, gy))
+	b.commit(host, 2, "BeltCaps")
+
+# 옆날개에 붙어 함께 흐르는 화살표 판
+static func belt_arrows(host: Node, x1: float, x2: float, gy: float, dir: int, step: float) -> Node2D:
+	var b := BakedDevice.new()
+	for i in roundi((x2 - x1) / step):
+		b.part("belt_arrow", Vector2(x1 + float(i) * step + (0.0 if dir > 0 else step), gy), {"flip": dir < 0})
+	return b.commit(host, 2, "BeltArrows")
+
+# ── 길을 막은 콘크리트와 지켜야 하는 구역 ─────────────────
+
+const HURDLES: Array[Vector2] = [Vector2(50.0, 90.0), Vector2(50.0, 115.0), Vector2(50.0, 145.0)]      # 그림이 있는 크기
+
+static func hurdle(host: Node, at: Vector2, w: float, h: float, z: int, key: int) -> Node2D:
+	var best: Vector2 = HURDLES[0]
+	for e in HURDLES:
+		if absf(e.y - h) < absf(best.y - h):
+			best = e
+	var n: Node2D = BakedDevice.new().part("hurdle%d" % int(best.y), Vector2.ZERO, {"grow": Vector2(w / best.x, h / best.y), "flip": key % 2 != 0}).commit(host, z, "Hurdle")
+	n.position = at
+	return n
+
+# 바닥에 박은 노란 띠와 양 끝의 꺾인 푯대. 띠 위로 노란빛이 낮게 깔린다.
+static func zone_paint(host: Node, at: Vector2, w: float, z: int) -> Node2D:
+	var b := BakedDevice.new()
+	var n: int = maxi(1, int(roundf(w / 150.0)))
+	for i in n:
+		b.halo(Vector2(w * (float(i) + 0.5) / float(n), -2.0), w / float(n) * 0.86, 34.0, Color(1.0, 0.70, 0.24, 0.11), 1.5)
+	b.strip("zone_strip", Vector2.ZERO, w, 12.0)
+	b.part("zone_post")
+	b.part("zone_post", Vector2(w, 0.0), {"flip": true})
+	var out: Node2D = b.commit(host, z, "GateZone")
+	out.position = at
+	return out
+
 # ── 위험 장치의 틀 ────────────────────────────────────────
 # 물줄기, 김, 물방울, 번개는 장치 스크립트가 그린다. 여기서는 그것이 나오는 쇠붙이와 경고등만 그린다.
 # 경고등은 주황으로 물든 노드 하나이고 DeviceArt.fade 로 밝기를 바꾼다.

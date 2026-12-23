@@ -228,6 +228,8 @@ static func signal_line(host: Node, pts: PackedVector2Array, z: int, col: Color)
 
 # 지켜야 하는 구역. 바닥 앞면에 칠한 사선 띠와 양 끝의 꺾쇠. 원점은 구역 왼쪽 끝의 바닥 높이.
 static func zone_paint(host: Node, at: Vector2, w: float, z: int) -> Node2D:
+	if BakedDevice.here("plant"):
+		return DeviceBaked.zone_paint(host, at, w, z)
 	var p := MeshPainter.new()
 	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_GRIME, 0.42)
 	var x: float = 0.0
@@ -472,6 +474,10 @@ static func _cover_damage(p: MeshPainter, w: float, h: float, dmg: int, hp: int,
 
 # 길을 막은 콘크리트 덩어리. 판정 상자를 꽉 채워 어디까지가 막힌 곳인지 헷갈리지 않는다. 원점은 바닥 가운데.
 static func hurdle(host: Node, at: Vector2, w: float, h: float, z: int, key: int) -> Node2D:
+	if baked_in("hurdle"):
+		return _blank(host)
+	if BakedDevice.here("plant"):
+		return DeviceBaked.hurdle(host, at, w, h, z, key)
 	var p := MeshPainter.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4177 + key * 97
@@ -756,12 +762,20 @@ static func shutter_sill(host: Node, at: Vector2, z: int) -> Node2D:
 
 # 컨베이어의 고무판과 양 끝 덮개. 좌표는 월드. 흐르는 화살표는 belt_arrows 가 그린다.
 static func belt(host: Node, x1: float, x2: float, gy: float) -> void:
+	if baked_in("belt"):
+		return
+	if BakedDevice.here("plant"):
+		DeviceBaked.belt(host, x1, x2, gy)
+		return
 	var p := MeshPainter.new()
 	p.rect_v(x1, gy, x2 - x1, 17.0, Color(0.16, 0.17, 0.185), Color(0.05, 0.055, 0.06))
 	p.rect(x1, gy, x2 - x1, 2.0, Color(0.70, 0.71, 0.70))
 	p.commit(host, 2, "BeltBody")
 
 static func belt_caps(host: Node, x1: float, x2: float, gy: float, dir: int) -> void:
+	if BakedDevice.here("plant"):
+		DeviceBaked.belt_caps(host, x1, x2, gy, dir)
+		return
 	var p := MeshPainter.new()
 	_metal(p)
 	for e in [[x1, -1.0], [x2, 1.0]]:
@@ -777,6 +791,8 @@ static func belt_caps(host: Node, x1: float, x2: float, gy: float, dir: int) -> 
 
 # 흐르는 화살표. 간격 step 만큼 옮겨도 이어지게 양 끝 덮개 밑으로 숨는다. 이 노드의 x 를 0~step 으로 민다.
 static func belt_arrows(host: Node, x1: float, x2: float, gy: float, dir: int, step: float) -> Node2D:
+	if BakedDevice.here("plant"):
+		return DeviceBaked.belt_arrows(host, x1, x2, gy, dir, step)
 	var p := MeshPainter.new()
 	var n: int = roundi((x2 - x1) / step)
 	var d: float = float(dir)

@@ -201,7 +201,8 @@ func mesh() -> ArrayMesh:
 # ── 어느 방에 어느 판이 드는가 ────────────────────────────
 
 # 이 방에 나오는 장치를 그리는 데 드는 판의 이름. RoomPages.needs 가 부른다. room 은 맵 자료 하나다.
-#   common 어느 방에나 나올 수 있는 움직이는 것, still 어느 방에나 나올 수 있는 붙박이, cover 부서지는 엄폐물, hazard 물과 김과 전기가 나오는 틀
+#   common 어느 방에나 나올 수 있는 움직이는 것, still 어느 방에나 나올 수 있는 붙박이, cover 부서지는 엄폐물, hazard 물과 김과 전기가 나오는 틀,
+#   plant 컨베이어와 길을 막은 콘크리트와 지켜야 하는 구역
 static func needs(room: Dictionary) -> Array[String]:
 	var out: Array[String] = ["common", "still"]
 	if not (room.get("destructible_covers", []) as Array).is_empty():
@@ -211,6 +212,11 @@ static func needs(room: Dictionary) -> Array[String]:
 		harm = harm or not (room.get(key, []) as Array).is_empty()
 	if harm:
 		out.append("hazard")
+	var plant: bool = not (room.get("conveyors", []) as Array).is_empty() or str((room.get("mid_gate", {}) as Dictionary).get("mode", "")) == "clear"
+	for e in room.get("hurdles", []):
+		plant = plant or not bool((e as Dictionary).get("floor", false))
+	if plant:
+		out.append("plant")
 	return out
 
 # 이 판으로 그릴 수 있는가. 새 그림을 끈 동안과, 웹에서 그림이 아직 오지 않은 동안은 거짓이고 그때는 예전 그림으로 그린다.
