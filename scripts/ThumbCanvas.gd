@@ -58,21 +58,21 @@ func _draw_eye(c: Vector2, r: float) -> void:
 		var inner: float = r * (0.88 if cardinal else 0.93)
 		var outer: float = r * (1.10 if cardinal else 1.04)
 		var d: Vector2 = Vector2(cos(ang), sin(ang))
-		draw_line(c + d * inner, c + d * outer, col * Color(1, 1, 1, (0.5 if cardinal else 0.3)), (1.5 if cardinal else 1.0), true)
+		draw_line(c + d * inner, c + d * outer, col * Color(1, 1, 1, (0.5 if cardinal else 0.3)), (1.5 if cardinal else 1.0) + 1.25, true)
 	var gap: float = r * 0.30
 	var ch: Color = col * Color(1, 1, 1, 0.22)
-	draw_line(c + Vector2(-r * 0.78, 0), c + Vector2(-gap, 0), ch, 1.0, true)
-	draw_line(c + Vector2(gap, 0), c + Vector2(r * 0.78, 0), ch, 1.0, true)
-	draw_line(c + Vector2(0, -r * 0.78), c + Vector2(0, -gap), ch, 1.0, true)
-	draw_line(c + Vector2(0, gap), c + Vector2(0, r * 0.78), ch, 1.0, true)
+	draw_line(c + Vector2(-r * 0.78, 0), c + Vector2(-gap, 0), ch, 2.25, true)
+	draw_line(c + Vector2(gap, 0), c + Vector2(r * 0.78, 0), ch, 2.25, true)
+	draw_line(c + Vector2(0, -r * 0.78), c + Vector2(0, -gap), ch, 2.25, true)
+	draw_line(c + Vector2(0, gap), c + Vector2(0, r * 0.78), ch, 2.25, true)
 	var sweep: float = -2.25
 	var trail_n: int = 18
 	for i in trail_n:
 		var f: float = float(i) / float(trail_n)
 		var ang0: float = sweep - f * 0.9
-		draw_arc(c, r * 0.82, ang0 - 0.06, ang0, 4, col * Color(1, 1, 1, (1.0 - f) * 0.5), 2.0, true)
+		draw_arc(c, r * 0.82, ang0 - 0.06, ang0, 4, col * Color(1, 1, 1, (1.0 - f) * 0.5), 3.25, true)
 	var sd: Vector2 = Vector2(cos(sweep), sin(sweep))
-	draw_line(c, c + sd * r * 0.82, col * Color(1, 1, 1, 0.7), 1.5, true)
+	draw_line(c, c + sd * r * 0.82, col * Color(1, 1, 1, 0.7), 2.75, true)
 	var pulse: float = 0.62
 	var pupil_r: float = r * 0.26 * (0.92 + 0.08 * pulse)
 	for i in 5:
@@ -84,7 +84,7 @@ func _draw_eye(c: Vector2, r: float) -> void:
 	draw_circle(c + Vector2(-pupil_r * 0.3, -pupil_r * 0.3), pupil_r * 0.22, Color(0.9, 0.98, 1.0, 0.7))
 
 func _ring(center: Vector2, radius: float, width: float, col: Color) -> void:
-	draw_arc(center, radius, 0.0, TAU, 64, col, width, true)
+	draw_arc(center, radius, 0.0, TAU, 64, col, width + 1.25, true)
 
 func _build_text() -> void:
 	# 아이콘(VEIL 눈) + 제목만. 부제는 군더더기라 제거.

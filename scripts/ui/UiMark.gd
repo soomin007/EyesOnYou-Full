@@ -55,7 +55,7 @@ func _draw() -> void:
 		"dot":
 			draw_circle(c, r * 0.62, col, true, -1.0, true)
 		"ring":
-			draw_arc(c, r * 0.62, 0.0, TAU, 28, col, maxf(1.5, r * 0.2), true)
+			draw_arc(c, r * 0.62, 0.0, TAU, 28, col, maxf(1.5, r * 0.2) + 1.25, true)
 		"diamond", "xp":
 			_fill(_diamond(c, r * 0.94), col)
 			if kind == "xp":
@@ -74,11 +74,11 @@ func _draw() -> void:
 			var w: float = f.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			draw_string(f, Vector2(c.x - w * 0.5, c.y + fs * 0.36), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 		"check":
-			draw_polyline(PackedVector2Array([c + Vector2(-r * 0.62, r * 0.02), c + Vector2(-r * 0.14, r * 0.50), c + Vector2(r * 0.68, -r * 0.50)]), col, maxf(2.0, r * 0.26), true)
+			draw_polyline(PackedVector2Array([c + Vector2(-r * 0.62, r * 0.02), c + Vector2(-r * 0.14, r * 0.50), c + Vector2(r * 0.68, -r * 0.50)]), col, maxf(2.0, r * 0.26) + 1.25, true)
 		"cross":
 			var d: float = r * 0.52
-			draw_line(c + Vector2(-d, -d), c + Vector2(d, d), col, maxf(2.0, r * 0.24), true)
-			draw_line(c + Vector2(-d, d), c + Vector2(d, -d), col, maxf(2.0, r * 0.24), true)
+			draw_line(c + Vector2(-d, -d), c + Vector2(d, d), col, maxf(2.0, r * 0.24) + 1.25, true)
+			draw_line(c + Vector2(-d, d), c + Vector2(d, -d), col, maxf(2.0, r * 0.24) + 1.25, true)
 		"lock":
 			# 고리의 다리가 몸통 위로 곧게 올라와야 작은 크기에서도 자물쇠로 읽힌다
 			draw_rect(Rect2(c.x - r * 0.66, c.y - r * 0.04, r * 1.32, r * 0.92), col)
@@ -86,12 +86,12 @@ func _draw() -> void:
 			for k in 13:
 				bow.append(c + Vector2(0.0, -r * 0.46) + Vector2.from_angle(PI + PI * float(k) / 12.0) * r * 0.40)
 			bow.append(c + Vector2(r * 0.40, 0.0))
-			draw_polyline(bow, col, maxf(1.5, r * 0.20), true)
+			draw_polyline(bow, col, maxf(1.5, r * 0.20) + 1.25, true)
 		"exit":
 			# 열린 문틀과 밖으로 나가는 화살표
 			var t2: float = maxf(1.6, r * 0.20)
 			draw_polyline(PackedVector2Array([c + Vector2(r * 0.10, -r * 0.40), c + Vector2(r * 0.10, -r * 0.84), c + Vector2(-r * 0.80, -r * 0.84),
-				c + Vector2(-r * 0.80, r * 0.84), c + Vector2(r * 0.10, r * 0.84), c + Vector2(r * 0.10, r * 0.40)]), col, t2, true)
+				c + Vector2(-r * 0.80, r * 0.84), c + Vector2(r * 0.10, r * 0.84), c + Vector2(r * 0.10, r * 0.40)]), col, t2 + 1.25, true)
 			_arrow(c + Vector2(r * 0.26, 0.0), r * 0.92, 0.0, col)
 		"left", "right", "up", "down":
 			_arrow(c, r, {"left": PI, "right": 0.0, "up": -PI * 0.5, "down": PI * 0.5}[kind], col)
@@ -127,7 +127,7 @@ func _diamond(c: Vector2, r: float) -> PackedVector2Array:
 func _arrow(c: Vector2, r: float, a: float, tone: Color) -> void:
 	var f: Vector2 = Vector2.from_angle(a)
 	var o: Vector2 = f.orthogonal()
-	draw_line(c - f * r * 0.62, c + f * r * 0.2, tone, maxf(1.6, r * 0.24), true)
+	draw_line(c - f * r * 0.62, c + f * r * 0.2, tone, maxf(1.6, r * 0.24) + 1.25, true)
 	_fill(PackedVector2Array([c + f * r * 0.74, c + f * r * 0.02 + o * r * 0.50, c + f * r * 0.02 - o * r * 0.50]), tone)
 
 func _eye(c: Vector2, r: float, tone: Color) -> void:
@@ -139,8 +139,8 @@ func _eye(c: Vector2, r: float, tone: Color) -> void:
 		var y: float = sin(t * PI) * r * 0.60
 		up.append(c + Vector2(x, -y))
 		dn.append(c + Vector2(x, y))
-	draw_polyline(up, tone, maxf(1.6, r * 0.18), true)
-	draw_polyline(dn, tone, maxf(1.6, r * 0.18), true)
+	draw_polyline(up, tone, maxf(1.6, r * 0.18) + 1.25, true)
+	draw_polyline(dn, tone, maxf(1.6, r * 0.18) + 1.25, true)
 	draw_circle(c, r * 0.30, tone, true, -1.0, true)
 
 # VEIL 의 몸. 모서리가 깎인 팔면체와 눈.
@@ -152,10 +152,10 @@ func _fill(pts: PackedVector2Array, tone: Color) -> void:
 	draw_colored_polygon(pts, tone)
 	var ring: PackedVector2Array = pts.duplicate()
 	ring.append(pts[0])
-	draw_polyline(ring, tone, 1.0, true)
+	draw_polyline(ring, tone, 2.25, true)
 
 func _outline(pts: PackedVector2Array, tone: Color, w: float = 1.5) -> void:
 	var ring: PackedVector2Array = pts.duplicate()
 	ring.append(pts[0])
 	ring.append(pts[1])
-	draw_polyline(ring, tone, w, true)
+	draw_polyline(ring, tone, w + 1.25, true)

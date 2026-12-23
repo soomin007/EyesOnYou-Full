@@ -139,7 +139,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, ang, Vector2(1.0, flip))
 	draw_colored_polygon(PackedVector2Array([Vector2(-19.0, -7.0), Vector2(-13.0, -12.0), Vector2(8.0, -13.0), Vector2(8.0, 13.0), Vector2(-13.0, 12.0), Vector2(-19.0, 7.0)]), Color(0.125, 0.135, 0.165))
 	draw_colored_polygon(PackedVector2Array([Vector2(-13.0, -12.0), Vector2(8.0, -13.0), Vector2(8.0, -6.0), Vector2(-15.0, -5.0)]), Color(0.245, 0.265, 0.315))
-	draw_line(Vector2(-13.0, -12.0), Vector2(8.0, -13.0), Color(0.46, 0.50, 0.57), 1.5, true)
+	draw_line(Vector2(-13.0, -12.0), Vector2(8.0, -13.0), Color(0.46, 0.50, 0.57), 2.75, true)
 	for i in 3:
 		draw_line(Vector2(-11.0 + 5.0 * float(i), -8.0), Vector2(-11.0 + 5.0 * float(i), 9.0), Color(0.07, 0.075, 0.095), 1.5)
 	draw_rect(Rect2(Vector2(8.0, -15.0), Vector2(6.0, 30.0)), Color(0.18, 0.195, 0.235))
@@ -181,7 +181,7 @@ func _draw_beam(ci: Node2D) -> void:
 		for side in [0, FAN_RAYS]:
 			var e: int = side
 			var ev := Vector2.from_angle(ang - HALF_ANGLE if e == 0 else ang + HALF_ANGLE)
-			ci.draw_line(ev * 14.0, ev * _fan_r[e], Color(col.r, col.g, col.b, 0.10), 1.0, true)
+			ci.draw_line(ev * 14.0, ev * _fan_r[e], Color(col.r, col.g, col.b, 0.10), 2.25, true)
 		# 빛 속을 떠도는 먼지
 		for i in 14:
 			var far: float = fposmod(float(i) * 137.0 + _t * (9.0 + float(i % 4) * 4.0), length)

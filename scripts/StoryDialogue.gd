@@ -76,7 +76,7 @@ class _Steps extends Control:
 		for i in count:
 			var c := Vector2(x + gap_w * float(i), size.y * 0.5)
 			if i > at:
-				draw_arc(c, 3.5, 0.0, TAU, 20, Color(UiKit.SOFT.r, UiKit.SOFT.g, UiKit.SOFT.b, 0.75), 1.4, true)
+				draw_arc(c, 3.5, 0.0, TAU, 20, Color(UiKit.SOFT.r, UiKit.SOFT.g, UiKit.SOFT.b, 0.75), 2.65, true)
 			else:
 				draw_circle(c, 4.0 if i == at else 3.2, UiKit.TEXT if i == at else Color(UiKit.SOFT.r, UiKit.SOFT.g, UiKit.SOFT.b, 0.6), true, -1.0, true)
 

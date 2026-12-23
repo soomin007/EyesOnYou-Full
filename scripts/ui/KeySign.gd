@@ -163,12 +163,12 @@ func _draw_caps() -> void:
 				TouchControls.draw_sign(_caps, str(DIR[t]), c, CAP * 0.5, UiKit.TEXT)
 			"face":
 				_caps.draw_circle(c, CAP * 0.5, PAD_TONES[t].darkened(0.42), true, -1.0, true)
-				_caps.draw_arc(c, CAP * 0.5 - 1.0, 0.0, TAU, 48, PAD_TONES[t], 2.0, true)
+				_caps.draw_arc(c, CAP * 0.5 - 1.0, 0.0, TAU, 48, PAD_TONES[t], 3.25, true)
 				_write(t, c, UiKit.HEAD, Color.WHITE)
 			"touch":
 				var look: Array = TouchControls.LOOK[t]
 				_caps.draw_circle(c, w * 0.5, UiKit.INK, true, -1.0, true)
-				_caps.draw_arc(c, w * 0.5 - 1.0, 0.0, TAU, 48, TouchControls.EDGE_COL, 2.0, true)
+				_caps.draw_arc(c, w * 0.5 - 1.0, 0.0, TAU, 48, TouchControls.EDGE_COL, 3.25, true)
 				TouchControls.draw_sign(_caps, str(look[0]), c, w * 0.5, look[1])
 			_:
 				_caps.draw_style_box(_key_box, Rect2(x, c.y - CAP * 0.5, w, CAP))
@@ -179,7 +179,7 @@ func _draw_caps() -> void:
 func _climb(from: Vector2, to: Vector2) -> void:
 	var f: Vector2 = (to - from).normalized()
 	var o: Vector2 = f.orthogonal()
-	_caps.draw_line(from, to - f * 6.0, UiKit.SOFT, 3.0, true)
+	_caps.draw_line(from, to - f * 6.0, UiKit.SOFT, 4.25, true)
 	_caps.draw_colored_polygon(PackedVector2Array([to + f * 3.0, to - f * 7.0 + o * 6.0, to - f * 7.0 - o * 6.0]), UiKit.SOFT)
 
 func _write(t: String, c: Vector2, fs: int, col: Color) -> void:
@@ -202,6 +202,6 @@ func _mouse(c: Vector2, left: bool) -> void:
 	else:
 		hot.corner_radius_top_right = 15
 	_caps.draw_style_box(hot, Rect2(r.position + Vector2(1.0 if left else 17.5, 1.0), Vector2(15.5, 19.0)))
-	_caps.draw_line(c + Vector2(-17.0, -2.5), c + Vector2(17.0, -2.5), body.border_color, 1.0, true)
-	_caps.draw_line(c + Vector2(0.0, -23.0), c + Vector2(0.0, -2.5), body.border_color, 1.0, true)
-	_caps.draw_line(c + Vector2(0.0, -17.0), c + Vector2(0.0, -10.0), UiKit.TEXT, 3.0, true)
+	_caps.draw_line(c + Vector2(-17.0, -2.5), c + Vector2(17.0, -2.5), body.border_color, 2.25, true)
+	_caps.draw_line(c + Vector2(0.0, -23.0), c + Vector2(0.0, -2.5), body.border_color, 2.25, true)
+	_caps.draw_line(c + Vector2(0.0, -17.0), c + Vector2(0.0, -10.0), UiKit.TEXT, 4.25, true)

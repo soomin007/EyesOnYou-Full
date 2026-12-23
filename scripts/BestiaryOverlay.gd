@@ -221,6 +221,6 @@ class Page:
 			return
 		var r: float = RING * lerpf(1.5, 1.0, _open)
 		var col: Color = Color(UiKit.VEIL.r, UiKit.VEIL.g, UiKit.VEIL.b, 0.95 * _open)
-		draw_arc(_at, r, 0.0, TAU, 72, col, 2.0, true)
+		draw_arc(_at, r, 0.0, TAU, 72, col, 3.25, true)
 		var d: Vector2 = (_edge - _at).normalized()
-		draw_line(_at + d * r, _edge, col, 2.0, true)
+		draw_line(_at + d * r, _edge, col, 3.25, true)

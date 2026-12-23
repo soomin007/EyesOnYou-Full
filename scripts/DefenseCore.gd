@@ -222,7 +222,7 @@ func _draw_light(ci: Node2D) -> void:
 	Fx.shape(ci, FxRecipes.K_CORE, at, Vector2.ONE * lerpf(14.0, 17.0, glow), Color(col.r, col.g, col.b, life))
 	Fx.shape(ci, FxRecipes.K_BUBBLE, at, Vector2(24.0, 24.0), Color(col.r, col.g, col.b, 0.9 * life), fposmod(_pulse_t * 0.18, 1.0))
 	for i in 2:
-		ci.draw_arc(at, 20.0, _pulse_t * 0.9 + PI * float(i), _pulse_t * 0.9 + PI * float(i) + 1.1, 12, Color(col.r, col.g, col.b, 0.75 * life), 2.0, true)
+		ci.draw_arc(at, 20.0, _pulse_t * 0.9 + PI * float(i), _pulse_t * 0.9 + PI * float(i) + 1.1, 12, Color(col.r, col.g, col.b, 0.75 * life), 3.25, true)
 	# 받침의 표시 줄과 바닥에 번진 빛
 	ci.draw_line(Vector2(-30.0, -38.0), Vector2(30.0, -38.0), Color(col.r, col.g, col.b, 0.80 * life), 2.0)
 	Fx.shape(ci, FxRecipes.K_GLOW, Vector2(0.0, -4.0), Vector2(120.0, 20.0), Color(col.r, col.g, col.b, 0.55 * life))
@@ -238,8 +238,8 @@ func _draw_windups(ci: Node2D) -> void:
 			continue
 		var p: Vector2 = rel + Vector2(0.0, -74.0)
 		var warn := Color(1.0, 0.46, 0.26, 0.60 + 0.40 * prog)
-		ci.draw_arc(p, 11.0, 0.0, TAU, 24, Color(1.0, 0.46, 0.26, 0.22), 3.0, true)
-		ci.draw_arc(p, 11.0, -PI * 0.5, -PI * 0.5 + TAU * prog, 24, warn, 3.0, true)
+		ci.draw_arc(p, 11.0, 0.0, TAU, 24, Color(1.0, 0.46, 0.26, 0.22), 4.25, true)
+		ci.draw_arc(p, 11.0, -PI * 0.5, -PI * 0.5 + TAU * prog, 24, warn, 4.25, true)
 		Fx.shape(ci, FxRecipes.K_GLOW, p, Vector2.ONE * (18.0 + 10.0 * prog), Color(1.0, 0.40, 0.20, 0.45 * prog))
 		if prog > 0.8:
 			Fx.shape(ci, FxRecipes.K_CORE, p, Vector2(5.0, 5.0), warn)
@@ -266,7 +266,7 @@ func _draw_dome(ci: Node2D) -> void:
 		pts.append(Vector2(-cos(b) * (rx - 64.0), -sin(b) * (ry - 44.0)))
 		cols.append(Color(col.r, col.g, col.b, edge_a * 0.10))
 	ci.draw_polygon(pts, cols)
-	ci.draw_polyline(arc, Color(col.r, col.g, col.b, 0.75), 2.0, true)
+	ci.draw_polyline(arc, Color(col.r, col.g, col.b, 0.75), 3.25, true)
 	# 지면 경계선과 양 끝의 말뚝 빛
 	ci.draw_line(Vector2(-rx, 1.0), Vector2(rx, 1.0), Color(col.r, col.g, col.b, 0.55), 2.0)
 	for side in [-1.0, 1.0]:
@@ -276,7 +276,7 @@ func _draw_dome(ci: Node2D) -> void:
 		for k in 3:
 			var f: float = fposmod(_pulse_t * 0.35 + float(k) / 3.0, 1.0)
 			var ox: float = s * (rx * 0.86 - 78.0 * f)
-			ci.draw_polyline(PackedVector2Array([Vector2(ox, -8.0), Vector2(ox - s * 11.0, -19.0), Vector2(ox, -30.0)]), Color(col.r, col.g, col.b, 0.42 * sin(PI * f)), 3.0, true)
+			ci.draw_polyline(PackedVector2Array([Vector2(ox, -8.0), Vector2(ox - s * 11.0, -19.0), Vector2(ox, -30.0)]), Color(col.r, col.g, col.b, 0.42 * sin(PI * f)), 4.25, true)
 
 func _draw_hp_bar() -> void:
 	var ratio: float = _hp_ratio()

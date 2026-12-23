@@ -143,8 +143,8 @@ func _arrow(c: Vector2, a: float) -> void:
 	var f: Vector2 = Vector2.from_angle(a)
 	var o: Vector2 = f.orthogonal()
 	var r: float = fs * 0.42
-	draw_line(c - f * r * 0.85, c + f * r * 0.15, key_col, 2.0, true)
+	draw_line(c - f * r * 0.85, c + f * r * 0.15, key_col, 3.25, true)
 	var pts: PackedVector2Array = PackedVector2Array([c + f * r * 0.95, c + f * r * 0.02 + o * r * 0.62, c + f * r * 0.02 - o * r * 0.62])
 	draw_colored_polygon(pts, key_col)
 	pts.append(pts[0])
-	draw_polyline(pts, key_col, 1.0, true)
+	draw_polyline(pts, key_col, 2.25, true)

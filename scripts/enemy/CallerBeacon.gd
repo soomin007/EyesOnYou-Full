@@ -20,4 +20,4 @@ func _draw() -> void:
 		return
 	for i in 3:
 		var k: float = fmod(charge_frac * 1.4 + float(i) / 3.0, 1.0)
-		draw_arc(tip, 7.0 + 30.0 * k, 0.0, TAU, 26, Color(1.0, 0.60, 0.20, 0.5 * (1.0 - k)), 2.0, true)
+		draw_arc(tip, 7.0 + 30.0 * k, 0.0, TAU, 26, Color(1.0, 0.60, 0.20, 0.5 * (1.0 - k)), 3.25, true)
