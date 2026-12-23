@@ -26,11 +26,13 @@ const CEIL: float = -120.0        # 천장의 아랫면. 카메라가 가장 높
 const BACK: float = -176.0        # 타일 벽의 앞면
 const THICK: float = 60.0         # 타일 벽의 두께
 const DEEP: float = -640.0        # 벽 너머 홀의 끝
+const SHAFT_Z: float = -316.0     # 배관이 나오는 뒷방의 벽. 구멍 바로 뒤를 막는 벽이라 가까운 자리(z -325 앞)에 둔다
 const ACROSS: float = 249.0       # 건너편 승강장의 끝
 const EDGE: float = 9.0           # 승강장 끝이 게임 면보다 나온 길이
 const NEAR: float = 840.0         # 천장의 앞 끝. 여기까지 나와야 카메라가 가장 높이 올라가도 천장이 잘린 끝이 보이지 않는다
 const HITHER: float = 500.0       # 건너편 승강장이 앞으로 뻗은 끝. 화면 아래로 벗어난 자리다
 const FILL_Y: float = -30.0       # 방 전체를 옅게 받치는 빛의 높이
+const COVE: float = 74.0          # 벽과 천장이 만나는 둥근 귀퉁이의 반지름. 천장은 이 귀퉁이가 끝나는 데서 시작한다
 const BEAD: float = 66.0          # 타일이 끝나고 콘크리트가 시작하는 높이
 
 const TILE_TINT: Color = Color(0.46, 0.45, 0.40)
@@ -170,12 +172,14 @@ func _across() -> void:
 
 func _roof() -> void:
 	k.zone = "roof"
-	k.solid(Vector3(X0, CEIL - 5.0, BACK - THICK), Vector3(X1, CEIL, NEAR), Kit.M.CONCRETE, rough(0.8), {"sides": "b"})
-	for e in [-6.0, 248.0, 565.0, 901.0, 1262.0, 1530.0, 1816.0]:      # 천장을 가로지르는 보. 벽의 기둥 자리마다 하나씩 있다
+	k.solid(Vector3(X0, CEIL - 5.0, BACK + COVE), Vector3(X1, CEIL, NEAR), Kit.M.CONCRETE, rough(0.8), {"sides": "b"})
+	# 천장을 가로지르는 보. 뚫린 데와 뚫린 데 사이의 벽에 하나씩 얹힌다. 카메라가 멈추는 끝(640, 1360)의 바로 바깥이나 안쪽 150px 에는 두지 않는다.
+	# 그런 보의 옆면은 스치듯 비스듬한 눈으로 굽게 되어 결이 빗자루 자국처럼 뭉갠다
+	for e in [-6.0, 248.0, 565.0, 901.0, 1414.0, 1734.0]:
 		var x: float = float(e)
 		k.solid(Vector3(x - 13.0, CEIL, BACK), Vector3(x + 13.0, CEIL + 25.0, NEAR), Kit.M.CONCRETE, rough(0.7), {"sides": "lrb"})
 	k.zone = "near"
-	rl.haunch(X0, X1, CEIL, BACK, 74.0, {"tint": Parts.CONC_DARK * 0.72})
+	rl.haunch(X0, X1, CEIL, BACK, COVE, {"tint": Parts.CONC_DARK * 0.72})
 
 # ── 타일 벽 ───────────────────────────────────────────────
 
@@ -229,9 +233,11 @@ func _hall() -> void:
 	rl.bulkhead(Vector3(474.0, 168.0, DEEP), 7.0, 300.0, 30.0, {"group": G.PASS})
 	dark(Vector3(280.0, 30.0, DEEP - 40.0), Vector3(STAIR_X0, 44.0, BACK - THICK))
 	dark(Vector3(280.0, 40.0, DEEP), Vector3(292.0, GROUND, BACK - THICK))
-	# 계단 오른쪽의 홀. 배관을 넣은 구멍으로도 들여다보인다
-	k.solid(Vector3(STAIR_X1 + 14.0, 40.0, -560.0), Vector3(1484.0, GROUND, -520.0), Kit.M.TILE, tile(0.62), {"sides": ""})
-	k.solid(Vector3(1470.0, 40.0, -520.0), Vector3(1484.0, GROUND, BACK - THICK), Kit.M.TILE, tile(0.62), {"sides": "l"})
+	# 계단 오른쪽의 뒷방. 배관을 넣은 구멍으로 들여다보인다. 관은 이 방의 콘크리트 벽을 뚫고 나와 타일 벽을 지난다
+	k.zone = "near"
+	k.solid(Vector3(STAIR_X1 + 14.0, 40.0, SHAFT_Z - 30.0), Vector3(1484.0, GROUND, SHAFT_Z), Kit.M.CONCRETE, rough(0.6), {"sides": ""})
+	k.solid(Vector3(1470.0, 40.0, SHAFT_Z), Vector3(1484.0, GROUND, BACK - THICK), Kit.M.CONCRETE, rough(0.6), {"sides": "l"})
+	k.zone = "mid"
 	dark(Vector3(STAIR_X0, 30.0, -560.0), Vector3(1484.0, 44.0, BACK - THICK))
 
 # 땅 위로 올라가는 계단. 끝은 널로 막혀 있고, 틈으로 가로등빛이 샌다.
@@ -349,15 +355,34 @@ func _kiosk(d: Vector3) -> void:
 
 func _pipes() -> void:
 	var to: float = 1842.0
-	var ink: Dictionary = {"tint": Color(0.010, 0.011, 0.012), "takes": false, "b": Vector4(0.0, 0.0, 0.0, 1.0)}
-	k.bar(Kit.S.CYL, Vector3(1318.0, 180.0, BACK - 110.0), Vector3(1318.0, 180.0, BACK - 3.0), 15.0, 15.0, Kit.M.PLAIN, ink)      # 벽 속으로 들어간 토막은 구멍의 어둠에 묻힌다
-	k.bar(Kit.S.CYL, Vector3(1296.0, 218.0, BACK - 110.0), Vector3(1296.0, 218.0, BACK - 1.0), 7.6, 7.6, Kit.M.PLAIN, ink)
-	rl.run([Vector3(1318.0, 180.0, BACK - 2.2), Vector3(1318.0, 180.0, BACK + 30.0), Vector3(to, 180.0, BACK + 30.0)], 17.0, {"ring": 118.0, "bend": 32.0, "tint": Parts.STEEL_L * 0.8, "wear": 0.5})
-	rl.run([Vector3(1296.0, 218.0, BACK - 0.2), Vector3(1296.0, 218.0, BACK + 20.0), Vector3(to, 218.0, BACK + 20.0)], 9.0, {"ring": 86.0, "bend": 20.0, "tint": Color(0.150, 0.170, 0.165), "wear": 0.5})
+	# 뒷방의 벽에서 타일 벽까지 오는 토막. 앞뒤로 뻗은 것이라 접힌 면에 담는다. 관은 뒷벽 속까지 들어가 있다
+	k.fold(Vector2(1304.0, BACK - 1.0), Vector2(1304.0, SHAFT_Z), 158.0, 202.0)
+	k.bar(Kit.S.CYL, Vector3(1318.0, 180.0, SHAFT_Z - 8.0), Vector3(1318.0, 180.0, BACK - 2.0), 17.0, 17.0, Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.30, "wear": 0.5, "r": 0.2, "b": Vector4(0.8, 0.0, 0.0, 0.0)})
+	k.unfold()
+	k.fold(Vector2(1289.0, BACK + 1.0), Vector2(1289.0, SHAFT_Z), 206.0, 230.0)
+	k.bar(Kit.S.CYL, Vector3(1296.0, 218.0, SHAFT_Z - 8.0), Vector3(1296.0, 218.0, BACK), 9.0, 9.0, Kit.M.PAINT, {"tint": Color(0.050, 0.057, 0.055), "wear": 0.5, "r": 0.2, "b": Vector4(0.8, 0.0, 0.0, 0.0)})
+	k.unfold()
+	# 굽은 관은 곧은 관보다 30px 깊은 데서 시작한다. 깊이를 따로 주고, 이음 고리로 맞댄 자리를 덮는다
+	var big: Dictionary = {"tint": Parts.STEEL_L * 0.8, "wear": 0.5}
+	var thin: Dictionary = {"tint": Color(0.150, 0.170, 0.165), "wear": 0.5}
+	k.card(BACK + 11.0)
+	rl.run([Vector3(1318.0, 180.0, BACK - 2.2), Vector3(1318.0, 180.0, BACK + 30.0), Vector3(1351.0, 180.0, BACK + 30.0)], 17.0, big.merged({"bend": 32.0}))
+	k.uncard()
+	k.card(BACK + 8.0)
+	rl.run([Vector3(1296.0, 218.0, BACK - 0.2), Vector3(1296.0, 218.0, BACK + 20.0), Vector3(1317.0, 218.0, BACK + 20.0)], 9.0, thin.merged({"bend": 20.0}))
+	k.uncard()
+	k.card(BACK + 40.0)
+	rl.run([Vector3(1332.0, 180.0, BACK + 30.0), Vector3(to, 180.0, BACK + 30.0)], 17.0, big.merged({"ring": 118.0}))
+	rl.collar(Vector3(1333.0, 180.0, BACK + 30.0), 17.0, Vector3.RIGHT, Parts.STEEL, 8)
 	rl.collar(Vector3(1836.6, 180.0, BACK + 30.0), 17.0, Vector3.RIGHT, Parts.STEEL, 8)
-	rl.collar(Vector3(1836.6, 218.0, BACK + 20.0), 9.0, Vector3.RIGHT, Parts.STEEL, 0)
 	for x in [1402.0, 1530.0, 1604.0, 1758.0]:
 		p.saddle(Vector3(float(x), 180.0, BACK + 30.0), 17.0, BACK)
+	k.uncard()
+	k.card(BACK + 25.0)
+	rl.run([Vector3(1306.0, 218.0, BACK + 20.0), Vector3(to, 218.0, BACK + 20.0)], 9.0, thin.merged({"ring": 86.0}))
+	rl.collar(Vector3(1307.0, 218.0, BACK + 20.0), 9.0, Vector3.RIGHT, Parts.STEEL, 0)
+	rl.collar(Vector3(1836.6, 218.0, BACK + 20.0), 9.0, Vector3.RIGHT, Parts.STEEL, 0)
+	k.uncard()
 	rl.run([Vector3(1776.0, 218.0, BACK + 20.0), Vector3(1776.0, GROUND, BACK + 20.0)], 6.0, {"tint": Color(0.150, 0.170, 0.165), "wear": 0.5})
 	rl.collar(Vector3(1776.0, GROUND - 1.4, BACK + 20.0), 6.0, Vector3.UP, Parts.STEEL)
 	p.valve(Vector3(1436.0, 218.0, BACK + 20.0), 9.0, Color(0.150, 0.066, 0.042))
