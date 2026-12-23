@@ -12,6 +12,9 @@ static func exit_door(host: Node2D, bottom: float) -> void:
 	if BakedRoom.live != null:
 		BakedRoom.live.exit_sign(host, bottom)
 		return
+	if TexLook.on():
+		DeviceBaked.exit_door(host, bottom)
+		return
 	var h: float = 150.0
 	var top: float = bottom - h
 	var p := MeshPainter.new()

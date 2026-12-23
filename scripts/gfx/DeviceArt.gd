@@ -295,6 +295,8 @@ const VAN_PAINT: Array[Color] = [Color(0.36, 0.42, 0.48), Color(0.40, 0.40, 0.37
 # 부서지는 엄폐물. style: car 정비차, container 적재함, barricade 방벽. dmg 는 맞은 횟수, hp 는 처음 내구.
 # 원점은 바닥 가운데. 윗면이 판정과 같은 높이라 밟고 설 수 있다.
 static func cover(host: Node, w: float, h: float, style: String, dmg: int, hp: int, key: int) -> Node2D:
+	if TexLook.on():
+		return DeviceBaked.cover(host, w, h, style, dmg, hp, key)
 	var p := MeshPainter.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9241 + key * 131
@@ -594,10 +596,12 @@ static func token(host: Node) -> Node2D:
 
 # ── 움직이는 것 ───────────────────────────────────────────
 
-# 이동 발판이 타고 다니는 레일. 어디까지 가는지 먼저 보여 준다. 좌표는 발판 가운데가 오가는 두 점(월드).
-static func platform_rail(host: Node, a: Vector2, b: Vector2, z: int) -> Node2D:
+# 이동 발판이 타고 다니는 레일. 어디까지 가는지 먼저 보여 준다. 좌표는 발판 가운데가 오가는 두 점(월드), w 는 발판의 너비.
+static func platform_rail(host: Node, a: Vector2, b: Vector2, z: int, w: float = 0.0) -> Node2D:
 	if BakedRoom.live != null:
 		return _blank(host)
+	if TexLook.on():
+		return DeviceBaked.platform_rail(host, a, b, z, w)
 	var p := MeshPainter.new()
 	_metal(p, 0.10)
 	var d: Vector2 = (b - a).normalized()
@@ -622,8 +626,10 @@ static func platform_rail(host: Node, a: Vector2, b: Vector2, z: int) -> Node2D:
 
 # 이동 발판. 원점은 발판 가운데, 밟는 면은 y = -12.
 static func moving_platform(host: Node, w: float) -> Node2D:
-	if BakedRoom.live != null:
+	if BakedRoom.live != null and BakedRoom.live._rig.has("movers"):      # 이 방의 발판은 방과 함께 구웠다
 		return BakedRoom.live.mover(host as Node2D)
+	if TexLook.on():
+		return DeviceBaked.moving_platform(host, w)
 	var x0: float = -w * 0.5
 	var p := MeshPainter.new()
 	BackdropProps.shade_below(p, x0 + 6.0, 12.0, w - 12.0, 24.0, 0.40)
