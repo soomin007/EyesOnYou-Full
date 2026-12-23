@@ -23,6 +23,10 @@ static func go(tree: SceneTree, path: String) -> void:
 	Engine.time_scale = maxf(Engine.time_scale, 1.0)
 	# 씬 전환은 항상 deferred · 입력 전파/물리 콜백 중 동기 전환은 현재 씬을 그 자리에서
 	# 트리에서 떼어내 엔진 크래시까지 간다(2026-08-20 크레딧 ESC 연타 사건, known_issues).
+	# 구운 방 그림을 아직 받는 중이면(웹) 다 받은 다음에 넘어간다.
+	if path == STAGE and RoomPages.hold(RoomPages.id_of(GameState.current_route_id, GameState.current_segment),
+			func() -> void: tree.change_scene_to_file.call_deferred(path)):
+		return
 	tree.change_scene_to_file.call_deferred(path)
 
 static func start_after_title(tree: SceneTree) -> void:

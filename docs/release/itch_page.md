@@ -10,7 +10,7 @@
    python tools/web_check.py build build/web --sound
    ```
    ```powershell
-   python tools/web_music.py build/web --zip build/eyes-on-you-web.zip
+   python tools/web_files.py build/web --zip build/eyes-on-you-web.zip
    ```
 2. itch.io 에서 Create new project 를 누르고 Kind of project 를 **HTML** 로 고른다.
 3. ZIP 을 올리고 "This file will be played in the browser" 를 켠다.

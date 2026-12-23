@@ -414,6 +414,7 @@ func _refresh_hint() -> void:
 
 func _on_focus(idx: int) -> void:
 	hovered_idx = idx
+	RoomPages.want(RoomPages.id_of(str((pool[idx] as Dictionary).get("id", "")), 0))   # 고를지도 모르는 방의 그림을 미리 받는다(웹)
 	_refresh()
 
 func _refresh() -> void:

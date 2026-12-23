@@ -60,7 +60,7 @@ func _enter(spot: Vector2) -> void:
 	for i in PICKS:
 		GameState.add_skill(str(GameState.STANDARD_BUILD_LV18[i]))
 	GameState.player_hp = GameState.effective_max_hp()
-	var fresh: bool = BakedRoom.ROOMS.has("%s:%d" % [rid, int(room[1])])
+	var fresh: bool = RoomPages.id_of(rid, int(room[1])) != ""
 	var look: String = ("새 그림" if fresh else "새 그림(인물만)") if TexLook.on() else "지금 그림"
 	_sign.text = "%s     F2 그림 바꾸기     F3 방 바꾸기" % look
 	SceneRouter.go(get_tree(), SceneRouter.STAGE)

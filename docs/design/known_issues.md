@@ -1698,7 +1698,7 @@ Stage.gd(8,898줄)를 `scripts/stage/`로 나누면서 배운 것. 화면과 봇
   원인: Godot 4.3 부터 웹의 기본 재생 방식은 Sample 이다. 곡 전체를 한 번에 풀어 브라우저에 넘기므로 255초짜리 한 곡이
   93MB 버퍼 두 개를 만든다. 단일 스레드 빌드라 그동안 게임도 멈춘다.
   규칙: 배경음악은 `scripts/WebMusic.gd` 가 브라우저의 `<audio>` 로 튼다. 곡은 pck 에 넣지 않고(`export_presets.cfg` 의
-  exclude_filter) `tools/web_music.py` 가 index.html 옆 `bgm/` 에 복사한다. 배포 워크플로와 `tools/web_check.py` 가 이 도구를
+  exclude_filter) `tools/web_files.py` 가 index.html 옆 `bgm/` 에 복사한다. 배포 워크플로와 `tools/web_check.py` 가 이 도구를
   부른다. 에디터에서 손으로 내보낸 웹 빌드에는 음악이 없으니 이 도구를 한 번 돌린다. 짧은 효과음은 Sample 그대로 둔다.
   시험할 때 주의: `--audio-driver Dummy` 로 뽑은 빌드에서는 이 멈춤이 보이지 않는다. 소리를 넣어 뽑고 페이지에서 출력만 끊는다.
 
