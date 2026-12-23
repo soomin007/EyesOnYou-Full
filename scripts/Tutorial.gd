@@ -33,16 +33,21 @@ const LEVELUP_TRIGGER_X: float = 2200.0
 const SKILL_DUMMY_A: Vector2 = Vector2(2820.0, GROUND_Y)
 const SKILL_DUMMY_B: Vector2 = Vector2(2920.0, GROUND_Y)
 
-# 대시 구간: 가시 + 보라색 배리어
+# 대시 구간: 가시 + 차단막
 # 가시 폭은 1회 대시 거리(720 × 0.18 ≈ 130px) 안에 들어가야 통과 가능
 const SPIKE_X_START: float = 3160.0
 const SPIKE_X_END: float = 3260.0
-const BARRIER_X: float = 3420.0
 
 # 골
 const GOAL_X: float = 3700.0
 
 enum Step { MOVE, JUMP, ATTACK, LEVELUP, SKILL, DASH, DONE }
+
+# 칸마다 끝에 서는 빛 차단막. 자리는 바닥의 테이프와 같다(Training.gd). 그 칸에서 할 일을 마치면 열린다.
+# 막이 마지막에 하나뿐일 때는, 할 일을 지나친 사람이 빈 방을 1500px 넘게 걸어가 까닭 모르게 막혔다.
+const GATES: Dictionary = {
+	Step.JUMP: 1650.0, Step.ATTACK: 2168.0, Step.LEVELUP: 2690.0, Step.SKILL: 3080.0, Step.DASH: 3420.0,
+}
 
 var step: int = Step.MOVE
 var player: CharacterBody2D
@@ -73,8 +78,8 @@ var skill_kills: int = 0
 var skill_picked_id: String = ""
 
 var spike_zone: Area2D
-var barrier: StaticBody2D
-var barrier_visual: Node2D
+var gate: StaticBody2D     # 지금 칸을 막고 있는 차단막
+var gate_light: Node2D     # 그 막의 빛
 var goal: Area2D
 var goal_reached: bool = false
 
@@ -108,7 +113,7 @@ func _ready() -> void:
 	_build_jump_pickup()
 	# attack_dummy는 ATTACK 단계 진입 시점에 spawn · 점프 단계 미리 죽이는 사고 방지.
 	_build_spike_zone()
-	_build_barrier()
+	_build_gate_emitters()
 	_build_goal()
 	_build_hud()
 	_refresh_hud()
@@ -301,10 +306,12 @@ func _veil_say(line: String, dur: float) -> void:
 	talk.say("VEIL", line, dur)
 
 # 한 자막 뒤에 다음 자막을 이어 보여준다(한 번에 몰지 않고 나눠서). delay 초 뒤 _veil_say 호출.
+# 그사이에 다음 단계로 넘어갔으면 말하지 않는다. 대시를 할 자리에서 던지는 법을 말하게 된다.
 func _veil_after(delay: float, line: String, dur: float) -> void:
+	var was: int = step
 	var tm := get_tree().create_timer(delay)
 	tm.timeout.connect(func() -> void:
-		if is_instance_valid(self) and is_inside_tree():
+		if is_instance_valid(self) and is_inside_tree() and step == was:
 			_veil_say(line, dur))
 
 # ─── 인터랙션 노드 ─────────────────────────────────────────────
@@ -356,10 +363,7 @@ func _on_pickup_taken(body: Node) -> void:
 		return
 	if not (body is CharacterBody2D and body == player):
 		return
-	if jump_pickup != null:
-		jump_pickup.queue_free()
-		jump_pickup = null
-	_advance_to(Step.ATTACK)
+	_advance_to.call_deferred(Step.ATTACK)   # 부딪힘을 셈하는 도중이다. 다음 표적은 셈이 끝난 뒤에 세운다
 
 func _build_attack_dummy() -> void:
 	# ATTACK 단계 진입 직전 lazy spawn · 점프 단계에 미리 등장하면 사용자가 도달해서
@@ -373,7 +377,7 @@ func _build_attack_dummy() -> void:
 func _on_attack_dummy_killed(_pos: Vector2) -> void:
 	if step != Step.ATTACK:
 		return
-	_advance_to(Step.LEVELUP)
+	_advance_to.call_deferred(Step.LEVELUP)
 
 func _spawn_levelup_dummies() -> void:
 	# LEVELUP 단계 진입 시점에서야 생성 → 이전 단계에서 사격으로 미리 죽이는 사고 방지
@@ -399,34 +403,63 @@ func _spawn_orb(pos: Vector2) -> void:
 func _build_spike_zone() -> void:
 	DeviceArt.spikes(self, Vector2((SPIKE_X_START + SPIKE_X_END) * 0.5, GROUND_Y - 9.0), SPIKE_X_END - SPIKE_X_START, false)
 
+	# 닿는 자리는 본편의 가시와 같다(StageTerrain._build_spike).
 	spike_zone = Area2D.new()
 	spike_zone.collision_layer = 0
 	spike_zone.collision_mask = 2
-	spike_zone.position = Vector2((SPIKE_X_START + SPIKE_X_END) * 0.5, GROUND_Y - 18.0)
+	spike_zone.position = Vector2((SPIKE_X_START + SPIKE_X_END) * 0.5, GROUND_Y - 16.0)
 	add_child(spike_zone)
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(SPIKE_X_END - SPIKE_X_START, 36.0)
+	shape.size = Vector2(SPIKE_X_END - SPIKE_X_START - 14.0, 24.0)
 	col.shape = shape
 	spike_zone.add_child(col)
+	spike_zone.body_entered.connect(_on_spike_touched)
 
-func _build_barrier() -> void:
-	barrier = StaticBody2D.new()
-	barrier.collision_layer = 1
-	add_child(barrier)
+# 연습이라 체력은 깎지 않고 튕겨 내기만 한다. 밟아도 아무 일이 없으면 가시는 지나가도 되는 것으로 배운다.
+func _on_spike_touched(body: Node) -> void:
+	if body != player or float(player.get("dash_timer")) > 0.0 or float(player.get("invuln")) > 0.0:
+		return
+	SfxPlayer.play("spike_hit")
+	SfxPlayer.play("player_hurt")
+	Fx.hit_sparks(self, player.global_position + Vector2(0.0, -24.0), 0, Fx.PLAYER_HURT)
+	var side: float = -1.0 if player.global_position.x < spike_zone.global_position.x else 1.0
+	player.call("apply_knockback", Vector2(340.0 * side, -240.0), 0.28)
+	player.set("invuln", 0.4)
+
+# 발광기는 다섯 자리에 늘 있고, 빛은 지금 칸의 끝에만 켜진다. 본편의 관문과 같은 그림이라 붉은 막은 막힌 길임을 여기서 배운다.
+func _build_gate_emitters() -> void:
+	for x in GATES.values():
+		DeviceArt.gate_emitters(self, Vector2(float(x), Training.PIPE_Y), GROUND_Y - Training.PIPE_Y, 2)
+
+func _shut_gate(x: float) -> void:
+	var h: float = GROUND_Y - Training.PIPE_Y
+	gate = StaticBody2D.new()
+	gate.collision_layer = 1
+	gate.position = Vector2(x, Training.PIPE_Y)
+	add_child(gate)
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(20.0, 220.0)
+	shape.size = Vector2(20.0, h)
 	col.shape = shape
-	col.position = Vector2(BARRIER_X, GROUND_Y - 110.0)
-	barrier.add_child(col)
-	# 빛 차단막. 본편의 관문과 같은 그림이라 붉은 막은 막힌 길임을 여기서 배운다.
-	var top := Vector2(BARRIER_X, GROUND_Y - 220.0)
-	DeviceArt.gate_emitters(self, top, 220.0, 2)
-	barrier_visual = Node2D.new()
-	barrier_visual.position = top
-	add_child(barrier_visual)
-	DeviceArt.gate_field(barrier_visual, 220.0).modulate = DeviceArt.DANGER
+	col.position = Vector2(0.0, h * 0.5)
+	gate.add_child(col)
+	gate_light = DeviceArt.gate_field(gate, h)
+	gate_light.modulate = DeviceArt.DANGER
+	gate.modulate = DeviceArt.fade(0.0)
+	gate.create_tween().tween_property(gate, "modulate", DeviceArt.fade(1.0), 0.3)
+
+# 막이 초록으로 바뀌었다가 사라진다.
+func _open_gate() -> void:
+	if gate == null:
+		return
+	SfxPlayer.play("gate_unlock")
+	gate.collision_layer = 0
+	gate_light.modulate = DeviceArt.GO
+	var tw := gate.create_tween()
+	tw.tween_property(gate, "modulate", DeviceArt.fade(0.0), 0.6)
+	tw.tween_callback(gate.queue_free)
+	gate = null
 
 func _build_goal() -> void:
 	goal = Area2D.new()
@@ -446,12 +479,18 @@ func _build_goal() -> void:
 
 func _advance_to(next: int) -> void:
 	step = next
+	_open_gate()
+	if GATES.has(step):
+		_shut_gate(float(GATES[step]))
 	match step:
 		Step.JUMP:
 			sign_jump.visible = true
 			sign_drop.visible = true
 			_veil_say("공중에서 점프를 한 번 더 누르십시오. 더 높이 올라갑니다.", 3.5)
 		Step.ATTACK:
+			if jump_pickup != null:
+				jump_pickup.queue_free()
+				jump_pickup = null
 			sign_attack.visible = true
 			_build_attack_dummy()
 			_veil_say("앞에 표적이 하나 있습니다. 쏘십시오.", 3.0)
@@ -469,30 +508,22 @@ func _advance_to(next: int) -> void:
 		Step.DONE:
 			_veil_say("점검 완료입니다. 요원이 저를 믿을수록 더 많이 도와드릴 수 있습니다.\n출구로 나가면 SILO-7입니다. 행운을 빕니다, 요원.", 5.5)
 			# 골 빛이 충분한 시각 유도 · 별도 안내문 없음.
-			if barrier != null:
-				barrier.queue_free()
-				barrier = null
-			if barrier_visual != null:
-				var tw := barrier_visual.create_tween()
-				tw.tween_property(barrier_visual, "modulate", DeviceArt.fade(0.0), 0.5)
-				tw.tween_callback(barrier_visual.queue_free)
-				barrier_visual = null
 	_refresh_hud()
 
 func _physics_process(_delta: float) -> void:
 	if player == null:
 		return
-	if step == Step.MOVE and player.global_position.x >= MOVE_TRIGGER_X:
+	var x: float = player.global_position.x
+	if step == Step.MOVE and x >= MOVE_TRIGGER_X:
 		_advance_to(Step.JUMP)
+	elif step == Step.JUMP and x > float(GATES[Step.JUMP]):
+		_advance_to(Step.ATTACK)   # 맨 위 발판에서 막을 뛰어넘었다. 두 번 뛰는 법은 이미 아는 사람이다
 	if step == Step.LEVELUP:
 		if not levelup_triggered and levelup_kills >= 2:
 			levelup_triggered = true
-	if step == Step.DASH and spike_zone != null:
-		var p: Vector2 = player.global_position
-		var in_zone: bool = p.x >= SPIKE_X_START and p.x <= SPIKE_X_END
-		var dt: float = float(player.get("dash_timer"))
-		if in_zone and dt > 0.0:
-			_advance_to(Step.DONE)
+	# 가시를 뛰어넘은 사람은 막 앞에서 대시해도 된다.
+	if step == Step.DASH and x >= SPIKE_X_START and float(player.get("dash_timer")) > 0.0:
+		_advance_to(Step.DONE)
 
 # ExpOrb가 호출하는 콜백 (Stage와 동일한 시그니처)
 func _on_xp_collected(leveled_up: bool) -> void:
@@ -590,7 +621,7 @@ func _on_skill_dummy_killed(_pos: Vector2) -> void:
 		return
 	skill_kills += 1
 	if skill_kills >= 2:
-		_advance_to(Step.DASH)
+		_advance_to.call_deferred(Step.DASH)
 
 func _update_levelup_sign(picked_id: String) -> void:
 	if picked_id == "":

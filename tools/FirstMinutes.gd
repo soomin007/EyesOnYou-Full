@@ -12,8 +12,9 @@ extends Node
 #                  under  점프 단계에서 발판에 오르지 않고 그 밑으로 걸어간다
 #                  past   표적을 쏘지 않고 지나쳐 걸어간다
 #                  over   가시를 대시로 지나지 않고 뛰어넘는다
+#                  tread  가시를 그냥 밟고 걸어간다
 #                  skip   튜토리얼 없이 시작한다
-#       FIRST_FILM=<폴더>  지나가는 화면을 FIRST_EVERY 프레임마다 찍는다(창으로 띄웠을 때만)
+#       FIRST_FILM=<폴더>  지나가는 화면을 FIRST_EVERY 프레임마다 찍는다(창으로 띄웠을 때만). FIRST_FROM 과 FIRST_TO 는 켠 뒤로 몇 초
 #       FIRST_JSON=1       잰 것을 [FIRST] DONE {...} 한 줄로 적는다
 #       EOY_LANG=en        다른 언어로 잰다
 # 나아갈 수 없는 자리가 있으면 [FIRST] FAIL 을 적고 종료 코드 1 로 끝난다(python tools/qa.py --only first).
@@ -39,6 +40,7 @@ var path: String = "plain"
 var _cps: float = 12.0
 var _film: String = ""
 var _every: int = 30
+var _span: Vector2 = Vector2(0.0, LIMIT_S)
 var _tick: int = 0
 var _over: bool = false
 
@@ -60,6 +62,7 @@ func _ready() -> void:
 	path = _env("FIRST_PATH", path)
 	_film = _env("FIRST_FILM", "")
 	_every = maxi(1, int(_env("FIRST_EVERY", "30")))
+	_span = Vector2(float(_env("FIRST_FROM", "0")), float(_env("FIRST_TO", str(LIMIT_S))))
 	_cps = float(CPS.get(Loc.lang, 20.0))
 	if hand == "touch":
 		OrientationGuard.set("_touch_cached", 1)
@@ -106,8 +109,11 @@ func _physics_process(_delta: float) -> void:
 			_mark("card")
 	if _tick % 6 == 0:
 		_look(get_tree().root)
-	if _film != "" and _tick % _every == 0:
+	if _film != "" and _tick % _every == 0 and _tick >= int(_span.x * 60.0):
 		_shoot()
+	if _tick > int(_span.y * 60.0):
+		_finish(true)
+		return
 	if _tick > int(LIMIT_S * 60.0):
 		_note("시간 초과")
 		_finish(false)
@@ -388,8 +394,15 @@ func _tutorial() -> void:
 		await _until(func() -> bool: return int(sc.get("step")) >= 5, 4.2)
 	_seg("6 dash")
 	await _read()
+	if hand != "touch":
+		_note("안내에 적힌 키: " + GameState.controls_hint_line().replace("   ", ", "))
 	if path == "over":
 		await _hop_spikes(sc)
+	if path == "tread":
+		_act("move_right", true)
+		await _ticks(5 * 60)
+		_act("move_right", false)
+		_note("가시로 걸어 들어갔다. 지나왔는가: %s" % ("예" if _agent().global_position.x > 3280.0 else "아니오"))
 	if int(sc.get("step")) < 6:
 		var near: float = 3070.0
 		if _agent().global_position.x > near + 60.0:
@@ -541,12 +554,16 @@ func _briefing() -> void:
 			if hand == "touch":
 				await _press_at(get_viewport().get_visible_rect().size * Vector2(0.5, 0.4))
 			else:
-				await _press_key(KEY_SPACE)
+				await _press_key(_next_key())
 			if not _at("briefing") or not is_instance_valid(sc) or int(sc.get("line_idx")) != line:
 				break
 			await _ticks(12)
 		n += 1
 		_seg("say %d" % n if _at("briefing") else "map")
+
+# 글을 넘기는 키. 화살표로 움직이는 사람은 왼손이 Z 에 있다. 둘 다 게임에서는 점프다.
+func _next_key() -> Key:
+	return KEY_Z if hand == "arrows" else KEY_SPACE
 
 func _pick_route() -> void:
 	if _over:
@@ -563,11 +580,18 @@ func _pick_route() -> void:
 		await _press_on((sc.get("buttons") as Array)[want])
 	else:
 		if who == "rusher":
-			# 브리핑이 다섯 번 내리 SPACE 를 누르게 했으니 여기서도 먼저 눌러 본다.
+			# 브리핑을 다섯 번 내리 같은 키로 넘겼으니 여기서도 먼저 눌러 본다.
+			var lit: bool = false
 			for i in 3:
-				await _press_key(KEY_SPACE)
-				await _ticks(18)
-			_note("지도에서 SPACE 를 세 번 눌렀다. 넘어갔는가: %s" % ("아니오" if _at("route_map") else "예"))
+				if _at("route_map"):
+					await _press_key(_next_key())
+					await _ticks(4)
+					lit = lit or (_at("route_map") and (sc.get("_hint") as Control).scale.x > 1.01)
+					await _ticks(14)
+			_note("지도가 뜨자마자 %s 를 눌렀다. 고르기 전에 들어갔는가: %s. 눌러야 할 키를 짚어 주는가: %s" % [
+				OS.get_keycode_string(_next_key()), "아니오" if _at("route_map") else "예", "예" if lit else "아니오"])
+			if not _at("route_map"):
+				return
 		await _until(func() -> bool: return get_viewport().gui_get_focus_owner() != null, 3.0)
 		for i in pool.size():       # 다른 길도 한 번 들여다보고 추천하는 길로 돌아온다
 			if who == "reader" or int(sc.get("hovered_idx")) != want:

@@ -23,15 +23,15 @@ from map_shots import WINDOW_ARGS, cmd_sheet  # noqa: E402
 
 CASES = ["reader-wasd-plain-ko", "rusher-wasd-plain-ko", "reader-wasd-plain-en", "rusher-wasd-plain-en",
          "reader-touch-plain-ko", "rusher-touch-plain-ko", "reader-touch-plain-en", "rusher-touch-plain-en",
-         "reader-arrows-plain-ko", "reader-wasd-skip-ko", "rusher-wasd-skip-ko",
-         "reader-wasd-under-ko", "reader-wasd-past-ko", "reader-wasd-over-ko"]
+         "reader-arrows-plain-ko", "rusher-arrows-plain-ko", "reader-wasd-skip-ko", "rusher-wasd-skip-ko",
+         "reader-wasd-under-ko", "reader-wasd-past-ko", "reader-wasd-over-ko", "reader-wasd-tread-ko"]
 MARKS = [("control", "움직임"), ("shot", "사격"), ("target", "표적"), ("room", "첫 방"), ("foe", "적이 보임"), ("kill", "첫 처치"), ("clear", "방 끝"), ("died", "죽음")]
 
 
-def one(case: str, tmp: Path, timeout: int, film: Path | None = None, every: int = 60, size: str = "1280x720") -> dict:
+def one(case: str, tmp: Path, timeout: int, film: Path | None = None, more: dict | None = None, size: str = "1280x720") -> dict:
     who, hand, path, lang = case.split("-")
     env = isolated_env(tmp / case, {"FIRST_JSON": "1", "FIRST_WHO": who, "FIRST_HAND": hand, "FIRST_PATH": path, "EOY_LANG": "" if lang == "ko" else lang,
-                                    "FIRST_FILM": str(film).replace("\\", "/") if film else "", "FIRST_EVERY": str(every)})
+                                    "FIRST_FILM": str(film).replace("\\", "/") if film else "", **(more or {})})
     scene = ["tools/first_minutes.tscn"]
     if film:
         _rc, log = run_hidden([size if a == "1280x720" else a for a in WINDOW_ARGS] + scene, env, timeout)
@@ -116,10 +116,8 @@ def cmd_film(a: argparse.Namespace) -> int:
     for f in d.glob("*.png"):
         f.unlink()
     with tempfile.TemporaryDirectory(prefix="firstfilm_", ignore_cleanup_errors=True) as td:
-        got = one(a.only, Path(td), a.timeout, d, a.every, a.size)
-    for f in d.glob("*.png"):
-        if not a.start * 60 <= int(f.name[:5]) <= a.end * 60:
-            f.unlink()
+        span = {"FIRST_EVERY": str(a.every), "FIRST_FROM": str(a.start), "FIRST_TO": str(a.end)}
+        got = one(a.only, Path(td), a.timeout, d, span, a.size)
     troubles([got])
     return cmd_sheet(argparse.Namespace(dir=str(d), path=str(path), cols=a.cols, width=a.width, match=""))
 
