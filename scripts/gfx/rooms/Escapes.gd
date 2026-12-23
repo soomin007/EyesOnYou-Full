@@ -421,11 +421,13 @@ static func open_doors(c: RoomCtx) -> void:
 			p.rect(x, run.y - 228.0, x0 - x, 2.0, Color(0, 0, 0, 0.30))
 			p.rect_v(x, run.y - 22.0, x0 - x, 22.0, STEEL.darkened(0.16), STEEL.darkened(0.54))
 			x = x0 + float(e[1])
+		b.push(Vector2(0.0, (c.gy - run.y) * 0.07))   # 카메라가 단을 따라 내려가므로 뒤 층의 높이도 그만큼 맞춘다
 		for e in mine:
 			var t: float = float(e[0]) / c.w
 			var idx: int = doors.find(e)
 			_empty_room(b, c, float(e[0]), float(e[1]), run.y - float(e[2]), run.y, t, idx, rng)
 			_open_door(p, float(e[0]), float(e[1]), run.y - float(e[2]), run.y, t, idx)
+		b.pop()
 	b.commit(c.host, -20, "ArtFar")
 	p.commit(c.host, -12, "ArtWall")
 	front(c, 1.4)
