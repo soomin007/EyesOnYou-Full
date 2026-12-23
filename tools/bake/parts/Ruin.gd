@@ -84,11 +84,12 @@ func remnant(x0: float, x1: float, y: float, foot: float, z0: float, z1: float =
 	var thick: float = float(o.get("thick", 12.0))
 	var mid: float = clampf((z0 + z1) * 0.5, z0 + half + 2.0, z1 - half - 12.0)
 	var at: Array = o.get("feet", [lerpf(x0, x1, 0.5)] if x1 - x0 < 150.0 else [lerpf(x0, x1, 0.24), lerpf(x0, x1, 0.74)])
-	k.put(Kit.S.RAGGED, Vector3((x0 + x1) * 0.5, y + thick + 8.0, mid), Vector3((x1 - x0) * 0.5 - 18.0, 9.0, half * 0.8), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.52, "a": Vector4(10.0, 7.0, 1.0, 0.0), "r": 0.6, "wear": 0.8, "b": Vector4(0.0, 0.0, 1.0, 0.5)})
+	k.put(Kit.S.RAGGED, Vector3((x0 + x1) * 0.5, y + thick + 8.0, mid), Vector3((x1 - x0) * 0.5 - 18.0, 9.0, half * 0.8), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.78, "a": Vector4(10.0, 7.0, 1.0, 0.0), "r": 0.6, "wear": 0.8, "b": Vector4(0.0, 0.0, 1.0, 0.5)})
 	for e in at:
 		k.put(Kit.S.ROCK, Vector3(float(e), (y + thick + foot) * 0.5, mid), Vector3(half, (foot - y - thick) * 0.5, half), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.56, "a": Vector4(5.0, 14.0, 0.0, 0.0), "r": 1.0, "wear": 0.8, "b": Vector4(0.0, 0.0, 1.0, 0.5)})
 
 # 앞벽이 떨어져 나가 층마다 방의 속이 드러난 건물. 인형의 집처럼 앞에서 들여다보인다. 왼쪽은 서 있고, 위로 갈수록 오른쪽이 더 떨어져 나갔다.
+# 방의 속은 앞에서 드는 빛이 있어야 보인다. 옆에서 비추는 투광등만으로는 칸막이가 다 가리므로, 보이지 않는 약한 등을 앞에서 하나 더 비춘다(세기 0.4 안팎).
 # x0~x1 은 1층의 폭, y 는 땅, z0 은 뒷벽의 면, z1 은 바닥판이 뜯긴 앞 끝이다. 방마다 벽의 칠이 달라 몇 층 몇 칸이 있었는지 읽힌다. 층 바닥의 y 를 아래부터 담은 배열을 돌려준다.
 # o: floors(4), high(96), step(한 층마다 오른쪽이 줄어드는 길이 52), rooms(한 층의 칸 수 3), tones, seed
 func cutaway(x0: float, x1: float, y: float, z0: float, z1: float, o: Dictionary = {}) -> Array:
@@ -237,7 +238,7 @@ func plate_bridge(x0: float, x1: float, y: float, foot: float, z0: float, z1: fl
 			if at - h * 2.0 - y < 9.0:
 				h = (at - y - 3.0) * 0.5
 			var w: float = clampf(20.0 - float(i) * 1.5, 13.0, 20.0) * d.randf_range(0.86, 1.0)
-			k.put(Kit.S.ROCK, Vector3(float(e) + d.randf_range(-3.0, 3.0), at - h, mid), Vector3(w, h + 0.5, minf((z1 - z0) * 0.5 - 10.0, w * 1.1)), Kit.M.CONCRETE, {"rot": Vector3(0.0, d.randf_range(-16.0, 16.0), 0.0), "tint": Parts.CONC_DARK * d.randf_range(0.40, 0.56), "a": Vector4(6.0, 10.0, 0.0, 0.0), "r": 0.8, "wear": 0.9, "b": Vector4(0.0, 0.0, 0.8, 0.3)})
+			k.put(Kit.S.ROCK, Vector3(float(e) + d.randf_range(-3.0, 3.0), at - h, mid), Vector3(w, h + 0.5, minf((z1 - z0) * 0.5 - 10.0, w * 1.1)), Kit.M.CONCRETE, {"rot": Vector3(0.0, d.randf_range(-16.0, 16.0), 0.0), "tint": Parts.CONC_DARK * d.randf_range(0.42, 0.60), "a": Vector4(4.2, 24.0, 0.0, 0.0), "r": 1.2, "wear": 0.9, "b": Vector4(0.0, 0.0, 0.8, 0.3)})
 			at -= h * 2.0
 			i += 1
 
@@ -371,7 +372,7 @@ func crusher(x: float, y: float, z: float, dir: float = 1.0, o: Dictionary = {})
 	k.mark(Kit.K.RUN, Vector3(x + 74.0 * dir, y - 78.0, z + 30.0), Vector2(46.0, 26.0), Kit.F.WALL, Color(0.050, 0.040, 0.032), 0.5, Vector4(6.0, 0.6, 0.0, 0.0))
 	var pile: float = float(o.get("pile", 56.0))
 	if pile > 0.0:      # 벨트 끝에서 쏟아진 돌무더기
-		k.put(Kit.S.HEAP, Vector3(head.x + 12.0 * dir, y - pile * 0.5 + 1.0, z), Vector3(pile * 1.30, pile * 0.5 + 1.0, minf(pile * 1.1, 60.0)), Kit.M.GRAVEL, {"tint": DUST * 0.66, "a": Vector4(0.03, 0.03, 5.0, 6.0), "b": Vector4(1.0, 4.4, 0.0, 0.0), "takes": false})
+		k.put(Kit.S.HEAP, Vector3(head.x + 12.0 * dir, y - pile * 0.5 + 1.0, z), Vector3(pile * 1.30, pile * 0.5 + 1.0, minf(pile * 1.1, 60.0)), Kit.M.GRAVEL, {"tint": DUST * 0.66, "a": Vector4(0.03, 0.03, 7.0, 5.0), "b": Vector4(0.70, 3.4, 0.0, 0.0), "takes": false})
 	return head
 
 # 몸의 가운데에서 잰 왼쪽과 오른쪽(dx)과 땅에서 잰 높이로 칠한 상자를 놓는다. dir 이 -1 이면 좌우를 뒤집는다.

@@ -8,10 +8,14 @@ const Street: GDScript = preload("res://tools/bake/parts/Street.gd")
 func wide() -> float:
 	return 3060.0
 
+func beyond(s: RefCounted) -> void:
+	s.crane(560.0, 640.0, 470.0, 330.0, 0.62, -1.0)
+	s.works(1500.0, 1960.0, 640.0, 190.0, 0.62, {"seed": 4})
+
 func show() -> void:
 	var rn: RefCounted = Ruin.new(k)
 	var st: RefCounted = Street.new(k)
-	st.road(-60.0, 3120.0, 600.0, -420.0, 9.0, {"mat": Kit.M.GRAVEL, "tint": Color(0.092, 0.080, 0.066), "b": Vector4(0.45, 4.6, 0.20, 0.0)})
+	st.road(-60.0, 3120.0, 600.0, -420.0, 9.0, {"mat": Kit.M.GRAVEL, "tint": Color(0.092, 0.080, 0.066), "b": Vector4(0.24, 5.4, 0.20, 0.0)})
 	# 구멍 난 벽과 층의 단면
 	rn.torn_wall(-60.0, 230.0, 60.0, 602.0, -230.0, 96.0, 360.0, 92.0)
 	rn.cutaway(250.0, 730.0, 602.0, -240.0, -108.0)
@@ -36,6 +40,7 @@ func show() -> void:
 	rn.stub_wall(2872.0, 3060.0, 200.0, 602.0, -210.0, 1)
 	rn.rubble(2700.0, 602.0, -150.0, 88.0, 30.0, {"seed": 12, "brick": 1.6, "bars": 2})
 	lamp(Vector3(80.0, 420.0, -220.0), 1.0)
+	lamp(Vector3(470.0, 420.0, -230.0), 0.45, Vector3(-60.0, 60.0, 460.0))
 	lamp(Vector3(960.0, 500.0, -80.0), 0.9)
 	lamp(Vector3(1980.0, 520.0, -80.0), 1.1)
 	lamp(Vector3(2420.0, 500.0, -150.0), 1.0)

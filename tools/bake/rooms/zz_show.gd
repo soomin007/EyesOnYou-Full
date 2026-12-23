@@ -61,9 +61,7 @@ func build(kit: RefCounted) -> void:
 		k.layer = L.FAR
 		s.city(-40.0, 1500.0, 500.0, 40.0, 170.0, 0.90, {"seed": 5, "big": 0.72})
 		k.layer = L.NEAR
-		s.trees(-40.0, 520.0, 610.0, 96.0, 0.62, {"seed": 7})
-		s.trees(760.0, 1400.0, 616.0, 70.0, 0.62, {"seed": 12})
-		s.works(1420.0, 1960.0, 640.0, 210.0, 0.62, {"seed": 4})
+		beyond(s)
 	k.layer = L.WALL
 	k.kind = Kit.SOLID
 	# 하늘빛. 위와 앞에서 고루 든다
@@ -72,6 +70,12 @@ func build(kit: RefCounted) -> void:
 
 func show() -> void:
 	pass
+
+# 가까운 풍경의 층(par 0.62)에 세울 것
+func beyond(s: RefCounted) -> void:
+	s.trees(-40.0, 520.0, 610.0, 96.0, 0.62, {"seed": 7})
+	s.trees(760.0, 1400.0, 616.0, 70.0, 0.62, {"seed": 12})
+	s.works(1420.0, 1960.0, 640.0, 210.0, 0.62, {"seed": 4})
 
 # 진열대의 등. 앞쪽 위에서 at 을 비춘다. e 는 at 에서 받는 세기다.
 func lamp(at: Vector3, e: float = 1.4, from: Vector3 = Vector3(130.0, -430.0, 420.0)) -> void:
