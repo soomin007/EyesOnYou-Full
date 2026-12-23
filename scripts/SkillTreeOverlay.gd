@@ -213,7 +213,8 @@ func _add_limb(sid: String, hue: Color, out: Vector2, pts: Array, pitch: float, 
 	var seat: Array = []                                        # 마디마다 이름이 끝나는 높이. 전선은 그 아래에 닿는다
 	var names: Array = []
 	for t in 3:
-		var body: String = _fit(str(SkillTreeData.find_tier(sid, t + 1).get("name", sid)), pitch - 6.0)
+		# 마디가 가지 한가운데에서 비켜 선 만큼 이름의 자리도 좁아진다. 고른 가지의 테두리에 닿지 않게 한다.
+		var body: String = _fit(str(SkillTreeData.find_tier(sid, t + 1).get("name", sid)), pitch - 10.0 - 2.0 * absf((pts[t] as Vector2).x - (pts[1] as Vector2).x))
 		names.append(body)
 		seat.append((pts[t] as Vector2).y + float(radii[t]) + (6.0 if not tight else 3.0) + line_h * (2 if body.contains("\n") else 1))
 	var top: float = (pts[2] as Vector2).y - 34.0 * k

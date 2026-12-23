@@ -597,6 +597,12 @@ func _job(id: String) -> void:
 			var bits: PackedStringArray = id.split("_")
 			GameState.disposal_choice = bits[1] if bits.size() == 3 else "extract"
 			GameState.truth_seen = id == "ending_truth"
+			# 기록 줄은 숫자가 길 때 넘치는지 본다. 모두 0 이면 넘침이 드러나지 않는다.
+			GameState.death_count = 14
+			GameState.score = 12840
+			GameState.hits_taken = 128
+			GameState.kills_total = 306
+			GameState.run_play_secs = 6157.0
 			GameState.rec_count = 12
 			GameState.followed_count = 11 if id.ends_with("_hi") or id == "ending_truth" else 3
 			GameState.debug_preview_run = true

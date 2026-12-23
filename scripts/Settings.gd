@@ -15,6 +15,7 @@ var keybind_tab: SettingsKeybindTab
 var data_tab: SettingsDataTab
 
 var _side: VBoxContainer = null      # 제목과 탭 이름
+var _title: Label = null
 var _names: Array = []               # 탭 이름 버튼. 순서는 tabs 의 자식과 같다
 var _hint: UiHint = null
 var _close: Button = null
@@ -36,7 +37,8 @@ func _ready() -> void:
 
 	_side = UiKit.column(UiKit.S1)
 	add_child(_side)
-	_side.add_child(UiKit.label("설정", UiKit.DISPLAY if not OrientationGuard.is_touch_device() else UiKit.HEAD, UiKit.TEXT, 2))
+	_title = UiKit.label("설정", UiKit.DISPLAY if not OrientationGuard.is_touch_device() else UiKit.HEAD, UiKit.TEXT, 2)
+	_side.add_child(_title)
 	_side.add_child(UiKit.gap(UiKit.S5 if not OrientationGuard.is_touch_device() else UiKit.S2))
 
 	panel = UiKit.panel(UiKit.S3, UiKit.S4)   # 좌우 여백의 나머지는 탭이 가진다(SettingsWidgets.tab_body)
@@ -164,6 +166,7 @@ func _fit_to_viewport() -> void:
 	for b in _names:
 		side_w = maxf(side_w, UiKit.text_width((b as Button).text, UiKit.BODY, 1) + UiKit.S4 * 2.0 + 4.0)
 	side_w = minf(side_w, vs.x * 0.32)
+	UiKit.fit(_title, side_w + UiKit.S3)   # 제목이 긴 말에서는 오른쪽 판 밑으로 들어가지 않게 글자를 줄인다
 	for b in _names:
 		(b as Button).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		(b as Button).custom_minimum_size = Vector2(side_w, UiKit.touch() if not tight else 52.0)

@@ -2707,7 +2707,7 @@ msgid "위험"
 msgstr "风​险"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:456 stage/StageHud.gd:217 ui/PausePage.gd:100
+#: RouteMap.gd:456 stage/StageHud.gd:201 ui/PausePage.gd:100
 msgid "고위험"
 msgstr "高​风​险"
 

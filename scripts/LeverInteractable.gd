@@ -56,7 +56,7 @@ func _build_visual() -> void:
 	_prompt = UiKit.ground(UiKit.label("사격 버튼으로 당기기", UiKit.NOTE, Color(0.88, 0.96, 1.0), 1), 6, 0.86)
 	_prompt.modulate.a = 0.0
 	add_child(_prompt)
-	_prompt.position = Vector2(-_prompt.get_combined_minimum_size().x * 0.5, -66.0)
+	_prompt.position = Vector2(-UiKit.text_width(_prompt.text, UiKit.NOTE, 1) * 0.5, -66.0)
 
 func _show_prompt(show_it: bool) -> void:
 	if _prompt == null or not is_instance_valid(_prompt):

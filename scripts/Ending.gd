@@ -143,6 +143,7 @@ func _layout() -> void:
 	_record = _build_record(tight, room)
 	_record.position = Vector2(m, view.y * LINE_BLOCK + (50.0 if not tight else 36.0))
 	_page.add_child(_record)
+	UiKit.fit(_record.get_child(0) as Control, room)   # 이름이 긴 말에서 한 줄을 넘으면 글자를 줄인다
 	_hold = _build_hold_hint(tight)
 	_hold.position = Vector2(view.x - m - _hold.custom_minimum_size.x, view.y - (58.0 if not tight else 34.0) - (0.0 if not OrientationGuard.is_touch_device() else 20.0))
 	_page.add_child(_hold)

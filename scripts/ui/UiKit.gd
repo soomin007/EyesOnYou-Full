@@ -116,7 +116,11 @@ static func plain(s: String) -> String:
 	return Loc.t(s).replace(" · ", ", ").replace("·", ", ")
 
 # 길이가 말마다 다른 한 줄을 폭에 맞춘다. 넘칠 때만, 안에 든 글을 모두 같은 만큼 줄인다.
+# 화면에 붙인 뒤에 부른다. 붙기 전에는 글이 아직 원문이고 눈금 같은 그림의 크기도 0 이라 폭이 틀린다.
 static func fit(box: Control, width: float, least: int = 11) -> void:
+	if not box.is_inside_tree():
+		push_error("[UiKit] fit 을 화면에 붙이기 전에 불렀다")
+		return
 	var said: Array = [box] if box is Label else box.find_children("*", "Label", true, false)
 	for turn in 12:
 		if box.get_combined_minimum_size().x <= width:

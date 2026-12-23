@@ -51,6 +51,7 @@ var _font_main: Font = null
 var _font_bold: Font = null
 var _head_room: float = 68.0
 var lines_data: Array = []
+var _form_w: float = 170.0   # 표의 이름 칸 폭
 var current_line: int = 0
 var revealed: int = 0
 var typing: bool = false
@@ -269,6 +270,11 @@ func show_doc(input_lines: Array) -> void:
 	# 행 배치 · 양식별 머리 행(콘솔 프롬프트·드라이브 복호화 게이지)을 데이터 앞에 붙이고,
 	# 각 행을 종류별 서식으로 그린 뒤 실제 높이를 재서 쌓는다(alpha=0 · 타이핑 순서대로 드러남).
 	lines_data = _style_preamble() + input_lines
+	# 표의 이름 칸은 가장 긴 이름에 맞춰 넓힌다. 이름 하나만 작은 글자로 남지 않게 한다.
+	for entry in lines_data:
+		if str((entry as Dictionary).get("kind", "")) == "form":
+			var said: String = Loc.t(str((entry as Dictionary).get("label", "")))
+			_form_w = clampf(_font_bold.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(17)).x + 24.0, _form_w, 250.0)
 	var y: float = 0.0
 	for entry in lines_data:
 		var d: Dictionary = entry
@@ -639,15 +645,19 @@ func _lab(parent: Control, x: float, y: float, w: float, px: int, col: Color, te
 	px = _fs(px)
 	var l := Label.new()
 	l.text = Loc.t(text)
-	l.add_theme_font_override("font", _font_bold if bold else _font_main)
+	# 줄은 화면에 붙기 전에 만들어지므로 라벨이 아니라 글꼴로 폭을 잰다. 칸을 넘으면 넘지 않을 때까지만 줄인다.
+	var face: Font = _font_bold if bold else _font_main
+	var line_h: float = float(px) * 1.5
+	while px > 11 and face.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > w:
+		px -= 1
+	l.add_theme_font_override("font", face)
 	l.add_theme_font_size_override("font_size", px)
 	l.add_theme_color_override("font_color", col)
 	l.position = Vector2(x, y)
-	l.size = Vector2(w, float(px) * 1.5)
+	l.size = Vector2(w, line_h)
 	l.horizontal_alignment = align
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(l)
-	UiKit.fit(l, w)
 	return l
 
 func _rect(parent: Control, x: float, y: float, w: float, h: float, col: Color) -> ColorRect:
@@ -736,7 +746,7 @@ func _build_row(d: Dictionary) -> Dictionary:
 			h = max(lbl.size.y, 28.0) + 8.0 + float(d.get("gap", 0.0))
 		"form":
 			# 표 행 · 회의록/대장 서식(한국 공문 회의록: 일시·장소·참석자·안건 표) · 라벨 칸 음영 + 괘선.
-			var col_w: float = float(d.get("col", 170.0))
+			var col_w: float = float(d.get("col", _form_w))
 			var cell: ColorRect = _rect(row, 0.0, 0.0, col_w, 10.0, _c("tint"))   # 높이는 실측 후 갱신
 			_rect(row, 0.0, 0.0, PAPER_WIDTH, 1.0, _c("rule"))
 			_lab(row, 14.0, 8.0, col_w - 20.0, 17, _c("dim"), str(d.get("label", "")), true)
