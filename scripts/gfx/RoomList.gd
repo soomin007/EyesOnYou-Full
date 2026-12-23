@@ -27,6 +27,7 @@ const FILES: Dictionary = {
 	"devices/plant": [197420, "e89dfad7"],
 	"devices/sealed": [201784, "a4cf7fd6"],
 	"devices/still": [252982, "d8e35333"],
+	"rooms/back_alley_0": [2266170, "93689e2f"],
 	"rooms/cooling_0": [1275968, "32002f11"],
 	"rooms/freight_lift_0": [2041078, "1806b46b"],
 	"rooms/perimeter_0": [2479074, "4da7f50a"],
