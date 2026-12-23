@@ -182,7 +182,7 @@ func _line() -> void:
 func _cars() -> void:
 	k.zone = "near"
 	rl.carriage(float(CARS[0]), RAILS, 6.4, {"long": LONG, "group": G.CAR, "power": 190.0, "spill": 7.0, "back": 9.0, "foggy": [3], "open": [1]})
-	rl.carriage(float(CARS[1]), RAILS, 6.4, {"long": LONG, "group": G.HALF, "power": 120.0, "spill": 1.2, "back": 3.0, "dead": [1, 3, 4], "foggy": [0], "cab": -1})
+	rl.carriage(float(CARS[1]), RAILS, 6.4, {"long": LONG, "group": G.HALF, "power": 120.0, "spill": 1.2, "back": 3.0, "dead": [1, 3, 4], "foggy": [0], "cab": -1, "spray": false})
 
 # ── 작은 발판 ─────────────────────────────────────────────
 
@@ -284,6 +284,7 @@ func _signs() -> void:
 	k.block(Vector3(1006.0, 123.0, -238.0), Vector3(1126.0, 141.0, -232.0), Kit.M.PAINT, {"tint": Color(0.26, 0.255, 0.23), "wear": 0.4, "r": 0.5, "b": Vector4(0.4, 0.0, 0.0, 0.2), "takes": true})
 	k.letters("no_record", Vector3(1066.0, 132.0, -232.0), 12.5, Kit.F.WALL, Color(0.030, 0.034, 0.036), 0.9)
 	k.uncard()
+	k.letters("silo", Vector3(2262.0, 40.0, WALL_Z), 21.0, Kit.F.WALL, Color(0.40, 0.42, 0.41), 0.7)
 
 # ── 낡은 자국 ─────────────────────────────────────────────
 
@@ -297,8 +298,8 @@ func _wear() -> void:
 	for e in [[300.0, -120.0, 90.0, 24.0], [1160.0, -90.0, 120.0, 30.0], [1880.0, -130.0, 80.0, 22.0]]:
 		k.mark(Kit.K.POOL, Vector3(float(e[0]), GROUND, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color.BLACK, 1.0)
 	k.zone = "hither"
-	for e in [[520.0, 210.0, 210.0, 44.0], [1330.0, 260.0, 260.0, 52.0], [2060.0, 190.0, 150.0, 34.0]]:
-		k.mark(Kit.K.POOL, Vector3(float(e[0]), LOWER, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color.BLACK, 1.0)
+	# 나가는 문의 불빛이 비치는 자리에만 물이 고여 있다. 객차 앞의 바닥에 고인 물은 어두운 고가 밑을 비춰 검은 얼룩으로만 보였다
+	k.mark(Kit.K.POOL, Vector3(2470.0, LOWER, 372.0), Vector2(150.0, 58.0), Kit.F.TOP, Color.BLACK, 1.0)
 
 # ── 빛 ────────────────────────────────────────────────────
 
@@ -307,5 +308,5 @@ func _lights() -> void:
 	rl.shade_lamp(LAMP, 12.0, 700.0, LAMP.y - CEIL, {"group": G.LAMP, "rope": true, "inner": 46.0, "outer": 80.0})
 	k.zone = "near"
 	# 갱의 테 곁에 박은 등. 빛이 비껴 들어 테와 볼트가 도드라진다
-	rl.bulkhead(Vector3(2214.0, 322.0, WALL_Z), 10.0, 60.0, 90.0, {"group": G.WORK})
+	rl.bulkhead(Vector3(2214.0, 322.0, WALL_Z), 10.0, 84.0, 90.0, {"group": G.WORK})
 	rl.fill(X0, X1, FILL_Y, 0.36, {"group": G.FILL, "z": 1000.0})
