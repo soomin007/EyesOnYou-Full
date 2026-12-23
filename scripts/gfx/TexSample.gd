@@ -37,6 +37,7 @@ func _ready() -> void:
 		row.add_theme_constant_override("separation", 12)
 		row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 14)
 		row.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		row.grow_vertical = Control.GROW_DIRECTION_BEGIN      # 단추가 들어가 키가 커져도 화면 아래로 나가지 않게 위로 늘어난다
 		for e in [["그림 바꾸기", _flip], ["방 바꾸기", _turn]]:
 			var pair: Array = e
 			var b: Button = UiKit.button(str(pair[0]))
