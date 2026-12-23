@@ -80,6 +80,7 @@ extends Node
 #   ㊳ 전체 화면 스위치(12-23): 저장된 값이 아니라 지금 화면을 따른다. 웹에서는 F11 과 같은 길로 켜고 끈다.
 #   ㊴ 폰의 전체 화면(12-23): 손가락을 뗄 때 청한다. 브라우저는 댈 때의 청을 거절한다.
 #   ㊵ 라이벌이 체력을 잠그는 장면(12-23): 첫 방을 달려서 지나가도 다음 방에서 나온다. 한 판에 한 번이다.
+#   ㊶ 라이벌의 가짜 클리어(12-23): 그동안에는 남은 포탄과 불에 쓰러지지 않는다. 쓰러지는 중에는 시작하지 않는다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -89,7 +90,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save", "demo_save", "fullscreen_switch",
-	"tap_fullscreen", "lock_scene"]
+	"tap_fullscreen", "lock_scene", "fake_clear"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2647,3 +2648,44 @@ func _lock_scene_case() -> void:
 		stage.queue_free()
 		await get_tree().process_frame
 	RunStore.path = RunStore.RUN_PATH
+
+# ㊶ 가짜 클리어는 화면을 검게 덮고 공격을 막는다. 그 밑에서 쓰러지면 사망 화면이 "STAGE CLEAR" 밑에 깔린다.
+func _fake_clear_case() -> void:
+	for dying in [false, true]:
+		var room: Node = await _boot("route_core_recovery", 13, func() -> void:
+			GameState.rival_phase_reached = 1
+			GameState.rival_fake_clear_seen = true
+			GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"])
+		room.set("death_transition_enabled", false)
+		await get_tree().create_timer(1.6).timeout
+		var rd: Object = _rd(room)
+		var pl: Node2D = room.get("player")
+		if dying:
+			_die_now()
+		var cores: Array = get_tree().get_nodes_in_group("enemy").filter(func(e: Node) -> bool: return e.has_meta("rival_node"))
+		_check("제어 코어 둘이 서 있다", cores.size() == 2, str(cores.size()))
+		for c in cores:
+			c.call("take_damage", 99999, 1)
+		for i in 4:
+			await get_tree().process_frame
+		if dying:
+			_check("쓰러지는 중에 코어가 부서져도 클리어 화면이 뜨지 않는다", rd.get("_fake_clear_layer") == null)
+		else:
+			_check("코어가 모두 부서지면 가짜 클리어가 시작된다", rd.get("_fake_clear_layer") != null)
+			GameState.player_hp = 1
+			var fire := FirePatch.new()
+			room.add_child(fire)
+			fire.setup(pl.global_position)
+			for i in 90:
+				pl.global_position = fire.global_position
+				await get_tree().physics_frame
+			_check("그동안 불 속에 서 있어도 쓰러지지 않는다", GameState.player_hp == 1 and not bool(room.get("_death_beat_active")), "체력 %d" % GameState.player_hp)
+			if is_instance_valid(fire):
+				fire.queue_free()
+			await get_tree().create_timer(4.0).timeout
+			_check("끝나면 다시 맞는다", rd.get("_fake_clear_layer") == null and not bool(pl.get("clear_protect")))
+		await get_tree().create_timer(1.1, true, false, true).timeout
+		Engine.time_scale = 1.0
+		get_tree().paused = false
+		room.queue_free()
+		await get_tree().process_frame
