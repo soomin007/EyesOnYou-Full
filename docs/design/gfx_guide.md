@@ -132,3 +132,27 @@ python tools/hidden_desktop.py --timeout 60 --env ACTOR_OUT=<그림.png> --env A
 python tools/map_shots.py run <폴더> --scene ui --only lineup_ground,lineup_elite,film_enemies,film_death,fight_alley,enemy_icons --shards 2
 python tools/hidden_desktop.py --timeout 200 --env SCEN_OUT=<폴더> -- --headless --path . --audio-driver Dummy --fixed-fps 60 tools/enemy_scenarios.tscn   # 적의 행동이 그대로인지
 ```
+
+### 3D 로 구운 인물 (견본)
+
+요원과 정찰병은 환경 변수 `EOY_TEX=1` 을 주고 띄우면 3D 로 만들어 구운 부품으로 나온다. 주지 않으면 예전 그림이고 화면이 점 하나까지 같다. 스위치는 `scripts/gfx/TexLook.gd` 하나다. 뼈와 자세와 주인과의 약속은 위에 적은 그대로다. 겉모습만 바뀌며, 인물 하나가 그리기 호출 하나인 것도 같다.
+
+| 파일 | 하는 일 |
+|---|---|
+| `tools/bake/actors.py` | 부품을 굽고 인물마다 그림 두 장으로 모은다. 부품 표(찍을 네모, 굽힌 각도)가 여기 있다. |
+| `tools/bake/*_parts.gdshaderinc` | 부품의 모양과 재질을 거리 함수로 적는다. 손과 장화, 천과 쇠의 재질은 `human_parts`에 있어 사람형이 함께 쓴다. |
+| `assets/baked/actors/` | 구운 그림. 바탕색, 굴곡, 광택, 구석 그늘만 있고 빛은 없다. |
+| `scripts/gfx/BakedPainter.gd` | 부품을 뼈에 붙이는 붓. `ActorPainter`를 이어받아 번지는 빛과 계급장은 예전 방식으로 함께 그린다. |
+| `assets/shaders/actor_baked.gdshader` | 방의 빛, 팔다리가 서로 드리우는 그늘, 폭발과 총구의 빛, 번쩍임과 정예와 황금을 맡는다. |
+| `tools/bake/room_light.py`, `scripts/gfx/RoomLight.gd` | 방 그림에서 빛의 방향과 색을 80픽셀마다 재어 두고, 인물이 서 있는 자리의 값을 읽는다. |
+
+새 인물을 굽는 순서는 이렇다.
+
+1. `tools/bake/`에 부품 파일을 만든다. 부품마다 `#ifdef 이름` 아래에 `shape`(거리와 재질 번호)와 `paint`(색과 광택)를 적고, 치수는 그 인물의 리그와 같게 한다. `guard_parts.gdshaderinc`가 본보기다.
+2. `actors.py`에 부품 표를 하나 만들고 `ACTORS`에 한 줄을 더한다. 무릎, 발목, 팔꿈치, 손목처럼 접히는 부품은 굽힌 각도마다 한 장씩 굽는다. 셰이더가 가장 가까운 장을 고르고 남은 각도만 비틀기 때문에 관절이 종이 인형처럼 꺾이지 않는다.
+3. `python tools/bake/actors.py 이름 --draft`로 거칠게 구워 보며 고치고, 다 되면 `--draft` 없이 굽는다(20초 남짓). `--view 그림.png`는 구운 부품을 크게 늘어놓은 표다. 새 그림이 생겼으면 `--import`를 한 번 돌린다.
+4. 리그에 `_sheet`(인물 이름), `_paint_baked`(뒤에 있는 것부터 부품 붙이기), `_dress_baked`(그늘을 드리우는 팔다리와 몸에 달린 등)를 더한다. `GuardRig.gd`에서는 셋을 합쳐 40줄쯤이다.
+
+배경이 크게 바뀌면 `python tools/bake/room_light.py`를 다시 돌린다(1분 남짓). 돌리지 않으면 인물이 예전 방의 빛을 받는다.
+
+크게 본 표가 마음에 들어도 2560x1440 화면에서 오린 그림과 폭발 옆에 선 그림을 함께 본다. 구운 인물은 그늘이 있어 몸 전체의 밝기가 예전 그림보다 낮다. 위의 밝기 기준 대신 머리와 어깨가 뒷벽보다 뚜렷이 밝은지, 윤곽이 끊기지 않는지를 본다.
