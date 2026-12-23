@@ -170,35 +170,42 @@ func _roof() -> void:
 		k.unfold()
 
 # 안쪽 깊은 데의 모의 골목. 지붕 없는 합판 집들이 골목 양쪽에 두 채씩 서 있고, 골목의 끝에 격납고의 큰 문이 보인다.
-# [왼쪽, 오른쪽, 뒤 z, 앞 z, 줄, 앞면에 난 구멍들(왼쪽 끝과 바닥에서 잰 네모), 골목 쪽 옆면(1 오른쪽, -1 왼쪽, 0 없음)]
+# [왼쪽, 오른쪽, 뒤 z, 앞 z, 줄, 앞면에 난 구멍들(왼쪽 끝과 바닥에서 잰 네모), 골목 쪽 옆면(1 오른쪽, -1 왼쪽, 0 없음), 앞판과 골목 쪽 벽만 세웠는가]
+# 앞판만 세운 세 채는 창에서 드는 달빛 줄기 속에 있다. 상자로 지으면 달빛을 정면으로 받는 벽만 밝은 세로 띠나 세모로 떠서 얇은 판을 따로 세운 것처럼 보인다.
 const HOMES: Array = [
 	[868.0, 1126.0, -790.0, -540.0, 3, [Rect2(30.0, 0.0, 40.0, 74.0), Rect2(104.0, 42.0, 48.0, 34.0), Rect2(186.0, 42.0, 48.0, 34.0), Rect2(104.0, 120.0, 44.0, 40.0)], 1],
-	[930.0, 1126.0, -1110.0, -870.0, 4, [Rect2(34.0, 42.0, 48.0, 34.0), Rect2(120.0, 42.0, 48.0, 34.0), Rect2(34.0, 130.0, 48.0, 40.0), Rect2(120.0, 130.0, 48.0, 40.0)], 1],
+	[930.0, 1126.0, -1110.0, -870.0, 4, [Rect2(34.0, 42.0, 48.0, 34.0), Rect2(120.0, 42.0, 48.0, 34.0), Rect2(34.0, 130.0, 48.0, 40.0), Rect2(120.0, 130.0, 48.0, 40.0)], 1, true],
 	[1384.0, 1630.0, -800.0, -560.0, 4, [Rect2(28.0, 42.0, 48.0, 34.0), Rect2(112.0, 0.0, 40.0, 74.0), Rect2(180.0, 42.0, 44.0, 34.0), Rect2(28.0, 126.0, 48.0, 40.0), Rect2(180.0, 126.0, 44.0, 40.0)], -1],
-	[1384.0, 1700.0, -1120.0, -880.0, 3, [Rect2(40.0, 42.0, 48.0, 34.0), Rect2(150.0, 0.0, 40.0, 74.0)], -1],
+	[1384.0, 1700.0, -1120.0, -880.0, 3, [Rect2(40.0, 42.0, 48.0, 34.0), Rect2(150.0, 0.0, 40.0, 74.0)], -1, true],
 	[250.0, 560.0, -960.0, -740.0, 4, [Rect2(40.0, 126.0, 48.0, 40.0), Rect2(210.0, 126.0, 48.0, 40.0)], 0],
-	[2030.0, 2360.0, -1060.0, -820.0, 4, [Rect2(50.0, 126.0, 48.0, 40.0), Rect2(180.0, 126.0, 48.0, 40.0), Rect2(50.0, 220.0, 48.0, 40.0)], 0],
+	[2030.0, 2360.0, -1060.0, -820.0, 4, [Rect2(50.0, 126.0, 48.0, 40.0), Rect2(180.0, 126.0, 48.0, 40.0), Rect2(50.0, 220.0, 48.0, 40.0)], 0, true],
 ]
 
 func _backlot() -> void:
 	for e in HOMES:
-		_home(float(e[0]), float(e[1]), float(e[2]), float(e[3]), int(e[4]), e[5], int(e[6]))
+		_home(float(e[0]), float(e[1]), float(e[2]), float(e[3]), int(e[4]), e[5], int(e[6]), e.size() > 7)
 	_tower(2766.0, 2946.0, -790.0, -610.0, 146.0)
 	st.car(1212.0, GROUND, -640.0, 1.0, 0, {"tint": Color(0.090, 0.098, 0.100), "dust": 0.9, "rust": 0.8, "blocks": true})      # 골목을 막아 둔 헌 차. 바퀴를 빼고 벽돌로 괴었다
 	dr.stand_target(1326.0, GROUND, -716.0, {"turn": 14.0, "s": 0.7, "high": 46.0})
 
-func _home(a: float, b: float, z0: float, z1: float, rows: int, holes: Array, lane: int) -> void:
+func _home(a: float, b: float, z0: float, z1: float, rows: int, holes: Array, lane: int, open: bool = false) -> void:
 	var skin: Dictionary = {"tint": Drill.PLY * 1.05, "wear": 0.4, "b": Vector4(38.0, 0.3, 0.1, 0.12)}
 	var top: float = GROUND - 76.0 * float(rows)
 	var gaps: Array = holes.map(func(r: Rect2) -> Rect2: return Rect2(a + r.position.x, GROUND - r.end.y, r.size.x, r.size.y))
 	dr.wall_with(a, b, top, GROUND, z1, Kit.M.BOARD, skin, gaps, 8.0)
 	for s in [-1, 1]:
 		var x: float = a + 4.0 if s < 0 else b - 4.0
+		if open and s != lane:
+			continue
 		if s == lane:      # 골목 쪽 벽에는 문과 창이 나 있다
 			var deep: float = z1 - 8.0 - z0
 			dr.ply_side(x, GROUND, z0, z1 - 8.0, rows, {"face": float(s), "tint": Drill.PLY * 1.05, "holes": [[z0 + deep * 0.16, z0 + deep * 0.16 + 44.0, 42.0, 76.0], [z0 + deep * 0.56, z0 + deep * 0.56 + 38.0, 0.0, 74.0]]})
 		else:
 			k.solid(Vector3(x - 4.0, top, z0), Vector3(x + 4.0, GROUND, z1 - 8.0), Kit.M.BOARD, skin, {"sides": "lr"})
+	if open:      # 뒤에서 버팀목이 앞판을 받친다
+		for x in [a + 38.0, a + 114.0]:
+			dr.rod(Vector3(float(x), top + 60.0, z1 - 12.0), Vector3(float(x), GROUND, z1 - 104.0), 3.4, Drill.PLY * 0.7)
+		return
 	k.block(Vector3(a, top, z0 - 8.0), Vector3(b, GROUND, z0), Kit.M.BOARD, skin)
 
 # 줄 타고 내려오기를 익히는 탑. 쇠기둥 골조의 앞면에 합판을 대고 층마다 창을 냈다. 꼭대기의 들보에서 줄이 내려온다

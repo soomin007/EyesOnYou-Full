@@ -42,6 +42,9 @@ const SPIKE_X_END: float = 3260.0
 # 골
 const GOAL_X: float = 3700.0
 
+# 빛의 자리표에 적힌 이 방의 이름. tools/bake/RoomProbe.gd 가 같은 이름으로 잰다.
+const LIGHT: String = "route_training:0"
+
 enum Step { MOVE, JUMP, ATTACK, LEVELUP, SKILL, DASH, DONE }
 
 # 칸마다 끝에 서는 빛 차단막. 자리는 바닥의 테이프와 같다(Training.gd). 그 칸에서 할 일을 마치면 열린다.
@@ -102,6 +105,13 @@ var settings_overlay: Control
 # 우상단에 살아있는 VEIL 눈(VeilEye) + 단계마다 VEIL이 직접 말로 안내(TalkBox).
 var talk_layer: CanvasLayer
 var talk: TalkBox = null
+
+# 요원과 표적과 장치는 훈련장에서 잰 빛을 받는다(RoomLight.gd).
+func _enter_tree() -> void:
+	RoomLight.guest = LIGHT
+
+func _exit_tree() -> void:
+	RoomLight.guest = ""
 
 func _ready() -> void:
 	add_to_group("stage")
