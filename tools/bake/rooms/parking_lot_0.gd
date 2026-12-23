@@ -135,6 +135,8 @@ func _ramp() -> void:
 	var long_: float = Vector2(RAMP_Y.x - RAMP_Y.y, RAMP_Z.x - RAMP_Z.y).length()
 	# 길바닥. 양옆의 벽이 안쪽으로 기울어 있어 토막마다 너비를 맞춘다
 	k.slope(RAMP_FAR.x - 8.0, GATE.end.x + 8.0, [[RAMP_Y.y, RAMP_Z.y], [RAMP_Y.x, RAMP_Z.x]])
+	# 어귀가 화면에서 벗어난 자리에서는 그리지 않는다. 그리면 방 가운데에서 왼쪽 벽의 긴 틈 너머로 길의 귀퉁이가 떠 보인다
+	k.folds[-1]["sees"] = [[-1.0, 0.0, GATE.end.x + 640.0 * (Kit.EYE_D - WALL) / Kit.EYE_D]]
 	var n: int = 66
 	for i in n:
 		var z: float = lerpf(RAMP_Z.x, RAMP_Z.y, (float(i) + 0.5) / float(n))
@@ -161,8 +163,9 @@ func _ramp() -> void:
 		var a: Vector3 = _at(RAMP_Z.x)
 		var m: Vector3 = _at(COVER)
 		var b: Vector3 = _at(RAMP_Z.y)
-		_slab(Vector2(a[e], RAMP_Z.x), Vector2(m[e], COVER), GATE.position.y, wall)
-		_slab(Vector2(m[e], COVER), Vector2(b[e], RAMP_Z.y), RAMP_Y.y - 34.0, wall)
+		var way: float = 1.0 if e == 0 else -1.0      # 길 쪽만 보인다. 적지 않으면 방 저편에서 벽의 창 너머로 이 벽의 등이 떠 보인다
+		_slab(Vector2(a[e], RAMP_Z.x), Vector2(m[e], COVER), GATE.position.y, way, wall)
+		_slab(Vector2(m[e], COVER), Vector2(b[e], RAMP_Z.y), RAMP_Y.y - 34.0, way, wall)
 	# 어귀와 트인 하늘 사이의 지붕, 그 끝의 들보
 	k.solid(Vector3(-190.0, GATE.position.y - 12.0, COVER), Vector3(460.0, GATE.position.y, -318.0), Kit.M.CONCRETE, conc(Parts.CONC_DARK * 0.62, 49), {"sides": "b"})
 	k.block(Vector3(-190.0, -80.0, COVER - 20.0), Vector3(460.0, GATE.position.y + 12.0, COVER), Kit.M.CONCRETE, conc(Parts.CONC_DARK * 0.62, 48))
@@ -172,8 +175,8 @@ func _ramp() -> void:
 	st.lamp_post(70.0, RAMP_Y.y, RAMP_Z.y - 96.0, -1.0, {"h": 152.0, "arm": 44.0, "group": G.LAMP, "power": 1500.0})
 
 # 위에서 본 두 끝 a, b 를 잇는 경사로의 옹벽. 밑은 비탈을 따라 잘라 낸다. 비탈 밑까지 내려오면 보는 자리에 따라 길과 벽이 서로를 가려 그리는 차례가 정해지지 않는다
-func _slab(a: Vector2, b: Vector2, y0: float, o: Dictionary) -> void:
-	k.fold(a, b, y0, _at(a.y).z + 6.0)
+func _slab(a: Vector2, b: Vector2, y0: float, way: float, o: Dictionary) -> void:
+	k.fold(a, b, y0, _at(a.y).z + 6.0, NAN, way)
 	var v: Vector2 = b - a
 	var turn := Vector3(0.0, rad_to_deg(atan2(-v.y, v.x)), 0.0)
 	var n: int = int(ceil(v.length() / 16.0))
