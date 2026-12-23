@@ -126,8 +126,14 @@ func _wave(x: float) -> float:
 	return surface_y + 2.8 * sin(x * 0.017 + _wave_t * 1.5) + 1.6 * sin(x * 0.043 - _wave_t * 2.1)
 
 # 물이 화면에 그려질 상태인가. 수면이 지면 아래면 그리지 않는다(바닥 속에 밝은 수면 선이 떠 보이던 결함, 2026-08-17).
+# 구운 방에 바닥보다 낮은 물길이 있으면 거기서부터 보인다. 물이 턱을 타고 오르는 것이 먼저 보여 알아차리기가 쉽다.
 func _shown() -> bool:
-	return surface_y < world_h + 200.0 and surface_y < ground_y - 2.0
+	var from: float = ground_y if BakedRoom.live == null else BakedRoom.live.flood_from(ground_y)
+	return surface_y < world_h + 200.0 and surface_y < from - 2.0
+
+# 물결이 흐른 시간. 구운 방이 윗면의 앞 끝을 이 선에 맞춘다(BakedRoom).
+func wave_time() -> float:
+	return _wave_t
 
 # 화면에 들어오는 가로 범위만 잘게 나눈다.
 func _span() -> Vector2:
@@ -135,7 +141,7 @@ func _span() -> Vector2:
 	return Vector2(maxf(-200.0, floorf((r.position.x - 96.0) / 32.0) * 32.0), minf(world_w + 200.0, r.end.x + 96.0))
 
 func _splash_on_cross() -> void:
-	if not _shown() or _player_pos == Vector2.ZERO:
+	if surface_y >= ground_y - 2.0 or not _shown() or _player_pos == Vector2.ZERO:
 		_under = -1
 		return
 	var now: int = 1 if _player_pos.y > surface_y + 4.0 else 0

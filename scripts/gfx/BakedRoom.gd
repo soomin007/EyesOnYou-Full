@@ -10,6 +10,7 @@ extends Node2D
 
 const SHADER: String = "res://assets/shaders/baked.gdshader"
 const CLOUD: String = "res://assets/fx/cloud.png"
+const FLOOD: String = "res://assets/shaders/flood.gdshader"
 const BOTTOM: int = -30                # 방 그림을 놓기 시작하는 z. 인물(0)보다 뒤에서 끝난다
 const FRONT: int = 6                   # 화면 맨 아래의 앞쪽 실루엣(방 파일의 front 자리)을 놓는 z. 인물과 탄보다 앞이다
 const ON_HOST: int = 999               # 발판의 그림을 발판과 같은 z 에 놓는다는 뜻
@@ -30,6 +31,8 @@ var _moves: Array = []                 # [노드, 움직이는 법]
 var _age: float = 0.0
 var _floor: Array[ShaderMaterial] = [] # 바닥이 든 판. 인물과 이동 발판의 그림자를 받는다
 var _size: Dictionary = {}             # 노드마다 재어 둔 [반너비, 발까지의 높이]
+var _flood: MeshInstance2D = null      # 차오르는 물의 윗면
+var _brim: float = 1000000.0           # 그 물의 높이. 물이 없으면 아주 낮은 곳이다
 
 static func build(c: RoomCtx) -> bool:
 	live = null
@@ -45,6 +48,7 @@ static func build(c: RoomCtx) -> bool:
 	r._rig = r._plan["rig"]
 	c.host.add_child(r)
 	r._mount()
+	r._pour()
 	live = r
 	return true
 
@@ -141,6 +145,17 @@ func _skin(page: String, flags: int) -> ShaderMaterial:
 		if _rig.has("slab"):
 			var s: Array = _rig["slab"]
 			mat.set_shader_parameter("slab", Vector3(float(s[0]), float(s[1]), float(s[2])))
+		var glim: Array = _rig.get("glim", [])      # 물에 되비쳐 벽에 어른거리는 빛. [x, 수면, z, 번지는 거리, 빨강, 초록, 파랑]
+		if not glim.is_empty():
+			var at := PackedVector4Array()
+			var col := PackedVector4Array()
+			for i in 4:
+				var g: Array = glim[i] if i < glim.size() else [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]
+				at.append(Vector4(float(g[0]), float(g[1]), float(g[2]), float(g[3])))
+				col.append(Vector4(float(g[4]), float(g[5]), float(g[6]), 0.0))
+			mat.set_shader_parameter("glim", at)
+			mat.set_shader_parameter("glim_col", col)
+			mat.set_shader_parameter("glim_n", mini(4, glim.size()))
 		_skins[page] = mat
 	var skin: ShaderMaterial = _skins[page]
 	if flags & FLAG_FLOOR and not _floor.has(skin):
@@ -264,6 +279,98 @@ func _half(n: Node2D) -> Vector2:
 		_size[id] = h
 	return _size[id]
 
+# ── 차오르는 물의 윗면. 방 파일의 rig()["flood"] 가 적는다 ───────
+# WaterLevel 은 물을 앞에서 자른 단면으로 그린다. 구운 방에는 깊이가 있으므로, 앞의 수면 선에서 뒷벽까지 물러나는 윗면을 인물의 뒤에 함께 그린다.
+#   parts [[왼쪽, 오른쪽, 앞 z, 뒤 z], ...]   물이 퍼지는 자리. 앞 z 가 0 보다 뒤면 벽에 난 통로 속의 물이다
+#   from  높이                               이 높이부터 물이 보인다. 걷는 바닥보다 낮은 물길이 그림에 있는 방만 적는다
+#   stand [[왼쪽, 오른쪽, 위, 아래, 뒤 z, 앞 z], ...]   물속에 서서 뒤의 물을 가리는 덩어리. 윗면은 그림보다 앞에 그려지므로, 계단집이나 발판처럼
+#         물 위로 솟는 것을 적지 않으면 그 뒤의 물이 앞면을 덮어 물에 잠긴 것처럼 보인다
+
+const FLOOD_NEAR: Color = Color(0.170, 0.380, 0.350, 0.50)
+const FLOOD_DEEP: Color = Color(0.050, 0.135, 0.135, 0.70)
+
+func _pour() -> void:
+	if not _rig.has("flood"):
+		return
+	var pts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var cols := PackedColorArray()
+	var cut := PackedFloat32Array()
+	var idx := PackedInt32Array()
+	for v in (_rig["flood"] as Dictionary)["parts"]:
+		var e: Array = v
+		var across: int = maxi(1, int(ceil((float(e[1]) - float(e[0])) / 40.0)))
+		var back: Array = e[3] if e[3] is Array else [e[3], e[3]]      # 뒤 끝이 굽은 자리는 왼쪽 끝부터 같은 간격으로 잰 z 를 배열로 적는다
+		var rows: int = maxi(1, int(ceil((float(e[2]) - float(back.min())) / 60.0)))
+		var first: int = pts.size()
+		for j in rows + 1:
+			for i in across + 1:
+				var t: float = float(i) / float(across)
+				var c: int = mini(int(t * float(back.size() - 1)), back.size() - 2)
+				var far: float = lerpf(float(back[c]), float(back[c + 1]), t * float(back.size() - 1) - float(c))
+				var at := Vector2(lerpf(float(e[0]), float(e[1]), t), lerpf(float(e[2]), far, float(j) / float(rows)))
+				pts.append(Vector2(at.x, 0.0))
+				uvs.append(at)
+				cols.append(FLOOD_NEAR.lerp(FLOOD_DEEP, smoothstep(0.0, 330.0, -at.y)))
+				cut.append_array([float(e[0]), float(e[1]), float(e[2]), 0.0])
+				if i < across and j < rows:
+					var o: int = first + j * (across + 1) + i
+					idx.append_array([o, o + 1, o + across + 1, o + 1, o + across + 2, o + across + 1])
+	var arr: Array = []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = pts
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	arr[Mesh.ARRAY_COLOR] = cols
+	arr[Mesh.ARRAY_CUSTOM0] = cut
+	arr[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	var mat := ShaderMaterial.new()
+	mat.shader = load(FLOOD) as Shader
+	mat.set_shader_parameter("cloud_tex", load(CLOUD))
+	_flood = MeshInstance2D.new()
+	_flood.name = "BakedFlood"
+	_flood.mesh = mesh
+	_flood.material = mat
+	_flood.z_index = -1
+	_flood.visible = false
+	_flood.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(_flood)
+	RenderingServer.canvas_item_set_custom_rect(_flood.get_canvas_item(), true, HUGE)
+
+func _rise() -> void:
+	var w: WaterLevel = get_tree().get_first_node_in_group("water_level") as WaterLevel
+	_flood.visible = w != null and w.surface_y < w.ground_y - 2.0
+	if _flood.visible:
+		var mat: ShaderMaterial = _flood.material
+		mat.set_shader_parameter("level", w.surface_y)
+		mat.set_shader_parameter("beat", w.wave_time())
+		_stand(mat, w.surface_y)
+	var top: float = w.surface_y if _flood.visible else 1000000.0
+	if top != _brim:      # 떨어지는 물이 차오른 수면에서 끝나게 한다
+		_brim = top
+		for m in _skins.values():
+			(m as ShaderMaterial).set_shader_parameter("flood", top)
+
+# 이 높이의 물을 가릴 수 있는 덩어리만 골라 넘긴다. 물의 먼 끝은 화면에서 수면보다 많아야 150px 위에 보인다.
+func _stand(mat: ShaderMaterial, level: float) -> void:
+	var at := PackedVector4Array()
+	var deep := PackedVector2Array()
+	for v in (_rig["flood"] as Dictionary).get("stand", []):
+		var b: Array = v
+		if at.size() < 6 and float(b[2]) < level and float(b[3]) > level - 170.0:
+			at.append(Vector4(float(b[0]), float(b[1]), float(b[2]), float(b[3])))
+			deep.append(Vector2(float(b[4]), float(b[5])))
+	mat.set_shader_parameter("stand_n", at.size())
+	at.resize(6)
+	deep.resize(6)
+	mat.set_shader_parameter("stand", at)
+	mat.set_shader_parameter("stand_z", deep)
+
+# 물이 보이기 시작하는 높이. 적지 않은 방은 걷는 바닥부터 보인다.
+func flood_from(ground: float) -> float:
+	return float((_rig.get("flood", {}) as Dictionary).get("from", ground))
+
 # ── 움직이는 붙박이. 방 파일의 rig()["moves"] 가 적는다 ───────
 # sprite 그림 이름, at 제자리. 나머지는 있는 것만 쓴다.
 #   sway [x, y, 초]   제자리를 가운데 두고 천천히 오간다
@@ -277,6 +384,8 @@ func _process(delta: float) -> void:
 	_age += delta
 	if not _floor.is_empty():
 		_cast()
+	if _flood != null:
+		_rise()
 	for v in _moves:
 		var n: Node2D = v[0]
 		var m: Dictionary = v[1]
