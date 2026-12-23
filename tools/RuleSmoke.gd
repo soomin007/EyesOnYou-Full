@@ -62,6 +62,8 @@ extends Node
 #   ㉕ 두 번 누르기(12-23): 화면이 멈칫해 클릭 두 번이 한 프레임에 들어와도 길, 스킬, 드라이브 처리는 한 번만 골라진다.
 #   ㉖ 기록 재진입(12-23): 타이틀의 버튼을 두 번 누르거나 Enter 를 두 번 눌러도 막이 골라지지 않아 하던 판이 남는다. 1초 뒤에는 고를 수 있고,
 #      그때 하던 판이 지워진다.
+#   ㉗ 멈춘 동안(12-23): 출구에 닿은 뒤, 보스의 등장, 보스가 쓰러진 뒤의 대화, ??? 방의 마지막 말에서 멈추면 아무것도 저절로 흘러가지
+#      않고, 계속하면 이어진다. 방에서 쓰는 타이머는 모두 멈추면 서는 것(create_timer 의 둘째 값 false)이다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -69,7 +71,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
-	"map_hands", "double_pick", "reentry_hands"]
+	"map_hands", "double_pick", "reentry_hands", "pause_holds"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2125,3 +2127,82 @@ func _reentry_hands_case() -> void:
 	RunStore.path = RunStore.RUN_PATH
 	GameState.playthrough_count = 0
 	await get_tree().process_frame
+
+# ㉗ 멈춤 메뉴를 연 사이에 흘러가는 것. 엔진을 여덟 배로 돌려 실제 1초에 8초를 본다.
+func _pause_holds_case() -> void:
+	RunStore.path = SMOKE_RUN
+	# 출구에 닿은 방. 레벨이 오를 만큼 모아 두어 카드까지 본다.
+	var stage: Node = await _hold_at("route_back_alley", 0)
+	GameState.player_level = 1
+	GameState.player_xp = GameState.xp_to_next()
+	stage.set("goal_reached", true)
+	(stage.get("stage_clear") as Object).call("_trigger_stage_clear")
+	await _sit(0.3)
+	_check("출구에 닿고 멈추면 방이 그대로 있다", stage.get("levelup_overlay") == null and GameState.current_stage == 0, "단계 %d" % GameState.current_stage)
+	await _go_on(6.0)
+	_check("계속하면 레벨업 카드가 뜬다", stage.get("levelup_overlay") != null)
+	get_tree().paused = false
+	stage.queue_free()
+	# 보스의 등장
+	stage = await _hold_at("route_lab", 8)
+	var sd: Object = stage.get("sentinel_director")
+	await _sit(1.0, 26.0)
+	_check("보스의 등장이 멈춘 자리에 있다", sd.get("_boss_intro_active"))
+	await _go_on(26.0)
+	_check("계속하면 등장이 끝난다", not sd.get("_boss_intro_active"))
+	# 보스가 쓰러진 뒤의 대화
+	sd.call("_on_boss_killed", Vector2(900.0, 600.0))
+	await _sit(0.5)
+	_check("쓰러진 뒤의 대화가 멈춤 메뉴 밑에서 열리지 않는다", StoryDialogue.active == null)
+	await _go_on(2.0)
+	_check("계속하면 대화가 열린다", StoryDialogue.active != null)
+	get_tree().paused = false
+	stage.queue_free()
+	# ??? 방의 마지막 말
+	stage = await _hold_at("route_hidden", 6)
+	var room: Object = stage.get("archive")
+	room.set("archive_term1_done", true)
+	room.set("archive_active_term", "term_2")
+	room.call("_on_archive_finished")
+	await _sit(2.0)
+	_check("마지막 말에서 멈추면 방이 끝나지 않는다", not GameState.truth_seen)
+	await _go_on(12.0)
+	_check("계속하면 방이 끝난다", GameState.truth_seen)
+	Engine.time_scale = 1.0
+	stage.queue_free()
+	if get_tree().current_scene != null:
+		get_tree().current_scene.queue_free()
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+	# 앞으로 더할 타이머까지 잡는다. 멈춰도 흘러야 하는 것은 둘째 값에 true 를 적는다.
+	var loose: PackedStringArray = []
+	var files: PackedStringArray = ["res://scripts/Stage.gd", "res://scripts/Tutorial.gd"]
+	for dir in ["res://scripts/stage/", "res://scripts/boss/", "res://scripts/enemy/"]:
+		for f in DirAccess.get_files_at(dir):
+			if f.ends_with(".gd"):
+				files.append(dir + f)
+	for f in files:
+		var lines: PackedStringArray = FileAccess.get_file_as_string(f).split("\n")
+		for i in lines.size():
+			if lines[i].contains("create_timer(") and not lines[i].contains(", false)") and not lines[i].contains(", true, "):
+				loose.append("%s:%d" % [f.get_file(), i + 1])
+	_check("방에서 쓰는 타이머는 멈추면 선다", files.size() > 20 and loose.is_empty(), ", ".join(loose))
+
+func _hold_at(route_id: String, stage_idx: int) -> Node:
+	Engine.time_scale = 1.0
+	get_tree().current_scene = null
+	var stage: Node = await _boot(route_id, stage_idx)
+	Engine.time_scale = 8.0
+	return stage
+
+# 조금 지난 뒤 ESC 로 멈추고 오래 기다린다.
+func _sit(before: float, secs: float = 12.0) -> void:
+	await get_tree().create_timer(before).timeout
+	await _tap(_key(KEY_ESCAPE))
+	_check("ESC 로 멈췄다", get_tree().paused)
+	await get_tree().create_timer(secs).timeout
+
+# ESC 로 다시 이어 간다.
+func _go_on(secs: float) -> void:
+	await _tap(_key(KEY_ESCAPE))
+	await get_tree().create_timer(secs).timeout

@@ -418,7 +418,7 @@ func _camera_shake(magnitude: float, duration: float) -> void:
 		var ox: float = rng.randf_range(-magnitude, magnitude) * falloff
 		var oy: float = rng.randf_range(-magnitude, magnitude) * falloff
 		camera.offset = origin + Vector2(ox, oy)
-		await get_tree().create_timer(duration / float(steps)).timeout
+		await get_tree().create_timer(duration / float(steps), false).timeout
 		if not is_instance_valid(camera):
 			return
 	camera.offset = origin

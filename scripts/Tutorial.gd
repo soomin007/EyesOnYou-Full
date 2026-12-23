@@ -301,7 +301,7 @@ func _veil_say(line: String, dur: float) -> void:
 
 # 한 자막 뒤에 다음 자막을 이어 보여준다(한 번에 몰지 않고 나눠서). delay 초 뒤 _veil_say 호출.
 func _veil_after(delay: float, line: String, dur: float) -> void:
-	var tm := get_tree().create_timer(delay)
+	var tm := get_tree().create_timer(delay, false)
 	tm.timeout.connect(func() -> void:
 		if is_instance_valid(self) and is_inside_tree():
 			_veil_say(line, dur))
