@@ -181,7 +181,7 @@ func _add_caption(text: String) -> void:
 	wave.draw.connect(func() -> void:
 		wave.draw_circle(Vector2(3.0, 8.0), 2.4, UiKit.SOFT, true, -1.0, true)
 		for k in 2:
-			wave.draw_arc(Vector2(3.0, 8.0), 6.0 + 4.6 * k, -0.85, 0.85, 14, UiKit.SOFT, 1.8, true))
+			wave.draw_arc(Vector2(3.0, 8.0), 6.0 + 4.6 * k, -0.85, 0.85, 14, UiKit.SOFT, 3.05, true))
 	r.add_child(wave)
 	r.add_child(UiKit.label(text, UiKit.BODY, UiKit.TEXT))
 	_caption_box.add_child(pc)

@@ -48,13 +48,13 @@ func _draw() -> void:
 	var core := Vector2(0.0, -EnemyGrenade.BODY)
 	Fx.shape(self, FxRecipes.K_GLOW, Vector2(0.0, -6.0), Vector2(r * 1.2, 30.0), Color(RED.r, RED.g, RED.b, 0.30 + 0.40 * u))
 	_dome(core, r, Color(RED.r, RED.g, RED.b, 0.20 + 0.16 * u))
-	draw_arc(core, r, PI, TAU, 40, Color(HOT.r, HOT.g, HOT.b, 0.50 + 0.35 * u), 1.6, true)
+	draw_arc(core, r, PI, TAU, 40, Color(HOT.r, HOT.g, HOT.b, 0.50 + 0.35 * u), 2.85, true)
 	var a: float = maxf(_left, -r)
 	var b: float = minf(_right, r)
-	draw_line(Vector2(a, -1.5), Vector2(b, -1.5), Color(HOT.r, HOT.g, HOT.b, 0.40), 2.0, true)
-	draw_line(Vector2(maxf(a, -r * u), -2.0), Vector2(minf(b, r * u), -2.0), Color(1.0, 0.80, 0.48, 1.0), 4.0, true)
+	draw_line(Vector2(a, -1.5), Vector2(b, -1.5), Color(HOT.r, HOT.g, HOT.b, 0.40), 3.25, true)
+	draw_line(Vector2(maxf(a, -r * u), -2.0), Vector2(minf(b, r * u), -2.0), Color(1.0, 0.80, 0.48, 1.0), 5.25, true)
 	for x in [a, b]:
-		draw_line(Vector2(float(x), -11.0), Vector2(float(x), 0.0), Color(HOT.r, HOT.g, HOT.b, 0.85), 2.0, true)
+		draw_line(Vector2(float(x), -11.0), Vector2(float(x), 0.0), Color(HOT.r, HOT.g, HOT.b, 0.85), 3.25, true)
 	_path()
 
 # 가장자리가 밝고 안쪽으로 스러지는 반원.

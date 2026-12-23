@@ -151,7 +151,7 @@ func _draw() -> void:
 		"lock":
 			# 굳은 선: 이어지면서 밝아지고 양끝에 고정 눈금이 선다("여기로 쏜다"). 굵기는 쏠 때의 4분의 1 아래로 둔다.
 			var k: float = clampf(t / BEAM_LOCK, 0.0, 1.0)
-			draw_line(a, b, Color(PALE.r, PALE.g, PALE.b, 0.65 + 0.35 * k), 1.5 + 1.0 * k, true)
+			draw_line(a, b, Color(PALE.r, PALE.g, PALE.b, 0.65 + 0.35 * k), 1.5 + 1.0 * k + 1.25, true)
 			var n: Vector2 = (b - a).normalized().orthogonal() * (6.0 + 5.0 * k)
 			draw_line(b - n, b + n, Color(0.97, 0.88, 1.0, 0.90), 2.0)
 			draw_line(a - n * 0.6, a + n * 0.6, Color(0.97, 0.88, 1.0, 0.70), 2.0)
@@ -162,9 +162,9 @@ func _draw() -> void:
 			var u: float = clampf(t / AFTERGLOW, 0.0, 1.0)
 			var g: float = 1.0 - u
 			var len: float = a.distance_to(b)
-			draw_line(a, b, Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.55 * g), BEAM_THICK * (0.35 + 0.65 * g), true)
+			draw_line(a, b, Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.55 * g), BEAM_THICK * (0.35 + 0.65 * g) + 1.25, true)
 			draw_set_transform((a + b) * 0.5, (b - a).angle(), Vector2.ONE)
 			Fx.shape(self, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(len * 0.56, BEAM_THICK * 2.2), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.60 * g))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			draw_line(a, b, Color(1.0, 0.95, 1.0, g), BEAM_THICK * 0.42 * g + 0.5, true)
+			draw_line(a, b, Color(1.0, 0.95, 1.0, g), BEAM_THICK * 0.42 * g + 0.5 + 1.25, true)
 			Fx.beam(self, a, b, Color(0.90, 0.72, 1.0, 1.0), u * 0.9)

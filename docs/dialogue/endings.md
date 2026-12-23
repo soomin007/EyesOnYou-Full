@@ -415,7 +415,7 @@
   > [SUB]대부분의 효과음은 ElevenLabs로 만들었습니다.
   >
   > [HEADER]Engine
-  > Godot 4.6
+  > Godot 4.8
   > [SUB]GL Compatibility, Web Export
   >
   > [HEADER]Font
@@ -453,7 +453,7 @@
   > [SUB]Most sound effects were made with ElevenLabs.
   >
   > [HEADER]Engine
-  > Godot 4.6
+  > Godot 4.8
   > [SUB]GL Compatibility, Web Export
   >
   > [HEADER]Font

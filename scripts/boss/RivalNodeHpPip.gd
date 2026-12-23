@@ -39,4 +39,4 @@ func _draw() -> void:
 	# 피격 파문 링 · 장치 쪽으로 퍼진다(맞았다는 즉각 신호).
 	if _flash_t > 0.0:
 		var k: float = 1.0 - _flash_t / 0.22
-		draw_arc(Vector2(0.0, 40.0), 12.0 + 26.0 * k, 0.0, TAU, 20, Color(1.0, 0.85, 1.0, 0.7 * (1.0 - k)), 2.5, true)
+		draw_arc(Vector2(0.0, 40.0), 12.0 + 26.0 * k, 0.0, TAU, 20, Color(1.0, 0.85, 1.0, 0.7 * (1.0 - k)), 3.75, true)

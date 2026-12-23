@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  GODOT_VERSION: 4.6-stable
+  GODOT_VERSION: 4.8-stable
   EXPORT_PRESET: "Web"
   BUILD_DIR: build
 
@@ -55,7 +55,7 @@ jobs:
           set -e
           TPZ_URL="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
           curl -L -o templates.tpz "$TPZ_URL"
-          # 템플릿 폴더는 점(.)으로 구분한다. "4.6-stable" 이면 "4.6.stable"
+          # 템플릿 폴더는 점(.)으로 구분한다. "4.8-stable" 이면 "4.8.stable"
           TEMPLATE_VERSION="${GODOT_VERSION/-/.}"
           TARGET="$HOME/.local/share/godot/export_templates/${TEMPLATE_VERSION}"
           mkdir -p "$TARGET"

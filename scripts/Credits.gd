@@ -53,7 +53,7 @@ const CREDITS_LINES: Array[String] = [
 	"",
 	"",
 	"[HEADER]Engine",
-	"Godot 4.6",
+	"Godot 4.8",
 	"[SUB]GL Compatibility, Web Export",
 	"",
 	"",

@@ -16,7 +16,7 @@ func _draw() -> void:
 	# 발광 이중 원 + 맥동 링 · "더 황금스럽게" 피드백(2026-08-11)으로 기존보다 넓고 밝게.
 	draw_circle(Vector2.ZERO, 34.0, Color(1.0, 0.80, 0.26, a * 0.4))
 	draw_circle(Vector2.ZERO, 18.0, Color(1.0, 0.90, 0.48, a))
-	draw_arc(Vector2.ZERO, 30.0 + 3.0 * pulse, 0.0, TAU, 40, Color(1.0, 0.88, 0.40, a * 0.8), 1.5, true)
+	draw_arc(Vector2.ZERO, 30.0 + 3.0 * pulse, 0.0, TAU, 40, Color(1.0, 0.88, 0.40, a * 0.8), 2.75, true)
 	# 회전 반짝이 4점 · 납작한 궤도(원근감)를 도는 작은 마름모.
 	for i in 4:
 		var ang: float = t * 1.6 + TAU * float(i) / 4.0

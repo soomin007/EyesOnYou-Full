@@ -25,8 +25,8 @@ var _ang: float = 0.24
 var _kick: float = 0.0
 var _walk: float = 0.0
 var _prog: float = 0.0
-var _air: float = 0.0
 var _up: Stance = Stance.new()
+var _creep: Gait = Gait.new(0.8, 0.05, 0.050, 0.36, 0.50, 1.4)      # 몸을 낮춘 살금걸음. 머리 높이는 그대로 두고 어깨만 번갈아 나간다
 
 func _init() -> void:
 	head_top = -37.0
@@ -214,7 +214,10 @@ func _pose(dt: float) -> void:
 	_aim = ease_to(_aim, 1.0 if aiming else 0.0, 16.0 if aiming else 4.0, dt)
 	_ang = lerp_angle(_ang, want, 1.0 - exp(-(24.0 if aiming else 5.0) * dt))
 	_walk = ease_to(_walk, clampf(speed / 25.0, 0.0, 1.0) if ground else 0.0, 9.0, dt)
-	_air = ease_to(_air, 0.0 if ground else 1.0, 16.0, dt)
+	soar(v, ground, dt)
+	var moved: float = gone(v.x, dt) * _side
+	var stride: float = lerpf(42.0, 60.0, clampf((speed - 42.0) / 68.0, 0.0, 1.0))
+	stir(v.x * _side, 42.0, false, stride, ground, dt, _side)
 
 	# 무릎 쏴. 뒷무릎은 땅에, 앞무릎은 세우고 총을 어깨에 붙인다. 겨누는 동안에는 숨도 멎는다.
 	var breath: float = sin(clock * 1.7) * (1.0 - _aim)
@@ -229,32 +232,40 @@ func _pose(dt: float) -> void:
 	_g.ga = _ang
 	# 자리를 옮길 때는 몸을 반쯤 일으켜 총을 낮게 들고 걷는다.
 	_up.copy(_g)
-	_up.hip = Vector2(-3.0, -18.4)
-	_up.lean = 0.46
-	_up.head = -0.12
+	_up.hip = Vector2(-2.6, -17.8)
+	_up.lean = 0.54
+	_up.head = -0.20
 	_up.ff = Vector2(5.0, 0.0)
 	_up.bf = Vector2(-7.0, 0.0)
 	_up.ba = 0.0
-	stride_into(_up, false, speed * dt, 42.0, 1.0 if ground else 0.0)
-	_up.hip.y += cos(TAU * 2.0 * (phase - 0.05)) * 0.8
+	_up.turn = 0.0
+	_up.hips = 0.0
+	stride_into(_up, false, moved, stride, 1.0 if ground else 0.0, 0.9)
+	sway_into(_up, _creep, 1.0 if ground else 0.0)
+	var s: float = cos(TAU * (phase - 0.54))                  # 1 이면 보는 쪽 어깨가 앞
+	var thud: float = cos(2.0 * TAU * (phase - 0.11))
 	st.copy(_g)
 	st.toward(_up, _walk)
-	if _air > 0.01:
-		st.ff = st.ff.lerp(Vector2(5.0, -4.0), _air)
-		st.bf = st.bf.lerp(Vector2(-7.0, -5.0), _air)
-		st.hip = st.hip.lerp(Vector2(-3.0, -19.0), _air)
+	hover(19.6, 0.7, 0.6, -1.0)
 	st.lean -= hurt * 0.30 + _kick * 0.12
 	st.head -= hurt * 0.25 + _kick * 0.08
 	st.hip += Vector2(-hurt * 1.4 - _kick * 0.8, 0.0)
+	brace(0.5)
+	trail(dt, 0.6)
 	# 총을 축에 맞춘다. 손잡이 자리는 축에서 총을 따라 앞으로 나간 곳이다.
 	var ga: float = st.ga - _kick * 0.13
 	var drop: Vector2 = Vector2(0.0, -3.0 * _walk)
 	var grip: Vector2 = AXIS + drop + Vector2(GRIP_ALONG - _kick * 4.0, 2.0).rotated(ga)
-	st.ga = ga
-	st.gun = grip - (st.hip + shoulder.rotated(st.lean))
+	# 걷는 동안에는 총이 축이 아니라 몸을 따라간다. 총구를 내린 채 어깨와 함께 앞뒤로 밀린다.
+	var loose: float = maxf(_walk, lifted) * (1.0 - _aim)
+	var chest: Vector2 = st.hip + shoulder.rotated(st.lean)
+	grip = grip.lerp(chest + Vector2(3.4 + s * 1.5, 7.8 + thud * 0.8), loose)
+	st.ga = ga + (0.10 + 0.08 * s + 0.03 * thud) * loose
+	st.gun = grip - chest
+	plant(moved, dt, ground)
 	solve()
 	squash = Vector2(_side * face(), 1.0)
-	var sway: float = spring(clampf(speed * 0.006, 0.0, 0.4) + clampf(v.y * 0.0012, -0.3, 0.8) + _kick * 0.35, 120.0, 11.0, dt)
+	var sway: float = spring(clampf(speed * 0.006, 0.0, 0.4) + clampf(v.y * 0.0012, -0.3, 0.8) + _kick * 0.35 + (thud * 0.10 + s * 0.05) * _walk, 120.0, 11.0, dt)
 	put(TAIL, tip(CHEST, Vector2(-2.6, -11.2)), sway + 0.10 * _walk + sin(clock * 1.3) * 0.02)
 	# 조준경 앞알. 발사가 가까울수록 밝아지고, 조준이 고정되면 활짝 번쩍인다.
 	var near: float = 0.0

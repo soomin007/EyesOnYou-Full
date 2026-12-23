@@ -700,11 +700,11 @@ func _draw_light(ci: Node2D) -> void:
 	if _gaze_on and not _ring_done:
 		var ck: float = clampf(_gaze_t / NEAR_RING_AT, 0.0, 1.0)
 		Fx.band(ci, Vector2.ZERO, NEAR_RING_R, NEAR_RING_R - 10.0 - 34.0 * ck, Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.14 + 0.32 * ck))
-		ci.draw_arc(Vector2.ZERO, NEAR_RING_R, 0.0, TAU, 56, Color(PALE.r, PALE.g, PALE.b, 0.35 + 0.55 * ck), 1.5 + 1.0 * ck, true)
+		ci.draw_arc(Vector2.ZERO, NEAR_RING_R, 0.0, TAU, 56, Color(PALE.r, PALE.g, PALE.b, 0.35 + 0.55 * ck), 1.5 + 1.0 * ck + 1.25, true)
 	if _ring_t < NEAR_RING_SHOW:
 		var rk: float = _ring_t / NEAR_RING_SHOW
 		Fx.band(ci, Vector2.ZERO, NEAR_RING_R, NEAR_RING_R * 0.55, Color(PALE.r, PALE.g, PALE.b, 0.50 * (1.0 - rk)))
-		ci.draw_arc(Vector2.ZERO, NEAR_RING_R, 0.0, TAU, 56, Color(1.0, 0.92, 1.0, 0.90 * (1.0 - rk)), 3.0, true)
+		ci.draw_arc(Vector2.ZERO, NEAR_RING_R, 0.0, TAU, 56, Color(1.0, 0.92, 1.0, 0.90 * (1.0 - rk)), 4.25, true)
 	# 피격: 확장 고리.
 	if _hit_flash_t > 0.0:
 		var k: float = clampf(1.0 - _hit_flash_t / 0.25, 0.0, 1.0)
@@ -717,4 +717,4 @@ func _draw_light(ci: Node2D) -> void:
 	if _ripple_t > 0.0:
 		var pk: float = 1.0 - _ripple_t / 0.35
 		for i in 2:
-			ci.draw_arc(Vector2.ZERO, 30.0 + 42.0 * pk - 13.0 * float(i), 0.0, TAU, 40, Color(VIOLET.r, VIOLET.g, VIOLET.b, (0.70 - 0.30 * float(i)) * (1.0 - pk)), 1.5, true)
+			ci.draw_arc(Vector2.ZERO, 30.0 + 42.0 * pk - 13.0 * float(i), 0.0, TAU, 40, Color(VIOLET.r, VIOLET.g, VIOLET.b, (0.70 - 0.30 * float(i)) * (1.0 - pk)), 2.75, true)

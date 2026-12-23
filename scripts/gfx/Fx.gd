@@ -128,7 +128,7 @@ static func thread(ci: CanvasItem, a: Vector2, b: Vector2, half: float, col: Col
 	var gone := Color(col.r, col.g, col.b, 0.0)
 	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), PackedInt32Array([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4]),
 		PackedVector2Array([a - n, b - n, a, b, a + n, b + n]), PackedColorArray([gone, gone, mid, mid, gone, gone]))
-	ci.draw_line(a, b, Color(minf(1.0, col.r + 0.25), minf(1.0, col.g + 0.25), minf(1.0, col.b + 0.25), col.a), core, true)
+	ci.draw_line(a, b, Color(minf(1.0, col.r + 0.25), minf(1.0, col.g + 0.25), minf(1.0, col.b + 0.25), col.a), core + 1.25, true)
 
 # 한쪽 끝만 밝고 반대쪽으로 스러지는 둥근 띠를 제 _draw에서 그린다. r_edge가 밝은 쪽 반지름이라 판정 반경을 정확히 보여 줄 때 쓴다.
 static func band(ci: CanvasItem, at: Vector2, r_edge: float, r_fade: float, col: Color, seg: int = 48) -> void:

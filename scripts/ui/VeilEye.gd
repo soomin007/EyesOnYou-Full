@@ -59,11 +59,11 @@ func _draw() -> void:
 	var c: Vector2 = size * 0.5
 	var r: float = _r()
 	draw_circle(c, r, Color(0.020, 0.027, 0.036, 0.92), true, -1.0, true)
-	draw_arc(c, r * 0.92, 0.0, TAU, 56, _tone(0.78), 2.0, true)
-	draw_arc(c, r * 0.76, 0.0, TAU, 48, _tone(0.26), 1.0, true)
+	draw_arc(c, r * 0.92, 0.0, TAU, 56, _tone(0.78), 3.25, true)
+	draw_arc(c, r * 0.76, 0.0, TAU, 48, _tone(0.26), 2.25, true)
 	for k in 12:
 		var d: Vector2 = Vector2.from_angle(TAU * float(k) / 12.0)
-		draw_line(c + d * r * (0.78 if k % 3 == 0 else 0.84), c + d * r * 0.90, _tone(0.55 if k % 3 == 0 else 0.30), 1.0, true)
+		draw_line(c + d * r * (0.78 if k % 3 == 0 else 0.84), c + d * r * 0.90, _tone(0.55 if k % 3 == 0 else 0.30), 2.25, true)
 
 func _draw_iris() -> void:
 	var r: float = _r()
@@ -72,7 +72,7 @@ func _draw_iris() -> void:
 	_iris.draw_circle(Vector2.ZERO, r * 0.46, _tone(1.0).darkened(0.42), true, -1.0, true)
 	for k in 28:
 		var d: Vector2 = Vector2.from_angle(TAU * float(k) / 28.0)
-		_iris.draw_line(d * r * 0.22, d * r * (0.44 if k % 2 == 0 else 0.38), _tone(0.60 if k % 2 == 0 else 0.34), 1.0, true)
-	_iris.draw_arc(Vector2.ZERO, r * 0.46, 0.0, TAU, 40, _tone(0.95), 1.4, true)
+		_iris.draw_line(d * r * 0.22, d * r * (0.44 if k % 2 == 0 else 0.38), _tone(0.60 if k % 2 == 0 else 0.34), 2.25, true)
+	_iris.draw_arc(Vector2.ZERO, r * 0.46, 0.0, TAU, 40, _tone(0.95), 2.65, true)
 	_iris.draw_circle(Vector2.ZERO, r * 0.20, Color(0.01, 0.03, 0.05), true, -1.0, true)
 	_iris.draw_circle(Vector2(-r * 0.15, -r * 0.17), r * 0.085, Color(1, 1, 1, 0.88 if not _weak else 0.35), true, -1.0, true)
