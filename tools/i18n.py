@@ -328,7 +328,7 @@ def soft_breaks(s, lang):
         if lang != "ja" or c in "、。！？」』）" or ("\u3041" <= c <= "\u309f" and not "\u3041" <= n <= "\u309f"):
             cut.add(i)
     if lang == "ja":      # 끊을 곳 없이 길게 이어지는 토막은 어디서든 나눌 수 있게 한다
-        cut |= _seams(s)
+        cut |= _seams(s) | {m.start() - 1 for m in re.finditer(r"(?<=[\u3041-\u309f])(?=ください)", s)}
         last = -1
         for i in sorted(cut) + [len(s) - 1]:
             if i - last > 14:

@@ -5101,27 +5101,27 @@ msgstr "Immune"
 msgid "출구"
 msgstr "EXIT"
 
-#: maps/MapsElectrical.gd:56
+#: maps/MapsElectrical.gd:57
 msgid "불꽃이 튀면 곧 바닥으로 전기가 흐릅니다. 그때는 발판 위로 올라가십시오."
 msgstr "When the cables spark, the ground's about to go live. Get up on a platform."
 
-#: maps/MapsElectrical.gd:111
+#: maps/MapsElectrical.gd:112
 msgid "경비는 감전되지 않습니다. 전선 위를 걸어 다녀도 따라 하지 마십시오."
 msgstr "The guards don't get shocked. If you see one strolling over the cables, don't copy it."
 
-#: maps/MapsElectrical.gd:158
+#: maps/MapsElectrical.gd:159
 msgid "배전실 문이 닫혀 있습니다. 위 발판의 차단기를 내리면 열립니다."
 msgstr "The switchgear room is shut. Throw the breaker on the upper platform and it'll open."
 
-#: maps/MapsElectrical.gd:210
+#: maps/MapsElectrical.gd:211
 msgid "안테나가 신호를 보낼 때마다 제 표시가 흐려집니다. 그때는 표시 말고 눈으로 보십시오."
 msgstr "My markers blur every time that antenna transmits. When they do, go with your own eyes."
 
-#: maps/MapsElectrical.gd:256
+#: maps/MapsElectrical.gd:257
 msgid "이 방에는 방해 장치도 따로 있습니다. 그건 부수면 표시가 돌아옵니다."
 msgstr "There's a jammer in this room too. Break that one and my markers come back."
 
-#: maps/MapsElectrical.gd:301
+#: maps/MapsElectrical.gd:302
 msgid "앞에 있는 차단기를 내리면 송신이 멎고, 잠긴 문도 같이 열립니다."
 msgstr "Throw the breaker up ahead. That stops the transmission and opens the locked door."
 
@@ -5210,19 +5210,19 @@ msgstr "...Looks like it means to see us all the way out. Never mind it. Keep go
 msgid "...끝까지 배웅할 모양이네요. 신경 쓰지 말고 가요."
 msgstr "...Looks like we're getting an escort all the way out. Never mind it. Let's go."
 
-#: maps/MapsFacility.gd:264
+#: maps/MapsFacility.gd:265
 msgid "저격수는 아래에서 쏘면 잘 안 맞습니다. 위쪽 발판으로 올라가 같은 높이에서 쏘십시오."
 msgstr "You won't hit the snipers from down here. Get up on the platforms and shoot from their level."
 
-#: maps/MapsFacility.gd:372
+#: maps/MapsFacility.gd:373
 msgid "케이블이 전부 한쪽으로 모입니다. 우리가 가는 쪽입니다."
 msgstr "All these cables run the same way. So do we."
 
-#: maps/MapsFacility.gd:423
+#: maps/MapsFacility.gd:424
 msgid "붉게 지직거리는 경비가 보이면 조심하십시오. 겉과 속이 다릅니다."
 msgstr "If you see a guard flickering red, be careful. It isn't what it looks like."
 
-#: maps/MapsFacility.gd:531
+#: maps/MapsFacility.gd:532
 msgid "게이트 앞에 노란 선이 있습니다. 그 안에 있는 경비만 정리하면 문이 열립니다."
 msgstr "There are yellow lines in front of the gate. Clear the guards inside them and it opens."
 
@@ -5266,11 +5266,11 @@ msgstr "Debris comes down more often here. It'll take out guards too, so try lur
 msgid "경계등이 바닥을 훑습니다. 빛이 오면 발판 아래로 숨으십시오. 걸리면 경비가 붙습니다."
 msgstr "Lights sweep the ground here. When one comes, get under a platform. If it catches you, you'll have guards on you."
 
-#: maps/MapsSubway.gd:109
+#: maps/MapsSubway.gd:110
 msgid "신호등에 빨간불이 들어오면 열차가 옵니다. 파란 띠가 있는 대피 칸에 숨거나, 높은 발판으로 올라가십시오."
 msgstr "When the signal turns red, a train's coming. Hide in an alcove with a blue stripe, or get up on a high platform."
 
-#: maps/MapsSubway.gd:110
+#: maps/MapsSubway.gd:111
 msgid "열차는 경비도 칩니다. 선로로 끌어내면 열차가 대신 잡아 줍니다. 그렇게 잡으면 얻는 것은 없습니다."
 msgstr "The trains hit guards too. Lure them onto the tracks. You don't get anything for those, though."
 
@@ -5306,27 +5306,27 @@ msgstr "The guards are waterproof. They're fine down there. You aren't."
 msgid "아래는 물이 오르내리는 구간입니다. 빠졌을 때 내려가고, 차오르면 위에서 기다리십시오."
 msgstr "The water rises and falls down here. Go down when it drains, wait up top when it rises."
 
-#: maps/MapsWater.gd:200
+#: maps/MapsWater.gd:201
 msgid "바닥 구멍에서 증기가 올라옵니다. 간격이 일정하니, 멎었을 때 지나가십시오."
 msgstr "Steam comes up through the floor vents. It's on a steady cycle, so cross when it stops."
 
-#: maps/MapsWater.gd:318
+#: maps/MapsWater.gd:319
 msgid "배기구 문이 닫혀 있습니다. 위쪽 배관의 밸브 레버를 당기면 열립니다."
 msgstr "The exhaust door's shut. There's a valve lever on the pipes above. Pull it and the door will open."
 
-#: maps/MapsWater.gd:372
+#: maps/MapsWater.gd:373
 msgid "방류구가 덜컹거리면 곧 물을 뿜습니다. 물은 바닥을 따라 옆으로 나가니, 발판 위로 올라가십시오."
 msgstr "When an outlet rattles, it's about to blow. The water shoots along the floor, so get up on a platform."
 
-#: maps/MapsWater.gd:373
+#: maps/MapsWater.gd:374
 msgid "저격수가 파이프 위에 있습니다. 바로 밑은 못 봅니다. 올라가서 잡거나, 밑에 붙어서 지나가십시오."
 msgstr "There are snipers up on the pipes. They can't see straight down. Climb up and take them out, or slip by underneath."
 
-#: maps/MapsWater.gd:433
+#: maps/MapsWater.gd:434
 msgid "물방울이 커지면 바로 떨어집니다. 바닥에 생기는 표시가 떨어질 자리입니다."
 msgstr "Once a drop swells, it falls. The mark on the floor is where it'll land."
 
-#: maps/MapsWater.gd:534
+#: maps/MapsWater.gd:535
 msgid "앞에 있는 레버를 당기면 잠긴 문이 열립니다. 가는 길에 뜨거운 물이 떨어지니 조심하십시오."
 msgstr "Pull the lever up ahead and the locked door opens. Watch out for hot water dripping on the way."
 
@@ -5777,11 +5777,11 @@ msgstr "You cleared out every guard. Don't think we need to watch our backs."
 msgid "출구에 닿았습니다. 패널에서 다음 설정을 고르세요."
 msgstr "You reached the exit. Choose the next setup in the panel."
 
-#: stage/StageGimmicks.gd:131
+#: stage/StageGimmicks.gd:132
 msgid "불빛에 걸렸습니다. 경비가 더 옵니다. 잡아도 얻는 게 없으니 불빛부터 피하십시오."
 msgstr "The light caught you. More guards on the way. You get nothing for fighting them, so get out of the light."
 
-#: stage/StageGimmicks.gd:131
+#: stage/StageGimmicks.gd:132
 msgid "불빛에 걸려서 경비가 더 와요. 잡아도 얻는 게 없으니까 불빛부터 피하세요."
 msgstr "The light's got you, and more guards are coming. They're not worth the fight. Get out of the light first."
 
