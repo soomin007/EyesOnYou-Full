@@ -129,7 +129,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if not is_touch_device():
 		return
-	if not _is_press(event):
+	if not _is_gesture(event):
 		return
 	# ESC는 재진입 트리거에서 제외(2026-08-11) · "빠져나가려는" 키인데 여기서 다시 전체화면에
 	# 넣으면 웹에서 ESC(브라우저 전체화면 해제)→ESC(일시정지)가 재진입과 겹쳐 성가시다.
@@ -143,11 +143,13 @@ func _input(event: InputEvent) -> void:
 		return
 	_enter_fullscreen()
 
-func _is_press(event: InputEvent) -> bool:
+# 브라우저가 전체 화면을 허락하는 입력인가. 손가락은 댈 때가 아니라 뗄 때부터 허락한다. 댈 때 청하면 첫 두드림은 늘 거절되고,
+# 앞서 두드린 지 5초가 지나면 그다음도 거절된다.
+func _is_gesture(event: InputEvent) -> bool:
 	if event is InputEventScreenTouch:
-		return (event as InputEventScreenTouch).pressed
+		return not (event as InputEventScreenTouch).pressed
 	if event is InputEventMouseButton:
-		return (event as InputEventMouseButton).pressed
+		return (event as InputEventMouseButton).pressed and event.device != InputEvent.DEVICE_ID_EMULATION
 	if event is InputEventKey:
 		var k := event as InputEventKey
 		return k.pressed and not k.echo

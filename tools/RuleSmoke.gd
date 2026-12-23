@@ -78,6 +78,7 @@ extends Node
 #   ㊱ 반만 적힌 저장(12-23): 저장 파일이 어디서 잘려도 바로 앞의 저장으로 이어 간다. 지운 기록은 여벌에서 되살아나지 않는다.
 #   ㊲ 6월 데모의 저장(12-23): 데모의 결말을 아홉 가지에 섞어 세지 않는다. 도감과 볼륨은 이어받고, 하던 판은 이어받지 않는다.
 #   ㊳ 전체 화면 스위치(12-23): 저장된 값이 아니라 지금 화면을 따른다. 웹에서는 F11 과 같은 길로 켜고 끈다.
+#   ㊴ 폰의 전체 화면(12-23): 손가락을 뗄 때 청한다. 브라우저는 댈 때의 청을 거절한다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -86,7 +87,8 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
-	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save", "demo_save", "fullscreen_switch"]
+	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save", "demo_save", "fullscreen_switch",
+	"tap_fullscreen"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2584,3 +2586,24 @@ func _fullscreen_switch_case() -> void:
 	_check("웹에서는 엔진의 창 모드를 쓰지 않는다", web > 0 and web < src.find("window_set_mode("))
 	GameState.fullscreen = false
 	await get_tree().process_frame
+
+# ㊴ 브라우저는 손가락을 떼는 순간(touchend)에야 사용자가 눌렀다고 인정한다. 댈 때 청하면 첫 두드림에는 아무 일도 없다.
+func _tap_fullscreen_case() -> void:
+	var asks: Callable = func(e: InputEvent) -> bool: return OrientationGuard.call("_is_gesture", e)
+	var finger := InputEventScreenTouch.new()
+	finger.pressed = true
+	_check("손가락을 댈 때는 청하지 않는다", not asks.call(finger))
+	finger.pressed = false
+	_check("뗄 때 청한다", asks.call(finger))
+	var twin := InputEventMouseButton.new()
+	twin.device = InputEvent.DEVICE_ID_EMULATION
+	twin.pressed = true
+	_check("손가락이 만든 가짜 클릭으로는 청하지 않는다", not asks.call(twin))
+	twin.device = 0
+	_check("진짜 마우스와 키보드는 누를 때 청한다", asks.call(twin) and asks.call(_pressed(KEY_ENTER)))
+	await get_tree().process_frame
+
+func _pressed(code: Key) -> InputEventKey:
+	var e: InputEventKey = _key(code)
+	e.pressed = true
+	return e
