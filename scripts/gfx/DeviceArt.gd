@@ -24,10 +24,7 @@ static func _a(c: Color, a: float) -> Color:
 static func baked_in(what: String) -> bool:
 	if BakedRoom.live == null:
 		return false
-	var rig: Dictionary = BakedRoom.live._rig
-	if rig.has("devices"):
-		return (rig["devices"] as Array).has(what)
-	return rig.has("door")      # 견본 방(freight_lift_0)은 목록이 생기기 전에 구웠고, 문과 레일이 모두 들어 있다
+	return (BakedRoom.live._rig.get("devices", []) as Array).has(what)
 
 # 방과 함께 구운 장치의 자리. 부르는 쪽이 자식 수를 세기도 하므로 빈 노드를 하나 붙인다.
 static func _blank(host: Node) -> Node2D:
@@ -508,7 +505,7 @@ static func hurdle(host: Node, at: Vector2, w: float, h: float, z: int, key: int
 
 # 가시. 홈이 난 받침에서 솟은 날. 원점은 받침 윗면 가운데이고 날의 높이는 20. hot 이면 더 아픈 주황 가시.
 static func spikes(host: Node, at: Vector2, w: float, hot: bool) -> Node2D:
-	if BakedRoom.live != null:   # 가시도 방과 함께 구웠다
+	if baked_in("spikes"):
 		return _blank(host)
 	var p := MeshPainter.new()
 	var tip: Color = Color(1.0, 0.56, 0.22) if hot else Color(1.0, 0.33, 0.30)
@@ -665,7 +662,7 @@ static func platform_rail(host: Node, a: Vector2, b: Vector2, z: int, w: float =
 
 # 이동 발판. 원점은 발판 가운데, 밟는 면은 y = -12.
 static func moving_platform(host: Node, w: float) -> Node2D:
-	if BakedRoom.live != null and BakedRoom.live._rig.has("movers"):      # 이 방의 발판은 방과 함께 구웠다
+	if BakedRoom.live != null and not (BakedRoom.live._rig.get("hosts", []) as Array).is_empty():      # 이 방의 발판은 방과 함께 구웠다
 		return BakedRoom.live.mover(host as Node2D)
 	if BakedDevice.here("common"):
 		return DeviceBaked.moving_platform(host, w)

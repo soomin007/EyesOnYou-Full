@@ -24,5 +24,5 @@ const FILES: Dictionary = {
 	"devices/common": [278798, "2386747b"],
 	"devices/cover": [1222244, "8deacecc"],
 	"devices/still": [338652, "fd494d3d"],
-	"rooms/freight_lift_0": [2155228, "716855f7"],
+	"rooms/freight_lift_0": [2041078, "1806b46b"],
 }
