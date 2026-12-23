@@ -1,0 +1,37 @@
+{
+ "seven": [
+  "7",
+  150,
+  false
+ ],
+ "transfer": [
+  "환승",
+  60,
+  false
+ ],
+ "silo": [
+  "SILO-7 접근 통로",
+  44,
+  false
+ ],
+ "ground": [
+  "지상",
+  60,
+  false
+ ],
+ "track": [
+  "선로 방면",
+  52,
+  false
+ ],
+ "gate": [
+  "개찰 구역",
+  52,
+  false
+ ],
+ "shut": [
+  "폐쇄: 2025.11",
+  44,
+  false
+ ]
+}

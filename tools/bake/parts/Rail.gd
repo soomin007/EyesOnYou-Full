@@ -17,7 +17,7 @@ const CAR_Z: float = 55.0        # 객차의 지붕 앞 모서리(z1)에서 대�
 # ── 선로 ──────────────────────────────────────────────────
 
 # 화면을 가로지르는 선로. y 는 자갈과 침목의 윗면, z 는 두 레일의 가운데다. 레일의 윗면은 y - RAIL_TOP 이다.
-# o: bed(자갈의 두께 30. 0 이면 자갈 없이 놓는다), wide(자갈의 반 폭 56), wood(나무 침목. true), worn(레일 윗면이 닳아 반들거리는가. false), third(전기가 흐르는 셋째 레일. false), gone([[x0, x1], ...] 레일이 뜯겨 나간 구간)
+# o: bed(자갈의 두께 30. 0 이면 자갈 없이 놓는다), wide(자갈의 반 폭 56), wood(나무 침목. true), worn(레일 윗면이 닳아 반들거리는가. false), third(전기가 흐르는 셋째 레일. false), gone([[x0, x1], ...] 레일이 뜯겨 나간 구간), wet(자갈이 젖은 정도 0.12. 0.76 부터는 낮은 자리에 물이 고여 등이 비친다), tint(자갈의 색)
 func track(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
 	var bed: float = float(o.get("bed", 30.0))
@@ -31,7 +31,7 @@ func track(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> void
 	else:
 		_open(Vector3(x0, y - 1.6, z - 46.0), Vector3(x1, y + 5.6, z + 46.0), {"sides": "t", "look": "floor", "tol": 6.0, "hollow": true})
 	if bed > 0.0:
-		k.block(Vector3(x0, y + 1.2, z - wide), Vector3(x1, y + bed, z + wide), Kit.M.GRAVEL, {"tint": Color(0.105, 0.092, 0.078), "b": Vector4(1.0, 5.0, 0.12, 0.45), "seed": 11})
+		k.block(Vector3(x0, y + 1.2, z - wide), Vector3(x1, y + bed, z + wide), Kit.M.GRAVEL, {"tint": o.get("tint", Color(0.105, 0.092, 0.078)), "b": Vector4(1.0, 5.0, float(o.get("wet", 0.12)), 0.45), "seed": 11})
 	var x: float = x0 + 9.6
 	var i: int = 0
 	while x < x1 - 3.0:      # 침목. 기름에 절고, 몇은 기울거나 갈라졌다
