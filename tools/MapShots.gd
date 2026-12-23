@@ -16,6 +16,7 @@ extends Node
 #   SHOT_ACTORS=0                 적과 요원을 숨기고 배경만 찍는다(기본 1)
 #   SHOT_ONLY=route_a:1@1800+2400:300   정해진 세 곳 대신 이 x(또는 x:y)를 화면 가운데에 두고 찍는다
 #   SHOT_ACT=4                    그 막의 스테이지 번호로 부팅한다(라이벌 색조 확인용 · 1부터)
+#   SHOT_SEAMS=1                  구운 방에서 가까운 것만 남기고 그 뒤에 자홍색 판을 깐다. 벽과 벽 사이가 벌어지면 자홍색 줄이 비친다(bake.py seams)
 
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const SEED: int = 20261222
@@ -94,6 +95,8 @@ func _shoot(j: Dictionary) -> void:
 	GameState.current_stage = _stage_index_for(route)
 	GameState.record_route_choice(route, "")
 	GameState.current_segment = seg
+	if OS.get_environment("SHOT_SEAMS") == "1":
+		_keep_near(RoomPages.id_of(rid, seg))
 	seed(SEED)
 	var stage: Node = (load(STAGE_SCENE) as PackedScene).instantiate()
 	add_child(stage)
@@ -146,6 +149,31 @@ func _shoot(j: Dictionary) -> void:
 	GameState.restrict_combat_input = false
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+# 구운 방의 자리표에서 먼 홀과 더하는 빛을 빼고, 그 뒤에 자홍색 판을 깐다.
+func _keep_near(id: String) -> void:
+	var room: RoomPages.Room = RoomPages.now(id)
+	if room == null:
+		return
+	var draw: Array = []
+	for v in room.plan["draw"]:
+		var e: Dictionary = v
+		var parts: Array = []
+		for w in e["parts"]:
+			var p: Dictionary = w
+			var first: Array = (p["q"] as Array)[0]
+			if float(first[6]) < 0.2 and (int(p["f"]) & 16) == 0:      # 시차 0.2 는 z -325 쯤이다
+				parts.append(p)
+		if not parts.is_empty():
+			e["parts"] = parts
+			draw.append(e)
+	room.plan["draw"] = draw
+	var sheet := ColorRect.new()
+	sheet.color = Color(1.0, 0.0, 1.0)
+	sheet.position = Vector2(-20000.0, -20000.0)
+	sheet.size = Vector2(40000.0, 40000.0)
+	sheet.z_index = -31
+	add_child(sheet)
 
 # 맵 모양에 따라 카메라 자리를 고른다. 가로 맵은 세 곳, 세로 맵은 위·가운데·아래, 고정 아레나는 한 곳.
 func _camera_spots(stage: Node, want: String) -> Array:

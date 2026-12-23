@@ -325,8 +325,9 @@ Skin look(uint i, vec3 lp, vec3 wp, vec3 wn, float edge) {
 		float c = smoothstep(0.585, 0.70, bite) * where * smoothstep(9.0, 3.0, edge) * smoothstep(0.2, 0.6, wear);
 		float rub = smoothstep(4.0, 0.3, edge) * wear;
 		s.alb = mix(s.alb, s.alb * 1.26 + 0.010, rub * 0.8);
-		s.alb = mix(s.alb, s.alb * vec3(0.80, 0.78, 0.74) * (0.62 + 0.75 * noise(lp * 0.55 + seed)), c);
-		s.hgt += c * (-1.15 + 0.7 * noise(lp * 0.45 + seed));
+		// 떨어져 나간 속은 때가 타지 않아 밝고 거칠다. 깊게만 파면 한쪽 테두리의 그늘만 남아 붓으로 그은 줄처럼 보인다.
+		s.alb = mix(s.alb, s.alb * vec3(1.20, 1.16, 1.08) * (0.70 + 0.6 * noise(lp * 0.9 + seed)), c);
+		s.hgt += c * (-0.72 + 0.55 * noise(lp * 0.5 + seed));
 	} else if (mt == M_FLOOR) {
 		floor_top(uv, seed, b, s);
 	} else if (mt == M_PAINT) {

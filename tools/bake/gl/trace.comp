@@ -272,9 +272,15 @@ bool mine(uint i, vec3 p, vec3 g) {
 	uint b = prim[i].m.y;
 	if (samp.z == 2 || (b & OWNED) == 0u || p.z > CARD_Z - 1.5 - 1.5 * float((b >> 5) & 7u)) return true;
 	if (p.z < CARD_Z - 24.0) return false;
-	if (abs(g.x) > 0.5) return (b & (g.x < 0.0 ? CUT_L : CUT_R)) == 0u;
-	if (abs(g.y) > 0.5) return (b & (g.y < 0.0 ? CUT_T : CUT_B)) == 0u;
-	return true;
+	bool x = abs(g.x) > 0.5;
+	if (!x && abs(g.y) <= 0.5) return true;
+	if ((b & (x ? (g.x < 0.0 ? CUT_L : CUT_R) : (g.y < 0.0 ? CUT_T : CUT_B))) == 0u) return true;
+	// 덩어리의 바깥 옆면은 따로 굽는다. 안으로 들어앉은 턱의 옆면(형강의 날개 밑처럼)은 여기 남겨야 그 자리가 뚫려 뒤가 비치지 않는다.
+	vec4 q = prim[i].rot;
+	vec3 h = prim[i].box.xyz;
+	vec3 reach = abs(qrot(q, vec3(h.x, 0.0, 0.0))) + abs(qrot(q, vec3(0.0, h.y, 0.0))) + abs(qrot(q, vec3(0.0, 0.0, h.z)));
+	vec3 in_ = reach - abs(p - prim[i].pos.xyz);
+	return abs(g.z) < 0.3 && (x ? in_.x : in_.y) > 1.5;
 }
 
 void eye_ray(vec2 at, vec2 lens, out vec3 ro, out vec3 rd, out float t0) {
@@ -315,7 +321,7 @@ void main() {
 		if (samp.z == 3) {
 			// 무엇이 어느 깊이에 보이는지만 적는다(bake.py 의 check).
 			s_dir.w += 1.0;
-			if (ok) s_nrm = vec4(1.0 - EYE_D / (EYE_D - ro.z - rd.z * h.t), float(prim[h.id].m.z >> 10), 1.0, 0.0);
+			if (ok) s_nrm = vec4(1.0 - EYE_D / (EYE_D - ro.z - rd.z * h.t), float(prim[h.id].m.z >> 10), 1.0, (prim[h.id].m.y & OWNED) != 0u ? 1.0 : 0.0);
 			continue;
 		}
 		if (samp.z == 1) {

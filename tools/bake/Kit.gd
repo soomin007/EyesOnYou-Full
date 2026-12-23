@@ -431,7 +431,14 @@ func _faces() -> Array:
 			bits |= int(CUT[side])
 			out.append(j)
 		for i in ids:
-			_p[i]["bits"] = int(_p[i]["bits"]) | bits
+			# 덩어리의 끝까지 닿은 도형만 그 옆면을 내준다. 안쪽에 있는 것의 옆면은 따로 구운 면이 덮지 않는다
+			var b: AABB = _bounds(_p[i])
+			var give: int = bits
+			var off: Dictionary = {"l": b.position.x - lo.x, "r": b.end.x - hi.x, "t": b.position.y - lo.y, "b": b.end.y - hi.y}
+			for side in off:
+				if absf(float(off[side])) > cut + 4.0:
+					give &= ~int(CUT[side])
+			_p[i]["bits"] = int(_p[i]["bits"]) | give
 	return out
 
 # 접힌 그림이 차지하는 네모

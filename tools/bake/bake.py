@@ -3,7 +3,9 @@
     python tools/bake/bake.py shoot <방> [--only 이름,이름] [--res 0.5] [--spp 0.5] [--crop x,y,w,h] [--noisy] [--dry]
     python tools/bake/bake.py view  <방> <그림.jpg> [--cam x,y;x,y] [--zoom 1]      게임을 띄우지 않고 그림을 포개 본다
     python tools/bake/bake.py truth <방> [--cam x,y;x,y] [--spp 1]                  카메라 자리마다 한 번에 쏜 정답 그림을 굽는다
-    python tools/bake/bake.py check <방> [--cam x,y;x,y] [--game 폴더] [--out 폴더]    포갠 그림이 정답과 맞는지 잰다
+    python tools/bake/bake.py check <방> [--cam x,y;x,y] [--out 폴더]                포갠 그림의 깊이가 정답과 맞는지 온 방을 훑으며 잰다
+    python tools/bake/bake.py match <방> [--out 폴더]                              게임 화면의 모서리가 정답 그림(truth)과 몇 px 다른지 잰다
+    python tools/bake/bake.py seams <방> [--out 폴더]                              게임 화면에서 면과 면 사이가 벌어진 데를 찾는다
     python tools/bake/bake.py pack  <방>                                          assets/baked/rooms/<방>.room 하나로 묶는다
 
 방의 생김새는 tools/bake/rooms/<방>.gd 가 적는다. 굽는 일은 Godot 의 계산 셰이더(tools/bake/gl)가 하고, 창은 숨은 데스크톱에만 생긴다.
@@ -25,6 +27,8 @@ import io
 import json
 import math
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -46,6 +50,7 @@ BAKE_ARGS = ["--path", str(ROOT), "--audio-driver", "Dummy", "--rendering-method
 EYE_D = 1300.0                 # 눈이 게임 면에서 떨어진 거리. Kit.gd 와 게임 셰이더의 값과 같아야 한다
 EYE_UP = 190.0                 # 눈이 화면 가운데보다 높은 만큼
 SCREEN = (1280.0, 720.0)
+BEHIND = 0.2                   # 이보다 시차가 크면(z -325 너머) 방 뒤로 트인 데의 풍경으로 본다. 틈을 찾을 때 쓴다. MapShots.gd 의 값과 같아야 한다
 
 
 def raw_dir(a: argparse.Namespace) -> Path:
@@ -932,10 +937,10 @@ def slips(d: Path, order: list[Piece], cams: list[tuple[float, float]], out: Pat
     먼 홀(far)은 일부러 여러 깊이를 한 장에 모았으므로 따로 센다."""
     k = 1.0
     bad = []
-    share, apart = [], []
+    share, apart, leaks, slim = [], [], 0, 0
     away = np.array([p.part.zone == "far" for p in order] + [False])
     for i, cam in enumerate(cams):
-        raw = read(d, f"depth_{i}", "color")                       # [시차, 그림 번호, 무엇이든 맞았는가]
+        raw = read(d, f"depth_{i}", "color")                       # [시차, 그림 번호, 무엇이든 맞았는가, 옆면을 따로 굽는 덩어리인가]
         hit, true = raw[..., 2] > 0.5, raw[..., 0]
         both = compose(order, cam, k, depth=True)
         h, w = hit.shape
@@ -948,6 +953,16 @@ def slips(d: Path, order: list[Piece], cams: list[tuple[float, float]], out: Pat
         off[hit & ~on] = 99.0                                      # 있어야 할 것이 비어 있다
         off[~hit & on] = 0.0
         wrong = cv2.morphologyEx((off > 2.0).astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+        # 앞의 것이 있어야 할 데로 뒤가 비치는 틈. 한 줄짜리도 눈에 띄므로 가늘다고 버리지 않는다. 진짜로 뒤가 보이는 데의 가장자리는 뺀다.
+        # 가는 기둥이나 등처럼 옆면을 굽지 않는 것은 비스듬히 볼 때 그 두께만큼 가늘어질 뿐이라 따로 센다
+        open_ = cv2.dilate((~hit | (true > BEHIND)).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+        thin = (((got - true > 0.08) & on | hit & ~on) & ~open_).astype(np.uint8)
+        for s in cv2.connectedComponentsWithStats((thin * (raw[..., 3] < 0.5)).astype(np.uint8), connectivity=8)[2][1:]:
+            slim += int(s[4] >= 6)
+        for s in cv2.connectedComponentsWithStats((thin * (raw[..., 3] > 0.5)).astype(np.uint8), connectivity=8)[2][1:]:
+            if s[4] >= 6:
+                leaks += 1
+                print(f"  틈  카메라 {cam[0]:.0f},{cam[1]:.0f}  화면 {s[0]},{s[1]} 에서 {s[2]}x{s[3]}, 넓이 {s[4]}")
         back = away[name]
         share.append(float((wrong * ~back).mean()))
         apart.append(float((wrong * back).mean()))
@@ -966,7 +981,7 @@ def slips(d: Path, order: list[Piece], cams: list[tuple[float, float]], out: Pat
             pic = compose(order, cam, k)[:h, :w]
             pic[wrong > 0] = pic[wrong > 0] * 0.3 + np.array([0.7, 0.0, 0.5])
             save(out / f"slip_{i:02d}_{int(cam[0])}_{int(cam[1])}.jpg", pic)
-    print(f"[check] 카메라 {len(cams)}자리, 2px 넘게 어긋난 넓이는 평균 {np.mean(share) * 100:.3f} %, 가장 나쁜 자리 {np.max(share) * 100:.3f} % (한 장에 모은 먼 홀은 따로 {np.mean(apart) * 100:.1f} %)")
+    print(f"[check] 카메라 {len(cams)}자리, 뒤가 비치는 틈 {leaks}곳(가는 것의 두께가 빠진 데 {slim}곳), 2px 넘게 어긋난 넓이는 평균 {np.mean(share) * 100:.3f} %, 가장 나쁜 자리 {np.max(share) * 100:.3f} % (한 장에 모은 먼 홀은 따로 {np.mean(apart) * 100:.1f} %)")
     return sorted(bad, reverse=True)
 
 
@@ -1001,9 +1016,11 @@ def lines_of(plan: dict) -> list[tuple]:
     return out
 
 
-def edges(d: Path, plan: dict, cams: list[tuple[float, float]], game: list[Path], look: dict) -> list[tuple]:
-    """옆면과 윗면의 모서리마다, 정답 그림과 게임 화면에서 자리가 몇 화소(1920 폭 기준) 다른지 잰다. 정답에서 다른 것에 가린 데는 뺀다."""
+def edges(d: Path, parts: list[Part], plan: dict, cams: list[tuple[float, float]], game: list[Path], look: dict) -> list[tuple]:
+    """옆면과 윗면의 모서리마다, 정답 그림과 게임 화면에서 자리가 몇 화소(1920 폭 기준) 다른지 잰다. 정답에서 다른 것에 가린 데와,
+    정답에는 없는 움직이는 것이 지나는 데는 뺀다."""
     out = []
+    movers = [(p, moves_of(plan, p.sprite)) for p in parts if p.sprite]
     for i, cam in enumerate(cams):
         true, meta = truth_pic(d, i, look)
         shape = read(d, f"truth_{i}", "shape")
@@ -1018,6 +1035,7 @@ def edges(d: Path, plan: dict, cams: list[tuple[float, float]], game: list[Path]
         deep = [shape, shape.transpose(1, 0, 2)]
         org = (cam[0] - SCREEN[0] / 2, cam[1] - SCREEN[1] / 2)
         eye = (cam[0], cam[1] - EYE_UP)
+        gone = [(spread(p, [cam[0], cam[0], cam[1], cam[1]], m) + [eye[0] - org[0], eye[1] - org[1]] * 2) * z for p, m in movers]
         for name, k, u, ze, v0, v1 in lines_of(plan):
             q = par(ze)
             h, w = A[k].shape
@@ -1028,7 +1046,7 @@ def edges(d: Path, plan: dict, cams: list[tuple[float, float]], game: list[Path]
             got = []
             for v in np.arange(v0 + 4.0, v1 - 3.0, 9.0):
                 sv = int((v * (1 - q) + eye[1 - k] * q - org[1 - k]) * z)
-                if not 12 < sv < h - 12:
+                if not 12 < sv < h - 12 or any(g[k] - 28 < su < g[k + 2] + 28 and g[1 - k] - 8 < sv < g[3 - k] + 8 for g in gone):
                     continue
                 near = deep[k][sv, c - 4:c + 5]
                 there = (np.abs(near[:, 3] - ze) < 3.0) & (np.abs(near[:, :3]).sum(-1) > 0.1)
@@ -1045,25 +1063,73 @@ def edges(d: Path, plan: dict, cams: list[tuple[float, float]], game: list[Path]
     return out
 
 
+def film(room: str, cams: list[tuple[float, float]], out: Path, more: list[str]) -> list[Path]:
+    """싸 둔 그림을 단 게임을 카메라 자리마다 찍는다."""
+    shutil.rmtree(out, ignore_errors=True)
+    name, n = room.rsplit("_", 1)
+    only = f"route_{name}:{n}@" + "+".join(f"{x:.2f}:{y:.2f}" for x, y in cams)
+    subprocess.run([sys.executable, str(HERE.parent / "map_shots.py"), "run", str(out), "--only", only, "--no-hud", "--size", "1920x1080", "--shards", "1", *more],
+                   env={**os.environ, "EOY_TEX": "1"}, check=True, stdout=subprocess.DEVNULL)
+    shots = sorted(out.glob("*.png"), key=lambda p: int(p.stem.rsplit("_", 1)[1]))
+    if len(shots) != len(cams):
+        raise SystemExit(f"[film] {len(cams)}장을 찍어야 하는데 {len(shots)}장이 나왔다")
+    return shots
+
+
+def cmd_match(a: argparse.Namespace) -> int:
+    d = raw_dir(a)
+    parts, plan = develop(d, a.room)
+    cams, look = cams_of(a.cam), look_of(a.room)
+    with tempfile.TemporaryDirectory(prefix="match_", ignore_cleanup_errors=True) as td:
+        shots = film(a.room, cams, Path(td) / "game", [])
+        rows = edges(d, parts, plan, cams, shots, look)
+        s = np.abs([r[2] for r in rows])
+        for r in sorted(rows, key=lambda r: -abs(r[2]))[:a.top]:
+            print(f"  {r[0]:14s} 카메라 {r[1][0]:.0f},{r[1][1]:.0f}  {r[2]:+.2f}px (잰 데 {r[4]}곳)")
+        print(f"[match] 모서리 {len(set(r[0] for r in rows))}줄을 카메라 {len(cams)}자리에서 {len(rows)}번 쟀다. 정답과의 차이(1920 폭 기준)는 "
+              f"가운데값 {np.median(s):.2f}px, 95 % 가 {np.percentile(s, 95):.2f}px 안, 가장 큰 것 {s.max():.2f}px, 2px 안에 든 것 {(s <= 2.0).mean() * 100:.1f} %")
+        if a.out:
+            for i, c in enumerate(cams):
+                shot = np.asarray(Image.open(shots[i]).convert("RGB"), np.float32) / 255.0
+                save(Path(a.out) / f"truth_game_{int(c[0])}.jpg", np.concatenate([truth_pic(d, i, look)[0], shot], 0))
+    return 0 if (s <= 2.0).mean() > 0.98 else 1
+
+
+def cmd_seams(a: argparse.Namespace) -> int:
+    """가까운 것이 있어야 할 데로 뒤가 비치는 틈을 게임 화면에서 찾는다. 게임이 먼 것을 빼고 그 뒤에 자홍색 판을 깔아 주고(MapShots.gd 의 SHOT_SEAMS),
+    무엇이 있어야 하는지는 같은 카메라 자리에서 구운 깊이(check 가 남긴 것)에서 읽는다."""
+    d = raw_dir(a)
+    cams = grid_cams(json.loads((d / "plan.json").read_text(encoding="utf-8"))["view"])
+    if not a.again and shoot(a, ["depth"], cams):
+        return 1
+    bad = 0
+    with tempfile.TemporaryDirectory(prefix="seams_", ignore_cleanup_errors=True) as td:
+        shots = film(a.room, cams, Path(td) / "game", ["--no-actors", "--seams"])
+        for i, (cam, path) in enumerate(zip(cams, shots)):
+            im = np.asarray(Image.open(path).convert("RGB"), np.int16)
+            through = np.minimum(im[..., 0], im[..., 2]) - im[..., 1] > 24
+            raw = read(d, f"depth_{i}", "color")
+            open_ = cv2.dilate(((raw[..., 2] < 0.5) | (raw[..., 0] > BEHIND)).astype(np.uint8), np.ones((5, 5), np.uint8))
+            open_ |= (raw[..., 3] < 0.5).astype(np.uint8)          # 가는 것은 옆면을 굽지 않는다
+            open_ = cv2.resize(open_, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_NEAREST) > 0
+            found = (through & ~open_).astype(np.uint8)
+            n, _, box, _ = cv2.connectedComponentsWithStats(found, connectivity=8)
+            for b in sorted(box[1:], key=lambda b: -b[4]):
+                if b[4] < 6:
+                    continue
+                bad += 1
+                if bad <= a.top:
+                    print(f"  카메라 {cam[0]:.0f},{cam[1]:.0f}  화면 {b[0]},{b[1]} 에서 {b[2]}x{b[3]}, 넓이 {b[4]}")
+            if a.out and n > 1:
+                save(Path(a.out) / f"seam_{cam[0]:.0f}_{cam[1]:.0f}.png", np.where(cv2.dilate(found, np.ones((9, 9), np.uint8))[..., None] > 0, im / 255.0, im / 1020.0))
+    print(f"[seams] 카메라 {len(cams)}자리에서 뒤가 비치는 틈 {bad}곳")
+    return 1 if bad else 0
+
+
 def cmd_check(a: argparse.Namespace) -> int:
     d = raw_dir(a)
     parts, plan = develop(d, a.room)
     out = Path(a.out) if a.out else None
-    if a.game:
-        cams = cams_of(a.cam)
-        shots = sorted(Path(a.game).glob("*.png"))
-        rows = edges(d, plan, cams, shots, look_of(a.room))
-        s = np.abs([r[2] for r in rows])
-        for r in sorted(rows, key=lambda r: -abs(r[2]))[:a.top]:
-            print(f"  {r[0]:14s} 카메라 {r[1][0]:.0f},{r[1][1]:.0f}  {r[2]:+.2f}px (잰 데 {r[4]}곳)")
-        print(f"[check] 모서리 {len(set(r[0] for r in rows))}줄을 카메라 {len(cams)}자리에서 {len(rows)}번 쟀다. 정답과의 차이(1920 폭 기준)는 "
-              f"가운데값 {np.median(s):.2f}px, 95 % 가 {np.percentile(s, 95):.2f}px 안, 가장 큰 것 {s.max():.2f}px, 2px 안에 든 것 {(s <= 2.0).mean() * 100:.1f} %")
-        if out:
-            for i, c in enumerate(cams):
-                true, _ = truth_pic(d, i, look_of(a.room))
-                shot = np.asarray(Image.open(shots[i]).convert("RGB"), np.float32) / 255.0
-                save(out / f"truth_game_{int(c[0])}.jpg", np.concatenate([true, shot], 0))
-        return 0
     cams = cams_of(a.cam) if a.cam else grid_cams(plan["view"])
     if not a.again and shoot(a, ["depth"], cams):
         return 1
@@ -1397,24 +1463,29 @@ def main() -> int:
     t.set_defaults(fn=cmd_truth)
     c = sp.add_parser("check")
     c.add_argument("room")
-    c.add_argument("--game", help="게임에서 찍은 1920x1080 그림의 폴더. 차례가 --cam 과 같아야 한다. 주면 정답 그림(truth)과 모서리의 자리를 견준다")
-    c.add_argument("--out", help="견준 그림을 남길 폴더")
-    c.add_argument("--again", action="store_true", help="깊이를 다시 굽지 않는다")
-    c.add_argument("--top", type=int, default=20)
     c.set_defaults(fn=cmd_check)
+    m = sp.add_parser("match")
+    m.add_argument("room")
+    m.set_defaults(fn=cmd_match)
+    j = sp.add_parser("seams")
+    j.add_argument("room")
+    j.set_defaults(fn=cmd_seams)
     k = sp.add_parser("pack")
     k.add_argument("room")
     k.set_defaults(fn=cmd_pack)
-    for q in (s, v, t, c, k):
+    for q in (s, v, t, c, m, j, k):
         q.add_argument("--raw")
-    for q in (s, t, c):
+    for q in (c, m, j):
+        q.add_argument("--out", help="견준 그림을 남길 폴더")
+        q.add_argument("--top", type=int, default=20)
+    for q in (c, j):
+        q.add_argument("--again", action="store_true", help="깊이를 다시 굽지 않는다")
+    for q in (s, t, c, j):
         q.add_argument("--spp", type=float, default=1.0, help="표본 수 배수")
         q.add_argument("--timeout", type=int, default=600)
-    for q in (v, t, c):
+    for q in (v, t, c, m):
         q.add_argument("--cam", default=cams if q is not c else "", help="카메라 가운데 x,y. 세미콜론으로 여러 자리")
     a = ap.parse_args()
-    if a.cmd == "check" and a.game and not a.cam:
-        a.cam = cams
     return a.fn(a)
 
 

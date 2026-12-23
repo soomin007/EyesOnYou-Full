@@ -47,6 +47,7 @@ def _shard(i: int, n: int, args: argparse.Namespace, out: Path, tmp: Path) -> tu
         "SHOT_ACT": str(args.act) if args.act else "",
     })
     env["SHOT_TOUCH"] = "1" if args.touch else ""
+    env["SHOT_SEAMS"] = "1" if args.seams else ""
     window = [args.size if a == "1280x720" else a for a in WINDOW_ARGS]
     return run_hidden(window + [f"tools/{args.scene}_shots.tscn"], env, args.timeout)
 
@@ -286,6 +287,7 @@ def main() -> int:
     r.add_argument("--no-actors", action="store_true")
     r.add_argument("--size", default="1280x720", help="창 크기. 폰 가로 1600x720, 태블릿 1024x768 처럼 비율을 바꿔 볼 때")
     r.add_argument("--touch", action="store_true", help="터치 기기로 찍는다(ui 전용). 메뉴가 1.4배로 커진 배치를 확인한다")
+    r.add_argument("--seams", action="store_true", help="구운 방의 이음매를 본다. 가까운 것만 남기고 뒤에 자홍색 판을 깐다(EOY_TEX=1 과 함께)")
     r.add_argument("--timeout", type=int, default=280)
     r.set_defaults(fn=cmd_run)
     d = sp.add_parser("diff")

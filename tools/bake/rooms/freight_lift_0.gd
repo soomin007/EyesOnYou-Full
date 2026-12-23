@@ -464,9 +464,11 @@ func _tower() -> void:
 			for bz in [-35.0, -81.0]:
 				k.put(Kit.S.CYL, Vector3(lx + float(bx), GROUND - 5.0, float(bz)), Vector3(1.7, 1.4, 1.7), Kit.M.STEEL, {"tint": Parts.BARE * 0.6, "r": 0.3})
 		k.uncard()
-	# 머리 보. 두 다리 위에 얹혀 있다
-	k.mass(Vector3(1184.0, 59.0, -71.0), Vector3(1512.0, 85.0, -45.0), {"sides": "lrb"})
+	# 머리 보. 두 다리 위에 얹혀 있고 양 끝은 쇠판으로 막았다
+	k.mass(Vector3(1184.0, 59.0, -71.0), Vector3(1512.0, 85.0, -45.0))
 	p.beam(Vector3(1184.0, 72.0, -58.0), Vector3(1512.0, 72.0, -58.0), 13.0, 13.0, Parts.STEEL, 0.4, 90.0, 2.2, 2.4, 64.0)
+	for ex in [1184.0, 1510.0]:
+		p.plate(Vector3(float(ex), 59.4, -70.6), Vector3(float(ex) + 2.0, 84.6, -45.4), Parts.STEEL, 0.5)
 	k.close()
 	# 도르래를 무는 두 귀와 축
 	for e in [WHEEL_A, WHEEL_B]:
