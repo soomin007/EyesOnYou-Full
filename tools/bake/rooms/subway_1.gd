@@ -359,6 +359,8 @@ func _steps(d: Array[Vector3]) -> void:
 			rl.bar(Vector3(float(x), GROUND - 210.0, -8.0), Vector3(float(x), s.z + 3.0, -6.0), 1.4, 1.4, rl.DARK)
 	var c: Vector3 = d[5]
 	rl.stand(c.x, c.y, c.z, GROUND, -52.0, 6.4)
+	for e in [[c.x, "l"], [c.y, "r"]]:      # 발판 양 끝의 옆판. 비스듬히 볼 때 그 자리로 뒤의 벽이 비치지 않게 한다
+		k.solid(Vector3(float(e[0]) - 1.0, c.z + 0.4, -51.0), Vector3(float(e[0]) + 1.0, c.z + 7.0, 4.8), Kit.M.PAINT, {"tint": rl.DARK, "wear": 0.6}, {"sides": str(e[1])})
 
 # ── 장치 ──────────────────────────────────────────────────
 
@@ -371,7 +373,18 @@ func _exit() -> void:
 	dev.base = floors[-1]
 	var rest: Dictionary = map.duplicate()
 	rest["cover_niches"] = []
-	dev.mount(rest, "subway_1", STATION, Kit.M.CONCRETE, rough(0.8))
+	# 나가는 문이 달린 끝 벽. dev.mount 의 벽은 천장을 뚫고 올라가 그리는 차례가 어긋나므로, 천장에서 멈추는 벽을 따로 세운다
+	var door: Rect2 = Rect2()
+	for m in Devices.mounts(rest, "subway_1"):
+		if str(m["what"]) == "exit":
+			door = m["hole"]
+			var wall: Rect2 = m["area"]
+			var front: float = m["z"]
+			k.mass(Vector3(wall.position.x, CEIL, STATION), Vector3(wall.end.x, GROUND, front), {"sides": "l", "hollow": true})
+			for c in [[wall.position.x, CEIL, door.position.x, GROUND], [door.end.x, CEIL, wall.end.x, GROUND], [door.position.x, CEIL, door.end.x, door.position.y]]:
+				k.block(Vector3(float(c[0]), float(c[1]), STATION), Vector3(float(c[2]), float(c[3]), front), Kit.M.CONCRETE, rough(0.8))
+			k.close()
+	dev.mount(rest, "subway_1", STATION, Kit.M.CONCRETE, rough(0.8), ["exit"])
 	placed = dev.place(rest, "subway_1")
 	placed.append("niche")
 
@@ -379,8 +392,8 @@ func _exit() -> void:
 
 func _signs() -> void:
 	k.zone = "near"
-	_plate("no_entry", Vector3(458.0, 212.0, STATION + 2.6), Vector2(70.0, 15.0), 18.0, NAVY * 0.9, Color(0.46, 0.45, 0.41))
-	_plate("unmanned", Vector3(458.0, 242.0, STATION + 2.6), Vector2(56.0, 11.0), 13.0, ENAMEL, Color(0.10, 0.030, 0.022))
+	_plate("no_entry", Vector3(380.0, 212.0, STATION + 2.6), Vector2(70.0, 15.0), 18.0, NAVY * 0.9, Color(0.46, 0.45, 0.41))
+	_plate("unmanned", Vector3(380.0, 242.0, STATION + 2.6), Vector2(56.0, 11.0), 13.0, ENAMEL, Color(0.10, 0.030, 0.022))
 	_plate("km140", Vector3(2200.0, 146.0, FACE + 2.4), Vector2(38.0, 9.0), 12.0, ENAMEL * 0.8, Color(0.030, 0.034, 0.036))
 	_plate("km320", Vector3(4050.0, 146.0, FACE + 2.4), Vector2(38.0, 9.0), 12.0, ENAMEL * 0.8, Color(0.030, 0.034, 0.036))
 	_plate("silo", Vector3(3150.0, 132.0, FACE + 2.4), Vector2(82.0, 14.0), 17.0, NAVY * 0.9, Color(0.46, 0.45, 0.41), true)

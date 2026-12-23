@@ -30,5 +30,6 @@ const FILES: Dictionary = {
 	"rooms/cooling_0": [1275968, "32002f11"],
 	"rooms/freight_lift_0": [2041078, "1806b46b"],
 	"rooms/subway_0": [1493040, "6b981db9"],
+	"rooms/subway_1": [2136398, "41dd93bf"],
 	"rooms/training_0": [1346936, "85921eeb"],
 }
