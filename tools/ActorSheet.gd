@@ -15,6 +15,7 @@ class Puppet extends Node2D:
 	var dash_timer: float = 0.0
 	var attack_cd: float = 0.0
 	var _hide_k: float = 0.0
+	var jumps_used: int = 0
 	var _charging: bool = false
 	var _grenade_charge: float = 0.0
 	var gliding: bool = false

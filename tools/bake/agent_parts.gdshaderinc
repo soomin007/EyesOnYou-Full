@@ -100,7 +100,7 @@ void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out fl
 
 // ── 몸통 ──────────────────────────────────────────────────
 #ifdef AGENT_TORSO
-const float TURN = 0.55;
+#define TURN (0.55 - bend)          // 굽힘 자리에 가슴이 돈 각도가 온다. 장마다 다르게 돈 몸통이다
 
 float rib_form(vec3 q) {
 	float d = egg(q, vec3(-0.35, -11.2, 0.0), vec3(4.45, 6.2, 5.0));
@@ -109,8 +109,8 @@ float rib_form(vec3 q) {
 }
 
 vec2 shape(vec3 p) {
-	vec3 a = toward(vec3(r2(bend * 0.5) * p.xy, p.z), TURN);
-	vec3 b = toward(vec3(r2(-bend * 0.5) * p.xy, p.z), TURN);
+	vec3 a = toward(p, TURN);
+	vec3 b = toward(p, 0.55);         // 골반은 따로 돈다
 	float body = rib_form(a);
 	float hips = egg(b, vec3(-0.35, 0.3, 0.0), vec3(3.85, 3.0, 4.2));
 	// 조끼 밑으로 나온 윗옷. 허리에서 두어 번 접힌다.
@@ -140,7 +140,7 @@ vec2 shape(vec3 p) {
 }
 
 void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out float shine, out float glow) {
-	vec3 a = toward(vec3(r2(bend * 0.5) * p.xy, p.z), TURN);
+	vec3 a = toward(p, TURN);
 	glow = 0.0;
 	if (id < 1.5) {
 		cloth(a, SUIT, worn, pit, col, shine);
@@ -160,13 +160,13 @@ void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out fl
 // ── 가슴의 푸른 장치. 보는 쪽으로 조금 돌아앉은 둥근 유리 ──
 #ifdef AGENT_CORE
 vec2 shape(vec3 p) {
-	vec3 g = toward(p - vec3(4.2, -11.6, 0.0), 0.98);
+	vec3 g = toward(p - vec3(4.2, -11.6, 0.0), 0.98 - bend);
 	float ringd = max(drum(g, vec3(-1.6, 0.0, 0.0), vec3(0.55, 0.0, 0.0), 2.45, 0.40), -drum(g, vec3(0.1, 0.0, 0.0), vec3(1.5, 0.0, 0.0), 1.75, 0.1));
 	vec2 r = vec2(ringd, 1.0);
 	return both(r, vec2(egg(g, vec3(-0.1, 0.0, 0.0), vec3(1.30, 1.74, 1.74)), 2.0));
 }
 void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out float shine, out float glow) {
-	vec3 g = toward(p - vec3(4.2, -11.6, 0.0), 0.98);
+	vec3 g = toward(p - vec3(4.2, -11.6, 0.0), 0.98 - bend);
 	glow = 0.0;
 	if (id < 1.5) metal(p, GEAR * 0.9, worn, pit, col, shine);
 	else {
@@ -392,7 +392,7 @@ void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out fl
 // opt.x: 0 손잡이를 쥔 앞쪽 손, 1 총 밑을 받친 뒤쪽 손(손바닥), 2 받친 손의 손가락 끝만, 3 총을 놓은 손
 #ifdef AGENT_HAND
 vec2 shape(vec3 p) {
-	return hand_form(p, opt.x);
+	return hand_form(p, freed(opt.x));
 }
 
 void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out float shine, out float glow) {
@@ -488,9 +488,10 @@ void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out fl
 
 // ── 배낭 ──────────────────────────────────────────────────
 #ifdef AGENT_PACK
-const float TURN = 0.55;
+#define TURN (0.55 - bend)
 vec2 shape(vec3 p) {
-	vec3 a = toward(p, TURN);
+	// 앞뒤로 밀리는 것은 뼈가 한다. 여기서는 제자리에서 돌기만 한다.
+	vec3 a = toward(p + vec3(-5.3 * (cos(TURN) - cos(0.55)), 0.0, 0.0), TURN);
 	float box = slab(a, vec3(-5.3, -9.9, 0.0), vec3(1.75, 4.5, 3.55), 1.0);
 	box = min(box, slab(a, vec3(-5.9, -12.9, 0.0), vec3(1.6, 1.35, 3.1), 0.8));
 	box = groove(box, a.y + 8.3, 0.22, 0.24);
@@ -619,7 +620,7 @@ void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out fl
 
 // ── 어깨에서 허리로 두른 띠 ──
 #ifdef AGENT_SASH
-const float TURN = 0.55;
+#define TURN (0.55 - bend)
 vec2 shape(vec3 p) {
 	vec3 a = toward(p, TURN);
 	float d = egg(a, vec3(-0.35, -11.4, 0.0), vec3(5.35, 6.6, 5.3));
@@ -682,7 +683,7 @@ vec2 shape(vec3 p) {
 		d = groove(d, abs(q.y - 3.4) - 0.02, 0.18, 0.2);
 		r = vec2(d, 1.0);
 	} else if (opt.x < 2.5) {
-		vec3 q = toward(p, 0.55);
+		vec3 q = toward(p + vec3(4.55 * (cos(0.55 - bend) - cos(0.55)), 0.0, 0.0), 0.55 - bend);
 		float d = slab(tilt(q, vec3(4.6, -11.0, 0.0), -0.12), vec3(4.55, -11.2, 0.0), vec3(1.15, 4.0, 3.75), 0.95);
 		d = max(d, -drum(q, vec3(2.0, -11.7, 0.0), vec3(8.0, -11.95, 0.0), 2.3, 0.2));
 		d = groove(d, abs(abs(q.z) - 2.9) - 0.02, 0.18, 0.2);

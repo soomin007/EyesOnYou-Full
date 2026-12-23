@@ -26,9 +26,8 @@ var _walk: float = 0.0
 var _bash: float = 0.0
 var _touch: float = 0.0
 var _parry: float = 0.0
-var _turn: float = 0.0
-var _side: float = 1.0
-var _air: float = 0.0
+var _march: Gait = Gait.new(1.9, 0.05, 0.055, 0.24, 0.50, 1.4)      # 방패를 밀고 가는 걸음. 발이 닿을 때마다 온몸이 내려앉는다
+var _ram: Gait = Gait.new(2.4, 0.125, 0.070, 0.28, 0.30, 1.6)       # 밀치기
 
 func _init() -> void:
 	head_top = -55.0
@@ -194,15 +193,9 @@ func parry() -> void:
 
 func _pose(dt: float) -> void:
 	var v: Vector2 = vel()
-	var side: float = face()
-	if side != _side:
-		_side = side
-		_turn = 1.0
-		phase = fposmod(phase + 0.5, 1.0)
-	var fwd: float = v.x * side
+	var fwd: float = v.x * face()
 	var ground: bool = grounded()
-	_air = ease_to(_air, 0.0 if ground else 1.0, 18.0, dt)
-	_turn = maxf(0.0, _turn - dt * 5.0)
+	soar(v, ground, dt)
 	_parry = maxf(0.0, _parry - dt * 6.0)
 	_bash = maxf(0.0, _bash - dt * 3.4)
 	var touch: float = f("touch_cd")
@@ -215,6 +208,10 @@ func _pose(dt: float) -> void:
 	_shove = ease_to(_shove, 1.0 if state == SHOVE else 0.0, 30.0, dt)
 	_open = ease_to(_open, 1.0 if state == OPEN else 0.0, 12.0, dt)
 	read_mood(dt)
+	var moved: float = gone(v.x, dt) * face()
+	var run: bool = _shove > 0.5
+	var stride: float = 104.0 if run else 44.0
+	stir(fwd, 430.0 if run else 50.0, run, stride, ground, dt)
 
 	# 방패 뒤로 몸을 낮추고 버틴 자세
 	var breath: float = sin(clock * 1.8)
@@ -225,27 +222,35 @@ func _pose(dt: float) -> void:
 	_g.fa = 0.0
 	_g.bf = Vector2(-12.4, 0.0)
 	_g.ba = 0.18
+	_g.turn = 0.0
+	_g.hips = 0.0
+	_g.drop = 0.0
+	if lead < 0.0:
+		_g.swap_feet()
 	if ground:
-		if _shove > 0.5:
-			stride_into(_g, true, fwd * dt, 104.0, _walk)
-		else:
-			stride_into(_g, false, fwd * dt, 44.0, _walk)
-	var beat: float = cos(TAU * 2.0 * (phase - 0.05))
-	_g.hip = _g.hip.lerp(Vector2(-4.6, -21.0 + beat * 1.0), _walk)
+		stride_into(_g, run, moved, stride, _walk)
+	# 뒷발로 밀 때 방패째 앞으로 나가고, 발이 닿는 순간 방패가 덜컥 내려앉는다.
+	var s: float = cos(TAU * (phase - (0.32 if run else 0.54)))      # 1 이면 보는 쪽 팔이 앞, -1 이면 뒤
+	var push_off: float = cos(2.0 * TAU * (phase - 0.40)) * _walk * (1.0 - _shove)
+	var u: float = fposmod(phase * 2.0 - 0.02, 1.0)
+	var clank: float = smoothstep(0.0, 0.12, u) * exp(-u * 4.0) * _walk * (1.0 - _shove)
+	_g.hip = _g.hip.lerp(Vector2(-4.8, -20.8), _walk)
+	_g.hip.x += push_off * 1.3
+	_g.lean += 0.05 * _walk
 	_g.ff.x -= 3.6 * _walk
 	_g.bf.x -= 3.6 * _walk
 	st.copy(_g)
-	if _air > 0.01:
-		st.ff = st.ff.lerp(Vector2(3.0, -4.0), _air)
-		st.bf = st.bf.lerp(Vector2(-9.0, -5.0), _air)
-		st.ba = lerpf(st.ba, 0.7, _air)
+	hover(22.6, 0.7, 0.6, -3.4)
 	# 들이받기. 몸을 실어 방패를 내밀었다가 거둔다.
 	var push: float = sin(clampf(_bash, 0.0, 1.0) * PI) if _bash < 0.5 else 1.0 - pow(1.0 - (1.0 - _bash) * 2.0, 3.0)
 	st.hip.x += push * 3.6 - _parry * 1.4 - hurt * 1.4
 	st.lean += push * 0.20 - _parry * 0.07 - hurt * 0.28
 	st.head -= hurt * 0.25
-	var at := Vector2(9.8 + push * 6.0 - _parry * 2.0 - _turn * 5.0, -25.4 + beat * 0.5 * _walk - _turn * 3.0 - push * 1.5)
-	st.ga = 0.02 + push * 0.12 - _parry * 0.05 + breath * 0.004 - _turn * 0.18
+	var at := Vector2(9.8 + push * 6.0 - _parry * 2.0 - turned * 5.0 + push_off * 1.5 + go * 1.6 - halt * 1.4,
+			-25.4 - turned * 3.0 - push * 1.5 - 0.7 * _walk * (1.0 - _shove) + clank * 3.4 + absf(halt) * 1.4)
+	# 솟을 때는 방패가 처졌다가 떨어질 때 떠오르고, 내려앉는 순간 바닥을 찍는다.
+	at.y += lerpf(1.4, -3.4, sink) * lifted + land * 3.0
+	st.ga = land * 0.10 - lifted * 0.08 + 0.02 + push * 0.12 - _parry * 0.05 + breath * 0.004 - turned * 0.18 + push_off * 0.04 - clank * 0.09 - halt * 0.07
 	look_after(1.0 - maxf(maxf(_tell, _shove), _open), 0.0)
 	# 막 알아챘다. 방패를 세워 올리며 눈을 든다.
 	st.hip += Vector2(-1.2, -1.4) * start
@@ -263,10 +268,10 @@ func _pose(dt: float) -> void:
 		st.ga = lerpf(st.ga, -0.36, _tell)
 	# 밀치기. 온몸을 실어 방패를 앞으로 뻗는다.
 	if _shove > 0.01:
-		st.hip = st.hip.lerp(Vector2(-0.6, -19.0 + beat * 1.2), _shove)
+		st.hip = st.hip.lerp(Vector2(-0.6, -19.0), _shove)
 		st.lean = lerpf(st.lean, 0.72, _shove)
 		st.head = lerpf(st.head, -0.40, _shove)
-		at = at.lerp(Vector2(20.0, -25.6), _shove)
+		at = at.lerp(Vector2(20.0, -25.6 + cos(2.0 * TAU * (phase - 0.17)) * 1.6 * _walk), _shove)
 		st.ga = lerpf(st.ga, 0.12, _shove)
 	# 빈틈. 내지른 방패가 앞으로 처지고, 가슴이 드러난 채 어깨로 숨을 쉰다.
 	if _open > 0.01:
@@ -276,13 +281,21 @@ func _pose(dt: float) -> void:
 		st.head = lerpf(st.head, 0.24 - pant * 0.05, _open)
 		at = at.lerp(Vector2(10.0, -13.4 + pant * 0.5), _open)
 		st.ga = lerpf(st.ga, 1.22, _open)
+	sway_into(st, _march, _walk * (1.0 - _shove))
+	sway_into(st, _ram, _walk * _shove)
+	brace(0.7)
+	trail(dt, 0.8)
 	st.gun = at - (st.hip + shoulder.rotated(st.lean))
 	st.two = 0.0
-	st.off = Vector2(-9.0 - push * 3.0, 8.4 + breath * 0.2)
+	# 진압봉을 든 팔은 걸음과 엇갈려 흔들린다. 밀칠 때는 뒤로 크게 젓는다.
+	st.off = Vector2(-9.0 - push * 3.0, 8.4 + breath * 0.2) + Vector2(-2.2 * s, 0.7 * s + clank * 0.9) * _walk * (1.0 - _shove)
+	st.off = st.off.lerp(hand_at(-0.75 - 0.85 * s, 0.85 - 0.25 * s), _walk * _shove)
+	st.off.y -= lerpf(-1.0, 4.0, sink) * lifted
+	plant(moved, dt, ground)
 	solve()
 	# 방패는 팔 길이에 묶이지 않고 제자리를 지킨다.
 	put(GUN, at, st.ga)
-	put(X1, tip(FARM_B, Vector2(0.2, farm)), 0.95 + beat * 0.05 * _walk + push * 0.5)
+	put(X1, tip(FARM_B, Vector2(0.2, farm)), 0.95 + s * 0.14 * _walk + clank * 0.16 + push * 0.5)
 	if baked != "":
 		# 뒤쪽 손은 진압봉과 같은 각도로 서고, 봉은 손아귀를 지난다.
 		put(HAND_B, tip(FARM_B, Vector2(0.0, farm)), bone_angle(X1))

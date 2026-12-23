@@ -29,13 +29,14 @@ const BAG_LOW: float = 6.4      # 쓰러졌을 때 가방의 가운데가 바닥
 var _walk: float = 0.0
 var _wind: float = 0.0
 var _away: float = 0.0
-var _air: float = 0.0
 var _since: float = 9.0         # 마지막으로 던진 뒤 지난 시간
 var _start_pose: Stance = Stance.new()
 var _wind_pose: Stance = Stance.new()
 var _cast_pose: Stance = Stance.new()
+var _waddle: Gait = Gait.new(1.5, 0.05, 0.045, 0.40, 0.50, 1.8)     # 옷이 두꺼워 뒤뚱거리는 걸음
 
 func _init() -> void:
+	lead = -1.0                 # 던지기 좋게 보는 쪽 발을 뒤에 두고 선다
 	head_top = -51.0
 	middle = -24.0
 	thigh = 10.2
@@ -300,7 +301,7 @@ func _pose(dt: float) -> void:
 	var fwd: float = v.x * face()
 	var state: int = int(mf("state"))
 	var ground: bool = grounded()
-	_air = ease_to(_air, 0.0 if ground else 1.0, 18.0, dt)
+	soar(v, ground, dt)
 	_walk = ease_to(_walk, clampf(absf(fwd) / 34.0, 0.0, 1.0) if ground else 0.0, 11.0, dt)
 	_wind = ease_to(_wind, 1.0 if state == WINDUP else 0.0, 11.0 if state == WINDUP else 26.0, dt)
 	_away = ease_to(_away, 1.0 if mb("crowded") else 0.0, 11.0, dt)
@@ -325,6 +326,9 @@ func _pose(dt: float) -> void:
 	_g.ga = 0.0
 	_g.off = Vector2(3.4, 10.4)
 	_g.two = 0.0
+	_g.turn = 0.0
+	_g.hips = 0.0
+	_g.drop = 0.0
 	# 싸울 태세. 무릎을 굽히고 유탄을 어깨 앞에 든 채 다른 손으로 거리를 잰다.
 	_g.hip = _g.hip.lerp(Vector2(-1.2, -19.2 + breath * 0.25), alert)
 	_g.lean = lerpf(_g.lean, 0.14, alert)
@@ -332,26 +336,33 @@ func _pose(dt: float) -> void:
 	_g.bf.x += 2.2 * alert
 	_g.gun = _g.gun.lerp(Vector2(2.6, 6.6), alert)
 	_g.off = _g.off.lerp(Vector2(9.4, 3.4 + breath * 0.3), alert)
+	var moved: float = gone(v.x, dt) * face()
+	var stride: float = lerpf(40.0, 48.0, alert)
+	stir(fwd, 54.0, false, stride, ground, dt)
+	if lead > 0.0:
+		_g.swap_feet()
 	if ground:
-		stride_into(_g, false, fwd * dt, lerpf(40.0, 48.0, alert), _walk, 0.85)
-	# 무거운 옷이라 걸음마다 몸이 좌우로 기우뚱한다.
-	var beat: float = cos(TAU * 2.0 * (phase - 0.05))
-	var sway: float = cos(TAU * phase)
-	_g.hip = _g.hip.lerp(Vector2(0.0, lerpf(-20.6, -19.0, alert) + beat * 1.0), _walk)
-	_g.lean += (0.05 + sway * 0.06) * _walk
-	_g.gun.x += sway * 0.8 * _walk
-	_g.off.x -= sway * 1.6 * _walk
+		stride_into(_g, false, moved, stride, _walk, 0.85)
+	# 무거운 옷이라 딛는 발 쪽으로 몸이 기우뚱하고, 어깨가 그쪽으로 처진다.
+	var s: float = cos(TAU * (phase - 0.54))                  # 1 이면 보는 쪽 팔이 앞, -1 이면 뒤
+	var thud: float = cos(2.0 * TAU * (phase - 0.11))
+	var tilt: float = cos(TAU * (phase - 0.30)) * _walk
+	_g.hip = _g.hip.lerp(Vector2(0.0, lerpf(-20.4, -18.8, alert)), _walk)
+	_g.hip.x += tilt * 0.9
+	_g.drop += tilt * 1.0
+	_g.lean += 0.05 * _walk
+	_g.gun = _g.gun.lerp(hand_at(0.22 + 0.42 * s, 0.86 + 0.16 * s - 0.06 * thud), _walk * (1.0 - alert))
+	_g.off = _g.off.lerp(hand_at(0.10 - 0.62 * s, 0.62 - 0.26 * s - 0.08 * thud), _walk * (1.0 - alert))
+	_g.gun += Vector2(s * 1.2, thud * 0.8) * _walk * alert
+	_g.off += Vector2(-s * 1.8, thud * 0.9) * _walk * alert
+	sway_into(_g, _waddle, _walk)
 
 	st.copy(_g)
-	if _air > 0.01:
-		st.ff = st.ff.lerp(Vector2(-4.0, -5.0), _air)
-		st.fa = lerpf(st.fa, 0.7, _air)
-		st.bf = st.bf.lerp(Vector2(5.4, -4.0), _air)
-		st.ba = lerpf(st.ba, 0.2, _air)
+	hover(22.2, 0.7, 0.8)
 	look_after(1.0 - _wind, 0.0)
 	# 너무 가깝다. 유탄을 등 뒤로 감추고 손바닥을 내밀며 뒷걸음친다.
 	if _away > 0.01:
-		st.lean = lerpf(st.lean, -0.12 + sway * 0.05 * _walk, _away)
+		st.lean = lerpf(st.lean, -0.12 + thud * 0.05 * _walk, _away)
 		st.gun = st.gun.lerp(Vector2(-8.0, 6.2), _away)
 		st.off = st.off.lerp(Vector2(12.4, -1.0 + sin(clock * 9.0) * 0.9), _away)
 	# 던지고 나서 가방에서 새 유탄을 꺼낸다.
@@ -370,6 +381,9 @@ func _pose(dt: float) -> void:
 	st.lean -= hurt * 0.32
 	st.head -= hurt * 0.28
 	st.hip.x -= hurt * 1.6
+	brace(0.6 * (1.0 - _wind))
+	trail(dt)
+	plant(moved, dt, ground)
 	solve()
 	if baked != "":
 		put(HAND_F, tip(FARM_F, Vector2(0.0, farm)), bone_angle(FARM_F))      # 유탄을 받친 손은 총이 아니라 아래팔을 따라 돈다
@@ -388,7 +402,9 @@ func _pose(dt: float) -> void:
 	if baked != "":
 		_shine_lamps()
 		_swap_hand(_since >= DRAWN, tip(FARM_F, Vector2(0.0, farm + 1.6)) + Vector2(1.2, -2.0) * (1.0 - _wind))
-	put(TAIL, tip(CHEST, Vector2(-8.6, -3.2)), st.lean * 0.4 + spring(clampf(-fwd * 0.002, -0.2, 0.2) + sway * 0.06 * _walk, 90.0, 12.0, dt))
+	# 가방은 엉덩이 뒤에서 걸음마다 덜렁거린다.
+	haul(7.6, 2.8, 0.7, dt)
+	put(TAIL, tip(PACK, Vector2(-8.6, -3.2)), st.lean * 0.4 + spring(clampf(-fwd * 0.002, -0.2, 0.2) + (s * 0.12 + thud * 0.08) * _walk, 90.0, 9.0, dt))
 
 func _pose_dying(t: float, dt: float) -> void:
 	var armed: bool = _since >= DRAWN
