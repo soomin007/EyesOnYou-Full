@@ -20,6 +20,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 40
 	GameState.persist_blocked = true
+	GameState.debug_invincible = true      # 그림을 둘러보는 자리라 쓰러지지 않는다. 연습장 창(F1)에서 끌 수 있다
 	_rooms = _list()
 	for i in _rooms.size():
 		if RoomPages.id_of(str(_rooms[i][0]), int(_rooms[i][1])) == "rooms/" + TexLook.room(FIRST):
