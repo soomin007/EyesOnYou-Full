@@ -407,20 +407,20 @@ func _advance_dying(delta: float) -> void:
 
 # ── 주인 읽기 ─────────────────────────────────────────────
 
-func f(prop: String, fallback: float = 0.0) -> float:
+func f(prop: StringName, fallback: float = 0.0) -> float:
 	var v: Variant = host.get(prop)
 	return fallback if v == null else float(v)
 
-func b(prop: String) -> bool:
+func b(prop: StringName) -> bool:
 	var v: Variant = host.get(prop)
 	return false if v == null else bool(v)
 
 # 종류별 행동 객체에서 읽는다. 다른 적으로 위장한 동안에는 mind 가 비어 있어 평소 자세가 나온다.
-func mf(prop: String, fallback: float = 0.0) -> float:
+func mf(prop: StringName, fallback: float = 0.0) -> float:
 	var v: Variant = mind.get(prop) if mind != null else null
 	return fallback if v == null else float(v)
 
-func mb(prop: String) -> bool:
+func mb(prop: StringName) -> bool:
 	var v: Variant = mind.get(prop) if mind != null else null
 	return false if v == null else bool(v)
 
@@ -463,16 +463,19 @@ func bone_angle(i: int) -> float:
 # 두 마디 팔다리. from 에서 to 까지 la, lb 길이로 닿게 하고, 두 뼈 번호에 자세를 적는다.
 # bend 가 1 이면 무릎처럼 앞으로, -1 이면 팔꿈치처럼 아래뒤로 접힌다. 끝점(손목, 발목)을 돌려준다.
 func reach(ia: int, ib: int, from: Vector2, to: Vector2, la: float, lb: float, bend: float) -> Vector2:
+	# 인물마다 한 프레임에 네 번 부르므로 각도로 바꾸지 않고 방향만으로 센다.
 	var d: Vector2 = to - from
-	var l: float = clampf(d.length(), absf(la - lb) + 0.2, la + lb - 0.02)
-	var base: float = d.angle()
+	var far: float = d.length()
+	var u: Vector2 = d / far if far > 0.0001 else Vector2.RIGHT
+	var l: float = clampf(far, absf(la - lb) + 0.2, la + lb - 0.02)
 	var ca: float = clampf((la * la + l * l - lb * lb) / (2.0 * la * l), -1.0, 1.0)
-	var a0: float = base - bend * acos(ca)
-	var mid: Vector2 = from + Vector2(cos(a0), sin(a0)) * la
-	var end: Vector2 = from + Vector2(cos(base), sin(base)) * l
-	var a1: float = (end - mid).angle()
-	put(ia, from, a0 - PI * 0.5)
-	put(ib, mid, a1 - PI * 0.5)
+	var sa: float = sqrt(1.0 - ca * ca) * bend
+	var a: Vector2 = Vector2(u.x * ca + u.y * sa, u.y * ca - u.x * sa)
+	var mid: Vector2 = from + a * la
+	var end: Vector2 = from + u * l
+	var c: Vector2 = (end - mid).normalized()
+	bones[ia] = Vector4(a.y, -a.x, from.x, from.y)
+	bones[ib] = Vector4(c.y, -c.x, mid.x, mid.y)
 	return end
 
 # 늦게 따라오는 것(옷자락, 가방끈)의 각도. 감쇠 용수철.

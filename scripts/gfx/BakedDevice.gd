@@ -94,6 +94,21 @@ func panel(id: String, area: Rect2, edge: float, o: Dictionary = {}) -> BakedDev
 			_quad(e, Vector2.ZERO, Rect2(float(a[2]), float(b[2]), float(a[3]), float(b[3])), Rect2(float(a[0]), float(b[0]), float(a[1]), float(b[1])), o)
 	return self
 
+# 조각 하나를 되풀이해 area 를 채운다. 넘치는 데는 잘라 낸다. from 은 area 의 왼쪽 위에 올 무늬의 자리(px)다.
+func fill(id: String, area: Rect2, from: Vector2 = Vector2.ZERO, o: Dictionary = {}) -> BakedDevice:
+	var e: Array = BakedDevices.PARTS[id]
+	var full := Vector2(float(e[3]), float(e[4])) / float(e[7])
+	var y: float = area.position.y - fposmod(from.y, full.y)
+	while y < area.end.y - 0.01:
+		var x: float = area.position.x - fposmod(from.x, full.x)
+		while x < area.end.x - 0.01:
+			var r: Rect2 = Rect2(Vector2(x, y), full).intersection(area)
+			if r.has_area():
+				_quad(e, Vector2.ZERO, Rect2((r.position - Vector2(x, y)) / full, r.size / full), r, o)
+			x += full.x
+		y += full.y
+	return self
+
 # 한 줄을 자른다. [자리, 길이, 그림에서의 자리, 그림에서의 길이]
 static func _cuts(from: float, size: float, full: float, edge: float) -> Array:
 	var ed: float = minf(edge, size * 0.5)
@@ -201,11 +216,25 @@ func mesh() -> ArrayMesh:
 # ── 어느 방에 어느 판이 드는가 ────────────────────────────
 
 # 이 방에 나오는 장치를 그리는 데 드는 판의 이름. RoomPages.needs 가 부른다. room 은 맵 자료 하나다.
-#   common 어느 방에나 나올 수 있는 움직이는 것, still 어느 방에나 나올 수 있는 붙박이, cover 부서지는 엄폐물
+#   common 어느 방에나 나올 수 있는 움직이는 것, still 어느 방에나 나올 수 있는 붙박이, cover 부서지는 엄폐물, hazard 물과 김과 전기가 나오는 틀과 선로 신호등,
+#   plant 컨베이어와 길을 막은 콘크리트와 지켜야 하는 구역, sealed 한 방에만 나오는 것(도면에 없는 문, 옛 단말, 봉쇄 구역, 발판 단추)
 static func needs(room: Dictionary) -> Array[String]:
 	var out: Array[String] = ["common", "still"]
 	if not (room.get("destructible_covers", []) as Array).is_empty():
 		out.append("cover")
+	var harm: bool = str((room.get("boss", {}) as Dictionary).get("type", "")) == "sentinel"      # 보스가 시설의 증기와 전기를 끌어다 쓴다(SentinelDirector)
+	harm = harm or room.has("train_hazard")
+	for key in ["discharge_jets", "steam_vents", "drips", "arc_zones"]:
+		harm = harm or not (room.get(key, []) as Array).is_empty()
+	if harm:
+		out.append("hazard")
+	var plant: bool = not (room.get("conveyors", []) as Array).is_empty() or str((room.get("mid_gate", {}) as Dictionary).get("mode", "")) == "clear"
+	for e in room.get("hurdles", []):
+		plant = plant or not bool((e as Dictionary).get("floor", false))
+	if plant:
+		out.append("plant")
+	if room.has("easter_egg") or bool(room.get("challenge", false)) or str(room.get("goal_type", "")) == "SEQUENCE":
+		out.append("sealed")
 	return out
 
 # 이 판으로 그릴 수 있는가. 새 그림을 끈 동안과, 웹에서 그림이 아직 오지 않은 동안은 거짓이고 그때는 예전 그림으로 그린다.

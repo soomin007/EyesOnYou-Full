@@ -4,6 +4,7 @@ extends Node
 # 무엇을 찍을지는 Devices.gd 의 sheet() 가 적고, BAKE_JOB(JSON)이 그 가운데 어느 것을 얼마나 곱게 찍을지 고른다.
 
 const Kit: GDScript = preload("res://tools/bake/Kit.gd")
+const Parts: GDScript = preload("res://tools/bake/Parts.gd")
 const DeviceTracer: GDScript = preload("res://tools/bake/DeviceTracer.gd")
 
 func _ready() -> void:
@@ -18,7 +19,7 @@ func _run() -> void:
 		get_tree().quit(1)
 		return
 	if job.has("rooms"):
-		_rooms(make, job)
+		await _rooms(make, job)
 		get_tree().quit()
 		return
 	var tr: RefCounted = DeviceTracer.new()
@@ -43,8 +44,12 @@ func _run() -> void:
 	print("[BAKE] DONE")
 	get_tree().quit()
 
-# 방마다 Devices.place 가 무엇을 짓는지 적는다. 그림은 만들지 않는다. 맵을 고친 뒤 장치가 빠지거나 어긋나지 않았는지 보는 데 쓴다.
+# 방마다 세 가지를 적는다. 맵이나 장치를 고친 뒤 빠지거나 어긋난 것이 없는지 보는 데 쓴다. 그림은 만들지 않는다.
+#   Devices.place 가 방과 함께 짓는 것과 그때 필요한 벽(mounts)
+#   게임이 판(assets/baked/devices)으로 그리는 것. 방을 실제로 띄워 센다
+#   아직 예전 그림으로 그리는 것. 방을 짓는 그림(Art*, BakedRoom)과 인물의 몸(*Rig)은 장치가 아니므로 세지 않는다
 func _rooms(make: GDScript, job: Dictionary) -> void:
+	await get_tree().process_frame
 	for r in RouteData.ALL_ROUTES:
 		var rid: String = str((r as Dictionary).get("id", ""))
 		for seg in MapData.segment_count(rid):
@@ -54,13 +59,117 @@ func _rooms(make: GDScript, job: Dictionary) -> void:
 			var room: String = "%s_%d" % [rid.trim_prefix("route_"), seg]
 			var kit: RefCounted = Kit.new()
 			kit.load_glyphs(str(job["glyphs"]), job["glyph_table"])
-			var names: Array[String] = make.new(kit).place(map, room)
+			var dev: RefCounted = make.new(kit)
+			dev.base = Parts.new(kit).ground(map, -60.0)      # 방을 지을 때와 같은 차례다. 컨베이어의 구덩이와 문턱이 이 바닥에 붙는다
+			var floors: int = kit._p.size()
+			var names: Array[String] = dev.place(map, room)
+			var count: int = kit._p.size() - floors
+			dev.mount(map, room, -60.0)
+			dev.stains(map, -60.0)
+			for what in _strange(kit):
+				print("[BAKE] FAIL %s 의 붙박이에 방을 굽는 셰이더가 모르는 것이 있다: %s" % [room, what])
 			var walls: PackedStringArray = PackedStringArray()
 			for m in make.mounts(map, room):
 				var q: Rect2 = (m as Dictionary)["area"]
 				walls.append("%s(%d,%d %dx%d z%d)" % [m["what"], int(q.position.x), int(q.position.y), int(q.size.x), int(q.size.y), int(m["z"])])
-			print("[BAKE] %s\t%s\t%d\t%s" % [room, ", ".join(names), kit._p.size(), " ".join(walls)])
+			var drawn: Array = await _drawn(r, seg)
+			print("[BAKE] %s\t%s\t%d\t%s\t%s\t%s" % [room, ", ".join(names), count, " ".join(walls), ", ".join(drawn[0]), ", ".join(drawn[1])])
 	print("[BAKE] DONE")
+
+# 방을 굽는 셰이더가 모르는 도형, 재질, 얼룩. Devices.gd 의 D, X, J 는 조각을 찍는 셰이더만 안다.
+# 붙박이에 섞이면 아무 말 없이 그 부품만 빠진 방이 구워진다(대피 칸의 손잡이 봉이 그랬다).
+static func _strange(kit: RefCounted) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for e in kit._p:
+		var q: Dictionary = e
+		var at: Vector3 = q["at"]
+		if not Kit.S.values().has(int(q["s"])):
+			out.append("도형 %d (%d, %d)" % [int(q["s"]), int(at.x), int(at.y)])
+		if not Kit.M.values().has(int(q["m"])):
+			out.append("재질 %d (%d, %d)" % [int(q["m"]), int(at.x), int(at.y)])
+	for e in kit._k:
+		var j: Dictionary = e
+		var on: Vector3 = j["at"]
+		if not Kit.K.values().has(int(j["kind"])):
+			out.append("얼룩 %d (%d, %d)" % [int(j["kind"]), int(on.x), int(on.y)])
+	return out
+
+# 예전 그림을 일부러 쓰는 것. 출구 표지의 글과 봉쇄 구역의 어둠은 메시로 그리는 편이 낫고, 차단막은 빛이다
+const MEANT: Array[String] = ["ExitSign", "GateField", "Back", "DoorShade"]
+# 구운 몸(BakedProp) 뒤에 까는 어둠. 곁에 구운 몸이 없으면 그것이 곧 예전 그림의 몸이다
+const BEHIND: Array[String] = ["ChaseHazard 의 Body"]
+# 몸을 _draw 로 그리는 장치. 구운 몸이 달려 있지 않으면 예전 그림이다
+const BY_HAND: Array[String] = ["BulletTrap", "Searchlight", "DefenseCore", "DisguisedSpike"]
+
+# 방 하나를 띄워 [판으로 그리는 것, 예전 그림으로 그리는 것]의 이름을 모은다.
+func _drawn(route: Dictionary, seg: int) -> Array:
+	GameState.start_main_game()
+	GameState.player_level = 99      # 레벨업 창이 멈추지 않게 한다
+	GameState.seen_enemies = BestiaryData.all_ids()
+	GameState.current_stage = 1
+	for s in 15:
+		if RouteData._stage_in_range(route, s):
+			GameState.current_stage = s
+			break
+	GameState.record_route_choice(route, "")
+	GameState.current_segment = seg
+	var stage: Node = (load("res://scenes/stage.tscn") as PackedScene).instantiate()
+	add_child(stage)
+	for i in 4:
+		await get_tree().process_frame
+	var fresh: Array[String] = []
+	var old: Array[String] = []
+	for n in stage.find_children("*", "CanvasItem", true, false):
+		var item: CanvasItem = n
+		var title: Array[String] = _title(item, stage)
+		var name_: String = title[0]
+		var sc: Script = item.get_script()
+		if sc != null and BY_HAND.has(sc.resource_path.get_file().get_basename()):
+			var bodies: Array[Node] = item.find_children("*", "MeshInstance2D", true, false).filter(func(m: Node) -> bool: return _shader(m).ends_with("_baked.gdshader"))
+			_note(old if bodies.is_empty() else fresh, sc.resource_path.get_file().get_basename())
+		elif not (item is MeshInstance2D) or name_ == "":
+			continue
+		elif _shader(item).ends_with("baked.gdshader"):      # 판의 조각과, 방과 함께 구워 게임이 움직이는 발판(BakedMover)
+			_note(fresh, name_)
+		elif not MEANT.has(name_):
+			var full: String = name_ if title[1] == "" or title[1] == name_ else "%s 의 %s" % [title[1], name_]
+			if not BEHIND.has(full) or not item.get_parent().get_children().any(func(m: Node) -> bool: return m is BakedProp):
+				_note(old, full)
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	GameState.restrict_combat_input = false
+	stage.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	return [fresh, old]
+
+static func _note(out: Array[String], what: String) -> void:
+	if not out.has(what):
+		out.append(what)
+
+static func _shader(n: Node) -> String:
+	var mat: ShaderMaterial = (n as CanvasItem).material as ShaderMaterial
+	return mat.shader.resource_path.get_file() if mat != null and mat.shader != null else ""
+
+# [그림의 이름, 그것을 단 스크립트의 이름]. 같은 이름이 둘이면 엔진이 뒤의 이름을 지우므로 그때는 스크립트의 이름을 쓴다. 방의 그림과 인물의 몸이면 빈 글이다.
+static func _title(n: Node, stage: Node) -> Array[String]:
+	var name_: String = ""
+	var kind: String = ""
+	var up: Node = n
+	while up != null and up != stage:
+		var sc: Script = up.get_script()
+		var of: String = sc.resource_path.get_file().get_basename() if sc != null else ""
+		var own: String = str(up.name)
+		if own.begins_with("Art") or of == "BakedRoom" or of.ends_with("Rig") or up is CanvasLayer or own.begins_with("Baked_"):
+			return ["", ""]
+		if name_ == "" and not own.begins_with("@"):
+			name_ = own.rstrip("0123456789")
+		if kind == "":
+			kind = of
+		up = up.get_parent()
+	if name_ == "":
+		name_ = kind if kind != "" else "이름 없는 메시"
+	return [name_, kind]
 
 func _wanted(id: String, only: Array) -> bool:
 	for o in only:

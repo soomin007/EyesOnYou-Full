@@ -47,10 +47,13 @@ func _run() -> void:
 	var room: RefCounted = plan_of.new()
 	_set = PLAIN.merged(room.setting(), true)
 	kit.view = _set["view"]
+	var at: PackedStringArray = str(_job["room"]).rsplit("_", true, 1)
+	kit.path = Kit.path_of(MapData.room("route_" + at[0], int(at[1])))
 	var zones: Dictionary = room.zones()
 	for name_ in zones:
 		if (zones[name_] as Dictionary).has("together"):
 			kit.loose[name_] = zones[name_]["together"]
+		kit.dots[name_] = float((zones[name_] as Dictionary).get("scale", 2.0)) * float(_job["res"])
 		_far = maxf(_far, float((zones[name_] as Dictionary).get("far", 0.0)))
 	if zones.has("front"):
 		_near = 1200.0
@@ -62,9 +65,12 @@ func _run() -> void:
 	for i in kit.still():
 		still.append(int((data["slot"] as PackedInt32Array)[i]))
 	for e in room.beams():
-		parts.append(_beam(e, kit, still))
+		parts.append(_beam(e, kit, still, float((room.rig() as Dictionary).get("ground", 600.0)) + 12.0))
 	print("[BAKE] 도형 %d, 빛 %d, 얼룩 %d, 그림 %d장, 짓기 %d ms" % [data["n"], _lamps, data["n_mark"], parts.size(), Time.get_ticks_msec() - t0])
-	_write("%s/plan.json" % _job["out"], JSON.stringify({"eye_d": Kit.EYE_D, "eye_up": Kit.EYE_UP, "view": _set["view"], "rig": room.rig(), "spots": room.spots(), "parts": parts.map(_brief)}))
+	var plan: Dictionary = {"eye_d": Kit.EYE_D, "eye_up": Kit.EYE_UP, "view": _set["view"], "rig": room.rig(), "spots": room.spots(), "parts": parts.map(_brief)}
+	if kit.seats.size() > 1 or kit.level or not kit.lift.is_empty():      # 낮은 가로 방이 아니면 카메라가 어떻게 다니는지를 함께 적는다
+		plan.merge({"seats": kit.seats, "level": kit.level, "lift": kit.lift, "rest": [kit.rest.x, kit.rest.y]})
+	_write("%s/plan.json" % _job["out"], JSON.stringify(plan))
 	if bool(_job.get("dry", false)):
 		for e in parts:
 			var j: Dictionary = e
@@ -108,19 +114,25 @@ func _name(jobs: Array, zones: Dictionary) -> Array:
 		seen[head] = int(seen.get(head, 0)) + 1
 		# 멀리 있는 것은 작게 보이므로 그만큼 줄여 굽는다. 어느 깊이에서나 물건의 1px 에 드는 화소의 수가 같아진다.
 		# 다만 0.4 배 밑으로는 줄이지 않는다. 하늘처럼 아주 먼 것은 화면을 가득 채우므로 더 줄이면 뭉개진다
-		j["scale"] = snappedf(float(j.get("scale", 2.0)) * maxf(0.4, 1.0 - Kit.par(float(j["z"]) if j.has("z") else float(j["knots"][0][1]))), 0.01)
+		# 화면을 넓게 잡는 싸움터에서는 모든 것이 그 배율만큼 작게 보이므로 또 그만큼 줄인다
+		var zoom: float = float((_set["view"] as Array)[4]) if (_set["view"] as Array).size() > 4 else 1.0
+		j["scale"] = snappedf(float(j.get("scale", 2.0)) * zoom * maxf(0.4, 1.0 - Kit.par(float(j["z"]) if j.has("z") else float(j["knots"][0][1]))), 0.01)
 		j["name"] = head if int(seen[head]) == 1 else "%s_%d" % [head, seen[head]]
 		out.append(j)
 	return out
 
 # 등 하나의 빛줄기. 등에서 겨눈 자리까지 내려가며 깊이가 바뀌므로 그 비스듬한 면에 놓는다. 그래야 카메라가 움직여도 빛줄기의 끝이 빛 웅덩이를 따라간다.
-# from 과 to 는 등과 겨눈 자리, wide 는 빛이 퍼지는 각도의 반(도)이다.
-func _beam(e: Dictionary, kit: RefCounted, still: PackedInt32Array) -> Dictionary:
+# from 과 to 는 등과 겨눈 자리, wide 는 빛이 퍼지는 각도의 반(도)이다. floor 는 빛줄기를 자를 높이다. 적지 않으면 바닥 조금 밑이다.
+func _beam(e: Dictionary, kit: RefCounted, still: PackedInt32Array, low: float) -> Dictionary:
 	var a: Vector3 = e["from"]
 	var b: Vector3 = e["to"]
-	var out: Dictionary = {"name": "beam_%s" % e["name"], "kind": "beam", "zone": "beam", "sprite": "", "eye": Kit.REST, "see": still, "rects": [], "scale": 0.5, "spp": 128,
+	var eye := Vector2(kit.rest.x, kit.abreast(a.y, b.y))
+	var out: Dictionary = {"name": "beam_%s" % e["name"], "kind": "beam", "zone": "beam", "sprite": "", "eye": eye, "see": still, "rects": [], "scale": 0.5, "spp": 128,
 		"fog_lights": e["fog_lights"], "order": e["order"], "axis": 1, "knots": [[a.y, a.z], [b.y, b.z]]}
-	var box := Rect2(Kit.spot(a, Kit.REST), Vector2.ZERO)
+	if kit.level:
+		out["one"] = true
+	out["lift"] = kit.lift
+	var box := Rect2(Kit.spot(a, eye), Vector2.ZERO)
 	var q0: float = minf(Kit.par(a.z), Kit.par(b.z))
 	var q1: float = maxf(Kit.par(a.z), Kit.par(b.z))
 	for i in 13:
@@ -128,10 +140,10 @@ func _beam(e: Dictionary, kit: RefCounted, still: PackedInt32Array) -> Dictionar
 		var v: Vector3 = a.lerp(b, s)
 		var r: float = (b - a).length() * s * tan(deg_to_rad(float(e["wide"]) * 1.12)) + 14.0
 		for d in [Vector3(-r, 0.0, 0.0), Vector3(r, 0.0, 0.0), Vector3(0.0, -minf(r, 40.0), 0.0), Vector3(0.0, minf(r, 40.0), 0.0)]:
-			box = box.expand(Kit.spot(v + (d as Vector3), Kit.REST))
-	var top: float = float(e.get("floor", 612.0))
-	box.end.y = minf(box.end.y, top)
-	out["box"] = kit.reach(Kit.REST, q0, q1).intersection(box)
+			box = box.expand(Kit.spot(v + (d as Vector3), eye))
+	low = float(e.get("floor", low))
+	box.end.y = minf(box.end.y, low if kit.lift.is_empty() else Kit.spot(Vector3(0.0, low, b.z), eye).y)
+	out["box"] = kit.reach(eye, q0, q1).intersection(box)
 	return out
 
 # plan.json 에 적을 만큼만 추린다.
@@ -185,16 +197,17 @@ func _wanted(j: Dictionary, only: Array) -> bool:
 func _one_eye(tr: RefCounted, i: int, mode: int) -> void:
 	var c: Array = (_job["cams"] as Array)[i]
 	var cam := Vector2(float(c[0]), float(c[1]))
-	var scale: float = float(_job["cam_scale"]) if mode == Tracer.TRUTH else float(_job["depth_scale"])
+	var zoom: float = float(c[2])
+	var scale: float = (float(_job["cam_scale"]) if mode == Tracer.TRUTH else float(_job["depth_scale"])) * zoom
 	var j: Dictionary = {"eye": cam - Vector2(0.0, Kit.EYE_UP), "one": true, "far": _far, "near": _near}
 	_options(tr, j)
-	var at: Vector2 = cam - SCREEN * 0.5
-	var size := Vector2i((SCREEN * scale).round())
+	var at: Vector2 = cam - SCREEN * 0.5 / zoom
+	var size := Vector2i((SCREEN / zoom * scale).round())
 	var clean: Array = [[0, 2], [1, 5], [2, 3], [3, 5]] if mode == Tracer.TRUTH else []
 	var spp: int = maxi(1, int(round(64.0 * float(_job["spp"])))) if mode == Tracer.TRUTH else 1
 	var got: Array = tr.shoot(at, size, scale, 0.0, spp, mode, clean)
 	var head: String = "truth_%d" % i if mode == Tracer.TRUTH else "depth_%d" % i
-	_save(head, got, ["color", "base", "shape"], {"x": at.x, "y": at.y, "w": size.x, "h": size.y, "scale": scale, "cam": [cam.x, cam.y]})
+	_save(head, got, ["color", "base", "shape"], {"x": at.x, "y": at.y, "w": size.x, "h": size.y, "scale": scale, "cam": [cam.x, cam.y, zoom]})
 
 func _save(head: String, got: Array, tags: Array, meta: Dictionary) -> void:
 	for i in got.size():
@@ -213,6 +226,8 @@ func _options(tr: RefCounted, j: Dictionary) -> void:
 	var o: Dictionary = _set
 	var eye: Vector2 = j["eye"]
 	var one: bool = bool(j.get("one", false)) or int(j.get("axis", 1)) == 0      # 옆면은 한 자리에서, 앞면과 누운 면은 가로로 나란히 본다
+	var lift: Array = j.get("lift", [])
+	var along: int = int(j.get("axis", 1))
 	tr.option(0, Vector4(eye.y, Kit.EYE_D, eye.x, 1.0 if one else 0.0))
 	tr.option(1, Vector4(float(j.get("z", 0.0)), float(j.get("lens", 0.0)), float(j.get("focus", 0.0)), float(j.get("near", 1200.0 if str(j.get("zone", "")) == "front" else 90.0))))
 	var also: int = Kit.MOVER if str(j.get("sprite", "")) != "" else 0
@@ -224,12 +239,15 @@ func _options(tr: RefCounted, j: Dictionary) -> void:
 	tr.option(6, j.get("fog_room", o["fog_room"]))
 	var planes: Array = j.get("planes", [])
 	var rows: Array = []
-	if not one and j.has("knots"):
+	if (not one or not lift.is_empty()) and j.has("knots"):
 		for e in j["knots"]:
 			var z: float = float(e[1])
-			rows.append(Vector2(Kit.spot(Vector3(0.0, float(e[0]), z), eye).y, Kit.par(z)))
+			rows.append(Vector2(Kit.spot(Vector3(float(e[0]), float(e[0]), z), eye)[along], Kit.par(z)))
 		rows.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
-	tr.option(7, Vector4(float(rows.size()), float(planes.size()), float(j.get("tol", 3.0)), 0.0))
+	tr.option(7, Vector4(float(rows.size()) * (-1.0 if along == 0 else 1.0), float(planes.size()), float(j.get("tol", 3.0)), 0.0))
+	tr.option(12, Vector4.ZERO if lift.is_empty() else Vector4(lift[0], lift[1], lift[2], lift[3]))
+	var ends: Array = j.get("ends", [])
+	tr.option(17, Vector4.ZERO if ends.is_empty() else Vector4(ends[0], ends[1], 1.0, 0.0))
 	for i in 4:
 		tr.option(13 + i, planes[i] if i < planes.size() else Vector4.ZERO)
 		var a: Vector2 = rows[i * 2] if i * 2 < rows.size() else Vector2.ZERO

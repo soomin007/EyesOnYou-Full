@@ -3,7 +3,7 @@
 
   python tools/i18n.py scan [--kind fmt|join|plain|skip] [--file 이름]   스크립트에서 한국어 문장을 찾아 보여 준다
   python tools/i18n.py pot                         locale/messages.pot 을 새로 만들고 locale/*.po 를 맞춘다
-  python tools/i18n.py lint [en ja ...]            자리표시(%d), 꼬리표([b]), 줄바꿈, 빈 번역, 남은 한글을 검사한다
+  python tools/i18n.py lint [en ja ...]            자리표시(%d), 꼬리표([b]), 줄바꿈, 빈 번역, 남은 한글, 글꼴에 없는 글자를 검사한다
   python tools/i18n.py todo <언어> <파일.json>      아직 비어 있는 문장만 뽑아 준다(번역자에게 넘길 것)
   python tools/i18n.py check <언어> <파일.json>     번역된 json 을 po 에 넣기 전에 검사한다
   python tools/i18n.py fill <언어> <파일.json>      번역된 {원문: 번역} 을 po 에 넣는다
@@ -429,6 +429,25 @@ def keyword_faults(cat, tr):
     return out
 
 
+# 일본어와 중국어 글꼴에는 번역에 쓰인 글자만 담겨 있다(fonts). 거기 없는 글자는 PC 에서는 운영체제의 글꼴로 나와 티가 나지 않지만,
+# 웹에는 빌릴 글꼴이 없다.
+DRAWN = set()
+
+
+def undrawn(lang, v):
+    if lang not in ("ja", "zh_CN"):
+        return []
+    if not DRAWN:
+        try:
+            from fontTools.ttLib import TTFont
+        except ImportError:
+            return []
+        for name in ("Pretendard-Regular.otf", "han_ja.ttf", "han_zh.ttf"):
+            DRAWN.update(TTFont(os.path.join(ROOT, "assets", "fonts", name), lazy=True).getBestCmap())
+    lost = sorted({c for c in v if ord(c) > 32 and c != ZW and ord(c) not in DRAWN})
+    return ["글꼴에 없는 글자 " + "".join(lost)] if lost else []
+
+
 def lint(langs, given=None):
     cat = catalog()
     bad = 0
@@ -441,7 +460,7 @@ def lint(langs, given=None):
             v = tr.get(k)
             if not v:
                 continue
-            f = faults(k, v)
+            f = faults(k, v) + undrawn(lang, v)
             if f:
                 rows.append((k, v, f))
             wide = max(len(r) for r in v.split("\n"))

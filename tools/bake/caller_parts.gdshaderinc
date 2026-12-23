@@ -109,10 +109,10 @@ void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out fl
 
 // ── 몸통. 면 저고리와 무전기를 멘 띠, 가슴 주머니 ─────────
 #ifdef CALLER_TORSO
-const float TURN = 0.42;
+#define TURN (0.42 - bend)          // 굽힘 자리에 가슴이 돈 각도가 온다
 vec2 shape(vec3 p) {
-	vec3 a = toward(vec3(r2(bend * 0.5) * p.xy, p.z), TURN);
-	vec3 b = toward(vec3(r2(-bend * 0.5) * p.xy, p.z), TURN);
+	vec3 a = toward(p, TURN);
+	vec3 b = toward(p, 0.42);
 	float body = egg(a, vec3(0.2, -8.7, 0.0), vec3(5.0, 5.6, 4.9));
 	body = smin(body, limb(a, vec3(0.0, -5.2, 0.0), vec3(-0.1, -1.2, 0.0), 4.45, 4.15), 1.8);
 	body = smin(body, limb(a, vec3(-0.2, -11.8, -3.2), vec3(-0.2, -11.8, 3.2), 2.35, 2.35), 1.6);

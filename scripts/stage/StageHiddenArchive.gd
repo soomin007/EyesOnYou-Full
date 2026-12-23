@@ -4,6 +4,8 @@ extends StageModule
 # 이 방이면 Stage._ready 가 _build_hidden_archive 만 부르고 끝난다. 배경, 지형, 적, 골을 짓는 보통 맵의 조립은 돌지 않으므로
 # 필요한 것(바닥, 벽, 요원, 카메라, HUD)을 여기서 직접 세운다. MapData 도 읽지 않아 맵 크기는 Stage 의 기본값이다.
 
+const SPOTS: Array[float] = [1500.0, 2700.0]      # 단말기 두 대의 자리(x). 방을 굽는 도구(tools/bake/Devices.gd)도 읽는다
+
 var _hint: PanelContainer = null   # 들어왔을 때 위 가운데에 뜨는 안내. 첫 단말기에 닿으면 사라진다
 
 func _build_hidden_archive() -> void:
@@ -31,8 +33,8 @@ func _build_hidden_archive() -> void:
 	host.hud._build_hud()
 
 	# 단말기 2개 · VEIL-1 자리(첫 단말기)는 다회차 보강 풀이 활성화될 수 있음
-	_build_archive_terminal(1500.0, "term_1", _term1_lines_for_visit())
-	_build_archive_terminal(2700.0, "term_2", _veil2_lines(), false)
+	_build_archive_terminal(SPOTS[0], "term_1", _term1_lines_for_visit())
+	_build_archive_terminal(SPOTS[1], "term_2", _veil2_lines(), false)
 
 	# 자막 오버레이
 	var arch := ArchiveOverlay.new()

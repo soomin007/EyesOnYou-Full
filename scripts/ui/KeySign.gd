@@ -6,6 +6,8 @@ extends PanelContainer
 # 입력 장치가 바뀌면 refresh() 로 다시 그린다. 폭이 달라져도 처음 잡은 가운데는 움직이지 않는다.
 
 const CAP: float = 46.0
+const RISE: float = 28.0      # twice() 의 둘째 글쇠가 올라서는 높이
+const STRIDE: float = 28.0    # twice() 의 두 글쇠 사이. 이 틈에 화살표를 그린다
 const PAD_TONES: Dictionary = {
 	"A": Color(0.34, 0.78, 0.44), "B": Color(0.90, 0.38, 0.36), "X": Color(0.36, 0.60, 0.95), "Y": Color(0.95, 0.80, 0.34),
 }
@@ -17,6 +19,7 @@ var acts: Array = []      # 터치 기기에서 보여 줄 동작 이름(move_le
 var _caps: Control = null
 var _mid: Vector2 = Vector2.ZERO
 var _items: Array = []    # [{kind, text, w}]
+var _rise: float = 0.0
 var _key_box: StyleBoxFlat = null
 var _from: float = INF    # 판을 매단 자리의 높이. INF 면 매달지 않고 어두운 판만 깐다
 var _board: Node2D = null
@@ -36,10 +39,28 @@ static func of(kb_keys: Array, pad_keys: Array, touch_acts: Array, word: String,
 	s._caps.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	s._caps.draw.connect(s._draw_caps)
 	v.add_child(s._caps)
-	var l: Label = UiKit.label(word, UiKit.BODY, UiKit.TEXT, 1)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(l)
+	if word != "":
+		var l: Label = UiKit.label(word, UiKit.BODY, UiKit.TEXT, 1)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
 	s.refresh()
+	return s
+
+# 같은 글쇠를 두 번 누르는 표지. 둘째 글쇠를 한 단 위에 그려, 뛰어오른 뒤 공중에서 한 번 더 누른다는 것을 그림으로 보인다.
+static func twice(kb_key: String, pad_key: String, act: String, word: String, at: Vector2) -> KeySign:
+	var s: KeySign = of([kb_key, kb_key], [pad_key, pad_key], [act, act], word, at)
+	s._rise = RISE
+	s.refresh()
+	return s
+
+# 지금 누르라고 요원 곁에 잠깐 띄우는 글쇠 하나. 테두리가 밝다.
+static func press(kb_key: String, pad_key: String, act: String, at: Vector2) -> KeySign:
+	var s: KeySign = of([kb_key], [pad_key], [act], "", at)
+	var box: StyleBoxFlat = UiKit.shade(8.0, 8.0, 0.90)
+	box.border_color = UiKit.VEIL
+	box.set_border_width_all(2)
+	s.add_theme_stylebox_override("panel", box)
+	s.reset_size()
 	return s
 
 # 글쇠 없이 한 줄만 적는 표지.
@@ -95,10 +116,13 @@ func refresh() -> void:
 			_items.append(_item(str(k), on_pad))
 	var w: float = 0.0
 	for it in _items:
-		w += float((it as Dictionary)["w"]) + (8.0 if w > 0.0 else 0.0)
-	_caps.custom_minimum_size = Vector2(w, CAP + (10.0 if OrientationGuard.is_touch_device() else 0.0))
+		w += float((it as Dictionary)["w"]) + (_gap() if w > 0.0 else 0.0)
+	_caps.custom_minimum_size = Vector2(w, CAP + (10.0 if OrientationGuard.is_touch_device() else 0.0) + _rise)
 	_caps.queue_redraw()
 	reset_size()
+
+func _gap() -> float:
+	return STRIDE if _rise > 0.0 else 8.0
 
 func _item(k: String, on_pad: bool) -> Dictionary:
 	if k.begins_with("@"):
@@ -121,19 +145,21 @@ func _draw_caps() -> void:
 		_key_box = UiKit.plate("hover")
 		_key_box.border_color = UiKit.EDGE.lightened(0.34)
 	var x: float = 0.0
-	var h: float = _caps.size.y
-	for it in _items:
-		var d: Dictionary = it
+	var h: float = _caps.size.y - _rise
+	for i in _items.size():
+		var d: Dictionary = _items[i]
 		var w: float = float(d["w"])
 		var t: String = str(d["text"])
-		var c := Vector2(x + w * 0.5, h * 0.5)
+		var c := Vector2(x + w * 0.5, h * 0.5 + (_rise if i == 0 else 0.0))
+		if i > 0 and _rise > 0.0:
+			_climb(Vector2(x - STRIDE + 6.0, h * 0.5 + _rise - 2.0), Vector2(x - 7.0, h * 0.5 + 1.0))
 		match str(d["kind"]):
 			"or":
 				_write(t, c, UiKit.HEAD, UiKit.SOFT)
 			"mouse":
 				_mouse(c, t == "LMB")
 			"dir":
-				_caps.draw_style_box(_key_box, Rect2(x, (h - CAP) * 0.5, w, CAP))
+				_caps.draw_style_box(_key_box, Rect2(x, c.y - CAP * 0.5, w, CAP))
 				TouchControls.draw_sign(_caps, str(DIR[t]), c, CAP * 0.5, UiKit.TEXT)
 			"face":
 				_caps.draw_circle(c, CAP * 0.5, PAD_TONES[t].darkened(0.42), true, -1.0, true)
@@ -145,9 +171,16 @@ func _draw_caps() -> void:
 				_caps.draw_arc(c, w * 0.5 - 1.0, 0.0, TAU, 48, TouchControls.EDGE_COL, 3.25, true)
 				TouchControls.draw_sign(_caps, str(look[0]), c, w * 0.5, look[1])
 			_:
-				_caps.draw_style_box(_key_box, Rect2(x, (h - CAP) * 0.5, w, CAP))
+				_caps.draw_style_box(_key_box, Rect2(x, c.y - CAP * 0.5, w, CAP))
 				_write(t, c, _fs(t), UiKit.TEXT)
-		x += w + 8.0
+		x += w + _gap()
+
+# 두 글쇠 사이를 오르는 화살표.
+func _climb(from: Vector2, to: Vector2) -> void:
+	var f: Vector2 = (to - from).normalized()
+	var o: Vector2 = f.orthogonal()
+	_caps.draw_line(from, to - f * 6.0, UiKit.SOFT, 3.0, true)
+	_caps.draw_colored_polygon(PackedVector2Array([to + f * 3.0, to - f * 7.0 + o * 6.0, to - f * 7.0 - o * 6.0]), UiKit.SOFT)
 
 func _write(t: String, c: Vector2, fs: int, col: Color) -> void:
 	var f: Font = UiKit.font(1)

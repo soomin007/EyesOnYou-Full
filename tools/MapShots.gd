@@ -14,7 +14,7 @@ extends Node
 #   SHOT_FRAMES=40                정지 전 진행 프레임 수
 #   SHOT_HUD=0                    HUD와 자막 레이어를 숨기고 배경만 찍는다(기본 1)
 #   SHOT_ACTORS=0                 적과 요원을 숨기고 배경만 찍는다(기본 1)
-#   SHOT_ONLY=route_a:1@1800+2400:300   정해진 세 곳 대신 이 x(또는 x:y)를 화면 가운데에 두고 찍는다
+#   SHOT_ONLY=route_a:1@1800+2400:300   정해진 세 곳 대신 이 x(또는 x:y, x:y:배율)를 화면 가운데에 두고 찍는다
 #   SHOT_ACT=4                    그 막의 스테이지 번호로 부팅한다(라이벌 색조 확인용 · 1부터)
 #   SHOT_SEAMS=1                  구운 방에서 가까운 것만 남기고 그 뒤에 자홍색 판을 깐다. 벽과 벽 사이가 벌어지면 자홍색 줄이 비친다(bake.py seams)
 
@@ -60,7 +60,7 @@ func _run() -> void:
 	get_tree().quit()
 
 func _collect_jobs() -> Array:
-	# "라우트[:방][@x[:y]+x[:y]]" 를 쉼표로 나열한다. @ 뒤는 그 방에서 찍을 자리다.
+	# "라우트[:방][@x[:y[:배율]]+x[:y[:배율]]]" 를 쉼표로 나열한다. @ 뒤는 그 방에서 찍을 자리다.
 	var only: Dictionary = {}
 	if OS.get_environment("SHOT_ONLY") != "":
 		for item in OS.get_environment("SHOT_ONLY").split(","):
@@ -119,7 +119,7 @@ func _shoot(j: Dictionary) -> void:
 	# 단을 따라가는 화면은 출발점의 단에 맞춰져 있다. 아래 단도 제 높이에서 찍게 방의 가장 낮은 자리로 되돌린다.
 	if src != null and (stage.get("_map_data") as Dictionary).get("camera_steps", false):
 		src.limit_bottom = roundi(float(stage.get("GROUND_Y")) + 200.0)
-	var spots: Array = _camera_spots(stage, str(j["at"]))
+	var spots: Array[Vector3] = _with_zoom(_camera_spots(stage, str(j["at"])), src)
 	var cam := Camera2D.new()
 	cam.process_mode = Node.PROCESS_MODE_ALWAYS
 	if src != null:
@@ -130,8 +130,9 @@ func _shoot(j: Dictionary) -> void:
 		cam.limit_bottom = src.limit_bottom
 	add_child(cam)
 	for k in spots.size():
-		var at: Vector2 = spots[k]
-		cam.global_position = at
+		var at: Vector3 = spots[k]      # x, y, 배율
+		cam.zoom = Vector2(at.z, at.z)
+		cam.global_position = Vector2(at.x, at.y)
 		cam.make_current()
 		cam.reset_smoothing()
 		cam.reset_physics_interpolation()
@@ -201,6 +202,9 @@ func _camera_spots(stage: Node, want: String) -> Array:
 		var at: Array = []
 		for item in want.split("+"):
 			var xy: PackedStringArray = item.split(":")
+			if xy.size() > 2:      # 싸움 중에 카메라가 물러나는 방을 그 배율로 찍는다. 방의 끝을 넘지 않게 하는 일은 카메라의 limit 이 맡는다
+				at.append(Vector3(float(xy[0]), float(xy[1]), float(xy[2])))
+				continue
 			var x: float = clampf(float(xy[0]), lo.x, hi.x)
 			at.append(Vector2(x, clampf(float(xy[1]) if xy.size() > 1 else _floor_view(stage, x, hi.y), lo.y, hi.y)))
 		return at
@@ -214,6 +218,17 @@ func _camera_spots(stage: Node, want: String) -> Array:
 			return [Vector2(lo.x, hi.y), Vector2((lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5), Vector2(hi.x, lo.y)]
 	var mid: float = lerpf(lo.x, hi.x, 0.5)
 	return [Vector2(lo.x, _floor_view(stage, 140.0, hi.y)), Vector2(mid, _floor_view(stage, mid, hi.y)), Vector2(hi.x, _floor_view(stage, ws.x - 120.0, hi.y))]
+
+# 배율을 따로 적지 않은 자리에는 게임 카메라의 배율을 붙인다.
+func _with_zoom(spots: Array, src: Camera2D) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for e in spots:
+		if e is Vector3:
+			out.append(e)
+		else:
+			var at: Vector2 = e
+			out.append(Vector3(at.x, at.y, src.zoom.x if src != null else 1.0))
+	return out
 
 # 가로 맵에서 요원이 그 x 의 바닥에 서 있을 때 화면 가운데의 높이. 단이 있는 방은 자리마다 다르다(Stage._build_camera 와 _follow_floor).
 func _floor_view(stage: Node, x: float, lowest: float) -> float:

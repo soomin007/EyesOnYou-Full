@@ -63,6 +63,12 @@ float finger(vec3 p, vec3 a, vec3 b, vec3 c, float r) {
 	return smin(limb(p, a, b, r, r * 0.95), limb(p, b, c, r * 0.95, r * 0.82), 0.18);
 }
 
+// 총을 받치는 손바닥은 45도부터 굽는다. 그보다 펴진 첫 장(30도)에는 총을 놓고 가볍게 쥔 손을 둔다.
+// 뛰면서 휘두르는 빈손이 이 장을 쓴다(HumanRig 의 limp).
+float freed(float way) {
+	return way > 0.5 && way < 1.5 && bend < 0.6 ? 3.0 : way;
+}
+
 // way: 0 손잡이를 쥔 앞쪽 손, 1 총 밑을 받친 뒤쪽 손(손바닥), 2 받친 손의 손가락 끝만, 3 아무것도 쥐지 않은 손
 vec2 hand_form(vec3 p, float way) {
 	vec3 a = vec3(r2(bend * 0.5) * p.xy, p.z);

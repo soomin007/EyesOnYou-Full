@@ -87,7 +87,7 @@ func _icon_dash(c: Vector2, r: float, col: Color) -> void:
 		draw_line(c + Vector2(-r * 0.95, yy), c + Vector2(-r * 0.55, yy), col * Color(1, 1, 1, 0.5), 2.75, true)
 
 func _icon_double_jump(c: Vector2, r: float, col: Color) -> void:
-	# 두 개의 상향 쉐브론 · "이중점프"
+	# 두 개의 상향 쉐브론, "더블 점프"
 	for k in 2:
 		var oy: float = r * 0.42 - float(k) * r * 0.6
 		draw_polyline(PackedVector2Array([

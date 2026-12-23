@@ -9,7 +9,7 @@ render_mode blend_premul_alpha;
 //   VERTEX  = 관절을 원점으로 한 자리(게임 픽셀). 위 마디는 -굽힘/2, 아래 마디는 +굽힘/2 만큼 돌아가 있다
 //   UV      = 첫 장의 그림 자리
 //   CUSTOM0 = x 뼈 두 개와 장수(아래 vertex 참고), y 아래 마디를 따르는 정도, z 위 마디의 길이, w 앞뒤 깊이(보는 쪽이 양수)
-//   CUSTOM1 = x 첫 장의 굽힘, y 장마다 늘어나는 굽힘, z 한 장의 크기(점), w 종류: 100 몸, 110 테두리와 빛무리, 120 밑에 깔리는 그늘
+//   CUSTOM1 = x 첫 장의 굽힘, y 장마다 늘어나는 굽힘(100 을 더했으면 관절이 아니라 가슴이 돈 각도로 장을 고른다), z 한 장의 크기(점), w 종류: 100 몸, 110 테두리와 빛무리, 120 밑에 깔리는 그늘
 //             몸의 종류는 101~109 까지 있고 1 이 늘 때마다 바탕색이 5%씩 어두워진다
 //             소수 첫째 자리(1~4)는 부품에서 스스로 빛나는 자리가 따를 빛 채널이다. 0 이면 늘 켜져 있다(기계만 쓴다)
 // 나머지 꼭짓점(정예 계급장, 황금 빛무리, 눈과 분사구의 번지는 빛)은 actor.gdshader 와 같은 뜻이다.
@@ -38,6 +38,7 @@ uniform float flash_gain = 1.0;
 uniform float glitch = 0.0;
 uniform float weave = 0.0;
 uniform float tall = 56.0;
+uniform float turn = 0.0;                          // 가슴이 돈 각도. 돌아간 몸통을 여러 장 구운 부품이 이것으로 장을 고른다
 uniform float calm = 1.0;                          // 큰 불빛에 눈이 부신 정도에 곱하는 값. 제 몸에서 방전이 튀는 기계는 작게 준다. 그대로 두면 불꽃이 튈 때마다 온몸이 꺼졌다 켜진다
 
 // 방의 빛. 값이 없으면 왼쪽 위에서 오는 흰 빛 하나와 푸른 그늘이다(scripts/gfx/RoomLight.gd).
@@ -107,9 +108,11 @@ void vertex() {
 		float t = length(b.xy);
 		vec2 ra = a.xy / max(s, 0.0001);
 		vec2 rb = b.xy / max(t, 0.0001);
-		float bent = atan(ra.x * rb.y - ra.y * rb.x, dot(ra, rb));
-		float k = count > 1 ? clamp(floor((bent - CUSTOM1.x) / CUSTOM1.y + 0.5), 0.0, float(count - 1)) : 0.0;
-		float at = (CUSTOM1.x + CUSTOM1.y * k) * 0.5;
+		float spun = step(50.0, CUSTOM1.y);
+		float each = CUSTOM1.y - 100.0 * spun;
+		float bent = mix(atan(ra.x * rb.y - ra.y * rb.x, dot(ra, rb)), turn, spun);
+		float k = count > 1 ? clamp(floor((bent - CUSTOM1.x) / each + 0.5), 0.0, float(count - 1)) : 0.0;
+		float at = (CUSTOM1.x + each * k) * 0.5 * (1.0 - spun);
 		vec2 h = vec2(cos(at), sin(at));
 		q = mix(spin(ra, h), spin(rb, vec2(h.x, -h.y)), CUSTOM0.y);
 		q /= max(length(q), 0.0001);
