@@ -1198,13 +1198,19 @@ func apply_display_settings() -> void:
 	var screen_size: Vector2i = DisplayServer.screen_get_size(screen_idx)
 	DisplayServer.window_set_position(screen_pos + (screen_size - sz) / 2)
 
-# 피드백 설문을 외부 브라우저(데스크톱) / 새 탭(웹)으로 연다.
-# 버튼 pressed에서 호출 · 웹의 window.open이 팝업 차단되지 않도록 사용자 제스처 컨텍스트 유지.
 func open_feedback() -> void:
-	if OS.has_feature("web"):
-		JavaScriptBridge.eval("window.open('%s', '_blank')" % FEEDBACK_URL, true)
+	open_page(FEEDBACK_URL)
+
+# 바깥 페이지를 브라우저(데스크톱)나 새 탭(웹)으로 연다. 웹의 window.open 은 사람이 누른 그 순간에만 열리므로 단추의 pressed 에서 부른다.
+# 시험으로 돌리는 게임에서는 열지 않는다. 단추를 마구 누르는 검사가 사용자의 크롬에 탭을 끝없이 연 적이 있다(2026-12-23).
+# 바깥을 여는 코드는 여기 하나뿐이다(tools/name_lint.py 가 본다).
+func open_page(url: String) -> void:
+	if persist_blocked or OS.has_environment("EOY_TEST") or DisplayServer.get_name() == "headless":
+		print("[page] 시험 중이라 열지 않는다: ", url)
+	elif OS.has_feature("web"):
+		JavaScriptBridge.eval("window.open('%s', '_blank')" % url, true)
 	else:
-		OS.shell_open(FEEDBACK_URL)
+		OS.shell_open(url)
 
 # --- 플레이 습관 프로필. 본문은 scripts/state/PlaystyleProfile.gd ---
 

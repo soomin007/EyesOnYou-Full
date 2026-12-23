@@ -738,10 +738,7 @@ func _on_feedback_pressed() -> void:
 const VERIFY_GALLERY_URL: String = "https://claude.ai/code/artifact/54f220b5-974e-404e-b270-98750e6b69d4"
 
 func _on_verify_gallery_pressed() -> void:
-	if OS.has_feature("web"):
-		JavaScriptBridge.eval("window.open('%s', '_blank')" % VERIFY_GALLERY_URL, true)
-	else:
-		OS.shell_open(VERIFY_GALLERY_URL)
+	GameState.open_page(VERIFY_GALLERY_URL)
 
 func _on_quit_pressed() -> void:
 	get_tree().quit()
