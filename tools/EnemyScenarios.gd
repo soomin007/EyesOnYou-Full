@@ -42,7 +42,7 @@ const CASES: Array = [
 	"pressure", "encounter", "no_player", "player_gone", "no_stage", "snap", "boss_minion", "leave_tree",
 	"rule_sight_front", "rule_sight_back", "rule_sight_wall", "rule_sight_height", "rule_hear", "rule_hear_gate",
 	"rule_pain", "rule_flash", "rule_rush_wall", "rule_grief", "rule_lose", "rule_post", "rule_roused", "rule_offscreen",
-	"rule_rush_ledge",
+	"rule_rush_ledge", "rule_rush_edge",
 	"rule_shutter",
 	"rule_shutter_wait",
 	"rule_sniper_below", "rule_sniper_landing", "rule_sniper_foot", "rule_sniper_post",
@@ -1164,6 +1164,49 @@ func _sc_rule_rush_ledge() -> void:
 			red[0] = int(red[0]) + 1
 		red[1] = _state(0))
 	_expect(_brain(0).shots >= 2, "옆 발판의 요원을 8초 동안 %d번 쏘았다. 달려들 자리가 없는데 번쩍이기만 %d번 했다" % [_brain(0).shots, int(red[0])])
+
+# 발판 끝 앞에서 달려드는 적. 번쩍였으면 끝까지 달리고, 떨어지지 않으며, 달릴 자리가 없으면 아예 번쩍이지 않는다.
+# 번쩍인 뒤 몇 걸음 만에 멈춰 1초를 서 있으면, 공격이 고장 난 것처럼 보이고 끝에 선 요원은 아무것도 하지 않아도 산다.
+func _sc_rule_rush_edge() -> void:
+	var edge: float = 1500.0
+	_plank(900.0, 350.0, 600.0)
+	_plank(1540.0, 350.0, 400.0)
+	for back in [60.0, 90.0, 120.0, 160.0]:      # 순찰병이 선 자리. 끝에서 이만큼 안쪽이다. 60이면 물러나 자리를 벌린 뒤에 달려든다
+		_place(edge - 20.0, 350.0)
+		var i: int = _foes.size()
+		_spawn(PATROL, Vector2(edge - back, 340.0), {"roused": true, "face": 1})
+		var run: Array = [INF, -INF, 0]          # 달리기 시작한 자리, 달려간 가장 먼 자리, 요원이 맞은 횟수
+		run[2] = _player.hits
+		await _play(110, func(_f: int) -> void:
+			if _state(i) == PatrolBehavior.State.CHARGING:
+				run[0] = minf(float(run[0]), _foe(i).global_position.x)
+			if is_finite(float(run[0])):
+				run[1] = maxf(float(run[1]), _foe(i).global_position.x))
+		var dist: float = float(run[1]) - float(run[0])
+		_expect(dist >= 34.0, "끝에서 %.0fpx 안쪽에서 번쩍이고 %.0fpx 만에 멈췄다" % [back, dist])   # 44px 에서 앞뒤 한 틱씩 뺀 값
+		_expect(float(run[1]) <= edge - 20.0 and _foe(i).global_position.y < 352.0, "발판 끝에서 떨어졌다. x=%.0f" % float(run[1]))
+		_expect(_player.hits > int(run[2]), "발판 끝에 가만히 선 요원에게 닿지 않았다. 끝에서 %.0fpx 앞에 멈췄다" % (edge - float(run[1])))
+		_foe(i).queue_free()
+		await _play(2)
+	# 방패병이 끝에 서 있고 요원은 건너편 발판에 있다. 밀칠 자리가 없으니 번쩍이지 않고 버틴다.
+	_place(edge + 60.0, 350.0)
+	var s: int = _foes.size()
+	_spawn(SHIELD, Vector2(edge - 40.0, 340.0), {"roused": true, "face": 1})
+	var tells: Array = [0]
+	await _play(240, func(_f: int) -> void:
+		if _state(s) != ShieldBehavior.State.GUARD:
+			tells[0] = int(tells[0]) + 1)
+	_expect(int(tells[0]) == 0, "밀칠 자리가 없는 방패병이 턱 끝에서 %d프레임 동안 방패를 당기거나 앞을 열고 서 있었다" % int(tells[0]))
+	_foe(s).queue_free()
+	await _play(2)
+	# 폭탄병은 끝까지 달려와 선다.
+	_place(edge + 240.0, 350.0)
+	var b: int = _foes.size()
+	_spawn(BOMBER, Vector2(edge - 420.0, 340.0), {"roused": true, "face": 1})
+	await _play(300)
+	_expect(_alive(_foe(b)) and _foe(b).global_position.y < 352.0, "폭탄병이 발판에서 떨어졌다")
+	var left: float = edge - _foe(b).global_position.x
+	_expect(left < 45.0, "달려오던 폭탄병이 턱에서 %.0fpx 나 앞에 멈췄다" % left)
 
 # 내려오는 셔터 밑에 적이 서 있으면 셔터가 기다린다. 그대로 내려오면 적이 바닥 속으로 밀려 들어간다.
 # 닫히는 문의 옆에 붙어 선 적은 문을 붙들지 않는다.

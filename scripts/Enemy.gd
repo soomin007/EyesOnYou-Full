@@ -76,10 +76,12 @@ const HIT_FLASH_TIME: float = 0.034             # 두 프레임. 길면 연달�
 
 # 가장자리 감지 · 발 앞쪽에 ground/platform이 없으면 떨어지지 않게 dir 반전.
 # 수직 맵에서 적이 작은 발판에서 떨어져 바닥에 모이는 문제 방지.
-# 일반 ROAMING은 36px 앞을 보고, 빠른 상태(CHARGING/STALKING)는 더 멀리(80px) 봐야 안전.
+# 걸을 때나 달릴 때나 36px 앞을 본다. 가장 빠른 밀치기(430px/s)도 한 틱에 7px 이라 끝을 넘지 않는다.
 const EDGE_LOOKAHEAD_X: float = 36.0
-const EDGE_LOOKAHEAD_X_FAST: float = 80.0
 const EDGE_LOOKAHEAD_Y: float = 80.0
+# 달려들기를 시작하려면 앞으로 이만큼은 바닥이 있어야 한다(can_rush). 끝에서 36px 앞에 서므로 적어도 44px 은 달린다.
+# 이보다 짧으면 붉게 번쩍인 뒤 그 자리에 서 버려서 공격이 고장 난 것처럼 보인다.
+const RUSH_ROOM: float = 80.0
 
 # 도감 · 화면 안에 들어와야 트리거되도록 거리/높이 제한
 const ENCOUNTER_X_LIMIT: float = 480.0
@@ -455,6 +457,16 @@ func has_ground_ahead(check_dir: int, lookahead: float = EDGE_LOOKAHEAD_X) -> bo
 	# 발판 위에 있을 때만 의미 있음 · 공중에선 호출하지 말 것.
 	var origin: Vector2 = global_position + Vector2(float(check_dir) * lookahead, -6.0)
 	return not is_clear(origin, origin + Vector2(0.0, EDGE_LOOKAHEAD_Y))
+
+# 보고 있는 쪽으로 gap 만큼 떨어진 요원에게 달려들 수 있는가. 사이의 바닥이 끊겼으면 닿지도 못하고 턱에서 멈춘다.
+func can_rush(gap: float) -> bool:
+	var reach: float = maxf(gap, RUSH_ROOM)
+	var at: float = EDGE_LOOKAHEAD_X
+	while at < reach:
+		if not has_ground_ahead(dir, at):
+			return false
+		at += EDGE_LOOKAHEAD_X
+	return has_ground_ahead(dir, reach)
 
 # 사냥 모드 · 진행 방향 벽(부서지는 엄폐 등)에 막히면 반전 대신 짧은 도약으로 타넘는다.
 # 지면+벽 접촉일 때만 발동, 도약 중(공중)엔 재발동 없음.

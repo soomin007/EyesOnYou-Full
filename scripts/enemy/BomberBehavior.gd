@@ -101,8 +101,8 @@ func _run(speed: float) -> void:
 	if e.post and (e.global_position.x - e.home.x) * float(e.dir) > e.patrol_range:
 		sprinting = false
 		return
-	# 달리는 중이라 발판 끝을 멀리(80px) 본다. 농성 맵은 평지라 보지 않는다(엄폐 꼭대기에서 굳지 않게).
-	if not e.hunt and not e.has_ground_ahead(e.dir, Enemy.EDGE_LOOKAHEAD_X_FAST) and not _drop_ahead():
+	# 농성 맵은 평지라 발판 끝을 보지 않는다(엄폐 꼭대기에서 굳지 않게).
+	if not e.hunt and not e.has_ground_ahead(e.dir) and not _drop_ahead():
 		sprinting = false
 		return
 	e.velocity.x = stride
@@ -114,7 +114,7 @@ func _run(speed: float) -> void:
 func _drop_ahead() -> bool:
 	if e.post or e.senses.player_floor - e.global_position.y < LEVEL_DY:
 		return false
-	var from: Vector2 = e.global_position + Vector2(float(e.dir) * Enemy.EDGE_LOOKAHEAD_X_FAST, -6.0)
+	var from: Vector2 = e.global_position + Vector2(float(e.dir) * Enemy.EDGE_LOOKAHEAD_X, -6.0)
 	return not e.is_clear(from, from + Vector2(0.0, EnemyFooting.MAX_DROP))
 
 func _tick_arming(delta: float) -> void:

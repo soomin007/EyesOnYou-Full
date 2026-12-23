@@ -152,7 +152,7 @@ func _tick_manoeuvre(p: Node2D) -> void:
 	var rushing: bool = volley >= SHOTS_BEFORE_RUSH or cornered
 	if level and e.senses.sees and e.on_screen():
 		# 앞이 끊겼으면 달려들지 않고 쏜다. 달려들어도 한 걸음 만에 멈추니, 옆 발판의 요원 앞에서 붉게 번쩍이기만 되풀이한다.
-		if gap <= CHARGE_RANGE and e.has_ground_ahead(e.dir, Enemy.EDGE_LOOKAHEAD_X_FAST) and EnemyTurns.may_rush(e):
+		if gap <= CHARGE_RANGE and e.can_rush(gap) and EnemyTurns.may_rush(e):
 			_start_charge()
 			return
 		if fire_cd <= 0.0 and gap <= FIRE_RANGE and EnemyTurns.may_aim(e):
@@ -223,8 +223,8 @@ func _tick_telegraph(delta: float) -> void:
 func _tick_charging(delta: float) -> void:
 	e.velocity.x = float(e.dir) * (ELITE_CHARGE_SPEED if e.elite else CHARGE_SPEED)
 	state_timer -= delta
-	# 가장자리 도달 시 즉시 RECOVERING · 빠른 속도라 lookahead 80px
-	var charge_edge_fall: bool = e.is_on_floor() and not e.has_ground_ahead(e.dir, Enemy.EDGE_LOOKAHEAD_X_FAST)
+	# 발판 끝에 닿으면 선다. 전에는 80px 앞에서 서서, 끝에 선 요원은 가만히 있어도 닿지 않았다(2026-12-23).
+	var charge_edge_fall: bool = e.is_on_floor() and not e.has_ground_ahead(e.dir)
 	# 앞을 막은 벽만 본다. 등 뒤의 벽까지 치면, 벽에 부딪히고 돌아선 순찰병이 한 걸음도 못 떼고 제자리에서 번쩍이기만 되풀이한다.
 	var walled: bool = e.is_on_wall() and e.get_wall_normal().x * float(e.dir) < 0.0
 	if walled or charge_edge_fall or state_timer <= 0.0:
