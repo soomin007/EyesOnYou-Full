@@ -521,8 +521,9 @@ def fonts(ja, zh):
     from fontTools import subset
     from fontTools.ttLib import TTFont
     base = set(TTFont(os.path.join(ROOT, "assets", "fonts", "Pretendard-Regular.otf")).getBestCmap())
+    lack = set()   # 일본어 글꼴에 없는 글자. 전각 문장부호가 그렇다. 중국어 글꼴에 담아 빌려 쓴다
     for lang, src, name in [("ja", ja, "han_ja.ttf"), ("zh_CN", zh, "han_zh.ttf")]:
-        used = set("".join(read_po(os.path.join(LOCALE, lang + ".po")).values()))
+        used = lack | set("".join(read_po(os.path.join(LOCALE, lang + ".po")).values()))
         used |= set("日本語简体中文、。，！？「」『』（）：；・～…")
         need = {ord(c) for c in used} - {c for c in base if not (0x3000 <= c < 0xa000 or 0xff00 <= c < 0xfff0)}
         have = set(TTFont(src).getBestCmap())
@@ -534,6 +535,7 @@ def fonts(ja, zh):
         s = subset.Subsetter(opt)
         s.populate(unicodes=sorted(need & have))
         s.subset(f)
+        lack = {chr(c) for c in need - have}
         out = os.path.join(ROOT, "assets", "fonts", name)
         subset.save_font(f, out, opt)
         print(lang, "글자", len(need & have), "없는 글자", "".join(chr(c) for c in sorted(need - have) if c > 32), "크기", os.path.getsize(out) // 1024, "KB")
