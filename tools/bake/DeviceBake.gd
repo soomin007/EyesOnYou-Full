@@ -58,17 +58,43 @@ func _rooms(make: GDScript, job: Dictionary) -> void:
 			var room: String = "%s_%d" % [rid.trim_prefix("route_"), seg]
 			var kit: RefCounted = Kit.new()
 			kit.load_glyphs(str(job["glyphs"]), job["glyph_table"])
-			var names: Array[String] = make.new(kit).place(map, room)
+			var dev: RefCounted = make.new(kit)
+			var names: Array[String] = dev.place(map, room)
+			var count: int = kit._p.size()
+			dev.mount(map, room, -60.0)
+			dev.stains(map, -60.0)
+			for what in _strange(kit):
+				print("[BAKE] FAIL %s 의 붙박이에 방을 굽는 셰이더가 모르는 것이 있다: %s" % [room, what])
 			var walls: PackedStringArray = PackedStringArray()
 			for m in make.mounts(map, room):
 				var q: Rect2 = (m as Dictionary)["area"]
 				walls.append("%s(%d,%d %dx%d z%d)" % [m["what"], int(q.position.x), int(q.position.y), int(q.size.x), int(q.size.y), int(m["z"])])
 			var drawn: Array = await _drawn(r, seg)
-			print("[BAKE] %s\t%s\t%d\t%s\t%s\t%s" % [room, ", ".join(names), kit._p.size(), " ".join(walls), ", ".join(drawn[0]), ", ".join(drawn[1])])
+			print("[BAKE] %s\t%s\t%d\t%s\t%s\t%s" % [room, ", ".join(names), count, " ".join(walls), ", ".join(drawn[0]), ", ".join(drawn[1])])
 	print("[BAKE] DONE")
+
+# 방을 굽는 셰이더가 모르는 도형, 재질, 얼룩. Devices.gd 의 D, X, J 는 조각을 찍는 셰이더만 안다.
+# 붙박이에 섞이면 아무 말 없이 그 부품만 빠진 방이 구워진다(대피 칸의 손잡이 봉이 그랬다).
+static func _strange(kit: RefCounted) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for e in kit._p:
+		var q: Dictionary = e
+		var at: Vector3 = q["at"]
+		if not Kit.S.values().has(int(q["s"])):
+			out.append("도형 %d (%d, %d)" % [int(q["s"]), int(at.x), int(at.y)])
+		if not Kit.M.values().has(int(q["m"])):
+			out.append("재질 %d (%d, %d)" % [int(q["m"]), int(at.x), int(at.y)])
+	for e in kit._k:
+		var j: Dictionary = e
+		var on: Vector3 = j["at"]
+		if not Kit.K.values().has(int(j["kind"])):
+			out.append("얼룩 %d (%d, %d)" % [int(j["kind"]), int(on.x), int(on.y)])
+	return out
 
 # 예전 그림을 일부러 쓰는 것. 출구 표지의 글과 봉쇄 구역의 어둠은 메시로 그리는 편이 낫고, 차단막은 빛이다
 const MEANT: Array[String] = ["ExitSign", "GateField", "Back", "DoorShade"]
+# 구운 몸(BakedProp) 뒤에 까는 어둠. 곁에 구운 몸이 없으면 그것이 곧 예전 그림의 몸이다
+const BEHIND: Array[String] = ["ChaseHazard 의 Body"]
 # 몸을 _draw 로 그리는 장치. 구운 몸이 달려 있지 않으면 예전 그림이다
 const BY_HAND: Array[String] = ["BulletTrap", "Searchlight", "DefenseCore", "DisguisedSpike"]
 
@@ -103,7 +129,9 @@ func _drawn(route: Dictionary, seg: int) -> Array:
 		elif _shader(item).ends_with("_baked.gdshader"):
 			_note(fresh, name_)
 		elif not MEANT.has(name_):
-			_note(old, name_ if title[1] == "" or title[1] == name_ else "%s 의 %s" % [title[1], name_])
+			var full: String = name_ if title[1] == "" or title[1] == name_ else "%s 의 %s" % [title[1], name_]
+			if not BEHIND.has(full) or not item.get_parent().get_children().any(func(m: Node) -> bool: return m is BakedProp):
+				_note(old, full)
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	GameState.restrict_combat_input = false

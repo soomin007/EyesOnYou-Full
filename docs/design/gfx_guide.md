@@ -300,6 +300,7 @@ func rig() -> Dictionary:
 3. 컨베이어가 있는 방의 바닥은 반드시 `cut_floor`로 나눈 상자로 짓는다. 통짜로 지으면 벨트와 구덩이가 바닥 속에 묻힌다.
 4. 자국은 `takes`를 참으로 준 벽과 바닥에만 앉는다. 젖은 바닥이나 물때가 보이지 않으면 이것부터 본다.
 5. 게임 면보다 뒤에 있는 것은 화면에서 조금 위로 올라가 보인다. y 600 에서 z -20 이면 5px 남짓이다. 게임이 그리는 문짝이나 등과 맞닿는 자리는 z 0 에 가깝게 짓고, 크게 확대해 이음매를 본다.
+6. 선로 신호등을 매단 관(z -12)과 응축수 관(z -16)은 화면 밖까지 올라간다. 천장이 있는 방에서는 천장의 앞면을 z -8 보다 앞에 둔다. 그래야 관이 천장 속으로 들어가 보인다.
 
 ### 색의 뜻
 
@@ -321,6 +322,7 @@ func rig() -> Dictionary:
 
 ```
 python tools/bake/devices.py --rooms                     # 방마다 무엇을 함께 굽고 무엇을 게임이 그리는지, 예전 그림이 남았는지(8초)
+                                                         # 붙박이에 조각 전용 도형이 섞였으면 실패로 끝난다
 python tools/hidden_desktop.py --timeout 90 --env EOY_TEX=1 --env SHEET_OUT=<폴더> -- --path . --audio-driver Dummy --windowed --resolution 1280x720 tools/device_sheet.tscn
 python tools/hidden_desktop.py --timeout 180 --env EOY_TEX=1 --env SHOT_OUT=<폴더> -- --path . --audio-driver Dummy --windowed --resolution 1280x720 --fixed-fps 60 --disable-vsync tools/device_states.tscn
 python tools/map_shots.py run <폴더> --only "route_warehouse:1@2000" --shards 1 --no-hud --no-actors
@@ -329,4 +331,4 @@ python tools/map_shots.py run <폴더> --only "route_warehouse:1@2000" --shards 
 - 크게 본 그림이 좋아도 1280x720 실제 크기에서 다시 본다. 부서지는 것, 움직이는 것, 다치는 것이 한눈에 갈리는지가 먼저다.
 - 화면을 흑백으로 바꾸어 밟는 끝이 155 에서 170, 벽이 22 에서 45, 발판의 몸이 45 에서 75 사이인지 본다. 등의 심은 220 을 넘어도 되지만 화면의 0.3%를 넘지 않게 한다.
 - 스위치를 끈 화면이 예전과 점 하나까지 같은지, `map_shots.py trace`로 봇의 궤적이 켠 것과 끈 것에서 같은지 본다. 그림 노드의 수가 달라져 경비의 자리가 바뀐 일이 있었다.
-- 조각의 판은 여섯이고 모두 1.9 MB 다. 어느 방에나 나올 수 있는 것은 `common`(213 KB)과 `still`(248 KB)에 두고, 엄폐물 `cover`(1021 KB), 컨베이어와 콘크리트 덩이 `plant`(195 KB), 잠긴 문과 단말과 봉쇄 구역 `sealed`(197 KB), 물과 김과 전기의 틀 `hazard`(68 KB)는 그것이 있는 방에서만 읽는다. 방을 모두 구우면 `still`과 `hazard`의 붙박이는 필요 없어진다.
+- 조각의 판은 여섯이고 모두 1.9 MB 다. 어느 방에나 나올 수 있는 것은 `common`(213 KB)과 `still`(247 KB)에 두고, 엄폐물 `cover`(1021 KB), 컨베이어와 콘크리트 덩이 `plant`(195 KB), 잠긴 문과 단말과 봉쇄 구역 `sealed`(197 KB), 물과 김과 전기의 틀과 선로 신호등 `hazard`(85 KB)는 그것이 있는 방에서만 읽는다. 방을 모두 구우면 `still`과 `hazard`의 붙박이는 필요 없어진다.
