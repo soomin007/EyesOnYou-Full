@@ -262,7 +262,7 @@ func build(kit: RefCounted) -> void:
 | 1 | `watchtower_0` (세로) | 1280 x 2500 | 예전 그림(뼈대 있음) |
 | 1 | `parking_lot_0` | 3000 x 720 | 예전 그림 |
 | 1 | `demolition_zone_0`, `demolition_zone_1` | 3200, 2800 x 720 | 예전 그림 |
-| 1 | `pump_station_0` | 6200 x 720 | 예전 그림 |
+| 1 | `pump_station_0` | 6200 x 720 | 새 그림 |
 | 1 | `perimeter_0` | 3600 x 720 | 예전 그림 |
 | 1 | `training_0`(튜토리얼) | 3800 x 720 | 새 그림 |
 | 2 | `cooling_0`, `cooling_1`, `cooling_2` | 2800, 4600, 3200 x 720 | 예전 그림 |
