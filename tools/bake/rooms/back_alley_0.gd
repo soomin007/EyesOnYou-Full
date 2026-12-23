@@ -11,6 +11,7 @@ const Parts: GDScript = preload("res://tools/bake/Parts.gd")
 const Devices: GDScript = preload("res://tools/bake/Devices.gd")
 const Night: GDScript = preload("res://tools/bake/parts/Night.gd")
 const Street: GDScript = preload("res://tools/bake/parts/Street.gd")
+const Drill: GDScript = preload("res://tools/bake/parts/Drill.gd")
 
 const ROOM: String = "back_alley_0"
 const LEFT: float = -700.0                # 골목을 이어 놓는 양 끝. 카메라에는 보이지 않는다
@@ -38,7 +39,7 @@ const ROOF_D: float = 262.0               # 빈집의 지붕
 # 빛 묶음(비트)
 enum G { SHUTTER = 1, WINDOW = 2, KITCHEN = 4, SKY = 8, SIGN = 16, STREET = 32, DOOR = 64, GLASS = 128, ATTIC = 256, LOW = 512, PASS = 1024, HAZE = 2048 }
 
-const BRICK: Color = Color(0.118, 0.076, 0.060)
+const BRICK: Color = Color(0.166, 0.108, 0.086)
 const TILE: Color = Color(0.30, 0.31, 0.29)
 const RENDER: Color = Color(0.170, 0.160, 0.142)
 const LAMP: Color = Color(1.0, 0.58, 0.28)
@@ -47,6 +48,7 @@ var k: RefCounted = null
 var p: RefCounted = null
 var st: RefCounted = null
 var s: RefCounted = null
+var dr: RefCounted = null
 var map: Dictionary = MapData.room("route_back_alley", 0)
 var D: Array[Vector3] = []       # 발판들(왼쪽 끝, 오른쪽 끝, 밟는 윗면)
 var placed: Array[String] = []
@@ -68,8 +70,11 @@ func zones() -> Dictionary:
 	}.merged(Night.zones())
 	return out
 
+# 부엌문 틈으로 새어 나온 김. 안쪽 불빛을 받아 문 앞에 옅게 떠 있다
 func beams() -> Array:
-	return []
+	return [
+		{"name": "steam", "from": Vector3(896.0, 500.0, -112.0), "to": Vector3(888.0, 602.0, -112.0), "wide": 30.0, "fog_lights": G.KITCHEN, "behind": -60.0, "floor": GROUND, "soft": [40.0, 16.0, 30.0], "order": [[-112.0, 1.0]], "fog": 0.0040},
+	]
 
 func rig() -> Dictionary:
 	return {"devices": placed, "hosts": [], "ground": GROUND, "slab": [GROUND, GROUND + 13.0, EDGE], "moves": []}
@@ -82,6 +87,7 @@ func build(kit: RefCounted) -> void:
 	p = Parts.new(kit)
 	st = Street.new(kit)
 	s = Night.new(kit, GROUND)
+	dr = Drill.new(kit)
 	D = st.decks(map)
 	_sky()
 	k.zone = "deep"
@@ -97,6 +103,8 @@ func build(kit: RefCounted) -> void:
 	_empty_house()
 	_facility()
 	_decks()
+	_homes()
+	_works()
 	_wires()
 	_under()
 	_marks()
@@ -126,8 +134,12 @@ func _street() -> void:
 	var stone: Dictionary = {"tint": Color(0.150, 0.138, 0.120), "b": Vector4(0.0, 0.0, 0.9, 0.5), "seed": 41, "r": 0.4, "takes": true}
 	k.card(ACROSS)
 	k.block(Vector3(980.0, -190.0, ACROSS - 60.0), Vector3(1560.0, GROUND + 3.0, ACROSS), Kit.M.CONCRETE, stone)
-	k.block(Vector3(1560.0, 96.0, ACROSS - 60.0), Vector3(1830.0, GROUND + 3.0, ACROSS), Kit.M.BRICK, {"tint": BRICK * 1.1, "b": Vector4(0.0, 0.0, 0.8, 0.6), "seed": 42, "takes": true})
+	k.block(Vector3(1560.0, 96.0, ACROSS - 60.0), Vector3(1830.0, GROUND + 3.0, ACROSS), Kit.M.BRICK, {"tint": BRICK * 0.42, "b": Vector4(0.0, 0.0, 0.8, 0.6), "seed": 42, "takes": true})
 	k.block(Vector3(330.0, -60.0, ACROSS - 60.0), Vector3(860.0, GROUND + 3.0, ACROSS), Kit.M.CONCRETE, stone)
+	for e in [[1604.0, 150.0], [1668.0, 150.0], [1732.0, 152.0], [1790.0, 150.0], [1604.0, 240.0], [1668.0, 240.0], [1732.0, 240.0], [1604.0, 330.0], [1668.0, 330.0]]:
+		k.block(Vector3(float(e[0]) - 14.0, float(e[1]) - 20.0, ACROSS), Vector3(float(e[0]) + 14.0, float(e[1]) + 20.0, ACROSS + 1.4), Kit.M.PANE, {"tint": LAMP, "r": 0.1, "b": Vector4(0.30 if float(e[0]) == 1732.0 and float(e[1]) < 200.0 else 0.0, 0.0, 0.8, 2.0)})
+		k.block(Vector3(float(e[0]) - 18.0, float(e[1]) + 20.0, ACROSS), Vector3(float(e[0]) + 18.0, float(e[1]) + 24.0, ACROSS + 5.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.8, "b": Vector4(0.0, 0.0, 0.8, 0.6)})
+	k.block(Vector3(1552.0, 88.0, ACROSS - 60.0), Vector3(1838.0, 98.0, ACROSS + 6.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.7, "b": Vector4(0.0, 0.0, 0.8, 0.6)})
 	var d: RandomNumberGenerator = dice(5)
 	for col in 9:      # 건너편의 창. 몇 군데만 켜져 있다
 		for row in 7:
@@ -232,7 +244,7 @@ func _laundry(x0: float, x1: float, y: float, z: float, foot: float) -> void:
 		var c: float = lerpf(x0, x1, float(e[0]) + 0.05)
 		var t: float = (c - x0) / (x1 - x0)
 		var hang: float = y - 2.0 + 28.0 * t * (1.0 - t)
-		k.put(Kit.S.CLOTH, Vector3(c, hang + float(e[2]) * 0.5, z), Vector3(float(e[1]), float(e[2]) * 0.5, 1.8), Kit.M.TARP, {"tint": e[3], "a": Vector4(8.0, 1.3, 0.0, 0.0), "r": 0.6})
+		k.put(Kit.S.WAVE, Vector3(c, hang + float(e[2]) * 0.5 - 1.0, z), Vector3(float(e[1]), float(e[2]) * 0.5, 1.6), Kit.M.TARP, {"tint": e[3], "a": Vector4(8.6, 1.1, 0.0, 0.0), "takes": false})
 	st.settle(was)
 
 # ── 바닥 ────────────────────────────────────────────────────
@@ -240,7 +252,7 @@ func _laundry(x0: float, x1: float, y: float, z: float, foot: float) -> void:
 func _floor() -> void:
 	floor_ = k.mass(Vector3(LEFT, GROUND, KERB), Vector3(RIGHT, GROUND + 13.0, EDGE), {"sides": "t", "look": "floor"})
 	k.block(Vector3(LEFT, GROUND, -116.0), Vector3(RIGHT, GROUND + 9.0, EDGE - 7.0), Kit.M.ASPHALT, {"tint": Color(0.072, 0.072, 0.074), "b": Vector4(0.94, 0.75, 0.62, 0.55), "seed": 21, "r": 0.6, "takes": true})
-	k.block(Vector3(LEFT, GROUND + 0.5, KERB), Vector3(RIGHT, GROUND + 9.0, -116.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.62, "b": Vector4(0.0, 0.0, 1.0, 0.9), "wear": 0.6, "r": 0.4, "seed": 23, "takes": true})      # 집 앞에 덧바른 시멘트
+	k.block(Vector3(LEFT, GROUND + 0.5, KERB), Vector3(RIGHT, GROUND + 9.0, -116.0), Kit.M.ASPHALT, {"tint": Color(0.088, 0.088, 0.086), "b": Vector4(0.96, 0.35, 0.55, 0.55), "r": 0.4, "seed": 23, "takes": true})      # 집 앞에 덧바른 시멘트. 처마에서 떨어진 물에 젖어 있다
 	var d: RandomNumberGenerator = dice(3)
 	var x: float = LEFT
 	while x < RIGHT - 1.0:      # 경계석
@@ -267,11 +279,11 @@ func _brick_house() -> void:
 	k.zone = "near"
 	_half_shut(SHUT, LIFT)
 	for e in [[330.0, 350.0, 40.0, 40.0, {}], [418.0, 350.0, 50.0, 42.0, {"bars": true, "style": 3.0}], [212.0, 340.0, 40.0, 38.0, {}],
-			[212.0, 246.0, 44.0, 42.0, {"lit": 0.20, "style": 2.0}], [306.0, 250.0, 22.0, 18.0, {}], [412.0, 248.0, 50.0, 42.0, {}],
+			[212.0, 246.0, 44.0, 42.0, {}], [306.0, 250.0, 22.0, 18.0, {}], [412.0, 248.0, 50.0, 42.0, {}],
 			[60.0, 350.0, 46.0, 42.0, {}], [66.0, 250.0, 44.0, 42.0, {}], [390.0, 456.0, 22.0, 18.0, {}],
 			[214.0, 146.0, 44.0, 42.0, {}], [306.0, 148.0, 22.0, 18.0, {}], [412.0, 146.0, 50.0, 42.0, {}], [62.0, 148.0, 44.0, 42.0, {}],
-			[538.0, 404.0, 24.0, 56.0, {"lit": 0.17, "style": 1.0, "dust": 1.0}], [538.0, 304.0, 24.0, 56.0, {"lit": 0.13, "style": 1.0, "dust": 1.0}], [538.0, 204.0, 24.0, 56.0, {}], [538.0, 104.0, 24.0, 56.0, {}]]:      # 오른쪽 끝의 좁은 창 넷은 층 사이에 난 계단실의 창이다
-		st.window(float(e[0]), float(e[1]), BACK, float(e[2]), float(e[3]), e[4])
+			[538.0, 404.0, 24.0, 56.0, {"lit": 0.16, "style": 1.0, "dust": 1.0, "light": Color(1.0, 0.64, 0.34)}], [538.0, 304.0, 24.0, 56.0, {"lit": 0.08, "style": 1.0, "dust": 1.0, "light": Color(1.0, 0.64, 0.34)}], [538.0, 204.0, 24.0, 56.0, {}], [538.0, 104.0, 24.0, 56.0, {}]]:      # 오른쪽 끝의 좁은 창 넷은 층 사이에 난 계단실의 창이다
+		_pane(float(e[0]), float(e[1]), BACK, float(e[2]), float(e[3]), e[4])
 	st.aircon(336.0, 400.0, BACK, {"hang": true, "dir": 1.0, "pipe": 14.0})
 	st.aircon(412.0, 302.0, BACK, {"hang": true, "dir": -1.0, "pipe": 12.0})
 	st.aircon(222.0, 300.0, BACK, {"hang": true, "dir": 1.0, "pipe": 14.0})
@@ -290,7 +302,7 @@ func _annex(x0: float, x1: float, y0: float, y1: float, z1: float) -> void:
 	k.block(Vector3(x1 - 3.0, y0 + 6.0, BACK), Vector3(x1, y1, z1 - 4.0), Kit.M.BOARD, {"tint": Color(0.080, 0.066, 0.052), "b": Vector4(14.0, 1.0, 0.0, 0.3), "takes": true, "seed": 58})
 	k.block(Vector3(x0, y0 + 6.0, BACK), Vector3(x0 + 3.0, y1, z1 - 4.0), Kit.M.PLAIN, st.DULL)
 	k.close()
-	st.window((x0 + x1) * 0.5 - 7.0, y0 + 43.0, z1 - 0.6, x1 - x0 - 78.0, 42.0, {"lit": 0.44, "style": 2.0, "spill": 7.0, "group": G.WINDOW, "panes": 3, "sill": false, "tint": Color(0.078, 0.064, 0.050)})
+	st.window((x0 + x1) * 0.5 - 7.0, y0 + 43.0, z1 - 0.6, x1 - x0 - 78.0, 42.0, {"lit": 0.42, "light": Color(1.0, 0.50, 0.18), "style": 2.0, "spill": 8.0, "group": G.WINDOW, "panes": 3, "sill": false, "tint": Color(0.078, 0.064, 0.050)})
 	var was: int = k._p.size()
 	k.put(Kit.S.BOX, Vector3((x0 + x1) * 0.5, y0 + 2.4, (BACK + z1) * 0.5 + 4.0), Vector3((x1 - x0) * 0.5 + 7.0, 1.0, (z1 - BACK) * 0.5 + 6.0), Kit.M.PAINT, {"rot": Vector3(7.0, 0.0, 0.0), "tint": Color(0.040, 0.044, 0.044), "wear": 0.6, "b": Vector4(0.9, 0.0, 0.0, 1.0)})
 	for e in [[x0 + 18.0, 11.0], [x1 - 30.0, 14.0], [x0 + 74.0, 9.0]]:      # 바람에 날리지 않게 지붕에 얹은 돌과 헌 타이어 대신 놓은 벽돌
@@ -300,6 +312,15 @@ func _annex(x0: float, x1: float, y0: float, y1: float, z1: float) -> void:
 		st.bar(Vector3(float(x), y1 + 46.0, BACK + 1.0), Vector3(float(x), y1 + 4.0, z1 - 8.0), 2.0, 2.0, st.DEEP * 1.2)
 	p.plate(Vector3(x0 - 1.0, y1, z1 - 5.0), Vector3(x1 + 1.0, y1 + 4.8, z1 + 0.8), st.DEEP * 1.3, 0.6)
 	st.settle(was)
+
+# 창 하나. 꺼진 창은 닦은 유리라 바깥이 어렴풋이 비치고, 몇 장만 더럽거나 깨졌다
+func _pane(x: float, y: float, z: float, w: float, h: float, o: Dictionary) -> void:
+	if float(o.get("lit", 0.0)) <= 0.0 and not o.has("dust"):
+		var d: RandomNumberGenerator = dice(int(x) * 3 + int(y))
+		o["dust"] = d.randf_range(0.05, 0.22)
+		if d.randf() < 0.12:
+			o["broken"] = 0.35
+	st.window(x, y, z, w, h, o)
 
 # 덜 내린 셔터. r 은 벽의 구멍이고, lift 만큼 아래가 열려 불 켜진 안이 들여다보인다
 func _half_shut(r: Rect2, lift: float) -> void:
@@ -320,6 +341,15 @@ func _half_shut(r: Rect2, lift: float) -> void:
 	for x in [x0, x1]:
 		p.plate(Vector3(float(x) - 3.4, y0 - 2.0, BACK - 12.0), Vector3(float(x) + 3.4, GROUND, BACK + 1.6), st.DARK, 0.62)
 	p.chunk(Vector3(x0 - 7.0, y0 - 17.0, BACK - 2.0), Vector3(x1 + 7.0, y0 + 1.0, BACK + 15.0), tint * 0.72, 0.55, 1.0)      # 셔터가 말려 들어간 상자
+	for row in 2:      # 안이 비치게 뚫은 구멍 두 줄
+		for i in 9:
+			var hx: float = x0 + 10.0 + 9.0 * float(i)
+			k.block(Vector3(hx - 2.7, y0 + 19.0 + 8.0 * float(row), BACK - 7.4), Vector3(hx + 2.7, y0 + 21.2 + 8.0 * float(row), BACK - 6.2), Kit.M.GLOW, {"tint": LAMP, "b": Vector4(0.62 - 0.05 * absf(float(i) - 5.0) - 0.10 * float(row), 0.0, 0.0, 0.0)})
+	p.plate(Vector3(x0 + 3.0, y0 - 44.0, BACK), Vector3(x1 - 5.0, y0 - 20.0, BACK + 9.0), st.DARK, 0.6)      # 꺼진 가게 간판. 속이 빈 틀에 깨진 판이 반쯤 남았다
+	k.block(Vector3(x0 + 6.0, y0 - 41.0, BACK + 8.6), Vector3(x0 + 52.0, y0 - 23.0, BACK + 9.8), Kit.M.PLAIN, {"tint": Color(0.150, 0.146, 0.130), "b": Vector4(0.3, 0.0, 0.5, 0.3), "takes": true})
+	k.block(Vector3(x0 + 52.0, y0 - 41.0, BACK + 8.6), Vector3(x1 - 8.0, y0 - 23.0, BACK + 9.2), Kit.M.PLAIN, st.HOLE)
+	for q in [-37.0, -28.0]:
+		st.rod(Vector3(x0 + 54.0, y0 + float(q), BACK + 9.4), Vector3(x1 - 10.0, y0 + float(q), BACK + 9.4), 1.1, Color(0.090, 0.090, 0.084))
 	st.settle(was)
 	k.rect_light(Vector3((x0 + x1) * 0.5, y0 - 8.0, -214.0), Vector3(30.0, 0.0, 0.0), Vector3(0.0, 0.0, 24.0), Vector3(0.0, 1.0, 0.0), LAMP, 9.0, 60.0, 86.0, G.SHUTTER)
 	k.rect_light(Vector3((x0 + x1) * 0.5, GROUND - lift * 0.5, BACK - 13.0), Vector3((x1 - x0) * 0.46, 0.0, 0.0), Vector3(0.0, lift * 0.40, 0.0), Vector3(0.0, 0.02, 1.0), LAMP, 15.0, 60.0, 88.0, G.SHUTTER)
@@ -352,9 +382,9 @@ func _tiled_house() -> void:
 	st.wall_with(B0, B1, TOP, GROUND, TILED, Kit.M.TILE, skin, [COOK], TILED - REAR)
 	_kitchen()
 	for e in [[694.0, 296.0, 50.0, 42.0, {}], [792.0, 298.0, 22.0, 18.0, {}], [788.0, 398.0, 22.0, 18.0, {}],
-			[694.0, 194.0, 50.0, 42.0, {"lit": 0.24, "style": 2.0}], [792.0, 198.0, 22.0, 18.0, {}], [962.0, 292.0, 42.0, 42.0, {}],
+			[694.0, 194.0, 50.0, 42.0, {"lit": 0.20, "light": Color(1.0, 0.54, 0.22), "style": 2.0}], [792.0, 198.0, 22.0, 18.0, {}], [962.0, 292.0, 42.0, 42.0, {}],
 			[694.0, 94.0, 50.0, 42.0, {}], [968.0, 92.0, 44.0, 42.0, {}], [1084.0, 92.0, 50.0, 42.0, {}]]:
-		st.window(float(e[0]), float(e[1]), TILED, float(e[2]), float(e[3]), e[4])
+		_pane(float(e[0]), float(e[1]), TILED, float(e[2]), float(e[3]), e[4])
 	st.door(718.0, 448.0, TILED, {"power": 0.0, "w": 34.0, "h": 74.0, "step": 0.6})
 	st.aircon(700.0, 250.0, TILED, {"hang": true, "dir": -1.0, "pipe": 12.0})
 	st.aircon(1080.0, 312.0, TILED, {"hang": true, "dir": 1.0, "pipe": 14.0})
@@ -374,18 +404,18 @@ func _veranda(x0: float, x1: float, y0: float, y1: float, z1: float) -> void:
 	k.close()
 	var h: float = y1 - 46.0 - (y0 + 6.0)
 	var y: float = y0 + 6.0 + h * 0.5
-	for e in [[0.17, 0.33, {"style": 4.0}], [0.50, 0.32, {"lit": 0.38, "style": 2.0, "spill": 5.0, "group": G.WINDOW}], [0.83, 0.33, {"style": 1.0}]]:
+	for e in [[0.17, 0.33, {"style": 4.0}], [0.50, 0.32, {"lit": 0.30, "light": Color(1.0, 0.66, 0.36), "style": 2.0, "spill": 5.0, "group": G.WINDOW}], [0.83, 0.33, {"style": 1.0}]]:
 		var o: Dictionary = e[2]
 		o.merge({"sill": false, "panes": 2, "tint": Color(0.120, 0.122, 0.118)})
-		st.window(lerpf(x0, x1, float(e[0])), y, z1 - 3.0, (x1 - x0) * float(e[1]) - 6.0, h - 4.0, o)
+		_pane(lerpf(x0, x1, float(e[0])), y, z1 - 3.0, (x1 - x0) * float(e[1]) - 6.0, h - 4.0, o)
 
 # 난간만 있는 베란다. 이불이 난간에 걸려 있다
 func _ledge(x0: float, x1: float, y: float, z1: float) -> void:
 	k.solid(Vector3(x0, y, TILED), Vector3(x1, y + 7.0, z1), Kit.M.CONCRETE, st.SOOTY, {"sides": "b"})
 	var was: int = k._p.size()
 	p.railing(x0 + 1.0, x1 - 1.0, y, z1 - 3.0, 32.0, 21.0, st.DARK, 1.0)
-	k.put(Kit.S.CLOTH, Vector3(x0 + 46.0, y - 14.0, z1 + 0.6), Vector3(27.0, 19.0, 1.6), Kit.M.TARP, {"tint": Color(0.190, 0.180, 0.160), "a": Vector4(9.0, 1.2, 0.0, 0.0), "r": 0.6})
-	k.put(Kit.S.CLOTH, Vector3(x0 + 96.0, y - 18.0, z1 + 0.6), Vector3(14.0, 14.0, 1.4), Kit.M.TARP, {"tint": Color(0.130, 0.075, 0.056), "a": Vector4(7.0, 1.0, 0.0, 0.0), "r": 0.6})
+	k.put(Kit.S.WAVE, Vector3(x0 + 46.0, y - 15.0, z1 + 0.6), Vector3(27.0, 19.0, 1.6), Kit.M.TARP, {"tint": Color(0.190, 0.180, 0.160), "a": Vector4(13.0, 1.0, 0.0, 0.0), "takes": false})
+	k.put(Kit.S.WAVE, Vector3(x0 + 98.0, y - 19.0, z1 + 0.6), Vector3(14.0, 14.0, 1.4), Kit.M.TARP, {"tint": Color(0.130, 0.075, 0.056), "a": Vector4(10.0, 0.9, 0.0, 0.0), "takes": false})
 	st.settle(was)
 
 func _kitchen() -> void:
@@ -448,22 +478,40 @@ func _low_house() -> void:
 	k.face(m, "t", Vector3(C0, ROOF, REAR), Vector3(C1, ROOF + 4.0, BACK))
 	k.reopen(m)
 	k.block(Vector3(C0 + 2.0, ROOF - 0.6, REAR + 4.0), Vector3(C1, ROOF + 2.0, BACK - 12.0), Kit.M.PLAIN, {"tint": Color(0.030, 0.044, 0.038), "b": Vector4(0.7, 0.0, 0.0, 0.0), "takes": true})      # 초록 방수칠을 한 옥상
+	k.block(Vector3(C0 - 0.8, ROOF + 2.0, REAR), Vector3(C0 + 3.0, GROUND, BACK - 22.0), Kit.M.BRICK, {"tint": BRICK * 0.9, "b": Vector4(0.0, 0.0, 1.0, 0.9), "seed": 72, "takes": true})      # 틈 쪽의 옆벽은 미장을 하지 않은 벽돌이다
 	k.close()
-	st.window(1692.0, 550.0, BACK, 164.0, 96.0, {"lit": 0.44, "style": 4.0, "panes": 4, "sill": false, "spill": 9.0, "dust": 0.9, "group": G.GLASS, "tint": Color(0.074, 0.062, 0.050)})
-	st.window(1368.0, 398.0, BACK, 40.0, 40.0, {"bars": true})
-	st.window(1544.0, 398.0, BACK, 36.0, 38.0, {})
-	st.window(1700.0, 398.0, BACK, 62.0, 42.0, {"style": 2.0})
+	k.card(BACK)
+	for e in [[1352.0, 482.0, 27.0, 21.0, 5.0], [1590.0, 366.0, 34.0, 15.0, -4.0], [1764.0, 472.0, 19.0, 13.0, 8.0]]:
+		k.put(Kit.S.RAGGED, Vector3(float(e[0]), float(e[1]), BACK), Vector3(float(e[2]), float(e[3]), 0.7), Kit.M.BRICK, {"rot": Vector3(0.0, 0.0, float(e[4])), "tint": BRICK * 0.95, "b": Vector4(0.0, 0.0, 0.9, 0.9), "a": Vector4(15.0, 9.0, 1.0, 1.0), "seed": 73, "takes": true})
+	k.uncard()
+	var was2: int = k._p.size()
+	st.run([Vector3(1640.0, ROOF + 26.0, BACK + 3.4), Vector3(1640.0, 440.0, BACK + 3.4), Vector3(1600.0, 440.0, BACK + 3.4), Vector3(1600.0, 540.0, BACK + 3.4)], 1.5, {"tint": Color(0.110, 0.108, 0.098), "bend": 4.0})
+	k.block(Vector3(1593.0, 540.0, BACK), Vector3(1607.0, 562.0, BACK + 9.0), Kit.M.PAINT, {"tint": Color(0.140, 0.140, 0.132), "wear": 0.5, "r": 1.6})
+	p.plate(Vector3(1426.0, 486.0, BACK), Vector3(1454.0, 510.0, BACK + 5.0), Color(0.080, 0.084, 0.080), 0.6)      # 환풍구
+	k.put(Kit.S.FAN, Vector3(1440.0, 498.0, BACK + 5.4), Vector3(9.4, 9.4, 1.2), Kit.M.PAINT, {"tint": Color(0.040, 0.042, 0.042), "a": Vector4(4.0, 4.2, 2.2, 0.5)})
+	st.settle(was2)
+	st.window(1692.0, 550.0, BACK, 164.0, 96.0, {"lit": 0.34, "light": Color(1.0, 0.56, 0.22), "style": 4.0, "panes": 4, "sill": false, "spill": 9.0, "dust": 0.9, "group": G.GLASS, "tint": Color(0.074, 0.062, 0.050)})
+	_pane(1368.0, 398.0, BACK, 40.0, 40.0, {"bars": true})
+	_pane(1544.0, 398.0, BACK, 36.0, 38.0, {})
+	_pane(1700.0, 398.0, BACK, 62.0, 42.0, {"style": 2.0})
 	st.door(1458.0, 448.0, BACK, {"power": 0.0, "w": 32.0, "h": 72.0, "step": 0.6})
-	st.window(1392.0, 520.0, BACK, 22.0, 18.0, {})
+	_pane(1392.0, 520.0, BACK, 22.0, 18.0, {})
+	var was: int = k._p.size()      # 유리문 위의 짧은 차양
+	k.put(Kit.S.BOX, Vector3(1692.0, 494.0, BACK + 14.0), Vector3(92.0, 1.0, 14.6), Kit.M.PAINT, {"rot": Vector3(15.0, 0.0, 0.0), "tint": Color(0.048, 0.056, 0.054), "wear": 0.6, "b": Vector4(0.9, 0.0, 0.0, 1.0)})
+	p.plate(Vector3(1600.0, 497.0, BACK + 26.0), Vector3(1784.0, 501.0, BACK + 28.0), Color(0.060, 0.070, 0.068), 0.6)
+	for x in [1606.0, 1692.0, 1778.0]:
+		st.bar(Vector3(float(x), 484.0, BACK + 1.0), Vector3(float(x), 497.0, BACK + 25.0), 1.0, 1.0, st.DEEP)
+	st.settle(was)
 
 # ── 빈집. 창을 모두 벽돌로 막았다 ────────────────────────────
 
 func _empty_house() -> void:
-	var skin: Dictionary = {"tint": BRICK * 0.80, "b": Vector4(0.0, 0.0, 1.0, 0.95), "seed": 81, "wear": 0.0, "r": 0.0, "takes": true}
+	var skin: Dictionary = {"tint": BRICK * 0.66, "b": Vector4(0.0, 0.0, 1.0, 0.95), "seed": 81, "wear": 0.0, "r": 0.0, "takes": true}
 	var m: int = st.wall_with(C1, D1, ROOF_D, GROUND, BACK - 6.0, Kit.M.BRICK, skin, [], BACK - 6.0 - REAR)
 	k.face(m, "t", Vector3(C1, ROOF_D, REAR), Vector3(D1, ROOF_D + 4.0, BACK - 6.0))
 	for e in [[1856.0, 334.0, 44.0, 42.0], [1966.0, 336.0, 46.0, 42.0], [1858.0, 440.0, 44.0, 42.0], [1968.0, 440.0, 46.0, 42.0], [1962.0, 560.0, 42.0, 80.0]]:
 		_blocked(float(e[0]), float(e[1]), BACK - 6.0, float(e[2]), float(e[3]))
+	k.mark(Kit.K.SPRAY, Vector3(1912.0, 390.0, BACK - 6.0), Vector2(30.0, 30.0), Kit.F.WALL, Color(0.150, 0.040, 0.028), 0.8, Vector4(0.0, 2.0, 0.0, 3.0))      # 헐릴 집에 래커로 그어 둔 동그라미
 	st.parapet(C1, D1, ROOF_D, BACK - 18.0, BACK - 6.0, {"h": 16.0, "mat": Kit.M.BRICK, "tint": BRICK * 0.7})
 
 # 시멘트 벽돌로 막은 창
@@ -519,6 +567,186 @@ func _shed(d: Vector3) -> void:
 	for x in [x0 + 8.0, x1 - 8.0]:
 		st.bar(Vector3(float(x), d.z + 42.0, front), Vector3(float(x), d.z + 8.0, -6.0), 1.6, 1.6, st.DEEP)
 
+# ── 살림 ────────────────────────────────────────────────────
+
+# 집 앞에 내놓은 것들. 문마다 그 집에서 쓰는 물건이 붙어 있다
+func _homes() -> void:
+	# 벽돌집: 살림집의 뒷문, 계량기, 화분
+	st.door(236.0, GROUND, BACK, {"power": 0.0, "w": 34.0, "h": 76.0, "step": 0.6, "tint": Color(0.070, 0.062, 0.050)})
+	_meters(282.0, 548.0, BACK)
+	_pots(176.0, GROUND, BACK + 12.0, 2)
+	for e in [[358.0, 0.0], [412.0, 5.0]]:      # 밟는 판 밑의 큰 실외기 둘
+		st.aircon(float(e[0]), GROUND, BACK + float(e[1]), {"w": 40.0, "h": 34.0, "d": 15.0, "dir": 1.0 if float(e[1]) > 0.0 else -1.0})
+	st.bags(616.0, GROUND, -128.0, 3)
+	_mop(603.0, GROUND, BACK + 7.0)
+	k.block(Vector3(A1, 492.0, TILED - 8.0), Vector3(B0, GROUND, TILED - 5.0), Kit.M.TIN, {"shape": Kit.S.WAVE, "tint": Color(0.070, 0.078, 0.076), "a": Vector4(7.4, 1.5, 0.0, 0.0), "b": Vector4(60.0, 120.0, 0.7, 1.0), "takes": true})      # 틈을 막은 함석판
+	for e in [[156.0, -300.0], [330.0, -270.0], [344.0, -270.0]]:      # 두 집 사이의 틈을 건너는 관
+		st.rod(Vector3(A1 - 2.0, float(e[0]), float(e[1])), Vector3(B0 + 2.0, float(e[0]) + 3.0, float(e[1])), 2.0, st.DEEP)
+	# 타일집: 밥집의 뒷문
+	_crates(664.0, GROUND, TILED + 6.0, [3, 2])
+	_cans(748.0, GROUND, TILED + 8.0)
+	_tub(868.0, GROUND, TILED + 24.0)
+	for x in [956.0, 971.0]:
+		_gas(float(x), GROUND, TILED + 10.0)
+	st.run([Vector3(956.0, 553.0, TILED + 10.0), Vector3(956.0, 545.0, TILED + 6.0), Vector3(964.0, 540.0, TILED + 3.0), Vector3(944.0, 534.0, TILED + 3.0)], 0.9, {"mat": Kit.M.RUBBER, "tint": Color(0.050, 0.048, 0.044), "bend": 4.0})
+	_crates(996.0, GROUND, TILED + 6.0, [1])
+	# 틈: 큰길 쪽의 쪽문과 빨랫줄
+	k.zone = "mid"
+	k.card(REAR + 14.0)
+	for e in [[1180.0, 1233.0], [1240.0, 1292.0]]:
+		p.plate(Vector3(float(e[0]), 552.0, REAR + 13.0), Vector3(float(e[1]), 596.0, REAR + 14.6), st.DEEP, 0.7)
+		for y in [506.0, 551.0]:
+			st.rod(Vector3(float(e[0]), float(y), REAR + 14.0), Vector3(float(e[1]), float(y), REAR + 14.0), 1.6, st.DEEP)
+		for i in 7:
+			st.post(lerpf(float(e[0]) + 1.0, float(e[1]) - 1.0, float(i) / 6.0), 502.0, 552.0, REAR + 14.0, 1.1, st.DEEP)
+	k.uncard()
+	_laundry(1180.0, 1294.0, 430.0, -330.0, 430.0)
+	k.zone = "near"
+	# 낮은 집: 자전거, 유리문 옆의 화분과 걸상
+	_bike(1352.0, GROUND, BACK + 10.0)
+	_pots(1590.0, GROUND, BACK + 10.0, 1)
+	_stool(1786.0, GROUND, BACK + 20.0)
+	st.downpipe(1306.0, ROOF - 4.0, GROUND, BACK, 2.8)
+	st.downpipe(1802.0, ROOF_D + 6.0, GROUND, BACK - 6.0, 2.6)
+
+# 플라스틱 짐 상자를 쌓은 것. cols 는 줄마다 쌓은 수
+func _crates(x: float, y: float, z: float, cols: Array) -> void:
+	var d: RandomNumberGenerator = dice(int(x))
+	var tones: Array = [Color(0.040, 0.062, 0.052), Color(0.090, 0.038, 0.028), Color(0.036, 0.050, 0.070)]
+	for c in cols.size():
+		for r in int(cols[c]):
+			var was: int = k._p.size()
+			var cx: float = x + 25.0 * float(c) + d.randf_range(-1.2, 1.2)
+			var top: float = y - 17.0 * float(r + 1)
+			var tint: Color = (tones[(c + r * 2) % 3] as Color) * d.randf_range(0.8, 1.1)
+			k.block(Vector3(cx - 11.5, top + 0.8, z), Vector3(cx + 11.5, top + 17.0, z + 24.0), Kit.M.PAINT, {"tint": tint, "wear": 0.25, "r": 1.0, "b": Vector4(0.7, 0.0, 0.0, 0.6), "takes": true})
+			for i in 3:
+				k.block(Vector3(cx - 9.6 + 6.6 * float(i), top + 5.4, z + 23.4), Vector3(cx - 4.0 + 6.6 * float(i), top + 13.0, z + 24.3), Kit.M.PLAIN, st.HOLE)
+			p.plate(Vector3(cx - 12.0, top + 0.4, z - 0.4), Vector3(cx + 12.0, top + 2.6, z + 24.6), tint * 0.9, 0.3)
+			st.settle(was)
+
+# 식당에서 쓰고 내놓은 네모난 기름통
+func _cans(x: float, y: float, z: float) -> void:
+	var was: int = k._p.size()
+	for e in [[0.0, 0.0, 0.0, 0.0], [9.0, 0.0, 2.0, 7.0], [18.2, 0.0, -1.0, -4.0], [4.0, 1.0, 0.5, 12.0], [13.4, 1.0, 0.0, -6.0]]:
+		var c := Vector3(x + float(e[0]), y - 5.8 - 11.4 * float(e[1]), z + 5.0 + float(e[2]))
+		k.put(Kit.S.BOX, c, Vector3(4.0, 5.6, 4.0), Kit.M.GALV, {"rot": Vector3(0.0, float(e[3]), 0.0), "tint": Parts.ZINC * 0.55, "wear": 0.7, "r": 0.7, "seed": int(c.x)})
+		k.put(Kit.S.TUBE, c + Vector3(0.0, -5.9, 0.0), Vector3(1.6, 0.7, 1.6), Kit.M.GALV, {"tint": Parts.ZINC * 0.4, "a": Vector4(0.6, 0.0, 0.0, 0.0)})
+	st.settle(was)
+
+# 부엌에 대는 가스통. 사슬로 벽에 묶여 있다
+func _gas(x: float, y: float, z: float) -> void:
+	k.card(z)
+	var tint := Color(0.170, 0.172, 0.166)
+	k.put(Kit.S.CYL, Vector3(x, y - 19.0, z), Vector3(6.2, 17.0, 6.2), Kit.M.PAINT, {"tint": tint, "wear": 0.6, "r": 3.0, "b": Vector4(0.8, 0.0, 0.0, 0.0), "takes": true})
+	k.put(Kit.S.TUBE, Vector3(x, y - 1.6, z), Vector3(6.0, 1.6, 6.0), Kit.M.PAINT, {"tint": tint * 0.6, "wear": 0.7, "a": Vector4(1.0, 0.0, 0.0, 0.0)})
+	k.put(Kit.S.TUBE, Vector3(x, y - 41.0, z), Vector3(4.6, 3.4, 4.6), Kit.M.PAINT, {"tint": tint * 0.7, "wear": 0.6, "a": Vector4(0.8, 0.0, 0.0, 0.0)})
+	st.post(x, y - 43.0, y - 36.0, z, 1.4, Parts.BARE * 0.6, Kit.M.STEEL)
+	k.bar(Kit.S.CHAIN, Vector3(x - 9.0, y - 27.0, z + 4.0), Vector3(x + 9.0, y - 27.0, z + 4.0), 1.1, 1.1, Kit.M.STEEL, {"tint": Parts.BARE * 0.5, "a": Vector4(3.0, 0.5, 0.0, 0.0)})
+	k.uncard()
+
+# 함지. 물이 담겨 있다
+func _tub(x: float, y: float, z: float) -> void:
+	var was: int = k._p.size()
+	k.put(Kit.S.CONE, Vector3(x, y - 6.5, z), Vector3(13.0, 6.5, 13.0), Kit.M.RUBBER, {"tint": Color(0.105, 0.036, 0.026), "a": Vector4(13.0, 10.0, 0.0, 0.0)})
+	k.put(Kit.S.TUBE, Vector3(x, y - 13.0, z), Vector3(13.8, 1.0, 13.8), Kit.M.RUBBER, {"tint": Color(0.120, 0.042, 0.030), "a": Vector4(1.4, 0.0, 0.0, 0.0)})
+	k.put(Kit.S.CYL, Vector3(x, y - 12.6, z), Vector3(12.0, 0.5, 12.0), Kit.M.WATER, {"tint": Color(0.020, 0.026, 0.028), "b": Vector4(0.2, 0.0, 0.0, 0.5)})
+	st.settle(was)
+
+# 벽에 기대 놓은 대걸레와 들통
+func _mop(x: float, y: float, z: float) -> void:
+	k.card(z)
+	st.rod(Vector3(x - 8.0, y - 50.0, z), Vector3(x + 1.0, y - 8.0, z), 0.9, Color(0.130, 0.104, 0.074), Kit.M.WOOD)
+	k.put(Kit.S.BUSH, Vector3(x + 2.0, y - 5.0, z), Vector3(6.0, 5.0, 3.0), Kit.M.ROPE, {"tint": Color(0.150, 0.145, 0.130), "a": Vector4(2.6, 1.0, 0.0, 0.0), "takes": false})
+	k.uncard()
+
+# 전기와 가스의 계량기. 관이 위에서 내려와 저마다 하나씩 거쳐 간다
+func _meters(x: float, y: float, z: float) -> void:
+	var was: int = k._p.size()
+	p.plate(Vector3(x - 19.0, y - 26.0, z), Vector3(x + 19.0, y + 4.0, z + 2.0), Color(0.080, 0.070, 0.056), 0.6)
+	for i in 3:
+		var cx: float = x - 12.4 + 12.4 * float(i)
+		k.block(Vector3(cx - 5.0, y - 22.0, z + 2.0), Vector3(cx + 5.0, y - 6.0, z + 8.6), Kit.M.PAINT, {"tint": Color(0.150, 0.150, 0.142), "wear": 0.4, "r": 1.4})
+		k.put(Kit.S.CYL, Vector3(cx, y - 16.0, z + 9.0), Vector3(3.7, 1.0, 3.7), Kit.M.PANE, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Color(0.05, 0.05, 0.05), "b": Vector4(0.0, 0.0, 0.8, 1.0)})
+		st.post(cx, y - 6.0, y + 10.0, z + 4.0, 0.9, st.DARK)
+	st.post(x + 12.4, 501.0, y - 26.0, z + 4.0, 1.2, st.DARK)
+	st.run([Vector3(x - 12.4, y + 10.0, z + 4.0), Vector3(x + 12.4, y + 10.0, z + 4.0), Vector3(x + 12.4, GROUND, z + 4.0)], 1.2, {"tint": st.DARK, "bend": 2.4})
+	st.settle(was)
+
+# 스티로폼 상자에 심은 푸성귀
+func _pots(x: float, y: float, z: float, n: int) -> void:
+	var d: RandomNumberGenerator = dice(int(x) + 3)
+	for i in n:
+		var was: int = k._p.size()
+		var cx: float = x + 21.0 * float(i)
+		k.block(Vector3(cx - 9.0, y - 9.5, z), Vector3(cx + 9.0, y, z + 13.0), Kit.M.PLAIN, {"tint": Color(0.170, 0.168, 0.158), "b": Vector4(0.2, 0.0, 0.8, 0.6), "r": 0.8, "takes": true})
+		for q in 3:
+			var h: float = d.randf_range(6.0, 11.0)
+			k.put(Kit.S.BUSH, Vector3(cx - 5.0 + 5.0 * float(q), y - 9.0 - h * 0.7, z + 6.0), Vector3(5.4, h, 5.0), Kit.M.LEAF, {"tint": Color(0.034, 0.050, 0.022), "a": Vector4(4.4, 1.6, 0.3, 3.0), "takes": false})
+		st.settle(was)
+
+# 등받이 없는 플라스틱 걸상
+func _stool(x: float, y: float, z: float) -> void:
+	k.card(z)
+	var tint := Color(0.110, 0.044, 0.034)
+	k.block(Vector3(x - 6.4, y - 15.0, z - 6.0), Vector3(x + 6.4, y - 13.0, z + 6.0), Kit.M.PAINT, {"tint": tint * 0.8, "wear": 0.2, "r": 0.9, "b": Vector4(0.5, 0.0, 0.0, 0.8)})
+	for q in [-1.0, 1.0]:
+		st.bar(Vector3(x + 5.2 * float(q), y - 13.0, z + 3.0), Vector3(x + 7.4 * float(q), y, z + 5.0), 1.3, 1.3, tint)
+	st.bar(Vector3(x - 6.4, y - 6.0, z + 3.6), Vector3(x + 6.4, y - 6.0, z + 3.6), 0.9, 0.9, tint * 0.9)
+	k.uncard()
+
+# 벽에 기대 세운 자전거. 앞이 오른쪽을 본다
+func _bike(x: float, y: float, z: float) -> void:
+	k.card(z)
+	var tint := Color(0.052, 0.060, 0.062)
+	var a := Vector3(x - 17.0, y - 10.6, z)
+	var b := Vector3(x + 17.0, y - 10.6, z)
+	for c in [a, b]:
+		k.put(Kit.S.SHEAVE, c, Vector3(10.6, 10.6, 0.9), Kit.M.RUBBER, {"tint": Color(0.030, 0.030, 0.031), "a": Vector4(1.5, 0.34, 1.3, 11.0)})
+	var seat := Vector3(x - 7.0, y - 27.0, z)
+	var crank := Vector3(x - 3.0, y - 9.6, z)
+	var head := Vector3(x + 11.0, y - 26.0, z)
+	for e in [[a, crank], [a, seat], [crank, seat + Vector3(0.0, 1.0, 0.0)], [crank, head], [seat + Vector3(1.0, 5.0, 0.0), head], [b, head + Vector3(-1.0, -6.0, 0.0)]]:
+		st.rod(e[0], e[1], 1.0, tint)
+	k.block(Vector3(seat.x - 5.0, seat.y - 3.0, z - 2.0), Vector3(seat.x + 4.0, seat.y - 0.6, z + 2.0), Kit.M.RUBBER, {"tint": Color(0.030, 0.028, 0.027), "r": 1.0})
+	st.rod(head + Vector3(-1.4, -6.0, 0.0), head + Vector3(-5.0, -8.4, 0.0), 0.9, Parts.BARE * 0.5, Kit.M.STEEL)
+	k.block(Vector3(b.x - 5.0, y - 34.0, z - 6.0), Vector3(b.x + 8.0, y - 24.0, z + 6.0), Kit.M.PAINT, {"shape": Kit.S.PERF, "tint": tint * 0.8, "a": Vector4(3.2, 0.9, 0.0, 0.0), "wear": 0.5})
+	k.block(Vector3(a.x - 9.0, y - 23.0, z - 3.0), Vector3(a.x + 8.0, y - 21.6, z + 3.0), Kit.M.PAINT, {"tint": tint * 0.8, "wear": 0.6})
+	k.put(Kit.S.SHEAVE, crank, Vector3(3.4, 3.4, 0.8), Kit.M.STEEL, {"tint": Parts.BARE * 0.4, "a": Vector4(0.8, 0.5, 0.8, 5.0)})
+	k.uncard()
+
+# ── 시설 쪽의 물건 ──────────────────────────────────────────
+
+func _works() -> void:
+	# 레버에서 감개와 숨은 칸으로 올라가는 전선관. 레버가 무엇을 여는지 벽이 알려 준다
+	st.run([Vector3(2092.0, GROUND, BACK + 3.0), Vector3(2092.0, 330.0, BACK + 3.0), Vector3(2256.0, 330.0, BACK + 3.0)], 1.7, {"tint": Parts.ZINC * 0.34, "mat": Kit.M.GALV, "bend": 7.0})
+	st.run([Vector3(2084.0, GROUND, BACK + 3.0), Vector3(2084.0, 170.0, BACK + 3.0), Vector3(2098.0, 170.0, BACK + 3.0)], 1.7, {"tint": Parts.ZINC * 0.34, "mat": Kit.M.GALV, "bend": 7.0})
+	var was: int = k._p.size()
+	for y in [560.0, 470.0, 384.0, 262.0]:
+		p.plate(Vector3(2079.0, float(y) - 1.4, BACK), Vector3(2097.0, float(y) + 1.4, BACK + 5.4), st.DARK, 0.6)
+	st.settle(was)
+	# 높은 데에 난 가는 감시창. 안쪽 불이 조금 샌다
+	k.card(BACK)
+	p.plate(Vector3(2420.0, 138.0, BACK), Vector3(2560.0, 143.0, BACK + 9.0), st.DARK, 0.6)
+	k.block(Vector3(2424.0, 143.0, BACK), Vector3(2556.0, 156.0, BACK + 0.8), Kit.M.PLAIN, st.HOLE)
+	k.block(Vector3(2426.0, 145.0, BACK + 0.4), Vector3(2512.0, 153.0, BACK + 1.2), Kit.M.PANE, {"tint": LAMP, "b": Vector4(0.30, 0.0, 0.9, 1.0), "r": 0.1})
+	k.uncard()
+	# 고장 난 감시 카메라. 까치발에서 떨어져 전선에 매달려 있다. 이 골목이 경비의 눈에 들지 않는 까닭이다
+	was = k._p.size()
+	p.plate(Vector3(2514.0, 366.0, BACK), Vector3(2526.0, 382.0, BACK + 2.4), st.DARK, 0.6)
+	st.rod(Vector3(2520.0, 374.0, BACK + 2.0), Vector3(2520.0, 374.0, BACK + 24.0), 1.5, st.DARK)
+	p.sag(Vector3(2520.0, 375.0, BACK + 22.0), Vector3(2512.0, 402.0, BACK + 24.0), 5.0, 0.8)
+	k.put(Kit.S.BOX, Vector3(2509.0, 413.0, BACK + 24.0), Vector3(5.0, 11.0, 5.0), Kit.M.PAINT, {"rot": Vector3(0.0, 0.0, 17.0), "tint": Color(0.150, 0.150, 0.142), "wear": 0.5, "r": 1.0})
+	k.put(Kit.S.CYL, Vector3(2505.6, 424.4, BACK + 24.0), Vector3(3.6, 1.6, 3.6), Kit.M.PANE, {"rot": Vector3(0.0, 0.0, 17.0), "tint": Color(0.05, 0.05, 0.05), "b": Vector4(0.0, 0.5, 0.6, 1.0)})
+	st.settle(was)
+	# 벽 밑의 두꺼운 굽
+	k.mass(Vector3(D1 - 2.0, 566.0, BACK), Vector3(E0 + 2.0, GROUND, BACK + 12.0), {"sides": "tl"})
+	k.block(Vector3(D1 - 2.0, 566.0, BACK), Vector3(E0 + 2.0, GROUND, BACK + 12.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.60, "b": Vector4(0.0, 0.0, 1.0, 0.9), "r": 1.4, "seed": 93, "takes": true})
+	k.close()
+	st.downpipe(2584.0, TOP, GROUND, BACK, 4.2, {"head": false})
+	k.letters("way", Vector3(2468.0, 246.0, BACK), 26.0, Kit.F.WALL, Color(0.40, 0.395, 0.37), 0.72)
+	dr.sandbags(2016.0, GROUND, BACK + 8.0, 2, 2)      # 빈집에서 헐어 낸 것을 담은 자루
+
 # ── 전선 ────────────────────────────────────────────────────
 
 func _wires() -> void:
@@ -530,23 +758,65 @@ func _wires() -> void:
 
 # ── 바닥 아래 ────────────────────────────────────────────────
 
+# 길을 자른 앞면. 살림집 쪽은 흙에 헌 관이 묻혀 있고, 시설 쪽은 두꺼운 콘크리트 기초다
 func _under() -> void:
 	k.zone = "low"
-	k.block(Vector3(LEFT, GROUND + 9.0, -40.0), Vector3(RIGHT, GROUND + 260.0, EDGE - 4.0), Kit.M.GRAVEL, {"tint": Color(0.070, 0.058, 0.047), "b": Vector4(0.2, 6.2, 0.5, 0.0), "seed": 25})
+	k.block(Vector3(LEFT, GROUND + 9.0, -40.0), Vector3(2030.0, GROUND + 260.0, EDGE - 5.0), Kit.M.GRAVEL, {"tint": Color(0.066, 0.055, 0.045), "b": Vector4(0.10, 7.4, 0.6, 0.0), "seed": 25, "takes": true})
+	k.block(Vector3(2030.0, GROUND + 9.0, -40.0), Vector3(RIGHT, GROUND + 260.0, EDGE - 3.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.62, "b": Vector4(180.0, 96.0, 0.9, 0.7), "seed": 26, "r": 1.0, "takes": true})
+	var d: RandomNumberGenerator = dice(61)
+	var was: int = k._p.size()
+	k.card(EDGE)
+	for i in 34:      # 흙에 박힌 돌과 벽돌 조각
+		var x: float = -120.0 + 62.0 * float(i) + d.randf_range(-24.0, 24.0)
+		if x > 1990.0:
+			break
+		var y: float = GROUND + d.randf_range(24.0, 180.0)
+		var r: float = d.randf_range(3.0, 8.5)
+		k.put(Kit.S.ROCK if i % 4 > 0 else Kit.S.BOX, Vector3(x, y, EDGE - 6.0), Vector3(r * 1.3, r * 0.8, 4.0), Kit.M.CONCRETE if i % 4 > 0 else Kit.M.PLAIN, {"rot": Vector3(0.0, 0.0, d.randf_range(-24.0, 24.0)), "tint": Color(0.060, 0.056, 0.050) if i % 4 > 0 else Color(0.070, 0.040, 0.030), "b": Vector4(0.0, 0.0, 0.8, 0.8), "r": 0.8})
+	# 골목을 따라 묻힌 수도관. 이음쇠의 간격이 고르지 않고, 한 군데는 물이 새서 흙이 젖었다
+	var iron: Dictionary = {"tint": Color(0.080, 0.064, 0.052), "wear": 0.75, "b": Vector4(0.6, 0.0, 0.0, 0.6)}
+	k.bar(Kit.S.CYL, Vector3(LEFT, 672.0, EDGE - 8.0), Vector3(1744.0, 672.0, EDGE - 8.0), 10.0, 10.0, Kit.M.RUST, iron)
+	k.put(Kit.S.BALL, Vector3(1744.0, 672.0, EDGE - 8.0), Vector3(12.0, 12.0, 12.0), Kit.M.RUST, iron)
+	k.bar(Kit.S.CYL, Vector3(1744.0, 672.0, EDGE - 8.0), Vector3(1744.0, 900.0, EDGE - 8.0), 10.0, 10.0, Kit.M.RUST, iron)
+	for x in [-60.0, 148.0, 330.0, 566.0, 742.0, 988.0, 1190.0, 1372.0, 1610.0]:
+		k.bar(Kit.S.CYL, Vector3(float(x) - 9.0, 672.0, EDGE - 8.0), Vector3(float(x) + 9.0, 672.0, EDGE - 8.0), 13.0, 13.0, Kit.M.RUST, iron)
+	k.bar(Kit.S.CYL, Vector3(LEFT, 634.0, EDGE - 7.0), Vector3(2034.0, 634.0, EDGE - 7.0), 3.2, 3.2, Kit.M.PAINT, {"tint": Color(0.050, 0.052, 0.050), "wear": 0.7})
+	for x in [96.0, 520.0, 1080.0, 1466.0, 1900.0]:
+		k.bar(Kit.S.CYL, Vector3(float(x) - 4.0, 634.0, EDGE - 7.0), Vector3(float(x) + 4.0, 634.0, EDGE - 7.0), 4.4, 4.4, Kit.M.PAINT, {"tint": Color(0.044, 0.046, 0.044), "wear": 0.7})
+	k.mark(Kit.K.DAMP, Vector3(994.0, 730.0, EDGE - 5.0), Vector2(46.0, 70.0), Kit.F.WALL, Color.BLACK, 0.9)
+	k.uncard()
 	k.zone = "near"
+	st.settle(was)
 
 func _marks() -> void:
-	pass
+	# 물이 흐른 자리와 이끼
+	for e in [[472.0, 540.0, 14.0, 58.0], [130.0, 556.0, 12.0, 42.0], [336.0, 452.0, 10.0, 40.0], [412.0, 342.0, 10.0, 32.0]]:
+		k.mark(Kit.K.WET, Vector3(float(e[0]), float(e[1]), BACK), Vector2(float(e[2]), float(e[3])), Kit.F.WALL, Color.BLACK, 0.8, Vector4(5.0, 0.6, 0.0, 0.0))
+	for e in [[846.0, 560.0, 26.0, 40.0], [1148.0, 540.0, 14.0, 58.0], [700.0, 292.0, 10.0, 36.0], [1080.0, 360.0, 10.0, 26.0]]:
+		k.mark(Kit.K.WET, Vector3(float(e[0]), float(e[1]), TILED), Vector2(float(e[2]), float(e[3])), Kit.F.WALL, Color.BLACK, 0.8, Vector4(5.0, 0.6, 0.0, 0.0))
+	k.mark(Kit.K.SOOT, Vector3(846.0, 538.0, TILED), Vector2(38.0, 60.0), Kit.F.WALL, Color(0.030, 0.026, 0.020), 0.8)      # 배기관 밑의 기름때
+	for e in [[60.0, 590.0, 90.0, 12.0, BACK], [410.0, 588.0, 74.0, 16.0, BACK], [780.0, 588.0, 100.0, 16.0, TILED], [1010.0, 590.0, 60.0, 14.0, TILED], [1420.0, 588.0, 110.0, 18.0, BACK], [1900.0, 584.0, 100.0, 22.0, BACK - 6.0], [2300.0, 562.0, 220.0, 12.0, BACK]]:
+		k.mark(Kit.K.MOSS, Vector3(float(e[0]), float(e[1]), float(e[4])), Vector2(float(e[2]), float(e[3])), Kit.F.WALL, Color(0.046, 0.060, 0.028), 0.8, Vector4(1.0, 0.0, 0.0, 0.0))
+	for e in [[2140.0, 60.0, 30.0, 190.0], [2410.0, 330.0, 40.0, 180.0], [2540.0, 240.0, 26.0, 150.0], [2064.0, 300.0, 18.0, 160.0], [2300.0, 372.0, 34.0, 60.0]]:
+		k.mark(Kit.K.RUN, Vector3(float(e[0]), float(e[1]), BACK), Vector2(float(e[2]), float(e[3])), Kit.F.WALL, Color(0.050, 0.049, 0.046), 0.6, Vector4(6.0, 0.4, 0.0, 0.0))
+	for e in [[1520.0, 420.0, 60.0, 40.0], [1350.0, 470.0, 40.0, 60.0], [1740.0, 450.0, 50.0, 30.0]]:
+		k.mark(Kit.K.CRACK, Vector3(float(e[0]), float(e[1]), BACK), Vector2(float(e[2]), float(e[3])), Kit.F.WALL, Color.BLACK, 1.0, Vector4.ZERO, 14.0)
+	for e in [[906.0, -122.0, 40.0, 12.0], [856.0, -110.0, 30.0, 14.0], [1500.0, -60.0, 34.0, 12.0]]:
+		k.mark(Kit.K.OIL, Vector3(float(e[0]), GROUND, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color(0.018, 0.018, 0.019), 0.7)
+	for e in [[330.0, -70.0, 60.0, 22.0], [1100.0, -64.0, 50.0, 20.0], [1980.0, -80.0, 70.0, 24.0], [2440.0, -84.0, 66.0, 22.0]]:
+		k.mark(Kit.K.CRACK, Vector3(float(e[0]), GROUND, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color.BLACK, 1.0, Vector4.ZERO, 3.0)
+	for e in [[760.0, -58.0, 50.0, 20.0], [1620.0, -44.0, 40.0, 16.0], [2230.0, -66.0, 56.0, 22.0]]:
+		k.mark(Kit.K.PATCH, Vector3(float(e[0]), GROUND, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color(0.048, 0.048, 0.050), 0.8)
 
 # ── 빛 ──────────────────────────────────────────────────────
 
 func _lights() -> void:
-	st.skylight(-200.0, 3000.0, 400.0, 0.25, {"group": G.SKY})
-	st.fill(-200.0, 3000.0, 420.0, 0.15, {"group": G.SKY, "z": 640.0, "col": Color(0.62, 0.78, 1.0)})
+	st.skylight(-200.0, 3000.0, 400.0, 0.31, {"group": G.SKY})
+	st.fill(-200.0, 3000.0, 420.0, 0.22, {"group": G.SKY, "z": 640.0, "col": Color(0.62, 0.78, 1.0)})
 	st.fill(-200.0, 3000.0, 640.0, 0.08, {"group": G.LOW, "z": 420.0, "col": Color(0.66, 0.80, 1.0)})
 	# 간판이 큰길을 비추는 빛
 	k.rect_light(Vector3(SIGN.get_center().x, SIGN.get_center().y, SIGN_Z - 20.0), Vector3(SIGN.size.x * 0.46, 0.0, 0.0), Vector3(0.0, SIGN.size.y * 0.44, 0.0), Vector3(0.0, 0.12, -1.0), LAMP, 5.0, 60.0, 88.0, G.SIGN)
 	# 큰길의 가게들이 낸 빛. 두 틈과 왼쪽의 통로로 든다
-	k.rect_light(Vector3(1236.0, 540.0, ACROSS + 8.0), Vector3(90.0, 0.0, 0.0), Vector3(0.0, 40.0, 0.0), Vector3(0.0, 0.0, 1.0), LAMP, 9.0, 60.0, 88.0, G.STREET)
+	k.rect_light(Vector3(1236.0, 452.0, ACROSS + 8.0), Vector3(90.0, 0.0, 0.0), Vector3(0.0, 56.0, 0.0), Vector3(0.0, 0.06, 1.0), LAMP, 9.0, 60.0, 88.0, G.STREET)
 	k.rect_light(Vector3(620.0, 480.0, ACROSS + 8.0), Vector3(90.0, 0.0, 0.0), Vector3(0.0, 40.0, 0.0), Vector3(0.0, 0.0, 1.0), LAMP, 8.0, 60.0, 88.0, G.STREET)
 	k.rect_light(Vector3(110.0, 530.0, REAR - 160.0), Vector3(60.0, 0.0, 0.0), Vector3(0.0, 40.0, 0.0), Vector3(-0.3, 0.0, 1.0), LAMP, 14.0, 60.0, 88.0, G.PASS)
