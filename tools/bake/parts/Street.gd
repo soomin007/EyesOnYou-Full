@@ -1269,11 +1269,12 @@ func hung_deck(x0: float, x1: float, y: float, top: float, z0: float = -46.0, z1
 # 나선 경사로. 가운데가 비어 있고 바깥 기둥들이 판을 받친다. x 는 가운데, y0 은 꼭대기, y1 은 바닥이다.
 # o: r(바깥 반지름 186), inner(66), pitch(한 바퀴에 오르는 높이 104), turn(시작하는 각도), tint
 func ramp(x: float, y0: float, y1: float, z: float, o: Dictionary = {}) -> void:
-	var was: int = k._p.size()
 	var r: float = float(o.get("r", 186.0))
 	var tint: Color = o.get("tint", Parts.CONC_DARK)
+	# 앞뒤로 r 의 두 배나 되는 뼈대라 판과 기둥을 따로 담으면 서로 미끄러진다. 바로 앞에서 본 원근 그림 한 장에 통째로 담는다
+	k.fold(Vector2(x - r * 1.2, z), Vector2(x + r * 1.2, z), y0 - 40.0, y1 + 60.0)
 	k.put(Kit.S.HELIX, Vector3(x, (y0 + y1) * 0.5, z), Vector3(r, (y1 - y0) * 0.5, r), Kit.M.CONCRETE, {"rot": Vector3(0.0, float(o.get("turn", 0.0)), 0.0), "tint": tint, "a": Vector4(float(o.get("inner", 66.0)), float(o.get("pitch", 104.0)), 4.4, 25.0), "b": Vector4(0.0, 0.0, 0.9, 0.7), "wear": 0.8, "takes": true})
 	for i in 7:
 		var a: float = TAU * (float(i) + 0.33) / 7.0
 		post(x + sin(a) * (r - 13.0), y0, y1, z + cos(a) * (r - 13.0), 8.0, tint * 0.8, Kit.M.CONCRETE, {"b": Vector4(0.0, 0.0, 0.8, 0.6), "wear": 0.7})
-	settle(was)
+	k.unfold()
