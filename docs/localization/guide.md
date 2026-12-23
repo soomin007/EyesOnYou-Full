@@ -83,7 +83,7 @@ VEIL, ARCTURUS, SENTINEL, SILO-7, PALIMPSEST, Eyes on You, STAGE, SCORE, XP, LV,
 | 점프, 이중 점프 | Jump, Double Jump | ジャンプ, 二段ジャンプ | 跳跃, 二段跳 | Saltar, Doble salto | Pular, Pulo duplo | Sauter, Double saut | Springen, Doppelsprung | Прыжок, Двойной прыжок |
 | 대시 | Dash | ダッシュ | 冲刺 | Impulso | Arrancada | Ruée | Sprint | Рывок |
 | 사격 | Shoot | 射撃 | 射击 | Disparar | Atirar | Tirer | Schießen | Стрельба |
-| 활강 | Glide | 滑空 | 滑翔 | Planeo | Planar | Planer | Gleiten | Планирование |
+| 활강 | Glide | 滑空 | 滑翔 | Planeo | Planar | Planer | Gleiten | Парение |
 | 방어막 | Barrier | バリア | 护盾 | Barrera | Barreira | Barrière | Barriere | Барьер |
 | 체력 한 칸, 하트 | heart | ハート | 心 | corazón | coração | cœur | Herz | сердце |
 | 회복 조각 | heal shard | 回復のかけら | 治疗碎片 | fragmento de vida | fragmento de vida | fragment de soin | Heilsplitter | осколок здоровья |

@@ -49,7 +49,7 @@
 | | 끝난 계획과 옛 문서는 어디에 있는가 | [`archive/README.md`](archive/README.md) |
 | | 보스전을 그렇게 정하기까지 어떤 초안이 있었는가 | [`design/drafts/README.md`](design/drafts/README.md) |
 | | 본편을 처음 키울 때 무엇을 생각했는가 | [`design/expansion_plan.md`](design/expansion_plan.md) |
-| | 대사집과 지난 문서 정리는 어떤 지시로 했는가 | [`design/dialogue_collection_workorder.md`](design/dialogue_collection_workorder.md), [`design/doc_cleanup_workorder.md`](design/doc_cleanup_workorder.md), [`design/doc_cleanup_report.md`](design/doc_cleanup_report.md) |
+| | 대사집과 지난 문서 정리는 어떤 지시로 했는가 | [`archive/dialogue_collection_workorder.md`](archive/dialogue_collection_workorder.md), [`archive/doc_cleanup_workorder.md`](archive/doc_cleanup_workorder.md), [`archive/doc_cleanup_report.md`](archive/doc_cleanup_report.md) |
 
 문서를 만들거나 옮기면 이 표도 함께 고친다. 새 설계 문서는 `docs/design/` 에 영어 소문자와 밑줄로 된 이름으로 만든다.
 할 일이 끝난 계획은 `git mv` 로 `archive/` 에 옮기고, 옮긴 까닭을 `archive/README.md` 에 적고, 옛 이름을 가리키던 곳을 저장소 전체에서 찾아 고친다.

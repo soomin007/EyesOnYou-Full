@@ -1013,7 +1013,7 @@
 
 - ✅ **문서 전면 최신화 + 과거 문서 정리 완료**(2026-08-14, `doc_cleanup_workorder.md` 기준 수행).
   아카이브 이동 6종 · README/INDEX/SPEC/STORY 현행화 · 살아있는 설계 문서 상태 표기 갱신.
-  **결과와 판단 보류 목록 = [`doc_cleanup_report.md`](../design/doc_cleanup_report.md)**(다음 세션에서 처리할 항목).
+  **결과와 판단 보류 목록 = [`doc_cleanup_report.md`](doc_cleanup_report.md)**(다음 세션에서 처리할 항목).
 
 ---
 

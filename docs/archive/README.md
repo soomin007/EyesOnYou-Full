@@ -19,7 +19,7 @@
 - `PRD.md` · 제품 요구사항(만들기 전 정의). 제품이 완성 단계에 이르러 진행/우선순위는 `../design/backlog.md`,
   게임 개요는 `../README.md`가 대체. 비목표·성공 기준 등 "왜 이 형태인가"의 의도 기록으로 보존. (2026-06-15 이동.)
 
-### 2026-08-14 문서 정리 (작업 지시서 = `../design/doc_cleanup_workorder.md`)
+### 2026-08-14 문서 정리 (작업 지시서 = `doc_cleanup_workorder.md`)
 
 - `demo_feedback_2026-06-26.md`: 데모 상세 피드백 1건의 수용 판정(Tier 1/2/3). Tier 1 전량 구현,
   Tier 2 사용자 판단 완료, Tier 3 판정 종료. 남은 소항목은 `../design/backlog.md`가 이어받음.
@@ -37,3 +37,10 @@
 
 - `backlog_2026-12.md`: 2026년 12월 23일까지 쓴 작업 목록이다. 끝난 일의 기록이 쌓여 천 줄을 넘겨서 통째로 옮기고,
   남은 일만 [`../design/backlog.md`](../design/backlog.md) 에 새로 적었다. 어떤 일을 언제 왜 했는지 되짚을 때 연다.
+
+### 2026-12-23 끝난 지시서
+
+- `dialogue_collection_workorder.md`: 흩어진 대사를 `../dialogue/` 로 모으라는 지시서. 대본집과 목차가 만들어졌고,
+  번역 작업의 열쇠로 쓰이고 있다.
+- `doc_cleanup_workorder.md`, `doc_cleanup_report.md`: 2026년 8월의 문서 정리 지시서와 결과 보고. 그때 판단을 미룬 항목은
+  보고서의 끝에 적혀 있다.
