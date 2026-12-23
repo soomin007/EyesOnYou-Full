@@ -28,7 +28,7 @@ const PLAIN: Dictionary = {
 var _job: Dictionary = {}
 var _set: Dictionary = {}
 var _lamps: int = 0
-var _near: float = 90.0         # 정답을 구울 때 이보다 앞에 있는 것은 자른다. 앞쪽 실루엣(front)이 있는 방에서만 멀리 밀어 둔다
+var _near: float = 90.0         # 정답을 구울 때 이보다 앞에 있는 것은 자른다. 앞쪽 실루엣(front)이 있거나 자리에 near 를 적은 방에서만 멀리 밀어 둔다
 var _far: float = 9000.0        # 정답을 구울 때 광선이 닿는 거리. 방 파일의 자리 가운데 가장 먼 것을 따른다
 
 func _ready() -> void:
@@ -56,6 +56,7 @@ func _run() -> void:
 			kit.loose[name_] = zones[name_]["together"]
 		kit.dots[name_] = float((zones[name_] as Dictionary).get("scale", 2.0)) * float(_job["res"])
 		_far = maxf(_far, float((zones[name_] as Dictionary).get("far", 0.0)))
+		_near = maxf(_near, float((zones[name_] as Dictionary).get("near", 0.0)))      # 첫 광선은 z 90 에서 떠난다. 그보다 앞에 지은 것(길가의 도랑)을 보이려면 그 자리에 near 를 적는다
 	if zones.has("front"):
 		_near = 1200.0
 	room.build(kit)
@@ -66,7 +67,7 @@ func _run() -> void:
 	for i in kit.still():
 		still.append(int((data["slot"] as PackedInt32Array)[i]))
 	for e in room.beams():
-		parts.append(_beam(e, kit, still, float((room.rig() as Dictionary).get("ground", 600.0)) + 12.0))
+		parts.append(_beam(e, kit, _past(e, kit, data["slot"], still), float((room.rig() as Dictionary).get("ground", 600.0)) + 12.0))
 	print("[BAKE] 도형 %d, 빛 %d, 얼룩 %d, 그림 %d장, 짓기 %d ms" % [data["n"], _lamps, data["n_mark"], parts.size(), Time.get_ticks_msec() - t0])
 	var plan: Dictionary = {"eye_d": Kit.EYE_D, "eye_up": Kit.EYE_UP, "view": _set["view"], "rig": room.rig(), "spots": room.spots(), "parts": parts.map(_brief), "rest": [kit.rest.x, kit.rest.y]}
 	if kit.seats.size() > 1 or kit.level or not kit.lift.is_empty():      # 낮은 가로 방이 아니면 카메라가 어떻게 다니는지를 함께 적는다
@@ -124,8 +125,19 @@ func _name(jobs: Array, zones: Dictionary) -> Array:
 		out.append(j)
 	return out
 
+# 빛줄기를 구울 때 첫 광선이 보는 것. behind 를 적은 빛줄기는 그 깊이보다 앞에 있는 것을 보지 않는다. 앞의 것은 어차피 빛줄기 위에 다시 그려지는데,
+# 빛줄기 속에 그 자리가 파여 있으면 카메라가 움직일 때 어두운 허깨비가 따로 미끄러진다. 숲이나 창살 너머에서 비치는 안개에 쓴다. 그늘은 그대로 드리운다.
+func _past(e: Dictionary, kit: RefCounted, slot: PackedInt32Array, still: PackedInt32Array) -> PackedInt32Array:
+	if not e.has("behind"):
+		return still
+	var out := PackedInt32Array()
+	for i in kit.still():
+		if (kit._bounds(kit._p[i]) as AABB).position.z < float(e["behind"]):
+			out.append(slot[int(i)])
+	return out
+
 # 등 하나의 빛줄기. 등에서 겨눈 자리까지 내려가며 깊이가 바뀌므로 그 비스듬한 면에 놓는다. 그래야 카메라가 움직여도 빛줄기의 끝이 빛 웅덩이를 따라간다.
-# from 과 to 는 등과 겨눈 자리, wide 는 빛이 퍼지는 각도의 반(도)이다. floor 는 빛줄기를 자를 높이다. 적지 않으면 바닥 조금 밑이다.
+# from 과 to 는 등과 겨눈 자리, wide 는 빛이 퍼지는 각도의 반(도)이다. behind 는 위의 _past 에 적었다. soft 는 그림의 테두리에서 빛을 지워 가는 길이 [위, 아래, 양옆]이고, 등 없이 번진 안개처럼 상자보다 넓게 퍼지는 빛에 길게 적는다. floor 는 빛줄기를 자를 높이다. 적지 않으면 바닥 조금 밑이다.
 # fog 는 이 빛줄기에만 쓸 안개의 짙기다. 가는 빛줄기는 방의 안개로는 보이지 않으므로 짙게 적는다.
 # stop 은 이보다 먼 데의 공기를 세지 않는 깊이다. 바깥의 등이 창이나 루버로 들어오는 방에서 벽의 깊이를 적는다. 적지 않으면 구멍 너머의 공기까지 함께 빛나 바깥이 뿌옇게 덮인다.
 func _beam(e: Dictionary, kit: RefCounted, still: PackedInt32Array, low: float) -> Dictionary:
@@ -136,6 +148,8 @@ func _beam(e: Dictionary, kit: RefCounted, still: PackedInt32Array, low: float) 
 		"fog_lights": e["fog_lights"], "order": e["order"], "axis": 1, "knots": [[a.y, a.z], [b.y, b.z]]}
 	if kit.level:
 		out["one"] = true
+	if e.has("soft"):
+		out["soft"] = e["soft"]
 	out["lift"] = kit.lift
 	if e.has("stop"):
 		out["far"] = Kit.EYE_D - float(e["stop"])
@@ -159,7 +173,7 @@ func _beam(e: Dictionary, kit: RefCounted, still: PackedInt32Array, low: float) 
 func _brief(e: Dictionary) -> Dictionary:
 	var eye: Vector2 = e["eye"]
 	var out: Dictionary = {"name": e["name"], "kind": e["kind"], "zone": e["zone"], "sprite": e["sprite"], "eye": [eye.x, eye.y]}
-	for key in ["z", "side", "look", "axis", "knots", "sees", "span", "own", "order"]:
+	for key in ["z", "side", "look", "axis", "knots", "sees", "span", "own", "order", "soft"]:
 		if e.has(key):
 			out[key] = e[key]
 	if e["kind"] == "card":

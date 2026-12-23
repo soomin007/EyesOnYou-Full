@@ -105,8 +105,9 @@ func exit_door(x: float, foot: float, deep: float = 96.0, sign_half: float = 37.
 	for s in [-1.0, 1.0]:
 		k.solid(Vector3(x + 32.5 * float(s) - 1.0, top - 8.0, back), Vector3(x + 32.5 * float(s) + 1.0, foot, z - 16.0), Kit.M.PLAIN, {"tint": Color(0.36, 0.34, 0.30)}, {"sides": "r" if float(s) < 0.0 else "l"})
 	k.solid(Vector3(x - 34.0, top - 10.0, back), Vector3(x + 34.0, top - 5.0, z - 12.0), Kit.M.PLAIN, {"tint": Color(0.40, 0.38, 0.34)}, {"sides": "b"})
-	k.solid(Vector3(x - 34.0, foot, back), Vector3(x + 34.0, foot + 5.0, z - 10.0), Kit.M.PLAIN, {"tint": Color(0.28, 0.27, 0.245), "takes": true}, {"sides": "t"})
-	k.mark(Kit.K.SCUFF, Vector3(x - 8.0, foot, back + 44.0), Vector2(22.0, 26.0), Kit.F.TOP, Color(0.12, 0.115, 0.10), 0.6)
+	# 계단참의 바닥. 방의 바닥보다 조금 높아야 한다. 같은 높이면 문 뒤까지 이어진 바깥 땅이 나중에 그려져 문 안에 자갈이 보인다
+	k.solid(Vector3(x - 34.0, foot - 0.6, back), Vector3(x + 34.0, foot + 5.0, z - 24.0), Kit.M.PLAIN, {"tint": Color(0.28, 0.27, 0.245), "takes": true}, {"sides": "t"})
+	k.mark(Kit.K.SCUFF, Vector3(x - 8.0, foot - 0.6, back + 44.0), Vector2(22.0, 26.0), Kit.F.TOP, Color(0.12, 0.115, 0.10), 0.6)
 	# 계단과 난간. 디딤코가 닳아 밝다
 	for i in 4:
 		var sx: float = x - 11.0 + 11.5 * float(i)
@@ -173,6 +174,10 @@ func exit_door(x: float, foot: float, deep: float = 96.0, sign_half: float = 37.
 func exit_sign(x: float, foot: float, half: float = 37.0) -> void:
 	var z: float = -14.0
 	var top: float = foot - 150.0
+	# 표지는 제 깊이보다 앞에 담으므로 화면 끝에서 뒤의 벽이 5px 쯤 드러난다. 거기는 표지의 속이라 유리의 빛을 받아 하얗게 구워진다. 검은 판으로 막는다
+	k.card(z - 1.2)
+	_black(Vector3(x - half, foot - 195.0, z - 2.6), Vector3(x + half, foot - 167.0, z - 1.2))
+	k.uncard()
 	k.card(0.0)          # 글자는 게임이 z = 0 에 쓴다. 표지도 거기에 담아야 화면이 움직일 때 글자가 유리 위에서 미끄러지지 않는다
 	for dx in [-24.0, 24.0]:
 		_rod(Vector3(x + float(dx), top - 19.0, z - 4.0), Vector3(x + float(dx), top - 11.0, z - 6.0), 1.5, Parts.STEEL * 0.8, Kit.M.PAINT)
@@ -988,9 +993,10 @@ func niche(x: float, ground: float, half: float, h: float = 210.0, deep: float =
 	k.close()
 	safe_sign(x, top - 25.5, z)
 	# 바닥의 하늘색 띠와 안쪽 벽의 걸레받이. VEIL 이 이 띠를 보고 들어가라고 말한다
+	# 띠는 칸의 바닥과 방의 바닥에 걸친 얇은 판이라 제 윗면을 따로 굽는다. 방의 바닥에 담으면 나중에 그려지는 칸의 바닥이 뒤쪽을 덮고, 자갈이 낮게 깔린 선로에서는 아예 빠진다
 	var blue := Color(0.110, 0.500, 0.640)
-	_floor()
-	k.block(Vector3(x - half + 6.0, ground - 0.3, z - 24.0), Vector3(x + half - 6.0, ground + 1.0, 0.8), Kit.M.PAINT, {"tint": blue, "wear": 0.36, "r": 0.4, "b": Vector4(0.3, 0.0, 0.30, 0.0), "seed": 692})
+	k.mass(Vector3(x - half + 6.0, ground - 1.2, z - 24.0), Vector3(x + half - 6.0, ground + 1.0, 0.8), {"sides": "t", "look": "floor"})
+	k.block(Vector3(x - half + 6.0, ground - 1.2, z - 24.0), Vector3(x + half - 6.0, ground + 1.0, 0.8), Kit.M.PAINT, {"tint": blue, "wear": 0.36, "r": 0.4, "b": Vector4(0.3, 0.0, 0.30, 0.0), "seed": 692})
 	k.close()
 	k.card(back)
 	k.block(Vector3(x - half + 2.0, ground - 9.0, back), Vector3(x + half - 2.0, ground, back + 1.8), Kit.M.PAINT, {"tint": blue * 0.7, "wear": 0.34, "r": 0.4, "b": Vector4(0.3, 0.0, 0.20, 0.0), "seed": 693})

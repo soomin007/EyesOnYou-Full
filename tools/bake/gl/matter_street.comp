@@ -442,7 +442,7 @@ void leaf(vec3 lp, vec3 wn, float seed, vec4 b, inout Skin s) {
 vec3 night_air(float x, float y) {
 	float up = max(SKY_LOW.w - y, 0.0);
 	float dome = 0.62 + 0.76 * noise2(vec2(x * 0.0019 + 3.0, 1.0));           // 도시의 빛은 고르지 않게 뭉친다
-	return mix(SKY_TOP.rgb, SKY_LOW.rgb, exp(-up / 210.0)) + SKY_GLOW.rgb * exp(-up / SKY_GLOW.w) * dome;
+	return mix(SKY_TOP.rgb, SKY_LOW.rgb, exp(-up / 140.0)) + SKY_GLOW.rgb * exp(-up / SKY_GLOW.w) * dome;
 }
 
 // 그림 좌표. 앞면 그림을 재는 눈자리(Kit.gd 의 REST)에서 셈하므로 어느 자리에서 구워도 같은 하늘이 나온다.
@@ -464,7 +464,7 @@ void sky(vec3 wp, float seed, vec4 b, inout Skin s) {
 	float thick = smoothstep(0.66 - 0.36 * cover, 0.86 - 0.30 * cover, n) * smoothstep(6.0, 60.0, up);
 	// 도시 위의 구름은 하늘보다 밝다. 밑면이 도시의 빛을 되비춘다.
 	vec3 lit = SKY_LOW.rgb * 0.46 + SKY_GLOW.rgb * (0.045 + 0.55 * exp(-up / (SKY_GLOW.w * 1.5)));
-	float belly = 0.62 + 0.76 * smoothstep(0.35, 0.75, cloud_deck(at + vec2(0.0, 13.0), seed, 4));
+	float belly = (0.62 + 0.76 * smoothstep(0.35, 0.75, cloud_deck(at + vec2(0.0, 13.0), seed, 4))) * (0.42 + 0.58 * exp(-up / 210.0));      // 머리 위의 구름은 도시에서 멀어 어둡다
 	vec3 c = mix(air, air * 0.30 + lit * 0.92 * belly, thick * 0.86);
 	// 별. 도시의 하늘이라 드물고 흐리다.
 	vec3 k = cells2(at * 0.052 + 3.0);
