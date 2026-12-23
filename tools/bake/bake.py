@@ -303,8 +303,9 @@ def one_part(d: Path, e: dict, look: dict) -> list[Part]:
     raw = read(d, name, "color")
     if p.kind == "beam":
         lit = tone(raw[..., :3] * float(own.get("gain", 1.0)), {**own, **PLAIN})
-        # 그림의 테두리에서 빛이 뚝 끊기면 네모난 줄이 선다. 서서히 지운다. 등이 있는 위쪽만 짧게 한다
-        lit = lit * soft_edge(lit.shape[0], 10.0 * p.scale, 26.0 * p.scale)[:, None, None] * soft_edge(lit.shape[1], 30.0 * p.scale, 30.0 * p.scale)[None, :, None]
+        # 그림의 테두리에서 빛이 뚝 끊기면 네모난 줄이 선다. 서서히 지운다. 등이 있는 위쪽만 짧게 한다. 방 파일이 빛줄기마다 다른 길이를 적을 수 있다(Bake.gd 의 _beam)
+        top, foot, side = [float(v) * p.scale for v in e.get("soft", [10.0, 26.0, 30.0])]
+        lit = lit * soft_edge(lit.shape[0], top, foot)[:, None, None] * soft_edge(lit.shape[1], side, side)[None, :, None]
         lit = np.maximum(lit - FAINT, 0.0)                         # 보이지 않게 옅은 데는 0 으로 깎아 그 조각을 버린다
         p.rgba = np.concatenate([lit, np.zeros_like(raw[..., 3:4])], -1)
         return [p]
@@ -486,6 +487,7 @@ class Piece:
     def __init__(self, part: Part, panels: list[dict], key: float, share: float = 1.0) -> None:
         self.part, self.panels, self.key, self.share = part, panels, key, share
         self.cut = False                                           # 뒤 끝이 앞면과 만나는 자리에서 잘렸다. 그 끝을 부드럽게 지운다
+        self.begun = False                                         # 앞 끝이 잘린 자리에서 시작한다. 앞 조각의 지워진 끝 밑으로 조금 들어간다
         self.after: float | None = None                            # 빛줄기가 놓이는 깊이
 
     def z_range(self) -> tuple[float, float]:
@@ -625,8 +627,9 @@ def split(solid: list[Part], cuts: dict[int, set[float]]) -> tuple[list[Piece], 
                     break
         mine.append((rest, False))
         of[i] = []
-        for q, cut in mine:
+        for n, (q, cut) in enumerate(mine):
             c = Piece(p, q, 0.0)
+            c.begun = n > 0
             c.key = c.z_range()[0] + 0.01 + top
             c.cut = cut
             of[i].append(len(pieces))
@@ -768,18 +771,28 @@ def lay(parts: list[Part], plan: dict) -> list[Piece]:
     while True:
         pieces, of = split(solid, cuts)
         edges = rank(pieces, of)
-        # 나눌 까닭이 없던 면도 다른 것까지 함께 보면 맞물릴 수 있다. 그 묶음에 든 앞면의 깊이에서 더 나누면 풀린다
+        # 나눌 까닭이 없던 면도 다른 것까지 함께 보면 맞물릴 수 있다. 그 묶음에 든 앞면의 깊이에서 더 나누면 풀린다.
+        # 나눈 조각마다 둘레의 여백이 붙어 판이 커지므로, 묶음마다 매듭이 가장 많이 풀리는 한 자리씩만 나누고 다시 본다
         more = False
         for group in knots_in(len(pieces), edges):
+            deep = sorted({pieces[m].part.z for m in group if pieces[m].part.axis < 0})
+            tied = [(x, y, w) for (x, y), w in edges.items() if x in group and y in group]
+            could: list[tuple[float, int, float]] = []
             for n in group:
                 c = pieces[n]
                 if c.part.axis < 0 or c.part.sprite:
                     continue
                 i, (lo, hi) = solid.index(c.part), c.z_range()
-                for z in {pieces[m].part.z for m in group if pieces[m].part.axis < 0}:
+                over = [(sum(pieces[x].z_range()) / 2, w) for x, y, w in tied if y == n]      # 이 면이 가리는 것들의 깊이와 넓이
+                under = [(sum(pieces[y].z_range()) / 2, w) for x, y, w in tied if x == n]     # 이 면을 가리는 것들
+                for z in deep:
                     if lo + 0.5 < z < hi - 0.5 and z not in cuts.setdefault(i, set()):
-                        cuts[i].add(z)
-                        more = True
+                        could.append((min(sum(w for d, w in over if d >= z), sum(w for d, w in under if d <= z)), i, z))
+            if could:
+                best = max(could)
+                for _, i, z in [best] if best[0] > 0.0 else could:
+                    cuts[i].add(z)
+                more = True
         if not more:
             break
     untie(pieces, edges)
@@ -926,7 +939,8 @@ def stretch(piece: Piece) -> list[dict]:
     q["t1"] += s * more
     q["p1"] += b * s * more
     q = out[0]
-    if not q["lip"] and piece.part.side != "x":                   # 앞이 잘린 조각. 사이에 끼는 앞면 밑으로 조금 들어간다
+    # 앞이 잘린 조각은 사이에 끼는 앞면 밑으로 조금 들어간다. 비스듬히 접은 면(x)은 제 앞 끝에서 늘리지 않고 잘린 데서만 늘린다. 늘리지 않으면 두 조각 사이로 뒤의 하늘이 실금처럼 비친다
+    if piece.begun or (not q["lip"] and piece.part.side != "x"):
         s = 1.0 if q["t1"] > q["t0"] else -1.0
         b = (q["p1"] - q["p0"]) / (q["t1"] - q["t0"])
         more = min(EXTRA, STEEP / max(abs(b), 1e-9))
