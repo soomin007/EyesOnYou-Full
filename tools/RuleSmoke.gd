@@ -51,13 +51,15 @@ extends Node
 #   ⑳ 느려지는 연출(12-23): 시간을 늦추는 여섯 가지를 둘씩 겹쳐도 속도는 제때 돌아온다. 방금 맞거나 아슬아슬하게 피해서
 #      느려진 참이라도, 라이벌을 쓰러뜨린 박자와 체력을 잠그는 박자는 제 길이를 다 채운다. 체력을 잠그는 사이에 쓰러지면
 #      컷씬이 사망 화면을 덮지 않고, 요원이 먼저 쓰러졌으면 라이벌을 이긴 것이 아니며, 이긴 뒤에는 날아오던 탄에 다치지 않는다.
+#   ㉑ 판의 시작(12-23): 튜토리얼을 마치거나 건너뛰거나 크레딧에서 다시 시작해도, 첫 막에서 쓰러지면 그 막에서 고른 기록과
+#      점수가 모두 되감긴다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
 	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
-	"cover", "wave_count", "side_trip", "ending_record", "slow_time"]
+	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -1855,3 +1857,33 @@ func _slow_by(stage: Node, kind: String) -> void:
 		"사망":
 			(stage.get("death") as StageDeath)._on_player_died()
 	stage.set("goal_reached", true)   # 박자 뒤에 오는 컷씬은 열지 않는다
+
+# ㉑ 판을 시작하는 세 갈래. 어느 쪽이든 첫 막에서 쓰러지면 그 막에서 고른 것이 두 번 세어지지 않는다.
+func _run_start_case() -> void:
+	RunStore.path = SMOKE_RUN
+	get_tree().current_scene = null
+	for how in ["튜토리얼을 마친 판", "튜토리얼을 건너뛴 판", "크레딧에서 다시 시작한 판"]:
+		GameState.reset()
+		match how:
+			"튜토리얼을 마친 판":
+				SceneRouter.go(get_tree(), SceneRouter.TUTORIAL)
+				(await _arrive(SceneRouter.TUTORIAL)).call("_finish_tutorial")
+			"튜토리얼을 건너뛴 판":
+				SceneRouter.go(get_tree(), SceneRouter.TITLE)
+				(await _arrive(SceneRouter.TITLE)).call("_on_tutor_pressed", false)
+			_:
+				SceneRouter.go(get_tree(), SceneRouter.CREDITS)
+				(await _arrive(SceneRouter.CREDITS)).call("_on_replay_pressed")
+		await _arrive(SceneRouter.BRIEFING)
+		for route in RouteData.ALL_ROUTES.slice(0, 2):
+			GameState.record_route_choice(route, str((route as Dictionary)["id"]))
+			GameState.current_stage += 1
+			GameState.score += 500
+		GameState.register_death()
+		var left: Array = [GameState.current_stage, GameState.route_history.size(), GameState.rec_count, GameState.followed_count,
+			GameState.aggression_score, GameState.score]
+		_check("%s, 첫 막에서 쓰러지면 처음으로 되감긴다" % how, left == [0, 0, 0, 0, 0, 0], "스테이지, 기록, 추천, 따름, 공격성, 점수 = %s" % [left])
+	get_tree().current_scene.queue_free()
+	GameState.replaying = false
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame

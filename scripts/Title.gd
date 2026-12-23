@@ -691,6 +691,8 @@ func _on_tutor_pressed(want_tutorial: bool) -> void:
 	if want_tutorial:
 		SceneRouter.go(get_tree(), SceneRouter.TUTORIAL)
 	else:
+		# 튜토리얼은 끝날 때 부른다. 건너뛰면 여기서 불러야 첫 막에서 쓰러졌을 때 되돌아갈 기준이 선다.
+		GameState.start_main_game()
 		SceneRouter.go(get_tree(), SceneRouter.BRIEFING)
 
 func _on_back_pressed() -> void:

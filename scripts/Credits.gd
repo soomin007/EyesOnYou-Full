@@ -438,6 +438,7 @@ func _on_replay_pressed() -> void:
 		return
 	GameState.replaying = true
 	GameState.reset()
+	GameState.start_main_game()   # 첫 막에서 쓰러졌을 때 되돌아갈 기준을 세운다
 	_goto_scene(SceneRouter.BRIEFING)
 
 func _on_feedback_pressed() -> void:
