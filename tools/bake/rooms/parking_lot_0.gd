@@ -198,7 +198,7 @@ func _levels() -> void:
 		k.close()
 		k.block(Vector3(DECK0, y - 7.0, FRONT - 14.0), Vector3(DECK1, y + 30.0, FRONT), Kit.M.CONCRETE, conc(Color(0.215, 0.212, 0.202), 71 + i))      # 앞 들보와 바퀴 턱
 		_guard(y - 7.0, 300 + i, Vector2(1080.0, 1580.0) if i == 1 else (Vector2(1372.0, 1588.0) if i == 0 else Vector2(9e9, 9e9)))
-	k.block(Vector3(DECK0, TOP, REAR - 10.0), Vector3(DECK1, GROUND, REAR), Kit.M.CONCRETE, skin)
+	k.block(Vector3(DECK0 - 8.0, TOP, REAR - 10.0), Vector3(DECK1 + 8.0, GROUND + 8.0, REAR), Kit.M.CONCRETE, skin)      # 밑동은 바닥 아래로, 양 끝은 옆벽 뒤로 넘긴다. 딱 맞추면 두 그림의 흐린 가장자리 사이로 하늘이 가는 줄로 샌다
 	k.solid(Vector3(DECK0 - 20.0, TOP, REAR), Vector3(DECK0, GROUND, FRONT - 2.0), Kit.M.CONCRETE, skin, {"sides": "r"})
 	k.solid(Vector3(DECK1, TOP, REAR), Vector3(DECK1 + 20.0, GROUND, WALL - 40.0), Kit.M.CONCRETE, skin, {"sides": "lr"})
 	for x in [628.0, 905.0, 1158.0, 1488.0, 1722.0]:
@@ -224,7 +224,7 @@ func _drum() -> void:
 	k.mass(Vector3(DECK1 + 20.0, GROUND, DRUM_IN), Vector3(2310.0, GROUND + 14.0, FRONT), {"sides": "t"})
 	k.block(Vector3(DECK1 + 20.0, GROUND, DRUM_IN), Vector3(2310.0, GROUND + 14.0, FRONT), Kit.M.FLOOR, _tiles())
 	k.close()
-	k.block(Vector3(DECK1 + 20.0, 40.0, DRUM_IN - 10.0), Vector3(2310.0, GROUND, DRUM_IN), Kit.M.CONCRETE, skin)
+	k.block(Vector3(DECK1 + 12.0, 40.0, DRUM_IN - 10.0), Vector3(2310.0, GROUND + 8.0, DRUM_IN), Kit.M.CONCRETE, skin)
 	k.solid(Vector3(2290.0, 40.0, DRUM_IN), Vector3(2310.0, GROUND, WALL - 40.0), Kit.M.CONCRETE, skin, {"sides": "l"})
 	st.ramp(HELIX.x, 40.0, GROUND, HELIX.y, {"r": 168.0, "inner": 58.0, "pitch": 104.0, "turn": 40.0, "tint": Color(0.235, 0.234, 0.226)})
 	k.rect_light(Vector3(HELIX.x, 20.0, HELIX.y), Vector3(54.0, 0.0, 0.0), Vector3(0.0, 0.0, 54.0), Vector3(0.0, 1.0, 0.0), MOON, 60.0, 30.0, 70.0, G.SKY)
@@ -245,17 +245,44 @@ func _guard(y: float, n: int, open: Vector2) -> void:
 		x += w + 5.0
 	k.uncard()
 
-# 이쪽을 보거나 등지고 선 차. z 는 보는 쪽의 끝이다
+# 이쪽을 보거나 등지고 선 차. z 는 보는 쪽의 끝이다. 앞모습은 옆에서 본 윤곽을 따라 꺾인 면에, 양 옆은 저마다 한쪽만 보는 면에 담는다.
+# NOSE 는 종류마다 먼 쪽부터 적은 윗선의 [뒤 끝에서 잰 거리, 높이](m)이고, 앞을 보인 차와 뒤를 보인 차가 다르다
+const NOSE: Array = [
+	[[[1.70, 1.44], [2.80, 1.37], [3.48, 1.04], [4.40, 0.88], [4.68, 0.62], [4.70, 0.10]], [[2.60, 1.42], [1.52, 1.40], [0.80, 1.08], [0.20, 1.05], [0.02, 0.70], [0.01, 0.10]]],
+	[[[0.32, 1.90], [4.22, 1.93], [4.66, 1.82], [4.93, 1.06], [5.12, 0.80], [5.14, 0.10]], [[4.22, 1.93], [0.32, 1.90], [0.11, 1.76], [0.03, 1.10], [0.01, 0.10]]]]
+
 func _nose(x: float, y: float, z: float, kind: int, away: bool, tint: Color) -> void:
 	var h: Vector3 = Vector3(75.5, 23.2, 28.8) if kind == 0 else Vector3(82.4, 31.2, 30.4)
 	var d: RandomNumberGenerator = dice(int(x) + int(y))
-	k.card(z)
-	k.put(Kit.S.CAR, Vector3(x, y - h.y, z - h.x), h, Kit.M.CAR, {"rot": Vector3(0.0, 90.0 if away else -90.0, 0.0), "tint": tint, "r": 3.0, "wear": 0.4, "takes": false,
-		"a": Vector4(float(kind), 0.0, 0.0, 0.0), "b": Vector4(float(kind), d.randf_range(0.45, 0.9), d.randf_range(0.2, 0.6), 0.0)})
+	var skin: Dictionary = {"rot": Vector3(0.0, 90.0 if away else -90.0, 0.0), "tint": tint, "r": 3.0, "wear": 0.4, "takes": false,
+		"a": Vector4(float(kind), 0.0, 0.0, 0.0), "b": Vector4(float(kind), d.randf_range(0.45, 0.9), d.randf_range(0.2, 0.6), 0.0)}
+	var whole: bool = y < 0.0      # 아무리 높이 뛰어도 눈보다 높은 층의 차는 윗면이 보이지 않아 한 장이면 된다
+	if whole:
+		k.card(z)
+	else:
+		var line: Array = []
+		for e in NOSE[kind][1 if away else 0]:
+			line.append([y - float(e[1]) * 32.0, z - (float(e[0]) * 32.0 if away else h.x * 2.0 - float(e[0]) * 32.0)])
+		k.slope(x - h.z - 1.0, x + h.z + 1.0, line)
+	k.put(Kit.S.CAR, Vector3(x, y - h.y, z - h.x), h, Kit.M.CAR, skin)
 	for q in [-1.0, 1.0]:
 		k.put(Kit.S.CYL, Vector3(x + (h.z - 5.6) * float(q), y - 10.5, z - 34.0), Vector3(10.5, 3.6, 10.5), Kit.M.RUBBER, {"rot": Vector3(0.0, 0.0, 90.0), "tint": Color(0.030, 0.030, 0.031)})
 	k.block(Vector3(x - 24.0, y - 9.0, z - 120.0), Vector3(x + 24.0, y - 5.0, z - 24.0), Kit.M.PLAIN, st.DULL)
-	k.uncard()
+	if whole:
+		k.uncard()
+		return
+	k.unfold()
+	for q in [-1.0, 1.0]:
+		var side: float = x + (h.z - 2.0) * float(q)
+		var eye: float = clampf(side + 520.0 * float(q), 640.0, 2360.0)
+		if absf(eye - side) < 60.0:
+			continue
+		k.fold(Vector2(side, z - 3.0), Vector2(side, z - h.x * 2.0 + 4.0), y - h.y * 2.0, y - 1.0, eye, float(q))
+		k.put(Kit.S.CAR, Vector3(x, y - h.y, z - h.x), h, Kit.M.CAR, skin.duplicate())
+		for t in ([0.98, 3.72] if kind == 0 else [1.12, 4.18]):
+			var at: float = float(t) * 32.0 if away else h.x * 2.0 - float(t) * 32.0
+			k.put(Kit.S.CYL, Vector3(x + (h.z - 5.6) * float(q), y - 10.5, z - at), Vector3(10.5, 3.6, 10.5), Kit.M.RUBBER, {"rot": Vector3(0.0, 0.0, 90.0), "tint": Color(0.030, 0.030, 0.031)})
+		k.unfold()
 
 # 누렇게 바랜 형광등. y 는 관의 높이, top 은 등판이 붙은 천장의 아랫면이다. power 가 0 이면 죽은 등이다
 func _batten(at: Vector3, half: float, power: float, top: float, group: int) -> void:

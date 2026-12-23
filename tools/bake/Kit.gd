@@ -141,8 +141,9 @@ func solid(lo: Vector3, hi: Vector3, mat: int, o: Dictionary = {}, how: Dictiona
 
 # 화면과 나란하지 않은 얇은 것을 연다. 위에서 내려다본 두 끝 a 와 b 를 (x, z) 로 적는다. y0 과 y1 은 위아래 끝이다.
 # eye 는 구울 때 눈이 있는 x 이다. 적지 않으면 가장 넓게 보이는 쪽에서 굽는다.
-func fold(a: Vector2, b: Vector2, y0: float, y1: float, eye: float = NAN) -> int:
-	folds.append({"a": a, "b": b, "y0": y0, "y1": y1, "eye": eye, "zone": zone, "sprite": sprite})
+# way 에 1 이나 -1 을 적으면 오른쪽이나 왼쪽을 보는 면이 되어, 등을 돌린 자리에서는 그려지지 않는다. 양옆을 따로 담는 차체 같은 것에 쓴다.
+func fold(a: Vector2, b: Vector2, y0: float, y1: float, eye: float = NAN, way: float = 0.0) -> int:
+	folds.append({"a": a, "b": b, "y0": y0, "y1": y1, "eye": eye, "way": way, "zone": zone, "sprite": sprite})
 	_fold = folds.size() - 1
 	return _fold
 
@@ -885,7 +886,11 @@ func _thin() -> Array:
 				eye.x = clampf(x - far, float(view[0]), float(view[1]))
 			if absf(a.x - b.x) > absf(a.y - b.y):      # 화면과 나란한 데 가까운 것은 바로 앞에서 본다
 				eye.x = clampf(x, float(view[0]), float(view[1]))
-		var j: Dictionary = {"kind": "fold", "zone": g["zone"], "sprite": g["sprite"], "side": "x", "look": "", "prims": ids, "tol": 0.0, "planes": [], "sees": [[0.0, 0.0, 1.0]],
+		var n := Vector2(a.y - b.y, b.x - a.x).normalized()      # 면이 보는 쪽(x, z)
+		if n.x * float(g["way"]) < 0.0:
+			n = -n
+		var sees: Array = [0.0, 0.0, 1.0] if float(g["way"]) == 0.0 else [n.x, 0.0, n.y * (EYE_D - a.y) - n.x * a.x]
+		var j: Dictionary = {"kind": "fold", "zone": g["zone"], "sprite": g["sprite"], "side": "x", "look": "", "prims": ids, "tol": 0.0, "planes": [], "sees": [sees],
 			"axis": 0, "span": [g["y0"], g["y1"]], "eye": eye, "knots": [[a.x, a.y], [b.x, b.y]]}
 		j["box"] = _fold_box(j, moving)
 		if (j["box"] as Rect2).size.x < 1.0 or (j["box"] as Rect2).size.y < 1.0:
