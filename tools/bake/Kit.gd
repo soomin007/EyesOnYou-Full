@@ -42,13 +42,13 @@ const TOGETHER: float = 0.0030  # 배율이 이만큼 안에서 다르면 한 �
 const ROUND: Array = [1, 2, 11, 18, 19, 20, 23, 25, 43, 45, 47, 48, 49, 50, 56]      # 둥근 것은 앞 끝이 아니라 가운데의 깊이로 친다. 테두리가 거기에 있다
 const UNSEEN: int = 1 << 30      # 어느 그림에도 담지 않는 것(unseen)
 const APART: float = 160.0      # 깊이가 같아도 이만큼 떨어져 있으면 따로 굽는다. 사이의 빈 데를 굽지 않는다
-const TALL: float = 400.0       # 카메라가 위아래로 이보다 멀리 다니면 눈높이 하나(REST.y)로 굽지 않는다
+const TALL: float = 400.0       # 카메라가 위아래로 이보다 멀리 다니면 눈높이 하나(rest.y)로 굽지 않는다
 
 # 카메라 가운데가 움직이는 범위: 왼쪽, 오른쪽, 위, 아래. 화면을 넓게 잡는 싸움터는 그 뒤에 배율이 더 붙는다(view_of).
 var view: Array = [640.0, 1960.0, 160.0, 440.0]
 var path: Array = []            # 단을 오르내리는 가로 방에서 카메라가 지나는 자리들(path_of). 비어 있으면 view 의 네모를 다 다닌다
 var seats: Array = []           # 카메라 가운데가 다니는 네모들 [왼쪽, 오른쪽, 위, 아래, 배율]. _aim 이 view 와 path 에서 만든다
-var rest: Vector2 = REST        # 앞면 그림을 재는 눈자리. 카메라가 꼼짝하지 않는 방에서는 바로 그 눈의 자리다
+var rest: Vector2 = REST        # 앞면 그림을 재는 눈자리. 낮은 방에서는 바닥에 서 있을 때의 눈높이이고, 카메라가 꼼짝하지 않는 방에서는 바로 그 눈의 자리다
 var half: Vector2 = HALF        # 가장 넓게 잡을 때 화면의 반
 var level: bool = false         # 카메라가 옆으로 다니지 않는가. 그러면 앞면도 그 한 자리에서 본 원근으로 굽는다
 var lift: Array = []            # 비어 있지 않으면 그림의 줄마다 눈높이를 따로 잡는다(eye_at). 위아래로 멀리 다니는 방에서 쓴다
@@ -326,7 +326,8 @@ func _aim() -> void:
 	level = float(view[1]) - float(view[0]) < 1.0
 	var deep: float = float(view[3]) - float(view[2])
 	lift = [float(view[2]) - EYE_UP, float(view[3]) - EYE_UP, half.y + EYE_UP, half.y - EYE_UP] if deep > TALL else []
-	rest = Vector2(float(view[0]) if level else REST.x, float(view[2]) - EYE_UP if deep < 1.0 else REST.y)
+	# 낮은 방은 요원이 바닥에 서 있을 때, 곧 카메라가 가장 낮을 때의 눈에서 굽는다. 바닥이 600 이면 250(REST.y)이고 420 인 지하철은 70 이다
+	rest = Vector2(float(view[0]) if level else REST.x, REST.y if deep > TALL else float(view[3]) - EYE_UP)
 
 # 카메라가 다니는 동안 화면에 들어올 수 있는 그림 좌표의 네모. eye 는 그 그림을 구운 눈자리, q0 과 q1 은 그림에 든 시차의 범위다.
 func reach(eye: Vector2, q0: float, q1: float) -> Rect2:
