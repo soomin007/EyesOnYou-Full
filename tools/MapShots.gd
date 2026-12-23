@@ -19,6 +19,8 @@ extends Node
 #   SHOT_SEAMS=1                  구운 방에서 가까운 것만 남기고 그 뒤에 자홍색 판을 깐다. 벽과 벽 사이가 벌어지면 자홍색 줄이 비친다(bake.py seams)
 
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
+const LESSON: String = "route_training"                       # 훈련장. 라우트가 아니라 튜토리얼 화면이 스스로 짓는 방이므로, 이름을 적었을 때만 찍는다
+const LESSON_SCENE: String = "res://scenes/tutorial.tscn"
 const SEED: int = 20261222
 
 var _out: String = "user://map_shots"
@@ -75,6 +77,8 @@ func _collect_jobs() -> Array:
 			if only.size() > 0 and not only.has(rid) and not only.has(room):
 				continue
 			jobs.append({"route": route, "rid": rid, "seg": seg, "at": str(only.get(room, only.get(rid, "")))})
+	if only.has(LESSON + ":0"):
+		jobs.append({"route": {}, "rid": LESSON, "seg": 0, "at": str(only[LESSON + ":0"])})
 	return jobs
 
 func _stage_index_for(route: Dictionary) -> int:
@@ -92,13 +96,14 @@ func _shoot(j: Dictionary) -> void:
 	GameState.start_main_game()
 	GameState.player_level = 99   # 레벨업 오버레이 pause 차단(하니스 표준 가드)
 	GameState.seen_enemies = BestiaryData.all_ids()
-	GameState.current_stage = _stage_index_for(route)
-	GameState.record_route_choice(route, "")
+	if rid != LESSON:
+		GameState.current_stage = _stage_index_for(route)
+		GameState.record_route_choice(route, "")
 	GameState.current_segment = seg
 	if OS.get_environment("SHOT_SEAMS") == "1":
 		_keep_near(RoomPages.id_of(rid, seg))
 	seed(SEED)
-	var stage: Node = (load(STAGE_SCENE) as PackedScene).instantiate()
+	var stage: Node = (load(LESSON_SCENE if rid == LESSON else STAGE_SCENE) as PackedScene).instantiate()
 	add_child(stage)
 	for i in _frames:
 		await get_tree().physics_frame
@@ -117,7 +122,7 @@ func _shoot(j: Dictionary) -> void:
 					(n as CanvasItem).visible = false
 	var src: Camera2D = stage.get("camera") as Camera2D
 	# 단을 따라가는 화면은 출발점의 단에 맞춰져 있다. 아래 단도 제 높이에서 찍게 방의 가장 낮은 자리로 되돌린다.
-	if src != null and (stage.get("_map_data") as Dictionary).get("camera_steps", false):
+	if src != null and rid != LESSON and (stage.get("_map_data") as Dictionary).get("camera_steps", false):
 		src.limit_bottom = roundi(float(stage.get("GROUND_Y")) + 200.0)
 	var spots: Array[Vector3] = _with_zoom(_camera_spots(stage, str(j["at"])), src)
 	var cam := Camera2D.new()

@@ -88,14 +88,17 @@ func sandbags(x: float, y: float, z: float, n: int, rows: int, o: Dictionary = {
 	for t in int(o.get("deep", 2)):
 		for r in rows:
 			for i in n - r:
-				var c := Vector3(x + 13.0 + (float(i) + float(r) * 0.5 + (0.5 if t % 2 == 1 else 0.0)) * 24.0 + d.randf_range(-1.8, 1.8), y - 6.0 - 10.4 * float(r) + d.randf_range(-0.5, 0.5), z - 14.0 * float(t) + d.randf_range(-1.5, 1.5))
-				var turn := Vector3(d.randf_range(-4.0, 4.0), d.randf_range(-9.0, 9.0), d.randf_range(-5.0, 5.0))
-				var cloth: Color = tint * d.randf_range(0.72, 1.10)
-				k.put(Kit.S.BALL, c, Vector3(d.randf_range(14.0, 15.6), d.randf_range(6.9, 7.6), 9.6), Kit.M.TARP, {"rot": turn, "tint": cloth, "seed": d.randi() & 1023})
-				k.put(Kit.S.BOX, c + Vector3(0.0, 1.0, 0.0), Vector3(12.4, 4.6, 8.0), Kit.M.TARP, {"rot": turn, "tint": cloth, "r": 3.4, "seed": d.randi() & 1023})      # 밑은 눌려 평평하다
+				if r == rows - 1 and rows > 2 and d.randf() < 0.34:      # 맨 윗줄은 군데군데 빠졌다
+					continue
+				var c := Vector3(x + 13.0 + (float(i) + float(r) * 0.5 + (0.5 if t % 2 == 1 else 0.0)) * 23.0 + d.randf_range(-3.0, 3.0), y - 6.0 - 9.8 * float(r) + d.randf_range(-0.9, 0.9), z - 14.0 * float(t) + d.randf_range(-2.6, 2.6))
+				var turn := Vector3(d.randf_range(-7.0, 7.0), d.randf_range(-16.0, 16.0), d.randf_range(-7.5, 7.5))
+				var cloth: Color = tint * d.randf_range(0.62, 1.12)
+				var fat: float = d.randf_range(0.92, 1.08)
+				k.put(Kit.S.BALL, c, Vector3(14.6 * fat, 7.3 / fat, 9.8), Kit.M.TARP, {"rot": turn, "tint": cloth, "seed": d.randi() & 1023})
+				k.put(Kit.S.BOX, c + Vector3(0.0, 1.5, 0.0), Vector3(10.2, 4.4, 7.4), Kit.M.TARP, {"rot": turn, "tint": cloth, "r": 4.2, "seed": d.randi() & 1023})      # 밑은 눌려 평평하다
 				if t == 0:      # 묶은 주둥이
 					var s: float = 1.0 if d.randf() > 0.5 else -1.0
-					k.put(Kit.S.BOX, c + Vector3(13.8 * s, d.randf_range(-1.6, 1.0), 3.0), Vector3(3.0, 1.9, 3.6), Kit.M.TARP, {"rot": Vector3(0.0, 0.0, d.randf_range(-30.0, 30.0)), "tint": tint * 0.66, "r": 1.2})
+					k.put(Kit.S.BOX, c + Vector3(13.6 * s, d.randf_range(-1.6, 1.0), 3.0), Vector3(3.0, 1.9, 3.4), Kit.M.TARP, {"rot": Vector3(0.0, 0.0, d.randf_range(-34.0, 34.0)), "tint": tint * 0.60, "r": 1.2})
 	settle(was)
 
 # 표적을 매다는 레일. 천장이나 보(top)에서 내려온 봉 두 줄에 달려 있다. y 는 레일의 가운데다.
@@ -121,7 +124,12 @@ func paper_target(x: float, y: float, z: float, s: float = 1.0, o: Dictionary = 
 	k.block(Vector3(x - 4.0, y - 2.0, z - 3.4), Vector3(x + 4.0, y + 5.0, z + 3.4), Kit.M.PAINT, {"tint": DARK, "wear": 0.5})
 	post(x, y + 4.0, hung + 1.0, z, 0.9, DARK)
 	k.put(Kit.S.BOX, Vector3(x, hung + 0.6, z), Vector3(half.x * 0.62, 1.7, 1.5), Kit.M.PAINT, {"quat": q, "tint": DARK, "wear": 0.5})
-	var c := Vector3(x, hung + half.y, z)
+	_paper(Vector3(x, hung + half.y, z), s, q, paper, int(o.get("shots", 5)), d)
+	settle(was)
+
+# 동심원을 찍은 종이 한 장. c 는 종이의 가운데다.
+func _paper(c: Vector3, s: float, q: Quaternion, paper: Color, shots: int, d: RandomNumberGenerator) -> void:
+	var half := Vector2(23.0, 31.0) * s
 	k.put(Kit.S.BOX, c, Vector3(half.x, half.y, 0.5), Kit.M.PLAIN, {"quat": q, "tint": paper, "r": 0.2, "b": Vector4(0.3, 0.0, 0.0, 0.0), "takes": true})
 	var ink := Color(0.040, 0.044, 0.050)
 	var on: Vector3 = c + q * Vector3(0.0, half.y * 0.06, 0.0)
@@ -129,11 +137,10 @@ func paper_target(x: float, y: float, z: float, s: float = 1.0, o: Dictionary = 
 	for e in [[19.0, ink], [17.4, paper], [13.0, ink], [11.4, paper], [7.0, ink], [5.4, paper], [2.8, Color(0.180, 0.060, 0.048)]]:
 		k.put(Kit.S.CYL, on + q * Vector3(0.0, 0.0, 0.30 + 0.22 * float(i)), Vector3(float(e[0]) * s, 0.4, float(e[0]) * s), Kit.M.PLAIN, {"quat": q * Quaternion(Vector3.RIGHT, PI * 0.5), "tint": e[1], "takes": false, "r": 0.05})
 		i += 1
-	for j in int(o.get("shots", 5)):
+	for j in shots:
 		var u := Vector2(d.randfn(0.0, 6.5), d.randfn(0.0, 8.0)) * s
 		if absf(u.x) < half.x - 3.0 and absf(u.y) < half.y - 4.0:
 			k.put(Kit.S.CYL, on + q * Vector3(u.x, u.y, 1.0), Vector3(1.5, 1.1, 1.5), Kit.M.PLAIN, HOLE.merged({"quat": q * Quaternion(Vector3.RIGHT, PI * 0.5)}))
-	settle(was)
 
 # 폭파 칸. 두꺼운 강판 여러 장을 형강 받침에 볼트로 세웠고, 터진 자리마다 그을음이 앉아 있다. x0 부터 x1 까지, y 는 바닥, z 는 강판의 앞면이다.
 # o: h(강판의 높이 172), tint, burns(그을린 자리 [[가로 비율, 높이 비율, 반지름], ...])
@@ -314,4 +321,53 @@ func batten(x0: float, x1: float, y: float, z: float, top: float, ropes: Array) 
 		p.plate(Vector3(float(x) - 2.2, y - 6.0, z - 3.2), Vector3(float(x) + 2.2, y + 3.6, z + 3.2), DEEP, 0.5)
 		p.rope(Vector3(float(x), top, z), Vector3(float(x), y - 5.0, z), 0.9, Parts.BLACK)
 	k.uncard()
+	settle(was)
+
+# 각목 받침에 세운 종이 표적. 집의 속이나 골목에 둔다. 레일의 것과 같은 동심원이라 사람으로 보이지 않는다. y 는 바닥이다.
+# o: turn(돌아간 각도), tint, shots(구멍의 수 4), s(종이의 크기 0.56), high(종이 가운데의 높이 42)
+func stand_target(x: float, y: float, z: float, o: Dictionary = {}) -> void:
+	var was: int = k._p.size()
+	var d: RandomNumberGenerator = dice(Vector3(x, y, z))
+	var q := Quaternion(Vector3.UP, deg_to_rad(float(o.get("turn", d.randf_range(-14.0, 14.0)))))
+	var at := Vector3(x, y, z)
+	var s: float = float(o.get("s", 0.56))
+	var high: float = float(o.get("high", 42.0))
+	var wood: Dictionary = {"quat": q, "tint": PLY * 0.55, "wear": 0.4}
+	for e in [-8.5 * s / 0.56, 8.5 * s / 0.56]:      # 기둥 둘과 앞뒤로 놓은 발
+		k.put(Kit.S.BOX, at + q * Vector3(float(e), -(high + 14.0) * 0.5, -1.0), Vector3(0.9, (high + 14.0) * 0.5, 0.7), Kit.M.BOARD, wood)
+		k.put(Kit.S.BOX, at + q * Vector3(float(e), -1.0, 0.0), Vector3(0.9, 1.0, 10.0), Kit.M.BOARD, wood)
+	k.put(Kit.S.BOX, at + q * Vector3(0.0, -3.0, -6.0), Vector3(9.0 * s / 0.56, 0.9, 0.8), Kit.M.BOARD, wood)
+	_paper(at + q * Vector3(0.0, -high, 0.0), s, q, o.get("tint", Color(0.300, 0.290, 0.262)), int(o.get("shots", 4)), d)
+	settle(was)
+
+# 쌓아 둔 헌 타이어. 총알을 받는 둑으로 쓴다. n 은 단의 수다.
+func tyres(x: float, y: float, z: float, n: int, r: float = 11.0) -> void:
+	var was: int = k._p.size()
+	var d: RandomNumberGenerator = dice(Vector3(x, y, z))
+	for i in n:
+		var c := Vector3(x + d.randf_range(-1.6, 1.6), y - 3.6 - 6.9 * float(i), z + d.randf_range(-1.6, 1.6))
+		k.put(Kit.S.TUBE, c, Vector3(r, 3.4, r), Kit.M.RUBBER, {"tint": Color(0.026, 0.026, 0.027) * d.randf_range(0.8, 1.3), "a": Vector4(r * 0.44, 0.0, 0.0, 0.0), "r": 2.2, "seed": d.randi() & 1023})
+	settle(was)
+
+# 훈련 길을 그린 도면판. 종이에 칸마다의 벽을 줄로 그렸다. x, y 는 판의 왼쪽 위, z 는 벽면이다. rooms: 종이 위의 네모들(비율)
+func plan_board(x: float, y: float, z: float, w: float, h: float, rooms: Array) -> void:
+	var was: int = k._p.size()
+	k.block(Vector3(x, y, z), Vector3(x + w, y + h, z + 1.6), Kit.M.BOARD, {"tint": PLY * 0.6, "wear": 0.5, "r": 0.4})
+	var a := Vector2(x + 3.0, y + 3.0)
+	var s := Vector2(w - 6.0, h - 6.0)
+	k.block(Vector3(a.x, a.y, z + 1.6), Vector3(a.x + s.x, a.y + s.y, z + 1.9), Kit.M.PLAIN, {"tint": Color(0.300, 0.290, 0.255), "b": Vector4(0.2, 0.0, 0.0, 0.0)})
+	for e in rooms:
+		var r: Rect2 = e
+		var q := Rect2(a + r.position * s, r.size * s)
+		for v in [Rect2(q.position, Vector2(q.size.x, 0.0)), Rect2(q.position + Vector2(0.0, q.size.y), Vector2(q.size.x, 0.0)), Rect2(q.position, Vector2(0.0, q.size.y)), Rect2(q.position + Vector2(q.size.x, 0.0), Vector2(0.0, q.size.y))]:
+			var u: Rect2 = v
+			k.block(Vector3(u.position.x - 0.45, u.position.y - 0.45, z + 1.9), Vector3(u.end.x + 0.45, u.end.y + 0.45, z + 2.1), Kit.M.PLAIN, {"tint": Color(0.050, 0.055, 0.065), "takes": false})
+	settle(was)
+
+# 바닥에 흩어진 빈 탄피.
+func brass(x0: float, x1: float, y: float, z0: float, z1: float, n: int) -> void:
+	var was: int = k._p.size()
+	var d: RandomNumberGenerator = dice(Vector3(x0, y, z0))
+	for i in n:
+		k.put(Kit.S.CYL, Vector3(lerpf(x0, x1, pow(d.randf(), 1.6)), y - 0.55, d.randf_range(z0, z1)), Vector3(0.55, 1.5, 0.55), Kit.M.STEEL, {"rot": Vector3(90.0, d.randf_range(0.0, 180.0), 0.0), "tint": Color(0.46, 0.33, 0.13), "b": Vector4(0.7, 0.0, 0.0, 0.0), "takes": false})
 	settle(was)
