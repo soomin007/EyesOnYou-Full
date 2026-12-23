@@ -99,6 +99,14 @@ class Page:
 			v.add_child(row)
 			if not row.disabled:
 				_rows.append(row)
+		# 카드는 단추라서 안의 글을 따라 넓어지지 않는다. 가장 긴 줄에 맞춰 모두 함께 넓히고, 그만큼 그림을 옆으로 민다.
+		var need: float = v.get_combined_minimum_size().x
+		for c in v.get_children():
+			if c.has_meta("body"):
+				need = maxf(need, (c.get_meta("body") as Control).get_combined_minimum_size().x + (40.0 if not tight else 28.0))
+		v.custom_minimum_size.x = need
+		var zoom: float = maxf(view.x / UiBackdrop.W, view.y / UiBackdrop.H)
+		_art.position.x = clampf(m + need - 752.0 * zoom, 0.0, 190.0 * zoom)
 		var back: Button = UiKit.button("돌아가기", UiKit.NORMAL, UiKit.BODY, 180.0)
 		back.pressed.connect(_close)
 		_list.add_child(back)
@@ -131,6 +139,7 @@ class Page:
 		v.offset_left = pad
 		v.offset_right = -pad
 		b.add_child(v)
+		b.set_meta("body", v)
 		var small: int = UiKit.read_size(tight)
 		var head: HBoxContainer = UiKit.row(UiKit.S3)
 		v.add_child(head)

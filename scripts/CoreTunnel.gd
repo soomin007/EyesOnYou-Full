@@ -81,7 +81,7 @@ func _ready() -> void:
 	vig_mat.shader = load("res://assets/shaders/tunnel_vignette.gdshader") as Shader
 	vig.material = vig_mat
 	add_child(vig)
-	_hint = KeySign.of(["↑", "/", "W"], ["↑"], ["move_up"], "전진", Vector2.ZERO)
+	_hint = KeySign.of(["↑", "/", KeyNames.of(KEY_W)], ["↑"], ["move_up"], "전진", Vector2.ZERO)
 	_hint.modulate.a = 0.0
 	add_child(_hint)
 	_seat()

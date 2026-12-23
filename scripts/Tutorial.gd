@@ -180,14 +180,14 @@ func _make_platform(x: float, y: float, w: float) -> void:
 func _build_signs() -> void:
 	# show-don't-tell · 글쇠 그림 + 한 단어. 부연 설명은 환경/연출에 맡김.
 	# 이중 점프는 PLATFORM_3가 1단 한계 위에 있어 자연 학습되므로 별도 안내 안 함.
-	sign_move = _sign(["A", "D"], ["←", "→"], ["move_left", "move_right"], "이동", Vector2(280.0, GROUND_Y - 200.0))
+	sign_move = _sign(["@move_left", "@move_right"], ["←", "→"], ["move_left", "move_right"], "이동", Vector2(280.0, GROUND_Y - 200.0))
 	# 점프는 W 와 SPACE 둘 다 가능 (패드는 A 한 버튼).
-	sign_jump = _sign(["W", "SPACE"], ["A"], ["jump"], "점프", Vector2(950.0, GROUND_Y - 280.0))
+	sign_jump = _sign(["@jump", "SPACE"], ["A"], ["jump"], "점프", Vector2(950.0, GROUND_Y - 280.0))
 	# 발판 아래쪽에 표시 · JUMP_PICKUP(초록 마름모, y=270)이 위에 있어 위쪽에 두면 겹친다.
-	sign_drop = _sign(["S"], ["↓"], ["move_down"], "내려가기", Vector2(JUMP_PLATFORM_3.x, JUMP_PLATFORM_3.y + 90.0))
+	sign_drop = _sign(["@move_down"], ["↓"], ["move_down"], "내려가기", Vector2(JUMP_PLATFORM_3.x, JUMP_PLATFORM_3.y + 90.0))
 	# 사격은 마우스 왼쪽 단추와 글쇠가 같은 일을 한다.
-	sign_attack = _sign(["LMB", "/", GameState.action_label("attack", "J")], ["X", "RT"], ["attack"], "사격", Vector2(1750.0, GROUND_Y - 200.0))
-	sign_dash = _sign([GameState.action_label("dash", "K")], ["B"], ["dash"], "대시", Vector2(SPIKE_X_START + 100.0, GROUND_Y - 200.0))
+	sign_attack = _sign(["LMB", "/", "@attack"], ["X", "RT"], ["attack"], "사격", Vector2(1750.0, GROUND_Y - 200.0))
+	sign_dash = _sign(["@dash"], ["B"], ["dash"], "대시", Vector2(SPIKE_X_START + 100.0, GROUND_Y - 200.0))
 	# sign_levelup과 sign_skill은 LEVELUP 종료 후 받은 스킬에 따라 만든다.
 	sign_jump.visible = false
 	sign_drop.visible = false
@@ -538,16 +538,16 @@ func _build_skill_sign() -> void:
 		var kb_keys: Array
 		var pad_keys: Array
 		if key_action == "skill":
-			kb_keys = ["RMB", "/", GameState.action_label("skill", "L")]
+			kb_keys = ["RMB", "/", "@skill"]
 			pad_keys = ["Y"]
 		elif key_action == "dash":
-			kb_keys = [GameState.action_label("dash", "K")]
+			kb_keys = ["@dash"]
 			pad_keys = ["B"]
 		elif key_action != "":
 			kb_keys = [_label_for_action(key_action)]
 			pad_keys = [_label_for_action(key_action)]
 		else:
-			kb_keys = [GameState.action_label("skill", "L")]
+			kb_keys = ["@skill"]
 			pad_keys = ["Y"]
 		# 폭발물(key=="skill")은 꾹 눌러 던지는 투척이라 라벨로 홀드를 명시. 그 외 액티브는 "스킬 사용".
 		var skill_label: String = "꾹 눌러 던지기" if key_action == "skill" else "스킬 사용"

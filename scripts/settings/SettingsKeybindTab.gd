@@ -146,7 +146,7 @@ func _event_label(ev: InputEvent) -> String:
 		var kc: int = ke.physical_keycode
 		if kc == 0:
 			kc = ke.keycode
-		var n := OS.get_keycode_string(kc)
+		var n: String = KeyNames.of(kc)
 		if n == "":
 			n = "Key %d" % kc
 		return n

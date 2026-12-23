@@ -194,16 +194,27 @@ func _draw_room(room: Vector2, cx: float, ground: float, k: float) -> void:
 	p.rect(cx - 82.0 * k, ground - 2.0 * k, 164.0 * k, 3.0 * k, Color(0.86, 0.92, 1.0))
 	p.commit(_page, 0, "Room")
 
-# 단계 이름을 마디 아래 폭에 맞춘다. 넘치면 띄어쓰기나 더하기 뒤에서 한 번 나눈다. 일본어는 폭 없는 빈칸에서 나눈다.
+# 단계 이름을 마디 아래 폭에 맞춘다. 넘치면 띄어쓰기, 폭 없는 빈칸, 더하기 뒤 가운데 두 줄의 길이가 가장 비슷해지는 곳에서 한 번 나눈다.
 func _fit(raw: String, width: float) -> String:
 	var body: String = Loc.t(raw)
-	if UiKit.font(0).get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.NOTE).x <= width:
+	var best: String = body
+	var least: float = _span(body)
+	if least <= width:
 		return body
-	var cut: int = maxi(body.rfind(" "), body.rfind("\u200b"))
-	if cut > 0:
-		return body.substr(0, cut) + "\n" + body.substr(cut + 1)
-	cut = body.find("+")
-	return body if cut < 0 or cut == body.length() - 1 else body.substr(0, cut + 1) + "\n" + body.substr(cut + 1)
+	for i in range(1, body.length() - 1):
+		var gap: bool = body[i] == " " or body[i] == "\u200b"
+		if not gap and body[i - 1] != "+":
+			continue
+		var a: String = body.substr(0, i)
+		var z: String = body.substr(i + (1 if gap else 0))
+		var wide: float = maxf(_span(a), _span(z))
+		if wide < least:
+			least = wide
+			best = a + "\n" + z
+	return best
+
+func _span(body: String) -> float:
+	return UiKit.font(0).get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.NOTE).x
 
 func _add_limb(sid: String, hue: Color, out: Vector2, pts: Array, pitch: float, tight: bool, k: float) -> void:
 	var owned: int = GameState.get_skill_tier(sid)
@@ -234,7 +245,13 @@ func _add_limb(sid: String, hue: Color, out: Vector2, pts: Array, pitch: float, 
 		b.add_child(n)
 		if t == 0:
 			n.add_child(_icon(sid, str(SkillTreeData.find_line(sid).get("family", "")), d, owned > 0))
-		var l: Label = UiKit.label(str(names[t]), UiKit.NOTE, UiKit.TEXT if t <= owned else UiKit.SOFT, 1 if t < owned else 0)
+		# 폰의 좁은 가지에서 한 낱말이 가지보다 넓으면 글씨를 조금 줄인다. 터치 화면은 1.25배로 그리므로 12px 도 15px 로 보인다.
+		var room: float = pitch - 6.0
+		var wide: float = 0.0
+		for one in str(names[t]).split("\n"):
+			wide = maxf(wide, _span(str(one)))
+		var fs: int = UiKit.NOTE if not tight or wide <= room else maxi(12, floori(UiKit.NOTE * room / wide))
+		var l: Label = UiKit.label(str(names[t]), fs, UiKit.TEXT if t <= owned else UiKit.SOFT, 1 if t < owned else 0)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_constant_override("line_spacing", -1)
 		l.size = Vector2(pitch, line_h)

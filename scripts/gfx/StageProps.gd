@@ -28,10 +28,12 @@ static func exit_door(host: Node2D, bottom: float) -> void:
 	# 표지. 화살표는 글자가 아니라 도형으로 그린다.
 	var sy: float = top - 44.0
 	p.rect(-1.0, sy + 24.0, 2.0, 12.0, steel.darkened(0.3))
-	p.rect_v(-37.0, sy, 74.0, 26.0, steel.darkened(0.45), steel.darkened(0.65))
-	p.rect_v(-34.0, sy + 3.0, 68.0, 20.0, Color(1.0, 0.90, 0.54), Color(0.95, 0.76, 0.34))
-	p.text(Vector2(-27.0, sy + 3.6), Loc.t("출구"), 14.5, Color(0.14, 0.10, 0.04), 0.0, 0.0, 0.45)
-	p.poly(PackedVector2Array([Vector2(12.0, sy + 9.0), Vector2(27.0, sy + 9.0), Vector2(19.5, sy + 18.5)]), Color(0.14, 0.10, 0.04), 0.7)
+	var word: String = Loc.t("출구")
+	var half: float = maxf(37.0, (UiKit.text_width(word, 15, 1) + 43.0) * 0.5)      # 낱말이 길면 표지가 함께 넓어진다
+	p.rect_v(-half, sy, half * 2.0, 26.0, steel.darkened(0.45), steel.darkened(0.65))
+	p.rect_v(-half + 3.0, sy + 3.0, half * 2.0 - 6.0, 20.0, Color(1.0, 0.90, 0.54), Color(0.95, 0.76, 0.34))
+	p.text(Vector2(-half + 10.0, sy + 3.6), word, 14.5, Color(0.14, 0.10, 0.04), 0.0, 0.0, 0.45)
+	p.poly(PackedVector2Array([Vector2(half - 25.0, sy + 9.0), Vector2(half - 10.0, sy + 9.0), Vector2(half - 17.5, sy + 18.5)]), Color(0.14, 0.10, 0.04), 0.7)
 	p.begin_light(MeshPainter.PULSE, 0.0)
 	p.glow(Vector2(0.0, sy + 13.0), 92.0, 46.0, Color(1.0, 0.76, 0.36, 0.34), 1.7)
 	p.end_light()

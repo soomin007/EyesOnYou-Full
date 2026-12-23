@@ -333,6 +333,8 @@ var observer_stinger_seen: bool = false
 func _input(event: InputEvent) -> void:
 	# 입력 모드 자동 감지. autoload Node여서 모든 InputEvent를 받는다.
 	# 패드 motion은 데드존 이상만 인정 (스틱 미세 떨림 무시).
+	if event is InputEventKey and KeyNames.learn(event as InputEventKey):
+		input_kind_changed.emit.call_deferred(last_input_kind)   # 글자가 다른 자판이었다. 안내를 다시 그린다
 	var kind: String = ""
 	if event is InputEventKey or event is InputEventMouseButton or event is InputEventMouseMotion:
 		kind = "kb"
@@ -385,7 +387,7 @@ func action_label(action: String, fallback: String = "?") -> String:
 			var kc: int = k.physical_keycode
 			if kc == 0:
 				kc = k.keycode
-			var s: String = OS.get_keycode_string(kc)
+			var s: String = KeyNames.of(kc)
 			if s == "Escape":
 				return "ESC"   # 다른 안내와 같은 이름
 			if s != "":
@@ -420,6 +422,7 @@ func _ready() -> void:
 	# 반복됐다(2026-08-24 확정 · known_issues "하니스가 실저장을 덮는다" 항목).
 	load_settings()
 	Loc.boot(language)
+	KeyNames.boot()
 	# 에디터에서 실행하면 디버그 자동 해제 · 개발 중 매번 "snu" 시퀀스를 칠 필요 없게.
 	# 내보낸 릴리스 빌드(웹 등)는 has_feature("editor")=false라 그대로 잠김(일반 플레이어 노출 방지).
 	if OS.has_feature("editor"):

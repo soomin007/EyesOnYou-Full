@@ -11,7 +11,7 @@ const PAD_TONES: Dictionary = {
 }
 const DIR: Dictionary = {"←": "left", "→": "right", "↑": "up", "↓": "down"}
 
-var kb: Array = []        # "A", "SPACE". 마우스는 "LMB", "RMB". "/" 는 둘 중 아무거나라는 뜻
+var kb: Array = []        # "SPACE" 같은 글쇠 이름이나 "@jump" 같은 동작 이름(지금 배정된 글쇠를 찾아 적는다). 마우스는 "LMB", "RMB". "/" 는 둘 중 아무거나라는 뜻
 var pad: Array = []
 var acts: Array = []      # 터치 기기에서 보여 줄 동작 이름(move_left, jump 등)
 var _caps: Control = null
@@ -101,6 +101,8 @@ func refresh() -> void:
 	reset_size()
 
 func _item(k: String, on_pad: bool) -> Dictionary:
+	if k.begins_with("@"):
+		k = GameState.action_label(k.substr(1))
 	if k == "/":
 		return {"kind": "or", "text": k, "w": 14.0}
 	if k == "LMB" or k == "RMB":
