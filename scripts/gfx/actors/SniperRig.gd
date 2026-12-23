@@ -40,6 +40,42 @@ func _init() -> void:
 	hip_gap = 2.4
 	grip_b = Vector2(11.0, -0.4)
 
+func _sheet() -> String:
+	return "sniper"
+
+func _paint_baked(p: BakedPainter) -> void:
+	p.bone = SHADE
+	p.shade(Vector2(0.0, 0.7), 25.0, 3.8, 0.80)
+	p.part("sleeve", UARM_B, FARM_B, uarm, -6.5, 1.9)
+	p.part("palm", FARM_B, HAND_B, farm, -4.5, 1.2)
+	p.part("leg", THIGH_B, SHIN_B, thigh, -4.5)
+	p.part("boot", SHIN_B, FOOT_B, shin, -4.5, 1.7)
+	p.part("cape", TAIL, -1, 0.0, -3.0)
+	p.part("torso", CHEST, HIP, 0.0, 0.0, 3.4, true)
+	p.part("leg", THIGH_F, SHIN_F, thigh, 3.4, 2.6, true)
+	p.part("boot", SHIN_F, FOOT_F, shin, 3.5, 1.7, true)
+	p.part("hood", HEAD, -1, 0.0, 1.8, 0.0, true)
+	p.part("gun", GUN, -1, 0.0, 5.4, 0.0, true)
+	p.part("tips", TIPS, -1, 0.0, 6.0)
+	p.part("sleeve", UARM_F, FARM_F, uarm, 7.0, 1.9, true)
+	p.part("grip", FARM_F, HAND_F, farm, 7.6, 1.2, true)
+	p.part("hem", CHEST, -1, 0.0, 8.2, 0.0, true)
+	# 외눈에서 번지는 빛
+	p.bone = HEAD
+	p.glow(Vector2(3.8, -4.2), 7.0, 5.5, Color(EYE.r, EYE.g * 0.8, EYE.b * 0.7, 0.50), 2.2)
+	# 조준경 앞알의 번쩍임(빛 채널 1)
+	p.bone = GUN
+	p.outline = false
+	_paint_glint(p)
+
+func _dress_baked() -> void:
+	mat.set_shader_parameter("bars", PackedVector4Array([
+		Vector4(CHEST, -13.0, -8.0, 5.4), Vector4(FARM_F, 0.0, 7.0, 2.2), Vector4(100 + GUN, -8.0, 16.0, 1.6), Vector4(HEAD, -8.0, -1.0, 5.0),
+		Vector4(THIGH_F, 0.5, 11.0, 3.6), Vector4(SHIN_F, 0.0, 10.0, 2.6), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0)]))
+	mat.set_shader_parameter("bar_z", PackedVector4Array([Vector4(8.2, 7.2, 5.4, 1.8), Vector4(3.4, 3.5, 0.0, 0.0)]))
+	mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(HEAD, 4.4, -4.2, 4.6), Vector4.ZERO]))
+	mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(1.60, 0.52, 0.26, 8.0), Vector4.ZERO]))
+
 func _paint(p: ActorPainter) -> void:
 	paint_arm(p, false, 0.74, CLOAK_DEEP, BLACK, Vector4(2.3, 1.9, 2.0, 1.6))
 	paint_leg(p, false, 0.74, PANTS, BLACK, Vector4(3.5, 2.6, 2.5, 1.9))
@@ -124,6 +160,11 @@ func _paint_gun(p: ActorPainter) -> void:
 	p.outline = false
 	p.shape(p.box(1.2, -4.8, 2.4, -3.6), STEEL.darkened(0.45))
 	p.shape(p.box(5.4, -4.8, 6.6, -3.6), STEEL.darkened(0.45))
+	_paint_glint(p)
+	p.outline = true
+
+# 조준경 앞알. 빛 채널 1 이 켜질수록 밝아진다.
+func _paint_glint(p: ActorPainter) -> void:
 	p.lit(1.0, 1)
 	p.shape(p.box(9.8, -7.4, 10.9, -4.0, 0.4), GLINT)
 	p.glow(Vector2(10.8, -5.7), 9.0, 9.0, Color(1.0, 0.62, 0.40, 0.85), 2.4)
@@ -131,7 +172,6 @@ func _paint_gun(p: ActorPainter) -> void:
 			Vector2(10.8, -5.7), Color(1.0, 0.90, 0.78, 0.9), Color(1.0, 0.60, 0.36, 0.0))
 	p.chan = 0
 	p.emit = 0.0
-	p.outline = true
 
 # 어깨를 덮고 팔 위로 늘어진 판초 앞자락. 팔이 그 밑에서 나온다.
 func _paint_hem(p: ActorPainter) -> void:

@@ -53,6 +53,48 @@ func _paint(p: ActorPainter) -> void:
 	_paint_arm(p, true, 1.0)
 	_paint_shield(p)
 
+# ── 3D 로 구운 몸 (assets/baked/actors/shield_*.webp) ─────
+
+func _sheet() -> String:
+	return "shield"
+
+func _paint_baked(p: BakedPainter) -> void:
+	p.bone = SHADE
+	p.shade(Vector2(0.0, 0.7), 25.0, 3.8, 0.80)
+	p.tone = 0.8
+	p.part("sleeve", UARM_B, FARM_B, uarm, -6.5, 1.9)
+	p.part("pauldron", UARM_B, -1, 0.0, -6.2)
+	p.part("baton", X1, -1, 0.0, -5.6)
+	p.part("grip", FARM_B, HAND_B, farm, -5.0, 1.2)
+	p.part("leg", THIGH_B, SHIN_B, thigh, -4.5)
+	p.part("boot", SHIN_B, FOOT_B, shin, -4.5, 1.7)
+	p.tone = 1.0
+	p.part("torso", CHEST, HIP, 0.0, 0.0, 3.4, true)
+	p.part("leg", THIGH_F, SHIN_F, thigh, 3.4, 2.6, true)
+	p.part("boot", SHIN_F, FOOT_F, shin, 3.5, 1.7, true)
+	p.part("belt", HIP, -1, 0.0, 4.2, 0.0, true)
+	p.part("helmet", HEAD, -1, 0.0, 1.8, 0.0, true)
+	p.part("sleeve", UARM_F, FARM_F, uarm, 7.0, 1.9, true)
+	p.part("grip", FARM_F, HAND_F, farm, 7.6, 1.2, true)
+	p.part("pauldron", UARM_F, -1, 0.0, 8.4, 0.0, true)
+	p.part("shield", GUN, -1, 0.0, 9.0, 0.0, true)
+	# 눈에서 번지는 빛, 탄을 막은 순간 방패 앞면에 번지는 빛(채널 1)
+	p.bone = HEAD
+	p.glow(Vector2(5.2, -5.2), 7.0, 5.0, Color(EYE.r, EYE.g * 0.8, EYE.b * 0.7, 0.46), 2.2)
+	p.bone = GUN
+	p.glow(Vector2(4.6, -14.6), 5.4, 3.6, Color(EYE.r, EYE.g * 0.8, EYE.b * 0.7, 0.30), 2.2)
+	p.chan = 1
+	p.glow(Vector2(6.0, -4.0), 10.0, 23.0, Color(1.0, 0.90, 0.62, 0.80), 1.8)
+	p.chan = 0
+
+func _dress_baked() -> void:
+	mat.set_shader_parameter("bars", PackedVector4Array([
+		Vector4(UARM_F, -1.5, 7.2, 4.0), Vector4(FARM_F, 0.0, 7.6, 2.7), Vector4(GUN, -23.0, 18.0, 4.4), Vector4(HEAD, -8.0, -2.0, 5.0),
+		Vector4(THIGH_F, 0.5, 11.4, 4.0), Vector4(SHIN_F, 0.0, 10.8, 3.0), Vector4(CHEST, -14.0, -3.0, 5.8), Vector4(0, 0, 0, 0)]))
+	mat.set_shader_parameter("bar_z", PackedVector4Array([Vector4(7.0, 7.0, 9.0, 1.8), Vector4(3.4, 3.5, 0.0, 0.0)]))
+	mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(HEAD, 5.9, -5.1, 4.5), Vector4.ZERO]))
+	mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(1.50, 0.34, 0.22, 9.0), Vector4.ZERO]))
+
 func _paint_arm(p: ActorPainter, front: bool, tone: float) -> void:
 	paint_arm(p, front, tone, SUIT, BLACK, Vector4(3.0, 2.5, 2.6, 2.1))
 	p.tone = tone
@@ -241,6 +283,10 @@ func _pose(dt: float) -> void:
 	# 방패는 팔 길이에 묶이지 않고 제자리를 지킨다.
 	put(GUN, at, st.ga)
 	put(X1, tip(FARM_B, Vector2(0.2, farm)), 0.95 + beat * 0.05 * _walk + push * 0.5)
+	if baked != "":
+		# 뒤쪽 손은 진압봉과 같은 각도로 서고, 봉은 손아귀를 지난다.
+		put(HAND_B, tip(FARM_B, Vector2(0.0, farm)), bone_angle(X1))
+		put(X1, tip(HAND_B, Vector2(1.1, 1.2)), bone_angle(X1))
 	glow.x = _parry
 
 func _pose_dying(t: float, dt: float) -> void:
