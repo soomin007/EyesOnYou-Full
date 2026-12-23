@@ -1,0 +1,9 @@
+{
+ "seven": ["7", 150, false],
+ "no_entry": ["선로 진입 금지", 54, false, 1],
+ "unmanned": ["무인 운행 중", 54, false, 1],
+ "silo": ["SILO-7 접근 통로", 54, false, 1],
+ "km140": ["K 2+140", 54, false, 1],
+ "km320": ["K 2+320", 54, false, 1],
+ "owner": ["ARCTURUS 발주", 54, false, 1]
+}
