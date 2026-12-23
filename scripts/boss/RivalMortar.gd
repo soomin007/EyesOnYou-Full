@@ -199,11 +199,11 @@ func _draw() -> void:
 		perp * 13.0 - direction * 9.0, -perp * 13.0 - direction * 9.0,
 		-perp * 10.0 + direction * 4.0, perp * 10.0 + direction * 4.0])
 	draw_colored_polygon(housing, COL_BODY)
-	draw_polyline(_closed(housing), COL_EDGE, 1.5, true)
+	draw_polyline(_closed(housing), COL_EDGE, 2.75, true)
 	# 위로 기운 포신 · 수평 사선이 아니라 호를 그려 쏜다는 시각 언어.
 	var muz: Vector2 = Vector2(direction.x, -1.0).normalized() * 26.0
-	draw_line(Vector2.ZERO, muz, COL_BODY.lightened(0.12), 9.0, true)
-	draw_line(Vector2.ZERO, muz, COL_EDGE, 2.0, true)
+	draw_line(Vector2.ZERO, muz, COL_BODY.lightened(0.12), 10.25, true)
+	draw_line(Vector2.ZERO, muz, COL_EDGE, 3.25, true)
 
 # 빛으로 그리는 몫: 포구의 달아오름, 비행 호, 착탄 표시.
 func _draw_light(ci: Node2D) -> void:
@@ -227,8 +227,8 @@ func _draw_light(ci: Node2D) -> void:
 	# 착탄 표시: 발판 윗면의 빛 번짐과 반원 고리. 바깥 고리가 남은 시간만큼 좁혀 든다.
 	var m: Vector2 = ci.to_local(Vector2(_mark_x, surface_y))
 	Fx.shape(ci, FxRecipes.K_GLOW, m + Vector2(0.0, -5.0), Vector2(MARK_R * 1.9, 24.0), Color(0.66, 0.36, 1.0, 0.35 + 0.50 * g))
-	ci.draw_arc(m + Vector2(0.0, -4.0), MARK_R - 2.0, PI, TAU, 24, Color(0.86, 0.62, 1.0, 0.40 + 0.60 * g), 2.0, true)
-	ci.draw_arc(m + Vector2(0.0, -4.0), lerpf(MARK_R * 2.6, MARK_R, g), PI, TAU, 28, Color(0.86, 0.62, 1.0, 0.10 + 0.40 * g), 1.0, true)
+	ci.draw_arc(m + Vector2(0.0, -4.0), MARK_R - 2.0, PI, TAU, 24, Color(0.86, 0.62, 1.0, 0.40 + 0.60 * g), 3.25, true)
+	ci.draw_arc(m + Vector2(0.0, -4.0), lerpf(MARK_R * 2.6, MARK_R, g), PI, TAU, 28, Color(0.86, 0.62, 1.0, 0.10 + 0.40 * g), 2.25, true)
 	# 불이 덮을 폭(150): 양 끝 눈금으로 "여기까지만 탄다, 나머지는 설 자리"를 읽히게 한다.
 	var hw: float = FirePatch.W * 0.5
 	ci.draw_multiline(PackedVector2Array([m + Vector2(-hw, -13.0), m + Vector2(-hw, -1.0), m + Vector2(hw, -13.0), m + Vector2(hw, -1.0),

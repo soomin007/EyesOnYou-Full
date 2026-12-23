@@ -55,11 +55,11 @@ func _draw() -> void:
 	var c: Vector2 = size * 0.5
 	var r: float = SIDE * 0.5 - 2.0
 	var track: Color = Color(accent.r, accent.g, accent.b, 0.42) if calm else Color(UiKit.SOFT.r, UiKit.SOFT.g, UiKit.SOFT.b, 0.30)
-	draw_arc(c, r, 0.0, TAU, 40, track, 2.0, true)
+	draw_arc(c, r, 0.0, TAU, 40, track, 3.25, true)
 	if ratio >= 1.0:
-		draw_arc(c, r, 0.0, TAU, 40, Color(accent.r, accent.g, accent.b, 0.90), 2.0, true)
+		draw_arc(c, r, 0.0, TAU, 40, Color(accent.r, accent.g, accent.b, 0.90), 3.25, true)
 	elif ratio > 0.01:
-		draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * ratio, 40, Color(accent.r, accent.g, accent.b, 0.70), 2.0, true)
+		draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * ratio, 40, Color(accent.r, accent.g, accent.b, 0.70), 3.25, true)
 	if secs > 0 and charges <= 0:
 		var f: Font = UiKit.font(1)
 		var w: float = f.get_string_size(str(secs), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.NOTE).x

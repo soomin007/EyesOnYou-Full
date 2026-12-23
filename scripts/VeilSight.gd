@@ -483,10 +483,10 @@ func _draw_reticle(pos: Vector2, col: Color, danger: bool, appear: float, size_r
 	if appear < 1.0:
 		var ping_a: float = (1.0 - appear) * 0.35
 		draw_arc(pos, r * (1.0 + (1.0 - appear) * 1.2), 0.0, TAU, 28,
-			Color(col.r, col.g, col.b, ping_a), 1.5, true)
+			Color(col.r, col.g, col.b, ping_a), 2.75, true)
 	# 위험 이중 링 · 경고 주황 마커는 바깥 링이 하나 더 둘러져 한눈에 "임박"으로 읽힌다.
 	if danger:
-		draw_arc(pos, r + 6.0, 0.0, TAU, 30, Color(col.r, col.g, col.b, col.a * 0.5), 1.5, true)
+		draw_arc(pos, r + 6.0, 0.0, TAU, 30, Color(col.r, col.g, col.b, col.a * 0.5), 2.75, true)
 		draw_circle(pos, 3.0, Color(col.r, col.g, col.b, col.a * 0.6))
 	# 등장 중엔 한 획씩 그어지는 스트로크(인지 강화 ② · "시스템 표시"가 아니라 "누가 그려줌").
 	if appear < 1.0:

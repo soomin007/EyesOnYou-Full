@@ -292,7 +292,7 @@ func _draw_telegraph() -> void:
 
 # 훑는 방향을 가리키는 꺾쇠.
 func _chevron(x: float, y: float, col: Color) -> void:
-	draw_polyline(PackedVector2Array([Vector2(x, y - 6.0), Vector2(x + 6.0, y), Vector2(x, y + 6.0)]), col, 2.0, true)
+	draw_polyline(PackedVector2Array([Vector2(x, y - 6.0), Vector2(x + 6.0, y), Vector2(x, y + 6.0)]), col, 3.25, true)
 
 func _draw_beam() -> void:
 	var top: float = y_top + 18.0   # 헤드 렌즈에서 광선이 나온다(실물 출처 일치)

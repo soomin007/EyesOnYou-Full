@@ -12,5 +12,5 @@ func _draw() -> void:
 		var y: float = -64.0 - float(i) * 9.0
 		draw_polyline(PackedVector2Array([
 			Vector2(-9.0, y), Vector2(0.0, y - 7.0), Vector2(9.0, y),
-		]), vi, 2.5, true)
-	draw_arc(Vector2.ZERO, 20.0, 0.0, TAU, 40, Color(vi.r, vi.g, vi.b, 0.55), 1.6, true)
+		]), vi, 3.75, true)
+	draw_arc(Vector2.ZERO, 20.0, 0.0, TAU, 40, Color(vi.r, vi.g, vi.b, 0.55), 2.85, true)

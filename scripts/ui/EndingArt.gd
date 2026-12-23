@@ -434,7 +434,7 @@ class Flames:
 			pts.append(Vector2(x + w * 0.5 * pow(1.0 - u2, 0.72) * (1.0 + 0.24 * sin(u2 * 5.4 + _t * 2.2 + ph + 1.4)) + tip * u2 * u2, -hh * u2))
 		draw_colored_polygon(pts, col)
 		pts.append(pts[0])
-		draw_polyline(pts, col, 1.2, true)
+		draw_polyline(pts, col, 2.45, true)
 
 	func _draw() -> void:
 		for e in [[-13.0, 30.0, 84.0, 0.0], [12.0, 32.0, 100.0, 2.0], [-2.0, 38.0, 124.0, 4.1]]:

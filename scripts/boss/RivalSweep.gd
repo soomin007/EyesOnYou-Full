@@ -227,7 +227,7 @@ func _draw() -> void:
 			var cx: float = ex + into * (30.0 + 190.0 * f)
 			var cy: float = lerpf(bt, bb, 0.5)
 			draw_polyline(PackedVector2Array([Vector2(cx - into * 7.0, cy - 14.0), Vector2(cx + into * 7.0, cy), Vector2(cx - into * 7.0, cy + 14.0)]),
-				Color(0.90, 0.74, 1.0, 0.85 * sin(PI * f) * (0.4 + 0.6 * k)), 3.0, true)
+				Color(0.90, 0.74, 1.0, 0.85 * sin(PI * f) * (0.4 + 0.6 * k)), 4.25, true)
 		_draw_bounds(bt, bb, 0.40 + 0.35 * k)
 		return
 	if phase != "sweep":

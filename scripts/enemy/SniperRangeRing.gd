@@ -31,4 +31,4 @@ func _draw() -> void:
 	for i in range(0, segs, 2):  # 한 칸 건너뛰어 점선
 		var a0: float = float(i) / float(segs) * TAU
 		var a1: float = float(i + 1) / float(segs) * TAU
-		draw_arc(c, rng, a0, a1, 5, col, 1.5, true)
+		draw_arc(c, rng, a0, a1, 5, col, 2.75, true)

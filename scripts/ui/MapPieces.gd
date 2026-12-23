@@ -127,7 +127,7 @@ class Spot:
 		draw_style_box(_name_box, Rect2(line.position - Vector2(6.0, 1.0), line.size + Vector2(12.0, 2.0)))
 		draw_style_box(_frame_on if lit else _frame, Rect2(Vector2.ZERO, size))
 		draw_circle(_at(), r, UiKit.PLATE_HI if lit else UiKit.PLATE, true, -1.0, true)
-		draw_arc(_at(), r - 1.5, 0.0, TAU, 48, UiKit.RISK[clampi(risk, 0, 3)], 3.0, true)
+		draw_arc(_at(), r - 1.5, 0.0, TAU, 48, UiKit.RISK[clampi(risk, 0, 3)], 4.25, true)
 
 # ── 길 ────────────────────────────────────────────────────
 # 지나온 길은 실선, 갈 수 있는 길은 점선이다. 지금 고른 길만 시안이고 앞으로 흐른다.
@@ -146,8 +146,8 @@ class Lines:
 
 	func _draw() -> void:
 		if past.size() >= 2:
-			draw_polyline(past, Color(0, 0, 0, 0.55), 6.0, true)
-			draw_polyline(past, Color(UiKit.SOFT.r, UiKit.SOFT.g, UiKit.SOFT.b, 0.75), 2.5, true)
+			draw_polyline(past, Color(0, 0, 0, 0.55), 7.25, true)
+			draw_polyline(past, Color(UiKit.SOFT.r, UiKit.SOFT.g, UiKit.SOFT.b, 0.75), 3.75, true)
 		for pass_on in [false, true]:
 			for e in ways:
 				if bool(e["on"]) == pass_on:
@@ -171,8 +171,8 @@ class Lines:
 				var ph: float = fposmod(walked + s, 15.0)
 				var go: float = minf(n - s, (9.0 - ph) if ph < 9.0 else (15.0 - ph))
 				if ph < 9.0:
-					draw_line(a + d * s, a + d * (s + go), Color(0, 0, 0, 0.5 * col.a), w + 3.0, true)
-					draw_line(a + d * s, a + d * (s + go), col, w, true)
+					draw_line(a + d * s, a + d * (s + go), Color(0, 0, 0, 0.5 * col.a), w + 3.0 + 1.25, true)
+					draw_line(a + d * s, a + d * (s + go), col, w + 1.25, true)
 				s += maxf(go, 0.05)
 			walked += n
 
@@ -201,7 +201,7 @@ class Strip:
 			var c: Color = Color(UiKit.SOFT.r, UiKit.SOFT.g, UiKit.SOFT.b, 0.80) if k < cur else UiKit.EDGE.lightened(0.10)
 			if k + 1 >= ext_start:
 				c = Color(UiKit.RIVAL.r, UiKit.RIVAL.g, UiKit.RIVAL.b, (0.70 if k < cur else 0.34) * fade)
-			draw_line(Vector2(pitch * (k + 0.5) + 9.0, y), Vector2(pitch * (k + 1.5) - 9.0, y), c, 2.0, true)
+			draw_line(Vector2(pitch * (k + 0.5) + 9.0, y), Vector2(pitch * (k + 1.5) - 9.0, y), c, 3.25, true)
 		var seats: Dictionary = _seats(f, fs, pitch, y, zig)
 		for k in n:
 			var at: Vector2 = Vector2(pitch * (k + 0.5), y)
@@ -217,7 +217,7 @@ class Strip:
 				draw_circle(at, 3.0, UiKit.INK, true, -1.0, true)
 			else:
 				col.a = 0.95 * (fade if ext else 1.0)
-				draw_arc(at, 4.5, 0.0, TAU, 20, col, 1.6, true)
+				draw_arc(at, 4.5, 0.0, TAU, 20, col, 2.85, true)
 			if seats.has(k):
 				draw_string(f, seats[k] as Vector2, Loc.t(str(names[k])), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 

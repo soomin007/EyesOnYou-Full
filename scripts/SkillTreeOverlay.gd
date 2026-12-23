@@ -430,16 +430,16 @@ class Knob:
 			"own":
 				draw_circle(c, r, hue.darkened(0.45), true, -1.0, true)
 				draw_circle(c, r * 0.90, hue if lit else hue.darkened(0.10), true, -1.0, true)
-				draw_arc(c, r * 0.80, PI * 1.12, PI * 1.72, 16, Color(1, 1, 1, 0.20), maxf(1.0, r * 0.05), true)
+				draw_arc(c, r * 0.80, PI * 1.12, PI * 1.72, 16, Color(1, 1, 1, 0.20), maxf(1.0, r * 0.05) + 1.25, true)
 				ink = Color(0.03, 0.05, 0.08)
 			"next":
 				draw_circle(c, r, UiKit.INK, true, -1.0, true)
 				draw_circle(c, r - 1.0, UiKit.PLATE_HI if lit else UiKit.PLATE, true, -1.0, true)
-				draw_arc(c, r - 1.4, 0.0, TAU, 48, UiKit.VEIL, 2.6, true)
+				draw_arc(c, r - 1.4, 0.0, TAU, 48, UiKit.VEIL, 3.85, true)
 				ink = UiKit.TEXT
 			_:
 				draw_circle(c, r, UiKit.INK, true, -1.0, true)
-				draw_arc(c, r - 1.0, 0.0, TAU, 48, Color(0.27, 0.33, 0.40) if not lit else Color(0.40, 0.47, 0.55), 1.5, true)
+				draw_arc(c, r - 1.0, 0.0, TAU, 48, Color(0.27, 0.33, 0.40) if not lit else Color(0.40, 0.47, 0.55), 2.75, true)
 		if body != "":
 			var f: Font = UiKit.font(1)
 			var fs: int = UiKit.NOTE
@@ -472,12 +472,12 @@ class Wires:
 		return pts
 
 	func _wire(pts: PackedVector2Array, w: float, col: Color) -> void:
-		draw_polyline(pts, SHADE, w + 3.5 * k, true)
-		draw_polyline(pts, col.darkened(0.30), w, true)
+		draw_polyline(pts, SHADE, w + 3.5 * k + 1.25, true)
+		draw_polyline(pts, col.darkened(0.30), w + 1.25, true)
 		var hi: PackedVector2Array = PackedVector2Array()
 		for q in pts:
 			hi.append(q + Vector2(-w * 0.16, -w * 0.10))
-		draw_polyline(hi, col, maxf(1.0, w * 0.46), true)
+		draw_polyline(hi, col, maxf(1.0, w * 0.46) + 1.25, true)
 
 	func _draw() -> void:
 		for e in limbs + buds:

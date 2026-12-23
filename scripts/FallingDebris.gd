@@ -186,8 +186,8 @@ func _draw() -> void:
 			# 표시는 실제 착지면(가장 위 발판이나 지면) 한 곳에만 그린다. 그 아래는 안전하다.
 			Fx.shape(self, FxRecipes.K_SMOKE, Vector2(_drop_x, _land_y - 2.0), Vector2(20.0 + 18.0 * k, 5.0 + 4.0 * k), Color(0.01, 0.01, 0.015, 0.45 + 0.40 * k), 0.0, 5)
 			Fx.shape(self, FxRecipes.K_GLOW, Vector2(_drop_x, _land_y - 5.0), Vector2(44.0, 24.0), Color(WARN.r, WARN.g, WARN.b, 0.18 + 0.34 * k))
-			draw_arc(Vector2(_drop_x, _land_y - 4.0), 24.0, PI, TAU, 24, Color(WARN.r, WARN.g, WARN.b, 0.35 + 0.60 * k), 2.0, true)
-			draw_arc(Vector2(_drop_x, _land_y - 4.0), lerpf(62.0, 25.0, k), PI, TAU, 28, Color(WARN.r, WARN.g, WARN.b, 0.10 + 0.40 * k), 1.0, true)
+			draw_arc(Vector2(_drop_x, _land_y - 4.0), 24.0, PI, TAU, 24, Color(WARN.r, WARN.g, WARN.b, 0.35 + 0.60 * k), 3.25, true)
+			draw_arc(Vector2(_drop_x, _land_y - 4.0), lerpf(62.0, 25.0, k), PI, TAU, 28, Color(WARN.r, WARN.g, WARN.b, 0.10 + 0.40 * k), 2.25, true)
 			# 천장에서 부스러기와 먼지가 먼저 흘러내린다.
 			for i in 5:
 				var f: float = fposmod(_t * 1.6 + float(i) * 0.21, 1.0)
@@ -203,7 +203,7 @@ func _draw() -> void:
 					Color(0.60, 0.58, 0.56, 0.62 - 0.14 * float(i)), 0.22 + 0.16 * float(i), i * 11 + 6)
 			Fx.shape(self, FxRecipes.K_ROCK, Vector2(_drop_x, _chunk_y), Vector2.ONE * CHUNK_R * 1.26, STONE, fposmod(_t * 0.9 + _drop_x * 0.013, 1.0), int(absf(_drop_x)) % 61)
 			# 떨어지는 동안에도 착지 자리는 남아 있다.
-			draw_arc(Vector2(_drop_x, _land_y - 4.0), 24.0, PI, TAU, 24, Color(WARN.r, WARN.g, WARN.b, 0.95), 2.0, true)
+			draw_arc(Vector2(_drop_x, _land_y - 4.0), 24.0, PI, TAU, 24, Color(WARN.r, WARN.g, WARN.b, 0.95), 3.25, true)
 		S.IMPACT:
 			# 깨진 조각이 잠깐 남았다가 작아지며 사라진다. 먼지와 튀는 파편은 Fx.rubble이 그린다.
 			var left: float = 1.0 - smoothstep(0.45, 1.0, _t / IMPACT_DUR)
