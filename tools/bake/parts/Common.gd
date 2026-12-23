@@ -403,7 +403,7 @@ func hall(x0: float, x1: float, top: float, ground: float, back: float, o: Dicti
 	_shut()
 	for e in _around(x0, x1, zb, zr, gaps):
 		var c: Vector4 = e
-		_core(Vector3(c.x, up, c.z), Vector3(c.y, top - t, c.w - (inset if c.w > zr - 0.1 else 0.0)), fill_mat, fill)
+		_core(Vector3(c.x, up, c.z), Vector3(c.y, top - t + 4.0, c.w - (inset if c.w > zr - 0.1 else 0.0)), fill_mat, fill)      # 판의 단면 뒤로 4px 물려 두면 카메라가 오르내려도 틈이 서지 않는다
 	for e in gaps:
 		_hole(over, e, top - t, top, zr, Kit.M.CONCRETE, roof)
 	# 바닥판. 물길 자리에는 바닥이 낮은 도랑을 남긴다
@@ -428,7 +428,7 @@ func hall(x0: float, x1: float, top: float, ground: float, back: float, o: Dicti
 		_teeth(teeth[i], grooves[i], ground, under)
 	for e in _around(x0, x1, zb, z1, pits):
 		var c: Vector4 = e
-		_core(Vector3(c.x, ground + t, c.z), Vector3(c.y, down, c.w - (inset if c.w > z1 - 0.1 else 0.0)), fill_mat, fill)
+		_core(Vector3(c.x, ground + t - 4.0, c.z), Vector3(c.y, down, c.w - (inset if c.w > z1 - 0.1 else 0.0)), fill_mat, fill)
 	var bed: float = ground + float(o.get("pit", 60.0))
 	var side: Dictionary = skin(Parts.CONC_DARK * 0.5, Vector4(0.0, 0.0, 1.0, 1.0), 45)
 	for e in pits:
@@ -437,11 +437,16 @@ func hall(x0: float, x1: float, top: float, ground: float, back: float, o: Dicti
 		_hole(under, h, ground, bed, z1, Kit.M.CONCRETE, side)
 	return under
 
-# 판 너머를 채우는 덩어리. 보이는 것은 앞면뿐이다. 그냥 놓으면 판에 가려야 할 윗면까지 앞면의 그림에 담겨 바닥을 덮는다
+# 판 너머를 채우는 덩어리. 보이는 것은 앞면뿐이다. 그냥 놓으면 판에 가려야 할 윗면까지 앞면의 그림에 담겨 바닥을 덮는다.
+# 어둡고 볼 것이 적은 자리라서 "low" 자리에 담는다. 방 파일의 zones() 에 low 의 배율을 낮게 적으면 판의 화소가 실내에서 2할에서 4할까지 준다.
 func _core(lo: Vector3, hi: Vector3, mat: int, o: Dictionary) -> void:
+	var was: String = k.zone
+	if was == "near":
+		k.zone = "low"
 	_open(lo, hi, {"sides": ""})
 	k.block(lo, hi, mat, o)
 	_shut()
+	k.zone = was
 
 # 판에 뚫은 네모 구멍의 옆벽과 뒷벽. of 는 판의 덩어리 번호, front 는 판의 앞 끝이다.
 func _hole(of: int, h: Rect2, y0: float, y1: float, front: float, mat: int, o: Dictionary) -> void:
@@ -673,10 +678,10 @@ func road(x0: float, x1: float, y: float, z0: float, z1: float = 9.0, o: Diction
 	var under: float = float(o.get("base", 22.0))
 	var curb: bool = bool(o.get("curb", true))
 	var seed_: int = int(o.get("seed", 21))
-	var out: int = _open(Vector3(x0, y, z0), Vector3(x1, y + float(o.get("deep", 260.0)), z1), {"sides": "t", "look": "floor"})
+	_core(Vector3(x0, y + thick + under - 4.0, z0), Vector3(x1, y + float(o.get("deep", 260.0)), z1 - 4.0), Kit.M.GRAVEL, {"tint": Color(0.074, 0.060, 0.047), "b": Vector4(0.16, 6.2, 0.15, 0.0), "seed": seed_ + 2})      # 흙
+	var out: int = _open(Vector3(x0, y, z0), Vector3(x1, y + thick + under, z1), {"sides": "t", "look": "floor"})
 	k.block(Vector3(x0, y, z0), Vector3(x1, y + thick, z1 - (7.0 if curb else 0.0)), mat, {"tint": o.get("tint", Color(0.074, 0.074, 0.076)), "b": o.get("b", Vector4(0.6, 0.6, 0.45, 0.0)), "seed": seed_, "r": 0.6})
 	k.block(Vector3(x0, y + thick, z0), Vector3(x1, y + thick + under, z1 - 3.0), Kit.M.GRAVEL, {"tint": Color(0.096, 0.086, 0.074), "b": Vector4(0.95, 4.6, 0.10, 0.0), "seed": seed_ + 1})
-	k.block(Vector3(x0, y + thick + under, z0), Vector3(x1, y + float(o.get("deep", 260.0)), z1 - 4.0), Kit.M.GRAVEL, {"tint": Color(0.074, 0.060, 0.047), "b": Vector4(0.16, 6.2, 0.15, 0.0), "seed": seed_ + 2})
 	if curb:      # 1 m 짜리 돌을 이어 놓은 경계석. 돌마다 높이와 빛깔이 조금씩 다르다
 		var d: RandomNumberGenerator = dice(Vector3(x0, y, z1))
 		var x: float = x0
