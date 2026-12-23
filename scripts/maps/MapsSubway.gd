@@ -72,7 +72,7 @@ static func _subway_tracks() -> Dictionary:
 		"ground_y":     420.0,
 		"train_hazard": {"interval": 9.0, "telegraph": 2.2, "speed": 2400.0, "dmg": 2,
 			"triggers": [520.0, 2100.0, 3700.0],
-			"lights": [500.0, 1500.0, 2500.0, 3500.0, 4300.0]},
+			"lights": [500.0, 1640.0, 2500.0, 3500.0, 4300.0]},
 		"cover_niches": [650.0, 1500.0, 2200.0, 3150.0, 4050.0],
 		"niche_half":   90.0,
 		"platforms": [
