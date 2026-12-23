@@ -39,4 +39,5 @@ const FILES: Dictionary = {
 	"rooms/subway_1": [2136398, "41dd93bf"],
 	"rooms/subway_2": [1734654, "53ee293b"],
 	"rooms/training_0": [1404650, "38485880"],
+	"rooms/watchtower_0": [2425790, "50ff9443"],
 }
