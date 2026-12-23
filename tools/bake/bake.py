@@ -65,17 +65,19 @@ def raw_dir(a: argparse.Namespace) -> Path:
 # ── 글자판. 벽에 칠하는 숫자와 표지는 스텐실이라 글자마다 이음새가 끊겨 있다 ─────────
 
 def glyph_sheet(words: dict, path: Path) -> dict:
+    """벽에 쓸 낱말을 한 장에 적는다. 낱말마다 (글자, 크기, 스텐실인가)이고, 그 뒤에 획에 덧대는 두께를 더 적을 수 있다. 적지 않으면 크기의 14분의 1이다."""
     sheet = Image.new("L", (1024, 512), 0)
     d = ImageDraw.Draw(sheet)
     x, y, row = 8, 8, 0
     table = {}
-    for key, (word, px, stencil) in words.items():
+    for key, (word, px, stencil, *more) in words.items():
+        fat = int(more[0]) if more else max(1, px // 14)
         font = ImageFont.truetype(str(ROOT / "assets/fonts/Pretendard-Regular.otf"), px)
-        l, t, r, b = d.textbbox((0, 0), word, font=font, stroke_width=max(1, px // 14))
+        l, t, r, b = d.textbbox((0, 0), word, font=font, stroke_width=fat)
         w, h = r - l, b - t
         if x + w + 8 > 1024:
             x, y, row = 8, y + row + 12, 0
-        d.text((x - l, y - t), word, fill=255, font=font, stroke_width=max(1, px // 14))
+        d.text((x - l, y - t), word, fill=255, font=font, stroke_width=fat)
         if stencil:
             bar = max(2, px // 12)
             d.rectangle((x - 2, y + h * 0.5 - bar / 2, x + w + 2, y + h * 0.5 + bar / 2), fill=0)
@@ -129,12 +131,12 @@ def cmd_shoot(a: argparse.Namespace) -> int:
 
 
 # ── 카메라가 다니는 자리 ────────────────────────────────────
-# 자리 하나는 (x, y, 배율)이고 눈은 거기서 EYE_UP 만큼 위에 있다. 낮은 가로 방은 카메라가 네모 하나를 다니고 눈높이 하나(250)에서 구웠다.
-# 나머지 방의 plan.json 에는 다음이 더 적혀 있다(Kit.gd 의 _aim).
+# 자리 하나는 (x, y, 배율)이고 눈은 거기서 EYE_UP 만큼 위에 있다. 낮은 가로 방은 카메라가 네모 하나를 다니고 눈높이 하나(rest)에서 구웠다.
+# plan.json 에는 다음이 적혀 있다(Kit.gd 의 _aim). 위의 셋은 낮은 가로 방이 아닐 때만 있다.
 #   seats   카메라가 다니는 네모들 [왼쪽, 오른쪽, 위, 아래, 배율]. 배율이 둘인 싸움터나 단을 오르내리는 방은 여럿이다
 #   level   카메라가 옆으로 다니지 않는가. 그러면 앞면도 그 자리에서 본 원근으로 구웠다
 #   lift    비어 있지 않으면 그림의 줄마다 눈높이를 따로 잡아 구웠다(eye_at). [가장 높은 눈, 가장 낮은 눈, 화면에서 눈 아래로 보이는 길이, 눈 위로 보이는 길이]
-#   rest    앞면 그림의 좌표를 재는 눈자리
+#   rest    앞면 그림의 좌표를 재는 눈자리. 낮은 가로 방에서는 바닥에 서 있을 때의 눈높이다(바닥이 600 이면 250)
 
 def seats_of(plan: dict) -> list[list[float]]:
     return plan.get("seats") or [[*plan["view"][:4], 1.0]]
