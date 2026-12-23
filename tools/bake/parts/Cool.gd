@@ -283,8 +283,9 @@ const HOT_TINT: Color = Color(0.158, 0.128, 0.082)       # 뜨거운 쪽. 녹갈
 # 가로로 누운 원통 열교환기. 통 속에 가는 관이 다발로 들어 있어 관 속의 물과 관 밖의 물이 섞이지 않고 열만 주고받는다. 한쪽 끝의 수실은 볼트로 문 플랜지에서
 # 떼어 내고 관 다발을 뽑는다. 그래서 끝의 덮개는 크고 둘레에 볼트가 많다.
 # x0~x1 은 두 끝, y 와 z 는 가운데 줄의 높이와 깊이, r 은 통의 반지름이다. 배와 끝의 깊이가 달라서 k.barrel 로 나누어 굽고, 끝의 덮개는 옆에서 본 그림을 따로 굽는다.
+# 안장이 감싼 띠(beds)는 통보다 3px 도 두껍지 않아 통의 면에 함께 담는다. 통마다 굽는 장수가 줄어든다.
 # o: tint, ends(왼쪽과 오른쪽 끝의 모양 ["flat", "dome"]. "flat" 볼트로 문 평평한 덮개, "dome" 둥근 경판, "none" 짓지 않음), head(플랜지까지의 길이 r * 0.8. 끝마다 따로 적으려면 배열.
-#    0 이면 플랜지가 없다), seams(강판을 말아 이은 자리의 x 들), straps(단열재를 묶은 띠의 x 들), skin(재질값)
+#    0 이면 플랜지가 없다), seams(강판을 말아 이은 자리의 x 들), straps(단열재를 묶은 띠의 x 들), beds([안장의 x, 반 폭, 색]들), skin(재질값)
 func exchanger(x0: float, x1: float, y: float, z: float, r: float, o: Dictionary = {}) -> void:
 	var tint: Color = o.get("tint", COLD_TINT)
 	var ends: Array = o.get("ends", ["flat", "dome"])
@@ -312,6 +313,8 @@ func exchanger(x0: float, x1: float, y: float, z: float, r: float, o: Dictionary
 		_ring([Vector3(float(e), y, z), Vector3.RIGHT, 0.8, r + 0.5, tint * 0.72])
 	for e in o.get("straps", []):
 		_ring([Vector3(float(e), y, z), Vector3.RIGHT, 3.4, r + 1.2, tint * 0.62])
+	for e in o.get("beds", []):
+		_ring([Vector3(float(e[0]), y, z), Vector3.RIGHT, float(e[1]) + 2.0, r + 2.2, e[2]])
 	for i in 2:
 		if str(ends[i]) == "dome":      # 경판을 용접한 자리
 			_ring([Vector3((a + 1.4) if i == 0 else (b - 1.4), y, z), Vector3.RIGHT, 1.1, r + 0.6, tint * 0.72])
@@ -358,12 +361,30 @@ func _lid(x: float, s: float, y: float, z: float, big: float, tint: Color) -> vo
 	k.unfold()
 	k.close()
 
+# 관에 끼운 밸브. 앞을 보는 손잡이 바퀴가 달려 있어 멀리서도 밸브로 읽힌다. at 은 관의 가운데, r 은 관의 반지름, dir 은 관이 가는 쪽이다. o: tint, wheel(손잡이의 색), turn(바퀴살의 각도)
+func hand_valve(at: Vector3, r: float, dir: Vector3 = Vector3.UP, o: Dictionary = {}) -> void:
+	var tint: Color = o.get("tint", MACHINE * 1.3)
+	var red: Color = o.get("wheel", Color(0.13, 0.052, 0.038))
+	k.card(at.z + r * 0.6)
+	k.put(Kit.S.BALL, at, Vector3(r * 1.42, r * 1.42, r * 1.42), Kit.M.PAINT, {"tint": tint, "wear": 0.5, "b": Vector4(0.8, 0.0, 0.0, 0.0)})
+	for s in [-1.0, 1.0]:
+		for e in [[r * 1.62, 1.9, r + 6.0], [r * 1.62 + 3.7, 1.9, r + 6.0], [r * 1.2, r * 0.34, r * 1.16]]:
+			rod(at + dir * float(s) * (float(e[0]) - float(e[1])), at + dir * float(s) * (float(e[0]) + float(e[1])), float(e[2]), tint * 0.86)
+	k.uncard()
+	k.card(at.z + r * 1.4 + 20.0)
+	rod(at + Vector3(0.0, 0.0, r), at + Vector3(0.0, 0.0, r * 1.4 + 22.0), 2.2, Parts.BARE * 0.5, Kit.M.STEEL, {"b": Vector4(0.3, 0.0, 0.0, 0.0)})
+	rod(at + Vector3(0.0, 0.0, r * 1.2), at + Vector3(0.0, 0.0, r * 1.4 + 6.0), r * 0.52, tint)
+	var hub: Vector3 = at + Vector3(0.0, 0.0, r * 1.4 + 20.0)
+	var big: float = r * 0.75 + 7.0
+	k.put(Kit.S.TUBE, hub, Vector3(big, 1.6, big), Kit.M.PAINT, {"rot": Vector3(90.0, 0.0, 0.0), "tint": red, "wear": 0.55, "a": Vector4(2.8, 0.0, 0.0, 0.0)})
+	for t in [0.0, 60.0, 120.0]:
+		k.put(Kit.S.BOX, hub, Vector3(big - 1.0, 1.1, 0.9), Kit.M.PAINT, {"rot": Vector3(0.0, 0.0, float(t) + float(o.get("turn", 17.0))), "tint": red, "wear": 0.55})
+	disc(hub, 3.4, 2.2, Kit.M.PAINT, {"tint": red * 0.8, "wear": 0.5})
+	k.uncard()
+
 # 누운 통을 받치는 안장. 통의 아래쪽 반을 감싼 강판이 콘크리트 받침 위에 선다. x 와 y 와 z 와 r 은 통의 것이고, bed 는 콘크리트의 윗면, foot 은 콘크리트가 선 땅이다.
-# 한쪽 안장은 볼트 구멍이 길어서 통이 더워져 늘어나면 미끄러진다. foot 이 bed 와 같으면 콘크리트를 짓지 않는다(보 위에 얹을 때).
+# 한쪽 안장은 볼트 구멍이 길어서 통이 더워져 늘어나면 미끄러진다. foot 이 bed 보다 위면 콘크리트를 짓지 않는다(보 위에 얹을 때). 통을 감싼 띠는 exchanger 의 beds 에 적는다.
 func cradle(x: float, y: float, z: float, r: float, bed: float, foot: float, half: float = 17.0, tint: Color = MACHINE, o: Dictionary = {}) -> void:
-	k.barrel(x - half - 3.0, x + half + 3.0, y, z, r + 2.6)
-	_ring([Vector3(x, y, z), Vector3.RIGHT, half + 2.0, r + 2.6, tint])
-	k.unfold()
 	var was: int = k._p.size()
 	var deep: float = r * 0.74
 	p.plate(Vector3(x - half, y + r * 0.58, z - deep), Vector3(x + half, bed - 5.0, z + deep), tint * 0.9, 0.4, 1.0)
