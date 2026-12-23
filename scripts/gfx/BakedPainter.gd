@@ -8,6 +8,7 @@ extends ActorPainter
 #   p.part("leg", ActorRig.THIGH_F, ActorRig.SHIN_F, 12.4, 3.0)   # 부품, 위 마디 뼈, 아래 마디 뼈, 위 마디 길이, 깊이
 #   p.part("head", ActorRig.HEAD, -1, 0.0, 1.0)                   # 뼈 하나에 붙는 부품
 # 부르는 순서가 곧 그리는 순서다. 테두리와 빛무리는 모든 부품보다 먼저 깔린다.
+# tone 을 1 보다 낮추면 그다음에 붙이는 부품이 그만큼 어두워진다(0.55 까지). 같은 그림을 먼 쪽 팔다리에 쓸 때 쓴다.
 
 const BODY: int = 100
 const RIM: int = 110
@@ -32,7 +33,8 @@ func part(id: String, a: int, b: int = -1, pivot: float = 0.0, z: float = 0.0, b
 	var bones_code: float = float(a + 32 * (b if b >= 0 else a) + 1024 * n + 32768 * cols)
 	var uv0: Vector2 = Vector2(row[0], row[1])
 	var at := Vector2(row[6], row[7])
-	var span: Vector2 = cell / BakedParts.DOTS
+	var dots: float = row[10] if row.size() > 10 else BakedParts.DOTS
+	var span: Vector2 = cell / dots
 	var ys: Array[float] = [at.y]
 	if b >= 0:
 		for k in BEND_ROWS:
@@ -40,6 +42,7 @@ func part(id: String, a: int, b: int = -1, pivot: float = 0.0, z: float = 0.0, b
 			if y > at.y + 0.2 and y < at.y + span.y - 0.2:
 				ys.append(y)
 	ys.append(at.y + span.y)
+	var dim: int = clampi(roundi((1.0 - tone) * 20.0), 0, 9)
 	for kind in ([RIM, UNDER, BODY] if under else [RIM, BODY]):
 		if kind == RIM and not rim:
 			continue
@@ -50,9 +53,9 @@ func part(id: String, a: int, b: int = -1, pivot: float = 0.0, z: float = 0.0, b
 				w = smoothstep(-blend, blend, y)
 			for x in [at.x, at.x + span.x]:
 				_v.append(Vector2(x, y) + _off)
-				_uv.append((uv0 + (Vector2(x, y) - at) * BakedParts.DOTS) / _size)
+				_uv.append((uv0 + (Vector2(x, y) - at) * dots) / _size)
 				_c0.append_array(PackedFloat32Array([bones_code, w, pivot, z]))
-				_c1.append_array(PackedFloat32Array([row[8], row[9], cell.x + 4096.0 * cell.y, float(kind)]))
+				_c1.append_array(PackedFloat32Array([row[8], row[9], cell.x + 4096.0 * cell.y, float(kind + (dim if kind == BODY else 0))]))
 		var into: PackedInt32Array = PackedInt32Array()
 		for i in ys.size() - 1:
 			var k: int = first + i * 2

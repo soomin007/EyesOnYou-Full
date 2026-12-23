@@ -455,7 +455,8 @@ func _boss_intro_wait(sec: float) -> bool:
 		await get_tree().process_frame
 		if not is_inside_tree() or boss == null or not is_instance_valid(boss):
 			return true
-		t += get_process_delta_time()
+		if not get_tree().paused:
+			t += get_process_delta_time()
 		if _boss_intro_skip:
 			return true
 	return false
@@ -573,7 +574,9 @@ func _on_boss_killed(at_position: Vector2) -> void:
 # 완료 시 _sentinel_reveal_done을 켜, _begin_clear_sequence가 회수 단계로 넘어가도록 게이트한다.
 func _play_sentinel_reveal() -> void:
 	# 정적 한 박자 · stage_clear_chime은 lab에서 억제됨(보스 죽는 소리만 여운).
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2, false).timeout
+	if not is_inside_tree():
+		return
 	# reveal = 컷씬(2026-08-23) · 정지 화면(쓰러진 SENTINEL) 위에서 두 줄을 읽는다.
 	# 라이벌 첫 발화 · 화자 불명(정체는 14-1에서 공개). 재작성(2026-08-22 사용자 "'시설이
 	# 내민 손끝' 너무 이상함"): 은유 전면 폐기, 잡은 것의 실체(경비 장비)를 그대로 말하고

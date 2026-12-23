@@ -47,7 +47,6 @@ const SHADE: int = 27      # 발밑 그늘
 const VIOLET := Color(0.72, 0.42, 1.0)
 
 static var _meshes: Dictionary = {}
-static var _skins: Dictionary = {}
 static var _overlay_names: Dictionary = {}     # 주인 스크립트의 내부 클래스 -> 이름. 덧그림 찾기용
 
 var host: Node2D = null
@@ -120,7 +119,7 @@ func mount(parent: Node2D, key: String) -> ActorRig:
 	var who: Object = parent.get("behavior") as Object
 	if who != null and str(who.get("id")) == key:
 		mind = who
-	baked = _sheet() if TexLook.on() else ""
+	baked = _sheet_now()
 	bones.resize(BAKED_BONES if baked != "" else BONES)
 	for i in bones.size():
 		bones[i] = Vector4(1.0, 0.0, 0.0, 0.0)
@@ -128,8 +127,10 @@ func mount(parent: Node2D, key: String) -> ActorRig:
 	mat.shader = load(BAKED_SHADER if baked != "" else SHADER_PATH) as Shader
 	mat.set_shader_parameter("flash_gain", flash_gain)
 	if baked != "":
-		mat.set_shader_parameter("tex_a", _skin(baked + "_a"))
-		mat.set_shader_parameter("tex_b", _skin(baked + "_b"))
+		var tex: Dictionary = RoomPages.now("actors/" + baked).tex
+		mat.set_shader_parameter("tex_a", tex["a"])
+		mat.set_shader_parameter("tex_b", tex["b"])
+		mat.set_shader_parameter("sheet", BakedParts.SIZE[baked])
 		mat.set_shader_parameter("tall", -head_top)
 		_lit = RoomLight.Seat.new(mat, edge_light)
 		_dress_baked()
@@ -147,17 +148,25 @@ func mount(parent: Node2D, key: String) -> ActorRig:
 
 # 몸 메시를 key 로 찾아 쓰고, 없으면 그려서 넣어 둔다.
 func repaint(key: String) -> void:
-	if not _meshes.has(key):
-		_meshes[key] = _build(key)
-	body.mesh = _meshes[key] as ArrayMesh
+	var id: String = _mesh_id(key)
+	if not _meshes.has(id):
+		_meshes[id] = _build(key)
+	body.mesh = _meshes[id] as ArrayMesh
+
+# 구운 그림을 붙인 몸과 예전 그림의 몸을 다른 이름으로 넣어 둔다. 웹에서는 그림이 늦게 와서 둘이 섞여 나올 수 있다.
+func _mesh_id(key: String) -> String:
+	return key if baked == "" else key + "@"
+
+# 지금 쓸 수 있는 구운 그림의 이름. 스위치가 꺼졌거나 웹에서 아직 받는 중이면 빈 글자이고, 그러면 예전 그림으로 그린다.
+func _sheet_now() -> String:
+	return _sheet() if RoomPages.now("actors/" + _sheet()) != null else ""
 
 # ART_TIME=1 이면 그리는 데 걸린 시간을 찍는다.
 func _build(key: String) -> ArrayMesh:
 	var t0: int = Time.get_ticks_usec()
-	var look: String = _sheet() if TexLook.on() else ""
-	var p: ActorPainter = BakedPainter.new(look) if look != "" else ActorPainter.new()
+	var p: ActorPainter = BakedPainter.new(baked) if baked != "" else ActorPainter.new()
 	_paint_aura(p)
-	if look != "":
+	if baked != "":
 		_paint_baked(p as BakedPainter)
 	else:
 		_paint(p)
@@ -167,23 +176,17 @@ func _build(key: String) -> ArrayMesh:
 		print("[ART] 인물 %s %.1f ms, 꼭짓점 %d개" % [key, float(Time.get_ticks_usec() - t0) / 1000.0, mesh.surface_get_array_len(0)])
 	return mesh
 
-# 구운 그림 한 장. 한 번 읽으면 계속 들고 있는다. 마지막 적이 쓰러질 때 놓으면 다음 적이 나올 때 디스크에서 다시 읽느라 화면이 멈칫한다.
-static func _skin(id: String) -> Texture2D:
-	if not _skins.has(id):
-		_skins[id] = load("res://assets/baked/actors/%s.webp" % id) as Texture2D
-	return _skins[id] as Texture2D
-
 # 이 몸이 이미 그려져 있는가. 없으면 처음 붙일 때 그리느라 몇 ms 가 든다.
 static func is_drawn(key: String) -> bool:
-	return _meshes.has(key)
+	return _meshes.has(key) or _meshes.has(key + "@")
 
 # 아직 나오지 않은 인물의 몸을 미리 그려 둔다. rig 는 그리기만 하고 버린다.
 static func warm(rig: ActorRig, key: String) -> void:
-	if not _meshes.has(key):
-		_meshes[key] = rig._build(key)
-	if TexLook.on() and rig._sheet() != "":
-		_skin(rig._sheet() + "_a")
-		_skin(rig._sheet() + "_b")
+	if RoomPages.known("actors/" + rig._sheet()):
+		rig.baked = rig._sheet()               # 몸을 짓는 데에는 그림이 없어도 된다. 그림은 그 적이 나오는 방에서만 푼다
+	var id: String = rig._mesh_id(key)
+	if not _meshes.has(id):
+		_meshes[id] = rig._build(key)
 	rig.free()
 
 func _ready_pose() -> void:

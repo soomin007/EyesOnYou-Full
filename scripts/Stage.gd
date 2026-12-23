@@ -207,6 +207,7 @@ func _build_world() -> void:
 	terrain._build_moving_platforms()
 	terrain._build_destructible_covers()
 	terrain._build_hurdles()
+	terrain._build_ceilings()
 	backdrop._build_route_ambience()
 	terrain._build_hazards()
 	terrain._build_traps()
@@ -262,6 +263,7 @@ func _build_player() -> void:
 
 func _build_camera() -> void:
 	camera = Camera2D.new()
+	camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	camera.zoom = Vector2(1.0, 1.0)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 6.0
@@ -311,9 +313,26 @@ func _build_camera() -> void:
 			player.add_child(camera)
 	camera.make_current()
 
+# 단을 오르는 방("camera_steps")의 카메라. 딛고 선 단이 바뀌면 화면의 아래 끝을 그 단에 맞춰, 발이 늘 같은 높이에 보이게 한다.
+# 뛰는 동안에는 옮기지 않는다. 뛸 때마다 화면이 오르내리면 어지럽다. limit_smoothed 는 쓰지 않는다. 켜 두면 방에 들어설 때
+# 왼쪽 벽 바깥에서 미끄러져 들어온다.
+var _stand_y: float = NAN    # 딛고 선 단의 윗면
+var _view_floor: float = NAN # 화면의 아래 끝을 맞춘 단의 윗면. _stand_y 를 뒤따라간다
+
+func _follow_floor(delta: float) -> void:
+	if not _map_data.get("camera_steps", false) or not is_instance_valid(player):
+		return
+	if is_nan(_stand_y) or player.is_on_floor():
+		_stand_y = MapData.floor_top(_map_data, player.global_position.x)
+	if is_nan(_view_floor):
+		_view_floor = _stand_y
+	var gap: float = _stand_y - _view_floor
+	_view_floor = move_toward(_view_floor, _stand_y, maxf(absf(gap) * 6.0, 40.0) * delta)
+	camera.limit_bottom = roundi(_view_floor + 200.0)
+
 # 방 전체가 화면에 들어오는 배율. 화면비가 어떻든 맞는다.
 func _fit_arena_camera() -> void:
-	if camera == null or not is_instance_valid(camera):
+	if camera == null or not is_instance_valid(camera) or not is_inside_tree():
 		return
 	var seen: Vector2 = get_viewport().get_visible_rect().size
 	var fit: float = minf(seen.x / _world_size.x, seen.y / _world_size.y)
@@ -418,8 +437,8 @@ func _camera_shake(magnitude: float, duration: float) -> void:
 		var ox: float = rng.randf_range(-magnitude, magnitude) * falloff
 		var oy: float = rng.randf_range(-magnitude, magnitude) * falloff
 		camera.offset = origin + Vector2(ox, oy)
-		await get_tree().create_timer(duration / float(steps)).timeout
-		if not is_instance_valid(camera):
+		await get_tree().create_timer(duration / float(steps), false).timeout
+		if not is_instance_valid(camera) or not is_inside_tree():
 			return
 	camera.offset = origin
 
@@ -436,6 +455,7 @@ func _process(delta: float) -> void:
 	if rival_director != null:
 		rival_director._tick_p3_camp(delta)
 	terrain._tick_hide_zone()
+	_follow_floor(delta)
 
 func _on_xp_collected(leveled_up: bool) -> void:
 	if leveled_up and not pending_levelup:

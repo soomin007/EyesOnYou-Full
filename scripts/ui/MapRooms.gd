@@ -601,17 +601,28 @@ func _escape_way(id: String) -> void:
 	p.rect_v(x - 8.0, 8.0, 66.0, 8.0, met.lightened(0.12), met.darkened(0.2))
 	match id:
 		"route_escape_extract":
-			for e in [[96.0, 30.0], [182.0, 44.0]]:
-				p.rect_v(float(e[0]), 0.0, 18.0, float(e[1]), met.lightened(0.08), met.darkened(0.2))
-				BackdropProps.hazard_band(p, float(e[0]), float(e[1]) - 5.0, 18.0, 5.0, Color(0.46, 0.44, 0.38), Color(0.08, 0.08, 0.09), 5.0)
+			# 밀고 올라가는 단. 단마다 셔터가 내려오고, 갈수록 틈이 좁다.
+			for e in [[66.0, 10.0, 34.0], [138.0, 20.0, 40.0], [206.0, 30.0, 42.0]]:
+				_box(float(e[0]), w - float(e[0]), float(e[1]), met)
+				p.rect_v(float(e[0]) + 6.0, 0.0, 18.0, float(e[2]), met.lightened(0.08), met.darkened(0.2))
+				BackdropProps.hazard_band(p, float(e[0]) + 6.0, float(e[2]) - 5.0, 18.0, 5.0, Color(0.46, 0.44, 0.38), Color(0.08, 0.08, 0.09), 5.0)
 		"route_escape_destroy":
 			p.poly_v(PackedVector2Array([Vector2(60, 0), Vector2(82, 0), Vector2(150, f), Vector2(126, f)]), 0.0, met.lightened(0.08), f, met.darkened(0.3), 0.8)
 			_put(110.0, f, 0.40, func() -> void: BackdropProps.rubble(p, 0.0, 0.0, 240.0, 60.0, met, rng))
 		"route_escape_conceal":
-			BackdropProps.tube_h(p, 0.0, 16.0, x - 8.0, 6.0, met)
-			BackdropProps.tube_h(p, 0.0, 32.0, x - 8.0, 3.5, met.darkened(0.1))
-			BackdropProps.tube_v(p, 74.0, 32.0, f - 32.0, 5.0, met)
-			BackdropProps.valve(p, 74.0, 56.0, 8.0, met.lightened(0.1))
+			# 뛰어내린 뒤 바위 밑의 낮은 굴을 지난다. 배관이 수직굴을 따라 내려와 굴로 꺾인다.
+			BackdropProps.tube_v(p, 112.0, 0.0, f - 14.0, 5.0, met)
+			BackdropProps.tube_h(p, 108.0, f - 14.0, x - 116.0, 5.0, met)
+			BackdropProps.valve(p, 112.0, 30.0, 8.0, met.lightened(0.1))
+			p.rect_v(126.0, 0.0, w - 126.0, 44.0, lo.darkened(0.55), lo.darkened(0.30))
+			p.rect(126.0, 43.0, w - 126.0, 1.4, met.darkened(0.10))
+			_box(0.0, 44.0, 52.0, met)
+			_box(44.0, 32.0, 26.0, met)
+		"route_escape_leave":
+			# 조금씩 낮아지는 바닥과 열린 문
+			for e in [[0.0, 98.0, 15.0], [98.0, 86.0, 10.0], [184.0, 80.0, 5.0]]:
+				p.rect_v(float(e[0]) + 40.0, 26.0 - float(e[2]), 30.0, f - 26.0, lo.darkened(0.42), lo.darkened(0.12))
+				_box(float(e[0]), float(e[1]), float(e[2]), met)
 		_:
 			for q in [40.0, 142.0]:
 				p.rect_v(float(q), 24.0, 30.0, f - 24.0, lo.darkened(0.42), lo.darkened(0.12))

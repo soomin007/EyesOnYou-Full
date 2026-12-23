@@ -18,6 +18,7 @@ const ROAM: int = 0
 const STALK: int = 1
 const ARM: int = 2
 const DANGER: int = X0          # 터지기 직전 등짐 둘레에 커지는 붉은 빛
+const LAMP := Vector2(-9.2, -24.4)      # 통 꼭대기의 도화선 등
 
 var _walk: float = 0.0
 var _rush: float = 0.0
@@ -52,6 +53,53 @@ func _init() -> void:
 	_arm_pose.ga = -0.5
 	_arm_pose.off = Vector2(-5.0, 4.5)
 	_arm_pose.two = 0.0
+
+func _sheet() -> String:
+	return "bomber"
+
+func _paint_baked(p: BakedPainter) -> void:
+	p.bone = SHADE
+	p.shade(Vector2(0.0, 0.7), 22.0, 3.6, 0.80)
+	# 터지기 직전의 빛
+	p.bone = DANGER
+	p.glow(Vector2.ZERO, 30.0, 30.0, Color(1.0, 0.26, 0.12, 0.55), 1.8, 20, 5)
+	p.tone = 0.95
+	p.part("sleeve", UARM_B, FARM_B, uarm, -6.5, 1.8)
+	p.part("open", FARM_B, HAND_B, farm, -6.0, 1.1)
+	p.part("leg", THIGH_B, SHIN_B, thigh, -4.5, 2.4)
+	p.part("boot", SHIN_B, FOOT_B, shin, -4.5, 1.6)
+	p.tone = 1.0
+	p.part("pack", CHEST, -1, 0.0, -1.5)
+	p.part("torso", CHEST, HIP, 0.0, 0.0, 3.0, true)
+	p.part("leg", THIGH_F, SHIN_F, thigh, 3.4, 2.4, true)
+	p.part("boot", SHIN_F, FOOT_F, shin, 3.5, 1.6, true)
+	p.part("belt", HIP, -1, 0.0, 4.2, 0.0, true)
+	p.part("head", HEAD, -1, 0.0, 1.8, 0.0, true)
+	p.part("switch", GUN, -1, 0.0, 6.4)
+	p.part("sleeve", UARM_F, FARM_F, uarm, 7.0, 1.8, true)
+	p.part("fist", FARM_F, HAND_F, farm, 7.6, 1.1, true)
+	p.bone = HEAD
+	p.glow(Vector2(4.4, -4.6), 7.5, 6.5, Color(EYE.r, EYE.g * 0.8, EYE.b * 0.7, 0.46), 2.2)
+	# 통 꼭대기의 도화선 등과 손에 쥔 단추(빛 채널 1)
+	p.outline = false
+	p.chan = 1
+	p.bone = CHEST
+	p.lamp(LAMP, 1.9, FUSE, 5.2, 0.85)
+	p.bone = GUN
+	p.lamp(Vector2(0.0, -4.0), 1.0, FUSE, 3.6, 0.7)
+	p.chan = 0
+
+func _dress_baked() -> void:
+	mat.set_shader_parameter("bars", PackedVector4Array([
+		Vector4(UARM_F, -1.0, 6.0, 2.8), Vector4(FARM_F, 0.0, 6.0, 2.2), Vector4(HEAD, -7.0, -1.0, 4.8), Vector4(THIGH_F, 0.5, 9.0, 3.2),
+		Vector4(SHIN_F, 0.0, 8.4, 2.6), Vector4(CHEST, -11.0, -2.0, 4.8), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0)]))
+	mat.set_shader_parameter("bar_z", PackedVector4Array([Vector4(7.0, 7.0, 1.8, 3.4), Vector4(3.5, 0.0, 0.0, 0.0)]))
+	mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(HEAD, 5.2, -4.6, 5.0), Vector4(CHEST, LAMP.x, LAMP.y, 4.0)]))
+	_shine_lamps()
+
+# 도화선 등이 밝아지는 만큼 통과 두건도 물든다
+func _shine_lamps() -> void:
+	mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(1.45, 0.36, 0.24, 8.0), Vector4(2.1 * glow.x, 0.80 * glow.x, 0.28 * glow.x, 9.0 + 9.0 * _heat)]))
 
 func _paint(p: ActorPainter) -> void:
 	paint_arm(p, false, 0.74, SUIT, BLACK, Vector4(2.2, 1.9, 2.0, 1.7))
@@ -93,7 +141,7 @@ func _paint_pack(p: ActorPainter) -> void:
 	p.sep = 0.0
 	# 도화선 등
 	p.chan = 1
-	p.lamp(Vector2(-9.2, -24.4), 1.9, FUSE, 5.2, 0.85)
+	p.lamp(LAMP, 1.9, FUSE, 5.2, 0.85)
 	p.chan = 0
 	p.outline = true
 
@@ -221,6 +269,8 @@ func _pose(dt: float) -> void:
 	# 도화선 등. 평소에는 1초에 한 번 숨 쉬듯 밝아지고, 무장하면 켜진 채로 점점 커진다.
 	var idle: float = 0.35 + 0.45 * smoothstep(0.55, 1.0, 0.5 + 0.5 * sin(clock * TAU * (1.0 + 0.6 * _rush)))
 	glow.x = lerpf(idle, 1.0 + 0.5 * _heat, _arm)
+	if baked != "":
+		_shine_lamps()
 	if _arm > 0.05:
 		put(DANGER, tip(CHEST, Vector2(-6.0, -12.0)), 0.0, _arm * lerpf(0.45, 1.35, _heat))
 	else:
@@ -235,3 +285,5 @@ func _pose_dying(t: float, dt: float) -> void:
 	super._pose_dying(t, dt)
 	hide_bone(DANGER)
 	glow.x = maxf(0.0, 0.6 - t * 2.0)
+	if baked != "":
+		_shine_lamps()

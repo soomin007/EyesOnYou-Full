@@ -47,7 +47,7 @@ const CASES: Array = [
 	"rule_shutter_wait",
 	"rule_sniper_below", "rule_sniper_landing", "rule_sniper_foot", "rule_sniper_post",
 	"rule_bomber_below",
-	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_patrol_low_step", "rule_patrol_hunt_far", "rule_patrol_hunt_near", "rule_patrol_boxed", "rule_turns_act1", "rule_turns_act5", "rule_turns_boss",
+	"rule_patrol_rhythm", "rule_patrol_rhythm_mid", "rule_patrol_rhythm_far", "rule_patrol_climb", "rule_patrol_descend", "rule_patrol_low_step", "rule_patrol_hunt_far", "rule_patrol_hunt_near", "rule_patrol_boxed", "rule_patrol_boxed_mid", "rule_patrol_boxed_far", "rule_turns_act1", "rule_turns_act5", "rule_turns_boss",
 	"rule_shove", "rule_shove_jump", "rule_bomber",
 	"rule_apart_stand", "rule_apart_pair", "rule_apart_charge", "rule_apart_shove", "rule_apart_escort", "rule_apart_beat", "rule_apart_stuck", "rule_apart_train", "rule_apart_perch",
 	"rule_drone_roof", "rule_drone_still", "rule_drone_pair", "rule_drone_wait", "rule_drone_gate", "rule_drone_jump", "rule_drone_follow", "rule_drone_spread",
@@ -1425,9 +1425,20 @@ func _sc_rule_post() -> void:
 	_expect(float(off[0]) < 1.0, "제자리 경비가 순찰했다")
 	_expect(_mood(0) == ENGAGED and float(off[1]) < 4.0, "제자리 경비는 층을 옮기지 않는다. 오른 높이 %.0f" % float(off[1]))
 
-# 혼자 있는 순찰병의 박자. 조준 0.7초, 두 번 쏜 뒤에는 거리를 좁혀 들이받는다.
+# 혼자 있는 순찰병의 박자. 조준 0.7초, 두 번 쏜 뒤에는 거리를 좁혀 들이받는다. 멀리 서 있었으면 다가가다가 한 번 더 쏜다.
+# 처음에 지키는 거리는 경비마다 다르므로(PatrolBehavior.GAPS) 셋을 다 본다.
 func _sc_rule_patrol_rhythm() -> void:
+	await _patrol_rhythm(0)
+
+func _sc_rule_patrol_rhythm_mid() -> void:
+	await _patrol_rhythm(1)
+
+func _sc_rule_patrol_rhythm_far() -> void:
+	await _patrol_rhythm(2)
+
+func _patrol_rhythm(slot: int) -> void:
 	_spawn(PATROL, Vector2(300.0, 590.0), {"roused": true})
+	(_brain(0) as PatrolBehavior).gap_slot = slot
 	_place(640.0)
 	var log: Dictionary = {"aim": -1, "shots": [], "short": 0, "tell": -1, "rush": -1}
 	await _play(900, func(f: int) -> void:
@@ -1449,7 +1460,7 @@ func _sc_rule_patrol_rhythm() -> void:
 	var shots: Array = log["shots"]
 	_expect(shots.size() >= 2 and int(log["short"]) <= 1, "조준은 0.7초 이상이어야 한다. 모자란 프레임 %d" % int(log["short"]))
 	_expect(shots.size() >= 2 and int(shots[1]) - int(shots[0]) >= 126, "사격 간격이 2.1초보다 짧다")
-	_expect(int(log["tell"]) > 0 and int(log.get("n", 0)) == 2, "두 번 쏜 뒤 들이받아야 한다. 실제 %s번" % str(log.get("n")))
+	_expect(int(log["tell"]) > 0 and int(log.get("n", 0)) in [2, 3], "두세 번 쏜 뒤 들이받아야 한다. 실제 %s번" % str(log.get("n")))
 	_expect(int(log["rush"]) - int(log["tell"]) >= 26, "돌진 예고는 0.45초 이상이어야 한다. 실제 %d프레임" % (int(log["rush"]) - int(log["tell"])))
 
 # 요원이 발판 위에 있으면 웅크렸다가 뛰어오른다. 요원에게서 110px 안쪽에는 내려서지 않는다.
@@ -1538,9 +1549,19 @@ func _count_climb(i: int, seen: Array) -> void:
 
 # 앞뒤가 다 막힌 좁은 발판에서 건너편의 요원과 맞섰다. 쏘고 나서 다음에 쏠 때까지 자리를 한 번 옮길 뿐, 끝에서 끝으로 거듭 오가지 않는다.
 func _sc_rule_patrol_boxed() -> void:
+	await _patrol_boxed(0)
+
+func _sc_rule_patrol_boxed_mid() -> void:
+	await _patrol_boxed(1)
+
+func _sc_rule_patrol_boxed_far() -> void:
+	await _patrol_boxed(2)
+
+func _patrol_boxed(slot: int) -> void:
 	_plank(700.0, 460.0, 100.0)
 	_plank(400.0, 460.0, 100.0)
 	_spawn(PATROL, Vector2(750.0, 450.0), {"roused": true})
+	(_brain(0) as PatrolBehavior).gap_slot = slot
 	_place(450.0, 460.0)
 	var seen: Array = [0, 0.0, 0, 0]          # 이번 발 뒤로 걷는 쪽을 바꾼 횟수, 마지막으로 걸은 쪽, 가장 많았던 횟수, 쏜 횟수
 	var span: Array = [INF, -INF]

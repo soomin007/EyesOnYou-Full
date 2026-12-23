@@ -155,6 +155,7 @@ static func show(host: Node, advice: Variant, on_picked: Callable, forced_picks:
 		(c as Control).focus_neighbor_bottom = (c as Control).get_path_to(tree_btn)
 	tree_btn.focus_neighbor_top = tree_btn.get_path_to(hb.get_child(0))
 	UiKit.enter(band)
+	UiKit.hold_clicks(root, GameState.INPUT_LOCKOUT_DURATION)
 
 	# 카드 버튼은 ui_confirm + skill_pick 중복 방지를 위해 wire_sfx=false.
 	# focus_entered만 별도로 ui_focus에 연결됨 (위 loop 안).
@@ -229,6 +230,8 @@ static func _card(skill: Dictionary, starred: bool, tight: bool, w: float, alone
 	return b
 
 static func _finish(layer: CanvasLayer, picked_id: String, on_picked: Callable) -> void:
+	if not is_instance_valid(layer) or layer.is_queued_for_deletion():
+		return   # 화면이 멈칫한 사이에 두 번 눌려도 한 장만 받는다
 	if picked_id == OVERFLOW_PICK_ID:
 		# 만렙 오버플로 보상, 스킬 대신 예비 체력(최대 HP +1) → 응급 처치(회복) → 점수 폴백.
 		SfxPlayer.play("skill_pick")
@@ -236,7 +239,6 @@ static func _finish(layer: CanvasLayer, picked_id: String, on_picked: Callable) 
 	elif picked_id != "":
 		SfxPlayer.play("skill_pick")
 		GameState.add_skill(picked_id)
+	layer.queue_free()
 	if on_picked.is_valid():
 		on_picked.call(picked_id)
-	if is_instance_valid(layer):
-		layer.queue_free()
