@@ -1,9 +1,9 @@
-"""웹 빌드 옆에 배경음악과 방 그림을 놓는다. 웹에서는 둘 다 pck 에 들어가지 않고 index.html 옆에서 쓸 때 하나씩 받아진다.
+"""웹 빌드 옆에 배경음악과 구운 그림을 놓는다. 웹에서는 둘 다 pck 에 들어가지 않고 index.html 옆에서 쓸 때 하나씩 받아진다.
 
-    python tools/web_files.py <빌드 폴더>             bgm/<곡 이름>.mp3 와 rooms/<방>.room 으로 복사
+    python tools/web_files.py <빌드 폴더>             bgm/<곡 이름>.mp3 와 baked/<갈래>/<이름>.room 으로 복사
     python tools/web_files.py <빌드 폴더> --zip <파일>  복사한 뒤 itch.io 에 올릴 ZIP 까지 묶음(index.html 이 맨 위)
 
-곡 이름과 파일의 짝은 scripts/BgmPlayer.gd 의 TRACKS 에서, 방 이름은 scripts/gfx/RoomList.gd 에서 읽는다.
+곡 이름과 파일의 짝은 scripts/BgmPlayer.gd 의 TRACKS 에서, 구운 그림의 이름은 scripts/gfx/RoomList.gd 에서 읽는다.
 받는 쪽은 scripts/WebMusic.gd 와 scripts/gfx/RoomPages.gd 이다. 배포 워크플로와 tools/web_check.py 가 부른다.
 """
 
@@ -24,23 +24,24 @@ def tracks() -> dict[str, Path]:
     return {k: ROOT / v for k, v in re.findall(r'"(\w+)":\s*"res://([^"]+)"', body)}
 
 
-def rooms() -> dict[str, Path]:
+def baked() -> dict[str, Path]:
     src = (ROOT / "scripts" / "gfx" / "RoomList.gd").read_text(encoding="utf-8")
-    return {k: ROOT / "assets" / "baked" / "rooms" / f"{k}.room" for k in re.findall(r'^\t"(\w+)":', src, re.M)}
+    return {k: ROOT / "assets" / "baked" / f"{k}.room" for k in re.findall(r'^\t"([\w/]+)":', src, re.M)}
 
 
 def _put(out: Path, sub: str, files: dict[str, Path]) -> int:
     dst = out / sub
     dst.mkdir(parents=True, exist_ok=True)
     names = {f"{name}{path.suffix}" for name, path in files.items()}
-    for old in dst.iterdir():                  # 예전 빌드에서 남은 것을 치운다
-        if old.name not in names:
+    for old in dst.rglob("*"):                 # 예전 빌드에서 남은 것을 치운다
+        if old.is_file() and old.relative_to(dst).as_posix() not in names:
             old.unlink()
     total = 0
     for name, path in files.items():
         if not path.exists():
             print(f"[web] 없음: {path.relative_to(ROOT)}")
             return 1
+        (dst / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, dst / f"{name}{path.suffix}")
         total += path.stat().st_size
     print(f"[web] {sub}/ {len(files)}개 {total / 1e6:.0f} MB")
@@ -48,7 +49,7 @@ def _put(out: Path, sub: str, files: dict[str, Path]) -> int:
 
 
 def copy(out: Path) -> int:
-    return _put(out, "bgm", tracks()) or _put(out, "rooms", rooms())
+    return _put(out, "bgm", tracks()) or _put(out, "baked", baked())
 
 
 def pack(out: Path, dst: Path) -> int:

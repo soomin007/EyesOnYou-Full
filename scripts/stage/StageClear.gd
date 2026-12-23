@@ -133,7 +133,7 @@ func _begin_segment_transition() -> void:
 				(orb as Node2D).set("spawn_anim_t", 1.0)
 				(orb as Node2D).set("attract_range", 999999.0)
 	SfxPlayer.play("hatch_open")
-	RoomPages.open(RoomPages.id_of(GameState.current_route_id, GameState.current_segment + 1))   # 화면이 어두워지는 동안 다음 방의 그림을 푼다
+	RoomPages.open(RoomPages.needs(GameState.current_route_id, GameState.current_segment + 1))   # 화면이 어두워지는 동안 다음 방의 그림을 푼다
 	_do_clear_fade(0.55)
 	await host.get_tree().create_timer(0.6).timeout
 	for orb in host.get_tree().get_nodes_in_group("exp_orb"):

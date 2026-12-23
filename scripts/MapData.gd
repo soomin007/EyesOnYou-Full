@@ -62,6 +62,12 @@ static func get_layout(route_id: String) -> Dictionary:
 	out["segment_count"] = segs.size()
 	return out
 
+# 경로의 seg 번째 방. 지금 어느 방에 있는지와 상관없이 읽는다.
+static func room(route_id: String, seg: int) -> Dictionary:
+	var data: Dictionary = _layout_raw(route_id)
+	var segs: Array = data.get("segments", [])
+	return data if segs.is_empty() else segs[clampi(seg, 0, segs.size() - 1)]
+
 # 라우트의 방 수(체인 아니면 1) · BotRunner가 방별 주파 루프를 돌 때 사용.
 static func segment_count(route_id: String) -> int:
 	var segs: Array = _layout_raw(route_id).get("segments", [])
