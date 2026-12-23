@@ -8,13 +8,13 @@ func outdoor() -> bool:
 	return false
 
 func wide() -> float:
-	return 3060.0
+	return 3400.0
 
 func show() -> void:
 	var rl: RefCounted = Rail.new(k)
 	var top: float = 150.0
 	# 천장과 바닥
-	k.block(Vector3(-60.0, top - 80.0, BACK - 260.0), Vector3(3120.0, top, 9.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK, "b": Vector4(150.0, 100.0, 0.9, 0.8)})
+	k.block(Vector3(-60.0, top - 80.0, BACK - 260.0), Vector3(3460.0, top, 9.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK, "b": Vector4(150.0, 100.0, 0.9, 0.8)})
 	# 폐역: 타일 벽과 모자이크, 승강장
 	wall(-60.0, 700.0, Kit.M.TILE, {"tint": Color(0.46, 0.45, 0.40), "b": Vector4(0.0, 0.0, 0.9, 0.35)}, top)
 	rl.roundel(250.0, 350.0, BACK, 52.0, {"band": 190.0})
@@ -24,7 +24,7 @@ func show() -> void:
 	rl.dead_tube(160.0, 196.0, -150.0, top)
 	rl.dead_tube(330.0, 200.0, -150.0, top, 42.0, true)
 	rl.work_lights([Vector3(-40.0, 180.0, -90.0), Vector3(90.0, 186.0, -90.0), Vector3(300.0, 182.0, -90.0), Vector3(560.0, 188.0, -90.0)], [1, 3], {"power": 260.0})
-	ground(-60.0, 3120.0, Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.6, "b": Vector4(150.0, 0.0, 1.0, 0.8)}, 604.0)
+	ground(-60.0, 3460.0, Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.6, "b": Vector4(150.0, 0.0, 1.0, 0.8)}, 604.0)
 	# 터널: 선로, 뼈대, 광고판, 신호등, 통로
 	wall(700.0, 1040.0, Kit.M.CONCRETE, {"tint": Parts.CONC, "b": Vector4(140.0, 100.0, 0.9, 0.8)}, top)
 	k.block(Vector3(1040.0, top, BACK - 40.0), Vector3(1168.0, 490.0, BACK), Kit.M.CONCRETE, {"tint": Parts.CONC, "b": Vector4(140.0, 100.0, 0.9, 0.8)})
@@ -48,7 +48,10 @@ func show() -> void:
 	rl.gangway(1892.0, 1910.0, 594.4, 6.4, true)
 	rl.carriage(1910.0 + 312.0, 594.4, 6.4, {"power": 0.0})
 	rl.adit(2790.0, 604.0, BACK, 92.0)
-	wall(2928.0, 3120.0, Kit.M.TILE, {"tint": Color(0.40, 0.40, 0.36), "b": Vector4(0.0, 0.0, 1.0, 0.60)}, top)
+	rl.bored(3150.0, 604.0, BACK, 116.0)
+	k.block(Vector3(2928.0, top, BACK - 40.0), Vector3(3460.0, 352.0, BACK), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK, "b": Vector4(130.0, 90.0, 0.9, 0.8)})
+	wall(2928.0, 2992.0, Kit.M.CONCRETE, {"tint": Parts.CONC_DARK, "b": Vector4(130.0, 90.0, 0.9, 0.8)}, 350.0)
+	wall(3308.0, 3460.0, Kit.M.TILE, {"tint": Color(0.40, 0.40, 0.36), "b": Vector4(0.0, 0.0, 1.0, 0.60)}, top)
 	k.block(Vector3(2640.0, top, BACK - 40.0), Vector3(2930.0, 412.0, BACK), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK, "b": Vector4(140.0, 100.0, 0.9, 0.8)})
 	rl.stairs(1300.0, 600.0, BACK, BACK + 110.0, 40, 1.0, {"blocked": true})
 	lamp(Vector3(330.0, 420.0, -150.0), 0.7)
@@ -56,3 +59,4 @@ func show() -> void:
 	lamp(Vector3(1600.0, 520.0, -20.0), 0.8)
 	lamp(Vector3(2200.0, 520.0, -20.0), 0.9)
 	lamp(Vector3(2800.0, 520.0, -200.0), 0.9)
+	lamp(Vector3(3150.0, 480.0, -220.0), 1.2, Vector3(150.0, -170.0, 420.0))

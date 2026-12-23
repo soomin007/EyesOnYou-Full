@@ -604,3 +604,53 @@ func gangway(x0: float, x1: float, y: float, z1: float = 6.4, cover: bool = fals
 		lip(x0 - 3.0, x1 + 3.0, y - ROOF, 3.4, z1, 0.15)
 		for x in [x0 + 2.0, x1 - 2.0]:
 			bar(Vector3(float(x), y - ROOF + 3.4, z1 - 80.0), Vector3(float(x), y - ROOF + 3.4, z1 - 4.0), 1.4, 1.0, DEEP)
+
+# 벽을 뚫고 들어간 둥근 갱구. SILO-7 이 파고든 굴이다. 볼트로 이은 강재 테가 겹겹이 뒤로 물러나 눈동자처럼 보이고, 바닥에는 철판 길이 깔려 있다.
+# x 는 가운데, y 는 바닥, z 는 벽면, r 은 테의 바깥 반지름이다. 벽을 이 조각으로 대신하므로 부르는 쪽은 x 의 양옆으로 r + 44, y - r * 1.8 - 44 부터 y 까지 벽을 비워 둔다.
+# o: deep(240), power(굴 속 등의 세기 420. 0 이면 어둠), group, tint(벽), steel(테의 색), b(벽의 재질값)
+func bored(x: float, y: float, z: float, r: float = 116.0, o: Dictionary = {}) -> void:
+	var deep: float = float(o.get("deep", 240.0))
+	var tint: Color = o.get("tint", Parts.CONC_DARK)
+	var steel: Color = o.get("steel", Color(0.094, 0.104, 0.106))
+	var c := Vector3(x, y - r * 0.80, z)
+	var w: float = r + 44.0
+	var d: RandomNumberGenerator = dice(c)
+	var body: Dictionary = {"tint": tint, "b": o.get("b", Vector4(130.0, 90.0, 0.9, 0.7)), "takes": true}
+	# 벽. 구멍이 바닥에서 잘리므로 바닥 밑으로 내려간 만큼 상자를 줄인다
+	var top: float = c.y - w
+	k.put(Kit.S.HOLED, Vector3(x, (top + y) * 0.5, z - 16.0), Vector3(w, (y - top) * 0.5, 16.0), Kit.M.CONCRETE, body.merged({"a": Vector4(0.0, c.y - (top + y) * 0.5, r + 7.0, 0.0)}))
+	for i in 30:      # 깨진 가장자리
+		var a: float = TAU * (float(i) + d.randf_range(0.0, 0.8)) / 30.0
+		var q: float = r + 10.0 + d.randf_range(-2.5, 7.0)
+		var at := Vector3(x + cos(a) * q, c.y + sin(a) * q, z - 2.0 + d.randf_range(-2.0, 2.5))
+		if at.y < y - 3.0:
+			k.put(Kit.S.ROCK, at, Vector3(d.randf_range(8.0, 16.0), d.randf_range(4.0, 8.0), 5.0), Kit.M.CONCRETE, {"rot": Vector3(0.0, 0.0, rad_to_deg(a) + 90.0 + d.randf_range(-16.0, 16.0)), "tint": tint * d.randf_range(0.78, 1.02), "a": Vector4(4.0, 11.0, 0.0, 0.0), "r": 0.8, "wear": 0.9, "b": Vector4(0.0, 0.0, 0.6, 0.3), "takes": false})
+	# 테와 그 사이의 철판
+	var lie := Vector3(90.0, 0.0, 0.0)
+	k.put(Kit.S.TUBE, Vector3(x, c.y, z - deep * 0.5), Vector3(r + 2.0, deep * 0.5, r + 2.0), Kit.M.IRON, {"rot": lie, "tint": steel * 0.72, "a": Vector4(5.0, 0.0, 0.0, 0.0), "b": Vector4(46.0, 40.0, 0.4, 0.5), "wear": 0.5})
+	var n: int = maxi(3, int(deep / 42.0))
+	for i in n:
+		var at: float = z + 1.0 - float(i) * 42.0
+		var fade: float = 1.0 - 0.07 * float(i)
+		k.put(Kit.S.TUBE, Vector3(x, c.y, at), Vector3(r + 1.0, 5.0, r + 1.0), Kit.M.PAINT, {"rot": lie, "tint": steel * 1.25 * fade, "wear": 0.62, "r": 0.8, "a": Vector4(13.0, 0.0, 0.0, 0.0), "b": Vector4(0.9, 0.0, 0.0, 0.0)})
+		if i < 3:
+			for j in 18:
+				var a: float = TAU * (float(j) + 0.3) / 18.0
+				var e := Vector3(x + cos(a) * (r - 6.0), c.y + sin(a) * (r - 6.0), at + 5.6)
+				if e.y < y - 2.0:
+					disc(e, 2.2, 1.0, Kit.M.STEEL, {"tint": Parts.BARE * 0.42, "b": Vector4(0.5, 0.0, 0.0, 0.0)})
+	for e in [0.16, 0.36, 0.64, 0.84]:      # 테 조각을 잇는 세로 이음
+		var a: float = PI + PI * float(e)
+		bar(Vector3(x + cos(a) * (r - 5.0), c.y + sin(a) * (r - 5.0), z), Vector3(x + cos(a) * (r - 5.0), c.y + sin(a) * (r - 5.0), z - deep), 3.4, 2.2, steel * 0.9, Kit.M.PAINT, {}, rad_to_deg(a))
+	k.block(Vector3(x - w, top, z - deep - 6.0), Vector3(x + w, y + 8.0, z - deep), Kit.M.PLAIN, HOLE)
+	# 바닥의 철판 길과 그 위의 관
+	var half: float = sqrt(maxf(r * r - 0.64 * r * r, 1.0)) - 8.0
+	k.block(Vector3(x - half - 12.0, y - 1.0, z - deep), Vector3(x + half + 12.0, y + 8.0, z + 3.0), Kit.M.PAINT, {"tint": DARK, "wear": 0.8, "b": Vector4(0.9, 0.0, 0.0, 0.5), "takes": true})
+	p.pipe(Vector3(x + r * 0.70, c.y - r * 0.20, z + 1.0), Vector3(x + r * 0.70, c.y - r * 0.20, z - deep), 6.0, DARK * 1.1, 60.0, 0.6)
+	p.rope(Vector3(x - r * 0.66, c.y - r * 0.42, z), Vector3(x - r * 0.66, c.y - r * 0.42, z - deep), 1.8, Parts.BLACK)
+	var power: float = float(o.get("power", 420.0))
+	if power > 0.0:
+		var b := Vector3(x + r * 0.10, c.y - r * 0.60, z - deep * 0.52)
+		p.rope(Vector3(b.x, c.y - r * 0.92, b.z), b - Vector3(0.0, 6.0, 0.0), 0.8, Parts.BLACK)
+		bulb(b, 4.8, power, {"group": int(o.get("group", 1)), "shine": 7.0})
+	k.mark(Kit.K.RUN, Vector3(x, c.y - r * 0.2, z), Vector2(w, w * 0.9), Kit.F.WALL, Color(0.050, 0.044, 0.038), 0.45, Vector4(9.0, 0.6, 0.0, 0.0))

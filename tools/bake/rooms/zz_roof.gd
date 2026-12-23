@@ -4,6 +4,10 @@ extends "res://tools/bake/rooms/zz_show.gd"
 
 const Street: GDScript = preload("res://tools/bake/parts/Street.gd")
 
+func beyond(s: RefCounted) -> void:
+	s.trees(-40.0, 420.0, 610.0, 80.0, 0.62, {"seed": 7})
+	s.silo(720.0, 650.0, 330.0, 0.62)
+
 func show() -> void:
 	var st: RefCounted = Street.new(k)
 	var ng: RefCounted = Night.new(k, setting())

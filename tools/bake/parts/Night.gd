@@ -354,6 +354,51 @@ func works(x0: float, x1: float, foot: float, high: float, par: float, o: Dictio
 		spark(sx, foot - high * rng.randf_range(0.06, 0.52), z_of(par) + 40.0 * step, rng.randf_range(1.1, 1.6), rng.randf_range(0.10, 0.30))
 	k.kind = keep
 
+# SILO-7 본체. 납작한 둥근 지붕을 얹은 큰 콘크리트 원통이고, 난간 달린 점검 고리 네 줄이 몸을 두른다. 뒤에 낮은 건물과 굴뚝이 있고 양옆으로 통로가 나간다.
+# 게임의 다른 화면(SkyKit.silo)에 그려진 것과 같은 모습이다. h 는 원통의 높이(화면 px)이고, 지붕은 그 위로 0.16 h 더 올라간다. 폭은 건물까지 넣어 약 2 h 다.
+# o: tint, lit(건물 창이 켜진 비율 0.07), sparks(몸에 켜진 등의 수 5), seed, haze, mist
+func silo(x: float, foot: float, h: float, par: float, o: Dictionary = {}) -> void:
+	rng.seed = int(o.get("seed", 41)) * 7919 + 17
+	var keep: int = k.kind
+	k.kind = Kit.GHOST
+	var b: Vector4 = _air(par, foot, o)
+	var z: float = z_of(par)
+	var f: float = (eye_d - z) / eye_d
+	var step: float = 1.0 / (1.0 - par)
+	var s: float = h / 360.0
+	var tint: Color = o.get("tint", Color(0.225, 0.232, 0.228))
+	var no := Vector4.ZERO
+	for e in [[-330.0, 120.0, 190.0], [-236.0, 88.0, 250.0], [196.0, 150.0, 215.0], [318.0, 96.0, 160.0]]:      # 뒤쪽 건물
+		_box(x + (float(e[0]) + float(e[1]) * 0.5) * s, foot, float(e[1]) * s, float(e[2]) * s, z - 90.0 * step, 40.0, tint * 0.70, Vector4(7.0, 9.0, float(o.get("lit", 0.07)), 0.15), b)
+	for e in [[-196.0, 12.0, 372.0], [-166.0, 9.0, 326.0], [246.0, 11.0, 340.0]]:
+		chimney(x + float(e[0]) * s, foot, float(e[1]) * s, float(e[2]) * s, par, {"b": b, "z": z - 60.0 * step})
+	for e in [[128.0, 262.0, 262.0], [-246.0, -118.0, 206.0]]:      # 옆 건물로 건너가는 트러스 통로
+		var a: float = x + float(e[0]) * s
+		var c: float = x + float(e[1]) * s
+		var ty: float = foot - float(e[2]) * s
+		var th: float = maxf(10.0 * s, 4.0)
+		k.put(Kit.S.TRUSS, at((a + c) * 0.5, ty, z), Vector3((c - a) * 0.5, th, 5.0) * f, Kit.M.FAR, {"tint": tint * 0.55, "a": Vector4(th * 2.4 * f, 1.0 * f, 0.8 * f, 0.0), "b": b, "r": 0.1})
+		_box((a + c) * 0.5, ty + th * 0.2, c - a, th * 1.2, z - 4.0, 6.0, tint * 0.62, no, b)
+	var r: float = 128.0 * s
+	_shape(Kit.S.CYL, x, foot - h * 0.5, z, Vector3(r, h * 0.5, r), tint, no, b)
+	_shape(Kit.S.BALL, x, foot - h, z, Vector3(r, 58.0 * s, r), tint * 1.04, no, b)
+	_shape(Kit.S.CYL, x, foot - h - 60.0 * s, z, Vector3(r * 0.13, maxf(6.0 * s, 2.4), r * 0.13), tint * 0.6, no, b)      # 꼭대기의 환기탑
+	for v in [0.0, 0.26, 0.56, 0.86]:
+		var ry: float = foot - h + h * float(v)
+		_shape(Kit.S.CYL, x, ry, z, Vector3(r + 8.0 * s, maxf(2.6 * s, 1.3), r + 8.0 * s), tint * 0.50, no, b)
+		_shape(Kit.S.TUBE, x, ry - maxf(15.0 * s, 6.0), z, Vector3(r + 8.0 * s, 1.0, r + 8.0 * s), tint * 0.45, Vector4(1.8, 0.0, 0.0, 0.0) * f, b)
+		for i in 9:      # 난간 기둥. 앞쪽 반 바퀴에만 세운다
+			var a: float = lerpf(-1.45, 1.45, (float(i) + rng.randf_range(0.3, 0.7)) / 9.0)
+			var c: Vector3 = at(x, ry, z) + Vector3(sin(a), 0.0, cos(a)) * (r + 8.0 * s) * f
+			k.bar(Kit.S.BOX, c, c - Vector3(0.0, maxf(15.0 * s, 6.0) * f, 0.0), 1.0 * f, 1.0 * f, Kit.M.FAR, {"tint": tint * 0.45, "b": b, "r": 0.1})
+	_line(x + r * 0.62, foot, x + r * 0.62, foot - h, z + r * 0.80 * f, 2.6, tint * 0.55, b)      # 몸을 타고 오르는 관과 사다리
+	_line(x + r * 0.70, foot, x + r * 0.70, foot - h * 0.74, z + r * 0.74 * f, 2.2, tint * 0.62, b)
+	for i in int(o.get("sparks", 5)):
+		var v: float = [0.0, 0.26, 0.56, 0.86, 0.56][i % 5]
+		var a: float = rng.randf_range(-1.1, 1.1)
+		spark(x + sin(a) * (r + 8.0 * s), foot - h + h * v - maxf(9.0 * s, 4.0), z + cos(a) * (r + 10.0 * s) * f, rng.randf_range(1.2, 1.7), rng.randf_range(0.14, 0.34))
+	k.kind = keep
+
 # 탑처럼 선 기중기. 팔이 한쪽으로 길고 반대쪽에 추가 있다. dir 이 1 이면 팔이 오른쪽이다.
 func crane(x: float, foot: float, h: float, arm: float, par: float, dir: float = 1.0, o: Dictionary = {}) -> void:
 	var keep: int = k.kind
