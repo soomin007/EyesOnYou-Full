@@ -29,13 +29,13 @@ const RISE_TO := Vector3(1436.0, 128.0, LINE)       # 탑으로 오르는 벨트
 const BACK_FROM := Vector3(1230.0, 214.0, RETURN)   # 되돌아가는 벨트의 처음과 끝
 const BACK_TO := Vector3(318.0, 104.0, RETURN)
 const OUT_FROM := Vector3(1474.0, 238.0, STACK)     # 자갈을 쌓는 벨트의 처음과 끝
-const OUT_TO := Vector3(2336.0, 82.0, STACK)
-const PEAK: float = 2350.0       # 자갈 산의 꼭대기
+const OUT_TO := Vector3(2370.0, 78.0, STACK)
+const PEAK: float = 2385.0       # 자갈 산의 꼭대기
 const LAMP := Vector3(1352.0, 344.0, -116.0)        # 지붕 밑의 작업등
 const WEST := Vector3(452.0, 300.0, -66.0)          # 되돌이 벨트의 받침에 달린 투광등
 const WEST_TO := Vector3(222.0, 520.0, -170.0)
 const EAST := Vector3(2026.0, 292.0, -152.0)        # 쌓는 벨트의 받침에 달린 투광등
-const EAST_TO := Vector3(2330.0, 500.0, -206.0)
+const EAST_TO := Vector3(2376.0, 500.0, -204.0)
 
 enum G { WORK = 1, WEST = 2, EAST = 4, SKY = 8, DOOR = 16, STREET = 32, FILL = 64, EARTH = 128 }      # 등의 무리
 
@@ -112,7 +112,7 @@ func _conc(gain: float, w: float, h: float, wear: float, seed_: int) -> Dictiona
 # ── 하늘과 먼 풍경 ───────────────────────────────────────────
 
 func _sky() -> void:
-	s.sky({"clouds": 0.85})
+	s.sky({"clouds": 0.85, "low": Color(0.0114, 0.0168, 0.0232), "glow": Color(0.0212, 0.0106, 0.0038), "reach": 112.0})      # 잔해 너머로 도시의 불빛이 더 가깝다
 	s.city(-40.0, 1500.0, 500.0, 50.0, 170.0, 0.92, {"seed": 13, "lit": 0.10, "big": 0.7})
 	s.city(-40.0, 1700.0, 560.0, 60.0, 130.0, 0.83, {"seed": 37, "lit": 0.06, "big": 1.6, "gap": 0.42})
 	s.pylon(560.0, 620.0, 430.0, 0.70, {"to": [1450.0, -200.0]})
@@ -144,7 +144,7 @@ func _yard() -> void:
 	ru.block_wall(X0, X0 + 19.0, GROUND - 78.0, GROUND, -451.0, -330.0, {"sides": "rt"})
 	ru.block_wall(X1 - 19.0, X1, GROUND - 78.0, GROUND, -451.0, -330.0, {"sides": "lt"})
 	k.card(-352.0)
-	k.put(Kit.S.HEAP, Vector3(1722.0, GROUND - 35.0, -396.0), Vector3(98.0, 36.0, 50.0), Kit.M.GRAVEL, {"tint": Color(0.150, 0.136, 0.110), "a": Vector4(0.05, 0.1, 3.0, 14.0), "b": Vector4(0.2, 1.8, 0.1, 0.0), "takes": false})
+	k.put(Kit.S.HEAP, Vector3(1722.0, GROUND - 35.0, -396.0), Vector3(98.0, 36.0, 50.0), Kit.M.GRAVEL, {"tint": Color(0.138, 0.120, 0.090), "a": Vector4(0.05, 0.1, 5.0, 12.0), "b": Vector4(0.45, 2.4, 0.1, 0.0), "takes": false})
 	k.uncard()
 	_office(1262.0, 1444.0, -400.0, -336.0)
 
@@ -184,14 +184,20 @@ func _entry() -> void:
 
 func _plant() -> void:
 	# 굴착기가 올라선 잔해의 턱
-	k.card(-84.0)
+	k.card(-76.0)
 	k.put(Kit.S.HEAP, Vector3(94.0, GROUND - 40.0, -160.0), Vector3(142.0, 41.0, 88.0), Kit.M.GRAVEL, {"tint": ru.DUST * 0.38, "a": Vector4(0.46, 0.50, 16.0, 12.0), "b": Vector4(0.7, 4.6, 0.0, 0.0), "takes": false})
 	var d: RandomNumberGenerator = st.dice(Vector3(84.0, 600.0, 3.0))
 	for i in 34:      # 비탈에 박힌 덩이
 		var u: float = lerpf(-0.9, 0.98, (float(i) + d.randf()) / 34.0)
 		var up: float = d.randf_range(0.0, 0.86) * 78.0 * clampf((1.0 - absf(u)) / 0.54, 0.0, 1.0)
 		ru.chunk(Vector3(94.0 + 142.0 * u, GROUND - up, -92.0 - up * 0.5), Vector3(d.randf_range(6.0, 23.0), d.randf_range(5.0, 14.0), d.randf_range(7.0, 12.0)), {"bars": 2 if i % 3 == 0 else 0})
+	_toe(-18.0, 238.0, -70.0, 17, 9.0, 0.42)
 	k.uncard()
+	k.reopen(floor_)
+	for i in 34:      # 턱의 앞에 굴러 나온 조각
+		var r: float = d.randf_range(1.6, 4.6)
+		k.put(Kit.S.ROCK, Vector3(d.randf_range(-14.0, 262.0), GROUND + r * 0.34, d.randf_range(-82.0, -46.0)), Vector3(r * d.randf_range(1.0, 1.7), r, r * d.randf_range(0.9, 1.4)), Kit.M.CONCRETE, {"rot": Vector3(d.randf_range(-20.0, 20.0), d.randf_range(0.0, 180.0), 0.0), "tint": Parts.CONC_DARK * d.randf_range(0.5, 0.9), "a": Vector4(r * 0.5, 3.0, 0.0, 0.0), "r": 0.4})
+	k.close()
 	ru.digger(86.0, GROUND - 78.0, -160.0, 1.0, [Vector3(126.0, 300.0, -174.0), Vector3(200.0, 236.0, -174.0), Vector3(236.0, 366.0, -174.0)], {"tool": "bucket"})
 	ru.crusher(400.0, GROUND, LINE, 1.0, {"pile": 0.0})
 	# 파쇄기의 앞에 흘린 돌
@@ -253,7 +259,7 @@ func _tower() -> void:
 		p.beam(Vector3(1232.0, 121.0, float(z)), Vector3(1488.0, 121.0, float(z)), 4.0, 4.0, steel, 0.62, 0.0, 1.0, 1.2)
 		st.rod(Vector3(1238.0, 226.0, float(z) - 3.0), Vector3(1306.0, 126.0, float(z) - 3.0), 1.3, steel)
 		st.rod(Vector3(1482.0, 226.0, float(z) - 3.0), Vector3(1414.0, 126.0, float(z) - 3.0), 1.3, steel)
-	k.solid(Vector3(1228.0, DECK, -214.0), Vector3(1492.0, DECK + 6.0, -52.0), Kit.M.PAINT, {"tint": steel * 0.9, "wear": 0.7, "b": Vector4(0.9, 0.0, 0.0, 0.5), "takes": true}, {"sides": "tb"})
+	k.solid(Vector3(1228.0, DECK, -214.0), Vector3(1492.0, DECK + 6.0, -52.0), Kit.M.PAINT, {"tint": steel * 0.9, "wear": 0.7, "b": Vector4(0.9, 0.0, 0.0, 0.5), "takes": true}, {"sides": "tblr"})
 	p.railing(1230.0, 1490.0, DECK, -56.0, 28.0, 46.0, Color(0.110, 0.112, 0.108), 1.2, true)
 	# 떠는 체. 왼쪽으로 기울어, 걸러지지 않은 덩이가 왼쪽 끝으로 나간다
 	k.card(-98.0)
@@ -298,23 +304,26 @@ func _skip(x: float, z: float) -> void:
 		ru.rebar(at, Vector3(d.randf_range(-1.6, 1.6), -1.0, d.randf_range(-0.2, 0.4)), d.randf_range(26.0, 58.0), 1.0, d.randf_range(0.6, 1.6))
 	k.uncard()
 
+# 비탈을 굴러 내려와 더미의 발치에 멈춘 굵은 돌. 더미의 그림을 여는 사이에 부른다. 큰 것은 드물고, 땅에 닿은 데서 끝난다
+func _toe(x0: float, x1: float, z: float, many: int, big: float, gain: float) -> void:
+	var d: RandomNumberGenerator = st.dice(Vector3(x0, z, big))
+	for i in many:
+		var r: float = lerpf(3.4, big, pow(d.randf(), 1.8))
+		var h: float = r * d.randf_range(0.62, 0.86)
+		k.put(Kit.S.ROCK, Vector3(lerpf(x0, x1, (float(i) + d.randf()) / float(many)), GROUND - h * 0.84, z + d.randf_range(-4.0, 4.0)), Vector3(r * d.randf_range(1.0, 1.5), h, r), Kit.M.CONCRETE, {"rot": Vector3(d.randf_range(-14.0, 14.0), d.randf_range(0.0, 180.0), d.randf_range(-16.0, 16.0)), "tint": ru.DUST * (gain * d.randf_range(0.72, 1.12)), "a": Vector4(r * 0.55, 3.0, 0.0, 0.0), "r": 0.5, "takes": false})
+
 # ── 오른쪽. 자갈 산 ──────────────────────────────────────────
 
 func _pile() -> void:
-	var rock: Dictionary = {"tint": ru.DUST * 0.42, "a": Vector4(0.03, 0.22, 8.0, 8.0), "b": Vector4(0.55, 3.4, 0.0, 0.0), "takes": false}
-	k.card(-170.0)
-	k.put(Kit.S.HEAP, Vector3(PEAK, GROUND - 156.0, -262.0), Vector3(400.0, 157.0, 118.0), Kit.M.GRAVEL, rock)
-	k.put(Kit.S.HEAP, Vector3(PEAK - 150.0, GROUND - 97.0, -236.0), Vector3(236.0, 98.0, 104.0), Kit.M.GRAVEL, rock.merged({"a": Vector4(0.10, 0.2, 12.0, 9.0)}, true))      # 벨트를 옮기기 전에 쌓은 낮은 어깨
-	k.uncard()
-	k.card(-92.0)
-	for e in [[2140.0, 220.0, 34.0], [2470.0, 190.0, 30.0], [2310.0, 170.0, 25.0]]:      # 비탈에서 흘러내린 앞자락
-		k.put(Kit.S.HEAP, Vector3(float(e[0]), GROUND - float(e[2]) + 1.0, -160.0), Vector3(float(e[1]), float(e[2]), 74.0), Kit.M.GRAVEL, rock.merged({"a": Vector4(0.05, 0.1, 7.0, 7.0)}, true))
+	k.card(-146.0)      # 땅에 닿은 앞 끝의 깊이
+	k.put(Kit.S.HEAP, Vector3(PEAK, GROUND - 156.0, -236.0), Vector3(400.0, 157.0, 90.0), Kit.M.GRAVEL, {"tint": ru.DUST * 0.42, "a": Vector4(0.03, 0.22, 9.0, 7.0), "b": Vector4(0.55, 2.7, 0.0, 0.0), "takes": false})
+	_toe(2010.0, 2600.0, -141.0, 27, 9.0, 0.46)
 	k.uncard()
 	k.reopen(floor_)
 	var d: RandomNumberGenerator = st.dice(Vector3(PEAK, 2.0, 4.0))
-	for i in 60:      # 굴러 나온 돌
+	for i in 90:      # 굴러 나온 돌
 		var r: float = d.randf_range(1.6, 4.4)
-		k.put(Kit.S.ROCK, Vector3(d.randf_range(1900.0, 2620.0), GROUND - r * 0.4, d.randf_range(-92.0, -56.0)), Vector3(r * d.randf_range(1.0, 1.6), r, r * d.randf_range(0.9, 1.4)), Kit.M.CONCRETE, {"rot": Vector3(d.randf_range(-20.0, 20.0), d.randf_range(0.0, 180.0), 0.0), "tint": Parts.CONC_DARK * d.randf_range(0.6, 1.0), "a": Vector4(r * 0.5, 3.0, 0.0, 0.0), "r": 0.4})
+		k.put(Kit.S.ROCK, Vector3(d.randf_range(2010.0, 2600.0), GROUND + r * 0.34, d.randf_range(-148.0, -56.0)), Vector3(r * d.randf_range(1.0, 1.6), r, r * d.randf_range(0.9, 1.4)), Kit.M.CONCRETE, {"rot": Vector3(d.randf_range(-20.0, 20.0), d.randf_range(0.0, 180.0), 0.0), "tint": Parts.CONC_DARK * d.randf_range(0.6, 1.0), "a": Vector4(r * 0.5, 3.0, 0.0, 0.0), "r": 0.4})
 	k.close()
 
 # ── 끝. 땅 밑으로 내려가는 계단집 ────────────────────────────
@@ -368,7 +377,10 @@ func _walks() -> void:
 	var hang: Array = [d.x + 24.0, d.y - 24.0]
 	for x in hang:
 		p.beam(Vector3(float(x), ROOF - 4.0, -230.0), Vector3(float(x), ROOF - 4.0, -4.0), 3.6, 3.6, st.DARK * 1.05, 0.6, 0.0, 0.9, 1.1)
+	var m: int = k.masses.size()
 	ru.truss_walk(d.x, d.y, d.z, STAND, 6.4, {"hang": ROOF, "feet": hang})
+	k.face(m, "l", Vector3(d.x, d.z, STAND), Vector3(d.y, d.z + 7.0, 6.4))
+	k.face(m, "r", Vector3(d.x, d.z, STAND), Vector3(d.y, d.z + 7.0, 6.4))
 
 # ── 빛 ───────────────────────────────────────────────────────
 
@@ -381,8 +393,8 @@ func _lights() -> void:
 	st.bar(Vector3(1990.0, EAST.y - 22.0, EAST.z - 4.0), Vector3(EAST.x + 4.0, EAST.y - 22.0, EAST.z - 4.0), 2.2, 2.2, st.DARK)
 	k.uncard()
 	st.shade_lamp(LAMP, 22.0, 1050.0, LAMP.y - 13.6 - ROOF, {"group": G.WORK, "rope": true})
-	p.flood(WEST, WEST_TO, Vector2(28.0, 20.0), 2000.0, 18.0, 42.0, G.WEST, st.AMBER, Parts.STEEL, Vector3(WEST.x + 4.0, WEST.y - 22.0, WEST.z - 2.0))
-	p.flood(EAST, EAST_TO, Vector2(28.0, 20.0), 2300.0, 18.0, 42.0, G.EAST, st.AMBER, Parts.STEEL, Vector3(EAST.x - 4.0, EAST.y - 22.0, EAST.z - 2.0))
-	s.moonlight(Vector3(1400.0, 400.0, 0.0), Vector3(-0.4, -0.9, 1.4), 0.26, G.SKY)
-	st.skylight(0.0, WIDE, 400.0, 0.22, {"group": G.SKY})
-	st.fill(-160.0, WIDE + 160.0, 60.0, 0.34, {"group": G.FILL})
+	p.flood(WEST, WEST_TO, Vector2(28.0, 20.0), 3000.0, 18.0, 42.0, G.WEST, st.AMBER, Parts.STEEL, Vector3(WEST.x + 4.0, WEST.y - 22.0, WEST.z - 2.0))
+	p.flood(EAST, EAST_TO, Vector2(28.0, 20.0), 2500.0, 18.0, 42.0, G.EAST, st.AMBER, Parts.STEEL, Vector3(EAST.x - 4.0, EAST.y - 22.0, EAST.z - 2.0))
+	s.moonlight(Vector3(1400.0, 400.0, 0.0), Vector3(-0.4, -0.9, 1.4), 0.29, G.SKY)
+	st.skylight(0.0, WIDE, 400.0, 0.27, {"group": G.SKY})
+	st.fill(-160.0, WIDE + 160.0, 60.0, 0.39, {"group": G.FILL})

@@ -251,8 +251,8 @@ func heaped(base: int, x: float, y: float, z: float, half: float, high: float, o
 	for i in int(half / 5.0):
 		var turn: float = d.randf_range(-0.12, 1.12) * PI
 		var far_: float = d.randf_range(1.0, 1.26)
-		var r: float = d.randf_range(1.6, 4.2)
-		k.put(Kit.S.ROCK, Vector3(x + cos(turn) * half * far_, y - r * 0.4, z + sin(turn) * deep * far_ * 1.1), Vector3(r * d.randf_range(1.0, 1.7), r, r * d.randf_range(0.9, 1.4)), Kit.M.CONCRETE, {"rot": Vector3(d.randf_range(-20.0, 20.0), d.randf_range(0.0, 180.0), d.randf_range(-20.0, 20.0)), "tint": Parts.CONC_DARK * d.randf_range(0.5, 0.9), "a": Vector4(r * 0.5, 3.0, 0.0, 0.0), "r": 0.4})
+		var r: float = d.randf_range(1.6, 4.2)      # 바닥의 그림은 윗면에서 3px 안에 있는 것만 담는다. 그보다 솟은 돌은 그 자리가 뚫린다
+		k.put(Kit.S.ROCK, Vector3(x + cos(turn) * half * far_, y + r * 0.34, z + sin(turn) * deep * far_ * 1.1), Vector3(r * d.randf_range(1.0, 1.7), r, r * d.randf_range(0.9, 1.4)), Kit.M.CONCRETE, {"rot": Vector3(d.randf_range(-20.0, 20.0), d.randf_range(0.0, 180.0), d.randf_range(-20.0, 20.0)), "tint": Parts.CONC_DARK * d.randf_range(0.5, 0.9), "a": Vector4(r * 0.5, 3.0, 0.0, 0.0), "r": 0.4})
 	k.close()
 
 # 잔해 위에 걸쳐 놓은 두꺼운 철판. y 는 밟는 윗면이다. 양 끝을 콘크리트 덩이를 쌓은 더미가 받친다. 받침은 철판보다 어둡고 18px 넘게 좁다.
@@ -260,10 +260,12 @@ func heaped(base: int, x: float, y: float, z: float, half: float, high: float, o
 func plate_bridge(x0: float, x1: float, y: float, foot: float, z0: float, z1: float = 6.4, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
 	var d: RandomNumberGenerator = dice(Vector3(x0, y, x1))
+	_open(Vector3(x0, y, z0), Vector3(x1, y + 3.4, z1), {"sides": "lrtb"})
 	k.block(Vector3(x0, y, z0), Vector3(x1, y + 3.4, z1 - 0.6), Kit.M.PAINT, {"tint": o.get("tint", Color(0.080, 0.082, 0.080)), "wear": 0.86, "r": 0.4, "b": Vector4(0.9, 0.0, 0.0, 0.45), "takes": true})
 	k.mark(Kit.K.SCUFF, Vector3((x0 + x1) * 0.5, y, (z0 + z1) * 0.5), Vector2((x1 - x0) * 0.4, (z1 - z0) * 0.4), Kit.F.TOP, Color(0.18, 0.17, 0.155), 0.6)
 	if bool(o.get("lip", true)):
 		lip(x0, x1, y, 3.4, z1)
+	_shut()
 	var mid: float = clampf((z0 + z1) * 0.5 + 6.0, z0 + 14.0, z1 - 20.0)
 	for e in o.get("feet", [x0 + 34.0, x1 - 34.0]):
 		var at: float = foot
@@ -567,7 +569,7 @@ func digger(x: float, y: float, z: float, dir: float, arm: Array, o: Dictionary 
 	var box := func(a: Vector3, b: Vector3, mat: int, e: Dictionary) -> void:
 		k.block(Vector3(minf(x + a.x * m, x + b.x * m), y + a.y, z + a.z), Vector3(maxf(x + a.x * m, x + b.x * m), y + b.y, z + b.z), mat, e)
 	for dz in [-34.0, 34.0]:
-		k.put(Kit.S.BOX, Vector3(x, y - 15.0, z + float(dz)), Vector3(62.0, 13.0, 11.0), Kit.M.RUBBER, {"tint": track, "r": 12.0})
+		k.solid(Vector3(x - 62.0, y - 28.0, z + float(dz) - 11.0), Vector3(x + 62.0, y - 2.0, z + float(dz) + 11.0), Kit.M.RUBBER, {"tint": track, "r": 12.0}, {"sides": "lr", "tol": 12.0})
 		for i in 5:
 			k.put(Kit.S.CYL, Vector3(x - 48.0 + 24.0 * float(i), y - 10.0, z + float(dz) + 9.0), Vector3(7.0, 3.0, 7.0), Kit.M.PAINT, {"rot": Vector3(90.0, 0.0, 0.0), "tint": track * 1.8, "wear": 0.6})
 	k.put(Kit.S.CYL, Vector3(x, y - 32.0, z), Vector3(30.0, 4.0, 30.0), Kit.M.PAINT, {"tint": track * 1.4, "wear": 0.4})
@@ -676,11 +678,11 @@ func block_wall(x0: float, x1: float, y: float, foot: float, z0: float, z1: floa
 # 콘크리트 블록을 쌓은 다리 둘에 걸친 두꺼운 철판. y 는 밟는 윗면이다. 다리는 철판보다 18px 넘게 좁다.
 # o: legs([[왼쪽 끝, 오른쪽 끝]...]), tint, lip(true)
 func plate_on_blocks(x0: float, x1: float, y: float, foot: float, z0: float, z1: float = 6.4, o: Dictionary = {}) -> void:
-	var was: int = k._p.size()
+	_open(Vector3(x0, y, z0), Vector3(x1, y + 4.0, z1), {"sides": "lrtb"})
 	k.block(Vector3(x0, y, z0), Vector3(x1, y + 4.0, z1 - 0.6), Kit.M.PAINT, {"tint": o.get("tint", Color(0.080, 0.082, 0.080)), "wear": 0.86, "r": 0.4, "b": Vector4(0.9, 0.0, 0.0, 0.45), "takes": true})
 	k.mark(Kit.K.SCUFF, Vector3((x0 + x1) * 0.5, y, (z0 + z1) * 0.5), Vector2((x1 - x0) * 0.4, (z1 - z0) * 0.4), Kit.F.TOP, Color(0.18, 0.17, 0.155), 0.6)
 	if bool(o.get("lip", true)):
 		lip(x0, x1, y, 4.0, z1)
-	settle(was)
+	_shut()
 	for e in o.get("legs", [[x0 + 14.0, x0 + 53.0], [x1 - 53.0, x1 - 14.0]]):
 		block_wall(float(e[0]), float(e[1]), y + 4.0, foot, z0 + 8.0, z1 - 14.0, {"studs": false, "sides": "lr", "tint": Parts.CONC_DARK * 0.62})
