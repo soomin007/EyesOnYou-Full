@@ -12,6 +12,8 @@ extends Node
 # 환경 변수: PERF_OUT=<절대 경로>, SHOT_ONLY, SHOT_SHARD, SHOT_ACT는 MapShots와 같다.
 
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
+const LESSON: String = "route_training"                       # 훈련장. 튜토리얼 화면이 스스로 짓는 방이므로, 이름을 적었을 때만 잰다(MapShots 와 같다)
+const LESSON_SCENE: String = "res://scenes/tutorial.tscn"
 const SEED: int = 20261222
 const WARM_FRAMES: int = 40
 const MEASURE_FRAMES: int = 12
@@ -43,6 +45,8 @@ func _run() -> void:
 			if only.size() > 0 and not only.has(rid) and not only.has("%s:%d" % [rid, seg]):
 				continue
 			jobs.append({"route": route, "rid": rid, "seg": seg})
+	if only.has(LESSON):
+		jobs.append({"route": {}, "rid": LESSON, "seg": 0})
 	var shard: PackedStringArray = OS.get_environment("SHOT_SHARD").split("/")
 	var si: int = 0
 	var sn: int = 1
@@ -77,12 +81,13 @@ func _probe(j: Dictionary) -> void:
 	GameState.start_main_game()
 	GameState.player_level = 99
 	GameState.seen_enemies = BestiaryData.all_ids()
-	GameState.current_stage = _stage_index_for(route)
-	GameState.record_route_choice(route, "")
+	if rid != LESSON:
+		GameState.current_stage = _stage_index_for(route)
+		GameState.record_route_choice(route, "")
 	GameState.current_segment = seg
 	seed(SEED)
 	var t0: int = Time.get_ticks_usec()
-	var stage: Node = (load(STAGE_SCENE) as PackedScene).instantiate()
+	var stage: Node = (load(LESSON_SCENE if rid == LESSON else STAGE_SCENE) as PackedScene).instantiate()
 	add_child(stage)
 	var boot_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0
 	for i in WARM_FRAMES:
@@ -92,7 +97,7 @@ func _probe(j: Dictionary) -> void:
 			p0.set("clear_protect", true)
 	get_tree().paused = true
 	var src: Camera2D = stage.get("camera") as Camera2D
-	if src != null and (stage.get("_map_data") as Dictionary).get("camera_steps", false):
+	if src != null and rid != LESSON and (stage.get("_map_data") as Dictionary).get("camera_steps", false):
 		src.limit_bottom = roundi(float(stage.get("GROUND_Y")) + 200.0)   # 출발점의 단이 아니라 방의 가장 낮은 자리까지
 	var cam := Camera2D.new()
 	cam.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -255,6 +260,8 @@ func _camera_spots(stage: Node) -> Array:
 
 # 가로 맵에서 요원이 그 x 의 바닥에 서 있을 때 화면 가운데의 높이. 단이 있는 방은 자리마다 다르다.
 func _floor_view(stage: Node, x: float, lowest: float) -> float:
+	if not (stage.get("_map_data") is Dictionary):
+		return lowest      # 훈련장에는 배치 자료가 없다. 바닥이 한 높이다
 	var room: Dictionary = stage.get("_map_data")
 	var top: float = MapData.floor_top(room, x)
 	return minf(lowest, top - 160.0 if room.get("camera_steps", false) else top)

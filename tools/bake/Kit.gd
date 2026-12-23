@@ -42,13 +42,13 @@ const TOGETHER: float = 0.0030  # 배율이 이만큼 안에서 다르면 한 �
 const ROUND: Array = [1, 2, 11, 18, 19, 20, 23, 25, 43, 45, 47, 48, 49, 50, 56]      # 둥근 것은 앞 끝이 아니라 가운데의 깊이로 친다. 테두리가 거기에 있다
 const UNSEEN: int = 1 << 30      # 어느 그림에도 담지 않는 것(unseen)
 const APART: float = 160.0      # 깊이가 같아도 이만큼 떨어져 있으면 따로 굽는다. 사이의 빈 데를 굽지 않는다
-const TALL: float = 400.0       # 카메라가 위아래로 이보다 멀리 다니면 눈높이 하나(REST.y)로 굽지 않는다
+const TALL: float = 400.0       # 카메라가 위아래로 이보다 멀리 다니면 눈높이 하나(rest.y)로 굽지 않는다
 
 # 카메라 가운데가 움직이는 범위: 왼쪽, 오른쪽, 위, 아래. 화면을 넓게 잡는 싸움터는 그 뒤에 배율이 더 붙는다(view_of).
 var view: Array = [640.0, 1960.0, 160.0, 440.0]
 var path: Array = []            # 단을 오르내리는 가로 방에서 카메라가 지나는 자리들(path_of). 비어 있으면 view 의 네모를 다 다닌다
 var seats: Array = []           # 카메라 가운데가 다니는 네모들 [왼쪽, 오른쪽, 위, 아래, 배율]. _aim 이 view 와 path 에서 만든다
-var rest: Vector2 = REST        # 앞면 그림을 재는 눈자리. 카메라가 꼼짝하지 않는 방에서는 바로 그 눈의 자리다
+var rest: Vector2 = REST        # 앞면 그림을 재는 눈자리. 낮은 방에서는 바닥에 서 있을 때의 눈높이이고, 카메라가 꼼짝하지 않는 방에서는 바로 그 눈의 자리다
 var half: Vector2 = HALF        # 가장 넓게 잡을 때 화면의 반
 var level: bool = false         # 카메라가 옆으로 다니지 않는가. 그러면 앞면도 그 한 자리에서 본 원근으로 굽는다
 var lift: Array = []            # 비어 있지 않으면 그림의 줄마다 눈높이를 따로 잡는다(eye_at). 위아래로 멀리 다니는 방에서 쓴다
@@ -143,6 +143,22 @@ func solid(lo: Vector3, hi: Vector3, mat: int, o: Dictionary = {}, how: Dictiona
 # eye 는 구울 때 눈이 있는 x 이다. 적지 않으면 가장 넓게 보이는 쪽에서 굽는다.
 func fold(a: Vector2, b: Vector2, y0: float, y1: float, eye: float = NAN) -> int:
 	folds.append({"a": a, "b": b, "y0": y0, "y1": y1, "eye": eye, "zone": zone, "sprite": sprite})
+	_fold = folds.size() - 1
+	return _fold
+
+# 누운 둥근 통을 연다. 배와 테두리의 깊이가 달라서 앞면 한 장으로 구우면, 통이 벽에 닿는 끝과 둘레의 테가 옆에서 볼 때도 곧게 잘린 판처럼 보인다.
+# 앞쪽 반 바퀴를 일곱 면으로 나누어 면마다 제 깊이로 움직이게 한다. y 와 z 는 가운데 줄의 높이와 깊이, r 은 반지름, x0 과 x1 은 두 끝이다. unfold 로 닫는다.
+func barrel(x0: float, x1: float, y: float, z: float, r: float) -> int:
+	var knots: Array = []
+	var sees: Array = []
+	for i in 8:
+		var a: float = PI * float(i) / 7.0
+		knots.append([y - r * cos(a), z + r * sin(a)])
+		if i > 0:
+			var m: float = PI * (float(i) - 0.5) / 7.0
+			var at := Vector2(y - r * cos(m), z + r * sin(m))
+			sees.append([0.0, -cos(m), sin(m) * (EYE_D - at.y) + cos(m) * at.x])      # 면이 눈 쪽을 보고 있을 때만 그린다
+	folds.append({"a": Vector2.ZERO, "b": Vector2.ZERO, "y0": x0, "y1": x1, "eye": NAN, "knots": knots, "sees": sees, "zone": zone, "sprite": sprite})
 	_fold = folds.size() - 1
 	return _fold
 
@@ -310,7 +326,8 @@ func _aim() -> void:
 	level = float(view[1]) - float(view[0]) < 1.0
 	var deep: float = float(view[3]) - float(view[2])
 	lift = [float(view[2]) - EYE_UP, float(view[3]) - EYE_UP, half.y + EYE_UP, half.y - EYE_UP] if deep > TALL else []
-	rest = Vector2(float(view[0]) if level else REST.x, float(view[2]) - EYE_UP if deep < 1.0 else REST.y)
+	# 낮은 방은 요원이 바닥에 서 있을 때, 곧 카메라가 가장 낮을 때의 눈에서 굽는다. 바닥이 600 이면 250(REST.y)이고 420 인 지하철은 70 이다
+	rest = Vector2(float(view[0]) if level else REST.x, REST.y if deep > TALL else float(view[3]) - EYE_UP)
 
 # 카메라가 다니는 동안 화면에 들어올 수 있는 그림 좌표의 네모. eye 는 그 그림을 구운 눈자리, q0 과 q1 은 그림에 든 시차의 범위다.
 func reach(eye: Vector2, q0: float, q1: float) -> Rect2:
@@ -505,7 +522,7 @@ func _together(q: float) -> float:
 func _eyed(j: Dictionary) -> Dictionary:
 	if level:
 		j["one"] = true
-	if not ["t", "b"].has(str(j.get("side", ""))):      # 누운 면은 그 면의 높이가 하나라서 눈높이도 하나면 된다
+	if not ["t", "b"].has(str(j.get("side", ""))) and int(j.get("axis", 0)) != 1:      # 누운 면은 그 면의 높이가 하나라서 눈높이도 하나면 된다
 		j["lift"] = _rise(str(j["sprite"]) != "")
 	return j
 
@@ -815,6 +832,15 @@ func _thin() -> Array:
 			if int(_p[i]["fold"]) == m:
 				ids.append(i)
 		var moving: bool = str(g["sprite"]) != ""
+		if g.has("knots"):                 # 누운 통. 가로로는 나란히, 위아래로는 통의 높이에서 가장 가까운 눈높이에서 본다
+			var ks: Array = g["knots"]
+			var way: Dictionary = {"kind": "fold", "zone": g["zone"], "sprite": g["sprite"], "side": "x", "look": "", "prims": ids, "tol": 0.0, "planes": [], "sees": g["sees"],
+				"axis": 1, "span": [g["y0"], g["y1"]], "knots": ks,
+				"eye": Vector2(clampf((float(g["y0"]) + float(g["y1"])) * 0.5, float(view[0]), float(view[1])), abreast(float(ks[0][0]), float(ks[7][0]), moving))}
+			way["box"] = _fold_box(way, moving)
+			if (way["box"] as Rect2).size.x >= 1.0 and (way["box"] as Rect2).size.y >= 1.0:
+				out.append(_eyed(way))
+			continue
 		var eye := Vector2(float(g["eye"]), abreast(float(g["y0"]), float(g["y1"]), moving))
 		if is_nan(eye.x):
 			var x: float = (a.x + b.x) * 0.5

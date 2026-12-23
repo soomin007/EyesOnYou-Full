@@ -152,10 +152,14 @@ func caged(at: Vector3, r: float, power: float, group: int = 1, col: Color = FLO
 	k.ball_light(at, r * 0.8, col, power, group)
 	k.uncard()
 
-# 긴 형광등. 갓이 있고 아래를 비춘다.
+# 긴 형광등. 갓이 있고 아래를 비춘다. power 가 0 이면 꺼진 등이다.
 func tube(at: Vector3, half: float, power: float, group: int = 1, col: Color = FLOOD) -> void:
 	k.card(at.z)
 	plate(at + Vector3(-half - 2.0, -4.0, -3.4), at + Vector3(half + 2.0, -1.2, 3.4), STEEL_L, 0.3)
+	if power <= 0.0:
+		k.put(Kit.S.CYL, at + Vector3(0.0, 0.4, 0.0), Vector3(1.1, half, 1.1), Kit.M.PLAIN, {"rot": Vector3(0.0, 0.0, 90.0), "tint": Color(0.150, 0.152, 0.148), "b": Vector4(0.2, 0.0, 0.0, 0.0)})
+		k.uncard()
+		return
 	var keep: int = k.kind
 	k.kind = Kit.LENS
 	k.put(Kit.S.CYL, at + Vector3(0.0, 0.4, 0.0), Vector3(1.1, half, 1.1), Kit.M.LAMP, {"rot": Vector3(0.0, 0.0, 90.0), "tint": col, "b": Vector4(power, 0.0, 0.0, 0.0)})
@@ -513,14 +517,38 @@ func ground(map: Dictionary, back: float, edge: float = 9.0, o: Dictionary = {})
 				k.mark(Kit.K.HAZARD, Vector3(float(x), y + 24.0, edge - 2.0), Vector2(46.0, 7.0), Kit.F.WALL, Color(0.34, 0.33, 0.30), 0.60, Vector4(15.0, 1.0, 0.0, 0.0))
 	return mass
 
+# 바닥 밑 통로의 등을 받침 사이마다 많아야 하나씩 놓는다. 환한 등, 약한 등, 꺼진 등, 등이 없는 칸이 섞인다. [x, 세기] 의 목록을 돌려준다.
+# 배치 자료에서 뽑은 수로 고르므로 같은 방은 언제나 같고 방마다 다르다(정답 그림은 방을 다른 이름으로 굽기 때문에 방 이름을 쓰지 않는다).
+# 마음에 들지 않으면 again 에 다른 수를 적는다. 어두운 칸은 둘까지만, 환한 칸도 둘까지만 이어진다.
+static func under_lamps(map: Dictionary, again: int = 0) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(str([map.get("world_size"), map.get("goal_pos"), map.get("platforms"), again]))
+	var out: Array = []
+	var lit: int = 0      # 0 보다 크면 환한 칸이, 작으면 어두운 칸이 이어진 수
+	for i in int(ceilf(((map["world_size"] as Vector2).x + 480.0) / 440.0)) + 1:
+		var x: float = snappedf(-60.0 + 440.0 * float(i) + rng.randf_range(74.0, 366.0), 1.0)
+		var r: float = rng.randf()
+		if (r < 0.44 and lit < 2) or lit <= -2:
+			out.append([x, snappedf(rng.randf_range(30.0, 52.0), 1.0)])
+			lit = maxi(lit, 0) + 1
+			continue
+		lit = mini(lit, 0) - 1
+		if r < 0.70:
+			out.append([x, snappedf(rng.randf_range(7.0, 17.0), 1.0)])
+		elif r < 0.86:
+			out.append([x, 0.0])
+	return out
+
 # 바닥 아래를 한 번에 짓는다. 앞으로 내민 바닥판을 콘크리트 받침이 떠받치고, 그 밑으로 급수관과 전선관이 방의 이 끝에서 저 끝까지 지난다.
-# 관은 벽에 박은 쇠 팔이 같은 간격으로 받친다. 등은 받침 사이의 가운데마다 하나씩 있고, 등과 등 사이는 고인 약한 빛이 비춘다.
+# 관은 벽에 박은 쇠 팔이 같은 간격으로 받친다. 등은 바닥판 밑에 띄엄띄엄 달려 있고, 등과 등 사이는 고인 약한 빛이 비춘다.
 # 그 빛이 없으면 관이 등 밑에서만 보여서 가다가 끊긴 토막으로 읽힌다.
 #   lamp    등의 빛 묶음. 다른 등과 섞이지 않게 아래만 비추는 것을 하나 준다
 #   fill    고인 빛의 묶음. 화면에 나오지 않는 빛이므로 setting() 의 fog_lights 에는 넣지 않는다
 # o 에 적을 수 있는 것
 #   thick   바닥판의 두께. ground 에 준 것과 같아야 한다
 #   wall    뒷벽의 설정(Kit.put 의 o)이다. mat 을 넣으면 재질도 바뀐다
+#   lamps   등의 목록. 하나는 x 이거나 [x, 세기] 이거나 [x, 세기, 색] 이다. 세기는 적지 않으면 40 이고 0 은 꺼진 등이다. 빈 목록이면 등이 없다
+#           적지 않으면 under_lamps 가 방마다 다르게, 간격과 밝기가 고르지 않게 놓는다
 #   valves  밸브를 달 x 의 목록
 #   pipes   거짓이면 관을 놓지 않는다. 흙이나 돌뿐인 야외에 쓴다
 func under(map: Dictionary, lamp: int, fill: int, o: Dictionary = {}) -> void:
@@ -535,6 +563,7 @@ func under(map: Dictionary, lamp: int, fill: int, o: Dictionary = {}) -> void:
 	k.zone = "low"
 	var back: Dictionary = {"tint": CONC * 0.8, "b": Vector4(146.0, 96.0, 1.0, 1.0), "wear": 0.5}
 	back.merge(o.get("wall", {}) as Dictionary, true)
+	var lamps: Array = o["lamps"] if o.has("lamps") else under_lamps(map)
 	k.block(Vector3(-400.0, foot - 6.0, -80.0), Vector3(wide + 200.0, deep, WALL), int(back.get("mat", Kit.M.CONCRETE)), back)
 	for i in int(ceilf((wide + 480.0) / BAY)) + 1:
 		var x: float = -60.0 + BAY * float(i)
@@ -547,7 +576,11 @@ func under(map: Dictionary, lamp: int, fill: int, o: Dictionary = {}) -> void:
 		k.block(Vector3(x - 15.0, foot + 18.0, WALL), Vector3(x + 15.0, deep, -31.0), Kit.M.CONCRETE, c)
 		k.close()
 		k.mark(Kit.K.RUN, Vector3(x, foot + 64.0, -31.0), Vector2(13.0, 44.0), Kit.F.WALL, Color(0.075, 0.068, 0.058), 0.8, Vector4(6.0, 0.4, 0.0, 0.0))
-		tube(Vector3(x + BAY * 0.5, foot + 4.6, -8.0), 17.0, 40.0, lamp, Color(1.0, 0.90, 0.74))
+		for e in lamps:
+			var one: Array = e if e is Array else [e]
+			var at: float = float(one[0])
+			if at >= x and at < x + BAY:
+				tube(Vector3(at, foot + 4.6, -8.0), 17.0, float(one[1]) if one.size() > 1 else 40.0, lamp, one[2] if one.size() > 2 else Color(1.0, 0.90, 0.74))
 	if bool(o.get("pipes", true)):
 		# 굵은 급수관 하나와 가는 전선관 둘. 방의 끝에서 끝까지 한 번에 놓아 끊긴 데가 없다
 		var y: float = foot + 64.0

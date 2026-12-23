@@ -68,9 +68,9 @@ func _run() -> void:
 	for e in room.beams():
 		parts.append(_beam(e, kit, still, float((room.rig() as Dictionary).get("ground", 600.0)) + 12.0))
 	print("[BAKE] 도형 %d, 빛 %d, 얼룩 %d, 그림 %d장, 짓기 %d ms" % [data["n"], _lamps, data["n_mark"], parts.size(), Time.get_ticks_msec() - t0])
-	var plan: Dictionary = {"eye_d": Kit.EYE_D, "eye_up": Kit.EYE_UP, "view": _set["view"], "rig": room.rig(), "spots": room.spots(), "parts": parts.map(_brief)}
+	var plan: Dictionary = {"eye_d": Kit.EYE_D, "eye_up": Kit.EYE_UP, "view": _set["view"], "rig": room.rig(), "spots": room.spots(), "parts": parts.map(_brief), "rest": [kit.rest.x, kit.rest.y]}
 	if kit.seats.size() > 1 or kit.level or not kit.lift.is_empty():      # 낮은 가로 방이 아니면 카메라가 어떻게 다니는지를 함께 적는다
-		plan.merge({"seats": kit.seats, "level": kit.level, "lift": kit.lift, "rest": [kit.rest.x, kit.rest.y]})
+		plan.merge({"seats": kit.seats, "level": kit.level, "lift": kit.lift})
 	_write("%s/plan.json" % _job["out"], JSON.stringify(plan))
 	if bool(_job.get("dry", false)):
 		for e in parts:
@@ -126,6 +126,8 @@ func _name(jobs: Array, zones: Dictionary) -> Array:
 
 # 등 하나의 빛줄기. 등에서 겨눈 자리까지 내려가며 깊이가 바뀌므로 그 비스듬한 면에 놓는다. 그래야 카메라가 움직여도 빛줄기의 끝이 빛 웅덩이를 따라간다.
 # from 과 to 는 등과 겨눈 자리, wide 는 빛이 퍼지는 각도의 반(도)이다. floor 는 빛줄기를 자를 높이다. 적지 않으면 바닥 조금 밑이다.
+# fog 는 이 빛줄기에만 쓸 안개의 짙기다. 가는 빛줄기는 방의 안개로는 보이지 않으므로 짙게 적는다.
+# stop 은 이보다 먼 데의 공기를 세지 않는 깊이다. 바깥의 등이 창이나 루버로 들어오는 방에서 벽의 깊이를 적는다. 적지 않으면 구멍 너머의 공기까지 함께 빛나 바깥이 뿌옇게 덮인다.
 func _beam(e: Dictionary, kit: RefCounted, still: PackedInt32Array, low: float) -> Dictionary:
 	var a: Vector3 = e["from"]
 	var b: Vector3 = e["to"]
@@ -135,6 +137,10 @@ func _beam(e: Dictionary, kit: RefCounted, still: PackedInt32Array, low: float) 
 	if kit.level:
 		out["one"] = true
 	out["lift"] = kit.lift
+	if e.has("stop"):
+		out["far"] = Kit.EYE_D - float(e["stop"])
+	if e.has("fog"):
+		out["fog"] = float(e["fog"])
 	var box := Rect2(Kit.spot(a, eye), Vector2.ZERO)
 	var q0: float = minf(Kit.par(a.z), Kit.par(b.z))
 	var q1: float = maxf(Kit.par(a.z), Kit.par(b.z))
@@ -188,7 +194,7 @@ func _parts(tr: RefCounted, parts: Array) -> void:
 		made += 1
 		points += float(size.x) * float(size.y)
 		spent += Time.get_ticks_msec() - t0
-	print("[BAKE] 그림 %d장, %.1f M 화소, %d ms (그래픽 카드 %d ms)" % [made, points / 1e6, spent, int(tr.busy_ms)])
+	print("[BAKE] 그림 %d장, %.1f M 화소, %d ms (그래픽 카드 %d ms, 가장 긴 조각 %d ms)" % [made, points / 1e6, spent, int(tr.busy_ms), int(tr.worst_ms)])
 
 func _wanted(j: Dictionary, only: Array) -> bool:
 	for e in only:
