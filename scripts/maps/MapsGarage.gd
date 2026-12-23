@@ -35,7 +35,7 @@ static func _parking_lot() -> Dictionary:
 			"patrol": [
 				{"pos": Vector2(620, 600), "face": 1},                    # 첫 셔터 앞에서 문을 보고 서 있다
 				{"pos": Vector2(1460, 328), "face": -1, "post": true},    # 상부 데크
-				{"pos": Vector2(1900, 600), "face": -1},
+				# 둘째 셔터 바로 뒤는 비운다. 문이 열리기를 기다리는 요원이 방패병과 문 너머의 경비 사이에 끼었다.
 				{"pos": Vector2(2460, 448), "face": -1},
 			],
 			# 방패병 하나 · 정면 차단을 처음 소개한다(상성은 폭발물).

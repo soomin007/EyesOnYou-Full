@@ -113,6 +113,7 @@ func _build_water_level() -> void:
 # 탐조등(Searchlight) · MapData "searchlights" 키. 감시탑 시그니처 · 경보 = 경비 증원
 # (2026-08-17 사용자 확정 ⓑ · 즉시 피해 아님). 증원은 인간 경비만(막1 계약).
 var _searchlight_reinforced: int = 0
+var _searchlight_guard: Node2D = null   # 앞서 온 진압 경비
 var _searchlight_line_shown: bool = false
 
 func _build_searchlights() -> void:
@@ -129,7 +130,8 @@ func _on_searchlight_alert(ppos: Vector2) -> void:
 		# "감시등" = 감시탑 탐조등·순찰로 경계등의 상위 일상어(맵 공용 콜아웃).
 		# 위압감 재작업(사용자 2026-08-17 "파밍용 졸개라 오히려 좋아") · 진압 경비 = 무보상 고지.
 		host.subtitles._show_veil_subtitle(VeilDialogue.banded("불빛에 걸렸습니다. 경비가 더 옵니다. 잡아도 얻는 게 없으니 불빛부터 피하십시오.", "불빛에 걸려서 경비가 더 와요. 잡아도 얻는 게 없으니까 불빛부터 피하세요."), 3.8)
-	if _searchlight_reinforced >= 2:
+	# 앞서 온 경비가 살아 있으면 더 보내지 않는다. 좁은 발판에서 방패 둘 사이에 끼면 빠져나갈 길이 없다.
+	if _searchlight_reinforced >= 2 or (is_instance_valid(_searchlight_guard) and _searchlight_guard.get("dead") != true):
 		return
 	_searchlight_reinforced += 1
 	# 증원 지점 · 플레이어보다 살짝 위의 넓은 발판(내려오며 압박 = 등반 저지 문법).
@@ -161,6 +163,7 @@ func _searchlight_do_spawn(pos: Vector2) -> void:
 	# 막1 "인간 경비만" 계약 준수(방패병 = 인간 팔레트).
 	var e := host.waves._spawn_enemy(4, pos, -1, -1, false, true)
 	e.set("hunt", true)
+	_searchlight_guard = e
 	host._enemies_remaining += 1
 
 # 돌풍(WindGust) · MapData "wind" 키. 옥상 시그니처 · 표류 보정형(2026-08-17 사용자 확정).

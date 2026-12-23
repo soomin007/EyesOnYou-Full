@@ -78,29 +78,16 @@ func _spawn_feigns() -> void:
 
 # 웨이브와 통과형 방이 함께 쓴다. wave_idx 가 0 이상이면 그 웨이브의 적이고(죽으면 웨이브 카운트가 준다), -1이면 통과형 방의 적이다.
 #
-# 통과형 방은 적힌 그대로 세운다. 예전에는 위험도에 따라 적을 ±120px 옆에 복제하거나 목록 뒤에서 덜어 냈는데,
-# 발판 위의 적이 떨어지고 짜 놓은 조우가 깨졌다. 위험도의 차이는 이제 방 자료의 적 수와 구성이 직접 담는다.
-# 웨이브는 같은 무리가 되풀이되는 자리라 수가 곧 난이도이므로 배율(GameState.enemy_count_multiplier)을 그대로 쓴다.
+# 어느 쪽이든 자료에 적힌 그대로 세운다. 예전에는 위험도에 따라 적을 ±120px 옆에 복제하거나 목록 뒤에서 덜어 냈는데,
+# 발판 위의 저격수가 허공에 생겨 떨어지고 짜 놓은 조우가 깨졌다. 위험도의 차이는 방 자료의 적 수와 구성이 직접 담는다.
 func _spawn_from_enemies_dict(enemies: Dictionary, wave_idx: int) -> void:
-	var mult: float = GameState.enemy_count_multiplier() if wave_idx >= 0 else 1.0
 	for kind_name in enemies.keys():
 		# 스토리 모드 · 드론은 위에서 떨어지는 폭격이라 패턴 인지가 어렵다. 통째로 스킵.
 		if GameState.story_mode and str(kind_name) == "drone":
 			continue
-		var entries: Array = enemies[kind_name]
-		if entries.is_empty():
-			continue
 		var kind_int: int = int(KIND_IDS.get(kind_name, 0))
-		# 재머는 특정 지점에 놓인 장치라 불리지 않는다.
-		# 호출병도 같다. 자체가 증원 배수라 개체수 배율까지 겹치면 곱연산이 된다(기준 2 위반).
-		# 유탄병도 한 조우에 하나다. 착탄 예고가 둘 겹치면 피할 자리가 없다(docs/design/encounters.md).
-		var kind_mult: float = 1.0 if str(kind_name) in ["jammer", "caller", "grenadier"] else mult
-		var target: int = clampi(int(round(float(entries.size()) * kind_mult)), 0, entries.size() * 2)
-		for i in mini(target, entries.size()):
-			_spawn_enemy(kind_int, MapData.enemy_pos(entries[i]), wave_idx, -1, false, false, MapData.enemy_traits(entries[i]))
-		for i in maxi(0, target - entries.size()):
-			var base_p: Vector2 = MapData.enemy_pos(entries[i % entries.size()])
-			_spawn_enemy(kind_int, base_p + Vector2(randf_range(-120.0, 120.0), 0.0), wave_idx)
+		for entry in enemies[kind_name]:
+			_spawn_enemy(kind_int, MapData.enemy_pos(entry), wave_idx, -1, false, false, MapData.enemy_traits(entry))
 
 # ─── 매복 ───
 # 요원이 정해 둔 선을 지나면 등 뒤나 위아래에서 적이 나온다. 맵 자료의 "ambushes" 를 읽는다.
@@ -253,7 +240,7 @@ func _do_spawn_wave(idx: int) -> void:
 	var wave: Dictionary = _waves_data[idx]
 	var enemies: Dictionary = wave.get("enemies", {})
 	_spawn_from_enemies_dict(enemies, idx)
-	# 실제 spawn된 수 · group 차이로 계산 (mult 적용 후 정확)
+	# 실제로 나온 수. 그룹 크기의 차이로 세어, 이야기 모드에서 빠지는 드론까지 맞게 센다.
 	var after: int = host.get_tree().get_nodes_in_group("enemy").size()
 	var spawned: int = after - before
 	_wave_initial_count[idx] = spawned
@@ -266,7 +253,7 @@ func _do_spawn_wave(idx: int) -> void:
 
 # 혼성 진형(2026-08-20 사용자 "딜/힐/탱 조합을 갖춰서 오면 훨씬 위협적이지 않겠어?") ·
 # 웨이브 스폰 직후, 방패병 근처(300px)의 정찰병을 그 방패의 호위로 붙인다. 데이터 스키마 변경
-# 없이 좌표 근접만으로 스쿼드가 성립하고, risk 배율 복제분(±120px)도 자연히 같은 스쿼드에 든다.
+# 없이 좌표 근접만으로 스쿼드가 성립한다. 함께 묶고 싶은 순찰병은 방패병에게서 300px 안에 적는다.
 # 웨이브 맵 한정 · 일반 맵의 기존 배치 밸런스는 건드리지 않는다.
 func _assign_wave_escorts() -> void:
 	var shields: Array = []

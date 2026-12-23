@@ -37,12 +37,16 @@ extends Node
 #   ⑭ 호출병이 증원을 부르고 0.6초 안에 죽어도 증원은 온다(12-23)
 #   ⑮ 매복(12-23): 선을 넘기 전에는 없고, 넘으면 예고가 먼저 뜬 뒤 0.85초에 요원을 보며 나온다. 한 번 터진 매복은
 #      되돌아와도 다시 터지지 않고, 이야기 모드에서는 걸리지 않는다.
+#   ⑯ 부서지는 엄폐물(12-23): 한 번의 사격은 몇 발이든 한 번만 깎는다. 방벽은 곁에서 쏜 요원의 탄을 틈으로 내보내고,
+#      멀리서 쏜 탄과 적의 탄은 막는다. 차는 요원의 탄을 내보내지 않는다.
+#   ⑰ 웨이브의 적은 위험도와 상관없이 자료에 적힌 수만큼, 적힌 자리에 나온다(12-23).
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
 	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
-	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam"]
+	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
+	"cover", "wave_count"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -812,6 +816,77 @@ func _ambush_case() -> void:
 	waves._arm_ambushes()
 	_check("이야기 모드에서는 걸리지 않는다", waves._ambushes.is_empty())
 	GameState.story_mode = false
+	stage.queue_free()
+	await get_tree().process_frame
+
+# 저지선의 요원은 다섯 발씩 쏘고 총구가 방벽보다 낮다. 그래서 안내대로 방벽 뒤에서 쏘면 몇 초 만에 제 방벽이 다 부서졌다.
+func _cover_case() -> void:
+	var stage: Node = await _boot("route_back_alley", 1)
+	_clear_enemies()
+	await get_tree().process_frame
+	const Y: float = -900.0   # 방의 발판과 벽이 없는 높은 곳에 세워 두고 본다
+	var put := func(x: float, style: String) -> DestructibleCover:
+		var c := DestructibleCover.new()
+		stage.add_child(c)
+		c.position = Vector2(x, Y)
+		c.setup(90.0, 90.0, 9, style)
+		return c
+	# 엄폐물의 왼쪽 옆면에서 gap 만큼 떨어져 다섯 발을 부채꼴로 쏘고, 반대쪽까지 나간 탄의 수를 센다.
+	var volley := func(c: DestructibleCover, gap: float) -> int:
+		var shots: Array = []
+		for deg in [-20.0, -10.0, 0.0, 10.0, 20.0]:
+			var b := Bullet.new()
+			b.angle = deg_to_rad(float(deg))
+			b.position = c.position + Vector2(-45.0 - gap, -45.0)
+			stage.add_child(b)
+			shots.append(b)
+		var out: int = 0
+		for i in 26:
+			await get_tree().physics_frame
+			for s in shots:
+				if is_instance_valid(s) and not (s as Node).is_queued_for_deletion() and (s as Bullet).global_position.x > c.position.x + 60.0:
+					out += 1
+			shots = shots.filter(func(s: Variant) -> bool: return is_instance_valid(s) and (s as Bullet).global_position.x <= c.position.x + 60.0)
+		return out
+	var car: DestructibleCover = put.call(1000.0, "car")
+	await get_tree().physics_frame
+	var passed: int = await volley.call(car, 90.0)
+	_check("차는 요원의 탄을 막고, 다섯 발의 사격에 한 번만 깎인다", passed == 0 and car._hp == 8, "나간 탄 %d, 내구 %d" % [passed, car._hp])
+	await volley.call(car, 90.0)
+	_check("다음 사격은 따로 센다", car._hp == 7, "내구 %d" % car._hp)
+	var wall: DestructibleCover = put.call(1600.0, "barricade")
+	await get_tree().physics_frame
+	passed = await volley.call(wall, 90.0)
+	_check("방벽 곁에서 쏜 탄은 틈으로 다 나간다", passed == 5 and wall._hp == 9, "나간 탄 %d, 내구 %d" % [passed, wall._hp])
+	passed = await volley.call(wall, 260.0)
+	_check("멀리서 쏜 탄은 방벽에 막히고 방벽을 깎는다", wall._hp == 8, "내구 %d" % wall._hp)
+	var hot := EnemyBullet.new()
+	hot.velocity = Vector2(330.0, 0.0)
+	hot.position = wall.position + Vector2(-125.0, -45.0)
+	stage.add_child(hot)
+	await get_tree().create_timer(0.6).timeout
+	_check("적의 탄은 곁에서 쏴도 막힌다", not is_instance_valid(hot) and wall._hp == 7, "내구 %d" % wall._hp)
+	stage.queue_free()
+	await get_tree().process_frame
+
+func _wave_count_case() -> void:
+	var stage: Node = await _boot("route_holdout", 11)
+	var waves: StageWaves = stage.get("waves") as StageWaves
+	var wave: Dictionary = waves._waves_data[3]   # 저격수가 발판 위에 서는 웨이브
+	_clear_enemies()
+	await get_tree().process_frame
+	var told: Array = []
+	for kind in (wave["enemies"] as Dictionary).values():
+		for entry in kind:
+			told.append(MapData.enemy_pos(entry).x)
+	waves._do_spawn_wave(3)
+	var born: Array = []
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if not e.is_queued_for_deletion():
+			born.append((e as Node2D).global_position.x)
+	told.sort()
+	born.sort()
+	_check("위험도 3인 웨이브도 적힌 수만큼 적힌 자리에 나온다", GameState.current_route_risk == 3 and told == born, "적힌 %s, 나온 %s" % [told, born])
 	stage.queue_free()
 	await get_tree().process_frame
 
