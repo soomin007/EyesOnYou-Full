@@ -83,10 +83,6 @@ VEIL 의 표시를 끄는 방해 장치가 하는 일이 없어 보인다는 말
 차량 엄폐 통로의 차는 세 발에서 다섯 발이면 부서져서, 다섯 갈래로 쏘는 요원은 자기 엄폐물을 한 번에 부순다. 버티는 횟수를 늘리거나 함께 닿은 탄을 한 발로 세는 방법이 있다.
 고칠 곳은 `scripts/DestructibleCover.gd` 와 `scripts/maps/MapsGarage.gd`, 저지선은 `scripts/maps/MapsHazard.gd` 이다.
 
-### 통제실 복도의 거짓 표시를 다회차에 옮기기
-위장한 적과 딴청 피우는 경비가 늘 같은 자리에 있어 두 번째 판부터는 외워서 지나간다. 서버 복도는 완주한 횟수가 홀수일 때 다른 자리를 쓴다. 여기도 그렇게 한다.
-`scripts/maps/MapsFacility.gd` 에 `deceits_alt` 와 `feigns_alt` 를 적기만 하면 `StageWaves._deceit_slots` 가 읽는다.
-
 ### 여러 번 하는 사람을 위한 판
 완주한 사람에게만 조건을 조금 바꾼 판이나 요원의 다른 색을 열어 주자는 생각이다. 첫 판은 건드리지 않는다. 밑그림은 [`pacing_expansion.md`](pacing_expansion.md) 4절에 있고, 할지는 사용자가 정한다.
 
