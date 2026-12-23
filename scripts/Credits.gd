@@ -121,6 +121,8 @@ func _ready() -> void:
 
 # 폰은 씬이 바뀐 뒤 한두 프레임 지나 배율이 정해진다. 크기가 바뀔 때마다 그림만 두고 다시 짠다.
 func _layout() -> void:
+	if not is_inside_tree():
+		return
 	_view = get_viewport().get_visible_rect().size
 	if _view.x < 8.0:
 		return
