@@ -36,6 +36,12 @@ func _detect_touch() -> bool:
 			return int(r) == 1
 	return false
 
+# 터치 기기를 세로로 들고 있는가. 화면 배율이 16:9 를 지키므로(project.godot aspect "keep") 보이는 크기는 세로로 들어도 가로다.
+# 창의 크기로 본다. 컴퓨터의 세로로 긴 창은 위아래가 비어도 그대로 할 수 있으므로 치지 않는다.
+func is_portrait() -> bool:
+	var s: Vector2i = get_window().size
+	return is_touch_device() and s.y > s.x
+
 # 화면 탭(터치)을 "진행/확인" 입력으로 받기 위한 헬퍼 · 진행성 화면이 jump/ui_skip 조건 옆에 OR로 쓴다.
 # ScreenTouch만 인정한다(emulate 마우스 중복 방지 + 데스크톱 마우스 클릭엔 영향 없음).
 func is_tap(event: InputEvent) -> bool:
@@ -59,17 +65,16 @@ func _ready() -> void:
 	add_child(_layer)
 	_card = _Card.new()
 	_card.host = self
-	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card.mouse_filter = Control.MOUSE_FILTER_STOP   # 안내에 가려 보이지 않는 버튼이 눌리지 않게
 	_layer.add_child(_card)
 	_refresh()
 	get_viewport().size_changed.connect(_refresh)
 
 func _refresh() -> void:
-	var vs: Vector2 = get_viewport().get_visible_rect().size
-	_portrait = vs.y > vs.x
+	_portrait = is_portrait()
 	if _card != null:
 		_card.position = Vector2.ZERO
-		_card.size = vs
+		_card.size = get_viewport().get_visible_rect().size
 		_card.visible = _portrait
 		_card.queue_redraw()
 	_update_portrait_pause()
@@ -97,8 +102,7 @@ func _process(_delta: float) -> void:
 	if not is_touch_device():
 		return
 	# size_changed를 놓친 경우(일부 모바일 웹 방향 전환) 대비해 portrait 상태를 매 프레임 재동기화.
-	var vs: Vector2 = get_viewport().get_visible_rect().size
-	if (vs.y > vs.x) != _portrait:
+	if is_portrait() != _portrait:
 		_refresh()
 	# 씬 전환으로 stage 등장/이탈은 size_changed와 무관 → 매 프레임 pause 조건 재확인(상태 변화 시에만 동작).
 	_update_portrait_pause()

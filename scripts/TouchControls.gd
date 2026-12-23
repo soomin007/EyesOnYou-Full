@@ -35,7 +35,6 @@ var _pad: Control = null
 var _buttons: Array = []
 var _finger: Dictionary = {}   # 터치 index -> 누르고 있는 버튼 인덱스
 var _down: Dictionary = {}     # 버튼 인덱스 -> true (시각 하이라이트용)
-var _portrait: bool = false
 var _was_paused: bool = false
 var _state_sig: String = ""   # 버튼 상태(vis/en/dim) 서명 · 바뀔 때만 재그리기
 
@@ -79,7 +78,6 @@ func _fit() -> void:
 	if _pad != null:
 		_pad.position = Vector2.ZERO
 		_pad.size = vs
-	_portrait = vs.y > vs.x
 	_layout(vs)
 	if _pad != null:
 		_pad.queue_redraw()
@@ -110,7 +108,7 @@ func _set_center(action: String, c: Vector2) -> void:
 
 func _input(event: InputEvent) -> void:
 	# 세로(조작 불가 안내 중) 또는 일시정지 중엔 터치를 게임으로 흘리지 않는다.
-	if _portrait or get_tree().paused:
+	if OrientationGuard.is_portrait() or get_tree().paused:
 		return
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
@@ -194,7 +192,7 @@ func _process(_delta: float) -> void:
 		if _pad != null:
 			_pad.visible = not p
 	# 보일 때만 버튼 상태(쿨다운/미보유/전투차단) 갱신 · 바뀌면 재그리기.
-	if not p and not _portrait:
+	if not p:
 		_update_states()
 
 # dash/skill 버튼의 미보유·쿨다운·전투차단(??? 방 등)을 매 프레임 반영한다.
@@ -275,10 +273,7 @@ func _exit_tree() -> void:
 # --- 그리기 (자식 _Pad의 _draw에서 호출) ---
 
 func _render(pad: Control) -> void:
-	# 세로일 때의 "가로로 돌려주세요" 안내는 전역 OrientationGuard(layer 128)가 모든 화면에서 덮으므로
-	# 여기선 버튼만 그리지 않는다(입력은 _input에서 portrait 가드로 이미 차단).
-	if _portrait:
-		return
+	# 세로일 때는 전역 OrientationGuard(layer 128)의 안내가 모든 화면을 덮는다.
 	for i in _buttons.size():
 		var b: Dictionary = _buttons[i]
 		_draw_button(pad, b, _down.has(i))

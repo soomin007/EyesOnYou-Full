@@ -67,6 +67,8 @@ extends Node
 #   ㉘ 대화 건너뛰기(12-23): 쏘던 손을 떼지 않은 채 대화가 열려도 통째로 넘어가지 않는다. 한 번 뗐다가 길게 누르면 건너뛴다.
 #   ㉙ 첫 완주의 기록 화면(12-23): 크레딧이 끝까지 올라가면 기록 화면이 6초 넘게 보이고, 그다음에 메뉴가 뜬다.
 #   ㉚ 코어 터널의 패드(12-23): 안내가 보여 주는 대로 스틱이나 십자 단추를 위로 밀면 나아가고, 아래로 밀면 물러난다.
+#   ㉛ 세로로 든 폰(12-23): 터치 기기를 세로로 들면 "기기를 가로로 돌려 주세요"가 뜨고 방이 멈추며, 밑에 가린 버튼은 눌리지 않는다. 가로로
+#      돌리면 이어진다. 컴퓨터의 세로로 긴 창에서는 뜨지 않는다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -74,7 +76,8 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
-	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad"]
+	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
+	"portrait"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2292,3 +2295,45 @@ func _stick(axis: JoyAxis, to: float) -> InputEventJoypadMotion:
 	e.axis = axis
 	e.axis_value = to
 	return e
+
+# ㉛ 세로로 든 폰. 화면 배율이 16:9 를 지키므로 보이는 크기로는 세로인지 알 수 없다.
+func _portrait_case() -> void:
+	var card: Control = OrientationGuard.get("_card")
+	var was: int = OrientationGuard.get("_touch_cached")
+	var tall := Vector2i(390, 844)
+	var wide := Vector2i(844, 390)
+	OrientationGuard.set("_touch_cached", 0)
+	await _turn(tall)
+	_check("컴퓨터의 세로로 긴 창에서는 뜨지 않는다", not card.visible)
+	OrientationGuard.set("_touch_cached", 1)
+	await _turn(wide)
+	_check("가로로 들면 뜨지 않는다", not card.visible)
+	RunStore.path = SMOKE_RUN
+	var stage: Node = await _boot("route_back_alley", 0)
+	await _turn(tall)
+	_check("방에서 세로로 돌리면 안내가 뜨고 멈춘다", card.visible and get_tree().paused, "안내 %s, 멈춤 %s" % [card.visible, get_tree().paused])
+	await _turn(wide)
+	_check("가로로 돌리면 이어진다", not card.visible and not get_tree().paused, "안내 %s, 멈춤 %s" % [card.visible, get_tree().paused])
+	stage.queue_free()
+	await get_tree().process_frame
+	var hit: Array = [0]
+	var b: Button = UiKit.button("밑에 있는 버튼")
+	b.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	b.pressed.connect(func() -> void: hit[0] += 1)
+	add_child(b)
+	await _turn(tall)
+	await _click(Vector2(tall) * 0.5)
+	_check("안내에 가린 버튼은 눌리지 않는다", hit[0] == 0)
+	await _turn(wide)
+	await _click(Vector2(wide) * 0.5)
+	_check("안내가 걷히면 눌린다", hit[0] == 1, "%d번" % hit[0])
+	b.queue_free()
+	OrientationGuard.set("_touch_cached", was)
+	get_window().content_scale_factor = 1.0
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+
+func _turn(to: Vector2i) -> void:
+	get_window().size = to
+	for i in 6:
+		await get_tree().process_frame
