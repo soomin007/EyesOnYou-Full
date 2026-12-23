@@ -152,7 +152,7 @@ func _go_tab(k: int) -> void:
 var _last_fit_vp: Vector2 = Vector2.ZERO
 
 func _fit_to_viewport() -> void:
-	if panel == null:
+	if panel == null or not is_inside_tree():
 		return
 	var vs: Vector2 = get_viewport_rect().size
 	if vs == _last_fit_vp:

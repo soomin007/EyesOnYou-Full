@@ -75,6 +75,8 @@ func _build_buttons() -> void:
 	]
 
 func _fit() -> void:
+	if not is_inside_tree():
+		return   # 장면이 바뀌는 순간에는 화면 배율이 먼저 달라지고, 그때 이 패드는 이미 트리에서 떨어져 있다
 	var vs: Vector2 = get_viewport().get_visible_rect().size
 	if _pad != null:
 		_pad.position = Vector2.ZERO

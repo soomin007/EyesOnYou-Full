@@ -27,6 +27,8 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_layout)
 
 func _layout() -> void:
+	if not is_inside_tree():
+		return
 	var view: Vector2 = get_viewport_rect().size
 	if view.x < 8.0:
 		return
