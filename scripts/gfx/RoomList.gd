@@ -5,10 +5,10 @@ class_name RoomList
 const FILES: Dictionary = {
 	"actors/agent": [384968, "6dd61727"],
 	"actors/bomber": [148366, "34603915"],
-	"actors/caller": [145612, "7602a821"],
-	"actors/grenadier": [177282, "ede0d2cf"],
+	"actors/caller": [146052, "e7f41dce"],
+	"actors/grenadier": [177618, "469141ef"],
 	"actors/guard": [242208, "599fd93d"],
-	"actors/shield": [193414, "cbafa7de"],
-	"actors/sniper": [166868, "992f8ad8"],
+	"actors/shield": [194332, "bf25a026"],
+	"actors/sniper": [168098, "ec7d7f9d"],
 	"rooms/freight_lift_0": [2155228, "716855f7"],
 }

@@ -4,9 +4,9 @@
 
 #include "res://tools/bake/human_parts.gdshaderinc"
 
-const vec3 CLOAK = vec3(0.735, 0.545, 0.215);
-const vec3 CLOAK_DEEP = vec3(0.520, 0.375, 0.155);
-const vec3 PANTS = vec3(0.720, 0.590, 0.390);
+const vec3 CLOAK = vec3(0.775, 0.552, 0.150);
+const vec3 CLOAK_DEEP = vec3(0.545, 0.378, 0.110);
+const vec3 PANTS = vec3(0.735, 0.582, 0.325);
 const vec3 BLACK = vec3(0.225, 0.205, 0.200);
 const vec3 STEEL = vec3(0.490, 0.490, 0.520);
 const vec3 GRAPHITE = vec3(0.315, 0.315, 0.340);

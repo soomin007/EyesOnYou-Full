@@ -4,8 +4,8 @@
 
 #include "res://tools/bake/human_parts.gdshaderinc"
 
-const vec3 SUIT = vec3(0.345, 0.575, 0.480);
-const vec3 SUIT_DEEP = vec3(0.190, 0.345, 0.298);
+const vec3 SUIT = vec3(0.302, 0.576, 0.474);
+const vec3 SUIT_DEEP = vec3(0.164, 0.346, 0.294);
 const vec3 PLATE = vec3(0.830, 0.805, 0.650);
 const vec3 BLACK = vec3(0.200, 0.225, 0.225);
 const vec3 LEATHER = vec3(0.450, 0.305, 0.195);

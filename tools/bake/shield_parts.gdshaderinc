@@ -4,9 +4,9 @@
 
 #include "res://tools/bake/human_parts.gdshaderinc"
 
-const vec3 SUIT = vec3(0.222, 0.298, 0.418);
-const vec3 SUIT_DEEP = vec3(0.158, 0.212, 0.300);
-const vec3 ARMOR = vec3(0.270, 0.405, 0.600);
+const vec3 SUIT = vec3(0.198, 0.292, 0.436);
+const vec3 SUIT_DEEP = vec3(0.142, 0.208, 0.313);
+const vec3 ARMOR = vec3(0.236, 0.392, 0.620);
 const vec3 BLACK = vec3(0.170, 0.183, 0.215);
 const vec3 STEEL = vec3(0.905, 0.925, 0.955);
 const vec3 STEEL_DEEP = vec3(0.455, 0.495, 0.560);
