@@ -2,35 +2,32 @@ class_name BakedRoom
 extends Node2D
 
 # 3D 로 지어 구운 방 그림을 게임에 단다. 그림은 assets/baked/rooms/<방>.room 에 있고 tools/bake/bake.py 가 만든다. 읽어 오는 일은 RoomPages 가 한다.
-# 깊이마다 나눈 층을 시차를 주어 포개고, 움직이는 것(승강대, 평형추, 도르래)은 따로 구운 그림을 노드에 붙인다.
 # 판정에는 손대지 않는다. 켜고 끄는 스위치는 TexLook 이다.
+#
+# 자리표(plan)의 draw 는 그릴 차례대로 적은 덩어리들이다. 덩어리마다 판 하나에서 오려 낸 네모들이고, 네모의 꼭짓점마다 제 깊이의 시차가
+# 적혀 있다. 기둥의 옆면처럼 화면과 나란하지 않은 면은 앞 모서리와 뒤 모서리의 시차가 달라서, 카메라가 지나가면 진짜 원근대로 열리고 닫힌다.
+# 움직이는 것은 따로 구운 그림을 노드에 붙인다. 노드는 3D 의 제자리(x, y)에 두면 되고 시차는 셰이더가 준다.
 
 const SHADER: String = "res://assets/shaders/baked.gdshader"
-# 빛줄기는 두 번 놓는다. 대부분은 쇠붙이 뒤에 깔아 승강탑과 도르래의 윤곽이 또렷하고, 나머지만 앞에 얹어 공기가 느껴진다.
-const BEAM_BACK: float = 0.68
-const BEAM_BACK_Z: int = -14
-# 층을 놓는 z. 인물(0) 뒤, 옛 그림과 같은 자리다. 앞쪽 실루엣만 인물보다 앞이고, 바닥보다 아래에만 있어 인물을 가리지 않는다.
-const Z: Dictionary = {"far": -20, "mid": -19, "giant": -19, "wall": -18, "floor": -17, "yard": -16, "pier": -15, "fix": -11, "fix_off": -11, "beam": -10, "beam_b": -14, "front": 6}
-
-# 고장 난 형광등이 한 차례에 꺼지는 때(x 부터 y 초 동안). 몇 초에 한 번 서너 번 깜빡인다.
-const BLINK: Array[Vector2] = [Vector2(0.00, 0.05), Vector2(0.12, 0.04), Vector2(0.34, 0.15), Vector2(0.55, 0.04)]
-const BLINK_EVERY: float = 6.4
+const CLOUD: String = "res://assets/fx/cloud.png"
+const BOTTOM: int = -30                # 방 그림을 놓기 시작하는 z. 인물(0)보다 뒤에서 끝난다
+const ON_HOST: int = 999               # 발판의 그림을 발판과 같은 z 에 놓는다는 뜻
+const HUGE := Rect2(-100000.0, -100000.0, 200000.0, 200000.0)
+const SEATS: int = 12                  # 셰이더의 feet 와 같은 수
+const FLAG_FLOOR: int = 1
 
 static var live: BakedRoom = null      # 지금 방. 구운 그림이 없는 방이면 null
 
 var _tex: Dictionary = {}              # 그림 이름 → Texture2D
 var _plan: Dictionary = {}
 var _rig: Dictionary = {}
-var _movers: int = 0
-var _lift: Node2D = null
-var _weight: Node2D = null
-var _wheels: Array[Node2D] = []
-var _ropes: Array[ColorRect] = []
-var _sway: Array[Node2D] = []          # 승강로에 매달려 천천히 오르내리는 큰 승강대
-var _sick: Array[MeshInstance2D] = []  # 고장 난 등이 꺼졌을 때 덮는 그림
+var _skins: Dictionary = {}            # 판 이름 → ShaderMaterial
+var _slots: Dictionary = {}            # 이동 발판의 그림 이름 → [[덩어리, z], ...]
+var _hosts: Array[Node2D] = []         # 그림을 붙인 이동 발판. 방에 놓인 차례다
+var _moves: Array = []                 # [노드, 움직이는 법]
 var _age: float = 0.0
-var _floor: Array[ShaderMaterial] = []  # 바닥 윗면. 인물과 이동 발판의 그림자를 받는다
-var _size: Dictionary = {}              # 노드마다 재어 둔 [반너비, 발까지의 높이]
+var _floor: Array[ShaderMaterial] = [] # 바닥이 든 판. 인물과 이동 발판의 그림자를 받는다
+var _size: Dictionary = {}             # 노드마다 재어 둔 [반너비, 발까지의 높이]
 
 static func build(c: RoomCtx) -> bool:
 	live = null
@@ -53,110 +50,147 @@ func _exit_tree() -> void:
 		live = null
 
 func _mount() -> void:
-	for e in _plan["layers"]:
-		var t: Dictionary = e
-		if not bool(t["sprite"]):
-			var m: MeshInstance2D = _part(t, Vector2.ZERO, int(Z.get(str(t["layer"]), -12)))
-			add_child(m)
-			if bool(t["off"]):
-				m.visible = false
-				_sick.append(m)
-			if str(t["layer"]) == "beam":
-				var b: MeshInstance2D = m.duplicate() as MeshInstance2D
-				b.material = (m.material as ShaderMaterial).duplicate()
-				(b.material as ShaderMaterial).set_shader_parameter("beam", BEAM_BACK)
-				(m.material as ShaderMaterial).set_shader_parameter("beam", 1.0 - BEAM_BACK)
-				b.z_index = BEAM_BACK_Z
-				add_child(b)
-			if _rig.has("sway") and str((_rig["sway"] as Dictionary)["layer"]) == str(t["layer"]):
-				_sway.append(m)
-	if _rig.has("weight"):
-		_hang()
+	var draw: Array = _plan["draw"]
+	var hosts: Array = _rig.get("hosts", [])
+	var last: int = -1
+	for i in draw.size():
+		if not hosts.has(str(draw[i]["sprite"])):
+			last = i
+	var z: int = BOTTOM
+	var lifted: bool = false           # 바로 앞의 덩어리가 발판의 것이었는가
+	for i in draw.size():
+		var e: Dictionary = draw[i]
+		var who: String = str(e["sprite"])
+		if hosts.has(who):
+			# 발판의 그림은 발판 노드에 붙는다. 붙박이 사이에 끼는 것(승강탑의 두 틀 사이를 지나는 팔)만 z 를 따로 받는다
+			if i < last and not lifted:
+				z += 1
+				lifted = true
+			if not _slots.has(who):
+				_slots[who] = []
+			(_slots[who] as Array).append([e, z if i < last else ON_HOST])
+			continue
+		if lifted:
+			z += 1
+			lifted = false
+		var found: bool = false
+		for v in _rig.get("moves", []):
+			var m: Dictionary = v
+			if who != "" and str(m["sprite"]) == who:
+				var n: MeshInstance2D = _part(e, z)
+				var at: Array = m["at"]
+				n.position = Vector2(float(at[0]), float(at[1]))
+				add_child(n)
+				_moves.append([n, m])
+				found = true
+		if not found:
+			add_child(_part(e, z))
 
-# 층 하나를 그물 하나로 만든다. 판에 흩어 담은 조각마다 네모를 하나씩 놓는다. at 이 0 이 아니면 그 자리를 원점으로 삼는다(움직이는 것).
-func _part(t: Dictionary, at: Vector2, z: int) -> MeshInstance2D:
-	var page: Array = (_plan["pages"] as Dictionary)[str(t["page"])]
+# 덩어리 하나를 노드 하나로 만든다.
+func _part(e: Dictionary, z: int) -> MeshInstance2D:
+	if not e.has("mesh"):              # 죽고 다시 시작할 때 다시 짓지 않으려고 자리표에 넣어 둔다
+		e["mesh"] = _mesh(e)
+	var page: String = str(e["page"])
+	var m := MeshInstance2D.new()
+	m.mesh = e["mesh"]
+	m.texture = _tex[page] as Texture2D
+	m.material = _skin(page, int(e["flags"]))
+	m.z_index = z
+	m.name = "Baked_%s_%s" % [str(e["sprite"]) if str(e["sprite"]) != "" else "still", page]
+	m.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	# 시차로 자리를 옮긴 그림이 원래 자리 기준으로 잘려 나가지 않게 한다.
+	RenderingServer.canvas_item_set_custom_rect(m.get_canvas_item(), true, HUGE)
+	return m
+
+func _skin(page: String, flags: int) -> ShaderMaterial:
+	if not _skins.has(page):
+		var mat := ShaderMaterial.new()
+		mat.shader = load(SHADER) as Shader
+		mat.set_shader_parameter("body", _tex[page + "_n"])
+		mat.set_shader_parameter("cloud_tex", load(CLOUD))
+		if _rig.has("slab"):
+			var s: Array = _rig["slab"]
+			mat.set_shader_parameter("slab", Vector3(float(s[0]), float(s[1]), float(s[2])))
+		_skins[page] = mat
+	var skin: ShaderMaterial = _skins[page]
+	if flags & FLAG_FLOOR and not _floor.has(skin):
+		_floor.append(skin)
+	return skin
+
+# 자리표에서 네모는 [x0, y0, x1, y1, u, v, 시차, 시차]이고 u 와 v 는 판 위의 화소 자리다. axis 가 1 이면 시차 둘은 위와 아래, 아니면 왼쪽과 오른쪽의 것이다.
+# 셰이더는 꼭짓점을 (눈 - 노드의 자리) × 시차만큼 민다. 그림을 구운 눈자리(r)와 움직이는 것의 원점(at)은 여기서 미리 빼 둔다.
+func _mesh(e: Dictionary) -> ArrayMesh:
+	var page: Array = (_plan["pages"] as Dictionary)[str(e["page"])]
 	var unit := Vector2(1.0 / float(page[0]), 1.0 / float(page[1]))
-	var from := Vector2(float(t["x"]), float(t["y"])) - at
-	var k: float = 1.0 / float(t["scale"])
+	var o: Array = (_plan["spots"] as Dictionary).get(str(e["sprite"]), [0.0, 0.0])
+	var at := Vector2(float(o[0]), float(o[1]))
 	var pts := PackedVector2Array()
 	var uvs := PackedVector2Array()
+	var c0 := PackedFloat32Array()
+	var c1 := PackedFloat32Array()
 	var idx := PackedInt32Array()
-	for e in t["quads"]:
-		var q: Array = e
-		var a: Vector2 = from + Vector2(float(q[0]), float(q[1])) * k
-		var b: Vector2 = a + Vector2(float(q[4]), float(q[5])) * k
-		var u: Vector2 = Vector2(float(q[2]), float(q[3])) * unit
-		var v: Vector2 = u + Vector2(float(q[4]), float(q[5])) * unit
-		var n: int = pts.size()
-		pts.append_array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)])
-		uvs.append_array([u, Vector2(v.x, u.y), v, Vector2(u.x, v.y)])
-		idx.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
+	var flags: int = 0
+	for v in e["parts"]:
+		var p: Dictionary = v
+		var r := Vector2(float(p["r"][0]), float(p["r"][1]))
+		var see: Array = p["see"]
+		var nx: float = float(see[0])
+		var ny: float = float(see[1])
+		var c: float = float(see[2]) + nx * at.x + ny * at.y
+		var f: int = int(p["f"])
+		var k: float = float(p["k"])
+		var gain: float = float(p["g"])
+		var tall: bool = int(p["a"]) == 1
+		flags |= f
+		for w in p["q"]:
+			var q: Array = w
+			var u0: float = float(q[4]) * unit.x
+			var v0: float = float(q[5]) * unit.y
+			var u1: float = (float(q[4]) + (float(q[2]) - float(q[0])) * k) * unit.x
+			var v1: float = (float(q[5]) + (float(q[3]) - float(q[1])) * k) * unit.y
+			# 비스듬히 볼 때 여러 번 읽어도 되는 범위. 조각 둘레에 담아 둔 여백의 반까지다
+			var lo: float = (v0 - 2.0 * unit.y) if tall else (u0 - 2.0 * unit.x)
+			var hi: float = (v1 + 2.0 * unit.y) if tall else (u1 + 2.0 * unit.x)
+			var n: int = pts.size()
+			for i in 4:
+				var right: bool = i == 1 or i == 2
+				var low: bool = i >= 2
+				var par: float = float(q[7]) if (low if tall else right) else float(q[6])
+				var t := Vector2(float(q[2]) if right else float(q[0]), float(q[3]) if low else float(q[1]))
+				pts.append(t - r * par - at * (1.0 - par))
+				uvs.append(Vector2(u1 if right else u0, v1 if low else v0))
+				c0.append_array([par, nx, ny, c])
+				c1.append_array([float(f), lo, hi, gain])
+			idx.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
+	e["flags"] = flags
 	var arr: Array = []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = pts
 	arr[Mesh.ARRAY_TEX_UV] = uvs
+	arr[Mesh.ARRAY_CUSTOM0] = c0
+	arr[Mesh.ARRAY_CUSTOM1] = c1
 	arr[Mesh.ARRAY_INDEX] = idx
+	var how: int = (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	var mat := ShaderMaterial.new()
-	mat.shader = load(SHADER) as Shader
-	var anchor: Array = _plan["anchor"]
-	mat.set_shader_parameter("anchor", Vector2(float(anchor[0]), float(anchor[1])))
-	mat.set_shader_parameter("par", float(t["par"]))
-	mat.set_shader_parameter("near", clampf(1.0 - (float(t["par"]) - 0.17) * 6.0, 0.0, 1.0) if float(t["par"]) >= 0.0 else 0.0)
-	if bool(t["ground"]):
-		mat.set_shader_parameter("plane", Vector2(float(_plan["ground"]), float(_plan["eye_y"])))
-		_floor.append(mat)
-	if _rig.has("shade"):
-		var s: Array = _rig["shade"]
-		mat.set_shader_parameter("slab", Vector3(float(s[0]), float(s[1]), float(s[2])))
-		mat.set_shader_parameter("pits", Vector4(float(s[3]), float(s[4]), float(s[5]), float(s[6])) if s.size() > 6 else Vector4.ZERO)
-	if str(t["layer"]) == "far":
-		mat.set_shader_parameter("drift", 1.0)
-		mat.set_shader_parameter("cloud_tex", load("res://assets/fx/cloud.png"))
-	if bool(t["beam"]):
-		mat.set_shader_parameter("beam", 1.0)
-		mat.set_shader_parameter("cloud_tex", load("res://assets/fx/cloud.png"))
-	else:
-		mat.set_shader_parameter("has_body", true)
-		mat.set_shader_parameter("body", _tex[str(t["page"]) + "_n"])
-	var m := MeshInstance2D.new()
-	m.mesh = mesh
-	m.texture = _tex[str(t["page"])] as Texture2D
-	m.material = mat
-	m.z_index = z
-	m.name = "Baked_%s_%s" % [str(t["layer"]), str(t["page"])]
-	m.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	if float(t["par"]) != 0.0 or bool(t["ground"]):
-		# 시차로 자리를 옮긴 그림이 원래 자리 기준으로 잘려 나가지 않게 한다.
-		RenderingServer.canvas_item_set_custom_rect(m.get_canvas_item(), true, Rect2(-100000.0, -100000.0, 200000.0, 200000.0))
-	return m
-
-# 움직이는 것 하나. 판의 경계에 걸리면 그물이 둘일 수 있어 노드 하나에 모은다.
-func _sprite(layer: String, z: int) -> Node2D:
-	var n := Node2D.new()
-	n.z_index = z
-	for e in _plan["layers"]:
-		var t: Dictionary = e
-		if str(t["layer"]) == layer:
-			var at: Array = t["at"]
-			n.add_child(_part(t, Vector2(float(at[0]), float(at[1])), 0))
-	return n
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, how)
+	return mesh
 
 # ── 장치. DeviceArt 와 StageProps 가 부른다 ─────────────────
 
 # 이동 발판. 방에 놓이는 차례대로 그림을 붙인다.
 func mover(host: Node2D) -> Node2D:
-	var names: Array = _rig.get("movers", [])
-	var i: int = _movers
-	_movers += 1
-	var s: Node2D = _sprite(str(names[i % names.size()]), 0)
-	host.add_child(s)
-	if i == int(_rig.get("lift", -1)):
-		_lift = host
-	return s
+	var names: Array = _rig.get("hosts", [])
+	var n := Node2D.new()
+	n.name = "BakedMover"
+	for s in _slots.get(str(names[_hosts.size() % names.size()]), []):
+		var z: int = int(s[1])
+		var m: MeshInstance2D = _part(s[0], 0 if z == ON_HOST else z)
+		m.z_as_relative = z == ON_HOST
+		n.add_child(m)
+	host.add_child(n)
+	_hosts.append(host)
+	return n
 
 # 나가는 문은 벽과 함께 구웠다. 표지의 글자만 말에 따라 바뀌므로 여기서 쓴다.
 func exit_sign(host: Node2D, bottom: float) -> void:
@@ -166,32 +200,11 @@ func exit_sign(host: Node2D, bottom: float) -> void:
 	p.poly(PackedVector2Array([Vector2(14.0, y - 4.5), Vector2(28.0, y - 4.5), Vector2(21.0, y + 4.5)]), Color(0.10, 0.065, 0.02), 0.7)
 	p.commit(host, 0, "ExitSign")
 
-# ── 승강탑. 승강기가 내려가면 평형추가 오르고 도르래가 돈다 ───────
-
-func _hang() -> void:
-	for i in 2:
-		var at: Array = (_rig["wheels"] as Array)[i]
-		var w: Node2D = _sprite("wheel", -12)
-		w.position = Vector2(float(at[0]), float(at[1]))
-		add_child(w)
-		_wheels.append(w)
-	for i in 2:
-		var r := ColorRect.new()
-		r.color = Color(0.075, 0.075, 0.078)
-		r.z_index = -13
-		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(r)
-		_ropes.append(r)
-	_weight = _sprite("weight", -12)
-	add_child(_weight)
-
 # ── 발밑 그림자 ────────────────────────────────────────────
-
-const SEATS: int = 12                  # 셰이더의 feet 와 같은 수
 
 # 요원과 적과 이동 발판이 바닥에서 얼마나 떠 있는지 바닥 그림에 넘긴다. 자리만 읽고 아무것도 바꾸지 않는다.
 func _cast() -> void:
-	var ground: float = float(_plan["ground"])
+	var ground: float = float(_rig["ground"])
 	var out: PackedVector4Array = PackedVector4Array()
 	for g in ["player", "enemy", "moving_platform"]:
 		for e in get_tree().get_nodes_in_group(str(g)):
@@ -222,38 +235,33 @@ func _half(n: Node2D) -> Vector2:
 		_size[id] = h
 	return _size[id]
 
-# 고장 난 등이 지금 꺼져 있는지. 전역 난수를 쓰지 않으려고 몇 번째 차례인지로 때를 흩뜨린다.
-static func _out(age: float) -> bool:
-	var turn: float = floorf(age / BLINK_EVERY)
-	var t: float = age - turn * BLINK_EVERY - 0.6 - 4.6 * absf(fmod(sin(turn * 12.9898 + 1.7) * 43.7, 1.0))
-	for b in BLINK:
-		if t >= b.x and t < b.x + b.y:
-			return true
-	return false
+# ── 움직이는 붙박이. 방 파일의 rig()["moves"] 가 적는다 ───────
+# sprite 그림 이름, at 제자리. 나머지는 있는 것만 쓴다.
+#   sway [x, y, 초]   제자리를 가운데 두고 천천히 오간다
+#   host, rest        몇 번째 이동 발판을 따르는가와 그 발판의 기준 높이. 발판이 기준에서 내려간 거리를 d 라 하면
+#   y                 d 에 이 값을 곱한 만큼 아래로 간다. 평형추는 -1 이다
+#   turn              d 에 이 값을 곱한 각도(라디안)만큼 돈다
+#   long [길이, 곱]    길이가 (길이 + d × 곱)이 되도록 늘인다. 그림은 위 끝이 원점이고 길이가 100 이어야 한다
 
 func _process(delta: float) -> void:
 	_age += delta
 	if not _floor.is_empty():
 		_cast()
-	for m in _sick:
-		m.visible = _out(_age)
-	if not _sway.is_empty():
-		var o: Dictionary = _rig["sway"]
-		for n in _sway:
-			n.position.y = float(o["by"]) * sin(_age * TAU / float(o["secs"]))
-	if _lift == null or not is_instance_valid(_lift):
-		return
-	var y: float = _lift.position.y
-	var drop: float = float(_rig["low"]) - y
-	var w: Array = _rig["weight"]
-	var r: float = float(_rig["wheel_r"])
-	_weight.position = Vector2(float(w[0]), float(w[1]) + drop)
-	for n in _wheels:
-		n.rotation = drop / r
-	var a: Array = (_rig["wheels"] as Array)[0]
-	_rope(0, float(a[0]) - r, float(a[1]), y - 26.0)
-	_rope(1, float(w[0]), float(a[1]), _weight.position.y - 66.0)
-
-func _rope(i: int, x: float, top: float, bottom: float) -> void:
-	_ropes[i].position = Vector2(x - 0.9, top)
-	_ropes[i].size = Vector2(1.8, maxf(0.0, bottom - top))
+	for v in _moves:
+		var n: Node2D = v[0]
+		var m: Dictionary = v[1]
+		var at: Array = m["at"]
+		var to := Vector2(float(at[0]), float(at[1]))
+		if m.has("sway"):
+			var s: Array = m["sway"]
+			to += Vector2(float(s[0]), float(s[1])) * sin(_age * TAU / float(s[2]))
+		if m.has("host"):
+			var i: int = int(m["host"])
+			if i >= _hosts.size() or not is_instance_valid(_hosts[i]):
+				continue
+			var d: float = _hosts[i].position.y - float(m["rest"])
+			to.y += d * float(m.get("y", 0.0))
+			n.rotation = d * float(m.get("turn", 0.0))
+			if m.has("long"):
+				n.scale.y = maxf(0.001, (float(m["long"][0]) + d * float(m["long"][1])) * 0.01)
+		n.position = to
