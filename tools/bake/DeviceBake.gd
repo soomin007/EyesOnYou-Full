@@ -4,6 +4,7 @@ extends Node
 # 무엇을 찍을지는 Devices.gd 의 sheet() 가 적고, BAKE_JOB(JSON)이 그 가운데 어느 것을 얼마나 곱게 찍을지 고른다.
 
 const Kit: GDScript = preload("res://tools/bake/Kit.gd")
+const Parts: GDScript = preload("res://tools/bake/Parts.gd")
 const DeviceTracer: GDScript = preload("res://tools/bake/DeviceTracer.gd")
 
 func _ready() -> void:
@@ -59,8 +60,10 @@ func _rooms(make: GDScript, job: Dictionary) -> void:
 			var kit: RefCounted = Kit.new()
 			kit.load_glyphs(str(job["glyphs"]), job["glyph_table"])
 			var dev: RefCounted = make.new(kit)
+			dev.base = Parts.new(kit).ground(map, -60.0)      # 방을 지을 때와 같은 차례다. 컨베이어의 구덩이와 문턱이 이 바닥에 붙는다
+			var floors: int = kit._p.size()
 			var names: Array[String] = dev.place(map, room)
-			var count: int = kit._p.size()
+			var count: int = kit._p.size() - floors
 			dev.mount(map, room, -60.0)
 			dev.stains(map, -60.0)
 			for what in _strange(kit):
@@ -126,7 +129,7 @@ func _drawn(route: Dictionary, seg: int) -> Array:
 			_note(old if bodies.is_empty() else fresh, sc.resource_path.get_file().get_basename())
 		elif not (item is MeshInstance2D) or name_ == "":
 			continue
-		elif _shader(item).ends_with("_baked.gdshader"):
+		elif _shader(item).ends_with("baked.gdshader"):      # 판의 조각과, 방과 함께 구워 게임이 움직이는 발판(BakedMover)
 			_note(fresh, name_)
 		elif not MEANT.has(name_):
 			var full: String = name_ if title[1] == "" or title[1] == name_ else "%s 의 %s" % [title[1], name_]
