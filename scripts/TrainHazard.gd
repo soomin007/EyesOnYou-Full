@@ -66,6 +66,8 @@ func setup(cfg: Dictionary, g_y: float, stage_len: float, niche_xs: Array, n_hal
 	_t = interval * 0.55          # 첫 열차는 조금 이르게 · 기믹을 초반에 한 번 보여준다
 	for lx in cfg.get("lights", []):
 		_spawn_light(float(lx))
+	if TexLook.on():
+		_ready_car()              # 구운 그림을 첫 열차가 들어오는 순간에 읽으면 화면이 멈칫한다. 스테이지를 지을 때 미리 만든다
 
 # 선로 신호등 · 평시 녹색, 텔레그래프/통과 중 적색(점멸 없이 전환 유지).
 func _spawn_light(lx: float) -> void:
@@ -255,13 +257,17 @@ var _car: Node2D = null
 var _car_light: Node2D = null
 var _dust_left: float = 0.0
 
+func _ready_car() -> void:
+	_car = Node2D.new()
+	_car.name = "Car"
+	_car.visible = false
+	add_child(_car)
+	_build_car()
+	_car_light = Fx.canvas(_car, _draw_car_light)
+
 func _show_car() -> void:
 	if _car == null:
-		_car = Node2D.new()
-		_car.name = "Car"
-		add_child(_car)
-		_build_car()
-		_car_light = Fx.canvas(_car, _draw_car_light)
+		_ready_car()
 	_car.position = Vector2(_train_x, ground_y)
 	_car.scale = Vector2(float(_dir), 1.0)
 	_car.visible = true
@@ -281,8 +287,22 @@ func _move_car(delta: float) -> void:
 		Fx.smoke_pop(get_parent(), Vector2(tail, ground_y - 14.0), 0.9, RAIL_DUST, ground_y)
 		Fx.spark_shower(get_parent(), Vector2(tail, ground_y - 5.0), 0.7)
 
+# 3D 로 구운 열차(tools/bake/machines/train.gdshaderinc). 짐차마다 대차가 둘이고, 차와 차 사이는 연결기와 제동 호스로 이어진다.
+func _couple(p: MachinePainter) -> void:
+	p.shade(Vector2(0.0, 0.5), 292.0, 7.0, 0.85)
+	for x in [-93.0, 76.5]:
+		p.put("joint", 0, Vector2(float(x), 0.0), -2.0)
+	for x in [-226.0, -130.0, -56.0, 40.0, 118.0, 202.0]:
+		p.put("bogie", 0, Vector2(float(x), 0.0), 0.0)
+	p.put("wagon_a", 0, Vector2(-178.0, 0.0), 1.0, 0.0, true)
+	p.put("wagon_b", 0, Vector2(-8.0, 0.0), 1.0, 0.0, true)
+	p.put("loco", 0, Vector2.ZERO, 1.0, 0.0, true)
+
 # 무인 저상 화물 열차. 원점은 바닥 한가운데이고 오른쪽이 앞이다(왼쪽으로 갈 때는 노드를 뒤집는다).
 func _build_car() -> void:
+	if TexLook.on():
+		_car.add_child(BakedProp.make("train", "train", _couple, TRAIN_H, Rect2(-300.0, -150.0, 600.0, 170.0)).dim(0.52))
+		return
 	var p := MeshPainter.new()
 	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_METAL, 0.28)
 	var half: float = TRAIN_W * 0.5
@@ -351,14 +371,17 @@ func _draw_car_light(ci: Node2D) -> void:
 		var warm: bool = i == 2 or i == 5
 		var c: Color = Color(1.0, 0.80, 0.44, 0.40) if warm else Color(0.52, 0.60, 0.74, 0.26)
 		Fx.shape(ci, FxRecipes.K_STREAK, Vector2(-half - long + 40.0, y), Vector2(long, 2.6 if warm else 5.0), c)
-	# 옆 표시등
+	# 옆 표시등. 구운 열차는 짐차의 등이 화물 상자가 아니라 그 밑의 틀에 달려 있고, 유리가 그림에서 이미 빛난다.
+	var baked: bool = TexLook.on()
 	for wx in [-half + 82.0, -half + 252.0, -half + 440.0]:
-		Fx.shape(ci, FxRecipes.K_GLOW, Vector2(float(wx), -52.0), Vector2(40.0, 24.0), Color(1.0, 0.72, 0.34, 0.60))
-		ci.draw_line(Vector2(float(wx) - 9.0, -52.0), Vector2(float(wx) + 9.0, -52.0), Color(1.0, 0.86, 0.56, 0.95), 4.0)
-	# 전조등: 두 알과 앞을 비추는 번짐, 바닥에 깔린 빛.
-	Fx.shape(ci, FxRecipes.K_GLOW, Vector2(half + 150.0, -52.0), Vector2(270.0, 74.0), Color(LAMP_WARM.r, LAMP_WARM.g, LAMP_WARM.b, 0.42))
+		var at := Vector2(float(wx), -31.0 if baked and float(wx) < 100.0 else -52.0)
+		Fx.shape(ci, FxRecipes.K_GLOW, at, Vector2(40.0, 24.0), Color(1.0, 0.72, 0.34, 0.60))
+		if not baked:
+			ci.draw_line(at - Vector2(9.0, 0.0), at + Vector2(9.0, 0.0), Color(1.0, 0.86, 0.56, 0.95), 4.0)
+	# 전조등: 두 알과 앞을 비추는 번짐, 바닥에 깔린 빛. 구운 열차는 이마의 굴곡이 번짐에 묻히지 않게 조금 앞에서 시작한다.
+	Fx.shape(ci, FxRecipes.K_GLOW, Vector2(half + (190.0 if baked else 150.0), -52.0), Vector2(230.0 if baked else 270.0, 74.0), Color(LAMP_WARM.r, LAMP_WARM.g, LAMP_WARM.b, 0.42))
 	Fx.shape(ci, FxRecipes.K_GLOW, Vector2(half + 170.0, -3.0), Vector2(290.0, 20.0), Color(LAMP_WARM.r, LAMP_WARM.g, LAMP_WARM.b, 0.60))
-	for at in [Vector2(half - 6.0, -47.0), Vector2(half - 28.0, -88.0)]:
-		var lamp: Vector2 = at
+	for spot in [Vector2(half - 6.0, -47.0), Vector2(half - 28.0, -88.0)]:
+		var lamp: Vector2 = spot
 		Fx.shape(ci, FxRecipes.K_GLOW, lamp, Vector2(44.0, 44.0), Color(LAMP_WARM.r, LAMP_WARM.g, LAMP_WARM.b, 0.55))
 		Fx.shape(ci, FxRecipes.K_CORE, lamp, Vector2(6.0, 6.0), Color(LAMP_WARM.r, LAMP_WARM.g, LAMP_WARM.b, 1.0))

@@ -217,6 +217,9 @@ func _film(act: Dictionary, rid: String, seg: int, at: Vector2) -> void:
 	_cam.reset_physics_interpolation()
 	await _prepare(id, at)
 	await _action(id, at)
+	# 창이 1280x720 보다 크면(--size 2560x1440) 화면 한 점이 그만큼 잘다. 자르는 칸도 같은 배율로 키운다.
+	var dense: float = get_viewport().get_final_transform().x.x
+	cell = Vector2i(Vector2(cell) * dense)
 	var strip := Image.create_empty((cell.x + 4) * ages.size() - 4, cell.y, false, Image.FORMAT_RGB8)
 	var last: int = int(ages[ages.size() - 1])
 	for f in last + 1:
@@ -227,7 +230,7 @@ func _film(act: Dictionary, rid: String, seg: int, at: Vector2) -> void:
 		var img: Image = get_viewport().get_texture().get_image()
 		img.convert(Image.FORMAT_RGB8)
 		var vs: Vector2i = img.get_size()
-		var screen_c: Vector2 = get_viewport().get_canvas_transform() * (at + off)
+		var screen_c: Vector2 = get_viewport().get_canvas_transform() * (at + off) * dense
 		var tl := Vector2i(clampi(int(screen_c.x) - cell.x / 2, 0, vs.x - cell.x), clampi(int(screen_c.y) - cell.y / 2, 0, vs.y - cell.y))
 		strip.blit_rect(img, Rect2i(tl, cell), Vector2i(k * (cell.x + 4), 0))
 	var path: String = "%s/%s__%s_s%d.png" % [_out, id, rid, seg]
