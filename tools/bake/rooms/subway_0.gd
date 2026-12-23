@@ -35,6 +35,11 @@ const FILL_Y: float = -30.0       # 방 전체를 옅게 받치는 빛의 높이
 const COVE: float = 74.0          # 벽과 천장이 만나는 둥근 귀퉁이의 반지름. 천장은 이 귀퉁이가 끝나는 데서 시작한다
 const BEAD: float = 66.0          # 타일이 끝나고 콘크리트가 시작하는 높이
 
+# 천장에 임시로 건 작업등의 줄. 고리의 자리와, 거기서 내려온 길이와 세기다. 다섯에 둘만 켜져 있다.
+# 넷째 등은 비계에서 일하던 사람들이 배관 아래까지 낮게 내려 걸었다. 배관 위에 걸면 관의 윗면이 밝은 줄이 되어 발판으로 보인다
+const HOOKS: Array = [Vector3(-40.0, 66.0, -68.0), Vector3(432.0, 76.0, -68.0), Vector3(806.0, 70.0, -68.0), Vector3(1238.0, 82.0, -68.0), Vector3(1498.0, 74.0, -68.0), Vector3(1802.0, 82.0, -68.0), Vector3(1850.0, 78.0, -68.0)]
+const HANG: Array = [[0.0, 0.0], [28.0, 1080.0], [33.0, 0.0], [24.0, 0.0], [171.0, 640.0], [30.0, 0.0], [0.0, 0.0]]
+
 const TILE_TINT: Color = Color(0.46, 0.45, 0.40)
 const NAVY: Color = Color(0.060, 0.110, 0.150)      # 역의 색. 모자이크와 띠에 쓴다
 const ENAMEL: Color = Color(0.36, 0.355, 0.33)      # 법랑 표지판의 바탕
@@ -75,7 +80,7 @@ var floor_: int = -1             # 바닥의 덩어리 번호
 
 func setting() -> Dictionary:
 	return {
-		"view": Kit.view_of(map), "fog_lights": G.LAMP | G.PASS,
+		"view": Kit.view_of(map), "fog_lights": G.PASS,
 		"fog": 0.00042, "fog_g": 0.42, "amb": Vector4(0.0030, 0.0046, 0.0074, 0.022),
 		"fog_tint": Vector4(0.86, 0.94, 1.0, 0.0), "fog_room": Vector4(240.0, 900.0, 0.35, 0.6),
 	}
@@ -92,7 +97,17 @@ func zones() -> Dictionary:
 	}
 
 func beams() -> Array:
-	return [{"name": "leak", "from": Vector3(1080.0, 150.0, BOARD_Z), "to": Vector3(1000.0, GROUND, -62.0), "wide": 11.0, "fog_lights": G.LEAK, "order": [[BACK - 40.0, 1.0]]}]
+	var out: Array = [{"name": "leak", "from": Vector3(1080.0, 150.0, BOARD_Z), "to": Vector3(1000.0, GROUND, -62.0), "wide": 11.0, "fog_lights": G.LEAK, "order": [[BACK - 40.0, 1.0]]}]
+	# 작업등의 빛줄기는 등과 같은 깊이에 둔다. 안개의 빛으로 벽 그림에 함께 구우면 빛줄기만 벽의 깊이로 밀려 등 밑에서 벗어난다
+	for i in range(1, HOOKS.size() - 1):
+		var at: Vector3 = _lamp(i)
+		if float(HANG[i][1]) > 0.0:
+			out.append({"name": "work_%d" % i, "from": at, "to": Vector3(at.x, GROUND, at.z), "wide": 60.0, "fog_lights": G.LAMP, "order": [[at.z, 1.0]]})
+	return out
+
+# 줄에서 내려온 작업등이 있는 자리
+func _lamp(i: int) -> Vector3:
+	return (HOOKS[i] as Vector3) + Vector3(0.0, float(HANG[i][0]), 0.0)
 
 func rig() -> Dictionary:
 	return {"devices": placed, "hosts": [], "ground": GROUND, "slab": [GROUND, FOOT, EDGE], "moves": []}
@@ -244,7 +259,9 @@ func _hall() -> void:
 func _stairs() -> void:
 	k.zone = "mid"
 	var wall: Dictionary = rl.skin(TILE_TINT * 0.9, Vector4(0.0, 0.0, 0.9, 0.38))
-	k.solid(Vector3(STAIR_X0 - 14.0, 40.0, BOARD_Z - 6.0), Vector3(STAIR_X0, GROUND, STAIR_Z), Kit.M.TILE, wall, {"sides": "lr"})
+	k.solid(Vector3(STAIR_X0 - 14.0, 40.0, BOARD_Z - 6.0), Vector3(STAIR_X0, GROUND, STAIR_Z), Kit.M.TILE, wall, {"sides": "r"})
+	# 왼쪽 벽의 바깥 면은 홀의 뒷벽에서 끝나야 한다. 덩어리의 끝까지 구우면 방의 왼쪽 끝에서 그 끝이 아치 옆으로 1px 새어 나와 금빛 실금이 된다
+	k.face(k.masses.size() - 1, "l", Vector3(STAIR_X0 - 14.0, 40.0, DEEP + 3.0), Vector3(STAIR_X0, GROUND, STAIR_Z))
 	k.solid(Vector3(STAIR_X1, 40.0, BOARD_Z - 6.0), Vector3(STAIR_X1 + 14.0, GROUND, STAIR_Z), Kit.M.TILE, wall, {"sides": "lr"})
 	var mid: float = (STAIR_X0 + STAIR_X1) * 0.5
 	for i in STEPS:
@@ -389,7 +406,27 @@ func _pipes() -> void:
 
 func _scaffold(d: Vector3) -> void:
 	rl.cables(1408.0, WALL_X1 + 30.0, 142.0, BACK, {"n": 3, "gap": 5.0, "ends": [true, false]})
-	st.scaffold(d.x, d.y, GROUND, [d.z], BACK, 6.4, {"posts": [d.x + 16.0, d.x + 92.0, d.x + 190.0, d.y - 16.0]})
+	const HIND: float = -37.6      # 뒷기둥의 깊이
+	var posts: Array = [d.x + 16.0, d.x + 92.0, d.x + 190.0, d.y - 16.0]
+	var was: int = k._p.size()
+	st.scaffold(d.x, d.y, GROUND, [d.z], BACK, 6.4, {"posts": posts, "boards": false, "top": -13.5, "tie": false})
+	# 널 바로 밑 뒤쪽의 가로대와 죔쇠는 널에 가려 어느 자리에서도 보이지 않는다. 가는 것은 앞뒤를 가리는 셈에서 빠져 널 위에 검은 줄로 그려지므로, 그늘만 드리우게 한다
+	for i in range(was, k._p.size()):
+		var b: AABB = k._bounds(k._p[i])
+		if b.end.z < HIND + 8.0 and b.position.y > d.z and b.end.y < d.z + 8.0:
+			k._p[i]["fold"] = Kit.UNSEEN
+	# 밟는 널. 한 장의 폭이 8px 이라 저절로 나누게 두면 윗면이 구워지지 않고 검은 줄 두 가닥만 남는다. 한 덩어리로 묶어 윗면까지 굽는다
+	k.mass(Vector3(d.x, d.z, HIND - 3.0), Vector3(d.y, d.z + 2.4, 6.0), {"sides": "tl"})
+	st._boards(d.x, d.y, d.z, HIND - 3.0, 6.0, st.dice(Vector3(d.x, GROUND, 6.4)))
+	st.lip(d.x, d.y, d.z, 3.2, 6.4)
+	k.close()
+	# 널 위로 솟은 뒷기둥과 난간. 널 밑의 기둥과 한 장이면 널에 가려야 할 데까지 널 위에 그려지므로 따로 담는다
+	k.fold(Vector2(d.x + 8.0, HIND), Vector2(d.y - 8.0, HIND), d.z - 40.0, d.z, 1320.0)
+	for x in posts:
+		st.post(float(x), d.z - 36.0, d.z, HIND, 1.3, st.DEEP * 1.25)
+	for up in [33.0, 17.2]:
+		st.dull(Vector3(d.x + 11.0, d.z - float(up), HIND), Vector3(d.y - 11.0, d.z - float(up), HIND), 1.15)
+	k.unfold()
 
 # ── 표지판 ────────────────────────────────────────────────
 
@@ -470,17 +507,14 @@ func _lights() -> void:
 	k.rect_light(STREET_LAMP, u, aim.cross(u.normalized()) * 10.0, aim, rl.AMBER, 74000.0, 8.0, 9.6, G.LEAK)
 	# 같은 빛이 널 틈에서 흩어져 계단을 위에서 쓸어내린다. 디딤판은 밝고 챌판은 어두워 계단의 단이 읽힌다
 	k.rect_light(Vector3((STAIR_X0 + STAIR_X1) * 0.5, 146.0, BOARD_Z + 8.0), Vector3(108.0, 0.0, 0.0), Vector3(0.0, 40.0, 0.0), Vector3(0.0, 0.55, 0.835), rl.AMBER, 1.0, 70.0, 89.0, G.SKY)
-	# 천장에 임시로 건 작업등. 다섯에 둘만 켜져 있다. 줄의 두 끝은 양쪽 벽 속으로 들어간다
-	var hooks: Array = [Vector3(-40.0, 66.0, -68.0), Vector3(432.0, 76.0, -68.0), Vector3(806.0, 70.0, -68.0), Vector3(1238.0, 82.0, -68.0), Vector3(1498.0, 74.0, -68.0), Vector3(1802.0, 82.0, -68.0), Vector3(1850.0, 78.0, -68.0)]
-	for i in hooks.size():
-		var at: Vector3 = hooks[i]
-		if i < hooks.size() - 1:
-			p.sag(at, hooks[i + 1], (float((hooks[i + 1] as Vector3).x) - at.x) * 0.055, 0.95, Parts.BLACK)
-		if i > 0 and i < hooks.size() - 1:
+	# 천장에 임시로 건 작업등. 줄의 두 끝은 양쪽 벽 속으로 들어간다
+	for i in HOOKS.size():
+		var at: Vector3 = HOOKS[i]
+		if i < HOOKS.size() - 1:
+			p.sag(at, HOOKS[i + 1], (float((HOOKS[i + 1] as Vector3).x) - at.x) * 0.055, 0.95, Parts.BLACK)
+		if i > 0 and i < HOOKS.size() - 1:
 			rl.dull(Vector3(at.x, CEIL, at.z), at + Vector3(0.0, 1.0, 0.0), 0.8)
-			# 줄에서 내려온 길이와 세기. 넷째는 비계에서 일하던 사람들이 배관 아래까지 낮게 내려 걸었다. 배관 위에 걸면 관의 윗면이 밝은 줄이 되어 발판으로 보인다
-			var hang: Array = [[0.0, 0.0], [28.0, 1080.0], [33.0, 0.0], [24.0, 0.0], [171.0, 640.0], [30.0, 0.0]][i]
-			rl.shade_lamp(at + Vector3(0.0, float(hang[0]), 0.0), 12.0, float(hang[1]), float(hang[0]) - 8.5, {"group": G.LAMP, "rope": true, "inner": 44.0, "outer": 78.0})
+			rl.shade_lamp(_lamp(i), 12.0, float(HANG[i][1]), float(HANG[i][0]) - 8.5, {"group": G.LAMP, "rope": true, "inner": 44.0, "outer": 78.0})
 	# 두 통로의 끝에 남은 등
 	k.zone = "mid"
 	rl.bulkhead(Vector3(PASSAGE.x - PASSAGE.y + 4.0, 262.0, -470.0), 6.0, 60.0, 0.0, {"group": G.PASS})
