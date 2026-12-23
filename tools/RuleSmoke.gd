@@ -53,6 +53,7 @@ extends Node
 #      컷씬이 사망 화면을 덮지 않고, 요원이 먼저 쓰러졌으면 라이벌을 이긴 것이 아니며, 이긴 뒤에는 날아오던 탄에 다치지 않는다.
 #   ㉑ 조작 안내(12-23): 요원을 화살표로 움직이면 안내에 왼손 쪽 키(Z X C V)가 적히고, A 와 D 로 움직이면 되돌아온다. 메뉴에서 누른
 #      화살표는 세지 않고, 설정에서 지운 키는 적지 않는다. 갈림길 지도에서는 어느 점프 키로도 고를 수 없고, 누르면 ENTER 안내가 밝아진다.
+#      첫 지도는 늘 VEIL 이 권하는 길이 골라진 채로 열린다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -1884,6 +1885,10 @@ func _key_guide_case() -> void:
 	GameState.start_main_game()
 	SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
 	var map: Node = await _arrive(SceneRouter.ROUTE_MAP)
+	var first: Dictionary = {}
+	for i in 40:
+		first[str((RouteData.get_route_pool_for_stage(0)[0] as Dictionary).get("id", ""))] = true
+	_check("첫 지도에서는 VEIL 이 권하는 길이 골라져 있다", first.keys() == [str(map.get("recommended_id"))], str(first.keys()))
 	for when in ["지도가 뜨자마자", "지도에 초점이 온 뒤에"]:
 		for code in [KEY_SPACE, KEY_Z, KEY_W, KEY_UP]:
 			await get_tree().create_timer(0.02).timeout
