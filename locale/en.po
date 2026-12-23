@@ -1152,77 +1152,77 @@ msgid "저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 
 msgstr "That insignia isn't from this facility. Whatever's wearing it answers to someone else. Be careful."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:433
+#: GameInfo.gd:450
 msgid "공중에서 점프를 한 번 더 누르면 더 높이 뜁니다. 높은 발판은 이중 점프로 오르세요."
 msgstr "Press jump again in midair to go higher. Use a double jump for the high platforms."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:434
+#: GameInfo.gd:451
 msgid "적의 머리 위에 느낌표가 뜨면 들킨 것입니다. 등 뒤로 돌아가면 들키지 않고 가까이 갈 수 있습니다."
 msgstr "An exclamation mark over an enemy means it has seen you. Come from behind and you won't be noticed."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:435
+#: GameInfo.gd:452
 msgid "대시하는 순간에는 다치지 않습니다. 총알이 코앞에 왔을 때 대시하면 그대로 지나갑니다."
 msgstr "You can't be hurt at the start of a dash. Dash just as a bullet reaches you and it passes right through."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:436
+#: GameInfo.gd:453
 msgid "적을 모두 잡지 않아도 됩니다. 대부분의 방은 출구까지만 가면 지나갈 수 있습니다."
 msgstr "You don't have to take down every enemy. In most rooms, getting to the exit is enough."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:437
+#: GameInfo.gd:454
 msgid "방패병은 앞에서 쏜 총알을 막습니다. 뒤로 돌아가서 쏘거나, 폭발물이 있으면 던지세요."
 msgstr "Shield guards block bullets from the front. Get behind them and shoot, or throw an explosive if you have one."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:438
+#: GameInfo.gd:455
 msgid "가까이에서 적을 잡으면 회복 조각이 날아옵니다. 네 개를 모으면 체력 한 칸이 찹니다."
 msgstr "Take down an enemy up close and a heal shard flies to you. Four of them restore one heart."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:439
+#: GameInfo.gd:456
 msgid "적의 공격이 닿기 직전에 대시하면 시간이 잠깐 느려지고 회복 조각을 하나 얻습니다."
 msgstr "Dash right before an enemy's attack lands and time slows for a moment. You also get a heal shard."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:440
+#: GameInfo.gd:457
 msgid "저격수의 조준선이 하얗게 변하며 멈추면 곧 쏩니다. 그때 뛰거나 발판에서 내려서면 빗나갑니다."
 msgstr "When a sniper's aim line stops and turns white, it fires. Jump or drop off the platform and it misses."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:441
+#: GameInfo.gd:458
 msgid "드론은 요원이 뛰어도 따라 올라오지 않습니다. 옆으로 비켜서 이중 점프로 높이를 맞추고 쏘세요."
 msgstr "Drones don't climb after you when you jump. Step aside, double jump to their height, then shoot."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:442
+#: GameInfo.gd:459
 msgid "방패병이 방패로 밀친 직후에는 앞이 빕니다. 피한 다음 바로 쏘세요."
 msgstr "A shield guard's front is open right after it shoves. Dodge the shove, then shoot."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:443
+#: GameInfo.gd:460
 msgid "레벨이 올랐을 때 'VEIL 추천'이 붙은 카드는 지금 스테이지에 잘 맞는 스킬입니다."
 msgstr "When you level up, the card marked \"VEIL's pick\" is a skill that suits the stage you're in."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:444
+#: GameInfo.gd:461
 msgid "쏘는 동안에는 발이 느려집니다. 빨리 움직여야 할 때는 잠깐 사격을 멈추세요."
 msgstr "You move slower while you shoot. When you need to move fast, stop shooting for a moment."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:445
+#: GameInfo.gd:462
 msgid "체력이 가득할 때 모은 회복 조각은 네 개까지 남아 있다가, 다친 뒤에 저절로 쓰입니다."
 msgstr "Heal shards you pick up at full health are saved, up to four, and used on their own after you get hurt."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:446
+#: GameInfo.gd:463
 msgid "활강은 점프를 누르고 있는 동안만 이어집니다. 손을 떼면 바로 떨어집니다."
 msgstr "You glide only while you hold jump. Let go and you drop."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:447
+#: GameInfo.gd:464
 msgid "결말은 하나가 아닙니다. 다음번에는 드라이브를 다르게 처리해 보세요."
 msgstr "There's more than one ending. Next time, try doing something else with the drive."
 
