@@ -465,7 +465,7 @@ func _lights() -> void:
 	c.bulkhead(Vector3(1786.0, 166.0, BACK), 6.0, 90.0, 40.0, {"group": G.ENTRY, "col": Cool.WHITE})
 	# 들어온 문 위의 등
 	k.kind = Kit.LENS
-	k.block(Vector3(44.0, 488.0, -340.0), Vector3(47.0, 493.0, -316.0), Kit.M.LAMP, {"tint": Cool.TUBE, "b": Vector4(5.0, 0.0, 0.0, 0.0)})
+	k.solid(Vector3(44.0, 488.0, -340.0), Vector3(47.0, 493.0, -316.0), Kit.M.LAMP, {"tint": Cool.TUBE, "b": Vector4(5.0, 0.0, 0.0, 0.0)}, {"sides": "r"})
 	k.kind = Kit.SOLID
 	k.rect_light(Vector3(53.0, 494.0, -328.0), Vector3(0.0, 0.0, 11.0), Vector3(2.4, 0.0, 0.0), Vector3(0.30, 0.95, 0.06), Cool.WHITE, 60.0, 66.0, 88.0, G.ENTRY)
 
