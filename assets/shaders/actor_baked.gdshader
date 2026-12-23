@@ -71,15 +71,6 @@ vec2 spin(vec2 r, vec2 v) {
 	return vec2(r.x * v.x - r.y * v.y, r.y * v.x + r.x * v.y);
 }
 
-// 불꽃을 마주 보는 윤곽에 걸리는 뜨거운 한 줄. way 는 이 자리의 윤곽이 바깥을 향하는 쪽이다.
-vec3 sear(vec4 p, vec3 col, vec2 at, vec2 way) {
-	vec2 d = p.xy - at;
-	float r2 = dot(d, d) / max(p.z * p.z, 1.0);
-	if (r2 >= 1.0) return vec3(0.0);
-	vec3 c = col * (1.0 - r2) * (1.0 - r2);
-	return c / (1.0 + 0.34 * max(c.r, max(c.g, c.b))) * smoothstep(0.10, 0.75, dot(way, normalize(d + vec2(0.001))));
-}
-
 // 몸 한가운데에 닿는 큰 불빛의 세기(0~1). 눈이 밝은 빛에 적응하듯 다른 빛을 그만큼 가라앉히는 데 쓴다.
 // 폭발이 벽을 환하게 밝히면 몸은 불을 보는 쪽만 뜨겁고 나머지는 어두운 덩어리가 되어 벽에서 떨어져 나온다.
 // 총구 불꽃은 빛이 닿는 거리가 짧아 거의 치지 않는다. 치면 쏠 때마다 몸이 깜박인다.
@@ -201,24 +192,19 @@ vec3 mirror(vec3 r) {
 	return c;
 }
 
-// 폭발과 총구의 빛. 벽은 앞에서 비추지만(fx_light) 인물은 불꽃과 나란히 서 있으므로 빛이 옆에서 비스듬히 든다.
+// 폭발과 총구의 빛 하나. 벽은 앞에서 비추지만(fx_light) 인물은 불꽃과 나란히 서 있으므로 빛이 옆에서 비스듬히 든다.
 // 그래야 불꽃을 보는 쪽만 달아오르고 반대쪽은 어둡게 남는다. 아주 센 빛은 눌러서 받는다. 그대로 받으면 정면까지 하얗게 차올라 벽과 같은 색이 된다.
-vec3 burst(vec4 p, vec3 col, vec2 at, vec3 n, float wrap) {
-	vec2 d = p.xy - at;
-	float r = length(d);
-	float k = r / max(p.z, 1.0);
+//   skin 천과 칠이 되비치는 몫, gloss 반들거리는 면이 되비치는 몫(r 은 비친 쪽), brink 불꽃을 마주 보는 윤곽에 걸리는 몫(way 는 윤곽이 바깥을 향하는 쪽)
+// 세 몫을 한 번에, 여섯 빛을 되풀이문으로 계산한다. 따로 풀어 쓰면 웹에서 처음 켤 때 셰이더를 컴파일하는 시간이 4분의 1쯤 길어진다.
+vec3 burst(vec4 p, vec3 col, vec3 n, vec3 r, vec2 way, vec3 skin, vec3 gloss, vec3 brink) {
+	vec2 d = p.xy - v_w;
+	float far = length(d) + 0.001;
+	float k = far / max(p.z, 1.0);
 	if (k >= 1.0) return vec3(0.0);
-	float fall = (1.0 - k * k) * (1.0 - k * k);
-	float lift = p.w * mix(0.12, 0.05, smoothstep(20.0, 120.0, r));
-	vec3 c = col * fall;
+	vec3 c = col * (1.0 - k * k) * (1.0 - k * k);
 	c /= 1.0 + 0.34 * max(c.r, max(c.g, c.b));
-	return c * max((dot(n, normalize(vec3(d, lift))) + wrap) / (1.0 + wrap), 0.0);
-}
-
-vec3 flashes(vec2 at, vec3 n, float wrap) {
-	if (fxl_p0.z < 1.0) return vec3(0.0);
-	vec3 sum = burst(fxl_p0, fxl_c0.rgb, at, n, wrap) + burst(fxl_p1, fxl_c1.rgb, at, n, wrap) + burst(fxl_p2, fxl_c2.rgb, at, n, wrap);
-	return sum + burst(fxl_p3, fxl_c3.rgb, at, n, wrap) + burst(fxl_p4, fxl_c4.rgb, at, n, wrap) + burst(fxl_p5, fxl_c5.rgb, at, n, wrap);
+	vec3 to = normalize(vec3(d, p.w * mix(0.12, 0.05, smoothstep(20.0, 120.0, far))));
+	return c * (skin * max(dot(n, to) * 0.96 + 0.04, 0.0) + gloss * max(dot(r, to) * 3.57 - 2.57, 0.0) + brink * smoothstep(0.10, 0.75, dot(way, d / far)));
 }
 
 void fragment() {
@@ -314,12 +300,17 @@ void fragment() {
 					c += (body + 0.02) * wc * fall * fall * max(0.0, dot(n, normalize(to)) * 0.8 + 0.2) * ao;
 				}
 			}
-			// 큰 폭발은 세게, 제 총구의 불꽃은 약하게 받는다. 쏠 때마다 온몸이 하얘지면 명암이 사라진다.
-			c += (body * mix(3.0, 8.0, v_day) + 0.03) * flashes(v_w, n, mix(0.05, 0.0, shine)) * mix(ao, 1.0, 0.35);
-			if (shine > 0.3) c += fr * flashes(v_w, r, -0.72) * 2.6 * shine * ao;
 			if (fxl_p0.z > 1.0) {
-				float brink = smoothstep(1.10, 0.40, d) * smoothstep(0.30, 0.75, length(nt));
-				c += (sear(fxl_p0, fxl_c0.rgb, v_w, way) + sear(fxl_p1, fxl_c1.rgb, v_w, way)) * brink * (0.5 + 3.0 * base) * mix(0.35, 1.6, v_day) * (1.0 - 0.6 * deep);
+				// 큰 폭발은 세게, 제 총구의 불꽃은 약하게 받는다. 쏠 때마다 온몸이 하얘지면 명암이 사라진다.
+				vec3 skin = (body * mix(3.0, 8.0, v_day) + 0.03) * mix(ao, 1.0, 0.35);
+				vec3 gloss = fr * (2.6 * shine * ao * step(0.3, shine));
+				vec3 brink = (0.5 + 3.0 * base) * (smoothstep(1.10, 0.40, d) * smoothstep(0.30, 0.75, length(nt)) * mix(0.35, 1.6, v_day) * (1.0 - 0.6 * deep));
+				vec4 ps[6] = {fxl_p0, fxl_p1, fxl_p2, fxl_p3, fxl_p4, fxl_p5};
+				vec4 cs[6] = {fxl_c0, fxl_c1, fxl_c2, fxl_c3, fxl_c4, fxl_c5};
+				for (int i = 0; i < 6; i++) {
+					if (ps[i].z < 1.0) break;
+					c += burst(ps[i], cs[i].rgb, n, r, way, skin, gloss, brink);
+				}
 			}
 
 			// 스스로 빛나는 자리
