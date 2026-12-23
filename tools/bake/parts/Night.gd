@@ -3,6 +3,8 @@ extends RefCounted
 # 밤하늘과 먼 풍경. 시차가 다른 층마다 함수 하나씩 부르고, 층의 see 로 나눠 굽는다.
 #
 # 자리는 모두 층 좌표로 적는다. 카메라가 anchor 에 서 있을 때의 월드 좌표와 같고, 시차 par 인 층은 카메라가 1px 갈 때 (1 - par) px 만 흐른다.
+# anchor_y 를 바닥 - 160 으로 두면 높이가 늘 바닥을 기준으로 맞는다. 지평선은 바닥 - 130, 땅에 선 먼 것의 밑동은 바닥 + 40 이다(바닥이 600 이면 470 과 640).
+# 위아래로 긴 방은 카메라가 오르는 동안 먼 것의 밑이 드러난다. 시차 0.90 의 도시는 밑동을 바닥 + 130 으로 내리고, 그 뒤에 0.98 의 도시를 한 겹 더 둔다.
 # 층마다 정해진 깊이 z_of(par) 에 물건을 놓으므로 원근이 그림과 맞는다. 그래서 여기의 크기는 모두 화면에 보이는 px 이다.
 #
 # 먼 것은 빛을 추적하지 않는다. 재질 M.FAR 이 하늘빛을 식으로 셈하고, 멀수록 그 높이의 공기 색(하늘과 같은 식)으로 바래게 한다.
@@ -100,8 +102,8 @@ func sky(o: Dictionary = {}) -> void:
 	k.sky[2] = Vector4(glow.r, glow.g, glow.b, float(o.get("reach", 95.0)))
 	k.sky[3] = o.get("moon", Vector4.ZERO)
 	var z: float = z_of(0.98)
-	var a: Vector3 = at(float(o.get("x0", -300.0)), float(o.get("y0", -400.0)), z)
-	var b: Vector3 = at(float(o.get("x1", 1700.0)), float(o.get("y1", 900.0)), z)
+	var a: Vector3 = at(float(o.get("x0", -300.0)), float(o.get("y0", horizon - 870.0)), z)
+	var b: Vector3 = at(float(o.get("x1", 1700.0)), float(o.get("y1", horizon + 430.0)), z)
 	var keep: int = k.kind
 	k.kind = Kit.GHOST
 	k.block(Vector3(a.x, a.y, z - 400.0), Vector3(b.x, b.y, z), Kit.M.SKY, {"r": 0.1, "seed": int(o.get("seed", 5))})
@@ -232,32 +234,62 @@ func ridge(x0: float, x1: float, foot: float, high: float, par: float, o: Dictio
 		x += w * rng.randf_range(0.42, 0.85)
 	k.kind = keep
 
-# 나무숲의 윤곽. high 는 가장 큰 나무의 키(px). pines 는 뾰족한 나무의 비율이다.
+# 나무숲의 윤곽. high 는 가장 큰 나무의 키(px). o: pines(뾰족한 바늘잎나무의 비율 0.25), seed, haze, mist
+# 두 줄로 심는다. 뒷줄은 더 높고 더 바래 있어서 앞줄 사이의 틈을 메운다. 땅의 뒤끝에 아래 100px 쯤이 가리므로 high 는 그만큼 크게 준다.
 func trees(x0: float, x1: float, foot: float, high: float, par: float, o: Dictionary = {}) -> void:
 	rng.seed = int(o.get("seed", 500)) * 7919 + 3
 	var keep: int = k.kind
 	k.kind = Kit.GHOST
-	var b: Vector4 = _air(par, foot, o)
 	var pines: float = float(o.get("pines", 0.25))
-	var x: float = x0 - 20.0
-	while x < x1 + 20.0:
-		var t: float = _swell(x, float(o.get("seed", 500)))
-		var h: float = high * lerpf(0.42, 1.0, t) * rng.randf_range(0.70, 1.05)
-		var z: float = z_of(par) - rng.randf_range(0.0, 90.0) / (1.0 - par)
-		var tint := Color(0.034, 0.042, 0.026) * rng.randf_range(0.7, 1.25)
-		if rng.randf() < pines:
-			for i in 4:      # 층층이 벌어진 바늘잎나무
-				var u: float = float(i) / 4.0
-				_shape(Kit.S.CONE, x, foot - h * (0.26 + 0.70 * u * 0.92) - h * 0.10, z, Vector3(h * 0.20 * (1.05 - u), h * 0.17, h * 0.20 * (1.05 - u)), tint, Vector4(0.2, h * 0.20 * (1.05 - u), 0.0, 0.0) * ((eye_d - z) / eye_d), b)
-			_line(x, foot, x, foot - h * 0.4, z, maxf(2.0, h * 0.03), tint * 0.6, b)
-		else:
-			for i in 5:      # 뭉게뭉게 겹친 넓은잎나무
-				var a: float = rng.randf() * TAU
-				var r: float = h * rng.randf_range(0.17, 0.29)
-				_shape(Kit.S.BUSH, x + cos(a) * h * 0.20, foot - h * 0.62 + sin(a) * h * 0.20, z, Vector3(r * 1.1, r, r), tint * rng.randf_range(0.85, 1.15), Vector4(maxf(3.0, r * 0.32), maxf(2.0, r * 0.2), 0.2, 0.0) * ((eye_d - z) / eye_d) * Vector4(1.0, 1.0, eye_d / (eye_d - z), 0.0), b)
-			_line(x, foot, x, foot - h * 0.5, z, maxf(2.0, h * 0.045), tint * 0.6, b)
-		x += h * rng.randf_range(0.26, 0.62)
+	for row in 2:
+		var b: Vector4 = _air(par, foot, o)
+		if row == 0:
+			b.x = minf(1.0, b.x + 0.14)
+		var deep: float = z_of(par) - (150.0 if row == 0 else 0.0) / (1.0 - par)
+		var x: float = x0 - rng.randf_range(10.0, 40.0)
+		while x < x1 + 20.0:
+			var t: float = _swell(x + float(row) * 173.0, float(o.get("seed", 500)))
+			var h: float = high * lerpf(0.52, 1.0, t) * rng.randf_range(0.74, 1.06) * (1.0 if row == 0 else 0.84)
+			var z: float = deep - rng.randf_range(0.0, 80.0) / (1.0 - par)
+			var tint := Color(0.034, 0.042, 0.026) * rng.randf_range(0.7, 1.25)
+			if rng.randf() < pines:
+				_pine(x, foot, h, z, tint, b)
+				x += h * rng.randf_range(0.10, 0.27)
+			else:
+				_broadleaf(x, foot, h, z, tint, b)
+				x += h * rng.randf_range(0.24, 0.56)
+	var low: Vector4 = _air(par, foot, o)
+	var bx: float = x0 - 20.0
+	while bx < x1 + 20.0:      # 나무 밑의 덤불. 줄기 사이로 땅끝이 비치지 않게 막는다
+		var r: float = high * rng.randf_range(0.17, 0.28)
+		var bz: float = z_of(par) - 20.0 / (1.0 - par)
+		var bf: float = (eye_d - bz) / eye_d
+		_shape(Kit.S.BUSH, bx, foot - high * 0.34 + r * 0.4, bz, Vector3(r * 1.4, r, r), Color(0.030, 0.037, 0.024), Vector4(r * 0.30 * bf, r * 0.20 * bf, 0.2, 0.0), low)
+		_shape(Kit.S.BOX, bx, foot - high * 0.15, bz, Vector3(r * 1.3, high * 0.17, r * 0.3), Color(0.026, 0.032, 0.021), Vector4.ZERO, low)
+		bx += r * rng.randf_range(1.1, 1.9)
 	k.kind = keep
+
+# 바늘잎나무. 처진 가지가 층층이 겹쳐 가장자리가 들쭉날쭉하고 위로 갈수록 좁아진다. 매끈한 원뿔로 만들면 교회의 첨탑처럼 보인다.
+func _pine(x: float, foot: float, h: float, z: float, tint: Color, b: Vector4) -> void:
+	var f: float = (eye_d - z) / eye_d
+	var lean: float = rng.randf_range(-0.03, 0.03) * h
+	var n: int = clampi(int(h / 20.0), 6, 11)
+	for i in n:
+		var u: float = float(i) / float(n)
+		var w: float = maxf(h * 0.185 * pow(1.02 - u, 0.85) * rng.randf_range(0.78, 1.22), 4.0)
+		var high: float = h * 0.62 / float(n)
+		_shape(Kit.S.BUSH, x + lean * u + rng.randf_range(-0.10, 0.10) * w, foot - h * (0.20 + 0.76 * u), z + rng.randf_range(-6.0, 6.0) * f, Vector3(w, high, w), tint * rng.randf_range(0.85, 1.15), Vector4(maxf(4.0, w * 0.34) * f, maxf(2.4, w * 0.26) * f, 0.25, 0.0), b)
+	_shape(Kit.S.CONE, x + lean, foot - h * 0.985, z, Vector3(h * 0.022, h * 0.055, h * 0.022), tint, Vector4(0.4, h * 0.022, 0.0, 0.0) * f, b)
+	_line(x, foot, x, foot - h * 0.4, z, maxf(2.0, h * 0.028), tint * 0.6, b)
+
+# 넓은잎나무. 잎 덩이 몇이 뭉게뭉게 겹친다.
+func _broadleaf(x: float, foot: float, h: float, z: float, tint: Color, b: Vector4) -> void:
+	var f: float = (eye_d - z) / eye_d
+	for i in 6:
+		var a: float = rng.randf() * TAU
+		var r: float = h * rng.randf_range(0.15, 0.27)
+		_shape(Kit.S.BUSH, x + cos(a) * h * 0.21, foot - h * 0.62 + sin(a) * h * 0.21, z, Vector3(r * 1.1, r, r), tint * rng.randf_range(0.85, 1.15), Vector4(maxf(3.0, r * 0.32) * f, maxf(2.0, r * 0.2) * f, 0.2, 0.0), b)
+	_line(x, foot, x, foot - h * 0.5, z, maxf(2.0, h * 0.045), tint * 0.6, b)
 
 # ── 먼 공장 ───────────────────────────────────────────────
 

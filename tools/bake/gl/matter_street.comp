@@ -472,7 +472,7 @@ void sky(vec3 wp, float seed, vec4 b, inout Skin s) {
 		float r = length(d);
 		float sea = fbm2(d * 1.5 + 21.0, 3), face = smoothstep(1.03, 0.95, r) * (1.02 - 0.24 * smoothstep(0.42, 0.62, sea)) * (1.0 - 0.18 * r * r);
 		vec3 cool = vec3(0.60, 0.80, 1.0);
-		float veil = 1.0 - 0.82 * smoothstep(0.30, 0.95, thick);
+		float veil = 1.0 - 0.46 * smoothstep(0.52 - 0.36 * cover, 1.02 - 0.30 * cover, cloud_deck(at, seed, 3));      // 구름은 달을 다 가리지 않고 흐리게만 한다
 		c = mix(c, c + cool * SKY_MOON.w * face, veil);
 		// 달무리와, 달 둘레 구름의 가장자리에 걸린 빛
 		c += cool * SKY_MOON.w * (0.050 * exp(-max(r - 1.0, 0.0) * 0.62) + 0.020 * exp(-max(r - 1.0, 0.0) * 0.16)) * (0.45 + 1.1 * thick * (1.0 - 0.6 * thick));
