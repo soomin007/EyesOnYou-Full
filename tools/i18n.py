@@ -294,6 +294,30 @@ def _may_break(c, n):
     return (WIDE.match(c) or WIDE.match(n)) and n not in NO_HEAD and c not in NO_TAIL and c not in " \n%" and n not in " \n"
 
 
+def _kind(c):
+    return "h" if "\u3041" <= c <= "\u309f" else "k" if "\u30a1" <= c <= "\u30ff" else "c" if "\u3400" <= c <= "\u9fff" else "a" if c.isascii() and c.isalpha() else ""
+
+
+# 가타카나로만 이어진 이름은 이 낱말 앞에서 나눈다(ダブル/チャージ).
+KATA_WORD = re.compile(r"(?<=[\u30a1-\u30ff]{3})(?=(?:チャージ|ショット|ダッシュ|ジャンプ|センター|サイズ))")
+
+
+def _seams(s):
+    """한자와 가타카나가 만나는 곳. 한 글자짜리 한자(ボス戦)는 이름처럼 짧은 글에서만 떼어 낸다."""
+    name = len(s) <= 10 and not any(_kind(c) == "h" for c in s)
+    runs = []
+    for i, c in enumerate(s):
+        if runs and runs[-1][0] == _kind(c):
+            runs[-1][2] = i
+        else:
+            runs.append([_kind(c), i, i])
+    out = {m.start() - 1 for m in KATA_WORD.finditer(s)}
+    for a, b in zip(runs, runs[1:]):
+        if a[0] + b[0] in ("kc", "ck", "ak") and (name or all(r[0] != "c" or r[2] > r[1] for r in (a, b))):
+            out.add(a[2])
+    return {i for i in out if _may_break(s[i], s[i + 1])}
+
+
 def soft_breaks(s, lang):
     """중국어는 글자 사이마다, 일본어는 낱말 가운데에서 꺾이지 않게 히라가나나 문장부호가 끝나는 곳에서만 나눈다."""
     cut = set()
@@ -304,6 +328,7 @@ def soft_breaks(s, lang):
         if lang != "ja" or c in "、。！？」』）" or ("\u3041" <= c <= "\u309f" and not "\u3041" <= n <= "\u309f"):
             cut.add(i)
     if lang == "ja":      # 끊을 곳 없이 길게 이어지는 토막은 어디서든 나눌 수 있게 한다
+        cut |= _seams(s)
         last = -1
         for i in sorted(cut) + [len(s) - 1]:
             if i - last > 14:

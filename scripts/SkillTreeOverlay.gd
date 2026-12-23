@@ -194,12 +194,12 @@ func _draw_room(room: Vector2, cx: float, ground: float, k: float) -> void:
 	p.rect(cx - 82.0 * k, ground - 2.0 * k, 164.0 * k, 3.0 * k, Color(0.86, 0.92, 1.0))
 	p.commit(_page, 0, "Room")
 
-# 단계 이름을 마디 아래 폭에 맞춘다. 넘치면 띄어쓰기나 더하기 뒤에서 한 번 나눈다.
+# 단계 이름을 마디 아래 폭에 맞춘다. 넘치면 띄어쓰기나 더하기 뒤에서 한 번 나눈다. 일본어는 폭 없는 빈칸에서 나눈다.
 func _fit(raw: String, width: float) -> String:
 	var body: String = Loc.t(raw)
 	if UiKit.font(0).get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.NOTE).x <= width:
 		return body
-	var cut: int = body.rfind(" ")
+	var cut: int = maxi(body.rfind(" "), body.rfind("\u200b"))
 	if cut > 0:
 		return body.substr(0, cut) + "\n" + body.substr(cut + 1)
 	cut = body.find("+")

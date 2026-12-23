@@ -8,13 +8,21 @@ extends RefCounted
 # 어절이 깨진다. 로케일 태그(ko-u-lw-keepall)는 4.6에서 무시됨(실측) → WORD JOINER(U+2060)를
 # 공백/개행이 아닌 인접 문자 사이에 삽입해 줄바꿈 후보를 어절 경계(공백)로 한정한다.
 # ⚠ 표시 직전의 라벨 텍스트에만 쓸 것 · 비교·검색·저장 문자열에 쓰면 원문과 달라진다.
-# 띄어쓰기를 하지 않는 일본어와 중국어는 묶지 않는다. 묶으면 줄이 바뀔 자리가 하나도 남지 않는다.
+# 일본어는 띄어 쓰지 않으므로, 번역 파일에 넣어 둔 폭 없는 빈칸(U+200B, tools/i18n.py)만 남기고 묶는다.
+# 웹에는 일본어 줄바꿈 사전이 없어 어차피 그 자리에서만 꺾인다. PC 에서도 같은 자리에서 꺾이게 하려는 것이다.
+# 중국어는 어느 글자 뒤에서 꺾여도 되므로 묶지 않는다.
 static func keep_all(raw: String) -> String:
 	var s: String = Loc.t(raw)
-	if Loc.lang != "ko":
-		return s   # 다른 말은 엔진의 줄바꿈이 맞다
 	var wj: String = char(0x2060)
 	var out: String = ""
+	if Loc.lang == "ja":
+		for i in s.length():
+			out += s[i]
+			if i + 1 < s.length() and not " \n\u200b".contains(s[i]) and not " \n\u200b".contains(s[i + 1]):
+				out += wj
+		return out
+	if Loc.lang != "ko":
+		return s   # 다른 말은 엔진의 줄바꿈이 맞다
 	for i in s.length():
 		var c: String = s[i]
 		out += c
