@@ -34,6 +34,7 @@ func _ready() -> void:
 	_sweep_hp_locks()
 	_sweep_run_roundtrip()
 	_sweep_placement()
+	_sweep_book()
 	await _sweep_overlay_pause()
 	print("[SWEEP] ", "ALL PASS" if fails == 0 else "%d FAIL" % fails)
 	get_tree().quit(1 if fails > 0 else 0)
@@ -217,3 +218,25 @@ func _sweep_placement() -> void:
 				for line in bad:
 					print("[SWEEP]   %s:%d %s" % [rid, i, line])
 	_check("F. 적 배치 규칙(%d방)" % rooms, broken.is_empty(), str(broken))
+
+# 게임이 읽는 번역 묶음(locale/book.bin)이 .po 와 같은 말을 돌려주는지 모든 문장으로 견준다.
+# 묶음은 원문과 번역을 차례로만 맞추므로, 한 칸이라도 밀리면 화면의 모든 글이 엉뚱한 번역으로 바뀐다.
+func _sweep_book() -> void:
+	var seen: int = 0
+	var bad: Array = []
+	for l in Loc.LANGS:
+		var code: String = str((l as Array)[0])
+		if code == "ko":
+			continue
+		if not Loc.has(code) or not Loc._index.has(code):
+			bad.append("%s 가 묶음에 없음" % code)
+			continue
+		var from_po: Translation = load(Loc.path_of(code)) as Translation
+		var from_book: Translation = Loc._open(code)
+		if from_po.get_message_count() != from_book.get_message_count():
+			bad.append("%s 문장 수 %d 와 %d" % [code, from_po.get_message_count(), from_book.get_message_count()])
+		for key in from_po.get_message_list():
+			seen += 1
+			if from_po.get_message(key) != from_book.get_message(key):
+				bad.append("%s %s" % [code, str(key).left(24)])
+	_check("번역 묶음이 .po 와 같음(%d문장)" % seen, bad.is_empty() and seen > 8000, ", ".join(PackedStringArray(bad.slice(0, 6))))

@@ -8,6 +8,7 @@
 1. `python tools/i18n.py todo <말> <파일.json>` 으로 아직 옮기지 않은 문장을 뽑는다. 문장마다 나오는 자리와 설명이 붙는다.
 2. JSON 의 각 줄에 `tr` 을 채운다.
 3. `python tools/i18n.py check <말> <파일.json>` 으로 자리표시, 꼬리표, 줄 수를 견준 다음 `fill <말> <파일.json>` 으로 넣는다.
+   게임은 `.po` 가 아니라 그것들을 묶은 `locale/book.bin` 을 읽는다. `fill` 이 묶음까지 새로 만들지만, `.po` 를 손으로 고쳤으면 `python tools/i18n.py pack` 을 돌린다.
 4. 일본어와 중국어는 `python tools/i18n.py fonts <일본어 글꼴> <중국어 글꼴>` 로 번역문에 나오는 글자만 글꼴에 담는다.
 5. `EOY_LANG=<말> LOC_LEAK=1 python tools/map_shots.py run <폴더> --scene ui` 로 화면을 찍어 넘치는 자리와 한국어가 남은 자리를 본다.
 

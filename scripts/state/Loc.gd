@@ -1,7 +1,8 @@
 class_name Loc
 extends RefCounted
 
-# 화면에 나오는 말의 번역. 한국어 원문이 그대로 열쇠이고, 번역은 locale/<말>.po 에 있다. 고른 말의 것만 읽는다.
+# 화면에 나오는 말의 번역. 한국어 원문이 그대로 열쇠이고, 번역은 locale/<말>.po 에 있다.
+# 게임은 그 파일들을 한데 묶은 locale/book.bin 에서 고른 말의 것만 읽는다. po 를 고치면 python tools/i18n.py pack 으로 묶음을 새로 만든다.
 #
 # 새 글을 넣을 때:
 # - Label 과 Button 의 text 에 원문을 그대로 넣으면 엔진이 알아서 바꿔 그린다. 할 일이 없다.
@@ -26,8 +27,14 @@ const HAN_JA: String = "res://assets/fonts/han_ja.ttf"
 const HAN_ZH: String = "res://assets/fonts/han_zh.ttf"
 const MORE_FONT: Dictionary = {"ja": [HAN_JA, HAN_ZH], "zh_CN": [HAN_ZH]}
 
+# 배포본에는 이 묶음만 들어가고 .po 는 빠진다(export_presets.cfg). 짜임은 tools/i18n.py 의 pack 에 적었다.
+const BOOK: String = "res://locale/book.bin"
+const BAR: String = "\u001f"
+
 static var lang: String = "ko"
 static var _book: Translation = null
+static var _index: Dictionary = {}    # 묶음의 차례표: 말마다 [자리, 누른 크기, 푼 크기]
+static var _index_end: int = 0        # 차례표가 끝나고 덩이가 시작되는 자리
 static var _dot: Font = null          # 이웃 글꼴을 붙여 둔 채로 붙들고 있어야 풀려나지 않는다
 
 static func t(s: String) -> String:
@@ -45,12 +52,39 @@ static func name_of(code: String) -> String:
 static func path_of(code: String) -> String:
 	return "res://locale/%s.po" % code
 
+static func has(code: String) -> bool:
+	if _index.is_empty():
+		var f: FileAccess = FileAccess.open(BOOK, FileAccess.READ)
+		if f != null:
+			_index = JSON.parse_string(f.get_line()) as Dictionary
+			_index_end = f.get_position()
+	return code == "ko" or _index.has(code) or ResourceLoader.exists(path_of(code))
+
+# 묶음에서 한 말의 문장들을 꺼낸다. "ko" 를 넣으면 열쇠인 원문들이 같은 차례로 나온다.
+static func _page(code: String) -> PackedStringArray:
+	var at: Array = _index[code]
+	var f: FileAccess = FileAccess.open(BOOK, FileAccess.READ)
+	f.seek(_index_end + int(at[0]))
+	var raw: PackedByteArray = f.get_buffer(int(at[1])).decompress(int(at[2]), FileAccess.COMPRESSION_DEFLATE)
+	return raw.get_string_from_utf8().split(BAR)
+
+static func _open(code: String) -> Translation:
+	if not _index.has(code):   # 빠진 자리를 찾는 가짜 언어는 묶음에 없고 .po 만 있다
+		return load(path_of(code)) as Translation
+	var keys: PackedStringArray = _page("ko")
+	var words: PackedStringArray = _page(code)
+	var out: Translation = Translation.new()
+	for i in keys.size():
+		if words[i] != "":
+			out.add_message(keys[i], words[i])
+	return out
+
 # 고를 수 있는 말. 번역 파일이 있는 것만 보여 준다.
 static func ready_langs() -> Array:
 	var out: Array = []
 	for l in LANGS:
 		var row: Array = l
-		if str(row[0]) == "ko" or ResourceLoader.exists(path_of(str(row[0]))):
+		if has(str(row[0])):
 			out.append(row)
 	return out
 
@@ -59,8 +93,8 @@ static func use(code: String) -> void:
 		TranslationServer.remove_translation(_book)
 		_book = null
 	lang = "ko"
-	if code != "ko" and ResourceLoader.exists(path_of(code)):
-		_book = load(path_of(code)) as Translation
+	if code != "ko" and has(code):
+		_book = _open(code)
 	if _book != null:
 		lang = code
 		_book.locale = code

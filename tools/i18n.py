@@ -7,9 +7,11 @@
   python tools/i18n.py todo <언어> <파일.json>      아직 비어 있는 문장만 뽑아 준다(번역자에게 넘길 것)
   python tools/i18n.py check <언어> <파일.json>     번역된 json 을 po 에 넣기 전에 검사한다
   python tools/i18n.py fill <언어> <파일.json>      번역된 {원문: 번역} 을 po 에 넣는다
+  python tools/i18n.py pack                        게임이 읽는 묶음(locale/book.bin)을 .po 들로 다시 만든다
   python tools/i18n.py pseudo                      빠진 곳을 찾는 가짜 언어(locale/xx.po)를 만든다
   python tools/i18n.py fonts <일본어.ttf> <중국어.ttf>   쓰인 글자만 남긴 글꼴을 assets/fonts 에 만든다
 
+po 를 손으로 고쳤으면 pack 을 돌려야 게임에 나온다(pot 과 fill 은 알아서 돌린다). 잊으면 lint 가 알려 준다.
 형식 문자열은 코드에서 Loc.t("...") % 값 으로 쓴다. 라벨과 단추의 글은 엔진이 알아서 바꾼다.
 """
 import glob
@@ -18,12 +20,15 @@ import json
 import os
 import re
 import sys
+import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOCALE = os.path.join(ROOT, "locale")
 HAN = re.compile("[\uac00-\ud7a3\u3131-\u318e]")
 LANGS = ["en", "ja", "zh_CN", "es", "pt_BR", "fr", "de", "ru"]
 PLURAL = {}
+BOOK = os.path.join(LOCALE, "book.bin")
+BAR = "\x1f"          # 묶음에서 문장과 문장을 가르는 글자. 원문과 번역에는 나오지 않는다
 
 # 플레이어에게 보이지 않는 파일과 자리. 여기 있는 문장은 번역하지 않는다.
 SKIP_FILES = set()
@@ -456,6 +461,42 @@ def lint(langs, given=None):
     return bad
 
 
+# ── 게임이 읽는 묶음 ─────────────────────────────────────────
+# .po 는 언어마다 한국어 원문과 자리 주석을 되풀이해서 여덟 개가 2.9MB 이다. 웹에서는 첫 화면을 보기 전에 모두 내려받아야 하므로,
+# 원문은 한 번만 적고 번역은 같은 차례로 늘어놓아 눌러 담는다. 읽는 쪽은 scripts/state/Loc.gd 이다.
+# 짜임: {"ko": [자리, 누른 크기, 푼 크기], "en": [...]} 한 줄, 그 뒤에 zlib 으로 누른 덩이들.
+
+def pages():
+    tr = {lang: read_po(os.path.join(LOCALE, lang + ".po")) for lang in LANGS}
+    keys = sorted(set().union(*tr.values()))
+    out = {"ko": keys}
+    for lang in LANGS:
+        out[lang] = [soft_breaks(tr[lang].get(k, ""), lang) for k in keys]   # read_po 가 걷어 낸 줄바꿈 자리 표시를 도로 넣는다
+    return out
+
+
+def pack():
+    head, body = {}, b""
+    for code, rows in pages().items():
+        assert not any(BAR in r for r in rows), "문장을 가르는 글자가 글에 들어 있다"
+        raw = BAR.join(rows).encode("utf-8")
+        z = zlib.compress(raw, 9)
+        head[code] = [len(body), len(z), len(raw)]
+        body += z
+    with open(BOOK, "wb") as f:
+        f.write(json.dumps(head).encode("ascii") + b"\n" + body)
+    print("묶음", os.path.getsize(BOOK), "바이트")
+
+
+def read_book():
+    if not os.path.exists(BOOK):
+        return {}
+    with open(BOOK, "rb") as f:
+        head = json.loads(f.readline())
+        body = f.read()
+    return {code: zlib.decompress(body[at:at + n]).decode("utf-8").split(BAR) for code, (at, n, _) in head.items()}
+
+
 # ── 명령 ──────────────────────────────────────────────────
 
 def main():
@@ -482,8 +523,13 @@ def main():
             gone = write_po(p, lang, cat, read_po(p))
             print(lang, "빈 번역", sum(1 for k in cat if not read_po(p).get(k)), "지워진 문장", gone)
         print("문장", len(cat), "글자", sum(len(k) for k in cat))
+        pack()
     elif cmd == "lint":
-        sys.exit(1 if lint(arg[1:] or LANGS) else 0)
+        bad = lint(arg[1:] or LANGS)
+        if read_book() != pages():
+            print("   묶음이 .po 와 다름 | python tools/i18n.py pack 을 돌려 locale/book.bin 을 새로 만든다")
+            bad += 1
+        sys.exit(1 if bad else 0)
     elif cmd == "todo":
         cat = catalog()
         tr = read_po(os.path.join(LOCALE, arg[1] + ".po"))
@@ -525,6 +571,9 @@ def main():
         print("넣음", len(new) - len(lost), "원문에 없는 열쇠", len(lost))
         for k in lost[:20]:
             print("   ", repr(k[:100]))
+        pack()
+    elif cmd == "pack":
+        pack()
     elif cmd == "pseudo":
         cat = catalog()
 

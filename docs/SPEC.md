@@ -513,7 +513,8 @@ VEIL 의 말투는 신뢰에 따라 세 단계로 달라진다(`GameState.veil_r
 
 ### 11.6 번역
 
-한국어 원문이 그대로 열쇠이고 번역은 `locale/<언어>.po` 에 둔다. 읽는 일은 `scripts/state/Loc.gd` 가 맡으며, 고른 언어의 파일만 읽는다.
+한국어 원문이 그대로 열쇠이고 번역은 `locale/<언어>.po` 에 둔다. 게임은 그 파일들을 한데 묶은 `locale/book.bin` 에서 고른 언어의 문장만 읽는다(`scripts/state/Loc.gd`).
+웹에서는 첫 화면을 보기 전에 모든 언어를 내려받으므로, 되풀이되는 원문과 주석을 빼고 눌러 담아 2.9MB 를 0.24MB 로 줄인 것이다. 묶음은 `python tools/i18n.py pack` 이 만든다.
 고를 수 있는 언어의 목록은 `Loc.LANGS` 이고, 그 가운데 번역 파일이 있는 것만 화면에 나온다.
 `Label` 과 `Button` 에는 원문을 그대로 넣으면 되고, 숫자나 이름을 끼우는 글은 `Loc.t("남은 경비 %d") % n` 처럼 틀을 먼저 옮긴다.
 옮기는 순서와 지킬 것은 [`localization/guide.md`](localization/guide.md)에 있다.

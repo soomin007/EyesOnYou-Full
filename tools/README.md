@@ -39,7 +39,7 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 | DeviceSheet (`tools/device_sheet.tscn`) | 장치 그림(관문, 엄폐물, 레버, 셔터 등)을 한 화면에 늘어놓고 두 배로 찍는다(3장, 3초). 실행 줄은 `tools/DeviceSheet.gd` 머리말 |
 | `tunnel_shots.tscn` | 14-2 코어로 가는 복도를 여덟 자리에 멈춰 놓고 찍고, 한 장을 그리는 데 걸리는 그래픽 카드 시간을 함께 잰다. `hidden_desktop.py`로 띄우고 `SHOT_OUT`에 폴더를 준다. |
 | DeviceStates (`tools/device_states.tscn`) | 장치가 눌리고 열리고 부서지는 순간을 전, 도중, 뒤 세 칸으로 찍어 한 장에 모은다(열 가지, 20초). `SHOT_ONLY`로 몇 줄만 찍을 수 있다 |
-| `i18n.py` | 스크립트에서 한국어 문장을 뽑아 번역 파일(`locale/*.po`)을 맞추고 자리표시, 줄바꿈, 빈 번역, 남은 한글을 검사한다. 한자 글꼴도 쓰인 글자만 남겨 만든다. 쓰는 법은 파일 머리말 |
+| `i18n.py` | 스크립트에서 한국어 문장을 뽑아 번역 파일(`locale/*.po`)을 맞추고 자리표시, 줄바꿈, 빈 번역, 남은 한글을 검사한다. 게임이 읽는 묶음(`locale/book.bin`)과, 쓰인 글자만 남긴 한자 글꼴도 만든다. 쓰는 법은 파일 머리말 |
 | `web_check.py` | 웹 빌드를 이 컴퓨터에서 뽑고(`build <폴더>`) 브라우저로 볼 수 있게 띄운다(`serve <폴더> --port 8933`). 배포하지 않는다. 소리가 나지 않는 빌드가 기본이다 |
 | `web_music.py` | 웹 빌드 옆에 배경음악을 놓는다. 웹에서는 곡을 게임 데이터에 넣지 않고 필요할 때 받는다. `--zip <파일>`을 주면 itch.io에 올릴 묶음까지 만든다 |
 | `load_order.py` | 스테이지에 처음 들어갈 때 스크립트를 읽는 순서를 `scripts/StageLoader.gd`에 다시 적는다. 스크립트를 새로 만들거나 지운 뒤에 한 번 돌린다 |

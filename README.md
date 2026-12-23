@@ -7,7 +7,7 @@ Eyes on You는 도면도 없는 시설에 혼자 들어간 요원이 귀에 들�
 
 **[브라우저에서 바로 하기](https://soomin007.github.io/EyesOnYou-Full/)**
 
-설치할 것은 없습니다. 키보드, 게임패드, 폰의 터치로 모두 할 수 있고, 처음 켤 때 게임 자료 11MB와 엔진을 받습니다.
+설치할 것은 없습니다. 키보드, 게임패드, 폰의 터치로 모두 할 수 있고, 처음 켤 때 게임 자료 8MB와 엔진을 받습니다.
 
 > **English.** Eyes on You is a 2D side-scrolling action game. You break into a facility nobody gave you a map of,
 > with one voice in your ear: VEIL, a tactical AI that watches what you can't see. Follow its advice or ignore it.

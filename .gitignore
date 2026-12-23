@@ -55,6 +55,8 @@ Eyes on You.offline.html
 !icon.svg.import
 # 밉맵과 압축을 따로 정한 그림. 빠지면 배포본만 기본값으로 가져와 자글거린다.
 !assets/fx/concrete.png.import
+# 로딩 화면 그림은 엔진이 원본을 따로 싣는다. 이 설정이 빠지면 쓰지 않는 사본이 배포본에 한 번 더 들어간다.
+!assets/splash.png.import
 
 # Local Claude artifacts
 .claude/
