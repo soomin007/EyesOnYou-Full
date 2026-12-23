@@ -95,6 +95,8 @@ func _build_tip() -> void:
 	var r: HBoxContainer = UiKit.row(UiKit.S4)
 	r.add_child(UiKit.label("TIP", UiKit.BODY, UiKit.TEXT, 1))
 	r.add_child(UiKit.flow(UiKit.plain(GameInfo.tip_at(GameState.current_stage)), UiKit.BODY, UiKit.SOFT))
+	# 첫 팁은 이중 점프다. 튜토리얼에서 조금 전에 해 본 사람에게 같은 말을 또 읽히지 않는다.
+	r.visible = GameState.current_stage > 0 or not GameState.tutorial_done
 	_tip = r
 	_page.add_child(r)
 
@@ -256,7 +258,8 @@ func _build_lines() -> Array:
 		# 라이벌 기억(축 C), 재진입 = 라이벌과 같은 짓(기록을 뒤지는 것). 그는 알아본다.
 		out.append({"speaker": "RIVAL", "text": "덮어쓴 기록을 뒤지셨군요. 저도 잘 아는 방법입니다."})
 	# 첫 진입 시 1회만: 의뢰 수리 문서 → PALIMPSEST 시스템 텍스트 → VEIL 인사.
-	if GameState.current_stage == 0:
+	# 쓰러지면 막의 처음으로 돌아와 이 화면을 다시 지난다. 그때는 이미 읽은 인사를 건너뛴다.
+	if GameState.current_stage == 0 and GameState.death_count == 0:
 		out.append({"speaker": "SYS", "text": VeilDialogue.INTRO_CONTRACT})
 		out.append({"speaker": "SYS", "text": VeilDialogue.get_intro_system_text()})
 		for s in VeilDialogue.get_intro_veil_lines():

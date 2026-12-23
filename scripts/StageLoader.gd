@@ -10,7 +10,6 @@ const REST_AFTER_INPUT: float = 0.3
 # tools/load_order.py 가 적는다. 손으로 고치지 않는다.
 const ORDER: Array = [
 	"scripts/maps/MapsElectrical.gd",
-	"scripts/maps/MapsEscape.gd",
 	"scripts/maps/MapsFacility.gd",
 	"scripts/maps/MapsGarage.gd",
 	"scripts/maps/MapsHazard.gd",
@@ -18,7 +17,7 @@ const ORDER: Array = [
 	"scripts/maps/MapsSubway.gd",
 	"scripts/maps/MapsWarehouse.gd",
 	"scripts/maps/MapsWater.gd",
-	"scripts/MapData.gd",
+	"scripts/maps/MapsEscape.gd",
 	"scripts/SkillTreeData.gd",
 	"scripts/SkillIcon.gd",
 	"scripts/gfx/MeshPainter.gd",
@@ -35,6 +34,7 @@ const ORDER: Array = [
 	"scripts/ui/UiHint.gd",
 	"scripts/SkillTreeOverlay.gd",
 	"scripts/LevelUpOverlay.gd",
+	"scripts/gfx/RoomPages.gd",
 	"scripts/gfx/BakedRoom.gd",
 	"scripts/gfx/DeviceArt.gd",
 	"scripts/gfx/FxRecipes.gd",
@@ -89,7 +89,7 @@ const ORDER: Array = [
 	"scripts/gfx/rooms/Relay.gd",
 	"scripts/gfx/rooms/Hauling.gd",
 	"scripts/gfx/rooms/Cargo.gd",
-	"scripts/gfx/rooms/Ruins.gd",
+	"scripts/gfx/rooms/Escapes.gd",
 	"scripts/gfx/rooms/CoreRooms.gd",
 	"scripts/gfx/rooms/Grounds.gd",
 	"scripts/gfx/rooms/Outskirts.gd",

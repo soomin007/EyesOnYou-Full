@@ -59,6 +59,9 @@ var strip: MapPieces.Strip = null
 var detail: VBoxContainer = null
 var panel: PanelContainer = null
 var _hint: UiHint = null
+var _hint_tw: Tween = null
+var _legend: Control = null          # 안내 왼쪽의 기호 설명
+var _settle: SceneTreeTimer = null   # 지도가 뜬 뒤의 1초. 그동안에는 키로도 패드로도 고르지 않는다
 # 막4 첫 진입에서 숨어 있던 단계가 드러나는 연출을 이번에 한 번 튼다.
 var _reveal: bool = false
 # ESC 일시정지 메뉴, Stage와 동일 패턴(계속/스킬트리/설정/처음으로).
@@ -94,6 +97,7 @@ func _ready() -> void:
 	if buttons.size() > 0:
 		# 메뉴 등장 직후 1초 동안 포커스 보류, 점프 연타로 자동 활성화되는 사고 방지.
 		GameState.arm_focus_with_delay(self, buttons[0])
+	_settle = get_tree().create_timer(GameState.INPUT_LOCKOUT_DURATION)
 	UiKit.enter(page, 0.12)
 	GameState.input_kind_changed.connect(_on_input_kind_changed)
 
@@ -363,6 +367,7 @@ func _build_foot(room: float) -> void:
 	var leg: HBoxContainer = UiKit.row(UiKit.S4)
 	leg.position = Vector2(x + 8.0, legend_y)
 	page.add_child(leg)
+	_legend = leg
 	var a: HBoxContainer = UiKit.row(5)
 	for k in [1, 2, 3]:
 		a.add_child(UiMark.of("ring", 18.0, UiKit.RISK[k]))
@@ -412,8 +417,32 @@ func _refresh_hint() -> void:
 		"←/→ : 이동   ENTER : 선택",
 		"D-Pad/스틱 : 이동   A : 선택")
 
+# 무엇을 눌러야 하는지 적힌 줄을 잠깐 크고 밝게 보였다가 되돌린다.
+func _point_at_hint() -> void:
+	if _hint == null or not is_instance_valid(_hint) or not _hint.visible:
+		return
+	SfxPlayer.play("ui_focus")
+	if _hint_tw != null:
+		_hint_tw.kill()
+	_tint_hint(UiKit.VEIL, UiKit.VEIL)
+	_hint.pivot_offset = Vector2(_hint.size.x, _hint.size.y * 0.5)
+	_hint.scale = Vector2(1.5, 1.5)
+	# 글이 긴 말에서는 커진 줄이 왼쪽 기호 설명을 덮는다. 줄이 제 크기로 돌아올 때까지 설명이 물러나 있는다.
+	_legend.modulate.a = 0.0
+	_hint_tw = _hint.create_tween()
+	_hint_tw.tween_property(_hint, "scale", Vector2.ONE, 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	_hint_tw.parallel().tween_property(_legend, "modulate:a", 1.0, 0.45).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
+	_hint_tw.tween_interval(0.9)
+	_hint_tw.tween_callback(_tint_hint.bind(UiKit.TEXT, UiKit.SOFT))
+
+func _tint_hint(keys: Color, say: Color) -> void:
+	_hint.key_col = keys
+	_hint.say_col = say
+	_hint.queue_redraw()
+
 func _on_focus(idx: int) -> void:
 	hovered_idx = idx
+	RoomPages.want(RoomPages.needs(str((pool[idx] as Dictionary).get("id", "")), 0))   # 고를지도 모르는 방의 그림을 미리 받는다(웹)
 	_refresh()
 
 func _refresh() -> void:
@@ -601,9 +630,12 @@ func _input(event: InputEvent) -> void:
 		return
 	# 스페이스(점프 키)로는 맵 확정 금지, 플레이 중 점프 습관 탓에 맵이 뜨자마자 의도치 않게
 	# 카드가 선택돼버리는 것 방지(사용자). _input은 GUI, _unhandled_input보다 먼저 처리되므로
-	# 여기서 소비하면 버튼 ui_accept와 아래 jump 분기 양쪽 다 막힌다. Enter, W, 클릭으로는 정상 확정.
+	# 여기서 소비하면 버튼의 ui_accept도 막힌다. 다른 점프 키(Z, W, 위쪽 화살표)는 _unhandled_input 이 막는다.
+	# 브리핑을 점프 키로 넘기고 온 사람은 여기서도 그것을 누른다. 아무 일이 없으면 멈춘 줄 아니까 눌러야 할 키를 짚어 준다.
 	if event is InputEventKey and event.pressed and (event as InputEventKey).physical_keycode == KEY_SPACE:
 		get_viewport().set_input_as_handled()
+		if not event.is_echo():
+			_point_at_hint()
 
 func _unhandled_input(event: InputEvent) -> void:
 	# ESC는 최우선, 선택 화면에서도 일시정지 메뉴를 연다(이전엔 ESC가 아무 반응 없었음).
@@ -616,7 +648,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if pause_overlay != null:
 		return  # 일시정지 중엔 카드 확정 입력 무시(점프/스킵으로 뒤에서 결정되는 사고 방지).
-	if event.is_action_pressed("ui_skip") or event.is_action_pressed("jump"):
+	if event is InputEventKey and event.is_action_pressed("jump"):
+		_point_at_hint()
+	elif (event.is_action_pressed("ui_skip") or event.is_action_pressed("jump")) and _settle.time_left <= 0.0:
 		_on_button_pressed(hovered_idx)
 
 func _show_pause() -> void:

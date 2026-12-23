@@ -344,8 +344,8 @@ var observer_stinger_seen: bool = false
 func _input(event: InputEvent) -> void:
 	# 입력 모드 자동 감지. autoload Node여서 모든 InputEvent를 받는다.
 	# 패드 motion은 데드존 이상만 인정 (스틱 미세 떨림 무시).
-	if event is InputEventKey and KeyNames.learn(event as InputEventKey):
-		input_kind_changed.emit.call_deferred(last_input_kind)   # 글자가 다른 자판이었다. 안내를 다시 그린다
+	if event is InputEventKey and (KeyNames.learn(event as InputEventKey) or _hand_moved(event as InputEventKey)):
+		input_kind_changed.emit.call_deferred(last_input_kind)   # 글자가 다른 자판이거나 다른 손으로 움직인다. 안내를 다시 그린다
 	var kind: String = ""
 	if event is InputEventKey or event is InputEventMouseButton or event is InputEventMouseMotion:
 		kind = "kb"
@@ -362,6 +362,23 @@ func _input(event: InputEvent) -> void:
 
 func is_pad_mode() -> bool:
 	return last_input_kind == "pad"
+
+# 화살표로 움직이는 사람은 왼손을 Z X C V 에 둔다. 한 동작에 글쇠가 여럿 묶여 있으면 그 사람에게는 이쪽을 적어 준다.
+const ARROW_HAND: Dictionary = {KEY_LEFT: "←", KEY_RIGHT: "→", KEY_DOWN: "↓", KEY_Z: "", KEY_X: "", KEY_C: "", KEY_V: ""}
+var arrow_hand: bool = false
+
+# 요원을 움직이는 손이 바뀌었는가. 메뉴에서는 누구나 화살표를 쓰므로 요원을 움직일 때만 본다.
+func _hand_moved(ev: InputEventKey) -> bool:
+	if not ev.pressed or not (ev.is_action("move_left") or ev.is_action("move_right")):
+		return false
+	if get_tree().paused or get_tree().get_first_node_in_group("player") == null:
+		return false
+	var was: bool = arrow_hand
+	arrow_hand = _spot(ev) == KEY_LEFT or _spot(ev) == KEY_RIGHT
+	return arrow_hand != was
+
+func _spot(ev: InputEventKey) -> int:
+	return ev.physical_keycode if ev.physical_keycode != KEY_NONE else ev.keycode
 
 # 입력 락아웃 · 메뉴/오버레이 등장 직후 일정 시간 동안 첫 버튼 포커스를 보류.
 # 사용자 피드백: 점프 연타로 메뉴를 본의 아니게 활성화시키는 사고 방지.
@@ -392,13 +409,13 @@ func hint(kb_text: String, pad_text: String) -> String:
 func action_label(action: String, fallback: String = "?") -> String:
 	if not InputMap.has_action(action):
 		return fallback
+	for ev in InputMap.action_get_events(action) if arrow_hand else []:
+		if ev is InputEventKey and ARROW_HAND.has(_spot(ev as InputEventKey)):
+			var here: int = _spot(ev as InputEventKey)
+			return KeyNames.of(here) if str(ARROW_HAND[here]) == "" else str(ARROW_HAND[here])
 	for ev in InputMap.action_get_events(action):
 		if ev is InputEventKey:
-			var k := ev as InputEventKey
-			var kc: int = k.physical_keycode
-			if kc == 0:
-				kc = k.keycode
-			var s: String = KeyNames.of(kc)
+			var s: String = KeyNames.of(_spot(ev as InputEventKey))
 			if s == "Escape":
 				return "ESC"   # 다른 안내와 같은 이름
 			if s != "":

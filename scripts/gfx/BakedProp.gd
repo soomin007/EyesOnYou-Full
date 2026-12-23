@@ -2,10 +2,11 @@ class_name BakedProp
 extends MeshInstance2D
 
 # 3D 로 구운 물건 하나. 적도 요원도 아닌 기계(열차, 탐조등, 포탑, 방어 핵)가 쓴다. 메시 한 장이라 그리기 호출도 하나다.
-# 구운 그림을 쓰지 않을 때(TexLook 이 꺼졌을 때)는 만들지 않고 예전 그림을 그대로 그린다.
+# 구운 그림을 쓰지 않거나(TexLook) 웹에서 아직 받지 못했으면 null 을 돌려준다. 그때는 예전 그림으로 그린다.
 #
 #   var car: BakedProp = BakedProp.make("train", "train", _couple)     # 기계 이름, 메시를 돌려쓸 이름, 부품을 붙이는 함수
-#   parent.add_child(car)
+#   if car != null:
+#       parent.add_child(car)
 #   car.pose(1, Vector2(0.0, -8.0), 0.3)                                # 움직이는 마디만 뼈로 옮긴다
 #
 # 부품을 붙이는 함수는 MachinePainter 를 받는다. 메시는 이름마다 한 번만 만든다.
@@ -35,6 +36,9 @@ var _lit: Seat = null
 var _moved: bool = true
 
 static func make(machine: String, key: String, build: Callable, tall: float = 60.0, bounds: Rect2 = Rect2(-90.0, -120.0, 180.0, 180.0), edge: Vector3 = EDGE) -> BakedProp:
+	var page: RoomPages.Room = RoomPages.now("actors/" + machine)
+	if page == null:
+		return null
 	if not _meshes.has(key):
 		var p := MachinePainter.new(machine)
 		build.call(p)
@@ -48,8 +52,9 @@ static func make(machine: String, key: String, build: Callable, tall: float = 60
 		n.bones[i] = Vector4(1.0, 0.0, 0.0, 0.0)
 	n.mat = ShaderMaterial.new()
 	n.mat.shader = load(ActorRig.BAKED_SHADER) as Shader
-	n.mat.set_shader_parameter("tex_a", ActorRig._skin(machine + "_a"))
-	n.mat.set_shader_parameter("tex_b", ActorRig._skin(machine + "_b"))
+	n.mat.set_shader_parameter("tex_a", page.tex["a"])
+	n.mat.set_shader_parameter("tex_b", page.tex["b"])
+	n.mat.set_shader_parameter("sheet", BakedMachines.SIZE[machine])
 	n.mat.set_shader_parameter("tall", tall)
 	n.material = n.mat
 	n._lit = Seat.new(n.mat, edge)

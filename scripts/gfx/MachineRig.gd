@@ -15,11 +15,13 @@ func mount(parent: Node2D, key: String) -> ActorRig:
 		_lit = FrontSeat.new(mat, edge_light)
 	return self
 
+func _sheet_size() -> Vector2:
+	return BakedMachines.SIZE[baked]
+
 func _build(key: String) -> ArrayMesh:
-	var look: String = _sheet() if TexLook.on() else ""
-	if look == "":
+	if baked == "":
 		return super(key)
-	var p := MachinePainter.new(look)
+	var p := MachinePainter.new(baked)
 	_paint_aura(p)
 	_paint_baked(p)
 	_paint_mark(p)

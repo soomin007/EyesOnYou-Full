@@ -5,7 +5,7 @@
     python tools/bake/machines.py dummy --view <그림.png> [--only sack]   구운 부품을 빛을 비춰 크게 늘어놓은 표
 
 부품 모양은 기계마다 tools/bake/machines/<기계>.gdshaderinc 에 거리 함수로 적혀 있고, 재질과 볼트는 machine_parts.gdshaderinc 에 있다.
-그림은 인물과 같은 곳(assets/baked/actors/<기계>_a.webp, _b.webp)에 같은 뜻으로 담기고, 자리표는 scripts/gfx/BakedMachines.gd 에 적는다.
+그림은 인물과 같은 곳(assets/baked/actors/<기계>.room)에 같은 뜻으로 담기고, 자리표는 scripts/gfx/BakedMachines.gd 에 적는다.
 
 인물과 다른 점은 둘이다. 기계마다 촘촘함(게임 픽셀 하나에 그림 점 몇 개)이 다르다. 큰 기계를 인물만큼 촘촘하게 구우면 그림이 너무 커진다.
 그리고 큰 기계는 셰이더 파일 맨 위의 UNIT 만큼 줄여서 굽는다. 표의 네모는 늘 게임 픽셀로 적으면 된다.
@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 import actors as A
+import roomfile
 
 CACHE = A.ROOT / "build" / "bake" / "machines"
 TABLE = A.ROOT / "scripts" / "gfx" / "BakedMachines.gd"
@@ -96,6 +97,13 @@ def pack(machine: str) -> dict:
     for row in done["parts"].values():
         row[6], row[7] = round(row[6] * unit, 3), round(row[7] * unit, 3)
     done["dots"] = MACHINES[machine][0]
+    # 인물 도구가 낱장을 적었으면 파일 하나로 묶는다
+    loose = {s: A.OUT / f"{machine}_{s}.webp" for s in "ab"}
+    if loose["a"].exists():
+        roomfile.bundle(machine, {}, {s: f.read_bytes() for s, f in loose.items()}, "actors", True)
+        for f in loose.values():
+            f.unlink()
+            f.with_name(f.name + ".import").unlink(missing_ok=True)
     return done
 
 

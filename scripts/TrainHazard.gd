@@ -255,6 +255,7 @@ const LAMP_WARM: Color = Color(1.0, 0.92, 0.70)
 const RAIL_DUST: Color = Color(0.40, 0.40, 0.43)
 var _car: Node2D = null
 var _car_light: Node2D = null
+var _baked: BakedProp = null      # 3D 로 구운 차체. 예전 그림으로 그릴 때는 null 이다
 var _dust_left: float = 0.0
 
 func _ready_car() -> void:
@@ -300,8 +301,9 @@ func _couple(p: MachinePainter) -> void:
 
 # 무인 저상 화물 열차. 원점은 바닥 한가운데이고 오른쪽이 앞이다(왼쪽으로 갈 때는 노드를 뒤집는다).
 func _build_car() -> void:
-	if TexLook.on():
-		_car.add_child(BakedProp.make("train", "train", _couple, TRAIN_H, Rect2(-300.0, -150.0, 600.0, 170.0)).dim(0.52))
+	_baked = BakedProp.make("train", "train", _couple, TRAIN_H, Rect2(-300.0, -150.0, 600.0, 170.0))
+	if _baked != null:
+		_car.add_child(_baked.dim(0.52))
 		return
 	var p := MeshPainter.new()
 	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_METAL, 0.28)
@@ -372,7 +374,7 @@ func _draw_car_light(ci: Node2D) -> void:
 		var c: Color = Color(1.0, 0.80, 0.44, 0.40) if warm else Color(0.52, 0.60, 0.74, 0.26)
 		Fx.shape(ci, FxRecipes.K_STREAK, Vector2(-half - long + 40.0, y), Vector2(long, 2.6 if warm else 5.0), c)
 	# 옆 표시등. 구운 열차는 짐차의 등이 화물 상자가 아니라 그 밑의 틀에 달려 있고, 유리가 그림에서 이미 빛난다.
-	var baked: bool = TexLook.on()
+	var baked: bool = _baked != null
 	for wx in [-half + 82.0, -half + 252.0, -half + 440.0]:
 		var at := Vector2(float(wx), -31.0 if baked and float(wx) < 100.0 else -52.0)
 		Fx.shape(ci, FxRecipes.K_GLOW, at, Vector2(40.0, 24.0), Color(1.0, 0.72, 0.34, 0.60))

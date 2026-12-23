@@ -1,5 +1,6 @@
 {
  "skip_files": [
+  "TexSample.gd",
   "PlaygroundOverlay.gd",
   "PosterCanvas.gd",
   "PosterCanvasV2.gd",

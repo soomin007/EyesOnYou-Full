@@ -51,13 +51,16 @@ extends Node
 #   ⑳ 느려지는 연출(12-23): 시간을 늦추는 여섯 가지를 둘씩 겹쳐도 속도는 제때 돌아온다. 방금 맞거나 아슬아슬하게 피해서
 #      느려진 참이라도, 라이벌을 쓰러뜨린 박자와 체력을 잠그는 박자는 제 길이를 다 채운다. 체력을 잠그는 사이에 쓰러지면
 #      컷씬이 사망 화면을 덮지 않고, 요원이 먼저 쓰러졌으면 라이벌을 이긴 것이 아니며, 이긴 뒤에는 날아오던 탄에 다치지 않는다.
+#   ㉑ 조작 안내(12-23): 요원을 화살표로 움직이면 안내에 왼손 쪽 키(Z X C V)가 적히고, A 와 D 로 움직이면 되돌아온다. 메뉴에서 누른
+#      화살표는 세지 않고, 설정에서 지운 키는 적지 않는다. 갈림길 지도에서는 어느 점프 키로도 고를 수 없고, 누르면 ENTER 안내가 밝아진다.
+#      첫 지도는 늘 VEIL 이 권하는 길이 골라진 채로 열린다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
 	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
-	"cover", "wave_count", "side_trip", "ending_record", "slow_time"]
+	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "key_guide"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -902,7 +905,7 @@ func _wave_count_case() -> void:
 	await get_tree().process_frame
 
 # 감시 회랑의 빔은 요원의 화면 둘레만 훑는다. 화면 안에서 켜지거나 꺼지지 않아야 하고, 관문 앞에 서 있으면 문이 제때 열려야 한다.
-# 폰은 화면이 1600px까지 넓어지므로 두 폭에서 본다. 정비 갱도는 예전처럼 방 전체를 훑는다.
+# 폰은 화면이 1600px까지 넓어지므로 두 폭에서 본다. 정비 갱도는 화면과 상관없이 굴 전체를 훑는다.
 func _sweep_beam_case() -> void:
 	var win: Window = get_window()
 	for wide in [1280, 1600]:
@@ -939,9 +942,12 @@ func _sweep_beam_case() -> void:
 	var tunnel: Node = await _boot("route_escape_conceal", 13)
 	_clear_enemies()
 	var log: Dictionary = {}
-	await _watch_beam(tunnel, log, 350.0, 1450.0, 4.0)
-	await _watch_beam(tunnel, log, 1450.0, 1450.0, 18.0)
-	_check("정비 갱도의 빔은 방 전체를 훑는다", absf(float(log["cycle"]) - 10.5) <= 0.2 and float(log["from"]) == 420.0 and float(log["to"]) >= 3380.0,
+	var cfg: Dictionary = (tunnel.get("_map_data") as Dictionary)["sweep_beam"]
+	var span: Vector2 = Vector2(float(cfg["x_start"]), float(cfg["x_end"]))
+	var lap: float = (span.y - span.x) / float(cfg["speed"]) + float(cfg["rest"]) + float(cfg["telegraph"])
+	await _watch_beam(tunnel, log, float(cfg["arm_x"]) + 10.0, span.x + 600.0, 4.0)
+	await _watch_beam(tunnel, log, span.x + 600.0, span.x + 600.0, 18.0)
+	_check("정비 갱도의 빔은 굴 전체를 훑는다", absf(float(log["cycle"]) - lap) <= 0.2 and float(log["from"]) == span.x and float(log["to"]) >= span.y,
 		"%.0f~%.0f, 간격 %.1f초" % [float(log["from"]), float(log["to"]), float(log["cycle"])])
 	tunnel.queue_free()
 	await get_tree().process_frame
@@ -953,6 +959,7 @@ func _watch_beam(stage: Node, got: Dictionary, x0: float, x1: float, sec: float)
 	var gate: Object = stage.get("mid_gate") as Object
 	var beam: SweepBeam = (stage.get("gimmicks") as StageGimmicks)._sweep_beam_node
 	var dt: float = 1.0 / 60.0
+	var feet: float = float(stage.get("GROUND_Y")) - 1.0
 	got.merge({"touch": 0, "opens": 0, "shut": 0.0, "open": 0.0, "warn": 99.0, "cycle": 99.0, "popped": "", "from": 0.0, "to": 0.0}, true)
 	var phase: String = beam._phase
 	var was_open: bool = bool(gate.get("_mid_gate_pass_open"))
@@ -961,7 +968,7 @@ func _watch_beam(stage: Node, got: Dictionary, x0: float, x1: float, sec: float)
 	var n: int = roundi(sec / dt)
 	p.set("clear_protect", true)
 	for i in n:
-		p.global_position = Vector2(lerpf(x0, x1, float(i) / float(n)), 599.0)
+		p.global_position = Vector2(lerpf(x0, x1, float(i) / float(n)), feet)
 		p.velocity = Vector2.ZERO
 		await get_tree().physics_frame
 		var t: float = float(i) * dt
@@ -1855,3 +1862,57 @@ func _slow_by(stage: Node, kind: String) -> void:
 		"사망":
 			(stage.get("death") as StageDeath)._on_player_died()
 	stage.set("goal_reached", true)   # 박자 뒤에 오는 컷씬은 열지 않는다
+
+# ㉑ 조작 안내.
+func _key_guide_case() -> void:
+	var stage: Node = await _boot("route_back_alley", 0)
+	await _tap_key(KEY_RIGHT)
+	var said: String = GameState.controls_hint_line()
+	_check("화살표로 움직이면 왼손 쪽 키", said.begins_with("←/→ : 이동   Z : 점프   ↓ : 내려가기   X : 사격   C : 대시   V : 스킬"), said)
+	var kept: Array = InputMap.action_get_events("attack")
+	for e in kept:
+		if e is InputEventKey and (e as InputEventKey).physical_keycode == KEY_X:
+			InputMap.action_erase_event("attack", e)
+	_check("지운 키는 적지 않는다", GameState.action_label("attack") == "J", GameState.action_label("attack"))
+	InputMap.action_erase_events("attack")
+	for e in kept:
+		InputMap.action_add_event("attack", e)
+	await _tap_key(KEY_D)
+	said = GameState.controls_hint_line()
+	_check("A 와 D 로 움직이면 되돌아온다", said.begins_with("A/D : 이동   W : 점프   S : 내려가기   J : 사격   K : 대시   L : 스킬"), said)
+	stage.queue_free()
+	await get_tree().process_frame
+	await _tap_key(KEY_LEFT)
+	_check("메뉴에서 누른 화살표는 세지 않는다", not GameState.arrow_hand)
+	# 갈림길 지도. 뜨자마자와 초점이 온 뒤에 점프 키를 하나씩 눌러 본다.
+	get_tree().current_scene = null   # 장면을 바꿀 때 이 검사 장면까지 지워지지 않게 한다
+	GameState.start_main_game()
+	SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
+	var map: Node = await _arrive(SceneRouter.ROUTE_MAP)
+	var first: Dictionary = {}
+	for i in 40:
+		first[str((RouteData.get_route_pool_for_stage(0)[0] as Dictionary).get("id", ""))] = true
+	_check("첫 지도에서는 VEIL 이 권하는 길이 골라져 있다", first.keys() == [str(map.get("recommended_id"))], str(first.keys()))
+	for when in ["지도가 뜨자마자", "지도에 초점이 온 뒤에"]:
+		for code in [KEY_SPACE, KEY_Z, KEY_W, KEY_UP]:
+			await get_tree().create_timer(0.02).timeout
+			await _tap_key(code)
+			var lit: bool = is_instance_valid(map) and (map.get("_hint") as Control).scale.x > 1.01
+			_check("%s %s" % [when, OS.get_keycode_string(code)], GameState.route_history.is_empty() and lit,
+				"고른 길 %d, 안내가 밝아짐 %s" % [GameState.route_history.size(), str(lit)])
+		await get_tree().create_timer(1.6).timeout
+	await _tap_key(KEY_ENTER)
+	_check("ENTER 로는 들어간다", GameState.route_history.size() == 1, str(GameState.route_history))
+	if GameState.route_history.size() == 1:
+		(await _arrive(SceneRouter.STAGE)).queue_free()
+	await get_tree().process_frame
+
+func _tap_key(code: Key) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.physical_keycode = code
+		e.keycode = code
+		e.pressed = down
+		Input.parse_input_event(e)
+		await get_tree().process_frame
+		await get_tree().process_frame
