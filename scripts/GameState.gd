@@ -1069,14 +1069,12 @@ func mark_enemy_seen(id: String) -> bool:
 
 # 엔딩 도달 1회 처리 · 본 엔딩 기록(중복 제외) + 완주 카운트 + 진행 저장 삭제. Ending._ready에서 호출(런당 1회).
 func record_ending(id: String) -> void:
+	# 결말 미리보기와 14-2 직행처럼 디버그 탭에서 갈라져 나온 판은 아무것도 남기지 않는다(2026-12-23). 디버그 탭이 진행 데이터는
+	# 바뀌지 않는다고 안내한다. 남기면 끝까지 가지 않은 막 스냅샷이 확정되고 진짜 이어하기가 지워진다(감사 A-9/B-1).
+	if is_side_trip():
+		return
 	if id != "" and not (id in endings_seen):
 		endings_seen.append(id)
-	# 디버그 파생 런(감사 A-9/B-1 · 연습장 "14-2 실런"/엔딩 미리보기) · 결말 도감 등록은
-	# 유지(보는 게 목적)하되, 완주 카운트·라이벌 기억·스냅샷 승격·세이브 삭제는 실런 전용.
-	# 미완주 pending이 "완주 기록"으로 승격되거나 진짜 이어하기가 지워지는 오염 차단.
-	if debug_preview_run:
-		save_settings()
-		return
 	playthrough_count += 1
 	# 라이벌 기억 적립(축 C) · 본편 완주만. 처리 이력 + 상충 추천 간파율(런 누적 → 영속 합산).
 	if not story_mode:

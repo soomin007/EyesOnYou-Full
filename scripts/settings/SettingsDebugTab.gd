@@ -184,8 +184,8 @@ func _on_meta_reset_saves() -> void:
 # 엔딩 미리보기 진입 · 처리(disposal)·신뢰(수용률)·진실(truth_seen)을 ending_id에 맞춰 강제.
 func _on_ending_preview_pressed(ending_id: String) -> void:
 	GameState.hold_run()
-	# 디버그 파생 런 표시(감사 B-1) · 이 흐름의 record_ending이 실런 세이브 삭제·완주 카운트·
-	# 미완주 스냅샷 승격을 일으키지 않게(결말 도감 등록은 유지). reset()이 끈다.
+	# 디버그 파생 런 표시(감사 B-1) · 이 흐름의 record_ending이 결말 도감과 완주 횟수를 적거나, 하던 판의 저장을 지우거나,
+	# 끝까지 가지 않은 막 스냅샷을 확정하지 않게 한다. reset()이 끈다.
 	GameState.debug_preview_run = true
 	GameState.rec_count = 4  # 수용률 분모 고정 · followed_count로 신뢰 hi/lo 강제.
 	GameState.rival_lure_followed = 0  # 유인 감점 잔재가 유효 수용을 깎아 hi 강제가 깨지는 것 방지.
@@ -199,7 +199,6 @@ func _on_ending_preview_pressed(ending_id: String) -> void:
 		GameState.disposal_choice = ending_id.trim_suffix("_hi").trim_suffix("_lo")
 		GameState.followed_count = 4 if ending_id.ends_with("_hi") else 0
 	GameState.trust_score = 12 if GameState.followed_count >= 4 else 0  # stats 게이지 표시용.
-	GameState.visited_arcturus = true
 	SceneRouter.go(get_tree(), SceneRouter.ENDING)
 
 func _on_playground_pressed() -> void:

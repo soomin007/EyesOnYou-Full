@@ -33,7 +33,7 @@ from hidden_desktop import ROOT, isolated_env, run_headless
 RULES = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
          "p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
          "heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
-         "cover", "wave_count", "side_trip"]
+         "cover", "wave_count", "side_trip", "ending_record"]
 KEEP = ("FAIL", "SCRIPT ERROR", "Parse Error", "WATCHDOG", "ERROR: Failed to load script")
 # 보스 감사: 보스, 빌드, 한 번만 돌리는 항목, 여러 판을 모으는 항목
 BOSSES = [("sentinel", "standard", "A,C,D,E", "B"), ("sentinel", "base", "A", "B"),

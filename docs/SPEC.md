@@ -556,7 +556,7 @@ VEIL 의 말투는 신뢰에 따라 세 단계로 달라진다(`GameState.veil_r
 | `record_route_choice()` | 고른 맵을 기록하고, 추천을 따랐는지 세고, 막 5의 시야 붕괴를 켠다 |
 | `on_stage_clear()` | 신뢰와 경험치와 보상을 주고 다음 스테이지로 넘긴다 |
 | `register_death()` | 막의 처음으로 되감고 저장한다 |
-| `record_ending()` | 완주 기록을 남기고 이어하기를 지운다 |
+| `record_ending()` | 완주 기록을 남기고 이어하기를 지운다. 디버그 탭에서 연 결말 미리보기에서는 아무것도 하지 않는다 |
 | `add_xp()`, `xp_to_next()` | 경험치와 레벨 |
 | `effective_max_hp()`, `rival_locks_active()` | 지금 채울 수 있는 체력과 잠긴 칸 |
 | `effective_followed()` | 결말과 신뢰 눈금이 보는 값 |

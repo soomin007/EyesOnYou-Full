@@ -43,13 +43,15 @@ extends Node
 #   ⑱ 하던 판 내려놓기(12-23): 방에서 멈추고 디버그 탭의 연습장, 검증 직행, 14-2, 결말 미리보기에 다녀온다. 타이틀은 깨끗하고
 #      저장 파일은 한 글자도 바뀌지 않으며, "이어하기"를 누르면 멈춘 방에서 레벨과 체력과 스킬이 그대로다. 게임을 껐다 켜면
 #      저장 파일로 이어지고, 새 판을 시작하면 내려놓은 판도 함께 사라진다.
+#   ⑲ 결말 기록(12-23): 디버그 탭의 결말 미리보기 아홉은 결말을 보여 주기만 하고 도감, 완주 횟수, 저장 파일에 남기지 않는다.
+#      진짜로 끝까지 간 판의 결말은 도감에 적히고, 완주 횟수가 늘고, 이어하기가 지워진다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
 	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
-	"cover", "wave_count", "side_trip"]
+	"cover", "wave_count", "side_trip", "ending_record"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -1517,6 +1519,59 @@ func _side_trip_case() -> void:
 	RunStore.path = RunStore.RUN_PATH
 	await get_tree().process_frame
 
+# ⑲ 결말 기록. ⑱ 과 같은 시험용 파일을 쓴다.
+func _ending_record_case() -> void:
+	RunStore.path = SMOKE_RUN
+	get_tree().current_scene = null
+	GameState.debug_unlocked = true
+	GameState.start_main_game()
+	GameState.endings_seen = ["leave_lo"]
+	GameState.playthrough_count = 1
+	GameState.observer_stinger_seen = false
+	GameState.visited_arcturus = false
+	GameState.save_run()
+	var saved: PackedByteArray = FileAccess.get_file_as_bytes(SMOKE_RUN)
+	var record: String = _record_text()
+	SceneRouter.go(get_tree(), SceneRouter.TITLE)
+	var page: Node = await _arrive(SceneRouter.TITLE)
+	for eid in ["extract_hi", "destroy_hi", "conceal_hi", "leave_hi", "extract_lo", "destroy_lo", "conceal_lo", "leave_lo", EndingResolver.ENDING_TRUTH]:
+		page.call("_on_settings_pressed")
+		await get_tree().process_frame
+		_press(page, "(%s)" % eid)
+		page = await _arrive(SceneRouter.ENDING)
+		_check("미리보기 %s · 그 결말이 나온다" % eid, str(page.get("ending_id")) == eid, str(page.get("ending_id")))
+		page.call("_goto_credits")
+		page = await _arrive(SceneRouter.CREDITS)
+		page.call("_show_end_menu")
+		_check("미리보기 %s · 첫 완주의 기록 화면을 쓰지 않는다" % eid, bool(page.get("_menu_shown")) and not bool(page.get("_stinger_active")))
+		page.call("_on_replay_pressed")
+		page = await _arrive("")
+		_check("미리보기 %s · 다시 플레이하기는 타이틀로 간다" % eid, page.scene_file_path == SceneRouter.TITLE, page.scene_file_path.get_file())
+		_check("미리보기 %s · 아무것도 남지 않는다" % eid, _record_text() == record and FileAccess.get_file_as_bytes(SMOKE_RUN) == saved,
+			_first_diff(record, _record_text()))
+	# 진짜로 끝까지 간 판.
+	GameState.start_main_game()
+	GameState.current_stage = GameState.TOTAL_STAGES
+	GameState.disposal_choice = "extract"
+	GameState.rec_count = 4
+	GameState.followed_count = 4
+	SceneRouter.go(get_tree(), SceneRouter.ENDING)
+	page = await _arrive(SceneRouter.ENDING)
+	_check("진짜 결말은 도감에 적힌다", GameState.endings_seen == ["leave_lo", "extract_hi"], str(GameState.endings_seen))
+	_check("진짜 결말은 완주로 세고 이어하기를 지운다", GameState.playthrough_count == 2 and not GameState.has_run())
+	page.call("_goto_credits")
+	page = await _arrive(SceneRouter.CREDITS)
+	page.call("_show_end_menu")
+	_check("진짜 완주 뒤에는 기록 화면이 먼저 나온다", bool(page.get("_stinger_active")))
+	page.call("_on_replay_pressed")
+	page = await _arrive("")
+	_check("진짜 완주 뒤의 다시 플레이하기는 새 판을 연다", page.scene_file_path == SceneRouter.BRIEFING and GameState.replaying)
+	page.queue_free()
+	GameState.debug_unlocked = false
+	GameState.replaying = false
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+
 # 방에서 일시정지 메뉴, 설정, 디버그 탭의 단추를 차례로 눌러 다른 판에 갔다가 타이틀로 나온다.
 func _side_trip(stage: Node, label: String, saved: PackedByteArray) -> void:
 	var record: String = _record_text()
@@ -1595,7 +1650,8 @@ func _run_text() -> String:
 func _record_text() -> String:
 	var cf := ConfigFile.new()
 	RivalMemory.save_to(cf)
-	for k in ["seen_enemies", "hidden_visit_count", "found_server_log", "shiny_kills"]:
+	for k in ["seen_enemies", "hidden_visit_count", "visited_arcturus", "found_server_log", "shiny_kills",
+			"endings_seen", "playthrough_count", "observer_stinger_seen"]:
 		cf.set_value("flags", k, GameState.get(k))
 	return cf.encode_to_text()
 
