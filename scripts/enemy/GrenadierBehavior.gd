@@ -47,7 +47,7 @@ func build_visual() -> Node2D:
 	return CharacterArt.build_grenadier(e)
 
 func setup() -> void:
-	gap_slot = e.get_index() % GAPS.size()   # 난수를 쓰면 그 뒤의 모든 우연이 밀린다. 태어난 순서로 나눈다
+	gap_slot = birth_order() % GAPS.size()   # 난수를 쓰면 그 뒤의 모든 우연이 밀린다. 태어난 순서로 나눈다
 
 func is_telegraphing() -> bool:
 	return state == State.WINDUP

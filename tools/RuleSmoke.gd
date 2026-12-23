@@ -51,7 +51,38 @@ extends Node
 #   ⑳ 느려지는 연출(12-23): 시간을 늦추는 여섯 가지를 둘씩 겹쳐도 속도는 제때 돌아온다. 방금 맞거나 아슬아슬하게 피해서
 #      느려진 참이라도, 라이벌을 쓰러뜨린 박자와 체력을 잠그는 박자는 제 길이를 다 채운다. 체력을 잠그는 사이에 쓰러지면
 #      컷씬이 사망 화면을 덮지 않고, 요원이 먼저 쓰러졌으면 라이벌을 이긴 것이 아니며, 이긴 뒤에는 날아오던 탄에 다치지 않는다.
-#   ㉑ 조작 안내(12-23): 요원을 화살표로 움직이면 안내에 왼손 쪽 키(Z X C V)가 적히고, A 와 D 로 움직이면 되돌아온다. 메뉴에서 누른
+#   ㉑ 판의 시작(12-23): 튜토리얼을 마치거나 건너뛰거나 크레딧에서 다시 시작해도, 첫 막에서 쓰러지면 그 막에서 고른 기록과
+#      점수가 모두 되감긴다.
+#   ㉒ 막 뜬 화면(12-23): 레벨업 카드, 드라이브 처리, 처음 만난 적, 갈림길 지도가 뜨고 1초 안에 날아온 클릭은 아무것도 고르지 않는다.
+#      그 뒤의 클릭은 제대로 고른다.
+#   ㉓ 멈춤(12-23): 방, 훈련장, 갈림길 지도에서 ESC 와 P 와 패드 START 는 멈춤 메뉴를 열고, 한 번 더 누르면 닫는다. 설정이 떠 있으면
+#      P 를 눌러도 메뉴가 통째로 닫히지 않는다.
+#   ㉔ 갈림길 지도의 손(12-23): 뜨고 1초 안에 눌린 키는 길을 고르지 않는다. 멈췄다 돌아와도 고르던 길에 초점이 남고, 첫 1초 안에
+#      멈춤 메뉴를 열어도 초점이 메뉴에 남아 Enter 가 밑의 길을 고르지 않는다. 초점을 잃어도 방향키를 누르면 돌아온다.
+#   ㉕ 두 번 누르기(12-23): 화면이 멈칫해 클릭 두 번이 한 프레임에 들어와도 길, 스킬, 드라이브 처리는 한 번만 골라진다.
+#   ㉖ 기록 재진입(12-23): 타이틀의 버튼을 두 번 누르거나 Enter 를 두 번 눌러도 막이 골라지지 않아 하던 판이 남는다. 1초 뒤에는 고를 수 있고,
+#      그때 하던 판이 지워진다.
+#   ㉗ 멈춘 동안(12-23): 출구에 닿은 뒤, 보스의 등장, 보스가 쓰러진 뒤의 대화, ??? 방의 마지막 말에서 멈추면 아무것도 저절로 흘러가지
+#      않고, 계속하면 이어진다. 방에서 쓰는 타이머는 모두 멈추면 서는 것(create_timer 의 둘째 값 false)이다.
+#   ㉘ 대화 건너뛰기(12-23): 쏘던 손을 떼지 않은 채 대화가 열려도 통째로 넘어가지 않는다. 한 번 뗐다가 길게 누르면 건너뛴다.
+#   ㉙ 첫 완주의 기록 화면(12-23): 크레딧이 끝까지 올라가면 기록 화면이 6초 넘게 보이고, 그다음에 메뉴가 뜬다.
+#   ㉚ 코어 터널의 패드(12-23): 안내가 보여 주는 대로 스틱이나 십자 단추를 위로 밀면 나아가고, 아래로 밀면 물러난다.
+#   ㉛ 세로로 든 폰(12-23): 터치 기기를 세로로 들면 "기기를 가로로 돌려 주세요"가 뜨고 방이 멈추며, 밑에 가린 버튼은 눌리지 않는다. 가로로
+#      돌리면 이어진다. 컴퓨터의 세로로 긴 창에서는 뜨지 않는다.
+#   ㉜ 조작법 탭(12-23): 패드로 칸을 열어도 패드의 아무 단추로 빠져나온다. 폰에서 칸을 연 뒤 화면을 두드려도 그 칸에 마우스가 들어가지 않는다.
+#      기본값으로 되돌려도 P 가 일시정지로 남는다.
+#   ㉝ 패드의 번호(12-23): 첫째가 아닌 번호로 잡힌 패드도 메뉴와 방에서 모두 듣는다. 저장한 키 배열을 다시 읽은 뒤와 기본값으로 되돌린
+#      뒤에도 같다.
+#   ㉞ 웹에서 받는 중인 곡(12-23): 다음 곡을 받는 사이에 앞 곡을 쓰는 화면으로 돌아오면 받던 곡은 잊는다.
+#   ㉟ 멈춘 동안의 음악(12-23): 곡이 막 바뀐 때 멈춰도 먹먹해지고, 곧바로 계속해도 제 음량으로 돌아온다.
+#   ㊱ 반만 적힌 저장(12-23): 저장 파일이 어디서 잘려도 바로 앞의 저장으로 이어 간다. 지운 기록은 여벌에서 되살아나지 않는다.
+#   ㊲ 6월 데모의 저장(12-23): 데모의 결말을 아홉 가지에 섞어 세지 않는다. 도감과 볼륨은 이어받고, 하던 판은 이어받지 않는다.
+#   ㊳ 전체 화면 스위치(12-23): 저장된 값이 아니라 지금 화면을 따른다. 웹에서는 F11 과 같은 길로 켜고 끈다.
+#   ㊴ 폰의 전체 화면(12-23): 손가락을 뗄 때 청한다. 브라우저는 댈 때의 청을 거절한다.
+#   ㊵ 라이벌이 체력을 잠그는 장면(12-23): 첫 방을 달려서 지나가도 다음 방에서 나온다. 한 판에 한 번이다.
+#   ㊶ 라이벌의 가짜 클리어(12-23): 그동안에는 남은 포탄과 불에 쓰러지지 않는다. 쓰러지는 중에는 시작하지 않는다.
+#   ㊷ 터치 화면이 달린 노트북(12-23): 폰이 아니라 컴퓨터로 친다. 화면 단추가 뜨지 않고 글쇠 안내와 마우스 사격이 남는다.
+#   ㊸ 조작 안내(12-23): 요원을 화살표로 움직이면 안내에 왼손 쪽 키(Z X C V)가 적히고, A 와 D 로 움직이면 되돌아온다. 메뉴에서 누른
 #      화살표는 세지 않고, 설정에서 지운 키는 적지 않는다. 갈림길 지도에서는 어느 점프 키로도 고를 수 없고, 누르면 ENTER 안내가 밝아진다.
 #      첫 지도는 늘 VEIL 이 권하는 길이 골라진 채로 열린다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
@@ -60,7 +91,10 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
 	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
-	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "key_guide"]
+	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
+	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
+	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save", "demo_save", "fullscreen_switch",
+	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -1863,7 +1897,843 @@ func _slow_by(stage: Node, kind: String) -> void:
 			(stage.get("death") as StageDeath)._on_player_died()
 	stage.set("goal_reached", true)   # 박자 뒤에 오는 컷씬은 열지 않는다
 
-# ㉑ 조작 안내.
+# ㉑ 판을 시작하는 세 갈래. 어느 쪽이든 첫 막에서 쓰러지면 그 막에서 고른 것이 두 번 세어지지 않는다.
+func _run_start_case() -> void:
+	RunStore.path = SMOKE_RUN
+	get_tree().current_scene = null
+	for how in ["튜토리얼을 마친 판", "튜토리얼을 건너뛴 판", "크레딧에서 다시 시작한 판"]:
+		GameState.reset()
+		match how:
+			"튜토리얼을 마친 판":
+				SceneRouter.go(get_tree(), SceneRouter.TUTORIAL)
+				(await _arrive(SceneRouter.TUTORIAL)).call("_finish_tutorial")
+			"튜토리얼을 건너뛴 판":
+				SceneRouter.go(get_tree(), SceneRouter.TITLE)
+				(await _arrive(SceneRouter.TITLE)).call("_on_tutor_pressed", false)
+			_:
+				SceneRouter.go(get_tree(), SceneRouter.CREDITS)
+				(await _arrive(SceneRouter.CREDITS)).call("_on_replay_pressed")
+		await _arrive(SceneRouter.BRIEFING)
+		for route in RouteData.ALL_ROUTES.slice(0, 2):
+			GameState.record_route_choice(route, str((route as Dictionary)["id"]))
+			GameState.current_stage += 1
+			GameState.score += 500
+		GameState.register_death()
+		var left: Array = [GameState.current_stage, GameState.route_history.size(), GameState.rec_count, GameState.followed_count,
+			GameState.aggression_score, GameState.score]
+		_check("%s, 첫 막에서 쓰러지면 처음으로 되감긴다" % how, left == [0, 0, 0, 0, 0, 0], "스테이지, 기록, 추천, 따름, 공격성, 점수 = %s" % [left])
+	get_tree().current_scene.queue_free()
+	GameState.replaying = false
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+
+# ㉒ 막 뜬 화면에 날아온 클릭. 마우스로 쏘거나 대사를 넘기던 손은 화면이 바뀐 줄 모르고 한 번 더 누른다.
+func _early_click_case() -> void:
+	get_window().size = Vector2i(1280, 720)   # 헤드리스의 창은 64칸이라 클릭한 자리가 어긋난다
+	get_tree().current_scene = null
+	var stage: Node = await _boot("route_back_alley", 0)
+	var got: Array = []
+	for kind in ["레벨업 카드", "드라이브 처리", "처음 만난 적"]:
+		for wait in [0.15, 1.2]:
+			got.clear()
+			var layer: CanvasLayer = null
+			match kind:
+				"레벨업 카드":
+					layer = LevelUpOverlay.show(stage, "", func(id: String) -> void: got.append(id))
+				"드라이브 처리":
+					layer = DisposalChoiceOverlay.show(stage, func(id: String) -> void: got.append(id))
+				_:
+					layer = BestiaryOverlay.show_card(stage, "patrol")
+					layer.tree_exited.connect(func() -> void: got.append("닫힘"))
+			await get_tree().create_timer(float(wait)).timeout
+			var all: Array = []
+			_collect_buttons(layer, all, "")
+			await _click((all[0] as Button).get_global_rect().get_center())
+			_check("%s, 뜨고 %.2f초 뒤의 클릭은 %s" % [kind, wait, "고르지 않는다" if wait < 1.0 else "고른다"], got.size() == (0 if wait < 1.0 else 1), str(got))
+			if is_instance_valid(layer):
+				layer.queue_free()
+			await get_tree().process_frame
+	stage.queue_free()
+	RunStore.path = SMOKE_RUN
+	for wait in [0.15, 1.2]:
+		GameState.start_main_game()
+		SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
+		var map: Node = await _arrive(SceneRouter.ROUTE_MAP)
+		await get_tree().create_timer(float(wait)).timeout
+		await _click(((map.get("buttons") as Array)[0] as Button).get_global_rect().get_center())
+		_check("갈림길 지도, 뜨고 %.2f초 뒤의 클릭은 %s" % [wait, "고르지 않는다" if wait < 1.0 else "고른다"],
+			GameState.route_history.size() == (0 if wait < 1.0 else 1), str(GameState.route_history))
+	RunStore.path = RunStore.RUN_PATH
+	get_tree().current_scene.queue_free()
+	await get_tree().process_frame
+
+# 화면의 한 자리를 마우스 왼쪽 단추로 누른다. times 가 2면 두 번이 한 프레임에 들어간다.
+func _click(at: Vector2, times: int = 1) -> void:
+	for i in times * 2:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.position = at
+		e.global_position = at
+		e.pressed = i % 2 == 0
+		Input.parse_input_event(e)
+	for i in 4:
+		await get_tree().process_frame
+
+# ㉓ 멈춤 메뉴를 여닫는 키. 멈춘 동안에는 방이 입력을 받지 못하므로 닫는 쪽이 빠지기 쉽다.
+func _pause_keys_case() -> void:
+	RunStore.path = SMOKE_RUN
+	get_tree().current_scene = null
+	_bind_like_main()
+	for path in [SceneRouter.STAGE, SceneRouter.TUTORIAL, SceneRouter.ROUTE_MAP]:
+		GameState.start_main_game()
+		if path == SceneRouter.STAGE:
+			GameState.seen_enemies = BestiaryData.all_ids()
+			GameState.record_route_choice(RouteData.ALL_ROUTES[0], "")
+		SceneRouter.go(get_tree(), path)
+		var room: Node = await _arrive(path)
+		for key in [_key(KEY_ESCAPE), _key(KEY_P), _pad(JOY_BUTTON_START)]:
+			await _tap(key)
+			var opened: bool = get_tree().paused and room.get("pause_overlay") != null
+			await _tap(key)
+			_check("%s, %s 로 열고 닫는다" % [path.get_file(), (key as InputEvent).as_text()], opened and not get_tree().paused and room.get("pause_overlay") == null,
+				"열림=%s 멈춤=%s" % [opened, get_tree().paused])
+		await _tap(_key(KEY_ESCAPE))
+		room.call("_on_pause_settings")
+		await get_tree().process_frame
+		await _tap(_key(KEY_P))
+		_check("%s, 설정이 떠 있으면 P 로 닫히지 않는다" % path.get_file(), is_instance_valid(room.get("settings_overlay")) and room.get("pause_overlay") != null)
+		get_tree().paused = false
+	get_tree().current_scene.queue_free()
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+
+# 마우스, WASD, 패드의 확인 단추, P 처럼 게임에서는 Main 이 더하는 키를 넣는다.
+func _bind_like_main() -> void:
+	var m: Node = (load("res://scripts/Main.gd") as GDScript).new()
+	for part in ["_bind_default_mouse_inputs", "_bind_wasd_to_ui", "_bind_pause_fallback"]:
+		m.call(part)
+	m.free()
+
+func _key(code: Key) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.keycode = code
+	return e
+
+func _pad(code: JoyButton) -> InputEventJoypadButton:
+	var e := InputEventJoypadButton.new()
+	e.button_index = code
+	return e
+
+# 한 번 눌렀다 뗀다.
+func _tap(e: InputEvent) -> void:
+	for down in [true, false]:
+		var now: InputEvent = e.duplicate()
+		now.set("pressed", down)
+		Input.parse_input_event(now)
+		await get_tree().process_frame
+	await get_tree().process_frame
+
+# ㉔ 갈림길 지도에서 키로 고르기.
+func _map_hands_case() -> void:
+	RunStore.path = SMOKE_RUN
+	get_tree().current_scene = null
+	for code in [KEY_W, KEY_UP, KEY_ENTER, KEY_Z]:
+		var fresh: Node = await _open_map()
+		await get_tree().create_timer(0.15).timeout
+		await _tap(_key(code))
+		_check("뜨자마자 누른 %s 는 길을 고르지 않는다" % OS.get_keycode_string(code), GameState.route_history.is_empty() and is_instance_valid(fresh), str(GameState.route_history))
+	var map: Node = await _open_map()
+	await get_tree().create_timer(1.2).timeout
+	await _tap(_key(KEY_RIGHT))
+	var at: int = int(map.get("hovered_idx"))
+	var spot: Button = (map.get("buttons") as Array)[at]
+	_check("1초 뒤에는 방향키로 옮겨 다닌다", at != 0 and spot.has_focus(), "자리 %d" % at)
+	await _tap(_key(KEY_ESCAPE))
+	await get_tree().create_timer(0.4).timeout
+	await _tap(_key(KEY_ESCAPE))
+	_check("멈췄다 돌아오면 고르던 길에 초점이 있다", spot.has_focus() and int(map.get("hovered_idx")) == at)
+	spot.release_focus()
+	await _tap(_key(KEY_LEFT))
+	_check("초점을 잃어도 방향키로 되찾는다", spot.has_focus())
+	await _tap(_key(KEY_ENTER))
+	_check("Enter 로 고른다", GameState.route_history.size() == 1, str(GameState.route_history))
+	map = await _open_map()
+	await get_tree().create_timer(0.3).timeout
+	await _tap(_key(KEY_ESCAPE))
+	await get_tree().create_timer(1.0).timeout
+	await _tap(_key(KEY_ENTER))
+	_check("첫 1초 안에 연 멈춤 메뉴에서 Enter 는 계속하기다", GameState.route_history.is_empty() and not get_tree().paused and is_instance_valid(map), str(GameState.route_history))
+	get_tree().paused = false
+	get_tree().current_scene.queue_free()
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+
+func _open_map(stage_idx: int = 0) -> Node:
+	GameState.start_main_game()
+	GameState.current_stage = stage_idx
+	SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
+	return await _arrive(SceneRouter.ROUTE_MAP)
+
+# ㉕ 한 프레임에 들어온 두 번의 클릭. 웹에서 화면이 잠깐 멈추면 빠른 더블 클릭이 이렇게 들어온다.
+func _double_pick_case() -> void:
+	get_window().size = Vector2i(1280, 720)
+	get_tree().current_scene = null
+	RunStore.path = SMOKE_RUN
+	var map: Node = await _open_map()
+	await get_tree().create_timer(1.2).timeout
+	await _click(((map.get("buttons") as Array)[0] as Button).get_global_rect().get_center(), 2)
+	_check("갈림길 지도, 두 번 눌러도 길은 하나", GameState.route_history.size() == 1 and GameState.rec_count <= 1,
+		"기록 %s 추천 %d" % [str(GameState.route_history), GameState.rec_count])
+	await _arrive(SceneRouter.STAGE)
+	get_tree().current_scene.queue_free()
+	get_tree().current_scene = null
+	await get_tree().process_frame
+	var stage: Node = await _boot("route_back_alley", 0)
+	var had: int = _skill_steps()
+	stage.call("_show_levelup")
+	await get_tree().create_timer(1.2).timeout
+	await _click(_first_button(stage.get("levelup_overlay")).get_global_rect().get_center(), 2)
+	_check("레벨업 카드, 두 번 눌러도 스킬은 하나", _skill_steps() == had + 1 and not get_tree().paused, "%d → %d" % [had, _skill_steps()])
+	var got: Array = []
+	var ask: CanvasLayer = DisposalChoiceOverlay.show(stage, func(id: String) -> void: got.append(id))
+	await get_tree().create_timer(1.2).timeout
+	await _click(_first_button(ask).get_global_rect().get_center(), 2)
+	_check("드라이브 처리, 두 번 눌러도 한 번", got.size() == 1, str(got))
+	stage.queue_free()
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+
+func _first_button(root: Node) -> Button:
+	var all: Array = []
+	_collect_buttons(root, all, "")
+	return all[0]
+
+func _skill_steps() -> int:
+	var n: int = 0
+	for k in GameState.skills:
+		n += int(GameState.skills[k])
+	return n
+
+# ㉖ 기록 재진입 창. 막을 고르면 하던 판이 그 자리에서 지워지므로, 창을 연 손이 막까지 고르면 안 된다.
+const SMOKE_PAGES: String = "user://smoke_palimpsest.cfg"
+
+func _reentry_hands_case() -> void:
+	get_window().size = Vector2i(1280, 720)
+	get_tree().current_scene = null
+	RunStore.path = SMOKE_RUN
+	PalimpsestStore.path = SMOKE_PAGES
+	for how in ["마우스로", "Enter 로"]:
+		GameState.start_main_game()
+		GameState.playthrough_count = 1
+		var cf := ConfigFile.new()
+		cf.set_value("meta", "version", RunStore.RUN_VERSION)
+		for act in GameState.ACTS.size():
+			RunStore.store_run_state(cf, "act%d" % act)
+		cf.save(SMOKE_PAGES)
+		GameState.save_run()
+		SceneRouter.go(get_tree(), SceneRouter.TITLE)
+		var title: Node = await _arrive(SceneRouter.TITLE)
+		await get_tree().create_timer(0.3).timeout
+		var all: Array = []
+		_collect_buttons(title, all, "")
+		var open: Button = all.filter(func(b: Button) -> bool: return b.text == "기록 재진입")[0]
+		open.grab_focus()
+		for again in 2:
+			if how == "마우스로":
+				await _click(open.get_global_rect().get_center())
+			else:
+				await _tap(_key(KEY_ENTER))
+		_check("%s 두 번 눌러도 막이 골라지지 않는다" % how, GameState.has_run() and not GameState.reentry_run, "하던 판 %s" % GameState.has_run())
+		if GameState.reentry_run:
+			await _arrive(SceneRouter.BRIEFING)
+			continue
+		var layers: Array = title.get_children().filter(func(n: Node) -> bool: return n is CanvasLayer and (n as CanvasLayer).layer == 42)
+		_check("창은 하나만 열린다", layers.size() == 1, "%d개" % layers.size())
+		await get_tree().create_timer(1.2).timeout
+		await _tap(_key(KEY_ENTER))
+		_check("1초 뒤의 Enter 는 고른다", GameState.reentry_run and not GameState.has_run())
+		await _arrive(SceneRouter.BRIEFING)
+	get_tree().current_scene.queue_free()
+	SaveFile.erase(SMOKE_PAGES)
+	PalimpsestStore.path = PalimpsestStore.PALIMPSEST_PATH
+	RunStore.path = RunStore.RUN_PATH
+	GameState.playthrough_count = 0
+	await get_tree().process_frame
+
+# ㉗ 멈춤 메뉴를 연 사이에 흘러가는 것. 엔진을 여덟 배로 돌려 실제 1초에 8초를 본다.
+func _pause_holds_case() -> void:
+	RunStore.path = SMOKE_RUN
+	# 출구에 닿은 방. 레벨이 오를 만큼 모아 두어 카드까지 본다.
+	var stage: Node = await _hold_at("route_back_alley", 0)
+	GameState.player_level = 1
+	GameState.player_xp = GameState.xp_to_next()
+	stage.set("goal_reached", true)
+	(stage.get("stage_clear") as Object).call("_trigger_stage_clear")
+	await _sit(0.3)
+	_check("출구에 닿고 멈추면 방이 그대로 있다", stage.get("levelup_overlay") == null and GameState.current_stage == 0, "단계 %d" % GameState.current_stage)
+	await _go_on(6.0)
+	_check("계속하면 레벨업 카드가 뜬다", stage.get("levelup_overlay") != null)
+	get_tree().paused = false
+	stage.queue_free()
+	# 보스의 등장
+	stage = await _hold_at("route_lab", 8)
+	var sd: Object = stage.get("sentinel_director")
+	await _sit(1.0, 26.0)
+	_check("보스의 등장이 멈춘 자리에 있다", sd.get("_boss_intro_active"))
+	await _go_on(26.0)
+	_check("계속하면 등장이 끝난다", not sd.get("_boss_intro_active"))
+	# 보스가 쓰러진 뒤의 대화
+	sd.call("_on_boss_killed", Vector2(900.0, 600.0))
+	await _sit(0.5)
+	_check("쓰러진 뒤의 대화가 멈춤 메뉴 밑에서 열리지 않는다", StoryDialogue.active == null)
+	await _go_on(2.0)
+	_check("계속하면 대화가 열린다", StoryDialogue.active != null)
+	get_tree().paused = false
+	stage.queue_free()
+	# 라이벌이 체력을 잠그기 직전, 세계가 느려지는 1초
+	stage = await _hold_at("route_pump_station", 9)
+	Engine.time_scale = 1.0
+	stage.call("_play_rival_lock_beat", 4, 0)
+	for step in ["멈춘 동안에는 체력을 잠그는 장면이 메뉴 밑에서 열리지 않는다", "메뉴를 닫으면 그 장면이 처음부터 열린다"]:
+		await get_tree().create_timer(0.2, true, false, true).timeout
+		await _tap(_key(KEY_ESCAPE))
+		await get_tree().create_timer(1.4, true, false, true).timeout
+		var menu: bool = stage.get("pause_overlay") != null
+		_check(step, menu == (StoryDialogue.active == null), "메뉴 %s, 장면 %s" % [menu, StoryDialogue.active != null])
+	_check("닫을 때 한 번만 눌러도 메뉴가 닫힌다", stage.get("pause_overlay") == null)
+	get_tree().paused = false
+	stage.queue_free()
+	# ??? 방의 마지막 말
+	stage = await _hold_at("route_hidden", 6)
+	var room: Object = stage.get("archive")
+	room.set("archive_term1_done", true)
+	room.set("archive_active_term", "term_2")
+	room.call("_on_archive_finished")
+	await _sit(2.0)
+	_check("마지막 말에서 멈추면 방이 끝나지 않는다", not GameState.truth_seen)
+	await _go_on(12.0)
+	_check("계속하면 방이 끝난다", GameState.truth_seen)
+	Engine.time_scale = 1.0
+	stage.queue_free()
+	if get_tree().current_scene != null:
+		get_tree().current_scene.queue_free()
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+	# 앞으로 더할 타이머까지 잡는다. 멈춰도 흘러야 하는 것은 둘째 값에 true 를 적는다.
+	var loose: PackedStringArray = []
+	var files: PackedStringArray = ["res://scripts/Stage.gd", "res://scripts/Tutorial.gd"]
+	for dir in ["res://scripts/stage/", "res://scripts/boss/", "res://scripts/enemy/"]:
+		for f in DirAccess.get_files_at(dir):
+			if f.ends_with(".gd"):
+				files.append(dir + f)
+	for f in files:
+		var lines: PackedStringArray = FileAccess.get_file_as_string(f).split("\n")
+		for i in lines.size():
+			if lines[i].contains("create_timer(") and not lines[i].contains(", false)") and not lines[i].contains(", true, "):
+				loose.append("%s:%d" % [f.get_file(), i + 1])
+	_check("방에서 쓰는 타이머는 멈추면 선다", files.size() > 20 and loose.is_empty(), ", ".join(loose))
+
+func _hold_at(route_id: String, stage_idx: int) -> Node:
+	Engine.time_scale = 1.0
+	get_tree().current_scene = null
+	var stage: Node = await _boot(route_id, stage_idx)
+	Engine.time_scale = 8.0
+	return stage
+
+# 조금 지난 뒤 ESC 로 멈추고 오래 기다린다.
+func _sit(before: float, secs: float = 12.0) -> void:
+	await get_tree().create_timer(before).timeout
+	await _tap(_key(KEY_ESCAPE))
+	_check("ESC 로 멈췄다", get_tree().paused)
+	await get_tree().create_timer(secs).timeout
+
+# ESC 로 다시 이어 간다.
+func _go_on(secs: float) -> void:
+	await _tap(_key(KEY_ESCAPE))
+	await get_tree().create_timer(secs).timeout
+
+# ㉘ 장면 대화의 길게 누르기. 전투 도중에 열리는 대화가 많아 사격 키가 눌린 채일 때가 흔하다.
+func _held_skip_case() -> void:
+	var stage: Node = await _boot("route_back_alley", 0)
+	for key in [_key(KEY_J), _key(KEY_SPACE)]:
+		var down: InputEventKey = (key as InputEventKey).duplicate()
+		down.pressed = true
+		Input.parse_input_event(down)
+		await get_tree().create_timer(0.3).timeout
+		(stage.get("subtitles") as Object).call("_play_story_dialogue", [{"who": "rival", "text": "첫째 줄."}, {"who": "veil", "text": "둘째 줄."}])
+		await get_tree().create_timer(2.0).timeout
+		_check("%s 를 누른 채 열린 대화가 남아 있다" % (key as InputEventKey).as_text(), StoryDialogue.active != null)
+		await _tap(key)
+		_check("다시 누르면 다음으로 넘어간다", StoryDialogue.active != null and int(StoryDialogue.active.get("_idx")) == 1)
+		Input.parse_input_event(down)
+		await get_tree().create_timer(0.9).timeout
+		_check("뗐다가 길게 누르면 건너뛴다", StoryDialogue.active == null and not get_tree().paused)
+		await _tap(key)
+	stage.queue_free()
+	await get_tree().process_frame
+
+# ㉙ 첫 완주에만 나오는 기록 화면. 크레딧을 끝까지 본 사람에게 보여야 한다.
+func _stinger_case() -> void:
+	RunStore.path = SMOKE_RUN
+	get_tree().current_scene = null
+	GameState.start_main_game()
+	GameState.playthrough_count = 1
+	GameState.observer_stinger_seen = false
+	SceneRouter.go(get_tree(), SceneRouter.CREDITS)
+	var page: Node = await _arrive(SceneRouter.CREDITS)
+	await get_tree().process_frame
+	page.set("_scroll_y", float(page.get("_content_height")) + 200.0)
+	Engine.time_scale = 8.0
+	var shown: float = 0.0
+	var clock: SceneTreeTimer = get_tree().create_timer(16.0)
+	while clock.time_left > 0.0 and not page.get("_menu_shown"):
+		await get_tree().process_frame
+		if page.get("_stinger_label") != null:
+			shown += get_process_delta_time()
+	Engine.time_scale = 1.0
+	_check("기록 화면을 읽을 시간이 있다", shown > 6.0, "%.2f초" % shown)
+	_check("그다음에 메뉴가 뜬다", page.get("_menu_shown") and GameState.observer_stinger_seen)
+	page.queue_free()
+	GameState.playthrough_count = 0
+	GameState.observer_stinger_seen = false
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+
+# ㉚ 코어 앞 복도. 이 장면에서 할 수 있는 것은 걷는 것뿐이라, 안내대로 눌러도 걷지 않으면 게임이 멈춘 것으로 보인다.
+func _tunnel_pad_case() -> void:
+	GameState.start_main_game()
+	GameState.core_tunnel_live = true
+	var walk: Node = (load(SceneRouter.CORE_TUNNEL) as PackedScene).instantiate()
+	add_child(walk)
+	while str(walk.get("_phase")) == "fade_in":
+		await get_tree().process_frame
+	var at: float = 0.0
+	for way in [["스틱을 위로", _stick(JOY_AXIS_LEFT_Y, -1.0), 1.0], ["십자 단추 위", _pad(JOY_BUTTON_DPAD_UP), 1.0],
+			["스틱을 아래로", _stick(JOY_AXIS_LEFT_Y, 1.0), -1.0], ["십자 단추 아래", _pad(JOY_BUTTON_DPAD_DOWN), -1.0]]:
+		var push: InputEvent = way[1]
+		if push is InputEventJoypadButton:
+			(push as InputEventJoypadButton).pressed = true
+		Input.parse_input_event(push)
+		await get_tree().create_timer(1.0).timeout
+		var now: float = float(walk.get("player_z"))
+		_check("%s 밀면 그쪽으로 걷는다" % way[0], (now - at) * float(way[2]) > 40.0, "%.0f → %.0f" % [at, now])
+		var let_go: InputEvent = push.duplicate()
+		if let_go is InputEventJoypadButton:
+			(let_go as InputEventJoypadButton).pressed = false
+		else:
+			(let_go as InputEventJoypadMotion).axis_value = 0.0
+		Input.parse_input_event(let_go)
+		await get_tree().create_timer(0.8).timeout
+		at = float(walk.get("player_z"))
+	walk.queue_free()
+	GameState.core_tunnel_live = false
+	await get_tree().process_frame
+
+func _stick(axis: JoyAxis, to: float) -> InputEventJoypadMotion:
+	var e := InputEventJoypadMotion.new()
+	e.axis = axis
+	e.axis_value = to
+	return e
+
+# ㉛ 세로로 든 폰. 화면 배율이 16:9 를 지키므로 보이는 크기로는 세로인지 알 수 없다.
+func _portrait_case() -> void:
+	var card: Control = OrientationGuard.get("_card")
+	var was: int = OrientationGuard.get("_touch_cached")
+	var tall := Vector2i(390, 844)
+	var wide := Vector2i(844, 390)
+	OrientationGuard.set("_touch_cached", 0)
+	await _turn(tall)
+	_check("컴퓨터의 세로로 긴 창에서는 뜨지 않는다", not card.visible)
+	OrientationGuard.set("_touch_cached", 1)
+	await _turn(wide)
+	_check("가로로 들면 뜨지 않는다", not card.visible)
+	RunStore.path = SMOKE_RUN
+	var stage: Node = await _boot("route_back_alley", 0)
+	await _turn(tall)
+	_check("방에서 세로로 돌리면 안내가 뜨고 멈춘다", card.visible and get_tree().paused, "안내 %s, 멈춤 %s" % [card.visible, get_tree().paused])
+	await _turn(wide)
+	_check("가로로 돌리면 이어진다", not card.visible and not get_tree().paused, "안내 %s, 멈춤 %s" % [card.visible, get_tree().paused])
+	stage.queue_free()
+	await get_tree().process_frame
+	var hit: Array = [0]
+	var b: Button = UiKit.button("밑에 있는 버튼")
+	b.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	b.pressed.connect(func() -> void: hit[0] += 1)
+	add_child(b)
+	await _turn(tall)
+	await _click(Vector2(tall) * 0.5)
+	_check("안내에 가린 버튼은 눌리지 않는다", hit[0] == 0)
+	await _turn(wide)
+	await _click(Vector2(wide) * 0.5)
+	_check("안내가 걷히면 눌린다", hit[0] == 1, "%d번" % hit[0])
+	b.queue_free()
+	OrientationGuard.set("_touch_cached", was)
+	get_window().content_scale_factor = 1.0
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+
+func _turn(to: Vector2i) -> void:
+	get_window().size = to
+	for i in 6:
+		await get_tree().process_frame
+
+# ㉜ 새 키를 받는 칸. 받는 동안에는 설정 창이 닫기 키까지 이 칸에 넘기므로, 빠져나올 길이 없으면 게임을 꺼야 한다.
+func _key_capture_case() -> void:
+	var before: Dictionary = {}
+	for act in SettingsKeybindTab.ACTIONS:
+		var id: String = str((act as Dictionary)["id"])
+		before[id] = InputMap.action_get_events(id)
+	_bind_like_main()
+	var win: Control = (load("res://scripts/Settings.gd") as GDScript).new()
+	add_child(win)
+	await get_tree().create_timer(1.2).timeout
+	var tab: Node = win.get("keybind_tab")
+	var slot: Button = ((tab.get("key_buttons") as Dictionary)["move_left"] as Array)[0]
+	slot.grab_focus()
+	await _tap(_pad(JOY_BUTTON_A))
+	_check("패드 A 로 칸을 열면 새 키를 기다린다", tab.call("is_capturing"))
+	await _tap(_pad(JOY_BUTTON_B))
+	_check("패드 B 로 빠져나온다", not tab.call("is_capturing") and is_instance_valid(win) and not win.is_queued_for_deletion() and slot.has_focus())
+	slot.pressed.emit()
+	var touch := InputEventMouseButton.new()
+	touch.device = InputEvent.DEVICE_ID_EMULATION
+	touch.button_index = MOUSE_BUTTON_LEFT
+	await _tap(touch)
+	_check("화면을 두드려도 칸에 마우스가 들어가지 않는다", not tab.call("is_capturing")
+		and not InputMap.action_get_events("move_left").any(func(e: InputEvent) -> bool: return e is InputEventMouseButton), tab.call("_event_label", InputMap.action_get_events("move_left")[0]))
+	slot.pressed.emit()
+	await _tap(_key(KEY_H))
+	_check("키보드로는 바뀐다", slot.text == KeyNames.of(KEY_H), slot.text)
+	tab.call("_apply_default_keybindings")
+	_check("기본값으로 되돌려도 P 로 멈춘다", _key(KEY_P).is_action("pause"))
+	win.queue_free()
+	for id in before:
+		InputMap.action_erase_events(id)
+		for e in before[id]:
+			InputMap.action_add_event(id, e)
+	await get_tree().process_frame
+
+# ㉝ 둘째 번호로 잡힌 패드. 다른 장치가 먼저 잡히면 하나뿐인 패드도 1번이 된다.
+func _any_pad_case() -> void:
+	SettingsStore.path = "user://smoke_settings.cfg"
+	_bind_like_main()
+	for when in ["처음 켰을 때", "저장을 다시 읽은 뒤", "기본값으로 되돌린 뒤"]:
+		if when == "저장을 다시 읽은 뒤":
+			SettingsStore.save_settings()
+			SettingsStore.load_settings()
+		elif when == "기본값으로 되돌린 뒤":
+			var tab := SettingsKeybindTab.new()
+			tab.call("_apply_default_keybindings")
+			tab.free()
+		var dead: PackedStringArray = []
+		for pair in [[JOY_BUTTON_A, "ui_accept"], [JOY_BUTTON_B, "ui_cancel"], [JOY_BUTTON_A, "jump"], [JOY_BUTTON_X, "attack"],
+				[JOY_BUTTON_B, "dash"], [JOY_BUTTON_Y, "skill"], [JOY_BUTTON_START, "pause"], [JOY_BUTTON_DPAD_LEFT, "move_left"]]:
+			var e: InputEventJoypadButton = _pad(pair[0])
+			e.device = 1
+			if not e.is_action(pair[1]):
+				dead.append(str(pair[1]))
+		var push: InputEventJoypadMotion = _stick(JOY_AXIS_LEFT_X, 1.0)
+		push.device = 1
+		if not push.is_action("move_right"):
+			dead.append("스틱 move_right")
+		_check("%s, 1번 패드가 모두 듣는다" % when, dead.is_empty(), ", ".join(dead))
+	SaveFile.erase(SettingsStore.path)
+	SettingsStore.path = SettingsStore.SETTINGS_PATH
+	InputMap.load_from_project_settings()
+	await get_tree().process_frame
+
+# ㉞ 웹에서는 곡을 쓸 때 받는다. 다 받기 전에 방을 나가 타이틀로 돌아오는 일이 흔하다.
+func _bgm_wait_case() -> void:
+	BgmPlayer.play("main_theme")
+	await get_tree().process_frame
+	BgmPlayer.set("_web", true)
+	BgmPlayer.play("pursuit")
+	_check("아직 받지 못한 곡은 기다린다", BgmPlayer.get("_waiting") == "pursuit" and BgmPlayer.is_processing())
+	BgmPlayer.play("main_theme")
+	_check("앞 곡을 쓰는 화면으로 돌아오면 잊는다", BgmPlayer.get("_waiting") == "" and not BgmPlayer.is_processing(), "'%s'" % BgmPlayer.get("_waiting"))
+	BgmPlayer.set("_web", false)
+
+# ㉟ 곡은 방에 들어설 때 바뀌므로, 들어서자마자 멈추면 커지는 중인 곡을 먹먹하게 해야 한다.
+func _bgm_duck_case() -> void:
+	BgmPlayer.set_ducked(false)
+	BgmPlayer.play("main_theme")
+	await get_tree().create_timer(1.5).timeout
+	BgmPlayer.play("early")
+	for down in [true, false]:
+		await get_tree().create_timer(0.3).timeout
+		BgmPlayer.set_ducked(down)
+		if down:
+			await get_tree().create_timer(1.5).timeout
+			_loud("막 바뀐 곡을 멈추면 먹먹해진다")
+			BgmPlayer.play("mid_late")
+	await get_tree().create_timer(1.5).timeout
+	_loud("먹먹한 채 바뀐 곡도 계속하면 제 음량이다")
+
+func _loud(label: String) -> void:
+	var on: Node = (BgmPlayer.get("_players") as Array)[BgmPlayer.get("_active_idx")]
+	var want: float = BgmPlayer.call("_target_db")
+	_check(label, absf(float(on.get("volume_db")) - want) < 0.5, "%.1f, 맞는 음량 %.1f" % [on.get("volume_db"), want])
+
+# ㊱ 저장하는 도중에 게임이나 컴퓨터가 꺼지면 파일은 앞부분만 남는다. 타이틀이 뜨면서 곧바로 다시 저장하므로,
+# 그때 못 읽으면 결말 기록이 영영 사라진다. 줄 끝에서 잘린 파일은 멀쩡해 보여서 스킬만 빠진 채 이어졌다.
+func _broken_save_case() -> void:
+	RunStore.path = SMOKE_RUN
+	PalimpsestStore.path = SMOKE_PAGES
+	SettingsStore.path = "user://smoke_settings.cfg"
+	GameState.start_main_game()
+	GameState.skills["fire_boost"] = 1
+	GameState.endings_seen = ["truth", "leave_hi"]
+	GameState.save_act_snapshot()
+	GameState.promote_act_snapshots()
+	for n in 2:
+		GameState.save_run()
+		GameState.save_act_snapshot()
+		GameState.save_settings()
+	var holds: Array = [
+		["이어하기", RunStore.path, func() -> bool:
+			return GameState.continue_run() != "" and GameState.skills.has("dash") and GameState.skills.has("fire_boost")],
+		["막 기록", PalimpsestStore.path, func() -> bool:
+			GameState.save_act_snapshot()
+			return int(GameState.get_act_snapshot_summary(0).get("skill_count", 0)) == GameState.STARTING_SKILLS.size() + 1],
+		["결말", SettingsStore.path, func() -> bool:
+			GameState.endings_seen = []
+			for n in 2:      # 켤 때마다 읽고 곧바로 다시 적는다
+				GameState.load_settings()
+				GameState.save_settings()
+			return GameState.endings_seen.size() == 2]]
+	for row in holds:
+		var file: String = row[1]
+		var whole: PackedByteArray = FileAccess.get_file_as_bytes(file)
+		var spare: PackedByteArray = FileAccess.get_file_as_bytes(file + ".bak")
+		var cuts: int = 0
+		var lost: Array = []
+		for n in whole.size():
+			if n % 40 != 0 and whole[n - 1] != 10:
+				continue
+			cuts += 1
+			_put(file, whole.slice(0, n))
+			_put(file + ".bak", spare)
+			if not (row[2] as Callable).call():
+				lost.append(n)
+		_check("어디서 잘려도 %s 기록이 남는다" % row[0], cuts > 20 and lost.is_empty(), "%d곳 가운데 %d곳에서 잃음" % [cuts, lost.size()])
+		_put(file, whole)
+	# 6월 데모와 그 뒤의 시험판은 표시 없이 적었다.
+	var old := ConfigFile.new()
+	old.set_value("flags", "endings_seen", ["truth"])
+	old.save(SettingsStore.path)
+	GameState.load_settings()
+	_check("표시가 없는 옛 파일도 읽는다", GameState.endings_seen == ["truth"], str(GameState.endings_seen))
+	# 지운 다음 새로 적은 파일이 깨져도 지운 기록이 돌아오면 안 된다.
+	GameState.endings_seen = ["truth", "leave_hi"]
+	GameState.save_settings()
+	GameState.save_settings()
+	get_tree().current_scene = null
+	var tab := SettingsDataTab.new()
+	add_child(tab)
+	for n in 2:
+		tab.call("_on_data_reset_pressed")
+	_put(SettingsStore.path, PackedByteArray())
+	GameState.load_settings()
+	_check("지운 기록은 되살아나지 않는다", GameState.endings_seen.is_empty() and not GameState.has_run() and not GameState.has_any_confirmed_snapshot(),
+		"결말 %s, 이어하기 %s, 막 기록 %s" % [GameState.endings_seen, GameState.has_run(), GameState.has_any_confirmed_snapshot()])
+	await _arrive(SceneRouter.TITLE)
+	get_tree().current_scene.queue_free()
+	tab.queue_free()
+	SettingsStore.forget()
+	SettingsStore.path = SettingsStore.SETTINGS_PATH
+	PalimpsestStore.path = PalimpsestStore.PALIMPSEST_PATH
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+
+func _put(file: String, raw: PackedByteArray) -> void:
+	var fa: FileAccess = FileAccess.open(file, FileAccess.WRITE)
+	fa.store_buffer(raw)
+	fa.close()
+
+# ㊲ 데모와 본편은 게임 이름이 같아서 저장 폴더를 함께 쓴다. 데모를 하던 사람이 본편을 켜면 이 파일부터 읽는다.
+func _demo_save_case() -> void:
+	RunStore.path = SMOKE_RUN
+	SettingsStore.path = "user://smoke_settings.cfg"
+	var cf := ConfigFile.new()
+	cf.set_value("meta", "version", 3)
+	cf.set_value("flags", "tutorial_done", true)
+	cf.set_value("flags", "seen_enemies", ["patrol", "sniper", "drone", "bomber", "shield"])
+	cf.set_value("flags", "endings_seen", ["A", "C", "D"])
+	cf.set_value("flags", "playthrough_count", 3)
+	cf.set_value("display", "window_size_index", 0)
+	cf.set_value("audio", "bgm", 0.4)
+	cf.set_value("input", "attack", [{"type": "key", "code": KEY_Q}])
+	cf.save(SettingsStore.path)
+	var run := ConfigFile.new()
+	run.set_value("meta", "version", 1)
+	run.set_value("run", "current_stage", 4)
+	run.save(SMOKE_RUN)
+	GameState.load_settings()
+	_check("도감과 볼륨을 이어받고, 옛 조작법과 하던 판은 이어받지 않는다", GameState.tutorial_done and GameState.seen_enemies.size() == 5
+		and is_equal_approx(GameState.bgm_volume, 0.4) and not _key(KEY_Q).is_action("attack") and not GameState.has_run())
+	_check("데모의 결말은 세지 않는다", GameState.endings_seen.is_empty(), "%d/9" % GameState.endings_seen.size())
+	var told: Array = []
+	for id in ["extract_hi", "extract_lo", "destroy_hi", "destroy_lo", "conceal_hi", "conceal_lo", "leave_hi", "leave_lo", "truth"]:
+		GameState.record_ending(id)
+		if "아홉 가지" in "".join(VeilDialogue.get_intro_veil_lines()):
+			told.append(GameState.endings_seen.size())
+	_check("VEIL 은 아홉 가지를 다 본 다음에만 다 봤다고 말한다", told == [9], str(told))
+	SettingsStore.forget()
+	GameState.forget_run()
+	GameState.reset_meta_memory()
+	SettingsStore.path = SettingsStore.SETTINGS_PATH
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+
+# ㊳ 전체 화면은 F11 과 브라우저의 Esc 로도 바뀐다. 이 하니스에는 창이 없어서 언제나 전체 화면이 아니다.
+func _fullscreen_switch_case() -> void:
+	GameState.fullscreen = true      # 브라우저는 다음에 열 때 늘 창으로 연다
+	var tab := SettingsAvTab.new()
+	add_child(tab)
+	var all: Array = []
+	_collect_buttons(tab, all, "")
+	var sw: UiSwitch = all.filter(func(b: Button) -> bool: return b is UiSwitch)[0]
+	_check("전체 화면이 아니면 꺼짐으로 보인다", not sw.button_pressed)
+	sw.set_pressed_no_signal(true)
+	get_window().size = Vector2i(1280, 720)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check("스위치를 거치지 않고 화면이 바뀌면 따라간다", not sw.button_pressed)
+	_check("상태를 적은 글도 함께 바뀐다", str((sw.get("_state") as Label).text) == SettingsWidgets.on_off(false), str((sw.get("_state") as Label).text))
+	tab.queue_free()
+	# 엔진의 window_set_mode 는 canvas 를 전체 화면으로 만든다. F11 이 문서를 전체 화면으로 만든 위에 겹치면 끌 수 없다.
+	var src: String = (load("res://scripts/GameState.gd") as GDScript).source_code
+	src = src.substr(src.find("func apply_display_settings"), 900)
+	var web: int = src.find("set_web_fullscreen(fullscreen)")
+	_check("웹에서는 엔진의 창 모드를 쓰지 않는다", web > 0 and web < src.find("window_set_mode("))
+	GameState.fullscreen = false
+	await get_tree().process_frame
+
+# ㊴ 브라우저는 손가락을 떼는 순간(touchend)에야 사용자가 눌렀다고 인정한다. 댈 때 청하면 첫 두드림에는 아무 일도 없다.
+func _tap_fullscreen_case() -> void:
+	var asks: Callable = func(e: InputEvent) -> bool: return OrientationGuard.call("_is_gesture", e)
+	var finger := InputEventScreenTouch.new()
+	finger.pressed = true
+	_check("손가락을 댈 때는 청하지 않는다", not asks.call(finger))
+	finger.pressed = false
+	_check("뗄 때 청한다", asks.call(finger))
+	var twin := InputEventMouseButton.new()
+	twin.device = InputEvent.DEVICE_ID_EMULATION
+	twin.pressed = true
+	_check("손가락이 만든 가짜 클릭으로는 청하지 않는다", not asks.call(twin))
+	twin.device = 0
+	_check("진짜 마우스와 키보드는 누를 때 청한다", asks.call(twin) and asks.call(_pressed(KEY_ENTER)))
+	await get_tree().process_frame
+
+func _pressed(code: Key) -> InputEventKey:
+	var e: InputEventKey = _key(code)
+	e.pressed = true
+	return e
+
+# ㊵ 하트가 왜 잠겼는지 말해 주는 장면은 이것뿐이다. 첫 방에서 못 봤으면 다음 방에서 나와야 한다.
+func _lock_scene_case() -> void:
+	RunStore.path = SMOKE_RUN
+	for pair in [["route_freight_lift", 9, 3, "rival_lock_beat4_shown"], ["route_relay_station", 12, 5, "rival_lock_beat5_shown"]]:
+		var flag: String = pair[3]
+		get_tree().current_scene = null
+		var stage: Node = await _boot(str(pair[0]), int(pair[1]), func() -> void:
+			GameState.player_max_hp = int(pair[2]))
+		for room in 3:
+			await get_tree().create_timer(2.0 if room == 0 else 6.0).timeout
+			var open: bool = StoryDialogue.active != null
+			_check("%s 방%d: %s" % [pair[0], room + 1, ["2초 만에 지나가면 장면이 아직이다", "못 본 장면이 나온다", "두 번 나오지 않는다"][room]],
+				open == (room == 1) and bool(GameState.get(flag)) == (room > 0), "장면 %s, 본 것으로 %s" % [open, GameState.get(flag)])
+			while StoryDialogue.active != null:
+				await _tap(_key(KEY_ENTER))
+				await get_tree().create_timer(0.3).timeout
+			if room < 2:
+				(stage.get("stage_clear") as Object).call("_on_goal_reached", stage.get("player"))
+				var old: Node = stage
+				stage = await _arrive(SceneRouter.STAGE)
+				if is_instance_valid(old) and old != stage:
+					old.queue_free()
+		stage.queue_free()
+		await get_tree().process_frame
+	RunStore.path = RunStore.RUN_PATH
+
+# ㊶ 가짜 클리어는 화면을 검게 덮고 공격을 막는다. 그 밑에서 쓰러지면 사망 화면이 "STAGE CLEAR" 밑에 깔린다.
+func _fake_clear_case() -> void:
+	for dying in [false, true]:
+		var room: Node = await _boot("route_core_recovery", 13, func() -> void:
+			GameState.rival_phase_reached = 1
+			GameState.rival_fake_clear_seen = true
+			GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"])
+		room.set("death_transition_enabled", false)
+		await get_tree().create_timer(1.6).timeout
+		var rd: Object = _rd(room)
+		var pl: Node2D = room.get("player")
+		if dying:
+			_die_now()
+		var cores: Array = get_tree().get_nodes_in_group("enemy").filter(func(e: Node) -> bool: return e.has_meta("rival_node"))
+		_check("제어 코어 둘이 서 있다", cores.size() == 2, str(cores.size()))
+		for c in cores:
+			c.call("take_damage", 99999, 1)
+		for i in 4:
+			await get_tree().process_frame
+		if dying:
+			_check("쓰러지는 중에 코어가 부서져도 클리어 화면이 뜨지 않는다", rd.get("_fake_clear_layer") == null)
+		else:
+			_check("코어가 모두 부서지면 가짜 클리어가 시작된다", rd.get("_fake_clear_layer") != null)
+			GameState.player_hp = 1
+			var fire := FirePatch.new()
+			room.add_child(fire)
+			fire.setup(pl.global_position)
+			for i in 90:
+				pl.global_position = fire.global_position
+				await get_tree().physics_frame
+			_check("그동안 불 속에 서 있어도 쓰러지지 않는다", GameState.player_hp == 1 and not bool(room.get("_death_beat_active")), "체력 %d" % GameState.player_hp)
+			if is_instance_valid(fire):
+				fire.queue_free()
+			await get_tree().create_timer(4.0).timeout
+			_check("끝나면 다시 맞는다", rd.get("_fake_clear_layer") == null and not bool(pl.get("clear_protect")))
+		await get_tree().create_timer(1.1, true, false, true).timeout
+		Engine.time_scale = 1.0
+		get_tree().paused = false
+		room.queue_free()
+		await get_tree().process_frame
+
+# ㊷ 브라우저는 터치 화면이 달린 노트북에서도 손가락을 셀 수 있다고 답한다. 기기마다 브라우저가 실제로 답하는 말로 가른다.
+func _touch_laptop_case() -> void:
+	for row in [
+		["터치 노트북", true, true, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36", false],
+		["터치 크롬북", true, true, "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36", false],
+		["자판을 뗀 윈도우 태블릿", true, false, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36", true],
+		["안드로이드 폰", true, false, "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36", true],
+		["펜이 달린 안드로이드 폰", true, true, "Mozilla/5.0 (Linux; Android 14; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36", true],
+		["아이폰", true, false, "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1", true],
+		["맥이라고 답하는 아이패드", true, false, "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15", true],
+		["터치가 없는 컴퓨터", false, true, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36", false],
+	]:
+		var r: Array = row
+		var said: bool = OrientationGuard.is_handheld(bool(r[1]), bool(r[2]), str(r[3]))
+		_check("%s: %s 배치로 켠다" % [r[0], "터치" if bool(r[4]) else "컴퓨터"], said == bool(r[4]))
+	# 노트북의 화면을 손가락으로 눌러도 대화는 한 번에 한 줄만 넘어간다.
+	_bind_like_main()
+	get_window().size = Vector2i(1280, 720)
+	var stage: Node = await _boot("route_back_alley", 0)
+	(stage.get("subtitles") as Object).call("_play_story_dialogue", [{"who": "rival", "text": "첫째 줄입니다."}, {"who": "veil", "text": "둘째 줄입니다."}, {"who": "veil", "text": "셋째 줄입니다."}])
+	await get_tree().create_timer(2.5).timeout
+	var talk: Object = StoryDialogue.active
+	_check("첫 줄이 다 나왔다", talk != null and int(talk.get("_idx")) == 0 and not bool(talk.get("_typing")))
+	for down in [true, false]:
+		var finger := InputEventScreenTouch.new()
+		finger.position = Vector2(640.0, 300.0)
+		finger.pressed = down
+		Input.parse_input_event(finger)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	_check("손가락으로 한 번 누르면 둘째 줄이 나오고, 그 줄을 끝까지 찍는다", int(talk.get("_idx")) == 1 and bool(talk.get("_typing")), "%s번째 줄, 찍는 중 %s" % [talk.get("_idx"), talk.get("_typing")])
+	talk.call("_skip_all")
+	stage.queue_free()
+	await get_tree().process_frame
+
+# ㊸ 조작 안내.
 func _key_guide_case() -> void:
 	var stage: Node = await _boot("route_back_alley", 0)
 	await _tap_key(KEY_RIGHT)

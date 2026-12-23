@@ -19,7 +19,17 @@ const INK: Color = Color(0.035, 0.040, 0.048)
 static func _a(c: Color, a: float) -> Color:
 	return Color(c.r, c.g, c.b, a)
 
-# 구운 방(BakedRoom)에서는 장치의 그림이 방에 함께 구워져 있다. 부르는 쪽이 자식 수를 세기도 하므로 빈 노드를 하나 붙인다.
+# 이 붙박이를 방과 함께 구웠는가. 방을 짓는 사람이 tools/bake/Devices.gd 의 place 로 놓은 것은 방의 자리표(rig 의 devices)에 이름이 적혀 있다.
+# 적혀 있지 않으면 구운 방에서도 게임이 그 위에 그리고 방의 빛으로 비춘다(DeviceBaked).
+static func baked_in(what: String) -> bool:
+	if BakedRoom.live == null:
+		return false
+	var rig: Dictionary = BakedRoom.live._rig
+	if rig.has("devices"):
+		return (rig["devices"] as Array).has(what)
+	return rig.has("door")      # 견본 방(freight_lift_0)은 목록이 생기기 전에 구웠고, 문과 레일이 모두 들어 있다
+
+# 방과 함께 구운 장치의 자리. 부르는 쪽이 자식 수를 세기도 하므로 빈 노드를 하나 붙인다.
 static func _blank(host: Node) -> Node2D:
 	var n := Node2D.new()
 	host.add_child(n)
@@ -38,8 +48,10 @@ static func lit(c: Color, k: float) -> Color:
 
 # ── 상태등 ────────────────────────────────────────────────
 
-# 네모난 등 하나. 둘레로 빛이 번진다. 색은 set_lamp 로 바꾼다.
-static func lamp(host: Node, at: Vector2, w: float, h: float, col: Color, z: int = 0, reach: float = 26.0) -> Node2D:
+# 네모난 등 하나. 둘레로 빛이 번진다. 색은 set_lamp 로 바꾼다. roof 를 적으면 그 높이(월드 y) 위로는 그리지 않는다(구운 그림만).
+static func lamp(host: Node, at: Vector2, w: float, h: float, col: Color, z: int = 0, reach: float = 26.0, roof: float = -INF) -> Node2D:
+	if BakedDevice.here("common"):
+		return DeviceBaked.lamp(host, at, w, h, col, z, reach, roof)
 	var p := MeshPainter.new()
 	p.rect(-w * 0.5 - 1.5, -h * 0.5 - 1.5, w + 3.0, h + 3.0, Color(0, 0, 0, 0.85))
 	p.rect_v(-w * 0.5, -h * 0.5, w, h, Color(1.0, 1.0, 1.0), Color(0.78, 0.78, 0.78))
@@ -59,6 +71,10 @@ static func set_lamp(n: Node2D, col: Color) -> void:
 
 # 관문의 틀. 문이 올라간 뒤에도 남아 "여기가 문이었다"를 보여 준다. 원점은 문 위쪽 가운데.
 static func gate_frame(host: Node, at: Vector2, h: float, z: int) -> Node2D:
+	if baked_in("gate"):
+		return _blank(host)
+	if BakedDevice.here("still"):
+		return DeviceBaked.gate_frame(host, at, h, z)
 	var p := MeshPainter.new()
 	_metal(p)
 	var s: Color = STEEL
@@ -89,8 +105,10 @@ static func gate_frame(host: Node, at: Vector2, h: float, z: int) -> Node2D:
 	n.position = at
 	return n
 
-# 철문. 두께 48 의 판이 위로 올라간다. 원점은 위쪽 가운데.
-static func gate_door(host: Node, h: float) -> Node2D:
+# 철문. 두께 48 의 판이 위로 올라간다. 원점은 위쪽 가운데. 구운 그림은 roof(월드 y)보다 위를 그리지 않아 구동부 속으로 들어가 보인다.
+static func gate_door(host: Node, h: float, roof: float = -INF) -> Node2D:
+	if BakedDevice.here("common"):
+		return DeviceBaked.gate_door(host, h, roof)
 	var p := MeshPainter.new()
 	_metal(p, 0.16)
 	var s: Color = STEEL.lightened(0.05)
@@ -145,6 +163,10 @@ static func gate_field(host: Node, h: float) -> Node2D:
 
 # 빛 차단막을 쏘는 위아래 발광기. 막이 꺼져도 남는다.
 static func gate_emitters(host: Node, at: Vector2, h: float, z: int) -> Node2D:
+	if baked_in("emitters"):
+		return _blank(host)
+	if BakedDevice.here("still"):
+		return DeviceBaked.gate_emitters(host, at, h, z)
 	var p := MeshPainter.new()
 	_metal(p)
 	var s: Color = STEEL
@@ -163,6 +185,8 @@ static func gate_emitters(host: Node, at: Vector2, h: float, z: int) -> Node2D:
 # 레버에서 문까지 벽을 따라가는 전선관. 칸마다 작은 등이 있어 무엇이 무엇을 여는지 눈으로 따라갈 수 있다.
 # 돌려주는 노드는 등만 모은 것이다. set_lamp 로 색을 바꾼다.
 static func signal_line(host: Node, pts: PackedVector2Array, z: int, col: Color) -> Node2D:
+	if BakedDevice.here("common") and BakedDevice.here("still"):
+		return DeviceBaked.signal_line(host, pts, z, col)
 	var p := MeshPainter.new()
 	_metal(p, 0.08)
 	p.path(pts, 5.0, STEEL.darkened(0.52))
@@ -229,6 +253,11 @@ static func zone_paint(host: Node, at: Vector2, w: float, z: int) -> Node2D:
 
 # 벽을 파낸 대피 칸. 안쪽 벽과 천장이 보이는 깊이, 하늘색 안전등, 바닥의 파란 띠. 원점은 바닥 가운데.
 static func niche(host: Node, at: Vector2, half: float, h: float, z_back: int, z_front: int) -> void:
+	if baked_in("niche"):
+		return
+	if BakedDevice.here("still"):
+		DeviceBaked.niche(host, at, half, h, z_back)
+		return
 	var p := MeshPainter.new()
 	var s: Color = STEEL
 	var x0: float = -half
@@ -295,6 +324,8 @@ const VAN_PAINT: Array[Color] = [Color(0.36, 0.42, 0.48), Color(0.40, 0.40, 0.37
 # 부서지는 엄폐물. style: car 정비차, container 적재함, barricade 방벽. dmg 는 맞은 횟수, hp 는 처음 내구.
 # 원점은 바닥 가운데. 윗면이 판정과 같은 높이라 밟고 설 수 있다.
 static func cover(host: Node, w: float, h: float, style: String, dmg: int, hp: int, key: int) -> Node2D:
+	if BakedDevice.here("cover"):
+		return DeviceBaked.cover(host, w, h, style, dmg, hp, key)
 	var p := MeshPainter.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9241 + key * 131
@@ -507,6 +538,10 @@ static func spikes(host: Node, at: Vector2, w: float, hot: bool) -> Node2D:
 
 # 바닥에 선 스위치 함. 원점은 레버 노드. 발치는 y = 32.
 static func lever_base(host: Node, z: int) -> Node2D:
+	if baked_in("lever"):
+		return _blank(host)
+	if BakedDevice.here("still"):
+		return DeviceBaked.lever_base(host, z)
 	var p := MeshPainter.new()
 	p.glow(Vector2(0.0, 32.0), 26.0, 6.0, Color(0, 0, 0, 0.7), 1.0)
 	_metal(p)
@@ -524,6 +559,8 @@ static func lever_base(host: Node, z: int) -> Node2D:
 
 # 손잡이. 원점이 도는 축이다. 손잡이 끝의 공은 흰색으로 그려 상태 색으로 물들인다.
 static func lever_handle(host: Node) -> Array[Node2D]:
+	if BakedDevice.here("common"):
+		return DeviceBaked.lever_handle(host)
 	var root := Node2D.new()
 	root.position = Vector2(0.0, 6.0)
 	host.add_child(root)
@@ -564,6 +601,8 @@ static func plate(host: Node, w: float, t: float) -> Array[Node2D]:
 
 # 조작 표지를 거는 판. at 은 판의 가운데, hang 은 위쪽 관까지 이어지는 줄의 길이.
 static func sign_board(host: Node, at: Vector2, size: Vector2, hang: float, z: int = 0) -> Node2D:
+	if BakedDevice.here("common"):
+		return DeviceBaked.sign_board(host, at, size, hang, z)
 	var p := MeshPainter.new()
 	var x: float = at.x - size.x * 0.5
 	var y: float = at.y - size.y * 0.5
@@ -581,6 +620,8 @@ static func sign_board(host: Node, at: Vector2, size: Vector2, hang: float, z: i
 
 # 집으면 다음으로 넘어가는 표식. 경험치와 같은 초록이다. 원점은 가운데.
 static func token(host: Node) -> Node2D:
+	if BakedDevice.here("common"):
+		return DeviceBaked.gem(host, 17.0, Color(0.45, 0.96, 0.66), 0.3, 0.42)
 	var p := MeshPainter.new()
 	var g: Color = Color(0.45, 0.96, 0.66)
 	p.begin_light(MeshPainter.PULSE, 0.0)
@@ -594,10 +635,12 @@ static func token(host: Node) -> Node2D:
 
 # ── 움직이는 것 ───────────────────────────────────────────
 
-# 이동 발판이 타고 다니는 레일. 어디까지 가는지 먼저 보여 준다. 좌표는 발판 가운데가 오가는 두 점(월드).
-static func platform_rail(host: Node, a: Vector2, b: Vector2, z: int) -> Node2D:
-	if BakedRoom.live != null:
+# 이동 발판이 타고 다니는 레일. 어디까지 가는지 먼저 보여 준다. 좌표는 발판 가운데가 오가는 두 점(월드), w 는 발판의 너비.
+static func platform_rail(host: Node, a: Vector2, b: Vector2, z: int, w: float = 0.0) -> Node2D:
+	if baked_in("rail"):
 		return _blank(host)
+	if BakedDevice.here("still"):
+		return DeviceBaked.platform_rail(host, a, b, z, w)
 	var p := MeshPainter.new()
 	_metal(p, 0.10)
 	var d: Vector2 = (b - a).normalized()
@@ -622,8 +665,10 @@ static func platform_rail(host: Node, a: Vector2, b: Vector2, z: int) -> Node2D:
 
 # 이동 발판. 원점은 발판 가운데, 밟는 면은 y = -12.
 static func moving_platform(host: Node, w: float) -> Node2D:
-	if BakedRoom.live != null:
+	if BakedRoom.live != null and BakedRoom.live._rig.has("movers"):      # 이 방의 발판은 방과 함께 구웠다
 		return BakedRoom.live.mover(host as Node2D)
+	if BakedDevice.here("common"):
+		return DeviceBaked.moving_platform(host, w)
 	var x0: float = -w * 0.5
 	var p := MeshPainter.new()
 	BackdropProps.shade_below(p, x0 + 6.0, 12.0, w - 12.0, 24.0, 0.40)
@@ -646,8 +691,10 @@ static func moving_platform(host: Node, w: float) -> Node2D:
 		p.disc(Vector2(float(wx), 2.0), 2.2, INK)
 	return p.commit(host, 0, "MovingPlatformArt")
 
-# 셔터의 문짝. 원점은 문 가운데. 감기는 쇠살이 층층이 보인다.
-static func shutter_leaf(host: Node, w: float, h: float) -> Node2D:
+# 셔터의 문짝. 원점은 문 가운데. 감기는 쇠살이 층층이 보인다. 구운 그림은 roof(월드 y)보다 위를 그리지 않아 구동함 속으로 들어가 보인다.
+static func shutter_leaf(host: Node, w: float, h: float, roof: float = -INF) -> Node2D:
+	if BakedDevice.here("common"):
+		return DeviceBaked.shutter_leaf(host, w, h, roof)
 	var p := MeshPainter.new()
 	_metal(p, 0.14)
 	var s: Color = Color(0.36, 0.38, 0.40)
@@ -668,6 +715,10 @@ static func shutter_leaf(host: Node, w: float, h: float) -> Node2D:
 
 # 셔터가 나오는 상인방과 문이 접혀 들어가는 통. 열린 문을 가려 "위에서 내려온다"가 읽힌다. 원점은 상인방 아래 가운데.
 static func shutter_case(host: Node, at: Vector2, up: float, z: int) -> Node2D:
+	if baked_in("shutter"):
+		return _blank(host)
+	if BakedDevice.here("still"):
+		return DeviceBaked.shutter_case(host, at, up, z)
 	var p := MeshPainter.new()
 	_metal(p, 0.12)
 	var s: Color = STEEL
@@ -692,6 +743,10 @@ static func shutter_case(host: Node, at: Vector2, up: float, z: int) -> Node2D:
 
 # 셔터가 닿는 바닥 자리. 여기 서면 문이 멈춘다는 것을 칠로 알린다. 원점은 바닥 가운데.
 static func shutter_sill(host: Node, at: Vector2, z: int) -> Node2D:
+	if baked_in("shutter"):
+		return _blank(host)
+	if BakedDevice.here("still"):
+		return DeviceBaked.shutter_sill(host, at, z)
 	var p := MeshPainter.new()
 	BackdropProps.hazard_band(p, -40.0, 1.0, 80.0, 8.0, AMBER.darkened(0.18), INK, 12.0)
 	p.rect_v(-15.0, -2.0, 30.0, 3.0, STEEL.lightened(0.30), STEEL.darkened(0.30))
@@ -782,6 +837,8 @@ static func sealed_door(host: Node, at: Vector2, z: int) -> Node2D:
 
 # 잠긴 해치. 원점은 판 가운데. 테두리의 빛이 어느 레버와 짝인지 알린다.
 static func hatch(host: Node, size: Vector2, col: Color) -> Node2D:
+	if BakedDevice.here("common"):
+		return DeviceBaked.hatch(host, size, col)
 	var p := MeshPainter.new()
 	_metal(p, 0.16)
 	var s: Color = Color(0.24, 0.265, 0.295)
@@ -807,8 +864,10 @@ static func hatch(host: Node, size: Vector2, col: Color) -> Node2D:
 	p.end_light()
 	return p.commit(host, 0, "HatchArt")
 
-# 위에서 내려오는 발판. 얇은 철망 바닥과 양 끝의 줄. 원점은 발판 가운데, 밟는 면은 y = -8.
-static func drop_deck(host: Node, w: float) -> Node2D:
+# 위에서 내려오는 발판. 얇은 철망 바닥과 양 끝의 줄. 원점은 발판 가운데, 밟는 면은 y = -8. roof 는 줄을 푸는 감개의 아랫변(월드 y)이다.
+static func drop_deck(host: Node, w: float, roof: float = -INF) -> Node2D:
+	if BakedDevice.here("common"):
+		return DeviceBaked.drop_deck(host, w, roof)
 	var p := MeshPainter.new()
 	var x0: float = -w * 0.5
 	_metal(p, 0.12)
@@ -827,6 +886,13 @@ static func drop_deck(host: Node, w: float) -> Node2D:
 	p.glow(Vector2(0.0, -8.0), w * 0.54, 12.0, _a(SAFE, 0.30), 1.2)
 	p.end_light()
 	return p.commit(host, 0, "DropDeck")
+
+# 떨어지는 발판의 줄을 푸는 감개. 발판이 처음 있는 자리보다 HOIST 만큼 위에 걸려 있다. 구운 그림에만 있다. from 은 발판의 처음 자리(월드).
+const HOIST: float = 46.0
+
+static func drop_hoist(host: Node, from: Vector2, w: float) -> void:
+	if BakedDevice.here("still") and not baked_in("hoist"):
+		DeviceBaked.drop_hoist(host, from - Vector2(0.0, HOIST), w)
 
 # 낡은 기록 단말기. 원점은 바닥 가운데. 화면은 terminal_screen 이 따로 얹는다.
 static func terminal(host: Node, at: Vector2, z: int) -> Node2D:

@@ -19,6 +19,7 @@ const WINDUP: int = 1
 const FOLLOW: int = 2
 const HELD: int = X0            # 앞손의 유탄
 const SPARE: int = X1           # 정예가 뒷손에 든 둘째 유탄
+const CUP: int = X2             # 유탄을 밑에서 감아 받친 손가락(구운 그림에만 있다)
 const BALL: float = 5.0         # 유탄의 반지름. 던진 유탄(7)보다 조금 작아야 손에 쥔 것으로 보인다
 
 const REACH_IN: float = 1.0     # 던진 뒤 이만큼 지나 가방에 손을 넣는다. 다음 유탄을 던질 수 있게 되는 때(2.6초)보다 넉넉히 앞선다
@@ -82,6 +83,85 @@ func _init() -> void:
 	_cast_pose.off = Vector2(-7.0, 6.0)
 	_cast_pose.two = 0.0
 
+func _sheet() -> String:
+	return "grenadier"
+
+func _paint_baked(p: BakedPainter) -> void:
+	p.bone = SHADE
+	p.shade(Vector2(0.0, 0.7), 27.0, 4.0, 0.80)
+	_paint_orb(p, SPARE, -7.4)
+	p.tone = 0.85
+	p.part("sleeve", UARM_B, FARM_B, uarm, -7.5, 2.2)
+	p.part("pauldron", UARM_B, -1, 0.0, -7.2)
+	p.part("open", FARM_B, HAND_B, farm, -7.0, 1.3)
+	p.part("boot", SHIN_B, FOOT_B, shin, -5.0, 2.0)
+	p.part("leg", THIGH_B, SHIN_B, thigh, -4.5, 3.0)
+	p.tone = 1.0
+	p.part("bag", TAIL, -1, 0.0, -2.0)
+	p.part("torso", CHEST, HIP, 0.0, 0.0, 3.6, true)
+	p.part("boot", SHIN_F, FOOT_F, shin, 3.5, 2.0, true)
+	p.part("leg", THIGH_F, SHIN_F, thigh, 3.6, 3.0, true)
+	p.part("belt", HIP, -1, 0.0, 5.2, 0.0, true)
+	p.part("helmet", HEAD, -1, 0.0, 1.8, 0.0, true)
+	p.part("collar", CHEST, -1, 0.0, 4.6, 0.0, true)
+	p.part("cup", CUP, -1, 0.0, 6.4)
+	_paint_orb(p, HELD, 7.0)
+	p.part("thumb", HAND_F, -1, 0.0, 9.4)
+	p.part("open", TIPS, -1, 0.0, 9.4)
+	p.part("sleeve", UARM_F, FARM_F, uarm, 8.2, 2.2, true)
+	p.part("pauldron", UARM_F, -1, 0.0, 9.8, 0.0, true)
+	p.bone = HEAD
+	p.glow(Vector2(6.4, -5.4), 6.8, 5.4, Color(AMBER.r, AMBER.g, AMBER.b, 0.45), 2.0)
+
+# 구운 쇠구슬 위에 불빛 띠를 얹는다. 띠와 번지는 빛은 빛 채널 1을 따른다.
+func _paint_orb(p: BakedPainter, on: int, z: float) -> void:
+	p.bone = on
+	p.chan = 1
+	p.glow(Vector2.ZERO, 13.0, 13.0, Color(AMBER.r, AMBER.g, AMBER.b, 0.42), 2.2)
+	p.part("shell", on, -1, 0.0, z)
+	p.outline = false
+	p.lit(1.0, 1)
+	p.shape(p.smooth(_band(BALL), 3), AMBER)
+	p.shape(p.smooth(_band(BALL, 0.36), 3), Color(1.0, 0.72, 0.36))
+	p.chan = 0
+	p.emit = 0.0
+
+func _dress_baked() -> void:
+	mat.set_shader_parameter("bars", PackedVector4Array([
+		Vector4(UARM_F, -1.0, 7.0, 3.4), Vector4(FARM_F, 0.0, 6.6, 2.8), Vector4(HEAD, -8.0, -4.0, 5.2), Vector4(THIGH_F, 0.5, 9.6, 4.2),
+		Vector4(SHIN_F, 0.0, 9.0, 3.5), Vector4(CHEST, -13.0, -4.0, 7.0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0)]))
+	mat.set_shader_parameter("bar_z", PackedVector4Array([Vector4(8.2, 8.2, 1.8, 3.6), Vector4(3.5, 0.0, 0.0, 0.0)]))
+	mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(HEAD, 7.4, -5.4, 4.0), Vector4(HELD, 0.0, 1.6, 6.5)]))
+	_shine_lamps()
+
+# 손에 든 유탄의 띠가 배와 장갑과 투구를 물들인다. 손이 비면 빛도 사라진다.
+func _shine_lamps() -> void:
+	var held: float = glow.x if _since >= DRAWN else 0.0
+	mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(1.35, 0.72, 0.24, 8.0), Vector4(0.80 * held, 0.42 * held, 0.14 * held, 13.0)]))
+
+# 유탄에 두른 불빛 띠의 모양. thin 을 줄이면 띠 가운데의 가는 줄이 된다.
+func _band(r: float, thin: float = 1.0) -> Array:
+	var up: Array = [Vector2(-0.93, -0.10), Vector2(0.0, 0.12), Vector2(0.93, -0.30)]
+	var low: Array = [Vector2(-0.92, 0.28), Vector2(0.0, 0.50), Vector2(0.95, 0.06)]
+	var line: Array = []
+	for i in 3:
+		line.append((low[i] as Vector2).lerp(up[i], 0.5 + thin * 0.5) * r)
+	for i in [2, 1, 0]:
+		line.append((up[i] as Vector2).lerp(low[i], 0.5 + thin * 0.5) * r)
+	return line
+
+# 유탄을 쥔 동안은 감싼 손을, 빈손일 때는 편 손을 보인다. 손가락은 팔이 어디를 보든 유탄 둘레에 붙어 있어야 하므로
+# 손이 아니라 유탄이 놓인 자리를 따라간다. 유탄의 가운데는 손가락의 뼈에서 (2.0, 2.8) 이다.
+func _swap_hand(full: bool, shell_at: Vector2 = Vector2.ZERO) -> void:
+	bones[TIPS] = bones[HAND_F]
+	if full:
+		var turn: float = bone_angle(HAND_F)
+		put(CUP, shell_at - Vector2(2.0, 2.8).rotated(turn), turn)
+		hide_bone(TIPS)
+	else:
+		hide_bone(CUP)
+		hide_bone(HAND_F)
+
 func _paint(p: ActorPainter) -> void:
 	_paint_shell(p, SPARE)
 	_paint_sleeve(p, false, 0.74)
@@ -112,7 +192,7 @@ func _shell(p: ActorPainter, at: Vector2, r: float, channel: int) -> void:
 	p.sep = 0.0
 	p.outline = false
 	p.lit(1.0, channel)
-	p.shape(p.smooth([Vector2(-r * 0.93, -r * 0.10), Vector2(0.0, r * 0.12), Vector2(r * 0.93, -r * 0.30), Vector2(r * 0.95, r * 0.06), Vector2(0.0, r * 0.50), Vector2(-r * 0.92, r * 0.28)], 3), AMBER)
+	p.shape(p.smooth(_band(r), 3), AMBER)
 	p.chan = 0
 	p.lit(0.6)
 	p.disc(Vector2(-r * 0.32, -r * 0.46), r * 0.20, r * 0.16, Color(0.88, 0.92, 1.0), 0.0, 8)
@@ -291,6 +371,8 @@ func _pose(dt: float) -> void:
 	st.head -= hurt * 0.28
 	st.hip.x -= hurt * 1.6
 	solve()
+	if baked != "":
+		put(HAND_F, tip(FARM_F, Vector2(0.0, farm)), bone_angle(FARM_F))      # 유탄을 받친 손은 총이 아니라 아래팔을 따라 돈다
 
 	# 손의 유탄. 던진 순간 사라지고, 가방에서 꺼낸 뒤에 다시 나타난다.
 	if _since < DRAWN:
@@ -303,6 +385,9 @@ func _pose(dt: float) -> void:
 		else:
 			hide_bone(SPARE)
 	glow.x = lerpf(lerpf(0.45, 0.70, alert), 1.35, _wind)
+	if baked != "":
+		_shine_lamps()
+		_swap_hand(_since >= DRAWN, tip(FARM_F, Vector2(0.0, farm + 1.6)) + Vector2(1.2, -2.0) * (1.0 - _wind))
 	put(TAIL, tip(CHEST, Vector2(-8.6, -3.2)), st.lean * 0.4 + spring(clampf(-fwd * 0.002, -0.2, 0.2) + sway * 0.06 * _walk, 90.0, 12.0, dt))
 
 func _pose_dying(t: float, dt: float) -> void:
@@ -321,3 +406,6 @@ func _pose_dying(t: float, dt: float) -> void:
 	else:
 		hide_bone(HELD)
 	glow.x = maxf(0.0, 0.45 - t * 1.6)
+	if baked != "":
+		_shine_lamps()
+		_swap_hand(false)

@@ -80,18 +80,14 @@ static func save_run() -> void:
 	var cf := ConfigFile.new()
 	cf.set_value("meta", "version", RUN_VERSION)
 	store_run_state(cf, "run")
-	cf.save(path)
+	SaveFile.write(cf, path)
 
 static func has_run() -> bool:
 	if not _held.is_empty():
 		return true
-	if not FileAccess.file_exists(path):
-		return false
 	# 구조 버전 불일치(본편 막 재배치 등)면 무효 · 이어하기 버튼 숨김, 풀 어긋남 방지.
-	var cf := ConfigFile.new()
-	if cf.load(path) != OK:
-		return false
-	return int(cf.get_value("meta", "version", 0)) == RUN_VERSION
+	var cf: ConfigFile = SaveFile.read(path)
+	return cf != null and int(cf.get_value("meta", "version", 0)) == RUN_VERSION
 
 # 새 판을 시작하거나 결말에 닿아서 게임이 스스로 지울 때 부른다. 갈라져 나온 판의 결말이 하던 판을 지우지 않게 한다.
 static func clear_run() -> void:
@@ -101,8 +97,8 @@ static func clear_run() -> void:
 # 설정의 초기화 단추처럼 사용자가 직접 지울 때 부른다. 연습장에서 눌러도 지운다.
 static func forget_run() -> void:
 	_held = {}
-	if _may_write() and FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
+	if _may_write():
+		SaveFile.erase(path)
 
 # --- 하던 판을 잠시 내려놓기 ---
 # 연습장, 검증 직행, 결말 미리보기(GameState.is_side_trip)는 레벨과 체력과 스킬을 제 마음대로 바꾼다. 방에서 멈추고 들어가면
@@ -228,8 +224,8 @@ static func restore_run_state(cf: ConfigFile, section: String) -> void:
 
 # run.cfg를 GameState에 복원. 성공 시 true(이어하기 → ROUTE_MAP 복귀). 실패 시 false(상태 불변).
 static func load_run() -> bool:
-	var cf := ConfigFile.new()
-	if cf.load(path) != OK:
+	var cf: ConfigFile = SaveFile.read(path)
+	if cf == null:
 		return false
 	if int(cf.get_value("meta", "version", 0)) != RUN_VERSION:
 		clear_run()

@@ -173,7 +173,7 @@ func _open_panel() -> void:
 	v.add_child(exit_btn)
 	# 키보드 내비 · 첫 버튼 포커스(화살표/Tab 이동 · Enter 실행 · 포커스 따라 자동 스크롤).
 	if first14 != null:
-		first14.call_deferred("grab_focus")
+		UiKit.focus_soon(first14)
 
 func _on_invincible_toggled(on: bool) -> void:
 	# 무적은 연습장에서만 효과가 있다(Player.take_hit이 playground_active로 가드) · 일반 모드엔 영향 없음.

@@ -157,6 +157,7 @@ class _Tree:
 def run_headless(args: list[str], env: dict, timeout: float) -> tuple[int, str]:
     """헤드리스 실행. 우선순위를 낮추고 콘솔 창도 만들지 않는다."""
     cmd = [GODOT, "--headless"] + args
+    env = {**env, "EOY_TEST": "1"}
     with _slot("headless", HEADLESS_SLOTS), _Tree() as tree:
         p = subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",
                              errors="replace", creationflags=(BELOW_NORMAL | NO_WINDOW) if IS_WIN else 0)
@@ -175,7 +176,7 @@ def run_headless(args: list[str], env: dict, timeout: float) -> tuple[int, str]:
 def run_hidden(args: list[str], env: dict, timeout: float) -> tuple[int, str]:
     """그림이 필요한 실행. 창은 별도 데스크톱에만 생긴다. 시간을 넘기면 subprocess.TimeoutExpired."""
     cmd = [GODOT] + args
-    env = {**env, **PAD_OFF}
+    env = {**env, **PAD_OFF, "EOY_TEST": "1"}      # EOY_TEST: 게임이 바깥 브라우저를 열지 않는다(GameState.open_page)
     with _slot("windowed", WINDOWED_SLOTS):
         if not IS_WIN:
             p = subprocess.run(cmd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
@@ -230,6 +231,7 @@ def isolated_env(folder: Path, extra: dict | None = None) -> dict:
     folder.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
     env["APPDATA"] = str(folder)
+    env["EOY_TEST"] = "1"
     env.update(extra or {})
     return env
 

@@ -3,6 +3,7 @@ extends Node
 
 # 구운 그림을 미리 받아 풀어 두는 곳. 방마다 파일 하나(assets/baked/rooms/<방>.room)이고 자리표와 webp 그림 열 장 남짓이 들어 있다.
 # 인물도 하나에 파일 하나(assets/baked/actors/<인물>.room)이고 그림 두 장이 들어 있다. 이름(id)은 "rooms/subway_0", "actors/guard" 꼴이다.
+# 장치는 여러 방이 함께 쓰므로 판 몇 개로 나눈다(assets/baked/devices/<판>.room). 방 자료에 그 장치가 있을 때만 받는다(BakedDevice.needs).
 #
 # 2048x2048 한 장을 엔진이 그 자리에서 풀면 PC 의 브라우저에서 50ms 씩 화면이 멈추고 폰은 그 몇 배다. 그래서 웹에서는 브라우저의
 # Worker 가 풀고, 웹이 아니면 일꾼 스레드가 푼다. 게임은 다 풀린 화소를 한 프레임에 한 장씩 옮기기만 한다(한 장에 1~5ms).
@@ -22,11 +23,10 @@ const FILE: String = "res://assets/baked/%s.room"
 const SHEET: Dictionary = {"patrol": "guard"}
 const ALSO: Dictionary = {
 	"route_lab": ["sentinel", "patrol", "drone"],
-	"route_core_recovery": ["rival", "false_veil", "rival_antenna", "rival_socket", "patrol", "sniper", "shield", "drone", "jammer"],
+	"route_core_recovery": ["rival", "false_veil", "rival_antenna", "rival_socket", "patrol", "bomber", "shield", "drone", "jammer"],
 }
 # 방 자료의 열쇠 → 그 열쇠가 놓는 기계의 그림.
 const GEAR: Dictionary = {"train_hazard": "train", "traps": "gear", "searchlights": "gear", "sweep_beam": "gear", "tripwires": "gear", "defense_core": "defense_core", "chase_hazard": "chase"}
-const LESSON: Array[String] = ["actors/agent", "actors/dummy"]      # 튜토리얼에 쓰는 것. 튜토리얼은 맵 자료에 없는 방이다
 const MAGIC: int = 0x52594f45      # "EOYR"
 const GIVE_UP: float = 20.0        # 이만큼 기다려도 오지 않으면 예전 그림으로 시작한다(초)
 const BAR_AFTER: float = 0.5       # 이보다 오래 걸릴 때만 막대를 보인다
@@ -252,10 +252,16 @@ static func id_of(rid: String, seg: int) -> String:
 	var id: String = "rooms/%s_%d" % [rid.trim_prefix("route_"), seg]
 	return id if known(id) else ""
 
-# 방 하나에 쓰는 그림 모두: 방, 요원, 그 방에 나오는 적.
+# 방 하나에 쓰는 그림 모두: 방, 요원, 그 방에 나오는 적, 그 방의 장치. 훈련장은 맵 자료에 없으므로 따로 적는다.
+const TRAINING: Array[String] = ["actors/agent", "actors/guard", "actors/dummy", "devices/common", "devices/still"]
+
 static func needs(rid: String, seg: int) -> Array[String]:
 	var out: Array[String] = []
-	if not TexLook.on() or rid == "" or seg >= MapData.segment_count(rid):
+	if not TexLook.on():
+		return out
+	if rid == "tutorial":
+		return TRAINING.filter(known)
+	if rid == "" or seg >= MapData.segment_count(rid):
 		return out
 	if id_of(rid, seg) != "":
 		out.append(id_of(rid, seg))
@@ -263,6 +269,9 @@ static func needs(rid: String, seg: int) -> Array[String]:
 		var id: String = "actors/" + str(SHEET.get(kind, kind))
 		if known(id) and not out.has(id):
 			out.append(id)
+	for page in BakedDevice.needs(MapData.room(rid, seg)):
+		if known("devices/" + page):
+			out.append("devices/" + page)
 	return out
 
 # 이 방에 나올 수 있는 적과 기계의 종류. 서 있는 적과 웨이브와 매복 말고도, 위장한 적과 호출병이 부르는 병력과 탐조등에 들키면 오는 방패병이 있다.
@@ -281,9 +290,6 @@ static func _foes(room: Dictionary) -> Array:
 		if room.has(key):
 			out.append(GEAR[key])
 	return out
-
-static func lesson() -> Array[String]:
-	return LESSON.filter(known)
 
 static func want(ids: Array[String]) -> void:
 	if _web():

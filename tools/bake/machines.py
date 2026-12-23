@@ -19,13 +19,13 @@ import sys
 from pathlib import Path
 
 import actors as A
-import roomfile
 
 CACHE = A.ROOT / "build" / "bake" / "machines"
 TABLE = A.ROOT / "scripts" / "gfx" / "BakedMachines.gd"
 HERE = Path(__file__).resolve().parent
 STILL = [0.0]
 PLAIN = [0, 0, 0, 0]
+FOES = {"drone", "jammer"}       # 정예가 되는 기계. 빛무리가 잘리지 않게 네모를 넓혀 굽는다(actors.py 의 MARGIN)
 
 # 기계: 이름 -> (촘촘함, 부품 표). 부품: 이름 -> (셰이더의 부품 이름, 찍을 네모 [왼쪽, 위, 너비, 높이], 굽힌 각도들, 변형)
 MACHINES: dict[str, tuple] = {
@@ -173,6 +173,8 @@ def lend(machine: str) -> float:
     unit = unit_of(machine)
     dots, parts = MACHINES[machine]
     A.CACHE = CACHE
+    if machine in FOES:
+        A.WIDENED = A.WIDENED | {machine}
     A.DOTS = dots * unit
     A.REACH = 4.0 / unit
     A.ACTORS[machine] = (f"machines/{machine}.gdshaderinc", {k: (p, [v / unit for v in rect], angles, opt) for k, (p, rect, angles, opt) in parts.items()})
@@ -190,13 +192,6 @@ def pack(machine: str) -> dict:
     for row in done["parts"].values():
         row[6], row[7] = round(row[6] * unit, 3), round(row[7] * unit, 3)
     done["dots"] = MACHINES[machine][0]
-    # 인물 도구가 낱장을 적었으면 파일 하나로 묶는다
-    loose = {s: A.OUT / f"{machine}_{s}.webp" for s in "ab"}
-    if loose["a"].exists():
-        roomfile.bundle(machine, {}, {s: f.read_bytes() for s, f in loose.items()}, "actors", True)
-        for f in loose.values():
-            f.unlink()
-            f.with_name(f.name + ".import").unlink(missing_ok=True)
     return done
 
 

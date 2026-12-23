@@ -10,6 +10,7 @@ render_mode blend_premul_alpha;
 //   UV      = 첫 장의 그림 자리
 //   CUSTOM0 = x 뼈 두 개와 장수(아래 vertex 참고), y 아래 마디를 따르는 정도, z 위 마디의 길이, w 앞뒤 깊이(보는 쪽이 양수)
 //   CUSTOM1 = x 첫 장의 굽힘, y 장마다 늘어나는 굽힘, z 한 장의 크기(점), w 종류: 100 몸, 110 테두리와 빛무리, 120 밑에 깔리는 그늘
+//             몸의 종류는 101~109 까지 있고 1 이 늘 때마다 바탕색이 5%씩 어두워진다
 // 나머지 꼭짓점(정예 계급장, 황금 빛무리, 눈과 분사구의 번지는 빛)은 actor.gdshader 와 같은 뜻이다.
 //
 // 그림: tex_a = rgb 바탕색, a 윤곽까지의 거리 / tex_b = rg 법선, b 광택과 빛, a 구석 그늘 (tools/bake/actors.py)
@@ -242,10 +243,11 @@ void fragment() {
 			float shine = min(tb.b / 0.90, 1.0);
 			float own = smoothstep(0.922, 0.995, tb.b);
 			float ao = tb.a;
-			vec3 base = to_linear(ta.rgb);
+			vec3 base = to_linear(ta.rgb) * (1.0 - 0.05 * floor(kind - 99.5));
 			float metal = smoothstep(0.60, 0.70, shine) * (1.0 - smoothstep(0.88, 0.95, shine));
-			// 빛 채널을 따르는 등(종류 101~104, MachinePainter.put). 꺼지면 식은 쇠나 유리처럼 어둡게 남고 켜질수록 달아오른다.
-			if (kind > 100.5) base *= mix(1.0, exp2(5.8 * clamp(chan[int(kind - 100.5)], 0.0, 1.0) - 5.8), own);
+			// 빛 채널을 따르는 등(종류의 소수 첫째 자리가 채널 1~4, MachinePainter.put). 꺼지면 식은 쇠나 유리처럼 어둡게 남고 켜질수록 달아오른다.
+			int by = int(fract(kind + 0.05) * 10.0);
+			if (by > 0) base *= mix(1.0, exp2(5.8 * clamp(chan[min(by, 4) - 1], 0.0, 1.0) - 5.8), own);
 			// 화면 한 점 사이에 굴곡이 크게 바뀌면 반짝임을 무디게 한다. 그대로 두면 작은 쇠붙이가 움직일 때마다 점점이 깜박인다.
 			shine *= 1.0 - 0.55 * smoothstep(0.20, 1.10, fwidth(nt.x) + fwidth(nt.y));
 			if (gild > 0.0) {
@@ -275,7 +277,7 @@ void fragment() {
 			float fill = front * front * 1.15 * ao * ao * open.y * (1.0 - 0.10 * deep) * mix(1.70, 0.90, high) * (1.0 - 0.75 * v_day);
 			// 붉은 천은 같은 빛을 받아도 흰 천보다 훨씬 어둡게 보인다. 색이 진한 옷일수록 채움빛을 더 준다.
 			float lum = dot(base, vec3(0.21, 0.72, 0.07));
-			float rich = smoothstep(0.20, 0.75, 1.0 - lum / max(max(base.r, base.g), max(base.b, 0.001)));
+			float rich = smoothstep(0.20, 0.75, 1.0 - lum / max(max(base.r, base.g), max(base.b, 0.001))) * (1.0 - 0.9 * gild);
 			amb += fill_col * fill * (mix(1.15, 1.0, smoothstep(0.04, 0.35, lum)) + 3.8 * rich);
 
 			vec3 body = base * (1.0 - 0.85 * metal) * (1.0 + 0.22 * rich);
@@ -303,7 +305,11 @@ void fragment() {
 			float line = smoothstep(0.95, 0.35, d) * smoothstep(0.15, 0.75, dot(way, normalize(back_dir.xy))) * smoothstep(0.35, 0.8, length(nt));
 			vec3 rc = mix(back_col, rim_col.rgb * 2.4, smoothstep(0.56, 0.74, rim_col.a));
 			c += rc * (wide * 0.20 + line * 1.15) * (0.12 + 0.88 * base) * mix(ao, 1.0, 0.4) * (1.0 - 0.75 * deep) * mix(0.50, 1.0, high);
-			c *= mix(vec3(1.0), vec3(1.42, 1.12, 0.62), gild);         // 금에 비치는 방은 푸른 기가 빠진다
+			if (gild > 0.0) {
+				// 금은 천보다 밝은 곳과 어두운 곳의 차이가 크다. 그늘은 붉은 갈색으로 가라앉히고, 금에 비치는 방에서는 푸른 기를 뺀다.
+				float k = smoothstep(0.10, 0.70, dot(c, vec3(0.30, 0.60, 0.10)));
+				c *= mix(vec3(1.0), mix(vec3(0.46, 0.24, 0.07), vec3(1.60, 1.06, 0.34), k), gild);
+			}
 
 			// 몸에 달린 등
 			for (int i = 0; i < 2; i++) {
@@ -339,7 +345,7 @@ void fragment() {
 			c = mix(c, lamp * 3.4, own);
 			if (gild > 0.0) {
 				float sweep = fract((v_p.x + v_p.y * 0.45) / 90.0 - TIME * 0.42);
-				c += vec3(1.0, 0.86, 0.5) * 0.9 * gild * smoothstep(0.05, 0.0, abs(sweep - 0.5));
+				c += vec3(0.70, 0.46, 0.14) * gild * smoothstep(0.045, 0.0, abs(sweep - 0.5));
 			}
 			vec3 s = to_screen(c);
 			s = mix(s * min(v_mod.rgb, vec3(1.0)), hue, flash);
