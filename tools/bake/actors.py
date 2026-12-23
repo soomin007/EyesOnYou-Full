@@ -137,11 +137,26 @@ GUARD: dict[str, tuple] = {
     "gun": ("GUARD_GUN", [-10, -8, 24, 17], [0.0], [0, 0, 0, 0]),
 }
 
+# 정찰병 다음에 만든 적은 두 다리가 같은 그림을 쓴다. 먼 쪽 다리는 게임 셰이더가 깊이를 보고 어둡게 한다.
+SHIELD: dict[str, tuple] = {
+    "helmet": ("SHIELD_HELMET", [-10, -15, 20, 19], [0.0], [0, 0, 0, 0]),
+    "torso": ("SHIELD_TORSO", [-12, -22, 24, 29], [0.0], [0, 0, 0, 0]),
+    "belt": ("SHIELD_BELT", [-12, -8, 24, 17], [0.0], [0, 0, 0, 0]),
+    "leg": ("SHIELD_LEG", [-20, -18, 29, 31], bends(0, 150, 16), [0, 0, 0, 0]),
+    "boot": ("SHIELD_BOOT", [-11, -11, 23, 18], bends(-60, 45, 8), [0, 0, 0, 0]),
+    "sleeve": ("SHIELD_SLEEVE", [-8, -13, 23, 24], bends(-160, -10, 16), [0, 0, 0, 0]),
+    "pauldron": ("SHIELD_PAULDRON", [-9, -9, 18, 18], [0.0], [0, 0, 0, 0]),
+    "grip": ("SHIELD_HAND", [-8, -8, 16, 16], bends(30, 150, 8), [0, 0, 0, 0]),
+    "baton": ("SHIELD_BATON", [-5, -7, 12, 23], [0.0], [0, 0, 0, 0]),
+    "shield": ("SHIELD_PLATE", [-6, -32, 18, 60], [0.0], [0, 0, 0, 0]),
+}
+
 # 인물을 더할 때는 부품 파일과 부품 표를 하나씩 만들고 여기에 한 줄을 적는다. 끝의 수는 게임 픽셀 하나에 찍을 점 수이고, 적지 않으면 DOTS 다.
 # 적은 점 셋으로 찍는다. 2560x1440 에서도 화면 점보다 촘촘해 넷과 구별되지 않고, 그림과 메모리는 절반이 된다. 컷신에서 크게 보는 요원만 넷이다.
 ACTORS = {
     "agent": ("agent_parts.gdshaderinc", AGENT),
     "guard": ("guard_parts.gdshaderinc", GUARD, 3),
+    "shield": ("shield_parts.gdshaderinc", SHIELD, 3),
 }
 
 
