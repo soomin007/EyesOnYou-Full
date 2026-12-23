@@ -175,6 +175,16 @@ def levels(x: np.ndarray, n: int) -> np.ndarray:
     return np.round(np.clip(x, 0.0, 1.0) * (n - 1)) / (n - 1)
 
 
+def gloss_levels(g: np.ndarray) -> np.ndarray:
+    """광택 칸을 굵게 끊는다. 이 칸은 값의 자리마다 뜻이 다르므로(develop 의 gloss) 뜻이 갈리는 끝값은 옮기지 않는다.
+    0.93 위는 스스로 빛나는 자리의 밝기라서 끊지 않는다. 여기까지 끊으면 보석의 면과 화면의 글자가 한 밝기로 뭉개진다."""
+    plain = 0.10 + np.round((g - 0.10) / 0.46 * 14) / 14 * 0.46
+    metal = np.clip(0.62 + np.round((g - 0.62) / 0.24 * 8) / 8 * 0.24, 0.62, 0.86)
+    out = np.where((g >= 0.09) & (g < 0.59), plain, g)
+    out = np.where((g >= 0.59) & (g < 0.88), metal, out)
+    return np.clip(out, 0.0, 1.0)
+
+
 def webp(img: np.ndarray, quality: int) -> bytes:
     """quality 가 0 이면 값을 그대로 지킨다."""
     out = io.BytesIO()
@@ -218,7 +228,9 @@ def pack() -> None:
         b[..., :3] = bleed(b[..., :3], solid)
         c[..., :3] = bleed(c[..., :3], solid)
         b[..., 3] = bleed(b[..., 3:4], solid)[..., 0]
-        b = np.dstack([levels(b[..., 0], 128), levels(b[..., 1], 128), levels(b[..., 2], 64), levels(b[..., 3], 32)])
+        # 눈에 보이지 않는 잔차를 버려 파일을 줄인다. 굴곡의 칸 수가 홀수라야 앞을 똑바로 보는 면(0.5)이 기울지 않는다.
+        shade = cv2.GaussianBlur(b[..., 3], (0, 0), 0.8)
+        b = np.dstack([levels(b[..., 0], 63), levels(b[..., 1], 63), gloss_levels(b[..., 2]), levels(shade, 24)])
         c[..., 3] = levels(c[..., 3], 24)
         got_ = {"a": webp(a, 90), "b": webp(b, 0), "c": webp(c, 76)}
         size = roomfile.bundle(page, {}, got_, "devices", True)
