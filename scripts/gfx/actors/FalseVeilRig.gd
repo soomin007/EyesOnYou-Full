@@ -1,5 +1,5 @@
 class_name FalseVeilRig
-extends ActorRig
+extends MachineRig
 
 # 거짓 VEIL의 눈. 라이벌의 초상(겹겹의 쇠 눈꺼풀과 보라 홍채)과 같은 얼굴이고, 둘레의 고리는 화면 오른쪽 위에 늘 떠 있는
 # VEIL의 표식(눈금 열두 개와 십자)을 보라로 뒤집은 것이다. 같은 표식을 쓰고 있어서 거짓말이 그림으로 보인다.
@@ -28,6 +28,7 @@ const HAND: int = 12            # VEIL 표식의 바늘. 여기서는 거꾸로 
 const HALO: int = 13
 const LID_M: int = 14           # 위 눈꺼풀의 뒤 장
 const SOCKET: int = 15
+const GLINT: int = 16           # 유리에 비친 점. 홍채가 돌아도 제자리에 있다. 구운 몸에만 있다
 
 const RING: float = 55.0
 const VEIL_BOX := Vector2(168.0, 136.0)   # 간섭을 거는 네모
@@ -54,6 +55,7 @@ func _init() -> void:
 	head_top = -60.0
 	middle = 0.0
 	flash_gain = 0.7
+	edge_light = Vector3(1.15, 0.74, 1.70)      # 라이벌의 보라
 	bounds = Rect2(-120.0, -120.0, 240.0, 240.0)
 
 func mount(parent: Node2D, key: String) -> ActorRig:
@@ -294,6 +296,55 @@ func _curve(w: float, h: float, side: float) -> Array:
 		out.append(Vector2(-cos(a) * w, side * sin(a) * h))
 	return out
 
+# ── 3D 로 구운 몸 ─────────────────────────────────────────
+
+func _sheet() -> String:
+	return "false_veil"
+
+func _paint_baked(brush: BakedPainter) -> void:
+	var p: MachinePainter = brush as MachinePainter
+	p.outline = false
+	p.bone = HALO
+	p.chan = 1
+	p.glow(Vector2.ZERO, 92.0, 74.0, Color(IRIS_COL.r, IRIS_COL.g, IRIS_COL.b, 0.30), 1.8, 28, 6)
+	p.chan = 2
+	for i in 4:
+		p.put("arc", ARC + i, Vector2.ZERO, -2.0)
+		p.bone = ARC + i
+		p.glow(_at(0.0, RING), 15.0, 9.0, Color(IRIS_COL.r, IRIS_COL.g, IRIS_COL.b, 0.42), 2.0, 14)
+	p.put("hand", HAND, Vector2.ZERO, -1.5)
+	p.chan = 0
+	p.put("socket", SOCKET, Vector2.ZERO, -1.0)
+	p.put("blades", BALL, Vector2.ZERO, 0.0, 0.0, false, false)
+	p.chan = 1
+	p.put("iris", IRIS, Vector2.ZERO, 1.0, 0.0, true, false)
+	p.bone = IRIS
+	p.glow(Vector2.ZERO, 34.0, 34.0, Color(IRIS_COL.r, IRIS_COL.g, IRIS_COL.b, 0.40), 2.0, 24, 5)
+	p.chan = 0
+	p.put("pupil", PUPIL, Vector2.ZERO, 1.4, 0.0, false, false)
+	p.bone = GLINT
+	p.lit(1.0, 1)
+	p.disc(Vector2(-4.6, -5.2), 2.3, 2.0, Color(1.0, 0.97, 1.0), -0.5, 12)
+	p.chan = 0
+	p.emit = 0.0
+	# 눈꺼풀. 드리운 그늘이 홍채를 덮어 눈이 껍질 속에 앉아 보인다.
+	p.put("lid_b", LID_B, Vector2.ZERO, 2.0, 0.0, true, false)
+	p.put("lid_m", LID_M, Vector2.ZERO, 2.2, 0.0, true, false)
+	p.put("lid_t", LID_T, Vector2.ZERO, 2.4, 0.0, true, false)
+	p.chan = 1
+	p.put("slit", SOCKET, Vector2.ZERO, 3.0, 0.0, false, false)
+	p.chan = 0
+	p.put("low", SHELL_B, Vector2.ZERO, 4.0, 0.0, true)
+	p.put("top", SHELL_T, Vector2.ZERO, 4.2, 0.0, true)
+	p.outline = true
+
+func _dress_baked() -> void:
+	# 껍질이 제 뒤의 고리와 살에 그늘을 떨군다
+	mat.set_shader_parameter("bars", PackedVector4Array([Vector4(SOCKET + 100, -22.0, 22.0, 32.0)]))
+	mat.set_shader_parameter("bar_z", PackedVector4Array([Vector4(4.0, 0.0, 0.0, 0.0)]))
+	mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(IRIS, 0.0, 0.0, 12.0)]))
+	mat.set_shader_parameter("calm", 0.35)
+
 # ── 움직임 ────────────────────────────────────────────────
 
 func _pose(dt: float) -> void:
@@ -363,7 +414,11 @@ func _pose(dt: float) -> void:
 	put(HAND, bob, -clock * 0.9, lerpf(0.62, 1.0, _out))
 	modulate = Color.WHITE.lerp(Color(1.9, 1.7, 2.2), hurt * 0.42)
 	mat.set_shader_parameter("weave", _ghost * 0.82)
-	mat.set_shader_parameter("fade", show)
+	# 구운 몸은 비칠수록 셰이더가 일부러 진하게 그리므로, 사라질 때는 그만큼 미리 옅게 준다.
+	mat.set_shader_parameter("fade", show if baked == "" else 1.0 - sqrt(1.0 - show))
+	if baked != "":
+		put(GLINT, bob + gaze * 1.06)
+		mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(IRIS_COL.r * glow.x * 1.1, IRIS_COL.g * glow.x * 0.8, IRIS_COL.b * glow.x * 1.3, 40.0)]))
 	if _veil != null:
 		var on: bool = _ghost > 0.02 or _tear > 0.02
 		_copy.visible = on

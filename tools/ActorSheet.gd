@@ -67,6 +67,14 @@ class Puppet extends Node2D:
 	var _lid: float = 0.0
 	var _gaze: Vector2 = Vector2.ZERO
 	var _die_t: float = 0.0
+	# 라이벌의 안테나 탑과 제어 코어의 받침이 읽는 것
+	var powered: bool = true
+	var small: bool = false
+	var _boot_t: float = 1.0
+	var _spin: float = 0.0
+	var _collapsed: bool = false
+	var _col_t: float = 0.0
+	var _jolt_t: float = 0.0
 
 	signal killed(at_position: Vector2)
 	signal died
@@ -166,7 +174,11 @@ func _actor(hold: Node2D, pose: Dictionary, side: int) -> void:
 	who.id = maker.trim_prefix("build_")
 	who.behavior = who
 	var art: GDScript = load("res://scripts/CharacterArt.gd") as GDScript
-	var rig: Node2D = art.call(maker, who)
+	var rig: Node2D = null
+	match maker:
+		"rival_antenna": rig = RivalAntennaRig.new().mount(who, maker)
+		"rival_socket": rig = RivalSocketRig.new().mount(who, maker)
+		_: rig = art.call(maker, who)
 	if pose.has("skills"):
 		CharacterArt.attach_player_skill_parts(rig.get_node("Torso"), pose["skills"])
 	rig.scale = Vector2(float(side), 1.0)
@@ -201,6 +213,8 @@ func _actor(hold: Node2D, pose: Dictionary, side: int) -> void:
 				rig.call("advance", DT)
 			for t in ["attack_cd", "dash_timer"]:
 				who.set(t, maxf(0.0, float(who.get(t)) - DT))
+			if who._collapsed:
+				who._col_t += DT
 	if pose.has("dying"):
 		# 쓰러짐은 주인에서 떨어져 나온 뒤의 일이라 직접 불러 준다.
 		rig.set("_dying", 0.0)
@@ -212,6 +226,8 @@ func _actor(hold: Node2D, pose: Dictionary, side: int) -> void:
 		rig.call("flush")
 	if pose.has("tint"):
 		rig.modulate = pose["tint"]
+		if rig.has_method("advance"):
+			rig.call("advance", 0.0)               # 비치는 정도를 보고 스스로 고쳐 그리는 몸이 있다(SentinelRig)
 	rig.set_process(false)
 
 func _with(base: Dictionary, script: Array) -> Dictionary:
@@ -326,6 +342,8 @@ func _poses(job: String) -> Array:
 				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "script": [[40, {}], [6, {"bomb_cd": 1.6}]]},
 				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "elite": true, "script": [[40, {}]]},
 				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "script": [[40, {}]], "tint": Color(1.6, 1.6, 1.6)},
+				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "script": [[40, {}]], "dying": 14},
+				{"make": "build_drone", "type": 2, "box": bd, "lift": -26.0, "script": [[40, {}]], "dying": 40},
 			]
 		"bomber":
 			var bb := Vector2(28.0, 40.0)
@@ -400,12 +418,18 @@ func _poses(job: String) -> Array:
 					_with(q, [[60, {"phase": 3, "_sweep_state": 2, "velocity": Vector2(640, 0)}]])]
 		"sentinel_more":
 			var q := {"make": "build_sentinel", "type": 0, "box": Vector2(95.0, 68.0), "lift": -84.0, "tall": 172.0}
-			return [_with(q, [[60, {"intro_hold": true}]]), _with(q, [[60, {"phase": 2, "stall_t": 2.0}]]), _with(q, [[60, {"phase": 3, "_purge_t": 1.0, "bomb_telegraph_t": 0.4}]]),
-					_with(q, [[60, {"phase": 3, "_blackout_t": 1.0}]])]
+			var dark := _with(q, [[60, {"phase": 3, "_blackout_t": 1.0}]])
+			dark["tint"] = Color(1.0, 1.0, 1.0, 0.18)      # 터진 척 불을 끄고 숨을 때 보스가 스스로 낮추는 투명도
+			return [_with(q, [[60, {"intro_hold": true}]]), _with(q, [[60, {"phase": 2, "stall_t": 2.0}]]), _with(q, [[60, {"phase": 3, "_purge_t": 1.0, "bomb_telegraph_t": 0.4}]]), dark]
 		"false_veil":
 			var q := {"make": "build_false_veil", "type": 0, "box": Vector2(68.0, 68.0), "lift": -66.0, "tall": 136.0}
 			return [_with(q, [[60, {"state": 0}]]), _with(q, [[60, {"state": 2, "_gaze": Vector2(-9, 3)}]]), _with(q, [[60, {"state": 2, "chapter": 2, "_gaze": Vector2(8, 6)}]]),
 					_with(q, [[60, {"state": 2, "chapter": 3, "_gaze": Vector2(0, 8)}]]), _with(q, [[60, {"state": 3, "chapter": 2, "_lid": 0.5}]]), _with(q, [[60, {"state": 5, "chapter": 3, "_lid": 1.0}]])]
+		"rival_nodes":
+			var qa := {"make": "rival_antenna", "box": Vector2(44.0, 44.0), "tall": 236.0}
+			var qs := {"make": "rival_socket", "box": Vector2(44.0, 44.0), "tall": 236.0}
+			return [_with(qa, [[60, {}]]), _with(qa, [[60, {"powered": false}]]), _with(qa, [[60, {}], [30, {"_collapsed": true}]]), _with(qa, [[60, {}], [120, {"_collapsed": true}]]),
+					_with(qs, [[60, {}]]), _with(qs, [[60, {}], [80, {"_collapsed": true}]])]
 		"patrol_more":
 			var bx2 := Vector2(36.0, 52.0)
 			return [

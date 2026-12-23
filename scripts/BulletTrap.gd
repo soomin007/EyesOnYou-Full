@@ -42,6 +42,7 @@ func _ready() -> void:
 	add_to_group("bullet_trap")
 	z_index = 2
 	_light = Fx.canvas(self, _draw_light)
+	_dress.call_deferred()          # 방향은 _ready 다음에 정해지기도 한다(StageTerrain 은 붙인 뒤에 setup 을 부른다)
 
 func _process(delta: float) -> void:
 	if mode == "periodic":
@@ -51,6 +52,9 @@ func _process(delta: float) -> void:
 			_fire_one()
 	else:
 		_advance_burst(delta)
+	if _kick > 0.0 and _kit != null:
+		_kick = maxf(0.0, _kick - delta * 6.0)
+		_kit.pose(1, -direction * 4.0 * _kick)
 	_light.queue_redraw()
 
 # LaserTripwire가 호출 · 대기 중인 triggered 포탑을 발사시킴.
@@ -89,6 +93,7 @@ func _fire_one() -> void:
 	b.global_position = global_position + direction * 14.0
 	b.reset_physics_interpolation()
 	Fx.muzzle(host, b.global_position, direction, Fx.ENEMY_FLASH, 1.0)
+	_kick = 1.0
 	SfxPlayer.play_at("enemy_patrol_fire", global_position, 0.0, 1.0, "turret_fire")
 
 # 충전/경고 강도 0~1.
@@ -103,9 +108,44 @@ func _glow() -> float:
 	return clampf(1.0 - remaining / telegraph, 0.0, 1.0)
 
 var _light: Node2D = null
+var _kit: BakedProp = null           # 3D 로 구운 몸(TexLook). 없으면 _draw 가 예전 그림을 그린다
+var _kick: float = 0.0               # 쏜 반동으로 총열이 물러난 정도
+
+# 구운 몸을 붙인다. 천장과 바닥의 포탑은 판째로 면에 붙는다. 옆을 쏘는 포탑은 가까운 바닥에 다리를 세우고, 바닥이 멀면 뒤의 벽에서
+# 까치발을 뻗어 매단다. 예전 그림은 뒤판만 있어 공중에 떠 보였다.
+func _dress() -> void:
+	if RoomPages.now("actors/gear") == null:
+		return
+	var wall: bool = false
+	var floor_at: float = 0.0
+	if absf(direction.x) > 0.5:
+		for i in 2:
+			await get_tree().physics_frame       # 갓 놓인 바닥은 물리 한 걸음 뒤에야 잡힌다
+		floor_at = _surface(Vector2.DOWN, 46.0)
+		wall = floor_at == 0.0
+	var way: String = "right" if direction.x > 0.5 else ("left" if direction.x < -0.5 else ("up" if direction.y < 0.0 else "down"))
+	_kit = BakedProp.make("gear", "gun %s %s %d" % [way, wall, roundi(floor_at)], func(p: MachinePainter) -> void:
+		if wall:
+			p.put("arm", 0, -direction * 14.0, -6.0, (-direction).angle())
+		elif floor_at > 0.0:
+			p.put("stand", 0, Vector2(-direction.x * 3.0, floor_at), -5.0)
+		p.put("barrel", 1, Vector2.ZERO, -1.0, direction.angle())
+		p.put("gun_" + way, 0, Vector2.ZERO, 1.0, 0.0, true), 44.0, Rect2(-64.0, -40.0, 128.0, 100.0))
+	if _kit == null:
+		return
+	_kit.show_behind_parent = true
+	add_child(_kit)
+	queue_redraw()
+
+# 그쪽으로 가장 가까운 면까지의 거리. 없으면 0
+func _surface(way: Vector2, far: float) -> float:
+	var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(global_position, global_position + way * far, 1))
+	return 0.0 if hit.is_empty() else (Vector2(hit["position"]) - global_position).length()
 
 # 몸체는 바뀌지 않으므로 처음 한 번만 그린다. 조준선과 구경의 불빛은 _draw_light가 그린다.
 func _draw() -> void:
+	if _kit != null:
+		return
 	var perp := Vector2(-direction.y, direction.x)
 	var up: float = 1.0 if perp.y < 0.0 or (perp.y == 0.0 and perp.x < 0.0) else -1.0   # 위(또는 왼쪽)를 보는 쪽이 빛을 받는다
 	# 장착 베이스(브래킷)는 -direction 쪽 표면에 붙는다.

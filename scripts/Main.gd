@@ -13,6 +13,9 @@ func _ready() -> void:
 	GameState.reset()
 	# call_deferred로 미룸: _ready 중 부트스트랩 노드가 아직 트리에 붙는 중에 씬을 교체하면
 	# "Parent node is busy adding/removing children" 경고가 난다. 한 프레임 미뤄 안전하게 전환.
+	if TexLook.sample():      # 새 질감의 견본
+		TexSample.begin(get_tree())
+		return
 	SceneRouter.go(get_tree(), SceneRouter.TITLE)
 
 # 마우스 좌/우 클릭을 attack/skill의 기본 이벤트로 보강(이미 있으면 그대로). load_settings 뒤에 호출 ·

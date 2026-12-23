@@ -54,6 +54,7 @@ var _hide_pose: Stance = Stance.new()
 
 func _init() -> void:
 	keep_scale = true
+	edge_light = Vector3(0.62, 1.30, 2.00)
 	_dash_pose.hip = Vector2(-1.0, -18.0)
 	_dash_pose.lean = 1.02
 	_dash_pose.head = -0.62
@@ -164,6 +165,106 @@ func _paint(p: ActorPainter) -> void:
 	_paint_head(p)
 	_paint_gun(p)
 	_paint_arm(p, UARM_F, FARM_F, 1.0)
+
+# ── 3D 로 구운 몸 (assets/baked/actors/agent_*.webp) ──────
+
+func _sheet() -> String:
+	return "agent"
+
+# 깊이(보는 쪽이 양수)는 그늘에 쓴다. 앞에 있는 팔과 총이 그 뒤의 몸통과 다리에 그늘을 드리운다.
+func _paint_baked(p: BakedPainter) -> void:
+	p.bone = SHADE
+	p.shade(Vector2(0.0, 0.7), 22.0, 3.4, 0.80)
+	_bake_wing(p, WING_FAR, -7.0)
+	p.part("sleeve", UARM_B, FARM_B, uarm, -5.5, 1.8)
+	p.part("palm", FARM_B, HAND_B, farm, -4.0, 1.2)
+	p.bone = X3
+	p.part("frag", X3, -1, 0.0, -3.5)
+	p.part("leg_far", THIGH_B, SHIN_B, thigh, -4.5)
+	p.part("boot", SHIN_B, FOOT_B, shin, -4.5, 1.6)
+	_bake_jet(p, SHIN_B, -4.6)
+	p.part("tail", TAIL, X0, 5.2, -3.0, 2.4)
+	p.part("pack", CHEST, -1, 0.0, -2.5)
+	if tier("shield") > 0:
+		p.part("revive%d" % tier("shield"), CHEST, -1, 0.0, -2.4)
+	_bake_wing(p, WING_NEAR, -1.5)
+	p.part("torso", CHEST, HIP, 0.0, 0.0, 3.4, true)
+	if tier("hp") >= 2:
+		p.part("cuirass", CHEST, -1, 0.0, 1.0, 0.0, true)
+	if tier("explosive") > 0:
+		p.part("sash", CHEST, -1, 0.0, 1.2, 0.0, true)
+	p.part("leg", THIGH_F, SHIN_F, thigh, 3.0, 2.6, true)
+	p.part("boot", SHIN_F, FOOT_F, shin, 3.1, 1.6, true)
+	if tier("hp") >= 2:
+		p.part("cuisse", THIGH_F, -1, 0.0, 3.4, 0.0, true)
+	_bake_jet(p, SHIN_F, 3.6)
+	p.part("belt", HIP, -1, 0.0, 3.8, 0.0, true)
+	for i in tier("explosive"):
+		p.part_at("frag", HIP, Vector2(-4.6 + 3.4 * float(i), 0.6), 4.2, true)
+	p.part("head", HEAD, -1, 0.0, 1.5, 0.0, true)
+	if tier("hp") >= 3:
+		p.part("casque", HEAD, -1, 0.0, 1.8, 0.0, true)
+	p.part("cowl", CHEST, -1, 0.0, 2.2, 0.0, true)
+	p.part("core", CHEST, -1, 0.0, 3.4)
+	p.part("gun%d%d" % [tier("fire_boost"), tier("multishot")], GUN, -1, 0.0, 5.0, 0.0, true)
+	p.part("tips", TIPS, -1, 0.0, 5.6)
+	p.part("sleeve", UARM_F, FARM_F, uarm, 6.4, 1.8, true)
+	if tier("hp") >= 1:
+		p.part("bracer", FARM_F, -1, 0.0, 6.6, 0.0, true)
+	p.part("grip", FARM_F, HAND_F, farm, 7.0, 1.2, true)
+	p.part("pauldron_big" if tier("hp") >= 1 else "pauldron", UARM_F, -1, 0.0, 7.4, 0.0, true)
+	_bake_lights(p)
+
+func _bake_wing(p: BakedPainter, bone_id: int, z: float) -> void:
+	var g: int = tier("glide")
+	if g <= 0:
+		return
+	p.part("wing%d" % mini(g, 2), bone_id, -1, 0.0, z)
+	if g >= 3:
+		p.bone = bone_id
+		p.chan = 3
+		p.flare([Vector2(-13.0, 0.1), Vector2(-18.5, -1.2), Vector2(-29.5, 2.1), Vector2(-20.0, 3.7)], Vector2(-17.0, 0.0),
+				Color(0.70, 0.94, 1.0, 0.75), Color(0.30, 0.70, 1.0, 0.0))
+		p.chan = 0
+
+func _bake_jet(p: BakedPainter, shin_id: int, z: float) -> void:
+	var j: int = tier("dash_boost")
+	if j <= 0:
+		return
+	p.part("jet%d" % j, shin_id, -1, 0.0, z)
+	p.bone = shin_id
+	p.chan = 2
+	var r: float = 1.3 + 0.35 * float(j)
+	var fire: float = 5.0 + 2.5 * float(j)
+	p.flare([Vector2(-2.0, 11.4), Vector2(-2.2, 13.6), Vector2(-3.4 - r * 0.6, 11.6 + fire), Vector2(-4.4 - r * 0.7, 13.2), Vector2(-4.6 - r * 0.5, 11.2)],
+			Vector2(-3.4, 12.4), Color(0.82, 0.97, 1.0, 0.95), Color(0.30, 0.72, 1.0, 0.0))
+	p.glow(Vector2(-3.4, 12.2), 4.5 + r, 5.5 + r, Color(CORE.r, CORE.g, CORE.b, 0.45))
+	p.chan = 0
+
+# 가슴 장치와 바이저와 배낭에서 번지는 빛
+func _bake_lights(p: BakedPainter) -> void:
+	p.bone = CHEST
+	p.glow(Vector2(7.0, -9.0), 46.0, 38.0, Color(0.16, 0.52, 0.70, 0.13), 2.0)
+	p.glow(Vector2(4.6, -11.6), 8.5, 8.5, Color(CORE.r * 0.7, CORE.g, CORE.b, 0.42), 2.4)
+	p.bone = HEAD
+	p.glow(Vector2(4.6, -6.0), 7.0, 4.6, Color(VISOR.r * 0.7, VISOR.g, VISOR.b, 0.42), 2.4)
+	var fb: int = tier("fire_boost")
+	if fb >= 1:
+		var hot: Color = CORE if fb >= 3 else HOT
+		p.bone = GUN
+		p.glow(Vector2(GUN_LEN + (3.0 if fb >= 1 else 0.0) + (2.6 if fb >= 3 else 0.0) - 1.4, -1.8), 4.6, 3.8, Color(hot.r, hot.g, hot.b, 0.45))
+	if tier("shield") > 0:
+		p.bone = CHEST
+		p.glow(Vector2(-6.6, -15.6), 5.0, 5.0, Color(REVIVE.r, REVIVE.g, REVIVE.b, 0.40), 2.2)
+
+func _dress_baked() -> void:
+	# [뼈, 막대의 두 끝(뼈의 y 축. 100 을 더한 뼈는 x 축), 굵기], 깊이
+	mat.set_shader_parameter("bars", PackedVector4Array([
+		Vector4(UARM_F, -0.5, 7.8, 2.1), Vector4(FARM_F, 0.0, 7.6, 1.8), Vector4(100 + GUN, -4.0, 8.0, 1.5), Vector4(HEAD, -7.5, -2.0, 4.3),
+		Vector4(THIGH_F, 0.5, 12.0, 2.9), Vector4(SHIN_F, 0.0, 11.0, 2.1), Vector4(CHEST, -14.0, -3.0, 4.0), Vector4(0, 0, 0, 0)]))
+	mat.set_shader_parameter("bar_z", PackedVector4Array([Vector4(6.4, 6.6, 5.0, 1.5), Vector4(3.0, 3.0, 0.0, 0.0)]))
+	mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(CHEST, 5.2, -11.6, 5.5), Vector4(HEAD, 5.2, -6.0, 4.0)]))
+	mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(0.30, 0.95, 1.35, 11.0), Vector4(0.30, 1.05, 1.15, 7.0)]))
 
 func _paint_leg(p: ActorPainter, t: int, s: int, ft: int, tone: float) -> void:
 	var front: bool = tone >= 1.0
@@ -521,7 +622,7 @@ func _pose(dt: float) -> void:
 	show_flash(Vector2(GUN_LEN + (3.0 if tier("fire_boost") >= 1 else 0.0) + (2.6 if tier("fire_boost") >= 3 else 0.0), -1.8), _kick,
 			Fx.PLAYER_SHOT, 22.5 + 1.5 * float(tier("fire_boost")))
 	if _windup > 0.5 and _throw <= 0.0:
-		put(X3, tip(FARM_B, Vector2(0.4, farm + 1.6)))
+		put(X3, tip(FARM_B, Vector2(0.4, farm + 1.6)) if baked == "" else tip(HAND_B, Vector2(1.4, 3.2)), 0.0 if baked == "" else bone_angle(HAND_B), 1.0 if baked == "" else 1.2)
 	else:
 		hide_bone(X3)
 	# 날개. 접으면 등을 따라 내려오고, 활강하면 뒤로 펴져 바람에 조금씩 흔들린다.

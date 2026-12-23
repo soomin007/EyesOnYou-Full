@@ -31,6 +31,8 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 | UiShots의 `fight_*` | 봇이 실제로 싸우는 장면. 방 여섯 곳과 SENTINEL, 라이벌전 세 장(약 20초). 싸우는 동안은 그리지 않고 찍기 직전에만 그린다 |
 | FxShots (`--scene fx`) | 이펙트를 하나씩 일으켜 시간 순서로 이어 붙인 띠. `--only`는 배경으로 쓸 루트, 무엇을 찍을지는 환경 변수 `FX_ACTS=shoot,guard_fire`로 고른다 |
 | ActorSheet (`tools/ActorSheet.tscn`) | 인물 그림을 크게 확대한 표. 새 인물을 그릴 때 자세와 뼈를 하나씩 본다 |
+| 부품 굽기 (`tools/bake/actors.py`, `tools/bake/room_light.py`) | 3D 로 만든 인물 부품을 굽고 인물마다 파일 하나(`assets/baked/actors/<인물>.room`)로 묶는다(인물 하나에 20초 남짓). 뒤의 것은 방 그림에서 인물이 받을 빛을 잰다(1분 남짓). 구운 인물은 `EOY_TEX=1` 일 때만 나온다. 순서는 `docs/design/gfx_guide.md` 의 "3D 로 구운 인물" 에 있다 |
+| 기계 굽기 (`tools/bake/machines.py`) | 열차, 드론, 보스 같은 기계의 부품을 인물과 같은 방식으로 굽는다(기계 하나에 10초에서 30초). `--lamp r,g,b` 는 켜진 등이 그 색으로 보이게 할 바탕색을 알려 준다. `docs/design/gfx_guide.md` 의 "3D 로 구운 기계" 에 다른 점이 있다 |
 | SimTrace (`tools/sim_trace.tscn`) | 봇이 전 맵을 15초씩 플레이하는 동안 요원, 적, 탄 상태를 6프레임마다 적는다(약 15초). 동작 보존 증명용 |
 | EnemyScenarios (`tools/enemy_scenarios.tscn`) | 봇 궤적에 잘 안 나오는 적 행동(호출병 증원, 둥지 저격, 엘리트, 위장과 시선 거짓, 농성 사냥, 열차 대피, 호위, 방패 막기) 54가지를 빈 무대에서 일으키고 매 프레임 상태를 적는다(약 15초). `SCEN_OUT=<폴더>`로 전과 후를 각각 돌려 `diff -rq`로 비교한다. `SCEN_SHOTS=60`을 주고 `hidden_desktop.py`로 띄우면 적 그림도 찍는다(590장). 적 코드를 고치면 이것으로 무엇이 달라졌는지 본다. 이름이 `rule_` 로 시작하는 시나리오는 적의 규칙(시야, 소리, 공격 차례, 예고 시간, 밀치기)을 스스로 판정하고, `qa.py` 의 `enemy` 항목이 이것을 돌린다 |
 | FunProbe (`tools/fun_probe.py`) | 성격이 다른 봇 셋(달리기, 멀리서 쏘기, 평소)으로 모든 방을 끝까지 돌며 맞은 수, 위협이 있던 시간, 화면이 빈 시간을 잰다(8묶음 3판씩이면 2분 남짓). `run <폴더> [--only 라우트:방] [--styles runner,camper] [--seeds 3]` 로 재고 `show <폴더> [--before <이전 폴더>]` 로 견준다. `--hits` 를 더하면 어디서 무엇에 맞았는지, 저격수가 몇 번 겨누고 쐈는지, 매복과 유탄과 빔이 언제 나왔는지, 엄폐물이 몇 초를 버텼는지 적는다. `film <그림.jpg> --only route_a:1 --style camper --at 시작,끝,간격` 은 싸우는 모습을 한 장으로 묶는다(`--start x,y`, `--size 1600x720`). `--plays 1` 을 더하면 한 번 완주한 사람의 판이 되어 거짓 표시가 다른 자리에 선다. 구조가 비었는지를 볼 뿐 재미를 판정하지 않는다. 목표와 기준은 `docs/design/fun_pass.md` |
@@ -42,7 +44,7 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 | DeviceStates (`tools/device_states.tscn`) | 장치가 눌리고 열리고 부서지는 순간을 전, 도중, 뒤 세 칸으로 찍어 한 장에 모은다(열 가지, 20초). `SHOT_ONLY`로 몇 줄만 찍을 수 있다 |
 | `i18n.py` | 스크립트에서 한국어 문장을 뽑아 번역 파일(`locale/*.po`)을 맞추고 자리표시, 줄바꿈, 빈 번역, 남은 한글을 검사한다. 게임이 읽는 묶음(`locale/book.bin`)과, 쓰인 글자만 남긴 한자 글꼴도 만든다. 쓰는 법은 파일 머리말 |
 | `web_check.py` | 웹 빌드를 이 컴퓨터에서 뽑고(`build <폴더>`) 브라우저로 볼 수 있게 띄운다(`serve <폴더> --port 8933`). 배포하지 않는다. 소리가 나지 않는 빌드가 기본이다 |
-| `web_music.py` | 웹 빌드 옆에 배경음악을 놓는다. 웹에서는 곡을 게임 데이터에 넣지 않고 필요할 때 받는다. `--zip <파일>`을 주면 itch.io에 올릴 묶음까지 만든다 |
+| `web_files.py` | 웹 빌드 옆에 배경음악과 방 그림을 놓는다. 웹에서는 둘을 게임 데이터에 넣지 않고 필요할 때 받는다. `--zip <파일>`을 주면 itch.io에 올릴 묶음까지 만든다 |
 | `load_order.py` | 스테이지에 처음 들어갈 때 스크립트를 읽는 순서를 `scripts/StageLoader.gd`에 다시 적는다. 스크립트를 새로 만들거나 지운 뒤에 한 번 돌린다 |
 | `surface_tex.py`, `gen_grain.py`, `gen_fx_noise.py` | 셰이더가 쓰는 그림을 만든다. 차례로 콘크리트의 결, 배경의 알갱이와 얼룩, 이펙트의 잡음이다 |
 | `ui_audit.py` | `UI_AUDIT=1`로 찍은 화면에서 글자와 바탕의 대비를 재고, 초점이 닿지 못하는 단추를 알린다 |
@@ -50,7 +52,7 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 | MapDump (`tools/map_dump.tscn`) | 전 라우트, 전 방의 배치 자료를 키 순서까지 텍스트로 적는다(헤드리스, 1초). `MAP_DUMP_OUT=<폴더>`로 전과 후를 떠서 `map_shots.py tracediff <전> <후>`로 비교한다. 배치 파일을 옮기거나 한 맵만 고쳤을 때 다른 맵이 안 바뀌었는지 확인한다 |
 | `map_shots.py diff / tracediff / sheet` | 두 폴더 비교(다르면 종료 코드 1), 한눈에 보는 묶음 그림 |
 
-나누는 수(`--shards`)와 대상(`--only`)은 기준과 비교본이 같아야 한다(셰이더 TIME이 촬영 순서를 탄다). 궤적은 그 조건을 `_run.json`에 적어 두고, 다르면 `tracediff`가 비교를 거절한다.
+나누는 수(`--shards`)와 대상(`--only`, 이펙트는 `FX_ACTS`)은 기준과 비교본이 같아야 한다(셰이더 TIME이 촬영 순서를 탄다). 궤적은 그 조건을 `_run.json`에 적어 두고, 다르면 `tracediff`가 비교를 거절한다.
 한 프로세스가 여러 방을 차례로 돌리므로, 앞에 돈 방의 움직임이 달라지면 손대지 않은 뒷방도 한두 틱 어긋난다. 그런 방은 전과 후의 코드에서
 `--only <그 방> --shards 1`로 따로 돌려 견준다. 혼자 돌려도 다르면 그 방이 정말 달라진 것이다.
 

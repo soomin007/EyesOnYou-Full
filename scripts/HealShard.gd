@@ -18,6 +18,7 @@ const TINT: Color = Color(1.0, 0.52, 0.50)   # 화면 위 하트 조각과 같�
 
 var _t: float = 0.0
 var _v: Vector2 = Vector2.ZERO
+var _art: Node2D = null              # 3D 로 구운 십자. 있으면 _draw 는 꼬리와 빛만 그린다
 
 # 적이 at(발밑이나 몸 가운데)에서 쓰러졌다. 요원이 가까이 있었으면 조각을 하나 낸다.
 # 가득 차 있고 네 개를 다 모아 두었으면 더 담을 곳이 없으니 내지 않는다.
@@ -37,6 +38,8 @@ func _ready() -> void:
 	add_to_group("heal_shard")
 	z_index = 6
 	material = Fx.material()
+	if BakedDevice.here("common"):
+		_art = DeviceBaked.cross(self, 7.9, TINT)
 
 func _process(delta: float) -> void:
 	_t += delta
@@ -84,4 +87,6 @@ func _draw() -> void:
 		Fx.shape(self, FxRecipes.K_STREAK, Vector2(-tail, 0.0), Vector2(tail, 4.0), Color(TINT.r, TINT.g, TINT.b, 0.8))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	Fx.shape(self, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(18.0, 18.0), Color(TINT.r, TINT.g, TINT.b, 0.42))
+	if _art != null:
+		return
 	Fx.shape(self, FxRecipes.K_CROSS, Vector2.ZERO, Vector2(11.0, 11.0), TINT)
