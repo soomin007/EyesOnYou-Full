@@ -218,7 +218,9 @@ void fragment() {
 		vec4 ta = texture(tex_a, v_uv, -0.6);
 		float d = (ta.a - 0.5) * 2.0 * REACH;                       // 윤곽까지의 거리(게임 픽셀). 안쪽이 양수
 		float unit = max(length(vec2(dFdx(v_p.x), dFdx(v_p.y))), 0.02);   // 화면 한 점이 게임 픽셀로 얼마인가
-		// 몸이 비쳐 보일 때(맞은 뒤의 깜박임, 숨기)는 겹친 그늘과 테두리가 비쳐 몸이 시커매진다. 그래서 그늘과 테두리는 투명도를 한 번 더 곱한다. 정예의 빛무리는 신호라서 그대로 둔다.
+		// 몸이 비쳐 보일 때(맞은 뒤의 깜박임, 숨기)는 겹친 그늘과 테두리까지 비쳐 시커매지고, 그늘진 몸이라 배경에 쉽게 묻힌다.
+		// 그래서 몸은 조금 덜 비치게 하고 그늘과 테두리에는 투명도를 한 번 더 곱한다. 정예의 빛무리는 신호라서 그대로 둔다.
+		a = mix(1.0 - pow(1.0 - a, 1.6), a, step(0.5, solid.a));
 		if (kind > 119.5) {
 			a *= a * 0.62 * smoothstep(-1.7, 0.5, d) * (1.0 - solid.a);
 			o = vec4(0.0, 0.0, 0.0, a);
@@ -286,9 +288,9 @@ void fragment() {
 			float line = smoothstep(0.95, 0.35, d) * smoothstep(0.15, 0.75, dot(way, normalize(back_dir.xy))) * smoothstep(0.35, 0.8, length(nt));
 			vec3 rc = mix(back_col, rim_col.rgb * 2.4, smoothstep(0.56, 0.74, rim_col.a));
 			c += rc * (wide * 0.20 + line * 1.15) * (0.12 + 0.88 * base) * mix(ao, 1.0, 0.4) * (1.0 - 0.75 * deep) * mix(0.50, 1.0, high);
-			c *= mix(1.0, 0.36, v_day) * mix(vec3(1.0), vec3(1.42, 1.12, 0.62), gild);         // 금에 비치는 방은 푸른 기가 빠진다
+			c *= mix(vec3(1.0), vec3(1.42, 1.12, 0.62), gild);         // 금에 비치는 방은 푸른 기가 빠진다
 
-			// 몸에 달린 등, 폭발과 총구의 빛
+			// 몸에 달린 등
 			for (int i = 0; i < 2; i++) {
 				if (worn_c[i].a > 0.5 && v_p.z > -2.0) {
 					vec4 m = bones[int(worn_p[i].x + 0.5)];
@@ -300,9 +302,12 @@ void fragment() {
 					c += (body + 0.02) * wc * fall * fall * max(0.0, dot(n, normalize(to)) * 0.8 + 0.2) * ao;
 				}
 			}
+
+			// 폭발과 총구의 빛. 눈이 큰 불빛에 적응하는 만큼 나머지 빛은 모두 가라앉는다.
+			c *= mix(1.0, 0.34, v_day);
 			if (fxl_p0.z > 1.0) {
 				// 큰 폭발은 세게, 제 총구의 불꽃은 약하게 받는다. 쏠 때마다 온몸이 하얘지면 명암이 사라진다.
-				vec3 skin = (body * mix(3.0, 8.0, v_day) + 0.03) * mix(ao, 1.0, 0.35);
+				vec3 skin = (body * mix(3.0, 11.0, v_day) + 0.03) * mix(ao, 1.0, 0.35);
 				vec3 gloss = fr * (2.6 * shine * ao * step(0.3, shine));
 				vec3 brink = (0.5 + 3.0 * base) * (smoothstep(1.10, 0.40, d) * smoothstep(0.30, 0.75, length(nt)) * mix(0.35, 1.6, v_day) * (1.0 - 0.6 * deep));
 				vec4 ps[6] = {fxl_p0, fxl_p1, fxl_p2, fxl_p3, fxl_p4, fxl_p5};
