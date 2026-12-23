@@ -312,19 +312,22 @@ func _slab(d: Vector3, z0: float, o: Dictionary = {}) -> int:
 	var y: float = d.z
 	var zb: float = float(o.get("back", z0))
 	var m: int = k.mass(Vector3(d.x, y, zb), Vector3(d.y, y + 15.0, 6.4), {"sides": "lrtb"})
-	k.block(Vector3(d.x + 1.0, y, zb), Vector3(d.y - 1.0, y + 12.0, 0.0), Kit.M.FLOOR, {"tint": o.get("tint", PROOF), "b": Vector4(150.0, float(o.get("wet", 0.30)), 0.0, 0.0), "seed": int(y) % 1000, "takes": true})
+	k.block(Vector3(d.x + 1.0, y, zb), Vector3(d.y - 1.0, y + 13.8, 0.0), Kit.M.FLOOR, {"tint": o.get("tint", PROOF), "b": Vector4(150.0, float(o.get("wet", 0.30)), 0.0, 0.0), "seed": int(y) % 1000, "takes": true})
 	k.block(Vector3(d.x, y + 0.6, -5.0), Vector3(d.y, y + 15.0, 6.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.86, "b": Vector4(0.0, 0.0, 0.8, 0.9), "r": 1.0, "wear": 0.8, "takes": true, "seed": int(y) % 997})
 	st.lip(d.x + 0.4, d.y - 0.4, y, 3.6, 6.4)
+	for e in o.get("feet", []):      # 까치발의 가로대는 밑면에 붙은 띠로 둔다. 따로 떼면 위에서 볼 때 바닥판을 뚫고 보인다
+		k.block(Vector3(float(e) - 1.8, y + 12.0, z0), Vector3(float(e) + 1.8, y + 15.6, -8.0), Kit.M.PAINT, {"tint": st.DEEP, "wear": 0.5, "r": 0.3})
 	k.close()
-	_feet(o.get("feet", []), y + 15.0, z0, float(o.get("drop", 46.0)))
+	_feet(o.get("feet", []), y + 15.0, z0, float(o.get("drop", 46.0)), false)
 	return m
 
 # 벽에 볼트로 박은 세모 까치발
-func _feet(xs: Array, y: float, z0: float, drop: float) -> void:
+func _feet(xs: Array, y: float, z0: float, drop: float, flat: bool = true) -> void:
 	var was: int = k._p.size()
 	for e in xs:
 		var x: float = float(e)
-		st.bar(Vector3(x, y + 1.6, z0), Vector3(x, y + 1.6, -8.0), 1.8, 2.0, st.DEEP)
+		if flat:
+			st.bar(Vector3(x, y + 1.6, z0), Vector3(x, y + 1.6, -8.0), 1.8, 2.0, st.DEEP)
 		st.bar(Vector3(x, y + drop, z0 + 1.0), Vector3(x, y + 3.0, -18.0), 1.7, 1.9, st.DEEP * 1.15)
 		k.card(z0)
 		p.bolted(Vector3(x, y + drop * 0.5 + 2.0, z0 + 1.8), Vector2(4.4, drop * 0.5 + 4.0), 1.8, st.DEEP, Vector2(5.2, maxf(drop * 0.5, 16.0)))
@@ -337,13 +340,15 @@ func _brick() -> void:
 	var skin: Dictionary = {"tint": REDDISH, "b": Vector4(0.0, 0.0, 0.9, 0.7), "seed": 57, "wear": 0.0, "r": 0.0, "takes": true}
 	var m: int = st.wall_with(BRICK_X, RIGHT, BRICK_Y + 10.0, GROUND + 6.0, BRICK_Z, Kit.M.BRICK, skin, [Rect2(WELL.position.x, WELL.position.y, WELL.size.x, WELL.size.y + 15.0)], 60.0)
 	k.face(m, "l", Vector3(WELL.end.x, WELL.position.y, WELL_Z), Vector3(WELL.end.x + 12.0, WELL.end.y, BRICK_Z), {"tol": 4.0})
+	k.reopen(m)      # 벽 뒤로 이어지는 옆벽도 벽과 한 덩어리라야 옆면에 담긴다
 	k.block(Vector3(WELL.end.x, WELL.position.y, WELL_Z), Vector3(WELL.end.x + 40.0, WELL.end.y, BRICK_Z - 60.0), Kit.M.BRICK, skin)
 	k.block(Vector3(WELL.position.x - 40.0, WELL.position.y, WELL_Z), Vector3(WELL.position.x, WELL.end.y, BRICK_Z - 60.0), Kit.M.BRICK, skin)
+	k.close()
 	k.solid(Vector3(WELL.position.x - 10.0, WELL.position.y, WELL_Z - 20.0), Vector3(WELL.end.x + 10.0, WELL.end.y + 15.0, WELL_Z), Kit.M.CONCRETE, _skin(RENDER * 0.9, 58), {"sides": ""})
 	# 지붕. 뜰을 비우고 세 조각으로 깐다
 	var roof: Dictionary = {"tint": PROOF * 0.5, "b": Vector4(0.0, 0.0, 0.9, 0.9), "takes": true, "seed": 59}
 	for e in [[BRICK_X, WELL.position.x, BRICK_Z], [WELL.end.x, RIGHT, BRICK_Z], [WELL.position.x, WELL.end.x, WELL_Z]]:
-		k.solid(Vector3(float(e[0]), BRICK_Y, -400.0), Vector3(float(e[1]), BRICK_Y + 10.0, float(e[2])), Kit.M.CONCRETE, roof, {"sides": "t"})
+		k.solid(Vector3(float(e[0]), BRICK_Y, -400.0), Vector3(float(e[1]), BRICK_Y + 10.0, float(e[2])), Kit.M.CONCRETE, roof, {"sides": "tl"})
 	st.parapet(WELL.end.x, RIGHT, BRICK_Y, BRICK_Z - 9.0, BRICK_Z, {"mat": Kit.M.BRICK, "tint": REDDISH})
 	st.parapet(BRICK_X, RIGHT, BRICK_Y, -400.0, -391.0, {"mat": Kit.M.BRICK, "tint": REDDISH})
 	_slab(D[9], BRICK_Z, {"feet": [986.0, 1084.0]})
@@ -723,7 +728,7 @@ func _floors() -> void:
 	p.valve(Vector3(584.0, y - 12.0, TOP_Z + 24.0), 9.0)
 	p.railing(D[21].x + 4.0, 572.0, D[21].z, TOP_Z + 8.0, 33.0, 44.0, st.DARK, 1.2)
 	# 받침 위의 실외기
-	st.aircon(716.0, D[15].z, z + 2.0, {"w": 44.0, "h": 38.0, "d": 17.0, "dir": 1.0})
+	st.aircon(716.0, D[15].z, z + 2.0, {"w": 44.0, "h": 32.0, "d": 17.0, "dir": 1.0})
 	st.aircon(800.0, D[15].z, z + 2.0, {"w": 36.0, "h": 31.0, "d": 15.0, "dir": -1.0})
 	st.aircon(470.0, D[19].z, z + 2.0, {"w": 44.0, "h": 38.0, "d": 17.0, "dir": 1.0})
 	_dish(604.0, D[19].z - 34.0, z + 4.0, 15.0)
@@ -844,8 +849,15 @@ func _bench(x0: float, x1: float, y: float, z0: float, z1: float) -> void:
 func _coop(x0: float, x1: float, y: float, z0: float, z1: float) -> void:
 	var h: float = 62.0
 	var wood := Color(0.070, 0.056, 0.042)
+	k.solid(Vector3(x0, y - h + 6.0, z0), Vector3(x1, y, z0 + 2.0), Kit.M.BOARD, {"tint": wood * 0.7, "b": Vector4(12.0, 1.0, 0.0, 0.3), "takes": true}, {"sides": ""})
+	k.card(z0 + 19.0)
+	for e in [[0.22, -34.0], [0.44, -34.0], [0.71, -34.0]]:      # 홰에 앉은 비둘기
+		var bx: float = lerpf(x0, x1, float(e[0]))
+		k.put(Kit.S.BALL, Vector3(bx, y + float(e[1]) - 3.0, z0 + 16.0), Vector3(5.6, 3.4, 3.2), Kit.M.PLAIN, {"tint": Color(0.150, 0.156, 0.166), "rot": Vector3(0.0, 0.0, -14.0)})
+		k.put(Kit.S.BALL, Vector3(bx - 4.4, y + float(e[1]) - 7.0, z0 + 16.0), Vector3(2.2, 2.2, 2.0), Kit.M.PLAIN, {"tint": Color(0.110, 0.120, 0.132)})
+	st.rod(Vector3(x0 + 3.0, y - 33.0, z0 + 16.0), Vector3(x1 - 3.0, y - 33.0, z0 + 16.0), 1.0, wood, Kit.M.WOOD)
+	k.uncard()
 	k.mass(Vector3(x0, y - h, z0), Vector3(x1, y, z1), {"sides": "lrt", "hollow": true, "tol": 6.0})
-	k.block(Vector3(x0, y - h + 6.0, z0), Vector3(x1, y, z0 + 2.0), Kit.M.BOARD, {"tint": wood * 0.7, "b": Vector4(12.0, 1.0, 0.0, 0.3), "takes": true})
 	k.block(Vector3(x0, y - h, z0), Vector3(x1, y - h + 5.0, z1), Kit.M.TIN, {"shape": Kit.S.WAVE, "tint": Color(0.074, 0.082, 0.080), "a": Vector4(7.4, 1.5, 0.0, 0.0), "b": Vector4(52.0, 80.0, 0.7, 0.6)})
 	k.block(Vector3(x0, y - 20.0, z1 - 3.0), Vector3(x1, y, z1 - 0.6), Kit.M.BOARD, {"tint": wood, "b": Vector4(11.0, 1.0, 0.0, 0.3), "takes": true})
 	for i in 5:
@@ -853,11 +865,6 @@ func _coop(x0: float, x1: float, y: float, z0: float, z1: float) -> void:
 		k.block(Vector3(x - 1.5, y - h + 4.0, z1 - 3.4), Vector3(x + 1.5, y, z1), Kit.M.WOOD, {"tint": wood * 0.9, "wear": 0.6})
 	k.block(Vector3(x0, y - h + 5.0, z1 - 3.0), Vector3(x1, y - h + 8.4, z1), Kit.M.WOOD, {"tint": wood * 0.9, "wear": 0.6})
 	k.put(Kit.S.NET, Vector3((x0 + x1) * 0.5, y - h * 0.5 - 7.0, z1 - 2.0), Vector3((x1 - x0) * 0.5 - 1.0, h * 0.5 - 13.0, 0.5), Kit.M.PLAIN, {"tint": Color(0.110, 0.112, 0.108), "a": Vector4(6.4, 0.42, 0.0, 0.0)})
-	for e in [[0.22, -34.0], [0.44, -34.0], [0.71, -22.0]]:      # 홰에 앉은 비둘기
-		var bx: float = lerpf(x0, x1, float(e[0]))
-		k.put(Kit.S.BALL, Vector3(bx, y + float(e[1]) - 3.0, z0 + 16.0), Vector3(5.6, 3.4, 3.2), Kit.M.PLAIN, {"tint": Color(0.150, 0.156, 0.166), "rot": Vector3(0.0, 0.0, -14.0)})
-		k.put(Kit.S.BALL, Vector3(bx - 4.4, y + float(e[1]) - 7.0, z0 + 16.0), Vector3(2.2, 2.2, 2.0), Kit.M.PLAIN, {"tint": Color(0.110, 0.120, 0.132)})
-	st.rod(Vector3(x0 + 3.0, y - 33.0, z0 + 16.0), Vector3(x1 - 3.0, y - 33.0, z0 + 16.0), 1.0, wood, Kit.M.WOOD)
 	k.close()
 
 # 접시 안테나
@@ -893,7 +900,7 @@ func _lights() -> void:
 	# 층마다 위에서 내려오는 하늘빛. 앞집 그늘보다 이쪽에 두어야 아래 골목까지 든다. 벽 속으로 파고들지 않게 z 200 보다 앞에만 놓는다
 	for e in [[640.0, 0.36], [1240.0, 0.34], [1760.0, 0.22]]:
 		k.rect_light(Vector3(640.0, float(e[0]), 310.0), Vector3(840.0, 0.0, 0.0), Vector3(0.0, 60.0, 90.0), Vector3(0.0, 0.83, -0.56), Color(0.62, 0.80, 1.0), float(e[1]) * 3.4, 70.0, 89.0, G.SKY)
-	for e in [[2160.0, 0.15], [1960.0, 0.09], [1540.0, 0.11], [860.0, 0.15]]:
+	for e in [[2160.0, 0.15], [1960.0, 0.09], [1540.0, 0.11], [860.0, 0.15], [420.0, 0.12]]:
 		st.fill(-200.0, 1480.0, float(e[0]), float(e[1]), {"group": G.SKY, "z": 380.0, "col": Color(0.62, 0.78, 1.0)})
 	st.fill(-200.0, 1480.0, GROUND + 60.0, 0.08, {"group": G.LOW, "z": 420.0, "col": Color(0.66, 0.80, 1.0)})
 	# 보는 쪽에 있는 집들. 화면에 나오지 않고 아래의 골목에 그늘만 드리운다
