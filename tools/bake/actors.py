@@ -116,12 +116,27 @@ SHIELD: dict[str, tuple] = {
     "shield": ("SHIELD_PLATE", [-6, -32, 18, 60], [0.0], [0, 0, 0, 0]),
 }
 
+SNIPER: dict[str, tuple] = {
+    "hood": ("SNIPER_HOOD", [-11, -15, 22, 20], [0.0], [0, 0, 0, 0]),
+    "torso": ("SNIPER_TORSO", [-11, -18, 21, 25], [0.0], [0, 0, 0, 0]),
+    "cape": ("SNIPER_CAPE", [-15, -6, 24, 28], [0.0], [0, 0, 0, 0]),
+    "hem": ("SNIPER_HEM", [-12, -19, 24, 24], [0.0], [0, 0, 0, 0]),
+    "leg": ("SNIPER_LEG", [-18, -17, 26, 29], bends(0, 150, 16), [0, 0, 0, 0]),
+    "boot": ("SNIPER_BOOT", [-10, -10, 21, 17], bends(-60, 60, 9), [0, 0, 0, 0]),
+    "sleeve": ("SNIPER_SLEEVE", [-7, -12, 21, 22], bends(-160, -10, 16), [0, 0, 0, 0]),
+    "grip": ("SNIPER_HAND", [-7, -7, 15, 15], bends(30, 150, 8), [0, 0, 0, 0]),
+    "palm": ("SNIPER_HAND", [-7, -7, 15, 15], bends(30, 150, 8), [1, 0, 0, 0]),
+    "tips": ("SNIPER_HAND", [-7, -7, 15, 15], [0.0], [2, 0, 0, 0]),
+    "gun": ("SNIPER_GUN", [-13, -10, 46, 16], [0.0], [0, 0, 0, 0]),
+}
+
 # 인물을 더할 때는 부품 파일과 부품 표를 하나씩 만들고 여기에 한 줄을 적는다. 끝의 수는 게임 픽셀 하나에 찍을 점 수이고, 적지 않으면 DOTS 다.
 # 적은 점 셋으로 찍는다. 2560x1440 에서도 화면 점보다 촘촘해 넷과 구별되지 않고, 그림과 메모리는 절반이 된다. 컷신에서 크게 보는 요원만 넷이다.
 ACTORS = {
     "agent": ("agent_parts.gdshaderinc", AGENT),
     "guard": ("guard_parts.gdshaderinc", GUARD, 3),
     "shield": ("shield_parts.gdshaderinc", SHIELD, 3),
+    "sniper": ("sniper_parts.gdshaderinc", SNIPER, 3),
 }
 
 
