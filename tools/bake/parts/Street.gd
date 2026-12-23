@@ -414,9 +414,12 @@ func scaffold(x0: float, x1: float, y: float, decks: Array, z0: float, z1: float
 		if is_deck and bool(o.get("boards", true)):
 			var a: float = float(span[e][1])
 			var b: float = float(span[e][2])
+			# 널 한 장은 앞뒤로 8px 이라 낱장으로 두면 윗면을 굽지 않는다(settle 은 16px 부터 굽는다). 깔아 놓은 널을 통째로 한 덩어리로 묶는다
+			_open(Vector3(a, float(e), back - 3.0), Vector3(b, float(e) + 2.6, z1), {"sides": "bt", "hollow": true})
 			_boards(a, b, float(e), back - 3.0, z1 - 0.4, d)
 			if bool(o.get("lip", true)):
 				lip(a, b, float(e), 3.2, z1)
+			_shut()
 			if float(o.get("rail", 33.0)) > 0.0:
 				for dy in [float(o.get("rail", 33.0)), float(o.get("rail", 33.0)) * 0.52]:
 					dull(Vector3(maxf(a, x_lo - 5.0), float(e) - float(dy), back), Vector3(minf(b, x_hi + 5.0), float(e) - float(dy), back), 1.15)
