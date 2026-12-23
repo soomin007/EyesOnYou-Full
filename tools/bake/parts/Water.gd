@@ -231,7 +231,7 @@ func confluence(x: float, y: float, z: float, r: float = 150.0, o: Dictionary = 
 			else:
 				sheet(x + 2.0 * float(i % 2), y + a - film, y + a + t, at, half * 1.25, 0.72 + 0.05 * float(i))
 		if flow:
-			gush(x, y + r - film, float(o["fall"]), z + 3.0, sqrt(2.0 * r * film) * 1.05)
+			gush(x, y + r - 11.0, float(o["fall"]), z + 3.0, sqrt(2.0 * r * film) * 1.05)
 		else:
 			sheet(x, y + r - 1.0, float(o["fall"]) + 1.0, z, sqrt(2.0 * r * film) * 1.15, 0.95)
 			k.mark(Kit.K.FOAM, Vector3(x, float(o["fall"]), z + 8.0), Vector2(62.0, 40.0), Kit.F.TOP, WHITE, 1.0, Vector4(9.0, 0.0, 0.0, 0.0))
@@ -381,8 +381,8 @@ func well(x: float, z: float, r: float, y1: float, face: float, rows: Array, n: 
 		var from := Vector2(x - r * cos(u), z - r * sin(u))
 		var to := Vector2(x - r * cos(v), z - r * sin(v))
 		var over: Vector2 = (to - from).normalized() * 3.0      # 이웃한 면과 조금씩 겹쳐야 사이로 뒤가 비치지 않는다
-		var lo := Vector2(minf(from.x, to.x), minf(from.y, to.y)) - Vector2(thick if from.x < x else 4.0, thick)
-		var hi := Vector2(maxf(from.x, to.x), maxf(from.y, to.y)) + Vector2(thick if to.x > x else 4.0, 4.0)
+		var lo := Vector2(minf(from.x, to.x), minf(from.y, to.y)) - Vector2(thick if from.x < x else 14.0, thick)      # 안쪽 끝도 넉넉히 넘긴다. 딱 맞추면 비켜선 눈에 토막의 잘린 면이 검은 세로줄로 보인다
+		var hi := Vector2(maxf(from.x, to.x), maxf(from.y, to.y)) + Vector2(thick if to.x > x else 14.0, 4.0)
 		if fronts.all(func(v_: float) -> bool: return absf(v_ - hi.y) > 8.0):
 			fronts.append(hi.y)
 		var cut := Vector2(hole.y - hole.z - 6.0, hole.y + hole.z + 6.0) if hole.z > 0.0 and hi.x > hole.x - hole.z and lo.x < hole.x + hole.z else Vector2(INF, INF)
@@ -400,11 +400,11 @@ func well(x: float, z: float, r: float, y1: float, face: float, rows: Array, n: 
 				var way: Vector2 = (to - from).normalized()
 				var out := Vector2(-way.y, way.x)
 				var mid: Vector2 = (from + to) * 0.5 - out * (thick * 0.5 + 1.7)
-				k.put(Kit.S.HOLED, Vector3(mid.x, hole.y, mid.y), Vector3((to - from).length() * 0.5 + 2.0, hole.z + 6.5, thick * 0.5), int(e[1]), (e[2] as Dictionary).merged({"rot": Vector3(0.0, rad_to_deg(atan2(-way.y, way.x)), 0.0), "a": Vector4((hole.x - mid.x) / way.x, 0.0, hole.z, 0.0)}, true))
+				k.put(Kit.S.HOLED, Vector3(mid.x, hole.y, mid.y), Vector3((to - from).length() * 0.5 + 14.0, hole.z + 6.5, thick * 0.5), int(e[1]), (e[2] as Dictionary).merged({"rot": Vector3(0.0, rad_to_deg(atan2(-way.y, way.x)), 0.0), "a": Vector4((hole.x - mid.x) / way.x, 0.0, hole.z / way.x, 0.0)}, true))
 		k.unfold()
 	return fronts
 
-# 가시가 난 격자 발판. 가시 자리에는 철판을 접어 만든 통을 판에 끼우고 그 속에 가시를 세운다. 받침은 부르는 쪽이 놓는다. spikes 는 배치 자료의 가시들이다.
+# 가시가 난 철판 발판. 가시 자리에는 철판을 접어 만든 통을 판에 끼우고 그 속에 가시를 세운다. 받침은 부르는 쪽이 놓는다. spikes 는 배치 자료의 가시들이다.
 func spiked(x0: float, x1: float, y: float, z0: float, z1: float, spikes: Array) -> void:
 	const TRAY: float = 17.0
 	var was: int = k._p.size()
@@ -416,7 +416,7 @@ func spiked(x0: float, x1: float, y: float, z0: float, z1: float, spikes: Array)
 		var a: float = h.position.x - 6.0 if h.position.x - 22.0 > x else x
 		var b: float = h.end.x + 6.0
 		if a > x + 1.0:
-			_deck(x, a, y, z0, z1, {"lip": false})
+			_deck(x, a, y, z0, z1, {"lip": false, "solid": true})
 		var cast: Dictionary = {"tint": DARK, "wear": 0.7, "r": 0.4, "b": Vector4(0.8, 0.0, 0.0, 0.5)}
 		var m: int = _open(Vector3(a, y, z0), Vector3(b, y + TRAY, z1), {"sides": "blrt", "hollow": true})
 		var whole: Array[Vector4] = [Vector4(a, b, z0, z1)]
@@ -427,7 +427,7 @@ func spiked(x0: float, x1: float, y: float, z0: float, z1: float, spikes: Array)
 		_teeth(e, h, y, m)
 		x = b
 	if x1 > x + 1.0:
-		_deck(x, x1, y, z0, z1, {"lip": false})
+		_deck(x, x1, y, z0, z1, {"lip": false, "solid": true})
 	_lips(x0, x1, grooves, y, 3.6, z1, 0.18)
 	settle(was)
 
@@ -529,6 +529,7 @@ func ledge(x0: float, x1: float, y: float, z0: float, z1: float = 6.4, o: Dictio
 		_shut()
 		_teeth(teeth[frames.size() - 1], h, y, m)
 	var x: float = x0
+	var laid: bool = false      # 이어진 돌들을 한 덩어리로 열어 윗면과 아랫면을 따로 굽는다. 앞면 한 장에 담으면 오르내리는 방에서 윗면이 비어 뒤의 벽이 비친다
 	while x < x1 - 1.0:
 		var stop: float = x1
 		var skip: float = -1.0
@@ -538,8 +539,14 @@ func ledge(x0: float, x1: float, y: float, z0: float, z1: float = 6.4, o: Dictio
 			elif f.x > x:
 				stop = minf(stop, f.x)
 		if skip > 0.0:
+			if laid:
+				_shut()
+			laid = false
 			x = skip
 			continue
+		if not laid:
+			_open(Vector3(x, y, z0), Vector3(stop, y + t, z1), {"sides": "tb" + ("l" if x < x0 + 1.0 else "") + ("r" if stop > x1 - 1.0 else ""), "tol": 4.0})
+			laid = true
 		var to: float = minf(x + d.randf_range(42.0, 78.0), stop)
 		if stop - to < 24.0:
 			to = stop
@@ -547,6 +554,8 @@ func ledge(x0: float, x1: float, y: float, z0: float, z1: float = 6.4, o: Dictio
 		k.put(Kit.S.RAGGED if last else Kit.S.ROCK, Vector3((x + to) * 0.5, y + t * 0.5 + d.randf_range(0.0, 0.5), (z0 + z1) * 0.5), Vector3((to - x) * 0.5 - 0.4, t * 0.5, (z1 - z0) * 0.5), Kit.M.CONCRETE,
 			{"tint": tint * d.randf_range(0.82, 1.10), "r": 1.2, "wear": 0.8, "a": Vector4(14.0, 9.0, 0.0, 0.0) if last else Vector4(2.2, 15.0, 0.0, 0.0), "b": Vector4(0.0, 0.0, 0.8, 0.8)})
 		x = to
+	if laid:
+		_shut()
 	if bool(o.get("lip", true)):
 		_lips(x0 + 1.0, x1 - (16.0 if bool(o.get("broken", false)) else 1.0), grooves, y, 3.4, z1 + 0.2, 0.15)
 	var deep: float = minf((z1 - z0) * 0.46, 64.0)

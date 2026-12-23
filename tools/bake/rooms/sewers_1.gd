@@ -25,9 +25,9 @@ const FOOT: float = POOL + 3.0    # 물 뒤의 벽은 수면에서 끝낸다. �
 
 const CEIL: float = -205.0        # 뚜껑 판의 아랫면. 카메라가 가장 높이 올라가도 앞의 잘린 면은 화면에 들지 않는다
 const CUT: float = 10.0
-const HATCH: Vector3 = Vector3(846.0, -130.0, 64.0)      # 격자 뚜껑의 가운데(x, z)와 반지름
+const HATCH: Vector3 = Vector3(800.0, -130.0, 64.0)      # 격자 뚜껑의 가운데(x, z)와 반지름
 const LAMP: float = 6000.0        # 뚜껑에서 가로등까지의 높이. 빛줄기가 끝까지 거의 같은 굵기로 내려가도록 멀리 두었다
-const LEAN: float = -0.13         # 1px 내려갈 때 빛이 뒷벽 쪽으로 가는 양. 바닥에 가까워질수록 뒷벽을 스쳐 방류구의 고리를 드러낸다
+const LEAN: float = -0.14         # 1px 내려갈 때 빛이 뒷벽 쪽으로 가는 양. 바닥에 가까워질수록 뒷벽을 스쳐 방류구의 고리를 드러낸다
 
 const LINE: float = 556.0         # 덧댄 콘크리트가 끝나고 벽돌이 드러나는 높이
 const LINED_Z: float = -70.0      # 덧댄 벽의 앞면
@@ -35,10 +35,10 @@ const FACE: float = -84.0         # 벽돌 벽의 앞면
 const WELL: Vector3 = Vector3(800.0, -70.0, 400.0)       # 우물의 가운데(x, z)와 반지름
 const LINED: float = 372.0        # 덧댄 구간의 반지름
 
-const OUTFALL: Vector3 = Vector3(846.0, 1762.0, 146.0)   # 동심원 벽돌의 가운데와 바깥 반지름
-const COLLAR: float = -412.0      # 바깥 고리의 앞면. 굽은 벽에서 조금 나와 테가 된다
+const OUTFALL: Vector3 = Vector3(800.0, 1762.0, 146.0)   # 동심원 벽돌의 가운데와 바깥 반지름
+const COLLAR: float = -430.0      # 바깥 고리의 앞면. 양옆은 굽은 벽과 만나고 위아래는 40px 쯤 나와 테가 된다
 
-const POST: Vector2 = Vector2(470.0, 690.0)      # 철탑의 두 기둥
+const POST: Vector2 = Vector2(470.0, 645.0)      # 철탑의 두 기둥
 const PIPE: Vector3 = Vector3(960.0, -92.0, 20.0)        # 물받이 관의 자리(x, z)와 반지름
 const HOUSE: Vector4 = Vector4(572.0, 708.0, 2064.0, -126.0)      # 계단실의 왼쪽과 오른쪽, 지붕, 뒷면
 const HOUSE_Z: float = -16.0
@@ -80,7 +80,7 @@ func beams() -> Array:
 
 func rig() -> Dictionary:
 	# 빛이 물에 닿는 자리마다 되비친 빛이 벽에서 어른거린다. [x, 수면, z, 번지는 거리, 빨강, 초록, 파랑]
-	var glim: Array = [[HATCH.x, POOL, -390.0, 560.0, 0.34, 0.217, 0.112]]
+	var glim: Array = [[HATCH.x, POOL, -430.0, 560.0, 0.34, 0.217, 0.112]]
 	var back: Array = []
 	for i in 25:      # 둥근 벽을 따라가는 물의 뒤 끝
 		var dx: float = lerpf(-WELL.z, WELL.z, float(i) / 24.0)
@@ -118,11 +118,7 @@ func rough(tone: float = 1.0) -> Dictionary:
 	return wt.skin(Parts.CONC_DARK * tone, Vector4(188.0, 132.0, 0.9, 0.75), 41)
 
 func stone(tone: float = 1.0) -> Dictionary:
-	return wt.skin(Color(0.200, 0.188, 0.166) * tone, Vector4(62.0, 0.0, 0.6, 0.6), 29)
-
-# 우물 벽에서 가운데와 이루는 각(0 이 왼쪽 끝, 90 이 맨 뒤)의 자리
-func _round(deg: float, r: float = WELL.z) -> Vector3:
-	return Vector3(WELL.x - r * cos(deg_to_rad(deg)), 0.0, WELL.y - r * sin(deg_to_rad(deg)))
+	return wt.skin(Color(0.150, 0.141, 0.125) * tone, Vector4(62.0, 3000.0, 0.6, 0.6), 29)
 
 # ── 물가의 바닥 ────────────────────────────────────────────
 
@@ -178,13 +174,7 @@ func _well() -> void:
 	wt.well(WELL.x, WELL.y, LINED, LINE, LINED_Z, [[CEIL - 1.5, Kit.M.CONCRETE, rough()]], 11, 30.0)
 	fronts = wt.well(WELL.x, WELL.y, WELL.z, FOOT, FACE, [
 		[LINE - 30.0, Kit.M.BRICK, brick()], [1010.0, Kit.M.CONCRETE, stone()], [1024.0, Kit.M.BRICK, brick()], [1334.0, Kit.M.CONCRETE, stone()], [1348.0, Kit.M.BRICK, brick()]], 12, 30.0,
-		Vector3(OUTFALL.x, OUTFALL.y, OUTFALL.z - 6.0))
-	# 벽을 따라 물속까지 내려가는 옛 점검 사다리
-	var c: Vector3 = _round(152.0, WELL.z - 9.0)
-	var along := Vector2(sin(deg_to_rad(152.0)), -cos(deg_to_rad(152.0)))
-	k.fold(Vector2(c.x - along.x * 12.0, c.z + along.y * -12.0), Vector2(c.x + along.x * 12.0, c.z + along.y * 12.0), LINE + 6.0, POOL + 6.0)
-	k.put(Kit.S.LADDER, Vector3(c.x, (LINE + POOL) * 0.5, c.z), Vector3(8.0, (POOL - LINE) * 0.5 - 6.0, 1.5), Kit.M.RUST, {"rot": Vector3(0.0, rad_to_deg(atan2(-along.y, along.x)), 0.0), "tint": Color(0.090, 0.066, 0.050), "a": Vector4(11.0, 1.2, 0.9, 0.0), "b": Vector4(0.8, 0.0, 0.0, 0.0)})
-	k.unfold()
+		Vector3(OUTFALL.x, OUTFALL.y, OUTFALL.z - 16.0))
 
 # ── 왼쪽과 오른쪽의 벽 ─────────────────────────────────────
 
@@ -199,6 +189,9 @@ func _walls() -> void:
 	gaps.append(wt.tunnel(196.0, POOL + 3.0, FACE, -460.0, 62.0, 52.0, {"skin": brick(), "rings": 3, "foot": POOL + 4.0}))
 	wt.pipe_mouth(352.0, 1046.0, FACE, 15.0, {"out": 9.0})
 	wt.pipe_mouth(66.0, 1158.0, FACE, 27.0, {"out": 12.0, "flap": 14.0, "mat": Kit.M.IRON})
+	k.zone = "fall"
+	wt.fall(352.0, 1058.0, 1108.0, FACE + 11.0, 2.2)      # 새는 물이 아래의 돌 턱에 떨어진다
+	k.zone = "near"
 	wt.wall_with(X0, b, LINE, FOOT, FACE, Kit.M.BRICK, brick(), gaps, 40.0)
 	wt.wall_with(WELL.x + LINED, X1, CEIL - 1.5, LINE, LINED_Z, Kit.M.CONCRETE, rough(), [], 40.0)
 	wt.wall_with(WELL.x + WELL.z, X1, LINE, FOOT, FACE, Kit.M.BRICK, brick(), [], 40.0)
@@ -245,8 +238,8 @@ func _house() -> void:
 	k.mass(Vector3(HOUSE.x, HOUSE.z, HOUSE.w), Vector3(HOUSE.y, GROUND, HOUSE_Z), {"sides": "t", "hollow": true})
 	for c in [[HOUSE.x, HOUSE.z, door.position.x, GROUND + 3.0], [door.end.x, HOUSE.z, HOUSE.y, GROUND + 3.0], [door.position.x, HOUSE.z, door.end.x, door.position.y]]:
 		k.block(Vector3(float(c[0]), float(c[1]), HOUSE.w), Vector3(float(c[2]), float(c[3]), HOUSE_Z), Kit.M.CONCRETE, rough(0.92))
-	k.block(Vector3(HOUSE.x - 5.0, HOUSE.z - 9.0, HOUSE.w - 5.0), Vector3(HOUSE.y + 5.0, HOUSE.z, HOUSE_Z + 5.0), Kit.M.CONCRETE, Water.SOOTY)
 	k.close()
+	k.solid(Vector3(HOUSE.x - 5.0, HOUSE.z - 9.0, HOUSE.w - 5.0), Vector3(HOUSE.y + 5.0, HOUSE.z, HOUSE_Z + 5.0), Kit.M.CONCRETE, Water.SOOTY, {"sides": "tb"})
 	placed = dev.place(map, "sewers_1")
 
 # ── 돌 턱과 발판 ───────────────────────────────────────────
@@ -256,13 +249,18 @@ func _ledges() -> void:
 	var d: Array[Vector3] = wt.decks(map)
 	for i in [3, 4, 5, 6]:
 		wt.ledge(d[i].x, d[i].y, d[i].z, FACE, WALK, {"spikes": map["spikes"]})
+	# 턱에서 턱으로 오르내리던 디딤쇠. 마지막 턱 아래로는 삭아 떨어지고 몇 개만 남았다
+	wt.rungs(222.0, d[3].z + 14.0, d[4].z - 6.0, FACE)
+	wt.rungs(272.0, d[4].z + 14.0, d[5].z - 6.0, FACE)
+	wt.rungs(252.0, d[5].z + 14.0, d[6].z - 6.0, FACE)
+	wt.rungs(286.0, d[6].z + 28.0, d[6].z + 72.0, FACE)
 
 # 뚜껑 판에 쇠막대로 매단 세 발판. 앞의 막대는 발판마다 끊어 짓는다. 한 줄로 이으면 발판의 윗면을 뚫고 보인다
 func _hung() -> void:
 	k.zone = "near"
 	var d: Array[Vector3] = wt.decks(map)
-	wt.shelf(d[0].x, d[0].y, d[0].z, BANK, WALK, {"feet": []})
-	wt.shelf(d[1].x, d[1].y, d[1].z, BANK, WALK, {"feet": []})
+	wt.shelf(d[0].x, d[0].y, d[0].z, BANK, WALK, {"feet": [], "solid": true})
+	wt.shelf(d[1].x, d[1].y, d[1].z, BANK, WALK, {"feet": [], "solid": true})
 	wt.spiked(d[2].x, d[2].y, d[2].z, BANK, WALK, map["spikes"])
 	for x in [490.0, 592.0]:
 		wt.dull(Vector3(float(x), CEIL, BANK - 5.0), Vector3(float(x), d[2].z + 9.0, BANK - 5.0), 1.5)
@@ -278,25 +276,27 @@ func _hung() -> void:
 func _tower() -> void:
 	k.zone = "near"
 	var d: Array[Vector3] = wt.decks(map)
-	wt.shelf(d[11].x, d[11].y, d[11].z, BANK, WALK, {"feet": []})
-	wt.shelf(d[12].x, d[12].y, d[12].z, BANK, WALK, {"feet": []})
+	wt.shelf(d[11].x, d[11].y, d[11].z, BANK, WALK, {"feet": [], "solid": true})
+	wt.shelf(d[12].x, d[12].y, d[12].z, BANK, WALK, {"feet": [], "solid": true})
 	wt.spiked(d[13].x, d[13].y, d[13].z, BANK, WALK, map["spikes"])
-	wt.shelf(d[14].x, d[14].y, d[14].z, BANK, WALK, {"feet": []})
+	wt.shelf(d[14].x, d[14].y, d[14].z, BANK, WALK, {"feet": [], "solid": true})
 	wt.spiked(d[15].x, d[15].y, d[15].z, BANK, WALK, map["spikes"])
-	wt.shelf(d[16].x, d[16].y, d[16].z, BANK, WALK, {"feet": []})
+	wt.shelf(d[16].x, d[16].y, d[16].z, BANK, WALK, {"feet": [], "solid": true})
 	wt.spiked(d[17].x, HOUSE.x - 2.0, d[17].z, BANK, WALK, map["spikes"])
-	wt.shelf(HOUSE.x - 2.0, d[17].y, d[17].z, HOUSE_Z + 1.0, WALK, {"feet": []})
+	wt.shelf(HOUSE.x - 2.0, d[17].y, d[17].z, HOUSE_Z + 1.0, WALK, {"feet": [], "solid": true})
 	const ROWS: Array = [-66.0, -106.0]
 	for z in ROWS:
 		_leg(POST.x, d[13].z - 8.0, POOL + 30.0, float(z))
-		_leg(POST.y, d[11].z - 8.0, HOUSE.z, float(z))
-	for i in [11, 12]:      # 기둥 하나에서 왼쪽으로 내민 발판
+		_leg(POST.y, d[11].z - 8.0, HOUSE.z - 8.0, float(z))
+	for i in [11, 12]:
 		_brace(POST.y, d[i].x + 12.0, d[i].z)
+		_brace(POST.y, d[i].y - 12.0, d[i].z)
 	for i in [14, 16]:      # 기둥 하나를 가운데에 둔 발판
 		_brace(POST.x, d[i].x + 12.0, d[i].z)
 		_brace(POST.x, d[i].y - 12.0, d[i].z)
 	for i in [13, 15]:
 		_tie(POST.x, POST.y, d[i].z + 9.0)
+		_brace(POST.y, d[i].y - 10.0, d[i].z)
 	_cross(POST.x, POST.y, d[13].z + 16.0, d[15].z)
 	_cross(POST.x, POST.y, d[15].z + 16.0, HOUSE.z)
 
@@ -327,7 +327,7 @@ func _downpipe() -> void:
 	var d: Array[Vector3] = wt.decks(map)
 	wt.main_pipe([Vector3(PIPE.x, CEIL - 10.0, PIPE.y), Vector3(PIPE.x, POOL + 20.0, PIPE.y)], PIPE.z, GROUND, {"saddle": false, "joint": 212.0, "tint": Color(0.088, 0.074, 0.062)})
 	for i in [7, 8, 9, 10]:
-		wt.shelf(d[i].x, d[i].y, d[i].z, BANK, WALK, {"feet": []})
+		wt.shelf(d[i].x, d[i].y, d[i].z, BANK, WALK, {"feet": [], "solid": true})
 		for s in [-1.0, 1.0]:      # 관을 문 띠와 앞으로 뻗은 두 팔
 			wt.bar(Vector3(PIPE.x + 15.0 * float(s), d[i].z + 54.0, PIPE.y + 14.0), Vector3(PIPE.x + 24.0 * float(s), d[i].z + 8.0, -8.0), 1.5, 1.8, Water.DEEP)
 		k.card(PIPE.y + 12.0)
@@ -341,6 +341,29 @@ func _signs() -> void:
 	k.zone = "near"
 	k.letters("junction", Vector3(196.0, 1440.0, FACE), 38.0, Kit.F.WALL, Color(0.40, 0.40, 0.36), 0.7)
 	k.letters("level", Vector3(196.0, 1486.0, FACE), 23.0, Kit.F.WALL, Color(0.40, 0.40, 0.36), 0.7)
+	var high: float = float((map["water_level"] as Dictionary)["high_y"])
+	k.mark(Kit.K.STRIPE, Vector3(228.0, high, FACE), Vector2(84.0, 1.6), Kit.F.WALL, Color(0.40, 0.40, 0.36), 0.6)      # 물이 가장 높이 차는 줄. 물높이를 읽는 자가 여기서 바닥까지 내려간다
+	_staff(326.0, high, GROUND - 6.0)
+
+# 물높이를 읽는 자. 흰 칠판을 이어 붙이고 검은 눈금을 엇갈려 칠했다. 물에 잠기는 아래쪽일수록 때가 짙다
+func _staff(x: float, y0: float, y1: float) -> void:
+	const TALL: float = 126.0
+	const HALF: float = 7.0
+	k.card(FACE + 2.0)
+	var y: float = y0
+	while y < y1 - 1.0:
+		var end: float = minf(y + TALL, y1)
+		var age: float = (y - y0) / (y1 - y0)
+		k.block(Vector3(x - HALF, y + 0.8, FACE), Vector3(x + HALF, end - 0.8, FACE + 2.0), Kit.M.PAINT, {"tint": Color(0.300, 0.295, 0.262) * lerpf(1.0, 0.42, age), "wear": 0.8, "b": Vector4(0.9, 0.0, 0.0, 0.0), "takes": true})
+		var i: int = 0
+		while y + 6.0 + 6.0 * float(i) < end - 4.0:
+			if i % 2 == 0:
+				var side: float = -1.0 if (i / 10) % 2 == 0 else 1.0
+				var a: float = minf(0.0, side * (HALF - 1.0))
+				k.block(Vector3(x + a, y + 6.0 + 6.0 * float(i), FACE + 1.0), Vector3(x + a + HALF - 1.0, y + 9.0 + 6.0 * float(i), FACE + 2.4), Kit.M.PLAIN, {"tint": Color(0.020, 0.021, 0.022), "takes": false})
+			i += 1
+		y += TALL
+	k.uncard()
 
 # ── 낡은 자국 ─────────────────────────────────────────────
 
@@ -375,7 +398,7 @@ func _lights() -> void:
 	var way := Vector3(0.0, 1.0, LEAN).normalized()
 	k.rect_light(Vector3(HATCH.x, CEIL - LAMP, HATCH.y - LEAN * LAMP), Vector3(46.0, 0.0, 0.0), Vector3(0.0, 0.0, 46.0), way, wt.AMBER, 137000.0, 0.9, 1.25, G.STREET)
 	k.rect_light(Vector3(HATCH.x, CEIL + 3.0, HATCH.y), Vector3(56.0, 0.0, 0.0), Vector3(0.0, 0.0, 56.0), Vector3(0.0, 1.0, 0.0), wt.AMBER, 30.0, 66.0, 89.0, G.SKY)      # 뚜껑 밑에 번진 빛
-	k.rect_light(Vector3(HATCH.x, POOL - 4.0, -380.0), Vector3(110.0, 0.0, 0.0), Vector3(0.0, 0.0, 70.0), Vector3(0.0, -1.0, 0.10), wt.AMBER, 2.8, 62.0, 88.0, G.GLOW)      # 물에 되비친 빛
+	k.rect_light(Vector3(HATCH.x, POOL - 4.0, -392.0), Vector3(110.0, 0.0, 0.0), Vector3(0.0, 0.0, 64.0), Vector3(0.0, -1.0, 0.10), wt.AMBER, 2.8, 62.0, 88.0, G.GLOW)      # 물에 되비친 빛
 	k.rect_light(Vector3(246.0, 2204.0, -436.0), Vector3(0.0, 12.0, 0.0), Vector3(0.0, 0.0, 10.0), Vector3(-0.8, 0.12, 0.58), wt.AMBER, 26.0, 60.0, 86.0, G.SIDE)      # 굴의 모퉁이 너머에서 든 빛
-	for e in [[-60.0, 0.24], [760.0, 0.25], [1560.0, 0.28], [2260.0, 0.22]]:
+	for e in [[-60.0, 0.24], [760.0, 0.25], [1560.0, 0.31], [2260.0, 0.24]]:
 		wt.fill(X0, X1, float(e[0]), float(e[1]), {"group": G.FILL, "z": 1000.0})
