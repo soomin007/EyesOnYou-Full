@@ -284,9 +284,9 @@ bool mine(uint i, vec3 p, vec3 g) {
 }
 
 void eye_ray(vec2 at, vec2 lens, out vec3 ro, out vec3 rd, out float t0) {
-	vec2 c = eye_at(at);
-	vec3 e = vec3(c.x, EYE_Y, EYE_D);
-	vec3 p = vec3(c.x + c.y, at.y, 0.0);
+	vec2 c = eye_at(at), u = eye_up(at);
+	vec3 e = vec3(c.x, u.x, EYE_D);
+	vec3 p = vec3(c.x + c.y, LIFT == 0.0 ? at.y : u.x + u.y, 0.0);
 	rd = p - e;
 	if (LENS > 0.0) {
 		vec3 f = e + rd * ((EYE_D - FOCUS_Z) / EYE_D);

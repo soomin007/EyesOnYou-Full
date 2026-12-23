@@ -51,7 +51,7 @@ BAKE_ARGS = ["--path", str(ROOT), "--audio-driver", "Dummy", "--rendering-method
 
 EYE_D = 1300.0                 # 눈이 게임 면에서 떨어진 거리. Kit.gd 와 게임 셰이더의 값과 같아야 한다
 EYE_UP = 190.0                 # 눈이 화면 가운데보다 높은 만큼
-SCREEN = (1280.0, 720.0)
+SCREEN = (1280.0, 720.0)       # 배율이 1일 때 한 화면에 드는 넓이. 싸움터처럼 화면을 넓게 잡으면 이것을 배율로 나눈 만큼 든다
 BEHIND = 0.2                   # 이보다 시차가 크면(z -325 너머) 방 뒤로 트인 데의 풍경으로 본다. 틈을 찾을 때 쓴다. MapShots.gd 의 값과 같아야 한다
 
 
@@ -126,6 +126,44 @@ def cmd_shoot(a: argparse.Namespace) -> int:
             if not f.name.startswith(("truth_", "depth_")):
                 f.unlink()
     return shoot(a, ["parts"])
+
+
+# ── 카메라가 다니는 자리 ────────────────────────────────────
+# 자리 하나는 (x, y, 배율)이고 눈은 거기서 EYE_UP 만큼 위에 있다. 낮은 가로 방은 카메라가 네모 하나를 다니고 눈높이 하나(250)에서 구웠다.
+# 나머지 방의 plan.json 에는 다음이 더 적혀 있다(Kit.gd 의 _aim).
+#   seats   카메라가 다니는 네모들 [왼쪽, 오른쪽, 위, 아래, 배율]. 배율이 둘인 싸움터나 단을 오르내리는 방은 여럿이다
+#   level   카메라가 옆으로 다니지 않는가. 그러면 앞면도 그 자리에서 본 원근으로 구웠다
+#   lift    0 이 아니면 그림의 줄마다 제 높이에서 이만큼 위에 눈을 두고 구웠다
+#   rest    앞면 그림의 좌표를 재는 눈자리
+
+def seats_of(plan: dict) -> list[list[float]]:
+    return plan.get("seats") or [[*plan["view"][:4], 1.0]]
+
+
+def half_of(plan: dict) -> np.ndarray:
+    """가장 넓게 잡을 때 화면의 반"""
+    return np.array(SCREEN) / 2 / min(s[4] for s in seats_of(plan))
+
+
+def stops(plan: dict, gx: float, gy: float, lo: tuple | np.ndarray = (-1e9, -1e9), hi: tuple | np.ndarray = (1e9, 1e9)) -> list[tuple[float, float, float]]:
+    """카메라가 다니는 자리 가운데 [lo, hi] 에 드는 데를 옆으로 gx, 위아래로 gy 마다 훑는다. 네모의 가장자리는 늘 넣는다."""
+    out, last = [], -1e9
+    seats = seats_of(plan)
+    zooms = [s[4] for s in seats]
+    for n, (x0, x1, y0, y1, zoom) in enumerate(seats):
+        a, b, c, d = max(x0, lo[0]), min(x1, hi[0]), max(y0, lo[1]), min(y1, hi[1])
+        if a > b or c > d:
+            continue
+        if len(set(zooms)) == 1 and len(seats) > 1:               # 단을 따라 잘게 나눈 네모들. 촘촘히 붙어 있으므로 gx 마다 하나씩만 본다
+            if a < last + gx and n < len(seats) - 1:
+                continue
+            last = a
+            xs = [a] if n < len(seats) - 1 else [b]
+        else:
+            xs = np.linspace(a, b, 1 if b - a < 1.0 else int(np.ceil((b - a) / gx)) + 1)
+        ys = np.linspace(c, d, 1 if d - c < 1.0 else int(np.ceil((d - c) / gy)) + 1)
+        out += [(float(x), float(y), float(zoom)) for y in ys for x in xs]
+    return out
 
 
 # ── 날것 읽기와 톤 곡선 ─────────────────────────────────────
@@ -298,8 +336,8 @@ def finish(p: Part) -> None:
     c, al, own = p.light, p.alpha, p.style
     if own.get("shade"):                                          # 인물이 서는 앞쪽을 가라앉힌다: [위 y, 아래 y, 위 배율, 아래 배율]
         y0, y1, k0, k1 = own["shade"]
-        # 그림 좌표는 구운 눈높이에 따라 달라진다. 눈높이 250 에서 보이는 자리로 옮겨 잰다
-        t = np.clip((p.at_height(250.0) - y0) / (y1 - y0), 0.0, 1.0)
+        # 그림 좌표는 구운 눈높이에 따라 달라진다. 낮은 방은 눈높이 250 에서 보이는 자리로 옮겨 잰다
+        t = np.clip(((p.at_height(250.0) if p.low else p.at_look()) - y0) / (y1 - y0), 0.0, 1.0)
         c = c * (k0 + (k1 - k0) * t * t * (3.0 - 2.0 * t))[:, None, None]
     s = tone(c, own)
     if own.get("knee"):                                           # 밝은 데를 눌러 인물이 묻히지 않게 한다: [누르기 시작하는 밝기, 남기는 기울기]
@@ -313,18 +351,35 @@ def finish(p: Part) -> None:
     del p.light, p.alpha
 
 
-def at_height(self: Part, ey: float) -> np.ndarray:
-    """그림의 줄마다, 눈높이가 ey 일 때 화면의 어느 y 에 보이는지"""
+def rows_of(self: Part) -> tuple[np.ndarray, np.ndarray | float]:
+    """그림의 줄마다의 (그림 좌표 y, 시차)"""
     y = self.y + (np.arange(self.h, dtype=np.float32) + 0.5) / self.scale
     if self.axis != 1:
-        return y + (ey - self.eye[1]) * self.panels[0]["p0"]
+        return y, self.panels[0]["p0"]
     q = sorted(((e["t0"], e["p0"]) if e["t0"] < e["t1"] else (e["t1"], e["p1"]) for e in self.panels), key=lambda v: v[0])
     last = max(self.panels, key=lambda e: max(e["t0"], e["t1"]))
     q.append((last["t1"], last["p1"]) if last["t1"] > last["t0"] else (last["t0"], last["p0"]))
-    return y + (ey - self.eye[1]) * np.interp(y, [v[0] for v in q], [v[1] for v in q]).astype(np.float32)
+    return y, np.interp(y, [v[0] for v in q], [v[1] for v in q]).astype(np.float32)
 
 
-Part.at_height = at_height
+def at_height(self: Part, ey: float) -> np.ndarray:
+    """그림의 줄마다, 눈높이가 ey 일 때 화면의 어느 y 에 보이는지"""
+    y, q = self.rows_of()
+    return y + (ey - self.eye[1]) * q
+
+
+def at_look(self: Part) -> np.ndarray:
+    """그림의 줄마다, 낮은 방이 아닌 데서 look.json 의 높이(shade, mist)와 견줄 자리. 견본 방의 값을 그대로 쓸 수 있도록 바닥이 y 600 에 있는 방으로 옮겨 잰다.
+    누운 면은 어느 높이에 있든 바닥처럼 앞에서 뒤로 잰다. 나머지는 세로로 긴 방이면 월드의 높이, 카메라가 서 있는 방이면 화면의 높이다."""
+    y, q = self.rows_of()
+    if self.axis == 1 and self.kind == "fold":
+        return 600.0 - 350.0 * q
+    if self.tall:
+        y = self.eye[1] + (y - self.eye[1]) / (1.0 - q)
+    return (y + 600.0 - self.ground).astype(np.float32)
+
+
+Part.rows_of, Part.at_height, Part.at_look = rows_of, at_height, at_look
 
 
 def mist(parts: list[Part]) -> None:
@@ -335,6 +390,9 @@ def mist(parts: list[Part]) -> None:
         return
     m = got[0].style["mist"]
     k = 0.25
+    if not got[0].low:
+        mist_far(got, m, k)
+        return
     x0, y0 = min(p.x for p in got), min(p.y for p in got)
     x1, y1 = max(p.x + p.w / p.scale for p in got), max(p.y + p.h / p.scale for p in got)
     W, H = int((x1 - x0) * k) + 1, int((y1 - y0) * k) + 1
@@ -362,6 +420,39 @@ def mist(parts: list[Part]) -> None:
         p.light = (p.light * (1.0 - a) + fog * a) * (1.0 - t * float(m["dim"]))
 
 
+def mist_far(got: list[Part], m: dict, k: float) -> None:
+    """낮은 방이 아닌 데의 안개. 하는 일은 mist 와 같은데, 그림마다 줄의 높이가 다르므로 at_look 의 높이에 맞춰 포갠다."""
+    x0, x1 = min(p.x for p in got), max(p.x + p.w / p.scale for p in got)
+    rows = [p.at_look() for p in got if p.axis < 0] or [p.at_look() for p in got]
+    y0, y1 = max(min(float(r[0]) for r in rows), -4000.0), min(max(float(r[-1]) for r in rows), 8000.0)
+    W, H = int((x1 - x0) * k) + 1, int((y1 - y0) * k) + 1
+    all_ = np.zeros((H, W, 3), np.float32)
+    ys = y0 + (np.arange(H, dtype=np.float32) + 0.5) / k
+    xs = x0 + (np.arange(W, dtype=np.float32) + 0.5) / k
+    for p in sorted(got, key=lambda p: (p.z_far(), p.kind == "card")):
+        if p.axis >= 0:                                            # 접힌 면은 앞면의 가장자리를 두르는 좁은 띠라 안개의 색을 바꾸지 않는다
+            continue
+        h = max(1, round(p.h / p.scale * k))
+        small = cv2.resize(np.concatenate([p.light * p.alpha, p.alpha], -1), (max(1, round(p.w / p.scale * k)), h), interpolation=cv2.INTER_AREA)
+        row = p.at_look()
+        my = np.interp(ys, row, np.arange(p.h, dtype=np.float32), left=-9.0, right=p.h + 9.0) * (h / p.h)
+        mx = (xs - p.x) * k - 0.5
+        part = cv2.remap(small, np.repeat(mx[None, :], H, 0).astype(np.float32), np.repeat(my[:, None], W, 1).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+        all_ = all_ * (1.0 - part[..., 3:4]) + part[..., :3]
+    soft = cv2.GaussianBlur(all_, (0, 0), float(m["blur"]) * k, borderType=cv2.BORDER_REPLICATE)
+    for p in got:
+        y = p.at_look()
+        t = np.clip((y - m["from"]) / (m["to"] - m["from"]), 0.0, 1.0)
+        t = (t * t * (3.0 - 2.0 * t))[:, None, None]
+        if float(t.max()) <= 0.0:
+            continue
+        mx = np.repeat(((p.x + (np.arange(p.w, dtype=np.float32) + 0.5) / p.scale - x0) * k - 0.5)[None, :], p.h, 0).astype(np.float32)
+        my = np.repeat(((y - y0) * k - 0.5)[:, None], p.w, 1).astype(np.float32)
+        fog = cv2.remap(soft, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        a = t * float(m["amount"])
+        p.light = (p.light * (1.0 - a) + fog * a) * (1.0 - t * float(m["dim"]))
+
+
 def develop(d: Path, room: str, only: list[str] | None = None) -> tuple[list[Part], dict]:
     """날것을 모두 읽어 현상한다. 돌려주는 것은 (그림들, plan.json)이다."""
     look = look_of(room)
@@ -369,6 +460,8 @@ def develop(d: Path, room: str, only: list[str] | None = None) -> tuple[list[Par
     todo = [e for e in plan["parts"] if (d / f"{e['name']}_color.bin").exists() and (not only or any(s in (e["name"], e["zone"], e["sprite"]) for s in only))]
     with ThreadPoolExecutor(max_workers=5) as pool:
         parts = [p for got in pool.map(lambda e: one_part(d, e, look), todo) for p in got]
+        for p in parts:
+            p.low, p.tall, p.ground = "seats" not in plan, bool(plan.get("lift")), float(plan["rig"].get("ground", 600.0))
         mist(parts)
         list(pool.map(finish, parts))
     return parts, plan
@@ -402,8 +495,20 @@ def eyes_of(view: list, nx: int, ny: int) -> list[np.ndarray]:
     return [np.array([x, y - EYE_UP]) for y in np.linspace(view[2], view[3], ny) for x in np.linspace(view[0], view[1], nx)]
 
 
-def eyes_for(part: Part, moves: list[np.ndarray], view: list) -> list[np.ndarray]:
+def eyes_for(part: Part, moves: list[np.ndarray], plan: dict) -> list[np.ndarray]:
     """그 그림이 화면에 들어오는 카메라 자리들. 자리가 좁은 그림일수록 촘촘히 본다."""
+    if "seats" in plan:
+        a, b = np.array([part.x, part.y]), np.array([part.x + part.w / part.scale, part.y + part.h / part.scale])
+        lo, hi = np.full(2, 1e9), np.full(2, -1e9)
+        for q in part.panels:
+            for p in (q["p0"], q["p1"]):
+                for m in moves:
+                    far = (half_of(plan) + 10.0) / (1.0 - p)
+                    for t in (a, b):                                # 화면 한가운데에 오는 카메라 자리에서 화면의 반만큼 양쪽으로
+                        at = (t - (part.eye + m) * p + m - [0.0, EYE_UP]) / (1.0 - p) + [0.0, EYE_UP]
+                        lo, hi = np.minimum(lo, at - far), np.maximum(hi, at + far)
+        return [np.array([x, y - EYE_UP]) for x, y, _ in stops(plan, 160.0, 160.0, lo, hi)]
+    view = plan["view"]
     lo, hi = 1e9, -1e9
     for q in part.panels:
         for t in (part.x, part.x + part.w / part.scale):
@@ -526,30 +631,46 @@ def split(solid: list[Part], cuts: dict[int, set[float]]) -> tuple[list[Piece], 
 
 def lay(parts: list[Part], plan: dict) -> list[Piece]:
     """그림들을 그릴 차례로 세운다. 필요하면 접힌 면을 나눈다."""
-    view = plan["view"]
     solid = [p for p in parts if not p.add]
     moves = {id(p): moves_of(plan, p.sprite) for p in parts}
-    where = {id(p): spread(p, view, moves[id(p)]) for p in parts}
     near = 0.00055                                                 # 시차가 이만큼 안에서 같으면 맞닿은 것으로 본다
-
-    def meet(a: Part, b: Part) -> bool:
-        x, y = where[id(a)], where[id(b)]
-        return bool(x[0] < y[2] and y[0] < x[2] and x[1] < y[3] and y[1] < x[3])
+    edge = half_of(plan) + 20.0
 
     # 카메라 자리마다 어느 그림이 화면의 어디쯤 있는지를 한꺼번에 셈하려고 모아 둔다: 그림 네모, 구운 눈자리, 시차의 처음과 끝, 움직이는 범위
-    box = np.array([[p.x, p.y, p.x + p.w / p.scale, p.y + p.h / p.scale] for p in solid])
-    seat = np.array([p.eye for p in solid])
-    pars = np.array([[min(min(q["p0"], q["p1"]) for q in p.panels), max(max(q["p0"], q["p1"]) for q in p.panels)] for p in solid])
-    ways = np.array([[*np.min(moves[id(p)], 0), *np.max(moves[id(p)], 0)] for p in solid])
+    def table(ps: list[Part]) -> tuple:
+        return (np.array([[p.x, p.y, p.x + p.w / p.scale, p.y + p.h / p.scale] for p in ps]), np.array([p.eye for p in ps]),
+                np.array([[min(min(q["p0"], q["p1"]) for q in p.panels), max(max(q["p0"], q["p1"]) for q in p.panels)] for p in ps]),
+                np.array([[*np.min(moves[id(p)], 0), *np.max(moves[id(p)], 0)] for p in ps]))
 
-    def boxes_at(e: np.ndarray) -> np.ndarray:
-        lo, hi = np.full((len(solid), 2), 1e9), np.full((len(solid), 2), -1e9)
+    def boxes(e: np.ndarray, box: np.ndarray, seat: np.ndarray, pars: np.ndarray, ways: np.ndarray) -> np.ndarray:
+        lo, hi = np.full((len(box), 2), 1e9), np.full((len(box), 2), -1e9)
         for m in (ways[:, :2], ways[:, 2:]):
             for k in (0, 1):
                 d = (e - m - seat) * pars[:, k:k + 1] + m
                 lo, hi = np.minimum(lo, box[:, :2] + d), np.maximum(hi, box[:, 2:] + d)
         return np.concatenate([lo, hi], 1)
 
+    if "seats" in plan:                                            # 카메라가 멀리 다니면 한 화면에 함께 들지 않는 짝이 많다. 자리마다 화면에서 겹치는지 본다
+        n_of = {id(p): i for i, p in enumerate(parts)}
+        touch = np.zeros((len(parts), len(parts)), bool)
+        all_ = table(parts)
+        for x, y, zoom in stops(plan, 160.0, 160.0):
+            h = np.array(SCREEN) / 2 / zoom + 20.0
+            b = boxes(np.array([x, y - EYE_UP]), *all_)
+            b = np.concatenate([np.maximum(b[:, :2], [x, y] - h), np.minimum(b[:, 2:], [x, y] + h)], 1)
+            on = (b[:, 0] < b[:, 2]) & (b[:, 1] < b[:, 3])
+            touch |= on[:, None] & on[None, :] & (b[:, None, 0] < b[None, :, 2]) & (b[None, :, 0] < b[:, None, 2]) & (b[:, None, 1] < b[None, :, 3]) & (b[None, :, 1] < b[:, None, 3])
+
+        def meet(a: Part, b: Part) -> bool:
+            return bool(touch[n_of[id(a)], n_of[id(b)]])
+    else:
+        where = {id(p): spread(p, plan["view"], moves[id(p)]) for p in parts}
+
+        def meet(a: Part, b: Part) -> bool:
+            x, y = where[id(a)], where[id(b)]
+            return bool(x[0] < y[2] and y[0] < x[2] and x[1] < y[3] and y[1] < x[3])
+
+    here = table(solid)
     seats: dict[tuple[float, float], np.ndarray] = {}
     hits: dict[tuple[int, int], np.ndarray] = {}                    # 짝마다 겹친 점들의 [시차, 상대의 시차, 넓이, 몇 번째 장면인가]
     many = max(len(m) for m in moves.values())
@@ -559,10 +680,10 @@ def lay(parts: list[Part], plan: dict) -> list[Piece]:
         spray = [dots(f, k) for k in (0.5, 0.125, 0.75, 0.3125)]      # 가는 기둥이 점 사이로 빠지지 않게 카메라 자리마다 점을 조금씩 옮긴다
         steep = np.array([(q["p1"] - q["p0"]) / (q["t1"] - q["t0"]) for q in f.panels])
         got: dict[int, list] = {}
-        for c, e in enumerate(eyes_for(f, moves[id(f)], view)):
+        for c, e in enumerate(eyes_for(f, moves[id(f)], plan)):
             key = (float(e[0]), float(e[1]))
             if key not in seats:
-                seats[key] = boxes_at(e)
+                seats[key] = boxes(e, *here)
             at = seats[key]
             t, p, which, area = spray[c % len(spray)]
             if not len(t):
@@ -571,7 +692,7 @@ def lay(parts: list[Part], plan: dict) -> list[Piece]:
             for a, m in enumerate(moves[id(f)]):
                 d = e - m - f.eye
                 w = t + d * p[:, None] + m
-                on = np.array([f.seen(q, e, m) for q in f.panels])[which] & (np.abs(w - e - np.array([0.0, EYE_UP])) < np.array([660.0, 380.0])).all(1)
+                on = np.array([f.seen(q, e, m) for q in f.panels])[which] & (np.abs(w - e - np.array([0.0, EYE_UP])) < edge).all(1)
                 if not on.any():
                     continue
                 w, pf, size = w[on], p[on], (area * np.abs(1.0 + d[f.axis] * slope))[on]
@@ -670,7 +791,7 @@ def lay(parts: list[Part], plan: dict) -> list[Piece]:
                     behind = q.z_range()[1] <= z
                 elif q.z_range()[1] <= z:
                     behind = True
-                elif hides(q, g, eyes_for(g, [np.zeros(2)], view), moves[id(q.part)]):
+                elif hides(q, g, eyes_for(g, [np.zeros(2)], plan), moves[id(q.part)]):
                     behind = False
                     w *= 20.0
                 else:
@@ -815,13 +936,14 @@ def fade(piece: Piece, along: np.ndarray) -> np.ndarray:
     return np.clip((q["t1"] - along) * s * piece.part.scale + 0.5, 0.0, 1.0)
 
 
-def compose(order: list[Piece], cam: tuple[float, float], z: float, depth: bool = False) -> np.ndarray:
+def compose(order: list[Piece], cam: tuple, z: float, depth: bool = False) -> np.ndarray:
     """카메라 자리에서 보이는 대로 포갠다. 게임 셰이더(assets/shaders/baked.gdshader)가 하는 일과 같다. depth 를 켜면 색 대신 [시차, 그림 번호]를 돌려준다."""
     W, H = int(SCREEN[0] * z), int(SCREEN[1] * z)
     img = np.zeros((H, W, 2 if depth else 3), np.float32)
     if depth:
         img[..., 1] = -1.0
-    x0, y0 = cam[0] - SCREEN[0] / 2, cam[1] - SCREEN[1] / 2
+    x0, y0 = cam[0] - SCREEN[0] / 2 / cam[2], cam[1] - SCREEN[1] / 2 / cam[2]
+    z = z * cam[2]                                                 # 월드 1px 에 드는 화소
     eye = np.array([cam[0], cam[1] - EYE_UP])
     for n, piece in enumerate(order):
         p = piece.part
@@ -887,8 +1009,10 @@ def compose(order: list[Piece], cam: tuple[float, float], z: float, depth: bool 
     return img
 
 
-def cams_of(text: str) -> list[tuple[float, float]]:
-    return [tuple(float(v) for v in c.split(",")) for c in text.split(";") if c]
+def cams_of(text: str, d: Path) -> list[tuple[float, float, float]]:
+    """명령에 적은 자리들. "x,y" 나 "x,y,배율"을 ; 로 잇는다. 배율을 적지 않으면 방의 평소 배율이다."""
+    plan = json.loads((d / "plan.json").read_text(encoding="utf-8")) if (d / "plan.json").exists() else {"view": [0.0] * 4}
+    return [(*(float(v) for v in c.split(",")), float(seats_of(plan)[0][4]))[:3] for c in text.split(";") if c]
 
 
 def save(path: Path, img: np.ndarray) -> None:
@@ -900,7 +1024,7 @@ def cmd_view(a: argparse.Namespace) -> int:
     d = raw_dir(a)
     parts, plan = develop(d, a.room, [s for s in (a.only or "").split(",") if s])
     order = lay(parts, plan)
-    rows = [compose(order, c, a.zoom) for c in cams_of(a.cam)]
+    rows = [compose(order, c, a.zoom) for c in cams_of(a.cam, d)]
     n = max(1, a.cols)
     while len(rows) % n:
         rows.append(np.zeros_like(rows[0]))
@@ -920,10 +1044,10 @@ def truth_pic(d: Path, i: int, look: dict) -> tuple[np.ndarray, dict]:
 
 
 def cmd_truth(a: argparse.Namespace) -> int:
-    cams = cams_of(a.cam)
+    d = raw_dir(a)
+    cams = cams_of(a.cam, d)
     if shoot(a, ["truth"], cams):
         return 1
-    d = raw_dir(a)
     look = look_of(a.room)
     for i, c in enumerate(cams):
         img, _ = truth_pic(d, i, look)
@@ -932,15 +1056,18 @@ def cmd_truth(a: argparse.Namespace) -> int:
     return 0
 
 
-def grid_cams(view: list, nx: int = 23, rows: int = 3) -> list[tuple[float, float]]:
-    """카메라가 다니는 곳을 고루 훑는 자리들. 요원이 바닥에 서 있을 때의 높이를 가장 촘촘히 본다."""
-    out = [(float(x), float(view[3])) for x in np.linspace(view[0], view[1], nx)]
+def grid_cams(plan: dict, nx: int = 23, rows: int = 3) -> list[tuple[float, float, float]]:
+    """카메라가 다니는 곳을 고루 훑는 자리들. 낮은 가로 방은 요원이 바닥에 서 있을 때의 높이를 가장 촘촘히 보고, 나머지는 위아래로도 고루 본다."""
+    if "seats" in plan:
+        return stops(plan, 230.0, 125.0 if plan["level"] else 230.0)
+    view = plan["view"]
+    out = [(float(x), float(view[3]), 1.0) for x in np.linspace(view[0], view[1], nx)]
     for y in np.linspace(view[2], view[3], rows)[:-1]:
-        out += [(float(x), float(y)) for x in np.linspace(view[0], view[1], max(3, nx // 3))]
+        out += [(float(x), float(y), 1.0) for x in np.linspace(view[0], view[1], max(3, nx // 3))]
     return out
 
 
-def slips(d: Path, order: list[Piece], cams: list[tuple[float, float]], out: Path | None) -> list[tuple]:
+def slips(d: Path, order: list[Piece], plan: dict, cams: list[tuple], out: Path | None) -> list[tuple]:
     """카메라 자리마다 포갠 그림과 정답이 몇 px 어긋나는지 잰다. 그림의 시차가 그 점의 진짜 시차와 다르면 화면에서 그만큼 밀려 보인다.
     돌려주는 것은 2px 넘게 어긋난 덩어리들의 [넓이(px), 카메라, 화면 자리, 그려진 그림, 그 깊이, 진짜 깊이, 어긋난 거리]다.
     먼 홀(far)과 앞에 놓은 것(front)은 일부러 흐리고 여러 깊이를 한 장에 모았으므로 따로 센다."""
@@ -955,10 +1082,15 @@ def slips(d: Path, order: list[Piece], cams: list[tuple[float, float]], out: Pat
         h, w = hit.shape
         got, name = both[:h, :w, 0], both[:h, :w, 1].astype(int)
         on = name >= 0
-        ex = (np.arange(w) + 0.5) / k - SCREEN[0] / 2
-        ey = cam[1] - EYE_UP - 250.0
         gap = np.where(on & hit, got - true, 0.0)
-        off = np.maximum(np.abs(gap * ex[None, :] / (1.0 - true)), np.abs(gap * ey))
+        # 굽는 눈이 지금 눈과 얼마나 떨어져 있었는지. 나란히 본 쪽은 화면 가운데에서 멀수록 떨어져 있고, 한 자리에서 본 쪽은 어디나 같다
+        ex = ((np.arange(w) + 0.5) / k - SCREEN[0] / 2)[None, :] / (1.0 - true)
+        ey = cam[1] - EYE_UP - (plan["rest"][1] if "rest" in plan else 250.0)
+        if plan.get("level"):
+            ex = ex * 0.0
+        if plan.get("lift"):
+            ey = (((np.arange(h) + 0.5) / k - SCREEN[1] / 2)[:, None] + EYE_UP * cam[2]) / (1.0 - true) - plan["lift"] * cam[2]
+        off = np.maximum(np.abs(gap * ex), np.abs(gap * ey))
         off[hit & ~on] = 99.0                                      # 있어야 할 것이 비어 있다
         off[~hit & on] = 0.0
         wrong = cv2.morphologyEx((off > 2.0).astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
@@ -989,7 +1121,7 @@ def slips(d: Path, order: list[Piece], cams: list[tuple[float, float]], out: Pat
         if out:
             pic = compose(order, cam, k)[:h, :w]
             pic[wrong > 0] = pic[wrong > 0] * 0.3 + np.array([0.7, 0.0, 0.5])
-            save(out / f"slip_{i:02d}_{int(cam[0])}_{int(cam[1])}.jpg", pic)
+            save(out / f"slip_{i:02d}_{int(cam[0])}_{int(cam[1])}{f'_{cam[2]:.2f}' if cam[2] != 1.0 else ''}.jpg", pic)
     print(f"[check] 카메라 {len(cams)}자리, 뒤가 비치는 틈 {leaks}곳(가는 것의 두께가 빠진 데 {slim}곳), 2px 넘게 어긋난 넓이는 평균 {np.mean(share) * 100:.3f} %, 가장 나쁜 자리 {np.max(share) * 100:.3f} % (한 장에 모은 먼 홀은 따로 {np.mean(apart) * 100:.1f} %)")
     return sorted(bad, reverse=True)
 
@@ -1025,7 +1157,7 @@ def lines_of(plan: dict) -> list[tuple]:
     return out
 
 
-def edges(d: Path, parts: list[Part], plan: dict, cams: list[tuple[float, float]], game: list[Path], look: dict) -> list[tuple]:
+def edges(d: Path, parts: list[Part], plan: dict, cams: list[tuple], game: list[Path], look: dict) -> list[tuple]:
     """옆면과 윗면의 모서리마다, 정답 그림과 게임 화면에서 자리가 몇 화소(1920 폭 기준) 다른지 잰다. 정답에서 다른 것에 가린 데와,
     정답에는 없는 움직이는 것이 지나는 데는 뺀다."""
     out = []
@@ -1042,7 +1174,7 @@ def edges(d: Path, parts: list[Part], plan: dict, cams: list[tuple[float, float]
         A = [cv2.Sobel(a, cv2.CV_32F, 1, 0), cv2.Sobel(a, cv2.CV_32F, 0, 1).T]
         B = [cv2.Sobel(b, cv2.CV_32F, 1, 0), cv2.Sobel(b, cv2.CV_32F, 0, 1).T]
         deep = [shape, shape.transpose(1, 0, 2)]
-        org = (cam[0] - SCREEN[0] / 2, cam[1] - SCREEN[1] / 2)
+        org = (cam[0] - SCREEN[0] / 2 / cam[2], cam[1] - SCREEN[1] / 2 / cam[2])
         eye = (cam[0], cam[1] - EYE_UP)
         gone = [(spread(p, [cam[0], cam[0], cam[1], cam[1]], m) + [eye[0] - org[0], eye[1] - org[1]] * 2) * z for p, m in movers]
         for name, k, u, ze, v0, v1 in lines_of(plan):
@@ -1066,17 +1198,17 @@ def edges(d: Path, parts: list[Part], plan: dict, cams: list[tuple[float, float]
                     continue
                 s, like = shift_of(one, two, 10)
                 if like > 0.6:
-                    got.append(s / z * 1.5)
+                    got.append(s / z * cam[2] * 1.5)
             if len(got) >= 2:
                 out.append((name, cam, float(np.median(got)), float(np.max(np.abs(got))), len(got)))
     return out
 
 
-def film(room: str, cams: list[tuple[float, float]], out: Path, more: list[str]) -> list[Path]:
+def film(room: str, cams: list[tuple], out: Path, more: list[str]) -> list[Path]:
     """싸 둔 그림을 단 게임을 카메라 자리마다 찍는다."""
     shutil.rmtree(out, ignore_errors=True)
     name, n = room.rsplit("_", 1)
-    only = f"route_{name}:{n}@" + "+".join(f"{x:.2f}:{y:.2f}" for x, y in cams)
+    only = f"route_{name}:{n}@" + "+".join(f"{x:.2f}:{y:.2f}" + (f":{zoom:.4f}" if zoom != 1.0 else "") for x, y, zoom in cams)
     subprocess.run([sys.executable, str(HERE.parent / "map_shots.py"), "run", str(out), "--only", only, "--no-hud", "--size", "1920x1080", "--shards", "1", *more],
                    env={**os.environ, "EOY_TEX": "1"}, check=True, stdout=subprocess.DEVNULL)
     shots = sorted(out.glob("*.png"), key=lambda p: int(p.stem.rsplit("_", 1)[1]))
@@ -1088,7 +1220,7 @@ def film(room: str, cams: list[tuple[float, float]], out: Path, more: list[str])
 def cmd_match(a: argparse.Namespace) -> int:
     d = raw_dir(a)
     parts, plan = develop(d, a.room)
-    cams, look = cams_of(a.cam), look_of(a.room)
+    cams, look = cams_of(a.cam, d), look_of(a.room)
     with tempfile.TemporaryDirectory(prefix="match_", ignore_cleanup_errors=True) as td:
         shots = film(a.room, cams, Path(td) / "game", [])
         rows = edges(d, parts, plan, cams, shots, look)
@@ -1100,7 +1232,7 @@ def cmd_match(a: argparse.Namespace) -> int:
         if a.out:
             for i, c in enumerate(cams):
                 shot = np.asarray(Image.open(shots[i]).convert("RGB"), np.float32) / 255.0
-                save(Path(a.out) / f"truth_game_{int(c[0])}.jpg", np.concatenate([truth_pic(d, i, look)[0], shot], 0))
+                save(Path(a.out) / f"truth_game_{int(c[0])}{f'_{int(c[1])}' if 'seats' in plan else ''}.jpg", np.concatenate([truth_pic(d, i, look)[0], shot], 0))
     return 0 if (s <= 2.0).mean() > 0.98 else 1
 
 
@@ -1108,7 +1240,7 @@ def cmd_seams(a: argparse.Namespace) -> int:
     """가까운 것이 있어야 할 데로 뒤가 비치는 틈을 게임 화면에서 찾는다. 게임이 먼 것을 빼고 그 뒤에 자홍색 판을 깔아 주고(MapShots.gd 의 SHOT_SEAMS),
     무엇이 있어야 하는지는 같은 카메라 자리에서 구운 깊이(check 가 남긴 것)에서 읽는다."""
     d = raw_dir(a)
-    cams = grid_cams(json.loads((d / "plan.json").read_text(encoding="utf-8"))["view"])
+    cams = grid_cams(json.loads((d / "plan.json").read_text(encoding="utf-8")))
     if not a.again and shoot(a, ["depth"], cams):
         return 1
     bad = 0
@@ -1139,11 +1271,11 @@ def cmd_check(a: argparse.Namespace) -> int:
     d = raw_dir(a)
     parts, plan = develop(d, a.room)
     out = Path(a.out) if a.out else None
-    cams = cams_of(a.cam) if a.cam else grid_cams(plan["view"])
+    cams = cams_of(a.cam, d) if a.cam else grid_cams(plan)
     if not a.again and shoot(a, ["depth"], cams):
         return 1
     order = lay(parts, plan)
-    rows = slips(d, order, cams, out)
+    rows = slips(d, order, plan, cams, out)
     for r in rows[:a.top]:
         print(f"  넓이 {r[0]:6d}  카메라 {r[1][0]:.0f},{r[1][1]:.0f}  화면 {r[2]}  {r[3]:22s} z {r[4]:.0f}, 정답 z {r[5]:.0f}, {r[6]}px")
     return 0
@@ -1187,7 +1319,11 @@ def bleed(rgb: np.ndarray, al: np.ndarray, reach: int = 24) -> np.ndarray:
 
 def seen_cells(order: list[Piece], plan: dict) -> list[np.ndarray | None]:
     """그리는 단위마다 칸(CELL)별로 카메라에 보일 때가 있는지를 돌려준다. 앞면은 가로세로 칸, 접힌 면은 길이 방향의 칸이다. 늘 다 쓰는 것은 None 이다."""
-    x0, x1, y0, y1 = plan["view"]
+    if "seats" in plan:
+        cams = stops(plan, 52.0, 56.0)
+    else:
+        x0, x1, y0, y1 = plan["view"]
+        cams = [(cx, cy, 1.0) for cy in np.linspace(y0, y1, 6) for cx in np.linspace(x0, x1, 45)]
     grid: list[np.ndarray | None] = []
     solid: list[np.ndarray | None] = []
     for c in order:
@@ -1208,44 +1344,44 @@ def seen_cells(order: list[Piece], plan: dict) -> list[np.ndarray | None]:
                 shut = low[np.ix_(yy, xx)] > 0.996
         solid.append(shut)
     pad = 32.0                                                    # 화면이 흔들릴 때 드러나는 몫
-    nx, ny = int((SCREEN[0] + 2 * pad) / CELL), int((SCREEN[1] + 2 * pad) / CELL)
-    for cy in np.linspace(y0, y1, 6):
-        for cx in np.linspace(x0, x1, 45):
-            e = np.array([cx, cy - EYE_UP])
-            wx0, wy0 = cx - SCREEN[0] / 2 - pad, cy - SCREEN[1] / 2 - pad
-            shut = np.zeros((ny, nx), bool)
-            for n in range(len(order) - 1, -1, -1):
-                g = grid[n]
-                if g is None:
+    for cx, cy, zoom in cams:
+        hx, hy = SCREEN[0] / 2 / zoom + pad, SCREEN[1] / 2 / zoom + pad
+        nx, ny = int(2 * hx / CELL), int(2 * hy / CELL)
+        e = np.array([cx, cy - EYE_UP])
+        wx0, wy0 = cx - hx, cy - hy
+        shut = np.zeros((ny, nx), bool)
+        for n in range(len(order) - 1, -1, -1):
+            g = grid[n]
+            if g is None:
+                continue
+            p = order[n].part
+            d = e - p.eye
+            if p.axis < 0:
+                q = p.panels[0]["p0"]
+                i, j = int(np.floor((wx0 - d[0] * q - p.x) / CELL)), int(np.floor((wy0 - d[1] * q - p.y) / CELL))
+                a0, a1, b0, b1 = max(0, -i), min(nx, g.shape[1] - i), max(0, -j), min(ny, g.shape[0] - j)
+                if a0 >= a1 or b0 >= b1:
                     continue
-                p = order[n].part
-                d = e - p.eye
-                if p.axis < 0:
-                    q = p.panels[0]["p0"]
-                    i, j = int(np.floor((wx0 - d[0] * q - p.x) / CELL)), int(np.floor((wy0 - d[1] * q - p.y) / CELL))
-                    a0, a1, b0, b1 = max(0, -i), min(nx, g.shape[1] - i), max(0, -j), min(ny, g.shape[0] - j)
-                    if a0 >= a1 or b0 >= b1:
-                        continue
-                    here = shut[b0:b1, a0:a1]
-                    g[b0 + j:b1 + j, a0 + i:a1 + i] |= ~here
-                    if solid[n] is not None:
-                        shut[b0:b1, a0:a1] = here | solid[n][b0 + j:b1 + j, a0 + i:a1 + i]
+                here = shut[b0:b1, a0:a1]
+                g[b0 + j:b1 + j, a0 + i:a1 + i] |= ~here
+                if solid[n] is not None:
+                    shut[b0:b1, a0:a1] = here | solid[n][b0 + j:b1 + j, a0 + i:a1 + i]
+                continue
+            k = p.axis
+            o0, at, many = (wy0, p.y, ny) if k == 0 else (wx0, p.x, nx)
+            a0 = wx0 if k == 0 else wy0
+            for q in order[n].panels:
+                if not p.seen(q, e):
                     continue
-                k = p.axis
-                o0, at, many = (wy0, p.y, ny) if k == 0 else (wx0, p.x, nx)
-                a0 = wx0 if k == 0 else wy0
-                for q in order[n].panels:
-                    if not p.seen(q, e):
-                        continue
-                    s = sorted((q["t0"] + d[k] * q["p0"], q["t1"] + d[k] * q["p1"]))
-                    i0, i1 = max(0, int((s[0] - a0) / CELL)), min(nx if k == 0 else ny, int((s[1] - a0) / CELL) + 1)
-                    if i0 >= i1:
-                        continue
-                    free = ~shut[:, i0:i1].all(1) if k == 0 else ~shut[i0:i1, :].all(0)
-                    for v in (q["p0"], q["p1"]):
-                        c = np.floor((o0 + (np.arange(many) + 0.5) * CELL - d[1 - k] * v - at) / CELL).astype(int)
-                        ok = free & (c >= 0) & (c < len(g))
-                        g[c[ok]] = True
+                s = sorted((q["t0"] + d[k] * q["p0"], q["t1"] + d[k] * q["p1"]))
+                i0, i1 = max(0, int((s[0] - a0) / CELL)), min(nx if k == 0 else ny, int((s[1] - a0) / CELL) + 1)
+                if i0 >= i1:
+                    continue
+                free = ~shut[:, i0:i1].all(1) if k == 0 else ~shut[i0:i1, :].all(0)
+                for v in (q["p0"], q["p1"]):
+                    c = np.floor((o0 + (np.arange(many) + 0.5) * CELL - d[1 - k] * v - at) / CELL).astype(int)
+                    ok = free & (c >= 0) & (c < len(g))
+                    g[c[ok]] = True
     out: list[np.ndarray | None] = []
     for g in grid:
         if g is None:
