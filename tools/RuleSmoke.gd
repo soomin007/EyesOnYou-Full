@@ -2181,6 +2181,19 @@ func _pause_holds_case() -> void:
 	_check("계속하면 대화가 열린다", StoryDialogue.active != null)
 	get_tree().paused = false
 	stage.queue_free()
+	# 라이벌이 체력을 잠그기 직전, 세계가 느려지는 1초
+	stage = await _hold_at("route_pump_station", 9)
+	Engine.time_scale = 1.0
+	stage.call("_play_rival_lock_beat", 4, 0)
+	for step in ["멈춘 동안에는 체력을 잠그는 장면이 메뉴 밑에서 열리지 않는다", "메뉴를 닫으면 그 장면이 처음부터 열린다"]:
+		await get_tree().create_timer(0.2, true, false, true).timeout
+		await _tap(_key(KEY_ESCAPE))
+		await get_tree().create_timer(1.4, true, false, true).timeout
+		var menu: bool = stage.get("pause_overlay") != null
+		_check(step, menu == (StoryDialogue.active == null), "메뉴 %s, 장면 %s" % [menu, StoryDialogue.active != null])
+	_check("닫을 때 한 번만 눌러도 메뉴가 닫힌다", stage.get("pause_overlay") == null)
+	get_tree().paused = false
+	stage.queue_free()
 	# ??? 방의 마지막 말
 	stage = await _hold_at("route_hidden", 6)
 	var room: Object = stage.get("archive")
