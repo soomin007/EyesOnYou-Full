@@ -1,11 +1,10 @@
 class_name BakedRoom
 extends Node2D
 
-# 3D 로 지어 구운 방 그림을 게임에 단다. 그림은 assets/baked/<방>/ 에 있고 tools/bake/bake.py 가 만든다.
+# 3D 로 지어 구운 방 그림을 게임에 단다. 그림은 assets/baked/rooms/<방>.room 에 있고 tools/bake/bake.py 가 만든다. 읽어 오는 일은 RoomPages 가 한다.
 # 깊이마다 나눈 층을 시차를 주어 포개고, 움직이는 것(승강대, 평형추, 도르래)은 따로 구운 그림을 노드에 붙인다.
 # 판정에는 손대지 않는다. 켜고 끄는 스위치는 TexLook 이다.
 
-const ROOMS: Dictionary = {"route_freight_lift:0": "freight_lift_0"}
 const SHADER: String = "res://assets/shaders/baked.gdshader"
 # 빛줄기는 두 번 놓는다. 대부분은 쇠붙이 뒤에 깔아 승강탑과 도르래의 윤곽이 또렷하고, 나머지만 앞에 얹어 공기가 느껴진다.
 const BEAM_BACK: float = 0.68
@@ -19,7 +18,7 @@ const BLINK_EVERY: float = 6.4
 
 static var live: BakedRoom = null      # 지금 방. 구운 그림이 없는 방이면 null
 
-var _dir: String = ""
+var _tex: Dictionary = {}              # 그림 이름 → Texture2D
 var _plan: Dictionary = {}
 var _rig: Dictionary = {}
 var _movers: int = 0
@@ -35,17 +34,14 @@ var _size: Dictionary = {}              # 노드마다 재어 둔 [반너비, �
 
 static func build(c: RoomCtx) -> bool:
 	live = null
-	var key: String = "%s:%d" % [c.rid, c.seg]
-	if not TexLook.on() or not ROOMS.has(key):
-		return false
-	var dir: String = "res://assets/baked/%s" % str(ROOMS[key])
-	var plan: JSON = load(dir + "/plan.json") as JSON
-	if plan == null:
+	var id: String = RoomPages.id_of(c.rid, c.seg)
+	var got: RoomPages.Room = RoomPages.now(id)
+	if got == null:
 		return false
 	var r := BakedRoom.new()
 	r.name = "BakedRoom"
-	r._dir = dir
-	r._plan = plan.data
+	r._tex = got.tex
+	r._plan = got.plan
 	r._rig = r._plan["rig"]
 	c.host.add_child(r)
 	r._mount()
@@ -124,10 +120,10 @@ func _part(t: Dictionary, at: Vector2, z: int) -> MeshInstance2D:
 		mat.set_shader_parameter("cloud_tex", load("res://assets/fx/cloud.png"))
 	else:
 		mat.set_shader_parameter("has_body", true)
-		mat.set_shader_parameter("body", load("%s/%s_n.webp" % [_dir, str(t["page"])]))
+		mat.set_shader_parameter("body", _tex[str(t["page"]) + "_n"])
 	var m := MeshInstance2D.new()
 	m.mesh = mesh
-	m.texture = load("%s/%s.webp" % [_dir, str(t["page"])]) as Texture2D
+	m.texture = _tex[str(t["page"])] as Texture2D
 	m.material = mat
 	m.z_index = z
 	m.name = "Baked_%s_%s" % [str(t["layer"]), str(t["page"])]

@@ -39,3 +39,28 @@
   봉쇄 게이트(클러스터-휴지 리듬 재배치). **무인 회랑은 의도적으로 메트로놈 유지** ·
   거짓 평온의 부자연스러운 정연함이 컨셉(잔류 엔딩 결).
 - 다음 후보: 파일럿 확장 4맵(펌프장·검문소·리프트·회랑)의 악구화 · 막3 전투 3맵.
+### 3.1 탈출 방 셋의 모양 (2026-12-23)
+
+봉쇄 게이트, 정비 갱도, 무인 회랑은 규칙이 다른데도 꼭 지나는 길이 모두 같은 높이의 평평한 바닥이었다. 발판은 덤이어서,
+어느 처리를 골라도 몸이 하는 일은 오른쪽으로 걷기 하나였다. 그래서 **몸이 움직이는 방향이 고른 처리의 뜻을 말하게** 했다.
+붕괴 회랑(파기)은 이미 위로 솟는 방이라 그대로 두었다.
+
+| 방 | 모양 | 그렇게 한 까닭 |
+|---|---|---|
+| 봉쇄 게이트(반출) | 90씩 다섯 번 오른다. 단은 760에서 560까지 짧아진다. | 막는 쪽이 위에 있으면 요원이 불리한 쪽에서 밀고 올라가게 되고, 단마다 전선이 새로 생긴다. 단이 짧아지면 다음 셔터가 점점 빨리 온다. |
+| 정비 갱도(은닉) | 턱 셋을 뛰어내린 뒤 천장 높이가 300인 긴 굴을 지난다. | 되돌아가기 어려운 낙하는 결심이 된다. 환한 시설을 두고 어두운 속으로 들어가는 것이 숨긴다는 뜻과 맞는다. |
+| 무인 회랑(잔류) | 발판을 모두 빼고 620마다 32씩 낮아지는 바닥만 남겼다. | 막는 것이 없는 길을 걸어 나오는 동안 두고 온 것을 돌아보게 된다. 2026-08-17에 정한, 자로 잰 듯한 간격은 그대로다. |
+
+세로 방(`world_type`)으로 만들지 않은 까닭은 봇과 음악과 출구의 규칙이 모두 가로 자리를 기준으로 하고, 훑는 빔이 긴 가로 굴에서만
+뜻이 있기 때문이다. 대신 가로 방의 바닥을 단으로 쌓을 수 있게 했다(`MapData.terrace`).
+
+| 참고한 글 | 얻은 원리 | 쓴 방 |
+|---|---|---|
+| [Engaging level design for combat](https://gamedeveloper.com/design/engaging-level-design-for-combat---pt-3) | 아래에서 위로 싸우는 쪽이 불리하다. 전선을 옮기면 한자리에 머물지 않는다. | 봉쇄 게이트 |
+| [Eichenwalde 분석](https://kotaku.com/an-in-depth-look-at-overwatchs-eichenwalde-map-1797348568) | 공격하는 쪽이 비탈을 오르고 마지막에는 좁은 문에서 부딪힌다. | 봉쇄 게이트 |
+| [Super Metroid 분석](https://gamedeveloper.com/design/the-invisible-hand-of-super-metroid) | 돌아갈 수 없는 깊은 굴로 떨어뜨리면 아래쪽에만 집중한다. | 정비 갱도 |
+| [Silent Hill 2 평론](https://www.killscreen.com/basements-basement/) | 내려가기만 하는 길은 안전하게 느껴지지 않고, 구덩이마다 결심이 필요하다. | 정비 갱도 |
+| [Portal 개발자 해설](https://theportalwiki.com/wiki/Portal_developer_commentary) | 깨끗한 앞면 뒤의 속으로 들어간다. 길을 찾을 만큼 밝고 버려져 보일 만큼 어둡게 맞춘다. | 정비 갱도 |
+| [Hotline Miami 글](https://www.kqed.org/arts/10400893/in-violent-video-games-the-gameplay-sends-its-own-message) | 위협이 사라진 길을 걸어 나오게 해 제가 한 일을 돌아보게 한다. | 무인 회랑 |
+| [Celeste 서사 리뷰](https://media.gdcvault.com/gdc2023/GNR/Will+Farhat+Game+Narrative+Review.pdf) | 떨어지고 다시 오르는 움직임이 이야기를 몸으로 말한다. | 세 방 모두 |
+| [The Level Design Book](https://book.leveldesignbook.com/process/layout/flow/verticality) | 위아래는 방향을 알리는 가장 쉬운 말이다. 한 방향 낙하는 앞으로 가게 묶는다. | 세 방 모두 |

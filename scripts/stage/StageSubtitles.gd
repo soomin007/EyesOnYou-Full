@@ -29,7 +29,8 @@ func _ensure_talk() -> void:
 	_talk_layer.add_child(_talk)
 
 func _floor_on_screen() -> float:
-	return (host.get_viewport().get_canvas_transform() * Vector2(0.0, host.GROUND_Y)).y
+	var x: float = host.player.global_position.x if is_instance_valid(host.player) else 0.0
+	return (host.get_viewport().get_canvas_transform() * Vector2(0.0, MapData.floor_top(host._map_data, x))).y
 
 # 자막창을 흔들거나 지직거리게 하지 않는다(2026-08-14 2차: 잠깐의 떨림조차 "글씨를 읽을 수 없다" 반려).
 func _show_veil_subtitle(message: String, duration: float, _plain_prefix: bool = false, fast_in: bool = false) -> void:

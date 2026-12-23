@@ -514,6 +514,5 @@ func _on_exit() -> void:
 func _reload() -> void:
 	# Stage scene을 다시 로드 · _ready에서 새 GameState 값으로 빌드.
 	# playground_active가 true이므로 패널도 다시 부착됨.
-	# paused는 SceneTree 전역이라 reload에도 carry된다 · 패널 열림 상태에서 눌리므로 반드시 해제.
-	get_tree().paused = false
-	get_tree().reload_current_scene()
+	# 멈춘 것을 푸는 일과 방 그림을 기다리는 일은 SceneRouter.go 가 한다.
+	SceneRouter.go(get_tree(), SceneRouter.STAGE)
