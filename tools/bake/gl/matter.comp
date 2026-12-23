@@ -157,11 +157,11 @@ void painted(uint i, vec3 lp, vec3 wn, float edge, float seed, vec4 b, float wea
 	}
 	vec3 rust = mix(vec3(0.150, 0.098, 0.068), vec3(0.235, 0.170, 0.122), noise(lp * 0.8 + seed)) * (0.65 + 0.7 * mid);
 	paint *= 0.80 + 0.42 * (big - 0.5) + 0.34 * (mid - 0.5) + 0.20 * h31(floor(lp * 0.0 + seed * 77.0));
-	paint = mix(paint, vec3(lum(paint)) * 1.18 + 0.012, 0.45 * smoothstep(0.4, 0.75, big));       // 바랜 칠
+	paint = mix(paint, vec3(lum(paint)) * 1.18 + 0.012, (0.45 - 0.33 * smoothstep(0.0, 0.1, b.z)) * smoothstep(0.4, 0.75, big));       // 바랜 칠. 안전 표시는 덧칠을 자주 해 덜 바랜다
 	paint = mix(paint, rust * 0.9, 0.62 * run * b.x);
 	paint *= 1.0 - 0.30 * smoothstep(0.5, 0.75, fbm(lp * vec3(0.4, 0.05, 0.4) + seed + 4.0, 3));  // 세로로 흐른 때
 	s.alb = mix(paint, rust, chip * (0.35 + 0.65 * b.x));
-	s.rough = mix(0.46 + 0.22 * mid, 0.86, chip);
+	s.rough = mix(mix(0.46 + 0.22 * mid, 0.86, smoothstep(0.0, 0.1, b.z)), 0.86, chip);           // 안전 표시는 미끄럽지 않게 모래를 섞은 칠이라 번들거리지 않는다
 	s.metal = 0.0;
 	s.alb = mix(s.alb, vec3(0.42, 0.41, 0.39) * (0.7 + 0.5 * mid), core);
 	s.metal = core * 0.9;
@@ -390,16 +390,25 @@ Skin look(uint i, vec3 lp, vec3 wp, vec3 wn, float edge) {
 		s.emit = heat(prim[i].tint.rgb, up) * b.x;
 	}
 	if ((prim[i].m.w & 255u) > 0u) marks(i, wp, wn, s);
+	// 안전 표시에 쓰는 되쏘는 칠(칠의 b.z). 온 쪽으로 빛을 돌려보내므로 그늘에서도 보는 눈에 읽힌다. 벗겨진 자리와 먹줄은 그대로 어둡다.
+	if (mt == M_PAINT) s.emit += s.alb * (1.0 - s.metal) * b.z;
 	// 위를 보는 면에 앉은 먼지
 	if (mt != M_FLOOR && mt != M_LAMP && mt != M_GLOW && mt != M_HOT) {
 		// 사람이 밟고 다니는 철판(wear 가 큰 칠)은 먼지가 앉을 새가 없다.
 		float dust = smoothstep(0.55, 0.95, -wn.y) * (0.45 + 0.4 * noise(lp * 0.4)) * (1.0 - exp(-edge * 0.6)) * (mt == M_PAINT ? 1.0 - 0.8 * smoothstep(0.6, 0.85, wear) : 1.0);
-		// 기름때(칠의 b.w). 위를 보는 면이 검게 절고 먼지 대신 번들거린다.
-		float grease = mt == M_PAINT ? b.w * smoothstep(0.5, 0.9, -wn.y) : 0.0;
+		// 기름때(칠과 민무늬의 b.w). 위를 보는 면이 검게 절어 먼지가 앉지 않는다. 칠은 번들거리고 민무늬는 빛을 먹는다.
+		float grease = mt == M_PAINT || mt == M_PLAIN ? b.w * smoothstep(0.5, 0.9, -wn.y) : 0.0;
 		dust *= 1.0 - grease;
-		s.alb = mix(s.alb, vec3(0.024, 0.021, 0.018), 0.85 * grease);
-		s.rough = mix(s.rough, 0.62, grease);
-		s.metal *= 1.0 - grease;
+		if (mt == M_PLAIN) {                 // 되비추는 몫까지 줄여야 센 빛 아래에서도 검다
+			s.rough = mix(s.rough, 0.94, grease);
+			s.metal = grease;
+		} else {
+			s.alb = mix(s.alb, vec3(0.024, 0.021, 0.018), 0.85 * grease);
+			s.rough = mix(s.rough, 0.62, grease);
+			s.metal *= 1.0 - grease;
+		}
+		// 되쏘는 칠은 밟고 닦는 표시라 먼지가 앉지 않는다.
+		if (mt == M_PAINT) dust *= 1.0 - smoothstep(0.0, 0.1, b.z);
 		s.alb = mix(s.alb, vec3(0.200, 0.195, 0.185), dust * 0.75);
 		s.metal *= 1.0 - dust;
 		s.rough = mix(s.rough, 0.92, dust);
