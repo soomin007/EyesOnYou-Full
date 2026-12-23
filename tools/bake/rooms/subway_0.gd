@@ -175,12 +175,6 @@ func _across() -> void:
 	for x in [402.0, 506.0]:
 		k.block(Vector3(float(x) - 2.0, GROUND - 32.0, 366.0), Vector3(float(x) + 2.0, GROUND, 370.0), Kit.M.PLAIN, ink)
 	k.uncard()
-	k.card(436.0)
-	for e in [[0.0, 0.0, 0.0], [25.0, 0.0, 6.0], [12.5, 21.7, -9.0]]:      # 고임목 위에 쌓은 관
-		k.bar(Kit.S.TUBE, Vector3(1436.0 + float(e[2]), GROUND - 17.0 - float(e[1]), 398.0 + float(e[0])), Vector3(1668.0 + float(e[2]) * 1.4, GROUND - 17.0 - float(e[1]), 398.0 + float(e[0])), 12.2, 12.2, Kit.M.PLAIN, {"tint": Color(0.013, 0.014, 0.015), "takes": false, "a": Vector4(1.6, 0.0, 0.0, 0.0), "b": Vector4(0.0, 0.0, 0.0, 1.0)})
-	for x in [1478.0, 1622.0]:
-		k.block(Vector3(float(x) - 4.0, GROUND - 4.8, 384.0), Vector3(float(x) + 4.0, GROUND, 440.0), Kit.M.PLAIN, ink)
-	k.uncard()
 	k.zone = "near"
 
 # ── 천장 ──────────────────────────────────────────────────
@@ -439,7 +433,7 @@ func _signs() -> void:
 	_hung("gate", Vector3(744.0, 156.0, -400.0), Vector2(62.0, 15.0), 18.0)
 	k.zone = "near"
 	k.card(STAIR_Z + 44.0)      # 울타리에 건 판. 철망의 앞에 걸려 있다
-	k.block(Vector3(1034.0, 356.0, STAIR_Z + 42.6), Vector3(1112.0, 378.0, STAIR_Z + 44.0), Kit.M.PAINT, {"tint": ENAMEL, "wear": 0.5, "r": 0.4, "b": Vector4(0.7, 0.0, 0.0, 0.3), "takes": true})
+	k.block(Vector3(1025.0, 355.0, STAIR_Z + 42.6), Vector3(1121.0, 378.0, STAIR_Z + 44.0), Kit.M.PAINT, {"tint": ENAMEL, "wear": 0.5, "r": 0.4, "b": Vector4(0.7, 0.0, 0.0, 0.3), "takes": true})
 	k.letters("shut", Vector3(1073.0, 367.0, STAIR_Z + 44.0), 13.0, Kit.F.WALL, Color(0.10, 0.030, 0.022), 0.9)
 	k.uncard()
 
