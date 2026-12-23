@@ -42,12 +42,48 @@ static func front(c: RoomCtx, gloss: float, bracket: bool = true) -> void:
 	var t: MeshPainter = c.layer(0.0)
 	sk.end_wall(t, -50.0, -300.0, c.gy + 200.0, -1.0)
 	sk.end_wall(t, c.w + 50.0, -300.0, c.gy + 200.0, 1.0)
-	sk.hall_floor(t, -220.0, c.w + 220.0, c.gy, c.rng, gloss)
+	var runs: Array[Vector3] = floor_runs(c)
+	for i in runs.size():
+		var r: Vector3 = runs[i]
+		sk.hall_floor(t, r.x, r.z, r.y, c.rng, gloss)
+		if r.y < c.gy:   # 솟은 단은 바닥 밑 단면(313)보다 더 아래까지 보인다
+			t.rect(r.x, r.y + 312.0, r.z - r.x, c.gy - r.y, sk.body.darkened(0.88))
+		# 턱의 옆면. 높은 쪽 단의 모서리를 세워 그린다.
+		if i > 0 and runs[i - 1].y > r.y:
+			_riser(t, sk, r.x, r.y, runs[i - 1].y, 1.0)
+		if i < runs.size() - 1 and runs[i + 1].y > r.y:
+			_riser(t, sk, r.z, r.y, runs[i + 1].y, -1.0)
 	for e in c.platforms():
 		var d: Dictionary = e
 		var pos: Vector2 = d.get("pos", Vector2.ZERO)
 		sk.deck(t, pos.x, pos.y, float(d.get("w", 200.0)), bracket)
 	t.commit(c.host, 0, "ArtGround")
+
+# 딛는 바닥을 왼쪽부터 늘어놓는다. x 가 왼쪽 끝, y 가 윗면, z 가 오른쪽 끝이다. 단이 없는 방은 하나뿐이다.
+static func floor_runs(c: RoomCtx) -> Array[Vector3]:
+	var cuts: Array[float] = [-220.0, c.w + 220.0]
+	for t in MapData.terraces(c.layout):
+		for x in [t.position.x, t.end.x]:
+			if float(x) > 0.0 and float(x) < c.w:
+				cuts.append(float(x))
+	cuts.sort()
+	var out: Array[Vector3] = []
+	for i in cuts.size() - 1:
+		if cuts[i + 1] - cuts[i] < 1.0:
+			continue
+		var top: float = MapData.floor_top(c.layout, clampf((cuts[i] + cuts[i + 1]) * 0.5, 1.0, c.w - 1.0))
+		out.append(Vector3(cuts[i], top, cuts[i + 1]))
+	return out
+
+# 단의 옆면. side 가 1 이면 왼쪽을, -1 이면 오른쪽을 보는 면이다.
+static func _riser(t: MeshPainter, sk: TerrainSkin, x: float, top: float, bottom: float, side: float) -> void:
+	var deep: float = minf(22.0, (bottom - top) * 0.24)
+	var lit: Color = sk.top.darkened(0.12)
+	var dark: Color = sk.body.darkened(0.30)
+	if side > 0.0:
+		t.rect_h(x, top + 3.0, deep, bottom - top - 3.0, lit, dark)
+	else:
+		t.rect_h(x - deep, top + 3.0, deep, bottom - top - 3.0, dark, lit)
 
 # 조립식 갱도 벽. 조각마다 폭이 다르고 이음매에 볼트 홈이 있다. holes = [[x0, x1, y0, y1], ...]
 static func lining(p: MeshPainter, x0: float, x1: float, top: float, gy: float, holes: Array, col: Color, rng: RandomNumberGenerator) -> void:
@@ -163,37 +199,46 @@ static func _core_hull(b: MeshPainter, v: Vector2, rng: RandomNumberGenerator) -
 # 위아래에서 톱니 모양 격문이 맞물려 온다. 오른쪽으로 갈수록 틈이 좁고, 왼쪽 뒤에서 쫓아오는 빛은 세진다.
 static func lockdown(c: RoomCtx) -> void:
 	var rng: RandomNumberGenerator = c.rng
-	var gy: float = c.gy
-	var gates: Array = [[590.0, 330.0, 196.0], [1290.0, 350.0, 142.0], [2010.0, 330.0, 96.0], [2680.0, 370.0, 54.0], [3290.0, 340.0, 18.0]]
+	var bays: Array[Vector3] = floor_runs(c)
+	# 단마다 격문 하나. 폭과 남은 틈
+	var gates: Array = [[330.0, 196.0], [350.0, 142.0], [330.0, 96.0], [340.0, 54.0], [250.0, 18.0]]
 	var b: MeshPainter = c.layer(0.17, AIR, 0.16)
-	for i in gates.size():
-		var gx: float = float(gates[i][0])
-		var gw: float = float(gates[i][1])
-		var v: Vector2 = c.behind(0.17, gx - gw * 0.5, gx + gw * 0.5)
-		var lit: float = 0.10 + 0.045 * i
-		b.rect_v(v.x, 160.0, v.y, 450.0, Color(lit, lit * 1.02, lit * 1.16), Color(lit * 0.5, lit * 0.51, lit * 0.60))
-		# 한 겹 더 안쪽의 격문
-		var mid: float = c.par(0.17, gx)
-		_jaws(b, mid, gw * 0.72, 210.0, 560.0, 386.0, float(gates[i][2]) * 0.62, Color(0.078, 0.081, 0.098))
-	b.commit(c.host, -20, "ArtFar")
 	var p: MeshPainter = c.layer(0.0)
-	ceiling(p, c, 104.0)
-	p.grain = _metal(0.14)
-	var x: float = -260.0
-	for e in gates:
-		var gx0: float = float(e[0]) - float(e[1]) * 0.5
-		BackdropProps.panel_wall(p, x, 115.0, gx0 - x, gy - 115.0, PANEL.darkened(0.08), rng, 3)
-		BackdropProps.panel_wall(p, gx0, 115.0, float(e[1]), 60.0, PANEL.darkened(0.14), rng, 1)
-		x = gx0 + float(e[1])
-	BackdropProps.panel_wall(p, x, 115.0, c.w + 260.0 - x, gy - 115.0, PANEL.darkened(0.08), rng, 3)
-	p.grain = 0.0
-	for i in gates.size():
-		_gate(p, float(gates[i][0]), float(gates[i][1]), float(gates[i][2]), gy, i, rng)
-	BackdropProps.duct_h(p, -260.0, 128.0, c.w + 520.0, 26.0, STEEL.darkened(0.30), 210.0)
+	for i in bays.size():
+		var bay: Vector3 = bays[i]
+		var roof: float = bay.y - 496.0
+		p.rect_v(bay.x, -400.0, bay.z - bay.x, roof + 400.0, Color(0.020, 0.021, 0.028), Color(0.048, 0.050, 0.062))
+		p.rect_v(bay.x, roof, bay.z - bay.x, 11.0, STEEL.darkened(0.14), STEEL.darkened(0.58))
+		# 칸마다 바닥이 600 인 방을 그린 뒤 그 단의 높이로 옮긴다.
+		p.push(Vector2(0.0, bay.y - 600.0))
+		p.grain = _metal(0.14)
+		if i == 0:
+			BackdropProps.panel_wall(p, bay.x, 115.0, bay.z - bay.x, 485.0, PANEL.darkened(0.08), rng, 3)
+			p.grain = 0.0
+		else:
+			var gw: float = float(gates[i - 1][0])
+			var gap: float = float(gates[i - 1][1])
+			var gx: float = bay.x + 62.0 + gw * 0.5
+			BackdropProps.panel_wall(p, bay.x, 115.0, 62.0, 485.0, PANEL.darkened(0.08), rng, 1)
+			BackdropProps.panel_wall(p, gx - gw * 0.5, 115.0, gw, 60.0, PANEL.darkened(0.14), rng, 1)
+			BackdropProps.panel_wall(p, gx + gw * 0.5, 115.0, bay.z - gx - gw * 0.5, 485.0, PANEL.darkened(0.08), rng, 3)
+			p.grain = 0.0
+			_gate(p, gx, gw, gap, 600.0, i - 1, rng)
+			# 한 겹 더 안쪽의 격문. 카메라가 단을 따라 오르므로 뒤 층의 높이도 그만큼 맞춘다.
+			var v: Vector2 = c.behind(0.17, gx - gw * 0.5, gx + gw * 0.5)
+			var lit: float = 0.10 + 0.045 * (i - 1)
+			b.push(Vector2(0.0, bay.y - 600.0 + (c.gy - bay.y) * 0.17))
+			b.rect_v(v.x, 160.0, v.y, 450.0, Color(lit, lit * 1.02, lit * 1.16), Color(lit * 0.5, lit * 0.51, lit * 0.60))
+			_jaws(b, c.par(0.17, gx), gw * 0.72, 210.0, 560.0, 386.0, gap * 0.62, Color(0.078, 0.081, 0.098))
+			b.pop()
+		BackdropProps.duct_h(p, bay.x, 128.0, bay.z - bay.x - 44.0, 26.0, STEEL.darkened(0.30), 210.0)
+		p.rect_h(bay.z - 72.0, 104.0, 34.0, 54.0, STEEL.darkened(0.24), STEEL.darkened(0.52))
+		p.pop()
+	b.commit(c.host, -20, "ArtFar")
 	# 뒤에서 쫓아오는 빛
 	p.begin_light()
-	p.glow(Vector2(-60.0, 360.0), 560.0, 330.0, _a(CORE, 0.42), 1.2)
-	p.shaft(Vector2(-200.0, 300.0), 0.10, 1500.0, 130.0, 430.0, _a(CORE, 0.20), 1.3, 1.2)
+	p.glow(Vector2(-60.0, c.gy - 240.0), 560.0, 330.0, _a(CORE, 0.42), 1.2)
+	p.shaft(Vector2(-200.0, c.gy - 300.0), 0.02, 1500.0, 130.0, 430.0, _a(CORE, 0.20), 1.3, 1.2)
 	p.end_light()
 	p.commit(c.host, -12, "ArtWall")
 	front(c, 0.8)
@@ -225,9 +270,8 @@ static func _gate(p: MeshPainter, x: float, w: float, gap: float, gy: float, idx
 	p.quad(Vector2(x - w * 0.42, cy + 40.0), Vector2(x + w * 0.42, cy + 40.0), Vector2(x + w * 0.42 + 300.0, gy), Vector2(x - w * 0.42 + 190.0, gy), _a(CORE, 0.05 * force), _a(CORE, 0.05 * force), _a(CORE, 0.34 * force), _a(CORE, 0.22 * force))
 	p.glow(Vector2(x + 210.0, gy - 4.0), 330.0, 20.0, _a(CORE, 0.60 * force))
 	p.end_light()
-	# 잠금 표시 띠
+	# 잠금 표시 띠. 발판과 같은 높이에 두면 이어진 발판처럼 보이므로 위에만 두른다.
 	BackdropProps.hazard_band(p, x - w * 0.5 + 8.0, 226.0, w - 16.0, 14.0, Color(0.250, 0.256, 0.282), Color(0.060, 0.062, 0.076))
-	BackdropProps.hazard_band(p, x - w * 0.5 + 8.0, 512.0, w - 16.0, 14.0, Color(0.220, 0.226, 0.250), Color(0.052, 0.054, 0.066))
 	# 양쪽 문설주와 유압 실린더. 왼쪽 모서리가 뒤쪽 빛을 받는다.
 	for side in [-1.0, 1.0]:
 		var jx: float = x + float(side) * (w * 0.5 + 19.0)
@@ -249,47 +293,63 @@ static func _gate(p: MeshPainter, x: float, w: float, gap: float, gy: float, idx
 static func crawlway(c: RoomCtx) -> void:
 	var rng: RandomNumberGenerator = c.rng
 	var gy: float = c.gy
-	var vents: Array = [[1610.0, 1780.0, 246.0, 330.0], [2660.0, 2800.0, 246.0, 330.0]]
+	var hall: Vector3 = floor_runs(c)[0]                          # 떠나온 시설의 복도
+	var rock: Dictionary = (c.layout.get("ceilings", []) as Array)[0]
+	var mouth: float = float(rock["x0"])                          # 굴의 어귀
+	var roof: float = float(rock["y"])                            # 굴의 천장
+	var hall_roof: float = hall.y - 366.0
+	var vents: Array = [[1480.0, 1630.0, roof + 100.0, roof + 160.0], [2440.0, 2580.0, roof + 100.0, roof + 160.0]]
 	var dim: Color = Color(0.074, 0.077, 0.092)
 	var b: MeshPainter = c.layer(0.30, AIR, 0.10)
 	for e in vents:
 		var v: Vector2 = c.behind(0.30, float(e[0]), float(e[1]))
-		b.rect_v(v.x, 230.0, v.y, 120.0, Color(0.030, 0.032, 0.042), Color(0.064, 0.067, 0.082))
+		b.rect_v(v.x, roof + 90.0, v.y, 84.0, Color(0.030, 0.032, 0.042), Color(0.064, 0.067, 0.082))
 		b.begin_light(MeshPainter.LED, 0.3)
 		for k in 9:
-			b.rect(v.x + rng.randf_range(0.0, v.y), rng.randf_range(262.0, 322.0), 5.0, 2.4, _a(CORE, 0.55))
-		b.end_light()
-		b.begin_light()
-		b.glow(Vector2(v.x + v.y * 0.5, 330.0), v.y * 0.5, 60.0, _a(CORE, 0.12))
+			b.rect(v.x + rng.randf_range(0.0, v.y), rng.randf_range(roof + 108.0, roof + 150.0), 5.0, 2.4, _a(CORE, 0.55))
 		b.end_light()
 	b.commit(c.host, -20, "ArtFar")
 	var p: MeshPainter = c.layer(0.0)
-	p.rect_v(-260.0, -400.0, c.w + 520.0, 534.0, Color(0.014, 0.015, 0.020), Color(0.030, 0.031, 0.040))
-	lining(p, -260.0, c.w + 260.0, 134.0, gy, vents, dim, rng)
-	# 벽을 덮은 배관 다발. 굵기가 제각각이고 군데군데 꺾인다.
-	for e in [[196.0, 15.0], [231.0, 9.0], [404.0, 19.0], [446.0, 12.0], [474.0, 7.0], [530.0, 15.0]]:
-		var y: float = float(e[0])
+	# 시설의 복도. 벽이 반듯하고 등이 켜져 있다.
+	p.rect_v(-260.0, -400.0, hall.z + 260.0, hall_roof + 400.0, Color(0.014, 0.015, 0.020), Color(0.030, 0.031, 0.040))
+	lining(p, -260.0, hall.z, hall_roof, hall.y, [], dim.lightened(0.05), rng)
+	# 수직굴의 뒷벽. 내려갈수록 어둡고, 고리 모양 이음매의 간격이 제각각이다.
+	var wide: float = mouth - hall.z
+	p.grain = _conc(0.30)
+	p.rect_v(hall.z, -400.0, wide, gy + 400.0, dim, dim.darkened(0.44))
+	p.grain = 0.0
+	for y in [-120.0, 70.0, 338.0, 512.0, 704.0, 942.0, 1118.0]:
+		p.rect(hall.z, float(y), wide, 4.0, Color(0, 0, 0, 0.42))
+		p.rect(hall.z, float(y) + 4.0, wide, 1.6, dim.lightened(0.07))
+	p.rect_h(hall.z - 16.0, hall_roof, 16.0, hall.y - hall_roof, STEEL.darkened(0.30), STEEL.darkened(0.62))
+	# 굴. 바위를 뚫어 천장이 낮다.
+	lining(p, mouth, c.w + 260.0, roof, gy, vents, dim, rng)
+	p.rect_v(mouth, -400.0, c.w + 260.0 - mouth, roof + 400.0, Color(0.014, 0.015, 0.020), Color(0.030, 0.031, 0.040))
+	p.rect_h(mouth, -400.0, 22.0, roof + 400.0, STEEL.darkened(0.44), STEEL.darkened(0.84))
+	p.rect_v(mouth, roof - 8.0, c.w + 260.0 - mouth, 8.0, STEEL.darkened(0.46), STEEL.darkened(0.72))
+	# 배관 다발. 수직굴을 따라 내려와 굴의 벽 아래쪽으로 꺾인다.
+	for e in [[1128.0, 12.0, -112.0], [1098.0, 7.0, -88.0], [1062.0, 15.0, -50.0]]:
+		var px: float = float(e[0])
 		var r: float = float(e[1])
-		if y == 231.0:
-			BackdropProps.tube_h(p, -260.0, y, 1820.0, r, STEEL.darkened(0.52))
-			BackdropProps.tube_h(p, 1830.0, y, 780.0, r, STEEL.darkened(0.54))
-			BackdropProps.tube_h(p, 2850.0, y, 1300.0, r, STEEL.darkened(0.56))
-		else:
-			BackdropProps.tube_h(p, -260.0, y, c.w + 520.0, r, STEEL.darkened(0.50))
-		var fx: float = rng.randf_range(60.0, 400.0)
+		var y: float = gy + float(e[2])
+		BackdropProps.tube_v(p, px, -260.0, y + 260.0, r, STEEL.darkened(0.50))
+		BackdropProps.tube_h(p, px - r, y, c.w + 260.0 - px, r, STEEL.darkened(0.50))
+		var fx: float = px + rng.randf_range(180.0, 460.0)
 		while fx < c.w:
 			BackdropProps.flange_h(p, fx, y, r + 4.0, STEEL.darkened(0.42))
 			fx += rng.randf_range(420.0, 900.0)
 	for e in vents:
 		var x: float = float(e[0])
 		var w: float = float(e[1]) - x
-		p.rect_v(x - 9.0, 237.0, w + 18.0, 10.0, STEEL.darkened(0.30), STEEL.darkened(0.62))
-		p.rect_v(x - 9.0, 329.0, w + 18.0, 10.0, STEEL.darkened(0.34), STEEL.darkened(0.66))
-		for k in 6:
-			p.rect_v(x, 250.0 + 14.0 * k, w, 6.0, STEEL.darkened(0.44), STEEL.darkened(0.70))
-	for e in [[240.0, 0.55], [1180.0, 0.46], [2290.0, 0.36]]:
-		_work_lamp(p, Vector2(float(e[0]), 166.0), gy, float(e[1]))
-	_iris(p, Vector2(3200.0, 296.0), 118.0, gy)
+		p.rect_v(x - 9.0, float(e[2]) - 9.0, w + 18.0, 10.0, STEEL.darkened(0.30), STEEL.darkened(0.62))
+		p.rect_v(x - 9.0, float(e[3]) - 1.0, w + 18.0, 10.0, STEEL.darkened(0.34), STEEL.darkened(0.66))
+		for k in 4:
+			p.rect_v(x, float(e[2]) + 4.0 + 14.0 * k, w, 6.0, STEEL.darkened(0.44), STEEL.darkened(0.70))
+	# 등은 내려갈수록 드물고 약하다. 둘째 등은 첫 턱 아래의 내려설 자리를 비춘다.
+	_work_lamp(p, Vector2(250.0, hall_roof + 32.0), hall.y, 0.55)
+	_work_lamp(p, Vector2(600.0, 640.0), 850.0, 0.40)
+	_work_lamp(p, Vector2(2010.0, roof + 56.0), gy, 0.36)
+	_iris(p, Vector2(3465.0, roof + 150.0), 84.0, gy)
 	p.commit(c.host, -12, "ArtWall")
 	front(c, 0.4)
 
@@ -336,48 +396,48 @@ static func _iris(p: MeshPainter, at: Vector2, r: float, gy: float) -> void:
 # 문이 전부 열려 있다. 빈 방마다 새벽빛이 들고, 앞으로 갈수록 밝고 따뜻해진다.
 static func open_doors(c: RoomCtx) -> void:
 	var rng: RandomNumberGenerator = c.rng
-	var gy: float = c.gy
-	var doors: Array = [[250.0, 140.0, 330.0], [600.0, 170.0, 300.0], [1010.0, 140.0, 330.0], [1410.0, 250.0, 280.0], [2000.0, 160.0, 320.0], [2290.0, 150.0, 330.0], [2640.0, 300.0, 270.0], [3030.0, 170.0, 310.0], [3400.0, 330.0, 236.0]]
+	var runs: Array[Vector3] = floor_runs(c)
+	# 문의 가운데, 폭, 문틀의 높이. 문틀과 젖혀 둔 문짝이 단의 경계를 넘지 않는다.
+	var doors: Array = [[250.0, 140.0, 270.0], [510.0, 170.0, 300.0], [1010.0, 140.0, 270.0], [1480.0, 250.0, 320.0], [2090.0, 160.0, 280.0], [2310.0, 150.0, 270.0], [2760.0, 260.0, 330.0], [3030.0, 130.0, 290.0], [3420.0, 330.0, 364.0]]
 	var b: MeshPainter = c.layer(0.07)
-	for i in doors.size():
-		var dx: float = float(doors[i][0])
-		var dw: float = float(doors[i][1])
-		_empty_room(b, c, dx, dw, float(doors[i][2]), dx / c.w, i, rng)
-	b.commit(c.host, -20, "ArtFar")
 	var p: MeshPainter = c.layer(0.0)
-	ceiling(p, c, 122.0)
 	var wall: Color = PANEL.lightened(0.02)
-	var x: float = -260.0
-	p.grain = _conc(0.16)
-	for e in doors + [[c.w + 260.0, 0.0, gy]]:
-		var x0: float = float(e[0]) - float(e[1]) * 0.5
-		p.rect_v(x, 132.0, x0 - x, gy - 132.0, wall.darkened(0.16), wall)
-		if float(e[1]) > 0.0:
-			p.rect_v(x0, 132.0, float(e[1]), float(e[2]) - 132.0, wall.darkened(0.16), wall.darkened(0.06))
-		x = x0 + float(e[1])
-	p.grain = 0.0
-	# 매끈한 벽의 가로 줄눈과 걸레받이. 이 방은 정돈돼 있다.
-	x = -260.0
-	for e in doors + [[c.w + 260.0, 0.0, gy]]:
-		var x1: float = float(e[0]) - float(e[1]) * 0.5 - 10.0
-		p.rect(x, 372.0, x1 - x, 2.0, Color(0, 0, 0, 0.30))
-		p.rect_v(x, gy - 22.0, x1 - x, 22.0, STEEL.darkened(0.16), STEEL.darkened(0.54))
-		x = x1 + float(e[1]) + 20.0
-	for i in doors.size():
-		_open_door(p, float(doors[i][0]), float(doors[i][1]), float(doors[i][2]), gy, float(doors[i][0]) / c.w, i)
-	for e in [[430.0, 90.0], [1190.0, 120.0], [1770.0, 90.0], [2470.0, 80.0]]:
-		p.rect_v(float(e[0]), 132.0, float(e[1]), 7.0, Color(0.120, 0.124, 0.140), Color(0.080, 0.083, 0.095))
+	for k in runs.size():
+		var run: Vector3 = runs[k]
+		var roof: float = 250.0 - 38.0 * k   # 바닥은 낮아지고 천장은 높아진다
+		p.rect_v(run.x, -400.0, run.z - run.x, roof + 400.0, Color(0.020, 0.021, 0.028), Color(0.048, 0.050, 0.062))
+		p.rect_v(run.x, roof, run.z - run.x, 11.0, STEEL.darkened(0.14), STEEL.darkened(0.58))
+		var mine: Array = doors.filter(func(d: Array) -> bool: return float(d[0]) > run.x and float(d[0]) < run.z)
+		var x: float = run.x
+		for e in mine + [[run.z, 0.0, 0.0]]:
+			var x0: float = float(e[0]) - float(e[1]) * 0.5
+			var top: float = run.y - float(e[2])
+			p.grain = _conc(0.16)
+			p.rect_v(x, roof + 10.0, x0 - x, run.y - roof - 10.0, wall.darkened(0.16), wall)
+			if float(e[1]) > 0.0:
+				p.rect_v(x0, roof + 10.0, float(e[1]), top - roof - 10.0, wall.darkened(0.16), wall.darkened(0.06))
+			p.grain = 0.0
+			# 매끈한 벽의 가로 줄눈과 걸레받이. 이 방은 정돈돼 있다.
+			p.rect(x, run.y - 228.0, x0 - x, 2.0, Color(0, 0, 0, 0.30))
+			p.rect_v(x, run.y - 22.0, x0 - x, 22.0, STEEL.darkened(0.16), STEEL.darkened(0.54))
+			x = x0 + float(e[1])
+		for e in mine:
+			var t: float = float(e[0]) / c.w
+			var idx: int = doors.find(e)
+			_empty_room(b, c, float(e[0]), float(e[1]), run.y - float(e[2]), run.y, t, idx, rng)
+			_open_door(p, float(e[0]), float(e[1]), run.y - float(e[2]), run.y, t, idx)
+	b.commit(c.host, -20, "ArtFar")
 	p.commit(c.host, -12, "ArtWall")
 	front(c, 1.4)
 
 static func _dawn(t: float) -> Color:
 	return Color(0.800, 0.880, 1.0).lerp(Color(1.0, 0.925, 0.735), clampf(t * 1.15 - 0.10, 0.0, 1.0))
 
-static func _empty_room(b: MeshPainter, c: RoomCtx, x: float, w: float, top: float, t: float, idx: int, rng: RandomNumberGenerator) -> void:
+static func _empty_room(b: MeshPainter, c: RoomCtx, x: float, w: float, top: float, fy: float, t: float, idx: int, rng: RandomNumberGenerator) -> void:
 	var v: Vector2 = c.behind(0.07, x - w * 0.5, x + w * 0.5)
 	var day: Color = _dawn(t)
 	var lit: float = 0.13 + 0.20 * t * t
-	b.rect_v(v.x, top - 30.0, v.y, gy_of(c) - top + 40.0, Color(day.r * lit, day.g * lit, day.b * lit), Color(day.r * lit * 0.62, day.g * lit * 0.62, day.b * lit * 0.64))
+	b.rect_v(v.x, top - 30.0, v.y, fy - top + 40.0, Color(day.r * lit, day.g * lit, day.b * lit), Color(day.r * lit * 0.62, day.g * lit * 0.62, day.b * lit * 0.64))
 	var mid: float = c.par(0.07, x)
 	# 방 안쪽 창으로 새벽이 보인다.
 	var ww: float = minf(w * 0.52, 130.0)
@@ -390,7 +450,6 @@ static func _empty_room(b: MeshPainter, c: RoomCtx, x: float, w: float, top: flo
 	b.rect(wx + ww * 0.5 - 1.5, top + 34.0, 3.0, 92.0, Color(day.r * lit * 0.4, day.g * lit * 0.4, day.b * lit * 0.42))
 	# 빈 책상이나 의자
 	var dk: Color = Color(day.r * lit * 0.34, day.g * lit * 0.34, day.b * lit * 0.38)
-	var fy: float = gy_of(c)
 	if idx % 3 == 0:
 		b.rect(mid - 40.0, fy - 62.0, 84.0, 6.0, dk)
 		b.rect(mid - 34.0, fy - 56.0, 5.0, 56.0, dk)
@@ -403,9 +462,6 @@ static func _empty_room(b: MeshPainter, c: RoomCtx, x: float, w: float, top: flo
 	else:
 		b.rect(mid - 60.0, fy - 150.0, 40.0, 150.0, dk)
 	rng.randf()
-
-static func gy_of(c: RoomCtx) -> float:
-	return c.gy
 
 static func _open_door(p: MeshPainter, x: float, w: float, top: float, gy: float, t: float, idx: int) -> void:
 	var day: Color = _dawn(t)
