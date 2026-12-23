@@ -78,9 +78,10 @@ float leaves(vec3 p, vec3 h, float L, float clump, float thin, float seed) {
 
 float street_shape(int ty, vec3 p, vec3 h, float r, vec4 a, float seed) {
 	switch (ty) {
-	case ARCH: {    // 고리나 아치. a.x 두께, a.y 바깥 반지름(0 이면 h.x). 원의 가운데는 위 끝에서 반지름만큼 아래이고, 상자가 아래를 자른다
+	case ARCH: {    // 고리나 아치. a.x 두께, a.y 바깥 반지름(0 이면 h.x), a.z 남길 반쪽(1 이면 왼쪽, -1 이면 오른쪽, 0 이면 다). 원의 가운데는 위 끝에서 반지름만큼 아래이고, 상자가 아래를 자른다
 		float R = a.y > 0.0 ? a.y : h.x;
 		float d = abs(length(vec2(p.x, p.y + h.y - R)) - R + a.x * 0.5) - a.x * 0.5;
+		if (a.z != 0.0) d = max(d, a.z * p.x);
 		return max(max(d, abs(p.z) - h.z), max(abs(p.y) - h.y, abs(p.x) - h.x));
 	}
 	case HOLED: {   // 구멍 난 벽. a.xy 구멍의 가운데, a.z 반지름, a.w 가운데에서 아래로 곧게 내려가는 길이(0 이면 둥근 구멍)

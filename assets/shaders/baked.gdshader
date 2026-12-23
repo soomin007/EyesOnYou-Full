@@ -144,12 +144,12 @@ void fragment() {
 	float crest = 0.0;
 	if ((f & WAVE) != 0) {
 		// 두 물결이 엇갈려 흐른다. 되비친 그림을 옆으로 조금씩 밀어 가장자리가 갈라지게 하고, 두 결이 만나는 줄은 물결의 등처럼 밝힌다. 조각 둘레에 담아 둔 여백(4)보다 적게 민다.
-		vec2 g = vec2(at.x * 0.0060, at.z * 0.0052);
-		float a1 = textureLod(cloud_tex, g + vec2(TIME * -0.046, TIME * 0.020), 0.0).r;
-		float a2 = textureLod(cloud_tex, g * vec2(2.1, 1.7) + vec2(TIME * -0.067, TIME * -0.041), 0.0).r;
+		vec2 g = vec2(at.x * 0.0026, at.z * 0.0060);
+		float a1 = textureLod(cloud_tex, g + vec2(TIME * -0.021, TIME * 0.026), 0.0).r;
+		float a2 = textureLod(cloud_tex, g * vec2(2.3, 1.6) + vec2(TIME * -0.034, TIME * -0.047), 0.0).r;
 		uv.x += clamp((a1 + a2 - 1.0) * 6.5, -3.4, 3.4) / size.x;
-		crest = max(1.0 - abs(a1 - a2) * 9.0, 0.0);
-		crest *= crest * smoothstep(0.34, 0.62, a1);
+		crest = max(1.0 - abs(a1 - a2) * 7.0, 0.0);
+		crest *= crest * smoothstep(0.42, 0.66, a1);
 	}
 	vec4 t;
 	if ((f & (THIN_X | THIN_Y)) != 0) {
@@ -176,7 +176,7 @@ void fragment() {
 	} else if ((f & FALL) != 0) {
 		// 굵은 결과 가는 결이 다른 빠르기로 떨어진다
 		float s = textureLod(cloud_tex, vec2(at.x * 0.019, at.y * 0.0042 - TIME * 0.52), 0.0).r + textureLod(cloud_tex, vec2(at.x * 0.031 + 0.37, at.y * 0.0076 - TIME * 0.83), 0.0).r;
-		c *= max(0.3, 1.0 + (s - 1.0) * 1.5);
+		c *= max(0.4, 1.0 + (s - 1.0) * 1.1);
 	}
 	if ((f & ADD) != 0) {
 		if ((f & BEAM) != 0) {

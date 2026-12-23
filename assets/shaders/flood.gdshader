@@ -27,10 +27,10 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 g = vec2(at.x * 0.0060, at.y * 0.0052);
-	float a = textureLod(cloud_tex, g + vec2(TIME * 0.052, TIME * 0.024), 0.0).r;
-	float b = textureLod(cloud_tex, g * vec2(2.1, 1.7) + vec2(TIME * 0.075, TIME * -0.046), 0.0).r;
-	float crest = max(1.0 - abs(a - b) * 9.0, 0.0);
-	crest *= crest * smoothstep(0.34, 0.62, a);
+	vec2 g = vec2(at.x * 0.0026, at.y * 0.0060);
+	float a = textureLod(cloud_tex, g + vec2(TIME * 0.023, TIME * 0.029), 0.0).r;
+	float b = textureLod(cloud_tex, g * vec2(2.3, 1.6) + vec2(TIME * 0.036, TIME * -0.050), 0.0).r;
+	float crest = max(1.0 - abs(a - b) * 7.0, 0.0);
+	crest *= crest * smoothstep(0.42, 0.66, a);
 	COLOR = vec4(COLOR.rgb * (0.88 + 1.5 * crest), min(COLOR.a * (1.0 + 0.5 * crest), 1.0));
 }
