@@ -156,7 +156,7 @@ func _shoot(id: String, n: int, who: Node2D, act: Callable) -> void:
 	var soles := Gait.Soles.new()
 	var bad: PackedStringArray = PackedStringArray()
 	var kick: float = 0.0
-	var shots: Dictionary = {}
+	var shots: PackedStringArray = PackedStringArray()
 	for f in n:
 		if is_instance_valid(who):
 			act.call(f)
@@ -177,15 +177,14 @@ func _shoot(id: String, n: int, who: Node2D, act: Callable) -> void:
 		else:
 			soles.seat = [{}, {}]
 		if is_instance_valid(rig) and rig.get("_kick") != null:
-			# 쏜 순간 총이 놓인 자리. 자세를 고친 앞뒤가 같아야 탄이 총구에서 나간다.
-			if float(rig.get("_kick")) > kick + 0.2:
-				var g: Vector4 = rig.bones[ActorRig.GUN]
-				shots["(%.1f, %.1f) %.2f" % [g.z, g.w, rig.bone_angle(ActorRig.GUN)]] = f
+			# 쏜 순간 보이는 총구가 발에서 떠 있는 높이(게임 픽셀). 판정은 요원이 31, 정찰병이 18 이다. 멀수록 탄이 크게 꺾여 보인다.
+			if float(rig.get("_kick")) > kick + 0.2 and rig.has_method("muzzle_at"):
+				shots.append("%.1f" % (who.global_position.y - (rig.call("muzzle_at") as Vector2).y))
 			kick = float(rig.get("_kick"))
 		if f >= _clip.x and f < _clip.y:
 			get_viewport().get_texture().get_image().save_jpg("%s/%s/%05d.jpg" % [_out, id, f - _clip.x], 0.94)
 	print("[FILM] %s 딛은 발이 가장 많이 밀린 거리 %.2f, 1 을 넘은 프레임 %d %s" % [id, soles.worst, bad.size(), " ".join(bad.slice(0, 14))])
 	if not shots.is_empty():
-		print("[FILM] %s 쏜 순간 총의 자리와 각도 %s" % [id, shots.keys()])
+		print("[FILM] %s 쏜 순간 총구의 높이 %s" % [id, ", ".join(shots)])
 	for k in ["move_left", "move_right", "jump", "attack", "dash"]:
 		Input.action_release(k)

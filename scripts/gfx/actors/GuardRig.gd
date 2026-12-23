@@ -75,8 +75,8 @@ func _init() -> void:
 	_dip_pose.gun = Vector2(1.6, 8.4)
 	_dip_pose.ga = 0.62
 	# 무릎 쏴. 한쪽 무릎을 땅에 대고 그 발뒤꿈치에 앉아 앞으로 기댄다. 탄이 발밑에서 18 위에 태어나므로 총구를 될수록 낮춘다.
-	_fire_pose.hip = Vector2(-3.6, -12.4)
-	_fire_pose.lean = 0.56
+	_fire_pose.hip = Vector2(-4.0, -11.2)
+	_fire_pose.lean = 0.62
 	_fire_pose.head = 0.06
 	_fire_pose.turn = -0.22
 	_fire_pose.ff = Vector2(8.2, 0.0)
