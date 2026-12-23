@@ -268,6 +268,7 @@ bool mine(uint i, vec3 p, vec3 g) {
 	if (N_KEEP > 0) {
 		// 카메라가 위아래로 멀리 다니는 방에서는 눈이 발판의 윗면과 같은 높이를 자주 지난다. 그때 옆면의 끝에 묻어 온 윗면이 턱처럼 솟아 보이므로 담지 않는다.
 		if (LIFT.z != 0.0 && KNOT_X && abs(g.y) > 0.9) return false;
+		if (ENDS.z != 0.0 && (KNOT_X ? (p.y < ENDS.x || p.y > ENDS.y) : (p.x < ENDS.x || p.x > ENDS.y))) return false;
 		for (int k = 0; k < N_KEEP; k++) if (abs(dot(opt[13 + k].xyz, p) - opt[13 + k].w) < KEEP_TOL) return true;
 		return false;
 	}

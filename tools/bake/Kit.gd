@@ -207,10 +207,8 @@ static func view_of(map: Dictionary) -> Array:
 	var ground: float = float(map.get("ground_y", size.y - 120.0))
 	match str(map.get("camera_mode", "HORIZONTAL")):
 		"FIXED":
-			var fit: float = minf(HALF.x * 2.0 / size.x, HALF.y * 2.0 / size.y)
-			var h: Vector2 = HALF / fit
-			# 방보다 화면이 크면 카메라의 한계는 오른쪽 끝과 위 끝에 맞춰진다
-			return [size.x - h.x, size.x - h.x, h.y, h.y, fit]
+			# 방이 화면에 다 들어오게 물러나 방의 한가운데에 서 있다. 화면이 방보다 크면 엔진이 카메라를 한계의 한가운데로 옮기므로 남는 자리는 위아래로 똑같이 보인다
+			return [size.x * 0.5, size.x * 0.5, size.y * 0.5, size.y * 0.5, minf(HALF.x * 2.0 / size.x, HALF.y * 2.0 / size.y)]
 		"ARENA_FOLLOW":
 			var h: Vector2 = HALF / 0.85
 			var out: Array = [h.x, size.x - h.x, h.y, size.y - h.y, 0.85]
@@ -226,6 +224,8 @@ static func view_of(map: Dictionary) -> Array:
 const STRIDE: float = 80.0
 const AHEAD: float = 260.0      # 카메라가 요원보다 뒤처지거나 앞서는 거리. 대시와 넉백까지 친다
 const JUMP: float = 245.0       # 이단 점프로 오르는 높이
+const GLIDE: float = 0.25       # 대시를 섞어 활공할 때 옆으로 1px 가는 동안 내려앉는 몫
+const OVER: float = 620.0       # 점프한 뒤 한 단 높은 데를 딛지 않고 활공으로 지나갈 수 있는 거리. 그동안 단을 따르는 카메라는 뛰어오른 단에 머문다
 static func path_of(map: Dictionary) -> Array:
 	var out: Array = []
 	if map.is_empty():      # 배치 자료에 없는 방. 부품을 세워 보는 진열용 방이 그렇다
@@ -235,24 +235,37 @@ static func path_of(map: Dictionary) -> Array:
 		return out
 	var wide: float = (map["world_size"] as Vector2).x
 	var steps: bool = bool(map.get("camera_steps", false))
+	var stands: Array = []                    # 딛는 데마다 [왼쪽, 오른쪽, 윗면]
+	var at: float = 0.0
+	while at < wide:
+		stands.append([at, at + 20.0, minf(MapData.floor_top(map, at), MapData.floor_top(map, at + 20.0))])
+		at += 20.0
+	for e in map.get("platforms", []):
+		var c: Vector2 = e["pos"]
+		var h: float = float(e.get("w", 220.0)) * 0.5
+		stands.append([c.x - h, c.x + h, c.y - 12.0])
 	var x: float = float(v[0])
 	while x < float(v[1]):
 		var to: float = minf(x + STRIDE, float(v[1]))
 		var a: float = 0.0 if x - AHEAD <= HALF.x else x - AHEAD
 		var b: float = wide if to + AHEAD >= wide - HALF.x else to + AHEAD
-		var high: float = 1e9                 # 딛는 데 가운데 가장 높은 것과 가장 낮은 것
-		var low: float = -1e9
-		var u: float = a
-		while u <= b:
-			var top: float = MapData.floor_top(map, u)
-			high = minf(high, top)
-			low = maxf(low, top)
+		# 어디에서든 뛰어올라 활공으로 여기까지 올 때의 가장 높은 자리
+		var high: float = 1e9
+		for e in stands:
+			high = minf(high, float(e[2]) - 28.0 - JUMP - 40.0 + GLIDE * maxf(0.0, maxf(a - float(e[1]), float(e[0]) - b)))
+		for e in map.get("ceilings", []):     # 천장 밑으로 깊이 들어온 자리에서는 천장보다 높이 있을 수 없다
+			if float(e["x0"]) <= a and float(e["x1"]) >= b:
+				high = maxf(high, float(e["y"]) - 40.0)
+		var low: float = -1e9                 # 가장 낮은 바닥
+		var past: float = -1e9                # 활공으로 지나온 데까지 친 가장 낮은 바닥
+		var u: float = a - OVER
+		while u <= b + OVER:
+			var top: float = MapData.floor_top(map, clampf(u, 0.0, wide))
+			past = maxf(past, top)
+			if u >= a and u <= b:
+				low = maxf(low, top)
 			u += 20.0
-		for e in map.get("platforms", []):
-			var c: Vector2 = e["pos"]
-			if absf(c.x - (a + b) * 0.5) < (b - a) * 0.5 + float(e.get("w", 220.0)) * 0.5:
-				high = minf(high, c.y - 12.0)
-		out.append([x, to, clampf(high - 28.0 - JUMP - 40.0, float(v[2]), float(v[3])), clampf(low - 160.0 if steps else low, float(v[2]), float(v[3]))])
+		out.append([x, to, clampf(high, float(v[2]), float(v[3])), clampf(minf(past - 160.0, low - 28.0) if steps else low, float(v[2]), float(v[3]))])
 		x = to
 	return out
 
@@ -401,13 +414,14 @@ func _cards(lo: PackedVector3Array, hi: PackedVector3Array) -> Array:
 	var out: Array = []
 	for key in bag:
 		var list: Array = bag[key]
-		var wide: float = float(loose.get(str(key).get_slice("|", 0), TOGETHER))
+		var at_zone: String = str(key).get_slice("|", 0)
 		list.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 		var at: int = 0
 		while at < list.size():
 			var to: int = at
 			var w: float = 0.0
 			var zw: float = 0.0
+			var wide: float = float(loose[at_zone]) if loose.has(at_zone) else _together(par(float(list[at][0])))
 			while to < list.size() and par(float(list[at][0])) - par(float(list[to][0])) <= wide:
 				w += float(list[to][2])
 				zw += float(list[to][2]) * float(list[to][0])
@@ -457,6 +471,13 @@ func _cards(lo: PackedVector3Array, hi: PackedVector3Array) -> Array:
 				from = till
 				out.append(_eyed({"kind": "card", "zone": part[0], "sprite": part[1], "z": z, "eye": rest, "tol": deep, "prims": mine, "rects": where, "solids": solids, "box": box.grow(2.0).intersection(all) if free else box.grow(2.0)}))
 	return out
+
+# 시차가 q 인 자리에서 한 장에 모아도 되는 배율의 폭. 한 장에 모은 것은 눈이 구운 자리에서 멀어진 만큼 어긋난다. 높은 방의 먼 것은 눈이
+# 1000px 가까이 오르내리는 동안 내내 화면에 들어 있으므로 그만큼 잘게 나눈다.
+func _together(q: float) -> float:
+	if lift.is_empty():
+		return TOGETHER
+	return TOGETHER * minf(1.0, 420.0 / minf((float(lift[1]) - float(lift[0])) * 0.5, half.y / (1.0 - q)))
 
 # 그 그림을 어느 눈으로 볼지 적는다. 적지 않으면 옆으로는 나란히, 위아래로는 eye 의 높이에서 본다(Bake.gd 의 _options).
 func _eyed(j: Dictionary) -> Dictionary:
@@ -600,6 +621,10 @@ func _faces() -> Array:
 				j["span"] = [lerpf(lo.x, hi.x, bare.position.x), lerpf(lo.x, hi.x, bare.end.x)]
 			j["eye"] = eye
 			j["knots"] = knots
+			# 다른 덩어리와 맞닿아 잘린 끝. 그 선 너머는 상대의 속이므로 담지 않는다. 담으면 네모난 그림의 귀퉁이가 상대의 면을 덮는다
+			if not lift.is_empty() and not moving:
+				var more: float = 1.0 if int(j["axis"]) == 1 else 0.0      # 두 그림의 가장자리가 함께 흐려져 뒤가 비치지 않게 한쪽만 조금 넘긴다
+				j["ends"] = [float(j["span"][0]) - more if bare.position.x > 0.0 else -1e6, float(j["span"][1]) + more if bare.end.x < 0.99999 else 1e6]
 			j["box"] = _fold_box(j, moving)
 			if (j["box"] as Rect2).size.x < 1.0 or (j["box"] as Rect2).size.y < 1.0:
 				continue
@@ -650,6 +675,8 @@ func _bare(m: int, side: String) -> Rect2:
 	var u1: int = -1
 	var w1: int = -1
 	var by: Array = _by(m, side)
+	if not lift.is_empty():
+		return _open(lo, hi, side == "l" or side == "r", by)
 	for i in N:
 		for j in N:
 			var u: float = (float(i) + 0.5) / float(N)
@@ -679,6 +706,42 @@ func _bare(m: int, side: String) -> Rect2:
 	var b: float = minf(float(N), float(u1) + 1.5) / float(N)
 	return Rect2(a if u0 > 0 else 0.0, 0.0, (b if u1 < N - 1 else 1.0) - (a if u0 > 0 else 0.0), 1.0 if w1 == N - 1 else (float(w1) + 1.5) / float(N))
 
+# _bare 를 막는 상자의 모서리에서 잘라 정확히 셈한다. 높은 방의 벽은 길어서 스물넷으로 나눈 한 칸이 70px 을 넘고, 그만큼 턱 속으로 내려간 옆면이
+# 턱의 윗면을 덮는다. 낮은 방은 이미 구운 방과 같은 그림이 나와야 하므로 예전 셈을 쓴다.
+func _open(lo: Vector3, hi: Vector3, wall: bool, by: Array) -> Rect2:
+	var from: float = lo.y if wall else lo.x
+	var to: float = hi.y if wall else hi.x
+	var us: Array = [from, to]
+	var zs: Array = [lo.z, hi.z]
+	for e in by:
+		var b: AABB = e
+		us.append_array([clampf(b.position.y if wall else b.position.x, from, to), clampf(b.end.y if wall else b.end.x, from, to)])
+		zs.append_array([clampf(b.position.z, lo.z, hi.z), clampf(b.end.z, lo.z, hi.z)])
+	us.sort()
+	zs.sort()
+	var u0: float = 1e9
+	var u1: float = -1e9
+	var z0: float = 1e9
+	for i in us.size() - 1:
+		for j in zs.size() - 1:
+			if float(us[i + 1]) - float(us[i]) < 0.5 or float(zs[j + 1]) - float(zs[j]) < 0.5:
+				continue
+			var u: float = (float(us[i]) + float(us[i + 1])) * 0.5
+			var z: float = (float(zs[j]) + float(zs[j + 1])) * 0.5
+			var open: bool = true
+			for e in by:
+				var b: AABB = e
+				if z > b.position.z and z < b.end.z and u > (b.position.y if wall else b.position.x) and u < (b.end.y if wall else b.end.x):
+					open = false
+					break
+			if open:
+				u0 = minf(u0, float(us[i]))
+				u1 = maxf(u1, float(us[i + 1]))
+				z0 = minf(z0, float(zs[j]))
+	if u1 < u0:
+		return Rect2()
+	return Rect2((u0 - from) / (to - from), 0.0, (u1 - u0) / (to - from), (hi.z - z0) / (hi.z - lo.z))
+
 # 덩어리의 한 면 바로 앞을 막을 수 있는 다른 덩어리들의 상자
 func _by(m: int, side: String) -> Array:
 	var lo: Vector3 = masses[m]["lo"]
@@ -698,6 +761,15 @@ func _by(m: int, side: String) -> Array:
 			hi.y += 1.1
 	var here := AABB(lo, hi - lo)
 	var out: Array = []
+	if not lift.is_empty():      # 높은 방에서는 덩어리로 묶지 않은 벽과 판도 막는 것으로 친다. 그늘만 드리우고 보이지 않는 것은 뺀다
+		for e in _p:
+			if int(e["own"]) >= 0 or int(e["fold"]) >= 0 or int(e["s"]) != S.BOX or str(e["sprite"]) != "" or not bool(e["shown"]):
+				continue
+			if not (e["q"] as Quaternion).is_equal_approx(Quaternion.IDENTITY):
+				continue
+			var b := AABB((e["at"] as Vector3) - (e["h"] as Vector3), (e["h"] as Vector3) * 2.0)
+			if b.intersects(here):
+				out.append(b)
 	for i in masses.size():
 		if i == m or i == int(masses[m]["of"]) or bool(masses[i]["hollow"]) or str(masses[i]["sprite"]) != "":
 			continue

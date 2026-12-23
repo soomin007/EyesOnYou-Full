@@ -26,7 +26,7 @@ func setting() -> Dictionary:
 func zones() -> Dictionary:
 	return {
 		"sky": {"scale": 1.0, "spp": 32, "far": 90000.0, "fog": 0.0, "together": 1.0},
-		"far": {"scale": 1.4, "spp": 64, "far": 60000.0, "fog": 0.00004},
+		"far": {"scale": 2.6, "spp": 48, "far": 60000.0, "fog": 0.00004},      # 멀수록 해상도가 저절로 주므로, 집의 윤곽이 또렷하게 크게 적는다
 		"near": {"scale": 1.9, "spp": 64}, "low": {"scale": 1.5, "spp": 64},
 	}
 

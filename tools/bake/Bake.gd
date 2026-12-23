@@ -246,6 +246,8 @@ func _options(tr: RefCounted, j: Dictionary) -> void:
 		rows.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
 	tr.option(7, Vector4(float(rows.size()) * (-1.0 if along == 0 else 1.0), float(planes.size()), float(j.get("tol", 3.0)), 0.0))
 	tr.option(12, Vector4.ZERO if lift.is_empty() else Vector4(lift[0], lift[1], lift[2], lift[3]))
+	var ends: Array = j.get("ends", [])
+	tr.option(17, Vector4.ZERO if ends.is_empty() else Vector4(ends[0], ends[1], 1.0, 0.0))
 	for i in 4:
 		tr.option(13 + i, planes[i] if i < planes.size() else Vector4.ZERO)
 		var a: Vector2 = rows[i * 2] if i * 2 < rows.size() else Vector2.ZERO
