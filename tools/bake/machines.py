@@ -118,6 +118,24 @@ MACHINES: dict[str, tuple] = {
         "arc": ("VEIL_ARC", [-44, -64, 88, 42], STILL, PLAIN),
         "hand": ("VEIL_HAND", [-6, -56, 12, 32], STILL, PLAIN),
     }),
+    # 라이벌의 안테나 탑. 꺾이는 마디와 떨어지는 접시를 따로 굽는다.
+    "rival_antenna": (3, {
+        "legs": ("ANTENNA_LEGS", [-54, -84, 108, 86], STILL, PLAIN),
+        "horn": ("ANTENNA_HORN", [-11, -74, 22, 17], STILL, PLAIN),
+        "mast_l": ("ANTENNA_MAST_L", [-14, -132, 28, 58], STILL, PLAIN),
+        "mast_u": ("ANTENNA_MAST_U", [-12, -78, 24, 82], STILL, PLAIN),
+        "dish": ("ANTENNA_DISH", [-36, -26, 72, 40], STILL, PLAIN),
+        "feed": ("ANTENNA_FEED", [-26, -24, 52, 32], STILL, PLAIN),
+    }),
+    # 라이벌의 제어 코어가 앉은 받침
+    "rival_socket": (4, {
+        "base": ("SOCKET_BASE", [-74, -20, 148, 22], STILL, PLAIN),
+        "out_l": ("SOCKET_OUT", [-12, -48, 34, 56], STILL, [-1, 0, 0, 0]),
+        "out_r": ("SOCKET_OUT", [-22, -48, 34, 56], STILL, [1, 0, 0, 0]),
+        "in_l": ("SOCKET_IN", [-10, -32, 26, 39], STILL, [-1, 0, 0, 0]),
+        "in_r": ("SOCKET_IN", [-16, -32, 26, 39], STILL, [1, 0, 0, 0]),
+        "core": ("SOCKET_CORE", [-17, -37, 34, 38], STILL, PLAIN),
+    }),
 }
 
 

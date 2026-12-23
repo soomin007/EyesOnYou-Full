@@ -10,6 +10,8 @@ const FILES: Dictionary = {
 	"actors/gear": [379662, "60f5aa87"],
 	"actors/guard": [690020, "ed00fd47"],
 	"actors/jammer": [119112, "16b5ae69"],
+	"actors/rival_antenna": [197442, "6fdf3171"],
+	"actors/rival_socket": [215048, "05d98e73"],
 	"actors/sentinel": [659892, "f8b3cc09"],
 	"actors/train": [425710, "561e2755"],
 	"rooms/freight_lift_0": [2155228, "716855f7"],
