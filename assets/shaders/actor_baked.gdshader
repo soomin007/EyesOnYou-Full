@@ -307,9 +307,9 @@ void fragment() {
 			c *= mix(1.0, 0.34, v_day);
 			if (fxl_p0.z > 1.0) {
 				// 큰 폭발은 세게, 제 총구의 불꽃은 약하게 받는다. 쏠 때마다 온몸이 하얘지면 명암이 사라진다.
-				vec3 skin = (body * mix(3.0, 11.0, v_day) + 0.03) * mix(ao, 1.0, 0.35);
+				vec3 skin = (body * mix(3.0, 17.0, v_day) + 0.03) * mix(ao, 1.0, 0.35);
 				vec3 gloss = fr * (2.6 * shine * ao * step(0.3, shine));
-				vec3 brink = (0.5 + 3.0 * base) * (smoothstep(1.10, 0.40, d) * smoothstep(0.30, 0.75, length(nt)) * mix(0.35, 1.6, v_day) * (1.0 - 0.6 * deep));
+				vec3 brink = (0.5 + 3.0 * base) * (smoothstep(1.10, 0.40, d) * smoothstep(0.30, 0.75, length(nt)) * mix(0.35, 2.4, v_day) * (1.0 - 0.6 * deep));
 				vec4 ps[6] = {fxl_p0, fxl_p1, fxl_p2, fxl_p3, fxl_p4, fxl_p5};
 				vec4 cs[6] = {fxl_c0, fxl_c1, fxl_c2, fxl_c3, fxl_c4, fxl_c5};
 				for (int i = 0; i < 6; i++) {
