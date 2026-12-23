@@ -28,6 +28,9 @@ const JOBS: Dictionary = {
 	"agent_leap": ["build_player", 0, {}, [[0, {"velocity": Vector2(0.0, -540.0), "ground": false, "jumps_used": 1}], [47, {"ground": true, "velocity": Vector2.ZERO, "jumps_used": 0}]], [1, 4, 12, 23, 34, 46, 49, 60]],
 	"agent_land": ["build_player", 0, {"velocity": Vector2(0.0, 640.0), "ground": false}, [[0, {"ground": true, "velocity": Vector2.ZERO}]], [0, 2, 4, 6, 9, 13, 18, 26]],
 	"patrol": ["build_patrol", 0, {"velocity": Vector2(70.0, 0.0)}],
+	"patrol_go": ["build_patrol", 0, {}, [[0, {"velocity": Vector2(70.0, 0.0)}]], [0, 4, 9, 14, 20, 26, 33, 42]],
+	"patrol_stop": ["build_patrol", 0, {"velocity": Vector2(70.0, 0.0)}, [[0, {"velocity": Vector2.ZERO}]], [0, 2, 5, 9, 14, 20, 28, 40]],
+	"patrol_turn": ["build_patrol", 0, {}, [[0, {"side": -1.0}], [1, {"velocity": Vector2(-70.0, 0.0)}]], [0, 4, 9, 14, 20, 26, 33, 42]],
 	"patrol_alert": ["build_patrol", 0, {"velocity": Vector2(115.0, 0.0), "alert": true}],
 	"patrol_back": ["build_patrol", 0, {"velocity": Vector2(-115.0, 0.0), "alert": true}],
 	"patrol_rush": ["build_patrol", 0, {"velocity": Vector2(280.0, 0.0), "alert": true, "state": 3}],
@@ -138,6 +141,8 @@ func _actor(hold: Node2D, job: Array, col: int) -> float:
 				if int((a as Array)[0]) == i:
 					fire = _set_all(who, rig, (a as Array)[1]) or fire
 			_step(who, rig, DT, fire)
+			if OS.get_environment("GAIT_LOG") == "1" and col == COLS - 1 and hold.scale.x > 1.0:
+				print("%3d ph %.2f lead %.0f hip %s ff %s bf %s off %.1f %.1f" % [i, rig.phase, rig.lead, rig.st.hip.snappedf(0.1), rig.st.ff.snappedf(0.1), rig.st.bf.snappedf(0.1), rig._treads[0].off, rig._treads[1].off])
 			at_x += who.velocity.x * DT
 			if who.ground:
 				soles.feed(rig, at_x)

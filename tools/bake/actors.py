@@ -65,8 +65,8 @@ def turns(far: float, n: int) -> Turned:
 # 네모는 넉넉히 잡는다. 모을 때 그려진 데까지만 잘라 낸다.
 AGENT: dict[str, tuple] = {
     "head": ("AGENT_HEAD", [-9, -15, 18, 19], [0.0], [0, 0, 0, 0]),
-    "torso": ("AGENT_TORSO", [-9, -21, 18, 27], turns(28, 3), [0, 0, 0, 0]),
-    "core": ("AGENT_CORE", [-1, -17, 11, 11], turns(28, 3), [0, 0, 0, 0]),
+    "torso": ("AGENT_TORSO", [-9, -21, 18, 27], turns(28, 5), [0, 0, 0, 0]),
+    "core": ("AGENT_CORE", [-1, -17, 11, 11], turns(28, 5), [0, 0, 0, 0]),
     "cowl": ("AGENT_COWL", [-9, -22, 18, 13], [0.0], [0, 0, 0, 0]),
     "belt": ("AGENT_BELT", [-9, -7, 18, 13], [0.0], [0, 0, 0, 0]),
     "leg": ("AGENT_LEG", [-19, -18, 26, 30], bends(0, 150, 16), [0, 0, 0, 0]),
@@ -80,7 +80,7 @@ AGENT: dict[str, tuple] = {
     "tips": ("AGENT_HAND", [-7, -7, 15, 15], [0.0], [2, 0, 0, 0]),
 }
 AGENT |= {
-    "pack": ("AGENT_PACK", [-14, -18, 20, 17], turns(28, 3), [0, 0, 0, 0]),
+    "pack": ("AGENT_PACK", [-14, -18, 20, 17], turns(28, 5), [0, 0, 0, 0]),
     "tail": ("AGENT_TAIL", [-7, -9, 14, 19], [0.0], [0, 0, 0, 0]),
     "frag": ("AGENT_FRAG", [-5, -6, 10, 11], [0.0], [0, 0, 0, 0]),
     "sash": ("AGENT_SASH", [-9, -19, 18, 21], [0.0], [0, 0, 0, 0]),
@@ -100,7 +100,7 @@ for _fb in range(4):
 
 GUARD: dict[str, tuple] = {
     "helmet": ("GUARD_HELMET", [-10, -15, 21, 19], [0.0], [0, 0, 0, 0]),
-    "torso": ("GUARD_TORSO", [-11, -21, 24, 29], turns(28, 3), [0, 0, 0, 0]),
+    "torso": ("GUARD_TORSO", [-11, -21, 24, 29], turns(28, 5), [0, 0, 0, 0]),
     "belt": ("GUARD_BELT", [-11, -8, 22, 15], [0.0], [0, 0, 0, 0]),
     "radio": ("GUARD_RADIO", [-15, -27, 18, 25], [0.0], [0, 0, 0, 0]),
     "leg": ("GUARD_LEG", [-19, -17, 27, 29], bends(0, 150, 16), [0, 0, 0, 0]),
@@ -117,7 +117,7 @@ GUARD: dict[str, tuple] = {
 # 정찰병 다음에 만든 적은 두 다리가 같은 그림을 쓴다. 먼 쪽 다리는 게임 셰이더가 깊이를 보고 어둡게 한다.
 SHIELD: dict[str, tuple] = {
     "helmet": ("SHIELD_HELMET", [-10, -15, 20, 19], [0.0], [0, 0, 0, 0]),
-    "torso": ("SHIELD_TORSO", [-12, -22, 24, 29], [0.0], [0, 0, 0, 0]),
+    "torso": ("SHIELD_TORSO", [-12, -22, 24, 29], turns(28, 5), [0, 0, 0, 0]),
     "belt": ("SHIELD_BELT", [-12, -8, 24, 17], [0.0], [0, 0, 0, 0]),
     "leg": ("SHIELD_LEG", [-20, -18, 29, 31], bends(0, 150, 16), [0, 0, 0, 0]),
     "boot": ("SHIELD_BOOT", [-11, -11, 23, 18], bends(-60, 45, 8), [0, 0, 0, 0]),
@@ -130,9 +130,9 @@ SHIELD: dict[str, tuple] = {
 
 SNIPER: dict[str, tuple] = {
     "hood": ("SNIPER_HOOD", [-11, -15, 22, 20], [0.0], [0, 0, 0, 0]),
-    "torso": ("SNIPER_TORSO", [-11, -18, 21, 25], [0.0], [0, 0, 0, 0]),
+    "torso": ("SNIPER_TORSO", [-11, -18, 21, 25], turns(28, 5), [0, 0, 0, 0]),
     "cape": ("SNIPER_CAPE", [-15, -6, 24, 28], [0.0], [0, 0, 0, 0]),
-    "hem": ("SNIPER_HEM", [-12, -19, 24, 24], [0.0], [0, 0, 0, 0]),
+    "hem": ("SNIPER_HEM", [-12, -19, 24, 24], turns(28, 5), [0, 0, 0, 0]),
     "leg": ("SNIPER_LEG", [-18, -17, 26, 29], bends(0, 150, 16), [0, 0, 0, 0]),
     "boot": ("SNIPER_BOOT", [-10, -10, 21, 17], bends(-60, 60, 9), [0, 0, 0, 0]),
     "sleeve": ("SNIPER_SLEEVE", [-7, -12, 21, 22], bends(-160, -10, 16), [0, 0, 0, 0]),
@@ -144,7 +144,7 @@ SNIPER: dict[str, tuple] = {
 
 BOMBER: dict[str, tuple] = {
     "head": ("BOMBER_HEAD", [-9, -13, 21, 18], [0.0], [0, 0, 0, 0]),
-    "torso": ("BOMBER_TORSO", [-9, -15, 20, 22], [0.0], [0, 0, 0, 0]),
+    "torso": ("BOMBER_TORSO", [-9, -15, 20, 22], turns(28, 5), [0, 0, 0, 0]),
     "belt": ("BOMBER_BELT", [-9, -7, 19, 12], [0.0], [0, 0, 0, 0]),
     "pack": ("BOMBER_PACK", [-15, -27, 19, 31], [0.0], [0, 0, 0, 0]),
     "leg": ("BOMBER_LEG", [-16, -15, 23, 24], bends(0, 150, 16), [0, 0, 0, 0]),
@@ -157,7 +157,7 @@ BOMBER: dict[str, tuple] = {
 
 GRENADIER: dict[str, tuple] = {
     "helmet": ("GRENADIER_HELMET", [-11, -16, 23, 19], [0.0], [0, 0, 0, 0]),
-    "torso": ("GRENADIER_TORSO", [-12, -18, 25, 25], [0.0], [0, 0, 0, 0]),
+    "torso": ("GRENADIER_TORSO", [-12, -18, 25, 25], turns(28, 5), [0, 0, 0, 0]),
     "belt": ("GRENADIER_BELT", [-10, -5, 21, 13], [0.0], [0, 0, 0, 0]),
     "collar": ("GRENADIER_COLLAR", [-12, -21, 24, 12], [0.0], [0, 0, 0, 0]),
     "shell": ("GRENADIER_SHELL", [-6, -7, 12, 13], [0.0], [0, 0, 0, 0]),
@@ -173,7 +173,7 @@ GRENADIER: dict[str, tuple] = {
 
 CALLER: dict[str, tuple] = {
     "head": ("CALLER_HEAD", [-9, -13, 19, 19], [0.0], [0, 0, 0, 0]),
-    "torso": ("CALLER_TORSO", [-8, -17, 17, 22], [0.0], [0, 0, 0, 0]),
+    "torso": ("CALLER_TORSO", [-8, -17, 17, 22], turns(28, 5), [0, 0, 0, 0]),
     "belt": ("CALLER_BELT", [-9, -4, 18, 10], [0.0], [0, 0, 0, 0]),
     "radio": ("CALLER_RADIO", [-17, -21, 15, 24], [0.0], [0, 0, 0, 0]),
     "whip": ("CALLER_WHIP", [-2, -1, 4, 30], [0.0], [0, 0, 0, 0]),

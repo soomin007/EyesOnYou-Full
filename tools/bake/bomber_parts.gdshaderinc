@@ -94,10 +94,10 @@ void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out fl
 
 // ── 몸통. 헐렁한 방진복과 등짐을 멘 띠 ────────────────────
 #ifdef BOMBER_TORSO
-const float TURN = 0.42;
+#define TURN (0.42 - bend)          // 굽힘 자리에 가슴이 돈 각도가 온다
 vec2 shape(vec3 p) {
-	vec3 a = toward(vec3(r2(bend * 0.5) * p.xy, p.z), TURN);
-	vec3 b = toward(vec3(r2(-bend * 0.5) * p.xy, p.z), TURN);
+	vec3 a = toward(p, TURN);
+	vec3 b = toward(p, 0.42);
 	float body = egg(a, vec3(0.1, -7.0, 0.0), vec3(4.9, 5.1, 4.8));
 	body = smin(body, limb(a, vec3(0.0, -4.6, 0.0), vec3(-0.1, -1.0, 0.0), 4.35, 4.1), 1.8);
 	float hips = egg(b, vec3(-0.1, 0.0, 0.0), vec3(4.4, 3.3, 4.5));

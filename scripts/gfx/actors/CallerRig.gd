@@ -20,7 +20,9 @@ const CORD: int = X2            # 수화기에서 허리로 돌아가는 선(구
 
 var _walk: float = 0.0
 var _call: float = 0.0
+var _whip: float = 0.0          # 안테나가 휘청거린 각도
 var _air: float = 0.0
+var _flee: Gait = Gait.new(1.9, 0.125, 0.060, 0.42, 0.30, 1.4)      # 요원을 보며 허둥지둥 물러나는 걸음
 
 func _init() -> void:
 	head_top = -58.0
@@ -50,7 +52,7 @@ func _paint_baked(p: BakedPainter) -> void:
 	p.tone = 1.0
 	p.part("whip", WHIP, -1, 0.0, -2.6)
 	p.part("cord", CORD, -1, 0.0, -2.2)
-	p.part("radio", CHEST, -1, 0.0, -2.0)
+	p.part("radio", PACK, -1, 0.0, -2.0)
 	p.outline = false
 	_paint_window(p)
 	p.part("torso", CHEST, HIP, 0.0, 0.0, 3.0, true)
@@ -70,7 +72,7 @@ func _paint_baked(p: BakedPainter) -> void:
 
 # 무전기의 창에 뜬 불빛. 부르는 동안 빛 채널 1을 따라 밝아진다.
 func _paint_window(p: ActorPainter) -> void:
-	p.bone = CHEST
+	p.bone = PACK
 	p.lit(1.0, 1)
 	p.shape(p.box(-12.7, -14.5, -9.5, -12.5, 0.2), AMBER)
 	p.shape(p.box(-12.2, -13.4, -11.0, -12.9, 0.0), Color(1.0, 0.84, 0.56))
@@ -110,7 +112,7 @@ func _paint_radio(p: ActorPainter) -> void:
 	p.chan = 1
 	p.lamp(Vector2.ZERO, 1.6, AMBER, 5.0, 0.7)
 	p.chan = 0
-	p.bone = CHEST
+	p.bone = PACK
 	p.sep = 0.4
 	p.plate(1.2)
 	p.shape(p.rounded([Vector2(-15.0, -17.6), Vector2(-4.4, -17.6), Vector2(-3.6, 1.6), Vector2(-14.4, 1.6)], 1.4), RADIO)
@@ -208,13 +210,24 @@ func _pose(dt: float) -> void:
 	_g.ga = 0.0
 	_g.off = Vector2(5.0, 8.4)
 	_g.two = 0.0
+	_g.turn = 0.0
+	_g.hips = 0.0
+	_g.drop = 0.0
+	var moved: float = gone(v.x, dt) * face()
+	stir(fwd, 80.0, true, 64.0, ground, dt)
+	if lead < 0.0:
+		_g.swap_feet()
 	# 요원을 보면서 뒤로 물러난다. 앞으로 간 거리가 음수라 걸음이 거꾸로 감긴다.
 	if ground:
-		stride_into(_g, true, fwd * dt, 64.0, _walk, 0.62)
-	var beat: float = cos(TAU * 2.0 * (phase - 0.125))
-	_g.hip = _g.hip.lerp(Vector2(0.0, -20.2 + beat * 1.2), _walk)
-	_g.lean = lerpf(_g.lean, -0.04, _walk)
-	_g.off = _g.off.lerp(Vector2(4.0 + beat * 1.5, 4.0), _walk)
+		stride_into(_g, true, moved, 64.0, _walk, 0.62)
+	var s: float = cos(TAU * (phase - 0.32))                  # 1 이면 보는 쪽 팔이 앞, -1 이면 뒤
+	var thud: float = cos(2.0 * TAU * (phase - 0.17))
+	_g.hip = _g.hip.lerp(Vector2(0.0, -20.4), _walk)
+	_g.lean = lerpf(_g.lean, -0.04 if fwd < 0.0 else 0.30, _walk)
+	# 수화기를 쥔 손은 가슴 앞에서, 빈손은 균형을 잡느라 크게 흔들린다.
+	_g.gun = _g.gun.lerp(hand_at(0.25 + 0.45 * s, 1.55 + 0.15 * s - 0.10 * thud), _walk)
+	_g.off = _g.off.lerp(hand_at(0.05 - 0.85 * s, 1.10 - 0.25 * s), _walk)
+	sway_into(_g, _flee, _walk)
 	st.copy(_g)
 	if _air > 0.01:
 		st.ff = st.ff.lerp(Vector2(4.0, -4.0), _air)
@@ -230,7 +243,12 @@ func _pose(dt: float) -> void:
 	st.lean -= hurt * 0.34
 	st.head -= hurt * 0.3
 	st.hip.x -= hurt * 1.6
+	brace(0.6)
+	trail(dt)
+	plant(moved, dt, ground)
 	solve()
+	var late: float = haul(8.6, 3.0, 0.50, dt)
+	_whip = spring(clampf(-fwd * 0.0012, -0.2, 0.2) + (late * 0.07 + st.turn * 0.12) * (1.0 - _call), 70.0, 4.5, dt) * (1.0 - _call)
 	put(HANDSET, tip(GUN, Vector2(1.4, 0.0)), lerpf(0.5, -0.22, _call))
 	_plant_whip()
 	glow.x = lerpf(0.42 + 0.10 * sin(clock * 2.6), 1.15, _call)
@@ -239,10 +257,15 @@ func _pose(dt: float) -> void:
 		bones[CORD] = bones[HANDSET]
 		_shine_lamps()
 
-# 안테나 끝을 신호 자리에 두고, 아래쪽이 무전기 꼭대기를 향하게 눕힌다.
+# 안테나 끝을 신호 자리에 두고, 아래쪽이 무전기 꼭대기를 향하게 눕힌다. 부르지 않을 때는 걸음마다 뒤늦게 휘청거린다.
 func _plant_whip() -> void:
-	var base: Vector2 = tip(CHEST, Vector2(-10.0, -17.0))
-	put(WHIP, TIP, (base - TIP).angle() - PI * 0.5)
+	var base: Vector2 = tip(PACK, Vector2(-10.0, -17.0))
+	var top: Vector2 = base + (TIP - base).rotated(_whip)
+	put(WHIP, top, (base - top).angle() - PI * 0.5)
+	# 주인이 그리는 깜빡이등(CallerBeacon)도 안테나 끝을 따라간다.
+	var dot: Node2D = mind.get("_beacon") as Node2D if mind != null else null
+	if dot != null:
+		dot.position = Vector2((top.x - TIP.x) * face(), top.y - TIP.y)
 
 func _pose_dying(t: float, dt: float) -> void:
 	_fell_forward = true        # 등에 멘 무전기가 무거워 늘 앞으로 엎어진다

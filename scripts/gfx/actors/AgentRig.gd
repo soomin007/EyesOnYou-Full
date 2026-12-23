@@ -565,7 +565,7 @@ func _pose(dt: float) -> void:
 	var fwd: float = v.x * face()
 	var speed: float = absf(fwd)
 	var moved: float = gone(v.x, dt) * face()
-	stir(speed, 240.0, true, STRIDE, ground, dt)
+	stir(fwd, 240.0, true, STRIDE, ground, dt)
 	_read_states(dt, v, ground)
 
 	_stand_pose()
@@ -773,6 +773,7 @@ func _read_states(dt: float, v: Vector2, ground: bool) -> void:
 	if cd > _cd + 0.02:
 		_kick = 1.0
 		_since = 0.0
+		_aim = 1.0                  # 첫 발부터 총구가 제자리에 있어야 한다. 불꽃이 자세가 바뀌는 것을 가린다
 	_cd = cd
 	_since += dt
 	var glide_on: bool = b("gliding")

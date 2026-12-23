@@ -94,6 +94,10 @@ func _film(id: String) -> void:
 		_seat(hero, Vector2(2430.0, floor_y))
 		seed(SEED)
 		var foe := stage.call("_spawn_enemy", int(FOES[id]), Vector2(470.0, floor_y)) as Node2D
+		# 이 방의 적은 처음부터 요원을 안다. 평소의 걸음과 돌아서기를 보려고 모르는 상태로 되돌리고 순찰 폭을 줄인다.
+		foe.set("hunt", false)
+		foe.set("roused", false)
+		foe.set("patrol_range", 80.0)
 		await _ticks(10)
 		await _shoot(id, FOE_LEN, foe, func(f: int) -> void:
 			hero.set("clear_protect", true)
@@ -120,9 +124,11 @@ func _shoot(id: String, n: int, who: Node2D, act: Callable) -> void:
 			rig = c as HumanRig
 	var soles := Gait.Soles.new()
 	var bad: PackedStringArray = PackedStringArray()
+	var kick: float = 0.0
+	var shots: Dictionary = {}
 	for f in n:
-		act.call(f)
 		if is_instance_valid(who):
+			act.call(f)
 			at.x = who.global_position.x
 		# 높이는 따라가지 않는다. 몸이 오르내리는 것이 그대로 보여야 한다.
 		_cam.global_position = Vector2(at.x, at.y - 110.0)
@@ -131,15 +137,24 @@ func _shoot(id: String, n: int, who: Node2D, act: Callable) -> void:
 		var before: float = who.global_position.x if is_instance_valid(who) else 0.0
 		await _ticks(1)
 		await RenderingServer.frame_post_draw
-		if is_instance_valid(rig) and rig.grounded():
+		var skid: bool = id == "bomber" and is_instance_valid(rig) and int(rig.mf("state")) == BomberRig.ARM      # 무장한 자폭병은 일부러 미끄러진다
+		if is_instance_valid(rig) and rig.grounded() and not skid:
 			# 화면에는 물리 보간으로 한 박자 늦은 자리에 그려진다.
 			soles.feed(rig, lerpf(before, who.global_position.x, Engine.get_physics_interpolation_fraction()))
 			if soles.now > 1.0:
 				bad.append("%d(%.1f)" % [f, soles.now])
 		else:
 			soles.seat = [{}, {}]
+		if is_instance_valid(rig) and rig.get("_kick") != null:
+			# 쏜 순간 총이 놓인 자리. 자세를 고친 앞뒤가 같아야 탄이 총구에서 나간다.
+			if float(rig.get("_kick")) > kick + 0.2:
+				var g: Vector4 = rig.bones[ActorRig.GUN]
+				shots["(%.1f, %.1f) %.2f" % [g.z, g.w, rig.bone_angle(ActorRig.GUN)]] = f
+			kick = float(rig.get("_kick"))
 		if f >= _clip.x and f < _clip.y:
 			get_viewport().get_texture().get_image().save_jpg("%s/%s/%05d.jpg" % [_out, id, f - _clip.x], 0.94)
 	print("[FILM] %s 딛은 발이 가장 많이 밀린 거리 %.2f, 1 을 넘은 프레임 %d %s" % [id, soles.worst, bad.size(), " ".join(bad.slice(0, 14))])
+	if not shots.is_empty():
+		print("[FILM] %s 쏜 순간 총의 자리와 각도 %s" % [id, shots.keys()])
 	for k in ["move_left", "move_right", "jump", "attack", "dash"]:
 		Input.action_release(k)

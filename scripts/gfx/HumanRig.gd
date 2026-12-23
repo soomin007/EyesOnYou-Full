@@ -104,16 +104,6 @@ class Lag:
 			left -= h
 		return at - to
 
-# 몸 치수. 인물마다 덮어쓴다.
-var thigh: float = 12.4
-var shin: float = 11.4
-var ankle: float = 2.4              # 발바닥에서 발목까지
-var neck: Vector2 = Vector2(0.2, -17.0)       # 골반에서 목까지
-var shoulder: Vector2 = Vector2(-0.2, -14.4)
-var uarm: float = 7.8
-var farm: float = 7.6
-var hip_gap: float = 1.5            # 두 엉덩이 관절이 앞뒤로 벌어진 폭
-var grip_b: Vector2 = Vector2(5.0, 0.6)       # 총에서 뒤쪽 손이 받치는 자리
 # 딛은 발 하나. 뗄 때까지 땅의 같은 자리에 남는다.
 class Tread:
 	const STEP: float = 0.13         # 서서 발을 옮겨 딛는 데 걸리는 시간
@@ -148,6 +138,16 @@ class Tread:
 		at = p.x + off
 		return Vector2(at, y)
 
+# 몸 치수. 인물마다 덮어쓴다.
+var thigh: float = 12.4
+var shin: float = 11.4
+var ankle: float = 2.4              # 발바닥에서 발목까지
+var neck: Vector2 = Vector2(0.2, -17.0)       # 골반에서 목까지
+var shoulder: Vector2 = Vector2(-0.2, -14.4)
+var uarm: float = 7.8
+var farm: float = 7.6
+var hip_gap: float = 1.5            # 두 엉덩이 관절이 앞뒤로 벌어진 폭
+var grip_b: Vector2 = Vector2(5.0, 0.6)       # 총에서 뒤쪽 손이 받치는 자리
 var limp: float = 1.05              # 아무것도 쥐지 않은 손이 아래팔에서 꺾인 각도(구운 몸)
 var _jolt: Lag = Lag.new()          # 고개와 어깨
 var _load: Lag = Lag.new()          # 등짐과 옷자락
@@ -159,6 +159,7 @@ var _halt_t: float = 9.0
 var _pace: float = 0.0
 var _faced: float = 0.0
 var _stood: bool = false            # 지난 프레임에 땅을 딛고 있었다
+var _running: bool = false
 var _treads: Array[Tread] = [Tread.new(), Tread.new()]
 var _tick: int = 0
 var _way: Vector2 = Vector2.ZERO    # 지난 물리 박자와 이번 물리 박자까지 간 거리
@@ -283,30 +284,38 @@ func plant(moved: float, dt: float, ground: bool) -> void:
 			t.step = 0.0
 			t.off = 0.0
 		return
-	var far: float = 3.6 if absf(moved) < 0.2 else 14.0
+	var far: float = 3.6 if absf(moved) < 0.2 else (14.0 if _running else 7.0)
 	st.ff = _treads[0].settle(st.ff, moved, dt, far if _treads[1].step <= 0.0 else 99.0)
 	st.bf = _treads[1].settle(st.bf, moved, dt, far if _treads[0].step <= 0.0 else 99.0)
 
-# 출발과 멈춤과 돌아서기를 알아챈다. pace 는 지금 빠르기, fast 는 이 걸음의 보통 빠르기다. 걸음을 섞기 전에 부른다.
-func stir(pace: float, fast: float, run: bool, stride: float, ground: bool, dt: float) -> void:
+# 출발과 멈춤과 돌아서기를 알아챈다. ahead 는 지금 앞으로 가는 빠르기(뒷걸음이면 음수), fast 는 이 걸음의 보통 빠르기다. 걸음을 섞기 전에 부른다.
+# side 는 그림이 보는 쪽이다. 주인이 보는 쪽과 다르게 그리는 인물만 준다.
+func stir(ahead: float, fast: float, run: bool, stride: float, ground: bool, dt: float, side: float = 0.0) -> void:
+	var pace: float = absf(ahead)
+	_running = run
+	if side == 0.0:
+		side = face()
 	var duty: float = RUN_DUTY if run else WALK_DUTY
 	turned = maxf(0.0, turned - dt * 6.0)
-	if face() != _faced:
+	if side != _faced:
 		if _faced != 0.0:
 			turned = 1.0
 			lead = -lead
 			about_face(duty)
-		_faced = face()
+		_faced = side
 	go *= exp(-dt * 6.5)
 	_halt_t += dt
 	if ground:
 		if pace > fast * 0.6 and _pace < fast * 0.25:
 			go = 1.0
 			if _stood:
-				# 뒤에 있던 발이 그 자리에서 땅을 미는 순간부터 걸음을 시작한다.
+				# 뛰기는 뒤에 있던 발이 그 자리에서 땅을 미는 순간부터, 걷기는 앞에 있던 발로 딛고 뒤에 있던 발을 떼는 순간부터 시작한다.
 				var half: float = stride * duty * 0.5
-				var back: float = _treads[1 if lead > 0.0 else 0].at
-				phase = fposmod((1.0 - clampf(back, -half * 0.93, -half * 0.14) / half) * duty * 0.5 + (0.5 if lead > 0.0 else 0.0), 1.0)
+				var way: float = signf(ahead)
+				var near: bool = (lead * way > 0.0) != run       # 땅에 남는 발이 보는 쪽 발인가
+				var x: float = _treads[0 if near else 1].at * way
+				x = clampf(x, -half * 0.93, -half * 0.14) if run else clampf(x, -half * 0.40, half * 0.93)
+				phase = fposmod((1.0 - x * way / half) * duty * 0.5 + (0.0 if near else 0.5), 1.0)
 		elif pace < fast * 0.17 and _pace > fast * 0.6 and _stood:
 			_halt_t = 0.0
 			lead = 1.0 if st.ff.x > st.bf.x else -1.0

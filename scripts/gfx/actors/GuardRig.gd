@@ -36,7 +36,7 @@ var _fire_pose: Stance = Stance.new()
 var _tell_pose: Stance = Stance.new()
 var _rest_pose: Stance = Stance.new()
 var _patrol: Gait = Gait.new(1.4, 0.05, 0.040, 0.42, 0.50, 1.1)     # 순찰. 총을 한 손에 내려 들고 어깨를 흔들며 걷는다
-var _hunt: Gait = Gait.new(1.3, 0.05, 0.040, 0.24, 0.50, 1.1)       # 싸울 태세. 두 손으로 쥔 총과 가슴이 한 덩어리로 돈다
+var _hunt: Gait = Gait.new(1.4, 0.05, 0.045, 0.32, 0.50, 1.1)       # 싸울 태세. 두 손으로 쥔 총과 가슴이 한 덩어리로 돈다
 var _charge: Gait = Gait.new(2.6, 0.125, 0.080, 0.45, 0.30, 1.6)    # 돌진
 
 func _init() -> void:
@@ -253,7 +253,7 @@ func _pose(dt: float) -> void:
 	var moved: float = gone(v.x, dt) * face()
 	var run: bool = _rush > 0.5
 	var stride: float = 112.0 if run else lerpf(50.0, 58.0, alert)
-	stir(speed, 240.0 if run else 66.0, run, stride, ground, dt)
+	stir(fwd, 240.0 if run else 66.0, run, stride, ground, dt)
 
 	var breath: float = sin(clock * 1.9)
 	_g.hip = Vector2(-0.6, -23.2 + breath * 0.3)
@@ -291,7 +291,7 @@ func _pose(dt: float) -> void:
 	_g.gun = _g.gun.lerp(Vector2(4.2 + s * 0.9, 9.4 + thud * 0.7), _walk * alert)
 	_g.ga = lerpf(_g.ga, 0.10 + thud * 0.04, _walk * alert)
 	_g.gun = _g.gun.lerp(hand_at(0.0 + 0.40 * s, 0.56 + 0.20 * s - 0.08 * thud), calm)
-	_g.ga = lerpf(_g.ga, 0.52 - 0.30 * s, calm)
+	_g.ga = lerpf(_g.ga, 0.64 - 0.20 * s, calm)
 	_g.off = _g.off.lerp(hand_at(0.06 - 0.56 * s, 0.56 - 0.30 * s - 0.08 * thud), calm)
 	_g.two = lerpf(_g.two, 0.0, calm)
 	# 돌진. 앞어깨를 내밀고 고개를 묻은 채 빈 팔을 크게 젓는다.
