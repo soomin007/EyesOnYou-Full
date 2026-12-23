@@ -37,7 +37,7 @@ func show() -> void:
 	wt.bulkhead(Vector3(1330.0, 350.0, BACK), 8.0, 130.0, 60.0, {"group": 2})
 	# 역의 벽과 전동차
 	wall(1600.0, LONG + 60.0, Kit.M.TILE, {"tint": Color(0.46, 0.45, 0.40), "b": Vector4(0.0, 0.0, 0.9, 0.40)}, 150.0)
-	rl.track(1560.0, LONG + 60.0, GROUND, -78.0, {"third": true})
+	rl.track(1560.0, LONG + 60.0, GROUND, 6.4 - rl.CAR_Z, {"third": true})
 	rl.carriage(2140.0, 594.4, 6.4, {"foggy": [3], "open": [1]})
 	rl.roundel(1720.0, 350.0, BACK, 46.0, {"band": 150.0})
 	rl.work_lights([Vector3(1640.0, 176.0, -90.0), Vector3(1860.0, 184.0, -90.0), Vector3(2110.0, 180.0, -90.0), Vector3(2420.0, 186.0, -90.0)], [1, 3], {"power": 260.0})

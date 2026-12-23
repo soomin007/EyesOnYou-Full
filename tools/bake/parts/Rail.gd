@@ -12,6 +12,7 @@ const RAIL_TOP: float = 5.6     # 침목 윗면에서 레일 윗면까지
 const ROOF: float = 122.0       # 레일 윗면에서 객차 지붕까지
 const FLOOR: float = 37.0       # 레일 윗면에서 객차 바닥까지
 const CAR_LONG: float = 624.0
+const CAR_Z: float = 55.0        # 객차의 지붕 앞 모서리(z1)에서 대차의 가운데까지. 객차를 세울 선로의 z 는 z1 - CAR_Z 다
 
 # ── 선로 ──────────────────────────────────────────────────
 
@@ -126,6 +127,45 @@ func fragment(x0: float, x1: float, y: float, foot: float, z0: float, z1: float 
 		var c: float = x0 + w * (float(i) + 0.5) / float(n) + d.randf_range(-10.0, 10.0)
 		var half: float = d.randf_range(13.0, 19.0)
 		k.put(Kit.S.ROCK, Vector3(c, (y + 11.0 + foot + 6.0) * 0.5, (z0 + z1) * 0.5 - 8.0), Vector3(half, (foot + 6.0 - y - 11.0) * 0.5, (z1 - z0) * 0.5 - 12.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.6, "a": Vector4(4.0, 14.0, 0.0, 0.0), "r": 1.0, "b": Vector4(0.0, 0.0, 1.0, 0.6)})
+
+# 바닥보다 높은 선로를 받치는 콘크리트 다리. 객차의 지붕이 홀 바닥에서 200px 넘게 올라가야 할 때 그 밑을 채운다. y 는 레일의 윗면, foot 은 홀의 바닥, z1 은 그 위에 세울 객차의 z1 과 같은 값이다.
+# 선로까지 함께 놓는다. 자갈은 검게 눌러 두어 밟는 자리로 읽히지 않는다. 다리와 다리 사이에는 한 걸음 물러난 벽이 있어 요원이 그 앞에서 읽힌다.
+# o: legs([x, ...] 다리의 자리. 없으면 100~150px 마다 어긋나게 세운다), half(다리의 반 폭 13), core(다리 사이를 막은 벽. true. false 면 뒤가 보인다), thick(보의 두께 20), third(셋째 레일. true), tint
+func viaduct(x0: float, x1: float, y: float, foot: float, z1: float = 6.4, o: Dictionary = {}) -> void:
+	var tint: Color = o.get("tint", Parts.CONC_DARK)
+	var thick: float = float(o.get("thick", 20.0))
+	var half: float = float(o.get("half", 13.0))
+	var zc: float = z1 - CAR_Z
+	var zf: float = zc + 42.0
+	var zb: float = zc - 46.0
+	var d: RandomNumberGenerator = dice(Vector3(x0, y, foot))
+	var top: float = y + RAIL_TOP
+	var low: float = top + 10.0 + thick
+	track(x0, x1, top, zc, {"bed": 11.0, "wide": 39.0, "third": bool(o.get("third", true))})
+	k.block(Vector3(x0, top + 10.0, zb), Vector3(x1, low, zf), Kit.M.CONCRETE, {"tint": tint * 0.86, "wear": 0.6, "r": 0.8, "b": Vector4(120.0, 0.0, 0.9, 0.6), "seed": 15, "takes": true})
+	k.block(Vector3(x0, top + 1.0, zf - 4.0), Vector3(x1, top + 12.0, zf + 2.6), Kit.M.CONCRETE, {"tint": tint * 0.70, "wear": 0.8, "r": 1.0, "b": Vector4(96.0, 0.0, 0.9, 0.5), "seed": 16, "takes": true})      # 자갈을 막는 턱
+	if bool(o.get("core", true)):
+		k.block(Vector3(x0, low - 1.0, zc - 20.0), Vector3(x1, foot + 6.0, zc + 6.0), Kit.M.CONCRETE, {"tint": tint * 0.92, "b": Vector4(110.0, 0.0, 1.0, 0.7), "seed": 17, "takes": true})
+	var legs: Array = o.get("legs", [])
+	if legs.is_empty():
+		var at: float = x0 + d.randf_range(34.0, 60.0)
+		while at < x1 - half - 6.0:
+			legs.append(at)
+			at += d.randf_range(100.0, 150.0)
+	for e in legs:      # 다리와 그 머리. 머리는 보를 넓게 받친다
+		var c: float = float(e)
+		k.block(Vector3(c - half, low + 7.0, zb + 6.0), Vector3(c + half, foot + 6.0, zf - 9.0), Kit.M.CONCRETE, {"tint": tint * d.randf_range(0.70, 0.84), "wear": 0.8, "r": 2.0, "b": Vector4(0.0, 0.0, 1.0, 0.7), "takes": true})
+		k.put(Kit.S.TAPER, Vector3(c, low + 4.0, (zb + zf) * 0.5), Vector3(half + 9.0, 5.0, (zf - zb) * 0.5 - 2.0), Kit.M.CONCRETE, {"tint": tint * 0.66, "wear": 0.8, "a": Vector4(1.0, half / (half + 9.0), 0.0, 1.0), "b": Vector4(0.0, 0.0, 0.9, 0.5)})
+		k.mark(Kit.K.DAMP, Vector3(c, foot - 9.0, zf - 9.0), Vector2(half, 14.0), Kit.F.WALL, Color.BLACK, 0.5)
+	# 보의 앞면을 따라가는 전선관과 물 빠지는 관. 관은 다리 옆을 타고 바닥으로 내려간다
+	p.pipe(Vector3(x0, low - 6.0, zf + 2.0), Vector3(x1, low - 6.0, zf + 2.0), 1.6, DEEP * 1.5, 58.0, 0.6)
+	for i in legs.size():
+		if i % 2 == 0:
+			var px: float = float(legs[i]) + half + 5.0
+			run([Vector3(px, top + 9.0, zf + 4.6), Vector3(px, foot - 5.0, zf + 4.6), Vector3(px + 9.0, foot - 2.0, zf + 9.0)], 2.2, {"tint": DARK * 0.9, "wear": 0.6, "bend": 4.0, "ring": 44.0})
+			p.plate(Vector3(px - 4.0, top + 7.0, zf + 1.0), Vector3(px + 4.0, top + 12.0, zf + 7.4), DARK * 0.8, 0.6, 1.0)
+			k.mark(Kit.K.RUN, Vector3(px, low - 8.0, zf), Vector2(11.0, 14.0), Kit.F.WALL, Color(0.060, 0.044, 0.032), 0.55, Vector4(5.0, 0.3, 0.0, 0.0))
+	k.mark(Kit.K.RUN, Vector3((x0 + x1) * 0.5, low - thick * 0.5, zf), Vector2((x1 - x0) * 0.5, thick * 0.6), Kit.F.WALL, Color(0.034, 0.032, 0.029), 0.55, Vector4(9.0, 0.5, 0.0, 0.0))
 
 # 타일을 붙인 네모 기둥. 아래에 굽도리가 있고 모서리에 쇠를 댔다.
 func column(x: float, y0: float, y1: float, z: float, half: float = 17.0, o: Dictionary = {}) -> void:
@@ -435,20 +475,21 @@ func adit(x: float, y: float, z: float, r: float = 92.0, o: Dictionary = {}) -> 
 
 # 멈춰 선 객차 한 량. 창이 진짜로 뚫려 있어 속의 등이 창 모양으로 새고, 창 너머로 빈 좌석과 뒤쪽 창이 보인다.
 # x 는 가운데, y 는 레일의 윗면, z1 은 지붕 앞 모서리다. 지붕의 윗면은 y - ROOF 이고 그 위를 걸을 수 있다.
-# o: power(실내등 기구 하나의 세기 34. 0 이면 어두운 객차), dead(꺼진 기구의 차례 배열. 0~5), spill(창밖으로 더 보태는 빛 2.0), tint(몸의 칠), band(허리띠의 색), lip(지붕 앞 모서리의 칠. true), foggy(뿌연 유리로 덮은 창의 차례 배열), open(열린 문의 차례 배열), spray(낙서. true), group, cab(운전실이 있는 끝. 0 없음, 1 오른쪽, -1 왼쪽)
+# o: long(객차의 길이 624. 발판의 너비에 맞춘다), power(실내등 기구 하나의 세기 34. 0 이면 어두운 객차), dead(꺼진 기구의 차례 배열. 0~5), spill(창밖으로 더 보태는 빛 2.0), tint(몸의 칠), band(허리띠의 색), lip(지붕 앞 모서리의 칠. true), foggy(뿌연 유리로 덮은 창의 차례 배열), open(열린 문의 차례 배열), spray(낙서. true), group, cab(운전실이 있는 끝. 0 없음, 1 오른쪽, -1 왼쪽)
 func carriage(x: float, y: float, z1: float = 6.4, o: Dictionary = {}) -> void:
 	var tint: Color = o.get("tint", Color(0.165, 0.168, 0.160))
 	var band: Color = o.get("band", Color(0.048, 0.070, 0.088))
 	var power: float = float(o.get("power", 34.0))
 	var g: int = int(o.get("group", 1))
-	var hl: float = CAR_LONG * 0.5
+	var hl: float = float(o.get("long", CAR_LONG)) * 0.5
+	var wide: float = hl / (CAR_LONG * 0.5)      # 길이를 바꾸면 문과 창과 대차의 사이도 같은 비율로 벌어진다
 	var zf: float = z1 - 7.0
 	var zb: float = zf - 96.0
 	var zc: float = (zf + zb) * 0.5
 	var skin: Dictionary = {"tint": tint, "wear": 0.55, "r": 0.5, "b": Vector4(0.9, 0.0, 0.0, 0.0), "takes": true}
 	var pale: Dictionary = {"tint": Color(0.215, 0.208, 0.180), "wear": 0.35, "r": 0.3, "b": Vector4(0.5, 0.0, 0.0, 0.0), "takes": true}
 	_car_wall(x, y, zf, 3.0, skin, o, true)
-	_car_wall(x, y, zb, -3.0, pale, {}, false)
+	_car_wall(x, y, zb, -3.0, pale, {"long": hl * 2.0}, false)
 	# 지붕. 앞 모서리가 밟는 턱이다. 가운데가 조금 높고 뒤쪽에 환풍기가 있다
 	k.block(Vector3(x - hl, y - ROOF, zb - 3.0), Vector3(x + hl, y - ROOF + 6.0, zf + 1.0), Kit.M.PAINT, {"tint": Color(0.082, 0.084, 0.082), "wear": 0.62, "r": 2.0, "b": Vector4(0.8, 0.0, 0.0, 0.7), "takes": true})
 	k.block(Vector3(x - hl + 2.0, y - ROOF + 5.0, zb), Vector3(x + hl - 2.0, y - ROOF + 9.4, zf - 1.0), Kit.M.PLAIN, {"tint": Color(0.235, 0.230, 0.205)})
@@ -456,7 +497,7 @@ func carriage(x: float, y: float, z1: float = 6.4, o: Dictionary = {}) -> void:
 	if bool(o.get("lip", true)):
 		lip(x - hl + 1.0, x + hl - 1.0, y - ROOF, 3.4, z1, 0.15)
 	for e in [[-168.0, 52.0], [142.0, 60.0]]:      # 지붕의 환풍기. 걷는 자리보다 뒤에 있고 윗면은 검다
-		var vx: float = x + float(e[0])
+		var vx: float = x + float(e[0]) * wide
 		p.plate(Vector3(vx - float(e[1]), y - ROOF - 9.0, zb + 6.0), Vector3(vx + float(e[1]), y - ROOF + 1.0, zc - 8.0), Color(0.070, 0.072, 0.071), 0.6)
 		k.block(Vector3(vx - float(e[1]) + 0.6, y - ROOF - 9.6, zb + 6.6), Vector3(vx + float(e[1]) - 0.6, y - ROOF - 8.6, zc - 8.6), Kit.M.PLAIN, DULL)
 		k.block(Vector3(vx - float(e[1]) + 6.0, y - ROOF - 7.0, zc - 8.4), Vector3(vx + float(e[1]) - 6.0, y - ROOF - 1.6, zc - 6.4), Kit.M.PAINT, {"shape": Kit.S.SLATS, "tint": DEEP, "a": Vector4(2.8, 0.5, 0.7, 0.0)})
@@ -467,8 +508,8 @@ func carriage(x: float, y: float, z1: float = 6.4, o: Dictionary = {}) -> void:
 	k.block(Vector3(x - hl + 1.0, y - FLOOR, zb), Vector3(x + hl - 1.0, y - FLOOR + 3.0, zf), Kit.M.PLAIN, {"tint": Color(0.105, 0.100, 0.090)})
 	var seats: Color = o.get("seat", Color(0.088, 0.108, 0.122))
 	for e in [[-200.0, -100.0], [-50.0, 50.0], [100.0, 200.0], [-306.0, -250.0], [250.0, 306.0]]:
-		var a: float = x + float(e[0])
-		var b: float = x + float(e[1])
+		var a: float = x + float(e[0]) * wide
+		var b: float = x + float(e[1]) * wide
 		k.block(Vector3(a, y - FLOOR - 15.0, zb + 2.0), Vector3(b, y - FLOOR - 9.0, zb + 20.0), Kit.M.PLAIN, {"tint": seats, "r": 1.6, "takes": false})
 		k.put(Kit.S.BOX, Vector3((a + b) * 0.5, y - FLOOR - 20.0, zb + 4.4), Vector3((b - a) * 0.5, 6.0, 1.8), Kit.M.PLAIN, {"rot": Vector3(-8.0, 0.0, 0.0), "tint": seats, "r": 1.2, "takes": false})
 		k.block(Vector3(a + 1.0, y - FLOOR - 9.0, zb + 4.0), Vector3(b - 1.0, y - FLOOR, zb + 16.0), Kit.M.PLAIN, {"tint": Color(0.050, 0.050, 0.048)})
@@ -483,12 +524,12 @@ func carriage(x: float, y: float, z1: float = 6.4, o: Dictionary = {}) -> void:
 	# 실내등은 1.9 m 짜리 기구 여섯이다. 한 줄로 길게 만들면 가까운 자리가 잘 뽑히지 않아 그림이 거칠어진다
 	var dead: Array = o.get("dead", [])
 	for i in 6:
-		var lx: float = x + 104.0 * (float(i) - 2.5)
+		var lx: float = x + 104.0 * wide * (float(i) - 2.5)
 		p.plate(Vector3(lx - 33.0, y - ROOF + 8.0, zc - 2.0), Vector3(lx + 33.0, y - ROOF + 10.4, zc + 10.0), Color(0.200, 0.195, 0.175), 0.3)
 		lens(Vector3(lx, y - ROOF + 11.0, zc + 4.0), Vector3(30.0, 0.0, 0.0), Vector3(0.0, 0.0, 3.4), Vector3(0.0, 1.0, 0.0), 0.0 if dead.has(i) else power, {"group": g, "inner": 74.0, "outer": 89.0, "shine": 4.0, "col": o.get("col", AMBER), "glass": o.get("glass", GLASS)})
 	if power > 0.0 and float(o.get("spill", 2.0)) > 0.0:
 		for i in 3:
-			k.rect_light(Vector3(x + 190.0 * float(i - 1), y - 78.0, zf + 1.4), Vector3(88.0, 0.0, 0.0), Vector3(0.0, 12.0, 0.0), Vector3(0.0, 0.42, 1.0), o.get("col", AMBER), float(o.get("spill", 2.0)), 48.0, 86.0, g)
+			k.rect_light(Vector3(x + 190.0 * wide * float(i - 1), y - 78.0, zf + 1.4), Vector3(88.0 * wide, 0.0, 0.0), Vector3(0.0, 12.0, 0.0), Vector3(0.0, 0.42, 1.0), o.get("col", AMBER), float(o.get("spill", 2.0)), 48.0, 86.0, g)
 	# 허리띠와 때
 	k.mark(Kit.K.STRIPE, Vector3(x, y - 53.0, zf), Vector2(hl, 5.4), Kit.F.WALL, band, 0.72)
 	k.mark(Kit.K.RUN, Vector3(x - 120.0, y - 78.0, zf), Vector2(150.0, 40.0), Kit.F.WALL, Color(0.040, 0.038, 0.034), 0.55, Vector4(8.0, 0.4, 0.0, 0.0))
@@ -498,16 +539,16 @@ func carriage(x: float, y: float, z1: float = 6.4, o: Dictionary = {}) -> void:
 		var spots: Array = [-150.0, 0.0, 150.0, -270.0, 280.0]
 		for i in 2:
 			var j: int = sr.randi_range(0, spots.size() - 1)
-			var sx: float = float(spots[j])
+			var sx: float = float(spots[j]) * wide
 			spots.remove_at(j)
-			var big: bool = absf(sx) < 200.0
+			var big: bool = absf(sx) < 200.0 * wide
 			k.mark(Kit.K.SPRAY, Vector3(x + sx + sr.randf_range(-10.0, 10.0), y - sr.randf_range(48.0, 58.0), zf), Vector2(44.0 if big else 24.0, 19.0 if big else 14.0), Kit.F.WALL, Color(0.24, 0.26, 0.27) if i == 0 else Color(0.045, 0.045, 0.050), 0.72, Vector4(float(sr.randi_range(0, 3)), 1.9, 0.0, float(sr.randi_range(1, 60))), sr.randf_range(-4.0, 4.0))
 	# 밑틀. 두 대차 사이에 공기통과 상자들이 매달려 있다
 	for z in [zf - 6.0, zb + 6.0]:
 		k.bar(Kit.S.CHANNEL, Vector3(x - hl + 2.0, y - 32.0, float(z)), Vector3(x + hl - 2.0, y - 32.0, float(z)), 4.4, 2.2, Kit.M.PAINT, {"tint": DEEP, "a": Vector4(1.0, 0.0, 0.0, 0.0), "wear": 0.6})
 	var d: RandomNumberGenerator = dice(Vector3(x, y, 5.0))
-	var bx: float = x - 158.0
-	while bx < x + 130.0:
+	var bx: float = x - 158.0 * wide
+	while bx < x + 130.0 * wide:
 		var w: float = d.randf_range(30.0, 62.0)
 		if d.randf() < 0.24:
 			k.put(Kit.S.CYL, Vector3(bx + w * 0.5, y - 20.0, zf - 18.0), Vector3(6.6, w * 0.5, 6.6), Kit.M.PAINT, {"rot": Vector3(0.0, 0.0, 90.0), "tint": DARK, "wear": 0.6, "r": 3.0})
@@ -518,9 +559,9 @@ func carriage(x: float, y: float, z1: float = 6.4, o: Dictionary = {}) -> void:
 			p.plate(Vector3(bx, y - 28.0, zf - 46.0), Vector3(bx + w, y - low, zf - 9.0), DEEP * d.randf_range(0.9, 1.5), 0.6)
 			p.plate(Vector3(bx + 3.0, y - 25.0, zf - 9.0), Vector3(bx + w - 3.0, y - low - 3.0, zf - 8.0), DEEP * 1.3, 0.6)
 		bx += w + d.randf_range(5.0, 14.0)
-	p.pipe(Vector3(x - 170.0, y - 30.0, zf - 5.0), Vector3(x + 170.0, y - 30.0, zf - 5.0), 1.5, DEEP, 46.0, 0.6)
+	p.pipe(Vector3(x - 170.0 * wide, y - 30.0, zf - 5.0), Vector3(x + 170.0 * wide, y - 30.0, zf - 5.0), 1.5, DEEP, 46.0, 0.6)
 	for s in [-1.0, 1.0]:
-		_bogie(x + 217.0 * float(s), y, zc, zf)
+		_bogie(x + 217.0 * wide * float(s), y, zc, zf)
 	if int(o.get("cab", 0)) != 0:
 		_cab(x + hl * float(int(o["cab"])), y, zb, zf, float(int(o["cab"])), tint)
 
@@ -528,8 +569,9 @@ func carriage(x: float, y: float, z1: float = 6.4, o: Dictionary = {}) -> void:
 func _car_wall(x: float, y: float, z: float, t: float, skin: Dictionary, o: Dictionary, front: bool) -> void:
 	var z0: float = minf(z, z - t)
 	var z2: float = maxf(z, z - t)
-	var hl: float = CAR_LONG * 0.5
-	var doors: Array = [-225.0, -75.0, 75.0, 225.0]
+	var hl: float = float(o.get("long", CAR_LONG)) * 0.5
+	var wide: float = hl / (CAR_LONG * 0.5)
+	var doors: Array = [-225.0 * wide, -75.0 * wide, 75.0 * wide, 225.0 * wide]
 	var piece: Callable = func(a: float, b: float, h0: float, h1: float, opt: Dictionary, in_: float) -> void:
 		k.block(Vector3(x + a, y - h1, z0 - in_), Vector3(x + b, y - h0, z2 - in_), Kit.M.PAINT, opt)
 	piece.call(-hl, hl, 97.0, 118.0, skin, 0.0)

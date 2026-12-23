@@ -39,7 +39,7 @@ func show() -> void:
 	rl.ad_frame(866.0, 330.0, BACK, 96.0, 48.0)
 	rl.cables(730.0, 1240.0, 440.0, BACK)
 	rl.semaphore(960.0, 600.0, -190.0, 120.0)
-	rl.track(600.0, 2660.0, 600.0, -78.0, {"third": true})
+	rl.track(600.0, 2660.0, 600.0, 6.4 - rl.CAR_Z, {"third": true})
 	rl.fragment(740.0, 900.0, 505.0, 600.0, -80.0)
 	rl.bulkhead(Vector3(790.0, 240.0, BACK), 9.0, 160.0, 50.0)
 	# 환승홀: 객차와 갱구
