@@ -120,7 +120,10 @@ void fragment() {
 		vec2 u = lp * vec2(0.0016, 0.0022);
 		float n = texture(cloud_tex, u + vec2(TIME * 0.006, TIME * 0.004)).r * 0.6 + texture(cloud_tex, u * 2.7 - vec2(TIME * 0.009, TIME * 0.003)).r * 0.4;
 		c *= 0.70 + 0.60 * n;
-		c *= 1.0 + 2.6 * smoothstep(0.03, 0.22, max(c.r, max(c.g, c.b))) * (motes(lp, 46.0, TIME) + 0.6 * motes(lp + 17.0, 31.0, TIME * 1.3));
+		float lit = max(c.r, max(c.g, c.b));
+		if (lit > 0.03) {
+			c *= 1.0 + 2.6 * smoothstep(0.03, 0.22, lit) * (motes(lp, 46.0, TIME) + 0.6 * motes(lp + 17.0, 31.0, TIME * 1.3));
+		}
 		c *= beam;
 		a = max(c.r, max(c.g, c.b));
 	} else if (has_body && fxl_p0.z > 1.0 && near > 0.0 && a > 0.002) {

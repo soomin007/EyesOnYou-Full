@@ -172,6 +172,9 @@ def carry(glow: np.ndarray, src: dict, dst: dict, plan: dict) -> np.ndarray:
 SPILL = {"fix": "beam", "yard": "beam_b", "pier": "beam_b"}          # 투명한 층의 등이 둘레 공기로 번진 빛을 받을 층
 
 
+FAINT = 0.009                                                      # 화면 색으로 두 단계 남짓
+
+
 def develop(d: Path, room: str, only: list[str] | None = None) -> dict:
     """날것을 읽어 화면 색으로 현상한다. {층: (색과 투명도(미리 곱한 것), 자리)}. 투명한 층에서 밖으로 번진 눈부심은 빛줄기 층에 옮겨 담는다."""
     look = look_of(room)
@@ -219,7 +222,8 @@ def develop(d: Path, room: str, only: list[str] | None = None) -> dict:
         lit = tone(raw[..., :3] * float(own.get("gain", 1.0)) + more, own)
         # 구덩이 속의 안개까지 담은 채 그림이 끝난다. 아래 끝에 줄이 서지 않게 서서히 지운다
         t = np.clip((lit.shape[0] - 0.5 - np.arange(lit.shape[0], dtype=np.float32)) / (34.0 * float(metas[name]["scale"])), 0.0, 1.0)
-        out[name] = (np.concatenate([lit * (t * t * (3.0 - 2.0 * t))[:, None, None], np.zeros_like(raw[..., 3:4])], -1), metas[name])
+        lit = np.maximum(lit * (t * t * (3.0 - 2.0 * t))[:, None, None] - FAINT, 0.0)       # 보이지 않게 옅은 데는 0 으로 깎아 그 조각을 버린다
+        out[name] = (np.concatenate([lit, np.zeros_like(raw[..., 3:4])], -1), metas[name])
     return out
 
 
@@ -403,15 +407,16 @@ class Pages:
         self.tag, self.body, self.channels = tag, body, channels
         self.pages: list[list[np.ndarray]] = []
         self.x = self.y = PAGE
+        self.tall = 0                                              # 지금 줄에서 가장 높은 조각. 다음 줄은 그 아래에서 시작한다
         self.used: list[int] = []
 
     def add(self, img: np.ndarray, body: np.ndarray | None, x: int, y: int, w: int, h: int) -> tuple[int, int, int]:
         """층 그림의 (x, y, w, h) 조각을 담고 (판, 판 위의 자리)를 돌려준다. 둘레는 이웃 화소로 채운다."""
-        step = BLOCK + GUTTER * 2
-        if self.x + step > PAGE:
-            self.x, self.y = 0, self.y + step
-        if self.y + step > PAGE:
-            self.x = self.y = 0
+        sw, sh = w + (w & 1) + GUTTER * 2, h + (h & 1) + GUTTER * 2
+        if self.x + sw > PAGE:
+            self.x, self.y, self.tall = 0, self.y + self.tall, 0
+        if self.y + sh > PAGE:
+            self.x = self.y = self.tall = 0
             self.pages.append([np.zeros((PAGE, PAGE, self.channels), np.float32)] + ([np.full((PAGE // 2, PAGE // 2, 4), 0.5, np.float32)] if self.body else []))
             self.used.append(0)
         g = GUTTER
@@ -423,8 +428,9 @@ class Pages:
             xx = np.clip(np.arange((x - g) // 2, (x - g) // 2 + (w + 1) // 2 + g), 0, body.shape[1] - 1)
             self.pages[-1][1][self.y // 2:self.y // 2 + len(yy), self.x // 2:self.x // 2 + len(xx)] = body[np.ix_(yy, xx)]
         at = (len(self.pages) - 1, self.x + g, self.y + g)
-        self.used[-1] = max(self.used[-1], self.y + step)
-        self.x += step
+        self.used[-1] = max(self.used[-1], self.y + sh)
+        self.tall = max(self.tall, sh)
+        self.x += sw
         return at
 
 
@@ -447,7 +453,7 @@ def cmd_pack(a: argparse.Namespace) -> int:
         al = rgba[..., 3]
         body = None
         if beam:
-            img, there = np.sqrt(np.clip(rgba[..., :3], 0.0, 1.0)), rgba[..., :3].max(-1) > 0.006
+            img, there = np.sqrt(np.clip(rgba[..., :3], 0.0, 1.0)), rgba[..., :3].max(-1) > 0.0015
         else:
             base, shape = read(d, name, "base"), read(d, name, "shape")
             lum = (base[..., :3] @ LUM) * (0.30 + 0.70 * np.clip(base[..., 3], 0.0, 1.0))      # 틈새에는 순간 빛도 덜 든다
@@ -466,9 +472,11 @@ def cmd_pack(a: argparse.Namespace) -> int:
             there = there & seen[name][np.ix_(iy, ix)]
         book = rays if beam else walls
         quads: dict[int, list] = {}
-        for ty in range(0, h, BLOCK):
-            for tx in range(0, w, BLOCK):
-                part = there[ty:ty + BLOCK, tx:tx + BLOCK]
+        cuts: list[tuple[int, int, int, int]] = []
+        step = BLOCK // 2 if beam else BLOCK                       # 빛줄기는 반의반 해상도라 조각도 잘게 잘라야 빈 데가 덜 담긴다
+        for ty in range(0, h, step):
+            for tx in range(0, w, step):
+                part = there[ty:ty + step, tx:tx + step]
                 if not part.any():
                     dropped += 1
                     continue
@@ -477,8 +485,10 @@ def cmd_pack(a: argparse.Namespace) -> int:
                     ys, xs = np.where(part.any(1))[0], np.where(part.any(0))[0]
                     y0, y1 = max(0, (ys[0] - 2) & ~1), min(part.shape[0], (ys[-1] + 4) & ~1)
                     x0, x1 = max(0, (xs[0] - 2) & ~1), min(part.shape[1], (xs[-1] + 4) & ~1)
-                page, px, py = book.add(img, body, tx + x0, ty + y0, x1 - x0, y1 - y0)
-                quads.setdefault(page, []).append([int(v) for v in (tx + x0, ty + y0, px, py, x1 - x0, y1 - y0)])
+                cuts.append((int(tx + x0), int(ty + y0), int(x1 - x0), int(y1 - y0)))
+        for x, y, cw, ch in sorted(cuts, key=lambda c: (-c[3], c[1], c[0])):      # 높은 것부터 담아야 줄 사이가 비지 않는다
+            page, px, py = book.add(img, body, x, y, cw, ch)
+            quads.setdefault(page, []).append([x, y, px, py, cw, ch])
         for page, q in quads.items():
             layers.append({"layer": name, "page": f"{book.tag}{page}", "x": round(meta["x"], 3), "y": round(meta["y"], 3), "scale": sc, "par": round(float(meta["par"]), 6),
                            "beam": beam, "ground": bool(meta["ground"]), "sprite": sprite, "at": meta.get("at", [0, 0]), "quads": q})
@@ -487,7 +497,7 @@ def cmd_pack(a: argparse.Namespace) -> int:
         for book in (walls, rays):
             for i, page in enumerate(book.pages):
                 for j, img in enumerate(page):
-                    img = img[:(book.used[i] + 1) >> j]            # 마지막 판의 빈 아래쪽을 잘라 낸다
+                    img = img[:(book.used[i] + j) >> j]            # 빈 아래쪽을 잘라 낸다. pages 에 적는 높이와 한 줄이라도 다르면 조각이 세로로 밀린다
                     f = f"{book.tag}{i}{'_n' if j else ''}.webp"
                     made.add(f)
                     pixels += img.shape[0] * img.shape[1]
