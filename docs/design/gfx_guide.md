@@ -74,6 +74,43 @@ python tools/map_shots.py perf <파일.json> --only route_back_alley --shards 1
 python tools/hidden_desktop.py --timeout 60 --env SHOT_ONLY=route_back_alley -- --headless --path . --audio-driver Dummy tools/art_time.tscn
 ```
 
+## 3D 로 지어 구운 방 (견본)
+
+화물 승강기 첫 방(`route_freight_lift:0`)은 메시로 그리지 않고 3D 로 지어 빛까지 계산한 그림을 쓴다. 환경 변수 `EOY_TEX=1` 일 때만 나오고, 없으면 예전 그림 그대로다. 판정과 배치 자료는 같은 것을 읽는다.
+
+| 파일 | 하는 일 |
+|---|---|
+| `tools/bake/rooms/<방>.gd` | 방 하나를 코드로 짓는다. `layers()`가 층을 나누고 `rig()`가 움직이는 것의 자리를 적는다. |
+| `tools/bake/Parts.gd`, `Kit.gd` | 부품(기둥, 보, 난간, 관, 등, 컨테이너)과 도형, 얼룩, 등을 모으는 상자. |
+| `tools/bake/gl/*.comp`, `Tracer.gd` | 광선을 쏘아 빛을 모으는 계산 셰이더. `matter.comp`가 재질, `shape.comp`가 도형이다. |
+| `tools/bake/bake.py` | 굽기(`shoot`), 층을 포개 보기(`view`), 게임에 넣을 판으로 싸기(`pack`). |
+| `tools/bake/rooms/<방>.look.json` | 노출, 색, 눈부심, 바닥 가라앉히기 같은 현상 값. 다시 굽지 않고 바꿀 수 있다. |
+| `assets/baked/<방>/` | 싸 놓은 판과 `plan.json`(조각의 자리). |
+| `scripts/gfx/BakedRoom.gd`, `assets/shaders/baked.gdshader` | 층을 시차에 맞춰 놓고, 움직이는 것을 붙이고, 폭발 빛과 발밑 그림자를 얹는다. |
+
+```
+python tools/bake/bake.py shoot freight_lift_0 --res 0.5 --spp 0.35                  # 미리 보기, 20초쯤(셰이더를 고친 뒤 첫 번은 1분쯤)
+python tools/bake/bake.py view  freight_lift_0 <그림.jpg> --cam "640,440;1270,386" --zoom 0.625
+python tools/bake/bake.py shoot freight_lift_0 --only wall --spp 1.2                 # 본 해상도는 층을 나눠 굽는다
+python tools/bake/bake.py pack  freight_lift_0                                       # 판을 만든 뒤 --import 를 한 번 돌린다
+```
+
+블렌더를 쓰지 않고 광선 추적기를 직접 만든 까닭은 세 가지다. 층마다 화소에서 광선을 쏘므로 앞의 물건에 가린 자리까지 온전한 그림이 나오고, 2600px 짜리 긴 방도 이음매 없이 이어지고, 등이 넓을 때의 부드러운 그림자와 튕긴 빛이 실시간 근사보다 정확하다.
+
+비용은 이 방에서 재면 파일 2.2 MB, 그래픽 메모리 94 MB, 그리기 165번, 겹침 6.7배다(옛 그림은 158번에 5.0배). GPU 시간은 같은 빌드에서도 0.4ms 와 1.8ms 가 섞여 나오므로 다섯 번 재어 가운뎃값을 본다. 720p 에서 옛 그림 0.58ms, 새 그림 0.70ms 였다.
+
+지킬 것:
+
+1. 요원의 키(56px)와 바닥 윗면의 띠(59px)가 거의 겹친다. 바닥이 밝으면 다리가 묻히므로 `look.json`의 `shade`와 `knee`로 앞쪽을 가라앉히고, 밟는 끝에는 안전선처럼 밝은 줄을 남긴다.
+2. 밟을 수 없는 보와 난간의 윗면을 밝게 두지 않는다. 보는 `grease`로 검게 한다. 밝은 윗면은 발판뿐이다.
+3. 벽 가까이에 달린 등의 빛줄기는 `beam`이 아니라 벽을 따라 움직이는 `beam_b`에 넣는다. 그러지 않으면 카메라가 움직일 때 빛 웅덩이와 어긋난다.
+4. 도르래처럼 도는 것의 원점은 월드 자리가 아니라 그림에 보이는 자리(`_seen`)로 준다. 원근 때문에 몇 px 어긋나면 돌 때 흔들린다.
+5. 칠과 콘크리트의 무늬는 2px 보다 잘게 넣지 않는다. 화소 하나짜리 무늬는 큰 화면에서 소금을 뿌린 것처럼 보인다.
+6. 인물 뒤의 먼 풍경은 `look.json`의 `mist`로 아래로 갈수록 흐리고 어둡게 한다. 위에서 내려오는 빛줄기를 밝게 두고 아래를 가라앉혀야
+   인물과 탄과 불꽃이 함께 산다. 이 방의 인물 띠(화면 y 110~520) 밝기 가운뎃값은 35~52로, 메시로 그린 방의 기준(26~40)보다 밝다.
+7. 등이 깜빡이면 고인 빛도 함께 꺼져야 한다. 그 등만 뺀 그림을 작게 따로 구워(`off`) 꺼진 순간에만 덮는다.
+8. 막 4와 막 5에는 Stage 의 `CanvasModulate`가 보랏빛을 얹는다. 회색이 탁해져서 이 방은 `white`의 초록을 7% 올려 구웠다. 다른 막의 방에는 그 값을 그대로 쓰지 않는다.
+
 ## 인물 그리는 법
 
 요원, 적, 보스는 배경과 다른 붓으로 그린다. 인물 하나가 메시 한 장이고, 자세는 셰이더가 뼈 24개를 움직여 만든다. 그래서 장비가 아무리 많아도 그리기 호출은 인물마다 하나다. 같은 종류는 메시를 한 번만 만들어 돌려쓴다.
