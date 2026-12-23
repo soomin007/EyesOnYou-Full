@@ -41,6 +41,7 @@ const MAIN_Z: float = -100.0
 const MAIN_R: float = 26.0
 const PIPE: float = MAIN_Z + MAIN_R * 0.6      # 토출관이 담기는 그림의 깊이. 관에 붙은 것은 같은 깊이에 담아야 카메라가 움직일 때 관에서 미끄러지지 않는다
 const STAND: float = -60.0                      # 발판을 받치는 뒷다리의 깊이
+const PROPS: Array = [1478.0, 1762.0, 2340.0, 2976.0, 3694.0, 4116.0, 4938.0]      # 굵은 관을 받치는 콘크리트 받침의 자리
 const ON_WALL: float = WALL + 22.0             # 뒷벽에 붙은 것들이 담기는 깊이
 const PAINT_W: Color = Color(0.50, 0.485, 0.44)
 const TEAL: Color = Color(0.074, 0.096, 0.100)      # 펌프와 굵은 관의 칠
@@ -575,17 +576,20 @@ func _main() -> void:
 	var z: float = MAIN_Z
 	var o: Dictionary = {"joint": 420.0, "tint": TEAL, "saddle": false}
 	var neck: float = float(PUMPS[0]) + 66.0 * 0.95
+	for x in PROPS:      # 관을 받치는 콘크리트 받침. 옆면까지 구워야 얇은 판으로 보이지 않는다
+		var at: float = float(x)
+		k.mass(Vector3(at - 15.0, MAIN_Y + 12.0, z - 22.0), Vector3(at + 15.0, GROUND - 13.0, z + 14.0), {"sides": "lr"})
+		k.block(Vector3(at - 15.0, MAIN_Y + 12.0, z - 22.0), Vector3(at + 15.0, GROUND, z + 14.0), Kit.M.CONCRETE, {"tint": Parts.CONC * 0.52, "r": 2.4, "wear": 0.9, "b": Vector4(0.0, 62.0, 0.8, 0.9), "seed": int(at)})
+		p.plate(Vector3(at - 5.0, MAIN_Y + 9.0, z + 14.0), Vector3(at + 5.0, MAIN_Y + 34.0, z + 15.6), Water.DARK, 0.6)
+		k.close()
+		k.solid(Vector3(at - 24.0, GROUND - 13.0, z - 26.0), Vector3(at + 24.0, GROUND, z + 16.0), Kit.M.CONCRETE, {"tint": Parts.CONC * 0.46, "r": 2.0, "wear": 0.9}, {"sides": "tlr"})
 	k.card(PIPE)
 	wt.main_pipe([Vector3(neck, MAIN_Y + 36.0, z), Vector3(neck, MAIN_Y, z), Vector3(W2.x, MAIN_Y, z)], MAIN_R, GROUND, o.merged({"bend": 34.0}))
 	wt.main_pipe([Vector3(W2.y, MAIN_Y, z), Vector3(DIVE.x, MAIN_Y, z), Vector3(DIVE.x, GROUND, z)], MAIN_R, GROUND, o)
 	wt.main_pipe([Vector3(DIVE.y, GROUND, z), Vector3(DIVE.y, MAIN_Y, z), Vector3(W3.x, MAIN_Y, z)], MAIN_R, GROUND, o)
 	wt.main_pipe([Vector3(W3.y, MAIN_Y, z), Vector3(5346.0, MAIN_Y, z), Vector3(5346.0, GROUND, z)], MAIN_R, GROUND, o)
-	for x in [1478.0, 1762.0, 2340.0, 2976.0, 3694.0, 4116.0, 4938.0]:      # 관을 받치는 콘크리트 받침과 띠쇠
-		var at: float = float(x)
-		k.block(Vector3(at - 15.0, MAIN_Y + 12.0, z - 22.0), Vector3(at + 15.0, GROUND, z + 14.0), Kit.M.CONCRETE, {"tint": Parts.CONC * 0.52, "r": 2.4, "wear": 0.9, "b": Vector4(0.0, 62.0, 0.8, 0.9), "seed": int(at)})
-		k.block(Vector3(at - 24.0, GROUND - 13.0, z - 26.0), Vector3(at + 24.0, GROUND, z + 15.4), Kit.M.CONCRETE, {"tint": Parts.CONC * 0.46, "r": 2.0, "wear": 0.9})
-		wt.rod(Vector3(at - 5.0, MAIN_Y, z), Vector3(at + 5.0, MAIN_Y, z), MAIN_R + 1.4, Water.DARK)
-		p.plate(Vector3(at - 5.0, MAIN_Y + 9.0, z + 14.0), Vector3(at + 5.0, MAIN_Y + 34.0, z + 15.6), Water.DARK, 0.6)
+	for x in PROPS:      # 받침에 관을 죄는 띠쇠
+		wt.rod(Vector3(float(x) - 5.0, MAIN_Y, z), Vector3(float(x) + 5.0, MAIN_Y, z), MAIN_R + 1.4, Water.DARK)
 	for x in [W2.x - 2.0, W2.y + 2.0, W3.x - 2.0, W3.y + 2.0]:
 		wt.collar(Vector3(float(x), MAIN_Y, z), MAIN_R, Vector3.RIGHT, Water.DARK, 10)
 	for x in [DIVE.x, DIVE.y, 5346.0]:

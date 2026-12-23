@@ -89,9 +89,16 @@ func stump(x: float, y0: float, y1: float, z: float, half: float = 13.0, o: Dict
 # o: feet(기둥의 x 배열), cut(뜯긴 쪽 0 둘 다, 1 오른쪽, -1 왼쪽), half(기둥의 반 굵기 12), 그 밖은 slab() 과 같다
 func remnant(x0: float, x1: float, y: float, foot: float, z0: float, z1: float = 6.4, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
-	slab(x0, x1, y, z0, z1, int(o.get("cut", 0)), o)
+	var of: int = k.masses.size()
+	var cut: int = int(o.get("cut", 0))
+	slab(x0, x1, y, z0, z1, cut, o)
 	var half: float = float(o.get("half", 12.0))
 	var thick: float = float(o.get("thick", 12.0))
+	var bite: float = float(o.get("bite", 16.0)) * 0.5
+	if cut <= 0:      # 뜯긴 끝의 단면. 없으면 철근 사이로 뒤가 비쳐 바닥판이 얇은 종이처럼 보인다
+		k.face(of, "l", Vector3(x0 + bite, y, z0), Vector3(x0 + bite + 20.0, y + thick, z1), {"tol": 12.0})
+	if cut >= 0:
+		k.face(of, "r", Vector3(x1 - bite - 20.0, y, z0), Vector3(x1 - bite, y + thick, z1), {"tol": 12.0})
 	var mid: float = clampf((z0 + z1) * 0.5, z0 + half + 2.0, z1 - half - 12.0)
 	var at: Array = o.get("feet", [lerpf(x0, x1, 0.5)] if x1 - x0 < 150.0 else [lerpf(x0, x1, 0.24), lerpf(x0, x1, 0.74)])
 	k.put(Kit.S.RAGGED, Vector3((x0 + x1) * 0.5, y + thick + 8.0, minf(mid + 13.0, z1 - half - 4.0)), Vector3((x1 - x0) * 0.5 - 18.0, 9.0, half * 0.8), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.86, "a": Vector4(10.0, 7.0, 1.0, 0.0), "r": 0.6, "wear": 0.8, "b": Vector4(0.0, 0.0, 1.0, 0.5)})
@@ -130,8 +137,14 @@ func cutaway(x0: float, x1: float, y: float, z0: float, z1: float, o: Dictionary
 					b = right
 				var last: bool = b >= right - 0.5
 				var front: float = z1 + d.randf_range(-14.0, 8.0)
+				var of: int = k.masses.size()
+				if last:
+					_open(Vector3(a - 0.4, fy, z0 - 8.0), Vector3(b + 0.4, fy + 11.0, front), {"sides": "tb"})
 				k.put(Kit.S.RAGGED if last else Kit.S.ROCK, Vector3((a + b) * 0.5, fy + 5.5, (z0 + front) * 0.5 - 4.0), Vector3((b - a) * 0.5 + 0.4, 5.5, (front - z0) * 0.5 + 4.0), Kit.M.CONCRETE,
 					{"tint": Parts.CONC_DARK * d.randf_range(0.86, 1.04), "a": Vector4(22.0, 11.0, 0.0, 0.0) if last else Vector4(5.0, 12.0, 0.0, 0.0), "r": 0.5, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.6, 0.4)})
+				if last:
+					_shut()
+					k.face(of, "r", Vector3(b - 40.0, fy, z0), Vector3(b - 11.0, fy + 11.0, front), {"tol": 12.0})      # 뜯긴 끝의 단면
 				if d.randf() < 0.7:
 					rebar(Vector3(d.randf_range(a + 8.0, b - 14.0), fy + 6.0, front - 7.0), Vector3(d.randf_range(-0.3, 0.3), 0.5, 1.0), d.randf_range(14.0, 26.0), 0.9, 0.9)
 				a = b
@@ -254,7 +267,7 @@ func heaped(base: int, x: float, y: float, z: float, half: float, high: float, o
 		var turn: float = d.randf_range(-0.12, 1.12) * PI
 		var far_: float = d.randf_range(1.0, 1.26)
 		var r: float = d.randf_range(1.6, 4.2)      # 바닥의 그림은 윗면에서 3px 안에 있는 것만 담는다. 그보다 솟은 돌은 그 자리가 뚫린다
-		k.put(Kit.S.ROCK, Vector3(x + cos(turn) * half * far_, y + r * 0.34, z + sin(turn) * deep * far_ * 1.1), Vector3(r * d.randf_range(1.0, 1.7), r, r * d.randf_range(0.9, 1.4)), Kit.M.CONCRETE, {"rot": Vector3(d.randf_range(-20.0, 20.0), d.randf_range(0.0, 180.0), d.randf_range(-20.0, 20.0)), "tint": Parts.CONC_DARK * d.randf_range(0.5, 0.9), "a": Vector4(r * 0.5, 3.0, 0.0, 0.0), "r": 0.4})
+		k.put(Kit.S.ROCK, Vector3(x + cos(turn) * half * far_, y + r * 0.5, z + sin(turn) * deep * far_ * 1.1), Vector3(r * d.randf_range(1.0, 1.7), r, r * d.randf_range(0.9, 1.4)), Kit.M.CONCRETE, {"rot": Vector3(d.randf_range(-20.0, 20.0), d.randf_range(0.0, 180.0), d.randf_range(-20.0, 20.0)), "tint": Parts.CONC_DARK * d.randf_range(0.5, 0.9), "a": Vector4(r * 0.5, 3.0, 0.0, 0.0), "r": 0.4})
 	k.close()
 
 # 잔해 위에 걸쳐 놓은 두꺼운 철판. y 는 밟는 윗면이다. 양 끝을 콘크리트 덩이를 쌓은 더미가 받친다. 받침은 철판보다 어둡고 18px 넘게 좁다.
@@ -272,13 +285,13 @@ func plate_bridge(x0: float, x1: float, y: float, foot: float, z0: float, z1: fl
 	for e in o.get("feet", [x0 + 34.0, x1 - 34.0]):
 		var at: float = foot
 		var i: int = 0
-		_open(Vector3(float(e) - 17.0, y + 3.4, mid - 17.0), Vector3(float(e) + 17.0, foot, mid + 17.0), {"sides": "lr", "tol": 12.0})      # 비켜서면 덩이의 옆면이 드러난다
-		while at > y + 4.0:      # 밑의 덩이가 크고 위로 갈수록 작다
+		_open(Vector3(float(e) - 17.0, y + 3.4, mid - 17.0), Vector3(float(e) + 17.0, foot, mid + 17.0), {"sides": "lr", "tol": 10.0})      # 비켜서면 덩이의 옆면이 드러난다
+		while at > y + 4.0:      # 덩이의 너비를 고르게 맞춘다. 저마다 다르면 앞면과 옆면의 그림 사이가 벌어져 뒤가 비친다
 			var h: float = minf(d.randf_range(11.0, 17.0), (at - y - 3.0) * 0.5)
 			if at - h * 2.0 - y < 9.0:
 				h = (at - y - 3.0) * 0.5
-			var w: float = clampf(20.0 - float(i) * 1.5, 13.0, 20.0) * d.randf_range(0.86, 1.0)
-			k.put(Kit.S.ROCK, Vector3(float(e) + d.randf_range(-3.0, 3.0), at - h, mid), Vector3(w, h + 0.5, minf((z1 - z0) * 0.5 - 10.0, w * 1.1)), Kit.M.CONCRETE, {"rot": Vector3(0.0, d.randf_range(-16.0, 16.0), 0.0), "tint": Parts.CONC_DARK * d.randf_range(0.42, 0.60), "a": Vector4(4.2, 24.0, 0.0, 0.0), "r": 1.2, "wear": 0.9, "b": Vector4(0.0, 0.0, 0.8, 0.3)})
+			var w: float = d.randf_range(16.4, 17.4)
+			k.put(Kit.S.ROCK, Vector3(float(e) + d.randf_range(-0.8, 0.8), at - h, mid), Vector3(w, h + 0.5, minf((z1 - z0) * 0.5 - 10.0, w)), Kit.M.CONCRETE, {"rot": Vector3(0.0, d.randf_range(-3.0, 3.0), 0.0), "tint": Parts.CONC_DARK * d.randf_range(0.42, 0.60), "a": Vector4(4.2, 24.0, 0.0, 0.0), "r": 1.2, "wear": 0.9, "b": Vector4(0.0, 0.0, 0.8, 0.3)})
 			at -= h * 2.0
 			i += 1
 		_shut()
@@ -483,22 +496,22 @@ func canopy(x0: float, x1: float, y: float, foot: float, z0: float, z1: float, o
 	# 중도리와 함석. 뒤가 높아 빗물이 앞으로 흐른다
 	var a: float = x0 - over
 	var b: float = x1 + over
-	var fall_: float = 9.0
+	var fall_: float = 4.0
 	for t in [0.03, 0.34, 0.66, 0.97]:
 		var pz: float = lerpf(z0 - 14.0, z1 + 14.0, float(t))
-		k.bar(Kit.S.CHANNEL, Vector3(a + 3.0, top - 3.0 - fall_ * (1.0 - float(t)), pz), Vector3(b - 3.0, top - 3.0 - fall_ * (1.0 - float(t)), pz), 3.0, 2.0, Kit.M.PAINT, {"tint": tint * 0.8, "wear": 0.6, "a": Vector4(0.9, 0.0, 0.0, 0.0)})
+		k.bar(Kit.S.CHANNEL, Vector3(a + 3.0, top - 1.0 - fall_ * (1.0 - float(t)), pz), Vector3(b - 3.0, top - 1.0 - fall_ * (1.0 - float(t)), pz), 3.0, 2.0, Kit.M.PAINT, {"tint": tint * 0.8, "wear": 0.6, "a": Vector4(0.9, 0.0, 0.0, 0.0)})
 	var n: int = maxi(2, int((b - a) / 33.0))
 	var gone: Array = o.get("gone", [d.randi_range(1, maxi(1, n / 3)), d.randi_range(n / 2, n - 2)])
 	var long_: float = z1 - z0 + 36.0
 	var slope: float = rad_to_deg(atan(fall_ / (z1 - z0 + 28.0)))
-	# 카메라가 지붕보다 높으면 함석의 윗면이 보인다. 없으면 뒷줄의 트러스가 지붕 위에 뜬다. 면의 높이는 앞 처마에 맞춘다. 가운데에 맞추면 물받이와의 사이로 뒤가 비친다
-	_open(Vector3(a, top - 6.0, z0 - 18.0), Vector3(b, top - 3.0, z1 + 18.0), {"sides": "t", "tol": 11.0, "hollow": true})
+	# 카메라가 지붕보다 높으면 함석의 윗면이 보인다. 없으면 뒷줄의 트러스가 지붕 위에 뜬다. 윗면은 평평한 면 하나에 담기므로 기울기를 작게 잡는다. 크면 골이 그 면에서 벗어나 줄줄이 뚫린다
+	_open(Vector3(a, top - 6.5, z0 - 18.0), Vector3(b, top - 1.0, z1 + 18.0), {"sides": "t", "tol": 7.5, "hollow": true})
 	for i in n:
 		if gone.has(i):
 			continue
 		var cx: float = a + (b - a) * (float(i) + 0.5) / float(n)
 		var loose: bool = d.randf() < 0.12
-		k.put(Kit.S.WAVE, Vector3(cx, top - 6.0 - fall_ * 0.5 - (2.0 if loose else 0.0), (z0 + z1) * 0.5), Vector3((b - a) / float(n) * 0.5 + 1.2, long_ * 0.5, 1.6), Kit.M.TIN, {"rot": Vector3(90.0 + slope + (2.0 if loose else 0.0), 0.0, d.randf_range(-0.6, 0.6)), "tint": tin * d.randf_range(0.8, 1.15), "a": Vector4(7.6, 1.5, 0.0, 0.0), "b": Vector4((b - a) / float(n) + 2.0, long_, d.randf_range(0.35, 0.8), 0.0), "seed": 100 + i, "takes": false})
+		k.put(Kit.S.WAVE, Vector3(cx, top - 6.5 - (1.0 if loose else 0.0), (z0 + z1) * 0.5), Vector3((b - a) / float(n) * 0.5 + 1.2, long_ * 0.5, 1.6), Kit.M.TIN, {"rot": Vector3(90.0 + slope + (0.3 if loose else 0.0), 0.0, d.randf_range(-0.6, 0.6)), "tint": tin * d.randf_range(0.8, 1.15), "a": Vector4(7.6, 1.5, 0.0, 0.0), "b": Vector4((b - a) / float(n) + 2.0, long_, d.randf_range(0.35, 0.8), 0.0), "seed": 100 + i, "takes": false})
 	_shut()
 	# 앞 처마의 물받이와 내림관
 	k.bar(Kit.S.CHANNEL, Vector3(a - 2.0, top - 1.0, z1 + 19.0), Vector3(b + 2.0, top - 1.0, z1 + 19.0), 3.4, 3.4, Kit.M.PAINT, {"tint": DEEP * 1.2, "wear": 0.6, "a": Vector4(0.8, 0.0, 0.0, 0.0)}, 90.0)

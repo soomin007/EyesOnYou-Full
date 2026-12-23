@@ -198,7 +198,7 @@ func _plant() -> void:
 	k.reopen(floor_)
 	for i in 34:      # 턱의 앞에 굴러 나온 조각
 		var r: float = d.randf_range(1.6, 4.6)
-		k.put(Kit.S.ROCK, Vector3(d.randf_range(-14.0, 262.0), GROUND + r * 0.34, d.randf_range(-82.0, -46.0)), Vector3(r * d.randf_range(1.0, 1.7), r, r * d.randf_range(0.9, 1.4)), Kit.M.CONCRETE, {"rot": Vector3(d.randf_range(-20.0, 20.0), d.randf_range(0.0, 180.0), 0.0), "tint": Parts.CONC_DARK * d.randf_range(0.5, 0.9), "a": Vector4(r * 0.5, 3.0, 0.0, 0.0), "r": 0.4})
+		k.put(Kit.S.ROCK, Vector3(d.randf_range(-14.0, 262.0), GROUND + r * 0.5, d.randf_range(-82.0, -46.0)), Vector3(r * d.randf_range(1.0, 1.7), r, r * d.randf_range(0.9, 1.4)), Kit.M.CONCRETE, {"rot": Vector3(d.randf_range(-20.0, 20.0), d.randf_range(0.0, 180.0), 0.0), "tint": Parts.CONC_DARK * d.randf_range(0.5, 0.9), "a": Vector4(r * 0.5, 3.0, 0.0, 0.0), "r": 0.4})
 	k.close()
 	ru.digger(86.0, GROUND - 78.0, -160.0, 1.0, [Vector3(126.0, 300.0, -174.0), Vector3(200.0, 236.0, -174.0), Vector3(236.0, 366.0, -174.0)], {"tool": "bucket"})
 	ru.crusher(400.0, GROUND, LINE, 1.0, {"pile": 0.0})
@@ -331,7 +331,7 @@ func _pile() -> void:
 	var d: RandomNumberGenerator = st.dice(Vector3(PEAK, 2.0, 4.0))
 	for i in 90:      # 굴러 나온 돌
 		var r: float = d.randf_range(1.6, 4.4)
-		k.put(Kit.S.ROCK, Vector3(d.randf_range(2010.0, 2600.0), GROUND + r * 0.34, d.randf_range(-148.0, -56.0)), Vector3(r * d.randf_range(1.0, 1.6), r, r * d.randf_range(0.9, 1.4)), Kit.M.CONCRETE, {"rot": Vector3(d.randf_range(-20.0, 20.0), d.randf_range(0.0, 180.0), 0.0), "tint": Parts.CONC_DARK * d.randf_range(0.6, 1.0), "a": Vector4(r * 0.5, 3.0, 0.0, 0.0), "r": 0.4})
+		k.put(Kit.S.ROCK, Vector3(d.randf_range(2010.0, 2600.0), GROUND + r * 0.5, d.randf_range(-148.0, -56.0)), Vector3(r * d.randf_range(1.0, 1.6), r, r * d.randf_range(0.9, 1.4)), Kit.M.CONCRETE, {"rot": Vector3(d.randf_range(-20.0, 20.0), d.randf_range(0.0, 180.0), 0.0), "tint": Parts.CONC_DARK * d.randf_range(0.6, 1.0), "a": Vector4(r * 0.5, 3.0, 0.0, 0.0), "r": 0.4})
 	k.close()
 
 # ── 끝. 땅 밑으로 내려가는 계단집 ────────────────────────────

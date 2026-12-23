@@ -318,6 +318,7 @@ func _frame() -> void:
 	var mid: int = k.masses.size()
 	ru.slab(1800.0, 2262.0, 330.0, PARTY + 4.0, FRONT + 24.0, 1, {"lip": false, "thick": 17.0, "bite": 44.0, "bars": 8})
 	k.face(mid, "l", Vector3(1800.0, 330.0, PARTY + 4.0), Vector3(1816.0, 347.0, FRONT + 24.0))      # 잘린 왼쪽 끝
+	k.face(mid, "r", Vector3(2210.0, 330.0, PARTY + 4.0), Vector3(2240.0, 347.0, FRONT + 24.0), {"tol": 12.0})      # 뜯긴 오른쪽 끝의 단면
 	_lid(1800.0, BREAK)
 	ru.slab(BREAK + 24.0, 2852.0, ROOF - 18.0, PARTY + 4.0, PARTY + 96.0, 1, {"lip": false, "thick": 18.0, "bite": 40.0, "bars": 6})      # 맨 위층의 뒤쪽 반은 아직 붙어 있다
 	# 마지막 기둥은 허리에서 부러졌고, 꺾여 내려온 바닥판이 그 위에 걸려 있다
