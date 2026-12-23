@@ -1,4 +1,4 @@
-// 라이벌의 제어 코어가 앉은 낮은 받침. 치수와 뼈의 자리는 scripts/gfx/actors/RivalSocketRig.gd 와 같다.
+// 라이벌의 제어 코어가 앉은 낮은 받침과, 그 전기로 포탄을 쏘는 포탑. 치수와 뼈의 자리는 scripts/gfx/actors/RivalSocketRig.gd 와 같다.
 //
 // 바닥에 넓게 깔린 쇠 받침 위에 경첩 넷이 박혀 있고, 눈꺼풀처럼 휜 껍질이 거기서 솟아 가운데의 코어를 감싼다.
 // 무너지면 껍질이 경첩에서 양옆으로 넘어가 눕는다.
@@ -168,6 +168,115 @@ void coat(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out flo
 	else if (id < 4.5) { col = mix(LAMP_DEEP, LAMP, smoothstep(0.35, 0.95, n.z)); shine = 0.95; glow = 1.0; }
 	else if (id < 5.5) { col = DARK; shine = 0.35; }
 	else { col = mix(LAMP * 1.1, LAMP_HOT, smoothstep(0.45, 0.98, n.z)); shine = 0.95; glow = 1.0; }
+}
+#endif
+
+// ── 제어 코어의 전기를 받아 포탄을 쏘아 올리는 포탑(scripts/boss/RivalMortar.gd). 포신은 하늘로 기운다 ──
+// 바닥에 박은 판과 도는 받침. 원점은 바닥 가운데이고, 포신의 축은 38 위에 있다.
+#ifdef MORTAR_BASE
+vec2 form(vec3 p) {
+	vec3 q = above(p, 13.0);
+	vec3 a = vec3(abs(q.x), q.yz);
+	vec3 b = vec3(a.xy, abs(q.z));
+	vec2 r = vec2(slab(q, vec3(0.0, -2.2, 0.0), vec3(24.0, 2.2, 13.0), 0.9), 1.0);
+	r = both(r, vec2(bolt_up(b, vec3(20.0, -4.4, 8.6), 1.7), 4.0));
+	r = both(r, vec2(groove(drum(q, vec3(0.0, -4.0, 0.0), vec3(0.0, -10.0, 0.0), 13.5, 0.9), q.y + 7.0, 0.7, 0.9), 3.0));
+	// 위로 갈수록 좁아지는 몸통. 앞면에 켜진 줄이 있다.
+	float body = smax(side_of(a.xy, vec2(11.5, -10.0), vec2(19.0, -4.5)), max(-30.0 - q.y, q.y + 9.5), 1.0);
+	body = smax(body, b.z - 8.4, 1.4);
+	body = max(body, -max(box2(q.xy, vec2(0.0, -18.0), vec2(1.9, 5.6), 1.4), 7.4 - q.z));
+	r = both(r, vec2(body, 2.0));
+	r = both(r, vec2(drum(q, vec3(0.0, -22.4, 7.6), vec3(0.0, -13.6, 7.6), 1.05, 0.4), 5.0));
+	r = both(r, vec2(bolt(a, vec3(7.4, -13.0, 8.4), 1.1), 4.0));
+	r = both(r, vec2(bolt(a, vec3(5.8, -24.0, 8.4), 1.1), 4.0));
+	// 포신을 뒤에서 받치는 볼
+	return both(r, vec2(raise(line2(q.xy, vec2(0.0, -38.0), vec2(0.0, -26.0)) - 9.0, q.z + 9.6, 1.9, 0.6), 1.0));
+}
+
+void coat(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out float shine, out float glow) {
+	vec3 q = above(p, 13.0);
+	glow = 0.0;
+	if (id < 1.5) livery(q, SHELL_DEEP * 1.30, 0.45, worn, pit, col, shine);
+	else if (id < 2.5) livery(q + 30.0, SHELL, 0.40, worn, pit, col, shine);
+	else if (id < 3.5) steel(q * 0.6, IRON * 0.62, worn, pit, col, shine);
+	else if (id < 4.5) steel(q * 0.6, IRON * 0.90, worn, pit, col, shine);
+	else { col = LAMP; shine = 0.95; glow = 1.0; }
+}
+#endif
+
+// 뒤에서 올라온 전원이 들어가는 함. 원점은 함 밑의 바닥이고 opt.x 쪽에 포탑이 있다.
+#ifdef MORTAR_INLET
+vec2 form(vec3 p) {
+	vec3 q = above(p, 8.0);
+	q.x *= opt.x;
+	vec2 r = vec2(slab(q, vec3(0.0, -1.4, 0.0), vec3(5.4, 1.4, 6.0), 0.6), 3.0);
+	r = both(r, vec2(drum(q, vec3(0.0, -2.0, 0.0), vec3(0.0, -30.0, 0.0), 2.4, 0.4), 3.0));
+	r = both(r, vec2(slab(q, vec3(0.0, -36.0, 0.0), vec3(4.8, 6.4, 5.6), 1.1), 1.0));
+	r = both(r, vec2(bolt(vec3(abs(q.x), abs(q.y + 36.0), q.z), vec3(3.2, 4.7, 5.6), 0.8), 4.0));
+	// 함에서 몸통으로 건너가는 살과, 포신 끝으로 들어가는 굵은 전선
+	r = both(r, vec2(drum(q, vec3(3.0, -33.0, -3.0), vec3(14.0, -27.0, -3.0), 2.0, 0.4), 3.0));
+	vec2 hose = along(q, vec3(3.6, -39.5, 2.0), vec3(12.0, -44.0, 3.0), vec3(8.4, -28.5, 2.0));
+	return both(r, vec2(hose.x - 1.6 - 0.20 * sin(hose.y * 46.0), 5.0));
+}
+
+void coat(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out float shine, out float glow) {
+	vec3 q = above(p, 8.0);
+	glow = 0.0;
+	if (id < 1.5) livery(q + 12.0, SHELL_DEEP * 1.45, 0.45, worn, pit, col, shine);
+	else if (id < 3.5) steel(q * 0.6, IRON * 0.60, worn, pit, col, shine);
+	else if (id < 4.5) steel(q * 0.6, IRON * 0.90, worn, pit, col, shine);
+	else rubber(q, vec3(0.070, 0.062, 0.088), worn, pit, col, shine);
+}
+#endif
+
+// 포신을 앞에서 붙드는 볼. 원점은 포신의 축
+#ifdef MORTAR_CHEEK
+vec2 form(vec3 q) {
+	vec2 r = vec2(raise(line2(q.xy, vec2(0.0), vec2(0.0, 13.0)) - 8.8, q.z - 9.6, 1.9, 0.6), 1.0);
+	r = both(r, vec2(drum(q, vec3(0.0, 0.0, 9.0), vec3(0.0, 0.0, 14.2), 5.0, 0.9), 3.0));
+	r = both(r, vec2(bolt(q, vec3(0.0, 0.0, 14.2), 2.1), 4.0));
+	return both(r, vec2(bolt(vec3(abs(q.x), q.yz), vec3(4.8, 14.6, 11.4), 1.2), 4.0));
+}
+
+void coat(vec3 q, vec3 n, float id, float worn, float pit, out vec3 col, out float shine, out float glow) {
+	glow = 0.0;
+	if (id < 1.5) livery(q + 21.0, PLATE * 0.92, 0.35, worn, pit, col, shine);
+	else steel(q * 0.6, IRON * (id < 3.5 ? 0.62 : 0.92), worn, pit, col, shine);
+}
+#endif
+
+// 포신. 오른쪽으로 뻗게 굽고 게임이 45도로 세운다. 위아래가 같아야 왼쪽으로 놓아도 뒤집혀 보이지 않는다.
+#ifdef MORTAR_TUBE
+vec2 form(vec3 q) {
+	vec3 a = vec3(q.x, abs(q.y), q.z);
+	float g = length(q.yz);
+	float d = drum(q, vec3(-13.0, 0.0, 0.0), vec3(22.0, 0.0, 0.0), 6.7, 0.5);
+	d = max(d, -max(5.4 - g, max(8.6 - q.x, q.x - 18.6)));                                       // 코일이 앉은 자리는 가늘다
+	vec2 r = vec2(d, 1.0);
+	r = both(r, vec2(ball(q, vec3(-13.0, 0.0, 0.0), 7.4), 2.0));
+	r = both(r, vec2(drum(q, vec3(-10.5, 0.0, 0.0), vec3(-6.4, 0.0, 0.0), 8.2, 0.7), 3.0));
+	r = both(r, vec2(drum(q, vec3(5.6, 0.0, 0.0), vec3(8.8, 0.0, 0.0), 8.0, 0.7), 3.0));
+	r = both(r, vec2(drum(q, vec3(18.4, 0.0, 0.0), vec3(25.0, 0.0, 0.0), 8.4, 1.0), 2.0));
+	r.x = max(r.x, -max(g - 5.0, 21.0 - q.x));
+	float s = (fract((q.x - 8.8) / 2.45) - 0.5) * 2.45;
+	r = both(r, vec2(max(length(vec2(s, g - 6.0)) - 0.95, max(8.9 - q.x, q.x - 18.4)), 5.0));                // 켜진 코일 네 줄
+	// 반동을 받아 내는 막대 둘
+	r = both(r, vec2(drum(a, vec3(-8.0, 9.4, 0.0), vec3(7.0, 9.4, 0.0), 1.5, 0.3), 3.0));
+	r = both(r, vec2(drum(a, vec3(6.0, 9.4, 0.0), vec3(20.0, 9.4, 0.0), 0.95, 0.2), 4.0));
+	return both(r, vec2(slab(a, vec3(20.4, 8.6, 0.0), vec3(1.5, 2.2, 2.2), 0.5), 3.0));
+}
+
+void coat(vec3 q, vec3 n, float id, float worn, float pit, out vec3 col, out float shine, out float glow) {
+	glow = 0.0;
+	if (id < 1.5) {
+		livery(q + 47.0, SHELL * 1.10, 0.35, worn, pit, col, shine);
+		if (q.x > 8.7 && q.x < 18.5) { col = DARK; shine = 0.35; }
+	}
+	else if (id < 2.5) livery(q + 5.0, PLATE * 0.95, 0.30, worn, pit, col, shine);
+	else if (id < 3.5) steel(q * 0.6, IRON * 0.64, worn, pit, col, shine);
+	else if (id < 4.5) steel(q * 0.6, IRON * 0.95, worn, pit, col, shine);
+	else { col = mix(LAMP_DEEP, LAMP, smoothstep(0.30, 0.90, n.z)); shine = 0.95; glow = 1.0; }
+	col *= mix(1.0, 0.55, smoothstep(21.0, 25.5, q.x) * step(id, 2.5));                                     // 포구의 그을음
 }
 #endif
 

@@ -135,6 +135,11 @@ MACHINES: dict[str, tuple] = {
         "in_l": ("SOCKET_IN", [-10, -32, 26, 39], STILL, [-1, 0, 0, 0]),
         "in_r": ("SOCKET_IN", [-16, -32, 26, 39], STILL, [1, 0, 0, 0]),
         "core": ("SOCKET_CORE", [-17, -37, 34, 38], STILL, PLAIN),
+        "mort_base": ("MORTAR_BASE", [-26, -50, 52, 52], STILL, PLAIN),
+        "mort_in_l": ("MORTAR_INLET", [-16, -48, 24, 50], STILL, [-1, 0, 0, 0]),
+        "mort_in_r": ("MORTAR_INLET", [-8, -48, 24, 50], STILL, [1, 0, 0, 0]),
+        "mort_cheek": ("MORTAR_CHEEK", [-10, -10, 20, 34], STILL, PLAIN),
+        "mort_tube": ("MORTAR_TUBE", [-22, -13, 49, 26], STILL, PLAIN),
     }),
     # 지켜야 할 코어. 움직이는 마디가 없어 한 덩어리로 굽는다.
     "defense_core": (3, {
