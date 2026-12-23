@@ -902,7 +902,7 @@ func _wave_count_case() -> void:
 	await get_tree().process_frame
 
 # 감시 회랑의 빔은 요원의 화면 둘레만 훑는다. 화면 안에서 켜지거나 꺼지지 않아야 하고, 관문 앞에 서 있으면 문이 제때 열려야 한다.
-# 폰은 화면이 1600px까지 넓어지므로 두 폭에서 본다. 정비 갱도는 예전처럼 방 전체를 훑는다.
+# 폰은 화면이 1600px까지 넓어지므로 두 폭에서 본다. 정비 갱도는 화면과 상관없이 굴 전체를 훑는다.
 func _sweep_beam_case() -> void:
 	var win: Window = get_window()
 	for wide in [1280, 1600]:
@@ -939,9 +939,12 @@ func _sweep_beam_case() -> void:
 	var tunnel: Node = await _boot("route_escape_conceal", 13)
 	_clear_enemies()
 	var log: Dictionary = {}
-	await _watch_beam(tunnel, log, 350.0, 1450.0, 4.0)
-	await _watch_beam(tunnel, log, 1450.0, 1450.0, 18.0)
-	_check("정비 갱도의 빔은 방 전체를 훑는다", absf(float(log["cycle"]) - 10.5) <= 0.2 and float(log["from"]) == 420.0 and float(log["to"]) >= 3380.0,
+	var cfg: Dictionary = (tunnel.get("_map_data") as Dictionary)["sweep_beam"]
+	var span: Vector2 = Vector2(float(cfg["x_start"]), float(cfg["x_end"]))
+	var lap: float = (span.y - span.x) / float(cfg["speed"]) + float(cfg["rest"]) + float(cfg["telegraph"])
+	await _watch_beam(tunnel, log, float(cfg["arm_x"]) + 10.0, span.x + 600.0, 4.0)
+	await _watch_beam(tunnel, log, span.x + 600.0, span.x + 600.0, 18.0)
+	_check("정비 갱도의 빔은 굴 전체를 훑는다", absf(float(log["cycle"]) - lap) <= 0.2 and float(log["from"]) == span.x and float(log["to"]) >= span.y,
 		"%.0f~%.0f, 간격 %.1f초" % [float(log["from"]), float(log["to"]), float(log["cycle"])])
 	tunnel.queue_free()
 	await get_tree().process_frame
@@ -953,6 +956,7 @@ func _watch_beam(stage: Node, got: Dictionary, x0: float, x1: float, sec: float)
 	var gate: Object = stage.get("mid_gate") as Object
 	var beam: SweepBeam = (stage.get("gimmicks") as StageGimmicks)._sweep_beam_node
 	var dt: float = 1.0 / 60.0
+	var feet: float = float(stage.get("GROUND_Y")) - 1.0
 	got.merge({"touch": 0, "opens": 0, "shut": 0.0, "open": 0.0, "warn": 99.0, "cycle": 99.0, "popped": "", "from": 0.0, "to": 0.0}, true)
 	var phase: String = beam._phase
 	var was_open: bool = bool(gate.get("_mid_gate_pass_open"))
@@ -961,7 +965,7 @@ func _watch_beam(stage: Node, got: Dictionary, x0: float, x1: float, sec: float)
 	var n: int = roundi(sec / dt)
 	p.set("clear_protect", true)
 	for i in n:
-		p.global_position = Vector2(lerpf(x0, x1, float(i) / float(n)), 599.0)
+		p.global_position = Vector2(lerpf(x0, x1, float(i) / float(n)), feet)
 		p.velocity = Vector2.ZERO
 		await get_tree().physics_frame
 		var t: float = float(i) * dt
