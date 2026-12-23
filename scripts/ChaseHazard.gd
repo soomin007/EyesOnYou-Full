@@ -62,6 +62,9 @@ func setup(start: float, spd: float, gap: float = 700.0, stop: float = INF, ax: 
 	_stop_active = is_finite(stop)
 	z_index = 4                    # 플레이어(0) 위 · 삼켜지면 붕괴가 플레이어를 덮는다
 	position = Vector2(_edge, 0.0) if axis == "x" else Vector2(0.0, _edge)
+	_from = start
+	if _build_baked():
+		return
 	_build_body()
 	_front = Fx.canvas(self, _draw_front)
 
@@ -226,10 +229,14 @@ const ROCK: Color = Color(0.34, 0.31, 0.29)
 const SOIL: Color = Color(0.50, 0.44, 0.39)
 const EMBER: Color = Color(1.0, 0.46, 0.16)
 var _front: Node2D = null
+var _dust: Node2D = null               # 구운 더미에서만 쓴다. 먼지가 구르는 돌 뒤에 깔리도록 따로 그린다
 var _clock: float = 0.0
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if _heap != null:
+		_dust.queue_redraw()
+		_roll_rocks()
 	if _front != null:
 		_front.queue_redraw()
 
@@ -239,6 +246,106 @@ func _put(along: float, out: float) -> Vector2:
 
 static func _h(n: float) -> float:
 	return fposmod(sin(n * 12.9898 + 4.137) * 43758.5453, 1.0)
+
+# ── 3D 로 구운 더미 ─────────────────────────────────────────
+# 깨진 콘크리트가 쌓인 토막 셋을 겹쳐 이어 붙이고, 덩이들이 그 뒤에서 솟았다가 다시 묻힌다. 토막은 겉이 위를 보게 구웠으므로
+# 옆에서 밀려올 때는 눕힌다. 구운 그림을 쓰지 않거나 웹에서 아직 오지 않았으면 아래의 예전 그림을 쓴다.
+const TILE: float = 128.0
+const BIG: int = 27                    # 더미 메시의 뼈 1 부터. 뼈 0 은 붙박이다
+const SMALL: int = 18                  # 앞에서 구르는 작은 돌. 남은 뼈는 떨어지는 잔해가 쓴다
+const FALLING: int = 10
+var _heap: BakedProp = null
+var _small: BakedProp = null
+var _from: float = 0.0
+var _rolling: Array[PackedFloat32Array] = []   # 돌마다 [반지름, 처음 자리, 한 바퀴 거리, 선두를 따라간 자리, 도는 쪽]
+var _falls: int = 0
+
+# 메시의 원점. 더미가 모두 원점보다 위에 있어야 위아래로 밝기가 갈리지 않는다(셰이더의 tall).
+func _mid() -> Vector2:
+	return Vector2(0.0, V_BOT + 40.0) if axis == "x" else Vector2(640.0, 180.0)
+
+func _build_baked() -> bool:
+	var a0: float = V_TOP if axis == "x" else H_LEFT
+	var a1: float = V_BOT if axis == "x" else H_RIGHT
+	var area := Rect2(_put(a0, -170.0) - _mid(), Vector2.ZERO).expand(_put(a1, 170.0) - _mid())
+	const EDGE := Vector3(0.52, 0.49, 0.45)
+	_heap = BakedProp.make("chase", "chase_heap_" + axis, _couple_heap, 1.0, area, EDGE)
+	if _heap == null:
+		return false
+	_small = BakedProp.make("chase", "chase_small", _couple_small, 1.0, Rect2(-900.0, -1700.0, 1800.0, 2100.0), EDGE)
+	for i in BIG + SMALL:
+		var small: bool = i >= BIG
+		var k: float = float(i - BIG if small else i)
+		var h1: float = _h(k * 1.7 + (40.0 if small else 9.0))
+		var h2: float = _h(k * 6.1 + (13.0 if small else 0.0))
+		var span: Vector2 = Vector2(-40.0, 760.0) if axis == "x" else Vector2(-120.0, 1400.0)
+		var along: float = lerpf(span.x, span.y, (k + 0.15 + 0.7 * _h(k * 2.1 + (5.0 if small else 0.0))) / float(SMALL if small else BIG))
+		_rolling.append(PackedFloat32Array([6.0 + 7.0 * h1 if small else 15.0 + 19.0 * h1 * h1, h2, 190.0 + 120.0 * h1, along, 1.0 if axis == "x" or h2 > 0.5 else -1.0]))
+	# 먼지는 더미 뒤에 깔고, 더미의 속은 어둠이 덮는다.
+	_dust = Fx.canvas(self, _draw_dust)
+	add_child(_heap)
+	var deep := Color(0.030, 0.027, 0.032)
+	var clear := Color(deep.r, deep.g, deep.b, 0.0)
+	var p := MeshPainter.new()
+	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_CONCRETE, 0.7)
+	p.quad(_put(a0, -4600.0), _put(a1, -4600.0), _put(a1, -86.0), _put(a0, -86.0), deep, deep, deep, deep)
+	p.quad(_put(a0, -86.0), _put(a1, -86.0), _put(a1, -34.0), _put(a0, -34.0), deep, deep, clear, clear)
+	p.commit(self, 0, "Body")
+	add_child(_small)
+	for n: BakedProp in [_heap, _small]:
+		n.position = _mid()
+		n.middle = 400.0 - _mid().y if axis == "x" else -_mid().y
+		n.dim(0.50)
+	_roll_rocks()
+	_front = Fx.canvas(self, _draw_debris)
+	return true
+
+func _couple_heap(p: MachinePainter) -> void:
+	var a0: float = V_TOP if axis == "x" else H_LEFT
+	var a1: float = V_BOT if axis == "x" else H_RIGHT
+	# 부러진 구조재. 뿌리는 토막 뒤에 묻힌다.
+	var n: int = int((a1 - a0) / TILE)
+	for i in n:
+		var at: Vector2 = _put(a0 + TILE * (float(i) + 0.15 + 0.7 * _h(float(i) * 3.3 + 1.0)), -52.0) - _mid()
+		var lean: float = (_h(float(i) * 5.1 + 2.0) - 0.5) * 1.9
+		var id: String = ["girder_a", "slab", "girder_b"][(i * 2 + int(3.0 * _h(float(i) * 7.7))) % 3]
+		p.put(id, 0, at, -4.0, (0.0 if axis == "x" else -PI * 0.5) + lean)
+	for i in BIG:
+		p.put(["rock_a", "rock_b", "rock_c"][i % 3], i + 1, Vector2.ZERO, -2.0)
+	var m: int = int(ceilf((a1 - a0) / TILE))
+	for i in m:
+		var bank: String = ["bank_a", "bank_c", "bank_b"][i % 3]
+		p.put(bank, 0, _put(a0 + TILE * (float(i) + 0.5), 8.0 - 27.0 * _h(float(i) * 4.1 + 2.0)) - _mid(), 0.0, (PI * 0.5 if axis == "x" else 0.0) + 0.26 * (_h(float(i) * 9.7) - 0.5))
+
+func _couple_small(p: MachinePainter) -> void:
+	for i in SMALL + FALLING:
+		p.put(["rock_a", "rock_b", "rock_c"][i % 3], i, Vector2.ZERO, 2.0)
+
+# 더미가 나아간 만큼 돌이 구른다. 더미가 버티는 동안에는 돌도 멈춘다. 큰 돌은 더미 뒤에서 솟았다가 묻히고,
+# 작은 돌은 앞면을 타고 굴러 내린다. 허공에 뜬 돌이 없도록 늘 제 반지름보다 가까이 둔다.
+func _roll_rocks() -> void:
+	var gone: float = absf(_edge - _from)
+	for i in BIG + SMALL:
+		var row: PackedFloat32Array = _rolling[i]
+		var small: bool = i >= BIG
+		var f: float = fposmod(row[1] + gone / row[2], 1.0)
+		var way: float = row[4]
+		var out: float = lerpf(-row[0] * 1.2 if small else -row[0] - 32.0, 4.0 + row[0] * (0.45 if small else 0.40), minf(1.0, 1.7 * sin(PI * f)))
+		var slide: float = (f - 0.5) * (110.0 if small and axis == "x" else 26.0) * way
+		var at: Vector2 = _put(row[3] + slide, out) - _mid()
+		var turn: float = way * gone / row[0] * 0.55 + TAU * row[1]
+		if small:
+			_small.pose(i - BIG, at, turn, row[0] / 32.0 * smoothstep(0.0, 0.14, f) * smoothstep(1.0, 0.86, f))
+		else:
+			_heap.pose(i + 1, at, turn, row[0] / 32.0)
+	for i in FALLING:
+		_small.pose(SMALL + i, Vector2.ZERO, 0.0, 0.0)
+	for d0 in _debris:
+		var d: Dictionary = d0
+		if not d.has("slot"):
+			d["slot"] = _falls % FALLING
+			_falls += 1
+		_small.pose(SMALL + int(d["slot"]), _debris_at(d) - _mid(), float(d["y"]) * 0.013 * (1.0 if float(d["w"]) > 18.0 else -1.0) + float(d["w"]), _debris_r(d) / 32.0)
 
 func _build_body() -> void:
 	var a0: float = V_TOP if axis == "x" else H_LEFT
@@ -282,19 +389,24 @@ func _beam(p: MeshPainter, long: float, h: float) -> void:
 	p.quad(Vector2(0.0, h - 3.0), Vector2(long - 1.0, h - 3.0), Vector2(long, h), Vector2(0.0, h), root, Color(0.21, 0.19, 0.18), Color(0.17, 0.155, 0.15), root)
 	p.quad(Vector2(long * 0.42, -h * 0.42), Vector2(long * 0.42 + 9.0, -h * 0.42), Vector2(long * 0.42 + 9.0, h * 0.42), Vector2(long * 0.42, h * 0.42), root, root, root, root)
 
-func _draw_front(ci: Node2D) -> void:
+# 앞쪽 먼지(경고대). 선두 밖으로 밀려 나오며 옅어진다. 폭은 예전 경고대(DUST_W의 1.7배)와 같다.
+func _draw_dust(ci: Node2D) -> void:
 	var a0: float = V_TOP if axis == "x" else H_LEFT
 	var a1: float = V_BOT if axis == "x" else H_RIGHT
-	var roll: float = _edge * (0.0021 if axis == "x" else -0.0034)
-	# 앞쪽 먼지(경고대). 선두 밖으로 밀려 나오며 옅어진다. 폭은 예전 경고대(DUST_W의 1.7배)와 같다.
 	var n: int = int((a1 - a0) / 74.0)
 	for i in n:
 		var f: float = fposmod(_clock * (0.34 + 0.16 * _h(float(i) * 1.9)) + _h(float(i) * 4.3), 1.0)
 		var along: float = a0 + 74.0 * (float(i) + 0.5) + 26.0 * sin(float(i) * 2.4 + _clock * 0.5)
 		var r: float = 52.0 + 44.0 * f
 		Fx.shape(ci, FxRecipes.K_STEAM, _put(along, -6.0 + DUST_W * 1.30 * f), Vector2(r, r), Color(SOIL.r, SOIL.g, SOIL.b, 0.62), 0.10 + 0.78 * f, (i * 11) % 64)
+
+func _draw_front(ci: Node2D) -> void:
+	var a0: float = V_TOP if axis == "x" else H_LEFT
+	var a1: float = V_BOT if axis == "x" else H_RIGHT
+	var roll: float = _edge * (0.0021 if axis == "x" else -0.0034)
+	_draw_dust(ci)
 	# 구르는 돌. 뒷줄은 크고 어둡고, 앞줄은 작고 밝다.
-	n = int((a1 - a0) / 30.0)
+	var n: int = int((a1 - a0) / 30.0)
 	for i in n:
 		var h1: float = _h(float(i) * 1.7 + 9.0)
 		var r1: float = 17.0 + 25.0 * h1 * h1
@@ -312,13 +424,23 @@ func _draw_front(ci: Node2D) -> void:
 			var e: Vector2 = _put(a0 + 44.0 * (float(i) + h2 * 3.0), 2.0)
 			Fx.shape(ci, FxRecipes.K_GLOW, e, Vector2(20.0, 20.0), Color(EMBER.r, EMBER.g, EMBER.b, 0.55))
 			Fx.shape(ci, FxRecipes.K_CORE, e, Vector2(2.6, 2.6), Color(EMBER.r, EMBER.g, EMBER.b, 0.9))
-	# 떨어지는 잔해: 돌고 있는 돌과 뒤로 끌리는 흙먼지.
+	_draw_debris(ci)
+
+func _debris_at(d: Dictionary) -> Vector2:
+	return Vector2(float(d["x"]) - _edge, float(d["y"])) if axis == "x" else Vector2(float(d["x"]), float(d["y"]) - _edge)
+
+func _debris_r(d: Dictionary) -> float:
+	return (float(d["w"]) + float(d["h"])) * 0.36
+
+# 떨어지는 잔해: 돌고 있는 돌과 뒤로 끌리는 흙먼지. 구운 더미에서는 돌을 뼈가 옮긴다.
+func _draw_debris(ci: Node2D) -> void:
 	for d0 in _debris:
 		var d: Dictionary = d0
-		var at: Vector2 = Vector2(float(d["x"]) - _edge, float(d["y"])) if axis == "x" else Vector2(float(d["x"]), float(d["y"]) - _edge)
-		var rr: float = (float(d["w"]) + float(d["h"])) * 0.36
+		var at: Vector2 = _debris_at(d)
+		var rr: float = _debris_r(d)
 		Fx.shape(ci, FxRecipes.K_STEAM, at + Vector2(0.0, -rr * 2.1), Vector2(rr * 1.3, rr * 2.4), Color(SOIL.r, SOIL.g, SOIL.b, 0.40), 0.30, int(d["w"]) % 64)
-		Fx.shape(ci, FxRecipes.K_ROCK, at, Vector2(rr, rr), ROCK, fposmod(float(d["y"]) * 0.0042 + float(d["w"]) * 0.1, 1.0), int(float(d["w"]) * 3.0) % 64)
+		if _heap == null:
+			Fx.shape(ci, FxRecipes.K_ROCK, at, Vector2(rr, rr), ROCK, fposmod(float(d["y"]) * 0.0042 + float(d["w"]) * 0.1, 1.0), int(float(d["w"]) * 3.0) % 64)
 	# 떨어진 자리의 분진: 옆으로 갈라져 피는 먼지 세 덩이와 튀는 조각.
 	for q0 in _puffs:
 		var q: Dictionary = q0
@@ -331,4 +453,4 @@ func _draw_front(ci: Node2D) -> void:
 			Fx.shape(ci, FxRecipes.K_STEAM, base + Vector2(side * 30.0 * ease, -8.0 - (14.0 if j == 1 else 5.0) * ease), Vector2(r3, r3 * 0.85), Color(SOIL.r, SOIL.g, SOIL.b, 0.55), 0.10 + 0.88 * f3, (int(base.x) * 3 + j * 17) & 63)
 		for j in 4:
 			var v: Vector2 = Vector2(-54.0 + 36.0 * float(j), -46.0 - 13.0 * float(j % 2))
-			Fx.shape(ci, FxRecipes.K_ROCK, base + v * f3 + Vector2(0.0, 74.0 * f3 * f3), Vector2.ONE * (3.4 * (1.0 - f3 * 0.6)), ROCK, f3, j * 9)
+			Fx.shape(ci, FxRecipes.K_ROCK, base + v * f3 + Vector2(0.0, 74.0 * f3 * f3), Vector2.ONE * (3.4 * (1.0 - f3 * 0.6)), ROCK if _heap == null else SOIL, f3, j * 9)

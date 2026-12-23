@@ -1,5 +1,5 @@
 class_name RivalSocketRig
-extends ActorRig
+extends MachineRig
 
 # 라이벌의 제어 코어가 앉은 낮은 받침. 라이벌의 눈꺼풀과 같은 쇠 껍질 두 장이 장치를 감싸듯 벌어져 있다.
 # 1막의 안테나 탑이 세로로 높은 것과 달리 이것은 바닥에 납작하고 넓다.
@@ -25,6 +25,7 @@ func _init() -> void:
 	head_top = -44.0
 	middle = -18.0
 	bounds = Rect2(-120.0, -90.0, 240.0, 110.0)
+	edge_light = Vector3(0.95, 0.74, 1.30)      # 라이벌의 보라
 
 func _leaves_body() -> bool:
 	return false
@@ -95,6 +96,30 @@ func _paint(p: ActorPainter) -> void:
 		p.stroke([Vector2(44.0 * d, -4.2), Vector2(39.0 * d, -4.2)], 1.3, DARK)
 		p.outline = true
 
+# ── 3D 로 구운 몸 ─────────────────────────────────────────
+
+func _sheet() -> String:
+	return "rival_socket"
+
+func _paint_baked(brush: BakedPainter) -> void:
+	var p: MachinePainter = brush as MachinePainter
+	p.outline = false
+	p.bone = CORE
+	p.chan = 1
+	p.glow(Vector2(0.0, -22.0), 46.0, 34.0, Color(LAMP.r, LAMP.g, LAMP.b, 0.55), 1.8, 26, 5)
+	p.put("base", BASE, Vector2.ZERO, -1.0)
+	p.put("out_l", OUT_L, Vector2.ZERO, 0.0, 0.0, true)
+	p.put("out_r", OUT_R, Vector2.ZERO, 0.0, 0.0, true)
+	p.put("core", CORE, Vector2.ZERO, 0.6, 0.0, true)
+	p.put("in_l", IN_L, Vector2.ZERO, 1.0, 0.0, true)
+	p.put("in_r", IN_R, Vector2.ZERO, 1.0, 0.0, true)
+	p.chan = 0
+	p.outline = true
+
+func _dress_baked() -> void:
+	mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(CORE, 0.0, -22.0, 12.0)]))
+	mat.set_shader_parameter("calm", 0.5)
+
 func _pose(dt: float) -> void:
 	var fallen: bool = b("_collapsed")
 	var t: float = f("_col_t")
@@ -115,3 +140,5 @@ func _pose(dt: float) -> void:
 		var at := Vector2(d * (27.0 if inner else 36.0) + shake, -8.0)
 		put(int(id), at, d * (ang * (0.8 if inner else 1.0) + drop * (0.92 if inner else 1.0)))
 	glow.x = 0.86 + 0.07 * sin(clock * 2.0) if not fallen else maxf(0.0, 1.0 - t / 0.4)
+	if baked != "":
+		mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(LAMP.r * glow.x * 1.1, LAMP.g * glow.x * 0.9, LAMP.b * glow.x * 1.3, 46.0)]))

@@ -1,5 +1,5 @@
 class_name DroneRig
-extends ActorRig
+extends MachineRig
 
 # 드론. 양옆 회전날개로 떠 있는 남보라 육각 기체. 앞쪽에 큰 외눈이 달려 요원을 따라 눈동자를 굴린다.
 # 배 밑 집게에 폭탄이 보이면 곧 떨어뜨린다는 뜻이다. 떨어뜨리고 나면 다시 차오를 때까지 집게가 비어 있다.
@@ -21,6 +21,11 @@ const CLAW_L: int = 5
 const CLAW_R: int = 6
 const STREAK_L: int = 7
 const STREAK_R: int = 8
+# 구운 몸에만 있는 뼈. 도는 동안의 번진 원판과 멎은 날개를 바꿔 보여 준다.
+const DISC_L: int = 9
+const DISC_R: int = 10
+const BLADE_L: int = 11
+const BLADE_R: int = 12
 
 var _lean: float = 0.0
 var _bob: float = 0.0
@@ -118,6 +123,42 @@ func _paint_hull(p: ActorPainter) -> void:
 	p.shape(p.smooth([Vector2(-3.8, -6.4), Vector2(2.0, -8.9), Vector2(8.2, -7.0), Vector2(10.6, -2.4), Vector2(6.8, -4.4), Vector2(2.6, -5.0), Vector2(-1.6, -3.6)], 4), INDIGO.lightened(0.10))
 	p.sep = 0.0
 
+# ── 3D 로 구운 몸 ─────────────────────────────────────────
+
+func _sheet() -> String:
+	return "drone"
+
+func _paint_baked(p: BakedPainter) -> void:
+	p.part("bomb", BOMB_BONE, -1, 0.0, -1.0)
+	p.bone = BOMB_BONE
+	p.glow(Vector2(1.25, 0.6), 4.6, 4.6, Color(1.0, 0.80, 0.35, 0.6))
+	p.part("claw_l", CLAW_L, -1, 0.0, -0.5, 0.0, true)
+	p.part("claw_r", CLAW_R, -1, 0.0, -0.5, 0.0, true)
+	p.part("hull", HULL, -1, 0.0, 2.0, 0.0, true)
+	for side in [0, 1]:
+		var i: int = side
+		p.part("motor", ROTOR_L + i, -1, 0.0, 1.5, 0.0, true)
+		p.part("blade", BLADE_L + i, -1, 0.0, 1.5)
+		# 돌아가는 날개. 하나하나 보이지 않고 얇은 원판으로 번진다. 앞쪽 테가 뒤쪽보다 밝다.
+		p.bone = DISC_L + i
+		p.outline = false
+		p.lit()
+		p.disc(Vector2.ZERO, 9.4, 1.7, Color(0.70, 0.75, 0.92, 0.30), 0.0, 20)
+		(p as MachinePainter).arc(Vector2.ZERO, Vector2(9.2, 1.6), 0.0, PI, 0.6, Color(0.92, 0.95, 1.0, 0.70), 0.9)
+		p.bone = STREAK_L + i
+		p.disc(Vector2.ZERO, 3.4, 0.9, Color(1.0, 1.0, 1.0, 0.45), 0.0, 12)
+	p.part("iris", EYE_BONE, -1, 0.0, 4.0, 0.0, false, false)
+	p.bone = EYE_BONE
+	p.chan = 1
+	p.glow(Vector2.ZERO, 9.5, 9.5, Color(IRIS.r * 0.8, IRIS.g * 0.85, IRIS.b, 0.50), 2.0)
+	p.chan = 0
+
+func _dress_baked() -> void:
+	# 몸통이 배 밑의 폭탄과 집게에 그늘을 드리운다
+	mat.set_shader_parameter("bars", PackedVector4Array([Vector4(100 + HULL, -5.0, 6.0, 4.2), Vector4.ZERO, Vector4.ZERO, Vector4.ZERO,
+			Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]))
+	mat.set_shader_parameter("bar_z", PackedVector4Array([Vector4(2.9, 0.0, 0.0, 0.0), Vector4.ZERO]))
+
 func _pose(dt: float) -> void:
 	var v: Vector2 = vel()
 	var fwd: float = v.x * face()
@@ -157,6 +198,20 @@ func _place(at: Vector2, ang: float) -> void:
 		hide_bone(BOMB_BONE)
 	put(CLAW_L, tip(HULL, Vector2(-2.6, 6.2)), ang + _open * 0.55)
 	put(CLAW_R, tip(HULL, Vector2(3.4, 6.2)), ang - _open * 0.55)
+	if baked == "":
+		return
+	if _dying < 0.35:
+		put(DISC_L, tip(ROTOR_L, Vector2(0.0, -5.3)), ang * 0.6)
+		put(DISC_R, tip(ROTOR_R, Vector2(0.0, -5.3)), ang * 0.6)
+		hide_bone(BLADE_L)
+		hide_bone(BLADE_R)
+	else:
+		for i in [DISC_L, DISC_R, STREAK_L, STREAK_R]:
+			hide_bone(int(i))
+		put(BLADE_L, tip(ROTOR_L, Vector2(0.0, -5.0)), ang * 0.6)
+		put(BLADE_R, tip(ROTOR_R, Vector2(0.0, -5.0)), ang * 0.6 + 0.12)
+	if _dying >= 0.0 and glow.x < 0.30:
+		hide_bone(EYE_BONE)          # 눈이 꺼지면 검은 유리만 남는다
 
 # 날개가 멎으며 빙글 돌아 떨어지고, 바닥에서 한 번 튄다.
 func _pose_dying(t: float, dt: float) -> void:

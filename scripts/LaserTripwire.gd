@@ -26,6 +26,49 @@ func _ready() -> void:
 	add_to_group("laser_tripwire")
 	z_index = 2
 	material = Fx.material()
+	_dress.call_deferred()          # 방향과 길이는 _ready 다음에 정해지기도 한다
+
+var _kit: BakedProp = null           # 3D 로 구운 발신기(TexLook). 예전 그림에는 빛의 양 끝에 아무것도 없었다
+var _from: float = 0.0               # 빛이 나오는 자리와 닿는 자리(발신기의 유리)
+var _to: float = 0.0
+
+# 구운 발신기. 빛이 나오는 쪽은 면에 붙는다. 맞은편도 면이면 거기에 받는 쪽을 붙이고, 허공이면 옆에 가는 대를 세워 받친다.
+func _dress() -> void:
+	if RoomPages.now("actors/gear") == null:
+		return
+	for i in 2:
+		await get_tree().physics_frame           # 갓 놓인 벽과 바닥은 물리 한 걸음 뒤에야 잡힌다
+	var near: float = _surface(24.0, -30.0, 0.0)
+	var far: float = _surface(length - 24.0, length + 12.0, -1.0)
+	_kit = BakedProp.make("gear", "eye %d %d %d %d" % [roundi(rad_to_deg(direction.angle())), roundi(near), roundi(far), roundi(length)], func(p: MachinePainter) -> void:
+		var turn: float = direction.angle()
+		if far >= 0.0:
+			p.put("eye", 0, direction * far, 0.0, turn + PI)
+		else:
+			var side: Vector2 = direction.rotated(PI * 0.5) * 7.2
+			var a: float = near + 3.0
+			var b: float = length - 24.0
+			var n: int = ceili((b - a) / 20.0)
+			for i in n + 1:
+				p.put("rod", 0, side + direction * lerpf(a, b, float(i) / float(n)), -2.0, turn)
+			p.put("catch", 0, direction * length, 0.0, turn)
+		p.put("eye", 0, direction * near, 1.0, turn), 60.0, Rect2(-24.0, -24.0, 48.0, 48.0).expand(direction * (length + 24.0) - Vector2(24.0, 24.0)).expand(direction * (length + 24.0) + Vector2(24.0, 24.0)))
+	if _kit == null:
+		return
+	_from = near + 12.0
+	_to = far - 12.0 if far >= 0.0 else length - 3.5
+	_kit.show_behind_parent = true
+	_kit.middle = 0.0
+	add_child(_kit)
+
+# 빛의 길 위 a 에서 b 로 가며 처음 만나는 면의 자리. 발판의 끝에 걸친 빛도 있어 양옆까지 본다. 없으면 none
+func _surface(a: float, b: float, none: float) -> float:
+	for off: float in [0.0, 8.0, -8.0]:
+		var at: Vector2 = global_position + direction.orthogonal() * off
+		var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(at + direction * a, at + direction * b, 1))
+		if not hit.is_empty():
+			return (Vector2(hit["position"]) - global_position).dot(direction)
+	return none
 
 func _get_player() -> Node2D:
 	if _player == null or not is_instance_valid(_player):
@@ -70,9 +113,10 @@ func _draw() -> void:
 		a = 0.18
 	var c: Color = COL_LASER.lerp(COL_ALARM, 1.0 if hot > 0.0 else 0.0)
 	var col := Color(c.r, c.g, c.b, a)
-	var endp: Vector2 = direction * length
-	Fx.thread(self, Vector2.ZERO, endp, 6.0 + 9.0 * hot, col, 1.0 + 1.6 * hot)
-	for at in [Vector2.ZERO, endp]:
+	var start: Vector2 = direction * _from if _kit != null else Vector2.ZERO
+	var endp: Vector2 = direction * (_to if _kit != null else length)
+	Fx.thread(self, start, endp, 6.0 + 9.0 * hot, col, 1.0 + 1.6 * hot)
+	for at in [start, endp]:
 		var p: Vector2 = at
 		Fx.shape(self, FxRecipes.K_GLOW, p, Vector2.ONE * (17.0 + 16.0 * hot), Color(c.r, c.g, c.b, 0.85 * a))
 		Fx.shape(self, FxRecipes.K_CORE, p, Vector2.ONE * (3.2 + 1.8 * hot), col)
@@ -80,6 +124,6 @@ func _draw() -> void:
 	if _cd <= 0.0:
 		for i in 2:
 			var f: float = 0.5 - 0.5 * cos(_age * 0.7 + float(i) * 2.6)
-			draw_set_transform(endp * f, direction.angle(), Vector2.ONE)
+			draw_set_transform(start.lerp(endp, f), direction.angle(), Vector2.ONE)
 			Fx.shape(self, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(20.0, 4.0), Color(1.0, 0.72, 0.64, 0.55))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

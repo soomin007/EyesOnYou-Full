@@ -1,5 +1,5 @@
 class_name SentinelRig
-extends ActorRig
+extends MachineRig
 
 # 격납고의 파수 기계 SENTINEL. 맞는 몸은 가운데 장갑 눈(가로 95, 세로 68)이고, 격납 요람에서 떼어 온 고리 네 조각이
 # 그 둘레를 돈다. 고리는 판정이 없는 틀이라 몸보다 뒤에 가늘게 그린다.
@@ -115,6 +115,18 @@ func _on_ring(a: float, r: float) -> Vector2:
 
 func _paint(p: ActorPainter) -> void:
 	var lens: Color = LENS[_tier]
+	_paint_fire(p)
+	for i in 4:
+		_paint_segment(p, i, lens)
+	_paint_core(p, lens)
+	_paint_pods(p)
+	_paint_crest(p)
+	_paint_shell_bottom(p, lens)
+	_paint_shell_top(p)
+	_paint_signals(p)
+
+# 몸 뒤에 깔리는 열기와 분사 불길. 구운 몸도 그대로 쓴다.
+func _paint_fire(p: ActorPainter) -> void:
 	# 열기
 	p.bone = HEAT
 	p.outline = false
@@ -127,14 +139,6 @@ func _paint(p: ActorPainter) -> void:
 			Vector2(8.0, 0.0), Color(1.0, 0.88, 0.62, 0.95), Color(1.0, 0.45, 0.12, 0.0))
 	p.glow(Vector2(10.0, 0.0), 44.0, 26.0, Color(1.0, 0.50, 0.18, 0.40), 2.0, 20)
 	p.outline = true
-	for i in 4:
-		_paint_segment(p, i, lens)
-	_paint_core(p, lens)
-	_paint_pods(p)
-	_paint_crest(p)
-	_paint_shell_bottom(p, lens)
-	_paint_shell_top(p)
-	_paint_signals(p)
 
 func _paint_segment(p: ActorPainter, i: int, lens: Color) -> void:
 	# 몸통에 박힌 유압 통
@@ -417,6 +421,90 @@ func _paint_signals(p: ActorPainter) -> void:
 	p.emit = 0.0
 	p.outline = true
 
+# ── 3D 로 구운 몸 ─────────────────────────────────────────
+# 눈과 열교환기와 고리 끝의 등은 구운 부품이 빛 채널을 따라 스스로 밝아지고, 번지는 빛과 예고등은 예전 그대로 그 위에 얹는다.
+
+func _sheet() -> String:
+	return "sentinel"
+
+func _paint_baked(brush: BakedPainter) -> void:
+	var p: MachinePainter = brush as MachinePainter
+	var lens: Color = LENS[_tier]
+	_paint_fire(p)
+	for i in 4:
+		_bake_segment(p, i, lens)
+	p.chan = 2
+	p.put("crest2" if _tier >= 2 else "crest0", CREST, Vector2.ZERO, -1.0)
+	p.chan = 0
+	p.put("pod_l", POD_L, Vector2.ZERO, -1.0)
+	p.put("pod_r", POD_R, Vector2.ZERO, -1.0)
+	p.chan = 2
+	p.put("core", CORE, Vector2.ZERO, 0.0)
+	p.chan = 0
+	# 눈
+	p.put("iris", IRIS, Vector2.ZERO, 0.5, 0.0, false, false)
+	p.chan = 1
+	p.put("eye%d" % _tier, EYE, Vector2.ZERO, 1.0, 0.0, true, false)
+	p.chan = 0
+	p.put("lid_b", LID_B, Vector2.ZERO, 1.6, 0.0, true, false)
+	p.put("lid_t", LID_T, Vector2.ZERO, 1.8, 0.0, true, false)
+	# 아래 분사구에서 내리쏘는 빛
+	p.outline = false
+	p.bone = SHELL_B
+	p.chan = 3
+	for s in [-1.0, 1.0]:
+		var x: float = 25.0 * float(s)
+		p.glow(Vector2(x, 38.0), 5.4, 13.0, Color(0.78, 0.88, 1.0, 0.85), 1.6, 16)
+		p.glow(Vector2(x, 39.0), 15.0, 22.0, Color(0.55, 0.70, 1.0, 0.22), 2.0, 16)
+	p.chan = 2
+	p.put("low%d" % _tier, SHELL_B, Vector2.ZERO, 3.0, 0.0, true)
+	p.put("top%d" % _tier, SHELL_T, Vector2.ZERO, 3.4, 0.0, true)
+	# 눈빛은 껍질 앞으로 번진다
+	p.outline = false
+	p.bone = EYE
+	p.chan = 1
+	p.glow(Vector2.ZERO, 40.0, 40.0, Color(lens.r, lens.g, lens.b, 0.42), 2.2, 24, 5)
+	p.bone = SHELL_B
+	p.chan = 3
+	p.glow(Vector2(0.0, 30.0), 22.0, 9.0, Color(lens.r, lens.g, lens.b, 0.16), 2.0)
+	p.chan = 0
+	p.outline = true
+	_paint_signals(p)
+
+func _bake_segment(p: MachinePainter, i: int, lens: Color) -> void:
+	var broken: bool = _tier >= 2 and i == 0        # 세 번째 페이즈에서는 오른쪽 위 조각이 반쯤 부서져 있다
+	p.put("sleeve", SLEEVE + i, Vector2.ZERO, -4.0)
+	p.put("seg2" if broken else ("seg1" if _tier >= 1 and i != 2 else "seg0"), SEG + i, Vector2.ZERO, -2.0)
+	p.outline = false
+	p.bone = SEG + i
+	p.chan = 3
+	for a in [-0.690, 0.690]:
+		if broken and float(a) > 0.0:
+			continue
+		var at: Vector2 = _on_ring(float(a), 56.2)
+		p.put("lamp%d" % _tier, SEG + i, at, -1.5, 0.0, false, false)
+		p.glow(at, 7.5, 7.5, Color(lens.r, lens.g, lens.b, 0.55), 2.2)
+	if broken:
+		p.put("lamp3", SEG + i, _on_ring(0.10, 57.0), -1.5, 0.2, false, false)
+		p.glow(_on_ring(0.10, 57.0), 12.0, 12.0, Color(HOT.r, HOT.g, HOT.b, 0.70), 2.2)
+	p.chan = 0
+	p.outline = true
+
+func _dress_baked() -> void:
+	# 껍질이 제 뒤의 고리와 유압 통에 그늘을 떨군다
+	mat.set_shader_parameter("bars", PackedVector4Array([Vector4(CORE + 100, -26.0, 26.0, 26.0), Vector4(CORE + 100, -42.0, 42.0, 9.0)]))
+	mat.set_shader_parameter("bar_z", PackedVector4Array([Vector4(3.0, 3.0, 0.0, 0.0)]))
+	# 과열로 멈추면 제 몸에서 방전이 튄다. 때릴 때인 그 순간에 몸이 어둠에 잠기지 않게 눈부심을 덜 탄다.
+	mat.set_shader_parameter("calm", 0.15)
+	_shed_light()
+
+# 눈빛이 눈꺼풀과 눈썹 테를, 속의 열이 껍질의 안쪽 턱을 물들인다. 밝기는 그때그때의 눈과 열을 따른다.
+func _shed_light() -> void:
+	var lens: Color = LENS[_tier]
+	mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(EYE, 0.0, 0.0, 9.0), Vector4(CORE, 0.0, 0.0, 8.0)]))
+	mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(lens.r * _eye * 0.9, lens.g * _eye * 0.9, lens.b * _eye * 0.9, 27.0),
+			Vector4(HOT.r * _heat * 1.5, HOT.g * _heat * 1.5, HOT.b * _heat * 1.5, 52.0)]))
+
 # ── 움직임 ────────────────────────────────────────────────
 
 func _pose(dt: float) -> void:
@@ -546,6 +634,12 @@ func _pose(dt: float) -> void:
 	glow.x = _eye
 	glow.y = _heat * (0.86 + 0.14 * sin(clock * 5.0))
 	glow.z = clampf(_eye * (0.35 + 0.65 * _open + 0.06 * sin(clock * 13.0)), 0.0, 1.2)
+	if baked != "":
+		_shed_light()
+		# 셰이더는 맞고 깜박이는 몸이 배경에 묻히지 않도록 비치는 몸을 일부러 진하게 그린다. 이 보스는 터진 척 숨으려고
+		# 옅어지는 것이라 그만큼 되돌린다.
+		var a: float = modulate.a
+		mat.set_shader_parameter("fade", (1.0 - sqrt(1.0 - a)) / a if a > 0.01 and a < 1.0 else 1.0)
 	_place(bob + shake + Vector2(0.0, hurt * 1.6), _lean + sin(clock * 0.9) * 0.018)
 
 func _watch(dt: float) -> void:

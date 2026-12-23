@@ -10,6 +10,7 @@ extends Node
 # 실패 시 [BOOT] FAIL 줄 + 종료 코드 1. 스크립트 에러 자체는 콘솔의 SCRIPT ERROR로 드러난다.
 # 맵을 띄우기 전에 scripts/ 의 모든 파일을 한 번씩 읽는다. --import 는 다른 화면에서만 쓰는 파일의 오류를 놓친다.
 # BOOT_SCRIPTS=1 이면 파일만 읽고 끝낸다(2초).
+# EOY_TEX=1 이면 그 방에서 불러 쓴 구운 그림이 모두 미리 받을 목록(RoomPages.needs)에 있는지도 본다. 웹에서는 빠진 것이 예전 그림으로 나온다.
 
 func _ready() -> void:
 	GameState.persist_blocked = true   # 하니스 의무 플래그
@@ -56,6 +57,9 @@ func _ready() -> void:
 				for lever in _unreachable_levers(stage):
 					fails += 1
 					print("[BOOT] FAIL ", rid, " seg", seg, " 레버", lever, " 밑에 디딜 곳이 없다")
+				for id in RoomPages.unlisted(rid, seg):
+					fails += 1
+					print("[BOOT] FAIL ", rid, " seg", seg, " 구운 그림 ", id, " 이 RoomPages.needs 에 없다")
 			# 잔여 상태 청소 · 다음 맵 부팅이 이전 맵의 pause/time_scale에 안 끌려가게.
 			get_tree().paused = false
 			Engine.time_scale = 1.0
