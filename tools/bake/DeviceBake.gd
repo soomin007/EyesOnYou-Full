@@ -30,7 +30,7 @@ func _run() -> void:
 		var row: Dictionary = e
 		var box: Rect2 = row["box"]
 		list.append({"name": row["name"], "page": row["page"], "dots": row["dots"], "x": box.position.x, "y": box.position.y, "w": box.size.x, "h": box.size.y,
-			"coat": bool(row.get("coat", false)), "own": bool(row.get("own", false)), "opt": row.get("opt", {})})
+			"coat": bool(row.get("coat", false)), "own": bool(row.get("own", false)), "opt": {"peak": row.get("peak", 1.0)}})
 		if only.is_empty() or _wanted(str(row["name"]), only):
 			_shoot(tr, make, row, job)
 	var f: FileAccess = FileAccess.open("%s/sheet.json" % job["out"], FileAccess.WRITE)

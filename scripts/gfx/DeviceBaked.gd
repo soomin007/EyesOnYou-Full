@@ -4,10 +4,225 @@ extends RefCounted
 # 구운 장치 조각(BakedDevice)으로 DeviceArt 와 StageProps 의 장치를 그린다. TexLook 이 켜져 있을 때 DeviceArt 의 함수가 첫머리에서 부른다.
 # 함수의 이름과 인자와 돌려주는 노드는 DeviceArt 와 같다. 부르는 쪽은 어느 그림인지 몰라도 되고, 움직임과 색은 그대로 노드에 준다.
 #
-# 방을 3D 로 구웠으면(BakedRoom.live) 붙박이는 방 그림에 이미 들어 있으므로 DeviceArt 가 빈 노드로 대신한다.
-# 여기서 붙박이까지 그리는 것은 아직 굽지 않은 방을 위해서다.
+# 붙박이를 방과 함께 구웠으면(DeviceArt.baked_in) 방 그림에 이미 들어 있으므로 DeviceArt 가 빈 노드로 대신한다. 그 밖에는 붙박이도 여기서 그린다.
 
-const WARM: Color = Color(1.0, 0.76, 0.36)
+const WARM: Color = Color(1.0, 0.80, 0.54)          # 나가는 문의 불빛
+const COOL: Color = Color(0.34, 0.78, 1.0)          # 대피 칸의 안전등
+
+static func _roof(y: float) -> Dictionary:
+	return {"roof": y} if y > -100000.0 else {}
+
+# ── 상태등 ────────────────────────────────────────────────
+
+const LAMPS: Array[Vector2] = [Vector2(14.0, 8.0), Vector2(20.0, 6.0), Vector2(8.0, 8.0)]      # 그림이 있는 크기
+
+# 테를 두른 등 하나와 그 둘레의 빛. 흰색으로 두고 노드의 modulate 로 물들인다.
+static func lamp(host: Node, at: Vector2, w: float, h: float, col: Color, z: int, reach: float, roof: float) -> Node2D:
+	var b := BakedDevice.new()
+	var o: Dictionary = _roof(roof)
+	b.halo(Vector2.ZERO, w * 0.5 + reach, h * 0.5 + reach, Color(1.0, 1.0, 1.0, 0.36), 1.8, o)
+	var best: Vector2 = LAMPS[0]
+	for e in LAMPS:
+		if absf(e.x - w) + absf(e.y - h) < absf(best.x - w) + absf(best.y - h):
+			best = e
+	o["grow"] = Vector2(w + 6.0, h + 6.0) / (best + Vector2(6.0, 6.0))
+	b.part("lamp%dx%d" % [int(best.x), int(best.y)], Vector2.ZERO, o)
+	var n: Node2D = b.commit(host, z, "Lamp")
+	n.position = at
+	n.modulate = col
+	return n
+
+# ── 관문 ──────────────────────────────────────────────────
+
+static func gate_frame(host: Node, at: Vector2, h: float, z: int) -> Node2D:
+	var b := BakedDevice.new()
+	b.shade(Vector2(0.0, 22.0), 84.0, 46.0, 0.36, 1.2)
+	for s in [-1.0, 1.0]:
+		var o: Dictionary = {"flip": float(s) < 0.0}
+		b.column("gate_post", Vector2(33.0 * float(s), 5.0), h - 3.0, 0.0, 0.0, o)
+		b.part("gate_shoe", Vector2(33.0 * float(s), h + 3.0), o)
+	b.part("gate_sill", Vector2(0.0, h))
+	b.part("gate_head", Vector2.ZERO)
+	var n: Node2D = b.commit(host, z, "GateFrame")
+	n.position = at
+	return n
+
+# 문짝. roof 는 문이 들어가 숨는 구동부의 아랫변(월드 y)이다.
+static func gate_door(host: Node, h: float, roof: float) -> Node2D:
+	var b := BakedDevice.new()
+	var o: Dictionary = _roof(roof)
+	b.column("slab", Vector2.ZERO, h - 192.0, 0.0, 0.0, o)
+	b.part("slab_foot", Vector2(0.0, h - 192.0), o)
+	return b.commit(host, 0, "GateDoor")
+
+static func gate_emitters(host: Node, at: Vector2, h: float, z: int) -> Node2D:
+	var b := BakedDevice.new()
+	b.shade(Vector2(0.0, 12.0), 54.0, 26.0, 0.30, 1.2)
+	for s in [-1.0, 1.0]:
+		b.column("emitter_post", Vector2(32.0 * float(s), 2.0), h - 10.0)
+	b.part("emitter_foot", Vector2(0.0, h))
+	b.part("emitter_top", Vector2.ZERO)
+	var n: Node2D = b.commit(host, z, "GateEmitters")
+	n.position = at
+	return n
+
+# 전선관은 벽에 붙박이고 등은 상태에 따라 색이 바뀐다. 돌려주는 노드는 등만 모은 것이다.
+static func signal_line(host: Node, pts: PackedVector2Array, z: int, col: Color) -> Node2D:
+	if not DeviceArt.baked_in("line"):
+		var b := BakedDevice.new()
+		for i in pts.size() - 1:
+			var d: Vector2 = pts[i + 1] - pts[i]
+			var turn: float = d.angle()
+			b.strip("pipe", pts[i] + Vector2(0.0, 2.2).rotated(turn), d.length(), 0.0, {"turn": turn})
+		for i in range(1, pts.size() - 1):
+			b.part("pipe_box", pts[i] + Vector2(0.0, 2.2))
+		b.commit(host, z, "SignalPipe")
+	var q := BakedDevice.new()
+	var spots := PackedVector2Array()
+	var left: float = 14.0
+	for i in pts.size() - 1:
+		var d2: Vector2 = pts[i + 1] - pts[i]
+		var t: float = left
+		while t < d2.length() - 3.0:
+			spots.append(pts[i] + d2.normalized() * t)
+			t += 24.0
+		left = t - d2.length()
+	for c in spots:
+		q.halo(c, 11.0, 11.0, Color(1.0, 1.0, 1.0, 0.42), 1.8)
+	for c in spots:
+		q.part("pip", c)
+	var n: Node2D = q.commit(host, z, "SignalLamps")
+	n.modulate = col
+	return n
+
+# ── 대피 칸 ───────────────────────────────────────────────
+
+static func niche(host: Node, at: Vector2, half: float, h: float, z: int) -> void:
+	var b := BakedDevice.new()
+	b.part("niche", Vector2.ZERO, {"own": COOL, "grow": Vector2(half / 90.0, h / 210.0)})
+	b.halo(Vector2(0.0, -h + 14.0), half * 0.85, 40.0, Color(0.40, 0.86, 0.97, 0.26), 1.7)
+	b.halo(Vector2(0.0, -h - 26.0), 46.0, 28.0, Color(0.40, 0.86, 0.97, 0.12), 1.6)
+	b.halo(Vector2(0.0, -4.0), half * 1.10, 18.0, Color(0.40, 0.86, 0.97, 0.22), 1.3)
+	var n: Node2D = b.commit(host, z, "Niche")
+	n.position = at
+
+# ── 레버와 표지판 ─────────────────────────────────────────
+
+static func lever_base(host: Node, z: int) -> Node2D:
+	var b := BakedDevice.new()
+	b.shade(Vector2(1.0, 30.0), 30.0, 7.0, 0.55, 1.0)
+	b.part("lever_base")
+	return b.commit(host, z, "LeverBase")
+
+# [도는 노드, 물들일 공]
+static func lever_handle(host: Node) -> Array[Node2D]:
+	var root := Node2D.new()
+	root.position = Vector2(0.0, 6.0)
+	host.add_child(root)
+	BakedDevice.new().part("lever_arm").commit(root, 0, "Rod")
+	var b := BakedDevice.new()
+	b.halo(Vector2(0.0, -37.0), 30.0, 30.0, Color(1.0, 1.0, 1.0, 0.46), 1.7, {"pulse": 0.76})
+	b.part("lever_knob")
+	return [root, b.commit(root, 0, "Knob")]
+
+# 줄 두 가닥에 매단 철판. 글은 부르는 쪽이 얹는다.
+static func sign_board(host: Node, at: Vector2, size: Vector2, hang: float, z: int) -> Node2D:
+	var b := BakedDevice.new()
+	var area := Rect2(at - size * 0.5, size)
+	b.shade(at + Vector2(5.0, 9.0), size.x * 0.62, size.y * 0.72, 0.34, 0.9)
+	if hang > 1.0:
+		for t in [0.13, 0.87]:
+			b.column("rope", Vector2(area.position.x + size.x * float(t), area.position.y - hang), hang + 2.0)
+	b.panel("board", area.grow(1.0), 13.0)
+	return b.commit(host, z, "SignBoard")
+
+# ── 셔터 ──────────────────────────────────────────────────
+
+# 문짝. 원점은 문 가운데. roof 는 문이 들어가 숨는 구동함의 아랫변(월드 y)이다.
+static func shutter_leaf(host: Node, w: float, h: float, roof: float) -> Node2D:
+	var o: Dictionary = _roof(roof)
+	o["grow"] = Vector2(w / 26.0, 1.0)
+	return BakedDevice.new().column("leaf", Vector2(0.0, -h * 0.5), h, 0.0, 52.0, o).commit(host, 0, "ShutterLeaf")
+
+static func shutter_case(host: Node, at: Vector2, up: float, z: int) -> Node2D:
+	var b := BakedDevice.new()
+	b.shade(Vector2(0.0, 6.0), 70.0, 30.0, 0.40, 1.2)
+	b.column("shutter_duct", Vector2(0.0, -up), up - 40.0)
+	b.part("shutter_head")
+	var n: Node2D = b.commit(host, z, "ShutterCase")
+	n.position = at
+	return n
+
+# 문이 타는 두 기둥과 바닥의 문턱. 원점은 바닥 가운데이고 구동함은 256 위에 있다(CycleShutter).
+static func shutter_sill(host: Node, at: Vector2, z: int) -> Node2D:
+	var b := BakedDevice.new()
+	b.column("shutter_guide", Vector2(0.0, -262.0), 262.0)
+	b.part("shutter_sill")
+	var n: Node2D = b.commit(host, z, "ShutterSill")
+	n.position = at
+	return n
+
+# ── 비밀 칸 ───────────────────────────────────────────────
+
+static func hatch(host: Node, size: Vector2, col: Color) -> Node2D:
+	var id: String = "hatch80" if absf(size.x - 80.0) <= absf(size.x - 70.0) else "hatch70"
+	var full: Vector2 = Vector2(80.0, 50.0) if id == "hatch80" else Vector2(70.0, 60.0)
+	var b := BakedDevice.new()
+	b.shade(Vector2(2.0, 5.0), size.x * 0.66, size.y * 0.74, 0.34, 1.0)
+	b.part(id, Vector2.ZERO, {"own": col, "grow": size / full})
+	b.halo(Vector2.ZERO, 24.0, 22.0, Color(col.r, col.g, col.b, 0.40), 1.6)
+	b.halo(Vector2.ZERO, size.x * 0.66, size.y * 0.95, Color(col.r, col.g, col.b, 0.10), 1.2)
+	return b.commit(host, 0, "HatchArt")
+
+# 줄에 매달려 내려오는 발판. 원점은 발판 가운데, 밟는 면은 y = -8. roof 는 감개의 아랫변(월드 y)이고 줄은 거기서 나온다.
+static func drop_deck(host: Node, w: float, roof: float) -> Node2D:
+	var b := BakedDevice.new()
+	var o: Dictionary = _roof(roof)
+	for s in [-1.0, 1.0]:
+		b.column("rope", Vector2((w * 0.5 - 10.0) * float(s), -330.0), 316.0, 0.0, 0.0, o)
+	b.shade(Vector2(0.0, 14.0), w * 0.54, 14.0, 0.34, 1.3)
+	b.strip("drop", Vector2(-w * 0.5, 0.0) + Vector2(1.0, 0.0), w, 24.0, {"own": DeviceArt.SAFE})
+	b.halo(Vector2(0.0, -4.0), w * 0.5, 12.0, Color(0.40, 0.86, 0.97, 0.26), 1.3)
+	return b.commit(host, 0, "DropDeck")
+
+# 발판을 매단 감개. at 은 감개 아랫변의 가운데다.
+static func drop_hoist(host: Node, at: Vector2, w: float) -> Node2D:
+	var b := BakedDevice.new()
+	b.shade(Vector2(0.0, 2.0), w * 0.68, 34.0, 0.32, 1.1)
+	b.part("hoist", Vector2.ZERO, {"grow": Vector2((w + 12.0) / 112.0, 1.0)})
+	var n: Node2D = b.commit(host, -1, "DropHoist")
+	n.position = at
+	return n
+
+# ── 줍는 것 ───────────────────────────────────────────────
+
+static var _pick: Dictionary = {}          # 구슬은 한꺼번에 여럿 나온다. 메시를 함께 쓴다
+
+# 결정 하나. half 는 반높이, wink 는 반짝임이 훑는 때(0~1). 나란히 놓인 것이 한꺼번에 반짝이지 않게 자리마다 다르게 준다.
+static func gem(host: Node, half: float, tint: Color, wink: float, glow: float = 0.0) -> Node2D:
+	var step: int = posmod(int(wink * 8.0), 8)
+	var key: String = "gem %.1f %s %d %.2f" % [half, tint.to_html(), step, glow]
+	if not _pick.has(key):
+		var b := BakedDevice.new()
+		b.halo(Vector2.ZERO, half * 1.9, half * 1.9, Color(tint.r, tint.g, tint.b, 0.20), 1.8)
+		if glow > 0.0:
+			b.halo(Vector2.ZERO, half * 2.9, half * 2.9, Color(tint.r, tint.g, tint.b, glow), 1.7, {"pulse": 0.76})
+		b.part("gem", Vector2.ZERO, {"tint": tint, "shine": (float(step) + 0.5) / 8.0, "grow": Vector2.ONE * (half / 15.6)})
+		_pick[key] = b.mesh()
+	var n: MeshInstance2D = BakedDevice.show(_pick[key], "common")
+	n.name = "Gem"
+	host.add_child(n)
+	return n
+
+# 회복 십자. half 는 반너비.
+static func cross(host: Node, half: float, tint: Color) -> Node2D:
+	var key: String = "cross %.1f %s" % [half, tint.to_html()]
+	if not _pick.has(key):
+		_pick[key] = BakedDevice.new().part("cross", Vector2.ZERO, {"tint": tint, "shine": 0.3, "grow": Vector2.ONE * (half / 14.6)}).mesh()
+	var n: MeshInstance2D = BakedDevice.show(_pick[key], "common")
+	n.name = "Cross"
+	host.add_child(n)
+	return n
 
 # ── 부서지는 엄폐물 ───────────────────────────────────────
 
@@ -90,10 +305,11 @@ static func exit_door(host: Node2D, bottom: float) -> void:
 	var word: String = Loc.t("출구")
 	var half: float = maxf(37.0, (UiKit.text_width(word, 15, 1) + 43.0) * 0.5)      # 낱말이 길면 표지가 함께 넓어진다
 	var b := BakedDevice.new()
-	b.halo(foot + Vector2(0.0, 2.0), 128.0, 17.0, Color(1.0, 0.62, 0.26, 0.20), 1.5)
+	b.halo(foot + Vector2(0.0, 2.0), 104.0, 13.0, Color(1.0, 0.76, 0.48, 0.26), 1.6)
 	b.part("exit", foot, {"own": WARM})
 	b.strip("exit_sign", foot + Vector2(-half, 0.0), half * 2.0, 30.0)
-	b.halo(foot + Vector2(0.0, -181.0), 96.0, 50.0, Color(1.0, 0.70, 0.32, 0.20), 1.7)
+	b.halo(foot + Vector2(4.0, -84.0), 74.0, 104.0, Color(1.0, 0.74, 0.44, 0.10), 1.8)
+	b.halo(foot + Vector2(0.0, -181.0), 88.0, 44.0, Color(1.0, 0.72, 0.40, 0.12), 1.8)
 	b.commit(host, 0, "ExitDoor")
 	var p := MeshPainter.new()
 	var y: float = bottom - 181.0

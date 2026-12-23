@@ -8,17 +8,17 @@
 방을 구울 때 함께 굽는 붙박이는 여기서 다루지 않는다(Devices.gd 의 place 를 방 스크립트가 부른다).
 여기서는 움직이거나 부서지거나 상태가 바뀌는 것, 그리고 아직 굽지 않은 방에 놓을 붙박이를 찍는다. 빛은 굽지 않는다.
 
-판(page)마다 나오는 그림 세 장(assets/baked/devices/):
-    <판>_a.webp   rgb 바탕색, a 투명도
-    <판>_b.webp   rg 굴곡(화면 기준 x 오른쪽, y 아래), b 광택과 재질, a 구석 그늘
-    <판>_c.webp   rgb 왼쪽 위, 위, 오른쪽 위에서 오는 빛이 가려지지 않는 정도, a 색을 입힐 몫이나 제 등이 비추는 빛
+판(page) 하나가 파일 하나(assets/baked/devices/<판>.room)이고 그림 세 장이 들어 있다. 어느 방에서 어느 판을 받을지는 BakedDevice.needs 가 셈한다.
+    a   rgb 바탕색, a 투명도
+    b   rg 굴곡(화면 기준 x 오른쪽, y 아래), b 광택과 재질, a 구석 그늘
+    c   rgb 왼쪽 위, 위, 오른쪽 위에서 오는 빛이 가려지지 않는 정도, a 색을 입힐 몫이나 제 등이 비추는 빛
 광택 칸의 뜻은 assets/shaders/device_baked.gdshader 의 머리말에 있다. 자리표는 scripts/gfx/BakedDevices.gd 에 적는다.
 """
 from __future__ import annotations
 
 import argparse
+import io
 import json
-import math
 import sys
 import tempfile
 import time
@@ -30,10 +30,11 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "bake"))
+import roomfile  # noqa: E402
 from hidden_desktop import isolated_env, run_hidden  # noqa: E402
 
 CACHE = ROOT / "build" / "bake" / "devices"
-OUT = ROOT / "assets" / "baked" / "devices"
 TABLE = ROOT / "scripts" / "gfx" / "BakedDevices.gd"
 PAD = 3                # 조각 둘레에 남기는 점. 작게 줄여 그릴 때 옆 조각이 번져 들어오지 않게 한다
 WORDS = {"04": "04", "17": "17", "09": "09", "C3": "C3", "7": "7"}      # 물건에 찍는 번호. 말에 따라 바뀌지 않는 숫자와 기호만 쓴다
@@ -109,12 +110,19 @@ def develop(row: dict) -> dict:
     safe = np.clip(ratio / 0.16, 0.0, 1.0) * (1.0 - lit)                  # 빛을 되쏘는 안전 칠
     power = np.max(glow, axis=-1)
     hue = glow / np.maximum(power, 1e-6)[..., None]
+    # 빛나는 자리의 밝기. 게임은 0.6 배부터 3.4 배까지를 광택 칸으로 읽는다. 그보다 어두운 빛은 색을 어둡게 해서 담는다
+    want = np.clip(power / float(row["opt"].get("peak", 1.0)), 0.0, 1.0) * 3.4
+    hue = hue * np.minimum(want / 0.6, 1.0)[..., None]
+    level = np.clip((want - 0.6) / 2.8, 0.0, 1.0)
+    level = 0.5 - np.sin(np.arcsin(1.0 - 2.0 * level) / 3.0)              # smoothstep 을 거꾸로 푼다
+    if row["coat"]:
+        hue = hue * (1.0 - 0.5 * mat[..., 2] * per[..., 0])[..., None]    # 색을 입힐 자리는 반사율 0.5 의 회색을 기준으로 삼는다
     base = base * (1.0 - lit)[..., None] + hue * lit[..., None]
     rough, metal = mat[..., 0] * per[..., 0], mat[..., 1] * per[..., 0]
     shine = np.clip(1.0 - rough, 0.0, 1.0)
     gloss = np.where(metal > 0.5, 0.62 + 0.24 * shine, np.where(shine > 0.86, 0.90, 0.10 + 0.46 * np.minimum(shine / 0.86, 1.0)))
     gloss = gloss * (1.0 - safe) + 0.0 * safe
-    gloss = np.where(lit > 0.5, 0.93 + 0.07 * np.clip(power / float(row["opt"].get("peak", 1.0)), 0.0, 1.0), gloss)
+    gloss = np.where(lit > 0.5, 0.952 + 0.048 * level, gloss)
     n = nrm[..., :3] * per
     n = np.where(some[..., None], n, np.array([0.0, 0.0, 1.0], np.float32))
     # 한 점짜리 자잘한 굴곡을 눌러 준다. 실제 크기에서는 지글거림으로만 보이고 파일은 두 배가 된다. 모서리와 볼트처럼 크게 꺾이는 곳은 남는다.
@@ -149,41 +157,6 @@ def bleed(img: np.ndarray, known: np.ndarray) -> np.ndarray:
 
 # ── 모으기 ────────────────────────────────────────────────
 
-IMPORT = """[remap]
-
-importer="texture"
-type="CompressedTexture2D"
-
-[deps]
-
-source_file="res://{res}"
-
-[params]
-
-compress/mode={mode}
-compress/high_quality=false
-compress/lossy_quality=0.9
-compress/hdr_compression=1
-compress/normal_map=2
-compress/channel_pack=0
-mipmaps/generate=true
-mipmaps/limit=-1
-roughness/mode=0
-roughness/src_normal=""
-process/channel_remap/red=0
-process/channel_remap/green=1
-process/channel_remap/blue=2
-process/channel_remap/alpha=3
-process/fix_alpha_border=false
-process/premult_alpha=false
-process/normal_map_invert_y=false
-process/hdr_as_srgb=false
-process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=0
-"""
-
-
 def place(blocks: list[tuple[str, int, int]], width: int) -> tuple[dict[str, tuple[int, int]], int]:
     """키 큰 것부터 왼쪽 위의 가장 낮은 자리에 놓는다(스카이라인)."""
     sky = [0] * width
@@ -201,8 +174,15 @@ def levels(x: np.ndarray, n: int) -> np.ndarray:
     return np.round(np.clip(x, 0.0, 1.0) * (n - 1)) / (n - 1)
 
 
+def webp(img: np.ndarray, quality: int) -> bytes:
+    """quality 가 0 이면 값을 그대로 지킨다."""
+    out = io.BytesIO()
+    im = Image.fromarray((np.clip(img, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8))
+    im.save(out, "WEBP", method=6, exact=True, **({"quality": quality} if quality else {"lossless": True, "quality": 100}))
+    return out.getvalue()
+
+
 def pack() -> None:
-    OUT.mkdir(parents=True, exist_ok=True)
     pages: dict[str, dict] = {}
     for row in rows():
         if not (CACHE / f"{row['name']}.bin").exists():
@@ -239,20 +219,15 @@ def pack() -> None:
         b[..., 3] = bleed(b[..., 3:4], solid)[..., 0]
         b = np.dstack([levels(b[..., 0], 128), levels(b[..., 1], 128), levels(b[..., 2], 64), levels(b[..., 3], 32)])
         c[..., 3] = levels(c[..., 3], 24)
-        for key, img, quality in (("a", a, 90), ("b", b, 0), ("c", c, 76)):
-            path = OUT / f"{page}_{key}.webp"
-            im = Image.fromarray((np.clip(img, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8))
-            if quality:
-                im.save(path, "WEBP", quality=quality, method=6, exact=True)
-            else:
-                im.save(path, "WEBP", lossless=True, quality=100, method=6, exact=True)
-            total += path.stat().st_size
-            imp = path.with_name(path.name + ".import")
-            if not imp.exists():                                   # 있으면 엔진이 적어 둔 번호를 살린다
-                imp.write_text(IMPORT.format(res=path.relative_to(ROOT).as_posix(), mode=1 if quality else 0), encoding="utf-8", newline="\n")
+        got_ = {"a": webp(a, 90), "b": webp(b, 0), "c": webp(c, 76)}
+        size = roomfile.bundle(page, {}, got_, "devices", True)
+        total += size
         sizes[page] = (width, tall)
-        kb = [round((OUT / f"{page}_{k}.webp").stat().st_size / 1024) for k in "abc"]
-        print(f"[pack] {page} {width}x{tall}, 조각 {len(got)}, {kb[0]} + {kb[1]} + {kb[2]} KB")
+        print(f"[pack] {page} {width}x{tall}, 조각 {len(got)}, " + " + ".join(str(round(len(v) / 1024)) for v in got_.values()) + " KB")
+    for old in (roomfile.BAKED / "devices").glob("*.room"):          # 이제 없는 판
+        if old.stem not in sizes:
+            old.unlink()
+    roomfile.write_table()
     write_table(sizes, table)
     print(f"[pack] 모두 {total / 1024 / 1024:.2f} MB")
 
@@ -292,7 +267,7 @@ def step(x: np.ndarray, lo: float, hi: float) -> np.ndarray:
     return t * t * (3.0 - 2.0 * t)
 
 
-def relight(d: dict, way: str = "L", tint=(0.36, 0.42, 0.48), zoom: float = 1.0, own=(1.0, 0.76, 0.36)) -> np.ndarray:
+def relight(d: dict, way: str = "L", tint=(0.36, 0.42, 0.48), zoom: float = 1.0, own=(1.0, 0.80, 0.54)) -> np.ndarray:
     """게임의 셰이더와 같은 셈으로 빛을 비춰 본다(assets/shaders/device_baked.gdshader 를 고치면 여기도 맞춘다)."""
     a, b, c = d["a"], d["b"], d["c"]
     base = np.power(np.clip(a[..., :3], 0, 1), 2.2)
@@ -328,7 +303,7 @@ def relight(d: dict, way: str = "L", tint=(0.36, 0.42, 0.48), zoom: float = 1.0,
     out = out + base * (safe * 0.17)[..., None]
     if d["top"] > 0:
         out = out + base * (c[..., 3] ** 2 * d["top"])[..., None] * np.power(np.array(own, np.float32), 2.2)
-    out = out * (1 - glow)[..., None] + (base * (0.6 + 2.8 * step(g, 0.93, 1.0))[..., None]) * glow[..., None]
+    out = out * (1 - glow)[..., None] + (base * (0.6 + 2.8 * step(g, 0.952, 1.0))[..., None]) * glow[..., None]
     m = np.maximum(out.max(-1, keepdims=True), 1e-4)
     out = curve(out) * 0.78 + out / m * curve(m) * 0.22
     out = np.power(np.clip(out, 0, 1), 1 / 2.2)

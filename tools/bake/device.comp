@@ -266,13 +266,17 @@ Skin dress(uint i, vec3 lp, vec3 wp, vec3 wn, float edge, out float coat) {
 			s.alb *= 0.8 + 0.4 * fbm(lp * 0.07 + seed, 3);
 			s.hgt = (noise(lp * 1.1) - 0.5) * 0.10;
 		} else if (mt == M_CRYSTAL) {
-			// 결정의 속. 깎은 면마다 다른 깊이의 빛이 비쳐 보인다
-			vec3 f = qrot(prim[i].rot, vec3(0.0, 1.0, 0.0));
-			float facet = h31(floor(wn * 6.0 + 20.0) + seed);
-			float vein = 1.0 - abs(2.0 * fbm(lp * 0.16 + wn * 1.7 + seed, 3) - 1.0);
-			s.rough = 0.06;
-			s.alb = prim[i].tint.rgb * (0.35 + 0.65 * facet);
-			s.emit = prim[i].tint.rgb * b.x * (0.25 + 0.75 * facet) * (0.55 + 0.8 * pow(vein, 5.0));
+			// 결정. 속에서 꺾인 빛이 보이는 것이라 방의 빛과 상관없이 늘 같은 모습이다. 면마다 밝기가 다르고, 빛을 바로 되쏘는 면만 하얗게 남긴다(coat 0).
+			const vec3 L = vec3(-0.452, -0.723, 0.522);
+			float facet = b.w > 0.5 ? 0.4 : h31(floor(wn * 5.0 + 20.0) + seed);      // b.w 1 이면 둥근 유리알이라 면을 가르지 않는다
+			float vein = 1.0 - abs(2.0 * fbm(lp * 0.13 + wn * 1.3 + seed, 2) - 1.0);
+			float e = 0.07 + 0.62 * pow(0.5 + 0.5 * dot(wn, L), 2.6) + 0.30 * pow(max(dot(wn, vec3(0.50, 0.66, 0.56)), 0.0), 4.0) + 0.14 * (facet - 0.4) + (b.w > 0.5 ? 0.0 : 0.16 * pow(vein, 8.0));
+			float hot = smoothstep(0.93, 0.985, dot(wn, normalize(L + vec3(0.0, 0.0, 1.0)))) * b.y;
+			hot = max(hot, b.z * smoothstep(1.3, 0.3, edge) * step(-0.25, -wn.y - wn.x));
+			s.rough = 0.10;
+			s.alb = prim[i].tint.rgb * 0.01;                                         // 모두 스스로 빛나는 자리로 여긴다
+			s.emit = prim[i].tint.rgb * mix(max(e, 0.03) * b.x, 1.5, hot);
+			coat = 1.0 - hot * 0.72;
 		}
 		if ((prim[i].m.w & 255u) > 0u) marks(i, wp, wn, s);
 		if (mt == M_COAT || mt == M_PLASTIC) {

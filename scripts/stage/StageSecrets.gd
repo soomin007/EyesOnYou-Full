@@ -184,7 +184,8 @@ func _spawn_drop_platform(start_pos: Vector2, end_pos: Vector2, w: float) -> Nod
 	# 얇은 철망 발판에 하늘색 테두리. 레버로 부른 발판임을 색으로 알린다.
 	var visual := Node2D.new()
 	body.add_child(visual)
-	DeviceArt.drop_deck(visual, w)
+	DeviceArt.drop_deck(visual, w, start_pos.y - DeviceArt.HOIST)
+	DeviceArt.drop_hoist(host, start_pos, w)
 	visual.position = start_pos
 	# 시작은 invisible + 콜리전 비활성 · 풀리기 전에 플레이어가 보이지 않는 발판에 부딪히지 않게
 	body.modulate.a = 0.0

@@ -26,11 +26,14 @@ var tint: Color = Fx.XP_GREEN
 var half: float = 14.6
 var _shine: float = 0.0
 var _pull: Vector2 = Vector2.ZERO    # 빨려 가는 방향과 빠르기(꼬리 그림용)
+var _art: Node2D = null              # 3D 로 구운 보석. 있으면 _draw 는 꼬리만 그린다
 
 func _ready() -> void:
 	add_to_group("exp_orb")
 	material = Fx.material()
 	_shine = fposmod(global_position.x * 0.0137, 1.6)   # 나란히 놓인 구슬이 한꺼번에 반짝이지 않게
+	if BakedDevice.here("common"):
+		_art = DeviceBaked.gem(self, half, tint, _shine / 1.6)
 	bounce_velocity = Vector2(randf_range(-80.0, 80.0), randf_range(-220.0, -120.0))
 
 func _process(delta: float) -> void:
@@ -69,6 +72,8 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, _pull.angle(), Vector2.ONE)
 		Fx.shape(self, FxRecipes.K_STREAK, Vector2(-reach, 0.0), Vector2(reach, 4.0), Color(tint.r, tint.g, tint.b, 0.75))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if _art != null:
+		return
 	Fx.shape(self, FxRecipes.K_GEM, Vector2.ZERO, Vector2(half, half), tint, clampf(fposmod(_shine, 1.9) / 0.45, 0.0, 1.0))
 
 # 오브 → 플레이어 직선에 막힌 지형(layer 1: 발판/바닥)이 없는지. 게이트 오브 흡인 게이팅용.

@@ -1,4 +1,4 @@
-"""구운 그림을 방이나 인물 하나마다 파일 하나로 묶고, 묶은 것의 이름표(scripts/gfx/RoomList.gd)를 적는다.
+"""구운 그림을 방이나 인물 하나마다(장치는 판 하나마다) 파일 하나로 묶고, 묶은 것의 이름표(scripts/gfx/RoomList.gd)를 적는다.
 
     python tools/bake/roomfile.py list               assets/baked/ 의 .room 을 읽어 이름표를 다시 적는다(브랜치를 합친 뒤에 돌린다)
     python tools/bake/roomfile.py gather             actors/ 에 낱장으로 놓인 <이름>_a.webp, <이름>_b.webp 를 묶고 낱장을 지운다
@@ -18,12 +18,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BAKED = ROOT / "assets" / "baked"
-KINDS = ("actors", "rooms")
+KINDS = ("actors", "devices", "rooms")
 TABLE = ROOT / "scripts" / "gfx" / "RoomList.gd"
 
 
 def bundle(name: str, plan: dict, pages: dict[str, bytes], kind: str = "rooms", mips: bool = False) -> int:
-    """pages 는 그림 이름 → webp. 같은 입력이면 같은 파일이 나온다. mips 는 줄여 그리는 그림(인물)에 켠다."""
+    """pages 는 그림 이름 → webp. 같은 입력이면 같은 파일이 나온다. mips 는 줄여 그리는 그림(인물, 장치)에 켠다."""
     files, blobs, at = {}, [], 0
     for page in sorted(pages):
         files[page] = [at, len(pages[page])]

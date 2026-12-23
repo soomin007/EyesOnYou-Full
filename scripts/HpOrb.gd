@@ -14,14 +14,20 @@ var collected: bool = false
 var _attract_v: float = 0.0
 var _shine: float = 0.0
 const TINT: Color = Color(1.0, 0.33, 0.33)
+var _art: Node2D = null      # 3D 로 구운 십자. 있으면 _draw 는 빛만 그린다
 
 func _ready() -> void:
 	add_to_group("hp_orb")
 	material = Fx.material()
+	if BakedDevice.here("common"):
+		_art = DeviceBaked.cross(self, 16.0, TINT)
 
 func _draw() -> void:
 	var beat: float = 0.5 + 0.5 * sin(_shine * 2.6)      # 느린 숨쉬기(초당 0.4회)
 	Fx.shape(self, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(30.0, 30.0), Color(TINT.r, TINT.g, TINT.b, 0.26 + 0.16 * beat))
+	if _art != null:
+		_art.scale = Vector2.ONE * (1.0 + 0.05 * beat)
+		return
 	Fx.shape(self, FxRecipes.K_CROSS, Vector2.ZERO, Vector2(16.0, 16.0) * (1.0 + 0.05 * beat), TINT, clampf(fposmod(_shine, 2.4) / 0.5, 0.0, 1.0))
 
 func _process(delta: float) -> void:

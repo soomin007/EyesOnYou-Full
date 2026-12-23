@@ -12,8 +12,11 @@ render_mode blend_premul_alpha;
 //   tex_c = rgb 왼쪽 위, 위, 오른쪽 위에서 오는 빛이 다른 부분에 가려지지 않는 정도, a 색을 입힐 몫이나 제 등이 비추는 빛
 // 꼭짓점
 //   UV      = 그림 자리. 빛무리는 -1~1 의 자리
-//   CUSTOM0 = xy 그림의 x 축이 향하는 쪽, z 뒤집혔으면 -1, w 종류: 0 물건, 1 등이 켜진 빛만, 2 빛무리, 3 색을 입히는 물건, 4 둥근 그늘
-//   CUSTOM1 = 종류 0 과 1 은 제 등의 색과 세기, 2 와 4 는 색과 몰린 정도, 3 은 입힐 색
+//   CUSTOM0 = xy 그림의 x 축이 향하는 쪽(빛무리와 그늘은 x 천천히 밝아졌다 어두워지는 몫, y 잘리는 높이), z 뒤집혔으면 -1,
+//             w 종류: 0 물건, 1 등이 켜진 빛만, 2 빛무리, 3 색을 입히는 물건, 4 둥근 그늘, 5 위가 잘리는 물건
+//   CUSTOM1 = 종류 0 과 1 은 제 등의 색과 세기, 2 와 4 는 색과 몰린 정도, 3 은 입힐 색과 훑고 지나가는 반짝임의 때(0 이면 없음),
+//             5 는 제 등의 색과 잘리는 높이(월드 y). 감겨 올라가는 문은 이 높이보다 위를 그리지 않아 상자 속으로 들어가 보인다
+//   COLOR   = 위아래로 흐려질 때의 몫(알파를 미리 곱한 흰색)
 // 흐려지게 하거나 물들일 때는 DeviceArt.fade, DeviceArt.lit 처럼 알파를 미리 곱한 modulate 를 쓴다.
 
 #include "res://assets/shaders/fx_light.gdshaderinc"
@@ -23,20 +26,25 @@ uniform sampler2D tex_b : filter_linear_mipmap, repeat_disable;
 uniform sampler2D tex_c : filter_linear_mipmap, repeat_disable;
 uniform sampler2D grid : filter_linear, repeat_disable;       // 방의 빛. 세 층(주된 빛과 방향 x, 위쪽 둘레 빛과 방향 y, 아래쪽 둘레 빛과 채움빛)
 uniform vec3 room = vec3(80.0, 1.0, 1.0);                     // 칸의 크기(월드 px), 가로 칸 수, 세로 칸 수
-uniform float roof = -100000.0;                               // 이 높이(월드 y)보다 위는 그리지 않는다. 감겨 올라가는 셔터가 쓴다
 
 varying vec2 v_uv;
 varying vec2 v_w;
+varying vec2 v_at;
 varying vec4 v_turn;                                          // 그림의 x 축과 y 축이 화면에서 향하는 쪽
 varying vec4 v_own;
 varying vec4 v_mod;
 varying float v_kind;
+varying vec2 v_more;                                          // 빛무리의 숨쉬기와 잘리는 높이
 
 void vertex() {
 	v_uv = UV;
 	v_own = CUSTOM1;
 	v_kind = CUSTOM0.w;
+	v_more = CUSTOM0.xy;
 	v_mod = COLOR;
+	// 알파만 내린 modulate 도 함께 흐려지게 한다. 그대로 두면 빛만 남은 유령처럼 보인다
+	if (v_mod.a < 0.999) v_mod.rgb *= min(1.0, v_mod.a / max(max(v_mod.r, v_mod.g), max(v_mod.b, 0.0001)));
+	v_at = VERTEX;
 	v_w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 	vec2 ax = (MODEL_MATRIX * vec4(CUSTOM0.xy, 0.0, 0.0)).xy;
 	vec2 ay = (MODEL_MATRIX * vec4(vec2(-CUSTOM0.y, CUSTOM0.x) * CUSTOM0.z, 0.0, 0.0)).xy;
@@ -66,9 +74,10 @@ vec4 lit_by(float layer) {
 
 void fragment() {
 	vec4 o = vec4(0.0);
-	if (v_kind > 3.5 || (v_kind > 1.5 && v_kind < 2.5)) {
+	if ((v_kind > 3.5 && v_kind < 4.5) || (v_kind > 1.5 && v_kind < 2.5)) {
 		// 빛무리와 그늘. 가운데가 짙고 가장자리로 갈수록 스러진다
 		float r = pow(max(1.0 - dot(v_uv, v_uv), 0.0), v_own.a);
+		r *= (1.0 - v_more.x * (0.5 - 0.5 * sin(TIME * 2.1))) * smoothstep(v_more.y - 0.5, v_more.y + 0.5, v_w.y);
 		o = v_kind > 3.5 ? vec4(0.0, 0.0, 0.0, v_own.r * r * v_mod.a) : vec4(v_own.rgb * r * v_mod.rgb, 0.0);
 	} else {
 		vec4 ta = texture(tex_a, v_uv, -0.6);
@@ -91,7 +100,8 @@ void fragment() {
 			float shine = clamp(mix(g > 0.875 ? 0.93 : (g - 0.10) * 1.87, (g - 0.62) * 4.167, metal), 0.0, 1.0);
 			// 화면 한 점 사이에 굴곡이 크게 바뀌면 반짝임을 무디게 한다. 그대로 두면 움직이는 발판의 볼트가 점점이 깜박인다.
 			shine *= 1.0 - 0.55 * smoothstep(0.20, 1.10, fwidth(nt.x) + fwidth(nt.y));
-			if (v_kind > 2.5) base = mix(base, base * 2.0 * v_own.rgb, tc.a);      // 차체 칠은 반사율 0.5 의 회색으로 구웠다
+			bool coat = v_kind > 2.5 && v_kind < 3.5;
+			if (coat) base = mix(base, base * 2.0 * v_own.rgb, tc.a);      // 색을 입힐 자리는 반사율 0.5 의 회색으로 구웠다
 
 			vec4 key = lit_by(0.0);
 			vec4 up_ = lit_by(1.0);
@@ -130,9 +140,15 @@ void fragment() {
 			c += base * safe * 0.17;
 			// 제 등이 비추는 빛
 			if (v_kind < 0.5) c += v_own.rgb * base * (tc.a * tc.a * v_own.a);
-			c = mix(c, base * (0.6 + 2.8 * smoothstep(0.93, 1.0, g)), glow);
+			vec3 shine_ = base * (0.6 + 2.8 * smoothstep(0.952, 1.0, g)) * (coat ? vec3(1.0) : v_own.rgb);
+			if (coat && v_own.a > 0.0) {
+				float s = (v_at.x * 0.8 + v_at.y * 0.5 - mix(-34.0, 110.0, fract(TIME * 0.42 + v_own.a))) / 5.0;
+				shine_ += (base * 1.6 + 0.10) * exp(-s * s);
+			}
+			c = mix(c, shine_, glow);
 			o = vec4(to_screen(c) * ta.a, ta.a) * v_mod;
+			if (v_kind > 4.5) o *= smoothstep(v_own.a - 0.5, v_own.a + 0.5, v_w.y);
 		}
 	}
-	COLOR = o * step(roof, v_w.y);
+	COLOR = o;
 }

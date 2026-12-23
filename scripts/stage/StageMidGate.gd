@@ -63,8 +63,8 @@ func _build_mid_gate() -> void:
 		_mid_gate_lamp.modulate = DeviceArt.DANGER
 	else:
 		DeviceArt.gate_frame(host, top, gate_h, -2)
-		DeviceArt.gate_door(_mid_gate_visual, gate_h)
-		_mid_gate_lamp = DeviceArt.lamp(_mid_gate_visual, Vector2(0.0, gate_h - 137.5), 20.0, 6.0, DeviceArt.DANGER)
+		DeviceArt.gate_door(_mid_gate_visual, gate_h, top_y + 6.0)
+		_mid_gate_lamp = DeviceArt.lamp(_mid_gate_visual, Vector2(0.0, gate_h - 137.5), 20.0, 6.0, DeviceArt.DANGER, 0, 26.0, top_y + 6.0)
 	if _mid_gate_mode == "lever":
 		var lv: Vector2 = g.get("lever", Vector2(_mid_gate_x - 480.0, host.GROUND_Y - 32.0))
 		var lever := host.secrets._spawn_lever(lv, "mid_gate_power")
