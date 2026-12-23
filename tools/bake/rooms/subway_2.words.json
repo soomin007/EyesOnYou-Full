@@ -1,0 +1,7 @@
+{
+ "transfer": ["환승", 54, false, 1],
+ "ground": ["지상", 54, false, 1],
+ "gate": ["개찰 구역", 54, false, 1],
+ "no_record": ["통행 기록 없음", 54, false, 1],
+ "silo": ["SILO-7 접근 통로", 54, false, 1]
+}
