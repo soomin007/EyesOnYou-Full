@@ -70,6 +70,7 @@ extends Node
 #   ㉛ 세로로 든 폰(12-23): 터치 기기를 세로로 들면 "기기를 가로로 돌려 주세요"가 뜨고 방이 멈추며, 밑에 가린 버튼은 눌리지 않는다. 가로로
 #      돌리면 이어진다. 컴퓨터의 세로로 긴 창에서는 뜨지 않는다.
 #   ㉜ 조작법 탭(12-23): 패드로 칸을 열어도 패드의 아무 단추로 빠져나온다. 폰에서 칸을 연 뒤 화면을 두드려도 그 칸에 마우스가 들어가지 않는다.
+#      기본값으로 되돌려도 P 가 일시정지로 남는다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -2372,6 +2373,8 @@ func _key_capture_case() -> void:
 	slot.pressed.emit()
 	await _tap(_key(KEY_H))
 	_check("키보드로는 바뀐다", slot.text == KeyNames.of(KEY_H), slot.text)
+	tab.call("_apply_default_keybindings")
+	_check("기본값으로 되돌려도 P 로 멈춘다", _key(KEY_P).is_action("pause"))
 	win.queue_free()
 	for id in before:
 		InputMap.action_erase_events(id)

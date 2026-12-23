@@ -296,7 +296,7 @@ func _apply_default_keybindings() -> void:
 		"attack":     [["key", KEY_J], ["key", KEY_X], ["mouse", MOUSE_BUTTON_LEFT], ["pad", JOY_BUTTON_X], ["axis", JOY_AXIS_TRIGGER_RIGHT, 1.0]],
 		"dash":       [["key", KEY_K], ["key", KEY_C], ["key", KEY_SHIFT], ["pad", JOY_BUTTON_B], ["pad", JOY_BUTTON_RIGHT_SHOULDER]],
 		"skill":      [["key", KEY_L], ["key", KEY_V], ["mouse", MOUSE_BUTTON_RIGHT], ["pad", JOY_BUTTON_Y]],
-		"pause":      [["key", KEY_ESCAPE], ["pad", JOY_BUTTON_START]],
+		"pause":      [["key", KEY_ESCAPE], ["key", KEY_P], ["pad", JOY_BUTTON_START]],
 	}
 	for action_id in defaults.keys():
 		if not InputMap.has_action(action_id):
