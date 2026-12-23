@@ -51,13 +51,15 @@ extends Node
 #   ⑳ 느려지는 연출(12-23): 시간을 늦추는 여섯 가지를 둘씩 겹쳐도 속도는 제때 돌아온다. 방금 맞거나 아슬아슬하게 피해서
 #      느려진 참이라도, 라이벌을 쓰러뜨린 박자와 체력을 잠그는 박자는 제 길이를 다 채운다. 체력을 잠그는 사이에 쓰러지면
 #      컷씬이 사망 화면을 덮지 않고, 요원이 먼저 쓰러졌으면 라이벌을 이긴 것이 아니며, 이긴 뒤에는 날아오던 탄에 다치지 않는다.
+#   ㉑ 조작 안내(12-23): 요원을 화살표로 움직이면 안내에 왼손 쪽 키(Z X C V)가 적히고, A 와 D 로 움직이면 되돌아온다. 메뉴에서 누른
+#      화살표는 세지 않고, 설정에서 지운 키는 적지 않는다. 갈림길 지도에서는 어느 점프 키로도 고를 수 없고, 누르면 ENTER 안내가 밝아진다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
 	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
-	"cover", "wave_count", "side_trip", "ending_record", "slow_time"]
+	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "key_guide"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -1855,3 +1857,53 @@ func _slow_by(stage: Node, kind: String) -> void:
 		"사망":
 			(stage.get("death") as StageDeath)._on_player_died()
 	stage.set("goal_reached", true)   # 박자 뒤에 오는 컷씬은 열지 않는다
+
+# ㉑ 조작 안내.
+func _key_guide_case() -> void:
+	var stage: Node = await _boot("route_back_alley", 0)
+	await _tap_key(KEY_RIGHT)
+	var said: String = GameState.controls_hint_line()
+	_check("화살표로 움직이면 왼손 쪽 키", said.begins_with("←/→ : 이동   Z : 점프   ↓ : 내려가기   X : 사격   C : 대시   V : 스킬"), said)
+	var kept: Array = InputMap.action_get_events("attack")
+	for e in kept:
+		if e is InputEventKey and (e as InputEventKey).physical_keycode == KEY_X:
+			InputMap.action_erase_event("attack", e)
+	_check("지운 키는 적지 않는다", GameState.action_label("attack") == "J", GameState.action_label("attack"))
+	InputMap.action_erase_events("attack")
+	for e in kept:
+		InputMap.action_add_event("attack", e)
+	await _tap_key(KEY_D)
+	said = GameState.controls_hint_line()
+	_check("A 와 D 로 움직이면 되돌아온다", said.begins_with("A/D : 이동   W : 점프   S : 내려가기   J : 사격   K : 대시   L : 스킬"), said)
+	stage.queue_free()
+	await get_tree().process_frame
+	await _tap_key(KEY_LEFT)
+	_check("메뉴에서 누른 화살표는 세지 않는다", not GameState.arrow_hand)
+	# 갈림길 지도. 뜨자마자와 초점이 온 뒤에 점프 키를 하나씩 눌러 본다.
+	get_tree().current_scene = null   # 장면을 바꿀 때 이 검사 장면까지 지워지지 않게 한다
+	GameState.start_main_game()
+	SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
+	var map: Node = await _arrive(SceneRouter.ROUTE_MAP)
+	for when in ["지도가 뜨자마자", "지도에 초점이 온 뒤에"]:
+		for code in [KEY_SPACE, KEY_Z, KEY_W, KEY_UP]:
+			await get_tree().create_timer(0.02).timeout
+			await _tap_key(code)
+			var lit: bool = is_instance_valid(map) and (map.get("_hint") as Control).scale.x > 1.01
+			_check("%s %s" % [when, OS.get_keycode_string(code)], GameState.route_history.is_empty() and lit,
+				"고른 길 %d, 안내가 밝아짐 %s" % [GameState.route_history.size(), str(lit)])
+		await get_tree().create_timer(1.6).timeout
+	await _tap_key(KEY_ENTER)
+	_check("ENTER 로는 들어간다", GameState.route_history.size() == 1, str(GameState.route_history))
+	if GameState.route_history.size() == 1:
+		(await _arrive(SceneRouter.STAGE)).queue_free()
+	await get_tree().process_frame
+
+func _tap_key(code: Key) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.physical_keycode = code
+		e.keycode = code
+		e.pressed = down
+		Input.parse_input_event(e)
+		await get_tree().process_frame
+		await get_tree().process_frame
