@@ -266,7 +266,7 @@ func ledge(x0: float, x1: float, y: float, z0: float, z1: float = 6.4, o: Dictio
 		var b: float = h.end.x + 10.0 if h.end.x + 34.0 < x1 else x1
 		frames.append(Vector2(a, b))
 		var cast: Dictionary = {"tint": tint * 1.08, "r": 1.2, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.8, 0.8), "takes": true}
-		var m: int = _open(Vector3(a, y, z0), Vector3(b, y + t, z1), {"sides": "lrt", "hollow": true})
+		var m: int = _open(Vector3(a, y, z0), Vector3(b, y + t, z1), {"sides": "blrt", "hollow": true})
 		var whole: Array[Vector4] = [Vector4(a, b, z0, z1)]
 		for one in _notched(whole, [h]):
 			k.block(Vector3(one.x, y, one.z), Vector3(one.y, y + t, one.w), Kit.M.CONCRETE, cast)
