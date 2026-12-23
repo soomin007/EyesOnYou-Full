@@ -25,6 +25,7 @@ CASES = ["reader-wasd-plain-ko", "rusher-wasd-plain-ko", "reader-wasd-plain-en",
          "reader-touch-plain-ko", "rusher-touch-plain-ko", "reader-touch-plain-en", "rusher-touch-plain-en",
          "reader-arrows-plain-ko", "rusher-arrows-plain-ko", "reader-wasd-skip-ko", "rusher-wasd-skip-ko",
          "reader-wasd-under-ko", "reader-wasd-past-ko", "reader-wasd-over-ko", "reader-wasd-tread-ko",
+         "reader-wasd-single-ko", "rusher-touch-single-ko",
          "rusher-wasd-fall-ko", "rusher-touch-fall-ko"]
 MARKS = [("control", "움직임"), ("shot", "사격"), ("target", "표적"), ("room", "첫 방"), ("foe", "적이 보임"), ("kill", "첫 처치"), ("clear", "방 끝"), ("died", "죽음"), ("again", "다시 섬")]
 

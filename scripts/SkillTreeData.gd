@@ -95,7 +95,7 @@ const LINES: Array = [
 # GameState.skills에 항상 tier 1로 들어 있고, 추가 티어 없음.
 const BASELINE: Dictionary = {
 	"dash": {"name": "대시", "desc": "짧게 내달립니다. 출발하는 순간에는 다치지 않습니다.", "family": FAMILY_MOBILITY, "active": true, "key": "dash"},
-	"double_jump": {"name": "이중 점프", "desc": "공중에서 한 번 더 뜁니다.", "family": FAMILY_MOBILITY, "active": false},
+	"double_jump": {"name": "더블 점프", "desc": "공중에서 한 번 더 뜁니다.", "family": FAMILY_MOBILITY, "active": false},
 }
 
 # ─── 스킬-적 상성 (밸런스) ──────────────────────────────────
