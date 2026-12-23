@@ -25,6 +25,10 @@ extends RefCounted
 #   "goal_pos":     Vector2 (goal_type == POSITION일 때만 의미)
 #   "camera_mode":  String  ("HORIZONTAL" / "VERTICAL" / "FIXED")
 #   "platforms":    Array of {"pos": Vector2, "w": float}
+#   "hurdles":      Array of {"x": 가운데, "w": 폭, "h": 높이}. 바닥에서 솟은 두 방향으로 단단한 덩어리.
+#                     아무 표시가 없으면 넘어야 하는 잔해이고, "floor": true 면 딛고 다니는 바닥의 한 단이다(아래 terrace).
+#   "ceilings":     Array of {"x0", "x1", "y"}. 머리 위를 막는 단단한 천장. y 가 밑면이고 위로는 화면 밖까지 꽉 차 있다.
+#   "camera_steps": true 면 화면의 아래 끝이 요원이 딛고 선 단을 따라간다(가로 맵만).
 #   "enemies":      Dictionary of {kind: Array}. 한 칸은 Vector2 하나거나, 성질을 붙인 사전이다.
 #                     {"pos": Vector2, "face": -1 또는 1(처음 보는 쪽), "post": true(제자리 경비. 저격수는 아예 걷지 않는다),
 #                      "deaf": true(소리를 못 들음), "range": 순찰 반경}
@@ -62,6 +66,38 @@ static func get_layout(route_id: String) -> Dictionary:
 static func segment_count(route_id: String) -> int:
 	var segs: Array = _layout_raw(route_id).get("segments", [])
 	return maxi(1, segs.size())
+
+# ─── 바닥의 높이 ───
+# 보통 방의 바닥은 ground_y 하나로 평평하다. 높낮이가 있는 방은 그 위에 단을 쌓아 바닥을 올린다.
+# 바닥이 어디인지 알아야 하는 쪽(골 받침, 카메라, 자막 자리, 봇, 배치 검사, 배경)은 모두 여기에 묻는다.
+
+# 단 하나를 적은 자료. x0 에서 x1 까지 윗면이 top 이고, 그 밑은 방의 바닥 gy 까지 꽉 차 있다. "hurdles" 에 넣는다.
+static func terrace(x0: float, x1: float, top: float, gy: float) -> Dictionary:
+	return {"x": (x0 + x1) * 0.5, "w": x1 - x0, "h": gy - top, "floor": true}
+
+static func ground_y(layout: Dictionary) -> float:
+	var world: Vector2 = layout.get("world_size", Vector2(4400.0, 720.0))
+	return float(layout.get("ground_y", world.y - 120.0))
+
+# 방에 쌓은 단들의 자리(왼쪽 끝, 윗면, 폭, 높이).
+static func terraces(layout: Dictionary) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var gy: float = ground_y(layout)
+	for entry in layout.get("hurdles", []):
+		var d: Dictionary = entry
+		if bool(d.get("floor", false)):
+			var w: float = float(d.get("w", 0.0))
+			var h: float = float(d.get("h", 0.0))
+			out.append(Rect2(float(d.get("x", 0.0)) - w * 0.5, gy - h, w, h))
+	return out
+
+# 그 x 에서 딛는 바닥의 윗면. 단이 없으면 방의 바닥이다.
+static func floor_top(layout: Dictionary, x: float) -> float:
+	var top: float = ground_y(layout)
+	for t in terraces(layout):
+		if x >= t.position.x and x <= t.end.x:
+			top = minf(top, t.position.y)
+	return top
 
 # ─── 적 자료 읽기 ───
 # 적 한 칸의 두 형식(Vector2 하나, 성질을 붙인 사전)을 여기서만 가른다. 자료를 읽는 쪽은 아래 함수를 쓴다.

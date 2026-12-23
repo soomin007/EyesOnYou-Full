@@ -248,4 +248,11 @@ func _camera_spots(stage: Node) -> Array:
 			return [Vector2(cx, lo.y), Vector2(cx, (lo.y + hi.y) * 0.5), Vector2(cx, hi.y)]
 		"ARENA_FOLLOW":
 			return [Vector2(lo.x, hi.y), Vector2((lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5), Vector2(hi.x, lo.y)]
-	return [Vector2(lo.x, hi.y), Vector2(lerpf(lo.x, hi.x, 0.5), hi.y), Vector2(hi.x, hi.y)]
+	var mid: float = lerpf(lo.x, hi.x, 0.5)
+	return [Vector2(lo.x, _floor_view(stage, 140.0, hi.y)), Vector2(mid, _floor_view(stage, mid, hi.y)), Vector2(hi.x, _floor_view(stage, ws.x - 120.0, hi.y))]
+
+# 가로 맵에서 요원이 그 x 의 바닥에 서 있을 때 화면 가운데의 높이. 단이 있는 방은 자리마다 다르다.
+func _floor_view(stage: Node, x: float, lowest: float) -> float:
+	var room: Dictionary = stage.get("_map_data")
+	var top: float = MapData.floor_top(room, x)
+	return minf(lowest, top - 160.0 if room.get("camera_steps", false) else top)
