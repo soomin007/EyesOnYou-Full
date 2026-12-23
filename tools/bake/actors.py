@@ -130,6 +130,19 @@ SNIPER: dict[str, tuple] = {
     "gun": ("SNIPER_GUN", [-13, -10, 46, 16], [0.0], [0, 0, 0, 0]),
 }
 
+BOMBER: dict[str, tuple] = {
+    "head": ("BOMBER_HEAD", [-9, -13, 21, 18], [0.0], [0, 0, 0, 0]),
+    "torso": ("BOMBER_TORSO", [-9, -15, 20, 22], [0.0], [0, 0, 0, 0]),
+    "belt": ("BOMBER_BELT", [-9, -7, 19, 12], [0.0], [0, 0, 0, 0]),
+    "pack": ("BOMBER_PACK", [-15, -27, 19, 31], [0.0], [0, 0, 0, 0]),
+    "leg": ("BOMBER_LEG", [-16, -15, 23, 24], bends(0, 150, 16), [0, 0, 0, 0]),
+    "boot": ("BOMBER_BOOT", [-10, -9, 20, 16], bends(-60, 60, 9), [0, 0, 0, 0]),
+    "sleeve": ("BOMBER_SLEEVE", [-6, -11, 19, 19], bends(-160, -10, 16), [0, 0, 0, 0]),
+    "fist": ("BOMBER_HAND", [-7, -7, 14, 14], bends(0, 170, 9), [0, 0, 0, 0]),
+    "open": ("BOMBER_HAND", [-7, -7, 14, 14], bends(0, 60, 3), [3, 0, 0, 0]),
+    "switch": ("BOMBER_SWITCH", [-4, -8, 8, 13], [0.0], [0, 0, 0, 0]),
+}
+
 # 인물을 더할 때는 부품 파일과 부품 표를 하나씩 만들고 여기에 한 줄을 적는다. 끝의 수는 게임 픽셀 하나에 찍을 점 수이고, 적지 않으면 DOTS 다.
 # 적은 점 셋으로 찍는다. 2560x1440 에서도 화면 점보다 촘촘해 넷과 구별되지 않고, 그림과 메모리는 절반이 된다. 컷신에서 크게 보는 요원만 넷이다.
 ACTORS = {
@@ -137,6 +150,7 @@ ACTORS = {
     "guard": ("guard_parts.gdshaderinc", GUARD, 3),
     "shield": ("shield_parts.gdshaderinc", SHIELD, 3),
     "sniper": ("sniper_parts.gdshaderinc", SNIPER, 3),
+    "bomber": ("bomber_parts.gdshaderinc", BOMBER, 3),
 }
 
 
