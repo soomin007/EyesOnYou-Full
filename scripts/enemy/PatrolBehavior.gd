@@ -182,8 +182,8 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 func _keep_gap(p: Node2D, gap: float, want: float) -> void:
 	if gap > want + GAP_SLACK:
 		if not _fight_walk(e.dir, p):
-			volley = 0          # 더 다가갈 길이 없다. 서서 쏘는 쪽으로 돌아간다
-			boxed = boxed or cornered
+			volley = 0          # 더 다가갈 길이 없다. 다음 발까지는 여기 서서 쏜다. 바로 물러서면 좁은 발판에서 끝과 끝을 오간다
+			boxed = true
 			cornered = false
 	elif gap < want - GAP_SLACK and not cornered and not boxed:
 		cornered = not _fight_walk(-e.dir, p)
