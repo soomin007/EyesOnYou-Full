@@ -6,6 +6,9 @@ extends RefCounted
 const TILE: int = 1152        # 한 조각의 최대 크기(화소)
 const PAD: int = 40           # 조각끼리 겹치는 너비. 다듬기가 이음매를 남기지 않게 한다
 const SLICE_MS: float = 28.0
+# 한 번에 보내는 광선의 한도. 크기는 바로 앞 조각의 빠르기로 어림하므로, 빈 하늘 뒤에 우거진 풀이 오면 수백 배 빗나간다.
+# 조각 하나가 2초를 넘기면 윈도우가 그래픽 장치를 되살리고, 그때 카드를 쓰던 굽기가 모두 끊긴다.
+const MOST: float = 160000.0
 
 enum { COLOR = 0, BEAM = 1, TRUTH = 2, DEPTH = 3 }      # 빛까지 구운 그림, 안개 속 빛줄기만, 한 자리에서 본 정답 그림, 깊이와 그림 번호만
 
@@ -22,6 +25,7 @@ var _opt: PackedFloat32Array = PackedFloat32Array()
 var _prims: PackedByteArray = PackedByteArray()
 var _shown: PackedInt32Array = PackedInt32Array()
 var busy_ms: float = 0.0
+var worst_ms: float = 0.0         # 가장 오래 걸린 조각
 var _rays_per_ms: float = 60.0    # 1 ms 에 처리한 화소 표본 수(첫 짐작값)
 
 func open() -> bool:
@@ -153,15 +157,17 @@ func _tile(at: Vector2, size: Vector2i, scale: float, par: float, spp: int, mode
 	while done < spp:
 		var row: int = 0
 		while row < size.y:
-			var many: int = clampi(int(_rays_per_ms * SLICE_MS / float(size.x)), 8, size.y)
+			var most: float = minf(_rays_per_ms * SLICE_MS, MOST)
+			var many: int = clampi(int(most / float(size.x)), 8, size.y)
 			many = mini((many + 7) / 8 * 8, size.y - row)
 			var per: int = 1
 			if row == 0 and many >= size.y:
-				per = clampi(int(_rays_per_ms * SLICE_MS / float(n)), 1, spp - done)
+				per = clampi(int(most / float(n)), 1, spp - done)
 			var t0: int = Time.get_ticks_usec()
 			_run(_trace_pipe, sets[0], [0, row, size.x, size.y], [done, per, mode, 0], at, scale, par, size.x, many)
 			var ms: float = maxf(0.2, float(Time.get_ticks_usec() - t0) * 0.001)
 			busy_ms += ms
+			worst_ms = maxf(worst_ms, ms)
 			_rays_per_ms = clampf(lerpf(_rays_per_ms, float(size.x * many * per) / ms, 0.35), 4.0, 200000.0)
 			OS.delay_usec(1500)
 			row += many
