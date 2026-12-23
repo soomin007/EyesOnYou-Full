@@ -59,7 +59,7 @@ func wall_lamp(at: Vector3, reach: float = 44.0, o: Dictionary = {}) -> Vector3:
 	var tip: Vector3 = at + a * reach + Vector3(0.0, -18.0, 0.0)
 	rod(at, elbow_, 1.7, tint)
 	k.put(Kit.S.BALL, elbow_, Vector3(1.75, 1.75, 1.75), Kit.M.PAINT, {"tint": tint})
-	rod(elbow_, tip, 1.7, tint)
+	rod(elbow_, tip + a * 6.0, 1.7, tint)      # 갓 속까지 들어간다. 갓은 앞면 한 장이라 끝만 맞대면 비켜섰을 때 틈이 벌어진다
 	rod(at + Vector3(0.0, 6.0, 0.0), at.lerp(tip, 0.55) + Vector3(0.0, -7.0, 0.0), 0.95, tint)      # 팔을 받치는 살
 	var feed: float = float(o.get("feed", 60.0))
 	if feed > 0.0:
@@ -113,7 +113,11 @@ func _work_head(at: Vector3, aim: Vector3, size: Vector2, power: float, tint: Co
 	for i in 5:
 		k.put(Kit.S.BOX, at - d * 7.0 + u * (float(i) - 2.0) * size.x * 0.19, Vector3(0.5, size.y * 0.42, 1.8), Kit.M.PAINT, opt)
 	k.put(Kit.S.BOX, at - v * (size.y * 0.5 + 1.2) + d * 0.6, Vector3(size.x * 0.5 + 1.6, 0.5, 3.2), Kit.M.PAINT, opt)      # 차양
-	lens(at, u * size.x * 0.5, v * size.y * 0.5, d, power, {"inner": float(o.get("inner", 16.0)), "outer": float(o.get("outer", 38.0)), "group": int(o.get("group", 1)), "col": o.get("col", AMBER), "glass": o.get("glass", GLASS), "shine": float(o.get("shine", 14.0))})
+	var lamp: Dictionary = {"inner": float(o.get("inner", 16.0)), "outer": float(o.get("outer", 38.0)), "col": o.get("col", AMBER), "glass": o.get("glass", GLASS), "shine": float(o.get("shine", 14.0))}
+	for n in ["group", "glow", "throw"]:
+		if o.has(n):
+			lamp[n] = o[n]
+	lens(at, u * size.x * 0.5, v * size.y * 0.5, d, power, lamp)
 
 # 땅을 구불구불 기는 전선
 func _ground_cable(a: Vector3, b: Vector3, r: float) -> void:
@@ -1021,7 +1025,7 @@ func _open8(x: float, z: float, r: float, i: int, y0: float, y1: float) -> Array
 	if posmod(i, 4) == 0:
 		k.card(c.z)
 	else:
-		k.fold(Vector2(c.x - t.x * half, c.z - t.z * half), Vector2(c.x + t.x * half, c.z + t.z * half), y0, y1)
+		_plane(Vector2(c.x - t.x * half, c.z - t.z * half), Vector2(c.x + t.x * half, c.z + t.z * half), y0, y1)
 	return [c, n, t, half]
 
 func _shut8(i: int) -> void:
