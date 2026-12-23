@@ -269,8 +269,7 @@ func build(kit: RefCounted) -> void:
 | 1 | `pump_station_0` | 6200 x 720 | 새 그림 |
 | 1 | `perimeter_0` | 3600 x 720 | 새 그림 |
 | 1 | `training_0`(튜토리얼) | 3800 x 720 | 새 그림 |
-| 2 | `cooling_0` | 2800 x 720 | 새 그림 |
-| 2 | `cooling_1`, `cooling_2` | 4600, 3200 x 720 | 예전 그림 |
+| 2 | `cooling_0`, `cooling_1`, `cooling_2` | 2800, 4600, 3200 x 720 | 새 그림 |
 | 2 | `ward_0` | 4400 x 720 | 예전 그림 |
 | 2 | `blackout_0` | 2760 x 720 | 예전 그림 |
 | 2 | `warehouse_0`, `warehouse_1`, `warehouse_2` | 3000, 4600, 3200 x 720 | 예전 그림 |

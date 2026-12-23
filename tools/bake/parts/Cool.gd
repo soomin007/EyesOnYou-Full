@@ -726,16 +726,6 @@ func blank(x: float, y: float, z: float, r: float, tint: Color) -> void:
 		k.put(Kit.S.TUBE, Vector3(x + r * 0.42 * float(s), y, z + 11.0), Vector3(7.0, 1.2, 7.0), Kit.M.PAINT, {"rot": Vector3(90.0, 0.0, 0.0), "tint": tint * 1.2, "wear": 0.6, "a": Vector4(2.0, 0.0, 0.0, 0.0)})
 	k.uncard()
 
-# 세워 놓은 둥근 통의 옆면. 앞쪽 반 바퀴를 세로 띠 일곱 장으로 나누어 굽는다. 납작한 한 장에 담으면 통의 무늬는 가운데의 깊이로 움직이고
-# 통에 붙은 것은 제 깊이로 움직여서, 화면의 가장자리로 갈수록 붙은 것 뒤의 그늘이 검게 드러난다. shape 은 통을 놓는 함수이고 띠마다 한 번씩 부른다.
-func drum(x: float, y0: float, y1: float, z: float, r: float, shape: Callable) -> void:
-	for i in 7:
-		var a: float = PI * float(i) / 7.0
-		var b: float = PI * float(i + 1) / 7.0
-		k.fold(Vector2(x - r * cos(a), z + r * sin(a)), Vector2(x - r * cos(b), z + r * sin(b)), y0, y1, NAN, signf(float(i) - 3.0))
-		shape.call()
-		k.unfold()
-
 # 세워 놓은 공기통. 압축한 공기를 담아 두었다가 배관으로 내보낸다. x 와 z 는 가운데, y 는 몸통의 위 끝, r 은 반지름이다. 위아래가 둥근 뚜껑이고 네 다리로 선다.
 # o: tint, to(꼭대기에서 올라간 관이 닿는 높이), bands(용접한 자리의 y 들)
 func receiver(x: float, y: float, foot: float, z: float, r: float, o: Dictionary = {}) -> void:
@@ -751,12 +741,14 @@ func receiver(x: float, y: float, foot: float, z: float, r: float, o: Dictionary
 	k.put(Kit.S.CYL, Vector3(x, (y + low) * 0.5, z), Vector3(r - 1.0, (low - y) * 0.5, r - 1.0), Kit.M.PAINT, paint)
 	k.uncard()
 	var bands: Array = o.get("bands", [y + 2.0, lerpf(y, low, 0.52), low - 2.0])
-	drum(x, y - 5.0, low + 5.0, z, r, func() -> void:      # 둥근 뚜껑과 만나는 자리까지 함께 담아 이음매를 덮는다
-		k.put(Kit.S.BALL, Vector3(x, y, z), Vector3(r, r * 0.44, r), Kit.M.PAINT, paint)
-		k.put(Kit.S.BALL, Vector3(x, low, z), Vector3(r, r * 0.44, r), Kit.M.PAINT, paint)
-		k.put(Kit.S.CYL, Vector3(x, (y + low) * 0.5, z), Vector3(r, (low - y) * 0.5, r), Kit.M.PAINT, paint)
-		for q in bands:
-			k.put(Kit.S.CYL, Vector3(x, float(q), z), Vector3(r + 1.2, 1.4, r + 1.2), Kit.M.PAINT, paint))
+	# 앞쪽 반 바퀴는 띠마다 제 깊이로 움직이게 담는다. 납작한 한 장에 담으면 통에 붙은 것만 제 깊이로 움직여서, 화면의 가장자리로 갈수록 그 뒤의 그늘이 검게 드러난다
+	k.ring(x, z, r, y - 5.0, low + 5.0, true)      # 둥근 뚜껑과 만나는 자리까지 함께 담아 이음매를 덮는다
+	k.put(Kit.S.BALL, Vector3(x, y, z), Vector3(r, r * 0.44, r), Kit.M.PAINT, paint)
+	k.put(Kit.S.BALL, Vector3(x, low, z), Vector3(r, r * 0.44, r), Kit.M.PAINT, paint)
+	k.put(Kit.S.CYL, Vector3(x, (y + low) * 0.5, z), Vector3(r, (low - y) * 0.5, r), Kit.M.PAINT, paint)
+	for q in bands:
+		k.put(Kit.S.CYL, Vector3(x, float(q), z), Vector3(r + 1.2, 1.4, r + 1.2), Kit.M.PAINT, paint)
+	k.unfold()
 	k.card(z + r + 6.0)
 	rod(Vector3(x - r * 0.3, y + 34.0, z + r * 0.9), Vector3(x - r * 0.3, y + 34.0, z + r + 5.0), 3.4, MACHINE * 1.4)
 	gauge(Vector3(x - r * 0.3, y + 34.0, z + r + 6.0), 10.0, 40.0)

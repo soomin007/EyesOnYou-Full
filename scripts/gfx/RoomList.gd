@@ -30,7 +30,7 @@ const FILES: Dictionary = {
 	"rooms/back_alley_0": [2266170, "93689e2f"],
 	"rooms/cooling_0": [1397288, "6fa1a640"],
 	"rooms/cooling_1": [1633164, "55cc4003"],
-	"rooms/cooling_2": [1442950, "880460b5"],
+	"rooms/cooling_2": [1438460, "9d94431e"],
 	"rooms/demolition_zone_0": [2013976, "a2e7aa02"],
 	"rooms/demolition_zone_1": [2457648, "77ea8231"],
 	"rooms/freight_lift_0": [2047308, "32cf91c3"],
