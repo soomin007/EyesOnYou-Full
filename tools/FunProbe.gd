@@ -21,6 +21,7 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const SEED: int = 20261223
 const HP_POOL: int = 60
 const LIMIT_S: float = 120.0       # 웨이브 여섯 개짜리 방이 70초를 넘긴다
+const START_SLIP: int = 13           # 시드 하나마다 봇이 늦게 나서는 프레임
 const WALL_LIMIT_MS: int = 25000   # 실제 시간이 이만큼 걸리면 SLOW 로 끊는다. 적이나 탄이 끝없이 쌓이는 방을 찾아낸다
 const SKIP: Array = ["route_lab", "route_core_recovery", "route_hidden"]   # 보스전은 전용 감사가 있고, 숨은 방에는 적이 없다
 const SCREEN_X: float = 640.0
@@ -141,6 +142,9 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	var start: String = OS.get_environment("FUN_START")
 	if who != null and start != "":
 		who.global_position = Vector2(float(start.get_slice(",", 0)), float(start.get_slice(",", 1)))
+	# 시드마다 봇이 조금씩 늦게 나선다. 방에는 우연이 거의 없어서, 이렇게 하지 않으면 시드 셋이 똑같은 판 하나를 세 번 센다.
+	for i in sd * START_SLIP:
+		await get_tree().physics_frame
 	var bot := BotDriver.new()
 	bot.style = style if style != "fighter" else ""
 	bot.setup(stage)

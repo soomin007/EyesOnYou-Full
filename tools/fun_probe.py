@@ -5,6 +5,7 @@
     python tools/fun_probe.py film <묶음 그림.jpg> --only route_a:1 [--style fighter] [--at 120,480,20] [--start x,y] [--cols 4] [--width 480]
 
 film 은 봇 하나가 싸우는 모습을 일정한 간격(처음, 끝, 간격 프레임)으로 찍어 한 장으로 묶는다. 낱장은 같은 이름의 폴더에 남는다.
+시드마다 봇이 조금씩 늦게 나서므로 판이 갈린다. 방 하나를 고치고 전과 견줄 때는 --seeds 6 으로 둘 다 잰다. 한 판으로는 우연과 가려지지 않는다.
 run 과 film 의 --plays 는 지금까지 완주한 횟수다. 홀수이면 거짓 표시가 다른 자리에 선다(맵 자료의 deceits_alt, feigns_alt).
 
 표 읽는 법: runner 는 싸우지 않고 달리기만 한 봇, camper 는 멀리 서서 쏘기만 한 봇, fighter 는 평소 봇이다.
