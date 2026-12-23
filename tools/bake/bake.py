@@ -911,6 +911,7 @@ def sort(pieces: list[Piece], edges: dict[tuple[int, int], float]) -> list[Piece
 # ── 포개 보기 ──────────────────────────────────────────────
 
 EXTRA = 1.5                    # 접힌 면의 맨 뒤 끝을 이만큼(px) 더 그린다. 그림의 가장자리가 부드럽게 끝나도록
+STEEP = 0.006                  # 늘린 몫의 시차는 이보다 벌어지지 않는다. 눈과 x 가 비슷해 날로 보이는 면은 1px 사이에 앞뒤 깊이가 다 지나가므로, 그대로 늘리면 카메라가 오르내릴 때 그 끝이 가시처럼 솟는다
 
 
 def stretch(piece: Piece) -> list[dict]:
@@ -921,14 +922,16 @@ def stretch(piece: Piece) -> list[dict]:
     q = out[-1]
     s = 1.0 if q["t1"] > q["t0"] else -1.0
     b = (q["p1"] - q["p0"]) / (q["t1"] - q["t0"])
-    q["t1"] += s * EXTRA
-    q["p1"] += b * s * EXTRA
+    more = min(EXTRA, STEEP / max(abs(b), 1e-9))
+    q["t1"] += s * more
+    q["p1"] += b * s * more
     q = out[0]
     if not q["lip"] and piece.part.side != "x":                   # 앞이 잘린 조각. 사이에 끼는 앞면 밑으로 조금 들어간다
         s = 1.0 if q["t1"] > q["t0"] else -1.0
         b = (q["p1"] - q["p0"]) / (q["t1"] - q["t0"])
-        q["t0"] -= s * EXTRA
-        q["p0"] -= b * s * EXTRA
+        more = min(EXTRA, STEEP / max(abs(b), 1e-9))
+        q["t0"] -= s * more
+        q["p0"] -= b * s * more
     return out
 
 
