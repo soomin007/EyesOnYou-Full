@@ -84,24 +84,24 @@ class HeartRow extends Control:
 			if i < max_hp:
 				if i < hp:
 					draw_colored_polygon(pts, full)
-					draw_polyline(pts, full, 1.0, true)
+					draw_polyline(pts, full, 2.25, true)
 					continue
 				if i < _loss_from and _loss_t > 0.0:
 					draw_colored_polygon(pts, Color(UiKit.HEAL.r, UiKit.HEAL.g, UiKit.HEAL.b, _loss_t / LOSS_SEC))
-				draw_polyline(heart_points(c, draw_scale * 0.94), EMPTY_COL, 1.8 * k, true)
+				draw_polyline(heart_points(c, draw_scale * 0.94), EMPTY_COL, 1.8 * k + 1.25, true)
 				continue
 			# 잠긴 하트, 같은 윤곽에 보라 선과 자물쇠
 			var lock_col: Color = LOCK_COL
 			if pulse_locks:
 				lock_col.a = 0.62 + 0.38 * (0.5 + 0.5 * sin(_pulse_t * 5.2))
-			draw_polyline(heart_points(c, draw_scale * 0.94), lock_col, 1.8 * k, true)
+			draw_polyline(heart_points(c, draw_scale * 0.94), lock_col, 1.8 * k + 1.25, true)
 			var lc := c + Vector2(0.0, 1.0 * k)
 			var bright := Color(0.88, 0.76, 1.0, lock_col.a)
 			var bow := PackedVector2Array([lc + Vector2(-3.4, -2.0) * k])
 			for q in 11:
 				bow.append(lc + Vector2(0.0, -4.4) * k + Vector2.from_angle(PI + PI * float(q) / 10.0) * 3.4 * k)
 			bow.append(lc + Vector2(3.4, -2.0) * k)
-			draw_polyline(bow, bright, 1.9 * k, true)
+			draw_polyline(bow, bright, 1.9 * k + 1.25, true)
 			draw_rect(Rect2(lc + Vector2(-5.4, -2.6) * k, Vector2(10.8, 8.0) * k), bright, true)
 
 # 경험치 막대. 얻은 만큼 부드럽게 차오른다.

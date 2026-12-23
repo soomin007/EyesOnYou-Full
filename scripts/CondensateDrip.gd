@@ -110,6 +110,6 @@ func _draw() -> void:
 
 func _draw_mark(a: float, k: float) -> void:
 	Fx.shape(self, FxRecipes.K_GLOW, Vector2(0.0, ground_y - 4.0), Vector2(28.0, 15.0), Color(WARN.r, WARN.g, WARN.b, 0.45 * a))
-	draw_arc(Vector2(0.0, ground_y - 3.0), 16.0, PI, TAU, 18, Color(WARN.r, WARN.g, WARN.b, a), 2.0, true)
+	draw_arc(Vector2(0.0, ground_y - 3.0), 16.0, PI, TAU, 18, Color(WARN.r, WARN.g, WARN.b, a), 3.25, true)
 	if k < 1.0:
-		draw_arc(Vector2(0.0, ground_y - 3.0), lerpf(40.0, 17.0, k), PI, TAU, 22, Color(WARN.r, WARN.g, WARN.b, 0.40 * a), 1.0, true)
+		draw_arc(Vector2(0.0, ground_y - 3.0), lerpf(40.0, 17.0, k), PI, TAU, 22, Color(WARN.r, WARN.g, WARN.b, 0.40 * a), 2.25, true)

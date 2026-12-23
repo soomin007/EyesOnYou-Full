@@ -51,15 +51,15 @@ func _draw() -> void:
 		var inner: float = r * (0.88 if cardinal else 0.93)
 		var outer: float = r * (1.10 if cardinal else 1.04)
 		var dir: Vector2 = Vector2(cos(ang), sin(ang))
-		draw_line(c + dir * inner, c + dir * outer, COL_VEIL * Color(1, 1, 1, (0.5 if cardinal else 0.3) * a), 1.5 if cardinal else 1.0, true)
+		draw_line(c + dir * inner, c + dir * outer, COL_VEIL * Color(1, 1, 1, (0.5 if cardinal else 0.3) * a), (1.5 if cardinal else 1.0) + 1.25, true)
 
 	# --- 십자선 (눈동자 자리엔 간격) ---
 	var gap: float = r * 0.30
 	var ch: Color = COL_VEIL * Color(1, 1, 1, 0.22 * a)
-	draw_line(c + Vector2(-r * 0.78, 0), c + Vector2(-gap, 0), ch, 1.0, true)
-	draw_line(c + Vector2(gap, 0), c + Vector2(r * 0.78, 0), ch, 1.0, true)
-	draw_line(c + Vector2(0, -r * 0.78), c + Vector2(0, -gap), ch, 1.0, true)
-	draw_line(c + Vector2(0, gap), c + Vector2(0, r * 0.78), ch, 1.0, true)
+	draw_line(c + Vector2(-r * 0.78, 0), c + Vector2(-gap, 0), ch, 2.25, true)
+	draw_line(c + Vector2(gap, 0), c + Vector2(r * 0.78, 0), ch, 2.25, true)
+	draw_line(c + Vector2(0, -r * 0.78), c + Vector2(0, -gap), ch, 2.25, true)
+	draw_line(c + Vector2(0, gap), c + Vector2(0, r * 0.78), ch, 2.25, true)
 
 	# --- 회전 스캔 스윕 (잔상 호) ---
 	var sweep: float = fmod(t * 1.1, TWO_PI)
@@ -68,10 +68,10 @@ func _draw() -> void:
 		var f: float = float(i) / float(trail_n)
 		var ang0: float = sweep - f * 0.9
 		var seg: Color = COL_VEIL * Color(1, 1, 1, (1.0 - f) * 0.5 * a)
-		draw_arc(c, r * 0.82, ang0 - 0.06, ang0, 4, seg, 2.0, true)
+		draw_arc(c, r * 0.82, ang0 - 0.06, ang0, 4, seg, 3.25, true)
 	# 스윕 선 본체
 	var sd: Vector2 = Vector2(cos(sweep), sin(sweep))
-	draw_line(c, c + sd * r * 0.82, COL_VEIL * Color(1, 1, 1, 0.7 * a), 1.5, true)
+	draw_line(c, c + sd * r * 0.82, COL_VEIL * Color(1, 1, 1, 0.7 * a), 2.75, true)
 
 	# --- 눈동자 (조리개 열림 + 맥동) ---
 	var pulse: float = 0.5 + 0.5 * sin(t * 1.8)
@@ -89,7 +89,7 @@ func _draw() -> void:
 	# --- 드리프트 스캔라인 (얇은 가로선이 위아래로) ---
 	var sy: float = sin(t * 0.7) * r * 0.7
 	var half_w: float = sqrt(maxf(0.0, (r * 0.82) * (r * 0.82) - sy * sy))
-	draw_line(c + Vector2(-half_w, sy), c + Vector2(half_w, sy), COL_VEIL * Color(1, 1, 1, 0.10 * a), 1.0, true)
+	draw_line(c + Vector2(-half_w, sy), c + Vector2(half_w, sy), COL_VEIL * Color(1, 1, 1, 0.10 * a), 2.25, true)
 
 func _ring(center: Vector2, radius: float, width: float, col: Color) -> void:
-	draw_arc(center, radius, 0.0, TWO_PI, 64, col, width, true)
+	draw_arc(center, radius, 0.0, TWO_PI, 64, col, width + 1.25, true)

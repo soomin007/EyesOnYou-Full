@@ -295,10 +295,10 @@ func _draw_button(pad: Control, b: Dictionary, down: bool) -> void:
 	pad.draw_circle(c, r, BG_COL.lerp(Color(tone.r, tone.g, tone.b, 0.50), 0.75 if down else 0.0), true, -1.0, true)
 	var edge: Color = EDGE_COL if not down else Color(tone.r, tone.g, tone.b, 1.0)
 	if ready_at < 1.0:
-		pad.draw_arc(c, r, 0.0, TAU, 56, Color(edge.r, edge.g, edge.b, edge.a * 0.45), 2.5, true)
-		pad.draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * ready_at, 56, Color(tone.r, tone.g, tone.b, 0.95), 3.5, true)
+		pad.draw_arc(c, r, 0.0, TAU, 56, Color(edge.r, edge.g, edge.b, edge.a * 0.45), 3.75, true)
+		pad.draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * ready_at, 56, Color(tone.r, tone.g, tone.b, 0.95), 4.75, true)
 	else:
-		pad.draw_arc(c, r, 0.0, TAU, 56, Color(edge.r, edge.g, edge.b, edge.a * (1.0 if dim >= DIM_COOLDOWN else 0.45)), 2.5, true)
+		pad.draw_arc(c, r, 0.0, TAU, 56, Color(edge.r, edge.g, edge.b, edge.a * (1.0 if dim >= DIM_COOLDOWN else 0.45)), 3.75, true)
 	var label: String = Loc.t(str(b["label"]))
 	var at: Vector2 = c
 	if label != "":
@@ -319,23 +319,23 @@ static func draw_sign(pad: Control, kind: String, c: Vector2, r: float, ink: Col
 		"jump":
 			for k in 2:
 				var y: float = r * (0.16 - 0.30 * k)
-				pad.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.32, y), c + Vector2(0.0, y - r * 0.27), c + Vector2(r * 0.32, y)]), Color(ink.r, ink.g, ink.b, ink.a * (0.55 if k == 0 else 1.0)), 4.0, true)
+				pad.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.32, y), c + Vector2(0.0, y - r * 0.27), c + Vector2(r * 0.32, y)]), Color(ink.r, ink.g, ink.b, ink.a * (0.55 if k == 0 else 1.0)), 5.25, true)
 		"dash":
 			for k in 2:
 				var x: float = r * (-0.10 + 0.32 * k)
-				pad.draw_polyline(PackedVector2Array([c + Vector2(x - r * 0.18, -r * 0.30), c + Vector2(x + r * 0.16, 0.0), c + Vector2(x - r * 0.18, r * 0.30)]), ink, 4.0, true)
+				pad.draw_polyline(PackedVector2Array([c + Vector2(x - r * 0.18, -r * 0.30), c + Vector2(x + r * 0.16, 0.0), c + Vector2(x - r * 0.18, r * 0.30)]), ink, 5.25, true)
 			for k in 3:
-				pad.draw_line(c + Vector2(-r * 0.58, r * (-0.20 + 0.20 * k)), c + Vector2(-r * 0.38, r * (-0.20 + 0.20 * k)), Color(ink.r, ink.g, ink.b, ink.a * 0.6), 2.5, true)
+				pad.draw_line(c + Vector2(-r * 0.58, r * (-0.20 + 0.20 * k)), c + Vector2(-r * 0.38, r * (-0.20 + 0.20 * k)), Color(ink.r, ink.g, ink.b, ink.a * 0.6), 3.75, true)
 		"shot":
-			pad.draw_line(c + Vector2(-r * 0.46, 0.0), c + Vector2(r * 0.06, 0.0), ink, 6.0, true)
+			pad.draw_line(c + Vector2(-r * 0.46, 0.0), c + Vector2(r * 0.06, 0.0), ink, 7.25, true)
 			_fill(pad, PackedVector2Array([c + Vector2(r * 0.06, -r * 0.10), c + Vector2(r * 0.28, 0.0), c + Vector2(r * 0.06, r * 0.10)]), ink)
 			for a in [-0.75, 0.0, 0.75]:
 				var d: Vector2 = Vector2.from_angle(float(a))
-				pad.draw_line(c + Vector2(r * 0.30, 0.0) + d * r * 0.07, c + Vector2(r * 0.30, 0.0) + d * r * 0.24, ink, 2.5, true)
+				pad.draw_line(c + Vector2(r * 0.30, 0.0) + d * r * 0.07, c + Vector2(r * 0.30, 0.0) + d * r * 0.24, ink, 3.75, true)
 		"burst":
 			for k in 8:
 				var d: Vector2 = Vector2.from_angle(TAU * float(k) / 8.0)
-				pad.draw_line(c + d * r * 0.17, c + d * r * (0.42 if k % 2 == 0 else 0.29), ink, 3.0, true)
+				pad.draw_line(c + d * r * 0.17, c + d * r * (0.42 if k % 2 == 0 else 0.29), ink, 4.25, true)
 			pad.draw_circle(c, r * 0.11, ink, true, -1.0, true)
 		"pause":
 			for k in 2:
@@ -344,4 +344,4 @@ static func draw_sign(pad: Control, kind: String, c: Vector2, r: float, ink: Col
 static func _fill(pad: Control, pts: PackedVector2Array, ink: Color) -> void:
 	pad.draw_colored_polygon(pts, ink)
 	pts.append(pts[0])
-	pad.draw_polyline(pts, ink, 1.0, true)
+	pad.draw_polyline(pts, ink, 2.25, true)

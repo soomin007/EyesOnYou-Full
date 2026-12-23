@@ -36,13 +36,13 @@ func _draw() -> void:
 # ── 전투 ──────────────────────────────────────────
 func _icon_fire_boost(c: Vector2, r: float, col: Color) -> void:
 	# 탄환 + 명중 임팩트(우측 방사선) · "사격 강화"
-	draw_line(c + Vector2(-r * 0.9, 0.0), c + Vector2(r * 0.15, 0.0), col, 4.0, true)
+	draw_line(c + Vector2(-r * 0.9, 0.0), c + Vector2(r * 0.15, 0.0), col, 5.25, true)
 	var tip: Vector2 = c + Vector2(r * 0.15, 0.0)
 	draw_colored_polygon(PackedVector2Array([
 		tip + Vector2(0.0, -5.0), tip + Vector2(0.0, 5.0), c + Vector2(r * 0.55, 0.0)]), col)
 	for ang in [-0.7, 0.0, 0.7]:
 		var d := Vector2(cos(ang), sin(ang))
-		draw_line(c + Vector2(r * 0.7, 0.0) + d * 3.0, c + Vector2(r * 0.7, 0.0) + d * r * 0.5, col, 1.5, true)
+		draw_line(c + Vector2(r * 0.7, 0.0) + d * 3.0, c + Vector2(r * 0.7, 0.0) + d * r * 0.5, col, 2.75, true)
 
 func _icon_multishot(c: Vector2, r: float, col: Color) -> void:
 	# 한 점에서 부채꼴 3발 · "세 갈래 사격"
@@ -50,7 +50,7 @@ func _icon_multishot(c: Vector2, r: float, col: Color) -> void:
 	for ang in [-0.52, 0.0, 0.52]:
 		var d := Vector2(cos(ang), sin(ang))
 		var endp: Vector2 = origin + d * r * 1.7
-		draw_line(origin, endp, col, 2.0, true)
+		draw_line(origin, endp, col, 3.25, true)
 		draw_colored_polygon(_arrow_head(origin, endp, 5.0), col)
 
 func _icon_explosive(c: Vector2, r: float, col: Color) -> void:
@@ -59,7 +59,7 @@ func _icon_explosive(c: Vector2, r: float, col: Color) -> void:
 		var ang: float = float(i) / 8.0 * TAU
 		var d := Vector2(cos(ang), sin(ang))
 		var rr: float = r * (1.0 if i % 2 == 0 else 0.62)
-		draw_line(c + d * r * 0.28, c + d * rr, col, 2.0, true)
+		draw_line(c + d * r * 0.28, c + d * rr, col, 3.25, true)
 	draw_circle(c, r * 0.24, col)
 
 # ── 이동 ──────────────────────────────────────────
@@ -71,7 +71,7 @@ func _icon_glide(c: Vector2, r: float, col: Color) -> void:
 		var x: float = lerpf(-r, r, f)
 		var y: float = -r * 0.55 + r * 0.9 * f * f
 		pts.append(c + Vector2(x, y))
-	draw_polyline(pts, col, 2.0, true)
+	draw_polyline(pts, col, 3.25, true)
 	var endp: Vector2 = c + Vector2(r, -r * 0.55 + r * 0.9)
 	draw_colored_polygon(_arrow_head(pts[7], endp, 5.0), col)
 
@@ -81,10 +81,10 @@ func _icon_dash(c: Vector2, r: float, col: Color) -> void:
 		var ox: float = -r * 0.15 + float(k) * r * 0.55
 		draw_polyline(PackedVector2Array([
 			c + Vector2(ox - r * 0.3, -r * 0.6), c + Vector2(ox + r * 0.4, 0.0), c + Vector2(ox - r * 0.3, r * 0.6)]),
-			col, 2.5, true)
+			col, 3.75, true)
 	for i in 3:
 		var yy: float = -r * 0.42 + float(i) * r * 0.42
-		draw_line(c + Vector2(-r * 0.95, yy), c + Vector2(-r * 0.55, yy), col * Color(1, 1, 1, 0.5), 1.5, true)
+		draw_line(c + Vector2(-r * 0.95, yy), c + Vector2(-r * 0.55, yy), col * Color(1, 1, 1, 0.5), 2.75, true)
 
 func _icon_double_jump(c: Vector2, r: float, col: Color) -> void:
 	# 두 개의 상향 쉐브론 · "이중점프"
@@ -92,7 +92,7 @@ func _icon_double_jump(c: Vector2, r: float, col: Color) -> void:
 		var oy: float = r * 0.42 - float(k) * r * 0.6
 		draw_polyline(PackedVector2Array([
 			c + Vector2(-r * 0.6, oy), c + Vector2(0.0, oy - r * 0.5), c + Vector2(r * 0.6, oy)]),
-			col, 2.5, true)
+			col, 3.75, true)
 
 # ── 생존 ──────────────────────────────────────────
 func _icon_hp(c: Vector2, r: float, col: Color) -> void:
@@ -110,16 +110,16 @@ func _icon_shield(c: Vector2, r: float, col: Color) -> void:
 	var pts := PackedVector2Array([
 		c + Vector2(-r * 0.8, -r * 0.7), c + Vector2(r * 0.8, -r * 0.7),
 		c + Vector2(r * 0.8, r * 0.2), c + Vector2(0.0, r * 1.0), c + Vector2(-r * 0.8, r * 0.2)])
-	draw_polyline(_closed(pts), col, 2.0, true)
-	draw_line(c + Vector2(0.0, -r * 0.4), c + Vector2(0.0, r * 0.55), col * Color(1, 1, 1, 0.55), 1.5, true)
+	draw_polyline(_closed(pts), col, 3.25, true)
+	draw_line(c + Vector2(0.0, -r * 0.4), c + Vector2(0.0, r * 0.55), col * Color(1, 1, 1, 0.55), 2.75, true)
 
 func _icon_barrier(c: Vector2, r: float, col: Color) -> void:
 	# 육각 에너지막 · "에너지 방어막"
-	draw_polyline(_closed(_hexagon(c, r)), col, 2.0, true)
-	draw_polyline(_closed(_hexagon(c, r * 0.5)), col * Color(1, 1, 1, 0.5), 1.5, true)
+	draw_polyline(_closed(_hexagon(c, r)), col, 3.25, true)
+	draw_polyline(_closed(_hexagon(c, r * 0.5)), col * Color(1, 1, 1, 0.5), 2.75, true)
 
 func _icon_generic(c: Vector2, r: float, col: Color) -> void:
-	draw_arc(c, r * 0.8, 0.0, TAU, 24, col, 2.0, true)
+	draw_arc(c, r * 0.8, 0.0, TAU, 24, col, 3.25, true)
 	draw_circle(c, r * 0.2, col)
 
 # ── 헬퍼 ──────────────────────────────────────────

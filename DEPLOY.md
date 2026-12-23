@@ -8,7 +8,7 @@
 
 ### 1. Godot에서 Web 프리셋 만들기
 
-1. Godot 4.6에서 프로젝트 열기
+1. Godot 4.8에서 프로젝트 열기
 2. 메뉴 → **Project → Export...**
 3. **Add...** → **Web** 선택
 4. 우측 옵션 패널에서 **Variant → Thread Support** 체크 **해제** (중요!)
@@ -52,7 +52,7 @@ git push origin main
 .github/workflows/deploy.yml 실행
     ↓
 build job:
-  1. Godot 4.6 바이너리 + export template 다운로드(첫 회) / 캐시 사용
+  1. Godot 4.8 바이너리 + export template 다운로드(첫 회) / 캐시 사용
   2. export_presets.cfg의 "Eyes On You" 프리셋으로 빌드
   3. build/ 디렉토리에 index.html, .wasm, .pck 등 생성
   4. actions/upload-pages-artifact가 build/를 artifact로 업로드

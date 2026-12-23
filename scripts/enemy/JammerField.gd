@@ -28,6 +28,6 @@ func _draw() -> void:
 	for i in range(0, segs, 2):
 		var a0: float = float(i) / float(segs) * TAU + t * 0.4
 		var a1: float = float(i + 1) / float(segs) * TAU + t * 0.4
-		draw_arc(Vector2.ZERO, radius, a0, a1, 4, Color(vi.r, vi.g, vi.b, edge_a), 2.0, true)
+		draw_arc(Vector2.ZERO, radius, a0, a1, 4, Color(vi.r, vi.g, vi.b, edge_a), 3.25, true)
 	# 안쪽 보조 링
-	draw_arc(Vector2.ZERO, radius * 0.6, 0.0, TAU, 48, Color(vi.r, vi.g, vi.b, edge_a * 0.5), 1.2, true)
+	draw_arc(Vector2.ZERO, radius * 0.6, 0.0, TAU, 48, Color(vi.r, vi.g, vi.b, edge_a * 0.5), 2.45, true)

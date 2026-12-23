@@ -50,7 +50,7 @@ static func paint(ci: CanvasItem, at: Vector2, k: float, count: int, was: int, f
 		var line: PackedVector2Array = _cells[i].duplicate()
 		line.append(line[0])
 		ci.draw_colored_polygon(_cells[i], col)
-		ci.draw_polyline(line, col, 1.0, true)
+		ci.draw_polyline(line, col, 2.25, true)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 # 체력 하트와 같은 윤곽을 세로와 가로로 갈라 네 조각을 만든다.

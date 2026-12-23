@@ -242,7 +242,7 @@ func _render(card: Control) -> void:
 	var dim := Color(0.604, 0.651, 0.710, 0.55)
 	_phone(card, c + Vector2(-86.0, 0.0), Vector2(56.0, 104.0), dim)
 	_phone(card, c + Vector2(72.0, 24.0), Vector2(104.0, 56.0), ink)
-	card.draw_arc(c + Vector2(-46.0, 24.0), 62.0, -PI * 0.46, -PI * 0.10, 24, ink, 3.0, true)
+	card.draw_arc(c + Vector2(-46.0, 24.0), 62.0, -PI * 0.46, -PI * 0.10, 24, ink, 4.25, true)
 	var tip: Vector2 = c + Vector2(-46.0, 24.0) + Vector2.from_angle(-PI * 0.10) * 62.0
 	card.draw_colored_polygon(PackedVector2Array([tip + Vector2(6.0, 13.0), tip + Vector2(-10.0, -1.0), tip + Vector2(9.0, -5.0)]), ink)
 	var msg: String = Loc.t("기기를 가로로 돌려 주세요")

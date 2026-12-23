@@ -184,10 +184,10 @@ func _row_icon(key: String, c: Vector2, r: float, accent: Color) -> void:
 
 func _icon_code(c: Vector2, r: float, col: Color) -> void:
 	draw_polyline(PackedVector2Array([
-		c + Vector2(-r * 0.35, -r * 0.7), c + Vector2(-r, 0), c + Vector2(-r * 0.35, r * 0.7)]), col, 2.0, true)
+		c + Vector2(-r * 0.35, -r * 0.7), c + Vector2(-r, 0), c + Vector2(-r * 0.35, r * 0.7)]), col, 3.25, true)
 	draw_polyline(PackedVector2Array([
-		c + Vector2(r * 0.35, -r * 0.7), c + Vector2(r, 0), c + Vector2(r * 0.35, r * 0.7)]), col, 2.0, true)
-	draw_line(c + Vector2(-r * 0.18, r * 0.6), c + Vector2(r * 0.18, -r * 0.6), col * Color(1, 1, 1, 0.85), 2.0, true)
+		c + Vector2(r * 0.35, -r * 0.7), c + Vector2(r, 0), c + Vector2(r * 0.35, r * 0.7)]), col, 3.25, true)
+	draw_line(c + Vector2(-r * 0.18, r * 0.6), c + Vector2(r * 0.18, -r * 0.6), col * Color(1, 1, 1, 0.85), 3.25, true)
 
 func _icon_vector(c: Vector2, r: float, col: Color) -> void:
 	# 벡터 그래픽 · 다각형 윤곽 + 꼭짓점 앵커(펜툴 노드)
@@ -195,7 +195,7 @@ func _icon_vector(c: Vector2, r: float, col: Color) -> void:
 	for i in pts.size():
 		var a: Vector2 = pts[i]
 		var b: Vector2 = pts[(i + 1) % pts.size()]
-		draw_line(a, b, col * Color(1, 1, 1, 0.8), 1.6, true)
+		draw_line(a, b, col * Color(1, 1, 1, 0.8), 2.85, true)
 	for p in pts:
 		var pv: Vector2 = p
 		draw_rect(Rect2(pv.x - 2.2, pv.y - 2.2, 4.4, 4.4), col, true)
@@ -207,15 +207,15 @@ func _icon_wave(c: Vector2, r: float, col: Color) -> void:
 	for i in n:
 		var hx: float = c.x - r + float(i) * step
 		var hh: float = r * float(heights[i])
-		draw_line(Vector2(hx, c.y - hh), Vector2(hx, c.y + hh), col, 2.0, true)
+		draw_line(Vector2(hx, c.y - hh), Vector2(hx, c.y + hh), col, 3.25, true)
 
 func _icon_speaker(c: Vector2, r: float, col: Color) -> void:
 	var body: PackedVector2Array = PackedVector2Array([
 		c + Vector2(-r, -r * 0.35), c + Vector2(-r * 0.35, -r * 0.35), c + Vector2(r * 0.15, -r * 0.75),
 		c + Vector2(r * 0.15, r * 0.75), c + Vector2(-r * 0.35, r * 0.35), c + Vector2(-r, r * 0.35)])
 	draw_colored_polygon(body, col * Color(1, 1, 1, 0.85))
-	draw_arc(c + Vector2(r * 0.15, 0), r * 0.55, -0.9, 0.9, 10, col, 1.8, true)
-	draw_arc(c + Vector2(r * 0.15, 0), r * 0.85, -0.8, 0.8, 12, col * Color(1, 1, 1, 0.7), 1.8, true)
+	draw_arc(c + Vector2(r * 0.15, 0), r * 0.55, -0.9, 0.9, 10, col, 3.05, true)
+	draw_arc(c + Vector2(r * 0.15, 0), r * 0.85, -0.8, 0.8, 12, col * Color(1, 1, 1, 0.7), 3.05, true)
 
 func _draw_feedback() -> void:
 	# 우하단 코너에 설문 QR + 안내. (FEEDBACK_QR_PATH 있으면 실제 QR, 없으면 placeholder)
@@ -259,15 +259,15 @@ func _draw_eye(c: Vector2, r: float) -> void:
 		var inner: float = r * (0.88 if cardinal else 0.93)
 		var outer: float = r * (1.10 if cardinal else 1.04)
 		var d: Vector2 = Vector2(cos(ang), sin(ang))
-		draw_line(c + d * inner, c + d * outer, col * Color(1, 1, 1, (0.5 if cardinal else 0.3)), (1.5 if cardinal else 1.0), true)
+		draw_line(c + d * inner, c + d * outer, col * Color(1, 1, 1, (0.5 if cardinal else 0.3)), (1.5 if cardinal else 1.0) + 1.25, true)
 	var sweep: float = -2.25
 	var trail_n: int = 18
 	for i in trail_n:
 		var f: float = float(i) / float(trail_n)
 		var ang0: float = sweep - f * 0.9
-		draw_arc(c, r * 0.82, ang0 - 0.06, ang0, 4, col * Color(1, 1, 1, (1.0 - f) * 0.5), 2.0, true)
+		draw_arc(c, r * 0.82, ang0 - 0.06, ang0, 4, col * Color(1, 1, 1, (1.0 - f) * 0.5), 3.25, true)
 	var sd: Vector2 = Vector2(cos(sweep), sin(sweep))
-	draw_line(c, c + sd * r * 0.82, col * Color(1, 1, 1, 0.7), 1.5, true)
+	draw_line(c, c + sd * r * 0.82, col * Color(1, 1, 1, 0.7), 2.75, true)
 	var pupil_r: float = r * 0.27
 	for i in 5:
 		var f: float = float(i) / 4.0
@@ -278,7 +278,7 @@ func _draw_eye(c: Vector2, r: float) -> void:
 	draw_circle(c + Vector2(-pupil_r * 0.3, -pupil_r * 0.3), pupil_r * 0.22, Color(0.9, 0.98, 1.0, 0.7))
 
 func _ring(center: Vector2, radius: float, width: float, col: Color) -> void:
-	draw_arc(center, radius, 0.0, TAU, 64, col, width, true)
+	draw_arc(center, radius, 0.0, TAU, 64, col, width + 1.25, true)
 
 func _rect_corners(rect: Rect2, ln: float, col: Color) -> void:
 	var tl: Vector2 = rect.position

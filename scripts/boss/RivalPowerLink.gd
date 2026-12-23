@@ -40,8 +40,8 @@ func _draw() -> void:
 	var local_pts := PackedVector2Array()
 	for p in pts:
 		local_pts.append(to_local(p))
-	draw_polyline(local_pts, Color(col.r, col.g, col.b, a * 0.30), 7.0, true)
-	draw_polyline(local_pts, col, 2.0, true)
+	draw_polyline(local_pts, Color(col.r, col.g, col.b, a * 0.30), 8.25, true)
+	draw_polyline(local_pts, col, 3.25, true)
 	# 모서리 정션 점 · 직선 런들이 "설치된 배선"으로 읽히게(케이블이 아니라 덕트 문법).
 	for i in range(1, local_pts.size() - 1):
 		Fx.shape(self, FxRecipes.K_DISC, local_pts[i], Vector2(3.5, 3.5), Color(col.r, col.g, col.b, a))
