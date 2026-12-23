@@ -22,7 +22,7 @@ const FILE: String = "res://assets/baked/%s.room"
 const SHEET: Dictionary = {"patrol": "guard"}
 const ALSO: Dictionary = {
 	"route_lab": ["sentinel", "patrol", "drone"],
-	"route_core_recovery": ["rival", "false_veil", "rival_antenna", "rival_socket", "patrol", "sniper", "shield", "drone", "jammer"],
+	"route_core_recovery": ["rival", "false_veil", "rival_antenna", "rival_socket", "patrol", "bomber", "shield", "drone", "jammer"],
 }
 const MAGIC: int = 0x52594f45      # "EOYR"
 const GIVE_UP: float = 20.0        # 이만큼 기다려도 오지 않으면 예전 그림으로 시작한다(초)
