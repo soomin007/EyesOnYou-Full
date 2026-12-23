@@ -36,6 +36,7 @@ uniform float flash_gain = 1.0;
 uniform float glitch = 0.0;
 uniform float weave = 0.0;
 uniform float tall = 56.0;
+uniform float calm = 1.0;                          // 큰 불빛에 눈이 부신 정도에 곱하는 값. 제 몸에서 방전이 튀는 기계는 작게 준다. 그대로 두면 불꽃이 튈 때마다 온몸이 꺼졌다 켜진다
 
 // 방의 빛. 값이 없으면 왼쪽 위에서 오는 흰 빛 하나와 푸른 그늘이다(scripts/gfx/RoomLight.gd).
 uniform vec3 sun_dir = vec3(-0.560, -0.745, 0.362);   // 빛이 오는 쪽. x 오른쪽, y 아래, z 보는 쪽
@@ -142,6 +143,7 @@ void vertex() {
 	v_turn = vec4(ax / max(length(ax), 0.0001), ay / max(length(ay), 0.0001));
 	v_mod = COLOR;
 	v_day = dazzle((MODEL_MATRIX * vec4(0.0, -tall * 0.5, 0.0, 1.0)).xy);
+	v_day *= calm;
 }
 
 vec3 to_linear(vec3 c) {
@@ -242,6 +244,8 @@ void fragment() {
 			float ao = tb.a;
 			vec3 base = to_linear(ta.rgb);
 			float metal = smoothstep(0.60, 0.70, shine) * (1.0 - smoothstep(0.88, 0.95, shine));
+			// 빛 채널을 따르는 등(종류 101~104, MachinePainter.put). 꺼지면 식은 쇠나 유리처럼 어둡게 남고 켜질수록 달아오른다.
+			if (kind > 100.5) base *= mix(1.0, exp2(5.8 * clamp(chan[int(kind - 100.5)], 0.0, 1.0) - 5.8), own);
 			// 화면 한 점 사이에 굴곡이 크게 바뀌면 반짝임을 무디게 한다. 그대로 두면 작은 쇠붙이가 움직일 때마다 점점이 깜박인다.
 			shine *= 1.0 - 0.55 * smoothstep(0.20, 1.10, fwidth(nt.x) + fwidth(nt.y));
 			if (gild > 0.0) {

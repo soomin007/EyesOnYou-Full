@@ -86,6 +86,23 @@ MACHINES: dict[str, tuple] = {
         "rod": ("GEAR_ROD", [-2, -4, 24, 8], STILL, PLAIN),
         "catch": ("GEAR_CATCH", [-11, -8, 20, 20], STILL, PLAIN),
     }),
+    # 막 3 의 보스. 껍질과 고리 조각은 깨진 정도마다 따로 굽는다. 싸우는 화면은 조금 물러나 있어 게임 픽셀 하나에 점 셋이면 넉넉하다.
+    "sentinel": (3, {
+        **{f"top{k}": ("SENTINEL_TOP", [-52, -46, 104, 50], STILL, [k, 0, 0, 0]) for k in range(3)},
+        **{f"low{k}": ("SENTINEL_LOW", [-52, -6, 104, 46], STILL, [k, 0, 0, 0]) for k in range(3)},
+        **{f"seg{k}": ("SENTINEL_SEG", [-50, -70, 100, 44], STILL, [k, 0, 0, 0]) for k in range(3)},
+        **{f"eye{k}": ("SENTINEL_EYE", [-14, -14, 28, 28], STILL, [k, 0, 0, 0]) for k in range(3)},
+        **{f"lamp{k}": ("SENTINEL_LAMP", [-6, -6, 12, 12], STILL, [k, 0, 0, 0]) for k in range(4)},
+        "core": ("SENTINEL_CORE", [-48, -26, 96, 52], STILL, PLAIN),
+        "iris": ("SENTINEL_IRIS", [-18, -18, 36, 36], STILL, PLAIN),
+        "lid_t": ("SENTINEL_LID", [-24, -24, 48, 32], STILL, [-1, 0, 0, 0]),
+        "lid_b": ("SENTINEL_LID", [-24, -12, 48, 36], STILL, [1, 0, 0, 0]),
+        "pod_l": ("SENTINEL_POD", [-14, -16, 32, 32], STILL, [-1, 0, 0, 0]),
+        "pod_r": ("SENTINEL_POD", [-18, -16, 32, 32], STILL, [1, 0, 0, 0]),
+        "crest0": ("SENTINEL_CREST", [-20, -50, 40, 32], STILL, PLAIN),
+        "crest2": ("SENTINEL_CREST", [-20, -50, 40, 32], STILL, [2, 0, 0, 0]),
+        "sleeve": ("SENTINEL_SLEEVE", [-10, -50, 20, 32], STILL, PLAIN),
+    }),
 }
 
 

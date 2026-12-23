@@ -212,6 +212,8 @@ func _actor(hold: Node2D, pose: Dictionary, side: int) -> void:
 		rig.call("flush")
 	if pose.has("tint"):
 		rig.modulate = pose["tint"]
+		if rig.has_method("advance"):
+			rig.call("advance", 0.0)               # 비치는 정도를 보고 스스로 고쳐 그리는 몸이 있다(SentinelRig)
 	rig.set_process(false)
 
 func _with(base: Dictionary, script: Array) -> Dictionary:
@@ -402,8 +404,9 @@ func _poses(job: String) -> Array:
 					_with(q, [[60, {"phase": 3, "_sweep_state": 2, "velocity": Vector2(640, 0)}]])]
 		"sentinel_more":
 			var q := {"make": "build_sentinel", "type": 0, "box": Vector2(95.0, 68.0), "lift": -84.0, "tall": 172.0}
-			return [_with(q, [[60, {"intro_hold": true}]]), _with(q, [[60, {"phase": 2, "stall_t": 2.0}]]), _with(q, [[60, {"phase": 3, "_purge_t": 1.0, "bomb_telegraph_t": 0.4}]]),
-					_with(q, [[60, {"phase": 3, "_blackout_t": 1.0}]])]
+			var dark := _with(q, [[60, {"phase": 3, "_blackout_t": 1.0}]])
+			dark["tint"] = Color(1.0, 1.0, 1.0, 0.18)      # 터진 척 불을 끄고 숨을 때 보스가 스스로 낮추는 투명도
+			return [_with(q, [[60, {"intro_hold": true}]]), _with(q, [[60, {"phase": 2, "stall_t": 2.0}]]), _with(q, [[60, {"phase": 3, "_purge_t": 1.0, "bomb_telegraph_t": 0.4}]]), dark]
 		"false_veil":
 			var q := {"make": "build_false_veil", "type": 0, "box": Vector2(68.0, 68.0), "lift": -66.0, "tall": 136.0}
 			return [_with(q, [[60, {"state": 0}]]), _with(q, [[60, {"state": 2, "_gaze": Vector2(-9, 3)}]]), _with(q, [[60, {"state": 2, "chapter": 2, "_gaze": Vector2(8, 6)}]]),

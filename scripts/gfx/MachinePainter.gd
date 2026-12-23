@@ -19,6 +19,7 @@ func part(id: String, a: int, _b: int = -1, _pivot: float = 0.0, z: float = 0.0,
 	put(id, a, Vector2.ZERO, z, 0.0, under, rim)
 
 # 부품을 뼈에서 off 만큼 떨어진 자리에 ang 만큼 돌려 놓는다. under 면 바로 밑의 부품에 그늘을 깐다.
+# chan 을 켜 두고 부르면 부품에서 스스로 빛나는 자리가 그 빛 채널을 따라 어두워지고 밝아진다.
 # 돌린 각도는 셰이더가 굴곡의 방향까지 함께 돌리도록 첫 굽힘 칸(CUSTOM1.x, 반만 돌아간다)에 적는다.
 func put(id: String, a: int, off: Vector2 = Vector2.ZERO, z: float = 0.0, ang: float = 0.0, under: bool = false, rim: bool = true) -> void:
 	var row: Array = _sheet[id]
@@ -35,7 +36,7 @@ func put(id: String, a: int, off: Vector2 = Vector2.ZERO, z: float = 0.0, ang: f
 			_v.append(from + c * cell / _dots)
 			_uv.append((uv0 + c * cell) / _size)
 			_c0.append_array(PackedFloat32Array([float(a + 32 * a + 1024 + 32768), 0.0, 0.0, z]))
-			_c1.append_array(PackedFloat32Array([ang * 2.0, 0.0, cell.x + 4096.0 * cell.y, float(kind)]))
+			_c1.append_array(PackedFloat32Array([ang * 2.0, 0.0, cell.x + 4096.0 * cell.y, float(kind + (chan if kind == BODY else 0))]))
 		var into := PackedInt32Array([first, first + 1, first + 3, first, first + 3, first + 2])
 		if kind == RIM:
 			_halo.append_array(into)
