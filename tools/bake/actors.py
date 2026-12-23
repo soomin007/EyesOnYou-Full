@@ -143,6 +143,22 @@ BOMBER: dict[str, tuple] = {
     "switch": ("BOMBER_SWITCH", [-4, -8, 8, 13], [0.0], [0, 0, 0, 0]),
 }
 
+GRENADIER: dict[str, tuple] = {
+    "helmet": ("GRENADIER_HELMET", [-11, -16, 23, 19], [0.0], [0, 0, 0, 0]),
+    "torso": ("GRENADIER_TORSO", [-12, -18, 25, 25], [0.0], [0, 0, 0, 0]),
+    "belt": ("GRENADIER_BELT", [-10, -5, 21, 13], [0.0], [0, 0, 0, 0]),
+    "collar": ("GRENADIER_COLLAR", [-12, -21, 24, 12], [0.0], [0, 0, 0, 0]),
+    "shell": ("GRENADIER_SHELL", [-6, -7, 12, 13], [0.0], [0, 0, 0, 0]),
+    "bag": ("GRENADIER_BAG", [-9, -11, 18, 20], [0.0], [0, 0, 0, 0]),
+    "leg": ("GRENADIER_LEG", [-19, -18, 27, 30], bends(0, 150, 16), [0, 0, 0, 0]),
+    "boot": ("GRENADIER_BOOT", [-12, -11, 25, 20], bends(-60, 60, 9), [0, 0, 0, 0]),
+    "sleeve": ("GRENADIER_SLEEVE", [-8, -13, 23, 24], bends(-160, -10, 16), [0, 0, 0, 0]),
+    "pauldron": ("GRENADIER_PAULDRON", [-7, -7, 14, 14], [0.0], [0, 0, 0, 0]),
+    "cup": ("GRENADIER_HAND", [-7, -4, 9, 15], [0.0], [0, 0, 0, 0]),
+    "thumb": ("GRENADIER_HAND", [-5, -5, 10, 11], [0.0], [1, 0, 0, 0]),
+    "open": ("GRENADIER_HAND", [-8, -8, 16, 16], bends(0, 60, 3), [3, 0, 0, 0]),
+}
+
 # 인물을 더할 때는 부품 파일과 부품 표를 하나씩 만들고 여기에 한 줄을 적는다. 끝의 수는 게임 픽셀 하나에 찍을 점 수이고, 적지 않으면 DOTS 다.
 # 적은 점 셋으로 찍는다. 2560x1440 에서도 화면 점보다 촘촘해 넷과 구별되지 않고, 그림과 메모리는 절반이 된다. 컷신에서 크게 보는 요원만 넷이다.
 ACTORS = {
@@ -151,6 +167,7 @@ ACTORS = {
     "shield": ("shield_parts.gdshaderinc", SHIELD, 3),
     "sniper": ("sniper_parts.gdshaderinc", SNIPER, 3),
     "bomber": ("bomber_parts.gdshaderinc", BOMBER, 3),
+    "grenadier": ("grenadier_parts.gdshaderinc", GRENADIER, 3),
 }
 
 
@@ -160,6 +177,18 @@ def plan(actor: str) -> tuple[str, dict[str, tuple], float]:
     return file, parts, dots[0] if dots else DOTS
 
 
+# 정예의 빛무리는 윤곽에서 3.7픽셀까지 번진다. 부품 표의 네모에 모양이 바싹 붙어 있으면 빛무리가 반듯하게 잘리므로
+# 적은 네모를 사방으로 이만큼 넓혀 굽는다. 남는 자리는 cells() 가 잘라 내니 그림은 커지지 않는다.
+# 정예가 되지 않는 요원과, machines.py 가 끼워 넣는 기계는 표에 적힌 네모를 그대로 쓴다.
+MARGIN = 4.0
+WIDENED = frozenset(ACTORS) - {"agent"}
+
+
+def frame(actor: str, rect: list[float]) -> list[float]:
+    pad = MARGIN if actor in WIDENED else 0.0
+    return [rect[0] - pad, rect[1] - pad, rect[2] + pad * 2, rect[3] + pad * 2]
+
+
 # ── 굽기 ──────────────────────────────────────────────────
 
 def bake(actor: str, only: set[str], draft: bool) -> None:
@@ -167,12 +196,13 @@ def bake(actor: str, only: set[str], draft: bool) -> None:
     out = CACHE / actor
     out.mkdir(parents=True, exist_ok=True)
     jobs = []
-    for name, (part, rect, angles, opt) in parts.items():
+    for name, (part, box, angles, opt) in parts.items():
         if only and name not in only:
             continue
+        rect = frame(actor, box)
         for old in out.glob(f"{name}_[0-9][0-9]_*.png"):
             old.unlink()
-        jobs.append({"name": name, "file": file, "part": part, "rect": rect, "dots": [rect[2] * dots, rect[3] * dots], "bends": angles,
+        jobs.append({"name": name, "file": file, "part": part, "rect": rect, "dots": [int(rect[2] * dots), int(rect[3] * dots)], "bends": angles,
                      "opt": opt, "fine": 2 if draft else 4, "rays": 12 if draft else 28})
     with tempfile.TemporaryDirectory(prefix="partbake_", ignore_cleanup_errors=True) as td:
         spec = Path(td) / "jobs.json"
@@ -235,6 +265,7 @@ def cells(actor: str) -> dict[str, dict]:
             if raw["cut"].max() < 128:
                 raise SystemExit(f"[pack] {name} 의 {k}번째 장이 비어 있다. 모양이 네모 밖에 있거나 거리 함수가 틀렸다")
             near = reach_of(raw["cut"], dots)
+            pad = (raw["col"].shape[1] / dots - rect[2]) * 0.5       # 네모를 넓혀 구웠으면 그만큼 물린다
             known = raw["col"][..., 3] > 0
             col = bleed(raw["col"][..., :3], known)
             nrm = bleed(raw["nrm"], known)
@@ -249,9 +280,12 @@ def cells(actor: str) -> dict[str, dict]:
             ys, xs = np.nonzero(near > -REACH + 0.6)
             lo = np.minimum(lo, [xs.min(), ys.min()])
             hi = np.maximum(hi, [xs.max() + 1, ys.max() + 1])
+        tight = [w for w, hit in (("왼쪽", lo[0] == 0), ("위", lo[1] == 0), ("오른쪽", hi[0] == near.shape[1]), ("아래", hi[1] == near.shape[0])) if hit]
+        if tight:
+            print(f"[pack] {actor} 의 {name} 은 네모의 {', '.join(tight)}이 좁다. 정예의 빛무리가 거기서 잘린다")
         lo = np.maximum(lo - 1, 0)
         out[name] = {"a": [a[lo[1]:hi[1], lo[0]:hi[0]] for a in a_list], "b": [b[lo[1]:hi[1], lo[0]:hi[0]] for b in b_list],
-                     "dots": dots, "at": (float(rect[0] + lo[0] / dots), float(rect[1] + lo[1] / dots)), "size": (int(hi[0] - lo[0]), int(hi[1] - lo[1])),
+                     "dots": dots, "at": (float(rect[0] - pad + lo[0] / dots), float(rect[1] - pad + lo[1] / dots)), "size": (int(hi[0] - lo[0]), int(hi[1] - lo[1])),
                      "b0": angles[0], "db": angles[1] - angles[0] if len(angles) > 1 else 0.0, "n": len(angles)}
     return out
 
