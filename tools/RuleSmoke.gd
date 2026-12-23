@@ -1574,14 +1574,14 @@ func _side_trip_case() -> void:
 		_press(get_tree().current_scene, "이어하기")
 		stage = await _arrive(SceneRouter.STAGE)
 		var now: String = _run_text()
-		_check("%s · 이어하기 뒤에 멈춘 때 그대로" % labels[i], now == was and GameState._metrics == ruler,
+		_check("%s, 이어하기 뒤에 멈춘 때 그대로" % labels[i], now == was and GameState._metrics == ruler,
 			"레벨 %d, 체력 %d/%d" % [GameState.player_level, GameState.player_hp, GameState.player_max_hp] + _first_diff(was, now))
 	# 게임을 껐다 켜면 담아 둔 것은 사라지고 저장 파일로 이어진다.
 	await _side_trip(stage, "연습장으로 진입", saved)
 	RunStore._held = {}
 	_press(get_tree().current_scene, "이어하기")
 	map = await _arrive(SceneRouter.ROUTE_MAP)
-	_check("껐다 켠 뒤의 이어하기 · 갈림길 지도에서 저장된 레벨로", GameState.player_level == 5 and GameState.route_history.size() == 3,
+	_check("껐다 켠 뒤의 이어하기, 갈림길 지도에서 저장된 레벨로", GameState.player_level == 5 and GameState.route_history.size() == 3,
 		"레벨 %d" % GameState.player_level)
 	# 내려놓은 판이 있어도 새 판을 시작하면 이어하기는 없어진다.
 	map.call("_on_button_pressed", 0)
@@ -1616,15 +1616,15 @@ func _ending_record_case() -> void:
 		await get_tree().process_frame
 		_press(page, "(%s)" % eid)
 		page = await _arrive(SceneRouter.ENDING)
-		_check("미리보기 %s · 그 결말이 나온다" % eid, str(page.get("ending_id")) == eid, str(page.get("ending_id")))
+		_check("미리보기 %s, 그 결말이 나온다" % eid, str(page.get("ending_id")) == eid, str(page.get("ending_id")))
 		page.call("_goto_credits")
 		page = await _arrive(SceneRouter.CREDITS)
 		page.call("_show_end_menu")
-		_check("미리보기 %s · 첫 완주의 기록 화면을 쓰지 않는다" % eid, bool(page.get("_menu_shown")) and not bool(page.get("_stinger_active")))
+		_check("미리보기 %s, 첫 완주의 기록 화면을 쓰지 않는다" % eid, bool(page.get("_menu_shown")) and not bool(page.get("_stinger_active")))
 		page.call("_on_replay_pressed")
 		page = await _arrive("")
-		_check("미리보기 %s · 다시 플레이하기는 타이틀로 간다" % eid, page.scene_file_path == SceneRouter.TITLE, page.scene_file_path.get_file())
-		_check("미리보기 %s · 아무것도 남지 않는다" % eid, _record_text() == record and FileAccess.get_file_as_bytes(SMOKE_RUN) == saved,
+		_check("미리보기 %s, 다시 플레이하기는 타이틀로 간다" % eid, page.scene_file_path == SceneRouter.TITLE, page.scene_file_path.get_file())
+		_check("미리보기 %s, 아무것도 남지 않는다" % eid, _record_text() == record and FileAccess.get_file_as_bytes(SMOKE_RUN) == saved,
 			_first_diff(record, _record_text()))
 	# 진짜로 끝까지 간 판.
 	GameState.start_main_game()
@@ -1657,7 +1657,7 @@ func _side_trip(stage: Node, label: String, saved: PackedByteArray) -> void:
 	await get_tree().process_frame
 	_press(stage.get("settings_overlay"), label)
 	var side: Node = await _arrive("")
-	_check("%s · 저장하지 않는 판으로 표시됨" % label, GameState.is_side_trip(), side.scene_file_path.get_file())
+	_check("%s, 저장하지 않는 판으로 표시됨" % label, GameState.is_side_trip(), side.scene_file_path.get_file())
 	# 그 판에서 할 수 있는 일을 한다. 하던 판의 저장도, 회차를 넘는 기록도 그대로여야 한다.
 	GameState.mark_enemy_seen("drone")
 	if side.scene_file_path == SceneRouter.STAGE and GameState.current_route_id == "route_core_recovery":
@@ -1675,7 +1675,7 @@ func _side_trip(stage: Node, label: String, saved: PackedByteArray) -> void:
 		side.get("archive").call("_finish_hidden_archive")
 		for i in 10:
 			await get_tree().process_frame
-		_check("연습장의 ??? 방 · 끝까지 읽어도 연습장에 남는다", get_tree().current_scene == side and GameState.is_side_trip())
+		_check("연습장의 ??? 방, 끝까지 읽어도 연습장에 남는다", get_tree().current_scene == side and GameState.is_side_trip())
 	GameState.save_run()
 	GameState.clear_run()
 	match side.scene_file_path:
@@ -1688,9 +1688,9 @@ func _side_trip(stage: Node, label: String, saved: PackedByteArray) -> void:
 			side = await _arrive(SceneRouter.CREDITS)
 			side.call("_on_exit_pressed")
 	await _arrive(SceneRouter.TITLE)
-	_check("%s · 타이틀은 깨끗하다" % label, not GameState.is_side_trip() and GameState.player_level == 1 and GameState.has_run())
-	_check("%s · 저장 파일이 그대로다" % label, FileAccess.get_file_as_bytes(SMOKE_RUN) == saved)
-	_check("%s · 회차를 넘는 기록이 그대로다" % label, _record_text() == record, _first_diff(record, _record_text()))
+	_check("%s, 타이틀은 깨끗하다" % label, not GameState.is_side_trip() and GameState.player_level == 1 and GameState.has_run())
+	_check("%s, 저장 파일이 그대로다" % label, FileAccess.get_file_as_bytes(SMOKE_RUN) == saved)
+	_check("%s, 회차를 넘는 기록이 그대로다" % label, _record_text() == record, _first_diff(record, _record_text()))
 
 var _last_scene: int = 0
 

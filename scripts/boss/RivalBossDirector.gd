@@ -1189,8 +1189,8 @@ func _on_false_veil_defeated() -> void:
 	GameState.rival_phase_reached = 0   # 정복 · 체크포인트 경계 해제(지속 플래그 원칙)
 	# 라이벌의 기억은 회차를 넘어 남는다. 연습장에서 이긴 것은 기억하지 않는다.
 	if not GameState.is_side_trip():
-		GameState.rival_kills += 1          # 라이벌 기억(축 C) · 처치 누적(다음 회차 인트로 변형)
-		# 다회차 기억 · 이번 격파의 공략 방식을 영속 프로필로(다음 회차 변주의 씨앗).
+		GameState.rival_kills += 1          # 라이벌 기억(축 C). 처치 누적(다음 회차 인트로 변형)
+		# 다회차 기억. 이번 격파의 공략 방식을 영속 프로필로(다음 회차 변주의 씨앗).
 		# P2를 체크포인트로 건너뛴 시도(-1)는 이전 기억을 지우지 않는다.
 		if _p2_first_side_attempt >= 0:
 			GameState.rival_boss_first_side = _p2_first_side_attempt

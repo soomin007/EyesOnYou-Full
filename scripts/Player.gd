@@ -829,7 +829,7 @@ func _end_hit_slowmo() -> void:
 	slowmo_active = false
 	Engine.time_scale = 1.0
 
-# 다른 연출(사망 한 박자, 라이벌을 쓰러뜨린 박자, 체력을 잠그는 박자)이 time_scale을 넘겨받는다 · 피격 슬로모의 0.35s 복원
+# 다른 연출(사망 한 박자, 라이벌을 쓰러뜨린 박자, 체력을 잠그는 박자)이 time_scale을 넘겨받는다. 피격 슬로모의 0.35s 복원
 # 타이머가 도중에 1.0으로 되돌리지 않게 끊는다. time_scale 자체는 건드리지 않는다(넘겨받은 쪽이 관리).
 var _slowmo_timer: SceneTreeTimer = null
 func cancel_hit_slowmo() -> void:

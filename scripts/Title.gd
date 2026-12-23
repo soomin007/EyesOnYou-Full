@@ -676,7 +676,7 @@ func _on_mode_pressed(story: bool) -> void:
 	_set_state(STATE_TUTOR)
 
 func _on_continue_pressed() -> void:
-	# 이어하기 · 저장된 런을 GameState에 복원하고 루트 선택(스테이지 사이)으로 복귀. 내려놓은 판이 있으면 멈춘 방으로 간다.
+	# 이어하기. 저장된 런을 GameState에 복원하고 루트 선택(스테이지 사이)으로 복귀. 내려놓은 판이 있으면 멈춘 방으로 간다.
 	var to: String = GameState.continue_run()
 	if to != "":
 		SceneRouter.go(get_tree(), to)

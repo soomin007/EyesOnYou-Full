@@ -184,7 +184,7 @@ func _on_meta_reset_saves() -> void:
 # 엔딩 미리보기 진입 · 처리(disposal)·신뢰(수용률)·진실(truth_seen)을 ending_id에 맞춰 강제.
 func _on_ending_preview_pressed(ending_id: String) -> void:
 	GameState.hold_run()
-	# 디버그 파생 런 표시(감사 B-1) · 이 흐름의 record_ending이 결말 도감과 완주 횟수를 적거나, 하던 판의 저장을 지우거나,
+	# 디버그 파생 런 표시(감사 B-1). 이 흐름의 record_ending이 결말 도감과 완주 횟수를 적거나, 하던 판의 저장을 지우거나,
 	# 끝까지 가지 않은 막 스냅샷을 확정하지 않게 한다. reset()이 끈다.
 	GameState.debug_preview_run = true
 	GameState.rec_count = 4  # 수용률 분모 고정 · followed_count로 신뢰 hi/lo 강제.
