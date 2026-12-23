@@ -66,6 +66,7 @@ extends Node
 #      않고, 계속하면 이어진다. 방에서 쓰는 타이머는 모두 멈추면 서는 것(create_timer 의 둘째 값 false)이다.
 #   ㉘ 대화 건너뛰기(12-23): 쏘던 손을 떼지 않은 채 대화가 열려도 통째로 넘어가지 않는다. 한 번 뗐다가 길게 누르면 건너뛴다.
 #   ㉙ 첫 완주의 기록 화면(12-23): 크레딧이 끝까지 올라가면 기록 화면이 6초 넘게 보이고, 그다음에 메뉴가 뜬다.
+#   ㉚ 코어 터널의 패드(12-23): 안내가 보여 주는 대로 스틱이나 십자 단추를 위로 밀면 나아가고, 아래로 밀면 물러난다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -73,7 +74,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
-	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger"]
+	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2255,3 +2256,39 @@ func _stinger_case() -> void:
 	GameState.observer_stinger_seen = false
 	RunStore.path = RunStore.RUN_PATH
 	await get_tree().process_frame
+
+# ㉚ 코어 앞 복도. 이 장면에서 할 수 있는 것은 걷는 것뿐이라, 안내대로 눌러도 걷지 않으면 게임이 멈춘 것으로 보인다.
+func _tunnel_pad_case() -> void:
+	GameState.start_main_game()
+	GameState.core_tunnel_live = true
+	var walk: Node = (load(SceneRouter.CORE_TUNNEL) as PackedScene).instantiate()
+	add_child(walk)
+	while str(walk.get("_phase")) == "fade_in":
+		await get_tree().process_frame
+	var at: float = 0.0
+	for way in [["스틱을 위로", _stick(JOY_AXIS_LEFT_Y, -1.0), 1.0], ["십자 단추 위", _pad(JOY_BUTTON_DPAD_UP), 1.0],
+			["스틱을 아래로", _stick(JOY_AXIS_LEFT_Y, 1.0), -1.0], ["십자 단추 아래", _pad(JOY_BUTTON_DPAD_DOWN), -1.0]]:
+		var push: InputEvent = way[1]
+		if push is InputEventJoypadButton:
+			(push as InputEventJoypadButton).pressed = true
+		Input.parse_input_event(push)
+		await get_tree().create_timer(1.0).timeout
+		var now: float = float(walk.get("player_z"))
+		_check("%s 밀면 그쪽으로 걷는다" % way[0], (now - at) * float(way[2]) > 40.0, "%.0f → %.0f" % [at, now])
+		var let_go: InputEvent = push.duplicate()
+		if let_go is InputEventJoypadButton:
+			(let_go as InputEventJoypadButton).pressed = false
+		else:
+			(let_go as InputEventJoypadMotion).axis_value = 0.0
+		Input.parse_input_event(let_go)
+		await get_tree().create_timer(0.8).timeout
+		at = float(walk.get("player_z"))
+	walk.queue_free()
+	GameState.core_tunnel_live = false
+	await get_tree().process_frame
+
+func _stick(axis: JoyAxis, to: float) -> InputEventJoypadMotion:
+	var e := InputEventJoypadMotion.new()
+	e.axis = axis
+	e.axis_value = to
+	return e
