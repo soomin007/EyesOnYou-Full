@@ -137,13 +137,13 @@ func _past(e: Dictionary, kit: RefCounted, slot: PackedInt32Array, still: Packed
 	return out
 
 # 등 하나의 빛줄기. 등에서 겨눈 자리까지 내려가며 깊이가 바뀌므로 그 비스듬한 면에 놓는다. 그래야 카메라가 움직여도 빛줄기의 끝이 빛 웅덩이를 따라간다.
-# from 과 to 는 등과 겨눈 자리, wide 는 빛이 퍼지는 각도의 반(도)이다. behind 는 위의 _past 에 적었다. soft 는 그림의 테두리에서 빛을 지워 가는 길이 [위, 아래, 양옆]이고, 등 없이 번진 안개처럼 상자보다 넓게 퍼지는 빛에 길게 적는다. floor 는 빛줄기를 자를 높이다. 적지 않으면 바닥 조금 밑이다.
+# from 과 to 는 등과 겨눈 자리, wide 는 빛이 퍼지는 각도의 반(도)이다. eye 는 구울 때 눈이 있는 x 다. 방의 처음 화면에서 먼 곳에 비스듬히 떨어지는 굵은 빛줄기는 그 앞의 x 를 적어야 어긋나지 않는다. behind 는 위의 _past 에 적었다. soft 는 그림의 테두리에서 빛을 지워 가는 길이 [위, 아래, 양옆]이고, 등 없이 번진 안개처럼 상자보다 넓게 퍼지는 빛에 길게 적는다. floor 는 빛줄기를 자를 높이다. 적지 않으면 바닥 조금 밑이다.
 # fog 는 이 빛줄기에만 쓸 안개의 짙기다. 가는 빛줄기는 방의 안개로는 보이지 않으므로 짙게 적는다.
 # stop 은 이보다 먼 데의 공기를 세지 않는 깊이다. 바깥의 등이 창이나 루버로 들어오는 방에서 벽의 깊이를 적는다. 적지 않으면 구멍 너머의 공기까지 함께 빛나 바깥이 뿌옇게 덮인다.
 func _beam(e: Dictionary, kit: RefCounted, still: PackedInt32Array, low: float) -> Dictionary:
 	var a: Vector3 = e["from"]
 	var b: Vector3 = e["to"]
-	var eye := Vector2(kit.rest.x, kit.abreast(a.y, b.y))
+	var eye := Vector2(float(e.get("eye", kit.rest.x)), kit.abreast(a.y, b.y))
 	var out: Dictionary = {"name": "beam_%s" % e["name"], "kind": "beam", "zone": "beam", "sprite": "", "eye": eye, "see": still, "rects": [], "scale": 0.5, "spp": 128,
 		"fog_lights": e["fog_lights"], "order": e["order"], "axis": 1, "knots": [[a.y, a.z], [b.y, b.z]]}
 	if kit.level:

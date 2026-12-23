@@ -185,6 +185,135 @@ func confluence(x: float, y: float, z: float, r: float = 150.0, o: Dictionary = 
 	settle(was, Rect2(x - c, y - c, c * 2.0, c * 2.0), cz, 70.0)
 	return Rect2(x - w, y - w, w * 2.0, w * 2.0)
 
+# ── 둥근 벽돌 굴 ──────────────────────────────────────────
+
+# 원통의 속을 길게 보는 면을 연다. (y, z) 는 원통의 축, r 은 반지름이고, 꼭대기(0도)에서 뒷벽(90도)으로 가며 일곱 면으로 나누어 저마다의 깊이로 움직이게 한다.
+# 앞면 한 장으로 구우면 굽은 천장이 카메라를 따라 판자처럼 미끄러진다. k.unfold 로 닫는다.
+func _arc(x0: float, x1: float, y: float, z: float, r: float, a0: float = 0.0, a1: float = 90.0) -> void:
+	var knots: Array = []
+	var sees: Array = []
+	for i in 8:
+		var a: float = deg_to_rad(lerpf(a0, a1, float(i) / 7.0))
+		knots.append([y - r * cos(a), z - r * sin(a)])
+		if i > 0:
+			var m: float = deg_to_rad(lerpf(a0, a1, (float(i) - 0.5) / 7.0))
+			var at := Vector2(y - r * cos(m), z - r * sin(m))
+			sees.append([0.0, cos(m), sin(m) * (Kit.EYE_D - at.y) - cos(m) * at.x])      # 면이 눈 쪽을 보고 있을 때만 그린다
+	k.folds.append({"a": Vector2.ZERO, "b": Vector2.ZERO, "y0": x0, "y1": x1, "eye": NAN, "knots": knots, "sees": sees, "zone": k.zone, "sprite": k.sprite})
+	k._fold = k.folds.size() - 1
+
+# 원통을 파낸 토막 하나. x0~x1, z0~z1, 위 끝 top 에서 아래 끝 low 까지의 상자에서 축이 (y, z) 이고 반지름이 r 인 원통을 뺀 것이다.
+func _hollowed(x0: float, x1: float, z0: float, z1: float, top: float, low: float, axis: Vector2, r: float, mat: int, look: Dictionary) -> void:
+	var at := Vector3((x0 + x1) * 0.5, (top + low) * 0.5, (z0 + z1) * 0.5)
+	k.put(Kit.S.HOLED, at, Vector3((z1 - z0) * 0.5, (low - top) * 0.5, (x1 - x0) * 0.5), mat, look.merged({"rot": Vector3(0.0, 90.0, 0.0), "a": Vector4(at.z - axis.y, axis.x - at.y, r, 0.0)}, true))
+
+# 둥글게 굽은 벽돌 천장. 뒷벽에서 꼭대기까지 원의 4분의 1이고 x 방향으로 길게 이어진다. (y, z) 는 원의 가운데, r 은 반지름이다. y 아래의 곧은 벽은 부르는 쪽이 z - r 에 세운다.
+# o: thick(두께 40), mat(Kit.M.BRICK), skin(벽의 재질값), gaps(뚫을 네모의 배열. Rect2(x, z, 너비, 깊이)이고 throat 를 놓을 자리다)
+func vault(x0: float, x1: float, y: float, z: float, r: float, o: Dictionary = {}) -> void:
+	var look: Dictionary = skin(BRICK, Vector4(0.0, 0.0, 0.9, 0.7)).merged(o.get("skin", {}), true)
+	var thick: float = float(o.get("thick", 40.0))
+	var mat: int = int(o.get("mat", Kit.M.BRICK))
+	var gaps: Array = o.get("gaps", [])
+	var xs: Array[float] = [x0, x1]
+	for e in gaps:
+		var g: Rect2 = e
+		xs.append(g.position.x)
+		xs.append(g.end.x)
+	xs.sort()
+	_arc(x0, x1, y, z, r)
+	for i in xs.size() - 1:
+		if xs[i + 1] - xs[i] < 0.5:
+			continue
+		var from: float = z - r - thick
+		for e in gaps:
+			var g: Rect2 = e
+			if g.position.x < (xs[i] + xs[i + 1]) * 0.5 and g.end.x > (xs[i] + xs[i + 1]) * 0.5:
+				_hollowed(xs[i], xs[i + 1], from, g.position.y, y - r - thick, y, Vector2(y, z), r, mat, look)
+				from = g.end.y
+		_hollowed(xs[i], xs[i + 1], from, z, y - r - thick, y, Vector2(y, z), r, mat, look)
+	k.unfold()
+
+# 굽은 천장을 두른 벽돌 갈비 하나와 그것을 받는 벽기둥. x 는 가운데, foot 은 벽기둥이 닿는 y 다. 세로줄로 읽히므로 같은 간격으로 늘어놓지 않는다.
+# o: half(반 폭 12), thick(천장에서 나온 두께 14), skin
+func ringed(x: float, y: float, z: float, r: float, foot: float, o: Dictionary = {}) -> void:
+	var look: Dictionary = skin(BRICK, Vector4(0.0, 0.0, 0.9, 0.7), 61).merged(o.get("skin", {}), true)
+	var w: float = float(o.get("half", 12.0))
+	var t: float = float(o.get("thick", 14.0))
+	_arc(x - w, x + w, y, z, r - t)
+	_hollowed(x - w, x + w, z - r - 4.0, z, y - r - 4.0, y, Vector2(y, z), r - t, Kit.M.BRICK, look)
+	k.unfold()
+	var was: int = k._p.size()
+	k.block(Vector3(x - w, y - 0.5, z - r - 4.0), Vector3(x + w, foot, z - r + t), Kit.M.BRICK, look)
+	settle(was)
+	for s in [-1.0, 1.0]:
+		crescent(x + w * float(s), float(s), y, z, r, t, Kit.M.BRICK, look)
+
+# 굽은 천장에서 t 만큼 나온 것의 옆면. 초승달처럼 휜 띠가 보여야 천장이 굽은 줄 안다. x 는 그 면이 있는 자리, side 는 면이 보는 쪽(1 이 오른쪽)이다. r 은 바깥 반지름이다.
+func crescent(x: float, side: float, y: float, z: float, r: float, t: float, mat: int, look: Dictionary) -> void:
+	var eye: float = clampf(x + 700.0 * side, float(k.view[0]) - 50.0, float(k.view[1]) + 50.0)
+	if (eye - x) * side < 70.0:      # 카메라가 다니는 어디에서도 보이지 않는 쪽
+		return
+	k.fold(Vector2(x, z - r), Vector2(x, z), y - r, y + 1.0, eye)
+	k.put(Kit.S.ARCH, Vector3(x - side, y - r * 0.5, z), Vector3(r, r * 0.5, 1.0), mat, look.merged({"rot": Vector3(0.0, 90.0, 0.0), "a": Vector4(t, r, 0.0, 0.0)}, true))
+	k.unfold()
+
+# 벽을 뚫고 깊이 들어간 벽돌 굴. brick_arch 와 달리 속이 깊어, 굽은 면을 앞뒤로 썰어 저마다의 깊이에 둔다. 굴의 끝은 트여 있으므로 그 너머는 부르는 쪽이 세운다.
+# x 는 가운데, y 는 굴의 바닥, z0 은 벽면, z1 은 굴의 끝, r 은 안쪽 반지름, leg 는 곧은 벽의 높이다.
+# 양옆으로 r + 44, 바닥에서 leg + r + 44 까지의 벽을 이 조각이 대신한다. 대신한 네모를 돌려주므로 wall_with 의 gaps 에 넘긴다.
+# o: rings(앞면에 두른 벽돌 고리의 수 3), stone(색을 적으면 벽돌 고리 대신 다듬은 돌로 테를 두른다. 너비는 rings x 9), skin(벽의 재질값), tint(고리의 색), step(앞쪽 토막의 길이 12. 깊을수록 저절로 길어진다)
+func tunnel(x: float, y: float, z0: float, z1: float, r: float, leg: float, o: Dictionary = {}) -> Rect2:
+	const RIM: float = 4.0
+	var was: int = k._p.size()
+	var look: Dictionary = skin(BRICK, Vector4(0.0, 0.0, 0.9, 0.7)).merged(o.get("skin", {}), true)
+	var tint: Color = o.get("tint", look["tint"])
+	var w: float = r + 44.0
+	var h: float = (leg + r + 44.0) * 0.5
+	var cy: float = y - leg
+	k.put(Kit.S.HOLED, Vector3(x, y - h, z0 - 1.5), Vector3(w, h, 1.5), Kit.M.BRICK, look.merged({"a": Vector4(0.0, h - leg, r, leg + 4.0)}, true))
+	var n: int = int(o.get("rings", 3))
+	if o.has("stone"):      # 벽돌 고리 대신 다듬은 돌을 부채꼴로 세운 테 하나
+		var thick: float = 9.0 * float(n)
+		k.put(Kit.S.ARCH, Vector3(x, cy - (r + thick) * 0.5, z0 + 2.0), Vector3(r + thick, (r + thick) * 0.5, 4.6), Kit.M.BRICK, {"tint": o["stone"], "a": Vector4(thick - 0.3, r + thick, 0.0, 0.0), "r": 1.0, "b": Vector4(thick * 1.6, 23.0, 0.5, 0.25), "wear": 0.34, "seed": 77, "takes": true})
+	for i in (0 if o.has("stone") else n):
+		var a: float = r + 9.0 * float(i)
+		k.put(Kit.S.ARCH, Vector3(x, cy - (a + 9.0) * 0.5, z0 + 1.4 + 1.8 * float(i)), Vector3(a + 9.0, (a + 9.0) * 0.5, 3.0), Kit.M.BRICK, {"tint": tint * (1.20 - 0.10 * float(i)), "a": Vector4(8.7, a + 9.0, 0.0, 0.0), "r": 0.4, "b": Vector4(9.0, 5.6, 0.6, 0.6), "wear": 0.5, "seed": 71 + i, "takes": true})
+	var top: float = r + 9.0 * float(n)
+	for s in [-1.0, 1.0]:      # 아치를 받는 돌
+		var c: float = x + (r + top) * 0.5 * float(s)
+		k.block(Vector3(c - (top - r) * 0.5 - 2.0, cy - 1.0, z0 - 4.0), Vector3(c + (top - r) * 0.5 + 2.0, cy + 9.0, z0 + 7.4), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.74, "r": 1.2, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.9, 0.7), "takes": true})
+	k.put(Kit.S.TAPER, Vector3(x, cy - (r + top) * 0.5 - 1.0, z0 + 4.0), Vector3(9.0, (top - r) * 0.5 + 5.0, 6.4), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.82, "a": Vector4(1.0, 0.74, 0.0, 1.0), "r": 0.8, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.8, 0.6)})      # 이맛돌
+	settle(was)
+	var cuts: Array[float] = [z0 - 3.0]
+	while cuts[-1] > z1 + 1.0:
+		cuts.append(maxf(cuts[-1] - float(o.get("step", 12.0)) * (1.0 + (z0 - cuts[-1]) / 260.0), z1))
+	for s in [-1.0, 1.0]:
+		var side: float = float(s)
+		var edge: float = x + r * side
+		var out: float = x + (r + RIM) * side
+		var eye: float = clampf(edge - 780.0 * side, float(k.view[0]) - 50.0, float(k.view[1]) + 50.0)
+		if (edge - eye) * side < 70.0:      # 카메라가 다니는 어디에서도 보이지 않는 쪽
+			continue
+		for i in cuts.size() - 1:
+			var mid: float = (cuts[i] + cuts[i + 1]) * 0.5
+			k.fold(Vector2(minf(x, out), mid), Vector2(maxf(x, out), mid), cy - r - RIM, y, eye)
+			k.put(Kit.S.ARCH, Vector3(x, cy - (r + RIM) * 0.5, mid), Vector3(r + RIM, (r + RIM) * 0.5, (cuts[i] - cuts[i + 1]) * 0.5), Kit.M.BRICK, look.merged({"a": Vector4(RIM, r + RIM, 0.0, 0.0)}, true))
+			if leg > 0.5:
+				k.block(Vector3(minf(edge, out), cy, cuts[i + 1]), Vector3(maxf(edge, out), y, cuts[i]), Kit.M.BRICK, look)
+			k.unfold()
+	k.unseen()      # 빛을 막는 벽의 속. 구멍을 조금 크게 뚫어 토막의 안쪽 면이 드러나게 한다
+	k.put(Kit.S.HOLED, Vector3(x, y - h, (z0 - 3.0 + z1) * 0.5), Vector3(w, h, (z0 - 3.0 - z1) * 0.5), Kit.M.BRICK, look.merged({"a": Vector4(0.0, h - leg, r + 2.0, leg + 4.0)}, true))
+	k.unfold()
+	return Rect2(x - w, y - h * 2.0, w * 2.0, h * 2.0)
+
+# 턱을 넘어 쏟아지는 물. fall 과 같은 물줄기를 zone 이 fall 인 자리에 지어 게임이 아래로 흘려 보내게 하고, 거품은 pool 자리의 수면에 남긴다.
+func gush(x: float, y0: float, y1: float, z: float, half: float, pool: String = "wave") -> void:
+	var keep: String = k.zone
+	k.zone = "fall"
+	fall(x, y0, y1, z, half)
+	k.zone = pool
+	k.mark(Kit.K.FOAM, Vector3(x, y1, z + 7.0), Vector2(half * 2.4 + 12.0, half * 1.8 + 12.0), Kit.F.TOP, WHITE, 1.0, Vector4(8.0, 0.0, 0.0, 0.0))
+	k.zone = keep
+
 # ── 천장의 구멍 ───────────────────────────────────────────
 
 # 길가의 빗물받이 격자. 천장에 박힌 쇠격자이고, 위의 가로등빛이 비스듬히 들어 살의 그림자가 바닥까지 떨어진다.
