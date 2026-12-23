@@ -554,7 +554,16 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 | `panels(이음매의 x들, y0, y1, z, 뚫을 네모들)`, `sash(x0, x1, y0, y1, z, 세로 살, 가로 살)`, `steel(a, b, 반 너비, 반 두께)` | 강판 벽, 유리벽의 틀, 굵은 H 형강 |
 | `mast_deck(기둥 x, x0, x1, y, foot, head)`, `scissor(x0, x1, y, foot)`, `hung(x0, x1, y, 천장, 막대의 x들)` | 기둥에 매달린 점검 발판, 가위처럼 접히는 작업대, 천장에 매단 창살 발판 |
 | `batten(자리, 반 길이, 세기, 비추는 쪽, 천장)`, `gauge(자리, r, 바늘)`, `pilot(자리, 켜짐)` | 형광등, 계기, 작은 표시등 |
+| `exchanger(x0, x1, y, z, r, {tint, ends, head, seams, straps, beds})`, `far_shell(x0, x1, y, z, r, 땅, 받침의 x들, 재질)` | 누운 원통 열교환기와, 안개 속에 멀리 누운 통. 양 끝은 볼트로 문 덮개(`"flat"`)나 둥근 경판(`"dome"`)이다 |
+| `cradle(x, y, z, r, 받침 위, foot)`, `stack(x, y0, y1, z, r)` | 통을 받치는 안장과 콘크리트, 포개 놓은 두 통 사이의 받침 |
+| `sight(x, y, z, r, {water, power})`, `vanes(x, y, z, r)` | 통에 낸 점검창과 그 속에서 물살에 도는 바람개비. 바람개비는 움직이는 그림에 따로 짓는다 |
+| `flanged(x, y, z, r, 색)`, `hand_valve(자리, r, 관이 가는 쪽)`, `highbay(자리, r, 세기, 천장)` | 관을 맞문 플랜지, 손잡이 바퀴가 달린 밸브, 높은 천장의 등 |
+| `scroll(x, y, z, r, 두께, 토출관이 닿는 높이, foot)`, `receiver(x, y, foot, z, r, {to, bands})`, `blank(x, y, z, r, 색)` | 바닥에 선 원심 송풍기, 네 다리로 선 공기 탱크, 쓰지 않는 구멍을 막은 철판 |
+| `slant(a, b, y0, y1, 재질, o)`, `walk(a, b, y, 난간 색)`, `arm_deck(x0, x1, y, 보의 x들, 보가 박힌 z)` | 비스듬히 선 벽 한 면, 벽을 따라 도는 점검 통로 한 토막, 벽이나 받침에서 뻗은 보가 드는 발판 |
+| `culvert(map, 등, 채움 빛, {piers, lamps, wet, tints, drains})`, `sump(map, 등, 채움 빛, [구덩이의 왼쪽, 오른쪽, 뒷벽], {piers, lamps, pools, valves})` | 바닥 밑이 물이 고이는 배수로인 것과, 덕트와 깊은 구덩이와 배수관이 이어지는 것 |
 | `tower(x0, x1, y0, foot, z0, z1, 칸, 색)`, `undercroft(map, 등, 채움 빛, {piers, lamps, valves})` | 먼 마당의 냉각탑, 바닥 밑의 통로 |
+
+발판과 다리의 밑은 `Cool.SOLE`(0.7px)만큼 바닥에서 띄우고, 천장에 매단 것은 천장에서 그만큼 내린다. 바닥 속으로 묻으면 두 그림이 서로를 꿰뚫어 잘게 나뉜다. 바닥 밑은 세 방이 모두 다르다. 새 방을 지을 때 `undercroft`, `culvert`, `sump` 가운데 앞뒤 방과 다른 것을 고른다.
 
 **밤하늘과 먼 풍경(`Night.gd`)**
 
@@ -651,6 +660,8 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 벽돌은 모르타르가 [먼저 삭고](https://www.buildingscience.com/sites/default/files/migrate/pdf/BSI-011_Small_Sacrifices_rev.pdf), 서리 피해는 [땅 가까이에 몰리고](https://www.designingbuildings.co.uk/wiki/Frost_attack), 소금기는 [물이 마르는 자리에 남는다](https://www.greenbuildingadvisor.com/article/efflorescence-water-damage-building-science-podcast). 역의 타일은 뉴욕 [Chambers St 역](https://untappedcities.com/?p=413736)처럼 물이 샌 자리부터 덩어리로 떨어진다. 젖은 땅이 어두워지고 거울처럼 비치는 것은 [Lagarde의 관찰](https://seblagarde.wordpress.com/2012/12/10/observe-rainy-world/)을, 골함석이 자른 끝과 겹친 자리부터 녹스는 것은 [NSW 유산 관리 안내](https://www.environment.nsw.gov.au/sites/default/files/heritage-maintenance-corrugated-roofing-information-sheet.pdf)를 따랐다. 도시 위의 구름이 하늘보다 밝은 까닭은 [도시의 빛을 되비추기 때문](https://pmc.ncbi.nlm.nih.gov/articles/PMC3047560)이다.
 
 치수는 [비계 한 단 2.0 m](https://scaffmag.com/scaffolders-resource/tube-fitting/independent-tied-scaffolds/), [울타리 높이 2.4 m와 눈 50 mm](https://www.spc.int/sites/default/files/tenderfiles/2022-12/Annex%20to%20Scope%20of%20Works%20-%20Fencing%20Specs.pdf), 궤간 1435 mm, [객차 19.5 x 3.12 x 3.8 m](https://en.wikipedia.org/wiki/Seoul_Metropolitan_Subway_rolling_stock), [볼류트 펌프의 케이싱](https://ksb.com/en-global/centrifugal-pump-lexicon/article/volute-casing-pump-1117514), [이동식 파쇄기의 몸](https://metso.com/globalassets/portfolio/lokotrack-lt-series/leaflet-lokotrack-lt106-product-spread-4298-11-23-en-agg.pdf)에서 가져왔다. 승용차, 침목, 승강장의 높이, 벽돌, 모래주머니의 크기는 출처를 찾지 못해 흔히 알려진 값을 썼다.
+
+냉각동은 도는 시설의 속이라 기계실과 발전소를 보고 지었다. 둥근 구멍을 콘크리트에 바로 뚫은 팬 자리와, 고칠 팬을 레일로 옆에 빼고 짝이 되는 팬을 들이는 방식은 [머지 강 밑 터널의 환기소](https://www.gracesguide.co.uk/Queensway_Tunnel)에서 가져왔다. 누운 통의 크기와 배열은 [개빈 발전소의 급수 가열기](https://people.ohio.edu/urieli/thermo/Applied/Chapt.7_11/SteamPlant/Gavin_pics/Closedfwheaters.html)를 보고 잡았다. 안장 하나는 붙박이고 다른 하나는 통이 더워져 늘어날 때 미끄러진다는 것은 [기술자들의 문답](https://eng-tips.com/threads/positioning-of-fixed-and-sliding-saddles-for-a-horizontal-shell-amp-tube-heat-exchanger.450163)의 요약에서 읽었다. 가위식 작업대, 점검창의 바람개비, 공기 탱크의 치수는 출처를 찾지 못해 흔히 알려진 모양을 썼다.
 
 ### 아직 없는 부품
 
