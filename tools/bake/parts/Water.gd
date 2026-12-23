@@ -9,6 +9,7 @@ extends "res://tools/bake/parts/Common.gd"
 
 const BRICK: Color = Color(0.118, 0.095, 0.083)
 const MOSSY: Color = Color(0.050, 0.066, 0.030)
+const WHITE: Color = Color(0.235, 0.245, 0.232)      # 부서진 물의 흰빛
 
 # ── 물 ────────────────────────────────────────────────────
 
@@ -26,10 +27,29 @@ func water(x0: float, x1: float, y: float, z0: float, z1: float = 8.0, o: Dictio
 		k.mark(Kit.K.TIDE, Vector3(c, y - 12.0, float(o["wall"])), Vector2(h, 16.0), Kit.F.WALL, Color(0.20, 0.185, 0.145), 0.7)
 		k.mark(Kit.K.MOSS, Vector3(c, y - 9.0, float(o["wall"])), Vector2(h, 13.0), Kit.F.WALL, MOSSY, 0.9, Vector4(1.0, 0.7, 0.0, 0.0))
 
-# 관이나 턱에서 떨어지는 얇은 물줄기와, 떨어진 자리의 거품. (x, y0) 은 떨어지기 시작하는 자리, y1 은 수면이다.
+# 관이나 턱에서 떨어지는 물줄기와, 떨어진 자리의 거품. (x, y0, z) 는 물이 턱을 넘는 자리, y1 은 수면이다. 여러 올이 앞으로 조금 뛰어나왔다가 모이며 떨어진다.
+# half 는 물줄기의 반 너비다. 거품은 수면이 되는 물(takes 가 켜진 것)에 얼룩으로 남는다.
 func fall(x: float, y0: float, y1: float, z: float, half: float = 5.0) -> void:
-	k.put(Kit.S.TAPER, Vector3(x, (y0 + y1) * 0.5, z), Vector3(half, (y1 - y0) * 0.5, 1.6), Kit.M.WATER, {"tint": Color(0.030, 0.036, 0.036), "a": Vector4(1.0, 0.62, 0.0, 1.0), "takes": false, "b": Vector4(0.9, 0.8, 1.0, 0.18)})
-	k.put(Kit.S.HEAP, Vector3(x, y1 - 1.0, z), Vector3(half * 2.6, 1.6, half * 1.8), Kit.M.PLAIN, {"tint": Color(0.110, 0.112, 0.105), "a": Vector4(0.1, 0.1, 1.6, 2.6), "takes": false})
+	var d: RandomNumberGenerator = dice(Vector3(x, y0, z))
+	var n: int = maxi(3, int(half * 0.9))
+	var look: Dictionary = {"tint": Color(0.10, 0.10, 0.10), "takes": false, "b": Vector4(0.75, 1.0, 1.0, 0.0)}
+	for i in n:
+		var t: float = 2.0 * (float(i) + 0.5) / float(n) - 1.0
+		var r: float = half / float(n) * d.randf_range(1.0, 1.7)
+		var jump: float = d.randf_range(5.0, 8.5)
+		var a := Vector3(x + t * half, y0 - 0.6, z - 6.0)
+		var b := Vector3(x + t * half * 0.94, y0 + 1.6, z + jump * 0.42)
+		var c := Vector3(x + t * half * 0.82, y0 + 15.0, z + jump * 0.80)
+		var e := Vector3(x + t * half * 0.62 + d.randf_range(-0.8, 0.8), y1 + 1.0, z + jump)
+		k.bar(Kit.S.CYL, a, b, r, 1.2, Kit.M.WATER, look)
+		k.bar(Kit.S.CYL, b, c, r, 1.2, Kit.M.WATER, look)
+		if e.y > c.y + 2.0:
+			k.bar(Kit.S.CYL, c, e, r, 1.2, Kit.M.WATER, look)
+	k.mark(Kit.K.FOAM, Vector3(x, y1, z + 7.0), Vector2(half * 2.4 + 12.0, half * 1.8 + 12.0), Kit.F.TOP, WHITE, 1.0, Vector4(8.0, 0.0, 0.0, 0.0))
+
+# 벽을 타고 흐르는 물의 얇은 막. 벽에 얼룩으로 입히므로 벽이 얼룩을 받는 것이어야 한다. z 는 벽면, much 는 물의 양(0~1)이다.
+func sheet(x: float, y0: float, y1: float, z: float, half: float, much: float = 0.7) -> void:
+	k.mark(Kit.K.STREAM, Vector3(x, (y0 + y1) * 0.5, z), Vector2(half, (y1 - y0) * 0.5), Kit.F.WALL, WHITE, 1.0, Vector4(much, 0.0, 0.0, 0.0))
 
 # ── 관과 굴의 입구 ────────────────────────────────────────
 
@@ -60,24 +80,25 @@ func pipe_mouth(x: float, y: float, z: float, r: float = 26.0, o: Dictionary = {
 			k.put(Kit.S.BOX, pin + q * Vector3(r * float(s), r * 0.42, 2.8), Vector3(1.8, r * 0.52, 1.0), Kit.M.IRON, {"quat": q, "tint": Color(0.055, 0.055, 0.052), "b": Vector4(0.0, 0.0, 0.0, 0.7)})
 			rod(pin + Vector3(r * float(s) - 3.0, 0.0, 0.0), pin + Vector3(r * float(s) + 3.0, 0.0, 0.0), 2.4, DARK)
 	if o.has("drip"):
-		fall(x, y + r * 0.86, float(o["drip"]), z + out + 0.6, maxf(r * 0.16, 2.6))
+		fall(x, y + r * 0.96, float(o["drip"]), z + out + 0.6, maxf(r * 0.20, 2.8))
 	if bool(o.get("stain", true)):
 		k.mark(Kit.K.WET, Vector3(x, y + r + 34.0, z), Vector2(r * 0.8, 40.0), Kit.F.WALL, Color(0.050, 0.050, 0.044), 0.8, Vector4(9.0, 20.0, 0.0, 0.0))
 		k.mark(Kit.K.MOSS, Vector3(x, y + r + 20.0, z), Vector2(r * 1.1, 26.0), Kit.F.WALL, MOSSY, 0.9, Vector4(-1.0, 0.8, 0.0, 0.0))
 
 # 벽을 뚫고 들어간 진짜 구멍. 속이 깊이 deep 까지 이어지고 바닥에 물이 고여 있다. 벽을 이 조각으로 대신하므로 부르는 쪽은 x 와 y 의 위아래로 r + 20 씩 벽을 비워 둔다.
-# o: deep(130), mat, tint, b, wet(고인 물의 깊이 비율 0.3. 0 이면 마른 관), ring(테를 두르는가. true)
+# o: deep(130), mat, tint, b, wet(고인 물의 깊이 비율 0.3. 0 이면 마른 관), ring(테를 두르는가. true), open(끝이 트여 먼 풍경이 보이는가. false)
 func bore(x: float, y: float, z: float, r: float = 38.0, o: Dictionary = {}) -> void:
 	var deep: float = float(o.get("deep", 130.0))
 	var mat: int = int(o.get("mat", Kit.M.CONCRETE))
 	var w: float = r + 20.0
 	k.put(Kit.S.HOLED, Vector3(x, y, z - deep * 0.5), Vector3(w, w, deep * 0.5), mat, {"tint": o.get("tint", Parts.CONC_DARK), "a": Vector4(0.0, 0.0, r, 0.0), "b": o.get("b", Vector4(0.0, 0.0, 1.0, 0.8)), "takes": true})
-	k.block(Vector3(x - w, y - w, z - deep - 6.0), Vector3(x + w, y + w, z - deep), Kit.M.PLAIN, HOLE)
+	if not bool(o.get("open", false)):
+		k.block(Vector3(x - w, y - w, z - deep - 6.0), Vector3(x + w, y + w, z - deep), Kit.M.PLAIN, HOLE)
 	if bool(o.get("ring", true)):
 		k.put(Kit.S.ARCH, Vector3(x, y, z + 0.6), Vector3(r + 8.0, r + 8.0, 3.0), mat, {"tint": Parts.CONC_DARK * 0.8, "a": Vector4(8.0, 0.0, 0.0, 0.0), "r": 0.8, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.9, 0.8)})
 	var wet: float = float(o.get("wet", 0.3))
 	if wet > 0.0:
-		var wy: float = y + r * (1.0 - wet * 2.0 * 0.5)
+		var wy: float = y + r * (1.0 - wet)
 		var half: float = sqrt(maxf(r * r - (wy - y) * (wy - y), 1.0))
 		k.block(Vector3(x - half, wy, z - deep), Vector3(x + half, wy + 2.0, z + 1.0), Kit.M.WATER, {"tint": Color(0.010, 0.014, 0.013), "takes": false, "b": Vector4(0.4, 0.0, 1.0, 0.0)})
 		k.mark(Kit.K.MOSS, Vector3(x, y + r + 8.0, z), Vector2(r * 0.9, 16.0), Kit.F.WALL, MOSSY, 0.9, Vector4(-1.0, 0.8, 0.0, 0.0))
@@ -122,18 +143,23 @@ func confluence(x: float, y: float, z: float, r: float = 150.0, o: Dictionary = 
 	for i in n:
 		var a: float = r - t * float(i)
 		var at: float = z + 2.0 - step * float(i)
-		k.put(Kit.S.ARCH, Vector3(x, y, at - step * 0.5 - 8.0), Vector3(a, a, step * 0.5 + 8.0), Kit.M.BRICK, {"tint": tint * (1.20 - 0.09 * float(i)), "a": Vector4(t + 0.4, 0.0, 0.0, 0.0), "r": 0.6, "seed": 51 + i, "b": Vector4(9.0, 7.4, 0.8 + 0.05 * float(i), 0.6), "takes": i == 0})
+		k.put(Kit.S.ARCH, Vector3(x, y, at - step * 0.5 - 8.0), Vector3(a, a, step * 0.5 + 8.0), Kit.M.BRICK, {"tint": tint * (1.20 - 0.09 * float(i)), "a": Vector4(t + 0.4, 0.0, 0.0, 0.0), "r": 0.6, "seed": 51 + i, "b": Vector4(9.0, 7.4, 0.8 + 0.05 * float(i), 0.6), "takes": true})
 	var c: float = r - t * float(n)
 	var cz: float = z + 2.0 - step * float(n)
 	k.put(Kit.S.TUBE, Vector3(x, y, cz - 30.0), Vector3(c + 0.6, 40.0, c + 0.6), int(o.get("core", Kit.M.CONCRETE)), {"rot": Vector3(90.0, 0.0, 0.0), "tint": Parts.CONC_DARK * 0.7, "a": Vector4(5.0, 0.0, 0.0, 0.0), "b": Vector4(0.0, 0.0, 1.0, 0.9)})
 	k.block(Vector3(x - r, y - r, cz - 78.0), Vector3(x + r, y + r, cz - 70.0), Kit.M.PLAIN, HOLE)
-	k.block(Vector3(x - c * 0.76, y + c * 0.62, cz - 70.0), Vector3(x + c * 0.76, y + c * 0.62 + 2.0, cz + 10.0), Kit.M.WATER, {"tint": Color(0.012, 0.016, 0.015), "takes": false, "b": Vector4(0.8, 0.5, 1.0, 0.20)})
-	if o.has("fall"):      # 가운데에서 흘러 고리의 계단을 타고 내려온다
+	var film: float = 2.6      # 고리의 가장 낮은 데에 고여 흐르는 물의 깊이
+	k.block(Vector3(x - sqrt(2.0 * c * film * 2.0), y + c - film * 2.0, cz - 70.0), Vector3(x + sqrt(2.0 * c * film * 2.0), y + c, cz + 10.4), Kit.M.WATER, {"tint": Color(0.012, 0.016, 0.015), "takes": false, "b": Vector4(0.8, 0.5, 1.0, 0.20)})
+	if o.has("fall"):      # 관에서 나온 물이 고리의 턱마다 한 번씩 떨어지며 내려온다
 		for i in n:
-			var a: float = c + t * float(i)
-			var at: float = cz + step * float(i) + 1.0
-			fall(x + 3.0 * float(i % 2), y + a * 0.86, y + a + t * 0.72, at + 1.0, c * 0.30)
-		fall(x, y + r * 0.96, float(o["fall"]), z + 4.0, c * 0.26)
+			var a: float = c + t * float(i)                 # 이 턱의 바닥(안쪽 고리의 안지름)
+			var at: float = cz + step * float(i + 1)        # 이 고리의 앞면
+			var half: float = sqrt(2.0 * a * film)
+			if i > 0:
+				k.block(Vector3(x - half * 0.94, y + a - film, at - step), Vector3(x + half * 0.94, y + a, at - 0.1), Kit.M.WATER, {"tint": Color(0.012, 0.016, 0.015), "takes": false, "b": Vector4(1.0, 0.8, 1.0, 0.0)})
+			sheet(x + 2.0 * float(i % 2), y + a - film, y + a + t, at, half * 1.25, 0.72 + 0.05 * float(i))
+		sheet(x, y + r - 1.0, float(o["fall"]) + 1.0, z, sqrt(2.0 * r * film) * 1.15, 0.95)
+		k.mark(Kit.K.FOAM, Vector3(x, float(o["fall"]), z + 8.0), Vector2(62.0, 40.0), Kit.F.TOP, WHITE, 1.0, Vector4(9.0, 0.0, 0.0, 0.0))
 	k.mark(Kit.K.MOSS, Vector3(x, y + r * 0.72, z + 2.0), Vector2(r * 0.8, r * 0.36), Kit.F.WALL, MOSSY, 0.9, Vector4(1.0, 0.8, 0.0, 0.0))
 	k.mark(Kit.K.SALT, Vector3(x - r * 0.4, y - r * 0.5, z), Vector2(r * 0.9, r * 0.7), Kit.F.WALL, Color(0.40, 0.39, 0.37), 0.5)
 
@@ -141,7 +167,7 @@ func confluence(x: float, y: float, z: float, r: float = 150.0, o: Dictionary = 
 
 # 길가의 빗물받이 격자. 천장에 박힌 쇠격자이고, 위의 가로등빛이 비스듬히 들어 살의 그림자가 바닥까지 떨어진다.
 # y 는 천장의 아랫면이다. 부르는 쪽은 x0~x1, z0~z1 의 천장을 비워 둔다. 비워 둔 곳 위로 두께 up 의 목이 생긴다.
-# o: up(천장의 두께 26), power(위의 등 2600), lean(빛이 기운 정도. 양수면 오른쪽 아래로 0.45), group(1), leaf(걸린 낙엽. true)
+# o: up(천장의 두께 26), power(위의 등 2600), lean(빛이 옆으로 기운 정도. 양수면 오른쪽 아래로 0.2), back(뒤로 기운 정도 0.16. 뒷벽을 훑어 살의 그림자가 벽에도 진다), group(1), leaf(걸린 낙엽. true)
 func drain_grate(x0: float, x1: float, y: float, z0: float, z1: float, o: Dictionary = {}) -> void:
 	var up: float = float(o.get("up", 26.0))
 	var c := Vector3((x0 + x1) * 0.5, y - up, (z0 + z1) * 0.5)
@@ -155,8 +181,7 @@ func drain_grate(x0: float, x1: float, y: float, z0: float, z1: float, o: Dictio
 			k.put(Kit.S.BUSH, Vector3(d.randf_range(x0, x1), y - up + 5.0, d.randf_range(z0, z1)), Vector3(d.randf_range(5.0, 11.0), 2.6, 5.0), Kit.M.LEAF, {"tint": Color(0.040, 0.034, 0.022), "a": Vector4(5.0, 1.0, 0.2, 2.6), "takes": false})
 	var power: float = float(o.get("power", 2600.0))
 	if power > 0.0:
-		var lean: float = float(o.get("lean", 0.45))
-		var dir := Vector3(lean, 1.0, 0.0).normalized()
+		var dir := Vector3(float(o.get("lean", 0.2)), 1.0, -float(o.get("back", 0.16))).normalized()
 		k.rect_light(c - dir * 210.0, Vector3(7.0, 0.0, 0.0), Vector3(0.0, 0.0, 7.0), dir, AMBER, power, 9.0 + rad_to_deg(atan((x1 - x0) * 0.5 / 210.0)), 18.0 + rad_to_deg(atan((x1 - x0) * 0.5 / 210.0)), int(o.get("group", 1)))
 
 # 열린 맨홀에서 곧게 떨어지는 빛 한 줄기. y 는 천장의 아랫면이고, 위로 up 만큼 벽돌 목이 있다. 부르는 쪽은 반지름 r 만큼 천장을 비워 둔다.
@@ -242,19 +267,37 @@ func trash_rack(x0: float, x1: float, y0: float, y1: float, z: float, o: Diction
 	var h: float = (y1 - y0) * 0.5
 	var a: float = deg_to_rad(tilt)
 	var c := Vector3((x0 + x1) * 0.5, y0 + h, z - tan(a) * h)
-	k.put(Kit.S.GRATE, c, Vector3((x1 - x0) * 0.5, 2.6, h / cos(a)), Kit.M.IRON, {"rot": Vector3(90.0 - tilt, 0.0, 0.0), "tint": Color(0.062, 0.060, 0.055), "wear": 0.6, "a": Vector4(float(o.get("gap", 7.4)), 1.05, 46.0, 1.5), "b": Vector4(0.0, 0.0, 0.0, 0.35)})
+	var d: RandomNumberGenerator = dice(c)
+	var gap: float = float(o.get("gap", 7.4))
+	var n: int = maxi(2, int((x1 - x0) / gap))
+	var hi := Vector3(0.0, y0, z - tan(a) * h * 2.0)
+	var lo := Vector3(0.0, y1, z)
+	for i in n:      # 쇠살. 몇은 빠졌고 몇은 떠내려온 것에 부딪혀 휘었다
+		var bx: float = x0 + (float(i) + 0.5) * (x1 - x0) / float(n) + d.randf_range(-0.7, 0.7)
+		var luck: float = d.randf()
+		var up := Vector3(bx, 0.0, 0.0)
+		if luck < 0.05:
+			continue
+		if luck < 0.17:
+			var at: Vector3 = hi.lerp(lo, d.randf_range(0.35, 0.72)) + Vector3(bx + d.randf_range(-3.4, 3.4), 0.0, -d.randf_range(1.0, 6.0))
+			bar(hi + up, at, 1.05, 2.6, Color(0.070, 0.058, 0.048), Kit.M.RUST)
+			bar(at, lo + up, 1.05, 2.6, Color(0.070, 0.058, 0.048), Kit.M.RUST)
+		else:
+			bar(hi + up, lo + up, 1.05, 2.6, Color(0.070, 0.058, 0.048) * d.randf_range(0.8, 1.2), Kit.M.RUST)
+	for t in [0.04, 0.34, 0.63, 0.94]:
+		var at: Vector3 = hi.lerp(lo, float(t)) + Vector3(0.0, 0.0, 2.6)
+		bar(at + Vector3(x0, 0.0, 0.0), at + Vector3(x1, 0.0, 0.0), 1.5, 1.5, Color(0.078, 0.062, 0.050), Kit.M.RUST)
 	for x in [x0 - 3.0, x1 + 3.0]:
 		p.beam(Vector3(float(x), y0 - 10.0, z - tan(a) * (h * 2.0 + 10.0) - 2.0), Vector3(float(x), y1, z - 2.0), 4.0, 4.4, RUSTY * 0.7, 0.8, 90.0, 1.1, 1.2)
 	p.beam(Vector3(x0 - 6.0, y0 - 5.0, z - tan(a) * (h * 2.0 + 4.0) - 1.0), Vector3(x1 + 6.0, y0 - 5.0, z - tan(a) * (h * 2.0 + 4.0) - 1.0), 4.0, 4.4, RUSTY * 0.7, 0.8, 0.0, 1.1, 1.2)
 	if o.has("junk"):
 		var jy: float = float(o["junk"])
-		var d: RandomNumberGenerator = dice(c)
 		var jz: float = z - tan(a) * (y1 - jy) + 3.0
 		for i in int((x1 - x0) / 26.0):
-			k.put(Kit.S.BUSH, Vector3(d.randf_range(x0 + 6.0, x1 - 6.0), jy - d.randf_range(-1.0, 5.0), jz), Vector3(d.randf_range(9.0, 18.0), d.randf_range(3.0, 6.0), 4.6), Kit.M.LEAF, {"tint": Color(0.046, 0.040, 0.028), "a": Vector4(6.0, 1.4, 0.15, 3.4), "takes": false})
+			k.put(Kit.S.BUSH, Vector3(d.randf_range(x0 + 6.0, x1 - 6.0), jy - d.randf_range(-1.0, 5.0), jz), Vector3(d.randf_range(12.0, 24.0), d.randf_range(4.0, 9.0), 5.4), Kit.M.LEAF, {"tint": Color(0.074, 0.062, 0.042), "a": Vector4(6.0, 1.4, 0.15, 3.4), "takes": false})
 		for i in 4:
 			var bx: float = d.randf_range(x0 + 10.0, x1 - 30.0)
-			rod(Vector3(bx, jy - d.randf_range(0.0, 9.0), jz + 3.0), Vector3(bx + d.randf_range(18.0, 40.0), jy - d.randf_range(-3.0, 14.0), jz + 5.0), d.randf_range(0.9, 1.8), WOOD * 0.4, Kit.M.BOARD)
+			rod(Vector3(bx, jy - d.randf_range(0.0, 9.0), jz + 3.0), Vector3(bx + d.randf_range(18.0, 40.0), jy - d.randf_range(-3.0, 14.0), jz + 5.0), d.randf_range(1.0, 2.2), WOOD * 0.7, Kit.M.BOARD)
 
 # 수문. 콘크리트 기둥의 홈에 낀 쇠문짝을 나사대가 들어 올린다. x 는 가운데, y 는 문틀의 바닥, w 와 h 는 구멍의 폭과 높이다.
 # o: open(들린 정도 0~1. 0.25), leaf(문짝의 색), power_box(전동기를 다는가. true), water(문 밑으로 흐르는 물의 수면 y)
@@ -267,7 +310,7 @@ func sluice(x: float, y: float, z: float, w: float = 84.0, h: float = 84.0, o: D
 		p.pillar(Vector3(x + (a + 13.0) * float(s) - 12.0, top, z - 26.0), Vector3(x + (a + 13.0) * float(s) + 12.0, y + 10.0, z + 14.0), 2.4, Parts.CONC_DARK * 0.9)
 		k.bar(Kit.S.CHANNEL, Vector3(x + (a - 0.6) * float(s), top + 10.0, z), Vector3(x + (a - 0.6) * float(s), y, z), 5.0, 3.2, Kit.M.RUST, {"tint": RUSTY * 0.8, "a": Vector4(1.2, 0.0, 0.0, 0.0)}, 90.0 if float(s) > 0.0 else -90.0)
 	k.block(Vector3(x - a - 28.0, top - 12.0, z - 30.0), Vector3(x + a + 28.0, top, z + 18.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.8, "r": 1.4, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.8, 0.7)})
-	k.block(Vector3(x - a - 27.0, top - 12.6, z - 29.0), Vector3(x + a + 27.0, top - 11.4, z + 15.0), Kit.M.PLAIN, DULL)
+	k.block(Vector3(x - a - 27.0, top - 12.6, z - 29.0), Vector3(x + a + 27.0, top - 11.4, z + 15.0), Kit.M.CONCRETE, SOOTY)
 	k.block(Vector3(x - a - 2.0, y, z - 26.0), Vector3(x + a + 2.0, y + 8.0, z + 10.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.6, "r": 1.0, "b": Vector4(0.0, 0.0, 1.0, 1.0)})
 	# 문짝: 판과 가로보와 양 끝의 세운 보
 	var lo: float = y - h * open_
@@ -309,7 +352,7 @@ func pump(x: float, y: float, z: float, o: Dictionary = {}) -> Vector3:
 	var c := Vector3(x, y - core - 2.0 * a0 - 13.0 * s, z)
 	# 기초와 케이싱의 발
 	k.block(Vector3(x - core - 34.0 * s, y, z - 78.0 * s), Vector3(x + core + 52.0 * s, y + pad, z + 32.0 * s), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.62, "r": 2.0, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.9, 0.6), "takes": true})
-	k.block(Vector3(x - core - 33.0 * s, y - 0.6, z - 77.0 * s), Vector3(x + core + 51.0 * s, y + 0.6, z + 27.0 * s), Kit.M.PLAIN, DULL)
+	k.block(Vector3(x - core - 33.0 * s, y - 0.6, z - 77.0 * s), Vector3(x + core + 51.0 * s, y + 0.6, z + 27.0 * s), Kit.M.CONCRETE, SOOTY)
 	for t in [-0.72, 0.78]:
 		k.put(Kit.S.TAPER, Vector3(x + core * float(t), y - 14.0 * s, z), Vector3(12.0 * s, 14.0 * s, 15.0 * s), Kit.M.PAINT, paint.merged({"a": Vector4(0.62, 1.0, 0.0, 0.5)}))
 		for e in [-9.0, 9.0]:
@@ -358,7 +401,7 @@ func pump(x: float, y: float, z: float, o: Dictionary = {}) -> Vector3:
 # 둥근 계기. 바늘의 각도는 needle(라디안, 0 이 위)이다. 유리는 뿌옇고 불은 들어오지 않는다.
 func dial(at: Vector3, r: float = 7.0, needle: float = 0.6) -> void:
 	disc(at, r, 1.6, Kit.M.PAINT, {"tint": DARK * 0.8, "wear": 0.5, "r": 0.5})
-	disc(at + Vector3(0.0, 0.0, 1.4), r * 0.84, 0.5, Kit.M.PLAIN, {"tint": Color(0.34, 0.33, 0.28), "takes": false})
+	disc(at + Vector3(0.0, 0.0, 1.4), r * 0.84, 0.5, Kit.M.PLAIN, {"tint": Color(0.27, 0.262, 0.225), "takes": false})
 	k.put(Kit.S.TUBE, at + Vector3(0.0, 0.0, 1.6), Vector3(r * 1.02, 1.0, r * 1.02), Kit.M.STEEL, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Parts.BARE * 0.55, "a": Vector4(1.2, 0.0, 0.0, 0.0), "b": Vector4(0.3, 0.0, 0.0, 0.0)})
 	var v := Vector3(sin(needle), -cos(needle), 0.0)
 	bar(at + v * -r * 0.24 + Vector3(0.0, 0.0, 2.1), at + v * r * 0.66 + Vector3(0.0, 0.0, 2.1), 0.7, 0.25, Color(0.020, 0.020, 0.020), Kit.M.PLAIN, {"takes": false})
@@ -384,7 +427,7 @@ func gate_valve(at: Vector3, r: float, o: Dictionary = {}) -> void:
 	k.put(Kit.S.SHEAVE, Vector3(at.x, y - 38.0, at.z), Vector3(r * 0.55 + 10.0, r * 0.55 + 10.0, 1.5), Kit.M.PAINT, {"rot": Vector3(90.0, 0.0, 0.0), "tint": o.get("wheel", Color(0.120, 0.050, 0.036)), "wear": 0.6, "a": Vector4(2.6, 1.0, 3.6, 5.0), "b": Vector4(0.8, 0.0, 0.0, 0.8)})
 
 # 굵은 관. 토막마다 플랜지를 맞대어 볼트로 죄고, 받침마다 바닥에 선다. pts 는 run() 과 같고 foot 은 바닥의 y 다.
-# o: tint, joint(토막의 길이 150), saddle(true), wear
+# o: tint, joint(토막의 길이 150), saddle(바닥에 선 받침. true), wall(벽면의 z. 적으면 벽에서 나온 받침팔이 관을 진다), hang(천장의 y. 적으면 쇠막대로 매단다), wear
 func main_pipe(pts: Array, r: float, foot: float, o: Dictionary = {}) -> void:
 	var tint: Color = o.get("tint", Color(0.074, 0.096, 0.100))
 	run(pts, r, {"bend": float(o.get("bend", r * 1.7)), "tint": tint, "wear": float(o.get("wear", 0.6)), "b": Vector4(0.9, 0.0, 0.0, 0.8)})
@@ -398,9 +441,23 @@ func main_pipe(pts: Array, r: float, foot: float, o: Dictionary = {}) -> void:
 		while t < l - (r * 1.6 if i < pts.size() - 2 else 2.0):
 			for e in [-1.7, 1.7]:
 				collar(a + dir * (t + float(e)), r, dir, tint * 0.86, 10 if float(e) > 0.0 else 0)
-			if absf(dir.y) < 0.1 and bool(o.get("saddle", true)) and t + 40.0 < l:
-				saddle(a + dir * (t + 40.0), r, foot, dir)
+			if absf(dir.x) > 0.7 and t + 40.0 < l:
+				var at: Vector3 = a + dir * (t + 40.0)
+				if o.has("wall"):
+					var back: float = float(o["wall"])
+					rod(at - dir * 2.2, at + dir * 2.2, r + 0.9, DEEP)
+					p.beam(Vector3(at.x, at.y + r + 3.6, back), Vector3(at.x, at.y + r + 3.6, at.z + r * 0.8), 3.0, 3.0, DEEP, 0.6, 90.0, 0.9, 1.0)
+					bar(Vector3(at.x, at.y + r + 6.0 + (at.z - back) * 0.62, back), Vector3(at.x, at.y + r + 6.0, at.z), 1.3, 2.2, DEEP)
+					p.bolted(Vector3(at.x, at.y + r + 4.0 + (at.z - back) * 0.32, back + 0.8), Vector2(5.0, 9.0 + (at.z - back) * 0.34), 1.6, DEEP, Vector2(6.0, 14.0))
+				elif o.has("hang"):
+					rod(at - dir * 2.2, at + dir * 2.2, r + 0.9, DEEP)
+					for e in [-1.0, 1.0]:
+						rod(Vector3(at.x, float(o["hang"]), at.z + (r + 2.4) * float(e)), Vector3(at.x, at.y, at.z + (r + 2.4) * float(e)), 1.0, DEEP * 1.2)
+				elif bool(o.get("saddle", true)):
+					saddle(at, r, foot, dir)
 			t += float(o.get("joint", 150.0)) * d.randf_range(0.86, 1.14)
+		if i == pts.size() - 2:
+			collar(b - dir * 2.0, r, dir, tint * 0.86, 10)
 
 # 굵은 관을 받치는 콘크리트 안장과 띠쇠
 func saddle(at: Vector3, r: float, foot: float, dir: Vector3 = Vector3.RIGHT) -> void:
@@ -431,7 +488,7 @@ func pipe_walk(x0: float, x1: float, y: float, at_y: float, z: float, r: float, 
 # ── 계기반 ────────────────────────────────────────────────
 
 # 벽에 선 계기반과 그 위의 갓등. 펌프장의 주광원이다. x 는 가운데, y 는 바닥, z 는 벽면이다. 등의 자리를 돌려준다.
-# o: w(74), h(82), power(갓등의 세기 1500), drop(계기반 위로 갓등까지의 높이 30), group, tint, dials(6)
+# o: w(74), h(82), power(갓등의 세기 300), drop(계기반 위로 갓등까지의 높이 56), reach(계기반 앞으로 내민 거리 40. 가까우면 계기반만 하얗게 탄다), group, tint, dials(6)
 func gauge_board(x: float, y: float, z: float, o: Dictionary = {}) -> Vector3:
 	var w: float = float(o.get("w", 74.0)) * 0.5
 	var h: float = float(o.get("h", 82.0))
@@ -456,9 +513,9 @@ func gauge_board(x: float, y: float, z: float, o: Dictionary = {}) -> Vector3:
 	for s in [-0.6, -0.1, 0.5]:      # 위로 올라가는 전선관
 		p.conduit(Vector3(x + w * float(s), y - h - 90.0, z + 3.0), Vector3(x + w * float(s), y - h, z + 3.0), 1.7)
 	# 벽에서 굽어 나온 갓등
-	var drop: float = float(o.get("drop", 30.0))
-	var lamp_ := Vector3(x + 3.0, y - h - drop, f + 21.0)
+	var drop: float = float(o.get("drop", 56.0))
+	var lamp_ := Vector3(x + 3.0, y - h - drop, f + float(o.get("reach", 40.0)))
 	p.bolted(Vector3(lamp_.x, lamp_.y - 9.0, z + 1.6), Vector2(4.6, 7.0), 1.6, DARK, Vector2(5.0, 9.0))
 	run([Vector3(lamp_.x, lamp_.y - 8.0, z + 2.0), Vector3(lamp_.x, lamp_.y - 26.0, z + 14.0), Vector3(lamp_.x, lamp_.y - 26.0, lamp_.z - 6.0), Vector3(lamp_.x, lamp_.y - 14.0, lamp_.z)], 1.6, {"tint": DARK})
-	shade_lamp(lamp_, 17.0, float(o.get("power", 1500.0)), 14.0, {"group": int(o.get("group", 1)), "shine": 7.0})
+	shade_lamp(lamp_, 17.0, float(o.get("power", 300.0)), 14.0, {"group": int(o.get("group", 1)), "shine": 7.0})
 	return lamp_

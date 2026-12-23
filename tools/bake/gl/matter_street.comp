@@ -23,6 +23,8 @@ const int K_TIDE = 23;     // 물이 차 있던 높이에 남은 띠
 const int K_POSTER = 24;   // 벽보
 const int K_SPRAY = 25;    // 뿌려 그린 낙서
 const int K_MOSAIC = 26;   // 둥근 모자이크
+const int K_FOAM = 27;     // 물이 떨어진 자리의 거품과 물결의 고리
+const int K_STREAM = 28;   // 벽을 타고 흐르는 물의 막
 
 // 하늘의 설정. Kit.sky 를 Bake.gd 가 넘긴다.
 #define SKY_TOP  opt[20]   // rgb 머리 위의 하늘, w 구름의 양(0~1)
@@ -251,6 +253,16 @@ void water(vec2 uv, float seed, vec4 b, inout Skin s) {
 		s.metal *= 1.0 - foam;
 		s.rough = mix(s.rough, 0.6, foam);
 	}
+}
+
+// 떨어지는 물(b.y 가 1 이상). 올이 아래로 이어지고, 올 사이로는 젖은 어둠이 비친다. b.x 는 물의 양(0~1)이다.
+void cascade(vec2 uv, float seed, vec4 b, inout Skin s) {
+	float a = noise2(vec2(uv.x * 0.42 + seed * 7.0, uv.y * 0.012)), m = noise2(vec2(uv.x * 0.80 + seed * 3.0, uv.y * 0.024 + 9.0));
+	float strand = smoothstep(0.62 - 0.34 * b.x, 0.98 - 0.34 * b.x, a * 0.5 + m * 0.5 + 0.22 * (noise2(vec2(uv.x * 0.30, uv.y * 0.085 + seed)) - 0.5));
+	s.alb = mix(vec3(0.052, 0.058, 0.056), vec3(0.210, 0.220, 0.208), strand);
+	s.metal = 0.0;
+	s.rough = mix(0.14, 0.38, strand);
+	s.hgt = (a + m - 1.0) * 0.9;
 }
 
 // ── 골함석 ────────────────────────────────────────────────
@@ -573,7 +585,7 @@ void street(uint mt, uint i, vec3 lp, vec3 wp, vec3 wn, float edge, float seed, 
 	case M_TILE: tiles(i, lp, wp, wn, seed, b, s); break;
 	case M_ASPHALT: asphalt(face_uv(wp, wn), seed, b, s); break;
 	case M_GRAVEL: gravel(abs(wn.y) > 0.35 ? wp.xz : face_uv(wp, wn), seed, b, s); break;
-	case M_WATER: water(face_uv(wp, wn), seed, b, s); break;
+	case M_WATER: if (b.y >= 1.0) cascade(face_uv(wp, wn), seed, b, s); else water(face_uv(wp, wn), seed, b, s); break;
 	case M_TIN: tin(lp, wn, edge, seed, b, wear, s); break;
 	case M_IRON: iron(i, lp, wn, edge, seed, b, wear, s); break;
 	case M_BOARD: board(i, lp, wn, edge, seed, b, wear, s); break;
@@ -745,5 +757,27 @@ void street_mark(int ty, vec2 d, vec2 h, vec2 u, vec4 c, vec4 col, vec4 k, float
 		s.rough = mix(0.90, 0.20 + 0.25 * n1, face);
 		s.hgt = mix(0.10, 0.65 + dot(vec2(fract((R - r) / sz) - 0.5, fract(t) - 0.5), q.xz - 0.5) * 0.5, face);
 		if (gone > 0.5) { s.alb = vec3(0.175, 0.165, 0.148) * (0.6 + 0.6 * n2); s.rough = 0.92; s.hgt = -0.5 + 0.4 * n2; }
+	} else if (ty == K_FOAM) {
+		// 가운데는 희게 부서지고 밖으로 갈수록 끊긴 고리만 남는다. k.x 는 고리의 간격(0 이면 9)이다.
+		float r = length(u), gap = k.x > 0.0 ? k.x : 9.0, m = fbm2(d * vec2(0.10, 0.16) + c.xy, 3);
+		float core = smoothstep(0.46, 0.10, r + (m - 0.5) * 0.7);
+		float ring = smoothstep(0.30, 0.06, abs(fract(r * h.x / gap + 0.6 * (m - 0.5)) - 0.5)) * smoothstep(1.0, 0.35, r) * smoothstep(0.42, 0.62, n1);
+		float a = sat(core * (0.45 + 0.85 * n2) + 0.75 * ring) * col.w;
+		s.alb = mix(s.alb, col.rgb * (0.7 + 0.6 * n2), a);
+		s.metal *= 1.0 - a;
+		s.rough = mix(s.rough, 0.55, a);
+		s.hgt += 0.5 * a * n2;
+	} else if (ty == K_STREAM) {
+		// 올 사이로 젖은 벽이 비치고 가장자리는 갈래로 흩어진다. k.x 물의 양(0~1), k.y 올의 너비(0 이면 4.2)
+		float w = k.y > 0.0 ? k.y : 4.2, x = d.x + (noise2(vec2(d.y * 0.030, c.x)) - 0.5) * 2.6;
+		float a = noise2(vec2(x / w + c.x, d.y * 0.014)), m = noise2(vec2(x / (w * 0.55) + c.y, d.y * 0.030 + 5.0));
+		float much = k.x * smoothstep(1.0, 0.42, abs(u.x) + 0.42 * (noise2(vec2(x / (w * 1.7), c.y)) - 0.5));
+		float strand = smoothstep(0.80 - 0.46 * much, 1.02 - 0.46 * much, a * 0.52 + m * 0.33 + 0.15 * noise2(vec2(x / (w * 0.8), d.y * 0.11 + c.x))) * smoothstep(0.0, 0.12, much);
+		float wet = smoothstep(0.0, 0.35, much) * col.w;
+		s.alb *= 1.0 - 0.48 * wet;
+		s.rough = mix(s.rough, 0.16, wet);
+		s.hgt = mix(s.hgt, (a - 0.5) * 1.6, 0.6 * wet);
+		s.alb = mix(s.alb, col.rgb * (0.7 + 0.6 * m), strand * col.w * (0.30 + 0.62 * smoothstep(0.30, 0.62, noise2(vec2(x / (w * 0.62) + 3.0, d.y * 0.020 + c.y)))));
+		s.metal *= 1.0 - strand;
 	}
 }

@@ -18,6 +18,7 @@ const DEEP: Color = Color(0.040, 0.043, 0.044)        # 발판 아래처럼 뒤�
 const WOOD: Color = Color(0.165, 0.136, 0.102)
 const RUSTY: Color = Color(0.135, 0.094, 0.066)
 const DULL: Dictionary = {"tint": Color(0.028, 0.028, 0.029), "takes": false, "b": Vector4(0.0, 0.0, 0.0, 1.0)}      # 빛을 먹는 검은 것. M.PLAIN 에 쓴다
+const SOOTY: Dictionary = {"tint": Color(0.058, 0.055, 0.050), "wear": 0.0, "r": 0.3, "b": Vector4(0.0, 0.0, 1.0, 0.8)}      # 기름때와 물때로 검어진 콘크리트의 윗면. 밟지 못하는 넓은 윗면에 덮는다. M.CONCRETE 에 쓴다
 const HOLE: Dictionary = {"tint": Color(0.004, 0.004, 0.005), "takes": false, "r": 0.1, "b": Vector4(0.0, 0.0, 0.0, 1.0)}      # 속이 들여다보이지 않는 구멍
 
 var k: RefCounted = null

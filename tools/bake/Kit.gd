@@ -11,7 +11,7 @@ enum S { BOX = 0, CYL = 1, BALL = 2, HBEAM = 8, CHANNEL = 9, ANGLE = 10, TUBE = 
 enum M { CONCRETE = 1, FLOOR, PAINT, STEEL, GALV, RUST, RUBBER, ROPE, LAMP, GLOW, WOOD, TARP, PLAIN, HOT,
 	BRICK = 20, TILE, ASPHALT, GRAVEL, WATER, TIN, IRON, BOARD, LEAF, PANE, FAR, SKY, CAR }      # 야외와 지하(gl/matter_street.comp)
 enum K { RUN = 0, SOOT, CRACK, STRIPE, HAZARD, GLYPH, POOL, SCUFF, OIL, DAMP, SPLASH, TYRE, PATCH, BLEACH,
-	WET = 20, MOSS, SALT, TIDE, POSTER, SPRAY, MOSAIC }      # 야외와 지하(gl/matter_street.comp)
+	WET = 20, MOSS, SALT, TIDE, POSTER, SPRAY, MOSAIC, FOAM, STREAM }      # 야외와 지하(gl/matter_street.comp)
 enum F { WALL = 0, TOP = 1, SIDE = 2 }     # 얼룩이 붙는 면: 보는 쪽을 향한 면, 위를 보는 면, 옆을 보는 면
 
 const SOLID: int = 1 << 16      # 빛을 막고 되비추는 것
