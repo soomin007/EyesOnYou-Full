@@ -757,19 +757,44 @@ def lay(parts: list[Part], plan: dict) -> list[Piece]:
             out[(z >= lo - 1e-6) & (z <= hi + 1e-6)] = n
         return out
 
+    kept: dict[tuple[int, int], tuple] = {}                         # 짝마다 지난번에 셈한 것. 두 그림이 나뉜 자리와 점이 그대로면 다시 셈하지 않는다
+
     def rank(pieces: list[Piece], of: dict[int, list[int]]) -> dict[tuple[int, int], float]:
         """누구를 먼저 그려야 하는가. (먼저, 나중) → 어기면 틀리는 넓이(px²)"""
-        edges: dict[tuple[int, int], float] = {}
+        n = len(pieces)
+        ends = {i: tuple(pieces[k].z_range() for k in ids) for i, ids in of.items()}
+        got, base, size = [], [], []
         for (i, j), h in hits.items():
-            a, b = of_z(pieces, of[i], h[:, 0]), of_z(pieces, of[j], h[:, 1])
-            first = np.where(h[:, 0] < h[:, 1], b, a)              # 뒤에 있는 것을 먼저 그린다
-            then = np.where(h[:, 0] < h[:, 1], a, b)
-            code = first.astype(np.int64) * len(pieces) + then
-            for c in np.unique(code):
-                w = worst(h, code == c)
-                k = (int(c // len(pieces)), int(c % len(pieces)))
-                if w > SMALL:
-                    edges[k] = max(edges.get(k, 0.0), w)
+            sign = (len(h), ends[i], ends[j])
+            had = kept.get((i, j))
+            if had is None or had[0] != sign:
+                a, b = of_z(pieces, of[i], h[:, 0]) - of[i][0], of_z(pieces, of[j], h[:, 1]) - of[j][0]
+                many_a, many_b = len(of[i]), len(of[j])
+                some, which = np.unique(((h[:, 0] < h[:, 1]).astype(np.int64) * many_a + a) * many_b + b, return_inverse=True)
+                scene = h[:, 3].astype(np.int64)
+                wide = int(scene.max()) + 1
+                w = np.bincount(which.ravel() * wide + scene, h[:, 2], len(some) * wide).reshape(len(some), wide).max(1)
+                some, w = some[w > SMALL], w[w > SMALL]
+                rest = some // many_b
+                had = (sign, np.stack([rest >= many_a, rest % many_a, some % many_b, w], 1))
+                kept[(i, j)] = had
+            if len(had[1]):
+                got.append(had[1])
+                base.append((of[i][0], of[j][0]))
+                size.append(len(had[1]))
+        edges: dict[tuple[int, int], float] = {}
+        if got:
+            all_of, start = np.concatenate(got), np.repeat(np.array(base, np.int64), size, axis=0)
+            a, b, front = all_of[:, 1].astype(np.int64) + start[:, 0], all_of[:, 2].astype(np.int64) + start[:, 1], all_of[:, 0] > 0.5
+            code = np.where(front, b, a) * n + np.where(front, a, b)      # 뒤에 있는 것을 먼저 그린다
+            line = np.lexsort((code, np.repeat(np.arange(len(size)), size)))
+            code, w = code[line], all_of[line, 3]
+            some, first, which = np.unique(code, return_index=True, return_inverse=True)
+            most = np.zeros(len(some))
+            np.maximum.at(most, which.ravel(), w)
+            line = np.argsort(first, kind="stable")
+            some, most = some[line], most[line]
+            edges = dict(zip(zip((some // n).tolist(), (some % n).tolist()), most.tolist()))
         for x, y in flat:
             edges[(of[x][0], of[y][0])] = 1e6
         for i in range(len(solid)):                                # 나눈 면은 뒤쪽부터. 잘린 끝이 그 위에서 부드럽게 끝난다
@@ -959,8 +984,9 @@ def lay(parts: list[Part], plan: dict) -> list[Piece]:
                 if not ends and hi - lo > 16.0:
                     ends = [(a, (lo + hi) * 0.5), (b, (lo + hi) * 0.5)]
                 for c, z in ends:
-                    cuts.setdefault(n_solid[id(c.part)], set()).add(z)
-                    more = True
+                    had = cuts.setdefault(n_solid[id(c.part)], set())
+                    more |= z not in had
+                    had.add(z)
             if not more and not dice(cuts, pieces, groups, known):
                 return cuts, pieces, of, edges
 
