@@ -64,6 +64,7 @@ extends Node
 #      그때 하던 판이 지워진다.
 #   ㉗ 멈춘 동안(12-23): 출구에 닿은 뒤, 보스의 등장, 보스가 쓰러진 뒤의 대화, ??? 방의 마지막 말에서 멈추면 아무것도 저절로 흘러가지
 #      않고, 계속하면 이어진다. 방에서 쓰는 타이머는 모두 멈추면 서는 것(create_timer 의 둘째 값 false)이다.
+#   ㉘ 대화 건너뛰기(12-23): 쏘던 손을 떼지 않은 채 대화가 열려도 통째로 넘어가지 않는다. 한 번 뗐다가 길게 누르면 건너뛴다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -71,7 +72,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
-	"map_hands", "double_pick", "reentry_hands", "pause_holds"]
+	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2206,3 +2207,23 @@ func _sit(before: float, secs: float = 12.0) -> void:
 func _go_on(secs: float) -> void:
 	await _tap(_key(KEY_ESCAPE))
 	await get_tree().create_timer(secs).timeout
+
+# ㉘ 장면 대화의 길게 누르기. 전투 도중에 열리는 대화가 많아 사격 키가 눌린 채일 때가 흔하다.
+func _held_skip_case() -> void:
+	var stage: Node = await _boot("route_back_alley", 0)
+	for key in [_key(KEY_J), _key(KEY_SPACE)]:
+		var down: InputEventKey = (key as InputEventKey).duplicate()
+		down.pressed = true
+		Input.parse_input_event(down)
+		await get_tree().create_timer(0.3).timeout
+		(stage.get("subtitles") as Object).call("_play_story_dialogue", [{"who": "rival", "text": "첫째 줄."}, {"who": "veil", "text": "둘째 줄."}])
+		await get_tree().create_timer(2.0).timeout
+		_check("%s 를 누른 채 열린 대화가 남아 있다" % (key as InputEventKey).as_text(), StoryDialogue.active != null)
+		await _tap(key)
+		_check("다시 누르면 다음으로 넘어간다", StoryDialogue.active != null and int(StoryDialogue.active.get("_idx")) == 1)
+		Input.parse_input_event(down)
+		await get_tree().create_timer(0.9).timeout
+		_check("뗐다가 길게 누르면 건너뛴다", StoryDialogue.active == null and not get_tree().paused)
+		await _tap(key)
+	stage.queue_free()
+	await get_tree().process_frame

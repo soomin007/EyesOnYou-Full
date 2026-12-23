@@ -46,6 +46,7 @@ var _bar_bot: ColorRect = null
 var _hint: Control = null
 var _holder: Control = null
 var _hold_t: float = 0.0
+var _hands_off: bool = false   # 열린 뒤 한 번이라도 손을 뗐다
 var _lockout_t: float = ENTER_LOCKOUT
 var _done: bool = false
 var _prev_paused: bool = false
@@ -362,6 +363,10 @@ func _process(delta: float) -> void:
 			_portrait_mat.set_shader_parameter("seed", randf() * 113.0)
 		_glitch_burst = maxf(0.0, _glitch_burst - delta * 2.4)
 		_portrait_mat.set_shader_parameter("intensity", 0.22 + 0.55 * _glitch_burst)
+	# 싸우다가 대화가 열리면 쏘거나 뛰던 손이 그대로 눌려 있다. 한 번 떼기 전까지는 길게 누르기로 세지 않는다.
+	var held: bool = Input.is_action_pressed("ui_accept") or Input.is_action_pressed("ui_skip") \
+		or Input.is_action_pressed("attack") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	_hands_off = _hands_off or not held
 	if _lockout_t > 0.0:
 		_lockout_t -= delta
 		return
@@ -377,9 +382,7 @@ func _process(delta: float) -> void:
 			_msg_label.visible_characters = -1
 			_typing = false
 	# 길게 누르면 전체 건너뛰기(터치·패드 포함) · 힌트 라벨이 채워지는 걸로 진행 표시.
-	var held: bool = Input.is_action_pressed("ui_accept") or Input.is_action_pressed("ui_skip") \
-		or Input.is_action_pressed("attack") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-	if held:
+	if held and _hands_off:
 		_hold_t += delta
 		if _hint != null and is_instance_valid(_hint):
 			_hint.modulate = Color(1.0, 1.0, 1.0, 1.0).lerp(Color(0.85, 0.5, 1.0, 1.0), clampf(_hold_t / HOLD_SKIP_SEC, 0.0, 1.0))
