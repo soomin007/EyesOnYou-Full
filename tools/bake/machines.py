@@ -103,6 +103,21 @@ MACHINES: dict[str, tuple] = {
         "crest2": ("SENTINEL_CREST", [-20, -50, 40, 32], STILL, [2, 0, 0, 0]),
         "sleeve": ("SENTINEL_SLEEVE", [-10, -50, 20, 32], STILL, PLAIN),
     }),
+    # 막 5 의 가짜 VEIL. 화면 가운데에 크게 뜨는 얼굴이라 SENTINEL 보다 촘촘하게 굽는다.
+    "false_veil": (4, {
+        "top": ("VEIL_TOP", [-56, -50, 112, 54], STILL, PLAIN),
+        "low": ("VEIL_LOW", [-54, -4, 108, 46], STILL, PLAIN),
+        "slit": ("VEIL_SLIT", [-52, -5, 104, 10], STILL, PLAIN),
+        "socket": ("VEIL_SOCKET", [-44, -33, 88, 66], STILL, PLAIN),
+        "blades": ("VEIL_BLADES", [-41, -31, 82, 62], STILL, PLAIN),
+        "iris": ("VEIL_IRIS", [-22, -22, 44, 44], STILL, PLAIN),
+        "pupil": ("VEIL_PUPIL", [-10, -10, 20, 20], STILL, PLAIN),
+        "lid_t": ("VEIL_LID_T", [-42, -42, 84, 46], STILL, PLAIN),
+        "lid_m": ("VEIL_LID_M", [-38, -40, 76, 28], STILL, PLAIN),
+        "lid_b": ("VEIL_LID_B", [-42, -4, 84, 46], STILL, PLAIN),
+        "arc": ("VEIL_ARC", [-44, -64, 88, 42], STILL, PLAIN),
+        "hand": ("VEIL_HAND", [-6, -56, 12, 32], STILL, PLAIN),
+    }),
 }
 
 

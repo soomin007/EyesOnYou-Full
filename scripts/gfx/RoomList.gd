@@ -6,6 +6,7 @@ const FILES: Dictionary = {
 	"actors/agent": [680282, "c5cf72ae"],
 	"actors/drone": [47082, "97f2115c"],
 	"actors/dummy": [77094, "87a17e17"],
+	"actors/false_veil": [717358, "289cfa18"],
 	"actors/gear": [379662, "60f5aa87"],
 	"actors/guard": [690020, "ed00fd47"],
 	"actors/jammer": [119112, "16b5ae69"],
