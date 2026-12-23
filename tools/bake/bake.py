@@ -65,17 +65,19 @@ def raw_dir(a: argparse.Namespace) -> Path:
 # ── 글자판. 벽에 칠하는 숫자와 표지는 스텐실이라 글자마다 이음새가 끊겨 있다 ─────────
 
 def glyph_sheet(words: dict, path: Path) -> dict:
+    """벽에 쓸 낱말을 한 장에 적는다. 낱말마다 (글자, 크기, 스텐실인가)이고, 그 뒤에 획에 덧대는 두께를 더 적을 수 있다. 적지 않으면 크기의 14분의 1이다."""
     sheet = Image.new("L", (1024, 512), 0)
     d = ImageDraw.Draw(sheet)
     x, y, row = 8, 8, 0
     table = {}
-    for key, (word, px, stencil) in words.items():
+    for key, (word, px, stencil, *more) in words.items():
+        fat = int(more[0]) if more else max(1, px // 14)
         font = ImageFont.truetype(str(ROOT / "assets/fonts/Pretendard-Regular.otf"), px)
-        l, t, r, b = d.textbbox((0, 0), word, font=font, stroke_width=max(1, px // 14))
+        l, t, r, b = d.textbbox((0, 0), word, font=font, stroke_width=fat)
         w, h = r - l, b - t
         if x + w + 8 > 1024:
             x, y, row = 8, y + row + 12, 0
-        d.text((x - l, y - t), word, fill=255, font=font, stroke_width=max(1, px // 14))
+        d.text((x - l, y - t), word, fill=255, font=font, stroke_width=fat)
         if stencil:
             bar = max(2, px // 12)
             d.rectangle((x - 2, y + h * 0.5 - bar / 2, x + w + 2, y + h * 0.5 + bar / 2), fill=0)
