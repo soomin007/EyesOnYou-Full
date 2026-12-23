@@ -159,6 +159,21 @@ GRENADIER: dict[str, tuple] = {
     "open": ("GRENADIER_HAND", [-8, -8, 16, 16], bends(0, 60, 3), [3, 0, 0, 0]),
 }
 
+CALLER: dict[str, tuple] = {
+    "head": ("CALLER_HEAD", [-9, -13, 19, 19], [0.0], [0, 0, 0, 0]),
+    "torso": ("CALLER_TORSO", [-8, -17, 17, 22], [0.0], [0, 0, 0, 0]),
+    "belt": ("CALLER_BELT", [-9, -4, 18, 10], [0.0], [0, 0, 0, 0]),
+    "radio": ("CALLER_RADIO", [-17, -21, 15, 24], [0.0], [0, 0, 0, 0]),
+    "whip": ("CALLER_WHIP", [-2, -1, 4, 30], [0.0], [0, 0, 0, 0]),
+    "leg": ("CALLER_LEG", [-17, -16, 24, 26], bends(0, 150, 16), [0, 0, 0, 0]),
+    "boot": ("CALLER_BOOT", [-10, -9, 20, 16], bends(-60, 60, 9), [0, 0, 0, 0]),
+    "sleeve": ("CALLER_SLEEVE", [-6, -11, 19, 19], bends(-160, -10, 16), [0, 0, 0, 0]),
+    "fist": ("CALLER_HAND", [-7, -7, 14, 14], bends(0, 170, 9), [0, 0, 0, 0]),
+    "open": ("CALLER_HAND", [-7, -7, 14, 14], bends(0, 60, 3), [3, 0, 0, 0]),
+    "handset": ("CALLER_HANDSET", [-5, -8, 8, 16], [0.0], [0, 0, 0, 0]),
+    "cord": ("CALLER_CORD", [-11, 4, 13, 8], [0.0], [0, 0, 0, 0]),
+}
+
 # 인물을 더할 때는 부품 파일과 부품 표를 하나씩 만들고 여기에 한 줄을 적는다. 끝의 수는 게임 픽셀 하나에 찍을 점 수이고, 적지 않으면 DOTS 다.
 # 적은 점 셋으로 찍는다. 2560x1440 에서도 화면 점보다 촘촘해 넷과 구별되지 않고, 그림과 메모리는 절반이 된다. 컷신에서 크게 보는 요원만 넷이다.
 ACTORS = {
@@ -168,6 +183,7 @@ ACTORS = {
     "sniper": ("sniper_parts.gdshaderinc", SNIPER, 3),
     "bomber": ("bomber_parts.gdshaderinc", BOMBER, 3),
     "grenadier": ("grenadier_parts.gdshaderinc", GRENADIER, 3),
+    "caller": ("caller_parts.gdshaderinc", CALLER, 3),
 }
 
 
