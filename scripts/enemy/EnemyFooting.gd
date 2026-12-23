@@ -59,13 +59,13 @@ func tick(delta: float) -> bool:
 			return true
 	return false
 
-# 요원이 선 높이(target_y)에 가까운 층으로 옮길 길을 찾는다. 찾으면 웅크리기 시작하고 true.
-func seek(target_y: float, p: Node2D) -> bool:
+# 요원이 선 높이(target_y)에 가까운 층으로 옮길 길을 찾는다. 찾으면 웅크리기 시작하고 true. 요원에게서 far 보다 먼 자리에는 오르지 않는다.
+func seek(target_y: float, p: Node2D, far: float = INF) -> bool:
 	if step != Step.NONE or _rest > 0.0 or e.post or not e.is_on_floor():
 		return false
 	var diff: float = target_y - e.global_position.y
 	if diff < -MIN_CLIMB:
-		var perch: Vector2 = _find_perch(target_y, p)
+		var perch: Vector2 = _find_perch(target_y, p, far)
 		if perch != Vector2.INF:
 			_rise = e.global_position.y - perch.y
 			_vx = (perch.x - e.global_position.x) / _air_time(_rise)
@@ -84,6 +84,13 @@ func may_step_off(way: int, target_y: float, p: Node2D) -> bool:
 	var x: float = e.global_position.x + float(way) * Enemy.EDGE_LOOKAHEAD_X
 	var land: Vector2 = _ray(Vector2(x, e.global_position.y - 6.0), Vector2(x, e.global_position.y + MAX_DROP))
 	return land != Vector2.INF and land.y <= target_y + MIN_CLIMB and absf(x + float(way) * 40.0 - p.global_position.x) > LAND_GAP
+
+# 그쪽으로 한 걸음 나가면 요원보다 낮은 곳으로 내려서는가. 그러면 곧바로 같은 발판으로 다시 뛰어올라, 오르내리기만 되풀이한다.
+# Enemy.has_ground_ahead 는 발밑 74px 까지를 이어진 바닥으로 보므로 낮은 발판과 엄폐의 끝을 알아보지 못한다.
+func drops_under(way: int, target_y: float) -> bool:
+	var from := Vector2(e.global_position.x + float(way) * Enemy.EDGE_LOOKAHEAD_X, e.global_position.y - 6.0)
+	var land: Vector2 = _ray(from, Vector2(from.x, e.global_position.y + MAX_DROP))
+	return land == Vector2.INF or land.y > maxf(e.global_position.y, target_y) + MIN_CLIMB
 
 func step_off(vx: float) -> void:
 	step = Step.AIR
@@ -116,13 +123,14 @@ func _air_time(rise: float) -> float:
 	return sqrt(2.0 * (rise + CLEAR_ABOVE) / Enemy.GRAVITY) + sqrt(2.0 * CLEAR_ABOVE / Enemy.GRAVITY)
 
 # 뛰어오를 자리. 닿을 수 있는 자리 가운데 요원과 높이가 가장 가까운 곳을 고른다.
-func _find_perch(target_y: float, p: Node2D) -> Vector2:
+func _find_perch(target_y: float, p: Node2D, far: float) -> Vector2:
 	var from: Vector2 = e.global_position
 	var best := Vector2.INF
 	var best_off: float = absf(target_y - from.y) - MIN_CLIMB * 0.5
 	for dx in REACH:
 		var x: float = from.x + dx
-		if absf(x - p.global_position.x) < LAND_GAP:
+		var away: float = absf(x - p.global_position.x)
+		if away < LAND_GAP or away > far:
 			continue
 		var top: Vector2 = _ray(Vector2(x, from.y - MAX_CLIMB), Vector2(x, from.y - MIN_CLIMB))
 		if top == Vector2.INF or absf(target_y - top.y) >= best_off:

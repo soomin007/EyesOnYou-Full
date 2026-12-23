@@ -47,7 +47,7 @@ const CASES: Array = [
 	"rule_shutter_wait",
 	"rule_sniper_below", "rule_sniper_landing", "rule_sniper_foot", "rule_sniper_post",
 	"rule_bomber_below",
-	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_turns_act1", "rule_turns_act5", "rule_turns_boss",
+	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_patrol_low_step", "rule_patrol_hunt_far", "rule_patrol_hunt_near", "rule_patrol_boxed", "rule_turns_act1", "rule_turns_act5", "rule_turns_boss",
 	"rule_shove", "rule_shove_jump", "rule_bomber",
 	"rule_drone_roof", "rule_drone_still", "rule_drone_pair", "rule_drone_wait", "rule_drone_gate", "rule_drone_jump", "rule_drone_follow", "rule_drone_spread",
 	"rule_grenade_stand", "rule_grenade_leave", "rule_grenade_close", "rule_grenade_cover", "rule_grenade_roof", "rule_grenade_up",
@@ -1429,6 +1429,87 @@ func _sc_rule_patrol_descend() -> void:
 		_mark("aim", _telegraphing(e), f))
 	_expect(_at("down") > 0, "아래에 있는 요원을 따라 내려오지 못했다")
 	_expect(_at("aim") > _at("down"), "높이가 다른데 겨눴다")
+
+# 오를 자리가 없는 좁은 발판에 요원이 서 있다. 순찰병은 옆의 낮은 발판(바닥에서 72px)에 올라 거기서 기다린다.
+# 요원 쪽으로 걸어 나가 떨어졌다가 같은 발판으로 다시 뛰어오르기를 되풀이하지 않는다. 블랙아웃의 발판과 같은 자리다.
+func _sc_rule_patrol_low_step() -> void:
+	_plank(570.0, FLOOR_Y - 132.0, 100.0)
+	_plank(830.0, FLOOR_Y - 72.0, 140.0)
+	for from in [700.0, 760.0, 1100.0]:
+		_place(620.0, FLOOR_Y - 132.0)
+		var i: int = _foes.size()
+		_spawn(PATROL, Vector2(from, 590.0), {"roused": true})
+		var climbs: Array = [0, false]
+		await _play(600, func(_f: int) -> void: _count_climb(i, climbs))
+		_expect(int(climbs[0]) == 1, "x=%.0f 에서 온 순찰병이 10초 동안 발판에 %d번 뛰어올랐다" % [from, int(climbs[0])])
+		_expect(_foe(i).global_position.y < FLOOR_Y - 60.0, "낮은 발판에서 기다리지 않고 바닥에 내려와 있다. x=%.0f" % _foe(i).global_position.x)
+		# 요원이 바닥으로 내려오면 붙들려 있지 않고 따라 내려온다.
+		_place(420.0)
+		await _play(180)
+		_expect(_foe(i).global_position.y > FLOOR_Y - 5.0, "요원이 바닥에 내려왔는데 낮은 발판에 그대로 서 있다")
+		_foe(i).queue_free()
+		await _play(2)
+
+# 농성 맵에서 요원이 멀리 있는 발판 위에 서 있다. 순찰병은 곁의 발판에 올라가 버리지 않고, 길을 막은 엄폐를 넘어 사거리 안까지 다가온다.
+# 요원과 높이가 같다는 까닭으로 먼 발판에 오르면, 그 발판을 걸어 내려왔다가 다시 뛰어오르기를 되풀이하며 다가오지 못한다.
+func _sc_rule_patrol_hunt_far() -> void:
+	_plank(240.0, FLOOR_Y - 132.0, 120.0)
+	_solid(500.0, FLOOR_Y - 78.0, 84.0, 78.0)
+	_plank(1150.0, FLOOR_Y - 132.0, 110.0)
+	_place(1205.0, FLOOR_Y - 132.0)
+	_spawn(PATROL, Vector2(100.0, 590.0), {"hunt": true, "roused": true})
+	var climbs: Array = [0, false]
+	await _play(720, func(_f: int) -> void: _count_climb(0, climbs))
+	_expect(int(climbs[0]) == 0, "사거리 밖의 발판에 %d번 뛰어올랐다" % int(climbs[0]))
+	_expect(_gap(0) <= PatrolBehavior.FIRE_RANGE, "12초가 지나도 요원에게서 %.0fpx 떨어져 있다" % _gap(0))
+
+# 농성 맵에서 요원이 가까운 엄폐 위에 서 있다. 순찰병은 같은 높이의 엄폐에 올라 거기서 쏜다. 물러서다 떨어져 다시 뛰어오르기를 되풀이하지 않는다.
+# 요원이 바닥으로 내려오면 엄폐 꼭대기에 붙들려 있지 않고 따라 내려온다.
+func _sc_rule_patrol_hunt_near() -> void:
+	_solid(300.0, FLOOR_Y - 78.0, 84.0, 78.0)
+	_solid(620.0, FLOOR_Y - 92.0, 92.0, 92.0)
+	_place(666.0, FLOOR_Y - 92.0)
+	_spawn(PATROL, Vector2(120.0, 590.0), {"hunt": true, "roused": true})
+	var climbs: Array = [0, false]
+	await _play(900, func(_f: int) -> void: _count_climb(0, climbs))
+	_expect(int(climbs[0]) == 1, "15초 동안 엄폐에 %d번 뛰어올랐다" % int(climbs[0]))
+	_expect(_brain(0).shots >= 5, "15초 동안 %d번밖에 쏘지 않았다" % _brain(0).shots)
+	_place(760.0)
+	await _play(180)
+	_expect(_foe(0).global_position.y > FLOOR_Y - 5.0, "요원이 바닥에 내려왔는데 엄폐 위에 그대로 서 있다. x=%.0f" % _foe(0).global_position.x)
+
+# 순찰병이 층을 옮기려고 뛰어오른 횟수를 센다. seen 은 [횟수, 앞 틱에 공중에 있었는가].
+func _count_climb(i: int, seen: Array) -> void:
+	var up: bool = (_brain(i) as PatrolBehavior).foot.step == EnemyFooting.Step.AIR
+	if up and not bool(seen[1]):
+		seen[0] = int(seen[0]) + 1
+	seen[1] = up
+
+# 앞뒤가 다 막힌 좁은 발판에서 건너편의 요원과 맞섰다. 쏘고 나서 다음에 쏠 때까지 자리를 한 번 옮길 뿐, 끝에서 끝으로 거듭 오가지 않는다.
+func _sc_rule_patrol_boxed() -> void:
+	_plank(700.0, 460.0, 100.0)
+	_plank(400.0, 460.0, 100.0)
+	_spawn(PATROL, Vector2(750.0, 450.0), {"roused": true})
+	_place(450.0, 460.0)
+	var seen: Array = [0, 0.0, 0, 0]          # 이번 발 뒤로 걷는 쪽을 바꾼 횟수, 마지막으로 걸은 쪽, 가장 많았던 횟수, 쏜 횟수
+	var span: Array = [INF, -INF]
+	await _play(1200, func(_f: int) -> void:
+		var way: float = signf(_foe(0).velocity.x)
+		if _brain(0).shots != int(seen[3]):
+			seen[3] = _brain(0).shots
+			seen[0] = 0
+			seen[1] = 0.0
+		if way != 0.0 and way != float(seen[1]):
+			if float(seen[1]) != 0.0:
+				seen[0] = int(seen[0]) + 1
+			seen[1] = way
+		seen[2] = maxi(int(seen[2]), int(seen[0]))
+		if int(seen[3]) >= 3:
+			span[0] = minf(float(span[0]), _foe(0).global_position.x)
+			span[1] = maxf(float(span[1]), _foe(0).global_position.x))
+	_expect(float(span[1]) - float(span[0]) >= 25.0, "세 발을 쏜 뒤로는 한자리에 붙박여 쏜다(오간 폭 %.0fpx)" % (float(span[1]) - float(span[0])))
+	_expect(int(seen[3]) >= 7, "20초 동안 %d번밖에 쏘지 않았다" % int(seen[3]))
+	_expect(int(seen[2]) <= 1, "한 발과 다음 발 사이에 걷는 쪽을 %d번 바꾸었다" % int(seen[2]))
 
 func _turn_count(kind: int) -> int:
 	var n: int = 0

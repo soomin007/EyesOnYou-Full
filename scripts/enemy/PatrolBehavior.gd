@@ -51,6 +51,7 @@ var fire_cd: float = 0.0        # 다시 겨눌 수 있을 때까지 남은 시�
 var volley: int = 0              # 마지막으로 들이받은 뒤 쏜 횟수
 var gap_slot: int = 0           # GAPS 의 몇 번째 거리를 지키는가
 var cornered: bool = false      # 물러설 곳이 없는가. 그러면 맞받아 들이받는다
+var boxed: bool = false         # 뒤가 막혀 나섰는데 앞도 막혔는가. 다음에 쏠 때까지 그 자리에 선다. 아니면 좁은 자리의 끝에서 끝으로 쉬지 않고 오간다
 var feigning: bool = false      # §4 시선 거짓 · 각성을 숨긴 채 딴 데 보는 척 중인가
 var foot: EnemyFooting = null
 # 뛰기 전에 웅크린 중인가. 그림(GuardRig)이 읽는다.
@@ -165,7 +166,7 @@ func _tick_manoeuvre(p: Node2D) -> void:
 		_walk_escort(p)
 	elif level:
 		_keep_gap(p, gap, RUSH_GAP if rushing else GAPS[gap_slot])
-	elif not foot.seek(e.senses.player_floor, p):
+	elif not foot.seek(e.senses.player_floor, p, FIRE_RANGE if e.hunt else INF):
 		# 다른 층에 있다. 옮겨 갈 자리를 찾아 요원 쪽으로 다가가되 바로 밑이나 위에서는 멈춘다.
 		_fight_walk(e.dir if gap > EnemyFooting.LAND_GAP + 30.0 else 0, p)
 
@@ -173,8 +174,9 @@ func _keep_gap(p: Node2D, gap: float, want: float) -> void:
 	if gap > want + GAP_SLACK:
 		if not _fight_walk(e.dir, p):
 			volley = 0          # 더 다가갈 길이 없다. 서서 쏘는 쪽으로 돌아간다
+			boxed = boxed or cornered
 			cornered = false
-	elif gap < want - GAP_SLACK and not cornered:
+	elif gap < want - GAP_SLACK and not cornered and not boxed:
 		cornered = not _fight_walk(-e.dir, p)
 	else:
 		e.velocity.x = 0.0
@@ -205,6 +207,7 @@ func _tick_firing(delta: float, p: Node2D) -> void:
 		fire_armed = false
 		state_timer = FIRE_FOLLOW
 		volley += 1
+		boxed = false
 		gap_slot = (gap_slot + 1) % GAPS.size()
 	elif state_timer <= 0.0:
 		state = State.ROAMING
@@ -280,11 +283,16 @@ func _fight_walk(way: int, p: Node2D) -> bool:
 	if way == e.dir and _friend_ahead(way):
 		return true
 	var speed: float = ELITE_FIGHT_SPEED if e.elite else FIGHT_SPEED
-	if e.is_on_floor() and not e.hunt and not e.has_ground_ahead(way):
-		if way == e.dir and foot.may_step_off(way, e.senses.player_floor, p):
-			foot.step_off(float(way) * speed)
-			return true
-		return false
+	if e.is_on_floor():
+		# 농성 맵의 적은 요원이 사거리 밖에 있으면 어디서든 내려서서 다가간다. 그 밖에는 요원보다 낮은 곳으로 내려서지 않는다.
+		var near: bool = absf(p.global_position.x - e.global_position.x) <= FIRE_RANGE
+		if (near or not e.hunt) and foot.drops_under(way, e.senses.player_floor):
+			return false
+		if not e.hunt and not e.has_ground_ahead(way):
+			if way == e.dir and foot.may_step_off(way, e.senses.player_floor, p):
+				foot.step_off(float(way) * speed)
+				return true
+			return false
 	stride = float(way) * speed
 	e.velocity.x = stride
 	if e.is_on_wall() and e.get_wall_normal().x * float(way) < 0.0:
