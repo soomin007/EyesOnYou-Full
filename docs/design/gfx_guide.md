@@ -769,7 +769,7 @@ python tools/hidden_desktop.py --timeout 200 --env SCEN_OUT=<폴더> -- --headle
 4. 리그에 `_sheet`(인물 이름), `_paint_baked`(뒤에 있는 것부터 부품 붙이기), `_dress_baked`(그늘을 드리우는 팔다리와 몸에 달린 등)를 더한다. `CallerRig.gd`가 짧은 본보기다.
 5. 브랜치를 합친 뒤에는 `python tools/bake/roomfile.py list` 로 이름표(`RoomList.gd`)를 다시 적는다. 두 브랜치가 저마다 인물을 구웠으면 이 파일은 늘 부딪힌다.
 
-배경이 크게 바뀌면 `python tools/bake/room_light.py`를 다시 돌린다(1분 남짓). 돌리지 않으면 인물이 예전 방의 빛을 받는다.
+배경이 크게 바뀌면 `python tools/bake/room_light.py`를 다시 돌린다(1분 남짓). 돌리지 않으면 인물이 예전 방의 빛을 받는다. 라우트의 방 61개와 튜토리얼의 훈련장을 함께 잰다. 훈련장의 이름은 `route_training:0`이고, 튜토리얼이 서 있는 동안 `RoomLight.guest`에 그 이름을 적어 둔다.
 
 만들면서 알게 된 것을 적어 둔다.
 
