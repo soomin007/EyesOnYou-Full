@@ -20,7 +20,7 @@ var muzzle_flash: bool = true    # 쏘는 쪽의 몸 그림이 제 총구에 불
 const TAIL: float = 36.0         # 꼬리 길이(px). 셰이더(K_EBOLT)의 숫자와 같다
 var _flown: float = 0.0          # 날아온 거리. 꼬리는 이만큼까지만 자라서 쏜 적의 몸을 뚫고 나오지 않는다
 # 정찰병의 탄은 몸 가까이, 발에서 18px 위에서 태어난다. 그림만 보이는 총구에서 나와 MERGE 를 나아가는 동안 판정의 선으로 모인다.
-const MERGE: float = 75.0
+const MERGE: float = 90.0
 var muzzle: Callable = Callable()    # 보이는 총구의 자리를 묻는 곳(GuardRig.muzzle_at)
 var _lead: float = 0.0           # 태어난 자리에서 보이는 총구까지. 가는 쪽으로 잰다
 var _lift: Vector2 = Vector2.ZERO    # 보이는 총구가 판정의 선에서 벗어난 만큼

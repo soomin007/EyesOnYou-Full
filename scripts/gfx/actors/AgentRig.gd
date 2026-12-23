@@ -35,6 +35,8 @@ var _hide: float = 0.0
 var _aim: float = 0.0                # 총을 어깨에 올린 정도. 쏘는 순간 바로 1 이 된다
 var _low: float = 0.0                # 겨누느라 몸을 낮춘 정도. 총보다 몇 프레임 늦게 따라온다
 var _kick: float = 0.0
+var _press: float = 0.0              # 앞의 벽이 총구를 밀어낸 거리
+var _feel: PhysicsRayQueryParameters2D = null
 var _run: float = 0.0
 var _land: float = 0.0
 var _hop: float = 0.0
@@ -658,12 +660,13 @@ func _pose(dt: float) -> void:
 
 	# 겨눔. 반동은 총과 어깨와 윗몸이 함께 뒤로 밀리며 받고, 총구는 조금만 들린다.
 	if _aim > 0.0:
-		st.hip.x -= _kick * 0.6 * _aim
-		st.lean -= _kick * 0.045 * _aim
+		_press = ease_to(_press, maxf(0.0, 13.0 + _tip_x() - _room_ahead(13.0 + _tip_x())), 30.0, dt)
+		st.hip.x -= (_kick * 0.6 + _press * 0.28) * _aim
+		st.lean -= (_kick * 0.045 + _press * 0.016) * _aim
 		st.turn -= _kick * 0.08 * _aim
 	trail(dt, 1.0 - 0.75 * _low)
 	# 겨눈 채 돌아서면 총구를 내렸다가 새 방향으로 다시 올린다. 막 쏘았으면 내리지 않는다.
-	shoulder_gun(_aim * (1.0 - pivot * 0.9 * smoothstep(0.0, 0.06, _since)), -_kick * 0.05, _kick * 1.1)
+	shoulder_gun(_aim * (1.0 - pivot * 0.9 * smoothstep(0.0, 0.06, _since)), -_kick * 0.05, _kick * 1.1 + _press * 0.42)
 	plant(moved, dt, ground and _dash < 0.3)
 	solve()
 
@@ -672,6 +675,18 @@ func _pose(dt: float) -> void:
 	if _flip > 0.0:
 		tumble(Vector2(1.0, -25.0), _flip_angle())
 	show_flash(Vector2(_tip_x(), BORE), _kick, Fx.PLAYER_SHOT, 22.5 + 1.5 * float(tier("fire_boost")))
+
+# 앞이 막혀 있으면 거기까지의 거리. 총구가 벽을 뚫고 나가 보이지 않게, 벽에 다가서면 총을 어깨 위로 물리고 몸을 뒤로 뺀다.
+func _room_ahead(far: float) -> float:
+	if host == null or not is_inside_tree():
+		return far
+	if _feel == null:
+		_feel = PhysicsRayQueryParameters2D.new()
+		_feel.collision_mask = 1
+	_feel.from = global_position + Vector2(0.0, -32.0)
+	_feel.to = _feel.from + Vector2(far * face(), 0.0)
+	var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(_feel)
+	return far if hit.is_empty() else absf((hit["position"] as Vector2).x - _feel.from.x)
 
 # 서 있기. 발을 벌리고 총구를 내린 낮은 준비 자세. 멈출 때 앞에 있던 발이 그대로 앞에 남는다.
 # 쏘면 뒷발을 반걸음 물려 딛고 무릎을 굽혀 몸을 낮춘다.

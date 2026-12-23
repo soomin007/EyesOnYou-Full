@@ -5,7 +5,7 @@ extends Node
 #       --path . --audio-driver Dummy --windowed --resolution 1280x720 --fixed-fps 60 --disable-vsync res://tools/motion_film.tscn
 # <폴더>/<이름>/00000.jpg 부터 남는다. 영상으로는 이렇게 묶는다.
 #   ffmpeg -framerate 60 -i <폴더>/agent/%05d.jpg -c:v libx264 -crf 17 -pix_fmt yuv420p agent.mp4
-# FILM_JOB 은 agent, patrol, shield, sniper, bomber, grenadier, caller 를 쉼표로 잇는다. 비우면 전부 찍는다.
+# FILM_JOB 은 agent, wall(벽에 붙어 쏘기), patrol, shield, sniper, bomber, grenadier, caller 를 쉼표로 잇는다. 비우면 wall 을 뺀 전부를 찍는다.
 # 놀이의 계산은 그림과 상관없으므로 자세 코드를 고친 앞뒤의 영상이 프레임마다 짝이 맞는다. 나란히 놓고 견준다.
 # FILM_ROOM(방:번호), FILM_ZOOM(배율, 기본 2), FILM_CLIP=<시작>,<끝> 도 줄 수 있다.
 
@@ -21,6 +21,11 @@ const KEYS: Dictionary = {
 	760: ["+jump"], 764: ["-jump"], 782: ["+jump"], 786: ["-jump"],                                    # 제자리에서 두 번 뛰기
 }
 const AGENT_LEN: int = 880
+# 벽에 붙어 쏘기. 60px 앞에서 쏘며 다가가 벽에 닿고, 멈춰 쏘고, 뛰어올라 쏘고, 물러난다.
+const WALL_KEYS: Dictionary = {
+	10: ["+attack", "+move_right"], 60: ["-move_right"], 110: ["+jump"], 114: ["-jump"], 175: ["-attack"], 200: ["+attack"], 206: ["-attack"], 260: ["+move_left"], 300: ["-move_left"],
+}
+const WALL_LEN: int = 310
 const FOES: Dictionary = {"patrol": 0, "sniper": 1, "bomber": 3, "shield": 4, "caller": 6, "grenadier": 7}
 const FOE_CALM: int = 170         # 요원을 모르는 동안
 const FOE_LEN: int = 470
@@ -82,11 +87,19 @@ func _film(id: String) -> void:
 	_cam = Camera2D.new()
 	_cam.zoom = Vector2(_zoom, _zoom)
 	add_child(_cam)
-	if id == "agent":
-		_seat(hero, Vector2(200.0, floor_y))
+	if id == "agent" or id == "wall":
+		var at := Vector2(200.0, floor_y)
+		if id == "wall":
+			# 앞으로 걸어가다 만나는 첫 단단한 것 앞에 세운다. 그런 것이 있는 방을 FILM_ROOM 으로 준다(route_holdout:0 등).
+			var q := PhysicsRayQueryParameters2D.create(at + Vector2(0.0, -30.0), at + Vector2(3000.0, -30.0), 1)
+			var hit: Dictionary = hero.get_world_2d().direct_space_state.intersect_ray(q)
+			at.x = (hit["position"] as Vector2).x - 75.0 if not hit.is_empty() else at.x
+			print("[FILM] 벽 x ", hit.get("position"), " ", hit.get("collider"))
+		_seat(hero, at)
 		await _ticks(10)
-		await _shoot(id, AGENT_LEN, hero, func(f: int) -> void:
-			for k in KEYS.get(f, []):
+		var keys: Dictionary = KEYS if id == "agent" else WALL_KEYS
+		await _shoot(id, AGENT_LEN if id == "agent" else WALL_LEN, hero, func(f: int) -> void:
+			for k in keys.get(f, []):
 				if str(k).begins_with("+"):
 					Input.action_press(str(k).substr(1))
 				else:

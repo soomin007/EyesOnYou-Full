@@ -359,6 +359,7 @@ func _fire() -> void:
 	var muzzle_y: float = -18.0
 	b.velocity = Vector2(float(e.dir), 0.0) * EnemyBullet.BASE_SPEED
 	b.global_position = e.global_position + Vector2(float(e.dir) * 8.0, muzzle_y)
+	b.muzzle = Callable(e.visual, "muzzle_at")
 	e.get_parent().add_child(b)
 
 func _fire_second_shot() -> void:

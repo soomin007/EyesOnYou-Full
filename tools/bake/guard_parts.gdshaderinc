@@ -399,10 +399,11 @@ void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out fl
 #endif
 
 // ── 총. 짧고 두꺼운 기관단총. 총구가 (11, -1.9) 이다 ──
+// 개머리판이 있는 묵직한 소총. 원점은 손잡이, 총열은 y -1.9, 총구는 x 14.5, 개머리 끝은 x -8.5 다(GuardRig 의 TIP 과 butt).
 #ifdef GUARD_GUN
 vec2 shape(vec3 p) {
-	float body = slab(p, vec3(1.6, -1.95, 0.0), vec3(5.6, 1.45, 1.35), 0.4);
-	body = smax(body, dot(p - vec3(-3.2, -0.3, 0.0), normalize(vec3(-0.50, 0.86, 0.0))), 0.3);
+	float body = slab(p, vec3(2.0, -1.95, 0.0), vec3(5.0, 1.45, 1.35), 0.4);
+	body = smax(body, dot(p - vec3(-2.4, -0.3, 0.0), normalize(vec3(-0.50, 0.86, 0.0))), 0.3);
 	body = groove(body, p.x - 1.9, 0.18, 0.2);
 	body = max(body, -slab(p, vec3(4.6, -2.2, 1.45), vec3(1.5, 0.45, 0.35), 0.1));
 	vec2 r = vec2(body, 1.0);
@@ -411,8 +412,11 @@ vec2 shape(vec3 p) {
 	r = both(r, vec2(slab(p, vec3(-1.3, -3.6, 0.0), vec3(0.42, 0.65, 0.5), 0.15), 2.0));
 	r = both(r, vec2(slab(p, vec3(3.6, -3.6, 0.0), vec3(0.42, 0.65, 0.5), 0.15), 2.0));
 	// 개머리와 손잡이
-	r = both(r, vec2(slab(p, vec3(-5.2, -1.7, 0.0), vec3(1.6, 0.55, 0.7), 0.3), 2.0));
-	r = both(r, vec2(slab(tilt(p, vec3(-6.4, -0.6, 0.0), 0.08), vec3(-6.4, -0.55, 0.0), vec3(0.55, 1.9, 1.05), 0.4), 2.0));
+	float stock = slab(p, vec3(-5.3, -0.85, 0.0), vec3(3.0, 2.05, 0.95), 0.4);
+	stock = smax(stock, dot(p - vec3(-3.2, -0.6, 0.0), normalize(vec3(0.42, 0.91, 0.0))), 0.35);
+	stock = groove(stock, abs(p.x + 7.35) - 0.02, 0.15, 0.18);
+	r = both(r, vec2(stock, 2.0));
+	r = both(r, vec2(slab(p, vec3(-8.1, -0.75, 0.0), vec3(0.42, 2.2, 1.05), 0.34), 3.0));
 	r = both(r, vec2(slab(tilt(p, vec3(-0.4, 1.4, 0.0), 0.28), vec3(-0.4, 1.5, 0.0), vec3(0.95, 2.1, 0.8), 0.45), 2.0));
 	float ring_ = abs(slab(p, vec3(1.5, 0.35, 0.0), vec3(1.25, 0.85, 0.3), 0.5)) - 0.18;
 	r = both(r, vec2(max(ring_, abs(p.z) - 0.36), 2.0));
@@ -420,14 +424,18 @@ vec2 shape(vec3 p) {
 	float mag = slab(tilt(p, vec3(4.0, 1.6, 0.0), -0.14 - 0.03 * p.y), vec3(4.05, 2.2, 0.0), vec3(1.15, 3.35, 0.82), 0.35);
 	mag = groove(mag, abs(fract(p.y / 1.3) - 0.5) - 0.04, 0.16, 0.14);
 	r = both(r, vec2(mag, 3.0));
-	// 구멍 뚫린 총열 덮개와 총구
-	float jacket = drum(p, vec3(6.8, -1.9, 0.0), vec3(10.2, -1.9, 0.0), 1.05, 0.25);
+	// 받치는 손이 쥐는 덮개, 구멍 뚫린 총열 덮개, 가늠쇠, 총구
+	float fore_ = slab(p, vec3(8.7, -1.75, 0.0), vec3(2.1, 1.25, 1.2), 0.42);
+	fore_ = groove(fore_, abs(fract(p.x / 1.05) - 0.5) - 0.05, 0.17, 0.17);
+	r = both(r, vec2(fore_, 2.0));
+	float jacket = drum(p, vec3(10.5, -1.9, 0.0), vec3(13.4, -1.9, 0.0), 0.98, 0.25);
 	for (int i = 0; i < 3; i++) {
-		jacket = max(jacket, -drum(p, vec3(7.55 + 0.95 * float(i), -1.9, 0.6), vec3(7.55 + 0.95 * float(i), -1.9, 1.6), 0.34, 0.08));
+		jacket = max(jacket, -drum(p, vec3(11.15 + 0.85 * float(i), -1.9, 0.6), vec3(11.15 + 0.85 * float(i), -1.9, 1.6), 0.31, 0.08));
 	}
 	r = both(r, vec2(jacket, 3.0));
-	r = both(r, vec2(drum(p, vec3(9.9, -1.9, 0.0), vec3(11.0, -1.9, 0.0), 0.72, 0.15), 3.0));
-	r = both(r, vec2(drum(p, vec3(10.8, -1.9, 0.0), vec3(11.05, -1.9, 0.0), 0.42, 0.05), 4.0));
+	r = both(r, vec2(slab(p, vec3(12.9, -3.3, 0.0), vec3(0.26, 0.85, 0.3), 0.12), 2.0));
+	r = both(r, vec2(drum(p, vec3(13.1, -1.9, 0.0), vec3(14.5, -1.9, 0.0), 0.74, 0.15), 3.0));
+	r = both(r, vec2(drum(p, vec3(14.3, -1.9, 0.0), vec3(14.55, -1.9, 0.0), 0.42, 0.05), 4.0));
 	return r;
 }
 
