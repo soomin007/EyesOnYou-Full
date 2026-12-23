@@ -250,23 +250,50 @@ func rungs(x: float, y0: float, y1: float, z: float, half: float = 7.0) -> void:
 # ── 턱과 구조물 ───────────────────────────────────────────
 
 # 벽에서 내민 돌 턱. 넓적한 돌을 이어 놓고 아래에서 돌 까치발이 받친다. y 는 밟는 윗면, z0 은 벽면이다.
-# o: thick(11), tint, moss(true), broken(오른쪽 끝이 깨져 나갔는가. false), lip(true)
+# o: thick(11, 가시가 있으면 24), tint, moss(true), broken(오른쪽 끝이 깨져 나갔는가. false), lip(true),
+#    spikes(배치 자료의 가시들. 이 턱의 높이와 너비에 드는 것만 골라, 콘크리트 틀을 끼우고 도랑을 낸다)
 func ledge(x0: float, x1: float, y: float, z0: float, z1: float = 6.4, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
-	var t: float = float(o.get("thick", 11.0))
+	var teeth: Array = teeth_on(o.get("spikes", []), x0, x1, y)
+	var grooves: Array = teeth.map(func(e: Dictionary) -> Rect2: return _groove(e, x0, x1, z0, z1))
+	var t: float = float(o.get("thick", 24.0 if not teeth.is_empty() else 11.0))
 	var tint: Color = o.get("tint", Parts.CONC_DARK * 0.82)
 	var d: RandomNumberGenerator = dice(Vector3(x0, y, z0))
+	var frames: Array = []      # 가시의 도랑을 품은 콘크리트 틀의 양 끝. 턱의 끝에 바짝 붙으면 끝까지 틀로 채운다
+	for g in grooves:
+		var h: Rect2 = g
+		var a: float = h.position.x - 10.0 if h.position.x - 34.0 > x0 else x0
+		var b: float = h.end.x + 10.0 if h.end.x + 34.0 < x1 else x1
+		frames.append(Vector2(a, b))
+		var cast: Dictionary = {"tint": tint * 1.08, "r": 1.2, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.8, 0.8), "takes": true}
+		var m: int = _open(Vector3(a, y, z0), Vector3(b, y + t, z1), {"sides": "lrt", "hollow": true})
+		var whole: Array[Vector4] = [Vector4(a, b, z0, z1)]
+		for one in _notched(whole, [h]):
+			k.block(Vector3(one.x, y, one.z), Vector3(one.y, y + t, one.w), Kit.M.CONCRETE, cast)
+		k.block(Vector3(h.position.x, y + GROOVE + 3.2, h.position.y), Vector3(h.end.x, y + t, z1), Kit.M.CONCRETE, cast)
+		_shut()
+		_teeth(teeth[frames.size() - 1], h, y, m)
 	var x: float = x0
 	while x < x1 - 1.0:
-		var to: float = minf(x + d.randf_range(42.0, 78.0), x1)
-		if x1 - to < 24.0:
-			to = x1
+		var stop: float = x1
+		var skip: float = -1.0
+		for f in frames:
+			if x > f.x - 1.0 and x < f.y - 1.0:
+				skip = f.y
+			elif f.x > x:
+				stop = minf(stop, f.x)
+		if skip > 0.0:
+			x = skip
+			continue
+		var to: float = minf(x + d.randf_range(42.0, 78.0), stop)
+		if stop - to < 24.0:
+			to = stop
 		var last: bool = to >= x1 - 0.5 and bool(o.get("broken", false))
 		k.put(Kit.S.RAGGED if last else Kit.S.ROCK, Vector3((x + to) * 0.5, y + t * 0.5 + d.randf_range(0.0, 0.5), (z0 + z1) * 0.5), Vector3((to - x) * 0.5 - 0.4, t * 0.5, (z1 - z0) * 0.5), Kit.M.CONCRETE,
 			{"tint": tint * d.randf_range(0.82, 1.10), "r": 1.2, "wear": 0.8, "a": Vector4(14.0, 9.0, 0.0, 0.0) if last else Vector4(2.2, 15.0, 0.0, 0.0), "b": Vector4(0.0, 0.0, 0.8, 0.8)})
 		x = to
 	if bool(o.get("lip", true)):
-		lip(x0 + 1.0, x1 - (16.0 if bool(o.get("broken", false)) else 1.0), y, 3.4, z1 + 0.2, 0.15)
+		_lips(x0 + 1.0, x1 - (16.0 if bool(o.get("broken", false)) else 1.0), grooves, y, 3.4, z1 + 0.2, 0.15)
 	var deep: float = minf((z1 - z0) * 0.46, 64.0)
 	var n: int = maxi(2, int((x1 - x0) / 74.0))
 	for i in n:      # 돌 까치발

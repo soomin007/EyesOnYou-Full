@@ -380,7 +380,7 @@ func wall_with(x0: float, x1: float, y0: float, y1: float, z: float, mat: int, o
 # top 은 천장의 아랫면, ground 는 바닥의 윗면, back 은 뒷벽의 z 다. x0 과 x1 은 방의 양 끝보다 160 넘게 더 나가야 카메라가 끝에 붙었을 때 모서리가 보이지 않는다.
 # o: z1(앞 끝 9), roof_z(천장의 앞 끝. 적지 않으면 z1), deep(뒷벽 너머로 더 들어가는 깊이 60), up(천장 위를 채우는 높이 460), down(바닥 아래를 채우는 깊이 280), slab(단면에 보이는 판의 두께 26),
 #    earth(판 너머가 흙인가. false 면 물러난 콘크리트. true), mat(바닥의 재질 M.FLOOR), floor(바닥의 재질값), roof(천장의 재질값), lip(true),
-#    gaps(천장에 뚫을 네모의 배열. Rect2(x, z, 너비, 깊이)이고 격자나 맨홀 자리다. 앞의 단면은 뚫리지 않는다), pits(바닥에 낼 물길이나 구덩이의 네모. gaps 와 같은 꼴), pit(그 깊이 60)
+#    gaps(천장에 뚫을 네모의 배열. Rect2(x, z, 너비, 깊이)이고 격자나 맨홀 자리다. 앞의 단면은 뚫리지 않는다), pits(바닥에 낼 물길이나 구덩이의 네모. gaps 와 같은 꼴), spikes(배치 자료의 가시들. 바닥에 난 것만 골라 도랑을 내고 가시를 세운다), pit(그 깊이 60)
 # 돌려주는 것은 바닥의 덩어리 번호다. 장치를 놓을 때 dev.base 에 적고, 바닥에 납작하게 붙는 것은 k.reopen(번호) 로 열고 짓는다.
 func hall(x0: float, x1: float, top: float, ground: float, back: float, o: Dictionary = {}) -> int:
 	var z1: float = float(o.get("z1", 9.0))
@@ -410,13 +410,22 @@ func hall(x0: float, x1: float, top: float, ground: float, back: float, o: Dicti
 	var tiles: Dictionary = {"tint": Color(0.170, 0.168, 0.162), "b": Vector4(120.0, 0.35, 0.0, 0.0), "takes": true}
 	tiles.merge(o.get("floor", {}), true)
 	var pits: Array = o.get("pits", [])
+	var teeth: Array = teeth_on(o.get("spikes", []), x0, x1, ground - 6.0)
+	var grooves: Array = teeth.map(func(e: Dictionary) -> Rect2: return _groove(e, x0, x1, back, z1))
 	var under: int = _open(Vector3(x0, ground, zb), Vector3(x1, ground + t, z1), {"sides": "t", "look": "floor", "hollow": true})
-	for e in _around(x0, x1, zb, z1, pits):
+	for e in _notched(_around(x0, x1, zb, z1, pits), grooves):
 		var c: Vector4 = e
 		k.block(Vector3(c.x, ground, c.z), Vector3(c.y, ground + t, c.w), int(o.get("mat", Kit.M.FLOOR)), tiles)
+	for e in grooves:      # 도랑 밑의 콘크리트와 양옆의 흰 빗금
+		var h: Rect2 = e
+		k.block(Vector3(h.position.x, ground + GROOVE + 3.2, h.position.y), Vector3(h.end.x, ground + t, z1), int(o.get("mat", Kit.M.FLOOR)), tiles)
+		for x in [h.position.x - 47.0, h.end.x + 47.0]:
+			k.mark(Kit.K.HAZARD, Vector3(float(x), ground + 14.0, z1), Vector2(42.0, 6.0), Kit.F.WALL, Color(0.34, 0.33, 0.30), 0.60, Vector4(15.0, 1.0, 0.0, 0.0))
 	if bool(o.get("lip", true)):
-		lip(x0, x1, ground, 3.4, z1 + 0.3, 0.14)
+		_lips(x0, x1, grooves, ground, 3.4, z1 + 0.3, 0.14)
 	_shut()
+	for i in teeth.size():
+		_teeth(teeth[i], grooves[i], ground, under)
 	for e in _around(x0, x1, zb, z1, pits):
 		var c: Vector4 = e
 		_core(Vector3(c.x, ground + t, c.z), Vector3(c.y, down, c.w - (inset if c.w > z1 - 0.1 else 0.0)), fill_mat, fill)
@@ -439,6 +448,60 @@ func _hole(of: int, h: Rect2, y0: float, y1: float, front: float, mat: int, o: D
 	k.face(of, "r", Vector3(h.position.x - 40.0, y0, h.position.y), Vector3(h.position.x, y1, minf(h.end.y, front - 8.0)))
 	k.face(of, "l", Vector3(h.end.x, y0, h.position.y), Vector3(h.end.x + 40.0, y1, minf(h.end.y, front - 8.0)))
 	k.block(Vector3(h.position.x, y0, h.position.y - 2.0), Vector3(h.end.x, y1, h.position.y + 0.2), mat, o)
+
+# ── 가시 도랑 ─────────────────────────────────────────────
+
+const GROOVE: float = 12.0      # 도랑의 깊이. 견본 방의 바닥(Parts.ground)과 같다
+
+# 배치 자료의 가시 가운데 높이 y 의 판(x0~x1)에 난 것만 고른다. y 를 적지 않은 가시는 높이를 보지 않는다.
+func teeth_on(all: Array, x0: float, x1: float, y: float) -> Array:
+	return all.filter(func(e: Dictionary) -> bool: return absf(float(e.get("y", y)) - y) < 1.0 and float(e["x"]) > x0 and float(e["x"]) < x1)
+
+# 가시 하나({"x": 가운데, "w": 판정의 너비})가 차지하는 도랑. Rect2(x, z, 너비, 깊이)이고 앞은 판의 앞 끝까지 트여 있다.
+static func _groove(e: Dictionary, x0: float, x1: float, back: float, z1: float) -> Rect2:
+	var half: float = float(e["w"]) * 0.5 + 8.0
+	var a: float = maxf(float(e["x"]) - half, x0 + 6.0)
+	var b: float = minf(float(e["x"]) + half, x1 - 6.0)
+	return Rect2(a, back + 48.0, b - a, z1 - back - 48.0)
+
+# 판의 조각들에서 도랑의 자리를 비운다.
+static func _notched(all: Array[Vector4], grooves: Array) -> Array[Vector4]:
+	var out: Array[Vector4] = all
+	for g in grooves:
+		var h: Rect2 = g
+		var next: Array[Vector4] = []
+		for c in out:
+			if c.y <= h.position.x or c.x >= h.end.x or c.w <= h.position.y:
+				next.append(c)
+				continue
+			for e in [Vector4(c.x, h.position.x, c.z, c.w), Vector4(h.end.x, c.y, c.z, c.w), Vector4(maxf(c.x, h.position.x), minf(c.y, h.end.x), c.z, h.position.y)]:
+				var one: Vector4 = e
+				if one.y - one.x > 0.1 and one.w - one.z > 0.1:
+					next.append(one)
+		out = next
+	return out
+
+# 앞 모서리의 흰 칠을 도랑의 자리만 빼고 두른다.
+func _lips(x0: float, x1: float, grooves: Array, y: float, thick: float, z: float, shine: float) -> void:
+	var rest: Array = grooves.duplicate()
+	rest.sort_custom(func(a: Rect2, b: Rect2) -> bool: return a.position.x < b.position.x)
+	var x: float = x0
+	for g in rest:
+		var h: Rect2 = g
+		if h.position.x - 4.5 > x + 1.0:
+			lip(x, h.position.x - 4.5, y, thick, z, shine)
+		x = h.end.x + 4.5
+	if x1 > x + 1.0:
+		lip(x, x1, y, thick, z, shine)
+
+# 도랑에 쇠 상자를 앉히고 가시를 세운다. y 는 둘레의 윗면, of 는 도랑이 난 판의 덩어리 번호다. 가시의 x 와 높이는 판정에서 나온다(Parts.ground 와 같은 셈이다).
+func _teeth(e: Dictionary, h: Rect2, y: float, of: int) -> void:
+	var half: float = float(e["w"]) * 0.5
+	var first: float = float(e["x"]) - floorf(half) + 18.0
+	var xs: Array = []
+	for j in int((float(e["x"]) + half - 12.0 - (first - 6.0)) / 24.0) + 1:
+		xs.append(first + 24.0 * float(j))
+	p.trench(h.position.x, h.end.x, y, GROOVE, h.position.y, h.end.y, y - 30.0, xs, of)
 
 # 네모난 판에서 구멍을 뺀 나머지를 상자로 나눈다. 하나가 Vector4(x0, x1, z0, z1)다. 구멍의 앞에는 판의 앞면이 8px 넘게 남는다.
 static func _around(x0: float, x1: float, z0: float, z1: float, holes: Array) -> Array[Vector4]:
