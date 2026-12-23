@@ -448,6 +448,10 @@ func _ready() -> void:
 	# 도구 씬 직부팅이든. 과거엔 Main._ready만 호출해, main.tscn을 안 거치는 실행이 기본값
 	# 메모리 상태로 save_settings()를 만나 실사용자 settings.cfg를 기본값으로 덮는 사고가
 	# 반복됐다(2026-08-24 확정 · known_issues "하니스가 실저장을 덮는다" 항목).
+	# 창 없이 도는 게임은 사람이 하는 게임이 아니다. tools/hidden_desktop.py 가 저장 폴더를 나눠 주면(EOY_TEST) 저장하고,
+	# 도구를 거치지 않고 바로 돌린 것이면 진짜 저장 폴더를 보고 있으니 아무것도 쓰지 않는다.
+	if DisplayServer.get_name() == "headless" and not OS.has_environment("EOY_TEST"):
+		persist_blocked = true
 	load_settings()
 	Loc.boot(language)
 	KeyNames.boot()
