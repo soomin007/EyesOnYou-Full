@@ -155,6 +155,7 @@ static func show(host: Node, advice: Variant, on_picked: Callable, forced_picks:
 		(c as Control).focus_neighbor_bottom = (c as Control).get_path_to(tree_btn)
 	tree_btn.focus_neighbor_top = tree_btn.get_path_to(hb.get_child(0))
 	UiKit.enter(band)
+	UiKit.hold_clicks(root, GameState.INPUT_LOCKOUT_DURATION)
 
 	# 카드 버튼은 ui_confirm + skill_pick 중복 방지를 위해 wire_sfx=false.
 	# focus_entered만 별도로 ui_focus에 연결됨 (위 loop 안).

@@ -94,6 +94,7 @@ func _ready() -> void:
 	if buttons.size() > 0:
 		# 메뉴 등장 직후 1초 동안 포커스 보류, 점프 연타로 자동 활성화되는 사고 방지.
 		GameState.arm_focus_with_delay(self, buttons[0])
+	UiKit.hold_clicks(self, GameState.INPUT_LOCKOUT_DURATION)
 	UiKit.enter(page, 0.12)
 	GameState.input_kind_changed.connect(_on_input_kind_changed)
 

@@ -53,13 +53,15 @@ extends Node
 #      컷씬이 사망 화면을 덮지 않고, 요원이 먼저 쓰러졌으면 라이벌을 이긴 것이 아니며, 이긴 뒤에는 날아오던 탄에 다치지 않는다.
 #   ㉑ 판의 시작(12-23): 튜토리얼을 마치거나 건너뛰거나 크레딧에서 다시 시작해도, 첫 막에서 쓰러지면 그 막에서 고른 기록과
 #      점수가 모두 되감긴다.
+#   ㉒ 막 뜬 화면(12-23): 레벨업 카드, 드라이브 처리, 처음 만난 적, 갈림길 지도가 뜨고 1초 안에 날아온 클릭은 아무것도 고르지 않는다.
+#      그 뒤의 클릭은 제대로 고른다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
 	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
-	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start"]
+	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -1887,3 +1889,55 @@ func _run_start_case() -> void:
 	GameState.replaying = false
 	RunStore.path = RunStore.RUN_PATH
 	await get_tree().process_frame
+
+# ㉒ 막 뜬 화면에 날아온 클릭. 마우스로 쏘거나 대사를 넘기던 손은 화면이 바뀐 줄 모르고 한 번 더 누른다.
+func _early_click_case() -> void:
+	get_window().size = Vector2i(1280, 720)   # 헤드리스의 창은 64칸이라 클릭한 자리가 어긋난다
+	get_tree().current_scene = null
+	var stage: Node = await _boot("route_back_alley", 0)
+	var got: Array = []
+	for kind in ["레벨업 카드", "드라이브 처리", "처음 만난 적"]:
+		for wait in [0.15, 1.2]:
+			got.clear()
+			var layer: CanvasLayer = null
+			match kind:
+				"레벨업 카드":
+					layer = LevelUpOverlay.show(stage, "", func(id: String) -> void: got.append(id))
+				"드라이브 처리":
+					layer = DisposalChoiceOverlay.show(stage, func(id: String) -> void: got.append(id))
+				_:
+					layer = BestiaryOverlay.show_card(stage, "patrol")
+					layer.tree_exited.connect(func() -> void: got.append("닫힘"))
+			await get_tree().create_timer(float(wait)).timeout
+			var all: Array = []
+			_collect_buttons(layer, all, "")
+			await _click((all[0] as Button).get_global_rect().get_center())
+			_check("%s, 뜨고 %.2f초 뒤의 클릭은 %s" % [kind, wait, "고르지 않는다" if wait < 1.0 else "고른다"], got.size() == (0 if wait < 1.0 else 1), str(got))
+			if is_instance_valid(layer):
+				layer.queue_free()
+			await get_tree().process_frame
+	stage.queue_free()
+	RunStore.path = SMOKE_RUN
+	for wait in [0.15, 1.2]:
+		GameState.start_main_game()
+		SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
+		var map: Node = await _arrive(SceneRouter.ROUTE_MAP)
+		await get_tree().create_timer(float(wait)).timeout
+		await _click(((map.get("buttons") as Array)[0] as Button).get_global_rect().get_center())
+		_check("갈림길 지도, 뜨고 %.2f초 뒤의 클릭은 %s" % [wait, "고르지 않는다" if wait < 1.0 else "고른다"],
+			GameState.route_history.size() == (0 if wait < 1.0 else 1), str(GameState.route_history))
+	RunStore.path = RunStore.RUN_PATH
+	get_tree().current_scene.queue_free()
+	await get_tree().process_frame
+
+# 화면의 한 자리를 마우스 왼쪽 단추로 누른다. times 가 2면 두 번이 한 프레임에 들어간다.
+func _click(at: Vector2, times: int = 1) -> void:
+	for i in times * 2:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.position = at
+		e.global_position = at
+		e.pressed = i % 2 == 0
+		Input.parse_input_event(e)
+	for i in 4:
+		await get_tree().process_frame

@@ -65,6 +65,7 @@ class Page:
 		add_child(_art)
 		_art.turn(str(DisposalChoiceOverlay._choices()[0].get("id", "")))
 		_layout(GameState.INPUT_LOCKOUT_DURATION)
+		UiKit.hold_clicks(self, GameState.INPUT_LOCKOUT_DURATION)
 		get_viewport().size_changed.connect(_layout.bind(0.05))
 		UiKit.enter(self, 0.0, 0.0, 0.4)
 

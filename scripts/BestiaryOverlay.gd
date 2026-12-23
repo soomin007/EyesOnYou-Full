@@ -98,6 +98,7 @@ class Page:
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		_layout()
+		UiKit.hold_clicks(self, GameState.INPUT_LOCKOUT_DURATION)
 		get_viewport().size_changed.connect(_layout)
 		create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC).tween_property(self, "_open", 1.0, 0.32)
 
