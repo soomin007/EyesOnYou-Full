@@ -13,6 +13,7 @@ extends Node
 #                  past   표적을 쏘지 않고 지나쳐 걸어간다
 #                  over   가시를 대시로 지나지 않고 뛰어넘는다
 #                  tread  가시를 그냥 밟고 걸어간다
+#                  fall   첫 방에서 하나를 잡고 쓰러진다. 막의 처음부터 다시 방에 들어설 때까지 이어 잰다
 #                  skip   튜토리얼 없이 시작한다
 #       FIRST_FILM=<폴더>  지나가는 화면을 FIRST_EVERY 프레임마다 찍는다(창으로 띄웠을 때만). FIRST_FROM 과 FIRST_TO 는 켠 뒤로 몇 초
 #       FIRST_JSON=1       잰 것을 [FIRST] DONE {...} 한 줄로 적는다
@@ -579,7 +580,7 @@ func _pick_route() -> void:
 	if hand == "touch":
 		await _press_on((sc.get("buttons") as Array)[want])
 	else:
-		if who == "rusher":
+		if who == "rusher" and not _marks.has("died"):
 			# 브리핑을 다섯 번 내리 같은 키로 넘겼으니 여기서도 먼저 눌러 본다.
 			var lit: bool = false
 			for i in 3:
@@ -631,6 +632,10 @@ func _first_room() -> void:
 			break
 		if _marks.has("died"):
 			break
+		if path == "fall" and _marks.has("kill") and not get_tree().paused:
+			bot.stop()
+			await _fall()
+			return
 		if get_tree().paused:
 			var top: Node = _top_overlay(sc)
 			if top != null:
@@ -643,6 +648,40 @@ func _first_room() -> void:
 	bot.stop()
 	if not _marks.has("clear") and not _marks.has("died"):
 		_stuck("첫 방을 끝내지 못했다")
+
+# 체력이 한 칸 남은 채로 맞아 쓰러진다. 사망 화면을 넘기고 막의 처음으로 돌아와 다시 방에 선다.
+func _fall() -> void:
+	var p: Player = _agent() as Player
+	GameState.player_hp = 1
+	p.invuln = 0.0
+	p.take_hit(1, true)
+	await _until(func() -> bool: return _death_page() != null, 10.0)
+	_seg("dead")
+	await _read()
+	await _until(func() -> bool: return _death_page() == null or float(_death_page().get("input_lockout_t")) <= 0.0, 5.0)
+	for tries in 6:
+		if _death_page() == null:
+			break
+		if hand == "touch":
+			await _press_at(get_viewport().get_visible_rect().size * Vector2(0.5, 0.4))
+		else:
+			await _press_key(_next_key())
+		await _ticks(12)
+	await _until(_at.bind("briefing"), 5.0)
+	if _at("briefing") and (get_tree().current_scene.get("lines") as Array).size() > 1:
+		_stuck("쓰러진 뒤에 첫인사를 또 읽어야 한다")
+	await _briefing()
+	await _pick_route()
+	if await _until(func() -> bool: return _at("stage") and _agent() != null, 8.0):
+		_seg("again")
+		_mark("again")
+
+func _death_page() -> Node:
+	for n in get_tree().root.find_children("*", "Control", true, false):
+		var s: Script = n.get_script() as Script
+		if s != null and s.resource_path == "res://scripts/Death.gd":
+			return n
+	return null
 
 # 화면을 멈춘 판(도감, 레벨업). 단추가 있는 것 가운데 가장 위에 있는 층이다.
 func _top_overlay(sc: Node) -> Node:

@@ -135,8 +135,10 @@ def main() -> int:
                 fs.append(ex.submit(godot_job, "enemy", "tools/enemy_scenarios.tscn", {"SCEN_ONLY": "rule_", "SCEN_OUT": str(tmp / "scen")}, tmp, 180))
             if want("first"):
                 # 타이틀에서 튜토리얼과 브리핑을 지나 첫 방의 출구까지, 사람이 누르는 키와 터치로 지나갈 수 있는지 본다.
-                for hand in ("wasd", "touch"):
-                    fs.append(ex.submit(godot_job, f"first:{hand}", "tools/first_minutes.tscn", {"FIRST_WHO": "rusher", "FIRST_HAND": hand}, tmp, 120))
+                # fall 은 첫 방에서 쓰러졌다가 다시 방에 서기까지다.
+                for hand, path in (("wasd", "plain"), ("touch", "plain"), ("touch", "fall")):
+                    fs.append(ex.submit(godot_job, f"first:{hand}_{path}", "tools/first_minutes.tscn",
+                                        {"FIRST_WHO": "rusher", "FIRST_HAND": hand, "FIRST_PATH": path}, tmp, 120))
             if want("rule"):
                 for r in RULES:
                     fs.append(ex.submit(godot_job, f"rule:{r}", "tools/rule_smoke.tscn", {"SMOKE_ONLY": r}, tmp, 120))

@@ -24,8 +24,9 @@ from map_shots import WINDOW_ARGS, cmd_sheet  # noqa: E402
 CASES = ["reader-wasd-plain-ko", "rusher-wasd-plain-ko", "reader-wasd-plain-en", "rusher-wasd-plain-en",
          "reader-touch-plain-ko", "rusher-touch-plain-ko", "reader-touch-plain-en", "rusher-touch-plain-en",
          "reader-arrows-plain-ko", "rusher-arrows-plain-ko", "reader-wasd-skip-ko", "rusher-wasd-skip-ko",
-         "reader-wasd-under-ko", "reader-wasd-past-ko", "reader-wasd-over-ko", "reader-wasd-tread-ko"]
-MARKS = [("control", "움직임"), ("shot", "사격"), ("target", "표적"), ("room", "첫 방"), ("foe", "적이 보임"), ("kill", "첫 처치"), ("clear", "방 끝"), ("died", "죽음")]
+         "reader-wasd-under-ko", "reader-wasd-past-ko", "reader-wasd-over-ko", "reader-wasd-tread-ko",
+         "rusher-wasd-fall-ko", "rusher-touch-fall-ko"]
+MARKS = [("control", "움직임"), ("shot", "사격"), ("target", "표적"), ("room", "첫 방"), ("foe", "적이 보임"), ("kill", "첫 처치"), ("clear", "방 끝"), ("died", "죽음"), ("again", "다시 섬")]
 
 
 def one(case: str, tmp: Path, timeout: int, film: Path | None = None, more: dict | None = None, size: str = "1280x720") -> dict:
@@ -37,11 +38,14 @@ def one(case: str, tmp: Path, timeout: int, film: Path | None = None, more: dict
         _rc, log = run_hidden([size if a == "1280x720" else a for a in WINDOW_ARGS] + scene, env, timeout)
     else:
         _rc, log = run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "--fixed-fps", "60"] + scene, env, timeout)
-    errs = [ln.strip() for ln in log.splitlines() if "SCRIPT ERROR" in ln or "Parse Error" in ln]
-    for ln in log.splitlines():
+    lines = log.splitlines()
+    # 게임의 코드에서 난 엔진 오류는 바로 뒤에 GDScript 의 자취가 붙는다.
+    errs = [ln.strip() for i, ln in enumerate(lines) if "SCRIPT ERROR" in ln or "Parse Error" in ln
+            or (ln.startswith("ERROR:") and any("GDScript backtrace" in x for x in lines[i + 1:i + 3]))]
+    for ln in lines:
         if ln.startswith("[FIRST] DONE "):
             return {"case": case, "errors": errs, **json.loads(ln[len("[FIRST] DONE "):])}
-    return {"case": case, "ok": False, "errors": errs or log.splitlines()[-6:], "marks": {}, "notes": [], "segs": [], "total": 0}
+    return {"case": case, "ok": False, "errors": errs or lines[-6:], "marks": {}, "notes": [], "segs": [], "total": 0}
 
 
 def sums(d: dict) -> dict:
