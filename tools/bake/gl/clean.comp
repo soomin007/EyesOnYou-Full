@@ -1,0 +1,103 @@
+// 모은 빛을 다듬는다. 바탕색을 곱하기 전의 빛만 부드럽게 하므로 재질의 무늬는 흐려지지 않는다.
+// 표본마다의 흔들림(분산)을 보고, 잡음이 있는 곳만 넓게 섞고 또렷한 그림자 선은 남긴다.
+// samp.z = 10 싣기, 11 섞기, 12 되돌려 놓기, 13 내보내기. samp.x 는 빛의 종류(0 직접, 1 간접, 2 정반사, 3 안개).
+
+vec3 signal(uint i, int k) {
+	if (k == 0) return acc_dir[i].rgb;
+	if (k == 1) return acc_ind[i].rgb;
+	if (k == 2) return acc_spec[i].rgb;
+	return acc_fog[i].rgb;
+}
+
+vec3 place(ivec2 px, float z) {
+	vec2 at = org.xy + (vec2(px) + 0.5) / org.z;
+	vec2 c = eye_at(at);
+	float f = (EYE_D - z) / EYE_D;
+	return vec3(c.x + c.y * f, EYE_Y + (at.y - EYE_Y) * f, z);
+}
+
+void put(uint i, uint sheet, vec4 v) { out_[sheet * uint(tile.z * tile.w) + i] = uvec2(packHalf2x16(v.xy), packHalf2x16(v.zw)); }
+
+void main() {
+	ivec2 px = ivec2(gl_GlobalInvocationID.xy) + tile.xy;
+	if (px.x >= tile.z || px.y >= tile.w) return;
+	uint i = uint(px.y * tile.z + px.x), N = uint(tile.z * tile.w);
+	int op = samp.z, k = samp.x;
+	float n = acc_dir[i].w;
+	if (op == 10) {
+		if (n < 0.5) { work[i] = vec4(0.0); return; }
+		vec3 m = signal(i, k) / n;
+		work[i] = vec4(m, max(acc_var[i][k] / n - sq(lum(m)), 0.0) / n);
+		return;
+	}
+	uint src = (samp.w & 1) * N, dst = N - src;
+	if (op == 11) {
+		if (n < 0.5) { work[dst + i] = vec4(0.0); return; }
+		int step_ = samp.y;
+		vec4 c = work[src + i];
+		float lc = lum(c.rgb);
+		float v = 0.0, vw = 0.0;
+		for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+			ivec2 q = px + ivec2(x, y);
+			if (q.x < 0 || q.y < 0 || q.x >= tile.z || q.y >= tile.w) continue;
+			float w = (x == 0 ? 2.0 : 1.0) * (y == 0 ? 2.0 : 1.0);
+			v += work[src + uint(q.y * tile.z + q.x)].w * w;
+			vw += w;
+		}
+		vec4 knob = opt[8 + k];                                  // x 밝기 차 허용, y 법선 거듭제곱, z 평면 거리, w 밝기 차의 바닥
+		float sl = knob.x * sqrt(v / vw) + knob.w * lc + 1e-5;
+		vec3 nc = normalize(acc_nrm[i].xyz + 1e-6);
+		float zc = acc_nrm[i].w / n;
+		vec3 pc = place(px, zc);
+		vec3 sum = c.rgb;
+		float wsum = 1.0, var = c.w;
+		const float g[3] = float[3](1.0, 0.6667, 0.1667);
+		for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
+			if (x == 0 && y == 0) continue;
+			ivec2 q = px + ivec2(x, y) * step_;
+			if (q.x < 0 || q.y < 0 || q.x >= tile.z || q.y >= tile.w) continue;
+			uint j = uint(q.y * tile.z + q.x);
+			float nq = acc_dir[j].w;
+			if (nq < 0.5) continue;
+			vec4 s = work[src + j];
+			float w = g[abs(x)] * g[abs(y)] * exp(-abs(lum(s.rgb) - lc) / sl) * min(nq / n, 1.0);
+			float zq = acc_nrm[j].w / nq;
+			if (k == 3) {
+				w *= samp.w > 1 ? 1.0 : exp(-abs(zq - zc) / knob.z);
+			} else {
+				vec3 nn = normalize(acc_nrm[j].xyz + 1e-6);
+				w *= pow(max(dot(nc, nn), 0.0), knob.y) * exp(-abs(dot(nc, place(q, zq) - pc)) / knob.z);
+			}
+			sum += s.rgb * w;
+			var += s.w * w * w;
+			wsum += w;
+		}
+		work[dst + i] = vec4(sum / wsum, var / (wsum * wsum));
+		return;
+	}
+	if (op == 12) {
+		vec3 m = work[src + i].rgb * n;
+		if (k == 0) acc_dir[i].rgb = m;
+		else if (k == 1) acc_ind[i].rgb = m;
+		else if (k == 2) acc_spec[i].rgb = m;
+		else acc_fog[i].rgb = m;
+		return;
+	}
+	// 내보내기
+	float total = float(samp.y);
+	if (n < 0.5) {
+		put(i, 0u, vec4(0.0)); put(i, 1u, vec4(0.0)); put(i, 2u, vec4(0.0, 0.0, 1.0, 0.0));
+		return;
+	}
+	vec3 fog = acc_fog[i].rgb / n;
+	if (samp.w == 7) { put(i, 0u, vec4(fog, 1.0)); return; }
+	vec3 alb = acc_alb[i].rgb / n;
+	float open_ = acc_alb[i].w / n;
+	// 틈새에는 때가 낀다.
+	alb *= mix(1.0, 0.72, smoothstep(0.62, 0.18, open_));
+	vec3 light = (acc_dir[i].rgb + acc_ind[i].rgb) / n;
+	vec3 c = fog + acc_spec[i].w / n * (alb * light + acc_spec[i].rgb / n);
+	put(i, 0u, vec4(c, n / total));
+	put(i, 1u, vec4(alb, open_));
+	put(i, 2u, vec4(normalize(acc_nrm[i].xyz + 1e-6), acc_nrm[i].w / n));
+}

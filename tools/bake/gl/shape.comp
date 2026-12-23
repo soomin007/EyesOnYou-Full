@@ -1,0 +1,371 @@
+// 도형과 광선. 도형마다 자기 좌표를 가지며, 상자와 원기둥은 식으로, 나머지는 거리 함수로 맞힌다.
+// 긴 재료(형강, 관, 사다리, 사슬)는 자기 좌표의 y 를 따라 뻗는다. 난간과 트러스와 줄은 x 를 따라 뻗는다.
+
+const int BOX = 0;
+const int CYL = 1;
+const int BALL = 2;
+const int HBEAM = 8;
+const int CHANNEL = 9;
+const int ANGLE = 10;
+const int TUBE = 11;
+const int WAVE = 12;
+const int GRATE = 13;
+const int LADDER = 14;
+const int RAILING = 15;
+const int TRUSS = 16;
+const int CONES = 17;
+const int CABLE = 18;
+const int CHAIN = 19;
+const int SHEAVE = 20;
+const int ROCK = 21;
+const int BOLTS = 22;
+const int ELBOW = 23;
+const int PLATES = 24;
+const int PIPE = 25;
+const int PERF = 26;
+const int CLOTH = 27;
+const int MESHWIRE = 28;
+const int STAIR = 29;
+
+float box2(vec2 p, vec2 b) { vec2 q = abs(p) - b; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
+float box3(vec3 p, vec3 b) { vec3 q = abs(p) - b; return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0); }
+float cap2(float d2, float y, float hy) { vec2 e = vec2(d2, abs(y) - hy); return min(max(e.x, e.y), 0.0) + length(max(e, 0.0)); }
+float seg2(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)); }
+float rep(float x, float s) { return x - s * floor(x / s) - s * 0.5; }
+
+float shape(int ty, vec3 p, vec3 h, float r, vec4 a, float seed) {
+	switch (ty) {
+	case HBEAM: {   // a.x 날개 두께, a.y 복부 두께, a.z 보강판 간격
+		float d = min(box2(vec2(p.x, abs(p.z) - h.z + a.x * 0.5), vec2(h.x, a.x * 0.5) - r), box2(p.xz, vec2(a.y * 0.5, h.z) - r)) - r;
+		if (a.z > 0.0) d = min(d, max(abs(rep(p.y + h.y, a.z)) - a.y * 0.5, box2(p.xz, h.xz - vec2(1.0, 0.5))));
+		return cap2(d, p.y, h.y);
+	}
+	case CHANNEL: {
+		float d = min(box2(vec2(p.x, p.z + h.z - a.x * 0.5), vec2(h.x, a.x * 0.5) - r), box2(vec2(abs(p.x) - h.x + a.x * 0.5, p.z), vec2(a.x * 0.5, h.z) - r)) - r;
+		return cap2(d, p.y, h.y);
+	}
+	case ANGLE: {
+		float d = min(box2(vec2(p.x, p.z + h.z - a.x * 0.5), vec2(h.x, a.x * 0.5) - r), box2(vec2(p.x + h.x - a.x * 0.5, p.z), vec2(a.x * 0.5, h.z) - r)) - r;
+		return cap2(d, p.y, h.y);
+	}
+	case TUBE: return cap2(abs(length(p.xz) - h.x + a.x * 0.5) - a.x * 0.5, p.y, h.y);
+	case PIPE: {    // a.x 관 반지름, a.y 이음 고리 간격, a.z 고리 반 길이, a.w 고리마다 볼트 수
+		float q = length(p.xz);
+		float d = q - a.x;
+		if (a.y > 0.0) {
+			float yy = abs(rep(p.y + h.y, a.y));
+			d = min(d, cap2(q - h.x + 0.3, yy, a.z));
+			if (a.w > 0.0) {
+				float an = rep(atan(p.z, p.x) + PI, 2.0 * PI / a.w);
+				vec2 c = vec2(cos(an), sin(an)) * q - vec2((h.x + a.x) * 0.5, 0.0);
+				d = min(d, cap2(length(c) - 0.8, yy, a.z + 0.9));
+			}
+		}
+		return cap2(d, p.y, h.y);
+	}
+	case WAVE: {    // a.x 골 간격, a.y 골 깊이의 반
+		float tri = abs(fract(p.x / a.x + seed) - 0.5) * 2.0;
+		float w = clamp((tri - 0.5) * 2.4 + 0.5, 0.0, 1.0);
+		float m = smoothstep(h.y - 2.0, h.y - 3.4, abs(p.y));
+		float z = h.z - 2.0 * a.y + 2.0 * a.y * mix(1.0, w, m);
+		return max((p.z - z) * 0.55, box3(p, h - r) - r);
+	}
+	case GRATE: {   // a.x 살 간격, a.y 살 반 두께, a.z 가로살 간격, a.w 가로살 반 두께
+		float d = abs(rep(p.x + h.x, a.x)) - a.y;
+		d = min(d, max(abs(rep(p.z + h.z, a.z)) - a.w, abs(p.y + h.y * 0.45) - h.y * 0.4));
+		d = min(d, max(h.x - 1.3 - abs(p.x), 0.0) == 0.0 ? 0.0 : h.x - 1.3 - abs(p.x));
+		d = min(d, max(h.z - 1.3 - abs(p.z), 0.0) == 0.0 ? 0.0 : h.z - 1.3 - abs(p.z));
+		return max(d, box3(p, h));
+	}
+	case LADDER: {  // a.x 단 간격, a.y 기둥 반 두께, a.z 단 반지름
+		float d = box2(vec2(abs(p.x) - h.x + a.y, p.z), vec2(a.y * 0.55, h.z) - 0.2) - 0.2;
+		d = cap2(d, p.y, h.y);
+		return min(d, max(length(vec2(rep(p.y + h.y, a.x), p.z)) - a.z, abs(p.x) - h.x + a.y));
+	}
+	case RAILING: { // a.x 기둥 간격, a.y 관 반지름, a.z 가운데 가로대 수, a.w 발끝 판 높이
+		float R = a.y;
+		vec2 q = vec2(p.y, p.z);
+		float d = length(q - vec2(-h.y + R, 0.0)) - R;
+		for (float i = 1.0; i <= a.z; i += 1.0) d = min(d, length(q - vec2(-h.y + R + (2.0 * h.y - a.w) * i / (a.z + 1.0), 0.0)) - R * 0.72);
+		d = max(d, abs(p.x) - h.x);
+		float k = clamp(round((p.x + h.x - R) / a.x), 0.0, floor((2.0 * h.x - 2.0 * R) / a.x + 0.01));
+		d = min(d, max(length(vec2(p.x + h.x - R - k * a.x, p.z)) - R * 0.9, abs(p.y) - h.y + R));
+		if (a.w > 0.0) d = min(d, box3(p - vec3(0.0, h.y - a.w * 0.5, 0.0), vec3(h.x, a.w * 0.5, 0.5)));
+		return d;
+	}
+	case TRUSS: {   // a.x 한 칸 길이, a.y 현재 반 두께, a.z 살 반 두께, a.w 0 = 지그재그, 1 = 세로살 더함, 2 = 엇살
+		float H = h.y - a.y;
+		float d = box2(vec2(abs(p.y) - H, p.z), vec2(a.y, h.z) - r) - r;
+		float c = floor((p.x + h.x) / a.x);
+		float x = p.x + h.x - c * a.x;
+		float half_ = a.x * 0.5;
+		float q = abs(x - half_);
+		float w = seg2(vec2(q, p.y), vec2(half_, H), vec2(0.0, -H));
+		if (a.w > 1.5) w = min(seg2(vec2(x, p.y), vec2(0.0, H), vec2(a.x, -H)), seg2(vec2(x, p.y), vec2(0.0, -H), vec2(a.x, H)));
+		float zt = h.z * 0.62;
+		d = min(d, max(w - a.z, abs(p.z) - zt));
+		if (a.w > 0.5) d = min(d, max(min(q, half_ - q) - a.z, max(abs(p.z) - zt, abs(p.y) - H)));
+		// 마디의 덧판
+		float g = max(box2(vec2(a.w > 1.5 ? half_ - q : min(q, 9.0 + abs(q)), p.y + H), vec2(a.y * 1.9 + a.z, a.y * 2.1)), abs(p.z) - zt - 0.35);
+		g = min(g, max(box2(vec2(half_ - q, abs(p.y) - H), vec2(a.y * 1.9 + a.z, a.y * 2.1)), abs(p.z) - zt - 0.35));
+		if (a.w < 1.5) g = min(g, max(box2(vec2(q, p.y + H), vec2(a.y * 1.9 + a.z, a.y * 2.1)), abs(p.z) - zt - 0.35));
+		d = min(d, g);
+		return max(d, abs(p.x) - h.x);
+	}
+	case CONES: {   // a.x 간격, a.y 밑 반지름, a.z 1 이면 네모뿔
+		float x = rep(p.x + h.x, a.x);
+		float q = mix(length(vec2(x, p.z)), max(abs(x), abs(p.z)), a.z);
+		vec2 n = normalize(vec2(2.0 * h.y, -a.y));
+		return max(dot(vec2(q, p.y + h.y), n), p.y - h.y);
+	}
+	case CABLE: {   // a.x 반지름, a.y 양 끝의 높이 차(반)
+		float H = h.y - a.x - abs(a.y);
+		float k = p.x / h.x;
+		float y = H * (1.0 - 2.0 * k * k) + a.y * k;
+		float sl = (-4.0 * H * k + a.y) / h.x;
+		float d = length(vec2((p.y - y) / sqrt(1.0 + sl * sl), p.z)) - a.x;
+		return max(d, abs(p.x) - h.x);
+	}
+	case CHAIN: {   // a.x 고리 간격, a.y 철사 반지름, a.z 고리 반 폭
+		float d = 1e9;
+		float k0 = floor(p.y / a.x);
+		for (float k = k0; k <= k0 + 1.0; k += 1.0) {
+			vec3 q = vec3(p.x, p.y - k * a.x, p.z);
+			if (mod(k, 2.0) > 0.5) q = q.zyx;
+			q.y = max(abs(q.y) - a.x * 0.5, 0.0);
+			d = min(d, length(vec2(length(q.xy) - a.z, q.z)) - a.y);
+		}
+		return max(d, abs(p.y) - h.y);
+	}
+	case SHEAVE: {  // a.x 테 두께, a.y 판 반 두께, a.z 축 반지름, a.w 구멍 수
+		float q = length(p.xy), z = abs(p.z);
+		float rim = box2(vec2(q - h.x + a.x * 0.5, z), vec2(a.x * 0.5, h.z) - 0.4) - 0.4;
+		rim = max(rim, -(length(vec2(q - h.x - h.z * 0.35, z)) - h.z * 1.0));
+		float web = max(z - a.y, q - h.x + a.x * 0.6);
+		if (a.w > 0.0) {
+			float an = rep(atan(p.y, p.x) + PI, 2.0 * PI / a.w);
+			float rr = (a.z + h.x - a.x) * 0.5;
+			web = max(web, -(length(vec2(cos(an) * q - rr, sin(an) * q)) - (h.x - a.x - a.z) * 0.34));
+		}
+		float hub = max(q - a.z, z - h.z * 1.0);
+		return min(min(rim, web), hub);
+	}
+	case ROCK: {    // a.x 깨진 깊이, a.y 깨진 무늬의 크기
+		vec3 e = h - abs(p);
+		float lo = min(e.x, min(e.y, e.z)), hi = max(e.x, max(e.y, e.z));
+		float mid = e.x + e.y + e.z - lo - hi;
+		float d = box3(p, h - r) - r;
+		float n = fbm(p / a.y + seed * 31.0, 3);
+		float bite = a.x * smoothstep(0.52, 0.78, n) * smoothstep(a.x * 2.2, 0.0, mid);
+		float rough_ = (noise(p * 0.9 + seed) - 0.5) * 0.5 * smoothstep(0.0, 1.5, bite);
+		return (d + bite + rough_) * 0.62;
+	}
+	case BOLTS: {   // a.x 가로 간격, a.y 세로 간격, a.z 반지름
+		vec2 q = vec2(a.x > 0.0 ? rep(p.x + h.x, a.x) : p.x, a.y > 0.0 ? rep(p.y + h.y, a.y) : p.y);
+		vec2 c = floor(vec2(a.x > 0.0 ? (p.x + h.x) / a.x : 0.0, a.y > 0.0 ? (p.y + h.y) / a.y : 0.0));
+		float t = h21(c + seed) * 1.047;
+		q = mat2(cos(t), sin(t), -sin(t), cos(t)) * q;
+		q = abs(q);
+		float d = max(q.x * 0.866 + q.y * 0.5, q.y) - a.z;
+		return max(d, abs(p.z) - h.z) - 0.1;
+	}
+	case ELBOW: {   // a.x 굽은 반지름, a.y 관 반지름
+		vec3 q = p + vec3(h.x, h.y, 0.0);
+		float d = length(vec2(length(q.xy) - a.x, q.z)) - a.y;
+		return max(d, max(-q.x, -q.y));
+	}
+	case PLATES: {  // a.x 한 장 높이, a.y 틈의 반, a.z 어긋남
+		float k = floor((p.y + h.y) / a.x);
+		float y = p.y + h.y - (k + 0.5) * a.x;
+		float off = (h21(vec2(k, seed * 91.0)) - 0.5) * 2.0 * a.z;
+		return box3(vec3(p.x - off, y, p.z), vec3(h.x - a.z, a.x * 0.5 - a.y, h.z - 0.6) - r) - r;
+	}
+	case PERF: {    // a.x 구멍 간격, a.y 구멍 반지름
+		vec2 c = floor((p.xy + h.xy) / a.x);
+		float x = p.x + h.x + mod(c.y, 2.0) * a.x * 0.5;
+		float d = a.y - length(vec2(rep(x, a.x), rep(p.y + h.y, a.x)));
+		vec2 e = h.xy - abs(p.xy);
+		d = min(e.x, e.y) < 2.0 ? -1.0 : d;
+		return max(d, box3(p, h));
+	}
+	case CLOTH: {   // 짐을 덮은 천. a.x 주름 간격, a.y 주름 깊이, a.z 처짐
+		vec3 q = p;
+		float down = sat((p.y + h.y) / (2.0 * h.y));           // 0 이 윗면, 1 이 아래 끝
+		q.y -= a.z * (0.5 - 0.5 * cos(p.x / h.x * PI)) * (1.0 - down);
+		// 옆면의 주름은 아래로 갈수록 깊고, 자락 끝은 물결친다.
+		float u = abs(p.x) / h.x > abs(p.z) / h.z ? p.z + 31.0 : p.x;
+		float w = u / a.x + 0.35 * noise(vec3(u * 0.11, p.y * 0.05, seed * 13.0));
+		float ridge = 1.0 - abs(2.0 * noise(vec3(w, p.y / (a.x * 7.0), seed * 9.0)) - 1.0);
+		float fold = sq(ridge) * down * step(-h.y + r + 1.0, p.y);
+		float soft = (fbm(p / (a.x * 3.0) + seed * 7.0, 2) - 0.5) * 1.4;
+		return (box3(q, h - r - a.y * 1.6 - vec3(1.0, 0.0, 1.0) * (1.0 - down) * a.y * 0.8) - r - (fold * 1.5 + soft) * a.y) * 0.5;
+	}
+	case MESHWIRE: { // a.x 눈 크기, a.y 철사 반지름, a.z 테 반 두께
+		vec2 q = vec2(p.x + p.y, p.x - p.y) * 0.7071;
+		float w = min(abs(rep(q.x + 400.0, a.x)), abs(rep(q.y + 400.0, a.x)));
+		float d = max(length(vec2(w, p.z)) - a.y, box2(p.xy, h.xy));
+		if (a.z > 0.0) d = min(d, max(max(-box2(p.xy, h.xy - 2.0 * a.z), box2(p.xy, h.xy)), abs(p.z) - a.z));
+		return d;
+	}
+	case STAIR: {   // a.x 디딤 폭, a.y 디딤 높이. 오른쪽으로 갈수록 위로 오른다
+		float k = floor((p.x + h.x) / a.x);
+		float d = 1e9;
+		for (float i = -1.0; i <= 1.0; i += 1.0) {
+			float n = clamp(k + i, 0.0, floor(2.0 * h.x / a.x) - 1.0);
+			d = min(d, box3(p - vec3(-h.x + (n + 0.5) * a.x, h.y - (n + 0.5) * a.y, 0.0), vec3(a.x * 0.52, 0.7, h.z - 1.0)));
+		}
+		vec2 dir = normalize(vec2(a.x, -a.y));
+		float s = abs(dot(vec2(p.x + h.x, p.y - h.y) - vec2(0.0, -a.y * 0.3), vec2(-dir.y, dir.x)) ) - a.y * 0.75;
+		return min(d, max(max(s, abs(abs(p.z) - h.z + 0.6) - 0.6), max(abs(p.x) - h.x, abs(p.y) - h.y)));
+	}
+	}
+	return box3(p, h - r) - r;
+}
+
+struct Hit {
+	float t;
+	uint id;
+};
+
+vec3 safe_inv(vec3 d) { return 1.0 / vec3(abs(d.x) < 1e-7 ? 1e-7 : d.x, abs(d.y) < 1e-7 ? 1e-7 : d.y, abs(d.z) < 1e-7 ? 1e-7 : d.z); }
+
+// 도형 하나를 맞힌 거리. 못 맞히면 음수.
+float hit_prim(uint i, vec3 ro, vec3 rd, float tmin, float tmax) {
+	vec4 q = prim[i].rot;
+	vec3 o = qinv(q, ro - prim[i].pos.xyz), d = qinv(q, rd);
+	vec3 h = prim[i].box.xyz;
+	vec3 inv = safe_inv(d);
+	vec3 t0 = (-h - o) * inv, t1 = (h - o) * inv;
+	vec3 lo = min(t0, t1), hi = max(t0, t1);
+	float a = max(lo.x, max(lo.y, lo.z)), b = min(hi.x, min(hi.y, hi.z));
+	if (a > b || b < tmin || a > tmax) return -1.0;
+	int ty = int(prim[i].pos.w);
+	if (ty == BOX) return a > tmin ? a : -1.0;
+	if (ty == CYL) {
+		float A = dot(d.xz, d.xz), B = dot(o.xz, d.xz), C = dot(o.xz, o.xz) - h.x * h.x;
+		if (A < 1e-9) return C < 0.0 && a > tmin ? a : -1.0;
+		float D = B * B - A * C;
+		if (D < 0.0) return -1.0;
+		D = sqrt(D);
+		float s0 = (-B - D) / A, s1 = (-B + D) / A;
+		float y0 = min(t0.y, t1.y), y1 = max(t0.y, t1.y);
+		float t = max(s0, y0);
+		return t < min(s1, y1) && t > tmin && t < tmax ? t : -1.0;
+	}
+	if (ty == BALL) {
+		vec3 oo = o / h, dd = d / h;
+		float A = dot(dd, dd), B = dot(oo, dd), C = dot(oo, oo) - 1.0, D = B * B - A * C;
+		if (D < 0.0) return -1.0;
+		float t = (-B - sqrt(D)) / A;
+		return t > tmin && t < tmax ? t : -1.0;
+	}
+	float r = prim[i].box.w;
+	vec4 k = prim[i].a;
+	float seed = float(prim[i].m.z & 1023u) * 0.0137;
+	float t = max(a, tmin);
+	b = min(b, tmax);
+	for (int n = 0; n < 72; n++) {
+		float s = shape(ty, o + d * t, h, r, k, seed);
+		if (s < 0.05) return t > tmin ? t : -1.0;
+		t += max(s, 0.04);
+		if (t > b) return -1.0;
+	}
+	return -1.0;
+}
+
+bool slab(vec3 lo, vec3 hi, vec3 ro, vec3 inv, float tmax, out float tn) {
+	vec3 a = (lo - ro) * inv, b = (hi - ro) * inv;
+	vec3 mn = min(a, b), mx = max(a, b);
+	tn = max(mn.x, max(mn.y, max(mn.z, 0.0)));
+	return tn <= min(mx.x, min(mx.y, min(mx.z, tmax)));
+}
+
+// 가장 가까운 것을 찾는다. any 가 참이면 아무것이나 걸리는 즉시 끝난다(그림자).
+bool trace(vec3 ro, vec3 rd, float tmin, float tmax, uint mask, bool any, out Hit hit) {
+	vec3 inv = safe_inv(rd);
+	uint stack[28];
+	int sp = 0;
+	uint at = 0u;
+	hit.t = tmax;
+	hit.id = 0xFFFFFFFFu;
+	for (int guard = 0; guard < 4096; guard++) {
+		vec4 lo = node[at * 2u], hi = node[at * 2u + 1u];
+		uint first = floatBitsToUint(lo.w), count = floatBitsToUint(hi.w);
+		if (count > 0u) {
+			for (uint i = first; i < first + count; i++) {
+				if ((prim[i].m.y & mask) == 0u) continue;
+				float t = hit_prim(i, ro, rd, tmin, hit.t);
+				if (t > 0.0 && t < hit.t) {
+					hit.t = t;
+					hit.id = i;
+					if (any) return true;
+				}
+			}
+		} else {
+			float ta, tb;
+			bool ha = slab(node[first * 2u].xyz, node[first * 2u + 1u].xyz, ro, inv, hit.t, ta);
+			bool hb = slab(node[first * 2u + 2u].xyz, node[first * 2u + 3u].xyz, ro, inv, hit.t, tb);
+			if (ha && hb) {
+				bool near_a = ta <= tb;
+				if (sp < 28) stack[sp++] = near_a ? first + 1u : first;
+				at = near_a ? first : first + 1u;
+				continue;
+			}
+			if (ha) { at = first; continue; }
+			if (hb) { at = first + 1u; continue; }
+		}
+		if (sp == 0) break;
+		at = stack[--sp];
+	}
+	return hit.id != 0xFFFFFFFFu;
+}
+
+bool blocked(vec3 ro, vec3 rd, float tmax) {
+	Hit h;
+	return trace(ro, rd, 0.02, tmax, ALL_MASK, true, h);
+}
+
+vec3 shape_grad(int ty, vec3 p, vec3 h, float r, vec4 a, float seed, float e) {
+	const vec2 k = vec2(1.0, -1.0);
+	return normalize(k.xyy * shape(ty, p + k.xyy * e, h, r, a, seed) + k.yyx * shape(ty, p + k.yyx * e, h, r, a, seed)
+		+ k.yxy * shape(ty, p + k.yxy * e, h, r, a, seed) + k.xxx * shape(ty, p + k.xxx * e, h, r, a, seed) + vec3(1e-9));
+}
+
+// 맞은 자리의 겉모습. 자기 좌표의 법선(모서리를 둥글게 꺾은 것)과, 볼록한 모서리까지의 거리(없으면 큰 수).
+void surface(uint i, vec3 lp, out vec3 n, out vec3 flat_n, out float edge) {
+	int ty = int(prim[i].pos.w);
+	vec3 h = prim[i].box.xyz;
+	float r = prim[i].box.w;
+	edge = 50.0;
+	if (ty == BOX) {
+		vec3 e = h - abs(lp);
+		vec3 s = vec3(lp.x < 0.0 ? -1.0 : 1.0, lp.y < 0.0 ? -1.0 : 1.0, lp.z < 0.0 ? -1.0 : 1.0);
+		vec3 bend = max(vec3(0.0), 1.0 - e / max(r, 0.05));
+		if (e.x <= e.y && e.x <= e.z) { flat_n = vec3(s.x, 0.0, 0.0); bend.x = 1.4; edge = min(e.y, e.z); }
+		else if (e.y <= e.z) { flat_n = vec3(0.0, s.y, 0.0); bend.y = 1.4; edge = min(e.x, e.z); }
+		else { flat_n = vec3(0.0, 0.0, s.z); bend.z = 1.4; edge = min(e.x, e.y); }
+		n = normalize(bend * s);
+		return;
+	}
+	if (ty == CYL) {
+		float q = length(lp.xz);
+		float er = h.x - q, ey = h.y - abs(lp.y);
+		vec3 side = vec3(lp.x, 0.0, lp.z) / max(q, 1e-5), top = vec3(0.0, lp.y < 0.0 ? -1.0 : 1.0, 0.0);
+		if (er < ey) { flat_n = side; edge = ey; n = normalize(side + top * max(0.0, 1.0 - ey / max(r, 0.05)) * 0.7); }
+		else { flat_n = top; edge = er; n = normalize(top + side * max(0.0, 1.0 - er / max(r, 0.05)) * 0.7); }
+		return;
+	}
+	if (ty == BALL) {
+		n = normalize(lp / (h * h));
+		flat_n = n;
+		return;
+	}
+	float seed = float(prim[i].m.z & 1023u) * 0.0137;
+	vec4 a = prim[i].a;
+	n = shape_grad(ty, lp, h, r, a, seed, 0.12);
+	flat_n = shape_grad(ty, lp, h, r, a, seed, 0.5);
+	// 볼록한 모서리에서는 멀리 잰 기울기가 가까이 잰 것과 달라진다.
+	vec3 wide = shape_grad(ty, lp, h, r, a, seed, 1.5);
+	float out_ = shape(ty, lp - flat_n * 1.2, h, r, a, seed) + 1.2;
+	edge = mix(50.0, 0.4, sat((1.0 - dot(n, wide)) * 3.0) * step(-0.4, out_));
+}
