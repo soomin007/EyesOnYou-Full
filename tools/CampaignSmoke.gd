@@ -201,6 +201,11 @@ func _on_stage(sc: Node) -> void:
 			if _tick % 30 == 0:
 				_press("attack", true)
 				_up.append("attack")
+	# 낮은 굴이 있는 방에서 곧장 가면 굴 위의 바위에 막힌다. 어귀로 내려선 뒤에 들어간다.
+	for entry in (sc.get("_map_data") as Dictionary).get("ceilings", []):
+		var rock: Dictionary = entry
+		if p.global_position.x < float(rock["x0"]) and p.global_position.y < float(rock["y"]) + 60.0:
+			goal = Vector2(float(rock["x0"]) - 60.0, float(rock["y"]) + 100.0)
 	var to: Vector2 = p.global_position.move_toward(goal, STEP)
 	to.x = minf(to.x, gx - 90.0)
 	# 턱이나 잔해에 막히면 점프하듯 위로 오르며 민다. 두 번 뛰어 닿는 높이(260px)를 넘는 벽은 넘지 않는다.

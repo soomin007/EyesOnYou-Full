@@ -118,10 +118,6 @@ static func _name(u: Dictionary) -> String:
 	var at: Vector2 = u["at"]
 	return "%s(%d,%d)" % [u["kind"], int(at.x), int(at.y)]
 
-static func ground_y(layout: Dictionary) -> float:
-	var world: Vector2 = layout.get("world_size", Vector2(4400.0, 720.0))
-	return float(layout.get("ground_y", world.y - 120.0))
-
 # 적의 발밑. Enemy._snap_to_floor 처럼 위에서 아래로 훑어 처음 닿는 면을 고른다. 없으면 빈 사전이다.
 static func _footing(layout: Dictionary, at: Vector2) -> Dictionary:
 	var best: Dictionary = {}
@@ -137,7 +133,7 @@ static func _footing(layout: Dictionary, at: Vector2) -> Dictionary:
 
 static func _surfaces(layout: Dictionary) -> Array:
 	var world: Vector2 = layout.get("world_size", Vector2(4400.0, 720.0))
-	var gy: float = ground_y(layout)
+	var gy: float = MapData.ground_y(layout)
 	var out: Array = [{"top": gy, "left": 0.0, "right": world.x, "bottom": INF, "what": "지면"}]
 	for p in layout.get("platforms", []):
 		var d: Dictionary = p
@@ -153,16 +149,15 @@ static func _surfaces(layout: Dictionary) -> Array:
 		var d3: Dictionary = h
 		var hx: float = float(d3.get("x", 0.0))
 		var hhw: float = float(d3.get("w", 50.0)) * 0.5
-		out.append({"top": gy - float(d3.get("h", 100.0)), "left": hx - hhw, "right": hx + hhw, "bottom": gy, "what": "잔해"})
+		out.append({"top": gy - float(d3.get("h", 100.0)), "left": hx - hhw, "right": hx + hhw, "bottom": gy, "what": "단" if d3.get("floor", false) else "잔해"})
 	return out
 
 # 바닥 위의 낮은 발판이 요원의 탄만 막고 적의 탄은 밑으로 보내면, 서로 마주 보고 쏘는데 한쪽만 맞는다.
 static func _check_low_platforms(layout: Dictionary) -> Array:
 	var bad: Array = []
-	var gy: float = ground_y(layout)
 	for p in layout.get("platforms", []):
 		var c: Vector2 = (p as Dictionary).get("pos", Vector2.ZERO)
-		var gap: float = gy - (c.y + 12.0)   # 바닥과 발판 밑면 사이
+		var gap: float = MapData.floor_top(layout, c.x) - (c.y + 12.0)   # 바닥과 발판 밑면 사이
 		if gap < SHOT_HIGH and gap > SHOT_LOW:
 			bad.append("발판(%d,%d)이 요원의 탄만 막고 적의 탄은 지나 보낸다. %dpx 올린다" % [int(c.x), int(c.y), int(ceil(SHOT_HIGH - gap))])
 	return bad
@@ -191,7 +186,7 @@ static func _check_spot(layout: Dictionary, u: Dictionary) -> Array:
 			bad.append("%s 몸이 %s(위 y%d)에 겹친다" % [_name(u), s["what"], int(s["top"])])
 	for sp in layout.get("spikes", []):
 		var d: Dictionary = sp
-		var sy: float = float(d.get("y", ground_y(layout) - 6.0))
+		var sy: float = float(d.get("y", MapData.ground_y(layout) - 6.0))
 		if absf(sy + 6.0 - top) < 30.0 and absf(at.x - float(d.get("x", 0.0))) < float(d.get("w", 90.0)) * 0.5 + BODY_HALF_W:
 			bad.append("%s 가시(x%d) 위에 선다" % [_name(u), int(d.get("x", 0.0))])
 	return bad
@@ -234,6 +229,8 @@ static func _gimmick_spans(layout: Dictionary) -> Array:
 	for rule in [["spikes", 90.0, "가시"], ["deceit_spikes", 120.0, "위장 가시"], ["deceit_spikes_alt", 120.0, "위장 가시"], ["hurdles", 50.0, "잔해"]]:
 		for g in layout.get(rule[0], []):
 			var d: Dictionary = g
+			if bool(d.get("floor", false)):
+				continue   # 딛고 서는 바닥의 한 단이다
 			var half: float = float(d.get("w", rule[1])) * 0.5
 			out.append({"left": float(d.get("x", 0.0)) - half, "right": float(d.get("x", 0.0)) + half, "what": rule[2]})
 	for c in layout.get("destructible_covers", []):
@@ -254,9 +251,9 @@ static func _check_tripwires(layout: Dictionary) -> Array:
 	var bad: Array = []
 	if _is_vertical(layout):
 		return bad
-	var gy: float = ground_y(layout)
 	for t in layout.get("tripwires", []):
 		var wire: Dictionary = t
+		var gy: float = MapData.floor_top(layout, float(wire.get("x", 0.0)))
 		var y0: float = float(wire.get("y", 0.0))
 		var y1: float = y0 + float(wire.get("len", 240.0)) * (-1.0 if str(wire.get("dir", "down")) == "up" else 1.0)
 		if minf(y0, y1) > gy - 2.0 or maxf(y0, y1) < gy - 2.0:
@@ -290,12 +287,11 @@ static func throw_share(layout: Dictionary, u: Dictionary) -> float:
 		return 0.0
 	var side: float = signf((layout.get("player_start", Vector2(140.0, 540.0)) as Vector2).x - at.x)
 	var hand := Vector2(at.x + side * 5.0, float(foot["top"]) - THROW_HAND)
-	var gy: float = ground_y(layout)
 	var seen: int = 0
 	var reached: int = 0
 	var gap: float = THROW_NEAR
 	while gap <= THROW_FAR:
-		var spot := Vector2(at.x + side * gap, gy - EnemyGrenade.BODY)
+		var spot := Vector2(at.x + side * gap, MapData.floor_top(layout, at.x + side * gap) - EnemyGrenade.BODY)
 		gap += 20.0
 		if spot.x < 40.0:
 			break
