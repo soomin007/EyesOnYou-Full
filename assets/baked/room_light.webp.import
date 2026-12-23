@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://c4gtfd5psugmo"
+path="res://.godot/imported/room_light.webp-a6384b2036330a284d3f7aa3550735cc.image"
+
+[deps]
+
+source_file="res://assets/baked/room_light.webp"
+dest_files=["res://.godot/imported/room_light.webp-a6384b2036330a284d3f7aa3550735cc.image"]
+
+[params]
+

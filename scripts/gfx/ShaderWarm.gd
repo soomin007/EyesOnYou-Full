@@ -20,6 +20,7 @@ const LIST: Array = [
 	["baked", [Mode.MESH]],
 	["wall_text", [Mode.RECT]],
 	["actor", [Mode.MESH]],
+	["actor_baked", [Mode.MESH]],
 	["interference", [Mode.RECT]],
 	["glitch", [Mode.RECT]],
 	["veil_vignette", [Mode.RECT]],
@@ -62,7 +63,7 @@ func _run() -> void:
 	for e in LIST:
 		var row: Array = e
 		var path: String = "res://assets/shaders/%s.gdshader" % str(row[0])
-		if not ResourceLoader.exists(path):
+		if not ResourceLoader.exists(path) or (str(row[0]) == "actor_baked" and not TexLook.on()):
 			continue
 		var sh: Shader = load(path) as Shader
 		var mat := ShaderMaterial.new()
