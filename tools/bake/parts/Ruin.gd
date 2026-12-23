@@ -254,7 +254,8 @@ func _along(shape: int, a: Vector3, b: Vector3, half: Vector2, mat: int, o: Dict
 	k.put(shape, (a + b) * 0.5, Vector3((b - a).length() * 0.5, half.x, half.y), mat, opt)
 
 # 벨트 컨베이어. a 는 꼬리 드럼, b 는 머리 드럼의 가운데다. 트러스 두 줄 사이로 벨트가 지나가고, 부순 돌이 얹혀 있다.
-# o: half(벨트의 반 폭 16), tint, load(돌이 얹힌 정도 1), deep(트러스의 높이 반 8), legs(다리를 세울 자리 비율의 배열), foot(다리가 닿는 y)
+# o: half(벨트의 반 폭 16), tint, load(돌이 얹힌 정도 1), deep(트러스의 높이 반 8), legs(다리를 세울 자리의 배열. 1 이하면 a 에서 b 까지의 비율이고 1보다 크면 x 다), foot(다리가 닿는 y 600)
+# 다리는 높을수록 발을 벌리고 가로대와 가새로 묶는다. 길게 뻗은 붐은 260px 마다 하나쯤 세워야 떠 보이지 않는다.
 func conveyor(a: Vector3, b: Vector3, o: Dictionary = {}) -> void:
 	var w: float = float(o.get("half", 16.0))
 	var tint: Color = o.get("tint", MACHINE)
@@ -283,12 +284,40 @@ func conveyor(a: Vector3, b: Vector3, o: Dictionary = {}) -> void:
 	if float(o.get("load", 1.0)) > 0.0:
 		_along(Kit.S.HEAP, a + n * 6.0 + v * 8.0, b + n * 6.0 - v * 4.0, Vector2(4.2, w * 0.66), Kit.M.GRAVEL, {"tint": DUST * 0.62, "a": Vector4(0.94, 0.15, 3.4, 5.0), "b": Vector4(1.0, 4.6, 0.0, 0.0), "takes": false})
 	for t in o.get("legs", []):
-		var at: Vector3 = a.lerp(b, float(t)) - n * (deep * 2.0 - 1.0)
+		var at: Vector3 = a.lerp(b, float(t) if float(t) <= 1.0 else (float(t) - a.x) / (b.x - a.x)) - n * (deep * 2.0 - 1.0)
 		var foot: float = float(o.get("foot", 600.0))
+		if foot - at.y > 130.0:
+			_trestle(at, foot, w, tint * 0.72)
+			continue
 		for s in [-1.0, 1.0]:
 			rod(at + Vector3(0.0, 0.0, (w + 2.0) * float(s)), Vector3(at.x - 5.0, foot, at.z + (w + 7.0) * float(s)), 2.0, tint * 0.72)
 			base(Vector3(at.x - 5.0, foot, at.z + (w + 7.0) * float(s)), 5.0)
 		rod(Vector3(at.x - 3.0, lerpf(at.y, foot, 0.6), at.z - w - 4.0), Vector3(at.x - 3.0, lerpf(at.y, foot, 0.6), at.z + w + 4.0), 1.3, tint * 0.72)
+
+# 붐을 높이 받치는 버팀탑. 다리 넷이 아래로 벌어지고, 칸마다 가로대와 엇갈린 가새가 묶는다. at 은 붐의 아랫면이다.
+func _trestle(at: Vector3, foot: float, w: float, tint: Color) -> void:
+	var tall: float = foot - at.y
+	var top := Vector2(5.0, w + 2.0)
+	var low := Vector2(7.0 + tall * 0.060, w + 6.0 + tall * 0.022)
+	var corner := func(sx: float, sz: float, t: float) -> Vector3:
+		var h: Vector2 = top.lerp(low, t)
+		return Vector3(at.x + h.x * sx, lerpf(at.y, foot, t), at.z + h.y * sz)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			bar(corner.call(float(sx), float(sz), 0.0), corner.call(float(sx), float(sz), 1.0), 1.9, 1.9, tint)
+			base(corner.call(float(sx), float(sz), 1.0), 6.0)
+	var many: int = maxi(2, int(tall / 96.0))
+	for i in many:
+		var t0: float = float(i) / float(many)
+		var t1: float = float(i + 1) / float(many)
+		for sz in [-1.0, 1.0]:
+			var turn: float = 1.0 if (i + (0 if float(sz) > 0.0 else 1)) % 2 == 0 else -1.0
+			rod(corner.call(-turn, float(sz), t0), corner.call(turn, float(sz), t1), 0.95, tint * 0.85)
+			if i > 0:
+				rod(corner.call(-1.0, float(sz), t0), corner.call(1.0, float(sz), t0), 1.15, tint * 0.9)
+		if i > 0:
+			for sx in [-1.0, 1.0]:
+				rod(corner.call(float(sx), -1.0, t0), corner.call(float(sx), 1.0, t0), 1.15, tint * 0.9)
 
 # 무한궤도로 다니는 콘크리트 파쇄기. 왼쪽의 호퍼로 덩이를 받아 가운데의 턱으로 부수고, 오른쪽의 긴 컨베이어로 내보낸다(dir 이 -1 이면 반대쪽).
 # x 는 몸의 가운데, y 는 땅, z 는 몸의 가운데다. 왼쪽으로 224, 오른쪽으로 290, 위로 136, 앞뒤로 44 를 차지한다. 컨베이어 끝(돌이 떨어지는 자리)을 돌려준다.

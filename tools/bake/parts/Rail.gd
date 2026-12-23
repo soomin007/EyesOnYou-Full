@@ -211,12 +211,13 @@ func haunch(x0: float, x1: float, y0: float, z0: float, r: float, o: Dictionary 
 
 # 터널의 단면을 받치는 뼈대 하나. 뒷벽의 기둥, 둥근 귀퉁이, 천장의 보가 한 몸이다. x 는 가운데, y0 은 천장, y1 은 바닥, z0 은 벽면이다.
 # 눈에 세로줄로 읽히므로 같은 간격으로 늘어놓지 않는다.
-# o: half(반 폭 11), thick(벽에서 나온 두께 13), r(귀퉁이의 반지름 70), z1(보가 앞으로 나온 끝 9), steel(true 면 H형강을 이어 세운다), tint
+# o: half(반 폭 11), thick(벽에서 나온 두께 13), r(귀퉁이의 반지름 70), z1(보가 앞으로 나온 끝 -4), steel(true 면 H형강을 이어 세운다), tint
 func rib(x: float, y0: float, y1: float, z0: float, o: Dictionary = {}) -> void:
 	var w: float = float(o.get("half", 11.0))
 	var t: float = float(o.get("thick", 13.0))
 	var r: float = float(o.get("r", 70.0))
-	var z1: float = float(o.get("z1", 9.0))
+	var z1: float = float(o.get("z1", -4.0))
+	k.block(Vector3(x - w - 0.4, y0, z1), Vector3(x + w + 0.4, y0 + t + 0.4, z1 + 0.8), Kit.M.PLAIN, HOLE)      # 앞 끝은 검게 덮는다. 밝으면 천장에 매달린 상자로 보인다
 	if bool(o.get("steel", false)):
 		var tint: Color = o.get("tint", RUSTY * 0.7)
 		var lo := Vector3(x, y1, z0 + 8.0)
@@ -250,7 +251,8 @@ func portal(x: float, y: float, z: float, r: float = 40.0, leg: float = 46.0, de
 	return Rect2(x - w, y - h * 2.0, w * 2.0, h * 2.0)
 
 # 벽을 따라가는 전선 다발. 까치발마다 걸려 조금씩 처진다. 까치발의 간격은 고르지 않다.
-# o: n(가닥 수 4), gap(가닥 사이 6), r(1.5), cut(끊어져 늘어진 자리의 x)
+# 양 끝은 벽의 접속함으로 들어간다. 화면 밖까지 이어지는 끝은 ends 로 끈다.
+# o: n(가닥 수 4), gap(가닥 사이 6), r(1.5), ends([왼쪽, 오른쪽] 끝에 접속함을 두는가. [true, true])
 func cables(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> void:
 	var n: int = int(o.get("n", 4))
 	var gap: float = float(o.get("gap", 6.0))
@@ -261,6 +263,11 @@ func cables(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> voi
 		stops.append(x)
 		x += d.randf_range(62.0, 128.0)
 	stops.append(x1)
+	var ends: Array = o.get("ends", [true, true])
+	for i in 2:
+		if bool(ends[i]):
+			var ex: float = x0 if i == 0 else x1
+			p.cabinet(Vector3(ex - 11.0, y - 9.0, z), Vector3(ex + 11.0, y + gap * float(n - 1) + 11.0, z + 9.0), DARK * 1.2)
 	for i in range(1, stops.size() - 1):
 		var sx: float = float(stops[i])
 		bar(Vector3(sx, y - 4.0, z + 1.0), Vector3(sx, y + gap * float(n - 1) + 5.0, z + 1.0), 1.3, 0.8, DEEP)

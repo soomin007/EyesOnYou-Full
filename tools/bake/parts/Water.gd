@@ -488,6 +488,32 @@ func pipe_walk(x0: float, x1: float, y: float, at_y: float, z: float, r: float, 
 	if float(o.get("rail", 33.0)) > 0.0:
 		p.railing(x0 + 1.0, x1 - 1.0, y, z0 + 3.0, float(o.get("rail", 33.0)), 52.0, Color(0.028, 0.028, 0.029), 1.2, true)
 
+# 관 위의 점검 보도 하나를 통째로 놓는다. 굵은 관이 벽에서 나와 보도 밑을 지나 바닥으로 들어가므로 끊긴 끝이 없다. y 는 밟는 윗면, foot 은 바닥, back 은 벽면의 z 다.
+# o: r(관의 반지름 17), z(관의 가운데 -70), drop(관의 가운데가 윗면에서 내려온 거리 r + 15), out(관이 보도보다 양쪽으로 더 나간 길이 40), left("wall") 와 right("floor")는 양 끝이 가는 곳이고 "wall", "floor", "on" 가운데 하나다.
+#    "on" 은 이웃한 관과 이어지는 끝이다(같은 높이의 다음 보도와 맞닿게 out 을 준다). tint, rail, joint 는 main_pipe 와 pipe_walk 의 것
+func pipe_bridge(x0: float, x1: float, y: float, foot: float, back: float, o: Dictionary = {}) -> void:
+	var r: float = float(o.get("r", 17.0))
+	var z: float = float(o.get("z", -70.0))
+	var at: float = y + float(o.get("drop", r + 15.0))
+	var out: float = float(o.get("out", 40.0))
+	var pts: Array = [Vector3(x0 - out, at, z), Vector3(x1 + out, at, z)]
+	var kinds: Array = [str(o.get("left", "wall")), str(o.get("right", "floor"))]
+	for i in 2:
+		var e: Vector3 = pts[0] if i == 0 else pts[pts.size() - 1]
+		var to: Vector3 = Vector3(e.x, e.y, back) if str(kinds[i]) == "wall" else Vector3(e.x, foot, e.z)
+		if str(kinds[i]) == "on":
+			continue
+		var n: Vector3 = (e - to).normalized()
+		collar(to + n * 1.6, r, n, DARK, 10)
+		if str(kinds[i]) == "floor":      # 바닥에서 올라온 콘크리트 테
+			k.put(Kit.S.CYL, to - n * -2.0, Vector3(r * 1.7, 2.4, r * 1.7), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.5, "r": 1.0, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.9, 0.9)})
+		if i == 0:
+			pts.push_front(to)
+		else:
+			pts.append(to)
+	main_pipe(pts, r, foot, o)
+	pipe_walk(x0, x1, y, at, z, r, o)
+
 # ── 계기반 ────────────────────────────────────────────────
 
 # 벽에 선 계기반과 그 위의 갓등. 펌프장의 주광원이다. x 는 가운데, y 는 바닥, z 는 벽면이다. 등의 자리를 돌려준다.

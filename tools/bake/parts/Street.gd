@@ -20,7 +20,7 @@ func _cobra(at: Vector3, along: Vector3, tint: Color, power: float, tilt: Vector
 	if power > 0.0:
 		var keep: int = k.kind
 		k.kind = Kit.LENS
-		k.put(Kit.S.BALL, at + Vector3(0.0, 0.2, 0.0), Vector3(6.2, 1.9, 3.3), Kit.M.LAMP, {"quat": q, "tint": o.get("glass", GLASS), "b": Vector4(float(o.get("shine", 6.0)), 0.0, 0.0, 0.0)})
+		k.put(Kit.S.BALL, at + Vector3(0.0, 0.2, 0.0), Vector3(6.2, 1.9, 3.3), Kit.M.LAMP, {"quat": q, "tint": _glass(o), "b": Vector4(float(o.get("shine", 6.0)), 0.0, 0.0, 0.0)})
 		k.kind = keep
 
 # 가로등. y 는 땅, dir 은 팔이 뻗는 쪽(1 오른쪽, -1 왼쪽). power 가 0 이면 꺼진 등이다. 유리의 자리를 돌려준다.
@@ -635,6 +635,64 @@ func water_tank(x: float, y: float, z: float, o: Dictionary = {}) -> void:
 	post(x - 5.0, foot, y, z + 2.0, 3.6, Color(0.105, 0.103, 0.096), Kit.M.TARP)      # 얼지 않게 싸맨 물관
 	collar(Vector3(x - 5.0, y - 1.4, z + 2.0), 3.6, Vector3.UP, DEEP)
 	p.ladder(x + r * 0.62, foot - h - 6.0, y, z + r * 0.86, 6.0, DEEP * 1.4)
+
+# 옥상 하나와 그 아래 몸통. 지붕판이 벽보다 앞으로 내밀어 있고 그 밑을 까치발이 받친다. y 는 밟는 윗면, foot 은 몸통이 끝나는 y(아래 지붕이나 땅), z1 은 지붕판의 앞 끝이다.
+# 창은 층마다 다른 자리에 나고, 켜진 창도 몰리거나 빈다. 층층이 물러난 옥상은 위의 것일수록 back 을 크게 준다.
+# o: back(지붕판이 벽보다 나온 길이 34), deep(몸통의 깊이 150), mat(M.CONCRETE), tint, b(벽의 재질값), lit(불 켜진 창의 비율 0.3), storey(층의 높이 92), windows(true), edge(몸통이 지붕판보다 양쪽에서 들어간 길이 10), group,
+#    walk(true. false 면 밟지 못하는 이웃 건물이다. 앞 끝을 칠하지 않고 난간벽을 두른다)
+# 몸통 앞면의 자리를 돌려준다. 벽에서 내민 발판의 "on" 에 넘기면 까치발이 그 벽 앞에만 선다.
+func terrace(x0: float, x1: float, y: float, foot: float, z1: float = 6.4, o: Dictionary = {}) -> Rect2:
+	var zw: float = z1 - float(o.get("back", 34.0))
+	var zb: float = zw - float(o.get("deep", 150.0))
+	var mat: int = int(o.get("mat", Kit.M.CONCRETE))
+	var tint: Color = o.get("tint", Color(0.118, 0.095, 0.083) if mat == Kit.M.BRICK else Parts.CONC_DARK * 0.9)
+	var edge: float = float(o.get("edge", 10.0))
+	var d: RandomNumberGenerator = dice(Vector3(x0, y, foot))
+	# 몸통과 지붕판. 지붕판은 방수포를 덮어 어둡고 앞에 물끊기가 있다
+	k.block(Vector3(x0 + edge, y + 8.0, zb), Vector3(x1 - edge, foot + 2.0, zw), mat, {"tint": tint, "r": 0.6, "b": o.get("b", Vector4(0.0, 0.0, 0.9, 0.7) if mat == Kit.M.BRICK else Vector4(130.0, 92.0, 0.9, 0.6)), "takes": true})
+	k.block(Vector3(x0, y, zb), Vector3(x1, y + 11.0, z1), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.62, "r": 1.0, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.9, 0.9), "takes": true})
+	k.block(Vector3(x0 + 3.0, y + 10.0, z1 - 7.0), Vector3(x1 - 3.0, y + 14.0, z1 - 3.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.45, "r": 0.8, "wear": 0.7, "b": Vector4(0.0, 0.0, 0.9, 0.9)})
+	if bool(o.get("walk", true)):
+		lip(x0 + 0.6, x1 - 0.6, y, 3.6, z1 + 0.3)
+	else:
+		parapet(x0 + 1.0, x1 - 1.0, y + 1.0, z1 - 9.0, z1 - 1.0, {"mat": mat, "tint": tint})
+	var x: float = x0 + d.randf_range(20.0, 40.0)
+	while x < x1 - 18.0:      # 까치발
+		k.put(Kit.S.TAPER, Vector3(x, y + 19.0, (zw + z1) * 0.5 - 6.0), Vector3(4.4, 9.0, (z1 - zw) * 0.5 - 4.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.42, "r": 0.8, "wear": 0.7, "a": Vector4(1.0, 0.55, 0.0, 0.0)})
+		x += d.randf_range(58.0, 104.0)
+	k.mark(Kit.K.RUN, Vector3((x0 + x1) * 0.5, y + 44.0, zw), Vector2((x1 - x0) * 0.5 - edge, 38.0), Kit.F.WALL, Color(0.040, 0.038, 0.034), 0.65, Vector4(9.0, 0.5, 0.0, 0.0))
+	var face := Rect2(x0 + edge, y, x1 - x0 - edge * 2.0, foot - y)
+	if not bool(o.get("windows", true)):
+		return face
+	var storey: float = float(o.get("storey", 92.0))
+	var row: float = y + 58.0
+	while row + 26.0 < foot - 6.0:
+		k.block(Vector3(x0 + edge - 1.4, row + 34.0, zw - 2.0), Vector3(x1 - edge + 1.4, row + 37.4, zw + 2.2), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.5, "r": 0.6, "wear": 0.7, "b": Vector4(0.0, 0.0, 0.9, 1.0)})      # 층을 가르는 띠
+		var wx: float = x0 + edge + d.randf_range(26.0, 58.0)
+		while wx < x1 - edge - 22.0:
+			var ww: float = 24.0 if d.randf() < 0.6 else 36.0
+			if d.randf() > 0.12:
+				window(wx, row, zw, ww, 36.0, {"lit": d.randf_range(0.30, 0.55) if d.randf() < float(o.get("lit", 0.3)) else 0.0, "style": float(d.randi_range(1, 4)), "broken": 0.6 if d.randf() < 0.12 else 0.0, "group": int(o.get("group", 1))})
+			wx += ww + d.randf_range(26.0, 74.0)
+		row += storey
+	return face
+
+# 세로로 쌓인 옥상들을 한꺼번에 짓는다. 너비가 wide 를 넘는 발판을 지붕으로 보고, 그 아래에 겹치는 지붕까지(없으면 땅까지) 몸통을 내린다. 벽돌과 콘크리트가 번갈아 온다.
+# all 은 decks(map), o 는 terrace 의 것과 wide(340). 몸통마다 앞면의 자리를 모아 돌려준다.
+func terraces(all: Array[Vector3], ground: float, o: Dictionary = {}) -> Array:
+	var wide: float = float(o.get("wide", 340.0))
+	var out: Array = []
+	var i: int = 0
+	for a in all:
+		if a.y - a.x <= wide:
+			continue
+		var foot: float = ground
+		for b in all:
+			if b.y - b.x > wide and b.z > a.z + 1.0 and b.x < a.y and b.y > a.x:
+				foot = minf(foot, b.z)
+		out.append(terrace(a.x, a.y, a.z, foot, 6.4, {"mat": Kit.M.BRICK if i % 3 == 1 else Kit.M.CONCRETE}.merged(o, true)))
+		i += 1
+	return out
 
 # 옥상의 난간벽. 위에 덮개돌이 안쪽으로 기울어 얹혀 물이 벽을 타지 않는다. y 는 옥상 바닥, z1 이 보는 쪽 면이다.
 # o: h(29), mat(Kit.M.CONCRETE 또는 BRICK), tint, spout(물 빠지는 구멍의 x 들)

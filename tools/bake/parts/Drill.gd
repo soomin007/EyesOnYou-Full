@@ -222,7 +222,7 @@ func observation(x0: float, x1: float, y0: float, y1: float, z: float, o: Dictio
 	if door_at >= 0.0:      # 복도로 열린 문. 복도의 불빛이 새어 든다
 		var dx: float = x0 + w * door_at
 		k.block(Vector3(dx - 19.0, y1 - 64.0, back), Vector3(dx + 19.0, y1 + 24.0, back + 1.0), Kit.M.PAINT, {"tint": DARK, "wear": 0.4})
-		k.block(Vector3(dx - 16.0, y1 - 61.0, back + 0.6), Vector3(dx + 16.0, y1 + 24.0, back + 1.6), Kit.M.GLOW, {"tint": col, "b": Vector4(float(o.get("hall", 0.22)), 0.0, 0.0, 0.0)})
+		k.block(Vector3(dx - 16.0, y1 - 61.0, back + 0.6), Vector3(dx + 16.0, y1 + 24.0, back + 1.6), Kit.M.GLOW, {"tint": col, "b": Vector4(float(o.get("hall", 0.22 if float(o.get("power", 260.0)) > 0.0 else 0.0)), 0.0, 0.0, 0.0)})
 	var power: float = float(o.get("power", 260.0))
 	if power > 0.0:
 		for e in [0.26, 0.74]:
