@@ -212,7 +212,7 @@ func _tick_firing(delta: float, p: Node2D) -> void:
 			_fire()
 			if e.elite:
 				# 2발째 · 짧은 지연 뒤 생존/트리 확인 후 발사(콜백 안전 가드, known_issues).
-				e.get_tree().create_timer(ELITE_BURST_GAP).timeout.connect(_fire_second_shot)
+				e.get_tree().create_timer(ELITE_BURST_GAP, false).timeout.connect(_fire_second_shot)
 		fire_armed = false
 		state_timer = FIRE_FOLLOW
 		volley += 1

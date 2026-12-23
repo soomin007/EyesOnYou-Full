@@ -264,10 +264,13 @@ func _build_keys() -> void:
 	canvas.add_child(p)
 	hint.custom_minimum_size.x = hint.natural_width()
 	p.add_child(hint)
-	GameState.input_kind_changed.connect(func(_k: String) -> void:
+	# GameState 는 방보다 오래 산다. 방을 떠날 때 끊지 않으면 방을 지날 때마다 듣는 것이 하나씩 쌓인다.
+	var follow: Callable = func(_k: String) -> void:
 		if is_instance_valid(hint):
 			hint.text = GameState.controls_hint_line()
-			hint.custom_minimum_size.x = hint.natural_width())
+			hint.custom_minimum_size.x = hint.natural_width()
+	GameState.input_kind_changed.connect(follow)
+	hint.tree_exiting.connect(func() -> void: GameState.input_kind_changed.disconnect(follow), CONNECT_ONE_SHOT)
 
 func keys_shown() -> bool:
 	return GameState.current_stage == 0 and GameState.current_segment == 0 and not GameState.playground_active \

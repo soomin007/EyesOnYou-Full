@@ -630,11 +630,15 @@ var _fake_clear_rect: ColorRect = null
 var _fake_clear_label: Label = null
 
 func _start_fake_clear() -> void:
-	if _rival_phase != 1 or host.goal_reached or not is_inside_tree():
+	if _rival_phase != 1 or host.goal_reached or host._death_beat_active or not is_inside_tree():
 		return
 	_rival_phase = 2
 	_rival_hold = true
 	GameState.restrict_combat_input = true
+	# 진짜 클리어처럼 요원을 지킨다(StageClear). 하늘에 있던 포탄이나 발판에 남은 불에 쓰러지면, 사망 화면이 이 화면 밑에 깔려서
+	# "STAGE CLEAR"를 띄운 채 게임이 멈춘 것처럼 보인다.
+	if host.player != null and is_instance_valid(host.player):
+		host.player.set("clear_protect", true)
 	# P2 무대 정돈 · 조명 복구 + 소환물 정리("정말 끝난 것처럼").
 	if _rival_cast != null and is_instance_valid(_rival_cast):
 		var tw := _rival_cast.create_tween()
@@ -761,6 +765,8 @@ func _fake_clear_end() -> void:
 	_fake_clear_rect = null
 	_fake_clear_label = null
 	GameState.restrict_combat_input = false
+	if host.player != null and is_instance_valid(host.player):
+		host.player.set("clear_protect", false)
 	# P3 오프닝 = 컷씬(2026-08-23) · 눈이 먼저 등장해 응시하고(그림 상태 정지 화면),
 	# 다음 프레임에 세계를 멈춰 자백 + VEIL 안내 2줄을 읽는다. 컷씬 종료 후 응시 유예 3.0s가
 	# 마저 흐른 뒤 첫 볼리. VEIL 줄이 온전히 나오는 건 억압 연출의 예외 · 판별 정보는 컷씬이

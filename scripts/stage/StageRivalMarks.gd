@@ -75,16 +75,23 @@ func _maybe_rival_lock_beat() -> void:
 	if not GameState.is_act_start(GameState.current_stage):
 		return
 	var act: int = GameState.act_for_stage(GameState.current_stage)
+	# 봤다는 표시는 컷씬이 실제로 열릴 때 세운다(_open_rival_lock_cutscene). 여기서 세우면, 첫 방을 달려서 지나간 사람은 하트가
+	# 왜 잠겼는지 그 판이 끝날 때까지 듣지 못한다. 못 보고 다음 방으로 넘어왔으면, 거기는 도착 대사가 없으니 오래 기다리지 않는다.
+	var first_room: bool = GameState.current_segment == 0
+	var wait: float = 4.2 if first_room else 1.2
+	var tries: int = 24 if first_room else 4
 	# 잠금 하한 가드와 짝(2026-08-25) · 실제로 안 걸린 잠금은 컷씬도 안 튼다(하트가 안
 	# 잠기는데 "가져갑니다"라고 말하는 거짓 방지). shown 플래그는 세워 재방문 재생도 막는다.
 	if act == 3 and not GameState.rival_lock_beat4_shown:
-		GameState.rival_lock_beat4_shown = true
 		if GameState.rival_locks_active() >= 1:
-			host.get_tree().create_timer(4.2, false).timeout.connect(_play_rival_lock_beat.bind(4))
+			host.get_tree().create_timer(wait, false).timeout.connect(_play_rival_lock_beat.bind(4, tries))
+		else:
+			GameState.rival_lock_beat4_shown = true
 	elif act == 4 and not GameState.rival_lock_beat5_shown:
-		GameState.rival_lock_beat5_shown = true
 		if GameState.rival_locks_active() >= 2:
-			host.get_tree().create_timer(4.2, false).timeout.connect(_play_rival_lock_beat.bind(5))
+			host.get_tree().create_timer(wait, false).timeout.connect(_play_rival_lock_beat.bind(5, tries))
+		else:
+			GameState.rival_lock_beat5_shown = true
 
 func _play_rival_lock_beat(act_num: int, tries_left: int = 24) -> void:
 	if host.goal_reached or not host.is_inside_tree():
@@ -103,13 +110,6 @@ func _play_rival_lock_beat(act_num: int, tries_left: int = 24) -> void:
 	host.hud._refresh_hud()
 	host.hud.hp_hearts.pulse_locks = true
 	host.get_tree().create_timer(2.6, false).timeout.connect(host.hud._calm_hearts)
-	# 하트 쇼케이스 · 컷씬은 HUD를 레터박스·딤으로 가리므로, 대사가 가리키는 하트 실물을
-	# 컷씬 화면 안에 크게 띄운다(4차 피드백 "보라색 하트 문구가 이미지에 안 보임").
-	# 잠긴 하트만 맥동해 "새로 뺏긴 칸"을 지시한다. HUD와 같은 HeartRow 드로우 = 표기 일치.
-	var showcase := StageHud.HeartRow.new()
-	showcase.draw_scale = 2.1
-	showcase.pulse_locks = true
-	showcase.call("set_state", GameState.player_hp, GameState.effective_max_hp(), GameState.rival_locks_active())
 	# 등장 완충(5차 피드백 "잠금 컷씬이 갑작스럽고 흐름을 끊는다") · 하드 컷 대신 ~1s 동안
 	# 세계가 계단식으로 늘어지며(회선이 렌더에 끼어드는 감각) 컷씬으로 넘어간다. 보스 격파
 	# 슬로우 비트와 같은 문법(실시간 타이머 · ignore_time_scale). 복원은 컷씬 open 직전 ·
@@ -124,16 +124,27 @@ func _play_rival_lock_beat(act_num: int, tries_left: int = 24) -> void:
 	host.get_tree().create_timer(0.7, true, false, true).timeout.connect(func() -> void:
 		if not is_equal_approx(Engine.time_scale, 1.0):
 			Engine.time_scale = 0.22)
+	# 그사이에 멈춤 메뉴가 열렸으면 닫힌 뒤에 장면을 연다. 메뉴 밑에서 열리면, 메뉴를 닫으려고 누른 키에 대사가 넘어가 버린다.
 	host.get_tree().create_timer(1.05, true, false, true).timeout.connect(func() -> void:
 		Engine.time_scale = 1.0
-		if not is_instance_valid(host) or host.goal_reached or not host.is_inside_tree():
-			if is_instance_valid(showcase):
-				showcase.queue_free()   # 컷씬이 소유하기 전 이탈 · 고아 노드 방지
-			return
-		_open_rival_lock_cutscene(act_num, showcase))
+		if host.is_inside_tree():
+			host.get_tree().create_timer(0.01, false).timeout.connect(_open_rival_lock_cutscene.bind(act_num)))
 
 # 잠금 비트 컷씬 본문 · 감속 완충이 끝난 뒤 열린다(_play_rival_lock_beat에서 분리).
-func _open_rival_lock_cutscene(act_num: int, showcase: Control) -> void:
+func _open_rival_lock_cutscene(act_num: int) -> void:
+	if host.goal_reached or not host.is_inside_tree():
+		return
+	if act_num == 4:
+		GameState.rival_lock_beat4_shown = true
+	else:
+		GameState.rival_lock_beat5_shown = true
+	# 하트 쇼케이스 · 컷씬은 HUD를 레터박스·딤으로 가리므로, 대사가 가리키는 하트 실물을
+	# 컷씬 화면 안에 크게 띄운다(4차 피드백 "보라색 하트 문구가 이미지에 안 보임").
+	# 잠긴 하트만 맥동해 "새로 뺏긴 칸"을 지시한다. HUD와 같은 HeartRow 드로우 = 표기 일치.
+	var showcase := StageHud.HeartRow.new()
+	showcase.draw_scale = 2.1
+	showcase.pulse_locks = true
+	showcase.call("set_state", GameState.player_hp, GameState.effective_max_hp(), GameState.rival_locks_active())
 	# 라이벌 초상은 은닉판 고정 · 이 비트의 라이벌은 실체 없는 무전 목소리다(정체 공개는 14-1).
 	# 다회차(공개 게이트 통과) 런에서 거대 눈이 뜨던 것도 함께 막는다(4차 피드백 "징그럽다").
 	if act_num == 4:

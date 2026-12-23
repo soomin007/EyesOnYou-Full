@@ -225,7 +225,8 @@ func _measure_content() -> void:
 func _process(delta: float) -> void:
 	if _input_lockout_t > 0.0:
 		_input_lockout_t -= delta
-	if _finished or _menu_shown:
+	# 첫 완주의 기록 화면이 떠 있는 동안에도 멈춘다. 계속 밀어 올리면 다음 프레임에 메뉴가 떠서 그 화면이 보이지도 않고 지나간다.
+	if _finished or _menu_shown or _stinger_active:
 		return
 	var speed: float = SCROLL_SPEED
 	if Input.is_action_pressed("ui_skip") or Input.is_action_pressed("jump") or Input.is_action_pressed("ui_accept") or not _touch_fingers.is_empty():
@@ -440,6 +441,7 @@ func _on_replay_pressed() -> void:
 		return
 	GameState.replaying = true
 	GameState.reset()
+	GameState.start_main_game()   # 첫 막에서 쓰러졌을 때 되돌아갈 기준을 세운다
 	_goto_scene(SceneRouter.BRIEFING)
 
 func _on_feedback_pressed() -> void:

@@ -21,6 +21,7 @@ var _f11_hint: UiHint = null
 var _f11_poll_t: float = 0.0
 var _hint: UiHint = null
 var settings_overlay: Control = null
+var _reentry: CanvasLayer = null    # 열려 있는 기록 재진입 창
 var state: int = STATE_MAIN
 # 모드 선택 단계에서 결정, TUTOR 단계에서 사용.
 var picked_story: bool = false
@@ -111,7 +112,7 @@ func _rebuild() -> void:
 		btn.focus_entered.connect(_on_focus_moved.bind(btn))
 		UiKit.hover_focus(btn)
 	if _first != null:
-		_first.grab_focus.call_deferred()
+		UiKit.focus_soon(_first)
 	SfxPlayer.wire_ui_buttons(buttons_box)
 	UiKit.enter(buttons_box, 0.10 if state == STATE_MODE else 0.0)
 
@@ -532,8 +533,8 @@ func _process(delta: float) -> void:
 			_f11_poll_t = 0.5
 			_f11_hint.visible = not OrientationGuard.is_fullscreen_now()
 	# 포커스 가드. 메뉴에서 포커스가 사라지면(예: snu 입력 중 's'(이동 매핑)가 포커스를 이탈시킴)
-	# 첫 버튼으로 회수. 설정창 떠 있을 땐 설정창이 포커스를 가지므로 건드리지 않는다.
-	if settings_overlay == null and _first != null and is_instance_valid(_first) and _first.is_inside_tree():
+	# 첫 버튼으로 회수. 설정이나 재진입 창이 떠 있을 땐 그 창이 포커스를 가지므로 건드리지 않는다.
+	if settings_overlay == null and not is_instance_valid(_reentry) and _first != null and is_instance_valid(_first) and _first.is_inside_tree():
 		if get_viewport().gui_get_focus_owner() == null:
 			_first.grab_focus()
 
@@ -683,7 +684,8 @@ func _on_continue_pressed() -> void:
 
 func _on_reentry_pressed() -> void:
 	# 기록 재진입(팔림프세스트) · 막 경계 선택 오버레이. 선택 시 오버레이가 직접 씬 전환.
-	ReentryOverlay.show(self)
+	if _reentry == null or not is_instance_valid(_reentry):
+		_reentry = ReentryOverlay.show(self)
 
 func _on_tutor_pressed(want_tutorial: bool) -> void:
 	# 새 게임 시작 · 이전 진행 저장(run.cfg) 삭제(이어하기와 분리). 모드는 모드 선택에서 이미 박혔다.
@@ -691,6 +693,8 @@ func _on_tutor_pressed(want_tutorial: bool) -> void:
 	if want_tutorial:
 		SceneRouter.go(get_tree(), SceneRouter.TUTORIAL)
 	else:
+		# 튜토리얼은 끝날 때 부른다. 건너뛰면 여기서 불러야 첫 막에서 쓰러졌을 때 되돌아갈 기준이 선다.
+		GameState.start_main_game()
 		SceneRouter.go(get_tree(), SceneRouter.BRIEFING)
 
 func _on_back_pressed() -> void:
@@ -722,8 +726,8 @@ func _on_settings_closed() -> void:
 		settings_overlay.queue_free()
 		settings_overlay = null
 	# 설정 닫힌 뒤 포커스가 사라져 키/패드 입력이 먹히지 않던 버그. 첫 버튼에 다시 포커스.
-	if _first != null and is_instance_valid(_first):
-		_first.grab_focus.call_deferred()
+	if is_instance_valid(_first):
+		UiKit.focus_soon(_first)
 
 # 설정의 언어 줄에서 온다.
 func open_language() -> void:
@@ -738,10 +742,7 @@ func _on_feedback_pressed() -> void:
 const VERIFY_GALLERY_URL: String = "https://claude.ai/code/artifact/54f220b5-974e-404e-b270-98750e6b69d4"
 
 func _on_verify_gallery_pressed() -> void:
-	if OS.has_feature("web"):
-		JavaScriptBridge.eval("window.open('%s', '_blank')" % VERIFY_GALLERY_URL, true)
-	else:
-		OS.shell_open(VERIFY_GALLERY_URL)
+	GameState.open_page(VERIFY_GALLERY_URL)
 
 func _on_quit_pressed() -> void:
 	get_tree().quit()

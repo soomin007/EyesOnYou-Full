@@ -95,7 +95,7 @@ func tick(delta: float) -> void:
 		_drop_bomb()
 		# 엘리트 · 2연 투하(2발째 좌우 분산): "그 자리 탈출"이 답이 되게(§2). 둘째가 요원을 다시 겨누면 빨리 비킨 사람만 맞는다.
 		if e.elite:
-			e.get_tree().create_timer(ELITE_SECOND_DROP_GAP).timeout.connect(_drop_second_bomb)
+			e.get_tree().create_timer(ELITE_SECOND_DROP_GAP, false).timeout.connect(_drop_second_bomb)
 		bomb_cd = (ELITE_BOMB_INTERVAL if e.elite else BOMB_INTERVAL) * e.pressure_interval_mul()
 	else:
 		# 목표 · 투하 준비 + 시야 열림: 머리 위 / 그 외: 개체별 측면 오프셋 대기.

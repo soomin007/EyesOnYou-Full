@@ -309,7 +309,7 @@ func _veil_say(line: String, dur: float) -> void:
 # 그사이에 다음 단계로 넘어갔으면 말하지 않는다. 대시를 할 자리에서 던지는 법을 말하게 된다.
 func _veil_after(delay: float, line: String, dur: float) -> void:
 	var was: int = step
-	var tm := get_tree().create_timer(delay)
+	var tm := get_tree().create_timer(delay, false)
 	tm.timeout.connect(func() -> void:
 		if is_instance_valid(self) and is_inside_tree() and step == was:
 			_veil_say(line, dur))
@@ -334,6 +334,7 @@ func _build_player() -> void:
 
 func _build_camera() -> void:
 	camera = Camera2D.new()
+	camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	camera.zoom = Vector2(1.0, 1.0)
 	camera.limit_left = 0
 	camera.limit_right = int(STAGE_LENGTH)
