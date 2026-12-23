@@ -113,11 +113,11 @@ func uncard() -> void:
 #   look   현상할 때 쓸 이름(look.json 의 layers)
 func mass(lo: Vector3, hi: Vector3, o: Dictionary = {}) -> int:
 	masses.append({"lo": lo, "hi": hi, "cut": float(o.get("cut", 0.0)), "tol": float(o.get("tol", 3.0)), "sides": str(o.get("sides", "lrtb")), "drop": str(o.get("drop", "")),
-		"hollow": bool(o.get("hollow", false)), "with": int(o.get("with", -1)), "of": int(o.get("of", -1)), "look": str(o.get("look", "")), "zone": zone, "sprite": sprite})
+		"hollow": bool(o.get("hollow", false)), "with": int(o.get("with", -1)), "of": int(o.get("of", -1)), "lip": bool(o.get("lip", true)), "look": str(o.get("look", "")), "zone": zone, "sprite": sprite})
 	_own = masses.size() - 1
 	return _own
 
-# 이미 지은 덩어리의 한 면을 따로 굽는다. 바닥에 낸 홈의 옆벽처럼 둘레 상자의 면이 아닌 자리에 쓴다.
+# 이미 지은 덩어리의 한 면을 따로 굽는다. 바닥에 낸 홈의 옆벽처럼 둘레 상자의 면이 아닌 자리에 쓴다. 옆면(l, r)은 앞 끝에 폭 3px 의 테를 두르는데, 둥근 몸이면 "lip": false 로 뺀다.
 func face(of: int, side: String, lo: Vector3, hi: Vector3, o: Dictionary = {}) -> void:
 	var keep: int = _own
 	var opt: Dictionary = o.duplicate()
@@ -141,8 +141,9 @@ func solid(lo: Vector3, hi: Vector3, mat: int, o: Dictionary = {}, how: Dictiona
 
 # 화면과 나란하지 않은 얇은 것을 연다. 위에서 내려다본 두 끝 a 와 b 를 (x, z) 로 적는다. y0 과 y1 은 위아래 끝이다.
 # eye 는 구울 때 눈이 있는 x 이다. 적지 않으면 가장 넓게 보이는 쪽에서 굽는다.
-func fold(a: Vector2, b: Vector2, y0: float, y1: float, eye: float = NAN) -> int:
-	folds.append({"a": a, "b": b, "y0": y0, "y1": y1, "eye": eye, "zone": zone, "sprite": sprite})
+# way 에 1 이나 -1 을 적으면 오른쪽이나 왼쪽을 보는 면이 되어, 등을 돌린 자리에서는 그려지지 않는다. 양옆을 따로 담는 차체 같은 것에 쓴다.
+func fold(a: Vector2, b: Vector2, y0: float, y1: float, eye: float = NAN, way: float = 0.0) -> int:
+	folds.append({"a": a, "b": b, "y0": y0, "y1": y1, "eye": eye, "way": way, "zone": zone, "sprite": sprite})
 	_fold = folds.size() - 1
 	return _fold
 
@@ -159,6 +160,35 @@ func barrel(x0: float, x1: float, y: float, z: float, r: float) -> int:
 			var at := Vector2(y - r * cos(m), z + r * sin(m))
 			sees.append([0.0, -cos(m), sin(m) * (EYE_D - at.y) + cos(m) * at.x])      # 면이 눈 쪽을 보고 있을 때만 그린다
 	folds.append({"a": Vector2.ZERO, "b": Vector2.ZERO, "y0": x0, "y1": x1, "eye": NAN, "knots": knots, "sees": sees, "zone": zone, "sprite": sprite})
+	_fold = folds.size() - 1
+	return _fold
+
+# 세로로 선 둥근 통의 반 바퀴를 연다. front 면 이쪽으로 불룩한 앞 반 바퀴이고, 아니면 안쪽이 들여다보이는 뒤 반 바퀴다. unfold 로 닫는다.
+# 나선 경사로나 둥근 우리처럼 앞줄 사이로 뒷줄이 보이는 것을 둘로 나눠 담으면, 카메라가 지나갈 때 앞줄과 뒷줄이 서로 다르게 움직인다.
+func ring(x: float, z: float, r: float, y0: float, y1: float, front: bool) -> int:
+	var d: float = 1.0 if front else -1.0
+	var knots: Array = []
+	var sees: Array = []
+	for i in 8:
+		var a: float = PI * (1.0 - float(i) / 7.0)
+		knots.append([x + r * cos(a), z + r * sin(a) * d])
+		if i > 0:
+			var m: float = PI * (1.0 - (float(i) - 0.5) / 7.0)
+			sees.append([cos(m) * d, 0.0, sin(m) * (EYE_D - z - r * sin(m) * d) - cos(m) * d * (x + r * cos(m))])
+	folds.append({"a": Vector2.ZERO, "b": Vector2.ZERO, "y0": y0, "y1": y1, "eye": NAN, "axis": 0, "knots": knots, "sees": sees, "zone": zone, "sprite": sprite})
+	_fold = folds.size() - 1
+	return _fold
+
+# 앞뒤로 기운 면을 연다. line 은 위에서 아래로 적은 [y, z] 의 배열이고, 그 꺾은 선을 가로로 x0 에서 x1 까지 밀어낸 것이 면이다. unfold 로 닫는다.
+# 눈앞으로 내려오는 경사로, 뒤로 물러나며 높아지는 지붕이나 제방에 쓴다. 면에서 몇 px 안에 있는 것만 함께 담는다.
+func slope(x0: float, x1: float, line: Array) -> int:
+	var sees: Array = []
+	for i in line.size() - 1:
+		var y0: float = float(line[i][0])
+		var z0: float = float(line[i][1])
+		var n := Vector2(z0 - float(line[i + 1][1]), float(line[i + 1][0]) - y0).normalized()      # 눈 쪽을 보는 방향(y, z)
+		sees.append([0.0, n.x, n.y * (EYE_D - z0) - n.x * y0])
+	folds.append({"a": Vector2.ZERO, "b": Vector2.ZERO, "y0": x0, "y1": x1, "eye": NAN, "knots": line, "sees": sees, "zone": zone, "sprite": sprite})
 	_fold = folds.size() - 1
 	return _fold
 
@@ -629,6 +659,10 @@ func _faces() -> Array:
 					knots.append([x, zb])
 					(j["planes"] as Array).append(Vector4(d, 0.0, 0.0, d * x))
 					(j["sees"] as Array).append([d, 0.0, -d * x])
+				if not bool(g["lip"]) and knots.size() > 2:      # 차처럼 모서리가 둥근 몸은 앞 테에 먼 끝의 지붕까지 담겨 가시처럼 솟는다
+					knots.remove_at(0)
+					(j["planes"] as Array).remove_at(0)
+					(j["sees"] as Array).remove_at(0)
 				j["axis"] = 0
 				j["span"] = [lerpf(lo.y, hi.y, bare.position.x), lerpf(lo.y, hi.y, bare.end.x)]
 			else:
@@ -832,11 +866,13 @@ func _thin() -> Array:
 			if int(_p[i]["fold"]) == m:
 				ids.append(i)
 		var moving: bool = str(g["sprite"]) != ""
-		if g.has("knots"):                 # 누운 통. 가로로는 나란히, 위아래로는 통의 높이에서 가장 가까운 눈높이에서 본다
+		if g.has("knots"):                 # 누운 통이나 앞뒤로 기운 면. 가로로는 나란히, 위아래로는 그 높이에서 가장 가까운 눈높이에서 본다
 			var ks: Array = g["knots"]
 			var way: Dictionary = {"kind": "fold", "zone": g["zone"], "sprite": g["sprite"], "side": "x", "look": "", "prims": ids, "tol": 0.0, "planes": [], "sees": g["sees"],
-				"axis": 1, "span": [g["y0"], g["y1"]], "knots": ks,
-				"eye": Vector2(clampf((float(g["y0"]) + float(g["y1"])) * 0.5, float(view[0]), float(view[1])), abreast(float(ks[0][0]), float(ks[7][0]), moving))}
+				"axis": int(g.get("axis", 1)), "span": [g["y0"], g["y1"]], "knots": ks,
+				"eye": Vector2(clampf((float(g["y0"]) + float(g["y1"])) * 0.5, float(view[0]), float(view[1])), abreast(float(ks[0][0]), float(ks[ks.size() - 1][0]), moving))}
+			if int(way["axis"]) == 0:      # 세로로 선 통은 바로 앞에서 본다
+				way["eye"] = Vector2(clampf((float(ks[0][0]) + float(ks[ks.size() - 1][0])) * 0.5, float(view[0]), float(view[1])), abreast(float(g["y0"]), float(g["y1"]), moving))
 			way["box"] = _fold_box(way, moving)
 			if (way["box"] as Rect2).size.x >= 1.0 and (way["box"] as Rect2).size.y >= 1.0:
 				out.append(_eyed(way))
@@ -850,7 +886,11 @@ func _thin() -> Array:
 				eye.x = clampf(x - far, float(view[0]), float(view[1]))
 			if absf(a.x - b.x) > absf(a.y - b.y):      # 화면과 나란한 데 가까운 것은 바로 앞에서 본다
 				eye.x = clampf(x, float(view[0]), float(view[1]))
-		var j: Dictionary = {"kind": "fold", "zone": g["zone"], "sprite": g["sprite"], "side": "x", "look": "", "prims": ids, "tol": 0.0, "planes": [], "sees": [[0.0, 0.0, 1.0]],
+		var n := Vector2(a.y - b.y, b.x - a.x).normalized()      # 면이 보는 쪽(x, z)
+		if n.x * float(g["way"]) < 0.0:
+			n = -n
+		var sees: Array = [0.0, 0.0, 1.0] if float(g["way"]) == 0.0 else [n.x, 0.0, n.y * (EYE_D - a.y) - n.x * a.x]
+		var j: Dictionary = {"kind": "fold", "zone": g["zone"], "sprite": g["sprite"], "side": "x", "look": "", "prims": ids, "tol": 0.0, "planes": [], "sees": [sees],
 			"axis": 0, "span": [g["y0"], g["y1"]], "eye": eye, "knots": [[a.x, a.y], [b.x, b.y]]}
 		j["box"] = _fold_box(j, moving)
 		if (j["box"] as Rect2).size.x < 1.0 or (j["box"] as Rect2).size.y < 1.0:
