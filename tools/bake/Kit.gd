@@ -187,6 +187,15 @@ static func spot(v: Vector3, eye: Vector2) -> Vector2:
 	var q: float = par(v.z)
 	return Vector2(v.x, v.y) * (1.0 - q) + eye * q
 
+# 배치 자료에서 카메라 가운데가 움직이는 범위(왼쪽, 오른쪽, 위, 아래)를 읽는다. Stage.gd 의 _build_camera 와 같은 셈이다. 방 파일의 setting() 이 view 에 적는다.
+# 화면을 넓게 잡는 싸움터(FIXED, ARENA_FOLLOW)는 아직 굽지 못한다. 눈의 자리는 맞지만 한 화면에 드는 넓이가 달라서 HALF 와 bake.py 의 SCREEN 을 함께 넓혀야 한다.
+static func view_of(map: Dictionary) -> Array:
+	var size: Vector2 = map["world_size"]
+	var ground: float = float(map.get("ground_y", size.y - 120.0))
+	var mode: String = str(map.get("camera_mode", "HORIZONTAL"))
+	assert(mode in ["HORIZONTAL", "VERTICAL"], "[bake] 이 카메라는 아직 다루지 못한다: " + mode)
+	return [HALF.x, size.x - HALF.x, HALF.y - 200.0, ground + (120.0 if mode == "VERTICAL" else 200.0) - HALF.y]
+
 # 카메라가 다니는 동안 화면에 들어올 수 있는 그림 좌표의 네모. eye 는 그 그림을 구운 눈자리, q0 과 q1 은 그림에 든 시차의 범위다.
 func reach(eye: Vector2, q0: float, q1: float) -> Rect2:
 	var out := Rect2()

@@ -422,3 +422,127 @@ func trench(x0: float, x1: float, ground: float, deep: float, z0: float, z1: flo
 			if j % 2 == 0 and j < xs.size() - 1:
 				k.put(Kit.S.CYL, Vector3(x + pitch * 0.5, low - 3.4, z + 3.0), Vector3(1.9, 0.9, 1.9), Kit.M.STEEL, {"tint": BARE * 0.62, "r": 0.3, "b": Vector4(0.4, 0.0, 0.0, 0.0)})
 		k.uncard()
+
+# 방의 바닥을 한 번에 깐다. 배치 자료에서 바닥의 높이와 가시의 자리를 읽어, 가시마다 도랑을 파고 가시를 세운다.
+# 앞 모서리의 쇠와 바랜 흰 칠, 도랑 양옆의 흰 빗금, 뒷벽 밑의 배수구도 함께 놓는다. 물과 기름과 바퀴 자국은 방마다 까닭이 다르므로 부르는 쪽이 칠한다.
+#   back   뒷벽의 앞면 z        edge   바닥 앞 끝의 z. rig() 의 slab 에 적는 셋째 수와 같아야 한다
+# o 에 적을 수 있는 것
+#   top    윗면의 설정(Kit.put 의 o)이다. mat 을 넣으면 재질도 바뀐다
+#   face   앞면 콘크리트의 설정
+#   thick  바닥판의 두께. 기본은 66 이고, rig() 의 slab 에 적는 둘째 수와 맞춘다
+#   drain  거짓이면 배수구를 놓지 않는다. 벽이 없는 야외에 쓴다
+# 돌려주는 것은 바닥의 덩어리 번호다. 바닥에 납작하게 붙는 것은 k.reopen(번호) 로 열고 짓고, 장치를 놓을 때는 dev.base 에 적는다.
+func ground(map: Dictionary, back: float, edge: float = 9.0, o: Dictionary = {}) -> int:
+	const DEEP: float = 12.0          # 가시 도랑의 깊이
+	var wide: float = (map["world_size"] as Vector2).x
+	var y: float = float(map.get("ground_y", (map["world_size"] as Vector2).y - 120.0))
+	var thick: float = float(o.get("thick", 66.0))
+	var behind: float = back + 48.0   # 가시 도랑의 뒤 끝. 그 뒤로는 바닥이 이어진다
+	var drain: float = back + 22.0 if bool(o.get("drain", true)) else back - 4.0
+	var top: Dictionary = {"tint": CONC * 1.05, "b": Vector4(176.0, 0.40, 0.0, 0.0), "wear": 0.7, "r": 0.8}
+	var face: Dictionary = {"tint": CONC * 0.95, "b": Vector4(232.0, 400.0, 0.9, 0.9), "wear": 0.9, "r": 1.6}
+	top.merge(o.get("top", {}) as Dictionary, true)
+	face.merge(o.get("face", {}) as Dictionary, true)
+	var skin: int = int(top.get("mat", Kit.M.FLOOR))
+	var iron: Dictionary = {"tint": STEEL, "wear": 0.6, "r": 1.1, "b": Vector4(0.7, 0.0, 0.0, 0.0)}
+	# 이 바닥에 난 가시만 고른다. 다른 높이의 단에 난 것은 그 단을 짓는 쪽이 trench 로 놓는다
+	var teeth: Array = (map.get("spikes", []) as Array).filter(func(e: Dictionary) -> bool: return absf(float(e.get("y", y - 6.0)) + 6.0 - y) < 1.0)
+	teeth.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["x"]) < float(b["x"]))
+	var pits: Array = teeth.map(func(e: Dictionary) -> Vector2: return Vector2(float(e["x"]) - float(e["w"]) * 0.5 - 8.0, float(e["x"]) + float(e["w"]) * 0.5 + 8.0))
+	var spans: Array = []
+	var from: float = -400.0
+	for e in pits:
+		spans.append(Vector2(from, (e as Vector2).x))
+		from = (e as Vector2).y
+	spans.append(Vector2(from, wide + 200.0))
+	var mass: int = k.mass(Vector3(-400.0, y, back - 4.0), Vector3(wide + 200.0, y + thick, edge), {"sides": "t", "look": "floor", "hollow": true})
+	for e in spans:
+		var s: Vector2 = e
+		k.block(Vector3(s.x, y, drain), Vector3(s.y, y + 6.0, edge - 3.0), skin, top)
+		k.block(Vector3(s.x, y + 5.0, back), Vector3(s.y, y + thick, edge - 2.0), Kit.M.CONCRETE, face)
+		# 바닥 끝에 박은 쇠 모서리
+		k.block(Vector3(s.x, y + 0.6, edge - 4.0), Vector3(s.y, y + 13.0, edge), Kit.M.PAINT, iron)
+	for e in pits:
+		var s: Vector2 = e
+		k.block(Vector3(s.x, y, drain), Vector3(s.y, y + 6.0, behind), skin, top)
+		k.block(Vector3(s.x, y + DEEP + 2.0, back), Vector3(s.y, y + thick, edge - 2.0), Kit.M.CONCRETE, face)
+		k.block(Vector3(s.x, y + DEEP + 0.6, edge - 4.0), Vector3(s.y, y + DEEP + 9.0, edge), Kit.M.PAINT, iron)
+	if bool(o.get("drain", true)):
+		# 배수구. 물때로 검어서 바닥 저쪽 끝에 밝은 줄이 서지 않는다
+		k.block(Vector3(-400.0, y, back - 4.0), Vector3(wide + 200.0, y + 6.0, drain), Kit.M.FLOOR, {"tint": CONC * 0.36, "b": Vector4(176.0, 0.40, 0.0, 0.0), "wear": 0.7, "r": 0.8})
+	# 앞 모서리의 바랜 흰 칠. 한 번에 칠한 것이 아니라 토막마다 닳은 모양이 다르다. 가시 도랑에는 칠하지 않는다
+	for i in spans.size():
+		var s: Vector2 = spans[i]
+		var x: float = s.x + 4.5 if i > 0 else -60.0
+		var end: float = s.y - 4.5 if i < pits.size() else wide + 60.0
+		var n: int = 0
+		while x < end - 1.0:
+			var to: float = minf(x + [212.0, 268.0, 178.0, 244.0, 231.0][n % 5], end)
+			if end - to < 70.0:
+				to = end
+			lip(x, to, y, 3.0, edge + 0.6, 0.14)
+			x = to + 0.7
+			n += 1
+	k.close()
+	# 가시의 x 는 판정이 정한 폭에서 게임의 예전 그림과 같은 셈으로 나온다. 끝의 높이는 판정의 윗끝이다
+	for i in pits.size():
+		var mid: float = float(teeth[i]["x"])
+		var half: float = float(teeth[i]["w"]) * 0.5
+		var first: float = mid - floorf(half) + 18.0
+		var xs: Array = []
+		for j in int((mid + half - 12.0 - (first - 6.0)) / 24.0) + 1:
+			xs.append(first + 24.0 * float(j))
+		trench((pits[i] as Vector2).x, (pits[i] as Vector2).y, y, DEEP, behind, edge, y - 30.0, xs, mass)
+	# 가시 도랑이 가까워지는 자리에만 칠한 흰 빗금. 노랑은 움직이는 것의 색이라 바닥에는 쓰지 않는다
+	for i in spans.size() if not pits.is_empty() else 0:
+		for x in [(spans[i] as Vector2).x + 47.0, (spans[i] as Vector2).y - 47.0]:
+			if float(x) > -60.0 and float(x) < wide + 60.0:
+				k.mark(Kit.K.HAZARD, Vector3(float(x), y + 24.0, edge - 2.0), Vector2(46.0, 7.0), Kit.F.WALL, Color(0.34, 0.33, 0.30), 0.60, Vector4(15.0, 1.0, 0.0, 0.0))
+	return mass
+
+# 바닥 아래를 한 번에 짓는다. 앞으로 내민 바닥판을 콘크리트 받침이 떠받치고, 그 밑으로 급수관과 전선관이 방의 이 끝에서 저 끝까지 지난다.
+# 관은 벽에 박은 쇠 팔이 같은 간격으로 받친다. 등은 받침 사이의 가운데마다 하나씩 있어서, 관의 어느 토막도 어둠에 묻혀 끊긴 것으로 보이지 않는다.
+#   group   등의 빛 묶음. 다른 등과 섞이지 않게 아래만 비추는 것을 하나 준다
+# o 에 적을 수 있는 것
+#   thick   바닥판의 두께. ground 에 준 것과 같아야 한다
+#   wall    뒷벽의 설정(Kit.put 의 o)이다. mat 을 넣으면 재질도 바뀐다
+#   valves  밸브를 달 x 의 목록
+#   pipes   거짓이면 관을 놓지 않는다. 흙이나 돌뿐인 야외에 쓴다
+func under(map: Dictionary, group: int, o: Dictionary = {}) -> void:
+	const BAY: float = 440.0          # 받침과 등의 간격
+	const STEP: float = 146.67        # 관을 받치는 쇠 팔의 간격
+	const WALL: float = -34.0         # 뒷벽의 앞면 z
+	var wide: float = (map["world_size"] as Vector2).x
+	var ground_y: float = float(map.get("ground_y", (map["world_size"] as Vector2).y - 120.0))
+	var foot: float = ground_y + float(o.get("thick", 66.0))
+	var deep: float = ground_y + 500.0
+	var was: String = k.zone
+	k.zone = "low"
+	var back: Dictionary = {"tint": CONC * 0.8, "b": Vector4(146.0, 96.0, 1.0, 1.0), "wear": 0.5}
+	back.merge(o.get("wall", {}) as Dictionary, true)
+	k.block(Vector3(-400.0, foot - 6.0, -80.0), Vector3(wide + 200.0, deep, WALL), int(back.get("mat", Kit.M.CONCRETE)), back)
+	for i in int(ceilf((wide + 480.0) / BAY)) + 1:
+		var x: float = -60.0 + BAY * float(i)
+		var c: Dictionary = {"tint": CONC * 0.9, "b": Vector4(1000.0, 400.0, 0.4, 0.6), "wear": 0.9, "r": 1.6}
+		k.mass(Vector3(x - 15.0, foot, WALL), Vector3(x + 15.0, foot + 18.0, -2.0), {"sides": "lr"})
+		k.block(Vector3(x - 15.0, foot, WALL), Vector3(x + 15.0, foot + 18.0, -2.0), Kit.M.CONCRETE, c)
+		k.close()
+		# 받침 밑의 기둥. 벽에서 조금 나와 짐을 땅으로 내린다. 관은 이 기둥 앞을 지난다
+		k.mass(Vector3(x - 15.0, foot + 18.0, WALL), Vector3(x + 15.0, deep, -31.0), {"sides": "lr"})
+		k.block(Vector3(x - 15.0, foot + 18.0, WALL), Vector3(x + 15.0, deep, -31.0), Kit.M.CONCRETE, c)
+		k.close()
+		k.mark(Kit.K.RUN, Vector3(x, foot + 64.0, -31.0), Vector2(13.0, 44.0), Kit.F.WALL, Color(0.075, 0.068, 0.058), 0.8, Vector4(6.0, 0.4, 0.0, 0.0))
+		tube(Vector3(x + BAY * 0.5, foot + 4.6, -8.0), 17.0, 40.0, group, Color(1.0, 0.90, 0.74))
+	if bool(o.get("pipes", true)):
+		# 굵은 급수관 하나와 가는 전선관 둘. 방의 끝에서 끝까지 한 번에 놓아 끊긴 데가 없다
+		var y: float = foot + 64.0
+		pipe(Vector3(-400.0, y, -17.0), Vector3(wide + 200.0, y, -17.0), 8.0, Color(0.190, 0.190, 0.178), STEP, 0.45)
+		for d in [22.0, 29.0]:
+			k.bar(Kit.S.CYL, Vector3(-400.0, y + float(d), -21.0), Vector3(wide + 200.0, y + float(d), -21.0), 2.4, 2.4, Kit.M.GALV, {"tint": ZINC * 0.7, "r": 0.2, "b": Vector4(0.3, 0.0, 0.0, 0.0)})
+		for i in int(ceilf((wide + 480.0) / STEP)) + 1:
+			var x: float = -60.0 + 73.3 + STEP * float(i)
+			saddle(Vector3(x, y, -17.0), 8.0, WALL)
+			plate(Vector3(x - 1.6, y + 16.0, -24.0), Vector3(x + 1.6, y + 33.0, -17.6), STEEL * 0.8, 0.5)
+		for x in o.get("valves", []):
+			valve(Vector3(float(x), y, -17.0), 8.0)
+	k.zone = was

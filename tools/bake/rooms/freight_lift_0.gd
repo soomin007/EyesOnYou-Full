@@ -44,7 +44,7 @@ var map: Dictionary = {}
 
 func setting() -> Dictionary:
 	return {
-		"view": [640.0, 1960.0, 160.0, 440.0],      # 게임 카메라의 가운데가 움직이는 범위: 왼쪽, 오른쪽, 위, 아래
+		"view": Kit.view_of(MapsWarehouse._freight_yard()),
 		"lights": 0xFFFF ^ G.PLAIN, "fog_lights": G.HALL | G.LOW,
 		"fog": 0.00062, "fog_g": 0.42, "amb": Vector4(0.0030, 0.0031, 0.0034, 0.024),
 		"fog_tint": Vector4(0.90, 0.95, 1.0, 0.0), "fog_room": Vector4(240.0, 900.0, 0.22, 0.7),
@@ -113,7 +113,7 @@ func build(kit: RefCounted) -> void:
 	_in("near")
 	_walls()
 	_quay()
-	_under()
+	p.under(map, G.LOW, {"valves": [234.0, 1260.0, 2286.0]})
 	_yard()
 	_pier()
 	_tower()
@@ -127,13 +127,6 @@ func _in(zone: String, sprite: String = "", kind: int = Kit.SOLID) -> void:
 	k.zone = zone
 	k.sprite = sprite
 	k.kind = kind
-
-# 가시 도랑의 [왼쪽, 오른쪽]. 가시의 폭에 양쪽 8px 를 더한 자리다.
-func _pits() -> Array:
-	var out: Array = []
-	for s in map["spikes"]:
-		out.append(Vector2(float(s["x"]) - float(s["w"]) * 0.5 - 8.0, float(s["x"]) + float(s["w"]) * 0.5 + 8.0))
-	return out
 
 # ── 승강로. 벽 너머의 깊은 홀 ──────────────────────────────
 
@@ -296,42 +289,7 @@ func _left_wall() -> void:
 # ── 하역장 바닥 ─────────────────────────────────────────────
 
 func _quay() -> void:
-	var pits: Array = _pits()
-	var a: Vector2 = pits[0]
-	var b: Vector2 = pits[1]
-	var spans: Array = [Vector2(-400.0, a.x), Vector2(a.y, b.x), Vector2(b.y, 2800.0)]
-	var f: Dictionary = {"tint": Parts.CONC * 1.05, "b": Vector4(176.0, 0.40, 0.0, 0.0), "wear": 0.7, "r": 0.8}
-	var c: Dictionary = {"tint": Parts.CONC * 0.95, "b": Vector4(232.0, 400.0, 0.9, 0.9), "wear": 0.9, "r": 1.6}
-	const DEEP: float = 12.0          # 가시 도랑의 깊이
-	const BEHIND: float = -212.0      # 가시 도랑의 뒤 끝. 그 뒤로는 바닥이 이어진다
-	const DRAIN: float = -238.0       # 벽과 난간 밑을 따라 난 배수구의 앞 끝
-	var quay: int = k.mass(Vector3(-400.0, GROUND, BACK - 4.0), Vector3(2800.0, GROUND + 66.0, EDGE), {"sides": "t", "look": "floor", "hollow": true})
-	for e in spans:
-		var s: Vector2 = e
-		k.block(Vector3(s.x, GROUND, DRAIN), Vector3(s.y, GROUND + 6.0, EDGE - 3.0), Kit.M.FLOOR, f)
-		k.block(Vector3(s.x, GROUND + 5.0, BACK), Vector3(s.y, GROUND + 66.0, EDGE - 2.0), Kit.M.CONCRETE, c)
-		# 바닥 끝에 박은 쇠 모서리
-		k.block(Vector3(s.x, GROUND + 0.6, EDGE - 4.0), Vector3(s.y, GROUND + 13.0, EDGE), Kit.M.PAINT, {"tint": Parts.STEEL, "wear": 0.6, "r": 1.1, "b": Vector4(0.7, 0.0, 0.0, 0.0)})
-	for e in pits:
-		var s: Vector2 = e
-		k.block(Vector3(s.x, GROUND, DRAIN), Vector3(s.y, GROUND + 6.0, BEHIND), Kit.M.FLOOR, f)
-		k.block(Vector3(s.x, GROUND + DEEP + 2.0, BACK), Vector3(s.y, GROUND + 66.0, EDGE - 2.0), Kit.M.CONCRETE, c)
-		k.block(Vector3(s.x, GROUND + DEEP + 0.6, EDGE - 4.0), Vector3(s.y, GROUND + DEEP + 9.0, EDGE), Kit.M.PAINT, {"tint": Parts.STEEL, "wear": 0.6, "r": 1.1, "b": Vector4(0.7, 0.0, 0.0, 0.0)})
-	# 배수구. 물때로 검어서 바닥 저쪽 끝에 밝은 줄이 서지 않는다
-	k.block(Vector3(-400.0, GROUND, BACK - 4.0), Vector3(2800.0, GROUND + 6.0, DRAIN), Kit.M.FLOOR, {"tint": Parts.CONC * 0.36, "b": Vector4(176.0, 0.40, 0.0, 0.0), "wear": 0.7, "r": 0.8})
-	# 앞 모서리의 바랜 흰 칠. 한 번에 칠한 것이 아니라 토막마다 닳은 모양이 다르다. 가시 도랑에는 칠하지 않는다
-	for e in [Vector2(-60.0, a.x - 4.5), Vector2(a.y + 4.5, b.x - 4.5), Vector2(b.y + 4.5, 2660.0)]:
-		var s: Vector2 = e
-		var x: float = s.x
-		var i: int = 0
-		while x < s.y - 1.0:
-			var to: float = minf(x + [212.0, 268.0, 178.0, 244.0, 231.0][i % 5], s.y)
-			if s.y - to < 70.0:
-				to = s.y
-			p.lip(x, to, GROUND, 3.0, EDGE + 0.6, 0.14)
-			x = to + 0.7
-			i += 1
-	k.close()
+	p.ground(map, BACK, EDGE)
 	# 물이 고인 자리. 낮은 곳과 관 아래다. 승강로의 빛과 등이 비친다.
 	for e in [[1306.0, -112.0, 92.0, 40.0], [1586.0, -36.0, 70.0, 22.0], [736.0, -96.0, 50.0, 34.0], [1184.0, -186.0, 46.0, 30.0], [2370.0, -196.0, 64.0, 40.0], [2150.0, -60.0, 70.0, 24.0], [250.0, -58.0, 84.0, 26.0], [520.0, -118.0, 60.0, 30.0]]:
 		k.mark(Kit.K.POOL, Vector3(float(e[0]), GROUND, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color.BLACK, 1.0)
@@ -340,60 +298,12 @@ func _quay() -> void:
 		k.mark(Kit.K.TYRE, Vector3(float(e[0]), GROUND, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color.BLACK, 0.9, Vector4(6.0, 0.0, 0.0, 0.0))
 	for e in [[1344.0, -40.0, 60.0, 26.0], [1482.0, -62.0, 34.0, 26.0], [700.0, -64.0, 40.0, 20.0], [2196.0, -70.0, 40.0, 22.0]]:
 		k.mark(Kit.K.OIL, Vector3(float(e[0]), GROUND, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color.BLACK, 0.9)
-	# 가시 도랑. 가시의 x 는 판정이 정한 폭에서 게임의 예전 그림과 같은 셈으로 나온다
-	for i in pits.size():
-		var s: Dictionary = map["spikes"][i]
-		var mid: float = float(s["x"])
-		var half: float = float(s["w"]) * 0.5
-		var first: float = mid - floorf(half) + 18.0
-		var xs: Array = []
-		for j in int((mid + half - 12.0 - (first - 6.0)) / 24.0) + 1:
-			xs.append(first + 24.0 * float(j))
-		p.trench((pits[i] as Vector2).x, (pits[i] as Vector2).y, GROUND, DEEP, BEHIND, EDGE, 570.0, xs, quay)
 	# 바닥판 앞면의 자국
 	var z: float = EDGE - 2.0
-	for e in spans:
-		var s: Vector2 = e
-		# 가시 도랑이 가까워지는 자리에만 칠한 흰 빗금. 노랑은 움직이는 것의 색이라 바닥에는 쓰지 않는다
-		for x in [s.x + 47.0, s.y - 47.0]:
-			if float(x) > -60.0 and float(x) < 2660.0:
-				k.mark(Kit.K.HAZARD, Vector3(float(x), GROUND + 24.0, z), Vector2(46.0, 7.0), Kit.F.WALL, Color(0.34, 0.33, 0.30), 0.60, Vector4(15.0, 1.0, 0.0, 0.0))
 	for e in [[92.0, 30.0], [418.0, 44.0], [640.0, 26.0], [880.0, 40.0], [1040.0, 24.0], [1192.0, 34.0], [1410.0, 40.0], [1560.0, 28.0], [1760.0, 30.0], [1930.0, 44.0], [2170.0, 36.0], [2372.0, 46.0], [2540.0, 26.0]]:
 		k.mark(Kit.K.RUN, Vector3(float(e[0]), GROUND + 42.0, z), Vector2(float(e[1]), 32.0), Kit.F.WALL, Color(0.085, 0.075, 0.064), 0.80, Vector4(8.0, 0.5, 0.0, 0.0))
 	for e in [[250.0, 60.0], [1300.0, 70.0], [2440.0, 60.0]]:
 		k.mark(Kit.K.BLEACH, Vector3(float(e[0]), GROUND + 44.0, z), Vector2(float(e[1]), 30.0), Kit.F.WALL, Color(0.44, 0.43, 0.41), 0.40, Vector4(9.0, 0.0, 0.0, 0.0))
-
-# 바닥 아래. 앞으로 내민 바닥판을 콘크리트 받침이 떠받치고, 그 밑으로 급수관과 전선관이 방의 이 끝에서 저 끝까지 지난다.
-# 관은 벽에 박은 쇠 팔이 같은 간격으로 받친다. 등은 받침 사이의 가운데마다 하나씩 있다.
-func _under() -> void:
-	var wall: float = -34.0
-	const BAY: float = 440.0
-	_in("low")
-	k.block(Vector3(-400.0, GROUND + 60.0, -80.0), Vector3(2800.0, 1100.0, wall), Kit.M.CONCRETE, {"tint": Parts.CONC * 0.8, "b": Vector4(146.0, 96.0, 1.0, 1.0), "wear": 0.5})
-	for i in 8:
-		var x: float = -60.0 + BAY * float(i)
-		var c: Dictionary = {"tint": Parts.CONC * 0.9, "b": Vector4(1000.0, 400.0, 0.4, 0.6), "wear": 0.9, "r": 1.6}
-		k.mass(Vector3(x - 15.0, GROUND + 66.0, wall), Vector3(x + 15.0, GROUND + 84.0, -2.0), {"sides": "lr"})
-		k.block(Vector3(x - 15.0, GROUND + 66.0, wall), Vector3(x + 15.0, GROUND + 84.0, -2.0), Kit.M.CONCRETE, c)
-		k.close()
-		# 받침 밑의 기둥. 벽에서 조금 나와 짐을 땅으로 내린다. 관은 이 기둥 앞을 지난다
-		k.mass(Vector3(x - 15.0, GROUND + 84.0, wall), Vector3(x + 15.0, 1100.0, -31.0), {"sides": "lr"})
-		k.block(Vector3(x - 15.0, GROUND + 84.0, wall), Vector3(x + 15.0, 1100.0, -31.0), Kit.M.CONCRETE, c)
-		k.close()
-		k.mark(Kit.K.RUN, Vector3(x, GROUND + 130.0, -31.0), Vector2(13.0, 44.0), Kit.F.WALL, Color(0.075, 0.068, 0.058), 0.8, Vector4(6.0, 0.4, 0.0, 0.0))
-		p.tube(Vector3(x + BAY * 0.5, GROUND + 70.6, -8.0), 17.0, 40.0, G.LOW, Color(1.0, 0.90, 0.74))
-	# 굵은 급수관 하나와 가는 전선관 둘. 방의 끝에서 끝까지 끊기지 않고 지난다
-	var y: float = GROUND + 130.0
-	p.pipe(Vector3(-400.0, y, -17.0), Vector3(2800.0, y, -17.0), 8.0, Color(0.190, 0.190, 0.178), 146.67, 0.45)
-	for d in [22.0, 29.0]:
-		k.bar(Kit.S.CYL, Vector3(-400.0, y + float(d), -21.0), Vector3(2800.0, y + float(d), -21.0), 2.4, 2.4, Kit.M.GALV, {"tint": Parts.ZINC * 0.7, "r": 0.2, "b": Vector4(0.3, 0.0, 0.0, 0.0)})
-	for i in 22:
-		var x: float = -60.0 + 73.3 + 146.67 * float(i)
-		p.saddle(Vector3(x, y, -17.0), 8.0, wall)
-		p.plate(Vector3(x - 1.6, y + 16.0, -24.0), Vector3(x + 1.6, y + 33.0, -17.6), Parts.STEEL * 0.8, 0.5)
-	for x in [234.0, 1260.0, 2286.0]:
-		p.valve(Vector3(float(x), y, -17.0), 8.0)
-	_in("near")
 
 # ── 왼쪽 마당. 쌓아 둔 컨테이너 ────────────────────────────
 
