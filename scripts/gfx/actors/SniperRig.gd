@@ -40,6 +40,8 @@ func _init() -> void:
 	hip_gap = 2.4
 	grip_b = Vector2(6.6, -0.2)
 	butt = Vector2(-10.8, -1.0)
+	fling = 0.4
+	gun_ends = [Vector2(-11.0, -3.2), Vector2(-11.0, 2.5), Vector2(30.5, -0.6), Vector2(30.5, -3.5), Vector2(4.2, 3.4), Vector2(3.6, -7.7), Vector2(10.7, -7.6), Vector2(-1.6, 3.9)]
 	sight = Vector2(-3.0, -6.8)
 	eye = Vector2(3.8, -4.2)
 
@@ -231,7 +233,7 @@ func _pose(dt: float) -> void:
 	_g.head = lerpf(0.02 + tilt * 0.30, tilt * 0.85 - 0.14, _aim)
 	_g.ff = Vector2(6.0, 0.0)
 	_g.fa = 0.0
-	_g.bf = Vector2(-16.6, -0.8)
+	_g.bf = Vector2(-16.6, -1.9)
 	_g.ba = 1.15
 	_g.two = 1.0
 	_g.ga = _ang

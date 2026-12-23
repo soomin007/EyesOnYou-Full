@@ -70,6 +70,7 @@ func _init() -> void:
 	limp = deg_to_rad(30.0)
 	edge_light = Vector3(0.62, 1.30, 2.00)
 	grip_b = Vector2(6.8, -0.1)
+	gun_ends = [Vector2(-8.8, -2.9), Vector2(-8.8, 1.5), Vector2(GUN_LEN, -0.8), Vector2(GUN_LEN, -2.8), Vector2(4.6, 5.0), Vector2(2.0, -5.2), Vector2(-1.2, 3.4)]
 	# 겨눈 자세. 무릎을 굽혀 몸을 낮추고 앞으로 기댄다. 먼 쪽 어깨가 앞으로 나가 총열 덮개를 받친다.
 	_fire_pose.hip = Vector2(0.0, -19.0)
 	_fire_pose.lean = 0.30

@@ -533,6 +533,8 @@ var _gun_at: Vector2 = Vector2.ZERO
 var _gun_v: Vector2 = Vector2.ZERO
 var _gun_a: float = 0.0
 var _gun_w: float = 0.0
+var fling: float = 1.0               # 놓친 물건이 튀어 오르는 세기. 무거운 총은 작게 한다
+var gun_ends: PackedVector2Array = [Vector2(-3.0, -1.2), Vector2(-3.0, 1.2), Vector2(3.0, -1.2), Vector2(3.0, 1.2)]   # 떨어진 물건이 바닥에 닿는 귀퉁이들
 
 # 뒤로(등 뒤에서 맞았으면 앞으로) 넘어가 눕고, 총은 손에서 빠져 따로 떨어진다.
 func _pose_dying(t: float, dt: float) -> void:
@@ -541,8 +543,8 @@ func _pose_dying(t: float, dt: float) -> void:
 		_drop.copy(st)
 		_gun_at = Vector2(bones[GUN].z, bones[GUN].w)
 		_gun_a = bone_angle(GUN)
-		_gun_v = Vector2(26.0 if _fell_forward else 40.0, -120.0)
-		_gun_w = 7.0 if _fell_forward else -8.0
+		_gun_v = Vector2(26.0 if _fell_forward else 40.0, -120.0) * fling
+		_gun_w = (7.0 if _fell_forward else -8.0) * fling
 		var reach_x: float = thigh + shin
 		if _fell_forward:
 			_lie.hip = Vector2(3.0, -4.8)
@@ -583,14 +585,7 @@ func _pose_dying(t: float, dt: float) -> void:
 	if knee > 0.0:
 		st.hip.y -= knee
 		solve()
-	_gun_v.y += 620.0 * dt
-	_gun_at += _gun_v * dt
-	_gun_a += _gun_w * dt
-	if _gun_at.y > -1.2:
-		_gun_at.y = -1.2
-		_gun_v = Vector2(_gun_v.x * 0.4, -_gun_v.y * 0.28 if _gun_v.y > 60.0 else 0.0)
-		_gun_w *= 0.3
-		_gun_a = lerpf(_gun_a, roundf(_gun_a / PI) * PI, 0.5)
+	_fall_gun(dt)
 	put(GUN, _gun_at, _gun_a)
 	put(PACK, tip(CHEST, Vector2.ZERO), bone_angle(CHEST))
 	put(BREAST, tip(CHEST, Vector2.ZERO), bone_angle(CHEST))
@@ -602,6 +597,30 @@ func _pose_dying(t: float, dt: float) -> void:
 		var on_floor: bool = grounded() if host != null else global_position.y >= _floor - 1.0
 		_stand = ease_to(_stand, 1.0 if on_floor else 0.0, 14.0, dt)
 		put(SHADE, Vector2((bones[HIP].z + bones[CHEST].z) * 0.5, 0.0), 0.0, _stand * lerpf(0.9, 1.5, clampf(t / 0.45, 0.0, 1.0)))
+
+# 놓친 총이 떨어진다. 개머리, 탄창, 조준경, 총구 가운데 먼저 닿은 귀퉁이가 튀고, 그 힘으로 총이 돌아 두 귀퉁이로 눕는다.
+func _fall_gun(dt: float) -> void:
+	const SPIN: float = 90.0          # 총이 돌지 않으려는 정도(길이의 제곱을 12로 나눈 값보다 조금 크게)
+	_gun_v.y += 620.0 * dt
+	_gun_at += _gun_v * dt
+	_gun_a += _gun_w * dt
+	var low := Vector2(0.0, -INF)
+	for c in gun_ends:
+		var r: Vector2 = c.rotated(_gun_a)
+		if r.y > low.y:
+			low = r
+	var deep: float = _gun_at.y + low.y
+	if deep <= 0.0:
+		return
+	_gun_at.y -= deep
+	var hit: float = _gun_v.y + _gun_w * low.x
+	if hit > 0.0:
+		var push: float = hit * (1.28 if hit > 60.0 else 1.0) / (1.0 + low.x * low.x / SPIN)
+		_gun_v.y -= push
+		_gun_w -= low.x * push / SPIN
+	var rub: float = pow(0.0001, dt)
+	_gun_v.x *= rub
+	_gun_w *= lerpf(rub, 1.0, 0.3)
 
 # 발끝이나 뒤꿈치가 바닥 밑으로 들어간 만큼 발을 들어 올린다. 엎어질 때 발이 세워지기 때문이다.
 func _unsink(sole: Vector2, ang: float) -> Vector2:

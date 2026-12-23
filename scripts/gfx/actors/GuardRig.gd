@@ -53,6 +53,7 @@ func _init() -> void:
 	hip_gap = 3.2
 	grip_b = Vector2(6.6, 0.1)
 	butt = Vector2(-8.4, -0.8)
+	gun_ends = [Vector2(-8.5, -2.9), Vector2(-8.5, 1.4), Vector2(14.5, -1.2), Vector2(14.5, -2.6), Vector2(5.0, 5.5), Vector2(1.2, -4.5), Vector2(-0.9, 3.5)]
 	sight = Vector2(-2.2, -4.7)
 	eye = Vector2(3.4, -5.0)
 	# 움찔. 윗몸이 뒤로 젖혀지고 총구가 들린다.
@@ -79,7 +80,7 @@ func _init() -> void:
 	_fire_pose.head = 0.06
 	_fire_pose.turn = -0.22
 	_fire_pose.ff = Vector2(8.2, 0.0)
-	_fire_pose.bf = Vector2(-13.0, -0.8)
+	_fire_pose.bf = Vector2(-13.0, -1.7)
 	_fire_pose.ba = 1.10
 	_fire_pose.gun = Vector2(5.0, 11.6)
 	_tell_pose.hip = Vector2(-3.5, -16.0)
