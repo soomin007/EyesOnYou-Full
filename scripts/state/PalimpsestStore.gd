@@ -9,29 +9,34 @@ extends RefCounted
 
 # 기록 재진입(팔림프세스트) 스냅샷 · 완주 런의 막 경계 상태(act0~4 확정 + pending_actN 대기).
 const PALIMPSEST_PATH: String = "user://palimpsest.cfg"
+# 지금 읽고 쓰는 자리. 까닭은 RunStore.path 와 같다.
+static var path: String = PALIMPSEST_PATH
+
+static func _may_write() -> bool:
+	return not GameState.persist_blocked or path != PALIMPSEST_PATH
 
 static func save_act_snapshot() -> void:
-	if GameState.story_mode or GameState.is_side_trip() or GameState.persist_blocked:
+	if GameState.story_mode or GameState.is_side_trip() or not _may_write():
 		return
 	if not GameState.is_act_start(GameState.current_stage):
 		return
 	var act: int = GameState.act_for_stage(GameState.current_stage)
 	var cf := ConfigFile.new()
-	if cf.load(PALIMPSEST_PATH) == OK:
+	if cf.load(path) == OK:
 		# 구조 버전이 바뀐 파일이면 구 스냅샷 전부 폐기(스테이지 재배치와 어긋난 재진입 방지).
 		if int(cf.get_value("meta", "version", 0)) != RunStore.RUN_VERSION:
 			cf = ConfigFile.new()
 	cf.set_value("meta", "version", RunStore.RUN_VERSION)
 	RunStore.store_run_state(cf, "pending_act%d" % act)
-	cf.save(PALIMPSEST_PATH)
+	cf.save(path)
 
 # 엔딩 도달 · 이번 런이 지나온 막 경계 pending을 확정 스냅샷으로 승격.
 # 재진입 런은 진입한 막부터의 구간만 덮어쓴다(앞 구간은 이전 완주 기록 유지 = 팔림프세스트).
 static func promote_act_snapshots() -> void:
-	if GameState.persist_blocked:
+	if not _may_write():
 		return
 	var cf := ConfigFile.new()
-	if cf.load(PALIMPSEST_PATH) != OK:
+	if cf.load(path) != OK:
 		return
 	if int(cf.get_value("meta", "version", 0)) != RunStore.RUN_VERSION:
 		return
@@ -44,15 +49,15 @@ static func promote_act_snapshots() -> void:
 			cf.erase_section(pend)
 			promoted = true
 	if promoted:
-		cf.save(PALIMPSEST_PATH)
+		cf.save(path)
 
 # 완주 못 한 런의 잔여 pending 폐기 · 새 런 시작(start_main_game)·재진입 시작에서 호출.
 # (이어하기는 같은 런의 연속이라 pending을 보존한다.)
 static func clear_pending_snapshots() -> void:
-	if GameState.persist_blocked:
+	if not _may_write():
 		return
 	var cf := ConfigFile.new()
-	if cf.load(PALIMPSEST_PATH) != OK:
+	if cf.load(path) != OK:
 		return
 	var changed: bool = false
 	for act in range(GameState.ACTS.size()):
@@ -61,11 +66,11 @@ static func clear_pending_snapshots() -> void:
 			cf.erase_section(pend)
 			changed = true
 	if changed:
-		cf.save(PALIMPSEST_PATH)
+		cf.save(path)
 
 static func has_any_confirmed_snapshot() -> bool:
 	var cf := ConfigFile.new()
-	if cf.load(PALIMPSEST_PATH) != OK:
+	if cf.load(path) != OK:
 		return false
 	if int(cf.get_value("meta", "version", 0)) != RunStore.RUN_VERSION:
 		return false
@@ -77,7 +82,7 @@ static func has_any_confirmed_snapshot() -> bool:
 # 재진입 UI용 요약 · 없으면 빈 사전(그 막은 "기록 없음").
 static func get_act_snapshot_summary(act: int) -> Dictionary:
 	var cf := ConfigFile.new()
-	if cf.load(PALIMPSEST_PATH) != OK:
+	if cf.load(path) != OK:
 		return {}
 	if int(cf.get_value("meta", "version", 0)) != RunStore.RUN_VERSION:
 		return {}
@@ -98,7 +103,7 @@ static func get_act_snapshot_summary(act: int) -> Dictionary:
 # 확정 스냅샷(actN)을 현재 상태로 복원하고 그 막의 첫 스테이지에서 재개. 성공 시 true.
 static func start_reentry(act: int) -> bool:
 	var cf := ConfigFile.new()
-	if cf.load(PALIMPSEST_PATH) != OK:
+	if cf.load(path) != OK:
 		return false
 	if int(cf.get_value("meta", "version", 0)) != RunStore.RUN_VERSION:
 		return false

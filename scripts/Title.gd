@@ -21,6 +21,7 @@ var _f11_hint: UiHint = null
 var _f11_poll_t: float = 0.0
 var _hint: UiHint = null
 var settings_overlay: Control = null
+var _reentry: CanvasLayer = null    # 열려 있는 기록 재진입 창
 var state: int = STATE_MAIN
 # 모드 선택 단계에서 결정, TUTOR 단계에서 사용.
 var picked_story: bool = false
@@ -532,8 +533,8 @@ func _process(delta: float) -> void:
 			_f11_poll_t = 0.5
 			_f11_hint.visible = not OrientationGuard.is_fullscreen_now()
 	# 포커스 가드. 메뉴에서 포커스가 사라지면(예: snu 입력 중 's'(이동 매핑)가 포커스를 이탈시킴)
-	# 첫 버튼으로 회수. 설정창 떠 있을 땐 설정창이 포커스를 가지므로 건드리지 않는다.
-	if settings_overlay == null and _first != null and is_instance_valid(_first) and _first.is_inside_tree():
+	# 첫 버튼으로 회수. 설정이나 재진입 창이 떠 있을 땐 그 창이 포커스를 가지므로 건드리지 않는다.
+	if settings_overlay == null and not is_instance_valid(_reentry) and _first != null and is_instance_valid(_first) and _first.is_inside_tree():
 		if get_viewport().gui_get_focus_owner() == null:
 			_first.grab_focus()
 
@@ -683,7 +684,8 @@ func _on_continue_pressed() -> void:
 
 func _on_reentry_pressed() -> void:
 	# 기록 재진입(팔림프세스트) · 막 경계 선택 오버레이. 선택 시 오버레이가 직접 씬 전환.
-	ReentryOverlay.show(self)
+	if _reentry == null or not is_instance_valid(_reentry):
+		_reentry = ReentryOverlay.show(self)
 
 func _on_tutor_pressed(want_tutorial: bool) -> void:
 	# 새 게임 시작 · 이전 진행 저장(run.cfg) 삭제(이어하기와 분리). 모드는 모드 선택에서 이미 박혔다.

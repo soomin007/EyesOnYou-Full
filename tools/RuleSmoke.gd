@@ -60,6 +60,8 @@ extends Node
 #   ㉔ 갈림길 지도의 손(12-23): 뜨고 1초 안에 눌린 키는 길을 고르지 않는다. 멈췄다 돌아와도 고르던 길에 초점이 남고, 첫 1초 안에
 #      멈춤 메뉴를 열어도 초점이 메뉴에 남아 Enter 가 밑의 길을 고르지 않는다. 초점을 잃어도 방향키를 누르면 돌아온다.
 #   ㉕ 두 번 누르기(12-23): 화면이 멈칫해 클릭 두 번이 한 프레임에 들어와도 길, 스킬, 드라이브 처리는 한 번만 골라진다.
+#   ㉖ 기록 재진입(12-23): 타이틀의 버튼을 두 번 누르거나 Enter 를 두 번 눌러도 막이 골라지지 않아 하던 판이 남는다. 1초 뒤에는 고를 수 있고,
+#      그때 하던 판이 지워진다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -67,7 +69,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
-	"map_hands", "double_pick"]
+	"map_hands", "double_pick", "reentry_hands"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2077,3 +2079,49 @@ func _skill_steps() -> int:
 	for k in GameState.skills:
 		n += int(GameState.skills[k])
 	return n
+
+# ㉖ 기록 재진입 창. 막을 고르면 하던 판이 그 자리에서 지워지므로, 창을 연 손이 막까지 고르면 안 된다.
+const SMOKE_PAGES: String = "user://smoke_palimpsest.cfg"
+
+func _reentry_hands_case() -> void:
+	get_window().size = Vector2i(1280, 720)
+	get_tree().current_scene = null
+	RunStore.path = SMOKE_RUN
+	PalimpsestStore.path = SMOKE_PAGES
+	for how in ["마우스로", "Enter 로"]:
+		GameState.start_main_game()
+		GameState.playthrough_count = 1
+		var cf := ConfigFile.new()
+		cf.set_value("meta", "version", RunStore.RUN_VERSION)
+		for act in GameState.ACTS.size():
+			RunStore.store_run_state(cf, "act%d" % act)
+		cf.save(SMOKE_PAGES)
+		GameState.save_run()
+		SceneRouter.go(get_tree(), SceneRouter.TITLE)
+		var title: Node = await _arrive(SceneRouter.TITLE)
+		await get_tree().create_timer(0.3).timeout
+		var all: Array = []
+		_collect_buttons(title, all, "")
+		var open: Button = all.filter(func(b: Button) -> bool: return b.text == "기록 재진입")[0]
+		open.grab_focus()
+		for again in 2:
+			if how == "마우스로":
+				await _click(open.get_global_rect().get_center())
+			else:
+				await _tap(_key(KEY_ENTER))
+		_check("%s 두 번 눌러도 막이 골라지지 않는다" % how, GameState.has_run() and not GameState.reentry_run, "하던 판 %s" % GameState.has_run())
+		if GameState.reentry_run:
+			await _arrive(SceneRouter.BRIEFING)
+			continue
+		var layers: Array = title.get_children().filter(func(n: Node) -> bool: return n is CanvasLayer and (n as CanvasLayer).layer == 42)
+		_check("창은 하나만 열린다", layers.size() == 1, "%d개" % layers.size())
+		await get_tree().create_timer(1.2).timeout
+		await _tap(_key(KEY_ENTER))
+		_check("1초 뒤의 Enter 는 고른다", GameState.reentry_run and not GameState.has_run())
+		await _arrive(SceneRouter.BRIEFING)
+	get_tree().current_scene.queue_free()
+	DirAccess.remove_absolute(SMOKE_PAGES)
+	PalimpsestStore.path = PalimpsestStore.PALIMPSEST_PATH
+	RunStore.path = RunStore.RUN_PATH
+	GameState.playthrough_count = 0
+	await get_tree().process_frame
