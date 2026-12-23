@@ -14,7 +14,7 @@ func show() -> void:
 	var rl: RefCounted = Rail.new(k)
 	var top: float = 150.0
 	# 천장과 바닥
-	k.block(Vector3(-60.0, top - 80.0, BACK - 260.0), Vector3(3460.0, top, 9.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK, "b": Vector4(150.0, 100.0, 0.9, 0.8)})
+	k.solid(Vector3(-60.0, top - 80.0, BACK - 260.0), Vector3(3460.0, top, 9.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK, "b": Vector4(150.0, 100.0, 0.9, 0.8)}, {"sides": "b"})
 	# 폐역: 타일 벽과 모자이크, 승강장
 	wall(-60.0, 700.0, Kit.M.TILE, {"tint": Color(0.46, 0.45, 0.40), "b": Vector4(0.0, 0.0, 0.9, 0.35)}, top)
 	rl.roundel(250.0, 350.0, BACK, 52.0, {"band": 190.0})

@@ -24,6 +24,11 @@ func track(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> void
 	var wide: float = float(o.get("wide", 56.0))
 	var wood: bool = bool(o.get("wood", true))
 	var d: RandomNumberGenerator = dice(Vector3(x0, y, z))
+	# 침목과 레일은 자갈의 윗면에 놓인 것이라 위에서 내려다본 그림 한 장에 함께 담는다. 자갈이 없으면 빈 틀로 연다
+	if bed > 0.0:
+		_open(Vector3(x0, y + 1.2, z - wide), Vector3(x1, y + bed, z + wide), {"sides": "t", "look": "floor", "tol": 6.0})
+	else:
+		_open(Vector3(x0, y - 0.4, z - 46.0), Vector3(x1, y + 5.6, z + 46.0), {"sides": "t", "look": "floor", "tol": 6.0, "hollow": true})
 	if bed > 0.0:
 		k.block(Vector3(x0, y + 1.2, z - wide), Vector3(x1, y + bed, z + wide), Kit.M.GRAVEL, {"tint": Color(0.105, 0.092, 0.078), "b": Vector4(1.0, 5.0, 0.12, 0.45), "seed": 11})
 	var x: float = x0 + 9.6
@@ -49,6 +54,7 @@ func track(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> void
 			k.put(Kit.S.CONE, Vector3(px, y - 2.0, tz), Vector3(3.0, 2.6, 3.0), Kit.M.PAINT, {"tint": Color(0.080, 0.060, 0.050), "wear": 0.2, "a": Vector4(1.6, 3.0, 0.0, 0.0)})
 			bar(Vector3(px + 5.0, y, tz - 5.0), Vector3(px + 5.0, y - 12.0, tz - 5.0), 1.2, 0.6, DEEP)
 			px += d.randf_range(84.0, 112.0)
+	_shut()
 	settle(was)
 
 func _parts_of(x0: float, x1: float, gone: Array) -> Array:
@@ -91,8 +97,11 @@ func platform(x0: float, x1: float, y: float, foot: float, z0: float, z1: float 
 	var back: float = float(o.get("back", 12.0))
 	var d: RandomNumberGenerator = dice(Vector3(x0, y, z1))
 	var top_mat: int = Kit.M.TILE if int(o.get("tile", 0)) == 1 else Kit.M.FLOOR
+	_open(Vector3(x0, y, z0), Vector3(x1, foot + 6.0, z1), {"sides": "tlr", "look": "floor"})
 	k.block(Vector3(x0, y + 0.2, z0), Vector3(x1, y + 9.0, z1 - 13.0), top_mat, {"tint": Color(0.17, 0.165, 0.150) if top_mat == Kit.M.FLOOR else Color(0.20, 0.19, 0.165), "seed": 14, "b": Vector4(64.0, 0.25, 0.0, 0.0) if top_mat == Kit.M.FLOOR else Vector4(16.0, 16.0, 0.8, 0.06)})
+	k.card(z1 - back)
 	k.block(Vector3(x0, y + 8.0, z0), Vector3(x1, foot + 6.0, z1 - back), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.72, "seed": 15, "b": Vector4(110.0, 0.0, 1.0, 0.6), "takes": true})
+	k.uncard()
 	var x: float = x0
 	while x < x1 - 1.0:      # 가장자리의 돌
 		var to: float = minf(x + d.randf_range(44.0, 62.0), x1)
@@ -108,6 +117,8 @@ func platform(x0: float, x1: float, y: float, foot: float, z0: float, z1: float 
 			if d.randf() > 0.07:
 				k.block(Vector3(x, y - 0.35, z1 - 34.0), Vector3(x + 9.2, y + 0.6, z1 - 15.0), Kit.M.PAINT, {"shape": Kit.S.BOX, "tint": Color(0.215, 0.190, 0.130) * d.randf_range(0.7, 1.1), "wear": 0.6, "r": 0.3, "b": Vector4(0.2, 0.0, 0.0, 0.3)})
 			x += 9.8
+	_shut()
+	k.card(z1 - back)
 	k.mark(Kit.K.SOOT, Vector3((x0 + x1) * 0.5, foot - 8.0, z1 - back), Vector2((x1 - x0) * 0.5, 16.0), Kit.F.WALL, Color.BLACK, 0.7)
 	for e in o.get("holes", []):
 		k.block(Vector3(float(e) - 22.0, y + 13.0, z1 - back - 6.0), Vector3(float(e) + 22.0, foot + 1.0, z1 - back + 0.2), Kit.M.PLAIN, HOLE)
@@ -119,6 +130,7 @@ func platform(x0: float, x1: float, y: float, foot: float, z0: float, z1: float 
 		p.sag(Vector3(from, cy, z1 - back + 1.6), Vector3(to, cy, z1 - back + 1.6), d.randf_range(1.0, 3.4), 1.0, Parts.BLACK)
 		k.block(Vector3(to - 1.0, cy - 2.0, z1 - back), Vector3(to + 1.0, cy + 2.4, z1 - back + 3.0), Kit.M.PAINT, {"tint": DEEP, "wear": 0.6})
 		from = to
+	k.uncard()
 	settle(was)
 
 # 끊어져 남은 승강장 조각. 토막 난 바닥판을 콘크리트 받침벽이 받친다. y 는 밟는 윗면이다. cut 은 slab() 과 같다.
@@ -137,7 +149,11 @@ func fragment(x0: float, x1: float, y: float, foot: float, z0: float, z1: float 
 			free = free and (c + half < float(q[0]) or c - half > float(q[1]))
 		if not free:
 			continue
-		k.put(Kit.S.ROCK, Vector3(c, (y + 11.0 + foot + 6.0) * 0.5, (z0 + z1) * 0.5 - 8.0), Vector3(half, (foot + 6.0 - y - 11.0) * 0.5, (z1 - z0) * 0.5 - 12.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.6, "a": Vector4(4.0, 14.0, 0.0, 0.0), "r": 1.0, "b": Vector4(0.0, 0.0, 1.0, 0.6)})
+		var mid := Vector3(c, (y + 11.0 + foot + 6.0) * 0.5, (z0 + z1) * 0.5 - 8.0)
+		var body := Vector3(half, (foot + 6.0 - y - 11.0) * 0.5, (z1 - z0) * 0.5 - 12.0)
+		_open(mid - body, mid + body, {"sides": "lr", "tol": 9.0})
+		k.put(Kit.S.ROCK, mid, body, Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.6, "a": Vector4(4.0, 14.0, 0.0, 0.0), "r": 1.0, "b": Vector4(0.0, 0.0, 1.0, 0.6)})
+		_shut()
 	settle(was)
 
 # 바닥보다 높은 선로를 받치는 콘크리트 다리. 객차의 지붕이 홀 바닥에서 200px 넘게 올라가야 할 때 그 밑을 채운다. y 는 레일의 윗면, foot 은 홀의 바닥, z1 은 그 위에 세울 객차의 z1 과 같은 값이다.
@@ -228,7 +244,9 @@ func haunch(x0: float, x1: float, y0: float, z0: float, r: float, o: Dictionary 
 	var was: int = k._p.size()
 	var opt: Dictionary = {"rot": Vector3(0.0, 90.0, 0.0), "tint": Parts.CONC_DARK * 0.9, "a": Vector4(-r * 0.5, r * 0.5, r, 0.0), "b": Vector4(0.0, 0.0, 0.9, 0.7), "takes": true}
 	opt.merge(o, true)
+	k.card(z0 + r * 0.4)      # 굽은 면은 깊이가 하나가 아니다. 가장 많이 보이는 데에 맞춘다
 	k.put(Kit.S.HOLED, Vector3((x0 + x1) * 0.5, y0 + r * 0.5, z0 + r * 0.5), Vector3(r * 0.5, r * 0.5, (x1 - x0) * 0.5), int(o.get("mat", Kit.M.CONCRETE)), opt)
+	k.uncard()
 	settle(was)
 
 # 터널의 단면을 받치는 뼈대 하나. 뒷벽의 기둥, 둥근 귀퉁이, 천장의 보가 한 몸이다. x 는 가운데, y0 은 천장, y1 은 바닥, z0 은 벽면이다.
@@ -429,7 +447,9 @@ func stairs(x: float, y: float, z0: float, z1: float, n: int, dir: float = 1.0, 
 	for i in n:
 		var a: float = x + tread * float(i) * dir
 		var b: float = a + tread * 1.6 * dir
+		_open(Vector3(minf(a, b), y - rise * float(i + 1), z0), Vector3(maxf(a, b), y - rise * float(i) + 2.0, z1 - 3.0), {"sides": "tl" if dir > 0.0 else "tr"})
 		k.block(Vector3(minf(a, b), y - rise * float(i + 1), z0), Vector3(maxf(a, b), y - rise * float(i) + 2.0, z1 - 3.0), Kit.M.CONCRETE, {"tint": tint, "r": 0.5, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.7, 0.5)})
+		_shut()
 	var slope := Vector3(tread * dir, -rise, 0.0).normalized()
 	var side: Vector3 = Vector3(x + half.x * dir, y - half.y, z1 - 2.0) + Vector3(0.0, 7.0, 0.0)
 	k.put(Kit.S.BOX, side, Vector3(half.length() + 6.0, 11.0, 2.0), Kit.M.CONCRETE, {"quat": Quaternion(Vector3.RIGHT if dir > 0.0 else Vector3.LEFT, slope), "tint": tint, "r": 0.8, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.8, 0.5), "takes": true})
@@ -449,12 +469,14 @@ func stairs(x: float, y: float, z0: float, z1: float, n: int, dir: float = 1.0, 
 		var d: RandomNumberGenerator = dice(top)
 		var bx: float = top.x + 3.0 * dir
 		var z: float = z0
+		k.fold(Vector2(bx - 1.0 * dir, z1), Vector2(bx - 1.0 * dir, z0), top.y - 96.0, top.y + 2.0)
 		while z < z1 - 2.0:      # 출구를 막은 널. 틈이 고르지 않고 둘은 비스듬히 덧댔다
 			var w: float = d.randf_range(9.0, 14.0)
 			k.block(Vector3(bx - 1.0, top.y - 86.0 - d.randf_range(0.0, 6.0), z), Vector3(bx + 1.0, top.y + 1.0, minf(z + w, z1)), Kit.M.BOARD, {"tint": WOOD * d.randf_range(0.5, 0.9), "b": Vector4(0.0, 1.0, 0.0, 0.3), "r": 0.3})
 			z += w + d.randf_range(1.6, 5.0)
 		for e in [[-22.0, -30.0], [-58.0, -50.0]]:
 			bar(Vector3(bx - 2.2 * dir, top.y + float(e[0]), z0), Vector3(bx - 2.2 * dir, top.y + float(e[1]), z1), 1.0, 4.4, WOOD * 0.6, Kit.M.BOARD, {"b": Vector4(0.0, 1.0, 0.0, 0.3)})
+		k.unfold()
 		var shaft: float = float(o.get("shaft", 150.0))
 		var a: float = minf(top.x, top.x + shaft * dir)
 		var b: float = maxf(top.x, top.x + shaft * dir)
@@ -486,24 +508,29 @@ func adit(x: float, y: float, z: float, r: float = 92.0, o: Dictionary = {}) -> 
 	var roof: float = y - r * 1.62
 	var back: float = z - thick - deep
 	var soil: Dictionary = {"tint": Color(0.062, 0.052, 0.042), "a": Vector4(5.0, 22.0, 0.0, 0.0), "b": Vector4(0.25, 7.0, 0.2, 0.0)}
-	for s in [-1.0, 1.0]:
-		k.put(Kit.S.ROCK, Vector3(x + (a + 16.0) * float(s), y - h * 0.5, (z - thick + back) * 0.5), Vector3(16.0, h * 0.5, deep * 0.5), Kit.M.GRAVEL, soil)
 	k.put(Kit.S.ROCK, Vector3(x, roof - 14.0, (z - thick + back) * 0.5), Vector3(a + 30.0, 14.0, deep * 0.5), Kit.M.GRAVEL, soil)
+	_open(Vector3(x - a - 30.0, y, back), Vector3(x + a + 30.0, y + 8.0, z), {"sides": "t"})
 	k.block(Vector3(x - a - 30.0, y, back), Vector3(x + a + 30.0, y + 8.0, z), Kit.M.GRAVEL, {"tint": Color(0.074, 0.060, 0.047), "b": Vector4(0.5, 5.0, 0.25, 0.0)})
+	_shut()
 	k.block(Vector3(x - a - 30.0, roof - 30.0, back - 6.0), Vector3(x + a + 30.0, y + 8.0, back), Kit.M.PLAIN, HOLE)
-	# 지보. 간격이 조금씩 다르고, 사이에 널을 끼워 흙을 막았다
+	# 지보. 간격이 조금씩 다르고, 사이에 널을 끼워 흙을 막았다. 흙벽과 널과 기둥은 굴의 옆면 한 장에 담는다
 	var fz: Array = [z - thick - 10.0, z - thick - deep * 0.36, z - thick - deep * 0.70]
-	for i in fz.size():
-		var q: float = float(fz[i])
-		var c: Color = RUSTY * (0.80 - 0.12 * float(i))
-		for s in [-1.0, 1.0]:
-			p.beam(Vector3(x + (a - 6.0) * float(s), roof + 7.0, q), Vector3(x + (a - 6.0) * float(s), y, q), 5.0, 5.0, c, 0.8, 90.0, 1.2, 1.4)
-			bar(Vector3(x + (a - 7.0) * float(s), roof + 26.0, q), Vector3(x + (a - 26.0) * float(s), roof + 9.0, q), 1.8, 2.6, c)
-		p.beam(Vector3(x - a, roof + 6.0, q), Vector3(x + a, roof + 6.0, q), 5.0, 5.0, c, 0.8, 0.0, 1.2, 1.4)
 	for s in [-1.0, 1.0]:
+		var in_: float = x + a * float(s)
+		var out: float = x + (a + 32.0) * float(s)
+		_open(Vector3(minf(in_, out), roof - 30.0, back), Vector3(maxf(in_, out), y + 8.0, z - thick), {"sides": "l" if float(s) > 0.0 else "r", "tol": 12.0})
+		k.put(Kit.S.ROCK, Vector3(x + (a + 16.0) * float(s), y - h * 0.5, (z - thick + back) * 0.5), Vector3(16.0, h * 0.5, deep * 0.5), Kit.M.GRAVEL, soil)
 		for j in 5:
 			var by: float = y - 8.0 - float(j) * (y - roof - 10.0) / 5.0
 			k.block(Vector3(x + (a + 1.0) * float(s) - 1.4, by - 12.0, z - thick - deep * 0.68), Vector3(x + (a + 1.0) * float(s) + 1.4, by, z - thick - 6.0), Kit.M.BOARD, {"tint": WOOD * 0.42, "b": Vector4(0.0, 1.0, 0.3, 0.4), "seed": 71 + j})
+		for i in fz.size():
+			var q: float = float(fz[i])
+			var c: Color = RUSTY * (0.80 - 0.12 * float(i))
+			p.beam(Vector3(x + (a - 6.0) * float(s), roof + 7.0, q), Vector3(x + (a - 6.0) * float(s), y, q), 5.0, 5.0, c, 0.8, 90.0, 1.2, 1.4)
+			bar(Vector3(x + (a - 7.0) * float(s), roof + 26.0, q), Vector3(x + (a - 26.0) * float(s), roof + 9.0, q), 1.8, 2.6, c)
+		_shut()
+	for i in fz.size():
+		p.beam(Vector3(x - a, roof + 6.0, float(fz[i])), Vector3(x + a, roof + 6.0, float(fz[i])), 5.0, 5.0, RUSTY * (0.80 - 0.12 * float(i)), 0.8, 0.0, 1.2, 1.4)
 	# 굴의 물을 빼는 관. 천장 보에 매달려 나와 입구에서 꺾이고, 바닥으로 들어간다
 	var px: float = x - a * 0.62
 	run([Vector3(px, roof + 18.0, back), Vector3(px, roof + 18.0, z + 13.0), Vector3(px, y + 2.0, z + 13.0)], 5.0, {"tint": DARK, "wear": 0.6, "bend": 11.0, "ring": 70.0})
@@ -518,7 +545,7 @@ func adit(x: float, y: float, z: float, r: float = 92.0, o: Dictionary = {}) -> 
 		bulb(c, 4.6, power, {"group": int(o.get("group", 1)), "shine": 7.0})
 	# 바닥에 남은 부스러기
 	k.put(Kit.S.HEAP, Vector3(x - r * 0.74, y - 7.0, z + 6.0), Vector3(34.0, 8.0, 20.0), Kit.M.CONCRETE, {"tint": tint * 0.6, "a": Vector4(0.2, 0.2, 0.8, 7.0), "takes": false, "b": Vector4(0.0, 0.0, 0.8, 0.3)})
-	settle(was, Rect2(x - r, y - h, r * 2.0, h), z, deep)
+	settle(was)
 	return Rect2(x - r * 1.5, y - h, r * 3.0, h)
 
 # ── 객차 ──────────────────────────────────────────────────

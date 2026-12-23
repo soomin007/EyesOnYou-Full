@@ -51,40 +51,53 @@ func _shut() -> void:
 
 # 부품 하나를 짓고 난 뒤, from 번째부터의 도형을 그림에 나눠 담는다. 이미 묶인 도형은 건드리지 않으므로 부품이 다른 부품을 불러도 된다.
 #   앞뒤로 뻗은 가는 것(까치발, 벽에서 나온 팔, 비스듬한 판)은 접힌 면으로 놓는다. x 가 같은 것끼리 한 장에 모은다.
-#   옆면이나 윗면이 눈에 띄게 보이는 상자는 덩어리로 만든다.
-#   나머지는 깊이가 12px 안에서 이어지는 것끼리 한 장에 모은다. 한 물건의 부분이 서로 미끄러지지 않는다.
+#   옆면이나 윗면이 눈에 띄게 보이는 상자는 덩어리로 만든다. 그 윗면에 납작하게 놓인 것도 그 덩어리에 든다.
+#   나머지에서 넓은 것은 제 깊이를 갖고, 작은 것은 맞닿은 넓은 것의 깊이를 따른다. 그래서 문짝에 달린 손잡이가 문에서 미끄러지지 않는다.
 # 벽을 뚫는 부품은 hole(벽에 난 구멍의 네모), z(벽의 앞면), deep(굴의 깊이)도 적는다. 굽은 안쪽 벽은 면으로 나눌 수 없으므로,
-# 앞뒤로 40px 넘게 이어지는 것을 바로 앞에서 본 원근 그림 한 장에 담아 벽보다 조금 뒤에 둔다. 그림은 구멍보다 사방으로 넓어서 카메라가 비켜서도 테두리에 틈이 나지 않는다.
+# 앞뒤로 40px 넘게 이어지거나 벽보다 뒤에 있는 것을 바로 앞에서 본 원근 그림 한 장에 담아 벽보다 조금 뒤에 둔다. 그림은 구멍보다 사방으로 넓어서 카메라가 비켜서도 테두리에 틈이 나지 않는다.
 func settle(from: int, hole: Rect2 = Rect2(), z: float = 0.0, deep: float = 0.0) -> void:
 	var cave: Array[int] = []
-	var fronts: Array[float] = []
+	var seats: Array = []      # 그림의 깊이들. [깊이, 화면에서 차지하는 네모]
+	var tops: Array = []       # 윗면을 굽는 덩어리들. [번호, 상자]
 	var arms: Array = []
 	var rest: Array = []
+	var loose: Array = []
 	for i in range(from, k._p.size()):
 		var e: Dictionary = k._p[i]
 		if int(e["own"]) >= 0 or int(e["fold"]) >= 0 or not is_nan(float(e["z"])):
 			continue
 		var b: AABB = k._bounds(e)
+		if hole.size.x > 0.0 and (b.size.z >= 40.0 or b.end.z < z - 3.0):
+			cave.append(i)
+			continue
+		var sides: String = _sides(e, b)
+		if sides == "":
+			loose.append([i, b])
+			continue
+		var soft: bool = int(e["s"]) in [Kit.S.HBEAM, Kit.S.CHANNEL, Kit.S.ANGLE, Kit.S.WAVE, Kit.S.RAGGED, Kit.S.ROCK]
+		var m: int = _open(b.position + Vector3.ONE * 0.05, b.end - Vector3.ONE * 0.05, {"sides": sides, "tol": 8.0 if soft else 3.0, "hollow": int(e["s"]) == Kit.S.GRATE})
+		_shut()
+		e["own"] = m
+		e["z"] = b.end.z - 0.05
+		seats.append([b.end.z - 0.05, Rect2(b.position.x, b.position.y, b.size.x, b.size.y)])
+		if sides.contains("t"):
+			tops.append([m, b])
+	for one in loose:
+		var i: int = one[0]
+		var b: AABB = one[1]
+		var e: Dictionary = k._p[i]
+		var on: int = _lying(b, tops)
+		if on >= 0:
+			e["own"] = int(tops[on][0])
+			e["z"] = (tops[on][1] as AABB).end.z - 0.05
+			continue
 		var arm: Array = _arm(e, b)
 		if not arm.is_empty():
 			arm.append(i)
 			arms.append(arm)
 			continue
-		var sides: String = _sides(e, b)
-		if sides != "":
-			var soft: bool = int(e["s"]) in [Kit.S.HBEAM, Kit.S.CHANNEL, Kit.S.ANGLE, Kit.S.WAVE, Kit.S.RAGGED, Kit.S.ROCK]
-			var m: int = _open(b.position + Vector3.ONE * 0.05, b.end - Vector3.ONE * 0.05, {"sides": sides, "tol": 8.0 if soft else 3.0, "hollow": int(e["s"]) == Kit.S.GRATE})
-			_shut()
-			e["own"] = m
-			e["z"] = b.end.z - 0.05
-			fronts.append(b.end.z - 0.05)
-			continue
-		if hole.size.x > 0.0 and b.size.z >= 40.0:
-			cave.append(i)
-			continue
-		rest.append([(e["at"] as Vector3).z if Kit.ROUND.has(int(e["s"])) else b.end.z, maxf(1.0, b.size.x * b.size.y), i])
-	_stack(rest, fronts)
-	_lean(arms)
+		rest.append([(e["at"] as Vector3).z if Kit.ROUND.has(int(e["s"])) else b.end.z, Rect2(b.position.x, b.position.y, b.size.x, b.size.y), i])
+	_stack(_ringed(rest, _lean(arms)), seats)
 	if not cave.is_empty():
 		var back: float = z - clampf(deep * 0.3, 12.0, 60.0)
 		var wide: Rect2 = hole.grow(26.0)
@@ -123,7 +136,7 @@ func _arm(e: Dictionary, b: AABB) -> Array:
 
 # 따로 구울 만큼 넓게 보이는 면. 화면 끝에서 옆면은 깊이의 0.46 배, 윗면과 아랫면은 0.23 배까지 드러난다.
 func _sides(e: Dictionary, b: AABB) -> String:
-	const SEEN: float = 400.0      # 화면에서 이만큼(제곱 px) 안 되면 굽지 않는다
+	const SEEN: float = 300.0      # 화면에서 이만큼(제곱 px) 안 되면 굽지 않는다
 	if not int(e["s"]) in [Kit.S.BOX, Kit.S.HBEAM, Kit.S.CHANNEL, Kit.S.ANGLE, Kit.S.WAVE, Kit.S.GRATE, Kit.S.RAGGED, Kit.S.ROCK] or b.size.z < (100.0 if int(e["s"]) == Kit.S.ROCK else 16.0):
 		return ""
 	var q := Basis(e["q"] as Quaternion)
@@ -138,33 +151,58 @@ func _sides(e: Dictionary, b: AABB) -> String:
 		out += "tb"
 	return out
 
-# 깊이가 이어지는 것끼리 한 장에 모은다. 덩어리의 앞면에 붙은 것은 그 앞면의 그림에 담는다.
-func _stack(rest: Array, fronts: Array[float]) -> void:
-	const NEXT: float = 12.0
-	const DEEP: float = 40.0
-	rest.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
-	var at: int = 0
-	while at < rest.size():
-		var to: int = at
-		var w: float = 0.0
-		var zw: float = 0.0
-		while to < rest.size() and (to == at or (float(rest[to][0]) - float(rest[to - 1][0]) < NEXT and float(rest[to][0]) - float(rest[at][0]) < DEEP)):
-			w += float(rest[to][1])
-			zw += float(rest[to][1]) * float(rest[to][0])
-			to += 1
-		var z: float = zw / w
-		for f in fronts:
-			if absf(f - z) < NEXT:
-				z = f
-				break
-		for j in range(at, to):
-			k._p[int(rest[j][2])]["z"] = z
-		at = to
+# 덩어리의 윗면에 납작하게 놓인 것이면 tops 에서 몇 번째인지, 아니면 -1 을 돌려준다.
+func _lying(b: AABB, tops: Array) -> int:
+	for i in tops.size():
+		var t: AABB = tops[i][1]
+		var y: float = t.position.y
+		if b.position.y > y - 9.0 and b.end.y > y - 1.5 and b.end.y < y + 9.0 and b.position.x > t.position.x - 2.0 and b.end.x < t.end.x + 2.0 and b.position.z > t.position.z - 2.0 and b.end.z < t.end.z + 1.0:
+			return i
+	return -1
 
-# 앞뒤로 뻗은 것들을 접힌 면에 담는다. 같은 x 에서 이어지는 것(까치발의 가로대와 빗살과 벽판)은 한 장이다.
-func _lean(arms: Array) -> void:
+# 넓은 것부터 자리를 잡고, 작은 것은 맞닿은 넓은 것의 깊이를 따른다. seats 에는 덩어리의 앞면들이 먼저 들어 있다.
+func _stack(rest: Array, seats: Array) -> void:
+	const WIDE: float = 1600.0     # 화면에서 이보다 넓으면 제 깊이를 갖는다(제곱 px)
+	const NEXT: float = 14.0       # 맞닿은 것끼리 이만큼 안이면 한 깊이로 친다
+	const SAME: float = 4.0        # 이만큼 안이면 떨어져 있어도 한 깊이로 친다. 도구가 어차피 한 장에 담는다
+	rest.sort_custom(func(a: Array, b: Array) -> bool: return (a[1] as Rect2).get_area() > (b[1] as Rect2).get_area())
+	for e in rest:
+		var z: float = e[0]
+		var r: Rect2 = e[1]
+		var wide: bool = r.get_area() > WIDE
+		var gap: float = 1e9
+		var to: float = z
+		for q in seats:
+			var d: float = absf(float(q[0]) - z)
+			if d < gap and d < (SAME if wide or not (q[1] as Rect2).grow(5.0).intersects(r) else NEXT):
+				gap = d
+				to = float(q[0])
+		k._p[int(e[2])]["z"] = to
+		if gap > 1e8:
+			seats.append([z, r])
+
+# 앞뒤로 뻗은 관의 이음 고리나 볼트처럼 접힌 면에 든 것에 감긴 작은 것은 그 면에 함께 담는다. 나머지를 돌려준다.
+func _ringed(rest: Array, made: Array) -> Array:
+	var out: Array = []
+	for e in rest:
+		var r: Rect2 = e[1]
+		var z: float = e[0]
+		var at: int = -1
+		for g in made:
+			var a: Vector2 = g[0]
+			var b: Vector2 = g[1]
+			if r.get_area() < 700.0 and absf(a.x - b.x) < 2.0 and absf(r.get_center().x - a.x) < 4.0 and z < a.y - 3.0 and z > b.y - 1.0 and r.position.y > float(g[2]) - 5.0 and r.end.y < float(g[3]) + 5.0:
+				at = int(g[5])
+		if at >= 0:
+			k._p[int(e[2])]["fold"] = at
+		else:
+			out.append(e)
+	return out
+
+# 앞뒤로 뻗은 것들을 접힌 면에 담는다. 같은 x 에서 이어지는 것(까치발의 가로대와 빗살과 벽판)은 한 장이다. 만든 면들을 돌려준다.
+func _lean(arms: Array) -> Array:
 	arms.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as Vector2).x < (b[0] as Vector2).x)
-	var made: Array = []      # [앞, 뒤, 위, 아래, 번호들]
+	var made: Array = []      # [앞, 뒤, 위, 아래, 번호들, 면의 번호]
 	for e in arms:
 		var a: Vector2 = e[0]
 		var b: Vector2 = e[1]
@@ -189,8 +227,10 @@ func _lean(arms: Array) -> void:
 		k.fold(g[0], g[1], float(g[2]) - 1.0, float(g[3]) + 1.0)
 		var n: int = k.folds.size() - 1
 		k.unfold()
+		g.append(n)
 		for i in g[4]:
 			k._p[int(i)]["fold"] = n
+	return made
 
 # ── 재료 ──────────────────────────────────────────────────
 
@@ -566,7 +606,7 @@ func road(x0: float, x1: float, y: float, z0: float, z1: float = 9.0, o: Diction
 	var out: int = _open(Vector3(x0, y, z0), Vector3(x1, y + float(o.get("deep", 260.0)), z1), {"sides": "t", "look": "floor"})
 	k.block(Vector3(x0, y, z0), Vector3(x1, y + thick, z1 - (7.0 if curb else 0.0)), mat, {"tint": o.get("tint", Color(0.074, 0.074, 0.076)), "b": o.get("b", Vector4(0.6, 0.6, 0.45, 0.0)), "seed": seed_, "r": 0.6})
 	k.block(Vector3(x0, y + thick, z0), Vector3(x1, y + thick + under, z1 - 3.0), Kit.M.GRAVEL, {"tint": Color(0.096, 0.086, 0.074), "b": Vector4(0.95, 4.6, 0.10, 0.0), "seed": seed_ + 1})
-	k.block(Vector3(x0, y + thick + under, z0), Vector3(x1, y + float(o.get("deep", 260.0)), z1 - 5.0), Kit.M.GRAVEL, {"tint": Color(0.074, 0.060, 0.047), "b": Vector4(0.16, 6.2, 0.15, 0.0), "seed": seed_ + 2})
+	k.block(Vector3(x0, y + thick + under, z0), Vector3(x1, y + float(o.get("deep", 260.0)), z1 - 4.0), Kit.M.GRAVEL, {"tint": Color(0.074, 0.060, 0.047), "b": Vector4(0.16, 6.2, 0.15, 0.0), "seed": seed_ + 2})
 	if curb:      # 1 m 짜리 돌을 이어 놓은 경계석. 돌마다 높이와 빛깔이 조금씩 다르다
 		var d: RandomNumberGenerator = dice(Vector3(x0, y, z1))
 		var x: float = x0
