@@ -489,10 +489,14 @@ func _track(m: Dictionary, x0: float, x1: float, legs: Array) -> void:
 	for x in legs:
 		p.beam(Vector3(float(x), y + 22.0, z), Vector3(float(x), GROUND, z), 6.0, 7.0, Parts.STEEL, 0.55)
 		p.plate(Vector3(float(x) - 11.0, GROUND - 2.5, z - 12.0), Vector3(float(x) + 11.0, GROUND, z + 12.0), Parts.STEEL, 0.7)
-	# 승강대가 닿아 서는 완충기
+	# 승강대가 닿아 서는 완충기. 버팀대에 기댄 쇠판과 검은 고무
 	var half: float = float(m["w"]) * 0.5
-	for x in [(m["from"] as Vector2).x - half - 7.0, (m["to"] as Vector2).x + half + 7.0]:
-		p.plate(Vector3(float(x) - 6.0, y - 20.0, z - 7.0), Vector3(float(x) + 6.0, y - 2.0, z + 7.0), AMBER, 0.55)
+	for e in [[(m["from"] as Vector2).x - half - 1.0, -1.0], [(m["to"] as Vector2).x + half + 1.0, 1.0]]:
+		var x: float = e[0]
+		var d: float = e[1]
+		k.put(Kit.S.CYL, Vector3(x + 3.5 * d, y - 12.0, z), Vector3(5.2, 3.5, 5.2), Kit.M.RUBBER, {"rot": Vector3(0.0, 0.0, 90.0), "tint": Color(0.030, 0.030, 0.031), "r": 1.4})
+		p.plate(Vector3(x + 8.2 * d - 1.2, y - 21.0, z - 8.0), Vector3(x + 8.2 * d + 1.2, y - 2.0, z + 8.0), AMBER * 0.75, 0.55)
+		k.bar(Kit.S.ANGLE, Vector3(x + 9.0 * d, y - 19.0, z), Vector3(x + 25.0 * d, y - 2.0, z), 2.2, 2.2, Kit.M.PAINT, {"tint": Parts.STEEL, "wear": 0.4, "r": 0.2, "a": Vector4(1.0, 0.0, 0.0, 0.0), "b": Vector4(0.5, 0.0, 0.0, 0.0)})
 
 # ── 가시 ───────────────────────────────────────────────────
 # 앞줄의 끝은 판정과 같은 y = 570 이고 간격도 게임과 같다(24px). 뒷줄은 낮아서 화면에서 앞줄보다 솟지 않는다.

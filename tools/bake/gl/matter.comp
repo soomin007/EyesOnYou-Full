@@ -282,11 +282,11 @@ void marks(uint i, vec3 wp, vec3 n, inout Skin s) {
 			s.rough = mix(s.rough, 0.52, a);
 		} else if (ty == K_PATCH) {
 			float e = min(h.x - abs(d.x), h.y - abs(d.y)) - n1 * 5.0;
-			float a = smoothstep(0.0, 1.0, e);
+			float a = smoothstep(0.0, 2.4, e);
 			s.alb = mix(s.alb, col.rgb * (0.75 + 0.5 * n1), a * col.w);
 			float trowel = fbm2(vec2(d.x * 0.035 + d.y * 0.06, d.y * 0.34 - d.x * 0.10) + c.xy, 3);      // 흙손이 지나간 결
-			s.hgt = mix(s.hgt, 0.40 + (trowel - 0.5) * 0.34 + (n2 - 0.5) * 0.12, a);
-			s.alb *= 1.0 + 0.30 * (trowel - 0.5) * a;
+			s.hgt = mix(s.hgt, 0.30 + (trowel - 0.5) * 0.13 + (n2 - 0.5) * 0.14, a);
+			s.alb *= 1.0 + 0.22 * (trowel - 0.5) * a;
 		} else if (ty == K_BLEACH) {
 			float dy = d.y + h.y;
 			float a = runs(vec2(d.x + 20.0, dy + 0.01), max(k.x, 3.0), h.y * 2.0, c.x + 2.0) * col.w * smoothstep(1.0, 0.5, abs(u.x));

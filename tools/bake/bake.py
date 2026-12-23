@@ -216,7 +216,10 @@ def develop(d: Path, room: str, only: list[str] | None = None) -> dict:
     for name, more in spill.items():                              # 빛줄기는 더하기로 얹는다
         raw = read(d, name, "color")
         own = {**look, **look.get("layers", {}).get(name, {}), "lift": 0.0}
-        out[name] = (np.concatenate([tone(raw[..., :3] * float(own.get("gain", 1.0)) + more, own), np.zeros_like(raw[..., 3:4])], -1), metas[name])
+        lit = tone(raw[..., :3] * float(own.get("gain", 1.0)) + more, own)
+        # 구덩이 속의 안개까지 담은 채 그림이 끝난다. 아래 끝에 줄이 서지 않게 서서히 지운다
+        t = np.clip((lit.shape[0] - 0.5 - np.arange(lit.shape[0], dtype=np.float32)) / (34.0 * float(metas[name]["scale"])), 0.0, 1.0)
+        out[name] = (np.concatenate([lit * (t * t * (3.0 - 2.0 * t))[:, None, None], np.zeros_like(raw[..., 3:4])], -1), metas[name])
     return out
 
 
