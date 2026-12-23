@@ -152,7 +152,7 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([
 		perp * 16.0 - direction * 16.0, -perp * 16.0 - direction * 16.0,
 		-perp * 14.0 - direction * 9.0, perp * 14.0 - direction * 9.0]), COL_PORT.darkened(0.25))
-	draw_line(perp * 16.0 * up - direction * 16.0, perp * 14.0 * up - direction * 9.0, COL_EDGE.darkened(0.15), 1.5, true)
+	draw_line(perp * 16.0 * up - direction * 16.0, perp * 14.0 * up - direction * 9.0, COL_EDGE.darkened(0.15), 2.75, true)
 	for s in [-1.0, 1.0]:
 		draw_circle(perp * 10.5 * float(s) - direction * 12.5, 1.6, COL_EDGE.darkened(0.35))
 	# 포탑 하우징: 밝은 면과 어두운 면으로 나눈 깎인 통.
@@ -163,8 +163,8 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([
 		perp * 12.0 * up - direction * 9.0, perp * 3.0 * up - direction * 9.0,
 		perp * 2.0 * up + direction * 6.0, perp * 9.0 * up + direction * 6.0]), COL_PORT.lightened(0.16))
-	draw_polyline(_closed(housing), COL_EDGE, 1.5, true)
-	draw_line(perp * 11.0 - direction * 4.0, -perp * 11.0 - direction * 4.0, COL_PORT.darkened(0.5), 1.5, true)
+	draw_polyline(_closed(housing), COL_EDGE, 2.75, true)
+	draw_line(perp * 11.0 - direction * 4.0, -perp * 11.0 - direction * 4.0, COL_PORT.darkened(0.5), 2.75, true)
 	# 앞으로 나온 짧은 총열과 검은 구경
 	draw_line(direction * 6.0, direction * 13.0, COL_PORT.lightened(0.10), 11.0)
 	draw_line(direction * 11.5, direction * 13.5, COL_EDGE, 13.0)
@@ -182,15 +182,15 @@ func _draw_light(ci: Node2D) -> void:
 		s += 15.0
 	ci.draw_multiline(dash, Color(COL_HOT.r, COL_HOT.g, COL_HOT.b, a), 1.0)
 	var perp := Vector2(-direction.y, direction.x)
-	ci.draw_line(direction * LINE_LEN - perp * 5.0, direction * LINE_LEN + perp * 5.0, Color(COL_HOT.r, COL_HOT.g, COL_HOT.b, a), 1.5, true)
+	ci.draw_line(direction * LINE_LEN - perp * 5.0, direction * LINE_LEN + perp * 5.0, Color(COL_HOT.r, COL_HOT.g, COL_HOT.b, a), 2.75, true)
 	# 구경에 차오르는 불빛
 	Fx.shape(ci, FxRecipes.K_GLOW, direction * 14.0, Vector2.ONE * (13.0 + 19.0 * g), Color(COL_HOT.r, COL_HOT.g, COL_HOT.b, 0.45 + 0.55 * g))
 	Fx.shape(ci, FxRecipes.K_CORE, direction * 14.0, Vector2.ONE * (2.2 + 3.0 * g), Color(COL_HOT.r, COL_HOT.g, COL_HOT.b, 0.50 + 0.50 * g))
 	# 경고 삼각형은 하우징 뒤(장착면)에 붙는다.
 	var wc: Vector2 = -direction * 22.0
 	var warn := Color(1.0, 0.78, 0.2, 0.9)
-	ci.draw_polyline(_closed(PackedVector2Array([wc + Vector2(0, -5), wc + Vector2(-5, 4), wc + Vector2(5, 4)])), warn, 1.5, true)
-	ci.draw_line(wc + Vector2(0, -2), wc + Vector2(0, 1.5), warn, 1.5, true)
+	ci.draw_polyline(_closed(PackedVector2Array([wc + Vector2(0, -5), wc + Vector2(-5, 4), wc + Vector2(5, 4)])), warn, 2.75, true)
+	ci.draw_line(wc + Vector2(0, -2), wc + Vector2(0, 1.5), warn, 2.75, true)
 
 func _closed(pts: PackedVector2Array) -> PackedVector2Array:
 	var out := PackedVector2Array(pts)

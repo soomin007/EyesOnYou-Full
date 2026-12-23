@@ -30,11 +30,11 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def _find_godot() -> str:
-    """환경 변수 GODOT, 없으면 저장소 위쪽 폴더들에서 Godot 4.6 콘솔 실행 파일을 찾는다."""
+    """환경 변수 GODOT, 없으면 저장소 위쪽 폴더들에서 Godot 4.8 콘솔 실행 파일을 찾는다."""
     if os.environ.get("GODOT"):
         return os.environ["GODOT"]
     for up in ROOT.parents:
-        found = sorted(up.glob("Godot_v4.6*console.exe"))
+        found = sorted(up.glob("Godot_v4.8*console.exe"))
         if found:
             return str(found[-1])
     return "godot"

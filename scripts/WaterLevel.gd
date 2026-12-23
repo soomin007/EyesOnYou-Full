@@ -176,8 +176,8 @@ func _draw() -> void:
 		var frac: float = clampf(elapsed / maxf(0.2, interval_pt), 0.0, 1.0)
 		var ring_pos: Vector2 = _player_pos + Vector2(0.0, -74.0)
 		var ring_col := Color(0.55, 0.90, 0.80).lerp(Color(1.0, 0.36, 0.28), frac)
-		draw_arc(ring_pos, 13.0, 0.0, TAU, 28, Color(0.0, 0.0, 0.0, 0.50), 5.5, true)
-		draw_arc(ring_pos, 13.0, -PI * 0.5, -PI * 0.5 + TAU * frac, 28, ring_col, 3.5, true)
+		draw_arc(ring_pos, 13.0, 0.0, TAU, 28, Color(0.0, 0.0, 0.0, 0.50), 6.75, true)
+		draw_arc(ring_pos, 13.0, -PI * 0.5, -PI * 0.5 + TAU * frac, 28, ring_col, 4.75, true)
 
 func _draw_light(ci: Node2D) -> void:
 	if not _shown():
@@ -207,7 +207,7 @@ func _draw_light(ci: Node2D) -> void:
 	if c < 2:
 		return
 	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, pts, cols)
-	ci.draw_polyline(line, Color(SURF.r, SURF.g, SURF.b, 0.58), 2.0, true)
+	ci.draw_polyline(line, Color(SURF.r, SURF.g, SURF.b, 0.58), 3.25, true)
 	# 수면에 미끄러지는 빛 조각과 물속에서 일렁이는 그림자 빛. 자리는 맵에 붙어 있다.
 	var i: int = int(floorf(span.x / 88.0))
 	while float(i) * 88.0 < span.y:

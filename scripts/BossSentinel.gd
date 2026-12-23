@@ -407,10 +407,10 @@ class _LungeMarker extends Node2D:
 	func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.32))
 		Fx.shape(self, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(150.0, 150.0), Color(1.0, 0.14, 0.12, 0.28 + 0.45 * k))
-		draw_arc(Vector2.ZERO, 70.0, 0.0, TAU, 48, Color(1.0, 0.27, 0.2, 0.50 + 0.50 * k), 3.0, true)
+		draw_arc(Vector2.ZERO, 70.0, 0.0, TAU, 48, Color(1.0, 0.27, 0.2, 0.50 + 0.50 * k), 4.25, true)
 		# 바깥 고리가 충격 반경(LUNGE_SLAM_R)이고, 남은 시간만큼 좁혀 드는 고리가 거기에 닿는 순간 떨어진다.
-		draw_arc(Vector2.ZERO, 130.0, 0.0, TAU, 56, Color(1.0, 0.3, 0.25, 0.35 + 0.35 * k), 2.0, true)
-		draw_arc(Vector2.ZERO, lerpf(230.0, 130.0, k), 0.0, TAU, 64, Color(1.0, 0.36, 0.28, 0.10 + 0.45 * k), 1.5, true)
+		draw_arc(Vector2.ZERO, 130.0, 0.0, TAU, 56, Color(1.0, 0.3, 0.25, 0.35 + 0.35 * k), 3.25, true)
+		draw_arc(Vector2.ZERO, lerpf(230.0, 130.0, k), 0.0, TAU, 64, Color(1.0, 0.36, 0.28, 0.10 + 0.45 * k), 2.75, true)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		if boss_ref != null and is_instance_valid(boss_ref):
 			var to_b: Vector2 = boss_ref.global_position - global_position
