@@ -357,8 +357,9 @@ func _far_post(x: float, lit: float, manned: bool) -> void:
 	var z: float = wall_z(x) - 14.0
 	k.zone = "deep"
 	k.solid(Vector3(x - 30.0, 388.0, z - 82.0), Vector3(x + 30.0, FIELD, z - 22.0), Kit.M.CONCRETE, {"tint": Parts.CONC * 0.8, "b": Vector4(0.0, 0.0, 0.9, 0.7), "wear": 0.5, "r": 1.0}, {"sides": "lr"})
-	k.mass(Vector3(x - 50.0, 322.0, z - 84.0), Vector3(x + 50.0, 390.0, z + 16.0), {"sides": "lr"})
-	k.block(Vector3(x - 54.0, 382.0, z - 88.0), Vector3(x + 54.0, 390.0, z + 16.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK, "b": Vector4(0.0, 0.0, 0.9, 0.7)})
+	# 바닥판, 벽, 지붕의 너비가 서로 달라 덩어리를 따로 연다. 하나로 묶으면 옆면 그림이 어느 것에도 닿지 않아 옆에서 볼 때 벽이 통째로 빠진다
+	k.solid(Vector3(x - 54.0, 382.0, z - 88.0), Vector3(x + 54.0, 390.0, z + 16.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK, "b": Vector4(0.0, 0.0, 0.9, 0.7)}, {"sides": "lr"})
+	k.mass(Vector3(x - 44.0, 336.0, z - 78.0), Vector3(x + 44.0, 383.0, z + 8.0), {"sides": "lr"})
 	k.block(Vector3(x - 44.0, 366.0, z - 78.0), Vector3(x + 44.0, 383.0, z + 8.0), Kit.M.PAINT, {"tint": Color(0.10, 0.11, 0.11), "wear": 0.5})
 	k.block(Vector3(x - 42.0, 338.0, z - 76.0), Vector3(x + 42.0, 367.0, z + 6.0), Kit.M.PANE, {"tint": Color(1.0, 0.60, 0.26), "b": Vector4(lit, 0.0, 0.3, 1.0)})
 	for e in [-43.0, -15.0, 17.0, 43.0]:
@@ -366,8 +367,8 @@ func _far_post(x: float, lit: float, manned: bool) -> void:
 	if manned:
 		k.put(Kit.S.BALL, Vector3(x + 2.0, 349.0, z + 7.0), Vector3(3.4, 4.2, 1.0), Kit.M.PLAIN, st.HOLE)
 		k.put(Kit.S.BOX, Vector3(x + 2.0, 361.0, z + 7.0), Vector3(7.4, 7.6, 1.0), Kit.M.PLAIN, st.HOLE.merged({"r": 3.0}, true))
-	k.block(Vector3(x - 54.0, 326.0, z - 88.0), Vector3(x + 54.0, 337.0, z + 16.0), Kit.M.PAINT, {"tint": Color(0.050, 0.054, 0.054), "wear": 0.5})
 	k.close()
+	k.solid(Vector3(x - 54.0, 326.0, z - 88.0), Vector3(x + 54.0, 337.0, z + 16.0), Kit.M.PAINT, {"tint": Color(0.050, 0.054, 0.054), "wear": 0.5}, {"sides": "lrt"})
 	k.rect_light(Vector3(x, 352.0, z + 17.0), Vector3(36.0, 0.0, 0.0), Vector3(0.0, 12.0, 0.0), Vector3(0.0, 0.7, 1.0), st.AMBER, 7.0, 50.0, 86.0, G.WALL)
 	k.card(z)
 	k.bar(Kit.S.BOX, Vector3(x + 26.0, 326.0, z - 30.0), Vector3(x + 26.0, 280.0, z - 30.0), 1.2, 1.2, Kit.M.PAINT, {"tint": st.DEEP})

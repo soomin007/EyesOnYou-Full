@@ -150,6 +150,7 @@ func _arm(e: Dictionary, b: AABB) -> Array:
 # 따로 구울 만큼 넓게 보이는 면. 화면 끝에서 옆면은 깊이의 0.46 배, 윗면과 아랫면은 0.23 배까지 드러난다.
 func _sides(e: Dictionary, b: AABB) -> String:
 	const SEEN: float = 300.0      # 화면에서 이만큼(제곱 px) 안 되면 굽지 않는다
+	const EDGE: float = 170.0      # 옆면은 더 작아도 굽는다. 화면 끝에 놓이면 그 자리가 뚫려 뒤가 비친다
 	if not int(e["s"]) in [Kit.S.BOX, Kit.S.HBEAM, Kit.S.CHANNEL, Kit.S.ANGLE, Kit.S.WAVE, Kit.S.GRATE, Kit.S.RAGGED, Kit.S.ROCK] or b.size.z < (100.0 if int(e["s"]) == Kit.S.ROCK else 16.0):
 		return ""
 	var q := Basis(e["q"] as Quaternion)
@@ -158,7 +159,7 @@ func _sides(e: Dictionary, b: AABB) -> String:
 		if maxf(a.x, maxf(a.y, a.z)) < 0.9995:
 			return ""
 	var out: String = ""
-	if b.size.y > 6.0 and 0.46 * b.size.z * b.size.y > SEEN:
+	if b.size.y > 5.0 and 0.46 * b.size.z * b.size.y > EDGE:
 		out += "lr"
 	if 0.23 * b.size.z * b.size.x > SEEN:
 		out += "bt"
@@ -618,7 +619,7 @@ func _deck(x0: float, x1: float, y: float, z0: float, z1: float, o: Dictionary) 
 	if bool(o.get("lip", true)):
 		lip(x0, x1, y, 3.6, z1)
 	_shut()
-	if (z1 - z0) * 0.46 * 6.0 > 260.0:      # 깊은 판은 옆테가 눈에 들어온다
+	if (z1 - z0) * 0.46 * 6.0 > 140.0:      # 깊은 판은 옆테가 눈에 들어온다. 굽지 않으면 판의 귀퉁이가 뚫려 뒤가 비친다
 		for side in ["l", "r"]:
 			k.face(m, str(side), Vector3(x0, y, z0), Vector3(x1, y + 6.0, z1))
 

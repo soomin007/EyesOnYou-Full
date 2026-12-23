@@ -153,6 +153,7 @@ python tools/bake/bake.py seams freight_lift_0                           # 게�
 | `tools/bake/gl/matter_street.comp`, `shape_street.comp` | 위의 부품이 쓰는 재질과 도형의 계산. 이 재질을 하나라도 쓴 방만 이 셰이더로 굽는다. |
 | `tools/bake/start_room.py` | 이 절에 적힌 토막으로 방의 첫 모습을 만든다. |
 | `tools/bake/compare.py` | 지은 방을 정답 그림과 색으로 견줘, 크게 다른 자리를 표 한 장에 모은다. |
+| `tools/bake/holes.py` | 옆면이나 윗면이 구워지지 않아 뒤가 비치는 자리를 먼 것까지 포함해 찾고, 방의 자리로 적는다. |
 | `tools/bake/rooms/zz_*.gd` | 부품을 늘어놓은 진열용 방. 부품 하나가 어떻게 생겼는지 볼 때 굽는다. 게임에는 나오지 않는다. |
 
 ### 시작하는 법
@@ -163,6 +164,7 @@ python tools/bake/start_room.py look  back_alley_0 <그림을 둘 폴더>    # �
 python tools/bake/start_room.py write back_alley_0                    # 같은 토막으로 rooms/back_alley_0.gd 와 look.json 을 만든다
 python tools/bake/bake.py shoot back_alley_0 --res 0.5 --spp 0.2      # 고치면서 보는 굽기
 python tools/bake/bake.py view  back_alley_0 <그림.jpg> --cam "640,440;2160,440"
+python tools/bake/holes.py      back_alley_0                          # 빠진 옆면과 윗면을 찾는다. 반 해상도로 구운 것이면 된다
 python tools/bake/bake.py shoot back_alley_0 --spp 0.3                # 큰 덩어리가 자리를 잡으면 온전한 해상도로 굽고
 python tools/bake/compare.py    back_alley_0 <그림을 둘 폴더>          # 정답과 견줘 크게 다른 자리 열 곳을 표로 본다
 ```
@@ -613,6 +615,8 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 17. 땅에 선 두꺼운 원통을 `k.card` 한 장에 담을 때는 가장 앞의 깊이를 적는다. 가운데 깊이를 적으면 앞쪽 땅이 둥근 밑동을 덮는다.
 18. 카메라가 위로도 움직이는 방은 가장 높은 카메라(`setting()`의 `view` 셋째 수)에서도 본다. 이단 점프로 담보다 높이 뛰면 담 뒤의 땅과 지붕의 윗면과 먼 풍경의 밑동이 드러난다. 담 뒤의 땅은 `"fog_lights": 0`인 자리에 담는다.
 19. 앞에서 곧바로 보이는 나선 철조망은 `COIL` 하나로 지으면 톱니로 보인다. 비스듬히 기운 고리(`TUBE`)를 겹쳐 놓는다. 비스듬한 벽 위의 것은 `COIL`로도 고리로 보인다. 보기는 `rooms/perimeter_0.gd`의 `_outer_wall`에 있다.
+20. `k.mass`의 두 모서리는 그 속에 든 벽의 겉과 3px 안으로 맞춘다. 지붕과 벽과 바닥판의 너비가 서로 다르면 덩어리를 나눠 연다. 하나로 묶으면 옆면 그림이 어느 것에도 닿지 않아, 옆에서 볼 때 벽이 통째로 빠진다. 골함석처럼 골이 3px보다 깊은 것은 `"tol": 8.0`을 적는다.
+21. 틈을 볼 때는 먼저 `pack`을 하고 `seams`를 돌린다. `seams`는 날것이 아니라 게임에 묶인 파일을 본다. `check`와 `seams`가 풍경으로 보고 빼는 z -325 너머는 `holes.py`로 본다.
 
 세로 방 셋(`rooftops_0`, `sewers_1`, `watchtower_0`)도 가로 방과 똑같이 `look`과 `write`로 시작한다. `setting()`의 `view`에 적힌 `Kit.view_of(map)`이 세로 방의 원근을 고르고, `look`은 꼭대기에서 바닥까지의 화면을 위아래로 이어 붙여 준다. 세로 방에서만 틀리기 쉬운 것은 `baked_rooms.md` 3.9에 있다. 앞뒤로 30px 넘게 깊은 것을 새로 지으면 `k.solid`나 `k.mass`로 감싸고, 위와 아래 두 높이에서 `truth`의 그림과 나란히 본다.
 
