@@ -2,3 +2,5 @@
 locale/book.bin binary
 # 구운 방 그림. 앞부분이 글자라 글로 여겨 줄 끝을 바꾸는 일이 없게 한다.
 *.room binary
+# 여러 사람이 끝에 덧붙이는 기록이라 합칠 때 양쪽을 모두 남긴다.
+docs/design/known_issues.md merge=union

@@ -216,7 +216,7 @@ func build(kit: RefCounted) -> void:
 | 빛줄기의 끝이 벽의 빛 웅덩이와 어긋난다 | `beams()`의 `order`에 적은 깊이가 빛이 닿는 벽보다 앞이다 | 그 벽보다 뒤의 깊이를 적는다 |
 | 관이 끊겨 보인다 | 등 밑만 밝다 | `p.under`를 쓰거나 약한 빛을 관보다 높은 데 둔다 |
 | 물건이 떠 있다 | 받침과 볼트를 짓지 않았다 | 무엇이 무게를 받는지 위에서 아래로 짚어 본다 |
-| 다시 구운 뒤 엉뚱한 자리에 다른 그림이 나온다 | 도형을 고치면 그림의 이름이 밀린다. `--only`로 일부만 다시 구웠다 | 도형을 고쳤으면 통째로 굽는다. 색과 밝기만 고칠 때는 `look.json`을 고치고 `pack`만 한다 |
+| 다시 구운 뒤 엉뚱한 자리에 다른 그림이 나온다 | 도형을 고치면 그림의 이름이 밀린다. `--only`로 일부만 다시 구웠다 | 도형을 고쳤으면 통째로 굽는다. 작은 고침이면 다른 `BAKE_RAW`에 `shoot <방> --dry`로 계획만 뽑아 `plan.json`끼리 견준다. 이름이 그대로일 때만 달라진 그림과 그 앞의 바닥을 `--only`로 굽는다. 색과 밝기만 고칠 때는 `look.json`을 고치고 `pack`만 한다 |
 | 요원의 다리가 바닥에 묻힌다 | 바닥이 밝다 | `look.json`의 `shade`와 `knee`로 앞쪽을 가라앉힌다 |
 
 ## 5. 합격 기준
@@ -262,7 +262,7 @@ func build(kit: RefCounted) -> void:
 | 1 | `demolition_zone_0`, `demolition_zone_1` | 3200, 2800 x 720 | 예전 그림 |
 | 1 | `pump_station_0` | 6200 x 720 | 예전 그림 |
 | 1 | `perimeter_0` | 3600 x 720 | 예전 그림 |
-| 1 | 튜토리얼 | 따로 | 예전 그림 |
+| 1 | `training_0`(튜토리얼) | 3800 x 720 | 새 그림 |
 | 2 | `cooling_0`, `cooling_1`, `cooling_2` | 2800, 4600, 3200 x 720 | 예전 그림 |
 | 2 | `ward_0` | 4400 x 720 | 예전 그림 |
 | 2 | `blackout_0` | 2760 x 720 | 예전 그림 |
@@ -293,3 +293,6 @@ func build(kit: RefCounted) -> void:
 | 5 | `core_recovery_0` (싸움터) | 2400 x 1300 | 예전 그림 |
 
 막의 나눔은 `art_direction.md` 3장과 같다. 어떤 막의 색으로 그릴지는 1.4를 따른다.
+
+튜토리얼은 `MapData`에 없는 방이다. 찍거나 잴 때는 `route_training:0`이라고 적는다(`map_shots.py run`, `perf`).
+`map_shots.py trace`는 이 방을 다니지 않으므로, `first_minutes.py run`이 적는 걸음의 시각을 스위치를 켜고 끈 채로 견준다.
