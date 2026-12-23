@@ -255,7 +255,13 @@ func _build_hint() -> void:
 		_f11_hint = UiHint.of("F11 : 전체 화면", 0.0, UiKit.NOTE)
 		_f11_hint.custom_minimum_size.x = _f11_hint.natural_width()
 		_f11_hint.visible = not OrientationGuard.is_fullscreen_now()
-		bar.add_child(_f11_hint)
+		# 낱말이 긴 언어에서는 한 줄에 다 넣으면 벽의 배관 위로 글자가 지나간다. 그때는 전체 화면 안내를 윗줄로 올린다.
+		var room: float = art.to_ui(Vector2(436.0, 0.0)).x - bar.position.x
+		if _hint.natural_width() + 22.0 + _f11_hint.natural_width() > room:
+			_f11_hint.position = bar.position - Vector2(0.0, 28.0)
+			buttons_box.add_child(_f11_hint)
+		else:
+			bar.add_child(_f11_hint)
 
 # 업데이트 내역은 한국어로만 쓴다. 다른 말로 하는 사람에게는 읽지 못할 글을 내놓지 않는다.
 func _has_news() -> bool:
