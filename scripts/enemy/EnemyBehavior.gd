@@ -157,6 +157,10 @@ func _walk_beat(delta: float, speed: float) -> void:
 
 # ─── 겹쳐 서지 않기. 서로 밀어내면 떨기 쉬워서, 멈출 자리를 고를 때만 묻는다 ───
 
+# 이 방의 적 가운데 몇 번째로 태어났는가(0부터). 자식 번호로 세면 배경 그림의 노드까지 들어가서, 그림만 바꿔도 적의 움직임이 달라진다.
+func birth_order() -> int:
+	return maxi(0, e.get_tree().get_nodes_in_group("enemy").size() - 1)
+
 # 지금 자리에 다른 적이 서 있는가. 걷고 있는 적은 치지 않는다. 나란히 걷는 둘까지 치면 순찰 길 끝에서 함께 멈추지 못한다.
 # 나도 서 있으면 같은 종류끼리는 나중에 태어난 쪽만 그렇다고 답한다. 둘이 함께 비켜서면 또 겹친다.
 func overlapping() -> bool:
