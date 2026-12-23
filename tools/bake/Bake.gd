@@ -202,7 +202,7 @@ func _parts(tr: RefCounted, parts: Array) -> void:
 		made += 1
 		points += float(size.x) * float(size.y)
 		spent += Time.get_ticks_msec() - t0
-	print("[BAKE] 그림 %d장, %.1f M 화소, %d ms (그래픽 카드 %d ms)" % [made, points / 1e6, spent, int(tr.busy_ms)])
+	print("[BAKE] 그림 %d장, %.1f M 화소, %d ms (그래픽 카드 %d ms, 가장 긴 조각 %d ms)" % [made, points / 1e6, spent, int(tr.busy_ms), int(tr.worst_ms)])
 
 func _wanted(j: Dictionary, only: Array) -> bool:
 	for e in only:
