@@ -20,7 +20,7 @@ func _ready() -> void:
 	add_to_group("hp_orb")
 	material = Fx.material()
 	if BakedDevice.here("common"):
-		_art = DeviceBaked.cross(self, 16.0, TINT)
+		_art = DeviceBaked.cross(self, 11.2, TINT)
 
 func _draw() -> void:
 	var beat: float = 0.5 + 0.5 * sin(_shine * 2.6)      # 느린 숨쉬기(초당 0.4회)

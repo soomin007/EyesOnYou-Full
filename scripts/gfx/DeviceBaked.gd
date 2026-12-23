@@ -123,6 +123,7 @@ static func lever_handle(host: Node) -> Array[Node2D]:
 	var b := BakedDevice.new()
 	b.halo(Vector2(0.0, -37.0), 30.0, 30.0, Color(1.0, 1.0, 1.0, 0.46), 1.7, {"pulse": 0.76})
 	b.part("lever_knob")
+	b.halo(Vector2(0.0, -37.0), 11.0, 11.0, Color(1.0, 1.0, 1.0, 0.34), 1.1)      # 유리알에서 번지는 빛
 	return [root, b.commit(root, 0, "Knob")]
 
 # 줄 두 가닥에 매단 철판. 글은 부르는 쪽이 얹는다.
@@ -214,7 +215,7 @@ static func gem(host: Node, half: float, tint: Color, wink: float, glow: float =
 	host.add_child(n)
 	return n
 
-# 회복 십자. half 는 반너비.
+# 회복 십자. half 는 십자의 반너비.
 static func cross(host: Node, half: float, tint: Color) -> Node2D:
 	var key: String = "cross %.1f %s" % [half, tint.to_html()]
 	if not _pick.has(key):

@@ -537,10 +537,6 @@ func lever_base(at: Vector2) -> void:
 		var d := Vector2.UP.rotated(deg_to_rad(float(a)))
 		k.put(Kit.S.BOX, Vector3(x + d.x * 10.6, y + 6.0 + d.y * 10.6, -3.4), Vector3(1.5, 2.4, 1.4), Kit.M.STEEL, {"rot": Vector3(0.0, 0.0, float(a)), "tint": Parts.BARE * 0.8, "r": 0.4})
 	_peg(Vector3(x, y + 6.0, -2.8), 4.4, 1.4, Kit.M.PAINT, {"tint": Parts.STEEL_L, "wear": 0.5})
-	# 신호가 나가는 관. 함에서 나와 바닥으로 들어간다
-	_rod(Vector3(x + 14.0, y + 14.0, -14.0), Vector3(x + 20.0, y + 14.0, -14.0), 1.8, Parts.ZINC * 0.6, Kit.M.GALV)
-	k.put(Kit.S.BALL, Vector3(x + 20.4, y + 14.4, -14.0), Vector3(2.3, 2.3, 2.3), Kit.M.GALV, {"tint": Parts.ZINC * 0.6})
-	_rod(Vector3(x + 20.4, y + 14.0, -14.0), Vector3(x + 20.4, foot, -14.0), 1.8, Parts.ZINC * 0.6, Kit.M.GALV)
 
 # 손잡이. x, y 는 도는 축이고 위로 곧게 선 모습이다.
 func lever_arm(x: float, y: float) -> void:
@@ -554,7 +550,8 @@ func lever_arm(x: float, y: float) -> void:
 
 # 손잡이 끝의 불 켜진 공. 상태의 색은 게임이 입힌다.
 func lever_knob(x: float, y: float) -> void:
-	k.put(Kit.S.BALL, Vector3(x, y, 1.6), Vector3(7.2, 7.2, 7.2), X.CRYSTAL, {"tint": Color.WHITE, "b": Vector4(1.55, 1.0, 0.0, 1.0), "seed": 3})
+	k.put(D.TORUS, Vector3(x, y, 0.0), Vector3(8.2, 8.2, 1.6), Kit.M.PAINT, {"tint": Parts.BLACK, "a": Vector4(1.4, 0.0, 0.0, 0.0), "wear": 0.1})
+	k.put(Kit.S.BALL, Vector3(x, y, 1.6), Vector3(7.2, 7.2, 7.2), X.CRYSTAL, {"tint": Color.WHITE, "b": Vector4(1.70, 1.0, 0.0, 2.0), "seed": 3})
 
 # ── 등 ────────────────────────────────────────────────────
 
@@ -563,7 +560,8 @@ const LAMPS: Array[Vector2] = [Vector2(14.0, 8.0), Vector2(20.0, 6.0), Vector2(8
 # 켜고 끄는 등 하나. 테는 어두운 쇠이고 유리는 흰빛이다. 상태의 색은 게임이 입힌다.
 func lamp_box(x: float, y: float, w: float, h: float) -> void:
 	_paint(Vector3(x - w * 0.5 - 2.2, y - h * 0.5 - 2.2, -2.0), Vector3(x + w * 0.5 + 2.2, y + h * 0.5 + 2.2, 0.6), Parts.STEEL * 0.42, 0.2, 0.9)
-	k.put(D.RBOX, Vector3(x, y, 0.8), Vector3(w * 0.5, h * 0.5, 1.4), Kit.M.GLOW, {"tint": Color.WHITE, "b": Vector4(1.0, 0.0, 0.0, 0.0), "r": 1.2})
+	k.put(D.RBOX, Vector3(x, y, 0.8), Vector3(w * 0.5, h * 0.5, 1.4), Kit.M.GLOW, {"tint": Color.WHITE, "b": Vector4(0.80, 0.0, 0.0, 0.0), "r": 1.2})
+	k.put(D.RBOX, Vector3(x, y, 2.0), Vector3(w * 0.5 - 2.4, h * 0.5 - 2.0, 0.6), Kit.M.GLOW, {"tint": Color.WHITE, "b": Vector4(1.90, 0.0, 0.0, 0.0), "r": 0.9})      # 속의 밝은 심
 
 # 전선관에 한 칸 걸러 박힌 작은 등
 func pip(x: float, y: float) -> void:
@@ -917,8 +915,10 @@ func gem(x: float, y: float) -> void:
 	k.put(D.GEM, Vector3(x, y, 0.0), Vector3(11.4, 15.6, 11.4), X.CRYSTAL, {"tint": Color.WHITE, "rot": Vector3(0.0, 17.0, 0.0), "a": Vector4(6.0, -0.16, 0.06, 0.0), "b": Vector4(1.15, 1.0, 0.8, 0.0), "seed": 9})
 
 func cross(x: float, y: float) -> void:
-	k.put(D.CROSS, Vector3(x, y, -2.0), Vector3(14.6, 14.6, 4.6), X.CRYSTAL, {"tint": Color.WHITE, "r": 2.6, "a": Vector4(5.8, 0.0, 0.0, 0.0), "b": Vector4(0.80, 0.6, 0.0, 1.0), "seed": 5})
-	k.put(D.CROSS, Vector3(x, y, 2.6), Vector3(10.6, 10.6, 1.8), X.CRYSTAL, {"tint": Color.WHITE, "r": 1.5, "a": Vector4(2.8, 0.0, 0.0, 0.0), "b": Vector4(1.9, 0.0, 0.0, 1.0), "seed": 6})
+	# 짙은 테와 붉은 몸과 속의 흰 십자. 밝은 벽 앞에서도 테가 모양을 지킨다
+	k.put(D.CROSS, Vector3(x, y, -7.0), Vector3(15.6, 15.6, 2.0), X.CRYSTAL, {"tint": Color.WHITE, "r": 2.0, "a": Vector4(6.6, 0.0, 0.0, 0.0), "b": Vector4(0.10, 0.0, 0.0, 1.0), "seed": 4})
+	k.put(D.CROSS, Vector3(x, y, -2.0), Vector3(13.6, 13.6, 4.6), X.CRYSTAL, {"tint": Color.WHITE, "r": 2.6, "a": Vector4(5.4, 0.0, 0.0, 0.0), "b": Vector4(0.80, 0.6, 0.0, 1.0), "seed": 5})
+	k.put(D.CROSS, Vector3(x, y, 2.6), Vector3(9.8, 9.8, 1.8), X.CRYSTAL, {"tint": Color.WHITE, "wear": 0.74, "r": 1.2, "a": Vector4(2.3, 0.0, 0.0, 0.0), "b": Vector4(1.5, 0.0, 0.0, 1.0), "seed": 6})
 
 # 곧게 늘어진 쇠줄. 게임이 48 씩 이어 붙인다.
 func rope(x: float, y0: float, y1: float, z: float = 0.0, r: float = 1.1) -> void:
@@ -1122,7 +1122,7 @@ static func sheet() -> Array:
 	out.append({"name": "emitter_post", "make": "emitter_posts", "args": [32.0, 380.0, 600.0], "at": Vector2(0.0, 450.0), "box": Rect2(-4.0, 0.0, 8.0, 48.0), "dots": 2.0, "page": "still"})
 	out.append({"name": "emitter_foot", "make": "emitter_foot", "args": [0.0, 600.0], "at": Vector2(0.0, 600.0), "box": Rect2(-38.0, -26.0, 76.0, 28.0), "dots": 2.0, "page": "still"})
 	out.append({"name": "niche", "make": "niche", "args": [0.0, 560.0, 90.0], "at": Vector2(0.0, 560.0), "box": Rect2(-101.0, -254.0, 202.0, 258.0), "dots": 1.5, "page": "still", "own": true, "peak": 3.6})
-	out.append({"name": "lever_base", "make": "lever_base", "args": [Vector2(0.0, 560.0)], "at": Vector2(0.0, 560.0), "box": Rect2(-20.0, -12.0, 46.0, 47.0), "dots": 2.0, "page": "still"})
+	out.append({"name": "lever_base", "make": "lever_base", "args": [Vector2(0.0, 560.0)], "at": Vector2(0.0, 560.0), "box": Rect2(-20.0, -12.0, 40.0, 47.0), "dots": 2.0, "page": "still"})
 	out.append({"name": "exit", "make": "exit_door", "args": [0.0, FLOOR_Y, 96.0, 0.0], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-45.0, -168.0, 90.0, 174.0), "dots": 2.0, "page": "still", "own": true})
 	out.append({"name": "exit_sign", "make": "exit_sign", "args": [0.0, FLOOR_Y], "at": Vector2(-37.0, FLOOR_Y), "box": Rect2(0.0, -200.0, 74.0, 40.0), "dots": 2.0, "page": "still", "peak": 3.8})
 	out.append({"name": "rail_rod", "make": "rail_rods", "args": [0.0, 490.0, 48.0], "at": Vector2(0.0, 490.0), "box": Rect2(-24.0, -4.0, 48.0, 18.0), "dots": 2.0, "page": "still"})

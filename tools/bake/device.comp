@@ -273,10 +273,11 @@ Skin dress(uint i, vec3 lp, vec3 wp, vec3 wn, float edge, out float coat) {
 			float e = 0.07 + 0.62 * pow(0.5 + 0.5 * dot(wn, L), 2.6) + 0.30 * pow(max(dot(wn, vec3(0.50, 0.66, 0.56)), 0.0), 4.0) + 0.14 * (facet - 0.4) + (b.w > 0.5 ? 0.0 : 0.16 * pow(vein, 8.0));
 			float hot = smoothstep(0.93, 0.985, dot(wn, normalize(L + vec3(0.0, 0.0, 1.0)))) * b.y;
 			hot = max(hot, b.z * smoothstep(1.3, 0.3, edge) * step(-0.25, -wn.y - wn.x));
+			if (b.w > 1.5) e = 0.10 + 0.92 * pow(max(wn.z, 0.0), 1.8) + 0.16 * pow(max(dot(wn, -L), 0.0), 3.0);      // 속에서 켜진 유리알. 가운데가 밝고 가장자리가 짙다
 			s.rough = 0.10;
 			s.alb = prim[i].tint.rgb * 0.01;                                         // 모두 스스로 빛나는 자리로 여긴다
-			s.emit = prim[i].tint.rgb * mix(max(e, 0.03) * b.x, 1.5, hot);
-			coat = 1.0 - hot * 0.72;
+			s.emit = prim[i].tint.rgb * mix(max(e, 0.03) * b.x, b.w > 1.5 ? 3.2 : 1.5, hot);
+			coat = (1.0 - hot * 0.72) * (1.0 - clamp((prim[i].tint.w - 0.4) * 1.9, 0.0, 1.0));      // wear 가 0.4(적지 않았을 때)보다 크면 그만큼 색이 덜 입혀져 희다
 		}
 		if ((prim[i].m.w & 255u) > 0u) marks(i, wp, wn, s);
 		if (mt == M_COAT || mt == M_PLASTIC) {

@@ -39,7 +39,7 @@ func _ready() -> void:
 	z_index = 6
 	material = Fx.material()
 	if BakedDevice.here("common"):
-		_art = DeviceBaked.cross(self, 11.0, TINT)
+		_art = DeviceBaked.cross(self, 7.9, TINT)
 
 func _process(delta: float) -> void:
 	_t += delta

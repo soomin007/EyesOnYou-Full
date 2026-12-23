@@ -33,7 +33,7 @@ func _ready() -> void:
 	material = Fx.material()
 	_shine = fposmod(global_position.x * 0.0137, 1.6)   # 나란히 놓인 구슬이 한꺼번에 반짝이지 않게
 	if BakedDevice.here("common"):
-		_art = DeviceBaked.gem(self, half, tint, _shine / 1.6)
+		_art = DeviceBaked.gem(self, half * 0.70, tint, _shine / 1.6)      # half 는 셰이더 그림의 반너비라 둘레의 빛까지 든 크기다
 	bounce_velocity = Vector2(randf_range(-80.0, 80.0), randf_range(-220.0, -120.0))
 
 func _process(delta: float) -> void:

@@ -146,7 +146,9 @@ void fragment() {
 				shine_ += (base * 1.6 + 0.10) * exp(-s * s);
 			}
 			c = mix(c, shine_, glow);
-			o = vec4(to_screen(c) * ta.a, ta.a) * v_mod;
+			// 물들인 등은 가장 밝은 속만 하얗게 남긴다. 색을 그대로 곱하면 빛나는 유리가 아니라 색칠한 원판으로 보인다
+			float hot = glow * 0.62 * smoothstep(0.35, 0.95, smoothstep(0.952, 1.0, g));
+			o = vec4(to_screen(c) * ta.a * mix(v_mod.rgb, vec3(max(v_mod.r, max(v_mod.g, v_mod.b))), hot), ta.a * v_mod.a);
 			if (v_kind > 4.5) o *= smoothstep(v_own.a - 0.5, v_own.a + 0.5, v_w.y);
 		}
 	}
