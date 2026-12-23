@@ -17,14 +17,14 @@ func show() -> void:
 	var conc: Dictionary = {"tint": Parts.CONC_DARK, "b": Vector4(130.0, 90.0, 0.9, 0.9)}
 	# 하수도의 천장. 빗물받이와 맨홀의 자리를 비워 둔다
 	for e in [[-60.0, 96.0, -300.0, 9.0], [96.0, 204.0, -300.0, -222.0], [96.0, 204.0, -150.0, 9.0], [204.0, 687.0, -300.0, 9.0], [687.0, 713.0, -300.0, -153.0], [687.0, 713.0, -127.0, 9.0], [713.0, 1640.0, -300.0, 9.0]]:
-		k.block(Vector3(float(e[0]), top - 60.0, float(e[2])), Vector3(float(e[1]), top, float(e[3])), Kit.M.CONCRETE, conc)
+		k.solid(Vector3(float(e[0]), top - 60.0, float(e[2])), Vector3(float(e[1]), top, float(e[3])), Kit.M.CONCRETE, conc, {"sides": "b"})
 	wt.drain_grate(102.0, 198.0, top, -216.0, -156.0, {"up": 60.0, "power": 6000.0})
 	wt.light_well(700.0, top, -140.0, 13.0, {"power": 9000.0, "group": 2})
 	wall(-60.0, 402.0, Kit.M.CONCRETE, conc, top)
 	wall(598.0, 746.0, Kit.M.BRICK, brick, top)
 	k.block(Vector3(402.0, top, BACK - 40.0), Vector3(598.0, 484.0, BACK), Kit.M.BRICK, brick)
 	# 물길 옆의 마른 턱과 물
-	k.block(Vector3(-60.0, 562.0, BACK), Vector3(262.0, 700.0, -104.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.9, "r": 2.4, "wear": 0.8, "b": Vector4(150.0, 0.0, 0.9, 0.9), "takes": true})
+	k.solid(Vector3(-60.0, 562.0, BACK), Vector3(262.0, 700.0, -104.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.9, "r": 2.4, "wear": 0.8, "b": Vector4(150.0, 0.0, 0.9, 0.9), "takes": true})
 	k.mark(Kit.K.MOSS, Vector3(100.0, 578.0, -104.0), Vector2(162.0, 17.0), Kit.F.WALL, Water.MOSSY, 0.9, Vector4(1.0, 0.8, 0.0, 0.0))
 	wt.water(-60.0, 1640.0, 592.0, BACK, 8.0, {"wall": BACK, "flow": 0.5, "foam": 0.25})
 	wt.pipe_mouth(40.0, 440.0, BACK, 17.0, {"mat": Kit.M.IRON, "flap": 24.0, "out": 10.0})

@@ -310,6 +310,7 @@ func trash_rack(x0: float, x1: float, y0: float, y1: float, z: float, o: Diction
 	var n: int = maxi(2, int((x1 - x0) / gap))
 	var hi := Vector3(0.0, y0, z - tan(a) * h * 2.0)
 	var lo := Vector3(0.0, y1, z)
+	k.card(z - tan(a) * (y1 - float(o.get("junk", y1 - h * 0.4))))      # 살이 서른 개라 하나하나 나누지 않는다. 물에 닿은 자리의 깊이로 한 장에 담는다
 	for i in n:      # 쇠살. 몇은 빠졌고 몇은 떠내려온 것에 부딪혀 휘었다
 		var bx: float = x0 + (float(i) + 0.5) * (x1 - x0) / float(n) + d.randf_range(-0.7, 0.7)
 		var luck: float = d.randf()
@@ -336,6 +337,7 @@ func trash_rack(x0: float, x1: float, y0: float, y1: float, z: float, o: Diction
 		for i in 4:
 			var bx: float = d.randf_range(x0 + 10.0, x1 - 30.0)
 			rod(Vector3(bx, jy - d.randf_range(0.0, 9.0), jz + 3.0), Vector3(bx + d.randf_range(18.0, 40.0), jy - d.randf_range(-3.0, 14.0), jz + 5.0), d.randf_range(1.0, 2.2), WOOD * 0.7, Kit.M.BOARD)
+	k.uncard()
 	settle(was)
 
 # 수문. 콘크리트 기둥의 홈에 낀 쇠문짝을 나사대가 들어 올린다. x 는 가운데, y 는 문틀의 바닥, w 와 h 는 구멍의 폭과 높이다.

@@ -444,21 +444,28 @@ func stairs(x: float, y: float, z0: float, z1: float, n: int, dir: float = 1.0, 
 	var tint: Color = o.get("tint", Parts.CONC_DARK * 0.9)
 	var top := Vector3(x + tread * float(n) * dir, y - rise * float(n), (z0 + z1) * 0.5)
 	var half := Vector3(tread * float(n) * 0.5, rise * float(n) * 0.5, (z1 - z0) * 0.5 - 2.0)
-	for i in n:
-		var a: float = x + tread * float(i) * dir
-		var b: float = a + tread * 1.6 * dir
-		_open(Vector3(minf(a, b), y - rise * float(i + 1), z0), Vector3(maxf(a, b), y - rise * float(i) + 2.0, z1 - 3.0), {"sides": "tl" if dir > 0.0 else "tr"})
-		k.block(Vector3(minf(a, b), y - rise * float(i + 1), z0), Vector3(maxf(a, b), y - rise * float(i) + 2.0, z1 - 3.0), Kit.M.CONCRETE, {"tint": tint, "r": 0.5, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.7, 0.5)})
-		_shut()
+	# 단은 앞뒤로 다섯 토막쯤 나눠 토막마다 한 장에 담는다. 단마다 윗면을 따로 구우면 그림이 수십 장이 된다
+	var cuts: int = maxi(1, int(ceil((z1 - 3.0 - z0) / 22.0)))
+	for q in cuts:
+		var za: float = lerpf(z0, z1 - 3.0, float(q) / float(cuts))
+		var zb: float = lerpf(z0, z1 - 3.0, float(q + 1) / float(cuts))
+		k.card(zb)
+		for i in n:
+			var a: float = x + tread * float(i) * dir
+			var b: float = a + tread * 1.6 * dir
+			k.block(Vector3(minf(a, b), y - rise * float(i + 1), za), Vector3(maxf(a, b), y - rise * float(i) + 2.0, zb), Kit.M.CONCRETE, {"tint": tint, "r": 0.5 if q == cuts - 1 else 0.0, "wear": 0.8 if q == cuts - 1 else 0.0, "seed": 31 + i, "b": Vector4(0.0, 0.0, 0.7, 0.5)})
+		k.uncard()
 	var slope := Vector3(tread * dir, -rise, 0.0).normalized()
 	var side: Vector3 = Vector3(x + half.x * dir, y - half.y, z1 - 2.0) + Vector3(0.0, 7.0, 0.0)
 	k.put(Kit.S.BOX, side, Vector3(half.length() + 6.0, 11.0, 2.0), Kit.M.CONCRETE, {"quat": Quaternion(Vector3.RIGHT if dir > 0.0 else Vector3.LEFT, slope), "tint": tint, "r": 0.8, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.8, 0.5), "takes": true})
 	var step: int = 3
+	k.card(z1 - 5.0)
 	for i in range(0, n, step):      # 옆판 밑을 채운 벽
 		var a: float = x + tread * float(i + 1) * dir
 		var b: float = top.x
 		if absf(b - a) > 1.0 and (b - a) * dir > 0.0:
 			k.block(Vector3(minf(a, b), y - rise * float(i + 1) + 7.0, z0), Vector3(maxf(a, b), y - rise * float(maxi(i + 1 - step, 0)) + 7.2, z1 - 5.0), Kit.M.CONCRETE, {"tint": tint * 0.62, "r": 0.0, "wear": 0.0, "b": Vector4(0.0, 0.0, 1.0, 0.6), "seed": 33})
+	k.uncard()
 	# 뒤쪽 벽의 손잡이
 	var up := Vector3(0.0, -29.0, 0.0)
 	dull(Vector3(x, y, z0 + 5.0) + up, Vector3(top.x, top.y, z0 + 5.0) + up, 1.3)
