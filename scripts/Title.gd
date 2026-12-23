@@ -112,7 +112,7 @@ func _rebuild() -> void:
 		btn.focus_entered.connect(_on_focus_moved.bind(btn))
 		UiKit.hover_focus(btn)
 	if _first != null:
-		_first.grab_focus.call_deferred()
+		UiKit.focus_soon(_first)
 	SfxPlayer.wire_ui_buttons(buttons_box)
 	UiKit.enter(buttons_box, 0.10 if state == STATE_MODE else 0.0)
 
@@ -726,8 +726,8 @@ func _on_settings_closed() -> void:
 		settings_overlay.queue_free()
 		settings_overlay = null
 	# 설정 닫힌 뒤 포커스가 사라져 키/패드 입력이 먹히지 않던 버그. 첫 버튼에 다시 포커스.
-	if _first != null and is_instance_valid(_first):
-		_first.grab_focus.call_deferred()
+	if is_instance_valid(_first):
+		UiKit.focus_soon(_first)
 
 # 설정의 언어 줄에서 온다.
 func open_language() -> void:

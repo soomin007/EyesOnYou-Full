@@ -437,10 +437,11 @@ func _try_drop_through() -> void:
 			add_collision_exception_with(collider)
 			# process_always=true · paused 상태(LevelUp 등) 중에도 timer 진행되어
 			# collision_exception이 dangling 안 되도록 (이전엔 paused 중 fire 안 돼 다음 씬으로 carry 위험).
+			var plat: WeakRef = weakref(collider)   # 그사이에 방을 떠나면 발판이 먼저 사라진다
 			get_tree().create_timer(DROP_THROUGH_DURATION, true).timeout.connect(
 				func() -> void:
-					if is_instance_valid(self) and is_instance_valid(collider):
-						remove_collision_exception_with(collider)
+					if plat.get_ref() != null:
+						remove_collision_exception_with(plat.get_ref() as Node)
 			)
 			position.y += 2.0
 			velocity.y = max(velocity.y, 80.0)

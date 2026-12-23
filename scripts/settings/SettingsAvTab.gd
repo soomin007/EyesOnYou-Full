@@ -85,7 +85,7 @@ func _refresh_size_buttons() -> void:
 		btn.pressed.connect(_on_window_size_pressed.bind(i))
 		_size_row.add_child(btn)
 		if i == held:
-			btn.grab_focus.call_deferred()
+			UiKit.focus_soon(btn)
 
 func _on_fullscreen_toggled(pressed: bool) -> void:
 	GameState.fullscreen = pressed

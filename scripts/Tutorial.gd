@@ -334,6 +334,7 @@ func _build_player() -> void:
 
 func _build_camera() -> void:
 	camera = Camera2D.new()
+	camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	camera.zoom = Vector2(1.0, 1.0)
 	camera.limit_left = 0
 	camera.limit_right = int(STAGE_LENGTH)
