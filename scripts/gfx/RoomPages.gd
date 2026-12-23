@@ -21,13 +21,15 @@ const MAGIC: int = 0x52594f45      # "EOYR"
 const GIVE_UP: float = 20.0        # 이만큼 기다려도 오지 않으면 예전 그림으로 시작한다(초)
 const BAR_AFTER: float = 0.5       # 이보다 오래 걸릴 때만 막대를 보인다
 
+# 브라우저 쪽 코드. KEEP 은 받아 둔 파일을 몇 개까지 들고 있는가이다(하나에 2~3MB). 죽고 다시 시작할 때 또 받지 않으려고 들고 있는다.
+#   inside  Worker 속에서 돈다. 그림을 풀어 화소를 그대로 돌려주고, half 면 2x2 를 고르게 섞어 반으로 줄인다
+#   test    투명한 곳의 색까지 그대로 나오는 브라우저인지 작은 그림으로 먼저 본다. 아니면(plain) 압축된 그대로 넘겨 엔진이 풀게 한다
+#   state   0 없음, 1 받는 중, 2 받음, 3 푸는 중, 5 받지 못함(8초 뒤에 지워 다시 받을 수 있게 한다)
 const JS: String = """
 (function () {
 	if (window.eoyRooms) { return; }
-	var KEEP = 8;                 // 받아 둔 파일을 이만큼 들고 있는다(하나에 2~3MB). 죽고 다시 시작할 때 또 받지 않는다
+	var KEEP = 8;
 	var rooms = {}, order = [], jobs = {}, count = 0, worker = null, plain = false, ready = null;
-
-	// Worker 속에서 도는 코드. 그림을 풀어 화소를 그대로 돌려준다. half 면 2x2 를 고르게 섞어 반으로 줄인다.
 	function inside() {
 		var g = null, tex, small, fb;
 		function make() {
@@ -93,7 +95,6 @@ const JS: String = """
 			worker.postMessage({ n: n, data: data, half: half });
 		});
 	}
-	// 투명한 곳의 색까지 그대로 나오는 브라우저인지 작은 그림으로 먼저 본다. 아니면 엔진이 풀게 압축된 그대로 넘긴다.
 	function test() {
 		if (ready) { return ready; }
 		ready = new Promise(function (ok) {
