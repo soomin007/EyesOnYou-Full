@@ -1124,20 +1124,57 @@ func arc(x0: float, x1: float, y: float) -> void:
 	for i in range(1, n):
 		arc_clamp(lerpf(x0, x1, float(i) / float(n)), y)
 
-# 물이 차올랐던 자국. 방의 뒷벽(앞면이 z)에 얼룩으로 남긴다. 벽은 takes 가 참이어야 한다. x0~x1 은 가로 범위, high 는 가장 높이 찼을 때의 물 높이다.
-# 물 높이에 물때 한 줄이 남고 그 아래는 젖어 어둡다. 이 줄을 보고 물이 어디까지 차는지 안다.
+# 물이 닿는 벽과 바닥에 젖은 자국을 남긴다. 방의 벽과 바닥을 지은 다음에 부른다. back 은 뒷벽의 앞면(z)이고, front 는 바닥 앞 모서리의 z 다.
+# 자국은 지을 때 takes 를 참으로 둔 것에만 앉는다. 젖은 자리를 보고 물이 어디까지 차고 어디에 떨어지는지 안다.
+#   물이 차오르는 방(water_level)     가장 높이 찼을 때의 물 높이에 물때 한 줄이 남고, 그 아래는 젖어 어둡다
+#   방류구가 있는 방(discharge_jets)  물줄기가 쓸고 가는 바닥이 끝까지 젖어 있다
+#   물방울이 떨어지는 방(drips)       방울이 부서지는 자리가 둥글게 젖어 있다. 관 밑에 발판이 있으면 그 발판이다
+func wet(map: Dictionary, back: float, front: float = 8.0) -> void:
+	var ground: float = MapData.ground_y(map)
+	var wide: float = (map["world_size"] as Vector2).x
+	var water: Dictionary = map.get("water_level", {})
+	if not water.is_empty():
+		tide(-90.0, wide + 90.0, float(water["high_y"]), ground, back)
+	var deep: float = 24.0
+	var z: float = front - deep
+	for e in map.get("discharge_jets", []):
+		var d: Dictionary = e
+		var s: float = signf(float(d.get("dir", 1)))
+		var from: float = float(d["x"]) + 26.0 * s
+		var len: float = float(d.get("len", 480.0)) + 20.0
+		var at: float = 0.0
+		var i: int = 0
+		while at < len:
+			var half: float = 74.0 + 16.0 * sin(float(i) * 2.2)
+			k.mark(Kit.K.OIL, Vector3(from + (at + half * 0.7) * s, ground, z), Vector2(half, deep), Kit.F.TOP, Color.BLACK, 0.8)
+			if i % 2 == 0:
+				k.mark(Kit.K.POOL, Vector3(from + (at + half * 0.7) * s, ground, z + 4.0), Vector2(half * 0.62, deep * 0.62), Kit.F.TOP, Color.BLACK, 1.0)
+			at += half * 1.3
+			i += 1
+	for e in map.get("drips", []):
+		var x: float = float((e as Dictionary)["x"])
+		var src: float = float((e as Dictionary).get("src_y", 210.0))
+		var land: float = ground
+		for f in map.get("platforms", []):
+			var q: Vector2 = (f as Dictionary).get("pos", Vector2.ZERO)
+			if absf(x - q.x) <= float((f as Dictionary).get("w", 220.0)) * 0.5 and q.y > src and q.y < land:
+				land = q.y
+		k.mark(Kit.K.OIL, Vector3(x, land, z), Vector2(44.0, deep), Kit.F.TOP, Color.BLACK, 0.9)
+		k.mark(Kit.K.POOL, Vector3(x, land, z + 3.0), Vector2(30.0, deep * 0.72), Kit.F.TOP, Color.BLACK, 1.0)
+
+# 벽에 남은 물 높이. x0~x1 은 가로 범위, high 는 가장 높이 찼을 때의 물 높이, z 는 벽의 앞면이다.
 func tide(x0: float, x1: float, high: float, ground: float, z: float) -> void:
+	var hh: float = (ground - high) * 0.5
 	var x: float = x0
 	var i: int = 0
 	while x < x1:
-		var w: float = 190.0 + 60.0 * sin(float(i) * 2.4)
+		var w: float = 200.0 + 60.0 * sin(float(i) * 2.4)
 		var cx: float = x + w * 0.5
-		var hh: float = (ground - high) * 0.5
-		k.mark(Kit.K.DAMP, Vector3(cx, high + hh + 6.0, z), Vector2(w * 0.62, hh + 10.0), Kit.F.WALL, Color.BLACK, 0.9)
-		k.mark(Kit.K.STRIPE, Vector3(cx, high + 1.0, z), Vector2(w * 0.55, 2.2 + 0.8 * sin(float(i) * 1.7)), Kit.F.WALL, Color(0.150, 0.158, 0.112), 0.62)
-		k.mark(Kit.K.STRIPE, Vector3(cx + 20.0, high + 9.0 + 2.0 * sin(float(i) * 3.1), z), Vector2(w * 0.40, 1.6), Kit.F.WALL, Color(0.105, 0.115, 0.080), 0.45)
-		k.mark(Kit.K.RUN, Vector3(cx, high + minf(hh, 40.0), z), Vector2(w * 0.5, minf(hh, 40.0)), Kit.F.WALL, Color(0.034, 0.044, 0.030), 0.7, Vector4(9.0, 0.45, 0.0, 0.0))
-		k.mark(Kit.K.SPLASH, Vector3(cx, ground - minf(hh, 30.0), z), Vector2(w * 0.6, minf(hh, 30.0)), Kit.F.WALL, Color(0.040, 0.052, 0.034), 0.7)
+		k.mark(Kit.K.DAMP, Vector3(cx, high + hh * 1.5, z), Vector2(w * 0.72, hh * 1.5), Kit.F.WALL, Color.BLACK, 0.95)
+		k.mark(Kit.K.RUN, Vector3(cx, high + minf(hh, 44.0), z), Vector2(w * 0.56, minf(hh, 44.0)), Kit.F.WALL, Color(0.030, 0.041, 0.026), 0.85, Vector4(9.0, 0.45, 0.0, 0.0))
+		k.mark(Kit.K.STRIPE, Vector3(cx, high, z), Vector2(w * 0.56, 2.8 + 0.7 * sin(float(i) * 1.7)), Kit.F.WALL, Color(0.36, 0.365, 0.30), 0.70)
+		k.mark(Kit.K.STRIPE, Vector3(cx + 24.0, high + 11.0 + 2.0 * sin(float(i) * 3.1), z), Vector2(w * 0.44, 1.8), Kit.F.WALL, Color(0.180, 0.190, 0.140), 0.52)
+		k.mark(Kit.K.SPLASH, Vector3(cx, ground - minf(hh, 26.0), z), Vector2(w * 0.66, minf(hh, 26.0)), Kit.F.WALL, Color(0.034, 0.044, 0.028), 0.75)
 		x += w
 		i += 1
 
