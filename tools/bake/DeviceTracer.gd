@@ -5,6 +5,9 @@ extends RefCounted
 # 한 번에 오래 붙잡으면 이 컴퓨터의 화면이 멈칫하므로 일을 잘게 나눠 보낸다.
 
 const SLICE_MS: float = 26.0
+# 한 번에 보내는 광선의 한도. 크기는 바로 앞 조각의 빠르기로 어림하므로, 빈 하늘 뒤에 우거진 풀이 오면 수백 배 빗나간다.
+# 조각 하나가 2초를 넘기면 윈도우가 그래픽 장치를 되살리고, 그때 카드를 쓰던 굽기가 모두 끊긴다.
+const MOST: float = 160000.0
 const SHEETS: int = 7          # 쌓는 판의 수(gl/base.comp 의 AccDir ~ AccVar)
 
 var rd: RenderingDevice = null
@@ -105,10 +108,11 @@ func shoot(at: Vector2, size: Vector2i, scale: float, spp: int) -> PackedByteArr
 		var row: int = 0
 		var per: int = 1
 		while row < size.y:
-			var many: int = clampi(int(_rays_per_ms * SLICE_MS / float(size.x)), 8, size.y)
+			var most: float = minf(_rays_per_ms * SLICE_MS, MOST)
+			var many: int = clampi(int(most / float(size.x)), 8, size.y)
 			many = mini((many + 7) / 8 * 8, size.y - row)
 			if row == 0 and many >= size.y:
-				per = clampi(int(_rays_per_ms * SLICE_MS / float(n)), 1, spp - done)
+				per = clampi(int(most / float(n)), 1, spp - done)
 			var t0: int = Time.get_ticks_usec()
 			var push := PackedInt32Array([0, row, size.x, size.y, done, per, 0, 0]).to_byte_array()
 			push.append_array(PackedFloat32Array([at.x, at.y, scale, 0.0]).to_byte_array())
