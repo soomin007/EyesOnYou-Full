@@ -26,7 +26,7 @@ extends RefCounted
 #   "camera_mode":  String  ("HORIZONTAL" / "VERTICAL" / "FIXED")
 #   "platforms":    Array of {"pos": Vector2, "w": float}
 #   "enemies":      Dictionary of {kind: Array}. 한 칸은 Vector2 하나거나, 성질을 붙인 사전이다.
-#                     {"pos": Vector2, "face": -1 또는 1(처음 보는 쪽), "post": true(제자리 경비),
+#                     {"pos": Vector2, "face": -1 또는 1(처음 보는 쪽), "post": true(제자리 경비. 저격수는 아예 걷지 않는다),
 #                      "deaf": true(소리를 못 들음), "range": 순찰 반경}
 #                     통과형 방은 적힌 그대로 세우고, 웨이브만 위험 배율로 불린다(StageWaves).
 #   "ambushes":     Array of {"x" 또는 "y": 요원이 지나면 터지는 선, "enemies": 위와 같은 사전}. 방마다 하나까지.

@@ -96,9 +96,11 @@ static func _subway_tracks() -> Dictionary:
 				{"pos": Vector2(2480, 248), "face": 1},
 				{"pos": Vector2(3900, 248), "face": -1},
 			],
-			# 승강장 위 저격. 첫째(1000)는 윗길을 지킨다. 선로에서는 승강장에 가려 서로 쏠 수 없다.
+			# 승강장 위 저격. 첫째(1200)는 윗길을 지킨다. 승강장 깊은 곳에 붙박이로 서서 디딤판에서 올라오는 왼쪽 끝을 겨눈다.
+			# 선로와는 승강장에 가려 서로 쏠 수 없다. 전에는 선로의 요원을 따라 머리 위를 걸어 다니기만 했고, 요원이 윗길로 올라올
+			# 때는 코앞까지 와 있어서 쏘기도 전에 쓰러졌다. 1200보다 오른쪽에 세우면 발판 끝 너머로 선로가 보여 아랫길이 더 매워진다.
 			# 둘째(2800)는 요원이 승강장을 지나간 뒤 오른쪽 끝으로 걸어 나와 3150의 대피 칸 언저리를 겨눈다.
-			"sniper": [Vector2(1000, 248), Vector2(2800, 248)],
+			"sniper": [{"pos": Vector2(1200, 248), "face": -1, "post": true}, Vector2(2800, 248)],
 		},
 		"route_lines": [
 			# EN: "When the signal turns red, a train's coming. Hide in an alcove with a blue stripe, or get up on a

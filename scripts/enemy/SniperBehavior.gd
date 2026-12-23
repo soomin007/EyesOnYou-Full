@@ -3,6 +3,7 @@ extends EnemyBehavior
 
 # 저격수. 초소를 지키다가 사거리 안의 요원이 보이면 붉은 선으로 겨누고, 선이 하얗게 굳은 뒤 그 자리로 쏜다.
 # 사거리 안인데 안 보이면 발판 끝으로 천천히 걸어가 사선을 연다. 요원이 그 발판 밑까지 파고들면 끝에서 물러선다.
+# 맵이 제자리 경비(post)로 세운 저격수는 걷지 않는다. face 는 겨누기 전까지 바라보는 쪽이다.
 # 상태 이름 대신 fire_timer 하나로 돈다. 줄어들다가 조준 시간 아래로 내려가면 겨누고, LOCK_TIME 아래면 선을 고정하고,
 # 0이 되면 쏜다. 측면 둥지의 저격수(avoid_only 메타)는 더 느긋한 수치를 쓴다.
 # 원래 Enemy.gd 의 _tick_sniper, 2026-12-22 분리.
@@ -66,8 +67,12 @@ func _init() -> void:
 	hp_bonus_act5 = 1
 	elite_hp = 3
 
+# 저격수의 그림은 붙는 순간의 좌우를 제가 보는 쪽으로 삼고, 겨누거나 걸을 때만 돌아선다. 그래서 붙이기 전에 정해 둔다.
 func build_visual() -> Node2D:
-	return CharacterArt.build_sniper(e)
+	var rig := SniperRig.new()
+	if e.face < 0:
+		rig.scale.x = -1.0
+	return rig.mount(e, "sniper")
 
 func setup() -> void:
 	fire_timer = _interval()
@@ -116,13 +121,14 @@ func on_exit_tree() -> void:
 
 # ─── 자리 이동 ───
 
-# 자리 이동 · 사거리 안인데 안 보이면(자기 발판·엄폐) 표적 쪽 가장자리로 천천히. 올라설 자리를 막고 있으면 물러선다. 조준 중·둥지 제외.
+# 자리 이동 · 사거리 안인데 안 보이면(자기 발판·엄폐) 표적 쪽 가장자리로 천천히. 올라설 자리를 막고 있으면 물러선다.
+# 조준 중이거나 자리를 지키는 저격수는 걷지 않는다.
 func _walk_to_open_shot(delta: float, p: Node2D) -> void:
 	if is_nan(home_x):
 		home_x = e.global_position.x
-	foe_at_foot = p != null and not _is_nest() and _at_foot(p)
+	foe_at_foot = p != null and not _stays() and _at_foot(p)
 	var pace: float = 0.0
-	if p != null and e.is_on_floor() and aim_line == null and not _is_nest():
+	if p != null and e.is_on_floor() and aim_line == null and not _stays():
 		var d: int = e.dir_to(p)
 		if _blocks_landing(p):
 			if e.has_ground_ahead(-d, EDGE_LOOKAHEAD):
@@ -247,6 +253,10 @@ func _has_line_of_sight(p: Node2D) -> bool:
 # 측면 단독 둥지(회피 전용) 저격수 식별 · Stage가 spawn 직후 avoid_only 메타를 붙인다.
 func _is_nest() -> bool:
 	return e.has_meta("avoid_only")
+
+# 자리를 옮기지 않는 저격수인가.
+func _stays() -> bool:
+	return e.post or _is_nest()
 
 # 둥지 저격수는 사거리·조준 텔레그래프를 완화 · 한 둥지씩 상대하며 텔레그래프 보고 피해 오르게.
 func shot_range() -> float:

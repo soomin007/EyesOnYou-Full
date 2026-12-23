@@ -45,7 +45,7 @@ const CASES: Array = [
 	"rule_rush_ledge",
 	"rule_shutter",
 	"rule_shutter_wait",
-	"rule_sniper_below", "rule_sniper_landing", "rule_sniper_foot",
+	"rule_sniper_below", "rule_sniper_landing", "rule_sniper_foot", "rule_sniper_post",
 	"rule_bomber_below",
 	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_turns_act1", "rule_turns_act5", "rule_turns_boss",
 	"rule_shove", "rule_shove_jump", "rule_bomber",
@@ -1259,6 +1259,22 @@ func _sc_rule_sniper_foot() -> void:
 				seen[0] = int(seen[0]) + 1
 				seen[1] = way)
 		_expect(int(seen[0]) <= 2, "요원이 (%.0f, %.0f)에 머문 7초 동안 걷는 쪽을 %d번 바꾸었다" % [x, up, int(seen[0])])
+
+# 붙박이로 세운 저격수는 정해 준 쪽을 보고 서서, 발판 밑으로 지나가는 요원을 따라 걷지 않는다. 올라온 요원은 쏜다.
+func _sc_rule_sniper_post() -> void:
+	_plank(500.0, 440.0, 560.0)
+	_spawn(SNIPER, Vector2(980.0, 430.0), {"face": -1, "post": true})
+	var rig: ActorRig = _foe(0).get("visual") as ActorRig
+	_expect(rig.scale.x * rig.squash.x < 0.0, "왼쪽을 지키는 저격수가 처음에 오른쪽을 보고 있다")
+	var far: Array = [0.0]
+	await _play(300, func(f: int) -> void:
+		_walk([[0, 420], [240, 1380]], f)
+		far[0] = maxf(float(far[0]), absf(_foe(0).global_position.x - 980.0)))
+	_expect(float(far[0]) < 1.0, "붙박이 저격수가 밑을 지나가는 요원을 따라 %.0fpx 걸었다" % float(far[0]))
+	_expect(_brain(0).shots == 0, "발판에 가린 요원을 쏘았다")
+	_place(520.0, 440.0)
+	await _play(120)
+	_expect(_brain(0).shots >= 1, "발판 끝에 올라온 요원을 2초 동안 쏘지 않았다")
 
 # 곧게 뛰어오른 요원 밑에 들어온 폭탄병이 좌우로 떨지 않는다. 저격수와 같은 까닭이다.
 func _sc_rule_bomber_below() -> void:
