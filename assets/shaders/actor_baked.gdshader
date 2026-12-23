@@ -41,6 +41,7 @@ uniform vec3 sun_dir = vec3(-0.560, -0.745, 0.362);   // 빛이 오는 쪽. x �
 uniform vec3 sun_col = vec3(1.36, 1.30, 1.18);
 uniform vec3 sky_col = vec3(0.185, 0.225, 0.31);   // 위에서 스며드는 빛
 uniform vec3 floor_col = vec3(0.070, 0.075, 0.095);   // 바닥에서 되비치는 빛
+uniform vec3 fill_col = vec3(0.082, 0.094, 0.118);   // 주된 빛이 가려진 곳에 스며드는 채움빛
 uniform vec3 back_dir = vec3(0.72, -0.44, -0.54);  // 등 뒤에서 와서 윤곽에 걸리는 빛
 uniform vec3 back_col = vec3(0.85, 1.10, 1.50);
 
@@ -175,10 +176,10 @@ vec2 shaded(vec3 at, vec2 lean) {
 		vec2 d0 = at.xy - a;
 		float len = max(dot(e, e), 0.0001);
 		float k0 = clamp(dot(d0, e) / len, 0.0, 1.0);
-		open.y *= 1.0 - 0.55 * smoothstep(b.w + dz * 0.55, b.w - dz * 0.35, length(d0 - e * k0));
+		open.y *= 1.0 - 0.42 * smoothstep(b.w + dz * 0.55, b.w - dz * 0.35, length(d0 - e * k0));
 		vec2 d1 = d0 + lean * dz;
 		float k1 = clamp(dot(d1, e) / len, 0.0, 1.0);
-		open.x *= 1.0 - 0.80 * smoothstep(b.w + 0.5 + dz * 0.22, b.w - 0.5 - dz * 0.22, length(d1 - e * k1));
+		open.x *= 1.0 - 0.62 * smoothstep(b.w + 0.5 + dz * 0.22, b.w - 0.5 - dz * 0.22, length(d1 - e * k1));
 	}
 	return open;
 }
@@ -218,15 +219,16 @@ void fragment() {
 		vec4 ta = texture(tex_a, v_uv, -0.6);
 		float d = (ta.a - 0.5) * 2.0 * REACH;                       // 윤곽까지의 거리(게임 픽셀). 안쪽이 양수
 		float unit = max(length(vec2(dFdx(v_p.x), dFdx(v_p.y))), 0.02);   // 화면 한 점이 게임 픽셀로 얼마인가
-		// 몸이 비쳐 보일 때(맞은 뒤의 깜박임, 숨기)는 겹친 그늘과 테두리까지 비쳐 시커매지고, 그늘진 몸이라 배경에 쉽게 묻힌다.
-		// 그래서 몸은 조금 덜 비치게 하고 그늘과 테두리에는 투명도를 한 번 더 곱한다. 정예의 빛무리는 신호라서 그대로 둔다.
-		a = mix(1.0 - pow(1.0 - a, 1.6), a, step(0.5, solid.a));
+		// 몸이 비쳐 보일 때(맞은 뒤의 깜박임)는 배경에 묻히기 쉽다. 그래서 몸은 조금 덜 비치게 하고 윤곽은 더 진하게 두른다.
+		// 겹친 부품 사이의 그늘은 몸을 지나 비치면 시커매지므로 투명도를 한 번 더 곱한다. 쓰러져 사라지는 몸은 그대로 흐려진다.
+		float ghost = (1.0 - smoothstep(0.5, 0.95, a)) * (1.0 - step(0.01, solid.a));
+		a = mix(1.0 - pow(1.0 - a, 2.0), a, step(0.5, solid.a));
 		if (kind > 119.5) {
-			a *= a * 0.62 * smoothstep(-1.7, 0.5, d) * (1.0 - solid.a);
+			a *= a * mix(0.42, 0.66, v_day) * smoothstep(-1.7, 0.5, d) * (1.0 - solid.a);
 			o = vec4(0.0, 0.0, 0.0, a);
 		} else if (kind > 109.5) {
 			vec3 e = mix(edge_col.rgb, hue, flash * 0.35);
-			float ea = mix(edge_col.a, max(edge_col.a, 0.80), v_day) * a * mix(a, 1.0, step(0.01, edge_glow)) * smoothstep(-edge - halo, -edge, d + unit * 0.25);
+			float ea = mix(edge_col.a, max(edge_col.a, 0.80), max(v_day, ghost)) * a * smoothstep(-edge - halo, -edge, d + unit * 0.25);
 			o = vec4(mix(e, solid.rgb, solid.a) * ea, ea * (1.0 - 0.6 * edge_glow));
 		} else {
 			a *= clamp(d / unit + 0.5, 0.0, 1.0);
@@ -252,18 +254,26 @@ void fragment() {
 			vec2 lean = sun_dir.xy / max(sun_dir.z, 0.35) * 0.55;
 			vec2 open = shaded(v_p, vec2(lean.x * sign(v_turn.x * v_turn.w - v_turn.y * v_turn.z), lean.y));
 			float deep = clamp(-v_p.z / 7.0, 0.0, 1.0);                 // 먼 쪽 팔다리는 몸 그늘에 있다
-			// 빛은 위에서 오고 바닥은 어둡다. 머리와 어깨가 가장 밝고 발치로 갈수록 가라앉아 눈이 얼굴로 먼저 간다.
+			// 빛은 위에서 오므로 머리와 어깨가 가장 밝다. 발치를 많이 가라앉히면 실제 크기에서 다리가 바닥에 묻히므로 조금만 낮춘다.
 			float high = smoothstep(0.02, 0.80, -v_p.y / tall);
-			float feet = mix(0.60, 1.0, high);
 
 			// 천은 빛이 옆으로 조금 돌아 들고, 단단한 면은 딱 끊긴다.
 			float soft = mix(0.04, 0.0, smoothstep(0.1, 0.55, shine));
 			float nl = clamp((dot(n, sun_dir) + soft) / (1.0 + soft), 0.0, 1.0);
-			vec3 sun = sun_col * nl * open.x * mix(ao, 1.0, 0.45) * (1.0 - 0.55 * deep) * mix(0.80, 1.12, high);
+			vec3 sun = sun_col * nl * open.x * mix(ao, 1.0, 0.45) * (1.0 - 0.30 * deep) * mix(0.92, 1.12, high);
 			float up = 0.5 - 0.5 * n.y;
-			vec3 amb = mix(floor_col, sky_col, up * up * (3.0 - 2.0 * up)) * ao * open.y * feet * (1.0 - 0.45 * deep);
+			vec3 amb = mix(floor_col, sky_col, up * up * (3.0 - 2.0 * up)) * mix(ao, 1.0, 0.10) * open.y * mix(0.90, 1.0, high) * (1.0 - 0.28 * deep);
+			// 채움빛. 팔다리에 가려 주된 빛이 닿지 않는 곳도 옷의 색이 읽히게 한다. 맞은편이나 정면에서 비추면 주름의 그늘을 지워 납작해지므로
+			// 주된 빛과 같은 쪽에서 비스듬히 든다. 정면을 보는 면이 받는 양은 각도와 관계없이 같다. 다리에 더 주고, 폭발 앞에서는 거의 끈다.
+			vec3 side = normalize(vec3(sun_dir.x * 1.20, -0.50, 0.55));
+			float front = max(dot(n, side) * 0.80 + 0.20, 0.0) / (side.z * 0.80 + 0.20);
+			float fill = front * front * 1.15 * ao * ao * open.y * (1.0 - 0.10 * deep) * mix(1.70, 0.90, high) * (1.0 - 0.75 * v_day);
+			// 붉은 천은 같은 빛을 받아도 흰 천보다 훨씬 어둡게 보인다. 색이 진한 옷일수록 채움빛을 더 준다.
+			float lum = dot(base, vec3(0.21, 0.72, 0.07));
+			float rich = smoothstep(0.20, 0.75, 1.0 - lum / max(max(base.r, base.g), max(base.b, 0.001)));
+			amb += fill_col * fill * (mix(1.15, 1.0, smoothstep(0.04, 0.35, lum)) + 3.8 * rich);
 
-			vec3 body = base * (1.0 - 0.85 * metal);
+			vec3 body = base * (1.0 - 0.85 * metal) * (1.0 + 0.22 * rich);
 			vec3 c = body * (sun + amb);
 
 			// 천 끝의 보풀에 걸리는 빛. 무광인데도 가장자리가 보드랍게 뜬다.
@@ -304,7 +314,7 @@ void fragment() {
 			}
 
 			// 폭발과 총구의 빛. 눈이 큰 불빛에 적응하는 만큼 나머지 빛은 모두 가라앉는다.
-			c *= mix(1.0, 0.34, v_day);
+			c *= mix(1.0, 0.20, smoothstep(0.0, 0.75, v_day));
 			if (fxl_p0.z > 1.0) {
 				// 큰 폭발은 세게, 제 총구의 불꽃은 약하게 받는다. 쏠 때마다 온몸이 하얘지면 명암이 사라진다.
 				vec3 skin = (body * mix(3.0, 17.0, v_day) + 0.03) * mix(ao, 1.0, 0.35);
