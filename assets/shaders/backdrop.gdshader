@@ -15,7 +15,13 @@ render_mode blend_premul_alpha;
 
 uniform sampler2D grain_tex : repeat_enable, filter_linear;
 uniform sampler2D cloud_tex : repeat_enable, filter_linear;
+uniform sampler2D concrete_tex : repeat_enable, filter_linear_mipmap;   // 콘크리트 높이 그림(tools/surface_tex.py). 한 장이 512px 이다
 uniform vec2 anchor = vec2(640.0, 360.0);
+uniform bool plain = false;      // 폰에서는 굴곡을 빼고 얼룩만 쓴다. 작은 화면에서는 보이지 않는 값을 치르지 않는다.
+
+#define STAIN 4.6
+#define RELIEF 9.0
+#define BUMP 3.0
 
 varying flat float fx;
 varying flat float lit;
@@ -49,6 +55,16 @@ float light_level(float code) {
 	float t = TIME * 0.8 + ph * 23.0;
 	float dip = hash1(floor(t) + ph * 61.0) < 0.30 ? smoothstep(0.0, 0.03, fract(t)) * (1.0 - smoothstep(0.10, 0.20, fract(t))) : 0.0;
 	return 1.0 - 0.5 * dip;
+}
+
+// 콘크리트의 높이(x)와 기울기(yz, x 오른쪽 y 아래). 기울기는 그림 한 칸 옆과의 차이다.
+vec3 concrete(vec2 at) {
+	vec2 u = at * 0.001953125;
+	float h = texture(concrete_tex, u).r;
+	if (plain) {
+		return vec3(h, 0.0, 0.0);
+	}
+	return vec3(h, texture(concrete_tex, u + vec2(0.0009765625, 0.0)).r - h, texture(concrete_tex, u + vec2(0.0, 0.0009765625)).r - h);
 }
 
 void vertex() {
@@ -93,22 +109,27 @@ void fragment() {
 			c.a *= body * smoothstep(0.0, 0.75, 1.0 - r);
 		}
 	}
-	if (fx > 0.0) {
+	vec2 slope = vec2(0.0);
+	if (fx >= 1.0) {
 		vec3 g = texture(grain_tex, lp * 0.00390625).rgb;
-		float n = fx < 1.0 ? g.r : (fx < 2.0 ? g.g : g.b);
-		c.rgb *= 1.0 + (n - 0.5) * 2.0 * fract(fx);
+		c.rgb *= 1.0 + ((fx < 2.0 ? g.g : g.b) - 0.5) * 2.0 * fract(fx);
+	} else if (fx > 0.0) {
+		// 콘크리트. 얼룩은 밝기로, 알갱이와 기포 자국은 왼쪽 위에서 빛이 드는 것처럼 한쪽을 밝히고 반대쪽을 가라앉혀 드러낸다.
+		vec3 k = concrete(lp);
+		slope = k.yz;
+		c.rgb *= max(0.3, 1.0 + ((k.x - 0.5) * STAIN + dot(slope, vec2(0.6, 0.8)) * RELIEF) * fx);
+	} else if (fx < 0.0 && shape > 0.0 && shape < 31.5) {
+		// 벽에 고인 등불. 빛 가운데를 바라보는 굴곡이 더 밝다. 작은 표시등에는 넣지 않는다.
+		float wide = smoothstep(50.0, 140.0, 2.0 / max(fwidth(q.x) + fwidth(q.y), 0.001));
+		if (wide > 0.0) {
+			c.a *= clamp(1.0 + dot(concrete(lp).yz, -q) * 3.0 * wide, 0.6, 1.5);
+		}
 	}
 	if (fx >= 0.0 && fxl_p0.z > 1.0) {
-		// 빛이 비스듬히 들면 콘크리트의 굴곡이 드러난다. 큰 얼룩과 잔 알갱이의 기울기를 섞어 쓴다.
-		// 솔질한 금속은 결을 따라서만 얕게, 때와 매끈한 면은 평평하게 둔다.
+		// 빛이 비스듬히 들면 콘크리트의 굴곡이 드러난다. 솔질한 금속은 결을 따라서만 얕게, 때와 매끈한 면은 평평하게 둔다.
 		vec3 nrm = vec3(0.0, 0.0, 1.0);
 		if (fx > 0.0 && fx < 1.0) {
-			vec2 u = lp * 0.00390625;
-			vec2 e = vec2(0.0078, 0.0);
-			vec2 fine = vec2(texture(grain_tex, u + e).r - texture(grain_tex, u - e).r, texture(grain_tex, u + e.yx).r - texture(grain_tex, u - e.yx).r);
-			vec2 v = lp * 0.0021;
-			vec2 wide = vec2(texture(cloud_tex, v + e * 2.0).r - texture(cloud_tex, v - e * 2.0).r, texture(cloud_tex, v + e.yx * 2.0).r - texture(cloud_tex, v - e.yx * 2.0).r);
-			nrm = normalize(vec3(-(fine * 0.55 + wide * 1.5) * min(1.0, 0.45 + fract(fx) * 2.0), 1.0));
+			nrm = normalize(vec3(-slope * BUMP, 1.0));
 		} else if (fx >= 1.0 && fx < 2.0) {
 			vec2 u = lp * 0.00390625;
 			nrm = normalize(vec3(0.0, (texture(grain_tex, u - vec2(0.0, 0.0078)).g - texture(grain_tex, u + vec2(0.0, 0.0078)).g) * 0.5, 1.0));

@@ -52,6 +52,8 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	if is_flash and _t <= 0.0:
+		FxLight.flash(global_position, tint, 1.7, 90.0 + half.x * 4.0, 0.12, 40.0, 24.0)   # 총구와 막의 빛이 곁의 벽에 묻는다
 	var u: float = clampf(_t / maxf(0.01, life), 0.0, 1.0)
 	var c: Color = tint
 	if is_flash and not GameState.screen_fx_enabled:

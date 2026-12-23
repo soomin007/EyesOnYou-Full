@@ -19,6 +19,7 @@ const SHADER_PATH: String = "res://assets/shaders/backdrop.gdshader"
 const TEXT_SHADER_PATH: String = "res://assets/shaders/wall_text.gdshader"
 const GRAIN_PATH: String = "res://assets/fx/grain.png"
 const CLOUD_PATH: String = "res://assets/fx/cloud.png"
+const CONCRETE_PATH: String = "res://assets/fx/concrete.png"
 const FONT_PATH: String = "res://assets/fonts/Pretendard-Regular.otf"
 const GRAIN_CONCRETE: float = 0.0
 const GRAIN_METAL: float = 1.0
@@ -394,7 +395,9 @@ static func material_for(at: Vector2) -> ShaderMaterial:
 	m.shader = load(SHADER_PATH) as Shader
 	m.set_shader_parameter("grain_tex", _grain_tex)
 	m.set_shader_parameter("cloud_tex", _cloud_tex)
+	m.set_shader_parameter("concrete_tex", load(CONCRETE_PATH))
 	m.set_shader_parameter("anchor", at)
+	m.set_shader_parameter("plain", OrientationGuard.is_touch_device())
 	return m
 
 # 지금까지 모은 도형을 메시 하나로 묶어 조각 목록에 넣는다.
