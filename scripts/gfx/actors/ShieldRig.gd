@@ -26,7 +26,6 @@ var _walk: float = 0.0
 var _bash: float = 0.0
 var _touch: float = 0.0
 var _parry: float = 0.0
-var _air: float = 0.0
 var _march: Gait = Gait.new(1.9, 0.05, 0.055, 0.24, 0.50, 1.4)      # 방패를 밀고 가는 걸음. 발이 닿을 때마다 온몸이 내려앉는다
 var _ram: Gait = Gait.new(2.4, 0.125, 0.070, 0.28, 0.30, 1.6)       # 밀치기
 
@@ -196,7 +195,7 @@ func _pose(dt: float) -> void:
 	var v: Vector2 = vel()
 	var fwd: float = v.x * face()
 	var ground: bool = grounded()
-	_air = ease_to(_air, 0.0 if ground else 1.0, 18.0, dt)
+	soar(v, ground, dt)
 	_parry = maxf(0.0, _parry - dt * 6.0)
 	_bash = maxf(0.0, _bash - dt * 3.4)
 	var touch: float = f("touch_cd")
@@ -241,10 +240,7 @@ func _pose(dt: float) -> void:
 	_g.ff.x -= 3.6 * _walk
 	_g.bf.x -= 3.6 * _walk
 	st.copy(_g)
-	if _air > 0.01:
-		st.ff = st.ff.lerp(Vector2(3.0, -4.0), _air)
-		st.bf = st.bf.lerp(Vector2(-9.0, -5.0), _air)
-		st.ba = lerpf(st.ba, 0.7, _air)
+	hover(22.6, 0.7, 0.6, -3.4)
 	# 들이받기. 몸을 실어 방패를 내밀었다가 거둔다.
 	var push: float = sin(clampf(_bash, 0.0, 1.0) * PI) if _bash < 0.5 else 1.0 - pow(1.0 - (1.0 - _bash) * 2.0, 3.0)
 	st.hip.x += push * 3.6 - _parry * 1.4 - hurt * 1.4
@@ -252,7 +248,9 @@ func _pose(dt: float) -> void:
 	st.head -= hurt * 0.25
 	var at := Vector2(9.8 + push * 6.0 - _parry * 2.0 - turned * 5.0 + push_off * 1.5 + go * 1.6 - halt * 1.4,
 			-25.4 - turned * 3.0 - push * 1.5 - 0.7 * _walk * (1.0 - _shove) + clank * 3.4 + absf(halt) * 1.4)
-	st.ga = 0.02 + push * 0.12 - _parry * 0.05 + breath * 0.004 - turned * 0.18 + push_off * 0.04 - clank * 0.09 - halt * 0.07
+	# 솟을 때는 방패가 처졌다가 떨어질 때 떠오르고, 내려앉는 순간 바닥을 찍는다.
+	at.y += lerpf(1.4, -3.4, sink) * lifted + land * 3.0
+	st.ga = land * 0.10 - lifted * 0.08 + 0.02 + push * 0.12 - _parry * 0.05 + breath * 0.004 - turned * 0.18 + push_off * 0.04 - clank * 0.09 - halt * 0.07
 	look_after(1.0 - maxf(maxf(_tell, _shove), _open), 0.0)
 	# 막 알아챘다. 방패를 세워 올리며 눈을 든다.
 	st.hip += Vector2(-1.2, -1.4) * start
@@ -292,6 +290,7 @@ func _pose(dt: float) -> void:
 	# 진압봉을 든 팔은 걸음과 엇갈려 흔들린다. 밀칠 때는 뒤로 크게 젓는다.
 	st.off = Vector2(-9.0 - push * 3.0, 8.4 + breath * 0.2) + Vector2(-2.2 * s, 0.7 * s + clank * 0.9) * _walk * (1.0 - _shove)
 	st.off = st.off.lerp(hand_at(-0.75 - 0.85 * s, 0.85 - 0.25 * s), _walk * _shove)
+	st.off.y -= lerpf(-1.0, 4.0, sink) * lifted
 	plant(moved, dt, ground)
 	solve()
 	# 방패는 팔 길이에 묶이지 않고 제자리를 지킨다.

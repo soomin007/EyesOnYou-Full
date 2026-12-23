@@ -25,7 +25,6 @@ var _rush: float = 0.0
 var _arm: float = 0.0
 var _arm_full: float = 0.0
 var _heat: float = 0.0
-var _air: float = 0.0
 var _dash: float = 0.0
 var _arm_pose: Stance = Stance.new()
 var _trudge: Gait = Gait.new(1.5, 0.05, 0.055, 0.36, 0.50, 1.2)     # 짐에 눌린 종종걸음
@@ -193,7 +192,7 @@ func _pose(dt: float) -> void:
 	var fwd: float = v.x * face()
 	var state: int = int(mf("state"))
 	var ground: bool = grounded()
-	_air = ease_to(_air, 0.0 if ground else 1.0, 18.0, dt)
+	soar(v, ground, dt)
 	_rush = ease_to(_rush, 1.0 if state == STALK else 0.0, 10.0, dt)
 	_arm = ease_to(_arm, 1.0 if state == ARM else 0.0, 18.0, dt)
 	_dash = ease_to(_dash, 1.0 if mb("sprinting") else 0.0, 12.0, dt)
@@ -244,11 +243,7 @@ func _pose(dt: float) -> void:
 	sway_into(_g, _scurry, _walk * _rush)
 
 	st.copy(_g)
-	if _air > 0.01:
-		st.ff = st.ff.lerp(Vector2(5.0, -4.0), _air)
-		st.fa = lerpf(st.fa, 0.3, _air)
-		st.bf = st.bf.lerp(Vector2(-5.0, -5.0), _air)
-		st.ba = lerpf(st.ba, 0.8, _air)
+	hover(18.8, 0.7, 0.9)
 	look_after(1.0 - _arm, 0.0)
 	# 막 알아챘다. 고개를 번쩍 들고 두 손이 올라간다.
 	st.hip += Vector2(-0.8, -1.8) * start

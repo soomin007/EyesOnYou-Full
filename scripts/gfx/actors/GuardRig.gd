@@ -27,7 +27,6 @@ var _tell: float = 0.0
 var _rush: float = 0.0
 var _rest: float = 0.0
 var _kick: float = 0.0
-var _air: float = 0.0
 var _tell_t: float = 0.0
 var _dip: float = 0.0
 var _start_pose: Stance = Stance.new()
@@ -240,7 +239,7 @@ func _pose(dt: float) -> void:
 	var speed: float = absf(fwd)
 	var state: int = int(mf("state"))
 	var ground: bool = grounded()
-	_air = ease_to(_air, 0.0 if ground else 1.0, 18.0, dt)
+	soar(v, ground, dt)
 	_fire = ease_to(_fire, 1.0 if state == FIRE else 0.0, 14.0, dt)
 	_tell = ease_to(_tell, 1.0 if state == TELL else 0.0, 18.0, dt)
 	_rush = ease_to(_rush, 1.0 if state == CHARGE else 0.0, 20.0, dt)
@@ -309,15 +308,7 @@ func _pose(dt: float) -> void:
 	sway_into(_g, _charge, _walk * _rush)
 
 	st.copy(_g)
-	if _air > 0.01:
-		_a.copy(_g)
-		_a.hip = Vector2(0.0, -24.0)
-		_a.ff = Vector2(5.0, -4.0)
-		_a.fa = 0.3
-		_a.bf = Vector2(-5.0, -5.5)
-		_a.ba = 0.7
-		_a.lean = 0.10
-		st.toward(_a, _air)
+	hover(24.8, 1.3, 1.0)
 	look_after(1.0 - _rush, 0.80)
 	st.toward(_start_pose, start)
 	st.toward(_dip_pose, _dip)

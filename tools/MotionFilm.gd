@@ -23,7 +23,8 @@ const KEYS: Dictionary = {
 const AGENT_LEN: int = 880
 const FOES: Dictionary = {"patrol": 0, "sniper": 1, "bomber": 3, "shield": 4, "caller": 6, "grenadier": 7}
 const FOE_CALM: int = 170         # 요원을 모르는 동안
-const FOE_LEN: int = 420
+const FOE_LEN: int = 470
+const FOE_HOP: Dictionary = {"patrol": 385, "shield": 394, "bomber": 200, "grenadier": 404}      # 턱을 만난 것처럼 뛰어오르게 하는 때
 
 var _out: String = ""
 var _zoom: float = 2.0
@@ -101,6 +102,10 @@ func _film(id: String) -> void:
 		await _ticks(10)
 		await _shoot(id, FOE_LEN, foe, func(f: int) -> void:
 			hero.set("clear_protect", true)
+			if f == int(FOE_HOP.get(id, -1)) and (foe as CharacterBody2D).is_on_floor():
+				# 바닥에 있으면 다음 틱이 솟는 속도를 지우므로 여기서 한 번 띄운다.
+				(foe as CharacterBody2D).velocity.y = Enemy.HUNT_HOP_VELOCITY
+				(foe as CharacterBody2D).move_and_slide()
 			if id == "sniper" and f < FOE_CALM:
 				# 저격수는 요원이 가려져 안 보일 때만 자리를 옮긴다. 그동안 요원을 바닥 밑에 두고, 중간에 반대쪽으로 옮겨 돌아서게 한다.
 				hero.set_physics_process(false)

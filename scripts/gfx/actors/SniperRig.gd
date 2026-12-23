@@ -25,7 +25,6 @@ var _ang: float = 0.24
 var _kick: float = 0.0
 var _walk: float = 0.0
 var _prog: float = 0.0
-var _air: float = 0.0
 var _up: Stance = Stance.new()
 var _creep: Gait = Gait.new(0.8, 0.05, 0.050, 0.36, 0.50, 1.4)      # 몸을 낮춘 살금걸음. 머리 높이는 그대로 두고 어깨만 번갈아 나간다
 
@@ -215,7 +214,7 @@ func _pose(dt: float) -> void:
 	_aim = ease_to(_aim, 1.0 if aiming else 0.0, 16.0 if aiming else 4.0, dt)
 	_ang = lerp_angle(_ang, want, 1.0 - exp(-(24.0 if aiming else 5.0) * dt))
 	_walk = ease_to(_walk, clampf(speed / 25.0, 0.0, 1.0) if ground else 0.0, 9.0, dt)
-	_air = ease_to(_air, 0.0 if ground else 1.0, 16.0, dt)
+	soar(v, ground, dt)
 	var moved: float = gone(v.x, dt) * _side
 	var stride: float = lerpf(42.0, 60.0, clampf((speed - 42.0) / 68.0, 0.0, 1.0))
 	stir(v.x * _side, 42.0, false, stride, ground, dt, _side)
@@ -247,10 +246,7 @@ func _pose(dt: float) -> void:
 	var thud: float = cos(2.0 * TAU * (phase - 0.11))
 	st.copy(_g)
 	st.toward(_up, _walk)
-	if _air > 0.01:
-		st.ff = st.ff.lerp(Vector2(5.0, -4.0), _air)
-		st.bf = st.bf.lerp(Vector2(-7.0, -5.0), _air)
-		st.hip = st.hip.lerp(Vector2(-3.0, -19.0), _air)
+	hover(19.6, 0.7, 0.6, -1.0)
 	st.lean -= hurt * 0.30 + _kick * 0.12
 	st.head -= hurt * 0.25 + _kick * 0.08
 	st.hip += Vector2(-hurt * 1.4 - _kick * 0.8, 0.0)
@@ -261,7 +257,7 @@ func _pose(dt: float) -> void:
 	var drop: Vector2 = Vector2(0.0, -3.0 * _walk)
 	var grip: Vector2 = AXIS + drop + Vector2(GRIP_ALONG - _kick * 4.0, 2.0).rotated(ga)
 	# 걷는 동안에는 총이 축이 아니라 몸을 따라간다. 총구를 내린 채 어깨와 함께 앞뒤로 밀린다.
-	var loose: float = _walk * (1.0 - _aim)
+	var loose: float = maxf(_walk, lifted) * (1.0 - _aim)
 	var chest: Vector2 = st.hip + shoulder.rotated(st.lean)
 	grip = grip.lerp(chest + Vector2(3.4 + s * 1.5, 7.8 + thud * 0.8), loose)
 	st.ga = ga + (0.10 + 0.08 * s + 0.03 * thud) * loose

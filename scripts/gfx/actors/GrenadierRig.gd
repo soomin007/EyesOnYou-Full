@@ -29,7 +29,6 @@ const BAG_LOW: float = 6.4      # 쓰러졌을 때 가방의 가운데가 바닥
 var _walk: float = 0.0
 var _wind: float = 0.0
 var _away: float = 0.0
-var _air: float = 0.0
 var _since: float = 9.0         # 마지막으로 던진 뒤 지난 시간
 var _start_pose: Stance = Stance.new()
 var _wind_pose: Stance = Stance.new()
@@ -302,7 +301,7 @@ func _pose(dt: float) -> void:
 	var fwd: float = v.x * face()
 	var state: int = int(mf("state"))
 	var ground: bool = grounded()
-	_air = ease_to(_air, 0.0 if ground else 1.0, 18.0, dt)
+	soar(v, ground, dt)
 	_walk = ease_to(_walk, clampf(absf(fwd) / 34.0, 0.0, 1.0) if ground else 0.0, 11.0, dt)
 	_wind = ease_to(_wind, 1.0 if state == WINDUP else 0.0, 11.0 if state == WINDUP else 26.0, dt)
 	_away = ease_to(_away, 1.0 if mb("crowded") else 0.0, 11.0, dt)
@@ -359,11 +358,7 @@ func _pose(dt: float) -> void:
 	sway_into(_g, _waddle, _walk)
 
 	st.copy(_g)
-	if _air > 0.01:
-		st.ff = st.ff.lerp(Vector2(-4.0, -5.0), _air)
-		st.fa = lerpf(st.fa, 0.7, _air)
-		st.bf = st.bf.lerp(Vector2(5.4, -4.0), _air)
-		st.ba = lerpf(st.ba, 0.2, _air)
+	hover(22.2, 0.7, 0.8)
 	look_after(1.0 - _wind, 0.0)
 	# 너무 가깝다. 유탄을 등 뒤로 감추고 손바닥을 내밀며 뒷걸음친다.
 	if _away > 0.01:

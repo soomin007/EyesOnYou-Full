@@ -21,7 +21,6 @@ const CORD: int = X2            # 수화기에서 허리로 돌아가는 선(구
 var _walk: float = 0.0
 var _call: float = 0.0
 var _whip: float = 0.0          # 안테나가 휘청거린 각도
-var _air: float = 0.0
 var _flee: Gait = Gait.new(1.9, 0.125, 0.060, 0.42, 0.30, 1.4)      # 요원을 보며 허둥지둥 물러나는 걸음
 
 func _init() -> void:
@@ -195,7 +194,7 @@ func _pose(dt: float) -> void:
 	var fwd: float = v.x * face()
 	var ground: bool = grounded()
 	var calling: bool = mb("charging")
-	_air = ease_to(_air, 0.0 if ground else 1.0, 18.0, dt)
+	soar(v, ground, dt)
 	_call = ease_to(_call, 1.0 if calling else 0.0, 13.0 if calling else 7.0, dt)
 	_walk = ease_to(_walk, clampf(absf(fwd) / 45.0, 0.0, 1.0) if ground else 0.0, 12.0, dt)
 	var breath: float = sin(clock * 2.6)
@@ -229,10 +228,7 @@ func _pose(dt: float) -> void:
 	_g.off = _g.off.lerp(hand_at(0.05 - 0.85 * s, 1.10 - 0.25 * s), _walk)
 	sway_into(_g, _flee, _walk)
 	st.copy(_g)
-	if _air > 0.01:
-		st.ff = st.ff.lerp(Vector2(4.0, -4.0), _air)
-		st.bf = st.bf.lerp(Vector2(-5.0, -5.0), _air)
-		st.ba = lerpf(st.ba, 0.7, _air)
+	hover(22.6, 1.1, 1.0)
 	# 호출. 수화기를 입에 대고 몸을 웅크린 채 다른 손으로 무전기 조작판을 돌린다.
 	if _call > 0.01:
 		st.hip = st.hip.lerp(Vector2(0.0, -18.4), _call)

@@ -155,6 +155,13 @@ var go: float = 0.0                 # 막 걷기 시작한 정도. 1 에서 0 �
 var halt: float = 0.0               # 막 멈춘 정도. 젖혔다가 되돌아오느라 음수가 되기도 한다
 var turned: float = 0.0             # 막 돌아선 정도
 var lead: float = 1.0               # 1 이면 보는 쪽 발이 앞에 있다
+var lifted: float = 0.0             # 발이 땅에서 떨어진 정도
+var sink: float = 0.0               # 0 이면 솟는 중, 1 이면 떨어지는 중
+var leap: float = 0.0                # 막 땅을 찬 정도
+var land: float = 0.0               # 내려앉으며 무릎이 접힌 정도
+var _land_age: float = 9.0
+var _land_force: float = 0.0
+var _plunge: float = 0.0            # 떨어지던 빠르기
 var _halt_t: float = 9.0
 var _pace: float = 0.0
 var _faced: float = 0.0
@@ -355,6 +362,51 @@ func brace(k: float) -> void:
 	st.hip += Vector2(go * 1.4 - absf(halt) * 1.8, go + absf(halt) * 2.4) * k
 	st.head += (halt * 0.20 - go * 0.12) * k
 
+# 뜨고 내려앉는 때를 알아챈다. 적이 함께 쓴다(요원은 두 번 뛰고 활강하므로 제 리그에서 센다). stir 보다 먼저 부른다.
+func soar(v: Vector2, ground: bool, dt: float) -> void:
+	lifted = ease_to(lifted, 0.0 if ground else 1.0, 30.0 if ground else 18.0, dt)
+	leap = maxf(0.0, leap - dt * 6.0)
+	_land_age += dt
+	if ground and not _stood:
+		_land_age = 0.0
+		_land_force = smoothstep(60.0, 560.0, _plunge)
+		if absf(v.x) > 20.0:
+			phase = 0.0 if lead > 0.0 else 0.5          # 앞으로 뻗은 발이 먼저 닿는다
+	elif not ground and _stood:
+		if absf(v.x) > 20.0:
+			lead = -1.0 if phase < 0.5 else 1.0         # 딛고 있던 발이 땅을 밀고 반대쪽 무릎이 앞으로 나간다
+		if v.y < -100.0:
+			leap = 1.0
+	if not ground:
+		_plunge = maxf(v.y, 0.0)
+		sink = smoothstep(-300.0, 320.0, v.y)
+	land = _land_force * _land_age * 14.0 * exp(1.0 - _land_age * 14.0) if _land_age < 0.7 else 0.0
+
+# 공중의 몸과 내려앉는 몸을 지금 자세에 싣는다. 든 것은 그대로 들고 있다. 솟을 때는 딛던 다리로 땅을 밀어 몸을 펴고 반대쪽 무릎을
+# 당긴다. 떨어질 때는 두 발을 뻗어 땅을 찾고 윗몸이 펴지며 팔이 떠오른다. 내려앉으면 무릎이 접혔다가 다시 선다.
+# tall 은 떠 있을 때 골반의 높이, knee 는 무릎을 당기는 폭, loose 는 팔이 떠오르는 폭, mid 는 두 발의 가운데다.
+func hover(tall: float, knee: float, loose: float, mid: float = 0.0) -> void:
+	if lifted > 0.01:
+		var a := Vector2(mid + lerpf(7.0, 4.8, sink), lerpf(-9.0 * knee, -2.2, sink))
+		var c := Vector2(mid + lerpf(-7.0, -6.2, sink), lerpf(-2.6, -7.4 * knee, sink)).lerp(Vector2(mid - 8.4, -0.6), leap)
+		var aa: float = lerpf(0.40, 0.12, sink)
+		var ca: float = lerpf(0.95, 1.05, maxf(sink, leap))
+		var fore: bool = lead > 0.0
+		st.ff = st.ff.lerp(a if fore else c, lifted)
+		st.fa = lerpf(st.fa, aa if fore else ca, lifted)
+		st.bf = st.bf.lerp(c if fore else a, lifted)
+		st.ba = lerpf(st.ba, ca if fore else aa, lifted)
+		st.hip.y = lerpf(st.hip.y, -tall - leap * 1.4, lifted)
+		st.lean += lerpf(0.18, -0.12, sink) * lifted
+		st.head += lerpf(-0.10, 0.18, sink) * lifted
+		st.turn += lerpf(0.12, -0.26, sink) * lifted
+		st.drop += lerpf(0.9, -1.4, sink) * loose * lifted
+		st.gun.y += lerpf(1.6, -3.2, sink) * loose * lifted
+		st.off = st.off.lerp(hand_at(lerpf(-0.90, 1.25, sink), 0.70), lifted * loose * 0.85)
+	st.hip.y += land * 5.0
+	st.lean += land * 0.20
+	st.head += land * 0.10
+
 # 고개와 어깨가 몸통을 한 박자 뒤에서 따라오게 한다. 총을 쥔 손의 자리를 정하기 전에 부른다. soft 는 그 폭이다.
 func trail(dt: float, soft: float = 1.0) -> void:
 	var late: float = _jolt.follow(st.hip.y, 7.5, 0.34, dt)
@@ -366,7 +418,8 @@ func trail(dt: float, soft: float = 1.0) -> void:
 func haul(r: float, hz: float, loose: float, dt: float) -> float:
 	var late: float = clampf(_load.follow(st.hip.y, hz, 0.30, dt), -4.0, 4.0)
 	var chest: float = bone_angle(CHEST)
-	put(PACK, tip(CHEST, Vector2(r * (cos(FACE) - cos(FACE - st.turn)), 0.0)) + Vector2(0.0, late * loose), chest - late * loose * 0.07)
+	var off: float = (late - lifted * 1.8) * loose          # 떠 있는 동안에는 짐도 무게를 잃고 떠오른다
+	put(PACK, tip(CHEST, Vector2(r * (cos(FACE) - cos(FACE - st.turn)), 0.0)) + Vector2(0.0, off), chest - off * 0.07)
 	return late
 
 # 위팔을 swing 만큼 들고(앞이 양수) 팔꿈치를 bend 만큼 굽혔을 때 손목의 자리. 어깨 기준이다.
