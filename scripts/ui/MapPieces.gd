@@ -16,6 +16,7 @@ class Spot:
 	var lit: bool = false
 	var line: HBoxContainer = null
 	var tail: HBoxContainer = null
+	var _name: Label = null
 	var _shade: float = 0.0
 	var _frame: StyleBoxFlat
 	var _frame_on: StyleBoxFlat
@@ -45,7 +46,8 @@ class Spot:
 			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			c.add_child(UiKit.label(chip, UiKit.NOTE, UiKit.DANGER, 1))
 			line.add_child(c)
-		line.add_child(UiKit.ground(UiKit.label(title, fs, UiKit.TEXT, 1), 7, 0.9))
+		_name = UiKit.label(title, fs, UiKit.TEXT, 1)
+		line.add_child(UiKit.ground(_name, 7, 0.9))
 		tail = UiKit.row(gap)
 		for e in marks:
 			tail.add_child(UiMark.of(str(e[0]), fs + 1.0, e[1]))
@@ -71,12 +73,35 @@ class Spot:
 				return
 		else:
 			# 폭이 좁은 승강로. 이름을 원 위에 올린다.
+			if 10.0 + line.size.x > room:
+				_squeeze(room - 10.0)
 			line.position = Vector2(10.0, y - r - line.size.y - 4.0).round()
 			_shade = line.size.y + 14.0
 			if 10.0 + whole > room:
 				tail.position = Vector2(beside, y - tail.size.y * 0.5).round()
 				return
 		tail.position = Vector2(line.position.x + line.size.x + gap, line.position.y + (line.size.y - tail.size.y) * 0.5).round()
+
+	# 원 위에 올려도 넘치는 이름. 세로로 긴 카드에서는 두 줄로 나누고, 낮은 카드에서는 글자를 조금 줄인다.
+	func _squeeze(width: float) -> void:
+		var fs: int = _name.get_theme_font_size("font_size")
+		var body: String = Loc.t(_name.text)
+		var cut: int = -1
+		var best: float = INF
+		for i in range(1, body.length() - 1):
+			if body[i] == " " or body[i] == "\u200b":
+				var w: float = maxf(UiKit.text_width(body.substr(0, i), fs), UiKit.text_width(body.substr(i + 1), fs))
+				if w < best:
+					best = w
+					cut = i
+		if cut > 0 and size.y > r * 2.0 + 90.0:
+			_name.text = body.substr(0, cut) + "\n" + body.substr(cut + 1)
+		for step in 4:
+			line.reset_size()
+			if line.size.x <= width:
+				return
+			_name.add_theme_font_size_override("font_size", fs - step - 1)
+		line.reset_size()
 
 	func _at() -> Vector2:
 		return Vector2(r + 10.0, size.y - r - 10.0)
