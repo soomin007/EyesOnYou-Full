@@ -114,6 +114,9 @@ func _play_rival_lock_beat(act_num: int, tries_left: int = 24) -> void:
 	# 세계가 계단식으로 늘어지며(회선이 렌더에 끼어드는 감각) 컷씬으로 넘어간다. 보스 격파
 	# 슬로우 비트와 같은 문법(실시간 타이머 · ignore_time_scale). 복원은 컷씬 open 직전 ·
 	# 컷씬 자체는 tree.paused라 time_scale과 무관하다.
+	# 방금 걸린 피격의 느려짐은 끊고 시작한다. 남겨 두면 그쪽 타이머가 속도를 되돌려 컷씬이 갑자기 끼어든다.
+	if host.player != null and is_instance_valid(host.player):
+		host.player.call("cancel_hit_slowmo")
 	Engine.time_scale = 0.62
 	host.get_tree().create_timer(0.35, true, false, true).timeout.connect(func() -> void:
 		if not is_equal_approx(Engine.time_scale, 1.0):

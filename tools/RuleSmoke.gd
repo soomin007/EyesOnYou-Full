@@ -45,13 +45,16 @@ extends Node
 #      저장 파일로 이어지고, 새 판을 시작하면 내려놓은 판도 함께 사라진다.
 #   ⑲ 결말 기록(12-23): 디버그 탭의 결말 미리보기 아홉은 결말을 보여 주기만 하고 도감, 완주 횟수, 저장 파일에 남기지 않는다.
 #      진짜로 끝까지 간 판의 결말은 도감에 적히고, 완주 횟수가 늘고, 이어하기가 지워진다.
+#   ⑳ 느려지는 연출(12-23): 시간을 늦추는 여섯 가지를 둘씩 겹쳐도 속도는 제때 돌아온다. 방금 맞거나 아슬아슬하게 피해서
+#      느려진 참이라도, 라이벌을 쓰러뜨린 박자와 체력을 잠그는 박자는 제 길이를 다 채운다. 체력을 잠그는 사이에 쓰러지면
+#      컷씬이 사망 화면을 덮지 않고, 요원이 먼저 쓰러졌으면 라이벌을 이긴 것이 아니며, 이긴 뒤에는 날아오던 탄에 다치지 않는다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
 	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
-	"cover", "wave_count", "side_trip", "ending_record"]
+	"cover", "wave_count", "side_trip", "ending_record", "slow_time"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -1671,3 +1674,110 @@ func _collect_buttons(n: Node, out: Array, meta_key: String) -> void:
 		out.append(n)
 	for c in n.get_children():
 		_collect_buttons(c, out, meta_key)
+
+# 시간을 늦추는 여섯 가지와 그 길이(실시간 초). 저마다 제 타이머로 속도를 되돌린다. 새 연출을 더하면 여기에도 넣는다.
+const SLOW: Dictionary = {"맞음": 0.35, "아슬아슬하게 피함": 0.25, "무거운 처치": 0.05, "라이벌 격파": 0.55, "체력 잠금": 1.05, "사망": 0.9}
+
+func _slow_time_case() -> void:
+	var stage: Node = await _boot("route_core_recovery", 13, func() -> void:
+		GameState.rival_phase_reached = 2
+		GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"])
+	stage.set("death_transition_enabled", false)
+	(get_tree().get_first_node_in_group("player") as Player).clear_protect = true
+	var pairs: int = 0
+	var wrong: PackedStringArray = PackedStringArray()
+	var cut: PackedStringArray = PackedStringArray()
+	for a in SLOW:
+		for b in SLOW:
+			for gap in [0, 4, 14, 30]:
+				if float(gap) > float(SLOW[a]) * 60.0:
+					continue
+				pairs += 1
+				var back: int = await _overlap_slow(stage, str(a), str(b), int(gap))
+				var told: String = "%s 뒤 %d프레임에 %s: %d" % [a, gap, b, back]
+				var until_b: float = float(gap) + float(SLOW[b]) * 60.0
+				if back < 0 or float(back) > maxf(float(SLOW[a]) * 60.0, until_b) + 4.0:
+					wrong.append(told)
+				if b in ["라이벌 격파", "체력 잠금"] and a in ["맞음", "아슬아슬하게 피함"] and float(back) < until_b - 2.0:
+					cut.append(told)
+	_check("느려지는 연출이 겹쳐도 속도가 제때 돌아온다(%d가지)" % pairs, wrong.is_empty(), " / ".join(wrong))
+	_check("방금 걸린 느려짐이 큰 박자를 도중에 끊지 않는다", cut.is_empty(), " / ".join(cut))
+	stage.queue_free()
+	await get_tree().process_frame
+	# 체력을 잠그는 사이에 쓰러진다
+	var pump: Node = await _boot("route_pump_station", 9)
+	_clear_enemies()
+	(pump.get("rival_marks") as StageRivalMarks)._play_rival_lock_beat(4, 0)
+	await get_tree().create_timer(0.3, true, false, true).timeout
+	_die_now()
+	await get_tree().create_timer(1.6, true, false, true).timeout
+	_check("체력을 잠그는 사이에 쓰러지면 컷씬이 사망 화면을 덮지 않는다", StoryDialogue.active == null and get_tree().paused,
+		"컷씬=%s 멈춤=%s" % [str(StoryDialogue.active != null), str(get_tree().paused)])
+	get_tree().paused = false
+	pump.queue_free()
+	await get_tree().process_frame
+	# 요원과 라이벌이 거의 함께 쓰러진다
+	for first in ["요원", "라이벌"]:
+		var room: Node = await _boot("route_core_recovery", 13, func() -> void:
+			GameState.rival_phase_reached = 2
+			GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"])
+		room.set("death_transition_enabled", false)
+		await get_tree().create_timer(1.2).timeout
+		if first == "요원":
+			_die_now()
+			_rd(room).call("_on_false_veil_defeated")
+			_check("요원이 먼저 쓰러지면 라이벌의 마지막 단계에서 되살아난다", GameState.rival_phase_reached == 2, "기억=%d" % GameState.rival_phase_reached)
+		else:
+			_rd(room).call("_on_false_veil_defeated")
+			_die_now()
+			_check("이긴 뒤에는 날아오던 탄에 다치지 않는다", GameState.player_hp == 1 and not bool(room.get("_death_beat_active")), "hp=%d" % GameState.player_hp)
+		await get_tree().create_timer(1.1, true, false, true).timeout
+		get_tree().paused = false
+		room.queue_free()
+		await get_tree().process_frame
+
+# 체력이 한 칸 남은 요원이 탄에 맞는다.
+func _die_now() -> void:
+	var p: Player = get_tree().get_first_node_in_group("player") as Player
+	GameState.player_hp = 1
+	p.invuln = 0.0
+	p.take_hit(1, true)
+
+# a 를 걸고 gap 프레임 뒤에 b 를 건다. 속도가 1.0 으로 돌아와 끝까지 머문 첫 프레임을 돌려준다. 돌아오지 않으면 -1.
+func _overlap_slow(stage: Node, a: String, b: String, gap: int) -> int:
+	var cam: Camera2D = stage.get("camera")
+	var zoom: Vector2 = cam.zoom
+	Engine.time_scale = 1.0
+	stage.set("_death_beat_active", false)
+	_slow_by(stage, a)
+	var back: int = -1
+	for f in 100:
+		if f == gap:
+			_slow_by(stage, b)
+		if not is_equal_approx(Engine.time_scale, 1.0):
+			back = -1
+		elif back < 0:
+			back = f
+		await get_tree().process_frame
+	cam.zoom = zoom
+	return back
+
+func _slow_by(stage: Node, kind: String) -> void:
+	var p: Player = get_tree().get_first_node_in_group("player") as Player
+	stage.set("goal_reached", false)
+	match kind:
+		"맞음":
+			p._trigger_hit_slowmo()
+		"아슬아슬하게 피함":
+			p._near_dodge_cd = 0.0
+			p._near_dodge()
+		"무거운 처치":
+			Fx.kill_hitstop(get_tree())
+		"라이벌 격파":
+			_rd(stage).set("_rival_phase", 2)
+			_rd(stage).call("_on_false_veil_defeated")
+		"체력 잠금":
+			(stage.get("rival_marks") as StageRivalMarks)._play_rival_lock_beat(4, 0)
+		"사망":
+			(stage.get("death") as StageDeath)._on_player_died()
+	stage.set("goal_reached", true)   # 박자 뒤에 오는 컷씬은 열지 않는다

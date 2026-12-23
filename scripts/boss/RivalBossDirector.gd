@@ -1182,7 +1182,8 @@ func _veil_assist_tick() -> void:
 		host._show_veil_subtitle("저 발판, 지워졌습니다. 밟으면 빠집니다.", 2.6)
 
 func _on_false_veil_defeated() -> void:
-	if _rival_phase != 2 or host.goal_reached:
+	# 요원이 먼저 쓰러졌으면 이긴 것이 아니다. 여기서 정복으로 적으면 되살아났을 때 첫 단계부터 다시 싸우게 된다.
+	if _rival_phase != 2 or host.goal_reached or host._death_beat_active:
 		return
 	_rival_phase = 3
 	GameState.rival_phase_reached = 0   # 정복 · 체크포인트 경계 해제(지속 플래그 원칙)
@@ -1209,6 +1210,11 @@ func _on_false_veil_defeated() -> void:
 	_p3_debris_nodes.clear()
 	_p3_clear_stage_props()
 	# 격파 슬로우 비트(§2.4) · 시간이 잠깐 늘어지고 눈이 천천히 감긴다(FalseVeil DYING 연출과 정렬).
+	# 방금 맞거나 아슬아슬하게 피해서 걸린 느려짐은 끊고 시작한다. 남겨 두면 그쪽 타이머가 이 박자를 도중에 끝낸다.
+	# 이긴 뒤에는 날아오던 탄에도 다치지 않는다. 출구까지 걸어 나가는 방이라, 다른 방에서 켜 주는 보호(StageClear)가 아직 없다.
+	if host.player != null and is_instance_valid(host.player):
+		host.player.call("cancel_hit_slowmo")
+		host.player.set("clear_protect", true)
 	Engine.time_scale = 0.35
 	get_tree().create_timer(0.55, true, false, true).timeout.connect(func() -> void:
 		Engine.time_scale = 1.0)
