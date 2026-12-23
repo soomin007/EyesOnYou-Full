@@ -15,7 +15,7 @@ const EYE := Color(1.0, 0.44, 0.26)
 const GLINT := Color(1.0, 0.86, 0.70)
 
 const AXIS := Vector2(0.0, -20.0)       # 판정이 쏘는 점
-const GRIP_ALONG: float = 5.0           # 축에서 손잡이까지
+const GRIP_ALONG: float = 7.0           # 축에서 손잡이까지
 const MUZZLE_X: float = 30.5            # 손잡이에서 총구까지
 const REACH: float = GRIP_ALONG + MUZZLE_X   # 축에서 총구까지. 쏘는 쪽이 궤적을 여기서 시작한다
 
@@ -38,7 +38,12 @@ func _init() -> void:
 	uarm = 7.4
 	farm = 7.4
 	hip_gap = 2.4
-	grip_b = Vector2(11.0, -0.4)
+	grip_b = Vector2(6.6, -0.2)
+	butt = Vector2(-10.8, -1.0)
+	fling = 0.4
+	gun_ends = [Vector2(-11.0, -3.2), Vector2(-11.0, 2.5), Vector2(30.5, -0.6), Vector2(30.5, -3.5), Vector2(4.2, 3.4), Vector2(3.6, -7.7), Vector2(10.7, -7.6), Vector2(-1.6, 3.9)]
+	sight = Vector2(-3.0, -6.8)
+	eye = Vector2(3.8, -4.2)
 
 func _sheet() -> String:
 	return "sniper"
@@ -219,17 +224,21 @@ func _pose(dt: float) -> void:
 	var stride: float = lerpf(42.0, 60.0, clampf((speed - 42.0) / 68.0, 0.0, 1.0))
 	stir(v.x * _side, 42.0, false, stride, ground, dt, _side)
 
-	# 무릎 쏴. 뒷무릎은 땅에, 앞무릎은 세우고 총을 어깨에 붙인다. 겨누는 동안에는 숨도 멎는다.
+	# 무릎 쏴. 뒷무릎을 땅에 대고 그 발뒤꿈치에 앉고 앞무릎은 세운다. 평소에는 고개를 들어 조준경 너머로 살피고,
+	# 겨누기 시작하면 몸을 숙여 눈을 조준경에 붙인다. 겨누는 동안에는 숨도 멎는다. 골반의 자리는 밑에서 총에 맞춘다.
 	var breath: float = sin(clock * 1.7) * (1.0 - _aim)
-	_g.hip = Vector2(-7.6, -11.6 + breath * 0.25)
-	_g.lean = 0.40 + clampf(_ang, -0.9, 0.9) * 0.22 + breath * 0.012
-	_g.head = -0.02 + clampf(_ang, -0.9, 0.9) * 0.45
-	_g.ff = Vector2(8.4, 0.0)
+	var tilt: float = clampf(_ang, -0.9, 0.9)
+	_g.hip = Vector2(-9.6, -11.0)
+	_g.lean = lerpf(0.42, 0.58, _aim) + breath * 0.012
+	_g.head = lerpf(0.02 + tilt * 0.30, tilt * 0.85 - 0.14, _aim)
+	_g.ff = Vector2(6.0, 0.0)
 	_g.fa = 0.0
-	_g.bf = Vector2(-12.6, -1.8)
-	_g.ba = 1.05
+	_g.bf = Vector2(-16.6, -1.9)
+	_g.ba = 1.15
 	_g.two = 1.0
 	_g.ga = _ang
+	_g.turn = -0.45
+	_g.nod = Vector2.ZERO
 	# 자리를 옮길 때는 몸을 반쯤 일으켜 총을 낮게 들고 걷는다.
 	_up.copy(_g)
 	_up.hip = Vector2(-2.6, -17.8)
@@ -258,7 +267,12 @@ func _pose(dt: float) -> void:
 	var grip: Vector2 = AXIS + drop + Vector2(GRIP_ALONG - _kick * 4.0, 2.0).rotated(ga)
 	# 걷는 동안에는 총이 축이 아니라 몸을 따라간다. 총구를 내린 채 어깨와 함께 앞뒤로 밀린다.
 	var loose: float = maxf(_walk, lifted) * (1.0 - _aim)
-	var chest: Vector2 = st.hip + shoulder.rotated(st.lean)
+	# 총의 자리가 정해져 있으므로 몸이 총으로 간다. 개머리가 어깨에 닿도록 골반을 옮기고, 반동은 어깨와 몸이 나누어 받는다.
+	var seat: Vector2 = grip + Vector2(_kick * 1.6, 0.0).rotated(ga) - grip_from_hip(ga, 0.0)
+	seat = Vector2(clampf(seat.x, -14.0, -6.0), clampf(seat.y + breath * 0.25, -14.0, -9.4))
+	st.hip = st.hip.lerp(seat, (1.0 - loose) * (1.0 - hurt * 0.5))
+	lay_cheek(_aim, grip - st.hip, ga, 3.4)
+	var chest: Vector2 = st.hip + shoulder.rotated(st.lean) + Vector2(0.0, st.drop)
 	grip = grip.lerp(chest + Vector2(3.4 + s * 1.5, 7.8 + thud * 0.8), loose)
 	st.ga = ga + (0.10 + 0.08 * s + 0.03 * thud) * loose
 	st.gun = grip - chest

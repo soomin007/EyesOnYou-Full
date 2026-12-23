@@ -18,6 +18,10 @@ const PIPE_Y: float = 250.0   # 등과 조작 표지를 매다는 관
 static func build(host: Node2D, world: Vector2, gy: float, platforms: Array) -> void:
 	var c: RoomCtx = RoomCtx.make(host, {"platforms": platforms, "player_start": Vector2(160.0, 540.0)}, world, gy, "HORIZONTAL")
 	c.rid = "training"
+	c.seg = 0
+	RoomPages.arrive("tutorial", 0)
+	if BakedRoom.build(c):      # 3D 로 지어 구운 그림. 스위치가 꺼져 있으면 늘 거짓이라 아래의 그림이 나온다
+		return
 	c.rng.seed = 5150
 	_hall(c)
 

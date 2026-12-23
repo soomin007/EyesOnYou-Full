@@ -5,7 +5,8 @@ extends Node
 #       --path . --audio-driver Dummy --windowed --resolution 1280x720 --fixed-fps 60 --disable-vsync res://tools/motion_film.tscn
 # <폴더>/<이름>/00000.jpg 부터 남는다. 영상으로는 이렇게 묶는다.
 #   ffmpeg -framerate 60 -i <폴더>/agent/%05d.jpg -c:v libx264 -crf 17 -pix_fmt yuv420p agent.mp4
-# FILM_JOB 은 agent, patrol, shield, sniper, bomber, grenadier, caller 를 쉼표로 잇는다. 비우면 전부 찍는다.
+# FILM_JOB 은 agent, aim(쏘는 자세), wall(벽에 붙어 쏘기), patrol, shield, sniper, bomber, grenadier, caller 를 쉼표로 잇는다.
+# 비우면 aim 과 wall 을 뺀 전부를 찍는다.
 # 놀이의 계산은 그림과 상관없으므로 자세 코드를 고친 앞뒤의 영상이 프레임마다 짝이 맞는다. 나란히 놓고 견준다.
 # FILM_ROOM(방:번호), FILM_ZOOM(배율, 기본 2), FILM_CLIP=<시작>,<끝> 도 줄 수 있다.
 
@@ -21,6 +22,18 @@ const KEYS: Dictionary = {
 	760: ["+jump"], 764: ["-jump"], 782: ["+jump"], 786: ["-jump"],                                    # 제자리에서 두 번 뛰기
 }
 const AGENT_LEN: int = 880
+# 벽에 붙어 쏘기. 60px 앞에서 쏘며 다가가 벽에 닿고, 멈춰 쏘고, 뛰어올라 쏘고, 물러난다.
+const WALL_KEYS: Dictionary = {
+	10: ["+attack", "+move_right"], 60: ["-move_right"], 110: ["+jump"], 114: ["-jump"], 175: ["-attack"], 200: ["+attack"], 206: ["-attack"], 260: ["+move_left"], 300: ["-move_left"],
+}
+const WALL_LEN: int = 310
+# 쏘는 자세. 달리다 쏘고, 그치고 달리고, 뛰어 쏘며 내려앉고, 서서 쏘고, 돌아서며 쏜다.
+const AIM_KEYS: Dictionary = {
+	20: ["+move_right"], 70: ["+attack"], 140: ["-attack", "-move_right", "+move_left"],
+	176: ["+jump"], 183: ["-jump"], 188: ["+attack"], 240: ["-attack", "-move_left"],
+	285: ["+attack"], 335: ["+move_right"], 385: ["-attack"], 430: ["-move_right"],
+}
+const AIM_LEN: int = 460
 const FOES: Dictionary = {"patrol": 0, "sniper": 1, "bomber": 3, "shield": 4, "caller": 6, "grenadier": 7}
 const FOE_CALM: int = 170         # 요원을 모르는 동안
 const FOE_LEN: int = 470
@@ -82,11 +95,19 @@ func _film(id: String) -> void:
 	_cam = Camera2D.new()
 	_cam.zoom = Vector2(_zoom, _zoom)
 	add_child(_cam)
-	if id == "agent":
-		_seat(hero, Vector2(200.0, floor_y))
+	if id in ["agent", "aim", "wall"]:
+		var at := Vector2(200.0, floor_y)
+		if id == "wall":
+			# 앞으로 걸어가다 만나는 첫 단단한 것 앞에 세운다. 그런 것이 있는 방을 FILM_ROOM 으로 준다(route_holdout:0 등).
+			var q := PhysicsRayQueryParameters2D.create(at + Vector2(0.0, -30.0), at + Vector2(3000.0, -30.0), 1)
+			var hit: Dictionary = hero.get_world_2d().direct_space_state.intersect_ray(q)
+			at.x = (hit["position"] as Vector2).x - 75.0 if not hit.is_empty() else at.x
+			print("[FILM] 벽 x ", hit.get("position"), " ", hit.get("collider"))
+		_seat(hero, at)
 		await _ticks(10)
-		await _shoot(id, AGENT_LEN, hero, func(f: int) -> void:
-			for k in KEYS.get(f, []):
+		var keys: Dictionary = {"agent": KEYS, "aim": AIM_KEYS, "wall": WALL_KEYS}[id]
+		await _shoot(id, {"agent": AGENT_LEN, "aim": AIM_LEN, "wall": WALL_LEN}[id], hero, func(f: int) -> void:
+			for k in keys.get(f, []):
 				if str(k).begins_with("+"):
 					Input.action_press(str(k).substr(1))
 				else:
@@ -135,7 +156,7 @@ func _shoot(id: String, n: int, who: Node2D, act: Callable) -> void:
 	var soles := Gait.Soles.new()
 	var bad: PackedStringArray = PackedStringArray()
 	var kick: float = 0.0
-	var shots: Dictionary = {}
+	var shots: PackedStringArray = PackedStringArray()
 	for f in n:
 		if is_instance_valid(who):
 			act.call(f)
@@ -156,15 +177,14 @@ func _shoot(id: String, n: int, who: Node2D, act: Callable) -> void:
 		else:
 			soles.seat = [{}, {}]
 		if is_instance_valid(rig) and rig.get("_kick") != null:
-			# 쏜 순간 총이 놓인 자리. 자세를 고친 앞뒤가 같아야 탄이 총구에서 나간다.
-			if float(rig.get("_kick")) > kick + 0.2:
-				var g: Vector4 = rig.bones[ActorRig.GUN]
-				shots["(%.1f, %.1f) %.2f" % [g.z, g.w, rig.bone_angle(ActorRig.GUN)]] = f
+			# 쏜 순간 보이는 총구가 발에서 떠 있는 높이(게임 픽셀). 판정은 요원이 31, 정찰병이 18 이다. 멀수록 탄이 크게 꺾여 보인다.
+			if float(rig.get("_kick")) > kick + 0.2 and rig.has_method("muzzle_at"):
+				shots.append("%.1f" % (who.global_position.y - (rig.call("muzzle_at") as Vector2).y))
 			kick = float(rig.get("_kick"))
 		if f >= _clip.x and f < _clip.y:
 			get_viewport().get_texture().get_image().save_jpg("%s/%s/%05d.jpg" % [_out, id, f - _clip.x], 0.94)
 	print("[FILM] %s 딛은 발이 가장 많이 밀린 거리 %.2f, 1 을 넘은 프레임 %d %s" % [id, soles.worst, bad.size(), " ".join(bad.slice(0, 14))])
 	if not shots.is_empty():
-		print("[FILM] %s 쏜 순간 총의 자리와 각도 %s" % [id, shots.keys()])
+		print("[FILM] %s 쏜 순간 총구의 높이 %s" % [id, ", ".join(shots)])
 	for k in ["move_left", "move_right", "jump", "attack", "dash"]:
 		Input.action_release(k)

@@ -28,6 +28,12 @@ var _drawn_angle: float = 0.0   # 마지막으로 그린 각도(유도탄이 꺾
 const TAIL_MAX: float = 52.0    # 가장 긴 꼬리(px). 셰이더(K_BOLT)의 숫자와 같다
 var _flown: float = 0.0         # 날아온 거리. 꼬리는 이만큼까지만 자라서 총구 뒤로, 곧 요원의 등 뒤로 나오지 않는다
 var _from: Vector2 = Vector2.ZERO   # 쏜 자리
+# 판정은 몸 가까이, 발에서 31px 위에서 시작한다. 어깨에 올린 총의 총구는 그보다 앞에 있고 조금 높다. 그림만 그 총구에서 나와
+# MERGE 를 나아가는 동안 판정의 선으로 모인다. 판정의 자리와 궤적은 그대로다.
+const MERGE: float = 75.0
+var muzzle: Callable = Callable()   # 보이는 총구의 자리를 묻는 곳(AgentRig.muzzle_at)
+var _lead: float = 0.0          # 쏜 자리에서 보이는 총구까지. 가는 쪽으로 잰다
+var _lift: Vector2 = Vector2.ZERO   # 보이는 총구가 판정의 선에서 벗어난 만큼
 
 func _ready() -> void:
 	collision_layer = 0
@@ -65,8 +71,13 @@ func _draw() -> void:
 	if tracking and tracking_blend >= 0.1:
 		col = Color(0.42, 0.90, 1.0)
 		tail = maxf(tail, 0.7)
-	draw_set_transform(Vector2.ZERO, Vector2(cos(angle) * float(dir), sin(angle)).angle(), Vector2(scl, scl))
-	var long: float = minf(36.0 + 16.0 * tail, _flown + 4.0)
+	var past: float = _flown - _lead          # 보이는 총구를 지나온 거리
+	if past < 0.0:
+		return
+	var long: float = minf(36.0 + 16.0 * tail, past + 4.0)
+	var at: Vector2 = Fx.merge(_lift, past / MERGE)
+	var along: Vector2 = _heading() * long + at - Fx.merge(_lift, (past - long) / MERGE)
+	draw_set_transform(at, along.angle(), Vector2(scl, scl))
 	Fx.shape(self, FxRecipes.K_BOLT, Vector2(-20.0, 0.0), Vector2(36.0, 10.0), col, long / TAIL_MAX, 1 if pierce else 0)
 	_drawn_angle = angle
 
@@ -76,7 +87,13 @@ func _process(delta: float) -> void:
 		_apply_tracking(delta)
 		if absf(angle - _drawn_angle) > 0.02:
 			queue_redraw()
-	if _flown < TAIL_MAX:
+	if muzzle.is_valid():
+		# 몸은 쏜 다음의 그리기 박자에야 총을 어깨에 올린다. 그래서 총알이 처음 움직일 때 총구를 찾는다.
+		var to: Vector2 = (muzzle.call() as Vector2) - _from
+		_lead = clampf(to.dot(_heading()), 0.0, 40.0)
+		_lift = (to - _heading() * to.dot(_heading())).limit_length(14.0)
+	muzzle = Callable()
+	if _flown < TAIL_MAX + _lead + MERGE:
 		_flown += BASE_SPEED * speed_mult * delta
 		queue_redraw()
 	var vx: float = cos(angle) * float(dir)
