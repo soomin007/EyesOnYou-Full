@@ -556,7 +556,20 @@ def cover(part: Part, t: np.ndarray, thin: bool = False) -> np.ndarray:
     if part.core is None:
         full = part.rgba[..., 3] > 0.5
         k = 2 * int(round(1.2 * part.scale)) + 1
-        part.core = (full, cv2.erode(full.astype(np.uint8), np.ones((k, k), np.uint8), borderType=cv2.BORDER_CONSTANT, borderValue=0) > 0)
+        core = cv2.erode(full.astype(np.uint8), np.ones((k, k), np.uint8), borderType=cv2.BORDER_CONSTANT, borderValue=0)
+        for q in part.panels if part.axis >= 0 else []:
+            # 격자 발판은 살이 가늘어 깎고 나면 남는 것이 없다. 그대로 두면 아무것도 가리지 않는 것으로 쳐서 발판 밑의 보가 발판 위에 그려진다. 구멍을 메운 모양으로 따진다
+            at = [slice(None), slice(None)]
+            o = part.x if part.axis == 0 else part.y
+            u, v = sorted(int((q[t] - o) * part.scale) for t in ("t0", "t1"))
+            at[1 - part.axis] = slice(max(u, 0), max(v, 0))
+            if q["lip"] or core[tuple(at)].sum() >= 0.3 * full[tuple(at)].sum():
+                continue
+            hole = int(7.0 * part.scale) | 1
+            shut = cv2.morphologyEx(np.pad(full.astype(np.uint8), hole), cv2.MORPH_CLOSE, np.ones((hole, hole), np.uint8))[hole:-hole, hole:-hole]
+            core = cv2.erode(shut, np.ones((k, k), np.uint8), borderType=cv2.BORDER_CONSTANT, borderValue=0)
+            break
+        part.core = (full, core > 0)
     x = np.floor((t[:, 0] - part.x) * part.scale).astype(int)
     y = np.floor((t[:, 1] - part.y) * part.scale).astype(int)
     ok = (x >= 0) & (x < part.w) & (y >= 0) & (y < part.h)
