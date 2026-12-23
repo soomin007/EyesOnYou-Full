@@ -5,8 +5,8 @@ class_name RoomList
 const FILES: Dictionary = {
 	"actors/agent": [680282, "c5cf72ae"],
 	"actors/guard": [690020, "ed00fd47"],
-	"devices/common": [278798, "2386747b"],
-	"devices/cover": [1222244, "8deacecc"],
-	"devices/still": [338652, "fd494d3d"],
+	"devices/common": [279800, "1524d9d4"],
+	"devices/cover": [1225318, "919723d7"],
+	"devices/still": [339166, "55cd2b9f"],
 	"rooms/freight_lift_0": [2155228, "716855f7"],
 }

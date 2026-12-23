@@ -16,11 +16,14 @@ const Parts: GDScript = preload("res://tools/bake/Parts.gd")
 
 enum D { RBOX = 40, RCYL, VAN, TYRE, GEM, CROSS, TORUS, SHEET, SHARD, SPRING, BAG }     # device_shape.comp
 enum X { GLASS = 40, COAT, CHROME, PLASTIC, CRYSTAL, CATCH }                       # device.comp 의 재질
-enum J { BULLET = 40, DENT, STAR, SCRAPE, SCORCH, TREAD, SEAM, POCK }                    # device.comp 의 얼룩
+enum J { BULLET = 40, DENT, STAR, SCRAPE, SCORCH, TREAD, SEAM, POCK, TAPE }              # device.comp 의 얼룩
 
-const SAFETY: Color = Color(0.80, 0.38, 0.014)      # 움직이는 발판의 노랑
-const LIP: Color = Color(0.56, 0.545, 0.505)        # 밟는 끝의 바랜 흰 칠
-const DANGER: Color = Color(0.29, 0.042, 0.020)     # 위험을 알리는 붉은 칠
+# 칠의 색은 뜻이 하나씩이다. 노랑은 움직이는 것(발판과 레일의 끝, 문짝의 빗금과 문턱), 주황은 부서지는 엄폐물,
+# 바랜 흰색은 밟는 끝, 붉은색은 다치는 것과 막힌 것, 하늘색은 안전한 곳이다.
+const SAFETY: Color = Color(0.80, 0.38, 0.014)
+const BREAK: Color = Color(0.74, 0.190, 0.012)
+const LIP: Color = Color(0.56, 0.545, 0.505)
+const DANGER: Color = Color(0.29, 0.042, 0.020)
 const INK: Color = Color(0.022, 0.022, 0.023)
 const WARM: Color = Color(1.0, 0.68, 0.26)          # 나가는 문의 불빛
 const DULL: Dictionary = {"tint": Color(0.028, 0.028, 0.029), "takes": false, "b": Vector4(0.0, 0.0, 0.0, 1.0)}
@@ -224,6 +227,7 @@ func rail_end(at: Vector2, d: Vector2) -> void:
 # ── 부서지는 엄폐물 ────────────────────────────────────────
 # dmg 는 맞은 횟수, hp 는 처음 내구. 그림은 판정 상자(w x h)를 채운다. 원점은 바닥 가운데.
 # 맞을 때마다 같은 자리에 흠이 하나씩 더해진다. 흠이 없던 자리의 칠과 때는 단계가 바뀌어도 그대로다.
+# 세 종류 모두 윗단과 띠 하나를 닳은 주황으로 칠했다. 부서지지 않는 상자나 턱과 가려 보는 표시이므로 어느 단계에서도 지우지 않는다.
 
 func cover(x: float, foot: float, w: float, h: float, style: String, dmg: int, hp: int) -> void:
 	var hurt: float = clampf(float(dmg) / maxf(1.0, float(hp - 1)), 0.0, 1.0)
@@ -235,6 +239,14 @@ func cover(x: float, foot: float, w: float, h: float, style: String, dmg: int, h
 		_:
 			_van(x, foot, w, h, dmg, hurt)
 
+# 부서지는 물건의 윗단. 발을 딛는 모서리를 주황으로 칠했다. 망가질수록 칠이 벗겨진다.
+func _brow(x: float, y: float, half: float, z: float, hurt: float, seed_: int) -> void:
+	k.put(D.RBOX, Vector3(x, y, z), Vector3(half, 2.0, 2.2), Kit.M.PAINT, {"tint": BREAK, "wear": 0.50 + 0.12 * hurt, "r": 0.7, "b": Vector4(0.6, 0.0, 0.20, 0.0), "takes": true, "seed": seed_})
+
+# 주황과 검정 빗금 띠
+func _band(at: Vector3, half: Vector2, hurt: float, step: float = 13.0) -> void:
+	k.mark(J.TAPE, at, half, Kit.F.WALL, BREAK, 0.96 - 0.20 * hurt, Vector4(step, 1.0, 0.18, 0.0))
+
 # 탄구멍. 자리는 황금비로 흩뿌린다. 한 방에 셋씩 늘어난다.
 func _holes(x: float, foot: float, w: float, h: float, z: float, dmg: int, shift: float, big: float = 1.0) -> void:
 	for i in dmg * 3:
@@ -242,7 +254,7 @@ func _holes(x: float, foot: float, w: float, h: float, z: float, dmg: int, shift
 		var r: float = (1.35 + 0.75 * fposmod(float(i) * 0.37 + shift, 1.0)) * big
 		k.mark(J.BULLET, at, Vector2(r * 4.0, r * 4.0), Kit.F.WALL, Color.WHITE, 1.0, Vector4.ZERO, 37.0 * float(i))
 
-# 작은 정비 승합차. 짐칸 옆면이 이쪽을 보고 있고, 지붕 짐받이의 앞 모서리에 바랜 흰 칠이 있다.
+# 작은 정비 승합차. 짐칸 옆면이 이쪽을 보고 있고, 지붕 짐받이의 앞 모서리와 허리의 띠가 주황이다.
 func _van(x: float, foot: float, w: float, h: float, dmg: int, hurt: float) -> void:
 	var L: float = w * 0.5 - 1.0
 	var sill: float = foot - 11.0
@@ -296,7 +308,8 @@ func _van(x: float, foot: float, w: float, h: float, dmg: int, hurt: float) -> v
 		_paint(Vector3(x + float(dx) - 2.4, top + 1.6, -4.0), Vector3(x + float(dx) + 2.4, top + 4.0, 0.0), Parts.STEEL_L * 0.8, 0.6, 0.5, Vector4(0.8, 0.0, 0.0, 0.0), {"seed": 74})
 	_paint(Vector3(x - w * 0.5 + 0.5, foot - h + 0.3, -26.0), Vector3(x + w * 0.5 - 0.5, foot - h + 2.2, 0.4), Color(0.046, 0.047, 0.047), 0.60, 0.4, Vector4(0.6, 0.0, 0.0, 0.6), {"takes": true, "seed": 71})
 	k.mark(J.TREAD, Vector3(x, foot - h + 0.3, -13.0), Vector2(w * 0.5, 13.0), Kit.F.TOP, Color.WHITE, 1.0, Vector4(4.6, 0.0, 0.0, 0.0))
-	k.put(D.RBOX, Vector3(x, foot - h + 1.8, -0.2), Vector3(w * 0.5, 1.9, 2.0), Kit.M.PAINT, {"tint": LIP, "wear": 0.46, "r": 0.7, "b": Vector4(0.5, 0.0, 0.16, 0.0), "takes": true, "seed": 72})
+	_brow(x, foot - h + 1.9, w * 0.5, -0.2, hurt, 72)
+	_band(Vector3(x - 7.0, minf(belt + 10.4, foot - 26.4), 0.0), Vector2(L - 22.0, 2.9), hurt)      # 바퀴집에 걸리지 않는 높이
 	# 아래로 갈수록 튄 흙과 물때
 	k.mark(Kit.K.SPLASH, Vector3(x, sill - 7.0, 0.0), Vector2(L, 10.0), Kit.F.WALL, Color(0.105, 0.092, 0.074), 0.75)
 	k.mark(Kit.K.RUN, Vector3(x - L * 0.45, belt + 6.0, 0.0), Vector2(L * 0.5, 17.0), Kit.F.WALL, Color(0.13, 0.105, 0.080), 0.45, Vector4(6.0, 0.0, 0.0, 0.0))
@@ -329,10 +342,11 @@ func _container(x: float, foot: float, w: float, h: float, dmg: int, hurt: float
 	for s in [-1.0, 1.0]:
 		_paint(Vector3(x + (w * 0.5 - 6.0) * float(s) - 2.4, foot - tall - 3.4, -6.0), Vector3(x + (w * 0.5 - 6.0) * float(s) + 2.4, foot - tall + 0.4, -1.0), Parts.STEEL_L, 0.6)
 	_black(Vector3(x - w * 0.5 + 3.0, foot - tall - 3.4, -40.0), Vector3(x + w * 0.5 - 3.0, foot - tall + 0.4, -8.0))
-	# 밟는 지붕. 앞 모서리에 바랜 흰 칠이 있다
+	# 밟는 지붕
 	_paint(Vector3(x - w * 0.5 + 1.0, foot - h + 0.3, -34.0), Vector3(x + w * 0.5 - 1.0, foot - h + 3.0, 0.0), Color(0.050, 0.051, 0.050), 0.55, 0.4, Vector4(0.9, 0.0, 0.0, 0.6), {"takes": true, "seed": 281})
 	k.mark(Kit.K.SCUFF, Vector3(x, foot - h + 0.3, -14.0), Vector2(w * 0.4, 12.0), Kit.F.TOP, Color(0.11, 0.105, 0.095), 0.5)
-	k.put(D.RBOX, Vector3(x, foot - h + 1.9, -0.4), Vector3(w * 0.5, 2.0, 2.2), Kit.M.PAINT, {"tint": LIP, "wear": 0.48, "r": 0.7, "b": Vector4(0.6, 0.0, 0.16, 0.0), "takes": true, "seed": 282})
+	_brow(x, foot - h + 1.9, w * 0.5, -0.4, hurt, 282)
+	_band(Vector3(x, foot - 3.2, -0.8), Vector2(w * 0.5 - 8.0, 2.8), hurt, 12.0)
 	k.mark(Kit.K.SPLASH, Vector3(x, foot - 7.0, 0.0), Vector2(w * 0.5, 11.0), Kit.F.WALL, Color(0.105, 0.092, 0.074), 0.7)
 	_holes(x, foot, w, h, -3.4, dmg, 0.17, 1.08)
 	if hurt > 0.4:
@@ -358,7 +372,7 @@ func _unit(x: float, foot: float, w: float, tall: float, tint: Color, mat: int, 
 	for s in [-1.0, 1.0]:
 		for y in [y0 + 3.2, foot - 3.2]:
 			var at := Vector3(x + (half - 3.7) * float(s), float(y), -3.6)
-			k.put(D.RBOX, at, Vector3(3.7, 3.4, 4.2), Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.72, "wear": 0.66, "r": 0.8, "b": Vector4(1.0, 0.0, 0.0, 0.0), "seed": seed_ + 3})
+			k.put(D.RBOX, at, Vector3(3.7, 3.4, 4.2), Kit.M.PAINT, {"tint": BREAK * 0.86, "wear": 0.56, "r": 0.8, "b": Vector4(0.9, 0.0, 0.18, 0.0), "seed": seed_ + 3})
 			k.put(D.RBOX, at + Vector3(0.0, 0.0, 4.0), Vector3(1.9, 1.2, 0.5), Kit.M.PLAIN, {"tint": Color(0.006, 0.006, 0.006), "r": 0.4, "takes": false})
 	# 문짝
 	var dw: float = half - 6.6
@@ -438,6 +452,7 @@ func _barricade(x: float, foot: float, w: float, h: float, dmg: int, hurt: float
 	k.block(Vector3(x - half + 6.4, top + 2.6, -7.0), Vector3(x + half - 6.4, slit - 5.6, -2.4), Kit.M.PAINT, _with(plate, {"tint": steel * 0.92, "seed": 323}))
 	k.mark(J.SEAM, Vector3(x, mid + 2.8, -3.0), Vector2(half - 7.0, 1.9), Kit.F.WALL, Color(0.17, 0.155, 0.14), 0.55)
 	k.mark(J.SEAM, Vector3(x, slit - 6.6, -2.4), Vector2(half - 7.0, 1.7), Kit.F.WALL, Color(0.17, 0.155, 0.14), 0.45)
+	_band(Vector3(x, (top + slit) * 0.5 - 1.6, -2.4), Vector2(half - 8.0, 3.8), hurt)
 	# 틈. 양 끝을 막는 쇠와 두꺼운 유리, 위에 덮은 챙
 	for s in [-1.0, 1.0]:
 		k.block(Vector3(x + (half - 10.5) * float(s) - 4.4, slit - 6.0, -7.0), Vector3(x + (half - 10.5) * float(s) + 4.4, slit + 7.0, -3.0), Kit.M.PAINT, _with(plate, {"tint": steel * 0.95, "seed": 330 + int(s)}))
@@ -488,7 +503,7 @@ func _barricade(x: float, foot: float, w: float, h: float, dmg: int, hurt: float
 	if hurt > 0.55:
 		k.mark(J.SCORCH, Vector3(x + half * 0.44, mid + 6.0, -1.0), Vector2(27.0, 30.0), Kit.F.WALL, Color.WHITE, 0.85)
 		for q in [Vector2(0.30, 0.36), Vector2(0.52, 0.58), Vector2(-0.24, 0.66)]:
-			k.mark(J.BULLET, Vector3(x + half * (q as Vector2).x, lerpf(y1, foot, (q as Vector2).y), -2.0), Vector2(8.4, 8.4), Kit.F.WALL, Color.WHITE)
+			k.mark(J.BULLET, Vector3(x + half * (q as Vector2).x, lerpf(y1, foot, (q as Vector2).y), -2.0), Vector2(8.4, 8.4), Kit.F.WALL, Color.WHITE, 1.0)
 	if hurt > 0.9:
 		k.mark(J.DENT, Vector3(x + half * 0.38, y1 + 20.0, -2.0), Vector2(22.0, 19.0), Kit.F.WALL, Color.WHITE, 1.0, Vector4(6.5, 1.8, 0.0, 0.0))
 		k.mark(J.SCORCH, Vector3(x - half * 0.5, top + 14.0, -1.0), Vector2(22.0, 18.0), Kit.F.WALL, Color.WHITE, 0.8)
@@ -496,7 +511,7 @@ func _barricade(x: float, foot: float, w: float, h: float, dmg: int, hurt: float
 	_push(from, -8.8)
 	# 밟는 윗면
 	_paint(Vector3(x - half + 0.6, top + 0.3, -24.0), Vector3(x + half - 0.6, top + 3.4, 0.0), Color(0.048, 0.050, 0.052), 0.6, 0.4, Vector4(0.6, 0.0, 0.0, 0.6), {"takes": true, "seed": 361})
-	k.put(D.RBOX, Vector3(x, top + 1.9, -0.6), Vector3(half, 2.0, 2.2), Kit.M.PAINT, {"tint": LIP, "wear": 0.48, "r": 0.7, "b": Vector4(0.6, 0.0, 0.16, 0.0), "takes": true, "seed": 362})
+	_brow(x, top + 1.9, half, -0.6, hurt, 362)
 
 # from 다음에 놓은 도형과 얼룩을 앞뒤로 옮긴다.
 func _push(from: Vector2i, dz: float) -> void:
@@ -527,10 +542,8 @@ func lever_base(at: Vector2) -> void:
 		k.put(Kit.S.BOX, Vector3(x + 8.0 * float(sx), foot - 4.0, -13.0), Vector3(3.6, 0.9, 5.0), Kit.M.PAINT, {"rot": Vector3(0.0, 0.0, 42.0 * float(sx)), "tint": Parts.STEEL * 0.8, "wear": 0.4})
 	# 함. 앞에 덮개를 볼트로 죄었고, 손잡이가 지나는 홈이 위로 뚫렸다
 	_paint(Vector3(x - 15.0, y - 3.4, -24.0), Vector3(x + 15.0, y + 21.0, -4.0), Parts.STEEL_L * 0.80, 0.34, 2.2, Vector4(0.8, 0.0, 0.0, 1.0), {"seed": 501, "takes": true})
-	_paint(Vector3(x - 13.0, y + 11.0, -4.4), Vector3(x + 13.0, y + 19.4, -2.8), Parts.STEEL_L * 0.62, 0.34, 0.6)
-	_bolts(x - 10.8, x + 10.8, y + 15.2, y + 15.2, -2.4, 2, 1, 1.3)
-	for i in 3:
-		_black(Vector3(x - 5.4 + 4.0 * float(i), y + 13.0, -3.2), Vector3(x - 2.8 + 4.0 * float(i), y + 17.4, -2.6))
+	_paint(Vector3(x - 14.4, y + 13.6, -4.4), Vector3(x + 14.4, y + 20.2, -2.6), SAFETY, 0.36, 0.6, Vector4(0.6, 0.0, 0.20, 0.0), {"seed": 503, "takes": true})
+	k.mark(Kit.K.HAZARD, Vector3(x, y + 16.9, -2.6), Vector2(14.4, 3.3), Kit.F.WALL, INK, 1.0, Vector4(9.0, 1.0, 0.0, 0.0))
 	k.put(Kit.S.CYL, Vector3(x, y + 6.0, -8.0), Vector3(12.4, 4.6, 12.4), Kit.M.PAINT, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Parts.STEEL_L * 0.62, "wear": 0.30, "r": 1.0, "b": Vector4(0.5, 0.0, 0.0, 1.0)})
 	k.put(Kit.S.CYL, Vector3(x, y + 6.0, -4.6), Vector3(10.2, 1.6, 10.2), Kit.M.PLAIN, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Color(0.030, 0.030, 0.031), "b": Vector4(0.0, 0.0, 0.0, 1.0)})
 	for a in [-46.0, 58.0]:                                         # 손잡이가 멈추는 자리의 턱
@@ -639,9 +652,9 @@ func shutter_leaf(x: float, y0: float, h: float) -> void:
 		for s in [-1.0, 1.0]:
 			_peg(Vector3(x + 7.0 * float(s), y, 2.0), 1.1, 0.6, Kit.M.PAINT, {"tint": Parts.STEEL_L, "wear": 0.6})
 		y += 52.0
-	# 붉은 경고 칠과 닿으면 멈추는 고무 끝
-	_paint(Vector3(x - 14.0, y1 - 24.0, -34.0), Vector3(x + 14.0, y1 - 8.0, 2.6), DANGER, 0.30, 0.8, Vector4(0.7, 0.0, 0.30, 0.0), {"seed": 545, "takes": true})
-	k.mark(Kit.K.HAZARD, Vector3(x, y1 - 16.0, 2.6), Vector2(14.0, 8.0), Kit.F.WALL, Color(0.50, 0.48, 0.44), 0.92, Vector4(11.0, 1.0, 0.0, 0.0))
+	# 움직이는 문이라는 노랑과 검정 빗금, 닿으면 멈추는 고무 끝
+	_paint(Vector3(x - 14.0, y1 - 24.0, -34.0), Vector3(x + 14.0, y1 - 8.0, 2.6), SAFETY, 0.36, 0.8, Vector4(0.7, 0.0, 0.20, 0.0), {"seed": 545, "takes": true})
+	k.mark(Kit.K.HAZARD, Vector3(x, y1 - 16.0, 2.6), Vector2(14.0, 8.0), Kit.F.WALL, INK, 1.0, Vector4(11.0, 1.0, 0.0, 0.0))
 	k.put(D.RBOX, Vector3(x, y1 - 4.0, -16.0), Vector3(13.6, 4.0, 17.6), Kit.M.RUBBER, {"tint": Color(0.028, 0.028, 0.030), "r": 2.4})
 
 # 상인방의 구동함과 그 위의 통, 문이 타는 두 기둥, 바닥의 문턱
@@ -690,9 +703,9 @@ func shutter_guides(x: float, y0: float, y1: float) -> void:
 			_peg(Vector3(gx - 0.6 * float(s), y, -37.6), 1.3, 0.6, Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.62, "wear": 0.5})
 			y -= 32.0
 
-# 문이 닿는 자리. 쇠 문턱과 붉은 사선 칠이 여기 서 있지 말라고 알린다.
+# 문이 닿는 자리. 쇠 문턱과 노란 빗금이 여기 서 있지 말라고 알린다.
 func shutter_sill(x: float, ground: float, deep: float = 48.0) -> void:
-	_paint(Vector3(x - 40.0, ground - 0.4, -deep), Vector3(x + 40.0, ground + 0.8, -1.0), DANGER * 0.9, 0.46, 0.4, Vector4(0.5, 0.0, 0.22, 0.0), {"seed": 570, "takes": true})
+	_paint(Vector3(x - 40.0, ground - 0.4, -deep), Vector3(x + 40.0, ground + 0.8, -1.0), SAFETY * 0.8, 0.46, 0.4, Vector4(0.5, 0.0, 0.22, 0.0), {"seed": 570, "takes": true})
 	k.mark(Kit.K.HAZARD, Vector3(x, ground - 0.4, -deep * 0.5), Vector2(40.0, deep * 0.5), Kit.F.TOP, INK, 0.9, Vector4(16.0, 1.0, 0.0, 0.0))
 	_paint(Vector3(x - 15.0, ground - 1.0, -deep), Vector3(x + 15.0, ground + 0.6, 0.6), Parts.STEEL_L * 0.50, 0.40, 0.4, Vector4(0.6, 0.0, 0.0, 0.5))
 
@@ -746,10 +759,10 @@ func gate_shoe(x: float, ground: float) -> void:
 		k.put(Kit.S.CYL, Vector3(x + float(e), ground - 4.4, -16.0), Vector3(1.9, 1.3, 1.9), Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.9, "wear": 0.4, "r": 0.4, "b": Vector4(0.4, 0.0, 0.0, 0.6)})
 
 func gate_sill(x: float, ground: float, deep: float = 56.0) -> void:
-	_paint(Vector3(x - 19.0, ground - 0.8, -deep), Vector3(x + 19.0, ground + 0.8, 0.4), DANGER * 0.9, 0.46, 0.4, Vector4(0.5, 0.0, 0.22, 0.0), {"seed": 599, "takes": true})
+	_paint(Vector3(x - 19.0, ground - 0.8, -deep), Vector3(x + 19.0, ground + 0.8, 0.4), SAFETY * 0.8, 0.46, 0.4, Vector4(0.5, 0.0, 0.22, 0.0), {"seed": 599, "takes": true})
 	k.mark(Kit.K.HAZARD, Vector3(x, ground - 0.8, -deep * 0.5), Vector2(19.0, deep * 0.5), Kit.F.TOP, INK, 0.9, Vector4(16.0, 1.0, 0.0, 0.0))
 
-# 두께 48 의 철문. 96 마다 가로 보가 있다. lock 이면 맨 아래 두 마디에 잠금 장치와 붉은 띠와 고무를 단다. y1 은 문의 맨 아래.
+# 두께 48 의 철문. 96 마다 가로 보가 있다. lock 이면 맨 아래 두 마디에 잠금 장치와 노란 빗금과 고무를 단다. y1 은 문의 맨 아래.
 func gate_slab(x: float, y0: float, y1: float, lock: bool) -> void:
 	var tint := Color(0.176, 0.186, 0.198)
 	_paint(Vector3(x - 18.0, y0, -40.0), Vector3(x + 18.0, y1 - (7.0 if lock else 0.0), -7.0), tint * 0.72, 0.30, 0.5, Vector4(0.9, 0.0, 0.0, 0.0), {"seed": 600, "takes": true})
@@ -779,8 +792,8 @@ func gate_slab(x: float, y0: float, y1: float, lock: bool) -> void:
 	_paint(Vector3(x - 11.0, b + 21.0, 3.0), Vector3(x + 11.0, b + 41.0, 5.0), Parts.STEEL_L * 0.62, 0.30, 1.0)
 	_peg(Vector3(x, b + 30.0, 5.6), 4.6, 0.9, Kit.M.STEEL, {"tint": Parts.BARE * 0.7})
 	_black(Vector3(x - 1.1, b + 27.0, 6.0), Vector3(x + 1.1, b + 34.0, 6.8))
-	_paint(Vector3(x - 24.6, y1 - 60.0, -42.0), Vector3(x + 24.6, y1 - 42.0, 2.4), DANGER, 0.30, 0.9, Vector4(0.7, 0.0, 0.30, 0.0), {"seed": 622, "takes": true})
-	k.mark(Kit.K.HAZARD, Vector3(x, y1 - 51.0, 2.4), Vector2(24.6, 9.0), Kit.F.WALL, Color(0.50, 0.48, 0.44), 0.92, Vector4(14.0, 1.0, 0.0, 0.0))
+	_paint(Vector3(x - 24.6, y1 - 60.0, -42.0), Vector3(x + 24.6, y1 - 42.0, 2.4), SAFETY, 0.36, 0.9, Vector4(0.7, 0.0, 0.20, 0.0), {"seed": 622, "takes": true})
+	k.mark(Kit.K.HAZARD, Vector3(x, y1 - 51.0, 2.4), Vector2(24.6, 9.0), Kit.F.WALL, INK, 1.0, Vector4(14.0, 1.0, 0.0, 0.0))
 	_paint(Vector3(x - 14.0, y1 - 38.0, -8.0), Vector3(x + 14.0, y1 - 12.0, -4.4), tint * 0.86, 0.36, 1.6, Vector4(1.0, 0.0, 0.0, 0.0), {"seed": 623, "takes": true})
 	k.put(D.RBOX, Vector3(x, y1 - 3.8, -20.0), Vector3(23.0, 3.8, 21.0), Kit.M.RUBBER, {"tint": Color(0.028, 0.028, 0.030), "r": 2.2})
 

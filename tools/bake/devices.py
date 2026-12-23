@@ -70,7 +70,7 @@ def shoot(only: list[str], draft: bool) -> None:
         rc, log = run_hidden(["--path", str(ROOT), "--audio-driver", "Dummy", "--rendering-method", "forward_plus", "--rendering-driver", "vulkan",
                               "--windowed", "--resolution", "320x180", "--disable-vsync", "res://tools/bake/device_bake.tscn"], env, 600)
     keep = [ln for ln in log.splitlines() if ln.startswith("[BAKE]")]
-    if rc != 0 or "[BAKE] DONE" not in log:
+    if rc != 0 or "[BAKE] DONE" not in log or "SCRIPT ERROR" in log:      # 함수가 중간에 멈춰도 그림은 나온다. 빠진 채로 모으지 않는다
         bad = [ln for ln in log.splitlines() if any(k in ln for k in ("SCRIPT ERROR", "Parse Error", "ERROR: ", "at: ", "error:", "[BAKE]"))]
         print("\n".join(bad[:50]) or log[-3000:])
         raise SystemExit(1)
