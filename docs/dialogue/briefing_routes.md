@@ -449,7 +449,7 @@
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 감시탑 | Watchtower |
-| 설명 |  | 외곽을 내려다보는 관제탑. 탐조등이 돌고, 저격수가 층마다 자리를 잡고 있다. | A control tower overlooking the outskirts. Searchlights sweep the grounds, and there's a sniper on every level. |
+| 설명 |  | 외곽을 내려다보는 높은 탑. 탐조등이 돌고, 저격수가 층마다 자리를 잡고 있다. | A tall tower overlooking the outskirts. Searchlights sweep the grounds, and there's a sniper on every level. |
 | 카드 속 한마디 |  | 저격수가 많습니다. 조준선이 보이면 쏘기 전에 움직이십시오. | A lot of snipers. When you see an aim line, move before they fire. |
 | 들어간 직후 |  | 꼭대기 관제실이 출구입니다. 위로 갈수록 저격수 눈에 잘 띕니다. | The way out is the control room at the top. The higher you get, the easier you are to spot. |
 | 걸어가다가 |  | 탐조등이 돌고 있습니다. 빛이 오면 발판 아래로 숨으십시오. 걸리면 경비가 붙습니다. | Searchlights. When the beam comes, get under a platform. If it catches you, you'll have guards on you. |

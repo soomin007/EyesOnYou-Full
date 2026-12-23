@@ -973,7 +973,7 @@
 | `boss_shell` | 포탄이 날아옴 | Shell incoming |
 | `boss_dash` | 보스가 돌진함 | Boss charges |
 | `boss_slam` | 보스가 내리찍음 | Boss slams down |
-| `boss_sweep` | 보랏빛 벽이 지나감 | Purple light sweeps past |
+| `boss_sweep` | 보라색 빛이 훑고 지나감 | Purple light sweeps past |
 | `boss_steam` | 보스가 김을 뿜음 | Boss vents steam |
 | `boss_stall` | 보스가 멈춤 | Boss stops |
 | `boss_self_destruct_alarm` | 보스가 곧 자폭함 | Boss about to self-destruct |

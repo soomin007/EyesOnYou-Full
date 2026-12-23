@@ -119,7 +119,7 @@ const ALL_ROUTES: Array = [
 		"id": "route_watchtower",
 		"name": "감시탑",
 		"elev": "high",
-		"description": "외곽을 내려다보는 관제탑. 탐조등이 돌고, 저격수가 층마다 자리를 잡고 있다.",
+		"description": "외곽을 내려다보는 높은 탑. 탐조등이 돌고, 저격수가 층마다 자리를 잡고 있다.",
 		"risk": 3,
 		"reward_type": "recon",
 		"hidden": false,

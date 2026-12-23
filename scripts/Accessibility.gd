@@ -51,7 +51,7 @@ const CAPTION_MAP: Dictionary = {
 	"boss_shell": "포탄이 날아옴",
 	"boss_dash": "보스가 돌진함",
 	"boss_slam": "보스가 내리찍음",
-	"boss_sweep": "보랏빛 벽이 지나감",
+	"boss_sweep": "보라색 빛이 훑고 지나감",
 	"boss_steam": "보스가 김을 뿜음",
 	"boss_stall": "보스가 멈춤",
 	"boss_self_destruct_alarm": "보스가 곧 자폭함",
