@@ -39,14 +39,21 @@ def script(name: str, block: tuple, eye: float | None) -> str:
     map_ = f'MapData.room("route_{route}", {seg})' if known else "{}"
     view = "Kit.view_of(map)" if known else f"[640.0, {wide - 640:.1f}, 160.0, GROUND - 160.0]"
     night = "s.sky(" in code
-    zones = '{"near": {"scale": 1.9, "spp": 64}}' + (".merged(Night.zones())" if night else "")
+    # 판의 화소는 2,400만이 한도다. 실내는 너비 2600, 하늘이 트인 방은 3600 까지 1.9 배로 담기고 그보다 길면 너비에 맞춰 배율을 낮춘다
+    fine = 1.9 if wide <= 1280 else round(1.9 * min(1.0, (3600.0 if ceil == 0 else 2600.0) / wide) ** 0.5, 2)
+    zones = f'{{"near": {{"scale": {fine}, "spp": 64}}}}' + (".merged(Night.zones())" if night else "")
+    floor = next((x for x in code.split("\n") if x.startswith("floor_ = ")), "")
+    edge = re.search(r'"z1": ([\d.]+)', floor)
+    thick = 13 if "st.road(" in floor else 26      # 경계석과 바닥판의 두께. 바닥 위에서 터진 빛을 이 판이 가린다
     lines = "\n".join("\t" + line for line in code.rstrip("\n").split("\n"))
     device = f'''
 	# 나가는 문, 레일, 셔터, 대피 칸처럼 움직이지 않는 장치와 그것이 붙는 벽
 	var dev: RefCounted = Devices.new(k)
 	dev.base = floor_
 	dev.mount(map, "{name}", BACK)
-	placed = dev.place(map, "{name}")''' if known else ""
+	placed = dev.place(map, "{name}")
+	if not (map.get("spikes", []) as Array).is_empty():      # 가시는 바닥과 턱의 부품이 놓았다
+		placed.append("spikes")''' if known else ""
     if eye is not None:
         view = "[640.0, 640.0, 440.0, 440.0]"
         device += f"\n\tNight.look_from(k, {eye:.1f})"
@@ -70,7 +77,7 @@ const WIDE: float = {wide:.1f}
 const GROUND: float = {ground:.1f}      # 바닥의 윗면
 const CEIL: float = {ceil:.1f}      # 천장의 아랫면. 0 이면 하늘이 트인 방이다
 const BACK: float = -240.0      # 뒷벽의 앞면
-const EDGE: float = 9.0         # 바닥 앞 끝이 게임 면보다 나온 길이
+const EDGE: float = {float(edge.group(1)) if edge else 9.0}         # 바닥 앞 끝이 게임 면보다 나온 길이
 
 var k: RefCounted = null
 var p: RefCounted = null
@@ -92,7 +99,7 @@ func beams() -> Array:
 	return []
 
 func rig() -> Dictionary:
-	return {{"devices": placed, "hosts": [], "ground": GROUND, "slab": [GROUND, GROUND + 26.0, EDGE], "moves": []}}
+	return {{"devices": placed, "hosts": [], "ground": GROUND, "slab": [GROUND, GROUND + {thick:.1f}, EDGE], "moves": []}}
 
 func spots() -> Dictionary:
 	return {{}}
@@ -146,10 +153,11 @@ def look(name: str, block: tuple, out: Path, eye: float | None, res: str, spp: s
         many = 1 if tall else max(1, round((wide - 1280) / 1240) + 1)
         cams = ["640,440"] if tall else [f"{640 + (wide - 1280) * i / max(many - 1, 1):.0f},{ground - 160:.0f}" for i in range(many)]
         shot = out / (f"{name}_{eye:.0f}.jpg" if tall else f"{name}.jpg")
-        seen = bake("view", TRY, str(shot), "--cam", ";".join(cams), "--zoom", "1.0", "--size", "1280x720")
-        print(f"{name}: {'+'.join(took) or '?'}초, {shot if shot.exists() else seen.strip()[-200:]}")
+        seen = bake("view", TRY, str(shot), "--cam", ";".join(cams))
+        many_ = re.search(r"그림 (\d+)장, ([\d.]+) M", log)
+        print(f"{name}: {took[0] if took else '?'}초, 그림 {many_.group(1) if many_ else '?'}장, {shot if shot.exists() else seen.strip()[-200:]}", flush=True)
         for x in bad[:6]:
-            print("   ", x[:220])
+            print("   ", x[:220], flush=True)
         return bool(took) and not bad
     finally:
         clean()
