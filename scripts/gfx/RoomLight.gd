@@ -14,10 +14,16 @@ const BASE_FLOOR := Vector3(0.040, 0.050, 0.086)
 const BASE_FILL := Vector3(0.082, 0.094, 0.118)
 
 static var _map: Image = null
+# 라우트가 아닌 방의 이름. 튜토리얼은 GameState 에 제 이름이 없고, 끝낸 판의 라우트가 남아 있기도 하다. 그래서 서 있는 동안 스스로 적는다.
+static var guest: String = ""
+
+# 지금 서 있는 방. 빛의 자리표(RoomLightMap.ROOMS)를 찾는 이름이다.
+static func here() -> String:
+	return guest if guest != "" else "%s:%d" % [GameState.current_route_id, GameState.current_segment]
 
 # 자리 at 에서 받는 빛. [주된 빛 색(가장 밝은 성분이 1), 세기 0~1, 방향, 위쪽 둘레 빛, 아래쪽 둘레 빛]. 방을 모르면 빈 배열이다.
 static func read(at: Vector2) -> Array:
-	var room: String = "%s:%d" % [GameState.current_route_id, GameState.current_segment]
+	var room: String = here()
 	if not RoomLightMap.ROOMS.has(room):
 		return []
 	if _map == null:

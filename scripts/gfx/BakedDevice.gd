@@ -266,7 +266,7 @@ static func _hand(m: ShaderMaterial) -> void:
 
 # 지금 방의 빛을 칸마다 셈해 둔다. 방이 바뀌었을 때만 다시 한다.
 static func light_up() -> void:
-	var key: String = "%s:%d" % [GameState.current_route_id, GameState.current_segment]
+	var key: String = RoomLight.here()
 	if key == _room and _grid != null:
 		return
 	_room = key
