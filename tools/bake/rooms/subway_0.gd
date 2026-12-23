@@ -22,13 +22,15 @@ const X0: float = -200.0
 const X1: float = 2200.0
 const GROUND: float = 420.0       # 승강장의 윗면
 const FOOT: float = 455.0         # 선로 바닥
-const CEIL: float = -60.0         # 천장의 아랫면. 앞으로 길게 뻗어 있어 화면에 단면이 들지 않는다
+const CEIL: float = -120.0        # 천장의 아랫면. 카메라가 가장 높이 올라갔을 때(눈이 y = -30)에도 눈보다 90px 높다
 const BACK: float = -176.0        # 타일 벽의 앞면
 const THICK: float = 60.0         # 타일 벽의 두께
 const DEEP: float = -640.0        # 벽 너머 홀의 끝
 const ACROSS: float = 249.0       # 건너편 승강장의 끝
 const EDGE: float = 9.0           # 승강장 끝이 게임 면보다 나온 길이
-const NEAR: float = 560.0         # 천장의 앞 끝. 여기까지 나와야 쉬고 있는 화면에 천장의 단면이 보이지 않는다
+const NEAR: float = 840.0         # 천장의 앞 끝. 여기까지 나와야 카메라가 가장 높이 올라가도 천장이 잘린 끝이 보이지 않는다
+const HITHER: float = 500.0       # 건너편 승강장이 앞으로 뻗은 끝. 화면 아래로 벗어난 자리다
+const FILL_Y: float = -30.0       # 방 전체를 옅게 받치는 빛의 높이
 const BEAD: float = 66.0          # 타일이 끝나고 콘크리트가 시작하는 높이
 
 const TILE_TINT: Color = Color(0.46, 0.45, 0.40)
@@ -48,13 +50,13 @@ const BREAK_AT: Vector3 = Vector3(1318.0, 192.0, 44.0)    # 그 구멍의 가운
 const STAIR_X0: float = 955.0
 const STAIR_X1: float = 1195.0
 const STAIR_Z: float = -300.0
-const STEPS: int = 39
-const TREAD: float = 9.0
-const RISE: float = 5.4
+const STEPS: int = 30
+const TREAD: float = 11.7
+const RISE: float = 7.0
 const BOARD_Z: float = -664.0
 
 # 빛 묶음(비트)
-enum G { LAMP = 1, LEAK = 2, PASS = 4, FILL = 8, FAR = 16 }
+enum G { LAMP = 1, LEAK = 2, PASS = 4, FILL = 8, SKY = 16 }
 
 const HOLE_AT: Vector3 = Vector3(1090.0, 128.0, BOARD_Z)      # 널이 빠진 자리
 const STREET_LAMP: Vector3 = Vector3(1230.0, -382.0, -1700.0)      # 땅 위의 가로등
@@ -79,9 +81,11 @@ func setting() -> Dictionary:
 func zones() -> Dictionary:
 	return {
 		"far": {"scale": 1.6, "spp": 96, "lens": 3.0, "focus": -400.0, "far": 5000.0, "together": 0.009},
-		"mid": {"scale": 1.8, "spp": 96, "lens": 1.2, "focus": -200.0},
-		"near": {"scale": 1.9, "spp": 64},
-		"low": {"scale": 1.4, "spp": 64, "near": 600.0},      # 천장과 선로는 게임 면보다 앞까지 나와 있다
+		"mid": {"scale": 1.5, "spp": 112, "lens": 1.2, "focus": -200.0},
+		"near": {"scale": 1.6, "spp": 80},
+		"low": {"scale": 1.2, "spp": 80, "near": 300.0},      # 선로는 게임 면보다 앞까지 나와 있다
+		"roof": {"scale": 0.42, "spp": 64, "near": 940.0},      # 배율은 가장 가까운 앞 끝을 기준으로 잰다. 화면에 드는 데서는 1px 에 1.4 화소쯤이다
+		"hither": {"scale": 0.8, "spp": 64, "near": 600.0, "lens": 3.0, "focus": 0.0},
 		"front": {"scale": 1.0, "spp": 48, "lens": 4.0, "focus": 0.0, "together": 0.02},
 	}
 
@@ -138,10 +142,10 @@ func _floor() -> void:
 	floor_ = k.masses.size()
 	rl.platform(X0, X1, GROUND, FOOT, DEEP - 40.0, EDGE, {"holes": [206.0, 1132.0, 1716.0]})
 	k.zone = "low"
-	rl.track(X0, X1, FOOT, 62.0, {"wide": 66.0, "worn": true, "wet": 0.88})
-	k.solid(Vector3(X0, FOOT + 1.2, 128.0), Vector3(X1, FOOT + 40.0, ACROSS + 14.0), Kit.M.GRAVEL, {"tint": Color(0.105, 0.092, 0.078), "b": Vector4(1.0, 5.0, 0.88, 0.45), "seed": 11}, {"sides": "t", "look": "floor"})
+	rl.track(X0, X1, FOOT, 62.0, {"wide": 113.0, "bed": 4.0, "worn": true, "wet": 0.88})      # z = 175 까지만 보인다. 그 앞은 건너편 승강장에 가려진다
 	# 건너편 승강장. 카메라가 선 자리다. 요원이 갈 수 없는 곳이라 윗면을 어둡게 가라앉혔다
-	k.solid(Vector3(X0, GROUND, ACROSS), Vector3(X1, GROUND + 60.0, NEAR), Kit.M.FLOOR, {"tint": Color(0.052, 0.050, 0.046), "b": Vector4(64.0, 0.3, 0.0, 0.0), "seed": 14, "takes": true}, {"sides": "t", "look": "across"})
+	k.zone = "hither"
+	k.solid(Vector3(X0, GROUND, ACROSS), Vector3(X1, GROUND + 4.0, HITHER), Kit.M.FLOOR, {"tint": Color(0.052, 0.050, 0.046), "b": Vector4(64.0, 0.3, 0.0, 0.0), "seed": 14, "takes": true}, {"sides": "t", "look": "across"})
 	_across()
 
 # 건너편 승강장에 놓인 것. 화면 맨 아래에 걸리는 검은 덩어리로만 보인다. 왼쪽은 역의 의자이고 오른쪽은 SILO-7 공사가 두고 간 관이다.
@@ -154,17 +158,19 @@ func _across() -> void:
 	for x in [402.0, 506.0]:
 		k.block(Vector3(float(x) - 2.0, GROUND - 32.0, 366.0), Vector3(float(x) + 2.0, GROUND, 370.0), Kit.M.PLAIN, ink)
 	k.uncard()
-	k.card(392.0)
-	for e in [[0.0, 0.0], [27.0, 0.0], [54.0, 0.0], [13.5, 23.4], [40.5, 23.4]]:
-		k.bar(Kit.S.TUBE, Vector3(1418.0 + 7.0 * float(e[0]) / 27.0, GROUND - 13.5 - float(e[1]), 332.0 + float(e[0])), Vector3(1700.0 - 9.0 * float(e[0]) / 27.0, GROUND - 13.5 - float(e[1]), 332.0 + float(e[0])), 13.0, 13.0, Kit.M.PLAIN, {"tint": Color(0.020, 0.021, 0.022), "takes": false, "a": Vector4(1.6, 0.0, 0.0, 0.0), "b": Vector4(0.0, 0.0, 0.0, 1.0)})
+	k.card(436.0)
+	for e in [[0.0, 0.0, 0.0], [25.0, 0.0, 6.0], [12.5, 21.7, -9.0]]:      # 고임목 위에 쌓은 관
+		k.bar(Kit.S.TUBE, Vector3(1436.0 + float(e[2]), GROUND - 17.0 - float(e[1]), 398.0 + float(e[0])), Vector3(1668.0 + float(e[2]) * 1.4, GROUND - 17.0 - float(e[1]), 398.0 + float(e[0])), 12.2, 12.2, Kit.M.PLAIN, {"tint": Color(0.013, 0.014, 0.015), "takes": false, "a": Vector4(1.6, 0.0, 0.0, 0.0), "b": Vector4(0.0, 0.0, 0.0, 1.0)})
+	for x in [1478.0, 1622.0]:
+		k.block(Vector3(float(x) - 4.0, GROUND - 4.8, 384.0), Vector3(float(x) + 4.0, GROUND, 440.0), Kit.M.PLAIN, ink)
 	k.uncard()
 	k.zone = "near"
 
 # ── 천장 ──────────────────────────────────────────────────
 
 func _roof() -> void:
-	k.zone = "low"
-	k.solid(Vector3(X0, CEIL - 40.0, BACK - THICK), Vector3(X1, CEIL, NEAR), Kit.M.CONCRETE, rough(0.8), {"sides": "b"})
+	k.zone = "roof"
+	k.solid(Vector3(X0, CEIL - 5.0, BACK - THICK), Vector3(X1, CEIL, NEAR), Kit.M.CONCRETE, rough(0.8), {"sides": "b"})
 	for e in [-6.0, 248.0, 565.0, 901.0, 1262.0, 1530.0, 1816.0]:      # 천장을 가로지르는 보. 벽의 기둥 자리마다 하나씩 있다
 		var x: float = float(e)
 		k.solid(Vector3(x - 13.0, CEIL, BACK), Vector3(x + 13.0, CEIL + 25.0, NEAR), Kit.M.CONCRETE, rough(0.7), {"sides": "lrb"})
@@ -240,6 +246,7 @@ func _stairs() -> void:
 		var y: float = GROUND - RISE * float(i + 1)
 		k.card(z)
 		k.block(Vector3(STAIR_X0, y, z - TREAD * 1.6), Vector3(STAIR_X1, y + RISE + 2.0, z), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.8, "r": 0.5, "wear": 0.7, "seed": 31 + i, "b": Vector4(0.0, 0.0, 0.8, 0.5)})
+		k.block(Vector3(STAIR_X0, y - 0.3, z - 3.4), Vector3(STAIR_X1, y + 1.7, z + 0.5), Kit.M.CONCRETE, {"tint": Parts.CONC * 0.85, "r": 0.5, "wear": 0.9, "seed": 71 + i, "b": Vector4(0.0, 0.0, 0.8, 0.7)})
 		k.uncard()
 	var top: float = GROUND - RISE * float(STEPS)
 	var last: float = STAIR_Z - TREAD * float(STEPS)
@@ -306,7 +313,7 @@ func _route_map(at: Vector3, half: Vector2) -> void:
 		var a: Vector2 = (e[0] as Vector2) * half
 		var b: Vector2 = (e[1] as Vector2) * half
 		var ink: Color = [Color(0.050, 0.095, 0.150), Color(0.170, 0.075, 0.045), Color(0.080, 0.110, 0.070), Color(0.150, 0.115, 0.050)][int(e[2])]
-		k.mark(Kit.K.STRIPE, Vector3(at.x + (a.x + b.x) * 0.5, at.y + (a.y + b.y) * 0.5, z), Vector2((b - a).length() * 0.5 + 0.9, 1.5), Kit.F.WALL, ink, 0.96, Vector4.ZERO, -rad_to_deg((b - a).angle()))
+		k.mark(Kit.K.STRIPE, Vector3(at.x + (a.x + b.x) * 0.5, at.y + (a.y + b.y) * 0.5, z), Vector2((b - a).length() * 0.5 + 0.9, 1.5), Kit.F.WALL, ink, 0.96, Vector4.ZERO, rad_to_deg((b - a).angle()))
 		var n: int = maxi(2, int((b - a).length() / 13.0))
 		for i in n:
 			var c: Vector2 = a.lerp(b, (float(i) + 0.5) / float(n))
@@ -342,14 +349,18 @@ func _kiosk(d: Vector3) -> void:
 
 func _pipes() -> void:
 	var to: float = 1842.0
-	rl.run([Vector3(1318.0, 180.0, BACK - 90.0), Vector3(1318.0, 180.0, BACK + 30.0), Vector3(to, 180.0, BACK + 30.0)], 17.0, {"ring": 118.0, "bend": 32.0, "tint": Parts.STEEL_L * 0.8, "wear": 0.5})
-	rl.run([Vector3(1296.0, 218.0, BACK - 90.0), Vector3(1296.0, 218.0, BACK + 20.0), Vector3(to, 218.0, BACK + 20.0)], 9.0, {"ring": 86.0, "bend": 20.0, "tint": Color(0.150, 0.170, 0.165), "wear": 0.5})
+	var ink: Dictionary = {"tint": Color(0.010, 0.011, 0.012), "takes": false, "b": Vector4(0.0, 0.0, 0.0, 1.0)}
+	k.bar(Kit.S.CYL, Vector3(1318.0, 180.0, BACK - 110.0), Vector3(1318.0, 180.0, BACK - 3.0), 15.0, 15.0, Kit.M.PLAIN, ink)      # 벽 속으로 들어간 토막은 구멍의 어둠에 묻힌다
+	k.bar(Kit.S.CYL, Vector3(1296.0, 218.0, BACK - 110.0), Vector3(1296.0, 218.0, BACK - 1.0), 7.6, 7.6, Kit.M.PLAIN, ink)
+	rl.run([Vector3(1318.0, 180.0, BACK - 2.2), Vector3(1318.0, 180.0, BACK + 30.0), Vector3(to, 180.0, BACK + 30.0)], 17.0, {"ring": 118.0, "bend": 32.0, "tint": Parts.STEEL_L * 0.8, "wear": 0.5})
+	rl.run([Vector3(1296.0, 218.0, BACK - 0.2), Vector3(1296.0, 218.0, BACK + 20.0), Vector3(to, 218.0, BACK + 20.0)], 9.0, {"ring": 86.0, "bend": 20.0, "tint": Color(0.150, 0.170, 0.165), "wear": 0.5})
 	rl.collar(Vector3(1836.6, 180.0, BACK + 30.0), 17.0, Vector3.RIGHT, Parts.STEEL, 8)
 	rl.collar(Vector3(1836.6, 218.0, BACK + 20.0), 9.0, Vector3.RIGHT, Parts.STEEL, 0)
 	for x in [1402.0, 1530.0, 1604.0, 1758.0]:
 		p.saddle(Vector3(float(x), 180.0, BACK + 30.0), 17.0, BACK)
 	rl.run([Vector3(1776.0, 218.0, BACK + 20.0), Vector3(1776.0, GROUND, BACK + 20.0)], 6.0, {"tint": Color(0.150, 0.170, 0.165), "wear": 0.5})
 	rl.collar(Vector3(1776.0, GROUND - 1.4, BACK + 20.0), 6.0, Vector3.UP, Parts.STEEL)
+	p.valve(Vector3(1436.0, 218.0, BACK + 20.0), 9.0, Color(0.150, 0.066, 0.042))
 
 func _scaffold(d: Vector3) -> void:
 	rl.cables(1408.0, WALL_X1 + 30.0, 142.0, BACK, {"n": 3, "gap": 5.0, "ends": [true, false]})
@@ -365,9 +376,9 @@ func _signs() -> void:
 	k.zone = "mid"
 	_hung("gate", Vector3(744.0, 156.0, -400.0), Vector2(62.0, 15.0), 18.0)
 	k.zone = "near"
-	k.card(STAIR_Z + 41.0)      # 울타리에 건 판
-	k.block(Vector3(1034.0, 356.0, STAIR_Z + 40.0), Vector3(1112.0, 378.0, STAIR_Z + 41.4), Kit.M.PAINT, {"tint": ENAMEL, "wear": 0.5, "r": 0.4, "b": Vector4(0.7, 0.0, 0.0, 0.3), "takes": true})
-	k.letters("shut", Vector3(1073.0, 367.0, STAIR_Z + 41.4), 13.0, Kit.F.WALL, Color(0.10, 0.030, 0.022), 0.9)
+	k.card(STAIR_Z + 44.0)      # 울타리에 건 판. 철망의 앞에 걸려 있다
+	k.block(Vector3(1034.0, 356.0, STAIR_Z + 42.6), Vector3(1112.0, 378.0, STAIR_Z + 44.0), Kit.M.PAINT, {"tint": ENAMEL, "wear": 0.5, "r": 0.4, "b": Vector4(0.7, 0.0, 0.0, 0.3), "takes": true})
+	k.letters("shut", Vector3(1073.0, 367.0, STAIR_Z + 44.0), 13.0, Kit.F.WALL, Color(0.10, 0.030, 0.022), 0.9)
 	k.uncard()
 
 # 벽에 붙인 법랑 표지판. at 은 앞면의 가운데다
@@ -390,7 +401,7 @@ func _hung(word: String, at: Vector3, half: Vector2, high: float, arrow: bool = 
 		var c := Vector3(at.x + half.x - 17.0, at.y, at.z)
 		k.mark(Kit.K.STRIPE, c - Vector3(2.0, 0.0, 0.0), Vector2(8.0, 1.5), Kit.F.WALL, ink, 0.95)
 		for s in [-1.0, 1.0]:
-			k.mark(Kit.K.STRIPE, c + Vector3(3.4, 2.9 * float(s), 0.0), Vector2(5.2, 1.5), Kit.F.WALL, ink, 0.95, Vector4.ZERO, 42.0 * float(s))
+			k.mark(Kit.K.STRIPE, c + Vector3(3.4, 2.9 * float(s), 0.0), Vector2(5.2, 1.5), Kit.F.WALL, ink, 0.95, Vector4.ZERO, -42.0 * float(s))
 	k.uncard()
 
 # ── 나가는 문 ──────────────────────────────────────────────
@@ -432,6 +443,8 @@ func _lights() -> void:
 	var aim: Vector3 = (Vector3(1075.0, 154.0, BOARD_Z) - STREET_LAMP).normalized()
 	var u: Vector3 = Vector3.UP.cross(aim).normalized() * 10.0
 	k.rect_light(STREET_LAMP, u, aim.cross(u.normalized()) * 10.0, aim, rl.AMBER, 74000.0, 8.0, 9.6, G.LEAK)
+	# 같은 빛이 널 틈에서 흩어져 계단을 위에서 쓸어내린다. 디딤판은 밝고 챌판은 어두워 계단의 단이 읽힌다
+	k.rect_light(Vector3((STAIR_X0 + STAIR_X1) * 0.5, 146.0, BOARD_Z + 8.0), Vector3(108.0, 0.0, 0.0), Vector3(0.0, 40.0, 0.0), Vector3(0.0, 0.55, 0.835), rl.AMBER, 1.0, 70.0, 89.0, G.SKY)
 	# 천장에 임시로 건 작업등. 다섯에 둘만 켜져 있다. 줄의 두 끝은 양쪽 벽 속으로 들어간다
 	var hooks: Array = [Vector3(-40.0, 66.0, -68.0), Vector3(432.0, 76.0, -68.0), Vector3(806.0, 70.0, -68.0), Vector3(1238.0, 82.0, -68.0), Vector3(1498.0, 74.0, -68.0), Vector3(1802.0, 82.0, -68.0), Vector3(1850.0, 78.0, -68.0)]
 	for i in hooks.size():
@@ -440,10 +453,12 @@ func _lights() -> void:
 			p.sag(at, hooks[i + 1], (float((hooks[i + 1] as Vector3).x) - at.x) * 0.055, 0.95, Parts.BLACK)
 		if i > 0 and i < hooks.size() - 1:
 			rl.dull(Vector3(at.x, CEIL, at.z), at + Vector3(0.0, 1.0, 0.0), 0.8)
-			rl.shade_lamp(at + Vector3(0.0, 28.0, 0.0), 12.0, [0.0, 940.0, 0.0, 0.0, 860.0, 0.0][i], 19.5, {"group": G.LAMP, "rope": true, "inner": 44.0, "outer": 78.0})
+			# 줄에서 내려온 길이와 세기. 넷째는 비계에서 일하던 사람들이 배관 아래까지 낮게 내려 걸었다. 배관 위에 걸면 관의 윗면이 밝은 줄이 되어 발판으로 보인다
+			var hang: Array = [[0.0, 0.0], [28.0, 1080.0], [33.0, 0.0], [24.0, 0.0], [171.0, 640.0], [30.0, 0.0]][i]
+			rl.shade_lamp(at + Vector3(0.0, float(hang[0]), 0.0), 12.0, float(hang[1]), float(hang[0]) - 8.5, {"group": G.LAMP, "rope": true, "inner": 44.0, "outer": 78.0})
 	# 두 통로의 끝에 남은 등
 	k.zone = "mid"
 	rl.bulkhead(Vector3(PASSAGE.x - PASSAGE.y + 4.0, 262.0, -470.0), 6.0, 60.0, 0.0, {"group": G.PASS})
 	rl.bulkhead(Vector3(DUCT.end.x - 44.0, 306.0, DEEP + 4.0), 6.0, 60.0, 0.0, {"group": G.PASS})
 	k.zone = "near"
-	rl.fill(X0, X1, CEIL + 30.0, 0.40, {"group": G.FILL, "z": 1000.0})
+	rl.fill(X0, X1, FILL_Y, 0.36, {"group": G.FILL, "z": 1000.0})
