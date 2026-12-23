@@ -65,6 +65,7 @@ var _reveal: bool = false
 var pause_overlay: CanvasLayer = null
 var settings_overlay: Control = null
 var _awake: bool = false            # 지도가 뜨고 1초가 지나 키를 받는다
+var _leaving: bool = false          # 길을 골랐다. 장면이 바뀌기 전에 한 번 더 눌러도 두 번 적지 않는다
 
 func _ready() -> void:
 	# 안전망: 이전 scene에서 paused가 carry되어 메뉴가 freeze되는 패턴 차단.
@@ -672,8 +673,9 @@ func _on_pause_to_title() -> void:
 	SceneRouter.go(get_tree(), SceneRouter.TITLE)
 
 func _on_button_pressed(idx: int) -> void:
-	if idx < 0 or idx >= pool.size():
+	if idx < 0 or idx >= pool.size() or _leaving:
 		return
+	_leaving = true
 	var route: Dictionary = pool[idx]
 	# §9 축적(간파율 기초), 상충 추천이 떠 있던 선택에서 유인을 따랐는가.
 	if rival_rec_id != "":

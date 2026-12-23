@@ -59,6 +59,7 @@ extends Node
 #      P 를 눌러도 메뉴가 통째로 닫히지 않는다.
 #   ㉔ 갈림길 지도의 손(12-23): 뜨고 1초 안에 눌린 키는 길을 고르지 않는다. 멈췄다 돌아와도 고르던 길에 초점이 남고, 첫 1초 안에
 #      멈춤 메뉴를 열어도 초점이 메뉴에 남아 Enter 가 밑의 길을 고르지 않는다. 초점을 잃어도 방향키를 누르면 돌아온다.
+#   ㉕ 두 번 누르기(12-23): 화면이 멈칫해 클릭 두 번이 한 프레임에 들어와도 길, 스킬, 드라이브 처리는 한 번만 골라진다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -66,7 +67,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
-	"map_hands"]
+	"map_hands", "double_pick"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2036,3 +2037,43 @@ func _open_map(stage_idx: int = 0) -> Node:
 	GameState.current_stage = stage_idx
 	SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
 	return await _arrive(SceneRouter.ROUTE_MAP)
+
+# ㉕ 한 프레임에 들어온 두 번의 클릭. 웹에서 화면이 잠깐 멈추면 빠른 더블 클릭이 이렇게 들어온다.
+func _double_pick_case() -> void:
+	get_window().size = Vector2i(1280, 720)
+	get_tree().current_scene = null
+	RunStore.path = SMOKE_RUN
+	var map: Node = await _open_map()
+	await get_tree().create_timer(1.2).timeout
+	await _click(((map.get("buttons") as Array)[0] as Button).get_global_rect().get_center(), 2)
+	_check("갈림길 지도, 두 번 눌러도 길은 하나", GameState.route_history.size() == 1 and GameState.rec_count <= 1,
+		"기록 %s 추천 %d" % [str(GameState.route_history), GameState.rec_count])
+	await _arrive(SceneRouter.STAGE)
+	get_tree().current_scene.queue_free()
+	get_tree().current_scene = null
+	await get_tree().process_frame
+	var stage: Node = await _boot("route_back_alley", 0)
+	var had: int = _skill_steps()
+	stage.call("_show_levelup")
+	await get_tree().create_timer(1.2).timeout
+	await _click(_first_button(stage.get("levelup_overlay")).get_global_rect().get_center(), 2)
+	_check("레벨업 카드, 두 번 눌러도 스킬은 하나", _skill_steps() == had + 1 and not get_tree().paused, "%d → %d" % [had, _skill_steps()])
+	var got: Array = []
+	var ask: CanvasLayer = DisposalChoiceOverlay.show(stage, func(id: String) -> void: got.append(id))
+	await get_tree().create_timer(1.2).timeout
+	await _click(_first_button(ask).get_global_rect().get_center(), 2)
+	_check("드라이브 처리, 두 번 눌러도 한 번", got.size() == 1, str(got))
+	stage.queue_free()
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+
+func _first_button(root: Node) -> Button:
+	var all: Array = []
+	_collect_buttons(root, all, "")
+	return all[0]
+
+func _skill_steps() -> int:
+	var n: int = 0
+	for k in GameState.skills:
+		n += int(GameState.skills[k])
+	return n
