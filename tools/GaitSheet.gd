@@ -29,7 +29,7 @@ const JOBS: Dictionary = {
 	"agent_land": ["build_player", 0, {"velocity": Vector2(0.0, 640.0), "ground": false}, [[0, {"ground": true, "velocity": Vector2.ZERO}]], [0, 2, 4, 6, 9, 13, 18, 26]],
 	"aim_stand": ["build_player", 0, {}, [[2, {"fire": true}]], [1, 2, 3, 5, 9, 16, 26, 28]],
 	"aim_walk": ["build_player", 0, {"velocity": Vector2(168.0, 0.0), "fire": true}],
-	"aim_start": ["build_player", 0, {"velocity": Vector2(RUN, 0.0)}, [[1, {"velocity": Vector2(168.0, 0.0), "fire": true}]], [0, 1, 2, 3, 5, 9, 17, 25]],
+	"aim_start": ["build_player", 0, {"velocity": Vector2(RUN, 0.0)}, [[1, {"velocity": Vector2(168.0, 0.0), "fire": true}]], [1, 2, 3, 4, 6, 10, 18, 26]],     # 쏘기 직전, 쏜 뒤 0, 1, 2, 4, 8, 16, 24
 	"aim_end": ["build_player", 0, {"velocity": Vector2(168.0, 0.0), "fire": true}, [[1, {"cease": true}], [27, {"velocity": Vector2(RUN, 0.0)}]], [0, 20, 27, 31, 35, 40, 46, 60]],
 	"aim_jump": ["build_player", 0, {"velocity": Vector2(RUN, 0.0)}, [[0, {"velocity": Vector2(RUN, -540.0), "ground": false, "jumps_used": 1}], [8, {"velocity": Vector2(168.0, -353.0), "fire": true}], [47, {"ground": true, "velocity": Vector2(168.0, 0.0), "jumps_used": 0}]], [5, 8, 10, 16, 24, 34, 44, 50]],
 	"aim_glide": ["build_player", 0, {"velocity": Vector2(RUN, 90.0), "ground": false, "gliding": true, "fall": 0.0}, [[2, {"fire": true}]], [1, 2, 3, 5, 9, 16, 26, 28]],
@@ -46,6 +46,7 @@ const JOBS: Dictionary = {
 	"shield_hop": ["build_shield", 4, {"velocity": Vector2(78.0, 0.0)}, [[0, {"velocity": Vector2(78.0, -520.0), "ground": false}], [45, {"ground": true, "velocity": Vector2(78.0, 0.0)}]], [1, 7, 15, 24, 34, 44, 48, 54]],
 	"shield_shove": ["build_shield", 4, {"velocity": Vector2(430.0, 0.0), "state": 2}],
 	"sniper": ["build_sniper", 1, {"velocity": Vector2(42.0, 0.0)}],
+	"sniper_aim": ["build_sniper", 1, {}, [[1, {"aim": -0.05}], [40, {"shots": 1, "aim": null}]], [0, 3, 6, 12, 39, 40, 44, 60]],
 	"sniper_drop": ["build_sniper", 1, {}, [[0, {"velocity": Vector2(0.0, 60.0), "ground": false}], [30, {"ground": true, "velocity": Vector2.ZERO}]], [1, 7, 15, 24, 30, 34, 40, 54]],
 	"bomber_hop": ["build_bomber", 3, {"velocity": Vector2(135.0, 0.0), "state": 1}, [[0, {"velocity": Vector2(135.0, -520.0), "ground": false}], [45, {"ground": true, "velocity": Vector2(135.0, 0.0)}]], [1, 7, 15, 24, 34, 44, 48, 54]],
 	"grenadier_hop": ["build_grenadier", 7, {"velocity": Vector2(84.0, 0.0), "alert": true}, [[0, {"velocity": Vector2(84.0, -520.0), "ground": false}], [45, {"ground": true, "velocity": Vector2(84.0, 0.0)}]], [1, 7, 15, 24, 34, 44, 48, 54]],
@@ -169,6 +170,17 @@ func _set_all(who: Node2D, rig: HumanRig, to: Dictionary) -> bool:
 		match str(key):
 			"fire": fire = true
 			"cease", "fall": pass
+			"aim":
+				# 저격수의 조준선. 값은 겨누는 각도이고, 비우면 거둔다.
+				var ln: Line2D = null
+				if to[key] != null:
+					ln = Line2D.new()
+					ln.visible = false
+					ln.width = 4.0
+					ln.add_point(who.global_position)
+					ln.add_point(who.global_position + Vector2.from_angle(float(to[key])) * 4000.0)
+					who.add_child(ln)
+				who.set("aim_line", ln)
 			"side": rig.scale.x = float(to[key])
 			_: who.set(str(key), to[key])
 	return fire

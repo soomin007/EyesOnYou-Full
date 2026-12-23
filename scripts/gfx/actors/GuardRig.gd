@@ -340,13 +340,14 @@ func _pose(dt: float) -> void:
 	st.lean -= hurt * 0.36 + _kick * 0.05
 	st.head -= hurt * 0.3
 	st.hip += Vector2(-hurt * 1.8 - _kick * 0.7, hurt * 0.8)
-	# 요원을 알고 있는 동안에는 개머리를 어깨에 붙이고 총구만 조금 내려 든다. 쏘기 전에는 무릎을 꿇으며 총구를 수평으로 올린다.
-	# 자세가 낮아지고 총구가 올라오는 두 가지로 쏠 때를 미리 알 수 있다. 다른 동작을 하는 동안에는 그 동작의 자리에 총을 둔다.
+	# 요원을 알고 있는 동안에는 개머리를 어깨에 붙이고 총구를 내린 채 고개를 들고 걷는다(움직이거나 돌아설 때의 로 레디 자세).
+	# 쏘기 전에는 무릎을 꿇으며 총구를 수평으로 올리고 뺨을 총에 댄다. 몸과 총구와 고개가 함께 바뀌어 쏠 때를 미리 알 수 있다.
+	# 다른 동작을 하는 동안에는 그 동작의 자리에 총을 둔다.
 	var busy: float = maxf(maxf(maxf(_rush, _tell), maxf(_rest, _dip)), start)
 	var held: float = maxf(alert * (1.0 - busy), _fire) * (1.0 - 0.7 * turned * turned)
 	brace(0.6 - 0.3 * held)
 	trail(dt, 1.0 - 0.6 * held)
-	shoulder_gun(held, lerpf(0.26 + look * 0.8, 0.05, _fire) - _kick * 0.06, _kick * 1.4)
+	shoulder_gun(held, lerpf(0.52 + look * 0.8, 0.05, _fire) - _kick * 0.06, _kick * 1.4, 3.0 * _fire)
 	plant(moved, dt, ground)
 	solve()
 	haul(7.4, 3.8, 0.55, dt)
