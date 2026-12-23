@@ -5,7 +5,8 @@ extends Node
 #       --path . --audio-driver Dummy --windowed --resolution 1280x720 --fixed-fps 60 --disable-vsync res://tools/motion_film.tscn
 # <폴더>/<이름>/00000.jpg 부터 남는다. 영상으로는 이렇게 묶는다.
 #   ffmpeg -framerate 60 -i <폴더>/agent/%05d.jpg -c:v libx264 -crf 17 -pix_fmt yuv420p agent.mp4
-# FILM_JOB 은 agent, wall(벽에 붙어 쏘기), patrol, shield, sniper, bomber, grenadier, caller 를 쉼표로 잇는다. 비우면 wall 을 뺀 전부를 찍는다.
+# FILM_JOB 은 agent, aim(쏘는 자세), wall(벽에 붙어 쏘기), patrol, shield, sniper, bomber, grenadier, caller 를 쉼표로 잇는다.
+# 비우면 aim 과 wall 을 뺀 전부를 찍는다.
 # 놀이의 계산은 그림과 상관없으므로 자세 코드를 고친 앞뒤의 영상이 프레임마다 짝이 맞는다. 나란히 놓고 견준다.
 # FILM_ROOM(방:번호), FILM_ZOOM(배율, 기본 2), FILM_CLIP=<시작>,<끝> 도 줄 수 있다.
 
@@ -26,6 +27,13 @@ const WALL_KEYS: Dictionary = {
 	10: ["+attack", "+move_right"], 60: ["-move_right"], 110: ["+jump"], 114: ["-jump"], 175: ["-attack"], 200: ["+attack"], 206: ["-attack"], 260: ["+move_left"], 300: ["-move_left"],
 }
 const WALL_LEN: int = 310
+# 쏘는 자세. 달리다 쏘고, 그치고 달리고, 뛰어 쏘며 내려앉고, 서서 쏘고, 돌아서며 쏜다.
+const AIM_KEYS: Dictionary = {
+	20: ["+move_right"], 70: ["+attack"], 140: ["-attack", "-move_right", "+move_left"],
+	176: ["+jump"], 183: ["-jump"], 188: ["+attack"], 240: ["-attack", "-move_left"],
+	285: ["+attack"], 335: ["+move_right"], 385: ["-attack"], 430: ["-move_right"],
+}
+const AIM_LEN: int = 460
 const FOES: Dictionary = {"patrol": 0, "sniper": 1, "bomber": 3, "shield": 4, "caller": 6, "grenadier": 7}
 const FOE_CALM: int = 170         # 요원을 모르는 동안
 const FOE_LEN: int = 470
@@ -87,7 +95,7 @@ func _film(id: String) -> void:
 	_cam = Camera2D.new()
 	_cam.zoom = Vector2(_zoom, _zoom)
 	add_child(_cam)
-	if id == "agent" or id == "wall":
+	if id in ["agent", "aim", "wall"]:
 		var at := Vector2(200.0, floor_y)
 		if id == "wall":
 			# 앞으로 걸어가다 만나는 첫 단단한 것 앞에 세운다. 그런 것이 있는 방을 FILM_ROOM 으로 준다(route_holdout:0 등).
@@ -97,8 +105,8 @@ func _film(id: String) -> void:
 			print("[FILM] 벽 x ", hit.get("position"), " ", hit.get("collider"))
 		_seat(hero, at)
 		await _ticks(10)
-		var keys: Dictionary = KEYS if id == "agent" else WALL_KEYS
-		await _shoot(id, AGENT_LEN if id == "agent" else WALL_LEN, hero, func(f: int) -> void:
+		var keys: Dictionary = {"agent": KEYS, "aim": AIM_KEYS, "wall": WALL_KEYS}[id]
+		await _shoot(id, {"agent": AGENT_LEN, "aim": AIM_LEN, "wall": WALL_LEN}[id], hero, func(f: int) -> void:
 			for k in keys.get(f, []):
 				if str(k).begins_with("+"):
 					Input.action_press(str(k).substr(1))
