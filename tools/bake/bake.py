@@ -152,6 +152,7 @@ def tone(c: np.ndarray, look: dict) -> np.ndarray:
     g = np.clip((out @ LUM)[..., None] * 2.2, 0.0, 1.0)
     out = out * (np.array(look.get("cool", [1.0, 1.0, 1.0]), np.float32) * (1.0 - g) + np.array(look.get("warm", [1.0, 1.0, 1.0]), np.float32) * g)
     s = np.where(out <= 0.0031308, out * 12.92, 1.055 * np.power(np.maximum(out, 1e-8), 1.0 / 2.4) - 0.055)
+    s = np.power(np.maximum(s, 0.0), float(look.get("open", 1.0)))      # 1 보다 작으면 그늘이 열린다. 흰 데와 검은 데는 그대로다
     lift = float(look.get("lift", 0.0))                           # 가장 어두운 곳도 새카맣게 죽지 않게 조금 띄운다
     return np.clip(s * (1.0 - lift) + lift * np.array([0.9, 1.0, 1.15], np.float32), 0.0, 1.0)
 
@@ -182,6 +183,7 @@ def look_of(room: str) -> dict:
 
 
 FAINT = 0.009                                                      # 화면 색으로 두 단계 남짓
+PLAIN = {"lift": 0.0, "open": 1.0}                                 # 더하는 빛은 그늘을 띄우지 않는다. 띄우면 빛줄기의 둘레가 뿌옇게 넓어진다
 
 
 def par(z: float) -> float:
@@ -252,7 +254,7 @@ def one_part(d: Path, e: dict, look: dict) -> list[Part]:
     own = {**look, **layers.get(p.zone, {}), **layers.get(f"{p.zone}.{p.side}", {}), **layers.get(p.look or "-", {}), **layers.get(p.sprite or "-", {})}
     raw = read(d, name, "color")
     if p.kind == "beam":
-        lit = tone(raw[..., :3] * float(own.get("gain", 1.0)), {**own, "lift": 0.0})
+        lit = tone(raw[..., :3] * float(own.get("gain", 1.0)), {**own, **PLAIN})
         # 그림의 테두리에서 빛이 뚝 끊기면 네모난 줄이 선다. 서서히 지운다. 등이 있는 위쪽만 짧게 한다
         lit = lit * soft_edge(lit.shape[0], 10.0 * p.scale, 26.0 * p.scale)[:, None, None] * soft_edge(lit.shape[1], 30.0 * p.scale, 30.0 * p.scale)[None, :, None]
         lit = np.maximum(lit - FAINT, 0.0)                         # 보이지 않게 옅은 데는 0 으로 깎아 그 조각을 버린다
@@ -268,7 +270,7 @@ def one_part(d: Path, e: dict, look: dict) -> list[Part]:
             hh, ww = glow.shape[0] - 2 * m, glow.shape[1] - 2 * m
             c = c + cv2.resize(glow[m:m + hh, m:m + ww], (c.shape[1], c.shape[0]), interpolation=cv2.INTER_LINEAR)
             shut = cv2.copyMakeBorder(cv2.resize(al, (ww, hh), interpolation=cv2.INTER_AREA), m, m, m, m, cv2.BORDER_CONSTANT, value=0.0)
-            more = np.maximum(tone(glow * (1.0 - shut)[..., None], {**own, "lift": 0.0}) - FAINT, 0.0)
+            more = np.maximum(tone(glow * (1.0 - shut)[..., None], {**own, **PLAIN}) - FAINT, 0.0)
             if float(more.max()) > 0.012:
                 g = Part({"name": f"{name}_glow", "kind": "glow", "zone": p.zone, "sprite": "", "eye": e["eye"], "z": p.z, "solids": e.get("solids", [])},
                          {"x": p.x - pad, "y": p.y - pad, "w": glow.shape[1], "h": glow.shape[0], "scale": k})

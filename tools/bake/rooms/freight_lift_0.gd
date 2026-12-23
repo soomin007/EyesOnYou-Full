@@ -55,8 +55,8 @@ func setting() -> Dictionary:
 func zones() -> Dictionary:
 	return {
 		"far": {"scale": 1.6, "spp": 96, "lens": 5.0, "focus": -500.0, "far": 9000.0, "together": 0.011},
-		"mid": {"scale": 2.0, "spp": 80, "lens": 1.6, "focus": -260.0},
-		"near": {"scale": 2.0, "spp": 64},
+		"mid": {"scale": 1.9, "spp": 80, "lens": 1.6, "focus": -260.0},
+		"near": {"scale": 1.9, "spp": 64},
 		"low": {"scale": 1.5, "spp": 64},              # 바닥 아래. 어둡고 볼 것이 적다
 		"ferry_a": {"spp": 160}, "lift": {"spp": 160}, "ferry_b": {"spp": 160}, "weight": {"spp": 160}, "rope": {"spp": 64},
 		"wheel": {"spp": 160, "lights": G.PLAIN},      # 도는 그림이라 고른 빛 아래에서 굽는다
