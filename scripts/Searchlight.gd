@@ -40,6 +40,7 @@ func setup(cfg: Dictionary) -> void:
 	length = float(cfg.get("len", 950.0))
 	pole_h = float(cfg.get("pole_h", 0.0))
 	z_index = -2   # 배우 뒤 · 배경 위(빛은 공간에 깔린다)
+	_dress()
 	_light = Fx.canvas(self, _draw_beam)
 	add_to_group("searchlight")
 
@@ -76,7 +77,10 @@ func _physics_process(delta: float) -> void:
 	else:
 		_exposure = maxf(0.0, _exposure - delta * 2.0)
 	_update_fan()
-	queue_redraw()
+	if _kit != null:
+		_kit.pose(1, Vector2.ZERO, _current_angle())
+	else:
+		queue_redraw()
 	_light.queue_redraw()
 
 # 각도 샘플별 도달 거리 갱신 · 빛이 실제로 닿는 곳까지만 그려진다(물리 차폐).
@@ -98,8 +102,31 @@ var _light: Node2D = null
 func _tint() -> Color:
 	return Color(1.0, 0.40, 0.28) if _alert_t > 0.0 else Color(1.0, 0.93, 0.72)
 
+var _kit: BakedProp = null           # 3D 로 구운 몸(TexLook). 없으면 _draw 가 예전 그림을 그린다
+
+# 구운 몸. 등은 뒤의 함에 옆으로 물려 고개를 돌린다. 지상의 등은 지주에, 탑의 등은 벽에서 뻗은 까치발에 함이 붙는다.
+func _dress() -> void:
+	var back: float = -1.0 if cos((from_ang + to_ang) * 0.5) > 0.0 else 1.0           # 빛의 반대쪽이 벽이다
+	_kit = BakedProp.make("gear", "lamp %d %d" % [roundi(pole_h), roundi(back)], func(p: MachinePainter) -> void:
+		if pole_h > 0.0:
+			var foot: float = pole_h + 8.0
+			var n: int = maxi(1, ceili((foot - 16.0) / 92.0))
+			for i in n:
+				p.put("pole", 0, Vector2(0.0, foot - 4.0 - 92.0 * float(n - i)), -9.0)
+			p.put("foot", 0, Vector2(0.0, foot), -8.0)
+		else:
+			p.put("arm", 0, Vector2(back * 7.0, 0.0), -9.0, 0.0 if back > 0.0 else PI)
+		p.put("hub", 0, Vector2.ZERO, -4.0, 0.0, true)
+		p.put("lamp", 1, Vector2.ZERO, 1.0, 0.0, true), 60.0, Rect2(-60.0, -40.0, 120.0, 60.0 + pole_h))
+	if _kit == null:
+		return
+	_kit.pose(1, Vector2.ZERO, _current_angle())
+	add_child(_kit)
+
 # 등의 몸: 지주, 받침 팔, 빛을 따라 고개를 돌리는 등갓.
 func _draw() -> void:
+	if _kit != null:
+		return
 	if pole_h > 0.0:
 		draw_rect(Rect2(Vector2(-5.0, 8.0), Vector2(10.0, pole_h)), Color(0.11, 0.12, 0.145))
 		draw_rect(Rect2(Vector2(-5.0, 8.0), Vector2(3.0, pole_h)), Color(0.27, 0.29, 0.34))

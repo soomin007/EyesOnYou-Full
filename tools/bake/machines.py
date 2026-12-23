@@ -64,6 +64,28 @@ MACHINES: dict[str, tuple] = {
         "stand": ("JAMMER_STAND", [-25, -40, 50, 44], STILL, PLAIN),
         "cable": ("JAMMER_CABLE", [-32, -13, 62, 17], STILL, PLAIN),
     }),
+    # 방에 놓여 움직이거나 쏘는 작은 기계들. 한 방에 여럿이 섞여 나오므로 한 벌로 굽는다.
+    "gear": (4, {
+        "gun_down": ("GEAR_GUN", [-19, -19, 38, 30], STILL, [0, 0, 0, 0]),
+        "gun_up": ("GEAR_GUN", [-19, -11, 38, 30], STILL, [1, 0, 0, 0]),
+        "gun_right": ("GEAR_GUN", [-19, -19, 30, 38], STILL, [2, 0, 0, 0]),
+        "gun_left": ("GEAR_GUN", [-11, -19, 30, 38], STILL, [3, 0, 0, 0]),
+        "barrel": ("GEAR_BARREL", [-1, -8, 17, 16], STILL, PLAIN),
+        "stand": ("GEAR_STAND", [-13, -35, 26, 38], STILL, PLAIN),
+        "arm": ("GEAR_ARM", [-3, -13, 48, 26], STILL, PLAIN),
+        "lamp": ("GEAR_LAMP", [-23, -18, 42, 36], STILL, PLAIN),
+        "hub": ("GEAR_HUB", [-11, -12, 22, 27], STILL, PLAIN),
+        "pole": ("GEAR_POLE", [-9, -2, 18, 96], STILL, PLAIN),
+        "foot": ("GEAR_FOOT", [-16, -17, 32, 20], STILL, PLAIN),
+        "rail": ("GEAR_RAIL", [-73, -12, 146, 17], STILL, PLAIN),
+        "splice": ("GEAR_SPLICE", [-10, -13, 20, 18], STILL, PLAIN),
+        "hanger": ("GEAR_HANGER", [-10, -32, 20, 37], STILL, PLAIN),
+        "stop": ("GEAR_STOP", [-8, -15, 16, 30], STILL, PLAIN),
+        "trolley": ("GEAR_TROLLEY", [-20, -11, 40, 37], STILL, PLAIN),
+        "eye": ("GEAR_EYE", [-3, -12, 18, 24], STILL, PLAIN),
+        "rod": ("GEAR_ROD", [-2, -4, 24, 8], STILL, PLAIN),
+        "catch": ("GEAR_CATCH", [-11, -8, 20, 20], STILL, PLAIN),
+    }),
 }
 
 

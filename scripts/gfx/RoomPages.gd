@@ -25,7 +25,7 @@ const ALSO: Dictionary = {
 	"route_core_recovery": ["rival", "false_veil", "rival_antenna", "rival_socket", "patrol", "sniper", "shield", "drone", "jammer"],
 }
 # 방 자료의 열쇠 → 그 열쇠가 놓는 기계의 그림.
-const GEAR: Dictionary = {"train_hazard": "train"}
+const GEAR: Dictionary = {"train_hazard": "train", "traps": "gear", "searchlights": "gear", "sweep_beam": "gear", "tripwires": "gear"}
 const LESSON: Array[String] = ["actors/agent", "actors/dummy"]      # 튜토리얼에 쓰는 것. 튜토리얼은 맵 자료에 없는 방이다
 const MAGIC: int = 0x52594f45      # "EOYR"
 const GIVE_UP: float = 20.0        # 이만큼 기다려도 오지 않으면 예전 그림으로 시작한다(초)
