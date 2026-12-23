@@ -314,11 +314,9 @@ static func _ward() -> Dictionary:
 			{"x": 1380, "y": 442.0, "dir": "down", "interval": 1.7, "phase": 0.0},
 			{"x": 2140, "y": 442.0, "dir": "down", "interval": 1.7, "phase": 0.85},
 		],
-		# 잠긴 문 5초 체류 → 이스터에그 방 진입
+		# 숨은 방으로 가는 잠긴 문의 자리(StageSecrets)
 		"easter_egg": {
 			"trigger_x": 2000.0,
-			"hold_seconds": 5.0,
-			"veil_line": "그쪽은 임무 범위 밖이에요.",
 		},
 	}
 
@@ -389,8 +387,6 @@ static func _demo_street() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(3080.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "demo_street",
-		"indoor_env":   "interior",
 		"no_spike_fallback": true,
 		"platforms": [
 			# 잔해 스텝 + 계단식 세트피스 + 휴지(1500~1800 빈 지면) · 수칙 1·3·5(2026-08-17).
@@ -448,8 +444,6 @@ static func _demo_yard() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2680.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "demo_yard",
-		"indoor_env":   "interior",
 		"no_spike_fallback": true,
 		"platforms": [
 			# 낮은 잔해 스텝 위주 · 낙하 플레이는 지면에서, 발판은 짧은 회피 고지.

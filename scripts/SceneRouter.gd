@@ -12,7 +12,7 @@ const DEATH: String     = "res://scenes/death.tscn"
 const ENDING: String    = "res://scenes/ending.tscn"
 const SETTINGS: String  = "res://scenes/settings.tscn"
 const CREDITS: String   = "res://scenes/credits.tscn"
-# 14-2 코어 대면 터널(유사 1인칭) · 현재 연습장 프로토 진입만, 실런 배선(14-1 클리어 → 문)은 예정.
+# 코어로 들어가는 복도(원근 화면). 본편에서는 열네 번째 스테이지의 싸움이 끝나고 문을 지나면 나온다.
 const CORE_TUNNEL: String = "res://scenes/core_tunnel.tscn"
 
 static func go(tree: SceneTree, path: String) -> void:

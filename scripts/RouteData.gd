@@ -1,11 +1,10 @@
 class_name RouteData
 extends RefCounted
 
-# 25개 맵 · Dead Cells 스타일로 stage_index 별 후보 풀이 다름.
+# 경로 36개. Dead Cells 처럼 스테이지마다 고를 수 있는 후보가 다르다. 방은 경로마다 하나에서 여럿이고 scripts/maps/ 에 있다.
 #   min_stage / max_stage : 등장 가능 stage 범위 (양 끝 포함)
 #   available_stages       : 명시적 리스트 (있으면 우선, 없으면 min/max 사용)
 #   guaranteed_in_stages   : 해당 stage 풀 빌드 시 항상 포함되는 맵 (셔플 전 fix-slot)
-#   unique                 : true면 한 번 선택 후 다시 등장 안 함 (현재는 route_history 필터로 보편 규칙)
 #   hidden                 : VEIL 추천 대상에서 제외 (??? 전용)
 #
 # ─── 어투 밴드 스윕(2026-08-21 사용자 승인) ───
@@ -40,13 +39,11 @@ const ALL_ROUTES: Array = [
 		"risk": 1,
 		"reward_type": "recon",
 		"hidden": false,
-		"unique": false,
 		"min_stage": 0, "max_stage": 1,
 		"tags": ["우회", "어두운_환경"],
 		"veil_comment": "길이 하나라 헤맬 일이 없습니다. 경비가 등을 보이면 그때 다가가십시오.",
 		"entry_comment": "벽을 따라 오른쪽으로 가십시오. 출구는 통로 끝에 있습니다.",
 		"entry_comment_replay": "벽을 따라 오른쪽으로 가십시오. 도면도 없는데 그냥 알고 있었습니다. 이유는 확인해 보겠습니다.",
-		"stage_color": Color(0.12, 0.12, 0.14),
 	},
 	{
 		"id": "route_rooftops",
@@ -56,12 +53,10 @@ const ALL_ROUTES: Array = [
 		"risk": 2,
 		"reward_type": "xp",
 		"hidden": false,
-		"unique": false,
 		"min_stage": 0, "max_stage": 1,
 		"tags": ["원거리", "노출", "이동"],
 		"veil_comment": "바람이 세고 숨을 데가 적습니다. 저격수도 자리를 잡고 있습니다.",
 		"entry_comment": "출구는 옥상입니다. 위로만 가면 되니 길 걱정은 없습니다.",
-		"stage_color": Color(0.10, 0.13, 0.20),
 	},
 	{
 		"id": "route_sewers",
@@ -71,13 +66,11 @@ const ALL_ROUTES: Array = [
 		"risk": 2,
 		"reward_type": "xp",
 		"hidden": false,
-		"unique": false,
 		# 지상(rooftops) 직후 깊은 지하로 가는 게 어색해 stage 2 이후로 한정. 5막: 막1(0-2) 안에 유지.
 		"min_stage": 2, "max_stage": 2,
 		"tags": ["근접전", "어두운_환경", "함정", "전투"],
 		"veil_comment": "물이 찼다 빠졌다 합니다. 들어가면 높은 발판부터 봐 두십시오.",
 		"entry_comment": "아래로 내려가는 길입니다. 출구는 맨 아래에 있습니다.",
-		"stage_color": Color(0.18, 0.22, 0.20),
 	},
 	{
 		"id": "route_subway",
@@ -87,7 +80,6 @@ const ALL_ROUTES: Array = [
 		"risk": 2,
 		"reward_type": "xp",
 		"hidden": false,
-		"unique": false,
 		# 막1(외곽) 진입 bridge · 외벽 단계 안에서만. 막2부터는 내부 맵.
 		"min_stage": 1, "max_stage": 2,
 		"tags": ["근접전", "함정", "전투"],
@@ -95,7 +87,6 @@ const ALL_ROUTES: Array = [
 		# 하강 진입 한 문장 = 고도 전이 정당화(C안, 2026-08-25). 필터로 지상→지하 전이만 남으니 항상 참.
 		# 열차 규칙은 방2 진입 route_line이 전담(entry는 방1 승강장 홀에서 재생 · 무맥락 검수 FAIL① 수정).
 		"entry_comment": "문 닫은 지하철역입니다. 승강장 끝에서 선로로 내려가면, 출구는 그 너머입니다.",
-		"stage_color": Color(0.08, 0.10, 0.14),
 	},
 	{
 		"id": "route_cooling",
@@ -104,7 +95,6 @@ const ALL_ROUTES: Array = [
 		"risk": 2,
 		"reward_type": "xp",
 		"hidden": false,
-		"unique": false,
 		# 드론 첫 등장 · 막2(잠입) 전반.
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["전투", "드론", "함정"],
@@ -113,7 +103,6 @@ const ALL_ROUTES: Array = [
 		"entry_comment": "서버를 식히는 곳입니다. 저를 돌리는 장비도 어딘가에서 이렇게 식히고 있을 겁니다.",
 		"entry_comment_warm": "서버를 식히는 곳이에요. 저도 이런 데서 돌아가고 있을 텐데, 생각보다 시끄럽네요.",
 		"entry_comment_replay": "서버를 식히는 곳입니다. 저를 돌리는 장비도 이런 데 있을 겁니다. 이 말을 전에도 한 것 같은데, 기록에는 없습니다.",
-		"stage_color": Color(0.10, 0.16, 0.20),
 	},
 	{
 		"id": "route_watchtower",
@@ -123,14 +112,12 @@ const ALL_ROUTES: Array = [
 		"risk": 3,
 		"reward_type": "recon",
 		"hidden": false,
-		"unique": false,
 		# 막1 고조(B-3 난이도 램프) · 막1 유일 risk3(저격 둥지 3). s2 전용으로 빼 오프닝 막 s1 스파이크 제거.
 		# act_identity.md §2-3: s0 안전 / s1 변형(risk≤2) / s2 고조(이 맵 = 막1 클라이맥스, 노출결).
 		"min_stage": 2, "max_stage": 2,
 		"tags": ["원거리", "전투", "노출"],
 		"veil_comment": "저격수가 많습니다. 조준선이 보이면 쏘기 전에 움직이십시오.",
 		"entry_comment": "꼭대기 관제실이 출구입니다. 위로 갈수록 저격수 눈에 잘 띕니다.",
-		"stage_color": Color(0.18, 0.16, 0.22),
 	},
 	{
 		"id": "route_ward",
@@ -139,7 +126,6 @@ const ALL_ROUTES: Array = [
 		"risk": 2,
 		"reward_type": "recon",
 		"hidden": false,
-		"unique": false,
 		"min_stage": 3, "max_stage": 5,
 		# 격리 병동은 ??? 맵 복선 트리거 · 막2 풀에 보장(guaranteed).
 		"guaranteed_in_stages": [4],
@@ -148,7 +134,6 @@ const ALL_ROUTES: Array = [
 		"veil_comment_warm": "안이 어둡고 위에서 포탑이 쏴요. 병동에 포탑이 왜 필요했을까요.",
 		"entry_comment": "유리관 침상이 전부 비어 있습니다. 누가 누워 있었는지는 기록에 없습니다.",
 		"entry_comment_warm": "유리관 침상이 전부 비어 있어요. 누가 누워 있었는지는 기록에 없네요.",
-		"stage_color": Color(0.12, 0.10, 0.14),
 	},
 	{
 		"id": "route_datacenter",
@@ -157,7 +142,6 @@ const ALL_ROUTES: Array = [
 		"risk": 3,
 		"reward_type": "xp",
 		"hidden": false,
-		"unique": false,
 		# 막3 진입 전투(핵심부 직전, 시야붕괴 실연). server_hall·control_corridor·??? 와 함께 막3 전투 풀(s6-7).
 		"min_stage": 6, "max_stage": 7,
 		"tags": ["전투", "드론", "원거리"],
@@ -165,7 +149,6 @@ const ALL_ROUTES: Array = [
 		"veil_comment_warm": "경비를 전부 정리해야 문이 열리는 방이에요. 드론하고 저격수는 위쪽에 있고요.",
 		"entry_comment": "문이 잠겼습니다. 경비가 계속 들어옵니다. 저격수부터 잡으십시오.",
 		"entry_comment_warm": "문이 잠겼어요. 경비가 계속 들어오니까, 저격수부터 잡으세요.",
-		"stage_color": Color(0.14, 0.18, 0.24),
 	},
 	{
 		"id": "route_escape",
@@ -174,7 +157,6 @@ const ALL_ROUTES: Array = [
 		"risk": 1,
 		"reward_type": "",
 		"hidden": false,
-		"unique": false,
 		# 막5 종착(s15=내부14). 본편은 처리별 탈출 4종(아래)이 대체 · 이 원형은 **스토리 모드 전용**
 		# (STORY_SCHEDULE이 직접 참조). story_only는 본편 풀에서 제외 플래그(replay_support_plan §3.2).
 		"min_stage": 14, "max_stage": 14,
@@ -186,7 +168,6 @@ const ALL_ROUTES: Array = [
 		"entry_comment": "벽에 적힌 숫자가 출구까지 남은 거리입니다. 줄어드는 쪽으로 가십시오.",
 		"entry_comment_warm": "벽에 적힌 숫자가 출구까지 남은 거리예요. 줄어드는 쪽으로 가세요.",
 		"entry_comment_replay": "벽에 적힌 숫자가 출구까지 남은 거리입니다. 처음 보는 길인데, 그 숫자가 제 기록에 벌써 적혀 있습니다.",
-		"stage_color": Color(0.10, 0.12, 0.14),
 	},
 	# ─── 처리별 탈출 4종(replay_support_plan §3.2, Dishonored 최종 미션 문법) ───
 	# s13 처리 선택이 s14의 룰을 바꾼다. 전부 s14 배타 + disposal 키 = 그 처리를 골랐을 때만 풀 진입.
@@ -196,7 +177,7 @@ const ALL_ROUTES: Array = [
 		"name": "봉쇄 게이트",
 		"description": "봉쇄 셔터 다섯 개가 이어지는 통로. 챙긴 드라이브가 계속 신호를 낸다.",
 		"risk": 3, "reward_type": "",
-		"hidden": false, "unique": false,
+		"hidden": false,
 		"min_stage": 14, "max_stage": 14, "available_stages": [14],
 		"disposal": "extract",
 		"tags": ["전투", "노출"],
@@ -204,14 +185,13 @@ const ALL_ROUTES: Array = [
 		"veil_comment_warm": "드라이브 신호를 따라 경비가 전부 이쪽으로 오고 있네요. 돌아갈 길이 없으니 뚫고 나가야 해요.",
 		"entry_comment": "셔터에 5부터 1까지 번호가 있습니다. 1번을 지나면 밖입니다.",
 		"entry_comment_warm": "셔터에 5부터 1까지 번호가 있는데, 1번을 지나면 밖이에요.",
-		"stage_color": Color(0.22, 0.10, 0.10),
 	},
 	{
 		"id": "route_escape_destroy",
 		"name": "붕괴 회랑",
 		"description": "시설 제어가 드라이브에 묶여 있었다. 드라이브를 태우자 제어 장치가 멎었고, 시설이 맨 아래층부터 무너지고 있다.",
 		"risk": 3, "reward_type": "",
-		"hidden": false, "unique": false,
+		"hidden": false,
 		"min_stage": 14, "max_stage": 14, "available_stages": [14],
 		"disposal": "destroy",
 		"tags": ["노출"],
@@ -219,14 +199,13 @@ const ALL_ROUTES: Array = [
 		"veil_comment_warm": "저쪽도 드라이브와 함께 타고 있어요. 지금은 경비보다 무너지는 바닥이 급하죠.",
 		"entry_comment": "아래층부터 차례로 무너지고 있습니다. 위로 가십시오. 멈추면 안 됩니다.",
 		"entry_comment_warm": "아래층부터 차례로 무너지고 있어요. 위로 가세요. 멈추면 안 돼요.",
-		"stage_color": Color(0.20, 0.12, 0.08),
 	},
 	{
 		"id": "route_escape_conceal",
 		"name": "정비 갱도",
 		"description": "기록에 없는 정비 갱도. 드라이브를 빼돌린 것을 의뢰인은 아직 모른다.",
 		"risk": 2, "reward_type": "",
-		"hidden": false, "unique": false,
+		"hidden": false,
 		"min_stage": 14, "max_stage": 14, "available_stages": [14],
 		"disposal": "conceal",
 		"tags": ["은폐", "우회"],
@@ -235,14 +214,13 @@ const ALL_ROUTES: Array = [
 		# EN: "Nobody knows yet. Keep it quiet."
 		"entry_comment": "아직 아무도 모릅니다. 소리 내지 말고 가십시오.",
 		"entry_comment_warm": "아직 아무도 몰라요. 살살 가죠.",
-		"stage_color": Color(0.06, 0.09, 0.13),
 	},
 	{
 		"id": "route_escape_leave",
 		"name": "무인 회랑",
 		"description": "빈손으로 나가는 통로. 방마다 문이 열려 있고 창은 전부 환하다.",
 		"risk": 1, "reward_type": "",
-		"hidden": false, "unique": false,
+		"hidden": false,
 		"min_stage": 14, "max_stage": 14, "available_stages": [14],
 		"disposal": "leave",
 		"tags": ["우회"],
@@ -250,7 +228,6 @@ const ALL_ROUTES: Array = [
 		"veil_comment_warm": "막는 경비가 하나도 없네요. 제 화면이 고장 난 줄 알았어요.",
 		"entry_comment": "불은 다 켜져 있는데 아무도 없습니다. 바닥을 보면서 가십시오.",
 		"entry_comment_warm": "불은 다 켜져 있는데 아무도 없네요. 그래도 바닥은 보면서 가세요.",
-		"stage_color": Color(0.13, 0.10, 0.16),
 	},
 	{
 		"id": "route_lab",
@@ -259,7 +236,6 @@ const ALL_ROUTES: Array = [
 		"risk": 3,
 		"reward_type": "record",
 		"hidden": false,
-		"unique": false,
 		# 막3 SENTINEL 페이크 보스(s9=내부8) · 5막: 처치 후 §7 reveal → 막4로 계속(회수/처리선택은 막5로 이주).
 		# 보스 스테이지라 배타 배치(다른 route가 이 인덱스에 겹치면 보스 우회 가능 · 소프트락/스킵 위험).
 		"min_stage": 8, "max_stage": 8,
@@ -269,7 +245,6 @@ const ALL_ROUTES: Array = [
 		"entry_comment": "큰 신호는 저 위에 매달린 장비에서 나옵니다. 아직 안 움직입니다. 거리를 두고 보십시오.",
 		"entry_comment_warm": "큰 신호가 저 위에 매달린 장비에서 나오네요. 아직은 안 움직여요. 거리 두고 보세요.",
 		"entry_comment_replay": "큰 신호는 저 위에 매달린 장비에서 나옵니다. 아직 안 움직입니다. 그런데 저 장비 이름이 벌써 제 기록에 있습니다.",
-		"stage_color": Color(0.22, 0.18, 0.18),
 	},
 	{
 		"id": "route_blackout",
@@ -278,7 +253,6 @@ const ALL_ROUTES: Array = [
 		"risk": 3,
 		"reward_type": "xp",
 		"hidden": false,
-		"unique": true,
 		"challenge": true,
 		"available_stages": [5],
 		"guaranteed_in_stages": [5],
@@ -287,7 +261,6 @@ const ALL_ROUTES: Array = [
 		"veil_comment_warm": "안에서는 통신이 끊겨서 제가 못 도와드려요. 33초 안에 나와야 하는데, 맞을 때마다 남은 시간이 줄거든요.",
 		"entry_comment": "문 안쪽은 제 화면에도 안 나옵니다. 나오시면 제가 먼저 부르겠습니다.",
 		"entry_comment_warm": "문 안쪽은 저도 안 보여요. 나오면 제가 먼저 부를게요.",
-		"stage_color": Color(0.02, 0.02, 0.04),
 	},
 	{
 		"id": "route_hidden",
@@ -296,7 +269,6 @@ const ALL_ROUTES: Array = [
 		"risk": 2,
 		"reward_type": "recon",
 		"hidden": true,
-		"unique": true,
 		# 막3 진입 전투 풀의 진실 분기 · 정적 아카이브(VEIL-1 reveal). 클리어 시 truth_seen,
 		# 엔딩 직행 폐기 → 다음 스테이지로 진행(특수 '진실' 엔딩의 신호).
 		# 5막: 막3 전투 2스테이지(s6-7=내부6-7). 진실 분기가 항상 선택 가능하도록 첫 전투 스테이지에 guaranteed.
@@ -306,7 +278,6 @@ const ALL_ROUTES: Array = [
 		"veil_comment": "여기는 저도 모르는 곳입니다. 권하지도, 말리지도 못하겠습니다.",
 		"veil_comment_warm": "여기는 저도 모르는 곳이에요. 권하지도, 말리지도 못하겠네요.",
 		"entry_comment": "조명이 켜져 있습니다. 누가 켜 두고 갔는지는 모르겠습니다.",
-		"stage_color": Color(0.06, 0.06, 0.08),
 	},
 	{
 		"id": "route_server_hall",
@@ -315,7 +286,6 @@ const ALL_ROUTES: Array = [
 		"risk": 3,
 		"reward_type": "record",
 		"hidden": false,
-		"unique": false,
 		# 막3 진입 전투(핵심부 직전). datacenter·control_corridor·??? 와 함께 막3 전투 풀(s6-7).
 		"min_stage": 6, "max_stage": 7,
 		"tags": ["전투", "드론", "원거리"],
@@ -323,7 +293,6 @@ const ALL_ROUTES: Array = [
 		"veil_comment_warm": "저격수랑 드론이 같이 있는 복도라, 아래로만 다니면 계속 맞아요.",
 		"entry_comment": "여기 서버는 전부 켜져 있습니다. 그런데 접속한 사람 기록이 없습니다.",
 		"entry_comment_warm": "여기 서버는 전부 켜져 있어요. 그런데 접속한 사람 기록이 없네요.",
-		"stage_color": Color(0.16, 0.18, 0.22),
 	},
 	{
 		"id": "route_parking_lot",
@@ -333,14 +302,12 @@ const ALL_ROUTES: Array = [
 		"risk": 1,
 		"reward_type": "recon",
 		"hidden": false,
-		"unique": false,
 		# 막1 침투 변형 · s1~2(첫 맵 s0엔 안 둠: 방패병이 첫 맵엔 불합리, 사용자 보고 2026-06-25).
 		"min_stage": 1, "max_stage": 2,
 		"tags": ["우회", "근접전", "어두운_환경"],
 		"veil_comment": "길은 평탄합니다. 대신 통로를 막는 셔터를 시간 맞춰 지나야 합니다.",
 		# "한 층 아래" = 하강 진입 뉘앙스(C안, 2026-08-25).
 		"entry_comment": "지하 주차장입니다. 끝까지 가면 시설 쪽으로 나가는 문이 있습니다.",
-		"stage_color": Color(0.12, 0.12, 0.15),
 	},
 	{
 		"id": "route_substation",
@@ -349,7 +316,6 @@ const ALL_ROUTES: Array = [
 		"risk": 3,
 		"reward_type": "xp",
 		"hidden": false,
-		"unique": false,
 		# 막2 고조(난이도 램프) · risk3(저격+드론 동시). 막2 첫 stage(s3) 제외해 문턱 직후 스파이크 제거.
 		# act_identity.md §4: s3 도입(r2 기계 입문) / s4 전개 / s5 고조. s4~5 전개·고조 구간에 배치.
 		"min_stage": 4, "max_stage": 5,
@@ -362,7 +328,6 @@ const ALL_ROUTES: Array = [
 		# ("저격이 있으니" 행위명사 주어 = 번역투 지적 · 무맥락 검수 1차, 2026-08-23)
 		"entry_comment": "변전소입니다. 바닥에 깔린 전선이 전부 살아 있습니다.",
 		"entry_comment_warm": "변전소예요. 바닥 전선이 전부 살아 있으니까, 밟을 자리부터 보세요.",
-		"stage_color": Color(0.16, 0.15, 0.10),
 	},
 	{
 		"id": "route_testing_grounds",
@@ -371,7 +336,6 @@ const ALL_ROUTES: Array = [
 		"risk": 2,
 		"reward_type": "record",
 		"hidden": false,
-		"unique": false,
 		# 막2 잠입 혼합 전투 · 시설 내부 단계(s3~5) 풀.
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["근접전", "함정", "전투"],
@@ -379,7 +343,6 @@ const ALL_ROUTES: Array = [
 		"veil_comment_warm": "자폭병이랑 방패병, 포탑이 한데 있어요. 뭘 시험했는지는 알 것 같네요.",
 		"entry_comment": "실험실이 1번부터 5번까지 이어집니다. 위에서 포탑이 쏘니 머리 위를 보면서 가십시오.",
 		"entry_comment_warm": "실험실이 1번부터 5번까지 이어져요. 위에서 포탑이 쏘니까 머리 위를 보면서 가세요.",
-		"stage_color": Color(0.13, 0.16, 0.15),
 	},
 	{
 		"id": "route_demolition_zone",
@@ -389,12 +352,10 @@ const ALL_ROUTES: Array = [
 		"risk": 2,
 		"reward_type": "xp",
 		"hidden": false,
-		"unique": false,
 		"min_stage": 1, "max_stage": 2,
 		"tags": ["근접전", "어두운_환경", "전투"],
 		"veil_comment": "건물이 아직도 조금씩 무너집니다. 바닥에 그림자가 보이면 피하십시오.",
 		"entry_comment": "철거하다 만 건물입니다. 안을 지나 뒷마당 끝까지 가면 출구입니다.",
-		"stage_color": Color(0.14, 0.12, 0.11),
 	},
 	{
 		"id": "route_pump_station",
@@ -404,7 +365,6 @@ const ALL_ROUTES: Array = [
 		"risk": 2,
 		"reward_type": "xp",
 		"hidden": false,
-		"unique": false,
 		"min_stage": 1, "max_stage": 2,
 		"tags": ["원거리", "노출", "전투"],
 		# EN: "When the water comes, the floor's dangerous. Up on the pipes, there are snipers. There's no good place
@@ -412,7 +372,6 @@ const ALL_ROUTES: Array = [
 		"veil_comment": "물이 나올 때는 아래쪽이 위험하고, 위쪽 파이프에는 저격수가 있습니다. 오래 서 있을 자리가 없습니다.",
 		# EN: "The pumps are still running. Don't stand where the water comes out."
 		"entry_comment": "펌프가 아직 돌고 있습니다. 물이 나오는 자리에는 서 있지 마십시오.",
-		"stage_color": Color(0.10, 0.14, 0.16),
 	},
 	{
 		"id": "route_relay_station",
@@ -421,7 +380,6 @@ const ALL_ROUTES: Array = [
 		"risk": 3,
 		"reward_type": "record",
 		"hidden": false,
-		"unique": false,
 		# 막4 램프 s10 전개~막5 s12(act_identity §6): 저격·드론·재머 복합 · s9 도입 금지.
 		"min_stage": 10, "max_stage": 12,
 		"tags": ["원거리", "드론", "노출", "전투"],
@@ -429,7 +387,6 @@ const ALL_ROUTES: Array = [
 		"veil_comment_warm": "저격수랑 드론이 같이 있어요. 전파가 튀면 제 표시도 같이 흐려지고요.",
 		"entry_comment": "안테나가 지금도 송신하고 있습니다. 우리 위치도 여기를 거쳐 나갔을 겁니다.",
 		"entry_comment_warm": "안테나가 지금도 송신하고 있어요. 우리 위치도 여기를 거쳐 나갔겠죠.",
-		"stage_color": Color(0.12, 0.16, 0.18),
 	},
 	{
 		"id": "route_warehouse",
@@ -438,14 +395,12 @@ const ALL_ROUTES: Array = [
 		"risk": 2,
 		"reward_type": "xp",
 		"hidden": false,
-		"unique": false,
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["근접전", "전투"],
 		"veil_comment": "바닥 벨트가 계속 돕니다. 거슬러 가는 길에 자폭병과 방패병이 있습니다.",
 		"veil_comment_warm": "바닥이 계속 움직여요. 거슬러 가는 길에 자폭병이랑 방패병이 있고요.",
 		"entry_comment": "하역장에서 출하 게이트까지 가야 합니다. 상자 사이에서 나오는 경비를 조심하십시오.",
 		"entry_comment_warm": "하역장에서 출하 게이트까지 가야 해요. 상자 사이에서 나오는 경비를 조심하세요.",
-		"stage_color": Color(0.15, 0.14, 0.12),
 	},
 	{
 		"id": "route_checkpoint",
@@ -454,14 +409,12 @@ const ALL_ROUTES: Array = [
 		"risk": 2,
 		"reward_type": "recon",
 		"hidden": false,
-		"unique": false,
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["함정", "원거리", "전투"],
 		"veil_comment": "붉은 레이저만 안 건드리면 포탑은 안 쏩니다. 문제는 경비가 그 앞에 서 있다는 겁니다.",
 		"veil_comment_warm": "붉은 레이저만 안 건드리면 포탑은 안 쏴요. 문제는 그 앞에 경비가 서 있다는 거죠.",
 		"entry_comment": "레이저 높이가 요원 키만 합니다. 걸어서는 못 지나가니 뛰어넘으십시오.",
 		"entry_comment_warm": "레이저 높이가 딱 요원 키만 해요. 걸어서는 못 지나가니까 뛰어넘으세요.",
-		"stage_color": Color(0.16, 0.14, 0.16),
 	},
 	{
 		"id": "route_control_corridor",
@@ -470,7 +423,6 @@ const ALL_ROUTES: Array = [
 		"risk": 3,
 		"reward_type": "recon",
 		"hidden": false,
-		"unique": false,
 		# 막3 전투 풀(s6-7) · datacenter/server_hall과 같은 통과형. ???(guaranteed)와 함께 선택.
 		"min_stage": 6, "max_stage": 7,
 		"tags": ["전투", "드론", "원거리"],
@@ -478,7 +430,6 @@ const ALL_ROUTES: Array = [
 		"veil_comment_warm": "복도가 곧아서 저격수가 멀리서부터 겨눠요. 드론도 같이 있고요.",
 		"entry_comment": "벽에 걸린 화면에 시설 안이 나옵니다. 우리가 지나온 곳도 있습니다.",
 		"entry_comment_warm": "벽에 걸린 화면에 시설 안이 나와요. 우리가 지나온 데도 있네요.",
-		"stage_color": Color(0.15, 0.17, 0.21),
 	},
 	{
 		"id": "route_condenser",
@@ -487,14 +438,12 @@ const ALL_ROUTES: Array = [
 		"risk": 2,
 		"reward_type": "xp",
 		"hidden": false,
-		"unique": false,
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["드론", "함정", "전투"],
 		"veil_comment": "머리 위를 조심하셔야 합니다. 배관에서 끓는 물이 떨어지고, 드론도 떠 있습니다.",
 		"veil_comment_warm": "조심할 건 거의 다 머리 위에 있어요. 끓는 물 아니면 드론이죠.",
 		"entry_comment": "배관에 물방울이 맺히는 자리가 보일 겁니다. 그 밑에는 서 있지 마십시오.",
 		"entry_comment_warm": "배관에 물방울이 맺히는 자리가 보일 거예요. 그 밑에는 서 있지 마세요.",
-		"stage_color": Color(0.10, 0.15, 0.18),
 	},
 	{
 		"id": "route_perimeter",
@@ -504,12 +453,10 @@ const ALL_ROUTES: Array = [
 		"risk": 2,
 		"reward_type": "recon",
 		"hidden": false,
-		"unique": false,
 		"min_stage": 1, "max_stage": 2,
 		"tags": ["우회", "이동"],
 		"veil_comment": "지금 있는 경비는 상대할 만합니다. 대신 불빛에 걸리면 경비가 더 옵니다.",
 		"entry_comment": "외벽을 따라 끝까지 가면 출구입니다. 망루에 저격수가 있으니 위도 보십시오.",
-		"stage_color": Color(0.11, 0.13, 0.13),
 	},
 	{
 		"id": "route_gauntlet",
@@ -518,14 +465,12 @@ const ALL_ROUTES: Array = [
 		"risk": 2,
 		"reward_type": "xp",
 		"hidden": false,
-		"unique": false,
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["함정", "이동"],
 		"veil_comment": "포탑은 쏴도 부서지지 않습니다. 싸우려고 하지 말고 지나갈 틈만 보십시오.",
 		"veil_comment_warm": "포탑은 쏴도 안 부서져요. 싸우려고 하지 말고 지나갈 틈만 보세요.",
 		"entry_comment": "벽 안쪽이 전부 탄띠입니다. 포탑 탄이 떨어질 때까지 기다려도 소용없습니다.",
 		"entry_comment_warm": "벽 안쪽이 전부 탄띠예요. 포탑 탄이 떨어지길 기다리는 건 포기하세요.",
-		"stage_color": Color(0.14, 0.13, 0.10),
 	},
 	{
 		"id": "route_freight_lift",
@@ -534,7 +479,6 @@ const ALL_ROUTES: Array = [
 		"risk": 2,
 		"reward_type": "xp",
 		"hidden": false,
-		"unique": false,
 		# 막4 램프 s9-10 도입(act_identity §6): 전투 최소 타이밍 학습 · 막4의 순한 문.
 		"min_stage": 9, "max_stage": 10,
 		"tags": ["이동", "함정"],
@@ -542,7 +486,6 @@ const ALL_ROUTES: Array = [
 		"veil_comment_warm": "떨어지면 가시 구덩이라는 것만 빼면 괜찮은 길이에요. 경비보다 발밑부터 보세요.",
 		"entry_comment": "리프트는 끝에 닿으면 잠깐 멈춥니다. 그때 타십시오.",
 		"entry_comment_warm": "리프트는 끝에 닿으면 잠깐 멈춰요. 그때 타세요.",
-		"stage_color": Color(0.15, 0.13, 0.09),
 	},
 	{
 		"id": "route_car_cover",
@@ -551,7 +494,6 @@ const ALL_ROUTES: Array = [
 		"risk": 3,
 		"reward_type": "xp",
 		"hidden": false,
-		"unique": false,
 		# 막4 램프 s10 전개~막5 s12(act_identity §6): 저격 레이스 · 재머 금지 맵(블라인드 unfair).
 		"min_stage": 10, "max_stage": 12,
 		"tags": ["원거리", "이동", "전투"],
@@ -559,7 +501,6 @@ const ALL_ROUTES: Array = [
 		"veil_comment_warm": "차 뒤에 붙어 있으면 저격수가 못 봐요. 대신 차도 맞을 때마다 부서지니까, 한 대에 오래 있지는 마세요.",
 		"entry_comment": "저격수가 육교 위에 있습니다. 차 뒤에 숨어 있다가 다음 차까지 단번에 뛰십시오.",
 		"entry_comment_warm": "저격수가 육교 위에 있어요. 차 뒤에 숨어 있다가 다음 차까지 단번에 뛰세요.",
-		"stage_color": Color(0.14, 0.13, 0.15),
 	},
 	{
 		"id": "route_collapse",
@@ -568,7 +509,6 @@ const ALL_ROUTES: Array = [
 		"risk": 3,
 		"reward_type": "xp",
 		"hidden": false,
-		"unique": false,
 		# 막4 램프 s11 고조~막5 s12(act_identity §6): 추격 절정 · 막4 "추적"의 시그니처. 재머 금지.
 		"min_stage": 11, "max_stage": 12,
 		"tags": ["이동", "노출"],
@@ -576,7 +516,6 @@ const ALL_ROUTES: Array = [
 		"veil_comment_warm": "뒤에서부터 무너져요. 경비는 웬만하면 그냥 지나치세요.",
 		"entry_comment": "벌써 무너지기 시작했습니다. 뒤를 보지 말고 앞으로 뛰십시오.",
 		"entry_comment_warm": "벌써 무너지기 시작했어요. 뒤는 보지 말고 앞으로 뛰세요.",
-		"stage_color": Color(0.10, 0.08, 0.07),
 	},
 	{
 		"id": "route_core_defense",
@@ -585,7 +524,6 @@ const ALL_ROUTES: Array = [
 		"risk": 3,
 		"reward_type": "record",
 		"hidden": false,
-		"unique": false,
 		# 막5 전투 s12 전용(act_identity §7): "코어 방어" 직후 s13 "코어 회수" · 서사 랠리.
 		"min_stage": 12, "max_stage": 12,
 		"tags": ["전투", "원거리"],
@@ -593,7 +531,6 @@ const ALL_ROUTES: Array = [
 		"veil_comment_warm": "경비가 전부 가운데 코어로 몰려드네요. 코어가 부서지면 우리도 여기서 못 나가요.",
 		"entry_comment": "경비가 코어를 부수러 옵니다. 코어 옆에 붙은 경비부터 잡으십시오.",
 		"entry_comment_warm": "경비가 코어를 부수러 와요. 코어 옆에 붙은 경비부터 잡으세요.",
-		"stage_color": Color(0.09, 0.11, 0.13),
 	},
 	{
 		"id": "route_scanner_sweep",
@@ -602,7 +539,6 @@ const ALL_ROUTES: Array = [
 		"risk": 3,
 		"reward_type": "recon",
 		"hidden": false,
-		"unique": false,
 		# 막4 램프 s9-11(act_identity §6): 리듬 스텔스 · risk3이나 적 2뿐(전투 스파이크 아님)이라 s9 허용.
 		"min_stage": 9, "max_stage": 11,
 		"tags": ["이동", "노출"],
@@ -613,7 +549,6 @@ const ALL_ROUTES: Array = [
 		#      hurts."
 		"entry_comment": "빔이 오면 파란 띠가 있는 칸에 숨고, 지나가면 다음 칸까지 뛰십시오. 빔에 맞으면 체력이 깎입니다.",
 		"entry_comment_warm": "빔이 오면 파란 띠가 있는 칸에 숨고, 지나가면 다음 칸까지 뛰세요. 빔에 맞으면 체력이 깎여요.",
-		"stage_color": Color(0.12, 0.09, 0.10),
 	},
 	{
 		"id": "route_holdout",
@@ -622,7 +557,6 @@ const ALL_ROUTES: Array = [
 		"risk": 3,
 		"reward_type": "xp",
 		"hidden": false,
-		"unique": false,
 		# 막4 램프 s11 고조~막5 s12(act_identity §6): 발각 농성 + FINAL WAVE 재머.
 		"min_stage": 11, "max_stage": 12,
 		"tags": ["전투", "근접"],
@@ -630,7 +564,6 @@ const ALL_ROUTES: Array = [
 		"veil_comment_warm": "양쪽에서 경비가 와요. 바리케이드 뒤에 숨었다가 쏘고, 다시 숨으세요.",
 		"entry_comment": "문이 잠겼습니다. 경비를 전부 정리해야 열립니다. 바리케이드는 포탑에 맞으면 부서집니다.",
 		"entry_comment_warm": "문이 잠겼어요. 경비를 전부 정리해야 열리고, 바리케이드는 포탑에 맞으면 부서지니까 아껴 쓰세요.",
-		"stage_color": Color(0.13, 0.10, 0.09),
 	},
 	{
 		"id": "route_core_recovery",
@@ -639,7 +572,6 @@ const ALL_ROUTES: Array = [
 		"risk": 3,
 		"reward_type": "xp",
 		"hidden": false,
-		"unique": false,
 		# 막5 회수 스테이지(s14=내부13) · 14-1 라이벌 보스전(P1 지휘→P2 빙의, MapData rival_boss).
 		# 클리어 후 회수 문서 + 처리 선택(B2, 막3서 이주 · 이후 14-2 터널로 이주 예정).
 		# 배타 배치(다른 route가 겹치면 엔드게임 우회 가능).
@@ -647,7 +579,6 @@ const ALL_ROUTES: Array = [
 		"tags": ["전투"],
 		"veil_comment": "안에 신호가 둘 있습니다. 하나는 드라이브고, 하나는 우리를 따라오던 그 신호입니다.",
 		"entry_comment": "드라이브가 이 앞에 있습니다. 그리고 누가 먼저 와 있습니다.",
-		"stage_color": Color(0.20, 0.16, 0.20),
 	},
 ]
 

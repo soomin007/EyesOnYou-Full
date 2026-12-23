@@ -7,6 +7,9 @@ const SHINY_ORB_VALUE: int = 5
 # 놓아 둔 경험치가 끌려오는 거리. 적이 떨어뜨린 것(220)보다 짧다. 220이면 발판 위에 놓은 보상이 아래를 지나는 요원에게
 # 저절로 날아와서, 위험한 자리에 놓아도 뜻이 없었다. 회복은 HpOrb.PICKUP_RANGE 가 같은 값이다.
 const PLACED_ATTRACT: float = 110.0
+const EXP_ORB: String = "res://scripts/ExpOrb.gd"
+const HP_ORB: String = "res://scripts/HpOrb.gd"
+const GOLD: Color = Color(1.0, 0.82, 0.26)
 
 # 황금 희귀 개체 처치 보상 · 황금 보너스 오브 + 떠오르는 라벨 + 누적 카운터(영속).
 func _reward_shiny_kill(pos: Vector2) -> void:
@@ -20,27 +23,20 @@ func _reward_shiny_kill(pos: Vector2) -> void:
 	GameState.save_settings()
 	SfxPlayer.play_at("bestiary_first_seen", pos)
 
-func _spawn_shiny_orb(pos: Vector2) -> void:
+# 구슬 하나를 놓는다. 색과 크기는 트리에 넣기 전에 정해야 첫 화면부터 맞게 그려진다.
+func _put_orb(script: String, pos: Vector2, tint: Color = Fx.XP_GREEN, half: float = 14.6) -> Node2D:
 	var orb := Node2D.new()
-	orb.set_script(load("res://scripts/ExpOrb.gd"))
-	var halo := ColorRect.new()
-	halo.color = Color(1.0, 0.85, 0.35, 0.20)
-	halo.position = Vector2(-15.0, -15.0)
-	halo.size = Vector2(30.0, 30.0)
-	halo.z_index = -1
-	orb.add_child(halo)
-	var sprite := ColorRect.new()
-	sprite.name = "Sprite"
-	sprite.color = Color(1.0, 0.82, 0.26)
-	sprite.size = Vector2(16.0, 16.0)
-	sprite.position = Vector2(-8.0, -8.0)
-	sprite.pivot_offset = Vector2(8.0, 8.0)
-	sprite.rotation = deg_to_rad(45.0)
-	orb.add_child(sprite)
+	orb.set_script(load(script))
+	if script == EXP_ORB:
+		orb.set("tint", tint)
+		orb.set("half", half)
 	host.add_child(orb)
 	orb.global_position = pos
 	orb.reset_physics_interpolation()
-	orb.set("value", SHINY_ORB_VALUE)   # 일반 1 → 황금 5 (흡인/충돌은 일반 오브와 동일)
+	return orb
+
+func _spawn_shiny_orb(pos: Vector2) -> void:
+	_put_orb(EXP_ORB, pos, GOLD, 19.5).set("value", SHINY_ORB_VALUE)   # 일반 1, 황금 5. 끌려오는 거리와 줍는 법은 같다
 
 func _show_shiny_toast(pos: Vector2) -> void:
 	var lbl: Label = UiKit.ground(UiKit.label("황금색 경비", UiKit.BODY, Color(1.0, 0.85, 0.35), 1), 6, 0.86)
@@ -58,42 +54,7 @@ func _spawn_orb(pos: Vector2, static_placement: bool = false, attract_range: flo
 	# is_gate=true면 글라이드 게이트 전용 보상 · 일반 오브와 성질이 다름을 모양·색으로 구분하고
 	# 개당 가치를 높인다(글라이드 투자 보상). 흡인은 작게 + 벽/바닥 너머론 안 끌려옴(ExpOrb LoS).
 	# 반환값은 정찰 POI 등록용(_build_rewards) · 다른 호출처는 무시해도 된다.
-	var orb := Node2D.new()
-	orb.set_script(load("res://scripts/ExpOrb.gd"))
-	var sprite := ColorRect.new()
-	sprite.name = "Sprite"
-	if is_gate:
-		# 황금 마름모(45° 회전) + 옅은 후광 · 멀리서도 "글라이드로만 닿는 특별 보상"으로 읽히게.
-		sprite.color = Color(1.0, 0.82, 0.26)
-		sprite.size = Vector2(15.0, 15.0)
-		sprite.position = Vector2(-7.5, -7.5)
-		sprite.pivot_offset = Vector2(7.5, 7.5)
-		sprite.rotation = deg_to_rad(45.0)
-		var halo := ColorRect.new()
-		halo.color = Color(1.0, 0.82, 0.26, 0.16)
-		halo.position = Vector2(-13.0, -13.0)
-		halo.size = Vector2(26.0, 26.0)
-		halo.z_index = -1
-		orb.add_child(halo)
-	else:
-		# 마름모 + 옅은 후광 + 완만한 숨쉬기(2026-08-17 폴리시 · 플랫 정사각 탈피).
-		sprite.color = Color(0.4, 0.95, 0.6)
-		sprite.position = Vector2(-6.0, -6.0)
-		sprite.size = Vector2(12.0, 12.0)
-		sprite.pivot_offset = Vector2(6.0, 6.0)
-		sprite.rotation = deg_to_rad(45.0)
-		var halo_n := ColorRect.new()
-		halo_n.color = Color(0.4, 0.95, 0.6, 0.14)
-		halo_n.position = Vector2(-10.0, -10.0)
-		halo_n.size = Vector2(20.0, 20.0)
-		halo_n.pivot_offset = Vector2(10.0, 10.0)
-		halo_n.rotation = deg_to_rad(45.0)
-		halo_n.z_index = -1
-		orb.add_child(halo_n)
-	orb.add_child(sprite)
-	host.add_child(orb)
-	orb.global_position = pos
-	orb.reset_physics_interpolation()
+	var orb: Node2D = _put_orb(EXP_ORB, pos, GOLD, 18.3) if is_gate else _put_orb(EXP_ORB, pos)
 	# 숨쉬기 · 느린 스케일 맥동(점멸 아님).
 	var breathe := orb.create_tween()
 	breathe.set_loops()
@@ -112,44 +73,9 @@ func _spawn_orb(pos: Vector2, static_placement: bool = false, attract_range: flo
 		orb.set("attract_range", attract_range)
 	return orb
 
+# 미리 배치된 체력 회복 아이템. 적을 잡아 얻는 회복 조각과는 다르다.
 func _spawn_hp_orb(pos: Vector2) -> Node2D:
-	# 분기 보상으로 미리 배치된 HP 회복 픽업 (적 처치 드롭과 별개).
-	var orb := Node2D.new()
-	orb.set_script(load("res://scripts/HpOrb.gd"))
-	# 빨간 십자 모양 · 멀리서도 HP 회복임을 인지할 수 있게.
-	var sprite := ColorRect.new()
-	sprite.name = "Sprite"
-	sprite.color = Color(0.95, 0.30, 0.30, 0.0)
-	sprite.size = Vector2.ZERO
-	orb.add_child(sprite)
-	# 십자 가로
-	var bar_h := ColorRect.new()
-	bar_h.color = Color(0.95, 0.30, 0.30)
-	bar_h.position = Vector2(-9.0, -2.0)
-	bar_h.size = Vector2(18.0, 4.0)
-	orb.add_child(bar_h)
-	# 십자 세로
-	var bar_v := ColorRect.new()
-	bar_v.color = Color(0.95, 0.30, 0.30)
-	bar_v.position = Vector2(-2.0, -9.0)
-	bar_v.size = Vector2(4.0, 18.0)
-	orb.add_child(bar_v)
-	# 옅은 후광 (시선 끌기용)
-	var halo := ColorRect.new()
-	halo.color = Color(0.95, 0.30, 0.30, 0.18)
-	halo.position = Vector2(-12.0, -12.0)
-	halo.size = Vector2(24.0, 24.0)
-	halo.z_index = -1
-	orb.add_child(halo)
-	host.add_child(orb)
-	orb.global_position = pos
-	orb.reset_physics_interpolation()
-	# 깜빡임 (시선 끌기)
-	var tw := halo.create_tween()
-	tw.set_loops()
-	tw.tween_property(halo, "modulate:a", 0.4, 0.7)
-	tw.tween_property(halo, "modulate:a", 1.0, 0.7)
-	return orb
+	return _put_orb(HP_ORB, pos)
 
 func _build_rewards() -> void:
 	# MapData에 명시된 분기 보상 (XP 다발 + HP 픽업)을 미리 배치.

@@ -24,10 +24,6 @@ static func _sewers_inflow() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2080.0, 560.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "sewer_inflow",
-		# 실내(지하) · 수평 맵 기본 배경의 도시 실루엣이 지하 배수로에 새는 것 차단
-		# (지하철 2026-08-15 지적과 동형). subway env = 기둥 없는 터널 벽.
-		"indoor_env":   "subway",
 		"water_level": {"low_y": 700.0, "high_y": 530.0, "rise": 2.0, "hold_high": 3.2,
 			"fall": 1.6, "hold_low": 4.5},
 		"platforms": [
@@ -72,7 +68,6 @@ static func _sewers_junction() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(640.0, 2250.0),
 		"camera_mode":  "VERTICAL",
-		"ambience":     "sewer_junction",
 		"water_level": {"low_y": 2500.0, "high_y": 1520.0, "rise": 2.6, "hold_high": 5.0,
 			"fall": 2.2, "hold_low": 9.0, "start_delay": 0.5},
 		"route_lines": [
@@ -165,8 +160,6 @@ static func _cooling_intake() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2680.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "cooling_intake",
-		"indoor_env":   "water",   # 냉각 플랜트 = 실내(배관·물 계열) · 야경 스카이라인 오출력 수정(사용자 2026-08-18)
 		"platforms": [
 			{"pos": Vector2(700, 470),  "w": 180.0},
 			{"pos": Vector2(1350, 460), "w": 180.0},
@@ -212,8 +205,6 @@ static func _cooling_core() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(4480.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "cooling_core",
-		"indoor_env":   "water",
 		"platforms": [
 			# 파이프 발판 · 증기 분출구를 넘거나 드론을 피하는 위치.
 			{"pos": Vector2(620, 460),  "w": 180.0},
@@ -278,8 +269,6 @@ static func _cooling_exhaust() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(3080.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "cooling_exhaust",
-		"indoor_env":   "water",
 		# 레버 y = 발판 top(440) - 22(레버 받침 바닥 오프셋) · 공중 부양 금지(사용자 2026-08-18).
 		"mid_gate": {"x": 2840.0, "mode": "lever", "lever": Vector2(2560.0, 418.0), "own_hint": true},
 		"platforms": [
@@ -416,8 +405,6 @@ static func _condenser_inlet() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2480.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "condenser_inlet",
-		"indoor_env":   "water",
 		"no_spike_fallback": true,
 		"platforms": [
 			{"pos": Vector2(620, 470),  "w": 180.0},
@@ -460,8 +447,6 @@ static func _condenser_hall() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(3280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "condenser_hall",
-		"indoor_env":   "water",
 		"no_spike_fallback": true,
 		"platforms": [
 			# 상부 코일 포켓 + 저단차(수칙 3·4) · 낙수점(420~2760)과 간섭 없는 x 유지.
@@ -511,8 +496,6 @@ static func _condenser_basin() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2880.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "condenser_basin",
-		"indoor_env":   "water",
 		"no_spike_fallback": true,
 		# 레버 y = 발판 top(440) - 22 · Δ160(더블점프 직행) · 상공 드론 초기 배치 금지 규칙 준수.
 		"mid_gate": {"x": 2700.0, "mode": "lever", "lever": Vector2(2380.0, 418.0), "own_hint": true},

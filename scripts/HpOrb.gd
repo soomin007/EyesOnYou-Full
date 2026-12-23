@@ -10,8 +10,6 @@ const ATTRACT_ACCEL: float = 2400.0
 const ATTRACT_SPEED_MAX: float = 1300.0
 const HEAL_AMOUNT: int = 1
 
-@onready var sprite: ColorRect = $Sprite
-
 var collected: bool = false
 var _attract_v: float = 0.0
 var _shine: float = 0.0
@@ -19,10 +17,6 @@ const TINT: Color = Color(1.0, 0.33, 0.33)
 
 func _ready() -> void:
 	add_to_group("hp_orb")
-	# 만드는 쪽이 넣어 준 색칠 사각형(십자 둘과 후광)은 숨기고 십자 한 장으로 그린다.
-	for c in get_children():
-		if c is ColorRect:
-			(c as ColorRect).visible = false
 	material = Fx.material()
 
 func _draw() -> void:

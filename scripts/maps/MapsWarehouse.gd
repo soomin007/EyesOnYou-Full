@@ -23,7 +23,6 @@ static func _warehouse_dock() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2880.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "warehouse_dock",
 		"platforms": [
 			{"pos": Vector2(620, 470),  "w": 200.0},   # 하역 단
 			{"pos": Vector2(1240, 450), "w": 180.0},
@@ -67,7 +66,6 @@ static func _warehouse_racks() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(4480.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "warehouse_racks",
 		"platforms": [
 			# 적재함 + 적재탑 3개(수칙 3·5) · 벨트와 결합: 순방향(700~1350) 탄력으로 탑 A,
 			# 역방향(1650~2350) 상공은 탑 B가 전투 배점, 후반 순방향(2600~3350) 위 탑 C(저격).
@@ -133,7 +131,6 @@ static func _warehouse_shipping() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(3080.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "warehouse_shipping",
 		"mid_gate": {"x": 2950.0, "mode": "clear", "zone": [2300.0, 2900.0], "own_hint": true},
 		"platforms": [
 			{"pos": Vector2(700, 460),  "w": 200.0},
@@ -192,7 +189,6 @@ static func _freight_yard() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2480.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "freight_yard",
 		"no_spike_fallback": true,
 		"platforms": [
 			{"pos": Vector2(1330, 300), "w": 150.0},   # 수직 리프트 상단 보너스 알코브
@@ -232,7 +228,6 @@ static func _freight_relay() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2880.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "freight_relay",
 		"no_spike_fallback": true,
 		"platforms": [
 			# 감시 저격 거치대 · 오르면 저격 정면 처치 + HP(리스크-리워드).
@@ -278,7 +273,6 @@ static func _freight_gantry() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2880.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "freight_gantry",
 		"no_spike_fallback": true,
 		"platforms": [
 			# 저격 크로스 거치대 2 · 구덩이 상공 좌/우에서 릴레이 동선을 교차로 조준.

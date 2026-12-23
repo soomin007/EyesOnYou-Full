@@ -23,8 +23,6 @@ static func _substation_switchyard() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2480.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "substation_switchyard",
-		"indoor_env":   "electrical",
 		"platforms": [
 			{"pos": Vector2(700, 460),  "w": 200.0},
 			{"pos": Vector2(1350, 450), "w": 180.0},
@@ -67,8 +65,6 @@ static func _substation_yard() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(3480.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "substation_yard",
-		"indoor_env":   "electrical",
 		"platforms": [
 			# 변압기 뱅크 + 아크 상공 우회 2층(레벨 디자인 수칙 3·6 · 등간격 해체, 2026-08-17).
 			{"pos": Vector2(620, 460),  "w": 200.0},   # 기
@@ -123,8 +119,6 @@ static func _substation_control() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2680.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "substation_control",
-		"indoor_env":   "electrical",
 		"mid_gate": {"x": 2440.0, "mode": "lever", "lever": Vector2(2140.0, 418.0), "own_hint": true},
 		"platforms": [
 			{"pos": Vector2(620, 460),  "w": 180.0},
@@ -180,8 +174,6 @@ static func _relay_yard() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(3080.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "relay_yard",
-		"indoor_env":   "electrical",
 		"interference": {"period": 12.0, "blur": 2.2},
 		"platforms": [
 			{"pos": Vector2(620, 460),  "w": 220.0},   # 안테나 기단 A(랜드마크·저격)
@@ -222,8 +214,6 @@ static func _relay_hall() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(3680.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "relay_hall",
-		"indoor_env":   "electrical",
 		"interference": {"period": 9.0, "blur": 2.6},
 		"platforms": [
 			{"pos": Vector2(700, 470),  "w": 200.0},
@@ -268,8 +258,6 @@ static func _relay_mast() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(3080.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "relay_mast",
-		"indoor_env":   "electrical",
 		"interference": {"period": 7.0, "blur": 2.8, "lever_stops": true},
 		"mid_gate": {"x": 2620.0, "mode": "lever", "lever": Vector2(2340.0, 418.0), "own_hint": true},
 		"platforms": [

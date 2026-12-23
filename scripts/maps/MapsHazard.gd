@@ -119,8 +119,6 @@ static func _gauntlet_entry() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2480.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "gauntlet_entry",
-		"indoor_env":   "interior",
 		"no_spike_fallback": true,
 		"platforms": [
 			{"pos": Vector2(620, 460),  "w": 190.0},
@@ -161,8 +159,6 @@ static func _gauntlet_main() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(3280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "gauntlet_main",
-		"indoor_env":   "interior",
 		"no_spike_fallback": true,
 		"platforms": [
 			{"pos": Vector2(560, 460),  "w": 200.0},
@@ -209,8 +205,6 @@ static func _gauntlet_grid() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2880.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "gauntlet_grid",
-		"indoor_env":   "interior",
 		"no_spike_fallback": true,
 		# 레버 y = 발판 top(440) - 22 · Δ160 · 상공 드론 없음(규칙 준수).
 		"mid_gate": {"x": 2600.0, "mode": "lever", "lever": Vector2(2300.0, 418.0), "own_hint": true},
@@ -257,12 +251,12 @@ static func _gauntlet_grid() -> Dictionary:
 		"spikes": [],
 	}
 
-# ─── 붕괴 갱도 (HORIZONTAL) · 강제 전진(추격) 기믹 맵 (막2 s4~5) ─────────
+# ─── 붕괴 갱도 (HORIZONTAL) · 강제 전진(추격) 기믹 맵 (막4 끝~막5 첫 스테이지) ─────────
 # 정체성: 뒤에서 붕괴 벽(ChaseHazard)이 전진해 멈추면 삼켜져 죽는다. 계속 달려야 산다.
 #   · 벽은 210px/s(플레이어 240보다 느림)로 전진 + 최대 700px 뒤까지 캡 → 상시 위협. 시간 손실(잔해
 #     점프 봉크·높은 장애물)이 나면 벽이 따라붙는다. 회복은 앞으로 전진뿐.
 #   · 잔해(hurdles)=솔리드, 넘어야 함. 적은 최소(달려 지나침) · 벽이 주역.
-# 램프: risk3(막2 고조). 붕괴는 침입 중 구조 불안정이 촉발된 비상 상황.
+# 램프: risk3. 붕괴는 침입 중 구조 불안정이 촉발된 비상 상황.
 static func _collapse() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
@@ -309,12 +303,12 @@ static func _collapse() -> Dictionary:
 		"spikes": [],
 	}
 
-# ─── 반응로 제어실 (ARENA, 웨이브) · 아레나 방어 기믹 맵 (막2 s4~5) ─────────
+# ─── 반응로 제어실 (ARENA, 웨이브) · 아레나 방어 기믹 맵 (막5 첫 스테이지) ─────────
 # 정체성: 중앙의 코어(DefenseCore)를 지킨다. 코어를 둘러싼 침입 dome 안에 적이 머물면 코어 HP가
 #   깎이고 0이면 방어 실패. 적 AI는 무변경(플레이어를 쫓음) · 플레이어가 코어 곁(중앙)에 서면 적이
 #   dome로 몰려든다 → 자리를 못 비우고 양 측면을 막아야 한다. datacenter(자유 사냥 kill-all)와 정반대.
 # 역할 분리: 근접(patrol/bomber/shield)=지면으로 들어와 코어 위협 / 원거리(sniper 발판·drone)=플레이어 압박.
-# 클리어=웨이브 3 전멸(ENEMY_CLEAR). 실패=코어 함락. 램프: risk3(막2 고조).
+# 클리어=웨이브 3 전멸(ENEMY_CLEAR). 실패=코어 함락. 램프: risk3.
 static func _core_defense() -> Dictionary:
 	return {
 		"world_type":   "ARENA",
@@ -394,13 +388,13 @@ static func _core_defense() -> Dictionary:
 		"arena_clear_xp": 4,
 	}
 
-# ─── 감시 회랑 (HORIZONTAL) · 쓸어내는 스캔 빔(리듬) 기믹 맵 (막2 s4~5) ─────────
+# ─── 감시 회랑 (HORIZONTAL) · 쓸어내는 스캔 빔(리듬) 기믹 맵 (막4) ─────────
 # 정체성: 수직 스캔 빔(SweepBeam)이 통로를 왼→오로 주기적으로 훑는다. 빔이 지날 때 차폐 니치(감시
 #   사각) 안에 있으면 스캔을 피하고, 노출되면 피해. rest→경고→훑기 리듬 = 예측 가능.
 #   · 빔은 380px/s(플레이어 240보다 빠름) · 앞지르지 못하고 니치로 대피해야. rest(빔 없음) 동안 다음
 #     니치로 달린다. stop-and-go 절제 리듬(collapse의 "계속 달려"와 정반대).
 #   · 세이프 판정은 x밴드(니치)만 · 니치 x구간(±90) 안이면 높이 무관 안전. 니치 사이 갭이 위험 구간.
-# 램프: risk3(막2 고조). 적은 최소(빔이 주역). 배경=감시 스캐너 시그니처(checkpoint 스캔 확장).
+# 램프: risk3. 적은 최소(빔이 주역). 배경=감시 스캐너 시그니처(checkpoint 스캔 확장).
 static func _scanner_sweep() -> Dictionary:
 	# 페이싱 확장 파일럿(2026-08-16): 3800→6600 + 중간 관문 = 빔 동기 게이트(beam 모드).
 	# 관문 텍스처 = 리듬 역전: 니치(3520)에서 빔을 기다렸다가, 빔이 게이트를 지나는 순간

@@ -18,7 +18,6 @@ func _build_interference() -> void:
 # 의도된 작은 균열 · VEIL이 한 번 틀리고 짧게 인정한다.
 # Stage 0과 Stage 2에서 각 한 번씩 (1회 플래그).
 
-var veil_mistake_triggered: bool = false
 var ward_foreshadow_triggered: bool = false
 var act3_vision_triggered: bool = false
 var _veil_sight: VeilSight = null
@@ -124,43 +123,6 @@ func _on_ward_foreshadow_zone(body: Node) -> void:
 	# 한 줄에 합쳐 큐 부담 최소화 · 이전 3줄(...,오래됐어요,봉인했는지 몰라요)이
 	# 이스터에그 paused 동안 쌓였다가 풀린 뒤 줄줄이 표시되어 겹친 듯 보이던 문제.
 	host.subtitles._show_veil_subtitle(VeilDialogue.banded("이 근처에 전기를 쓰는 층이 하나 더 있습니다. 그런데 가는 길이 안 보입니다.", "전기를 쓰는 층이 하나 더 있어요. 그런데 가는 길이 안 보이네요. 신경 쓰이게."), 3.6)
-
-func _arm_veil_mistake_at(trigger_x: float, before_line: String, after_line: String) -> void:
-	# 트리거가 월드 밖이면 (vertical 등 좁은 맵) 건너뛰기
-	if trigger_x > host._world_size.x:
-		return
-	var area := Area2D.new()
-	area.name = "VeilMistakeTrigger"
-	area.collision_layer = 0
-	area.collision_mask = 2
-	area.position = Vector2(trigger_x, host.GROUND_Y - 50.0)
-	host.add_child(area)
-	var col := CollisionShape2D.new()
-	var shape := RectangleShape2D.new()
-	shape.size = Vector2(80.0, 200.0)
-	col.shape = shape
-	area.add_child(col)
-	area.set_meta("before", before_line)
-	area.set_meta("after", after_line)
-	area.body_entered.connect(_on_veil_mistake_zone.bind(area))
-
-func _on_veil_mistake_zone(body: Node, area: Area2D) -> void:
-	if veil_mistake_triggered:
-		return
-	if not (body is CharacterBody2D and body == host.player):
-		return
-	veil_mistake_triggered = true
-	# before/after 두 줄을 한 호흡(2-line) 자막으로. after가 비면 한 줄만.
-	var before_line: String = str(area.get_meta("before", ""))
-	var after_line: String = str(area.get_meta("after", ""))
-	if before_line == "" and after_line == "":
-		return
-	if after_line == "":
-		host.subtitles._show_veil_subtitle(before_line, 3.0)
-	elif before_line == "":
-		host.subtitles._show_veil_subtitle(after_line, 3.0)
-	else:
-		host.subtitles._show_veil_subtitle(before_line + "\n" + after_line, 3.4)
 
 # ─── ACT3 인게임 시야 역전 자막 (v3 §4 ★) ─────────────────────
 # 최고조 비트("이제 요원이 VEIL 대신 본다")를 *플레이 중* 한 번 띄운다. 브리핑(ENTER로 스킵 가능)에만

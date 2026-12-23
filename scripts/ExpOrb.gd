@@ -8,8 +8,6 @@ const ATTRACT_ACCEL: float = 2600.0
 const ATTRACT_SPEED_MAX: float = 1500.0
 const VALUE: int = 1
 
-@onready var sprite: ColorRect = $Sprite
-
 var collected: bool = false
 var spawn_anim_t: float = 0.0
 var bounce_velocity: Vector2 = Vector2.ZERO
@@ -23,20 +21,14 @@ var is_gate: bool = false
 # 미리 배치된 보상(분기·게이트·레버) 여부 · 클리어 환급(StageClear._begin_clear_sequence) 제외 대상.
 # 배치 보상은 "가서 먹어야" 의미가 있다(안 먹으면 그냥 잃음). 환급은 처치 드롭 전용(2026-08-11).
 var placed: bool = false
-# 그림: 만드는 쪽이 넣어 준 색칠 사각형(Sprite와 후광)은 색과 크기만 읽고 숨긴 뒤 보석 한 장으로 그린다.
-var _tint: Color = Fx.XP_GREEN
-var _half: float = 14.0
+# 보석의 색과 반너비. 만드는 쪽이 트리에 넣기 전에 정한다. 황금색은 게이트 보상과 황금 개체다.
+var tint: Color = Fx.XP_GREEN
+var half: float = 14.6
 var _shine: float = 0.0
 var _pull: Vector2 = Vector2.ZERO    # 빨려 가는 방향과 빠르기(꼬리 그림용)
 
 func _ready() -> void:
 	add_to_group("exp_orb")
-	if sprite != null:
-		_tint = Color(sprite.color.r, sprite.color.g, sprite.color.b, 1.0)
-		_half = sprite.size.x * 1.22
-	for c in get_children():
-		if c is ColorRect:
-			(c as ColorRect).visible = false
 	material = Fx.material()
 	_shine = fposmod(global_position.x * 0.0137, 1.6)   # 나란히 놓인 구슬이 한꺼번에 반짝이지 않게
 	bounce_velocity = Vector2(randf_range(-80.0, 80.0), randf_range(-220.0, -120.0))
@@ -75,9 +67,9 @@ func _draw() -> void:
 	if _pull != Vector2.ZERO:
 		var reach: float = clampf(_pull.length() * 0.022, 8.0, 30.0)
 		draw_set_transform(Vector2.ZERO, _pull.angle(), Vector2.ONE)
-		Fx.shape(self, FxRecipes.K_STREAK, Vector2(-reach, 0.0), Vector2(reach, 4.0), Color(_tint.r, _tint.g, _tint.b, 0.75))
+		Fx.shape(self, FxRecipes.K_STREAK, Vector2(-reach, 0.0), Vector2(reach, 4.0), Color(tint.r, tint.g, tint.b, 0.75))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	Fx.shape(self, FxRecipes.K_GEM, Vector2.ZERO, Vector2(_half, _half), _tint, clampf(fposmod(_shine, 1.9) / 0.45, 0.0, 1.0))
+	Fx.shape(self, FxRecipes.K_GEM, Vector2.ZERO, Vector2(half, half), tint, clampf(fposmod(_shine, 1.9) / 0.45, 0.0, 1.0))
 
 # 오브 → 플레이어 직선에 막힌 지형(layer 1: 발판/바닥)이 없는지. 게이트 오브 흡인 게이팅용.
 func _has_clear_path(p: Node2D) -> bool:
@@ -97,7 +89,7 @@ func _find_player() -> Node2D:
 func _collect() -> void:
 	collected = true
 	SfxPlayer.play("xp_collect")
-	Fx.pickup(get_parent(), global_position, _tint, 1.35 if value > VALUE else 1.0)
+	Fx.pickup(get_parent(), global_position, tint, 1.35 if value > VALUE else 1.0)
 	var leveled_up: bool = GameState.add_xp(value)
 	get_tree().call_group("stage", "_on_xp_collected", leveled_up)
 	queue_free()

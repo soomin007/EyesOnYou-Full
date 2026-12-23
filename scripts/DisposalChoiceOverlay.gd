@@ -1,7 +1,7 @@
 class_name DisposalChoiceOverlay
 extends RefCounted
 
-# 막3 핵심부(lab) 보스 처치 + 데이터 회수 연출 직후 호출. 회수한 드라이브(=VEIL 소스코드)를
+# 드라이브를 회수한 직후에 뜬다. 본편은 코어 복도(CoreTunnel), 스토리 모드는 lab 보스전 뒤(StageClear)다. 회수한 드라이브(=VEIL 소스코드)를
 # 어떻게 "처리"할지 4지선다 → on_picked.call(disposal_id) 후 오버레이 자동 정리.
 # 화면은 드라이브 하나를 가운데 두고(DisposalArt), 초점이 온 처리에 맞춰 그 둘레가 바뀐다.
 # 포커스, SFX, paused 안전판은 LevelUpOverlay 와 같다. 선택 항목만 고정 4종.

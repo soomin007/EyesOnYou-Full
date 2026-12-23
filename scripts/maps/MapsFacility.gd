@@ -237,8 +237,6 @@ static func _server_stacks() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "server_stacks",
-		"indoor_env":   "interior",
 		"platforms": [
 			{"pos": Vector2(650, 470),  "w": 200.0},
 			{"pos": Vector2(1250, 470), "w": 200.0},
@@ -275,8 +273,6 @@ static func _server_main() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(4680.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "server_main",
-		"indoor_env":   "interior",
 		"platforms": [
 			# 서버 랙 열. 랙 위(발판)로 드론·저격을 피하거나 유리고지 확보. 지면(540)에서 단순점프로 닿음.
 			{"pos": Vector2(600, 470),  "w": 220.0},
@@ -341,8 +337,6 @@ static func _server_switchroom() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2480.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "server_switchroom",
-		"indoor_env":   "interior",
 		"platforms": [
 			{"pos": Vector2(700, 470),  "w": 200.0},
 			{"pos": Vector2(1350, 460), "w": 180.0},
@@ -392,8 +386,6 @@ static func _control_anteroom() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "control_anteroom",
-		"indoor_env":   "interior",
 		"platforms": [
 			{"pos": Vector2(700, 470),  "w": 200.0},
 			{"pos": Vector2(1350, 460), "w": 180.0},
@@ -434,8 +426,6 @@ static func _control_main() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(4280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "control_main",
-		"indoor_env":   "interior",
 		"platforms": [
 			{"pos": Vector2(620, 470),  "w": 210.0},
 			{"pos": Vector2(1080, 470), "w": 200.0},
@@ -493,8 +483,6 @@ static func _control_checkgate() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2680.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "control_checkgate",
-		"indoor_env":   "interior",
 		"mid_gate": {"x": 2560.0, "mode": "clear", "zone": [2000.0, 2500.0], "own_hint": true},
 		"platforms": [
 			{"pos": Vector2(700, 470),  "w": 200.0},

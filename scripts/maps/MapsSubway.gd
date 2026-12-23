@@ -25,8 +25,6 @@ static func _subway_platform() -> Dictionary:
 		"goal_pos":     Vector2(1900.0, 380.0),
 		"camera_mode":  "HORIZONTAL",
 		"ground_y":     420.0,
-		"ambience":     "subway_platform",
-		"indoor_env":   "subway",
 		"platforms": [
 			{"pos": Vector2(700, 340),  "w": 260.0},   # 승강장 단
 			{"pos": Vector2(1350, 340), "w": 260.0},
@@ -72,8 +70,6 @@ static func _subway_tracks() -> Dictionary:
 		"goal_pos":     Vector2(4480.0, 380.0),
 		"camera_mode":  "HORIZONTAL",
 		"ground_y":     420.0,
-		"ambience":     "subway_tracks",
-		"indoor_env":   "subway",
 		"train_hazard": {"interval": 9.0, "telegraph": 2.2, "speed": 2400.0, "dmg": 2,
 			"triggers": [520.0, 2100.0, 3700.0],
 			"lights": [500.0, 1500.0, 2500.0, 3500.0, 4300.0]},
@@ -130,8 +126,6 @@ static func _subway_transfer() -> Dictionary:
 		"goal_pos":     Vector2(2480.0, 380.0),
 		"camera_mode":  "HORIZONTAL",
 		"ground_y":     420.0,
-		"ambience":     "subway_transfer",
-		"indoor_env":   "subway",
 		"platforms": [
 			# 정차 차량 지붕 2량 + 진입 발판 + 지면 잔해
 			{"pos": Vector2(600, 220),  "w": 700.0},

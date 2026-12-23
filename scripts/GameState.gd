@@ -762,14 +762,6 @@ func veil_trust_gauge_dots() -> String:
 func is_high_risk() -> bool:
 	return current_route_risk >= 3
 
-func enemy_count_multiplier() -> float:
-	# 부스 환경에서 너무 빡세지 않게 살짝만 ↑.
-	# 1=0.8 (기존 0.7), 2=1.1 (기존 1.0), 3=1.5 (기존 1.4)
-	match current_route_risk:
-		1: return 0.8
-		3: return 1.5
-	return 1.1
-
 # 레벨업 필요 XP · 8 + 레벨×2(2026-08-23 3차 상향 · XP 재캘리브레이션).
 # 배경: 방 체인 확산 + 웨이브 3→6으로 런당 공급이 ~508 XP(08-22 [RUN] 실측)까지 불어
 # 만렙(총 ~405)이 s12 전에 닿았다(사용자 보고). 새 곡선 만렙 총량 = 24×8 + 2×Σ(1..24) = 792.

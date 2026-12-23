@@ -129,7 +129,6 @@ static func _escape_destroy_shaft() -> Dictionary:
 		"goal_pos":     Vector2(640.0, 195.0),
 		"camera_mode":  "VERTICAL",
 		"elite_chance": 0.0,
-		"ambience":     "collapse_shaft",
 		"chase_hazard": {"start_x": 2350.0, "speed": 82.0, "max_gap": 560.0, "axis": "y_up", "catchup": 190.0},
 		"platforms": [
 			# 1악구 · 지그재그 학습(S Δ95 / D Δ130 · 폭 넉넉)
@@ -177,8 +176,6 @@ static func _escape_destroy_mezz() -> Dictionary:
 		"goal_pos":     Vector2(2280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"elite_chance": 0.0,
-		"ambience":     "collapse_mezz",
-		"indoor_env":   "interior",
 		"platforms": [],
 		"hurdles": [
 			{"x": 700.0,  "w": 46.0, "h": 90.0},

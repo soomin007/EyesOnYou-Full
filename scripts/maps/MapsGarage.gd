@@ -129,13 +129,13 @@ static func _checkpoint() -> Dictionary:
 		],
 	}
 
-# ─── 차량 엄폐 통로 (HORIZONTAL) · 부서지는 엄폐 기믹 맵 (막2 s4~5) ─────────
+# ─── 차량 엄폐 통로 (HORIZONTAL) · 부서지는 엄폐 기믹 맵 (막4~막5 첫 스테이지) ─────────
 # 정체성: 저격에 노출된 개활 통로를 "부서지는 차량"(DestructibleCover) 뒤에 붙어 전진.
 #   · 차량은 솔리드 → 저격수 LoS를 막아 뒤에 붙으면 안전, 넘어갈 때만 노출(넘는 순간 조준당함).
 #   · 통로 끝의 발사 함정(BulletTrap)이 LoS 무관하게 훑어 먼 쪽 차량부터 침식 → 목표 근처가 점점
 #     노출된다("머물면 엄폐가 깨진다"). 목표까지 커버가 남아있는 동안 전진하는 레이스.
 # 램프: risk3라 s3 금지(min_stage 4). 앞쪽 = 여유(엄폐 많음, warmup patrol) → 뒤쪽 = 저격 2 + 함정
-#   침식으로 노출 최고조(막2 고조에 맞는 곡선).
+#   침식으로 노출 최고조.
 # 방 체인 2방(2026-08-21 배치 4 · "엄폐 레이스 2방+저격 램프"): 정비로(원형 계승) →
 # 야적 마당(절정: 저격 4 + 양방향 침식 + 자폭병 플러시). 고가 저격은 배제 · 엄폐(h72) 위로
 # 사선이 넘어가 "숨으면 안전" 문법 자체가 깨진다(설계 검토에서 기각).
@@ -151,7 +151,6 @@ static func _carcover_row() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2960.0, 540.0),   # 포탑(2900) 너머 오른쪽 = 좌향 사선 밖(출구에선 안 맞음)
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "carcover_row",
 		"no_spike_fallback": true,
 		# 엘리트 잠금 · 저격 레이스 맵이라 강화 개체가 unfair(재머 금지와 같은 원칙).
 		"elite_chance": 0.0,
@@ -202,7 +201,6 @@ static func _carcover_yard() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2760.0, 540.0),   # 좌향 포탑(2700) 오른쪽 = 사선 밖
 		"camera_mode":  "HORIZONTAL",
-		"ambience":     "carcover_yard",
 		"no_spike_fallback": true,
 		"elite_chance": 0.0,
 		"platforms": [

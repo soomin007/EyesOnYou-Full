@@ -1,7 +1,7 @@
 class_name MapData
 extends RefCounted
 
-# 25개 맵의 세계 형태 + platform/적 spawn/보상/함정 통합 명세.
+# 방 61개의 크기, 발판, 적이 나오는 자리, 보상, 함정을 한 가지 형식으로 적은 자료다.
 # 명세: docs/design/world_layout.md
 # (A2 신규(2026-06-25): 막1 parking_lot/demolition_zone/pump_station/perimeter, 막2 substation/
 #  testing_grounds/relay_station/warehouse/checkpoint/condenser/gauntlet, 막3 전투 control_corridor.)

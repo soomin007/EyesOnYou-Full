@@ -391,12 +391,6 @@ func _on_levelup_dummy_killed(pos: Vector2) -> void:
 func _spawn_orb(pos: Vector2) -> void:
 	var orb := Node2D.new()
 	orb.set_script(load("res://scripts/ExpOrb.gd"))
-	var sprite := ColorRect.new()
-	sprite.name = "Sprite"
-	sprite.color = Color(0.4, 0.95, 0.6)
-	sprite.position = Vector2(-6.0, -6.0)
-	sprite.size = Vector2(12.0, 12.0)
-	orb.add_child(sprite)
 	add_child(orb)
 	orb.global_position = pos
 	orb.reset_physics_interpolation()

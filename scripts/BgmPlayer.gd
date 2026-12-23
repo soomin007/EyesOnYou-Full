@@ -5,7 +5,7 @@ extends Node
 #   main_theme    : Glass Protocol · 타이틀/튜토리얼/크레딧 (느린 BPM, 메인 테마)
 #   early         : Cold Gear      · 외곽/외벽 초중반 맵 (BPM ↑)
 #   mid_late      : Cold Wire      · 중후반 맵 (BPM ↑↑)
-#   boss          : Chrome Grit    · (구 보스전. 현재 미사용 · 재배치 후보. lab은 confront로 이관)
+#   boss          : Chrome Grit    · 마지막 보스전(열네 번째 스테이지). lab 보스전은 confront 를 쓴다
 #   pursuit       : Broken Wire    · 막4 추적(라이벌 영역, 쫓기는 결. 2026-08-10)
 #   confront      : Violet Signal  · 막3 lab 보스전 + 막5 대면(0~25s 빌드업 = 보스 인트로 컷씬 구간)
 #   hidden        : Gravity Static · ??? 방
