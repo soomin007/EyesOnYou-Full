@@ -3,7 +3,7 @@
     python tools/bake/devices.py [--only van96_*,exit] [--draft]      조각을 찍고 다시 모은다(--only 는 그 조각만 새로 찍는다)
     python tools/bake/devices.py --pack                               찍지 않고 모으기만 한다
     python tools/bake/devices.py --view <그림.png> [--only deck180]    찍은 조각에 빛을 비춰 크게 늘어놓는다
-    python tools/bake/devices.py --rooms                              방마다 place 가 무엇을 짓는지 적는다(그림은 만들지 않는다)
+    python tools/bake/devices.py --rooms                              방마다 무엇을 방과 함께 굽고 무엇을 게임이 그리는지, 예전 그림이 남았는지 적는다
 
 장치의 생김새는 tools/bake/Devices.gd 가 짓는다. 찍을 조각의 목록도 그 파일의 sheet() 에 있다.
 방을 구울 때 함께 굽는 붙박이는 여기서 다루지 않는다(Devices.gd 의 place 를 방 스크립트가 부른다).
@@ -70,7 +70,7 @@ def shoot(only: list[str], draft: bool) -> None:
         rc, log = run_hidden(["--path", str(ROOT), "--audio-driver", "Dummy", "--rendering-method", "forward_plus", "--rendering-driver", "vulkan",
                               "--windowed", "--resolution", "320x180", "--disable-vsync", "res://tools/bake/device_bake.tscn"], env, 600)
     keep = [ln for ln in log.splitlines() if ln.startswith("[BAKE]")]
-    if rc != 0 or "[BAKE] DONE" not in log:
+    if rc != 0 or "[BAKE] DONE" not in log or "SCRIPT ERROR" in log:      # 함수가 중간에 멈춰도 그림은 나온다. 빠진 채로 모으지 않는다
         bad = [ln for ln in log.splitlines() if any(k in ln for k in ("SCRIPT ERROR", "Parse Error", "ERROR: ", "at: ", "error:", "[BAKE]"))]
         print("\n".join(bad[:50]) or log[-3000:])
         raise SystemExit(1)
@@ -175,6 +175,16 @@ def levels(x: np.ndarray, n: int) -> np.ndarray:
     return np.round(np.clip(x, 0.0, 1.0) * (n - 1)) / (n - 1)
 
 
+def gloss_levels(g: np.ndarray) -> np.ndarray:
+    """광택 칸을 굵게 끊는다. 이 칸은 값의 자리마다 뜻이 다르므로(develop 의 gloss) 뜻이 갈리는 끝값은 옮기지 않는다.
+    0.93 위는 스스로 빛나는 자리의 밝기라서 끊지 않는다. 여기까지 끊으면 보석의 면과 화면의 글자가 한 밝기로 뭉개진다."""
+    plain = 0.10 + np.round((g - 0.10) / 0.46 * 14) / 14 * 0.46
+    metal = np.clip(0.62 + np.round((g - 0.62) / 0.24 * 8) / 8 * 0.24, 0.62, 0.86)
+    out = np.where((g >= 0.09) & (g < 0.59), plain, g)
+    out = np.where((g >= 0.59) & (g < 0.88), metal, out)
+    return np.clip(out, 0.0, 1.0)
+
+
 def webp(img: np.ndarray, quality: int) -> bytes:
     """quality 가 0 이면 값을 그대로 지킨다."""
     out = io.BytesIO()
@@ -218,7 +228,9 @@ def pack() -> None:
         b[..., :3] = bleed(b[..., :3], solid)
         c[..., :3] = bleed(c[..., :3], solid)
         b[..., 3] = bleed(b[..., 3:4], solid)[..., 0]
-        b = np.dstack([levels(b[..., 0], 128), levels(b[..., 1], 128), levels(b[..., 2], 64), levels(b[..., 3], 32)])
+        # 눈에 보이지 않는 잔차를 버려 파일을 줄인다. 굴곡의 칸 수가 홀수라야 앞을 똑바로 보는 면(0.5)이 기울지 않는다.
+        shade = cv2.GaussianBlur(b[..., 3], (0, 0), 0.8)
+        b = np.dstack([levels(b[..., 0], 63), levels(b[..., 1], 63), gloss_levels(b[..., 2]), levels(shade, 24)])
         c[..., 3] = levels(c[..., 3], 24)
         got_ = {"a": webp(a, 90), "b": webp(b, 0), "c": webp(c, 76)}
         size = roomfile.bundle(page, {}, got_, "devices", True)
@@ -361,12 +373,20 @@ def rooms() -> int:
     job = {"rooms": True, "glyphs": str(CACHE / "glyphs.png").replace("\\", "/"), "glyph_table": glyphs(CACHE / "glyphs.png")}
     (CACHE / "rooms.json").write_text(json.dumps(job), encoding="utf-8")
     with tempfile.TemporaryDirectory(prefix="devrooms_", ignore_cleanup_errors=True) as td:
-        env = isolated_env(Path(td) / "ud", {"BAKE_JOB": str(CACHE / "rooms.json").replace("\\", "/")})
-        rc, log = run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "res://tools/bake/device_bake.tscn"], env, 120)
+        env = isolated_env(Path(td) / "ud", {"BAKE_JOB": str(CACHE / "rooms.json").replace("\\", "/"), "EOY_TEX": "1"})
+        rc, log = run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "res://tools/bake/device_bake.tscn"], env, 300)
     rows = [ln[7:].split("\t") for ln in log.splitlines() if ln.startswith("[BAKE]") and "\t" in ln]
-    bad = [ln for ln in log.splitlines() if any(k in ln for k in ("SCRIPT ERROR", "Parse Error", "ERROR: ", "at: "))]
+    bad = [ln for ln in log.splitlines() if any(k in ln for k in ("SCRIPT ERROR", "Parse Error", "FAIL"))]
+    left: dict[str, list[str]] = {}
     for r in rows:
-        print(f"{r[0]:<20} {r[1]:<44} 도형 {r[2]:>4}  벽 {r[3] or '없음'}")
+        print(f"{r[0]:<20} 함께 굽는 것: {r[1] or '없음'} (도형 {r[2]})")
+        print(f"{'':<20} 필요한 벽: {r[3] or '없음'}")
+        print(f"{'':<20} 게임이 그리는 것: {r[4] or '없음'}")
+        for what in filter(None, r[5].split(", ")):
+            left.setdefault(what, []).append(r[0])
+    print("\n예전 그림이 남은 것" + (" 없음" if not left else ""))
+    for what, where in sorted(left.items()):
+        print(f"  {what:<20} {len(where):>2}개 방: {', '.join(where)}")
     if rc != 0 or bad or "[BAKE] DONE" not in log:
         print("\n".join(bad[:30]) or log[-2000:])
         return 1
@@ -380,7 +400,7 @@ def main() -> int:
     ap.add_argument("--pack", action="store_true", help="찍지 않고 모으기만 한다")
     ap.add_argument("--no-pack", action="store_true", help="찍기만 한다")
     ap.add_argument("--view", default="", help="찍은 조각을 늘어놓은 그림을 만든다(찍지도 모으지도 않는다)")
-    ap.add_argument("--rooms", action="store_true", help="방마다 place 가 무엇을 짓는지 적는다")
+    ap.add_argument("--rooms", action="store_true", help="방마다 무엇을 함께 굽고 무엇을 게임이 그리는지, 예전 그림이 남았는지 적는다")
     ap.add_argument("--zoom", type=float, default=2.0)
     ap.add_argument("--ways", default="L", help="빛이 오는 쪽. L, U, R 을 이어 쓴다")
     ap.add_argument("--width", type=int, default=1800)

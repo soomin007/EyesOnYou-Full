@@ -317,3 +317,205 @@ static func exit_door(host: Node2D, bottom: float) -> void:
 	p.text(Vector2(-half + 10.0, y - 9.4), word, 14.5, Color(0.10, 0.065, 0.02), 0.0, 0.0, 0.45)
 	p.poly(PackedVector2Array([Vector2(half - 24.0, y - 4.5), Vector2(half - 10.0, y - 4.5), Vector2(half - 17.0, y + 4.5)]), Color(0.10, 0.065, 0.02), 0.7)
 	p.commit(host, 0, "ExitSign")
+
+# ── 컨베이어 ──────────────────────────────────────────────
+
+# 고무판과 옆날개. 구덩이 속은 구운 방에만 있다.
+static func belt(host: Node, x1: float, x2: float, gy: float) -> void:
+	BakedDevice.new().strip("belt_run", Vector2(x1, gy), x2 - x1, 0.0).commit(host, 2, "BeltBody")
+
+# 양 끝의 베어링 함. 흘러 나가는 끝은 축이 노랗다. 화살표 판이 이 밑으로 들고 난다.
+static func belt_caps(host: Node, x1: float, x2: float, gy: float, dir: int) -> void:
+	var b := BakedDevice.new()
+	b.part("belt_cap%d" % (0 if dir > 0 else 1), Vector2(x1, gy), {"flip": true})
+	b.part("belt_cap%d" % (1 if dir > 0 else 0), Vector2(x2, gy))
+	b.commit(host, 2, "BeltCaps")
+
+# 옆날개에 붙어 함께 흐르는 화살표 판
+static func belt_arrows(host: Node, x1: float, x2: float, gy: float, dir: int, step: float) -> Node2D:
+	var b := BakedDevice.new()
+	for i in roundi((x2 - x1) / step):
+		b.part("belt_arrow", Vector2(x1 + float(i) * step + (0.0 if dir > 0 else step), gy), {"flip": dir < 0})
+	return b.commit(host, 2, "BeltArrows")
+
+# ── 길을 막은 콘크리트와 지켜야 하는 구역 ─────────────────
+
+const HURDLES: Array[Vector2] = [Vector2(50.0, 90.0), Vector2(50.0, 115.0), Vector2(50.0, 145.0)]      # 그림이 있는 크기
+
+static func hurdle(host: Node, at: Vector2, w: float, h: float, z: int, key: int) -> Node2D:
+	var best: Vector2 = HURDLES[0]
+	for e in HURDLES:
+		if absf(e.y - h) < absf(best.y - h):
+			best = e
+	var n: Node2D = BakedDevice.new().part("hurdle%d" % int(best.y), Vector2.ZERO, {"grow": Vector2(w / best.x, h / best.y), "flip": key % 2 != 0}).commit(host, z, "Hurdle")
+	n.position = at
+	return n
+
+# 바닥에 박은 노란 띠와 양 끝의 꺾인 푯대. 띠 위로 노란빛이 낮게 깔린다.
+static func zone_paint(host: Node, at: Vector2, w: float, z: int) -> Node2D:
+	var b := BakedDevice.new()
+	var n: int = maxi(1, int(roundf(w / 150.0)))
+	for i in n:
+		b.halo(Vector2(w * (float(i) + 0.5) / float(n), -2.0), w / float(n) * 0.86, 34.0, Color(1.0, 0.70, 0.24, 0.11), 1.5)
+	b.strip("zone_strip", Vector2.ZERO, w, 12.0)
+	b.part("zone_post")
+	b.part("zone_post", Vector2(w, 0.0), {"flip": true})
+	var out: Node2D = b.commit(host, z, "GateZone")
+	out.position = at
+	return out
+
+# ── 발판 단추 ─────────────────────────────────────────────
+
+# [철판, 물들일 빛 띠]. 밟으면 부르는 쪽이 철판을 내린다.
+static func plate(host: Node, w: float, t: float) -> Array[Node2D]:
+	var small: bool = absf(w - 60.0) <= absf(w - 70.0)
+	var full: Vector2 = Vector2(60.0, 8.0) if small else Vector2(70.0, 10.0)
+	var body: Node2D = BakedDevice.new().part("plate60" if small else "plate70", Vector2.ZERO, {"grow": Vector2(w, t) / full}).commit(host, -1, "PlateBody")
+	var q := BakedDevice.new()
+	q.halo(Vector2(0.0, -t * 0.5), w * 0.62, 15.0, Color(1.0, 1.0, 1.0, 0.36), 1.3)
+	q.part("plate_strip", Vector2(0.0, 4.0 - t * 0.5), {"grow": Vector2((w - 8.0) / 52.0, 1.0)})
+	return [body, q.commit(host, 0, "PlateLight")]
+
+# ── 문과 단말 ─────────────────────────────────────────────
+
+static func sealed_door(host: Node, at: Vector2, z: int) -> Node2D:
+	var b := BakedDevice.new()
+	b.shade(Vector2(3.0, -72.0), 62.0, 92.0, 0.40, 0.9)
+	b.part("sealed")
+	var n: Node2D = b.commit(host, z, "SealedDoor")
+	n.position = at
+	return n
+
+static func terminal(host: Node, at: Vector2, z: int) -> Node2D:
+	var b := BakedDevice.new()
+	b.shade(Vector2(0.0, -104.0), 78.0, 128.0, 0.34, 1.0)
+	b.part("terminal")
+	var n: Node2D = b.commit(host, z, "TerminalBody")
+	n.position = at
+	return n
+
+# 켜진 화면과 그 빛. 흰색으로 두고 노드의 modulate 로 물들인다.
+static func terminal_screen(host: Node, at: Vector2, z: int, key: int) -> Node2D:
+	var b := BakedDevice.new()
+	b.halo(Vector2(0.0, -150.0), 270.0, 220.0, Color(1.0, 1.0, 1.0, 0.13), 1.5)
+	b.halo(Vector2(0.0, -150.0), 92.0, 96.0, Color(1.0, 1.0, 1.0, 0.26), 1.7)
+	b.halo(Vector2(0.0, -2.0), 190.0, 22.0, Color(1.0, 1.0, 1.0, 0.20), 1.3)
+	b.halo(Vector2(0.0, -76.0), 54.0, 13.0, Color(1.0, 1.0, 1.0, 0.13), 1.2)
+	b.part("terminal_lit%d" % (posmod(key / 1200, 2) + 1))
+	b.halo(Vector2(0.0, -148.0), 44.0, 48.0, Color(1.0, 1.0, 1.0, 0.13), 1.1)      # 유리에 번진 빛
+	var n: Node2D = b.commit(host, z, "TerminalScreen")
+	n.position = at
+	return n
+
+# ── 봉쇄 구역 ─────────────────────────────────────────────
+
+# 천장부터 바닥까지 막는 철문과 왼쪽 벽의 경고판. 원점은 문의 왼쪽 위, h 는 바닥까지의 높이다. 문은 관문의 철문과 같은 판을 이어 쓴다.
+static func quarantine_door(host: Node, w: float, h: float) -> Node2D:
+	var root := Node2D.new()
+	root.name = "QuarantineDoor"
+	root.z_index = 10
+	host.add_child(root)
+	var mid: float = w * 0.5
+	var b := BakedDevice.new()
+	b.shade(Vector2(mid - 6.0, h * 0.5), w * 1.1, h * 0.74, 0.44, 0.8)
+	b.column("slab", Vector2(mid, 0.0), h - 3.0, 0.0, 0.0, {"grow": Vector2(w / 48.0, 1.0)})
+	b.commit(root, 0, "Slab")
+	var q := BakedDevice.new()
+	for y in [h - 65.0, h - 319.0]:
+		q.part("quar_band", Vector2(mid, float(y)), {"grow": Vector2(w / 50.0, 1.0)})
+	q.part("quar_foot", Vector2(mid, h), {"grow": Vector2(w / 50.0, 1.0)})
+	q.shade(Vector2(-76.0, h - 223.0), 64.0, 34.0, 0.44, 0.8)
+	q.part("quar_board", Vector2(-79.0, h - 228.0))
+	q.commit(root, 0, "Signs")
+	return root
+
+# 봉쇄 구역을 통째로 가리는 콘크리트 벽. 원점은 왼쪽 위, ground 는 바닥까지의 높이다. 줄마다 판을 어긋나게 놓는다.
+static func quarantine_wall(host: Node, w: float, h: float, ground: float) -> Node2D:
+	var root := Node2D.new()
+	root.name = "QuarantineWall"
+	host.add_child(root)
+	var p := MeshPainter.new()
+	p.rect(0.0, 0.0, w, h, Color(0.020, 0.020, 0.026))
+	p.commit(root, 0, "Back")
+	var b := BakedDevice.new()
+	for i in int(ceilf(ground / 170.0)):
+		var top: float = maxf(0.0, ground - 170.0 * float(i + 1))
+		var low: float = ground - 170.0 * float(i)
+		b.fill("quar_wall", Rect2(0.0, top, w, low - top), Vector2([130.0, 470.0, 250.0, 60.0][i % 4], 170.0 - (low - top)))
+	b.fill("quar_base", Rect2(0.0, ground - 8.0, w, 68.0), Vector2.ZERO, {"fade": Vector2(1.0, 0.0)})
+	b.commit(root, 0, "Panels")
+	var q := MeshPainter.new()
+	q.rect_h(0.0, 0.0, 130.0, h, Color(0, 0, 0, 0.62), Color(0, 0, 0, 0.0))
+	q.commit(root, 0, "DoorShade")
+	return root
+
+# 가시 구덩이 양 끝의 붉은 등. 깜빡이지 않는다. 원점은 바닥이다.
+static func pit_lamp(host: Node) -> Node2D:
+	var b := BakedDevice.new()
+	var c: Color = DeviceArt.DANGER
+	b.halo(Vector2(0.0, -38.0), 34.0, 34.0, Color(c.r, c.g, c.b, 0.34), 1.5)
+	b.halo(Vector2(0.0, -1.0), 40.0, 7.0, Color(c.r, c.g, c.b, 0.22), 1.4)
+	b.part("pit_lamp", Vector2.ZERO, {"own": Color(1.0, 0.17, 0.12)})
+	return b.commit(host, 0, "PitLamp")
+
+# ── 위험 장치의 틀 ────────────────────────────────────────
+# 물줄기, 김, 물방울, 번개는 장치 스크립트가 그린다. 여기서는 그것이 나오는 쇠붙이와 경고등만 그린다.
+# 경고등은 주황으로 물든 노드 하나이고 DeviceArt.fade 로 밝기를 바꾼다.
+
+const HEAT: Color = Color(1.0, 0.55, 0.20)
+const HEAT_GLASS: Color = Color(1.0, 0.42, 0.11)      # 유리의 색. 셰이더가 밝은 색의 비율을 눌러 노랗게 만들므로 그만큼 붉게 준다
+
+static func _heat(b: BakedDevice, at: Vector2, rx: float, ry: float) -> void:
+	b.halo(at, rx, ry, Color(HEAT.r, HEAT.g, HEAT.b, 0.24), 1.9)
+
+# 방류구. [몸, 입구를 덮은 철판, 경고등]. s 는 물을 뿜는 쪽이다. 철판은 도는 축에 놓여 있다.
+static func outlet(host: Node, s: float, z: int) -> Array[Node2D]:
+	var body: Node2D = null
+	if DeviceArt.baked_in("outlet"):
+		body = DeviceArt._blank(host)
+		body.z_index = z
+	else:
+		var b := BakedDevice.new()
+		b.shade(Vector2(0.0, 1.0), 48.0, 8.0, 0.5, 1.0)
+		b.part("outlet", Vector2.ZERO, {"flip": s < 0.0})
+		body = b.commit(host, z, "Outlet")
+	var flap: Node2D = BakedDevice.new().part("outlet_flap", Vector2.ZERO, {"flip": s < 0.0}).commit(host, z, "Flap")
+	flap.position = Vector2(25.4 * s, -65.0)
+	var q := BakedDevice.new()
+	_heat(q, Vector2(22.0 * s, -46.0), 17.0, 28.0)
+	q.part("outlet_lamps", Vector2(21.0 * s, -46.0), {"own": HEAT_GLASS})
+	return [body, flap, q.commit(host, z, "Lamps")]
+
+# 증기 분출구. [철판, 경고등].
+static func vent(host: Node, z: int) -> Array[Node2D]:
+	var body: Node2D = null
+	if DeviceArt.baked_in("vent"):
+		body = DeviceArt._blank(host)
+		body.z_index = z
+	else:
+		body = BakedDevice.new().part("vent").commit(host, z, "Vent")
+	var q := BakedDevice.new()
+	_heat(q, Vector2(0.0, -5.0), 52.0, 15.0)
+	q.part("vent_lamps", Vector2.ZERO, {"own": HEAT_GLASS})
+	return [body, q.commit(host, z, "Lamps")]
+
+# 응축수가 떨어지는 관의 끝. at 은 물방울이 맺히는 자리다.
+static func drip(host: Node, at: Vector2, z: int) -> Node2D:
+	return BakedDevice.new().part("drip", at).commit(host, z, "Pipe")
+
+# 선로 신호등의 몸. at 은 등 아래의 바닥이다. 초록과 빨강의 빛은 TrainHazard 가 위에 그린다.
+static func track_signal(host: Node, at: Vector2, z: int) -> Node2D:
+	if DeviceArt.baked_in("signal"):
+		return DeviceArt._blank(host)
+	return BakedDevice.new().part("signal", at).commit(host, z, "SignalPost")
+
+# 전기가 흐르는 구간의 두 기둥과 바닥의 전선. 원점은 구간의 가운데 바닥이다.
+static func arc(host: Node, half: float, z: int) -> Node2D:
+	var b := BakedDevice.new()
+	b.strip("arc_cable", Vector2(-half, 0.0), half * 2.0, 0.0)
+	var n: int = maxi(2, int(half * 2.0 / 70.0))
+	for i in range(1, n):
+		b.part("arc_clamp", Vector2(-half + half * 2.0 * float(i) / float(n), 0.0))
+	b.part("arc_post", Vector2(-half, 0.0))
+	b.part("arc_post", Vector2(half, 0.0), {"flip": true})
+	return b.commit(host, z, "Posts")
