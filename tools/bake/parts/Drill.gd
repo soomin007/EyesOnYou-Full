@@ -11,7 +11,7 @@ const SACK: Color = Color(0.128, 0.112, 0.084)         # 모래주머니
 const SHEET: Vector2 = Vector2(38.0, 76.0)
 
 # 합판 벽. x0 은 왼쪽 끝, y 는 바닥, z 는 합판의 앞면이고, cols 장씩 rows 줄을 쌓는다. 문과 창은 정말로 뚫려 있어 뒤가 보인다.
-# holes: [[몇 번째 장, "door" 또는 "window"], ...]. 문은 34 x 70, 창은 44 x 30(바닥에서 40 위)이다.
+# holes: [[몇 번째 장, "door" 또는 "window"], ...]. 문은 34 x 70, 창은 44 x 30(바닥에서 40 위)이다. 크기를 따로 정하려면 Rect2(왼쪽 끝에서 잰 x, 바닥에서 잰 높이, 너비, 키)로 적는다.
 # o: tint, shots(탄흔의 수. 없으면 폭에 맞춘다), prop(뒤 버팀목이 나오는 거리 44. 0 이면 세우지 않는다), seed
 func ply_wall(x0: float, y: float, z: float, cols: int, rows: int, holes: Array = [], o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
@@ -21,6 +21,10 @@ func ply_wall(x0: float, y: float, z: float, cols: int, rows: int, holes: Array 
 	var top: float = y - SHEET.y * float(rows)
 	var gaps: Array = []
 	for e in holes:
+		if e is Rect2:      # 벽의 왼쪽 끝과 바닥에서 잰 네모
+			var own: Rect2 = e
+			gaps.append(Rect2(x0 + own.position.x, y - own.end.y, own.size.x, own.size.y))
+			continue
 		var hx: float = x0 + SHEET.x * float(e[0])
 		gaps.append(Rect2(hx, y - 70.0, 44.0, 30.0) if str(e[1]) == "window" else Rect2(hx, y - 70.0, 34.0, 70.0))
 	var batten: Color = tint * 0.52
@@ -243,3 +247,71 @@ func observation(x0: float, x1: float, y0: float, y1: float, z: float, o: Dictio
 			lens(Vector3(lx, y0 - 39.0, z - thick - 70.0), Vector3(minf(w * 0.12, 48.0), 0.0, 0.0), Vector3(0.0, 0.0, 5.0), Vector3(0.0, 1.0, 0.0), power, {"group": g, "col": col, "glass": col, "shine": 3.0, "inner": 60.0, "outer": 86.0})
 	settle(was)
 	return Rect2(x0, y0, w, y1 - y0)
+
+# ── 합판으로 지은 집 ────────────────────────────────────────
+
+# 앞뒤로 뻗은 합판 벽. x 는 벽의 가운데, y 는 바닥, z0 은 뒤 끝, z1 은 앞 끝이고, 합판을 rows 줄 쌓는다. 한쪽은 합판이고 다른 쪽은 각목 뼈대가 드러나 있다.
+# o: face(합판을 댄 쪽. 1 이면 오른쪽, -1 이면 왼쪽), holes(뚫린 자리 [뒤 z, 앞 z, 아래 높이, 위 높이]. 높이는 바닥에서 잰다), tint, seed
+func ply_side(x: float, y: float, z0: float, z1: float, rows: int, o: Dictionary = {}) -> void:
+	var d: RandomNumberGenerator = dice(Vector3(x, y, z1 + float(o.get("seed", 5))))
+	var tint: Color = o.get("tint", PLY)
+	var batten: Color = tint * 0.52
+	var s: float = float(o.get("face", 1.0))
+	var top: float = y - SHEET.y * float(rows)
+	var gaps: Array = []
+	for e in o.get("holes", []):
+		gaps.append(Rect2(float(e[0]), y - float(e[3]), float(e[1]) - float(e[0]), float(e[3]) - float(e[2])))
+	_open(Vector3(x - 3.6, top - 1.8, z0), Vector3(x + 3.6, y, z1), {"sides": "lrt", "tol": 7.2, "hollow": not gaps.is_empty()})
+	var cols: int = maxi(1, int(round((z1 - z0) / SHEET.x)))
+	var w: float = (z1 - z0) / float(cols)
+	for r in rows:
+		for c in cols:
+			var one := Rect2(z0 + w * float(c) + 0.35, top + SHEET.y * float(r) + 0.4, w - 0.7, SHEET.y - 0.8)
+			var look: Dictionary = {"tint": tint * d.randf_range(0.80, 1.10), "wear": 0.35, "r": 0.3, "seed": d.randi() & 1023, "b": Vector4(0.0, 0.25, 0.10, 0.08 + 0.10 * float(r)), "takes": true}
+			for q in _less(one, gaps):
+				var g: Rect2 = q
+				k.block(Vector3(x + 2.8 * s - 0.8, g.position.y, g.position.x), Vector3(x + 2.8 * s + 0.8, g.end.y, g.end.x), Kit.M.BOARD, look)
+	for c in cols + 1:      # 이음매마다 선 각목. 뚫린 자리에서는 끊긴다
+		var pz: float = clampf(z0 + w * float(c), z0 + 1.5, z1 - 1.5)
+		for q in _less(Rect2(pz - 1.5, top, 3.0, y - top), gaps):
+			var g: Rect2 = q
+			k.block(Vector3(x - 3.6 * s, g.position.y, g.position.x), Vector3(x + 2.0 * s, g.end.y, g.end.x), Kit.M.BOARD, {"tint": batten, "wear": 0.5, "r": 0.3})
+	for e in gaps:      # 문과 창의 위아래에 댄 각목
+		var g: Rect2 = e
+		for q in [g.position.y - 3.0, g.end.y]:
+			if float(q) < y - 1.0:
+				k.block(Vector3(x - 3.6, float(q), g.position.x), Vector3(x + 3.6, float(q) + 3.0, g.end.x), Kit.M.BOARD, {"tint": batten * 1.2, "wear": 0.5, "r": 0.3})
+	k.block(Vector3(x - 3.6, top - 1.8, z0), Vector3(x + 3.6, top + 0.6, z1), Kit.M.BOARD, {"tint": batten * 0.6, "wear": 0.5, "r": 0.3, "b": Vector4(0.0, 0.4, 0.3, 0.5)})
+	_shut()
+
+# 네모에서 구멍들을 뺀 나머지를 네모로 나눈다.
+static func _less(one: Rect2, holes: Array) -> Array[Rect2]:
+	var out: Array[Rect2] = [one]
+	for e in holes:
+		var h: Rect2 = e
+		var next: Array[Rect2] = []
+		for q in out:
+			if not q.intersects(h):
+				next.append(q)
+				continue
+			var c: Rect2 = q.intersection(h)
+			for v in [Rect2(q.position, Vector2(c.position.x - q.position.x, q.size.y)), Rect2(Vector2(c.end.x, q.position.y), Vector2(q.end.x - c.end.x, q.size.y)),
+					Rect2(Vector2(c.position.x, q.position.y), Vector2(c.size.x, c.position.y - q.position.y)), Rect2(Vector2(c.position.x, c.end.y), Vector2(c.size.x, q.end.y - c.end.y))]:
+				var u: Rect2 = v
+				if u.size.x > 0.6 and u.size.y > 0.6:
+					next.append(u)
+		out = next
+	return out
+
+# 천장에서 쇠줄로 늘어뜨린 봉. 무대에서 등과 막을 거는 봉과 같다. 게임의 안내판이 여기에 걸린다. ropes 는 쇠줄을 맨 자리의 x 들, top 은 줄이 올라가는 높이다.
+func batten(x0: float, x1: float, y: float, z: float, top: float, ropes: Array) -> void:
+	var was: int = k._p.size()
+	k.card(z)
+	k.bar(Kit.S.CYL, Vector3(x0, y, z), Vector3(x1, y, z), 2.6, 2.6, Kit.M.PAINT, {"tint": DARK, "wear": 0.4, "r": 0.3, "b": Vector4(0.7, 0.0, 0.0, 0.8)})
+	for x in [x0, x1]:
+		k.put(Kit.S.CYL, Vector3(float(x), y, z), Vector3(3.3, 1.6, 3.3), Kit.M.RUBBER, {"rot": Vector3(0.0, 0.0, 90.0), "tint": DEEP, "r": 0.8})
+	for x in ropes:
+		p.plate(Vector3(float(x) - 2.2, y - 6.0, z - 3.2), Vector3(float(x) + 2.2, y + 3.6, z + 3.2), DEEP, 0.5)
+		p.rope(Vector3(float(x), top, z), Vector3(float(x), y - 5.0, z), 0.9, Parts.BLACK)
+	k.uncard()
+	settle(was)
