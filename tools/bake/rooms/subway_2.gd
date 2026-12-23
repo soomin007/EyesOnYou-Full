@@ -120,7 +120,7 @@ func _floor() -> void:
 	k.zone = "mid"
 	k.solid(Vector3(X0, GROUND, FAR - 20.0), Vector3(X1, GROUND + 10.0, -190.0), Kit.M.FLOOR, {"tint": Color(0.135, 0.130, 0.116), "b": Vector4(64.0, 0.22, 0.0, 0.0), "seed": 14, "takes": true}, {"sides": "t"})
 	k.zone = "hither"
-	k.solid(Vector3(X0, LOWER, WALK - 6.0), Vector3(X1, LOWER + 6.0, HITHER), Kit.M.FLOOR, {"tint": Color(0.090, 0.086, 0.078), "b": Vector4(64.0, 0.30, 0.0, 0.0), "seed": 15, "takes": true}, {"sides": "t", "look": "across"})
+	k.solid(Vector3(X0, LOWER, WALK - 6.0), Vector3(X1, LOWER + 6.0, HITHER), Kit.M.FLOOR, {"tint": Color(0.090, 0.086, 0.078), "b": Vector4(64.0, 0.04, 0.0, 0.0), "seed": 15, "takes": true}, {"sides": "t", "look": "across"})
 	k.zone = "near"
 
 # ── 천장 ──────────────────────────────────────────────────
@@ -200,13 +200,16 @@ func _steps() -> void:
 	# 내려다보는 총이 걸린 자리. 객차에는 받침판을 용접했고, 객차가 끝난 곳에서는 새 벽에서 팔이 나와 있다
 	for x in [700.0, 1550.0, 1780.0]:
 		p.plate(Vector3(float(x) - 19.0, 212.0, -1.0), Vector3(float(x) + 19.0, 223.0, 4.0), STEEL * 1.3, 0.5)
-	rl.bar(Vector3(2080.0, 219.0, -8.0), Vector3(WALL + 6.0, 219.0, -8.0), 3.4, 4.0, STEEL * 1.3)
-	rl.bar(Vector3(2106.0, 221.0, -8.0), Vector3(WALL + 6.0, 262.0, -8.0), 2.0, 2.0, STEEL * 1.1)
+	p.plate(Vector3(WALL - 3.0, 206.0, -24.0), Vector3(WALL, 272.0, WALL_Z - 1.0), STEEL * 0.9, 0.5)      # 새 벽의 옆면에 볼트로 붙인 받침판
+	rl.bar(Vector3(2080.0, 219.0, -12.0), Vector3(WALL - 2.0, 219.0, -12.0), 3.4, 4.0, STEEL * 1.3)
+	rl.bar(Vector3(2106.0, 221.0, -12.0), Vector3(WALL - 2.0, 262.0, -12.0), 2.0, 2.0, STEEL * 1.1)
 	# 무너진 보의 토막. 윗면이 발판이다
-	k.mass(Vector3(1330.0, 360.0, -58.0), Vector3(1430.0, GROUND, 6.4), {"sides": "tlr", "hollow": true})
+	k.mass(Vector3(1330.0, 360.0, -58.0), Vector3(1430.0, 392.0, 6.4), {"sides": "tlr", "hollow": true, "tol": 11.0})
 	k.put(Kit.S.RAGGED, Vector3(1380.0, 376.0, -26.0), Vector3(50.0, 16.0, 32.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.80, "r": 0.8, "wear": 0.8, "a": Vector4(9.0, 11.0, 0.8, 0.0), "b": Vector4(0.0, 0.0, 0.7, 0.5), "takes": true})
-	k.put(Kit.S.RAGGED, Vector3(1384.0, 405.0, -28.0), Vector3(43.0, 16.0, 29.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.62, "r": 0.8, "wear": 0.8, "a": Vector4(20.0, 13.0, 0.9, 0.0), "b": Vector4(0.0, 0.0, 0.9, 0.6), "seed": 5, "takes": true})
 	rl.lip(1331.0, 1429.0, 360.0, 3.6, 6.4)
+	k.close()
+	k.mass(Vector3(1341.0, 391.0, -57.0), Vector3(1427.0, GROUND, 1.0), {"sides": "lr", "hollow": true, "tol": 11.0})      # 밑에 깔린 토막. 위의 것보다 좁아서 덩어리를 나눠야 옆면이 구워진다
+	k.put(Kit.S.RAGGED, Vector3(1384.0, 405.0, -28.0), Vector3(43.0, 16.0, 29.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.62, "r": 0.8, "wear": 0.8, "a": Vector4(10.0, 11.0, 0.9, 0.0), "b": Vector4(0.0, 0.0, 0.9, 0.6), "seed": 5, "takes": true})
 	k.close()
 	rl.rebars(Vector3(1336.0, 386.0, -48.0), Vector3(1336.0, 386.0, 0.0), Vector3(-1.0, 0.10, 0.0), 30.0, 5)
 	rl.rebars(Vector3(1424.0, 392.0, -48.0), Vector3(1424.0, 392.0, 0.0), Vector3(1.0, 0.05, 0.0), 24.0, 4)
@@ -247,8 +250,8 @@ func _exit() -> void:
 	var back: float = -112.0
 	var top: float = MOUTH.y - MOUTH.z - 8.0
 	k.mass(Vector3(MOUTH.x - MOUTH.z - 8.0, top, back), Vector3(X1, GROUND, -16.0), {"sides": "", "hollow": true})
-	k.block(Vector3(MOUTH.x - MOUTH.z - 8.0, top, back), Vector3(door - 34.0, GROUND, -16.0), Kit.M.PAINT, skin)
-	k.block(Vector3(door + 34.0, top, back), Vector3(X1, GROUND, -16.0), Kit.M.PAINT, skin)
+	k.block(Vector3(MOUTH.x - MOUTH.z - 8.0, top, back), Vector3(door - 34.0, GROUND + 3.0, -16.0), Kit.M.PAINT, skin)      # 바닥 밑으로 조금 묻는다. 바닥에 맞추면 닿은 자리에 1px 틈이 비친다
+	k.block(Vector3(door + 34.0, top, back), Vector3(X1, GROUND + 3.0, -16.0), Kit.M.PAINT, skin)
 	k.block(Vector3(door - 34.0, top, back), Vector3(door + 34.0, GROUND - 162.0, -16.0), Kit.M.PAINT, skin)
 	k.close()
 	for x in [2302.0, 2358.0, 2414.0, 2560.0, 2640.0]:      # 철판을 버티는 살
@@ -297,9 +300,6 @@ func _wear() -> void:
 		k.mark(Kit.K.RUN, Vector3(float(e[0]), float(e[1]), WALL_Z), Vector2(float(e[2]), float(e[3])), Kit.F.WALL, Color(0.070, 0.050, 0.034), 0.6, Vector4(6.0, 0.35, 0.0, 0.0))
 	for e in [[300.0, -120.0, 90.0, 24.0], [1160.0, -90.0, 120.0, 30.0], [1880.0, -130.0, 80.0, 22.0]]:
 		k.mark(Kit.K.POOL, Vector3(float(e[0]), GROUND, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color.BLACK, 1.0)
-	k.zone = "hither"
-	# 나가는 문의 불빛이 비치는 자리에만 물이 고여 있다. 객차 앞의 바닥에 고인 물은 어두운 고가 밑을 비춰 검은 얼룩으로만 보였다
-	k.mark(Kit.K.POOL, Vector3(2470.0, LOWER, 372.0), Vector2(150.0, 58.0), Kit.F.TOP, Color.BLACK, 1.0)
 
 # ── 빛 ────────────────────────────────────────────────────
 

@@ -237,10 +237,12 @@ func gates(xs: Array, y: float, z: float, o: Dictionary = {}) -> void:
 	var open_: Array = o.get("open", [])
 	for i in xs.size():
 		var x: float = float(xs[i])
+		_open(Vector3(x - 6.6, y - 33.0, z - deep - 0.6), Vector3(x + 6.6, y, z + 0.6), {"sides": "lrt"})      # 윗면이 좁고 길어서 따로 적어야 구워진다
 		k.block(Vector3(x - 6.0, y - 31.0, z - deep), Vector3(x + 6.0, y, z), Kit.M.PAINT, {"tint": tint, "wear": 0.5, "r": 2.4, "b": Vector4(0.7, 0.0, 0.0, 0.2), "takes": true})
 		k.block(Vector3(x - 6.6, y - 33.0, z - deep - 0.6), Vector3(x + 6.6, y - 30.4, z + 0.6), Kit.M.PAINT, {"tint": tint * 0.5, "wear": 0.5, "r": 1.0, "b": Vector4(0.6, 0.0, 0.0, 0.8)})
 		k.block(Vector3(x - 3.6, y - 27.0, z - 1.0), Vector3(x + 3.6, y - 20.0, z + 0.4), Kit.M.PLAIN, HOLE)
 		k.block(Vector3(x - 7.0, y - 3.0, z - deep - 1.0), Vector3(x + 7.0, y, z + 1.0), Kit.M.PAINT, {"tint": tint * 0.4, "wear": 0.7})
+		_shut()
 		if i + 1 < xs.size() and float(xs[i + 1]) - x < 48.0:
 			var gap: float = float(xs[i + 1]) - x - 12.0
 			for s in [-1.0, 1.0]:
@@ -770,9 +772,11 @@ func carriage(x: float, y: float, z1: float = 6.4, o: Dictionary = {}) -> void:
 		lip(x - hl + 1.0, x + hl - 1.0, y - ROOF, 3.4, z1, 0.15)
 	for e in [[-168.0, 52.0], [142.0, 60.0]]:      # 지붕의 환풍기. 걷는 자리보다 뒤에 있고 윗면은 검다
 		var vx: float = x + float(e[0]) * wide
+		_open(Vector3(vx - float(e[1]), y - ROOF - 9.6, zb + 6.0), Vector3(vx + float(e[1]), y - ROOF + 1.0, zc - 8.0), {"sides": "lrt", "hollow": true})      # 얇아서 저절로는 옆면이 구워지지 않는다. 비켜서면 그 자리로 뒤의 벽이 비친다
 		p.plate(Vector3(vx - float(e[1]), y - ROOF - 9.0, zb + 6.0), Vector3(vx + float(e[1]), y - ROOF + 1.0, zc - 8.0), Color(0.070, 0.072, 0.071), 0.6)
 		k.block(Vector3(vx - float(e[1]) + 0.6, y - ROOF - 9.6, zb + 6.6), Vector3(vx + float(e[1]) - 0.6, y - ROOF - 8.6, zc - 8.6), Kit.M.PLAIN, DULL)
 		k.block(Vector3(vx - float(e[1]) + 6.0, y - ROOF - 7.0, zc - 8.4), Vector3(vx + float(e[1]) - 6.0, y - ROOF - 1.6, zc - 6.4), Kit.M.PAINT, {"shape": Kit.S.SLATS, "tint": DEEP, "a": Vector4(2.8, 0.5, 0.7, 0.0)})
+		_shut()
 	# 양 끝의 벽
 	for s in [-1.0, 1.0]:
 		k.block(Vector3(x + hl * float(s) - (3.0 if float(s) > 0.0 else 0.0), y - ROOF + 4.0, zb), Vector3(x + hl * float(s) + (0.0 if float(s) > 0.0 else 3.0), y - 28.0, zf), Kit.M.PAINT, skin)
@@ -907,12 +911,17 @@ func _bogie(x: float, y: float, z: float, zf: float) -> void:
 
 # 운전실이 있는 끝. 앞유리와 꺼진 전조등, 아래의 배장기를 붙인다.
 func _cab(x: float, y: float, zb: float, zf: float, s: float, tint: Color) -> void:
+	_open(Vector3(minf(x, x + 9.0 * s), y - ROOF + 1.0, zb + 2.0), Vector3(maxf(x, x + 9.0 * s), y - 26.0, zf - 1.0), {"sides": "lrt"})      # 윗면이 좁고 길어서 따로 적어야 구워진다
 	k.block(Vector3(minf(x, x + 9.0 * s), y - ROOF + 1.0, zb + 2.0), Vector3(maxf(x, x + 9.0 * s), y - 26.0, zf - 1.0), Kit.M.PAINT, {"tint": tint, "wear": 0.55, "r": 5.0, "b": Vector4(0.9, 0.0, 0.0, 0.0), "takes": true})
+	_shut()
 	for e in [[zb + 9.0, zb + 37.0], [zf - 36.0, zf - 8.0]]:
 		k.block(Vector3(minf(x + 7.6 * s, x + 9.8 * s), y - 100.0, float(e[0])), Vector3(maxf(x + 7.6 * s, x + 9.8 * s), y - 66.0, float(e[1])), Kit.M.PANE, {"tint": Color(0.02, 0.02, 0.02), "b": Vector4(0.0, 0.0, 0.8, 1.0)})
 	for e in [zb + 18.0, zf - 17.0]:
 		k.put(Kit.S.CYL, Vector3(x + 9.4 * s, y - 44.0, float(e)), Vector3(5.0, 1.2, 5.0), Kit.M.PANE, {"rot": Vector3(0.0, 0.0, 90.0), "tint": Color(0.05, 0.05, 0.05), "b": Vector4(0.0, 0.0, 0.7, 1.0)})
-	k.put(Kit.S.TAPER, Vector3(x + 7.0 * s, y - 14.0, (zb + zf) * 0.5), Vector3(4.0, 9.0, 40.0), Kit.M.PAINT, {"tint": DEEP, "a": Vector4(1.0, 1.5, 0.0, 1.0), "wear": 0.6})
+	var skirt := Vector3(x + 7.0 * s, y - 15.5, (zb + zf) * 0.5)      # 위 끝이 몸의 아래 끝(y - 26)에 닿는다
+	_open(skirt - Vector3(6.0, 10.5, 40.0), skirt + Vector3(6.0, 10.5, 40.0), {"sides": "lr", "tol": 8.0})      # 아래가 넓은 판이라 가장 넓은 데에 둘레를 맞춘다
+	k.put(Kit.S.TAPER, skirt, Vector3(4.0, 10.5, 40.0), Kit.M.PAINT, {"tint": DEEP, "a": Vector4(1.0, 1.5, 0.0, 1.0), "wear": 0.6})
+	_shut()
 
 # 두 객차 사이의 이음. 주름진 통로와 연결기, 늘어진 전선이다. cover 를 켜면 위에 발판을 덮어 지붕에서 지붕으로 건널 수 있다.
 # x0 과 x1 은 두 객차의 끝, y 는 레일의 윗면이다.
