@@ -162,6 +162,19 @@ func barrel(x0: float, x1: float, y: float, z: float, r: float) -> int:
 	_fold = folds.size() - 1
 	return _fold
 
+# 앞뒤로 기운 면을 연다. line 은 위에서 아래로 적은 [y, z] 의 배열이고, 그 꺾은 선을 가로로 x0 에서 x1 까지 밀어낸 것이 면이다. unfold 로 닫는다.
+# 눈앞으로 내려오는 경사로, 뒤로 물러나며 높아지는 지붕이나 제방에 쓴다. 면에서 몇 px 안에 있는 것만 함께 담는다.
+func slope(x0: float, x1: float, line: Array) -> int:
+	var sees: Array = []
+	for i in line.size() - 1:
+		var y0: float = float(line[i][0])
+		var z0: float = float(line[i][1])
+		var n := Vector2(z0 - float(line[i + 1][1]), float(line[i + 1][0]) - y0).normalized()      # 눈 쪽을 보는 방향(y, z)
+		sees.append([0.0, n.x, n.y * (EYE_D - z0) - n.x * y0])
+	folds.append({"a": Vector2.ZERO, "b": Vector2.ZERO, "y0": x0, "y1": x1, "eye": NAN, "knots": line, "sees": sees, "zone": zone, "sprite": sprite})
+	_fold = folds.size() - 1
+	return _fold
+
 func unfold() -> void:
 	_fold = -1
 
@@ -832,11 +845,11 @@ func _thin() -> Array:
 			if int(_p[i]["fold"]) == m:
 				ids.append(i)
 		var moving: bool = str(g["sprite"]) != ""
-		if g.has("knots"):                 # 누운 통. 가로로는 나란히, 위아래로는 통의 높이에서 가장 가까운 눈높이에서 본다
+		if g.has("knots"):                 # 누운 통이나 앞뒤로 기운 면. 가로로는 나란히, 위아래로는 그 높이에서 가장 가까운 눈높이에서 본다
 			var ks: Array = g["knots"]
 			var way: Dictionary = {"kind": "fold", "zone": g["zone"], "sprite": g["sprite"], "side": "x", "look": "", "prims": ids, "tol": 0.0, "planes": [], "sees": g["sees"],
 				"axis": 1, "span": [g["y0"], g["y1"]], "knots": ks,
-				"eye": Vector2(clampf((float(g["y0"]) + float(g["y1"])) * 0.5, float(view[0]), float(view[1])), abreast(float(ks[0][0]), float(ks[7][0]), moving))}
+				"eye": Vector2(clampf((float(g["y0"]) + float(g["y1"])) * 0.5, float(view[0]), float(view[1])), abreast(float(ks[0][0]), float(ks[ks.size() - 1][0]), moving))}
 			way["box"] = _fold_box(way, moving)
 			if (way["box"] as Rect2).size.x >= 1.0 and (way["box"] as Rect2).size.y >= 1.0:
 				out.append(_eyed(way))
