@@ -14,6 +14,8 @@ static func build(stage: Node2D, layout: Dictionary, world: Vector2, ground_y: f
 	if layout.is_empty():
 		return false
 	var c: RoomCtx = RoomCtx.make(stage, layout, world, ground_y, camera_mode)
+	if BakedRoom.build(c):   # 3D 로 구운 그림이 있는 방(견본). 스위치가 꺼져 있으면 늘 거짓이다
+		return true
 	var key: String = "%s:%d:%d:%s" % [c.rid, c.seg, c.act, c.view]
 	if _kept.has(key):
 		for part in _kept[key]:

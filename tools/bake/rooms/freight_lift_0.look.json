@@ -1,0 +1,48 @@
+{
+ "exposure": 1.7,
+ "white": [1.0, 1.072, 1.0],
+ "cool": [0.95, 0.99, 1.06],
+ "warm": [1.03, 1.0, 0.95],
+ "lift": 0.012,
+ "halo": 0.1,
+ "halo_from": 1.2,
+ "halo_top": 7.0,
+ "sharp": 0.5,
+ "layers": {
+  "beam": {
+   "gain": 1.5
+  },
+  "far": {
+   "exposure": 1.42,
+   "sharp": 0.0,
+   "mist": {
+    "from": 200,
+    "to": 600,
+    "blur": 42,
+    "amount": 0.62,
+    "dim": 0.58
+   },
+   "calm": 1.6
+  },
+  "mid": {
+   "exposure": 1.65,
+   "sharp": 0.2,
+   "calm": 1.6
+  },
+  "front": {
+   "sharp": 0.0
+  },
+  "giant": {
+   "exposure": 1.65,
+   "sharp": 0.2,
+   "calm": 1.6
+  },
+  "beam_b": {
+   "gain": 1.5
+  },
+  "floor": {
+   "shade": [546, 600, 1.0, 0.6],
+   "knee": [0.24, 0.5]
+  }
+ }
+}
