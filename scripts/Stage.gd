@@ -313,7 +313,7 @@ func _build_camera() -> void:
 
 # 방 전체가 화면에 들어오는 배율. 화면비가 어떻든 맞는다.
 func _fit_arena_camera() -> void:
-	if camera == null or not is_instance_valid(camera):
+	if camera == null or not is_instance_valid(camera) or not is_inside_tree():
 		return
 	var seen: Vector2 = get_viewport().get_visible_rect().size
 	var fit: float = minf(seen.x / _world_size.x, seen.y / _world_size.y)

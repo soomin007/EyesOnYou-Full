@@ -106,6 +106,8 @@ func _process(_delta: float) -> void:
 	var target: float = PLAY_UI_SCALE if play else MENU_UI_SCALE
 	var win: Window = get_window()
 	if win != null and not is_equal_approx(win.content_scale_factor, target):
+		# 여기서 뷰포트의 size_changed 가 나간다. 장면이 바뀌는 사이라 앞 장면은 트리에서 떨어졌어도 아직 듣고 있다.
+		# 그 신호를 듣는 함수는 is_inside_tree() 부터 본다.
 		win.content_scale_factor = target
 
 func _input(event: InputEvent) -> void:

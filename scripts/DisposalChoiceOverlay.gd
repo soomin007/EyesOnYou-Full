@@ -69,6 +69,8 @@ class Page:
 		UiKit.enter(self, 0.0, 0.0, 0.4)
 
 	func _layout(hold: float) -> void:
+		if not is_inside_tree():
+			return
 		var view: Vector2 = get_viewport().get_visible_rect().size
 		if view.x < 8.0:
 			return

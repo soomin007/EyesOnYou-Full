@@ -95,6 +95,8 @@ func _on_input_kind_changed(_kind: String) -> void:
 		hold_hint.text = _hold_hint_text()
 
 func _layout() -> void:
+	if not is_inside_tree():
+		return
 	var view: Vector2 = get_viewport().get_visible_rect().size
 	if view.x < 8.0:
 		return
