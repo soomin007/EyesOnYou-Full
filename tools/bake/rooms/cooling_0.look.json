@@ -1,5 +1,5 @@
 {
- "exposure": 1.8,
+ "exposure": 1.95,
  "white": [0.985, 1.02, 0.99],
  "cool": [0.95, 1.0, 1.02],
  "warm": [1.02, 1.0, 0.96],
@@ -10,7 +10,7 @@
  "halo_top": 7.0,
  "sharp": 0.5,
  "layers": {
-  "beam": {"gain": 0.3},
+  "beam": {"gain": 1.0},
   "sky": {"sharp": 0.0},
   "far": {"sharp": 0.0, "calm": 1.6},
   "mid": {"sharp": 0.2, "calm": 1.6},

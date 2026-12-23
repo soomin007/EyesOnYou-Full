@@ -110,7 +110,11 @@ func duct(pts: Array, r: float, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
 	var tint: Color = o.get("tint", SHEET)
 	var bend: float = float(o.get("bend", r * 1.15))
+	var seat: float = (pts[0] as Vector3).z + r * 0.15      # 굵은 관은 배보다 테두리가 눈에 띄므로 그림을 테두리의 깊이에 가깝게 둔다
+	k.card(seat)
 	run(pts, r, {"bend": bend, "mat": Kit.M.GALV, "tint": tint, "b": CLEAN})
+	for i in range(was, k._p.size()):      # 아연 철판은 저절로 얼룩을 받지 않는다. 덕트에는 글자를 칠하므로 받게 한다
+		k._p[i]["takes"] = true
 	for i in pts.size() - 1:
 		var a: Vector3 = pts[i]
 		var b: Vector3 = pts[i + 1]
@@ -123,19 +127,18 @@ func duct(pts: Array, r: float, o: Dictionary = {}) -> void:
 		var long_: float = (b - a).length()
 		var at: float = 1.5
 		while at < long_ - 1.0:      # 토막을 이은 테. 관과 한 장에 담는다. 굵은 관의 테를 옆면으로 나누면 검은 초승달만 남아 관이 끊겨 보인다
-			k.card(a.z + r * 0.6)
 			rod(a + d * (at - 1.5), a + d * (at + 1.5), r + 1.7, tint * 0.80, Kit.M.GALV, {"b": CLEAN})
-			k.uncard()
 			at += g.randf_range(86.0, 128.0)
 			if long_ - at < 40.0:
 				at = maxf(at, long_ - 1.5)
+	k.uncard()
 	for e in o.get("hang", []):      # 관을 한 바퀴 감아 천장에 매단 띠쇠. 검게 칠하면 관이 거기서 끊긴 것처럼 보이므로 관과 같은 철판이다
 		var x: float = float(e)
 		var c := Vector3(x, 0.0, 0.0)
 		for i in pts.size() - 1:
 			if absf((pts[i] as Vector3).y - (pts[i + 1] as Vector3).y) < 1.0 and (pts[i] as Vector3).x < x and (pts[i + 1] as Vector3).x > x:
 				c = Vector3(x, (pts[i] as Vector3).y, (pts[i] as Vector3).z)
-		k.card(c.z + r * 0.6)
+		k.card(seat)
 		rod(c - Vector3(3.0, 0.0, 0.0), c + Vector3(3.0, 0.0, 0.0), r + 1.4, tint * 0.86, Kit.M.GALV, {"b": CLEAN})
 		k.uncard()
 		for s in [-1.0, 1.0]:
@@ -147,7 +150,7 @@ func reducer(x0: float, x1: float, y: float, z: float, r0: float, r1: float, o: 
 	var was: int = k._p.size()
 	var tint: Color = o.get("tint", SHEET)
 	var big: float = maxf(r0, r1)
-	k.card(z + big * 0.6)
+	k.card(z + big * 0.15)
 	k.put(Kit.S.CONE, Vector3((x0 + x1) * 0.5, y, z), Vector3(big, (x1 - x0) * 0.5, big), Kit.M.GALV, {"rot": Vector3(0.0, 0.0, -90.0), "tint": tint, "a": Vector4(r0, r1, 0.0, 0.0), "b": CLEAN, "seed": 61})
 	for e in [[x0, r0], [x1, r1]]:
 		rod(Vector3(float(e[0]) - 1.5, y, z), Vector3(float(e[0]) + 1.5, y, z), float(e[1]) + 1.7, tint * 0.80, Kit.M.GALV, {"b": CLEAN})
@@ -258,13 +261,22 @@ func sash(x0: float, x1: float, y0: float, y1: float, z: float, posts: Array = [
 		p.plate(Vector3(float(e[0]), float(e[2]) - w * 0.42, z + 2.0 - deep), Vector3(float(e[1]), float(e[2]) + w * 0.42, z + 2.0), tint, 0.3)
 	k.uncard()
 
+# 굵은 H 형강. 기둥은 넓은 면이 앞을 보고, 보는 위아래로 넓은 면이 놓인다. 속의 판이 두 넓은 면 사이로 깊이 들어가 있어서, 그냥 놓으면 옆이나 앞에서 그 자리로 뒤가 비친다.
+# 그래서 들어간 데까지 한 덩어리로 본다. a 와 b 는 가운데 줄의 두 끝이고 세로나 가로로 곧아야 한다. w 는 넓은 면의 반 너비(보에서는 반 높이), d 는 앞뒤의 반 두께다.
+func steel(a: Vector3, b: Vector3, w: float, d: float, tint: Color = MACHINE, wear: float = 0.24) -> void:
+	var up: bool = absf(b.y - a.y) > absf(b.x - a.x)
+	var h: Vector3 = Vector3(w, 0.0, d) if up else Vector3(0.0, w, d)
+	_open(Vector3(minf(a.x, b.x), minf(a.y, b.y), a.z) - h, Vector3(maxf(a.x, b.x), maxf(a.y, b.y), a.z) + h, {"sides": "lr" if up else "tb", "tol": maxf(w, d * 2.0) + 1.0})
+	p.beam(a, b, w, d, tint, wear, 0.0 if up else 90.0, 2.4, 2.8)
+	_shut()
+
 # ── 발판 ──────────────────────────────────────────────────
 
 # 철골 기둥에 매달린 점검 발판. 기둥에서 나온 보가 판을 들고, 빗살이 그 보를 기둥으로 받친다. x 는 기둥의 가운데, y 는 밟는 윗면, foot 은 기둥이 선 땅, head 는 기둥의 꼭대기다.
 # z0 은 기둥의 앞면이다.
 func mast_deck(x: float, x0: float, x1: float, y: float, foot: float, head: float, z0: float = -118.0, z1: float = 6.4) -> void:
 	var was: int = k._p.size()
-	p.beam(Vector3(x, head, z0 - 15.0), Vector3(x, foot, z0 - 15.0), 17.0, 15.0, MACHINE, 0.42, 0.0, 2.4, 2.8)
+	steel(Vector3(x, head, z0 - 15.0), Vector3(x, foot, z0 - 15.0), 17.0, 15.0)
 	base(Vector3(x, foot, z0 - 15.0), 25.0, MACHINE)
 	_deck(x0, x1, y, z0 + 1.0, z1, {})
 	for e in [[z0 + 5.0, 14.0], [z1 - 12.0, 14.0]]:      # 판의 앞뒤를 가로지르는 두 보

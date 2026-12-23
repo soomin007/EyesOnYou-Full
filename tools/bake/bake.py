@@ -69,13 +69,14 @@ def glyph_sheet(words: dict, path: Path) -> dict:
     d = ImageDraw.Draw(sheet)
     x, y, row = 8, 8, 0
     table = {}
-    for key, (word, px, stencil) in words.items():
+    for key, (word, px, stencil, *more) in words.items():
         font = ImageFont.truetype(str(ROOT / "assets/fonts/Pretendard-Regular.otf"), px)
-        l, t, r, b = d.textbbox((0, 0), word, font=font, stroke_width=max(1, px // 14))
+        bold = int(more[0]) if more else max(1, px // 14)      # 획에 덧대는 굵기. 받침이 있는 한글을 작게 적을 때는 속이 메지 않게 words.json 의 넷째 값으로 줄인다
+        l, t, r, b = d.textbbox((0, 0), word, font=font, stroke_width=bold)
         w, h = r - l, b - t
         if x + w + 8 > 1024:
             x, y, row = 8, y + row + 12, 0
-        d.text((x - l, y - t), word, fill=255, font=font, stroke_width=max(1, px // 14))
+        d.text((x - l, y - t), word, fill=255, font=font, stroke_width=bold)
         if stencil:
             bar = max(2, px // 12)
             d.rectangle((x - 2, y + h * 0.5 - bar / 2, x + w + 2, y + h * 0.5 + bar / 2), fill=0)
