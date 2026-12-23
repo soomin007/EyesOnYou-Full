@@ -108,6 +108,10 @@ static func shape(ci: CanvasItem, kind: int, center: Vector2, half: Vector2, col
 	var src := Rect2(Vector2(float(kind) * 4.0 - 1.0, float(pack) * 4.0 - 1.0), Vector2(2.0, 2.0))
 	ci.draw_texture_rect_region(_dot, Rect2(center - half, half * 2.0), src, col, false, false)
 
+# 총알의 그림이 보이는 총구에서 판정의 선으로 모이는 길. off 는 총구가 그 선에서 벗어난 만큼, u 는 모이는 구간을 지나온 비율이다.
+static func merge(off: Vector2, u: float) -> Vector2:
+	return off * (1.0 - smoothstep(0.0, 1.0, u))
+
 # 두 점을 잇는 꺾인 전기 한 가닥을 제 _draw에서 그린다. sway는 옆으로 벗어나는 폭(px)이고, form이 바뀌면 모양이 바뀐다.
 # 밝기는 부르는 쪽이 준 그대로 흔들리지 않는다. 모양은 초당 열 번쯤 바꿔도 되지만 밝기 변화는 초당 3회를 넘기지 않는다.
 static func bolt(ci: CanvasItem, a: Vector2, b: Vector2, sway: float, col: Color, form: int) -> void:

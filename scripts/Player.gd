@@ -547,6 +547,7 @@ func _spawn_bullet(idx: int, total: int) -> void:
 	var muzzle_x: float = ATTACK_MUZZLE_X * float(facing)
 	var muzzle_y: float = ATTACK_MUZZLE_Y
 	b.global_position = global_position + Vector2(muzzle_x, muzzle_y)
+	b.muzzle = Callable(visual, "muzzle_at")
 	get_parent().add_child(b)
 
 # 발사 시점 최근접 생존 적 거리(플레이 습관 프로필 · 교전 거리 표본). 적이 없으면 -1(표본 제외).

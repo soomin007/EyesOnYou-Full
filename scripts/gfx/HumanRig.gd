@@ -24,6 +24,7 @@ class Stance:
 	var turn: float = 0.0              # 가슴이 도는 각도. 양수면 보는 쪽 어깨가 앞으로 나오고 먼 쪽 어깨가 물러난다
 	var hips: float = 0.0              # 골반이 돌아 보는 쪽 엉덩이 관절이 앞으로 나온 거리
 	var drop: float = 0.0              # 두 어깨가 처진 거리
+	var nod: Vector2 = Vector2.ZERO    # 목을 빼거나 움츠려 머리가 옮겨 간 거리. 뺨을 개머리에 댈 때 쓴다
 
 	func copy(o: Stance) -> void:
 		hip = o.hip
@@ -40,6 +41,7 @@ class Stance:
 		turn = o.turn
 		hips = o.hips
 		drop = o.drop
+		nod = o.nod
 
 	func toward(o: Stance, k: float) -> void:
 		if k <= 0.0:
@@ -58,6 +60,7 @@ class Stance:
 		turn = lerpf(turn, o.turn, k)
 		hips = lerpf(hips, o.hips, k)
 		drop = lerpf(drop, o.drop, k)
+		nod = nod.lerp(o.nod, k)
 
 	# 두 발을 맞바꾼다. 어느 발이 앞에 있었는지에 따라 같은 자세를 거울처럼 쓴다.
 	func swap_feet() -> void:
@@ -183,6 +186,10 @@ var _shot: FxSprite = null          # 총구 불꽃. 처음 쏠 때 만든다
 var _shot_k: float = 0.0            # 직전 프레임의 반동
 var _shots: int = -1                # 마지막으로 본 발사 횟수
 var phase: float = 0.0              # 걸음 위상 0~1
+var _duty: float = 0.0              # 지금 딛는 비율. 두 걸음을 섞는 인물(stride_between)만 0 보다 크다
+var eye: Vector2 = Vector2(3.2, -5.6)       # 머리뼈에서 눈까지. 겨눌 때 이 자리가 조준경 뒤에 온다
+var butt: Vector2 = Vector2(-8.8, -0.8)     # 총에서 어깨에 닿는 개머리 끝
+var sight: Vector2 = Vector2(-3.0, -4.6)    # 총에서 눈이 오는 자리. 조준경 바로 뒤다
 var _stand: float = 1.0             # 땅을 딛고 있는 정도. 발밑 그늘의 크기다
 var _ground: float = 0.0            # 마지막으로 딛은 바닥의 높이(월드). 뛰어오르면 그늘은 바닥에 남아 사라진다
 var _g: Stance = Stance.new()       # 땅에 있을 때
@@ -201,12 +208,20 @@ const WALK_KEYS: Array = [
 	[0.00, 1.00, 0.0, -0.32], [0.08, 0.733, 0.0, 0.0], [0.38, -0.267, 0.0, 0.0], [0.60, -1.00, 0.0, 0.62],
 	[0.70, -0.92, -4.2, 0.80], [0.80, -0.10, -4.4, 0.35], [0.90, 0.78, -3.0, -0.10],
 ]
+# 총을 겨누고 걷는 걸음. 무릎을 굽힌 채 보폭을 줄이고, 발을 낮게 들어 뒤꿈치에서 발끝으로 굴린다. 두 발이 함께 뜨는 때가 거의 없어
+# 윗몸이 출렁이지 않는다. 무릎이 충격을 받아 내므로 총구가 흔들리지 않는다(docs/design/gfx_guide.md 의 "쏘는 자세").
+const STALK_DUTY: float = 0.46
+const STALK_KEYS: Array = [
+	[0.00, 1.00, 0.0, -0.30], [0.07, 0.70, 0.0, 0.0], [0.27, -0.17, 0.0, 0.0], [0.46, -1.00, 0.0, 0.66],
+	[0.55, -1.10, -3.6, 0.95], [0.67, -0.52, -5.4, 0.62], [0.80, 0.34, -4.6, 0.12], [0.92, 1.04, -2.0, -0.26],
+]
 const BREAST: int = X4               # 가슴 앞에 붙은 것. 가슴이 돌면 몸통 위를 앞뒤로 미끄러진다
 const PACK: int = X5                 # 등짐. 몸통보다 조금 늦게 따라온다
 const FACE: float = 0.55             # 가만히 있을 때 가슴이 보는 사람 쪽으로 돌아앉은 각도. 구운 몸통도 이 각도로 구웠다
 const SAMPLES: int = 64
 static var _run_path: PackedVector3Array = PackedVector3Array()
 static var _walk_path: PackedVector3Array = PackedVector3Array()
+static var _stalk_path: PackedVector3Array = PackedVector3Array()
 
 static func _bake(keys: Array, duty: float) -> PackedVector3Array:
 	var out := PackedVector3Array()
@@ -246,10 +261,24 @@ static func foot_path(run: bool, t: float) -> Vector3:
 	if _run_path.is_empty():
 		_run_path = _bake(RUN_KEYS, RUN_DUTY)
 		_walk_path = _bake(WALK_KEYS, WALK_DUTY)
-	var path: PackedVector3Array = _run_path if run else _walk_path
+	return _along(_run_path if run else _walk_path, t)
+
+static func _along(path: PackedVector3Array, t: float) -> Vector3:
 	var u: float = fposmod(t, 1.0) * float(SAMPLES)
 	var i: int = int(u) % SAMPLES
 	return path[i].lerp(path[(i + 1) % SAMPLES], u - floorf(u))
+
+# 달리기와 겨누고 걷기 사이의 발. m 이 0 이면 달리기, 1 이면 겨누고 걷기다. 딛고 있는 때와 떠 있는 때를 따로 섞으므로
+# 섞이는 동안에도 딛은 발은 땅이 흐르는 만큼만 뒤로 가고, 뗀 발이 땅을 다시 밟지 않는다.
+static func foot_between(t: float, m: float, duty: float) -> Vector3:
+	if _stalk_path.is_empty():
+		_stalk_path = _bake(STALK_KEYS, STALK_DUTY)
+	t = fposmod(t, 1.0)
+	if t < duty:
+		var u: float = t / duty
+		return Vector3(1.0 - 2.0 * u, 0.0, lerpf(foot_path(true, u * RUN_DUTY).z, _along(_stalk_path, u * STALK_DUTY).z, m))
+	var w: float = (t - duty) / (1.0 - duty)
+	return foot_path(true, lerpf(RUN_DUTY, 1.0, w)).lerp(_along(_stalk_path, lerpf(STALK_DUTY, 1.0, w)), m)
 
 # 걸음을 자세에 섞는다. dist 는 이번 프레임에 앞으로 간 거리(뒷걸음이면 음수), stride 는 한 바퀴에 가는 거리.
 # k 는 섞는 세기. 0 이면 서 있는 자세 그대로다.
@@ -264,6 +293,27 @@ func stride_into(s: Stance, run: bool, dist: float, stride: float, k: float, lif
 	s.ff = s.ff.lerp(Vector2(a.x * half, a.y * lift), k)
 	s.fa = lerpf(s.fa, a.z, k)
 	s.bf = s.bf.lerp(Vector2(c.x * half, c.y * lift), k)
+	s.ba = lerpf(s.ba, c.z, k)
+
+# 달리기와 겨누고 걷기 사이의 걸음을 자세에 섞는다. m 은 겨누고 걷는 정도, run_stride 와 stalk_stride 는 두 걸음의 한 바퀴다.
+# 딛는 비율이 바뀌면 위상도 옮겨서, 딛던 발은 딛던 대로, 뜬 발은 뜬 대로 이어지게 한다.
+func stride_between(s: Stance, m: float, dist: float, run_stride: float, stalk_stride: float, k: float) -> void:
+	var duty: float = lerpf(RUN_DUTY, STALK_DUTY, m)
+	if _duty > 0.0 and duty != _duty:
+		var base: float = 0.0 if phase < 0.5 else 0.5
+		var t: float = phase - base
+		phase = base + (t / _duty * duty if t < _duty else duty + (t - _duty) / (0.5 - _duty) * (0.5 - duty))
+	_duty = duty
+	var stride: float = lerpf(run_stride, stalk_stride, m)
+	phase = fposmod(phase + dist / stride, 1.0)
+	if k <= 0.0:
+		return
+	var half: float = stride * duty * 0.5
+	var a: Vector3 = foot_between(phase, m, duty)
+	var c: Vector3 = foot_between(phase + 0.5, m, duty)
+	s.ff = s.ff.lerp(Vector2(a.x * half, a.y), k)
+	s.fa = lerpf(s.fa, a.z, k)
+	s.bf = s.bf.lerp(Vector2(c.x * half, c.y), k)
 	s.ba = lerpf(s.ba, c.z, k)
 
 # 이번 프레임에 화면에서 옆으로 간 거리. 물리 보간 때문에 몸은 지금 속도보다 한 박자 늦게 그려진다. 속도에 dt 를 곱해 쓰면
@@ -302,7 +352,7 @@ func stir(ahead: float, fast: float, run: bool, stride: float, ground: bool, dt:
 	_running = run
 	if side == 0.0:
 		side = face()
-	var duty: float = RUN_DUTY if run else WALK_DUTY
+	var duty: float = _duty if _duty > 0.0 else (RUN_DUTY if run else WALK_DUTY)
 	turned = maxf(0.0, turned - dt * 6.0)
 	if side != _faced:
 		if _faced != 0.0:
@@ -412,6 +462,22 @@ func trail(dt: float, soft: float = 1.0) -> void:
 	var late: float = _jolt.follow(st.hip.y, 7.5, 0.34, dt)
 	st.drop += clampf(late * 0.55 * soft, -1.7, 1.7)
 	st.head += clampf(late * 0.050 * soft, -0.14, 0.14)
+
+# 총을 어깨에 붙인다(견착). 개머리 끝이 보는 쪽 어깨 앞에 닿고, 받치는 손이 총열 덮개를 쥐고, 고개를 숙여 뺨을 개머리에 댄다.
+# 몸이 먼저고 총이 따라간다. 그래서 몸을 낮추면 총구도 내려가고, 반동(push)은 총과 어깨가 함께 받는다.
+# k 는 총을 올린 정도, ang 은 총의 각도, tuck 은 목이 움직일 수 있는 거리다. 기울기와 어깨를 다 정한 뒤, solve 앞에서 부른다.
+const POCKET := Vector2(1.9, -0.6)   # 어깨 관절에서 개머리가 닿는 오목한 자리까지
+func shoulder_gun(k: float, ang: float, push: float, tuck: float = 3.0) -> void:
+	if k <= 0.0:
+		return
+	var sh: Vector2 = shoulder.rotated(st.lean) + Vector2(0.0, st.drop)          # 골반 기준
+	var slide: float = girth * (sin(FACE - st.turn) - sin(FACE))
+	var at: Vector2 = sh + Vector2(-0.4 - slide, 0.4 + st.turn * 0.8) + POCKET.rotated(st.lean) - (butt + Vector2(push, 0.0)).rotated(ang)
+	st.gun = st.gun.lerp(at - sh, k)
+	st.ga = lerpf(st.ga, ang, k)
+	st.two = lerpf(st.two, 1.0, k)
+	var want: Vector2 = at + sight.rotated(ang) - neck.rotated(st.lean) - eye.rotated(st.lean * 0.25 + st.head)
+	st.nod = st.nod.lerp(want.limit_length(tuck), k)
 
 # 등짐을 옮긴다. 가슴이 돌면 몸통을 돌아 앞뒤로 밀리고, 걸음마다 한 박자 늦게 덜컥인다. solve 다음에 부른다.
 # r 은 몸통 가운데에서 등짐까지, hz 는 흔들리는 빠르기(무거울수록 작다), loose 는 헐거운 정도다. 늦게 따라온 거리를 돌려준다.
@@ -637,7 +703,7 @@ func solve() -> void:
 	put(FOOT_B, reach(THIGH_B, SHIN_B, hb, bk, thigh, shin, 1.0), st.ba)
 	put(HIP, hip, st.lean * 0.35)
 	put(CHEST, hip, st.lean)
-	put(HEAD, tip(CHEST, neck), st.lean * 0.25 + st.head)
+	put(HEAD, tip(CHEST, neck) + st.nod, st.lean * 0.25 + st.head)
 	# 가슴이 돌면 두 어깨가 앞뒤로 엇갈린다. 두 손으로 쥔 총은 가슴 앞에 남고, 한 손으로 든 총은 그 어깨를 따라간다.
 	var sh: Vector2 = tip(CHEST, shoulder) + Vector2(0.0, st.drop)
 	var slide: float = girth * (sin(FACE - st.turn) - sin(FACE))

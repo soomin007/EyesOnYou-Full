@@ -19,6 +19,11 @@ var by_enemy: bool = true        # 포탑의 탄이면 false. 박자가 정해�
 var muzzle_flash: bool = true    # 쏘는 쪽의 몸 그림이 제 총구에 불꽃을 그리면 false (정찰병)
 const TAIL: float = 36.0         # 꼬리 길이(px). 셰이더(K_EBOLT)의 숫자와 같다
 var _flown: float = 0.0          # 날아온 거리. 꼬리는 이만큼까지만 자라서 쏜 적의 몸을 뚫고 나오지 않는다
+# 정찰병의 탄은 몸 가까이, 발에서 18px 위에서 태어난다. 그림만 보이는 총구에서 나와 MERGE 를 나아가는 동안 판정의 선으로 모인다.
+const MERGE: float = 75.0
+var muzzle: Callable = Callable()    # 보이는 총구의 자리를 묻는 곳(GuardRig.muzzle_at)
+var _lead: float = 0.0           # 태어난 자리에서 보이는 총구까지. 가는 쪽으로 잰다
+var _lift: Vector2 = Vector2.ZERO    # 보이는 총구가 판정의 선에서 벗어난 만큼
 
 func _ready() -> void:
 	add_to_group("enemy_bullet")   # BotDriver 회피 감지용(사람의 "날아오는 탄 보고 피하기" 근사)
@@ -45,15 +50,26 @@ func _ready() -> void:
 # 적의 탄은 붉은 껍질에 하얀 심을 넣은 둥근 알이다. 요원의 노란 꼬리탄과 색으로도 모양으로도 갈린다.
 # 로컬 +x = 진행 방향. 그림이 판정(10x5)보다 1px쯤 커서 스쳤을 때 억울하지 않다.
 func _draw() -> void:
-	Fx.shape(self, FxRecipes.K_EBOLT, Vector2(-12.0, 0.0), Vector2(28.0, 12.0), Fx.ENEMY_SHOT, minf(1.0, (_flown + 4.0) / TAIL))
+	var past: float = _flown - _lead
+	if past < 0.0:
+		return
+	if _lift != Vector2.ZERO:
+		draw_set_transform(Fx.merge(_lift, past / MERGE).rotated(-rotation))
+	Fx.shape(self, FxRecipes.K_EBOLT, Vector2(-12.0, 0.0), Vector2(28.0, 12.0), Fx.ENEMY_SHOT, minf(1.0, (past + 4.0) / TAIL))
 
 func _show_muzzle() -> void:
 	if is_inside_tree() and velocity != Vector2.ZERO:
 		Fx.muzzle(get_parent(), global_position, velocity.normalized(), Fx.ENEMY_FLASH, 0.9)
 
 func _process(delta: float) -> void:
+	if muzzle.is_valid():
+		var way: Vector2 = velocity.normalized()
+		var to: Vector2 = (muzzle.call() as Vector2) - global_position
+		_lead = clampf(to.dot(way), 0.0, 40.0)
+		_lift = (to - way * to.dot(way)).limit_length(14.0)
+	muzzle = Callable()
 	position += velocity * delta
-	if _flown < TAIL:
+	if _flown < TAIL + _lead + MERGE:
 		_flown += velocity.length() * delta
 		queue_redraw()
 	lifetime -= delta

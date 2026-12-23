@@ -3,7 +3,8 @@ extends HumanRig
 
 # 요원. 밝은 전투복에 검은 얼굴 가리개, 가슴에서 빛나는 푸른 장치.
 # 밝은 몸은 어두운 시설에서 눈이 먼저 가게 하고, 검은 가리개와 총과 장화는 밝은 배경에서도 윤곽이 남게 한다.
-# 총구는 판정과 같은 자리(앞으로 13, 발에서 위로 31)에 온다.
+# 총은 개머리판이 있는 짧은 소총이다. 달릴 때는 내려 들고, 쏠 때만 몸을 낮추며 어깨에 붙인다(docs/design/gfx_guide.md 의 "쏘는 자세").
+# 총알이 태어나는 자리는 발에서 위로 31 이고 보이는 총구는 그보다 조금 높다. 그 사이는 총알의 그림(Bullet)이 잇는다.
 
 const SUIT := Color(0.755, 0.79, 0.84)          # 소매와 바지
 const HOOD := Color(0.72, 0.755, 0.81)         # 두건과 옷자락
@@ -18,9 +19,11 @@ const VISOR := Color(0.52, 0.94, 1.0)
 const HOT := Color(1.0, 0.56, 0.18)
 const REVIVE := Color(0.35, 0.95, 0.60)
 
-const MUZZLE := Vector2(13.0, -31.0)
-const GUN_LEN: float = 9.6           # 손잡이에서 총구까지. 사격 강화로 총신이 길어져도 겨누는 기준은 이 길이다
+const GUN_LEN: float = 15.8          # 손잡이에서 총구까지. 화력 강화로 조금 길어진다(_tip_x). 개머리까지 모두 24.6 이고, 사람 키로 치면 83cm 다
+const BORE: float = -1.8             # 총에서 총열의 높이
 const STRIDE: float = 112.0          # 달리기 한 바퀴(두 걸음)에 가는 거리. 초당 네 걸음쯤이다
+const STALK: float = 70.0            # 겨누고 걸을 때의 한 바퀴. 보폭을 줄여 발을 자주 옮긴다
+const HOLD: float = 0.50             # 마지막 발을 쏜 뒤 총을 어깨에 두는 시간. 쏘는 동안 느려지는 시간(Player._FIRE_SLOW_DURATION)보다 조금 길다
 const WING_NEAR: int = X1
 const WING_FAR: int = X2
 
@@ -29,7 +32,8 @@ var tiers: Dictionary = {}
 var _air: float = 0.0
 var _dash: float = 0.0
 var _hide: float = 0.0
-var _aim: float = 0.0
+var _aim: float = 0.0                # 총을 어깨에 올린 정도. 쏘는 순간 바로 1 이 된다
+var _low: float = 0.0                # 겨누느라 몸을 낮춘 정도. 총보다 몇 프레임 늦게 따라온다
 var _kick: float = 0.0
 var _run: float = 0.0
 var _land: float = 0.0
@@ -39,6 +43,7 @@ var _land_k: float = 0.0
 var _flip: float = 0.0               # 두 번째 도약의 공중제비. 0 에서 1 까지 한 바퀴다
 var _jumps: int = 0
 var _gait: Gait = Gait.new(2.5, 0.125, 0.065, 0.55, 0.30, 1.5)
+var _creep: Gait = Gait.new(0.45, 0.23, 0.0, 0.05, 0.30, 1.2)       # 겨누고 걷기. 윗몸은 거의 그대로 있고 골반만 돈다
 var _was_ground: bool = true
 var _fall: float = 0.0
 var _cd: float = 0.0
@@ -55,12 +60,23 @@ var _glide_pose: Stance = Stance.new()
 var _throw_pose: Stance = Stance.new()
 var _dash_pose: Stance = Stance.new()
 var _hide_pose: Stance = Stance.new()
+var _fire_pose: Stance = Stance.new()
 var _tuck_pose: Stance = Stance.new()
 
 func _init() -> void:
 	keep_scale = true
 	limp = deg_to_rad(30.0)
 	edge_light = Vector3(0.62, 1.30, 2.00)
+	grip_b = Vector2(6.8, -0.1)
+	# 겨눈 자세. 무릎을 굽혀 몸을 낮추고 앞으로 기댄다. 먼 쪽 어깨가 앞으로 나가 총열 덮개를 받친다.
+	_fire_pose.hip = Vector2(0.2, -20.2)
+	_fire_pose.lean = 0.26
+	_fire_pose.head = 0.24
+	_fire_pose.turn = -0.30
+	_fire_pose.drop = -0.5
+	_fire_pose.ff = Vector2(8.4, 0.0)
+	_fire_pose.bf = Vector2(-11.0, 0.0)
+	_fire_pose.ba = 0.36
 	_dash_pose.hip = Vector2(-1.0, -18.0)
 	_dash_pose.lean = 1.02
 	_dash_pose.head = -0.62
@@ -95,8 +111,8 @@ func _init() -> void:
 	_tuck_pose.fa = 0.85
 	_tuck_pose.bf = Vector2(4.6, -11.5)
 	_tuck_pose.ba = 1.05
-	_tuck_pose.gun = Vector2(6.4, 7.6)
-	_tuck_pose.ga = 0.95
+	_tuck_pose.gun = Vector2(2.6, 4.6)        # 총을 정강이에 붙여 안는다. 앞으로 들면 긴 총열이 공처럼 만 몸 밖으로 뻗는다
+	_tuck_pose.ga = 1.85
 	_tuck_pose.off = Vector2(6.0, 8.6)
 	_tuck_pose.two = 0.0
 	# 수류탄을 어깨 뒤로 당긴 자세. 뒤쪽 손이 던지고 앞쪽 손은 총을 내려 잡는다.
@@ -262,15 +278,17 @@ func _bake_jet(p: BakedPainter, shin_id: int, z: float) -> void:
 # 가슴 장치와 바이저와 배낭에서 번지는 빛
 func _bake_lights(p: BakedPainter) -> void:
 	p.bone = BREAST
+	p.chan = 1
 	p.glow(Vector2(7.0, -9.0), 46.0, 38.0, Color(0.16, 0.52, 0.70, 0.13), 2.0)
 	p.glow(Vector2(4.6, -11.6), 8.5, 8.5, Color(CORE.r * 0.7, CORE.g, CORE.b, 0.42), 2.4)
+	p.chan = 0
 	p.bone = HEAD
 	p.glow(Vector2(4.6, -6.0), 7.0, 4.6, Color(VISOR.r * 0.7, VISOR.g, VISOR.b, 0.42), 2.4)
 	var fb: int = tier("fire_boost")
 	if fb >= 1:
 		var hot: Color = CORE if fb >= 3 else HOT
 		p.bone = GUN
-		p.glow(Vector2(GUN_LEN + (3.0 if fb >= 1 else 0.0) + (2.6 if fb >= 3 else 0.0) - 1.4, -1.8), 4.6, 3.8, Color(hot.r, hot.g, hot.b, 0.45))
+		p.glow(Vector2(_tip_x() - 1.6, BORE), 4.6, 3.8, Color(hot.r, hot.g, hot.b, 0.45))
 	if tier("shield") > 0:
 		p.bone = PACK
 		p.glow(Vector2(-6.6, -15.6), 5.0, 5.0, Color(REVIVE.r, REVIVE.g, REVIVE.b, 0.40), 2.2)
@@ -278,11 +296,16 @@ func _bake_lights(p: BakedPainter) -> void:
 func _dress_baked() -> void:
 	# [뼈, 막대의 두 끝(뼈의 y 축. 100 을 더한 뼈는 x 축), 굵기], 깊이
 	mat.set_shader_parameter("bars", PackedVector4Array([
-		Vector4(UARM_F, -0.5, 7.8, 2.1), Vector4(FARM_F, 0.0, 7.6, 1.8), Vector4(100 + GUN, -4.0, 8.0, 1.5), Vector4(HEAD, -7.5, -2.0, 4.3),
+		Vector4(UARM_F, -0.5, 7.8, 2.1), Vector4(FARM_F, 0.0, 7.6, 1.8), Vector4(100 + GUN, -7.0, 11.5, 1.4), Vector4(HEAD, -7.5, -2.0, 4.3),
 		Vector4(THIGH_F, 0.5, 12.0, 2.9), Vector4(SHIN_F, 0.0, 11.0, 2.1), Vector4(CHEST, -14.0, -3.0, 4.0), Vector4(0, 0, 0, 0)]))
 	mat.set_shader_parameter("bar_z", PackedVector4Array([Vector4(6.4, 6.6, 5.0, 1.5), Vector4(3.0, 3.0, 0.0, 0.0)]))
 	mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(BREAST, 5.2, -11.6, 5.5), Vector4(HEAD, 5.2, -6.0, 4.0)]))
-	mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(0.30, 0.95, 1.35, 11.0), Vector4(0.30, 1.05, 1.15, 7.0)]))
+	_shine_core()
+
+# 겨누면 두 팔이 가슴 장치 앞을 가린다. 가려진 빛이 팔을 뚫고 비치지 않게 줄인다.
+func _shine_core() -> void:
+	glow.x = 1.0 - 0.62 * _aim
+	mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(0.30, 0.95, 1.35, 11.0) * Vector4(glow.x, glow.x, glow.x, 1.0), Vector4(0.30, 1.05, 1.15, 7.0)]))
 
 func _paint_leg(p: ActorPainter, t: int, s: int, ft: int, tone: float) -> void:
 	var front: bool = tone >= 1.0
@@ -518,36 +541,51 @@ func _paint_gun(p: ActorPainter) -> void:
 	var fb: int = tier("fire_boost")
 	var ms: int = tier("multishot")
 	var col := Color(0.30, 0.33, 0.395)
-	var tip_x: float = GUN_LEN + (3.0 if fb >= 1 else 0.0) + (2.6 if fb >= 3 else 0.0)
+	var tip_x: float = _tip_x()
 	p.sep = 0.45
 	p.plate(0.7)
+	# 개머리판. 뒤로 갈수록 아래로 넓어지고, 검은 뒤끝이 어깨에 닿는다.
+	p.shape(p.rounded([Vector2(-2.0, -2.7), Vector2(-8.4, -3.0), Vector2(-8.4, 1.5), Vector2(-7.4, 1.4), Vector2(-4.4, -0.9), Vector2(-2.0, -1.2)], 0.4), col.darkened(0.30))
+	p.shape(p.box(-8.9, -3.1, -7.9, 1.6, 0.4), col.darkened(0.60))
 	# 탄창과 손잡이
-	p.shape(p.rounded([Vector2(1.9, -0.6), Vector2(4.0, -0.6), Vector2(4.8, 4.2), Vector2(2.8, 4.6)], 0.5), col.darkened(0.35))
+	if fb >= 2:
+		p.shape(p.disc_points(Vector2(4.3, 2.3), 2.6, 2.6), col.darkened(0.18))
+	else:
+		p.shape(p.rounded([Vector2(3.0, -0.6), Vector2(5.0, -0.6), Vector2(5.4, 2.4), Vector2(6.3, 4.8), Vector2(4.4, 5.3), Vector2(3.4, 2.8)], 0.5), col.darkened(0.35))
 	if ms >= 1:
 		# 다중 사격. 위아래로 벌어진 보조 총열이 부채꼴을 미리 보여 준다.
-		var spread: float = 1.7 if ms == 1 else 2.6
-		p.stroke([Vector2(4.6, -2.6), Vector2(tip_x - 0.4, -1.8 - spread)], 1.3, col.darkened(0.2))
-		p.stroke([Vector2(4.6, -1.0), Vector2(tip_x - 0.4, -1.8 + spread)], 1.3, col.darkened(0.2))
+		var spread: float = 1.75 if ms == 1 else 2.55
+		p.stroke([Vector2(8.2, -2.7), Vector2(tip_x - 0.5, BORE - spread)], 1.2, col.darkened(0.2))
+		p.stroke([Vector2(8.2, -0.9), Vector2(tip_x - 0.5, BORE + spread)], 1.2, col.darkened(0.2))
 	# 총열
-	p.shape(p.box(5.0, -2.7, tip_x, -0.9, 0.5), col.darkened(0.30))
-	# 몸체
-	p.shape(p.rounded([Vector2(-5.6, -2.7), Vector2(-3.0, -3.2), Vector2(5.4, -3.2), Vector2(5.8, -0.4), Vector2(-1.4, -0.1), Vector2(-5.8, 0.4)], 0.7), col)
-	if fb >= 2:
-		p.shape(p.disc_points(Vector2(3.4, 1.8), 2.5, 2.5), col.darkened(0.18))
-	if fb >= 3:
-		p.shape(p.rounded([Vector2(5.0, -3.6), Vector2(tip_x - 3.0, -3.3), Vector2(tip_x - 3.0, -0.3), Vector2(5.0, 0.0)], 0.6), col.lightened(0.06))
+	p.shape(p.box(10.5, -2.5, tip_x, -1.1, 0.4), col.darkened(0.30))
+	p.shape(p.box(tip_x - 2.0, -2.8, tip_x, -0.8, 0.4), col.darkened(0.20))
+	# 몸체와 총열 덮개
+	p.shape(p.rounded([Vector2(-2.5, -3.1), Vector2(5.9, -3.1), Vector2(5.7, -0.4), Vector2(5.2, 0.4), Vector2(2.9, 0.4), Vector2(2.6, -0.1), Vector2(-2.3, -0.1)], 0.5), col)
+	p.shape(p.box(5.6, -3.3, 14.9 if fb >= 3 else 11.5, -0.4, 0.5), col.lightened(0.06) if fb >= 3 else col.darkened(0.12))
 	p.sep = 0.0
 	p.outline = false
-	p.shape(p.box(-1.2, -4.2, 2.0, -3.0, 0.3), col.darkened(0.45))
+	p.shape(p.box(0.9, -3.9, 2.5, -3.0, 0.2), col.darkened(0.45))
+	p.shape(p.box(0.0, -5.1, 3.4, -3.8, 0.4), col.darkened(0.45))
+	p.shape(p.box(10.4, -4.2, 11.0, -3.1, 0.1), col.darkened(0.45))
 	p.lit()
-	p.shape(p.box(-3.6, -2.3, -1.8, -1.6, 0.2), CORE)
+	p.shape(p.box(-2.0, -2.6, -0.1, -1.9, 0.2), CORE)
 	if fb >= 1:
 		var tip_col: Color = CORE if fb >= 3 else HOT
-		p.shape(p.box(tip_x - 1.7, -2.9, tip_x - 0.5, -0.7, 0.2), tip_col)
-		p.glow(Vector2(tip_x - 1.0, -1.8), 3.6, 3.0, Color(tip_col.r, tip_col.g, tip_col.b, 0.40))
+		p.shape(p.box(tip_x - 2.0, -3.0, tip_x - 1.0, -0.6, 0.2), tip_col)
+		p.glow(Vector2(tip_x - 1.4, BORE), 3.6, 3.0, Color(tip_col.r, tip_col.g, tip_col.b, 0.40))
 	if fb >= 2:
-		p.shape(p.box(0.6, -2.2, 4.2, -1.5, 0.2), HOT if fb == 2 else CORE)
+		p.shape(p.box(2.8, -2.5, 5.4, -1.8, 0.2), HOT if fb == 2 else CORE)
 	p.outline = true
+
+# 총 기준으로 총구가 있는 자리
+func _tip_x() -> float:
+	var fb: int = tier("fire_boost")
+	return GUN_LEN + (1.0 if fb >= 1 else 0.0) + (1.0 if fb >= 3 else 0.0)
+
+# 지금 그려진 총구의 자리(월드). 총알의 그림이 여기서 시작한다.
+func muzzle_at() -> Vector2:
+	return to_global(_on_body(tip(GUN, Vector2(_tip_x(), BORE))))
 
 func _pose(dt: float) -> void:
 	if _down >= 0.0:
@@ -565,21 +603,30 @@ func _pose(dt: float) -> void:
 	var fwd: float = v.x * face()
 	var speed: float = absf(fwd)
 	var moved: float = gone(v.x, dt) * face()
-	stir(fwd, 240.0, true, STRIDE, ground, dt)
+	stir(fwd, 240.0, true, lerpf(STRIDE, STALK, _low), ground, dt)
 	_read_states(dt, v, ground)
 
 	_stand_pose()
 	_run = ease_to(_run, clampf(speed / 150.0, 0.0, 1.0) if ground else 0.0, 20.0, dt)
 	if ground:
-		stride_into(_g, true, moved, STRIDE, _run)
+		stride_between(_g, _low, moved, STRIDE, STALK, _run)
 	if _run > 0.01:
-		_run_pose()
+		_run_pose(_run * (1.0 - _low))
+		sway_into(_g, _creep, _run * _low)
 
 	st.copy(_g)
 	if _air > 0.002:
 		_air_pose(v, speed)
 		st.toward(_a, _air)
 	st.toward(_glide_pose, _glide)
+	if _low > 0.0:
+		# 떠서 쏠 때도 윗몸은 땅에서와 같다. 몸을 움츠려 총구를 낮춘다.
+		var off_floor: float = maxf(_air, _glide)
+		st.lean = lerpf(st.lean, _fire_pose.lean - 0.06 * _air + 0.10 * _glide, _low * off_floor)
+		st.head = lerpf(st.head, _fire_pose.head, _low * off_floor)
+		st.turn = lerpf(st.turn, _fire_pose.turn, _low * off_floor)
+		st.drop = lerpf(st.drop, _fire_pose.drop, _low * off_floor)
+		st.hip.y += 4.4 * _low * off_floor
 	st.toward(_dash_pose, _dash)
 	st.toward(_hide_pose, _hide)
 	if _windup > 0.0 or _throw > 0.0:
@@ -594,7 +641,7 @@ func _pose(dt: float) -> void:
 		st.two = lerpf(st.two, 0.0, w)
 		st.turn = lerpf(st.turn, -0.25 if _throw <= 0.0 else 0.30, w)
 
-	brace(1.0)
+	brace(1.0 - 0.8 * _low)
 	var pivot: float = turned * turned
 	if ground and pivot > 0.0:
 		# 총은 총구를 내려 몸 앞으로 끌어당겼다가 새 방향으로 편다. 그대로 뒤집으면 총이 몸을 뚫고 건너뛴 것처럼 보인다.
@@ -603,27 +650,20 @@ func _pose(dt: float) -> void:
 		st.off = st.off.lerp(Vector2(4.0, 10.5), pivot * 0.9)
 	# 착지. 무릎이 접히며 몸이 가라앉았다가 다시 선다.
 	st.hip.y += _land * (3.4 if speed > 60.0 and ground else 7.0)
-	st.lean += _land * 0.22
-	st.head += _land * 0.12
+	st.lean += _land * 0.22 * (1.0 - 0.7 * _low)
+	st.head += _land * 0.12 * (1.0 - _low)
 	st.lean -= hurt * 0.34
 	st.head -= hurt * 0.25
 	st.hip += Vector2(-hurt * 1.6, hurt * 0.8)
 
-	# 겨눔. 총구를 판정 자리에 맞춘다. 몸이 어디 있든 총은 (13, -31) 을 향하고, 가슴과 골반은 그 밑에서 계속 출렁인다.
+	# 겨눔. 반동은 총과 어깨와 윗몸이 함께 뒤로 밀리며 받고, 총구는 조금만 들린다.
 	if _aim > 0.0:
-		st.lean = lerpf(st.lean, st.lean * 0.55 - 0.04 - _kick * 0.07, _aim)
-		st.head = lerpf(st.head, 0.04, _aim)
-		st.turn = lerpf(st.turn, st.turn * 0.35 - 0.05 - _kick * 0.10, _aim)
-		st.hip.x = lerpf(st.hip.x, st.hip.x - 1.4 * _run, _aim)
-		st.two = lerpf(st.two, 1.0, _aim)
-	trail(dt)
-	if _aim > 0.0:
-		var sh: Vector2 = st.hip + shoulder.rotated(st.lean) + Vector2(0.0, st.drop)
-		# 쏜 순간에는 총구가 판정 자리에 꼭 맞고, 다음 발을 쏠 때까지는 몸을 따라 조금씩 오르내린다.
-		var ride: float = smoothstep(0.03, 0.16, _since) * _run
-		var want: Vector2 = MUZZLE - Vector2(GUN_LEN, -1.8) - sh + Vector2(-_kick * 2.6, -_kick * 0.6 + (st.hip.y + 23.6) * 0.5 * ride)
-		st.gun = st.gun.lerp(want, _aim)
-		st.ga = lerpf(st.ga, -_kick * 0.20, _aim)
+		st.hip.x -= _kick * 0.6 * _aim
+		st.lean -= _kick * 0.045 * _aim
+		st.turn -= _kick * 0.08 * _aim
+	trail(dt, 1.0 - 0.75 * _low)
+	# 겨눈 채 돌아서면 총구를 내렸다가 새 방향으로 다시 올린다. 막 쏘았으면 내리지 않는다.
+	shoulder_gun(_aim * (1.0 - pivot * 0.9 * smoothstep(0.0, 0.06, _since)), -_kick * 0.05, _kick * 1.1)
 	plant(moved, dt, ground and _dash < 0.3)
 	solve()
 
@@ -631,10 +671,10 @@ func _pose(dt: float) -> void:
 	_trail(dt, v, fwd)
 	if _flip > 0.0:
 		tumble(Vector2(1.0, -25.0), _flip_angle())
-	var fb: int = tier("fire_boost")
-	show_flash(Vector2(GUN_LEN + (3.0 if fb >= 1 else 0.0) + (2.6 if fb >= 3 else 0.0), -1.8), _kick, Fx.PLAYER_SHOT, 22.5 + 1.5 * float(fb))
+	show_flash(Vector2(_tip_x(), BORE), _kick, Fx.PLAYER_SHOT, 22.5 + 1.5 * float(tier("fire_boost")))
 
 # 서 있기. 발을 벌리고 총구를 내린 낮은 준비 자세. 멈출 때 앞에 있던 발이 그대로 앞에 남는다.
+# 쏘면 뒷발을 반걸음 물려 딛고 무릎을 굽혀 몸을 낮춘다.
 func _stand_pose() -> void:
 	var breath: float = sin(clock * 2.3)
 	_g.hip = Vector2(-0.2, -24.2 + breath * 0.35)
@@ -651,24 +691,34 @@ func _stand_pose() -> void:
 	_g.turn = 0.0
 	_g.hips = 0.0
 	_g.drop = -breath * 0.35
+	_g.nod = Vector2.ZERO
+	if _low > 0.0:
+		_fire_pose.gun = _g.gun
+		_fire_pose.ga = _g.ga
+		_fire_pose.off = _g.off
+		_g.toward(_fire_pose, _low)
 	if lead < 0.0:
 		_g.swap_feet()
 
 # 달리기의 윗몸. 총은 한 손에 들고 두 팔이 다리와 엇갈려 흔들린다. 팔이 가장 멀리 간 때는 발이 땅을 떠난 바로 뒤다.
-func _run_pose() -> void:
+func _run_pose(k: float) -> void:
+	if k <= 0.0:
+		return
 	var s: float = cos(TAU * (phase - 0.32))             # 1 이면 총을 든 보는 쪽 팔이 앞, -1 이면 뒤
 	var thud: float = cos(2.0 * TAU * (phase - 0.17))    # 디딜 때마다 아래팔이 덜컥 내려앉는다
-	_g.hip = _g.hip.lerp(Vector2(1.0, -23.6), _run)
-	_g.lean = lerpf(_g.lean, 0.41, _run)
-	_g.head = lerpf(_g.head, -0.13, _run)
-	_g.drop *= 1.0 - _run
+	_g.hip = _g.hip.lerp(Vector2(1.0, -23.6), k)
+	_g.lean = lerpf(_g.lean, 0.41, k)
+	_g.head = lerpf(_g.head, -0.13, k)
+	_g.turn = lerpf(_g.turn, 0.0, k)
+	_g.drop *= 1.0 - k
 	var near: float = 1.62 + 0.24 * s - 0.13 * thud
 	var up: float = -0.28 + 0.84 * s
-	_g.gun = _g.gun.lerp(hand_at(up, near), _run)
-	_g.ga = lerpf(_g.ga, lerpf(PI * 0.5 - up - near, 0.10, 0.45), _run)
-	_g.off = _g.off.lerp(hand_at(-0.20 - 0.90 * s, 1.62 - 0.30 * s - 0.13 * thud), _run)
-	_g.two = lerpf(_g.two, 0.0, _run)
-	sway_into(_g, _gait, _run)
+	_g.gun = _g.gun.lerp(hand_at(up, near), k)
+	# 총구는 아래팔을 조금만 따라가고 늘 아래를 본다. 개머리판이 달린 총은 무거워 손목에서 까딱이지 않는다.
+	_g.ga = lerpf(_g.ga, lerpf(PI * 0.5 - up - near, 0.52, 0.84), k)
+	_g.off = _g.off.lerp(hand_at(-0.20 - 0.90 * s, 1.62 - 0.30 * s - 0.13 * thud), k)
+	_g.two = lerpf(_g.two, 0.0, k)
+	sway_into(_g, _gait, k)
 
 # 공중. 뛰어오를 때는 디딘 다리로 땅을 밀고 반대쪽 무릎을 당기며 총 든 팔을 앞으로 던지고 빈 팔을 뒤로 젖힌다.
 # 내려올 때는 빈 팔이 앞으로 떠올라 균형을 잡고, 발을 뻗어 땅을 찾는다.
@@ -685,7 +735,7 @@ func _air_pose(v: Vector2, speed: float) -> void:
 	if lead < 0.0:
 		_a.swap_feet()
 	_a.gun = hand_at(lerpf(0.42, 0.20, down), lerpf(1.95, 1.55, down))
-	_a.ga = lerpf(-0.42, 0.06, down)
+	_a.ga = lerpf(-0.14, 0.16, down)
 	_a.off = hand_at(lerpf(-0.95, 1.50, down), lerpf(0.75, 0.60, down))
 	_a.two = 0.0
 	_a.turn = lerpf(-0.20, -0.42, down)
@@ -788,4 +838,11 @@ func _read_states(dt: float, v: Vector2, ground: bool) -> void:
 	_was_charging = charging
 	_windup = ease_to(_windup, 1.0 if charging else 0.0, 22.0, dt)
 	_throw = maxf(0.0, _throw - dt * 4.5)
-	_aim = ease_to(_aim, 1.0 if _since < 0.9 else 0.0, 70.0 if _since < 0.9 else 7.0, dt)
+	var up: bool = _since < HOLD
+	_aim = ease_to(_aim, 1.0 if up else 0.0, 70.0 if up else 8.0, dt)
+	_low = ease_to(_low, 1.0 if up else 0.0, 16.0 if up else 8.0, dt)
+	if not up and _low < 0.002:
+		_aim = 0.0
+		_low = 0.0
+	if baked != "" and absf(glow.x - (1.0 - 0.62 * _aim)) > 0.01:
+		_shine_core()

@@ -27,6 +27,13 @@ const JOBS: Dictionary = {
 	"agent_double": ["build_player", 0, {"velocity": Vector2(RUN, 0.0)}, [[0, {"velocity": Vector2(RUN, -540.0), "ground": false, "jumps_used": 1}], [20, {"velocity": Vector2(RUN, -497.0), "jumps_used": 2}]], [18, 21, 24, 27, 30, 34, 40, 50]],
 	"agent_leap": ["build_player", 0, {}, [[0, {"velocity": Vector2(0.0, -540.0), "ground": false, "jumps_used": 1}], [47, {"ground": true, "velocity": Vector2.ZERO, "jumps_used": 0}]], [1, 4, 12, 23, 34, 46, 49, 60]],
 	"agent_land": ["build_player", 0, {"velocity": Vector2(0.0, 640.0), "ground": false}, [[0, {"ground": true, "velocity": Vector2.ZERO}]], [0, 2, 4, 6, 9, 13, 18, 26]],
+	"aim_stand": ["build_player", 0, {}, [[2, {"fire": true}]], [1, 2, 3, 5, 9, 16, 26, 28]],
+	"aim_walk": ["build_player", 0, {"velocity": Vector2(168.0, 0.0), "fire": true}],
+	"aim_start": ["build_player", 0, {"velocity": Vector2(RUN, 0.0)}, [[1, {"velocity": Vector2(168.0, 0.0), "fire": true}]], [0, 1, 2, 3, 5, 9, 17, 25]],
+	"aim_end": ["build_player", 0, {"velocity": Vector2(168.0, 0.0), "fire": true}, [[1, {"cease": true}], [27, {"velocity": Vector2(RUN, 0.0)}]], [0, 20, 27, 31, 35, 40, 46, 60]],
+	"aim_jump": ["build_player", 0, {"velocity": Vector2(RUN, 0.0)}, [[0, {"velocity": Vector2(RUN, -540.0), "ground": false, "jumps_used": 1}], [8, {"velocity": Vector2(168.0, -353.0), "fire": true}], [47, {"ground": true, "velocity": Vector2(168.0, 0.0), "jumps_used": 0}]], [5, 8, 10, 16, 24, 34, 44, 50]],
+	"aim_glide": ["build_player", 0, {"velocity": Vector2(RUN, 90.0), "ground": false, "gliding": true, "fall": 0.0}, [[2, {"fire": true}]], [1, 2, 3, 5, 9, 16, 26, 28]],
+	"patrol_fire": ["build_patrol", 0, {"velocity": Vector2(115.0, 0.0), "alert": true}, [[0, {"velocity": Vector2.ZERO, "state": 1}], [42, {"shots": 1}], [57, {"state": 0}], [60, {"velocity": Vector2(115.0, 0.0)}]], [0, 4, 8, 14, 30, 42, 46, 72]],
 	"patrol": ["build_patrol", 0, {"velocity": Vector2(70.0, 0.0)}],
 	"patrol_go": ["build_patrol", 0, {}, [[0, {"velocity": Vector2(70.0, 0.0)}]], [0, 4, 9, 14, 20, 26, 33, 42]],
 	"patrol_stop": ["build_patrol", 0, {"velocity": Vector2(70.0, 0.0)}, [[0, {"velocity": Vector2.ZERO}]], [0, 2, 5, 9, 14, 20, 28, 40]],
@@ -145,14 +152,14 @@ func _actor(hold: Node2D, job: Array, col: int) -> float:
 		for i in last_f + 1:
 			for a in acts:
 				if int((a as Array)[0]) == i:
-					fire = _set_all(who, rig, (a as Array)[1]) or fire
+					fire = (_set_all(who, rig, (a as Array)[1]) or fire) and not ((a as Array)[1] as Dictionary).has("cease")
 			_step(who, rig, DT, fire)
 			at_x += who.velocity.x * DT
 			if who.ground:
 				soles.feed(rig, at_x)
 			else:
 				soles.seat = [{}, {}]
-				who.velocity.y += 1400.0 * DT
+				who.velocity.y += float((job[2] as Dictionary).get("fall", 1400.0)) * DT
 		slip = soles.worst
 	return slip
 
@@ -161,6 +168,7 @@ func _set_all(who: Node2D, rig: HumanRig, to: Dictionary) -> bool:
 	for key in to:
 		match str(key):
 			"fire": fire = true
+			"cease", "fall": pass
 			"side": rig.scale.x = float(to[key])
 			_: who.set(str(key), to[key])
 	return fire
