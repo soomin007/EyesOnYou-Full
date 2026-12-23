@@ -1124,12 +1124,13 @@ func arc(x0: float, x1: float, y: float) -> void:
 	for i in range(1, n):
 		arc_clamp(lerpf(x0, x1, float(i) / float(n)), y)
 
-# 물이 닿는 벽과 바닥에 젖은 자국을 남긴다. 방의 벽과 바닥을 지은 다음에 부른다. back 은 뒷벽의 앞면(z)이고, front 는 바닥 앞 모서리의 z 다.
-# 자국은 지을 때 takes 를 참으로 둔 것에만 앉는다. 젖은 자리를 보고 물이 어디까지 차고 어디에 떨어지는지 안다.
+# 물과 돌이 닿는 벽과 바닥에 자국을 남긴다. 방의 벽과 바닥과 발판을 지은 다음에 부른다. back 은 뒷벽의 앞면(z)이고, front 는 바닥 앞 모서리의 z 다.
+# 자국은 지을 때 takes 를 참으로 둔 것에만 앉는다. 이 자국을 보고 물이 어디까지 차고 무엇이 어디에 떨어지는지 안다.
 #   물이 차오르는 방(water_level)     가장 높이 찼을 때의 물 높이에 물때 한 줄이 남고, 그 아래는 젖어 어둡다
 #   방류구가 있는 방(discharge_jets)  물줄기가 쓸고 가는 바닥이 끝까지 젖어 있다
 #   물방울이 떨어지는 방(drips)       방울이 부서지는 자리가 둥글게 젖어 있다. 관 밑에 발판이 있으면 그 발판이다
-func wet(map: Dictionary, back: float, front: float = 8.0) -> void:
+#   돌이 떨어지는 방(debris_zones)    돌이 닿는 면이 갈라지고 돌가루가 앉아 있다. 발판 밑에는 돌이 닿지 않으므로 깨끗하다
+func stains(map: Dictionary, back: float, front: float = 8.0) -> void:
 	var ground: float = MapData.ground_y(map)
 	var wide: float = (map["world_size"] as Vector2).x
 	var water: Dictionary = map.get("water_level", {})
@@ -1151,6 +1152,9 @@ func wet(map: Dictionary, back: float, front: float = 8.0) -> void:
 				k.mark(Kit.K.POOL, Vector3(from + (at + half * 0.7) * s, ground, z + 4.0), Vector2(half * 0.62, deep * 0.62), Kit.F.TOP, Color.BLACK, 1.0)
 			at += half * 1.3
 			i += 1
+	for e in map.get("debris_zones", []):
+		for s in struck(map, float((e as Dictionary)["x_min"]), float((e as Dictionary)["x_max"])):
+			scars(float(s[0]), float(s[1]), float(s[2]), front)
 	for e in map.get("drips", []):
 		var x: float = float((e as Dictionary)["x"])
 		var src: float = float((e as Dictionary).get("src_y", 210.0))
@@ -1586,6 +1590,126 @@ func pit_lamp(x: float, y: float) -> void:
 		k.put(D.TORUS, Vector3(x, y + float(dy), 0.0), Vector3(5.5, 5.5, 0.6), Kit.M.PAINT, {"rot": Vector3(90.0, 0.0, 0.0), "tint": iron * 0.6, "a": Vector4(0.55, 0.0, 0.0, 0.0), "wear": 0.2})
 	k.put(D.RCYL, Vector3(x, y - 45.0, 0.0), Vector3(3.6, 1.4, 3.6), Kit.M.PAINT, {"tint": iron, "wear": 0.32, "r": 0.9})
 
+# ── 낙석 자리 ──────────────────────────────────────────────
+# 돌이 떨어지는 구간(debris_zones)의 위와 아래다. 위에는 앞이 떨어져 나간 층 바닥이 있고, 뜯긴 끝에서 나온 철근이 부스러기를 물고 있다.
+# 두 구간 사이의 층 바닥은 성하게 남아 있어 그 밑이 쉬는 자리라는 것이 보인다. 돌은 카메라 위에서 나와 이 끝의 앞을 지나 떨어진다.
+const LEDGE_Y: float = 112.0      # 층 바닥의 밑면. 카메라가 가장 낮을 때 화면 위 끝(80)에 걸린다
+
+# 앞이 뜯긴 층 바닥. x0~x1 은 구간, y 는 밑면, back 은 뒷벽의 앞면이다.
+# 위쪽 켜가 앞으로 더 남고 아래쪽 켜는 군데군데 떨어져 나가, 두 켜 사이에서 철근이 나온다.
+func torn_slab(x0: float, x1: float, y: float, back: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(x0) * 31 + int(x1)
+	var core: Dictionary = {"b": Vector4(0.0, 0.0, 0.6, 0.3), "wear": 0.8, "r": 1.2, "takes": true}
+	k.block(Vector3(x0, y - 30.0, back), Vector3(x1, y - 12.0, -112.0), Kit.M.CONCRETE, _with(core, {"tint": Parts.CONC * 0.34, "seed": 1300}))
+	var x: float = x0
+	var i: int = 0
+	while x < x1 - 1.0:
+		var w: float = minf(rng.randf_range(54.0, 150.0), x1 - x)
+		if x1 - x - w < 34.0:
+			w = x1 - x
+		var cx: float = x + w * 0.5
+		var top: float = rng.randf_range(-78.0, -40.0)      # 위쪽 켜의 앞 끝
+		k.put(Kit.S.ROCK, Vector3(cx, y - 22.0, (top - 118.0) * 0.5), Vector3(w * 0.5 + 9.0, 9.0, (top + 118.0) * 0.5), Kit.M.CONCRETE,
+			_with(core, {"tint": Parts.CONC * rng.randf_range(0.42, 0.54), "rot": Vector3(0.0, rng.randf_range(-9.0, 9.0), rng.randf_range(-2.2, 2.2)), "a": Vector4(10.0, 17.0, 0.0, 0.0), "seed": 1301 + i}))
+		if i % 4 != 2:      # 아래쪽 켜. 네 토막에 하나는 통째로 떨어져 나갔다
+			var low: float = top - rng.randf_range(10.0, 34.0)
+			var hw: float = w * rng.randf_range(0.36, 0.56)
+			k.put(Kit.S.ROCK, Vector3(cx + rng.randf_range(-0.1, 0.1) * w, y - 7.0, (low - 118.0) * 0.5), Vector3(hw, rng.randf_range(6.0, 9.5), (low + 118.0) * 0.5), Kit.M.CONCRETE,
+				_with(core, {"tint": Parts.CONC * rng.randf_range(0.34, 0.46), "rot": Vector3(0.0, rng.randf_range(-12.0, 12.0), rng.randf_range(-5.0, 5.0)), "a": Vector4(9.0, 13.0, 0.0, 0.0), "seed": 1320 + i}))
+		if i % 3 != 0:
+			_frayed(Vector3(x + w * rng.randf_range(0.2, 0.8), y - 13.0, top - 6.0), rng, i % 3 == 1)
+		for j in 1 + int(w / 90.0):      # 뜯긴 자리에 짧게 남은 토막
+			var s := Vector3(x + w * rng.randf(), y - 13.0 + rng.randf_range(-3.0, 3.0), top - 8.0)
+			_rod(s, s + Vector3(rng.randf_range(-6.0, 6.0), rng.randf_range(1.0, 7.0), rng.randf_range(12.0, 24.0)), 1.1, Parts.RUST * 0.75, Kit.M.RUST)
+		k.mark(Kit.K.CRACK, Vector3(cx, y - 22.0, top), Vector2(w * 0.3, 8.0), Kit.F.WALL, Color.BLACK, 0.9, Vector4.ZERO, rng.randf_range(-60.0, 60.0))
+		x += w
+		i += 1
+
+# 뜯긴 끝에서 엉켜 늘어진 철근 한 뭉치. held 이면 끝에 콘크리트 덩이가 매달려 있다.
+func _frayed(at: Vector3, rng: RandomNumberGenerator, held: bool) -> void:
+	var hang := Vector3(at.x + rng.randf_range(-10.0, 10.0), at.y + rng.randf_range(24.0, 40.0), at.z + 14.0)
+	for j in 3:
+		var a := at + Vector3(-11.0 + 10.0 * float(j) + rng.randf_range(-3.0, 3.0), rng.randf_range(-2.0, 2.0), 0.0)
+		var b := a + Vector3(rng.randf_range(-5.0, 5.0), rng.randf_range(2.0, 7.0), rng.randf_range(9.0, 15.0))
+		var c := hang + Vector3(rng.randf_range(-7.0, 7.0), rng.randf_range(-14.0, 4.0), 0.0)
+		if j == 2 and not held:      # 한 가닥은 옆으로 들려 있다
+			c = b + Vector3(rng.randf_range(12.0, 22.0) * (1.0 if rng.randf() < 0.5 else -1.0), rng.randf_range(-3.0, 9.0), 2.0)
+		_rod(a, b, 1.1, Parts.RUST * 0.8, Kit.M.RUST)
+		_rod(b, b.lerp(c, 0.5) + Vector3(0.0, 2.0, 1.0), 1.1, Parts.RUST * 0.8, Kit.M.RUST)
+		_rod(b.lerp(c, 0.5) + Vector3(0.0, 2.0, 1.0), c, 1.1, Parts.RUST * 0.8, Kit.M.RUST)
+	if held:
+		var s: float = rng.randf_range(9.0, 14.0)
+		k.put(Kit.S.ROCK, hang + Vector3(0.0, s * 0.5, 0.0), Vector3(s * 1.15, s * 0.8, s * 0.8), Kit.M.CONCRETE, {"tint": Parts.CONC * 0.50, "b": Vector4(0.0, 0.0, 0.6, 0.3), "wear": 0.8, "r": 1.0,
+			"rot": Vector3(9.0, 24.0, rng.randf_range(-34.0, 34.0)), "a": Vector4(6.0, 9.0, 0.0, 0.0), "seed": 1340 + int(at.x) % 40})
+
+# 두 구간 사이에 남은 성한 층 바닥. 앞 끝을 보가 받치고 있다.
+func whole_slab(x0: float, x1: float, y: float, back: float) -> void:
+	var o: Dictionary = {"tint": Parts.CONC * 0.40, "b": Vector4(0.0, 0.0, 0.4, 0.5), "wear": 0.7, "r": 1.4, "takes": true}
+	k.block(Vector3(x0, y - 29.0, back), Vector3(x1, y, -22.0), Kit.M.CONCRETE, _with(o, {"seed": 1360}))
+	k.put(Kit.S.ROCK, Vector3((x0 + x1) * 0.5, y - 11.0, -32.0), Vector3((x1 - x0) * 0.5 + 4.0, 23.0, 14.0), Kit.M.CONCRETE, _with(o, {"tint": Parts.CONC * 0.44, "a": Vector4(1.4, 12.0, 0.0, 0.0), "seed": 1361}))
+	k.mark(Kit.K.DAMP, Vector3((x0 + x1) * 0.5, y - 2.0, -18.0), Vector2((x1 - x0) * 0.5, 15.0), Kit.F.WALL, Color.BLACK, 0.8)
+	for s in [-1.0, 1.0]:      # 뜯겨 나간 옆 바닥이 잡아당긴 끝
+		var e: float = (x0 + x1) * 0.5 + (x1 - x0) * 0.5 * float(s)
+		k.mark(Kit.K.CRACK, Vector3(e - 24.0 * float(s), y - 12.0, -18.0), Vector2(30.0, 13.0), Kit.F.WALL, Color.BLACK, 1.0, Vector4.ZERO, 52.0 * float(s))
+		for i in 3:
+			var a := Vector3(e - 4.0 * float(s), y - 24.0 + 10.0 * float(i), -34.0)
+			_rod(a, a + Vector3((15.0 + 5.0 * float(i % 2)) * float(s), 2.0 + 5.0 * float(i % 2), 2.0), 1.1, Parts.RUST * 0.8, Kit.M.RUST)
+
+# 돌이 닿는 면. 떨어지는 자리에서 가장 높은 발판이거나 땅이다(FallingDebris 와 같은 셈). [x0, x1, y] 의 배열을 돌려준다.
+static func struck(map: Dictionary, x0: float, x1: float) -> Array:
+	var ground: float = MapData.ground_y(map)
+	var cuts: Array[float] = [x0, x1]
+	var decks: Array = []
+	for e in map.get("platforms", []):
+		var q: Vector2 = (e as Dictionary).get("pos", Vector2.ZERO)
+		var half: float = float((e as Dictionary).get("w", 220.0)) * 0.5
+		if q.x + half > x0 and q.x - half < x1:
+			decks.append([q.x - half, q.x + half, q.y])
+			cuts.append(clampf(q.x - half, x0, x1))
+			cuts.append(clampf(q.x + half, x0, x1))
+	cuts.sort()
+	var out: Array = []
+	for i in cuts.size() - 1:
+		if cuts[i + 1] - cuts[i] < 2.0:
+			continue
+		var mid: float = (cuts[i] + cuts[i + 1]) * 0.5
+		var y: float = ground
+		for d in decks:
+			if mid > float(d[0]) and mid < float(d[1]):
+				y = minf(y, float(d[2]))
+		out.append([cuts[i], cuts[i + 1], y])
+	return out
+
+# 돌에 맞아 갈라지고 돌가루가 앉은 면. front 는 그 면의 앞 모서리다.
+func scars(x0: float, x1: float, y: float, front: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(x0 + y) * 17 + int(x1)
+	var x: float = x0 + rng.randf_range(12.0, 40.0)
+	while x < x1 - 8.0:
+		var s: float = rng.randf_range(0.7, 1.25)
+		var z: float = front - rng.randf_range(10.0, 30.0)
+		k.mark(Kit.K.BLEACH, Vector3(x, y, z), Vector2(46.0 * s, 17.0 * s), Kit.F.TOP, Color(0.50, 0.475, 0.43), 0.62)
+		k.mark(Kit.K.CRACK, Vector3(x, y, z), Vector2(30.0 * s, 15.0), Kit.F.TOP, Color.BLACK, 1.0, Vector4.ZERO, rng.randf_range(-70.0, 70.0))
+		k.mark(Kit.K.SOOT, Vector3(x, y, z), Vector2(13.0 * s, 8.0 * s), Kit.F.TOP, Color(0.030, 0.028, 0.026), 0.8)
+		k.mark(Kit.K.CRACK, Vector3(x + 5.0, y + 11.0 * s, front), Vector2(20.0 * s, 13.0 * s), Kit.F.WALL, Color.BLACK, 1.0, Vector4.ZERO, 90.0 + rng.randf_range(-34.0, 34.0))
+		k.mark(Kit.K.BLEACH, Vector3(x, y + 6.0, front), Vector2(46.0 * s, 15.0), Kit.F.WALL, Color(0.42, 0.40, 0.36), 0.40)
+		x += rng.randf_range(62.0, 128.0) * s
+
+# 땅에 떨어져 부서진 조각. 걷는 자리(z -14 보다 앞)는 비워 두고 뒤쪽으로 튀어 있다.
+func crumbs(x0: float, x1: float, y: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(x0) * 13 + int(x1) * 5
+	var x: float = x0 + rng.randf_range(4.0, 20.0)
+	var i: int = 0
+	while x < x1 - 6.0:
+		var s: float = rng.randf_range(1.8, 4.2) if i % 4 != 0 else rng.randf_range(5.0, 8.4)
+		var z: float = -rng.randf_range(16.0, 58.0)
+		k.put(Kit.S.ROCK, Vector3(x, y - s * 0.6, z), Vector3(s * rng.randf_range(0.9, 1.4), s * 0.72, s), Kit.M.CONCRETE,
+			{"tint": Parts.CONC * rng.randf_range(0.34, 0.60), "b": Vector4(0.0, 0.0, 0.4, 0.3), "wear": 0.6, "r": 0.5, "rot": Vector3(rng.randf_range(-20.0, 20.0), rng.randf_range(0.0, 180.0), rng.randf_range(-18.0, 18.0)), "a": Vector4(s * 0.55, s * 1.6, 0.0, 0.0), "seed": 1400 + i})
+		x += rng.randf_range(9.0, 34.0) * (1.0 if i % 5 != 4 else 2.4)
+		i += 1
+
 # ── 방에 놓기 ─────────────────────────────────────────────
 # 방을 짓는 스크립트가 부른다. room 은 방의 이름("back_alley_0"), map 은 그 방의 배치 자료다. 자리는 모두 게임과 같은 자료에서 읽는다.
 #
@@ -1655,6 +1779,11 @@ func place(map: Dictionary, room: String) -> Array[String]:
 	for e in map.get("drips", []):
 		drip_pipe(float((e as Dictionary)["x"]), float((e as Dictionary).get("src_y", 210.0)), SKY)
 		_once(out, "drip")
+	for e in map.get("debris_zones", []):
+		for s in struck(map, float((e as Dictionary)["x_min"]), float((e as Dictionary)["x_max"])):
+			if is_equal_approx(float(s[2]), ground):
+				crumbs(float(s[0]), float(s[1]), ground)
+		_once(out, "debris")
 	for e in map.get("arc_zones", []):
 		arc(float((e as Dictionary)["x1"]), float((e as Dictionary)["x2"]), ground)
 		_once(out, "arc")
@@ -1692,6 +1821,7 @@ static func secret(room: String) -> Dictionary:
 # 장치가 붙거나 파고드는 벽. 장치를 방과 함께 굽든 게임이 위에 그리든 그 자리에 벽이 있어야 장치가 떠 보이지 않는다.
 # 시차가 없는 층에, 앞면이 z 에 오게 세운다. 문과 대피 칸은 안쪽 벽과 옆벽과 천장까지 스스로 지으므로 벽은 구멍만 내면 된다.
 #   what 무엇이 붙는가, area 벽이 덮어야 하는 네모, z 벽의 앞면, hole 뚫을 네모(없으면 빈 네모)
+#   debris 와 roof 는 벽이 아니라 천장이다. debris 위에는 무너진 것이 있어야 돌이 떨어지는 까닭이 보이고, roof 는 돌이 떨어지지 않는 자리다
 # 관문과 셔터와 레버는 바닥에 제 다리로 서 있다. 그 뒤의 벽은 z = -60 보다 멀리 둔다. 더 가까우면 기둥이 벽에 묻힌다.
 static func mounts(map: Dictionary, room: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -1707,6 +1837,13 @@ static func mounts(map: Dictionary, room: String) -> Array[Dictionary]:
 		out.append({"what": "niche", "z": -15.0, "area": Rect2(float(x) - half - 24.0, ground - 270.0, half * 2.0 + 48.0, 270.0), "hole": Rect2(float(x) - half - 2.0, ground - 217.0, half * 2.0 + 4.0, 217.0)})
 	if map.has("easter_egg"):
 		out.append({"what": "sealed", "z": -20.0, "area": Rect2(float((map["easter_egg"] as Dictionary)["trigger_x"]) - 78.0, ground - 174.0, 156.0, 174.0), "hole": Rect2()})
+	var zones: Array = map.get("debris_zones", [])
+	for i in zones.size():
+		var a: float = float((zones[i] as Dictionary)["x_min"])
+		var b: float = float((zones[i] as Dictionary)["x_max"])
+		out.append({"what": "debris", "z": -46.0, "area": Rect2(a, LEDGE_Y - 29.0, b - a, 29.0), "hole": Rect2()})
+		if i + 1 < zones.size():
+			out.append({"what": "roof", "z": -18.0, "area": Rect2(b, LEDGE_Y - 29.0, float((zones[i + 1] as Dictionary)["x_min"]) - b, 29.0), "hole": Rect2()})
 	var spot: Dictionary = secret(room)
 	if spot.has("hatch"):
 		var size: Vector2 = spot["hatch"][1] + Vector2(8.0, 8.0)
@@ -1718,12 +1855,21 @@ static func mounts(map: Dictionary, room: String) -> Array[Dictionary]:
 	return out
 
 # mounts 를 뒷벽에서 앞으로 나온 덩어리로 짓는다. back 은 그 방 뒷벽의 앞면이고, mat 과 o 는 문과 대피 칸을 품는 벽의 재질이다.
-# 해치는 벽에 붙은 철제 함으로, 감개는 벽에서 뻗은 두 팔로 잇는다. 방에 어울리는 벽을 따로 지었으면 부르지 않는다.
-func mount(map: Dictionary, room: String, back: float, mat: int = Kit.M.CONCRETE, o: Dictionary = {"tint": Parts.CONC * 0.9, "b": Vector4(98.0, 124.0, 0.9, 0.6), "wear": 0.8, "r": 1.6, "takes": true}) -> void:
+# 해치는 벽에 붙은 철제 함으로, 감개는 벽에서 뻗은 두 팔로, 돌이 나오는 자리는 앞이 뜯긴 층 바닥으로 짓는다.
+# 방에 어울리는 것을 따로 지었으면 그 이름을 skip 에 적는다. 뚫린 마당이라면 debris 와 roof 를 빼고 돌을 나르는 컨베이어와 캐노피를 그 자리에 짓는다.
+func mount(map: Dictionary, room: String, back: float, mat: int = Kit.M.CONCRETE, o: Dictionary = {"tint": Parts.CONC * 0.9, "b": Vector4(98.0, 124.0, 0.9, 0.6), "wear": 0.8, "r": 1.6, "takes": true}, skip: Array = []) -> void:
 	for m in mounts(map, room):
+		if skip.has(m["what"]):
+			continue
 		var a: Rect2 = m["area"]
 		var h: Rect2 = m["hole"]
 		var z: float = m["z"]
+		if str(m["what"]) == "debris":
+			torn_slab(a.position.x, a.end.x, a.end.y, back)
+			continue
+		if str(m["what"]) == "roof":
+			whole_slab(a.position.x, a.end.x, a.end.y, back)
+			continue
 		if str(m["what"]) == "hatch":
 			_paint(_v(a.position, back), _v(a.end, z), Color(0.119, 0.130, 0.140), 0.34, 1.2, Vector4(0.8, 0.0, 0.0, 1.0), {"seed": 518, "takes": true})
 			continue
