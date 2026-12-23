@@ -75,7 +75,7 @@ func _run() -> void:
 
 func _fresh(stage_idx: int = 1) -> void:
 	GameState.start_main_game()
-	GameState.player_level = 99
+	GameState.player_level = 10 if OS.get_environment("UI_CLEAN") == "1" else 99
 	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.current_stage = stage_idx
 	seed(SEED)
@@ -89,6 +89,7 @@ func _frames(n: int) -> void:
 const LocLeak = preload("res://tools/LocLeak.gd")
 var _leaks: Dictionary = {}
 
+# UI_CLEAN=1 이면 위쪽의 디버그 표시를 감춘다(소개용 사진).
 # UI_AUDIT=1 이면 화면마다 글의 자리와 색, 초점이 닿지 못하는 단추를 <폴더>/audit/<화면>.json 에 적는다.
 # python tools/ui_audit.py <폴더> 가 사진과 견주어 대비를 잰다.
 func _audit(id: String) -> void:
@@ -136,6 +137,8 @@ func _audit_walk(n: Node, said: Array, seats: Array) -> void:
 func _save(id: String) -> void:
 	if OS.get_environment("LOC_LEAK") == "1":
 		LocLeak.scan(get_tree().root, id, _leaks)
+	if OS.get_environment("UI_CLEAN") == "1":   # 소개용 사진. 디버그 표시를 감춘다
+		(get_node("/root/DebugOverlay").get("_layer") as CanvasLayer).visible = false
 	if OS.get_environment("UI_AUDIT") == "1":
 		_audit(id)
 	await RenderingServer.frame_post_draw
