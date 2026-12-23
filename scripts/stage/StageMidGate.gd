@@ -28,6 +28,14 @@ var _mid_gate_hint_shown: bool = false
 var _mid_gate_zone_visual: Node2D = null
 var _mid_gate_zone_label: Label = null   # 구역 이름 옆의 남은 수
 
+# 관문의 높이. 방을 굽는 도구(tools/bake/Devices.gd 의 place)도 같은 값과 같은 전선 자리를 쓴다.
+const GATE_H: float = 480.0
+
+# 레버에서 문까지 벽을 따라가는 전선의 꺾이는 점들
+static func wire(lever: Vector2, gate_x: float, ground: float) -> PackedVector2Array:
+	var rise: float = minf(lever.y - 46.0, ground - 210.0)
+	return PackedVector2Array([lever + Vector2(0.0, -6.0), Vector2(lever.x, rise), Vector2(gate_x - 40.0, rise)])
+
 func _build_mid_gate() -> void:
 	var g: Dictionary = host._map_data.get("mid_gate", {})
 	if g.is_empty():
@@ -39,7 +47,7 @@ func _build_mid_gate() -> void:
 	# 관문 맵 10곳 중 7곳 해당). 공통 힌트는 전용 라인 없는 맵의 안전망으로만 남는다.
 	if bool(g.get("own_hint", false)):
 		_mid_gate_hint_shown = true
-	var gate_h: float = 480.0
+	var gate_h: float = GATE_H
 	var top_y: float = host.GROUND_Y - gate_h
 	_mid_gate_body = StaticBody2D.new()
 	_mid_gate_body.collision_layer = 1
@@ -70,9 +78,7 @@ func _build_mid_gate() -> void:
 		var lever := host.secrets._spawn_lever(lv, "mid_gate_power")
 		lever.hint_color = DeviceArt.AMBER
 		# 레버에서 문까지 벽을 따라가는 전선. 무엇이 무엇을 여는지 눈으로 따라갈 수 있다.
-		var rise: float = minf(lv.y - 46.0, host.GROUND_Y - 210.0)
-		_mid_gate_wire = DeviceArt.signal_line(host, PackedVector2Array([
-			lv + Vector2(0.0, -6.0), Vector2(lv.x, rise), Vector2(_mid_gate_x - 40.0, rise)]), -5, DeviceArt.AMBER)
+		_mid_gate_wire = DeviceArt.signal_line(host, wire(lv, _mid_gate_x, host.GROUND_Y), -5, DeviceArt.AMBER)
 		lever.pulled.connect(func(_id: String) -> void:
 			_open_mid_gate())
 	elif _mid_gate_mode == "clear":

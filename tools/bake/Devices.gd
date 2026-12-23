@@ -4,7 +4,7 @@ extends RefCounted
 # 좌표는 게임과 같다(x 오른쪽, y 아래, z 는 보는 쪽이 +). 장치는 모두 시차가 없는 층에 놓이고, 앞면은 게임 면(z = 0) 언저리에 있다.
 #
 # 부르는 곳은 둘이다.
-#   방을 굽는 스크립트   Devices.new(kit).place(map) 한 줄로 그 방의 붙박이 장치를 모두 제자리에 놓는다. 방의 빛과 그림자를 받는다.
+#   방을 굽는 스크립트   Devices.new(kit).place(map, "back_alley_0") 한 줄로 그 방의 붙박이 장치를 모두 제자리에 놓는다. 방의 빛과 그림자를 받는다.
 #   DeviceBake.gd        움직이거나 상태가 바뀌는 장치를 한 조각씩 찍는다. 무엇을 찍을지는 맨 아래 sheet() 에 적는다.
 # 붙박이에는 방을 굽는 셰이더가 아는 도형(Kit.S)과 재질(Kit.M)만 쓴다. D, X, J 는 따로 찍는 조각에만 쓴다.
 #
@@ -947,6 +947,125 @@ func drop_hoist(x: float, y: float, w: float) -> void:
 	for s in [-1.0, 1.0]:
 		_paint(Vector3(x + 12.6 * float(s) - 1.6, y - 28.0, -21.0), Vector3(x + 12.6 * float(s) + 1.6, y - 11.0, -5.0), tint * 0.8, 0.34, 0.9, Vector4(0.6, 0.0, 0.0, 0.9))
 		k.bar(Kit.S.CYL, Vector3(x + 10.0 * float(s), y - 14.0, -2.0), Vector3(x + (w * 0.5 - 10.0) * float(s), y - 13.4, 0.6), 0.9, 0.9, Kit.M.ROPE, {"tint": Color(0.230, 0.232, 0.235), "r": 0.2})
+
+# ── 방에 놓기 ─────────────────────────────────────────────
+# 방을 짓는 스크립트가 부른다. room 은 방의 이름("back_alley_0"), map 은 그 방의 배치 자료다. 자리는 모두 게임과 같은 자료에서 읽는다.
+#
+#	var dev: RefCounted = Devices.new(k)
+#	dev.group = G.DOOR                              장치에 달린 등(나가는 문, 대피 칸)이 속할 빛 묶음
+#	_on(L.FIX)                                      시차가 없는 층에 짓는다
+#	placed = dev.place(map, "back_alley_0")         rig() 에서 "devices": placed 로 넘긴다
+#
+# rig 의 devices 에 이름이 있는 것은 게임이 다시 그리지 않는다(DeviceArt.baked_in). 부르지 않으면 게임이 그 위에 그리고 방의 빛으로 비춘다.
+# 움직이거나 상태가 바뀌는 것(문짝, 손잡이, 등, 해치, 엄폐물, 움직이는 발판)은 짓지 않는다. 늘 게임이 그린다.
+
+func place(map: Dictionary, room: String) -> Array[String]:
+	var out: Array[String] = []
+	var ground: float = MapData.ground_y(map)
+	var door: Vector2 = exit_at(map)
+	if door != Vector2.INF:
+		exit_door(door.x, door.y)
+		out.append("exit")
+	for e in map.get("moving_platforms", []):
+		var d: Dictionary = e
+		platform_rail(d["from"], d["to"], float(d.get("w", 160.0)))
+		_once(out, "rail")
+	for x in map.get("cover_niches", []):
+		niche(float(x), ground, float(map.get("niche_half", 90.0)))
+		_once(out, "niche")
+	for e in map.get("shutters", []):
+		shutter(float((e as Dictionary)["x"]), ground, SKY)
+		_once(out, "shutter")
+	var gate: Dictionary = map.get("mid_gate", {})
+	if not gate.is_empty():
+		var h: float = StageMidGate.GATE_H
+		var top := Vector2(float(gate.get("x", 0.0)), ground - h)
+		var mode: String = str(gate.get("mode", "lever"))
+		if mode == "beam":
+			emitters(top, h)
+			out.append("emitters")
+		else:
+			gate_frame(top, h)
+			out.append("gate")
+		if mode == "lever":
+			var at: Vector2 = gate.get("lever", Vector2(top.x - 480.0, ground - 32.0))
+			signal_pipe(StageMidGate.wire(at, top.x, ground))
+			lever_base(at)
+			out.append_array(["line", "lever"])
+	var spot: Dictionary = secret(room)
+	if spot.has("lever"):
+		lever_base(spot["lever"])
+		_once(out, "lever")
+	for e in spot.get("drops", []):
+		var d: Array = e
+		drop_hoist((d[0] as Vector2).x, (d[0] as Vector2).y - DeviceArt.HOIST, float(d[2]))
+		_once(out, "hoist")
+	return out
+
+const SKY: float = -240.0      # 위로 이어지는 것이 끝나는 높이. 카메라가 닿지 않는다
+
+static func _once(out: Array[String], what: String) -> void:
+	if not out.has(what):
+		out.append(what)
+
+# 나가는 문이 서는 자리(가운데 x, 발을 딛는 y). 문이 없는 방(싸움터, 숨은 기록실)은 INF 다.
+static func exit_at(map: Dictionary) -> Vector2:
+	if ["ENEMY_CLEAR", "SEQUENCE"].has(str(map.get("goal_type", "POSITION"))):
+		return Vector2.INF
+	var at: Vector2 = map.get("goal_pos", Vector2.ZERO)
+	if at == Vector2.ZERO:
+		at = Vector2((map["world_size"] as Vector2).x - 80.0, MapData.ground_y(map) - 60.0)
+	return Vector2(at.x, at.y + StageClear.door_foot(map, at))
+
+# 그 방에 숨은 장치(레버, 해치, 내려오는 발판)의 자리. 없으면 빈 사전이다.
+static func secret(room: String) -> Dictionary:
+	var cut: int = room.rfind("_")
+	var spot: Dictionary = StageSecrets.SPOTS.get("route_" + room.left(cut), {})
+	return spot if int(spot.get("seg", 0)) == int(room.substr(cut + 1)) else {}
+
+# 장치가 붙거나 파고드는 벽. 장치를 방과 함께 굽든 게임이 위에 그리든 그 자리에 벽이 있어야 장치가 떠 보이지 않는다.
+# 시차가 없는 층에, 앞면이 z 에 오게 세운다. 문과 대피 칸은 안쪽 벽과 옆벽과 천장까지 스스로 지으므로 벽은 구멍만 내면 된다.
+#   what 무엇이 붙는가, area 벽이 덮어야 하는 네모, z 벽의 앞면, hole 뚫을 네모(없으면 빈 네모)
+# 관문과 셔터와 레버는 바닥에 제 다리로 서 있다. 그 뒤의 벽은 z = -60 보다 멀리 둔다. 더 가까우면 기둥이 벽에 묻힌다.
+static func mounts(map: Dictionary, room: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var ground: float = MapData.ground_y(map)
+	var right: float = (map["world_size"] as Vector2).x
+	var door: Vector2 = exit_at(map)
+	if door != Vector2.INF:
+		var wide: bool = right > 1400.0 and door.x > right - 420.0      # 가로로 긴 방의 끝에 난 문은 방의 끝 벽에 달려 있다
+		var top: float = SKY if wide else door.y - 216.0
+		out.append({"what": "exit", "z": -16.0, "area": Rect2(door.x - 62.0, top, (right + 90.0 - door.x + 62.0) if wide else 124.0, door.y - top), "hole": Rect2(door.x - 34.0, door.y - 162.0, 68.0, 162.0)})
+	for x in map.get("cover_niches", []):
+		var half: float = float(map.get("niche_half", 90.0))
+		out.append({"what": "niche", "z": -15.0, "area": Rect2(float(x) - half - 24.0, ground - 270.0, half * 2.0 + 48.0, 270.0), "hole": Rect2(float(x) - half - 2.0, ground - 217.0, half * 2.0 + 4.0, 217.0)})
+	var spot: Dictionary = secret(room)
+	if spot.has("hatch"):
+		var size: Vector2 = spot["hatch"][1] + Vector2(8.0, 8.0)
+		out.append({"what": "hatch", "z": -11.0, "area": Rect2((spot["hatch"][0] as Vector2) - size * 0.5, size), "hole": Rect2()})
+	for e in spot.get("drops", []):
+		var at: Vector2 = (e as Array)[0]
+		var w: float = float((e as Array)[2]) + 28.0
+		out.append({"what": "hoist", "z": -48.0, "area": Rect2(at.x - w * 0.5, at.y - DeviceArt.HOIST - 34.0, w, 62.0), "hole": Rect2()})
+	return out
+
+# mounts 를 뒷벽에서 앞으로 나온 덩어리로 짓는다. back 은 그 방 뒷벽의 앞면이고, mat 과 o 는 문과 대피 칸을 품는 벽의 재질이다.
+# 해치는 벽에 붙은 철제 함으로, 감개는 벽에서 뻗은 두 팔로 잇는다. 방에 어울리는 벽을 따로 지었으면 부르지 않는다.
+func mount(map: Dictionary, room: String, back: float, mat: int = Kit.M.CONCRETE, o: Dictionary = {"tint": Parts.CONC * 0.9, "b": Vector4(98.0, 124.0, 0.9, 0.6), "wear": 0.8, "r": 1.6, "takes": true}) -> void:
+	for m in mounts(map, room):
+		var a: Rect2 = m["area"]
+		var h: Rect2 = m["hole"]
+		var z: float = m["z"]
+		if str(m["what"]) == "hatch":
+			_paint(_v(a.position, back), _v(a.end, z), Color(0.119, 0.130, 0.140), 0.34, 1.2, Vector4(0.8, 0.0, 0.0, 1.0), {"seed": 518, "takes": true})
+			continue
+		if str(m["what"]) == "hoist":
+			for x in [a.position.x + 15.0, a.end.x - 15.0]:      # 감개의 벽판 뒤로 이어지는 두 팔
+				k.block(Vector3(float(x) - 5.0, a.position.y + 10.0, back), Vector3(float(x) + 5.0, a.position.y + 50.0, z), Kit.M.PAINT, {"tint": Parts.STEEL * 0.74, "wear": 0.36, "r": 0.8, "b": Vector4(0.8, 0.0, 0.0, 1.0)})
+			continue
+		for c in [[a.position, Vector2(h.position.x, a.end.y)], [Vector2(h.end.x, a.position.y), a.end], [Vector2(h.position.x, a.position.y), Vector2(h.end.x, h.position.y)]]:
+			k.block(_v(c[0], back), _v(c[1], z), mat, o)
+		_black(Vector3(a.position.x - 2.0, a.position.y - 3.0, back), Vector3(a.end.x + 2.0, a.position.y + 0.6, z + 2.0))      # 윗면은 밟는 자리로 보이지 않게 검게 덮는다
 
 # ── 따로 찍는 조각의 목록 ───────────────────────────────────
 # name 조각 이름, make 부를 함수와 인자, at 원점(짓는 자리), box 원점에서 본 네모, dots 1px 당 점 수, page 담을 판

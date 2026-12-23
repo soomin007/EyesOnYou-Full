@@ -17,6 +17,10 @@ func _run() -> void:
 		print("[BAKE] FAIL Devices.gd 를 읽지 못했다")
 		get_tree().quit(1)
 		return
+	if job.has("rooms"):
+		_rooms(make, job)
+		get_tree().quit()
+		return
 	var tr: RefCounted = DeviceTracer.new()
 	var t0: int = Time.get_ticks_msec()
 	if not tr.open():
@@ -38,6 +42,25 @@ func _run() -> void:
 	f.close()
 	print("[BAKE] DONE")
 	get_tree().quit()
+
+# 방마다 Devices.place 가 무엇을 짓는지 적는다. 그림은 만들지 않는다. 맵을 고친 뒤 장치가 빠지거나 어긋나지 않았는지 보는 데 쓴다.
+func _rooms(make: GDScript, job: Dictionary) -> void:
+	for r in RouteData.ALL_ROUTES:
+		var rid: String = str((r as Dictionary).get("id", ""))
+		for seg in MapData.segment_count(rid):
+			var map: Dictionary = MapData.room(rid, seg)
+			if map.is_empty():
+				continue
+			var room: String = "%s_%d" % [rid.trim_prefix("route_"), seg]
+			var kit: RefCounted = Kit.new()
+			kit.load_glyphs(str(job["glyphs"]), job["glyph_table"])
+			var names: Array[String] = make.new(kit).place(map, room)
+			var walls: PackedStringArray = PackedStringArray()
+			for m in make.mounts(map, room):
+				var q: Rect2 = (m as Dictionary)["area"]
+				walls.append("%s(%d,%d %dx%d z%d)" % [m["what"], int(q.position.x), int(q.position.y), int(q.size.x), int(q.size.y), int(m["z"])])
+			print("[BAKE] %s\t%s\t%d\t%s" % [room, ", ".join(names), kit._p.size(), " ".join(walls)])
+	print("[BAKE] DONE")
 
 func _wanted(id: String, only: Array) -> bool:
 	for o in only:

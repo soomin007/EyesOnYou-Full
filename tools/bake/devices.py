@@ -3,6 +3,7 @@
     python tools/bake/devices.py [--only van96_*,exit] [--draft]      조각을 찍고 다시 모은다(--only 는 그 조각만 새로 찍는다)
     python tools/bake/devices.py --pack                               찍지 않고 모으기만 한다
     python tools/bake/devices.py --view <그림.png> [--only deck180]    찍은 조각에 빛을 비춰 크게 늘어놓는다
+    python tools/bake/devices.py --rooms                              방마다 place 가 무엇을 짓는지 적는다(그림은 만들지 않는다)
 
 장치의 생김새는 tools/bake/Devices.gd 가 짓는다. 찍을 조각의 목록도 그 파일의 sheet() 에 있다.
 방을 구울 때 함께 굽는 붙박이는 여기서 다루지 않는다(Devices.gd 의 place 를 방 스크립트가 부른다).
@@ -32,7 +33,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "bake"))
 import roomfile  # noqa: E402
-from hidden_desktop import isolated_env, run_hidden  # noqa: E402
+from hidden_desktop import isolated_env, run_headless, run_hidden  # noqa: E402
 
 CACHE = ROOT / "build" / "bake" / "devices"
 TABLE = ROOT / "scripts" / "gfx" / "BakedDevices.gd"
@@ -355,6 +356,23 @@ def view(only: list[str], path: str, zoom: float, ways: str, width: int) -> None
     print(f"[view] {len(shots)}장 -> {path} {sheet.size}")
 
 
+def rooms() -> int:
+    CACHE.mkdir(parents=True, exist_ok=True)
+    job = {"rooms": True, "glyphs": str(CACHE / "glyphs.png").replace("\\", "/"), "glyph_table": glyphs(CACHE / "glyphs.png")}
+    (CACHE / "rooms.json").write_text(json.dumps(job), encoding="utf-8")
+    with tempfile.TemporaryDirectory(prefix="devrooms_", ignore_cleanup_errors=True) as td:
+        env = isolated_env(Path(td) / "ud", {"BAKE_JOB": str(CACHE / "rooms.json").replace("\\", "/")})
+        rc, log = run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "res://tools/bake/device_bake.tscn"], env, 120)
+    rows = [ln[7:].split("\t") for ln in log.splitlines() if ln.startswith("[BAKE]") and "\t" in ln]
+    bad = [ln for ln in log.splitlines() if any(k in ln for k in ("SCRIPT ERROR", "Parse Error", "ERROR: ", "at: "))]
+    for r in rows:
+        print(f"{r[0]:<20} {r[1]:<44} 도형 {r[2]:>4}  벽 {r[3] or '없음'}")
+    if rc != 0 or bad or "[BAKE] DONE" not in log:
+        print("\n".join(bad[:30]) or log[-2000:])
+        return 1
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only", default="", help="쉼표로 이은 조각 이름. 끝에 * 를 붙이면 그 이름으로 시작하는 것 모두")
@@ -362,6 +380,7 @@ def main() -> int:
     ap.add_argument("--pack", action="store_true", help="찍지 않고 모으기만 한다")
     ap.add_argument("--no-pack", action="store_true", help="찍기만 한다")
     ap.add_argument("--view", default="", help="찍은 조각을 늘어놓은 그림을 만든다(찍지도 모으지도 않는다)")
+    ap.add_argument("--rooms", action="store_true", help="방마다 place 가 무엇을 짓는지 적는다")
     ap.add_argument("--zoom", type=float, default=2.0)
     ap.add_argument("--ways", default="L", help="빛이 오는 쪽. L, U, R 을 이어 쓴다")
     ap.add_argument("--width", type=int, default=1800)
@@ -370,6 +389,8 @@ def main() -> int:
     if a.view:
         view(only, a.view, a.zoom, a.ways, a.width)
         return 0
+    if a.rooms:
+        return rooms()
     if not a.pack:
         shoot(only, a.draft)
     if not a.no_pack:

@@ -4,6 +4,17 @@ extends StageModule
 # Stage._build_world 가 _build_locked_door 를, Stage._ready 가 _build_lever_puzzles 를 부른다.
 # 레버를 세우는 _spawn_lever 는 중간 관문(StageMidGate)도 쓴다.
 
+# 숨은 장치의 자리. 방을 굽는 도구(tools/bake/Devices.gd 의 place)도 이 표를 읽어 받침을 같은 자리에 짓는다.
+#   seg 는 그 장치가 있는 방(적지 않으면 0), hatch 는 판의 가운데와 크기, drops 는 내려오기 전과 뒤의 발판 가운데와 폭이다.
+const SPOTS: Dictionary = {
+	"route_back_alley": {"lever": Vector2(2120.0, 588.0), "hatch": [Vector2(2300.0, 290.0), Vector2(80.0, 50.0)], "drops": [[Vector2(2150.0, 200.0), Vector2(2150.0, 380.0), 100.0]]},
+	"route_rooftops": {"lever": Vector2(200.0, 2368.0), "hatch": [Vector2(200.0, 2120.0), Vector2(70.0, 60.0)], "drops": [[Vector2(180.0, 2000.0), Vector2(180.0, 2260.0), 90.0], [Vector2(140.0, 1920.0), Vector2(140.0, 2180.0), 90.0]]},
+	"route_ward": {"lever": Vector2(2900.0, 388.0)},
+	"route_cooling": {"lever": Vector2(1560.0, 360.0), "seg": 1},
+	"route_datacenter": {"lever": Vector2(1200.0, 320.0)},
+	"route_server_hall": {"lever": Vector2(2000.0, 450.0), "seg": 1},      # 서버 랙(2000, 470) 위
+}
+
 var locked_door_triggered: bool = false
 
 # ─── 이스터에그(ARCTURUS 아카이브) 트리거 상태 ───
@@ -74,7 +85,7 @@ func _build_locked_door() -> void:
 	# 멀리 떨어진 상층 플랫폼 위 레버 · 맵 끝쪽 (x=2900) 위에 배치.
 	# 플레이어는 잠긴 문을 본 뒤 계속 진행, 상층 발판을 타고 끝까지 가서 레버를 발견,
 	# 당기고 다시 돌아와 발판을 밟는 두 단계 능동 행동.
-	arcturus_lever = _spawn_lever(Vector2(2900.0, 388.0), "ward_unlock")
+	arcturus_lever = _spawn_lever(SPOTS["route_ward"]["lever"], "ward_unlock")
 	arcturus_lever.hint_color = Color(0.55, 0.85, 0.95)
 	arcturus_lever.pulled.connect(_on_arcturus_lever_pulled)
 
@@ -222,7 +233,7 @@ func _descend_drop_platform(body: Node) -> void:
 var _server_log_shown: bool = false
 
 func _build_server_hall_secret() -> void:
-	var lever := _spawn_lever(Vector2(2000.0, 450.0), "server_log")   # 서버 랙(2000,470) 위
+	var lever := _spawn_lever(SPOTS["route_server_hall"]["lever"], "server_log")
 	lever.hint_color = Color(0.55, 0.85, 0.95)   # 청색 = 로어 단서(ARCTURUS 계열)
 	lever.pulled.connect(func(_id: String) -> void:
 		if _server_log_shown:
@@ -258,7 +269,7 @@ func _build_datacenter_secret() -> void:
 	var spike_a := host.terrain._spawn_toggleable_spike(550.0, 120.0, base_y, 1)
 	var spike_b := host.terrain._spawn_toggleable_spike(1500.0, 120.0, base_y, 1)
 	# 레버 · 상층 우측 평지 위. (1200, 320)으로 platform y=340 위에 적당히 얹힘.
-	var lever := _spawn_lever(Vector2(1200.0, 320.0), "datacenter_spikes_off")
+	var lever := _spawn_lever(SPOTS["route_datacenter"]["lever"], "datacenter_spikes_off")
 	lever.hint_color = Color(0.55, 0.85, 0.95)
 	lever.pulled.connect(func(_id: String) -> void:
 		host.terrain._set_spike_group_active(spike_a, false)
@@ -273,11 +284,11 @@ func _build_datacenter_secret() -> void:
 func _build_back_alley_secret() -> void:
 	# 첫 레버 튜토리얼 · 레버와 해치를 한 화면에 둬 "당김→바로 앞 칸 열림" 인과를 즉시 이해하게 함
 	# (사용자 피드백 2026-06-14: 이전엔 1000px 떨어져 무엇이 열렸는지 안 보였음). 1300→2120.
-	var lever := _spawn_lever(Vector2(2120.0, 588.0), "back_alley_vent")
-	var hatch := _spawn_closed_hatch(Vector2(2300.0, 290.0), Vector2(80.0, 50.0), Color(0.55, 0.85, 0.95))
-	var drop_platform := _spawn_drop_platform(
-		Vector2(2150.0, 200.0), Vector2(2150.0, 380.0), 100.0
-	)
+	var spot: Dictionary = SPOTS["route_back_alley"]
+	var lever := _spawn_lever(spot["lever"], "back_alley_vent")
+	var hatch := _spawn_closed_hatch(spot["hatch"][0], spot["hatch"][1], Color(0.55, 0.85, 0.95))
+	var fall: Array = spot["drops"][0]
+	var drop_platform := _spawn_drop_platform(fall[0], fall[1], fall[2])
 	lever.pulled.connect(func(_id: String) -> void:
 		_open_hatch(hatch)
 		_descend_drop_platform(drop_platform)
@@ -299,7 +310,7 @@ func _build_cooling_secret() -> void:
 	# 레버를 증기 분출구(x1380/1760) 사이 안전한 발판(1560,380) 위로 옮긴다. 당기면 솟는
 	# 발판·해치 없이 XP 3을 그 발판 위에 직접 떨어뜨린다(사용자 피드백 2026-06-19: 레버가
 	# 증기 분출구 옆 지면에 있어 위험했고, 당겨 솟는 발판 연출이 불필요했음).
-	var lever := _spawn_lever(Vector2(1560.0, 360.0), "cooling_vent")
+	var lever := _spawn_lever(SPOTS["route_cooling"]["lever"], "cooling_vent")
 	lever.pulled.connect(func(_id: String) -> void:
 		# 정지 배치(static)는 플레이어 발밑 26px 위에 놓여 그 자리에서 즉시 흡수 = "당겨도 달라지는 게
 		# 없다"(사용자 2026-08-29). 레버 기단에서 부채꼴로 튀어오르게 해 보상이 눈에 보이게 한다.
@@ -316,10 +327,12 @@ func _build_cooling_secret() -> void:
 # 따라 옮기지 않아 땅속에 묻혀 있던 것을 2026-12-23 에 700px 올렸다. 맵 높이를 다시 바꾸면 여기도 옮긴다(BootSweep 이 레버 밑을 본다).
 # 당기면 환기구가 열리고 사다리 발판 둘이 내려온다. HP 1, XP 4.
 func _build_rooftops_secret() -> void:
-	var lever := _spawn_lever(Vector2(200.0, 2368.0), "rooftops_vent")
-	var hatch := _spawn_closed_hatch(Vector2(200.0, 2120.0), Vector2(70.0, 60.0), Color(0.55, 0.85, 0.95))
-	var step1 := _spawn_drop_platform(Vector2(180.0, 2000.0), Vector2(180.0, 2260.0), 90.0)
-	var step2 := _spawn_drop_platform(Vector2(140.0, 1920.0), Vector2(140.0, 2180.0), 90.0)
+	var spot: Dictionary = SPOTS["route_rooftops"]
+	var lever := _spawn_lever(spot["lever"], "rooftops_vent")
+	var hatch := _spawn_closed_hatch(spot["hatch"][0], spot["hatch"][1], Color(0.55, 0.85, 0.95))
+	var falls: Array = spot["drops"]
+	var step1 := _spawn_drop_platform(falls[0][0], falls[0][1], falls[0][2])
+	var step2 := _spawn_drop_platform(falls[1][0], falls[1][1], falls[1][2])
 	lever.pulled.connect(func(_id: String) -> void:
 		_open_hatch(hatch)
 		_descend_drop_platform(step1)
