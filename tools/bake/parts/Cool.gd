@@ -356,8 +356,7 @@ func far_shell(x0: float, x1: float, y: float, z: float, r: float, ground: float
 		k.barrel(float(e[0]) - 2.0, float(e[1]) + (2.0 if float(e[1]) < x1 else 0.0), y, z, big)
 		k.bar(Kit.S.CYL, Vector3(float(e[0]), y, z), Vector3(float(e[1]), y, z), big, big, Kit.M.PLAIN, skin_)
 		k.unfold()
-	k.fold(Vector2(x1 + 6.0, z + big), Vector2(x1 + 6.0, z - big), y - big, y + big)
-	k.folds[k.folds.size() - 1]["sees"] = [[1.0, 0.0, -(x1 + 6.0)]]
+	k.fold(Vector2(x1 + 6.0, z + big), Vector2(x1 + 6.0, z - big), y - big, y + big, NAN, 1.0)
 	k.bar(Kit.S.CYL, Vector3(x1 + 2.0, y, z), Vector3(x1 + 6.0, y, z), big, big, Kit.M.PLAIN, skin_)
 	k.unfold()
 	for x in feet:
@@ -393,8 +392,7 @@ func _lid(x: float, s: float, y: float, z: float, big: float, tint: Color) -> vo
 	var eye: float = clampf(x + 560.0 * s, float(k.view[0]), float(k.view[1]))
 	if absf(eye - x) < 200.0:      # 방의 끝에 놓여 바깥쪽에서 볼 일이 거의 없는 덮개. 그쪽에서 구우면 몇 px 너비로 눌린 그림이 늘어나 줄무늬가 된다
 		eye = x - 560.0 * s
-	k.fold(Vector2(x, z + big), Vector2(x, z - big), y - big, y + big, eye)
-	k.folds[k.folds.size() - 1]["sees"] = [[s, 0.0, -s * x]]      # 바깥쪽에서 볼 때만 그린다. 안쪽에서는 통이 가린다
+	k.fold(Vector2(x, z + big), Vector2(x, z - big), y - big, y + big, eye, s)      # 바깥쪽에서 볼 때만 그린다. 안쪽에서는 통이 가린다
 	_ring([Vector3(x - 5.0 * s, y, z), Vector3.RIGHT, 5.0, big, tint * 0.94])
 	for i in n * 2:
 		var g: float = PI * (float(i) + 0.5) / float(n)
@@ -734,9 +732,7 @@ func drum(x: float, y0: float, y1: float, z: float, r: float, shape: Callable) -
 	for i in 7:
 		var a: float = PI * float(i) / 7.0
 		var b: float = PI * float(i + 1) / 7.0
-		var m: float = (a + b) * 0.5
-		k.fold(Vector2(x - r * cos(a), z + r * sin(a)), Vector2(x - r * cos(b), z + r * sin(b)), y0, y1)
-		k.folds[k.folds.size() - 1]["sees"] = [[-cos(m), 0.0, sin(m) * (Kit.EYE_D - z - r * sin(m)) + cos(m) * (x - r * cos(m))]]
+		k.fold(Vector2(x - r * cos(a), z + r * sin(a)), Vector2(x - r * cos(b), z + r * sin(b)), y0, y1, NAN, signf(float(i) - 3.0))
 		shape.call()
 		k.unfold()
 
