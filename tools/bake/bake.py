@@ -1551,7 +1551,8 @@ PAGE = 2048
 BLOCK = 128
 GUTTER = 4                     # 조각 둘레에 이웃 화소를 더 담는 너비. 늘려 그릴 때와 압축할 때 옆 조각의 색이 새지 않는다
 CELL = 8.0                     # 가려지는지 살피는 칸의 크기(월드 px)
-FLAG = {"floor": 1, "far": 2, "x": 4, "y": 8, "add": 16, "beam": 32}      # 꼭짓점에 적는 표시. 게임 셰이더의 것과 같아야 한다
+FLAG = {"floor": 1, "far": 2, "x": 4, "y": 8, "add": 16, "beam": 32, "wave": 64, "fall": 128}      # 꼭짓점에 적는 표시. 게임 셰이더의 것과 같아야 한다
+WET = {"wave": 64, "surf": 64, "fall": 128}      # 게임이 움직이는 물의 자리(zone). wave 와 surf 는 물의 윗면이고 fall 은 떨어지는 물이다. 둘로 나눈 까닭은 자리마다 해상도가 달라서다
 
 
 def _webp(img: np.ndarray, quality: int) -> bytes:
@@ -1844,7 +1845,7 @@ def cmd_pack(a: argparse.Namespace) -> int:
         kind = {"page": f"a{page}", "sprite": p.sprite, **({"front": True} if p.zone == FRONT else {})}
         if not draw or any(draw[-1].get(k) != kind.get(k) for k in ("page", "sprite", "front")):
             draw.append({**kind, "parts": []})
-        flag = (FLAG["floor"] if p.look == "floor" else 0) | (FLAG["far"] if p.zone in AWAY else 0) | (FLAG["add"] if p.add else 0) | (FLAG["beam"] if p.kind == "beam" else 0)
+        flag = (FLAG["floor"] if p.look == "floor" else 0) | (FLAG["far"] if p.zone in AWAY else 0) | (FLAG["add"] if p.add else 0) | (FLAG["beam"] if p.kind == "beam" else 0) | WET.get(p.zone, 0)
         if p.axis >= 0 and not p.add:
             flag |= FLAG["x"] if p.axis == 0 else FLAG["y"]
         groups: dict[int, list] = {}

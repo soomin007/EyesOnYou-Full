@@ -18,6 +18,8 @@ const int THIN_X = 4;                     // 가로로 접힌 면. 비스듬히 
 const int THIN_Y = 8;                     // 세로로 접힌 면
 const int ADD = 16;                       // 더하는 빛
 const int BEAM = 32;                      // 안개 속 빛줄기. 먼지가 흐른다
+const int WAVE = 64;                      // 물의 윗면. 되비친 것이 물결에 흔들린다
+const int FALL = 128;                     // 떨어지는 물. 흰 결이 아래로 흐른다
 
 const float EYE_D = 1300.0;               // 눈이 게임 면에서 떨어진 거리
 const float EYE_UP = 190.0;               // 눈이 화면 가운데보다 높은 만큼
@@ -27,6 +29,9 @@ uniform sampler2D cloud_tex : repeat_enable, filter_linear;
 uniform vec3 slab = vec3(0.0);            // 바닥판: x 윗면, y 아랫면, z 앞 끝의 깊이. 바닥 위에서 터진 빛은 이 판이 가린다
 uniform vec4 feet[12];                    // 바닥에 그림자를 드리우는 것: x 자리, y 바닥에서 뜬 높이, z 반너비, w 깊이의 반
 uniform int feet_n = 0;
+uniform vec4 glim[4];                     // 물에 되비쳐 벽에 어른거리는 빛: xyz 물의 자리, w 번지는 거리
+uniform vec4 glim_col[4];                 // 그 빛의 색
+uniform int glim_n = 0;
 
 varying vec2 wp;                          // 화면에 보이는 자리
 varying vec2 lp;                          // 그림 속의 자리
@@ -102,6 +107,22 @@ float motes(vec2 p, float cell, float t) {
 	return smoothstep(1.15, 0.1, d) * step(0.45, h.z) * (0.55 + 0.45 * sin(t * (0.7 + h.x) + h.y * 6.28));
 }
 
+// 물에 되비쳐 벽에 어른거리는 빛. 서로 다르게 흐르는 두 결이 만나는 줄을 밝히면 그물 같은 무늬가 천천히 일렁인다. 물에서 멀수록 옅고, 수면 아래에는 없다.
+vec3 glimmer(vec3 at) {
+	vec3 sum = vec3(0.0);
+	for (int i = 0; i < glim_n; i++) {
+		vec3 d = at - glim[i].xyz;
+		float far = dot(d, d) / (glim[i].w * glim[i].w);
+		if (far < 1.0 && d.y < 0.0) {
+			vec2 u = vec2(at.x + at.z * 0.7, at.y * 0.62) * 0.0066;
+			float v = textureLod(cloud_tex, u + vec2(TIME * 0.019, TIME * 0.012), 0.0).r - textureLod(cloud_tex, u * 1.27 + vec2(0.4 - TIME * 0.015, 0.1 + TIME * 0.017), 0.0).r;
+			float line = max(1.0 - abs(v) * 5.0, 0.0);
+			sum += glim_col[i].rgb * (line * line * (1.0 - far) * (1.0 - far) * smoothstep(0.0, 26.0, -d.y));
+		}
+	}
+	return sum;
+}
+
 // 바닥에 지는 그림자. 높이 뜰수록 넓고 옅다.
 float cast(vec3 at) {
 	float open = 1.0;
@@ -118,13 +139,25 @@ void fragment() {
 	int f = int(how.x + 0.5);
 	vec2 size = vec2(textureSize(TEXTURE, 0));
 	vec2 step_ = (f & THIN_X) != 0 ? vec2(dFdx(UV.x), 0.0) : vec2(0.0, dFdy(UV.y));
+	vec3 at = vec3(eye + (wp - eye) / (1.0 - par), EYE_D - EYE_D / (1.0 - par));      // 이 점이 3D 에서 있는 자리
+	vec2 uv = UV;
+	float crest = 0.0;
+	if ((f & WAVE) != 0) {
+		// 두 물결이 엇갈려 흐른다. 되비친 그림을 옆으로 조금씩 밀어 가장자리가 갈라지게 하고, 두 결이 만나는 줄은 물결의 등처럼 밝힌다. 조각 둘레에 담아 둔 여백(4)보다 적게 민다.
+		vec2 g = vec2(at.x * 0.0060, at.z * 0.0052);
+		float a1 = textureLod(cloud_tex, g + vec2(TIME * -0.046, TIME * 0.020), 0.0).r;
+		float a2 = textureLod(cloud_tex, g * vec2(2.1, 1.7) + vec2(TIME * -0.067, TIME * -0.041), 0.0).r;
+		uv.x += clamp((a1 + a2 - 1.0) * 6.5, -3.4, 3.4) / size.x;
+		crest = max(1.0 - abs(a1 - a2) * 9.0, 0.0);
+		crest *= crest * smoothstep(0.34, 0.62, a1);
+	}
 	vec4 t;
 	if ((f & (THIN_X | THIN_Y)) != 0) {
 		// 거의 옆에서 보는 면은 좁은 폭에 그림이 몰려 자글거린다. 접힌 방향으로 여러 번 읽어 고르게 한다.
 		float many = clamp(ceil(dot(abs(step_), size) * 0.5), 1.0, 6.0);
 		t = vec4(0.0);
 		for (float i = 0.0; i < many; i += 1.0) {
-			vec2 u = UV + step_ * ((i + 0.5) / many - 0.5);
+			vec2 u = uv + step_ * ((i + 0.5) / many - 0.5);
 			if ((f & THIN_X) != 0) {
 				u.x = clamp(u.x, how.y, how.z);
 			} else {
@@ -138,7 +171,13 @@ void fragment() {
 	}
 	float a = t.a;
 	vec3 c = t.rgb * t.rgb;
-	vec3 at = vec3(eye + (wp - eye) / (1.0 - par), EYE_D - EYE_D / (1.0 - par));      // 이 점이 3D 에서 있는 자리
+	if ((f & WAVE) != 0) {
+		c = c * (0.90 + 1.10 * crest) + vec3(0.018, 0.024, 0.027) * crest;
+	} else if ((f & FALL) != 0) {
+		// 굵은 결과 가는 결이 다른 빠르기로 떨어진다
+		float s = textureLod(cloud_tex, vec2(at.x * 0.019, at.y * 0.0042 - TIME * 0.52), 0.0).r + textureLod(cloud_tex, vec2(at.x * 0.031 + 0.37, at.y * 0.0076 - TIME * 0.83), 0.0).r;
+		c *= max(0.3, 1.0 + (s - 1.0) * 1.5);
+	}
 	if ((f & ADD) != 0) {
 		if ((f & BEAM) != 0) {
 			// 빛줄기 안에서 먼지가 천천히 흐른다.
@@ -176,6 +215,13 @@ void fragment() {
 			vec3 add = lights(at, n, ground ? 0.55 : 0.0) * (alb * near * (ground ? 2.6 : 1.25));
 			add /= 1.0 + 0.9 * max(add.r, max(add.g, add.b));
 			c = sqrt(c * c + add);
+		}
+		if (glim_n > 0 && !ground && (f & (WAVE | FALL)) == 0) {
+			vec3 g = glimmer(at);
+			if (g.r > 0.002) {
+				vec3 b = textureLod(body, UV, 0.0).rgb;
+				c += g * (b.b * b.b * 5.0 * smoothstep(0.22, 0.45, b.g));      // 아래에서 되비친 빛이라 위를 보는 면에는 닿지 않는다
+			}
 		}
 	}
 	if ((f & FAR) != 0) {
