@@ -43,9 +43,7 @@ func louver(x0: float, x1: float, y0: float, y1: float, z: float, tilt: float, o
 		p.plate(Vector3(float(x) - 2.6, y0, z - 8.0), Vector3(float(x) + 2.6, y1, z + 8.0), tint * 0.8, 0.4)
 	for e in [[x0 - 4.0, x0 + 1.0], [x1 - 1.0, x1 + 4.0]]:
 		p.plate(Vector3(float(e[0]), y0 - 4.0, z - 12.0), Vector3(float(e[1]), y1 + 4.0, z + 12.0), tint * 0.9, 0.4)
-	for e in [[y0 - 4.0, y0 + 1.0], [y1 - 1.0, y1 + 4.0]]:
-		p.plate(Vector3(x0, float(e[0]), z - 12.0), Vector3(x1, float(e[1]), z + 12.0), tint * 0.9, 0.4)
-	k.block(Vector3(x0, y1 - 1.8, z - 12.2), Vector3(x1, y1 - 0.8, z + 12.2), Kit.M.PLAIN, DULL)      # 아래 테의 윗면은 바깥 빛을 정통으로 받는다. 검게 덮지 않으면 하얀 턱으로 보인다
+	p.plate(Vector3(x0, y0 - 4.0, z - 12.0), Vector3(x1, y0 + 1.0, z + 12.0), tint * 0.9, 0.4)      # 아래 테는 두지 않는다. 그 윗면이 바깥 빛을 정통으로 받아 하얀 턱으로 보인다. 날개는 벽의 턱 위에 바로 선다
 	if o.has("link"):      # 날개마다 짧은 팔이 나와 막대 하나에 물린다
 		var lx: float = float(o["link"])
 		var tip := Vector2(0.0, 0.0)
@@ -146,9 +144,10 @@ func duct(pts: Array, r: float, o: Dictionary = {}) -> void:
 		for e in tubes:
 			var a: Vector3 = e[0]
 			if absf(a.y - (e[1] as Vector3).y) < 1.0 and minf(a.x, (e[1] as Vector3).x) < float(x) and maxf(a.x, (e[1] as Vector3).x) > float(x):
-				rings.append([Vector3(float(x), a.y, a.z), Vector3.RIGHT, 3.0, r + 1.4, tint * 0.86])
+				rings.append([Vector3(float(x), a.y, a.z), Vector3.RIGHT, 3.2, r + 1.5, tint * 0.62])
+				k.block(Vector3(float(x) - 4.6, a.y - 8.0, a.z + r - 1.0), Vector3(float(x) + 4.6, a.y + 5.0, a.z + r + 3.6), Kit.M.GALV, {"tint": tint * 0.62, "b": CLEAN, "r": 0.5})      # 띠쇠의 두 끝을 물리는 귀. 매단 쇠막대가 여기에 물린다
 				for q in [-1.0, 1.0]:
-					dull(Vector3(float(x), float(o.get("top", 0.0)), a.z + (r - 3.0) * float(q)), Vector3(float(x), a.y - 4.0, a.z + (r + 0.5) * float(q)), 1.0)
+					dull(Vector3(float(x), float(o.get("top", 0.0)), a.z + (r - 3.0) * float(q)), Vector3(float(x), a.y - 7.0, a.z + (r + 1.6) * float(q)), 1.1)
 	k.card((pts[0] as Vector3).z - 1.0)
 	var from: int = k._p.size()
 	run(pts, r, {"bend": bend, "mat": Kit.M.GALV, "tint": tint, "b": CLEAN})
@@ -286,10 +285,12 @@ func sash(x0: float, x1: float, y0: float, y1: float, z: float, posts: Array = [
 		p.plate(Vector3(float(e[0]), y0 - 3.0, z + 3.0 - deep), Vector3(float(e[1]), y1 + 3.0, z + 3.0), tint, 0.3)
 	for e in [[y0 - 3.0, y0 + w - 3.0], [y1 - w + 3.0, y1 + 3.0]]:
 		p.plate(Vector3(x0, float(e[0]), z + 3.0 - deep), Vector3(x1, float(e[1]), z + 3.0), tint, 0.3)
+	k.block(Vector3(x0, y1 - w + 2.2, z + 2.0 - deep), Vector3(x1, y1 - w + 3.4, z + 3.6), Kit.M.PLAIN, DULL)
 	for x in posts:
 		p.plate(Vector3(float(x) - w * 0.42, y0, z + 2.0 - deep), Vector3(float(x) + w * 0.42, y1, z + 2.0), tint, 0.3)
 	for e in bars:
 		p.plate(Vector3(float(e[0]), float(e[2]) - w * 0.42, z + 2.0 - deep), Vector3(float(e[1]), float(e[2]) + w * 0.42, z + 2.0), tint, 0.3)
+		k.block(Vector3(float(e[0]), float(e[2]) - w * 0.42 - 0.8, z + 1.0 - deep), Vector3(float(e[1]), float(e[2]) - w * 0.42 + 0.4, z + 2.6), Kit.M.PLAIN, DULL)      # 가로 살과 아래 테의 윗면이 위의 등을 받아 흰 줄로 보이지 않게 덮는다
 	k.uncard()
 
 # 굵은 H 형강. 기둥은 넓은 면이 앞을 보고, 보는 위아래로 넓은 면이 놓인다. 속의 판이 두 넓은 면 사이로 깊이 들어가 있어서, 그냥 놓으면 옆이나 앞에서 그 자리로 뒤가 비친다.
