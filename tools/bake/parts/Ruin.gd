@@ -94,7 +94,7 @@ func remnant(x0: float, x1: float, y: float, foot: float, z0: float, z1: float =
 	var thick: float = float(o.get("thick", 12.0))
 	var mid: float = clampf((z0 + z1) * 0.5, z0 + half + 2.0, z1 - half - 12.0)
 	var at: Array = o.get("feet", [lerpf(x0, x1, 0.5)] if x1 - x0 < 150.0 else [lerpf(x0, x1, 0.24), lerpf(x0, x1, 0.74)])
-	k.put(Kit.S.RAGGED, Vector3((x0 + x1) * 0.5, y + thick + 8.0, mid), Vector3((x1 - x0) * 0.5 - 18.0, 9.0, half * 0.8), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.78, "a": Vector4(10.0, 7.0, 1.0, 0.0), "r": 0.6, "wear": 0.8, "b": Vector4(0.0, 0.0, 1.0, 0.5)})
+	k.put(Kit.S.RAGGED, Vector3((x0 + x1) * 0.5, y + thick + 8.0, minf(mid + 13.0, z1 - half - 4.0)), Vector3((x1 - x0) * 0.5 - 18.0, 9.0, half * 0.8), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.86, "a": Vector4(10.0, 7.0, 1.0, 0.0), "r": 0.6, "wear": 0.8, "b": Vector4(0.0, 0.0, 1.0, 0.5)})
 	for e in at:
 		k.put(Kit.S.ROCK, Vector3(float(e), (y + thick + foot) * 0.5, mid), Vector3(half, (foot - y - thick) * 0.5, half), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.56, "a": Vector4(5.0, 14.0, 0.0, 0.0), "r": 1.0, "wear": 0.8, "b": Vector4(0.0, 0.0, 1.0, 0.5)})
 	settle(was)
@@ -238,6 +238,22 @@ func rubble(x: float, y: float, z: float, half: float, high: float, o: Dictionar
 		var u: float = d.randf_range(-0.8, 0.8)
 		rebar(Vector3(x + half * u, y - high * (1.0 - absf(u)) * 0.6, z + deep * 0.3), Vector3(u + d.randf_range(-0.5, 0.5), -1.0, 0.4), d.randf_range(18.0, 40.0), 0.9, 0.5)
 	settle(was)
+
+# 땅에 쌓인 잔해. rubble 의 그림을 더미가 땅에 닿는 앞 끝의 깊이에 두고, 둘레에 잔돌을 얇게 깐다. 더미의 가운데 깊이에 두면
+# 밑동이 땅보다 위에 그려져, 밑에 까만 그림자 띠가 드러나고 더미가 떠 보인다. base 는 바닥의 덩어리 번호다.
+func heaped(base: int, x: float, y: float, z: float, half: float, high: float, o: Dictionary = {}) -> void:
+	var deep: float = float(o.get("deep", 44.0))
+	var d: RandomNumberGenerator = dice(Vector3(x, y, z))
+	k.card(z + deep * 0.86)
+	rubble(x, y, z, half, high, o)
+	k.uncard()
+	k.reopen(base)
+	for i in int(half / 5.0):
+		var turn: float = d.randf_range(-0.12, 1.12) * PI
+		var far_: float = d.randf_range(1.0, 1.26)
+		var r: float = d.randf_range(1.6, 4.2)
+		k.put(Kit.S.ROCK, Vector3(x + cos(turn) * half * far_, y - r * 0.4, z + sin(turn) * deep * far_ * 1.1), Vector3(r * d.randf_range(1.0, 1.7), r, r * d.randf_range(0.9, 1.4)), Kit.M.CONCRETE, {"rot": Vector3(d.randf_range(-20.0, 20.0), d.randf_range(0.0, 180.0), d.randf_range(-20.0, 20.0)), "tint": Parts.CONC_DARK * d.randf_range(0.5, 0.9), "a": Vector4(r * 0.5, 3.0, 0.0, 0.0), "r": 0.4})
+	k.close()
 
 # 잔해 위에 걸쳐 놓은 두꺼운 철판. y 는 밟는 윗면이다. 양 끝을 콘크리트 덩이를 쌓은 더미가 받친다. 받침은 철판보다 어둡고 18px 넘게 좁다.
 # o: feet(받침의 x 배열), tint, lip(true)
@@ -537,3 +553,134 @@ func hoarding(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> v
 		k.put(Kit.S.ROCK, Vector3(q, y - 5.0, z - 42.0), Vector3(12.0, 6.0, 9.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.6, "a": Vector4(2.0, 9.0, 0.0, 0.0), "r": 1.0, "wear": 0.8})
 		q += d.randf_range(58.0, 78.0)
 	settle(was)
+
+# ── 굴착기와 땅의 단면과 쌓은 블록 ─────────────────────────
+
+# 무한궤도 굴착기. x 는 몸의 가운데, y 는 딛고 선 땅, z 는 가운데 줄, dir 은 운전석이 보는 쪽(1 오른쪽, -1 왼쪽)이다.
+# arm 은 팔이 차례로 지나는 자리 셋(붐의 꺾인 자리, 붐의 끝, 팔의 끝)이다. 앞뒤로 비스듬하지 않게 z 를 몸의 줄에 가깝게 맞춘다.
+# o: tool(팔 끝에 단 것. "jaw" 콘크리트를 부수는 집게, "bucket" 바가지), tint
+func digger(x: float, y: float, z: float, dir: float, arm: Array, o: Dictionary = {}) -> void:
+	var was: int = k._p.size()
+	var tint: Color = o.get("tint", Color(0.215, 0.160, 0.075))
+	var track: Color = Color(0.044, 0.044, 0.046)
+	var m: float = -dir      # 왼쪽을 볼 때의 치수로 적었다. 오른쪽을 보면 좌우를 뒤집는다
+	var box := func(a: Vector3, b: Vector3, mat: int, e: Dictionary) -> void:
+		k.block(Vector3(minf(x + a.x * m, x + b.x * m), y + a.y, z + a.z), Vector3(maxf(x + a.x * m, x + b.x * m), y + b.y, z + b.z), mat, e)
+	for dz in [-34.0, 34.0]:
+		k.put(Kit.S.BOX, Vector3(x, y - 15.0, z + float(dz)), Vector3(62.0, 13.0, 11.0), Kit.M.RUBBER, {"tint": track, "r": 12.0})
+		for i in 5:
+			k.put(Kit.S.CYL, Vector3(x - 48.0 + 24.0 * float(i), y - 10.0, z + float(dz) + 9.0), Vector3(7.0, 3.0, 7.0), Kit.M.PAINT, {"rot": Vector3(90.0, 0.0, 0.0), "tint": track * 1.8, "wear": 0.6})
+	k.put(Kit.S.CYL, Vector3(x, y - 32.0, z), Vector3(30.0, 4.0, 30.0), Kit.M.PAINT, {"tint": track * 1.4, "wear": 0.4})
+	box.call(Vector3(-30.0, -78.0, -40.0), Vector3(78.0, -36.0, 40.0), Kit.M.PAINT, {"tint": tint, "wear": 0.7, "r": 4.0, "b": Vector4(0.8, 0.0, 0.0, 0.3)})      # 기관실
+	box.call(Vector3(66.0, -74.0, -42.0), Vector3(92.0, -34.0, 42.0), Kit.M.PAINT, {"tint": tint * 0.5, "wear": 0.6, "r": 7.0})      # 무게추
+	box.call(Vector3(-58.0, -112.0, 8.0), Vector3(-14.0, -38.0, 40.0), Kit.M.PAINT, {"tint": tint, "wear": 0.6, "r": 4.0})      # 운전석
+	box.call(Vector3(-59.0, -106.0, 12.0), Vector3(-20.0, -66.0, 40.8), Kit.M.PANE, {"tint": Color(0.05, 0.07, 0.10), "b": Vector4(0.0, 0.3, 0.6, 1.0)})
+	for i in 5:      # 앞유리를 가린 보호 철망
+		box.call(Vector3(-58.0 + 9.0 * float(i), -107.0, 41.0), Vector3(-56.4 + 9.0 * float(i), -65.0, 42.4), Kit.M.PAINT, {"tint": tint * 0.4, "wear": 0.6})
+	box.call(Vector3(40.0, -104.0, -20.0), Vector3(46.0, -76.0, -14.0), Kit.M.PAINT, {"tint": track * 1.4, "r": 2.0})      # 배기관
+	# 세 마디 팔과 유압 실린더
+	var foot := Vector3(x - 8.0 * m, y - 66.0, z - 14.0)
+	var a: Vector3 = arm[0]
+	var b: Vector3 = arm[1]
+	var c: Vector3 = arm[2]
+	for e in [[foot, a, 14.0], [a, b, 11.0], [b, c, 8.0]]:
+		k.bar(Kit.S.BOX, e[0], e[1], float(e[2]), 8.0, Kit.M.PAINT, {"tint": tint, "wear": 0.6, "r": 2.0, "b": Vector4(0.8, 0.0, 0.0, 0.3)})
+	for e in [foot, a, b, c]:
+		k.put(Kit.S.CYL, e, Vector3(11.0, 9.0, 11.0), Kit.M.PAINT, {"rot": Vector3(90.0, 0.0, 0.0), "tint": tint * 0.6, "wear": 0.7})
+	for e in [[foot + Vector3(-34.0 * m, -8.0, 0.0), foot.lerp(a, 0.62) + Vector3(-13.0 * m, 0.0, 0.0)], [foot.lerp(a, 0.70) + Vector3(16.0 * m, 0.0, 0.0), a.lerp(b, 0.34) + Vector3(13.0 * m, -4.0, 0.0)], [a.lerp(b, 0.72) + Vector3(-15.0 * m, 6.0, 0.0), b.lerp(c, 0.46) + Vector3(4.0 * m, 14.0, 0.0)]]:
+		var mid: Vector3 = (e[0] as Vector3).lerp(e[1], 0.56)
+		rod(e[0], mid, 4.6, tint * 0.55)
+		rod(mid, e[1], 2.4, Parts.BARE * 0.7, Kit.M.STEEL)
+	if str(o.get("tool", "jaw")) == "jaw":
+		for s in [-1.0, 1.0]:
+			k.put(Kit.S.TAPER, c + Vector3(-17.0 * m, 15.0 * float(s) + 3.0, 0.0), Vector3(20.0, 9.0, 8.0), Kit.M.PAINT, {"rot": Vector3(0.0, 0.0, 17.0 * float(s) * m), "tint": Parts.STEEL * 0.6, "wear": 0.9, "a": Vector4(0.45, 0.0, 0.0, 0.0)})
+		k.put(Kit.S.BOX, c + Vector3(4.0 * m, 3.0, 0.0), Vector3(12.0, 13.0, 9.0), Kit.M.PAINT, {"tint": Parts.STEEL * 0.6, "wear": 0.9, "r": 3.0})
+	else:      # 덩이를 가득 뜬 바가지
+		var at: Vector3 = c + Vector3(-9.0 * m, 20.0, 0.0)
+		k.put(Kit.S.TAPER, at, Vector3(22.0, 15.0, 19.0), Kit.M.PAINT, {"rot": Vector3(0.0, 0.0, -9.0 * m), "tint": Parts.STEEL * 0.62, "wear": 0.9, "a": Vector4(1.0, 0.58, 2.4, 0.7), "b": Vector4(0.9, 0.0, 0.0, 1.0)})
+		k.put(Kit.S.BOX, c + Vector3(0.0, 5.0, 0.0), Vector3(9.0, 8.0, 8.0), Kit.M.PAINT, {"tint": tint * 0.6, "wear": 0.8, "r": 3.0})
+		for i in 4:      # 이빨
+			k.put(Kit.S.TAPER, at + Vector3(-24.0 * m, -13.0, -14.0 + 9.4 * float(i)), Vector3(5.0, 2.0, 2.2), Kit.M.STEEL, {"rot": Vector3(0.0, 0.0, 24.0 * m), "tint": Parts.BARE * 0.5, "a": Vector4(0.6, 1.0, 0.0, 0.0)})
+		for i in 4:
+			chunk(at + Vector3(-15.0 + 10.0 * float(i), -9.0 - 5.0 * float(i % 2), -4.0 + 6.0 * float(i % 3)), Vector3(9.0 + 2.0 * float(i % 2), 6.0, 9.0), {"bars": 1 if i == 1 else 0, "tint": DUST * (0.62 + 0.08 * float(i))})
+	settle(was)
+
+# 땅의 잘린 앞면. 위쪽은 헐고 되메운 흙이고 아래쪽은 본래의 찰흙이며, 켜의 경계가 자리마다 높고 낮다. 옛 기초와 하수도가 그대로 묻혀 있다.
+# y 는 바닥의 윗면, z 는 바닥 앞 끝의 깊이다. 부르는 쪽이 성긴 자리(zone)를 골라 두고, 그 자리는 group 의 빛만 받게 한다.
+# o: group(128), power(0.74), fill(되메운 흙), clay(찰흙), low(화면 아래까지의 깊이 870), seed,
+#    footings([[x, 밑판의 윗면 y, 밑판의 반 폭, 두께의 반]...]), drains([[x, y, 반지름, 벽돌로 쌓았는가]...])
+func earth(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> void:
+	var low: float = float(o.get("low", 870.0))
+	var fill_: Color = o.get("fill", Color(0.112, 0.090, 0.070))
+	var clay: Color = o.get("clay", Color(0.074, 0.072, 0.070))
+	k.card(z - 1.0)
+	k.block(Vector3(x0, y + 31.0, z - 30.0), Vector3(x1, low, z - 3.4), Kit.M.GRAVEL, {"tint": fill_, "b": Vector4(0.20, 6.2, 0.15, 0.0), "seed": 23})
+	var x: float = x0
+	var d: RandomNumberGenerator = dice(Vector3(1.0, 2.0, float(o.get("seed", 3))))
+	while x < x1:
+		var w: float = d.randf_range(320.0, 620.0)
+		var top: float = d.randf_range(682.0, 724.0) - 600.0 + y
+		k.put(Kit.S.RAGGED, Vector3(x + w * 0.5, (top + low + 10.0) * 0.5, z - 9.0), Vector3(w * 0.5 + 40.0, (low + 10.0 - top) * 0.5, 6.4), Kit.M.GRAVEL, {"rot": Vector3(0.0, 0.0, d.randf_range(-1.6, 1.6)), "tint": clay * d.randf_range(0.86, 1.1), "a": Vector4(0.6, 31.0, 0.0, 22.0), "b": Vector4(0.16, 5.4, 0.1, 0.0), "seed": int(x) + 9})
+		x += w
+	for e in o.get("footings", []):      # 기둥이 잘려 나간 옛 기초. 밑판이 기둥보다 넓고, 잘린 자리에서 철근이 나온다
+		var at := Vector3(float(e[0]), float(e[1]), z - 6.0)
+		var half := Vector2(float(e[2]), float(e[3]))
+		var skin_: Dictionary = {"tint": Parts.CONC * 0.66, "a": Vector4(6.0, 15.0, 0.0, 0.0), "r": 1.0, "wear": 0.8, "b": Vector4(0.0, 0.0, 1.0, 0.6)}
+		var stem: float = (at.y - y - 40.0) * 0.5
+		k.put(Kit.S.ROCK, at + Vector3(0.0, half.y, 0.0), Vector3(half.x, half.y, 5.8), Kit.M.CONCRETE, skin_)
+		k.put(Kit.S.ROCK, at + Vector3(half.x * 0.06, -stem + 2.0, 0.0), Vector3(half.x * 0.30, stem + 2.0, 5.6), Kit.M.CONCRETE, skin_)
+		rebars(at + Vector3(half.x * -0.18, -stem * 2.0 + 5.0, 4.0), at + Vector3(half.x * 0.30, -stem * 2.0 + 5.0, 4.0), Vector3(0.1, -1.0, 0.1), 20.0, 4)
+	for e in o.get("drains", []):
+		var c := Vector3(float(e[0]), float(e[1]), z - 5.0)
+		var q: float = float(e[2])
+		var brick: bool = bool(e[3])
+		k.put(Kit.S.TUBE, c, Vector3(q, 5.0, q), Kit.M.BRICK if brick else Kit.M.CONCRETE, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Color(0.215, 0.128, 0.098) if brick else Parts.CONC, "a": Vector4(8.0 if brick else 4.0, 0.0, 0.0, 0.0), "wear": 0.8, "b": Vector4(0.0, 0.0, 0.8, 0.6)})
+		k.put(Kit.S.CYL, c - Vector3(0.0, 0.0, 2.6), Vector3(q - 4.0, 1.0, q - 4.0), Kit.M.PLAIN, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Color(0.004, 0.004, 0.005), "takes": false})
+		k.put(Kit.S.BOX, c + Vector3(0.0, q * 0.58, -1.0), Vector3(q * 0.62, q * 0.12, 1.0), Kit.M.PLAIN, {"tint": Color(0.050, 0.052, 0.050), "r": 1.0, "takes": false})      # 고인 흙탕물
+	k.uncard()
+	var many: int = maxi(1, int(ceil((x1 - x0) / 1300.0)))
+	for i in many:
+		k.rect_light(Vector3(x0 + (x1 - x0) * (float(i) + 0.5) / float(many), y - 40.0, 520.0), Vector3(700.0, 0.0, 0.0), Vector3(0.0, 60.0, 30.0), Vector3(0.0, 0.40, -0.92), Color(0.94, 0.97, 1.0), float(o.get("power", 0.74)), 70.0, 89.0, int(o.get("group", 128)))
+
+# 맞물려 쌓는 콘크리트 블록 벽. 골재를 칸칸이 나누거나 철판을 받칠 때 쌓는다. y 는 윗면, foot 은 땅이다. 블록의 길이는 58, 높이는 19 쯤이고 켜마다 반 장씩 어긋난다.
+# 앞뒤로 더 길면 이음도 앞뒤로 어긋난다. o: studs(맨 위에 드러난 돌기. true), tint, gone(맨 위 켜에서 빠진 블록의 차례 배열), sides("lrt")
+func block_wall(x0: float, x1: float, y: float, foot: float, z0: float, z1: float, o: Dictionary = {}) -> void:
+	var d: RandomNumberGenerator = dice(Vector3(x0, y, z0))
+	var tint: Color = o.get("tint", Parts.CONC_DARK * 0.86)
+	var gone: Array = o.get("gone", [])
+	var deep: bool = z1 - z0 > x1 - x0
+	var lo: float = z0 if deep else x0
+	var hi: float = z1 if deep else x1
+	var rows: int = maxi(1, int(round((foot - y) / 19.4)))
+	var h: float = (foot - y) / float(rows)
+	_open(Vector3(x0, y, z0), Vector3(x1, foot, z1), {"sides": str(o.get("sides", "lrt")), "tol": 4.0, "hollow": not gone.is_empty()})
+	for r in rows:
+		var up: float = foot - h * float(r + 1)
+		var at: float = lo - (29.0 if r % 2 == 1 else 0.0)
+		var i: int = 0
+		while at < hi - 2.0:
+			var a: float = maxf(at, lo)
+			var b: float = minf(at + 58.0, hi)
+			if b - a > 3.0 and not (r == rows - 1 and gone.has(i)):
+				var from := Vector3(x0 + d.randf_range(0.0, 0.9), up + 0.3, a + 0.4) if deep else Vector3(a + 0.4, up + 0.3, z0)
+				var to := Vector3(x1 - d.randf_range(0.0, 0.9), up + h - 0.3, b - 0.4) if deep else Vector3(b - 0.4, up + h - 0.3, z1 - d.randf_range(0.0, 0.9))
+				k.block(from, to, Kit.M.CONCRETE, {"tint": tint * d.randf_range(0.80, 1.08), "r": 2.2, "wear": 0.85, "b": Vector4(0.0, 0.0, 0.8, 0.6), "takes": true, "seed": int(a) + r * 31})
+				if r == rows - 1 and bool(o.get("studs", true)):
+					for t in [0.25, 0.75]:
+						var q: float = lerpf(a, b, float(t))
+						k.put(Kit.S.TAPER, Vector3((x0 + x1) * 0.5, up - 2.4, q) if deep else Vector3(q, up - 2.4, (z0 + z1) * 0.5), Vector3(6.0, 2.6, 6.0), Kit.M.CONCRETE, {"tint": tint * 0.95, "a": Vector4(0.74, 1.0, 0.0, 0.0), "r": 0.8, "wear": 0.8})
+			at += 58.0
+			i += 1
+	_shut()
+
+# 콘크리트 블록을 쌓은 다리 둘에 걸친 두꺼운 철판. y 는 밟는 윗면이다. 다리는 철판보다 18px 넘게 좁다.
+# o: legs([[왼쪽 끝, 오른쪽 끝]...]), tint, lip(true)
+func plate_on_blocks(x0: float, x1: float, y: float, foot: float, z0: float, z1: float = 6.4, o: Dictionary = {}) -> void:
+	var was: int = k._p.size()
+	k.block(Vector3(x0, y, z0), Vector3(x1, y + 4.0, z1 - 0.6), Kit.M.PAINT, {"tint": o.get("tint", Color(0.080, 0.082, 0.080)), "wear": 0.86, "r": 0.4, "b": Vector4(0.9, 0.0, 0.0, 0.45), "takes": true})
+	k.mark(Kit.K.SCUFF, Vector3((x0 + x1) * 0.5, y, (z0 + z1) * 0.5), Vector2((x1 - x0) * 0.4, (z1 - z0) * 0.4), Kit.F.TOP, Color(0.18, 0.17, 0.155), 0.6)
+	if bool(o.get("lip", true)):
+		lip(x0, x1, y, 4.0, z1)
+	settle(was)
+	for e in o.get("legs", [[x0 + 14.0, x0 + 53.0], [x1 - 53.0, x1 - 14.0]]):
+		block_wall(float(e[0]), float(e[1]), y + 4.0, foot, z0 + 8.0, z1 - 14.0, {"studs": false, "sides": "lr", "tint": Parts.CONC_DARK * 0.62})

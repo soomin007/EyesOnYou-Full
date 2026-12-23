@@ -52,8 +52,8 @@ func setting() -> Dictionary:
 
 func zones() -> Dictionary:
 	return {
-		"back": {"scale": 1.3, "spp": 96, "far": 26000.0, "lights": 0x7F},      # 맞벽과 굴착기와 가림막
-		"near": {"scale": 1.4, "spp": 64, "lights": 0x7F},
+		"back": {"scale": 1.4, "spp": 96, "far": 26000.0, "lights": 0x7F},      # 맞벽과 굴착기와 가림막
+		"near": {"scale": 1.5, "spp": 64, "lights": 0x7F},
 		"earth": {"scale": 0.8, "spp": 64, "lights": G.EARTH},      # 땅의 잘린 앞면
 	}.merged(Night.zones())
 
@@ -278,18 +278,19 @@ func _house() -> void:
 	p.rope(Vector3(at.x, 312.0 + 11.0, at.z), at - Vector3(0.0, 5.0, 0.0), 0.8, Parts.BLACK)
 	ru.bulb(at, 4.6, 300.0, {"group": G.ROOM, "shine": 9.0})
 	k.uncard()
-	k.card(-140.0)
-	ru.rubble(690.0, GROUND, -140.0, 62.0, 34.0, {"brick": 0.5})
-	k.uncard()
-	k.card(-330.0)      # 구멍에서 떨어진 벽돌
-	ru.rubble(1096.0, GROUND, -330.0, 150.0, 58.0, {"brick": 1.0, "bars": 1, "planks": 1})
-	k.uncard()
+	ru.heaped(floor_, 690.0, GROUND, -140.0, 62.0, 34.0, {"brick": 0.5})
+	ru.heaped(floor_, 1096.0, GROUND, -330.0, 150.0, 58.0, {"brick": 1.0, "bars": 1, "planks": 1})      # 구멍에서 떨어진 벽돌
 
 # 헐린 집의 맨 위 바닥판이 아직 매달려 있는 자리. 앞줄의 기둥 둘과 그 사이의 보가 이고 있다. 가운데 기둥은 헐려 나갔다.
 func _shelf() -> void:
 	for x in [716.0, 1262.0]:
 		p.pillar(Vector3(float(x) - 15.0, ROOF, FRONT - 6.0), Vector3(float(x) + 15.0, GROUND, FRONT + 24.0), 3.0, Parts.CONC_DARK * 0.8, {"b": Vector4(0.0, 96.0, 0.9, 0.7), "takes": true})
-	k.block(Vector3(690.0, ROOF, FRONT - 2.0), Vector3(1500.0, ROOF + 25.0, FRONT + 20.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.8, "r": 1.4, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.9, 0.7), "takes": true})
+	k.solid(Vector3(690.0, ROOF, FRONT - 2.0), Vector3(1500.0, ROOF + 25.0, FRONT + 20.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.8, "r": 1.4, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.9, 0.7), "takes": true}, {"sides": "lrb"})
+	_lid(700.0, 1500.0)
+
+# 깨진 바닥판(Devices.torn_slab)은 밑면만 구워지므로 윗면과 양 끝을 덧댄다. 카메라가 높이 올라가거나 끝의 옆에 서면 보인다
+func _lid(x0: float, x1: float) -> void:
+	k.solid(Vector3(x0 - 0.5, ROOF - 30.5, FRONT), Vector3(x1 + 0.5, ROOF - 12.5, -112.5), Kit.M.CONCRETE, {"tint": Parts.CONC * 0.36, "r": 1.0, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.8, 0.6), "takes": true}, {"sides": "tlr"})
 
 # ── 오른쪽. 골조 ─────────────────────────────────────────────
 
@@ -313,7 +314,10 @@ func _frame() -> void:
 	p.rope(Vector3(2408.0, 150.0, HIGH.z - 34.0), Vector3(2408.0, GROUND, HIGH.z - 34.0), 1.0, Parts.BLACK)      # 투광등의 전선은 기둥을 타고 내려간다
 	k.uncard()
 	# 가운데 층. 첫 칸은 남았고 둘째 칸은 중간에서 끊겼다
+	var mid: int = k.masses.size()
 	ru.slab(1800.0, 2262.0, 330.0, PARTY + 4.0, FRONT + 24.0, 1, {"lip": false, "thick": 17.0, "bite": 44.0, "bars": 8})
+	k.face(mid, "l", Vector3(1800.0, 330.0, PARTY + 4.0), Vector3(1816.0, 347.0, FRONT + 24.0))      # 잘린 왼쪽 끝
+	_lid(1800.0, BREAK)
 	ru.slab(BREAK + 24.0, 2852.0, ROOF - 18.0, PARTY + 4.0, PARTY + 96.0, 1, {"lip": false, "thick": 18.0, "bite": 40.0, "bars": 6})      # 맨 위층의 뒤쪽 반은 아직 붙어 있다
 	# 마지막 기둥은 허리에서 부러졌고, 꺾여 내려온 바닥판이 그 위에 걸려 있다
 	ru.stump(2650.0, 246.0, GROUND, FRONT + 9.0, 15.0, {"bar": 26.0})
@@ -327,14 +331,12 @@ func _frame() -> void:
 	ru.rebars(from + Vector3(-6.0, -6.0, 30.0), from + Vector3(-6.0, 6.0, -20.0), Vector3(-0.8, 0.5, 0.1), 26.0, 6, 1.1, 0.7)
 	k.uncard()
 	# 위층에서 떨어져 비스듬히 박힌 바닥판들과 잔해
-	k.card(-150.0)
+	k.card(-112.0)
 	for e in [[2700.0, 548.0, 74.0, 8.0, -27.0, 0.72], [2604.0, 562.0, 58.0, 7.0, 21.0, 0.6], [2776.0, 574.0, 46.0, 6.0, -12.0, 0.66]]:
 		k.put(Kit.S.RAGGED, Vector3(float(e[0]), float(e[1]), -170.0), Vector3(float(e[2]), float(e[3]), 34.0), Kit.M.CONCRETE, {"rot": Vector3(6.0, 0.0, float(e[4])), "tint": Parts.CONC_DARK * float(e[5]), "a": Vector4(16.0, 11.0, 1.0, 0.0), "r": 0.6, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.7, 0.5)})
-	ru.rubble(2690.0, GROUND, -150.0, 150.0, 62.0, {"brick": 0.2, "bars": 9})
 	k.uncard()
-	k.card(-330.0)
-	ru.rubble(1990.0, GROUND, -330.0, 120.0, 40.0, {"brick": 0.3})
-	k.uncard()
+	ru.heaped(floor_, 2690.0, GROUND, -150.0, 150.0, 62.0, {"brick": 0.2, "bars": 9})
+	ru.heaped(floor_, 1990.0, GROUND, -330.0, 120.0, 40.0, {"brick": 0.3})
 
 # ── 끝. 계단실 ───────────────────────────────────────────────
 
@@ -345,19 +347,40 @@ func _core() -> void:
 	const FAR_X: float = WIDE + 420.0
 	const HEAD: float = -120.0
 	var x: float = 3080.0
-	var c: Dictionary = _conc(0.80, 0.0, 96.0, 0.8, 95)
-	k.mass(Vector3(CORE, HEAD, FRONT), Vector3(FAR_X, GROUND, Z), {"sides": "l", "hollow": true})
-	k.block(Vector3(CORE, HEAD, FRONT), Vector3(x - 34.0, GROUND, Z), Kit.M.CONCRETE, c)
-	k.block(Vector3(x + 34.0, HEAD, FRONT), Vector3(FAR_X, GROUND, Z), Kit.M.CONCRETE, c)
+	const SKIN: float = Z - 14.0      # 앞벽의 뒷면
+	const DEEP: float = -112.0       # 계단실의 뒷벽
+	var c: Dictionary = _conc(0.80, 122.0, 96.0, 0.8, 71)
+	var hall := Vector3(x - 30.0, x + 86.0, 78.0)      # 앞벽 뒤에 비어 있는 계단실. 왼쪽 끝과 오른쪽 끝과 천장이다
+	var body: int = k.mass(Vector3(CORE, HEAD, FRONT), Vector3(FAR_X, GROUND, Z), {"sides": "l", "hollow": true})
+	k.block(Vector3(CORE, HEAD, FRONT), Vector3(hall.x, GROUND, SKIN), Kit.M.CONCRETE, c)
+	k.block(Vector3(hall.y, HEAD, FRONT), Vector3(FAR_X, GROUND, SKIN), Kit.M.CONCRETE, c)
+	k.block(Vector3(hall.x, HEAD, FRONT), Vector3(hall.y, hall.z, SKIN), Kit.M.CONCRETE, c)
+	k.block(Vector3(CORE, HEAD, SKIN), Vector3(x - 34.0, GROUND, Z), Kit.M.CONCRETE, c)
+	k.block(Vector3(x + 34.0, HEAD, SKIN), Vector3(FAR_X, GROUND, Z), Kit.M.CONCRETE, c)
 	var top: float = GROUND - 162.0      # 출구의 위. 그 위로는 층마다 복도로 나가던 문이 허공으로 열려 있다
 	for y in UPPER:
-		k.block(Vector3(x - 34.0, float(y), FRONT), Vector3(x + 34.0, top, Z), Kit.M.CONCRETE, c)
-		k.block(Vector3(x - 34.0, float(y) - 66.0, FRONT), Vector3(x - 17.0, float(y), Z), Kit.M.CONCRETE, c)
-		k.block(Vector3(x + 17.0, float(y) - 66.0, FRONT), Vector3(x + 34.0, float(y), Z), Kit.M.CONCRETE, c)
-		k.block(Vector3(x - 34.0, float(y) - 66.0, FRONT), Vector3(x + 34.0, float(y), Z - 70.0), Kit.M.PLAIN, {"tint": Color(0.060, 0.056, 0.048), "takes": false})      # 문 안쪽의 벽
+		k.block(Vector3(x - 34.0, float(y), SKIN), Vector3(x + 34.0, top, Z), Kit.M.CONCRETE, c)
+		k.block(Vector3(x - 34.0, float(y) - 66.0, SKIN), Vector3(x - 17.0, float(y), Z), Kit.M.CONCRETE, c)
+		k.block(Vector3(x + 17.0, float(y) - 66.0, SKIN), Vector3(x + 34.0, float(y), Z), Kit.M.CONCRETE, c)
 		top = float(y) - 66.0
-	k.block(Vector3(x - 34.0, HEAD, FRONT), Vector3(x + 34.0, top, Z), Kit.M.CONCRETE, c)
+	k.block(Vector3(x - 34.0, HEAD, SKIN), Vector3(x + 34.0, top, Z), Kit.M.CONCRETE, c)
 	k.close()
+	for y in UPPER:      # 문구멍의 두께. 왼쪽 아래에서 올려다보므로 오른쪽 옆과 위가 보이고, 카메라가 높으면 문턱이 보인다
+		k.face(body, "l", Vector3(x + 17.0, float(y) - 66.0, SKIN), Vector3(x + 34.0, float(y), Z))
+		k.face(body, "b", Vector3(x - 17.0, float(y) - 78.0, SKIN), Vector3(x + 17.0, float(y) - 66.0, Z))
+		k.face(body, "t", Vector3(x - 17.0, float(y), SKIN), Vector3(x + 17.0, float(y) + 12.0, Z))
+	# 계단실의 뒷벽과, 층과 층을 잇는 계단의 옆모습
+	k.mass(Vector3(hall.x, hall.z, DEEP - 6.0), Vector3(hall.y, 424.0, DEEP), {"sides": ""})
+	k.block(Vector3(hall.x, hall.z, DEEP - 6.0), Vector3(hall.y, 424.0, DEEP), Kit.M.CONCRETE, {"tint": Color(0.300, 0.276, 0.222), "b": Vector4(0.0, 0.0, 0.7, 0.6), "wear": 0.6, "takes": true})
+	for y in UPPER:      # 벽 아래쪽에 두른 칠
+		k.block(Vector3(hall.x, float(y) - 34.0, DEEP - 1.0), Vector3(hall.y, float(y), DEEP + 0.4), Kit.M.PLAIN, {"tint": Color(0.092, 0.122, 0.104), "b": Vector4(0.2, 0.0, 0.0, 0.3)})
+	k.close()
+	k.card(DEEP + 12.0)
+	for y in UPPER:
+		k.block(Vector3(hall.x, float(y), DEEP + 1.0), Vector3(hall.y, float(y) + 9.0, DEEP + 12.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.8, "wear": 0.6})      # 층의 바닥판
+		k.bar(Kit.S.BOX, Vector3(x + 12.0, float(y) + 3.0, DEEP + 7.0), Vector3(x + 84.0, float(y) - 63.0, DEEP + 7.0), 5.0, 5.0, Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.9, "wear": 0.6})
+		k.bar(Kit.S.CYL, Vector3(x + 12.0, float(y) - 26.0, DEEP + 10.0), Vector3(x + 84.0, float(y) - 92.0, DEEP + 10.0), 1.3, 1.3, Kit.M.PAINT, {"tint": Parts.STEEL * 0.8, "wear": 0.6})
+	k.uncard()
 	k.card(-90.0)      # 옥상의 물탱크. 카메라가 높이 올라가면 보인다
 	k.put(Kit.S.CYL, Vector3(3150.0, HEAD - 30.0, -110.0), Vector3(36.0, 26.0, 36.0), Kit.M.PLAIN, {"tint": Color(0.046, 0.082, 0.128), "r": 6.0, "b": Vector4(0.5, 0.0, 0.0, 0.0), "wear": 0.4})
 	for i in 4:
@@ -376,7 +399,10 @@ func _core() -> void:
 		k.put(Kit.S.RAGGED, Vector3(x + off, y + 6.0, Z + 10.0), Vector3(w, 6.0, 13.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.8, "a": Vector4(16.0, 10.0, 1.0, 0.0), "r": 0.6, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.8, 0.6)})
 		ru.rebars(Vector3(x + off - w + 14.0, y + 6.0, Z + 20.0), Vector3(x + off + w - 14.0, y + 6.0, Z + 20.0), Vector3(0.1, 0.8, 0.5), 20.0, 5, 0.9, 0.7)
 	k.uncard()
-	ru.bulb(Vector3(x + 8.0, float(UPPER[0]) - 50.0, Z - 44.0), 3.4, 60.0, {"group": G.ROOM, "shine": 6.0})
+	k.card(-60.0)      # 맨 아래 층의 계단참에 켜 둔 전구
+	p.rope(Vector3(x + 22.0, float(UPPER[0]) - 78.0, -60.0), Vector3(x + 22.0, float(UPPER[0]) - 52.0, -60.0), 0.8, Parts.BLACK)
+	ru.bulb(Vector3(x + 22.0, float(UPPER[0]) - 46.0, -60.0), 3.4, 90.0, {"group": G.ROOM, "shine": 6.0})
+	k.uncard()
 	for i in [1, 2, 3, 4]:      # 떨어져 나간 바닥판의 그루터기
 		var y: float = GROUND - RISE * float(i) - 24.0
 		var long_: float = [0.0, 46.0, 22.0, 64.0, 30.0][i]
@@ -402,7 +428,30 @@ func _walks() -> void:
 	for i in [0, 2, 4, 6, 7]:
 		ru.remnant(decks[i].x, decks[i].y, decks[i].z, GROUND, STAND)
 	for i in [1, 3, 5]:
-		st.scaffold(decks[i].x, decks[i].y, GROUND, [decks[i].z], STAND, 6.4, {"tint": Color(0.150, 0.158, 0.164)})
+		_staging(decks[i])
+
+# 비계 하나. 널은 한 장의 폭이 8px 라 저마다 윗면을 갖지 못하므로 한 덩어리에 깔고, 널 밑에 숨는 가로대는 그림자만 남긴다.
+# 뒷기둥의 위쪽과 난간은 널보다 뒤에 서므로 따로 접은 면에 담는다
+func _staging(d: Vector3) -> void:
+	const HIND: float = -37.6      # 뒷기둥의 깊이
+	const TINT: Color = Color(0.150, 0.158, 0.164)
+	var posts: Array = [d.x + 16.0, d.y - 16.0]
+	var was: int = k._p.size()
+	st.scaffold(d.x, d.y, GROUND, [d.z], STAND, 6.4, {"posts": posts, "boards": false, "top": -13.5, "tint": TINT})
+	for i in range(was, k._p.size()):
+		var b: AABB = k._bounds(k._p[i])
+		if b.end.z < HIND + 8.0 and b.position.y > d.z and b.end.y < d.z + 8.0:
+			k._p[i]["fold"] = Kit.UNSEEN
+	k.mass(Vector3(d.x, d.z, HIND - 3.0), Vector3(d.y, d.z + 2.4, 6.0), {"sides": "tl"})
+	st._boards(d.x, d.y, d.z, HIND - 3.0, 6.0, st.dice(Vector3(d.x, GROUND, 6.4)))
+	st.lip(d.x, d.y, d.z, 3.2, 6.4)
+	k.close()
+	k.fold(Vector2(d.x + 8.0, HIND), Vector2(d.y - 8.0, HIND), d.z - 40.0, d.z, 1320.0)
+	for x in posts:
+		st.post(float(x), d.z - 36.0, d.z, HIND, 1.3, TINT)
+	for up in [33.0, 17.2]:
+		st.dull(Vector3(d.x + 11.0, d.z - float(up), HIND), Vector3(d.y - 11.0, d.z - float(up), HIND), 1.15)
+	k.unfold()
 
 # ── 빛 ───────────────────────────────────────────────────────
 
