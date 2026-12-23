@@ -403,75 +403,87 @@ void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out fl
 #endif
 
 // ── 총. opt.x 화력 강화 0~3, opt.y 다중 사격 0~3 ──
+// 개머리판이 있는 짧은 소총. 원점은 손잡이를 쥔 손목, 총열은 y -1.8, 개머리 끝은 x -8.8 이다(AgentRig 의 BUTT 와 _tip_x).
+// 화력이 오르면 총열이 굵고 길어지고 총구에 빛나는 고리가 생기며, 둥근 탄창과 총열 덮개가 차례로 붙는다.
 #ifdef AGENT_GUN
 vec2 shape(vec3 p) {
 	float fb = opt.x;
 	float ms = opt.y;
-	float tip = 9.6 + (fb >= 1.0 ? 3.0 : 0.0) + (fb >= 3.0 ? 2.6 : 0.0);
-	// 몸체. 위는 곧고 뒤로 갈수록 낮아진다.
-	float body = slab(p, vec3(0.6, -1.75, 0.0), vec3(5.1, 1.35, 1.15), 0.35);
-	body = smax(body, dot(p - vec3(-3.4, -0.2, 0.0), normalize(vec3(-0.55, 0.83, 0.0))), 0.3);
-	body = min(body, slab(p, vec3(3.6, -1.85, 0.0), vec3(2.6, 1.15, 1.35), 0.35));
-	body = groove(body, abs(p.y + 1.30) - 0.02, 0.14, 0.16);
-	body = max(body, -slab(p, vec3(-0.4, -2.05, 1.25), vec3(1.25, 0.42, 0.35), 0.1));   // 탄피 나오는 창
+	float tip = 15.8 + (fb >= 1.0 ? 1.0 : 0.0) + (fb >= 3.0 ? 1.0 : 0.0);
+	// 몸체. 위는 곧고, 아래는 탄창 꽂는 자리에서 한 단 내려온다.
+	float body = slab(p, vec3(1.7, -2.15, 0.0), vec3(4.2, 0.95, 1.08), 0.32);
+	body = min(body, slab(p, vec3(1.2, -0.95, 0.0), vec3(3.5, 0.85, 0.95), 0.30));
+	body = min(body, slab(tilt(p, vec3(4.1, -0.4, 0.0), -0.12), vec3(4.1, -0.45, 0.0), vec3(1.25, 0.95, 1.0), 0.25));
+	body = groove(body, abs(p.y + 1.36) - 0.02, 0.14, 0.16);
+	body = max(body, -slab(p, vec3(1.5, -2.2, 1.2), vec3(1.25, 0.40, 0.35), 0.1));   // 탄피 나오는 창
 	vec2 r = vec2(body, 1.0);
-	// 접이식 개머리
-	float stock = slab(p, vec3(-5.6, -1.6, 0.0), vec3(1.6, 0.42, 0.55), 0.25);
-	stock = min(stock, slab(tilt(p, vec3(-6.9, -0.9, 0.0), 0.10), vec3(-6.9, -0.75, 0.0), vec3(0.48, 1.55, 0.9), 0.35));
-	r = both(r, vec2(stock, 2.0));
+	// 개머리판. 위는 곧고 아래는 뒤로 갈수록 내려온다. 뒤끝의 검은 받침이 어깨에 닿는다.
+	float tube = drum(p, vec3(-2.0, -2.0, 0.0), vec3(-7.6, -2.0, 0.0), 0.62, 0.15);
+	float stock = slab(p, vec3(-6.15, -0.85, 0.0), vec3(2.3, 2.2, 0.82), 0.35);
+	stock = smax(stock, dot(p - vec3(-4.4, -1.0, 0.0), normalize(vec3(0.50, 0.87, 0.0))), 0.35);
+	stock = groove(stock, abs(p.y + 1.25) - 0.02, 0.15, 0.16);
+	r = both(r, vec2(min(tube, stock), 2.0));
+	r = both(r, vec2(slab(p, vec3(-8.35, -0.80, 0.0), vec3(0.45, 2.3, 0.92), 0.32), 6.0));
 	// 손잡이와 방아쇠울, 탄창
 	r = both(r, vec2(slab(tilt(p, vec3(-0.4, 1.4, 0.0), 0.28), vec3(-0.4, 1.5, 0.0), vec3(0.85, 2.05, 0.72), 0.4), 2.0));
-	float guard_ = abs(slab(p, vec3(1.5, 0.35, 0.0), vec3(1.25, 0.85, 0.3), 0.5)) - 0.18;
+	float guard_ = abs(slab(p, vec3(1.6, 0.35, 0.0), vec3(1.25, 0.85, 0.3), 0.5)) - 0.18;
 	r = both(r, vec2(max(guard_, abs(p.z) - 0.34), 2.0));
-	float mag = slab(tilt(p, vec3(3.3, 1.8, 0.0), -0.17), vec3(3.35, 1.9, 0.0), vec3(1.05, 2.75, 0.72), 0.3);
-	mag = groove(mag, abs(fract(p.y / 1.15) - 0.5) - 0.04, 0.14, 0.12);
-	if (fb < 2.0) r = both(r, vec2(mag, 2.0));
-	else {
-		float pan = drum(p, vec3(3.4, 1.7, -1.05), vec3(3.4, 1.7, 1.05), 2.55, 0.35);
-		pan = groove(pan, length(p.xy - vec2(3.4, 1.7)) - 1.45, 0.16, 0.18);
+	if (fb < 2.0) {
+		// 앞으로 휜 탄창
+		vec3 q = p;
+		q.x -= 0.055 * (p.y - 0.4) * (p.y - 0.4) * step(0.4, p.y);
+		float mag = slab(tilt(q, vec3(4.1, 0.4, 0.0), -0.10), vec3(4.15, 2.3, 0.0), vec3(1.0, 2.75, 0.70), 0.28);
+		mag = groove(mag, abs(fract(p.y / 1.15) - 0.5) - 0.04, 0.14, 0.12);
+		r = both(r, vec2(mag, 2.0));
+	} else {
+		float pan = drum(p, vec3(4.3, 2.3, -1.05), vec3(4.3, 2.3, 1.05), 2.6, 0.35);
+		pan = groove(pan, length(p.xy - vec2(4.3, 2.3)) - 1.5, 0.16, 0.18);
 		r = both(r, vec2(pan, 2.0));
-		r = both(r, vec2(drum(p, vec3(3.4, 1.7, 0.9), vec3(3.4, 1.7, 1.32), 0.62, 0.15), 3.0));
+		r = both(r, vec2(drum(p, vec3(4.3, 2.3, 0.9), vec3(4.3, 2.3, 1.32), 0.62, 0.15), 3.0));
 	}
-	// 총열과 덮개
-	float core = drum(p, vec3(4.5, -1.8, 0.0), vec3(tip, -1.8, 0.0), 0.78, 0.18);
-	r = both(r, vec2(core, 3.0));
-	float brake = drum(p, vec3(tip - 1.9, -1.8, 0.0), vec3(tip, -1.8, 0.0), 1.12, 0.22);
-	brake = max(brake, -slab(p, vec3(tip - 0.75, -1.8, 0.9), vec3(0.24, 0.62, 0.6), 0.1));
+	// 총열 덮개. 받치는 손이 쥐는 자리다.
+	float fore_ = slab(p, vec3(8.6, -1.85, 0.0), vec3(2.95, fb >= 3.0 ? 1.45 : 1.18, 1.15), 0.34);
+	for (int i = 0; i < 4; i++) {
+		fore_ = max(fore_, -slab(p, vec3(6.7 + 1.28 * float(i), -2.15, 1.25), vec3(0.42, 0.34, 0.42), 0.18));
+	}
+	r = both(r, vec2(fore_, 1.0));
+	r = both(r, vec2(slab(p, vec3(5.1, -3.2, 0.0), vec3(6.3, 0.24, 0.48), 0.1), 2.0));       // 위쪽 홈대
+	r = both(r, vec2(slab(p, vec3(10.7, -3.75, 0.0), vec3(0.26, 0.55, 0.28), 0.12), 2.0));    // 가늠쇠
+	// 총열과 총구
+	float thick = fb >= 1.0 ? 0.82 : 0.66;
+	r = both(r, vec2(drum(p, vec3(10.5, -1.8, 0.0), vec3(tip, -1.8, 0.0), thick, 0.16), 3.0));
+	float brake = drum(p, vec3(tip - 2.1, -1.8, 0.0), vec3(tip, -1.8, 0.0), fb >= 1.0 ? 1.18 : 0.98, 0.22);
+	brake = max(brake, -slab(p, vec3(tip - 0.7, -1.8, 0.8), vec3(0.24, 0.62, 0.6), 0.1));
 	r = both(r, vec2(brake, 3.0));
 	r = both(r, vec2(drum(p, vec3(tip - 0.2, -1.8, 0.0), vec3(tip + 0.05, -1.8, 0.0), 0.55, 0.05), 7.0));
 	if (fb >= 3.0) {
-		float shroud = slab(p, vec3((5.0 + tip - 3.0) * 0.5, -1.95, 0.0), vec3((tip - 8.0) * 0.5, 1.7, 1.45), 0.45);
-		for (int i = 0; i < 3; i++) {
-			shroud = max(shroud, -slab(p, vec3(6.6 + 1.9 * float(i), -1.95, 1.5), vec3(0.62, 0.55, 0.5), 0.25));
+		// 총구 가까이까지 감싸는 굵은 덮개
+		float shroud = slab(p, vec3(12.9, -1.85, 0.0), vec3(2.0, 1.32, 1.18), 0.42);
+		for (int i = 0; i < 2; i++) {
+			shroud = max(shroud, -slab(p, vec3(12.1 + 1.6 * float(i), -1.85, 1.3), vec3(0.48, 0.48, 0.5), 0.2));
 		}
 		r = both(r, vec2(shroud, 1.0));
-	} else {
-		float fore_ = slab(p, vec3(5.8, -1.55, 0.0), vec3(1.55, 1.05, 1.18), 0.35);
-		fore_ = groove(fore_, abs(fract(p.x / 0.95) - 0.5) - 0.05, 0.16, 0.16);
-		r = both(r, vec2(fore_, 2.0));
 	}
 	if (ms >= 1.0) {
 		// 다중 사격. 위아래로 벌어진 보조 총열이 부채꼴을 미리 보여 준다.
-		float spread = ms < 1.5 ? 1.75 : 2.65;
-		float aux = drum(p, vec3(4.4, -2.7, 0.0), vec3(tip - 0.4, -1.8 - spread, 0.0), 0.66, 0.15);
-		aux = min(aux, drum(p, vec3(4.4, -0.9, 0.0), vec3(tip - 0.4, -1.8 + spread, 0.0), 0.66, 0.15));
+		float spread = ms < 1.5 ? 1.75 : 2.55;
+		float aux = drum(p, vec3(8.2, -2.7, 0.0), vec3(tip - 0.5, -1.8 - spread, 0.0), 0.62, 0.15);
+		aux = min(aux, drum(p, vec3(8.2, -0.9, 0.0), vec3(tip - 0.5, -1.8 + spread, 0.0), 0.62, 0.15));
 		if (ms >= 3.0) {
-			aux = min(aux, drum(p, vec3(4.6, -2.3, 0.7), vec3(tip - 0.2, -1.8 - spread * 0.5, 0.7), 0.6, 0.15));
-			aux = min(aux, drum(p, vec3(4.6, -1.3, 0.7), vec3(tip - 0.2, -1.8 + spread * 0.5, 0.7), 0.6, 0.15));
+			aux = min(aux, drum(p, vec3(8.6, -2.3, 0.7), vec3(tip - 0.3, -1.8 - spread * 0.5, 0.7), 0.56, 0.15));
+			aux = min(aux, drum(p, vec3(8.6, -1.3, 0.7), vec3(tip - 0.3, -1.8 + spread * 0.5, 0.7), 0.56, 0.15));
 		}
 		r = both(r, vec2(aux, 3.0));
-		float clampd = slab(p, vec3(6.2, -1.8, 0.0), vec3(0.55, spread * 0.55 + 1.15, 1.45), 0.3);
-		r = both(r, vec2(clampd, 1.0));
+		r = both(r, vec2(slab(p, vec3(12.0, -1.8, 0.0), vec3(0.55, spread * 0.55 + 1.05, 1.40), 0.3), 1.0));
 	}
-	// 조준경
-	float sight = slab(p, vec3(0.6, -3.75, 0.0), vec3(1.75, 0.62, 0.68), 0.28);
-	r = both(r, vec2(sight, 2.0));
-	r = both(r, vec2(slab(p, vec3(0.4, -3.15, 0.0), vec3(1.1, 0.35, 0.5), 0.1), 3.0));
-	r = both(r, vec2(drum(p, vec3(2.2, -3.75, 0.0), vec3(2.5, -3.75, 0.0), 0.42, 0.05), 4.0));
+	// 조준경. 뺨을 개머리에 대면 눈이 이 높이에 온다.
+	r = both(r, vec2(slab(p, vec3(1.7, -3.65, 0.0), vec3(0.95, 0.45, 0.5), 0.12), 3.0));
+	r = both(r, vec2(slab(p, vec3(1.7, -4.45, 0.0), vec3(1.65, 0.72, 0.72), 0.30), 2.0));
+	r = both(r, vec2(drum(p, vec3(3.2, -4.45, 0.0), vec3(3.5, -4.45, 0.0), 0.48, 0.05), 4.0));
 	// 빛나는 표시. 몸체 옆의 시안 띠, 총구의 주황 띠.
-	r = both(r, vec2(slab(p, vec3(-2.75, -1.95, 1.1), vec3(1.05, 0.34, 0.16), 0.12), 4.0));
-	if (fb >= 1.0) r = both(r, vec2(drum(p, vec3(tip - 1.85, -1.8, 0.0), vec3(tip - 0.95, -1.8, 0.0), 1.24, 0.1), fb >= 3.0 ? 4.0 : 5.0));
-	if (fb >= 2.0) r = both(r, vec2(slab(p, vec3(2.4, -1.95, 1.32), vec3(1.75, 0.34, 0.16), 0.12), fb >= 3.0 ? 4.0 : 5.0));
+	r = both(r, vec2(slab(p, vec3(-1.05, -2.25, 1.05), vec3(1.05, 0.32, 0.16), 0.12), 4.0));
+	if (fb >= 1.0) r = both(r, vec2(drum(p, vec3(tip - 2.05, -1.8, 0.0), vec3(tip - 1.15, -1.8, 0.0), 1.30, 0.1), fb >= 3.0 ? 4.0 : 5.0));
+	if (fb >= 2.0) r = both(r, vec2(slab(p, vec3(4.1, -2.15, 1.08), vec3(1.35, 0.32, 0.16), 0.12), fb >= 3.0 ? 4.0 : 5.0));
 	return r;
 }
 
@@ -482,6 +494,7 @@ void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out fl
 	else if (id < 3.5) { metal(p, GUN * 1.5, worn * 0.6, pit, col, shine); shine = 0.62; }
 	else if (id < 4.5) { col = mix(CORE, vec3(0.85, 1.0, 1.0), 0.25); shine = 0.95; glow = 1.0; }
 	else if (id < 5.5) { col = HOT; shine = 0.95; glow = 1.0; }
+	else if (id < 6.5) { col = vec3(0.022, 0.024, 0.030); shine = 0.12; }
 	else { col = vec3(0.01); shine = 0.1; }
 }
 #endif
