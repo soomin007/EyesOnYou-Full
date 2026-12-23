@@ -7,8 +7,8 @@ const SHINY_ORB_VALUE: int = 5
 # 놓아 둔 경험치가 끌려오는 거리. 적이 떨어뜨린 것(220)보다 짧다. 220이면 발판 위에 놓은 보상이 아래를 지나는 요원에게
 # 저절로 날아와서, 위험한 자리에 놓아도 뜻이 없었다. 회복은 HpOrb.PICKUP_RANGE 가 같은 값이다.
 const PLACED_ATTRACT: float = 110.0
-const EXP_ORB: String = "res://scripts/ExpOrb.gd"
-const HP_ORB: String = "res://scripts/HpOrb.gd"
+const EXP_ORB: GDScript = preload("res://scripts/ExpOrb.gd")
+const HP_ORB: GDScript = preload("res://scripts/HpOrb.gd")
 const GOLD: Color = Color(1.0, 0.82, 0.26)
 
 # 황금 희귀 개체 처치 보상 · 황금 보너스 오브 + 떠오르는 라벨 + 누적 카운터(영속).
@@ -24,9 +24,9 @@ func _reward_shiny_kill(pos: Vector2) -> void:
 	SfxPlayer.play_at("bestiary_first_seen", pos)
 
 # 구슬 하나를 놓는다. 색과 크기는 트리에 넣기 전에 정해야 첫 화면부터 맞게 그려진다.
-func _put_orb(script: String, pos: Vector2, tint: Color = Fx.XP_GREEN, half: float = 14.6) -> Node2D:
+func _put_orb(script: GDScript, pos: Vector2, tint: Color = Fx.XP_GREEN, half: float = 14.6) -> Node2D:
 	var orb := Node2D.new()
-	orb.set_script(load(script))
+	orb.set_script(script)
 	if script == EXP_ORB:
 		orb.set("tint", tint)
 		orb.set("half", half)

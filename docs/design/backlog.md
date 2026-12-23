@@ -4,8 +4,8 @@
 2026년 12월 23일까지 쓰던 옛 목록은 [`../archive/backlog_2026-12.md`](../archive/backlog_2026-12.md) 에 그대로 있다.
 이 문서에서 사용자는 게임을 하는 사람이 아니라 게임의 방향을 정하는 제작자를 가리킨다.
 
-지금 다른 사람이 하고 있는 일이 하나 있다. 게임의 글을 영어 말고도 여러 언어로 옮기는 일이다. 메뉴와 안내 같은 화면 문구는 모두 다듬었고 영어도 다 썼다.
-옮기는 방법은 [`../localization/guide.md`](../localization/guide.md) 에, 화면 문구의 말투와 낱말은 [`ui_text.md`](ui_text.md) 에 있다.
+한국어 문구를 새로 쓰거나 고칠 때의 말투와 낱말은 [`ui_text.md`](ui_text.md) 에, 고친 문구를 여덟 언어로 옮기는 방법은
+[`../localization/guide.md`](../localization/guide.md) 에 있다.
 
 ## 직접 해 보거나 정해야 하는 것
 
@@ -27,7 +27,7 @@
 
 ### itch.io 페이지를 만들고 올리기
 넣을 글과 표지, 올리는 순서는 [`../release/itch_page.md`](../release/itch_page.md) 에 준비해 두었다. 계정에서 하는 일이라 직접 해야 한다.
-그 문서가 가리키는 화면 사진 다섯 장(`shot_1.png` 부터 `shot_5.png` 까지)은 아직 없다. 화면 문구가 다 바뀐 뒤에 찍어 넣는다.
+화면 사진 다섯 장과 짧은 영상도 `../release/itch/` 에 있다. 게임의 모습이 크게 바뀌면 다시 찍는다.
 생성형 AI 를 썼다는 표시, 출시 상태, 가격은 그 문서의 설명을 읽고 정한다.
 
 ### 폰에서 해 보기
@@ -35,7 +35,7 @@
 아이폰의 브라우저는 화면 방향을 묶어 두지 못하므로 따로 본다. 고칠 곳은 `scripts/TouchControls.gd` 와 `scripts/OrientationGuard.gd` 이다.
 
 ### 번역을 그 말을 쓰는 사람에게 보이기
-번역은 모두 AI 로 옮기고 있어서 그 말을 쓰는 사람이 읽어 보아야 어색한 곳을 찾을 수 있다. 번역이 다 들어오면 읽어 줄 사람을 구하거나 itch.io 페이지의 댓글로 고칠 곳을 받는다.
+여덟 언어를 모두 AI 가 옮기고 다른 AI 가 한 번 더 읽었다. 그 말을 쓰는 사람이 읽어 보아야 어색한 곳을 찾을 수 있으니, 읽어 줄 사람을 구하거나 itch.io 페이지의 댓글로 고칠 곳을 받는다.
 
 ### 빌려 쓰는 소리를 새로 만들지
 저격수가 조준하는 소리 하나를 보스의 공격 준비, 호출병의 호출, 감시 회랑의 빔, 다가오는 열차가 함께 쓴다. 자막은 나누어 두었지만 귀로만 들어서는 무엇이 오는지 알 수 없다.
@@ -103,10 +103,7 @@ VEIL 의 표시를 끄는 방해 장치가 하는 일이 없어 보인다는 말
 - 하던 판을 멈추고 연습장이나 검증 직행으로 들어가면 레벨과 체력이 바뀐다. 저장 파일은 그대로라 "이어하기"로 돌아올 수 있지만, 들어갈 때 상태를 담아 두었다가 되돌리는 편이 맞다(`scripts/settings/SettingsDebugTab.gd`, `scripts/state/RunStore.gd`).
 - 디버그 탭의 결말 미리보기는 진행 데이터가 바뀌지 않는다고 안내하지만 본 결말은 도감에 남는다. 안내를 고칠지 등록을 막을지 정한다(`GameState.record_ending()`).
 - 다회차에 SENTINEL 을 잡아도 VEIL 은 처음과 같은 말을 한다. 전에 본 듯하다는 한 줄을 넣는다(`scripts/boss/SentinelDirector.gd`, 대사는 사용자 검토).
-- 틀린 주석을 고친다. `scripts/BgmPlayer.gd` 머리말은 `boss` 곡을 쓰지 않는다고 적었고, `MapsHazard.gd` 와 `MapsGarage.gd` 는 막 4와 막 5로 옮긴 방을 막 2라고 적었다.
-  `StageChallenge.gd` 와 `GameState.on_stage_clear()` 에는 도전 방에서 한 번 맞으면 끝난다는 옛 규칙이, `SceneRouter.gd` 에는 코어로 가는 복도가 연습장에서만 열린다는 옛 사정이 남아 있다.
-  `MapData.gd` 와 `RouteData.gd` 는 맵이 25개라고, `EndingResolver.gd` 와 `DisposalChoiceOverlay.gd` 는 드라이브를 막 3에서 처리한다고 적었다.
-- 쓰지 않는 코드를 지운다. `StageVeilBeats._arm_veil_mistake_at()` 은 부르는 곳이 없고 `RouteData` 의 `unique` 와 `stage_color` 는 읽는 곳이 없다. `GameState.aggression_score` 는 세고 저장하지만 게임의 규칙에는 쓰이지 않는다.
+- `GameState.aggression_score` 는 세고 저장하지만 게임의 규칙에는 쓰이지 않는다. 쓸 곳을 정하거나 저장 형식을 바꿀 때 함께 지운다.
 
 ## 그만두기로 한 것
 

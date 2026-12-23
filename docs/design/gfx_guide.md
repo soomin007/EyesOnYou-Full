@@ -12,6 +12,7 @@
 | `scripts/gfx/BackdropProps.gd` | 소품. 배관, 덕트, 트러스, 벽, 문, 창, 등, 상자, 선반, 서버, 탱크, 표지판 등. 두 계열 이상이 쓸 것만 넣는다. |
 | `scripts/gfx/MachineProps.gd` | 큰 설비와 탈것. 환풍기, 펌프, 변압기, 배전반, 조작대, 화면 벽, 뒤쪽 통로, 계단, 크레인, 투광등, 카메라, 철탑, 접시 안테나, 차 등. |
 | `scripts/gfx/TerrainSkin.gd` | 바닥, 발판, 끝벽. 밟는 윗면의 밝은 선은 여기서만 그린다. |
+| `scripts/gfx/FxLight.gd` | 폭발, 총구, 전기의 빛을 모아 셰이더에 넘긴다. |
 | `scripts/gfx/SkyKit.gd` | 바깥 맵의 하늘, 구름, 먼 도시, SILO-7 단지. |
 | `scripts/gfx/StageProps.gd` | 플레이에 쓰는 물건(출구 문). 출구 문은 자동으로 그려지니 방 그림에서 또 그리지 않는다. |
 | `scripts/gfx/rooms/*.gd` | 계열별 방 그림. `build(c)`가 방을 알아보면 그리고 `true`를 돌려준다. |
@@ -32,6 +33,17 @@
 - `wisp(자리, 가로, 세로, 색, 위상)`: 피어오르는 김과 연기, 바닥 안개. `begin_light` 안에서 쓰면 빛을 받은 김이 된다.
 
 `glow`, `glint`, `disc`, `oval`은 사각형 하나라 크기와 상관없이 가볍다. 다만 겹쳐 칠하는 면적은 크기만큼 든다.
+
+## 폭발과 총구의 빛, 콘크리트의 결
+
+폭발이나 총구의 빛은 벽과 바닥, 발판, 인물을 함께 비춘다. 한 화면에 여섯 개까지 켜지고, 넘치면 세고 가까운 것부터 남는다.
+
+- 이펙트(`FxLayer`)로 띄운 폭발과 불꽃, 전기는 따로 할 일이 없다. `scripts/gfx/FxLight.gd`의 `OF`에 적힌 색과 세기로 저절로 빛난다. 새 이펙트 종류를 만들면 여기에 한 줄을 더한다.
+- 이펙트를 거치지 않는 빛은 직접 켠다. 한 번 번쩍이면 `FxLight.flash(자리, 색, 세기, 거리)`, 계속 타는 불처럼 이어지면 매 프레임 `FxLight.hold(...)`를 부른다.
+- 새 셰이더로 그린 물건도 빛을 받게 하려면 `assets/shaders/fx_light.gdshaderinc`를 끼우고 `fx_light(세계 자리, 법선, 감싸는 정도)`를 색에 곱해 더한다.
+- 화면 효과를 줄이는 설정을 켜면 세기가 35%로 내려간다. 그 처리는 `FxLight.commit` 안에 있으니 부르는 쪽에서는 신경 쓰지 않는다.
+
+`GRAIN_CONCRETE`로 칠한 면은 `assets/fx/concrete.png`의 알갱이와 기포 자국, 흙손 자국이 얹힌다. 게임의 512px이 그림 한 장이고, 기울기로 요철까지 셈하므로 빛이 스치면 결이 드러난다. 그림은 `python tools/surface_tex.py`로 다시 만든다. 터치 기기에서는 무게를 줄이려고 요철 계산을 끈다(`MeshPainter.material_for`의 `plain`).
 
 ## 층 순서
 

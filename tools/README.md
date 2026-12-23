@@ -40,6 +40,11 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 | `tunnel_shots.tscn` | 14-2 코어로 가는 복도를 여덟 자리에 멈춰 놓고 찍고, 한 장을 그리는 데 걸리는 그래픽 카드 시간을 함께 잰다. `hidden_desktop.py`로 띄우고 `SHOT_OUT`에 폴더를 준다. |
 | DeviceStates (`tools/device_states.tscn`) | 장치가 눌리고 열리고 부서지는 순간을 전, 도중, 뒤 세 칸으로 찍어 한 장에 모은다(열 가지, 20초). `SHOT_ONLY`로 몇 줄만 찍을 수 있다 |
 | `i18n.py` | 스크립트에서 한국어 문장을 뽑아 번역 파일(`locale/*.po`)을 맞추고 자리표시, 줄바꿈, 빈 번역, 남은 한글을 검사한다. 한자 글꼴도 쓰인 글자만 남겨 만든다. 쓰는 법은 파일 머리말 |
+| `web_check.py` | 웹 빌드를 이 컴퓨터에서 뽑고(`build <폴더>`) 브라우저로 볼 수 있게 띄운다(`serve <폴더> --port 8933`). 배포하지 않는다. 소리가 나지 않는 빌드가 기본이다 |
+| `web_music.py` | 웹 빌드 옆에 배경음악을 놓는다. 웹에서는 곡을 게임 데이터에 넣지 않고 필요할 때 받는다. `--zip <파일>`을 주면 itch.io에 올릴 묶음까지 만든다 |
+| `load_order.py` | 스테이지에 처음 들어갈 때 스크립트를 읽는 순서를 `scripts/StageLoader.gd`에 다시 적는다. 스크립트를 새로 만들거나 지운 뒤에 한 번 돌린다 |
+| `surface_tex.py`, `gen_grain.py`, `gen_fx_noise.py` | 셰이더가 쓰는 그림을 만든다. 차례로 콘크리트의 결, 배경의 알갱이와 얼룩, 이펙트의 잡음이다 |
+| `ui_audit.py` | `UI_AUDIT=1`로 찍은 화면에서 글자와 바탕의 대비를 재고, 초점이 닿지 못하는 단추를 알린다 |
 | `hidden_desktop.py` | 그림이 필요한 실행을 보이지 않는 별도 데스크톱에서 띄운다. 창모드 Godot은 반드시 이것으로 실행한다 |
 | MapDump (`tools/map_dump.tscn`) | 전 라우트, 전 방의 배치 자료를 키 순서까지 텍스트로 적는다(헤드리스, 1초). `MAP_DUMP_OUT=<폴더>`로 전과 후를 떠서 `map_shots.py tracediff <전> <후>`로 비교한다. 배치 파일을 옮기거나 한 맵만 고쳤을 때 다른 맵이 안 바뀌었는지 확인한다 |
 | `map_shots.py diff / tracediff / sheet` | 두 폴더 비교(다르면 종료 코드 1), 한눈에 보는 묶음 그림 |

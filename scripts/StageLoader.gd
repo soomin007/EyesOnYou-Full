@@ -37,6 +37,7 @@ const ORDER: Array = [
 	"scripts/LevelUpOverlay.gd",
 	"scripts/gfx/DeviceArt.gd",
 	"scripts/gfx/FxRecipes.gd",
+	"scripts/gfx/FxLight.gd",
 	"scripts/gfx/Fx.gd",
 	"scripts/DestructibleCover.gd",
 	"scripts/VeilDialogue.gd",
