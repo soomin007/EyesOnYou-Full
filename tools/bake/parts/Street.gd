@@ -478,6 +478,7 @@ func door(x: float, y: float, z: float, o: Dictionary = {}) -> void:
 	k.put(Kit.S.BOX, Vector3(x, ly - 5.0, z + 10.0), Vector3(11.0, 0.8, 10.6), Kit.M.PAINT, {"rot": Vector3(14.0, 0.0, 0.0), "tint": DARK, "wear": 0.55, "r": 0.4, "b": Vector4(0.7, 0.0, 0.0, 1.0)})
 	lens(Vector3(x, ly + 0.4, z + 13.0), Vector3(7.0, 0.0, 0.0), Vector3(0.0, 0.0, 3.0), Vector3(0.0, 1.0, 0.22), power, {"group": int(o.get("group", 1)), "col": COLD if cold else AMBER, "glass": COLD if cold else GLASS, "shine": float(o.get("shine", 4.0)), "inner": 34.0, "outer": 78.0})
 	p.conduit(Vector3(x, ly - 44.0, z + 1.6), Vector3(x, ly - 5.0, z + 1.6), 1.2)
+	p.plate(Vector3(x - 3.6, ly - 50.0, z), Vector3(x + 3.6, ly - 42.0, z + 3.8), DARK, 0.5)      # 전선이 벽 속으로 들어가는 단자함
 
 # 벽을 타고 내려오는 빗물관. 위에 깔때기가 있고, 이음과 띠쇠가 있고, 아래 끝이 앞으로 굽어 물을 뱉는다.
 # o: head(깔때기. true), shoe(아래 끝이 굽음. true), tint, stain(자국. true)
@@ -531,7 +532,13 @@ func aircon(x: float, y: float, z: float, o: Dictionary = {}) -> void:
 	p.plate(Vector3(px - 3.6, by - h + 2.0, f - 0.4), Vector3(px + 3.6, by - 2.0, f + 0.5), tint * 0.94, 0.5)
 	# 냉매관 두 줄과 배수 호스. 벽을 타고 올라가 한 구멍으로 들어간다
 	var up: float = float(o.get("pipe", 40.0))
-	if up > 0.0:
+	if up > 0.0 and not hang:      # 바닥에 놓았으면 관이 바닥의 구멍으로 들어간다
+		var gx: float = x + (w + 8.0) * dir
+		for i in 2:
+			var q: float = 2.6 * float(i)
+			run([Vector3(x + (w - 2.0) * dir, by - 4.0 - q, back + dep * 0.5), Vector3(gx + q * dir, by - 4.0 - q, back + dep * 0.5), Vector3(gx + q * dir, y + 1.0, back + dep * 0.5)], 1.25, {"bend": 2.4, "mat": Kit.M.RUBBER, "tint": Color(0.055, 0.055, 0.053)})
+		k.put(Kit.S.CONE, Vector3(gx + 1.3 * dir, y - 1.6, back + dep * 0.5), Vector3(5.2, 1.8, 5.2), Kit.M.RUBBER, {"tint": Color(0.050, 0.050, 0.048), "a": Vector4(3.0, 5.2, 0.0, 0.0)})
+	elif up > 0.0:
 		var ex: float = x + (w + 5.0) * dir
 		for i in 2:
 			var q: float = 2.4 * float(i)
@@ -886,18 +893,27 @@ func control_room(x: float, y: float, z: float, o: Dictionary = {}) -> void:
 	for i in 8:
 		var a: float = PI / 8.0 + PI / 4.0 * float(i)
 		post(x + sin(a) * (corner - 1.6), head - 1.0, sill + 1.0, z + cos(a) * (corner - 1.6), 2.2, tint * 0.8)
-	# 속: 바닥, 가운데의 계기대, 사람 키의 선반
+	# 속: 바닥과 계기대와 의자. 등 앞쪽(z 가 큰 쪽)에 두어 어두운 윤곽으로 보이게 한다. 등 뒤쪽에 두면 앞면이 하얗게 탄다
 	k.put(Kit.S.PRISM, Vector3(x, y - 1.0, z), Vector3(r - 2.0, 1.0, r - 2.0), Kit.M.PLAIN, {"tint": Color(0.080, 0.076, 0.070), "a": Vector4(8.0, 1.0, 0.0, 0.0)})
-	for e in [[-0.42, 0.30, 15.0], [0.36, 0.22, 11.0]]:
-		p.plate(Vector3(x + r * float(e[0]) - float(e[2]), y - 44.0, z + r * float(e[1]) - 5.0), Vector3(x + r * float(e[0]) + float(e[2]), y, z + r * float(e[1]) + 5.0), Color(0.045, 0.048, 0.050), 0.4)
-	p.plate(Vector3(x - r * 0.16, y - 48.0, z - r * 0.80), Vector3(x + r * 0.16, y, z - r * 0.80 + 9.0), Color(0.040, 0.043, 0.045), 0.4)
+	var dim := Color(0.030, 0.032, 0.033)
+	var cz: float = z + r * 0.50
+	p.plate(Vector3(x - r * 0.66, y - 35.0, cz - 9.0), Vector3(x + r * 0.10, y, cz + 9.0), dim, 0.4)      # 계기대
+	for e in [[-0.52, 9.0, 47.0], [-0.24, 7.0, 45.0]]:      # 화면 두 대의 뒤통수
+		var mx: float = x + r * float(e[0])
+		k.block(Vector3(mx - float(e[1]), y - float(e[2]), cz - 5.0), Vector3(mx + float(e[1]), y - 37.0, cz + 2.0), Kit.M.PAINT, {"tint": dim * 0.8, "wear": 0.2, "r": 1.6})
+		post(mx, y - 38.0, y - 34.0, cz - 1.0, 1.4, dim)
+	var sx: float = x + r * 0.30      # 비어 있는 의자
+	k.block(Vector3(sx - 7.0, y - 45.0, z + r * 0.16), Vector3(sx + 7.0, y - 27.0, z + r * 0.16 + 3.0), Kit.M.RUBBER, {"tint": dim * 0.8, "r": 1.4})
+	post(sx, y - 27.0, y, z + r * 0.10, 1.4, dim)
+	k.block(Vector3(x + r * 0.50, y - 41.0, cz - 14.0), Vector3(x + r * 0.70, y - 32.0, cz - 5.0), Kit.M.PAINT, {"tint": dim, "wear": 0.4, "r": 1.0})      # 무전기와 안테나
+	rod(Vector3(x + r * 0.66, y - 41.0, cz - 10.0), Vector3(x + r * 0.70, y - 58.0, cz - 10.0), 0.7, dim)
 	if power > 0.0:
 		lens(Vector3(x, head - 1.0, z), Vector3(22.0, 0.0, 0.0), Vector3(0.0, 0.0, 22.0), Vector3(0.0, 1.0, 0.0), power, {"group": g, "inner": 74.0, "outer": 89.0, "shine": 5.0})
 		if float(o.get("spill", 20.0)) > 0.0:
 			k.rect_light(Vector3(x, (sill + head) * 0.5, z + r + 1.6), Vector3(r * 0.40, 0.0, 0.0), Vector3(0.0, 13.0, 0.0), Vector3(0.0, 0.5, 1.0), AMBER, float(o.get("spill", 20.0)), 50.0, 86.0, g)
-	# 회랑의 난간: 보이는 앞쪽 세 면
+	# 회랑의 난간: 앞쪽 세 면과 양옆
 	var out: float = r + walk - 2.0
-	for i in [-1, 0, 1]:
+	for i in [-2, -1, 0, 1, 2]:
 		var a: float = PI / 4.0 * float(i)
 		var n := Vector3(sin(a), 0.0, cos(a))
 		var t := Vector3(cos(a), 0.0, -sin(a))
@@ -905,7 +921,7 @@ func control_room(x: float, y: float, z: float, o: Dictionary = {}) -> void:
 		var c: Vector3 = Vector3(x, y, z) + n * out
 		for dy in [34.0, 18.0]:
 			dull(c - t * half - Vector3(0.0, float(dy), 0.0), c + t * half - Vector3(0.0, float(dy), 0.0), 1.15)
-		for s in [-1.0, -0.30, 0.42]:
+		for s in ([-1.0, -0.30, 0.42] if i < 2 else [-1.0, -0.30, 0.42, 1.0]):
 			dull(c + t * half * float(s), c + t * half * float(s) - Vector3(0.0, 34.5, 0.0), 1.1)
 	if bool(o.get("mast", true)):
 		post(x + 12.0, head - 92.0, head - 30.0, z, 1.5, DARK)
