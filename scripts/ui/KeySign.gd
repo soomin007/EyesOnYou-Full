@@ -179,7 +179,7 @@ func _draw_caps() -> void:
 func _climb(from: Vector2, to: Vector2) -> void:
 	var f: Vector2 = (to - from).normalized()
 	var o: Vector2 = f.orthogonal()
-	_caps.draw_line(from, to - f * 6.0, UiKit.SOFT, 3.0, true)
+	_caps.draw_line(from, to - f * 6.0, UiKit.SOFT, 4.25, true)
 	_caps.draw_colored_polygon(PackedVector2Array([to + f * 3.0, to - f * 7.0 + o * 6.0, to - f * 7.0 - o * 6.0]), UiKit.SOFT)
 
 func _write(t: String, c: Vector2, fs: int, col: Color) -> void:
