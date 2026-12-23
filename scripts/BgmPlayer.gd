@@ -87,6 +87,8 @@ func _process(delta: float) -> void:
 # 트랙 전환. 같은 트랙이면 재시작하지 않음 (장면 전환 시 끊기지 않게).
 func play(track_id: String) -> void:
 	if track_id == _current_track and _players[_active_idx].playing:
+		_waiting = ""   # 받던 곡을 남겨 두면, 다 받는 순간 그 곡을 부르지 않은 화면에서 흐른다
+		set_process(false)
 		return
 	if not TRACKS.has(track_id):
 		stop()

@@ -73,6 +73,7 @@ extends Node
 #      기본값으로 되돌려도 P 가 일시정지로 남는다.
 #   ㉝ 패드의 번호(12-23): 첫째가 아닌 번호로 잡힌 패드도 메뉴와 방에서 모두 듣는다. 저장한 키 배열을 다시 읽은 뒤와 기본값으로 되돌린
 #      뒤에도 같다.
+#   ㉞ 웹에서 받는 중인 곡(12-23): 다음 곡을 받는 사이에 앞 곡을 쓰는 화면으로 돌아오면 받던 곡은 잊는다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -81,7 +82,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
-	"portrait", "key_capture", "any_pad"]
+	"portrait", "key_capture", "any_pad", "bgm_wait"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2412,3 +2413,14 @@ func _any_pad_case() -> void:
 	SettingsStore.path = SettingsStore.SETTINGS_PATH
 	InputMap.load_from_project_settings()
 	await get_tree().process_frame
+
+# ㉞ 웹에서는 곡을 쓸 때 받는다. 다 받기 전에 방을 나가 타이틀로 돌아오는 일이 흔하다.
+func _bgm_wait_case() -> void:
+	BgmPlayer.play("main_theme")
+	await get_tree().process_frame
+	BgmPlayer.set("_web", true)
+	BgmPlayer.play("pursuit")
+	_check("아직 받지 못한 곡은 기다린다", BgmPlayer.get("_waiting") == "pursuit" and BgmPlayer.is_processing())
+	BgmPlayer.play("main_theme")
+	_check("앞 곡을 쓰는 화면으로 돌아오면 잊는다", BgmPlayer.get("_waiting") == "" and not BgmPlayer.is_processing(), "'%s'" % BgmPlayer.get("_waiting"))
+	BgmPlayer.set("_web", false)
