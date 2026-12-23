@@ -192,7 +192,7 @@ func brick_arch(x: float, y: float, z: float, r: float = 64.0, leg: float = 18.0
 
 # 동심원 벽돌로 쌓은 합류정. 고리가 안쪽으로 갈수록 뒤로 물러나 깔때기처럼 보이고, 가운데의 관에서 물이 들어온다.
 # x, y 는 가운데, z 는 벽면, r 은 바깥 반지름이다. 가운데에서 r + 24 까지의 벽을 대신하고, 그 네모를 돌려주므로 wall_with 의 gaps 에 넘긴다.
-# o: rings(고리의 수 5), step(한 고리가 물러나는 깊이 15), thick(한 고리의 폭 15), tint, skin(벽의 재질값), core(가운데 관의 재질. Kit.M.CONCRETE), fall(물이 떨어질 수면의 y), flow(true 면 물이 게임에서 흘러내린다. 적지 않으면 벽에 묻은 물로 그린다)
+# o: collar(적으면 네모난 벽을 짓지 않고, 바깥 고리를 이만큼 뒤로 늘여 굽은 벽에 박힌 테로 만든다), rings(고리의 수 5), step(한 고리가 물러나는 깊이 15), thick(한 고리의 폭 15), tint, skin(벽의 재질값), core(가운데 관의 재질. Kit.M.CONCRETE), fall(물이 떨어질 수면의 y), flow(true 면 물이 게임에서 흘러내린다. 적지 않으면 벽에 묻은 물로 그린다)
 func confluence(x: float, y: float, z: float, r: float = 150.0, o: Dictionary = {}) -> Rect2:
 	var was: int = k._p.size()
 	var n: int = int(o.get("rings", 5))
@@ -200,12 +200,15 @@ func confluence(x: float, y: float, z: float, r: float = 150.0, o: Dictionary = 
 	var t: float = float(o.get("thick", 15.0))
 	var tint: Color = o.get("tint", (o.get("skin", {}) as Dictionary).get("tint", BRICK))
 	var w: float = r + 24.0
-	k.put(Kit.S.HOLED, Vector3(x, y, z - 13.0), Vector3(w, w, 13.0), Kit.M.BRICK, {"tint": tint, "seed": 37, "a": Vector4(0.0, 0.0, r - 1.0, 0.0), "b": Vector4(0.0, 0.0, 0.9, 0.7), "takes": true}.merged(o.get("skin", {}), true))
+	var collar: float = float(o.get("collar", 0.0))
+	if collar <= 0.0:
+		k.put(Kit.S.HOLED, Vector3(x, y, z - 13.0), Vector3(w, w, 13.0), Kit.M.BRICK, {"tint": tint, "seed": 37, "a": Vector4(0.0, 0.0, r - 1.0, 0.0), "b": Vector4(0.0, 0.0, 0.9, 0.7), "takes": true}.merged(o.get("skin", {}), true))
 	for i in n:
 		var a: float = r - t * float(i)
 		var at: float = z + 2.0 - step * float(i)
 		var tuck: float = 9.0 if i > 0 else 0.0      # 앞 고리의 뒤로 밀어 넣은 만큼. 카메라가 비켜서도 고리 사이가 벌어지지 않는다
-		k.put(Kit.S.ARCH, Vector3(x, y, at - step * 0.5 - 8.0), Vector3(a + tuck, a + tuck, step * 0.5 + 8.0), Kit.M.BRICK, {"tint": tint * (1.20 - 0.09 * float(i)), "a": Vector4(t + 0.4 + tuck, 0.0, 0.0, 0.0), "r": 0.6, "seed": 51 + i, "b": Vector4(9.0, 7.4, 0.8 + 0.05 * float(i), 0.6), "takes": true})
+		var deep: float = maxf(step + 16.0, collar if i == 0 else 0.0) * 0.5
+		k.put(Kit.S.ARCH, Vector3(x, y, at - deep), Vector3(a + tuck, a + tuck, deep), Kit.M.BRICK, {"tint": tint * (1.20 - 0.09 * float(i)), "a": Vector4(t + 0.4 + tuck, 0.0, 0.0, 0.0), "r": 0.6, "seed": 51 + i, "b": Vector4(9.0, 7.4, 0.8 + 0.05 * float(i), 0.6), "takes": true})
 	var c: float = r - t * float(n)
 	var cz: float = z + 2.0 - step * float(n)
 	k.put(Kit.S.TUBE, Vector3(x, y, cz - 30.0), Vector3(c + 0.6, 40.0, c + 0.6), int(o.get("core", Kit.M.CONCRETE)), {"rot": Vector3(90.0, 0.0, 0.0), "tint": Parts.CONC_DARK * 0.7, "a": Vector4(5.0, 0.0, 0.0, 0.0), "b": Vector4(0.0, 0.0, 1.0, 0.9)})
@@ -367,7 +370,10 @@ func tunnel(x: float, y: float, z0: float, z1: float, r: float, leg: float, o: D
 # 곧게 선 둥근 우물의 뒤쪽 반. (x, z) 는 우물의 가운데, r 은 안쪽 반지름, face 는 우물이 뚫린 벽의 앞면이다. 벽에 난 왼쪽 끝부터 오른쪽 끝까지를
 # 세로로 n 조각 내어 저마다의 깊이로 움직이게 한다. 카메라가 오르내릴 때 벽돌의 줄이 둥글게 휘어 우물로 읽힌다.
 # rows 는 위에서부터 쌓은 층이다. 하나가 [윗면 y, 재질, 재질값]이고, 다음 층의 윗면까지(마지막은 y1 까지) 그 재질이다.
-func well(x: float, z: float, r: float, y1: float, face: float, rows: Array, n: int = 12, thick: float = 30.0) -> void:
+# hole 은 앞뒤로 뚫린 둥근 구멍 Vector3(x, y, 반지름)이다. 관이 들어오는 자리에 뚫고, 그 테두리는 confluence 의 collar 가 가린다.
+# 조각들의 앞면 z 를 겹치지 않게 모아 돌려준다. 굽은 벽 전체에 이어지는 얼룩은 이 z 마다 같은 자리에 하나씩 적으면 된다.
+func well(x: float, z: float, r: float, y1: float, face: float, rows: Array, n: int = 12, thick: float = 30.0, hole: Vector3 = Vector3.ZERO) -> Array[float]:
+	var fronts: Array[float] = []
 	var a0: float = asin(clampf((z - face) / r, 0.0, 1.0))
 	for i in n:
 		var u: float = lerpf(a0, PI - a0, float(i) / float(n))
@@ -377,13 +383,26 @@ func well(x: float, z: float, r: float, y1: float, face: float, rows: Array, n: 
 		var over: Vector2 = (to - from).normalized() * 3.0      # 이웃한 면과 조금씩 겹쳐야 사이로 뒤가 비치지 않는다
 		var lo := Vector2(minf(from.x, to.x), minf(from.y, to.y)) - Vector2(thick if from.x < x else 4.0, thick)
 		var hi := Vector2(maxf(from.x, to.x), maxf(from.y, to.y)) + Vector2(thick if to.x > x else 4.0, 4.0)
+		if fronts.all(func(v_: float) -> bool: return absf(v_ - hi.y) > 8.0):
+			fronts.append(hi.y)
+		var cut := Vector2(hole.y - hole.z - 6.0, hole.y + hole.z + 6.0) if hole.z > 0.0 and hi.x > hole.x - hole.z and lo.x < hole.x + hole.z else Vector2(INF, INF)
 		k.fold(from - over, to + over, float(rows[0][0]), y1)
 		for j in rows.size():
 			var e: Array = rows[j]
 			var below: float = float(rows[j + 1][0]) if j + 1 < rows.size() else y1
-			var at := Vector3((lo.x + hi.x) * 0.5, (float(e[0]) + below) * 0.5, (lo.y + hi.y) * 0.5)
-			k.put(Kit.S.HOLED, at, Vector3((hi.x - lo.x) * 0.5, (hi.y - lo.y) * 0.5, (below - float(e[0])) * 0.5), int(e[1]), (e[2] as Dictionary).merged({"rot": Vector3(90.0, 0.0, 0.0), "a": Vector4(x - at.x, z - at.z, r, 0.0)}, true))
+			for part in [Vector2(float(e[0]), minf(below, cut.x)), Vector2(maxf(float(e[0]), cut.y), below)]:
+				var span: Vector2 = part
+				if span.y - span.x < 1.0:
+					continue
+				var at := Vector3((lo.x + hi.x) * 0.5, (span.x + span.y) * 0.5, (lo.y + hi.y) * 0.5)
+				k.put(Kit.S.HOLED, at, Vector3((hi.x - lo.x) * 0.5, (hi.y - lo.y) * 0.5, (span.y - span.x) * 0.5), int(e[1]), (e[2] as Dictionary).merged({"rot": Vector3(90.0, 0.0, 0.0), "a": Vector4(x - at.x, z - at.z, r, 0.0)}, true))
+			if cut.x < INF and hole.y >= float(e[0]) and hole.y < below:      # 구멍이 지나는 높이는 곧은 판으로 막고 그 판에 구멍을 낸다. 굽은 벽과는 2px 안에서 만난다
+				var way: Vector2 = (to - from).normalized()
+				var out := Vector2(-way.y, way.x)
+				var mid: Vector2 = (from + to) * 0.5 - out * (thick * 0.5 + 1.7)
+				k.put(Kit.S.HOLED, Vector3(mid.x, hole.y, mid.y), Vector3((to - from).length() * 0.5 + 2.0, hole.z + 6.5, thick * 0.5), int(e[1]), (e[2] as Dictionary).merged({"rot": Vector3(0.0, rad_to_deg(atan2(-way.y, way.x)), 0.0), "a": Vector4((hole.x - mid.x) / way.x, 0.0, hole.z, 0.0)}, true))
 		k.unfold()
+	return fronts
 
 # 가시가 난 격자 발판. 가시 자리에는 철판을 접어 만든 통을 판에 끼우고 그 속에 가시를 세운다. 받침은 부르는 쪽이 놓는다. spikes 는 배치 자료의 가시들이다.
 func spiked(x0: float, x1: float, y: float, z0: float, z1: float, spikes: Array) -> void:

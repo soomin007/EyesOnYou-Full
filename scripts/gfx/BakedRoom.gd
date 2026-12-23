@@ -297,11 +297,15 @@ func _pour() -> void:
 	for v in (_rig["flood"] as Dictionary)["parts"]:
 		var e: Array = v
 		var across: int = maxi(1, int(ceil((float(e[1]) - float(e[0])) / 40.0)))
-		var rows: int = maxi(1, int(ceil((float(e[2]) - float(e[3])) / 60.0)))
+		var back: Array = e[3] if e[3] is Array else [e[3], e[3]]      # 뒤 끝이 굽은 자리는 왼쪽 끝부터 같은 간격으로 잰 z 를 배열로 적는다
+		var rows: int = maxi(1, int(ceil((float(e[2]) - float(back.min())) / 60.0)))
 		var first: int = pts.size()
 		for j in rows + 1:
 			for i in across + 1:
-				var at := Vector2(lerpf(float(e[0]), float(e[1]), float(i) / float(across)), lerpf(float(e[2]), float(e[3]), float(j) / float(rows)))
+				var t: float = float(i) / float(across)
+				var c: int = mini(int(t * float(back.size() - 1)), back.size() - 2)
+				var far: float = lerpf(float(back[c]), float(back[c + 1]), t * float(back.size() - 1) - float(c))
+				var at := Vector2(lerpf(float(e[0]), float(e[1]), t), lerpf(float(e[2]), far, float(j) / float(rows)))
 				pts.append(Vector2(at.x, 0.0))
 				uvs.append(at)
 				cols.append(FLOOD_NEAR.lerp(FLOOD_DEEP, smoothstep(0.0, 330.0, -at.y)))
