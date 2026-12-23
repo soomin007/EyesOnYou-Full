@@ -99,6 +99,11 @@ func remnant(x0: float, x1: float, y: float, foot: float, z0: float, z1: float =
 		k.face(of, "l", Vector3(x0 + bite, y, z0), Vector3(x0 + bite + 20.0, y + thick, z1), {"tol": 12.0})
 	if cut >= 0:
 		k.face(of, "r", Vector3(x1 - bite - 20.0, y, z0), Vector3(x1 - bite, y + thick, z1), {"tol": 12.0})
+	for side in [-1.0, 1.0]:      # slab 의 흰 테는 뜯긴 깊이만큼 안쪽에서 끝난다. 남은 콘크리트에 칠을 이어, 밝은 선의 폭과 밟을 수 있는 폭을 맞춘다
+		if float(cut) * float(side) >= 0.0:
+			var end: float = (x1 - bite - 1.5) if side > 0.0 else (x0 + bite + 1.5)
+			k.mark(Kit.K.STRIPE, Vector3(end, y + 1.7, z1), Vector2(bite + 1.5, 2.1), Kit.F.WALL, LIP, 0.78)
+			k.mark(Kit.K.STRIPE, Vector3(end, y, z1 - 3.0), Vector2(bite + 1.5, 3.4), Kit.F.TOP, LIP, 0.78)
 	var mid: float = clampf((z0 + z1) * 0.5, z0 + half + 2.0, z1 - half - 12.0)
 	var at: Array = o.get("feet", [lerpf(x0, x1, 0.5)] if x1 - x0 < 150.0 else [lerpf(x0, x1, 0.24), lerpf(x0, x1, 0.74)])
 	k.put(Kit.S.RAGGED, Vector3((x0 + x1) * 0.5, y + thick + 8.0, minf(mid + 13.0, z1 - half - 4.0)), Vector3((x1 - x0) * 0.5 - 18.0, 9.0, half * 0.8), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.86, "a": Vector4(10.0, 7.0, 1.0, 0.0), "r": 0.6, "wear": 0.8, "b": Vector4(0.0, 0.0, 1.0, 0.5)})
