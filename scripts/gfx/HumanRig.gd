@@ -467,15 +467,23 @@ func trail(dt: float, soft: float = 1.0) -> void:
 # 몸이 먼저고 총이 따라간다. 그래서 몸을 낮추면 총구도 내려가고, 반동(push)은 총과 어깨가 함께 받는다.
 # k 는 총을 올린 정도, ang 은 총의 각도, tuck 은 목이 움직일 수 있는 거리다. 기울기와 어깨를 다 정한 뒤, solve 앞에서 부른다.
 const POCKET := Vector2(1.9, -0.6)   # 어깨 관절에서 개머리가 닿는 오목한 자리까지
+const KNEE: float = 2.4              # 무릎 관절에서 무릎 앞면까지
 func shoulder_gun(k: float, ang: float, push: float, tuck: float = 3.0) -> void:
 	if k <= 0.0:
 		return
-	var sh: Vector2 = shoulder.rotated(st.lean) + Vector2(0.0, st.drop)          # 골반 기준
-	var slide: float = girth * (sin(FACE - st.turn) - sin(FACE))
-	var at: Vector2 = sh + Vector2(-0.4 - slide, 0.4 + st.turn * 0.8) + POCKET.rotated(st.lean) - (butt + Vector2(push, 0.0)).rotated(ang)
-	st.gun = st.gun.lerp(at - sh, k)
+	var at: Vector2 = grip_from_hip(ang, push)
+	st.gun = st.gun.lerp(at - shoulder.rotated(st.lean) - Vector2(0.0, st.drop), k)
 	st.ga = lerpf(st.ga, ang, k)
 	st.two = lerpf(st.two, 1.0, k)
+	lay_cheek(k, at, ang, tuck)
+
+# 개머리가 어깨에 닿아 있을 때 골반에서 손잡이까지. 총의 자리가 먼저 정해진 인물은 이것을 거꾸로 써서 골반을 옮긴다(저격수).
+func grip_from_hip(ang: float, push: float) -> Vector2:
+	var slide: float = girth * (sin(FACE - st.turn) - sin(FACE))
+	return shoulder.rotated(st.lean) + Vector2(-0.4 - slide, st.drop + 0.4 + st.turn * 0.8) + POCKET.rotated(st.lean) - (butt + Vector2(push, 0.0)).rotated(ang)
+
+# 고개를 숙여 눈을 조준경 뒤에 댄다. at 은 골반에서 손잡이까지다.
+func lay_cheek(k: float, at: Vector2, ang: float, tuck: float) -> void:
 	var want: Vector2 = at + sight.rotated(ang) - neck.rotated(st.lean) - eye.rotated(st.lean * 0.25 + st.head)
 	st.nod = st.nod.lerp(want.limit_length(tuck), k)
 
@@ -701,6 +709,14 @@ func solve() -> void:
 	var hb: Vector2 = hip - Vector2(half, 0.0)
 	put(FOOT_F, reach(THIGH_F, SHIN_F, hf, fr, thigh, shin, 1.0), st.fa)
 	put(FOOT_B, reach(THIGH_B, SHIN_B, hb, bk, thigh, shin, 1.0), st.ba)
+	# 꿇은 무릎이 바닥을 뚫지 않게, 뚫은 만큼 발을 몸 쪽으로 당겨 다시 푼다.
+	if _stand > 0.5:
+		for i in 2:
+			var under: float = bones[SHIN_B].w + KNEE
+			if under <= 0.0:
+				break
+			bk.x += under * 1.1
+			put(FOOT_B, reach(THIGH_B, SHIN_B, hb, bk, thigh, shin, 1.0), st.ba)
 	put(HIP, hip, st.lean * 0.35)
 	put(CHEST, hip, st.lean)
 	put(HEAD, tip(CHEST, neck) + st.nod, st.lean * 0.25 + st.head)
