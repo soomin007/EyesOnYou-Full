@@ -850,7 +850,7 @@ func _thin() -> Array:
 				eye.x = clampf(x - far, float(view[0]), float(view[1]))
 			if absf(a.x - b.x) > absf(a.y - b.y):      # 화면과 나란한 데 가까운 것은 바로 앞에서 본다
 				eye.x = clampf(x, float(view[0]), float(view[1]))
-		var j: Dictionary = {"kind": "fold", "zone": g["zone"], "sprite": g["sprite"], "side": "x", "look": "", "prims": ids, "tol": 0.0, "planes": [], "sees": [[0.0, 0.0, 1.0]],
+		var j: Dictionary = {"kind": "fold", "zone": g["zone"], "sprite": g["sprite"], "side": "x", "look": "", "prims": ids, "tol": 0.0, "planes": [], "sees": g.get("sees", [[0.0, 0.0, 1.0]]),
 			"axis": 0, "span": [g["y0"], g["y1"]], "eye": eye, "knots": [[a.x, a.y], [b.x, b.y]]}
 		j["box"] = _fold_box(j, moving)
 		if (j["box"] as Rect2).size.x < 1.0 or (j["box"] as Rect2).size.y < 1.0:

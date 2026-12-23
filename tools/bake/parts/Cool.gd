@@ -7,6 +7,7 @@ extends "res://tools/bake/parts/Common.gd"
 # 막 2 의 빛은 형광등이다. 비추는 빛은 WHITE, 켜진 관의 유리는 TUBE 로 적는다. 호박색은 나가는 문에서만 나온다.
 # 치수의 근거: 댐퍼의 날개는 가운데 축으로 돌고 긴 막대 하나가 한 칸을 함께 여닫는다. 필터는 쇠틀에 칸칸이 끼운다. 덕트는 가지가 모일 때마다 굵어진다.
 
+const SOLE: float = 0.7      # 바닥에 선 것의 발과 천장에 매단 것의 끝을 이만큼 띄운다. 바닥이나 천장을 뚫은 것이 있으면 그 깊이마다 바닥과 천장의 그림이 나뉘어 판의 화소와 그리는 네모가 몇 배로 는다
 const WHITE: Color = Color(0.86, 1.0, 0.90)            # 형광등이 비추는 빛(#dcebdd)
 const TUBE: Color = Color(0.92, 1.0, 0.95)             # 켜진 형광관
 const MACHINE: Color = Color(0.074, 0.092, 0.085)      # 기계와 철골의 칠. 녹색이 도는 짙은 회색
@@ -308,10 +309,13 @@ func exchanger(x0: float, x1: float, y: float, z: float, r: float, o: Dictionary
 		if float(heads[i]) > 0.0:
 			_ring([Vector3(end - float(heads[i]) * s, y, z), Vector3.RIGHT, 9.6, r + 10.4, tint * 0.80])
 		if str(ends[i]) == "flat":
-			_ring([Vector3(end - 5.0 * s, y, z), Vector3.RIGHT, 5.0, r + 10.4, tint * 0.90])
+			_ring([Vector3(end - 12.0 * s, y, z), Vector3.RIGHT, 12.0, r + 10.4, tint * 0.90])
 	k.uncard()
-	k.barrel(a, b, y, z, r)
-	rod(Vector3(a, y, z), Vector3(b, y, z), r, tint, Kit.M.GALV, skin_)
+	# 통은 덮개의 테 속으로 끝까지 넣는다. 테의 안쪽에서 끝내면 비스듬히 볼 때 테와 통 사이의 틈으로 뒤의 밝은 데가 비친다
+	var in0: float = 4.0 if str(ends[0]) == "flat" else 0.0
+	var in1: float = 4.0 if str(ends[1]) == "flat" else 0.0
+	k.barrel(a + in0, b - in1, y, z, r)
+	rod(Vector3(a + in0, y, z), Vector3(b - in1, y, z), r, tint, Kit.M.GALV, skin_)
 	for e in o.get("seams", []):
 		_ring([Vector3(float(e), y, z), Vector3.RIGHT, 0.8, r + 0.5, tint * 0.72])
 	for e in o.get("straps", []):
@@ -344,21 +348,28 @@ func flanged(x: float, y: float, z: float, r: float, tint: Color) -> void:
 	k.unfold()
 
 # 볼트로 문 평평한 덮개. x 는 바깥 면, s 는 바깥이 어느 쪽인가(-1 왼쪽, 1 오른쪽)이다. 앞에서 보이는 테는 통으로, 옆에서 보이는 둥근 면은 앞뒤로 선 접힌 면 한 장으로 굽는다.
-# 접힌 면은 반대쪽에서 볼 때도 테의 뒤를 받쳐 준다. 덩어리의 옆면으로 구우면 앞면 밑으로 접혀 들어가는 몫이 덮개에서 떨어진 검은 줄로 보인다.
+# 덩어리의 옆면으로 구우면 앞면 밑으로 접혀 들어가는 몫이 덮개에서 떨어진 검은 줄로 보인다.
 func _lid(x: float, s: float, y: float, z: float, big: float, tint: Color) -> void:
-	var rim: Array = [Vector3(x - 5.0 * s, y, z), Vector3.RIGHT, 5.0, big, tint * 0.94]
-	k.barrel(minf(x, x - 10.0 * s) - 0.5, maxf(x, x - 10.0 * s) + 0.5, y, z, big)
-	_ring(rim)
+	var n: int = maxi(9, int(PI * big / 24.0))
+	# 테는 덮개와 통의 플랜지가 맞물린 두 겹이다. 둥근 면이 테보다 앞으로 나와 보이는 만큼은 테의 그림에 담지 않는다
+	k.barrel(minf(x - 2.4 * s, x - 28.0 * s), maxf(x - 2.4 * s, x - 28.0 * s), y, z, big)
+	_ring([Vector3(x - 6.2 * s, y, z), Vector3.RIGHT, 3.8, big, tint * 0.94])
+	_ring([Vector3(x - 17.6 * s, y, z), Vector3.RIGHT, 6.4, big, tint * 0.86])
+	_ring([Vector3(x - 14.0 * s, y, z), Vector3.RIGHT, 11.0, big - 2.4, tint * 0.42])      # 두 겹 사이의 틈으로 뒤가 비치지 않게 막는다
+	for i in n:
+		var g: float = PI * (float(i) + 0.5) / float(n)
+		var at := Vector3(0.0, -cos(g), sin(g)) * (big - 4.8)
+		rod(Vector3(x - 8.0 * s, y, z) + at, Vector3(x - 27.6 * s, y, z) + at, 2.3, tint * 0.46)
 	k.unfold()
 	var eye: float = clampf(x + 560.0 * s, float(k.view[0]), float(k.view[1]))
 	if absf(eye - x) < 200.0:      # 방의 끝에 놓여 바깥쪽에서 볼 일이 거의 없는 덮개. 그쪽에서 구우면 몇 px 너비로 눌린 그림이 늘어나 줄무늬가 된다
 		eye = x - 560.0 * s
 	k.fold(Vector2(x, z + big), Vector2(x, z - big), y - big, y + big, eye)
-	_ring(rim)
-	var n: int = maxi(16, int(TAU * big / 30.0))
-	for i in n:
-		var g: float = TAU * (float(i) + 0.5) / float(n)
-		var at := Vector3(x, y - cos(g) * (big - 6.0), z + sin(g) * (big - 6.0))
+	k.folds[k.folds.size() - 1]["sees"] = [[s, 0.0, -s * x]]      # 바깥쪽에서 볼 때만 그린다. 안쪽에서는 통이 가린다
+	_ring([Vector3(x - 5.0 * s, y, z), Vector3.RIGHT, 5.0, big, tint * 0.94])
+	for i in n * 2:
+		var g: float = PI * (float(i) + 0.5) / float(n)
+		var at := Vector3(x, y - cos(g) * (big - 4.8), z + sin(g) * (big - 4.8))
 		rod(at, at + Vector3(4.6 * s, 0.0, 0.0), 2.7, tint * 0.50)
 	for e in [[0.62, 1.4, 1.02], [0.30, 2.6, 0.84]]:      # 덮개를 두껍게 한 자리와 가운데의 손잡이 판
 		rod(Vector3(x, y, z), Vector3(x + float(e[1]) * s, y, z), big * float(e[0]), tint * float(e[2]), Kit.M.GALV, {"b": CLEAN})
@@ -390,7 +401,7 @@ func hand_valve(at: Vector3, r: float, dir: Vector3 = Vector3.UP, o: Dictionary 
 func cradle(x: float, y: float, z: float, r: float, bed: float, foot: float, half: float = 17.0, tint: Color = MACHINE, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
 	var deep: float = r * 0.74
-	p.plate(Vector3(x - half, y + r * 0.58, z - deep), Vector3(x + half, bed - 5.0, z + deep), tint * 0.9, 0.4, 1.0)
+	_web(x, half, y, r, y + r * 0.672, bed - 5.0, z, deep, tint * 0.9)
 	for s in [-1.0, 1.0]:      # 앞으로 나온 보강판
 		p.plate(Vector3(x + (half - 2.0) * float(s) - 1.8, y + r * 0.70, z + deep - 1.0), Vector3(x + (half - 2.0) * float(s) + 1.8, bed - 5.0, z + deep + 7.0), tint * 1.15, 0.4, 1.0)
 	p.plate(Vector3(x - half - 9.0, bed - 5.0, z - deep - 6.0), Vector3(x + half + 9.0, bed, z + deep + 10.0), tint, 0.5, 1.0)
@@ -398,6 +409,25 @@ func cradle(x: float, y: float, z: float, r: float, bed: float, foot: float, hal
 		post(x + (half + 4.0) * float(s), bed - 11.0, bed - 5.0, z + deep + 4.0, 1.7, tint * 0.6)
 	if foot > bed + 1.0:
 		k.block(Vector3(x - half - 15.0, bed, z - deep - 12.0), Vector3(x + half + 15.0, foot, z + deep + 16.0), Kit.M.CONCRETE, {"tint": Parts.CONC * float(o.get("conc", 0.62)), "r": 2.0, "wear": 0.7, "b": Vector4(1000.0, 400.0, 0.7, 0.8), "seed": 81})
+	settle(was)
+
+# 통의 곡면에 맞추어 둥글게 파낸 받침판. y 와 r 은 통의 가운데와 반지름이고 y0~y1 은 판의 위아래다. 네모난 판을 통 속으로 밀어 넣으면 옆면의 그림과 통의 그림이 서로 꿰뚫어 둘 다 잘게 나뉜다.
+func _web(x: float, half: float, y: float, r: float, y0: float, y1: float, z: float, deep: float, tint: Color) -> void:
+	_open(Vector3(x - half, y0, z - deep), Vector3(x + half, y1, z + deep), {"sides": "lr"})
+	k.put(Kit.S.HOLED, Vector3(x, (y0 + y1) * 0.5, z), Vector3(deep, (y1 - y0) * 0.5, half), Kit.M.PAINT, {"rot": Vector3(0.0, 90.0, 0.0), "tint": tint, "wear": 0.4, "r": 0.4, "a": Vector4(0.0, y - (y0 + y1) * 0.5, r + 1.8, 0.0), "b": Vector4(0.8, 0.5, 0.0, 1.0)})      # 통에 감은 받침띠의 겉에 얹힌다
+	_shut()
+
+# 포개 놓은 두 통 사이의 받침. 위 통에서 내려온 다리와 아래 통에서 올라온 다리가 가운데의 판에서 볼트로 만난다. y0 과 y1 은 위아래 통의 가운데다.
+func stack(x: float, y0: float, y1: float, z: float, r: float, half: float = 13.0, tint: Color = MACHINE) -> void:
+	var was: int = k._p.size()
+	var deep: float = r * 0.5
+	var mid: float = (y0 + y1) * 0.5
+	_web(x, half, y0, r, y0 + r * 0.866, mid - 4.0, z, deep, tint * 0.9)
+	_web(x, half, y1, r, mid + 4.0, y1 - r * 0.866, z, deep, tint * 0.9)
+	p.plate(Vector3(x - half - 7.0, mid - 4.2, z - deep - 5.0), Vector3(x + half + 7.0, mid + 4.2, z + deep + 6.0), tint, 0.5, 0.8)
+	k.block(Vector3(x - half - 7.4, mid - 0.5, z + deep), Vector3(x + half + 7.4, mid + 0.5, z + deep + 6.3), Kit.M.PLAIN, DULL)
+	for s in [-1.0, 1.0]:
+		post(x + (half + 3.0) * float(s), mid - 7.0, mid + 7.0, z + deep + 2.0, 1.6, tint * 0.6)
 	settle(was)
 
 # 통의 배에 낸 둥근 점검창. 짧은 목 끝에 볼트로 문 테가 두꺼운 유리를 누르고 있고, 속을 비추는 등이 켜져 있어 물이 보인다. z 는 통의 앞면, r 은 유리의 반지름이다.
@@ -745,14 +775,14 @@ func culvert(map: Dictionary, lamp: int, fill: int, o: Dictionary = {}) -> void:
 	k.solid(Vector3(-400.0, bed, WALL), Vector3(wide + 200.0, foot + 420.0, 5.0), Kit.M.CONCRETE, {"tint": Parts.CONC * 0.44, "b": Vector4(260.0, 400.0, 0.4, 0.0), "wear": 0.8, "seed": 92}, {"sides": "t"})
 	for e in o.get("piers", []):
 		var x: float = float(e)
-		k.solid(Vector3(x - 19.0, foot, WALL), Vector3(x + 19.0, bed + 2.0, -6.0), Kit.M.CONCRETE, {"tint": Parts.CONC * 0.80, "b": Vector4(1000.0, 400.0, 0.6, 0.8), "wear": 0.9, "r": 1.6, "seed": 93}, {"sides": "lr"})
+		k.solid(Vector3(x - 19.0, foot, WALL), Vector3(x + 19.0, bed - SOLE, -6.0), Kit.M.CONCRETE, {"tint": Parts.CONC * 0.80, "b": Vector4(1000.0, 400.0, 0.6, 0.8), "wear": 0.9, "r": 1.6, "seed": 93}, {"sides": "lr"})
 		k.mark(Kit.K.RUN, Vector3(x + 4.0, foot + 48.0, -6.0), Vector2(13.0, 46.0), Kit.F.WALL, Color(0.060, 0.062, 0.054), 0.8, Vector4(6.0, 0.4, 0.0, 0.0))
 	# 고인 물. 기둥과 기둥 사이에 낮은 턱을 두어 가둔다. 물이 턱에 가려 앞에서 잘린 단면으로 보이지 않는다
 	for e in o.get("wet", []):
 		var a: float = float((e as Array)[0])
 		var b: float = float((e as Array)[1])
 		_open(Vector3(a, level, WALL), Vector3(b, level + 3.0, -9.0), {"sides": "t"})
-		k.block(Vector3(a, level, WALL), Vector3(b, level + 3.0, -9.0), Kit.M.WATER, {"tint": Color(0.012, 0.018, 0.016), "takes": true, "b": Vector4(float(o.get("ripple", 0.5)), 0.0, 0.0, 0.62), "seed": 94})
+		k.block(Vector3(a, level, WALL), Vector3(b, level + 3.0, -9.0), Kit.M.WATER, {"tint": Color(0.012, 0.018, 0.016), "takes": true, "b": Vector4(float(o.get("ripple", 0.22)), 0.0, 0.0, 0.46), "seed": 94})
 		_shut()
 		k.solid(Vector3(a, level - 7.0, -10.0), Vector3(b, foot + 420.0, 5.0), Kit.M.CONCRETE, {"tint": Parts.CONC * 0.50, "b": Vector4(260.0, 400.0, 1.0, 0.6), "wear": 0.8, "r": 1.4, "seed": 95}, {"sides": "t"})
 		k.mark(Kit.K.TIDE, Vector3((a + b) * 0.5, level - 13.0, WALL), Vector2((b - a) * 0.5, 15.0), Kit.F.WALL, Color(0.17, 0.165, 0.135), 0.6)
@@ -774,7 +804,7 @@ func culvert(map: Dictionary, lamp: int, fill: int, o: Dictionary = {}) -> void:
 		a_ = b_
 	var sx: float = -330.0
 	while sx < wide + 160.0:      # 콘크리트 안장과 띠쇠
-		k.block(Vector3(sx - 8.0, y + R * 0.40, Z - 17.0), Vector3(sx + 8.0, bed + 1.0, Z + 17.0), Kit.M.CONCRETE, {"tint": Parts.CONC * 0.46, "r": 1.4, "wear": 0.8, "b": Vector4(1000.0, 400.0, 0.9, 0.8)})
+		k.block(Vector3(sx - 8.0, y + R * 0.40, Z - 17.0), Vector3(sx + 8.0, bed - SOLE, Z + 17.0), Kit.M.CONCRETE, {"tint": Parts.CONC * 0.46, "r": 1.4, "wear": 0.8, "b": Vector4(1000.0, 400.0, 0.9, 0.8)})
 		rod(Vector3(sx - 2.6, y, Z), Vector3(sx + 2.6, y, Z), R + 1.0, DEEP * 1.3)
 		sx += d.randf_range(188.0, 330.0)
 	k.uncard()
@@ -806,7 +836,7 @@ func culvert(map: Dictionary, lamp: int, fill: int, o: Dictionary = {}) -> void:
 			p.plate(Vector3(x - 46.0, foot + 62.0, WALL), Vector3(x + 46.0, foot + 66.0, WALL + 8.0), MACHINE * 1.4, 0.4)
 			var keep: int = k.kind
 			k.kind = Kit.LENS
-			rod(Vector3(x - 43.0, foot + 68.4, WALL + 5.0), Vector3(x + 43.0, foot + 68.4, WALL + 5.0), 1.6, TUBE, Kit.M.LAMP, {"b": Vector4(float(e[1]) * 0.007, 0.0, 0.0, 0.0)})
+			rod(Vector3(x - 43.0, foot + 68.4, WALL + 5.0), Vector3(x + 43.0, foot + 68.4, WALL + 5.0), 1.6, TUBE, Kit.M.LAMP, {"b": Vector4(float(e[1]) * 0.0032, 0.0, 0.0, 0.0)})
 			k.kind = keep
 			k.uncard()
 			k.rect_light(Vector3(x, foot + 70.0, WALL + 6.0), Vector3(43.0, 0.0, 0.0), Vector3(0.0, 1.0, 1.6), Vector3(0.0, 0.62, 0.78), WHITE, float(e[1]), 76.0, 89.0, lamp)
