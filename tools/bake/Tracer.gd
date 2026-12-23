@@ -7,6 +7,8 @@ const TILE: int = 1152        # 한 조각의 최대 크기(화소)
 const PAD: int = 40           # 조각끼리 겹치는 너비. 다듬기가 이음매를 남기지 않게 한다
 const SLICE_MS: float = 28.0
 
+enum { COLOR = 0, BEAM = 1, TRUTH = 2, DEPTH = 3 }      # 빛까지 구운 그림, 안개 속 빛줄기만, 한 자리에서 본 정답 그림, 깊이와 그림 번호만
+
 var rd: RenderingDevice = null
 var _trace: RID
 var _clean: RID
@@ -17,6 +19,8 @@ var _set_buf: RID
 var _tex: RID
 var _smp: RID
 var _opt: PackedFloat32Array = PackedFloat32Array()
+var _prims: PackedByteArray = PackedByteArray()
+var _shown: PackedInt32Array = PackedInt32Array()
 var busy_ms: float = 0.0
 var _rays_per_ms: float = 60.0    # 1 ms 에 처리한 화소 표본 수(첫 짐작값)
 
@@ -24,7 +28,8 @@ func open() -> bool:
 	rd = RenderingServer.create_local_rendering_device()
 	if rd == null:
 		return false
-	_opt.resize(24 * 4)
+	_opt.resize(32 * 4)
+	_opt.fill(0.0)
 	_trace = _compile(["base", "shape", "matter", "trace"])
 	_clean = _compile(["base", "clean"])
 	if not _trace.is_valid() or not _clean.is_valid():
@@ -51,6 +56,8 @@ func load_scene(prims: PackedByteArray, nodes: PackedByteArray, lamps: PackedByt
 	for r in _scene:
 		rd.free_rid(r)
 	_scene.clear()
+	_prims = prims
+	_shown = PackedInt32Array()
 	for data in [prims, nodes, lamps, marks]:
 		var bytes: PackedByteArray = data
 		if bytes.size() < 64:
@@ -74,16 +81,26 @@ func _linear() -> RDSamplerState:
 	s.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 	return s
 
+# 이번 그림에서 첫 광선이 볼 도형(싼 뒤의 번호). 나머지도 빛을 막고 되비추는 일은 그대로 한다.
+func show(ids: PackedInt32Array) -> void:
+	for i in _shown:
+		_prims.encode_u32(i * 112 + 100, _prims.decode_u32(i * 112 + 100) & ~1)
+	for i in ids:
+		_prims.encode_u32(i * 112 + 100, _prims.decode_u32(i * 112 + 100) | 1)
+	_shown = ids
+	rd.buffer_update(_scene[0], 0, _prims.size(), _prims)
+
 func option(row: int, v: Vector4) -> void:
 	for i in 4:
 		_opt[row * 4 + i] = v[i]
 
-# 층 하나의 네모를 굽는다. at 은 왼쪽 위의 층 좌표, size 는 화소 수, scale 은 1px 당 화소 수, par 는 시차.
-# 돌려주는 것은 [색과 투명도, 바탕색과 틈, 법선과 깊이] 세 장(RGBAH)이다. beam 이면 첫 장(빛줄기)만 뜻이 있다.
-func shoot(at: Vector2, size: Vector2i, scale: float, par: float, spp: int, beam: bool, passes: Array) -> Array[Image]:
+# 그림 하나의 네모를 굽는다. at 은 왼쪽 위의 그림 좌표, size 는 화소 수, scale 은 1px 당 화소 수, par 는 시차, mode 는 위의 넷 가운데 하나다.
+# rects 는 그림에 보일 것이 있는 네모들이다. 하나도 걸치지 않는 조각은 굽지 않고 비워 둔다. 목록이 비면 모두 굽는다.
+# 돌려주는 것은 [색과 투명도, 바탕색과 틈, 법선과 깊이] 세 장(RGBAH)이다. 빛줄기와 깊이는 첫 장만 뜻이 있다.
+func shoot(at: Vector2, size: Vector2i, scale: float, par: float, spp: int, mode: int, passes: Array, rects: Array = []) -> Array[Image]:
 	rd.buffer_update(_set_buf, 0, _opt.size() * 4, _opt.to_byte_array())
 	var sheets: Array[Image] = []
-	for i in (1 if beam else 3):
+	for i in (1 if mode == BEAM or mode == DEPTH else 3):
 		sheets.append(Image.create(size.x, size.y, false, Image.FORMAT_RGBAH))
 	var step: int = TILE - PAD * 2
 	var y: int = 0
@@ -92,15 +109,25 @@ func shoot(at: Vector2, size: Vector2i, scale: float, par: float, spp: int, beam
 		while x < size.x:
 			var lo := Vector2i(maxi(0, x - PAD), maxi(0, y - PAD))
 			var hi := Vector2i(mini(size.x, x + step + PAD), mini(size.y, y + step + PAD))
-			var got: Array[Image] = _tile(at + Vector2(lo) / scale, hi - lo, scale, par, spp, beam, passes)
 			var keep := Rect2i(Vector2i(x, y) - lo, Vector2i(mini(step, size.x - x), mini(step, size.y - y)))
+			var here := Rect2(at + Vector2(x, y) / scale, Vector2(keep.size) / scale)
+			var any: bool = rects.is_empty()
+			for r in rects:
+				if here.intersects(r as Rect2):
+					any = true
+					break
+			if not any:
+				x += step
+				continue
+			var got: Array[Image] = _tile(at + Vector2(lo) / scale, hi - lo, scale, par, spp, mode, passes)
 			for i in sheets.size():
 				sheets[i].blit_rect(got[i], keep, Vector2i(x, y))
 			x += step
 		y += step
 	return sheets
 
-func _tile(at: Vector2, size: Vector2i, scale: float, par: float, spp: int, beam: bool, passes: Array) -> Array[Image]:
+func _tile(at: Vector2, size: Vector2i, scale: float, par: float, spp: int, mode: int, passes: Array) -> Array[Image]:
+	var beam: bool = mode == BEAM
 	var n: int = size.x * size.y
 	var zero := PackedByteArray()
 	zero.resize(n * 16)
@@ -132,7 +159,7 @@ func _tile(at: Vector2, size: Vector2i, scale: float, par: float, spp: int, beam
 			if row == 0 and many >= size.y:
 				per = clampi(int(_rays_per_ms * SLICE_MS / float(n)), 1, spp - done)
 			var t0: int = Time.get_ticks_usec()
-			_run(_trace_pipe, sets[0], [0, row, size.x, size.y], [done, per, 1 if beam else 0, 0], at, scale, par, size.x, many)
+			_run(_trace_pipe, sets[0], [0, row, size.x, size.y], [done, per, mode, 0], at, scale, par, size.x, many)
 			var ms: float = maxf(0.2, float(Time.get_ticks_usec() - t0) * 0.001)
 			busy_ms += ms
 			_rays_per_ms = clampf(lerpf(_rays_per_ms, float(size.x * many * per) / ms, 0.35), 4.0, 200000.0)
@@ -152,10 +179,10 @@ func _tile(at: Vector2, size: Vector2i, scale: float, par: float, spp: int, beam
 			_run(_clean_pipe, sets[1], [0, 0, size.x, size.y], [kind, 1 << k, 11, side | (2 if beam else 0)], at, scale, par, size.x, size.y)
 			side = 1 - side
 		_run(_clean_pipe, sets[1], [0, 0, size.x, size.y], [kind, 0, 12, side], at, scale, par, size.x, size.y)
-	_run(_clean_pipe, sets[1], [0, 0, size.x, size.y], [0, spp, 13, 7 if beam else 0], at, scale, par, size.x, size.y)
+	_run(_clean_pipe, sets[1], [0, 0, size.x, size.y], [0, spp, 13, 7 if beam else (9 if mode == DEPTH else 0)], at, scale, par, size.x, size.y)
 	var bytes: PackedByteArray = rd.buffer_get_data(out)
 	var got: Array[Image] = []
-	for i in (1 if beam else 3):
+	for i in (1 if beam or mode == DEPTH else 3):
 		got.append(Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBAH, bytes.slice(n * 8 * i, n * 8 * (i + 1))))
 	for r in sets + acc + [work, out]:
 		if rd.uniform_set_is_valid(r) or not sets.has(r):

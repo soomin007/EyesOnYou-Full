@@ -1,7 +1,6 @@
 // 경로 추적. 화소마다 표본을 더해 간다. 빛, 간접광, 정반사, 안개를 따로 모아 두고 나중에 다듬어 합친다.
 
 const uint LENS_BIT = 1u << 17;      // 등의 유리. 그림자를 만들지 않고 거울 같은 면에만 비친다
-const int MAX_LIGHT = 48;
 
 struct Lit {
 	vec3 dir;
@@ -16,14 +15,20 @@ float cone(int i, float c) {
 
 uint lamp_group(int i) { return uint(lamp[i * 5 + 3].w); }
 
+// 등 하나를 그 자리에 닿는 밝기에 비례해 고른다. 훑으면서 바로 고르므로 등이 몇 개든 된다.
+// 밝기는 네모난 등에서 가장 가까운 점으로 어림한다. 가운데로 어림하면 긴 등의 끝 가까이에서 어림이 빗나가 반점이 남는다.
 bool pick(vec3 p, vec3 n, bool has_n, uint mask, out Lit s) {
-	float w[MAX_LIGHT];
-	float total = 0.0;
+	float total = 0.0, got = 0.0;
+	int take = -1;
+	vec4 r = rnd4();
 	for (int i = 0; i < N_LIGHT; i++) {
-		w[i] = 0.0;
 		if ((lamp_group(i) & mask) == 0u) continue;
 		vec3 d = lamp[i * 5].xyz - p;
-		float d2 = dot(d, d), inv = inversesqrt(d2);
+		if (lamp[i * 5].w < 0.5) {
+			vec3 u = lamp[i * 5 + 1].xyz, v = lamp[i * 5 + 2].xyz;
+			d += u * clamp(-dot(d, u) / dot(u, u), -1.0, 1.0) + v * clamp(-dot(d, v) / dot(v, v), -1.0, 1.0);
+		}
+		float d2 = max(dot(d, d), 1.0), inv = inversesqrt(d2);
 		d *= inv;
 		float size;
 		float k = lum(lamp[i * 5 + 4].rgb);
@@ -36,19 +41,21 @@ bool pick(vec3 p, vec3 n, bool has_n, uint mask, out Lit s) {
 			k *= size;
 		}
 		if (has_n) k *= max(dot(n, d) + 0.6 * sqrt(size) * inv, 0.0);
-		w[i] = k / (d2 + size * 0.5);
-		total += w[i];
+		float w = k / (d2 + size * 0.5);
+		if (w <= 0.0) continue;
+		total += w;
+		float t = w / total;
+		if (r.x < t) {
+			take = i;
+			got = w;
+			r.x /= t;
+		} else {
+			r.x = (r.x - t) / (1.0 - t);
+		}
 	}
-	if (total <= 0.0) return false;
-	vec4 r = rnd4();
-	float x = r.x * total;
-	int i = 0;
-	for (; i < N_LIGHT - 1; i++) {
-		if (x < w[i]) break;
-		x -= w[i];
-	}
-	if (w[i] <= 0.0) return false;
-	float pdf = w[i] / total;
+	if (take < 0) return false;
+	int i = take;
+	float pdf = got / total;
 	vec4 l0 = lamp[i * 5];
 	vec3 col = lamp[i * 5 + 4].rgb;
 	if (l0.w < 0.5) {
@@ -106,10 +113,7 @@ vec3 direct(vec3 p, vec3 n) {
 vec3 glow_of(uint i, vec3 lp) {
 	uint mt = prim[i].m.x;
 	if (mt == M_GLOW) return prim[i].tint.rgb * prim[i].b.x;
-	if (mt == M_HOT) {
-		float up = sat((prim[i].box.y - lp.y) / (2.0 * prim[i].box.y));
-		return heat(prim[i].tint.rgb, up) * prim[i].b.x;
-	}
+	if (mt == M_SPIKE) return prim[i].tint.rgb * prim[i].b.x * dipped(i, lp);
 	return vec3(0.0);
 }
 
@@ -229,8 +233,8 @@ vec3 fog_light(vec3 ro, vec3 rd, float t0, float t1, out float trans) {
 	float tau = thick(ro, rd, t0, t1, r.x);
 	trans = exp(-tau);
 	vec3 sum = vec3(0.0);
-	// 고루 도는 빛. 위가 밝고 아래로 갈수록 어둡다.
-	for (int i = 0; i < 3; i++) {
+	// 고루 도는 빛. 위가 밝고 아래로 갈수록 어둡다. 빛줄기만 굽는 그림에는 넣지 않는다(넣으면 그림의 테두리가 네모로 드러난다).
+	for (int i = 0; i < 3 && samp.z != 1; i++) {
 		vec3 q = ro + rd * mix(t0, t1, (float(i) + r.y) / 3.0);
 		float up = exp(-max(q.y + 200.0, 0.0) / 330.0);
 		sum += FOG_TINT.rgb * AMB.w * (0.10 + 0.90 * up) * (1.0 - trans) / 3.0;
@@ -256,6 +260,28 @@ vec3 fog_light(vec3 ro, vec3 rd, float t0, float t1, out float trans) {
 }
 
 // ── 첫 광선 ───────────────────────────────────────────────
+
+const uint CUT_L = 2u, CUT_R = 4u, CUT_T = 8u, CUT_B = 16u, OWNED = 256u;      // Kit.gd 의 CUT 과 OWNED
+
+// 이번 그림이 그릴 면인가. 덩어리의 옆면과 윗면은 따로 구우므로 앞면 그림에서는 빼고, 그 면을 굽는 그림에서는 그 면만 남긴다.
+bool mine(uint i, vec3 p, vec3 g) {
+	if (N_KEEP > 0) {
+		for (int k = 0; k < N_KEEP; k++) if (abs(dot(opt[13 + k].xyz, p) - opt[13 + k].w) < KEEP_TOL) return true;
+		return false;
+	}
+	uint b = prim[i].m.y;
+	if (samp.z == 2 || (b & OWNED) == 0u || p.z > CARD_Z - 1.5 - 1.5 * float((b >> 5) & 7u)) return true;
+	if (p.z < CARD_Z - 24.0) return false;
+	bool x = abs(g.x) > 0.5;
+	if (!x && abs(g.y) <= 0.5) return true;
+	if ((b & (x ? (g.x < 0.0 ? CUT_L : CUT_R) : (g.y < 0.0 ? CUT_T : CUT_B))) == 0u) return true;
+	// 덩어리의 바깥 옆면은 따로 굽는다. 안으로 들어앉은 턱의 옆면(형강의 날개 밑처럼)은 여기 남겨야 그 자리가 뚫려 뒤가 비치지 않는다.
+	vec4 q = prim[i].rot;
+	vec3 h = prim[i].box.xyz;
+	vec3 reach = abs(qrot(q, vec3(h.x, 0.0, 0.0))) + abs(qrot(q, vec3(0.0, h.y, 0.0))) + abs(qrot(q, vec3(0.0, 0.0, h.z)));
+	vec3 in_ = reach - abs(p - prim[i].pos.xyz);
+	return abs(g.z) < 0.3 && (x ? in_.x : in_.y) > 1.5;
+}
 
 void eye_ray(vec2 at, vec2 lens, out vec3 ro, out vec3 rd, out float t0) {
 	vec2 c = eye_at(at);
@@ -291,9 +317,13 @@ void main() {
 		float t0;
 		eye_ray(org.xy + (vec2(px) + 0.5 + j) / org.z, lens, ro, rd, t0);
 		Hit h;
-		bool ok = trace(ro, rd, t0, FAR_T, SEE_MASK | HOLD_MASK, false, h);
-		// 가림판에 먼저 걸린 화소는 비워 둔다. 그 자리는 다른 층이 그린다.
-		if (ok && samp.z == 0 && (prim[h.id].m.y & SEE_MASK) == 0u) ok = false;
+		bool ok = trace(ro, rd, t0, FAR_T, SEE_MASK, false, h);
+		if (samp.z == 3) {
+			// 무엇이 어느 깊이에 보이는지만 적는다(bake.py 의 check).
+			s_dir.w += 1.0;
+			if (ok) s_nrm = vec4(1.0 - EYE_D / (EYE_D - ro.z - rd.z * h.t), float(prim[h.id].m.z >> 10), 1.0, (prim[h.id].m.y & OWNED) != 0u ? 1.0 : 0.0);
+			continue;
+		}
 		if (samp.z == 1) {
 			// 빛줄기만. 무엇이 맞았든 거기까지의 안개에서 온 빛을 모은다.
 			float tr;
@@ -312,6 +342,7 @@ void main() {
 		vec4 q = prim[h.id].rot;
 		vec3 n = qrot(q, ln), geo = qrot(q, lf);
 		if (dot(geo, rd) > 0.0) { geo = -geo; n = -n; }
+		if (!mine(h.id, p, geo)) continue;
 		Skin s = look(h.id, lp, p, geo, edge);
 		// 굴곡을 기울기로 바꾼다.
 		vec3 t, b;
@@ -352,6 +383,11 @@ void main() {
 		s_var += vec4(sq(lum(ed)), sq(lum(ei)), sq(lum(sp)), sq(lum(fo)));
 		s_alb += vec4(base, open_);
 		s_nrm += vec4(bn, p.z);
+	}
+	if (samp.z == 3) {
+		acc_dir[idx] = s_dir;
+		acc_nrm[idx] = s_nrm;
+		return;
 	}
 	acc_dir[idx] += s_dir;
 	acc_ind[idx] += s_ind;

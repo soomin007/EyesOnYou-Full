@@ -179,18 +179,17 @@ func _shoot(tr: RefCounted, make: GDScript, row: Dictionary, job: Dictionary) ->
 	var kit: RefCounted = Kit.new()
 	kit.load_glyphs(str(job["glyphs"]), job["glyph_table"])
 	var dev: RefCounted = make.new(kit)
-	kit.layer = 1
 	dev.callv(str(row["make"]), row["args"])
 	var at: Vector2 = row["at"]
 	var box: Rect2 = row["box"]
 	if row.has("hide"):                       # 그늘만 드리우고 찍히지 않는 것
-		kit.layer = 2
+		kit.shown = false
 		var h: Array = row["hide"]
 		dev.callv(str(h[0]), h[1])
+		kit.shown = true
 	if bool(row.get("floor", false)):
-		kit.layer = 1
 		kit.block(Vector3(at.x - 400.0, at.y, -34.0), Vector3(at.x + 400.0, at.y + 30.0, 0.0), make.X.CATCH, {"b": Vector4(26.0, 0.92, 0.0, 0.0), "tint": Color.BLACK, "r": 0.1})
-	var data: Dictionary = kit.pack()
+	var data: Dictionary = kit.pack(false)
 	tr.load_scene(data, kit.glyphs)
 	tr.option(0, Vector4(float(row.get("eye", 250.0)), 1300.0, 0.0, 0.0))
 	tr.option(1, Vector4(0.0, 0.0, 0.0, 400.0))

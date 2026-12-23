@@ -33,6 +33,9 @@ REACH = 560.0        # 이보다 먼 빛은 세지 않는다
 LUMA = np.array([0.30, 0.55, 0.15], np.float32)
 FRONT = 110.0        # 등이 인물보다 앞으로 나온 정도로 치는 값. 작을수록 빛이 옆에서 비스듬히 든다
 WIDTH = 256          # 그림의 너비
+# 빛의 세기를 적는 눈금. 방마다 잰 값의 가운데와 98 % 자리로 잡았던 값을 굳혀 두었다. 잴 때마다 새로 잡으면 방 하나를 새로 그릴 때
+# 다른 방 60개에 선 인물의 밝기까지 함께 달라진다(2026-12-23, 견본 방을 고친 뒤 둘레 빛이 모든 방에서 18 % 밝아질 뻔했다).
+MID, TOP = 0.275, 0.1375
 
 
 def shoot(shards: int) -> None:
@@ -115,7 +118,7 @@ def measure() -> None:
     pull = np.concatenate([np.linalg.norm(g[..., 3:6], axis=-1).ravel() for _, g in rooms.values()])
     amb = np.concatenate([g[..., 6:12].reshape(-1, 6).max(-1) for _, g in rooms.values()])
     mid, top = float(np.median(pull)), float(np.percentile(amb, 98))
-    print(f"[light] 방 {len(rooms)}개, 주된 빛 세기 10% {np.percentile(pull, 10):.3f} 가운데 {mid:.3f} 90% {np.percentile(pull, 90):.3f}, 둘레 빛 98% {top:.4f}, {time.time() - t0:.0f}초")
+    print(f"[light] 방 {len(rooms)}개, 주된 빛 세기 10% {np.percentile(pull, 10):.3f} 가운데 {mid:.3f}(눈금 {MID}) 90% {np.percentile(pull, 90):.3f}, 둘레 빛 98% {top:.4f}(눈금 {TOP}), {time.time() - t0:.0f}초")
     # 방마다 네모 하나씩 차곡차곡 놓는다. 같은 자리에 세 겹(주된 빛, 위, 아래)이 세로로 쌓인다.
     table, spots, x, y, row = {}, [], 0, 0, 0
     for name, (_, g) in sorted(rooms.items(), key=lambda kv: (-kv[1][1].shape[0], kv[0])):
@@ -132,9 +135,9 @@ def measure() -> None:
         v = g[..., 3:6]
         size = np.linalg.norm(v, axis=-1, keepdims=True)
         way = v / np.maximum(size, 1e-6)
-        img[y:y + ny, x:x + nx] = np.concatenate([np.sqrt(g[..., 0:3] / np.maximum(g[..., 0:3].max(-1, keepdims=True), 1e-6)), size / (size + mid)], -1)
-        img[y + tall:y + tall + ny, x:x + nx] = np.concatenate([np.sqrt(np.clip(g[..., 6:9] / top, 0, 1)), way[..., 0:1] * 0.5 + 0.5], -1)
-        img[y + 2 * tall:y + 2 * tall + ny, x:x + nx] = np.concatenate([np.sqrt(np.clip(g[..., 9:12] / top, 0, 1)), way[..., 1:2] * 0.5 + 0.5], -1)
+        img[y:y + ny, x:x + nx] = np.concatenate([np.sqrt(g[..., 0:3] / np.maximum(g[..., 0:3].max(-1, keepdims=True), 1e-6)), size / (size + MID)], -1)
+        img[y + tall:y + tall + ny, x:x + nx] = np.concatenate([np.sqrt(np.clip(g[..., 6:9] / TOP, 0, 1)), way[..., 0:1] * 0.5 + 0.5], -1)
+        img[y + 2 * tall:y + 2 * tall + ny, x:x + nx] = np.concatenate([np.sqrt(np.clip(g[..., 9:12] / TOP, 0, 1)), way[..., 1:2] * 0.5 + 0.5], -1)
     img = (np.clip(img, 0, 1) * 255.0).round().astype(np.uint8)
     IMAGE.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(img).save(IMAGE, lossless=True, exact=True, quality=100, method=6)
