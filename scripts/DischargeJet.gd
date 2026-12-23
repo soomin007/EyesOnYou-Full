@@ -32,6 +32,8 @@ var _state: int = S.IDLE
 var _t: float = 0.0
 var _hit_this_jet: bool = false
 var _housing: Node2D = null         # 방류구 하우징(상시 실물) · 캐릭터 뒤 z에 따로 그린다
+var _flap: Node2D = null            # 구운 그림의 입구 철판과 경고등(DeviceBaked.outlet). 예전 그림이면 둘 다 없다
+var _lamps: Node2D = null
 
 func setup(cfg: Dictionary, g_y: float) -> void:
 	position = Vector2(float(cfg.get("x", 0.0)), g_y)
@@ -42,10 +44,16 @@ func setup(cfg: Dictionary, g_y: float) -> void:
 	material = Fx.material()
 	# 하우징(기단·급수관·플랜지)은 상시 실물이라 캐릭터 뒤(실효 z -1 · 배경 위)로 분리.
 	# 한 노드 z 1로 다 그리면 순찰이 방류구 뒤로 숨는다(2026-08-29 사용자 지적).
-	_housing = Node2D.new()
-	_housing.z_index = -2              # 상대 z · 부모 1 + (-2) = -1
-	_housing.draw.connect(_draw_outlet.bind(_housing))
-	add_child(_housing)
+	if BakedDevice.here("hazard"):
+		var made: Array[Node2D] = DeviceBaked.outlet(self, float(jet_dir), -2)
+		_housing = made[0]
+		_flap = made[1]
+		_lamps = made[2]
+	else:
+		_housing = Node2D.new()
+		_housing.z_index = -2          # 상대 z · 부모 1 + (-2) = -1
+		_housing.draw.connect(_draw_outlet.bind(_housing))
+		add_child(_housing)
 	add_to_group("discharge_jet")
 	_t = fmod(float(cfg.get("phase", 0.0)), 1.0) * PERIOD
 	# 위상 오프셋으로 임의 상태에서 시작해도 사이클 정합 유지.
@@ -77,8 +85,28 @@ func _physics_process(delta: float) -> void:
 				_state = S.IDLE
 				_t = 0.0
 	queue_redraw()
-	if _housing != null:
+	if _lamps != null:
+		_lamps.modulate = DeviceArt.fade(0.45 + 0.55 * _hot())
+		_flap.rotation = -_open() * float(jet_dir)
+	elif _housing != null:
 		_housing.queue_redraw()
+
+# 예고~방류 동안 경고등이 달아오른다(램프).
+func _hot() -> float:
+	if _state == S.TELE:
+		return 0.4 + 0.6 * (_t / TELE_DUR)
+	return 1.0 if _state == S.JET else 0.0
+
+# 입구 철판이 들린 각도. 새는 물에 조금 들렸다가 물줄기에 밀려 젖혀지고, 물이 멎으면 제 무게로 닫힌다.
+func _open() -> float:
+	match _state:
+		S.TELE:
+			return 0.12 * (_t / TELE_DUR)
+		S.JET:
+			var bt: float = _t / JET_DUR
+			return lerpf(0.12, 1.30, smoothstep(0.0, 0.10, bt)) - 0.55 * smoothstep(0.88, 1.0, bt)
+	var fall: float = clampf(_t / 0.30, 0.0, 1.0)
+	return 0.75 * (1.0 - fall * fall)
 
 func _check_hit() -> void:
 	if _hit_this_jet:
@@ -111,12 +139,7 @@ func _draw() -> void:
 # _housing 자식(z -1)의 draw 시그널에서 호출 · 그리기는 그 노드(ci)에 한다.
 func _draw_outlet(ci: CanvasItem) -> void:
 	var d: float = float(jet_dir)
-	# 예고~방류 동안 경고 줄무늬가 달아오른다(램프).
-	var hot: float = 0.0
-	if _state == S.TELE:
-		hot = 0.4 + 0.6 * (_t / TELE_DUR)
-	elif _state == S.JET:
-		hot = 1.0
+	var hot: float = _hot()
 	var stone := Color(0.215, 0.23, 0.25)
 	ci.draw_polygon(PackedVector2Array([Vector2(-31.0, 0.0), Vector2(-26.0, -14.0), Vector2(26.0, -14.0), Vector2(31.0, 0.0)]),
 		PackedColorArray([stone.darkened(0.5), stone, stone, stone.darkened(0.5)]))

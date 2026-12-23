@@ -13,10 +13,11 @@ const PLAYER_START: Vector2 = Vector2(160.0, 540.0)
 
 const MOVE_TRIGGER_X: float = 700.0
 
-# 점프 구간: 3단 계단
-# 단일점프 상승 ≈ 104px → P1은 단일점프, P2는 이중점프 필수, P3는 P2에서 단일점프로 도달
-const JUMP_PLATFORM_1: Vector2 = Vector2(1050.0, 510.0)
-const JUMP_PLATFORM_2: Vector2 = Vector2(1300.0, 400.0)
+# 점프 구간: 3단 계단. 한 번 뛰면 108px, 공중에서 한 번 더 뛰면 192px 까지 오른다.
+# 첫 발판(92)과 셋째 발판(80)은 한 번 뛰어 닿고, 둘째 발판(130)은 더블 점프라야 닿는다. 110 으로 두면 발끝이 2px 모자랄 뿐이라
+# 조금만 더 잘 뛰면 될 것처럼 보인다. 배워야 할 것이 따로 있다고 알 만큼 높여 둔다.
+const JUMP_PLATFORM_1: Vector2 = Vector2(1050.0, 520.0)
+const JUMP_PLATFORM_2: Vector2 = Vector2(1280.0, 390.0)
 const JUMP_PLATFORM_3: Vector2 = Vector2(1500.0, 310.0)
 const JUMP_PICKUP: Vector2 = Vector2(1500.0, 270.0)
 
@@ -61,11 +62,22 @@ var hint: UiHint              # 아래의 조작 안내. 터치 기기에는 없
 
 var sign_move: KeySign
 var sign_jump: KeySign
-var sign_drop: KeySign     # JUMP 단계 정상에서 내려가는 안내
+var sign_double: KeySign   # 첫 발판에 올라서면 둘째 발판 밑에 걸린다
+var sign_drop: KeySign     # 맨 위까지 오른 다음 내려가는 안내
 var sign_attack: KeySign
 var sign_levelup: KeySign  # 레벨업에서 받은 스킬의 이름을 적는다
 var sign_skill: KeySign
 var sign_dash: KeySign
+
+# 점프 칸은 둘로 나눠 가르친다(_watch_climb). 앞쪽 절반은 한 번 뛰기, 뒤쪽 절반은 더블 점프다.
+enum Climb { FIRST, DOUBLE, OVER }   # 첫 발판에 오르기 전, 둘째 발판을 앞에 두고, 둘째 발판에 오른 뒤
+var climb: int = Climb.FIRST
+var leapt: bool = false      # 첫 발판에서 뛰어올라 아직 내려서지 않았다
+var stood_up: bool = false   # 마지막으로 디딘 곳이 발판 위다
+var misses: int = 0          # 뛰었으나 둘째 발판에 오르지 못한 횟수
+var press_cue: KeySign       # 그런 사람에게만, 누를 때가 되면 머리 위에 뜨는 글쇠
+var jump_cap: String = "@jump"
+var wall_told: bool = false
 
 var jump_pickup: Area2D
 var attack_dummy: TutorialDummy
@@ -120,7 +132,9 @@ func _ready() -> void:
 	_build_veil_presence()
 	# 모바일 가상 패드 · 터치 기기에서만(player가 Player.gd라 이동/점프/사격/대시/스킬 그대로 동작).
 	if OrientationGuard.is_touch_device():
-		add_child(TouchControls.new())
+		var pad := TouchControls.new()
+		pad.hide_unowned = true   # 쓸 수 없는 버튼이 둘째 발판 밑의 표지를 가린다
+		add_child(pad)
 	# 어투 아크의 출발점 · 튜토리얼은 첫 접촉이라 가장 차갑고 격식 있는 격식체(~습니다).
 	# 후반으로 갈수록 ~해요체로 풀린다(친근함). 동시에 SILO-7/요원/작전이라는 세계를 도입.
 	_veil_say("통신 연결됐습니다, 요원. 여기는 훈련 구역입니다. 작전에 들어가기 전에 조작을 익혀 두십시오.", 5.0)
@@ -131,7 +145,7 @@ func _ready() -> void:
 func _build_background() -> void:
 	Training.build(self, Vector2(STAGE_LENGTH, 720.0), GROUND_Y, [
 		{"pos": JUMP_PLATFORM_1, "w": 180.0},
-		{"pos": JUMP_PLATFORM_2, "w": 160.0},
+		{"pos": JUMP_PLATFORM_2, "w": 180.0},
 		{"pos": JUMP_PLATFORM_3, "w": 160.0},
 	])
 
@@ -165,7 +179,7 @@ func _make_wall(x: float) -> void:
 
 func _build_jump_section() -> void:
 	_make_platform(JUMP_PLATFORM_1.x, JUMP_PLATFORM_1.y, 180.0)
-	_make_platform(JUMP_PLATFORM_2.x, JUMP_PLATFORM_2.y, 160.0)
+	_make_platform(JUMP_PLATFORM_2.x, JUMP_PLATFORM_2.y, 180.0)
 	_make_platform(JUMP_PLATFORM_3.x, JUMP_PLATFORM_3.y, 160.0)
 
 func _make_platform(x: float, y: float, w: float) -> void:
@@ -185,11 +199,11 @@ func _make_platform(x: float, y: float, w: float) -> void:
 
 func _build_signs() -> void:
 	# show-don't-tell · 글쇠 그림 + 한 단어. 부연 설명은 환경/연출에 맡김.
-	# 이중 점프는 PLATFORM_3가 1단 한계 위에 있어 자연 학습되므로 별도 안내 안 함.
+	# 더블 점프의 표지는 그것이 필요한 자리에 섰을 때 건다(_teach_double).
 	sign_move = _sign(["@move_left", "@move_right"], ["←", "→"], ["move_left", "move_right"], "이동", Vector2(280.0, GROUND_Y - 200.0))
 	# 점프는 W 와 SPACE 둘 다 가능 (패드는 A 한 버튼).
-	sign_jump = _sign(["@jump", "SPACE"], ["A"], ["jump"], "점프", Vector2(950.0, GROUND_Y - 280.0))
-	# 발판 아래쪽에 표시 · JUMP_PICKUP(초록 마름모, y=270)이 위에 있어 위쪽에 두면 겹친다.
+	sign_jump = _sign(_jump_keys(), ["A"], ["jump"], "점프", Vector2(950.0, GROUND_Y - 280.0))
+	# 발판 아래쪽에 표시한다. JUMP_PICKUP(초록 보석, y=270)이 위에 있어 위쪽에 두면 겹친다. 맨 위까지 오른 다음에 보인다.
 	sign_drop = _sign(["@move_down"], ["↓"], ["move_down"], "내려가기", Vector2(JUMP_PLATFORM_3.x, JUMP_PLATFORM_3.y + 90.0))
 	# 사격은 마우스 왼쪽 단추와 글쇠가 같은 일을 한다.
 	sign_attack = _sign(["LMB", "/", "@attack"], ["X", "RT"], ["attack"], "사격", Vector2(1750.0, GROUND_Y - 200.0))
@@ -206,7 +220,12 @@ func _sign(kb: Array, pad: Array, acts: Array, word: String, at: Vector2) -> Key
 
 func _hang(s: KeySign, at: Vector2) -> KeySign:
 	add_child(s)
-	s.hang(JUMP_PLATFORM_3.y + 12.0 if absf(at.x - JUMP_PLATFORM_3.x) < 90.0 else Training.PIPE_Y)
+	var from_y: float = Training.PIPE_Y
+	for e in [JUMP_PLATFORM_2, JUMP_PLATFORM_3]:
+		var deck: Vector2 = e
+		if absf(at.x - deck.x) < 60.0 and at.y > deck.y:
+			from_y = deck.y + 12.0
+	s.hang(from_y)
 	return s
 
 func _build_hud() -> void:
@@ -266,7 +285,7 @@ func _on_input_kind_changed(_kind: String) -> void:
 	if hint != null and is_instance_valid(hint):
 		hint.text = GameState.controls_hint_line()
 		hint.custom_minimum_size.x = hint.natural_width()
-	for s in [sign_move, sign_jump, sign_drop, sign_dash, sign_attack, sign_skill]:
+	for s in [sign_move, sign_jump, sign_double, press_cue, sign_drop, sign_dash, sign_attack, sign_skill]:
 		if s != null and is_instance_valid(s):
 			(s as KeySign).refresh()
 
@@ -276,7 +295,7 @@ func _refresh_hud() -> void:
 	var step_name := ""
 	match step:
 		Step.MOVE:    step_name = "이동"
-		Step.JUMP:    step_name = "점프"
+		Step.JUMP:    step_name = "점프" if climb == Climb.FIRST else "더블 점프"
 		Step.ATTACK:  step_name = "사격"
 		Step.LEVELUP: step_name = "레벨 업"
 		Step.SKILL:   step_name = "스킬 사용"
@@ -486,12 +505,15 @@ func _advance_to(next: int) -> void:
 	match step:
 		Step.JUMP:
 			sign_jump.visible = true
-			sign_drop.visible = true
-			_veil_say("공중에서 점프를 한 번 더 누르십시오. 더 높이 올라갑니다.", 3.5)
+			_veil_say("앞에 발판이 있습니다. 점프로 올라가십시오.", 3.0)
 		Step.ATTACK:
 			if jump_pickup != null:
 				jump_pickup.queue_free()
 				jump_pickup = null
+			if press_cue != null:
+				press_cue.queue_free()
+				press_cue = null
+			sign_drop.visible = true
 			sign_attack.visible = true
 			_build_attack_dummy()
 			_veil_say("앞에 표적이 하나 있습니다. 쏘십시오.", 3.0)
@@ -511,6 +533,66 @@ func _advance_to(next: int) -> void:
 			# 골 빛이 충분한 시각 유도 · 별도 안내문 없음.
 	_refresh_hud()
 
+# ─── 더블 점프 ─────────────────────────────────────────────────
+
+# 높은 발판만 세워 두면 두 번 뛸 수 있다는 것을 모르고 지나치는 사람이 있고, 칸에 들어설 때 말하면 쓸 자리에 가기 전에 잊는다.
+# 그래서 첫 발판에 올라 둘째 발판을 마주했을 때 표지를 걸고 말한다. 둘째 발판은 더블 점프로만 닿으므로 해 보지 않고는 지나갈 수 없다.
+# 두 번 못 오른 사람에게는 언제 누르는지 말하고, 다시 뛸 때 그 순간에 글쇠를 머리 위에 띄운다.
+const MISSES: int = 2
+const PRESS_FROM: float = -300.0   # 오르내리는 빠르기가 이 사이일 때 누르면 둘째 발판까지 오른다. 알아보고 누를 틈도 있다
+const PRESS_TO: float = 380.0
+
+func _watch_climb() -> void:
+	if player.is_on_floor():
+		var y: float = player.global_position.y
+		if y < JUMP_PLATFORM_2.y:
+			climb = Climb.OVER
+		elif leapt and climb == Climb.DOUBLE:
+			_miss()
+		leapt = false
+		stood_up = y < JUMP_PLATFORM_1.y
+		if stood_up and climb == Climb.FIRST:
+			_teach_double()
+	elif stood_up and int(player.get("jumps_used")) > 0 and player.velocity.y < 0.0:
+		leapt = true
+	if press_cue != null:
+		press_cue.visible = climb == Climb.DOUBLE and leapt and int(player.get("jumps_used")) == 1 \
+				and player.velocity.y > PRESS_FROM and player.velocity.y < PRESS_TO
+
+func _teach_double() -> void:
+	climb = Climb.DOUBLE
+	var at := Vector2(JUMP_PLATFORM_2.x, JUMP_PLATFORM_2.y + 96.0)
+	sign_double = _hang(KeySign.twice(jump_cap, "A", "jump", "더블 점프", at), at)
+	_refresh_hud()
+	_veil_say("다음 발판은 높아서 더블 점프가 필요합니다. 공중에서 점프를 한 번 더 누르십시오.", 5.0)
+
+func _miss() -> void:
+	misses += 1
+	if misses < MISSES or (misses - MISSES) % 3 != 0:
+		return
+	if press_cue == null:
+		press_cue = KeySign.press(jump_cap, "A", "jump", Vector2(0.0, -100.0))
+		press_cue.visible = false
+		player.add_child(press_cue)
+	_veil_say("뛰어올라 가장 높이 떴을 때 점프를 한 번 더 누르십시오.", 3.5)
+
+# 점프 표지에 적을 글쇠. 키 설정에서 Space 를 다른 것으로 바꾼 사람에게는 Space 를 적지 않는다.
+func _jump_keys() -> Array:
+	var space := InputEventKey.new()
+	space.physical_keycode = KEY_SPACE
+	if not InputMap.event_is_action(space, "jump"):
+		return ["@jump"]
+	return ["SPACE"] if GameState.action_label("jump") == "Space" else ["@jump", "/", "SPACE"]
+
+# 점프에는 글쇠가 여럿 묶여 있다. 두 번 누르라는 표지에는 이 사람이 조금 전에 쓴 것을 적는다.
+func _note_jump_key(ev: InputEventKey) -> void:
+	var spot: int = ev.physical_keycode if ev.physical_keycode != KEY_NONE else ev.keycode
+	jump_cap = str({KEY_SPACE: "SPACE", KEY_UP: "↑"}.get(spot, KeyNames.of(spot)))
+	for s in [sign_double, press_cue]:
+		if s != null and is_instance_valid(s) and str((s as KeySign).kb[0]) != jump_cap:
+			(s as KeySign).kb.fill(jump_cap)
+			(s as KeySign).refresh()
+
 func _physics_process(_delta: float) -> void:
 	if player == null:
 		return
@@ -518,7 +600,12 @@ func _physics_process(_delta: float) -> void:
 	if step == Step.MOVE and x >= MOVE_TRIGGER_X:
 		_advance_to(Step.JUMP)
 	elif step == Step.JUMP and x > float(GATES[Step.JUMP]):
-		_advance_to(Step.ATTACK)   # 맨 위 발판에서 막을 뛰어넘었다. 두 번 뛰는 법은 이미 아는 사람이다
+		_advance_to(Step.ATTACK)   # 맨 위 발판에서 막을 뛰어넘었다. 더블 점프는 이미 해 본 사람이다
+	elif step == Step.JUMP:
+		_watch_climb()
+		if not wall_told and x > float(GATES[Step.JUMP]) - 60.0 and player.is_on_floor():
+			wall_told = true       # 발판에 오르지 않고 그 밑으로 걸어온 사람이다
+			_veil_say("문이 잠겨 있습니다. 발판을 타고 맨 위까지 올라가 초록색 보석을 집으면 열립니다.", 4.0)
 	if step == Step.LEVELUP:
 		if not levelup_triggered and levelup_kills >= 2:
 			levelup_triggered = true
@@ -664,6 +751,8 @@ func _finish_tutorial() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if levelup_overlay != null:
 		return
+	if event is InputEventKey and event.is_action_pressed("jump"):
+		_note_jump_key(event as InputEventKey)
 	if event.is_action_pressed("pause"):
 		if pause_overlay == null:
 			_show_pause()

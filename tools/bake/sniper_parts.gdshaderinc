@@ -93,10 +93,10 @@ void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out fl
 
 // ── 몸통. 판초 밑의 겉옷과 가죽 띠 ────────────────────────
 #ifdef SNIPER_TORSO
-const float TURN = 0.45;
+#define TURN (0.45 - bend)          // 굽힘 자리에 가슴이 돈 각도가 온다
 vec2 shape(vec3 p) {
-	vec3 a = toward(vec3(r2(bend * 0.5) * p.xy, p.z), TURN);
-	vec3 b = toward(vec3(r2(-bend * 0.5) * p.xy, p.z), TURN);
+	vec3 a = toward(p, TURN);
+	vec3 b = toward(p, 0.45);
 	float body = egg(a, vec3(-0.1, -8.6, 0.0), vec3(4.9, 6.0, 4.7));
 	body = smin(body, limb(a, vec3(-0.1, -5.4, 0.0), vec3(-0.1, -1.2, 0.0), 4.35, 4.3), 1.6);
 	float hips = egg(b, vec3(-0.1, 0.0, 0.0), vec3(4.6, 3.3, 4.6));
@@ -152,7 +152,7 @@ void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out fl
 
 // ── 어깨를 덮고 팔 위로 늘어진 판초 앞자락과 목에 감은 두꺼운 천 ─
 #ifdef SNIPER_HEM
-const float TURN = 0.42;
+#define TURN (0.42 - bend)          // 굽힘 자리에 가슴이 돈 각도가 온다
 float drop_(vec3 a) {
 	vec3 k = vec3(a.x + 0.1, min(a.y + 9.6, 0.0), a.z);
 	return egg(k, vec3(0.0), vec3(6.05, 6.3, 5.7)) - 0.105 * max(a.y + 9.6, 0.0);

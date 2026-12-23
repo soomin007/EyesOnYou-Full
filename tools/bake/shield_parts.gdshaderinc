@@ -93,15 +93,15 @@ void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out fl
 
 // ── 몸통. 앞에만 판이 있고 등은 누빈 천이다 ───────────────
 #ifdef SHIELD_TORSO
-const float TURN = 0.50;
+#define TURN (0.50 - bend)          // 굽힘 자리에 가슴이 돈 각도가 온다
 float rib(vec3 q) {
 	float d = egg(q, vec3(-0.35, -10.3, 0.0), vec3(7.5, 7.3, 6.7));
 	return smin(d, limb(q, vec3(-0.2, -6.4, 0.0), vec3(-0.1, -1.4, 0.0), 5.75, 5.35), 2.0);
 }
 
 vec2 shape(vec3 p) {
-	vec3 a = toward(vec3(r2(bend * 0.5) * p.xy, p.z), TURN);
-	vec3 b = toward(vec3(r2(-bend * 0.5) * p.xy, p.z), TURN);
+	vec3 a = toward(p, TURN);
+	vec3 b = toward(p, 0.50);
 	float body = rib(a);
 	float hips = egg(b, vec3(-0.1, 0.5, 0.0), vec3(5.5, 3.8, 5.7));
 	// 누빈 솜옷. 줄이 등에서 옆구리로 조금 처지고, 허리로 갈수록 눌려 주름이 잡힌다.
@@ -130,7 +130,7 @@ vec2 shape(vec3 p) {
 }
 
 void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out float shine, out float glow) {
-	vec3 a = toward(vec3(r2(bend * 0.5) * p.xy, p.z), TURN);
+	vec3 a = toward(p, TURN);
 	glow = 0.0;
 	if (id < 1.5) {
 		cloth(a, SUIT, worn, pit, col, shine);

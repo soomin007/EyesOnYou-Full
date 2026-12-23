@@ -225,6 +225,8 @@ static func signal_line(host: Node, pts: PackedVector2Array, z: int, col: Color)
 
 # 지켜야 하는 구역. 바닥 앞면에 칠한 사선 띠와 양 끝의 꺾쇠. 원점은 구역 왼쪽 끝의 바닥 높이.
 static func zone_paint(host: Node, at: Vector2, w: float, z: int) -> Node2D:
+	if BakedDevice.here("plant"):
+		return DeviceBaked.zone_paint(host, at, w, z)
 	var p := MeshPainter.new()
 	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_GRIME, 0.42)
 	var x: float = 0.0
@@ -469,6 +471,10 @@ static func _cover_damage(p: MeshPainter, w: float, h: float, dmg: int, hp: int,
 
 # 길을 막은 콘크리트 덩어리. 판정 상자를 꽉 채워 어디까지가 막힌 곳인지 헷갈리지 않는다. 원점은 바닥 가운데.
 static func hurdle(host: Node, at: Vector2, w: float, h: float, z: int, key: int) -> Node2D:
+	if baked_in("hurdle"):
+		return _blank(host)
+	if BakedDevice.here("plant"):
+		return DeviceBaked.hurdle(host, at, w, h, z, key)
 	var p := MeshPainter.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4177 + key * 97
@@ -577,6 +583,8 @@ static func lever_handle(host: Node) -> Array[Node2D]:
 
 # 압력판. 원점은 판 가운데. 양 끝이 비스듬해 밟고 지나가는 물건으로 보인다.
 static func plate(host: Node, w: float, t: float) -> Array[Node2D]:
+	if BakedDevice.here("sealed"):
+		return DeviceBaked.plate(host, w, t)
 	var x0: float = -w * 0.5
 	var p := MeshPainter.new()
 	_metal(p)
@@ -753,12 +761,20 @@ static func shutter_sill(host: Node, at: Vector2, z: int) -> Node2D:
 
 # 컨베이어의 고무판과 양 끝 덮개. 좌표는 월드. 흐르는 화살표는 belt_arrows 가 그린다.
 static func belt(host: Node, x1: float, x2: float, gy: float) -> void:
+	if baked_in("belt"):
+		return
+	if BakedDevice.here("plant"):
+		DeviceBaked.belt(host, x1, x2, gy)
+		return
 	var p := MeshPainter.new()
 	p.rect_v(x1, gy, x2 - x1, 17.0, Color(0.16, 0.17, 0.185), Color(0.05, 0.055, 0.06))
 	p.rect(x1, gy, x2 - x1, 2.0, Color(0.70, 0.71, 0.70))
 	p.commit(host, 2, "BeltBody")
 
 static func belt_caps(host: Node, x1: float, x2: float, gy: float, dir: int) -> void:
+	if BakedDevice.here("plant"):
+		DeviceBaked.belt_caps(host, x1, x2, gy, dir)
+		return
 	var p := MeshPainter.new()
 	_metal(p)
 	for e in [[x1, -1.0], [x2, 1.0]]:
@@ -774,6 +790,8 @@ static func belt_caps(host: Node, x1: float, x2: float, gy: float, dir: int) -> 
 
 # 흐르는 화살표. 간격 step 만큼 옮겨도 이어지게 양 끝 덮개 밑으로 숨는다. 이 노드의 x 를 0~step 으로 민다.
 static func belt_arrows(host: Node, x1: float, x2: float, gy: float, dir: int, step: float) -> Node2D:
+	if BakedDevice.here("plant"):
+		return DeviceBaked.belt_arrows(host, x1, x2, gy, dir, step)
 	var p := MeshPainter.new()
 	var n: int = roundi((x2 - x1) / step)
 	var d: float = float(dir)
@@ -791,6 +809,10 @@ static func belt_arrows(host: Node, x1: float, x2: float, gy: float, dir: int, s
 # 도면에 없는 문. 두꺼운 틀과 돌림 손잡이가 달린 강철 문. 원점은 바닥 가운데. 잠금등과 글자판은 밖에서 얹는다.
 # 위로 176 이면 발판이 지나가므로 글자판까지 그 아래에 들어가게 낮춘다.
 static func sealed_door(host: Node, at: Vector2, z: int) -> Node2D:
+	if baked_in("sealed"):
+		return _blank(host)
+	if BakedDevice.here("sealed"):
+		return DeviceBaked.sealed_door(host, at, z)
 	var p := MeshPainter.new()
 	_metal(p, 0.16)
 	var s: Color = Color(0.215, 0.235, 0.265)
@@ -893,6 +915,10 @@ static func drop_hoist(host: Node, from: Vector2, w: float) -> void:
 
 # 낡은 기록 단말기. 원점은 바닥 가운데. 화면은 terminal_screen 이 따로 얹는다.
 static func terminal(host: Node, at: Vector2, z: int) -> Node2D:
+	if baked_in("terminal"):
+		return _blank(host)
+	if BakedDevice.here("sealed"):
+		return DeviceBaked.terminal(host, at, z)
 	var p := MeshPainter.new()
 	_metal(p, 0.12)
 	var s: Color = Color(0.205, 0.225, 0.250)
@@ -929,6 +955,8 @@ static func terminal(host: Node, at: Vector2, z: int) -> Node2D:
 
 # 켜진 화면과 그 빛. 흰색으로 그려 modulate 로 물들인다.
 static func terminal_screen(host: Node, at: Vector2, z: int, key: int) -> Node2D:
+	if BakedDevice.here("sealed"):
+		return DeviceBaked.terminal_screen(host, at, z, key)
 	var p := MeshPainter.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 733 + key * 59
@@ -961,6 +989,8 @@ static func terminal_screen(host: Node, at: Vector2, z: int, key: int) -> Node2D
 
 # 봉쇄 구역의 문. 천장부터 바닥까지 막는 강판에 붉은 사선 띠, 왼쪽 벽에는 경고판. 원점은 왼쪽 위, h 는 바닥까지의 높이.
 static func quarantine_door(host: Node, w: float, h: float) -> Node2D:
+	if BakedDevice.here("sealed") and BakedDevice.here("common"):
+		return DeviceBaked.quarantine_door(host, w, h)
 	var p := MeshPainter.new()
 	_metal(p, 0.18)
 	var s: Color = Color(0.20, 0.185, 0.19)
@@ -991,6 +1021,8 @@ static func quarantine_door(host: Node, w: float, h: float) -> Node2D:
 
 # 봉쇄 구역을 통째로 가리는 벽. 안에 무엇이 있는지 보이지 않는다. 원점은 왼쪽 위.
 static func quarantine_wall(host: Node, w: float, h: float, ground: float) -> Node2D:
+	if BakedDevice.here("sealed"):
+		return DeviceBaked.quarantine_wall(host, w, h, ground)
 	var p := MeshPainter.new()
 	p.rect(0.0, 0.0, w, h, Color(0.020, 0.020, 0.026))
 	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_CONCRETE, 0.34)
@@ -1014,6 +1046,8 @@ static func quarantine_wall(host: Node, w: float, h: float, ground: float) -> No
 
 # 가시 구덩이 양끝의 붉은 비상등. 깜빡이지 않는다. 원점은 바닥.
 static func pit_lamp(host: Node) -> Node2D:
+	if BakedDevice.here("sealed"):
+		return DeviceBaked.pit_lamp(host)
 	var p := MeshPainter.new()
 	p.rect_h(-5.0, -4.0, 10.0, 4.0, STEEL.darkened(0.2), STEEL.darkened(0.55))
 	p.rect_h(-1.6, -30.0, 3.2, 27.0, STEEL.lightened(0.12), STEEL.darkened(0.45))

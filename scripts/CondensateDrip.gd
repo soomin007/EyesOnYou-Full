@@ -33,10 +33,15 @@ func setup(cfg: Dictionary, g_y: float) -> void:
 	ground_y = g_y
 	z_index = 1
 	material = Fx.material()
-	var stub := Node2D.new()           # 배관 끝(상시 실물)은 보통 재질로 캐릭터 뒤에 그린다
-	stub.z_index = -2
-	stub.draw.connect(_draw_stub.bind(stub))
-	add_child(stub)
+	if DeviceArt.baked_in("drip"):
+		pass                           # 방 그림에 관이 들어 있다
+	elif BakedDevice.here("hazard"):
+		DeviceBaked.drip(self, Vector2(0.0, src_y), -2)
+	else:
+		var stub := Node2D.new()       # 배관 끝(상시 실물)은 보통 재질로 캐릭터 뒤에 그린다
+		stub.z_index = -2
+		stub.draw.connect(_draw_stub.bind(stub))
+		add_child(stub)
 	add_to_group("condensate_drip")
 	_t = fmod(float(cfg.get("phase", 0.0)), 1.0) * interval
 

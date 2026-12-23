@@ -10,6 +10,7 @@ extends Node
 #       FIRST_HAND=wasd, arrows, touch
 #       FIRST_PATH=plain  시키는 대로 한다
 #                  under  점프 단계에서 발판에 오르지 않고 그 밑으로 걸어간다
+#                  single 둘째 발판 앞에서 점프를 한 번만 누른다. 머리 위에 글쇠가 뜨면 그때서야 한 번 더 누른다
 #                  past   표적을 쏘지 않고 지나쳐 걸어간다
 #                  over   가시를 대시로 지나지 않고 뛰어넘는다
 #                  tread  가시를 그냥 밟고 걸어간다
@@ -67,6 +68,8 @@ func _ready() -> void:
 	_cps = float(CPS.get(Loc.lang, 20.0))
 	if hand == "touch":
 		OrientationGuard.set("_touch_cached", 1)
+	if _film != "":
+		GameState.auto_fullscreen = false   # 터치 기기는 첫 두드림에 전체 화면이 된다. 그러면 창을 폰 크기로 띄워도 모니터 크기로 찍힌다
 	(get_node("/root/DebugOverlay").get("_layer") as CanvasLayer).visible = false
 	_leave_scene.call_deferred()
 
@@ -455,27 +458,64 @@ func _fire_until(ask: Callable, limit_s: float) -> void:
 	await _until(ask, limit_s)
 	_act("attack", false)
 
-# 이중 점프로 세 발판을 차례로 오른다.
+# 세 발판을 차례로 오른다. 첫째와 셋째는 한 번 뛰고, 둘째는 공중에서 한 번 더 뛴다. 그 말은 첫 발판에 올라섰을 때 나오므로 거기서 읽는다.
 func _climb(sc: Node) -> void:
-	for leg in [[905.0, 1010.0, 498.0], [1105.0, 1275.0, 388.0], [1345.0, 1470.0, 298.0]]:
+	for leg in [[905.0, 1010.0, 508.0, 1], [1090.0, 1255.0, 378.0, 2], [1325.0, 1480.0, 298.0, 1]]:
+		if int(leg[3]) == 2:
+			await _read()
+			if path == "single":
+				await _press_once(sc)
 		for tries in 4:
-			await _leap(float(leg[0]), float(leg[1]))
 			if int(sc.get("step")) != 1 or _agent().global_position.y < float(leg[2]) + 6.0:
 				break
+			if int(leg[3]) == 2 and _agent().global_position.y > 514.0:
+				await _leap(1040.0, 1050.0, 1)   # 떨어졌으면 첫 발판부터 다시 오른다
+			await _leap(float(leg[0]), float(leg[1]), int(leg[3]))
 		if int(sc.get("step")) != 1:
 			break
 	if int(sc.get("step")) == 1:
 		await _walk_to(1500.0)
 	_let_go()
 
-func _leap(from_x: float, to_x: float) -> void:
+# 두 번 뛸 수 있다는 것을 모르는 사람. 둘째 발판에 한 번 뛰어서만 오르려 하고, 그때마다 화면에 무엇이 떠 있는지 적는다.
+# 머리 위에 글쇠가 뜨면 알아보고 손이 움직일 만큼 늦게 누른다. 그래도 발판에 닿아야 한다.
+func _press_once(sc: Node) -> void:
+	var p := _agent() as CharacterBody2D
+	for tries in 4:
+		await _walk_to(1090.0)
+		_act("move_right", true)
+		await _tap("jump", 3)
+		var shown: Array = [false]
+		await _until(func() -> bool:
+			var cue: Variant = sc.get("press_cue")
+			shown[0] = cue != null and (cue as CanvasItem).visible
+			return bool(shown[0]) or p.is_on_floor(), 2.0)
+		if bool(shown[0]):
+			await _ticks(int(REACT * 60.0))
+			await _tap("jump", 3)
+			await _until(func() -> bool: return p.global_position.x >= 1255.0, 1.5)
+		_act("move_right", false)
+		await _until(func() -> bool: return p.is_on_floor(), 2.0)
+		var up: bool = p.global_position.y < 384.0
+		await _ticks(12)
+		_note("둘째 발판에 점프를 %s 눌러 뛰었다. 올랐는가: %s" % ["머리 위의 글쇠를 보고 한 번 더" if bool(shown[0]) else "한 번만", "예" if up else "아니오"])
+		if up:
+			if not bool(shown[0]):
+				_stuck("점프를 한 번만 눌러 둘째 발판에 올랐다. 더블 점프를 배우지 않고 지나간다")
+			return
+		await _read()
+		await _leap(1040.0, 1050.0, 1)
+	_stuck("머리 위에 뜬 글쇠를 보고 눌러도 둘째 발판에 오르지 못했다")
+
+func _leap(from_x: float, to_x: float, presses: int) -> void:
 	await _walk_to(from_x)
 	var p := _agent() as CharacterBody2D
 	await _until(func() -> bool: return p.is_on_floor(), 2.0)
 	_act("move_right", true)
 	await _tap("jump", 3)
-	await _until(func() -> bool: return p.velocity.y > -90.0, 1.0)
-	await _tap("jump", 3)
+	if presses > 1:
+		await _until(func() -> bool: return p.velocity.y > -90.0, 1.0)
+		await _tap("jump", 3)
 	await _until(func() -> bool: return p.global_position.x >= to_x, 1.5)
 	_act("move_right", false)
 	await _until(func() -> bool: return p.is_on_floor(), 2.0)

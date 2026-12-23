@@ -99,15 +99,15 @@ void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out fl
 
 // ── 몸통. 솜옷과 배를 덮은 방폭판, 가방 멜빵 ──────────────
 #ifdef GRENADIER_TORSO
-const float TURN = 0.42;
+#define TURN (0.42 - bend)          // 굽힘 자리에 가슴이 돈 각도가 온다
 float barrel(vec3 a) {
 	float d = egg(a, vec3(0.2, -8.0, 0.0), vec3(8.3, 7.9, 7.7));
 	return smin(d, limb(a, vec3(0.1, -5.6, 0.0), vec3(0.0, -1.4, 0.0), 7.1, 6.2), 2.2);
 }
 
 vec2 shape(vec3 p) {
-	vec3 a = toward(vec3(r2(bend * 0.5) * p.xy, p.z), TURN);
-	vec3 b = toward(vec3(r2(-bend * 0.5) * p.xy, p.z), TURN);
+	vec3 a = toward(p, TURN);
+	vec3 b = toward(p, 0.42);
 	float body = barrel(a);
 	// 등에서 옆구리로 내려오는 이음선 셋. 그 사이가 두툼하게 부푼다.
 	float rows = (a.y + 0.22 * a.x + 0.8 * (cloudy(a * 0.18 + 3.0) - 0.5) + 0.6) / 4.3;
@@ -135,7 +135,7 @@ vec2 shape(vec3 p) {
 }
 
 void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out float shine, out float glow) {
-	vec3 a = toward(vec3(r2(bend * 0.5) * p.xy, p.z), TURN);
+	vec3 a = toward(p, TURN);
 	glow = 0.0;
 	if (id < 1.5) baize(a, SUIT, 0.0, worn, pit, col, shine);
 	else if (id < 2.5) painted(a, PLATE * 1.14, 0.10, 0.26, worn, pit, col, shine);
