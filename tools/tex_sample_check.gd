@@ -1,0 +1,38 @@
+extends Node
+
+# 견본 실행 파일의 진행자(TexSample)가 도는지 본다. 그림과 방을 바꿔 가며 SHOT_OUT 폴더에 찍는다.
+func _ready() -> void:
+	GameState.persist_blocked = true
+	_run.call_deferred()
+
+func _press(code: Key) -> void:
+	var k := InputEventKey.new()
+	k.keycode = code
+	k.pressed = true
+	Input.parse_input_event(k)
+
+func _shot(tag: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [OS.get_environment("SHOT_OUT"), tag])
+
+func _wait(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+func _run() -> void:
+	get_tree().current_scene = null      # 장면이 바뀌어도 함께 사라지지 않게 한다
+	TexSample.begin(get_tree())
+	await _wait(90)
+	var who: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+	print("[WALK] 시작 ", who.global_position, " 새 그림=", TexLook.on(), " 체력 ", GameState.player_hp, " 레벨 ", GameState.player_level, " 스테이지 ", GameState.current_stage)
+	who.global_position = Vector2(700.0, who.global_position.y)
+	await _wait(20)
+	await _shot("1")
+	for i in 5:
+		_press([KEY_F2, KEY_F2, KEY_F3, KEY_F2, KEY_F3][i])
+		await _wait(60)
+		who = get_tree().get_first_node_in_group("player") as Node2D
+		print("[WALK] ", i, " ", GameState.current_route_id, " ", who.global_position, " 새 그림=", TexLook.on())
+		await _shot(str(i + 2))
+	print("[WALK] DONE")
+	get_tree().quit()
