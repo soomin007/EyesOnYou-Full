@@ -57,13 +57,16 @@ extends Node
 #      그 뒤의 클릭은 제대로 고른다.
 #   ㉓ 멈춤(12-23): 방, 훈련장, 갈림길 지도에서 ESC 와 P 와 패드 START 는 멈춤 메뉴를 열고, 한 번 더 누르면 닫는다. 설정이 떠 있으면
 #      P 를 눌러도 메뉴가 통째로 닫히지 않는다.
+#   ㉔ 갈림길 지도의 손(12-23): 뜨고 1초 안에 눌린 키는 길을 고르지 않는다. 멈췄다 돌아와도 고르던 길에 초점이 남고, 첫 1초 안에
+#      멈춤 메뉴를 열어도 초점이 메뉴에 남아 Enter 가 밑의 길을 고르지 않는다. 초점을 잃어도 방향키를 누르면 돌아온다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
 	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
-	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys"]
+	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
+	"map_hands"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -1992,3 +1995,44 @@ func _tap(e: InputEvent) -> void:
 		Input.parse_input_event(now)
 		await get_tree().process_frame
 	await get_tree().process_frame
+
+# ㉔ 갈림길 지도에서 키로 고르기.
+func _map_hands_case() -> void:
+	RunStore.path = SMOKE_RUN
+	get_tree().current_scene = null
+	for code in [KEY_W, KEY_UP, KEY_ENTER, KEY_Z]:
+		var fresh: Node = await _open_map()
+		await get_tree().create_timer(0.15).timeout
+		await _tap(_key(code))
+		_check("뜨자마자 누른 %s 는 길을 고르지 않는다" % OS.get_keycode_string(code), GameState.route_history.is_empty() and is_instance_valid(fresh), str(GameState.route_history))
+	var map: Node = await _open_map()
+	await get_tree().create_timer(1.2).timeout
+	await _tap(_key(KEY_RIGHT))
+	var at: int = int(map.get("hovered_idx"))
+	var spot: Button = (map.get("buttons") as Array)[at]
+	_check("1초 뒤에는 방향키로 옮겨 다닌다", at != 0 and spot.has_focus(), "자리 %d" % at)
+	await _tap(_key(KEY_ESCAPE))
+	await get_tree().create_timer(0.4).timeout
+	await _tap(_key(KEY_ESCAPE))
+	_check("멈췄다 돌아오면 고르던 길에 초점이 있다", spot.has_focus() and int(map.get("hovered_idx")) == at)
+	spot.release_focus()
+	await _tap(_key(KEY_LEFT))
+	_check("초점을 잃어도 방향키로 되찾는다", spot.has_focus())
+	await _tap(_key(KEY_ENTER))
+	_check("Enter 로 고른다", GameState.route_history.size() == 1, str(GameState.route_history))
+	map = await _open_map()
+	await get_tree().create_timer(0.3).timeout
+	await _tap(_key(KEY_ESCAPE))
+	await get_tree().create_timer(1.0).timeout
+	await _tap(_key(KEY_ENTER))
+	_check("첫 1초 안에 연 멈춤 메뉴에서 Enter 는 계속하기다", GameState.route_history.is_empty() and not get_tree().paused and is_instance_valid(map), str(GameState.route_history))
+	get_tree().paused = false
+	get_tree().current_scene.queue_free()
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+
+func _open_map(stage_idx: int = 0) -> Node:
+	GameState.start_main_game()
+	GameState.current_stage = stage_idx
+	SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
+	return await _arrive(SceneRouter.ROUTE_MAP)

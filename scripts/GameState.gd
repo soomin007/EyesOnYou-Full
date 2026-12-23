@@ -376,9 +376,15 @@ func arm_focus_with_delay(host: Node, first_btn: Button, delay: float = INPUT_LO
 	if wire_sfx and host != null:
 		SfxPlayer.wire_ui_buttons(host)
 	var btn_ref: WeakRef = weakref(first_btn)
+	var host_ref: WeakRef = weakref(host)
 	get_tree().create_timer(delay).timeout.connect(func() -> void:
 		var b := btn_ref.get_ref() as Button
-		if b != null and is_instance_valid(b):
+		if b == null or not b.is_inside_tree():
+			return
+		# 그사이 이 화면의 다른 단추가 초점을 가졌으면(위에 뜬 멈춤 메뉴, 마우스로 고른 칸) 빼앗지 않는다.
+		var now: Control = b.get_viewport().gui_get_focus_owner()
+		var here := host_ref.get_ref() as Node
+		if now == null or here == null or not here.is_ancestor_of(now):
 			b.grab_focus()
 	)
 

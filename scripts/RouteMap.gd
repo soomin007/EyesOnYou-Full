@@ -64,6 +64,7 @@ var _reveal: bool = false
 # ESC 일시정지 메뉴, Stage와 동일 패턴(계속/스킬트리/설정/처음으로).
 var pause_overlay: CanvasLayer = null
 var settings_overlay: Control = null
+var _awake: bool = false            # 지도가 뜨고 1초가 지나 키를 받는다
 
 func _ready() -> void:
 	# 안전망: 이전 scene에서 paused가 carry되어 메뉴가 freeze되는 패턴 차단.
@@ -94,6 +95,7 @@ func _ready() -> void:
 	if buttons.size() > 0:
 		# 메뉴 등장 직후 1초 동안 포커스 보류, 점프 연타로 자동 활성화되는 사고 방지.
 		GameState.arm_focus_with_delay(self, buttons[0])
+		get_tree().create_timer(GameState.INPUT_LOCKOUT_DURATION).timeout.connect(set.bind("_awake", true))
 	UiKit.hold_clicks(self, GameState.INPUT_LOCKOUT_DURATION)
 	UiKit.enter(page, 0.12)
 	GameState.input_kind_changed.connect(_on_input_kind_changed)
@@ -614,8 +616,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_show_pause()
 		return
-	if event.is_action_pressed("ui_skip") or event.is_action_pressed("jump"):
+	# 초점은 지도가 뜨고 1초 뒤에 온다. 그 전에 눌린 키는 앞 화면을 넘기던 손이므로 고르지 않는다.
+	var on_spot: bool = buttons.any(func(b: Button) -> bool: return b.has_focus())
+	var pick: bool = event.is_action_pressed("ui_skip") or event.is_action_pressed("jump")
+	if on_spot and pick:
 		_on_button_pressed(hovered_idx)
+	elif _awake and not on_spot and (pick or ["ui_up", "ui_down", "ui_left", "ui_right"].any(event.is_action_pressed)):
+		_refocus()   # 어떤 까닭으로든 초점을 잃었으면 한 번 눌러 되찾는다
+
+# 고르던 길로 초점을 돌려놓는다.
+func _refocus() -> void:
+	if hovered_idx < buttons.size():
+		(buttons[hovered_idx] as Button).grab_focus.call_deferred()
 
 func _show_pause() -> void:
 	get_tree().paused = true
@@ -628,6 +640,7 @@ func _hide_pause() -> void:
 		SfxPlayer.play("ui_cancel")
 		pause_overlay.queue_free()
 		pause_overlay = null
+		_refocus()   # 멈춤 메뉴가 가져간 초점은 메뉴와 함께 사라진다
 	get_tree().paused = false
 
 func _on_pause_resume() -> void:
