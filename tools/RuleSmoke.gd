@@ -40,13 +40,16 @@ extends Node
 #   ⑯ 부서지는 엄폐물(12-23): 한 번의 사격은 몇 발이든 한 번만 깎는다. 방벽은 곁에서 쏜 요원의 탄을 틈으로 내보내고,
 #      멀리서 쏜 탄과 적의 탄은 막는다. 차는 요원의 탄을 내보내지 않는다.
 #   ⑰ 웨이브의 적은 위험도와 상관없이 자료에 적힌 수만큼, 적힌 자리에 나온다(12-23).
+#   ⑱ 하던 판 내려놓기(12-23): 방에서 멈추고 디버그 탭의 연습장, 검증 직행, 14-2, 결말 미리보기에 다녀온다. 타이틀은 깨끗하고
+#      저장 파일은 한 글자도 바뀌지 않으며, "이어하기"를 누르면 멈춘 방에서 레벨과 체력과 스킬이 그대로다. 게임을 껐다 켜면
+#      저장 파일로 이어지고, 새 판을 시작하면 내려놓은 판도 함께 사라진다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
 	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
-	"cover", "wave_count"]
+	"cover", "wave_count", "side_trip"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -1454,6 +1457,155 @@ func _settings_docs_case() -> void:
 	_check("아카이브 단일 소스 34행", VeilDialogue.get_arcturus_archive_lines().size() == 34, str(VeilDialogue.get_arcturus_archive_lines().size()))
 	_check("서버 로그 단일 소스 11행", VeilDialogue.get_server_log_lines().size() == 11, str(VeilDialogue.get_server_log_lines().size()))
 	get_tree().paused = false
+
+# ⑱ 하던 판 내려놓기. 진짜 저장 파일은 persist_blocked 가 막은 채로 두고, 시험용 파일에 실제로 쓰고 읽는다.
+const SMOKE_RUN: String = "user://smoke_run.cfg"
+
+func _side_trip_case() -> void:
+	RunStore.path = SMOKE_RUN
+	get_tree().current_scene = null   # 장면을 바꿀 때 이 검사 장면까지 지워지지 않게 한다
+	GameState.debug_unlocked = true
+	GameState.start_main_game()
+	GameState.seen_enemies = ["patrol"]
+	GameState.current_stage = 3       # 막의 첫 방이라, 새로 들어가면 체력이 가득 찬다
+	GameState.route_history = ["route_back_alley", "route_rooftops", "route_subway"]
+	GameState.player_level = 5
+	GameState.replaying = true        # 크레딧에서 "다시 플레이하기"로 시작한 판. 결말 미리보기를 나올 때 꺼진다
+	for id in ["dash", "fire_boost", "fire_boost"]:
+		GameState.add_skill(id)
+	SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
+	var map: Node = await _arrive(SceneRouter.ROUTE_MAP)
+	var saved: PackedByteArray = FileAccess.get_file_as_bytes(SMOKE_RUN)
+	_check("갈림길 지도에 들어서면 저장된다", not saved.is_empty(), "%d바이트" % saved.size())
+	map.call("_on_button_pressed", 0)
+	var stage: Node = await _arrive(SceneRouter.STAGE)
+	# 싸우다 멈춘 자리. 저장 파일과는 레벨도 체력도 스킬도 다르다.
+	GameState.player_level = 7
+	GameState.player_xp = 3
+	GameState.player_max_hp = 5
+	GameState.player_hp = 2
+	GameState.kills_total = 21
+	GameState.add_skill("dash")
+	var labels: Array = ["연습장으로 진입", "14-1 최종 보스전, P3 눈부터", "14-2 터널", "(extract_hi)"]
+	for i in labels.size():
+		GameState.current_segment = i % 2   # 방 체인의 첫 방과 둘째 방에서 번갈아 멈춘다
+		var was: String = _run_text()
+		var ruler: StageMetrics = GameState._metrics
+		await _side_trip(stage, str(labels[i]), saved)
+		_press(get_tree().current_scene, "이어하기")
+		stage = await _arrive(SceneRouter.STAGE)
+		var now: String = _run_text()
+		_check("%s · 이어하기 뒤에 멈춘 때 그대로" % labels[i], now == was and GameState._metrics == ruler,
+			"레벨 %d, 체력 %d/%d" % [GameState.player_level, GameState.player_hp, GameState.player_max_hp] + _first_diff(was, now))
+	# 게임을 껐다 켜면 담아 둔 것은 사라지고 저장 파일로 이어진다.
+	await _side_trip(stage, "연습장으로 진입", saved)
+	RunStore._held = {}
+	_press(get_tree().current_scene, "이어하기")
+	map = await _arrive(SceneRouter.ROUTE_MAP)
+	_check("껐다 켠 뒤의 이어하기 · 갈림길 지도에서 저장된 레벨로", GameState.player_level == 5 and GameState.route_history.size() == 3,
+		"레벨 %d" % GameState.player_level)
+	# 내려놓은 판이 있어도 새 판을 시작하면 이어하기는 없어진다.
+	map.call("_on_button_pressed", 0)
+	stage = await _arrive(SceneRouter.STAGE)
+	await _side_trip(stage, "연습장으로 진입", FileAccess.get_file_as_bytes(SMOKE_RUN))
+	get_tree().current_scene.call("_on_tutor_pressed", false)
+	await _arrive(SceneRouter.BRIEFING)
+	_check("새 판을 시작하면 이어하기가 없다", not GameState.has_run() and not FileAccess.file_exists(SMOKE_RUN))
+	get_tree().current_scene.queue_free()
+	GameState.debug_unlocked = false
+	GameState.replaying = false
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+
+# 방에서 일시정지 메뉴, 설정, 디버그 탭의 단추를 차례로 눌러 다른 판에 갔다가 타이틀로 나온다.
+func _side_trip(stage: Node, label: String, saved: PackedByteArray) -> void:
+	var record: String = _record_text()
+	stage.call("_show_pause")
+	stage.call("_on_pause_settings")
+	await get_tree().process_frame
+	_press(stage.get("settings_overlay"), label)
+	var side: Node = await _arrive("")
+	_check("%s · 저장하지 않는 판으로 표시됨" % label, GameState.is_side_trip(), side.scene_file_path.get_file())
+	# 그 판에서 할 수 있는 일을 한다. 하던 판의 저장도, 회차를 넘는 기록도 그대로여야 한다.
+	GameState.mark_enemy_seen("drone")
+	if side.scene_file_path == SceneRouter.STAGE and GameState.current_route_id == "route_core_recovery":
+		_rd(side).set("_rival_phase", 2)
+		_rd(side).call("_on_false_veil_defeated")
+	elif side.scene_file_path == SceneRouter.STAGE:
+		side.get("secrets").call("_on_arcturus_lines_done")
+		var panel: PlaygroundOverlay = null
+		for c in side.get_children():
+			if c is PlaygroundOverlay:
+				panel = c
+		panel.call("_set_skill_tier", "dash", 0)   # 스킬 사전에서 바로 지운다. 담아 둔 것과 같은 사전이면 함께 지워진다
+		panel.call("_on_route_pressed", "route_hidden")
+		side = await _arrive(SceneRouter.STAGE)
+		side.get("archive").call("_finish_hidden_archive")
+		for i in 10:
+			await get_tree().process_frame
+		_check("연습장의 ??? 방 · 끝까지 읽어도 연습장에 남는다", get_tree().current_scene == side and GameState.is_side_trip())
+	GameState.save_run()
+	GameState.clear_run()
+	match side.scene_file_path:
+		SceneRouter.STAGE:
+			side.call("_on_pause_to_title")
+		SceneRouter.CORE_TUNNEL:
+			side.call("_exit_to_title")
+		SceneRouter.ENDING:
+			side.call("_goto_credits")
+			side = await _arrive(SceneRouter.CREDITS)
+			side.call("_on_exit_pressed")
+	await _arrive(SceneRouter.TITLE)
+	_check("%s · 타이틀은 깨끗하다" % label, not GameState.is_side_trip() and GameState.player_level == 1 and GameState.has_run())
+	_check("%s · 저장 파일이 그대로다" % label, FileAccess.get_file_as_bytes(SMOKE_RUN) == saved)
+	_check("%s · 회차를 넘는 기록이 그대로다" % label, _record_text() == record, _first_diff(record, _record_text()))
+
+var _last_scene: int = 0
+
+# 장면이 바뀌어 새 장면이 설 때까지 기다린다. path 가 비어 있으면 어느 장면이든 좋다.
+func _arrive(path: String) -> Node:
+	for i in 900:
+		await get_tree().process_frame
+		var now: Node = get_tree().current_scene
+		if now != null and now.get_instance_id() != _last_scene and (path == "" or now.scene_file_path == path):
+			_last_scene = now.get_instance_id()
+			await get_tree().process_frame
+			return now
+	_check("장면이 바뀌지 않는다", false, path)
+	return get_tree().current_scene
+
+func _press(root: Node, text_part: String) -> void:
+	var all: Array = []
+	_collect_buttons(root, all, "")
+	for b in all:
+		if (b as Button).text.contains(text_part):
+			(b as Button).pressed.emit()
+			return
+	_check("단추가 없다", false, text_part)
+
+# 판의 값을 글로 옮긴 것. 저장 파일에 적는 값 전부와, 파일에는 없지만 방 안에서 이어지는 값이다.
+func _run_text() -> String:
+	var cf := ConfigFile.new()
+	RunStore.store_run_state(cf, "run")
+	for k in ["current_segment", "_xp_risk_frac", "last_clear_reward_note", "bonus_line_last_stage"]:
+		cf.set_value("run", k, GameState.get(k))
+	return cf.encode_to_text()
+
+# 회차를 넘어 settings.cfg 에 남는 기록.
+func _record_text() -> String:
+	var cf := ConfigFile.new()
+	RivalMemory.save_to(cf)
+	for k in ["seen_enemies", "hidden_visit_count", "found_server_log", "shiny_kills"]:
+		cf.set_value("flags", k, GameState.get(k))
+	return cf.encode_to_text()
+
+func _first_diff(a: String, b: String) -> String:
+	var la: PackedStringArray = a.split("\n")
+	var lb: PackedStringArray = b.split("\n")
+	for i in mini(la.size(), lb.size()):
+		if la[i] != lb[i]:
+			return " | 달라진 값: %s → %s" % [la[i], lb[i]]
+	return ""
 
 # 서브트리의 Button을 모은다 · meta_key가 비어 있지 않으면 그 메타가 있는 버튼만.
 func _collect_buttons(n: Node, out: Array, meta_key: String) -> void:

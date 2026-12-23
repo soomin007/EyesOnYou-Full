@@ -511,6 +511,9 @@ VEIL 의 말투는 신뢰에 따라 세 단계로 달라진다(`GameState.veil_r
 설정 창은 `Settings.gd` 가 껍데기이고 내용은 `scripts/settings/` 의 탭 파일에 있다.
 디버그 탭은 제목 화면에서 정해진 글자를 치거나 왼쪽 위 모서리를 여러 번 눌러야 나타난다(`Title.gd`).
 맵과 스킬과 시야 붕괴를 그 자리에서 바꿔 보는 연습장(`PlaygroundOverlay.gd`), 결말 미리보기, 보스전과 긴 맵으로 바로 가는 단추가 있다.
+이 단추들은 저마다 레벨과 체력과 스킬을 제 값으로 바꾼다. 그래서 방에서 멈추고 누르면 하던 판을 통째로 담아 두었다가,
+제목 화면의 "이어하기"가 그 방의 처음으로 되돌린다(`RunStore.hold_run()`). 레벨과 체력은 멈춘 때 그대로다.
+이렇게 갈라져 나온 판(`GameState.is_side_trip()`)은 저장 파일과 회차를 넘는 기록에 손대지 않는다.
 
 ### 11.6 번역
 
@@ -539,7 +542,7 @@ VEIL 의 말투는 신뢰에 따라 세 단계로 달라진다(`GameState.veil_r
 |---|---|
 | `SettingsStore.gd` | `settings.cfg` 읽기와 쓰기. 환경 설정, 키, 도감과 완주 기록 |
 | `RivalMemory.gd` | `settings.cfg` 의 `rival` 절. 완주할 때 쌓고, 초기화할 때 지운다 |
-| `RunStore.gd` | `run.cfg` 읽기와 쓰기, 판의 상태를 이루는 필드 목록 |
+| `RunStore.gd` | `run.cfg` 읽기와 쓰기, 판의 상태를 이루는 필드 목록, 연습장에 다녀오는 동안 하던 판 담아 두기 |
 | `PalimpsestStore.gd` | `palimpsest.cfg`. 막이 바뀔 때마다 상태를 적어 두고, 완주하면 확정한다 |
 | `StageMetrics.gd` | 스테이지를 도는 동안 맞은 수와 시간과 처치를 재고, 요즘 잘하고 있는지 판정한다 |
 | `PlaystyleProfile.gd` | `playstyle.cfg`. 플레이 습관을 모으고 검사용 봇이 읽는다 |
@@ -577,7 +580,9 @@ VEIL 의 말투는 신뢰에 따라 세 단계로 달라진다(`GameState.veil_r
 버전(`SETTINGS_VERSION`)이 낮은 파일을 읽으면 키 설정만 버리고 나머지는 살린다. 새 설정을 넣는 순서는 `SettingsStore.gd` 머리말에 있다.
 
 `user://run.cfg` 는 이어하기 저장이고 하나뿐이다. 갈림길 지도에 들어설 때와 쓰러졌을 때 쓰고, 결말에 이르거나 새 판을 시작하면 지운다.
-무엇을 저장하는지는 `RunStore.gd` 의 `store_run_state()` 와 `restore_run_state()` 가 정한다. 판의 상태에 필드를 더할 때는 이 두 함수를 함께 고친다.
+연습장과 검증 직행과 결말 미리보기에서는 쓰지도 지우지도 않는다.
+무엇을 저장하는지는 `RunStore.gd` 의 `store_run_state()` 와 `restore_run_state()` 가 정한다. 판의 상태에 필드를 더할 때는 이 두 함수를 함께 고치고,
+`GameState` 의 `reset()` 과 `start_main_game()` 에도 처음 값을 적는다. `reset()` 이 되돌리지 않는 값은 연습장에 다녀오면 연습장의 값으로 남는다.
 버전(`RUN_VERSION`)이 다르면 이어하기가 메뉴에서 사라진다.
 
 `user://palimpsest.cfg` 는 기록 재진입에 쓴다. 막이 바뀔 때마다 그때의 상태를 `pending_act<번호>` 에 적어 두고,

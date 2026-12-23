@@ -44,6 +44,11 @@ var persist_blocked: bool = false
 # 실런 세이브·재진입 기록이 디버그 상태로 오염되지 않게 한다. reset()이 끈다.
 var debug_preview_run: bool = false
 
+# 디버그 탭에서 갈라져 나온 판인가(연습장, 검증 직행, 결말 미리보기). 이런 판은 저장 파일과 회차를 넘는 기록에 손대지 않는다.
+# 저장하거나 기록을 남기는 코드는 위의 깃발을 하나씩 보지 말고 모두 이것에게 묻는다.
+func is_side_trip() -> bool:
+	return playground_active or debug_preview_run
+
 # 막 시작 검문 스냅샷(2026-08-25 상태 감사 A-1/A-3/A-6) · 사망 = 막 되감기가 스테이지
 # 파생 상태(선택 집계·1회성 보상·막 컷씬 플래그)도 함께 되감도록, 막 시작 시점 값을 보관한다.
 # route_history 절단과 한 몸: 기록에서 지운 선택의 집계가 남으면 재선택이 이중 집계된다.
@@ -283,6 +288,10 @@ const STORY_TOTAL_STAGES: int = 5
 # 디버그 연습장 모드 · Settings에서 진입. 영속화하지 않음.
 var playground_active: bool = false
 
+# 내려놓았던 판으로 방금 돌아왔는가(RunStore.continue_run 이 켠다). 막의 첫 방이라도 체력을 채우지 않고 멈춘 때 그대로 시작한다.
+# Stage._ready 가 한 번 쓰고 끄고, reset() 도 끈다.
+var resume_in_room: bool = false
+
 # 엔딩 후 "다시 플레이하기"로 들어온 회차인가 · 물음표 방 첫 단말기 변형(VEIL-1 → 추가 풀)을 가른다.
 # reset()/start_main_game()에서 일부러 안 지운다(크레딧 버튼이 set한 값이 새 런까지 살아남아야 함).
 # 부스(기기≠사람)에서 새 사람이 VEIL-1 도입을 놓치는 걸 막으려 기기 영속 카운트 대신 명시적 신호로.
@@ -306,6 +315,8 @@ var restrict_combat_input: bool = false
 # 도감 · 첫 조우 시 카드 한 번만 띄우기 위한 영속 플래그.
 # 게임 reset()에서는 비우지 않음 (한 번 본 적은 다음 런에서도 본 거).
 var seen_enemies: Array = []
+# 연습장에서 카드를 이미 띄운 적. 도감에는 적지 않고, 같은 카드가 방을 바꿀 때마다 다시 뜨는 것만 막는다. reset() 이 비운다.
+var _side_trip_cards: Array = []
 
 # ??? 맵 누적 방문 횟수 · settings.cfg에 영속.
 # 첫 방문(0): 기존 VEIL-1/VEIL-2/VEIL 고백 고정.
@@ -542,6 +553,7 @@ func reset() -> void:
 	disposal_choice = ""
 	rival_phase_reached = 0
 	boss_phase_reached = 0
+	death_restart_in_place = false
 	core_tunnel_live = false
 	rival_lure_shown = 0
 	rival_lure_followed = 0
@@ -565,6 +577,8 @@ func reset() -> void:
 	bonus_line_last_stage = -9
 	restrict_combat_input = false
 	debug_preview_run = false
+	resume_in_room = false
+	_side_trip_cards = []
 	act_checkpoint = {}
 	_metrics.reset_perf_metrics()
 
@@ -622,6 +636,7 @@ func start_main_game() -> void:
 	disposal_choice = ""
 	rival_phase_reached = 0
 	boss_phase_reached = 0
+	death_restart_in_place = false
 	core_tunnel_live = false
 	rival_lure_shown = 0
 	rival_lure_followed = 0
@@ -640,6 +655,8 @@ func start_main_game() -> void:
 	playground_active = false  # 연습장 플래그 누수 차단(디버그→일반 모드) · reset()과 동일 방어.
 	bonus_line_last_stage = -9  # 수행 멘트 간격 기준 리셋(2026-08-25 감사 A-4 · 전 런 값 잔존 시 새 런 침묵)
 	debug_preview_run = false
+	resume_in_room = false
+	_side_trip_cards = []
 	restrict_combat_input = false
 	_metrics.reset_perf_metrics()
 	capture_act_checkpoint()   # 막0 시작 검문 · 사망 되감기의 파생 상태 복원 기준점
@@ -1041,8 +1058,11 @@ func is_final_stage_done() -> bool:
 	return current_stage >= effective_total_stages()
 
 func mark_enemy_seen(id: String) -> bool:
-	if id == "" or id in seen_enemies:
+	if id == "" or id in seen_enemies or id in _side_trip_cards:
 		return false
+	if is_side_trip():
+		_side_trip_cards.append(id)   # 카드는 보여 주되 도감에는 적지 않는다
+		return true
 	seen_enemies.append(id)
 	save_settings()
 	return true
@@ -1078,6 +1098,7 @@ func reset_meta_memory() -> void:
 	_habits.forget()
 	tutorial_done = false
 	seen_enemies = []
+	_side_trip_cards = []
 	hidden_visit_count = 0
 	visited_arcturus = false
 	endings_seen = []
@@ -1103,11 +1124,18 @@ func has_run() -> bool:
 func clear_run() -> void:
 	RunStore.clear_run()
 
+func forget_run() -> void:
+	RunStore.forget_run()
+
+# 디버그 탭이 다른 판으로 건너가기 직전에 하던 판을 담아 둔다. 타이틀의 "이어하기"(continue_run)가 되돌린다.
+func hold_run() -> void:
+	RunStore.hold_run(get_tree().current_scene)
+
+func continue_run() -> String:
+	return RunStore.continue_run()
+
 func _restore_run_state(cf: ConfigFile, section: String) -> void:
 	RunStore.restore_run_state(cf, section)
-
-func load_run() -> bool:
-	return RunStore.load_run()
 
 # --- 기록 재진입(팔림프세스트). 본문은 scripts/state/PalimpsestStore.gd ---
 

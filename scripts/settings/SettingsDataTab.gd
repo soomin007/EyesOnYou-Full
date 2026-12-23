@@ -55,7 +55,7 @@ func _on_data_reset_pressed() -> void:
 	_data_reset_arm_t = 0.0
 	# 진행 데이터만 초기화: run.cfg(이어하기)·palimpsest.cfg(재진입) 삭제 + 영속 메타를 메모리에서
 	# 기본값으로 되돌린 뒤 save_settings로 덮어쓴다(settings.cfg의 키·볼륨·화면 값은 그대로 재기록).
-	GameState.clear_run()
+	GameState.forget_run()
 	remove_user_file("palimpsest.cfg")
 	remove_user_file("playstyle.cfg")
 	GameState.reset_meta_memory()

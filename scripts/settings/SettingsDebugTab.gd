@@ -149,7 +149,8 @@ func _refresh_meta_status() -> void:
 
 # 전체 초기화 · 저장 파일 3종 삭제 + 영속 메타를 메모리에서도 기본값으로(재시작 없이도 새 환경).
 func _on_meta_wipe_all() -> void:
-	for f in ["settings.cfg", "run.cfg", "palimpsest.cfg"]:
+	GameState.forget_run()
+	for f in ["settings.cfg", "palimpsest.cfg"]:
 		SettingsDataTab.remove_user_file(f)
 	GameState.reset_meta_memory()
 	_refresh_meta_status()
@@ -164,6 +165,7 @@ func _on_meta_reset_endings() -> void:
 
 func _on_meta_reset_bestiary() -> void:
 	GameState.seen_enemies = []
+	GameState._side_trip_cards = []
 	GameState.hidden_visit_count = 0
 	GameState.visited_arcturus = false
 	GameState.found_server_log = false
@@ -173,13 +175,15 @@ func _on_meta_reset_bestiary() -> void:
 	_refresh_meta_status()
 
 func _on_meta_reset_saves() -> void:
-	GameState.clear_run()
+	GameState.forget_run()
 	SettingsDataTab.remove_user_file("palimpsest.cfg")
 	_refresh_meta_status()
 
+# ── 다른 판으로 건너가는 단추들. 저마다 GameState 를 제 값으로 덮으므로, 그 전에 하던 판을 담아 둔다(GameState.hold_run). ──
+
 # 엔딩 미리보기 진입 · 처리(disposal)·신뢰(수용률)·진실(truth_seen)을 ending_id에 맞춰 강제.
-# 기존 진행도는 백업 안 함 · 디버그 용도라 진행 데이터 손실은 무시 (사용자가 알고 누름).
 func _on_ending_preview_pressed(ending_id: String) -> void:
+	GameState.hold_run()
 	# 디버그 파생 런 표시(감사 B-1) · 이 흐름의 record_ending이 실런 세이브 삭제·완주 카운트·
 	# 미완주 스냅샷 승격을 일으키지 않게(결말 도감 등록은 유지). reset()이 끈다.
 	GameState.debug_preview_run = true
@@ -199,6 +203,7 @@ func _on_ending_preview_pressed(ending_id: String) -> void:
 	SceneRouter.go(get_tree(), SceneRouter.ENDING)
 
 func _on_playground_pressed() -> void:
+	GameState.hold_run()
 	GameState.playground_active = true
 	GameState.current_stage = 0
 	# 재머가 있는 맵으로 바로 시작(보스 맵 lab의 자폭 경보음 우회 + 진입 즉시 재머 확인).
@@ -218,6 +223,7 @@ func _on_playground_pressed() -> void:
 # 표준 빌드). rival_phase = 14-1 도달 페이즈(0/1/2 · RivalBossDirector._init_rival_boss 체크포인트 경로) ·
 # boss_phase = SENTINEL 도달 페이즈(2/3 · SentinelDirector._spawn_boss restore_phase).
 func _debug_jump_stage(rid: String, stage_idx: int, rival_phase: int, boss_phase: int) -> void:
+	GameState.hold_run()
 	GameState.playground_active = true
 	GameState.current_route_id = rid
 	GameState.current_segment = 0
@@ -248,6 +254,7 @@ func _debug_jump_stage(rid: String, stage_idx: int, rival_phase: int, boss_phase
 
 # 14-2 터널 실런 비트 직행(PlaygroundOverlay._on_tunnel_live와 동일 세팅) · 확인 후 일시정지 → 처음으로.
 func _debug_jump_tunnel() -> void:
+	GameState.hold_run()
 	GameState.playground_active = false
 	GameState.debug_preview_run = true
 	GameState.core_tunnel_live = true

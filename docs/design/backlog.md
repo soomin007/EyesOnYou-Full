@@ -96,7 +96,6 @@ VEIL 의 표시를 끄는 방해 장치가 하는 일이 없어 보인다는 말
 
 ## 작은 손질
 
-- 하던 판을 멈추고 연습장이나 검증 직행으로 들어가면 레벨과 체력이 바뀐다. 저장 파일은 그대로라 "이어하기"로 돌아올 수 있지만, 들어갈 때 상태를 담아 두었다가 되돌리는 편이 맞다(`scripts/settings/SettingsDebugTab.gd`, `scripts/state/RunStore.gd`).
 - 디버그 탭의 결말 미리보기는 진행 데이터가 바뀌지 않는다고 안내하지만 본 결말은 도감에 남는다. 안내를 고칠지 등록을 막을지 정한다(`GameState.record_ending()`).
 - 다회차에 SENTINEL 을 잡아도 VEIL 은 처음과 같은 말을 한다. 전에 본 듯하다는 한 줄을 넣는다(`scripts/boss/SentinelDirector.gd`, 대사는 사용자 검토).
 - `GameState.aggression_score` 는 세고 저장하지만 게임의 규칙에는 쓰이지 않는다. 쓸 곳을 정하거나 저장 형식을 바꿀 때 함께 지운다.

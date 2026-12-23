@@ -728,9 +728,10 @@ func _fake_clear_tear() -> void:
 	if host.goal_reached or not is_inside_tree() or _fake_clear_layer == null:
 		return
 	# "이미 봤음" 확정 · 찢김이 실제로 시작되는 이 시점에 기록(감사 A-7). 연출 전에 이탈하면
-	# 미기록으로 남아 다음 회차에 정식 트릭을 다시 보여준다.
-	GameState.rival_fake_clear_seen = true
-	GameState.save_settings()
+	# 미기록으로 남아 다음 회차에 정식 트릭을 다시 보여준다. 연습장에서 본 것은 세지 않는다.
+	if not GameState.is_side_trip():
+		GameState.rival_fake_clear_seen = true
+		GameState.save_settings()
 	SfxPlayer.play("boss_alert_text")
 	# 강도 하향 2.2/0.9 → 1.6/0.65 · 본 찢김은 유지하되 눈 아픈 피크를 깎는다(2026-08-14).
 	host._run_glitch(1.6, 0.65)
@@ -1185,14 +1186,16 @@ func _on_false_veil_defeated() -> void:
 		return
 	_rival_phase = 3
 	GameState.rival_phase_reached = 0   # 정복 · 체크포인트 경계 해제(지속 플래그 원칙)
-	GameState.rival_kills += 1          # 라이벌 기억(축 C) · 처치 누적(다음 회차 인트로 변형)
-	# 다회차 기억 · 이번 격파의 공략 방식을 영속 프로필로(다음 회차 변주의 씨앗).
-	# P2를 체크포인트로 건너뛴 시도(-1)는 이전 기억을 지우지 않는다.
-	if _p2_first_side_attempt >= 0:
-		GameState.rival_boss_first_side = _p2_first_side_attempt
-	if _false_veil != null and is_instance_valid(_false_veil):
-		GameState.rival_boss_explosive = int(_false_veil.get("last_hit_from_dir")) == 0
-	GameState.save_settings()
+	# 라이벌의 기억은 회차를 넘어 남는다. 연습장에서 이긴 것은 기억하지 않는다.
+	if not GameState.is_side_trip():
+		GameState.rival_kills += 1          # 라이벌 기억(축 C) · 처치 누적(다음 회차 인트로 변형)
+		# 다회차 기억 · 이번 격파의 공략 방식을 영속 프로필로(다음 회차 변주의 씨앗).
+		# P2를 체크포인트로 건너뛴 시도(-1)는 이전 기억을 지우지 않는다.
+		if _p2_first_side_attempt >= 0:
+			GameState.rival_boss_first_side = _p2_first_side_attempt
+		if _false_veil != null and is_instance_valid(_false_veil):
+			GameState.rival_boss_explosive = int(_false_veil.get("last_hit_from_dir")) == 0
+		GameState.save_settings()
 	if _p3_assist_timer != null and is_instance_valid(_p3_assist_timer):
 		_p3_assist_timer.stop()
 	if _p3_shudder_timer != null and is_instance_valid(_p3_shudder_timer):
