@@ -574,10 +574,11 @@ func _pose(dt: float) -> void:
 		stride_into(_g, true, moved, STRIDE, _run)
 	if _run > 0.01:
 		_run_pose()
-	_air_pose(v, speed)
 
 	st.copy(_g)
-	st.toward(_a, _air)
+	if _air > 0.002:
+		_air_pose(v, speed)
+		st.toward(_a, _air)
 	st.toward(_glide_pose, _glide)
 	st.toward(_dash_pose, _dash)
 	st.toward(_hide_pose, _hide)
@@ -630,8 +631,8 @@ func _pose(dt: float) -> void:
 	_trail(dt, v, fwd)
 	if _flip > 0.0:
 		tumble(Vector2(1.0, -25.0), _flip_angle())
-	show_flash(Vector2(GUN_LEN + (3.0 if tier("fire_boost") >= 1 else 0.0) + (2.6 if tier("fire_boost") >= 3 else 0.0), -1.8), _kick,
-			Fx.PLAYER_SHOT, 22.5 + 1.5 * float(tier("fire_boost")))
+	var fb: int = tier("fire_boost")
+	show_flash(Vector2(GUN_LEN + (3.0 if fb >= 1 else 0.0) + (2.6 if fb >= 3 else 0.0), -1.8), _kick, Fx.PLAYER_SHOT, 22.5 + 1.5 * float(fb))
 
 # 서 있기. 발을 벌리고 총구를 내린 낮은 준비 자세. 멈출 때 앞에 있던 발이 그대로 앞에 남는다.
 func _stand_pose() -> void:
@@ -717,10 +718,11 @@ func _trail(dt: float, v: Vector2, fwd: float) -> void:
 	put(BREAST, tip(CHEST, Vector2(4.55 * (cos(FACE - st.turn) - cos(FACE)), 0.0)) + Vector2(0.0, late * 0.12), bone_angle(CHEST))
 	# 날개. 접으면 등을 따라 내려오고, 활강하면 뒤로 펴져 바람에 조금씩 흔들린다.
 	var open: float = _glide * _glide * (3.0 - 2.0 * _glide)
-	var flutter: float = sin(clock * 9.0) * 0.05 * open
-	var hinge: Vector2 = tip(PACK, Vector2(-5.6, -12.6))
-	put(WING_NEAR, hinge, lerpf(-1.30, 0.30, open) + st.lean * (1.0 - open) + flutter, lerpf(0.62, 1.0, open))
-	put(WING_FAR, hinge + Vector2(1.6, -0.8), lerpf(-1.12, 0.62, open) + st.lean * (1.0 - open) - flutter, lerpf(0.58, 0.94, open))
+	if tier("glide") > 0:
+		var flutter: float = sin(clock * 9.0) * 0.05 * open
+		var hinge: Vector2 = tip(PACK, Vector2(-5.6, -12.6))
+		put(WING_NEAR, hinge, lerpf(-1.30, 0.30, open) + st.lean * (1.0 - open) + flutter, lerpf(0.62, 1.0, open))
+		put(WING_FAR, hinge + Vector2(1.6, -0.8), lerpf(-1.12, 0.62, open) + st.lean * (1.0 - open) - flutter, lerpf(0.58, 0.94, open))
 	glow.y = _jet * (0.92 + 0.08 * sin(clock * 41.0))
 	glow.z = maxf(open, 0.25)
 	# 옷자락. 가는 쪽 반대로, 떨어질 때는 위로 날린다.

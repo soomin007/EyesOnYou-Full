@@ -572,12 +572,12 @@ func solve() -> void:
 	var hip: Vector2 = st.hip
 	var half: float = hip_gap * 0.5 + st.hips
 	# 딛고 있는 발이 엉덩이 관절에서 너무 멀면 골반을 낮춘다. 다리가 늘어나거나 발이 뜨지 않게 한다.
-	for pair in [[fr, st.ff.y, half], [bk, st.bf.y, -half]]:
-		var ft: Vector2 = pair[0]
-		if float(pair[1]) > -0.5:
-			var dx: float = absf(ft.x - hip.x - float(pair[2]))
-			if dx < full:
-				hip.y = maxf(hip.y, ft.y - sqrt(full * full - dx * dx))
+	var dx: float = absf(fr.x - hip.x - half)
+	if st.ff.y > -0.5 and dx < full:
+		hip.y = maxf(hip.y, fr.y - sqrt(full * full - dx * dx))
+	dx = absf(bk.x - hip.x + half)
+	if st.bf.y > -0.5 and dx < full:
+		hip.y = maxf(hip.y, bk.y - sqrt(full * full - dx * dx))
 	var hf: Vector2 = hip + Vector2(half, 0.0)
 	var hb: Vector2 = hip - Vector2(half, 0.0)
 	put(FOOT_F, reach(THIGH_F, SHIN_F, hf, fr, thigh, shin, 1.0), st.fa)
@@ -598,7 +598,7 @@ func solve() -> void:
 	reach(UARM_B, FARM_B, far_sh, (far_sh + st.off).lerp(hold, st.two), uarm, farm, -1.0)
 	if baked != "":
 		# 앞쪽 손은 총 손잡이를 쥐고 뒤쪽 손은 총 밑을 받치므로 총과 같은 각도로 선다.
-		put(HAND_F, Vector2(bones[GUN].z, bones[GUN].w), st.ga)
+		bones[HAND_F] = bones[GUN]
 		put(HAND_B, tip(FARM_B, Vector2(0.0, farm)), lerp_angle(bone_angle(FARM_B) + limp, st.ga, st.two))
 		bones[TIPS] = bones[HAND_B]
 		if st.two < 0.5:

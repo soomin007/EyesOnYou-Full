@@ -101,7 +101,12 @@ func _film(id: String) -> void:
 		await _ticks(10)
 		await _shoot(id, FOE_LEN, foe, func(f: int) -> void:
 			hero.set("clear_protect", true)
+			if id == "sniper" and f < FOE_CALM:
+				# 저격수는 요원이 가려져 안 보일 때만 자리를 옮긴다. 그동안 요원을 바닥 밑에 두고, 중간에 반대쪽으로 옮겨 돌아서게 한다.
+				hero.set_physics_process(false)
+				_seat(hero, Vector2(470.0 + (400.0 if f < 100 else -400.0), floor_y + 160.0))
 			if f == FOE_CALM:
+				hero.set_physics_process(true)
 				_seat(hero, Vector2(foe.global_position.x + 250.0 * float(foe.get("dir")), floor_y)))
 	_cam.queue_free()
 	stage.queue_free()
@@ -131,7 +136,7 @@ func _shoot(id: String, n: int, who: Node2D, act: Callable) -> void:
 			act.call(f)
 			at.x = who.global_position.x
 		# 높이는 따라가지 않는다. 몸이 오르내리는 것이 그대로 보여야 한다.
-		_cam.global_position = Vector2(at.x, at.y - 110.0)
+		_cam.global_position = Vector2(at.x, at.y - minf(110.0, 330.0 / _zoom))
 		_cam.make_current()
 		_cam.reset_physics_interpolation()
 		var before: float = who.global_position.x if is_instance_valid(who) else 0.0

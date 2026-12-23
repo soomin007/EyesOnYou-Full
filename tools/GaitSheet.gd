@@ -141,8 +141,6 @@ func _actor(hold: Node2D, job: Array, col: int) -> float:
 				if int((a as Array)[0]) == i:
 					fire = _set_all(who, rig, (a as Array)[1]) or fire
 			_step(who, rig, DT, fire)
-			if OS.get_environment("GAIT_LOG") == "1" and col == COLS - 1 and hold.scale.x > 1.0:
-				print("%3d ph %.2f lead %.0f hip %s ff %s bf %s off %.1f %.1f" % [i, rig.phase, rig.lead, rig.st.hip.snappedf(0.1), rig.st.ff.snappedf(0.1), rig.st.bf.snappedf(0.1), rig._treads[0].off, rig._treads[1].off])
 			at_x += who.velocity.x * DT
 			if who.ground:
 				soles.feed(rig, at_x)
