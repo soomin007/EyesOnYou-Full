@@ -272,7 +272,7 @@ void fragment() {
 			float fill = front * front * 1.15 * ao * ao * open.y * (1.0 - 0.10 * deep) * mix(1.70, 0.90, high) * (1.0 - 0.75 * v_day);
 			// 붉은 천은 같은 빛을 받아도 흰 천보다 훨씬 어둡게 보인다. 색이 진한 옷일수록 채움빛을 더 준다.
 			float lum = dot(base, vec3(0.21, 0.72, 0.07));
-			float rich = smoothstep(0.20, 0.75, 1.0 - lum / max(max(base.r, base.g), max(base.b, 0.001)));
+			float rich = smoothstep(0.20, 0.75, 1.0 - lum / max(max(base.r, base.g), max(base.b, 0.001))) * (1.0 - 0.9 * gild);
 			amb += fill_col * fill * (mix(1.15, 1.0, smoothstep(0.04, 0.35, lum)) + 3.8 * rich);
 
 			vec3 body = base * (1.0 - 0.85 * metal) * (1.0 + 0.22 * rich);
@@ -300,7 +300,11 @@ void fragment() {
 			float line = smoothstep(0.95, 0.35, d) * smoothstep(0.15, 0.75, dot(way, normalize(back_dir.xy))) * smoothstep(0.35, 0.8, length(nt));
 			vec3 rc = mix(back_col, rim_col.rgb * 2.4, smoothstep(0.56, 0.74, rim_col.a));
 			c += rc * (wide * 0.20 + line * 1.15) * (0.12 + 0.88 * base) * mix(ao, 1.0, 0.4) * (1.0 - 0.75 * deep) * mix(0.50, 1.0, high);
-			c *= mix(vec3(1.0), vec3(1.42, 1.12, 0.62), gild);         // 금에 비치는 방은 푸른 기가 빠진다
+			if (gild > 0.0) {
+				// 금은 천보다 밝은 곳과 어두운 곳의 차이가 크다. 그늘은 붉은 갈색으로 가라앉히고, 금에 비치는 방에서는 푸른 기를 뺀다.
+				float k = smoothstep(0.10, 0.70, dot(c, vec3(0.30, 0.60, 0.10)));
+				c *= mix(vec3(1.0), mix(vec3(0.46, 0.24, 0.07), vec3(1.60, 1.06, 0.34), k), gild);
+			}
 
 			// 몸에 달린 등
 			for (int i = 0; i < 2; i++) {
@@ -336,7 +340,7 @@ void fragment() {
 			c = mix(c, lamp * 3.4, own);
 			if (gild > 0.0) {
 				float sweep = fract((v_p.x + v_p.y * 0.45) / 90.0 - TIME * 0.42);
-				c += vec3(1.0, 0.86, 0.5) * 0.9 * gild * smoothstep(0.05, 0.0, abs(sweep - 0.5));
+				c += vec3(0.70, 0.46, 0.14) * gild * smoothstep(0.045, 0.0, abs(sweep - 0.5));
 			}
 			vec3 s = to_screen(c);
 			s = mix(s * min(v_mod.rgb, vec3(1.0)), hue, flash);
