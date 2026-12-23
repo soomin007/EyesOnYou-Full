@@ -11,6 +11,7 @@ const BASE_DIR := Vector3(-0.608, -0.748, 0.268)
 const BASE_SUN := Vector3(1.86, 1.72, 1.50)
 const BASE_SKY := Vector3(0.105, 0.155, 0.275)
 const BASE_FLOOR := Vector3(0.040, 0.050, 0.086)
+const BASE_FILL := Vector3(0.082, 0.094, 0.118)
 
 static var _map: Image = null
 
@@ -52,6 +53,7 @@ class Seat:
 	var _sun: Vector3 = BASE_SUN
 	var _sky: Vector3 = BASE_SKY
 	var _low: Vector3 = BASE_FLOOR
+	var _fill: Vector3 = BASE_FILL
 	var _edge: Vector3 = Vector3.ONE        # 윤곽에 걸리는 빛. 인물마다 다르다(요원은 시안, 적은 달아오른 주황)
 	var _back: Vector3 = Vector3.ONE
 	var _fresh: bool = true
@@ -68,6 +70,7 @@ class Seat:
 		_sun = BASE_SUN * 0.80
 		_sky = BASE_SKY * 1.8
 		_low = BASE_FLOOR * 2.2
+		_fill = BASE_FILL * 0.55         # 이미 앞에서 비추므로 조금만 메운다. 다 주면 납작해진다
 		_send()
 
 	func follow(at: Vector2, dt: float) -> void:
@@ -88,16 +91,22 @@ class Seat:
 		var low: Vector3 = got[4]
 		# 노란 출구나 붉은 경고등처럼 색이 진한 빛만 옷을 물들인다. 잿빛 벽의 옅은 색까지 받으면 흰 옷이 때 탄 것처럼 보인다.
 		var vivid: float = smoothstep(0.22, 0.75, 1.0 - minf(key.x, minf(key.y, key.z)) / maxf(key.x, maxf(key.y, maxf(key.z, 0.001))))
-		var sun: Vector3 = BASE_SUN * RoomLight._hue(key, 0.62 * vivid) * lerpf(0.95, 1.30, s)
+		# 약한 빛은 옷을 조금만 물들인다. 정전된 방에서 멀리 켜진 붉은 등이 흰 옷을 통째로 붉고 어둡게 만들었다.
+		vivid *= smoothstep(0.05, 0.45, s)
+		var sun: Vector3 = BASE_SUN * RoomLight._hue(key, 0.62 * vivid) * lerpf(1.05, 1.30, s)
 		var sky: Vector3 = BASE_SKY * RoomLight._hue(up, 0.35) * 0.80 + up * 0.45
 		var under: Vector3 = BASE_FLOOR * RoomLight._hue(low, 0.5) * 0.75 + low * 0.45 + key * (s * maxf(way.y, 0.0) * 0.14)
-		var back: Vector3 = _edge.lerp(RoomLight._hue(up, 0.7) * 1.15, 0.25)
+		# 어두운 방일수록 채움빛과 윤곽 빛을 더 준다. 정전된 방은 화면 전체가 가라앉으므로 그대로 두면 다리부터 바닥에 묻힌다.
+		var gloom: float = 1.0 - smoothstep(0.03, 0.13, up.dot(Vector3(0.30, 0.55, 0.15)))
+		var fill: Vector3 = BASE_FILL * RoomLight._hue(up + low, 0.30) * (1.0 + 3.6 * gloom)
+		var back: Vector3 = _edge.lerp(RoomLight._hue(up, 0.7) * 1.15, 0.25) * (1.0 + 0.5 * gloom)
 		var k: float = 1.0 if _fresh else 1.0 - exp(-dt * 7.0)
 		_fresh = false
 		_dir = _dir.lerp(dir, k).normalized()
 		_sun = _sun.lerp(sun, k)
 		_sky = _sky.lerp(sky, k)
 		_low = _low.lerp(under, k)
+		_fill = _fill.lerp(fill, k)
 		_back = _back.lerp(back, k)
 		_send()
 
@@ -106,6 +115,7 @@ class Seat:
 		_mat.set_shader_parameter("sun_col", _sun)
 		_mat.set_shader_parameter("sky_col", _sky)
 		_mat.set_shader_parameter("floor_col", _low)
+		_mat.set_shader_parameter("fill_col", _fill)
 		# 등 뒤의 빛은 늘 주된 빛의 맞은편에서 온다
 		_mat.set_shader_parameter("back_dir", Vector3(clampf(-_dir.x * 2.2, -0.74, 0.74), -0.42, -0.53).normalized())
 		_mat.set_shader_parameter("back_col", _back)
