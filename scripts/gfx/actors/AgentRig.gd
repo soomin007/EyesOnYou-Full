@@ -70,16 +70,17 @@ func _init() -> void:
 	limp = deg_to_rad(30.0)
 	edge_light = Vector3(0.62, 1.30, 2.00)
 	grip_b = Vector2(6.8, -0.1)
+	butt = Vector2(-8.8, -1.9)
 	gun_ends = [Vector2(-8.8, -2.9), Vector2(-8.8, 1.5), Vector2(GUN_LEN, -0.8), Vector2(GUN_LEN, -2.8), Vector2(4.6, 5.0), Vector2(2.0, -5.2), Vector2(-1.2, 3.4)]
 	# 겨눈 자세. 무릎을 굽혀 몸을 낮추고 앞으로 기댄다. 먼 쪽 어깨가 앞으로 나가 총열 덮개를 받친다.
-	_fire_pose.hip = Vector2(0.0, -19.0)
-	_fire_pose.lean = 0.30
+	_fire_pose.hip = Vector2(0.2, -21.2)
+	_fire_pose.lean = 0.35
 	_fire_pose.head = 0.24
 	_fire_pose.turn = -0.30
 	_fire_pose.drop = 0.0
-	_fire_pose.ff = Vector2(8.4, 0.0)
-	_fire_pose.bf = Vector2(-11.0, 0.0)
-	_fire_pose.ba = 0.36
+	_fire_pose.ff = Vector2(8.0, 0.0)
+	_fire_pose.bf = Vector2(-12.0, 0.0)
+	_fire_pose.ba = 0.40
 	_dash_pose.hip = Vector2(-1.0, -18.0)
 	_dash_pose.lean = 1.02
 	_dash_pose.head = -0.62
@@ -667,7 +668,7 @@ func _pose(dt: float) -> void:
 		st.turn -= _kick * 0.08 * _aim
 	trail(dt, 1.0 - 0.75 * _low)
 	# 겨눈 채 돌아서면 총구를 내렸다가 새 방향으로 다시 올린다. 막 쏘았으면 내리지 않는다.
-	shoulder_gun(_aim * (1.0 - pivot * 0.9 * smoothstep(0.0, 0.06, _since)), -_kick * 0.05, _kick * 1.1 + _press * 0.42)
+	shoulder_gun(_aim * (1.0 - pivot * 0.9 * smoothstep(0.0, 0.06, _since)), -_kick * 0.05, _kick * 1.1 + _press * 0.42, 4.2)
 	plant(moved, dt, ground and _dash < 0.3)
 	solve()
 
