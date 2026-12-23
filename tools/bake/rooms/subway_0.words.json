@@ -1,37 +1,9 @@
 {
- "seven": [
-  "7",
-  150,
-  false
- ],
- "transfer": [
-  "환승",
-  27,
-  false
- ],
- "silo": [
-  "SILO-7 접근 통로",
-  27,
-  false
- ],
- "ground": [
-  "지상",
-  27,
-  false
- ],
- "track": [
-  "선로 방면",
-  27,
-  false
- ],
- "gate": [
-  "개찰 구역",
-  27,
-  false
- ],
- "shut": [
-  "폐쇄: 2025.11",
-  27,
-  false
- ]
+ "seven": ["7", 150, false],
+ "transfer": ["환승", 54, false, 1],
+ "silo": ["SILO-7 접근 통로", 54, false, 1],
+ "ground": ["지상", 54, false, 1],
+ "track": ["선로 방면", 54, false, 1],
+ "gate": ["개찰 구역", 54, false, 1],
+ "shut": ["폐쇄: 2025.11", 54, false, 1]
 }
