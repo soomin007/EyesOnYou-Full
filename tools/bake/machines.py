@@ -1,0 +1,126 @@
+"""기계 부품을 3D 로 굽고 기계마다 그림 두 장으로 모은다. 굽고 모으는 일은 인물의 도구(actors.py)를 그대로 부른다.
+
+    python tools/bake/machines.py dummy [--only stand,sack] [--draft]     부품을 굽고 다시 모은다(--only 는 그 부품만 새로 굽는다)
+    python tools/bake/machines.py dummy --pack                            굽지 않고 모으기만 한다
+    python tools/bake/machines.py dummy --view <그림.png> [--only sack]   구운 부품을 빛을 비춰 크게 늘어놓은 표
+
+부품 모양은 기계마다 tools/bake/machines/<기계>.gdshaderinc 에 거리 함수로 적혀 있고, 재질과 볼트는 machine_parts.gdshaderinc 에 있다.
+그림은 인물과 같은 곳(assets/baked/actors/<기계>_a.webp, _b.webp)에 같은 뜻으로 담기고, 자리표는 scripts/gfx/BakedMachines.gd 에 적는다.
+
+인물과 다른 점은 둘이다. 기계마다 촘촘함(게임 픽셀 하나에 그림 점 몇 개)이 다르다. 큰 기계를 인물만큼 촘촘하게 구우면 그림이 너무 커진다.
+그리고 큰 기계는 셰이더 파일 맨 위의 UNIT 만큼 줄여서 굽는다. 표의 네모는 늘 게임 픽셀로 적으면 된다.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+import actors as A
+
+CACHE = A.ROOT / "build" / "bake" / "machines"
+TABLE = A.ROOT / "scripts" / "gfx" / "BakedMachines.gd"
+HERE = Path(__file__).resolve().parent
+STILL = [0.0]
+PLAIN = [0, 0, 0, 0]
+
+# 기계: 이름 -> (촘촘함, 부품 표). 부품: 이름 -> (셰이더의 부품 이름, 찍을 네모 [왼쪽, 위, 너비, 높이], 굽힌 각도들, 변형)
+MACHINES: dict[str, tuple] = {
+    "dummy": (4, {
+        "stand": ("DUMMY_STAND", [-13, -8, 26, 12], STILL, PLAIN),
+        "spring": ("DUMMY_SPRING", [-6, -12, 12, 15], STILL, PLAIN),
+        "sack": ("DUMMY_SACK", [-12, -24, 24, 28], STILL, PLAIN),
+        "arms": ("DUMMY_ARMS", [-18, -6, 36, 12], STILL, PLAIN),
+        "skull": ("DUMMY_SKULL", [-9, -15, 18, 20], STILL, PLAIN),
+        "plate": ("DUMMY_PLATE", [-12, -21, 24, 22], STILL, PLAIN),
+    }),
+}
+
+
+def unit_of(machine: str) -> float:
+    """셰이더 파일에 적힌 줄이는 배율. 둘이나 넷처럼 딱 떨어지는 수만 쓴다. 그래야 그림의 점 수가 어긋나지 않는다."""
+    m = re.search(r"const float UNIT = ([\d.]+);", (HERE / "machines" / f"{machine}.gdshaderinc").read_text(encoding="utf-8"))
+    unit = float(m[1]) if m else 1.0
+    assert unit in (1.0, 2.0, 4.0), f"{machine} 의 UNIT 은 1, 2, 4 가운데 하나여야 한다"
+    return unit
+
+
+def lend(machine: str) -> float:
+    """인물 도구가 이 기계를 굽도록 표와 촘촘함을 바꿔 끼운다."""
+    unit = unit_of(machine)
+    dots, parts = MACHINES[machine]
+    A.CACHE = CACHE
+    A.DOTS = dots * unit
+    A.REACH = 4.0 / unit
+    A.ACTORS[machine] = (f"machines/{machine}.gdshaderinc", {k: (p, [v / unit for v in rect], angles, opt) for k, (p, rect, angles, opt) in parts.items()})
+    return unit
+
+
+def bake(machine: str, only: set[str], draft: bool) -> None:
+    lend(machine)
+    A.bake(machine, only, draft)
+
+
+def pack(machine: str) -> dict:
+    unit = lend(machine)
+    done = A.pack(machine)
+    for row in done["parts"].values():
+        row[6], row[7] = round(row[6] * unit, 3), round(row[7] * unit, 3)
+    done["dots"] = MACHINES[machine][0]
+    return done
+
+
+def write_table(done: dict[str, dict]) -> None:
+    # 다른 작업 폴더에서 구운 기계도 표에 남도록, 지금 있는 표를 읽어 이번 것만 갈아 끼운다.
+    old: dict[str, dict] = {}
+    if TABLE.exists():
+        text = TABLE.read_text(encoding="utf-8")
+        dots = dict(re.findall(r'\t"(\w+)": ([\d.]+),', text[text.index("const DOTS"):text.index("const SIZE")]))
+        size = {k: [int(float(w)), int(float(h))] for k, w, h in re.findall(r'\t"(\w+)": Vector2\(([\d.]+), ([\d.]+)\),', text)}
+        for name, body in re.findall(r'\n\t"(\w+)": \{\n(.*?)\n\t\},', text, re.S):
+            rows = {k: json.loads(v) for k, v in re.findall(r'\t\t"(\w+)": (\[.*?\]),', body)}
+            old[name] = {"dots": float(dots[name]), "size": size[name], "parts": rows}
+    old.update(done)
+    names = [k for k in MACHINES if k in old]
+    ln = ["class_name BakedMachines", "", "# 구운 기계 그림의 자리표. tools/bake/machines.py 가 적으므로 손으로 고치지 않는다.",
+          "# 한 줄의 뜻은 BakedParts.gd 와 같다. 기계마다 촘촘함(DOTS)이 다르다.", "",
+          "const DOTS: Dictionary = {        # 게임 픽셀 하나에 그림 점 몇 개"]
+    ln += [f"\t\"{k}\": {float(old[k]['dots'])}," for k in names]
+    ln += ["}", "", "const SIZE: Dictionary = {"]
+    ln += [f"\t\"{k}\": Vector2({old[k]['size'][0]}.0, {old[k]['size'][1]}.0)," for k in names]
+    ln += ["}", "", "const PARTS: Dictionary = {"]
+    for k in names:
+        ln.append(f"\t\"{k}\": {{")
+        ln += [f"\t\t\"{part}\": {json.dumps(row)}," for part, row in old[k]["parts"].items()]
+        ln.append("\t},")
+    ln += ["}", ""]
+    TABLE.write_text("\n".join(ln), encoding="utf-8", newline="\n")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("machine", choices=list(MACHINES))
+    ap.add_argument("--only", default="")
+    ap.add_argument("--draft", action="store_true", help="거칠게 굽는다. 모양을 고치는 동안 쓴다")
+    ap.add_argument("--pack", action="store_true", help="굽지 않고 모으기만 한다")
+    ap.add_argument("--view", default="", help="구운 부품을 늘어놓은 그림을 만든다(모으지 않는다)")
+    ap.add_argument("--zoom", type=int, default=2)
+    ap.add_argument("--every", type=int, default=3)
+    a = ap.parse_args()
+    only = {s for s in a.only.split(",") if s}
+    if a.view:
+        lend(a.machine)
+        A.view(a.machine, only, a.view, a.zoom, a.every)
+        return 0
+    if not a.pack:
+        bake(a.machine, only, a.draft)
+    write_table({a.machine: pack(a.machine)})
+    return 0
+
+
+if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main())
