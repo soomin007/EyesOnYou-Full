@@ -113,7 +113,7 @@ func build(kit: RefCounted) -> void:
 	_in("near")
 	_walls()
 	_quay()
-	p.under(map, G.LOW, G.FILL, {"valves": [234.0, 1260.0, 2286.0]})
+	p.under(map, G.LOW, G.FILL, {"lamps": [160.0, 600.0, 1040.0, 1480.0, 1920.0, 2360.0, 2800.0, 3240.0], "valves": [234.0, 1260.0, 2286.0]})      # 이미 구운 방이라 등을 처음 자리에 둔다
 	_yard()
 	_pier()
 	_tower()
