@@ -103,8 +103,6 @@ VEIL 의 표시를 끄는 방해 장치가 하는 일이 없어 보인다는 말
 ## 작은 손질
 
 - 다회차에 SENTINEL 을 잡아도 VEIL 은 처음과 같은 말을 한다. 전에 본 듯하다는 한 줄을 넣는다(`scripts/boss/SentinelDirector.gd`, 대사는 사용자 검토).
-- 쓰러지는 요원의 그림이 처음 0.33초를 건너뛰고 시작한다. `scripts/gfx/actors/AgentRig.gd` 의 `_pose` 가 프레임 시간을 `Engine.time_scale` 로 나누는데,
-  속도를 낮춘 바로 그 프레임의 시간은 아직 낮추기 전 값이다. 까닭과 재는 법은 [`known_issues.md`](known_issues.md) 의 "실제 시간을" 항목에 있다.
 - `GameState.aggression_score` 는 세고 저장하지만 게임의 규칙에는 쓰이지 않는다. 쓸 곳을 정하거나 저장 형식을 바꿀 때 함께 지운다.
 
 ## 그만두기로 한 것

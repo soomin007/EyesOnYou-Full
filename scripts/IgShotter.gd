@@ -213,9 +213,6 @@ func _shot_boss_degradation() -> void:
 		boss.set("hp", 12)
 		boss.set("phase", 2)
 		boss.call("_summon_minions", 2)
-		var bvis: Variant = boss.get("visual")
-		if bvis != null:
-			(bvis as Node2D).self_modulate = Color(1.2, 0.85, 0.65)
 	var p: Node2D = _player()
 	p.set("invuln", 999.0)
 	p.set("facing", 1)

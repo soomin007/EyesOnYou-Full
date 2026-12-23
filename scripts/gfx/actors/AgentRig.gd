@@ -431,7 +431,8 @@ func _pose(dt: float) -> void:
 	if _down >= 0.0:
 		# 사망 박자(Stage._play_death_beat)는 시간을 아주 느리게 돌린다. 쓰러지는 그림은 느려지지 않은 시간으로 진행해
 		# 화면이 멈추기 전(약 0.9초)에 바닥에 닿게 한다.
-		var real: float = dt / maxf(Engine.time_scale, 0.02)
+		# 속도를 낮춘 바로 그 프레임의 dt 는 아직 낮추기 전 값이라, 그대로 나누면 0.33초를 건너뛴다. 그래서 한 번에 가는 시간을 묶는다.
+		var real: float = minf(dt / maxf(Engine.time_scale, 0.02), 0.05)
 		_down += real
 		_pose_dying(_down * 0.62, real * 0.62)
 		return
