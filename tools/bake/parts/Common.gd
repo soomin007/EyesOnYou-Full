@@ -403,7 +403,7 @@ func hall(x0: float, x1: float, top: float, ground: float, back: float, o: Dicti
 	_shut()
 	for e in _around(x0, x1, zb, zr, gaps):
 		var c: Vector4 = e
-		k.block(Vector3(c.x, up, c.z), Vector3(c.y, top - t, c.w - (inset if c.w > zr - 0.1 else 0.0)), fill_mat, fill)
+		_core(Vector3(c.x, up, c.z), Vector3(c.y, top - t, c.w - (inset if c.w > zr - 0.1 else 0.0)), fill_mat, fill)
 	for e in gaps:
 		_hole(over, e, top - t, top, zr, Kit.M.CONCRETE, roof)
 	# 바닥판. 물길 자리에는 바닥이 낮은 도랑을 남긴다
@@ -419,7 +419,7 @@ func hall(x0: float, x1: float, top: float, ground: float, back: float, o: Dicti
 	_shut()
 	for e in _around(x0, x1, zb, z1, pits):
 		var c: Vector4 = e
-		k.block(Vector3(c.x, ground + t, c.z), Vector3(c.y, down, c.w - (inset if c.w > z1 - 0.1 else 0.0)), fill_mat, fill)
+		_core(Vector3(c.x, ground + t, c.z), Vector3(c.y, down, c.w - (inset if c.w > z1 - 0.1 else 0.0)), fill_mat, fill)
 	var bed: float = ground + float(o.get("pit", 60.0))
 	var side: Dictionary = skin(Parts.CONC_DARK * 0.5, Vector4(0.0, 0.0, 1.0, 1.0), 45)
 	for e in pits:
@@ -427,6 +427,12 @@ func hall(x0: float, x1: float, top: float, ground: float, back: float, o: Dicti
 		k.solid(Vector3(h.position.x, bed, h.position.y), Vector3(h.end.x, down, h.end.y), Kit.M.CONCRETE, side, {"sides": "t"})
 		_hole(under, h, ground, bed, z1, Kit.M.CONCRETE, side)
 	return under
+
+# 판 너머를 채우는 덩어리. 보이는 것은 앞면뿐이다. 그냥 놓으면 판에 가려야 할 윗면까지 앞면의 그림에 담겨 바닥을 덮는다
+func _core(lo: Vector3, hi: Vector3, mat: int, o: Dictionary) -> void:
+	_open(lo, hi, {"sides": ""})
+	k.block(lo, hi, mat, o)
+	_shut()
 
 # 판에 뚫은 네모 구멍의 옆벽과 뒷벽. of 는 판의 덩어리 번호, front 는 판의 앞 끝이다.
 func _hole(of: int, h: Rect2, y0: float, y1: float, front: float, mat: int, o: Dictionary) -> void:
