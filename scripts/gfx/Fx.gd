@@ -254,7 +254,6 @@ static func dash_trail(parent: Node, at: Vector2, dir: int, col: Color = DASH_SK
 static func land_dust(parent: Node, pos: Vector2, strength: float = 0.6) -> void:
 	if parent == null or not parent.is_inside_tree():
 		return
-	_burn(0, 5 * (3 + int(round(strength * 3.0))))
 	var l: FxLayer = layer(parent)
 	if l != null:
 		l.spawn(FxRecipes.R.DUST_LAND, pos, 0.85 + 0.55 * strength, 0.0, Color(DUST.r, DUST.g, DUST.b, 0.75 + 0.25 * strength), 0.0)
@@ -263,7 +262,6 @@ static func land_dust(parent: Node, pos: Vector2, strength: float = 0.6) -> void
 static func skid_dust(parent: Node, pos: Vector2, dir: int) -> void:
 	if parent == null or not parent.is_inside_tree():
 		return
-	_burn(0, 15)
 	var l: FxLayer = layer(parent)
 	if l != null:
 		l.spawn(FxRecipes.R.DUST_SKID, pos + Vector2(float(dir) * 4.0, 0.0), 1.0, 0.0 if dir >= 0 else PI, Color(DUST.r, DUST.g, DUST.b, 0.85), 0.0)
@@ -358,25 +356,11 @@ static func enemy_death(parent: Node, at: Vector2, elite: bool = false, shiny: b
 
 # ── 예전 이름 ────────────────────────────────────────────────
 # Enemy와 Stage가 부르는 이름과 인자를 그대로 둔다.
-#
-# 예전 그림은 전역 난수(randf, randf_range)로 조각을 흩뿌렸다. 그 뒤의 적 행동과 드롭이 같은 난수 줄기를 쓰므로,
-# 그림만 바꾸고 소비를 없애면 같은 씨앗의 봇 궤적이 달라진다. 그래서 예전에 쓰던 횟수만큼 뽑아서 버린다.
-# randf와 randf_range는 난수를 쓰는 양이 달라 종류까지 맞춘다. 궤적 기준을 새로 뜰 때 _burn을 함께 지우면 된다.
-
-static func _burn(plain: int, ranged: int) -> void:
-	for i in plain:
-		randf()
-	for i in ranged:
-		randf_range(0.0, 1.0)
 
 # 타격 불꽃. from_dir은 탄이 날아가던 방향(+1 우, -1 좌, 0 = 폭발이나 빗나간 저격처럼 사방으로).
 static func hit_sparks(parent: Node, pos: Vector2, from_dir: int = 0, col: Color = SPARK_HOT) -> void:
 	if parent == null or not parent.is_inside_tree():
 		return
-	if from_dir == 0:
-		_burn(5, 15)
-	else:
-		_burn(0, 20)
 	hit_serial += 1
 	var l: FxLayer = layer(parent)
 	if l == null:
@@ -392,8 +376,6 @@ static func hit_sparks(parent: Node, pos: Vector2, from_dir: int = 0, col: Color
 static func death_burst(parent: Node, pos: Vector2, elite: bool = false, shiny: bool = false) -> void:
 	if parent == null or not parent.is_inside_tree():
 		return
-	var n: int = 9 if elite else 6
-	_burn(2 * n, 4 * n)
 	# 지상 적은 원점이 발이라 그대로 터뜨리면 절반이 바닥에 묻힌다. 발이 바닥에 닿아 있으면 몸 가운데로 올린다.
 	var at: Vector2 = pos
 	if ground_below(parent, pos + Vector2(0.0, -2.0), 12.0) < 900.0:
