@@ -79,6 +79,7 @@ extends Node
 #   ㊲ 6월 데모의 저장(12-23): 데모의 결말을 아홉 가지에 섞어 세지 않는다. 도감과 볼륨은 이어받고, 하던 판은 이어받지 않는다.
 #   ㊳ 전체 화면 스위치(12-23): 저장된 값이 아니라 지금 화면을 따른다. 웹에서는 F11 과 같은 길로 켜고 끈다.
 #   ㊴ 폰의 전체 화면(12-23): 손가락을 뗄 때 청한다. 브라우저는 댈 때의 청을 거절한다.
+#   ㊵ 라이벌이 체력을 잠그는 장면(12-23): 첫 방을 달려서 지나가도 다음 방에서 나온다. 한 판에 한 번이다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -88,7 +89,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save", "demo_save", "fullscreen_switch",
-	"tap_fullscreen"]
+	"tap_fullscreen", "lock_scene"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2620,3 +2621,29 @@ func _pressed(code: Key) -> InputEventKey:
 	var e: InputEventKey = _key(code)
 	e.pressed = true
 	return e
+
+# ㊵ 하트가 왜 잠겼는지 말해 주는 장면은 이것뿐이다. 첫 방에서 못 봤으면 다음 방에서 나와야 한다.
+func _lock_scene_case() -> void:
+	RunStore.path = SMOKE_RUN
+	for pair in [["route_freight_lift", 9, 3, "rival_lock_beat4_shown"], ["route_relay_station", 12, 5, "rival_lock_beat5_shown"]]:
+		var flag: String = pair[3]
+		get_tree().current_scene = null
+		var stage: Node = await _boot(str(pair[0]), int(pair[1]), func() -> void:
+			GameState.player_max_hp = int(pair[2]))
+		for room in 3:
+			await get_tree().create_timer(2.0 if room == 0 else 6.0).timeout
+			var open: bool = StoryDialogue.active != null
+			_check("%s 방%d: %s" % [pair[0], room + 1, ["2초 만에 지나가면 장면이 아직이다", "못 본 장면이 나온다", "두 번 나오지 않는다"][room]],
+				open == (room == 1) and bool(GameState.get(flag)) == (room > 0), "장면 %s, 본 것으로 %s" % [open, GameState.get(flag)])
+			while StoryDialogue.active != null:
+				await _tap(_key(KEY_ENTER))
+				await get_tree().create_timer(0.3).timeout
+			if room < 2:
+				(stage.get("stage_clear") as Object).call("_on_goal_reached", stage.get("player"))
+				var old: Node = stage
+				stage = await _arrive(SceneRouter.STAGE)
+				if is_instance_valid(old) and old != stage:
+					old.queue_free()
+		stage.queue_free()
+		await get_tree().process_frame
+	RunStore.path = RunStore.RUN_PATH
