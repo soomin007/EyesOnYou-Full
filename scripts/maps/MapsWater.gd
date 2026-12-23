@@ -38,6 +38,7 @@ static func _sewers_inflow() -> Dictionary:
 			{"pos": Vector2(2000, 480), "w": 160.0},
 		],
 		# 묻는 것: 물이 차기 전에 저 발판을 빼앗을 수 있는가. 대피할 발판 넷 가운데 두 곳에 먼저 차지한 사람이 있다.
+		# 물을 처음 만나는 방이라 방패병은 두지 않는다. 마지막 발판을 앞두고 방패와 씨름하는 사이에 물이 차면 갈 곳이 없다.
 		"enemies": {
 			"patrol": [
 				Vector2(760, 600),
@@ -45,7 +46,6 @@ static func _sewers_inflow() -> Dictionary:
 				Vector2(1330, 600),
 				{"pos": Vector2(1580, 448), "face": -1},
 			],
-			"shield": [{"pos": Vector2(1780, 600), "face": -1}],
 		},
 		"route_lines": [
 			{"x": 240.0, "who": "veil", "text": "물이 차오르면 높은 발판으로 올라가십시오. 머리까지 잠기면 체력이 깎입니다. 물은 조금 기다리면 다시 빠집니다.", "dur": 4.0},
