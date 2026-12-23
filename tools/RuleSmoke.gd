@@ -69,6 +69,7 @@ extends Node
 #   ㉚ 코어 터널의 패드(12-23): 안내가 보여 주는 대로 스틱이나 십자 단추를 위로 밀면 나아가고, 아래로 밀면 물러난다.
 #   ㉛ 세로로 든 폰(12-23): 터치 기기를 세로로 들면 "기기를 가로로 돌려 주세요"가 뜨고 방이 멈추며, 밑에 가린 버튼은 눌리지 않는다. 가로로
 #      돌리면 이어진다. 컴퓨터의 세로로 긴 창에서는 뜨지 않는다.
+#   ㉜ 조작법 탭(12-23): 패드로 칸을 열어도 패드의 아무 단추로 빠져나온다. 폰에서 칸을 연 뒤 화면을 두드려도 그 칸에 마우스가 들어가지 않는다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -77,7 +78,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
-	"portrait"]
+	"portrait", "key_capture"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -1962,8 +1963,7 @@ func _click(at: Vector2, times: int = 1) -> void:
 func _pause_keys_case() -> void:
 	RunStore.path = SMOKE_RUN
 	get_tree().current_scene = null
-	if not InputMap.action_get_events("pause").any(func(e: InputEvent) -> bool: return e is InputEventKey and (e as InputEventKey).physical_keycode == KEY_P):
-		InputMap.action_add_event("pause", _key(KEY_P))   # 게임에서는 Main 이 넣는다
+	_bind_like_main()
 	for path in [SceneRouter.STAGE, SceneRouter.TUTORIAL, SceneRouter.ROUTE_MAP]:
 		GameState.start_main_game()
 		if path == SceneRouter.STAGE:
@@ -1986,6 +1986,13 @@ func _pause_keys_case() -> void:
 	get_tree().current_scene.queue_free()
 	RunStore.path = RunStore.RUN_PATH
 	await get_tree().process_frame
+
+# 마우스, WASD, 패드의 확인 단추, P 처럼 게임에서는 Main 이 더하는 키를 넣는다.
+func _bind_like_main() -> void:
+	var m: Node = (load("res://scripts/Main.gd") as GDScript).new()
+	for part in ["_bind_default_mouse_inputs", "_bind_wasd_to_ui", "_bind_pause_fallback"]:
+		m.call(part)
+	m.free()
 
 func _key(code: Key) -> InputEventKey:
 	var e := InputEventKey.new()
@@ -2337,3 +2344,37 @@ func _turn(to: Vector2i) -> void:
 	get_window().size = to
 	for i in 6:
 		await get_tree().process_frame
+
+# ㉜ 새 키를 받는 칸. 받는 동안에는 설정 창이 닫기 키까지 이 칸에 넘기므로, 빠져나올 길이 없으면 게임을 꺼야 한다.
+func _key_capture_case() -> void:
+	var before: Dictionary = {}
+	for act in SettingsKeybindTab.ACTIONS:
+		var id: String = str((act as Dictionary)["id"])
+		before[id] = InputMap.action_get_events(id)
+	_bind_like_main()
+	var win: Control = (load("res://scripts/Settings.gd") as GDScript).new()
+	add_child(win)
+	await get_tree().create_timer(1.2).timeout
+	var tab: Node = win.get("keybind_tab")
+	var slot: Button = ((tab.get("key_buttons") as Dictionary)["move_left"] as Array)[0]
+	slot.grab_focus()
+	await _tap(_pad(JOY_BUTTON_A))
+	_check("패드 A 로 칸을 열면 새 키를 기다린다", tab.call("is_capturing"))
+	await _tap(_pad(JOY_BUTTON_B))
+	_check("패드 B 로 빠져나온다", not tab.call("is_capturing") and is_instance_valid(win) and not win.is_queued_for_deletion() and slot.has_focus())
+	slot.pressed.emit()
+	var touch := InputEventMouseButton.new()
+	touch.device = InputEvent.DEVICE_ID_EMULATION
+	touch.button_index = MOUSE_BUTTON_LEFT
+	await _tap(touch)
+	_check("화면을 두드려도 칸에 마우스가 들어가지 않는다", not tab.call("is_capturing")
+		and not InputMap.action_get_events("move_left").any(func(e: InputEvent) -> bool: return e is InputEventMouseButton), tab.call("_event_label", InputMap.action_get_events("move_left")[0]))
+	slot.pressed.emit()
+	await _tap(_key(KEY_H))
+	_check("키보드로는 바뀐다", slot.text == KeyNames.of(KEY_H), slot.text)
+	win.queue_free()
+	for id in before:
+		InputMap.action_erase_events(id)
+		for e in before[id]:
+			InputMap.action_add_event(id, e)
+	await get_tree().process_frame

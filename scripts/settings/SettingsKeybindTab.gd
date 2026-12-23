@@ -227,9 +227,18 @@ func capture_input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_WHEEL_LEFT or mb.button_index == MOUSE_BUTTON_WHEEL_RIGHT:
 			return
 		get_viewport().set_input_as_handled()
+		# 화면을 두드린 것도 마우스 클릭으로 들어온다. 폰에는 ESC 가 없으니, 두드리면 그만둔다.
+		if mb.device == InputEvent.DEVICE_ID_EMULATION:
+			_cancel_capture()
+			return
 		var mouse_ev := InputEventMouseButton.new()
 		mouse_ev.button_index = mb.button_index
 		new_ev = mouse_ev
+	elif event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
+		# 패드의 단추는 바꾸지 않는다. 패드로 칸을 연 사람이 빠져나오지 못하는 일이 없게, 아무 단추나 누르면 그만둔다.
+		get_viewport().set_input_as_handled()
+		_cancel_capture()
+		return
 	else:
 		return
 
