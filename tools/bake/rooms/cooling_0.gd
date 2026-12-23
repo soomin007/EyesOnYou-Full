@@ -53,9 +53,9 @@ func zones() -> Dictionary:
 	return {
 		"sky": {"scale": 2.0, "spp": 16, "fog": 0.0, "fog_lights": 0, "clean": [], "far": 110000.0, "together": 1.0},
 		"far": {"scale": 2.2, "spp": 96, "lens": 2.0, "focus": -900.0, "far": 40000.0, "together": 0.011, "fog": 0.00022, "fog_lights": 0, "lights": G.KEY | G.YARD},
-		"mid": {"scale": 1.9, "spp": 80, "lens": 1.0, "focus": -300.0},
-		"near": {"scale": 1.9, "spp": 64},
-		"low": {"scale": 1.5, "spp": 64},
+		"mid": {"scale": 1.8, "spp": 80, "lens": 1.0, "focus": -300.0},
+		"near": {"scale": 1.75, "spp": 72},
+		"low": {"scale": 1.3, "spp": 64},
 		"fan": {"spp": 160, "lights": G.PLAIN},      # 도는 그림이라 고른 빛 아래에서 굽는다
 	}
 
@@ -119,14 +119,13 @@ func _outside() -> void:
 	night.works(60.0, 420.0, FAR, 168.0, 0.93, {"tanks": 2, "stacks": 2, "columns": 2, "sparks": 5, "seed": 11})
 	night.mirror(-3400.0, 4600.0, 640.0, -9000.0, 0.4, 0)      # 젖은 마당에 비치는 하늘
 	_in("far")
-	k.solid(Vector3(-3400.0, 640.0, -7400.0), Vector3(4600.0, 700.0, OUT - 60.0), Kit.M.ASPHALT, {"tint": Color(0.090, 0.092, 0.092), "b": Vector4(0.6, 0.6, 0.45, 0.0), "r": 0.6}, {"sides": "t"})
+	k.solid(Vector3(-3400.0, 640.0, -7400.0), Vector3(4600.0, 700.0, OUT - 60.0), Kit.M.ASPHALT, {"tint": Color(0.052, 0.054, 0.053), "b": Vector4(0.6, 0.6, 0.45, 0.0), "r": 0.6}, {"sides": "t"})
 	var dark: Dictionary = {"tint": Color(0.110, 0.118, 0.115), "takes": false}
-	# 냉각탑. 네모난 칸 셋을 이어 붙인 몸통 위에 통풍구가 하나씩 있고, 몸통 아래는 바람을 들이는 살창이다
-	k.solid(Vector3(120.0, 196.0, -3500.0), Vector3(744.0, 640.0, -2900.0), Kit.M.PLAIN, dark, {"sides": "l"})
-	for i in 3:
-		var x: float = 224.0 + 208.0 * float(i)
-		k.put(Kit.S.CONE, Vector3(x, 156.0, -3180.0), Vector3(88.0, 42.0, 88.0), Kit.M.PLAIN, {"tint": Color(0.13, 0.138, 0.134), "takes": false, "a": Vector4(76.0, 88.0, 0.0, 0.0)})
-		k.block(Vector3(x - 100.0, 180.0, -2904.0), Vector3(x + 100.0, 192.0, -2892.0), Kit.M.PLAIN, {"tint": Color(0.17, 0.18, 0.175), "takes": false})
+	# 냉각탑. 서버동에서 데워진 물이 관 두 줄로 건너와 여기서 식는다
+	c.tower(120.0, 744.0, 196.0, 640.0, -2900.0, -3500.0, 3, Color(0.120, 0.128, 0.124))
+	for y in [356.0, 396.0]:
+		k.bar(Kit.S.CYL, Vector3(740.0, float(y), -3060.0), Vector3(1090.0, float(y), -3960.0), 13.0, 13.0, Kit.M.PLAIN, {"tint": Color(0.150, 0.158, 0.152), "takes": false})
+	k.bar(Kit.S.BOX, Vector3(880.0, 340.0, -3420.0), Vector3(880.0, 640.0, -3420.0), 7.0, 7.0, Kit.M.PLAIN, dark)
 	# 마당 건너의 서버동. 창이 띄엄띄엄 켜져 있다
 	k.solid(Vector3(1010.0, 60.0, -4600.0), Vector3(3200.0, 640.0, -3900.0), Kit.M.PLAIN, dark, {"sides": "l"})
 	for e in [[1090.0, 96.0, 150.0], [1290.0, 60.0, 150.0], [1580.0, 110.0, 250.0], [1790.0, 70.0, 150.0]]:
@@ -145,7 +144,10 @@ const SILL: float = 528.0
 func _intake() -> void:
 	var w: Dictionary = _conc()
 	for e in [[-400.0, 330.0], [378.0, 872.0], [920.0, 1082.0]]:
-		k.solid(Vector3(float(e[0]), SILL, OUT), Vector3(float(e[1]), gy, -536.0), Kit.M.CONCRETE, w, {"sides": "t"})
+		k.mass(Vector3(float(e[0]), SILL - 2.0, OUT), Vector3(float(e[1]), gy, -536.0), {"sides": "t"})
+		k.block(Vector3(float(e[0]), SILL, OUT), Vector3(float(e[1]), gy, -536.0), Kit.M.CONCRETE, w)
+		k.block(Vector3(float(e[0]), SILL - 2.0, OUT), Vector3(float(e[1]), SILL + 3.0, -534.6), Kit.M.PLAIN, Cool.DULL)      # 턱을 덮은 검은 물끊기 철판. 맨 콘크리트면 바깥 빛에 하얗게 타서 밟을 수 있는 턱으로 보인다
+		k.close()
 		k.solid(Vector3(float(e[0]), HALL, OUT), Vector3(float(e[1]), HEAD, -542.0), Kit.M.CONCRETE, w, {"sides": "b"})
 	for e in [[330.0, 378.0], [872.0, 920.0], [1082.0, 1100.0]]:
 		k.solid(Vector3(float(e[0]), HALL, OUT), Vector3(float(e[1]), gy, -508.0), Kit.M.CONCRETE, _conc(1.0, 1000.0), {"sides": "lr"})
@@ -153,7 +155,7 @@ func _intake() -> void:
 	# 열린 칸은 날개의 앞 끝이 조금 들려 있다. 눈에는 어두운 날개만 보이고, 빛을 받은 윗면은 보이지 않는다
 	c.louver(-160.0, 326.0, HEAD, SILL, LOUVER, 84.0, {"pitch": 44.2, "chord": 47.0, "posts": [10.0, 170.0], "link": 308.0, "stuck": {6: 34.0}})
 	c.louver(382.0, 868.0, HEAD, SILL, LOUVER, -8.0, {"pitch": 44.2, "chord": 33.0, "thick": 2.2, "posts": [540.0, 712.0], "link": 850.0})
-	c.louver(924.0, 1078.0, HEAD, SILL, LOUVER, 58.0, {"pitch": 44.2, "chord": 47.0, "link": 942.0})
+	c.louver(924.0, 1078.0, HEAD, SILL, LOUVER, 61.0, {"pitch": 44.2, "chord": 47.0, "link": 942.0})
 	for x in [354.0, 896.0]:
 		c.actuator(Vector3(float(x), 330.0, -508.0), -1.0, 40.0)
 		p.conduit(Vector3(float(x) + 5.0, 66.0, -506.4), Vector3(float(x) + 5.0, 312.0, -506.4), 1.6)
@@ -183,7 +185,9 @@ func _hall() -> void:
 
 # 천장판과 그 위. 판의 단면이 앞에 보이고, 위를 채운 것은 뒤로 물러나 있다.
 func _roof(x0: float, x1: float, y: float, back: float) -> void:
-	k.solid(Vector3(x0, y - 26.0, back), Vector3(x1, y, EDGE), Kit.M.CONCRETE, _conc(0.62), {"sides": "b"})
+	var o: Dictionary = _conc(0.62)
+	o["b"] = Vector4(124.0, 96.0, 0.3, 0.0)      # 천장 밑면은 비를 맞지 않아 젖은 자리가 없다
+	k.solid(Vector3(x0, y - 26.0, back), Vector3(x1, y, EDGE), Kit.M.CONCRETE, o, {"sides": "b"})
 	c._core(Vector3(x0, UP, back), Vector3(x1, y - 22.0, EDGE - 30.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.42, "b": Vector4(140.0, 96.0, 1.0, 1.0), "seed": 43})
 
 # ── 필터 벽 ───────────────────────────────────────────────
@@ -236,8 +240,7 @@ func _duct() -> void:
 	c.reducer(1800.0, 1854.0, AXIS.x, AXIS.y, 34.0, 53.0)
 	c.duct([Vector3(1895.0, 470.0, AXIS.y), Vector3(1895.0, AXIS.x, AXIS.y)], 18.0)
 	# 다 모인 굵은 덕트가 한 번 내려앉아 송풍실의 옆벽으로 들어간다
-	c.duct([Vector3(1854.0, AXIS.x, AXIS.y), Vector3(2016.0, AXIS.x, AXIS.y), Vector3(2016.0, DROP, AXIS.y), Vector3(SIDE + 6.0, DROP, AXIS.y)], 53.0, {"hang": [1942.0], "top": ROOF})
-	c.rod(Vector3(SIDE - 6.0, DROP, AXIS.y), Vector3(SIDE, DROP, AXIS.y), 61.0, Cool.SHEET * 0.7, Kit.M.GALV, {"b": Cool.CLEAN})
+	c.duct([Vector3(1854.0, AXIS.x, AXIS.y), Vector3(2016.0, AXIS.x, AXIS.y), Vector3(2016.0, DROP, AXIS.y), Vector3(SIDE, DROP, AXIS.y)], 53.0, {"hang": [1942.0], "top": ROOF, "wall": true})
 	# 가지마다의 차압계를 모은 제어반. 전선관은 덕트 뒤로 올라가 천장으로 들어간다
 	for x in [2078.0, 2088.0]:
 		p.conduit(Vector3(float(x), ROOF, FILTER + 2.4), Vector3(float(x), 496.0, FILTER + 2.4), 1.7)
@@ -316,7 +319,7 @@ func _exit() -> void:
 
 func _stains() -> void:
 	const WET: Color = Color(0.050, 0.055, 0.050)
-	const PAINT_W: Color = Color(0.36, 0.40, 0.37)
+	const PAINT_W: Color = Color(0.225, 0.250, 0.235)      # 벽보다 조금만 밝다. 가까이 가야 읽히는 글자다
 	# 열린 댐퍼로 비가 들이쳐 그 밑의 턱과 바닥이 젖어 있다. 닫힌 칸 밑은 마른 채다
 	for e in [[470.0, 60.0, 30.0], [606.0, 92.0, 34.0], [768.0, 74.0, 28.0]]:
 		k.mark(Kit.K.DAMP, Vector3(float(e[0]), SILL + float(e[2]), -536.0), Vector2(float(e[1]), float(e[2])), Kit.F.WALL, Color.BLACK, 0.9)
@@ -337,7 +340,7 @@ func _stains() -> void:
 	k.mark(Kit.K.RUN, Vector3(2150.0, 470.0, FILTER), Vector2(12.0, 78.0), Kit.F.WALL, WET, 0.55, Vector4(5.0, 0.4, 0.0, 0.0))
 	# 벽의 글자는 예전 그림에 있던 두 낱말뿐이다
 	k.letters("filter", Vector3(1290.0, 170.0, FILTER), 30.0, Kit.F.WALL, PAINT_W, 0.78)
-	k.letters("intake", Vector3(1712.0, AXIS.x + 1.0, AXIS.y + 34.0), 27.0, Kit.F.WALL, Color(0.030, 0.034, 0.032), 0.80)      # 아연 철판에는 검은 글자라야 읽힌다
+	k.letters("intake", Vector3(1712.0, AXIS.x + 1.0, AXIS.y + 34.0), 27.0, Kit.F.WALL, Color(0.050, 0.055, 0.052), 0.80)      # 아연 철판에는 검은 글자라야 읽힌다
 
 # ── 빛 ─────────────────────────────────────────────────────
 

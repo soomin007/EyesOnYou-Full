@@ -146,6 +146,22 @@ func fold(a: Vector2, b: Vector2, y0: float, y1: float, eye: float = NAN) -> int
 	_fold = folds.size() - 1
 	return _fold
 
+# 누운 둥근 통을 연다. 배와 테두리의 깊이가 달라서 앞면 한 장으로 구우면, 통이 벽에 닿는 끝과 둘레의 테가 옆에서 볼 때도 곧게 잘린 판처럼 보인다.
+# 앞쪽 반 바퀴를 일곱 면으로 나누어 면마다 제 깊이로 움직이게 한다. y 와 z 는 가운데 줄의 높이와 깊이, r 은 반지름, x0 과 x1 은 두 끝이다. unfold 로 닫는다.
+func barrel(x0: float, x1: float, y: float, z: float, r: float) -> int:
+	var knots: Array = []
+	var sees: Array = []
+	for i in 8:
+		var a: float = PI * float(i) / 7.0
+		knots.append([y - r * cos(a), z + r * sin(a)])
+		if i > 0:
+			var m: float = PI * (float(i) - 0.5) / 7.0
+			var at := Vector2(y - r * cos(m), z + r * sin(m))
+			sees.append([0.0, -cos(m), sin(m) * (EYE_D - at.y) + cos(m) * at.x])      # 면이 눈 쪽을 보고 있을 때만 그린다
+	folds.append({"a": Vector2.ZERO, "b": Vector2.ZERO, "y0": x0, "y1": x1, "eye": NAN, "knots": knots, "sees": sees, "zone": zone, "sprite": sprite})
+	_fold = folds.size() - 1
+	return _fold
+
 func unfold() -> void:
 	_fold = -1
 
@@ -505,7 +521,7 @@ func _together(q: float) -> float:
 func _eyed(j: Dictionary) -> Dictionary:
 	if level:
 		j["one"] = true
-	if not ["t", "b"].has(str(j.get("side", ""))):      # 누운 면은 그 면의 높이가 하나라서 눈높이도 하나면 된다
+	if not ["t", "b"].has(str(j.get("side", ""))) and int(j.get("axis", 0)) != 1:      # 누운 면은 그 면의 높이가 하나라서 눈높이도 하나면 된다
 		j["lift"] = _rise(str(j["sprite"]) != "")
 	return j
 
@@ -815,6 +831,15 @@ func _thin() -> Array:
 			if int(_p[i]["fold"]) == m:
 				ids.append(i)
 		var moving: bool = str(g["sprite"]) != ""
+		if g.has("knots"):                 # 누운 통. 가로로는 나란히, 위아래로는 통의 높이에서 가장 가까운 눈높이에서 본다
+			var ks: Array = g["knots"]
+			var way: Dictionary = {"kind": "fold", "zone": g["zone"], "sprite": g["sprite"], "side": "x", "look": "", "prims": ids, "tol": 0.0, "planes": [], "sees": g["sees"],
+				"axis": 1, "span": [g["y0"], g["y1"]], "knots": ks,
+				"eye": Vector2(clampf((float(g["y0"]) + float(g["y1"])) * 0.5, float(view[0]), float(view[1])), abreast(float(ks[0][0]), float(ks[7][0]), moving))}
+			way["box"] = _fold_box(way, moving)
+			if (way["box"] as Rect2).size.x >= 1.0 and (way["box"] as Rect2).size.y >= 1.0:
+				out.append(_eyed(way))
+			continue
 		var eye := Vector2(float(g["eye"]), abreast(float(g["y0"]), float(g["y1"]), moving))
 		if is_nan(eye.x):
 			var x: float = (a.x + b.x) * 0.5
