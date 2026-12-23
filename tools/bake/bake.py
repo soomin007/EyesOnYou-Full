@@ -556,7 +556,8 @@ def cover(part: Part, t: np.ndarray, thin: bool = False) -> np.ndarray:
     if part.core is None:
         full = part.rgba[..., 3] > 0.5
         k = 2 * int(round(1.2 * part.scale)) + 1
-        core = cv2.erode(full.astype(np.uint8), np.ones((k, k), np.uint8), borderType=cv2.BORDER_CONSTANT, borderValue=0)
+        ink = full.astype(np.uint8)
+        core = cv2.erode(ink, np.ones((k, k), np.uint8), borderType=cv2.BORDER_CONSTANT, borderValue=0)
         for q in part.panels if part.axis >= 0 else []:
             # 격자 발판은 살이 가늘어 깎고 나면 남는 것이 없다. 그대로 두면 아무것도 가리지 않는 것으로 쳐서 발판 밑의 보가 발판 위에 그려진다. 구멍을 메운 모양으로 따진다
             at = [slice(None), slice(None)]
@@ -566,10 +567,12 @@ def cover(part: Part, t: np.ndarray, thin: bool = False) -> np.ndarray:
             if q["lip"] or core[tuple(at)].sum() >= 0.3 * full[tuple(at)].sum():
                 continue
             hole = int(7.0 * part.scale) | 1
-            shut = cv2.morphologyEx(np.pad(full.astype(np.uint8), hole), cv2.MORPH_CLOSE, np.ones((hole, hole), np.uint8))[hole:-hole, hole:-hole]
+            shut = cv2.morphologyEx(np.pad(ink, hole), cv2.MORPH_CLOSE, np.ones((hole, hole), np.uint8))[hole:-hole, hole:-hole]
             core = cv2.erode(shut, np.ones((k, k), np.uint8), borderType=cv2.BORDER_CONSTANT, borderValue=0)
             break
-        part.core = (full, core > 0)
+        # 난간이나 전선처럼 가는 것도 깎으면 통째로 사라진다. 깎고 남은 데서 멀리 있는 가는 것은 한 줄만 깎아 남긴다
+        slim = cv2.erode(ink, np.ones((3, 3), np.uint8), borderType=cv2.BORDER_CONSTANT, borderValue=0) & (1 - cv2.dilate(core, np.ones((k + 4, k + 4), np.uint8)))
+        part.core = (full, (core | slim) > 0)
     x = np.floor((t[:, 0] - part.x) * part.scale).astype(int)
     y = np.floor((t[:, 1] - part.y) * part.scale).astype(int)
     ok = (x >= 0) & (x < part.w) & (y >= 0) & (y < part.h)
@@ -848,8 +851,16 @@ def lay(parts: list[Part], plan: dict) -> list[Piece]:
                                 found = True
         return found
 
-    def dice(cuts: dict[int, set[float]], pieces: list[Piece], groups: list[set[int]]) -> bool:
-        """맞물린 묶음의 면을 그 묶음에 든 모든 앞면의 깊이에서 나눈다. 앞면과 맞물린 것은 반드시 풀리지만, 물건이 많은 방에서는 토막이 몇 배로 늘어난다."""
+    def met(pieces: list[Piece], groups: list[set[int]], known: dict[int, set[float]]) -> None:
+        """접힌 면마다 한 번이라도 같은 묶음에 들었던 앞면들의 깊이를 known 에 적는다. 매듭을 풀다 보면 앞면이 먼저 빠지고 접힌 면끼리만 남아, 나눌 깊이를 잃는다."""
+        for group in groups:
+            deep = {pieces[m].part.z for m in group if pieces[m].part.axis < 0}
+            for n in group:
+                if pieces[n].part.axis >= 0 and not pieces[n].part.sprite:
+                    known.setdefault(n_solid[id(pieces[n].part)], set()).update(deep)
+
+    def dice(cuts: dict[int, set[float]], pieces: list[Piece], groups: list[set[int]], known: dict[int, set[float]]) -> bool:
+        """맞물린 묶음의 면을 known 에 적힌 모든 깊이에서 나눈다. 앞면과 맞물린 것은 반드시 풀리지만, 물건이 많은 방에서는 토막이 몇 배로 늘어난다."""
         more = False
         for group in groups:
             for n in group:
@@ -857,22 +868,23 @@ def lay(parts: list[Part], plan: dict) -> list[Piece]:
                 if c.part.axis < 0 or c.part.sprite:
                     continue
                 i, (lo, hi) = n_solid[id(c.part)], c.z_range()
-                for z in {pieces[m].part.z for m in group if pieces[m].part.axis < 0}:
+                for z in known.get(i, ()):
                     if lo + 0.5 < z < hi - 0.5 and z not in cuts.setdefault(i, set()):
                         cuts[i].add(z)
                         more = True
         return more
 
-    def every() -> tuple[dict[int, set[float]], list[Piece], dict[int, list[int]], dict[tuple[int, int], float], bool]:
-        """한 앞면을 가리기도 하고 가려지기도 하는 면은 그 깊이에서 나누고, 그래도 맞물리는 묶음은 모두 나눈다. 마지막 값은 맞물린 묶음이 있었는가다."""
+    def every() -> tuple[dict[int, set[float]], list[Piece], dict[int, list[int]], dict[tuple[int, int], float]]:
+        """한 앞면을 가리기도 하고 가려지기도 하는 면은 그 깊이에서 나누고, 그래도 맞물리는 묶음은 모두 나눈다."""
         cuts = {i: {solid[j].z for j in over[i] if j in under.get(i, ())} for i in over}
-        tied = False
+        known: dict[int, set[float]] = {}
         while True:
             pieces, of = split(solid, cuts)
             edges = rank(pieces, of)
-            if not dice(cuts, pieces, knots_in(len(pieces), edges)):
-                return cuts, pieces, of, edges, tied
-            tied = True
+            groups = knots_in(len(pieces), edges)
+            met(pieces, groups, known)
+            if not dice(cuts, pieces, groups, known):
+                return cuts, pieces, of, edges
 
     def few(start: dict[int, set[float]]) -> tuple[dict[int, set[float]], list[Piece], dict[int, list[int]], dict[tuple[int, int], float]]:
         """맞물림을 푸는 데 꼭 있어야 하는 자리에서만 나눈다. 면을 가리는 앞면 a 가 그 면에 가려지는 앞면 b 보다 뒤에 있으면 한 덩어리로는 차례를 세울 수 없고,
@@ -895,10 +907,12 @@ def lay(parts: list[Part], plan: dict) -> list[Piece]:
         for i in over:
             stab(i, [(solid[x].z, solid[y].z) for x in over[i] for y in under.get(i, ()) if x == y or (x, y) in pair], *Piece(solid[i], solid[i].panels, 0.0).z_range())
         far = 2
+        known: dict[int, set[float]] = {}
         while True:
             pieces, of = split(solid, cuts)
             edges = rank(pieces, of)
             groups = knots_in(len(pieces), edges)
+            met(pieces, groups, known)
             after: dict[int, list[int]] = {}
             before: dict[int, list[int]] = {}
             for x, y in edges:
@@ -944,7 +958,7 @@ def lay(parts: list[Part], plan: dict) -> list[Piece]:
                 for c, z in ends:
                     cuts.setdefault(n_solid[id(c.part)], set()).add(z)
                     more = True
-            if not more and not dice(cuts, pieces, groups):
+            if not more and not dice(cuts, pieces, groups, known):
                 return cuts, pieces, of, edges
 
     def wrong(pieces: list[Piece], of: dict[int, list[int]], line: list[Piece]) -> tuple[float, list[tuple[float, int, int]]]:
@@ -960,33 +974,33 @@ def lay(parts: list[Part], plan: dict) -> list[Piece]:
                     got[(back, front)] = max(got.get((back, front), 0.0), w)
         return sum(got.values()), sorted(((w, x, y) for (x, y), w in got.items()), reverse=True)
 
+    # 다 나누는 쪽과 꼭 필요한 데만 나누는 쪽을 모두 세워 보고, 뒤의 것이 앞의 것을 덮는 넓이가 작은 쪽을 쓴다.
+    # 적게 나누는 쪽은 1px 마다 다시 보며 줄을 고친다. 그래도 잘못 덮은 데가 남으면, 거기에 든 면들만 다 나누는 쪽처럼 잘게 나누어 한 번 더 본다
     sides()
-    fine, pieces, of, edges, tied = every()
+    fine, pieces, of, edges = every()
     untie(pieces, edges)
     out = sort(pieces, edges)
     bad = wrong(pieces, of, out)[1]
-    if tied:
-        # 맞물린 묶음이 있던 방은 적게 나누는 쪽도 세워 본다. 잘못 덮은 데가 남으면 거기에 든 면들만 다 나눈 쪽처럼 잘게 나누어 한 번 더 본다
-        fixed = [j for j in cards if not solid[j].sprite]
-        start: dict[int, set[float]] = {}
-        tries = []
-        for turn in range(2):
-            while True:
-                sides()
-                cuts, less, where_, edges = few(start)
-                untie(less, edges)
-                line = sort(less, edges)
-                if not look(less, where_, line):
-                    break
-            tries.append((less, where_, line))
-            hurt = {i for _, x, y in wrong(less, where_, line)[1] for i in (x, y) if i in fine}
-            if not hurt:
+    fixed = [j for j in cards if not solid[j].sprite]
+    start: dict[int, set[float]] = {}
+    tries = []
+    for turn in range(2):
+        while True:
+            sides()
+            cuts, less, of_less, edges = few(start)
+            untie(less, edges)
+            line = sort(less, edges)
+            if not look(less, of_less, line):
                 break
-            start = {i: cuts.get(i, set()) | (fine[i] if i in hurt else set()) for i in set(cuts) | hurt}
-        less, where_, line = min(tries, key=lambda t: wrong(*t)[0])
-        area, rows = wrong(less, where_, line)
-        if len(less) < len(pieces) and area <= wrong(pieces, of, out)[0]:      # 토막이 줄고 잘못 덮는 데가 늘지 않을 때만 쓴다. 아니면 다 나눈 쪽이 이긴다
-            out, bad = line, rows
+        tries.append((less, of_less, line))
+        hurt = {i for _, x, y in wrong(less, of_less, line)[1] for i in (x, y) if i in fine}
+        if not hurt:
+            break
+        start = {i: cuts.get(i, set()) | (fine[i] if i in hurt else set()) for i in set(cuts) | hurt}
+    less, of_less, line = min(tries, key=lambda t: wrong(*t)[0])
+    area, rows = wrong(less, of_less, line)
+    if area <= wrong(pieces, of, out)[0] and len(less) <= 1.5 * len(pieces):      # 토막마다 둘레의 여백이 붙으므로 턱없이 늘어나는 것은 막는다
+        out, bad = line, rows
     for w, x, y in bad:
         if w > 20.0:
             print(f"[lay] {solid[x].name} 이 {solid[y].name} 을 {w:.0f}px² 만큼 잘못 가린다")
