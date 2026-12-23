@@ -236,7 +236,7 @@ func _tick_charging(delta: float) -> void:
 	e.velocity.x = float(e.dir) * (ELITE_CHARGE_SPEED if e.elite else CHARGE_SPEED)
 	state_timer -= delta
 	# 발판 끝에 닿으면 선다. 전에는 80px 앞에서 서서, 끝에 선 요원은 가만히 있어도 닿지 않았다(2026-12-23).
-	var charge_edge_fall: bool = e.is_on_floor() and not e.has_ground_ahead(e.dir)
+	var charge_edge_fall: bool = e.is_on_floor() and e.cliff_ahead()
 	# 앞을 막은 벽만 본다. 등 뒤의 벽까지 치면, 벽에 부딪히고 돌아선 순찰병이 한 걸음도 못 떼고 제자리에서 번쩍이기만 되풀이한다.
 	var walled: bool = e.is_on_wall() and e.get_wall_normal().x * float(e.dir) < 0.0
 	if walled or charge_edge_fall or state_timer <= 0.0 or will_overlap(state_timer):

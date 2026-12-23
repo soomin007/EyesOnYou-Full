@@ -42,7 +42,7 @@ const CASES: Array = [
 	"pressure", "encounter", "no_player", "player_gone", "no_stage", "snap", "boss_minion", "leave_tree",
 	"rule_sight_front", "rule_sight_back", "rule_sight_wall", "rule_sight_height", "rule_hear", "rule_hear_gate",
 	"rule_pain", "rule_flash", "rule_rush_wall", "rule_grief", "rule_lose", "rule_post", "rule_roused", "rule_offscreen",
-	"rule_rush_ledge", "rule_rush_edge",
+	"rule_rush_ledge", "rule_rush_edge", "rule_rush_gap",
 	"rule_shutter",
 	"rule_shutter_wait",
 	"rule_sniper_below", "rule_sniper_landing", "rule_sniper_foot", "rule_sniper_post",
@@ -1210,6 +1210,54 @@ func _sc_rule_rush_edge() -> void:
 	_expect(_alive(_foe(b)) and _foe(b).global_position.y < 352.0, "폭탄병이 발판에서 떨어졌다")
 	var left: float = edge - _foe(b).global_position.x
 	_expect(left < 45.0, "달려오던 폭탄병이 턱에서 %.0fpx 나 앞에 멈췄다" % left)
+
+# 두 발판 사이의 틈. 감시탑의 두 층처럼 10px 벌어진 곳은 몸이 걸쳐 지나가므로 달리던 적이 멈추지 않는다.
+# 40px 은 눈에도 끊겨 보이는 틈이다. 어디에 서 있든 번쩍이지 않는다. 드문드문 살피면 사이에 낀 틈을 놓친다.
+func _sc_rule_rush_gap() -> void:
+	var edge: float = 1000.0
+	_plank(600.0, 350.0, edge - 600.0)
+	_plank(edge + 10.0, 350.0, 500.0)
+	for back in [37.0, 44.0, 70.0, 100.0]:
+		_place(edge - back + 150.0, 350.0)
+		var i: int = _foes.size()
+		_spawn(PATROL, Vector2(edge - back, 340.0), {"roused": true, "face": 1})
+		var run: Array = [INF, -INF]
+		await _play(80, func(_f: int) -> void:
+			if _state(i) == PatrolBehavior.State.CHARGING:
+				run[0] = minf(float(run[0]), _foe(i).global_position.x)
+				run[1] = maxf(float(run[1]), _foe(i).global_position.x))
+		_expect(float(run[1]) - float(run[0]) > 140.0, "틈에서 %.0fpx 앞에 선 순찰병이 %.0fpx 만 달리고 멈췄다" % [back, float(run[1]) - float(run[0])])
+		_foe(i).queue_free()
+		await _play(2)
+	_place(edge + 80.0, 350.0)
+	var s: int = _foes.size()
+	_spawn(SHIELD, Vector2(edge - 50.0, 340.0), {"roused": true, "face": 1})
+	var hits: int = _player.hits
+	await _play(80)
+	_expect(_player.hits > hits and _foe(s).global_position.x > edge, "방패병이 틈 앞에서 밀치기를 멈췄다. x=%.0f" % _foe(s).global_position.x)
+	_foe(s).queue_free()
+	await _play(2)
+	_place(edge + 260.0, 350.0)
+	var b: int = _foes.size()
+	_spawn(BOMBER, Vector2(edge - 150.0, 340.0), {"roused": true, "face": 1})
+	await _play(150)
+	_expect(not _alive(_foe(b)) or _foe(b).global_position.x > edge + 20.0, "폭탄병이 틈 앞에서 멈췄다. x=%.0f" % (_foe(b).global_position.x if _alive(_foe(b)) else 0.0))
+	if _alive(_foe(b)):
+		_foe(b).queue_free()
+	await _play(2)
+	_plank(2000.0, 350.0, 300.0)
+	_plank(2340.0, 350.0, 400.0)
+	for back in [40.0, 48.0, 56.0, 64.0, 72.0, 80.0, 88.0, 96.0, 104.0]:
+		_place(2360.0, 350.0)
+		var w: int = _foes.size()
+		_spawn(PATROL, Vector2(2300.0 - back, 340.0), {"roused": true, "face": 1})
+		var red: Array = [0]
+		await _play(40, func(_f: int) -> void:
+			if _state(w) == PatrolBehavior.State.TELEGRAPH:
+				red[0] = int(red[0]) + 1)
+		_expect(int(red[0]) == 0, "40px 벌어진 틈에서 %.0fpx 앞에 선 순찰병이 건너편 요원에게 달려들려고 번쩍였다" % back)
+		_foe(w).queue_free()
+		await _play(2)
 
 # 내려오는 셔터 밑에 적이 서 있으면 셔터가 기다린다. 그대로 내려오면 적이 바닥 속으로 밀려 들어간다.
 # 닫히는 문의 옆에 붙어 선 적은 문을 붙들지 않는다.

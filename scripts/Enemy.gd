@@ -82,6 +82,8 @@ const EDGE_LOOKAHEAD_Y: float = 80.0
 # 달려들기를 시작하려면 앞으로 이만큼은 바닥이 있어야 한다(can_rush). 끝에서 36px 앞에 서므로 적어도 44px 은 달린다.
 # 이보다 짧으면 붉게 번쩍인 뒤 그 자리에 서 버려서 공격이 고장 난 것처럼 보인다.
 const RUSH_ROOM: float = 80.0
+# 두 발판 사이의 이만한 틈은 끊긴 바닥으로 치지 않는다(cliff_ahead). 몸의 너비가 28~44px 이라 걸쳐서 지나간다.
+const NARROW_GAP: float = 12.0
 
 # 도감 · 화면 안에 들어와야 트리거되도록 거리/높이 제한
 const ENCOUNTER_X_LIMIT: float = 480.0
@@ -458,15 +460,19 @@ func has_ground_ahead(check_dir: int, lookahead: float = EDGE_LOOKAHEAD_X) -> bo
 	var origin: Vector2 = global_position + Vector2(float(check_dir) * lookahead, -6.0)
 	return not is_clear(origin, origin + Vector2(0.0, EDGE_LOOKAHEAD_Y))
 
+# 달려가는 앞이 끊겼는가. 걷는 적은 좁은 틈에서도 돌아서지만, 달려들던 적이 거기서 서 버리면 공격이 고장 난 것처럼 보인다.
+func cliff_ahead(lookahead: float = EDGE_LOOKAHEAD_X) -> bool:
+	return not has_ground_ahead(dir, lookahead) and not has_ground_ahead(dir, lookahead + NARROW_GAP)
+
 # 보고 있는 쪽으로 gap 만큼 떨어진 요원에게 달려들 수 있는가. 사이의 바닥이 끊겼으면 닿지도 못하고 턱에서 멈춘다.
 func can_rush(gap: float) -> bool:
 	var reach: float = maxf(gap, RUSH_ROOM)
 	var at: float = EDGE_LOOKAHEAD_X
 	while at < reach:
-		if not has_ground_ahead(dir, at):
+		if cliff_ahead(at):
 			return false
-		at += EDGE_LOOKAHEAD_X
-	return has_ground_ahead(dir, reach)
+		at += NARROW_GAP * 2.0   # 이보다 성기게 보면 사이에 낀 틈을 건너뛴다
+	return not cliff_ahead(reach)
 
 # 사냥 모드 · 진행 방향 벽(부서지는 엄폐 등)에 막히면 반전 대신 짧은 도약으로 타넘는다.
 # 지면+벽 접촉일 때만 발동, 도약 중(공중)엔 재발동 없음.

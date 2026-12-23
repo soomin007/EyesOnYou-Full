@@ -102,7 +102,7 @@ func _run(speed: float) -> void:
 		sprinting = false
 		return
 	# 농성 맵은 평지라 발판 끝을 보지 않는다(엄폐 꼭대기에서 굳지 않게).
-	if not e.hunt and not e.has_ground_ahead(e.dir) and not _drop_ahead():
+	if not e.hunt and e.cliff_ahead() and not _drop_ahead():
 		sprinting = false
 		return
 	e.velocity.x = stride
@@ -119,7 +119,7 @@ func _drop_ahead() -> bool:
 
 func _tick_arming(delta: float) -> void:
 	e.velocity.x = move_toward(e.velocity.x, 0.0, SKID * delta)
-	if e.is_on_floor() and not e.has_ground_ahead(e.dir):
+	if e.is_on_floor() and e.cliff_ahead():
 		e.velocity.x = 0.0
 	state_timer -= delta
 	# 깜빡임 · 시간이 줄수록 빨라짐
