@@ -17,6 +17,8 @@ const SCREEN := Vector2(1280.0, 720.0)
 var _job: Dictionary = {}
 var _set: Dictionary = {}
 var _lamps: int = 0
+var _near: float = 90.0         # 정답을 구울 때 이보다 앞에 있는 것은 자른다. 앞쪽 실루엣(front)이 있는 방에서만 멀리 밀어 둔다
+var _far: float = 9000.0        # 정답을 구울 때 광선이 닿는 거리. 방 파일의 자리 가운데 가장 먼 것을 따른다
 
 func _ready() -> void:
 	GameState.persist_blocked = true   # 하니스 의무 플래그(실사용자 저장 보호)
@@ -39,6 +41,9 @@ func _run() -> void:
 	for name_ in zones:
 		if (zones[name_] as Dictionary).has("together"):
 			kit.loose[name_] = zones[name_]["together"]
+		_far = maxf(_far, float((zones[name_] as Dictionary).get("far", 0.0)))
+	if zones.has("front"):
+		_near = 1200.0
 	room.build(kit)
 	var data: Dictionary = kit.pack()
 	_lamps = int(data["n_lamp"])
@@ -171,7 +176,7 @@ func _one_eye(tr: RefCounted, i: int, mode: int) -> void:
 	var c: Array = (_job["cams"] as Array)[i]
 	var cam := Vector2(float(c[0]), float(c[1]))
 	var scale: float = float(_job["cam_scale"]) if mode == Tracer.TRUTH else float(_job["depth_scale"])
-	var j: Dictionary = {"eye": cam - Vector2(0.0, Kit.EYE_UP), "one": true, "far": 9000.0}
+	var j: Dictionary = {"eye": cam - Vector2(0.0, Kit.EYE_UP), "one": true, "far": _far, "near": _near}
 	_options(tr, j)
 	var at: Vector2 = cam - SCREEN * 0.5
 	var size := Vector2i((SCREEN * scale).round())
@@ -199,7 +204,7 @@ func _options(tr: RefCounted, j: Dictionary) -> void:
 	var eye: Vector2 = j["eye"]
 	var one: bool = bool(j.get("one", false)) or int(j.get("axis", 1)) == 0      # 옆면은 한 자리에서, 앞면과 누운 면은 가로로 나란히 본다
 	tr.option(0, Vector4(eye.y, Kit.EYE_D, eye.x, 1.0 if one else 0.0))
-	tr.option(1, Vector4(float(j.get("z", 0.0)), float(j.get("lens", 0.0)), float(j.get("focus", 0.0)), float(j.get("near", 90.0))))
+	tr.option(1, Vector4(float(j.get("z", 0.0)), float(j.get("lens", 0.0)), float(j.get("focus", 0.0)), float(j.get("near", 1200.0 if str(j.get("zone", "")) == "front" else 90.0))))
 	var also: int = Kit.MOVER if str(j.get("sprite", "")) != "" else 0
 	tr.option(2, Vector4(float(_lamps), float(Kit.SEE), float(Kit.SOLID | also), float(j.get("lights", o["lights"]))))
 	# 안개는 자리마다 따로 적을 수 있다. 아주 먼 자리는 방의 값으로는 안개에 다 묻힌다

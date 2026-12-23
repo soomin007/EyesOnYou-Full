@@ -183,7 +183,8 @@ def look_of(room: str) -> dict:
 
 
 FAINT = 0.009                                                      # 화면 색으로 두 단계 남짓
-AWAY = ("sky", "far")                                              # 초점 밖의 먼 자리. 여러 깊이를 한 장에 모으고, 폭발의 빛을 덜 받는다
+AWAY = ("sky", "far")                                              # 초점 밖의 먼 자리. 여러 깊이를 한 장에 모으고, 게임에서 안개가 천천히 흐른다
+FRONT = "front"                                                    # 사람보다 앞에 놓는 자리. 화면 맨 아래의 어두운 것만 둔다
 PLAIN = {"lift": 0.0, "open": 1.0}                                 # 더하는 빛은 그늘을 띄우지 않는다. 띄우면 빛줄기의 둘레가 뿌옇게 넓어진다
 
 
@@ -492,7 +493,7 @@ def split(solid: list[Part], cuts: dict[int, set[float]]) -> tuple[list[Piece], 
     pieces: list[Piece] = []
     of: dict[int, list[int]] = {}
     for i, p in enumerate(solid):
-        top = 1000.0 if p.sprite else 0.0                          # 움직이는 것은 되도록 나중에 그린다. 붙박이를 덜 나누게 된다
+        top = 5000.0 if p.zone == FRONT else 1000.0 if p.sprite else 0.0      # 움직이는 것은 되도록 나중에 그린다. 붙박이를 덜 나누게 된다
         if p.axis < 0:
             of[i] = [len(pieces)]
             pieces.append(Piece(p, p.panels, p.z + top))
@@ -939,11 +940,11 @@ def grid_cams(view: list, nx: int = 23, rows: int = 3) -> list[tuple[float, floa
 def slips(d: Path, order: list[Piece], cams: list[tuple[float, float]], out: Path | None) -> list[tuple]:
     """카메라 자리마다 포갠 그림과 정답이 몇 px 어긋나는지 잰다. 그림의 시차가 그 점의 진짜 시차와 다르면 화면에서 그만큼 밀려 보인다.
     돌려주는 것은 2px 넘게 어긋난 덩어리들의 [넓이(px), 카메라, 화면 자리, 그려진 그림, 그 깊이, 진짜 깊이, 어긋난 거리]다.
-    먼 홀(far)은 일부러 여러 깊이를 한 장에 모았으므로 따로 센다."""
+    먼 홀(far)과 앞에 놓은 것(front)은 일부러 흐리고 여러 깊이를 한 장에 모았으므로 따로 센다."""
     k = 1.0
     bad = []
     share, apart, leaks, slim = [], [], 0, 0
-    away = np.array([p.part.zone in AWAY for p in order] + [False])
+    away = np.array([p.part.zone in AWAY + (FRONT,) for p in order] + [False])
     for i, cam in enumerate(cams):
         raw = read(d, f"depth_{i}", "color")                       # [시차, 그림 번호, 무엇이든 맞았는가, 옆면을 따로 굽는 덩어리인가]
         hit, true = raw[..., 2] > 0.5, raw[..., 0]
@@ -977,7 +978,7 @@ def slips(d: Path, order: list[Piece], cams: list[tuple[float, float]], out: Pat
                 continue
             m = lab == j
             which = np.bincount(name[m] + 1).argmax() - 1
-            if which >= 0 and order[which].part.zone in AWAY and float(np.median(off[m])) < 12.0:
+            if which >= 0 and away[which] and float(np.median(off[m])) < 12.0:
                 continue
             part = order[which].part.name if which >= 0 else "(빈 곳)"
             bad.append((int(stat[j, 4] / k / k), cam, (int(stat[j, 0] / k), int(stat[j, 1] / k), int(stat[j, 2] / k), int(stat[j, 3] / k)), part,
@@ -1311,7 +1312,7 @@ def surface(p: Part, d: Path) -> tuple[np.ndarray, np.ndarray | None]:
         rgb = bleed(rgb / np.maximum(al, 0.02)[..., None], al)
         body = bleed(body, al)
     body = cv2.resize(body, ((p.w + 1) // 2, (p.h + 1) // 2), interpolation=cv2.INTER_AREA)
-    if p.zone in AWAY:                                             # 흐린 가장자리에는 표본의 잡음이 남는다. 눈에는 띄지 않으면서 파일만 키우므로 고른다
+    if p.zone in AWAY + (FRONT,):                                  # 흐린 가장자리에는 표본의 잡음이 남는다. 눈에는 띄지 않으면서 파일만 키우므로 고른다
         al = cv2.GaussianBlur(al, (0, 0), 0.8)
     return np.concatenate([np.sqrt(np.clip(rgb, 0.0, 1.0)), al[..., None]], -1).astype(np.float32), body
 
@@ -1440,8 +1441,9 @@ def cmd_pack(a: argparse.Namespace) -> int:
     for n, page in sorted(by):
         piece = order[n]
         p = piece.part
-        if not draw or draw[-1]["page"] != f"a{page}" or draw[-1]["sprite"] != p.sprite:
-            draw.append({"page": f"a{page}", "sprite": p.sprite, "parts": []})
+        kind = {"page": f"a{page}", "sprite": p.sprite, **({"front": True} if p.zone == FRONT else {})}
+        if not draw or any(draw[-1].get(k) != kind.get(k) for k in ("page", "sprite", "front")):
+            draw.append({**kind, "parts": []})
         flag = (FLAG["floor"] if p.look == "floor" else 0) | (FLAG["far"] if p.zone in AWAY else 0) | (FLAG["add"] if p.add else 0) | (FLAG["beam"] if p.kind == "beam" else 0)
         if p.axis >= 0 and not p.add:
             flag |= FLAG["x"] if p.axis == 0 else FLAG["y"]

@@ -11,6 +11,7 @@ extends Node2D
 const SHADER: String = "res://assets/shaders/baked.gdshader"
 const CLOUD: String = "res://assets/fx/cloud.png"
 const BOTTOM: int = -30                # 방 그림을 놓기 시작하는 z. 인물(0)보다 뒤에서 끝난다
+const FRONT: int = 6                   # 화면 맨 아래의 앞쪽 실루엣(방 파일의 front 자리)을 놓는 z. 인물과 탄보다 앞이다
 const ON_HOST: int = 999               # 발판의 그림을 발판과 같은 z 에 놓는다는 뜻
 const HUGE := Rect2(-100000.0, -100000.0, 200000.0, 200000.0)
 const SEATS: int = 12                  # 셰이더의 feet 와 같은 수
@@ -79,13 +80,16 @@ func _mount() -> void:
 	var hosts: Array = _rig.get("hosts", [])
 	var last: int = -1
 	for i in draw.size():
-		if not hosts.has(str(draw[i]["sprite"])):
+		if not hosts.has(str(draw[i]["sprite"])) and not draw[i].has("front"):
 			last = i
 	var z: int = BOTTOM
 	var lifted: bool = false           # 바로 앞의 덩어리가 발판의 것이었는가
 	for i in draw.size():
 		var e: Dictionary = draw[i]
 		var who: String = str(e["sprite"])
+		if e.has("front"):
+			add_child(_part(e, FRONT))
+			continue
 		if hosts.has(who):
 			# 발판의 그림은 발판 노드에 붙는다. 붙박이 사이에 끼는 것(승강탑의 두 틀 사이를 지나는 팔)만 z 를 따로 받는다
 			if i < last and not lifted:
