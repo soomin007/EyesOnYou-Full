@@ -526,6 +526,8 @@ func main_pipe(pts: Array, r: float, foot: float, o: Dictionary = {}) -> void:
 		var b: Vector3 = pts[i + 1]
 		var dir: Vector3 = (b - a).normalized()
 		var l: float = (b - a).length()
+		if absf(dir.z) > 0.7 and l > r * 5.0:
+			print("[BAKE] 관이 앞뒤로 %d px 뻗어 있다(x %d, y %d). 옆에서 보면 몸통이 사라지고 이음 테만 뜬다. 땅이나 천장으로 보내거나 화면과 나란히 놓는다" % [int(l), int(a.x), int(a.y)])
 		var t: float = r * 1.9 if i > 0 else 4.0
 		while t < l - (r * 1.6 if i < pts.size() - 2 else 2.0):
 			if flat:

@@ -96,7 +96,9 @@ func remnant(x0: float, x1: float, y: float, foot: float, z0: float, z1: float =
 	var at: Array = o.get("feet", [lerpf(x0, x1, 0.5)] if x1 - x0 < 150.0 else [lerpf(x0, x1, 0.24), lerpf(x0, x1, 0.74)])
 	k.put(Kit.S.RAGGED, Vector3((x0 + x1) * 0.5, y + thick + 8.0, mid), Vector3((x1 - x0) * 0.5 - 18.0, 9.0, half * 0.8), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.78, "a": Vector4(10.0, 7.0, 1.0, 0.0), "r": 0.6, "wear": 0.8, "b": Vector4(0.0, 0.0, 1.0, 0.5)})
 	for e in at:
+		_open(Vector3(float(e) - half, y + thick, mid - half), Vector3(float(e) + half, foot, mid + half), {"sides": "lr", "tol": 7.0})      # 비켜서면 기둥의 옆면이 드러난다
 		k.put(Kit.S.ROCK, Vector3(float(e), (y + thick + foot) * 0.5, mid), Vector3(half, (foot - y - thick) * 0.5, half), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.56, "a": Vector4(5.0, 14.0, 0.0, 0.0), "r": 1.0, "wear": 0.8, "b": Vector4(0.0, 0.0, 1.0, 0.5)})
+		_shut()
 	settle(was)
 
 # 앞벽이 떨어져 나가 층마다 방의 속이 드러난 건물. 인형의 집처럼 앞에서 들여다보인다. 왼쪽은 서 있고, 위로 갈수록 오른쪽이 더 떨어져 나갔다.

@@ -107,6 +107,15 @@ func settle(from: int, hole: Rect2 = Rect2(), z: float = 0.0, deep: float = 0.0)
 			k._p[i]["fold"] = k.folds.size() - 1
 		k.unfold()
 
+# 접힌 면을 연다. k.unfold() 로 닫는다. 앞 끝이 옆으로 기운 면은 기운 쪽의 반대편에서 보아야 넓게 보인다.
+# 도구는 눈자리를 적지 않으면 늘 오른쪽에서 보므로, 오른쪽으로 기운 팔은 몇 px 너비로 구워졌다가 늘어나 뭉개진다.
+func _plane(a: Vector2, b: Vector2, y0: float, y1: float) -> void:
+	var tilt: float = (a.x - b.x) * (1.0 if a.y >= b.y else -1.0)
+	var eye: float = NAN
+	if absf(tilt) > 2.0 and absf(tilt) < absf(a.y - b.y) * 1.05:
+		eye = clampf((a.x + b.x) * 0.5 - signf(tilt) * (k.half.x - 20.0), float(k.view[0]), float(k.view[1]))
+	k.fold(a, b, y0, y1, eye)
+
 # 앞뒤로 뻗은 가늘거나 얇은 것이면 [앞 끝(x, z), 뒤 끝(x, z), 위, 아래] 를, 아니면 빈 배열을 돌려준다.
 func _arm(e: Dictionary, b: AABB) -> Array:
 	const REACH: float = 14.0      # 앞뒤로 이보다 길어야 한다
@@ -141,6 +150,7 @@ func _arm(e: Dictionary, b: AABB) -> Array:
 # 따로 구울 만큼 넓게 보이는 면. 화면 끝에서 옆면은 깊이의 0.46 배, 윗면과 아랫면은 0.23 배까지 드러난다.
 func _sides(e: Dictionary, b: AABB) -> String:
 	const SEEN: float = 300.0      # 화면에서 이만큼(제곱 px) 안 되면 굽지 않는다
+	const EDGE: float = 170.0      # 옆면은 더 작아도 굽는다. 화면 끝에 놓이면 그 자리가 뚫려 뒤가 비친다
 	if not int(e["s"]) in [Kit.S.BOX, Kit.S.HBEAM, Kit.S.CHANNEL, Kit.S.ANGLE, Kit.S.WAVE, Kit.S.GRATE, Kit.S.RAGGED, Kit.S.ROCK] or b.size.z < (100.0 if int(e["s"]) == Kit.S.ROCK else 16.0):
 		return ""
 	var q := Basis(e["q"] as Quaternion)
@@ -149,7 +159,7 @@ func _sides(e: Dictionary, b: AABB) -> String:
 		if maxf(a.x, maxf(a.y, a.z)) < 0.9995:
 			return ""
 	var out: String = ""
-	if b.size.y > 6.0 and 0.46 * b.size.z * b.size.y > SEEN:
+	if b.size.y > 5.0 and 0.46 * b.size.z * b.size.y > EDGE:
 		out += "lr"
 	if 0.23 * b.size.z * b.size.x > SEEN:
 		out += "bt"
@@ -192,10 +202,11 @@ func _ringed(rest: Array, made: Array) -> Array:
 		var r: Rect2 = e[1]
 		var z: float = e[0]
 		var at: int = -1
+		var ring: bool = r.get_area() < 700.0 and r.size.x < 30.0 and r.size.x < r.size.y * 3.0 + 4.0      # 비계의 가로대처럼 옆으로 긴 것은 접힌 면에 넣으면 실금이 되어 사라진다
 		for g in made:
 			var a: Vector2 = g[0]
 			var b: Vector2 = g[1]
-			if r.get_area() < 700.0 and absf(a.x - b.x) < 2.0 and absf(r.get_center().x - a.x) < 4.0 and z < a.y - 3.0 and z > b.y - 1.0 and r.position.y > float(g[2]) - 5.0 and r.end.y < float(g[3]) + 5.0:
+			if ring and absf(a.x - b.x) < 2.0 and absf(r.get_center().x - a.x) < 4.0 and z < a.y - 3.0 and z > b.y - 1.0 and r.position.y > float(g[2]) - 5.0 and r.end.y < float(g[3]) + 5.0:
 				at = int(g[5])
 		if at >= 0:
 			k._p[int(e[2])]["fold"] = at
@@ -228,7 +239,7 @@ func _lean(arms: Array) -> Array:
 		g[3] = maxf(float(g[3]), float(e[3]))
 		(g[4] as Array).append(int(e[4]))
 	for g in made:
-		k.fold(g[0], g[1], float(g[2]) - 1.0, float(g[3]) + 1.0)
+		_plane(g[0], g[1], float(g[2]) - 1.0, float(g[3]) + 1.0)
 		var n: int = k.folds.size() - 1
 		k.unfold()
 		g.append(n)
@@ -381,7 +392,7 @@ func wall_with(x0: float, x1: float, y0: float, y1: float, z: float, mat: int, o
 
 # 실내의 천장과 바닥. 보는 쪽의 면은 건물을 자른 단면이고, 화면 밖까지 채우므로 검은 틈이 남지 않는다. 뒷벽은 wall_with 로 따로 세운다.
 # top 은 천장의 아랫면, ground 는 바닥의 윗면, back 은 뒷벽의 z 다. x0 과 x1 은 방의 양 끝보다 160 넘게 더 나가야 카메라가 끝에 붙었을 때 모서리가 보이지 않는다.
-# o: z1(앞 끝 9), roof_z(천장의 앞 끝. 적지 않으면 z1), deep(뒷벽 너머로 더 들어가는 깊이 60), up(천장 위를 채우는 높이 460), down(바닥 아래를 채우는 깊이 280), slab(단면에 보이는 판의 두께 26),
+# o: z1(앞 끝 9), roof_z(천장의 앞 끝. 적지 않으면 z1), deep(뒷벽 밑으로 더 들어가는 깊이 4. 벽 너머가 훤히 보이는 방만 늘린다), up(천장 위를 채우는 높이 460), down(바닥 아래를 채우는 깊이 280), slab(단면에 보이는 판의 두께 26),
 #    earth(판 너머가 흙인가. false 면 물러난 콘크리트. true), mat(바닥의 재질 M.FLOOR), floor(바닥의 재질값), roof(천장의 재질값), lip(true),
 #    gaps(천장에 뚫을 네모의 배열. Rect2(x, z, 너비, 깊이)이고 격자나 맨홀 자리다. 앞의 단면은 뚫리지 않는다), pits(바닥에 낼 물길이나 구덩이의 네모. gaps 와 같은 꼴), spikes(배치 자료의 가시들. 바닥에 난 것만 골라 도랑을 내고 가시를 세운다), pit(그 깊이 60)
 #    ground(배치 자료 map. 주면 바닥은 p.ground 가 깐다. 컨베이어가 있는 방에서 쓴다. 그때는 pits, spikes, lip 을 보지 않고, rig() 의 slab 둘째 수는 바닥 + 66 이다)
@@ -389,7 +400,7 @@ func wall_with(x0: float, x1: float, y0: float, y1: float, z: float, mat: int, o
 func hall(x0: float, x1: float, top: float, ground: float, back: float, o: Dictionary = {}) -> int:
 	var z1: float = float(o.get("z1", 9.0))
 	var zr: float = float(o.get("roof_z", z1))
-	var zb: float = back - float(o.get("deep", 60.0))
+	var zb: float = back - float(o.get("deep", 4.0))      # 벽 밑으로 더 들어가면 벽에 난 굴과 아치의 제 바닥을 이 판이 덮어 그린다
 	var t: float = float(o.get("slab", 26.0))
 	var up: float = top - float(o.get("up", 460.0))
 	var down: float = ground + float(o.get("down", 280.0))
@@ -418,10 +429,11 @@ func hall(x0: float, x1: float, top: float, ground: float, back: float, o: Dicti
 		_core(Vector3(x0, ground + 62.0, zb), Vector3(x1, down, z1 - inset), fill_mat, fill)
 		return whole
 	var pits: Array = o.get("pits", [])
+	var bare: Array = pits.map(func(e: Rect2) -> Rect2: return Rect2(e.position.x, zb, e.size.x, e.end.y - zb) if e.position.y < back + 1.0 else e)      # 벽에 닿는 물길은 벽 밑까지 비운다
 	var teeth: Array = teeth_on(o.get("spikes", []), x0, x1, ground - 6.0)
 	var grooves: Array = teeth.map(func(e: Dictionary) -> Rect2: return _groove(e, x0, x1, back, z1))
 	var under: int = _open(Vector3(x0, ground, zb), Vector3(x1, ground + t, z1), {"sides": "t", "look": "floor", "hollow": true})
-	for e in _notched(_around(x0, x1, zb, z1, pits), grooves):
+	for e in _notched(_around(x0, x1, zb, z1, bare), grooves):
 		var c: Vector4 = e
 		k.block(Vector3(c.x, ground, c.z), Vector3(c.y, ground + t, c.w), int(o.get("mat", Kit.M.FLOOR)), tiles)
 	for e in grooves:      # 도랑 밑의 콘크리트와 양옆의 흰 빗금
@@ -434,7 +446,7 @@ func hall(x0: float, x1: float, top: float, ground: float, back: float, o: Dicti
 	_shut()
 	for i in teeth.size():
 		_teeth(teeth[i], grooves[i], ground, under)
-	for e in _around(x0, x1, zb, z1, pits):
+	for e in _around(x0, x1, zb, z1, bare):
 		var c: Vector4 = e
 		_core(Vector3(c.x, ground + t - 4.0, c.z), Vector3(c.y, down, c.w - (inset if c.w > z1 - 0.1 else 0.0)), fill_mat, fill)
 	var bed: float = ground + float(o.get("pit", 60.0))
@@ -607,7 +619,7 @@ func _deck(x0: float, x1: float, y: float, z0: float, z1: float, o: Dictionary) 
 	if bool(o.get("lip", true)):
 		lip(x0, x1, y, 3.6, z1)
 	_shut()
-	if (z1 - z0) * 0.46 * 6.0 > 260.0:      # 깊은 판은 옆테가 눈에 들어온다
+	if (z1 - z0) * 0.46 * 6.0 > 140.0:      # 깊은 판은 옆테가 눈에 들어온다. 굽지 않으면 판의 귀퉁이가 뚫려 뒤가 비친다
 		for side in ["l", "r"]:
 			k.face(m, str(side), Vector3(x0, y, z0), Vector3(x1, y + 6.0, z1))
 
@@ -738,7 +750,8 @@ func lens(at: Vector3, u: Vector3, v: Vector3, dir: Vector3, power: float, o: Di
 	k.kind = Kit.LENS
 	k.put(Kit.S.BOX, at, half, Kit.M.LAMP, {"quat": q, "tint": _glass(o), "b": Vector4(float(o.get("shine", 6.0)), 0.0, 0.0, 0.0), "r": 0.1})
 	k.kind = keep
-	k.rect_light(at + d * 0.7, u * 0.94, v * 0.94, d, o.get("col", AMBER), power, float(o.get("inner", 40.0)), float(o.get("outer", 76.0)), int(o.get("group", 1)))
+	k.rect_light(at + d * 0.7, u * 0.94, v * 0.94, d, o.get("col", AMBER), power, float(o.get("inner", 40.0)), float(o.get("outer", 76.0)), _own(o))
+	_airy(at, d * float(o.get("throw", 200.0)), minf(float(o.get("outer", 76.0)), 44.0), o)
 
 # 트인 하늘에서 내려오는 고른 빛. 그림자가 흐려서 달빛이 닿지 않는 앞면과 땅도 읽힌다. 야외 방의 바탕이고, 또렷한 그림자는 Night 의 moonlight 가 만든다.
 # y 는 재는 높이고 e 는 그 높이의 뒷벽(z -240)이 받는 세기다. 땅과 발판의 윗면은 그 두 배쯤 받는다. 세로로 긴 방은 아래로 갈수록 저절로 어두워진다.
@@ -769,7 +782,8 @@ func globe(at: Vector3, r: float, on: bool, o: Dictionary = {}) -> void:
 func bulb(at: Vector3, r: float, power: float, o: Dictionary = {}) -> void:
 	globe(at, r, power > 0.0, o)
 	if power > 0.0:
-		k.ball_light(at, r, o.get("col", AMBER), power, int(o.get("group", 1)))
+		k.ball_light(at, r, o.get("col", AMBER), power, _own(o))
+		_airy(at - Vector3(0.0, 30.0, 0.0), Vector3(0.0, 96.0, 0.0), 42.0, o)
 
 # 갓등. at 은 갓의 아래 테 가운데, r 은 갓의 반지름, stem 은 갓에서 위로 올라가는 대의 길이다. 갓이 위로 가는 빛을 막아 아래에만 원이 생긴다.
 # o: group, col, glass, shine, tint, rope(true 면 대가 아니라 전선으로 매단다)
@@ -786,8 +800,25 @@ func shade_lamp(at: Vector3, r: float, power: float, stem: float = 20.0, o: Dict
 		post(at.x, at.y - h - stem, at.y - h - 4.0, at.z, 1.1, tint * 0.9)
 	globe(at - Vector3(0.0, r * 0.12, 0.0), r * 0.27, power > 0.0, o)
 	if power > 0.0:
-		k.rect_light(at + Vector3(0.0, 0.6, 0.0), Vector3(r * 0.42, 0.0, 0.0), Vector3(0.0, 0.0, r * 0.42), Vector3(0.0, 1.0, 0.0), o.get("col", AMBER), power, float(o.get("inner", 48.0)), float(o.get("outer", 72.0)), int(o.get("group", 1)))
+		k.rect_light(at + Vector3(0.0, 0.6, 0.0), Vector3(r * 0.42, 0.0, 0.0), Vector3(0.0, 0.0, r * 0.42), Vector3(0.0, 1.0, 0.0), o.get("col", AMBER), power, float(o.get("inner", 48.0)), float(o.get("outer", 72.0)), _own(o))
+		_airy(at, Vector3(0.0, 200.0, 0.0), 44.0, o)
 	settle(was)
+
+# 등이 쓰는 빛 묶음. 번진 빛을 따로 굽는 등(o 의 glow)은 저마다 한 묶음을 쓴다. 벽의 그림이나 옆 등의 빛줄기에 같은 빛이 또 담기지 않게 하려는 것이다.
+func _own(o: Dictionary) -> int:
+	return int(o.get("group", 16 << ((o["glow"] as Array).size() % 4) if o.has("glow") else 1))
+
+# 등 둘레의 안개에 번진 빛을 따로 구워 등의 깊이에 얹는다. 안개의 빛은 그 뒤에 있는 벽의 그림에 함께 담기므로, 벽에서 떨어져 매달린 등은
+# 카메라가 옆에 섰을 때 번진 빛만 등에서 30~60px 벌어진다. 그런 등에는 o 에 "glow": glow 를 적는다. glow 는 방 파일의 beams() 가 돌려주는 배열이다.
+# from 은 빛줄기의 위 끝, way 는 뻗는 쪽과 길이, wide 는 퍼지는 각도의 반이다.
+func _airy(from: Vector3, way: Vector3, wide: float, o: Dictionary) -> void:
+	if not o.has("glow"):
+		return
+	var list: Array = o["glow"]
+	var to: Vector3 = from + way
+	if absf(way.y) < 24.0:      # 빛줄기의 깊이는 높이를 따라 바뀐다. 거의 가로로 뻗는 것은 한 깊이에 놓는다
+		to = Vector3(to.x, from.y + (24.0 if way.y >= 0.0 else -24.0), from.z)
+	list.append({"name": "lamp%d" % list.size(), "from": from, "to": to, "wide": wide, "fog_lights": _own(o), "order": [[minf(from.z, to.z), 1.0]]})
 
 # 벽에 붙은 둥근 작업등. 쇠망이 유리를 싸고, 전선관이 위로 올라가 feed 높이에서 벽으로 들어간다.
 func bulkhead(at: Vector3, r: float, power: float, feed: float = 40.0, o: Dictionary = {}) -> void:
