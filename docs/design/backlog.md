@@ -85,10 +85,6 @@ VEIL 은 방마다 그 방 이야기만 한다. 신뢰가 쌓인 뒤 조용한 �
 VEIL 의 표시를 끄는 방해 장치가 하는 일이 없어 보인다는 말을 듣고, 표시가 꺼지는 그늘에 자폭병을 숨겼다. 그래도 장치를 부순 순간에 돌아오는 것은 여느 적과 같다.
 둘레의 적을 한꺼번에 표시해 주는 보상을 생각해 두었다. 새 배치를 해 본 뒤에 정하고, 고칠 곳은 `scripts/enemy/JammerBehavior.gd` 와 `scripts/VeilSight.gd` 이다.
 
-### 엄폐물이 버티는 횟수
-차량 엄폐 통로의 차는 세 발에서 다섯 발이면 부서져서, 다섯 갈래로 쏘는 요원은 자기 엄폐물을 한 번에 부순다. 버티는 횟수를 늘리거나 함께 닿은 탄을 한 발로 세는 방법이 있다.
-고칠 곳은 `scripts/DestructibleCover.gd` 와 `scripts/maps/MapsGarage.gd`, 저지선은 `scripts/maps/MapsHazard.gd` 이다.
-
 ### 여러 번 하는 사람을 위한 판
 완주한 사람에게만 조건을 조금 바꾼 판이나 요원의 다른 색을 열어 주자는 생각이다. 첫 판은 건드리지 않는다. 밑그림은 [`pacing_expansion.md`](pacing_expansion.md) 4절에 있고, 할지는 사용자가 정한다.
 
