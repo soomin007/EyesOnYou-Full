@@ -45,7 +45,7 @@ const CASES: Array = [
 	"rule_rush_ledge",
 	"rule_shutter",
 	"rule_shutter_wait",
-	"rule_sniper_below",
+	"rule_sniper_below", "rule_sniper_landing", "rule_sniper_foot",
 	"rule_bomber_below",
 	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_turns_act1", "rule_turns_act5", "rule_turns_boss",
 	"rule_shove", "rule_shove_jump", "rule_bomber",
@@ -1214,6 +1214,51 @@ func _sc_rule_sniper_below() -> void:
 			seen[0] = int(seen[0]) + 1
 		seen[1] = way)
 	_expect(int(seen[0]) <= 3, "요원이 바로 밑에 서 있는 4초 동안 몸을 %d번 뒤집었다" % int(seen[0]))
+
+# 저지선의 저격 발판과 디딤판을 옮겨 놓은 자리(발판 255~425, 디딤판 465~575).
+func _nest_and_step() -> void:
+	_plank(255.0, FLOOR_Y - 300.0, 170.0)
+	_plank(465.0, FLOOR_Y - 132.0, 110.0)
+	_spawn(SNIPER, Vector2(340.0, FLOOR_Y - 330.0))
+
+# 쉬지 않고 뛰어 올라온 요원이 발판에 올라서는 순간 저격수의 몸에 닿지 않는다. 멀어지면 저격수는 다시 끝으로 나와 쏜다.
+func _sc_rule_sniper_landing() -> void:
+	_nest_and_step()
+	var top: float = FLOOR_Y - 300.0
+	var step: float = FLOOR_Y - 132.0
+	var near: Array = [INF, 0.0]         # 올라서는 동안 가장 가까웠던 거리, 디딤판에 오를 때 저격수가 서 있던 자리
+	await _play(330, func(f: int) -> void:
+		_walk([[0, 800], [200, 800], [245, 620], [256, 580, step - 24.0], [267, 530, step], [279, 480, top - 20.0], [290, 437, top]], f)
+		if f == 245:
+			near[1] = _foe(0).global_position.x
+		if f >= 267:
+			near[0] = minf(float(near[0]), _foe(0).global_position.distance_to(_player.global_position)))
+	_expect(float(near[1]) > 400.0, "저격수가 발판 끝에 서 있지 않아 시험이 되지 않는다. x=%.0f" % float(near[1]))
+	_expect(float(near[0]) >= 45.0, "올라서는 요원과 저격수의 거리가 %.0fpx 까지 줄었다(36px 안이면 다친다)" % float(near[0]))
+	var before: int = _brain(0).shots
+	_place(800.0)
+	await _play(300)
+	_expect(_brain(0).shots >= before + 2, "요원이 멀어졌는데 다시 끝으로 나와 쏘지 않는다. x=%.0f, 5초 동안 쏜 횟수 %d" % [
+			_foe(0).global_position.x, _brain(0).shots - before])
+
+# 디딤판에 서 있거나 그 언저리에서 뛰기만 하는 요원 위에서 저격수가 왔다 갔다 하지 않는다.
+func _sc_rule_sniper_foot() -> void:
+	_nest_and_step()
+	for spot in [[470.0, 132.0, 0.0], [530.0, 132.0, 0.0], [500.0, 0.0, 192.0]]:     # 자리, 바닥에서 띄운 높이, 뛰는 높이
+		var x: float = spot[0]
+		var up: float = spot[1]
+		var leap: float = spot[2]
+		_place(800.0)
+		await _play(150)
+		var seen: Array = [0, 0.0]   # 걷는 쪽을 바꾼 횟수, 마지막으로 걸은 쪽
+		await _play(420, func(f: int) -> void:
+			var k: float = float(f % 46) / 46.0      # 0.77초마다 한 번 뛴다
+			_place(x, FLOOR_Y - up - leap * 4.0 * k * (1.0 - k))
+			var way: float = signf(_foe(0).velocity.x)
+			if way != 0.0 and way != float(seen[1]):
+				seen[0] = int(seen[0]) + 1
+				seen[1] = way)
+		_expect(int(seen[0]) <= 2, "요원이 (%.0f, %.0f)에 머문 7초 동안 걷는 쪽을 %d번 바꾸었다" % [x, up, int(seen[0])])
 
 # 곧게 뛰어오른 요원 밑에 들어온 폭탄병이 좌우로 떨지 않는다. 저격수와 같은 까닭이다.
 func _sc_rule_bomber_below() -> void:
