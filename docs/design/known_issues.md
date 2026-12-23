@@ -833,7 +833,7 @@
   PAUSABLE 호스트(RouteMap/Stage)의 `_unhandled_input`에 두면, 연 뒤(paused=true)엔 닫는 ESC가
   호스트에 도달하지 않아 안 닫힌다(헤드리스 재현 확인, 2026-06-15). → 메뉴 *씬*(게임 로직 없는 RouteMap)은
   `process_mode = PROCESS_MODE_ALWAYS`로 둬 paused 중에도 ESC를 받게. Stage처럼 ALWAYS로 못 두는
-  게임플레이 호스트는 ESC는 열기만, 닫기는 "계속하기" 버튼(ALWAYS)에 맡기는 게 현재 동작.
+  게임플레이 호스트는 열기만 맡고, 닫는 키는 멈춤 메뉴 자신(PausePage, ALWAYS)이 받는다(2026-12-23, RuleSmoke ㉓).
   ALWAYS로 둘 땐 `_input`이 paused 중 SPACE를 소비하지 않게 가드(일시정지 메뉴 버튼 ui_accept 보호).
 
 - **헤드리스 `-s` SceneTree 스크립트에선 오토로드가 컴파일 타임에 안 보일 수 있다.**

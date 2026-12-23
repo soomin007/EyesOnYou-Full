@@ -41,12 +41,13 @@ static func show(host: Node, on_picked: Callable) -> CanvasLayer:
 	return layer
 
 static func _finish(layer: CanvasLayer, picked_id: String, on_picked: Callable) -> void:
+	if not is_instance_valid(layer) or layer.is_queued_for_deletion():
+		return   # 화면이 멈칫한 사이에 두 번 눌려도 한 번만 정한다
 	if picked_id != "":
 		SfxPlayer.play("skill_pick")
+	layer.queue_free()
 	if on_picked.is_valid():
 		on_picked.call(picked_id)
-	if is_instance_valid(layer):
-		layer.queue_free()
 
 # ── 화면 ──────────────────────────────────────────────────
 class Page:
@@ -65,6 +66,7 @@ class Page:
 		add_child(_art)
 		_art.turn(str(DisposalChoiceOverlay._choices()[0].get("id", "")))
 		_layout(GameState.INPUT_LOCKOUT_DURATION)
+		UiKit.hold_clicks(self, GameState.INPUT_LOCKOUT_DURATION)
 		get_viewport().size_changed.connect(_layout.bind(0.05))
 		UiKit.enter(self, 0.0, 0.0, 0.4)
 

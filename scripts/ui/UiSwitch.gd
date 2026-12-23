@@ -46,6 +46,12 @@ func _on_toggled(on: bool) -> void:
 	var tw: Tween = create_tween()
 	tw.tween_method(_slide_to, _k, 1.0 if on else 0.0, 0.12).set_trans(Tween.TRANS_SINE)
 
+# 이 줄을 누르지 않았는데 상태가 바뀌었을 때 그 상태를 보여 준다. toggled 는 보내지 않는다.
+func follow(on: bool) -> void:
+	if on != button_pressed:
+		set_pressed_no_signal(on)
+		_on_toggled(on)
+
 func _write() -> void:
 	_state.text = str(_words[1 if button_pressed else 0])
 	_state.add_theme_color_override("font_color", UiKit.TEXT if button_pressed else UiKit.SOFT)

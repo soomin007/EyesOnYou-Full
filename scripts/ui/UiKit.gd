@@ -426,6 +426,15 @@ static func hover_focus(b: Button, hold_s: float = 0.0) -> void:
 		if Time.get_ticks_msec() - born >= int(hold_s * 1000.0) and not b.has_focus():
 			b.grab_focus())
 
+# 막 뜬 화면에 날아온 클릭과 탭을 secs 초 동안 받아 버린다. 마우스로 쏘던 손이나 대사를 넘기던 손이 방금 뜬 카드를 고르지 않게 한다.
+# 키와 패드는 GameState.arm_focus_with_delay 가 초점을 늦춰 같은 시간만큼 막는다. 고를 것을 모두 놓은 뒤에 부른다.
+static func hold_clicks(over: Node, secs: float) -> void:
+	var lid := Control.new()
+	lid.name = "ClickHold"
+	lid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	over.add_child(lid)
+	over.get_tree().create_timer(secs).timeout.connect(lid.queue_free)
+
 # 목록의 위아래 끝을 이어 초점이 막히지 않게 한다. vertical 이 거짓이면 좌우로 잇는다.
 static func ring_focus(items: Array, vertical: bool = true) -> void:
 	var n: int = items.size()

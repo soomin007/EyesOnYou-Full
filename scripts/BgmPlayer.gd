@@ -87,6 +87,8 @@ func _process(delta: float) -> void:
 # 트랙 전환. 같은 트랙이면 재시작하지 않음 (장면 전환 시 끊기지 않게).
 func play(track_id: String) -> void:
 	if track_id == _current_track and _players[_active_idx].playing:
+		_waiting = ""   # 받던 곡을 남겨 두면, 다 받는 순간 그 곡을 부르지 않은 화면에서 흐른다
+		set_process(false)
 		return
 	if not TRACKS.has(track_id):
 		stop()
@@ -219,5 +221,8 @@ func set_ducked(value: bool) -> void:
 	var active: Node = _players[_active_idx]
 	if _tween_duck != null and _tween_duck.is_valid():
 		_tween_duck.kill()
+	# 곡이 막 바뀌어 커지는 중이면 그 트윈도 끊는다. 둘이 함께 돌면 늦게 끝나는 쪽의 음량으로 남는다.
+	if _tween_in != null and _tween_in.is_valid():
+		_tween_in.kill()
 	_tween_duck = create_tween()
 	_tween_duck.tween_property(active, "volume_db", _target_db(), DUCK_FADE)

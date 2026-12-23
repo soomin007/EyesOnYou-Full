@@ -393,9 +393,15 @@ func arm_focus_with_delay(host: Node, first_btn: Button, delay: float = INPUT_LO
 	if wire_sfx and host != null:
 		SfxPlayer.wire_ui_buttons(host)
 	var btn_ref: WeakRef = weakref(first_btn)
+	var host_ref: WeakRef = weakref(host)
 	get_tree().create_timer(delay).timeout.connect(func() -> void:
 		var b := btn_ref.get_ref() as Button
-		if b != null and is_instance_valid(b):
+		if b == null or not b.is_inside_tree():
+			return
+		# 그사이 이 화면의 다른 단추가 초점을 가졌으면(위에 뜬 멈춤 메뉴, 마우스로 고른 칸) 빼앗지 않는다.
+		var now: Control = b.get_viewport().gui_get_focus_owner()
+		var here := host_ref.get_ref() as Node
+		if now == null or here == null or not here.is_ancestor_of(now):
 			b.grab_focus()
 	)
 
@@ -1187,12 +1193,13 @@ func save_settings() -> void:
 # Main.gd가 load_settings 직후 호출, Settings에서 값 바꿀 때도 호출.
 # 웹: 창 크기는 브라우저 캔버스가 정하므로 무시 · 전체화면만 적용(버튼 입력=사용자 제스처라 허용됨).
 func apply_display_settings() -> void:
+	if OS.has_feature("web"):
+		OrientationGuard.set_web_fullscreen(fullscreen)
+		return
 	if fullscreen:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		return
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-	if OS.has_feature("web"):
-		return
 	var idx: int = clampi(window_size_index, 0, WINDOW_SIZES.size() - 1)
 	var sz: Vector2i = WINDOW_SIZES[idx]
 	DisplayServer.window_set_size(sz)

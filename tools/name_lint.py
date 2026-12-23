@@ -17,7 +17,7 @@ get_child_count get_children set_script resource_path get_script instantiate rel
 set_deferred has_meta get_meta set_meta PRESET_FULL_RECT remove_child tree_exited ready bind z_index get_parent get_class
 can_instantiate source_code notification has_node get_node_or_null find_child layer collision_layer collision_mask grab_focus
 disabled monitoring rotation scale self_modulate material text value color texture playing frame offset zoom volume_db
-button_pressed velocity is_on_floor is_on_wall get_property_list""".split())
+button_pressed velocity is_on_floor is_on_wall get_property_list is_processing""".split())
 # 없어진 것이 정말 없는지 묻는 검사(RuleSmoke)와, 이름을 이어 붙여 부르는 자리(EnemyScenarios).
 ON_PURPOSE = {"dome_cap", "_decoy", "_sc_"}
 MEMBER = re.compile(r"^(?:@\w+(?:\([^)]*\))?\s+)*(?:static\s+)?(?:@\w+(?:\([^)]*\))?\s+)*(?:var|const|func|signal|enum|class)\s+(\w+)", re.M)
