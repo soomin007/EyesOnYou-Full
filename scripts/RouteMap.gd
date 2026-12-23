@@ -154,7 +154,7 @@ func _layout() -> void:
 	_build_panel(pw)
 	_refresh()
 	if had_focus:
-		(buttons[hovered_idx] as Button).grab_focus.call_deferred()
+		UiKit.focus_soon(buttons[hovered_idx] as Button)
 
 func _build_header(room: float) -> void:
 	var tight: bool = _tight()
@@ -661,7 +661,7 @@ func _unhandled_input(event: InputEvent) -> void:
 # 고르던 길로 초점을 돌려놓는다.
 func _refocus() -> void:
 	if hovered_idx < buttons.size():
-		(buttons[hovered_idx] as Button).grab_focus.call_deferred()
+		UiKit.focus_soon(buttons[hovered_idx] as Button)
 
 func _show_pause() -> void:
 	get_tree().paused = true

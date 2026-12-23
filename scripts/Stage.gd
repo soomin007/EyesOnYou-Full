@@ -263,6 +263,7 @@ func _build_player() -> void:
 
 func _build_camera() -> void:
 	camera = Camera2D.new()
+	camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	camera.zoom = Vector2(1.0, 1.0)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 6.0
@@ -437,7 +438,7 @@ func _camera_shake(magnitude: float, duration: float) -> void:
 		var oy: float = rng.randf_range(-magnitude, magnitude) * falloff
 		camera.offset = origin + Vector2(ox, oy)
 		await get_tree().create_timer(duration / float(steps), false).timeout
-		if not is_instance_valid(camera):
+		if not is_instance_valid(camera) or not is_inside_tree():
 			return
 	camera.offset = origin
 

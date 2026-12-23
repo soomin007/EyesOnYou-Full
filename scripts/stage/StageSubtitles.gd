@@ -34,6 +34,8 @@ func _floor_on_screen() -> float:
 
 # 자막창을 흔들거나 지직거리게 하지 않는다(2026-08-14 2차: 잠깐의 떨림조차 "글씨를 읽을 수 없다" 반려).
 func _show_veil_subtitle(message: String, duration: float, _plain_prefix: bool = false, fast_in: bool = false) -> void:
+	if not host.is_inside_tree():
+		return   # 방을 떠난 뒤에 도착한 말
 	SfxPlayer.play("veil_subtitle_in")
 	_ensure_talk()
 	# 14-1 가짜 클리어 이후(라이벌이 렌더를 쥔 구간) · 내 VEIL 의 말은 치는 도중에 끊긴다.
@@ -44,6 +46,8 @@ func _show_veil_subtitle(message: String, duration: float, _plain_prefix: bool =
 # §7 라이벌 VEIL 자막 · 내 VEIL(시안)과 색과 테두리로 가른다. 아직 정체를 모르므로 이름은 "?" 다.
 # 말할 때마다 화면을 번쩍이지 않는다(사용자 2026-08-14 2차). 글리치는 구조 비트(P2 진입, 가짜 클리어 찢김)에만 쓴다.
 func _show_rival_subtitle(message: String, duration: float) -> void:
+	if not host.is_inside_tree():
+		return
 	SfxPlayer.play("veil_subtitle_in")
 	_ensure_talk()
 	_talk.say("?", message, duration, 0.35)

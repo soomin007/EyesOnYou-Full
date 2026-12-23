@@ -77,7 +77,7 @@ def py_job(name: str, cmd: list[str]) -> tuple[str, bool, str, float]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--only", default="", help="lint,load,boot,inv,trap,jump,enemy,first,rule,bosses,rival,sentinel")
+    ap.add_argument("--only", default="", help="lint,load,boot,inv,trap,jump,enemy,first,mash,rule,bosses,rival,sentinel")
     ap.add_argument("--shots", default="")
     ap.add_argument("--trace", default="")
     ap.add_argument("--bosses", action="store_true")
@@ -143,6 +143,11 @@ def main() -> int:
                 for hand, path in (("wasd", "plain"), ("touch", "plain"), ("touch", "fall")):
                     fs.append(ex.submit(godot_job, f"first:{hand}_{path}", "tools/first_minutes.tscn",
                                         {"FIRST_WHO": "rusher", "FIRST_HAND": hand, "FIRST_PATH": path}, tmp, 120))
+            if want("mash"):
+                # 아무 키나 마구 누르며 돌아다니는 사람. 셋째는 폰처럼 손가락으로 누른다.
+                for seed, touch in (("1", ""), ("2", ""), ("3", "1")):
+                    fs.append(ex.submit(godot_job, f"mash:{seed}{'t' if touch else ''}", "tools/button_mash.tscn",
+                                        {"MASH_SEED": seed, "MASH_TOUCH": touch}, tmp, 280))
             if want("rule"):
                 for r in RULES:
                     fs.append(ex.submit(godot_job, f"rule:{r}", "tools/rule_smoke.tscn", {"SMOKE_ONLY": r}, tmp, 120))

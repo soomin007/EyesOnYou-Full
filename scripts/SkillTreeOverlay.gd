@@ -94,7 +94,7 @@ func _layout() -> void:
 		_picked = ""
 		for b in _limbs:
 			if str((b as Button).get_meta("sid")) == keep:
-				(b as Button).grab_focus.call_deferred()
+				UiKit.focus_soon(b as Button)
 	else:
 		_fresh_panel()
 		_detail.add_child(_say("스킬을 고르면 세 단계의 효과가 여기에 보입니다.", UiKit.SOFT))

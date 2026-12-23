@@ -18,3 +18,15 @@ var host: Stage
 func _init(stage: Stage) -> void:
 	host = stage
 	name = (get_script() as Script).get_global_name()
+
+# secs 초를 기다린다. 그사이에 방을 떠났으면 false 를 준다. 기다린 뒤에 할 일이 있으면 if not await rest(…): return 으로 쓴다.
+# 장면이 바뀌는 바로 그 프레임에 깨어나면 host 는 아직 살아 있어도 트리에 없어서 get_tree() 가 비어 있다.
+func rest(secs: float) -> bool:
+	await host.get_tree().create_timer(secs, false).timeout
+	return host.is_inside_tree()
+
+# 레벨업 창과 멈춤 메뉴가 닫힐 때까지 기다린다. 그사이에 방을 떠났으면 false 를 준다.
+func until_calm() -> bool:
+	while host.is_inside_tree() and (host.pending_levelup or host.get_tree().paused):
+		await host.get_tree().process_frame
+	return host.is_inside_tree()
