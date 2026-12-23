@@ -85,7 +85,18 @@ func rig() -> Dictionary:
 	for i in 25:      # 둥근 벽을 따라가는 물의 뒤 끝
 		var dx: float = lerpf(-WELL.z, WELL.z, float(i) / 24.0)
 		back.append(minf(FACE, WELL.y - sqrt(maxf(WELL.z * WELL.z - dx * dx, 0.0))))
-	var flood: Dictionary = {"from": LOWER, "parts": [[X0, WELL.x - WELL.z, 0.0, FACE], [WELL.x - WELL.z, WELL.x + WELL.z, 0.0, back], [WELL.x + WELL.z, X1, 0.0, FACE]]}
+	var stand: Array = [      # 물이 차오를 때 그 위로 솟아 뒤의 물을 가리는 것
+		[HOUSE.x, HOUSE.y, HOUSE.z - 9.0, GROUND, HOUSE.w, HOUSE_Z],
+		[PIPE.x - PIPE.z, PIPE.x + PIPE.z, CEIL, GROUND, PIPE.y - PIPE.z, PIPE.y + PIPE.z],
+	]
+	for d in wt.decks(map):
+		var e: Vector3 = d
+		if e.y > HOUSE.y and e.x < HOUSE.x and e.z > HOUSE.z:      # 계단집의 앞을 지나는 발판. 집에 막힌 오른쪽은 깊이가 얕다
+			stand.append([e.x, HOUSE.x, e.z, e.z + 9.0, BANK, WALK])
+			stand.append([HOUSE.x, e.y, e.z, e.z + 9.0, HOUSE_Z, WALK])
+		elif e.z > float(map["water_level"]["high_y"]) - 170.0:
+			stand.append([e.x, e.y, e.z, e.z + 9.0, BANK, WALK])
+	var flood: Dictionary = {"from": LOWER, "stand": stand, "parts": [[X0, WELL.x - WELL.z, 0.0, FACE], [WELL.x - WELL.z, WELL.x + WELL.z, 0.0, back], [WELL.x + WELL.z, X1, 0.0, FACE]]}
 	return {"devices": placed, "hosts": [], "ground": GROUND, "slab": [GROUND, GROUND + 12.0, WALK], "moves": [], "glim": glim, "flood": flood}
 
 func spots() -> Dictionary:

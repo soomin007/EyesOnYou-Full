@@ -32,6 +32,7 @@ uniform int feet_n = 0;
 uniform vec4 glim[4];                     // 물에 되비쳐 벽에 어른거리는 빛: xyz 물의 자리, w 번지는 거리
 uniform vec4 glim_col[4];                 // 그 빛의 색
 uniform int glim_n = 0;
+uniform float flood = 1000000.0;          // 차오른 물의 수면 높이. 떨어지는 물은 여기서 끝난다
 
 varying vec2 wp;                          // 화면에 보이는 자리
 varying vec2 lp;                          // 그림 속의 자리
@@ -108,7 +109,8 @@ float motes(vec2 p, float cell, float t) {
 }
 
 // 물에 되비쳐 벽에 어른거리는 빛. 서로 다르게 흐르는 두 결이 만나는 줄을 밝히면 그물 같은 무늬가 천천히 일렁인다. 물에서 멀수록 옅고, 수면 아래에는 없다.
-vec3 glimmer(vec3 at) {
+// 물 쪽을 보지 않는 면에는 닿지 않는다. 물보다 앞에 선 벽의 앞면이나 그 앞의 방 속이 그렇다.
+vec3 glimmer(vec3 at, vec2 uv) {
 	vec3 sum = vec3(0.0);
 	for (int i = 0; i < glim_n; i++) {
 		vec3 d = at - glim[i].xyz;
@@ -117,7 +119,11 @@ vec3 glimmer(vec3 at) {
 			vec2 u = vec2(at.x + at.z * 0.7, at.y * 0.62) * 0.0066;
 			float v = textureLod(cloud_tex, u + vec2(TIME * 0.019, TIME * 0.012), 0.0).r - textureLod(cloud_tex, u * 1.27 + vec2(0.4 - TIME * 0.015, 0.1 + TIME * 0.017), 0.0).r;
 			float line = max(1.0 - abs(v) * 5.0, 0.0);
-			sum += glim_col[i].rgb * (line * line * (1.0 - far) * (1.0 - far) * smoothstep(0.0, 26.0, -d.y));
+			vec3 b = textureLod(body, uv, 0.0).rgb;
+			vec3 n = vec3(b.rg * 2.0 - 1.0, 0.0);
+			n.z = sqrt(max(0.0, 1.0 - dot(n.xy, n.xy)));
+			float face = smoothstep(-0.2, 0.06, -dot(n, normalize(d))) * smoothstep(0.22, 0.45, b.g);
+			sum += glim_col[i].rgb * (line * line * (1.0 - far) * (1.0 - far) * smoothstep(0.0, 26.0, -d.y) * face * b.b * b.b * 5.0);
 		}
 	}
 	return sum;
@@ -177,6 +183,12 @@ void fragment() {
 		// 굵은 결과 가는 결이 다른 빠르기로 떨어진다
 		float s = textureLod(cloud_tex, vec2(at.x * 0.019, at.y * 0.0042 - TIME * 0.52), 0.0).r + textureLod(cloud_tex, vec2(at.x * 0.031 + 0.37, at.y * 0.0076 - TIME * 0.83), 0.0).r;
 		c *= max(0.4, 1.0 + (s - 1.0) * 1.1);
+		// 물이 차오르면 물줄기는 새 수면에 부딪혀 희게 부서지고, 그 아래로는 거품이 되어 금세 흩어진다
+		float deep = at.y - flood + (s - 1.0) * 9.0;
+		if (deep > -9.0) {
+			a *= 1.0 - smoothstep(4.0, 62.0, deep);
+			c += (c * 0.7 + 0.06) * smoothstep(-9.0, -1.0, deep) * (1.0 - smoothstep(4.0, 20.0, deep));
+		}
 	}
 	if ((f & ADD) != 0) {
 		if ((f & BEAM) != 0) {
@@ -217,11 +229,7 @@ void fragment() {
 			c = sqrt(c * c + add);
 		}
 		if (glim_n > 0 && !ground && (f & (WAVE | FALL)) == 0) {
-			vec3 g = glimmer(at);
-			if (g.r > 0.002) {
-				vec3 b = textureLod(body, UV, 0.0).rgb;
-				c += g * (b.b * b.b * 5.0 * smoothstep(0.22, 0.45, b.g));      // 아래에서 되비친 빛이라 위를 보는 면에는 닿지 않는다
-			}
+			c += glimmer(at, UV);
 		}
 	}
 	if ((f & FAR) != 0) {

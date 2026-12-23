@@ -32,6 +32,7 @@ var _age: float = 0.0
 var _floor: Array[ShaderMaterial] = [] # 바닥이 든 판. 인물과 이동 발판의 그림자를 받는다
 var _size: Dictionary = {}             # 노드마다 재어 둔 [반너비, 발까지의 높이]
 var _flood: MeshInstance2D = null      # 차오르는 물의 윗면
+var _brim: float = 1000000.0           # 그 물의 높이. 물이 없으면 아주 낮은 곳이다
 
 static func build(c: RoomCtx) -> bool:
 	live = null
@@ -282,6 +283,8 @@ func _half(n: Node2D) -> Vector2:
 # WaterLevel 은 물을 앞에서 자른 단면으로 그린다. 구운 방에는 깊이가 있으므로, 앞의 수면 선에서 뒷벽까지 물러나는 윗면을 인물의 뒤에 함께 그린다.
 #   parts [[왼쪽, 오른쪽, 앞 z, 뒤 z], ...]   물이 퍼지는 자리. 앞 z 가 0 보다 뒤면 벽에 난 통로 속의 물이다
 #   from  높이                               이 높이부터 물이 보인다. 걷는 바닥보다 낮은 물길이 그림에 있는 방만 적는다
+#   stand [[왼쪽, 오른쪽, 위, 아래, 뒤 z, 앞 z], ...]   물속에 서서 뒤의 물을 가리는 덩어리. 윗면은 그림보다 앞에 그려지므로, 계단집이나 발판처럼
+#         물 위로 솟는 것을 적지 않으면 그 뒤의 물이 앞면을 덮어 물에 잠긴 것처럼 보인다
 
 const FLOOD_NEAR: Color = Color(0.170, 0.380, 0.350, 0.50)
 const FLOOD_DEEP: Color = Color(0.050, 0.135, 0.135, 0.70)
@@ -342,6 +345,27 @@ func _rise() -> void:
 		var mat: ShaderMaterial = _flood.material
 		mat.set_shader_parameter("level", w.surface_y)
 		mat.set_shader_parameter("beat", w.wave_time())
+		_stand(mat, w.surface_y)
+	var top: float = w.surface_y if _flood.visible else 1000000.0
+	if top != _brim:      # 떨어지는 물이 차오른 수면에서 끝나게 한다
+		_brim = top
+		for m in _skins.values():
+			(m as ShaderMaterial).set_shader_parameter("flood", top)
+
+# 이 높이의 물을 가릴 수 있는 덩어리만 골라 넘긴다. 물의 먼 끝은 화면에서 수면보다 많아야 150px 위에 보인다.
+func _stand(mat: ShaderMaterial, level: float) -> void:
+	var at := PackedVector4Array()
+	var deep := PackedVector2Array()
+	for v in (_rig["flood"] as Dictionary).get("stand", []):
+		var b: Array = v
+		if at.size() < 6 and float(b[2]) < level and float(b[3]) > level - 170.0:
+			at.append(Vector4(float(b[0]), float(b[1]), float(b[2]), float(b[3])))
+			deep.append(Vector2(float(b[4]), float(b[5])))
+	mat.set_shader_parameter("stand_n", at.size())
+	at.resize(6)
+	deep.resize(6)
+	mat.set_shader_parameter("stand", at)
+	mat.set_shader_parameter("stand_z", deep)
 
 # 물이 보이기 시작하는 높이. 적지 않은 방은 걷는 바닥부터 보인다.
 func flood_from(ground: float) -> float:
