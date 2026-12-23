@@ -1074,6 +1074,42 @@ func drip_pipe(x: float, y: float, top: float) -> void:
 	k.put(Kit.S.CYL, Vector3(x, y + 4.6, z), Vector3(3.2, 0.5, 3.2), Kit.M.PLAIN, _with(DULL, {"tint": Color(0.010, 0.011, 0.012)}))
 	k.mark(Kit.K.RUN, Vector3(x + 1.0, y - 6.0, z + 6.0), Vector2(8.0, 9.0), Kit.F.WALL, Color(0.42, 0.46, 0.45), 0.6, Vector4(5.0, 0.0, 0.0, 0.0))
 
+# 선로 신호등. 렌즈 하나가 초록에서 빨강으로 바뀌는 신호기다. 벽에 볼트로 박은 판에서 관이 내려와 둥근 표적판과 차양이 달린 등을 매단다.
+# 등의 가운데는 바닥에서 258 위이고 빛은 게임이 그린다(TrainHazard._draw_lamp). roof 는 벽판의 높이다.
+# 방과 함께 구울 때는 roof 를 화면 밖에 둔다. 그러면 천장이 어디에 있든 관이 그 속으로 들어간다.
+func track_signal(x: float, ground: float, roof: float) -> void:
+	var z: float = -12.0               # 대피 칸의 안전 표지(앞면 z -11) 위에 걸리는 자리가 있어 그보다 앞에 둔다
+	var y: float = ground - 259.0      # 게임 면보다 뒤에 있어 화면에서 1 내려가 보인다
+	var iron: Color = Parts.STEEL_L * 0.62
+	var o: Dictionary = {"tint": iron, "wear": 0.32, "r": 0.5, "b": Vector4(0.6, 0.0, 0.0, 0.2), "takes": true, "seed": 990}
+	# 벽판, 볼트 넷, 앞으로 굽은 목
+	_paint(Vector3(x - 13.0, roof - 9.0, z - 15.0), Vector3(x + 13.0, roof + 9.0, z - 12.0), iron * 0.86, 0.36, 1.2, Vector4(0.8, 0.0, 0.0, 0.4), {"seed": 991, "takes": true})
+	_bolts(x - 9.6, x + 9.6, roof - 5.8, roof + 5.8, z - 11.6, 2, 2, 1.7)
+	k.bar(Kit.S.CYL, Vector3(x, roof, z - 12.0), Vector3(x, roof, z), 3.4, 3.4, Kit.M.PAINT, o)
+	k.put(Kit.S.BALL, Vector3(x, roof, z), Vector3(4.4, 4.4, 4.4), Kit.M.PAINT, o)
+	# 매단 관과 위아래의 조임쇠, 곁을 따라 내려오는 전선
+	k.bar(Kit.S.CYL, Vector3(x, roof, z), Vector3(x, y - 17.0, z), 3.1, 3.1, Kit.M.PAINT, _with(o, {"seed": 992}))
+	for e in [[roof + 7.0, 4.7, 2.4], [y - 20.6, 5.6, 2.4]]:
+		k.put(Kit.S.CYL, Vector3(x, float(e[0]), z), Vector3(float(e[1]), float(e[2]), float(e[1])), Kit.M.PAINT, _with(o, {"tint": iron * 1.25, "wear": 0.45, "seed": 993}))
+	k.bar(Kit.S.CYL, Vector3(x + 5.4, roof + 8.0, z + 0.6), Vector3(x + 5.4, y - 18.0, z + 0.6), 1.3, 1.3, Kit.M.RUBBER, {"tint": Color(0.030, 0.031, 0.034), "r": 0.3, "takes": false})
+	for t in [0.36, 0.72]:
+		var cy: float = lerpf(roof, y - 17.0, float(t))
+		_paint(Vector3(x - 4.2, cy - 1.5, z + 1.0), Vector3(x + 7.6, cy + 1.5, z + 3.8), Parts.STEEL_L * 0.8, 0.45, 0.6, Vector4(0.6, 0.0, 0.0, 0.3))
+	# 렌즈를 돌리는 기계가 든 함. 윗면은 검게 두어 밟는 자리로 보이지 않게 한다
+	_paint(Vector3(x - 11.0, y - 17.0, z - 9.0), Vector3(x + 11.0, y + 14.0, z + 3.0), iron * 0.8, 0.30, 1.6, Vector4(0.8, 0.0, 0.0, 0.9), {"seed": 994, "takes": true})
+	_paint(Vector3(x - 12.4, y - 19.0, z - 10.0), Vector3(x + 12.4, y - 16.6, z + 4.2), iron * 0.62, 0.26, 0.8, Vector4(0.6, 0.0, 0.0, 1.0))
+	# 등 둘레를 어둡게 하는 둥근 표적판과 테, 나사 넷
+	_peg(Vector3(x, y, z + 4.4), 17.0, 0.8, Kit.M.PAINT, {"tint": Color(0.034, 0.035, 0.038), "wear": 0.12, "r": 0.3, "b": Vector4(0.5, 0.0, 0.0, 0.3), "seed": 995})
+	k.put(Kit.S.TUBE, Vector3(x, y, z + 5.0), Vector3(17.6, 1.7, 17.6), Kit.M.PAINT, _with(o, {"rot": Vector3(90.0, 0.0, 0.0), "a": Vector4(1.5, 0.0, 0.0, 0.0), "tint": iron * 1.1, "wear": 0.44, "seed": 996}))
+	for a in [45.0, 135.0, 225.0, 315.0]:
+		var q := Vector2.RIGHT.rotated(deg_to_rad(float(a))) * 13.4
+		_peg(Vector3(x + q.x, y + q.y, z + 5.6), 1.2, 0.6, Kit.M.PAINT, {"tint": Parts.STEEL_L, "wear": 0.6})
+	# 렌즈 자리와 그것을 두른 차양
+	_peg(Vector3(x, y, z + 5.6), 9.0, 0.5, Kit.M.PLAIN, _with(DULL, {"tint": Color(0.012, 0.013, 0.014)}))
+	k.put(Kit.S.TUBE, Vector3(x, y, z + 11.0), Vector3(10.4, 6.0, 10.4), Kit.M.PAINT, _with(o, {"rot": Vector3(90.0, 0.0, 0.0), "a": Vector4(1.5, 0.0, 0.0, 0.0), "tint": iron * 0.7, "wear": 0.40, "seed": 997}))
+	k.mark(Kit.K.RUN, Vector3(x - 1.0, y + 12.6, z + 5.2), Vector2(9.0, 5.0), Kit.F.WALL, Color(0.115, 0.060, 0.030), 0.6, Vector4(5.0, 0.0, 0.0, 0.0))
+	k.mark(Kit.K.RUN, Vector3(x - 9.0, roof + 7.0, z - 12.0), Vector2(5.0, 5.0), Kit.F.WALL, Color(0.115, 0.060, 0.030), 0.7, Vector4(5.0, 0.0, 0.0, 0.0))
+
 # 절연 기둥. 쇠 받침 위에 주름진 사기 애자가 서고 머리에 쇠공이 얹혀 있다. 바깥쪽에서 땅속 전선이 올라와 물린다. s 는 전선이 올라오는 쪽(1 왼쪽, -1 오른쪽)이다.
 # 쇠공의 가운데는 바닥에서 29 위다(ElectricArc.TIP_Y).
 func arc_post(x: float, y: float, s: float = 1.0) -> void:
@@ -1787,6 +1823,9 @@ func place(map: Dictionary, room: String) -> Array[String]:
 	for e in map.get("arc_zones", []):
 		arc(float((e as Dictionary)["x1"]), float((e as Dictionary)["x2"]), ground)
 		_once(out, "arc")
+	for x in (map.get("train_hazard", {}) as Dictionary).get("lights", []):
+		track_signal(float(x), ground, SKY)
+		_once(out, "signal")
 	var spot: Dictionary = secret(room)
 	if spot.has("lever"):
 		lever_base(spot["lever"])
@@ -1976,6 +2015,7 @@ static func sheet() -> Array:
 	out.append({"name": "vent", "make": "vent", "args": [0.0, FLOOR_Y], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-46.0, -19.0, 92.0, 22.0), "dots": 2.0, "page": "hazard", "floor": true})
 	out.append({"name": "vent_lamps", "make": "vent_lamps", "args": [0.0, FLOOR_Y], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-34.0, -9.0, 68.0, 9.0), "dots": 2.0, "page": "hazard", "peak": 2.0})
 	out.append({"name": "drip", "make": "drip_pipe", "args": [0.0, 210.0, 150.0], "at": Vector2(0.0, 210.0), "box": Rect2(-13.0, -30.0, 26.0, 37.0), "dots": 2.0, "page": "hazard"})
+	out.append({"name": "signal", "make": "track_signal", "args": [0.0, 420.0, 74.0], "at": Vector2(0.0, 420.0), "box": Rect2(-20.0, -358.0, 40.0, 121.0), "dots": 2.0, "page": "hazard"})
 	out.append({"name": "arc_post", "make": "arc_post", "args": [0.0, FLOOR_Y, 1.0], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-20.0, -37.0, 34.0, 40.0), "dots": 2.0, "page": "hazard", "floor": true})
 	out.append({"name": "arc_cable", "make": "arc_cable", "args": [-64.0, 128.0, FLOOR_Y], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(0.0, -8.0, 64.0, 11.0), "dots": 2.0, "page": "hazard", "floor": true})
 	out.append({"name": "arc_clamp", "make": "arc_clamp", "args": [0.0, FLOOR_Y], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-8.0, -11.0, 16.0, 13.0), "dots": 2.0, "page": "hazard"})

@@ -503,6 +503,12 @@ static func vent(host: Node, z: int) -> Array[Node2D]:
 static func drip(host: Node, at: Vector2, z: int) -> Node2D:
 	return BakedDevice.new().part("drip", at).commit(host, z, "Pipe")
 
+# 선로 신호등의 몸. at 은 등 아래의 바닥이다. 초록과 빨강의 빛은 TrainHazard 가 위에 그린다.
+static func track_signal(host: Node, at: Vector2, z: int) -> Node2D:
+	if DeviceArt.baked_in("signal"):
+		return DeviceArt._blank(host)
+	return BakedDevice.new().part("signal", at).commit(host, z, "SignalPost")
+
 # 전기가 흐르는 구간의 두 기둥과 바닥의 전선. 원점은 구간의 가운데 바닥이다.
 static func arc(host: Node, half: float, z: int) -> Node2D:
 	var b := BakedDevice.new()

@@ -23,7 +23,7 @@ const FILES: Dictionary = {
 	"actors/train": [192916, "ed0b354b"],
 	"devices/common": [218596, "0bde1077"],
 	"devices/cover": [1045568, "4c758db8"],
-	"devices/hazard": [69462, "7394ee0c"],
+	"devices/hazard": [86888, "41a4adee"],
 	"devices/plant": [199462, "76bdf152"],
 	"devices/sealed": [201926, "6974334c"],
 	"devices/still": [252982, "d8e35333"],

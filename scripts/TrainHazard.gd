@@ -71,14 +71,10 @@ func setup(cfg: Dictionary, g_y: float, stage_len: float, niche_xs: Array, n_hal
 
 # 선로 신호등 · 평시 녹색, 텔레그래프/통과 중 적색(점멸 없이 전환 유지).
 func _spawn_light(lx: float) -> void:
-	var p := MeshPainter.new()
-	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_METAL, 0.6)
-	p.rect_h(lx - 3.0, ground_y - 250.0, 6.0, 84.0, Color(0.25, 0.27, 0.31), Color(0.10, 0.11, 0.13))
-	p.rect_v(lx - 13.0, ground_y - 273.0, 26.0, 30.0, Color(0.15, 0.16, 0.19), Color(0.08, 0.085, 0.10))
-	p.rect(lx - 13.0, ground_y - 273.0, 26.0, 2.0, Color(0.36, 0.39, 0.45))
-	p.rect(lx - 16.0, ground_y - 277.0, 32.0, 4.0, Color(0.20, 0.22, 0.26))
-	p.rect_v(lx - 8.0, ground_y - 172.0, 16.0, 6.0, Color(0.22, 0.24, 0.28), Color(0.11, 0.12, 0.14))
-	p.commit(self, -3, "SignalPost")
+	if BakedDevice.here("hazard"):
+		DeviceBaked.track_signal(self, Vector2(lx, ground_y), -3)
+	else:
+		_draw_post(lx)
 	var lamp := ColorRect.new()
 	lamp.color = Color(0.25, 0.85, 0.45, 0.9)
 	lamp.position = Vector2(lx - 8.0, ground_y - 266.0)
@@ -88,6 +84,16 @@ func _spawn_light(lx: float) -> void:
 	add_child(lamp)
 	_lights.append(lamp)
 	Fx.canvas(self, _draw_lamp.bind(lamp), -3).name = "SignalLight%d" % _lights.size()
+
+func _draw_post(lx: float) -> void:
+	var p := MeshPainter.new()
+	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_METAL, 0.6)
+	p.rect_h(lx - 3.0, ground_y - 250.0, 6.0, 84.0, Color(0.25, 0.27, 0.31), Color(0.10, 0.11, 0.13))
+	p.rect_v(lx - 13.0, ground_y - 273.0, 26.0, 30.0, Color(0.15, 0.16, 0.19), Color(0.08, 0.085, 0.10))
+	p.rect(lx - 13.0, ground_y - 273.0, 26.0, 2.0, Color(0.36, 0.39, 0.45))
+	p.rect(lx - 16.0, ground_y - 277.0, 32.0, 4.0, Color(0.20, 0.22, 0.26))
+	p.rect_v(lx - 8.0, ground_y - 172.0, 16.0, 6.0, Color(0.22, 0.24, 0.28), Color(0.11, 0.12, 0.14))
+	p.commit(self, -3, "SignalPost")
 
 func _draw_lamp(ci: Node2D, lamp: ColorRect) -> void:
 	var c: Color = lamp.color
