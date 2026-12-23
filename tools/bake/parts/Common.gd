@@ -202,6 +202,47 @@ func _feet(x0: float, x1: float, y: float, step: float, o: Dictionary) -> Array:
 		out.append(lerpf(x0 + 18.0, x1 - 18.0, float(i) / float(n - 1)) + (d.randf_range(-9.0, 9.0) if i > 0 and i < n - 1 else 0.0))
 	return out
 
+# ── 부서진 자리 ───────────────────────────────────────────
+
+# 콘크리트에서 빠져나온 철근 한 가닥. at 에서 dir 쪽으로 나와 두 번 꺾인다.
+func rebar(at: Vector3, dir: Vector3, long_: float, r: float = 0.9, droop: float = 0.5) -> void:
+	var d: RandomNumberGenerator = dice(at + dir * 7.0)
+	var v: Vector3 = dir.normalized()
+	var a: Vector3 = at - v * 3.0
+	for i in 3:
+		var b: Vector3 = a + v * (long_ * (0.40 if i < 2 else 0.24) + 1.0)
+		rod(a, b, r, RUSTY, Kit.M.RUST)
+		k.put(Kit.S.BALL, b, Vector3(r, r, r), Kit.M.RUST, {"tint": RUSTY})
+		a = b
+		v = (v + Vector3(d.randf_range(-0.35, 0.35), d.randf_range(-0.10, 0.9) * droop, d.randf_range(-0.35, 0.35))).normalized()
+
+# 뜯긴 끝에 늘어선 철근들. from 에서 to 까지 고르지 않게 놓는다.
+func rebars(from: Vector3, to: Vector3, dir: Vector3, long_: float, n: int, r: float = 0.9, droop: float = 0.5) -> void:
+	var d: RandomNumberGenerator = dice(from + to)
+	for i in n:
+		var t: float = (float(i) + 0.5 + d.randf_range(-0.32, 0.32)) / float(n)
+		rebar(from.lerp(to, t), dir + Vector3(d.randf_range(-0.12, 0.12), d.randf_range(-0.10, 0.14), d.randf_range(-0.12, 0.12)), long_ * d.randf_range(0.45, 1.15), r, droop)
+
+# 끝이 뜯겨 나간 바닥판. y 는 밟는 윗면이다. cut 은 뜯긴 쪽(1 오른쪽, -1 왼쪽, 0 둘 다)이고, 그 끝에서 철근이 나온다.
+# o: thick(12), tint, bars(철근의 수 5), lip(true), bite(뜯긴 깊이 16)
+func slab(x0: float, x1: float, y: float, z0: float, z1: float = 6.4, cut: int = 1, o: Dictionary = {}) -> void:
+	var t: float = float(o.get("thick", 12.0))
+	var bite: float = float(o.get("bite", 16.0))
+	var tint: Color = o.get("tint", Parts.CONC_DARK)
+	var half := Vector3((x1 - x0) * 0.5, t * 0.5, (z1 - z0) * 0.5)
+	var turn: float = 180.0 if cut < 0 else 0.0
+	k.put(Kit.S.RAGGED, Vector3((x0 + x1) * 0.5, y + t * 0.5, (z0 + z1) * 0.5), half, Kit.M.CONCRETE,
+		{"rot": Vector3(0.0, turn, 0.0), "tint": tint, "r": 0.6, "wear": 0.8, "a": Vector4(bite, 9.0, 1.0 if cut == 0 else 0.0, 0.0), "b": Vector4(0.0, 0.0, 0.6, 0.5)})
+	var n: int = int(o.get("bars", 5))
+	var a: float = x0 + (bite if cut <= 0 else 0.0)
+	var b: float = x1 - (bite if cut >= 0 else 0.0)
+	if bool(o.get("lip", true)):
+		lip(a + 2.0, b - 2.0, y, 3.6, z1 + 0.3)
+	if n > 0 and cut >= 0:
+		rebars(Vector3(b + 2.0, y + t * 0.55, z0 + 6.0), Vector3(b + 2.0, y + t * 0.55, z1 - 5.0), Vector3(1.0, 0.1, 0.0), bite + 15.0, n)
+	if n > 0 and cut <= 0:
+		rebars(Vector3(a - 2.0, y + t * 0.55, z0 + 6.0), Vector3(a - 2.0, y + t * 0.55, z1 - 5.0), Vector3(-1.0, 0.1, 0.0), bite + 15.0, n)
+
 # ── 땅 ────────────────────────────────────────────────────
 
 # 잘린 앞면까지 갖춘 땅. 위에서부터 포장, 깬 자갈, 흙이다. 앞 모서리에는 경계석을 놓고 그 위에 밟는 자리의 흰 칠을 한다.

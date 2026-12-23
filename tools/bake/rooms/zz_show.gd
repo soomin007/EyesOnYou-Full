@@ -18,14 +18,18 @@ enum L { WALL = 1, SKY = 2, FAR = 4, NEAR = 8 }
 var k: RefCounted = null
 var p: RefCounted = null
 
+# 진열대의 길이
+func wide() -> float:
+	return LONG
+
 # 하늘을 까는 방인가. 지하의 방은 false 를 돌려준다.
 func outdoor() -> bool:
 	return true
 
 func setting() -> Dictionary:
 	return {
-		"eye_y": 250.0, "eye_d": 1300.0, "home_x": 1320.0, "sway": 420.0, "anchor_x": 640.0, "anchor_y": 440.0,
-		"view": [640.0, 2000.0, 300.0, 440.0], "lights": 0xFFFF, "fog_lights": 1,
+		"eye_y": 250.0, "eye_d": 1300.0, "home_x": wide() * 0.5, "sway": 420.0, "anchor_x": 640.0, "anchor_y": 440.0,
+		"view": [640.0, wide() - 640.0, 300.0, 440.0], "lights": 0xFFFF, "fog_lights": 1,
 		"fog": 0.00016, "fog_g": 0.42, "amb": Vector4(0.0040, 0.0070, 0.0125, 0.020),
 		"fog_tint": Vector4(0.80, 0.92, 1.0, 0.0), "fog_room": Vector4(240.0, 900.0, 0.5, 0.6),
 	}
@@ -37,12 +41,12 @@ func layers() -> Array:
 		out.append(y.layer("sky", L.SKY, 0.98, _span(0.98, 700.0), {"scale": 1.0}))
 		out.append(y.layer("far", L.FAR, 0.90, _span(0.90, 700.0)))
 		out.append(y.layer("near", L.NEAR, 0.62, _span(0.62, 800.0)))
-	out.append({"name": "wall", "see": L.WALL, "par": 0.0, "box": Rect2(-24.0, -120.0, LONG + 48.0, 844.0), "scale": 2.0, "spp": 48})
+	out.append({"name": "wall", "see": L.WALL, "par": 0.0, "box": Rect2(-24.0, -120.0, wide() + 48.0, 844.0), "scale": 2.0, "spp": 48})
 	return out
 
 func _span(par: float, bottom: float) -> Rect2:
 	var y: float = -120.0 + 170.0 * par
-	return Rect2(-24.0, y, LONG + 48.0 - 1360.0 * par, bottom - y)
+	return Rect2(-24.0, y, wide() + 48.0 - (wide() - 1280.0) * par, bottom - y)
 
 func rig() -> Dictionary:
 	return {}
@@ -63,7 +67,7 @@ func build(kit: RefCounted) -> void:
 	k.layer = L.WALL
 	k.kind = Kit.SOLID
 	# 하늘빛. 위와 앞에서 고루 든다
-	k.rect_light(Vector3(LONG * 0.5, -700.0, 300.0), Vector3(1700.0, 0.0, 0.0), Vector3(0.0, 200.0, 420.0), Vector3(0.0, 1.0, -0.45), Color(0.342, 0.638, 1.0), 0.95, 70.0, 89.0, 2)
+	k.rect_light(Vector3(wide() * 0.5, -700.0, 300.0), Vector3(wide() * 0.65, 0.0, 0.0), Vector3(0.0, 200.0, 420.0), Vector3(0.0, 1.0, -0.45), Color(0.342, 0.638, 1.0), 0.95, 70.0, 89.0, 2)
 	show()
 
 func show() -> void:
