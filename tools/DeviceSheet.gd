@@ -70,12 +70,23 @@ func _run() -> void:
 	DeviceArt.belt(self, 1680.0, 1900.0, GY)
 	DeviceArt.belt_arrows(self, 1680.0, 1900.0, GY, 1, 55.0)
 	DeviceArt.belt_caps(self, 1680.0, 1900.0, GY, 1)
+	# 4쪽: 잠긴 문, 옛 단말, 봉쇄 구역의 문과 등
+	DeviceArt.sealed_door(self, Vector2(2000.0, GY), 0)
+	DeviceArt.lamp(self, Vector2(2017.0, GY - 66.0), 8.0, 8.0, DeviceArt.DANGER, 3, 40.0)
+	DeviceArt.terminal(self, Vector2(2200.0, GY), 0)
+	DeviceArt.terminal_screen(self, Vector2(2200.0, GY), 1, 1500).modulate = Color(0.36, 0.90, 0.98)
+	DeviceArt.quarantine_wall(self, 70.0, 430.0, GY + 100.0).position = Vector2(2530.0, -100.0)
+	DeviceArt.quarantine_door(self, 50.0, GY + 100.0).position = Vector2(2480.0, -100.0)
+	var big: Array[Node2D] = DeviceArt.plate(_at(2405.0, GY - 5.0), 70.0, 10.0)
+	big[1].modulate = Color(0.95, 0.55, 0.30)
+	for lx in [2345.0, 2464.0]:
+		DeviceArt.pit_lamp(self).position = Vector2(float(lx), GY)
 	var cam := Camera2D.new()
 	cam.zoom = Vector2(2.0, 2.0)
 	add_child(cam)
 	cam.make_current()
 	var out: String = OS.get_environment("SHEET_OUT")
-	for k in 3:
+	for k in 4:
 		cam.global_position = Vector2(320.0 + 640.0 * float(k), 150.0)
 		cam.reset_smoothing()
 		for i in 4:
