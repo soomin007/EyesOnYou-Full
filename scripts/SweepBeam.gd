@@ -48,6 +48,7 @@ var _dmg_cd: float = 0.0
 var _pulse: float = 0.0
 var _rail: Node2D = null
 var _armed: bool = true             # false = 아직 점등 전(arm_x 대기) · 레일만 어둡게 보인다
+var _lit: int = -1                  # 구운 레일과 스캐너의 밝기를 마지막으로 맞춘 상태. 아직이면 -1
 var arm_x: float = 0.0
 var near: bool = false
 var gate_open: Array = []
@@ -79,6 +80,47 @@ func setup(cfg: Dictionary, niches: Array, s_half: float) -> void:
 	_rail.show_behind_parent = true
 	_rail.draw.connect(_draw_rail.bind(_rail))
 	add_child(_rail)
+	_dress()
+
+const SPAN: float = 560.0            # 구운 레일 한 벌의 길이. 긴 레일은 여러 벌로 나눠 저마다 제자리의 빛을 받는다
+var _cart: BakedProp = null          # 3D 로 구운 스캐너(TexLook). 없으면 _draw_rail 이 예전 그림을 그린다
+var _track: Array[BakedProp] = []
+
+# 구운 레일과 스캐너. 레일은 140px 도막을 덧판으로 이었고 280px 마다 천장에 걸린다.
+func _dress() -> void:
+	var run: float = x_end - x_start
+	var x: float = 0.0
+	while x < run:
+		var n: int = mini(int(SPAN / 140.0), ceili((run - x) / 140.0))
+		var first: bool = x == 0.0
+		var last: bool = x + SPAN >= run
+		var left: float = run - x                                  # 이 벌의 시작에서 레일 끝까지
+		var part: BakedProp = BakedProp.make("gear", "rail %d %s %d" % [n, first, roundi(left) if last else 0], func(p: MachinePainter) -> void:
+			for i in n:
+				var at: float = minf(70.0 + 140.0 * float(i), left - 70.0)          # 마지막 도막은 레일 끝에 맞춰 앞 도막에 겹친다
+				p.put("rail", 0, Vector2(at, 0.0), -4.0 - 0.1 * float(i))
+			for i in n + (1 if last else 0):
+				var at: float = minf(140.0 * float(i), left)
+				if at < left - 24.0 or left - at < 1.0:
+					p.put("hanger" if i % 2 == 0 else "splice", 0, Vector2(at, 0.0), -3.0)
+			if first:
+				p.put("stop", 0, Vector2.ZERO, 0.0)
+			if last:
+				p.put("stop", 0, Vector2(left, 0.0), 0.0), 30.0, Rect2(-16.0, -36.0, SPAN + 32.0, 60.0))
+		if part == null:
+			return
+		part.middle = 0.0
+		part.position = Vector2(x_start + x, y_top)
+		part.show_behind_parent = true
+		add_child(part)
+		_track.append(part)
+		x += SPAN
+	_cart = BakedProp.make("gear", "trolley", func(p: MachinePainter) -> void: p.put("trolley", 0, Vector2.ZERO, 2.0, 0.0, true), 30.0, Rect2(-24.0, -14.0, 48.0, 44.0))
+	_cart.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF         # 광선은 물리 걸음마다 그려지므로 몸도 같이 움직인다
+	_cart.show_behind_parent = true
+	add_child(_cart)
+	_rail.visible = false
+	_redraw()
 
 func _physics_process(delta: float) -> void:
 	if not is_inside_tree():
@@ -147,7 +189,14 @@ func _head_x() -> float:
 
 func _redraw() -> void:
 	queue_redraw()
-	if _rail != null:
+	if _cart != null:
+		_cart.position = Vector2(_head_x(), y_top)
+		if _lit != int(_armed):
+			_lit = int(_armed)
+			for part in _track:
+				part.dim(0.85 if _armed else 0.45)              # 불이 켜지기 전에는 레일과 스캐너가 어둡게 가라앉아 있다
+			_cart.dim(0.80 if _armed else 0.45)
+	elif _rail != null:
 		_rail.queue_redraw()
 
 func _check_hit() -> void:
@@ -182,6 +231,8 @@ func _draw() -> void:
 	elif _phase == "sweep":
 		_draw_beam()
 	else:
+		if _cart != null:
+			Fx.shape(self, FxRecipes.K_CORE, Vector2(_head_x(), y_top + 18.5), Vector2(4.5, 4.0), Color(COL_BEAM.r, COL_BEAM.g, COL_BEAM.b, 0.85))
 		Fx.shape(self, FxRecipes.K_GLOW, Vector2(_head_x(), y_top + 18.0), Vector2(12.0, 12.0), Color(COL_BEAM.r, COL_BEAM.g, COL_BEAM.b, 0.35))
 
 # 천장 레일 + 스캐너 헤드 · 빔의 실물 출처. 레일 길이 = 수색 구간(광선이 어디서 시작해

@@ -303,6 +303,8 @@ func _boot_lab(b: Dictionary, phase_reached: int = 0, story: bool = false, start
 	return out
 
 func _teardown(stage: Node) -> void:
+	for id in RoomPages.unlisted(GameState.current_route_id, GameState.current_segment):
+		_check("구운 그림이 미리 받을 목록(RoomPages.needs)에 있다", false, str(id))
 	if _bot != null and is_instance_valid(_bot):
 		_bot.call("release_all")
 		_bot.queue_free()

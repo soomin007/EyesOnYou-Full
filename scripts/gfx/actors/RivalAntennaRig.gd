@@ -1,5 +1,5 @@
 class_name RivalAntennaRig
-extends ActorRig
+extends MachineRig
 
 # 라이벌의 안테나 탑. 벌린 다리 사이에 교란 장치가 앉아 있고, 꼭대기의 접시가 하늘을 보며 돈다.
 # 가장자리를 따라 도는 보라 등이 "켜져 있다"는 뜻이고, 꺼진 탑은 등이 꺼지고 접시가 고개를 숙인다.
@@ -33,6 +33,7 @@ func _init() -> void:
 	head_top = -TALL
 	middle = -90.0
 	bounds = Rect2(-150.0, -260.0, 300.0, 290.0)
+	edge_light = Vector3(0.95, 0.74, 1.30)      # 라이벌의 보라
 
 func _leaves_body() -> bool:
 	return false
@@ -125,6 +126,40 @@ func _paint(p: ActorPainter) -> void:
 	p.chan = 0
 	p.outline = true
 
+# ── 3D 로 구운 몸 ─────────────────────────────────────────
+
+func _sheet() -> String:
+	return "rival_antenna"
+
+func _paint_baked(brush: BakedPainter) -> void:
+	var p: MachinePainter = brush as MachinePainter
+	p.chan = 1
+	p.put("horn", BASE, Vector2.ZERO, -1.0)
+	p.put("legs", BASE)
+	p.put("mast_u", MAST_U, Vector2.ZERO, 0.4)
+	p.put("mast_l", MAST_L, Vector2.ZERO, 0.6)
+	p.outline = false
+	p.bone = MAST_U
+	p.glow(Vector2(0.0, -34.0), 9.0, 9.0, Color(LAMP.r, LAMP.g, LAMP.b, 0.70), 2.0, 14)
+	p.put("dish", BOWL, Vector2.ZERO, 1.0, 0.0, true)
+	p.bone = BOWL
+	p.glow(Vector2(0.0, -14.0), 34.0, 15.0, Color(LAMP.r, LAMP.g, LAMP.b, 0.40), 1.8, 24, 5)
+	p.put("feed", FEED, Vector2.ZERO, 1.4)
+	p.bone = FEED
+	p.glow(Vector2(0.0, -15.0), 14.0, 14.0, Color(LAMP.r, LAMP.g, LAMP.b, 0.75), 2.0, 16)
+	p.lit(1.0, 1)
+	for i in LAMP_COUNT:
+		p.bone = RIM + i
+		p.disc(Vector2.ZERO, 1.9, 1.5, LAMP_HOT, 0.0, 10)
+		p.glow(Vector2.ZERO, 7.0, 6.0, Color(LAMP.r, LAMP.g, LAMP.b, 0.75), 2.0, 12)
+	p.chan = 0
+	p.emit = 0.0
+	p.outline = true
+
+func _dress_baked() -> void:
+	mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(FEED, 0.0, -10.0, 14.0), Vector4(BASE, 0.0, -34.0, 16.0)]))
+	mat.set_shader_parameter("calm", 0.5)
+
 func _pose(dt: float) -> void:
 	var power: float = f("_boot_t", 1.0) if b("powered") else 0.0
 	var fallen: bool = b("_collapsed")
@@ -167,6 +202,10 @@ func _pose(dt: float) -> void:
 	var rot := Vector2(cos(tilt), sin(tilt))
 	put(FEED, head_at + Vector2(12.0 * rot.y, -12.0 * rot.x), tilt, 1.0 if not fallen else 0.0)
 	glow.x = power * (0.86 + 0.14 * sin(clock * 2.1)) if not fallen else maxf(0.0, 1.0 - t / 0.35)
+	if baked != "":
+		# 접시의 등과 다리 사이의 장치가 탑을 보라로 물들인다
+		var lit := Vector3(LAMP.r, LAMP.g * 0.8, LAMP.b * 1.2) * glow.x
+		mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(lit.x * 0.9, lit.y * 0.9, lit.z * 0.9, 34.0), Vector4(lit.x * 0.7, lit.y * 0.7, lit.z * 0.7, 46.0)]))
 	var spin: float = f("_spin")
 	for i in LAMP_COUNT:
 		var a: float = spin + TAU * float(i) / float(LAMP_COUNT)

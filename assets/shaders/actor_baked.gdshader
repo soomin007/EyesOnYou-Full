@@ -11,6 +11,7 @@ render_mode blend_premul_alpha;
 //   CUSTOM0 = x 뼈 두 개와 장수(아래 vertex 참고), y 아래 마디를 따르는 정도, z 위 마디의 길이, w 앞뒤 깊이(보는 쪽이 양수)
 //   CUSTOM1 = x 첫 장의 굽힘, y 장마다 늘어나는 굽힘, z 한 장의 크기(점), w 종류: 100 몸, 110 테두리와 빛무리, 120 밑에 깔리는 그늘
 //             몸의 종류는 101~109 까지 있고 1 이 늘 때마다 바탕색이 5%씩 어두워진다
+//             소수 첫째 자리(1~4)는 부품에서 스스로 빛나는 자리가 따를 빛 채널이다. 0 이면 늘 켜져 있다(기계만 쓴다)
 // 나머지 꼭짓점(정예 계급장, 황금 빛무리, 눈과 분사구의 번지는 빛)은 actor.gdshader 와 같은 뜻이다.
 //
 // 그림: tex_a = rgb 바탕색, a 윤곽까지의 거리 / tex_b = rg 법선, b 광택과 빛, a 구석 그늘 (tools/bake/actors.py)
@@ -37,6 +38,7 @@ uniform float flash_gain = 1.0;
 uniform float glitch = 0.0;
 uniform float weave = 0.0;
 uniform float tall = 56.0;
+uniform float calm = 1.0;                          // 큰 불빛에 눈이 부신 정도에 곱하는 값. 제 몸에서 방전이 튀는 기계는 작게 준다. 그대로 두면 불꽃이 튈 때마다 온몸이 꺼졌다 켜진다
 
 // 방의 빛. 값이 없으면 왼쪽 위에서 오는 흰 빛 하나와 푸른 그늘이다(scripts/gfx/RoomLight.gd).
 uniform vec3 sun_dir = vec3(-0.560, -0.745, 0.362);   // 빛이 오는 쪽. x 오른쪽, y 아래, z 보는 쪽
@@ -143,6 +145,7 @@ void vertex() {
 	v_turn = vec4(ax / max(length(ax), 0.0001), ay / max(length(ay), 0.0001));
 	v_mod = COLOR;
 	v_day = dazzle((MODEL_MATRIX * vec4(0.0, -tall * 0.5, 0.0, 1.0)).xy);
+	v_day *= calm;
 }
 
 vec3 to_linear(vec3 c) {
@@ -243,6 +246,9 @@ void fragment() {
 			float ao = tb.a;
 			vec3 base = to_linear(ta.rgb) * (1.0 - 0.05 * floor(kind - 99.5));
 			float metal = smoothstep(0.60, 0.70, shine) * (1.0 - smoothstep(0.88, 0.95, shine));
+			// 빛 채널을 따르는 등(종류의 소수 첫째 자리가 채널 1~4, MachinePainter.put). 꺼지면 식은 쇠나 유리처럼 어둡게 남고 켜질수록 달아오른다.
+			int by = int(fract(kind + 0.05) * 10.0);
+			if (by > 0) base *= mix(1.0, exp2(5.8 * clamp(chan[min(by, 4) - 1], 0.0, 1.0) - 5.8), own);
 			// 화면 한 점 사이에 굴곡이 크게 바뀌면 반짝임을 무디게 한다. 그대로 두면 작은 쇠붙이가 움직일 때마다 점점이 깜박인다.
 			shine *= 1.0 - 0.55 * smoothstep(0.20, 1.10, fwidth(nt.x) + fwidth(nt.y));
 			if (gild > 0.0) {
