@@ -137,7 +137,7 @@ python tools/bake/bake.py seams freight_lift_0                           # 게�
 
 ## 야외와 지하의 재질과 부품
 
-막 1의 방 열셋과 튜토리얼 방을 지을 때 쓰는 재질과 얼룩과 하늘과 부품이다. 방을 짓는 사람은 이 절만 읽고 시작하면 된다. 합격 기준과 여럿이 나눠 짓는 규칙은 `baked_rooms.md`에 있고, 방마다의 주광원과 그 방만의 물건은 `art_direction.md` 3.1의 표에 있다.
+막 1의 방 열셋과 튜토리얼 방을 지을 때 쓰는 재질과 얼룩과 하늘과 부품이다. 방을 짓는 사람은 이 절만 읽고 시작하면 된다. 그림을 나누는 규칙과 합격 기준과 여럿이 나눠 짓는 규칙은 `baked_rooms.md`에 있고, 방마다의 주광원과 그 방만의 물건은 `art_direction.md` 3.1의 표에 있다.
 
 | 파일 | 들어 있는 것 |
 |---|---|
@@ -155,13 +155,20 @@ python tools/bake/bake.py seams freight_lift_0                           # 게�
 ### 시작하는 법
 
 ```
-python tools/bake/start_room.py look  back_alley_0 <그림을 둘 폴더>     # 아래의 토막을 반 해상도로 구워 본다. 저장소에는 아무것도 남지 않는다
-python tools/bake/start_room.py write back_alley_0                     # 같은 토막으로 rooms/back_alley_0.gd 와 look.json 을 만든다
-python tools/bake/bake.py shoot back_alley_0 --res 0.5 --spp 0.35
-python tools/bake/bake.py view  back_alley_0 <그림.jpg> --cam "640,440;2160,440" --zoom 1.0 --size 1280x720
+export BAKE_RAW=<나만 쓰는 폴더>                                       # 여럿이 같은 폴더를 쓰면 남의 날것이 섞인다
+python tools/bake/start_room.py look  back_alley_0 <그림을 둘 폴더>    # 아래의 토막을 반 해상도로 구워 본다. 저장소에는 아무것도 남지 않는다
+python tools/bake/start_room.py write back_alley_0                    # 같은 토막으로 rooms/back_alley_0.gd 와 look.json 을 만든다
+python tools/bake/bake.py shoot back_alley_0 --res 0.5 --spp 0.2      # 고치면서 보는 굽기
+python tools/bake/bake.py view  back_alley_0 <그림.jpg> --cam "640,440;2160,440"
 ```
 
-`write`가 만든 방은 발판마다 받침이 있고 장치가 제자리에 놓인 데서 시작한다. 토막은 큰 덩어리와 주광원까지만 정한 것이라 그대로 두면 비어 보인다. 거기서 크기와 빛을 고치고, 그 방만의 물건과 자국을 더하고, 견본 방(`freight_lift_0.gd`)의 `layers()`처럼 층을 나눈다.
+`write`가 만든 방은 발판마다 받침이 있고 장치가 제자리에 놓인 데서 시작한다. 토막은 큰 덩어리와 주광원까지만 정한 것이라 그대로 두면 비어 보인다. 거기서 크기와 빛을 고치고, 그 방만의 물건과 자국을 더한다.
+
+부품은 어느 그림에 담길지를 스스로 나누므로 부르기만 하면 된다. 손으로 더하는 것은 `baked_rooms.md` 3.2의 표대로 넣는다. 굵은 상자는 `k.solid`, 여러 도형으로 된 한 물건은 `k.card`와 `k.uncard` 사이에 짓는다. 바닥이나 벽 뒤로 깊이 들어가는 상자를 `k.block`으로 그냥 놓으면 가려져야 할 윗면이 앞의 것 위에 그려지므로 이것도 `k.solid`로 놓는다. `k.fold`를 연 동안에는 부품을 부르지 않는다. 부품이 연 것을 닫으면서 바깥의 것까지 닫힌다.
+
+바닥은 실내면 `hall`, 야외면 `road`가 깐다. 견본 방이 쓰는 `p.ground`와 `p.under`를 함께 부르면 바닥이 겹치므로 둘 가운데 하나만 쓴다. 두 함수가 돌려주는 `floor_`는 바닥의 덩어리 번호다. 장치를 놓을 때 `dev.base`에 넘기고, 바닥에 납작하게 붙는 것을 더할 때 `k.reopen(floor_)`로 연다. `rig()`의 `slab`은 바닥 위에서 터진 빛이 바닥판 밑으로 새지 않게 가리는 값으로, 바닥의 윗면과 판의 아랫면과 앞 끝의 z를 차례로 적는다. 판의 두께는 `road`가 13, `hall`이 26이다. `write`가 이 값들을 채워 준다.
+
+판에 담긴 화소를 모두 더해 2,400만을 넘지 않아야 하므로, `write`는 방의 너비를 보고 `near`의 배율을 정한다. 실내는 2600px, 하늘이 트인 방은 3600px까지 1.9배로 담기고, 그보다 긴 `subway_1`은 1.33배, `pump_station_0`은 1.11배까지 내려간다. 바닥판 아래의 흙과 천장 위의 어두운 채움은 볼 것이 적어서 `low` 자리에 1.0~1.2배로 담긴다. 물건을 더한 뒤에는 `bake.py pack`이 적어 주는 화소를 보고 다시 맞춘다.
 
 좌표는 게임과 같은 px이고 y는 아래로, z는 보는 사람 쪽으로 커진다. 1 m가 32px이고 요원의 키가 56px이다. 요원은 z 0에서 걷고, 발판의 앞 끝은 z 6.4, 뒷벽은 z -240(`BACK`)이다.
 
@@ -171,9 +178,9 @@ python tools/bake/bake.py view  back_alley_0 <그림.jpg> --cam "640,440;2160,44
 
 ### 방마다 쓸 부품
 
-한 줄이 부품 하나다. `st`는 Street, `rl`은 Rail, `wt`는 Water, `ru`는 Ruin, `dr`은 Drill, `s`는 Night이고, `D`는 발판의 배열, `GROUND`는 바닥, `CEIL`은 천장의 아랫면이다. `s.`로 시작하는 줄은 먼 층에 넣는 것이어서 도구가 시차를 보고 `k.layer`를 바꿔 준다(0.98은 SKY, 0.90은 FAR, 0.62는 NEAR).
+한 줄이 부품 하나다. `st`는 Street, `rl`은 Rail, `wt`는 Water, `ru`는 Ruin, `dr`은 Drill, `s`는 Night이고, `D`는 발판의 배열, `GROUND`는 바닥, `CEIL`은 천장의 아랫면이다. `s.`로 시작하는 줄은 먼 풍경이다. 함께 적은 시차(0.98, 0.90, 0.62)를 보고 부품이 `sky`나 `far` 자리를 고르므로, `zones()`에 `Night.zones()`를 합쳐 두어야 한다. 하늘이 있는 토막이면 `write`가 합쳐 준다.
 
-토막은 모두 장치까지 넣어 반 해상도로 구워 보았다. 방 하나에 9~22초가 걸렸고, 인물이 다니는 띠의 밝기 가운뎃값은 대개 28~42로 나왔다. 막 1의 아래 끝인 34에 못 미치는 화면은 등을 더하거나 `fill`과 `moonlight`를 올려 맞춘다.
+토막은 모두 장치까지 넣어 반 해상도로 구워 보았다. 방 하나에 9~18초가 걸렸고, 인물이 다니는 띠의 밝기 가운뎃값은 28~43으로 나왔다. 갓등이 여섯인 훈련장만 가운데 화면이 58이다. 막 1의 아래 끝인 34에 못 미치는 화면은 등을 더하거나 `fill`과 `moonlight`를 올려 맞춘다. 가로 방을 온전한 해상도로 묶어 재니 판의 화소가 1,250만에서 2,380만이었다. 펌프장이 가장 많으므로 거기에 물건을 많이 더하면 배율을 더 낮춰야 한다.
 
 **`back_alley_0`** 너비 2800, 바닥 600. 왼쪽은 울타리와 트인 하늘이고 x 900 부터 SILO-7 의 외벽이다.
 ```gdscript
@@ -184,7 +191,7 @@ s.silo(560.0, 640.0, 300.0, 0.62)                                               
 s.works(60.0, 420.0, 640.0, 170.0, 0.62, {"seed": 4})                                 # 저장 탱크와 굴뚝
 s.moonlight(Vector3(1400.0, 400.0, 0.0), Vector3(-0.45, -0.9, 1.4), 0.22, 8)           # 왼쪽 위에서 드는 약한 달빛
 st.skylight(0.0, 2800.0, 400.0, 0.20)                                                 # 하늘에서 내려오는 고른 빛
-st.road(-160.0, 2960.0, GROUND, BACK - 60.0)                                          # 젖은 길과 경계석
+floor_ = st.road(-160.0, 2960.0, GROUND, BACK - 60.0)                                          # 젖은 길과 경계석
 st.fence(-160.0, 900.0, GROUND, -200.0, {"holes": [[250.0, 34.0]]})                   # 뜯긴 구멍으로 들어온 울타리
 st.lamp_post(560.0, GROUND, -150.0, 1.0)                                              # 길의 가로등(세기 2400)
 var face: Dictionary = st.skin(Parts.CONC, Vector4(180.0, 140.0, 0.9, 0.6))
@@ -200,13 +207,13 @@ st.dumpster(1400.0, GROUND, -190.0)                                             
 
 **`rooftops_0`** 너비 1280, 바닥 2380(높이 2500, 위로 오른다). 너비가 340 을 넘는 발판이 가운데 건물의 지붕이고, 좁은 것은 그 벽이나 이웃 건물의 벽에서 내민 디딤이다.
 ```gdscript
-s.sky({"horizon": GROUND - 130.0, "moon": Vector4(1010.0, GROUND - 410.0, 19.0, 0.19)})      # 층 좌표는 바닥이 기준이다
-s.city(-40.0, 1320.0, GROUND + 10.0, 40.0, 130.0, 0.98, {"seed": 3})                  # 아주 먼 도시. 하늘과 같은 층에 굽는다
+s.sky({"horizon": GROUND - 130.0, "moon": Vector4(1010.0, GROUND - 410.0, 19.0, 0.19)})      # 먼 것의 높이도 바닥을 기준으로 적는다
+s.city(-40.0, 1320.0, GROUND + 10.0, 40.0, 130.0, 0.98, {"seed": 3})                  # 아주 먼 도시. 하늘과 한 장에 담긴다
 s.city(-40.0, 1320.0, GROUND + 130.0, 150.0, 280.0, 0.90, {"seed": 9})                # 먼 도시. 위로 올라가도 밑이 드러나지 않게 밑동을 내린다
 s.tank(300.0, GROUND + 40.0, 90.0, 150.0, 0.62)                                       # 건물 사이 틈의 저장 탱크
 s.moonlight(Vector3(640.0, 1200.0, 0.0), Vector3(0.7, -1.0, 1.4), 0.60, 8)            # 오른쪽 위의 달빛. 주광원
 st.skylight(0.0, 1280.0, 700.0, 0.16)                                                 # 아래로 갈수록 저절로 어두워진다
-st.road(-160.0, 1440.0, GROUND, -320.0)
+floor_ = st.road(-160.0, 1440.0, GROUND, -320.0)
 var own: Array = st.terraces(D, GROUND)                                               # 가운데 건물의 지붕 여섯과 몸통. 벽의 자리를 돌려준다
 own.append(st.terrace(D[21].x, D[21].y, D[21].z, D[20].z, 6.4, {"windows": false}))   # 출구를 받치는 옥탑
 var next: Array = [st.terrace(-180.0, 326.0, 1430.0, GROUND, -60.0, {"back": 6.0, "walk": false}), st.terrace(1026.0, 1460.0, 1430.0, GROUND, -60.0, {"back": 6.0, "walk": false, "mat": Kit.M.BRICK})]      # 양쪽의 이웃 건물. 밟지 못하므로 난간벽을 두른다
@@ -221,7 +228,7 @@ st.nest(130.0, D[23].z, 1430.0)
 ```gdscript
 var conc: Dictionary = wt.skin(Parts.CONC_DARK, Vector4(150.0, 110.0, 1.0, 0.9))
 var brick: Dictionary = wt.skin(wt.BRICK, Vector4(0.0, 0.0, 1.0, 0.8))
-wt.hall(-160.0, 2360.0, CEIL, GROUND, BACK, {"gaps": [Rect2(1080.0, BACK, 150.0, 234.0)], "pits": [Rect2(760.0, BACK, 1600.0, 140.0)]})      # 천장과 바닥. 격자 자리와 물길 자리를 뚫어 둔다
+floor_ = wt.hall(-160.0, 2360.0, CEIL, GROUND, BACK, {"gaps": [Rect2(1080.0, BACK, 150.0, 234.0)], "pits": [Rect2(760.0, BACK, 1600.0, 140.0)]})      # 천장과 바닥. 격자 자리와 물길 자리를 뚫어 둔다
 wt.wall_with(-160.0, 760.0, CEIL, GROUND, BACK, Kit.M.CONCRETE, conc, [wt.bore(260.0, 480.0, BACK, 62.0, {"skin": conc})])                            # 콘크리트 유입관
 wt.wall_with(760.0, 2360.0, CEIL, GROUND, BACK, Kit.M.BRICK, brick, [wt.brick_arch(1320.0, GROUND, BACK, 118.0, 40.0, 220.0, {"skin": brick})])      # 벽돌 반원 아치
 wt.drain_grate(1080.0, 1230.0, CEIL, BACK, -6.0, {"up": 60.0, "power": 6000.0})       # 길가의 등이 격자로 든다. 주광원
@@ -238,12 +245,12 @@ wt.water(760.0, 2360.0, GROUND + 7.0, BACK, -100.0, {"wall": BACK, "gloss": 0.5,
 ```gdscript
 var dry: Dictionary = wt.skin(Parts.CONC_DARK, Vector4(150.0, 110.0, 0.8, 0.5))
 var wetb: Dictionary = wt.skin(wt.BRICK, Vector4(0.0, 0.0, 1.0, 0.9))
-wt.hall(-160.0, 1440.0, CEIL, GROUND, BACK, {"gaps": [Rect2(784.0, -166.0, 32.0, 32.0)], "pits": [Rect2(-160.0, BACK, 1600.0, 150.0)]})      # 천장과 바닥. 맨홀 자리를 뚫는다
+floor_ = wt.hall(-160.0, 1440.0, CEIL, GROUND, BACK, {"gaps": [Rect2(784.0, -166.0, 32.0, 32.0)], "pits": [Rect2(-160.0, BACK, 1600.0, 150.0)]})      # 천장과 바닥. 맨홀 자리를 뚫는다
 wt.light_well(800.0, CEIL, -150.0, 16.0, {"up": 30.0, "power": 180000.0, "back": 0.10, "spread": 4.0})      # 꼭대기 맨홀. 발판이 없는 x 720~900 으로 떨어져 벽을 훑는다. 주광원
 wt.wall_with(-160.0, 1440.0, CEIL, 1300.0, BACK, Kit.M.CONCRETE, dry, [wt.bore(980.0, 560.0, BACK, 44.0, {"skin": dry}), wt.bore(300.0, 720.0, BACK, 34.0, {"skin": dry})])
 wt.wall_with(-160.0, 1440.0, 1300.0, GROUND, BACK, Kit.M.BRICK, wetb, [wt.confluence(860.0, 1960.0, BACK, 170.0, {"skin": wetb, "fall": GROUND + 7.0})])      # 동심원 벽돌의 합류정
 for e in [[CEIL + 60.0, 0.36], [900.0, 0.40], [1700.0, 0.65]]: wt.fill(-160.0, 1440.0, e[0], e[1])      # 앞에서 받치는 약한 빛. 어두운 벽돌 쪽을 더 준다
-for d in D: wt.ledge(d.x, d.y, d.z, BACK, 6.4, {"moss": d.z > 1500.0})                # 관 입구의 턱
+for d in D: wt.ledge(d.x, d.y, d.z, BACK, 6.4, {"moss": d.z > 1500.0, "spikes": map["spikes"]})      # 관 입구의 턱. 가시가 난 턱에는 도랑을 내고 가시를 세운다
 wt.bulkhead(Vector3(700.0, 1690.0, BACK), 9.0, 110.0, 60.0)                           # 합류정 옆의 벽등
 wt.rungs(1100.0, 780.0, 1270.0, BACK)                                                 # 오른쪽의 작은 발판을 잇는 디딤쇠
 k.mark(Kit.K.TIDE, Vector3(640.0, 1560.0, BACK), Vector2(700.0, 40.0), Kit.F.WALL, Color(0.24, 0.22, 0.17), 0.8)      # 물이 찼던 줄
@@ -253,7 +260,7 @@ wt.water(-160.0, 1440.0, GROUND + 7.0, BACK, -90.0, {"wall": BACK})             
 **`subway_0`** 너비 2000, 바닥 420, 천장 60. 왼쪽은 역의 타일 벽이고, 오른쪽으로 갈수록 SILO-7 의 관이 타일을 덮는다.
 ```gdscript
 var tile: Dictionary = rl.skin(Color(0.46, 0.45, 0.40), Vector4(0.0, 0.0, 0.9, 0.35))
-rl.hall(-160.0, 2160.0, CEIL, GROUND, BACK, {"floor": {"tint": Color(0.17, 0.165, 0.150), "b": Vector4(64.0, 0.3, 0.0, 0.0), "takes": true}})
+floor_ = rl.hall(-160.0, 2160.0, CEIL, GROUND, BACK, {"floor": {"tint": Color(0.17, 0.165, 0.150), "b": Vector4(64.0, 0.3, 0.0, 0.0), "takes": true}})
 rl.wall_with(-160.0, 2160.0, CEIL, GROUND, BACK, Kit.M.TILE, tile)                    # 타일 벽
 rl.fill(-160.0, 2160.0, CEIL + 30.0, 0.38)
 rl.roundel(420.0, 200.0, BACK, 52.0, {"band": 190.0})                                 # 원형 역 표지 모자이크와 띠
@@ -270,7 +277,7 @@ wt.main_pipe([Vector3(1500.0, 150.0, BACK), Vector3(1500.0, 150.0, BACK + 26.0),
 ```gdscript
 var tile: Dictionary = rl.skin(Color(0.40, 0.40, 0.36), Vector4(0.0, 0.0, 1.0, 0.5))
 var ring: Dictionary = rl.skin(Parts.CONC_DARK, Vector4(150.0, 100.0, 0.9, 0.8))
-rl.hall(-160.0, 4760.0, CEIL, GROUND + 9.0, BACK, {"deep": 280.0, "z1": 58.0, "roof_z": 9.0, "lip": false, "mat": Kit.M.GRAVEL, "floor": {"tint": Color(0.105, 0.089, 0.071), "b": Vector4(1.0, 4.4, 0.3, 0.5)}})      # 바닥은 자갈이다
+floor_ = rl.hall(-160.0, 4760.0, CEIL, GROUND + 9.0, BACK, {"deep": 280.0, "z1": 58.0, "roof_z": 9.0, "lip": false, "mat": Kit.M.GRAVEL, "floor": {"tint": Color(0.105, 0.089, 0.071), "b": Vector4(1.0, 4.4, 0.3, 0.5)}})      # 바닥은 자갈이다
 rl.track(-160.0, 4760.0, GROUND + rl.RAIL_TOP, 12.0, {"worn": true, "bed": 12.0, "wide": 44.0})      # 레일의 윗면이 밟는 선이다
 rl.wall_with(-160.0, 420.0, CEIL, GROUND + 9.0, BACK, Kit.M.TILE, tile)               # 역의 타일이 여기서 끊긴다
 rl.wall_with(420.0, 4760.0, CEIL, GROUND + 9.0, BACK, Kit.M.CONCRETE, ring, [rl.portal(4270.0, GROUND + 9.0, BACK, 84.0, 70.0, 50.0, {"skin": ring})])      # 맨 콘크리트와 끝의 연결 통로
@@ -291,7 +298,7 @@ rl.semaphore(3420.0, GROUND + 6.0, BACK + 20.0, 120.0)                          
 **`subway_2`** 너비 2600, 바닥 420, 천장 30. 발판이 되는 객차 지붕이 바닥에서 212 위라서 객차를 높은 선로에 세운다.
 ```gdscript
 var tile: Dictionary = rl.skin(Color(0.40, 0.40, 0.36), Vector4(0.0, 0.0, 1.0, 0.45))
-rl.hall(-160.0, 2760.0, CEIL, GROUND, BACK, {"floor": {"tint": Color(0.17, 0.165, 0.150), "b": Vector4(64.0, 0.3, 0.0, 0.0), "takes": true}})
+floor_ = rl.hall(-160.0, 2760.0, CEIL, GROUND, BACK, {"floor": {"tint": Color(0.17, 0.165, 0.150), "b": Vector4(64.0, 0.3, 0.0, 0.0), "takes": true}})
 rl.wall_with(-160.0, 2760.0, CEIL, GROUND, BACK, Kit.M.TILE, tile, [rl.bored(2290.0, GROUND, BACK, 116.0, {"skin": tile, "power": 420.0})])      # 끝의 진입 갱구
 rl.fill(-160.0, 2760.0, CEIL + 30.0, 0.36)
 rl.viaduct(-160.0, 2120.0, D[0].z + rl.ROOF, GROUND)                                  # 높은 선로와 그 다리
@@ -310,7 +317,7 @@ s.silo(960.0, GROUND + 60.0, 360.0, 0.90)                                       
 s.works(60.0, 620.0, GROUND + 40.0, 200.0, 0.62, {"seed": 8})                         # 땅 가까이의 저장 탱크와 굴뚝
 s.moonlight(Vector3(640.0, 1200.0, 0.0), Vector3(-0.7, -1.0, 1.4), 0.40, 8)
 st.skylight(0.0, 1280.0, 700.0, 0.20)
-st.road(-160.0, 1440.0, GROUND, -320.0)
+floor_ = st.road(-160.0, 1440.0, GROUND, -320.0)
 var t: Dictionary = st.tower(620.0, D[21].z + 27.0, GROUND, -150.0, {"low": 250.0, "high": 172.0, "depth": 0.34, "leg": 7.0, "panels": 9})      # 철탑
 st.switchback(620.0, D[21].z + 27.0, GROUND, -150.0)                                  # 탑 속의 계단
 st.control_room(620.0, D[21].z, -150.0, {"r": 140.0, "walk": 28.0, "head": 112.0})    # 꼭대기의 팔각 관제실. 주광원
@@ -326,7 +333,7 @@ st.nest(120.0, D[25].z, GROUND, -120.0, 6.4, {"mast": false})
 ```gdscript
 # 낱말: {"1": ["11", 120, true], "2": ["12", 120, true], "3": ["13", 120, true], "4": ["14", 120, true]}
 var conc: Dictionary = st.skin(Parts.CONC, Vector4(150.0, 100.0, 0.9, 0.6))
-st.hall(-460.0, 3160.0, CEIL, GROUND, BACK, {"deep": 420.0})                          # 천장과 바닥. 경사로 자리까지 깊고 먼 벽만큼 넓다
+floor_ = st.hall(-460.0, 3160.0, CEIL, GROUND, BACK, {"deep": 420.0})                          # 천장과 바닥. 경사로 자리까지 깊고 먼 벽만큼 넓다
 st.wall_with(-460.0, 520.0, CEIL, GROUND, -640.0, Kit.M.CONCRETE, conc)               # 경사로 뒤의 먼 벽
 st.wall_with(470.0, 3160.0, CEIL, GROUND, BACK, Kit.M.CONCRETE, conc)
 st.fill(-160.0, 3160.0, CEIL + 30.0, 0.38)
@@ -349,7 +356,7 @@ s.city(-40.0, 1500.0, 500.0, 40.0, 150.0, 0.90, {"seed": 11})
 s.crane(1180.0, 640.0, 430.0, 250.0, 0.62, -1.0)                                      # 빈터 너머의 타워 크레인
 s.moonlight(Vector3(1600.0, 400.0, 0.0), Vector3(0.4, -0.9, 1.4), 0.20, 8)
 st.skylight(0.0, 3200.0, 400.0, 0.18)
-st.road(-160.0, 3360.0, GROUND, BACK - 260.0, 9.0, {"mat": Kit.M.GRAVEL, "tint": Color(0.092, 0.078, 0.062), "b": Vector4(0.6, 4.2, 0.2, 0.0), "curb": false})      # 흙과 자갈의 땅. 건물보다 뒤까지 깐다
+floor_ = st.road(-160.0, 3360.0, GROUND, BACK - 260.0, 9.0, {"mat": Kit.M.GRAVEL, "tint": Color(0.092, 0.078, 0.062), "b": Vector4(0.6, 4.2, 0.2, 0.0), "curb": false})      # 흙과 자갈의 땅. 건물보다 뒤까지 깐다
 ru.cutaway(-160.0, 660.0, GROUND, BACK - 200.0, BACK, {"floors": 5})                  # 벽이 뜯겨 층 단면이 드러난 건물
 ru.fill(-160.0, 1480.0, 60.0, 0.24)                                                   # 방 속의 벽지와 타일이 읽히게 앞에서 받친다
 var conc: Dictionary = ru.skin(Parts.CONC, Vector4(130.0, 92.0, 0.9, 0.6))
@@ -370,7 +377,7 @@ s.sky({"clouds": 0.7})
 s.city(-40.0, 1500.0, 500.0, 50.0, 170.0, 0.90, {"seed": 13, "big": 0.6})
 s.moonlight(Vector3(1400.0, 400.0, 0.0), Vector3(-0.4, -0.9, 1.4), 0.20, 8)
 st.skylight(0.0, 2800.0, 400.0, 0.18)
-st.road(-160.0, 2960.0, GROUND, BACK - 160.0, 9.0, {"mat": Kit.M.GRAVEL, "tint": Color(0.092, 0.078, 0.062), "b": Vector4(0.6, 4.2, 0.2, 0.0), "curb": false})
+floor_ = st.road(-160.0, 2960.0, GROUND, BACK - 160.0, 9.0, {"mat": Kit.M.GRAVEL, "tint": Color(0.092, 0.078, 0.062), "b": Vector4(0.6, 4.2, 0.2, 0.0), "curb": false})
 ru.crusher(330.0, GROUND, -170.0, 1.0)                                                # 파쇄기. 가운데에서 왼쪽 224, 오른쪽 290, 위 136
 ru.conveyor(Vector3(430.0, 470.0, -170.0), Vector3(1260.0, 110.0, -170.0), {"legs": [760.0, 1010.0], "foot": GROUND})      # 머리 위로 오르는 붐
 ru.conveyor(Vector3(1470.0, 120.0, -170.0), Vector3(2640.0, 90.0, -170.0), {"legs": [1580.0, 1960.0, 2230.0, 2560.0], "foot": GROUND})
@@ -386,7 +393,7 @@ for e in [[1900.0, 120.0, 90.0], [2420.0, 90.0, 60.0]]: ru.rubble(e[0], GROUND, 
 s.sky({})
 s.city(900.0, 2700.0, 520.0, 50.0, 170.0, 0.90, {"seed": 21, "mirror": true})         # 방류구 너머 강 건너의 불빛
 var conc: Dictionary = wt.skin(Parts.CONC, Vector4(150.0, 100.0, 0.9, 0.7))
-wt.hall(-160.0, 6360.0, CEIL, GROUND, BACK, {"earth": false})
+floor_ = wt.hall(-160.0, 6360.0, CEIL, GROUND, BACK, {"earth": false})
 wt.wall_with(-160.0, 6360.0, CEIL, GROUND, BACK, Kit.M.CONCRETE, conc, [wt.brick_arch(265.0, GROUND, BACK, 110.0, 80.0, 220.0, {"skin": conc}), wt.bore(5860.0, 470.0, BACK, 90.0, {"skin": conc, "open": true, "wet": 0.2})])      # 왼쪽의 취수구와 끝의 뚫린 방류구
 wt.fill(-160.0, 6360.0, CEIL + 30.0, 0.34)
 wt.trash_rack(130.0, 400.0, 330.0, GROUND, BACK + 60.0)                               # 취수구를 막은 걸름망
@@ -407,7 +414,7 @@ s.trees(-40.0, 1100.0, 640.0, 260.0, 0.62, {"seed": 7, "pines": 0.8})           
 s.silo(1720.0, 650.0, 300.0, 0.62)                                                    # 정문 틈의 안마당 쪽
 s.moonlight(Vector3(1800.0, 400.0, 0.0), Vector3(-0.5, -0.9, 1.4), 0.22, 8)
 st.skylight(0.0, 3600.0, 400.0, 0.20)
-st.road(-160.0, 3760.0, GROUND, BACK - 60.0)
+floor_ = st.road(-160.0, 3760.0, GROUND, BACK - 60.0)
 st.fence(-160.0, 960.0, GROUND, -200.0)
 var face: Dictionary = st.skin(Parts.CONC, Vector4(180.0, 140.0, 0.9, 0.6))
 st.wall_with(960.0, 2920.0, 40.0, GROUND, BACK, Kit.M.CONCRETE, face)                 # 다가오는 외벽
@@ -424,7 +431,7 @@ for x in [2380.0, 2490.0]: st.jersey(x, GROUND, -110.0)
 **`training`** 너비 3800, 바닥 600, 천장 20(튜토리얼). 배치 자료가 `MapData` 에 없으므로 자리를 손으로 적었다. 진짜 자리는 `scripts/Tutorial.gd` 와 `scripts/gfx/rooms/Training.gd` 에 있다.
 ```gdscript
 var conc: Dictionary = dr.skin(Parts.CONC, Vector4(150.0, 100.0, 0.7, 0.4))
-dr.hall(-160.0, 3960.0, CEIL, GROUND, BACK, {"earth": false, "floor": {"tint": Color(0.170, 0.168, 0.162), "b": Vector4(120.0, 0.0, 0.0, 0.0), "takes": true}})
+floor_ = dr.hall(-160.0, 3960.0, CEIL, GROUND, BACK, {"earth": false, "spikes": [{"x": 3210.0, "w": 100.0}], "floor": {"tint": Color(0.170, 0.168, 0.162), "b": Vector4(120.0, 0.0, 0.0, 0.0), "takes": true}})
 dr.wall_with(-160.0, 3960.0, CEIL, GROUND, BACK, Kit.M.CONCRETE, conc, [dr.observation(330.0, 800.0, 98.0, 222.0, BACK, {"power": 150.0}), dr.observation(1660.0, 2130.0, 98.0, 222.0, BACK, {"power": 0.0}), dr.observation(2740.0, 3110.0, 98.0, 222.0, BACK, {"power": 0.0})])      # 관찰실의 긴 창 셋
 dr.fill(-160.0, 3960.0, CEIL + 60.0, 0.16)
 dr.lockers(28.0, GROUND, BACK, 3)                                                     # 옷장
@@ -450,9 +457,9 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 
 | 부르는 법 | 무엇 |
 |---|---|
-| `hall(x0, x1, 천장, 바닥, back, {deep, earth, floor, roof, gaps, pits, z1, roof_z})` | 실내의 천장과 바닥을 화면 밖까지 채운다. `gaps`와 `pits`는 천장과 바닥에 뚫을 네모 `Rect2(x, z, 너비, 깊이)`의 배열이다. `earth`를 끄면 바닥 아래가 흙이 아니라 콘크리트다. |
+| `hall(x0, x1, 천장, 바닥, back, {deep, earth, floor, roof, gaps, pits, spikes, z1, roof_z})` | 실내의 천장과 바닥을 화면 밖까지 채운다. `gaps`와 `pits`는 천장과 바닥에 뚫을 네모 `Rect2(x, z, 너비, 깊이)`의 배열이다. `spikes`에 배치 자료의 가시를 넘기면 바닥에 난 것만 골라 도랑을 내고 가시를 세운다. `earth`를 끄면 바닥 아래가 흙이 아니라 콘크리트다. 바닥의 덩어리 번호를 돌려준다. |
 | `skin(색, b)`, `wall_with(x0, x1, y0, y1, z, 재질, skin, [뚫는 부품들])` | 구멍 난 벽. 벽을 뚫는 부품(`bore`, `brick_arch`, `confluence`, `portal`, `adit`, `bored`, `torn_wall`, `observation`)이 돌려준 네모를 모아 넘기면 나머지를 채운다. |
-| `road(x0, x1, y, z0, z1, {mat, tint, b, curb, lip})` | 앞이 잘려 보이는 땅. 위에서부터 포장, 깬 자갈, 흙이다. |
+| `road(x0, x1, y, z0, z1, {mat, tint, b, curb, lip})` | 앞이 잘려 보이는 땅. 위에서부터 포장, 깬 자갈, 흙이다. 땅의 덩어리 번호를 돌려준다. |
 | `shelf(x0, x1, y, z0, z1, {on, feet, solid, rail})` | 벽에 까치발로 붙인 격자 발판. `on`에 벽의 네모를 주면 벽이 있는 데에만 까치발이 선다. |
 | `stand(x0, x1, y, foot, z0, z1, {feet, solid, rail})` | 제 다리로 선 발판. `foot`은 다리가 닿는 y다. |
 | `slab(x0, x1, y, z0, z1, cut, {thick, bars, lip})` | 끝이 뜯겨 철근이 나온 바닥판. `cut`은 뜯긴 쪽(1 오른쪽, -1 왼쪽, 0 둘 다)이다. |
@@ -498,7 +505,7 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 | `water(x0, x1, y, z0, z1, {wall, foam, flow, gloss, tint})`, `fall(x, y0, y1, z, 반 너비)`, `sheet(x, y0, y1, z, 반 너비, 양)` | 물, 떨어지는 물줄기, 벽을 타는 물의 막 |
 | `pipe_mouth(x, y, z, r, {grille, flap, drip})`, `bore(x, y, z, r, {open, wet})`, `brick_arch(x, y, z, r, leg, deep)`, `confluence(x, y, z, r, {fall})` | 벽에서 나온 관, 벽을 뚫은 관, 벽돌 반원 아치, 동심원 벽돌의 합류정 |
 | `drain_grate(x0, x1, 천장, z0, z1, {up, power 2600, lean, back})`, `light_well(x, 천장, z, r, {up, power 3200, back, spread})` | 길가의 등이 드는 격자, 맨홀에서 떨어지는 빛 |
-| `ledge(x0, x1, y, z0, z1, {moss, broken})`, `headwall(x0, x1, y, foot, z0, z1, {r, drip})`, `rungs(x, y0, y1, z)` | 벽에서 내민 돌 턱, 외벽의 배수 구조물, 디딤쇠 |
+| `ledge(x0, x1, y, z0, z1, {moss, broken, spikes})`, `headwall(x0, x1, y, foot, z0, z1, {r, drip})`, `rungs(x, y0, y1, z)` | 벽에서 내민 돌 턱(`spikes`를 주면 제 높이에 난 가시의 도랑까지 낸다), 외벽의 배수 구조물, 디딤쇠 |
 | `trash_rack(x0, x1, y0, y1, z)`, `sluice(x, y, z, w, h, {open, water})` | 취수 걸름망, 수문 |
 | `pump(x, y, z, {up, size})`, `main_pipe(점들, r, foot, {wall, hang, saddle})`, `gate_valve(자리, r)`, `gauge_board(x, y, z, {power 300})` | 달팽이 펌프, 굵은 관, 밸브, 계기반과 갓등. `pump`는 토출관 끝의 자리를 돌려주므로 `main_pipe`를 거기서 잇는다. |
 | `pipe_bridge(x0, x1, y, foot, back, {left, right})`, `pipe_walk(x0, x1, y, 관의 y, z, r)` | 관 위의 점검 보도. `pipe_bridge`는 관이 벽에서 나와 바닥으로 들어가는 데까지 한 번에 놓는다. |
@@ -522,9 +529,9 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 | `city(x0, x1, 밑동, 낮은 키, 높은 키, 시차, {seed, lit, big, gap})`, `ridge(x0, x1, 밑동, 키, 시차)`, `trees(x0, x1, 밑동, 키, 시차, {pines})` | 도시, 산등성이, 숲의 윤곽 |
 | `silo(x, 밑동, 키, 시차)`, `works(x0, x1, 밑동, 키, 시차)`, `tank`, `chimney`, `column`, `crane(x, 밑동, 키, 팔, 시차, dir)`, `pylon` | SILO-7 본체, 공장 한 무리, 저장 탱크, 굴뚝, 증류탑, 타워 크레인, 송전탑 |
 | `moonlight(비출 자리, 빛이 오는 쪽, 세기, 빛 묶음)`, `mirror(x0, x1, foot, z, 밝기)` | 달빛, 물과 유리에만 비치는 하늘 |
-| `layer(이름, see, 시차, 네모)` | 먼 층을 굽는 값. 안개와 잡티 지우기를 끄고 보이는 거리를 늘린다. |
+| `zones()`, `look_from(kit, 눈높이)` | 하늘과 먼 풍경을 굽는 값. 방 파일의 `zones()`에 `merged`로 더한다. `look_from`은 세로 방의 토막을 볼 때 지은 것을 통째로 위아래로 옮긴다. |
 
-먼 것의 자리는 층 좌표, 크기는 화면에 보이는 px로 적는다. `anchor_y`를 바닥 - 160으로 두면 지평선은 늘 바닥 - 130, 땅에 선 것의 밑동은 바닥 + 40이다. 위아래로 긴 방에서는 카메라가 오르는 동안 먼 것의 밑이 드러나므로 0.90의 도시는 밑동을 바닥 + 130으로 내리고, 그 뒤에 0.98의 도시를 한 겹 더 둔다.
+먼 것의 자리와 크기는 화면에 보이는 px로 적는다. x는 카메라가 방의 왼쪽 끝에 있을 때 보이는 자리이고, 시차가 0.90인 것은 카메라가 1px 갈 때 0.10px만 흐른다. 높이는 방의 바닥을 기준으로 맞아서 지평선은 늘 바닥 - 130, 땅에 선 것의 밑동은 바닥 + 40이다. 시차가 0.95를 넘으면 하늘과 한 장에 담긴다. 위아래로 긴 방에서는 카메라가 오르는 동안 먼 것의 밑이 드러나므로 0.90의 도시는 밑동을 바닥 + 130으로 내리고, 그 뒤에 0.98의 도시를 한 겹 더 둔다.
 
 ### 빛의 세기
 
@@ -585,10 +592,12 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 9. 바닥에 고인 물에 비치는 것은 수면에서 70px 위까지의 벽과 낮은 등이다. 물을 반짝이게 하려면 그 높이에 등을 둔다.
 10. 등간격으로 선 세로줄을 만들지 않는다. 터널의 뼈대, 울타리 기둥, 까치발은 간격을 흩는다.
 11. 긴 띠등 하나로 방 전체를 밝히지 않는다. 1700px마다 나누지 않으면 거칠고 느리다. `fill`과 `skylight`는 스스로 나눈다.
-12. 먼 층은 `look.json`에서 `"sharp": 0.0`으로 둔다. 날을 세우면 윤곽에 밝은 실선이 생긴다. 시차 1.0은 0으로 나누게 되므로 하늘도 0.98에 둔다.
-13. 재질의 셰이더를 고친 뒤 첫 번째 굽기는 50초쯤 더 걸린다. 다른 사람이 다른 셰이더로 구워 캐시가 밀려나도 그렇다.
+12. `look.json`의 `layers`에서 `sky`와 `far`의 `sharp`를 0.0으로 둔다. 날을 세우면 먼 것의 윤곽에 밝은 실선이 생긴다. 시차 1.0은 0으로 나누게 되므로 하늘도 0.98에 둔다.
+13. 재질의 셰이더를 고친 뒤 첫 번째 굽기는 50초쯤 더 걸린다. 다른 사람이 다른 셰이더로 구워 캐시가 밀려나도 그렇다. 셰이더의 주사위 `h21`, `h31`, `h33`은 받은 수를 정수로 버린 뒤 섞으므로 씨앗에는 31 이상을 곱해 넣는다. 그러지 않으면 이웃한 부품이 같은 무늬로 나온다.
+14. 굴과 나선 경사로(`bore`, `brick_arch`, `confluence`, `portal`, `adit`, `bored`, `ramp`)의 속은 앞에서 본 그림 한 장에 담긴다. 굽은 안쪽은 면으로 나눌 수 없어서다. `check`가 이 속의 깊이가 다르다고 알려도 `truth`의 그림과 나란히 보아 맞으면 넘어간다. 구멍의 둘레나 벽 앞의 것을 알리면 고친다.
+15. `Parts.gd`에도 `track`, `stand`, `chunk`, `saddle`이 있는데 인자가 다르다. 위의 표에 적은 것은 모두 `tools/bake/parts/`의 것이다. 견본 방의 것은 `p.`로 부른다.
 
-지금 도구로는 세로 방(`rooftops_0`, `sewers_1`, `watchtower_0`)을 한 장으로 구울 수 없다. `gl/base.comp`의 `eye_at()`은 눈이 좌우로만 카메라를 따라가고 높이는 방에 하나뿐이라, 눈높이에서 먼 발판이 심하게 기울어 보인다. 위아래로도 따라가게 고칠 때까지는 `start_room.py look <방> <폴더> --eye <눈높이>`로 토막을 하나씩 본다. 또 `scripts/gfx/BakedRoom.gd`의 `Z`에는 `sky`와 `near` 층의 순서가 없어서, 게임에 넣기 전에 벽보다 뒤로 가도록 더해야 한다.
+세로 방 셋(`rooftops_0`, `sewers_1`, `watchtower_0`)은 도구를 넓힌 뒤에 짓는다. 지금은 앞면 그림을 눈높이 하나에서 굽기 때문에, 그 높이에서 먼 발판은 옆면이 위아래로 늘어진다(`baked_rooms.md` 3.1). 그때까지는 `start_room.py look <방> <폴더> --eye <눈높이>`로 보고 싶은 높이의 토막만 구워 본다. 눈높이는 카메라 가운데보다 190 위의 y다.
 
 ### 근거
 
