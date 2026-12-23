@@ -11,6 +11,8 @@ render_mode blend_premul_alpha;
 // 시차를 여기서 계산하므로 스크립트가 매 프레임 할 일이 없고, 카메라와 한 프레임도 어긋나지 않는다.
 // unshaded 로 두지 않는다. 라이벌 구간의 CanvasModulate 색조가 배경에도 실려야 한다.
 
+#include "res://assets/shaders/fx_light.gdshaderinc"
+
 uniform sampler2D grain_tex : repeat_enable, filter_linear;
 uniform sampler2D cloud_tex : repeat_enable, filter_linear;
 uniform vec2 anchor = vec2(640.0, 360.0);
@@ -18,6 +20,7 @@ uniform vec2 anchor = vec2(640.0, 360.0);
 varying flat float fx;
 varying flat float lit;
 varying vec2 lp;
+varying vec3 wp;                 // xy 화면에 보이는 월드 자리, z 순간 빛을 받는 정도(멀거나 앞으로 나온 그림은 덜 받는다)
 varying vec2 q;
 varying flat float shape;
 varying flat float extra;
@@ -60,6 +63,7 @@ void vertex() {
 	lp = VERTEX;
 	vec2 cam = (inverse(SCREEN_MATRIX * CANVAS_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xy;
 	VERTEX += (inverse(MODEL_MATRIX) * vec4((cam - anchor) * UV.x, 0.0, 0.0)).xy;
+	wp = vec3((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy, UV.x < 0.0 ? 0.1 : max(0.0, 1.0 - UV.x * 1.7));
 }
 
 void fragment() {
@@ -93,6 +97,26 @@ void fragment() {
 		vec3 g = texture(grain_tex, lp * 0.00390625).rgb;
 		float n = fx < 1.0 ? g.r : (fx < 2.0 ? g.g : g.b);
 		c.rgb *= 1.0 + (n - 0.5) * 2.0 * fract(fx);
+	}
+	if (fx >= 0.0 && fxl_p0.z > 1.0) {
+		// 빛이 비스듬히 들면 콘크리트의 굴곡이 드러난다. 큰 얼룩과 잔 알갱이의 기울기를 섞어 쓴다.
+		// 솔질한 금속은 결을 따라서만 얕게, 때와 매끈한 면은 평평하게 둔다.
+		vec3 nrm = vec3(0.0, 0.0, 1.0);
+		if (fx > 0.0 && fx < 1.0) {
+			vec2 u = lp * 0.00390625;
+			vec2 e = vec2(0.0078, 0.0);
+			vec2 fine = vec2(texture(grain_tex, u + e).r - texture(grain_tex, u - e).r, texture(grain_tex, u + e.yx).r - texture(grain_tex, u - e.yx).r);
+			vec2 v = lp * 0.0021;
+			vec2 wide = vec2(texture(cloud_tex, v + e * 2.0).r - texture(cloud_tex, v - e * 2.0).r, texture(cloud_tex, v + e.yx * 2.0).r - texture(cloud_tex, v - e.yx * 2.0).r);
+			nrm = normalize(vec3(-(fine * 0.55 + wide * 1.5) * min(1.0, 0.45 + fract(fx) * 2.0), 1.0));
+		} else if (fx >= 1.0 && fx < 2.0) {
+			vec2 u = lp * 0.00390625;
+			nrm = normalize(vec3(0.0, (texture(grain_tex, u - vec2(0.0, 0.0078)).g - texture(grain_tex, u + vec2(0.0, 0.0078)).g) * 0.5, 1.0));
+		}
+		// 칠해 둔 어두운 색에서 재질의 바탕색을 되짚는다. 어두운 벽은 키우고 밝은 벽은 누른다.
+		vec3 skin = c.rgb / (0.30 + 2.2 * max(c.r, max(c.g, c.b))) + 0.012;
+		vec3 add = skin * fx_light(wp.xy, nrm, 0.0) * wp.z;
+		c.rgb += add / (1.0 + 0.8 * max(add.r, max(add.g, add.b)));
 	}
 	// 어두운 그라디언트가 층층이 끊겨 보이지 않게 반 단계짜리 잡음을 섞는다(색 깊이 8비트).
 	float d = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) - 0.5;

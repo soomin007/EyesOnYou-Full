@@ -13,6 +13,8 @@ render_mode blend_premul_alpha;
 //
 // 종류(KIND): 0 몸, 1~4 채널을 따라 켜지고 꺼지는 등, 10 실루엣 테두리, 20 늘 켜진 빛, 21~24 채널을 따르는 빛
 
+#include "res://assets/shaders/fx_light.gdshaderinc"
+
 uniform vec4 bones[24];                            // xy = 회전과 크기(cos * s, sin * s), zw = 이동
 uniform vec4 root = vec4(1.0, 1.0, 0.0, 0.0);      // 발밑 기준 눌림 배율(xy)과 이동(zw)
 uniform vec4 chan = vec4(1.0);                     // 빛 채널 네 개의 밝기
@@ -37,6 +39,7 @@ varying vec4 v_col;
 varying vec4 v_mat;
 varying vec4 v_mod;
 varying vec2 v_p;
+varying vec2 v_w;                                  // 월드 자리(순간 빛의 거리를 잰다)
 
 float hash1(float n) {
 	return fract(sin(n * 12.9898) * 43758.5453);
@@ -58,6 +61,7 @@ void vertex() {
 		p.x += (hash1(row + beat * 7.0) - 0.5) * 16.0 * glitch * step(0.5, hash1(row * 3.1 + beat));
 	}
 	VERTEX = p * root.xy + root.zw;
+	v_w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 	v_col = CUSTOM0;
 	// 좌우로 뒤집힌 인물도 빛은 늘 같은 쪽에서 받게, 법선을 화면 기준으로 돌린다.
 	vec2 nw = (MODEL_MATRIX * vec4(n * root.xy, 0.0, 0.0)).xy;
@@ -109,6 +113,9 @@ void fragment() {
 			gold += vec3(1.0, 0.92, 0.6) * 0.55 * smoothstep(0.05, 0.0, abs(sweep - 0.5));
 			c = mix(c, gold, gild);
 		}
+		// 폭발과 총구의 빛. 빛이 오는 쪽 면만 밝아진다.
+		vec3 add = (base * 0.34 + 0.025) * fx_light(v_w, nn, 0.2);
+		c += add / (1.0 + 0.9 * max(add.r, max(add.g, add.b)));
 		c = mix(c, base, e);
 		if (kind > 0.5) {
 			c = mix(base * 0.28, c, clamp(chan[int(kind - 0.5)], 0.0, 1.0));

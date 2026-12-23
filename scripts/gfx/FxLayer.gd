@@ -21,6 +21,7 @@ static var _meshes: Dictionary = {}
 class _Channel extends RefCounted:
 	var mm: MultiMesh
 	var node: MultiMeshInstance2D
+	var id: int = 0
 	var life: float = 0.5
 	var n: int = 0
 	var age := PackedFloat32Array()
@@ -32,11 +33,13 @@ class _Channel extends RefCounted:
 	var ext := PackedColorArray()
 	var host: Array = []         # 따라다닐 노드(없으면 null). pos는 그 노드 기준 자리가 된다
 
-	func write(i: int, origin: Vector2) -> void:
-		var at: Vector2 = pos[i] - origin
+	# 이펙트의 월드 자리
+	func where(i: int) -> Vector2:
 		var h: Variant = host[i]
-		if h != null and is_instance_valid(h):
-			at += (h as Node2D).global_position
+		return pos[i] + ((h as Node2D).global_position if h != null and is_instance_valid(h) else Vector2.ZERO)
+
+	func write(i: int, origin: Vector2) -> void:
+		var at: Vector2 = where(i) - origin
 		mm.set_instance_transform_2d(i, Transform2D(Vector2(age[i], scl[i]), Vector2(ang[i], sid[i]), at))
 
 	func write_look(i: int) -> void:
@@ -77,6 +80,7 @@ func _channel(id: int) -> _Channel:
 	if not _meshes.has(id):
 		_meshes[id] = FxRecipes.build(id)
 	var c := _Channel.new()
+	c.id = id
 	c.life = float(FxRecipes.LIFE[id])
 	c.mm = MultiMesh.new()
 	c.mm.transform_format = MultiMesh.TRANSFORM_2D
@@ -157,10 +161,17 @@ func _process(delta: float) -> void:
 			if c.age[i] >= c.life:
 				c.drop(i)
 			i -= 1
+		var glow: bool = FxLight.OF.has(c.id)
 		for k in c.n:
 			c.write(k, origin)
+			if glow:
+				FxLight.from_effect(c.id, c.where(k), c.age[k], c.scl[k], c.col[k])
 		c.mm.visible_instance_count = c.n
 		if c.n == 0:
 			c.node.visible = false
 			_live.remove_at(li)
 		li -= 1
+	FxLight.commit(delta, get_canvas_transform().affine_inverse() * (get_viewport_rect().size * 0.5))
+
+func _exit_tree() -> void:
+	FxLight.clear()

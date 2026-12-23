@@ -130,3 +130,54 @@ common/physics_interpolation=true
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.0470588, 0.0509804, 0.0666667, 1)
+
+[shader_globals]
+
+fxl_p0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+fxl_p1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+fxl_p2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+fxl_p3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+fxl_p4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+fxl_p5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+fxl_c0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+fxl_c1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+fxl_c2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+fxl_c3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+fxl_c4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+fxl_c5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
