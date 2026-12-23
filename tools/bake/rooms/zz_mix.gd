@@ -32,7 +32,7 @@ func show() -> void:
 	var conc: Dictionary = wt.skin(Parts.CONC, Vector4(130.0, 90.0, 0.8, 0.6))
 	wt.wall_with(1040.0, 1600.0, 150.0, GROUND, BACK, Kit.M.CONCRETE, conc, [wt.bore(1546.0, 340.0, BACK, 24.0, {"skin": conc}), wt.bore(1420.0, 520.0, BACK, 34.0, {"skin": conc})])
 	var out: Vector3 = wt.pump(1190.0, 584.0, -150.0, {"up": 330.0})
-	wt.main_pipe([out, Vector3(out.x, 270.0, out.z), Vector3(1500.0, 270.0, out.z), Vector3(1500.0, 270.0, BACK)], 21.0, GROUND, {"wall": BACK})
+	wt.main_pipe([out, Vector3(out.x, 270.0, out.z), Vector3(1500.0, 270.0, out.z), Vector3(1500.0, 150.0, out.z)], 21.0, GROUND, {"wall": BACK})
 	st.shelf(1330.0, 1500.0, 430.0, BACK, 6.4)
 	wt.bulkhead(Vector3(1330.0, 350.0, BACK), 8.0, 130.0, 60.0, {"group": 2})
 	# 역의 벽과 전동차

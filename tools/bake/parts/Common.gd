@@ -114,6 +114,9 @@ func _arm(e: Dictionary, b: AABB) -> Array:
 		return []
 	var q := Basis(e["q"] as Quaternion)
 	var h: Vector3 = e["h"]
+	# 옆으로 지나는 관에 끼운 테와 띠. 보이는 것은 옆면이 아니라 앞에서 본 도톰한 띠이므로 관과 한 장에 담는다. 옆면으로 접으면 실금만 남는다
+	if int(e["s"]) == Kit.S.CYL and h.y <= 4.0 and h.x > h.y * 2.0 and h.x < 44.0 and absf(q.y.x) > 0.7:
+		return []
 	var ax: Array = [q.x, q.y, q.z]
 	var half: Array = [h.x, h.y, h.z]
 	var run_ := Vector3.ZERO
@@ -213,7 +216,7 @@ func _lean(arms: Array) -> Array:
 				var g: Array = made[i]
 				var ga: Vector2 = g[0]
 				var gb: Vector2 = g[1]
-				if absf(ga.x - gb.x) < 2.0 and absf(ga.x - a.x) < 3.0 and float(e[2]) < float(g[3]) + 60.0 and float(e[3]) > float(g[2]) - 60.0 and a.y > gb.y - 40.0 and b.y < ga.y + 40.0:
+				if absf(ga.x - gb.x) < 2.0 and absf(ga.x - a.x) < 4.0 and float(e[2]) < float(g[3]) + 60.0 and float(e[3]) > float(g[2]) - 60.0 and a.y > gb.y - 40.0 and b.y < ga.y + 40.0:
 					into = i
 		if into < 0:
 			made.append([a, b, float(e[2]), float(e[3]), [int(e[4])]])

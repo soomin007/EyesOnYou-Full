@@ -237,7 +237,7 @@ wt.drain_grate(1080.0, 1230.0, CEIL, BACK, -6.0, {"up": 60.0, "power": 6000.0}) 
 wt.fill(-160.0, 2360.0, CEIL + 30.0, 0.60)                                            # 앞에서 받치는 약한 빛
 wt.bulkhead(Vector3(520.0, 300.0, BACK), 9.0, 90.0)                                   # 유입관 옆의 벽등
 for i in [0, 2, 3]: wt.ledge(D[i].x, D[i].y, D[i].z, BACK)                            # 벽에서 내민 돌 턱
-wt.pipe_bridge(D[1].x, D[1].y, D[1].z, GROUND, BACK)                                  # 녹슨 점검 통로. 관이 벽에서 나와 바닥으로 들어간다
+wt.pipe_bridge(D[1].x, D[1].y, D[1].z, GROUND, BACK)                                  # 녹슨 점검 통로. 관이 바닥에서 올라와 다시 바닥으로 들어간다
 wt.pipe_mouth(1820.0, 420.0, BACK, 28.0, {"drip": GROUND})                            # 물이 떨어지는 관 입구
 wt.bulkhead(Vector3(1700.0, 508.0, BACK), 9.0, 90.0, 30.0)                            # 물가의 낮은 벽등. 젖은 보도에 길게 비친다
 wt.water(760.0, 2360.0, GROUND + 7.0, BACK, -100.0, {"wall": BACK, "gloss": 0.5, "foam": 0.4, "flow": 0.8, "tint": Color(0.024, 0.032, 0.029)})      # 보도 뒤의 흐린 물길
@@ -398,14 +398,14 @@ var conc: Dictionary = wt.skin(Parts.CONC, Vector4(150.0, 100.0, 0.9, 0.7))
 floor_ = wt.hall(-160.0, 6360.0, CEIL, GROUND, BACK, {"earth": false})
 wt.wall_with(-160.0, 6360.0, CEIL, GROUND, BACK, Kit.M.CONCRETE, conc, [wt.brick_arch(265.0, GROUND, BACK, 110.0, 80.0, 220.0, {"skin": conc}), wt.bore(5860.0, 470.0, BACK, 90.0, {"skin": conc, "open": true, "wet": 0.2})])      # 왼쪽의 취수구와 끝의 뚫린 방류구
 wt.fill(-160.0, 6360.0, CEIL + 30.0, 0.34)
-wt.trash_rack(130.0, 400.0, 330.0, GROUND, BACK + 60.0)                               # 취수구를 막은 걸름망
+wt.trash_rack(130.0, 400.0, 330.0, GROUND, BACK + 36.0)                               # 취수구를 막은 걸름망
 for x in [1320.0, 2480.0, 4330.0]:
 	var out: Vector3 = wt.pump(x, 584.0, -170.0, {"up": 330.0})                       # 달팽이 펌프. 큰 관이 물리는 자리를 돌려준다
-	wt.main_pipe([out, Vector3(out.x, 262.0, out.z), Vector3(x + 620.0, 262.0, out.z), Vector3(x + 620.0, 262.0, BACK)], 21.0, GROUND, {"wall": BACK})
+	wt.main_pipe([out, Vector3(out.x, 262.0, out.z), Vector3(x + 620.0, 262.0, out.z), Vector3(x + 620.0, CEIL, out.z)], 21.0, GROUND, {"wall": BACK})
 for e in map["discharge_jets"]: wt.main_pipe([Vector3(e["x"], CEIL - 6.0, -13.0), Vector3(e["x"], GROUND - 88.0, -13.0)], 12.0, GROUND, {"saddle": false})      # 게임이 그리는 방류구의 급수관을 천장까지 잇는다
 wt.gauge_board(2100.0, GROUND, BACK, {"power": 300.0})                                # 계기반과 갓등. 주광원
 for x in [620.0, 3420.0, 4780.0]: st.shade_lamp(Vector3(x, 300.0, -150.0), 20.0, 500.0, 300.0 - CEIL)      # 홀의 갓등. 계기반보다 약하다
-for i in D.size(): wt.pipe_bridge(D[i].x, D[i].y, D[i].z, GROUND, BACK, {"left": "wall" if i % 2 == 0 else "floor", "right": "floor" if i % 2 == 0 else "wall"})      # 배관 위 점검 보도
+for i in D.size(): wt.pipe_bridge(D[i].x, D[i].y, D[i].z, GROUND, BACK, {"right": "ceil" if i % 3 == 1 else "floor", "ceil": CEIL})      # 배관 위 점검 보도
 wt.sluice(5460.0, GROUND, BACK, 110.0, 120.0, {"open": 0.3})                          # 방류 수문
 ```
 
@@ -509,8 +509,8 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 | `drain_grate(x0, x1, 천장, z0, z1, {up, power 2600, lean, back})`, `light_well(x, 천장, z, r, {up, power 3200, back, spread})` | 길가의 등이 드는 격자, 맨홀에서 떨어지는 빛 |
 | `ledge(x0, x1, y, z0, z1, {moss, broken, spikes})`, `headwall(x0, x1, y, foot, z0, z1, {r, drip})`, `rungs(x, y0, y1, z)` | 벽에서 내민 돌 턱(`spikes`를 주면 제 높이에 난 가시의 도랑까지 낸다), 외벽의 배수 구조물, 디딤쇠 |
 | `trash_rack(x0, x1, y0, y1, z)`, `sluice(x, y, z, w, h, {open, water})` | 취수 걸름망, 수문 |
-| `pump(x, y, z, {up, size})`, `main_pipe(점들, r, foot, {wall, hang, saddle})`, `gate_valve(자리, r)`, `gauge_board(x, y, z, {power 300})` | 달팽이 펌프, 굵은 관, 밸브, 계기반과 갓등. `pump`는 토출관 끝의 자리를 돌려주므로 `main_pipe`를 거기서 잇는다. |
-| `pipe_bridge(x0, x1, y, foot, back, {left, right})`, `pipe_walk(x0, x1, y, 관의 y, z, r)` | 관 위의 점검 보도. `pipe_bridge`는 관이 벽에서 나와 바닥으로 들어가는 데까지 한 번에 놓는다. |
+| `pump(x, y, z, {up, size})`, `main_pipe(점들, r, foot, {wall, hang, saddle})`, `gate_valve(자리, r)`, `gauge_board(x, y, z, {power 300})` | 달팽이 펌프, 굵은 관, 밸브, 계기반과 갓등. `pump`는 토출관 끝의 자리를 돌려주므로 `main_pipe`를 거기서 잇는다. 반지름이 9를 넘는 관은 벽 쪽으로 꺾지 말고 천장이나 바닥으로 보낸다. 앞뒤로 뻗은 굵은 관은 카메라가 옆에 섰을 때 굽은 데가 벌어져 속의 검은 단면이 보인다. |
+| `pipe_bridge(x0, x1, y, foot, back, {left, right, ceil})`, `pipe_walk(x0, x1, y, 관의 y, z, r)` | 관 위의 점검 보도. `pipe_bridge`는 관이 바닥에서 올라와 보도 밑을 지나 다시 들어가는 데까지 한 번에 놓는다. `left`와 `right`에 `"ceil"`을 주고 `ceil`에 천장의 높이를 적으면 그 끝이 천장으로 올라간다. |
 
 **철거 현장(`Ruin.gd`)과 훈련장(`Drill.gd`)**
 

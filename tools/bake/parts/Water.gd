@@ -325,10 +325,10 @@ func headwall(x0: float, x1: float, y: float, foot: float, z0: float, z1: float 
 	settle(was)
 
 # 취수구의 걸름망. 비스듬히 세운 쇠살이 떠내려온 것을 거른다. y0 은 위, y1 은 아래(물속), z 는 살의 아래 끝이 놓이는 자리다.
-# o: tilt(기운 각도 14), gap(살 간격 7.4), junk(걸린 쓰레기의 y. 수면 높이를 적는다)
+# o: tilt(기운 각도 8. 살을 한 깊이에 담으므로 더 눕히면 카메라를 따라 살이 밀린다), gap(살 간격 7.4), junk(걸린 쓰레기의 y. 수면 높이를 적는다)
 func trash_rack(x0: float, x1: float, y0: float, y1: float, z: float, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
-	var tilt: float = float(o.get("tilt", 14.0))
+	var tilt: float = float(o.get("tilt", 8.0))
 	var h: float = (y1 - y0) * 0.5
 	var a: float = deg_to_rad(tilt)
 	var c := Vector3((x0 + x1) * 0.5, y0 + h, z - tan(a) * h)
@@ -424,6 +424,8 @@ func pump(x: float, y: float, z: float, o: Dictionary = {}) -> Vector3:
 	# 기초와 케이싱의 발
 	k.block(Vector3(x - core - 34.0 * s, y, z - 78.0 * s), Vector3(x + core + 52.0 * s, y + pad, z + 32.0 * s), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.62, "r": 2.0, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.9, 0.6), "takes": true})
 	k.block(Vector3(x - core - 33.0 * s, y - 0.6, z - 77.0 * s), Vector3(x + core + 51.0 * s, y + 0.6, z + 27.0 * s), Kit.M.CONCRETE, SOOTY)
+	# 케이싱과 관과 플랜지는 한 장에 담는다. 따로 담으면 빛이 들지 않는 이음매 속이 관 앞에 검게 그려져 관이 끊긴 것처럼 보인다
+	k.card(z + a1 * 0.6)
 	for t in [-0.72, 0.78]:
 		k.put(Kit.S.TAPER, Vector3(x + core * float(t), y - 14.0 * s, z), Vector3(12.0 * s, 14.0 * s, 15.0 * s), Kit.M.PAINT, paint.merged({"a": Vector4(0.62, 1.0, 0.0, 0.5)}))
 		for e in [-9.0, 9.0]:
@@ -455,6 +457,7 @@ func pump(x: float, y: float, z: float, o: Dictionary = {}) -> Vector3:
 	# 압력계
 	run([Vector3(neck.x, neck.y - 26.0 * s, z + a1 - 2.0), Vector3(neck.x, neck.y - 26.0 * s, z + a1 + 8.0), Vector3(neck.x, neck.y - 36.0 * s, z + a1 + 8.0)], 1.0, {"bend": 3.0, "mat": Kit.M.STEEL, "tint": Parts.BARE * 0.5})
 	dial(Vector3(neck.x, neck.y - 43.0 * s, z + a1 + 8.0), 7.0 * s, -0.7)
+	k.uncard()
 	if bool(o.get("motor", true)):      # 케이싱 뒤의 전동기. 축은 앞뒤로 놓여 있다
 		var m := Vector3(c.x, c.y, z - 52.0 * s)
 		k.put(Kit.S.CYL, m, Vector3(31.0 * s, 25.0 * s, 31.0 * s), Kit.M.PAINT, paint.merged({"rot": Vector3(90.0, 0.0, 0.0), "tint": Color(0.090, 0.094, 0.092), "r": 3.0}))
@@ -463,9 +466,11 @@ func pump(x: float, y: float, z: float, o: Dictionary = {}) -> Vector3:
 		k.block(Vector3(m.x - 24.0 * s, m.y + 22.0 * s, m.z - 20.0 * s), Vector3(m.x + 24.0 * s, y, m.z + 20.0 * s), Kit.M.PAINT, {"tint": DEEP, "wear": 0.6})
 		p.plate(Vector3(m.x - 12.0 * s, m.y - 45.0 * s, m.z - 12.0 * s), Vector3(m.x + 12.0 * s, m.y - 30.0 * s, m.z + 10.0 * s), Color(0.090, 0.094, 0.092), 0.5, 1.0)
 	if bool(o.get("suction", true)):      # 흡입관은 왼쪽 앞에서 바닥으로 들어간다
+		k.card(z + a1 * 0.6)
 		run([Vector3(c.x - core * 0.4, c.y + 4.0 * s, z - 20.0 * s), Vector3(c.x - core - 50.0 * s, c.y + 4.0 * s, z - 20.0 * s), Vector3(c.x - core - 50.0 * s, y + pad, z - 20.0 * s)], 17.0 * s, {"bend": 30.0 * s, "tint": tint * 0.9, "wear": 0.6})
 		collar(Vector3(c.x - core - 50.0 * s, y + pad - 2.0, z - 20.0 * s), 17.0 * s, Vector3.UP, tint * 0.8, 8)
 		collar(Vector3(c.x - core - 14.0 * s, c.y + 4.0 * s, z - 20.0 * s), 17.0 * s, Vector3.RIGHT, tint * 0.8, 8)
+		k.uncard()
 	k.mark(Kit.K.OIL, Vector3(x + 8.0 * s, y, z + 24.0 * s), Vector2(34.0 * s, 12.0 * s), Kit.F.TOP, Color(0.012, 0.011, 0.010), 0.8)
 	settle(was)
 	return Vector3(neck.x, up, z)
@@ -507,7 +512,14 @@ func gate_valve(at: Vector3, r: float, o: Dictionary = {}) -> void:
 func main_pipe(pts: Array, r: float, foot: float, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
 	var tint: Color = o.get("tint", Color(0.074, 0.096, 0.100))
+	# 화면과 나란한 관은 테와 띠까지 똑같은 깊이를 적어 한 장에 담는다. 깊이가 반 px 만 달라도 다른 장으로 갈려서, 관이 가려야 할 테의 뒤쪽이 관 앞에 그려진다
+	var z: float = (pts[0] as Vector3).z
+	var flat: bool = pts.all(func(q: Vector3) -> bool: return absf(q.z - z) < 0.5)
+	if flat:
+		k.card(z + r * 0.6)
 	run(pts, r, {"bend": float(o.get("bend", r * 1.7)), "tint": tint, "wear": float(o.get("wear", 0.6)), "b": Vector4(0.9, 0.0, 0.0, 0.8)})
+	if flat:
+		k.uncard()
 	var d: RandomNumberGenerator = dice(pts[0])
 	for i in pts.size() - 1:
 		var a: Vector3 = pts[i]
@@ -516,25 +528,37 @@ func main_pipe(pts: Array, r: float, foot: float, o: Dictionary = {}) -> void:
 		var l: float = (b - a).length()
 		var t: float = r * 1.9 if i > 0 else 4.0
 		while t < l - (r * 1.6 if i < pts.size() - 2 else 2.0):
+			if flat:
+				k.card(z + r * 0.6)
 			for e in [-1.7, 1.7]:
 				collar(a + dir * (t + float(e)), r, dir, tint * 0.86, 10 if float(e) > 0.0 else 0)
+			if flat and (o.has("wall") or o.has("hang")) and absf(dir.x) > 0.7 and t + 40.0 < l:      # 까치발이나 매단 봉을 거는 띠
+				rod(a + dir * (t + 37.8), a + dir * (t + 42.2), r + 0.9, DEEP)
+			if flat:
+				k.uncard()
 			if absf(dir.x) > 0.7 and t + 40.0 < l:
 				var at: Vector3 = a + dir * (t + 40.0)
 				if o.has("wall"):
 					var back: float = float(o["wall"])
-					rod(at - dir * 2.2, at + dir * 2.2, r + 0.9, DEEP)
+					if not flat:
+						rod(at - dir * 2.2, at + dir * 2.2, r + 0.9, DEEP)
 					p.beam(Vector3(at.x, at.y + r + 3.6, back), Vector3(at.x, at.y + r + 3.6, at.z + r * 0.8), 3.0, 3.0, DEEP, 0.6, 90.0, 0.9, 1.0)
 					bar(Vector3(at.x, at.y + r + 6.0 + (at.z - back) * 0.62, back), Vector3(at.x, at.y + r + 6.0, at.z), 1.3, 2.2, DEEP)
 					p.bolted(Vector3(at.x, at.y + r + 4.0 + (at.z - back) * 0.32, back + 0.8), Vector2(5.0, 9.0 + (at.z - back) * 0.34), 1.6, DEEP, Vector2(6.0, 14.0))
 				elif o.has("hang"):
-					rod(at - dir * 2.2, at + dir * 2.2, r + 0.9, DEEP)
+					if not flat:
+						rod(at - dir * 2.2, at + dir * 2.2, r + 0.9, DEEP)
 					for e in [-1.0, 1.0]:
 						rod(Vector3(at.x, float(o["hang"]), at.z + (r + 2.4) * float(e)), Vector3(at.x, at.y, at.z + (r + 2.4) * float(e)), 1.0, DEEP * 1.2)
 				elif bool(o.get("saddle", true)):
 					saddle(at, r, foot, dir)
 			t += float(o.get("joint", 150.0)) * d.randf_range(0.86, 1.14)
 		if i == pts.size() - 2:
+			if flat:
+				k.card(z + r * 0.6)
 			collar(b - dir * 2.0, r, dir, tint * 0.86, 10)
+			if flat:
+				k.uncard()
 	settle(was)
 
 # 굵은 관을 받치는 콘크리트 안장과 띠쇠
@@ -553,23 +577,28 @@ func pipe_walk(x0: float, x1: float, y: float, at_y: float, z: float, r: float, 
 	var was: int = k._p.size()
 	var z1: float = float(o.get("z1", 6.4))
 	var z0: float = float(o.get("z0", minf(z - r - 6.0, z1 - 44.0)))
-	_deck(x0, x1, y, z0, z1, o)
+	var top: Dictionary = {"solid": true}      # 관 바로 위에 얹혀 밑이 어둡다. 격자로 하면 묶는 도구가 다리와의 앞뒤를 가리지 못해 다리가 발판 위로 그려진다
+	top.merge(o, true)
+	_deck(x0, x1, y, z0, z1, top)
 	for e in _feet(x0, x1, y, 92.0, o):
 		var x: float = float(e)
 		k.bar(Kit.S.CHANNEL, Vector3(x, y + 6.4, z0 + 2.0), Vector3(x, y + 6.4, z1 - 5.0), 2.8, 1.8, Kit.M.PAINT, {"tint": DEEP, "a": Vector4(0.8, 0.0, 0.0, 0.0), "wear": 0.6})
+		k.card(z + r * 0.6)      # 관과 똑같은 깊이(main_pipe)
 		for s in [-1.0, 1.0]:      # 관을 두른 띠쇠에서 올라온 다리
 			var foot := Vector3(x, at_y - r * 0.64, z + r * 0.80 * float(s))
 			rod(foot, Vector3(x, y + 7.0, clampf(foot.z + 5.0 * float(s), z0 + 4.0, z1 - 8.0)), 1.6, DEEP * 1.15)
 		rod(Vector3(x - 2.2, at_y, z), Vector3(x + 2.2, at_y, z), r + 1.4, DEEP * 1.1)
 		for s in [-1.0, 1.0]:
 			k.block(Vector3(x - 2.2, at_y - 3.0, z + (r + 3.4) * float(s) - 3.0), Vector3(x + 2.2, at_y + 3.0, z + (r + 3.4) * float(s) + 3.0), Kit.M.PAINT, {"tint": DEEP * 1.1, "wear": 0.7})
+		k.uncard()
 	if float(o.get("rail", 33.0)) > 0.0:
 		p.railing(x0 + 1.0, x1 - 1.0, y, z0 + 3.0, float(o.get("rail", 33.0)), 52.0, Color(0.028, 0.028, 0.029), 1.2, true)
 	settle(was)
 
-# 관 위의 점검 보도 하나를 통째로 놓는다. 굵은 관이 벽에서 나와 보도 밑을 지나 바닥으로 들어가므로 끊긴 끝이 없다. y 는 밟는 윗면, foot 은 바닥, back 은 벽면의 z 다.
-# o: r(관의 반지름 17), z(관의 가운데 -70), drop(관의 가운데가 윗면에서 내려온 거리 r + 15), out(관이 보도보다 양쪽으로 더 나간 길이 40), left("wall") 와 right("floor")는 양 끝이 가는 곳이고 "wall", "floor", "on" 가운데 하나다.
-#    "on" 은 이웃한 관과 이어지는 끝이다(같은 높이의 다음 보도와 맞닿게 out 을 준다). tint, rail, joint 는 main_pipe 와 pipe_walk 의 것
+# 관 위의 점검 보도 하나를 통째로 놓는다. 굵은 관이 바닥에서 올라와 보도 밑을 지나 다시 바닥으로 들어가므로 끊긴 끝이 없다. y 는 밟는 윗면, foot 은 바닥, back 은 벽면이다.
+# o: r(관의 반지름 17), z(관의 가운데 -70), drop(관의 가운데가 윗면에서 내려온 거리 r + 15), out(관이 보도보다 양쪽으로 더 나간 길이 40), left 와 right(양 끝이 들어가는 곳 "floor"),
+#    "ceil" 이면 o 의 ceil 에 적은 높이의 천장으로 올라가고, "on" 이면 이웃한 관과 이어진다(같은 높이의 다음 보도와 맞닿게 out 을 준다). tint, rail, joint 는 main_pipe 와 pipe_walk 의 것
+#    "wall" 이면 벽으로 들어간다. 굵은 관이 앞뒤로 뻗으면 카메라가 옆에 섰을 때 굽은 데가 벌어져 속의 검은 단면이 보이므로 쓰지 않는 편이 낫다
 func pipe_bridge(x0: float, x1: float, y: float, foot: float, back: float, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
 	var r: float = float(o.get("r", 17.0))
@@ -577,16 +606,22 @@ func pipe_bridge(x0: float, x1: float, y: float, foot: float, back: float, o: Di
 	var at: float = y + float(o.get("drop", r + 15.0))
 	var out: float = float(o.get("out", 40.0))
 	var pts: Array = [Vector3(x0 - out, at, z), Vector3(x1 + out, at, z)]
-	var kinds: Array = [str(o.get("left", "wall")), str(o.get("right", "floor"))]
+	var kinds: Array = [str(o.get("left", "floor")), str(o.get("right", "floor"))]
 	for i in 2:
 		var e: Vector3 = pts[0] if i == 0 else pts[pts.size() - 1]
-		var to: Vector3 = Vector3(e.x, e.y, back) if str(kinds[i]) == "wall" else Vector3(e.x, foot, e.z)
+		var to := Vector3(e.x, foot, e.z)
+		if str(kinds[i]) == "wall":
+			to = Vector3(e.x, e.y, back)
+		elif str(kinds[i]) == "ceil":
+			to = Vector3(e.x, float(o.get("ceil", at - 240.0)), e.z)
 		if str(kinds[i]) == "on":
 			continue
 		var n: Vector3 = (e - to).normalized()
+		k.card(back + 1.6 if str(kinds[i]) == "wall" else z + r * 0.6)      # 곧게 선 관과 같은 깊이다. 한 장에 담겨야 관이 테의 뒤쪽을 가린다
 		collar(to + n * 1.6, r, n, DARK, 10)
 		if str(kinds[i]) == "floor":      # 바닥에서 올라온 콘크리트 테
 			k.put(Kit.S.CYL, to - n * -2.0, Vector3(r * 1.7, 2.4, r * 1.7), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.5, "r": 1.0, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.9, 0.9)})
+		k.uncard()
 		if i == 0:
 			pts.push_front(to)
 		else:
