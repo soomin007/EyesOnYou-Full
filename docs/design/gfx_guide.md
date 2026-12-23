@@ -154,6 +154,8 @@ python tools/bake/bake.py seams freight_lift_0                           # 게�
 | `tools/bake/gl/matter_street.comp`, `shape_street.comp` | 위의 부품이 쓰는 재질과 도형의 계산. 이 재질을 하나라도 쓴 방만 이 셰이더로 굽는다. |
 | `tools/bake/start_room.py` | 이 절에 적힌 토막으로 방의 첫 모습을 만든다. |
 | `tools/bake/compare.py` | 지은 방을 정답 그림과 색으로 견줘, 크게 다른 자리를 표 한 장에 모은다. |
+| `tools/bake/fit.py` | 구워 둔 그림이 지금 코드가 짓는 방과 맞는지 본다. 전에 구운 방을 다시 묶기 전에 꼭 돌린다. |
+| `tools/bake/plandiff.py` | 방을 고친 뒤 새로 구워야 할 그림만 고른다. |
 | `tools/bake/holes.py` | 옆면이나 윗면이 구워지지 않아 뒤가 비치는 자리를 먼 것까지 포함해 찾고, 방의 자리로 적는다. |
 | `tools/bake/rooms/zz_*.gd` | 부품을 늘어놓은 진열용 방. 부품 하나가 어떻게 생겼는지 볼 때 굽는다. 게임에는 나오지 않는다. |
 
