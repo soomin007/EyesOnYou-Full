@@ -68,7 +68,7 @@ func setting() -> Dictionary:
 
 func zones() -> Dictionary:
 	var out: Dictionary = {
-		"yard": {"scale": 1.7, "spp": 64, "far": 9000.0, "together": 0.006},
+		"yard": {"scale": 2.4, "spp": 64, "far": 9000.0, "together": 0.006},
 		"deep": {"scale": 1.32, "spp": 64, "far": 4000.0},
 		"near": {"scale": 1.7, "spp": 64},
 		"low": {"scale": 0.85, "spp": 64, "fog_lights": 0},
@@ -345,8 +345,8 @@ func _tongues() -> void:
 	for x in [1134.0, 1300.0, 1360.0, 1532.0]:
 		k.bar(Kit.S.HBEAM, Vector3(float(x), y + 13.0, -206.0), Vector3(float(x), D[2].z, -206.0), 4.6, 4.6, Kit.M.PAINT, {"tint": st.DARK, "wear": 0.7, "a": Vector4(1.0, 1.2, 0.0, 0.0), "takes": true})
 	st.settle(at)
-	_batten(Vector3(1218.0, y + 27.0, -236.0), 34.0, 160.0, y + 13.0, G.HALL)
-	_batten(Vector3(1452.0, y + 27.0, -236.0), 34.0, 62.0, y + 13.0, G.HALL)
+	_batten(Vector3(1218.0, y + 27.0, -236.0), 34.0, 128.0, y + 13.0, G.HALL)
+	_batten(Vector3(1452.0, y + 27.0, -236.0), 34.0, 52.0, y + 13.0, G.HALL)
 
 # 세 층짜리 주차기. 기둥 넷에 쇠판 둘이 걸려 있고 맨 위 판이 발판이다. low 와 high 는 땅과 가운데 판에 선 차의 [종류, 색]이고, 비우면 차가 없다
 func _stacker(d: Vector3, low: Array, high: Array) -> void:
@@ -401,6 +401,8 @@ func _plant_room(d: Vector3) -> void:
 	var was: int = k._p.size()
 	k.block(Vector3(d.y - 72.0, 496.0, -13.0), Vector3(d.y - 24.0, 540.0, -8.0), Kit.M.PAINT, {"shape": Kit.S.SLATS, "tint": st.DARK, "a": Vector4(5.0, 0.8, 0.8, 0.0), "wear": 0.6})
 	k.block(Vector3(d.y - 74.0, 494.0, -13.0), Vector3(d.y - 22.0, 542.0, -12.4), Kit.M.PLAIN, st.HOLE)
+	for e in [[d.x + 5.0, d.x + 34.0], [d.x + 82.0, d.y - 5.0]]:      # 벽 밑의 굽도리. 깨진 블록 밑으로 뒤가 비치지 않게 한다
+		k.block(Vector3(float(e[0]), GROUND - 8.0, -13.0), Vector3(float(e[1]), GROUND + 1.5, -9.0), Kit.M.CONCRETE, conc(Color(0.120, 0.118, 0.112), 103))
 	st.settle(was)
 
 # ── 천장에 매달린 것들과 오른쪽 끝 ──────────────────────────
@@ -449,6 +451,9 @@ func _things() -> void:
 	k.reopen(floor_)
 	k.block(Vector3(66.0, GROUND - 0.2, -299.0), Vector3(324.0, GROUND + 0.6, -281.0), Kit.M.PLAIN, st.HOLE)
 	st.grating(66.0, 324.0, GROUND - 0.9, -299.0, -281.0, 1.4)
+	# 잘라 내고 다시 메운 포장 두 장. 마른 아스콘이라 걷는 줄에서 경사로의 빛이 번들거리지 않는다
+	for e in [[LEFT, 236.0, -70.0, 0.052, 11], [268.0, 424.0, -56.0, 0.066, 12]]:
+		k.block(Vector3(float(e[0]), GROUND - 0.4, float(e[2])), Vector3(float(e[1]), GROUND + 1.0, 5.0), Kit.M.ASPHALT, {"tint": Color(1.0, 1.0, 0.97) * float(e[3]), "b": Vector4(0.05, 0.7, 0.0, 0.0), "seed": int(e[4]), "r": 0.0, "takes": true})
 	k.close()
 	k.card(-262.0)
 	k.block(Vector3(72.0, 198.0, -264.0), Vector3(318.0, 208.0, -262.0), Kit.M.PAINT, {"tint": Color(0.250, 0.245, 0.225), "wear": 0.75, "r": 0.6, "takes": true})

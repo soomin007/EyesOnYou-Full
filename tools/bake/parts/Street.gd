@@ -943,7 +943,7 @@ func _car_body(at: Vector3, half: Vector3, dir: float, kind: int, tint: Color, o
 		var s: float = float(e[0]) * dir
 		var ex: float = at.x + dir * (float(e[3]) * 32.0 - half.x)
 		var past: float = minf(14.0, (float(e[2]) - float(e[1]) + 0.1) * 48.0)      # 바깥쪽으로 나온 데는 면의 뒤 끝을 넘어 비친다. 길게 늘이면 등을 돌렸을 때 차 위로 솟아 보인다
-		k.face(own, "r" if s > 0.0 else "l", Vector3(minf(ex, ex - 3.0 * s), at.y + half.y - float(e[2]) * 32.0, at.z - half.z - past), Vector3(maxf(ex, ex - 3.0 * s), at.y + half.y - float(e[1]) * 32.0, at.z + half.z), {"tol": 9.0})
+		k.face(own, "r" if s > 0.0 else "l", Vector3(minf(ex, ex - 3.0 * s), at.y + half.y - float(e[2]) * 32.0, at.z - half.z - past), Vector3(maxf(ex, ex - 3.0 * s), at.y + half.y - float(e[1]) * 32.0, at.z + half.z), {"tol": 9.0, "lip": false})
 	for e in CAR_TOPS[kind]:
 		var x0: float = at.x + dir * (float(e[0]) * 32.0 - half.x)
 		var x1: float = at.x + dir * (float(e[1]) * 32.0 - half.x)

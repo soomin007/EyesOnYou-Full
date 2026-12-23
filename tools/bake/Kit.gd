@@ -113,11 +113,11 @@ func uncard() -> void:
 #   look   현상할 때 쓸 이름(look.json 의 layers)
 func mass(lo: Vector3, hi: Vector3, o: Dictionary = {}) -> int:
 	masses.append({"lo": lo, "hi": hi, "cut": float(o.get("cut", 0.0)), "tol": float(o.get("tol", 3.0)), "sides": str(o.get("sides", "lrtb")), "drop": str(o.get("drop", "")),
-		"hollow": bool(o.get("hollow", false)), "with": int(o.get("with", -1)), "of": int(o.get("of", -1)), "look": str(o.get("look", "")), "zone": zone, "sprite": sprite})
+		"hollow": bool(o.get("hollow", false)), "with": int(o.get("with", -1)), "of": int(o.get("of", -1)), "lip": bool(o.get("lip", true)), "look": str(o.get("look", "")), "zone": zone, "sprite": sprite})
 	_own = masses.size() - 1
 	return _own
 
-# 이미 지은 덩어리의 한 면을 따로 굽는다. 바닥에 낸 홈의 옆벽처럼 둘레 상자의 면이 아닌 자리에 쓴다.
+# 이미 지은 덩어리의 한 면을 따로 굽는다. 바닥에 낸 홈의 옆벽처럼 둘레 상자의 면이 아닌 자리에 쓴다. 옆면(l, r)은 앞 끝에 폭 3px 의 테를 두르는데, 둥근 몸이면 "lip": false 로 뺀다.
 func face(of: int, side: String, lo: Vector3, hi: Vector3, o: Dictionary = {}) -> void:
 	var keep: int = _own
 	var opt: Dictionary = o.duplicate()
@@ -642,6 +642,10 @@ func _faces() -> Array:
 					knots.append([x, zb])
 					(j["planes"] as Array).append(Vector4(d, 0.0, 0.0, d * x))
 					(j["sees"] as Array).append([d, 0.0, -d * x])
+				if not bool(g["lip"]) and knots.size() > 2:      # 차처럼 모서리가 둥근 몸은 앞 테에 먼 끝의 지붕까지 담겨 가시처럼 솟는다
+					knots.remove_at(0)
+					(j["planes"] as Array).remove_at(0)
+					(j["sees"] as Array).remove_at(0)
 				j["axis"] = 0
 				j["span"] = [lerpf(lo.y, hi.y, bare.position.x), lerpf(lo.y, hi.y, bare.end.x)]
 			else:
