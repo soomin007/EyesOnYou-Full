@@ -75,6 +75,7 @@ extends Node
 #      뒤에도 같다.
 #   ㉞ 웹에서 받는 중인 곡(12-23): 다음 곡을 받는 사이에 앞 곡을 쓰는 화면으로 돌아오면 받던 곡은 잊는다.
 #   ㉟ 멈춘 동안의 음악(12-23): 곡이 막 바뀐 때 멈춰도 먹먹해지고, 곧바로 계속해도 제 음량으로 돌아온다.
+#   ㊱ 반만 적힌 저장(12-23): 저장 파일이 어디서 잘려도 바로 앞의 저장으로 이어 간다. 지운 기록은 여벌에서 되살아나지 않는다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -83,7 +84,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
-	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck"]
+	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2140,7 +2141,7 @@ func _reentry_hands_case() -> void:
 		_check("1초 뒤의 Enter 는 고른다", GameState.reentry_run and not GameState.has_run())
 		await _arrive(SceneRouter.BRIEFING)
 	get_tree().current_scene.queue_free()
-	DirAccess.remove_absolute(SMOKE_PAGES)
+	SaveFile.erase(SMOKE_PAGES)
 	PalimpsestStore.path = PalimpsestStore.PALIMPSEST_PATH
 	RunStore.path = RunStore.RUN_PATH
 	GameState.playthrough_count = 0
@@ -2410,7 +2411,7 @@ func _any_pad_case() -> void:
 		if not push.is_action("move_right"):
 			dead.append("스틱 move_right")
 		_check("%s, 1번 패드가 모두 듣는다" % when, dead.is_empty(), ", ".join(dead))
-	DirAccess.remove_absolute(SettingsStore.path)
+	SaveFile.erase(SettingsStore.path)
 	SettingsStore.path = SettingsStore.SETTINGS_PATH
 	InputMap.load_from_project_settings()
 	await get_tree().process_frame
@@ -2446,3 +2447,79 @@ func _loud(label: String) -> void:
 	var on: Node = (BgmPlayer.get("_players") as Array)[BgmPlayer.get("_active_idx")]
 	var want: float = BgmPlayer.call("_target_db")
 	_check(label, absf(float(on.get("volume_db")) - want) < 0.5, "%.1f, 맞는 음량 %.1f" % [on.get("volume_db"), want])
+
+# ㊱ 저장하는 도중에 게임이나 컴퓨터가 꺼지면 파일은 앞부분만 남는다. 타이틀이 뜨면서 곧바로 다시 저장하므로,
+# 그때 못 읽으면 결말 기록이 영영 사라진다. 줄 끝에서 잘린 파일은 멀쩡해 보여서 스킬만 빠진 채 이어졌다.
+func _broken_save_case() -> void:
+	RunStore.path = SMOKE_RUN
+	PalimpsestStore.path = SMOKE_PAGES
+	SettingsStore.path = "user://smoke_settings.cfg"
+	GameState.start_main_game()
+	GameState.skills["fire_boost"] = 1
+	GameState.endings_seen = ["truth", "leave_hi"]
+	GameState.save_act_snapshot()
+	GameState.promote_act_snapshots()
+	for n in 2:
+		GameState.save_run()
+		GameState.save_act_snapshot()
+		GameState.save_settings()
+	var holds: Array = [
+		["이어하기", RunStore.path, func() -> bool:
+			return GameState.continue_run() != "" and GameState.skills.has("dash") and GameState.skills.has("fire_boost")],
+		["막 기록", PalimpsestStore.path, func() -> bool:
+			GameState.save_act_snapshot()
+			return int(GameState.get_act_snapshot_summary(0).get("skill_count", 0)) == GameState.STARTING_SKILLS.size() + 1],
+		["결말", SettingsStore.path, func() -> bool:
+			GameState.endings_seen = []
+			for n in 2:      # 켤 때마다 읽고 곧바로 다시 적는다
+				GameState.load_settings()
+				GameState.save_settings()
+			return GameState.endings_seen.size() == 2]]
+	for row in holds:
+		var file: String = row[1]
+		var whole: PackedByteArray = FileAccess.get_file_as_bytes(file)
+		var spare: PackedByteArray = FileAccess.get_file_as_bytes(file + ".bak")
+		var cuts: int = 0
+		var lost: Array = []
+		for n in whole.size():
+			if n % 40 != 0 and whole[n - 1] != 10:
+				continue
+			cuts += 1
+			_put(file, whole.slice(0, n))
+			_put(file + ".bak", spare)
+			if not (row[2] as Callable).call():
+				lost.append(n)
+		_check("어디서 잘려도 %s 기록이 남는다" % row[0], cuts > 20 and lost.is_empty(), "%d곳 가운데 %d곳에서 잃음" % [cuts, lost.size()])
+		_put(file, whole)
+	# 6월 데모와 그 뒤의 시험판은 표시 없이 적었다.
+	var old := ConfigFile.new()
+	old.set_value("flags", "endings_seen", ["truth"])
+	old.save(SettingsStore.path)
+	GameState.load_settings()
+	_check("표시가 없는 옛 파일도 읽는다", GameState.endings_seen == ["truth"], str(GameState.endings_seen))
+	# 지운 다음 새로 적은 파일이 깨져도 지운 기록이 돌아오면 안 된다.
+	GameState.endings_seen = ["truth", "leave_hi"]
+	GameState.save_settings()
+	GameState.save_settings()
+	get_tree().current_scene = null
+	var tab := SettingsDataTab.new()
+	add_child(tab)
+	for n in 2:
+		tab.call("_on_data_reset_pressed")
+	_put(SettingsStore.path, PackedByteArray())
+	GameState.load_settings()
+	_check("지운 기록은 되살아나지 않는다", GameState.endings_seen.is_empty() and not GameState.has_run() and not GameState.has_any_confirmed_snapshot(),
+		"결말 %s, 이어하기 %s, 막 기록 %s" % [GameState.endings_seen, GameState.has_run(), GameState.has_any_confirmed_snapshot()])
+	await _arrive(SceneRouter.TITLE)
+	get_tree().current_scene.queue_free()
+	tab.queue_free()
+	SettingsStore.forget()
+	SettingsStore.path = SettingsStore.SETTINGS_PATH
+	PalimpsestStore.path = PalimpsestStore.PALIMPSEST_PATH
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+
+func _put(file: String, raw: PackedByteArray) -> void:
+	var fa: FileAccess = FileAccess.open(file, FileAccess.WRITE)
+	fa.store_buffer(raw)
+	fa.close()

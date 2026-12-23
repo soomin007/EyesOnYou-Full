@@ -28,8 +28,8 @@ const _LEGACY_WINDOW_SIZES: Array[Vector2i] = [
 const SETTINGS_VERSION: int = 4  # 4: 키 기본배열 개편(JKL+ZXC+화살표). 구 cfg 키바인드 무효화→새 기본 적용.
 
 static func load_settings() -> void:
-	var cf := ConfigFile.new()
-	if cf.load(path) != OK:
+	var cf: ConfigFile = SaveFile.read(path)
+	if cf == null:
 		return
 	var version: int = int(cf.get_value("meta", "version", 1))
 	GameState.tutorial_done = bool(cf.get_value("flags", "tutorial_done", false))
@@ -102,8 +102,15 @@ static func load_settings() -> void:
 				ev4.axis_value = float(d.get("value", 1.0))
 				InputMap.action_add_event(action, ev4)
 
+static func _may_write() -> bool:
+	return not GameState.persist_blocked or path != SETTINGS_PATH
+
+static func forget() -> void:
+	if _may_write():
+		SaveFile.erase(path)
+
 static func save_settings() -> void:
-	if GameState.persist_blocked and path == SETTINGS_PATH:
+	if not _may_write():
 		return
 	var cf := ConfigFile.new()
 	cf.set_value("meta", "version", SETTINGS_VERSION)
@@ -148,7 +155,7 @@ static func save_settings() -> void:
 				var jm := ev as InputEventJoypadMotion
 				entries.append({"type": "joy_motion", "axis": int(jm.axis), "value": float(jm.axis_value)})
 		cf.set_value("input", action, entries)
-	cf.save(path)
+	SaveFile.write(cf, path)
 
 # "1280x720" 형식 문자열 → WINDOW_SIZES 인덱스. 목록에 없는 값은 기본(1280×720)으로.
 static func _window_size_index_from_string(s: String) -> int:
