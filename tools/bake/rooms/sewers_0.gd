@@ -42,8 +42,10 @@ const BEND: Vector3 = Vector3(1604.0, 448.0, -820.0)      # 굴이 오른쪽으�
 
 const GRATES: Array = [      # 빗물받이. 구멍의 왼쪽과 오른쪽, 앞과 뒤, 빛의 세기, 빛의 묶음
 	[736.0, 890.0, -188.0, -300.0, 1.0, 1],
-	[1640.0, 1744.0, -200.0, -290.0, 0.30, 2],
+	[1598.0, 1702.0, -200.0, -290.0, 0.34, 2],
 ]
+
+const MOSS: Color = Color(0.040, 0.050, 0.024)
 
 enum G { STREET = 1, SIDE = 2, BEND = 4, FILL = 8, NICHE = 16, INLET = 32, GLOW = 64 }
 
@@ -81,7 +83,14 @@ func beams() -> Array:
 	return out
 
 func rig() -> Dictionary:
-	return {"devices": placed, "hosts": [], "ground": GROUND, "slab": [GROUND, GROUND + 12.0, WALK], "moves": []}
+	# 빛이 물에 닿는 자리마다 되비친 빛이 벽과 천장에서 어른거린다. [x, 수면, z, 번지는 거리, 빨강, 초록, 파랑]
+	var glim: Array = [
+		[1000.0, UPPER, -330.0, 330.0, 0.40, 0.255, 0.130],
+		[1786.0, UPPER, -344.0, 190.0, 0.15, 0.096, 0.050],
+		[MOUTH.x + 30.0, MOUTH.y - 8.0, -640.0, 300.0, 0.22, 0.140, 0.074],
+	]
+	var flood: Dictionary = {"from": LOWER, "parts": [[X0, JOIN, 0.0, ROOM], [JOIN, BLOCK, 0.0, WALL], [BLOCK, X1, 0.0, BLOCK_Z], [MOUTH.x - MOUTH.z, MOUTH.x + MOUTH.z, WALL, DEEP]]}
+	return {"devices": placed, "hosts": [], "ground": GROUND, "slab": [GROUND, GROUND + 12.0, WALK], "moves": [], "glim": glim, "flood": flood}
 
 func spots() -> Dictionary:
 	return {}
@@ -116,7 +125,7 @@ func _arch_y(z: float, inner: float = 0.0) -> float:
 	return AXIS.x - sqrt((BORE - inner) * (BORE - inner) - (z - AXIS.y) * (z - AXIS.y))
 
 func brick(tone: float = 1.0) -> Dictionary:
-	return wt.skin(Color(0.182, 0.140, 0.118) * tone, Vector4(0.0, 0.0, 0.9, 0.34), 37)
+	return wt.skin(Color(0.182, 0.140, 0.118) * tone, Vector4(0.0, 0.0, 0.9, 0.0), 37)
 
 func rough(tone: float = 1.0) -> Dictionary:
 	return wt.skin(Parts.CONC_DARK * tone, Vector4(188.0, 132.0, 0.9, 0.75), 41)
@@ -167,7 +176,7 @@ func _vault() -> void:
 		gaps.append(Rect2(float(g[0]) - 12.0, float(g[3]) - 12.0, float(g[1]) - float(g[0]) + 24.0, float(g[2]) - float(g[3]) + 24.0))
 	wt.vault(JOIN, X1, AXIS.x, AXIS.y, BORE, {"skin": brick(), "thick": 30.0, "gaps": gaps})
 	k.solid(Vector3(JOIN, CEIL - 260.0, AXIS.y), Vector3(X1, CEIL, CUT), Kit.M.PLAIN, {"tint": Color(0.020, 0.019, 0.018), "takes": false}, {"sides": "b"})
-	wt.ringed(1086.0, AXIS.x, AXIS.y, BORE, UPPER + 20.0, {"skin": brick(1.05)})
+	wt.ringed(1104.0, AXIS.x, AXIS.y, BORE, UPPER + 20.0, {"skin": brick(1.05)})
 	wt.ringed(1560.0, AXIS.x, AXIS.y, BORE, UPPER + 20.0, {"skin": brick(1.05)})
 	var holes: Array = []
 	for g in GRATES:
@@ -209,7 +218,7 @@ func _throat(g: Array) -> void:
 
 func _branch() -> void:
 	k.zone = "mid"
-	var gap: Rect2 = wt.tunnel(MOUTH.x, MOUTH.y, WALL, DEEP, MOUTH.z, LEG, {"skin": brick(), "stone": Color(0.200, 0.188, 0.166)})
+	var gap: Rect2 = wt.tunnel(MOUTH.x, MOUTH.y, WALL, DEEP, MOUTH.z, LEG, {"skin": brick(), "stone": Color(0.200, 0.188, 0.166), "foot": MOUTH.y - 7.0})
 	wt.wall_with(JOIN - 40.0, X1, AXIS.x, UPPER + 20.0, WALL, Kit.M.BRICK, brick(), [gap, Rect2(gap.position.x, MOUTH.y, gap.size.x, 60.0)], 40.0)
 	k.block(Vector3(JOIN - 40.0, AXIS.x - 8.0, WALL - 40.0), Vector3(X1, AXIS.x, WALL - 1.0), Kit.M.BRICK, brick())      # 굽은 천장과 벽이 만나는 줄에 뒤가 비치지 않게 덧댄 것
 	k.block(Vector3(gap.position.x, MOUTH.y, WALL - 60.0), Vector3(gap.end.x, UPPER + 20.0, WALL), Kit.M.CONCRETE, rough(0.6))      # 물이 넘는 턱
@@ -217,24 +226,27 @@ func _branch() -> void:
 	var top: float = MOUTH.y - 8.0
 	k.zone = "wave"
 	k.solid(Vector3(MOUTH.x - MOUTH.z + 1.0, top, DEEP), Vector3(MOUTH.x + MOUTH.z - 1.0, top + 4.0, WALL + 2.0), Kit.M.WATER, look, {"sides": "t"})
-	k.solid(Vector3(BEND.x - BEND.y - 4.0, top, BEND.z - BEND.y), Vector3(BEND.x + 300.0, top + 4.0, DEEP), Kit.M.WATER, look, {"sides": "t"})
+	k.solid(Vector3(BEND.x - BEND.y - 4.0, top + 0.4, BEND.z - BEND.y), Vector3(BEND.x + 300.0, top + 4.0, DEEP + 10.0), Kit.M.WATER, look, {"sides": "t"})      # 앞의 것 밑으로 조금 들어가 사이가 벌어지지 않는다
+	k.mark(Kit.K.FOAM, Vector3(MOUTH.x, UPPER, WALL + 10.0), Vector2(MOUTH.z * 1.12, 26.0), Kit.F.TOP, Water.WHITE * 2.6, 1.0, Vector4(14.0, 0.0, 0.0, 0.0))
 	k.zone = "fall"
 	k.block(Vector3(MOUTH.x - MOUTH.z + 1.0, top + 0.4, WALL + 1.0), Vector3(MOUTH.x + MOUTH.z - 1.0, UPPER + 1.0, WALL + 3.4), Kit.M.WATER, {"tint": Color(0.10, 0.10, 0.10), "takes": false, "b": Vector4(0.7, 1.0, 1.0, 0.0)})
 	# 오른쪽으로 꺾인 굴의 바깥 벽. 모퉁이 너머의 빗물받이에서 든 빛이 이 벽을 돌아 굴 속까지 번진다
 	k.zone = "far"
 	const TURN: int = 5
+	var pale: Dictionary = wt.skin(Color(0.225, 0.194, 0.166), Vector4(0.0, 0.0, 0.9, 0.0), 37)
 	for i in TURN:
 		var a0: float = deg_to_rad(90.0 * float(i) / float(TURN))
 		var a1: float = deg_to_rad(90.0 * float(i + 1) / float(TURN))
 		var from := Vector2(BEND.x - BEND.y * cos(a0), BEND.z - BEND.y * sin(a0))
 		var to := Vector2(BEND.x - BEND.y * cos(a1), BEND.z - BEND.y * sin(a1))
-		k.fold(from, to, 300.0, top + 6.0)
-		var lo := Vector3(from.x - 24.0, 290.0, to.y - 24.0)
-		var hi := Vector3(to.x, top + 8.0, from.y)
+		var over: Vector2 = (to - from).normalized() * 3.0      # 이웃한 면과 조금씩 겹쳐야 사이로 뒤가 비치지 않는다
+		k.fold(from - over, to + over, 300.0, top + 6.0)
+		var lo := Vector3(from.x - 28.0, 290.0, to.y - 28.0)
+		var hi := Vector3(to.x + 4.0, top + 8.0, from.y + 4.0)
 		var at: Vector3 = (lo + hi) * 0.5
-		k.put(Kit.S.HOLED, at, Vector3((hi.x - lo.x) * 0.5, (hi.z - lo.z) * 0.5, (hi.y - lo.y) * 0.5), Kit.M.BRICK, brick(1.1).merged({"rot": Vector3(90.0, 0.0, 0.0), "a": Vector4(BEND.x - at.x, BEND.z - at.z, BEND.y, 0.0)}, true))
+		k.put(Kit.S.HOLED, at, Vector3((hi.x - lo.x) * 0.5, (hi.z - lo.z) * 0.5, (hi.y - lo.y) * 0.5), Kit.M.BRICK, pale.merged({"rot": Vector3(90.0, 0.0, 0.0), "a": Vector4(BEND.x - at.x, BEND.z - at.z, BEND.y, 0.0)}, true))
 		k.unfold()
-	k.solid(Vector3(BEND.x, 290.0, BEND.z - BEND.y - 24.0), Vector3(BEND.x + 420.0, top + 8.0, BEND.z - BEND.y), Kit.M.BRICK, brick(1.1), {"sides": ""})
+	k.solid(Vector3(BEND.x, 290.0, BEND.z - BEND.y - 24.0), Vector3(BEND.x + 420.0, top + 8.0, BEND.z - BEND.y), Kit.M.BRICK, pale, {"sides": ""})
 
 # ── 굴을 막은 벽과 나가는 문 ─────────────────────────────────
 
@@ -275,7 +287,36 @@ func _signs() -> void:
 # ── 낡은 자국 ─────────────────────────────────────────────
 
 func _wear() -> void:
-	pass
+	k.zone = "near"
+	_soaked(X0, JOIN, ROOM, UPPER)
+	_soaked(BLOCK, X1, BLOCK_Z, GROUND, 0.8)
+	k.zone = "mid"
+	_soaked(JOIN, BLOCK, WALL, UPPER)
+	for x in [1104.0, 1560.0]:      # 갈비는 벽에서 나와 있어 따로 묻힌다
+		_soaked(float(x) - 40.0, float(x) + 40.0, WALL + 14.0, UPPER)
+	const DIRT := Color(0.060, 0.050, 0.036)
+	const LIME := Color(0.300, 0.280, 0.236)
+	for e in [[1006.0, 408.0, 92.0, 60.0, 0.55], [1702.0, 372.0, 66.0, 74.0, 0.40], [1238.0, 366.0, 54.0, 34.0, 0.35]]:      # 땅의 물이 벽돌을 타고 나와 마른 자리
+		k.mark(Kit.K.SALT, Vector3(float(e[0]), float(e[1]), WALL), Vector2(float(e[2]), float(e[3])), Kit.F.WALL, LIME, float(e[4]))
+	for e in [[884.0, 330.0, 30.0, 110.0, 0.7], [1652.0, 360.0, 34.0, 90.0, 0.8], [1880.0, 330.0, 24.0, 130.0, 0.6]]:
+		k.mark(Kit.K.RUN, Vector3(float(e[0]), float(e[1]), WALL), Vector2(float(e[2]), float(e[3])), Kit.F.WALL, DIRT, float(e[4]), Vector4(8.0, 0.35, 0.0, 0.0))
+	k.zone = "near"
+	for e in [[INLET.x - 66.0, 560.0, 26.0, 50.0, 0.9], [INLET.x + 70.0, 566.0, 20.0, 44.0, 0.8], [648.0, 390.0, 34.0, 80.0, 0.7], [-40.0, 410.0, 40.0, 100.0, 0.7]]:
+		k.mark(Kit.K.RUN, Vector3(float(e[0]), float(e[1]), ROOM), Vector2(float(e[2]), float(e[3])), Kit.F.WALL, DIRT, float(e[4]), Vector4(8.0, 0.4, 0.0, 0.0))
+	k.mark(Kit.K.RUN, Vector3(2236.0, 280.0, BLOCK_Z), Vector2(28.0, 150.0), Kit.F.WALL, DIRT, 0.6, Vector4(8.0, 0.35, 0.0, 0.0))
+	# 걷는 턱의 앞면. 늘 물이 닿는 아래쪽에 이끼가 끼고, 넘침 구멍 둘레가 유난히 젖어 있다
+	k.mark(Kit.K.MOSS, Vector3((X0 + X1) * 0.5, 684.0, WALK - 3.0), Vector2((X1 - X0) * 0.62, 30.0), Kit.F.WALL, MOSS, 0.9, Vector4(1.0, 0.6, 0.0, 0.0))
+	for e in [[424.0, 40.0], [1010.0, 58.0], [1716.0, 44.0]]:
+		k.mark(Kit.K.WET, Vector3(float(e[0]), 676.0, WALK - 3.0), Vector2(float(e[1]), 34.0), Kit.F.WALL, Color.BLACK, 0.8)
+
+# 물이 차올랐던 높이까지 남은 물때와 이끼. 위험한 물이 차는 높이(배치 자료의 high_y)와 같아서, 여기까지 잠긴다는 것을 벽이 먼저 말해 준다.
+func _soaked(x0: float, x1: float, z: float, foot: float, much: float = 1.0) -> void:
+	var high: float = float((map["water_level"] as Dictionary)["high_y"])
+	var h: float = (foot - high) * 0.64
+	var at := Vector3((x0 + x1) * 0.5, high + h * 0.62, z)
+	var w: float = (x1 - x0) * 0.60
+	k.mark(Kit.K.TIDE, at, Vector2(w, h), Kit.F.WALL, Color(0.200, 0.180, 0.140), 0.8 * much)
+	k.mark(Kit.K.MOSS, Vector3(at.x, foot - 18.0, z), Vector2(w, 32.0), Kit.F.WALL, MOSS, 0.85 * much, Vector4(1.0, 0.5, 0.0, 0.0))
 
 # ── 빛 ────────────────────────────────────────────────────
 
@@ -283,6 +324,6 @@ func _lights() -> void:
 	for g in GRATES:
 		k.rect_light(_hole(g) - _way() * 620.0, Vector3(5.0, 0.0, 0.0), Vector3(0.0, 0.0, 5.0), _way(), wt.AMBER, 60000.0 * float(g[4]), 10.0, 14.0, int(g[5]))
 	k.rect_light(Vector3(1004.0, UPPER - 5.0, -322.0), Vector3(66.0, 0.0, 0.0), Vector3(0.0, 0.0, 34.0), Vector3(0.12, -1.0, -0.1), wt.AMBER, 5.0, 60.0, 88.0, G.GLOW)      # 물에 되비친 빛
-	k.rect_light(Vector3(1650.0, 420.0, -950.0), Vector3(0.0, 40.0, 0.0), Vector3(0.0, 0.0, 40.0), Vector3(-1.0, 0.1, -0.2), wt.AMBER, 34.0, 60.0, 88.0, G.BEND)
+	k.rect_light(Vector3(1880.0, 400.0, -1050.0), Vector3(0.0, 40.0, 0.0), Vector3(0.0, 0.0, 40.0), Vector3(-1.0, 0.06, -0.12), wt.AMBER, 78.0, 60.0, 88.0, G.BEND)      # 모퉁이 너머의 빛. 먼 쪽 벽부터 밝고 굴 쪽으로 돌아 들수록 잦아든다
 	k.rect_light(Vector3(INLET.x, INLET.y - INLET.z + 4.0, ROOM - 190.0), Vector3(30.0, 0.0, 0.0), Vector3(0.0, 0.0, 30.0), Vector3(0.0, 1.0, 0.0), wt.AMBER, 7.0, 50.0, 84.0, G.INLET)
 	wt.fill(X0, X1, 210.0, 0.40, {"group": G.FILL, "z": 1000.0})

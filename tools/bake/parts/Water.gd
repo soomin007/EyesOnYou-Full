@@ -260,10 +260,11 @@ func crescent(x: float, side: float, y: float, z: float, r: float, t: float, mat
 # 벽을 뚫고 깊이 들어간 벽돌 굴. brick_arch 와 달리 속이 깊어, 굽은 면을 앞뒤로 썰어 저마다의 깊이에 둔다. 굴의 끝은 트여 있으므로 그 너머는 부르는 쪽이 세운다.
 # x 는 가운데, y 는 굴의 바닥, z0 은 벽면, z1 은 굴의 끝, r 은 안쪽 반지름, leg 는 곧은 벽의 높이다.
 # 양옆으로 r + 44, 바닥에서 leg + r + 44 까지의 벽을 이 조각이 대신한다. 대신한 네모를 돌려주므로 wall_with 의 gaps 에 넘긴다.
-# o: rings(앞면에 두른 벽돌 고리의 수 3), stone(색을 적으면 벽돌 고리 대신 다듬은 돌로 테를 두른다. 너비는 rings x 9), skin(벽의 재질값), tint(고리의 색), step(앞쪽 토막의 길이 12. 깊을수록 저절로 길어진다)
+# o: rings(앞면에 두른 벽돌 고리의 수 3), stone(색을 적으면 벽돌 고리 대신 다듬은 돌로 테를 두른다. 너비는 rings x 9), skin(벽의 재질값), tint(고리의 색), step(앞쪽 토막의 길이 12. 깊을수록 저절로 길어진다), foot(굴 벽의 아래 끝. 물이 고인 굴이면 수면을 적는다. 적지 않으면 y)
 func tunnel(x: float, y: float, z0: float, z1: float, r: float, leg: float, o: Dictionary = {}) -> Rect2:
 	const RIM: float = 4.0
 	var was: int = k._p.size()
+	var foot: float = float(o.get("foot", y))
 	var look: Dictionary = skin(BRICK, Vector4(0.0, 0.0, 0.9, 0.7)).merged(o.get("skin", {}), true)
 	var tint: Color = o.get("tint", look["tint"])
 	var w: float = r + 44.0
@@ -295,10 +296,10 @@ func tunnel(x: float, y: float, z0: float, z1: float, r: float, leg: float, o: D
 			continue
 		for i in cuts.size() - 1:
 			var mid: float = (cuts[i] + cuts[i + 1]) * 0.5
-			k.fold(Vector2(minf(x, out), mid), Vector2(maxf(x, out), mid), cy - r - RIM, y, eye)
+			k.fold(Vector2(minf(x, out), mid), Vector2(maxf(x, out), mid), cy - r - RIM, foot, eye)
 			k.put(Kit.S.ARCH, Vector3(x, cy - (r + RIM) * 0.5, mid), Vector3(r + RIM, (r + RIM) * 0.5, (cuts[i] - cuts[i + 1]) * 0.5), Kit.M.BRICK, look.merged({"a": Vector4(RIM, r + RIM, 0.0, 0.0)}, true))
 			if leg > 0.5:
-				k.block(Vector3(minf(edge, out), cy, cuts[i + 1]), Vector3(maxf(edge, out), y, cuts[i]), Kit.M.BRICK, look)
+				k.block(Vector3(minf(edge, out), cy, cuts[i + 1]), Vector3(maxf(edge, out), foot, cuts[i]), Kit.M.BRICK, look)
 			k.unfold()
 	k.unseen()      # 빛을 막는 벽의 속. 구멍을 조금 크게 뚫어 토막의 안쪽 면이 드러나게 한다
 	k.put(Kit.S.HOLED, Vector3(x, y - h, (z0 - 3.0 + z1) * 0.5), Vector3(w, h, (z0 - 3.0 - z1) * 0.5), Kit.M.BRICK, look.merged({"a": Vector4(0.0, h - leg, r + 2.0, leg + 4.0)}, true))
@@ -311,7 +312,7 @@ func gush(x: float, y0: float, y1: float, z: float, half: float, pool: String = 
 	k.zone = "fall"
 	fall(x, y0, y1, z, half)
 	k.zone = pool
-	k.mark(Kit.K.FOAM, Vector3(x, y1, z + 7.0), Vector2(half * 2.4 + 12.0, half * 1.8 + 12.0), Kit.F.TOP, WHITE, 1.0, Vector4(8.0, 0.0, 0.0, 0.0))
+	k.mark(Kit.K.FOAM, Vector3(x, y1, z + 7.0), Vector2(half * 1.9 + 12.0, half * 1.1 + 12.0), Kit.F.TOP, WHITE * 2.6, 1.0, Vector4(8.0, 0.0, 0.0, 0.0))
 	k.zone = keep
 
 # ── 천장의 구멍 ───────────────────────────────────────────
