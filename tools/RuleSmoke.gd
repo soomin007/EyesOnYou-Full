@@ -10,6 +10,9 @@ extends Node
 #   ⑤ 14-1 컷씬 게이트: 첫 진입은 인트로 컷씬(세계 정지) · 사망 재시작(본 컷씬)은 정지 없음
 #   ⑥ 사망 한 박자: 죽는 순간 time_scale이 내려갔다가 실시간 ~0.9s 뒤 1.0 복원(오버레이는 하니스가 차단)
 #      + 오버레이 확장(09-03): _open_death_overlay = tree pause + death.tscn overlay_mode 자식
+#      + 탄과 몸이 부딪히는 물리 프레임에서 쓰러져도 0.9초를 채우고, 방향키를 누르고 있어도 첫 0.25초는 건너뛰지 않는다(12-23).
+#      쓰러지는 사이에 출구에 밀려 들어가거나 마지막 적이나 첫 보스가 쓰러져도 깬 것이 아니고, 그때 뜬 레벨업 카드를 골라도
+#      사망 화면 뒤의 세계는 멈춘 채다.
 #   ⑦ P3 3장 구조(3차 리워크 · 09-11): 1장 창 문법(닿는 자리·시선) + 조준선이 창보다 먼저 + 창이 열리는 순간
 #      응시 빔 + 몫 바닥은 빔 2연을 마친 뒤(유예 ≤ 0.5s) HP 70%에서 2장 → 도망 자리(dx ≥ 700)에서 눈 앞에
 #      벽 1(60~140px) + 진짜 발판 1 지우기(계단·자리·발밑 제외 · 거짓 발판 0) · 지워진 발판 위는 발이 빠진다 ·
@@ -1068,6 +1071,77 @@ func _death_beat_case() -> void:
 	get_tree().paused = false
 	stage.queue_free()
 	await get_tree().process_frame
+	var full: float = await _beat_length(false)
+	var held: float = await _beat_length(true)
+	_check("물리 프레임에서 쓰러져도 박자가 0.9초를 채운다", absf(full - 0.9) < 0.06, "%.2f초" % full)
+	_check("방향키를 누른 채 쓰러져도 첫 0.25초는 보여 준다", held >= 0.25 and held < 0.36, "%.2f초" % held)
+	for how in ["출구", "마지막 적", "첫 보스"]:
+		var clear: bool = await _clear_while(how, false)
+		var dying: bool = await _clear_while(how, true)
+		_check("쓰러지는 사이에는 깬 것이 아니다: %s" % how, clear and not dying, "살아서=%s 쓰러지면서=%s" % [clear, dying])
+	# 쓰러지는 사이에 조각을 먹어 레벨이 오른다
+	var last: Node = await _boot("route_back_alley", 1)
+	_clear_enemies()
+	_die_now()
+	last.call("_on_xp_collected", true)
+	await get_tree().create_timer(1.1, true, false, true).timeout
+	last.call("_on_levelup_picked", "")
+	_check("쓰러지는 사이에 뜬 레벨업 카드를 골라도 세계는 멈춘 채다", get_tree().paused and (last.get("death") as StageDeath).screen != null)
+	get_tree().paused = false
+	last.queue_free()
+	await get_tree().process_frame
+
+# 물리 프레임에서 쓰러진 요원의 박자가 실시간으로 몇 초인가. held 면 방향키를 누른 채다.
+func _beat_length(held: bool) -> float:
+	var stage: Node = await _boot("route_back_alley", 1)
+	stage.set("death_transition_enabled", false)
+	await get_tree().physics_frame
+	if held:
+		Input.action_press("move_right")
+	var clock: SceneTreeTimer = get_tree().create_timer(3.0, true, false, true)
+	_die_now()
+	while not is_equal_approx(Engine.time_scale, 1.0) and clock.time_left > 0.0:
+		await get_tree().process_frame
+	Input.action_release("move_right")
+	stage.queue_free()
+	await get_tree().process_frame
+	return 3.0 - clock.time_left
+
+# 방을 깰 일이 벌어졌을 때 깬 것으로 쳤는가. dying 이면 요원이 쓰러지는 사이에 벌어진다.
+func _clear_while(how: String, dying: bool) -> bool:
+	var route: Array = {"출구": ["route_back_alley", 1], "마지막 적": ["route_datacenter", 7], "첫 보스": ["route_lab", 8]}[how]
+	var stage: Node = await _boot(str(route[0]), int(route[1]), func() -> void: GameState.boss_phase_reached = 3 if how == "첫 보스" else 0)
+	stage.set("death_transition_enabled", false)
+	var p: Player = get_tree().get_first_node_in_group("player") as Player
+	var last: Node = null
+	if how != "첫 보스":
+		_clear_enemies()
+		await get_tree().process_frame
+	if how == "마지막 적":
+		var waves: StageWaves = stage.get("waves") as StageWaves
+		waves._wave_spawned.fill(true)
+		last = waves._spawn_enemy(0, p.global_position + Vector2(300.0, 0.0))
+		stage.set("_enemies_remaining", 1)
+	await get_tree().physics_frame
+	if dying:
+		_die_now()
+	match how:
+		"출구":
+			p.global_position = Vector2((stage.get("_goal_pos") as Vector2).x, p.global_position.y)
+		"마지막 적":
+			last.call("take_damage", 99, 1)
+		"첫 보스":
+			get_tree().get_first_node_in_group("boss").set("dead", true)
+			(stage.get("sentinel_director") as Object).call("_on_boss_killed", p.global_position)
+	await get_tree().create_timer(0.7, true, false, true).timeout
+	var won: bool = GameState.boss_phase_reached == 0 if how == "첫 보스" else bool(stage.get("goal_reached"))
+	StoryDialogue.active = null
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	GameState.restrict_combat_input = false
+	stage.queue_free()
+	await get_tree().process_frame
+	return won
 
 func _p3_chapters_case() -> void:
 	var stage: Node = await _boot("route_core_recovery", 13, func() -> void:
@@ -1751,7 +1825,7 @@ func _overlap_slow(stage: Node, a: String, b: String, gap: int) -> int:
 	stage.set("_death_beat_active", false)
 	_slow_by(stage, a)
 	var back: int = -1
-	for f in 100:
+	for f in int(maxf(float(SLOW[a]), float(gap) / 60.0 + float(SLOW[b])) * 60.0) + 12:
 		if f == gap:
 			_slow_by(stage, b)
 		if not is_equal_approx(Engine.time_scale, 1.0):

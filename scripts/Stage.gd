@@ -450,7 +450,8 @@ func _show_levelup() -> void:
 func _on_levelup_picked(_picked_id: String) -> void:
 	levelup_overlay = null
 	pending_levelup = false
-	get_tree().paused = false
+	# 쓰러지는 사이에 조각을 먹어 뜬 카드면, 사망 화면이 멈춰 둔 세계를 다시 움직이지 않는다.
+	get_tree().paused = death.screen != null
 
 func _unhandled_input(event: InputEvent) -> void:
 	# 사망 박자·사망 오버레이 중엔 일시정지 메뉴를 열지 않는다(2026-09-11). Death 오버레이가 ESC로 pause를 푼

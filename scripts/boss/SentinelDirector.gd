@@ -530,6 +530,9 @@ func _on_boss_self_destruct_disarmed() -> void:
 		host._show_veil_subtitle(VeilDialogue.banded("속임수였습니다. 다시 떠오릅니다. 발밑에 붉은 표시가 생기면 비키십시오.", "속임수였네요. 다시 떠올라요. 발밑에 붉은 표시가 생기면 비키세요."), 3.6)
 
 func _on_boss_killed(at_position: Vector2) -> void:
+	# 요원이 먼저 쓰러졌으면 이긴 것이 아니다. 도달한 단계를 지우지 않아야 그 단계부터 다시 싸운다.
+	if host._death_beat_active:
+		return
 	GameState.boss_phase_reached = 0   # 정복 · 페이즈 체크포인트 해제(지속 플래그 경계 원칙)
 	_fade_spotlights()
 	# Boss는 ARENA enemy_clear에 자연스럽게 잡히도록 wave_idx=-1로 처리하되,
