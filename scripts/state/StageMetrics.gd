@@ -118,3 +118,6 @@ func reset_perf_metrics() -> void:
 	GameState.recent_stage_hits = []
 	GameState.recent_stage_deaths = []
 	GameState.last_stage_secs = 0.0
+	GameState.stage_enemies_spawned = 0
+	GameState.last_clear_nohit = false
+	GameState.last_clear_allkill = false

@@ -313,8 +313,9 @@ func _show_end_menu() -> void:
 		return
 	# 첫 완주 스팅어(관측 로그, lore_expansion §3-4), 메뉴보다 먼저 1화면. 타이틀의
 	# "기록 재진입" 버튼이 처음 나타나는 순간과 서사적 짝(해금 = 폭로). 1회만(영속).
+	# 결말 미리보기에서는 틀지 않는다. 여기서 본 것으로 적히면 진짜로 끝까지 간 날에 나오지 않는다.
 	if not _is_overlay and not _stinger_active and GameState.playthrough_count >= 1 \
-			and not GameState.observer_stinger_seen:
+			and not GameState.observer_stinger_seen and not GameState.is_side_trip():
 		_show_observer_stinger()
 		return
 	# 스팅어 도중 ESC 등으로 메뉴가 먼저 오면 스팅어를 정리하고 본 것으로 기록.
@@ -428,6 +429,10 @@ func _scramble(target: String, reveal: float) -> String:
 	return out
 
 func _on_replay_pressed() -> void:
+	# 결말 미리보기에서는 새 판을 시작하지 않고 타이틀로 간다. 시작하면 첫 갈림길 지도가 하던 판의 저장을 덮어쓴다.
+	if GameState.is_side_trip():
+		_on_exit_pressed()
+		return
 	# 명시적 다회차, 물음표 변형 활성. 새 런(노멀) 시작.
 	if _leaving:
 		return

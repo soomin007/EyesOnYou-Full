@@ -84,8 +84,10 @@ func _build_goal_position() -> void:
 	StageProps.exit_door(vis, sill if sill > vbot and sill - vbot < 40.0 else vbot)
 	goal.body_entered.connect(_on_goal_reached)
 
+# 요원이 쓰러지는 사이(StageDeath)에는 출구에 닿거나 마지막 적이 쓰러져도 깬 것이 아니다. 쓰러진 순간 막의 처음으로
+# 되돌려 적었으므로, 여기서 깬 것으로 치면 사망 화면 뒤에서 다음 스테이지로 넘어가고 경로 기록이 스테이지 수와 어긋난다.
 func _on_goal_reached(body: Node) -> void:
-	if host.goal_reached:
+	if host.goal_reached or host._death_beat_active:
 		return
 	if not (body is CharacterBody2D and body == host.player):
 		return
@@ -162,7 +164,7 @@ func _profile_alive_enemies() -> int:
 	return n
 
 func _on_arena_cleared() -> void:
-	if host.goal_reached:
+	if host.goal_reached or host._death_beat_active:
 		return
 	host.goal_reached = true
 	GameState.profile_stage_end(_profile_alive_enemies())

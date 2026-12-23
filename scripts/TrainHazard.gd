@@ -37,6 +37,8 @@ var triggers: Array = []         # 조우 보장 위치 트리거 x들(오름차
 # 통과 후 최소 간격 · 위치 트리거가 연달아 걸려도 열차가 "거의 계속 지나다니는" 느낌이
 # 안 나게 숨을 강제한다(사용자 2026-08-18). 조우 보장(트리거 수)은 그대로 · 리듬만 벌린다.
 const MIN_GAP: float = 6.5
+# 한 벽감으로 피한 적들이 나란히 서는 간격. 적은 자리에서 12px 안에 들면 서므로 이만큼 벌려야 양쪽에서 와도 겹치지 않는다.
+const SHELTER_GAP: float = 48.0
 
 var _trigger_idx: int = 0
 var _state: int = S.IDLE
@@ -172,9 +174,11 @@ func _check_player_hit() -> void:
 # 벽감으로 피한다(여기서 일하는 경비는 신호를 안다 · 08-19 "벽감 스폰"이 순찰 이동으로 무효화되던
 # 것의 동적 완성). Enemy 쪽 규칙: ROAMING/FIRING만 대피, 이미 시작한 돌진은 못 멈춤 · 그래서
 # "끌어내면 대신 치워 준다"는 자동 청소가 아니라 돌진을 유도해 성립시키는 전술로 남는다.
+# 한 벽감에 여럿이 모이면 지금 선 차례대로 나란히 세운다. 한 점을 함께 주면 둘이 겹쳐 하나로 보인다.
 func _assign_shelters() -> void:
 	if niches.is_empty():
 		return
+	var inside: Dictionary = {}      # 벽감 중심 x -> 그리로 피할 적들
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if not is_instance_valid(e) or not (e is Node2D):
 			continue
@@ -190,7 +194,16 @@ func _assign_shelters() -> void:
 		for nx in niches:
 			if absf(float(nx) - en.global_position.x) < absf(best - en.global_position.x):
 				best = float(nx)
-		en.set("shelter_x", best)
+		if not inside.has(best):
+			inside[best] = []
+		(inside[best] as Array).append(en)
+	for nx in inside:
+		var group: Array = inside[nx]
+		group.sort_custom(func(a: Node2D, b: Node2D) -> bool: return a.global_position.x < b.global_position.x)
+		var last: float = float(group.size() - 1)
+		var gap: float = minf(SHELTER_GAP, (niche_half - 16.0) * 2.0 / maxf(last, 1.0))   # 끝에 선 적도 벽감 안에 든다
+		for i in group.size():
+			(group[i] as Node2D).set("shelter_x", float(nx) + (float(i) - last * 0.5) * gap)
 
 func _clear_shelters() -> void:
 	for e in get_tree().get_nodes_in_group("enemy"):

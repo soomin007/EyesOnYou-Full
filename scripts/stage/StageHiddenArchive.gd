@@ -161,6 +161,10 @@ func _on_archive_finished() -> void:
 
 func _finish_hidden_archive() -> void:
 	GameState.restrict_combat_input = false
+	# 연습장에서는 다른 방의 출구처럼 여기서 멈춘다. 그대로 두면 갈림길 지도까지 이어져 하던 판의 저장을 덮어쓴다.
+	if GameState.playground_active:
+		host.stage_clear._show_playground_clear_msg()
+		return
 	GameState.trust_score += 1  # ??? 클리어 보너스
 	# 진실 목격 · 특수 '진실' 엔딩(9개 중 +1)의 런 단위 신호. 다회차 카운터(hidden_visit_count)는 영속.
 	GameState.truth_seen = true

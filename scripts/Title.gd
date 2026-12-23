@@ -165,7 +165,7 @@ func _build_main() -> void:
 	var big: Array = []
 	var small: Array = []
 	big.append(_item("게임 시작", UiKit.QUIET, lead, h, _on_start_pressed))
-	# 이어하기. 저장된 진행(run.cfg)이 있을 때만. 웹에서 닫았다 와도 스테이지 사이부터 재개.
+	# 이어하기. 저장된 진행(run.cfg)이나 연습장에 가느라 내려놓은 판이 있을 때만. 웹에서 닫았다 와도 스테이지 사이부터 재개.
 	if GameState.has_run():
 		big.append(_item("이어하기", UiKit.QUIET, lead, h, _on_continue_pressed))
 	# 기록 재진입(팔림프세스트). 완주 1회 이상 + 확정 스냅샷 보유 시에만 노출(그 전엔 숨김).
@@ -676,9 +676,10 @@ func _on_mode_pressed(story: bool) -> void:
 	_set_state(STATE_TUTOR)
 
 func _on_continue_pressed() -> void:
-	# 이어하기 · 저장된 런을 GameState에 복원하고 루트 선택(스테이지 사이)으로 복귀.
-	if GameState.load_run():
-		SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
+	# 이어하기. 저장된 런을 GameState에 복원하고 루트 선택(스테이지 사이)으로 복귀. 내려놓은 판이 있으면 멈춘 방으로 간다.
+	var to: String = GameState.continue_run()
+	if to != "":
+		SceneRouter.go(get_tree(), to)
 
 func _on_reentry_pressed() -> void:
 	# 기록 재진입(팔림프세스트) · 막 경계 선택 오버레이. 선택 시 오버레이가 직접 씬 전환.

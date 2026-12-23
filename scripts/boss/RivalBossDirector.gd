@@ -728,9 +728,10 @@ func _fake_clear_tear() -> void:
 	if host.goal_reached or not is_inside_tree() or _fake_clear_layer == null:
 		return
 	# "이미 봤음" 확정 · 찢김이 실제로 시작되는 이 시점에 기록(감사 A-7). 연출 전에 이탈하면
-	# 미기록으로 남아 다음 회차에 정식 트릭을 다시 보여준다.
-	GameState.rival_fake_clear_seen = true
-	GameState.save_settings()
+	# 미기록으로 남아 다음 회차에 정식 트릭을 다시 보여준다. 연습장에서 본 것은 세지 않는다.
+	if not GameState.is_side_trip():
+		GameState.rival_fake_clear_seen = true
+		GameState.save_settings()
 	SfxPlayer.play("boss_alert_text")
 	# 강도 하향 2.2/0.9 → 1.6/0.65 · 본 찢김은 유지하되 눈 아픈 피크를 깎는다(2026-08-14).
 	host._run_glitch(1.6, 0.65)
@@ -1181,18 +1182,21 @@ func _veil_assist_tick() -> void:
 		host._show_veil_subtitle("저 발판, 지워졌습니다. 밟으면 빠집니다.", 2.6)
 
 func _on_false_veil_defeated() -> void:
-	if _rival_phase != 2 or host.goal_reached:
+	# 요원이 먼저 쓰러졌으면 이긴 것이 아니다. 여기서 정복으로 적으면 되살아났을 때 첫 단계부터 다시 싸우게 된다.
+	if _rival_phase != 2 or host.goal_reached or host._death_beat_active:
 		return
 	_rival_phase = 3
 	GameState.rival_phase_reached = 0   # 정복 · 체크포인트 경계 해제(지속 플래그 원칙)
-	GameState.rival_kills += 1          # 라이벌 기억(축 C) · 처치 누적(다음 회차 인트로 변형)
-	# 다회차 기억 · 이번 격파의 공략 방식을 영속 프로필로(다음 회차 변주의 씨앗).
-	# P2를 체크포인트로 건너뛴 시도(-1)는 이전 기억을 지우지 않는다.
-	if _p2_first_side_attempt >= 0:
-		GameState.rival_boss_first_side = _p2_first_side_attempt
-	if _false_veil != null and is_instance_valid(_false_veil):
-		GameState.rival_boss_explosive = int(_false_veil.get("last_hit_from_dir")) == 0
-	GameState.save_settings()
+	# 라이벌의 기억은 회차를 넘어 남는다. 연습장에서 이긴 것은 기억하지 않는다.
+	if not GameState.is_side_trip():
+		GameState.rival_kills += 1          # 라이벌 기억(축 C). 처치 누적(다음 회차 인트로 변형)
+		# 다회차 기억. 이번 격파의 공략 방식을 영속 프로필로(다음 회차 변주의 씨앗).
+		# P2를 체크포인트로 건너뛴 시도(-1)는 이전 기억을 지우지 않는다.
+		if _p2_first_side_attempt >= 0:
+			GameState.rival_boss_first_side = _p2_first_side_attempt
+		if _false_veil != null and is_instance_valid(_false_veil):
+			GameState.rival_boss_explosive = int(_false_veil.get("last_hit_from_dir")) == 0
+		GameState.save_settings()
 	if _p3_assist_timer != null and is_instance_valid(_p3_assist_timer):
 		_p3_assist_timer.stop()
 	if _p3_shudder_timer != null and is_instance_valid(_p3_shudder_timer):
@@ -1206,6 +1210,11 @@ func _on_false_veil_defeated() -> void:
 	_p3_debris_nodes.clear()
 	_p3_clear_stage_props()
 	# 격파 슬로우 비트(§2.4) · 시간이 잠깐 늘어지고 눈이 천천히 감긴다(FalseVeil DYING 연출과 정렬).
+	# 방금 맞거나 아슬아슬하게 피해서 걸린 느려짐은 끊고 시작한다. 남겨 두면 그쪽 타이머가 이 박자를 도중에 끝낸다.
+	# 이긴 뒤에는 날아오던 탄에도 다치지 않는다. 출구까지 걸어 나가는 방이라, 다른 방에서 켜 주는 보호(StageClear)가 아직 없다.
+	if host.player != null and is_instance_valid(host.player):
+		host.player.call("cancel_hit_slowmo")
+		host.player.set("clear_protect", true)
 	Engine.time_scale = 0.35
 	get_tree().create_timer(0.55, true, false, true).timeout.connect(func() -> void:
 		Engine.time_scale = 1.0)

@@ -89,10 +89,6 @@ VEIL 의 표시를 끄는 방해 장치가 하는 일이 없어 보인다는 말
 차량 엄폐 통로의 차는 세 발에서 다섯 발이면 부서져서, 다섯 갈래로 쏘는 요원은 자기 엄폐물을 한 번에 부순다. 버티는 횟수를 늘리거나 함께 닿은 탄을 한 발로 세는 방법이 있다.
 고칠 곳은 `scripts/DestructibleCover.gd` 와 `scripts/maps/MapsGarage.gd`, 저지선은 `scripts/maps/MapsHazard.gd` 이다.
 
-### 통제실 복도의 거짓 표시를 다회차에 옮기기
-위장한 적과 딴청 피우는 경비가 늘 같은 자리에 있어 두 번째 판부터는 외워서 지나간다. 서버 복도는 완주한 횟수가 홀수일 때 다른 자리를 쓴다. 여기도 그렇게 한다.
-`scripts/maps/MapsFacility.gd` 에 `deceits_alt` 와 `feigns_alt` 를 적기만 하면 `StageWaves._deceit_slots` 가 읽는다.
-
 ### 여러 번 하는 사람을 위한 판
 완주한 사람에게만 조건을 조금 바꾼 판이나 요원의 다른 색을 열어 주자는 생각이다. 첫 판은 건드리지 않는다. 밑그림은 [`pacing_expansion.md`](pacing_expansion.md) 4절에 있고, 할지는 사용자가 정한다.
 
@@ -106,9 +102,9 @@ VEIL 의 표시를 끄는 방해 장치가 하는 일이 없어 보인다는 말
 
 ## 작은 손질
 
-- 하던 판을 멈추고 연습장이나 검증 직행으로 들어가면 레벨과 체력이 바뀐다. 저장 파일은 그대로라 "이어하기"로 돌아올 수 있지만, 들어갈 때 상태를 담아 두었다가 되돌리는 편이 맞다(`scripts/settings/SettingsDebugTab.gd`, `scripts/state/RunStore.gd`).
-- 디버그 탭의 결말 미리보기는 진행 데이터가 바뀌지 않는다고 안내하지만 본 결말은 도감에 남는다. 안내를 고칠지 등록을 막을지 정한다(`GameState.record_ending()`).
 - 다회차에 SENTINEL 을 잡아도 VEIL 은 처음과 같은 말을 한다. 전에 본 듯하다는 한 줄을 넣는다(`scripts/boss/SentinelDirector.gd`, 대사는 사용자 검토).
+- 쓰러지는 요원의 그림이 처음 0.33초를 건너뛰고 시작한다. `scripts/gfx/actors/AgentRig.gd` 의 `_pose` 가 프레임 시간을 `Engine.time_scale` 로 나누는데,
+  속도를 낮춘 바로 그 프레임의 시간은 아직 낮추기 전 값이다. 까닭과 재는 법은 [`known_issues.md`](known_issues.md) 의 "실제 시간을" 항목에 있다.
 - `GameState.aggression_score` 는 세고 저장하지만 게임의 규칙에는 쓰이지 않는다. 쓸 곳을 정하거나 저장 형식을 바꿀 때 함께 지운다.
 
 ## 그만두기로 한 것

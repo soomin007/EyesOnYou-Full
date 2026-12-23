@@ -11,6 +11,7 @@ extends RefCounted
 #     언제 그 상태로 들어갈지는 평소 상태의 함수(_tick_roaming 등)에서 정한다.
 #  3. 공격을 예고하는 상태라면 is_telegraphing() 에도 넣는다. VEIL 표식의 경고색과 위장 해제가 이 값을 본다.
 #     시작하기 전에 e.on_screen() 과 EnemyTurns 의 차례를 묻고, turn() 에 겨누는 중인지 달려드는 중인지 적는다.
+#     멈출 자리를 고르면 overlapping() 이나 taken() 을, 달리다 멈추면 will_overlap() 을 물어 다른 적과 겹쳐 서지 않게 한다.
 #  4. 맞을 때, 막을 때, 죽을 때 끼어들려면 아래 훅을 덮어쓴다.
 #  5. randf 는 게임 전체가 한 줄로 나눠 쓴다. 새로 부르면 그 뒤의 모든 우연이 달라지므로,
 #     그 적이 나오는 맵은 봇 궤적과 기준 화면을 다시 떠야 한다(tools/README.md).
@@ -27,6 +28,7 @@ extends RefCounted
 enum Turn { NONE, AIM, RUSH }
 
 const BEAT_PAUSE: float = 0.8       # 순찰 끝에서 멈춰 서는 시간. 곧 돌아선다는 신호라 등 뒤로 다가갈 때를 읽을 수 있다
+const BODY_GAP: float = 24.0        # 서 있는 두 적이 이보다 가까우면 한 몸으로 보인다
 
 var e: Enemy = null
 var beat_pause: float = 0.0         # 순찰 끝에서 멈춰 있는 남은 시간
@@ -143,7 +145,7 @@ func _walk_beat(delta: float, speed: float) -> void:
 			e.dir = -e.dir
 		return
 	var walled: bool = e.is_on_wall() and e.get_wall_normal().x * float(e.dir) < 0.0
-	var out: bool = (e.global_position.x - e.origin_x) * float(e.dir) > e.patrol_range
+	var out: bool = (e.global_position.x - e.origin_x) * float(e.dir) > e.patrol_range and not overlapping()
 	if walled or out or not e.has_ground_ahead(e.dir):
 		if walled:
 			# 순찰 원점이 벽 너머에 있으면 벽과 원점 사이에서 영영 떤다(2026-08-25 기둥 끼임). 원점을 지금 자리로 옮긴다.
@@ -152,6 +154,42 @@ func _walk_beat(delta: float, speed: float) -> void:
 		beat_pause = BEAT_PAUSE
 		return
 	e.velocity.x = float(e.dir) * speed
+
+# ─── 겹쳐 서지 않기. 서로 밀어내면 떨기 쉬워서, 멈출 자리를 고를 때만 묻는다 ───
+
+# 지금 자리에 다른 적이 서 있는가. 걷고 있는 적은 치지 않는다. 나란히 걷는 둘까지 치면 순찰 길 끝에서 함께 멈추지 못한다.
+# 나도 서 있으면 같은 종류끼리는 나중에 태어난 쪽만 그렇다고 답한다. 둘이 함께 비켜서면 또 겹친다.
+func overlapping() -> bool:
+	var still: bool = absf(e.velocity.x) <= 1.0
+	for o in _standing_at(e.global_position):
+		if not still or o.behavior.id != id or o.get_index() < e.get_index():
+			return true
+	return false
+
+# 그 자리에 다른 적이 서 있는가. 뛰어오를 자리를 고를 때 본다.
+func taken(at: Vector2) -> bool:
+	return not _standing_at(at).is_empty()
+
+# 지금 속도로 left 초를 더 달리면 서 있는 적과 겹쳐 멈추게 되는가. 그 적의 바로 앞에 왔을 때 한 번만 그렇다고 답한다.
+# 지나쳐 갈 만큼 남았으면 아니다.
+func will_overlap(left: float) -> bool:
+	var speed: float = absf(e.velocity.x)
+	for o in _standing_at(e.global_position, BODY_GAP * 2.0):
+		var ahead: float = (o.global_position.x - e.global_position.x) * signf(e.velocity.x)
+		if ahead >= BODY_GAP and ahead < BODY_GAP + speed * e.get_physics_process_delta_time() and absf(speed * left - ahead) < BODY_GAP:
+			return true
+	return false
+
+# 그 자리 둘레에 서 있는 다른 적들. 떠다니는 드론은 뺀다.
+func _standing_at(at: Vector2, within: float = BODY_GAP) -> Array[Enemy]:
+	var found: Array[Enemy] = []
+	for node in e.get_tree().get_nodes_in_group("enemy"):
+		var o := node as Enemy
+		if o == null or o == e or o.dead or o.behavior.flies or absf(o.velocity.x) > 1.0:
+			continue
+		if absf(o.global_position.x - at.x) < within and absf(o.global_position.y - at.y) < BODY_GAP:
+			found.append(o)
+	return found
 
 # 놓친 뒤 자리로 돌아가는 걸음. 막히면 그 자리에 눌러앉는다.
 func _walk_home(speed: float) -> void:

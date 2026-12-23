@@ -8,6 +8,9 @@ extends RefCounted
 
 # 런 진행 저장(이어하기) · 설정과 분리한 별도 파일. 웹에선 user://가 브라우저 IndexedDB에 영속.
 const RUN_PATH: String = "user://run.cfg"
+# 지금 읽고 쓰는 자리. 게임은 늘 RUN_PATH 를 쓴다. 검사(tools/RuleSmoke.gd)는 진짜 파일을 막아 둔 채(persist_blocked)
+# 이 자리만 시험용 파일로 바꿔서, 쓰고 읽고 지우는 일까지 실제로 확인한다.
+static var path: String = RUN_PATH
 const RUN_VERSION: int = 4  # 4: 5막 재구조화(15스테이지 / 엔드게임 막5 이주) · 구 run.cfg(v3, 9스테이지) 무효화
 
 static func store_run_state(cf: ConfigFile, section: String) -> void:
@@ -67,31 +70,82 @@ static func store_run_state(cf: ConfigFile, section: String) -> void:
 	# 막 시작 검문 스냅샷(감사 A-1) · 이어하기 후의 사망 되감기도 같은 기준점을 쓰게.
 	cf.set_value(section, "act_checkpoint", GameState.act_checkpoint)
 
+static func _may_write() -> bool:
+	return not GameState.persist_blocked or path != RUN_PATH
+
 static func save_run() -> void:
-	# debug_preview_run(감사 A-9/B-1) · 디버그 파생 런이 실런 세이브를 덮어쓰지 않게.
-	if GameState.persist_blocked or GameState.debug_preview_run:
+	# 디버그 탭에서 갈라져 나온 판이 하던 판의 저장을 덮어쓰지 않게 한다(감사 A-9/B-1).
+	if GameState.is_side_trip() or not _may_write():
 		return
 	var cf := ConfigFile.new()
 	cf.set_value("meta", "version", RUN_VERSION)
 	store_run_state(cf, "run")
-	cf.save(RUN_PATH)
+	cf.save(path)
 
 static func has_run() -> bool:
-	if not FileAccess.file_exists(RUN_PATH):
+	if not _held.is_empty():
+		return true
+	if not FileAccess.file_exists(path):
 		return false
 	# 구조 버전 불일치(본편 막 재배치 등)면 무효 · 이어하기 버튼 숨김, 풀 어긋남 방지.
 	var cf := ConfigFile.new()
-	if cf.load(RUN_PATH) != OK:
+	if cf.load(path) != OK:
 		return false
 	return int(cf.get_value("meta", "version", 0)) == RUN_VERSION
 
+# 새 판을 시작하거나 결말에 닿아서 게임이 스스로 지울 때 부른다. 갈라져 나온 판의 결말이 하던 판을 지우지 않게 한다.
 static func clear_run() -> void:
-	# debug_preview_run · 디버그 파생 런의 엔딩 도달이 실런 이어하기를 지우지 않게(감사 A-9).
-	if GameState.persist_blocked or GameState.debug_preview_run:
+	if not GameState.is_side_trip():
+		forget_run()
+
+# 설정의 초기화 단추처럼 사용자가 직접 지울 때 부른다. 연습장에서 눌러도 지운다.
+static func forget_run() -> void:
+	_held = {}
+	if _may_write() and FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
+
+# --- 하던 판을 잠시 내려놓기 ---
+# 연습장, 검증 직행, 결말 미리보기(GameState.is_side_trip)는 레벨과 체력과 스킬을 제 마음대로 바꾼다. 방에서 멈추고 들어가면
+# 저장 파일은 그 방을 고르기 전의 것이라 하던 대로 돌아오지 못한다. 그래서 들어가기 직전에 판을 통째로 담아 두고,
+# 타이틀의 "이어하기"가 그 방의 처음으로 되돌린다. 게임을 끄면 사라지고, 그때는 저장 파일로 이어 간다.
+static var _held: Dictionary = {}
+
+# 디버그 탭이 다른 판으로 건너가기 직전에 부른다. 갈림길 지도에서는 저장 파일이 지금 상태와 같으므로 담지 않는다.
+static func hold_run(scene: Node) -> void:
+	if GameState.is_side_trip() or scene == null or scene.scene_file_path != SceneRouter.STAGE:
 		return
-	var d := DirAccess.open("user://")
-	if d != null and d.file_exists("run.cfg"):
-		d.remove("run.cfg")
+	# 깬 방의 뒷정리 중이면 기록이 스테이지보다 앞서 있지 않다. 그 방으로 되돌리면 어긋나므로 저장 파일에 맡긴다.
+	if GameState.route_history.size() != GameState.current_stage + 1:
+		return
+	# reset() 이 되돌리는 값이 곧 판의 값이다. 목록을 따로 적어 두면 새 변수를 넣을 때 빠진다.
+	# replaying 만은 크레딧이 켜서 새 판까지 가져가는 값이라 reset() 이 일부러 남긴다. 판에 딸린 값이므로 함께 담는다.
+	_held = {"_metrics": GameState._metrics, "replaying": GameState.replaying}
+	var before: Dictionary = {}
+	for p_raw in GameState.get_property_list():
+		var p: Dictionary = p_raw
+		if int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE and int(p["type"]) != TYPE_OBJECT:
+			before[p["name"]] = GameState.get(p["name"])
+	GameState._metrics = StageMetrics.new()
+	GameState.reset()
+	for k in before:
+		var v: Variant = before[k]
+		if GameState.get(k) == v:
+			continue
+		_held[k] = v
+		GameState.set(k, v.duplicate(true) if v is Array or v is Dictionary else v)
+
+# "이어하기". 내려놓은 판이 있으면 그 방으로, 없으면 저장 파일을 읽어 갈림길 지도로 간다.
+# 갈 화면을 돌려준다. 이을 판이 없으면 빈 글이다.
+static func continue_run() -> String:
+	if _held.is_empty():
+		return SceneRouter.ROUTE_MAP if load_run() else ""
+	var held: Dictionary = _held
+	_held = {}
+	GameState.reset()
+	for k in held:
+		GameState.set(k, held[k])
+	GameState.resume_in_room = true
+	return SceneRouter.STAGE
 
 static func restore_run_state(cf: ConfigFile, section: String) -> void:
 	GameState.current_stage = int(cf.get_value(section, "current_stage", 0))
@@ -175,7 +229,7 @@ static func restore_run_state(cf: ConfigFile, section: String) -> void:
 # run.cfg를 GameState에 복원. 성공 시 true(이어하기 → ROUTE_MAP 복귀). 실패 시 false(상태 불변).
 static func load_run() -> bool:
 	var cf := ConfigFile.new()
-	if cf.load(RUN_PATH) != OK:
+	if cf.load(path) != OK:
 		return false
 	if int(cf.get_value("meta", "version", 0)) != RUN_VERSION:
 		clear_run()

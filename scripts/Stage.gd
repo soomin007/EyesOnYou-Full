@@ -62,12 +62,14 @@ func _ready() -> void:
 	# 막 안에서는 체력이 스테이지를 넘어 이월된다 · 회복(record) 루트·바닥 회복 픽업이 실보상이 된다.
 	# 스토리 모드·연습장은 종전대로 항상 가득(서사/실험 공간에 압력을 주지 않는다).
 	# 방 체인 중간 방(세그먼트 1+)은 어느 규칙에서든 HP 유지 · 체인은 한 스테이지다.
-	if GameState.current_segment == 0:
+	# 연습장에 다녀와서 "이어하기"로 돌아온 방도 새로 들어온 것이 아니므로 멈춘 때의 체력 그대로다.
+	if GameState.current_segment == 0 and not GameState.resume_in_room:
 		if GameState.story_mode or GameState.playground_active or GameState.is_act_start(GameState.current_stage):
 			GameState.player_hp = GameState.effective_max_hp()
 		else:
 			# 막 중간 이월 · 잠금 활성 등으로 실효 최대가 줄었을 때를 대비한 클램프만.
 			GameState.player_hp = mini(GameState.player_hp, GameState.effective_max_hp())
+	GameState.resume_in_room = false
 	# BGM · 맵별 트랙 선택. ??? 방은 Gravity Static, 보스 맵은 Chrome Grit,
 	# 그 외에는 stage_index 기반으로 Cold Gear(초중반)/Cold Wire(중후반) 분기.
 	# Death 화면에서 set_ducked(true)였다면 stage 재진입에서 원복.
@@ -448,7 +450,8 @@ func _show_levelup() -> void:
 func _on_levelup_picked(_picked_id: String) -> void:
 	levelup_overlay = null
 	pending_levelup = false
-	get_tree().paused = false
+	# 쓰러지는 사이에 조각을 먹어 뜬 카드면, 사망 화면이 멈춰 둔 세계를 다시 움직이지 않는다.
+	get_tree().paused = death.screen != null
 
 func _unhandled_input(event: InputEvent) -> void:
 	# 사망 박자·사망 오버레이 중엔 일시정지 메뉴를 열지 않는다(2026-09-11). Death 오버레이가 ESC로 pause를 푼

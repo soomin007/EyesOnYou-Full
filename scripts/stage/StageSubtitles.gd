@@ -59,8 +59,9 @@ func _purge_subtitles() -> void:
 # 컷씬 대사(2026-08-23 사용자: "스토리용 대사는 온전히 집중할 환경") · 세계 일시정지 +
 # 한 줄씩 진행 + 건너뛰기. 구조/스토리 비트 전용(전투 중 콜아웃·조언은 기존 자막 유지).
 # lines = [{who: "rival"/"veil", text}]. 이미 컷씬이 떠 있으면 그 뒤에 줄을 잇는다(중복 정지 방지).
+# 요원이 쓰러진 뒤에는 열지 않는다. 사망 화면을 덮고, 넘기는 순간 그 뒤에서 세계가 다시 움직인다.
 func _play_story_dialogue(lines: Array, on_done: Callable = Callable(), showcase: Control = null) -> void:
-	if not host.is_inside_tree():
+	if not host.is_inside_tree() or host._death_beat_active:
 		if showcase != null:
 			showcase.queue_free()
 		return

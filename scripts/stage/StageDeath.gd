@@ -4,6 +4,8 @@ extends StageModule
 # 박자가 도는 중인지(host._death_beat_active)와 사망 화면을 띄울지(host.death_transition_enabled)는 Stage 에 있다.
 # 일시정지 입력과 하니스(RuleSmoke)가 Stage 의 이름으로 읽고 쓰기 때문이다.
 
+var screen: CanvasLayer = null   # 떠 있는 사망 화면. 없으면 null
+
 func _on_player_died() -> void:
 	if host._death_beat_active:
 		return
@@ -41,12 +43,15 @@ func _play_death_beat() -> void:
 	var cam: Camera2D = host.camera
 	var z0: Vector2 = cam.zoom if (cam != null and is_instance_valid(cam)) else Vector2.ONE
 	Engine.time_scale = 0.05
+	# 실시간은 늦춘 속도를 따르지 않는 타이머로 잰다. 프레임 시간을 time_scale 로 나누면, 속도를 낮춘 바로 그 프레임의
+	# 시간은 아직 늦춰지기 전 값이라 한 번에 0.33초를 건너뛴다. 키를 누른 채 쓰러지면 박자가 통째로 사라졌다.
+	var clock: SceneTreeTimer = host.get_tree().create_timer(DEATH_BEAT_DUR, true, false, true)
 	var t: float = 0.0
 	while t < DEATH_BEAT_DUR and host.is_inside_tree():
 		await host.get_tree().process_frame
 		if not host.is_inside_tree():
 			break
-		t += host.get_process_delta_time() / maxf(Engine.time_scale, 0.001)
+		t = DEATH_BEAT_DUR - clock.time_left
 		if t >= DEATH_BEAT_STOP:
 			# 슬로모 → 정지 직전까지 계단 없이 감속(ease-in · 뒤로 갈수록 가파르게 느려진다).
 			var k2: float = clampf((t - DEATH_BEAT_STOP) / (DEATH_BEAT_DUR - DEATH_BEAT_STOP), 0.0, 1.0)
@@ -71,6 +76,7 @@ func _open_death_overlay() -> void:
 	layer.layer = 37
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	host.add_child(layer)
+	screen = layer
 	var death := (load(SceneRouter.DEATH) as PackedScene).instantiate()
 	death.set("overlay_mode", true)
 	layer.add_child(death)
@@ -78,7 +84,7 @@ func _open_death_overlay() -> void:
 # 코어 함락 = 방어 실패. 플레이어 사망과 동일 경로(재시도)로 처리한다.
 # breached는 DefenseCore._physics_process 안에서 emit되므로 씬 전환은 call_deferred로 한 프레임 미룬다.
 func _on_core_breached() -> void:
-	if host.goal_reached:
+	if host.goal_reached or host._death_beat_active:
 		return
 	GameState.register_death()
 	# 짧은 붉은 화면 플래시 · 즉시 전환하면 "함락"이 안 읽혀서.

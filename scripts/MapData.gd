@@ -26,11 +26,14 @@ extends RefCounted
 #   "camera_mode":  String  ("HORIZONTAL" / "VERTICAL" / "FIXED")
 #   "platforms":    Array of {"pos": Vector2, "w": float}
 #   "enemies":      Dictionary of {kind: Array}. 한 칸은 Vector2 하나거나, 성질을 붙인 사전이다.
-#                     {"pos": Vector2, "face": -1 또는 1(처음 보는 쪽), "post": true(제자리 경비),
+#                     {"pos": Vector2, "face": -1 또는 1(처음 보는 쪽), "post": true(제자리 경비. 저격수는 아예 걷지 않는다),
 #                      "deaf": true(소리를 못 들음), "range": 순찰 반경}
 #                     통과형 방은 적힌 그대로 세우고, 웨이브만 위험 배율로 불린다(StageWaves).
 #   "ambushes":     Array of {"x" 또는 "y": 요원이 지나면 터지는 선, "enemies": 위와 같은 사전}. 방마다 하나까지.
 #                     배치 규칙과 방마다 묻는 것은 docs/design/encounters.md, 검사는 tools/PlacementRules.gd.
+#   "deceits":      Array of {"pos": Vector2, "true": 참 종류, "as": 보이는 종류}. 위장한 적.
+#   "feigns":       Array of {"pos": Vector2}. 못 본 척하는 경비. 바닥처럼 보이는 가시는 "deceit_spikes" 이다.
+#                     세 이름 뒤에 _alt 를 붙인 것은 완주한 횟수가 홀수인 판의 자리다(StageWaves._deceit_slots).
 #   "rewards":      Dictionary of {"xp_orbs": Array of Vector2, "hp_pickups": Array of Vector2}
 #   "spikes":       Array of {"x": float, "y": float}  (y 생략 가능)
 #   "waves":        Array of wave configs (ARENA 전용, 선택)

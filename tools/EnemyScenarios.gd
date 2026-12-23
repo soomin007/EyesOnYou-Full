@@ -42,13 +42,14 @@ const CASES: Array = [
 	"pressure", "encounter", "no_player", "player_gone", "no_stage", "snap", "boss_minion", "leave_tree",
 	"rule_sight_front", "rule_sight_back", "rule_sight_wall", "rule_sight_height", "rule_hear", "rule_hear_gate",
 	"rule_pain", "rule_flash", "rule_rush_wall", "rule_grief", "rule_lose", "rule_post", "rule_roused", "rule_offscreen",
-	"rule_rush_ledge",
+	"rule_rush_ledge", "rule_rush_edge", "rule_rush_gap",
 	"rule_shutter",
 	"rule_shutter_wait",
-	"rule_sniper_below",
+	"rule_sniper_below", "rule_sniper_landing", "rule_sniper_foot", "rule_sniper_post",
 	"rule_bomber_below",
-	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_turns_act1", "rule_turns_act5", "rule_turns_boss",
+	"rule_patrol_rhythm", "rule_patrol_climb", "rule_patrol_descend", "rule_patrol_low_step", "rule_patrol_hunt_far", "rule_patrol_hunt_near", "rule_patrol_boxed", "rule_turns_act1", "rule_turns_act5", "rule_turns_boss",
 	"rule_shove", "rule_shove_jump", "rule_bomber",
+	"rule_apart_stand", "rule_apart_pair", "rule_apart_charge", "rule_apart_shove", "rule_apart_escort", "rule_apart_beat", "rule_apart_stuck", "rule_apart_train", "rule_apart_perch",
 	"rule_drone_roof", "rule_drone_still", "rule_drone_pair", "rule_drone_wait", "rule_drone_gate", "rule_drone_jump", "rule_drone_follow", "rule_drone_spread",
 	"rule_grenade_stand", "rule_grenade_leave", "rule_grenade_close", "rule_grenade_cover", "rule_grenade_roof", "rule_grenade_up",
 	"rule_grenade_offscreen", "rule_grenade_elite", "rule_grenade_death",
@@ -81,6 +82,7 @@ var _foes: Array = []                                  # 스폰 순서대로 담
 var _lines: PackedStringArray = PackedStringArray()
 var _notes: PackedStringArray = PackedStringArray()    # 이번 프레임의 소리, 자막, 피격
 var _marks: Dictionary = {}                            # rule_ 시나리오가 적어 두는 첫 프레임과 값
+var _apart: Dictionary = {}                            # rule_apart 시나리오가 적어 두는 겹쳐 선 시간과 오락가락한 횟수
 var _fails: int = 0
 
 # 가짜 스테이지. Enemy 가 "stage" 그룹에서 찾아 부르는 함수만 있다. gate_x 는 닫힌 중간 관문의 자리(INF 면 없다).
@@ -160,6 +162,7 @@ func _begin() -> void:
 	_lines.clear()
 	_notes.clear()
 	_marks.clear()
+	_apart.clear()
 	_foes.clear()
 	_world = World.new()
 	_world.note = _note
@@ -1165,6 +1168,97 @@ func _sc_rule_rush_ledge() -> void:
 		red[1] = _state(0))
 	_expect(_brain(0).shots >= 2, "옆 발판의 요원을 8초 동안 %d번 쏘았다. 달려들 자리가 없는데 번쩍이기만 %d번 했다" % [_brain(0).shots, int(red[0])])
 
+# 발판 끝 앞에서 달려드는 적. 번쩍였으면 끝까지 달리고, 떨어지지 않으며, 달릴 자리가 없으면 아예 번쩍이지 않는다.
+# 번쩍인 뒤 몇 걸음 만에 멈춰 1초를 서 있으면, 공격이 고장 난 것처럼 보이고 끝에 선 요원은 아무것도 하지 않아도 산다.
+func _sc_rule_rush_edge() -> void:
+	var edge: float = 1500.0
+	_plank(900.0, 350.0, 600.0)
+	_plank(1540.0, 350.0, 400.0)
+	for back in [60.0, 90.0, 120.0, 160.0]:      # 순찰병이 선 자리. 끝에서 이만큼 안쪽이다. 60이면 물러나 자리를 벌린 뒤에 달려든다
+		_place(edge - 20.0, 350.0)
+		var i: int = _foes.size()
+		_spawn(PATROL, Vector2(edge - back, 340.0), {"roused": true, "face": 1})
+		var run: Array = [INF, -INF, 0]          # 달리기 시작한 자리, 달려간 가장 먼 자리, 요원이 맞은 횟수
+		run[2] = _player.hits
+		await _play(110, func(_f: int) -> void:
+			if _state(i) == PatrolBehavior.State.CHARGING:
+				run[0] = minf(float(run[0]), _foe(i).global_position.x)
+			if is_finite(float(run[0])):
+				run[1] = maxf(float(run[1]), _foe(i).global_position.x))
+		var dist: float = float(run[1]) - float(run[0])
+		_expect(dist >= 34.0, "끝에서 %.0fpx 안쪽에서 번쩍이고 %.0fpx 만에 멈췄다" % [back, dist])   # 44px 에서 앞뒤 한 틱씩 뺀 값
+		_expect(float(run[1]) <= edge - 20.0 and _foe(i).global_position.y < 352.0, "발판 끝에서 떨어졌다. x=%.0f" % float(run[1]))
+		_expect(_player.hits > int(run[2]), "발판 끝에 가만히 선 요원에게 닿지 않았다. 끝에서 %.0fpx 앞에 멈췄다" % (edge - float(run[1])))
+		_foe(i).queue_free()
+		await _play(2)
+	# 방패병이 끝에 서 있고 요원은 건너편 발판에 있다. 밀칠 자리가 없으니 번쩍이지 않고 버틴다.
+	_place(edge + 60.0, 350.0)
+	var s: int = _foes.size()
+	_spawn(SHIELD, Vector2(edge - 40.0, 340.0), {"roused": true, "face": 1})
+	var tells: Array = [0]
+	await _play(240, func(_f: int) -> void:
+		if _state(s) != ShieldBehavior.State.GUARD:
+			tells[0] = int(tells[0]) + 1)
+	_expect(int(tells[0]) == 0, "밀칠 자리가 없는 방패병이 턱 끝에서 %d프레임 동안 방패를 당기거나 앞을 열고 서 있었다" % int(tells[0]))
+	_foe(s).queue_free()
+	await _play(2)
+	# 폭탄병은 끝까지 달려와 선다.
+	_place(edge + 240.0, 350.0)
+	var b: int = _foes.size()
+	_spawn(BOMBER, Vector2(edge - 420.0, 340.0), {"roused": true, "face": 1})
+	await _play(300)
+	_expect(_alive(_foe(b)) and _foe(b).global_position.y < 352.0, "폭탄병이 발판에서 떨어졌다")
+	var left: float = edge - _foe(b).global_position.x
+	_expect(left < 45.0, "달려오던 폭탄병이 턱에서 %.0fpx 나 앞에 멈췄다" % left)
+
+# 두 발판 사이의 틈. 감시탑의 두 층처럼 10px 벌어진 곳은 몸이 걸쳐 지나가므로 달리던 적이 멈추지 않는다.
+# 40px 은 눈에도 끊겨 보이는 틈이다. 어디에 서 있든 번쩍이지 않는다. 드문드문 살피면 사이에 낀 틈을 놓친다.
+func _sc_rule_rush_gap() -> void:
+	var edge: float = 1000.0
+	_plank(600.0, 350.0, edge - 600.0)
+	_plank(edge + 10.0, 350.0, 500.0)
+	for back in [37.0, 44.0, 70.0, 100.0]:
+		_place(edge - back + 150.0, 350.0)
+		var i: int = _foes.size()
+		_spawn(PATROL, Vector2(edge - back, 340.0), {"roused": true, "face": 1})
+		var run: Array = [INF, -INF]
+		await _play(80, func(_f: int) -> void:
+			if _state(i) == PatrolBehavior.State.CHARGING:
+				run[0] = minf(float(run[0]), _foe(i).global_position.x)
+				run[1] = maxf(float(run[1]), _foe(i).global_position.x))
+		_expect(float(run[1]) - float(run[0]) > 140.0, "틈에서 %.0fpx 앞에 선 순찰병이 %.0fpx 만 달리고 멈췄다" % [back, float(run[1]) - float(run[0])])
+		_foe(i).queue_free()
+		await _play(2)
+	_place(edge + 80.0, 350.0)
+	var s: int = _foes.size()
+	_spawn(SHIELD, Vector2(edge - 50.0, 340.0), {"roused": true, "face": 1})
+	var hits: int = _player.hits
+	await _play(80)
+	_expect(_player.hits > hits and _foe(s).global_position.x > edge, "방패병이 틈 앞에서 밀치기를 멈췄다. x=%.0f" % _foe(s).global_position.x)
+	_foe(s).queue_free()
+	await _play(2)
+	_place(edge + 260.0, 350.0)
+	var b: int = _foes.size()
+	_spawn(BOMBER, Vector2(edge - 150.0, 340.0), {"roused": true, "face": 1})
+	await _play(150)
+	_expect(not _alive(_foe(b)) or _foe(b).global_position.x > edge + 20.0, "폭탄병이 틈 앞에서 멈췄다. x=%.0f" % (_foe(b).global_position.x if _alive(_foe(b)) else 0.0))
+	if _alive(_foe(b)):
+		_foe(b).queue_free()
+	await _play(2)
+	_plank(2000.0, 350.0, 300.0)
+	_plank(2340.0, 350.0, 400.0)
+	for back in [40.0, 48.0, 56.0, 64.0, 72.0, 80.0, 88.0, 96.0, 104.0]:
+		_place(2360.0, 350.0)
+		var w: int = _foes.size()
+		_spawn(PATROL, Vector2(2300.0 - back, 340.0), {"roused": true, "face": 1})
+		var red: Array = [0]
+		await _play(40, func(_f: int) -> void:
+			if _state(w) == PatrolBehavior.State.TELEGRAPH:
+				red[0] = int(red[0]) + 1)
+		_expect(int(red[0]) == 0, "40px 벌어진 틈에서 %.0fpx 앞에 선 순찰병이 건너편 요원에게 달려들려고 번쩍였다" % back)
+		_foe(w).queue_free()
+		await _play(2)
+
 # 내려오는 셔터 밑에 적이 서 있으면 셔터가 기다린다. 그대로 내려오면 적이 바닥 속으로 밀려 들어간다.
 # 닫히는 문의 옆에 붙어 선 적은 문을 붙들지 않는다.
 func _sc_rule_shutter() -> void:
@@ -1214,6 +1308,67 @@ func _sc_rule_sniper_below() -> void:
 			seen[0] = int(seen[0]) + 1
 		seen[1] = way)
 	_expect(int(seen[0]) <= 3, "요원이 바로 밑에 서 있는 4초 동안 몸을 %d번 뒤집었다" % int(seen[0]))
+
+# 저지선의 저격 발판과 디딤판을 옮겨 놓은 자리(발판 255~425, 디딤판 465~575).
+func _nest_and_step() -> void:
+	_plank(255.0, FLOOR_Y - 300.0, 170.0)
+	_plank(465.0, FLOOR_Y - 132.0, 110.0)
+	_spawn(SNIPER, Vector2(340.0, FLOOR_Y - 330.0))
+
+# 쉬지 않고 뛰어 올라온 요원이 발판에 올라서는 순간 저격수의 몸에 닿지 않는다. 멀어지면 저격수는 다시 끝으로 나와 쏜다.
+func _sc_rule_sniper_landing() -> void:
+	_nest_and_step()
+	var top: float = FLOOR_Y - 300.0
+	var step: float = FLOOR_Y - 132.0
+	var near: Array = [INF, 0.0]         # 올라서는 동안 가장 가까웠던 거리, 디딤판에 오를 때 저격수가 서 있던 자리
+	await _play(330, func(f: int) -> void:
+		_walk([[0, 800], [200, 800], [245, 620], [256, 580, step - 24.0], [267, 530, step], [279, 480, top - 20.0], [290, 437, top]], f)
+		if f == 245:
+			near[1] = _foe(0).global_position.x
+		if f >= 267:
+			near[0] = minf(float(near[0]), _foe(0).global_position.distance_to(_player.global_position)))
+	_expect(float(near[1]) > 400.0, "저격수가 발판 끝에 서 있지 않아 시험이 되지 않는다. x=%.0f" % float(near[1]))
+	_expect(float(near[0]) >= 45.0, "올라서는 요원과 저격수의 거리가 %.0fpx 까지 줄었다(36px 안이면 다친다)" % float(near[0]))
+	var before: int = _brain(0).shots
+	_place(800.0)
+	await _play(300)
+	_expect(_brain(0).shots >= before + 2, "요원이 멀어졌는데 다시 끝으로 나와 쏘지 않는다. x=%.0f, 5초 동안 쏜 횟수 %d" % [
+			_foe(0).global_position.x, _brain(0).shots - before])
+
+# 디딤판에 서 있거나 그 언저리에서 뛰기만 하는 요원 위에서 저격수가 왔다 갔다 하지 않는다.
+func _sc_rule_sniper_foot() -> void:
+	_nest_and_step()
+	for spot in [[470.0, 132.0, 0.0], [530.0, 132.0, 0.0], [500.0, 0.0, 192.0]]:     # 자리, 바닥에서 띄운 높이, 뛰는 높이
+		var x: float = spot[0]
+		var up: float = spot[1]
+		var leap: float = spot[2]
+		_place(800.0)
+		await _play(150)
+		var seen: Array = [0, 0.0]   # 걷는 쪽을 바꾼 횟수, 마지막으로 걸은 쪽
+		await _play(420, func(f: int) -> void:
+			var k: float = float(f % 46) / 46.0      # 0.77초마다 한 번 뛴다
+			_place(x, FLOOR_Y - up - leap * 4.0 * k * (1.0 - k))
+			var way: float = signf(_foe(0).velocity.x)
+			if way != 0.0 and way != float(seen[1]):
+				seen[0] = int(seen[0]) + 1
+				seen[1] = way)
+		_expect(int(seen[0]) <= 2, "요원이 (%.0f, %.0f)에 머문 7초 동안 걷는 쪽을 %d번 바꾸었다" % [x, up, int(seen[0])])
+
+# 붙박이로 세운 저격수는 정해 준 쪽을 보고 서서, 발판 밑으로 지나가는 요원을 따라 걷지 않는다. 올라온 요원은 쏜다.
+func _sc_rule_sniper_post() -> void:
+	_plank(500.0, 440.0, 560.0)
+	_spawn(SNIPER, Vector2(980.0, 430.0), {"face": -1, "post": true})
+	var rig: ActorRig = _foe(0).get("visual") as ActorRig
+	_expect(rig.scale.x * rig.squash.x < 0.0, "왼쪽을 지키는 저격수가 처음에 오른쪽을 보고 있다")
+	var far: Array = [0.0]
+	await _play(300, func(f: int) -> void:
+		_walk([[0, 420], [240, 1380]], f)
+		far[0] = maxf(float(far[0]), absf(_foe(0).global_position.x - 980.0)))
+	_expect(float(far[0]) < 1.0, "붙박이 저격수가 밑을 지나가는 요원을 따라 %.0fpx 걸었다" % float(far[0]))
+	_expect(_brain(0).shots == 0, "발판에 가린 요원을 쏘았다")
+	_place(520.0, 440.0)
+	await _play(120)
+	_expect(_brain(0).shots >= 1, "발판 끝에 올라온 요원을 2초 동안 쏘지 않았다")
 
 # 곧게 뛰어오른 요원 밑에 들어온 폭탄병이 좌우로 떨지 않는다. 저격수와 같은 까닭이다.
 func _sc_rule_bomber_below() -> void:
@@ -1326,6 +1481,87 @@ func _sc_rule_patrol_descend() -> void:
 	_expect(_at("down") > 0, "아래에 있는 요원을 따라 내려오지 못했다")
 	_expect(_at("aim") > _at("down"), "높이가 다른데 겨눴다")
 
+# 오를 자리가 없는 좁은 발판에 요원이 서 있다. 순찰병은 옆의 낮은 발판(바닥에서 72px)에 올라 거기서 기다린다.
+# 요원 쪽으로 걸어 나가 떨어졌다가 같은 발판으로 다시 뛰어오르기를 되풀이하지 않는다. 블랙아웃의 발판과 같은 자리다.
+func _sc_rule_patrol_low_step() -> void:
+	_plank(570.0, FLOOR_Y - 132.0, 100.0)
+	_plank(830.0, FLOOR_Y - 72.0, 140.0)
+	for from in [700.0, 760.0, 1100.0]:
+		_place(620.0, FLOOR_Y - 132.0)
+		var i: int = _foes.size()
+		_spawn(PATROL, Vector2(from, 590.0), {"roused": true})
+		var climbs: Array = [0, false]
+		await _play(600, func(_f: int) -> void: _count_climb(i, climbs))
+		_expect(int(climbs[0]) == 1, "x=%.0f 에서 온 순찰병이 10초 동안 발판에 %d번 뛰어올랐다" % [from, int(climbs[0])])
+		_expect(_foe(i).global_position.y < FLOOR_Y - 60.0, "낮은 발판에서 기다리지 않고 바닥에 내려와 있다. x=%.0f" % _foe(i).global_position.x)
+		# 요원이 바닥으로 내려오면 붙들려 있지 않고 따라 내려온다.
+		_place(420.0)
+		await _play(180)
+		_expect(_foe(i).global_position.y > FLOOR_Y - 5.0, "요원이 바닥에 내려왔는데 낮은 발판에 그대로 서 있다")
+		_foe(i).queue_free()
+		await _play(2)
+
+# 농성 맵에서 요원이 멀리 있는 발판 위에 서 있다. 순찰병은 곁의 발판에 올라가 버리지 않고, 길을 막은 엄폐를 넘어 사거리 안까지 다가온다.
+# 요원과 높이가 같다는 까닭으로 먼 발판에 오르면, 그 발판을 걸어 내려왔다가 다시 뛰어오르기를 되풀이하며 다가오지 못한다.
+func _sc_rule_patrol_hunt_far() -> void:
+	_plank(240.0, FLOOR_Y - 132.0, 120.0)
+	_solid(500.0, FLOOR_Y - 78.0, 84.0, 78.0)
+	_plank(1150.0, FLOOR_Y - 132.0, 110.0)
+	_place(1205.0, FLOOR_Y - 132.0)
+	_spawn(PATROL, Vector2(100.0, 590.0), {"hunt": true, "roused": true})
+	var climbs: Array = [0, false]
+	await _play(720, func(_f: int) -> void: _count_climb(0, climbs))
+	_expect(int(climbs[0]) == 0, "사거리 밖의 발판에 %d번 뛰어올랐다" % int(climbs[0]))
+	_expect(_gap(0) <= PatrolBehavior.FIRE_RANGE, "12초가 지나도 요원에게서 %.0fpx 떨어져 있다" % _gap(0))
+
+# 농성 맵에서 요원이 가까운 엄폐 위에 서 있다. 순찰병은 같은 높이의 엄폐에 올라 거기서 쏜다. 물러서다 떨어져 다시 뛰어오르기를 되풀이하지 않는다.
+# 요원이 바닥으로 내려오면 엄폐 꼭대기에 붙들려 있지 않고 따라 내려온다.
+func _sc_rule_patrol_hunt_near() -> void:
+	_solid(300.0, FLOOR_Y - 78.0, 84.0, 78.0)
+	_solid(620.0, FLOOR_Y - 92.0, 92.0, 92.0)
+	_place(666.0, FLOOR_Y - 92.0)
+	_spawn(PATROL, Vector2(120.0, 590.0), {"hunt": true, "roused": true})
+	var climbs: Array = [0, false]
+	await _play(900, func(_f: int) -> void: _count_climb(0, climbs))
+	_expect(int(climbs[0]) == 1, "15초 동안 엄폐에 %d번 뛰어올랐다" % int(climbs[0]))
+	_expect(_brain(0).shots >= 5, "15초 동안 %d번밖에 쏘지 않았다" % _brain(0).shots)
+	_place(760.0)
+	await _play(180)
+	_expect(_foe(0).global_position.y > FLOOR_Y - 5.0, "요원이 바닥에 내려왔는데 엄폐 위에 그대로 서 있다. x=%.0f" % _foe(0).global_position.x)
+
+# 순찰병이 층을 옮기려고 뛰어오른 횟수를 센다. seen 은 [횟수, 앞 틱에 공중에 있었는가].
+func _count_climb(i: int, seen: Array) -> void:
+	var up: bool = (_brain(i) as PatrolBehavior).foot.step == EnemyFooting.Step.AIR
+	if up and not bool(seen[1]):
+		seen[0] = int(seen[0]) + 1
+	seen[1] = up
+
+# 앞뒤가 다 막힌 좁은 발판에서 건너편의 요원과 맞섰다. 쏘고 나서 다음에 쏠 때까지 자리를 한 번 옮길 뿐, 끝에서 끝으로 거듭 오가지 않는다.
+func _sc_rule_patrol_boxed() -> void:
+	_plank(700.0, 460.0, 100.0)
+	_plank(400.0, 460.0, 100.0)
+	_spawn(PATROL, Vector2(750.0, 450.0), {"roused": true})
+	_place(450.0, 460.0)
+	var seen: Array = [0, 0.0, 0, 0]          # 이번 발 뒤로 걷는 쪽을 바꾼 횟수, 마지막으로 걸은 쪽, 가장 많았던 횟수, 쏜 횟수
+	var span: Array = [INF, -INF]
+	await _play(1200, func(_f: int) -> void:
+		var way: float = signf(_foe(0).velocity.x)
+		if _brain(0).shots != int(seen[3]):
+			seen[3] = _brain(0).shots
+			seen[0] = 0
+			seen[1] = 0.0
+		if way != 0.0 and way != float(seen[1]):
+			if float(seen[1]) != 0.0:
+				seen[0] = int(seen[0]) + 1
+			seen[1] = way
+		seen[2] = maxi(int(seen[2]), int(seen[0]))
+		if int(seen[3]) >= 3:
+			span[0] = minf(float(span[0]), _foe(0).global_position.x)
+			span[1] = maxf(float(span[1]), _foe(0).global_position.x))
+	_expect(float(span[1]) - float(span[0]) >= 25.0, "세 발을 쏜 뒤로는 한자리에 붙박여 쏜다(오간 폭 %.0fpx)" % (float(span[1]) - float(span[0])))
+	_expect(int(seen[3]) >= 7, "20초 동안 %d번밖에 쏘지 않았다" % int(seen[3]))
+	_expect(int(seen[2]) <= 1, "한 발과 다음 발 사이에 걷는 쪽을 %d번 바꾸었다" % int(seen[2]))
+
 func _turn_count(kind: int) -> int:
 	var n: int = 0
 	for i in _foes.size():
@@ -1427,6 +1663,219 @@ func _sc_rule_bomber() -> void:
 	_expect(absf(float(top[0]) - 135.0) < 1.0 and absf(float(top[1]) - 210.0) < 1.0, "달리기 135, 달려들기 210이어야 한다. 실제 %s" % str(top))
 	_expect(_at("gone") - _at("arm") >= 41, "터지기까지 0.7초보다 짧다")
 	_expect(_player.hits == 1, "서 있으면 폭발에 맞아야 한다")
+
+# ─── 겹쳐 서지 않기 ───
+
+# 두 적이 같은 자리에 서서 하나로 보인 가장 긴 시간(프레임)과, 12프레임 안에 걷는 쪽을 되바꾼 횟수를 적는다.
+func _watch_apart() -> void:
+	for i in _foes.size():
+		var a := _foe(i) as Enemy
+		if a == null or a.dead:
+			continue
+		var way: float = signf(a.velocity.x) if absf(a.velocity.x) > 1.0 else 0.0
+		var last: Array = _apart.get("way%d" % i, [0.0, 99])
+		last[1] = int(last[1]) + 1
+		if way != 0.0 and way != float(last[0]):
+			if float(last[0]) != 0.0 and int(last[1]) < 12:
+				_apart["shake"] = int(_apart.get("shake", 0)) + 1
+			last = [way, 0]
+		_apart["way%d" % i] = last
+		for j in range(i + 1, _foes.size()):
+			var b := _foe(j) as Enemy
+			if b == null or b.dead:
+				continue
+			var off: Vector2 = a.global_position - b.global_position
+			var one: bool = absf(off.x) < 20.0 and absf(off.y) < 24.0 and absf(a.velocity.x) <= 1.0 and absf(b.velocity.x) <= 1.0
+			var key: String = "%d+%d" % [i, j]
+			_apart[key] = int(_apart.get(key, 0)) + 1 if one else 0
+			_apart["longest"] = maxi(int(_apart.get("longest", 0)), int(_apart[key]))
+
+func _expect_apart(most: int) -> void:
+	_expect(int(_apart.get("longest", 0)) <= most, "두 적이 %.2f초 동안 한자리에 겹쳐 서 있었다" % (float(_apart.get("longest", 0)) / 60.0))
+	_expect(int(_apart.get("shake", 0)) == 0, "제자리에서 %d번 오락가락했다" % int(_apart.get("shake", 0)))
+	_apart.clear()
+
+# 순찰병이 거리를 맞춰 서려는 자리마다 다른 적이 서 있다. 비켜서서 쏘고, 비켜선다고 덜 쏘지 않는다.
+func _sc_rule_apart_stand() -> void:
+	for spot in [560.0, 600.0, 604.0, 610.0, 640.0]:
+		_place(900.0)
+		var i: int = _foes.size()
+		_spawn(JAMMER, Vector2(spot, 590.0))
+		_spawn(CALLER, Vector2(900.0 - 366.0, 590.0), {"harmless": true})
+		_spawn(PATROL, Vector2(300.0, 590.0), {"roused": true})
+		await _play(780, func(_f: int) -> void: _watch_apart())
+		_expect_apart(6)
+		_expect(_brain(i + 2).shots >= 3, "x=%.0f: 13초 동안 %d번밖에 쏘지 않았다" % [spot, _brain(i + 2).shots])
+		for k in 3:
+			_foe(i + k).queue_free()
+		await _play(2)
+
+# 요원 가까이에 있던 순찰병 둘이 같은 거리로 물러난다. 한자리에 모여 서지 않고, 비켜서다가 둘이 함께 걸어 다니지도 않는다.
+func _sc_rule_apart_pair() -> void:
+	for apart in [0.0, 6.0, 24.0]:
+		_place(900.0)
+		var i: int = _foes.size()
+		for k in 2:
+			_spawn(PATROL, Vector2(700.0 - apart * float(k), 590.0), {"roused": true})
+			(_brain(i + k) as PatrolBehavior).gap_slot = 2
+			(_brain(i + k) as PatrolBehavior).fire_cd = 3.0
+		var near: Array = [0]
+		await _play(600, func(_f: int) -> void:
+			_watch_apart()
+			if absf(_foe(i).global_position.x - _foe(i + 1).global_position.x) < 20.0:
+				near[0] = int(near[0]) + 1)
+		_expect_apart(12)
+		_expect(int(near[0]) <= 150, "10초 가운데 %.1f초를 겹쳐 있었다" % (float(int(near[0])) / 60.0))
+		for k in 2:
+			_foe(i + k).queue_free()
+		await _play(2)
+	# 이미 한자리에 서 있던 둘이면 나중에 온 쪽만 비켜선다. 먼저 온 쪽은 제자리를 지킨다.
+	var last: int = _foes.size()
+	for k in 2:
+		_spawn(PATROL, Vector2(560.0, 590.0), {"roused": true})
+		(_brain(last + k) as PatrolBehavior).gap_slot = 1
+		(_brain(last + k) as PatrolBehavior).fire_cd = 9.0
+	await _play(120, func(_f: int) -> void: _watch_apart())
+	_expect(absf(_foe(last).global_position.x - 560.0) <= 2.0, "먼저 와 있던 순찰병이 자리를 떴다. x=%.0f" % _foe(last).global_position.x)
+	_expect(absf(_foe(last + 1).global_position.x - 560.0) >= EnemyBehavior.BODY_GAP, "나중에 온 순찰병이 비켜서지 않았다")
+
+# 돌진이 끝나는 자리에 다른 적이 서 있다. 그 앞에서 멈춘다. 지나쳐 갈 만큼 남았으면 그대로 지나간다.
+func _sc_rule_apart_charge() -> void:
+	for spot in [390.0, 405.0, 420.0, 435.0]:
+		_place(380.0)
+		var i: int = _foes.size()
+		_spawn(JAMMER, Vector2(spot, 590.0), {"harmless": true})
+		_spawn(PATROL, Vector2(250.0, 590.0), {"roused": true})
+		_marks.clear()
+		await _play(150, func(f: int) -> void:
+			_watch_apart()
+			_mark("rush", _state(i + 1) == PatrolBehavior.State.CHARGING, f)
+			if _state(i + 1) == PatrolBehavior.State.RECOVERING and not _marks.has("stop"):
+				_marks["stop"] = f
+				_marks["x"] = _foe(i + 1).global_position.x)
+		_expect(_at("stop") > 0 and float(_marks.get("x", 0.0)) >= 344.0, "x=%.0f: 돌진이 요원에게 닿지 못했다(멈춘 자리 %s)" % [spot, str(_marks.get("x"))])
+		_expect_apart(6)
+		for k in 2:
+			_foe(i + k).queue_free()
+		await _play(2)
+	_spawn(JAMMER, Vector2(330.0, 590.0), {"harmless": true})
+	_spawn(PATROL, Vector2(250.0, 590.0), {"roused": true})
+	var last: int = _foes.size() - 1
+	await _play(120)
+	_expect(_foe(last).global_position.x > 400.0, "길 가운데에 선 적 앞에서 돌진을 그만뒀다. x=%.0f" % _foe(last).global_position.x)
+
+# 방패병의 밀치기가 끝나는 자리에 다른 적이 서 있다. 앞을 열고 서 있는 0.9초 동안 겹쳐 보이지 않게 그 앞에서 멈춘다.
+func _sc_rule_apart_shove() -> void:
+	for spot in [385.0, 400.0, 415.0]:
+		_place(385.0)
+		var i: int = _foes.size()
+		_spawn(JAMMER, Vector2(spot, 590.0), {"harmless": true})
+		_spawn(SHIELD, Vector2(250.0, 590.0), {"roused": true})
+		await _play(120, func(_f: int) -> void:
+			_watch_apart()
+			if _state(i + 1) == ShieldBehavior.State.SHOVE:
+				_place(900.0))
+		_expect(_state(i + 1) == ShieldBehavior.State.OPEN or _foe(i + 1).global_position.x > 330.0, "밀치지 않았다")
+		_expect_apart(6)
+		for k in 2:
+			_foe(i + k).queue_free()
+		await _play(2)
+
+# 방패병 하나를 따라가는 순찰병 셋이 방패 뒤의 한 점에 모이지 않고 줄을 선다. 방패 앞쪽에서 돌아올 때도, 이미 뒤에 몰려 있을 때도
+# 지금 선 차례대로 자리를 잡는다. 태어난 차례로 세우면 앞자리의 임자가 뒷자리의 임자 뒤에서 비켜 주기를 영영 기다린다.
+func _sc_rule_apart_escort() -> void:
+	for starts in [[530.0, 560.0, 590.0], [590.0, 560.0, 530.0], [330.0, 335.0, 379.0], [379.0, 335.0, 330.0]]:
+		_place(860.0)
+		var i: int = _foes.size()
+		_spawn(SHIELD, Vector2(500.0, 590.0), {"roused": true, "post": true, "patrol_range": 0.0})
+		for k in 3:
+			_spawn(PATROL, Vector2(float(starts[k]), 590.0), {"roused": true})
+			_foe(i + k + 1).set("escort_leader", _foe(i))
+			(_brain(i + k + 1) as PatrolBehavior).fire_cd = 3.0
+		await _play(400, func(_f: int) -> void: _watch_apart())
+		_expect_apart(15)                    # 제자리로 가는 길에 잠깐 스치는 것은 괜찮다
+		for k in 3:
+			_expect(absf(_foe(i + k + 1).global_position.x - _foe(i).global_position.x) <= 220.0, "%s: 호위가 방패에서 너무 멀다" % str(starts))
+		for k in 4:
+			_foe(i + k).queue_free()
+		await _play(2)
+
+# 요원을 모르는 순찰병의 순찰 길 끝에 방해 장치가 서 있다. 조금 더 걸어가서 멈추고 돌아선다.
+func _sc_rule_apart_beat() -> void:
+	_spawn(JAMMER, Vector2(500.0 + 94.0, 590.0), {"harmless": true})
+	_spawn(PATROL, Vector2(500.0, 590.0), {"face": 1})
+	_place(3000.0)
+	await _play(900, func(f: int) -> void:
+		_watch_apart()
+		_mark("turn", _foe(1).velocity.x < -1.0, f))
+	_expect_apart(6)
+	_expect(_at("turn") > 0, "순찰 길 끝에서 돌아서지 않았다")
+	# 나란히 걷는 둘은 겹쳤다고 치지 않는다. 치면 둘이 함께 길 끝을 지나 한없이 걸어간다.
+	_spawn(PATROL, Vector2(-600.0, 590.0), {"dir": 1})
+	_spawn(BOMBER, Vector2(-596.0, 590.0), {"dir": 1})
+	var far: Array = [0.0, 0.0]
+	await _play(600, func(_f: int) -> void:
+		for k in 2:
+			far[k] = maxf(float(far[k]), absf(_foe(2 + k).global_position.x + 598.0)))
+	_expect(float(far[0]) <= 130.0 and float(far[1]) <= 130.0, "순찰 길을 벗어나 %s 만큼 걸어갔다" % str(far))
+
+# 갈 곳이 없는 좁은 발판에서 다른 적과 겹쳤다. 비켜설 자리가 없으면 겹친 채로라도 쏜다.
+func _sc_rule_apart_stuck() -> void:
+	_plank(480.0, 460.0, 70.0)
+	_spawn(JAMMER, Vector2(515.0, 450.0), {"harmless": true})
+	_spawn(PATROL, Vector2(515.0, 450.0), {"roused": true})
+	_plank(780.0, 460.0, 120.0)
+	_place(840.0, 460.0)
+	await _play(600, func(_f: int) -> void: _watch_apart())
+	_expect(_brain(1).shots >= 3, "10초 동안 %d번밖에 쏘지 않았다" % _brain(1).shots)
+	_expect(int(_apart.get("shake", 0)) == 0, "제자리에서 %d번 오락가락했다" % int(_apart.get("shake", 0)))
+
+# 요원과 같은 높이의 발판에 다른 적이 먼저 서 있다. 순찰병은 그 옆으로 뛰어오른다. 옆에 설 데가 없는 좁은 발판이면 겹치더라도 오른다.
+func _sc_rule_apart_perch() -> void:
+	_plank(700.0, 460.0, 200.0)
+	_place(800.0, 460.0)
+	for wide in [300.0, 40.0]:
+		var i: int = _foes.size()
+		_plank(300.0, 460.0, wide)
+		var plank: Node = _world.get_child(-1)
+		_spawn(CALLER, Vector2(320.0, 450.0), {"harmless": true})
+		_spawn(PATROL, Vector2(320.0, 590.0), {"roused": true})
+		await _play(150, func(_f: int) -> void: _watch_apart())
+		_expect(_foe(i + 1).global_position.y < 470.0, "너비 %.0f: 발판에 오르지 못했다" % wide)
+		if wide > 100.0:
+			_expect_apart(0)
+		for k in 2:
+			_foe(i + k).queue_free()
+		plank.queue_free()
+		await _play(2)
+
+# 열차를 피해 한 벽감으로 모인 순찰병들이 한 점에 겹치지 않고 나란히 선다. 벽감 밖으로 밀려나 치이지도 않는다.
+func _sc_rule_apart_train() -> void:
+	var train := TrainHazard.new()
+	add_child(train)
+	train.set_physics_process(false)         # 붙이기 전에 끄면 준비될 때 다시 켜져서 열차가 제멋대로 달린다
+	train.ground_y = 600.0
+	train.niches = [600.0, 1400.0]
+	for starts in [[300.0, 420.0], [596.0, 604.0], [598.0, 600.0, 602.0], [560.0, 700.0, 640.0, 520.0, 800.0]]:
+		_place(1100.0)
+		var i: int = _foes.size()
+		for x in starts:
+			_spawn(PATROL, Vector2(float(x), 590.0), {"roused": true})
+		await _play(20)
+		train._assign_shelters()
+		await _play(100)
+		train._assign_shelters()             # 열차가 들어오는 순간 한 번 더 부른다. 이미 선 적들이 자리를 바꾸지 않아야 한다
+		await _play(60, func(_f: int) -> void: _watch_apart())
+		_expect_apart(0)
+		for k in starts.size():
+			var x: float = _foe(i + k).global_position.x
+			_expect(absf(x - 600.0) <= train.niche_half, "%s: 대피 자리 밖에 서 있다. x=%.0f" % [str(starts), x])
+			for j in k:
+				_expect((float(starts[k]) - float(starts[j])) * (x - _foe(i + j).global_position.x) > 0.0, "%s: 대피하며 서로 엇갈렸다" % str(starts))
+		for k in starts.size():
+			_foe(i + k).queue_free()
+		await _play(2)
+	train.queue_free()
 
 func _shells() -> Array:
 	return get_tree().get_nodes_in_group("enemy_grenade").filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())

@@ -35,8 +35,41 @@ const START_APART: float = 60.0   # 출발점과 기믹 사이. 요원 몸의 �
 # 바닥에 선 요원의 탄은 34~28px, 순찰병의 탄은 21~15px 높이로 난다. 발판의 두께가 요원의 탄만 가리는 높이가 있다.
 const SHOT_HIGH: float = 34.0
 const SHOT_LOW: float = 21.0
+const REPLAY_APART: float = 200.0 # 다회차의 거짓은 첫 판의 자리에서 이만큼은 떨어져야 외운 것이 틀린다
 
 static func check(rid: String, act: int, layout: Dictionary) -> Array:
+	var bad: Array = _check_room(rid, act, layout)
+	# 완주한 횟수가 홀수인 판에는 거짓 표시가 다른 자리에 선다(StageWaves._deceit_slots). 그 배치도 같은 규칙을 지켜야 한다.
+	var again: Dictionary = _replay_layout(layout)
+	if again.is_empty():
+		return bad
+	for line in _check_room(rid, act, again):
+		if not bad.has(line):
+			bad.append("다회차: %s" % line)
+	bad.append_array(_check_moved(layout))
+	return bad
+
+# 다회차의 거짓을 첫 판의 이름으로 옮겨 적은 방 자료. 옮기는 것이 없는 방이면 빈 사전이다.
+static func _replay_layout(layout: Dictionary) -> Dictionary:
+	if not (layout.has("deceits_alt") or layout.has("feigns_alt")):
+		return {}
+	var again: Dictionary = layout.duplicate()
+	for key in ["deceits", "feigns"]:
+		again[key] = layout.get(key + "_alt", layout.get(key, []))
+	return again
+
+static func _check_moved(layout: Dictionary) -> Array:
+	var bad: Array = []
+	for key in ["deceits", "feigns"]:
+		for a in layout.get(key + "_alt", []):
+			for b in layout.get("deceits", []) + layout.get("feigns", []):
+				var now: Vector2 = (a as Dictionary).get("pos", Vector2.ZERO)
+				var was: Vector2 = (b as Dictionary).get("pos", Vector2.ZERO)
+				if now.distance_to(was) < REPLAY_APART:
+					bad.append("다회차: 거짓(%d,%d)이 첫 판의 자리(%d,%d)와 %dpx 밖에 떨어지지 않았다" % [int(now.x), int(now.y), int(was.x), int(was.y), int(now.distance_to(was))])
+	return bad
+
+static func _check_room(rid: String, act: int, layout: Dictionary) -> Array:
 	var bad: Array = []
 	if layout.is_empty() or layout.has("boss"):
 		return bad
