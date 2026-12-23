@@ -187,7 +187,7 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 		if GameState.player_hp < _pool:
 			dmg += _pool - GameState.player_hp
 			GameState.player_hp = _pool
-		if frames % 60 == 0 and Time.get_ticks_msec() - t0 > WALL_LIMIT_MS:
+		if _film == "" and frames % 60 == 0 and Time.get_ticks_msec() - t0 > WALL_LIMIT_MS:   # 찍을 때는 그림을 저장하느라 느리다
 			done = "SLOW"
 			print("[FUN] SLOW %s:%d %s, 적 %d, 적탄 %d, 노드 %d" % [rid, seg, style,
 				get_tree().get_node_count_in_group("enemy"), get_tree().get_node_count_in_group("enemy_bullet"), get_tree().get_node_count()])
