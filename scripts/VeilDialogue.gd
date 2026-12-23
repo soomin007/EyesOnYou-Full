@@ -358,8 +358,7 @@ static func get_intro_veil_lines() -> Array[String]:
 	if not (GameState.is_replay_run()):
 		return INTRO_VEIL
 	# 다회차일 때 기본 변형에 엔딩 수집 비트를 덧붙인다(엔딩 9개: 처리×신뢰 8 + 진실 1).
-	# 9개 다 봤으면 완수 인정, 6개 이상이면 남은 갈래 암시. (endings_seen에 구 A/B/C/D가 섞여 있을
-	# 수 있으나 · settings.cfg 영속 · 카운트 기반 소프트 게이지라 무해.)
+	# 9개 다 봤으면 완수 인정, 6개 이상이면 남은 갈래 암시. 데모의 결말은 SettingsStore 가 읽을 때 걸러 낸다.
 	var out: Array[String] = []
 	for s in INTRO_VEIL_REPLAY:
 		out.append(s)

@@ -76,6 +76,7 @@ extends Node
 #   ㉞ 웹에서 받는 중인 곡(12-23): 다음 곡을 받는 사이에 앞 곡을 쓰는 화면으로 돌아오면 받던 곡은 잊는다.
 #   ㉟ 멈춘 동안의 음악(12-23): 곡이 막 바뀐 때 멈춰도 먹먹해지고, 곧바로 계속해도 제 음량으로 돌아온다.
 #   ㊱ 반만 적힌 저장(12-23): 저장 파일이 어디서 잘려도 바로 앞의 저장으로 이어 간다. 지운 기록은 여벌에서 되살아나지 않는다.
+#   ㊲ 6월 데모의 저장(12-23): 데모의 결말을 아홉 가지에 섞어 세지 않는다. 도감과 볼륨은 이어받고, 하던 판은 이어받지 않는다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -84,7 +85,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
-	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save"]
+	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save", "demo_save"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2523,3 +2524,38 @@ func _put(file: String, raw: PackedByteArray) -> void:
 	var fa: FileAccess = FileAccess.open(file, FileAccess.WRITE)
 	fa.store_buffer(raw)
 	fa.close()
+
+# ㊲ 데모와 본편은 게임 이름이 같아서 저장 폴더를 함께 쓴다. 데모를 하던 사람이 본편을 켜면 이 파일부터 읽는다.
+func _demo_save_case() -> void:
+	RunStore.path = SMOKE_RUN
+	SettingsStore.path = "user://smoke_settings.cfg"
+	var cf := ConfigFile.new()
+	cf.set_value("meta", "version", 3)
+	cf.set_value("flags", "tutorial_done", true)
+	cf.set_value("flags", "seen_enemies", ["patrol", "sniper", "drone", "bomber", "shield"])
+	cf.set_value("flags", "endings_seen", ["A", "C", "D"])
+	cf.set_value("flags", "playthrough_count", 3)
+	cf.set_value("display", "window_size_index", 0)
+	cf.set_value("audio", "bgm", 0.4)
+	cf.set_value("input", "attack", [{"type": "key", "code": KEY_Q}])
+	cf.save(SettingsStore.path)
+	var run := ConfigFile.new()
+	run.set_value("meta", "version", 1)
+	run.set_value("run", "current_stage", 4)
+	run.save(SMOKE_RUN)
+	GameState.load_settings()
+	_check("도감과 볼륨을 이어받고, 옛 조작법과 하던 판은 이어받지 않는다", GameState.tutorial_done and GameState.seen_enemies.size() == 5
+		and is_equal_approx(GameState.bgm_volume, 0.4) and not _key(KEY_Q).is_action("attack") and not GameState.has_run())
+	_check("데모의 결말은 세지 않는다", GameState.endings_seen.is_empty(), "%d/9" % GameState.endings_seen.size())
+	var told: Array = []
+	for id in ["extract_hi", "extract_lo", "destroy_hi", "destroy_lo", "conceal_hi", "conceal_lo", "leave_hi", "leave_lo", "truth"]:
+		GameState.record_ending(id)
+		if "아홉 가지" in "".join(VeilDialogue.get_intro_veil_lines()):
+			told.append(GameState.endings_seen.size())
+	_check("VEIL 은 아홉 가지를 다 본 다음에만 다 봤다고 말한다", told == [9], str(told))
+	SettingsStore.forget()
+	GameState.forget_run()
+	GameState.reset_meta_memory()
+	SettingsStore.path = SettingsStore.SETTINGS_PATH
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame

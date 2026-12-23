@@ -43,7 +43,9 @@ static func load_settings() -> void:
 	GameState.visited_arcturus = bool(cf.get_value("flags", "visited_arcturus", false))
 	GameState.endings_seen = []
 	for ev in cf.get_value("flags", "endings_seen", []):
-		GameState.endings_seen.append(str(ev))
+		# 6월 데모의 결말 A, B, C, D 는 지금의 아홉 가지에 들지 않는다. 함께 세면 "11/9" 가 된다.
+		if EndingResolver.get_ending_title(str(ev)) != "":
+			GameState.endings_seen.append(str(ev))
 	GameState.playthrough_count = int(cf.get_value("flags", "playthrough_count", 0))
 	GameState.shiny_kills = int(cf.get_value("flags", "shiny_kills", 0))
 	GameState.alt_skin_unlocked = bool(cf.get_value("flags", "alt_skin_unlocked", false))
