@@ -127,8 +127,7 @@ func dice(n: int) -> RandomNumberGenerator:
 
 func _sky() -> void:
 	s.sky({"horizon": GROUND - 130.0, "clouds": 0.6, "seed": 41, "top": Color(0.0036, 0.0062, 0.0104), "low": Color(0.0138, 0.0208, 0.0300), "glow": Color(0.0226, 0.0116, 0.0046), "moon": Vector4(1062.0, GROUND - 470.0, 19.0, 0.19)})      # 먼 것의 높이도 바닥을 기준으로 적는다
-	s.city(-40.0, 1320.0, GROUND + 10.0, 40.0, 130.0, 0.98, {"seed": 3})
-	s.city(-40.0, 1320.0, GROUND + 130.0, 130.0, 250.0, 0.90, {"seed": 9})
+	s.city(-40.0, 1320.0, GROUND + 130.0, 150.0, 300.0, 0.90, {"seed": 9, "haze": 0.50, "lit": 0.0})      # 안개를 다 입히면 하늘에 묻혀 유리 상자처럼 테두리만 남는다
 
 # 발아래로 깔리는 먼 지붕 세 줄. 꼭대기에 오르면 이 지붕들 너머로 도시가 보인다
 func _sea() -> void:
@@ -338,12 +337,8 @@ func _feet(xs: Array, y: float, z0: float, drop: float, flat: bool = true) -> vo
 
 func _brick() -> void:
 	var skin: Dictionary = {"tint": REDDISH, "b": Vector4(0.0, 0.0, 0.9, 0.7), "seed": 57, "wear": 0.0, "r": 0.0, "takes": true}
-	var m: int = st.wall_with(BRICK_X, RIGHT, BRICK_Y + 10.0, GROUND + 6.0, BRICK_Z, Kit.M.BRICK, skin, [Rect2(WELL.position.x, WELL.position.y, WELL.size.x, WELL.size.y + 15.0)], 60.0)
+	var m: int = st.wall_with(BRICK_X, RIGHT, BRICK_Y + 10.0, GROUND + 6.0, BRICK_Z, Kit.M.BRICK, skin, [Rect2(WELL.position.x, WELL.position.y, WELL.size.x, WELL.size.y + 15.0)], BRICK_Z + 400.0)      # 지붕의 뒤 끝까지 두꺼워야 옆에서 볼 때 지붕이 허공에 뜨지 않는다
 	k.face(m, "l", Vector3(WELL.end.x, WELL.position.y, WELL_Z), Vector3(WELL.end.x + 12.0, WELL.end.y, BRICK_Z), {"tol": 4.0})
-	k.reopen(m)      # 벽 뒤로 이어지는 옆벽도 벽과 한 덩어리라야 옆면에 담긴다
-	k.block(Vector3(WELL.end.x, WELL.position.y, WELL_Z), Vector3(WELL.end.x + 40.0, WELL.end.y, BRICK_Z - 60.0), Kit.M.BRICK, skin)
-	k.block(Vector3(WELL.position.x - 40.0, WELL.position.y, WELL_Z), Vector3(WELL.position.x, WELL.end.y, BRICK_Z - 60.0), Kit.M.BRICK, skin)
-	k.close()
 	k.solid(Vector3(WELL.position.x - 10.0, WELL.position.y, WELL_Z - 20.0), Vector3(WELL.end.x + 10.0, WELL.end.y + 15.0, WELL_Z), Kit.M.CONCRETE, _skin(RENDER * 0.9, 58), {"sides": ""})
 	# 지붕. 뜰을 비우고 세 조각으로 깐다
 	var roof: Dictionary = {"tint": PROOF * 0.5, "b": Vector4(0.0, 0.0, 0.9, 0.9), "takes": true, "seed": 59}
@@ -422,13 +417,16 @@ func _tower() -> void:
 	k.block(Vector3(TOWER0, D[20].z, TOWER_Z - 210.0), Vector3(TOWER1, D[20].z + 4.0, TOWER_Z), Kit.M.CONCRETE, {"tint": PROOF * 0.8, "b": Vector4(0.0, 0.0, 0.9, 0.9), "takes": true})
 	k.close()
 	_slab(D[12], TOWER_Z, {"feet": [456.0, 610.0, 764.0], "wet": 0.40})
-	for z in [-114.0, -18.0]:
-		k.card(float(z))
-		st.bar(Vector3(TOWER0 + 4.0, D[12].z + 104.0, float(z)), Vector3(D[12].x + 14.0, D[12].z + 17.0, float(z)), 2.6, 2.4, st.DEEP * 1.15)
-		p.plate(Vector3(TOWER0 + 1.0, D[12].z + 92.0, float(z) - 3.0), Vector3(TOWER0 + 10.0, D[12].z + 116.0, float(z) + 3.0), st.DEEP, 0.6)
-		k.uncard()
-	st.bar(Vector3(TOWER0 + 5.0, D[12].z + 104.0, BASE_Z), Vector3(TOWER0 + 5.0, D[12].z + 104.0, -14.0), 2.2, 2.2, st.DEEP)
-	st.settle(k._p.size() - 1)
+	# 모서리 밖으로 나간 왼쪽 끝은 벽에 박은 받침 하나에서 뒤와 앞으로 갈라져 뻗은 버팀대 둘이 받친다
+	var foot := Vector3(TOWER0 + 12.0, D[12].z + 112.0, TOWER_Z + 4.0)
+	k.card(TOWER_Z + 6.0)
+	p.bolted(Vector3(foot.x, foot.y, TOWER_Z + 1.8), Vector2(9.0, 15.0), 2.0, st.DEEP * 1.1, Vector2(12.0, 22.0))
+	st.bar(foot, Vector3(D[12].x + 16.0, D[12].z + 17.0, TOWER_Z + 8.0), 2.6, 2.4, st.DEEP * 1.15)
+	k.uncard()
+	var far := Vector3(D[12].x + 22.0, D[12].z + 17.0, -20.0)
+	k.fold(Vector2(far.x, far.z), Vector2(foot.x, foot.z), D[12].z + 14.0, foot.y + 4.0)
+	st.bar(foot, far, 2.6, 2.4, st.DEEP * 1.15)
+	k.unfold()
 	_slab(D[14], TOWER_Z, {"feet": [456.0, 664.0, 806.0]})
 	_slab(D[16], TOWER_Z, {"feet": [478.0, 652.0, 804.0], "wet": 0.2})
 	_slab(D[18], TOWER_Z, {"feet": [456.0, 624.0, 812.0], "wet": 0.36})
@@ -639,6 +637,7 @@ func _homes() -> void:
 	_lane()
 	_fittings()
 	_marks()
+	_worn_lips()
 
 # 가게 뒷골목
 func _lane() -> void:
@@ -769,6 +768,12 @@ func _marks() -> void:
 		k.mark(Kit.K.PATCH, Vector3(float(e[0]), float(e[1]), float(e[2])), Vector2(float(e[3]), float(e[4])), Kit.F.TOP, Color(0.040, 0.050, 0.046), 0.7)
 	for e in [[250.0, -60.0, 60.0, 22.0], [960.0, -80.0, 50.0, 24.0]]:
 		k.mark(Kit.K.CRACK, Vector3(float(e[0]), GROUND, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color.BLACK, 1.0, Vector4.ZERO, 3.0)
+
+# 달빛을 바로 받는 방이라 앞 턱의 흰 칠이 다른 방보다 하얗게 뜬다. 칠을 낮춰 다른 방과 같은 밝기로 맞춘다
+func _worn_lips() -> void:
+	for e in k._p:
+		if e["tint"] == Parts.LIP:
+			e["tint"] = Parts.LIP * 0.72
 
 # 밟을 수 없는 이웃 지붕
 func _roofs() -> void:
