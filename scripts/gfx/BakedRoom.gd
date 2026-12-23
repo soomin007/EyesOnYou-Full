@@ -20,6 +20,7 @@ static var live: BakedRoom = null      # 지금 방. 구운 그림이 없는 방
 
 var _tex: Dictionary = {}              # 그림 이름 → Texture2D
 var _plan: Dictionary = {}
+var _quads: PackedFloat64Array = PackedFloat64Array()      # 네모마다 [x0, y0, x1, y1, u, v, 시차, 시차]
 var _rig: Dictionary = {}
 var _skins: Dictionary = {}            # 판 이름 → ShaderMaterial
 var _slots: Dictionary = {}            # 이동 발판의 그림 이름 → [[덩어리, z], ...]
@@ -39,6 +40,7 @@ static func build(c: RoomCtx) -> bool:
 	r.name = "BakedRoom"
 	r._tex = got.tex
 	r._plan = got.plan
+	r._quads = quads(got.plan)
 	r._rig = r._plan["rig"]
 	c.host.add_child(r)
 	r._mount()
@@ -48,6 +50,29 @@ static func build(c: RoomCtx) -> bool:
 func _exit_tree() -> void:
 	if live == self:
 		live = null
+
+# 자리표에 한 줄로 줄여 적은 네모들을 되돌린다. 짜임은 tools/bake/bake.py 의 thread 에 있다. 방이 떠 있는 동안 한 번만 푼다.
+static func quads(plan: Dictionary) -> PackedFloat64Array:
+	if plan["quads"] is PackedFloat64Array:
+		return plan["quads"]
+	var n: int = int(plan["quads"][0])
+	var raw: PackedInt32Array = Marshalls.base64_to_raw(str(plan["quads"][1])).decompress(n * 32, FileAccess.COMPRESSION_DEFLATE).to_int32_array()
+	var out := PackedFloat64Array()
+	out.resize(n * 8)
+	for k in 8:
+		var sum: int = 0
+		var unit: float = 0.001 if k < 6 else 0.000001
+		for i in n:
+			sum += raw[k * n + i]
+			out[i * 8 + k] = float(sum) * unit
+	plan["quads"] = out
+	# 덩어리의 조각마다 제 네모가 어디서 시작하는지 적어 둔다
+	var at: int = 0
+	for e in plan["draw"]:
+		for p in e["parts"]:
+			p["at"] = at
+			at += int(p["n"])
+	return out
 
 func _mount() -> void:
 	var draw: Array = _plan["draw"]
@@ -118,7 +143,7 @@ func _skin(page: String, flags: int) -> ShaderMaterial:
 		_floor.append(skin)
 	return skin
 
-# 자리표에서 네모는 [x0, y0, x1, y1, u, v, 시차, 시차]이고 u 와 v 는 판 위의 화소 자리다. axis 가 1 이면 시차 둘은 위와 아래, 아니면 왼쪽과 오른쪽의 것이다.
+# 네모는 [x0, y0, x1, y1, u, v, 시차, 시차]이고 u 와 v 는 판 위의 화소 자리다. a 가 1 이면 시차 둘은 위와 아래, 아니면 왼쪽과 오른쪽의 것이다.
 # 셰이더는 꼭짓점을 (눈 - 노드의 자리) × 시차만큼 민다. 그림을 구운 눈자리(r)와 움직이는 것의 원점(at)은 여기서 미리 빼 둔다.
 func _mesh(e: Dictionary) -> ArrayMesh:
 	var page: Array = (_plan["pages"] as Dictionary)[str(e["page"])]
@@ -143,12 +168,12 @@ func _mesh(e: Dictionary) -> ArrayMesh:
 		var gain: float = float(p["g"])
 		var tall: bool = int(p["a"]) == 1
 		flags |= f
-		for w in p["q"]:
-			var q: Array = w
-			var u0: float = float(q[4]) * unit.x
-			var v0: float = float(q[5]) * unit.y
-			var u1: float = (float(q[4]) + (float(q[2]) - float(q[0])) * k) * unit.x
-			var v1: float = (float(q[5]) + (float(q[3]) - float(q[1])) * k) * unit.y
+		for w in int(p["n"]):
+			var q: int = (int(p["at"]) + w) * 8
+			var u0: float = _quads[q + 4] * unit.x
+			var v0: float = _quads[q + 5] * unit.y
+			var u1: float = (_quads[q + 4] + (_quads[q + 2] - _quads[q]) * k) * unit.x
+			var v1: float = (_quads[q + 5] + (_quads[q + 3] - _quads[q + 1]) * k) * unit.y
 			# 비스듬히 볼 때 여러 번 읽어도 되는 범위. 조각 둘레에 담아 둔 여백의 반까지다
 			var lo: float = (v0 - 2.0 * unit.y) if tall else (u0 - 2.0 * unit.x)
 			var hi: float = (v1 + 2.0 * unit.y) if tall else (u1 + 2.0 * unit.x)
@@ -156,8 +181,8 @@ func _mesh(e: Dictionary) -> ArrayMesh:
 			for i in 4:
 				var right: bool = i == 1 or i == 2
 				var low: bool = i >= 2
-				var par: float = float(q[7]) if (low if tall else right) else float(q[6])
-				var t := Vector2(float(q[2]) if right else float(q[0]), float(q[3]) if low else float(q[1]))
+				var par: float = _quads[q + 7] if (low if tall else right) else _quads[q + 6]
+				var t := Vector2(_quads[q + 2] if right else _quads[q], _quads[q + 3] if low else _quads[q + 1])
 				pts.append(t - r * par - at * (1.0 - par))
 				uvs.append(Vector2(u1 if right else u0, v1 if low else v0))
 				c0.append_array([par, nx, ny, c])

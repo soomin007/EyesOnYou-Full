@@ -22,6 +22,7 @@
 """
 
 import argparse
+import base64
 import heapq
 import io
 import json
@@ -32,6 +33,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -1107,7 +1109,7 @@ def cmd_seams(a: argparse.Namespace) -> int:
         shots = film(a.room, cams, Path(td) / "game", ["--no-actors", "--seams"])
         for i, (cam, path) in enumerate(zip(cams, shots)):
             im = np.asarray(Image.open(path).convert("RGB"), np.int16)
-            through = np.minimum(im[..., 0], im[..., 2]) - im[..., 1] > 24
+            through = np.minimum(im[..., 0], im[..., 2]) - im[..., 1] > 60      # 뒤가 4분의 1 넘게 비치는 데. 그보다 옅은 한 줄은 뒤의 색에 묻힌다
             raw = read(d, f"depth_{i}", "color")
             open_ = cv2.dilate(((raw[..., 2] < 0.5) | (raw[..., 0] > BEHIND)).astype(np.uint8), np.ones((5, 5), np.uint8))
             open_ |= (raw[..., 3] < 0.5).astype(np.uint8)          # 가는 것은 옆면을 굽지 않는다
@@ -1115,7 +1117,7 @@ def cmd_seams(a: argparse.Namespace) -> int:
             found = (through & ~open_).astype(np.uint8)
             n, _, box, _ = cv2.connectedComponentsWithStats(found, connectivity=8)
             for b in sorted(box[1:], key=lambda b: -b[4]):
-                if b[4] < 6:
+                if b[4] < 40:                                      # 그림을 겹쳐 놓은 가장자리에 남는 한두 줄은 눈에 띄지 않는다
                     continue
                 bad += 1
                 if bad <= a.top:
@@ -1306,6 +1308,8 @@ def surface(p: Part, d: Path) -> tuple[np.ndarray, np.ndarray | None]:
         rgb = bleed(rgb / np.maximum(al, 0.02)[..., None], al)
         body = bleed(body, al)
     body = cv2.resize(body, ((p.w + 1) // 2, (p.h + 1) // 2), interpolation=cv2.INTER_AREA)
+    if p.zone == "far":                                            # 흐린 가장자리에는 표본의 잡음이 남는다. 눈에는 띄지 않으면서 파일만 키우므로 고른다
+        al = cv2.GaussianBlur(al, (0, 0), 0.8)
     return np.concatenate([np.sqrt(np.clip(rgb, 0.0, 1.0)), al[..., None]], -1).astype(np.float32), body
 
 
@@ -1370,6 +1374,16 @@ def quads_of(piece: Piece, b: Block) -> list[list]:
     return out
 
 
+def thread(quads: list[list[float]]) -> list:
+    """네모들을 글자 한 줄로 줄인다. 자리는 1000분의 1, 시차는 100만분의 1 단위의 정수로 바꿔 열끼리 모으고 앞의 것과의 차이만 적는다.
+    글로 풀어 적으면 방 하나에 0.25 MB 이고 읽는 데도 오래 걸린다. BakedRoom._thread 가 되돌린다."""
+    a = np.array(quads, np.float64) * ([1e3] * 6 + [1e6] * 2)
+    a = np.round(a).astype(np.int64)
+    a = np.diff(a, axis=0, prepend=0).astype("<i4")
+    raw = zlib.compress(a.T.tobytes(), 9)
+    return [len(quads), base64.b64encode(raw).decode("ascii")]
+
+
 def cmd_pack(a: argparse.Namespace) -> int:
     d = raw_dir(a)
     parts, plan = develop(d, a.room)
@@ -1410,11 +1424,13 @@ def cmd_pack(a: argparse.Namespace) -> int:
                     to[:] = low[np.ix_(yy, xx)][:to.shape[0], :to.shape[1]]
             sizes[f"a{i}"] = [PAGE, used]
             pixels += sheet.shape[0] * sheet.shape[1] + body.shape[0] * body.shape[1]
-            jobs[f"a{i}"] = pool.submit(_webp, sheet, 88)
-            jobs[f"a{i}_n"] = pool.submit(_webp, body, 86)
+            # 투명도는 줄이지 않고 담기는데 결이 잘아서 색보다 커지곤 한다. 가장자리에만 쓰이므로 열여섯 단이면 넉넉하다
+            sheet[..., 3] = np.round(sheet[..., 3] * 15.0) / 15.0
+            jobs[f"a{i}"] = pool.submit(_webp, sheet, 84)
+            jobs[f"a{i}_n"] = pool.submit(_webp, body, 80)
     # 그리는 차례대로, 판과 움직이는 것이 같은 동안을 한 덩어리로 묶는다
     draw: list[dict] = []
-    count = 0
+    quads: list[list[float]] = []
     by: dict[tuple[int, int], list[Block]] = {}
     for b in blocks:
         by.setdefault((b.n, b.page), []).append(b)
@@ -1429,13 +1445,13 @@ def cmd_pack(a: argparse.Namespace) -> int:
         groups: dict[int, list] = {}
         for b in by[(n, page)]:
             for q in quads_of(piece, b):
-                groups.setdefault(q[8], []).append([round(float(v), 3) for v in q[:6]] + [round(float(v), 6) for v in q[6:8]])
-                count += 1
+                groups.setdefault(q[8], []).append(q[:8])
         for i, q in sorted(groups.items()):
-            draw[-1]["parts"].append({"r": [round(float(v), 2) for v in p.eye], "k": p.scale, "a": max(0, p.axis), "f": flag, "g": piece.share, "see": [round(float(v), 3) for v in piece.panels[i]["see"]], "q": q})
-    keep = {"view": plan["view"], "rig": plan.get("rig", {}), "spots": {k: v["at"] for k, v in plan.get("spots", {}).items()}, "pages": sizes, "draw": draw}
+            draw[-1]["parts"].append({"r": [round(float(v), 2) for v in p.eye], "k": p.scale, "a": max(0, p.axis), "f": flag, "g": piece.share, "see": [round(float(v), 3) for v in piece.panels[i]["see"]], "n": len(q)})
+            quads += q
+    keep = {"view": plan["view"], "rig": plan.get("rig", {}), "spots": {k: v["at"] for k, v in plan.get("spots", {}).items()}, "pages": sizes, "draw": draw, "quads": thread(quads)}
     total = roomfile.bundle(a.room, keep, {k: j.result() for k, j in jobs.items()})
-    print(f"[pack] 판 {len(pages)}장, 덩어리 {len(draw)}개, 네모 {count}개, 파일 {total / 1e6:.2f} MB, 화소 {pixels / 1e6:.1f} M(그래픽 메모리 {pixels * 4 / 1e6:.0f} MB) -> assets/baked/rooms/{a.room}.room")
+    print(f"[pack] 판 {len(pages)}장, 덩어리 {len(draw)}개, 네모 {len(quads)}개, 파일 {total / 1e6:.2f} MB, 화소 {pixels / 1e6:.1f} M(그래픽 메모리 {pixels * 4 / 1e6:.0f} MB) -> assets/baked/rooms/{a.room}.room")
     return 0
 
 

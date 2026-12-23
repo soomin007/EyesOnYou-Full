@@ -155,14 +155,18 @@ func _keep_near(id: String) -> void:
 	var room: RoomPages.Room = RoomPages.now(id)
 	if room == null:
 		return
+	var quads: PackedFloat64Array = BakedRoom.quads(room.plan)
 	var draw: Array = []
 	for v in room.plan["draw"]:
 		var e: Dictionary = v
 		var parts: Array = []
 		for w in e["parts"]:
 			var p: Dictionary = w
-			var first: Array = (p["q"] as Array)[0]
-			if float(first[6]) < 0.2 and (int(p["f"]) & 16) == 0:      # 시차 0.2 는 z -325 쯤이다
+			var near: float = 1.0
+			for i in int(p["n"]):
+				var q: int = (int(p["at"]) + i) * 8
+				near = minf(near, minf(quads[q + 6], quads[q + 7]))
+			if near < 0.2 and (int(p["f"]) & 16) == 0:                 # 시차 0.2 는 z -325 쯤이다
 				parts.append(p)
 		if not parts.is_empty():
 			e["parts"] = parts
