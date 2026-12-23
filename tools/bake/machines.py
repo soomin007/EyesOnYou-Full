@@ -140,6 +140,18 @@ MACHINES: dict[str, tuple] = {
     "defense_core": (3, {
         "body": ("CORE_BODY", [-66, -148, 132, 150], STILL, PLAIN),
     }),
+    # 뒤쫓아 무너지는 잔해 더미. 어둡고 거친 것뿐이라 성기게 굽는다. 토막 셋을 겹쳐 이어 붙인다.
+    "chase": (2, {
+        "bank_a": ("CHASE_BANK", [-94, -24, 188, 128], STILL, [1, 0, 0, 0]),
+        "bank_b": ("CHASE_BANK", [-94, -24, 188, 128], STILL, [2, 0, 0, 0]),
+        "bank_c": ("CHASE_BANK", [-94, -24, 188, 128], STILL, [3, 1, 0, 0]),
+        "rock_a": ("CHASE_ROCK", [-41, -41, 82, 82], STILL, [1, 0, 0, 0]),
+        "rock_b": ("CHASE_ROCK", [-41, -41, 82, 82], STILL, [2, 0, 0, 0]),
+        "rock_c": ("CHASE_ROCK", [-41, -41, 82, 82], STILL, [3, 0, 0, 0]),
+        "girder_a": ("CHASE_GIRDER", [-3, -14, 142, 30], STILL, [136, 0, 0, 0]),
+        "girder_b": ("CHASE_GIRDER", [-3, -14, 106, 48], STILL, [100, 0.18, 0, 0]),
+        "slab": ("CHASE_SLAB", [-5, -26, 106, 52], STILL, PLAIN),
+    }),
 }
 
 
