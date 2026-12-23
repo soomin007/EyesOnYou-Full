@@ -45,7 +45,7 @@ func setting() -> Dictionary:
 
 func zones() -> Dictionary:
 	return {
-		"far": {"scale": 1.1, "spp": 96, "lens": 3.0, "focus": -500.0, "far": 9000.0, "together": 0.011},
+		"far": {"scale": 1.1, "spp": 150, "lens": 3.0, "focus": -500.0, "far": 9000.0, "together": 0.011},
 		"roof": {"scale": 0.7, "spp": 64, "lens": 2.0, "focus": -500.0},
 		"mid": {"scale": 1.3, "spp": 80, "lens": 1.0, "focus": -300.0},
 		"near": {"scale": 1.5, "spp": 64, "lights": 0xFFFF ^ G.MOON},      # 달빛은 깊은 데에만 든다. 앞쪽 바닥에 새는 몫은 젖은 결처럼 번져 보여서 뺀다
@@ -54,9 +54,10 @@ func zones() -> Dictionary:
 	}
 
 # 등마다의 빛줄기. order 는 [놓는 깊이, 얹는 몫]의 목록이다. 집의 속에 건 등은 앞벽 바로 뒤에 놓는다. 등의 깊이에 놓으면 바닥보다 먼저 그려져 뒷벽에 덮일 때가 있다.
+# 칸막이 사이에 건 등은 칸막이의 앞 끝 바로 앞에 놓는다. 등의 깊이에 놓으면 칸막이가 제 앞에 뜬 빛까지 덮어 빛이 세로로 잘린다.
 func beams() -> Array:
 	var out: Array = []
-	var ahead: Dictionary = {"house": -131.0, "town": -151.0}
+	var ahead: Dictionary = {"house": -131.0, "town": -151.0, "range": -45.0, "blast": -45.0, "trap": -45.0}
 	for e in LAMPS:
 		var at: Vector3 = e[1]
 		out.append({"name": e[0], "from": at, "to": Vector3(at.x, GROUND, at.z), "wide": 60.0, "fog_lights": int(e[4]), "order": [[float(ahead.get(e[0], at.z)), 1.0]]})
@@ -118,9 +119,11 @@ func _shell() -> void:
 	for e in WINDOWS:
 		_window(float(e[0]), float(e[1]), d)
 		var half: float = (float(e[1]) - float(e[0])) * 0.5
-		k.rect_light(Vector3(float(e[0]) + half, (WIN_TOP + WIN_FOOT) * 0.5, FAR - 30.0) - MOON * 260.0, Vector3(half, 0.0, 0.0), Vector3(0.0, 58.0, 0.0), MOON, Color(0.66, 0.82, 1.0), 185.0 * float(e[2]), 7.0, 13.0, G.MOON)
+		k.rect_light(Vector3(float(e[0]) + half, (WIN_TOP + WIN_FOOT) * 0.5, FAR + 3.0), Vector3(half, 0.0, 0.0), Vector3(0.0, 58.0, 0.0), MOON, Color(0.66, 0.82, 1.0), 86.0 * float(e[2]), 7.0, 13.0, G.MOON)      # 창의 바로 앞에서 낸다. 벽 너머에 두면 창을 비스듬히 벗어난 벽에 깔깔한 잡음이 남는다
 	for x in TRUSSES:      # 골조의 기둥. 트러스를 떠받친다
+		k.card(FAR + 26.0)
 		k.block(Vector3(float(x) - 9.0, ROOF, FAR), Vector3(float(x) + 9.0, GROUND, FAR + 26.0), Kit.M.PLAIN, {"tint": Parts.STEEL * 0.7})
+		k.uncard()
 	# 큰 문. 두 짝이 가운데서 만나고, 위의 문틀을 따라 미끄러진다
 	k.block(Vector3(BIG_DOOR.position.x - 60.0, BIG_DOOR.position.y - 22.0, FAR), Vector3(BIG_DOOR.end.x + 60.0, BIG_DOOR.position.y, FAR + 22.0), Kit.M.PLAIN, {"tint": Parts.STEEL * 0.34})
 	for i in 2:
@@ -158,8 +161,8 @@ func _window(a: float, b: float, d: RandomNumberGenerator) -> void:
 	k.kind = keep
 
 func _roof() -> void:
-	k.solid(Vector3(LEFT - 300.0, ROOF - 84.0, FAR - 40.0), Vector3(RIGHT + 500.0, ROOF, 40.0), Kit.M.PLAIN, {"tint": Color(0.080, 0.088, 0.096)}, {"sides": "b"})
-	k.block(Vector3(LEFT - 300.0, ROOF - 84.0, 40.0), Vector3(RIGHT + 500.0, ROOF - 0.4, 41.0), Kit.M.PLAIN, Drill.HOLE)      # 앞을 터서 보여 주는 방이라 지붕의 잘린 면이 있다. 검게 가라앉힌다
+	k.solid(Vector3(LEFT - 300.0, ROOF - 84.0, FAR - 40.0), Vector3(RIGHT + 500.0, ROOF, 66.0), Kit.M.PLAIN, {"tint": Color(0.080, 0.088, 0.096)}, {"sides": "b"})
+	k.block(Vector3(LEFT - 300.0, ROOF - 84.0, 66.0), Vector3(RIGHT + 500.0, ROOF - 0.4, 67.0), Kit.M.PLAIN, Drill.HOLE)      # 앞을 터서 보여 주는 방이라 지붕의 잘린 면이 있다. 검게 가라앉힌다
 	for x in TRUSSES:
 		k.fold(Vector2(float(x), -30.0), Vector2(float(x), FAR + 20.0), ROOF + 4.0, CHORD)      # 지붕의 아랫면과 같은 높이에서 시작하면 두 그림의 앞뒤를 정할 수 없다
 		k.put(Kit.S.TRUSS, Vector3(float(x), (ROOF + 4.0 + CHORD) * 0.5, (FAR - 10.0) * 0.5), Vector3((-FAR - 50.0) * 0.5, (CHORD - ROOF - 4.0) * 0.5, 3.0), Kit.M.PAINT, {"rot": Vector3(0.0, 90.0, 0.0), "tint": Parts.STEEL * 0.7, "wear": 0.4, "a": Vector4(118.0, 5.0, 2.6, 1.0), "b": Vector4(0.8, 0.0, 0.0, 0.0)})
@@ -300,7 +303,9 @@ func _climb() -> void:
 
 func _range() -> void:
 	dr.ply_wall(1662.0, GROUND, -430.0, 13, 3, [], {"prop": 0.0, "shots": 46})
-	dr.target_rail(1770.0, 2110.0, 352.0, -330.0, ROOF)
+	for x in [1653.4, 2155.6]:      # 뒷벽과 칸막이가 만나는 모서리의 기둥. 없으면 그 틈으로 빛이 새어 벽이 따로 선 것처럼 보인다
+		k.block(Vector3(float(x), GROUND - 227.0, -438.0), Vector3(float(x) + 9.0, GROUND, -429.6), Kit.M.BOARD, {"tint": Drill.PLY * 0.50, "wear": 0.5, "r": 0.4, "b": Vector4(0.0, 0.4, 0.3, 0.5)})
+	dr.target_rail(1796.0, 2110.0, 352.0, -330.0, ROOF)      # 왼쪽 끝이 화면에 들 때는 칸막이가 이미 비켜난 자리다. 더 길면 칸막이 너머로 비친다
 	for e in [[1822.0, 0.84], [1930.0, 1.14], [2058.0, 0.76]]:
 		dr.paper_target(float(e[0]), 352.0, -330.0, float(e[1]))
 	dr.sandbags(1700.0, GROUND, -380.0, 16, 4)
@@ -392,12 +397,14 @@ const SWAY: float = 36.0          # 레일을 따라 좌우로 오가는 길이
 func _car() -> void:
 	k.zone = "mid"
 	for z in RAILS:      # 트러스 밑에 매단 레일
+		k.card(float(z) + 1.4)      # 가운데 판의 깊이로 놓는다
 		p.beam(Vector3(LEFT, 20.0, float(z)), Vector3(RIGHT, 20.0, float(z)), 12.0, 26.0, Parts.STEEL * 0.7, 0.4, 90.0, 2.4, 2.8, 150.0, 1.0)
+		k.uncard()
 	k.zone = "car"
 	k.sprite = "car"
 	k.kind = Kit.MOVER
 	for x in GIRDERS:
-		k.solid(Vector3(float(x) - 9.0, 34.0, float(RAILS[1]) + 6.0), Vector3(float(x) + 9.0, 78.0, float(RAILS[0]) + 6.0), Kit.M.PAINT, {"tint": Parts.STEEL * 0.95, "wear": 0.5, "b": Vector4(0.7, 0.0, 0.0, 1.0)}, {"sides": "lrb"})
+		k.solid(Vector3(float(x) - 9.0, 34.0, float(RAILS[1]) + 6.0), Vector3(float(x) + 9.0, 78.0, float(RAILS[0]) - 2.0), Kit.M.PAINT, {"tint": Parts.STEEL * 0.95, "wear": 0.5, "b": Vector4(0.7, 0.0, 0.0, 1.0)}, {"sides": "lrb"})
 		k.card(float(RAILS[0]) + 14.0)      # 레일을 물고 구르는 바퀴 틀
 		p.plate(Vector3(float(x) - 21.0, 15.0, float(RAILS[0]) + 7.0), Vector3(float(x) + 21.0, 50.0, float(RAILS[0]) + 13.0), Parts.STEEL_L * 0.55, 0.5)
 		for q in [-11.0, 11.0]:

@@ -268,7 +268,8 @@ func ply_side(x: float, y: float, z0: float, z1: float, rows: int, o: Dictionary
 	var gaps: Array = []
 	for e in o.get("holes", []):
 		gaps.append(Rect2(float(e[0]), y - float(e[3]), float(e[1]) - float(e[0]), float(e[3]) - float(e[2])))
-	_open(Vector3(x - 3.6, top - 1.8, z0), Vector3(x + 3.6, y, z1), {"sides": "lrt", "tol": 7.2, "hollow": not gaps.is_empty()})
+	# 각목 쪽의 면은 각목의 겉과 합판의 가운데에 둔다. 각목의 겉에 두면 그보다 안에 있는 합판이 카메라를 따라 미끄러진다
+	_open(Vector3(x - (3.6 if s < 0.0 else 0.8), top - 1.8, z0), Vector3(x + (3.6 if s > 0.0 else 0.8), y, z1), {"sides": "lrt", "tol": 7.2, "hollow": not gaps.is_empty()})
 	var cols: int = maxi(1, int(round((z1 - z0) / SHEET.x)))
 	var w: float = (z1 - z0) / float(cols)
 	for r in rows:

@@ -237,6 +237,8 @@ func _with_zoom(spots: Array, src: Camera2D) -> Array[Vector3]:
 
 # 가로 맵에서 요원이 그 x 의 바닥에 서 있을 때 화면 가운데의 높이. 단이 있는 방은 자리마다 다르다(Stage._build_camera 와 _follow_floor).
 func _floor_view(stage: Node, x: float, lowest: float) -> float:
+	if not (stage.get("_map_data") is Dictionary):
+		return lowest      # 훈련장에는 배치 자료가 없다. 바닥이 한 높이다
 	var room: Dictionary = stage.get("_map_data")
 	var top: float = MapData.floor_top(room, x)
 	return minf(lowest, top - 160.0 if room.get("camera_steps", false) else top)
