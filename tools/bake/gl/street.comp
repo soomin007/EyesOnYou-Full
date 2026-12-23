@@ -1,0 +1,3 @@
+// 야외와 지하의 재질과 도형을 켠다. 이 조각이 끼워진 때에만 shape_street.comp 와 matter_street.comp 를 부른다.
+// 방이 그 재질을 하나도 쓰지 않으면 끼우지 않으므로, 실내 방의 셰이더는 예전과 똑같다.
+#define STREET 1
