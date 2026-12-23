@@ -15,8 +15,9 @@ const DUST: Color = Color(0.150, 0.142, 0.128)         # 부순 콘크리트의 
 
 # 구멍이 뚫린 벽 한 칸. 구멍으로 뒤의 하늘과 먼 풍경이 그대로 보인다. x0~x1 과 y0~y1 은 벽의 네 끝, z 는 앞면, (hx, hy) 와 r 은 구멍의 가운데와 반지름이다.
 # 구멍의 둘레는 r 의 0.6~1.45배 사이에서 들쭉날쭉하므로 벽의 끝까지 r 의 절반 넘게 남겨 둔다.
-# o: thick(22), brick(false. 켜면 벽돌 벽), tint, b, bars(콘크리트에서 나온 철근의 수 9), seed
-func torn_wall(x0: float, x1: float, y0: float, y1: float, z: float, hx: float, hy: float, r: float, o: Dictionary = {}) -> void:
+# o: thick(22), brick(false. 켜면 벽돌 벽), tint, b, bars(콘크리트에서 나온 철근의 수 9), seed, skin(벽의 재질값. 주면 구멍의 모양도 그 씨앗을 따른다)
+# 네 끝을 그대로 돌려주므로 wall_with 의 gaps 에 넘길 수 있다.
+func torn_wall(x0: float, x1: float, y0: float, y1: float, z: float, hx: float, hy: float, r: float, o: Dictionary = {}) -> Rect2:
 	var thick: float = float(o.get("thick", 22.0))
 	var brick: bool = bool(o.get("brick", false))
 	var c := Vector3((x0 + x1) * 0.5, (y0 + y1) * 0.5, z - thick * 0.5)
@@ -25,9 +26,9 @@ func torn_wall(x0: float, x1: float, y0: float, y1: float, z: float, hx: float, 
 		c.y = roundf(c.y / 11.2) * 11.2
 	var half := Vector3(maxf(x1 - c.x, c.x - x0), maxf(y1 - c.y, c.y - y0), thick * 0.5)
 	k.put(Kit.S.BREACH, c, half, Kit.M.BRICK if brick else Kit.M.CONCRETE, {"tint": o.get("tint", Color(0.140, 0.093, 0.076) if brick else Parts.CONC_DARK),
-		"a": Vector4(hx - c.x, hy - c.y, r, -5.6 if brick else 10.0), "b": o.get("b", Vector4(0.0, 0.0, 0.8, 0.7) if brick else Vector4(130.0, 90.0, 0.8, 0.5)), "takes": true, "seed": int(o.get("seed", 45)), "r": 0.4})
+		"a": Vector4(hx - c.x, hy - c.y, r, -5.6 if brick else 10.0), "b": o.get("b", Vector4(0.0, 0.0, 0.8, 0.7) if brick else Vector4(130.0, 90.0, 0.8, 0.5)), "takes": true, "seed": int(o.get("seed", 45)), "r": 0.4}.merged(o.get("skin", {}), true))
 	if brick:
-		return
+		return Rect2(x0, y0, x1 - x0, y1 - y0)
 	var d: RandomNumberGenerator = dice(Vector3(hx, hy, z))
 	var n: int = int(o.get("bars", 9))
 	var out: float = r * 1.5
@@ -42,6 +43,7 @@ func torn_wall(x0: float, x1: float, y0: float, y1: float, z: float, hx: float, 
 			1: rebar(Vector3(hx - from, hy + t * r, zz), Vector3(1.0, 0.05, 0.06), from - to, 0.9, 0.35)
 			2: rebar(Vector3(hx + from, hy + t * r, zz), Vector3(-1.0, 0.05, 0.06), from - to, 0.9, 0.35)
 			3: rebar(Vector3(hx + t * r, hy + from, zz), Vector3(0.0, -1.0, 0.06), from - to, 0.9, 0.1)
+	return Rect2(x0, y0, x1 - x0, y1 - y0)
 
 # 한쪽 끝이 뜯겨 나간 벽. cut 은 뜯긴 쪽(1 오른쪽, -1 왼쪽)이고 위도 함께 무너져 있다.
 # o: thick(16), mat, tint, b, bite(뜯긴 깊이 46), top(위가 무너진 정도 0.7. 0 이면 멀쩡함), bars(7), seed
@@ -196,7 +198,8 @@ func chunk(at: Vector3, size: Vector3, o: Dictionary = {}) -> void:
 func rubble(x: float, y: float, z: float, half: float, high: float, o: Dictionary = {}) -> void:
 	var d: RandomNumberGenerator = dice(Vector3(x, y, float(o.get("seed", 5))))
 	var deep: float = float(o.get("deep", 44.0))
-	var tint: Color = o.get("tint", Color(0.086, 0.079, 0.069))
+	var much: float = float(o.get("brick", 0.5))
+	var tint: Color = o.get("tint", Color(0.074, 0.068, 0.060).lerp(Color(0.092, 0.056, 0.043), clampf(much - 0.3, 0.0, 0.9)))
 	var lean: float = d.randf_range(-0.25, 0.25)
 	var opt: Dictionary = {"tint": tint, "a": Vector4(0.06, 0.10, high * 0.34, 9.0), "b": Vector4(1.0, 6.2, 0.0, 0.0), "takes": false}
 	k.put(Kit.S.HEAP, Vector3(x + half * lean * 0.4, y - high * 0.5 + 1.0, z), Vector3(half * 0.86, high * 0.5 + 1.0, deep), Kit.M.GRAVEL, opt)
@@ -207,7 +210,7 @@ func rubble(x: float, y: float, z: float, half: float, high: float, o: Dictionar
 		var up: float = high * pow(1.0 - absf(u), 0.9) * d.randf_range(0.25, 0.92)
 		var big: float = lerpf(13.0, 5.5, up / maxf(high, 1.0)) * d.randf_range(0.65, 1.25) * clampf(high / 46.0, 0.6, 1.4)
 		chunk(Vector3(x + half * u, y - up + big * 0.30, z + deep * (0.72 - up / maxf(high, 1.0) * 0.9) * d.randf_range(0.6, 1.0)), Vector3(big, big * d.randf_range(0.42, 0.72), big * d.randf_range(0.6, 1.0)), {"bars": 1 if d.randf() < 0.25 else 0})
-	var m: int = int(half * 0.32 * float(o.get("brick", 0.5)))
+	var m: int = int(half * 0.42 * much)
 	for i in m:      # 흩어진 벽돌
 		var u: float = d.randf_range(-1.02, 1.02)
 		var up: float = high * pow(maxf(1.0 - absf(u), 0.0), 0.9) * d.randf_range(0.1, 0.9)

@@ -138,6 +138,41 @@ func lip(x0: float, x1: float, y: float, thick: float = 4.0, z: float = 6.4, shi
 		k.block(Vector3(x, y - 0.1, z - 6.4), Vector3(to, y + thick, z), Kit.M.PAINT, {"tint": LIP, "wear": 0.46, "r": 0.9, "b": Vector4(0.5, 0.0, shine, 0.0)})
 		x = to + 0.7
 
+# ── 벽 ────────────────────────────────────────────────────
+
+# 벽 한 면의 재질값. 같은 값을 wall_with 와 벽을 뚫는 부품의 o["skin"] 에 함께 주면 무늬가 이어져 이음매가 보이지 않는다.
+# 벽의 무늬는 방의 좌표로 정해지므로 씨앗과 색과 b 만 같으면 상자를 여럿으로 나누어도 한 장으로 보인다.
+func skin(tint: Color, b: Vector4, seed_: int = 37) -> Dictionary:
+	return {"tint": tint, "b": b, "seed": seed_, "wear": 0.0, "r": 0.0, "takes": true}
+
+# 구멍 난 벽. 벽을 뚫는 부품(bore, brick_arch, confluence, portal, adit, bored, torn_wall)은 제가 대신한 네모(Rect2)를 돌려준다.
+# 그것을 gaps 에 모아 넘기면 나머지 자리를 같은 벽으로 채운다. 네모끼리는 겹치지 않게 놓는다. z 는 벽의 앞면이다.
+#     var brick: Dictionary = wt.skin(Color(0.140, 0.093, 0.076), Vector4(0.0, 0.0, 0.9, 0.7))
+#     wt.wall_with(0.0, 900.0, 40.0, 600.0, BACK, Kit.M.BRICK, brick, [wt.brick_arch(500.0, 600.0, BACK, 64.0, 18.0, 170.0, {"skin": brick})])
+func wall_with(x0: float, x1: float, y0: float, y1: float, z: float, mat: int, o: Dictionary, gaps: Array = [], thick: float = 40.0) -> void:
+	var xs: Array[float] = [x0, x1]
+	for e in gaps:
+		var g: Rect2 = e
+		for q in [g.position.x, g.end.x]:
+			if float(q) > x0 and float(q) < x1 and not xs.has(float(q)):
+				xs.append(float(q))
+	xs.sort()
+	for i in xs.size() - 1:
+		var mid: float = (xs[i] + xs[i + 1]) * 0.5
+		var cuts: Array[Rect2] = []
+		for e in gaps:
+			var g: Rect2 = e
+			if g.position.x < mid and g.end.x > mid:
+				cuts.append(g)
+		cuts.sort_custom(func(a: Rect2, b: Rect2) -> bool: return a.position.y < b.position.y)
+		var y: float = y0
+		for g in cuts:
+			if g.position.y > y + 0.01:
+				k.block(Vector3(xs[i], y, z - thick), Vector3(xs[i + 1], minf(g.position.y, y1), z), mat, o)
+			y = maxf(y, g.end.y)
+		if y1 > y + 0.01:
+			k.block(Vector3(xs[i], y, z - thick), Vector3(xs[i + 1], y1, z), mat, o)
+
 # ── 발판 ──────────────────────────────────────────────────
 
 # 벽에 까치발로 붙인 격자 발판. y 는 밟는 윗면, z0 은 벽면, z1 은 앞 끝이다. 까치발은 어둡고 발판보다 양쪽이 12px 넘게 좁다.

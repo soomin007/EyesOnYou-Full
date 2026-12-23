@@ -194,19 +194,20 @@ func rib(x: float, y0: float, y1: float, z0: float, o: Dictionary = {}) -> void:
 	k.block(Vector3(x - w, y0, z0 + r + t), Vector3(x + w, y0 + t, z1), Kit.M.CONCRETE, opt)
 	haunch(x - w, x + w, y0, z0, r + t, opt.merged({"a": Vector4(-(r + t) * 0.5, (r + t) * 0.5, r, 0.0)}, true))
 
-# 벽에 뚫린 아치 통로. 벽을 이 조각으로 대신하므로, 부르는 쪽은 x - r - 24 부터 x + r + 24 까지, y - leg - r - 24 부터 y 까지 벽을 비워 둔다.
+# 벽에 뚫린 아치 통로. 양옆으로 r + 24, 바닥에서 leg + r + 24 까지의 벽을 이 조각이 대신한다. 대신한 네모를 돌려주므로 wall_with 의 gaps 에 넘긴다.
 # x 는 가운데, y 는 바닥, z 는 벽면, r 은 아치의 반지름, leg 는 곧은 기둥의 높이, deep 은 통로의 깊이다. 통로 너머는 부르는 쪽이 세운다.
-# o: mat(Kit.M.CONCRETE), tint, ring(테의 재질. Kit.M.CONCRETE), b
-func portal(x: float, y: float, z: float, r: float = 40.0, leg: float = 46.0, deep: float = 90.0, o: Dictionary = {}) -> void:
+# o: mat(Kit.M.CONCRETE), tint, ring(테의 재질. Kit.M.CONCRETE), b, skin(벽의 재질값)
+func portal(x: float, y: float, z: float, r: float = 40.0, leg: float = 46.0, deep: float = 90.0, o: Dictionary = {}) -> Rect2:
 	var w: float = r + 24.0
 	var h: float = (leg + r + 24.0) * 0.5
 	var mat: int = int(o.get("mat", Kit.M.CONCRETE))
-	k.put(Kit.S.HOLED, Vector3(x, y - h, z - deep * 0.5), Vector3(w, h, deep * 0.5), mat, {"tint": o.get("tint", Parts.CONC_DARK), "a": Vector4(0.0, h - leg, r, leg + 4.0), "b": o.get("b", Vector4(0.0, 0.0, 0.9, 0.7)), "takes": true})
+	k.put(Kit.S.HOLED, Vector3(x, y - h, z - deep * 0.5), Vector3(w, h, deep * 0.5), mat, {"tint": o.get("tint", Parts.CONC_DARK), "a": Vector4(0.0, h - leg, r, leg + 4.0), "b": o.get("b", Vector4(0.0, 0.0, 0.9, 0.7)), "takes": true}.merged(o.get("skin", {}), true))
 	var ring: int = int(o.get("ring", Kit.M.CONCRETE))
 	var th: float = 9.0
 	k.put(Kit.S.ARCH, Vector3(x, y - leg - (r + th) * 0.5, z + 0.6), Vector3(r + th, (r + th) * 0.5, 2.8), ring, {"tint": Parts.CONC_DARK * 0.8 if ring == Kit.M.CONCRETE else Color(0.140, 0.093, 0.076), "a": Vector4(th, r + th, 0.0, 0.0), "r": 0.6, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.9, 0.7)})
 	for s in [-1.0, 1.0]:
 		k.block(Vector3(x + (r + th * 0.5) * float(s) - th * 0.5, y - leg, z - 2.0), Vector3(x + (r + th * 0.5) * float(s) + th * 0.5, y, z + 3.4), ring, {"tint": Parts.CONC_DARK * 0.8 if ring == Kit.M.CONCRETE else Color(0.140, 0.093, 0.076), "r": 0.6, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.9, 0.7)})
+	return Rect2(x - w, y - h * 2.0, w * 2.0, h * 2.0)
 
 # 벽을 따라가는 전선 다발. 까치발마다 걸려 조금씩 처진다. 까치발의 간격은 고르지 않다.
 # o: n(가닥 수 4), gap(가닥 사이 6), r(1.5), cut(끊어져 늘어진 자리의 x)
@@ -381,14 +382,14 @@ func stairs(x: float, y: float, z0: float, z1: float, n: int, dir: float = 1.0, 
 	return top
 
 # 벽을 뚫고 들어간 갱구. 뜯긴 콘크리트 안쪽으로 H형강 지보와 흙막이 널이 이어지고, 천장에 관과 전선이 지나간다.
-# x 는 가운데, y 는 바닥, z 는 벽면, r 은 구멍의 반지름이다. 부르는 쪽은 x - r * 1.5 부터 x + r * 1.5 까지, y - r * 2.1 부터 y 까지 벽을 비워 둔다.
-# o: deep(260), power(안쪽 등의 세기 220. 0 이면 어둠), group, wall(벽의 두께 26), tint
-func adit(x: float, y: float, z: float, r: float = 92.0, o: Dictionary = {}) -> void:
+# x 는 가운데, y 는 바닥, z 는 벽면, r 은 구멍의 반지름이다. 양옆으로 r * 1.5, 바닥에서 r * 2.1 까지의 벽을 이 조각이 대신한다. 대신한 네모를 돌려주므로 wall_with 의 gaps 에 넘긴다.
+# o: deep(260), power(안쪽 등의 세기 220. 0 이면 어둠), group, wall(벽의 두께 26), tint, skin(벽의 재질값)
+func adit(x: float, y: float, z: float, r: float = 92.0, o: Dictionary = {}) -> Rect2:
 	var deep: float = float(o.get("deep", 260.0))
 	var thick: float = float(o.get("wall", 26.0))
-	var tint: Color = o.get("tint", Parts.CONC_DARK)
+	var tint: Color = o.get("tint", (o.get("skin", {}) as Dictionary).get("tint", Parts.CONC_DARK))
 	var h: float = r * 2.1
-	k.put(Kit.S.BREACH, Vector3(x, y - h * 0.5, z - thick * 0.5), Vector3(r * 1.5, h * 0.5, thick * 0.5), Kit.M.CONCRETE, {"tint": tint, "a": Vector4(0.0, h * 0.5 - r * 0.78, r, 9.0), "b": Vector4(120.0, 90.0, 0.8, 0.6), "takes": true})
+	k.put(Kit.S.BREACH, Vector3(x, y - h * 0.5, z - thick * 0.5), Vector3(r * 1.5, h * 0.5, thick * 0.5), Kit.M.CONCRETE, {"tint": tint, "a": Vector4(0.0, h * 0.5 - r * 0.78, r, 9.0), "b": Vector4(120.0, 90.0, 0.8, 0.6), "takes": true}.merged(o.get("skin", {}), true))
 	rebars(Vector3(x - r * 0.62, y - r * 1.50, z - thick * 0.5), Vector3(x + r * 0.70, y - r * 1.48, z - thick * 0.5), Vector3(0.0, 1.0, 0.2), 20.0, 6, 0.9, 0.2)
 	rebars(Vector3(x + r * 0.92, y - r * 1.15, z - thick * 0.5), Vector3(x + r * 0.96, y - r * 0.35, z - thick * 0.5), Vector3(-1.0, 0.1, 0.3), 16.0, 3)
 	# 굴의 속: 흙벽과 천장과 바닥
@@ -414,8 +415,13 @@ func adit(x: float, y: float, z: float, r: float = 92.0, o: Dictionary = {}) -> 
 		for j in 5:
 			var by: float = y - 8.0 - float(j) * (y - roof - 10.0) / 5.0
 			k.block(Vector3(x + (a + 1.0) * float(s) - 1.4, by - 12.0, z - thick - deep * 0.68), Vector3(x + (a + 1.0) * float(s) + 1.4, by, z - thick - 6.0), Kit.M.BOARD, {"tint": WOOD * 0.42, "b": Vector4(0.0, 1.0, 0.3, 0.4), "seed": 71 + j})
-	p.pipe(Vector3(x - a * 0.60, roof + 17.0, z + 30.0), Vector3(x - a * 0.60, roof + 17.0, back), 5.0, DARK, 70.0, 0.6)
-	p.rope(Vector3(x + a * 0.50, roof + 13.0, z + 6.0), Vector3(x + a * 0.50, roof + 13.0, back), 1.4, Parts.BLACK)
+	# 굴의 물을 빼는 관. 천장 보에 매달려 나와 입구에서 꺾이고, 바닥으로 들어간다
+	var px: float = x - a * 0.62
+	run([Vector3(px, roof + 18.0, back), Vector3(px, roof + 18.0, z + 13.0), Vector3(px, y + 2.0, z + 13.0)], 5.0, {"tint": DARK, "wear": 0.6, "bend": 11.0, "ring": 70.0})
+	collar(Vector3(px, y - 1.2, z + 13.0), 5.0, Vector3.UP, DARK)
+	for q in fz:
+		bar(Vector3(px, roof + 9.0, float(q)), Vector3(px, roof + 14.0, float(q)), 1.6, 3.0, DEEP)
+	p.rope(Vector3(x + a * 0.50, roof + 13.0, float(fz[0])), Vector3(x + a * 0.50, roof + 13.0, back), 1.4, Parts.BLACK)
 	var power: float = float(o.get("power", 220.0))
 	if power > 0.0:
 		var c := Vector3(x + a * 0.30, roof + 26.0, z - thick - deep * 0.52)
@@ -423,6 +429,7 @@ func adit(x: float, y: float, z: float, r: float = 92.0, o: Dictionary = {}) -> 
 		bulb(c, 4.6, power, {"group": int(o.get("group", 1)), "shine": 7.0})
 	# 바닥에 남은 부스러기
 	k.put(Kit.S.HEAP, Vector3(x - r * 0.74, y - 7.0, z + 6.0), Vector3(34.0, 8.0, 20.0), Kit.M.CONCRETE, {"tint": tint * 0.6, "a": Vector4(0.2, 0.2, 0.8, 7.0), "takes": false, "b": Vector4(0.0, 0.0, 0.8, 0.3)})
+	return Rect2(x - r * 1.5, y - h, r * 3.0, h)
 
 # ── 객차 ──────────────────────────────────────────────────
 
@@ -605,26 +612,35 @@ func gangway(x0: float, x1: float, y: float, z1: float = 6.4, cover: bool = fals
 		for x in [x0 + 2.0, x1 - 2.0]:
 			bar(Vector3(float(x), y - ROOF + 3.4, z1 - 80.0), Vector3(float(x), y - ROOF + 3.4, z1 - 4.0), 1.4, 1.0, DEEP)
 
-# 벽을 뚫고 들어간 둥근 갱구. SILO-7 이 파고든 굴이다. 볼트로 이은 강재 테가 겹겹이 뒤로 물러나 눈동자처럼 보이고, 바닥에는 철판 길이 깔려 있다.
-# x 는 가운데, y 는 바닥, z 는 벽면, r 은 테의 바깥 반지름이다. 벽을 이 조각으로 대신하므로 부르는 쪽은 x 의 양옆으로 r + 44, y - r * 1.8 - 44 부터 y 까지 벽을 비워 둔다.
-# o: deep(240), power(굴 속 등의 세기 420. 0 이면 어둠), group, tint(벽), steel(테의 색), b(벽의 재질값)
-func bored(x: float, y: float, z: float, r: float = 116.0, o: Dictionary = {}) -> void:
+# 벽을 뚫고 들어간 둥근 갱구. SILO-7 이 파고든 굴이다. 구멍 둘레에 강판 테를 볼트로 물렸고, 강재 테가 겹겹이 뒤로 물러나 눈동자처럼 보이고, 바닥에는 철판 길이 깔려 있다.
+# x 는 가운데, y 는 바닥, z 는 벽면, r 은 테의 바깥 반지름이다. 양옆으로 r + 44, 바닥에서 r * 1.8 + 44 까지의 벽을 이 조각이 대신한다. 대신한 네모를 돌려주므로 wall_with 의 gaps 에 넘긴다.
+# o: deep(240), power(굴 속 등의 세기 420. 0 이면 어둠), group, tint(벽), steel(테의 색), skin(벽의 재질값)
+func bored(x: float, y: float, z: float, r: float = 116.0, o: Dictionary = {}) -> Rect2:
 	var deep: float = float(o.get("deep", 240.0))
 	var tint: Color = o.get("tint", Parts.CONC_DARK)
 	var steel: Color = o.get("steel", Color(0.094, 0.104, 0.106))
 	var c := Vector3(x, y - r * 0.80, z)
 	var w: float = r + 44.0
-	var d: RandomNumberGenerator = dice(c)
 	var body: Dictionary = {"tint": tint, "b": o.get("b", Vector4(130.0, 90.0, 0.9, 0.7)), "takes": true}
 	# 벽. 구멍이 바닥에서 잘리므로 바닥 밑으로 내려간 만큼 상자를 줄인다
 	var top: float = c.y - w
-	k.put(Kit.S.HOLED, Vector3(x, (top + y) * 0.5, z - 16.0), Vector3(w, (y - top) * 0.5, 16.0), Kit.M.CONCRETE, body.merged({"a": Vector4(0.0, c.y - (top + y) * 0.5, r + 7.0, 0.0)}))
-	for i in 30:      # 깨진 가장자리
-		var a: float = TAU * (float(i) + d.randf_range(0.0, 0.8)) / 30.0
-		var q: float = r + 10.0 + d.randf_range(-2.5, 7.0)
-		var at := Vector3(x + cos(a) * q, c.y + sin(a) * q, z - 2.0 + d.randf_range(-2.0, 2.5))
-		if at.y < y - 3.0:
-			k.put(Kit.S.ROCK, at, Vector3(d.randf_range(8.0, 16.0), d.randf_range(4.0, 8.0), 5.0), Kit.M.CONCRETE, {"rot": Vector3(0.0, 0.0, rad_to_deg(a) + 90.0 + d.randf_range(-16.0, 16.0)), "tint": tint * d.randf_range(0.78, 1.02), "a": Vector4(4.0, 11.0, 0.0, 0.0), "r": 0.8, "wear": 0.9, "b": Vector4(0.0, 0.0, 0.6, 0.3), "takes": false})
+	k.put(Kit.S.HOLED, Vector3(x, (top + y) * 0.5, z - 16.0), Vector3(w, (y - top) * 0.5, 16.0), Kit.M.CONCRETE, body.merged({"a": Vector4(0.0, c.y - (top + y) * 0.5, r + 7.0, 0.0)}).merged(o.get("skin", {}), true))
+	# 구멍 둘레를 볼트로 물린 강판 테. 여섯 조각을 이어 붙였고, 뚫을 때 생긴 금이 벽으로 뻗는다
+	var ring := Vector3(90.0, 0.0, 0.0)
+	k.put(Kit.S.TUBE, Vector3(x, c.y, z + 1.4), Vector3(r + 24.0, 1.8, r + 24.0), Kit.M.PAINT, {"rot": ring, "tint": steel * 0.86, "wear": 0.60, "r": 0.5, "a": Vector4(23.0, 0.0, 0.0, 0.0), "b": Vector4(0.9, 0.0, 0.0, 0.0), "takes": true})
+	for i in 26:
+		var a: float = TAU * (float(i) + 0.5) / 26.0
+		var e := Vector3(x + cos(a) * (r + 16.0), c.y + sin(a) * (r + 16.0), z + 3.4)
+		if e.y < y - 4.0:
+			disc(e, 2.6, 1.2, Kit.M.STEEL, {"tint": Parts.BARE * 0.36, "b": Vector4(0.6, 0.0, 0.0, 0.0)})
+	for e in [0.02, 0.22, 0.41, 0.60, 0.79, 0.98]:
+		var a: float = PI + PI * lerpf(-0.18, 1.18, float(e))
+		var o_ := Vector3(cos(a), sin(a), 0.0)
+		if c.y + o_.y * (r + 14.0) < y - 8.0:
+			bar(c + o_ * (r + 3.0) + Vector3(0.0, 0.0, 3.0), c + o_ * (r + 24.0) + Vector3(0.0, 0.0, 3.0), 7.0, 1.4, steel * 0.72, Kit.M.PAINT, {"wear": 0.6, "b": Vector4(0.9, 0.0, 0.0, 0.0)})
+	for e in [[-2.45, 34.0], [-0.92, 40.0], [-0.16, 26.0]]:
+		var a: float = float(e[0])
+		k.mark(Kit.K.CRACK, Vector3(x + cos(a) * (r + 30.0), c.y + sin(a) * (r + 30.0), z), Vector2(float(e[1]), 15.0), Kit.F.WALL, Color(0.020, 0.018, 0.016), 0.9, Vector4.ZERO, a)
 	# 테와 그 사이의 철판
 	var lie := Vector3(90.0, 0.0, 0.0)
 	k.put(Kit.S.TUBE, Vector3(x, c.y, z - deep * 0.5), Vector3(r + 2.0, deep * 0.5, r + 2.0), Kit.M.IRON, {"rot": lie, "tint": steel * 0.72, "a": Vector4(5.0, 0.0, 0.0, 0.0), "b": Vector4(46.0, 40.0, 0.4, 0.5), "wear": 0.5})
@@ -646,11 +662,27 @@ func bored(x: float, y: float, z: float, r: float = 116.0, o: Dictionary = {}) -
 	# 바닥의 철판 길과 그 위의 관
 	var half: float = sqrt(maxf(r * r - 0.64 * r * r, 1.0)) - 8.0
 	k.block(Vector3(x - half - 12.0, y - 1.0, z - deep), Vector3(x + half + 12.0, y + 8.0, z + 3.0), Kit.M.PAINT, {"tint": DARK, "wear": 0.8, "b": Vector4(0.9, 0.0, 0.0, 0.5), "takes": true})
-	p.pipe(Vector3(x + r * 0.70, c.y - r * 0.20, z + 1.0), Vector3(x + r * 0.70, c.y - r * 0.20, z - deep), 6.0, DARK * 1.1, 60.0, 0.6)
-	p.rope(Vector3(x - r * 0.66, c.y - r * 0.42, z), Vector3(x - r * 0.66, c.y - r * 0.42, z - deep), 1.8, Parts.BLACK)
+	# 굴에서 나오는 관. 테마다 매달려 있고, 입구에서 꺾여 바닥으로 들어간다
+	var px: float = x + r * 0.70
+	var py: float = c.y - r * 0.20
+	run([Vector3(px, py, z - deep), Vector3(px, py, z + 15.0), Vector3(px, y + 2.0, z + 15.0)], 6.0, {"tint": DARK * 1.1, "wear": 0.6, "bend": 13.0, "ring": 60.0})
+	collar(Vector3(px, y - 1.2, z + 15.0), 6.0, Vector3.UP, DARK)
+	var hold: Vector3 = Vector3(0.70, -0.20, 0.0).normalized()
+	for i in n:
+		var at: float = z + 1.0 - float(i) * 42.0
+		bar(Vector3(px, py, at) + hold * 5.0, Vector3(c.x, c.y, at) + hold * (r - 10.0), 1.6, 3.6, DEEP)
+		k.put(Kit.S.TUBE, Vector3(px, py, at), Vector3(7.2, 2.2, 7.2), Kit.M.PAINT, {"rot": lie, "tint": DEEP, "wear": 0.6, "a": Vector4(1.6, 0.0, 0.0, 0.0)})
+	# 전선 두 가닥. 맨 앞 테에 붙은 단자함에서 나와 테 안쪽에 묶여 들어간다
+	var side: Vector3 = Vector3(-0.66, -0.42, 0.0).normalized()
+	var edge: Vector3 = side.cross(Vector3(0.0, 0.0, 1.0))
+	for q in [-3.0, 3.0]:
+		var e: Vector3 = Vector3(c.x, c.y, 0.0) + side * (r - 14.0) + edge * float(q)
+		p.rope(Vector3(e.x, e.y, z - 2.0), Vector3(e.x, e.y, z - deep), 1.6, Parts.BLACK)
+	bar(Vector3(c.x, c.y, z - 3.0) + side * (r - 11.0), Vector3(c.x, c.y, z - 3.0) + side * (r - 22.0), 16.0, 9.0, steel * 0.8, Kit.M.PAINT, {"wear": 0.55, "r": 1.0})
 	var power: float = float(o.get("power", 420.0))
 	if power > 0.0:
 		var b := Vector3(x + r * 0.10, c.y - r * 0.60, z - deep * 0.52)
 		p.rope(Vector3(b.x, c.y - r * 0.92, b.z), b - Vector3(0.0, 6.0, 0.0), 0.8, Parts.BLACK)
 		bulb(b, 4.8, power, {"group": int(o.get("group", 1)), "shine": 7.0})
 	k.mark(Kit.K.RUN, Vector3(x, c.y - r * 0.2, z), Vector2(w, w * 0.9), Kit.F.WALL, Color(0.050, 0.044, 0.038), 0.45, Vector4(9.0, 0.6, 0.0, 0.0))
+	return Rect2(x - w, top, w * 2.0, y - top)

@@ -85,13 +85,13 @@ func pipe_mouth(x: float, y: float, z: float, r: float = 26.0, o: Dictionary = {
 		k.mark(Kit.K.WET, Vector3(x, y + r + 34.0, z), Vector2(r * 0.8, 40.0), Kit.F.WALL, Color(0.050, 0.050, 0.044), 0.8, Vector4(9.0, 20.0, 0.0, 0.0))
 		k.mark(Kit.K.MOSS, Vector3(x, y + r + 20.0, z), Vector2(r * 1.1, 26.0), Kit.F.WALL, MOSSY, 0.9, Vector4(-1.0, 0.8, 0.0, 0.0))
 
-# 벽을 뚫고 들어간 진짜 구멍. 속이 깊이 deep 까지 이어지고 바닥에 물이 고여 있다. 벽을 이 조각으로 대신하므로 부르는 쪽은 x 와 y 의 위아래로 r + 20 씩 벽을 비워 둔다.
-# o: deep(130), mat, tint, b, wet(고인 물의 깊이 비율 0.3. 0 이면 마른 관), ring(테를 두르는가. true), open(끝이 트여 먼 풍경이 보이는가. false)
-func bore(x: float, y: float, z: float, r: float = 38.0, o: Dictionary = {}) -> void:
+# 벽을 뚫고 들어간 진짜 구멍. 속이 깊이 deep 까지 이어지고 바닥에 물이 고여 있다. 가운데에서 r + 20 까지의 벽을 이 조각이 대신한다. 대신한 네모를 돌려주므로 wall_with 의 gaps 에 넘긴다.
+# o: deep(130), mat, tint, b, skin(벽의 재질값), wet(고인 물의 깊이 비율 0.3. 0 이면 마른 관), ring(테를 두르는가. true), open(끝이 트여 먼 풍경이 보이는가. false)
+func bore(x: float, y: float, z: float, r: float = 38.0, o: Dictionary = {}) -> Rect2:
 	var deep: float = float(o.get("deep", 130.0))
 	var mat: int = int(o.get("mat", Kit.M.CONCRETE))
 	var w: float = r + 20.0
-	k.put(Kit.S.HOLED, Vector3(x, y, z - deep * 0.5), Vector3(w, w, deep * 0.5), mat, {"tint": o.get("tint", Parts.CONC_DARK), "a": Vector4(0.0, 0.0, r, 0.0), "b": o.get("b", Vector4(0.0, 0.0, 1.0, 0.8)), "takes": true})
+	k.put(Kit.S.HOLED, Vector3(x, y, z - deep * 0.5), Vector3(w, w, deep * 0.5), mat, {"tint": o.get("tint", Parts.CONC_DARK), "a": Vector4(0.0, 0.0, r, 0.0), "b": o.get("b", Vector4(0.0, 0.0, 1.0, 0.8)), "takes": true}.merged(o.get("skin", {}), true))
 	if not bool(o.get("open", false)):
 		k.block(Vector3(x - w, y - w, z - deep - 6.0), Vector3(x + w, y + w, z - deep), Kit.M.PLAIN, HOLE)
 	if bool(o.get("ring", true)):
@@ -102,16 +102,17 @@ func bore(x: float, y: float, z: float, r: float = 38.0, o: Dictionary = {}) -> 
 		var half: float = sqrt(maxf(r * r - (wy - y) * (wy - y), 1.0))
 		k.block(Vector3(x - half, wy, z - deep), Vector3(x + half, wy + 2.0, z + 1.0), Kit.M.WATER, {"tint": Color(0.010, 0.014, 0.013), "takes": false, "b": Vector4(0.4, 0.0, 1.0, 0.0)})
 		k.mark(Kit.K.MOSS, Vector3(x, y + r + 8.0, z), Vector2(r * 0.9, 16.0), Kit.F.WALL, MOSSY, 0.9, Vector4(-1.0, 0.8, 0.0, 0.0))
+	return Rect2(x - w, y - w, w * 2.0, w * 2.0)
 
-# 벽돌 반원 아치. 겹겹이 세운 벽돌 고리와 이맛돌이 있고, 속은 벽돌로 쌓은 굴이다. 벽을 이 조각으로 대신한다.
+# 벽돌 반원 아치. 겹겹이 세운 벽돌 고리와 이맛돌이 있고, 속은 벽돌로 쌓은 굴이다.
 # x 는 가운데, y 는 바닥, z 는 벽면, r 은 안쪽 반지름, leg 는 곧은 기둥의 높이, deep 은 굴의 깊이다.
-# 부르는 쪽은 x - w 부터 x + w 까지(w 는 r + 34), y - leg - r - 34 부터 y 까지 벽을 비워 둔다.
-# o: rings(고리의 수 2), tint, wet(굴 바닥의 물. 바닥에서 잰 높이 7. 0 이면 마름), spill(물이 앞으로 흘러나온 거리 0), old(이맛돌이 빠진 정도. 0~1), end(굴 끝을 막는가. true)
-func brick_arch(x: float, y: float, z: float, r: float = 64.0, leg: float = 18.0, deep: float = 170.0, o: Dictionary = {}) -> void:
-	var tint: Color = o.get("tint", BRICK)
+# 양옆으로 r + 34, 바닥에서 leg + r + 34 까지의 벽을 이 조각이 대신한다. 대신한 네모를 돌려주므로 wall_with 의 gaps 에 넘긴다.
+# o: rings(고리의 수 2), tint, skin(벽의 재질값), wet(굴 바닥의 물. 바닥에서 잰 높이 7. 0 이면 마름), spill(물이 앞으로 흘러나온 거리 0), old(이맛돌이 빠진 정도. 0~1), end(굴 끝을 막는가. true)
+func brick_arch(x: float, y: float, z: float, r: float = 64.0, leg: float = 18.0, deep: float = 170.0, o: Dictionary = {}) -> Rect2:
+	var tint: Color = o.get("tint", (o.get("skin", {}) as Dictionary).get("tint", BRICK))
 	var w: float = r + 34.0
 	var h: float = (leg + r + 34.0) * 0.5
-	k.put(Kit.S.HOLED, Vector3(x, y - h, z - deep * 0.5), Vector3(w, h, deep * 0.5), Kit.M.BRICK, {"tint": tint, "seed": 37, "a": Vector4(0.0, h - leg, r, leg + 4.0), "b": Vector4(0.0, 0.0, 0.9, 0.7), "takes": true})
+	k.put(Kit.S.HOLED, Vector3(x, y - h, z - deep * 0.5), Vector3(w, h, deep * 0.5), Kit.M.BRICK, {"tint": tint, "seed": 37, "a": Vector4(0.0, h - leg, r, leg + 4.0), "b": Vector4(0.0, 0.0, 0.9, 0.7), "takes": true}.merged(o.get("skin", {}), true))
 	var n: int = int(o.get("rings", 2))
 	for i in n:
 		var a: float = r + 9.0 * float(i)
@@ -129,17 +130,18 @@ func brick_arch(x: float, y: float, z: float, r: float = 64.0, leg: float = 18.0
 		k.block(Vector3(x - r + 0.5, y - wet, z - deep), Vector3(x + r - 0.5, y, z + 3.0 + float(o.get("spill", 0.0))), Kit.M.WATER, {"tint": Color(0.010, 0.014, 0.013), "takes": false, "b": Vector4(0.8, 0.35, 1.0, 0.0)})
 	k.mark(Kit.K.SALT, Vector3(x + r * 0.5, y - leg - r * 0.9, z), Vector2(r * 0.9, r * 0.6), Kit.F.WALL, Color(0.40, 0.39, 0.37), 0.6)
 	k.mark(Kit.K.MOSS, Vector3(x, y - 13.0, z), Vector2(w, 18.0), Kit.F.WALL, MOSSY, 0.9, Vector4(1.0, 0.8, 0.0, 0.0))
+	return Rect2(x - w, y - h * 2.0, w * 2.0, h * 2.0)
 
-# 동심원 벽돌로 쌓은 합류정. 고리가 안쪽으로 갈수록 뒤로 물러나 깔때기처럼 보이고, 가운데의 관에서 물이 들어온다. 벽을 이 조각으로 대신한다.
-# x, y 는 가운데, z 는 벽면, r 은 바깥 반지름이다. 부르는 쪽은 위아래와 양옆으로 r + 24 씩 벽을 비워 둔다.
-# o: rings(고리의 수 5), step(한 고리가 물러나는 깊이 15), thick(한 고리의 폭 15), tint, core(가운데 관의 재질. Kit.M.CONCRETE), fall(물이 떨어질 수면의 y)
-func confluence(x: float, y: float, z: float, r: float = 150.0, o: Dictionary = {}) -> void:
+# 동심원 벽돌로 쌓은 합류정. 고리가 안쪽으로 갈수록 뒤로 물러나 깔때기처럼 보이고, 가운데의 관에서 물이 들어온다.
+# x, y 는 가운데, z 는 벽면, r 은 바깥 반지름이다. 가운데에서 r + 24 까지의 벽을 대신하고, 그 네모를 돌려주므로 wall_with 의 gaps 에 넘긴다.
+# o: rings(고리의 수 5), step(한 고리가 물러나는 깊이 15), thick(한 고리의 폭 15), tint, skin(벽의 재질값), core(가운데 관의 재질. Kit.M.CONCRETE), fall(물이 떨어질 수면의 y)
+func confluence(x: float, y: float, z: float, r: float = 150.0, o: Dictionary = {}) -> Rect2:
 	var n: int = int(o.get("rings", 5))
 	var step: float = float(o.get("step", 15.0))
 	var t: float = float(o.get("thick", 15.0))
-	var tint: Color = o.get("tint", BRICK)
+	var tint: Color = o.get("tint", (o.get("skin", {}) as Dictionary).get("tint", BRICK))
 	var w: float = r + 24.0
-	k.put(Kit.S.HOLED, Vector3(x, y, z - 13.0), Vector3(w, w, 13.0), Kit.M.BRICK, {"tint": tint, "seed": 37, "a": Vector4(0.0, 0.0, r - 1.0, 0.0), "b": Vector4(0.0, 0.0, 0.9, 0.7), "takes": true})
+	k.put(Kit.S.HOLED, Vector3(x, y, z - 13.0), Vector3(w, w, 13.0), Kit.M.BRICK, {"tint": tint, "seed": 37, "a": Vector4(0.0, 0.0, r - 1.0, 0.0), "b": Vector4(0.0, 0.0, 0.9, 0.7), "takes": true}.merged(o.get("skin", {}), true))
 	for i in n:
 		var a: float = r - t * float(i)
 		var at: float = z + 2.0 - step * float(i)
@@ -162,6 +164,7 @@ func confluence(x: float, y: float, z: float, r: float = 150.0, o: Dictionary = 
 		k.mark(Kit.K.FOAM, Vector3(x, float(o["fall"]), z + 8.0), Vector2(62.0, 40.0), Kit.F.TOP, WHITE, 1.0, Vector4(9.0, 0.0, 0.0, 0.0))
 	k.mark(Kit.K.MOSS, Vector3(x, y + r * 0.72, z + 2.0), Vector2(r * 0.8, r * 0.36), Kit.F.WALL, MOSSY, 0.9, Vector4(1.0, 0.8, 0.0, 0.0))
 	k.mark(Kit.K.SALT, Vector3(x - r * 0.4, y - r * 0.5, z), Vector2(r * 0.9, r * 0.7), Kit.F.WALL, Color(0.40, 0.39, 0.37), 0.5)
+	return Rect2(x - w, y - w, w * 2.0, w * 2.0)
 
 # ── 천장의 구멍 ───────────────────────────────────────────
 
