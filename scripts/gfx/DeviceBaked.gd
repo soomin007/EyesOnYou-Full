@@ -468,32 +468,36 @@ const HEAT_GLASS: Color = Color(1.0, 0.42, 0.11)      # 유리의 색. 셰이더
 static func _heat(b: BakedDevice, at: Vector2, rx: float, ry: float) -> void:
 	b.halo(at, rx, ry, Color(HEAT.r, HEAT.g, HEAT.b, 0.24), 1.9)
 
-# 방류구. [입구를 덮은 철판, 경고등]. s 는 물을 뿜는 쪽이다. 철판은 도는 축에 놓여 있다.
+# 방류구. [몸, 입구를 덮은 철판, 경고등]. s 는 물을 뿜는 쪽이다. 철판은 도는 축에 놓여 있다.
 static func outlet(host: Node, s: float, z: int) -> Array[Node2D]:
+	var body: Node2D = null
 	if DeviceArt.baked_in("outlet"):
-		DeviceArt._blank(host)
+		body = DeviceArt._blank(host)
+		body.z_index = z
 	else:
 		var b := BakedDevice.new()
 		b.shade(Vector2(0.0, 1.0), 48.0, 8.0, 0.5, 1.0)
 		b.part("outlet", Vector2.ZERO, {"flip": s < 0.0})
-		b.commit(host, z, "Outlet")
+		body = b.commit(host, z, "Outlet")
 	var flap: Node2D = BakedDevice.new().part("outlet_flap", Vector2.ZERO, {"flip": s < 0.0}).commit(host, z, "Flap")
 	flap.position = Vector2(25.4 * s, -65.0)
 	var q := BakedDevice.new()
 	_heat(q, Vector2(22.0 * s, -46.0), 17.0, 28.0)
 	q.part("outlet_lamps", Vector2(21.0 * s, -46.0), {"own": HEAT_GLASS})
-	return [flap, q.commit(host, z, "Lamps")]
+	return [body, flap, q.commit(host, z, "Lamps")]
 
-# 증기 분출구. 돌려주는 것은 경고등이다.
-static func vent(host: Node, z: int) -> Node2D:
+# 증기 분출구. [철판, 경고등].
+static func vent(host: Node, z: int) -> Array[Node2D]:
+	var body: Node2D = null
 	if DeviceArt.baked_in("vent"):
-		DeviceArt._blank(host)
+		body = DeviceArt._blank(host)
+		body.z_index = z
 	else:
-		BakedDevice.new().part("vent").commit(host, z, "Vent")
+		body = BakedDevice.new().part("vent").commit(host, z, "Vent")
 	var q := BakedDevice.new()
 	_heat(q, Vector2(0.0, -5.0), 52.0, 15.0)
 	q.part("vent_lamps", Vector2.ZERO, {"own": HEAT_GLASS})
-	return q.commit(host, z, "Lamps")
+	return [body, q.commit(host, z, "Lamps")]
 
 # 응축수가 떨어지는 관의 끝. at 은 물방울이 맺히는 자리다.
 static func drip(host: Node, at: Vector2, z: int) -> Node2D:

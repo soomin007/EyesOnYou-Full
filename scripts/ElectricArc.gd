@@ -38,7 +38,8 @@ func setup(x1: float, x2: float, ground_y: float, ph: float = 0.0, dmg: int = 1)
 	# 포스트·케이블은 상시 실물이라 캐릭터 뒤(실효 z -1)로 분리 · 순찰이 포스트 뒤로 숨지 않게
 	# (DischargeJet 하우징과 동형 · 2026-08-29).
 	if DeviceArt.baked_in("arc"):
-		pass                           # 방 그림에 기둥과 전선이 들어 있다
+		_posts = DeviceArt._blank(self)  # 방 그림에 기둥과 전선이 들어 있다
+		_posts.z_index = -2
 	elif BakedDevice.here("hazard"):
 		_posts = DeviceBaked.arc(self, half, -2)
 	else:

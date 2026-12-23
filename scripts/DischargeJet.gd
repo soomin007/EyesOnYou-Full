@@ -32,7 +32,7 @@ var _state: int = S.IDLE
 var _t: float = 0.0
 var _hit_this_jet: bool = false
 var _housing: Node2D = null         # 방류구 하우징(상시 실물) · 캐릭터 뒤 z에 따로 그린다
-var _flap: Node2D = null            # 구운 그림의 입구 철판과 경고등(DeviceBaked.outlet). 둘이 있으면 _housing 은 없다
+var _flap: Node2D = null            # 구운 그림의 입구 철판과 경고등(DeviceBaked.outlet). 예전 그림이면 둘 다 없다
 var _lamps: Node2D = null
 
 func setup(cfg: Dictionary, g_y: float) -> void:
@@ -46,8 +46,9 @@ func setup(cfg: Dictionary, g_y: float) -> void:
 	# 한 노드 z 1로 다 그리면 순찰이 방류구 뒤로 숨는다(2026-08-29 사용자 지적).
 	if BakedDevice.here("hazard"):
 		var made: Array[Node2D] = DeviceBaked.outlet(self, float(jet_dir), -2)
-		_flap = made[0]
-		_lamps = made[1]
+		_housing = made[0]
+		_flap = made[1]
+		_lamps = made[2]
 	else:
 		_housing = Node2D.new()
 		_housing.z_index = -2          # 상대 z · 부모 1 + (-2) = -1
@@ -84,11 +85,11 @@ func _physics_process(delta: float) -> void:
 				_state = S.IDLE
 				_t = 0.0
 	queue_redraw()
-	if _housing != null:
-		_housing.queue_redraw()
-	elif _lamps != null:
+	if _lamps != null:
 		_lamps.modulate = DeviceArt.fade(0.45 + 0.55 * _hot())
 		_flap.rotation = -_open() * float(jet_dir)
+	elif _housing != null:
+		_housing.queue_redraw()
 
 # 예고~방류 동안 경고등이 달아오른다(램프).
 func _hot() -> float:
