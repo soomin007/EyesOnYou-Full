@@ -18,7 +18,9 @@ const CLEAN: Vector4 = Vector4(-0.6, 0.0, 0.0, 0.0)    # 녹이 슬지 않은 �
 
 # 공기를 들이는 댐퍼 한 칸. 날개가 가운데 축으로 돌며 여닫히므로 칸마다 벌어진 각도가 다를 수 있다. 빗물은 바깥의 갓이 막으므로 날개의 앞 끝이 아래로 숙어도 된다.
 # x0~x1 과 y0~y1 은 날개가 찬 네모, z 는 축이 지나는 깊이다. tilt 는 날개가 숙인 각도(도)로, 0 이면 눕고 90 이면 서서 막는다. 앞쪽 끝이 아래를 본다.
-# o: pitch(날개의 간격 34), chord(날개의 앞뒤 길이 36), thick(날개의 반 두께 1.5), posts(축을 무는 세로 살의 x), link(날개를 함께 돌리는 막대의 x), tint
+# o: pitch(날개의 간격 34), chord(날개의 앞뒤 길이 36), thick(날개의 반 두께 1.5), posts(축을 무는 세로 살의 x), link(날개를 함께 돌리는 막대의 x), tint,
+#    stuck(걸려서 따로 노는 날개. {위에서 센 차례: 숙인 각도}. 닫힌 칸에 하나쯤 있으면 그 틈으로 빛이 한 줄 샌다)
+# 날개는 뒤에서 드는 빛을 비스듬히 받으므로 번들거리는 칠로 하면 온 벽이 흰 줄이 된다. 무늬 없는 재질을 쓴다.
 func louver(x0: float, x1: float, y0: float, y1: float, z: float, tilt: float, o: Dictionary = {}) -> void:
 	var pitch: float = float(o.get("pitch", 34.0))
 	var half: float = float(o.get("chord", 36.0)) * 0.5
@@ -30,10 +32,11 @@ func louver(x0: float, x1: float, y0: float, y1: float, z: float, tilt: float, o
 	k.card(z + 8.0)      # 날개는 옆으로 길어 깊이가 조금 달라도 표가 나지 않는다. 살과 테의 깊이에 맞춘다
 	for i in rows:
 		var y: float = y0 + pitch * (float(i) + 0.5)
+		var lean: float = float((o.get("stuck", {}) as Dictionary).get(i, tilt))
 		for j in xs.size() - 1:
 			var a: float = float(xs[j]) + 2.6
 			var b: float = float(xs[j + 1]) - 2.6
-			k.put(Kit.S.BOX, Vector3((a + b) * 0.5, y, z), Vector3((b - a) * 0.5, t, half), Kit.M.PAINT, {"rot": Vector3(-tilt + d.randf_range(-1.4, 1.4), 0.0, 0.0), "tint": tint * d.randf_range(0.88, 1.12), "wear": 0.34, "r": 0.5, "b": Vector4(0.6, 0.0, 0.0, 0.3)})
+			k.put(Kit.S.BOX, Vector3((a + b) * 0.5, y, z), Vector3((b - a) * 0.5, t, half), Kit.M.PLAIN, {"rot": Vector3(-lean + d.randf_range(-1.4, 1.4), 0.0, 0.0), "tint": tint * d.randf_range(0.84, 1.14), "r": 0.5, "takes": false})
 		rod(Vector3(x0, y, z), Vector3(x1, y, z), 1.9, tint * 0.7)
 	for x in xs.slice(1, xs.size() - 1):
 		p.plate(Vector3(float(x) - 2.6, y0, z - 8.0), Vector3(float(x) + 2.6, y1, z + 8.0), tint * 0.8, 0.4)
@@ -46,7 +49,7 @@ func louver(x0: float, x1: float, y0: float, y1: float, z: float, tilt: float, o
 		var tip := Vector2(0.0, 0.0)
 		for i in rows:
 			var y: float = y0 + pitch * (float(i) + 0.5)
-			var ang: float = deg_to_rad(tilt)
+			var ang: float = deg_to_rad(float((o.get("stuck", {}) as Dictionary).get(i, tilt)))
 			tip = Vector2(sin(ang), cos(ang)) * (half + 4.0)
 			bar(Vector3(lx, y, z), Vector3(lx, y + tip.x, z + tip.y), 1.5, 1.5, tint * 1.3)
 		rod(Vector3(lx + 2.4, y0 + pitch * 0.5 + tip.x - 6.0, z + tip.y), Vector3(lx + 2.4, y1 - pitch * 0.5 + tip.x + 6.0, z + tip.y), 1.5, tint * 1.5)
@@ -68,31 +71,35 @@ func actuator(at: Vector3, dir: float, reach: float, o: Dictionary = {}) -> void
 # ── 거르는 자리 ───────────────────────────────────────────
 
 # 필터 한 묶음. 주름 잡힌 필터를 쇠틀에 칸칸이 끼운다. x0 은 왼쪽 끝, y1 은 밑변, z 는 틀의 앞면이고 cell 은 한 칸의 크기다.
-# age 는 칸(열, 줄)을 받아 때가 찬 정도(0 새것, 1 꽉 막힌 것)를 돌려준다. 음수면 필터를 빼 둔 빈 칸이다.
-func filter_bank(x0: float, y1: float, z: float, cols: int, rows: int, cell: float, age: Callable, o: Dictionary = {}) -> void:
+# look 은 칸(열, 줄)을 받아 Vector2(때가 찬 정도 0~1, 뒤에서 비쳐 드는 빛)를 돌려준다. 때가 음수면 필터를 빼 둔 빈 칸이다.
+func filter_bank(x0: float, y1: float, z: float, cols: int, rows: int, cell: float, look: Callable, o: Dictionary = {}) -> void:
 	var y0: float = y1 - cell * float(rows)
 	var x1: float = x0 + cell * float(cols)
 	var tint: Color = o.get("tint", MACHINE * 1.1)
 	k.card(z)
 	for j in rows:
 		for i in cols:
-			var a: float = float(age.call(i, j))
-			if a >= 0.0:
-				filter(Vector3(x0 + cell * (float(i) + 0.5), y0 + cell * (float(j) + 0.5), z - 5.0), cell * 0.5 - 1.6, a)
+			var a: Vector2 = look.call(i, j)
+			if a.x >= 0.0:
+				filter(Vector3(x0 + cell * (float(i) + 0.5), y0 + cell * (float(j) + 0.5), z - 5.0), cell * 0.5 - 1.6, a.x, a.y)
 	for i in cols + 1:
 		p.plate(Vector3(x0 + cell * float(i) - 1.7, y0 - 1.7, z - 10.0), Vector3(x0 + cell * float(i) + 1.7, y1 + 1.7, z), tint, 0.3)
 	for j in rows + 1:
 		p.plate(Vector3(x0 - 1.7, y0 + cell * float(j) - 1.7, z - 10.0), Vector3(x1 + 1.7, y0 + cell * float(j) + 1.7, z + 0.5), tint, 0.3)
 	k.uncard()
 
-# 필터 한 장. 때가 차면 주름의 골부터 검어진다.
-func filter(at: Vector3, half: float, a: float, q: Quaternion = Quaternion.IDENTITY) -> void:
+# 필터 한 장. 주름 잡은 흰 천이라 뒤가 밝으면 빛이 비쳐 든다. 때가 차면 갈색이 되고 빛도 막힌다. glow 는 뒤에서 비쳐 드는 빛의 세기(0 이면 없음)다.
+# 비쳐 드는 빛은 면이 스스로 내는 빛으로 적으므로 둘레를 밝히지 못한다. 방을 비추는 몫은 등을 따로 놓는다.
+func filter(at: Vector3, half: float, a: float, glow: float = 0.0, q: Quaternion = Quaternion.IDENTITY) -> void:
 	var d: RandomNumberGenerator = dice(at)
-	var cloth: Color = Color(0.34, 0.35, 0.325).lerp(Color(0.046, 0.044, 0.039), pow(clampf(a, 0.0, 1.0), 0.55)) * d.randf_range(0.92, 1.07)
-	k.put(Kit.S.WAVE, at, Vector3(half - 2.0, half - 2.0, 3.6), Kit.M.PLAIN, {"quat": q, "tint": cloth, "r": 0.2, "seed": int(d.randi() & 511), "takes": false, "a": Vector4(6.9, 1.7, 0.0, 0.0), "b": Vector4(0.0, 0.0, 0.0, 0.0)})
+	var full: float = pow(clampf(a, 0.0, 1.0), 0.6)
+	var cloth: Color = Color(0.36, 0.37, 0.345).lerp(Color(0.098, 0.082, 0.062), full) * d.randf_range(0.94, 1.05)
+	k.put(Kit.S.WAVE, at, Vector3(half - 2.0, half - 2.0, 3.6), Kit.M.PAINT, {"quat": q, "tint": cloth, "wear": 0.0, "r": 0.2, "seed": int(d.randi() & 511), "takes": false, "a": Vector4(4.6, 1.3, 0.0, 0.0), "b": Vector4(0.0, 0.0, glow * lerpf(1.0, 0.16, full) * d.randf_range(0.90, 1.06), 0.0)})
+	for y in [-0.36, 0.36]:      # 주름을 잡아 주는 끈
+		k.put(Kit.S.BOX, at + q * Vector3(0.0, half * float(y), 3.7), Vector3(half - 2.0, 0.55, 0.3), Kit.M.PLAIN, {"quat": q, "tint": cloth * 0.55, "takes": false})
 	for s in [-1.0, 1.0]:
 		for e in [[Vector3((half - 1.0) * float(s), 0.0, 0.8), Vector3(1.2, half, 4.4)], [Vector3(0.0, (half - 1.0) * float(s), 0.8), Vector3(half, 1.2, 4.4)]]:
-			k.put(Kit.S.BOX, at + q * (e[0] as Vector3), e[1], Kit.M.PLAIN, {"quat": q, "tint": cloth.lerp(Color(0.16, 0.155, 0.135), 0.5), "r": 0.3, "takes": false})
+			k.put(Kit.S.BOX, at + q * (e[0] as Vector3), e[1], Kit.M.PLAIN, {"quat": q, "tint": cloth.lerp(Color(0.13, 0.125, 0.11), 0.6), "r": 0.3, "takes": false})
 
 # ── 나르는 자리 ───────────────────────────────────────────
 
@@ -102,7 +109,6 @@ func filter(at: Vector3, half: float, a: float, q: Quaternion = Quaternion.IDENT
 func duct(pts: Array, r: float, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
 	var tint: Color = o.get("tint", SHEET)
-	var sheet: Dictionary = {"tint": tint, "r": 0.4, "b": CLEAN, "seed": 61}
 	var bend: float = float(o.get("bend", r * 1.15))
 	run(pts, r, {"bend": bend, "mat": Kit.M.GALV, "tint": tint, "b": CLEAN})
 	for i in pts.size() - 1:
@@ -116,15 +122,22 @@ func duct(pts: Array, r: float, o: Dictionary = {}) -> void:
 		var g: RandomNumberGenerator = dice(a)
 		var long_: float = (b - a).length()
 		var at: float = 1.5
-		while at < long_ - 1.0:      # 토막을 이은 테
+		while at < long_ - 1.0:      # 토막을 이은 테. 관과 한 장에 담는다. 굵은 관의 테를 옆면으로 나누면 검은 초승달만 남아 관이 끊겨 보인다
+			k.card(a.z + r * 0.6)
 			rod(a + d * (at - 1.5), a + d * (at + 1.5), r + 1.7, tint * 0.80, Kit.M.GALV, {"b": CLEAN})
+			k.uncard()
 			at += g.randf_range(86.0, 128.0)
 			if long_ - at < 40.0:
 				at = maxf(at, long_ - 1.5)
-	for e in o.get("hang", []):      # 관을 한 바퀴 감아 천장에 매단 띠쇠
+	for e in o.get("hang", []):      # 관을 한 바퀴 감아 천장에 매단 띠쇠. 검게 칠하면 관이 거기서 끊긴 것처럼 보이므로 관과 같은 철판이다
 		var x: float = float(e)
-		var c := Vector3(x, (pts[-2] as Vector3).y, (pts[-2] as Vector3).z)
-		rod(c - Vector3(3.0, 0.0, 0.0), c + Vector3(3.0, 0.0, 0.0), r + 1.4, DEEP * 1.6)
+		var c := Vector3(x, 0.0, 0.0)
+		for i in pts.size() - 1:
+			if absf((pts[i] as Vector3).y - (pts[i + 1] as Vector3).y) < 1.0 and (pts[i] as Vector3).x < x and (pts[i + 1] as Vector3).x > x:
+				c = Vector3(x, (pts[i] as Vector3).y, (pts[i] as Vector3).z)
+		k.card(c.z + r * 0.6)
+		rod(c - Vector3(3.0, 0.0, 0.0), c + Vector3(3.0, 0.0, 0.0), r + 1.4, tint * 0.86, Kit.M.GALV, {"b": CLEAN})
+		k.uncard()
 		for s in [-1.0, 1.0]:
 			dull(Vector3(x, float(o.get("top", 0.0)), c.z + (r - 3.0) * float(s)), Vector3(x, c.y - 4.0, c.z + (r + 0.5) * float(s)), 1.0)
 	settle(was)
@@ -134,9 +147,11 @@ func reducer(x0: float, x1: float, y: float, z: float, r0: float, r1: float, o: 
 	var was: int = k._p.size()
 	var tint: Color = o.get("tint", SHEET)
 	var big: float = maxf(r0, r1)
+	k.card(z + big * 0.6)
 	k.put(Kit.S.CONE, Vector3((x0 + x1) * 0.5, y, z), Vector3(big, (x1 - x0) * 0.5, big), Kit.M.GALV, {"rot": Vector3(0.0, 0.0, -90.0), "tint": tint, "a": Vector4(r0, r1, 0.0, 0.0), "b": CLEAN, "seed": 61})
 	for e in [[x0, r0], [x1, r1]]:
 		rod(Vector3(float(e[0]) - 1.5, y, z), Vector3(float(e[0]) + 1.5, y, z), float(e[1]) + 1.7, tint * 0.80, Kit.M.GALV, {"b": CLEAN})
+	k.uncard()
 	settle(was)
 
 # 벽 속의 공기를 모아 위로 올려 보내는 네모난 함. 앞으로 나온 만큼 옆면과 윗면이 보인다. x 는 가운데, half 는 반 너비, y0~y1 은 위아래, z0 은 벽면이다.
@@ -182,21 +197,32 @@ func fan_cell(cx: float, cy: float, r: float, half: Vector2, z: float, o: Dictio
 func wheel(cx: float, cy: float, r: float, z: float, blades: int = 5, tint: Color = MACHINE) -> void:
 	k.put(Kit.S.FAN, Vector3(cx, cy, z), Vector3(r * 0.95, r * 0.95, 4.0), Kit.M.PAINT, {"tint": tint, "wear": 0.3, "a": Vector4(float(blades), r * 0.40, r * 0.24, 0.55), "b": Vector4(0.5, 0.0, 0.0, 0.0)})
 
+# 벽이나 제어반에 단 둥근 계기. 흰 판에 눈금 띠와 바늘이 있다. at 은 판의 가운데, turn 은 바늘의 각도(도. 0 이면 위)다.
+func gauge(at: Vector3, r: float, turn: float) -> void:
+	disc(at, r, 1.6, Kit.M.PAINT, {"tint": MACHINE * 1.2, "wear": 0.3})
+	disc(at + Vector3(0.0, 0.0, 1.7), r * 0.84, 0.3, Kit.M.PLAIN, {"tint": Color(0.52, 0.55, 0.51), "takes": false})
+	k.put(Kit.S.BOX, at + Vector3(sin(deg_to_rad(turn)), -cos(deg_to_rad(turn)), 0.0) * r * 0.30 + Vector3(0.0, 0.0, 2.2), Vector3(0.45, r * 0.42, 0.3), Kit.M.PLAIN, {"rot": Vector3(0.0, 0.0, turn), "tint": Parts.BLACK, "takes": false})
+
+# 켜져 있는 작은 표시등. 색은 상태를 알리는 옅은 녹색이고, 켜지지 않은 것은 on 을 false 로 적는다.
+func pilot(at: Vector3, on: bool = true) -> void:
+	disc(at, 1.9, 0.8, Kit.M.PAINT, {"tint": DEEP, "wear": 0.2})
+	disc(at + Vector3(0.0, 0.0, 0.9), 1.2, 0.4, Kit.M.GLOW if on else Kit.M.PLAIN, {"tint": Color(0.42, 1.0, 0.62) if on else Color(0.05, 0.06, 0.055), "b": Vector4(1.6 if on else 0.0, 0.0, 0.0, 0.0), "takes": false})
+
 # ── 벽 ────────────────────────────────────────────────────
 
-# 칠한 강판을 이어 붙인 벽. xs 는 이음매의 x 들이고 양 끝도 넣는다. 판마다 빛깔이 조금씩 다르고, 이음매는 얕은 골이다. gaps 는 벽에 뚫은 네모들이다.
+# 칠한 강판을 이어 붙인 벽. 세로로 때가 흐르는 M.PAINT 로 넓은 벽을 덮으면 널빤지처럼 보이므로 무늬 없는 재질을 쓴다. xs 는 이음매의 x 들이고 양 끝도 넣는다. 판마다 빛깔이 조금씩 다르고, 이음매는 얕은 골이다. gaps 는 벽에 뚫은 네모들이다.
 # o: tint, foot(바닥에 닿는 짙은 띠의 높이 26), thick(40)
 func panels(xs: Array, y0: float, y1: float, z: float, gaps: Array = [], o: Dictionary = {}) -> void:
 	var tint: Color = o.get("tint", PANEL)
 	var foot: float = float(o.get("foot", 26.0))
-	var base_: Dictionary = {"tint": tint * 0.34, "wear": 0.3, "r": 0.0, "b": Vector4(0.6, 0.0, 0.0, 0.0), "takes": true}
-	wall_with(float(xs[0]), float(xs[-1]), y0, y1, z - 1.6, Kit.M.PAINT, base_, gaps, float(o.get("thick", 40.0)))
+	var base_: Dictionary = {"tint": tint * 0.34, "r": 0.0, "takes": true}
+	wall_with(float(xs[0]), float(xs[-1]), y0, y1, z - 1.6, Kit.M.PLAIN, base_, gaps, float(o.get("thick", 40.0)))
 	var was: int = k._p.size()
 	for i in xs.size() - 1:
 		var a: float = float(xs[i]) + 0.8
 		var b: float = float(xs[i + 1]) - 0.8
 		var d: RandomNumberGenerator = dice(Vector3(a, y0, z))
-		var skin_: Dictionary = {"tint": tint * d.randf_range(0.90, 1.08), "wear": 0.26, "r": 0.8, "seed": int(d.randi() & 511), "b": Vector4(0.5, 0.0, 0.0, 0.0), "takes": true}
+		var skin_: Dictionary = {"tint": tint * d.randf_range(0.90, 1.08), "r": 0.8, "seed": int(d.randi() & 511), "b": Vector4(0.25, 0.0, 0.0, 0.0), "takes": true}
 		var cuts: Array = []      # 이 판에 걸친 구멍들을 위에서부터
 		for e in gaps:
 			var g: Rect2 = e
@@ -207,13 +233,30 @@ func panels(xs: Array, y0: float, y1: float, z: float, gaps: Array = [], o: Dict
 		for e in cuts + [Rect2(a, y1 - foot, b - a, foot)]:
 			var g: Rect2 = e
 			if g.position.y > y + 1.0:
-				k.block(Vector3(a, y, z - 1.6), Vector3(b, g.position.y, z), Kit.M.PAINT, skin_)
+				k.block(Vector3(a, y, z - 1.6), Vector3(b, g.position.y, z), Kit.M.PLAIN, skin_)
 			for s in [[a, minf(b, g.position.x)], [maxf(a, g.end.x), b]]:      # 구멍의 양옆에 남은 판
 				if float(s[1]) - float(s[0]) > 1.0:
-					k.block(Vector3(float(s[0]), maxf(y, g.position.y), z - 1.6), Vector3(float(s[1]), minf(g.end.y, y1 - foot), z), Kit.M.PAINT, skin_)
+					k.block(Vector3(float(s[0]), maxf(y, g.position.y), z - 1.6), Vector3(float(s[1]), minf(g.end.y, y1 - foot), z), Kit.M.PLAIN, skin_)
 			y = maxf(y, g.end.y)
 		k.block(Vector3(a - 0.8, y1 - foot, z - 1.6), Vector3(b + 0.8, y1, z + 1.6), Kit.M.PAINT, {"tint": tint * 0.40, "wear": 0.5, "r": 0.6, "b": Vector4(0.8, 0.0, 0.0, 0.6), "takes": true})
 	settle(was)
+
+# 유리를 끼운 강철 창틀. x0~x1, y0~y1 은 벽에 뚫은 네모이고 z 는 벽의 앞면이다. posts 는 세로 살의 x, bars 는 [왼쪽 x, 오른쪽 x, 높이] 로 적는 가로 살이다.
+# o: tint, wide(테의 너비 7), deep(테의 앞뒤 두께 10)
+func sash(x0: float, x1: float, y0: float, y1: float, z: float, posts: Array = [], bars: Array = [], o: Dictionary = {}) -> void:
+	var tint: Color = o.get("tint", MACHINE * 1.1)
+	var w: float = float(o.get("wide", 7.0))
+	var deep: float = float(o.get("deep", 10.0))
+	k.card(z + 3.0)
+	for e in [[x0 - 3.0, x0 + w - 3.0], [x1 - w + 3.0, x1 + 3.0]]:
+		p.plate(Vector3(float(e[0]), y0 - 3.0, z + 3.0 - deep), Vector3(float(e[1]), y1 + 3.0, z + 3.0), tint, 0.3)
+	for e in [[y0 - 3.0, y0 + w - 3.0], [y1 - w + 3.0, y1 + 3.0]]:
+		p.plate(Vector3(x0, float(e[0]), z + 3.0 - deep), Vector3(x1, float(e[1]), z + 3.0), tint, 0.3)
+	for x in posts:
+		p.plate(Vector3(float(x) - w * 0.42, y0, z + 2.0 - deep), Vector3(float(x) + w * 0.42, y1, z + 2.0), tint, 0.3)
+	for e in bars:
+		p.plate(Vector3(float(e[0]), float(e[2]) - w * 0.42, z + 2.0 - deep), Vector3(float(e[1]), float(e[2]) + w * 0.42, z + 2.0), tint, 0.3)
+	k.uncard()
 
 # ── 발판 ──────────────────────────────────────────────────
 
