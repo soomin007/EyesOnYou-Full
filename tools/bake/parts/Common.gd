@@ -360,9 +360,10 @@ func skin(tint: Color, b: Vector4, seed_: int = 37) -> Dictionary:
 
 # 구멍 난 벽. 벽을 뚫는 부품(bore, brick_arch, confluence, portal, adit, bored, torn_wall)은 제가 대신한 네모(Rect2)를 돌려준다.
 # 그것을 gaps 에 모아 넘기면 나머지 자리를 같은 벽으로 채운다. 네모끼리는 겹치지 않게 놓는다. z 는 벽의 앞면이다.
+# 돌려주는 것은 덩어리 번호다. 구멍의 옆벽이나 옥상을 k.face 로 더 구울 때 쓴다.
 #     var brick: Dictionary = wt.skin(Color(0.140, 0.093, 0.076), Vector4(0.0, 0.0, 0.9, 0.7))
 #     wt.wall_with(0.0, 900.0, 40.0, 600.0, BACK, Kit.M.BRICK, brick, [wt.brick_arch(500.0, 600.0, BACK, 64.0, 18.0, 170.0, {"skin": brick})])
-func wall_with(x0: float, x1: float, y0: float, y1: float, z: float, mat: int, o: Dictionary, gaps: Array = [], thick: float = 40.0) -> void:
+func wall_with(x0: float, x1: float, y0: float, y1: float, z: float, mat: int, o: Dictionary, gaps: Array = [], thick: float = 40.0) -> int:
 	var xs: Array[float] = [x0, x1]
 	for e in gaps:
 		var g: Rect2 = e
@@ -370,7 +371,7 @@ func wall_with(x0: float, x1: float, y0: float, y1: float, z: float, mat: int, o
 			if float(q) > x0 and float(q) < x1 and not xs.has(float(q)):
 				xs.append(float(q))
 	xs.sort()
-	_open(Vector3(x0, y0, z - thick), Vector3(x1, y1, z), {"sides": "lr", "hollow": true})
+	var out: int = _open(Vector3(x0, y0, z - thick), Vector3(x1, y1, z), {"sides": "lr", "hollow": true})
 	for i in xs.size() - 1:
 		var mid: float = (xs[i] + xs[i + 1]) * 0.5
 		var cuts: Array[Rect2] = []
@@ -387,6 +388,7 @@ func wall_with(x0: float, x1: float, y0: float, y1: float, z: float, mat: int, o
 		if y1 > y + 0.01:
 			k.block(Vector3(xs[i], y, z - thick), Vector3(xs[i + 1], y1, z), mat, o)
 	_shut()
+	return out
 
 # ── 실내의 껍데기 ──────────────────────────────────────────
 

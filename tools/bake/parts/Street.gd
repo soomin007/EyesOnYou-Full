@@ -926,16 +926,15 @@ func car(x: float, y: float, z: float, dir: float = 1.0, kind: int = 0, o: Dicti
 # 윗면은 높이가 3px 넘게 어긋나면 옆으로 미끄러진다. 그래서 비스듬한 앞창과 뒷창은 낮은 계단처럼 나눠 담는다. 종류마다 [뒤 끝에서 잰 시작, 끝, 높이](m)를 적는다.
 const CAR_TOPS: Array = [
 	[[0.24, 0.80, 1.065], [0.80, 1.16, 1.175], [1.16, 1.52, 1.335], [1.52, 2.80, 1.42], [2.80, 3.14, 1.29], [3.14, 3.48, 1.12], [3.48, 4.10, 0.985], [4.10, 4.54, 0.85]],
-	[[0.32, 3.20, 1.93], [3.20, 3.72, 1.865], [3.72, 3.895, 1.72], [3.895, 4.07, 1.564], [4.07, 4.245, 1.406], [4.245, 4.42, 1.249], [4.42, 4.90, 1.095]],
+	[[0.10, 0.36, 1.84], [0.32, 4.24, 1.935], [4.24, 4.68, 1.87], [4.92, 5.12, 1.01]],
 	[[0.10, 0.30, 2.415], [0.30, 1.30, 2.43], [1.30, 1.46, 2.34]]]
 # 앞뒤 끝면. 종류마다 [앞이면 1 뒤면 -1, 아래 끝, 위 끝, 뒤 끝에서 잰 자리](m)를 적는다. 자리는 그 높이에서 가장 안쪽으로 들어간 데로 잡는다.
 # 바깥쪽으로 잡으면 앞창처럼 들어간 데의 앞 끝이 면을 벗어나 빠지고, 그것을 담으려고 면을 앞으로 늘이면 카메라가 지나간 뒤에 그 늘인 만큼이 차 앞에 떠 보인다.
 # 위 끝은 그 자리의 차 높이보다 0.09m 낮게 적는다. 면의 그림은 둘레로 3px 넓으므로, 높이대로 적으면 뒤에서 볼 때 그 여백이 지붕선 위로 가시처럼 솟는다.
-# 승합차의 가파른 앞창은 윗면과 끝면에 모두 담는다. 바로 앞에서는 윗면이, 멀리 비켜서면 끝면이 맞고 그 사이에서는 서로의 틈을 메운다.
+# 승합차의 앞창은 0.76m 에 0.27m 만 누워 있어 끝면 한 장에 담긴다. 길게 누운 앞창은 여러 장으로 나눠야 하고, 그러면 비켜설 때 계단처럼 갈라진다.
 const CAR_ENDS: Array = [
 	[[1.0, 0.22, 0.60, 4.54], [-1.0, 0.22, 0.80, 0.10]],
-	[[1.0, 0.20, 0.77, 5.05], [1.0, 0.78, 0.92, 4.90], [1.0, 1.17, 1.24, 4.245], [1.0, 1.33, 1.39, 4.07], [1.0, 1.49, 1.55, 3.895], [1.0, 1.65, 1.71, 3.72],
-		[-1.0, 0.20, 1.67, 0.11], [-1.0, 1.74, 1.80, 0.30]],
+	[[1.0, 0.20, 0.92, 5.09], [1.0, 1.06, 1.76, 4.79], [-1.0, 0.20, 1.67, 0.11]],
 	[[1.0, 0.40, 1.32, 1.73], [1.0, 1.40, 1.76, 1.59], [1.0, 1.84, 2.19, 1.46], [-1.0, 0.42, 2.16, 0.03]]]
 
 func _car_body(at: Vector3, half: Vector3, dir: float, kind: int, tint: Color, o: Dictionary) -> void:
@@ -944,7 +943,7 @@ func _car_body(at: Vector3, half: Vector3, dir: float, kind: int, tint: Color, o
 		var s: float = float(e[0]) * dir
 		var ex: float = at.x + dir * (float(e[3]) * 32.0 - half.x)
 		var past: float = minf(14.0, (float(e[2]) - float(e[1]) + 0.1) * 48.0)      # 바깥쪽으로 나온 데는 면의 뒤 끝을 넘어 비친다. 길게 늘이면 등을 돌렸을 때 차 위로 솟아 보인다
-		k.face(own, "r" if s > 0.0 else "l", Vector3(minf(ex, ex - 3.0 * s), at.y + half.y - float(e[2]) * 32.0, at.z - half.z - past), Vector3(maxf(ex, ex - 3.0 * s), at.y + half.y - float(e[1]) * 32.0, at.z + half.z), {"tol": 9.0})
+		k.face(own, "r" if s > 0.0 else "l", Vector3(minf(ex, ex - 3.0 * s), at.y + half.y - float(e[2]) * 32.0, at.z - half.z - past), Vector3(maxf(ex, ex - 3.0 * s), at.y + half.y - float(e[1]) * 32.0, at.z + half.z), {"tol": 9.0, "lip": false})
 	for e in CAR_TOPS[kind]:
 		var x0: float = at.x + dir * (float(e[0]) * 32.0 - half.x)
 		var x1: float = at.x + dir * (float(e[1]) * 32.0 - half.x)
@@ -1361,10 +1360,24 @@ func hung_deck(x0: float, x1: float, y: float, top: float, z0: float = -46.0, z1
 func ramp(x: float, y0: float, y1: float, z: float, o: Dictionary = {}) -> void:
 	var r: float = float(o.get("r", 186.0))
 	var tint: Color = o.get("tint", Parts.CONC_DARK)
-	# 앞뒤로 r 의 두 배나 되는 뼈대라 판과 기둥을 따로 담으면 서로 미끄러진다. 바로 앞에서 본 원근 그림 한 장에 통째로 담는다
-	k.fold(Vector2(x - r * 1.2, z), Vector2(x + r * 1.2, z), y0 - 40.0, y1 + 60.0)
-	k.put(Kit.S.HELIX, Vector3(x, (y0 + y1) * 0.5, z), Vector3(r, (y1 - y0) * 0.5, r), Kit.M.CONCRETE, {"rot": Vector3(0.0, float(o.get("turn", 0.0)), 0.0), "tint": tint, "a": Vector4(float(o.get("inner", 66.0)), float(o.get("pitch", 104.0)), 4.4, 25.0), "b": Vector4(0.0, 0.0, 0.9, 0.7), "wear": 0.8, "takes": true})
+	# 앞뒤로 r 의 두 배나 되는 뼈대다. 난간벽은 안팎과 앞뒤로 나눠 제 곡면에, 바닥판은 네 토막으로 나눠 제 깊이에 담는다. 그래야 비켜설 때 앞줄 사이로 뒷줄이 미끄러져 보인다
+	var inner: float = float(o.get("inner", 66.0))
+	var pitch: float = float(o.get("pitch", 104.0))
+	var h: float = (y1 - y0) * 0.5 + pitch * float(o.get("turn", 0.0)) / 720.0      # 반 바퀴를 자르는 면이 돌지 않도록, 돌린 만큼을 높이로 바꿔 적는다
+	var skin: Dictionary = {"tint": tint, "a": Vector4(inner, pitch, 4.4, 25.0), "b": Vector4(0.0, 0.0, 0.9, 0.7), "wear": 0.8, "takes": true}
+	for e in [[10, r, false], [6, inner + 2.4, false], [5, inner + 4.8, true], [9, r, true]]:
+		k.ring(x, z, float(e[1]), y0 - 40.0, y1 + 60.0, bool(e[2]))
+		skin["r"] = float(e[0])
+		k.put(Kit.S.HELIX, Vector3(x, y1 - h, z), Vector3(r, h, r), Kit.M.CONCRETE, skin.duplicate())
+		k.unfold()
+	for i in 4:
+		k.card(z + float([-0.49 * r, -inner - 4.0, inner + 4.0, 0.49 * r][i]))      # 토막의 가운데가 아니라 이웃한 벽과 차례가 엇갈리지 않는 끝
+		skin["r"] = 16.0 + 32.0 * float(i)
+		k.put(Kit.S.HELIX, Vector3(x, y1 - h, z), Vector3(r, h, r), Kit.M.CONCRETE, skin.duplicate())
+		k.uncard()
 	for i in 7:
 		var a: float = TAU * (float(i) + 0.33) / 7.0
-		post(x + sin(a) * (r - 13.0), y0, y1, z + cos(a) * (r - 13.0), 8.0, tint * 0.8, Kit.M.CONCRETE, {"b": Vector4(0.0, 0.0, 0.8, 0.6), "wear": 0.7})
-	k.unfold()
+		var at := Vector3(x + sin(a) * (r - 13.0), y0, z + cos(a) * (r - 13.0))
+		k.card(at.z + 8.0)
+		post(at.x, y0, y1, at.z, 8.0, tint * 0.8, Kit.M.CONCRETE, {"b": Vector4(0.0, 0.0, 0.8, 0.6), "wear": 0.7})
+		k.uncard()
