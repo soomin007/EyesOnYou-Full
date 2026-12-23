@@ -13,6 +13,7 @@ const STEEL := Color(0.52, 0.505, 0.53)
 const BAND := Color(0.96, 0.84, 0.38)
 const BONE := Color(0.80, 0.755, 0.72)        # 무릎과 어깨 아랫단의 밝은 판
 const EYE := Color(1.0, 0.36, 0.30)
+const LAMP := Vector2(-3.1, -5.3)             # 구운 투구의 옆 등 자리
 
 const ROAM: int = 0
 const FIRE: int = 1
@@ -96,6 +97,45 @@ func _paint(p: ActorPainter) -> void:
 	_paint_head(p)
 	_paint_gun(p)
 	_paint_arm(p, true, 1.0)
+
+# ── 3D 로 구운 몸 (assets/baked/actors/guard_*.webp) ──────
+
+func _sheet() -> String:
+	return "guard"
+
+func _paint_baked(p: BakedPainter) -> void:
+	p.bone = SHADE
+	p.shade(Vector2(0.0, 0.7), 23.0, 3.6, 0.80)
+	p.part("sleeve", UARM_B, FARM_B, uarm, -6.5, 1.9)
+	p.part("pauldron", UARM_B, -1, 0.0, -6.2)
+	p.part("palm", FARM_B, HAND_B, farm, -4.5, 1.2)
+	p.part("leg_far", THIGH_B, SHIN_B, thigh, -4.5)
+	p.part("boot", SHIN_B, FOOT_B, shin, -4.5, 1.7)
+	p.part("radio", CHEST, -1, 0.0, -2.5)
+	p.part("torso", CHEST, HIP, 0.0, 0.0, 3.4, true)
+	p.part("leg", THIGH_F, SHIN_F, thigh, 3.4, 2.6, true)
+	p.part("boot", SHIN_F, FOOT_F, shin, 3.5, 1.7, true)
+	p.part("belt", HIP, -1, 0.0, 4.2, 0.0, true)
+	p.part("helmet", HEAD, -1, 0.0, 1.8, 0.0, true)
+	p.part("gun", GUN, -1, 0.0, 5.4, 0.0, true)
+	p.part("tips", TIPS, -1, 0.0, 6.0)
+	p.part("sleeve", UARM_F, FARM_F, uarm, 7.0, 1.9, true)
+	p.part("grip", FARM_F, HAND_F, farm, 7.6, 1.2, true)
+	p.part("pauldron", UARM_F, -1, 0.0, 8.4, 0.0, true)
+	# 눈에서 번지는 빛과 투구 옆 등(돌진 예고, 빛 채널 1)
+	p.bone = HEAD
+	p.glow(Vector2(4.6, -5.1), 7.0, 5.0, Color(EYE.r, EYE.g * 0.8, EYE.b * 0.7, 0.50), 2.2)
+	p.chan = 1
+	p.lamp(LAMP, 1.35, Color(1.0, 0.30, 0.22), 8.0, 0.9)
+	p.chan = 0
+
+func _dress_baked() -> void:
+	mat.set_shader_parameter("bars", PackedVector4Array([
+		Vector4(UARM_F, -1.5, 7.2, 3.6), Vector4(FARM_F, 0.0, 7.4, 2.3), Vector4(100 + GUN, -5.0, 9.0, 1.7), Vector4(HEAD, -8.0, -2.0, 4.8),
+		Vector4(THIGH_F, 0.5, 11.0, 3.4), Vector4(SHIN_F, 0.0, 10.4, 2.6), Vector4(CHEST, -14.0, -3.0, 5.2), Vector4(0, 0, 0, 0)]))
+	mat.set_shader_parameter("bar_z", PackedVector4Array([Vector4(7.0, 7.0, 5.4, 1.8), Vector4(3.4, 3.5, 0.0, 0.0)]))
+	mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(HEAD, 5.6, -5.1, 4.5), Vector4.ZERO]))
+	mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(1.50, 0.34, 0.22, 9.0), Vector4.ZERO]))
 
 func _paint_arm(p: ActorPainter, front: bool, tone: float) -> void:
 	paint_arm(p, front, tone, CLOTH, BLACK, Vector4(2.6, 2.2, 2.3, 1.9))

@@ -11,6 +11,7 @@ extends Node2D
 # 주인이 이 노드의 scale.x 부호로 좌우를 뒤집고 modulate 로 색을 바꾸는 약속은 예전 그대로다.
 
 const SHADER_PATH: String = "res://assets/shaders/actor.gdshader"
+const BAKED_SHADER: String = "res://assets/shaders/actor_baked.gdshader"
 const BONES: int = 24
 
 # 뼈 번호. 사람형은 이름대로, 기계는 자유롭게 쓴다.
@@ -37,10 +38,16 @@ const X4: int = 20
 const X5: int = 21
 const AURA: int = 22       # 황금 개체의 빛무리
 const MARK: int = 23       # 정예 계급장
+const BAKED_BONES: int = 28            # 구운 몸은 뼈를 넷 더 쓴다
+const HAND_F: int = 24     # 앞손. 구운 몸은 손도 따로 돈다
+const HAND_B: int = 25
+const TIPS: int = 26       # 총 밑을 받친 손가락. 받치지 않을 때 숨긴다
+const SHADE: int = 27      # 발밑 그늘
 
 const VIOLET := Color(0.72, 0.42, 1.0)
 
 static var _meshes: Dictionary = {}
+static var _skins: Dictionary = {}
 static var _overlay_names: Dictionary = {}     # 주인 스크립트의 내부 클래스 -> 이름. 덧그림 찾기용
 
 var host: Node2D = null
@@ -58,6 +65,9 @@ var flash_gain: float = 1.0            # 주인이 1 보다 큰 modulate 를 줄
 var head_top: float = -56.0            # 머리 꼭대기. 계급장이 여기서 조금 위에 뜬다
 var middle: float = -28.0              # 몸 가운데 높이
 var bounds: Rect2 = Rect2(-90.0, -120.0, 180.0, 180.0)   # 뼈가 움직여 닿을 수 있는 범위. 화면 밖 판정에 쓴다
+var _lit: RoomLight.Seat = null        # 구운 몸이 방에서 받는 빛
+var baked: String = ""                 # 3D 로 구운 그림을 쓰면 그 이름. 비어 있으면 예전 그림이다
+var edge_light: Vector3 = Vector3(1.55, 0.78, 0.52)      # 구운 몸의 윤곽에 걸리는 빛. 적은 달아오른 주황, 요원은 시안이라 멀리서도 갈린다
 var ground_gap: float = 0.0            # 떨어져 누웠을 때 원점이 바닥에서 떠 있는 높이. 원점이 몸 가운데인 기계가 쓴다
 var _key: String = ""
 var _elite: bool = false
@@ -76,6 +86,17 @@ var _spring_v: float = 0.0
 # ── 덮어쓰는 것 ───────────────────────────────────────────
 
 func _paint(_p: ActorPainter) -> void:
+	pass
+
+# 3D 로 구운 그림이 있는 인물은 그 이름(BakedParts 의 열쇠)을 돌려주고 _paint_baked 로 부품을 붙인다.
+func _sheet() -> String:
+	return ""
+
+func _paint_baked(_p: BakedPainter) -> void:
+	pass
+
+# 구운 몸에만 있는 값을 셰이더에 넘긴다. 서로 드리우는 그늘과 몸에 달린 등이다.
+func _dress_baked() -> void:
 	pass
 
 func _pose(_dt: float) -> void:
@@ -99,12 +120,19 @@ func mount(parent: Node2D, key: String) -> ActorRig:
 	var who: Object = parent.get("behavior") as Object
 	if who != null and str(who.get("id")) == key:
 		mind = who
-	bones.resize(BONES)
-	for i in BONES:
+	baked = _sheet() if TexLook.on() else ""
+	bones.resize(BAKED_BONES if baked != "" else BONES)
+	for i in bones.size():
 		bones[i] = Vector4(1.0, 0.0, 0.0, 0.0)
 	mat = ShaderMaterial.new()
-	mat.shader = load(SHADER_PATH) as Shader
+	mat.shader = load(BAKED_SHADER if baked != "" else SHADER_PATH) as Shader
 	mat.set_shader_parameter("flash_gain", flash_gain)
+	if baked != "":
+		mat.set_shader_parameter("tex_a", _skin(baked + "_a"))
+		mat.set_shader_parameter("tex_b", _skin(baked + "_b"))
+		mat.set_shader_parameter("tall", -head_top)
+		_lit = RoomLight.Seat.new(mat, edge_light)
+		_dress_baked()
 	body = MeshInstance2D.new()
 	body.name = "Torso"
 	body.material = mat
@@ -126,14 +154,24 @@ func repaint(key: String) -> void:
 # ART_TIME=1 이면 그리는 데 걸린 시간을 찍는다.
 func _build(key: String) -> ArrayMesh:
 	var t0: int = Time.get_ticks_usec()
-	var p := ActorPainter.new()
+	var look: String = _sheet() if TexLook.on() else ""
+	var p: ActorPainter = BakedPainter.new(look) if look != "" else ActorPainter.new()
 	_paint_aura(p)
-	_paint(p)
+	if look != "":
+		_paint_baked(p as BakedPainter)
+	else:
+		_paint(p)
 	_paint_mark(p)
 	var mesh: ArrayMesh = p.to_mesh(bounds)
 	if OS.get_environment("ART_TIME") == "1":
 		print("[ART] 인물 %s %.1f ms, 꼭짓점 %d개" % [key, float(Time.get_ticks_usec() - t0) / 1000.0, mesh.surface_get_array_len(0)])
 	return mesh
+
+# 구운 그림 한 장. 한 번 읽으면 계속 들고 있는다. 마지막 적이 쓰러질 때 놓으면 다음 적이 나올 때 디스크에서 다시 읽느라 화면이 멈칫한다.
+static func _skin(id: String) -> Texture2D:
+	if not _skins.has(id):
+		_skins[id] = load("res://assets/baked/actors/%s.webp" % id) as Texture2D
+	return _skins[id] as Texture2D
 
 # 이 몸이 이미 그려져 있는가. 없으면 처음 붙일 때 그리느라 몇 ms 가 든다.
 static func is_drawn(key: String) -> bool:
@@ -143,6 +181,9 @@ static func is_drawn(key: String) -> bool:
 static func warm(rig: ActorRig, key: String) -> void:
 	if not _meshes.has(key):
 		_meshes[key] = rig._build(key)
+	if TexLook.on() and rig._sheet() != "":
+		_skin(rig._sheet() + "_a")
+		_skin(rig._sheet() + "_b")
 	rig.free()
 
 func _ready_pose() -> void:
@@ -163,6 +204,8 @@ func advance(delta: float) -> void:
 	_watch_marks()
 	_pose(delta)
 	_place_marks()
+	if _lit != null and (host.is_in_group("player") or host.is_in_group("enemy")):
+		_lit.follow(global_position + Vector2(0.0, middle), delta)
 	flush()
 
 func flush() -> void:
@@ -225,6 +268,12 @@ func _watch_marks() -> void:
 		mat.set_shader_parameter("edge_glow", 0.7 if _elite else 0.0)
 		mat.set_shader_parameter("rim_col", Color(0.78, 0.56, 1.0, 0.75) if _elite else Color(0.66, 0.82, 1.0, 0.55))
 		mat.set_shader_parameter("lamp_tint", Vector4(0.80, 0.50, 1.0, 0.9) if _elite else Vector4.ZERO)
+		if baked != "":
+			# 구운 그림은 윤곽에서 4픽셀까지만 거리를 알므로 빛무리가 그 안에서 끝나야 한다.
+			mat.set_shader_parameter("edge", 0.55 if _elite else 0.15)
+			mat.set_shader_parameter("halo", 2.85 if _elite else 1.1)
+			if not _elite:
+				mat.set_shader_parameter("edge_col", Color(0.01, 0.015, 0.03, 0.42))
 	if b("shiny") != _shiny:
 		_shiny = not _shiny
 		mat.set_shader_parameter("gild", 0.92 if _shiny else 0.0)

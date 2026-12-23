@@ -6,6 +6,8 @@ extends ActorRig
 # 자세는 Stance 하나로 적는다. 발 위치와 골반과 총 위치를 정하면 무릎과 팔꿈치는 reach 가 푼다.
 # 걸음은 시간이 아니라 움직인 거리로 진행한다. 딛고 있는 발은 땅이 흐르는 만큼만 뒤로 가므로 미끄러지지 않는다.
 
+const LIMP: float = 1.05            # 아무것도 쥐지 않은 손이 아래팔에서 꺾인 각도(구운 몸)
+
 class Stance:
 	var hip: Vector2 = Vector2.ZERO    # 골반(발밑 기준)
 	var lean: float = 0.0              # 윗몸 기울기. 양수가 앞으로
@@ -68,6 +70,8 @@ var _shot: FxSprite = null          # 총구 불꽃. 처음 쏠 때 만든다
 var _shot_k: float = 0.0            # 직전 프레임의 반동
 var _shots: int = -1                # 마지막으로 본 발사 횟수
 var phase: float = 0.0              # 걸음 위상 0~1
+var _stand: float = 1.0             # 땅을 딛고 있는 정도. 발밑 그늘의 크기다
+var _ground: float = 0.0            # 마지막으로 딛은 바닥의 높이(월드). 뛰어오르면 그늘은 바닥에 남아 사라진다
 var _g: Stance = Stance.new()       # 땅에 있을 때
 var _a: Stance = Stance.new()       # 섞을 다른 자세
 
@@ -153,6 +157,13 @@ func read_mood(dt: float) -> void:
 	alert = ease_to(alert, 1.0 if b("alert") else 0.0, 9.0, dt)
 	look = ease_to(look, clampf(f("gaze"), -0.8, 0.8), 8.0, dt)
 
+func advance(delta: float) -> void:
+	var down: bool = grounded()
+	if down:
+		_ground = global_position.y
+	_stand = ease_to(_stand, 1.0 if down else 0.0, 22.0, delta)
+	super.advance(delta)
+
 # 다른 층의 요원을 눈과 총구로 따라간다. k 는 그럴 겨를이 있는 정도다(공격 동작을 하는 중이면 0). gun 은 총구가 따라가는 정도.
 func look_after(k: float, gun: float) -> void:
 	st.head += look * 0.72 * k
@@ -226,6 +237,14 @@ func _pose_dying(t: float, dt: float) -> void:
 		_gun_w *= 0.3
 		_gun_a = lerpf(_gun_a, roundf(_gun_a / PI) * PI, 0.5)
 	put(GUN, _gun_at, _gun_a)
+	if baked != "":
+		# 총을 놓친 손은 팔을 따라 늘어진다.
+		put(HAND_F, tip(FARM_F, Vector2(0.0, farm)), bone_angle(FARM_F) + LIMP)
+		put(HAND_B, tip(FARM_B, Vector2(0.0, farm)), bone_angle(FARM_B) + LIMP)
+		hide_bone(TIPS)
+		var on_floor: bool = grounded() if host != null else global_position.y >= _floor - 1.0
+		_stand = ease_to(_stand, 1.0 if on_floor else 0.0, 14.0, dt)
+		put(SHADE, Vector2((bones[HIP].z + bones[CHEST].z) * 0.5, 0.0), 0.0, _stand * lerpf(0.9, 1.5, clampf(t / 0.45, 0.0, 1.0)))
 
 # 발끝이나 뒤꿈치가 바닥 밑으로 들어간 만큼 발을 들어 올린다. 엎어질 때 발이 세워지기 때문이다.
 func _unsink(sole: Vector2, ang: float) -> Vector2:
@@ -301,10 +320,19 @@ func show_flash(muzzle: Vector2, k: float, col: Color, half: float) -> void:
 		_shot.half = Vector2(half, half * 0.8)
 		_shot.tint = col
 		_shot.play()
+		if baked != "":
+			# 구운 몸은 제 총구 불빛을 받는다. 벽과 옆에 선 인물도 함께 밝아진다.
+			var at: Vector2 = to_global(_on_body(tip(GUN, muzzle) + Vector2.from_angle(st.ga) * half * 0.5))
+			FxLight.flash(at, col.lerp(Color(1.0, 0.62, 0.26), 0.45), 2.0, 145.0, 0.13, 34.0, 22.0)
 	_shot_k = k
 	if _shot != null and _shot.visible:
 		# 불꽃의 뿌리는 그림 중심에서 반너비의 0.62 만큼 뒤에 있다.
 		seat(_shot, tip(GUN, muzzle) + Vector2.from_angle(st.ga) * half * 0.62, st.ga)
+
+# 인물 기준 좌표를 이 노드의 좌표로 옮긴다. 셰이더의 root 와 같은 계산이다.
+func _on_body(at: Vector2) -> Vector2:
+	var k: Vector2 = unscale()
+	return Vector2((at.x * squash.x + shift.x) * k.x, (at.y * squash.y + shift.y) * k.y)
 
 # st 를 뼈로 옮긴다.
 func solve() -> void:
@@ -335,6 +363,17 @@ func solve() -> void:
 	var far_sh: Vector2 = sh + Vector2(1.0, 0.2)
 	var hold: Vector2 = tip(GUN, grip_b)
 	reach(UARM_B, FARM_B, far_sh, (far_sh + st.off).lerp(hold, st.two), uarm, farm, -1.0)
+	if baked != "":
+		# 앞쪽 손은 총 손잡이를 쥐고 뒤쪽 손은 총 밑을 받치므로 총과 같은 각도로 선다.
+		put(HAND_F, Vector2(bones[GUN].z, bones[GUN].w), st.ga)
+		put(HAND_B, tip(FARM_B, Vector2(0.0, farm)), lerp_angle(bone_angle(FARM_B) + LIMP, st.ga, st.two))
+		bones[TIPS] = bones[HAND_B]
+		if st.two < 0.5:
+			hide_bone(TIPS)
+		# 발밑 그늘. 두 발 가운데에 깔리고 발이 뜨면 작아져 사라진다.
+		var low: float = minf(st.hip.x, minf(fr.x, bk.x))
+		var far: float = maxf(st.hip.x, maxf(fr.x, bk.x))
+		put(SHADE, Vector2((low + far) * 0.5 + 1.0, clampf(_ground - global_position.y, 0.0, 60.0)), 0.0, _stand * (0.62 + (far - low) / 44.0))
 
 # 발바닥 위치와 각도에서 발목 위치. 뒤꿈치를 들면 발볼을, 발끝을 들면 뒤꿈치를 축으로 돈다.
 func _ankle_of(sole: Vector2, ang: float) -> Vector2:

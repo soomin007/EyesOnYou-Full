@@ -19,6 +19,7 @@ const LIST: Array = [
 	["backdrop", [Mode.MESH]],
 	["wall_text", [Mode.RECT]],
 	["actor", [Mode.MESH]],
+	["actor_baked", [Mode.MESH]],
 	["interference", [Mode.RECT]],
 	["glitch", [Mode.RECT]],
 	["veil_vignette", [Mode.RECT]],
