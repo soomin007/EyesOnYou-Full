@@ -10,6 +10,7 @@ extends Node
 #   depth   카메라 자리마다 무엇이 어느 깊이에 보이는지만 적는다. 틈이나 겹침을 찾는 데 쓴다
 
 const Tracer: GDScript = preload("res://tools/bake/Tracer.gd")
+const StreetTracer: GDScript = preload("res://tools/bake/StreetTracer.gd")      # 야외와 지하의 재질을 쓰는 방
 const Kit: GDScript = preload("res://tools/bake/Kit.gd")
 
 const SCREEN := Vector2(1280.0, 720.0)
@@ -78,7 +79,7 @@ func _run() -> void:
 		print("[BAKE] DONE")
 		get_tree().quit()
 		return
-	var tr: RefCounted = Tracer.new()
+	var tr: RefCounted = (StreetTracer if bool(kit.street()) else Tracer).new()
 	t0 = Time.get_ticks_msec()
 	if not tr.open():
 		print("[BAKE] FAIL 셰이더를 만들지 못했다")
@@ -86,6 +87,8 @@ func _run() -> void:
 		return
 	print("[BAKE] 셰이더 %d ms" % (Time.get_ticks_msec() - t0))
 	tr.load_scene(data["prims"], data["nodes"], data["lamps"], data["marks"], kit.glyphs)
+	for i in kit.sky.size():
+		tr.option(20 + i, kit.sky[i])
 	for what in _job["do"]:
 		match str(what):
 			"parts":
@@ -179,7 +182,7 @@ func _parts(tr: RefCounted, parts: Array) -> void:
 		_options(tr, j)
 		tr.show(j["see"])
 		var t0: int = Time.get_ticks_msec()
-		var clean: Array = [[0, 2], [1, 5], [2, 3], [3, 5]] if bool(_job.get("clean", true)) else []
+		var clean: Array = j.get("clean", [[0, 2], [1, 5], [2, 3], [3, 5]]) if bool(_job.get("clean", true)) else []      # 잡음이 없는 먼 풍경은 자리 설정에서 비운다
 		var got: Array = tr.shoot(box.position, size, scale, Kit.par(float(j.get("z", 0.0))), spp, Tracer.BEAM if beam else Tracer.COLOR, clean, j.get("rects", []))
 		_save(str(j["name"]), got, ["color", "base", "shape"], {"x": box.position.x, "y": box.position.y, "w": size.x, "h": size.y, "scale": scale})
 		made += 1
