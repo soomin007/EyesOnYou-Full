@@ -96,7 +96,7 @@ for _g in range(1, 3):
     AGENT[f"wing{_g}"] = ("AGENT_WING", [-29, -11, 34, 18], [0.0], [_g, 0, 0, 0])
 for _fb in range(4):
     for _ms in range(4):
-        AGENT[f"gun{_fb}{_ms}"] = ("AGENT_GUN", [-10, -8, 30, 16], [0.0], [_fb, _ms, 0, 0])
+        AGENT[f"gun{_fb}{_ms}"] = ("AGENT_GUN", [-14, -11, 38, 21], [0.0], [_fb, _ms, 0, 0])
 
 GUARD: dict[str, tuple] = {
     "helmet": ("GUARD_HELMET", [-10, -15, 21, 19], [0.0], [0, 0, 0, 0]),
@@ -111,7 +111,7 @@ GUARD: dict[str, tuple] = {
     "grip": ("GUARD_HAND", [-7, -7, 15, 15], bends(45, 150, 8), [0, 0, 0, 0]),
     "palm": ("GUARD_HAND", [-7, -7, 15, 15], bends(30, 150, 9), [1, 0, 0, 0]),
     "tips": ("GUARD_HAND", [-7, -7, 15, 15], [0.0], [2, 0, 0, 0]),
-    "gun": ("GUARD_GUN", [-10, -8, 24, 17], [0.0], [0, 0, 0, 0]),
+    "gun": ("GUARD_GUN", [-13, -10, 33, 21], [0.0], [0, 0, 0, 0]),
 }
 
 # 정찰병 다음에 만든 적은 두 다리가 같은 그림을 쓴다. 먼 쪽 다리는 게임 셰이더가 깊이를 보고 어둡게 한다.
