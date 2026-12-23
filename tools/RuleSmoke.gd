@@ -65,6 +65,7 @@ extends Node
 #   ㉗ 멈춘 동안(12-23): 출구에 닿은 뒤, 보스의 등장, 보스가 쓰러진 뒤의 대화, ??? 방의 마지막 말에서 멈추면 아무것도 저절로 흘러가지
 #      않고, 계속하면 이어진다. 방에서 쓰는 타이머는 모두 멈추면 서는 것(create_timer 의 둘째 값 false)이다.
 #   ㉘ 대화 건너뛰기(12-23): 쏘던 손을 떼지 않은 채 대화가 열려도 통째로 넘어가지 않는다. 한 번 뗐다가 길게 누르면 건너뛴다.
+#   ㉙ 첫 완주의 기록 화면(12-23): 크레딧이 끝까지 올라가면 기록 화면이 6초 넘게 보이고, 그다음에 메뉴가 뜬다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -72,7 +73,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
-	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip"]
+	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2226,4 +2227,31 @@ func _held_skip_case() -> void:
 		_check("뗐다가 길게 누르면 건너뛴다", StoryDialogue.active == null and not get_tree().paused)
 		await _tap(key)
 	stage.queue_free()
+	await get_tree().process_frame
+
+# ㉙ 첫 완주에만 나오는 기록 화면. 크레딧을 끝까지 본 사람에게 보여야 한다.
+func _stinger_case() -> void:
+	RunStore.path = SMOKE_RUN
+	get_tree().current_scene = null
+	GameState.start_main_game()
+	GameState.playthrough_count = 1
+	GameState.observer_stinger_seen = false
+	SceneRouter.go(get_tree(), SceneRouter.CREDITS)
+	var page: Node = await _arrive(SceneRouter.CREDITS)
+	await get_tree().process_frame
+	page.set("_scroll_y", float(page.get("_content_height")) + 200.0)
+	Engine.time_scale = 8.0
+	var shown: float = 0.0
+	var clock: SceneTreeTimer = get_tree().create_timer(16.0)
+	while clock.time_left > 0.0 and not page.get("_menu_shown"):
+		await get_tree().process_frame
+		if page.get("_stinger_label") != null:
+			shown += get_process_delta_time()
+	Engine.time_scale = 1.0
+	_check("기록 화면을 읽을 시간이 있다", shown > 6.0, "%.2f초" % shown)
+	_check("그다음에 메뉴가 뜬다", page.get("_menu_shown") and GameState.observer_stinger_seen)
+	page.queue_free()
+	GameState.playthrough_count = 0
+	GameState.observer_stinger_seen = false
+	RunStore.path = RunStore.RUN_PATH
 	await get_tree().process_frame
