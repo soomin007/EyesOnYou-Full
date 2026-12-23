@@ -5,6 +5,7 @@ extends Node
 # 게임의 배치 자료(MapData)를 그대로 읽으므로 발판과 구덩이의 자리가 판정과 어긋나지 않는다.
 
 const Tracer: GDScript = preload("res://tools/bake/Tracer.gd")
+const StreetTracer: GDScript = preload("res://tools/bake/StreetTracer.gd")      # 야외와 지하의 재질을 쓰는 방
 const Kit: GDScript = preload("res://tools/bake/Kit.gd")
 
 func _ready() -> void:
@@ -25,7 +26,7 @@ func _run() -> void:
 	room.build(kit)
 	var data: Dictionary = kit.pack()
 	print("[BAKE] 도형 %d, 빛 %d, 얼룩 %d, 짓기 %d ms" % [data["n"], data["n_lamp"], data["n_mark"], Time.get_ticks_msec() - t0])
-	var tr: RefCounted = Tracer.new()
+	var tr: RefCounted = (StreetTracer if bool(kit.street()) else Tracer).new()
 	t0 = Time.get_ticks_msec()
 	if not tr.open():
 		print("[BAKE] FAIL 셰이더를 만들지 못했다")
@@ -33,6 +34,8 @@ func _run() -> void:
 		return
 	print("[BAKE] 셰이더 %d ms" % (Time.get_ticks_msec() - t0))
 	tr.load_scene(data["prims"], data["nodes"], data["lamps"], data["marks"], kit.glyphs)
+	for i in kit.sky.size():
+		tr.option(20 + i, kit.sky[i])
 	var o: Dictionary = room.setting()
 	var plan: Dictionary = {"anchor": [o["anchor_x"], o["anchor_y"]], "eye_y": o["eye_y"], "ground": room.GROUND, "view": o["view"], "home": [o["home_x"], o["sway"]], "rig": room.rig(), "layers": []}
 	var only: Array = job["only"]
@@ -81,10 +84,11 @@ func _options(tr: RefCounted, o: Dictionary, lay: Dictionary, lamps: int) -> voi
 	tr.option(0, Vector4(o["eye_y"], o["eye_d"], o["home_x"], o["sway"]))
 	tr.option(1, Vector4(o["anchor_x"], float(lay.get("lens", 0.0)), float(lay.get("focus", 0.0)), float(lay.get("near", 90.0))))
 	tr.option(2, Vector4(float(lamps), float(lay["see"]), float(Kit.SOLID | int(lay.get("also", 0))), float(lay.get("lights", o["lights"]))))
-	tr.option(3, Vector4(o["fog"], o["fog_g"], float(lay.get("fog_lights", o["fog_lights"])), float(lay.get("far", 6000.0))))
+	# 안개의 짙기는 층마다 따로 적을 수 있다. 아주 먼 층은 거리가 길어 방의 값으로는 안개에 다 묻히므로 fog 를 0 으로 두고 재질(M.FAR)이 공기 색을 섞는다.
+	tr.option(3, Vector4(float(lay.get("fog", o["fog"])), o["fog_g"], float(lay.get("fog_lights", o["fog_lights"])), float(lay.get("far", 6000.0))))
 	tr.option(4, lay.get("amb", o["amb"]))
-	tr.option(5, o["fog_tint"])
-	tr.option(6, o["fog_room"])
+	tr.option(5, lay.get("fog_tint", o["fog_tint"]))
+	tr.option(6, lay.get("fog_room", o["fog_room"]))
 	tr.option(7, Vector4(float(lay.get("ground", 0.0)), float(lay.get("hold", 0)), 0.0, 0.0))
 	# 다듬는 세기: x 밝기 차 허용, y 법선, z 평면에서 벗어난 거리, w 밝기 차의 바닥
 	tr.option(8, Vector4(4.0, 24.0, 1.2, 0.03))

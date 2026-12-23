@@ -6,9 +6,12 @@ extends RefCounted
 # 색은 선형 반사율로 적는다. 콘크리트 0.3, 어두운 칠 0.05~0.1, 눈 0.8 이 기준이다.
 
 enum S { BOX = 0, CYL = 1, BALL = 2, HBEAM = 8, CHANNEL = 9, ANGLE = 10, TUBE = 11, WAVE = 12, GRATE = 13, LADDER = 14, RAILING = 15, TRUSS = 16,
-	CONES = 17, CABLE = 18, CHAIN = 19, SHEAVE = 20, ROCK = 21, BOLTS = 22, ELBOW = 23, PLATES = 24, PIPE = 25, PERF = 26, CLOTH = 27, MESHWIRE = 28, STAIR = 29 }
-enum M { CONCRETE = 1, FLOOR, PAINT, STEEL, GALV, RUST, RUBBER, ROPE, LAMP, GLOW, WOOD, TARP, PLAIN, HOT }
-enum K { RUN = 0, SOOT, CRACK, STRIPE, HAZARD, GLYPH, POOL, SCUFF, OIL, DAMP, SPLASH, TYRE, PATCH, BLEACH }
+	CONES = 17, CABLE = 18, CHAIN = 19, SHEAVE = 20, ROCK = 21, BOLTS = 22, ELBOW = 23, PLATES = 24, PIPE = 25, PERF = 26, CLOTH = 27, MESHWIRE = 28, STAIR = 29,
+	ARCH = 40, HOLED, TAPER, CONE, VOLUTE, HEAP, BLADES, BUSH, COIL, BARBED, HELIX, CAR, NET, SLATS, RAGGED, TREAD, PRISM, RINGS, FAN, BREACH }      # 야외와 지하(gl/shape_street.comp)
+enum M { CONCRETE = 1, FLOOR, PAINT, STEEL, GALV, RUST, RUBBER, ROPE, LAMP, GLOW, WOOD, TARP, PLAIN, HOT,
+	BRICK = 20, TILE, ASPHALT, GRAVEL, WATER, TIN, IRON, BOARD, LEAF, PANE, FAR, SKY, CAR }      # 야외와 지하(gl/matter_street.comp)
+enum K { RUN = 0, SOOT, CRACK, STRIPE, HAZARD, GLYPH, POOL, SCUFF, OIL, DAMP, SPLASH, TYRE, PATCH, BLEACH,
+	WET = 20, MOSS, SALT, TIDE, POSTER, SPRAY, MOSAIC }      # 야외와 지하(gl/matter_street.comp)
 enum F { WALL = 0, TOP = 1, SIDE = 2 }     # 얼룩이 붙는 면: 보는 쪽을 향한 면, 위를 보는 면, 옆을 보는 면
 
 const SOLID: int = 1 << 16      # 빛을 막고 되비추는 것
@@ -16,6 +19,8 @@ const LENS: int = 1 << 17       # 등의 유리. 그림자를 만들지 않고 �
 const MOVER: int = 1 << 18      # 움직이는 것. 붙박이 그림에는 그림자를 남기지 않는다
 const GHOST: int = 1 << 19      # 눈에만 보이고 빛에는 없는 것(앞쪽 실루엣)
 const HOLD: int = 1 << 20       # 가림판. 층의 hold 에 적으면 첫 광선을 막되 그려지지 않는다
+const STREET: int = 20          # 재질과 얼룩은 이 번호부터, 도형은 이 두 배부터 야외와 지하의 셰이더가 맡는다
+const TAKES: Array[int] = [M.CONCRETE, M.FLOOR, M.PLAIN, M.BRICK, M.TILE, M.ASPHALT, M.GRAVEL, M.TIN, M.IRON]      # 따로 적지 않아도 얼룩을 받는 재질
 
 var layer: int = 1              # 지금 짓는 층(비트). 첫 광선은 굽는 층의 비트가 있는 것만 본다
 var kind: int = SOLID
@@ -25,6 +30,8 @@ var _k: Array = []
 var glyphs: Image = null
 var _glyph_at: Dictionary = {}
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+# 하늘의 색. 먼 풍경과 하늘 재질이 읽는다. parts/Night.gd 가 채운다(gl/matter_street.comp 의 SKY_ 참고).
+var sky: Array[Vector4] = [Vector4(0.0033, 0.0056, 0.0091, 0.55), Vector4(0.0104, 0.0156, 0.0220, 470.0), Vector4(0.0172, 0.0084, 0.0029, 95.0), Vector4.ZERO]
 
 func _init() -> void:
 	rng.seed = 20261223
@@ -43,7 +50,7 @@ func put(shape: int, at: Vector3, half: Vector3, mat: int, o: Dictionary = {}) -
 	_p.append({
 		"s": shape, "at": at, "h": half, "q": q, "r": float(o.get("r", 0.7)), "a": o.get("a", Vector4.ZERO), "b": o.get("b", Vector4.ZERO),
 		"tint": o.get("tint", Color(0.3, 0.3, 0.3)), "wear": float(o.get("wear", 0.4)), "seed": int(o.get("seed", rng.randi() & 1023)),
-		"m": mat, "bits": layer | kind, "takes": bool(o.get("takes", mat == M.CONCRETE or mat == M.FLOOR or mat == M.PLAIN)),
+		"m": mat, "bits": layer | kind, "takes": bool(o.get("takes", TAKES.has(mat))),
 	})
 	return _p.size() - 1
 
@@ -87,6 +94,16 @@ func load_glyphs(png: String, table: Dictionary) -> void:
 	for key in table:
 		var a: Array = table[key]
 		_glyph_at[str(key)] = Rect2(float(a[0]), float(a[1]), float(a[2]), float(a[3]))
+
+# 야외와 지하의 재질이나 도형이나 얼룩을 하나라도 썼는가. 쓰지 않은 방은 셰이더에 그 조각을 끼우지 않아 예전과 같은 속도로 굽는다.
+func street() -> bool:
+	for e in _p:
+		if int(e["m"]) >= STREET or int(e["s"]) >= STREET * 2:
+			return true
+	for e in _k:
+		if int(e["kind"]) >= STREET:
+			return true
+	return false
 
 # ── 싸기 ──────────────────────────────────────────────────
 

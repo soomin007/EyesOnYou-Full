@@ -26,6 +26,13 @@ struct Skin {
 	vec3 emit;
 };
 
+#ifdef STREET
+// 야외와 지하의 재질과 얼룩(matter_street.comp). 번호가 20 이상이면 그쪽으로 보낸다.
+void street(uint mt, uint i, vec3 lp, vec3 wp, vec3 wn, float edge, float seed, vec4 b, float wear, inout Skin s);
+vec3 street_plain(uint mt, vec3 c, vec4 b);
+void street_mark(int ty, vec2 d, vec2 h, vec2 u, vec4 c, vec4 col, vec4 k, float n1, float n2, float rim, inout Skin s);
+#endif
+
 // 위에서 흘러내린 줄. 칸마다 줄 하나가 제 길이만큼 흐른다. ph 는 줄이 시작하는 이음매의 간격.
 float runs(vec2 uv, float cw, float ph, float seed) {
 	float row = floor(uv.y / ph), col = floor(uv.x / cw), s = 0.0;
@@ -293,6 +300,9 @@ void marks(uint i, vec3 wp, vec3 n, inout Skin s) {
 			s.alb = mix(s.alb, col.rgb, a * (0.4 + 0.6 * n2));
 			s.hgt += 0.25 * a * n2;
 		}
+#ifdef STREET
+		else street_mark(ty, d, h, u, c, col, k, n1, n2, rim, s);
+#endif
 	}
 }
 
@@ -389,11 +399,14 @@ Skin look(uint i, vec3 lp, vec3 wp, vec3 wn, float edge) {
 		s.rough = 0.40;
 		s.emit = heat(prim[i].tint.rgb, up) * b.x;
 	}
+#ifdef STREET
+	else street(mt, i, lp, wp, wn, edge, seed, b, wear, s);
+#endif
 	if ((prim[i].m.w & 255u) > 0u) marks(i, wp, wn, s);
 	// 안전 표시에 쓰는 되쏘는 칠(칠의 b.z). 온 쪽으로 빛을 돌려보내므로 그늘에서도 보는 눈에 읽힌다. 벗겨진 자리와 먹줄은 그대로 어둡다.
 	if (mt == M_PAINT) s.emit += s.alb * (1.0 - s.metal) * b.z;
 	// 위를 보는 면에 앉은 먼지
-	if (mt != M_FLOOR && mt != M_LAMP && mt != M_GLOW && mt != M_HOT) {
+	if (mt != M_FLOOR && mt != M_LAMP && mt != M_GLOW && mt != M_HOT && mt < 20u) {      // 바깥의 것은 비가 씻어 내므로 재질마다 따로 셈한다
 		// 사람이 밟고 다니는 철판(wear 가 큰 칠)은 먼지가 앉을 새가 없다.
 		float dust = smoothstep(0.55, 0.95, -wn.y) * (0.45 + 0.4 * noise(lp * 0.4)) * (1.0 - exp(-edge * 0.6)) * (mt == M_PAINT ? 1.0 - 0.8 * smoothstep(0.6, 0.85, wear) : 1.0);
 		// 기름때(칠과 민무늬의 b.w). 위를 보는 면이 검게 절어 먼지가 앉지 않는다. 칠은 번들거리고 민무늬는 빛을 먹는다.
@@ -425,5 +438,8 @@ vec3 plain_color(uint i, vec3 wn) {
 	if (mt == M_STEEL || mt == M_GALV) return c * 0.55;
 	if (mt == M_LAMP) return vec3(0.4);
 	if (mt == M_GLOW || mt == M_HOT) return vec3(0.1);
+#ifdef STREET
+	if (mt >= 20u) return street_plain(mt, c, prim[i].b);
+#endif
 	return c * 0.75;
 }
