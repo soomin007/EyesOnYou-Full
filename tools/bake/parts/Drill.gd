@@ -227,6 +227,8 @@ func observation(x0: float, x1: float, y0: float, y1: float, z: float, o: Dictio
 	k.block(Vector3(x0 - 60.0, y1 + 24.0, back), Vector3(x1 + 60.0, y1 + 30.0, z - thick), Kit.M.PLAIN, {"tint": room * 0.6})
 	for s in [x0 - 66.0, x1 + 60.0]:
 		k.block(Vector3(float(s), y0 - 46.0, back), Vector3(float(s) + 6.0, y1 + 30.0, z - thick), Kit.M.PLAIN, {"tint": room * 0.8})
+	for e in [[x0 - 5.0, x0, "r"], [x1, x1 + 5.0, "l"]]:      # 창이 난 벽의 두께. 카메라가 옆에 서면 방의 불빛을 받은 옆면이 드러난다
+		k.solid(Vector3(float(e[0]), y0, z - thick), Vector3(float(e[1]), y1, z - 6.0), Kit.M.CONCRETE, skin(Parts.CONC, Vector4(0.0, 0.0, 0.6, 0.4), 53), {"sides": str(e[2])})
 	# 창틀과 세로살. 살의 간격은 고르지 않다
 	for e in [[Vector3(x0 - 5.0, y0 - 5.0, z - 6.0), Vector3(x1 + 5.0, y0, z + 3.0), 1.0], [Vector3(x0 - 5.0, y1, z - 6.0), Vector3(x1 + 5.0, y1 + 4.0, z + 4.0), 1.0], [Vector3(x0 - 5.0, y0 - 5.0, z - 6.0), Vector3(x0, y1 + 4.0, z + 3.0), 0.0], [Vector3(x1, y0 - 5.0, z - 6.0), Vector3(x1 + 5.0, y1 + 4.0, z + 3.0), 0.0]]:
 		p.plate(e[0], e[1], DARK, 0.55, float(e[2]))

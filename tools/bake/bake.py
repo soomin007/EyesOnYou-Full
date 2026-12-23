@@ -305,8 +305,9 @@ def one_part(d: Path, e: dict, look: dict) -> list[Part]:
     raw = read(d, name, "color")
     if p.kind == "beam":
         lit = tone(raw[..., :3] * float(own.get("gain", 1.0)), {**own, **PLAIN})
-        # 그림의 테두리에서 빛이 뚝 끊기면 네모난 줄이 선다. 서서히 지운다. 등이 있는 위쪽만 짧게 한다
-        lit = lit * soft_edge(lit.shape[0], 10.0 * p.scale, 26.0 * p.scale)[:, None, None] * soft_edge(lit.shape[1], 30.0 * p.scale, 30.0 * p.scale)[None, :, None]
+        # 그림의 테두리에서 빛이 뚝 끊기면 네모난 줄이 선다. 서서히 지운다. 등이 있는 위쪽만 짧게 한다. 방 파일이 빛줄기마다 다른 길이를 적을 수 있다(Bake.gd 의 _beam)
+        top, foot, side = [float(v) * p.scale for v in e.get("soft", [10.0, 26.0, 30.0])]
+        lit = lit * soft_edge(lit.shape[0], top, foot)[:, None, None] * soft_edge(lit.shape[1], side, side)[None, :, None]
         lit = np.maximum(lit - FAINT, 0.0)                         # 보이지 않게 옅은 데는 0 으로 깎아 그 조각을 버린다
         p.rgba = np.concatenate([lit, np.zeros_like(raw[..., 3:4])], -1)
         return [p]
@@ -489,6 +490,7 @@ class Piece:
     def __init__(self, part: Part, panels: list[dict], key: float, share: float = 1.0) -> None:
         self.part, self.panels, self.key, self.share = part, panels, key, share
         self.cut = False                                           # 뒤 끝이 앞면과 만나는 자리에서 잘렸다. 그 끝을 부드럽게 지운다
+        self.begun = False                                         # 앞 끝이 잘린 자리에서 시작한다. 앞 조각의 지워진 끝 밑으로 조금 들어간다
         self.after: float | None = None                            # 빛줄기가 놓이는 깊이
 
     def z_range(self) -> tuple[float, float]:
@@ -644,8 +646,9 @@ def split(solid: list[Part], cuts: dict[int, set[float]]) -> tuple[list[Piece], 
                     break
         mine.append((rest, False))
         of[i] = []
-        for q, cut in mine:
+        for n, (q, cut) in enumerate(mine):
             c = Piece(p, q, 0.0)
+            c.begun = n > 0
             c.key = c.z_range()[0] + 0.01 + top
             c.cut = cut
             of[i].append(len(pieces))
@@ -1142,7 +1145,8 @@ def stretch(piece: Piece) -> list[dict]:
     q["t1"] += s * more
     q["p1"] += b * s * more
     q = out[0]
-    if not q["lip"] and piece.part.side != "x":                   # 앞이 잘린 조각. 사이에 끼는 앞면 밑으로 조금 들어간다
+    # 앞이 잘린 조각은 사이에 끼는 앞면 밑으로 조금 들어간다. 비스듬히 접은 면(x)은 제 앞 끝에서 늘리지 않고 잘린 데서만 늘린다. 늘리지 않으면 두 조각 사이로 뒤의 하늘이 실금처럼 비친다
+    if piece.begun or (not q["lip"] and piece.part.side != "x"):
         s = 1.0 if q["t1"] > q["t0"] else -1.0
         b = (q["p1"] - q["p0"]) / (q["t1"] - q["t0"])
         more = min(EXTRA, STEEP / max(abs(b), 1e-9))
