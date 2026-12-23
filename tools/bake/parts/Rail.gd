@@ -118,7 +118,8 @@ func platform(x0: float, x1: float, y: float, foot: float, z0: float, z1: float 
 		from = to
 
 # 끊어져 남은 승강장 조각. 토막 난 바닥판을 콘크리트 받침벽이 받친다. y 는 밟는 윗면이다. cut 은 slab() 과 같다.
-func fragment(x0: float, x1: float, y: float, foot: float, z0: float, z1: float = 6.4, cut: int = 0) -> void:
+# o: clear([[x0, x1], ...] 받침벽을 세우지 않을 구간. 대피 칸의 입구를 막지 않게 한다)
+func fragment(x0: float, x1: float, y: float, foot: float, z0: float, z1: float = 6.4, cut: int = 0, o: Dictionary = {}) -> void:
 	slab(x0, x1, y, z0, z1, cut, {"thick": 13.0, "bite": 20.0})
 	var d: RandomNumberGenerator = dice(Vector3(x0, y, foot))
 	var w: float = x1 - x0
@@ -126,6 +127,11 @@ func fragment(x0: float, x1: float, y: float, foot: float, z0: float, z1: float 
 	for i in n:
 		var c: float = x0 + w * (float(i) + 0.5) / float(n) + d.randf_range(-10.0, 10.0)
 		var half: float = d.randf_range(13.0, 19.0)
+		var free: bool = true
+		for q in o.get("clear", []):
+			free = free and (c + half < float(q[0]) or c - half > float(q[1]))
+		if not free:
+			continue
 		k.put(Kit.S.ROCK, Vector3(c, (y + 11.0 + foot + 6.0) * 0.5, (z0 + z1) * 0.5 - 8.0), Vector3(half, (foot + 6.0 - y - 11.0) * 0.5, (z1 - z0) * 0.5 - 12.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.6, "a": Vector4(4.0, 14.0, 0.0, 0.0), "r": 1.0, "b": Vector4(0.0, 0.0, 1.0, 0.6)})
 
 # 바닥보다 높은 선로를 받치는 콘크리트 다리. 객차의 지붕이 홀 바닥에서 200px 넘게 올라가야 할 때 그 밑을 채운다. y 는 레일의 윗면, foot 은 홀의 바닥, z1 은 그 위에 세울 객차의 z1 과 같은 값이다.

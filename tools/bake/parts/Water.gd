@@ -188,7 +188,9 @@ func drain_grate(x0: float, x1: float, y: float, z0: float, z1: float, o: Dictio
 		k.rect_light(c - dir * 210.0, Vector3(7.0, 0.0, 0.0), Vector3(0.0, 0.0, 7.0), dir, AMBER, power, 9.0 + rad_to_deg(atan((x1 - x0) * 0.5 / 210.0)), 18.0 + rad_to_deg(atan((x1 - x0) * 0.5 / 210.0)), int(o.get("group", 1)))
 
 # 열린 맨홀에서 곧게 떨어지는 빛 한 줄기. y 는 천장의 아랫면이고, 위로 up 만큼 벽돌 목이 있다. 부르는 쪽은 반지름 r 만큼 천장을 비워 둔다.
-# o: up(60), power(3200), spread(빛줄기의 벌어진 각 5), group(1), rungs(목의 디딤쇠. true)
+# 곧게 떨어지면 바닥에만 둥근 자국이 생기고 줄기는 거의 보이지 않는다. 벽 쪽으로 조금 기울이면(back 0.12) 빛이 벽을 길게 훑어 줄기로 읽힌다. 세로 방에서는 이쪽을 쓴다.
+# 기울인 빛은 벽에 비스듬히 닿아 약하므로 power 를 크게 준다(깊이 900px 의 벽이 밝게 읽히는 값이 180000 이다).
+# o: up(60), power(3200), spread(빛줄기의 벌어진 각 5), lean 과 back(1px 내려갈 때 옆과 벽 쪽으로 가는 양. 0), group(1), rungs(목의 디딤쇠. true)
 func light_well(x: float, y: float, z: float, r: float = 13.0, o: Dictionary = {}) -> void:
 	var up: float = float(o.get("up", 60.0))
 	k.put(Kit.S.TUBE, Vector3(x, y - up * 0.5, z), Vector3(r + 7.0, up * 0.5 + 1.0, r + 7.0), Kit.M.BRICK, {"tint": BRICK, "a": Vector4(7.0, 0.0, 0.0, 0.0), "b": Vector4(9.0, 5.6, 1.0, 0.7)})
@@ -199,7 +201,8 @@ func light_well(x: float, y: float, z: float, r: float = 13.0, o: Dictionary = {
 			rung(x, ry, z - r + 0.6, 6.0)
 			ry -= 10.0
 	var spread: float = float(o.get("spread", 5.0))
-	k.rect_light(Vector3(x, y - up - 160.0, z), Vector3(4.0, 0.0, 0.0), Vector3(0.0, 0.0, 4.0), Vector3(0.0, 1.0, 0.0), AMBER, float(o.get("power", 3200.0)), spread, spread + 3.0, int(o.get("group", 1)))
+	var dir := Vector3(float(o.get("lean", 0.0)), 1.0, -float(o.get("back", 0.0))).normalized()
+	k.rect_light(Vector3(x, y - up * 0.5, z) - dir * (up * 0.5 + 160.0), Vector3(4.0, 0.0, 0.0), Vector3(0.0, 0.0, 4.0), dir, AMBER, float(o.get("power", 3200.0)), spread, spread + 3.0, int(o.get("group", 1)))
 
 # 벽에 박은 디딤쇠 하나
 func rung(x: float, y: float, z: float, half: float = 7.0, tint: Color = RUSTY) -> void:
