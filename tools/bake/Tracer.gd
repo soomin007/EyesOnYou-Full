@@ -28,7 +28,7 @@ func open() -> bool:
 	rd = RenderingServer.create_local_rendering_device()
 	if rd == null:
 		return false
-	_opt.resize(24 * 4)
+	_opt.resize(32 * 4)
 	_opt.fill(0.0)
 	_trace = _compile(["base", "shape", "matter", "trace"])
 	_clean = _compile(["base", "clean"])

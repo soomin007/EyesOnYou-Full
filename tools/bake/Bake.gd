@@ -91,8 +91,9 @@ func _name(jobs: Array, zones: Dictionary) -> Array:
 		var head: String = str(j["sprite"]) if str(j["sprite"]) != "" else str(j["zone"])
 		head += "_%s" % (str(j["side"]) if j.has("side") else "z%d" % int(-float(j["z"])))
 		seen[head] = int(seen.get(head, 0)) + 1
-		# 멀리 있는 것은 작게 보이므로 그만큼 줄여 굽는다. 어느 깊이에서나 물건의 1px 에 드는 화소의 수가 같아진다
-		j["scale"] = snappedf(float(j.get("scale", 2.0)) * (1.0 - Kit.par(float(j["z"]) if j.has("z") else float(j["knots"][0][1]))), 0.01)
+		# 멀리 있는 것은 작게 보이므로 그만큼 줄여 굽는다. 어느 깊이에서나 물건의 1px 에 드는 화소의 수가 같아진다.
+		# 다만 0.4 배 밑으로는 줄이지 않는다. 하늘처럼 아주 먼 것은 화면을 가득 채우므로 더 줄이면 뭉개진다
+		j["scale"] = snappedf(float(j.get("scale", 2.0)) * maxf(0.4, 1.0 - Kit.par(float(j["z"]) if j.has("z") else float(j["knots"][0][1]))), 0.01)
 		j["name"] = head if int(seen[head]) == 1 else "%s_%d" % [head, seen[head]]
 		out.append(j)
 	return out
@@ -201,10 +202,11 @@ func _options(tr: RefCounted, j: Dictionary) -> void:
 	tr.option(1, Vector4(float(j.get("z", 0.0)), float(j.get("lens", 0.0)), float(j.get("focus", 0.0)), float(j.get("near", 90.0))))
 	var also: int = Kit.MOVER if str(j.get("sprite", "")) != "" else 0
 	tr.option(2, Vector4(float(_lamps), float(Kit.SEE), float(Kit.SOLID | also), float(j.get("lights", o["lights"]))))
-	tr.option(3, Vector4(o["fog"], o["fog_g"], float(j.get("fog_lights", o["fog_lights"])), float(j.get("far", 6000.0))))
+	# 안개는 자리마다 따로 적을 수 있다. 아주 먼 자리는 방의 값으로는 안개에 다 묻힌다
+	tr.option(3, Vector4(float(j.get("fog", o["fog"])), o["fog_g"], float(j.get("fog_lights", o["fog_lights"])), float(j.get("far", 6000.0))))
 	tr.option(4, j.get("amb", o["amb"]))
-	tr.option(5, o["fog_tint"])
-	tr.option(6, o["fog_room"])
+	tr.option(5, j.get("fog_tint", o["fog_tint"]))
+	tr.option(6, j.get("fog_room", o["fog_room"]))
 	var planes: Array = j.get("planes", [])
 	var rows: Array = []
 	if not one and j.has("knots"):
@@ -217,7 +219,7 @@ func _options(tr: RefCounted, j: Dictionary) -> void:
 		tr.option(13 + i, planes[i] if i < planes.size() else Vector4.ZERO)
 		var a: Vector2 = rows[i * 2] if i * 2 < rows.size() else Vector2.ZERO
 		var b: Vector2 = rows[i * 2 + 1] if i * 2 + 1 < rows.size() else Vector2.ZERO
-		tr.option(18 + i, Vector4(a.x, a.y, b.x, b.y))
+		tr.option(24 + i, Vector4(a.x, a.y, b.x, b.y))
 	# 다듬는 세기: x 밝기 차 허용, y 법선, z 평면에서 벗어난 거리, w 밝기 차의 바닥
 	tr.option(8, Vector4(4.0, 24.0, 1.2, 0.03))
 	tr.option(9, Vector4(6.0, 6.0, 2.5, 0.10))

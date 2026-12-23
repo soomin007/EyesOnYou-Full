@@ -183,6 +183,7 @@ def look_of(room: str) -> dict:
 
 
 FAINT = 0.009                                                      # 화면 색으로 두 단계 남짓
+AWAY = ("sky", "far")                                              # 초점 밖의 먼 자리. 여러 깊이를 한 장에 모으고, 폭발의 빛을 덜 받는다
 PLAIN = {"lift": 0.0, "open": 1.0}                                 # 더하는 빛은 그늘을 띄우지 않는다. 띄우면 빛줄기의 둘레가 뿌옇게 넓어진다
 
 
@@ -942,7 +943,7 @@ def slips(d: Path, order: list[Piece], cams: list[tuple[float, float]], out: Pat
     k = 1.0
     bad = []
     share, apart, leaks, slim = [], [], 0, 0
-    away = np.array([p.part.zone == "far" for p in order] + [False])
+    away = np.array([p.part.zone in AWAY for p in order] + [False])
     for i, cam in enumerate(cams):
         raw = read(d, f"depth_{i}", "color")                       # [시차, 그림 번호, 무엇이든 맞았는가, 옆면을 따로 굽는 덩어리인가]
         hit, true = raw[..., 2] > 0.5, raw[..., 0]
@@ -976,7 +977,7 @@ def slips(d: Path, order: list[Piece], cams: list[tuple[float, float]], out: Pat
                 continue
             m = lab == j
             which = np.bincount(name[m] + 1).argmax() - 1
-            if which >= 0 and order[which].part.zone == "far" and float(np.median(off[m])) < 12.0:
+            if which >= 0 and order[which].part.zone in AWAY and float(np.median(off[m])) < 12.0:
                 continue
             part = order[which].part.name if which >= 0 else "(빈 곳)"
             bad.append((int(stat[j, 4] / k / k), cam, (int(stat[j, 0] / k), int(stat[j, 1] / k), int(stat[j, 2] / k), int(stat[j, 3] / k)), part,
@@ -1310,7 +1311,7 @@ def surface(p: Part, d: Path) -> tuple[np.ndarray, np.ndarray | None]:
         rgb = bleed(rgb / np.maximum(al, 0.02)[..., None], al)
         body = bleed(body, al)
     body = cv2.resize(body, ((p.w + 1) // 2, (p.h + 1) // 2), interpolation=cv2.INTER_AREA)
-    if p.zone == "far":                                            # 흐린 가장자리에는 표본의 잡음이 남는다. 눈에는 띄지 않으면서 파일만 키우므로 고른다
+    if p.zone in AWAY:                                             # 흐린 가장자리에는 표본의 잡음이 남는다. 눈에는 띄지 않으면서 파일만 키우므로 고른다
         al = cv2.GaussianBlur(al, (0, 0), 0.8)
     return np.concatenate([np.sqrt(np.clip(rgb, 0.0, 1.0)), al[..., None]], -1).astype(np.float32), body
 
@@ -1441,7 +1442,7 @@ def cmd_pack(a: argparse.Namespace) -> int:
         p = piece.part
         if not draw or draw[-1]["page"] != f"a{page}" or draw[-1]["sprite"] != p.sprite:
             draw.append({"page": f"a{page}", "sprite": p.sprite, "parts": []})
-        flag = (FLAG["floor"] if p.look == "floor" else 0) | (FLAG["far"] if p.zone == "far" else 0) | (FLAG["add"] if p.add else 0) | (FLAG["beam"] if p.kind == "beam" else 0)
+        flag = (FLAG["floor"] if p.look == "floor" else 0) | (FLAG["far"] if p.zone in AWAY else 0) | (FLAG["add"] if p.add else 0) | (FLAG["beam"] if p.kind == "beam" else 0)
         if p.axis >= 0 and not p.add:
             flag |= FLAG["x"] if p.axis == 0 else FLAG["y"]
         groups: dict[int, list] = {}
