@@ -137,9 +137,11 @@ func duct(pts: Array, r: float, o: Dictionary = {}) -> void:
 				var w: float = deg_to_rad(float(q))
 				rings.append([c + (d * sin(w) - e * cos(w)) * bend, d * cos(w) + e * sin(w), 1.1, r + 1.0, tint * 0.84])
 	var end: Vector3 = pts[pts.size() - 1]
+	var flange: Array = []      # 옆벽에 볼트로 물린 덮개
 	if bool(o.get("wall", false)):
 		var d: Vector3 = (end - (pts[pts.size() - 2] as Vector3)).normalized()
-		rings.append([end - d * 3.0, d, 3.0, r + 5.0, tint * 0.80])
+		flange = [end - d * 3.5, d, 3.5, r + 5.0, tint * 0.72]
+	var fat: Array = tubes.filter(func(e: Array) -> bool: return r >= 30.0 and absf((e[0] as Vector3).y - (e[1] as Vector3).y) < 1.0 and absf((e[0] as Vector3).x - (e[1] as Vector3).x) >= 40.0)      # 통을 겹칠 토막
 	for x in o.get("hang", []):      # 관을 한 바퀴 감아 천장에 매단 띠쇠
 		for e in tubes:
 			var a: Vector3 = e[0]
@@ -154,23 +156,34 @@ func duct(pts: Array, r: float, o: Dictionary = {}) -> void:
 	for i in range(from, k._p.size()):      # 아연 철판은 저절로 얼룩을 받지 않는다. 덕트에는 글자를 칠하므로 받게 한다
 		k._p[i]["takes"] = true
 	for e in rings:
-		_ring(e)
+		if not fat.any(_on.bind(e)):      # 통이 겹치는 자리의 테는 통에만 담는다. 두 번 담으면 줄이 겹으로 보인다
+			_ring(e)
+	if not flange.is_empty() and r < 30.0:
+		_ring(flange)
 	k.uncard()
-	for e in tubes if r >= 30.0 else []:
+	if not flange.is_empty() and r >= 30.0:
+		k.barrel(end.x - 7.0, end.x + 7.0, end.y, end.z, r + 5.0)
+		_ring(flange)
+		k.unfold()
+	for e in fat:
 		var a: Vector3 = e[0]
 		var b: Vector3 = e[1]
-		if absf(a.y - b.y) > 1.0 or absf(a.x - b.x) < 40.0:
-			continue
 		var x0: float = minf(a.x, b.x)
 		var x1: float = maxf(a.x, b.x)
 		k.barrel(x0 - 1.0, x1 + 1.0, a.y, a.z, r)
 		rod(a, b, r, tint, Kit.M.GALV, {"b": CLEAN, "takes": true})
 		for q in rings:
-			var c: Vector3 = q[0]
-			if absf((q[1] as Vector3).x) > 0.99 and absf(c.y - a.y) < 1.0 and c.x > x0 and c.x < x1:
+			if _on(e, q):
 				_ring(q)
 		k.unfold()
 	settle(was)
+
+# 테 q 가 곧은 토막 e 위에 있는가
+func _on(e: Array, q: Array) -> bool:
+	var c: Vector3 = q[0]
+	var a: Vector3 = e[0]
+	var b: Vector3 = e[1]
+	return absf((q[1] as Vector3).x) > 0.99 and absf(c.y - a.y) < 1.0 and c.x > minf(a.x, b.x) and c.x < maxf(a.x, b.x)
 
 func _ring(e: Array) -> void:
 	var c: Vector3 = e[0]
