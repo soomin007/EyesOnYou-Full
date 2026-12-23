@@ -149,6 +149,7 @@ python tools/bake/bake.py seams freight_lift_0                           # 게�
 | `tools/bake/parts/Water.gd` | 하수도와 펌프장 |
 | `tools/bake/parts/Ruin.gd` | 철거 현장 |
 | `tools/bake/parts/Drill.gd` | 훈련장 |
+| `tools/bake/parts/Cool.gd` | 막 2의 냉각동과 응축실. `Common.gd`를 물려받는다. |
 | `tools/bake/parts/Night.gd` | 밤하늘과 먼 풍경 |
 | `tools/bake/gl/matter_street.comp`, `shape_street.comp` | 위의 부품이 쓰는 재질과 도형의 계산. 이 재질을 하나라도 쓴 방만 이 셰이더로 굽는다. |
 | `tools/bake/start_room.py` | 이 절에 적힌 토막으로 방의 첫 모습을 만든다. |
@@ -529,6 +530,21 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 | `ply_wall(x0, y, z, 장, 줄, [[차례, "door"]])`, `sandbags(x, y, z, n, 줄)`, `target_rail(x0, x1, y, z, 천장)`, `paper_target(x, y, z, 크기)` | 합판 벽, 모래주머니, 표적 레일과 종이 표적 |
 | `blast_bay(x0, x1, y, z)`, `lockers(x, y, z, n)`, `observation(x0, x1, y0, y1, z, {power 260})` | 폭파 칸, 옷장, 관찰실의 긴 창 |
 
+**냉각동과 응축실(`Cool.gd`)**
+
+막 2의 주된 빛은 형광등이다. 비추는 빛의 색은 `Cool.WHITE`, 켜진 관은 `Cool.TUBE`로 적고, 기계의 칠은 `MACHINE`, 강판 벽은 `PANEL`, 덕트의 철판은 `SHEET`를 쓴다. 호박색은 나가는 문에서만 나온다.
+
+| 부르는 법 | 무엇 |
+|---|---|
+| `louver(x0, x1, y0, y1, z, 기울기, {pitch, chord, posts, link, stuck})`, `actuator(자리, 막대가 있는 쪽, 길이)` | 바깥 공기를 들이는 댐퍼와 그것을 여닫는 전동기. `stuck`에 `{줄: 기울기}`를 주면 그 날개만 걸려 있다 |
+| `filter_bank(x0, y1, z, 칸, 줄, 칸의 크기, 칸마다의 때와 빛)`, `filter(자리, 반 크기, 때)` | 필터를 끼운 벽, 빼 둔 필터 하나 |
+| `duct(점들, r, {hang, top, wall})`, `reducer(x0, x1, y, z, r0, r1)`, `intake_box(x, 반 너비, y0, y1, z0, z1)`, `plenum(lo, hi, 이음매)` | 둥근 덕트, 굵기가 바뀌는 토막, 벽에서 나오는 함, 공기를 모으는 큰 함. 덕트가 옆벽으로 들어가면 마지막 점을 벽에 두고 `wall`을 켠다 |
+| `fan_cell(x, y, r, 칸의 반 크기, z)`, `wheel(x, y, r, z, 날개 수)` | 송풍기의 구멍과 창살, 따로 도는 날개 |
+| `panels(이음매의 x들, y0, y1, z, 뚫을 네모들)`, `sash(x0, x1, y0, y1, z, 세로 살, 가로 살)`, `steel(a, b, 반 너비, 반 두께)` | 강판 벽, 유리벽의 틀, 굵은 H 형강 |
+| `mast_deck(기둥 x, x0, x1, y, foot, head)`, `scissor(x0, x1, y, foot)`, `hung(x0, x1, y, 천장, 막대의 x들)` | 기둥에 매달린 점검 발판, 가위처럼 접히는 작업대, 천장에 매단 창살 발판 |
+| `batten(자리, 반 길이, 세기, 비추는 쪽, 천장)`, `gauge(자리, r, 바늘)`, `pilot(자리, 켜짐)` | 형광등, 계기, 작은 표시등 |
+| `tower(x0, x1, y0, foot, z0, z1, 칸, 색)`, `undercroft(map, 등, 채움 빛, {piers, lamps, valves})` | 먼 마당의 냉각탑, 바닥 밑의 통로 |
+
 **밤하늘과 먼 풍경(`Night.gd`)**
 
 | 부르는 법 | 무엇 |
@@ -572,6 +588,7 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 | `TIN` | 한 장의 너비, 길이, 녹, 칠한 함석인가. 도형 `WAVE`에 `a` (7.4, 1.5)와 함께 쓴다. | (0.42, 0.43, 0.44), 칠한 것은 (0.085, 0.125, 0.130) |
 | `IRON` | 판의 너비, 높이, 녹물, 남은 칠 | (0.080, 0.092, 0.090) |
 | `BOARD` | 널의 폭(0이면 상자 하나가 한 장), 갈라짐, 시멘트 자국, 젖음 | (0.175, 0.142, 0.106) |
+| `GALV` | 녹(-0.6이면 새것), 아연의 꽃무늬를 지우는 정도(0 그대로, 1 매끈함) | 덕트는 (0.300, 0.310, 0.306). 지름이 사람보다 큰 덕트는 둘째 값을 1로 적어야 붓 자국처럼 보이지 않는다 |
 | `PANE` | 켜진 불(0.3~0.6), 깨짐, 먼지, 속의 모습(1 맨 유리, 2 커튼, 3 블라인드, 4 선반) | 불의 색 |
 | `LEAF`(도형 `BUSH`) | 덤불은 (0.030, 0.042, 0.022), 풀은 (0.040, 0.050, 0.024) 색으로 쓴다. | |
 
