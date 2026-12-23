@@ -32,7 +32,7 @@ func track(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> int:
 	else:
 		top = _open(Vector3(x0, y - 1.6, z - 46.0), Vector3(x1, y + 5.6, z + 46.0), {"sides": "t", "look": "floor", "tol": 6.0, "hollow": true})
 	if bed > 0.0:
-		k.block(Vector3(x0, y + 1.2, z - wide), Vector3(x1, y + bed, z + wide), Kit.M.GRAVEL, {"tint": Color(0.105, 0.092, 0.078), "b": Vector4(1.0, 5.0, 0.12, 0.45), "seed": 11})
+		k.block(Vector3(x0, y + 1.2, z - wide), Vector3(x1, y + bed, z + wide), Kit.M.GRAVEL, {"tint": o.get("tint", Color(0.105, 0.092, 0.078)), "b": Vector4(1.0, 5.0, float(o.get("wet", 0.12)), 0.45), "seed": 11})
 	var x: float = x0 + 9.6
 	var i: int = 0
 	while x < x1 - 3.0:      # 침목. 기름에 절고, 몇은 기울거나 갈라졌다
@@ -245,13 +245,32 @@ func roundel(x: float, y: float, z: float, r: float = 46.0, o: Dictionary = {}) 
 # ── 터널 ──────────────────────────────────────────────────
 
 # 벽과 천장이 만나는 귀퉁이를 둥글게 메운 콘크리트. x0~x1 로 길게 이어진다. (y0, z0) 이 벽과 천장이 만나는 모서리다.
+# 굽은 면은 깊이가 하나가 아니다. 한 장으로 구우면 화면 끝에서 벽과 6px 까지 어긋나 미끄러지므로, 앞뒤로 16px 마다 가로로 잘라 저마다의 깊이에 둔다.
+# 맨 아랫줄은 벽에 거의 붙은 채 길게 이어지므로 한 번 더 나눈다.
 func haunch(x0: float, x1: float, y0: float, z0: float, r: float, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
-	var opt: Dictionary = {"rot": Vector3(0.0, 90.0, 0.0), "tint": Parts.CONC_DARK * 0.9, "a": Vector4(-r * 0.5, r * 0.5, r, 0.0), "b": Vector4(0.0, 0.0, 0.9, 0.7), "takes": true}
+	var opt: Dictionary = {"rot": Vector3(0.0, 90.0, 0.0), "tint": Parts.CONC_DARK * 0.9, "b": Vector4(0.0, 0.0, 0.9, 0.7), "takes": true}
 	opt.merge(o, true)
-	k.card(z0 + r * 0.4)      # 굽은 면은 깊이가 하나가 아니다. 가장 많이 보이는 데에 맞춘다
-	k.put(Kit.S.HOLED, Vector3((x0 + x1) * 0.5, y0 + r * 0.5, z0 + r * 0.5), Vector3(r * 0.5, r * 0.5, (x1 - x0) * 0.5), int(o.get("mat", Kit.M.CONCRETE)), opt)
-	k.uncard()
+	var many: int = maxi(1, int(ceil(r / 16.0)))
+	var low: float = y0 + r      # 이 줄의 아래 끝
+	var cuts: Array = [0.0, r * 0.3 / float(many)]
+	for i in many:
+		cuts.append(r * float(i + 1) / float(many))
+	for i in cuts.size() - 1:
+		var za: float = float(cuts[i])
+		var zb: float = float(cuts[i + 1])
+		var high: float = y0 + r - sqrt(maxf(0.0, r * r - (r - zb) * (r - zb)))
+		if i == cuts.size() - 2:
+			high = y0
+		# 상자에서 원통을 파낸 도형이다. 파낸 자리는 어느 줄에서나 같은 원통(y0 + r, z0 + r)이다. 
+		# 상자는 아랫줄이 끝난 깊이에서 시작한다. 벽에서부터 채우면 줄마다 아래로 잘린 면이 제 그림에 검게 담겨 아랫줄을 덮는다
+		var half := Vector3((zb - za) * 0.5 + 1.0, (low - high) * 0.5, (x1 - x0) * 0.5)
+		var at := Vector3((x0 + x1) * 0.5, (low + high) * 0.5, z0 + (za + zb) * 0.5)
+		opt["a"] = Vector4(at.z - (z0 + r), y0 + r - at.y, r, 0.0)
+		k.card(z0 + (za + zb) * 0.5)
+		k.put(Kit.S.HOLED, at, half, int(o.get("mat", Kit.M.CONCRETE)), opt.duplicate())
+		k.uncard()
+		low = high
 	settle(was)
 
 # 터널의 단면을 받치는 뼈대 하나. 뒷벽의 기둥, 둥근 귀퉁이, 천장의 보가 한 몸이다. x 는 가운데, y0 은 천장, y1 은 바닥, z0 은 벽면이다.
@@ -291,21 +310,54 @@ func rib(x: float, y0: float, y1: float, z0: float, o: Dictionary = {}) -> void:
 # 벽에 뚫린 아치 통로. 양옆으로 r + 24, 바닥에서 leg + r + 24 까지의 벽을 이 조각이 대신한다. 대신한 네모를 돌려주므로 wall_with 의 gaps 에 넘긴다.
 # x 는 가운데, y 는 바닥, z 는 벽면, r 은 아치의 반지름, leg 는 곧은 기둥의 높이, deep 은 통로의 깊이다. 통로 너머는 부르는 쪽이 세운다.
 # o: mat(Kit.M.CONCRETE), tint, ring(테의 재질. Kit.M.CONCRETE), b, skin(벽의 재질값)
+# 안쪽 면은 앞뒤로 썰어 저마다의 깊이에 둔다(_throat). 정면에서 본 한 장에 담으면 옆에서 볼 때 두꺼운 벽이 판자처럼 보인다.
 func portal(x: float, y: float, z: float, r: float = 40.0, leg: float = 46.0, deep: float = 90.0, o: Dictionary = {}) -> Rect2:
 	var was: int = k._p.size()
 	var w: float = r + 24.0
 	var h: float = (leg + r + 24.0) * 0.5
 	var mat: int = int(o.get("mat", Kit.M.CONCRETE))
 	var face: Dictionary = {"tint": o.get("tint", Parts.CONC_DARK), "a": Vector4(0.0, h - leg, r, leg + 4.0), "b": o.get("b", Vector4(0.0, 0.0, 0.9, 0.7)), "takes": true}.merged(o.get("skin", {}), true)
-	k.put(Kit.S.HOLED, Vector3(x, y - h, z - 13.0), Vector3(w, h, 13.0), mat, face)      # 벽의 앞면이 되는 테와 그 뒤로 이어지는 속
-	k.put(Kit.S.HOLED, Vector3(x, y - h, z - 0.5 - deep * 0.5), Vector3(w, h, deep * 0.5 - 0.5), mat, face)
+	k.put(Kit.S.HOLED, Vector3(x, y - h, z - 1.5), Vector3(w, h, 1.5), mat, face)      # 벽의 앞면. 속은 _throat 가 짓는다
+	_throat(x, y, z - 3.0, r, leg, deep - 3.0, mat, face)
 	var ring: int = int(o.get("ring", Kit.M.CONCRETE))
 	var th: float = 9.0
 	k.put(Kit.S.ARCH, Vector3(x, y - leg - (r + th) * 0.5, z + 0.6), Vector3(r + th, (r + th) * 0.5, 2.8), ring, {"tint": Parts.CONC_DARK * 0.8 if ring == Kit.M.CONCRETE else Color(0.140, 0.093, 0.076), "a": Vector4(th, r + th, 0.0, 0.0), "r": 0.6, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.9, 0.7)})
 	for s in [-1.0, 1.0]:
 		k.block(Vector3(x + (r + th * 0.5) * float(s) - th * 0.5, y - leg, z - 2.0), Vector3(x + (r + th * 0.5) * float(s) + th * 0.5, y, z + 3.4), ring, {"tint": Parts.CONC_DARK * 0.8 if ring == Kit.M.CONCRETE else Color(0.140, 0.093, 0.076), "r": 0.6, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.9, 0.7)})
-	settle(was, Rect2(x - r, y - leg - r, r * 2.0, leg + r), z, deep)
+	settle(was)
 	return Rect2(x - w, y - h * 2.0, w * 2.0, h * 2.0)
+
+# 아치 통로의 안쪽 면. 굽은 면은 판 한 장에 담기지 않으므로 앞뒤로 10px 마다 썬다. 썬 토막마다 테두리가 온전한 원이라 옆에서 보아도 계단이 지지 않는다.
+# 토막은 그 면이 가장 넓게 보이는 자리에서 굽는다. 카메라가 그보다 가까우면 앞 토막이 뒤 토막을 조금 더 덮을 뿐이라 틈이 나지 않는다.
+func _throat(x: float, y: float, z: float, r: float, leg: float, deep: float, mat: int, look: Dictionary) -> void:
+	const RIM: float = 3.0      # 토막의 두께. 이보다 바깥은 앞 토막에 늘 가려진다
+	var cy: float = y - leg
+	var many: int = maxi(1, int(ceilf(deep / 10.0)))
+	var step: float = deep / float(many)
+	var top: float = cy - r - RIM
+	for s in [-1.0, 1.0]:
+		var side: float = float(s)
+		var edge: float = x + r * side
+		var eye: float = clampf(edge - 780.0 * side, float(k.view[0]) - 50.0, float(k.view[1]) + 50.0)
+		if (edge - eye) * side < 70.0:      # 카메라가 다니는 어디에서도 보이지 않는 쪽
+			continue
+		var out: float = x + (r + RIM) * side
+		var at := Vector3((x + out) * 0.5, (top + y) * 0.5, 0.0)
+		var ring: Dictionary = look.duplicate()
+		ring["a"] = Vector4(x - at.x, cy - at.y, r, leg + 4.0)
+		for i in many:
+			at.z = z - step * (float(i) + 0.5)
+			k.fold(Vector2(minf(x, out), at.z), Vector2(maxf(x, out), at.z), top, y, eye)
+			k.put(Kit.S.HOLED, at, Vector3((r + RIM) * 0.5, (y - top) * 0.5, step * 0.5), mat, ring)
+			k.unfold()
+	# 빛을 막는 벽의 속. 구멍을 조금 크게 뚫어 토막의 안쪽 면이 드러나게 한다
+	var w: float = r + 24.0
+	var h: float = (leg + r + 24.0) * 0.5
+	var body: Dictionary = look.duplicate()
+	body["a"] = Vector4(0.0, h - leg, r + 1.5, leg + 4.0)
+	k.unseen()
+	k.put(Kit.S.HOLED, Vector3(x, y - h, z - deep * 0.5), Vector3(w, h, deep * 0.5), mat, body)
+	k.unfold()
 
 # 벽을 따라가는 전선 다발. 까치발마다 걸려 조금씩 처진다. 까치발의 간격은 고르지 않다.
 # 양 끝은 벽의 접속함으로 들어간다. 화면 밖까지 이어지는 끝은 ends 로 끈다.
