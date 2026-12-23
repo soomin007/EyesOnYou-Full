@@ -21,7 +21,10 @@ const BASE_FONT: String = "res://assets/fonts/Pretendard-Regular.otf"
 # 터미널 문서에 쓰는 도트 글꼴. 여기에 없는 글자(러시아어, 한자)는 기본 글꼴에서 빌린다.
 const DOT_FONT: String = "res://assets/fonts/NeoDunggeunmo.ttf"
 # 기본 글꼴에 없는 글자를 채우는 글꼴. 번역문에 나오는 글자만 추려 담았다(tools/i18n.py fonts).
-const MORE_FONT: Dictionary = {"ja": "res://assets/fonts/han_ja.ttf", "zh_CN": "res://assets/fonts/han_zh.ttf"}
+# 일본어 글꼴에는 전각 물음표와 괄호가 없어 중국어 글꼴에서 빌린다.
+const HAN_JA: String = "res://assets/fonts/han_ja.ttf"
+const HAN_ZH: String = "res://assets/fonts/han_zh.ttf"
+const MORE_FONT: Dictionary = {"ja": [HAN_JA, HAN_ZH], "zh_CN": [HAN_ZH]}
 
 static var lang: String = "ko"
 static var _book: Translation = null
@@ -63,8 +66,9 @@ static func use(code: String) -> void:
 		_book.locale = code
 		TranslationServer.add_translation(_book)
 	var more: Array[Font] = []
-	if MORE_FONT.has(lang) and ResourceLoader.exists(str(MORE_FONT[lang])):
-		more.append(load(str(MORE_FONT[lang])) as Font)
+	for p in MORE_FONT.get(lang, []):
+		if ResourceLoader.exists(str(p)):
+			more.append(load(str(p)) as Font)
 	var base: Font = load(BASE_FONT) as Font
 	base.fallbacks = more
 	if lang != "ko" and _dot == null:
@@ -84,8 +88,8 @@ static func pace() -> int:
 
 # 언어 이름은 그 말의 글자로 적으므로, 다른 말로 켜져 있어도 그 말의 글꼴을 빌려 와야 보인다.
 static func lend_font(l: Control, code: String) -> void:
-	if MORE_FONT.has(code) and ResourceLoader.exists(str(MORE_FONT[code])):
-		l.add_theme_font_override("font", load(str(MORE_FONT[code])) as Font)
+	if MORE_FONT.has(code) and ResourceLoader.exists(str(MORE_FONT[code][0])):
+		l.add_theme_font_override("font", load(str(MORE_FONT[code][0])) as Font)
 
 # 처음 켠 사람에게는 기기의 언어로 보여 준다. 번역이 없는 말이면 영어다.
 static func guess() -> String:

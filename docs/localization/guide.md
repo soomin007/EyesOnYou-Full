@@ -13,7 +13,7 @@
 
 ## 그대로 두는 말
 
-VEIL, ARCTURUS, SENTINEL, SILO-7, PALIMPSEST, Eyes on You, STAGE, SCORE, HP, XP, LV, T1~T3 은 옮기지 않는다.
+VEIL, ARCTURUS, SENTINEL, SILO-7, PALIMPSEST, Eyes on You, STAGE, SCORE, XP, LV, T1~T3 은 옮기지 않는다.
 키 이름(W, SPACE, ESC, D-Pad)도 그대로 둔다.
 
 ## 꼴을 지켜야 하는 것
