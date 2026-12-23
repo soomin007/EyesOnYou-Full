@@ -92,8 +92,9 @@ func _ready() -> void:
 	get_tree().paused = false
 	# dash, double_jump는 GameState.STARTING_SKILLS로 이미 보유 (Title.reset에서 부여됨)
 	GameState.player_hp = GameState.player_max_hp
-	# 레벨업이 둘째 처치 직후 트리거되도록 XP 직전치까지 채워둠
-	GameState.player_xp = GameState.XP_PER_LEVEL - 2
+	# 표적 둘이 남기는 구슬 두 개로 레벨이 꼭 오르게 채워 둔다. 문턱은 숫자로 적지 않고 물어본다.
+	# 성장 곡선만 고쳤다가 레벨이 오르지 않아 여기서 아무도 나아가지 못한 적이 있다.
+	GameState.player_xp = GameState.xp_to_next() - 2
 	# 튜토리얼은 메인 테마 그대로. (타이틀에서 이미 main_theme이면 같은 트랙이라 끊기지 않음)
 	BgmPlayer.play("main_theme")
 

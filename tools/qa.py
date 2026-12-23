@@ -1,6 +1,6 @@
 """자동 검증을 한 번에, 동시에 돌린다. 끝에 한 줄씩 요약만 찍는다.
 
-    python tools/qa.py                          린트 3종 + 전부 불러오기 + 부팅 + 불변식 + 포탑 + 점프 + 적 규칙 + 규칙 12항목
+    python tools/qa.py                          린트 3종 + 전부 불러오기 + 부팅 + 불변식 + 포탑 + 점프 + 적 규칙 + 첫 몇 분 + 규칙 12항목
     python tools/qa.py --only rule,boot         일부만
     python tools/qa.py --shots <기준 폴더>      전 맵과 UI 를 다시 찍어 기준과 픽셀 비교(리팩토링 = 다름 0)
     python tools/qa.py --trace <기준 폴더>      봇 플레이 궤적을 다시 떠서 기준과 비교(동작 보존 = 다름 0)
@@ -73,7 +73,7 @@ def py_job(name: str, cmd: list[str]) -> tuple[str, bool, str, float]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--only", default="", help="lint,load,boot,inv,trap,jump,enemy,rule,bosses,rival,sentinel")
+    ap.add_argument("--only", default="", help="lint,load,boot,inv,trap,jump,enemy,first,rule,bosses,rival,sentinel")
     ap.add_argument("--shots", default="")
     ap.add_argument("--trace", default="")
     ap.add_argument("--bosses", action="store_true")
@@ -133,6 +133,10 @@ def main() -> int:
             if want("enemy"):
                 # 적의 눈과 귀, 공격 차례, 종류별 행동의 약속(EnemyScenarios 의 rule_ 시나리오)이 지켜지는지 본다.
                 fs.append(ex.submit(godot_job, "enemy", "tools/enemy_scenarios.tscn", {"SCEN_ONLY": "rule_", "SCEN_OUT": str(tmp / "scen")}, tmp, 180))
+            if want("first"):
+                # 타이틀에서 튜토리얼과 브리핑을 지나 첫 방의 출구까지, 사람이 누르는 키와 터치로 지나갈 수 있는지 본다.
+                for hand in ("wasd", "touch"):
+                    fs.append(ex.submit(godot_job, f"first:{hand}", "tools/first_minutes.tscn", {"FIRST_WHO": "rusher", "FIRST_HAND": hand}, tmp, 120))
             if want("rule"):
                 for r in RULES:
                     fs.append(ex.submit(godot_job, f"rule:{r}", "tools/rule_smoke.tscn", {"SMOKE_ONLY": r}, tmp, 120))
