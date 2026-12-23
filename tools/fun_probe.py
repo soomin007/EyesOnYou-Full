@@ -1,10 +1,12 @@
 """방마다 성격이 다른 봇 셋을 돌려 그 방이 무엇을 요구하는지 표로 만든다(tools/FunProbe.gd).
 
-    python tools/fun_probe.py run <출력 폴더> [--only route_a,route_b:1] [--styles runner,camper,fighter] [--seeds 2] [--hits]
+    python tools/fun_probe.py run <출력 폴더> [--only route_a,route_b:1] [--styles runner,camper,fighter] [--seeds 2] [--hits] [--plays 1]
     python tools/fun_probe.py show <폴더> [--before <이전 폴더>]
     python tools/fun_probe.py film <묶음 그림.jpg> --only route_a:1 [--style fighter] [--at 120,480,20] [--start x,y] [--cols 4] [--width 480]
 
 film 은 봇 하나가 싸우는 모습을 일정한 간격(처음, 끝, 간격 프레임)으로 찍어 한 장으로 묶는다. 낱장은 같은 이름의 폴더에 남는다.
+시드마다 봇이 조금씩 늦게 나서므로 판이 갈린다. 방 하나를 고치고 전과 견줄 때는 --seeds 6 으로 둘 다 잰다. 한 판으로는 우연과 가려지지 않는다.
+run 과 film 의 --plays 는 지금까지 완주한 횟수다. 홀수이면 거짓 표시가 다른 자리에 선다(맵 자료의 deceits_alt, feigns_alt).
 
 표 읽는 법: runner 는 싸우지 않고 달리기만 한 봇, camper 는 멀리 서서 쏘기만 한 봇, fighter 는 평소 봇이다.
 피해 숫자는 방 하나에서 맞은 횟수이고, 빈 시간은 화면에 적도 탄도 없던 가장 긴 시간(초)이다.
@@ -34,7 +36,7 @@ def _shard(i: int, n: int, a: argparse.Namespace, out: Path, tmp: Path) -> tuple
     env = isolated_env(tmp / f"ud{i}", {
         "FUN_OUT": str(out / f"part{i}.csv").replace("\\", "/"), "FUN_SHARD": f"{i}/{n}",
         "FUN_ONLY": a.only or "", "FUN_STYLES": a.styles or "", "FUN_SEEDS": str(a.seeds),
-        "FUN_HITS": "1" if a.hits else "",
+        "FUN_HITS": "1" if a.hits else "", "FUN_PLAYS": str(a.plays),
     })
     return run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "--fixed-fps", "60", "tools/fun_probe.tscn"], env, a.timeout)
 
@@ -132,7 +134,7 @@ def cmd_film(a: argparse.Namespace) -> int:
         f.unlink()
     with tempfile.TemporaryDirectory(prefix="funfilm_", ignore_cleanup_errors=True) as td:
         env = isolated_env(Path(td), {"FUN_ONLY": a.only, "FUN_STYLES": a.style, "FUN_SEEDS": "1", "FUN_FILM_AT": a.at,
-                                      "FUN_START": a.start, "FUN_CLEAN": "1" if a.clean else "",
+                                      "FUN_START": a.start, "FUN_CLEAN": "1" if a.clean else "", "FUN_PLAYS": str(a.plays),
                                       "FUN_FILM": str(d.resolve()).replace("\\", "/")})
         rc, log = run_hidden([a.size if x == "1280x720" else x for x in WINDOW_ARGS] + ["tools/fun_probe.tscn"], env, a.timeout)
     if rc != 0 or "[FUN] DONE" not in log or "SCRIPT ERROR" in log:
@@ -150,6 +152,7 @@ def main() -> int:
     r.add_argument("--hits", action="store_true", help="맞은 자리와 때린 스크립트를 방마다 모아 적는다")
     r.add_argument("--styles")
     r.add_argument("--seeds", type=int, default=1)
+    r.add_argument("--plays", type=int, default=0, help="지금까지 완주한 횟수. 홀수이면 거짓 표시가 다른 자리에 선다")
     r.add_argument("--shards", type=int, default=7)
     r.add_argument("--timeout", type=int, default=900)
     r.set_defaults(fn=cmd_run)
@@ -163,6 +166,7 @@ def main() -> int:
     fl.add_argument("--style", default="fighter")
     fl.add_argument("--at", default="120,480,20")
     fl.add_argument("--start", default="", help="요원을 세울 자리 x,y. 비우면 방의 출발점이다")
+    fl.add_argument("--plays", type=int, default=0, help="지금까지 완주한 횟수. 홀수이면 거짓 표시가 다른 자리에 선다")
     fl.add_argument("--size", default="1280x720", help="창 크기. 폰 가로는 1600x720")
     fl.add_argument("--clean", action="store_true", help="소개용 사진. 디버그 표시와 효과음 자막을 감춘다")
     fl.add_argument("--cols", type=int, default=4)

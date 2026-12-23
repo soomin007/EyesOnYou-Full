@@ -351,8 +351,9 @@ func _on_arcturus_lines_done() -> void:
 	arcturus_state = "done"
 	GameState.add_xp(3, false)
 	GameState.trust_score += 1
-	GameState.visited_arcturus = true
-	GameState.save_settings()
+	if not GameState.is_side_trip():
+		GameState.visited_arcturus = true
+		GameState.save_settings()
 	GameState.restrict_combat_input = false
 	# VEIL outro · VEIL-1/VEIL-2 시퀀스 직후라 em dash 없이 화자 라벨만(시각 일관성).
 	host.subtitles._show_veil_subtitle(VeilDialogue.banded("저도 이 파일들, 읽은 적 있습니다.\n계속 가시죠, 요원.", "저도 이 파일들 읽은 적 있어요.\n계속 가요, 요원."), 3.2, true)

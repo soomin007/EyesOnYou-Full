@@ -1476,12 +1476,6 @@ func _transition_to(new_phase: int) -> void:
 		call_deferred("_drop_bomb", BOMB_PAIR_DX * float(_bomb_pair_dir))
 		call_deferred("emit_signal", "bomb_pair_dropped")
 	_clear_telegraphs()
-	# 페이즈별 visual tint · 색으로 인지 보강
-	if visual != null:
-		match new_phase:
-			2: visual.self_modulate = Color(1.2, 0.85, 0.65)  # 주황 tint
-			3: visual.self_modulate = Color(1.4, 0.55, 0.55)  # 빨강 tint
-			_: visual.self_modulate = Color(1, 1, 1)
 	# deferred · take_damage(물리 콜백) 경로에서 동기 스폰하면 "flushing queries" 에러로
 	# 콜리전 설정이 거부된다(2026-08-20 실플레이 로그 실측, known_issues).
 	call_deferred("_summon_minions", new_phase)
@@ -1547,13 +1541,11 @@ func restore_phase(target: int) -> void:
 	bomb_cd = _bomb_interval()
 	bomb_telegraph_t = 0.0
 	_bomb_owed = false
-	if visual != null:
-		visual.self_modulate = Color(1.4, 0.55, 0.55) if target >= 3 else Color(1.2, 0.85, 0.65)
 	if target >= 3:
 		call_deferred("_spawn_debris_zones")
 
 # 열 방출 증기 · 몸체 좌우로 증기 사각이 흩어진다(주황 섞인 흰색 · 실속 스파크와 구분 · 피격 플래시(modulate)와
-# 페이즈 틴트(self_modulate)를 건드리지 않는 별도 노드 · known_issues 틴트 충돌 규칙).
+# 겹치지 않게 따로 그린다. known_issues 의 틴트 충돌 규칙).
 func _emit_vent_steam(delta: float) -> void:
 	spark_t -= delta
 	if spark_t > 0.0:
@@ -1809,8 +1801,6 @@ func _start_reignite() -> void:
 	_heat = 0
 	heat_cap = _calc_heat_cap()
 	SfxPlayer.play_at("boss_self_destruct_disarm", global_position)
-	if visual != null:
-		visual.self_modulate = Color(1.4, 0.55, 0.55)
 	emit_signal("self_destruct_disarmed")
 
 # 재점화 완료 · 무적 해제 · 즉시 P4 첫 급습(노출을 행동으로 보장).

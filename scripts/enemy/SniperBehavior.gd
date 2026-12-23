@@ -2,7 +2,8 @@ class_name SniperBehavior
 extends EnemyBehavior
 
 # 저격수. 초소를 지키다가 사거리 안의 요원이 보이면 붉은 선으로 겨누고, 선이 하얗게 굳은 뒤 그 자리로 쏜다.
-# 사거리 안인데 안 보이면 발판 끝으로 천천히 걸어가 사선을 연다.
+# 사거리 안인데 안 보이면 발판 끝으로 천천히 걸어가 사선을 연다. 요원이 그 발판 밑까지 파고들면 끝에서 물러선다.
+# 맵이 제자리 경비(post)로 세운 저격수는 걷지 않는다. face 는 겨누기 전까지 바라보는 쪽이다.
 # 상태 이름 대신 fire_timer 하나로 돈다. 줄어들다가 조준 시간 아래로 내려가면 겨누고, LOCK_TIME 아래면 선을 고정하고,
 # 0이 되면 쏜다. 측면 둥지의 저격수(avoid_only 메타)는 더 느긋한 수치를 쓴다.
 # 원래 Enemy.gd 의 _tick_sniper, 2026-12-22 분리.
@@ -32,6 +33,14 @@ const LOCK_TIME: float = 0.3
 const WALK_SPEED: float = 42.0
 const LEASH_X: float = 150.0
 const EDGE_LOOKAHEAD: float = 12.0   # 가장자리까지 바싹(기본 36이면 발판이 계속 사선을 막는다)
+# 자리 비우기(2026-12-23). 발판 끝은 요원이 올라서는 자리이기도 하다. 거기 붙어 서 있으면 뛰어오른 요원이 피할 틈 없이
+# 저격수의 몸에 부딪힌다. 요원이 뛰어서 닿을 곳까지 파고들면 겨누던 선을 거두고 끝에서 물러서서 올라설 자리를 비운다.
+# 벗어날 때는 제가 물러선 만큼, 요원이 뛰어오른 만큼 더 멀어져야 한다. 문턱이 하나면 제 걸음이나 요원의 뜀박질 때문에
+# 물러섰다 다가섰다를 되풀이한다.
+const FOOT_NEAR := Vector2(130.0, 190.0)   # 가로로 이만큼, 아래로 이만큼 안이면 발판 밑에 붙은 것이다. 두 번 뛰면 192px 오른다
+const FOOT_FAR := Vector2(210.0, 385.0)
+const LANDING_ROOM: float = 70.0           # 비워 두는 너비. 몸이 닿는 거리(36)에 한 걸음을 더한 만큼이다
+const STEP_BACK_SPEED: float = 110.0
 # 측면 단독 둥지(회피 전용) 저격수 · 등반/회피 맵(watchtower/rooftops/cooling)에서 아래를 너무 쉽게
 # 쏴 등반이 막힌다는 피드백. 둥지 저격수만 사거리·조준·발사를 완화해 "한 둥지씩, 텔레그래프 보고 피하며"
 # 오르게 한다. 전투 맵(subway/datacenter) 저격수는 avoid_only 미부착이라 그대로(영향 없음).
@@ -49,6 +58,7 @@ var aim_line: SniperAimLine = null
 var aim_los_clear: bool = false
 var aim_lock_point: Vector2 = Vector2.INF   # 조준 고정 지점(고정 창 진입 순간의 표적) · INF = 미고정
 var home_x: float = NAN   # 초소 x(첫 틱에 기록) · 자리 이동 반경의 기준
+var foe_at_foot: bool = false   # 요원이 발판 밑에 붙어 있는가
 var _ring: SniperRangeRing = null
 
 func _init() -> void:
@@ -57,8 +67,12 @@ func _init() -> void:
 	hp_bonus_act5 = 1
 	elite_hp = 3
 
+# 저격수의 그림은 붙는 순간의 좌우를 제가 보는 쪽으로 삼고, 겨누거나 걸을 때만 돌아선다. 그래서 붙이기 전에 정해 둔다.
 func build_visual() -> Node2D:
-	return CharacterArt.build_sniper(e)
+	var rig := SniperRig.new()
+	if e.face < 0:
+		rig.scale.x = -1.0
+	return rig.mount(e, "sniper")
 
 func setup() -> void:
 	fire_timer = _interval()
@@ -107,31 +121,50 @@ func on_exit_tree() -> void:
 
 # ─── 자리 이동 ───
 
-# 자리 이동 · 사거리 안인데 안 보이면(자기 발판·엄폐) 표적 쪽 가장자리로 천천히. 조준 중·둥지 제외.
+# 자리 이동. 사거리 안인데 안 보이면(자기 발판이나 엄폐에 가려서) 표적 쪽 가장자리로 천천히. 올라설 자리를 막고 있으면 물러선다.
+# 조준 중이거나 자리를 지키는 저격수는 걷지 않는다.
 func _walk_to_open_shot(delta: float, p: Node2D) -> void:
 	if is_nan(home_x):
 		home_x = e.global_position.x
-	var walk_dir: int = 0
-	if p != null and e.is_on_floor() and aim_line == null and not _is_nest():
-		if e.global_position.distance_to(p.global_position) <= shot_range() and not _has_line_of_sight(p):
-			var d: int = e.dir_to(p)
+	foe_at_foot = p != null and not _stays() and _at_foot(p)
+	var pace: float = 0.0
+	if p != null and e.is_on_floor() and aim_line == null and not _stays():
+		var d: int = e.dir_to(p)
+		if _blocks_landing(p):
+			if e.has_ground_ahead(-d, EDGE_LOOKAHEAD):
+				pace = float(-d) * STEP_BACK_SPEED
+		elif e.global_position.distance_to(p.global_position) <= shot_range() and not _has_line_of_sight(p):
 			var next_x: float = e.global_position.x + float(d) * WALK_SPEED * delta
 			# 요원이 바로 밑이면 선다. 한 걸음에 요원을 지나치고 다음 틱에 되돌아와서, 몸이 매 틱 좌우로 뒤집힌다.
 			var below: bool = absf(p.global_position.x - e.global_position.x) <= WALK_SPEED * delta
-			if not below and absf(next_x - home_x) <= LEASH_X and not e.is_on_wall() and e.has_ground_ahead(d, EDGE_LOOKAHEAD):
-				walk_dir = d
-	e.velocity.x = float(walk_dir) * WALK_SPEED
-	if walk_dir != 0:
-		e.flip_visual(walk_dir < 0)
+			# 물러선 자리에서는 몇 걸음 더 넓게 비워 두고 선다. 비워 둘 너비까지만 다가가면 한 걸음 다가가고 한 걸음 물러서기를 되풀이한다.
+			var edge: float = LANDING_ROOM + 20.0 if foe_at_foot else EDGE_LOOKAHEAD
+			if not below and absf(next_x - home_x) <= LEASH_X and not e.is_on_wall() and e.has_ground_ahead(d, edge):
+				pace = float(d) * WALK_SPEED
+	e.velocity.x = pace
+	if pace != 0.0:
+		e.flip_visual(pace < 0.0)
 	e.apply_gravity(delta)
 	e.move_and_slide()
+
+# 요원이 발판 밑에 붙었는가. 붙은 뒤에는 넓은 문턱으로 본다. 발판에 올라선 요원도 멀어질 때까지는 붙어 있는 것으로 친다.
+func _at_foot(p: Node2D) -> bool:
+	var gap: Vector2 = p.global_position - e.global_position
+	if foe_at_foot:
+		return absf(gap.x) < FOOT_FAR.x and gap.y < FOOT_FAR.y
+	return absf(gap.x) < FOOT_NEAR.x and gap.y > 24.0 and gap.y < FOOT_NEAR.y
+
+# 요원이 올라설 발판 끝을 몸으로 막고 서 있는가.
+func _blocks_landing(p: Node2D) -> bool:
+	return foe_at_foot and not e.has_ground_ahead(e.dir_to(p), LANDING_ROOM)
 
 # ─── 조준 ───
 
 # 조준 구간. 보이는 동안 선이 표적을 따라가고, 가려지면 처음부터 다시 겨눈다.
 func _follow_aim(p: Node2D) -> void:
 	# 화면에 보이지 않는 저격수는 겨누지 않는다. 겨누는 도중에 화면 끝에 걸친 것까지는 봐준다.
-	aim_los_clear = _has_line_of_sight(p) and e.on_screen(12.0 if aim_line == null else -40.0)
+	# 올라설 자리를 비울 때도 겨누지 않는다. 선이 하얗게 굳은 뒤라면 그 한 발은 쏘고 물러선다.
+	aim_los_clear = _has_line_of_sight(p) and e.on_screen(12.0 if aim_line == null else -40.0) and not _blocks_landing(p)
 	if not aim_los_clear:
 		# 시야 끊김 → 발사 취소, 조준 다시 처음부터. 재조준: 엄폐 빼꼼 반복이
 		# 사이클 리셋 파밍이 되지 않게 짧은 대기 후 곧바로 다시 조준(예고 시간은 그대로).
@@ -220,6 +253,10 @@ func _has_line_of_sight(p: Node2D) -> bool:
 # 측면 단독 둥지(회피 전용) 저격수 식별 · Stage가 spawn 직후 avoid_only 메타를 붙인다.
 func _is_nest() -> bool:
 	return e.has_meta("avoid_only")
+
+# 자리를 옮기지 않는 저격수인가.
+func _stays() -> bool:
+	return e.post or _is_nest()
 
 # 둥지 저격수는 사거리·조준 텔레그래프를 완화 · 한 둥지씩 상대하며 텔레그래프 보고 피해 오르게.
 func shot_range() -> float:

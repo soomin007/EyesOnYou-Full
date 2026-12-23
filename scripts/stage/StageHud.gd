@@ -288,13 +288,18 @@ func _refresh_hud() -> void:
 	trust_mark.recolor(GameState.veil_tone_color())
 	_refresh_slots()
 
-# 지금 방의 이름. 튜토리얼이나 연습장처럼 경로가 없으면 빈 글이다.
+# 지금 방의 이름. 튜토리얼이나 연습장처럼 경로가 없으면 빈 글이다. 매 프레임 불리므로 방이 바뀔 때만 목록에서 찾는다.
+static var _named: PackedStringArray = PackedStringArray(["", ""])   # 마지막으로 찾은 경로와 그 이름
+
 static func route_name() -> String:
-	for r in RouteData.ALL_ROUTES:
-		var route: Dictionary = r
-		if route.get("id", "") == GameState.current_route_id:
-			return str(route.get("name", ""))
-	return ""
+	if _named[0] != GameState.current_route_id:
+		_named = PackedStringArray([GameState.current_route_id, ""])
+		for r in RouteData.ALL_ROUTES:
+			var route: Dictionary = r
+			if str(route.get("id", "")) == GameState.current_route_id:
+				_named[1] = str(route.get("name", ""))
+				break
+	return _named[1]
 
 # 잠금 컷씬 뒤의 맥동을 멈춘다(StageRivalMarks 의 타이머가 부른다).
 func _calm_hearts() -> void:

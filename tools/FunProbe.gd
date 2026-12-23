@@ -11,6 +11,7 @@ extends Node
 # FUN_FILM 에 폴더를 주면 플레이하는 동안의 화면을 일정한 간격으로 찍는다(FUN_FILM_AT=처음,끝,간격, 단위는 프레임).
 # 봇이 어떻게 싸우는지 숫자로 모자랄 때 눈으로 본다. python tools/fun_probe.py film 이 이 기능을 쓴다.
 # FUN_START=x,y 이면 요원을 그 자리에 세우고 시작한다. 봇이 못 오르는 세로 방의 위층을 볼 때 쓴다.
+# FUN_PLAYS=1 이면 한 번 완주한 사람의 판으로 돌린다(run --plays 1). 완주한 횟수가 홀수이면 거짓 표시가 다른 자리에 선다.
 # FUN_HITS=1 이면 맞을 때마다 자리와 때린 스크립트를, 유탄이 날아올 때마다 떨어질 자리를, 매복이 터질 때마다 앞에 남은
 # 적의 수를, 수색 빔이 요원을 지나갈 때마다 숨어 있었는지를, 저격수마다 겨누고 쏜 횟수를, 엄폐물이 몇 초에 부서졌는지를
 # 적는다(run --hits). 피해가 튀는 방에서 무엇이 때리는지, 유탄병과 저격수가 놓인 자리에서 정말 일을 하는지, 매복이 싸움과
@@ -20,6 +21,7 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const SEED: int = 20261223
 const HP_POOL: int = 60
 const LIMIT_S: float = 120.0       # 웨이브 여섯 개짜리 방이 70초를 넘긴다
+const START_SLIP: int = 13           # 시드 하나마다 봇이 늦게 나서는 프레임
 const WALL_LIMIT_MS: int = 25000   # 실제 시간이 이만큼 걸리면 SLOW 로 끊는다. 적이나 탄이 끝없이 쌓이는 방을 찾아낸다
 const SKIP: Array = ["route_lab", "route_core_recovery", "route_hidden"]   # 보스전은 전용 감사가 있고, 숨은 방에는 적이 없다
 const SCREEN_X: float = 640.0
@@ -109,6 +111,7 @@ func _stage_index_for(route: Dictionary) -> int:
 
 func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> void:
 	GameState.start_main_game()
+	GameState.playthrough_count = int(OS.get_environment("FUN_PLAYS"))
 	# 플레이 습관은 판마다 새로 시작한다. 평소 봇은 이 기록을 읽어 적을 찾아가 잡을지 정하는데, 앞서 달리기 봇이 돈 판의 습관이
 	# 남아서 "싸우지 않는 사람"을 흉내 내며 지나갔다. 같은 방이 7초에 0대가 되기도 하고 30초에 9대가 되기도 했다.
 	GameState._habits = PlaystyleProfile.new()
@@ -139,6 +142,9 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	var start: String = OS.get_environment("FUN_START")
 	if who != null and start != "":
 		who.global_position = Vector2(float(start.get_slice(",", 0)), float(start.get_slice(",", 1)))
+	# 시드마다 봇이 조금씩 늦게 나선다. 방에는 우연이 거의 없어서, 이렇게 하지 않으면 시드 셋이 똑같은 판 하나를 세 번 센다.
+	for i in sd * START_SLIP:
+		await get_tree().physics_frame
 	var bot := BotDriver.new()
 	bot.style = style if style != "fighter" else ""
 	bot.setup(stage)

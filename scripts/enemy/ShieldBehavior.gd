@@ -95,8 +95,9 @@ func _tick_guard(delta: float, p: Node2D) -> void:
 	var gap: float = absf(p.global_position.x - e.global_position.x)
 	if e.dir != e.dir_to(p):
 		return   # 등을 잡혔다. 다시 돌 수 있을 때까지 버틴다
+	# 턱 끝에서는 밀치지 않는다. 방패를 당겨 놓고 한 걸음도 못 나간 채 앞만 열고 서 있게 된다.
 	if gap <= SHOVE_RANGE and shove_cd <= 0.0 and absf(p.global_position.y - e.global_position.y) <= LEVEL_DY \
-			and e.senses.sees and e.on_screen() and EnemyTurns.may_rush(e):
+			and e.senses.sees and e.on_screen() and e.can_rush(gap) and EnemyTurns.may_rush(e):
 		state = State.TELL
 		state_timer = SHOVE_TELL
 	elif gap > CLOSE_GAP:
@@ -115,9 +116,9 @@ func _tick_tell(delta: float) -> void:
 func _tick_shove(delta: float, p: Node2D) -> void:
 	e.velocity.x = float(e.dir) * SHOVE_SPEED
 	state_timer -= delta
-	var cliff: bool = e.is_on_floor() and not e.has_ground_ahead(e.dir)
+	var cliff: bool = e.is_on_floor() and e.cliff_ahead()
 	var walled: bool = e.is_on_wall() and e.get_wall_normal().x * float(e.dir) < 0.0   # 등 뒤의 벽은 치지 않는다
-	if _shove_lands(p) or walled or cliff or state_timer <= 0.0:
+	if _shove_lands(p) or walled or cliff or state_timer <= 0.0 or will_overlap(state_timer):
 		state = State.OPEN
 		state_timer = OPEN_TIME
 		e.velocity.x = 0.0

@@ -10,6 +10,9 @@ extends Node
 #   ⑤ 14-1 컷씬 게이트: 첫 진입은 인트로 컷씬(세계 정지) · 사망 재시작(본 컷씬)은 정지 없음
 #   ⑥ 사망 한 박자: 죽는 순간 time_scale이 내려갔다가 실시간 ~0.9s 뒤 1.0 복원(오버레이는 하니스가 차단)
 #      + 오버레이 확장(09-03): _open_death_overlay = tree pause + death.tscn overlay_mode 자식
+#      + 탄과 몸이 부딪히는 물리 프레임에서 쓰러져도 0.9초를 채우고, 방향키를 누르고 있어도 첫 0.25초는 건너뛰지 않는다(12-23).
+#      쓰러지는 사이에 출구에 밀려 들어가거나 마지막 적이나 첫 보스가 쓰러져도 깬 것이 아니고, 그때 뜬 레벨업 카드를 골라도
+#      사망 화면 뒤의 세계는 멈춘 채다.
 #   ⑦ P3 3장 구조(3차 리워크 · 09-11): 1장 창 문법(닿는 자리·시선) + 조준선이 창보다 먼저 + 창이 열리는 순간
 #      응시 빔 + 몫 바닥은 빔 2연을 마친 뒤(유예 ≤ 0.5s) HP 70%에서 2장 → 도망 자리(dx ≥ 700)에서 눈 앞에
 #      벽 1(60~140px) + 진짜 발판 1 지우기(계단·자리·발밑 제외 · 거짓 발판 0) · 지워진 발판 위는 발이 빠진다 ·
@@ -40,13 +43,21 @@ extends Node
 #   ⑯ 부서지는 엄폐물(12-23): 한 번의 사격은 몇 발이든 한 번만 깎는다. 방벽은 곁에서 쏜 요원의 탄을 틈으로 내보내고,
 #      멀리서 쏜 탄과 적의 탄은 막는다. 차는 요원의 탄을 내보내지 않는다.
 #   ⑰ 웨이브의 적은 위험도와 상관없이 자료에 적힌 수만큼, 적힌 자리에 나온다(12-23).
+#   ⑱ 하던 판 내려놓기(12-23): 방에서 멈추고 디버그 탭의 연습장, 검증 직행, 14-2, 결말 미리보기에 다녀온다. 타이틀은 깨끗하고
+#      저장 파일은 한 글자도 바뀌지 않으며, "이어하기"를 누르면 멈춘 방에서 레벨과 체력과 스킬이 그대로다. 게임을 껐다 켜면
+#      저장 파일로 이어지고, 새 판을 시작하면 내려놓은 판도 함께 사라진다.
+#   ⑲ 결말 기록(12-23): 디버그 탭의 결말 미리보기 아홉은 결말을 보여 주기만 하고 도감, 완주 횟수, 저장 파일에 남기지 않는다.
+#      진짜로 끝까지 간 판의 결말은 도감에 적히고, 완주 횟수가 늘고, 이어하기가 지워진다.
+#   ⑳ 느려지는 연출(12-23): 시간을 늦추는 여섯 가지를 둘씩 겹쳐도 속도는 제때 돌아온다. 방금 맞거나 아슬아슬하게 피해서
+#      느려진 참이라도, 라이벌을 쓰러뜨린 박자와 체력을 잠그는 박자는 제 길이를 다 채운다. 체력을 잠그는 사이에 쓰러지면
+#      컷씬이 사망 화면을 덮지 않고, 요원이 먼저 쓰러졌으면 라이벌을 이긴 것이 아니며, 이긴 뒤에는 날아오던 탄에 다치지 않는다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
 	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
-	"cover", "wave_count"]
+	"cover", "wave_count", "side_trip", "ending_record", "slow_time"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -1060,6 +1071,77 @@ func _death_beat_case() -> void:
 	get_tree().paused = false
 	stage.queue_free()
 	await get_tree().process_frame
+	var full: float = await _beat_length(false)
+	var held: float = await _beat_length(true)
+	_check("물리 프레임에서 쓰러져도 박자가 0.9초를 채운다", absf(full - 0.9) < 0.06, "%.2f초" % full)
+	_check("방향키를 누른 채 쓰러져도 첫 0.25초는 보여 준다", held >= 0.25 and held < 0.36, "%.2f초" % held)
+	for how in ["출구", "마지막 적", "첫 보스"]:
+		var clear: bool = await _clear_while(how, false)
+		var dying: bool = await _clear_while(how, true)
+		_check("쓰러지는 사이에는 깬 것이 아니다: %s" % how, clear and not dying, "살아서=%s 쓰러지면서=%s" % [clear, dying])
+	# 쓰러지는 사이에 조각을 먹어 레벨이 오른다
+	var last: Node = await _boot("route_back_alley", 1)
+	_clear_enemies()
+	_die_now()
+	last.call("_on_xp_collected", true)
+	await get_tree().create_timer(1.1, true, false, true).timeout
+	last.call("_on_levelup_picked", "")
+	_check("쓰러지는 사이에 뜬 레벨업 카드를 골라도 세계는 멈춘 채다", get_tree().paused and (last.get("death") as StageDeath).screen != null)
+	get_tree().paused = false
+	last.queue_free()
+	await get_tree().process_frame
+
+# 물리 프레임에서 쓰러진 요원의 박자가 실시간으로 몇 초인가. held 면 방향키를 누른 채다.
+func _beat_length(held: bool) -> float:
+	var stage: Node = await _boot("route_back_alley", 1)
+	stage.set("death_transition_enabled", false)
+	await get_tree().physics_frame
+	if held:
+		Input.action_press("move_right")
+	var clock: SceneTreeTimer = get_tree().create_timer(3.0, true, false, true)
+	_die_now()
+	while not is_equal_approx(Engine.time_scale, 1.0) and clock.time_left > 0.0:
+		await get_tree().process_frame
+	Input.action_release("move_right")
+	stage.queue_free()
+	await get_tree().process_frame
+	return 3.0 - clock.time_left
+
+# 방을 깰 일이 벌어졌을 때 깬 것으로 쳤는가. dying 이면 요원이 쓰러지는 사이에 벌어진다.
+func _clear_while(how: String, dying: bool) -> bool:
+	var route: Array = {"출구": ["route_back_alley", 1], "마지막 적": ["route_datacenter", 7], "첫 보스": ["route_lab", 8]}[how]
+	var stage: Node = await _boot(str(route[0]), int(route[1]), func() -> void: GameState.boss_phase_reached = 3 if how == "첫 보스" else 0)
+	stage.set("death_transition_enabled", false)
+	var p: Player = get_tree().get_first_node_in_group("player") as Player
+	var last: Node = null
+	if how != "첫 보스":
+		_clear_enemies()
+		await get_tree().process_frame
+	if how == "마지막 적":
+		var waves: StageWaves = stage.get("waves") as StageWaves
+		waves._wave_spawned.fill(true)
+		last = waves._spawn_enemy(0, p.global_position + Vector2(300.0, 0.0))
+		stage.set("_enemies_remaining", 1)
+	await get_tree().physics_frame
+	if dying:
+		_die_now()
+	match how:
+		"출구":
+			p.global_position = Vector2((stage.get("_goal_pos") as Vector2).x, p.global_position.y)
+		"마지막 적":
+			last.call("take_damage", 99, 1)
+		"첫 보스":
+			get_tree().get_first_node_in_group("boss").set("dead", true)
+			(stage.get("sentinel_director") as Object).call("_on_boss_killed", p.global_position)
+	await get_tree().create_timer(0.7, true, false, true).timeout
+	var won: bool = GameState.boss_phase_reached == 0 if how == "첫 보스" else bool(stage.get("goal_reached"))
+	StoryDialogue.active = null
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	GameState.restrict_combat_input = false
+	stage.queue_free()
+	await get_tree().process_frame
+	return won
 
 func _p3_chapters_case() -> void:
 	var stage: Node = await _boot("route_core_recovery", 13, func() -> void:
@@ -1455,6 +1537,209 @@ func _settings_docs_case() -> void:
 	_check("서버 로그 단일 소스 11행", VeilDialogue.get_server_log_lines().size() == 11, str(VeilDialogue.get_server_log_lines().size()))
 	get_tree().paused = false
 
+# ⑱ 하던 판 내려놓기. 진짜 저장 파일은 persist_blocked 가 막은 채로 두고, 시험용 파일에 실제로 쓰고 읽는다.
+const SMOKE_RUN: String = "user://smoke_run.cfg"
+
+func _side_trip_case() -> void:
+	RunStore.path = SMOKE_RUN
+	get_tree().current_scene = null   # 장면을 바꿀 때 이 검사 장면까지 지워지지 않게 한다
+	GameState.debug_unlocked = true
+	GameState.start_main_game()
+	GameState.seen_enemies = ["patrol"]
+	GameState.current_stage = 3       # 막의 첫 방이라, 새로 들어가면 체력이 가득 찬다
+	GameState.route_history = ["route_back_alley", "route_rooftops", "route_subway"]
+	GameState.player_level = 5
+	GameState.replaying = true        # 크레딧에서 "다시 플레이하기"로 시작한 판. 결말 미리보기를 나올 때 꺼진다
+	for id in ["dash", "fire_boost", "fire_boost"]:
+		GameState.add_skill(id)
+	SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
+	var map: Node = await _arrive(SceneRouter.ROUTE_MAP)
+	var saved: PackedByteArray = FileAccess.get_file_as_bytes(SMOKE_RUN)
+	_check("갈림길 지도에 들어서면 저장된다", not saved.is_empty(), "%d바이트" % saved.size())
+	map.call("_on_button_pressed", 0)
+	var stage: Node = await _arrive(SceneRouter.STAGE)
+	# 싸우다 멈춘 자리. 저장 파일과는 레벨도 체력도 스킬도 다르다.
+	GameState.player_level = 7
+	GameState.player_xp = 3
+	GameState.player_max_hp = 5
+	GameState.player_hp = 2
+	GameState.kills_total = 21
+	GameState.add_skill("dash")
+	var labels: Array = ["연습장으로 진입", "14-1 최종 보스전, P3 눈부터", "14-2 터널", "(extract_hi)"]
+	for i in labels.size():
+		GameState.current_segment = i % 2   # 방 체인의 첫 방과 둘째 방에서 번갈아 멈춘다
+		var was: String = _run_text()
+		var ruler: StageMetrics = GameState._metrics
+		await _side_trip(stage, str(labels[i]), saved)
+		_press(get_tree().current_scene, "이어하기")
+		stage = await _arrive(SceneRouter.STAGE)
+		var now: String = _run_text()
+		_check("%s, 이어하기 뒤에 멈춘 때 그대로" % labels[i], now == was and GameState._metrics == ruler,
+			"레벨 %d, 체력 %d/%d" % [GameState.player_level, GameState.player_hp, GameState.player_max_hp] + _first_diff(was, now))
+	# 게임을 껐다 켜면 담아 둔 것은 사라지고 저장 파일로 이어진다.
+	await _side_trip(stage, "연습장으로 진입", saved)
+	RunStore._held = {}
+	_press(get_tree().current_scene, "이어하기")
+	map = await _arrive(SceneRouter.ROUTE_MAP)
+	_check("껐다 켠 뒤의 이어하기, 갈림길 지도에서 저장된 레벨로", GameState.player_level == 5 and GameState.route_history.size() == 3,
+		"레벨 %d" % GameState.player_level)
+	# 내려놓은 판이 있어도 새 판을 시작하면 이어하기는 없어진다.
+	map.call("_on_button_pressed", 0)
+	stage = await _arrive(SceneRouter.STAGE)
+	await _side_trip(stage, "연습장으로 진입", FileAccess.get_file_as_bytes(SMOKE_RUN))
+	get_tree().current_scene.call("_on_tutor_pressed", false)
+	await _arrive(SceneRouter.BRIEFING)
+	_check("새 판을 시작하면 이어하기가 없다", not GameState.has_run() and not FileAccess.file_exists(SMOKE_RUN))
+	get_tree().current_scene.queue_free()
+	GameState.debug_unlocked = false
+	GameState.replaying = false
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+
+# ⑲ 결말 기록. ⑱ 과 같은 시험용 파일을 쓴다.
+func _ending_record_case() -> void:
+	RunStore.path = SMOKE_RUN
+	get_tree().current_scene = null
+	GameState.debug_unlocked = true
+	GameState.start_main_game()
+	GameState.endings_seen = ["leave_lo"]
+	GameState.playthrough_count = 1
+	GameState.observer_stinger_seen = false
+	GameState.visited_arcturus = false
+	GameState.save_run()
+	var saved: PackedByteArray = FileAccess.get_file_as_bytes(SMOKE_RUN)
+	var record: String = _record_text()
+	SceneRouter.go(get_tree(), SceneRouter.TITLE)
+	var page: Node = await _arrive(SceneRouter.TITLE)
+	for eid in ["extract_hi", "destroy_hi", "conceal_hi", "leave_hi", "extract_lo", "destroy_lo", "conceal_lo", "leave_lo", EndingResolver.ENDING_TRUTH]:
+		page.call("_on_settings_pressed")
+		await get_tree().process_frame
+		_press(page, "(%s)" % eid)
+		page = await _arrive(SceneRouter.ENDING)
+		_check("미리보기 %s, 그 결말이 나온다" % eid, str(page.get("ending_id")) == eid, str(page.get("ending_id")))
+		page.call("_goto_credits")
+		page = await _arrive(SceneRouter.CREDITS)
+		page.call("_show_end_menu")
+		_check("미리보기 %s, 첫 완주의 기록 화면을 쓰지 않는다" % eid, bool(page.get("_menu_shown")) and not bool(page.get("_stinger_active")))
+		page.call("_on_replay_pressed")
+		page = await _arrive("")
+		_check("미리보기 %s, 다시 플레이하기는 타이틀로 간다" % eid, page.scene_file_path == SceneRouter.TITLE, page.scene_file_path.get_file())
+		_check("미리보기 %s, 아무것도 남지 않는다" % eid, _record_text() == record and FileAccess.get_file_as_bytes(SMOKE_RUN) == saved,
+			_first_diff(record, _record_text()))
+	# 진짜로 끝까지 간 판.
+	GameState.start_main_game()
+	GameState.current_stage = GameState.TOTAL_STAGES
+	GameState.disposal_choice = "extract"
+	GameState.rec_count = 4
+	GameState.followed_count = 4
+	SceneRouter.go(get_tree(), SceneRouter.ENDING)
+	page = await _arrive(SceneRouter.ENDING)
+	_check("진짜 결말은 도감에 적힌다", GameState.endings_seen == ["leave_lo", "extract_hi"], str(GameState.endings_seen))
+	_check("진짜 결말은 완주로 세고 이어하기를 지운다", GameState.playthrough_count == 2 and not GameState.has_run())
+	page.call("_goto_credits")
+	page = await _arrive(SceneRouter.CREDITS)
+	page.call("_show_end_menu")
+	_check("진짜 완주 뒤에는 기록 화면이 먼저 나온다", bool(page.get("_stinger_active")))
+	page.call("_on_replay_pressed")
+	page = await _arrive("")
+	_check("진짜 완주 뒤의 다시 플레이하기는 새 판을 연다", page.scene_file_path == SceneRouter.BRIEFING and GameState.replaying)
+	page.queue_free()
+	GameState.debug_unlocked = false
+	GameState.replaying = false
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+
+# 방에서 일시정지 메뉴, 설정, 디버그 탭의 단추를 차례로 눌러 다른 판에 갔다가 타이틀로 나온다.
+func _side_trip(stage: Node, label: String, saved: PackedByteArray) -> void:
+	var record: String = _record_text()
+	stage.call("_show_pause")
+	stage.call("_on_pause_settings")
+	await get_tree().process_frame
+	_press(stage.get("settings_overlay"), label)
+	var side: Node = await _arrive("")
+	_check("%s, 저장하지 않는 판으로 표시됨" % label, GameState.is_side_trip(), side.scene_file_path.get_file())
+	# 그 판에서 할 수 있는 일을 한다. 하던 판의 저장도, 회차를 넘는 기록도 그대로여야 한다.
+	GameState.mark_enemy_seen("drone")
+	if side.scene_file_path == SceneRouter.STAGE and GameState.current_route_id == "route_core_recovery":
+		_rd(side).set("_rival_phase", 2)
+		_rd(side).call("_on_false_veil_defeated")
+	elif side.scene_file_path == SceneRouter.STAGE:
+		side.get("secrets").call("_on_arcturus_lines_done")
+		var panel: PlaygroundOverlay = null
+		for c in side.get_children():
+			if c is PlaygroundOverlay:
+				panel = c
+		panel.call("_set_skill_tier", "dash", 0)   # 스킬 사전에서 바로 지운다. 담아 둔 것과 같은 사전이면 함께 지워진다
+		panel.call("_on_route_pressed", "route_hidden")
+		side = await _arrive(SceneRouter.STAGE)
+		side.get("archive").call("_finish_hidden_archive")
+		for i in 10:
+			await get_tree().process_frame
+		_check("연습장의 ??? 방, 끝까지 읽어도 연습장에 남는다", get_tree().current_scene == side and GameState.is_side_trip())
+	GameState.save_run()
+	GameState.clear_run()
+	match side.scene_file_path:
+		SceneRouter.STAGE:
+			side.call("_on_pause_to_title")
+		SceneRouter.CORE_TUNNEL:
+			side.call("_exit_to_title")
+		SceneRouter.ENDING:
+			side.call("_goto_credits")
+			side = await _arrive(SceneRouter.CREDITS)
+			side.call("_on_exit_pressed")
+	await _arrive(SceneRouter.TITLE)
+	_check("%s, 타이틀은 깨끗하다" % label, not GameState.is_side_trip() and GameState.player_level == 1 and GameState.has_run())
+	_check("%s, 저장 파일이 그대로다" % label, FileAccess.get_file_as_bytes(SMOKE_RUN) == saved)
+	_check("%s, 회차를 넘는 기록이 그대로다" % label, _record_text() == record, _first_diff(record, _record_text()))
+
+var _last_scene: int = 0
+
+# 장면이 바뀌어 새 장면이 설 때까지 기다린다. path 가 비어 있으면 어느 장면이든 좋다.
+func _arrive(path: String) -> Node:
+	for i in 900:
+		await get_tree().process_frame
+		var now: Node = get_tree().current_scene
+		if now != null and now.get_instance_id() != _last_scene and (path == "" or now.scene_file_path == path):
+			_last_scene = now.get_instance_id()
+			await get_tree().process_frame
+			return now
+	_check("장면이 바뀌지 않는다", false, path)
+	return get_tree().current_scene
+
+func _press(root: Node, text_part: String) -> void:
+	var all: Array = []
+	_collect_buttons(root, all, "")
+	for b in all:
+		if (b as Button).text.contains(text_part):
+			(b as Button).pressed.emit()
+			return
+	_check("단추가 없다", false, text_part)
+
+# 판의 값을 글로 옮긴 것. 저장 파일에 적는 값 전부와, 파일에는 없지만 방 안에서 이어지는 값이다.
+func _run_text() -> String:
+	var cf := ConfigFile.new()
+	RunStore.store_run_state(cf, "run")
+	for k in ["current_segment", "_xp_risk_frac", "last_clear_reward_note", "bonus_line_last_stage"]:
+		cf.set_value("run", k, GameState.get(k))
+	return cf.encode_to_text()
+
+# 회차를 넘어 settings.cfg 에 남는 기록.
+func _record_text() -> String:
+	var cf := ConfigFile.new()
+	RivalMemory.save_to(cf)
+	for k in ["seen_enemies", "hidden_visit_count", "visited_arcturus", "found_server_log", "shiny_kills",
+			"endings_seen", "playthrough_count", "observer_stinger_seen"]:
+		cf.set_value("flags", k, GameState.get(k))
+	return cf.encode_to_text()
+
+func _first_diff(a: String, b: String) -> String:
+	var la: PackedStringArray = a.split("\n")
+	var lb: PackedStringArray = b.split("\n")
+	for i in mini(la.size(), lb.size()):
+		if la[i] != lb[i]:
+			return " | 달라진 값: %s → %s" % [la[i], lb[i]]
+	return ""
+
 # 서브트리의 Button을 모은다 · meta_key가 비어 있지 않으면 그 메타가 있는 버튼만.
 func _collect_buttons(n: Node, out: Array, meta_key: String) -> void:
 	if n == null:
@@ -1463,3 +1748,110 @@ func _collect_buttons(n: Node, out: Array, meta_key: String) -> void:
 		out.append(n)
 	for c in n.get_children():
 		_collect_buttons(c, out, meta_key)
+
+# 시간을 늦추는 여섯 가지와 그 길이(실시간 초). 저마다 제 타이머로 속도를 되돌린다. 새 연출을 더하면 여기에도 넣는다.
+const SLOW: Dictionary = {"맞음": 0.35, "아슬아슬하게 피함": 0.25, "무거운 처치": 0.05, "라이벌 격파": 0.55, "체력 잠금": 1.05, "사망": 0.9}
+
+func _slow_time_case() -> void:
+	var stage: Node = await _boot("route_core_recovery", 13, func() -> void:
+		GameState.rival_phase_reached = 2
+		GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"])
+	stage.set("death_transition_enabled", false)
+	(get_tree().get_first_node_in_group("player") as Player).clear_protect = true
+	var pairs: int = 0
+	var wrong: PackedStringArray = PackedStringArray()
+	var cut: PackedStringArray = PackedStringArray()
+	for a in SLOW:
+		for b in SLOW:
+			for gap in [0, 4, 14, 30]:
+				if float(gap) > float(SLOW[a]) * 60.0:
+					continue
+				pairs += 1
+				var back: int = await _overlap_slow(stage, str(a), str(b), int(gap))
+				var told: String = "%s 뒤 %d프레임에 %s: %d" % [a, gap, b, back]
+				var until_b: float = float(gap) + float(SLOW[b]) * 60.0
+				if back < 0 or float(back) > maxf(float(SLOW[a]) * 60.0, until_b) + 4.0:
+					wrong.append(told)
+				if b in ["라이벌 격파", "체력 잠금"] and a in ["맞음", "아슬아슬하게 피함"] and float(back) < until_b - 2.0:
+					cut.append(told)
+	_check("느려지는 연출이 겹쳐도 속도가 제때 돌아온다(%d가지)" % pairs, wrong.is_empty(), " / ".join(wrong))
+	_check("방금 걸린 느려짐이 큰 박자를 도중에 끊지 않는다", cut.is_empty(), " / ".join(cut))
+	stage.queue_free()
+	await get_tree().process_frame
+	# 체력을 잠그는 사이에 쓰러진다
+	var pump: Node = await _boot("route_pump_station", 9)
+	_clear_enemies()
+	(pump.get("rival_marks") as StageRivalMarks)._play_rival_lock_beat(4, 0)
+	await get_tree().create_timer(0.3, true, false, true).timeout
+	_die_now()
+	await get_tree().create_timer(1.6, true, false, true).timeout
+	_check("체력을 잠그는 사이에 쓰러지면 컷씬이 사망 화면을 덮지 않는다", StoryDialogue.active == null and get_tree().paused,
+		"컷씬=%s 멈춤=%s" % [str(StoryDialogue.active != null), str(get_tree().paused)])
+	get_tree().paused = false
+	pump.queue_free()
+	await get_tree().process_frame
+	# 요원과 라이벌이 거의 함께 쓰러진다
+	for first in ["요원", "라이벌"]:
+		var room: Node = await _boot("route_core_recovery", 13, func() -> void:
+			GameState.rival_phase_reached = 2
+			GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"])
+		room.set("death_transition_enabled", false)
+		await get_tree().create_timer(1.2).timeout
+		if first == "요원":
+			_die_now()
+			_rd(room).call("_on_false_veil_defeated")
+			_check("요원이 먼저 쓰러지면 라이벌의 마지막 단계에서 되살아난다", GameState.rival_phase_reached == 2, "기억=%d" % GameState.rival_phase_reached)
+		else:
+			_rd(room).call("_on_false_veil_defeated")
+			_die_now()
+			_check("이긴 뒤에는 날아오던 탄에 다치지 않는다", GameState.player_hp == 1 and not bool(room.get("_death_beat_active")), "hp=%d" % GameState.player_hp)
+		await get_tree().create_timer(1.1, true, false, true).timeout
+		get_tree().paused = false
+		room.queue_free()
+		await get_tree().process_frame
+
+# 체력이 한 칸 남은 요원이 탄에 맞는다.
+func _die_now() -> void:
+	var p: Player = get_tree().get_first_node_in_group("player") as Player
+	GameState.player_hp = 1
+	p.invuln = 0.0
+	p.take_hit(1, true)
+
+# a 를 걸고 gap 프레임 뒤에 b 를 건다. 속도가 1.0 으로 돌아와 끝까지 머문 첫 프레임을 돌려준다. 돌아오지 않으면 -1.
+func _overlap_slow(stage: Node, a: String, b: String, gap: int) -> int:
+	var cam: Camera2D = stage.get("camera")
+	var zoom: Vector2 = cam.zoom
+	Engine.time_scale = 1.0
+	stage.set("_death_beat_active", false)
+	_slow_by(stage, a)
+	var back: int = -1
+	for f in int(maxf(float(SLOW[a]), float(gap) / 60.0 + float(SLOW[b])) * 60.0) + 12:
+		if f == gap:
+			_slow_by(stage, b)
+		if not is_equal_approx(Engine.time_scale, 1.0):
+			back = -1
+		elif back < 0:
+			back = f
+		await get_tree().process_frame
+	cam.zoom = zoom
+	return back
+
+func _slow_by(stage: Node, kind: String) -> void:
+	var p: Player = get_tree().get_first_node_in_group("player") as Player
+	stage.set("goal_reached", false)
+	match kind:
+		"맞음":
+			p._trigger_hit_slowmo()
+		"아슬아슬하게 피함":
+			p._near_dodge_cd = 0.0
+			p._near_dodge()
+		"무거운 처치":
+			Fx.kill_hitstop(get_tree())
+		"라이벌 격파":
+			_rd(stage).set("_rival_phase", 2)
+			_rd(stage).call("_on_false_veil_defeated")
+		"체력 잠금":
+			(stage.get("rival_marks") as StageRivalMarks)._play_rival_lock_beat(4, 0)
+		"사망":
+			(stage.get("death") as StageDeath)._on_player_died()
+	stage.set("goal_reached", true)   # 박자 뒤에 오는 컷씬은 열지 않는다

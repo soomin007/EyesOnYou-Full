@@ -66,7 +66,7 @@ func _save_playstyle() -> void:
 # Stage._ready에서 호출 · 실플레이만 수집(봇 스위트는 playground_active=true라 자동 제외).
 func profile_stage_begin() -> void:
 	_ps_active = false
-	if GameState.playground_active or GameState.story_mode:
+	if GameState.is_side_trip() or GameState.story_mode:
 		return
 	_ps_active = true
 	_ps_time = 0.0

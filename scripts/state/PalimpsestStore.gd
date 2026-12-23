@@ -11,7 +11,7 @@ extends RefCounted
 const PALIMPSEST_PATH: String = "user://palimpsest.cfg"
 
 static func save_act_snapshot() -> void:
-	if GameState.story_mode or GameState.playground_active or GameState.persist_blocked or GameState.debug_preview_run:
+	if GameState.story_mode or GameState.is_side_trip() or GameState.persist_blocked:
 		return
 	if not GameState.is_act_start(GameState.current_stage):
 		return
