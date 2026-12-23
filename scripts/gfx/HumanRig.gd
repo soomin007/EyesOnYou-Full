@@ -5,8 +5,9 @@ extends ActorRig
 #
 # 자세는 Stance 하나로 적는다. 발 위치와 골반과 총 위치를 정하면 무릎과 팔꿈치는 reach 가 푼다.
 # 걸음은 시간이 아니라 움직인 거리로 진행한다. 딛고 있는 발은 땅이 흐르는 만큼만 뒤로 가므로 미끄러지지 않는다.
+# 발은 stride_into 가, 윗몸은 sway_into 가 같은 위상으로 움직인다. 다리만 움직이면 몸통을 얹고 걷는 새처럼 보인다.
+# 윗몸은 걸음마다 가라앉았다 떠오르고, 어깨는 골반과 반대로 돌고, 고개와 등짐은 조금 늦게 따라온다(docs/design/gfx_guide.md 의 "걸음").
 
-const LIMP: float = 1.05            # 아무것도 쥐지 않은 손이 아래팔에서 꺾인 각도(구운 몸)
 
 class Stance:
 	var hip: Vector2 = Vector2.ZERO    # 골반(발밑 기준)
@@ -20,6 +21,9 @@ class Stance:
 	var ga: float = 0.0                # 총 각도. 양수면 총구가 내려간다
 	var off: Vector2 = Vector2.ZERO    # 총을 받치지 않을 때 뒤쪽 손 위치. 어깨 기준
 	var two: float = 1.0               # 1 이면 뒤쪽 손이 총을 받친다
+	var turn: float = 0.0              # 가슴이 도는 각도. 양수면 보는 쪽 어깨가 앞으로 나오고 먼 쪽 어깨가 물러난다
+	var hips: float = 0.0              # 골반이 돌아 보는 쪽 엉덩이 관절이 앞으로 나온 거리
+	var drop: float = 0.0              # 두 어깨가 처진 거리
 
 	func copy(o: Stance) -> void:
 		hip = o.hip
@@ -33,6 +37,9 @@ class Stance:
 		ga = o.ga
 		off = o.off
 		two = o.two
+		turn = o.turn
+		hips = o.hips
+		drop = o.drop
 
 	func toward(o: Stance, k: float) -> void:
 		if k <= 0.0:
@@ -48,6 +55,54 @@ class Stance:
 		ga = lerpf(ga, o.ga, k)
 		off = off.lerp(o.off, k)
 		two = lerpf(two, o.two, k)
+		turn = lerpf(turn, o.turn, k)
+		hips = lerpf(hips, o.hips, k)
+		drop = lerpf(drop, o.drop, k)
+
+	# 두 발을 맞바꾼다. 어느 발이 앞에 있었는지에 따라 같은 자세를 거울처럼 쓴다.
+	func swap_feet() -> void:
+		var f: Vector2 = ff
+		var a: float = fa
+		ff = bf
+		fa = ba
+		bf = f
+		ba = a
+
+# 걸음에 실리는 윗몸의 움직임. 인물마다 값이 다르다. 폭은 모두 가운데에서 한쪽 끝까지이고, 때는 보는 쪽 발이 땅에 닿는 순간을 0 으로 한 걸음 위상이다.
+class Gait:
+	var bob: float = 1.0               # 골반이 오르내리는 폭
+	var low: float = 0.05              # 골반이 가장 낮은 때. 걷기는 두 발이 함께 닿을 때, 달리기는 한 발로 딛는 한가운데
+	var rock: float = 0.03             # 윗몸이 숙였다 펴지는 폭
+	var twist: float = 0.25            # 가슴이 도는 폭
+	var lead: float = 0.50             # 보는 쪽 어깨가 가장 앞으로 나오는 때
+	var hips: float = 0.8              # 골반이 도는 폭
+
+	func _init(b: float = 1.0, lo: float = 0.05, r: float = 0.03, t: float = 0.25, le: float = 0.50, h: float = 0.8) -> void:
+		bob = b
+		low = lo
+		rock = r
+		twist = t
+		lead = le
+		hips = h
+
+# 늦게 따라오는 것. 고개와 어깨와 등짐이 몸통을 한 박자 뒤에서 쫓아간다. 감쇠 용수철이고, 느린 기기에서도 튀지 않게 잘게 나누어 센다.
+class Lag:
+	var at: float = 0.0
+	var v: float = 0.0
+	var awake: bool = false
+
+	func follow(to: float, hz: float, damp: float, dt: float) -> float:
+		if not awake:
+			awake = true
+			at = to
+		var w: float = TAU * hz
+		var left: float = minf(dt, 0.1)
+		while left > 0.0001:
+			var h: float = minf(left, 0.0084)
+			v += ((to - at) * w * w - v * 2.0 * damp * w) * h
+			at += v * h
+			left -= h
+		return at - to
 
 # 몸 치수. 인물마다 덮어쓴다.
 var thigh: float = 12.4
@@ -59,8 +114,58 @@ var uarm: float = 7.8
 var farm: float = 7.6
 var hip_gap: float = 1.5            # 두 엉덩이 관절이 앞뒤로 벌어진 폭
 var grip_b: Vector2 = Vector2(5.0, 0.6)       # 총에서 뒤쪽 손이 받치는 자리
+# 딛은 발 하나. 뗄 때까지 땅의 같은 자리에 남는다.
+class Tread:
+	const STEP: float = 0.13         # 서서 발을 옮겨 딛는 데 걸리는 시간
+	var at: float = 0.0              # 지난 프레임에 발이 있던 자리(몸 기준)
+	var off: float = 0.0             # 자세가 정한 자리에서 어긋난 거리
+	var down: bool = false
+	var step: float = 0.0            # 0 보다 크면 발을 들어 옮기는 중이다
+	var from: float = 0.0
+
+	func settle(p: Vector2, moved: float, dt: float, far: float) -> Vector2:
+		var y: float = p.y
+		if step > 0.0:
+			step += dt / STEP
+			if step < 1.0:
+				off = from * (1.0 - smoothstep(0.0, 1.0, step))
+				y = minf(y, -2.4 * sin(PI * step))
+			else:
+				step = 0.0
+				off = 0.0
+				down = true
+		elif y > -0.6:
+			if down:
+				off = at - moved - p.x
+				if absf(off) > far:
+					step = 0.001
+					from = off
+			down = true
+		else:
+			# 들린 발은 자세가 정한 자리로 돌아간다.
+			down = false
+			off *= exp(-dt * 16.0)
+		at = p.x + off
+		return Vector2(at, y)
+
+var limp: float = 1.05              # 아무것도 쥐지 않은 손이 아래팔에서 꺾인 각도(구운 몸)
+var _jolt: Lag = Lag.new()          # 고개와 어깨
+var _load: Lag = Lag.new()          # 등짐과 옷자락
+var go: float = 0.0                 # 막 걷기 시작한 정도. 1 에서 0 으로 줄어든다
+var halt: float = 0.0               # 막 멈춘 정도. 젖혔다가 되돌아오느라 음수가 되기도 한다
+var turned: float = 0.0             # 막 돌아선 정도
+var lead: float = 1.0               # 1 이면 보는 쪽 발이 앞에 있다
+var _halt_t: float = 9.0
+var _pace: float = 0.0
+var _faced: float = 0.0
+var _stood: bool = false            # 지난 프레임에 땅을 딛고 있었다
+var _treads: Array[Tread] = [Tread.new(), Tread.new()]
+var _tick: int = 0
+var _way: Vector2 = Vector2.ZERO    # 지난 물리 박자와 이번 물리 박자까지 간 거리
+var _seen: float = 0.0
 var ball: float = 3.4               # 발목에서 발볼까지
 var heel: float = 2.2
+var girth: float = 5.0              # 몸통 가운데에서 어깨까지. 가슴이 돌면 두 어깨가 이만큼을 반지름으로 앞뒤로 엇갈린다
 
 var st: Stance = Stance.new()       # 이번 프레임에 그릴 자세
 var start: float = 0.0              # 요원을 막 알아채고 움찔한 정도. 느낌표가 떠 있는 동안 1 이다
@@ -88,6 +193,9 @@ const WALK_KEYS: Array = [
 	[0.00, 1.00, 0.0, -0.32], [0.08, 0.733, 0.0, 0.0], [0.38, -0.267, 0.0, 0.0], [0.60, -1.00, 0.0, 0.62],
 	[0.70, -0.92, -4.2, 0.80], [0.80, -0.10, -4.4, 0.35], [0.90, 0.78, -3.0, -0.10],
 ]
+const BREAST: int = X4               # 가슴 앞에 붙은 것. 가슴이 돌면 몸통 위를 앞뒤로 미끄러진다
+const PACK: int = X5                 # 등짐. 몸통보다 조금 늦게 따라온다
+const FACE: float = 0.55             # 가만히 있을 때 가슴이 보는 사람 쪽으로 돌아앉은 각도. 구운 몸통도 이 각도로 구웠다
 const SAMPLES: int = 64
 static var _run_path: PackedVector3Array = PackedVector3Array()
 static var _walk_path: PackedVector3Array = PackedVector3Array()
@@ -150,6 +258,112 @@ func stride_into(s: Stance, run: bool, dist: float, stride: float, k: float, lif
 	s.bf = s.bf.lerp(Vector2(c.x * half, c.y * lift), k)
 	s.ba = lerpf(s.ba, c.z, k)
 
+# 이번 프레임에 화면에서 옆으로 간 거리. 물리 보간 때문에 몸은 지금 속도보다 한 박자 늦게 그려진다. 속도에 dt 를 곱해 쓰면
+# 출발하고 멈추는 프레임에 딛은 발이 그만큼(요원은 4픽셀) 밀린다. 도구가 손으로 돌리는 인형은 물리 박자가 없으므로 그대로 곱한다.
+func gone(vx: float, dt: float) -> float:
+	if not is_processing():
+		return vx * dt
+	var tick: int = Engine.get_physics_frames()
+	if tick != _tick:
+		_way.x = _way.y + vx * get_physics_process_delta_time() * float(clampi(tick - _tick - 1, 0, 4))
+		_way.y = _way.x + vx * get_physics_process_delta_time()
+		_tick = tick
+	var now: float = lerpf(_way.x, _way.y, Engine.get_physics_interpolation_fraction())
+	var d: float = now - _seen
+	_seen = now
+	return d
+
+# 딛은 발을 땅에 붙인다. 서고, 출발하고, 빠르기가 바뀌는 동안에는 두 자세를 섞느라 딛은 발이 바닥을 미끄러진다.
+# 그만큼을 되돌려 놓고, 어긋난 거리는 발을 들었을 때 없앤다. 서 있는데 많이 어긋났으면 한 발씩 들어 옮긴다.
+# moved 는 이번 프레임에 바닥 위에서 앞으로 간 거리다. 자세를 다 만든 뒤 solve 바로 앞에서 부른다.
+func plant(moved: float, dt: float, ground: bool) -> void:
+	if not ground:
+		for t in _treads:
+			t.down = false
+			t.step = 0.0
+			t.off = 0.0
+		return
+	var far: float = 3.6 if absf(moved) < 0.2 else 14.0
+	st.ff = _treads[0].settle(st.ff, moved, dt, far if _treads[1].step <= 0.0 else 99.0)
+	st.bf = _treads[1].settle(st.bf, moved, dt, far if _treads[0].step <= 0.0 else 99.0)
+
+# 출발과 멈춤과 돌아서기를 알아챈다. pace 는 지금 빠르기, fast 는 이 걸음의 보통 빠르기다. 걸음을 섞기 전에 부른다.
+func stir(pace: float, fast: float, run: bool, stride: float, ground: bool, dt: float) -> void:
+	var duty: float = RUN_DUTY if run else WALK_DUTY
+	turned = maxf(0.0, turned - dt * 6.0)
+	if face() != _faced:
+		if _faced != 0.0:
+			turned = 1.0
+			lead = -lead
+			about_face(duty)
+		_faced = face()
+	go *= exp(-dt * 6.5)
+	_halt_t += dt
+	if ground:
+		if pace > fast * 0.6 and _pace < fast * 0.25:
+			go = 1.0
+			if _stood:
+				# 뒤에 있던 발이 그 자리에서 땅을 미는 순간부터 걸음을 시작한다.
+				var half: float = stride * duty * 0.5
+				var back: float = _treads[1 if lead > 0.0 else 0].at
+				phase = fposmod((1.0 - clampf(back, -half * 0.93, -half * 0.14) / half) * duty * 0.5 + (0.5 if lead > 0.0 else 0.0), 1.0)
+		elif pace < fast * 0.17 and _pace > fast * 0.6 and _stood:
+			_halt_t = 0.0
+			lead = 1.0 if st.ff.x > st.bf.x else -1.0
+	_pace = pace
+	_stood = ground
+	halt = exp(-_halt_t * 8.5) * cos(_halt_t * 15.0) if _halt_t < 0.8 else 0.0
+
+# 돌아섰다. 그림이 좌우로 뒤집히므로, 땅을 딛은 발이 제자리에 남도록 걸음을 거꾸로 이어 붙이고 늘어진 것은 가던 쪽에 남긴다.
+func about_face(duty: float) -> void:
+	phase = fposmod(duty - phase, 1.0)
+	for t in _treads:
+		t.at = -t.at
+		t.off = -t.off
+		t.from = -t.from
+	_spring_a = -_spring_a
+	_spring_v = -_spring_v
+
+# 걸음에 맞춰 윗몸을 움직인다. 지금 자세에 더하므로 서 있는 자세나 겨누는 자세를 바탕에 두고 부른다.
+func sway_into(s: Stance, g: Gait, k: float) -> void:
+	if k <= 0.0:
+		return
+	var step: float = cos(2.0 * TAU * (phase - g.low))      # 한 걸음에 한 번. 1 이면 가장 낮다
+	s.hip.y += g.bob * step * k
+	s.lean += g.rock * cos(2.0 * TAU * (phase - g.low - 0.02)) * k
+	s.turn += g.twist * cos(TAU * (phase - g.lead)) * k
+	s.hips += g.hips * cos(TAU * phase) * k
+
+# 출발과 멈춤과 돌아서기를 몸에 싣는다. k 는 세기이고, 빠르게 달리는 요원이 1 이다.
+func brace(k: float) -> void:
+	# 돌아서는 순간 가슴이 보는 사람 쪽을 지나며 돌고, 몸을 낮춰 뒷발로 새 방향을 민다.
+	var pivot: float = turned * turned * k
+	st.turn -= pivot * 0.85
+	st.hip += Vector2(-pivot * 1.6, pivot * 1.8)
+	st.lean -= pivot * 0.14
+	# 출발할 때는 몸을 앞으로 던지고 고개를 든다. 멈출 때는 발이 먼저 서고 윗몸이 뒤로 젖혔다가 앞으로 되돌아온다.
+	st.lean += (go * 0.20 - halt * 0.34) * k
+	st.hip += Vector2(go * 1.4 - absf(halt) * 1.8, go + absf(halt) * 2.4) * k
+	st.head += (halt * 0.20 - go * 0.12) * k
+
+# 고개와 어깨가 몸통을 한 박자 뒤에서 따라오게 한다. 총을 쥔 손의 자리를 정하기 전에 부른다. soft 는 그 폭이다.
+func trail(dt: float, soft: float = 1.0) -> void:
+	var late: float = _jolt.follow(st.hip.y, 7.5, 0.34, dt)
+	st.drop += clampf(late * 0.55 * soft, -1.7, 1.7)
+	st.head += clampf(late * 0.050 * soft, -0.14, 0.14)
+
+# 등짐을 옮긴다. 가슴이 돌면 몸통을 돌아 앞뒤로 밀리고, 걸음마다 한 박자 늦게 덜컥인다. solve 다음에 부른다.
+# r 은 몸통 가운데에서 등짐까지, hz 는 흔들리는 빠르기(무거울수록 작다), loose 는 헐거운 정도다. 늦게 따라온 거리를 돌려준다.
+func haul(r: float, hz: float, loose: float, dt: float) -> float:
+	var late: float = clampf(_load.follow(st.hip.y, hz, 0.30, dt), -4.0, 4.0)
+	var chest: float = bone_angle(CHEST)
+	put(PACK, tip(CHEST, Vector2(r * (cos(FACE) - cos(FACE - st.turn)), 0.0)) + Vector2(0.0, late * loose), chest - late * loose * 0.07)
+	return late
+
+# 위팔을 swing 만큼 들고(앞이 양수) 팔꿈치를 bend 만큼 굽혔을 때 손목의 자리. 어깨 기준이다.
+func hand_at(swing: float, bend: float) -> Vector2:
+	return Vector2(sin(swing), cos(swing)) * uarm + Vector2(sin(swing + bend), cos(swing + bend)) * farm
+
 # 눈과 귀로 요원을 알아채는 적이 지금 어떤 상태인지 읽어 start, alert, look 을 옮긴다. 그런 상태가 없는 주인이면 모두 0 이다.
 func read_mood(dt: float) -> void:
 	var up: bool = b("startled")
@@ -163,6 +377,11 @@ func advance(delta: float) -> void:
 		_ground = global_position.y
 	_stand = ease_to(_stand, 1.0 if down else 0.0, 22.0, delta)
 	super.advance(delta)
+
+func flush() -> void:
+	super.flush()
+	if baked != "":
+		mat.set_shader_parameter("turn", st.turn)       # 구운 몸은 가슴이 돈 만큼 돌아간 장으로 바꿔 끼운다
 
 # 다른 층의 요원을 눈과 총구로 따라간다. k 는 그럴 겨를이 있는 정도다(공격 동작을 하는 중이면 0). gun 은 총구가 따라가는 정도.
 func look_after(k: float, gun: float) -> void:
@@ -237,10 +456,12 @@ func _pose_dying(t: float, dt: float) -> void:
 		_gun_w *= 0.3
 		_gun_a = lerpf(_gun_a, roundf(_gun_a / PI) * PI, 0.5)
 	put(GUN, _gun_at, _gun_a)
+	put(PACK, tip(CHEST, Vector2.ZERO), bone_angle(CHEST))
+	put(BREAST, tip(CHEST, Vector2.ZERO), bone_angle(CHEST))
 	if baked != "":
 		# 총을 놓친 손은 팔을 따라 늘어진다.
-		put(HAND_F, tip(FARM_F, Vector2(0.0, farm)), bone_angle(FARM_F) + LIMP)
-		put(HAND_B, tip(FARM_B, Vector2(0.0, farm)), bone_angle(FARM_B) + LIMP)
+		put(HAND_F, tip(FARM_F, Vector2(0.0, farm)), bone_angle(FARM_F) + limp)
+		put(HAND_B, tip(FARM_B, Vector2(0.0, farm)), bone_angle(FARM_B) + limp)
 		hide_bone(TIPS)
 		var on_floor: bool = grounded() if host != null else global_position.y >= _floor - 1.0
 		_stand = ease_to(_stand, 1.0 if on_floor else 0.0, 14.0, dt)
@@ -340,33 +561,36 @@ func solve() -> void:
 	var bk: Vector2 = _ankle_of(st.bf, st.ba)
 	var full: float = thigh + shin - 0.15
 	var hip: Vector2 = st.hip
-	# 딛고 있는 발이 골반에서 너무 멀면 골반을 낮춘다. 다리가 늘어나거나 발이 뜨지 않게 한다.
-	for pair in [[fr, st.ff.y], [bk, st.bf.y]]:
+	var half: float = hip_gap * 0.5 + st.hips
+	# 딛고 있는 발이 엉덩이 관절에서 너무 멀면 골반을 낮춘다. 다리가 늘어나거나 발이 뜨지 않게 한다.
+	for pair in [[fr, st.ff.y, half], [bk, st.bf.y, -half]]:
 		var ft: Vector2 = pair[0]
 		if float(pair[1]) > -0.5:
-			var dx: float = absf(ft.x - hip.x)
+			var dx: float = absf(ft.x - hip.x - float(pair[2]))
 			if dx < full:
 				hip.y = maxf(hip.y, ft.y - sqrt(full * full - dx * dx))
-	var hf: Vector2 = hip + Vector2(hip_gap * 0.5, 0.0)
-	var hb: Vector2 = hip - Vector2(hip_gap * 0.5, 0.0)
+	var hf: Vector2 = hip + Vector2(half, 0.0)
+	var hb: Vector2 = hip - Vector2(half, 0.0)
 	put(FOOT_F, reach(THIGH_F, SHIN_F, hf, fr, thigh, shin, 1.0), st.fa)
 	put(FOOT_B, reach(THIGH_B, SHIN_B, hb, bk, thigh, shin, 1.0), st.ba)
 	put(HIP, hip, st.lean * 0.35)
 	put(CHEST, hip, st.lean)
 	put(HEAD, tip(CHEST, neck), st.lean * 0.25 + st.head)
-	var sh: Vector2 = tip(CHEST, shoulder)
-	var gun_at: Vector2 = sh + st.gun
+	# 가슴이 돌면 두 어깨가 앞뒤로 엇갈린다. 두 손으로 쥔 총은 가슴 앞에 남고, 한 손으로 든 총은 그 어깨를 따라간다.
+	var sh: Vector2 = tip(CHEST, shoulder) + Vector2(0.0, st.drop)
+	var slide: float = girth * (sin(FACE - st.turn) - sin(FACE))
+	var gun_at: Vector2 = sh + st.gun - Vector2(slide * (1.0 - st.two), 0.0)
 	put(GUN, gun_at, st.ga)
-	var wrist: Vector2 = reach(UARM_F, FARM_F, sh + Vector2(-0.4, 0.4), gun_at, uarm, farm, -1.0)
+	var wrist: Vector2 = reach(UARM_F, FARM_F, sh + Vector2(-0.4 - slide, 0.4 + st.turn * 0.8), gun_at, uarm, farm, -1.0)
 	if wrist.distance_squared_to(gun_at) > 0.05:
 		put(GUN, wrist, st.ga)
-	var far_sh: Vector2 = sh + Vector2(1.0, 0.2)
+	var far_sh: Vector2 = sh + Vector2(1.0 + slide, 0.2 - st.turn * 0.8)
 	var hold: Vector2 = tip(GUN, grip_b)
 	reach(UARM_B, FARM_B, far_sh, (far_sh + st.off).lerp(hold, st.two), uarm, farm, -1.0)
 	if baked != "":
 		# 앞쪽 손은 총 손잡이를 쥐고 뒤쪽 손은 총 밑을 받치므로 총과 같은 각도로 선다.
 		put(HAND_F, Vector2(bones[GUN].z, bones[GUN].w), st.ga)
-		put(HAND_B, tip(FARM_B, Vector2(0.0, farm)), lerp_angle(bone_angle(FARM_B) + LIMP, st.ga, st.two))
+		put(HAND_B, tip(FARM_B, Vector2(0.0, farm)), lerp_angle(bone_angle(FARM_B) + limp, st.ga, st.two))
 		bones[TIPS] = bones[HAND_B]
 		if st.two < 0.5:
 			hide_bone(TIPS)
@@ -374,6 +598,16 @@ func solve() -> void:
 		var low: float = minf(st.hip.x, minf(fr.x, bk.x))
 		var far: float = maxf(st.hip.x, maxf(fr.x, bk.x))
 		put(SHADE, Vector2((low + far) * 0.5 + 1.0, clampf(_ground - global_position.y, 0.0, 60.0)), 0.0, _stand * (0.62 + (far - low) / 44.0))
+
+# 온몸을 at 둘레로 ang 만큼 돌린다. 공중제비에 쓴다. 바닥에 깔리는 그늘은 그대로 둔다.
+func tumble(at: Vector2, ang: float) -> void:
+	var r := Vector2.from_angle(ang)
+	for i in bones.size():
+		if i == SHADE or i == AURA or i == MARK:
+			continue
+		var m: Vector4 = bones[i]
+		var d := Vector2(m.z, m.w) - at
+		bones[i] = Vector4(m.x * r.x - m.y * r.y, m.y * r.x + m.x * r.y, at.x + d.x * r.x - d.y * r.y, at.y + d.x * r.y + d.y * r.x)
 
 # 발바닥 위치와 각도에서 발목 위치. 뒤꿈치를 들면 발볼을, 발끝을 들면 뒤꿈치를 축으로 돈다.
 func _ankle_of(sole: Vector2, ang: float) -> Vector2:

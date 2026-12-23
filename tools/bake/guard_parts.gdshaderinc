@@ -102,15 +102,15 @@ void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out fl
 
 // ── 몸통. 위는 가슴, 아래는 골반 ──────────────────────────
 #ifdef GUARD_TORSO
-const float TURN = 0.50;
+#define TURN (0.50 - bend)          // 굽힘 자리에 가슴이 돈 각도가 온다
 float rib(vec3 q) {
 	float d = egg(q, vec3(-0.1, -10.2, 0.0), vec3(6.2, 6.8, 6.1));
 	return smin(d, limb(q, vec3(-0.1, -6.6, 0.0), vec3(-0.1, -1.4, 0.0), 5.1, 4.75), 1.8);
 }
 
 vec2 shape(vec3 p) {
-	vec3 a = toward(vec3(r2(bend * 0.5) * p.xy, p.z), TURN);
-	vec3 b = toward(vec3(r2(-bend * 0.5) * p.xy, p.z), TURN);
+	vec3 a = toward(p, TURN);
+	vec3 b = toward(p, 0.50);
 	float body = rib(a);
 	float hips = egg(b, vec3(-0.1, 0.5, 0.0), vec3(5.0, 3.5, 5.2));
 	float shirt = body - 0.40 * fold((a.y + 0.28 * a.x + 1.1 * cloudy(a * 0.35)) / 2.2) * smoothstep(-6.2, -4.6, a.y);
@@ -150,7 +150,7 @@ vec2 shape(vec3 p) {
 }
 
 void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out float shine, out float glow) {
-	vec3 a = toward(vec3(r2(bend * 0.5) * p.xy, p.z), TURN);
+	vec3 a = toward(p, TURN);
 	glow = 0.0;
 	if (id < 1.5) cloth(a, CLOTH, worn, pit, col, shine);
 	else if (id < 2.5) armor(a, RED, 0.35, worn, pit, col, shine);
@@ -387,7 +387,7 @@ void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out fl
 // ── 장갑 낀 손 ────────────────────────────────────────────
 #ifdef GUARD_HAND
 vec2 shape(vec3 p) {
-	vec2 r = hand_form(p / 1.08, opt.x);
+	vec2 r = hand_form(p / 1.08, freed(opt.x));
 	return vec2(r.x * 1.08, r.y);
 }
 

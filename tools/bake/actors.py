@@ -16,6 +16,9 @@ Godot 을 보이지 않는 데스크톱에 띄워 부품마다 색, 법선과 �
 
 두 마디 부품(다리, 소매, 장화, 장갑)은 관절을 굽힌 각도마다 한 장씩 있다. 셰이더가 지금 각도에 가장 가까운 장을 고르고
 남은 각도만 비튼다. 그래서 무릎 뒤의 주름과 그늘이 굽힌 만큼 달라진다.
+
+걸을 때 가슴이 도는 부품(turns 로 적은 것)은 굽힌 각도 자리에 가슴이 돈 각도를 넣어 돌아간 몸을 몇 장 굽는다. 셰이더가 지금
+가슴이 돈 각도(uniform turn)에 가까운 장을 고른다. 자리표에는 장마다 늘어나는 각도에 100 을 더해 적어 굽힌 각도와 가른다.
 """
 from __future__ import annotations
 
@@ -49,12 +52,21 @@ def bends(lo: float, hi: float, n: int) -> list[float]:
     return [math.radians(lo + (hi - lo) * i / max(n - 1, 1)) for i in range(n)]
 
 
+class Turned(list):
+    """가슴이 돈 각도마다 한 장씩 굽는 부품의 각도들."""
+
+
+def turns(far: float, n: int) -> Turned:
+    """먼 쪽 어깨가 앞으로 나온 -far 도에서 보는 쪽 어깨가 앞으로 나온 far 도까지."""
+    return Turned(bends(-far, far, n))
+
+
 # 부품: 이름 -> (셰이더의 부품 이름, 찍을 네모 [왼쪽, 위, 너비, 높이], 굽힌 각도들, 변형)
 # 네모는 넉넉히 잡는다. 모을 때 그려진 데까지만 잘라 낸다.
 AGENT: dict[str, tuple] = {
     "head": ("AGENT_HEAD", [-9, -15, 18, 19], [0.0], [0, 0, 0, 0]),
-    "torso": ("AGENT_TORSO", [-9, -21, 18, 27], [0.0], [0, 0, 0, 0]),
-    "core": ("AGENT_CORE", [-1, -17, 11, 11], [0.0], [0, 0, 0, 0]),
+    "torso": ("AGENT_TORSO", [-9, -21, 18, 27], turns(28, 3), [0, 0, 0, 0]),
+    "core": ("AGENT_CORE", [-1, -17, 11, 11], turns(28, 3), [0, 0, 0, 0]),
     "cowl": ("AGENT_COWL", [-9, -22, 18, 13], [0.0], [0, 0, 0, 0]),
     "belt": ("AGENT_BELT", [-9, -7, 18, 13], [0.0], [0, 0, 0, 0]),
     "leg": ("AGENT_LEG", [-19, -18, 26, 30], bends(0, 150, 16), [0, 0, 0, 0]),
@@ -64,11 +76,11 @@ AGENT: dict[str, tuple] = {
     "pauldron": ("AGENT_PAULDRON", [-6, -6, 12, 13], [0.0], [0, 0, 0, 0]),
     "pauldron_big": ("AGENT_PAULDRON", [-6, -6, 12, 13], [0.0], [1, 0, 0, 0]),
     "grip": ("AGENT_HAND", [-7, -7, 15, 15], bends(45, 150, 8), [0, 0, 0, 0]),
-    "palm": ("AGENT_HAND", [-7, -7, 15, 15], bends(45, 150, 8), [1, 0, 0, 0]),
+    "palm": ("AGENT_HAND", [-7, -7, 15, 15], bends(30, 150, 9), [1, 0, 0, 0]),
     "tips": ("AGENT_HAND", [-7, -7, 15, 15], [0.0], [2, 0, 0, 0]),
 }
 AGENT |= {
-    "pack": ("AGENT_PACK", [-13, -18, 18, 17], [0.0], [0, 0, 0, 0]),
+    "pack": ("AGENT_PACK", [-14, -18, 20, 17], turns(28, 3), [0, 0, 0, 0]),
     "tail": ("AGENT_TAIL", [-7, -9, 14, 19], [0.0], [0, 0, 0, 0]),
     "frag": ("AGENT_FRAG", [-5, -6, 10, 11], [0.0], [0, 0, 0, 0]),
     "sash": ("AGENT_SASH", [-9, -19, 18, 21], [0.0], [0, 0, 0, 0]),
@@ -88,7 +100,7 @@ for _fb in range(4):
 
 GUARD: dict[str, tuple] = {
     "helmet": ("GUARD_HELMET", [-10, -15, 21, 19], [0.0], [0, 0, 0, 0]),
-    "torso": ("GUARD_TORSO", [-11, -21, 24, 29], [0.0], [0, 0, 0, 0]),
+    "torso": ("GUARD_TORSO", [-11, -21, 24, 29], turns(28, 3), [0, 0, 0, 0]),
     "belt": ("GUARD_BELT", [-11, -8, 22, 15], [0.0], [0, 0, 0, 0]),
     "radio": ("GUARD_RADIO", [-15, -27, 18, 25], [0.0], [0, 0, 0, 0]),
     "leg": ("GUARD_LEG", [-19, -17, 27, 29], bends(0, 150, 16), [0, 0, 0, 0]),
@@ -97,7 +109,7 @@ GUARD: dict[str, tuple] = {
     "sleeve": ("GUARD_SLEEVE", [-7, -12, 21, 22], bends(-160, -10, 16), [0, 0, 0, 0]),
     "pauldron": ("GUARD_PAULDRON", [-8, -8, 16, 16], [0.0], [0, 0, 0, 0]),
     "grip": ("GUARD_HAND", [-7, -7, 15, 15], bends(45, 150, 8), [0, 0, 0, 0]),
-    "palm": ("GUARD_HAND", [-7, -7, 15, 15], bends(45, 150, 8), [1, 0, 0, 0]),
+    "palm": ("GUARD_HAND", [-7, -7, 15, 15], bends(30, 150, 9), [1, 0, 0, 0]),
     "tips": ("GUARD_HAND", [-7, -7, 15, 15], [0.0], [2, 0, 0, 0]),
     "gun": ("GUARD_GUN", [-10, -8, 24, 17], [0.0], [0, 0, 0, 0]),
 }
@@ -302,7 +314,7 @@ def cells(actor: str) -> dict[str, dict]:
         lo = np.maximum(lo - 1, 0)
         out[name] = {"a": [a[lo[1]:hi[1], lo[0]:hi[0]] for a in a_list], "b": [b[lo[1]:hi[1], lo[0]:hi[0]] for b in b_list],
                      "dots": dots, "at": (float(rect[0] - pad + lo[0] / dots), float(rect[1] - pad + lo[1] / dots)), "size": (int(hi[0] - lo[0]), int(hi[1] - lo[1])),
-                     "b0": angles[0], "db": angles[1] - angles[0] if len(angles) > 1 else 0.0, "n": len(angles)}
+                     "b0": angles[0], "db": (angles[1] - angles[0] if len(angles) > 1 else 0.0) + (100.0 if isinstance(angles, Turned) else 0.0), "n": len(angles)}
     return out
 
 
@@ -401,6 +413,7 @@ def write_table(done: dict[str, dict]) -> None:
     old.update(done)
     ln = ["class_name BakedParts", "", "# 구운 인물 그림의 자리표. tools/bake/actors.py 가 적으므로 손으로 고치지 않는다.",
           "# 부품마다 [그림 속 x, y, 한 장의 너비, 높이, 한 줄에 놓인 장수, 장수, 왼쪽 위 자리 x, y(뼈 기준, 게임 픽셀), 첫 장의 굽힌 각도, 장마다 늘어나는 각도]",
+          "# 장마다 늘어나는 각도가 100 을 넘으면 100 을 뺀 값이고, 관절을 굽힌 각도가 아니라 가슴이 돈 각도로 장을 고른다.",
           "# DOTS 와 다르게 찍은 인물의 부품은 끝에 제 점 수를 한 칸 더 적는다.",
           "", f"const DOTS: float = {DOTS}.0        # 게임 픽셀 하나에 그림 점 몇 개", f"const REACH: float = {REACH}       # 윤곽 거리의 범위(게임 픽셀)", ""]
     ln.append("const SIZE: Dictionary = {")

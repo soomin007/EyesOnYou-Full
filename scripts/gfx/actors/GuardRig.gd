@@ -35,8 +35,12 @@ var _dip_pose: Stance = Stance.new()
 var _fire_pose: Stance = Stance.new()
 var _tell_pose: Stance = Stance.new()
 var _rest_pose: Stance = Stance.new()
+var _patrol: Gait = Gait.new(1.4, 0.05, 0.040, 0.42, 0.50, 1.1)     # 순찰. 총을 한 손에 내려 들고 어깨를 흔들며 걷는다
+var _hunt: Gait = Gait.new(1.3, 0.05, 0.040, 0.24, 0.50, 1.1)       # 싸울 태세. 두 손으로 쥔 총과 가슴이 한 덩어리로 돈다
+var _charge: Gait = Gait.new(2.6, 0.125, 0.080, 0.45, 0.30, 1.6)    # 돌진
 
 func _init() -> void:
+	limp = deg_to_rad(30.0)
 	head_top = -52.0
 	middle = -26.0
 	thigh = 11.4
@@ -111,7 +115,7 @@ func _paint_baked(p: BakedPainter) -> void:
 	p.part("palm", FARM_B, HAND_B, farm, -4.5, 1.2)
 	p.part("leg_far", THIGH_B, SHIN_B, thigh, -4.5)
 	p.part("boot", SHIN_B, FOOT_B, shin, -4.5, 1.7)
-	p.part("radio", CHEST, -1, 0.0, -2.5)
+	p.part("radio", PACK, -1, 0.0, -2.5)
 	p.part("torso", CHEST, HIP, 0.0, 0.0, 3.4, true)
 	p.part("leg", THIGH_F, SHIN_F, thigh, 3.4, 2.6, true)
 	p.part("boot", SHIN_F, FOOT_F, shin, 3.5, 1.7, true)
@@ -159,17 +163,19 @@ func _paint_torso(p: ActorPainter) -> void:
 	p.bone = HIP
 	p.cloth(2.2)
 	p.shape(p.smooth([Vector2(-5.4, -3.6), Vector2(5.0, -3.6), Vector2(5.6, 0.4), Vector2(1.6, 3.0), Vector2(-2.8, 3.0), Vector2(-5.8, 0.6)], 4), CLOTH)
-	p.bone = CHEST
 	# 등에 멘 무전기
+	p.bone = PACK
 	p.plate(0.8)
 	p.shape(p.rounded([Vector2(-4.6, -14.0), Vector2(-8.8, -13.4), Vector2(-9.2, -5.4), Vector2(-4.6, -4.8)], 0.9), STEEL.darkened(0.15))
 	p.stroke([Vector2(-7.6, -13.4), Vector2(-8.8, -22.5)], 0.8, STEEL)
+	p.bone = CHEST
 	p.sep = 0.4
 	p.cloth(3.0)
 	p.shape(p.smooth([Vector2(-2.8, -17.0), Vector2(-7.0, -14.8), Vector2(-7.4, -9.0), Vector2(-5.6, -3.6), Vector2(-5.6, -1.0),
 			Vector2(5.2, -1.0), Vector2(5.2, -4.0), Vector2(7.6, -8.4), Vector2(7.4, -13.4), Vector2(3.6, -17.0)], 4), RED_DEEP)
 	p.sep = 0.0
 	# 가슴판
+	p.bone = BREAST
 	p.plate(1.4, Vector2(0.05, -0.10))
 	p.shape(p.rounded([Vector2(-1.8, -15.4), Vector2(5.0, -15.2), Vector2(8.2, -11.6), Vector2(7.4, -6.4), Vector2(0.4, -5.8), Vector2(-2.8, -9.4)], 1.4), RED)
 	p.outline = false
@@ -178,6 +184,7 @@ func _paint_torso(p: ActorPainter) -> void:
 	p.plate(0.5, Vector2(0.0, -0.2))
 	p.shape(p.rounded([Vector2(3.9, -10.6), Vector2(7.2, -10.4), Vector2(6.8, -7.4), Vector2(3.6, -7.2)], 0.5), RED_DEEP)
 	# 띠와 탄주머니
+	p.bone = CHEST
 	p.plate(0.6)
 	p.shape(p.box(-5.8, -3.4, 5.5, -1.2, 0.5), BLACK)
 	p.shape(p.box(-3.8, -4.2, -0.8, 0.8, 0.6), STEEL.darkened(0.25))
@@ -243,6 +250,10 @@ func _pose(dt: float) -> void:
 	_kick = maxf(0.0, _kick - dt * 8.0)
 	if just_fired():
 		_kick = 1.0
+	var moved: float = gone(v.x, dt) * face()
+	var run: bool = _rush > 0.5
+	var stride: float = 112.0 if run else lerpf(50.0, 58.0, alert)
+	stir(speed, 240.0 if run else 66.0, run, stride, ground, dt)
 
 	var breath: float = sin(clock * 1.9)
 	_g.hip = Vector2(-0.6, -23.2 + breath * 0.3)
@@ -254,7 +265,11 @@ func _pose(dt: float) -> void:
 	_g.ba = 0.0
 	_g.gun = Vector2(4.6, 10.4 + breath * 0.25)
 	_g.ga = 0.55
+	_g.off = Vector2(3.0, 9.6)
 	_g.two = 1.0
+	_g.turn = 0.0
+	_g.hips = 0.0
+	_g.drop = 0.0
 	# 싸울 태세. 무릎을 굽히고 총을 어깨까지 올려 요원을 겨눈 채 움직인다.
 	_g.hip = _g.hip.lerp(Vector2(-1.2, -21.0 + breath * 0.3), alert)
 	_g.lean = lerpf(_g.lean, 0.16, alert)
@@ -262,25 +277,36 @@ func _pose(dt: float) -> void:
 	_g.bf.x -= 2.0 * alert
 	_g.gun = _g.gun.lerp(Vector2(4.2, 9.6), alert)
 	_g.ga = lerpf(_g.ga, 0.10, alert)
+	if lead < 0.0:
+		_g.swap_feet()
 	_walk = ease_to(_walk, clampf(speed / 40.0, 0.0, 1.0) if ground else 0.0, 12.0, dt)
 	if ground:
-		if _rush > 0.5:
-			stride_into(_g, true, fwd * dt, 112.0, _walk)
-		else:
-			stride_into(_g, false, fwd * dt, lerpf(50.0, 58.0, alert), _walk)
-	var beat: float = cos(TAU * 2.0 * (phase - (0.125 if _rush > 0.5 else 0.05)))
-	var sway: float = cos(TAU * phase)
-	_g.hip = _g.hip.lerp(Vector2(0.4, lerpf(-23.0, -20.8, alert) + beat * lerpf(0.8, 1.6, _rush)), _walk)
-	_g.lean = lerpf(_g.lean, lerpf(0.10, 0.20, alert) + sway * 0.025, _walk)
-	_g.gun = _g.gun.lerp(Vector2(4.8 + sway * 0.7, 10.0 - beat * 0.5).lerp(Vector2(4.2 + sway * 0.3, 9.6 - beat * 0.3), alert), _walk)
-	_g.ga = lerpf(_g.ga, lerpf(0.42, 0.10, alert), _walk)
-	# 돌진. 앞어깨를 내밀고 고개를 묻는다. 다리는 걸음 그대로 둔다.
+		stride_into(_g, run, moved, stride, _walk)
+	var s: float = cos(TAU * (phase - (0.32 if run else 0.54)))      # 1 이면 보는 쪽 팔이 앞, -1 이면 뒤
+	var thud: float = cos(2.0 * TAU * (phase - 0.11))                # 디딜 때마다 손이 덜컥 내려앉는다
+	var calm: float = _walk * (1.0 - alert) * (1.0 - _rush)
+	_g.hip = _g.hip.lerp(Vector2(0.6, lerpf(-22.8, -20.6, alert)), _walk)
+	_g.lean = lerpf(_g.lean, lerpf(0.12, 0.22, alert), _walk)
+	# 순찰할 때는 총을 한 손에 내려 들고 빈 팔을 흔든다. 요원을 알아채면 두 손으로 겨눈 채 낮게 걷는다.
+	_g.gun = _g.gun.lerp(Vector2(4.2 + s * 0.9, 9.4 + thud * 0.7), _walk * alert)
+	_g.ga = lerpf(_g.ga, 0.10 + thud * 0.04, _walk * alert)
+	_g.gun = _g.gun.lerp(hand_at(0.0 + 0.40 * s, 0.56 + 0.20 * s - 0.08 * thud), calm)
+	_g.ga = lerpf(_g.ga, 0.52 - 0.30 * s, calm)
+	_g.off = _g.off.lerp(hand_at(0.06 - 0.56 * s, 0.56 - 0.30 * s - 0.08 * thud), calm)
+	_g.two = lerpf(_g.two, 0.0, calm)
+	# 돌진. 앞어깨를 내밀고 고개를 묻은 채 빈 팔을 크게 젓는다.
 	if _rush > 0.01:
-		_g.hip = _g.hip.lerp(Vector2(-3.0, -18.6 + beat * 1.4), _rush)
+		_g.hip = _g.hip.lerp(Vector2(-2.6, -18.8), _rush)
 		_g.lean = lerpf(_g.lean, 0.86, _rush)
 		_g.head = lerpf(_g.head, -0.34, _rush)
-		_g.gun = _g.gun.lerp(Vector2(1.5, 8.6), _rush)
-		_g.ga = lerpf(_g.ga, 1.0, _rush)
+		_g.gun = _g.gun.lerp(Vector2(1.8 + s * 2.2, 8.4 - s * 0.8), _rush)
+		_g.ga = lerpf(_g.ga, 0.95 - 0.12 * s, _rush)
+		_g.off = _g.off.lerp(hand_at(-0.05 - 1.05 * s, 1.45 - 0.25 * s), _rush)
+		_g.two = lerpf(_g.two, 0.0, _rush)
+		_g.turn += 0.18 * _rush
+	sway_into(_g, _patrol, calm)
+	sway_into(_g, _hunt, _walk * alert * (1.0 - _rush))
+	sway_into(_g, _charge, _walk * _rush)
 
 	st.copy(_g)
 	if _air > 0.01:
@@ -304,13 +330,18 @@ func _pose(dt: float) -> void:
 	if _tell > 0.05:
 		# 땅을 고르는 뒷발과 부르르 떠는 몸
 		st.hip.x += sin(clock * 46.0) * 0.45 * _tell
-		st.bf.x += sin(clock * 15.0) * 1.6 * _tell
+		st.bf += Vector2(sin(clock * 15.0) * 1.6, -0.7) * _tell
 	st.gun.x -= _kick * 2.8
 	st.ga -= _kick * 0.10
 	st.lean -= hurt * 0.36 + _kick * 0.06
 	st.head -= hurt * 0.3
 	st.hip += Vector2(-hurt * 1.8, hurt * 0.8)
+	brace(0.6)
+	trail(dt)
+	plant(moved, dt, ground)
 	solve()
+	haul(7.4, 3.8, 0.55, dt)
+	put(BREAST, tip(CHEST, Vector2(5.4 * (cos(FACE - st.turn) - cos(FACE)), 0.0)), bone_angle(CHEST))
 	# 돌진 예고 등. 예고가 시작되면 바로 켜지고 초당 세 번보다 느리게 깜빡인다.
 	_tell_t = _tell_t + dt if state == TELL else 0.0
 	glow.x = maxf(_rush, _tell * (1.0 if fmod(_tell_t * 2.8, 1.0) < 0.62 else 0.2))

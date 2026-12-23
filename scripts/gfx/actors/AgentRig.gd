@@ -20,6 +20,7 @@ const REVIVE := Color(0.35, 0.95, 0.60)
 
 const MUZZLE := Vector2(13.0, -31.0)
 const GUN_LEN: float = 9.6           # 손잡이에서 총구까지. 사격 강화로 총신이 길어져도 겨누는 기준은 이 길이다
+const STRIDE: float = 112.0          # 달리기 한 바퀴(두 걸음)에 가는 거리. 초당 네 걸음쯤이다
 const WING_NEAR: int = X1
 const WING_FAR: int = X2
 
@@ -33,8 +34,11 @@ var _kick: float = 0.0
 var _run: float = 0.0
 var _land: float = 0.0
 var _hop: float = 0.0
-var _turn: float = 0.0
-var _side: float = 1.0
+var _land_t: float = 9.0
+var _land_k: float = 0.0
+var _flip: float = 0.0               # 두 번째 도약의 공중제비. 0 에서 1 까지 한 바퀴다
+var _jumps: int = 0
+var _gait: Gait = Gait.new(2.5, 0.125, 0.065, 0.55, 0.30, 1.5)
 var _was_ground: bool = true
 var _fall: float = 0.0
 var _cd: float = 0.0
@@ -51,9 +55,11 @@ var _glide_pose: Stance = Stance.new()
 var _throw_pose: Stance = Stance.new()
 var _dash_pose: Stance = Stance.new()
 var _hide_pose: Stance = Stance.new()
+var _tuck_pose: Stance = Stance.new()
 
 func _init() -> void:
 	keep_scale = true
+	limp = deg_to_rad(30.0)
 	edge_light = Vector3(0.62, 1.30, 2.00)
 	_dash_pose.hip = Vector2(-1.0, -18.0)
 	_dash_pose.lean = 1.02
@@ -81,6 +87,18 @@ func _init() -> void:
 	_glide_pose.ba = 1.25
 	_glide_pose.gun = Vector2(6.4, 7.4)
 	_glide_pose.ga = 0.30
+	_glide_pose.off = Vector2(4.0, 8.0)
+	_tuck_pose.hip = Vector2(-1.5, -21.0)
+	_tuck_pose.lean = 0.95
+	_tuck_pose.head = 0.42
+	_tuck_pose.ff = Vector2(8.0, -13.5)
+	_tuck_pose.fa = 0.85
+	_tuck_pose.bf = Vector2(4.6, -11.5)
+	_tuck_pose.ba = 1.05
+	_tuck_pose.gun = Vector2(6.4, 7.6)
+	_tuck_pose.ga = 0.95
+	_tuck_pose.off = Vector2(6.0, 8.6)
+	_tuck_pose.two = 0.0
 	# 수류탄을 어깨 뒤로 당긴 자세. 뒤쪽 손이 던지고 앞쪽 손은 총을 내려 잡는다.
 	_throw_pose.lean = -0.16
 	_throw_pose.gun = Vector2(4.0, 10.6)
@@ -184,13 +202,13 @@ func _paint_baked(p: BakedPainter) -> void:
 	p.part("boot", SHIN_B, FOOT_B, shin, -4.5, 1.6)
 	_bake_jet(p, SHIN_B, -4.6)
 	p.part("tail", TAIL, X0, 5.2, -3.0, 2.4)
-	p.part("pack", CHEST, -1, 0.0, -2.5)
+	p.part("pack", PACK, -1, 0.0, -2.5)
 	if tier("shield") > 0:
-		p.part("revive%d" % tier("shield"), CHEST, -1, 0.0, -2.4)
+		p.part("revive%d" % tier("shield"), PACK, -1, 0.0, -2.4)
 	_bake_wing(p, WING_NEAR, -1.5)
 	p.part("torso", CHEST, HIP, 0.0, 0.0, 3.4, true)
 	if tier("hp") >= 2:
-		p.part("cuirass", CHEST, -1, 0.0, 1.0, 0.0, true)
+		p.part("cuirass", BREAST, -1, 0.0, 1.0, 0.0, true)
 	if tier("explosive") > 0:
 		p.part("sash", CHEST, -1, 0.0, 1.2, 0.0, true)
 	p.part("leg", THIGH_F, SHIN_F, thigh, 3.0, 2.6, true)
@@ -205,7 +223,7 @@ func _paint_baked(p: BakedPainter) -> void:
 	if tier("hp") >= 3:
 		p.part("casque", HEAD, -1, 0.0, 1.8, 0.0, true)
 	p.part("cowl", CHEST, -1, 0.0, 2.2, 0.0, true)
-	p.part("core", CHEST, -1, 0.0, 3.4)
+	p.part("core", BREAST, -1, 0.0, 3.4)
 	p.part("gun%d%d" % [tier("fire_boost"), tier("multishot")], GUN, -1, 0.0, 5.0, 0.0, true)
 	p.part("tips", TIPS, -1, 0.0, 5.6)
 	p.part("sleeve", UARM_F, FARM_F, uarm, 6.4, 1.8, true)
@@ -243,7 +261,7 @@ func _bake_jet(p: BakedPainter, shin_id: int, z: float) -> void:
 
 # 가슴 장치와 바이저와 배낭에서 번지는 빛
 func _bake_lights(p: BakedPainter) -> void:
-	p.bone = CHEST
+	p.bone = BREAST
 	p.glow(Vector2(7.0, -9.0), 46.0, 38.0, Color(0.16, 0.52, 0.70, 0.13), 2.0)
 	p.glow(Vector2(4.6, -11.6), 8.5, 8.5, Color(CORE.r * 0.7, CORE.g, CORE.b, 0.42), 2.4)
 	p.bone = HEAD
@@ -254,7 +272,7 @@ func _bake_lights(p: BakedPainter) -> void:
 		p.bone = GUN
 		p.glow(Vector2(GUN_LEN + (3.0 if fb >= 1 else 0.0) + (2.6 if fb >= 3 else 0.0) - 1.4, -1.8), 4.6, 3.8, Color(hot.r, hot.g, hot.b, 0.45))
 	if tier("shield") > 0:
-		p.bone = CHEST
+		p.bone = PACK
 		p.glow(Vector2(-6.6, -15.6), 5.0, 5.0, Color(REVIVE.r, REVIVE.g, REVIVE.b, 0.40), 2.2)
 
 func _dress_baked() -> void:
@@ -263,7 +281,7 @@ func _dress_baked() -> void:
 		Vector4(UARM_F, -0.5, 7.8, 2.1), Vector4(FARM_F, 0.0, 7.6, 1.8), Vector4(100 + GUN, -4.0, 8.0, 1.5), Vector4(HEAD, -7.5, -2.0, 4.3),
 		Vector4(THIGH_F, 0.5, 12.0, 2.9), Vector4(SHIN_F, 0.0, 11.0, 2.1), Vector4(CHEST, -14.0, -3.0, 4.0), Vector4(0, 0, 0, 0)]))
 	mat.set_shader_parameter("bar_z", PackedVector4Array([Vector4(6.4, 6.6, 5.0, 1.5), Vector4(3.0, 3.0, 0.0, 0.0)]))
-	mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(CHEST, 5.2, -11.6, 5.5), Vector4(HEAD, 5.2, -6.0, 4.0)]))
+	mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(BREAST, 5.2, -11.6, 5.5), Vector4(HEAD, 5.2, -6.0, 4.0)]))
 	mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(0.30, 0.95, 1.35, 11.0), Vector4(0.30, 1.05, 1.15, 7.0)]))
 
 func _paint_leg(p: ActorPainter, t: int, s: int, ft: int, tone: float) -> void:
@@ -397,7 +415,7 @@ func _paint_tail(p: ActorPainter) -> void:
 	p.shape(p.smooth([Vector2(-1.9, -0.8), Vector2(2.6, -1.4), Vector2(2.3, 2.4), Vector2(1.7, 5.6), Vector2(-1.7, 5.6), Vector2(-2.1, 2.0)], 3), HOOD.darkened(0.20))
 
 func _paint_pack(p: ActorPainter) -> void:
-	p.bone = CHEST
+	p.bone = PACK
 	p.plate(1.0)
 	p.shape(p.rounded([Vector2(-3.6, -14.4), Vector2(-6.6, -13.4), Vector2(-7.4, -8.8), Vector2(-6.4, -5.6), Vector2(-3.2, -5.4)], 1.2), GEAR)
 	p.outline = false
@@ -451,14 +469,17 @@ func _paint_torso(p: ActorPainter) -> void:
 			p.shape(p.box(at.x - 0.6, at.y - 2.6, at.x + 0.6, at.y - 1.7, 0.2), HOT)
 	# 가슴 앞쪽 판과 푸른 장치. 앞으로 내밀어 팔이 총을 들어도 가려지지 않는다.
 	p.outline = true
+	p.bone = BREAST
 	p.plate(0.8, Vector2(0.25, -0.2))
 	if tier("hp") >= 2:
 		p.shape(p.smooth([Vector2(0.6, -15.2), Vector2(5.0, -14.8), Vector2(6.8, -11.4), Vector2(5.8, -7.0), Vector2(1.4, -6.8)], 4), SHELL.darkened(0.14))
 	else:
 		p.shape(p.smooth([Vector2(1.4, -14.6), Vector2(4.6, -14.2), Vector2(5.9, -11.4), Vector2(5.0, -8.4), Vector2(1.8, -8.4)], 4), GEAR)
 	# 목깃
+	p.bone = CHEST
 	p.cloth(1.3)
 	p.shape(p.smooth([Vector2(-4.0, -17.4), Vector2(-0.4, -18.6), Vector2(3.4, -18.0), Vector2(4.4, -15.6), Vector2(1.0, -14.4), Vector2(-3.8, -14.8)], 3), HOOD)
+	p.bone = BREAST
 	p.outline = false
 	p.lamp(Vector2(4.3, -11.5), 1.55, CORE, 5.0, 0.62)
 	p.outline = true
@@ -538,53 +559,22 @@ func _pose(dt: float) -> void:
 		_pose_dying(_down * 0.62, real * 0.62)
 		return
 	var v: Vector2 = vel()
-	var side: float = face()
-	if side != _side:
-		_side = side
-		_turn = 1.0
-		phase = fposmod(phase + 0.5, 1.0)
-	var fwd: float = v.x * side
 	var ground: bool = grounded()
+	if ground:
+		v.x -= f("floor_push_x")          # 움직이는 바닥에 서 있으면 발은 바닥과 함께 간다
+	var fwd: float = v.x * face()
 	var speed: float = absf(fwd)
+	var moved: float = gone(v.x, dt) * face()
+	stir(speed, 240.0, true, STRIDE, ground, dt)
 	_read_states(dt, v, ground)
 
-	# 서 있기. 발을 벌리고 총구를 내린 낮은 준비 자세.
-	var breath: float = sin(clock * 2.3)
-	_g.hip = Vector2(-0.2, -24.2 + breath * 0.35)
-	_g.lean = 0.07 + breath * 0.008
-	_g.head = 0.0
-	_g.ff = Vector2(6.0, 0.0)
-	_g.fa = 0.0
-	_g.bf = Vector2(-6.0, 0.0)
-	_g.ba = 0.10
-	_g.gun = Vector2(5.8, 9.4 + breath * 0.25)
-	_g.ga = 0.62
-	_g.two = 1.0
-	# 달리기. 한 바퀴에 112픽셀을 가므로 초당 네 걸음쯤이다.
-	_run = ease_to(_run, clampf(speed / 150.0, 0.0, 1.0) if ground else 0.0, 16.0, dt)
+	_stand_pose()
+	_run = ease_to(_run, clampf(speed / 150.0, 0.0, 1.0) if ground else 0.0, 20.0, dt)
 	if ground:
-		stride_into(_g, true, fwd * dt, 112.0, _run)
+		stride_into(_g, true, moved, STRIDE, _run)
 	if _run > 0.01:
-		var beat: float = cos(TAU * 2.0 * (phase - 0.125))
-		var sway: float = cos(TAU * (phase - 0.125))
-		_g.hip = _g.hip.lerp(Vector2(1.0, -23.6 + beat * 1.7), _run)
-		_g.lean = lerpf(_g.lean, 0.27 + sway * 0.03, _run)
-		_g.head = lerpf(_g.head, -0.10, _run)
-		_g.gun = _g.gun.lerp(Vector2(6.2 + sway * 1.1, 8.4 - beat * 0.8), _run)
-		_g.ga = lerpf(_g.ga, 0.30 + sway * 0.06, _run)
-
-	# 공중. 올라갈 때는 앞무릎을 당기고, 내려올 때는 발을 뻗어 땅을 찾는다.
-	var down: float = smoothstep(-260.0, 320.0, v.y)
-	_a.hip = Vector2(0.4, lerpf(-26.0, -27.0, down))
-	_a.lean = lerpf(0.20, 0.03, down) + clampf(speed / 240.0, 0.0, 1.0) * 0.10
-	_a.head = lerpf(-0.12, 0.14, down)
-	_a.ff = Vector2(lerpf(7.5, 4.6, down), lerpf(-10.5, -3.4, down))
-	_a.fa = lerpf(0.35, 0.22, down)
-	_a.bf = Vector2(lerpf(-6.0, -6.4, down), lerpf(-3.0, -8.4, down))
-	_a.ba = lerpf(0.95, 1.05, down)
-	_a.gun = Vector2(6.4, lerpf(8.6, 5.6, down))
-	_a.ga = lerpf(0.42, 0.16, down)
-	_a.two = 1.0
+		_run_pose()
+	_air_pose(v, speed)
 
 	st.copy(_g)
 	st.toward(_a, _air)
@@ -601,42 +591,141 @@ func _pose(dt: float) -> void:
 		st.ga = lerpf(st.ga, _throw_pose.ga, w)
 		st.off = arm
 		st.two = lerpf(st.two, 0.0, w)
+		st.turn = lerpf(st.turn, -0.25 if _throw <= 0.0 else 0.30, w)
 
-	# 겨눔. 총구를 판정 자리에 맞춘다. 몸이 어디 있든 총은 (13, -31) 을 향한다.
+	brace(1.0)
+	var pivot: float = turned * turned
+	if ground and pivot > 0.0:
+		# 총은 총구를 내려 몸 앞으로 끌어당겼다가 새 방향으로 편다. 그대로 뒤집으면 총이 몸을 뚫고 건너뛴 것처럼 보인다.
+		st.gun = st.gun.lerp(Vector2(2.4, 10.4), pivot * 0.9)
+		st.ga = lerpf(st.ga, 1.30, pivot * 0.9)
+		st.off = st.off.lerp(Vector2(4.0, 10.5), pivot * 0.9)
+	# 착지. 무릎이 접히며 몸이 가라앉았다가 다시 선다.
+	st.hip.y += _land * (3.4 if speed > 60.0 and ground else 7.0)
+	st.lean += _land * 0.22
+	st.head += _land * 0.12
+	st.lean -= hurt * 0.34
+	st.head -= hurt * 0.25
+	st.hip += Vector2(-hurt * 1.6, hurt * 0.8)
+
+	# 겨눔. 총구를 판정 자리에 맞춘다. 몸이 어디 있든 총은 (13, -31) 을 향하고, 가슴과 골반은 그 밑에서 계속 출렁인다.
 	if _aim > 0.0:
-		var hipb: Vector2 = st.hip
-		var sh: Vector2 = hipb + shoulder.rotated(st.lean)
-		var want: Vector2 = MUZZLE - Vector2(GUN_LEN, -1.8) - sh + Vector2(-_kick * 2.6, -_kick * 0.6)
+		st.lean = lerpf(st.lean, st.lean * 0.55 - 0.04 - _kick * 0.07, _aim)
+		st.head = lerpf(st.head, 0.04, _aim)
+		st.turn = lerpf(st.turn, st.turn * 0.35 - 0.05 - _kick * 0.10, _aim)
+		st.hip.x = lerpf(st.hip.x, st.hip.x - 1.4 * _run, _aim)
+		st.two = lerpf(st.two, 1.0, _aim)
+	trail(dt)
+	if _aim > 0.0:
+		var sh: Vector2 = st.hip + shoulder.rotated(st.lean) + Vector2(0.0, st.drop)
+		# 쏜 순간에는 총구가 판정 자리에 꼭 맞고, 다음 발을 쏠 때까지는 몸을 따라 조금씩 오르내린다.
+		var ride: float = smoothstep(0.03, 0.16, _since) * _run
+		var want: Vector2 = MUZZLE - Vector2(GUN_LEN, -1.8) - sh + Vector2(-_kick * 2.6, -_kick * 0.6 + (st.hip.y + 23.6) * 0.5 * ride)
 		st.gun = st.gun.lerp(want, _aim)
 		st.ga = lerpf(st.ga, -_kick * 0.20, _aim)
-		st.lean = lerpf(st.lean, st.lean + 0.03 - _kick * 0.07, _aim)
-		st.head = lerpf(st.head, 0.06, _aim)
-	# 맞으면 윗몸이 뒤로 젖혀지고, 돌아설 때는 잠깐 무게가 남는다.
-	st.lean -= hurt * 0.34 + _turn * 0.22
-	st.head -= hurt * 0.25
-	st.hip += Vector2(-hurt * 1.6 - _turn * 1.0, _land * 5.2 + hurt * 0.8)
-	st.gun.y += _land * 1.6
+	plant(moved, dt, ground and _dash < 0.3)
 	solve()
 
-	squash = Vector2(1.0 + _land * 0.07 - _hop * 0.05, 1.0 - _land * 0.07 + _hop * 0.05)
+	squash = Vector2(1.0 + _land * 0.05 - _hop * 0.05, 1.0 - _land * 0.05 + _hop * 0.05)
+	_trail(dt, v, fwd)
+	if _flip > 0.0:
+		tumble(Vector2(1.0, -25.0), _flip_angle())
 	show_flash(Vector2(GUN_LEN + (3.0 if tier("fire_boost") >= 1 else 0.0) + (2.6 if tier("fire_boost") >= 3 else 0.0), -1.8), _kick,
 			Fx.PLAYER_SHOT, 22.5 + 1.5 * float(tier("fire_boost")))
+
+# 서 있기. 발을 벌리고 총구를 내린 낮은 준비 자세. 멈출 때 앞에 있던 발이 그대로 앞에 남는다.
+func _stand_pose() -> void:
+	var breath: float = sin(clock * 2.3)
+	_g.hip = Vector2(-0.2, -24.2 + breath * 0.35)
+	_g.lean = 0.07 + breath * 0.012
+	_g.head = -breath * 0.010
+	_g.ff = Vector2(6.0, 0.0)
+	_g.fa = 0.0
+	_g.bf = Vector2(-6.0, 0.0)
+	_g.ba = 0.10
+	_g.gun = Vector2(5.8, 9.4 + breath * 0.25)
+	_g.ga = 0.62
+	_g.off = Vector2(4.0, 9.0)
+	_g.two = 1.0
+	_g.turn = 0.0
+	_g.hips = 0.0
+	_g.drop = -breath * 0.35
+	if lead < 0.0:
+		_g.swap_feet()
+
+# 달리기의 윗몸. 총은 한 손에 들고 두 팔이 다리와 엇갈려 흔들린다. 팔이 가장 멀리 간 때는 발이 땅을 떠난 바로 뒤다.
+func _run_pose() -> void:
+	var s: float = cos(TAU * (phase - 0.32))             # 1 이면 총을 든 보는 쪽 팔이 앞, -1 이면 뒤
+	var thud: float = cos(2.0 * TAU * (phase - 0.17))    # 디딜 때마다 아래팔이 덜컥 내려앉는다
+	_g.hip = _g.hip.lerp(Vector2(1.0, -23.6), _run)
+	_g.lean = lerpf(_g.lean, 0.41, _run)
+	_g.head = lerpf(_g.head, -0.13, _run)
+	_g.drop *= 1.0 - _run
+	var near: float = 1.62 + 0.24 * s - 0.13 * thud
+	var up: float = -0.28 + 0.84 * s
+	_g.gun = _g.gun.lerp(hand_at(up, near), _run)
+	_g.ga = lerpf(_g.ga, lerpf(PI * 0.5 - up - near, 0.10, 0.45), _run)
+	_g.off = _g.off.lerp(hand_at(-0.20 - 0.90 * s, 1.62 - 0.30 * s - 0.13 * thud), _run)
+	_g.two = lerpf(_g.two, 0.0, _run)
+	sway_into(_g, _gait, _run)
+
+# 공중. 뛰어오를 때는 디딘 다리로 땅을 밀고 반대쪽 무릎을 당기며 총 든 팔을 앞으로 던지고 빈 팔을 뒤로 젖힌다.
+# 내려올 때는 빈 팔이 앞으로 떠올라 균형을 잡고, 발을 뻗어 땅을 찾는다.
+func _air_pose(v: Vector2, speed: float) -> void:
+	var down: float = smoothstep(-260.0, 320.0, v.y)
+	var fast: float = clampf(speed / 240.0, 0.0, 1.0)
+	_a.hip = Vector2(0.4, lerpf(-26.0, -27.0, down))
+	_a.lean = lerpf(0.20, 0.02, down) + fast * 0.12
+	_a.head = lerpf(-0.14, 0.18, down)
+	_a.ff = Vector2(lerpf(7.8, 5.0, down), lerpf(-10.8, -3.2, down))
+	_a.fa = lerpf(0.40, 0.18, down)
+	_a.bf = Vector2(lerpf(-7.0, -6.6, down), lerpf(-3.0, -9.0, down))
+	_a.ba = lerpf(1.00, 1.10, down)
+	if lead < 0.0:
+		_a.swap_feet()
+	_a.gun = hand_at(lerpf(0.42, 0.20, down), lerpf(1.95, 1.55, down))
+	_a.ga = lerpf(-0.42, 0.06, down)
+	_a.off = hand_at(lerpf(-0.95, 1.50, down), lerpf(0.75, 0.60, down))
+	_a.two = 0.0
+	_a.turn = lerpf(-0.20, -0.42, down)
+	_a.hips = 0.0
+	_a.drop = lerpf(-0.6, -1.4, down)
+	if _hop > 0.0:
+		# 땅을 차는 순간. 몸을 길게 편다.
+		_a.hip.y -= _hop * 1.6
+		if lead < 0.0:
+			_a.ff = _a.ff.lerp(Vector2(-8.5, -0.6), _hop)
+			_a.fa = lerpf(_a.fa, 1.05, _hop)
+		else:
+			_a.bf = _a.bf.lerp(Vector2(-8.5, -0.6), _hop)
+			_a.ba = lerpf(_a.ba, 1.05, _hop)
+	if _flip > 0.0:
+		# 두 번째 도약. 몸을 말아 앞으로 한 바퀴 돈다.
+		_a.toward(_tuck_pose, smoothstep(0.0, 0.22, _flip) * smoothstep(1.0, 0.66, _flip))
+
+func _flip_angle() -> float:
+	var t: float = _flip
+	return TAU * (t * t * (3.0 - 2.0 * t)) * (1.0 - _aim)
+
+# 몸에 얹힌 것들. 배낭은 어깨를 타고 덜컥거리고, 옷자락은 가는 쪽 반대로 날리며 걸음마다 펄럭인다.
+func _trail(dt: float, v: Vector2, fwd: float) -> void:
 	if _windup > 0.5 and _throw <= 0.0:
-		put(X3, tip(FARM_B, Vector2(0.4, farm + 1.6)) if baked == "" else tip(HAND_B, Vector2(1.4, 3.2)), 0.0 if baked == "" else bone_angle(HAND_B), 1.0 if baked == "" else 1.2)
+		put(X3, tip(FARM_B, Vector2(0.4, farm + 1.6)) if baked == "" else tip(HAND_B, Vector2(2.0, 1.8)), 0.0 if baked == "" else bone_angle(HAND_B), 1.0 if baked == "" else 1.2)
 	else:
 		hide_bone(X3)
+	var late: float = haul(5.3, 5.2, 0.42, dt)
+	put(BREAST, tip(CHEST, Vector2(4.55 * (cos(FACE - st.turn) - cos(FACE)), 0.0)) + Vector2(0.0, late * 0.12), bone_angle(CHEST))
 	# 날개. 접으면 등을 따라 내려오고, 활강하면 뒤로 펴져 바람에 조금씩 흔들린다.
 	var open: float = _glide * _glide * (3.0 - 2.0 * _glide)
 	var flutter: float = sin(clock * 9.0) * 0.05 * open
-	var hinge: Vector2 = tip(CHEST, Vector2(-5.6, -12.6))
+	var hinge: Vector2 = tip(PACK, Vector2(-5.6, -12.6))
 	put(WING_NEAR, hinge, lerpf(-1.30, 0.30, open) + st.lean * (1.0 - open) + flutter, lerpf(0.62, 1.0, open))
 	put(WING_FAR, hinge + Vector2(1.6, -0.8), lerpf(-1.12, 0.62, open) + st.lean * (1.0 - open) - flutter, lerpf(0.58, 0.94, open))
 	glow.y = _jet * (0.92 + 0.08 * sin(clock * 41.0))
 	glow.z = maxf(open, 0.25)
 	# 옷자락. 가는 쪽 반대로, 떨어질 때는 위로 날린다.
-	var drag: float = spring(clampf(fwd * 0.0030, -0.8, 1.15) + clampf(v.y * 0.0016, -0.45, 1.0), 150.0, 13.0, dt)
-	var root_at: Vector2 = tip(CHEST, Vector2(-2.6, -1.6))
-	put(TAIL, root_at, 0.12 + drag * 0.72)
+	var drag: float = spring(clampf(fwd * 0.0030, -0.8, 1.15) + clampf(v.y * 0.0016, -0.45, 1.0) - clampf(late * 0.22, -0.4, 0.4), 150.0, 11.0, dt)
+	put(TAIL, tip(CHEST, Vector2(-2.6, -1.6)), 0.12 + drag * 0.72)
 	_wave = ease_to(_wave, drag, 9.0, dt)
 	put(X0, tip(TAIL, Vector2(0.0, 5.2)), 0.10 + drag * 0.5 + _wave * 0.55 + sin(clock * 17.0) * 0.16 * clampf(absf(drag), 0.0, 1.0))
 
@@ -644,24 +733,37 @@ func _pose_dying(t: float, dt: float) -> void:
 	super._pose_dying(t, dt)
 	hide_bone(X3)
 	# 코트 자락은 몸을 따라 눕는다. 바닥 밑으로 처지지 않게 가슴과 같은 각도까지 돌린다.
-	var limp: float = bone_angle(CHEST) * lerpf(0.5, 1.04, clampf(t / 0.40, 0.0, 1.0))
-	put(TAIL, tip(CHEST, Vector2(-1.0, -1.6)), limp)
-	put(X0, tip(TAIL, Vector2(0.0, 5.2)), limp)
+	var lie: float = bone_angle(CHEST) * lerpf(0.5, 1.04, clampf(t / 0.40, 0.0, 1.0))
+	put(TAIL, tip(CHEST, Vector2(-1.0, -1.6)), lie)
+	put(X0, tip(TAIL, Vector2(0.0, 5.2)), lie)
 	var hinge: Vector2 = tip(CHEST, Vector2(-5.6, -12.6))
 	put(WING_NEAR, hinge, bone_angle(CHEST) - 1.30, 0.62)
 	put(WING_FAR, hinge, bone_angle(CHEST) - 1.12, 0.58)
 	glow.y = 0.0
 
 func _read_states(dt: float, v: Vector2, ground: bool) -> void:
-	_turn = maxf(0.0, _turn - dt * 9.0)
-	_land = maxf(0.0, _land - dt * 6.5)
+	_land_t += dt
 	_hop = maxf(0.0, _hop - dt * 7.0)
 	_kick = maxf(0.0, _kick - dt * 9.0)
 	if ground and not _was_ground:
-		_land = clampf(_fall / 720.0, 0.25, 1.0)
-	elif not ground and _was_ground and v.y < -100.0:
-		_hop = 1.0
+		_land_t = 0.0
+		_land_k = clampf(_fall / 640.0, 0.30, 1.0)
+		phase = 0.0 if lead > 0.0 else 0.5           # 뻗은 발이 먼저 닿는다
+	elif not ground and _was_ground:
+		if absf(v.x) > 60.0:
+			lead = -1.0 if phase < 0.5 else 1.0         # 땅을 딛던 발이 밀고, 반대쪽 무릎이 앞으로 나간다
+		if v.y < -100.0:
+			_hop = 1.0
+	_land = _land_k * _land_t * 17.0 * exp(1.0 - _land_t * 17.0) if _land_t < 0.6 else 0.0
 	_was_ground = ground
+	var used: int = int(f("jumps_used"))
+	if not ground and used > maxi(_jumps, 1) and v.y < -100.0:
+		_flip = 0.001
+	_jumps = used
+	if _flip > 0.0:
+		_flip += dt / 0.38
+		if _flip >= 1.0 or ground or _glide > 0.3 or _dash > 0.3:
+			_flip = 0.0
 	if not ground:
 		_fall = maxf(v.y, 0.0)
 	_air = ease_to(_air, 0.0 if ground else 1.0, 26.0 if ground else 18.0, dt)
@@ -683,4 +785,4 @@ func _read_states(dt: float, v: Vector2, ground: bool) -> void:
 	_was_charging = charging
 	_windup = ease_to(_windup, 1.0 if charging else 0.0, 22.0, dt)
 	_throw = maxf(0.0, _throw - dt * 4.5)
-	_aim = ease_to(_aim, 1.0 if _since < 0.9 else 0.0, 40.0 if _since < 0.9 else 7.0, dt)
+	_aim = ease_to(_aim, 1.0 if _since < 0.9 else 0.0, 70.0 if _since < 0.9 else 7.0, dt)
