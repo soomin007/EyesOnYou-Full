@@ -60,6 +60,7 @@ var detail: VBoxContainer = null
 var panel: PanelContainer = null
 var _hint: UiHint = null
 var _hint_tw: Tween = null
+var _legend: Control = null          # 안내 왼쪽의 기호 설명
 var _settle: SceneTreeTimer = null   # 지도가 뜬 뒤의 1초. 그동안에는 키로도 패드로도 고르지 않는다
 # 막4 첫 진입에서 숨어 있던 단계가 드러나는 연출을 이번에 한 번 튼다.
 var _reveal: bool = false
@@ -366,6 +367,7 @@ func _build_foot(room: float) -> void:
 	var leg: HBoxContainer = UiKit.row(UiKit.S4)
 	leg.position = Vector2(x + 8.0, legend_y)
 	page.add_child(leg)
+	_legend = leg
 	var a: HBoxContainer = UiKit.row(5)
 	for k in [1, 2, 3]:
 		a.add_child(UiMark.of("ring", 18.0, UiKit.RISK[k]))
@@ -425,8 +427,11 @@ func _point_at_hint() -> void:
 	_tint_hint(UiKit.VEIL, UiKit.VEIL)
 	_hint.pivot_offset = Vector2(_hint.size.x, _hint.size.y * 0.5)
 	_hint.scale = Vector2(1.5, 1.5)
+	# 글이 긴 말에서는 커진 줄이 왼쪽 기호 설명을 덮는다. 줄이 제 크기로 돌아올 때까지 설명이 물러나 있는다.
+	_legend.modulate.a = 0.0
 	_hint_tw = _hint.create_tween()
 	_hint_tw.tween_property(_hint, "scale", Vector2.ONE, 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	_hint_tw.parallel().tween_property(_legend, "modulate:a", 1.0, 0.45).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
 	_hint_tw.tween_interval(0.9)
 	_hint_tw.tween_callback(_tint_hint.bind(UiKit.TEXT, UiKit.SOFT))
 
