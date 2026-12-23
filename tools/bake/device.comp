@@ -1,0 +1,393 @@
+// 장치 하나를 빛 없이 찍는다. base, shape, matter 뒤에 붙는다(DeviceTracer.gd).
+// 화소마다 바탕색, 굴곡, 광택, 구석 그늘과 함께 왼쪽 위, 위, 오른쪽 위에서 오는 빛이 막히는 정도를 잰다.
+// 게임에서 방의 빛이 어느 쪽에서 오든 셋을 섞어 제 그림자를 드리울 수 있다. 장치에 달린 등이 제 둘레를 비추는 빛도 따로 모은다.
+//
+// 보는 눈은 방과 같은 높이에 있고 가로로는 평행하다. 그래서 옆면은 보이지 않고 윗면만 조금 보인다.
+
+const uint M_GLASS = 40u;    // 어두운 유리
+const uint M_COAT = 41u;     // 실행 중에 색을 입히는 차체 칠. 바탕은 회색으로 굽는다
+const uint M_CHROME = 42u;
+const uint M_PLASTIC = 43u;
+const uint M_CRYSTAL = 44u;  // 속에서 빛나는 결정
+const uint M_CATCH = 45u;    // 그늘만 받는 바닥. 물건이 놓인 자리의 그늘을 투명한 검정으로 남긴다
+
+const int K_BULLET = 40;     // 탄이 뚫은 구멍. half.x 가 구멍의 반지름 x 4
+const int K_DENT = 41;       // 눌린 자리. k.x 깊이, k.y 주름
+const int K_STAR = 42;       // 유리에 퍼진 금
+const int K_SCRAPE = 43;     // 칠이 길게 벗겨진 자리. k.x 결의 간격
+const int K_SCORCH = 44;     // 탄 자리
+const int K_TREAD = 45;      // 미끄럼을 막는 돋을무늬. k.x 간격
+const int K_SEAM = 46;       // 용접한 줄
+const int K_POCK = 47;       // 두꺼운 판에 파인 자국
+
+const int MAX_LAMP = 24;
+
+struct Lit { vec3 dir; float dist; vec3 rad; };
+
+float cone(int i, float c) {
+	return 0.006 + 0.994 * sq(smoothstep(lamp[i * 5 + 2].w, lamp[i * 5 + 1].w, c));
+}
+
+// 장치에 달린 등 하나를 고른다. 등마다 세기와 거리로 확률을 준다.
+bool pick(vec3 p, vec3 n, out Lit s) {
+	float w[MAX_LAMP];
+	float total = 0.0;
+	int many = min(N_LIGHT, MAX_LAMP);
+	for (int i = 0; i < many; i++) {
+		vec3 d = lamp[i * 5].xyz - p;
+		float d2 = dot(d, d), inv = inversesqrt(d2);
+		d *= inv;
+		float size, k = lum(lamp[i * 5 + 4].rgb);
+		if (lamp[i * 5].w < 0.5) {
+			size = 4.0 * length(lamp[i * 5 + 1].xyz) * length(lamp[i * 5 + 2].xyz);
+			float c = dot(-d, lamp[i * 5 + 3].xyz);
+			k *= size * max(c, 0.0) * cone(i, c + 0.02);
+		} else {
+			size = PI * sq(lamp[i * 5 + 4].w);
+			k *= size;
+		}
+		k *= max(dot(n, d) + 0.6 * sqrt(size) * inv, 0.0);
+		w[i] = k / (d2 + size * 0.5);
+		total += w[i];
+	}
+	if (total <= 0.0) return false;
+	vec4 r = rnd4();
+	float x = r.x * total;
+	int i = 0;
+	for (; i < many - 1; i++) {
+		if (x < w[i]) break;
+		x -= w[i];
+	}
+	if (w[i] <= 0.0) return false;
+	float pdf = w[i] / total;
+	vec4 l0 = lamp[i * 5];
+	vec3 col = lamp[i * 5 + 4].rgb;
+	if (l0.w < 0.5) {
+		vec3 q = l0.xyz + lamp[i * 5 + 1].xyz * (2.0 * r.y - 1.0) + lamp[i * 5 + 2].xyz * (2.0 * r.z - 1.0);
+		vec3 d = q - p;
+		float d2 = max(dot(d, d), 1.0);
+		s.dist = sqrt(d2);
+		s.dir = d / s.dist;
+		float c = dot(-s.dir, lamp[i * 5 + 3].xyz);
+		if (c <= 0.0) return false;
+		s.rad = col * cone(i, c) * c * 4.0 * length(lamp[i * 5 + 1].xyz) * length(lamp[i * 5 + 2].xyz) / (d2 * pdf);
+	} else {
+		float R = lamp[i * 5 + 4].w;
+		vec3 d = l0.xyz - p;
+		float dc = length(d);
+		vec3 z = d / dc, t, b;
+		frame(z, t, b);
+		float cm = sqrt(1.0 - min(sq(R / max(dc, R * 1.02)), 0.96));
+		float c = mix(1.0, cm, r.y), sn = sqrt(max(0.0, 1.0 - c * c));
+		s.dir = normalize(z * c + (t * cos(2.0 * PI * r.z) + b * sin(2.0 * PI * r.z)) * sn);
+		s.dist = max(dc - R, 0.5);
+		s.rad = col * 2.0 * PI * (1.0 - cm) / pdf;
+	}
+	return true;
+}
+
+vec3 cosine_dir(vec3 n, vec2 r) {
+	vec3 t, b;
+	frame(n, t, b);
+	float q = sqrt(r.x), a = 2.0 * PI * r.y;
+	return normalize(t * (q * cos(a)) + b * (q * sin(a)) + n * sqrt(max(0.0, 1.0 - r.x)));
+}
+
+vec3 cone_dir(vec3 axis, float spread, vec2 r) {
+	vec3 t, b;
+	frame(axis, t, b);
+	float q = sqrt(r.x) * spread, a = 2.0 * PI * r.y;
+	return normalize(axis + t * (q * cos(a)) + b * (q * sin(a)));
+}
+
+vec3 local_at(uint i, vec3 p) { return qinv(prim[i].rot, p - prim[i].pos.xyz); }
+
+vec3 flat_normal(uint i, vec3 lp) {
+	vec3 n, f;
+	float e;
+	int ty = int(prim[i].pos.w);
+	if (ty < 8) surface(i, lp, n, f, e);
+	else f = shape_grad(ty, lp, prim[i].box.xyz, prim[i].box.w, prim[i].a, float(prim[i].m.z & 1023u) * 0.0137, 0.3);
+	return qrot(prim[i].rot, f);
+}
+
+vec3 bounce_color(uint i, vec3 n) {
+	uint mt = prim[i].m.x;
+	if (mt == M_GLASS || mt == M_CRYSTAL) return vec3(0.05);
+	return plain_color(i, n);
+}
+
+vec3 direct(vec3 p, vec3 n) {
+	Lit s;
+	if (N_LIGHT == 0 || !pick(p, n, s)) return vec3(0.0);
+	float c = dot(n, s.dir);
+	if (c <= 0.0 || blocked(p, s.dir, s.dist - 0.9)) return vec3(0.0);
+	return s.rad * (c / PI);
+}
+
+vec3 calm(vec3 c, float top) { float l = lum(c); return l > top ? c * (top / l) : c; }
+
+// ── 장치에만 있는 얼룩 ─────────────────────────────────────
+
+void scars(uint i, vec3 wp, vec3 n, inout Skin s) {
+	uint from = prim[i].m.w >> 8, count = prim[i].m.w & 255u;
+	for (uint j = from; j < from + count; j++) {
+		vec4 c = mark[j * 4u];
+		int ty = int(c.w);
+		if (ty < K_BULLET) continue;
+		vec4 z = mark[j * 4u + 1u], col = mark[j * 4u + 2u], k = mark[j * 4u + 3u];
+		vec3 d3 = wp - c.xyz;
+		vec2 d;
+		if (z.x < 0.5) { if (abs(n.z) < 0.3) continue; d = d3.xy; }
+		else if (z.x < 1.5) { if (abs(n.y) < 0.3) continue; d = d3.xz; }
+		else { if (abs(n.x) < 0.3) continue; d = d3.zy; }
+		if (z.y != 0.0) d = mat2(cos(z.y), -sin(z.y), sin(z.y), cos(z.y)) * d;
+		vec2 h = z.zw;
+		if (abs(d.x) > h.x || abs(d.y) > h.y) continue;
+		vec2 u = d / h;
+		float r = length(d), q = length(u), an = atan(d.y, d.x);
+		if (ty == K_BULLET) {
+			float R = h.x * 0.25;
+			float wob = (noise2(vec2(an * 2.2 + 9.0, c.x)) - 0.5) * 0.7;
+			float e = r / R + wob * 0.8;
+			// 둘레가 눌려 들어가고, 칠이 튀고, 쇠가 꽃잎처럼 말려 나온다
+			s.hgt -= 1.7 * exp(-sq(r / (R * 2.6)));
+			float flake = smoothstep(2.9, 2.4, e + (noise2(d * 0.9 + c.xy) - 0.5) * 1.5);
+			s.alb = mix(s.alb, vec3(0.115, 0.108, 0.100), flake * 0.85);
+			s.rough = mix(s.rough, 0.85, flake);
+			s.metal *= 1.0 - flake;
+			float bare = smoothstep(1.95, 1.65, e) * (0.55 + 0.45 * step(0.35, fract(an * 1.1 + c.y)));
+			s.alb = mix(s.alb, vec3(0.50, 0.48, 0.45), bare);
+			s.metal = mix(s.metal, 0.95, bare);
+			s.rough = mix(s.rough, 0.38, bare);
+			s.hgt += 0.8 * smoothstep(2.0, 1.2, e) * (0.6 + 0.4 * sin(an * 7.0 + c.x));
+			float hole = smoothstep(1.12, 0.92, e);
+			s.alb = mix(s.alb, vec3(0.004), hole);
+			s.metal *= 1.0 - hole;
+			s.rough = mix(s.rough, 1.0, hole);
+			s.hgt -= 3.0 * hole;
+			s.emit *= 1.0 - max(hole, flake);
+		} else if (ty == K_POCK) {
+			float R = h.x * 0.30;
+			float e = r / R + (noise2(vec2(an * 1.6 + 3.0, c.x)) - 0.5) * 0.5;
+			float chip = smoothstep(1.9, 1.5, e + (noise2(d * 0.8 + c.yx) - 0.5) * 0.9);
+			s.alb = mix(s.alb, vec3(0.040, 0.038, 0.036), chip * 0.8);
+			s.metal *= 1.0 - chip;
+			s.rough = mix(s.rough, 0.8, chip);
+			// 튄 납과 드러난 쇠
+			float ray = smoothstep(0.62, 0.86, noise2(vec2(an * 5.0, c.x * 3.0))) * smoothstep(3.1, 1.2, e);
+			float bare = max(smoothstep(1.15, 0.85, e), ray * 0.8);
+			s.alb = mix(s.alb, vec3(0.46, 0.45, 0.43), bare);
+			s.metal = mix(s.metal, 0.92, bare);
+			s.rough = mix(s.rough, 0.42, bare);
+			s.hgt -= 1.5 * sq(max(1.0 - sq(e / 1.25), 0.0));
+			s.hgt += 0.35 * exp(-sq((e - 1.25) / 0.25));
+		} else if (ty == K_DENT) {
+			float in_ = sq(max(1.0 - q * q, 0.0));
+			s.hgt -= k.x * in_;
+			float ridge = 1.0 - abs(2.0 * noise2(vec2(an * 2.6, q * 1.7 + c.x)) - 1.0);
+			s.hgt += k.y * sq(ridge) * smoothstep(1.0, 0.7, q) * smoothstep(0.15, 0.45, q);
+			float crease = smoothstep(0.90, 0.98, ridge) * smoothstep(1.0, 0.6, q) * smoothstep(0.1, 0.4, q);
+			s.alb = mix(s.alb, vec3(0.40, 0.385, 0.36), crease * 0.7 * col.w);
+			s.metal = mix(s.metal, 0.8, crease * 0.7 * col.w);
+			s.rough = mix(s.rough, 0.45, crease * col.w);
+		} else if (ty == K_STAR) {
+			float f = an * k.x / (2.0 * PI) + c.x;
+			float id = floor(f), g = fract(f) - 0.5 + (h11(id + c.y) - 0.5) * 0.5 + (noise2(vec2(q * 6.0, id)) - 0.5) * 0.18;
+			float len = 0.45 + 0.55 * h11(id * 3.0 + 1.0);
+			float ray = smoothstep(0.55, 0.0, abs(g) * r * 2.0 * PI / k.x) * smoothstep(len, len * 0.7, q);
+			float web = smoothstep(0.75, 0.1, abs(rep(r + (noise2(vec2(an * 3.0, c.x)) - 0.5) * 3.0, 4.4) )) * smoothstep(0.62, 0.30, q) * step(0.35, noise2(vec2(an * 2.0 + 4.0, r * 0.3)));
+			float a = max(ray, web * 0.8) * col.w;
+			float core = smoothstep(2.2, 1.2, r);
+			s.alb = mix(s.alb, vec3(0.42, 0.45, 0.46), max(a * 0.85, core * 0.6));
+			s.rough = mix(s.rough, 0.55, a);
+			s.hgt += a * 0.35 * (h11(id + 5.0) - 0.4);
+		} else if (ty == K_SCRAPE) {
+			float g = noise2(vec2(d.x * 0.045 + c.x, d.y / max(k.x, 0.4))) * 0.7 + noise2(vec2(d.x * 0.3, d.y * 1.1)) * 0.3;
+			float a = smoothstep(0.52, 0.62, g) * smoothstep(1.0, 0.55, abs(u.x)) * smoothstep(1.0, 0.7, abs(u.y)) * col.w;
+			s.alb = mix(s.alb, col.rgb, a);
+			s.metal = mix(s.metal, k.y, a);
+			s.rough = mix(s.rough, 0.48, a);
+			s.hgt -= a * 0.22;
+			s.emit *= 1.0 - a;
+		} else if (ty == K_SCORCH) {
+			float f = smoothstep(1.0, 0.15, q + (fbm2(d * 0.09 + c.xy, 3) - 0.5) * 0.9) * col.w;
+			s.alb *= 1.0 - 0.88 * f;
+			s.rough = mix(s.rough, 0.93, f);
+			s.metal *= 1.0 - f;
+			s.emit *= 1.0 - f;
+		} else if (ty == K_TREAD) {
+			// 눈물 무늬 철판. 두 방향의 짧은 돋을줄이 번갈아 놓인다
+			vec2 cell = floor(d / k.x), f = d - (cell + 0.5) * k.x;
+			float s1 = mod(cell.x + cell.y, 2.0) < 0.5 ? 1.0 : -1.0;
+			vec2 v = vec2(f.x + s1 * f.y, f.y - s1 * f.x) * 0.7071;
+			float t = smoothstep(0.75, 0.25, length(vec2(max(abs(v.x) - k.x * 0.30, 0.0), v.y)));
+			s.hgt += 0.55 * t * col.w;
+			s.rough = mix(s.rough, s.rough * 0.8, t);
+		} else if (ty == K_SEAM) {
+			float t = exp(-sq(d.y / (h.y * 0.45)));
+			float bead = abs(fract((d.x + 0.4 * abs(d.y)) / 1.9) - 0.5) * 2.0;
+			s.hgt += t * (0.55 + 0.30 * bead);
+			s.alb = mix(s.alb, col.rgb, t * col.w);
+			s.rough = mix(s.rough, 0.6, t * col.w);
+		}
+	}
+}
+
+// 재질. 방과 함께 쓰는 것은 matter.comp 의 look() 이 맡고, 장치에만 있는 것은 여기서 정한다. coat 는 실행 중에 색을 입힐 몫이다.
+Skin dress(uint i, vec3 lp, vec3 wp, vec3 wn, float edge, out float coat) {
+	uint mt = prim[i].m.x;
+	coat = 0.0;
+	Skin s;
+	if (mt < M_GLASS) {
+		s = look(i, lp, wp, wn, edge);
+	} else {
+		float seed = float(prim[i].m.z & 1023u) * 0.0371;
+		vec4 b = prim[i].b;
+		s.alb = prim[i].tint.rgb;
+		s.rough = 0.5;
+		s.metal = 0.0;
+		s.hgt = 0.0;
+		s.wet = 0.0;
+		s.emit = vec3(0.0);
+		if (mt == M_COAT) {
+			painted(i, lp, wn, edge, seed, b, prim[i].tint.w, s);
+			s.rough = min(s.rough, mix(0.34 + 0.25 * fbm(lp * 0.09 + seed, 3), s.rough, smoothstep(0.02, 0.10, abs(s.alb.r - s.alb.b) / max(s.alb.r, 0.01))));
+		} else if (mt == M_GLASS) {
+			float film = fbm(lp * vec3(0.05, 0.03, 0.05) + seed, 3);
+			s.alb = mix(s.alb, vec3(0.10, 0.10, 0.095), smoothstep(0.50, 0.85, film) * 0.7);
+			s.rough = 0.05 + 0.30 * smoothstep(0.55, 0.85, film);
+		} else if (mt == M_CHROME) {
+			s.metal = 1.0;
+			s.rough = 0.16 + 0.22 * fbm(lp * 0.3 + seed, 3);
+			s.alb *= 0.9 + 0.2 * noise(lp * 0.2 + seed);
+		} else if (mt == M_PLASTIC) {
+			s.rough = 0.42 + 0.25 * fbm(lp * 0.15 + seed, 3);
+			s.alb *= 0.8 + 0.4 * fbm(lp * 0.07 + seed, 3);
+			s.hgt = (noise(lp * 1.1) - 0.5) * 0.10;
+		} else if (mt == M_CRYSTAL) {
+			// 결정. 속에서 꺾인 빛이 보이는 것이라 방의 빛과 상관없이 늘 같은 모습이다. 면마다 밝기가 다르고, 빛을 바로 되쏘는 면만 하얗게 남긴다(coat 0).
+			const vec3 L = vec3(-0.452, -0.723, 0.522);
+			float facet = b.w > 0.5 ? 0.4 : h31(floor(wn * 5.0 + 20.0) + seed);      // b.w 1 이면 둥근 유리알이라 면을 가르지 않는다
+			float vein = 1.0 - abs(2.0 * fbm(lp * 0.13 + wn * 1.3 + seed, 2) - 1.0);
+			float e = 0.07 + 0.62 * pow(0.5 + 0.5 * dot(wn, L), 2.6) + 0.30 * pow(max(dot(wn, vec3(0.50, 0.66, 0.56)), 0.0), 4.0) + 0.14 * (facet - 0.4) + (b.w > 0.5 ? 0.0 : 0.16 * pow(vein, 8.0));
+			float hot = smoothstep(0.93, 0.985, dot(wn, normalize(L + vec3(0.0, 0.0, 1.0)))) * b.y;
+			hot = max(hot, b.z * smoothstep(1.3, 0.3, edge) * step(-0.25, -wn.y - wn.x));
+			if (b.w > 1.5) e = 0.10 + 0.92 * pow(max(wn.z, 0.0), 1.8) + 0.16 * pow(max(dot(wn, -L), 0.0), 3.0);      // 속에서 켜진 유리알. 가운데가 밝고 가장자리가 짙다
+			s.rough = 0.10;
+			s.alb = prim[i].tint.rgb * 0.01;                                         // 모두 스스로 빛나는 자리로 여긴다
+			s.emit = prim[i].tint.rgb * mix(max(e, 0.03) * b.x, b.w > 1.5 ? 3.2 : 1.5, hot);
+			coat = (1.0 - hot * 0.72) * (1.0 - clamp((prim[i].tint.w - 0.4) * 1.9, 0.0, 1.0));      // wear 가 0.4(적지 않았을 때)보다 크면 그만큼 색이 덜 입혀져 희다
+		}
+		if ((prim[i].m.w & 255u) > 0u) marks(i, wp, wn, s);
+		if (mt == M_COAT || mt == M_PLASTIC) {
+			float dust = smoothstep(0.55, 0.95, -wn.y) * (0.40 + 0.4 * noise(lp * 0.4)) * (1.0 - exp(-edge * 0.6));
+			s.alb = mix(s.alb, vec3(0.200, 0.195, 0.185), dust * 0.7);
+			s.rough = mix(s.rough, 0.92, dust);
+		}
+	}
+	if ((prim[i].m.w & 255u) > 0u) scars(i, wp, wn, s);
+	if (mt == M_COAT) coat = (1.0 - smoothstep(0.03, 0.14, abs(s.alb.r - s.alb.b) / max(max(s.alb.r, s.alb.b), 0.012))) * (1.0 - s.metal);
+	return s;
+}
+
+const vec3 WAY[3] = vec3[3](vec3(-0.7687, -0.5637, 0.3024), vec3(0.0, -0.9535, 0.3015), vec3(0.7687, -0.5637, 0.3024));
+
+// 이 자리에서 고르게 뻗은 광선이 얼마나 빠져나가는가
+float open_at(vec3 p, vec3 n, int many, float reach) {
+	float s = 0.0;
+	for (int k = 0; k < many; k++) {
+		vec4 r = rnd4();
+		vec3 d = cosine_dir(n, r.xy);
+		Hit h;
+		s += trace(p, d, 0.02, reach, ALL_MASK, false, h) ? smoothstep(0.0, reach, h.t) : 1.0;
+	}
+	return s / float(many);
+}
+
+void main() {
+	ivec2 px = ivec2(gl_GlobalInvocationID.xy) + tile.xy;
+	if (px.x >= tile.z || px.y >= tile.w) return;
+	uint idx = uint(px.y * tile.z + px.x);
+	vec4 s_own = vec4(0.0), s_way = vec4(0.0), s_emit = vec4(0.0), s_under = vec4(0.0), s_alb = vec4(0.0), s_nrm = vec4(0.0), s_mat = vec4(0.0);
+	uvec2 gp = uvec2(ivec2(floor(org.xy * org.z)) + px + 40000);
+	for (int k = 0; k < samp.y; k++) {
+		int si = samp.x + k;
+		seed4 = uvec4(gp, uint(si) * 7919u + 13u, 0u);
+		vec4 off = vec4(pcg4(uvec4(gp, 77u, 5u)) >> 8u) * (1.0 / 16777216.0);
+		vec2 j = fract(off.xy + float(si) * vec2(0.7548776662, 0.5698402910));
+		j = vec2(j.x < 0.5 ? sqrt(2.0 * j.x) - 1.0 : 1.0 - sqrt(2.0 - 2.0 * j.x), j.y < 0.5 ? sqrt(2.0 * j.y) - 1.0 : 1.0 - sqrt(2.0 - 2.0 * j.y)) * 0.72;
+		rnd4();
+		vec2 at = org.xy + (vec2(px) + 0.5 + j) / org.z;
+		vec3 ro = vec3(at.x, EYE_Y, EYE_D);
+		vec3 rd = normalize(vec3(0.0, at.y - EYE_Y, -EYE_D));
+		s_mat.w += 1.0;                                                  // 쏜 수
+		Hit h;
+		if (!trace(ro, rd, (EYE_D - NEAR_Z) / -rd.z, FAR_T, SEE_MASK, false, h)) continue;
+		vec3 p = ro + rd * h.t;
+		vec3 lp = local_at(h.id, p);
+		vec3 ln, lf;
+		float edge;
+		surface(h.id, lp, ln, lf, edge);
+		vec4 q = prim[h.id].rot;
+		vec3 n = qrot(q, ln), geo = qrot(q, lf);
+		if (dot(geo, rd) > 0.0) { geo = -geo; n = -n; }
+		vec3 at_ = p + geo * 0.16;
+		if (prim[h.id].m.x == M_CATCH) {
+			// 바닥은 물건이 드리운 그늘만 남긴다. 멀어질수록 옅다.
+			float open_ = open_at(at_, geo, 4, prim[h.id].b.x);
+			s_under.x += clamp((1.0 - open_) * prim[h.id].b.y, 0.0, 1.0);
+			s_under.y += 1.0;
+			continue;
+		}
+		float coat, c1, c2;
+		Skin s = dress(h.id, lp, p, geo, edge, coat);
+		vec3 t, b;
+		frame(geo, t, b);
+		const float e = 0.42;
+		Skin s1 = dress(h.id, lp + qinv(q, t) * e, p + t * e, geo, edge, c1);
+		Skin s2 = dress(h.id, lp + qinv(q, b) * e, p + b * e, geo, edge, c2);
+		vec2 g = vec2(s1.hgt - s.hgt, s2.hgt - s.hgt) / e;
+		float gl = length(g);
+		if (gl > 1.6) g *= 1.6 / gl;
+		vec3 bn = normalize(n - t * g.x - b * g.y);
+		if (dot(bn, -rd) < 0.03) bn = normalize(bn - rd * (0.03 - dot(bn, -rd)));
+		float ao = open_at(at_, bn, 3, opt[7].z);
+		// 세 쪽에서 오는 넓은 빛이 막히는가. 면이 빛을 등졌는지는 게임이 굴곡으로 셈하므로 여기서는 다른 물건에 가린 것만 본다.
+		vec3 way = vec3(0.0);
+		for (int w = 0; w < 3; w++) {
+			vec4 r = rnd4();
+			vec3 d = cone_dir(WAY[w], 0.30, r.xy);
+			if (dot(d, geo) < 0.02) d = normalize(d + geo * (0.02 - dot(d, geo)) * 1.02);
+			way[w] = blocked(at_ + geo * 0.25, d, opt[7].w) ? 0.0 : 1.0;
+		}
+		vec3 own = vec3(0.0);
+		if (N_LIGHT > 0) {
+			own = calm(direct(at_, bn), 60.0);
+			vec4 r = rnd4();
+			vec3 d = cosine_dir(bn, r.xy);
+			Hit g1;
+			if (trace(at_, d, 0.02, 900.0, ALL_MASK, false, g1)) {
+				vec3 q1 = at_ + d * g1.t;
+				vec3 m = flat_normal(g1.id, local_at(g1.id, q1));
+				if (dot(m, d) > 0.0) m = -m;
+				vec3 back = bounce_color(g1.id, m) * direct(q1 + m * 0.16, m);
+				if (prim[g1.id].m.x == M_GLOW) back += prim[g1.id].tint.rgb * prim[g1.id].b.x * 0.0;
+				own += calm(back, 20.0);
+			}
+		}
+		s_alb += vec4(s.alb, 1.0);
+		s_nrm += vec4(bn, ao);
+		s_mat += vec4(s.rough, s.metal, coat, 0.0);
+		s_way += vec4(way, 0.0);
+		s_emit += vec4(s.emit, 0.0);
+		s_own += vec4(own, 0.0);
+	}
+	acc_dir[idx] += s_own;
+	acc_ind[idx] += s_way;
+	acc_spec[idx] += s_emit;
+	acc_fog[idx] += s_under;
+	acc_alb[idx] += s_alb;
+	acc_nrm[idx] += s_nrm;
+	acc_var[idx] += s_mat;
+}

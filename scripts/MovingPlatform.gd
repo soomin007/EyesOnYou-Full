@@ -49,7 +49,7 @@ func _build_collision() -> void:
 func _build_visual() -> void:
 	DeviceArt.moving_platform(self, _w)
 	# 레일은 움직이지 않으므로 부모(Stage)에 붙인다. 어디까지 오가는지 미리 보인다.
-	var rail: Node2D = DeviceArt.platform_rail(get_parent(), _from, _to, -3)
+	var rail: Node2D = DeviceArt.platform_rail(get_parent(), _from, _to, -3, _w)
 	tree_exiting.connect(rail.queue_free)
 
 # 0..1 톱니 위상 u → 0→1→0 삼각(핑퐁). smoothstep으로 양 끝 감속(타이밍 읽기 쉽게).
