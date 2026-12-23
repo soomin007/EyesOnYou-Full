@@ -53,6 +53,8 @@ Eyes on You.offline.html
 *.js
 *.png.import
 !icon.svg.import
+# 밉맵과 압축을 따로 정한 그림. 빠지면 배포본만 기본값으로 가져와 자글거린다.
+!assets/fx/concrete.png.import
 
 # Local Claude artifacts
 .claude/
