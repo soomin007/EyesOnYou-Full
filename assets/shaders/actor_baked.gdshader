@@ -10,6 +10,7 @@ render_mode blend_premul_alpha;
 //   UV      = 첫 장의 그림 자리
 //   CUSTOM0 = x 뼈 두 개와 장수(아래 vertex 참고), y 아래 마디를 따르는 정도, z 위 마디의 길이, w 앞뒤 깊이(보는 쪽이 양수)
 //   CUSTOM1 = x 첫 장의 굽힘, y 장마다 늘어나는 굽힘, z 한 장의 크기(점), w 종류: 100 몸, 110 테두리와 빛무리, 120 밑에 깔리는 그늘
+//             몸의 종류는 101~109 까지 있고 1 이 늘 때마다 바탕색이 5%씩 어두워진다
 // 나머지 꼭짓점(정예 계급장, 황금 빛무리, 눈과 분사구의 번지는 빛)은 actor.gdshader 와 같은 뜻이다.
 //
 // 그림: tex_a = rgb 바탕색, a 윤곽까지의 거리 / tex_b = rg 법선, b 광택과 빛, a 구석 그늘 (tools/bake/actors.py)
@@ -239,7 +240,7 @@ void fragment() {
 			float shine = min(tb.b / 0.90, 1.0);
 			float own = smoothstep(0.922, 0.995, tb.b);
 			float ao = tb.a;
-			vec3 base = to_linear(ta.rgb);
+			vec3 base = to_linear(ta.rgb) * (1.0 - 0.05 * floor(kind - 99.5));
 			float metal = smoothstep(0.60, 0.70, shine) * (1.0 - smoothstep(0.88, 0.95, shine));
 			// 화면 한 점 사이에 굴곡이 크게 바뀌면 반짝임을 무디게 한다. 그대로 두면 작은 쇠붙이가 움직일 때마다 점점이 깜박인다.
 			shine *= 1.0 - 0.55 * smoothstep(0.20, 1.10, fwidth(nt.x) + fwidth(nt.y));

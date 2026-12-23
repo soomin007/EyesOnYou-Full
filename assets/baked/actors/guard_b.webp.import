@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/guard_b.webp-a59bcc1e1da3384da9c8d7bded77c2e5
 
 compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
