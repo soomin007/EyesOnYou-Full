@@ -19,6 +19,12 @@ const INK: Color = Color(0.035, 0.040, 0.048)
 static func _a(c: Color, a: float) -> Color:
 	return Color(c.r, c.g, c.b, a)
 
+# 구운 방(BakedRoom)에서는 장치의 그림이 방에 함께 구워져 있다. 부르는 쪽이 자식 수를 세기도 하므로 빈 노드를 하나 붙인다.
+static func _blank(host: Node) -> Node2D:
+	var n := Node2D.new()
+	host.add_child(n)
+	return n
+
 static func _metal(p: MeshPainter, k: float = 0.13) -> void:
 	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_METAL, k)
 
@@ -471,6 +477,8 @@ static func hurdle(host: Node, at: Vector2, w: float, h: float, z: int, key: int
 
 # 가시. 홈이 난 받침에서 솟은 날. 원점은 받침 윗면 가운데이고 날의 높이는 20. hot 이면 더 아픈 주황 가시.
 static func spikes(host: Node, at: Vector2, w: float, hot: bool) -> Node2D:
+	if BakedRoom.live != null:   # 가시도 방과 함께 구웠다
+		return _blank(host)
 	var p := MeshPainter.new()
 	var tip: Color = Color(1.0, 0.56, 0.22) if hot else Color(1.0, 0.33, 0.30)
 	var base: Color = Color(0.50, 0.16, 0.05) if hot else Color(0.40, 0.07, 0.09)
@@ -588,6 +596,8 @@ static func token(host: Node) -> Node2D:
 
 # 이동 발판이 타고 다니는 레일. 어디까지 가는지 먼저 보여 준다. 좌표는 발판 가운데가 오가는 두 점(월드).
 static func platform_rail(host: Node, a: Vector2, b: Vector2, z: int) -> Node2D:
+	if BakedRoom.live != null:
+		return _blank(host)
 	var p := MeshPainter.new()
 	_metal(p, 0.10)
 	var d: Vector2 = (b - a).normalized()
@@ -612,6 +622,8 @@ static func platform_rail(host: Node, a: Vector2, b: Vector2, z: int) -> Node2D:
 
 # 이동 발판. 원점은 발판 가운데, 밟는 면은 y = -12.
 static func moving_platform(host: Node, w: float) -> Node2D:
+	if BakedRoom.live != null:
+		return BakedRoom.live.mover(host as Node2D)
 	var x0: float = -w * 0.5
 	var p := MeshPainter.new()
 	BackdropProps.shade_below(p, x0 + 6.0, 12.0, w - 12.0, 24.0, 0.40)

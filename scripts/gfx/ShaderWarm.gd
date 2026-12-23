@@ -17,6 +17,7 @@ const LIST: Array = [
 	["fx", [Mode.RECT, Mode.MESH, Mode.LINE]],
 	["fx_burst", [Mode.MULTI]],
 	["backdrop", [Mode.MESH]],
+	["baked", [Mode.MESH]],
 	["wall_text", [Mode.RECT]],
 	["actor", [Mode.MESH]],
 	["interference", [Mode.RECT]],
