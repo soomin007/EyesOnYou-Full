@@ -162,6 +162,22 @@ func barrel(x0: float, x1: float, y: float, z: float, r: float) -> int:
 	_fold = folds.size() - 1
 	return _fold
 
+# 세로로 선 둥근 통의 반 바퀴를 연다. front 면 이쪽으로 불룩한 앞 반 바퀴이고, 아니면 안쪽이 들여다보이는 뒤 반 바퀴다. unfold 로 닫는다.
+# 나선 경사로나 둥근 우리처럼 앞줄 사이로 뒷줄이 보이는 것을 둘로 나눠 담으면, 카메라가 지나갈 때 앞줄과 뒷줄이 서로 다르게 움직인다.
+func ring(x: float, z: float, r: float, y0: float, y1: float, front: bool) -> int:
+	var d: float = 1.0 if front else -1.0
+	var knots: Array = []
+	var sees: Array = []
+	for i in 8:
+		var a: float = PI * (1.0 - float(i) / 7.0)
+		knots.append([x + r * cos(a), z + r * sin(a) * d])
+		if i > 0:
+			var m: float = PI * (1.0 - (float(i) - 0.5) / 7.0)
+			sees.append([cos(m) * d, 0.0, sin(m) * (EYE_D - z - r * sin(m) * d) - cos(m) * d * (x + r * cos(m))])
+	folds.append({"a": Vector2.ZERO, "b": Vector2.ZERO, "y0": y0, "y1": y1, "eye": NAN, "axis": 0, "knots": knots, "sees": sees, "zone": zone, "sprite": sprite})
+	_fold = folds.size() - 1
+	return _fold
+
 # 앞뒤로 기운 면을 연다. line 은 위에서 아래로 적은 [y, z] 의 배열이고, 그 꺾은 선을 가로로 x0 에서 x1 까지 밀어낸 것이 면이다. unfold 로 닫는다.
 # 눈앞으로 내려오는 경사로, 뒤로 물러나며 높아지는 지붕이나 제방에 쓴다. 면에서 몇 px 안에 있는 것만 함께 담는다.
 func slope(x0: float, x1: float, line: Array) -> int:
@@ -852,8 +868,10 @@ func _thin() -> Array:
 		if g.has("knots"):                 # 누운 통이나 앞뒤로 기운 면. 가로로는 나란히, 위아래로는 그 높이에서 가장 가까운 눈높이에서 본다
 			var ks: Array = g["knots"]
 			var way: Dictionary = {"kind": "fold", "zone": g["zone"], "sprite": g["sprite"], "side": "x", "look": "", "prims": ids, "tol": 0.0, "planes": [], "sees": g["sees"],
-				"axis": 1, "span": [g["y0"], g["y1"]], "knots": ks,
+				"axis": int(g.get("axis", 1)), "span": [g["y0"], g["y1"]], "knots": ks,
 				"eye": Vector2(clampf((float(g["y0"]) + float(g["y1"])) * 0.5, float(view[0]), float(view[1])), abreast(float(ks[0][0]), float(ks[ks.size() - 1][0]), moving))}
+			if int(way["axis"]) == 0:      # 세로로 선 통은 바로 앞에서 본다
+				way["eye"] = Vector2(clampf((float(ks[0][0]) + float(ks[ks.size() - 1][0])) * 0.5, float(view[0]), float(view[1])), abreast(float(g["y0"]), float(g["y1"]), moving))
 			way["box"] = _fold_box(way, moving)
 			if (way["box"] as Rect2).size.x >= 1.0 and (way["box"] as Rect2).size.y >= 1.0:
 				out.append(_eyed(way))

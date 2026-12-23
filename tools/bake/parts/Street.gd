@@ -1360,10 +1360,24 @@ func hung_deck(x0: float, x1: float, y: float, top: float, z0: float = -46.0, z1
 func ramp(x: float, y0: float, y1: float, z: float, o: Dictionary = {}) -> void:
 	var r: float = float(o.get("r", 186.0))
 	var tint: Color = o.get("tint", Parts.CONC_DARK)
-	# 앞뒤로 r 의 두 배나 되는 뼈대라 판과 기둥을 따로 담으면 서로 미끄러진다. 바로 앞에서 본 원근 그림 한 장에 통째로 담는다
-	k.fold(Vector2(x - r * 1.2, z), Vector2(x + r * 1.2, z), y0 - 40.0, y1 + 60.0)
-	k.put(Kit.S.HELIX, Vector3(x, (y0 + y1) * 0.5, z), Vector3(r, (y1 - y0) * 0.5, r), Kit.M.CONCRETE, {"rot": Vector3(0.0, float(o.get("turn", 0.0)), 0.0), "tint": tint, "a": Vector4(float(o.get("inner", 66.0)), float(o.get("pitch", 104.0)), 4.4, 25.0), "b": Vector4(0.0, 0.0, 0.9, 0.7), "wear": 0.8, "takes": true})
+	# 앞뒤로 r 의 두 배나 되는 뼈대다. 난간벽은 안팎과 앞뒤로 나눠 제 곡면에, 바닥판은 네 토막으로 나눠 제 깊이에 담는다. 그래야 비켜설 때 앞줄 사이로 뒷줄이 미끄러져 보인다
+	var inner: float = float(o.get("inner", 66.0))
+	var pitch: float = float(o.get("pitch", 104.0))
+	var h: float = (y1 - y0) * 0.5 + pitch * float(o.get("turn", 0.0)) / 720.0      # 반 바퀴를 자르는 면이 돌지 않도록, 돌린 만큼을 높이로 바꿔 적는다
+	var skin: Dictionary = {"tint": tint, "a": Vector4(inner, pitch, 4.4, 25.0), "b": Vector4(0.0, 0.0, 0.9, 0.7), "wear": 0.8, "takes": true}
+	for e in [[10, r, false], [6, inner + 2.4, false], [5, inner + 4.8, true], [9, r, true]]:
+		k.ring(x, z, float(e[1]), y0 - 40.0, y1 + 60.0, bool(e[2]))
+		skin["r"] = float(e[0])
+		k.put(Kit.S.HELIX, Vector3(x, y1 - h, z), Vector3(r, h, r), Kit.M.CONCRETE, skin.duplicate())
+		k.unfold()
+	for i in 4:
+		k.card(z + float([-0.49 * r, -inner - 4.0, inner + 4.0, 0.49 * r][i]))      # 토막의 가운데가 아니라 이웃한 벽과 차례가 엇갈리지 않는 끝
+		skin["r"] = 16.0 + 32.0 * float(i)
+		k.put(Kit.S.HELIX, Vector3(x, y1 - h, z), Vector3(r, h, r), Kit.M.CONCRETE, skin.duplicate())
+		k.uncard()
 	for i in 7:
 		var a: float = TAU * (float(i) + 0.33) / 7.0
-		post(x + sin(a) * (r - 13.0), y0, y1, z + cos(a) * (r - 13.0), 8.0, tint * 0.8, Kit.M.CONCRETE, {"b": Vector4(0.0, 0.0, 0.8, 0.6), "wear": 0.7})
-	k.unfold()
+		var at := Vector3(x + sin(a) * (r - 13.0), y0, z + cos(a) * (r - 13.0))
+		k.card(at.z + 8.0)
+		post(at.x, y0, y1, at.z, 8.0, tint * 0.8, Kit.M.CONCRETE, {"b": Vector4(0.0, 0.0, 0.8, 0.6), "wear": 0.7})
+		k.uncard()

@@ -177,14 +177,21 @@ float street_shape(int ty, vec3 p, vec3 h, float r, vec4 a, float seed) {
 		return max(min(d, length(p.yz) - a.y), abs(p.x) - h.x);
 	}
 	case HELIX: {   // 나선 경사로. a.x 안쪽 반지름, a.y 한 바퀴에 오르는 높이, a.z 바닥판의 반 두께, a.w 난간벽의 높이
+		// r 의 정수 몫으로 한 부분만 고른다. 4 안쪽 난간벽, 8 바깥 난간벽, 16 바닥판. 난간벽에 1 을 더하면 앞 반 바퀴, 2 를 더하면 뒤 반 바퀴, 바닥판에 32 의 0~3 배를 더하면 뒤에서부터 네 토막
+		int part = int(r + 0.01), only = (part >> 2) & 7;
 		float q = length(p.xz);
 		float y = p.y / a.y + atan(p.z, p.x) / (2.0 * PI) + 0.5;
 		float dy = (y - round(y)) * a.y;
-		float d = box2(vec2(q - (a.x + h.x) * 0.5, dy), vec2((h.x - a.x) * 0.5, a.z));
-		vec2 w = vec2(2.4, (a.w + a.z) * 0.5);
-		d = min(d, box2(vec2(q - h.x + 2.4, dy + a.w * 0.5), w));
-		d = min(d, box2(vec2(q - a.x - 2.4, dy + a.w * 0.5), w));
-		return max(d * a.x / sqrt(a.x * a.x + sq(a.y / (2.0 * PI))), abs(p.y) - h.y);
+		float d = 1e3;
+		float low = only == 0 ? 0.0 : a.z * 0.5, in_ = only == 4 ? 4.4 : 0.0;      // 나눠 담을 때는 벽이 바닥판의 끝을 덮는다
+		vec2 w = vec2(2.4, (a.w + a.z + low) * 0.5);
+		dy -= low * 0.5;
+		if (only == 0 || only == 4) d = box2(vec2(q - (a.x + h.x) * 0.5, dy + low * 0.5), vec2((h.x - a.x) * 0.5 - in_, a.z));
+		if (only == 0 || only == 2) d = min(d, box2(vec2(q - h.x + 2.4, dy + a.w * 0.5), w));
+		if (only == 0 || only == 1) d = min(d, box2(vec2(q - a.x - 2.4, dy + a.w * 0.5), w));
+		d = max(d * a.x / sqrt(a.x * a.x + sq(a.y / (2.0 * PI))), abs(p.y) - h.y);
+		if (only == 4) return max(d, abs(p.z + h.z * (0.75 - 0.5 * float(part >> 5))) - h.z * 0.25 - 4.0);
+		return (part & 3) == 0 ? d : max(d, ((part & 1) != 0 ? -p.z : p.z) - 0.6);
 	}
 	case CAR: {     // 차의 몸. a.x 종류. 앞이 +x, 상자의 아래 끝이 땅이다. 바퀴는 따로 붙인다
 		int kind = int(a.x);
