@@ -291,6 +291,11 @@ static func _foes(room: Dictionary) -> Array:
 			out.append(GEAR[key])
 	return out
 
+# 이 방에서 불러 쓴 그림 가운데 needs 에 없는 것. 웹은 needs 에 있는 것만 미리 받으므로 빠진 것은 예전 그림으로 나온다. 검사 도구가 묻는다.
+static func unlisted(rid: String, seg: int) -> Array:
+	var listed: Array[String] = needs(rid, seg)
+	return _it()._rooms.keys().filter(func(id: String) -> bool: return not listed.has(id))
+
 static func want(ids: Array[String]) -> void:
 	if _web():
 		for id in ids:
