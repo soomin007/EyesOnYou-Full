@@ -45,6 +45,7 @@ func setting() -> Dictionary:
 
 func zones() -> Dictionary:
 	return {
+		# 먼 옆면(far_l 과 far_r_3 부터)은 폭이 좁아 달빛의 얼룩이 눈에 띈다. 통째로 구운 다음 `--only` 로 그것만 `--spp 8` 로 다시 굽는다(1분)
 		"far": {"scale": 1.1, "spp": 150, "lens": 3.0, "focus": -500.0, "far": 9000.0, "together": 0.011},
 		"roof": {"scale": 0.7, "spp": 64, "lens": 2.0, "focus": -500.0},
 		"mid": {"scale": 1.3, "spp": 80, "lens": 1.0, "focus": -300.0},
