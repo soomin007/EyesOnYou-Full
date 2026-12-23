@@ -136,6 +136,10 @@ MACHINES: dict[str, tuple] = {
         "in_r": ("SOCKET_IN", [-16, -32, 26, 39], STILL, [1, 0, 0, 0]),
         "core": ("SOCKET_CORE", [-17, -37, 34, 38], STILL, PLAIN),
     }),
+    # 지켜야 할 코어. 움직이는 마디가 없어 한 덩어리로 굽는다.
+    "defense_core": (3, {
+        "body": ("CORE_BODY", [-66, -148, 132, 150], STILL, PLAIN),
+    }),
 }
 
 

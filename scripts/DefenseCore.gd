@@ -140,6 +140,7 @@ func set_secured() -> void:
 # ─── 렌더 ──────────────────────────────────────────────────────
 # 받침과 기둥은 메시 한 장, 돔과 핵의 빛은 이펙트 재질의 자식 둘(뒤와 앞), 남은 체력 막대는 이 노드가 그린다.
 var _body: Node2D = null
+var _baked: BakedProp = null           # 3D 로 구운 몸. 있으면 _body 와 같은 것이다
 var _dome: Node2D = null
 var _light: Node2D = null
 
@@ -153,6 +154,11 @@ func _refresh() -> void:
 	var off: float = sin(_pulse_t * 70.0) * 4.0 * (_shake_t / 0.22)
 	_body.position.x = off
 	_light.position.x = off
+	if _baked != null:
+		# 핵의 빛이 고리와 팔과 받침을 물들인다. 체력이 줄면 함께 어두워진다.
+		var col: Color = _tint()
+		var k: float = 0.48 * lerpf(0.35, 1.0, _hp_ratio())
+		_baked.mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(col.r * k, col.g * k, col.b * k, 54.0)]))
 
 func _draw() -> void:
 	_draw_hp_bar()
@@ -163,6 +169,13 @@ func _tint() -> Color:
 func _build_art() -> void:
 	_dome = Fx.canvas(self, _draw_dome)
 	_dome.show_behind_parent = true
+	_baked = BakedProp.make("defense_core", "defense_core", _couple, 136.0, Rect2(-90.0, -170.0, 180.0, 190.0))
+	if _baked != null:
+		_body = _baked.dim(0.44)                                                    # 요원이 바로 앞에 서므로 몸을 어둡게 둔다
+		_baked.mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(0.0, 0.0, -88.0, 26.0)]))
+		add_child(_baked)
+		_light = Fx.canvas(self, _draw_light)
+		return
 	var p := MeshPainter.new()
 	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_METAL, 0.28)
 	var steel := Color(0.165, 0.185, 0.225)
@@ -195,6 +208,9 @@ func _build_art() -> void:
 	p.disc(Vector2(0.0, -88.0), 24.0, Color(0.018, 0.022, 0.030))
 	_body = p.commit(self, 0, "Body")
 	_light = Fx.canvas(self, _draw_light)
+
+func _couple(p: MachinePainter) -> void:
+	p.put("body", 0)
 
 func _draw_light(ci: Node2D) -> void:
 	var col: Color = _tint()

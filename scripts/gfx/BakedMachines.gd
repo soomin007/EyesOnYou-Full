@@ -13,6 +13,7 @@ const DOTS: Dictionary = {        # 게임 픽셀 하나에 그림 점 몇 개
 	"false_veil": 4.0,
 	"rival_antenna": 3.0,
 	"rival_socket": 4.0,
+	"defense_core": 3.0,
 }
 
 const SIZE: Dictionary = {
@@ -25,6 +26,7 @@ const SIZE: Dictionary = {
 	"false_veil": Vector2(768.0, 896.0),
 	"rival_antenna": Vector2(512.0, 384.0),
 	"rival_socket": Vector2(768.0, 320.0),
+	"defense_core": Vector2(512.0, 448.0),
 }
 
 const PARTS: Dictionary = {
@@ -140,5 +142,8 @@ const PARTS: Dictionary = {
 		"in_l": [376, 0, 88, 152, 1, 1, -7.5, -31.0, 0.0, 0.0],
 		"in_r": [464, 0, 88, 152, 1, 1, -14.0, -31.0, 0.0, 0.0],
 		"core": [240, 0, 136, 152, 1, 1, -17.0, -37.0, 0.0, 0.0],
+	},
+	"defense_core": {
+		"body": [0, 0, 392, 444, 1, 1, -65.334, -146.0, 0.0, 0.0],
 	},
 }

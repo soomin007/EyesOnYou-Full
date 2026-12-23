@@ -4,6 +4,7 @@ class_name RoomList
 # tools/bake/roomfile.py 가 적는다. 손으로 고치지 않는다.
 const FILES: Dictionary = {
 	"actors/agent": [680282, "c5cf72ae"],
+	"actors/defense_core": [261358, "a0ad2037"],
 	"actors/drone": [47082, "97f2115c"],
 	"actors/dummy": [77094, "87a17e17"],
 	"actors/false_veil": [717358, "289cfa18"],
