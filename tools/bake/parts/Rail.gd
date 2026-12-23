@@ -24,11 +24,12 @@ func track(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> void
 	var wide: float = float(o.get("wide", 56.0))
 	var wood: bool = bool(o.get("wood", true))
 	var d: RandomNumberGenerator = dice(Vector3(x0, y, z))
-	# 침목과 레일은 자갈의 윗면에 놓인 것이라 위에서 내려다본 그림 한 장에 함께 담는다. 자갈이 없으면 빈 틀로 연다
+	# 침목과 레일은 자갈의 윗면에 놓인 것이라 위에서 내려다본 그림 한 장에 함께 담는다. 자갈이 없으면 빈 틀로 연다.
+	# 면은 자갈과 레일 윗면의 사이에 둔다. 자갈에 맞추면 뒤쪽 레일의 윗부분이 그림 밖으로 잘린다
 	if bed > 0.0:
-		_open(Vector3(x0, y + 1.2, z - wide), Vector3(x1, y + bed, z + wide), {"sides": "t", "look": "floor", "tol": 6.0})
+		_open(Vector3(x0, y - 1.6, z - wide), Vector3(x1, y + bed, z + wide), {"sides": "t", "look": "floor", "tol": 6.0})
 	else:
-		_open(Vector3(x0, y - 0.4, z - 46.0), Vector3(x1, y + 5.6, z + 46.0), {"sides": "t", "look": "floor", "tol": 6.0, "hollow": true})
+		_open(Vector3(x0, y - 1.6, z - 46.0), Vector3(x1, y + 5.6, z + 46.0), {"sides": "t", "look": "floor", "tol": 6.0, "hollow": true})
 	if bed > 0.0:
 		k.block(Vector3(x0, y + 1.2, z - wide), Vector3(x1, y + bed, z + wide), Kit.M.GRAVEL, {"tint": Color(0.105, 0.092, 0.078), "b": Vector4(1.0, 5.0, 0.12, 0.45), "seed": 11})
 	var x: float = x0 + 9.6
@@ -45,8 +46,10 @@ func track(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> void
 			_rail(float(e[0]), float(e[1]), y, rz, bool(o.get("worn", false)))
 		# 침목마다 못 네 개와 깔판
 		k.put(Kit.S.BOLTS, Vector3((x0 + x1) * 0.5, y - 1.5, rz), Vector3((x1 - x0) * 0.5, 4.2, 1.0), Kit.M.RUST, {"rot": Vector3(90.0, 0.0, 0.0), "tint": RUSTY, "a": Vector4(9.6, 7.0, 1.0, 0.0)})
+	_shut()
 	if bool(o.get("third", false)):      # 덮개를 씌운 셋째 레일. 애자가 받친다
 		var tz: float = z - GAUGE * 0.5 - 24.0
+		k.card(tz + 2.0)
 		k.block(Vector3(x0, y - 8.0, tz - 1.6), Vector3(x1, y - 4.4, tz + 1.6), Kit.M.RUST, {"tint": RUSTY * 0.9})
 		k.block(Vector3(x0, y - 13.0, tz - 5.6), Vector3(x1, y - 11.6, tz + 4.0), Kit.M.PAINT, {"tint": Color(0.070, 0.070, 0.066), "wear": 0.5, "b": Vector4(0.4, 0.0, 0.0, 1.0)})
 		var px: float = x0 + 30.0
@@ -54,7 +57,7 @@ func track(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> void
 			k.put(Kit.S.CONE, Vector3(px, y - 2.0, tz), Vector3(3.0, 2.6, 3.0), Kit.M.PAINT, {"tint": Color(0.080, 0.060, 0.050), "wear": 0.2, "a": Vector4(1.6, 3.0, 0.0, 0.0)})
 			bar(Vector3(px + 5.0, y, tz - 5.0), Vector3(px + 5.0, y - 12.0, tz - 5.0), 1.2, 0.6, DEEP)
 			px += d.randf_range(84.0, 112.0)
-	_shut()
+		k.uncard()
 	settle(was)
 
 func _parts_of(x0: float, x1: float, gone: Array) -> Array:

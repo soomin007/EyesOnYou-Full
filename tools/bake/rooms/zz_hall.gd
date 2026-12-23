@@ -14,7 +14,7 @@ func wide() -> float:
 func show() -> void:
 	var rl: RefCounted = Rail.new(k)
 	var top: float = 150.0
-	k.block(Vector3(-60.0, top - 80.0, BACK - 260.0), Vector3(LONG + 60.0, top, 9.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK, "b": Vector4(150.0, 100.0, 0.9, 0.8)})
+	k.solid(Vector3(-60.0, top - 80.0, BACK - 260.0), Vector3(LONG + 60.0, top, 9.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK, "b": Vector4(150.0, 100.0, 0.9, 0.8)}, {"sides": "b"})
 	ground(-60.0, LONG + 60.0, Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.6, "b": Vector4(150.0, 0.0, 1.0, 0.8)}, 604.0)
 	# subway_1: 끊어진 승강장 조각과 선로
 	wall(-60.0, 700.0, Kit.M.CONCRETE, {"tint": Parts.CONC, "b": Vector4(140.0, 100.0, 0.9, 0.8)}, top)

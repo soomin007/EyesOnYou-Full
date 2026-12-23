@@ -28,7 +28,7 @@ func show() -> void:
 	st.downpipe(990.0, 60.0, GROUND, BACK)
 	ru.rubble(720.0, GROUND, -120.0, 46.0, 26.0, {"brick": 1.0})
 	# 펌프와 큰 관
-	k.block(Vector3(1000.0, 40.0, BACK - 60.0), Vector3(LONG + 60.0, 150.0, 9.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK, "b": Vector4(150.0, 100.0, 0.9, 0.8)})
+	k.solid(Vector3(1000.0, 40.0, BACK - 60.0), Vector3(LONG + 60.0, 150.0, 9.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK, "b": Vector4(150.0, 100.0, 0.9, 0.8)}, {"sides": "b"})
 	var conc: Dictionary = wt.skin(Parts.CONC, Vector4(130.0, 90.0, 0.8, 0.6))
 	wt.wall_with(1040.0, 1600.0, 150.0, GROUND, BACK, Kit.M.CONCRETE, conc, [wt.bore(1546.0, 340.0, BACK, 24.0, {"skin": conc}), wt.bore(1420.0, 520.0, BACK, 34.0, {"skin": conc})])
 	var out: Vector3 = wt.pump(1190.0, 584.0, -150.0, {"up": 330.0})

@@ -23,7 +23,7 @@ func show() -> void:
 	st.control_room(960.0, 330.0, -120.0)
 	st.tower(960.0, 350.0, GROUND, -120.0, {"low": 88.0, "high": 74.0})
 	# 지하 주차장
-	k.block(Vector3(1240.0, -40.0, BACK - 60.0), Vector3(2700.0, 40.0, 40.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK, "b": Vector4(130.0, 90.0, 0.7, 0.8)})
+	k.solid(Vector3(1240.0, -40.0, BACK - 60.0), Vector3(2700.0, 40.0, 40.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK, "b": Vector4(130.0, 90.0, 0.7, 0.8)}, {"sides": "b"})
 	wall(1240.0, 2700.0, Kit.M.CONCRETE, {"tint": Parts.CONC, "b": Vector4(120.0, 90.0, 0.8, 0.6)}, 40.0)
 	ground(1200.0, 2700.0, Kit.M.FLOOR, {"tint": Color(0.17, 0.168, 0.162), "b": Vector4(130.0, 0.45, 0.0, 0.0), "r": 2.0})
 	st.duct(1260.0, 2100.0, 150.0, -190.0, -120.0, 46.0, 40.0)

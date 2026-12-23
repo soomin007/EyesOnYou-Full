@@ -23,6 +23,12 @@ func build(kit: RefCounted) -> void:
 	super.build(kit)
 	Night.look_from(kit, _eye())
 
+# 하늘빛과 달빛을 보고 있는 높이에 맞춘다. 바탕의 하늘빛은 땅에 맞춘 것이라 탑의 허리에 걸린다
+func glow() -> void:
+	var at: float = _eye() + 190.0
+	Street.new(k).skylight(0.0, 1280.0, at, 0.20)
+	Night.new(k, GROUND).moonlight(Vector3(640.0, at, -100.0), Vector3(0.5, -0.8, 0.62), 0.22, 9)
+
 func show() -> void:
 	var st: RefCounted = Street.new(k)
 	st.road(-60.0, 1340.0, GROUND, BACK - 60.0)

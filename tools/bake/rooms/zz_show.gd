@@ -52,9 +52,12 @@ func build(kit: RefCounted) -> void:
 		s.sky({"clouds": 0.6, "moon": Vector4(1010.0, 190.0, 19.0, 0.19)})
 		s.city(-40.0, 1500.0, 500.0, 40.0, 170.0, 0.90, {"seed": 5, "big": 0.72})
 		beyond(s)
-	# 하늘빛. 위와 앞에서 고루 든다
-	k.rect_light(Vector3(wide() * 0.5, -700.0, 300.0), Vector3(wide() * 0.65, 0.0, 0.0), Vector3(0.0, 200.0, 420.0), Vector3(0.0, 1.0, -0.45), Color(0.342, 0.638, 1.0), 0.95, 70.0, 89.0, 2)
+	glow()
 	show()
+
+# 하늘빛. 위와 앞에서 고루 든다
+func glow() -> void:
+	k.rect_light(Vector3(wide() * 0.5, -700.0, 300.0), Vector3(wide() * 0.65, 0.0, 0.0), Vector3(0.0, 200.0, 420.0), Vector3(0.0, 1.0, -0.45), Color(0.342, 0.638, 1.0), 0.95, 70.0, 89.0, 2)
 
 func show() -> void:
 	pass

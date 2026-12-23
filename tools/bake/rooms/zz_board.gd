@@ -97,13 +97,15 @@ func _bay(i: int, x: float) -> void:
 			p.caged(Vector3(x + 262.0, 556.0, BACK + 9.0), 6.0, 3.0, 1, SODIUM)
 		5:      # 낡은 널과 흙
 			_wall(x, Kit.M.PLAIN, {"tint": Color(0.02, 0.02, 0.02)})
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 5
 			var bx: float = x + 6.0
 			while bx < x + BAY - 14.0:
-				var w: float = 11.0 + k.rng.randf() * 7.0
-				var up: float = k.rng.randf() * 26.0
-				if k.rng.randf() > 0.08:
-					k.block(Vector3(bx, 150.0 + up, BACK), Vector3(bx + w, GROUND - k.rng.randf() * 6.0, BACK + 3.0), Kit.M.BOARD, {"tint": Color(0.175, 0.142, 0.106), "wear": 0.5, "r": 0.4, "b": Vector4(0.0, 1.0, 0.25 if k.rng.randf() > 0.7 else 0.0, 0.0), "rot": Vector3(0.0, 0.0, k.rng.randf_range(-0.7, 0.7))})
-				bx += w + 0.6 + k.rng.randf() * 1.4
+				var w: float = 11.0 + rng.randf() * 7.0
+				var up: float = rng.randf() * 26.0
+				if rng.randf() > 0.08:
+					k.block(Vector3(bx, 150.0 + up, BACK), Vector3(bx + w, GROUND - rng.randf() * 6.0, BACK + 3.0), Kit.M.BOARD, {"tint": Color(0.175, 0.142, 0.106), "wear": 0.5, "r": 0.4, "b": Vector4(0.0, 1.0, 0.25 if rng.randf() > 0.7 else 0.0, 0.0), "rot": Vector3(0.0, 0.0, rng.randf_range(-0.7, 0.7))})
+				bx += w + 0.6 + rng.randf() * 1.4
 			_ground(x, Kit.M.GRAVEL, {"tint": Color(0.092, 0.078, 0.062), "b": Vector4(0.16, 0.0, 0.6, 0.0), "seed": 7, "r": 2.0})
 			k.put(Kit.S.BUSH, Vector3(x + 90.0, GROUND - 34.0, BACK + 60.0), Vector3(74.0, 48.0, 36.0), Kit.M.LEAF, {"tint": Color(0.030, 0.042, 0.022), "a": Vector4(15.0, 9.0, 0.15, 6.5)})
 			k.put(Kit.S.BLADES, Vector3(x + 226.0, GROUND - 13.0, BACK + 70.0), Vector3(86.0, 14.0, 7.0), Kit.M.LEAF, {"tint": Color(0.040, 0.050, 0.024), "a": Vector4(3.4, 0.7, 5.0, 0.6)})
