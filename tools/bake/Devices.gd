@@ -887,7 +887,7 @@ func niche(x: float, ground: float, half: float, h: float = 210.0, deep: float =
 	k.block(Vector3(x - half, ground, back), Vector3(x + half, ground + 6.0, z - 2.0), Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.40, "wear": 0.5, "takes": true, "seed": 684, "b": Vector4(0.6, 0.0, 0.0, 0.0)})
 	_paint(Vector3(x - half, ground - 118.0, back), Vector3(x + half, ground - 113.0, back + 2.0), wall * 1.2, 0.4, 0.6)
 	# 몸을 붙이고 서는 등판과 손잡이 봉
-	k.bar(D.RCYL, Vector3(x - half + 12.0, ground - 74.0, back + 10.0), Vector3(x + half - 12.0, ground - 74.0, back + 10.0), 2.2, 2.2, Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.9, "wear": 0.2, "r": 1.0, "b": Vector4(0.2, 0.0, 0.0, 0.0)})
+	k.bar(Kit.S.CYL, Vector3(x - half + 12.0, ground - 74.0, back + 10.0), Vector3(x + half - 12.0, ground - 74.0, back + 10.0), 2.2, 2.2, Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.9, "wear": 0.2, "r": 1.0, "b": Vector4(0.2, 0.0, 0.0, 0.0)})
 	for t in [-0.72, 0.0, 0.72]:
 		_rod(Vector3(x + half * float(t), ground - 74.0, back + 10.0), Vector3(x + half * float(t), ground - 72.0, back), 1.4, Parts.BARE * 0.5)
 	k.mark(Kit.K.SCUFF, Vector3(x, ground - 50.0, back), Vector2(half * 0.7, 40.0), Kit.F.WALL, Color(0.075, 0.078, 0.080), 0.5)

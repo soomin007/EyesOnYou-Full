@@ -15,6 +15,6 @@ const FILES: Dictionary = {
 	"devices/hazard": [69462, "7394ee0c"],
 	"devices/plant": [199462, "76bdf152"],
 	"devices/sealed": [201926, "6974334c"],
-	"devices/still": [253674, "da242e3e"],
+	"devices/still": [252982, "d8e35333"],
 	"rooms/freight_lift_0": [2155228, "716855f7"],
 }
