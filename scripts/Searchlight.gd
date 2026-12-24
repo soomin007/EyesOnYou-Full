@@ -31,6 +31,7 @@ var _cd: float = 0.0
 # "가려진 곳 뒤편으로는 안 보이게" · 판정은 원래 LoS였고 그림만 통짜 원뿔이던 불일치 해소).
 const FAN_RAYS: int = 36
 var _fan_r: PackedFloat32Array = PackedFloat32Array()
+var _fan_top: PackedByteArray = PackedByteArray()      # 그 광선이 닿은 면이 디디는 윗면이면 1
 
 func setup(cfg: Dictionary) -> void:
 	position = Vector2(float(cfg.get("x", 0.0)), float(cfg.get("y", 0.0)))
@@ -91,11 +92,13 @@ func _update_fan() -> void:
 	var space := world.direct_space_state
 	var ang: float = _current_angle()
 	_fan_r.resize(FAN_RAYS + 1)
+	_fan_top.resize(FAN_RAYS + 1)
 	for i in FAN_RAYS + 1:
 		var a: float = lerpf(ang - HALF_ANGLE, ang + HALF_ANGLE, float(i) / float(FAN_RAYS))
 		var to: Vector2 = global_position + Vector2.from_angle(a) * length
 		var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters2D.create(global_position, to, 1))
 		_fan_r[i] = length if hit.is_empty() else (Vector2(hit.get("position", to)) - global_position).length()
+		_fan_top[i] = 1 if not hit.is_empty() and Vector2(hit.get("normal", Vector2.ZERO)).y < -0.5 else 0
 
 var _light: Node2D = null
 
@@ -172,7 +175,9 @@ func _draw_beam(ci: Node2D) -> void:
 					idx.append_array(PackedInt32Array([o, o + 1, o + w, o + 1, o + w + 1, o + w]))
 				# 빛이 부딪힌 면은 환하게 드러난다.
 				var near: float = maxf(_fan_r[i], _fan_r[i + 1])
-				if near < length - 1.0 and absf(_fan_r[i] - _fan_r[i + 1]) < 40.0:
+				# 구운 방의 발판은 판정(24px)보다 얇다. 밑과 옆에 그은 줄은 허공에 뜨므로 디디는 윗면만 밝힌다.
+				var lit: bool = BakedRoom.live == null or (_fan_top[i] == 1 and _fan_top[i + 1] == 1)
+				if lit and near < length - 1.0 and absf(_fan_r[i] - _fan_r[i + 1]) < 40.0:
 					rim.append(v * _fan_r[i])
 					rim.append(Vector2.from_angle(lerpf(ang - HALF_ANGLE, ang + HALF_ANGLE, float(i + 1) / float(FAN_RAYS))) * _fan_r[i + 1])
 		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, pts, cols)

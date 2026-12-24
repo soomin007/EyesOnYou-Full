@@ -371,6 +371,7 @@ func _on_player_damaged() -> void:
 	# 가장자리가 물들어도 그 밑의 방이 비쳐 보이는 세기. 밝은 빨강을 진하게 덮으면 어두운 방에서는 그 순간 화면이 하얗게 튄 것처럼 보인다.
 	_edge_flash(Color(0.84, 0.07, 0.10, 0.36), 0.05, 0.34)
 	_camera_shake(6.0, 0.18)
+	VeilFace.feel("worry", 1.4)
 
 func _on_player_revived() -> void:
 	# 부활 · 강한 흰 플래시 (전체 화면이 잠깐 밝아짐)

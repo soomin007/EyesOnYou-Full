@@ -369,7 +369,14 @@ func _iris(c: Vector2, r: float, tone: Color, on: bool) -> void:
 	n.position = c
 	near.add_child(n)
 	var p: MeshPainter = layer()
-	if on:
+	if on and tone == EYE:
+		# VEIL 의 눈. 동공이 없는 둥근 빛이다
+		p.begin_light()
+		p.glow(Vector2.ZERO, r * 1.9, r * 1.9, Color(tone.r, tone.g, tone.b, 0.40), 1.8)
+		p.end_light()
+		p.oval(Vector2.ZERO, r * 0.33, r * 0.50, tone)
+		p.oval(Vector2.ZERO, r * 0.21, r * 0.33, tone.lerp(Color.WHITE, 0.62))
+	elif on:
 		p.begin_light()
 		p.glow(Vector2.ZERO, r * 1.9, r * 1.9, Color(tone.r, tone.g, tone.b, 0.40), 1.8)
 		p.end_light()
@@ -378,8 +385,7 @@ func _iris(c: Vector2, r: float, tone: Color, on: bool) -> void:
 		p.disc(Vector2.ZERO, r * 0.20, Color(0.01, 0.03, 0.05))
 		p.disc(Vector2(-r * 0.16, -r * 0.18), r * 0.09, Color(1, 1, 1, 0.92))
 	else:
-		p.disc(Vector2.ZERO, r * 0.46, Color(0.066, 0.078, 0.092))
-		p.disc(Vector2.ZERO, r * 0.20, Color(0.012, 0.016, 0.022))
+		p.oval(Vector2.ZERO, r * 0.50, r * 0.05, Color(0.20, 0.34, 0.40))      # 감은 눈
 	p.commit(n, 0, "Iris")
 	_irises.append({"node": n, "home": c, "reach": r * 0.40 if on else 0.0})
 
