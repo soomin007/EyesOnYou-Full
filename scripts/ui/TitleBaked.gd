@@ -1,0 +1,195 @@
+class_name TitleBaked
+extends Node
+
+# 3D 로 지어 구운 타이틀. 스위치(TexLook)가 켜져 있으면 TitleArt 가 예전 그림 대신 이것을 far, mid, near 세 층에 얹는다.
+# 자리(HOME, DOORS_AT, BOARD_AT)와 문의 위치는 예전 그림과 같으므로 Title.gd 는 어느 그림인지 몰라도 된다.
+#
+# 그림은 assets/title/title.room 한 파일에 모여 있고 pck 에 들어간다. 방의 그림과 달리 웹에서도 따로 받아 오지 않는다. 켜자마자 보이는 화면이라서다.
+# 제목 자리의 그림은 바로 풀고, 문과 게시판과 그 사이의 벽은 그다음 프레임부터 하나씩 푼다. 그 전에 카메라가 떠나면 남은 것을 그 자리에서 푼다.
+# 등과 눈의 빛은 빛만 따로 구운 장이다. 바탕 그림에 더하면 그 등을 켜고 구운 것과 같아진다.
+# 굽는 도구는 tools/bake/title.py 다.
+
+const FILE: String = "res://assets/title/title.room"
+const MAGIC: int = 0x52594f45      # "EOYR"
+const PIC: Shader = preload("res://assets/shaders/title_pic.gdshader")
+const LIGHT: Shader = preload("res://assets/shaders/title_light.gdshader")
+const LENS: Shader = preload("res://assets/shaders/title_lens.gdshader")
+# 눈. [가운데, 유리의 반지름, 등이 있는 쪽]
+const EYES: Array = [[Vector2(99.0, 220.4), 17.4, Vector2(0.60, -0.80)], [Vector2(321.4, 220.4), 17.4, Vector2(-0.36, -0.93)], [Vector2(-780.0, 667.2), 19.2, Vector2(-0.80, -0.60)]]
+
+var art: TitleArt = null
+var _all: PackedByteArray = PackedByteArray()
+var _files: Dictionary = {}
+var _from: int = 0
+var _seat: Dictionary = {}        # 이름 → 쓰는 자리
+var _node: Dictionary = {}        # 이름 → Sprite2D
+var _wait: Array[String] = []     # 아직 풀지 않은 그림
+var _lens: Array = []             # [{mat, home, r, live}]
+var _white: ImageTexture = null
+
+func _init(owner_art: TitleArt) -> void:
+	art = owner_art
+
+# 그림을 얹는다. 파일이 없거나 틀렸으면 거짓을 돌려주고, 그러면 예전 그림을 그린다.
+func open() -> bool:
+	var head: Dictionary = _read(FILE)
+	if head.is_empty():
+		return false
+	var dot: Image = Image.create_empty(2, 2, false, Image.FORMAT_RGBA8)
+	dot.fill(Color.WHITE)
+	_white = ImageTexture.create_from_image(dot)
+	var plan: Dictionary = head["plan"]
+	var pics: Dictionary = plan["pics"]
+	var lamp: Array = [Node2D.new(), Node2D.new()]
+	for id in plan["order"]:
+		var e: Dictionary = pics[id]
+		if str(e["layer"]) == "":
+			continue
+		var n := Sprite2D.new()
+		n.name = str(id).capitalize()
+		n.centered = false
+		n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		n.position = Vector2(float(e["at"][0]), float(e["at"][1]))
+		n.visible = false
+		var m := ShaderMaterial.new()
+		m.shader = PIC if str(e["kind"]) == "pic" else LIGHT
+		var size := Vector2(float(e["size"][0]), float(e["size"][1]))
+		m.set_shader_parameter("size", size)
+		m.set_shader_parameter("soft", Vector4(float(e["soft"][0]), float(e["soft"][1]), float(e["soft"][2]), float(e["soft"][3])))
+		n.material = m
+		n.set_meta("size", size)
+		_node[id] = n
+		_seat[id] = str(e["seat"])
+		_wait.append(str(id))
+		var home: Node2D = {"far": art.far, "mid": art.mid, "near": art.near}[str(e["layer"])]
+		match str(id):
+			"door0", "core0", "door1", "core1":
+				# 넓고 성긴 빛과 문만 담은 촘촘한 빛을 한 마디에 묶어 함께 켜고 끈다
+				var l: Node2D = lamp[int(str(id).right(1))]
+				if l.get_parent() == null:
+					home.add_child(l)
+					art._lamps.append(l)
+				l.add_child(n)
+				continue
+			"open0", "open1":
+				art._doors.append(n)
+			"sweep":
+				m.set_shader_parameter("at", n.position)
+			"agent":
+				m.set_shader_parameter("breath", Vector4(1.1, 70.0, 142.0, 1.5))
+		home.add_child(n)
+	# 렌즈는 문의 빛보다 위에 그린다
+	for i in EYES.size():
+		_add_lens(i)
+	ready_for("home")
+	return true
+
+func _add_lens(i: int) -> void:
+	var r: float = float(EYES[i][1])
+	var live: bool = i != 1 or art.second_eye
+	var n := Sprite2D.new()
+	n.name = "Lens%d" % i
+	n.texture = _white
+	n.position = EYES[i][0]
+	n.scale = Vector2(r, r)       # 흰 점이 2x2 이므로 반지름만큼 늘리면 지름이 맞는다
+	var m := ShaderMaterial.new()
+	m.shader = LENS
+	m.set_shader_parameter("tint", TitleArt.EYE if i != 1 else Color(0.80, 0.48, 1.0))
+	m.set_shader_parameter("on", 1.0 if live else 0.0)
+	m.set_shader_parameter("lamp", EYES[i][2])
+	n.material = m
+	art.near.add_child(n)
+	_lens.append({"mat": m, "home": EYES[i][0], "r": r, "live": live, "look": Vector2.ZERO})
+
+# 그 자리에 쓰는 그림을 다 풀어 둔다.
+func ready_for(seat: String) -> void:
+	var left: Array[String] = []
+	for id in _wait:
+		if str(_seat[id]) == seat:
+			_fill(id)
+		else:
+			left.append(id)
+	_wait = left
+
+# 카메라가 to 로 떠난다. 가는 길에 보이는 벽과 닿을 자리의 그림이 있어야 한다.
+func leave_for(to: Vector2) -> void:
+	ready_for("way")
+	ready_for("doors" if to.is_equal_approx(TitleArt.DOORS_AT) else ("board" if to.is_equal_approx(TitleArt.BOARD_AT) else "home"))
+
+func _process(delta: float) -> void:
+	if not _wait.is_empty():
+		_fill(_wait.pop_front())
+	for e in _lens:
+		var d: Dictionary = e
+		if not bool(d["live"]):
+			continue
+		var to: Vector2 = art._gaze - art.near.position - (d["home"] as Vector2)
+		var want: Vector2 = to.limit_length(1.0) * clampf(to.length() / 160.0, 0.0, 1.0)
+		d["look"] = (d["look"] as Vector2).lerp(want, minf(1.0, delta * 7.0))
+		(d["mat"] as ShaderMaterial).set_shader_parameter("look", d["look"])
+	if art._beams.size() == 2 and _node.has("sweep"):
+		var m: ShaderMaterial = (_node["sweep"] as Sprite2D).material
+		for k in 2:
+			var b: Node2D = art._beams[k]
+			m.set_shader_parameter(["beam_a", "beam_b"][k], Vector4(b.position.x, b.position.y, b.rotation, 1.0))
+
+func _fill(id: String) -> void:
+	var tex: Texture2D = _picture(id)
+	if tex == null:
+		return
+	var n: Sprite2D = _node[id]
+	n.texture = tex
+	n.scale = (n.get_meta("size") as Vector2) / tex.get_size()
+	n.visible = not id in ["open0", "open1"] and (id != "eye1" or art.second_eye)
+
+func _read(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	_all = FileAccess.get_file_as_bytes(path)
+	if _all.size() < 8 or _all.decode_u32(0) != MAGIC:
+		push_warning("[title] 읽지 못했다: " + path)
+		return {}
+	var n: int = _all.decode_u32(4)
+	_from = 8 + n
+	var head: Dictionary = JSON.parse_string(_all.slice(8, _from).get_string_from_utf8())
+	_files = head["files"]
+	return head
+
+func _picture(id: String) -> Texture2D:
+	var at: Array = _files[id]
+	var img := Image.new()
+	if img.load_webp_from_buffer(_all.slice(_from + int(at[0]), _from + int(at[0]) + int(at[1]))) != OK:
+		push_warning("[title] 풀지 못했다: " + id)
+		return null
+	if OS.has_feature("web_android") or OS.has_feature("web_ios"):      # 폰은 방의 그림처럼 반 크기로 쓴다
+		img.shrink_x2()
+	return ImageTexture.create_from_image(img)
+
+# 등을 보이고 선 요원 한 장(발이 원점이고 키가 100 이 되게 줄여 놓았다). 스킬 트리의 화면이 쓴다. 스위치가 꺼졌거나 파일이 없으면 null 이다.
+static func back() -> Sprite2D:
+	if not TexLook.on():
+		return null
+	var t := TitleBaked.new(null)
+	var head: Dictionary = t._read(FILE)
+	var tex: Texture2D = t._picture("back") if not head.is_empty() else null
+	t.free()
+	if tex == null:
+		return null
+	var e: Dictionary = head["plan"]["pics"]["back"]
+	var size := Vector2(float(e["size"][0]), float(e["size"][1]))
+	var n := Sprite2D.new()
+	n.texture = tex
+	n.centered = false
+	n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var m := ShaderMaterial.new()
+	m.shader = PIC
+	m.set_shader_parameter("size", size)
+	m.set_shader_parameter("breath", Vector4(1.1, 70.0, 142.0, 1.5))
+	n.material = m
+	var k: float = 100.0 / TALL
+	n.scale = size / tex.get_size() * k
+	n.position = -(FOOT - Vector2(float(e["at"][0]), float(e["at"][1]))) * k
+	return n
+
+const FOOT: Vector2 = Vector2(1044.0, 594.0)      # 구운 그림에서 요원의 발이 닿은 자리와 키(px)
+const TALL: float = 246.0

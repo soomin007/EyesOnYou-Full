@@ -7,6 +7,10 @@ const SIZE: Vector2i = Vector2i(1260, 1000)
 class Cover:
 	extends TitleArt
 
+	func _init(open_second_eye: bool = false) -> void:
+		super(open_second_eye)
+		baked = false      # 표지는 도형으로 그린 그림을 고쳐 쓴다
+
 	# 벽을 걷어 내고 하늘에 제목을 바로 얹는다. 요원은 크게, 오른쪽 아래에 세운다.
 	func _draw_near() -> void:
 		var p: MeshPainter = layer()
