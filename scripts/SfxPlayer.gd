@@ -62,6 +62,8 @@ const VOLUME_OFFSETS: Dictionary = {
 	"enemy_grenade_throw": -3.0,
 	"heal_shard": -4.0,           # 처치마다 날 수 있다. 처치음 뒤에 얌전히 깔리게
 	"near_dodge": -2.0,
+	"train_pass": -3.0,           # 다가오는 소리에 바로 이어지는 큰 소리. 그대로 두면 총소리까지 덮는다
+	"beam_near": 3.0,
 }
 
 # 알려진 SFX ID 목록. 새 파일 추가하면 여기 등록 (또는 _register_sfx 직접 호출).
@@ -94,6 +96,8 @@ const KNOWN_SFX: Array[String] = [
 	"spike_hit", "lever_pull", "plate_step_inactive", "plate_step_active",
 	"hatch_open", "drop_platform_descend", "gate_unlock",
 	"siren_flash", "blackout_fade_in", "challenge_clear", "challenge_fail",
+	# 화면 밖에서 다가오는 것들. 저격수가 겨누는 소리를 빌려 쓰던 것을 저마다의 소리로 나눴다. 직접 만든 wav(tools/sfx_make.py, 2026-12-24).
+	"train_near", "train_pass", "beam_near",
 	# 14-2 터널 전등 점등 "텅" · player_land 가공(피치다운+홀 에코, 2026-08-12 자체 제작 wav).
 	"light_clunk",
 	# UI
