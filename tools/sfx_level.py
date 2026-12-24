@@ -43,6 +43,8 @@ ORDER = [
     ("gshot", "gstep", 5.0, "총소리가 군화 소리와 비슷하면 위협으로 들리지 않는다"),
     ("shot", "hush", 5.0, "입을 막고 쏜 총은 여느 총보다 훨씬 작아야 한다"),
     ("body", "fall", 2.0, "맞는 소리가 쓰러지는 소리보다 또렷해야 맞힌 순간을 안다"),
+    ("radio", "gstep", 2.0, "무전을 치는 목소리가 발소리에 묻히면 먼저 끊어야 할 때를 놓친다"),
+    ("lights", "radio", 3.0, "불이 켜지는 순간이 그때까지 들린 것 가운데 가장 커야 방이 바뀐 것을 안다"),
 ]
 
 
@@ -77,9 +79,10 @@ def night(check: bool) -> int:
     """어두운 방의 효과음 묶음을 재고, 고칠 것의 수를 돌려준다."""
     table = night_sound.read_table()
     blob = (night_sound.OUT / "fx.mp3").read_bytes()
-    buzz = table.pop("buzz")
+    table.pop("buzz")
+    tail = table.pop("jam")                                      # 파일의 맨 끝에 있는 것
     bad = 0
-    if buzz[0] + buzz[1] != len(blob):
+    if tail[0] + tail[1] != len(blob):
         print("        night/fx.mp3 의 길이가 표와 다르다. python tools/night_sound.py --only fx 로 다시 짓고 --import 한다")
         return 1
 

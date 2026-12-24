@@ -21,7 +21,8 @@ from map_shots import WINDOW_ARGS, isolated_env  # noqa: E402
 from night_play import WAYS  # noqa: E402
 
 LAYERS = ["공기", "울림", "맥박", "곡", "벽 너머"]
-NAMES = {(0, 0): "조용함", (1, 0): "수상히 여김", (2, 0): "찾으러 옴", (3, 1): "들킴", (2, 1): "들킨 뒤 찾는 중", (1, 1): "들킨 뒤 수상히 여김", (0, 1): "막 조용해짐"}
+NAMES = {(0, 0): "조용함", (1, 0): "수상히 여김", (2, 0): "찾으러 옴", (3, 0): "들킴", (4, 1): "경보, 불이 켜짐",
+         (3, 1): "다시 들킴", (2, 1): "경보 뒤 찾는 중", (1, 1): "경보 뒤 수상히 여김", (0, 1): "막 조용해짐"}
 
 
 def record(out: Path, plan: str, old: bool, hp: int, start: int, timeout: int = 420) -> str:
