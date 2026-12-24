@@ -1,6 +1,6 @@
 """보스를 꾀는 시험판을 봇으로 해 본다(tools/DecoyPlay.gd).
 
-    python tools/decoy_play.py check [--runs 4]                     규칙을 하나씩 떼어 보고, 카드를 지나가 보고, 두 봇의 시간을 견준다
+    python tools/decoy_play.py check [--runs 8]                     규칙을 하나씩 떼어 보고, 카드를 지나가 보고, 두 봇을 여러 판씩 견준다
     python tools/decoy_play.py log knowing|careless|idle|rules [--seed 1] [--talk]      그림 없이 한 판. 무슨 일이 있었는지 적는다
     python tools/decoy_play.py pics <폴더> knowing|careless|cards|moves [--film 0,600,30] [--size 1600x740] [--touch] [--sheet 묶음.jpg]
 """
@@ -54,7 +54,7 @@ def _check(a: argparse.Namespace) -> int:
     with ThreadPoolExecutor(4) as ex:
         logs = list(ex.map(lambda j: _go(j[0], a, j[1])[1], jobs))
     bad = 0
-    secs: dict[str, list[float]] = {"knowing": [], "careless": []}
+    games: dict[str, list[dict]] = {"knowing": [], "careless": []}
     for (mode, seed), log in zip(jobs, logs):
         broken = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "ERROR: 미리" in ln]
         if mode in ("rules", "cards"):
@@ -66,15 +66,27 @@ def _check(a: argparse.Namespace) -> int:
         else:
             end = next((ln.split("[DECOY] ", 1)[1] for ln in reversed(log.splitlines()) if "끝. " in ln), "로그 없음")
             good = "이김" in end and "못 이김" not in end and not broken
-            if m := re.search(r"이김, ([\d.]+)초", end):
-                secs[mode].append(float(m.group(1)))
+            if m := re.search(r"이김, ([\d.]+)초, 쓰러진 횟수 (\d+), 맞은 횟수 (\d+),.* \((.*)\), 쏜 횟수 .*긴 시간 ([\d.]+)초", end):
+                games[mode].append({"secs": float(m[1]), "falls": int(m[2]), "hits": int(m[3]),
+                                    "kinds": {w.split()[-1] for w in m[4].split(", ") if w}, "still": float(m[5])})
             print("PASS" if good else "FAIL", mode, seed, end, *broken[:3])
         bad += not good
-    if secs["knowing"] and secs["careless"]:
-        k, c = (sum(secs[x]) / len(secs[x]) for x in ("knowing", "careless"))
-        quick = k <= c * 0.75
-        bad += not quick
-        print("PASS" if quick else "FAIL", f"규칙을 아는 봇 평균 {k:.0f}초, 모르는 봇 평균 {c:.0f}초")
+    know, care = games["knowing"], games["careless"]
+    if not know or not care:
+        return 1
+    mean = lambda rows, key: sum(r[key] for r in rows) / len(rows)  # noqa: E731
+    fell = sum(r["falls"] > 0 for r in care) / len(care)
+    full = sum(len(r["kinds"]) == 3 for r in know) / len(know)       # 분출구와 데크와 전선. 분출구는 둘이다
+    for ok, what in (
+        (35 <= mean(know, "secs") <= 55, f"규칙을 아는 봇은 평균 {mean(know, 'secs'):.0f}초에 이긴다(35~55)"),
+        (all(r["falls"] == 0 for r in know), "규칙을 아는 봇은 쓰러지지 않는다"),
+        (full >= 0.75, f"규칙을 아는 봇의 {full:.0%} 가 분출구와 데크와 전선을 모두 쓴다(75% 이상)"),
+        (mean(care, "hits") >= 2, f"모르는 봇은 한 판에 평균 {mean(care, 'hits'):.1f}번 맞는다(2번 이상)"),
+        (0.2 <= fell <= 0.65, f"모르는 봇의 {fell:.0%} 가 한 번은 쓰러진다(20~65%)"),
+        (max(r["still"] for r in know + care) <= 2.0, f"어두울 때 보스가 노리지 않는 시간은 길어야 {max(r['still'] for r in know + care):.1f}초다(2.0 이하)"),
+    ):
+        bad += not ok
+        print("PASS" if ok else "FAIL", what)
     return 1 if bad else 0
 
 
@@ -82,7 +94,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
     c = sp.add_parser("check")
-    c.add_argument("--runs", type=int, default=4)
+    c.add_argument("--runs", type=int, default=8)
     g = sp.add_parser("log")
     g.add_argument("mode")
     g.add_argument("--seed", type=int, default=1)

@@ -4,8 +4,8 @@ extends Node
 #
 # 환경 변수
 #   DECOY_MODE   rules    규칙을 하나씩 떼어 본다
-#                careless 붉은 고리만 보고 비키며 늘 쏘는 사람. 함정은 모른다
-#                knowing  함정 위에서 쏘고 비키는 사람
+#                careless 다 좁혀지는 붉은 고리만 보고 비키며 늘 쏘는 사람. 함정도 버릇도 모른다
+#                knowing  함정 넷의 요령을 모두 아는 사람
 #                idle     가만히 서서 쏘기만 하는 사람
 #                moves    한 자리에서 쏘고 멀리 뛰어가 다시 쏜다. 실루엣이 옮겨 가는 모습을 찍을 때 쓴다
 #                cards    첫 화면(Main)에서 시작 카드, 끝 카드, 메인 메뉴까지 지나가 본다. EOY_TRY=boss 와 함께 준다
@@ -25,7 +25,7 @@ var _film: PackedStringArray = OS.get_environment("DECOY_FILM").split(",", false
 var _stage: Stage = null
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _bad: int = 0
-var _slams: Array = []               # [시각, 자리, 맞았는가, 함정 이름, 어두운가, 요원과의 거리]
+var _slams: Array = []               # [시각, 자리, 고리에 들었는가, 어두운가, 요원과의 거리, 짚은 자리까지 뛰어가 친 것인가]
 var _hits: int = 0
 var _hp_was: int = 0
 var _act_was: int = -1
@@ -33,6 +33,7 @@ var _part_was: int = 0
 var _calm: float = 0.0               # 보스가 아무도 겨누지 않은 채 흐른 시간
 var _calm_most: float = 0.0
 var _once: Dictionary = {}
+var _heard: Dictionary = {}          # 이미 적은 말
 
 func _ready() -> void:
 	GameState.persist_blocked = true
@@ -101,11 +102,15 @@ func _boot() -> void:
 	b.crashed.connect(func(t: DecoyTrap) -> void: _note("처박힘: %s, 보스 체력 %d" % [_name_of(t), b.hp]))
 
 func _name_of(t: DecoyTrap) -> String:
-	return "" if t == null else ("왼쪽 " if t.side < 0 else "오른쪽 ") + ("분출구" if t.kind == DecoyTrap.Kind.VENT else "고압 전선")
+	if t.kind == DecoyTrap.Kind.WIRE:
+		return "가운데 전선"
+	return ("왼쪽 " if t.side < 0 else "오른쪽 ") + ("분출구" if t.kind == DecoyTrap.Kind.VENT else "데크")
 
 func _on_slam(at: Vector2) -> void:
 	var far: float = _p().global_position.distance_to(at)
-	_slams.append([_t, at, far <= RING, _d().part == DecoyStage.Part.DARK, far])
+	_slams.append([_t, at, far <= RING, _boss().blind, far, _act_was == DecoyBoss.Act.HOP])
+	if OS.get_environment("DECOY_TALK") == "1":
+		_note("내리찍음 (%d,%d)%s, 요원과 %d, 본 쪽 %s" % [int(at.x), int(at.y), " 짚은 자리" if _slams.back()[5] else "", int(far), str(_boss().ways)])
 
 # 한 물리 프레임 나아가며 달라진 것을 적는다.
 func _tick() -> void:
@@ -128,7 +133,12 @@ func _tick() -> void:
 		_act_was = b.act
 		if OS.get_environment("DECOY_TALK") == "1":
 			_note("보스: %s (%d,%d) 믿는 자리 %s" % [DecoyBoss.Act.keys()[b.act], int(b.global_position.x), int(b.global_position.y), str(b.known.round()) if b.knows else "없음"])
-	if _d().part == DecoyStage.Part.DARK and b.act in [DecoyBoss.Act.SEEK, DecoyBoss.Act.DAZE] and not _d().falling:
+	if OS.get_environment("DECOY_TALK") == "1" and is_instance_valid(_stage.subtitles._talk):
+		for c in _stage.subtitles._talk.get_children():
+			if c is TalkLine and not _heard.has(c.get_instance_id()):
+				_heard[c.get_instance_id()] = true
+				_note("VEIL: %s" % str(c.get("_raw")))
+	if b.blind and b.act in [DecoyBoss.Act.SEEK, DecoyBoss.Act.DAZE] and not _d().falling:
 		_calm += 1.0 / 60.0
 		_calm_most = maxf(_calm_most, _calm)
 	else:
@@ -210,7 +220,7 @@ func _rules() -> void:
 	_expect("첫 내리찍기가 4초 안에 온다", not _slams.is_empty() and float(_slams[0][0]) < 4.0)
 	_p().invuln = 99.0
 	await _until(func() -> bool: return _d().part == DecoyStage.Part.DARK, 12.0)
-	_expect("세 번 치면 불이 꺼진다", _d().part == DecoyStage.Part.DARK and _slams.size() == DecoyStage.SLAMS, "%d번, %.1f초" % [_slams.size(), _t])
+	_expect("두 번 치면 불이 꺼진다", _d().part == DecoyStage.Part.DARK and _slams.size() == DecoyStage.SLAMS, "%d번, %.1f초" % [_slams.size(), _t])
 	# 멈춘 고리에서 대시로 벗어난다. 사람의 반응을 0.3초로 본다
 	await _boot()
 	await _until(func() -> bool: return _boss().act == DecoyBoss.Act.LOCK, 5.0)
@@ -248,23 +258,29 @@ func _rules() -> void:
 	var t0: float = _t
 	await _until(func() -> bool: return _boss().act == DecoyBoss.Act.LOCK, 6.0)
 	_expect("숨어 있어도 3초 안에 찾아온다", _boss().act == DecoyBoss.Act.LOCK and _t - t0 < 3.0, "%.2f초" % (_t - t0))
-	# 함정
+	# 분출구는 쏘고 비키고, 데크는 쏘고 뛰어내린다
 	for i in 4:
 		await _open_dark(Vector2(900.0, ground), Vector2(1100.0, 820.0))
 		var trap: DecoyTrap = _d().traps[i]
 		var name: String = _name_of(trap)
-		_put(Vector2(trap.position.x + (-20.0 if trap.kind == DecoyTrap.Kind.VENT else -70.0 * float(-trap.side)), trap.position.y - 14.0))
+		var high: bool = trap.kind == DecoyTrap.Kind.DECK
+		_put(Vector2(trap.position.x + (0.0 if high else -20.0), trap.position.y - 14.0))
 		await _wait(0.5)
 		var hp: int = _boss().hp
 		await _tap("attack")
 		await _until(func() -> bool: return _boss().act == DecoyBoss.Act.LOCK, 5.0)
 		await _wait(0.2)
-		_walk(-trap.side if trap.kind == DecoyTrap.Kind.DECK else 1)
-		await _tap("dash")
+		if high:
+			await _tap("move_down")
+		else:
+			_walk(1)
+			await _tap("dash")
 		await _until(func() -> bool: return _boss().act == DecoyBoss.Act.STUCK, 2.0)
 		_walk(0)
 		var cut: int = hp - _boss().hp
-		_expect("%s 위에서 쏘고 빠지면 처박힌다" % name, trap.spent and _boss().act == DecoyBoss.Act.STUCK and _hits == 0 and cut >= 44, "깎인 체력 %d, 맞은 횟수 %d" % [cut, _hits])
+		_expect("%s 위에서 쏘고 %s 처박힌다" % [name, "뛰어내리면" if high else "비키면"], trap.spent and _boss().act == DecoyBoss.Act.STUCK and _hits == 0 and cut >= int(DecoyBoss.TOUGH * DecoyBoss.LOSS), "깎인 체력 %d, 맞은 횟수 %d" % [cut, _hits])
+		if i == 2:
+			await _bright_again()
 		if i == 0:
 			var stuck: float = 0.0
 			while _boss().act == DecoyBoss.Act.STUCK and stuck < 5.0:
@@ -277,6 +293,8 @@ func _rules() -> void:
 			await _until(func() -> bool: return _boss().act == DecoyBoss.Act.DWELL, 6.0)
 			_walk(0)
 			_expect("한 번 쓴 함정에는 다시 걸리지 않는다", _boss().act == DecoyBoss.Act.DWELL, DecoyBoss.Act.keys()[_boss().act])
+	await _habits()
+	await _last_scene()
 	# 쓰러지면
 	await _open_dark(Vector2(900.0, ground), Vector2(1100.0, 820.0))
 	var kept: int = _boss().hp
@@ -293,6 +311,116 @@ func _rules() -> void:
 	_expect("두 번 쓰러지면 가까운 분출구를 짚어 준다", _d().traps[0].hint > 0.0)
 	print("[DECOY] %s" % ("DONE" if _bad == 0 else "%d FAIL" % _bad))
 	get_tree().quit()
+
+# 데크에 막 처박혔다. 환한 동안 보스는 쏘지 않은 요원도 본다.
+func _bright_again() -> void:
+	var t0: float = _t
+	await _until(func() -> bool: return LightsOut.dark < 0.05, 1.0)
+	_expect("데크에 처박히면 격납고가 환해진다", _d().part == DecoyStage.Part.FLARE and LightsOut.dark < 0.05 and not _boss().blind, "어두움 %.2f" % LightsOut.dark)
+	_expect("좌우의 데크가 함께 나간다", _d().traps[3].spent)
+	_put(Vector2(900.0, 1220.0))
+	var fired: int = _p().shots_fired
+	_slams.clear()
+	var near: int = 0
+	for i in DecoyStage.RUSH:
+		await _until(func() -> bool: return _boss().act == DecoyBoss.Act.LOCK, 5.0)
+		near += int(absf(_boss().spot.x - _p().global_position.x) < 30.0)
+		_put(Vector2(900.0 + 320.0 * float(i + 1), 1220.0))
+		await _until(func() -> bool: return _slams.size() > i, 2.0)
+	_expect("환한 동안에는 쏘지 않아도 요원이 있는 자리를 친다", near == DecoyStage.RUSH and _p().shots_fired == fired, "%d번 가운데 %d번" % [DecoyStage.RUSH, near])
+	await _until(func() -> bool: return _d().part == DecoyStage.Part.DARK, 3.0)
+	_expect("몰아친 다음 다시 어두워진다", _d().part == DecoyStage.Part.DARK and _boss().blind, "환했던 시간 %.1f초" % (_t - t0))
+
+# at 에서 쏘고, 고리가 멈추면 to 로 옮겨 가서 내리찍기를 기다린다. 짚은 자리까지 치면 둘 다 기다린다.
+func _dodge(at: Vector2, to: Vector2) -> void:
+	await _until(func() -> bool: return _boss().act == DecoyBoss.Act.SEEK, 4.0)
+	_put(at)
+	await _wait(0.1)
+	await _tap("attack")
+	await _until(func() -> bool: return _boss().act == DecoyBoss.Act.LOCK, 4.0)
+	var n: int = _slams.size() + (2 if _boss().guess != Vector2.INF else 1)
+	_put(to)
+	await _until(func() -> bool: return _slams.size() >= n, 3.0)
+
+func _habits() -> void:
+	var at := Vector2(600.0, 1220.0)
+	await _open_dark(at, Vector2(900.0, 820.0))
+	await _dodge(at, at + Vector2(200.0, 0.0))
+	await _dodge(at, at + Vector2(200.0, 0.0))
+	await _dodge(at, at + Vector2(200.0, 0.0))
+	_expect("함정을 쓰기 전에는 세 번까지 버릇을 읽지 않는다", _slams.filter(func(s: Array) -> bool: return s[5]).is_empty() and _boss().reads)
+	_slams.clear()
+	await _dodge(at, at + Vector2(-200.0, 0.0))
+	_expect("같은 쪽으로 두 번 피하면 있던 자리를 치고 그쪽까지 친다", _slams.size() == 2 and bool(_slams[1][5]) and absf((_slams[1][1] as Vector2).x - at.x - 200.0) < 30.0, str(_slams))
+	_expect("거꾸로 피하면 버릇이 지워진다", _boss().ways.is_empty() and _d().ghost == null)
+	var stay: float = _boss().act_t
+	_expect("잘못 짚은 보스는 더 오래 박혀 있다", _boss().act == DecoyBoss.Act.DWELL and stay > DecoyBoss.DWELL_T + 0.2, "%.2f초" % stay)
+	_slams.clear()
+	await _dodge(at, at + Vector2(-200.0, 0.0))
+	_expect("지워진 다음에는 다시 있던 자리만 친다", _slams.size() == 1, str(_slams))
+	await _dodge(at, at + Vector2(-200.0, 0.0))
+	_slams.clear()
+	_hits = 0
+	_p().invuln = 0.0
+	GameState.player_hp = DecoyTrial.HEARTS
+	_hp_was = DecoyTrial.HEARTS
+	await _dodge(at, at + Vector2(-200.0, 0.0))
+	await _tick()
+	_expect("같은 쪽으로 세 번째 피하면 그 자리에서 맞는다", _slams.size() == 2 and bool(_slams[1][2]) and _hits == 1, str(_slams))
+	# 전선
+	var wire: DecoyTrap = _d().traps[4]
+	await _open_dark(at, Vector2(900.0, 820.0))
+	wire = _d().traps[4]
+	_put(wire.position)
+	await _wait(0.1)
+	_expect("요원은 가운데 전선에 설 수 없다", _hits == 1, "맞은 횟수 %d" % _hits)
+	for up: float in [12.0, -68.0]:
+		await _open_dark(at, Vector2(900.0, 820.0))
+		wire = _d().traps[4]
+		await _dodge(wire.position + Vector2(-63.0, up), wire.position + Vector2(-400.0, 12.0))
+		_expect("전선 바로 옆에서 %s 비켜도 전선에는 걸리지 않는다" % ("쏘고" if up > 0.0 else "뛰어올라 쏘고"), _hits == 0 and not wire.spent and _slams.size() == 1, str(_slams))
+	await _open_dark(at, Vector2(900.0, 820.0))
+	wire = _d().traps[4]
+	_boss().reads = true
+	await _dodge(at, at + Vector2(200.0, 0.0))
+	await _dodge(at, at + Vector2(200.0, 0.0))
+	_expect("짚기 전에는 전선에 걸리지 않는다", not wire.spent)
+	at = Vector2(wire.position.x - _boss().far, 1220.0)
+	await _dodge(at, at + Vector2(-200.0, 0.0))
+	_expect("버릇을 들여 놓고 거꾸로 피하면 가운데 전선에 뛰어든다", wire.spent and _boss().act == DecoyBoss.Act.STUCK and _hits == 0, str(_slams.slice(-2)))
+
+# 체력이 다한 보스는 실루엣을 끌어안고 터진다.
+func _last_scene() -> void:
+	var at := Vector2(700.0, 1220.0)
+	for far: float in [420.0, 60.0]:
+		await _open_dark(at, Vector2(900.0, 820.0))
+		await _wait(0.7)
+		await _tap("attack")
+		if far < 100.0:
+			GameState.player_hp = 1
+			_hp_was = 1
+		var b: DecoyBoss = _boss()
+		b.hp = 1
+		b.take_damage(2)
+		_put(at + Vector2(far, 0.0))
+		var hp: int = GameState.player_hp
+		_expect("체력이 다해도 바로 멈추지 않는다", b.act == DecoyBoss.Act.LAST and not b.dead)
+		var t0: float = _t
+		await _until(func() -> bool: return _d().part == DecoyStage.Part.OVER, 5.0)
+		var off: float = absf(b.spot.x - at.x) if is_instance_valid(b) else INF
+		_expect("실루엣을 끌어안고 터진다", off < 30.0, "%.1f초, 실루엣에서 %d" % [_t - t0, int(off)])
+		if far > 100.0:
+			_expect("벗어나면 다치지 않는다", GameState.player_hp == hp)
+		else:
+			_expect("못 벗어나도 쓰러지지는 않는다", GameState.player_hp == 1 and not _d().falling, "체력 %d" % GameState.player_hp)
+		await _wait(0.3)
+		Engine.time_scale = 1.0
+	await _open_dark(at, Vector2(900.0, 820.0))
+	_boss().hp = 1
+	_boss().take_damage(2)
+	await _until(func() -> bool: return _d().part == DecoyStage.Part.OVER, 5.0)
+	_expect("하트가 남았으면 하나만 잃는다", GameState.player_hp == DecoyTrial.HEARTS - 1, "체력 %d" % GameState.player_hp)
+	Engine.time_scale = 1.0
 
 # 한 자리에서 쏘고, 보스가 그리로 가는 동안 멀리 뛰어가 다시 쏜다.
 func _moves() -> void:
@@ -323,10 +451,12 @@ func _moves() -> void:
 # ─── 끝까지 싸우는 봇 ───
 
 var _pads: Array[Vector3] = []       # 딛는 자리. 왼쪽 끝, 오른쪽 끝, 높이
-var _seen_lock: float = 0.0          # 고리가 멈춘 뒤로 흐른 시간
+var _ring_was: int = -1              # 지금 보고 있는 고리(LOCK, HOP, HUG 가운데 하나)
+var _seen_lock: float = 0.0          # 그 고리가 좁혀지기 시작한 뒤로 흐른 시간
 var _slow: float = 0.25              # 고리를 보고 움직이기까지 걸리는 시간
 var _way: int = 0
 var _rolled: bool = false
+var _wound_up: bool = false          # 아는 봇이 전선 쪽으로 버릇을 들이는 중인가
 var _plan_t: float = 0.0
 var _spot: float = 0.0
 
@@ -341,15 +471,19 @@ func _play(kind: String) -> void:
 	_free_hands()
 	var won: bool = _d().part == DecoyStage.Part.OVER
 	if won:
-		await _wait(0.12)
-		await _shoot("5_end")
+		for i in 6:
+			await _shoot("8_blast_%d" % i)
+			await _wait(0.10)
 		await _wait(1.0)
-		await _shoot("6_lights")
+		Engine.time_scale = 1.0
+		await _shoot("9_lights")
 	var lit: Array = _slams.filter(func(s: Array) -> bool: return not s[3])
 	var dark: Array = _slams.filter(func(s: Array) -> bool: return s[3])
-	var empty: Array = dark.filter(func(s: Array) -> bool: return not s[2])
-	_note("끝. %s, %.1f초, 쓰러진 횟수 %d, 맞은 횟수 %d, 밝을 때 %d번, 어두울 때 %d번(빈 바닥 %d번), 처박힌 횟수 %d, 쏜 횟수 %d, 보스가 노리지 않은 가장 긴 시간 %.1f초" % [
-		"이김" if won else "못 이김", _t, _d().falls, _hits, lit.size(), dark.size(), empty.size(), _d()._crashes, _p().shots_fired, _calm_most])
+	var read: Array = dark.filter(func(s: Array) -> bool: return s[5])
+	var used: Array = _d().traps.filter(func(t: DecoyTrap) -> bool: return t.spent).map(_name_of)
+	_note("끝. %s, %.1f초, 쓰러진 횟수 %d, 맞은 횟수 %d, 밝을 때 %d번, 어두울 때 %d번(짚은 자리 %d번, 맞음 %d번), 처박힌 횟수 %d (%s), 쏜 횟수 %d, 보스가 노리지 않은 가장 긴 시간 %.1f초" % [
+		"이김" if won else "못 이김", _t, _d().falls, _hits, lit.size(), dark.size(), read.size(), read.filter(func(s: Array) -> bool: return s[2]).size(),
+		_d()._crashes, ", ".join(used), _p().shots_fired, _calm_most])
 	var lost: Array = RoomPages.unlisted("route_lab", 0)
 	if not lost.is_empty():
 		print("ERROR: 미리 받을 목록에 없는 그림: ", lost)
@@ -364,33 +498,39 @@ func _moments() -> void:
 	var d: DecoyStage = _d()
 	if b == null:
 		return
-	if not _once.has("1") and b.act == DecoyBoss.Act.LOCK and b.act_t < 0.30:
-		_once["1"] = true
-		await _shoot("1_first")
-	if not _once.has("2") and d._dark_t >= 0.10:
-		_once["2"] = true
-		await _shoot("2_cut")
-	if not _once.has("2b") and d.part == DecoyStage.Part.DARK and b.act == DecoyBoss.Act.LOCK and b.act_t < 0.32:
-		_once["2b"] = true
-		await _shoot("2b_dark_ring")
-	if not _once.has("3") and d._dark_t > 2.0 and b.act != DecoyBoss.Act.STUCK and not d._streak.is_empty() and float(d._streak[2]) > 0.10 \
-			and (d._streak[0] as Vector2).distance_to(d._streak[1]) > 200.0:
-		_once["3"] = true
-		await _shoot("3_moved")
-	if d._crashes >= 1 and b.act == DecoyBoss.Act.STUCK:
-		var left: float = b.act_t
-		if not _once.has("4a") and left < DecoyBoss.STUCK_T - 0.05:
-			_once["4a"] = true
-			await _shoot("4a_crash")
-		if not _once.has("4b") and left < DecoyBoss.STUCK_T - 0.45:
-			_once["4b"] = true
-			await _shoot("4b_stuck")
-		if not _once.has("4c") and left < 0.9:
-			_once["4c"] = true
-			await _shoot("4c_stuck")
-	if d._crashes >= 3 and b.act == DecoyBoss.Act.STUCK and not _once.has("4d") and b.act_t < DecoyBoss.STUCK_T - 0.3:
-		_once["4d"] = true
-		await _shoot("4d_deck")
+	var locked: bool = b.act == DecoyBoss.Act.LOCK
+	await _pick("1_first", locked and b.act_t < 0.30)
+	await _pick("2_cut", d._dark_t >= 0.10)
+	await _pick("2b_dark_ring", d.part == DecoyStage.Part.DARK and locked and b.act_t < 0.32)
+	await _pick("3_moved", d._dark_t > 2.0 and b.act != DecoyBoss.Act.STUCK and not d._streak.is_empty() and float(d._streak[2]) > 0.10
+		and (d._streak[0] as Vector2).distance_to(d._streak[1]) > 200.0)
+	# 버릇
+	await _pick("5a_guess", b.act == DecoyBoss.Act.TRACK and b.guess != Vector2.INF and b.act_t < 0.10)
+	await _pick("5b_guess_lock", locked and b.guess != Vector2.INF and b.act_t < 0.34)
+	await _pick("5c_first_hit", b.act == DecoyBoss.Act.HOP and b.act_t < DecoyBoss.HOP_T - 0.05)
+	await _pick("5d_hop", b.act == DecoyBoss.Act.HOP and b.act_t < DecoyBoss.HOP_T * 0.45)
+	await _pick("5e_fooled", b.act == DecoyBoss.Act.DWELL and b._fooled and b.act_t < 0.95 and _once.has("5d_hop"))
+	# 처박힌 함정마다 셋
+	if b.act == DecoyBoss.Act.STUCK:
+		for t in d.traps:
+			if t.burning() and t._prey != null:
+				var key: String = "4_%s_" % ["vent", "deck", "wire"][t.kind]
+				await _pick(key + "a", b.act_t < DecoyBoss.STUCK_T - 0.05)
+				await _pick(key + "b", b.act_t < DecoyBoss.STUCK_T - 0.45)
+				await _pick(key + "c", b.act_t < 0.9)
+	# 다시 환해진 동안
+	if d.part == DecoyStage.Part.FLARE:
+		await _pick("6_flare_%d" % b.quick, locked and b.act_t < 0.28)
+	# 끝
+	await _pick("7a_reel", b.act == DecoyBoss.Act.LAST and b.act_t < DecoyBoss.LAST_T - 0.2)
+	await _pick("7b_come", b.act == DecoyBoss.Act.LAST and b.act_t < 0.25)
+	await _pick("7c_hug", b.act == DecoyBoss.Act.HUG and b.act_t < 0.5)
+	await _pick("7d_hug", b.act == DecoyBoss.Act.HUG and b.act_t < 0.06)
+
+func _pick(tag: String, now: bool) -> void:
+	if now and not _once.has(tag):
+		_once[tag] = true
+		await _shoot(tag)
 
 # 봇의 한 프레임. 먼저 고리에서 벗어나고, 아니면 제 할 일을 한다.
 func _bot(kind: String) -> void:
@@ -404,36 +544,78 @@ func _bot(kind: String) -> void:
 		_press("attack", true)
 		_face(b.global_position.x)
 		return
-	if b.act == DecoyBoss.Act.LOCK:
-		if _seen_lock <= 0.0:
-			_slow = _rng.randf_range(0.24, 0.50) if kind == "careless" else _rng.randf_range(0.18, 0.34)
-			_way = 0
-			_rolled = false
-		_seen_lock += 1.0 / 60.0
-	else:
+	# 고리가 좁혀지기 시작할 때마다 사람만큼 늦게 알아차린다. 끝의 큰 고리는 보스가 비틀거릴 때부터 보인다.
+	var ring: int = b.act if b.act in [DecoyBoss.Act.LOCK, DecoyBoss.Act.HOP, DecoyBoss.Act.LAST, DecoyBoss.Act.HUG] else -1
+	if ring != _ring_was:
+		_ring_was = ring
 		_seen_lock = 0.0
+		_way = 0
+		_rolled = false
+		_slow = _rng.randf_range(0.24, 0.50) if kind == "careless" else _rng.randf_range(0.18, 0.34)
+	if ring >= 0:
+		_seen_lock += 1.0 / 60.0
 	var gap: Vector2 = p.global_position - b.spot
-	if b.act == DecoyBoss.Act.LOCK and _seen_lock > _slow and gap.length() < RING + 26.0:
-		_escape(p, b, gap)
-		return
-	if kind == "careless":
+	var reach: float = DecoyBoss.BLAST if ring in [DecoyBoss.Act.LAST, DecoyBoss.Act.HUG] else RING
+	if ring >= 0 and _seen_lock > _slow and gap.length() < reach + 26.0:
+		_escape(p, b, gap, reach, kind)
+	elif kind == "careless":
 		_careless(p, b)
+	elif b.hp <= 0:
+		_press("attack", false)                # 끝났다. 더 쏘지 않고 넓은 쪽으로 뛰어 둔다
+		_walk(-1 if b.spot.x > _stage._world_size.x * 0.5 else 1)
 	else:
 		_knowing(p, b)
+	_mind_wire(p)
 
-func _escape(p: Player, b: DecoyBoss, gap: Vector2) -> void:
+func _escape(p: Player, b: DecoyBoss, gap: Vector2, reach: float, kind: String) -> void:
 	_press("attack", false)
+	if kind == "knowing" and reach == RING and gap.y > -40.0 and _on_deck(p):
+		_walk(0)
+		if not _rolled:
+			_rolled = true
+			_poke("move_down")                 # 데크에서는 곧장 뛰어내린다. 바로 밑의 발판에 내려서 위로 쏜다
+		return
 	if _way == 0:
-		_way = 1 if gap.x >= 0.0 else -1
-		if p.global_position.x < 170.0:
-			_way = 1
-		elif p.global_position.x > _stage._world_size.x - 170.0:
-			_way = -1
+		_way = _way_out(p, b, gap, reach, kind)
 	_walk(_way)
-	var need: float = RING + 14.0 - gap.x * float(_way)
-	if not _rolled and need > Player.SPEED * (b.act_t - 0.03) and p.dash_cd <= 0.0 and signf(float(p.facing)) == float(_way):
+	var need: float = reach + 14.0 - gap.x * float(_way)
+	if not _rolled and need > Player.SPEED * (b.act_t - 0.03) and p.dash_cd <= 0.0 and signf(float(p.facing)) == float(_way) and _wire_ahead(p, _way) > 190.0:
 		_rolled = true
 		_poke("dash")
+
+func _on_deck(p: Player) -> bool:
+	var t: DecoyTrap = _d().traps[2 if p.global_position.x < 1100.0 else 3]
+	return p.is_on_floor() and absf(p.global_position.x - t.position.x) < 150.0 and absf(p.global_position.y - (t.position.y - 12.0)) < 8.0
+
+# 어느 쪽으로 빠질까. 벽이나 전선에 막히는 쪽은 버린다. 아는 봇은 짚은 쪽의 반대로 가고, 버릇을 들이는 중이면 전선 쪽으로 간다.
+func _way_out(p: Player, b: DecoyBoss, gap: Vector2, reach: float, kind: String) -> int:
+	var way: int = 1 if gap.x >= 0.0 else -1
+	if kind == "knowing":
+		if b.guess != Vector2.INF:
+			way = -1 if b.guess.x > b.spot.x else 1
+		elif _wound_up:
+			way = 1 if p.global_position.x < 1100.0 else -1
+	for i in 2:
+		var need: float = reach + 20.0 - gap.x * float(way)
+		var wall: float = p.global_position.x - 50.0 if way < 0 else _stage._world_size.x - 50.0 - p.global_position.x
+		if wall >= need and _wire_ahead(p, way) >= need:
+			break
+		way = -way
+	return way
+
+# 그쪽으로 걸을 때 바닥의 전선까지 남은 거리. 발판 위에 있거나 전선이 꺼졌으면 INF 다.
+func _wire_ahead(p: Player, way: int) -> float:
+	var t: DecoyTrap = _d().traps[4]
+	if not t.live() or p.global_position.y < t.position.y - 70.0:
+		return INF
+	var far: float = (t.position.x - p.global_position.x) * float(way)
+	return INF if far < 0.0 else far - 58.0
+
+# 걷다가 전선 앞에 닿으면 뛰어넘는다.
+func _mind_wire(p: Player) -> void:
+	var way: int = int(Input.is_action_pressed("move_right")) - int(Input.is_action_pressed("move_left"))
+	if way != 0 and p.is_on_floor() and _wire_ahead(p, way) < 26.0:
+		_poke("jump")
 
 func _face(x: float) -> void:
 	var p := _p()
@@ -457,37 +639,61 @@ func _careless(p: Player, b: DecoyBoss) -> void:
 	else:
 		_face(b.global_position.x)
 
-# 남은 함정 가운데 가까운 것으로 가서, 그 위에서 쏘다가 고리가 멈추면 비킨다. 처박힌 동안에는 쏜다.
+# 처박혔거나 잘못 짚어 박혀 있는 보스는 쏜다. 아니면 남은 함정 가운데 가까운 것으로 가서 꾄다. 가는 동안에는 쏘지 않는다. 쏘면 보스가 따라온다.
 func _knowing(p: Player, b: DecoyBoss) -> void:
-	# 다음 함정으로 가는 동안에는 쏘지 않는다. 쏘면 보스가 따라온다.
-	if b.act == DecoyBoss.Act.STUCK or (b.act == DecoyBoss.Act.DWELL and _d().part == DecoyStage.Part.LIT):
-		var off: float = p.global_position.x - b.global_position.x
-		var far: bool = b.global_position.distance_to(p.global_position) > 430.0
-		_press("attack", not far)
-		if far and b.act == DecoyBoss.Act.STUCK:
-			_walk(-1 if off > 0.0 else 1)
-		else:
-			_face(b.global_position.x)
+	_wound_up = false
+	var lit: bool = _d().part != DecoyStage.Part.DARK
+	if b.act == DecoyBoss.Act.STUCK or (b.act == DecoyBoss.Act.DWELL and (lit or b.act_t > 0.5)):
+		_unload(p, b)
 		return
-	if _d().part == DecoyStage.Part.LIT:
-		_press("attack", b.global_position.distance_to(p.global_position) < 520.0)
-		_face(b.global_position.x)
+	if _d().part == DecoyStage.Part.FLARE:
+		_careless(p, b)
 		return
 	var goal: DecoyTrap = null
 	var best: float = INF
 	for t in _d().traps:
 		var far: float = absf(t.position.x - p.global_position.x) + 1.6 * absf(t.position.y - p.global_position.y)
-		if not t.spent and far < best:
+		if t.spent or (t.kind != DecoyTrap.Kind.VENT and lit) or (t.kind == DecoyTrap.Kind.WIRE and not b.reads):
+			continue
+		if far < best:
 			best = far
 			goal = t
 	if goal == null:
 		_careless(p, b)
-		return
-	# 전선 쪽은 발판의 바깥쪽에 서야 안쪽으로 비킬 자리가 남는다.
-	var x: float = goal.position.x + (0.0 if goal.kind == DecoyTrap.Kind.VENT else 66.0 * float(goal.side))
-	var there: bool = _travel(p, Vector2(x, goal.position.y - 14.0))
+	elif goal.kind == DecoyTrap.Kind.WIRE:
+		_wind_up(p, b, goal)
+	else:
+		var there: bool = _travel(p, goal.position + Vector2(0.0, -14.0))
+		_press("attack", there and b.act != DecoyBoss.Act.LOCK)
+		if there:
+			_face(b.global_position.x)
+
+# 멈춰 있는 보스를 쏜다. 멀거나 바로 위에 있어 겨눌 수 없으면 겨눌 수 있는 데로 옮긴다.
+func _unload(p: Player, b: DecoyBoss) -> void:
+	var off: float = p.global_position.x - b.global_position.x
+	_press("attack", _d()._aim.held)
+	if b.global_position.distance_to(p.global_position) > 430.0:
+		_walk(-1 if off > 0.0 else 1)
+	elif _d()._aim.held or absf(off) > 200.0:
+		_face(b.global_position.x)
+	else:
+		_walk(1 if off > 0.0 else -1)
+
+# 가운데 전선 쪽으로 버릇을 들인다. 그쪽으로 두 번 피하고, 짚은 자리가 전선 위에 오게 서서 쏜 다음 거꾸로 피한다.
+func _wind_up(p: Player, b: DecoyBoss, wire: DecoyTrap) -> void:
+	var side: int = 1 if p.global_position.x < wire.position.x else -1       # 전선이 있는 쪽
+	var room: float = absf(wire.position.x - p.global_position.x)
+	var x: float = p.global_position.x
+	if b.lean() == side:
+		x = wire.position.x - b.far * float(side)
+	else:
+		_wound_up = true
+		if b.ways.is_empty() and room < 470.0:
+			x = wire.position.x - 520.0 * float(side)
+	var there: bool = _travel(p, Vector2(x, 1206.0)) if p.global_position.y < 1180.0 or absf(x - p.global_position.x) > 14.0 else true
 	_press("attack", there and b.act != DecoyBoss.Act.LOCK)
 	if there:
+		_walk(0)
 		_face(b.global_position.x)
 
 # 발판을 밟아 그 자리로 간다. 닿았으면 참을 준다.
