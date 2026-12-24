@@ -389,7 +389,12 @@ func _draw_hatch(ci: Node2D) -> void:
 	Fx.shape(ci, FxRecipes.K_CORE, Vector2(0.0, -2.0), Vector2(64.0, 2.6), Color(1.0, 0.74, 0.34, 1.0))
 
 # 격납 셔터 한 판(300x330). 맞물리는 자리가 x 0이고, side가 -1이면 왼쪽, 1이면 오른쪽 판이다.
+# 구운 격납고에서는 그 방의 덧문을 구운 그림을 쓴다. 치수와 원점이 같아서 여닫는 연출은 그대로다.
 static func shutter_panel(side: int) -> Node2D:
+	if BakedRoom.live != null:
+		var baked: Node2D = BakedRoom.live.loose("leaf_l" if side < 0 else "leaf_r")
+		if baked != null:
+			return baked
 	var n := Node2D.new()
 	n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var p := MeshPainter.new()
