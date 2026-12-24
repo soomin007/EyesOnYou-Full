@@ -315,8 +315,8 @@ func _cast() -> void:
 	for g in ["player", "enemy", "moving_platform"]:
 		for e in get_tree().get_nodes_in_group(str(g)):
 			var n: Node2D = e as Node2D
-			if n == null or out.size() >= SEATS or not n.is_visible_in_tree():
-				continue
+			if n == null or out.size() >= SEATS or not n.is_visible_in_tree() or n.has_meta("forged"):
+				continue                         # 남이 그려 넣은 거짓 윤곽(NightForged)에는 몸이 없으니 그림자도 없다
 			var h: Vector2 = _half(n)
 			var gap: float = ground - n.global_position.y - h.y
 			if gap > -10.0 and gap < 180.0:

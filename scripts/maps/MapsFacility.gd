@@ -392,31 +392,34 @@ static func _control_anteroom() -> Dictionary:
 		"night": {
 			"acts": [
 				{"x": 0.0,    "start": Vector2(140.0, 600.0)},
-				{"x": 900.0,  "start": Vector2(880.0, 600.0)},
-				{"x": 1540.0, "start": Vector2(1530.0, 600.0)},
+				{"x": 645.0,  "start": Vector2(666.0, 600.0)},
+				{"x": 1320.0, "start": Vector2(1480.0, 600.0)},
 			],
 			"crew": [2, 3, 4],
+			# 벽에 구워 넣은 감시 화면. 켜진 화면의 양 끝이 곧 빛의 양 끝이고, 사이사이의 어두운 틈에는 화면이 없거나 꺼져 있다.
 			"lamps": [
-				{"act": 0, "pos": Vector2(438.0, 388.0), "wide": Vector2(236.0, 640.0), "foot": 600.0, "bare": false},
-				{"act": 0, "pos": Vector2(850.0, 388.0), "wide": Vector2(692.0, 1008.0), "foot": 600.0, "bare": false},
-				{"act": 1, "pos": Vector2(1178.0, 388.0), "wide": Vector2(1056.0, 1300.0), "foot": 600.0, "bare": false},
-				{"act": 2, "pos": Vector2(1638.0, 330.0), "wide": Vector2(1562.0, 1715.0), "foot": 600.0, "bare": false},
+				{"act": 0, "pos": Vector2(438.0, 388.0), "reach": 202.0, "foot": 600.0, "bare": false, "screen": true},
+				{"act": 1, "pos": Vector2(850.0, 388.0), "aim": Vector2(940.0, 400.0), "reach": 158.0, "foot": 600.0, "bare": false, "screen": true},
+				{"act": 1, "pos": Vector2(1178.0, 388.0), "reach": 122.0, "foot": 600.0, "bare": false, "screen": true},
+				{"act": 2, "pos": Vector2(1638.0, 320.0), "reach": 77.0, "foot": 600.0, "bare": false, "screen": true},
 			],
 			"guards": [
-				# ① 거짓 하나와 등을 돌린 주인
+				# ① 몸 없는 윤곽과 윤곽 없는 몸을 한눈에 본다. 주인은 등을 돌리고 있어 안전하다.
 				{"act": 0, "pos": Vector2(470.0, 600.0), "face": -1, "post": true, "forged": true, "of": [1]},
-				{"act": 0, "pos": Vector2(850.0, 600.0), "face": 1, "post": true},
-				# ②
-				{"act": 1, "pos": Vector2(1120.0, 600.0), "face": 1, "post": true, "forged": true, "of": [3]},
-				{"act": 1, "pos": Vector2(1340.0, 600.0), "face": -1, "range": 80.0},
-				{"act": 1, "pos": Vector2(1310.0, 448.0), "face": 1, "post": true},
-				# ③
-				{"act": 2, "pos": Vector2(1800.0, 600.0), "face": -1, "post": true, "forged": true, "of": [8]},
-				{"act": 2, "pos": Vector2(1870.0, 600.0), "face": -1, "post": true, "forged": true, "of": [9]},
-				{"act": 2, "pos": Vector2(1940.0, 600.0), "face": -1, "post": true, "forged": true, "of": [10]},
-				{"act": 2, "pos": Vector2(1900.0, 446.0), "face": -1, "range": 55.0},
-				{"act": 2, "pos": Vector2(2080.0, 600.0), "face": -1, "range": 50.0},
-				{"act": 2, "pos": Vector2(2190.0, 600.0), "face": -1, "range": 40.0},
+				{"act": 0, "pos": Vector2(780.0, 600.0), "face": 1, "post": true},
+				# ② 화면 앞에 거짓 둘이 마주 서 있고, 두 주인은 빛이 끝나는 바로 뒤의 어둠에서 이쪽을 지켜본다.
+				{"act": 1, "pos": Vector2(1145.0, 600.0), "face": 1, "post": true, "forged": true, "of": [4]},
+				{"act": 1, "pos": Vector2(1225.0, 600.0), "face": -1, "post": true, "forged": true, "of": [5]},
+				{"act": 1, "pos": Vector2(1318.0, 600.0), "face": -1, "post": true},
+				{"act": 1, "pos": Vector2(1376.0, 600.0), "face": -1, "post": true},
+				{"act": 1, "pos": Vector2(1378.0, 448.0), "face": 1, "post": true},
+				# ③ 거짓 셋이 한 줄로 서 있고 주인 셋은 더 뒤의 어둠에 있다. 찢는 총소리가 셋을 부른다.
+				{"act": 2, "pos": Vector2(1760.0, 600.0), "face": -1, "post": true, "forged": true, "of": [10]},
+				{"act": 2, "pos": Vector2(1830.0, 600.0), "face": -1, "post": true, "forged": true, "of": [11]},
+				{"act": 2, "pos": Vector2(1900.0, 600.0), "face": -1, "post": true, "forged": true, "of": [12]},
+				{"act": 2, "pos": Vector2(1850.0, 446.0), "face": -1, "range": 30.0},
+				{"act": 2, "pos": Vector2(2005.0, 600.0), "face": -1, "post": true},
+				{"act": 2, "pos": Vector2(2070.0, 600.0), "face": -1, "range": 30.0},
 			],
 		},
 		"rewards": {
@@ -425,9 +428,6 @@ static func _control_anteroom() -> Dictionary:
 		},
 		"spikes": [],
 		"no_spike_fallback": true,
-		"route_lines": [
-			{"x": 340.0, "who": "veil", "text": "붉게 지직거리는 경비가 보이면 조심하십시오. 겉과 속이 다릅니다.", "dur": 3.4},
-		],
 	}
 
 # 방2 · 통제 회랑 본실(원형 계승). 위장 방패병 + 시선 거짓 + 드론·저격 · 본 손맛.

@@ -94,6 +94,21 @@ ROOMS: dict[str, dict] = {
         "falls": (0.0, 1.5),
         "lost": (1.0, 4.0),
     },
+    "control_corridor": {
+        "ways": {
+            # 빈 윤곽을 알아보고 쏜다. 만남마다 첫 총알이 거짓을 찢고 그 뒤의 주인까지 쓰러뜨리며, 셋째 만남에서는 총소리에 끌려오는 둘을 어둠 속에서 하나씩 받는다
+            "read": """wait 0.3; go 300; tap attack; wait 0.4; go 883; tap attack; wait 0.45; tap attack; wait 0.4; go 1485; tap attack; wait 0.45; until man 2; tap attack; wait 0.45; until man 2; tap attack;
+                wait 0.4; go 2280; wait 0.4""",
+            # 손전등으로 소리 없이 찢는다. 등을 보인 하나는 뒤에 붙어 쓰러뜨리고, 화면을 쏘아 꺼서 둘을 어두운 바닥으로 불러낸다
+            "torch": """wait 0.3; tap skill; wait 0.1; tap skill; chase 1 6; go 800; tap skill; go 868; tap skill; go 666; face r; until lamp 2; tap attack; wait 0.45; until man 4; tap attack; wait 0.45; go 800; until man 4;
+                tap attack; wait 0.45; go 1530; tap skill; wait 0.1; tap skill; until man 3; tap attack; wait 0.45; until man 3; tap attack; wait 0.45; go 1590; until man 3; tap attack; wait 0.4; go 2280; wait 0.4""",
+            # 멈추지 않는다. 거짓은 몸으로 뚫고, 앞을 막는 경비만 달리면서 쏜다
+            "run": """with dash,double_jump; chase 1 6; go 850; hold move_right; hold attack; until dead 5 1.2; free attack; free move_right; go 1500; hold move_right; hold attack; until dead 12 2.5; free attack;
+                free move_right; go 2280; wait 0.3""",
+        },
+        "falls": (0.0, 1.5),
+        "lost": (1.5, 4.0),
+    },
 }
 WAYS |= {f"{room}_{k}": v for room, r in ROOMS.items() for k, v in r["ways"].items()}
 

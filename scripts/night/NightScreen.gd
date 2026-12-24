@@ -3,24 +3,26 @@ extends NightLamp
 
 # 벽을 덮은 감시 화면 한 벌. 어두운 방의 등과 같은 규칙으로 산다. 그 앞에 서면 드러나고, 한 발 맞으면 꺼진다.
 # 그림은 방과 함께 구워져 있으므로 여기서는 어디가 켜져 있는지만 방의 셰이더에 알린다(night_panels.gdshaderinc).
-# 맵 자료의 "lamps" 에 "wide": Vector2(왼쪽 끝, 오른쪽 끝) 을 적으면 등 대신 이것이 걸린다. "pos" 는 총을 겨누는 자리,
-# "top" 은 화면의 윗변이다. 눈은 게임 면을 보므로 "pos" 는 벽의 화면이 밀려 보이는 자리에 맞춘다.
+# 맵 자료의 "lamps" 에 "screen": true 를 적으면 등 대신 이것이 걸린다. "pos" 는 화면의 한가운데, "reach" 는 화면의 반너비,
+# "top" 은 윗변이다. "aim" 은 총을 겨누는 자리이고, 적지 않으면 "pos" 다. 가운데가 발판에 가려 겨눌 수 없는 화면에만 적는다.
 
-const DYING: float = 0.42            # 한 벌이 다 꺼지기까지
+const DYING: float = 0.34            # 맞은 자리에서부터 맞은편 끝까지 다 꺼지는 시간
 
 static var _hung: Array[NightScreen] = []
 
 var top: float = 142.0
+var mid: float = 0.0                 # 화면의 한가운데
 var _shine: float = 1.0              # 눈에 보이는 밝기(0~1). glow 는 등의 것이라 늘 0 으로 둔다(StageNight._tell_shader)
 
 static func hang_wide(host: Node, d: Dictionary) -> NightScreen:
 	var s := NightScreen.new()
-	var wide: Vector2 = d["wide"]
 	s.name = "NightScreen"
-	s.reach = (wide.y - wide.x) * 0.5
+	s.cue = "screen_break"
+	s.reach = float(d["reach"])
 	s.foot = float(d.get("foot", 600.0))
 	s.top = float(d.get("top", 142.0))
-	s.position = Vector2((wide.x + wide.y) * 0.5, (d["pos"] as Vector2).y)
+	s.mid = (d["pos"] as Vector2).x
+	s.position = d.get("aim", d["pos"])
 	host.add_child(s)
 	s.reset_physics_interpolation()
 	return s
@@ -44,7 +46,7 @@ func _process(delta: float) -> void:
 func light_at(at: Vector2) -> float:
 	if not lit or at.y < top or at.y > foot + 6.0:
 		return 0.0
-	return smoothstep(6.0, -6.0, absf(at.x - position.x) - reach)
+	return smoothstep(6.0, -6.0, absf(at.x - mid) - reach)
 
 func half_at(_y: float) -> float:
 	return reach
@@ -63,12 +65,15 @@ static func _tell() -> void:
 		return
 	var at := PackedVector4Array()
 	var on := PackedFloat32Array()
+	var hit := PackedVector2Array()
 	for s in _hung:
 		if s._shine > 0.0 and at.size() < 6:
-			at.append(Vector4(s.position.x - s.reach, s.position.x + s.reach, s.top, s.foot))
+			at.append(Vector4(s.mid - s.reach, s.mid + s.reach, s.top, s.foot))
 			on.append(s._shine)
+			hit.append(s.position)
 	for m: ShaderMaterial in BakedRoom.live._skins.values():
 		m.set_shader_parameter("panel_n", at.size())
 		if not at.is_empty():
 			m.set_shader_parameter("panel_at", at)
 			m.set_shader_parameter("panel_on", on)
+			m.set_shader_parameter("panel_hit", hit)
