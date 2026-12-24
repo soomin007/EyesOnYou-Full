@@ -169,6 +169,7 @@ func _open_mid_gate() -> void:
 	if _mid_gate_opened:
 		return
 	_mid_gate_opened = true
+	VeilFace.feel("glad", 1.6)
 	SfxPlayer.play("gate_unlock")
 	# 간섭 종료(중계소 방3) · 문과 간섭이 같은 송신 전원에 물려 있다(레버 페이오프).
 	if bool((host._map_data.get("interference", {}) as Dictionary).get("lever_stops", false)):

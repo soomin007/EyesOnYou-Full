@@ -40,7 +40,7 @@ func _show_veil_subtitle(message: String, duration: float, _plain_prefix: bool =
 	_ensure_talk()
 	# 14-1 가짜 클리어 이후(라이벌이 렌더를 쥔 구간) · 내 VEIL 의 말은 치는 도중에 끊긴다.
 	# 온전한 문장은 보라색(라이벌)만 나온다(사용자 2026-08-14). 정보 전달은 시각 tell이 담당.
-	VeilEye.blink()
+	VeilFace.blink()
 	var choked: bool = host.rival_director != null and host.rival_director._rival_phase >= 2 and not host.goal_reached
 	_talk.say("VEIL", message, minf(duration, 1.4) if choked else duration, 0.12 if fast_in else 0.3, choked)
 

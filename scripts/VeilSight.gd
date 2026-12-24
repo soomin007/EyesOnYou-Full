@@ -275,7 +275,7 @@ func _scan_for_call() -> void:
 			and spos.y > -CALL_BAND and spos.y < view.y + CALL_BAND
 		if off and near_view and _unseen_side(en, spos, view):
 			_told[id] = true
-			VeilEye.glance(spos, 1.1)
+			VeilFace.glance(spos, 1.1)
 			_call_threat(spos, xform * ppos)
 			return   # 한 번에 하나만
 
@@ -428,16 +428,16 @@ func _look(delta: float) -> void:
 		_met[f[1]] = maxf(_t, _mark_free)
 		_mark_free = float(_met[f[1]]) + MARK_GAP
 	# 화면 귀퉁이의 눈도 같은 것을 본다. 공격하려는 적이 먼저이고, 없으면 방금 짚은 적이다.
-	VeilEye.lose(maxf(jam, intf))
+	VeilFace.lose(maxf(jam, intf))
 	var worst: float = 0.25
 	for m in _marks:
 		if m["on"] and float(m["hot"]) > worst:
 			worst = float(m["hot"])
-			VeilEye.glance(m["at"], 0.25, true)
+			VeilFace.glance(m["at"], 0.25, true)
 	if worst <= 0.25:
 		for m in _marks:
 			if m["on"] and float(m["age"]) < 0.10:
-				VeilEye.glance(m["at"], 0.60)
+				VeilFace.glance(m["at"], 0.60)
 	# 사라진 적 정리 (메모리 · 무한 증가 방지)
 	if _seen.size() > alive.size():
 		for k in _seen.keys():

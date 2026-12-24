@@ -29,6 +29,8 @@ const LIST: Array = [
 	["interference", [Mode.RECT]],
 	["glitch", [Mode.RECT]],
 	["veil_vignette", [Mode.RECT]],
+	["veil_cloth", [Mode.MESH]],
+	["veil_eyes", [Mode.RECT]],
 	["desaturate", [Mode.RECT]],
 	["portrait_glitch", [Mode.RECT]],
 	["tunnel", [Mode.RECT]],
