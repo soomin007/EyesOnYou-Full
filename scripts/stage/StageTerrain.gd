@@ -386,6 +386,7 @@ func _tick_hide_zone() -> void:
 	for nx in _hide_niche_xs:
 		if absf(px - float(nx)) <= _hide_niche_half:
 			inz = true
+			(host.player as Player).bay = Vector2(float(nx), _hide_niche_half)
 			break
 	host.player.set("hide_zone", inz)
 	if inz and not _hide_hint_shown:

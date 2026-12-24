@@ -1,6 +1,6 @@
 extends "res://tools/bake/TitleScene.gd"
 
-# 막의 첫 그림 다섯 장의 3D 장면. tools/bake/acts.py 가 TitleBake.gd 로 굽고, 게임에서는 scripts/ui/ActBaked.gd 가 그린다.
+# 막의 첫 그림 다섯 장의 3D 장면. tools/bake/acts.py 가 TitleBake.gd 로 굽고, 게임에서는 scripts/ui/BakedSheet.gd 가 그린다.
 # 무엇이 어디에 있는지는 예전 그림(scripts/ui/ActScene.gd)을 따른다. 요원과 저장고는 타이틀의 것을 그대로 가져다 쓴다.
 #
 # z 가 0 인 면의 좌표가 곧 화면(1280x720)의 자리다. 요원이 그 면에 서고, 눈은 거기서 1300 떨어져 있다. 그 면에서 1m 는 117 이다.

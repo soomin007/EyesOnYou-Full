@@ -86,6 +86,10 @@ extends Node
 #      화살표는 세지 않고, 설정에서 지운 키는 적지 않는다. 갈림길 지도에서는 어느 점프 키로도 고를 수 없고, 누르면 ENTER 안내가 밝아진다.
 #      첫 지도는 늘 VEIL 이 권하는 길이 골라진 채로 열린다.
 #   소리 자막(12-24): 판이 멈추면 그 전에 난 소리의 자막은 감추고 시간도 멈춘다. 이어서 하면 남은 만큼 다시 보인다.
+#   갈림길의 후보(12-24): 다른 방이 남아 있으면 셋의 위험과 보상이 모두 같게 나오지 않는다. 보장된 방은 빠지지 않는다.
+#   신뢰 눈금(12-24): 추천을 무시하거나 라이벌을 따르면 늘지 않고, 추천을 따르면 줄지 않는다.
+#   권하는 까닭(12-24): VEIL 은 카드에 적힌 위험과 보상, 지도에 보이는 체력과 어긋나는 까닭을 대지 않는다.
+#   지도의 하트(12-24): 갈림길 지도에 보이는 체력은 그 길로 들어선 방의 체력과 같다. 라이벌이 곧 잠글 칸은 미리 보이지 않는다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -96,7 +100,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "veil_call", "lights_out",
-	"caption_halt"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2102,12 +2106,18 @@ func _map_finger_case() -> void:
 	_check("그 단추로도 들어간다", GameState.route_history.size() == 1, str(GameState.route_history))
 	for hand in [1, 0]:
 		OrientationGuard.set("_touch_cached", hand)
+		get_window().content_scale_factor = OrientationGuard.MENU_UI_SCALE if hand == 1 else 1.0      # 폰의 배율은 저절로 풀리지 않는다
 		map = await _open_map(1)
-		GameState.seen_enemies = BestiaryData.all_ids()   # 적을 만난 뒤에는 "권장 스킬" 줄이 더 붙는다. 가장 빽빽한 모습으로 잰다.
+		GameState.seen_enemies = BestiaryData.all_ids()   # 만난 적은 물음표 대신 그림으로 나온다. 다 만난 사람의 화면으로 잰다.
 		var over: Array = []
 		for row in Loc.ready_langs():
 			var code: String = str((row as Array)[0])
 			Loc.use(code)
+			var why: String = ""       # VEIL 이 대는 까닭 가운데 이 말에서 가장 긴 것
+			for lines in RouteData.REC_REASON.values() + RouteData.REC_REASON_WARM.values():
+				for line in lines:
+					why = str(line) if Loc.t(str(line)).length() > Loc.t(why).length() else why
+			map.set("recommended_reason", why)
 			map.set("pool", RouteData.ALL_ROUTES)
 			for i in RouteData.ALL_ROUTES.size():
 				var id: String = str((RouteData.ALL_ROUTES[i] as Dictionary).get("id", ""))
@@ -2123,7 +2133,7 @@ func _map_finger_case() -> void:
 					if more > 0.5 or side > 0.5:
 						over.append("%s %s%s 세로 %+d 가로 %+d" % [code, id, " 유인" if lured else "", int(more), int(side)])
 		Loc.use("ko")
-		_check("설명 판이 어느 말에서도 넘치지 않는다(%s)" % ("폰" if hand == 1 else "컴퓨터"), over.is_empty(), "%d곳 %s" % [over.size(), ", ".join(over.slice(0, 8))])
+		_check("설명 판이 어느 말에서도 넘치지 않는다(%s)" % ("폰" if hand == 1 else "컴퓨터"), over.is_empty(), "화면 %s, %d곳 %s" % [str((map as Control).size.round()), over.size(), ", ".join(over.slice(0, 8))])
 	OrientationGuard.set("_touch_cached", was)
 	get_tree().current_scene.queue_free()
 	RunStore.path = RunStore.RUN_PATH
@@ -3073,3 +3083,236 @@ func _stand_still(stage: Node, at: Vector2) -> CharacterBody2D:
 	foe.set_process(false)
 	foe.global_position = at
 	return foe
+
+# 갈림길의 후보. 셋의 위험과 보상이 모두 같으면 고를 까닭이 없으므로, 바꿀 방이 남아 있는데도 셋이 같게 나오는 일이 없어야 한다.
+# 후보 가운데 아무 길이나 골라 끝까지 걷는 판을 여럿 돌려 보고, 스테이지마다 셋이 같았던 비율을 함께 적는다.
+func _route_mix_case() -> void:
+	const RUNS: int = 2000
+	var same: Dictionary = {}          # 스테이지 -> 셋이 같았던 횟수
+	var missed: Dictionary = {}        # 그 가운데 다른 방이 남아 있던 횟수
+	var broken: Array = []
+	GameState.start_main_game()
+	for run in RUNS:
+		seed(run)
+		GameState.route_history = []
+		GameState.current_route_id = ""
+		for s in GameState.TOTAL_STAGES:
+			GameState.current_stage = s
+			var pool: Array = RouteData.get_route_pool_for_stage(s, GameState.route_history)
+			var ids: Array = pool.map(func(r: Dictionary) -> String: return str(r["id"]))
+			for q in RouteData.ALL_ROUTES:
+				var room: Dictionary = q
+				var id: String = str(room["id"])
+				if s in (room.get("guaranteed_in_stages", []) as Array) and not id in GameState.route_history and not id in ids:
+					broken.append("STAGE %d 보장된 %s 빠짐" % [s + 1, id])
+				if ids.count(id) > 1:
+					broken.append("STAGE %d %s 두 번" % [s + 1, id])
+			var next: String = str(ids[randi() % ids.size()])
+			if pool.size() == 3 and pool.all(func(r: Dictionary) -> bool: return _worth(r) == _worth(pool[0])):
+				same[s] = int(same.get(s, 0)) + 1
+				for again in 40:       # 같은 자리에서 여러 번 뽑아, 나올 수 있는 방을 모두 본다
+					if RouteData.get_route_pool_for_stage(s, GameState.route_history).any(func(r: Dictionary) -> bool: return _worth(r) != _worth(pool[0])):
+						missed[s] = int(missed.get(s, 0)) + 1
+						break
+			GameState.route_history.append(next)
+			GameState.current_route_id = next
+	randomize()
+	var rates: PackedStringArray = PackedStringArray()
+	for s in GameState.TOTAL_STAGES:
+		if same.has(s):
+			rates.append("STAGE %d %.1f%%" % [s + 1, 100.0 * float(same[s]) / float(RUNS)])
+	_check("다른 방이 남아 있으면 후보 셋의 위험과 보상이 모두 같지 않다", missed.is_empty(), "셋이 같았던 비율: %s" % (", ".join(rates) if not rates.is_empty() else "없음"))
+	_check("보장된 방은 빠지지 않고 같은 방이 두 번 나오지 않는다", broken.is_empty(), str(broken.slice(0, 6)))
+	GameState.start_main_game()
+
+# 카드에 적히는 값어치. 숨은 방은 물음표로 적히므로 다른 방과 같을 수 없다.
+func _worth(r: Dictionary) -> String:
+	return "???" if bool(r.get("hidden", false)) else "%d %s" % [int(r.get("risk", 0)), str(r.get("reward_type", ""))]
+
+# 신뢰 눈금. 추천을 따르면 줄지 않고, 무시하거나 라이벌이 권한 길로 가면 늘지 않는다. 여섯 번 고르는 모든 차례를 다 걸어 본다.
+func _trust_dots_case() -> void:
+	var fell: Array = []
+	var rose: Array = []
+	var apart: Array = []
+	GameState.start_main_game()
+	for n in 729:                      # 3 의 여섯제곱
+		GameState.rec_count = 0
+		GameState.followed_count = 0
+		GameState.rival_lure_followed = 0
+		var walk: String = ""
+		var was: int = GameState.veil_trust_gauge_dots().count("●")
+		for k in 6:
+			var way: int = int(n / int(pow(3.0, k))) % 3
+			walk += ["따름 ", "무시 ", "유인 "][way]
+			if way == 2:
+				GameState.rival_lure_followed += 1
+			GameState.record_route_choice({"id": "a"}, "a" if way == 0 else "b")
+			var now: int = GameState.veil_trust_gauge_dots().count("●")
+			if way == 0 and now < was:
+				fell.append("%s%d>%d" % [walk, was, now])
+			if way != 0 and now > was:
+				rose.append("%s%d>%d" % [walk, was, now])
+			if k >= 4 and (now >= 3) != (float(GameState.effective_followed()) / float(GameState.rec_count) >= 0.5):
+				apart.append("%s%d칸" % [walk, now])
+			was = now
+	_check("추천을 무시하거나 라이벌을 따르면 신뢰 눈금이 늘지 않는다", rose.is_empty(), "%d번 %s" % [rose.size(), ", ".join(rose.slice(0, 5))])
+	_check("추천을 따르면 신뢰 눈금이 줄지 않는다", fell.is_empty(), "%d번 %s" % [fell.size(), ", ".join(fell.slice(0, 5))])
+	_check("다섯 번 넘게 고른 뒤에는 세 칸 이상이면 결말이 보는 절반을 넘는다", apart.is_empty(), "%d번 %s" % [apart.size(), ", ".join(apart.slice(0, 5))])
+	GameState.start_main_game()
+
+# VEIL 이 권하는 까닭. 솜씨와 말투와 체력을 바꿔 가며 판을 여럿 걸어 보고, 그 말이 카드에 적힌 것과 맞는 자리에서만 나오는지 본다.
+func _veil_reason_case() -> void:
+	const RUNS: int = 200
+	var bad: Dictionary = {}
+	var heard: Dictionary = {}
+	var greedy: int = 0
+	var gains: Dictionary = _clear_gains()
+	GameState.start_main_game()
+	for warm in [false, true]:
+		GameState.trust_score = 10 if warm else 0
+		GameState.shared_hardship = 1 if warm else 0
+		for hits in [0, 2, 5]:                    # 앞의 세 방에서 맞은 횟수. 능숙, 무난, 고전
+			for run in RUNS:
+				seed(run)
+				GameState.route_history = []
+				GameState.current_route_id = ""
+				for s in GameState.TOTAL_STAGES:
+					GameState.current_stage = s
+					GameState.recent_stage_hits = [] if s == 0 else [hits, hits, hits]
+					GameState.player_hp = 1 + randi() % 3
+					var pool: Array = RouteData.get_route_pool_for_stage(s, GameState.route_history)
+					var mark: int = randi()
+					seed(mark)
+					var rec: Dictionary = RouteData.choose_veil_recommendation_with_reason(pool)
+					var after: int = randi()
+					seed(mark)
+					if pool.size() > 1:
+						randi()
+					greedy += 0 if randi() == after else 1
+					var said: String = str(rec["reason"])
+					heard[said] = true
+					if not _reason_holds(said, str(rec["id"]), pool, gains):
+						bad["STAGE %d %s [%s]" % [s + 1, said, ", ".join(pool.map(_worth))]] = true
+					GameState.route_history.append(str((pool[randi() % pool.size()] as Dictionary)["id"]))
+					GameState.current_route_id = str(GameState.route_history[-1])
+	randomize()
+	var silent: Array = []
+	for lines in RouteData.REC_REASON.values() + RouteData.REC_REASON_WARM.values():
+		silent.append_array((lines as Array).filter(func(line: String) -> bool: return not heard.has(line)))
+	_check("VEIL 이 권하는 까닭은 카드와 체력에 맞는다", bad.is_empty(), "%d가지 %s" % [bad.size(), " / ".join(bad.keys().slice(0, 6))])
+	_check("적어 둔 까닭은 모두 나온다", silent.is_empty(), str(silent))
+	_check("까닭을 고를 때 난수를 한 번만 쓴다", greedy == 0, "%d번" % greedy)
+	GameState.start_main_game()
+
+# 지도의 하트. 고른 길로 들어가 게임 화면의 하트와 견준다. 막 안에서는 깎인 채로, 막이 바뀌는 지도에서는 가득 찬 채로 보여야 한다.
+# 막4와 막5의 첫 지도에서는 라이벌이 곧 잠글 칸이 아직 멀쩡하다. 하트가 가장 많아도 어느 말에서나 머리글이 지도 밖으로 나가지 않는지도 잰다.
+func _map_hearts_case() -> void:
+	RunStore.path = SMOKE_RUN
+	get_tree().current_scene = null
+	# 이름, 스테이지, 지금 칸, 최대 칸, 스토리 모드 / 지도와 방에 보일 하트(찬 칸, 최대 칸, 잠긴 칸)
+	for row in [
+		["막 안", 1, 1, 3, false, Vector3i(1, 3, 0), Vector3i(1, 3, 0)],
+		["막2의 첫 지도", 3, 1, 3, false, Vector3i(3, 3, 0), Vector3i(3, 3, 0)],
+		["막4의 첫 지도", 9, 1, 4, false, Vector3i(4, 4, 0), Vector3i(3, 3, 1)],
+		["막4 안", 10, 2, 4, false, Vector3i(2, 3, 1), Vector3i(2, 3, 1)],
+		["막5의 첫 지도", 12, 1, 5, false, Vector3i(4, 4, 1), Vector3i(3, 3, 2)],
+		["스토리 모드", 2, 1, 3, true, Vector3i(3, 3, 0), Vector3i(3, 3, 0)],
+	]:
+		var c: Array = row
+		GameState.start_main_game()
+		GameState.current_stage = int(c[1])
+		GameState.player_max_hp = int(c[3])
+		GameState.player_hp = int(c[2])
+		GameState.story_mode = bool(c[4])
+		GameState.rival_lock_beat4_shown = int(c[1]) > 9
+		SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
+		var map: Node = await _arrive(SceneRouter.ROUTE_MAP)
+		var on_map: Vector3i = _hearts_of(map.get("hearts"))
+		for i in (map.get("pool") as Array).size():
+			if not bool(((map.get("pool") as Array)[i] as Dictionary).get("hidden", false)):
+				map.call("_on_button_pressed", i)
+				break
+		var stage: Node = await _arrive(SceneRouter.STAGE)
+		for i in 6:
+			await get_tree().process_frame
+		var in_room: Vector3i = _hearts_of((stage.get("hud") as StageHud).hp_hearts)
+		_check("%s, 지도의 하트와 들어간 방의 하트" % c[0], on_map == c[5] and in_room == c[6], "지도 %s 방 %s" % [str(on_map), str(in_room)])
+	GameState.story_mode = false
+	var was: int = OrientationGuard.get("_touch_cached")
+	get_window().size = Vector2i(1280, 720)
+	for hand in [1, 0]:
+		OrientationGuard.set("_touch_cached", hand)
+		get_window().content_scale_factor = OrientationGuard.MENU_UI_SCALE if hand == 1 else 1.0
+		var map: Node = await _open_map(14)
+		GameState.player_max_hp = 7
+		GameState.player_hp = 3
+		var over: Array = []
+		var least: float = INF
+		for row in Loc.ready_langs():
+			Loc.use(str((row as Array)[0]))
+			map.call("_layout")
+			var box: Rect2 = (map.get("hearts") as Control).get_global_rect()
+			least = minf(least, box.size.x / 7.0)
+			if box.end.x > (map.get("panel") as Control).get_global_rect().position.x - 12.0:
+				over.append("%s %d" % [str((row as Array)[0]), int(box.end.x)])
+		Loc.use("ko")
+		_check("하트 일곱 칸도 어느 말에서나 머리글에 들어간다(%s)" % ("폰" if hand == 1 else "컴퓨터"), over.is_empty() and _hearts_of(map.get("hearts")) == Vector3i(3, 5, 2),
+			"화면 %s, 넘친 말 %s, 가장 작은 하트 %.0fpx" % [str((map as Control).size.round()), str(over), least])
+	OrientationGuard.set("_touch_cached", was)
+	get_tree().current_scene.queue_free()
+	RunStore.path = RunStore.RUN_PATH
+	GameState.start_main_game()
+	await get_tree().process_frame
+
+func _hearts_of(row: Object) -> Vector3i:
+	return Vector3i(int(row.get("hp")), int(row.get("max_hp")), int(row.get("locks")))
+
+# 방마다 깨고 나서 받는 경험치의 가장 적은 값(x)과 가장 많은 값(y). 게임이 클리어를 처리하는 함수를 그대로 부른다.
+# 회복 방은 체력이 가득할 때, 도전 방은 제때 나왔을 때 더 준다.
+func _clear_gains() -> Dictionary:
+	var gains: Dictionary = {}
+	for r in RouteData.ALL_ROUTES:
+		var route: Dictionary = r
+		var got: Vector2i = Vector2i.ZERO
+		for well in 2:
+			GameState.start_main_game()
+			GameState.current_stage = 1
+			GameState.record_route_choice(route, "")
+			GameState.player_hp = GameState.effective_max_hp() if well == 1 else 1
+			GameState.challenge_failed_this_stage = well == 0
+			GameState.on_stage_clear()
+			got[well] = GameState.player_xp
+		gains[str(route["id"])] = got
+	return gains
+
+# 그 까닭이 이 카드들 앞에서 맞는 말인가. 고를 것이 없으면 까닭도 없어야 한다.
+func _reason_holds(said: String, id: String, pool: Array, gains: Dictionary) -> bool:
+	if said == "" or pool.size() == 1:
+		return said == "" and pool.size() == 1
+	var risks: Array = []                         # 카드에 적힌 위험. 숨은 방은 물음표다
+	var risk: int = int(RouteData.get_route_by_id(id)["risk"])
+	var gain: String = str(RouteData.get_route_by_id(id)["reward_type"])
+	var pays: bool = true                         # 더 쉬운 방보다 경험치를 더 주고, 더 많이 주는 카드가 따로 없는가
+	for r in pool:
+		var route: Dictionary = r
+		if bool(route.get("hidden", false)):
+			continue
+		risks.append(int(route["risk"]))
+		if str(route["id"]) != id:
+			var spare: int = (gains[id] as Vector2i).x - (gains[str(route["id"])] as Vector2i).y
+			pays = pays and spare >= (1 if int(route["risk"]) < risk else 0)
+	var differ: bool = risks.min() != risks.max()
+	var hurt: bool = GameState.player_hp < GameState.effective_max_hp() and not GameState.is_act_start(GameState.current_stage)      # 막이 바뀌면 가득 찬 채로 들어간다
+	var fits: Dictionary = {
+		"first": differ and risk == risks.min(),
+		"struggling": differ and risk == risks.min(),
+		"skilled": differ and risk == risks.max() and pays,      # 이 까닭은 모두 쉬운 길보다 경험치를 더 받는다고 말한다
+		"steady": differ and risk == 2,
+		"record": hurt and gain == "record",
+		"pay_" + gain: true,
+	}
+	for table in [RouteData.REC_REASON, RouteData.REC_REASON_WARM]:
+		for key in table:
+			if said in table[key] and bool(fits.get(key, false)):
+				return true
+	return false

@@ -144,7 +144,7 @@ func _open_rival_lock_cutscene(act_num: int) -> void:
 	# 하트 쇼케이스 · 컷씬은 HUD를 레터박스·딤으로 가리므로, 대사가 가리키는 하트 실물을
 	# 컷씬 화면 안에 크게 띄운다(4차 피드백 "보라색 하트 문구가 이미지에 안 보임").
 	# 잠긴 하트만 맥동해 "새로 뺏긴 칸"을 지시한다. HUD와 같은 HeartRow 드로우 = 표기 일치.
-	var showcase := StageHud.HeartRow.new()
+	var showcase := HeartRow.new()
 	showcase.draw_scale = 2.1
 	showcase.pulse_locks = true
 	showcase.call("set_state", GameState.player_hp, GameState.effective_max_hp(), GameState.rival_locks_active())

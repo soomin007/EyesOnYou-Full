@@ -67,6 +67,7 @@ func _ready() -> void:
 	get_tree().paused = false
 	GameState.restrict_combat_input = false
 	_live = GameState.core_tunnel_live
+	DisposalArt.ahead()
 	BgmPlayer.stop()
 	for i in LIGHT_ZS.size():
 		_light_states.append({"on": false, "t": 0.0})

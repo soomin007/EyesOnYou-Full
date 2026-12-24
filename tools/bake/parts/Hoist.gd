@@ -308,7 +308,8 @@ func cargo_door(x0: float, x1: float, y0: float, foot: float, z: float, low: flo
 func light_run(x0: float, x1: float, y: float, z: float, power: float, group: int, off: Array = []) -> void:
 	var many: int = maxi(1, int(round((x1 - x0) / 118.0)))
 	var step: float = (x1 - x0) / float(many)
-	k.mass(Vector3(x0, y + SOLE, z - 11.0), Vector3(x1, y + 9.0, z + 11.0), {"sides": "b", "tol": 3.0})
+	# 관은 덮개의 밑면(y + 8)에서 시작한다. 덮개 속으로 조금이라도 묻히면 밑면이 관보다 나중에 그려져 관의 위쪽 절반을 가린다
+	k.mass(Vector3(x0, y + SOLE, z - 11.0), Vector3(x1, y + 8.0, z + 11.0), {"sides": "b", "tol": 3.0})
 	k.block(Vector3(x0, y + SOLE, z - 5.0), Vector3(x1, y + 4.0, z + 5.0), Kit.M.PAINT, {"tint": IRON * 1.2, "wear": 0.3, "r": 0.4, "b": Vector4(0.5, 0.0, 0.0, 0.0)})
 	for i in many:
 		var a: float = x0 + step * float(i) + 3.0
@@ -321,7 +322,7 @@ func light_run(x0: float, x1: float, y: float, z: float, power: float, group: in
 		var keep: int = k.kind
 		k.card(z + 6.0)
 		k.kind = Kit.LENS if on else keep
-		k.put(Kit.S.BOX, Vector3(mid, y + 9.0, z), Vector3(half, 1.6, 6.0), Kit.M.LAMP if on else Kit.M.PLAIN, {"tint": FLOOD if on else Color(0.10, 0.10, 0.10), "b": Vector4(5.0 if on else 0.2, 0.0, 0.0, 0.0), "r": 0.6})
+		k.put(Kit.S.BOX, Vector3(mid, y + 9.35, z), Vector3(half, 1.25, 6.0), Kit.M.LAMP if on else Kit.M.PLAIN, {"tint": FLOOD if on else Color(0.10, 0.10, 0.10), "b": Vector4(5.0 if on else 0.2, 0.0, 0.0, 0.0), "r": 0.6})
 		k.kind = keep
 		k.uncard()
 		if on:
@@ -337,41 +338,40 @@ func portal(x: float, lid: float, foot: float, back: float, half: float = 15.0) 
 		p.bolted(Vector3(x, float(y), back + 34.0), Vector2(half - 3.0, 13.0), 1.6, IRON * 1.1, Vector2(9.0, 9.0))
 	k.uncard()
 
-# 대피 칸의 속. 흰 등 하나가 칸을 밝히고, 뒷벽에는 열린 배선함이나 정비 도구가 걸려 있다. 칸의 벽과 표지와 하늘색 띠는 Devices.niche 가 짓는다.
+# 대피 칸의 뒷벽에 걸린 것. 열린 배선함이나 정비 도구다. 칸의 벽과 등과 하늘색 띠는 Devices.niche 가 짓는다.
 # x 는 칸의 가운데, foot 은 바닥, half 는 반너비다. kind: 0 배선함, 1 공구판, 2 소화기와 비상 전화
-func niche_fit(x: float, foot: float, half: float, kind: int, power: float, group: int) -> void:
-	const WALL: float = -86.0
-	var top: float = foot - 210.0
-	p.tube(Vector3(x + half * 0.10, top + 9.0, -66.0), half * 0.46, power, group, FLOOD)
+func niche_fit(x: float, foot: float, half: float, kind: int) -> void:
+	const WALL: float = -126.0      # Devices.NICHE_BACK
+	var top: float = foot - 142.0
 	k.card(WALL + 3.0)
 	match kind:
 		0:      # 문을 떼어 낸 배선함. 굵은 전선이 위에서 들어와 아래로 나간다
-			k.block(Vector3(x - 66.0, top + 40.0, WALL), Vector3(x - 14.0, top + 118.0, WALL + 3.0), Kit.M.PAINT, {"tint": IRON * 1.2, "wear": 0.4, "r": 0.6})
-			k.block(Vector3(x - 62.0, top + 44.0, WALL + 3.0), Vector3(x - 18.0, top + 114.0, WALL + 3.4), Kit.M.PLAIN, {"tint": Color(0.018, 0.018, 0.018), "takes": false})
+			k.block(Vector3(x - 68.0, top + 34.0, WALL), Vector3(x - 28.0, top + 88.0, WALL + 3.0), Kit.M.PAINT, {"tint": IRON * 1.2, "wear": 0.4, "r": 0.6})
+			k.block(Vector3(x - 65.0, top + 37.0, WALL + 3.0), Vector3(x - 31.0, top + 85.0, WALL + 3.4), Kit.M.PLAIN, {"tint": Color(0.018, 0.018, 0.018), "takes": false})
 			var d: RandomNumberGenerator = dice(Vector3(x, foot, half))
 			for i in 5:
-				var a: float = x - 57.0 + 8.6 * float(i)
-				p.sag(Vector3(a, top + 46.0, WALL + 5.0), Vector3(a + d.randf_range(-5.0, 5.0), top + 111.0, WALL + 5.0), d.randf_range(-3.0, 3.0), 1.5, Parts.ZINC * d.randf_range(0.20, 0.75))
-			for y in [66.0, 92.0]:
-				k.block(Vector3(x - 60.0, top + float(y), WALL + 6.0), Vector3(x - 20.0, top + float(y) + 5.0, WALL + 8.0), Kit.M.PAINT, {"tint": ASH * 0.5, "wear": 0.3, "r": 0.5})
-			p.conduit(Vector3(x - 48.0, top, WALL + 2.0), Vector3(x - 48.0, top + 40.0, WALL + 2.0), 2.0)
-			p.conduit(Vector3(x - 30.0, top + 118.0, WALL + 2.0), Vector3(x - 30.0, foot - 10.0, WALL + 2.0), 2.0)
-		1:      # 공구판. 스패너 셋과 줄자, 접어 둔 멜빵
-			k.block(Vector3(x - 8.0, top + 42.0, WALL), Vector3(x + 68.0, top + 112.0, WALL + 2.4), Kit.M.PAINT, {"tint": ASH * 0.46, "wear": 0.4, "r": 0.6})
+				var a: float = x - 61.0 + 6.6 * float(i)
+				p.sag(Vector3(a, top + 38.0, WALL + 4.6), Vector3(a + d.randf_range(-4.0, 4.0), top + 83.0, WALL + 4.6), d.randf_range(-2.4, 2.4), 1.2, Parts.ZINC * d.randf_range(0.20, 0.75))
+			for y in [52.0, 70.0]:
+				k.block(Vector3(x - 63.0, top + float(y), WALL + 5.4), Vector3(x - 33.0, top + float(y) + 4.0, WALL + 7.0), Kit.M.PAINT, {"tint": ASH * 0.5, "wear": 0.3, "r": 0.4})
+			p.conduit(Vector3(x - 54.0, top, WALL + 2.0), Vector3(x - 54.0, top + 34.0, WALL + 2.0), 1.7)
+			p.conduit(Vector3(x - 40.0, top + 88.0, WALL + 2.0), Vector3(x - 40.0, foot, WALL + 2.0), 1.7)
+		1:      # 공구판. 스패너 셋과 줄자
+			k.block(Vector3(x + 8.0, top + 40.0, WALL), Vector3(x + 66.0, top + 90.0, WALL + 2.0), Kit.M.PAINT, {"tint": ASH * 0.46, "wear": 0.4, "r": 0.6})
 			for i in 3:
-				var a: float = x + 4.0 + 14.0 * float(i)
-				var long_: float = 40.0 - 9.0 * float(i)
-				k.block(Vector3(a - 1.7, top + 54.0, WALL + 2.4), Vector3(a + 1.7, top + 54.0 + long_, WALL + 4.4), Kit.M.STEEL, {"tint": Parts.BARE * 0.30, "r": 0.4, "b": Vector4(0.2, 0.0, 0.0, 0.0)})
-				k.put(Kit.S.TUBE, Vector3(a, top + 51.0, WALL + 3.6), Vector3(4.4, 1.2, 4.4), Kit.M.STEEL, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Parts.BARE * 0.30, "a": Vector4(2.0, 0.0, 0.0, 0.0), "b": Vector4(0.2, 0.0, 0.0, 0.0)})
-			k.put(Kit.S.TUBE, Vector3(x + 55.0, top + 68.0, WALL + 4.0), Vector3(9.0, 2.0, 9.0), Kit.M.RUBBER, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Parts.BLACK, "a": Vector4(3.4, 0.0, 0.0, 0.0)})
-			k.block(Vector3(x - 8.0, top + 112.0, WALL), Vector3(x + 68.0, top + 116.0, WALL + 9.0), Kit.M.PAINT, {"tint": ASH * 0.8, "wear": 0.4, "r": 0.6})
+				var a: float = x + 17.0 + 10.5 * float(i)
+				var long_: float = 30.0 - 6.5 * float(i)
+				k.block(Vector3(a - 1.3, top + 49.0, WALL + 2.0), Vector3(a + 1.3, top + 49.0 + long_, WALL + 3.6), Kit.M.STEEL, {"tint": Parts.BARE * 0.30, "r": 0.4, "b": Vector4(0.2, 0.0, 0.0, 0.0)})
+				k.put(Kit.S.TUBE, Vector3(a, top + 47.0, WALL + 3.0), Vector3(3.3, 1.0, 3.3), Kit.M.STEEL, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Parts.BARE * 0.30, "a": Vector4(1.5, 0.0, 0.0, 0.0), "b": Vector4(0.2, 0.0, 0.0, 0.0)})
+			k.put(Kit.S.TUBE, Vector3(x + 55.0, top + 58.0, WALL + 3.2), Vector3(6.6, 1.6, 6.6), Kit.M.RUBBER, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Parts.BLACK, "a": Vector4(2.5, 0.0, 0.0, 0.0)})
+			k.block(Vector3(x + 8.0, top + 90.0, WALL), Vector3(x + 66.0, top + 92.6, WALL + 7.0), Kit.M.PAINT, {"tint": ASH * 0.5, "wear": 0.4, "r": 0.5})
 		_:      # 벽 전화와 소화기
-			k.block(Vector3(x - 56.0, top + 60.0, WALL), Vector3(x - 30.0, top + 96.0, WALL + 8.0), Kit.M.PAINT, {"tint": IRON * 1.7, "wear": 0.3, "r": 1.4})
-			k.block(Vector3(x - 53.0, top + 63.0, WALL + 8.0), Vector3(x - 46.0, top + 90.0, WALL + 12.0), Kit.M.RUBBER, {"tint": Parts.BLACK, "r": 1.8})
-			p.conduit(Vector3(x - 43.0, top, WALL + 2.0), Vector3(x - 43.0, top + 60.0, WALL + 2.0), 1.6)
-			k.put(Kit.S.CYL, Vector3(x + 50.0, foot - 118.0, WALL + 9.0), Vector3(7.0, 20.0, 7.0), Kit.M.PAINT, {"tint": ASH * 0.8, "wear": 0.3, "r": 1.0})
-			k.block(Vector3(x + 42.0, foot - 116.0, WALL), Vector3(x + 58.0, foot - 112.0, WALL + 17.0), Kit.M.PAINT, {"tint": IRON, "wear": 0.4, "r": 0.4})
-			k.put(Kit.S.CYL, Vector3(x + 50.0, foot - 142.0, WALL + 9.0), Vector3(2.6, 4.0, 2.6), Kit.M.RUBBER, {"tint": Parts.BLACK})
+			k.block(Vector3(x - 56.0, top + 56.0, WALL), Vector3(x - 36.0, top + 84.0, WALL + 6.0), Kit.M.PAINT, {"tint": IRON * 1.7, "wear": 0.3, "r": 1.2})
+			k.block(Vector3(x - 54.0, top + 58.0, WALL + 6.0), Vector3(x - 49.0, top + 79.0, WALL + 9.0), Kit.M.RUBBER, {"tint": Parts.BLACK, "r": 1.4})
+			p.conduit(Vector3(x - 46.0, top, WALL + 2.0), Vector3(x - 46.0, top + 56.0, WALL + 2.0), 1.4)
+			k.put(Kit.S.CYL, Vector3(x + 52.0, foot - 57.0, WALL + 7.0), Vector3(5.0, 13.0, 5.0), Kit.M.PAINT, {"tint": ASH * 0.8, "wear": 0.3, "r": 1.0})
+			k.block(Vector3(x + 46.0, foot - 56.0, WALL), Vector3(x + 58.0, foot - 53.0, WALL + 12.6), Kit.M.PAINT, {"tint": IRON, "wear": 0.4, "r": 0.4})
+			k.put(Kit.S.CYL, Vector3(x + 52.0, foot - 73.0, WALL + 7.0), Vector3(1.9, 3.2, 1.9), Kit.M.RUBBER, {"tint": Parts.BLACK})
 	k.uncard()
 
 # 벽을 따라 가는 전선 받침. 사다리 꼴 받침에 굵은 전선 셋이 얹혀 있고, 벽에서 나온 팔이 든다. hangs 는 팔의 x 들이다

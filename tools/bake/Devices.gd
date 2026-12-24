@@ -946,72 +946,117 @@ func board(x: float, y: float, w: float, h: float) -> void:
 		_peg(_v(q, -1.2), 2.0, 0.8, Kit.M.STEEL, {"tint": Parts.BARE * 0.7, "r": 0.5})
 
 # ── 대피 칸 ───────────────────────────────────────────────
-# 벽을 파낸 칸. x 는 가운데, ground 는 바닥, half 는 반너비. 방의 벽은 이 자리를 비워 두어야 한다(openings).
-# 하늘색은 안전하다는 뜻이다. 천장의 등, 문 위의 표지, 바닥의 띠가 하늘색이다.
+# 벽을 파낸 작은 방이다. 요원이 뒷벽 앞까지 걸어 들어가 숨는다. 방의 벽은 이 자리를 비워 두어야 한다(mounts 의 hole).
+# 눈이 칸의 천장보다 높이 있어 천장은 보이지 않는다. 깊이는 뒤로 좁아지는 바닥과 옆벽, 작아진 뒷벽, 속에서 나오는 빛으로 읽힌다.
+# 아래의 숫자는 게임이 요원을 칸 속에 그릴 때에도 쓴다. 가로와 세로는 칸의 가운데와 바닥에서 잰 것이다.
+const NICHE: Rect2 = Rect2(-90.0, -142.0, 180.0, 142.0)      # 문틀 안쪽의 열린 네모. 가로는 판정의 폭(niche_half)과 같다
+const NICHE_FRONT: float = -9.0       # 문틀의 앞면
+const NICHE_REAR: float = -30.0       # 문틀의 뒷면. 칸 속에 선 것은 문틀의 앞뒤 두 네모가 겹친 자리로만 보인다
+const NICHE_BACK: float = -126.0      # 뒷벽
+const NICHE_FEET: float = -102.0      # 숨은 요원이 서는 깊이. 뒷벽에서 24 앞이다
+const ICE: Color = Color(0.74, 0.90, 1.0)       # 칸 속을 밝히는 등. 하늘빛을 띤 흰색이다
 
-func niche(x: float, ground: float, half: float, h: float = 210.0, deep: float = 72.0) -> void:
-	var top: float = ground - h
-	var z: float = -14.0
-	var back: float = z - deep
-	var wall := Color(0.070, 0.078, 0.084)
-	k.card(back)
-	k.block(Vector3(x - half, top - 6.0, back - 6.0), Vector3(x + half, ground + 2.0, back), Kit.M.PAINT, {"tint": wall, "wear": 0.30, "r": 0.4, "b": Vector4(0.8, 0.0, 0.0, 0.0), "takes": true, "seed": 680})
-	for s in [-1.0, 1.0]:      # 안쪽 벽의 철판 이음새
-		_paint(Vector3(x + half * 0.36 * float(s) - 2.4, top, back), Vector3(x + half * 0.36 * float(s) + 2.4, ground, back + 1.6), wall * 1.12, 0.34, 0.6)
-	_paint(Vector3(x - half, ground - 118.0, back), Vector3(x + half, ground - 113.0, back + 2.0), wall * 1.2, 0.4, 0.6)
+# x 는 가운데, ground 는 바닥, half 는 반너비다.
+#   wall   속의 벽 {"mat", "tint", "b", …}. 적지 않으면 콘크리트다
+#   floor  속의 바닥 {"mat", "tint", "b", …}
+#   sign   켜진 판에 적을 낱말의 열쇠 [큰 글자, 작은 글자]. 방의 words.json 에 있어야 한다. 적지 않으면 문틀 위에 등만 단다
+#   light, power, lamp   천장에 매단 등의 색과 세기, 가운데에서 비킨 거리
+#   alone  벽 없이 칸만 찍는다(sheet)
+func niche(x: float, ground: float, half: float, o: Dictionary = {}) -> void:
+	var top: float = ground + NICHE.position.y
+	var wall: Dictionary = {"mat": Kit.M.CONCRETE, "tint": Parts.CONC * 0.60, "b": Vector4(0.0, 0.0, 0.7, 0.5), "r": 0.4, "takes": true, "seed": 680}
+	wall.merge(o.get("wall", {}), true)
+	var under: Dictionary = {"mat": Kit.M.CONCRETE, "tint": Parts.CONC * 0.52, "b": Vector4(45.0, 40.0, 0.5, 0.3), "takes": true, "seed": 684}
+	under.merge(o.get("floor", {}), true)
+	var alone: bool = bool(o.get("alone", false))      # 문틀 위로 넘겨다보이는 뒷벽과 옆벽의 윗몫을 낮추고, 천장은 부르는 쪽이 그늘로만 세운다
+	# 뒷벽과 옆벽과 천장과 바닥
+	k.card(NICHE_BACK)
+	k.block(Vector3(x - half - 4.0, top + (6.0 if alone else -6.0), NICHE_BACK - 6.0), Vector3(x + half + 4.0, ground + 2.0, NICHE_BACK), int(wall["mat"]), wall)
 	k.uncard()
 	for s in [-1.0, 1.0]:
-		k.solid(Vector3(x + half * float(s) - 2.0, top, back), Vector3(x + half * float(s) + 2.0, ground, z - 8.0), Kit.M.PAINT, {"tint": wall * 0.9, "wear": 0.3}, {"sides": "r" if float(s) < 0.0 else "l"})
-	k.solid(Vector3(x - half, top - 6.0, back), Vector3(x + half, top, z - 6.0), Kit.M.PAINT, {"tint": wall * 0.8, "wear": 0.3}, {"sides": "b"})
-	k.solid(Vector3(x - half, ground, back), Vector3(x + half, ground + 6.0, z - 2.0), Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.40, "wear": 0.5, "takes": true, "seed": 684, "b": Vector4(0.6, 0.0, 0.0, 0.0)}, {"sides": "t"})
-	# 몸을 붙이고 서는 등판과 손잡이 봉
-	k.card(back + 12.0)
-	k.bar(Kit.S.CYL, Vector3(x - half + 12.0, ground - 74.0, back + 10.0), Vector3(x + half - 12.0, ground - 74.0, back + 10.0), 2.2, 2.2, Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.9, "wear": 0.2, "r": 1.0, "b": Vector4(0.2, 0.0, 0.0, 0.0)})
-	for t in [-0.72, 0.0, 0.72]:
-		_rod(Vector3(x + half * float(t), ground - 74.0, back + 10.0), Vector3(x + half * float(t), ground - 72.0, back), 1.4, Parts.BARE * 0.5)
-	k.uncard()
-	k.mark(Kit.K.SCUFF, Vector3(x, ground - 50.0, back), Vector2(half * 0.7, 40.0), Kit.F.WALL, Color(0.075, 0.078, 0.080), 0.5)
-	# 천장의 안전등
-	var lw: float = minf(32.0, half * 0.4)
-	k.card(z - 18.0)
-	_paint(Vector3(x - lw - 4.0, top - 1.0, z - 34.0), Vector3(x + lw + 4.0, top + 8.0, z - 18.0), Parts.STEEL * 0.7, 0.3, 1.0)
-	k.put(Kit.S.BOX, Vector3(x, top + 9.6, z - 26.0), Vector3(lw, 1.8, 5.0), Kit.M.GLOW, {"tint": Color(0.42, 0.84, 1.0), "b": Vector4(3.0, 0.0, 0.0, 0.0), "r": 0.8})
-	k.uncard()
-	if lamps:
-		k.rect_light(Vector3(x, top + 12.0, z - 26.0), Vector3(lw, 0.0, 0.0), Vector3(0.0, 0.0, 5.0), Vector3(0.0, 1.0, -0.10), Color(0.30, 0.72, 1.0), 24.0, 76.0, 89.0, group)
-	# 앞의 틀. 접은 철판 기둥에 볼트를 박았다
-	for s in [-1.0, 1.0]:
-		var ex: float = x + half * float(s)
-		k.mass(Vector3(ex - 6.0, top - 2.0, z - 14.0), Vector3(ex + 6.0, ground, z + 1.0), {"sides": "lr"})
-		_paint(Vector3(ex - 6.0, top - 2.0, z - 14.0), Vector3(ex + 6.0, ground, z + 1.0), Parts.STEEL * 0.92, 0.32, 1.2, Vector4(0.8, 0.0, 0.0, 0.0), {"seed": 688 + int(s), "takes": true})
-		_paint(Vector3(ex - 3.4 * float(s) - 1.0, top - 2.0, z), Vector3(ex - 3.4 * float(s) + 1.0, ground, z + 2.6), Parts.STEEL_L * 0.66, 0.36, 0.5)
-		for by in [26.0, h * 0.5, h - 26.0]:
-			_peg(Vector3(ex + 1.6 * float(s), top + float(by), z + 1.6), 1.8, 0.9, Kit.M.PAINT, {"tint": Parts.STEEL_L, "wear": 0.6})
+		var a: float = x + (half + 1.4) * float(s)
+		var b: float = a + 4.0 * float(s)
+		k.mass(Vector3(minf(a, b), top, NICHE_BACK), Vector3(maxf(a, b), ground, -24.0), {"sides": "r" if float(s) < 0.0 else "l", "tol": 9.0})
+		k.block(Vector3(minf(a, b), top + (6.0 if alone else 0.0), NICHE_BACK), Vector3(maxf(a, b), ground, -24.0), int(wall["mat"]), wall)
+		_rod(Vector3(a - 5.5 * float(s), ground - 32.0, -40.0), Vector3(a - 5.5 * float(s), ground - 32.0, NICHE_BACK + 5.5), 1.5, Parts.STEEL_L * 0.8, Kit.M.PAINT)
 		k.close()
-	k.mass(Vector3(x - half - 9.0, top - 13.0, z - 16.0), Vector3(x + half + 9.0, top + 1.0, z + 2.6))
-	_paint(Vector3(x - half - 9.0, top - 13.0, z - 16.0), Vector3(x + half + 9.0, top + 1.0, z + 2.6), Parts.STEEL * 0.96, 0.32, 1.2, Vector4(0.8, 0.0, 0.0, 1.0), {"seed": 690, "takes": true})
+	if not alone:
+		niche_lid(x, ground, half, wall)
+	k.solid(Vector3(x - half - 1.4, ground - 0.3, NICHE_BACK), Vector3(x + half + 1.4, ground + 6.0, -16.0), int(under["mat"]), under, {"sides": "t"})
+	# 등을 붙이고 설 때 잡는 봉
+	k.card(NICHE_BACK + 6.0)
+	_rod(Vector3(x - half + 5.0, ground - 32.0, NICHE_BACK + 5.5), Vector3(x + half - 5.0, ground - 32.0, NICHE_BACK + 5.5), 1.5, Parts.STEEL_L * 0.8, Kit.M.PAINT)
+	for t in [-0.70, -0.24, 0.24, 0.70]:
+		_rod(Vector3(x + half * float(t), ground - 32.0, NICHE_BACK + 5.5), Vector3(x + half * float(t), ground - 30.5, NICHE_BACK), 1.2, Parts.STEEL)
+	k.uncard()
+	# 문틀 바로 뒤에 내려 단 등. 게임은 z -18 보다 뒤에 있는 면을 가라앉히므로 등을 더 깊이 달면 꺼진 것처럼 잿빛으로 보인다. 빛은 뒷벽까지 고루 닿도록 칸의 가운데쯤에서 낸다
+	if lamps:
+		var lamp := Vector3(x + float(o.get("lamp", 0.0)), top + 16.0, -26.0)
+		var col: Color = o.get("light", ICE)
+		k.card(lamp.z)
+		for dx in [-24.0, 24.0]:
+			_rod(Vector3(lamp.x + float(dx), top - 1.0, lamp.z), Vector3(lamp.x + float(dx), lamp.y - 5.0, lamp.z), 1.0, Parts.STEEL, Kit.M.PAINT)
+		_paint(lamp + Vector3(-35.0, -6.0, -5.0), lamp + Vector3(35.0, -1.0, 5.0), Parts.STEEL_L * 0.8, 0.30, 1.0)
+		for dx in [-33.0, 33.0]:
+			_paint(lamp + Vector3(float(dx) - 2.0, -3.0, -4.6), lamp + Vector3(float(dx) + 2.0, 3.4, 4.6), Parts.STEEL_L * 0.8, 0.30, 0.8)
+		var keep: int = k.kind
+		k.kind = Kit.LENS
+		k.put(Kit.S.BOX, lamp + Vector3(0.0, 0.8, 0.0), Vector3(31.0, 1.6, 3.6), Kit.M.LAMP, {"tint": col, "b": Vector4(4.0, 0.0, 0.0, 0.0), "r": 0.8})
+		k.kind = keep
+		k.uncard()
+		k.rect_light(lamp + Vector3(0.0, 3.2, -20.0), Vector3(31.0, 0.0, 0.0), Vector3(0.0, 0.0, 3.6), Vector3(0.0, 1.0, 0.0), col, float(o.get("power", 34.0)), 66.0, 89.0, group)
+	# 벽을 파낸 자리에 두른 쇠 문틀
+	var iron: Color = Parts.STEEL * 0.62
+	for s in [-1.0, 1.0]:
+		var a: float = x + half * float(s)
+		var b: float = a + 11.0 * float(s)
+		k.mass(Vector3(minf(a, b), top - 6.0, NICHE_REAR), Vector3(maxf(a, b), ground, NICHE_FRONT), {"sides": "lr"})
+		_paint(Vector3(minf(a, b), top - 6.0, NICHE_REAR), Vector3(maxf(a, b), ground, NICHE_FRONT), iron, 0.40, 1.0, Vector4(0.7, 0.0, 0.0, 0.0), {"seed": 688 + int(s), "takes": true})
+		for by in [20.0, 71.0, 122.0]:
+			_peg(Vector3(a + 6.6 * float(s), top + float(by), NICHE_FRONT + 0.5), 1.6, 0.8, Kit.M.PAINT, {"tint": Parts.STEEL_L, "wear": 0.6})
+		k.close()
+	k.mass(Vector3(x - half - 11.0, top - 12.0, -15.4), Vector3(x + half + 11.0, top, NICHE_FRONT), {"sides": ""})      # 벽의 앞면까지만 짓는다. 벽에 묻힌 윗면까지 담으면 인방 위로 밝은 줄이 비친다
+	_paint(Vector3(x - half - 11.0, top - 12.0, -15.4), Vector3(x + half + 11.0, top, NICHE_FRONT), iron, 0.40, 1.0, Vector4(0.7, 0.0, 0.0, 1.0), {"seed": 690, "takes": true})
 	k.close()
-	safe_sign(x, top - 25.5, z)
-	# 바닥의 하늘색 띠와 안쪽 벽의 걸레받이. VEIL 이 이 띠를 보고 들어가라고 말한다
-	# 띠는 칸의 바닥과 방의 바닥에 걸친 얇은 판이라 제 윗면을 따로 굽는다. 방의 바닥에 담으면 나중에 그려지는 칸의 바닥이 뒤쪽을 덮고, 자갈이 낮게 깔린 선로에서는 아예 빠진다
-	var blue := Color(0.110, 0.500, 0.640)
-	k.mass(Vector3(x - half + 6.0, ground - 1.2, z - 24.0), Vector3(x + half - 6.0, ground + 1.0, 0.8), {"sides": "t", "look": "floor"})
-	k.block(Vector3(x - half + 6.0, ground - 1.2, z - 24.0), Vector3(x + half - 6.0, ground + 1.0, 0.8), Kit.M.PAINT, {"tint": blue, "wear": 0.36, "r": 0.4, "b": Vector4(0.3, 0.0, 0.30, 0.0), "seed": 692})
+	if o.has("sign"):
+		refuge_sign(x, top - 33.0, o["sign"])
+	else:
+		refuge_lamp(x, top - 17.0)
+	# 문턱의 하늘색 띠. VEIL 이 이 띠를 보고 들어가라고 말한다
+	# 칸의 바닥과 방의 바닥에 걸친 얇은 판이라 제 윗면을 따로 굽는다. 방의 바닥에 담으면 나중에 그려지는 칸의 바닥이 뒤쪽을 덮고, 자갈이 낮게 깔린 선로에서는 아예 빠진다
+	k.mass(Vector3(x - half + 1.0, ground - 1.2, -26.0), Vector3(x + half - 1.0, ground + 1.0, 0.8), {"sides": "t", "look": "floor"})
+	k.block(Vector3(x - half + 1.0, ground - 1.2, -26.0), Vector3(x + half - 1.0, ground + 1.0, 0.8), Kit.M.PAINT, {"tint": Color(0.094, 0.430, 0.550), "wear": 0.36, "r": 0.4, "b": Vector4(0.3, 0.0, 0.18, 0.0), "seed": 692})
 	k.close()
-	k.card(back)
-	k.block(Vector3(x - half + 2.0, ground - 9.0, back), Vector3(x + half - 2.0, ground, back + 1.8), Kit.M.PAINT, {"tint": blue * 0.7, "wear": 0.34, "r": 0.4, "b": Vector4(0.3, 0.0, 0.20, 0.0), "seed": 693})
+
+# 칸의 천장. 눈이 천장보다 높아 보이지는 않고 칸 속에 그늘만 드리운다. 칸만 홀로 찍을 때는 문틀 위로 넘겨다보이므로 sheet 의 hide 로 부른다.
+func niche_lid(x: float, ground: float, half: float, wall: Dictionary = {}) -> void:
+	var top: float = ground + NICHE.position.y
+	k.solid(Vector3(x - half - 4.0, top - 6.0, NICHE_BACK), Vector3(x + half + 4.0, top, -20.0), int(wall.get("mat", Kit.M.CONCRETE)), wall, {"sides": "b"})
+
+# 칸의 이름을 적은 켜진 판. y 는 가운데다. 사람을 그리지 않는다. 사람과 방패를 나란히 그렸더니 화장실 표시로 읽혔다.
+func refuge_sign(x: float, y: float, words: Array) -> void:
+	var high: Array = [12.5, 7.6]
+	var wide: Array[float] = []
+	var sum: float = 0.0
+	for i in words.size():
+		var r: Rect2 = k._glyph_at.get(str(words[i]), Rect2(0.0, 0.0, 3.0, 1.0))
+		wide.append(float(high[i]) * r.size.x / r.size.y)
+		sum += wide[-1] + (8.0 if i > 0 else 0.0)
+	var half: float = sum * 0.5 + 9.0
+	k.card(-9.0)
+	_paint(Vector3(x - half - 2.4, y - 11.4, -16.0), Vector3(x + half + 2.4, y + 11.4, -10.0), Parts.STEEL * 0.7, 0.30, 1.2)
+	k.block(Vector3(x - half, y - 9.0, -11.0), Vector3(x + half, y + 9.0, -9.2), Kit.M.PAINT, {"tint": Color(0.030, 0.056, 0.105), "wear": 0.0, "r": 0.3, "b": Vector4(0.0, 0.0, 0.66, 0.0), "takes": true, "seed": 694})
+	var at: float = x - sum * 0.5
+	for i in words.size():
+		k.letters(str(words[i]), Vector3(at + wide[i] * 0.5, y, -9.2), float(high[i]), Kit.F.WALL, Color(0.80, 0.90, 0.95), 1.2)
+		at += wide[i] + 8.0
 	k.uncard()
 
-# 방패 뒤에 선 사람을 그린 켜진 표지. 가운데가 x, y 다.
-func safe_sign(x: float, y: float, z: float) -> void:
-	k.card(z + 3.0)
-	_paint(Vector3(x - 25.0, y - 14.0, z - 8.0), Vector3(x + 25.0, y + 14.0, z + 2.0), Parts.STEEL * 0.62, 0.26, 1.2)
-	k.put(Kit.S.BOX, Vector3(x, y, z + 2.2), Vector3(22.0, 11.4, 0.5), Kit.M.GLOW, {"tint": Color(0.060, 0.30, 0.46), "b": Vector4(1.0, 0.0, 0.0, 0.0), "r": 0.3})
-	var white: Dictionary = {"tint": Color(0.80, 0.95, 1.0), "b": Vector4(1.5, 0.0, 0.0, 0.0), "r": 0.2}
-	_peg(Vector3(x - 6.4, y - 6.0, z + 2.9), 3.2, 0.3, Kit.M.GLOW, white)
-	k.put(Kit.S.BOX, Vector3(x - 6.4, y + 3.6, z + 2.9), Vector3(4.2, 5.4, 0.3), Kit.M.GLOW, white)
-	k.put(Kit.S.BOX, Vector3(x + 7.4, y - 2.6, z + 2.9), Vector3(5.2, 5.2, 0.3), Kit.M.GLOW, white)
-	k.put(Kit.S.BOX, Vector3(x + 7.4, y + 2.6, z + 2.9), Vector3(3.7, 3.7, 0.3), Kit.M.GLOW, _with(white, {"rot": Vector3(0.0, 0.0, 45.0)}))
+# 글자가 어울리지 않는 방에서 문틀 위에 다는 등. 멀리서도 숨을 자리가 어디인지 보인다.
+func refuge_lamp(x: float, y: float) -> void:
+	k.card(-9.0)
+	_paint(Vector3(x - 27.0, y - 4.5, -16.0), Vector3(x + 27.0, y + 3.5, -8.0), Parts.STEEL * 0.7, 0.30, 1.2)
+	k.put(Kit.S.BOX, Vector3(x, y, -8.4), Vector3(23.0, 2.0, 1.2), Kit.M.GLOW, {"tint": Color(0.52, 0.74, 0.88), "b": Vector4(1.0, 0.0, 0.0, 0.0), "r": 0.8})
 	k.uncard()
 
 # ── 줍는 것 ───────────────────────────────────────────────
@@ -2019,7 +2064,7 @@ static func mounts(map: Dictionary, room: String) -> Array[Dictionary]:
 		out.append({"what": "exit", "z": -16.0, "area": Rect2(door.x - 62.0, top, (right + 90.0 - door.x + 62.0) if wide else 124.0, door.y - top), "hole": Rect2(door.x - 34.0, door.y - 162.0, 68.0, 162.0)})
 	for x in map.get("cover_niches", []):
 		var half: float = float(map.get("niche_half", 90.0))
-		out.append({"what": "niche", "z": -15.0, "area": Rect2(float(x) - half - 24.0, ground - 270.0, half * 2.0 + 48.0, 270.0), "hole": Rect2(float(x) - half - 2.0, ground - 217.0, half * 2.0 + 4.0, 217.0)})
+		out.append({"what": "niche", "z": -15.0, "area": Rect2(float(x) - half - 24.0, ground - 200.0, half * 2.0 + 48.0, 200.0), "hole": Rect2(float(x) - half - 2.0, ground + NICHE.position.y - 7.0, half * 2.0 + 4.0, 7.0 - NICHE.position.y)})
 	if map.has("easter_egg"):
 		out.append({"what": "sealed", "z": -20.0, "area": Rect2(float((map["easter_egg"] as Dictionary)["trigger_x"]) - 78.0, ground - 174.0, 156.0, 174.0), "hole": Rect2()})
 	var zones: Array = map.get("debris_zones", [])
@@ -2128,7 +2173,7 @@ static func sheet() -> Array:
 	out.append({"name": "emitter_top", "make": "emitter_top", "args": [0.0, 380.0], "at": Vector2(0.0, 380.0), "box": Rect2(-38.0, -36.0, 76.0, 42.0), "dots": 2.0, "page": "still"})
 	out.append({"name": "emitter_post", "make": "emitter_posts", "args": [32.0, 380.0, 600.0], "at": Vector2(0.0, 450.0), "box": Rect2(-4.0, 0.0, 8.0, 48.0), "dots": 2.0, "page": "still"})
 	out.append({"name": "emitter_foot", "make": "emitter_foot", "args": [0.0, 600.0], "at": Vector2(0.0, 600.0), "box": Rect2(-38.0, -26.0, 76.0, 28.0), "dots": 2.0, "page": "still"})
-	out.append({"name": "niche", "make": "niche", "args": [0.0, 560.0, 90.0], "at": Vector2(0.0, 560.0), "box": Rect2(-101.0, -254.0, 202.0, 258.0), "dots": 1.5, "page": "still", "own": true, "peak": 3.6})
+	out.append({"name": "niche", "make": "niche", "args": [0.0, 560.0, 90.0, {"alone": true}], "hide": ["niche_lid", [0.0, 560.0, 90.0]], "at": Vector2(0.0, 560.0), "box": Rect2(-103.0, -170.0, 206.0, 174.0), "dots": 1.5, "page": "still", "own": true, "peak": 3.6})
 	out.append({"name": "lever_base", "make": "lever_base", "args": [Vector2(0.0, 560.0)], "at": Vector2(0.0, 560.0), "box": Rect2(-20.0, -12.0, 40.0, 47.0), "dots": 2.0, "page": "still"})
 	out.append({"name": "exit", "make": "exit_door", "args": [0.0, FLOOR_Y, 96.0, 0.0], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-45.0, -168.0, 90.0, 174.0), "dots": 2.0, "page": "still", "own": true})
 	out.append({"name": "exit_sign", "make": "exit_sign", "args": [0.0, FLOOR_Y], "at": Vector2(-37.0, FLOOR_Y), "box": Rect2(0.0, -200.0, 74.0, 40.0), "dots": 2.0, "page": "still", "peak": 3.8})

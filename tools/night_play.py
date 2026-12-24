@@ -4,7 +4,8 @@
     python tools/night_play.py pics <폴더> <길 이름 또는 할 일> [--film 0,600,30] [--size 1600x740] [--touch] [--sheet 묶음.jpg]
     python tools/night_play.py cards [--out 폴더] [--size 1600x740] [--touch] [--sheet 묶음.jpg]    첫 화면에서 시작해 안내와 끝 화면을 지나 메인 메뉴까지 나간다
     python tools/night_play.py check                                              살피며 가는 길이 모두 한 번도 쓰러지지 않고 출구에 닿는지, 규칙이 말한 대로 도는지 본다
-    python tools/night_play.py odds [--runs 12] [--logs 폴더]                     보이면 쏘고 앞으로 가기만 하는 사람을 여러 판 흉내 내어, 만남마다 몇 번 쓰러지는지 센다
+    python tools/night_play.py odds [--runs 12] [--logs 폴더] [--picks chain,pierce]    보이면 쏘고 앞으로 가기만 하는 사람을 여러 판 흉내 내어, 만남마다 몇 번 쓰러지는지 센다.
+                                                                                  --picks 는 만남을 지날 때마다 익힐 스킬이다
 """
 from __future__ import annotations
 
@@ -42,6 +43,14 @@ RULES: dict[str, str] = {
     "무전이 끝나면 불이 켜지고 증원이 온다": "wait 1; hp 30; put 900 600; until mood 1 ENGAGED 4; expect not alarm 0; wait 0.9; expect not alarm 0; wait 0.4; expect alarm 0; until crew 3 5; expect crew 3 0",
     "VEIL 이 불을 끄면 경비가 요원을 놓치고, 못 찾은 증원은 돌아간다": "wait 1; hp 60; slay 0; put 900 600; until raised 1 6; until crew 2 3; until not alarm 12; expect not alarm 0; slay 2; slay 3; slay 7; put 2100 600; until not crew 1 40; expect not crew 1 0",
     "불이 켜진 방에서는 마주 본 경비도 한 발이다": "wait 1; hp 30; put 900 600; face r; until raised 1 6; until man 2; tap attack; wait 0.3; expect dead 1 0",
+    "연속 조준은 조용히 하나를 쓰러뜨린 다음 한 발로 셋까지 맞힌다": """wait 1; learn mark; put 400 600; face r; tap attack; wait 0.2; expect dead 0 0; expect armed 0; expect shots 0 0;
+        seat 1 580 600; seat 2 620 600; seat 7 655 600; wait 0.45; tap attack; wait 0.4; expect dead 1 0; expect dead 2 0; expect dead 7 0; expect not armed 0; expect shots 1 0""",
+    "대시 제압은 마주 본 경비도 소리 없이 쓰러뜨린다": """wait 1; learn sweep; put 1110 600; face r; dash; wait 0.3; expect dead 1 0; expect shots 0 0; expect mood 2 UNAWARE 0; expect not raised 1 0;
+        put 3270 600; wait 0.8; dash; wait 0.3; expect not wired 0""",
+    "관통탄은 마주 본 경비를 두 발에 쓰러뜨리고 뒤의 경비까지 맞힌다": "wait 1; learn pierce; seat 7 1250 600; put 1040 600; face r; until man 2; tap attack; wait 0.3; expect alive 1 1 0; expect alive 7 2 0; until dead 1 4; expect shots 1 0",
+    "가속은 쓰러뜨릴 때마다 대시를 채우고, 3초 뒤에 풀린다": "wait 1; learn chain; dash; expect not rush 0; slay 0; wait 0.1; expect rush 0; wait 2.7; expect rush 0; wait 0.4; expect not rush 0",
+    "빠른 소등은 5초 만에 불을 끈다": "wait 1; hp 60; learn dark; put 900 600; until raised 1 6; wait 4.7; expect alarm 0; wait 0.6; expect not alarm 0",
+    "방어막은 고르자마자 차 있다": "wait 1; learn barrier; wait 0.1; expect shield 0",
     "방해 장치 곁에서는 VEIL 이 끊기고, 부수면 돌아와 문을 연다": "wait 1; hp 30; slay 5; slay 6; put 3000 600; wait 0.3; expect not cut 0; put 3420 600; wait 0.2; expect cut 0; wait 2.4; expect not open 0; put 3200 600; face r; expect cut 0; hold attack; until not wired 3; free attack; wait 0.2; expect not cut 0; put 3420 600; until open 4; expect open 0",
     "아래에 있던 경비들이 위층의 총소리를 듣고 계단으로 올라온다": "wait 1; put 900 440; face r; tap attack; put 1310 440; expect level 1 600 0; until level 0 440 9; expect level 0 440 0; until level 1 440 12; expect level 1 440 0",
 }
@@ -51,7 +60,7 @@ def _go(plan: str, a: argparse.Namespace, out: Path | None = None) -> tuple[int,
     with tempfile.TemporaryDirectory(prefix="nightplay_", ignore_cleanup_errors=True) as td:
         env = isolated_env(Path(td), {"NIGHT_PLAN": WAYS.get(plan, plan), "NIGHT_FROM": str(a.frm), "NIGHT_HP": str(a.hp or ""),
                                       "NIGHT_FILM": a.film, "NIGHT_OUT": str(out.resolve()).replace("\\", "/") if out else "",
-                                      "NIGHT_CAPTIONS": "1" if a.captions else ""})
+                                      "NIGHT_CAPTIONS": "1" if a.captions else "", "NIGHT_PICKS": getattr(a, "picks", "")})
         if a.touch:
             env["SHOT_TOUCH"] = "1"
         if plan == "cards":
@@ -126,6 +135,7 @@ def main() -> int:
         if name == "odds":
             p.add_argument("--runs", type=int, default=12)
             p.add_argument("--logs", default="")
+            p.add_argument("--picks", default="")
     a = ap.parse_args()
     if a.cmd == "odds":
         return _odds(a)

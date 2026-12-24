@@ -35,6 +35,7 @@ SEAM = 0.010                          # 뒤로 뻗은 면이 나눈 깊이를 �
 BLEND = 0.30                          # 그런 자리에서 두 칸을 섞는 반 폭. 나눈 깊이에 대한 몫이다
 FLAT = 0.45                           # 셰이더가 평균색 쪽으로 당기는 몫(CALM_FLAT 과 같은 수다)
 MARGIN = 0.03                         # 칸의 가장자리에서 비워 두는 몫. 셰이더의 clamp 와 같은 수다
+NICHE = -126.0                        # 숨는 칸의 뒷벽(Devices.NICHE_BACK). 칸이 있는 방은 첫 깊이를 이 벽 바로 뒤에서 나눈다
 ADD = 16
 
 
@@ -105,6 +106,14 @@ def gather(plan: dict, pages: dict[str, bytes]) -> tuple[np.ndarray, list, list]
     z = EYE - EYE / (1.0 - par)
     area = np.abs((q[:, 2] - q[:, 0]) * (q[:, 3] - q[:, 1]))
     cut = cuts(z, area)
+    hold = np.zeros(len(q), bool)
+    if "niche" in plan["rig"].get("devices", []):
+        # 칸은 뒷벽까지 앞의 깊이에 담기고, 그 너머는 불빛이 닿지 않는 어둠이다. 셰이더는 나눈 자리 언저리에서 깊이만 보고 두 평균을 섞으므로,
+        # 그대로 두면 불이 켜진 뒷벽이 그 어둠과 섞여 검게 가라앉는다(지하철 방에서 84 이던 벽이 56 으로 떨어졌다).
+        # 뒷벽은 그 너머를 가리므로 뒤의 깊이에도 같은 벽을 얹어, 어느 쪽에서 읽어도 제 색이 나오게 한다.
+        cut[0] = NICHE - 4.4
+        hold = (z > NICHE - 0.6) & (z < NICHE + 8.0) & (np.abs(q[:, 6] - q[:, 7]) < 1e-6)
+    late: list = []
     art: dict[str, np.ndarray] = {}
     groups: list[list] = [[], [], [], []]
     at = 0
@@ -121,6 +130,36 @@ def gather(plan: dict, pages: dict[str, bytes]) -> tuple[np.ndarray, list, list]
                     continue
                 g = sum(z[i] <= c for c in cut)
                 groups[g].append((i, page, float(p["r"][0]), float(p["r"][1]), float(p["k"])))
+                if hold[i]:
+                    late.append(groups[g][-1])
+
+    def lay(one: tuple, col: np.ndarray, cov: np.ndarray, spot: tuple) -> None:
+        """그림 한 장을 평균을 낼 판에 얹는다. spot 은 판의 왼쪽 위 자리와 칸의 크기다."""
+        i, page, rx, ry, k = one
+        bx0, by0, cell = spot
+        s_ = 1.0 - par[i]
+        x0, x1 = (q[i, 0] - rx * par[i]) / s_, (q[i, 2] - rx * par[i]) / s_
+        y0, y1 = (q[i, 1] - ry * par[i]) / s_, (q[i, 3] - ry * par[i]) / s_
+        if page not in art:
+            art[page] = np.asarray(Image.open(io.BytesIO(pages[page])).convert("RGBA"), np.float32) / 255.0
+        a = art[page]
+        u, v = q[i, 4], q[i, 5]
+        pw, ph = (q[i, 2] - q[i, 0]) * k, (q[i, 3] - q[i, 1]) * k
+        u0, v0 = int(round(u)), int(round(v))
+        piece = a[v0:max(v0 + 1, int(round(v + ph))), u0:max(u0 + 1, int(round(u + pw)))]
+        if piece.size == 0:
+            return
+        cx0, cx1 = (x0 - bx0) / cell, (x1 - bx0) / cell
+        cy0, cy1 = (y0 - by0) / cell, (y1 - by0) / cell
+        ix0, iy0 = int(np.floor(cx0 + 0.5)), int(np.floor(cy0 + 0.5))
+        nx, ny = max(1, int(round(cx1 - cx0))), max(1, int(round(cy1 - cy0)))
+        ix0, iy0 = min(ix0, col.shape[1] - nx), min(iy0, col.shape[0] - ny)
+        fill = min(1.0, (cx1 - cx0) * (cy1 - cy0) / (nx * ny))
+        small = cv2.resize(np.dstack([piece[..., :3] * piece[..., 3:], piece[..., 3]]), (nx, ny), interpolation=cv2.INTER_AREA).reshape(ny, nx, 4) * fill
+        keep = 1.0 - small[..., 3:]
+        col[iy0:iy0 + ny, ix0:ix0 + nx] = col[iy0:iy0 + ny, ix0:ix0 + nx] * keep + small[..., :3]
+        cov[iy0:iy0 + ny, ix0:ix0 + nx] = cov[iy0:iy0 + ny, ix0:ix0 + nx] * keep + small[..., 3:]
+
     strip = np.zeros((H * 4, W, 3), np.float32)
     boxes = []
     for g, some in enumerate(groups):
@@ -143,26 +182,17 @@ def gather(plan: dict, pages: dict[str, bytes]) -> tuple[np.ndarray, list, list]
         w, h = int(np.ceil((bx1 - bx0) / cell)) + 1, int(np.ceil((by1 - by0) / cell)) + 1
         col = np.zeros((h, w, 3), np.float32)
         cov = np.zeros((h, w, 1), np.float32)
-        for j, (i, page, _rx, _ry, k) in enumerate(some):
-            if page not in art:
-                art[page] = np.asarray(Image.open(io.BytesIO(pages[page])).convert("RGBA"), np.float32) / 255.0
-            a = art[page]
-            u, v = q[i, 4], q[i, 5]
-            pw, ph = (q[i, 2] - q[i, 0]) * k, (q[i, 3] - q[i, 1]) * k
-            u0, v0 = int(round(u)), int(round(v))
-            piece = a[v0:max(v0 + 1, int(round(v + ph))), u0:max(u0 + 1, int(round(u + pw)))]
-            if piece.size == 0:
-                continue
-            cx0, cx1 = (x0[j] - bx0) / cell, (x1[j] - bx0) / cell
-            cy0, cy1 = (y0[j] - by0) / cell, (y1[j] - by0) / cell
-            ix0, iy0 = int(np.floor(cx0 + 0.5)), int(np.floor(cy0 + 0.5))
-            nx, ny = max(1, int(round(cx1 - cx0))), max(1, int(round(cy1 - cy0)))
-            ix0, iy0 = min(ix0, w - nx), min(iy0, h - ny)
-            fill = min(1.0, (cx1 - cx0) * (cy1 - cy0) / (nx * ny))
-            small = cv2.resize(np.dstack([piece[..., :3] * piece[..., 3:], piece[..., 3]]), (nx, ny), interpolation=cv2.INTER_AREA).reshape(ny, nx, 4) * fill
-            keep = 1.0 - small[..., 3:]
-            col[iy0:iy0 + ny, ix0:ix0 + nx] = col[iy0:iy0 + ny, ix0:ix0 + nx] * keep + small[..., :3]
-            cov[iy0:iy0 + ny, ix0:ix0 + nx] = cov[iy0:iy0 + ny, ix0:ix0 + nx] * keep + small[..., 3:]
+        spot = (bx0, by0, cell)
+        for one in some:
+            lay(one, col, cov, spot)
+        if g == 1 and late:
+            wall, hides = np.zeros_like(col), np.zeros_like(cov)
+            for one in late:
+                lay(one, wall, hides, spot)
+            # 비스듬히 보면 벽의 좌우 끝에서 그 너머가 들여다보인다. 평균이 번지는 폭만큼 안쪽에만 얹어 밝은 벽의 색이 그리로 새지 않게 한다.
+            inner = cv2.erode(hides, np.ones((1, 2 * int(round(SOFT * 1.3 / CELL)) + 1), np.uint8)).reshape(h, w, 1)
+            col = col * (1.0 - inner) + wall * inner / np.maximum(hides, 1e-5)
+            cov = cov * (1.0 - inner) + inner
         # 그림이 없는 곳은 가까운 색으로 채운다. 넓은 평균부터 깔고 좁은 평균을 얹는다.
         out = np.broadcast_to((col.sum((0, 1)) / max(1e-6, float(cov.sum()))).astype(np.float32), col.shape).copy()
         for wide in (SOFT * 6.0, SOFT * 2.5, SOFT):
