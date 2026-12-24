@@ -14,6 +14,7 @@ extends Node
 #   E. 오버레이 pause 복원 · 컷씬/문서가 닫힌 뒤 pause=false, time_scale=1.
 #   F. 적 배치 · 보스방과 웨이브 방을 뺀 모든 방에서 적과 매복의 자리가 배치 규칙을 지킨다(tools/PlacementRules.gd).
 #   G. 구운 방의 배치 · 그림을 구운 뒤에 발판이나 장치의 자리가 바뀐 방이 없다(scripts/gfx/RoomMark.gd).
+#   I. 어두운 방의 수 · 막마다 둘까지다. 놓는 자리의 규칙은 F 가 함께 본다.
 # 새 상태 규칙이 생기면 여기에 단언을 추가한다(known_issues 재발 방지의 실행형).
 
 const PlacementRules := preload("res://tools/PlacementRules.gd")
@@ -38,6 +39,7 @@ func _ready() -> void:
 	_sweep_exits()
 	_sweep_book()
 	_sweep_marks()
+	_sweep_dark()
 	await _sweep_overlay_pause()
 	print("[SWEEP] ", "ALL PASS" if fails == 0 else "%d FAIL" % fails)
 	get_tree().quit(1 if fails > 0 else 0)
@@ -286,3 +288,15 @@ func _sweep_marks() -> void:
 		elif not RoomMark.fresh(rid, int(at[1])):
 			bad.append("%s 의 배치가 바뀜" % id)
 	_check("구운 방의 그림이 지금 배치와 맞음(방 %d개)" % seen, bad.is_empty() and seen > 40, ", ".join(PackedStringArray(bad)))
+
+# I. 어두운 방의 수 · 나머지는 밝고 빠른 방으로 둔다(2026-12-25 사용자 확정). 더 넣으려면 그 막의 다른 어두운 방을 밝힌다.
+func _sweep_dark() -> void:
+	var by_act: Dictionary = {}
+	for r in RouteData.ALL_ROUTES:
+		var route: Dictionary = r
+		var rid: String = str(route.get("id", ""))
+		if not MapData.is_dark(rid):
+			continue
+		var act: int = GameState.act_for_stage(int(route.get("min_stage", (route.get("available_stages", [0]) as Array)[0])))
+		by_act[act] = by_act.get(act, []) + [rid]
+	_check("I. 어두운 방은 막마다 둘까지", by_act.values().all(func(ids: Array) -> bool: return ids.size() <= 2), str(by_act))
