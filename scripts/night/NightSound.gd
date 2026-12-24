@@ -72,27 +72,27 @@ const JS: String = """
 			if (p && p.catch) { p.catch(no); }
 		});
 	}
-	function play(id, when) {
+	function play(id, when, skip) {
 		var s = ctx.createBufferSource(), old = nodes[id];
 		s.buffer = bufs[id];
 		s.loop = true;
 		s.loopStart = lead / 2;
 		s.loopEnd = lead / 2 + lens[id];
 		s.connect(gains[id]);
-		s.start(when, lead);
+		s.start(when, lead + skip);
 		nodes[id] = s;
 		if (old) { old.stop(when); }
 	}
-	function begin(ids) {
+	function begin(ids, half) {
 		var when = ctx.currentTime + 0.03;
-		ids.forEach(function (id) { play(id, when); });
+		ids.forEach(function (id) { play(id, when, half && id !== 'pulse' ? lens[id] / 2 : 0); });
 	}
 	window.eoyNight = {
 		open: function (front, list) {
 			if (state === 1) { return; }
 			lead = front;
 			list.split(',').forEach(function (w) { var a = w.split(':'); lens[a[0]] = parseFloat(a[1]); });
-			if (state === 2) { wake(); begin(names); return; }
+			if (state === 2) { wake(); begin(names, false); return; }
 			state = 1;
 			try {
 				ctx = ctx || new Ctx();
@@ -104,7 +104,7 @@ const JS: String = """
 			} catch (e) { state = -1; return; }
 			var all = names.map(function (id) { return bytes(id).then(decode).then(function (b) { bufs[id] = b; }); });
 			all.push(bytes('fx').then(function (b) { pack = b; }));
-			Promise.all(all).then(function () { state = 2; begin(names); wake(); }).catch(function (e) {
+			Promise.all(all).then(function () { state = 2; begin(names, false); wake(); }).catch(function (e) {
 				console.warn('[night] ' + e);
 				state = -1;
 			});
@@ -114,7 +114,7 @@ const JS: String = """
 		mix: function (a, b, c, d, e) {
 			[a, b, c, d, e].forEach(function (v, i) { gains[names[i]].gain.setTargetAtTime(v, ctx.currentTime, 0.015); });
 		},
-		restart: function () { begin(['pulse', 'song', 'dim']); },
+		restart: function (half) { begin(['pulse', 'song', 'dim'], half); },
 		close: function () {
 			if (state !== 2) { return; }
 			names.forEach(function (id) {
@@ -128,6 +128,7 @@ const JS: String = """
 
 var level: int = 0                    # 지금의 긴장(0~3)
 var hot: bool = false                 # 이 만남에서 한 번 들켰다
+var _half: bool = false               # 다음에 들키면 곡의 둘째 여덟 마디부터 들어온다. 들킬 때마다 같은 마디가 되풀이되지 않게 번갈아 쓴다
 var gains: Array[float] = [OFF, OFF, OFF, OFF, OFF]
 
 var _js: JavaScriptObject = null
@@ -146,6 +147,9 @@ var _hush_t: float = 0.0              # 소리 없이 쓰러뜨린 뒤. 몸이 �
 var _next: float = 5.0                # 다음 물방울이나 쇠 소리까지
 var _walled: int = -9                 # 총알이 벽에 맞는 소리를 낸 프레임
 var _ear: Vector2 = Vector2.ZERO
+var _beat: int = 0                    # 요원의 어느 발이 땅에 있는가
+var _settle: float = 0.0              # 뛰었다 내려선 바로 뒤. 내려서는 소리에 발소리가 겹치지 않게 한다
+var _aloft: Dictionary = {}           # 경비 -> 발이 뜬 지 몇 초인가
 var _shots: Array = []                # 날고 있는 경비의 총알 [총알, 앞 프레임의 자리]
 var _lamps: Dictionary = {}           # 등 -> 우는 소리
 var _warm: Array = []                 # 웹에서 미리 풀어 둘 소리. 한 프레임에 하나씩 푼다
@@ -278,11 +282,12 @@ func _cut(all: PackedByteArray) -> void:
 	w.loop_end = int(b[1]) / 2
 	_pack["buzz"] = [[w, 0.0]]
 
-# from 번째 층부터 처음 자리에서 함께 시작한다. 섞는 스레드를 잠깐 세워야 한 표본도 어긋나지 않는다.
-func _play_loops(from: int) -> void:
+# from 번째 층부터 첫 박에서 함께 시작한다. half 면 곡과 벽 너머의 곡은 둘째 여덟 마디부터 흐른다.
+# 섞는 스레드를 잠깐 세워야 한 표본도 어긋나지 않는다.
+func _play_loops(from: int, half: bool = false) -> void:
 	AudioServer.lock()
 	for i in range(from, _loops.size()):
-		_loops[i].play(NightCues.LEAD)
+		_loops[i].play(NightCues.LEAD + (float(NightCues.LOOPS[NAMES[i]]) * 0.5 if half and i != PULSE else 0.0))
 	AudioServer.unlock()
 
 # ─── 층 ───
@@ -299,10 +304,11 @@ func _process(delta: float) -> void:
 		return
 	if _js != null and not _warm.is_empty():
 		AudioServer.register_stream_as_sample(_warm.pop_back())     # 처음 쏘는 순간에 풀면 화면이 멈칫한다
-	var p := get_tree().get_first_node_in_group("player") as Node2D
+	var p := get_tree().get_first_node_in_group("player") as Player
 	if p != null:
 		_ear = p.global_position
 	_layers(delta)
+	_feet(p, delta)
 	_murmur(delta)
 	_buzz_lamps()
 	_whizz()
@@ -333,9 +339,10 @@ func _layers(delta: float) -> void:
 	if level == 3:
 		if was != 3 and gains[SONG] <= OFF and gains[DIM] <= OFF:
 			if _js != null:
-				_js.restart()
+				_js.restart(_half)
 			else:
-				_play_loops(PULSE)          # 들킨 순간이 곡의 첫 박이 된다
+				_play_loops(PULSE, _half)          # 들킨 순간이 곡의 첫 박이 된다
+			_half = not _half
 		hot = true
 	_calm_t = 0.0 if level > 0 else _calm_t + delta
 	if _calm_t > COOL or _down_t > 0.0:
@@ -423,13 +430,14 @@ func _tap(id: String, at: Vector2, cue: String) -> bool:
 	match id:
 		"player_step":
 			if cue == "guard_step":
-				_guard_step(at)
-			else:
-				_agent_step()
+				_guard_step(at)             # 요원의 것은 _feet 가 낸다
 		"player_land":
 			_cue("land")
+			_settle = 0.12
 			if _on_stairs():
 				_cue("tread", -1.0)
+			elif _on_box(_ear):
+				_cue("box", -7.0, Vector2.INF, 0.72)
 		"player_jump":
 			_cue("jump")
 		"player_dash":
@@ -439,10 +447,10 @@ func _tap(id: String, at: Vector2, cue: String) -> bool:
 			_deaf = 1.0
 		"hush_shot":
 			_hush_t = 1.4
+			_cue("hush")
 			_cue("body", -9.0)
-			return false                    # 입을 막은 총소리는 본편의 것을 그대로 쓴다
 		"enemy_patrol_fire":
-			_cue("gshot", _fade(at, 90.0, 640.0, 12.0), at)
+			_cue("gshot", _fade(at, 90.0, 640.0, 9.0), at)
 			_cue("gtail", _fade(at, 220.0, 1000.0, 5.0), at)
 			_deaf = maxf(_deaf, 0.8)
 		"bullet_impact_enemy":
@@ -459,6 +467,10 @@ func _tap(id: String, at: Vector2, cue: String) -> bool:
 			_cue("lamp", _fade(at, 120.0, 900.0, 10.0), at)
 		"enemy_notice":
 			_cue("notice", _fade(at, 200.0, 800.0, 4.0), at)
+		"bestiary_first_seen":
+			_cue("tear", _fade(at, 200.0, 800.0, 6.0), at)        # 거짓 윤곽이 찢긴다(StageNight._tear)
+		"gate_unlock":
+			_cue("gate")
 		"player_hurt":
 			_cue("hurt")
 			_deaf = 1.0
@@ -521,38 +533,68 @@ func _on_stairs() -> bool:
 	var p := get_tree().get_first_node_in_group("player") as Player
 	return p != null and p.stairs.on != null
 
-# 요원의 발소리. 뛰면 크고 천천히 가면 작다.
-func _agent_step() -> void:
-	var p := get_tree().get_first_node_in_group("player") as Player
-	if p == null:
+# 요원의 발소리와, 상자를 넘어온 경비의 발이 땅에 닿는 소리.
+# 요원의 발소리는 그림의 발이 땅을 딛는 순간에 난다. 본편은 0.32초마다 내는데, 조용한 방에서는 발과 소리가 어긋나는 것이 드러난다.
+func _feet(p: Player, delta: float) -> void:
+	if not NightRules.on or _down_t > 0.0:
 		return
-	var pace: float = -15.0 * (1.0 - clampf((absf(p.velocity.x) - 50.0) / 190.0, 0.0, 1.0))
-	if p.stairs.on != null:
-		_cue("tread", -3.0 + pace, Vector2.INF, 1.05)
+	_settle -= delta
+	var rig: HumanRig = p.visual as HumanRig if p != null else null
+	if rig != null:
+		var beat: int = int(rig.phase * 2.0)
+		if beat != _beat and _settle <= 0.0 and p.is_on_floor() and absf(p.velocity.x) > 30.0:
+			_agent_step(p)
+		_beat = beat
+	for e in NightRules.stage.living():
+		if not e.is_on_floor():
+			_aloft[e] = float(_aloft.get(e, 0.0)) + delta
+		elif _aloft.has(e):
+			if float(_aloft[e]) > 0.15:
+				_guard_step(e.global_position, 2.0)
+				if _on_box(e.global_position):
+					_cue("box", _fade(e.global_position, 60.0, 640.0, 14.0) - 7.0, e.global_position, 0.72)
+			_aloft.erase(e)
+
+# 뛰면 크고 천천히 가면 작다. 쇠 계단은 콘크리트보다 조금 크게 울린다.
+func _agent_step(p: Player) -> void:
+	var metal: bool = p.stairs.on != null
+	var fast: float = absf(p.velocity.x) / (Flight.PACE if metal else 1.0)
+	var pace: float = -15.0 * (1.0 - clampf((fast - 50.0) / 190.0, 0.0, 1.0))
+	if metal:
+		_cue("tread", pace - 2.0, Vector2.INF, 1.05)
 	else:
 		_cue("step", pace)
+
+# 운반 상자의 위에 서 있는가.
+func _on_box(at: Vector2) -> bool:
+	var host: Node2D = NightRules.stage.host
+	for h: Dictionary in host._map_data.get("hurdles", []):
+		if absf(at.x - float(h["x"])) < float(h["w"]) * 0.5 + 16.0 and absf(at.y - (host.GROUND_Y - float(h["h"]))) < 10.0:
+			return true
+	return false
 
 func far_step(e: Enemy) -> void:
 	if _up:
 		_guard_step(e.global_position)
 
-# 경비의 발소리. 가까우면 군화가 또렷하고, 멀어지면 높은 소리부터 사라지고 방의 울림이 남는다. 두 판을 거리로 엇바꾼다.
-func _guard_step(at: Vector2) -> void:
+# 경비의 발소리. 가까우면 군화가 또렷하고, 멀어지면 높은 소리부터 사라지고 방의 울림이 남는다. 두 판을 거리로 엇바꾸되
+# 힘의 합이 고르게 섞는다. 그러지 않으면 가운데에서 한 번 작아져, 다가오는 사람이 물러나는 것처럼 들린다.
+func _guard_step(at: Vector2, more: float = 0.0) -> void:
 	var metal: bool = false
 	var haste: float = 0.0
 	var st: StageNight = NightRules.stage
 	for e in st.living():
 		if e.global_position.distance_squared_to(at) < 4.0:
 			metal = e.stairs.on != null
-			haste = 2.0 if absf(e.velocity.x) > NightRules.WALK + 15.0 else 0.0
+			haste = more + (2.0 if absf(e.velocity.x) > NightRules.WALK + 15.0 else 0.0)
 	var far: float = _reach(at)
 	if far > FAR:
 		return
 	var near: float = 1.0 - smoothstep(120.0, 440.0, far)
 	if near > 0.03:
-		_cue("tread" if metal else "gstep", linear_to_db(near) + haste + (2.0 if metal else 0.0), at, 0.9 if metal else 1.0)
+		_cue("tread" if metal else "gstep", linear_to_db(sqrt(near)) + haste + (2.0 if metal else 0.0), at, 0.9 if metal else 1.0)
 	if near < 0.97:
-		_cue("tfar" if metal else "gfar", linear_to_db(1.0 - near) + haste - 15.0 * smoothstep(300.0, FAR, far), at, 0.9 if metal else 1.0)
+		_cue("tfar" if metal else "gfar", linear_to_db(sqrt(1.0 - near)) + haste - 15.0 * smoothstep(300.0, FAR, far), at, 0.9 if metal else 1.0)
 
 # 총알이 벽이나 상자에 박혔다.
 func _wall(at: Vector2) -> void:

@@ -215,12 +215,19 @@ def shot(i: int) -> np.ndarray:
     return out + wet(case, 0.5, n, 1, mono=False) * 0.013
 
 
+def hush(i: int) -> np.ndarray:
+    """등 뒤에서 입을 막고 쏜 총. 예전 소리는 여느 총소리보다도 컸다. 훨씬 작게 두고, 방도 거의 답하지 않게 한다."""
+    dry = load(SFX / "hush_shot.wav")
+    dry = np.interp(np.arange(0, len(dry), [0.985, 1.02][i]), np.arange(len(dry)), dry)
+    return wet(dry / np.abs(dry).max(), 0.05, int(0.60 * R), i)
+
+
 def guard_shot(i: int) -> np.ndarray:
     """경비의 총에서 총구와 가까운 벽의 소리. 멀어지면 이것이 먼저 작아진다."""
     n = int(0.55 * R)
     dry = load(SFX / f"enemy_patrol_fire{i + 1}.wav")
     dry = dry / np.abs(dry).max()
-    out = at_(dry, 0, n) + 0.30 * drop(n, 150, 62, 45, 30)
+    out = at_(dry, 0, n) + 0.70 * drop(n, 165, 66, 42, 24)
     near = ROOMS[i][: int(0.09 * R)].copy() * np.clip(1.5 - np.arange(int(0.09 * R)) / R / 0.06, 0, 1)[:, None]
     return out + conv(out, near, n).mean(1) * 0.55
 
@@ -310,7 +317,7 @@ def guard_step(i: int, far: bool) -> np.ndarray:
     n = int((1.00 if far else 0.66) * R)
     t = np.arange(n) / R
     u = m.r.uniform(0.92, 1.09)
-    heel = m.ring(n, [[78 * u, 0.034, 1.0], [126 * u, 0.028, 0.9], [201 * u, 0.018, 0.7], [334 * u, 0.012, 0.5]])
+    heel = m.ring(n, [[78 * u, 0.034, 0.50], [126 * u, 0.028, 0.75], [201 * u, 0.018, 0.7], [334 * u, 0.012, 0.5]])
     heel += 0.55 * m.noise(n, 230, 1300) * np.exp(-t * 90) + 0.22 * m.noise(n, 1200, 4800) * np.exp(-t * 210)
     toe = 0.55 * m.ring(n, [[112 * u, 0.020, 1.0], [187 * u, 0.015, 0.8]]) + 0.50 * m.noise(n, 380, 2300) * np.exp(-t * 105)
     out = heel + at_(toe * m.r.uniform(0.45, 0.65), m.r.uniform(0.072, 0.098), n)
@@ -445,6 +452,28 @@ def notice(_: int) -> np.ndarray:
     return wet(np.tanh(out * 1.4), 0.30, n, 0, mono=False)
 
 
+def tear(_: int) -> np.ndarray:
+    """VEIL 이 그리지 않은 윤곽이 찢기는 소리. 신호가 토막토막 끊기며 낮아진다. 방이 아니라 귀에 꽂은 기계에서 나는 소리라 울리지 않는다."""
+    m = Made(442)
+    n = int(0.95 * R)
+    t = np.arange(n) / R
+    k = np.arange(n) // int(R / 38)                          # 1초에 서른여덟 번 값이 바뀐다
+    pick = m.r.uniform(0, 1, k.max() + 1)
+    pitch = 1700 * 0.90**k * (0.72 + 0.62 * pick[k])
+    tone = np.tanh(2.2 * np.sin(TAU * np.cumsum(pitch) / R))
+    rough = m.r.uniform(-1, 1, n // 7 + 1)[np.arange(n) // 7] * (0.4 + 0.6 * np.roll(pick, 3)[k])
+    out = filt((0.42 * tone + 0.62 * rough) * (pick[k] > 0.22), 240, 5200, 1)
+    out *= np.minimum(t / 0.003, 1) * np.exp(-t * 4.6)
+    return out + 0.55 * drop(n, 210, 58, 10, 7)
+
+
+def gate(_: int) -> np.ndarray:
+    """문의 빗장이 풀리는 소리. 본편의 소리를 이 방에 놓았다."""
+    dry = load(SFX / "gate_unlock.mp3")
+    dry = np.interp(np.arange(0, len(dry), 0.95), np.arange(len(dry)), dry)
+    return wet(dry / np.abs(dry).max(), 0.28, len(dry) + int(0.8 * R), 2, mono=False)
+
+
 def drip(i: int) -> np.ndarray:
     """멀리서 고인 물에 떨어지는 물방울. 높이가 살짝 올라가며 끝난다."""
     m = Made(430 + i)
@@ -491,7 +520,7 @@ def knock(i: int) -> np.ndarray:
 
 
 BUZZ_RATE = 11025
-BUZZ_DB = -15.0
+BUZZ_DB = -18.0
 
 
 def buzz() -> np.ndarray:
@@ -512,8 +541,9 @@ def buzz() -> np.ndarray:
 # 총알이 몸에 맞는 소리 -23, 벽에 맞는 소리 -20 쯤이다. 총은 그만큼 두고, 정보를 주는 소리(발소리, 맞는 소리)를 올렸다.
 CUES: dict = {
     "shot": [shot, 3, -16.5, 2, 96],
-    "gshot": [guard_shot, 3, -19.0, 1, 80],
-    "gtail": [guard_tail, 3, -27.0, 2, 80],
+    "hush": [hush, 2, -23.5, 1, 80],
+    "gshot": [guard_shot, 3, -16.5, 1, 80],
+    "gtail": [guard_tail, 3, -25.0, 2, 80],
     "body": [hit_body, 3, -19.0, 1, 64],
     "vest": [hit_vest, 3, -19.5, 1, 64],
     "wall": [hit_wall, 3, -21.5, 1, 80],
@@ -528,10 +558,12 @@ CUES: dict = {
     "dash": [dash, 2, -26.0, 1, 64],
     "fall": [body, 3, -23.0, 1, 64],
     "lamp": [lamp, 1, -17.5, 2, 96],
-    "hurt": [hurt, 2, -18.0, 2, 80],
+    "hurt": [hurt, 2, -19.5, 2, 80],
     "down": [down, 1, -18.0, 2, 80],
     "whiz": [whiz, 2, -24.0, 1, 80],
     "notice": [notice, 1, -22.0, 2, 96],
+    "tear": [tear, 1, -22.0, 1, 80],
+    "gate": [gate, 1, -24.0, 2, 80],
     "drip": [drip, 4, -34.0, 2, 64],
     "groan": [groan, 3, -35.0, 2, 56],
     "knock": [knock, 2, -35.0, 2, 56],
