@@ -187,9 +187,14 @@ def worn(mask: np.ndarray, base: np.ndarray, scale: float, seed: int, keep: floa
     return mask * chips * thin
 
 
-def painted(c: np.ndarray, base: np.ndarray, m: np.ndarray, col: np.ndarray) -> np.ndarray:
-    """바탕색을 칠의 색으로 바꾼다. 받는 빛은 그대로이므로 이음매의 그늘과 등의 빛이 칠 위에도 남는다."""
+def painted(c: np.ndarray, base: np.ndarray, m: np.ndarray, col: np.ndarray, even: float = 0.0) -> np.ndarray:
+    """바탕색을 칠의 색으로 바꾼다. 받는 빛은 그대로이므로 이음매의 그늘과 등의 빛이 칠 위에도 남는다.
+    even 은 칠 위에서 등에 가까운 데와 먼 데의 차이를 줄이는 몫이다. 제목의 첫 글자가 어둠에 묻히지 않게 한다."""
     light = c / np.maximum(base, 0.035)
+    if even > 0.0:
+        l = np.maximum(cv2.GaussianBlur(light @ bake.LUM, (0, 0), 6.0), 1e-4)
+        top = float(np.percentile(l[m > 0.5], 85))
+        light = light * np.clip((top / l) ** even, 1.0, 2.0)[..., None]
     return c * (1.0 - m[..., None]) + light * col * m[..., None]
 
 
@@ -220,13 +225,37 @@ def lit(name: str) -> tuple[np.ndarray, np.ndarray]:
     return np.maximum(raw[..., :3], 0.0), np.clip(raw[..., 3:4], 0.0, 1.0)
 
 
+MOON_AT, MOON_R = (1132.0, 118.0), 33.0                            # TitleScene.gd 의 하늘에 적힌 달과 같다
+
+
+def moonlit(c: np.ndarray, m: dict) -> np.ndarray:
+    """구운 달은 납작한 원판이다. 오른쪽 위에서 빛을 받는 둥근 그늘과 달무리를 더하고, 달무리에 묻힐 별을 지운다."""
+    x = (m["x"] + (np.arange(m["w"], dtype=np.float32) + 0.5) / m["scale"] - MOON_AT[0]) / MOON_R
+    y = (m["y"] + (np.arange(m["h"], dtype=np.float32) + 0.5) / m["scale"] - MOON_AT[1])[:, None] / MOON_R
+    r = np.sqrt(x * x + y * y)
+    out = ramp(r, 1.05, 1.12)
+    sky = cv2.GaussianBlur(c * out[..., None], (0, 0), 14.0) / np.maximum(cv2.GaussianBlur(out, (0, 0), 14.0), 1e-3)[..., None]
+    face = 1.0 - ramp(r, 0.92, 0.95)
+    disc = cv2.GaussianBlur(c * face[..., None], (0, 0), 1.5) / np.maximum(cv2.GaussianBlur(face, (0, 0), 1.5), 1e-3)[..., None]
+    mean = c[r < 0.9].mean(0)
+    to = 0.42 * x - 0.30 * y + 0.86 * np.sqrt(np.maximum(1.0 - r * r, 0.0))
+    shade = ramp(to, 0.0, 0.62) * (1.0 - ramp(r, 0.985, 1.015))
+    past = np.maximum(r - 1.0, 0.0)
+    ring = mean * (0.085 * np.exp(-past * 2.2) + 0.030 * np.exp(-past * 0.55))[..., None]
+    near = 1.0 - ramp(r, 1.4, 3.2)
+    c = c * (1.0 - near[..., None]) + sky * near[..., None]
+    return c * (1.0 - shade[..., None]) + 1.22 * disc * shade[..., None] + ring
+
+
 def finished(name: str) -> tuple[np.ndarray, np.ndarray]:
     """칠까지 마친 빛(선형)과 덮은 정도"""
     c, al = lit(name)
     m = meta(name)
     if name == "wall":
         base = bake.read(raw_dir(), name, "base")[..., :3]
-        c = painted(c, base, worn(logo_mask(m), base, m["scale"], 5, 0.155), PAINT)
+        c = painted(c, base, worn(logo_mask(m), base, m["scale"], 5, 0.155), PAINT, 0.36)
+    elif name == "sky":
+        c = moonlit(c, m)
     elif name in ("mid", "sweep"):
         base = bake.read(raw_dir(), name, "base")[..., :3]
         c = painted(c, base, worn(seven(m), base, m["scale"], 23, 0.13), PAINT * 0.62)
@@ -260,7 +289,7 @@ def calm(m: dict, name: str) -> np.ndarray:
     if name == "roof":                                             # 새 소식이 놓이는 옥상 바닥
         text = ramp(x, 890.0, 926.0) * (1.0 - ramp(x, 1190.0, 1250.0)) * ramp(y, 608.0, 636.0) * (1.0 - ramp(y, 682.0, 712.0))
         return (1.0 - 0.55 * text).astype(np.float32)
-    wall = 1.0 - 0.55 * ramp(y, 232.0, 300.0) * (1.0 - ramp(x, 436.0, 470.0)) * (1.0 - ramp(y, 520.0, 640.0) * (1.0 - ramp(x, -140.0, -20.0)))
+    wall = 1.0 - 0.55 * ramp(y, 234.0, 278.0) * (1.0 - ramp(x, 436.0, 470.0)) * (1.0 - ramp(y, 520.0, 640.0) * (1.0 - ramp(x, -140.0, -20.0)))
     road = 1.0 - 0.94 * ramp(y, STREET + 22.0, STREET + 78.0) + 0.10 * ramp(y, STREET + 232.0, STREET + 300.0)
     return (wall * road).astype(np.float32)
 
@@ -321,27 +350,27 @@ def cmd_draft(a: argparse.Namespace) -> int:
 
 # 그리는 차례. [이름, 층, 갈래(pic 그림, light 더하는 빛), 더할 바탕, 가장자리를 지우는 폭(왼쪽, 위, 오른쪽, 아래), 쓰는 자리, 화질]
 SHEET: list[tuple] = [
-    ("sky", "far", "pic", "", (0, 0, 0, 0), "home", 88),
-    ("mid", "mid", "pic", "", (0, 0, 0, 0), "home", 82),
-    ("air", "mid", "light", "mid", (0, 0, 0, 0), "home", 90),
-    ("sweep", "mid", "light", "mid", (0, 0, 0, 0), "home", 76),
-    ("fill", "near", "pic", "", (0, 0, 0, 0), "way", 62),
-    ("edge", "near", "pic", "", (0, 0, 0, 0), "way", 62),
-    ("board", "near", "pic", "", (16, 16, 16, 16), "board", 78),
-    ("wall", "near", "pic", "", (16, 16, 0, 16), "home", 84),
-    ("eye0", "near", "light", "wall", (30, 30, 30, 30), "home", 80),
-    ("eye1", "near", "light", "wall", (30, 30, 30, 30), "home", 80),
-    ("roof", "near", "pic", "", (0, 0, 0, 0), "home", 82),
-    ("agent", "near", "pic", "", (0, 0, 0, 0), "home", 88),
-    ("doors", "near", "pic", "", (16, 16, 150, 16), "doors", 80),
-    ("door0", "near", "light", "doors", (60, 40, 120, 30), "doors", 78),
-    ("core0", "near", "light", "doors", (0, 0, 0, 0), "doors", 82),
-    ("door1", "near", "light", "doors", (120, 40, 60, 30), "doors", 78),
-    ("core1", "near", "light", "doors", (0, 0, 0, 0), "doors", 82),
-    ("open0", "near", "pic", "", (70, 40, 70, 60), "doors", 80),
-    ("open1", "near", "pic", "", (70, 40, 70, 60), "doors", 80),
-    ("eye2", "near", "light", "doors", (40, 40, 40, 40), "doors", 78),
-    ("back", "", "pic", "", (0, 0, 0, 0), "", 88),
+    ("sky", "far", "pic", "", (0, 0, 0, 0), "home", 97),
+    ("mid", "mid", "pic", "", (0, 0, 0, 0), "home", 91),
+    ("air", "mid", "light", "mid", (0, 0, 0, 0), "home", 99),
+    ("sweep", "mid", "light", "mid", (0, 0, 0, 0), "home", 85),
+    ("fill", "near", "pic", "", (0, 0, 0, 0), "way", 71),
+    ("edge", "near", "pic", "", (0, 0, 0, 0), "way", 71),
+    ("board", "near", "pic", "", (16, 16, 16, 16), "board", 87),
+    ("wall", "near", "pic", "", (16, 16, 0, 16), "home", 93),
+    ("eye0", "near", "light", "wall", (30, 30, 30, 30), "home", 89),
+    ("eye1", "near", "light", "wall", (30, 30, 30, 30), "home", 89),
+    ("roof", "near", "pic", "", (0, 0, 0, 0), "home", 91),
+    ("agent", "near", "pic", "", (0, 0, 0, 0), "home", 97),
+    ("doors", "near", "pic", "", (16, 16, 150, 16), "doors", 89),
+    ("door0", "near", "light", "doors", (60, 40, 120, 30), "doors", 87),
+    ("core0", "near", "light", "doors", (0, 0, 0, 0), "doors", 91),
+    ("door1", "near", "light", "doors", (120, 40, 60, 30), "doors", 87),
+    ("core1", "near", "light", "doors", (0, 0, 0, 0), "doors", 91),
+    ("open0", "near", "pic", "", (70, 40, 70, 60), "doors", 89),
+    ("open1", "near", "pic", "", (70, 40, 70, 60), "doors", 89),
+    ("eye2", "near", "light", "doors", (40, 40, 40, 40), "doors", 87),
+    ("back", "", "pic", "", (0, 0, 0, 0), "", 97),
 ]
 
 
