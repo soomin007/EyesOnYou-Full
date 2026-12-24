@@ -237,7 +237,7 @@ func _lab() -> void:
 	k.solid(Vector3(LAB.x - 4.0, 200.0, LAB_BACK), Vector3(LAB.x, gy, f), Kit.M.PLAIN, {"tint": WALL * 0.9, "b": Vector4(0.5, 0.0, 0.0, 0.0), "takes": true, "seed": 72}, {"sides": "r"})
 	k.solid(Vector3(LAB.y, 200.0, LAB_BACK), Vector3(LAB.y + 4.0, gy, f), Kit.M.PLAIN, {"tint": WALL * 0.9, "b": Vector4(0.5, 0.0, 0.0, 0.0), "takes": true, "seed": 73}, {"sides": "l"})
 	k.unseen()
-	k.block(Vector3(LAB.x, gy - 2.0, LAB_BACK), Vector3(LAB.y, gy + 10.0, f), Kit.M.PLAIN, {"tint": Color(0.16, 0.17, 0.165), "takes": false})
+	k.block(Vector3(LAB.x, gy - 2.0, LAB_BACK), Vector3(LAB.y, gy - 0.6, f), Kit.M.PLAIN, {"tint": Color(0.16, 0.17, 0.165), "takes": false})      # 복도의 바닥보다 위에 얇게 깐다. 바닥을 품게 두면 벽 밑으로 이어진 바닥이 시험실의 등을 받아 벽의 발치에 밝은 줄이 샌다
 	k.block(Vector3(LAB.x, 190.0, LAB_BACK), Vector3(LAB.y, 226.0, f), Kit.M.PLAIN, {"tint": Color(0.20, 0.22, 0.21), "takes": false})
 	k.unfold()
 	_bench()
@@ -339,7 +339,7 @@ func _panes() -> void:
 		var z: float = float(BAYS[i][2])
 		if i == 2:      # 칠하다 만 창. 왼쪽 위에서 시작해 반쯤 밀다가 그만두었다
 			c.blackout(w, z - 8.0, {"open": true, "reach": [0.86, 0.74, 0.80, 0.58, 0.62, 0.40, 0.46, 0.30, 0.22, 0.34], "drips": 9})
-			c.sash(w.position.x, w.end.x, w.position.y, w.end.y, z, [], [], {"wide": 8.0, "deep": 12.0})
+			_frame(w, z)
 			continue
 		c.blackout(w, z + 1.0, {"glow": [0.80, 0.0, 0.0, 0.0][i], "thin": [0.45, 0.0, 0.0, 0.0][i]})
 		c.sash(w.position.x, w.end.x, w.position.y, w.end.y, z + 4.0, [lerpf(w.position.x, w.end.x, [0.62, 0.36, 0.0, 0.5][i])], [], {"wide": 8.0, "deep": 8.0})
@@ -350,6 +350,18 @@ func _panes() -> void:
 	k.put(Kit.S.BOX, Vector3(w4.get_center().x + 21.0, w4.get_center().y + 1.0, z4 + 2.0), Vector3(w4.size.x * 0.5 - 6.0, w4.size.y * 0.5 + 7.0, 1.4), Kit.M.PAINT, {"rot": Vector3(0.0, 0.0, 1.1), "tint": Seal.IRON * 1.30, "wear": 0.58, "r": 0.5, "b": Vector4(1.0, 0.0, 0.0, 1.0), "takes": true, "seed": 33})
 	for e in [[-0.9, -0.82], [0.9, -0.82], [-0.9, 0.86], [0.9, 0.86], [0.02, -0.86], [0.0, 0.88]]:
 		c.disc(Vector3(w4.get_center().x + 21.0 + float(e[0]) * (w4.size.x * 0.5 - 6.0), w4.get_center().y + 1.0 + float(e[1]) * (w4.size.y * 0.5 + 7.0) + float(e[0]) * 2.0, z4 + 4.0), 3.0, 1.2, Kit.M.PAINT, {"tint": Seal.IRON * 0.9, "wear": 0.7})
+	k.uncard()
+
+# 불 켜진 방으로 난 창의 틀. 벽에 덧댄 테와 구멍에 끼운 테를 따로 놓는다. 벽 속에 묻힌 면은 뒷방의 등을 그대로 받아 하얗게 구워지고, 그 빛이 틀의 가장자리로 새어 가는 줄이 된다
+func _frame(w: Rect2, z: float) -> void:
+	k.card(z + 3.0)
+	var tint: Color = Cool.MACHINE * 1.1
+	var a: Vector2 = w.position
+	var b: Vector2 = w.end
+	for e in [[a - Vector2(3.0, 3.0), Vector2(b.x + 3.0, a.y + 5.0)], [Vector2(a.x - 3.0, b.y - 5.0), b + Vector2(3.0, 3.0)], [Vector2(a.x - 3.0, a.y + 5.0), Vector2(a.x + 5.0, b.y - 5.0)], [Vector2(b.x - 5.0, a.y + 5.0), Vector2(b.x + 3.0, b.y - 5.0)]]:
+		p.plate(Vector3((e[0] as Vector2).x, (e[0] as Vector2).y, z + 0.1), Vector3((e[1] as Vector2).x, (e[1] as Vector2).y, z + 3.0), tint, 0.3)
+	for e in [[a, Vector2(b.x, a.y + 5.0)], [Vector2(a.x, b.y - 5.0), b], [Vector2(a.x, a.y + 5.0), Vector2(a.x + 5.0, b.y - 5.0)], [Vector2(b.x - 5.0, a.y + 5.0), Vector2(b.x, b.y - 5.0)]]:
+		p.plate(Vector3((e[0] as Vector2).x + 0.2, (e[0] as Vector2).y + 0.2, z - 9.0), Vector3((e[1] as Vector2).x - 0.2, (e[1] as Vector2).y - 0.2, z + 0.6), tint, 0.3)
 	k.uncard()
 
 # ── 덕트 ──────────────────────────────────────────────────
