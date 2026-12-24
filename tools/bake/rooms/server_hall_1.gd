@@ -69,7 +69,7 @@ func zones() -> Dictionary:
 	return {
 		"mid": {"scale": 1.0, "spp": 72, "far": 9000.0, "together": 0.006, "lights": G.AISLE | G.FAN | G.HALL | G.FILL},
 		"lane": {"scale": 1.1, "spp": 72, "far": 9000.0, "lights": G.AISLE | G.HALL | G.FILL},
-		"near": {"scale": 1.5, "spp": 72},
+		"near": {"scale": 1.4, "spp": 72},
 		"lit": {"scale": 1.6, "spp": 72},
 		"low": {"scale": 1.0, "spp": 64, "lights": G.LOW, "fog_lights": 0},
 	}
@@ -80,10 +80,10 @@ func beams() -> Array:
 	for i in AISLES.size():
 		var e: Array = AISLES[i]
 		var c: float = (float(e[0]) + float(e[1])) * 0.5
-		out.append({"name": "aisle_%d" % i, "from": Vector3(c, 300.0, float(e[2]) + 10.0), "to": Vector3(c, 470.0, FRONT + 40.0), "wide": 22.0, "fog_lights": G.AISLE, "fog": 0.0070,
+		out.append({"name": "aisle_%d" % i, "from": Vector3(c, 300.0, float(e[2]) + 10.0), "to": Vector3(c, 470.0, FRONT + 40.0), "wide": 22.0, "fog_lights": G.AISLE, "fog": 0.0200,
 			"behind": -6000.0, "stop": float(e[2]), "near": FRONT - 20.0, "soft": [40.0, 40.0, 40.0], "order": [[float(e[2]) + 14.0, 0.5], [-640.0, 0.5]]})
 		# 유리를 지나 복도 바닥으로 눕는 빛
-		out.append({"name": "fan_%d" % i, "from": Vector3(c, 224.0, FRONT - 130.0), "to": Vector3(c, 600.0, -96.0), "wide": 24.0, "fog_lights": G.FAN, "fog": 0.0010,
+		out.append({"name": "fan_%d" % i, "from": Vector3(c, 224.0, FRONT - 130.0), "to": Vector3(c, 600.0, -96.0), "wide": 24.0, "fog_lights": G.FAN, "fog": 0.0026,
 			"behind": BACK, "stop": BACK - 40.0, "near": EDGE, "soft": [30.0, 30.0, 40.0], "order": [[-124.0, 1.0]]})
 	return out
 
@@ -188,7 +188,7 @@ func _piers() -> void:
 
 func _decks() -> void:
 	# 매단 발판: [봉의 x 들(왼쪽 끝에서 잰 것), 간선에서 가닥이 내려오는 자리와 들어가는 쪽]
-	var how: Array = [[[26.0, 190.0], [24.0, 1.0]], [[22.0, 172.0], []], [[30.0, 188.0], [160.0, -1.0]], [[28.0, 170.0], []], [[24.0, 186.0], [30.0, 1.0]], [[26.0, 176.0], [150.0, -1.0]], [[34.0, 194.0], []], [[24.0, 184.0], [28.0, 1.0]]]
+	var how: Array = [[[26.0, 190.0], [24.0, 1.0]], [[22.0, 172.0], []], [[30.0, 188.0], [160.0, -1.0]], [[28.0, 170.0], []], [[24.0, 186.0], [30.0, 1.0]], [[26.0, 176.0], [16.0, 1.0]], [[34.0, 194.0], []], [[24.0, 184.0], [28.0, 1.0]]]
 	var i: int = 0
 	for e in D:
 		if e.z > 500.0:

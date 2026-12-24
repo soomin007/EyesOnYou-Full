@@ -335,7 +335,7 @@ func _basket(x0: float, x1: float, y: float, z: float, n0: int, n1: int) -> void
 func bed(x0: float, x1: float, y: float, y1: float, back: float, edge: float) -> void:
 	k.solid(Vector3(x0, y, back), Vector3(x1, y + 12.0, edge), Kit.M.PLAIN, {"tint": CAB * 0.9, "r": 0.0, "takes": false, "b": Vector4(0.0, 0.6, 0.0, 0.0)}, {"sides": "t", "lip": false})
 	k.block(Vector3(x0, y - 80.0, back - 6.0), Vector3(x1, y + 4.0, back), Kit.M.PLAIN, flat(CAB * 0.4))
-	_core(Vector3(x0, y, back), Vector3(x1, y1, edge), Kit.M.CONCRETE, {"tint": Color(0.030, 0.034, 0.045), "b": Vector4(236.0, 128.0, 0.8, 0.8), "seed": 45})
+	_core(Vector3(x0, y, edge - 3.0), Vector3(x1, y1, edge), Kit.M.CONCRETE, {"tint": Color(0.030, 0.034, 0.045), "b": Vector4(236.0, 128.0, 0.8, 0.8), "seed": 45})
 
 # 천장판. 어두운 흡음판이 길게 이어지고 판과 판 사이에 골이 있다. 단면 위는 어둠으로 채운다. y 는 아랫면이다.
 func ceiling(x0: float, x1: float, y: float, back: float, edge: float, tone: float = 1.0) -> void:
@@ -421,7 +421,7 @@ func trunk_line(x0: float, x1: float, y: float, top: float, layers: Array, at: A
 		for s in e[1]:
 			var r: float = float(s[2])
 			var q: float = h + r
-			var o: Dictionary = {"tint": CORD * d.randf_range(1.1, 3.4), "r": 0.1}
+			var o: Dictionary = {"tint": CORD * d.randf_range(1.8, 5.6), "r": 0.1}
 			var bend: float = d.randf_range(24.0, 40.0)
 			var x: float = x0 if str(s[1]) == "s" else float(s[0])
 			laid.append([x, q, r, o, bend, str(s[1]), float(s[3]) if s.size() > 3 else 0.0])
@@ -502,7 +502,7 @@ func tray_deck(x0: float, x1: float, y: float, top: float, at: Array, drop: Arra
 		k.bar(Kit.S.CYL, Vector3(a, y + 17.4 + d.randf_range(0.0, 3.6), -30.0 - 2.0 * float(i)), Vector3(b, y + 17.4 + d.randf_range(0.0, 3.6), -30.0 - 2.0 * float(i)), r, r, Kit.M.RUBBER, {"tint": CORD * d.randf_range(0.7, 1.7)})
 	k.uncard()
 	for x in at:
-		k.solid(Vector3(float(x) - 2.4, y + 21.6, Z0 - 4.0), Vector3(float(x) + 2.4, y + 26.0, Z1 - 3.0), Kit.M.PLAIN, flat(CAB * 1.4), {"sides": "b"})
+		k.solid(Vector3(float(x) - 2.4, y + 21.6, Z0 - 4.0), Vector3(float(x) + 2.4, y + 26.0, Z1 - 3.0), Kit.M.PLAIN, flat(CAB * 1.4), {"sides": "lr"})
 		for z in [Z0 - 2.0, Z1 - 5.0]:
 			k.card(float(z))
 			k.block(Vector3(float(x) - 1.1, top, float(z) - 1.1), Vector3(float(x) + 1.1, y + 28.0, float(z) + 1.1), Kit.M.PLAIN, flat(CAB * 0.9))
@@ -564,3 +564,129 @@ func steel_door(x0: float, x1: float, top: float, foot: float, z: float) -> void
 	k.block(Vector3(x1 - 12.0, foot - 48.0, z + 3.0), Vector3(x1 - 7.0, foot - 40.0, z + 4.4), Kit.M.PLAIN, flat(CAB * 2.2))
 	k.block(Vector3(x1 - 20.0, foot - 45.4, z + 4.0), Vector3(x1 - 8.0, foot - 43.0, z + 5.6), Kit.M.PLAIN, flat(CAB * 3.2))
 	k.uncard()
+
+# ── 스위치룸: 패치 패널과 광섬유 ───────────────────────────────
+
+# 패치 패널을 채운 열린 랙 한 칸. 위쪽은 같은 높이로 늘어선 패널이고, 요원이 걷는 높이의 아래쪽은 민 문짝이다. z 는 앞면, low 는 패널이 끝나고 문짝이 시작하는 높이다.
+# lit 는 켜진 포트의 무리마다 [몇째 단, 왼쪽에서 잰 몫 0~1, 몇 개] 다. 돌려주는 것은 광섬유가 꽂힐 수 있는 단의 높이들이다.
+func patch_frame(x0: float, x1: float, top: float, foot: float, z: float, low: float, lit: Array = [], tone: float = 1.9) -> Array:
+	const PITCH: float = 29.0
+	var d: RandomNumberGenerator = dice(Vector3(x0, top, z))
+	var rows: Array = []
+	k.mass(Vector3(x0, top, z - 40.0), Vector3(x1, foot, z), {"sides": "lr", "tol": 14.0, "hollow": true})
+	k.block(Vector3(x0 + 1.0, top + 1.0, z - 40.0), Vector3(x1 - 1.0, foot, z - 11.0), Kit.M.PLAIN, flat(CAB * tone * 0.34))
+	for e in [[x0, x0 + 7.0], [x1 - 7.0, x1]]:
+		k.block(Vector3(float(e[0]), top, z - 40.0), Vector3(float(e[1]), foot, z), Kit.M.PLAIN, flat(CAB * tone * 1.12))
+	k.block(Vector3(x0, top, z - 40.0), Vector3(x1, top + 6.0, z), Kit.M.PLAIN, flat(CAB * tone * 1.12))
+	var y: float = top + 13.0
+	var shade: float = 1.0
+	var i: int = 0
+	while y + 23.0 < low:
+		if d.randf() < 0.3:
+			shade = d.randf_range(0.88, 1.10)
+		if i > 0 and i % 5 == 3 + int(x0) % 2:      # 케이블을 눕히는 빈 단
+			k.block(Vector3(x0 + 8.0, y + 17.0, z - 11.0), Vector3(x1 - 8.0, y + 21.0, z - 3.0), Kit.M.PLAIN, flat(CAB * tone * 0.7))
+		else:
+			k.block(Vector3(x0 + 7.6, y, z - 11.0), Vector3(x1 - 7.6, y + 24.0, z - 3.0), Kit.M.PLAIN, flat(CAB * tone * shade))
+			k.block(Vector3(x0 + 15.0, y + 9.6, z - 5.0), Vector3(x1 - 15.0, y + 13.4, z - 2.6), Kit.M.PLAIN, flat(CAB * tone * 0.36))      # 포트가 늘어선 줄
+			rows.append(y + 11.5)
+		y += PITCH
+		i += 1
+	var lamps: Array = []
+	for e in lit:
+		if int(e[0]) >= rows.size():
+			continue
+		var a: float = lerpf(x0 + 20.0, x1 - 60.0, float(e[1]))
+		for n in int(e[2]):
+			if d.randf() < 0.2:
+				continue
+			lamps.append([Vector3(a + 6.6 * float(n), float(rows[int(e[0])]), z + 1.4), d.randf_range(0.5, 1.0)])
+	var mid: float = (x0 + x1) * 0.5 if x1 - x0 > 190.0 else x1 - 7.6
+	for e in [[x0 + 7.6, mid - 0.8], [mid + 0.8, x1 - 7.6]]:
+		if float(e[1]) - float(e[0]) < 20.0:
+			continue
+		k.block(Vector3(float(e[0]), low, z - 11.0), Vector3(float(e[1]), foot - 12.0, z - 2.6), Kit.M.PLAIN, flat(CAB * tone * 0.96))
+		k.block(Vector3(float(e[1]) - 10.0, low + 46.0, z - 3.0), Vector3(float(e[1]) - 7.6, low + 72.0, z - 1.4), Kit.M.PLAIN, flat(CAB * tone * 1.7))
+	k.block(Vector3(x0, foot - 11.0, z - 30.0), Vector3(x1, foot + 0.4, z - 5.0), Kit.M.PLAIN, black())
+	k.close()
+	if not lamps.is_empty():      # 켜진 포트. 뒤의 것은 가라앉아 그려지므로 자리를 따로 두어 번지는 빛을 얹는다(look.json 의 lit)
+		var was: String = k.zone
+		k.zone = "lit"
+		k.card(z + 1.4)      # 랙의 앞면보다 앞에 두어야 랙에 덮이지 않는다
+		for e in lamps:
+			k.put(Kit.S.BOX, e[0], Vector3(1.8, 1.3, 0.5), Kit.M.GLOW, {"tint": LIT, "b": Vector4(float(e[1]), 0.0, 0.0, 0.0), "takes": false})
+		k.uncard()
+		k.zone = was
+	return rows
+
+# 광섬유 가닥들. 패널에서 나와 처지면서 한 자리로 모인다. from 은 [x, y] 들, to 는 모이는 자리, spread 는 모인 다발의 반 높이, layers 는 가닥을 나눠 담는 깊이들이다.
+func strands(from: Array, to: Vector2, spread: float, layers: Array, o: Dictionary = {}) -> void:
+	var list: Array = from.duplicate()
+	list.sort_custom(func(a: Array, b: Array) -> bool: return (float(a[1]) - to.y) / maxf(60.0, to.x - float(a[0])) < (float(b[1]) - to.y) / maxf(60.0, to.x - float(b[0])))      # 위에서 온 가닥은 위로, 아래에서 온 가닥은 아래로 들어가 서로 얽히지 않는다
+	var d: RandomNumberGenerator = dice(Vector3(to.x, to.y, float(list.size())))
+	for q in layers.size():
+		var z: float = float(layers[q])
+		k.card(z)
+		for i in list.size():
+			if i % layers.size() != q:
+				continue
+			var e: Array = list[i]
+			var a := Vector3(float(e[0]), float(e[1]), z)
+			var b := Vector3(to.x, to.y + lerpf(-spread, spread, (float(i) + 0.5) / float(list.size())), z)
+			var long_: float = b.x - a.x
+			p.sag(a, b, 10.0 + long_ * d.randf_range(0.022, 0.060), d.randf_range(0.72, 1.05), Color(0.330, 0.368, 0.460) * d.randf_range(0.75, 1.8))
+			if bool(o.get("plug", true)):
+				k.block(a - Vector3(2.0, 3.4, 1.0), a + Vector3(1.6, 3.4, 1.0), Kit.M.PLAIN, flat(TOPS * 0.7))
+		k.uncard()
+
+# 벽의 둥근 인입구. 벽에 낸 네모난 구멍(반 크기 half)을 둥근 구멍이 난 판으로 메우고, 속으로 들어가며 좁아지는 테를 두 겹 더 둔다. c 는 가운데, r 은 구멍의 반지름, z 는 벽의 앞면이다.
+func round_port(c: Vector2, r: float, half: float, z: float, tint: Color) -> void:
+	var at := Vector3(c.x, c.y, z)
+	k.card(z + 5.0)
+	k.put(Kit.S.TUBE, at + Vector3(0.0, 0.0, 2.0), Vector3(r + 17.0, 5.0, r + 17.0), Kit.M.PAINT, {"rot": Vector3(90.0, 0.0, 0.0), "tint": tint * 1.25, "wear": 0.2, "r": 0.8, "a": Vector4(17.0, 0.0, 0.0, 0.0), "b": Vector4(0.4, 0.0, 0.0, 0.0)})
+	for i in 12:
+		var t: float = TAU * (float(i) + 0.5) / 12.0
+		disc_front(at + Vector3((r + 8.5) * cos(t), (r + 8.5) * sin(t), 7.4), 2.6, 1.2, tint * 0.6)
+	k.uncard()
+	var rings: Array = [[z, r + 1.0, 0.9], [z - 18.0, r - 2.0, 0.7], [z - 38.0, r - 6.0, 0.9]]
+	for e in rings:
+		k.card(float(e[0]))
+		k.put(Kit.S.HOLED, Vector3(c.x, c.y, float(e[0]) - 4.0), Vector3(half + 3.0, half + 3.0, 4.0), Kit.M.PLAIN, {"tint": tint * float(e[2]), "r": 0.4, "takes": true, "a": Vector4(0.0, 0.0, float(e[1]), 0.0), "b": Vector4(0.0, 0.6, 0.0, 0.0)})
+		k.uncard()
+
+# 앞을 보는 작은 원판
+func disc_front(at: Vector3, r: float, half: float, tint: Color) -> void:
+	k.put(Kit.S.CYL, at, Vector3(r, half, r), Kit.M.PLAIN, flat(tint, {"rot": Vector3(90.0, 0.0, 0.0)}))
+
+# 랙의 기둥에서 뻗은 두 팔에 얹은 스위치 섀시. 넓은 몸통의 윗면이 발판이다. y 는 밟는 윗면, wall 은 팔이 박힌 면의 z, at 은 팔의 x 다.
+func chassis(x0: float, x1: float, y: float, wall: float, at: Array) -> void:
+	const Z0: float = -60.0
+	const Z1: float = 6.4
+	var was: int = k._p.size()
+	_deck(x0, x1, y, Z0, Z1, {"solid": true})
+	settle(was)
+	var d: RandomNumberGenerator = dice(Vector3(x0, y, x1))
+	k.mass(Vector3(x0 + 5.0, y + 4.0, Z0 + 3.0), Vector3(x1 - 5.0, y + 48.0, Z1 - 6.0), {"sides": "lr", "tol": 7.0})
+	k.block(Vector3(x0 + 5.0, y + 4.0, Z0 + 3.0), Vector3(x1 - 5.0, y + 48.0, Z1 - 9.0), Kit.M.PLAIN, flat(CAB * 0.9, {"r": 0.8}))
+	for j in 2:
+		var h: float = y + 9.0 + 19.0 * float(j)
+		var x: float = x0 + 10.0
+		while x < x1 - 14.0:
+			var e: float = minf(x1 - 10.0, x + [38.0, 57.0, 76.0][d.randi() % 3])
+			if x1 - 10.0 - e < 24.0:
+				e = x1 - 10.0
+			k.block(Vector3(x + 0.7, h, Z1 - 10.0), Vector3(e - 0.7, h + 16.6, Z1 - 7.0), Kit.M.PLAIN, flat(CAB * d.randf_range(1.45, 1.8)))
+			k.block(Vector3(x + 5.0, h + 6.0, Z1 - 8.0), Vector3(e - 5.0, h + 9.6, Z1 - 6.6), Kit.M.PLAIN, black())
+			x = e
+	k.close()
+	was = k._p.size()
+	for e in at:
+		var x: float = float(e)
+		bar(Vector3(x, y + 51.0, wall), Vector3(x, y + 51.0, Z1 - 12.0), 3.0, 3.2, CAB * 1.7)
+		bar(Vector3(x, y + 104.0, wall + 2.0), Vector3(x, y + 54.0, Z0 + 16.0), 2.6, 2.8, CAB * 1.5)
+		k.card(wall + 1.6)
+		k.block(Vector3(x - 6.0, y + 42.0, wall), Vector3(x + 6.0, y + 60.0, wall + 2.4), Kit.M.PLAIN, flat(CAB * 1.4))
+		k.block(Vector3(x - 6.0, y + 94.0, wall), Vector3(x + 6.0, y + 112.0, wall + 2.4), Kit.M.PLAIN, flat(CAB * 1.4))
+		k.uncard()
+	settle(was)
+	p.railing(x0 + 1.0, x1 - 1.0, y, Z0 + 3.0, 33.0, 58.0, Color(0.024, 0.028, 0.038), 1.2, true)
