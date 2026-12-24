@@ -75,8 +75,8 @@ var lo: Color
 var met: Color
 var lamp: Color
 var dark: bool = false                  # 불이 꺼진 방인가
-var edges: Array[PackedVector2Array] = []   # 불이 꺼진 방에서 VEIL 이 따라 그을 윤곽
 var falls: Array = []                   # 불이 꺼진 방에 바깥에서 떨어지는 빛 [천장에서의 x, 바닥에서의 x, 폭]
+var edges: Array[PackedVector2Array] = []   # 불이 꺼진 방에서 VEIL 이 따라 그을 윤곽
 
 func _init(painter: MeshPainter, r: RandomNumberGenerator) -> void:
 	p = painter

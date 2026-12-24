@@ -80,23 +80,6 @@ RULES: dict[str, str] = {
 # rules 는 그 방에서 새로 겪는 규칙이다. 위의 RULES 와 같은 말로 적고 check 가 함께 돌린다.
 # falls 와 lost 는 odds 로 잰 쓰러진 횟수와 잃은 체력(만남을 모두 더한 평균)이 들어야 할 범위다. 막과 위험도에 맞춰 정한다.
 ROOMS: dict[str, dict] = {
-    "parking_lot": {
-        "ways": {
-            # 아래층. 스킬 없이 뒤로만 붙어 여섯을 쓰러뜨리고, 등을 깨서 둘을 불러낸 다음 그 위의 발판으로 건너가 뒤에 내려선다. 마지막 하나만 앞에서 쏜다
-            "floor": """wait 0.5; chase 0 8; until toward 1 6; until away 1 6; chase 1 6; go 1170; leap 1240; until floor 2; until lamp 3; tap attack; wait 0.1; go 1284; leap 1420; until floor 2;
-                go 1556; until before 3 1562 5; go 1600; until floor 2; face l; chase 3 4; chase 2 4; go 1935; until toward 5 8; until away 5 8; chase 5 6; until toward 7 9; until away 7 9; chase 7 5;
-                hold attack; until dead 8 4; free attack; go 2880; wait 0.5""",
-            # 위층 데크. 구슬 둘을 줍고, 일부러 크게 한 발 쏘아 아래의 둘을 불러 모은 다음 그 위로 넘어가 뒤에 내려선다. 끝에서는 초소 지붕에서 출구까지 한 번에 뛴다
-            "deck": """with dash,double_jump; wait 0.3; chase 0 8; go 755; hop 940; until floor 2; go 915; hop 1115; until floor 2; go 1185; until toward 4 6; until away 4 6; go 1290; hop 1395;
-                until floor 2; chase 4 3; go 1562; face r; tap attack; go 1520; until before 3 1730 6; go 1725; until floor 2; face l; chase 3 2; chase 2 2; go 1935; until toward 5 8; until away 5 8;
-                chase 5 6; go 2572; hold jump; wait 0.36; free jump; wait 0.03; hold jump; wait 0.25; hold move_left; until floor 2; free move_left; free jump; chase 6 3; go 2535; hop 2860; wait 1""",
-            # 멈추지 않고 달린다. 들키지만 불이 켜질 즈음에는 이미 멀리 가 있다
-            "run": """with dash,double_jump; chase 0 8; go 755; hop 940; go 1165; leap 1290; leap 1420; until floor 1; go 1530; hold move_right; hold jump; wait 0.7; free jump; dash; until floor 2;
-                go 2150; leap 2240; leap 2400; go 2540; hop 2860; go 2880; wait 1""",
-        },
-        "falls": (0.0, 1.5),
-        "lost": (1.0, 4.0),
-    },
     "sewers": {
         "ways": {
             # 스킬 없이 간다. 첫 빛 건너의 경비를 등 뒤에서 쏘고 물러나, 그 소리를 살피러 나온 경비가 돌아가는 뒤를 따라 빛을 지난다. 둘째 빛은 어둠에서 건너편을 쏜다
@@ -116,6 +99,23 @@ ROOMS: dict[str, dict] = {
             "빛을 뚫는 대시 도중에 누른 공격은 코앞에 닿을 때 소리 없이 나간다": "with dash; wait 0.3; seat 1 300 600; put 960 600; face r; wait 0.1; dash; tap attack; wait 0.5; expect dead 3 0; expect mood 4 UNAWARE 0; expect mood 5 UNAWARE 0",
             "빛 바로 뒤에서 이쪽을 보는 경비도 같은 손놀림으로 쓰러진다": "with dash; wait 0.3; seat 7 200 600; put 1720 600; face r; wait 0.1; dash; tap attack; wait 0.5; expect dead 8 0; expect mood 5 UNAWARE 0; expect mood 9 UNAWARE 0",
             "이 방에서는 물이 차오르지 않는다": "wait 14; expect hearts 3 0; expect calm 0",
+        },
+        "falls": (0.0, 1.5),
+        "lost": (1.0, 4.0),
+    },
+    "parking_lot": {
+        "ways": {
+            # 아래층. 스킬 없이 뒤로만 붙어 여섯을 쓰러뜨리고, 등을 깨서 둘을 불러낸 다음 그 위의 발판으로 건너가 뒤에 내려선다. 마지막 하나만 앞에서 쏜다
+            "floor": """wait 0.5; chase 0 8; until toward 1 6; until away 1 6; chase 1 6; go 1170; leap 1240; until floor 2; until lamp 3; tap attack; wait 0.1; go 1284; leap 1420; until floor 2;
+                go 1556; until before 3 1562 5; go 1600; until floor 2; face l; chase 3 4; chase 2 4; go 1935; until toward 5 8; until away 5 8; chase 5 6; until toward 7 9; until away 7 9; chase 7 5;
+                hold attack; until dead 8 4; free attack; go 2880; wait 0.5""",
+            # 위층 데크. 구슬 둘을 줍고, 일부러 크게 한 발 쏘아 아래의 둘을 불러 모은 다음 그 위로 넘어가 뒤에 내려선다. 끝에서는 초소 지붕에서 출구까지 한 번에 뛴다
+            "deck": """with dash,double_jump; wait 0.3; chase 0 8; go 755; hop 940; until floor 2; go 915; hop 1115; until floor 2; go 1185; until toward 4 6; until away 4 6; go 1290; hop 1395;
+                until floor 2; chase 4 3; go 1562; face r; tap attack; go 1520; until before 3 1730 6; go 1725; until floor 2; face l; chase 3 2; chase 2 2; go 1935; until toward 5 8; until away 5 8;
+                chase 5 6; go 2572; hold jump; wait 0.36; free jump; wait 0.03; hold jump; wait 0.25; hold move_left; until floor 2; free move_left; free jump; chase 6 3; go 2535; hop 2860; wait 1""",
+            # 멈추지 않고 달린다. 들키지만 불이 켜질 즈음에는 이미 멀리 가 있다
+            "run": """with dash,double_jump; chase 0 8; go 755; hop 940; go 1165; leap 1290; leap 1420; until floor 1; go 1530; hold move_right; hold jump; wait 0.7; free jump; dash; until floor 2;
+                go 2150; leap 2240; leap 2400; go 2540; hop 2860; go 2880; wait 1""",
         },
         "falls": (0.0, 1.5),
         "lost": (1.0, 4.0),
