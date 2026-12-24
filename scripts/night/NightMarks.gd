@@ -12,12 +12,12 @@ const THREAT: Color = Color(1.0, 0.30, 0.22)
 const PAST: Color = Color(1.0, 0.72, 0.42)
 const RING_T: float = 0.80
 const STEP_T: float = 0.70
-const STRIDE: float = 0.40           # 걷는 적의 발소리 간격
+const STRIDE: float = 29.0           # 몸 그림이 없을 때 한 걸음의 길이
 const EARS: float = 520.0            # VEIL 이 발소리를 듣는 거리
 
 var _rings: Array = []               # [가운데, 반지름, 지난 시간]
 var _steps: Array = []               # [자리, 지난 시간]
-var _walk: Dictionary = {}           # 보이지 않는 적 -> 다음 발소리까지 남은 시간
+var _walk: Dictionary = {}           # 적 -> 지금까지 디딘 걸음(정수가 바뀔 때 발이 땅에 닿는다)
 var _past: Array = []                # [본 경비의 눈, 들킨 요원의 가슴]
 var _past_a: float = 0.0
 var _ask: PhysicsRayQueryParameters2D = null
@@ -50,22 +50,26 @@ func _process(delta: float) -> void:
 	_listen(delta)
 	queue_redraw()
 
+# 경비의 발소리는 누구의 것이든 가까우면 들린다. VEIL 이 못 보는 경비의 것은 바닥의 물결로도 보인다.
 func _listen(delta: float) -> void:
 	var p := get_tree().get_first_node_in_group("player") as Node2D
 	if p == null:
 		return
 	for n in get_tree().get_nodes_in_group("enemy"):
 		var e := n as Enemy
-		if e == null or e.dead or not e.has_meta("no_marker") or e.harmless:
+		if e == null or e.dead or e.harmless:
 			continue
 		if absf(e.velocity.x) < 20.0 or not e.is_on_floor() or p.global_position.distance_to(e.global_position) > EARS:
-			_walk[e] = 0.0
 			continue
-		var left: float = float(_walk.get(e, 0.0)) - delta
-		if left <= 0.0:
-			left = STRIDE * clampf(70.0 / absf(e.velocity.x), 0.55, 1.0)
+		var rig := e.visual as HumanRig
+		var was: float = _walk.get(e, 0.0)
+		var beat: float = rig.phase * 2.0 if rig != null else was + absf(e.velocity.x) * delta / STRIDE
+		_walk[e] = beat
+		if int(was) == int(beat):
+			continue
+		SfxPlayer.play_at("player_step", e.global_position, 0.0, 0.78, "guard_step")
+		if e.has_meta("no_marker"):
 			_steps.append([e.global_position, 0.0])
-		_walk[e] = left
 
 func _draw() -> void:
 	for r in _rings:

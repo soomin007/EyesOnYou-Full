@@ -22,7 +22,7 @@ WAYS: dict[str, str] = {
     # 등 뒤로 붙어 하나씩 쓰러뜨리고, 등을 깨서 불러낸다
     "quiet": """wait 1; chase 0 3; go 640; leap 760; until floor 2; until lamp 2; tap attack; wait 0.1; leap 645; face r; until toward 1 1; until away 1 12; leap 760; chase 1 8; go 1384;
         go 1540; until toward 2 12; until away 2 12; leap 1660; chase 2 8; go 2200; until toward 3 9; go 2330; until away 3 9; go 2380; leap 2470; until floor 2;
-        go 2690; until close 5 200 12; until away 5 9; leap 2810; chase 5 8; wait 0.5; tap attack; wait 0.2; leap 2690; face r; until close 6 300 14; until toward 6 3; until away 6 14; leap 2810; chase 6 9; go 3400; wait 2; go 3530; wait 0.5""",
+        go 2690; until close 5 200 12; until away 5 9; until past 5 2885 4; leap 2810; chase 5 8; wait 0.5; tap attack; wait 0.2; leap 2690; face r; until close 6 300 14; until toward 6 3; until away 6 14; leap 2810; chase 6 9; go 3400; wait 2; go 3530; wait 0.5""",
     # 어둠 속에서 먼저 쏜다. 소리를 듣고 오는 다음 경비까지 맞는다
     "guns": """wait 0.5; go 330; tap attack; wait 0.4; go 640; leap 780; until floor 2; hold attack; go 960; until dead 1 5; free attack; go 1384;
         go 1540; until toward 2 12; until away 2 12; leap 1600; until floor 2; until man 9; tap attack; wait 0.5; leap 1500; hop 1600; until floor 2; go 1800; until man 9; tap attack; wait 0.5; leap 2060; go 2380; leap 2470; until floor 2;

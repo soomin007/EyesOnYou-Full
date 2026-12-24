@@ -177,6 +177,7 @@ vec3 glimmer(vec3 at, vec2 uv) {
 
 // 등과 손전등이 이 자리를 밝히는 정도(0 어둠, 1 구운 그대로).
 // 등의 빛은 갓에서 바닥으로 벌어지는 원뿔이다. 바닥에 고인 빛의 가장자리는 게임에서 드러나고 숨는 경계이므로 딱 끊는다.
+// 바닥판의 앞면은 등을 등지고 있어서 모서리에만 빛이 스친다.
 // 손전등은 깊이를 재지 않는다. 제대로 재면 뒷벽에 닿기 전에 빛이 끝나 허공만 밝다.
 float relit(vec3 at) {
 	float k = 0.0;
@@ -190,7 +191,7 @@ float relit(vec3 at) {
 			float pool = smoothstep(wide + 3.0, wide - 5.0, off) * mix(1.0, 0.90, h);
 			float side = (at.x - l.x) / (wide * 0.85 + 34.0);
 			float near = 0.36 * exp(-side * side) * smoothstep(-6.0, 70.0, down) * exp(-max(-at.z - 120.0, 0.0) / 260.0);
-			k = max(k, max(pool, near) * lamp_on[i]);
+			k = max(k, max(pool, near) * exp(-max(at.y - l.w, 0.0) / 13.0) * lamp_on[i]);
 		}
 	}
 	for (int i = 0; i < torch_n; i++) {

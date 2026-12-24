@@ -1858,6 +1858,8 @@ def cmd_pack(a: argparse.Namespace) -> int:
             draw[-1]["parts"].append({"r": [round(float(v), 2) for v in p.eye], "k": p.scale, "a": max(0, p.axis), "f": flag, "g": piece.share, "see": [round(float(v), 3) for v in piece.panels[i]["see"]], "n": len(q)})
             quads += q
     keep = {"view": plan["view"], "rig": plan.get("rig", {}), "spots": {k: v["at"] for k, v in plan.get("spots", {}).items()}, "pages": sizes, "draw": draw, "quads": thread(quads)}
+    if "lay" in plan:
+        roomfile.note(a.room, int(plan["lay"]))
     total = roomfile.bundle(a.room, keep, {k: j.result() for k, j in jobs.items()})
     print(f"[pack] 판 {len(pages)}장, 덩어리 {len(draw)}개, 네모 {len(quads)}개, 파일 {total / 1e6:.2f} MB, 화소 {pixels / 1e6:.1f} M(그래픽 메모리 {pixels * 4 / 1e6:.0f} MB) -> assets/baked/rooms/{a.room}.room")
     return 0
