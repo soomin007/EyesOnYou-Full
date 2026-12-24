@@ -8,7 +8,7 @@ extends StageModule
 # 값은 매번 GameState 와 요원에게서 새로 읽는다. 여기에 따로 쌓아 두는 상태는 없다.
 
 const EDGE_GAP: float = 16.0          # 화면 끝에서 판까지
-const EYE: float = 66.0
+const FACE: float = 68.0              # VEIL 의 얼굴이 앉은 창의 한 변
 const CINEMA_TOP: float = 78.0        # 컷씬의 검은 띠(64px) 아래
 
 var canvas: CanvasLayer
@@ -205,12 +205,10 @@ func _build_place() -> void:
 	score_label = UiKit.label("", UiKit.NOTE, UiKit.TEXT)
 	score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.add_child(score_label)
-	# VEIL 의 눈과 신뢰 눈금
+	# VEIL 의 얼굴과 신뢰 눈금
 	var w := UiKit.column(3)
 	h.add_child(w)
-	var eye := VeilEye.new()
-	eye.custom_minimum_size = Vector2(EYE, EYE)
-	w.add_child(eye)
+	w.add_child(VeilFace.small(FACE))
 	trust_mark = UiMark.gauge("trust", 0, 5, 10.0, UiKit.VEIL)
 	trust_mark.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	w.add_child(trust_mark)

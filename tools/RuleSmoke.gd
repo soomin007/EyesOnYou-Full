@@ -94,7 +94,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save", "demo_save", "fullscreen_switch",
-	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place"]
+	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "veil_call"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2900,3 +2900,40 @@ func _tap_key(code: Key) -> void:
 		Input.parse_input_event(e)
 		await get_tree().process_frame
 		await get_tree().process_frame
+
+# ㊻ VEIL 이 말로 알리는 방향. 8월 15일부터 12월 24일까지 거리 조건 둘이 어긋나 한 번도 나오지 않았는데, 나오는지 세는 검사가 없어 아무도 몰랐다.
+# 앞에서 오는 적은 곧 눈에 들어오니 말하지 않고, 등 뒤와 위아래의 적만 한 번씩 말한다.
+func _veil_call_case() -> void:
+	var stage: Node = await _boot("route_subway", 2, Callable(), 1)
+	var sight: VeilSight = (stage.get("veil_beats") as Object).get("_veil_sight") as VeilSight
+	var p: CharacterBody2D = get_tree().get_first_node_in_group("player") as CharacterBody2D
+	p.set("clear_protect", true)
+	for e in get_tree().get_nodes_in_group("enemy"):
+		(e as Node).queue_free()
+	GameState.veilsight_intro_shown = true
+	var heard: Array = []
+	sight.veil_calls_threat.connect(func(line: String) -> void: heard.append(line))
+	Engine.time_scale = 8.0
+	await get_tree().create_timer(VeilSight.MIN_CALL_TIME + 1.0).timeout
+	var seen: Rect2 = get_viewport().get_canvas_transform().affine_inverse() * get_viewport().get_visible_rect()
+	var foe: CharacterBody2D = _stand_still(stage, Vector2(seen.end.x + 120.0, p.global_position.y))
+	await get_tree().create_timer(4.0).timeout
+	_check("앞에서 오는 적은 말하지 않는다", int(p.get("facing")) == 1 and heard.is_empty(), str(heard))
+	foe.global_position.x = seen.position.x - 120.0
+	await get_tree().create_timer(4.0).timeout
+	_check("등 뒤의 적은 말로 알린다", heard.size() == 1 and str(heard[0]).contains(Loc.t("왼쪽")), str(heard))
+	await get_tree().create_timer(VeilSight.CALL_COOLDOWN + 4.0).timeout
+	_check("같은 적을 되풀이해 말하지 않는다", heard.size() == 1, str(heard))
+	_stand_still(stage, Vector2(p.global_position.x, seen.position.y - 120.0))
+	await get_tree().create_timer(4.0).timeout
+	_check("머리 위의 적은 말로 알린다", heard.size() == 2 and str(heard[-1]).contains(Loc.t("위쪽")), str(heard))
+	Engine.time_scale = 1.0
+	stage.queue_free()
+	await get_tree().process_frame
+
+func _stand_still(stage: Node, at: Vector2) -> CharacterBody2D:
+	var foe: CharacterBody2D = stage.call("_spawn_enemy", 0, at) as CharacterBody2D
+	foe.set_physics_process(false)
+	foe.set_process(false)
+	foe.global_position = at
+	return foe
