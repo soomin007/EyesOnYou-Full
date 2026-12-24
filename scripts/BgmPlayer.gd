@@ -25,7 +25,7 @@ const TRACKS: Dictionary = {
 	"ending_b":      "res://assets/bgm/Ending B.mp3",
 	"ending_c":      "res://assets/bgm/Ending C.mp3",
 	"ending_d":      "res://assets/bgm/Ending D.mp3",
-	# 어두운 방 시험판의 소리(tools/night_sound.py). NightSound 가 튼다. 여기 적어 두면 웹에서는 pck 에서 빠지고 bgm/ 에 놓인다(tools/web_files.py).
+	# 어두운 방의 소리(tools/night_sound.py). NightSound 가 튼다. 여기 적어 두면 웹에서는 pck 에서 빠지고 bgm/ 에 놓인다(tools/web_files.py).
 	"night_air":     "res://assets/bgm/night/air.mp3",
 	"night_low":     "res://assets/bgm/night/low.mp3",
 	"night_pulse":   "res://assets/bgm/night/pulse.mp3",
@@ -66,7 +66,7 @@ var _tween_duck: Tween = null
 # 현재 트랙에 누적되는 추가 감쇠 dB (양수 = 감쇠 안 함, 음수 = 더 작게).
 # 맵 진행률 따라 BGM 페이드아웃 같은 점진 효과에 사용. 트랙이 바뀌면 0으로 리셋.
 var _extra_db: float = 0.0
-# 어두운 방 시험판에서 NightSound 가 곡까지 맡는 동안 참이다. 그동안 부른 곡은 틀지 않고 이름만 적어 둔다. 본편에서는 늘 거짓이다.
+# 어두운 방에서 NightSound 가 곡까지 맡는 동안 참이다. 그동안 부른 곡은 틀지 않고 이름만 적어 둔다. 밝은 방에서는 늘 거짓이다.
 var aside: bool = false
 var asked: String = ""
 

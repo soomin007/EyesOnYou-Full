@@ -139,6 +139,8 @@ func apply_knockback(v: Vector2, dur: float = 0.25) -> void:
 var _charging: bool = false
 var _grenade_charge: float = 0.0
 var _aim_preview: Node2D = null
+var _press_t: float = -1.0       # 어두운 방에서 스킬 단추를 누르고 있은 시간. 음수이면 누르기 시작하지 않은 것이다(_night_button)
+var _volley: int = 0             # 여러 갈래로 쏠 때마다 하나씩 오르는 번호. 어두운 방에서만 센다(Bullet.volley)
 
 # 겉모습(AgentRig). 자세와 총구 불꽃은 이 노드가 속도와 상태를 읽어 스스로 만든다.
 # 여기서는 좌우 뒤집기, 숨기, 무적 깜빡임, 스킨 색만 정한다(_update_visual).
@@ -460,8 +462,7 @@ func _handle_input(delta: float) -> void:
 			_try_dash()
 		# 폭발(explosive) = 수류탄 투척: 홀드로 사거리 차징 → 놓으면 투척(궤도 미리보기).
 		if NightRules.on:
-			if Input.is_action_just_pressed("skill"):
-				NightRules.stage.flip_torch()
+			_night_button(delta)
 		elif GameState.get_skill_tier("explosive") > 0:
 			if Input.is_action_just_pressed("skill"):
 				_begin_grenade_charge()
@@ -480,6 +481,31 @@ func _handle_input(delta: float) -> void:
 	# 대피 칸 숨기 · 칸 안 + 지상 + ▼ 홀드 + 이동/대시/넉백 없음. 이동 입력이 자연스럽게 푼다.
 	hiding = hide_zone and is_on_floor() and Input.is_action_pressed("move_down") \
 		and dir == 0.0 and dash_timer <= 0.0 and _knockback_t <= 0.0
+
+# 어두운 방의 스킬 단추는 손전등이다. 폭발물을 익힌 요원이 조금 더 누르고 있으면 폭발물을 겨누기 시작하고, 떼면 던진다.
+# 폭발물이 없으면 길게 누를 까닭이 없으므로 누르는 순간에 켜진다. 시험판의 요원도 그렇다.
+func _night_button(delta: float) -> void:
+	if NightRules.trial or GameState.get_skill_tier("explosive") == 0:
+		if Input.is_action_just_pressed("skill"):
+			NightRules.stage.flip_torch()
+		return
+	if Input.is_action_just_pressed("skill"):
+		_press_t = 0.0
+	if Input.is_action_pressed("skill"):
+		if _press_t >= 0.0:
+			_press_t += delta
+			if _press_t >= NightRules.HOLD:
+				_press_t = -1.0
+				_begin_grenade_charge()
+		elif _charging:
+			_grenade_charge = minf(_grenade_charge + delta / GRENADE_CHARGE_TIME, 1.0)
+			_update_aim_preview()
+	if Input.is_action_just_released("skill"):
+		if _charging:
+			_throw_grenade()
+		elif _press_t >= 0.0:
+			NightRules.stage.flip_torch()
+		_press_t = -1.0
 
 func _try_drop_through() -> void:
 	if not is_on_floor():
@@ -557,6 +583,8 @@ func _try_attack() -> void:
 	if hushed:
 		attack_cd = ATTACK_COOLDOWN
 		fire_slow_t = _FIRE_SLOW_DURATION
+		if not NightRules.trial:      # 소리가 없어도 쏜 것이다. 시험판의 검사(tools/night_play.py)는 소리가 난 것만 센다
+			shots_fired += 1
 		return
 	# fire_boost T2 "속사": 사격 쿨다운 -30%(연사 속도↑) + 사격 감속 완화(_handle_input에서 적용).
 	var fb_tier: int = GameState.get_skill_tier("fire_boost")
@@ -577,6 +605,8 @@ func _try_attack() -> void:
 		shots = 3
 	elif ms_tier >= 2:
 		shots = 5
+	if NightRules.on:
+		_volley += 1
 	for i in shots:
 		_spawn_bullet(i, shots)
 
@@ -625,9 +655,12 @@ func _spawn_bullet(idx: int, total: int) -> void:
 		b.angle += NightRules.stage.aim.angle      # VEIL 이 겨눠 준 각
 		b.swift = true
 		b.speed_mult = NightRules.BOLT / Bullet.BASE_SPEED
-		b.lifetime_mult = Bullet.BASE_SPEED / NightRules.BOLT       # 빨라져도 닿는 거리는 그대로다
-		b.pierce = NightSkills.has("pierce")
+		b.lifetime_mult *= Bullet.BASE_SPEED / NightRules.BOLT      # 빨라져도 닿는 거리는 그대로다
+		b.pierce = b.pierce or NightSkills.has("pierce")
 		b.damage = NightSkills.bite()
+		b.volley = _volley if total > 1 else 0
+		if NightRules.stage.aim.target != null:
+			b.tracking = false        # VEIL 이 이미 겨눠 두었다. 스스로 휘면 옆에 선 것을 맞힌다
 	var muzzle_x: float = ATTACK_MUZZLE_X * float(facing)
 	var muzzle_y: float = ATTACK_MUZZLE_Y
 	b.global_position = global_position + Vector2(muzzle_x, muzzle_y)
@@ -681,6 +714,7 @@ func _begin_grenade_charge() -> void:
 # 차징 취소(전투 차단 등) · 충전 소모/투척 없이 미리보기만 정리.
 func _cancel_grenade_charge() -> void:
 	_charging = false
+	_press_t = -1.0
 	_grenade_charge = 0.0
 	_clear_aim_preview()
 
@@ -868,7 +902,8 @@ func take_hit(amount: int, attack: bool = false) -> void:
 	# 비상 부활 · T1: HP 1로 부활, T2: HP 2로 부활. T3: 라인 유지 + 30s 후 재무장.
 	# T1/T2는 발동 시 라인 erase(1회용), T3는 shield_spent로 비무장 두었다가 recharge로 재무장.
 	var sh_tier: int = GameState.get_skill_tier("shield")
-	if GameState.is_dead() and sh_tier >= 1 and not shield_spent:
+	# 어두운 방에서는 쓰러져도 그 만남의 처음에 다시 서므로(StageNight.fall) 부활을 쓰지 않고 남겨 둔다.
+	if GameState.is_dead() and sh_tier >= 1 and not shield_spent and not NightRules.on:
 		GameState.player_hp = 2 if sh_tier >= 2 else 1
 		_show_shield_flash()
 		emit_signal("revived")

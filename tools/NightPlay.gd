@@ -1,18 +1,22 @@
 extends Node
 
-# 어두운 방 시험판을 적어 준 대로 해 보는 하니스. 사람이 할 법한 길을 몇 가지 적어 두고(tools/night_play.py 의 WAYS),
+# 어두운 방을 적어 준 대로 해 보는 하니스. 사람이 할 법한 길을 몇 가지 적어 두고(tools/night_play.py 의 WAYS 와 ROOMS),
 # 그 길로 정말 끝까지 갈 수 있는지, 그동안 누가 언제 요원을 봤는지, 화면이 어떻게 보이는지 확인한다.
 #
 # 환경 변수
+#   EOY_NIGHT_ROOM  비우면 시험판의 첫 방, alley 면 시험판의 둘째 방. "parking_lot" 이나 "sewers:1"(이어지는 방의 둘째 방)이면 본편의 그 방
+#   NIGHT_SKILLS    본편의 방에 들고 들어갈 스킬. "dash,double_jump,fire_boost:2" 처럼 적는다. 비우면 할 일의 맨 앞에 적은 "with" 를 따르고,
+#                   그것도 없으면 대시도 더블 점프도 없이 들어간다
 #   NIGHT_PLAN  ";" 로 나눈 할 일. 아래 _step 의 이름을 쓴다
 #   NIGHT_OUT   그림을 둘 폴더. 비우면 그림 없이 돈다
 #   NIGHT_FILM  처음,끝,간격(프레임). 그 사이를 일정한 간격으로 찍는다
-#   NIGHT_HP    체력. 비우면 규칙대로(2칸)
+#   NIGHT_HP    체력. 비우면 규칙대로(시험판 2칸, 본편 3칸)
 #   NIGHT_FROM  몇째 만남부터 시작할지(0 부터)
 #   NIGHT_CARDS 1 이면 할 일 대신 시작 화면과 끝 화면을 진짜 첫 화면(Main)에서부터 지나가 본다. EOY_TRY=dark 와 함께 준다
 #   SHOT_TOUCH  1 이면 폰에서 보이는 대로. 터치 단추가 뜨고 바닥이 올라온다
 #
 # 할 일
+#   with 스킬,스킬  본편의 방에 들고 들어갈 스킬. 맨 앞에만 적는다
 #   go X            X 까지 걷는다(5초가 지나면 그만둔다)      dash            구른다
 #   wait S          S 초 서 있는다                            pic 이름        그림을 찍는다
 #   tap 동작        한 번 누른다                              hold / free 동작 누르고 있는다 / 뗀다
@@ -38,6 +42,12 @@ var _moods: Dictionary = {}
 var _was: Dictionary = {}
 var _done: bool = false
 var _shots: int = 0
+var _main: bool = false          # 본편의 방인가
+var _night: StageNight = null
+var _hp: int = 0
+var _lost: int = 0               # 지금까지 잃은 체력
+var _xp: int = 0
+var _got: int = 0                # 지금까지 받은 경험치
 
 func _ready() -> void:
 	GameState.persist_blocked = true
@@ -57,8 +67,39 @@ func _note(what: String) -> void:
 	var p := _p()
 	print("[NIGHT] %6.2f x=%4d y=%3d %s" % [_t, int(p.global_position.x) if p != null else -1, int(p.global_position.y) if p != null else -1, what])
 
+# 본편의 방을 연다. 그 방이 처음 나오는 스테이지이고 체력은 셋이다.
+func _enter(raw: String, skills: String) -> void:
+	var cut: PackedStringArray = raw.split(":")
+	var route: Dictionary = RouteData.get_route_by_id("route_" + cut[0])
+	if route.is_empty():
+		print("ERROR: 없는 방: ", raw)
+	GameState.start_main_game()
+	GameState.seen_enemies = BestiaryData.all_ids()
+	for s in 15:
+		if RouteData._stage_in_range(route, s):
+			GameState.current_stage = s
+			break
+	GameState.record_route_choice(route, "")
+	GameState.current_segment = int(cut[1]) if cut.size() > 1 else 0
+	GameState.skills = {}
+	for item in skills.split(",", false):
+		var one: PackedStringArray = item.split(":")
+		GameState.skills[one[0]] = int(one[1]) if one.size() > 1 else 1
+
 func _run() -> void:
-	Trial.arm()
+	var plan: PackedStringArray = OS.get_environment("NIGHT_PLAN").split(";", false)
+	var skills: String = ""
+	if not plan.is_empty() and plan[0].strip_edges().begins_with("with "):
+		skills = plan[0].strip_edges().trim_prefix("with ")
+		plan.remove_at(0)
+	if OS.get_environment("NIGHT_SKILLS") != "":
+		skills = OS.get_environment("NIGHT_SKILLS")
+	var room: String = OS.get_environment("EOY_NIGHT_ROOM")
+	_main = room != "" and room != "alley"
+	if _main:
+		_enter(room, skills)
+	else:
+		Trial.arm()
 	GameState.sfx_captions = OS.get_environment("NIGHT_CAPTIONS") == "1"
 	(get_node("/root/DebugOverlay").get("_layer") as CanvasLayer).visible = false
 	GameState.bot_headless = true
@@ -69,18 +110,24 @@ func _run() -> void:
 	_stage = (load("res://scenes/stage.tscn") as PackedScene).instantiate()
 	add_child(_stage)
 	await get_tree().physics_frame
+	_night = NightRules.stage
+	if _night == null:
+		print("ERROR: 어두운 방이 아니다: ", room)
+		get_tree().quit()
+		return
 	var from: int = int(OS.get_environment("NIGHT_FROM"))
 	if from > 0:
-		NightRules.stage.skip_to(from)
+		_night.skip_to(from)
 		await get_tree().physics_frame
-	for raw in OS.get_environment("NIGHT_PLAN").split(";", false):
+	for raw in plan:
 		var words: PackedStringArray = raw.strip_edges().split(" ", false)
 		if words.is_empty() or _done or _t > LIMIT:
 			continue
 		await _step(words)
 	await _hold(0.4)
-	_note("끝. 출구 %s, 쓰러진 횟수 %d, 쏜 횟수 %d, 남은 경비 %d" % ["닿음" if _stage.get("goal_reached") else "못 닿음", NightRules.stage.falls, _shots, NightRules.stage.living().size()])
-	var lost: Array = RoomPages.unlisted(Trial.room(), 0)      # 웹에서는 미리 받지 않은 그림이 예전 모습으로 나온다
+	_note("끝. 출구 %s, 쓰러진 횟수 %d, 쏜 횟수 %d, 남은 경비 %d%s" % ["닿음" if _stage.get("goal_reached") else "못 닿음", _night.falls, _shots, _night.living().size(),
+		", 잃은 체력 %d, 받은 경험치 %d" % [_lost, _got] if _main else ""])
+	var lost: Array = RoomPages.unlisted(GameState.current_route_id, GameState.current_segment)      # 웹에서는 미리 받지 않은 그림이 예전 모습으로 나온다
 	if not lost.is_empty():
 		print("ERROR: 미리 받을 목록에 없는 그림: ", lost)
 	print("[NIGHT] DONE")
@@ -247,6 +294,13 @@ func _tick() -> void:
 	_differs("끊김", NightRules.stage.jam >= 0.5)
 	_differs("들킨 몸", str(NightRules.stage.get("_found").keys()))
 	_differs("하트", GameState.player_hp)
+	_lost += maxi(_hp - GameState.player_hp, 0)
+	_hp = GameState.player_hp
+	if _main:
+		_got += maxi(GameState.player_xp - _xp, 0)
+		GameState.player_xp = mini(GameState.player_xp, 4)       # 레벨이 오르면 스킬을 고르는 화면이 뜨고 방이 멈춘다
+		_xp = GameState.player_xp
+		_differs("받은 경험치", _got)
 	_differs("만남", s.now)
 	_differs("쓰러짐", s.falls)
 	_differs("표적", "없음" if s.aim.target == null else ("등" if s.aim.target is NightLamp else "경비 %d" % s._guards.find(s.aim.target)))
@@ -531,6 +585,8 @@ func _true(w: PackedStringArray) -> bool:
 			return g != null and g.global_position.x < float(w[3])
 		"close":                      # close I D S: 그 경비가 D 안에 있다
 			return g != null and absf(g.global_position.x - _p().global_position.x) < float(w[3])
+		"xp":                         # xp N S: 지금까지 받은 경험치
+			return _got == int(w[2])
 		"armed":                      # 다음 한 발로 셋까지 맞힌다
 			return s.skills.armed
 		"rush":                       # 가속이 이어지고 대시가 차 있다

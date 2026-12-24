@@ -29,7 +29,7 @@ static func build(owner: Node, on_resume: Callable, on_settings: Callable, on_to
 		{"text": "설정", "cb": on_settings},
 		{"text": "메인 메뉴로", "cb": on_to_title},
 	]
-	if NightRules.on:                  # 어두운 방 시험판에는 경험치도 스킬도 없다
+	if NightRules.trial:               # 어두운 방 시험판에는 경험치도 스킬도 없다
 		page.scene_kind = "trial"
 		page.acts.remove_at(1)
 	layer.add_child(page)
