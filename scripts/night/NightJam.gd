@@ -110,6 +110,8 @@ func _smashed(at: Vector2, e: Enemy, i: int) -> void:
 	for g in night.living():
 		if g.global_position.distance_to(at) <= e.jam_radius():
 			g.senses.lose(NightRules.DAZED)
+	for told: String in ["jam", "blind"]:      # 장치를 부수라는 말은 이제 지나간 일이다
+		night.drop(told)
 	var quiet: bool = e.has_meta("hushed")
 	if quiet:
 		night._learn("back")

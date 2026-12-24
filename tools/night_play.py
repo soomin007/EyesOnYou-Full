@@ -102,16 +102,16 @@ ROOMS: dict[str, dict] = {
             # 멈추지 않고 달린다. 스킬 없이 장치 둘을 붙어서 부수고, 되돌아온 VEIL 의 한 발로 셋을 쓰러뜨린다. 둘째 장치는 위층으로 지나친다
             "run": """wait 0.3; go 380; leap 530; until floor 1; chase 0 3; go 745; tap attack; hold move_right; wait 0.45; tap attack; until dead 2 1; free move_right;
                 go 1290; leap 1370; until floor 1; leap 1520; until floor 1; go 1730; leap 1890; until floor 2; chase 5 3; go 2390; until floor 1; leap 2530; until floor 1;
-                hold move_right; until level -1 536 3; until level -1 600 3; until not man 0.01; tap attack; wait 0.45; tap attack; until dead 8 1; free move_right; go 3310; wait 0.3""",
+                hold move_right; until level -1 536 3; until level -1 600 3; until not man 0.01; tap attack; wait 0.45; tap attack; until dead 8 1; free move_right; go 3300; wait 0.3""",
             # 장치 셋을 모두 부순다. 둘째 장치는 캐비닛 사이의 틈으로 내려서서 등 뒤에서 부순다. 스킬은 쓰지 않는다
             "drop": """wait 0.6; go 380; leap 530; until floor 2; wait 0.3; chase 0 4; wait 0.3; go 745; tap attack; wait 0.6; tap attack; until dead 2 1; until calm 3;
                 go 1290; leap 1370; until floor 1; leap 1520; until floor 1; go 1725; wait 0.4; hold move_right; until level -1 600 3; free move_right; go 1850; until not man 0.01; tap attack; wait 0.6; tap attack;
                 until dead 4 1; wait 0.5; go 2170; leap 2300; until floor 2; go 2330; leap 2400; until floor 2; leap 2530; until floor 2; go 2655; wait 0.4; hold move_right; until level -1 536 3; until level -1 600 3;
-                free move_right; tap attack; wait 0.6; tap attack; until dead 8 1; go 3310; wait 0.3""",
+                free move_right; tap attack; wait 0.6; tap attack; until dead 8 1; go 3300; wait 0.3""",
             # 앞의 두 장치를 부수지 않고 그 너머로 건너간다. VEIL 없이 있는 시간이 가장 긴 길이다. 셋째 만남의 등불 밑은 대시로 지난다
             "over": """with dash; wait 0.3; go 270; leap 350; until floor 1; go 390; leap 550; until floor 1; hold move_right; until level -1 600 3; tap attack; free move_right;
                 go 1290; leap 1370; until floor 1; leap 1520; until floor 1; hold move_right; until level -1 600 3; free move_right; go 2170; leap 2300; until floor 2; go 2425; dash; go 2555; tap attack; wait 0.1;
-                go 2690; leap 2900; hold move_right; until floor 2; tap attack; wait 0.45; tap attack; wait 0.4; free move_right; go 3310; wait 0.2""",
+                go 2690; leap 2900; hold move_right; until floor 2; tap attack; wait 0.45; tap attack; wait 0.4; free move_right; go 3300; wait 0.2""",
         },
         "rules": {
             "장치 둘레의 경비는 VEIL 에게도 안 보이고, 부수면 보인다": "wait 0.3; put 500 600; face r; wait 0.2; expect hid 1 0; expect hid 0 0; put 750 600; wait 0.1; expect cut 0; tap attack; wait 0.1; expect not box 0 0; expect not cut 0; expect not hid 1 0",

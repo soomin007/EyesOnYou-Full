@@ -97,7 +97,7 @@ func ready_room() -> void:
 
 # 요원과 카메라와 화면 표시가 다 선 뒤에 부른다. 시험판의 방이면 참을 준다.
 func open_room() -> bool:
-	if not NightRules.on:
+	if not NightRules.on or NightRules.stage != self:       # 치워지는 중인 옆 방이 어두운 방일 수 있다
 		return false
 	if BakedRoom.live == null:
 		_old = host.get_children().filter(func(n: Node) -> bool: return n is CanvasItem and str(n.name).begins_with("Art"))
@@ -277,7 +277,7 @@ func fighting() -> bool:
 # ─── 매 프레임 ───
 
 func tick(delta: float) -> void:
-	if not NightRules.on or host.player == null or not is_instance_valid(host.player):
+	if not NightRules.on or NightRules.stage != self or host.player == null or not is_instance_valid(host.player):
 		return
 	var p := host.player as Player
 	_t += delta
@@ -825,7 +825,7 @@ func _hold_tongue() -> void:
 # 요원의 앞에서 등을 보이고 있는 경비. 화면에 들어와 있고 같은 바닥에 서 있어야 한다.
 func _turned_away(p: Player) -> Enemy:
 	for e in living():
-		if jams.hides(e) or skills.armed:       # 지금 쏘면 셋까지 맞히는데 붙으라고 하면 안 된다
+		if jams.hides(e) or skills.armed or e.has_meta("marked"):       # 지금 쏘면 셋까지 맞히는데 붙으라고 하면 안 된다
 			continue
 		var gap: float = (e.global_position.x - p.global_position.x) * float(p.facing)
 		if gap > 0.0 and gap < 430.0 and e.dir == p.facing and absf(e.global_position.y - p.global_position.y) < 40.0 \
