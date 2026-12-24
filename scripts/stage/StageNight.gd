@@ -529,7 +529,7 @@ func _paint(key: String, value: Variant) -> void:
 func prey() -> Enemy:
 	var p := host.player as Player
 	var best: Enemy = null
-	var gap: float = NightRules.CLOSE
+	var gap: float = NightRules.CLOSE + (shafts.lunge(p) if shafts != null else 0.0)
 	var near: Array[Enemy] = living()
 	if is_instance_valid(_jammer) and not _jammer.dead:
 		near.append(_jammer)

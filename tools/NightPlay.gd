@@ -354,6 +354,11 @@ func _flow(room: String) -> void:
 	_expect("쓰러지면 사망 화면 없이 그 자리에서 다시 선다", await _wait_for(func() -> bool:
 		return NightRules.on and NightRules.stage.falls == 1 and not NightRules.stage.down(), 400) and _scene(SceneRouter.STAGE)
 		and GameState.player_hp == full and GameState.death_count == 0, "체력 %d" % GameState.player_hp)
+	for i in range(seg + 1, MapData.segment_count(rid)):      # 뒤로 이어지는 방이 있으면 마저 지나간다
+		var on_: bool = await _walk_out(func() -> bool: return GameState.current_segment == i and _scene(SceneRouter.STAGE) and _p() != null)
+		await _frames(40)
+		_expect("출구로 나가면 이어지는 방이 열리고, 밝은 방이면 규칙과 소리가 남지 않는다", on_ and _p() != null and (NightRules.on or _clean()), "%d번째 방" % (i + 1))
+		await _shoot("room%d" % (i + 1))
 	var out: bool = await _walk_out(func() -> bool: return not _scene(SceneRouter.STAGE) and get_tree().current_scene != null)
 	await _frames(40)
 	_expect("출구로 나가면 다음 화면이 나온다", out, get_tree().current_scene.scene_file_path if out else "")

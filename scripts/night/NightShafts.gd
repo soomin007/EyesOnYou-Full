@@ -27,8 +27,8 @@ const FRESH: float = 0.20            # 눈길이 끊긴 지 이만큼 안에 어
 const HELD: float = 0.28             # 빛을 뚫으며 누른 공격을 이만큼까지 참아 준다
 const LATE: float = 0.20             # 대시가 끝나고 이만큼 지날 때까지 누른 공격도 참아 준다
 const SHORT: float = 60.0            # 코앞까지 이만큼 모자라도 참아 준다. 걸어서 0.25초 거리다
-const NOTED: float = 420.0           # 빛까지 이만큼 남았으면 VEIL 이 그 빛을 말한다
-const WARNED: float = 340.0          # 빛까지 이만큼 남았으면 지켜보는 경비를 말한다
+const LUNGE: float = 30.0            # 대시로 빛을 뚫고 나온 직후에는 이만큼 더 먼 경비까지 코앞으로 친다
+const WARNED: float = 340.0          # 빛까지 이만큼 남았으면 VEIL 이 그 빛을 지켜보는 경비를 말한다
 
 class Shaft:
 	var x: float = 0.0
@@ -52,6 +52,7 @@ var _worst: float = 0.0              # 이번에 들어온 뒤 눈길이 가장 
 var _since: float = INF              # 마지막으로 눈길이 뻗어 있던 뒤 지난 시간
 var _slowed: bool = false
 var _wish: float = 0.0               # 참고 있는 공격이 살아 있는 남은 시간
+var _letting: bool = false           # 참았던 공격을 지금 내보내는 중이다
 var _gaze: Dictionary = {}           # 경비 -> 눈길이 뻗은 정도(0~1)
 var _cut: Array = []                 # 끊긴 눈길 [경비의 눈, 끝, 지난 시간]
 var _me: Vector2 = Vector2.ZERO      # 요원의 가슴
@@ -204,9 +205,10 @@ func _slip(p: Player, s: Shaft) -> void:
 # ─── 빛을 뚫고 나가 쏘기 ───
 # 빛 바로 뒤에 선 경비는 빛을 뚫고 나온 대시가 닿는 자리에 있다. 닿은 다음에야 누르라고 하면 누를 틈이 0.1초뿐이라 손이 따라가지 못한다.
 # 그래서 대시 도중에 누른 공격은 코앞에 닿을 때까지 참았다가 나간다. 이미 요원을 알아챈 경비에게는 참지 않는다.
+# 대시가 끝날 때 방향에서 손을 떼면 몇 걸음 모자란 데 선다. 그 직후에는 코앞을 조금 넓게 치고(lunge), 그래도 닿지 않으면 참았던 공격을 그대로 내보낸다.
 
 func holds_fire(p: Player) -> bool:
-	if _beyond(p) == null:
+	if _letting or _beyond(p) == null:
 		return false
 	_wish = HELD
 	return true
@@ -215,39 +217,59 @@ func _loose(p: Player, delta: float) -> void:
 	if _wish <= 0.0:
 		return
 	_wish -= delta
-	if NightRules.stage.prey() != null:
+	if _wish <= 0.0 or NightRules.stage.prey() != null:
 		_wish = 0.0
+		_letting = true
 		p._try_attack()
+		_letting = false
+
+# 코앞을 얼마나 더 멀리까지 치는가. 방금 대시로 빛을 뚫고 나왔을 때만 늘어난다(StageNight.prey).
+func lunge(p: Player) -> float:
+	var gone: float = _gone(p)
+	return LUNGE if gone >= Player.DASH_DURATION and gone <= Player.DASH_DURATION + LATE and _lit_between(p, _from(p, gone), p.global_position.x) else 0.0
 
 # 지금의 대시가 빛을 사이에 두고 닿으려는 경비. 없으면 null 이다.
 func _beyond(p: Player) -> Enemy:
-	var gone: float = p.get_dash_cd_max() - p.dash_cd          # 대시를 시작한 뒤 지난 시간
-	if p.dash_cd <= 0.0 or gone > Player.DASH_DURATION + LATE or NightRules.stage.prey() != null:
+	var gone: float = _gone(p)
+	if gone > Player.DASH_DURATION + LATE or NightRules.stage.prey() != null:
 		return null
-	var way: float = float(p.facing)
-	var fast: float = Player.DASH_SPEED * (1.3 if GameState.get_skill_tier("dash_boost") >= 2 else 1.0)
-	var from: float = p.global_position.x - way * (minf(gone, Player.DASH_DURATION) * fast + maxf(gone - Player.DASH_DURATION, 0.0) * Player.SPEED)
 	for e in NightRules.stage.living():
 		var d: Vector2 = e.global_position - p.global_position
-		if e.senses.engaged() or e.senses.noticing() or absf(d.y) > 40.0 or d.x * way <= 0.0:
+		var ahead: float = d.x * float(p.facing)
+		if e.senses.engaged() or e.senses.noticing() or absf(d.y) > 40.0 or ahead <= 0.0:
 			continue
-		if d.x * way > NightRules.CLOSE + maxf(p.dash_timer, 0.0) * fast + SHORT:
-			continue
-		for s in all:
-			var mid: float = s.mid(p.global_position.y - 28.0)
-			if (mid - from) * way > 0.0 and (e.global_position.x - mid) * way > 0.0:
-				return e
+		if ahead <= NightRules.CLOSE + maxf(p.dash_timer, 0.0) * _fast() + SHORT and _lit_between(p, _from(p, gone), e.global_position.x):
+			return e
 	return null
+
+func _fast() -> float:
+	return Player.DASH_SPEED * (1.3 if GameState.get_skill_tier("dash_boost") >= 2 else 1.0)
+
+# 대시를 시작한 뒤 지난 시간.
+func _gone(p: Player) -> float:
+	return p.get_dash_cd_max() - p.dash_cd if p.dash_cd > 0.0 else INF
+
+# 대시를 시작한 자리. 대시가 끝난 뒤에는 걸어온 만큼을 더 뺀다.
+func _from(p: Player, gone: float) -> float:
+	return p.global_position.x - float(p.facing) * (minf(gone, Player.DASH_DURATION) * _fast() + maxf(gone - Player.DASH_DURATION, 0.0) * Player.SPEED)
+
+func _lit_between(p: Player, from: float, to: float) -> bool:
+	var way: float = float(p.facing)
+	for s in all:
+		var mid: float = s.mid(p.global_position.y - 28.0)
+		if (mid - from) * way > 0.0 and (to - mid) * way > 0.0:
+			return true
+	return false
 
 # ─── VEIL 의 말 ───
 
 func _teach(p: Player, guards: Array[Enemy]) -> void:
 	var stage: StageNight = NightRules.stage
-	if inside != null or stage.alarm.on or stage.fighting():
+	if inside != null or stage.alarm.on or stage.fighting() or not GameState.has_skill("dash"):
 		return
 	for s in all:
 		var gap: float = (s.x - p.global_position.x) * float(p.facing) - s.half
-		if gap <= 0.0 or gap > NOTED:
+		if gap <= 0.0 or gap > WARNED:
 			continue
 		var eye: Enemy = null
 		for e in guards:
@@ -256,9 +278,9 @@ func _teach(p: Player, guards: Array[Enemy]) -> void:
 				return                   # 빛에 닿기 전에 먼저 만날 경비가 있다. 그 일이 끝난 다음에 말한다
 			if past > 0.0 and not e.senses.engaged() and _watches(e, s):
 				eye = e
-		if eye == null or gap > WARNED or not GameState.has_skill("dash"):
-			stage._say("shaft", "저 빛은 바깥에서 들어옵니다. 총으로는 끌 수 없습니다.", 3.0)
-		elif absf(eye.global_position.x - s.x) < s.half + 110.0:
+		if eye == null:
+			return
+		if absf(eye.global_position.x - s.x) < s.half + 110.0:
 			stage._say("pierce", "경비가 빛 바로 뒤에 서 있습니다. 대시로 빛을 뚫고 나가 바로 쏘십시오.", 3.4, true, eye)
 		else:
 			stage._say("cross", "경비가 저 빛을 지켜보고 있습니다. 걷지 말고 대시로 건너십시오.", 3.2, true, eye)

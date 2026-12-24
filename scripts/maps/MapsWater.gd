@@ -20,6 +20,7 @@ static func _sewers_inflow() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2080.0, 560.0),
 		"camera_mode":  "HORIZONTAL",
+		# 물은 차오르지 않는다(StageGimmicks._build_water_level). 구운 그림이 젖은 자국과 물길을 이 값으로 지었으므로 지우지 않는다
 		"water_level": {"low_y": 700.0, "high_y": 530.0, "rise": 2.0, "hold_high": 3.2, "fall": 1.6, "hold_low": 4.5},
 		"platforms": [
 			{"pos": Vector2(520, 470),  "w": 180.0},
@@ -40,12 +41,18 @@ static func _sewers_inflow() -> Dictionary:
 				{"x": 1833.0, "half": 43.0, "lean": 0.34, "hole": Vector2(1650.0, 78.0), "fall": 0.34, "wide": 51.0, "lift": Vector2(2.6, 2.4), "gain": 0.30},
 			],
 			"guards": [
+				# 첫 만남은 빛을 먼저 구경시킨다. 등을 돌린 경비 다음에, 빛 속을 오가는 순찰이 환하게 드러났다가 어둠에 잠긴다
 				{"act": 0, "pos": Vector2(620.0, 600.0), "face": 1, "post": true},
 				{"act": 0, "pos": Vector2(970.0, 600.0), "face": -1, "range": 130.0},
+				# 둘째 만남은 빛 바로 뒤에 등을 돌린 경비를 두어, 대시로 빛을 뚫고 나가면 곧바로 쏠 수 있게 한다. 빛을 지켜보는 눈은 그 뒤의 하나다.
+				# 발판 위의 경비는 공중에서 빛을 가르고 넘어온 요원의 몫이다
 				{"act": 1, "pos": Vector2(1110.0, 448.0), "face": 1, "post": true},
 				{"act": 1, "pos": Vector2(1168.0, 600.0), "face": 1, "post": true},
 				{"act": 1, "pos": Vector2(1385.0, 600.0), "face": -1, "post": true},
+				# 셋째 만남은 같은 일을 뒤집는다. 빛 바로 뒤의 경비가 이쪽을 본다. 발판 밑의 경비가 없으면 사격 강화를 익힌 요원은
+				# 앞에서 쏘기만 해도 절반은 다치지 않고 지나간다
 				{"act": 2, "pos": Vector2(1580.0, 458.0), "face": -1, "range": 50.0},
+				{"act": 2, "pos": Vector2(1560.0, 600.0), "face": 1, "post": true},
 				{"act": 2, "pos": Vector2(1703.0, 600.0), "face": -1, "range": 45.0},
 				{"act": 2, "pos": Vector2(1930.0, 600.0), "face": -1, "post": true},
 				{"act": 2, "pos": Vector2(1975.0, 468.0), "face": -1, "range": 35.0},
@@ -72,6 +79,7 @@ static func _sewers_junction() -> Dictionary:
 		"water_level": {"low_y": 2500.0, "high_y": 1520.0, "rise": 2.6, "hold_high": 5.0,
 			"fall": 2.2, "hold_low": 9.0, "start_delay": 0.5},
 		"route_lines": [
+			{"y_down": 200.0, "who": "veil", "text": "아래로 내려가는 길입니다. 출구는 맨 아래에 있습니다.", "dur": 3.4},
 			{"y_down": 900.0, "who": "veil", "text": "아래는 물이 오르내리는 구간입니다. 빠졌을 때 내려가고, 차오르면 위에서 기다리십시오.", "dur": 4.0},
 			# 세 갈래가 끝나고 합류 발판에 내려서는 때다. 물은 가장 높이 차도 이 발판보다 80px 아래에 머문다.
 			{"y_down": 1300.0, "who": "veil", "text": "물이 차오르면 높은 발판으로 올라가십시오. 머리까지 잠기면 체력이 깎입니다. 물은 조금 기다리면 다시 빠집니다.", "dur": 4.0},

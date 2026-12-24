@@ -73,8 +73,8 @@ const ALL_ROUTES: Array = [
 		# 지상(rooftops) 직후 깊은 지하로 가는 게 어색해 stage 2 이후로 한정. 5막: 막1(0-2) 안에 유지.
 		"min_stage": 2, "max_stage": 2,
 		"tags": ["근접전", "어두운_환경", "함정", "전투"],
-		"veil_comment": "물이 찼다 빠졌다 합니다. 들어가면 높은 발판부터 봐 두십시오.",
-		"entry_comment": "아래로 내려가는 길입니다. 출구는 맨 아래에 있습니다.",
+		"veil_comment": "입구 쪽은 불이 꺼져 있습니다. 더 내려가면 물이 찼다 빠졌다 합니다.",
+		"entry_comment": "옛 배수로입니다. 천장에서 들어오는 빛은 총으로 끌 수 없습니다.",
 	},
 	{
 		"id": "route_subway",

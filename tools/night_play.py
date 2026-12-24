@@ -77,6 +77,7 @@ RULES: dict[str, str] = {
 # 본편의 어두운 방. 이름은 방 이름에서 "route_" 를 뗀 것이고, 이어지는 방 가운데 하나면 "sewers:1" 처럼 몇째 방인지 붙인다.
 # 방을 새로 어둡게 하면 여기에 길과 범위를 더한다. 길은 셋 이상 적는다. 스킬 없이 끝까지 가는 길, 살피며 가는 다른 길, 멈추지 않고 달리는 길이다.
 # 앞에 "with dash,double_jump;" 를 적으면 그 스킬을 들고 들어가고, 적지 않으면 아무 스킬도 없다. check 가 한 번도 쓰러지지 않고 끝까지 가는지 본다.
+# rules 는 그 방에서 새로 겪는 규칙이다. 위의 RULES 와 같은 말로 적고 check 가 함께 돌린다.
 # falls 와 lost 는 odds 로 잰 쓰러진 횟수와 잃은 체력(만남을 모두 더한 평균)이 들어야 할 범위다. 막과 위험도에 맞춰 정한다.
 ROOMS: dict[str, dict] = {
     "parking_lot": {
@@ -100,14 +101,21 @@ ROOMS: dict[str, dict] = {
         "ways": {
             # 스킬 없이 간다. 첫 빛 건너의 경비를 등 뒤에서 쏘고 물러나, 그 소리를 살피러 나온 경비가 돌아가는 뒤를 따라 빛을 지난다. 둘째 빛은 어둠에서 건너편을 쏜다
             "lure": """wait 0.2; chase 0 5; chase 1 6; go 880; face r; wait 0.3; until man 1; tap attack; wait 0.2; expect dead 3 0; go 285; face r; until mood 4 LOST 16; until away 4 9; chase 4 9;
-                go 1455; until toward 6 6; until away 6 6; chase 6 5; go 1548; face r; wait 0.2; hold attack; until dead 7 4; free attack; go 2100; wait 1""",
+                chase 6 5; until toward 7 6; until away 7 6; chase 7 5; go 1548; face r; wait 0.2; hold attack; until dead 8 4; free attack; go 2100; wait 1""",
             # 발판으로 넘어간다. 빛을 공중에서 대시로 가르고, 발판마다 등을 돌린 경비 뒤에 내려선다
             "roof": """with dash,double_jump; chase 0 5; chase 1 5; go 790; hold move_right; hold jump; wait 0.36; free jump; wait 0.03; hold jump; wait 0.16; dash; until floor 2; free jump; free move_right; chase 2 3;
                 go 1140; until toward 5 6; until away 5 6; hold move_right; hold jump; wait 0.36; free jump; wait 0.03; hold jump; wait 0.22; dash; until floor 2; free jump; free move_right; chase 5 3;
-                go 1655; hold move_right; hold jump; wait 0.3; free jump; wait 0.03; hold jump; dash; until floor 2; free jump; free move_right; chase 8 3; go 2100; wait 1""",
+                go 1655; hold move_right; hold jump; wait 0.3; free jump; wait 0.03; hold jump; dash; until floor 2; free jump; free move_right; chase 9 3; go 2100; wait 1""",
             # 멈추지 않고 달린다. 두 빛을 모두 대시로 뚫고 나가 그 뒤의 경비를 쏜다
-            "run": """with dash,double_jump; chase 0 5; chase 1 5; go 940; hold move_right; dash; tap attack; until dead 3 1; until close 4 200 3; dash; free move_right; chase 4 2; chase 6 3;
-                go 1710; hold move_right; dash; tap attack; free move_right; chase 7 2; go 2100; wait 1""",
+            "run": """with dash,double_jump; chase 0 5; chase 1 5; go 940; hold move_right; dash; tap attack; until dead 3 1; until close 4 200 3; dash; free move_right; chase 4 2; chase 6 3; chase 7 3;
+                go 1710; hold move_right; dash; tap attack; free move_right; chase 8 2; go 2100; wait 1""",
+        },
+        "rules": {
+            "대시로 빛을 가로지르면 지켜보던 경비가 알아채지 못한다": "with dash; wait 0.3; seat 1 300 600; put 960 600; face r; wait 0.1; dash; wait 0.8; expect past -1 1080 0; expect mood 4 UNAWARE 0; expect mood 3 UNAWARE 0; expect hearts 3 0",
+            "걸어서 빛을 지나면 들킨다": "with dash; wait 0.3; seat 1 300 600; put 950 600; face r; wait 0.1; hold move_right; until mood 4 ENGAGED 1; expect mood 4 ENGAGED 0",
+            "빛을 뚫는 대시 도중에 누른 공격은 코앞에 닿을 때 소리 없이 나간다": "with dash; wait 0.3; seat 1 300 600; put 960 600; face r; wait 0.1; dash; tap attack; wait 0.5; expect dead 3 0; expect mood 4 UNAWARE 0; expect mood 5 UNAWARE 0",
+            "빛 바로 뒤에서 이쪽을 보는 경비도 같은 손놀림으로 쓰러진다": "with dash; wait 0.3; seat 7 200 600; put 1720 600; face r; wait 0.1; dash; tap attack; wait 0.5; expect dead 8 0; expect mood 5 UNAWARE 0; expect mood 9 UNAWARE 0",
+            "이 방에서는 물이 차오르지 않는다": "wait 14; expect hearts 3 0; expect calm 0",
         },
         "falls": (0.0, 1.5),
         "lost": (1.0, 4.0),
@@ -121,14 +129,14 @@ def _room_of(way: str) -> str:
     return next((r for r in ["alley", *ROOMS] if way.startswith(r + "_")), "")
 
 
-def _go(plan: str, a: argparse.Namespace, out: Path | None = None) -> tuple[int, str]:
+def _go(plan: str, a: argparse.Namespace, out: Path | None = None, room: str = "") -> tuple[int, str]:
     with tempfile.TemporaryDirectory(prefix="nightplay_", ignore_cleanup_errors=True) as td:
         env = isolated_env(Path(td), {"NIGHT_PLAN": WAYS.get(plan, plan), "NIGHT_FROM": str(a.frm), "NIGHT_HP": str(a.hp or ""),
                                       "NIGHT_FILM": a.film, "NIGHT_OUT": str(out.resolve()).replace("\\", "/") if out else "",
                                       "NIGHT_CAPTIONS": "1" if a.captions else "", "NIGHT_PICKS": getattr(a, "picks", ""), "NIGHT_SKILLS": a.skills})
         if a.touch:
             env["SHOT_TOUCH"] = "1"
-        env["EOY_NIGHT_ROOM"] = a.room or _room_of(plan)
+        env["EOY_NIGHT_ROOM"] = room or a.room or _room_of(plan)
         if plan == "cards":
             env |= {"NIGHT_CARDS": "1", "EOY_TRY": "dark"}
         if plan == "flow":
@@ -235,7 +243,8 @@ def main() -> int:
         return 0 if ok else 1
     bad = 0
     ways = [w for w in WAYS if not a.room or _room_of(w) == a.room]
-    rules = {} if a.room else RULES
+    rules = [] if a.room else [(n, p, "") for n, p in RULES.items()]
+    rules += [(n, p, room) for room, r in ROOMS.items() if a.room in ("", room) for n, p in r.get("rules", {}).items()]
     rooms = [r for r in ROOMS if a.room in ("", r)]
     if not ways:
         print(f"FAIL {a.room} 에 적어 둔 길이 없다(ROOMS)")
@@ -243,10 +252,10 @@ def main() -> int:
     with ThreadPoolExecutor(4) as ex:
         for name, (rc, log) in zip(ways, ex.map(lambda n: _go(n, a), ways)):
             last = next((ln.split("[NIGHT] ", 1)[1] for ln in reversed(log.splitlines()) if "끝. 출구" in ln), "로그 없음")
-            good = "출구 닿음, 쓰러진 횟수 0," in last and "SCRIPT ERROR" not in log
+            good = "출구 닿음, 쓰러진 횟수 0," in last and "SCRIPT ERROR" not in log and "FAIL:" not in log
             bad += not good
             print("PASS" if good else "FAIL", name, last)
-        for name, (rc, log) in zip(rules, ex.map(lambda n: _go(rules[n], a), rules)):
+        for (name, _, _), (rc, log) in zip(rules, ex.map(lambda r: _go(r[1], a, None, r[2]), rules)):
             lost = [ln.split("[NIGHT] ", 1)[1] for ln in log.splitlines() if "FAIL:" in ln or "SCRIPT ERROR" in ln]
             good = not lost and "PASS:" in log and "[NIGHT] DONE" in log
             bad += not good
