@@ -42,7 +42,7 @@ const FILES: Dictionary = {
 	"rooms/gauntlet_0": [759870, "f5f8bb61"],
 	"rooms/gauntlet_1": [744196, "ac9a2d7c"],
 	"rooms/gauntlet_2": [586836, "84098834"],
-	"rooms/hidden_0": [1544626, "1076e1c5"],
+	"rooms/hidden_0": [1243102, "9185f591"],
 	"rooms/lab_0": [1069878, "855b9445"],
 	"rooms/parking_lot_0": [1553824, "01b50bfc"],
 	"rooms/perimeter_0": [2482282, "cb5f66e9"],

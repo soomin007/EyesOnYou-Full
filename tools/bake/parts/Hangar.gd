@@ -595,8 +595,10 @@ func wiring(hole: Vector2, top: float, y: float, z0: float, falls: Array) -> voi
 		var at := Vector3(float(e[0]), y - 6.0, float(e[1]))
 		k.card(at.z)
 		p.sag(at + Vector3(-34.0, -14.0, 0.0), at, 5.0, 2.2, DUSK)
-		for i in 5:      # 감겨 있던 버릇이 남아 곧게 펴지지 않는다
-			var to := Vector3(float(e[0]) + d.randf_range(-7.0, 7.0), lerpf(y - 6.0, float(e[2]), float(i + 1) / 5.0), at.z)
+		var bow: float = d.randf_range(5.0, 9.0) * (1.0 if d.randf() < 0.5 else -1.0)
+		for i in 9:      # 감겨 있던 버릇이 남아 활처럼 휘어 늘어진다
+			var u: float = float(i + 1) / 9.0
+			var to := Vector3(float(e[0]) + bow * sin(u * 4.2) * (0.4 + u), lerpf(y - 6.0, float(e[2]), u), at.z)
 			rod(at, to, 2.2, DUSK, Kit.M.RUBBER)
 			k.put(Kit.S.BALL, to, Vector3(2.2, 2.2, 2.2), Kit.M.RUBBER, {"tint": DUSK, "takes": false})
 			at = to
@@ -626,13 +628,11 @@ func cavity(box: Rect2, z: float, power: float, group: int) -> void:
 	k.block(Vector3(box.position.x, box.end.y - 6.0, z - 62.0), Vector3(box.end.x, box.end.y, z), Kit.M.CONCRETE, raw_of(0.5, 1000.0, 90))
 	k.card(z - 26.0)
 	var x: float = box.position.x + 16.0
-	while x < box.end.x - 14.0:
-		var r: float = d.randf_range(2.4, 5.2)
+	while x < box.end.x - 14.0:      # 곧은 것과 비스듬히 넘어가는 것이 섞여 있어야 널빤지로 보이지 않는다
+		var r: float = d.randf_range(1.7, 4.0)
 		var zz: float = z - d.randf_range(18.0, 46.0)
-		post(x, box.position.y, box.end.y - 6.0, zz, r, [DUSK * 2.0, NAVY * 1.9, SLATE * 1.1, Color(0.092, 0.074, 0.040)][d.randi() % 4], Kit.M.RUBBER)
-		x += r + d.randf_range(5.0, 15.0)
-	for y in [0.30, 0.66]:
-		var at: float = lerpf(box.position.y, box.end.y, float(y))
-		k.block(Vector3(box.position.x + 6.0, at - 3.0, z - 16.0), Vector3(box.end.x - 6.0, at + 3.0, z - 13.0), Kit.M.GALV, {"tint": ZINCED * 0.9, "r": 0.3, "takes": false})
+		var lean: float = d.randf_range(-20.0, 20.0) if d.randf() < 0.45 else 0.0
+		rod(Vector3(clampf(x + lean, box.position.x + 9.0, box.end.x - 9.0), box.position.y, zz), Vector3(x, box.end.y - 6.0, zz), r, [DUSK * 1.9, NAVY * 1.8, SLATE * 0.9, Color(0.074, 0.062, 0.040), Color(0.066, 0.040, 0.036)][d.randi() % 5], Kit.M.RUBBER)
+		x += r + d.randf_range(3.6, 11.0)
 	k.uncard()
 	k.rect_light(Vector3(box.get_center().x, box.position.y + 2.0, z - 24.0), Vector3(box.size.x * 0.4, 0.0, 0.0), Vector3(0.0, 0.0, 16.0), Vector3(0.0, 1.0, -0.1), ICE, power, 40.0, 80.0, group)

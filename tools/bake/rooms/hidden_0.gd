@@ -164,7 +164,7 @@ func _walls() -> void:
 		if float(e[0]) == GAP.end.x:
 			k.face(m, "l", Vector3(GAP.end.x, GAP.position.y, BACK - 40.0), Vector3(GAP.end.x + 30.0, gy, BACK))
 	k.solid(Vector3(GAP.position.x, CEIL, BACK - 40.0), Vector3(GAP.end.x, GAP.position.y, BACK), Kit.M.CONCRETE, Hangar.raw_of(0.9, 214.0, 34), {"sides": "b"})
-	h.cavity(Rect2(TEAR.x - 86.0, CEIL + 4.0, 172.0, TEAR.y + 80.0 - CEIL), BACK - 23.0, 16.0, G.LEAK)
+	h.cavity(Rect2(TEAR.x - 86.0, CEIL + 4.0, 172.0, TEAR.y + 80.0 - CEIL), BACK - 23.0, 6.0, G.LEAK)
 	for x in [742.0, 1356.0, 2064.0, 3986.0]:      # 이어 부은 금
 		k.block(Vector3(float(x) - 1.1, CEIL, BACK), Vector3(float(x) + 1.1, gy - 0.7, BACK + 0.5), Kit.M.PLAIN, {"tint": Hangar.DUSK * 0.6, "takes": false})
 
@@ -252,7 +252,7 @@ func _works() -> void:
 
 func _lamp() -> void:
 	_in("near")
-	s.tripod_lamp(HEAD.x, gy - 0.7, HEAD.z, Vector3(1020.0, 436.0, -196.0), {"h": gy - 0.7 - HEAD.y, "power": 2600.0, "inner": 12.0, "outer": 86.0, "col": WARM, "glass": Color(1.0, 0.86, 0.60), "group": G.WORK, "shine": 15.0, "tint": Hangar.NAVY * 1.3, "plug": Vector3(388.0, gy - 0.7, -150.0)})
+	s.tripod_lamp(HEAD.x, gy - 0.7, HEAD.z, Vector3(1020.0, 436.0, -196.0), {"h": gy - 0.7 - HEAD.y, "power": 2200.0, "inner": 12.0, "outer": 86.0, "col": WARM, "glass": Color(1.0, 0.86, 0.60), "group": G.WORK, "shine": 15.0, "tint": Hangar.NAVY * 1.3, "plug": Vector3(388.0, gy - 0.7, -150.0)})
 	# 전선을 감은 틀. 작업등의 전선이 여기서 나와 벽의 접속함으로 간다
 	k.card(-150.0)
 	for z in [-160.0, -144.0]:
@@ -270,17 +270,22 @@ func _lamp() -> void:
 # 구멍에서 단말로 내려오는 다발. 벽의 받침쇠에 걸려 처지며 간다
 func _feeds() -> void:
 	_in("wall")
-	for e in [[1240.0, 1362.0, 247.0, 1488.0], [2312.0, 2478.0, 243.0, 2686.0]]:
+	for e in [[1240.0, 1370.0, 243.0, 1466.0], [2312.0, 2486.0, 239.0, 2664.0]]:
 		k.card(BACK + 20.0)
-		for j in 4:
-			var r: float = [4.4, 3.0, 3.7, 2.4][j]
-			var tint: Color = [Hangar.DUSK * 1.3, Hangar.SLATE * 0.55, Hangar.NAVY * 1.1, Hangar.DUSK * 1.7][j]
-			var top := Vector3(float(e[0]) - 9.0 * float(j), LID + 20.0, BACK + 16.0)
-			var hook := Vector3(float(e[1]) + 5.0 * float(j), float(e[2]) + 4.0 * float(j % 2), BACK + 16.0)
-			p.sag(top, hook, [8.0, 23.0, 34.0, 15.0][j], r, tint)
-			p.sag(hook, Vector3(float(e[3]) + 8.0 * float(j), 311.0, BACK + 16.0), [6.0, 15.0, 9.0, 27.0][j], r, tint)
-		h.disc(Vector3(float(e[1]) + 7.0, float(e[2]) + 5.0, BACK + 12.0), 7.0, 12.0, Kit.M.STEEL, {"tint": Hangar.ZINCED})
+		for j in 3:
+			var r: float = [4.6, 2.8, 3.6][j]
+			var tint: Color = [Hangar.DUSK * 1.2, Hangar.SLATE * 0.62, Hangar.NAVY * 1.2][j]
+			var hook := Vector3(float(e[1]) + [0.0, 9.0, -7.0][j], float(e[2]) + [0.0, 5.0, 3.0][j], BACK + 16.0)
+			p.sag(Vector3(float(e[0]) - 17.0 * float(j), LID + 20.0, BACK + 16.0), hook, [5.0, 44.0, 22.0][j], r, tint)
+			p.sag(hook, Vector3(float(e[3]) + 29.0 * float(j), 311.0, BACK + 16.0), [22.0, 5.0, 40.0][j], r, tint)
+		k.block(Vector3(float(e[1]) - 13.0, float(e[2]) + 3.0, BACK), Vector3(float(e[1]) + 15.0, float(e[2]) + 9.0, BACK + 25.0), Kit.M.PLAIN, {"tint": Hangar.NAVY * 1.7, "r": 0.6, "takes": false})
+		k.block(Vector3(float(e[1]) - 13.0, float(e[2]) - 9.0, BACK + 22.0), Vector3(float(e[1]) - 9.0, float(e[2]) + 9.0, BACK + 25.0), Kit.M.PLAIN, {"tint": Hangar.NAVY * 1.7, "r": 0.6, "takes": false})
 		k.uncard()
+	# 벽 틈에서 끌려 나와 늘어진 두 가닥
+	k.card(BACK + 8.0)
+	p.sag(Vector3(TEAR.x - 24.0, TEAR.y + 26.0, BACK + 4.0), Vector3(TEAR.x + 17.0, TEAR.y + 31.0, BACK + 4.0), 74.0, 2.6, Hangar.DUSK * 1.3)
+	p.sag(Vector3(TEAR.x + 2.0, TEAR.y + 30.0, BACK + 5.0), Vector3(TEAR.x + 31.0, TEAR.y + 20.0, BACK + 5.0), 47.0, 2.0, Hangar.SLATE * 0.6)
+	k.uncard()
 	# 칸 속으로 들어와 단말의 등 뒤로 내려간다
 	_in("near")
 	for x in StageHiddenArchive.SPOTS:
@@ -306,7 +311,7 @@ func _marks() -> void:
 
 func _lights() -> void:
 	# 작업등에서 오른쪽으로 멀리 가는 빛. 장비들의 왼쪽 면을 차례로 스친다
-	k.rect_light(HEAD + Vector3(20.0, 0.0, 8.0), Vector3(0.0, 0.0, 6.0), Vector3(0.0, 5.0, 0.0), Vector3(1.0, 0.02, 0.0), WARM, 9000.0, 5.0, 15.0, G.WORK)
+	k.rect_light(HEAD + Vector3(20.0, 0.0, 8.0), Vector3(0.0, 0.0, 6.0), Vector3(0.0, 5.0, 0.0), Vector3(1.0, 0.02, 0.0), WARM, 7600.0, 5.0, 15.0, G.WORK)
 	_in("low")
 	for i in HOLES.size():
 		var e: Vector2 = HOLES[i]
