@@ -17,7 +17,7 @@ extends Node
 #   ?try=dark&sound=old 나 EOY_SOUND=old 로 열면 이 모든 것이 없던 때의 소리로 들린다.
 #   EOY_SOUND=new 는 Trial 없이 방만 여는 도구(tools/night_play.py, tools/night_mix.py)에서도 새 소리를 켠다.
 #
-# 파일은 tools/night_sound.py 가 짓는다. 웹에서는 pck 에 넣지 않고 index.html 옆 bgm/ 에서 시험판을 열 때 받는다.
+# 파일은 tools/night_sound.py 가 짓는다. 웹에서는 pck 에 넣지 않고 index.html 옆 bgm/ 에서 시험판이나 어두운 방을 열 때 받는다.
 # 계속 도는 다섯은 브라우저에 맡긴다(JS). 엔진이 틀면 처음에 전체를 풀어 그동안 화면이 멈춘다. 효과음은 엔진이 튼다.
 
 static var live: NightSound = null

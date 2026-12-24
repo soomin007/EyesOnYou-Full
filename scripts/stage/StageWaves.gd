@@ -428,9 +428,10 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 	# 연습장(playground)에선 테스트 노이즈 방지로 제외. 제외 대상은 엘리트 롤과 동형(2026-08-15
 	# 재머 황금 보고): 재머(kind 5, 장치라 "개체"가 아님 + 라이벌의 손) · 위장/시선 거짓(금색이
 	# 위장을 깨는 모순).
-	# 어두운 방(NightRules)에서는 황금도 엘리트도 뽑지 않는다. 경비마다 한 발과 세 발의 규칙이 같아야 한다.
+	# 어두운 방(NightRules)에는 황금도 엘리트도 없다. 경비마다 한 발과 세 발의 규칙이 같아야 한다. 난수는 똑같이 꺼내고 결과만 버린다.
+	# 꺼내는 수가 달라지면 그 뒤의 모든 우연이 달라져서, 고치기 전과 견줄 수 없다.
 	var shiny: bool = (not GameState.playground_active) and kind != 5 \
-		and disguise_kind < 0 and not feign and not NightRules.on and randf() < SHINY_CHANCE
+		and disguise_kind < 0 and not feign and randf() < SHINY_CHANCE and not NightRules.on
 	e.set("shiny", shiny)
 	e.set("disguise_as", disguise_kind)   # §4 거짓 렌더 · >=0이면 위장 렌더(_ready에서 소비)
 	e.set("feign_ambush", feign)          # §4 시선 거짓 · true면 딴 데 보는 척 기습(patrol, _ready에서 소비)
@@ -448,7 +449,7 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 	var elite: bool = false
 	if kind != 5 and kind != 6 and disguise_kind < 0 and not feign \
 			and not (kind == 1 and bool(host._map_data.get("nest_snipers", false))) \
-			and not GameState.story_mode and not NightRules.on:
+			and not GameState.story_mode:
 		if float(host._map_data.get("elite_chance", -1.0)) >= 1.0:
 			# 세트피스 확정(14-1 P1 "라이벌의 군대") · 확률 램프의 클러스터 안전핀(cap)과
 			# 연습장 노이즈 제외를 둘 다 무시한다. 전원 엘리트가 이 맵의 설계.
@@ -460,6 +461,7 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 			if _elite_spawned < cap and randf() < _elite_chance_here():
 				elite = true
 				_elite_spawned += 1
+	elite = elite and not NightRules.on
 	e.set("elite", elite)
 	host.add_child(e)
 	# 접지 그림자 · 재머(장치)는 제외, 나머지 전 유닛(공중 드론 포함 = 지면 투영이 높이감).
