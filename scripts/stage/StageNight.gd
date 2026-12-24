@@ -12,6 +12,7 @@ extends StageModule
 #     "jammer": {"act", "pos"},     VEIL 을 끊는 방해 장치. 없어도 된다
 #     "crew":   [첫 만남에서 들켰을 때 달려오는 증원의 수, 둘째 만남, ...]     적지 않으면 NightRules.CREW 다
 #     "tough":  마주 보고 쏠 때 방탄조끼가 버티는 몫. 적지 않으면 3 이다. 사격 강화는 한 발에 둘을 깎는다
+#     "shafts": [천장의 창살로 떨어지는, 총으로 끌 수 없는 빛줄기. 적는 것은 NightShafts 에 있다. 없어도 된다],
 #   }
 #
 # 요원이 쓰러지면 사망 화면으로 가지 않는다. 1초 안에 그 만남의 처음에 다시 서고, 앞의 만남에서 한 일은 그대로 남는다(fall).
@@ -34,6 +35,7 @@ const TEAR: float = 0.75             # 거짓 윤곽이 찢겨 사라지는 시�
 const WASH: Color = Color(0.30, 0.35, 0.44)     # 구운 그림이 없는 방을 어둡게 덮는 색
 
 var lamps: Array[NightLamp] = []
+var shafts: NightShafts = null       # 천장의 창살로 떨어지는 빛줄기. 없는 방이 많다
 var alarm: NightAlarm = NightAlarm.new(self)
 var skills: NightSkills = NightSkills.new(self)
 var aim: VeilAim = null
@@ -86,6 +88,7 @@ func ready_room() -> void:
 	if not NightRules.trial:
 		for key in GameState.night_told:
 			_told[str(key)] = true
+	shafts = NightShafts.hang(host, _plan.get("shafts", []))
 	for d in _plan.get("lamps", []):
 		lamps.append(NightLamp.hang(host, d))
 	_lines = host.dark._build_lines()
@@ -293,6 +296,8 @@ func tick(delta: float) -> void:
 	if _wash != null:
 		_wash.color = WASH.lerp(Color.WHITE, alarm.glow)
 	_expose(p, delta)
+	if shafts != null and not _falling:
+		shafts.tick(delta, p)
 	_carry(p, delta)
 	_light_bodies(p, delta)
 	_find_bodies(p)
@@ -323,6 +328,8 @@ func lit_at(at: Vector2, skip: Node2D = null) -> float:
 	var out: float = 0.0
 	for l in lamps:
 		out = maxf(out, l.light_at(at))
+	if shafts != null:
+		out = maxf(out, shafts.light_at(at))
 	for e in _torches:
 		if e != skip and is_instance_valid(_torches[e]):
 			out = maxf(out, (_torches[e] as NightTorch).light_at(at))
@@ -522,7 +529,7 @@ func _paint(key: String, value: Variant) -> void:
 func prey() -> Enemy:
 	var p := host.player as Player
 	var best: Enemy = null
-	var gap: float = NightRules.CLOSE
+	var gap: float = NightRules.CLOSE + (shafts.lunge(p) if shafts != null else 0.0)
 	var near: Array[Enemy] = living()
 	if is_instance_valid(_jammer) and not _jammer.dead:
 		near.append(_jammer)
@@ -543,6 +550,10 @@ func strike() -> bool:
 		return false
 	silence(e)
 	return true
+
+# 지금 누른 공격을 참는가. 천장의 빛을 뚫고 나가 그 뒤의 경비에게 닿기 직전이면 그렇다(NightShafts).
+func holds_fire() -> bool:
+	return shafts != null and shafts.holds_fire(host.player as Player)
 
 # 소리도 불빛도 없이 쓰러뜨린다.
 func silence(e: Enemy) -> void:
@@ -678,6 +689,8 @@ func _restart() -> void:
 	_plant()
 	alarm.reset()
 	skills.reset(p)
+	if shafts != null:
+		shafts.calm()
 	_hold_tongue()
 	_stood = 0.8
 	for n in _crew_bodies:

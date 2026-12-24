@@ -104,8 +104,8 @@ func _build_train_hazard() -> void:
 # 수위 변화(WaterLevel) · MapData "water_level" 키. 하수도 시그니처(map_identity_rework §5).
 func _build_water_level() -> void:
 	var cfg: Dictionary = host._map_data.get("water_level", {})
-	if cfg.is_empty():
-		return
+	if cfg.is_empty() or host._map_data.has("night"):
+		return             # 어두운 방에서는 물이 차오르지 않는다. 경비를 피하면서 물이 빠지기까지 기다리게 하면 느려지기만 한다. 물 그림은 낮은 채로 남는다
 	var wl := WaterLevel.new()
 	host.add_child(wl)
 	wl.setup(cfg, host._world_size.x, host._world_size.y, host.GROUND_Y)

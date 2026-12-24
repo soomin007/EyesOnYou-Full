@@ -34,6 +34,7 @@ const LIST: Array = [
 	["veil_eyes", [Mode.RECT]],
 	["veil_ground", [Mode.MESH]],
 	["night_beam", [Mode.MESH]],
+	["night_shaft", [Mode.MESH]],
 	["night_hollow", [Mode.MESH]],
 	["desaturate", [Mode.RECT]],
 	["portrait_glitch", [Mode.RECT]],
