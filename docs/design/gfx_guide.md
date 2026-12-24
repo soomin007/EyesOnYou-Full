@@ -186,6 +186,32 @@ python tools/map_shots.py run <폴더> --scene ui --only title,title_mode,title_
 4. 벽이나 제목이 달라지면 시작 그림(`assets/splash.png`)도 다시 뽑는다. 방법은 `tools/SplashShot.gd`의 첫머리에 있다. 두 그림이 다르면 켜지는 순간에 화면이 튄다.
 5. 스킬 트리 앞에 선 요원도 같은 묶음의 `back`이다. 표지(`tools/CoverShot.gd`)는 아직 예전 그림의 재료로 그린다.
 
+### 막의 첫 그림
+
+브리핑, 막 카드, 사망 화면, 크레딧, 기록 재진입의 뒤에 놓이는 그림 다섯(`ActScene`)도 타이틀의 도구로 굽는다. 눈은 막마다 하나이다(`ActsScene.VIEW`). 게임에서는 그림이 좌우로 3px(먼 것)와 9px(가까운 것)만 흔들리므로, 화면보다 사방으로 24px 넓게 구운 장을 겹치는 것으로 충분하다.
+
+| 파일 | 하는 일 |
+|---|---|
+| `tools/bake/ActsScene.gd` | 다섯 곳을 짓는다. 요원과 재질과 빛 묶음은 `TitleScene.gd`에서 물려받는다. |
+| `tools/bake/acts.py` | 굽고, 막마다 현상하고(`LOOKS`와 `act0`~`act4`), 묶는다. 굽는 그림의 표는 `SHOTS`에 있다. |
+| `assets/title/act0.room` | 1막의 묶음(0.24 MB). 처음 켠 사람이 곧 보는 그림이라 웹에서도 `index.pck`에 들어간다. |
+| `assets/baked/acts/act1.room` ~ `act4.room` | 2막부터 5막까지의 묶음(0.05 ~ 0.24 MB). 웹에서는 방의 그림처럼 따로 받고, 브리핑이 뜰 때 다음 막의 것을 미리 받는다(`ActBaked.ahead`). |
+| `scripts/ui/ActBaked.gd` | `ActScene`의 두 층에 그림을 얹고 움직인다. 스위치가 꺼졌거나 6초가 지나도 받지 못하면 `ActScene`이 예전 그림을 그린다. |
+
+```
+export BAKE_RAW=<내 폴더>
+python tools/bake/acts.py shoot 0 [--only near,who] [--res 0.5 --spp 0.5]   # 막의 번호는 0부터 센다. 본 해상도로 한 막에 30초에서 1분쯤 걸린다
+python tools/bake/acts.py view 0 <그림.jpg> [--none] [--crop x,y,w,h]       # 묶기 전에 게임과 같은 차례로 겹쳐 본다. --none 은 사람이 없는 그림이다
+python tools/bake/acts.py pack 0                                             # 묶고 RoomList.gd 를 다시 적는다. 0.35 MB 를 넘으면 화질을 낮춘다
+python tools/map_shots.py run <폴더> --scene ui --only briefing_first,briefing_act2,briefing_act3,briefing_act4,briefing_act5,death,reentry_last,credits_over --shards 2
+```
+
+1. 사망 화면에는 사람을 세우지 않으므로 사람은 따로 굽고 묶음의 표에 `who`를 적는다. 사람이 드리운 그늘(`cast`)은 사람이 있을 때와 없을 때(`bare`)의 바닥을 함께 구워 견준 검은 그림이다.
+2. 움직임은 묶음의 표에 적는다. `spin`은 [축의 x, y, 초당 라디안], `wave`는 [가운데, 폭, 빠르기, 어긋남], `blink`는 [빠르기, 어긋남]이다. 도는 날개는 축의 정면에서 구워야 돌려도 어긋나지 않는다.
+3. 왼쪽 절반과 아래는 글이 앉는 자리라 `ActScene._curtain`이 누른다. 그래도 x 420 왼쪽과 y 600 아래에는 작은 불빛을 두지 않는다. 막의 이름과 도움말 뒤에서 점이 비친다. 대비는 도움말의 줄에서 가장 먼저 모자라며, 폰의 독일어는 도움말이 두 줄이라 한 줄 위까지 잰다.
+4. 빛줄기를 보이려면 안개가 있어야 한다. 보통은 z -240 뒤에만 안개가 있으므로, 그보다 앞에 줄기를 세우려면 `room`에 `FULL`을 준다. 빛줄기는 따로 구워 `over_light`로 더할 몫만 뽑는다. 밑그림과 함께 현상한 밝기에서 밑그림의 밝기를 뺀 값이라, 그대로 더해도 하얗게 타지 않는다.
+5. 5막의 재질과 빛(이어 댄 쇠판, 갓등 하나, 라이벌의 보랏빛)은 방보다 먼저 정한 것이다. 5막의 방을 지을 때 이 그림을 따른다.
+
 ## 야외와 지하의 재질과 부품
 
 막 1의 방 열셋과 튜토리얼 방을 지을 때 쓰는 재질과 얼룩과 하늘과 부품이다. 방을 짓는 사람은 이 절만 읽고 시작하면 된다. 그림을 나누는 규칙과 합격 기준과 여럿이 나눠 짓는 규칙은 `baked_rooms.md`에 있고, 방마다의 주광원과 그 방만의 물건은 `art_direction.md` 3.1의 표에 있다.
