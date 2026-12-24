@@ -230,6 +230,7 @@ func guide(pts: Array, w: float, h: float, o: Dictionary = {}) -> void:
 # ── 지선 ───────────────────────────────────────────────────
 
 # 곧게 당긴 지선 한 가닥. 아래 끝에 조이는 나사가 있다. low 는 앵커의 판에 걸린 자리, high 는 탑에 걸린 자리다.
+# 송신탑이 서는 셋째 방에서 쓰려고 적어 둔 것이고, 아직 구워 본 적이 없다.
 func guy(low: Vector3, high: Vector3, r: float = 1.1, o: Dictionary = {}) -> void:
 	var tint: Color = o.get("tint", STAY)
 	var way: Vector3 = (high - low).normalized()

@@ -209,6 +209,7 @@ python tools/map_shots.py run <폴더> --scene ui --only title,title_mode,title_
 | `tools/bake/parts/Watch.gd` | 막 3의 통제 회랑. `Armor.gd`를 물려받는다. |
 | `tools/bake/parts/Hangar.gd` | 막 3의 격납고와 숨은 방. `Armor.gd`를 물려받는다. |
 | `tools/bake/parts/Hoist.gd` | 막 4의 화물 리프트와 감시 회랑. `Cool.gd`를 물려받는다. |
+| `tools/bake/parts/Mast.gd` | 막 4의 통신 중계소. `Common.gd`를 물려받는다. |
 | `tools/bake/parts/Night.gd` | 밤하늘과 먼 풍경 |
 | `tools/bake/gl/matter_street.comp`, `shape_street.comp` | 위의 부품이 쓰는 재질과 도형의 계산. 이 재질을 하나라도 쓴 방만 이 셰이더로 굽는다. |
 | `tools/bake/start_room.py` | 이 절에 적힌 토막으로 방의 첫 모습을 만든다. |
@@ -826,6 +827,19 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 갱 너머의 층들은 앞벽의 구멍으로 비스듬히 들여다보인다. 층들이 끝나는 깊이보다 갱의 옆벽을 더 깊이 지어야 옆에서 볼 때 새까만 세로 띠가 서지 않는다. 문으로 하역장을 볼 때는 눈이 문보다 높아 바닥과 그 위에 선 것만 보인다. 그래서 하늘이나 먼 건물이 아니라 컨테이너를 줄지어 세워 문의 위쪽을 채운다.
 
 대피 칸을 품은 벽기둥은 윗면을 y 300에 둔다. 눈높이(y 250)에 가까워 윗면이 가는 그늘 한 줄로만 보인다. 칸의 높이에 맞춰 y 330에서 끝내면 칸이 회랑에 놓인 매표소처럼 보이고 지붕이 올라설 자리로 읽힌다. y 236까지 높이면 뒷벽의 구간 번호와 글씨를 가린다.
+
+**통신 중계소(`Mast.gd`)**
+
+첫 방(`relay_station_0`)에서만 쓴다. 큰 접시 하나의 급전부에 달린 작업등이 접시의 속면을 비추고, 접시가 그 빛을 마당에 되비춘다. 오른쪽으로 갈수록 접시가 작아지고 많아진다.
+
+| 부르는 법 | 무엇 |
+|---|---|
+| `dish(테의 가운데, 반지름, 겨누는 쪽, {long, rows, tint, rim, bands})`, `feed(접시, 세기, {legs, size, group, col})`, `pedestal(접시, 땅, {door, wide, lamp, group})` | 접시 안테나, 그 앞의 급전부와 작업등, 받침대. `dish`가 돌려준 값을 뒤의 둘에 그대로 넘긴다. 세기가 0이면 작업등을 달지 않는다 |
+| `guide(지나는 자리들, 반 너비, 반 높이, {tint, step, flange})`, `rack(x, 땅, 밑면들, z, 두 다리 사이의 반)` | 네모난 도파관과 그것을 받치는 문틀 모양의 받침. 마디마다 곧고, 꺾이는 데는 직각이다 |
+| `plinth(x0, x1, y, 땅, z0, {thick, tint, in, joint})`, `cabinet(x0, x1, y0, 땅, z0, z1, {doors, tint, skip, base})` | 콘크리트로 된 발판, 문이 여럿 달린 옥외용 외함 |
+| `strut(a, b, 반지름, tint)`, `guy(아래, 위, 반지름, {tint})` | 비스듬히 뻗은 곧은 막대, 곧게 당긴 지선. `guy`는 아직 쓴 방이 없다 |
+
+접시는 좌우와 위아래로 함께 기울어 있어 `k.bands`로 나눠 담는다. 카메라가 640px 비켜섰을 때 이웃한 띠끼리 1.2px 넘게 벌어지지 않도록 `dish`가 띠의 수를 셈한다. 지름 560인 접시가 69장, 지름 200 안팎인 접시가 14~21장이다. 접시가 마당을 되비추는 빛은 접시 앞에 놓은 `rect_light` 하나로 흉내 내고, 접시를 담은 자리의 `lights`에서는 그 빛을 뺀다.
 
 **밤하늘과 먼 풍경(`Night.gd`)**
 
