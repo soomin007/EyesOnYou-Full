@@ -608,7 +608,7 @@ def make_air() -> np.ndarray:
     for k, (hz, wide, g) in enumerate(((208, 0.055, 0.17), (238, 0.050, 0.20), (269, 0.055, 0.16), (397, 0.050, 0.13), (531, 0.050, 0.08))):
         moan = hum(m, n, lambda f, hz=hz, wide=wide: bell(f, hz, wide))
         out += g * moan * slow(m, n, [1 + k % 3, 4 + k], 8.0)[:, None]      # 관의 바람은 높이가 옮겨 다닌다
-    out += 0.10 * hum(m, n, lambda f: bell(f, 3600, 0.75) / f**0.5) * slow(m, n, [3, 5], 2.5)[:, None]
+    out += 0.065 * hum(m, n, lambda f: bell(f, 3600, 0.75) / f**0.5) * slow(m, n, [3, 5], 2.5)[:, None]
     wire = sum(g * np.sin(TAU * hz * t + m.r.uniform(0, TAU)) for hz, g in ((120, 0.16), (180, 0.05), (240, 0.075), (360, 0.040), (480, 0.018), (600, 0.020)))
     out += (wire * slow(m, n, [2, 3], 1.5))[:, None] * np.array([1.0, 0.8])
     return out
