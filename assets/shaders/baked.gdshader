@@ -24,6 +24,7 @@ const int FALL = 128;                     // 떨어지는 물. 흰 결이 아래
 const float CALM_FLAT = 0.45;             // calm 이 1 일 때 잔무늬의 대비에서 덜어 내는 몫
 const float CALM_HIGH = 2.2;              // 밝은 곳을 누르는 세기
 const float CALM_GREY = 0.12;             // 채도에서 덜어 내는 몫
+const float CALM_SEAM = 60.0;             // 깊이를 나눈 자리의 앞뒤로 두 칸을 섞는 폭
 
 const float EYE_D = 1300.0;               // 눈이 게임 면에서 떨어진 거리
 const float EYE_UP = 190.0;               // 눈이 화면 가운데보다 높은 만큼
@@ -172,17 +173,35 @@ float cast(vec3 at) {
 	return open;
 }
 
+// 깊이 g 의 칸에 담아 둔 둘레의 평균색
+vec3 around(int g, vec2 at) {
+	vec2 q = clamp((at - calm_box[g].xy) * calm_box[g].zw, vec2(0.03), vec2(0.97));
+	return textureLod(calm_tex, vec2(q.x, (q.y + float(g)) * 0.25), 0.0).rgb;
+}
+
 // 뒤로 물러난 면을 가라앉힌다. 색은 화면 색의 제곱근으로 주고받는다. 잔무늬의 대비를 줄이고(둘레의 평균 쪽으로 당긴다), 밝은 곳을 누르고,
 // 채도를 조금 뺀다. 게임 면(z 0)에 있는 발판의 앞면은 그대로 두므로 딛는 자리와 인물이 배경보다 또렷하게 남는다.
-vec3 settle(vec3 t, vec3 at) {
+// lean 은 화면에서 깊이가 바뀌는 빠르기다. 앞을 보는 면은 0 이고, 바닥과 옆벽과 천장은 0 보다 크다.
+vec3 settle(vec3 t, vec3 at, float lean) {
 	float k = min(calm, 1.0) * smoothstep(18.0, 90.0, -at.z);
 	if (k <= 0.0) {
 		return t;
 	}
 	float more = max(calm - 1.0, 0.0) * k;                             // 설정에서 기본보다 더 낮춘 몫(0~1). 뭉개기보다 어둡게 물러나게 한다
 	int g = at.z > calm_cut.x ? 0 : (at.z > calm_cut.y ? 1 : (at.z > calm_cut.z ? 2 : 3));
-	vec2 q = clamp((at.xy - calm_box[g].xy) * calm_box[g].zw, vec2(0.03), vec2(0.97));
-	t = mix(t, textureLod(calm_tex, vec2(q.x, (q.y + float(g)) * 0.25), 0.0).rgb, CALM_FLAT * k + 0.15 * more);
+	vec3 mean = around(g, at.xy);
+	if (lean > 0.00001) {
+		// 앞뒤로 뻗은 면은 여러 칸에 걸친다. 칸마다 평균이 달라서 나눈 자리에 곧은 금이 서므로, 가까운 금의 앞뒤에서는 두 칸을 섞는다
+		vec3 d = at.zzz - calm_cut;
+		vec3 far = abs(d);
+		int i = far.x < far.y ? (far.x < far.z ? 0 : 2) : (far.y < far.z ? 1 : 2);
+		float to = i == 0 ? d.x : (i == 1 ? d.y : d.z);
+		float w = 0.5 - 0.5 * min(abs(to) / CALM_SEAM, 1.0);
+		if (w > 0.0) {
+			mean = mix(mean, around(to > 0.0 ? i + 1 : i, at.xy), w);
+		}
+	}
+	t = mix(t, mean, CALM_FLAT * k + 0.15 * more);
 	float l = dot(t, vec3(0.30, 0.59, 0.11));
 	float over = max(l - 0.56, 0.0);
 	t *= (l - over + over / (1.0 + CALM_HIGH * k * over)) / max(l, 0.001);
@@ -195,6 +214,7 @@ void fragment() {
 	vec2 size = vec2(textureSize(TEXTURE, 0));
 	vec2 step_ = (f & THIN_X) != 0 ? vec2(dFdx(UV.x), 0.0) : vec2(0.0, dFdy(UV.y));
 	vec3 at = vec3(eye + (wp - eye) / (1.0 - par), EYE_D - EYE_D / (1.0 - par));      // 이 점이 3D 에서 있는 자리
+	float lean = abs(dFdx(par)) + abs(dFdy(par));
 	vec2 uv = UV;
 	float crest = 0.0;
 	if ((f & WAVE) != 0) {
@@ -226,7 +246,7 @@ void fragment() {
 	}
 	float a = t.a;
 	if (calm > 0.0 && (f & ADD) == 0) {
-		t.rgb = settle(t.rgb, at);
+		t.rgb = settle(t.rgb, at, lean);
 	}
 	vec3 c = t.rgb * t.rgb;
 	if ((f & WAVE) != 0) {
