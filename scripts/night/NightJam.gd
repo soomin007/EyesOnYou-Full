@@ -12,14 +12,19 @@ extends RefCounted
 #   끊기는 순간         VEIL 이 하던 말도 끊긴다. 장치를 알리는 말만 읽을 수 있게 남긴다
 #   돌아오는 순간       장치가 터지며 둘레의 경비는 잠깐 아무것도 못 보고 손전등도 꺼진다. 싸우던 경비는 요원을 놓친다(방의 불이 꺼질 때와 같다)
 #                       붙어서 조용히 부쉈으면, 다음 한 발은 VEIL 이 드러난 경비를 셋까지 한꺼번에 겨눈다. 쓰지 않고 다음 장치에 들어서면 사라진다
+#   상자 뒤에 숨는 동안   들켜서 달려온 증원은 상자 너머를 쏘지 못한다. 그대로 두면 10초를 거저 버티므로, 하나가 반대쪽에서 더 온다
 
 const NEAR: float = 90.0             # 이만큼 다가가면 장치가 가린 경비의 몸이 그대로 보인다
 const FAR: float = 190.0             # 이보다 멀면 안 보인다. 경비가 어둠 속의 요원을 보는 거리와 같다
+const HIDING: float = 2.2            # 들킨 요원이 이만큼 아무에게도 보이지 않으면 하나가 반대쪽에서 온다
+const TOO_LATE: float = 3.0          # 불이 꺼지기까지 이보다 적게 남았으면 보내지 않는다
 
 var night: StageNight = null
 var boxes: Array = []                # 장치(Enemy). 자료의 순서대로다
 var _broken: Array[bool] = []
 var _cut: bool = false               # VEIL 이 끊겨 있다
+var _unseen: float = 0.0             # 불이 켜진 방에서 아무도 요원을 보지 못한 시간
+var _sent: int = 0                   # 반대쪽에서 올 하나를 이미 보낸 경보(NightAlarm.times). 경보마다 한 번만 보낸다
 
 func _init(owner: StageNight) -> void:
 	night = owner
@@ -57,6 +62,7 @@ func tick(p: Player) -> void:
 		if not _cut and not night._saying.is_empty() and not str(night._saying[0]) in ["jam", "blind"]:
 			night._take_back()
 	_cut = off
+	_flank(p)
 	var near: float = INF
 	for i in boxes.size():
 		if not standing(i):
@@ -75,6 +81,21 @@ func tick(p: Player) -> void:
 		elif e.has_meta("jam_hid") and LightsOut.drawn(e.global_position):
 			e.remove_meta("jam_hid")         # VEIL 이 다시 훑고 지나갔다
 		_shade(e, "fade", _shown(e, p) if e.has_meta("jam_hid") else 1.0)
+
+# 장치를 가리는 상자는 총알도 막는다. 증원은 요원을 놓치지 않는 대신 상자 너머에 서서 나오기를 기다리므로, 숨은 쪽으로 하나를 더 보낸다.
+func _flank(p: Player) -> void:
+	var a: NightAlarm = night.alarm
+	var here: Array[Enemy] = night.living()
+	var came: Array = here.filter(func(e: Enemy) -> bool: return a.crew.has(e))
+	if not a.on or night._falling or a.left <= TOO_LATE or _sent == a.times or came.is_empty() \
+			or here.any(func(e: Enemy) -> bool: return e.senses.engaged() and e.senses.sees):
+		_unseen = 0.0
+		return
+	_unseen += night.host.get_physics_process_delta_time()
+	if _unseen >= HIDING:
+		_sent = a.times
+		a._send(1 if (came[0] as Enemy).global_position.x < p.global_position.x else -1, p)
+		((a.crew.back() as Enemy).behavior as PatrolBehavior).gap_slot = 0       # 화면은 요원의 앞쪽을 더 보여 준다. 가까이 와야 화면에 들어와 쏠 수 있다
 
 # 장치를 알리는 말을 끊기기 얼마 전에 하는가. 하던 말을 읽을 새가 있었고 장치가 화면에 들어와 있으면 곧바로 한다.
 # 장치가 하나인 방에서는 예전 그대로 110px 앞에서 한다.

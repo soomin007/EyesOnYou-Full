@@ -144,6 +144,8 @@ ROOMS: dict[str, dict] = {
             "멀리서 요란하게 부수면 셋까지 맞히지 않는다": "wait 0.3; slay 6; hp 30; put 2840 600; face r; wait 0.2; hold attack; until not box 2 4; free attack; expect not box 2 0; expect not armed 0",
             "장치가 터지면 요원을 쏘던 경비가 요원을 놓친다": "wait 0.3; slay 6; hp 30; put 2890 600; face l; tap attack; until mood 7 ENGAGED 4; face r; tap attack; wait 0.1; expect not box 2 0; expect mood 7 SEEKING 0; expect not alarm 0",
             "장치마다 제 둘레에서만 VEIL 을 끊는다": "wait 0.3; put 1250 600; wait 0.2; expect not cut 0; put 1560 418; wait 0.2; expect cut 0; put 2200 600; wait 0.2; expect not cut 0; expect box 0 0; expect box 1 0; expect box 2 0",
+            "들켜서 상자 뒤에 서 있으면 반대쪽에서 하나가 더 온다": "wait 0.3; slay 0; slay 1; slay 2; hp 30; put 1530 600; face r; until alarm 9; put 1400 600; until crew 3 8; expect crew 3 0; expect alarm 0",
+            "보이는 데 서 있으면 더 오지 않는다": "wait 0.3; slay 0; slay 1; slay 2; hp 30; put 1530 600; face r; until alarm 9; wait 8; expect alarm 0; expect not crew 3 0",
             "쓰러지면 앞에서 부순 장치는 부서진 채로 두고, 이번 만남의 장치는 다시 선다": "wait 0.3; slay 0; put 750 600; face r; wait 0.1; tap attack; wait 0.2; expect not box 0 0; go 1230; wait 0.2; put 1720 600; hp 1; until hearts 0 6; wait 1.5; expect not box 0 0; expect box 1 0; expect not cut 0",
         },
         "falls": (0.0, 1.5),
