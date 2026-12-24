@@ -245,7 +245,7 @@ func shore(x0: float, x1: float, top: float, z: float, xs: Array, lean: Array = 
 
 # ── 내려앉은 위층 ─────────────────────────────────────────
 
-# 앞으로 기울어 내려온 위층 바닥. back 은 아직 붙어 있는 뒤 끝, lip_ 은 내려온 앞 끝의 (y, z)다. 바닥의 윗면이 이쪽을 보므로 실린 설비가 그대로 보인다.
+# 앞으로 기울어 내려온 위층 바닥. back 은 아직 붙어 있는 뒤 끝, lip_ 은 내려온 앞 끝의 (y, z)다. 바닥의 윗면이 이쪽을 보므로 실린 설비가 그대로 보인다. o: thick(두께 20), skin(윗면의 빛깔)
 # 돌려주는 것은 그 평면이다. at() 으로 평면 위의 자리를, 그 위에 설비를 놓을 때는 ride() 를 쓴다.
 func tray(x0: float, x1: float, back: Vector2, lip_: Vector2, o: Dictionary = {}) -> Dictionary:
 	var t: float = float(o.get("thick", 20.0))
@@ -256,9 +256,9 @@ func tray(x0: float, x1: float, back: Vector2, lip_: Vector2, o: Dictionary = {}
 	var turn := Vector3(float(plane["tilt"]), 0.0, 0.0)
 	var mid := Vector3((x0 + x1) * 0.5, (back.x + lip_.x) * 0.5, (back.y + lip_.y) * 0.5)
 	var d: RandomNumberGenerator = dice(mid)
-	k.slope(x0 - 30.0, x1 + 30.0, [[back.x, back.y], [lip_.x, lip_.y], [lip_.x + t * 0.75, lip_.y - t * 0.55]])
+	k.slope(x0 - 30.0, x1 + 30.0, [[back.x, back.y], [lip_.x, lip_.y], [lip_.x + t * 1.0, lip_.y - t * 0.73]])
 	k.put(Kit.S.RAGGED, mid - n * (t * 0.5), Vector3((x1 - x0) * 0.5, long_ * 0.5, t * 0.5), Kit.M.CONCRETE, stone(0.62, {"rot": turn, "a": Vector4(18.0, 27.0, 1.0, 0.0), "wear": 0.8, "seed": 71}))
-	k.put(Kit.S.BOX, mid + n * 0.2, Vector3((x1 - x0) * 0.5 - 15.0, long_ * 0.5 + 3.0, 0.8), Kit.M.CONCRETE, {"rot": turn, "tint": Color(0.150, 0.150, 0.149), "wear": 0.7, "r": 0.3, "b": Vector4(0.0, 0.0, 0.8, 0.5), "takes": true, "seed": 72})      # 닳은 바닥
+	k.put(Kit.S.BOX, mid + n * 0.2, Vector3((x1 - x0) * 0.5 - 15.0, long_ * 0.5 + 3.0, 0.8), Kit.M.CONCRETE, {"rot": turn, "tint": o.get("skin", Color(0.150, 0.150, 0.149)), "wear": 0.7, "r": 0.3, "b": Vector4(0.0, 0.0, 0.8, 0.5), "takes": true, "seed": 72})      # 닳은 바닥
 	for i in 9:      # 떨어져 나간 앞 끝
 		var u: float = lerpf(x0 + 12.0, x1 - 12.0, (float(i) + d.randf()) / 9.0)
 		var r: float = d.randf_range(7.0, 17.0)
@@ -528,9 +528,8 @@ func lift_car(x0: float, x1: float, roof_: float, low: float, z0: float, z1: flo
 	k.card(z0 + 3.0)      # 조작반
 	k.block(Vector3(b - 34.0, low - 118.0, z0 + 1.0), Vector3(b - 18.0, low - 72.0, z0 + 4.0), Kit.M.PAINT, hull(1.2))
 	k.uncard()
-	# 바닥 밑에 늘어진 이동 전선. 카를 따라 오르내리던 것이다
-	k.card(z0 + 24.0)
-	p.sag(Vector3(b - 40.0, low, z0 + 24.0), Vector3(b + 6.0, low - 30.0, z0 + 24.0), 190.0, 2.0, HULL * 0.9)
+	k.card(-60.0)      # 바닥 밑에 늘어진 이동 전선. 카를 따라 오르내리던 것이다
+	p.sag(Vector3(a + 34.0, low + 1.0, -62.0), Vector3(a + 78.0, low + 1.0, -62.0), 176.0, 2.2, HULL * 0.9)
 	k.uncard()
 	# 매다는 틀. 양옆의 기둥과 지붕 뒤쪽의 보, 거기서 올라가는 줄 넷
 	var zc: float = z0 + 30.0
@@ -553,18 +552,25 @@ func lift_car(x0: float, x1: float, roof_: float, low: float, z0: float, z1: flo
 		k.uncard()
 		k.rect_light(Vector3(mid, roof_ + 18.0, z0 + 64.0), Vector3(32.0, 0.0, 0.0), Vector3(0.0, 0.0, 9.0), Vector3(0.0, 1.0, 0.0), CORE, power, 62.0, 88.0, group)
 
-# 떨어져 부서진 승강기 카. 옆 기둥이 벌어지고 지붕이 주저앉았고, 틈마다 불씨가 보인다. x 는 가운데, half 는 반 폭, high 는 남은 높이다. 울퉁불퉁하고 어두워서 디딜 자리로 보이지 않는다.
-func car_wreck(x: float, ground: float, half: float, high: float, z: float) -> void:
-	k.card(z - 12.0)
-	for e in [[-0.42, 0.52, 0.60, 0.46, -9.0, 1.3], [0.46, 0.42, 0.52, 0.40, 13.0, 1.1]]:      # 구겨진 뒷판
-		k.put(Kit.S.BOX, Vector3(x + half * float(e[0]), ground - high * float(e[1]), z - 14.0), Vector3(half * float(e[2]), high * float(e[3]), 1.6), Kit.M.PAINT, hull(float(e[5]), {"rot": Vector3(0.0, 0.0, float(e[4])), "seed": 98}))
+# 떨어져 부서진 승강기 카. 한쪽으로 기울었고 지붕이 가운데로 주저앉았다. 벌어진 문틈으로 속에서 타는 불씨가 보인다. x 는 가운데, half 는 반 폭, high 는 남은 높이다.
+# 지붕이 꺾이고 그 위에 보가 가로누워 있어서 디딜 자리로 보이지 않는다. 불빛은 부르는 쪽이 지붕 앞에 따로 놓는다.
+func car_wreck(x: float, ground: float, half: float, high: float, z: float, lean: float = -5.0) -> void:
+	var a: float = deg_to_rad(lean)
+	var on := func(u: float, v: float, d: float) -> Vector3:      # 카의 가로와 높이로 적은 자리
+		return Vector3(x + half * u * cos(a) + high * v * sin(a), ground - high * v * cos(a) + half * u * sin(a), d)
+	k.card(z - 34.0)
+	k.put(Kit.S.BOX, on.call(0.0, 0.48, z - 36.0), Vector3(half * 0.95, high * 0.50, 1.6), Kit.M.PAINT, hull(1.5, {"rot": Vector3(0.0, 0.0, lean), "seed": 98}))
 	k.uncard()
-	k.card(z + 6.0)
-	for e in [[-0.98, 0.0, -0.80, 0.98, 6.0], [0.98, 0.0, 0.66, 0.84, 6.0], [-0.84, 0.95, -0.10, 0.70, 6.0], [-0.12, 0.70, 0.72, 0.86, 6.0], [-0.40, 0.0, 0.10, 0.70, 4.0], [0.94, 0.34, 0.24, 0.16, 4.0]]:
-		p.beam(Vector3(x + half * float(e[0]), ground - high * float(e[1]), z), Vector3(x + half * float(e[2]), ground - high * float(e[3]), z), float(e[4]), float(e[4]) * 0.8, HULL * 1.1, 0.6, 0.0, 1.4, 1.8)
+	k.card(z + 4.0)
+	for e in [[-0.70, 0.48, 0.29, 0.50, -1.5, 1.7], [0.66, 0.42, 0.33, 0.46, 4.0, 1.5]]:      # 앞판 두 쪽
+		k.put(Kit.S.BOX, on.call(float(e[0]), float(e[1]), z), Vector3(half * float(e[2]), high * float(e[3]), 2.4), Kit.M.PAINT, hull(float(e[5]), {"rot": Vector3(0.0, 0.0, lean + float(e[4])), "r": 1.2, "seed": 99}))
+		k.put(Kit.S.BOX, on.call(float(e[0]), float(e[1]) + 0.02, z + 2.6), Vector3(half * float(e[2]) - 7.0, high * float(e[3]) - 14.0, 1.2), Kit.M.PAINT, hull(float(e[5]) * 0.8, {"rot": Vector3(0.0, 0.0, lean + float(e[4])), "r": 1.6, "seed": 100}))
+	k.put(Kit.S.BOX, on.call(-0.17, 0.40, z - 3.0), Vector3(half * 0.16, high * 0.44, 1.6), Kit.M.PAINT, hull(1.3, {"rot": Vector3(0.0, 0.0, lean + 10.0), "seed": 101}))      # 틀에서 빠진 문짝
 	k.uncard()
-	k.card(z + 24.0)      # 앞으로 쓰러진 문짝
-	k.put(Kit.S.BOX, Vector3(x + half * 0.52, ground - high * 0.20, z + 22.0), Vector3(half * 0.46, high * 0.22, 2.0), Kit.M.PAINT, hull(1.2, {"rot": Vector3(0.0, 0.0, 17.0), "seed": 99}))
+	k.card(z + 8.0)      # 주저앉은 지붕과 그 위에 가로누운 보
+	k.put(Kit.S.BOX, on.call(-0.52, 0.97, z - 6.0), Vector3(half * 0.58, 5.0, 13.0), Kit.M.PAINT, hull(1.9, {"rot": Vector3(0.0, 0.0, lean + 8.0), "r": 1.4, "seed": 102}))
+	k.put(Kit.S.BOX, on.call(0.52, 0.90, z - 6.0), Vector3(half * 0.60, 5.0, 13.0), Kit.M.PAINT, hull(1.7, {"rot": Vector3(0.0, 0.0, lean - 9.0), "r": 1.4, "seed": 103}))
+	p.beam(on.call(-0.86, 1.30, z), on.call(0.62, 1.02, z), 7.0, 5.0, HULL * 1.5, 0.6, 90.0, 1.4, 1.8)
 	k.uncard()
 
 # 벽에서 나온 받침보. 벽에 밑판을 볼트로 박은 H 형강이 앞으로 나오고, 비스듬한 버팀대가 밑에서 받친다. 그 위에 무너진 판이 얹힌다.
@@ -633,8 +639,93 @@ func embers(x: float, z: float, half: float, high: float, power: float, group: i
 	for i in int(half * 0.16):
 		var u: float = d.randf_range(-0.8, 0.8)
 		var up: float = high * (1.0 - absf(u)) * d.randf_range(0.08, 0.62)
-		var r: float = d.randf_range(1.6, 4.6)
-		k.put(Kit.S.ROCK, Vector3(x + half * u, ground - up, z + float(o.get("deep", 46.0)) * 0.62), Vector3(r * d.randf_range(1.2, 2.6), r, r), Kit.M.LAMP, {"rot": Vector3(0.0, 0.0, d.randf_range(-40.0, 40.0)), "tint": Color(1.0, 0.30, 0.07), "a": Vector4(r * 0.4, 4.0, 0.0, 0.0), "b": Vector4(d.randf_range(0.5, 1.5), 0.0, 0.0, 0.0)})
+		var r: float = d.randf_range(1.2, 3.2)
+		k.put(Kit.S.ROCK, Vector3(x + half * u, ground - up, z + float(o.get("deep", 46.0)) * 0.62), Vector3(r * d.randf_range(1.2, 2.6), r, r), Kit.M.LAMP, {"rot": Vector3(0.0, 0.0, d.randf_range(-40.0, 40.0)), "tint": Color(1.0, 0.26, 0.05), "a": Vector4(r * 0.4, 4.0, 0.0, 0.0), "b": Vector4(d.randf_range(0.10, 0.42), 0.0, 0.0, 0.0)})
 	k.kind = keep
 	k.uncard()
-	k.rect_light(Vector3(x, ground - high * 0.55, z + float(o.get("deep", 46.0)) * 0.9), Vector3(half * 0.5, 0.0, 0.0), Vector3(0.0, 0.0, 16.0), Vector3(0.0, -0.95, -0.30), EMBER, power, 60.0, 88.0, group)
+	if power > 0.0:
+		k.rect_light(Vector3(x, ground - high * 0.55, z + float(o.get("deep", 46.0)) * 0.9), Vector3(half * 0.5, 0.0, 0.0), Vector3(0.0, 0.0, 16.0), Vector3(0.0, -0.95, -0.30), EMBER, power, 60.0, 88.0, group)
+
+# ── 내려앉은 통로 ─────────────────────────────────────────
+
+# 천장에서 내려온 봉에 매달린 배선 통로. a 와 b 는 두 끝의 (x, y)이고, 기울어 있으면 낮은 쪽의 봉이 끊긴 것이다. rods 는 봉이 달린 [x, 천장의 y]들이다.
+# 전선 셋이 통로에 얹혀 가고, 끊긴 끝에서는 늘어진다. loose 는 늘어진 길이다(0 이면 늘어지지 않는다). 발판으로 보이지 않게 얇고 어둡게 둔다.
+func hung_tray(a: Vector2, b: Vector2, z: float, rods: Array, loose: float = 0.0) -> void:
+	var way: Vector2 = (b - a).normalized()
+	var down := Vector2(-way.y, way.x)
+	k.card(z + 14.0)
+	for s in [-13.0, 13.0]:
+		k.bar(Kit.S.BOX, Vector3(a.x, a.y, z + float(s)), Vector3(b.x, b.y, z + float(s)), 6.0, 1.4, Kit.M.PAINT, hull(2.6, {"seed": 111}))
+	var n: int = int((b - a).length() / 30.0)
+	for i in n + 1:
+		var q: Vector2 = a.lerp(b, float(i) / float(n))
+		k.block(Vector3(q.x - 1.6, q.y + 1.0, z - 13.0), Vector3(q.x + 1.6, q.y + 3.0, z + 13.0), Kit.M.PAINT, hull(1.4))
+	for i in 3:
+		var off: float = (float(i) - 1.0) * 7.0
+		p.rope(Vector3(a.x, a.y - 2.6, z + off), Vector3(b.x, b.y - 2.6, z + off) + Vector3(0.0, -2.0, 0.0), 3.2, HULL * (0.7 + 0.3 * float(i)))
+		if loose > 0.0:
+			var end: Vector2 = b if b.y > a.y else a
+			var out: float = 1.0 if b.y > a.y else -1.0
+			var r0 := Vector3(end.x, end.y - 2.6, z + off)
+			var r1 := r0 + Vector3(out * (15.0 + 6.0 * float(i)), loose * (0.34 + 0.08 * float(i)), 0.0)
+			var r2 := r1 + Vector3(out * (3.0 - 4.0 * float(i)), loose * (0.60 - 0.13 * float(i)), 0.0)
+			p.rope(r0, r1, 2.4, HULL * 0.8)
+			p.rope(r1, r2, 2.4, HULL * 0.8)
+	for e in rods:
+		var x: float = float(e[0])
+		var y: float = lerpf(a.y, b.y, (x - a.x) / (b.x - a.x))
+		k.block(Vector3(x - 1.4, float(e[1]), z - 1.4), Vector3(x + 1.4, y + 5.0, z + 1.4), Kit.M.PAINT, hull(1.6))
+		k.block(Vector3(x - 5.0, y + 3.0, z - 15.0), Vector3(x + 5.0, y + 6.0, z + 15.0), Kit.M.PAINT, hull(1.6))
+	k.uncard()
+
+# 천장에 붙은 긴 등. half 는 반 길이다. power 가 0 이면 꺼진 등이고, drop 을 적으면 한쪽 봉이 끊겨 그만큼 내려와 매달려 있다.
+func tube_lamp(x: float, lid: float, z: float, half: float, power: float, group: int, drop: float = 0.0) -> void:
+	var y: float = lid + 16.0
+	k.card(z + 9.0)
+	var a := Vector3(x - half, y, z)
+	var b := Vector3(x + sqrt(maxf(half * half * 4.0 - drop * drop, 1.0)) - half, y + drop, z)
+	k.block(Vector3(a.x + 9.0, lid - 1.0, z - 1.2), Vector3(a.x + 11.4, y, z + 1.2), Kit.M.PAINT, hull(1.6))
+	if drop <= 0.0:
+		k.block(Vector3(b.x - 11.4, lid - 1.0, z - 1.2), Vector3(b.x - 9.0, y, z + 1.2), Kit.M.PAINT, hull(1.6))
+	k.bar(Kit.S.BOX, a, b, 4.0, 8.0, Kit.M.PAINT, hull(2.0))
+	if power > 0.0:
+		var keep: int = k.kind
+		k.kind = Kit.LENS
+		k.block(Vector3(a.x + 4.0, y + 3.6, z - 5.0), Vector3(b.x - 4.0, y + 6.0, z + 5.0), Kit.M.LAMP, {"tint": Color(0.93, 0.95, 1.0), "b": Vector4(6.0, 0.0, 0.0, 0.0)})
+		k.kind = keep
+	k.uncard()
+	if power > 0.0:
+		k.rect_light(Vector3(x, y + 7.0, z), Vector3(half - 5.0, 0.0, 0.0), Vector3(0.0, 0.0, 5.0), Vector3(0.0, 1.0, 0.0), CORE, power, 60.0, 86.0, group)
+
+# 바닥판이 꺼진 자리에 남은 통로. 양쪽 바닥판의 끝에 걸친 두 보 위에 격자 바닥이 놓였다. 밑의 불빛이 격자 사이로 올라온다.
+func catwalk(x0: float, x1: float, y: float, z0: float, z1: float) -> void:
+	_deck(x0, x1, y, z0, z1, {})
+	for z in [z1 - 11.0, z0 + 7.0]:
+		k.card(float(z) + 5.0)
+		p.beam(Vector3(x0 - 1.0, y + 15.0, float(z)), Vector3(x1 + 1.0, y + 15.0, float(z)), 8.0, 5.0, HULL * 1.7, 0.6, 90.0, 1.4, 1.8)
+		k.uncard()
+
+# 바닥판이 뜯겨 나간 끝. x 는 끝의 자리, way 는 빈 쪽(1 오른쪽, -1 왼쪽)이다. 부서진 콘크리트가 울퉁불퉁하고 철근이 삐져나온다. 바닥판의 덩어리가 열려 있을 때 부른다.
+func torn_edge(x: float, way: float, y: float, thick: float, z0: float, z1: float) -> void:
+	var d: RandomNumberGenerator = dice(Vector3(x, y, way))
+	var z: float = z0
+	while z < z1 - 6.0:
+		var w: float = d.randf_range(18.0, 34.0)
+		k.put(Kit.S.ROCK, Vector3(x - 5.0 * way + d.randf_range(-3.0, 4.0) * way, y + thick * d.randf_range(0.50, 0.62), z + w * 0.5), Vector3(d.randf_range(8.0, 13.0), thick * 0.46, w * 0.56), Kit.M.CONCRETE, slag(d.randf_range(0.7, 1.0), {"rot": Vector3(0.0, d.randf_range(-12.0, 12.0), d.randf_range(-7.0, 7.0)), "a": Vector4(5.0, 11.0, 0.0, 0.0), "seed": int(d.randi() & 255)}))
+		z += w
+
+# 더미에 박힌 바닥판 조각들. 두꺼운 판이 저마다 다른 쪽으로 기울어 있고 부러진 데서 철근이 나왔다. bits 는 [x, y, 반 폭, 기운 각도]들, z 는 깊이다.
+func shards(bits: Array, z: float, tone: float = 0.8) -> void:
+	var d: RandomNumberGenerator = dice(Vector3(float(bits[0][0]), z, 5.0))
+	k.card(z + 16.0)
+	for e in bits:
+		var w: float = float(e[2])
+		var turn: float = float(e[3])
+		var c := Vector3(float(e[0]), float(e[1]), z)
+		k.put(Kit.S.RAGGED, c, Vector3(w, 9.0, 16.0), Kit.M.CONCRETE, slag(tone * d.randf_range(0.8, 1.15), {"rot": Vector3(0.0, 0.0, turn), "a": Vector4(9.0, 8.0, 1.0, 0.0), "wear": 0.8, "seed": int(d.randi() & 255)}))
+		var a: float = deg_to_rad(turn)
+		for s in [-1.0, 1.0]:
+			if d.randf() < 0.7:
+				var tip: Vector3 = c + Vector3(cos(a), sin(a), 0.0) * (w - 4.0) * float(s)
+				rebars(tip + Vector3(0.0, -3.0, -10.0), tip + Vector3(0.0, 3.0, 12.0), Vector3(cos(a) * float(s), sin(a) * float(s) + 0.2, 0.0), 26.0, 3, 0.9, 0.7)
+	k.uncard()
