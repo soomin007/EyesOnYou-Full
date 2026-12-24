@@ -558,7 +558,7 @@ func _add_enemies(route_id: String, tight: bool) -> void:
 		return
 	# 가장 많은 방(데이터센터)의 여덟 종류까지 판 너비에 한 줄로 들어가게 줄인다.
 	var wide: float = minf(320.0, panel.custom_minimum_size.x - _pad.x * 2.0) if UiKit.steel() else 320.0
-	var s: float = minf(38.0 if not tight else 30.0, (wide - float(UiKit.S2) * float(kinds.size() - 1)) / float(kinds.size()))
+	var s: float = minf(38.0 if not tight else 30.0, floorf((wide - float(UiKit.S2) * float(kinds.size() - 1)) / float(kinds.size())))      # 줄은 칸마다 올려 센다
 	var row: HBoxContainer = UiKit.row(UiKit.S2)
 	for k in kinds:
 		var ic := EnemyIcon.new()
@@ -590,13 +590,17 @@ func _add_skill(route_id: String, tight: bool, headed: bool) -> void:
 	var what: String = Loc.t(str(_SKILL_DISPLAY.get(sid, sid)))
 	var why: String = str(rec.get("enemy", ""))
 	var good: String = Loc.t("%s에 강함") % Loc.t(str(_ENEMY_DISPLAY.get(why, why)))
-	# 이름이 긴 언어에서는 한 줄에 다 들어가지 않아 판이 화면 밖으로 넓어진다. 그때는 두 줄로 적는다.
+	# 이름이 긴 언어에서는 한 줄에 다 들어가지 않아 판이 화면 밖으로 넓어진다. 그때는 두 줄로 적고, 뒤의 말이 혼자서도 넘치면
+	# 글자를 한 단계 줄여 접는다.
 	var room: float = panel.custom_minimum_size.x - _pad.x * 2.0 - ic.custom_minimum_size.x - float(UiKit.S3 + UiKit.S2)
 	var need: float = UiKit.font(1).get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + UiKit.font(0).get_string_size(good, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var line: BoxContainer = UiKit.row(UiKit.S2) if need <= room else UiKit.column(0)
 	col.add_child(line)
 	line.add_child(UiKit.label(what, fs, UiKit.on_steel(SkillTreeData.FAMILY_COLORS.get(fam, UiKit.TEXT), 0.18), 1))
-	line.add_child(UiKit.label(good, fs, UiKit.TEXT))
+	if line is HBoxContainer or UiKit.font(0).get_string_size(good, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= room:
+		line.add_child(UiKit.label(good, fs, UiKit.TEXT))
+	else:
+		line.add_child(UiKit.para(good, UiKit.NOTE, UiKit.TEXT, room))
 	detail.add_child(row)
 
 # 추천 맵: 별 + 추천 사유(VEIL이 직접 말로). 비추천 맵: 그 맵 고유 veil_comment.
