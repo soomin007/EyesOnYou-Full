@@ -210,7 +210,7 @@ class Clock:
 		add_child(col)
 
 	func _process(delta: float) -> void:
-		_a = move_toward(_a, 1.0 if alarm.on else 0.0, delta * 6.0)
+		_a = move_toward(_a, 1.0 if alarm.on else 0.0, delta * 6.0) if alarm.on or alarm.glow > 0.0 else 0.0
 		modulate.a = _a
 		if alarm.on:
 			_bar.size.x = WIDE * (1.0 - clampf(alarm.left / NightSkills.alarm_secs(), 0.0, 1.0))

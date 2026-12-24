@@ -58,6 +58,7 @@ var _lines: MeshInstance2D = null
 var _wash: CanvasModulate = null
 var _spot: Array = []                # 이번에 처음 들킨 자리 [경비의 눈, 요원의 가슴]
 var _falling: bool = false
+var _stood: float = 0.0              # 쓰러졌다가 다시 선 뒤 숨을 돌리는 남은 시간. 그동안은 스킬을 고르라고 하지 않는다
 var _t: float = 0.0
 var _music: float = MUSIC_START             # 지금 음악에서 깎는 크기(dB)
 var _told: Dictionary = {}
@@ -232,6 +233,7 @@ func tick(delta: float) -> void:
 		return
 	var p := host.player as Player
 	_t += delta
+	_stood = maxf(0.0, _stood - delta)
 	if not host.goal_reached:
 		clock += delta
 	LightsOut.flash_t = maxf(0.0, LightsOut.flash_t - delta)
@@ -615,6 +617,10 @@ func _restart() -> void:
 	_plant()
 	alarm.reset()
 	skills.reset(p)
+	host.subtitles.hush()            # "10초만 버티십시오"는 쓰러지기 전의 일이다
+	_hush = 0.3
+	_later.clear()
+	_stood = 0.8
 	for n in _crew_bodies:
 		if is_instance_valid(n):
 			(n as Node).queue_free()
@@ -641,7 +647,7 @@ func _step_acts(p: Player) -> void:
 	if not _spot.is_empty() and not fighting():
 		_spot = []
 	# 만남을 지나면 스킬을 하나 고른다. 싸우거나 뛰는 중에 화면을 멈추지 않고, 조용해지면 띄운다.
-	if owed > 0 and Trial.live != null and not host.goal_reached and p.is_on_floor() and not alarm.on and not fighting():
+	if owed > 0 and Trial.live != null and not host.goal_reached and p.is_on_floor() and not alarm.on and not fighting() and _stood <= 0.0:
 		owed -= 1
 		Trial.live.offer()
 
