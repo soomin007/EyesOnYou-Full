@@ -130,7 +130,7 @@ func _post(i: int) -> void:
 	_bodies.erase(i)
 	_found.erase(i)
 	if bool(d.get("forged", false)):
-		_forge(e)
+		NightForged.make(e, host)
 		return
 	if bool(d.get("unseen", false)):
 		e.set_meta("no_marker", true)
@@ -147,20 +147,6 @@ func _forget(e: Enemy) -> void:
 		(_torches[e] as NightTorch).queue_free()
 	_torches.erase(e)
 	_glow.erase(e)
-
-# 남이 VEIL 의 눈에 그려 넣은 윤곽. 몸도 그림자도 없고 총알이 지나간다.
-func _forge(e: Enemy) -> void:
-	e.harmless = true
-	e.deaf = true
-	e.collision_layer = 0
-	e.set_meta("forged", 0.0)
-	var rig := e.visual as ActorRig
-	if rig != null and rig.mat != null:
-		rig.mat.set_shader_parameter("hollow", 1.0)
-	for n in host.get_children():
-		var s := n as GroundShadow
-		if s != null and s.target == e:
-			s.queue_free()
 
 func living() -> Array[Enemy]:
 	var out: Array[Enemy] = []
