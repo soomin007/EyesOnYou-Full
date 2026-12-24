@@ -160,6 +160,9 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	var empty_from: Vector2 = Vector2.ZERO
 	var empty_at: String = ""   # 그 시간이 시작하고 끝난 자리(가로 방은 x, 세로 방은 y)
 	var tall: bool = str(MapData.get_layout(rid).get("world_type", "HORIZONTAL")).begins_with("VERTICAL")
+	var spoken: Dictionary = {}   # 화면에 나온 말. VEIL 과 라이벌의 자막을 함께 센다
+	var hush: int = 0             # 아무도 말하지 않은 가장 긴 시간(프레임)
+	var hush_now: int = 0
 	var shards: int = 0      # 얻은 회복 조각. 네 개가 체력 한 칸이므로 맞은 횟수에서 이만큼을 되찾는 셈이다
 	var done: String = "TIME"
 	var t0: int = Time.get_ticks_msec()
@@ -174,6 +177,14 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 				covers[c.get_instance_id()] = int((c as DestructibleCover).position.x)
 	while frames < int(LIMIT_S * 60.0):
 		await get_tree().physics_frame
+		hush_now += 1
+		var box: Node = (stage.get("subtitles") as StageSubtitles)._talk
+		if box != null and is_instance_valid(box):
+			for c in box.get_children():
+				if c is TalkLine and not spoken.has(c.get_instance_id()):
+					spoken[c.get_instance_id()] = true
+					hush_now = 0
+		hush = maxi(hush, hush_now)
 		frames += 1
 		if _film != "":
 			if frames > _film_at[1]:
@@ -263,8 +274,8 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 		print("[FUN] STUCK %s:%d %s, %s" % [rid, seg, style, _who_is_left()])
 	bot.stop()
 	bot.queue_free()
-	var row: String = "%s:%d,%d,%s,%d,%s,%.1f,%d,%d,%d,%d,%d,%.1f,%s,%d" % [rid, seg, act + 1, style, sd, done, frames / 60.0, dmg,
-		GameState.kills_total - kills0, total, roundi(100.0 * near / maxi(frames, 1)), roundi(100.0 * threat / maxi(frames, 1)), empty / 60.0, empty_at, shards]
+	var row: String = "%s:%d,%d,%s,%d,%s,%.1f,%d,%d,%d,%d,%d,%.1f,%s,%d,%d,%.1f" % [rid, seg, act + 1, style, sd, done, frames / 60.0, dmg,
+		GameState.kills_total - kills0, total, roundi(100.0 * near / maxi(frames, 1)), roundi(100.0 * threat / maxi(frames, 1)), empty / 60.0, empty_at, shards, spoken.size(), hush / 60.0]
 	_rows.append(row)
 	_save()
 	print("[FUN] ", row)
