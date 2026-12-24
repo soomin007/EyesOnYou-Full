@@ -1,4 +1,4 @@
-"""화면 사진에서 글자 대비를 재고, 제 칸을 넘친 글과 초점이 닿지 못하는 단추를 알린다.
+"""화면 사진에서 글자 대비를 재고, 제 칸을 넘친 글과 서로 겹친 글과 초점이 닿지 못하는 단추를 알린다.
 
   UI_AUDIT=1 python tools/map_shots.py run <폴더> --scene ui
   python tools/ui_audit.py <폴더> [--all]
@@ -49,6 +49,7 @@ def main():
     seen = {}
     lost = {}
     spilt = {}
+    under = {}
     read = 0
     blind = 0
     for path in sorted(glob.glob(os.path.join(out, "audit", "*.json"))):
@@ -67,6 +68,8 @@ def main():
             if box[2] - box[0] < 6 or box[3] - box[1] < 6:
                 continue
             r = ratio(img, box, s["col"])
+            if s.get("under") and r is not None:      # 다 가려진 글은 뒤에 깔린 창의 것이다
+                under.setdefault((s["t"].replace("\u2060", "")[:44], s["under"][2]), []).append((s["under"][0], s["under"][1], name))
             read += r is not None
             blind += r is None
             least = 3.0 if s["px"] >= 24 else 4.5
@@ -85,6 +88,10 @@ def main():
     for (t, frame), rows in sorted(spilt.items(), key=lambda x: -max(r[0] + r[1] for r in x[1])):
         x, y, name, who = max(rows)
         print("  가로 %5.1f  세로 %5.1f  %-14s %-20s 화면 %d  %r  %s" % (x, y, frame, name, len(rows), t, who))
+    print("단추나 다른 글과 겹친 글 %d" % len(under))
+    for (t, b), rows in sorted(under.items(), key=lambda x: -max(r[1] for r in x[1])):
+        x, y, name = max(rows, key=lambda r: r[1])
+        print("  가로 %5.1f  세로 %5.1f  %-20s 화면 %d  %r  상대 %r" % (x, y, name, len(rows), t, b))
     print("초점이 닿지 못하는 단추가 있는 화면 %d" % len(lost))
     for name, (reach, seats, rows) in lost.items():
         print("  %s  닿음 %d / 단추 %d  %s" % (name, reach, seats, " | ".join(r[-60:] for r in rows[:5])))

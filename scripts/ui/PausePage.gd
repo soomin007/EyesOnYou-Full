@@ -106,7 +106,7 @@ func _status(pw: float, tight: bool) -> PanelContainer:
 		where.add_child(r)
 		r.add_child(UiKit.label("STAGE %d/%d" % [GameState.current_stage + 1, GameState.displayed_total_stages()], UiKit.NOTE, UiKit.SOFT))
 		if GameState.is_high_risk():
-			r.add_child(UiKit.label("고위험", UiKit.NOTE, UiKit.RISK[3], 1))
+			r.add_child(UiKit.label("고위험", UiKit.NOTE, UiKit.on_steel(UiKit.RISK[3], 0.18), 1))
 		r.add_child(UiKit.label("SCORE %d" % GameState.score, UiKit.NOTE, UiKit.SOFT))
 		v.add_child(UiKit.divider())
 	# 성장

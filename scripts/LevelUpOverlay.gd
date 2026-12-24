@@ -228,7 +228,7 @@ static func _card(skill: Dictionary, starred: bool, tight: bool, w: float, alone
 	v.add_child(top)
 	top.add_child(UiKit.label(str(skill.get("name", "")), UiKit.HEAD if not tight else UiKit.BODY, UiKit.TEXT, 1))
 	if family != "":
-		var fam: Label = UiKit.label(family, UiKit.read_size(tight), hue.lerp(UiKit.TEXT, lift), 1)
+		var fam: Label = UiKit.label(family, UiKit.read_size(tight), hue.lerp(UiKit.TEXT, lift * 1.3), 1)
 		fam.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 		fam.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		top.add_child(fam)

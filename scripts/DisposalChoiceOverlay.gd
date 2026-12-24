@@ -150,7 +150,7 @@ class Page:
 		b.add_child(v)
 		v.add_child(UiKit.label(str(choice.get("name", "")), UiKit.HEAD if not tight else UiKit.BODY, UiKit.TEXT, 1))
 		var size: int = UiKit.read_size(tight)
-		v.add_child(UiKit.para(UiKit.break_sentence(str(choice.get("desc", "")), size, wide - pad * 2.0), size, UiKit.SOFT, wide - pad * 2.0))
+		v.add_child(UiKit.para(UiKit.break_sentence(str(choice.get("desc", "")), size, wide - pad * 2.0), size, UiKit.SOFT.lerp(UiKit.TEXT, 0.30 if UiKit.steel() else 0.0), wide - pad * 2.0))
 		return b
 
 	func _on_focus(cid: String) -> void:

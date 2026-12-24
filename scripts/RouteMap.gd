@@ -588,7 +588,7 @@ func _add_skill(route_id: String, tight: bool) -> void:
 	var need: float = UiKit.font(1).get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + UiKit.font(0).get_string_size(good, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var line: BoxContainer = UiKit.row(UiKit.S2) if need <= room else UiKit.column(0)
 	col.add_child(line)
-	line.add_child(UiKit.label(what, fs, SkillTreeData.FAMILY_COLORS.get(fam, UiKit.TEXT), 1))
+	line.add_child(UiKit.label(what, fs, UiKit.on_steel(SkillTreeData.FAMILY_COLORS.get(fam, UiKit.TEXT), 0.18), 1))
 	line.add_child(UiKit.label(good, fs, UiKit.TEXT))
 	detail.add_child(row)
 

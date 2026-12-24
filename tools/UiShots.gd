@@ -205,7 +205,7 @@ const LocLeak = preload("res://tools/LocLeak.gd")
 var _leaks: Dictionary = {}
 
 # UI_CLEAN=1 이면 위쪽의 디버그 표시를 감춘다(소개용 사진).
-# UI_AUDIT=1 이면 화면마다 글의 자리와 색, 제 칸을 넘친 글, 초점이 닿지 못하는 단추, 그리기 수를 <폴더>/audit/<화면>.json 에 적는다.
+# UI_AUDIT=1 이면 화면마다 글의 자리와 색, 제 칸을 넘치거나 단추나 다른 글과 겹친 글, 초점이 닿지 못하는 단추, 그리기 수를 <폴더>/audit/<화면>.json 에 적는다.
 # python tools/ui_audit.py <폴더> 가 사진과 견주어 대비를 재고, 넘친 글을 모아 보여 준다. 다른 말은 EOY_LANG=de 처럼 켠다.
 func _audit(id: String) -> void:
 	var said: Array = []
@@ -221,6 +221,14 @@ func _audit(id: String) -> void:
 		seen[c] = true
 		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 			line.append(c.find_valid_focus_neighbor(side))
+	var inks: Array = []
+	for s in said:
+		var one: Control = (s as Dictionary)["node"]
+		inks.append({"node": one, "at": _seen_at(one, _ink(one)), "page": _page_of(one)})
+	for k in said.size():
+		var row: Dictionary = said[k]
+		row["under"] = _covered(inks[k], inks.slice(k + 1), seats)
+		row.erase("node")
 	var lost: Array = []
 	for c in seats:
 		if not seen.has(c):
@@ -246,25 +254,73 @@ func _audit_walk(n: Node, said: Array, seats: Array) -> void:
 			up = up.get_parent()
 		if c.focus_mode == Control.FOCUS_ALL and not (c is BaseButton and (c as BaseButton).disabled) and shade > 0.1:
 			seats.append(c)
-		if (c is Label or c is Button) and shade > 0.1 and str(c.get("text")).strip_edges() != "":
-			var col: Color = c.get_theme_color("font_focus_color" if c is Button and c.has_focus() else "font_color")
-			said.append({"t": c.atr(str(c.get("text"))).left(60), "at": [box.position.x, box.position.y, box.size.x, box.size.y], "px": c.get_theme_font_size("font_size"), "col": [col.r, col.g, col.b, col.a * shade], "who": str(c.get_path()).get_slice("/root/", 1), "over": _spill(c)})
+		# 글쇠 안내(UiHint)는 글을 스스로 그리므로 색과 크기를 따로 묻는다.
+		if (c is Label or c is Button or c is UiHint) and shade > 0.1 and str(c.get("text")).strip_edges() != "":
+			var col: Color = (c as UiHint).say_col if c is UiHint else c.get_theme_color("font_focus_color" if c is Button and c.has_focus() else "font_color")
+			said.append({"t": c.atr(str(c.get("text"))).left(60), "at": [box.position.x, box.position.y, box.size.x, box.size.y], "px": (c as UiHint).fs if c is UiHint else c.get_theme_font_size("font_size"), "col": [col.r, col.g, col.b, col.a * shade], "who": str(c.get_path()).get_slice("/root/", 1), "over": _spill(c), "node": c})
 	for k in n.get_children():
 		_audit_walk(k, said, seats)
 
-# 글이 제 칸을 얼마나 넘쳤는가. [가로, 세로, 넘친 틀]이고 단위는 그 칸의 픽셀이다. 넘치지 않으면 빈 배열이다.
-# 틀은 글을 담은 판, 단추, 잘라 보이는 칸 가운데 가장 가까운 것이다. 없으면 화면이다. 스크롤 칸은 세로로는 넘쳐도 된다.
-func _spill(c: Control) -> Array:
-	var need: Vector2 = c.get_minimum_size()
-	var ink := Rect2(Vector2.ZERO, need)
+# 글이 실제로 적히는 자리. 단위는 그 칸의 픽셀이다.
+func _ink(c: Control) -> Rect2:
+	if c is UiHint:
+		var h: UiHint = c
+		var wide: float = minf(h.natural_width(), h.size.x) if h.size.x > 0.0 else h.natural_width()
+		return Rect2((h.size.x - wide) * h.align, 0.0, wide, h.custom_minimum_size.y)
+	var ink := Rect2(Vector2.ZERO, c.get_minimum_size())
 	if c is Label:
 		var l: Label = c
 		if l.autowrap_mode != TextServer.AUTOWRAP_OFF:
 			ink.size.x = c.size.x
 		elif l.horizontal_alignment != HORIZONTAL_ALIGNMENT_LEFT:
-			ink.position.x = (c.size.x - need.x) * (0.5 if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER else 1.0)
-	else:
-		var wide: Vector2 = need - c.size
+			ink.position.x = (c.size.x - ink.size.x) * (0.5 if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER else 1.0)
+	return ink
+
+# 그 칸이 든 창. 화면을 거의 다 차지하는 가장 가까운 윗칸이다. 없으면 그 층이다.
+func _page_of(c: Control) -> Node:
+	var full: Vector2 = get_viewport().get_visible_rect().size * 0.9
+	var up: Node = c.get_parent()
+	while up is Control and ((up as Control).size.x < full.x or (up as Control).size.y < full.y):
+		up = up.get_parent()
+	return up
+
+# 사진에서 차지하는 자리. 스크롤이나 잘라 보이는 칸 밖으로 나간 몫은 뺀다.
+func _seen_at(c: Control, part: Rect2) -> Rect2:
+	var at: Rect2 = c.get_viewport_transform() * (c.get_global_transform() * part)
+	var up: Node = c.get_parent()
+	while up is Control:
+		if (up as Control).clip_contents:
+			at = at.intersection((up as Control).get_viewport_transform() * ((up as Control).get_global_transform() * Rect2(Vector2.ZERO, (up as Control).size)))
+		up = up.get_parent()
+	return at
+
+# 남의 단추나 다른 글과 겹친 글. [가로, 세로, 겹친 상대]이다. 같은 창 안에서만 견준다. 위에 뜬 창이 뒤의 글을 덮는 것은 괜찮다.
+func _covered(me: Dictionary, others: Array, seats: Array) -> Array:
+	var c: Control = me["node"]
+	var at: Rect2 = me["at"]
+	for o in others:
+		if c is Button or (o as Dictionary)["node"] is Button or (o as Dictionary)["page"] != me["page"] or c.is_ancestor_of((o as Dictionary)["node"]):
+			continue
+		var both: Rect2 = at.intersection((o as Dictionary)["at"])
+		if both.size.x > 3.0 and both.size.y > 5.0:
+			return [snappedf(both.size.x, 0.1), snappedf(both.size.y, 0.1), "글 " + str(((o as Dictionary)["node"] as Control).get("text")).left(30)]
+	for s in seats:
+		if not s is Button or s == c or (s as Node).is_ancestor_of(c) or (s as Control).get_theme_stylebox("normal") is StyleBoxEmpty:
+			continue
+		var b: Button = s
+		if _page_of(b) != me["page"]:
+			continue
+		var hit: Rect2 = at.intersection(_seen_at(b, Rect2(Vector2.ZERO, b.size)))
+		if hit.size.x > 3.0 and hit.size.y > 3.0:
+			return [snappedf(hit.size.x, 0.1), snappedf(hit.size.y, 0.1), "단추 " + (b.text if b.text != "" else str(b.get_path()).right(40))]
+	return []
+
+# 글이 제 칸을 얼마나 넘쳤는가. [가로, 세로, 넘친 틀]이고 단위는 그 칸의 픽셀이다. 넘치지 않으면 빈 배열이다.
+# 틀은 글을 담은 판, 단추, 잘라 보이는 칸 가운데 가장 가까운 것이다. 없으면 화면이다. 스크롤 칸은 세로로는 넘쳐도 된다.
+func _spill(c: Control) -> Array:
+	var ink: Rect2 = _ink(c)
+	if c is Button:
+		var wide: Vector2 = ink.size - c.size
 		return [snappedf(maxf(0.0, wide.x), 0.1), snappedf(maxf(0.0, wide.y), 0.1), "단추"] if wide.x > 1.0 or wide.y > 1.0 else []
 	var inner: Transform2D = c.get_global_transform()
 	var frame: Node = c.get_parent()

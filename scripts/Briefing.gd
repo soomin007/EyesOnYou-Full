@@ -218,9 +218,12 @@ func _seat_text() -> void:
 	var sys: bool = str((lines[line_idx] as Dictionary).get("speaker", "")) == "SYS"
 	var top: float = 176.0 if not tight else 84.0
 	text_label.reset_size()
-	if sys and _tip.visible:
-		# 긴 기록은 도움말에 닿지 않을 만큼 위로 올린다. 스테이지 번호 아래까지만 간다.
-		top = clampf(_tip.position.y - 10.0 - (text_label.size.y + 40.0), stage_label.position.y + stage_label.size.y + 4.0, top)
+	if sys:
+		# 긴 기록은 아래의 글쇠 안내나 도움말에 닿지 않을 만큼 위로 올린다. 스테이지 번호 아래까지만 간다.
+		var low: float = _tip.position.y if _tip.visible else size.y
+		if hint_label.visible:
+			low = minf(low, hint_label.position.y)
+		top = clampf(low - 10.0 - (text_label.size.y + 40.0), stage_label.position.y + stage_label.size.y + 4.0, top)
 	text_label.position = Vector2(x + 24.0, top + 20.0) if sys else Vector2(x, top + (150.0 if not tight else 94.0))
 	_plate.visible = sys
 	_face.visible = not sys

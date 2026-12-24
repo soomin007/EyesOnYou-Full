@@ -336,6 +336,10 @@ static func button(body: String, kind: int = NORMAL, size: int = BODY, min_w: fl
 			col = Color(1.0, 0.76, 0.58)
 	if _steel_on:
 		_press_fit(b, pad_x, S2, "red" if kind == RISKY else "key")
+		if kind == STRONG:
+			# 먼저 권하는 단추는 뚜껑이 조금 더 밝다. 폰에는 켜진 등(초점)이 없는 화면이 있어 이것으로 가린다.
+			(b.get_theme_stylebox("normal") as SteelBox).tint = Color(1.30, 1.34, 1.40)
+			(b.get_theme_stylebox("hover") as SteelBox).tint = Color(1.42, 1.46, 1.52)
 	else:
 		_dress(b, pad_x, S2, line)
 	if kind == QUIET:
@@ -409,8 +413,8 @@ static func console(pad_x: float = S5, pad_y: float = S5, big: bool = true) -> S
 	return SteelBox.of("plate" if big else "slab", pad_x, pad_y) if _steel_on else plate("normal", pad_x, pad_y, EDGE, 0.97)
 
 # 강철판에 적는 색 글씨. 판이 예전보다 밝으므로 본문 색을 조금 섞어 대비 4.5:1 을 지킨다.
-static func on_steel(col: Color) -> Color:
-	return col.lerp(TEXT, 0.34) if _steel_on else col
+static func on_steel(col: Color, mix: float = 0.34) -> Color:
+	return col.lerp(TEXT, mix) if _steel_on else col
 
 # 큰 판의 안쪽 여백. 강철판은 가장자리에 새긴 홈이 있어 예전 판보다 조금 더 들어간 자리에서 글이 시작된다.
 static func inset(pad_x: float, pad_y: float) -> Vector2:

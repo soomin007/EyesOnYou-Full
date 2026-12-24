@@ -19,6 +19,7 @@ var _page: Control = null
 var _wires: Wires = null
 var _detail: VBoxContainer = null
 var _panel: PanelContainer = null
+var _foot: float = 0.0                          # 오른쪽 판이 내려올 수 있는 끝. 그 아래는 "닫기"의 자리다
 var _pad: Vector2 = Vector2.ZERO         # 오른쪽 판의 안쪽 여백
 var _limbs: Array = []                   # 가지 버튼. 왼쪽부터
 var _picked: String = ""
@@ -90,6 +91,7 @@ func _layout() -> void:
 	_panel = UiKit.panel(_pad.x, _pad.y)
 	_panel.position = Vector2(view.x - pw - m, m)
 	_panel.custom_minimum_size = Vector2(pw, 0.0)
+	_foot = view.y - (m + UiKit.touch() + 4.0 if OrientationGuard.is_touch_device() else 46.0)
 	_page.add_child(_panel)
 	if redo and _picked != "":
 		var keep: String = _picked
@@ -377,11 +379,6 @@ func _show_line_desc(sid: String) -> void:
 	var fam: String = str(base.get("family", "")) if not base.is_empty() else str(SkillTreeData.find_line(sid).get("family", ""))
 	var hue: Color = FAMILY_COLORS.get(fam, UiKit.TEXT)
 	var owned: int = GameState.get_skill_tier(sid)
-	var tall: float = (158.0 if get_viewport().get_visible_rect().size.y > 700.0 else 118.0) if wide else 96.0
-	var pic: Control = SkillArt.view(sid, fam, Vector2(_panel.custom_minimum_size.x - _pad.x * 2.0, tall), maxi(1, owned))
-	if pic is SkillScene:
-		(pic as SkillScene).play(true)
-	_detail.add_child(UiKit.framed(pic))
 	var name1: String = str(base.get("name", sid)) if not base.is_empty() else str(SkillTreeData.find_tier(sid, 1).get("name", sid))
 	var top: HBoxContainer = UiKit.row(UiKit.S3)
 	_detail.add_child(top)
@@ -399,7 +396,29 @@ func _show_line_desc(sid: String) -> void:
 			var td: Dictionary = SkillTreeData.find_tier(sid, t)
 			var state: String = "own" if t <= owned else ("next" if t == owned + 1 else "lock")
 			_step(state, hue, "T%d  %s" % [t, Loc.t(str(td.get("name", "")))], {"own": "", "next": "(고를 수 있음)", "lock": "(잠김)"}[state], str(td.get("desc", "")), bool(td.get("active", false)), fs)
+	# 그림은 글을 다 앉히고 남은 높이로 짓는다. 글이 긴 말에서도 판이 "닫기"를 덮지 않는다.
+	var tall: float = (158.0 if get_viewport().get_visible_rect().size.y > 700.0 else 118.0) if wide else 96.0
+	var left: float = _foot - _panel.position.y - _pad.y * 2.0 - _stack(_detail) - _detail.get_theme_constant("separation")
+	var pic: Control = SkillArt.view(sid, fam, Vector2(_panel.custom_minimum_size.x - _pad.x * 2.0, clampf(floorf(left), 56.0, tall)), maxi(1, owned))
+	if pic is SkillScene:
+		(pic as SkillScene).play(true)
+	var shown: Control = UiKit.framed(pic)
+	_detail.add_child(shown)
+	_detail.move_child(shown, 0)
 	_panel.reset_size()
+
+# 세로로 쌓인 것의 높이. 줄이 감기는 글은 제 폭으로 먼저 늘려 놓고 잰다. 컨테이너가 자리를 잡기 전에도 맞다.
+func _stack(n: Control) -> float:
+	if n is Label:
+		if (n as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
+			n.size.x = n.custom_minimum_size.x
+		return n.get_minimum_size().y
+	if not n is VBoxContainer:
+		return n.get_combined_minimum_size().y
+	var tall: float = float(n.get_theme_constant("separation") * maxi(0, n.get_child_count() - 1))
+	for c in n.get_children():
+		tall += _stack(c as Control)
+	return tall
 
 # 단계 하나. 이름까지는 상태색, 설명은 중립색으로 나눠 경계가 보이게 한다.
 func _step(state: String, hue: Color, title: String, after: String, desc: String, active: bool, fs: int) -> void:
