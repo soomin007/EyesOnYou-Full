@@ -1,5 +1,8 @@
 extends Node
 
+# 보스를 꾀는 시험판. 이름(DecoyTrial)으로 부르면 본편을 켤 때마다 시험판의 스크립트까지 읽히므로, 열어 달라고 할 때만 읽는다.
+const DECOY_TRIAL: String = "res://scripts/decoy/DecoyTrial.gd"
+
 func _ready() -> void:
 	# 저장 설정 로드는 GameState._ready(autoload · 메인 씬 _ready보다 먼저 실행)가 담당한다
 	# (2026-08-24 이동: 하니스/F6 직부팅이 로드 없이 저장해 실데이터를 덮는 사고 차단).
@@ -19,10 +22,16 @@ func _ready() -> void:
 	if Trial.asked():         # 어두운 방 시험판
 		Trial.begin(get_tree())
 		return
-	if DecoyTrial.wanted():   # 보스를 꾀는 시험판
-		DecoyTrial.open(get_tree())
+	if _wants_decoy():
+		load(DECOY_TRIAL).open(get_tree())
 		return
 	SceneRouter.go(get_tree(), SceneRouter.TITLE)
+
+# 주소 끝에 ?try=boss 를 붙였거나 환경 변수 EOY_TRY 가 boss 인가
+func _wants_decoy() -> bool:
+	if OS.get_environment("EOY_TRY") == "boss":
+		return true
+	return OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('try') || ''", true)) == "boss"
 
 # 마우스 좌/우 클릭을 attack/skill의 기본 이벤트로 보강(이미 있으면 그대로). load_settings 뒤에 호출 ·
 # 좌클릭 사격·우클릭 스킬은 핵심 조작이라 cfg가 잃어버려도 항상 살아 있게 한다.

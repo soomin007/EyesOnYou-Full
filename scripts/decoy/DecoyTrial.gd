@@ -3,15 +3,11 @@ extends Trial
 
 # 불 꺼진 격납고의 보스 시험판을 여는 곳. 주소 끝에 ?try=boss 를 붙여 열었을 때만 Main 이 부른다.
 # 카드의 모양과 저장을 지키는 방법은 어두운 방 시험판(Trial)에서 물려받는다. 방의 진행은 scripts/decoy/DecoyStage.gd 가 맡는다.
+# 끝 화면(over, _show_over)은 Trial 의 것과 이름을 달리한다. 어두운 방의 끝 화면이 받는 값이 바뀌어도 이 시험판이 깨지지 않는다.
 
 const HEARTS: int = 3
 
 static var took: float = 0.0         # 시작한 뒤로 보스를 멈춰 세울 때까지 걸린 시간(초)
-
-static func wanted() -> bool:
-	if OS.get_environment("EOY_TRY") == "boss":
-		return true
-	return OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('try') || ''", true)) == "boss"
 
 static func open(tree: SceneTree) -> void:
 	tree.root.add_child.call_deferred(DecoyTrial.new())
@@ -82,7 +78,14 @@ func _keys() -> String:
 		GameState.action_label("move_left", "A"), GameState.action_label("move_right", "D"), GameState.action_label("jump", "W"),
 		GameState.action_label("move_down", "S"), GameState.action_label("attack", "J"), GameState.action_label("dash", "K")]
 
-func _show_end(falls: int) -> void:
+# 보스가 멈췄다(DecoyStage._on_killed).
+func over(falls: int) -> void:
+	await get_tree().create_timer(0.7).timeout
+	get_tree().paused = true
+	_filled = _show_over.bind(falls)
+	_show_over(falls)
+
+func _show_over(falls: int) -> void:
 	var secs: int = int(round(took))
 	var span: String = "%d분 %d초" % [secs / 60, secs % 60] if secs >= 60 else "%d초" % secs
 	_open("SENTINEL이 멈췄습니다", "%s 걸렸습니다. %s" % [span, "한 번도 쓰러지지 않았습니다." if falls == 0 else "%d번 쓰러졌습니다." % falls], null,

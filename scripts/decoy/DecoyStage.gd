@@ -518,8 +518,8 @@ func _on_killed(at: Vector2) -> void:
 		LightsOut.lit = false
 	if not await rest(DAWN + 0.6):
 		return
-	if Trial.live != null:
-		Trial.live.done(falls)
+	if Trial.live is DecoyTrial:
+		(Trial.live as DecoyTrial).over(falls)
 
 # ─── 쓰러지고 다시 서기 ───
 
