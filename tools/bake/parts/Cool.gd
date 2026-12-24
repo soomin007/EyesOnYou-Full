@@ -514,7 +514,7 @@ func panels(xs: Array, y0: float, y1: float, z: float, gaps: Array = [], o: Dict
 		var a: float = float(xs[i]) + 0.8
 		var b: float = float(xs[i + 1]) - 0.8
 		var d: RandomNumberGenerator = dice(Vector3(a, y0, z))
-		var skin_: Dictionary = {"tint": tint * d.randf_range(0.90, 1.08), "r": 0.8, "seed": int(d.randi() & 511), "b": Vector4(0.25, 0.0, 0.0, 0.0), "takes": true}
+		var skin_: Dictionary = {"tint": tint * d.randf_range(0.90, 1.08), "r": 0.8, "seed": int(d.randi() & 511), "b": o.get("b", Vector4(0.25, 0.0, 0.0, 0.0)), "takes": true}
 		var cuts: Array = []      # 이 판에 걸친 구멍들을 위에서부터
 		for e in gaps:
 			var g: Rect2 = e

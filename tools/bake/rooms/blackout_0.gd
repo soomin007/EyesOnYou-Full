@@ -1,0 +1,187 @@
+extends RefCounted
+
+# 봉쇄 구역(2막). 시설의 통신 장비가 들어찬 높은 홀이다. 전기가 끊겨 장비와 등이 모두 꺼졌고, 교신도 끊겨 VEIL 의 목소리가 들리지 않는다.
+# 왼쪽에는 문이 반쯤 벌어진 채 층 사이에 멈춘 화물 승강기가 있고, 옆의 벽에는 수화기가 줄 끝에 늘어진 전화가 걸려 있다.
+# 가운데에는 회선을 보여 주던 상황판이 꺼져 있고 그 앞에 고치다 만 작업대가 그대로 서 있다. 오른쪽 끝의 장비 몇 대에만 작은 불이 들어와 있다. 그 너머는 전기가 살아 있는 구역이다.
+#
+# 이 방에는 켜진 등이 없다. 빛은 모두 방 밖에서 온다. 첫 화면에서는 승강기 카의 비상등이 문틈으로 새어 바닥에 눕고, 가운데로 가면 높은 창으로 마당 건너 건물의 불빛이 들고,
+# 마지막에는 나가는 문 뒤의 계단참이 밝다. 어둠이 한 겹 더 덮이는 방이라 벽을 장비보다 밝게 두었다. 그래서 장비와 적이 검은 덩어리로 먼저 읽힌다.
+#     python tools/bake/bake.py shoot blackout_0 --res 0.5 --spp 0.2
+#     python tools/bake/bake.py view blackout_0 <그림.jpg> --cam "640,440;1130,440;1630,440;2120,440"
+
+const Kit: GDScript = preload("res://tools/bake/Kit.gd")
+const Parts: GDScript = preload("res://tools/bake/Parts.gd")
+const Devices: GDScript = preload("res://tools/bake/Devices.gd")
+const CommsParts: GDScript = preload("res://tools/bake/parts/Comms.gd")
+
+const ROOM: String = "blackout_0"
+const LEFT: float = -320.0          # 짓는 양 끝
+const RIGHT: float = 3140.0
+const GROUND: float = 600.0
+const EDGE: float = 9.0             # 바닥 앞 끝이 게임 면보다 나온 길이
+const SIDE: float = -8.0            # 왼쪽 벽의 안쪽 면. 요원이 들어온 문이 있다
+const BACK: float = -190.0          # 뒷벽의 앞면
+const CEIL: float = 36.0            # 천장의 아랫면
+const TRAY: float = 208.0           # 천장 밑 케이블 선반의 밑면
+const WEST := Rect2(1004.0, 300.0, 372.0, 140.0)       # 마당을 내다보는 높은 창 둘
+const EAST := Rect2(1884.0, 300.0, 442.0, 140.0)
+const BOARD := Rect2(1446.0, 236.0, 352.0, 204.0)      # 꺼진 상황판
+const LIFT: float = 402.0           # 승강기 문의 가운데
+const WING: float = -1500.0         # 마당 건너 건물의 앞면
+
+# 빛 묶음(비트)
+enum G { CAR = 1, WIN = 2, FILL = 8, DOOR = 16, LOW = 32, OUT = 64, LIVE = 128 }
+
+var k: RefCounted = null
+var p: RefCounted = null
+var w: RefCounted = null
+var map: Dictionary = MapData.room("route_blackout", 0)
+var D: Array[Vector3] = []          # 발판들(왼쪽 끝, 오른쪽 끝, 밟는 윗면)
+var placed: Array[String] = []
+var floor_: int = -1
+
+func setting() -> Dictionary:
+	return {
+		"view": Kit.view_of(map), "lights": 0xFFFF ^ G.LOW ^ G.OUT, "fog_lights": 0,
+		"fog": 0.00046, "fog_g": 0.42, "amb": Vector4(0.0036, 0.0043, 0.0040, 0.026),
+		"fog_tint": Vector4(0.88, 1.0, 0.94, 0.0), "fog_room": Vector4(240.0, 900.0, 0.22, 0.7),
+	}
+
+func zones() -> Dictionary:
+	return {
+		"mid": {"scale": 1.2, "spp": 72, "far": 9000.0, "together": 0.006, "lights": G.OUT | G.CAR},
+		"near": {"scale": 1.7, "spp": 72},
+		"low": {"scale": 1.0, "spp": 64, "lights": G.LOW, "fog_lights": 0},
+	}
+
+func beams() -> Array:
+	return [
+		{"name": "west", "from": Vector3(WEST.get_center().x + 8.0, 310.0, BACK), "to": Vector3(WEST.get_center().x - 26.0, 600.0, -40.0), "wide": 170.0, "fog_lights": G.WIN, "fog": 0.0030, "behind": -6000.0, "stop": BACK, "soft": [40.0, 60.0, 80.0], "order": [[-150.0, 0.5], [-92.0, 0.5]]},
+		{"name": "east", "from": Vector3(EAST.get_center().x + 8.0, 310.0, BACK), "to": Vector3(EAST.get_center().x - 26.0, 600.0, -40.0), "wide": 205.0, "fog_lights": G.WIN, "fog": 0.0030, "behind": -6000.0, "stop": BACK, "soft": [40.0, 60.0, 80.0], "order": [[-150.0, 0.5], [-92.0, 0.5]]},
+	]
+
+func rig() -> Dictionary:
+	return {"devices": placed, "hosts": [], "ground": GROUND, "slab": [GROUND, GROUND + 10.0, EDGE], "moves": []}
+
+func spots() -> Dictionary:
+	return {}
+
+func build(kit: RefCounted) -> void:
+	k = kit
+	p = Parts.new(kit)
+	w = CommsParts.new(kit)
+	D = w.decks(map)
+	k.zone = "near"
+	_shell()
+	_outside()
+	_lift()
+	_wall()
+	_decks()
+	_exit()
+	_below()
+	_wear()
+	_lights()
+
+# ── 방의 껍데기 ─────────────────────────────────────────────
+
+func _shell() -> void:
+	floor_ = w.access_floor(LEFT, RIGHT, GROUND, BACK, EDGE, map["spikes"], {"top": {"tint": Color(0.150, 0.174, 0.162), "b": Vector4(38.0, 38.0, 0.35, -0.6), "r": 0.0, "takes": true, "seed": 71}})
+	w.panels([LEFT, 132.0, 330.0, 494.0, 706.0, 982.0, 1190.0, 1400.0, 1622.0, 1840.0, 2106.0, 2372.0, 2760.0, RIGHT], CEIL - 34.0, GROUND + 8.0, BACK, [WEST, EAST, Rect2(332.0, 420.0, 160.0, 188.0)],
+		{"tint": Color(0.214, 0.246, 0.229), "foot": 15.0, "b": Vector4(0.22, 0.62, 0.0, 0.0)})
+	# 왼쪽 벽과 들어온 문
+	k.mass(Vector3(LEFT, CEIL - 4.0, BACK), Vector3(SIDE, GROUND, -20.0), {"sides": "r"})
+	k.block(Vector3(LEFT, CEIL - 4.0, BACK), Vector3(SIDE, GROUND, -20.0), Kit.M.PLAIN, {"tint": Color(0.176, 0.203, 0.189), "b": Vector4(0.2, 0.3, 0.0, 0.0), "takes": true})
+	k.close()
+	k.solid(Vector3(SIDE, GROUND - 94.0, -136.0), Vector3(SIDE + 4.0, GROUND, -76.0), Kit.M.PAINT, {"tint": CommsParts.CASE * 1.3, "wear": 0.1, "r": 0.6}, {"sides": "r"})
+	k.solid(Vector3(SIDE + 4.0, GROUND - 88.0, -130.0), Vector3(SIDE + 6.0, GROUND - 2.0, -82.0), Kit.M.PAINT, {"tint": CommsParts.CASE * 2.6, "wear": 0.1, "r": 0.4}, {"sides": "r"})
+	w.lid(LEFT, RIGHT, CEIL, BACK, EDGE)
+
+# ── 마당 건너 ───────────────────────────────────────────────
+
+func _outside() -> void:
+	k.zone = "mid"
+	w.far_wing(120.0, 3420.0, GROUND, WING, BACK - 40.0,
+		[[690.0, 2, 0.50, 3, 0], [1180.0, 4, 0.64, 1, 0], [1690.0, 1, 0.46, 2, 0], [2016.0, 3, 0.70, 4, 0], [2640.0, 2, 0.54, 1, 0], [946.0, 1, 0.34, 3, 1], [2250.0, 2, 0.52, 2, 1]],
+		[[144.0, 7, 0], [846.0, 4, 0], [1492.0, 2, 0], [1768.0, 3, 0], [2250.0, 5, 0], [2796.0, 7, 0], [144.0, 10, 1], [1024.0, 15, 1], [2406.0, 12, 1]], G.OUT)
+	k.zone = "near"
+
+# ── 승강기와 벽에 붙은 것 ─────────────────────────────────────
+
+func _lift() -> void:
+	w.lift(LIFT, [300.0, 512.0], CEIL - 34.0, GROUND, -150.0, BACK, {"power": 26.0, "group": G.CAR})
+
+func _wall() -> void:
+	w.phone(572.0, 518.0, BACK)
+	for r in [[WEST, [1096.0, 1238.0]], [EAST, [2012.0, 2098.0, 2232.0]]]:
+		var h: Rect2 = r[0]
+		w.sash(h.position.x, h.end.x, h.position.y, h.end.y, BACK, r[1], [], {"tint": CommsParts.CASE * 1.3})
+	k.card(BACK - 8.0)
+	w.blind(1239.0, 1374.0, WEST.position.y, 392.0, BACK - 12.0)
+	w.blind(2013.0, 2097.0, EAST.position.y, 426.0, BACK - 12.0)
+	k.uncard()
+	w.dead_board(BOARD, BACK, 4, 3, [[0, 2]], [
+		[Vector2(0.03, 0.10), Vector2(0.38, 0.10), Vector2(0.38, 0.30), Vector2(0.97, 0.30)],
+		[Vector2(0.52, 0.08), Vector2(0.90, 0.08)],
+		[Vector2(0.06, 0.24), Vector2(0.22, 0.24), Vector2(0.22, 0.48), Vector2(0.70, 0.48)],
+		[Vector2(0.30, 0.62), Vector2(0.86, 0.62), Vector2(0.86, 0.46)],
+		[Vector2(0.44, 0.62), Vector2(0.44, 0.88), Vector2(0.95, 0.88)],
+		[Vector2(0.62, 0.76), Vector2(0.62, 0.88)]])
+	# 천장 밑을 지나는 케이블 선반
+	w.ladder_tray(514.0, 2576.0, TRAY, -92.0, -140.0, [[2576.0, 540.0, -100.0, 3.0], [2576.0, 1212.0, -110.0, 4.2], [2576.0, 1740.0, -121.0, 3.4], [2576.0, 700.0, -131.0, 2.6]], [600.0, 1010.0, 1420.0, 1830.0, 2240.0], CEIL)
+	for e in [[806.0, 46.0, 158.0, -60.0, 0.0], [1604.0, 46.0, 158.0, -60.0, 20.0], [2118.0, 46.0, 158.0, -60.0, 0.0]]:
+		w.dead_lamp(float(e[0]), float(e[1]), float(e[2]), float(e[3]), CEIL, float(e[4]))
+
+# ── 발판 ───────────────────────────────────────────────────
+
+func _decks() -> void:
+	# 장비 랙 여섯 대. 머리를 덮은 케이블 통이 곧 발판이다
+	w.trough(D[0].x, D[0].y, D[0].z, D[0].z + 9.0)
+	w.racks([621.0, 641.0, 661.0, 681.0, 700.0, 719.0, 739.0], D[0].z + 8.0, GROUND, "omoome")
+	w.cooler(902.0, 957.0, D[1].z, GROUND, [D[1].x, D[1].y])
+	w.runway(D[2].x, D[2].y, D[2].z, D[2].z + 26.0, [1160.0, 1206.0])
+	w.racks([1141.0, 1161.0, 1181.0, 1201.0, 1221.0], D[2].z + 26.0, GROUND, "moom")
+	w.work_stand(D[3].x, D[3].y, D[3].z, GROUND)
+	w.trough(D[4].x, D[4].y, D[4].z, D[4].z + 12.0)
+	w.battery([1653.0, 1684.0, 1715.0, 1747.0], D[4].z + 11.0, GROUND)
+	w.cooler(1937.0, 2023.0, D[5].z, GROUND, [D[5].x, D[5].y])
+	w.trough(D[6].x, D[6].y, D[6].z, D[6].z + 9.0)
+	w.racks([2191.0, 2211.0, 2230.0, 2250.0, 2270.0, 2290.0, 2309.0, 2329.0], D[6].z + 8.0, GROUND, "moemoom")
+	w.runway(D[7].x, D[7].y, D[7].z, D[7].z + 26.0, [2494.0, 2548.0])
+	w.racks([2472.0, 2492.0, 2512.0, 2532.0, 2552.0, 2572.0], D[7].z + 26.0, GROUND, "mooom", -10.0, -46.0, {"lit": 2.4})
+
+func _exit() -> void:
+	var dev: RefCounted = Devices.new(k)
+	dev.group = G.DOOR
+	dev.base = floor_
+	dev.mount(map, ROOM, BACK, Kit.M.PLAIN, {"tint": Color(0.150, 0.172, 0.160), "b": Vector4(0.2, 0.4, 0.0, 0.0), "r": 1.0, "takes": true})
+	placed = dev.place(map, ROOM)
+	w.side_leak(Devices.exit_at(map).x - 62.0, GROUND, -168.0, -82.0, 134.0, 13.0, 11.0, G.LIVE)
+
+# ── 바닥 밑 ────────────────────────────────────────────────
+
+func _below() -> void:
+	k.zone = "low"
+	w.cellar(LEFT, RIGHT, GROUND + 40.0, GROUND + 290.0, EDGE)
+	k.rect_light(Vector3(1380.0, 340.0, 760.0), Vector3(1900.0, 0.0, 0.0), Vector3(0.0, 80.0, 60.0), Vector3(0.0, 0.42, -0.91).normalized(), CommsParts.WHITE, 0.20, 70.0, 89.0, G.LOW)
+	k.zone = "near"
+
+# ── 때와 글자 ───────────────────────────────────────────────
+
+func _wear() -> void:
+	k.letters("floor", Vector3(332.0, GROUND - 84.0, -150.0), 38.0, Kit.F.WALL, Color(0.045, 0.056, 0.051), 0.85)
+	const GRIME := Color(0.070, 0.080, 0.074)
+	for e in [[1030.0, 442.0, 18.0, 54.0], [1352.0, 442.0, 10.0, 40.0], [2296.0, 442.0, 22.0, 60.0]]:
+		k.mark(Kit.K.RUN, Vector3(float(e[0]), float(e[1]) + float(e[3]), BACK), Vector2(float(e[2]), float(e[3])), Kit.F.WALL, GRIME, 0.5, Vector4(7.0, 0.0, 0.0, 0.0))
+
+# ── 빛 ─────────────────────────────────────────────────────
+
+func _lights() -> void:
+	# 높은 창으로 드는 바깥의 빛. 넓고 부드러워 창살의 그림자가 서지 않는다
+	for e in [[WEST, 1.0], [EAST, 1.15]]:
+		var h: Rect2 = e[0]
+		k.rect_light(Vector3(h.get_center().x + 60.0, 40.0, BACK - 330.0), Vector3(h.size.x * 0.62, 0.0, 0.0), Vector3(0.0, 90.0, -60.0), Vector3(-0.10, 0.66, 0.74).normalized(), CommsParts.WHITE, 5.0 * float(e[1]), 50.0, 76.0, G.WIN)
+	# 마당 건너 건물의 벽을 어렴풋이 드러내는 보안등
+	for e in [[760.0, 340.0], [1610.0, 300.0], [2480.0, 420.0]]:
+		k.rect_light(Vector3(float(e[0]), GROUND - 230.0, WING + 210.0), Vector3(float(e[1]), 0.0, 0.0), Vector3(0.0, 0.0, 40.0), Vector3(0.0, 0.62, -0.78).normalized(), CommsParts.WHITE, 0.75, 60.0, 86.0, G.OUT)
+	for e in [[-200.0, 900.0, 0.20], [900.0, 1500.0, 0.20], [1500.0, 1860.0, 0.155], [1860.0, 3000.0, 0.19]]:      # 화면 쪽에서 드는 아주 약한 빛
+		w.fill(float(e[0]), float(e[1]), 150.0, float(e[2]), {"group": G.FILL, "col": Color(0.90, 1.0, 0.95)})
