@@ -169,8 +169,10 @@ func view(r: Rect2, z: float, kind: int, e: float, group: int, deep: float = 19.
 			if glow > 0.0:
 				o = {"tint": LIT, "b": Vector4(glow * e, 0.0, 0.0, 0.0), "r": 0.1}
 			k.bar(Kit.S.CYL, a, b, q, q, Kit.M.GLOW if glow > 0.0 else Kit.M.PLAIN, o)
-	slab.call(at.call(0.5, 1.0, 1.0), at.call(0.5, 1.0, end), Vector3(0.0, -1.0, 0.0), float(s_[3]))
-	slab.call(at.call(0.5, 0.0, 1.0), at.call(0.5, 0.0, end), Vector3(0.0, 1.0, 0.0), float(s_[6]))
+	for one in [[1.0, -1.0, float(s_[3])], [0.0, 1.0, float(s_[6])]]:
+		var a: Vector3 = at.call(0.5, float(one[0]), 1.0)
+		var b: Vector3 = at.call(0.5, float(one[0]), end)
+		slab.call(Vector3(r.get_center().x, a.y, a.z), Vector3(r.get_center().x, b.y, b.z), Vector3(0.0, float(one[1]), 0.0), float(one[2]))
 	for one in [[0.0, 1.0, float(s_[4])], [1.0, -1.0, float(s_[5])]]:
 		var a: Vector3 = at.call(float(one[0]), 0.5, 1.0)
 		var b: Vector3 = at.call(float(one[0]), 0.5, end)
@@ -187,7 +189,7 @@ func view(r: Rect2, z: float, kind: int, e: float, group: int, deep: float = 19.
 				front.call(0.835, 0.97 - 0.10 * (1.0 - m), 0.99, 1.0, m, 0.02)
 			for s in [0.94, 0.62, 0.45]:
 				front.call(0.10, 0.0, 0.175, 1.0, float(s), 0.34)
-			line.call(0.42, 0.012, 0.96, 0.42, 0.012, 0.32, 0.011, 0.0, 1.1)
+			line.call(0.42, 0.012, 0.96, 0.42, 0.012, 0.32, 0.011, 0.0, 0.62)
 		1:
 			for u in [0.0, 1.0]:
 				var s: float = 1.0
@@ -202,7 +204,7 @@ func view(r: Rect2, z: float, kind: int, e: float, group: int, deep: float = 19.
 				for q in [0.97, 0.70, 0.50, 0.37]:
 					front.call(float(u) + (0.0 if float(u) < 0.5 else -0.022), 0.0, float(u) + (0.022 if float(u) < 0.5 else 0.0), 1.0, float(q), 0.05)
 			front.call(0.30, 0.34, 0.70, 1.0, end + 0.01, 0.04)
-			front.call(0.42, 0.0, 0.58, 0.03, 0.56, 0.0, 1.1)
+			front.call(0.42, 0.0, 0.58, 0.03, 0.56, 0.0, 0.62)
 		2:
 			for q in [[0.10, 0.24, 0.105, 0.30], [0.075, 0.49, 0.072, 0.22], [0.06, 0.66, 0.045, 0.34]]:
 				line.call(float(q[0]), float(q[1]), 1.06, float(q[0]), float(q[1]), end, float(q[2]), float(q[3]))
@@ -211,20 +213,20 @@ func view(r: Rect2, z: float, kind: int, e: float, group: int, deep: float = 19.
 			for q in [[0.88, 0.74, 0.07], [0.58, 0.50, 0.07]]:
 				face.call(1.0, 0.26, 1.0, float(q[0]), float(q[1]), float(q[2]))
 			front.call(0.30, 0.30, 0.66, 1.0, end + 0.01, 0.05)
-			front.call(0.56, 0.0, 0.70, 0.03, 0.66, 0.0, 1.1)
+			front.call(0.56, 0.0, 0.70, 0.03, 0.66, 0.0, 0.62)
 		3:
 			for q in [[0.0, 0.88, 0.73], [0.0, 0.57, 0.49], [1.0, 0.72, 0.61], [1.0, 0.44, 0.38]]:
 				face.call(float(q[0]), 0.24, 1.0, float(q[1]), float(q[2]), 0.06)
 			for q in [0.90, 0.66, 0.50, 0.40]:
-				front.call(0.42, 0.0, 0.58, 0.03, float(q), 0.0, 1.1)
+				front.call(0.42, 0.0, 0.58, 0.03, float(q), 0.0, 0.62)
 			front.call(0.24, 0.20, 0.76, 1.0, end + 0.008, 0.05)
-			front.call(0.30, 0.26, 0.70, 1.0, end + 0.016, 0.0, 0.62)
+			front.call(0.30, 0.26, 0.70, 1.0, end + 0.016, 0.0, 0.44)
 		4:
 			for q in [[0.0, 0.16, 0.36, 0.95, 0.80, 0.03, 0.0], [0.0, 0.16, 0.36, 0.72, 0.61, 0.0, 0.32], [0.0, 0.16, 0.36, 0.56, 0.48, 0.03, 0.0], [0.0, 0.56, 1.0, 0.86, 0.74, 0.04, 0.0], [1.0, 0.20, 0.42, 0.90, 0.74, 0.03, 0.0], [1.0, 0.20, 0.42, 0.62, 0.52, 0.03, 0.0]]:
 				face.call(float(q[0]), float(q[1]), float(q[2]), float(q[3]), float(q[4]), float(q[5]), float(q[6]))
 			front.call(0.265, 0.20, 0.283, 1.0, 0.72, 0.04)
 			front.call(0.265, 0.20, 0.45, 0.222, 0.72, 0.04)
-			front.call(0.39, 0.222, 0.47, 0.25, 0.72, 0.0, 1.3)
+			front.call(0.39, 0.222, 0.47, 0.25, 0.72, 0.0, 0.8)
 			front.call(0.72, 0.80, 0.94, 1.0, 0.80, 0.15)
 			front.call(0.76, 0.70, 0.88, 0.80, 0.80, 0.24)
 		5:
@@ -237,17 +239,17 @@ func view(r: Rect2, z: float, kind: int, e: float, group: int, deep: float = 19.
 				for i in 4:
 					var s: float = 0.95 - 0.104 * float(i)
 					front.call(float(u) - 0.006, 0.62 - 0.178 * float(i), float(u) + 0.006, 0.93 - 0.176 * float(i), s, 0.05)
-			front.call(0.40, 0.0, 0.60, 0.05, 0.60, 0.0, 1.1)
+			front.call(0.40, 0.0, 0.60, 0.05, 0.60, 0.0, 0.62)
 		6:
 			for s in [0.96, 0.70, 0.52, 0.39, 0.29]:
 				for u in [0.13, 0.87]:
 					front.call(float(u) - 0.042, 0.0, float(u) + 0.042, 1.0, float(s), 0.36)
 				front.call(0.0, 0.0, 1.0, 0.045, float(s) - 0.012, 0.13)
-			front.call(0.24, 0.24, 0.76, 1.0, end + 0.01, 0.0, 0.85)
+			front.call(0.24, 0.24, 0.76, 1.0, end + 0.01, 0.0, 0.50)
 			line.call(0.5, 0.99, 0.60, 0.5, 0.99, end, 0.05, 0.60)
-	var half := Vector2(w * 0.085, 1.6)
+	var half := Vector2(w * 0.15, 1.6)
 	var lamp: Vector3 = at.call(float(s_[8]), float(s_[9]), float(s_[10]))
-	k.rect_light(lamp + Vector3(0.0, h * 0.02, 3.6), Vector3(half.x, 0.0, 0.0), Vector3(0.0, 0.0, half.y), Vector3(0.0, 1.0, -0.10), ICE, float(s_[11]) * e * 1.5 * h * h / (4.0 * half.x * half.y), 66.0, 89.5, group)
+	k.rect_light(lamp + Vector3(0.0, h * 0.02, 3.6), Vector3(half.x, 0.0, 0.0), Vector3(0.0, 0.0, half.y), Vector3(0.0, 1.0, -0.10), ICE, float(s_[11]) * e * 0.80 * h * h / (4.0 * half.x * half.y), 66.0, 89.5, group)
 	k.kind = keep
 
 # 벽에 건 화면 한 벌. 큰 화면 하나와 그 밑의 둘, 옆의 셋이다. x0 은 왼쪽 끝, w 는 너비, y0 과 y1 은 위아래 끝, z 는 화면의 앞면이다.
@@ -268,36 +270,31 @@ func bank(x0: float, w: float, y0: float, y1: float, z: float, on: Array, kinds:
 		all.append(Rect2(sx, y0 + (side + GAP) * float(i), w - big - GAP, side))
 	var group: int = int(o.get("group", 1))
 	var lit: float = 0.0
-	var gone: Array[Rect2] = []
 	_open(Vector3(x0, y0, z - 26.0), Vector3(x0 + w, y1, z), {"sides": "lrtb"})
-	k.block(Vector3(x0 + 2.0, y0 + 2.0, z - 26.0), Vector3(x0 + w - 2.0, y1 - 2.0, z - 12.0), Kit.M.PLAIN, {"tint": DUSK * 0.8, "r": 0.6, "takes": false})
+	k.block(Vector3(x0 + 2.0, y0 + 2.0, z - 26.0), Vector3(x0 + w - 2.0, y1 - 2.0, z - 23.4), Kit.M.PLAIN, {"tint": DUSK * 0.8, "r": 0.6, "takes": false})
 	for i in all.size():
 		var r: Rect2 = all[i]
 		var e: float = float(on[i])
 		var mid: Vector2 = r.get_center()
 		if e < 0.0:      # 떼어 낸 자리. 벽걸이 쇠와 뽑힌 전선만 남았다
-			gone.append(r)
+			var pale: Rect2 = r.grow(-3.0)
+			k.block(Vector3(pale.position.x, pale.position.y, z - 7.0), Vector3(pale.end.x, pale.end.y, z - 3.0), Kit.M.PLAIN, {"tint": SLATE * 1.5, "r": 0.6, "b": Vector4(0.3, 0.0, 0.0, 0.0)})
+			for s in [-0.26, 0.26]:
+				k.block(Vector3(mid.x + r.size.x * float(s) - 2.6, pale.position.y + 6.0, z - 4.0), Vector3(mid.x + r.size.x * float(s) + 2.6, pale.end.y - 6.0, z - 1.0), Kit.M.PLAIN, {"tint": SLATE * 0.55, "r": 0.5, "takes": false})
+			p.sag(Vector3(mid.x - r.size.x * 0.1, mid.y - 6.0, z - 1.4), Vector3(mid.x + r.size.x * 0.1, mid.y - 6.0, z - 1.4), r.size.y * 0.30, 1.5, DUSK * 0.6)
 			continue
-		k.block(Vector3(r.position.x, r.position.y, z - 24.0), Vector3(r.end.x, r.end.y, z - 1.4), Kit.M.PLAIN, {"tint": DUSK, "r": 1.6, "takes": false})
+		if e <= 0.0:
+			k.block(Vector3(r.position.x, r.position.y, z - 24.0), Vector3(r.end.x, r.end.y, z - 1.4), Kit.M.PLAIN, {"tint": DUSK, "r": 1.6, "takes": false})
 		for s in [[r.position.x, r.position.y, r.end.x, r.position.y + RIM], [r.position.x, r.end.y - RIM, r.end.x, r.end.y], [r.position.x, r.position.y, r.position.x + RIM, r.end.y], [r.end.x - RIM, r.position.y, r.end.x, r.end.y]]:
-			k.block(Vector3(float(s[0]), float(s[1]), z - 6.0), Vector3(float(s[2]), float(s[3]), z), Kit.M.PLAIN, {"tint": DUSK * (1.5 if e > 0.0 else 2.6), "r": 0.8, "takes": false})
+			k.block(Vector3(float(s[0]), float(s[1]), z - (24.0 if e > 0.0 else 6.0)), Vector3(float(s[2]), float(s[3]), z), Kit.M.PLAIN, {"tint": DUSK * (1.5 if e > 0.0 else 4.2), "r": 0.8, "takes": false})
 		var glass: Rect2 = r.grow(-RIM)
 		if e > 0.0:
 			view(glass, z - 1.5, int(kinds[i]), e, int(o.get("view", 64)))
 			lit += r.get_area() * e
 			k.rect_light(Vector3(mid.x, mid.y, z + 2.5), Vector3(glass.size.x * 0.48, 0.0, 0.0), Vector3(0.0, glass.size.y * 0.48, 0.0), Vector3(0.0, 0.20, 1.0), ICE, float(o.get("power", 6.0)) * e, 58.0, 88.0, group)
 		else:
-			k.block(Vector3(glass.position.x, glass.position.y, z - 3.0), Vector3(glass.end.x, glass.end.y, z - 1.2), Kit.M.STEEL, {"tint": Color(0.052, 0.057, 0.072), "b": Vector4(-0.9, 0.0, 0.0, 0.0), "r": 0.1, "takes": false})
+			k.block(Vector3(glass.position.x, glass.position.y, z - 3.0), Vector3(glass.end.x, glass.end.y, z - 1.2), Kit.M.STEEL, {"tint": Color(0.026, 0.029, 0.038), "b": Vector4(-0.9, 0.0, 0.0, 0.0), "r": 0.1, "takes": false})
 	_shut()
-	for r in gone:      # 떼어 낸 자리의 옅은 판과 벽걸이 쇠. 테보다 뒤에 있으므로 제 깊이의 그림에 담는다
-		var pale: Rect2 = r.grow(-3.0)
-		var mid: Vector2 = r.get_center()
-		k.card(z - 9.0)
-		k.block(Vector3(pale.position.x, pale.position.y, z - 13.0), Vector3(pale.end.x, pale.end.y, z - 9.0), Kit.M.PLAIN, {"tint": SLATE * 1.5, "r": 0.6, "b": Vector4(0.3, 0.0, 0.0, 0.0)})
-		for s in [-0.26, 0.26]:
-			k.block(Vector3(mid.x + r.size.x * float(s) - 2.6, pale.position.y + 6.0, z - 10.0), Vector3(mid.x + r.size.x * float(s) + 2.6, pale.end.y - 6.0, z - 7.0), Kit.M.PLAIN, {"tint": SLATE * 0.55, "r": 0.5, "takes": false})
-		p.sag(Vector3(mid.x - r.size.x * 0.1, mid.y - 6.0, z - 7.0), Vector3(mid.x + r.size.x * 0.1, mid.y - 6.0, z - 7.0), r.size.y * 0.30, 1.5, DUSK * 0.6)
-		k.uncard()
 	if lit > 0.0 and float(o.get("halo", 0.0)) > 0.0:
 		k.rect_light(Vector3(x0 + w * 0.5, (y0 + y1) * 0.5, z - 28.0), Vector3(w * 0.5 - 8.0, 0.0, 0.0), Vector3(0.0, h * 0.5 - 8.0, 0.0), Vector3(0.0, 0.0, -1.0), ICE, float(o["halo"]) * lit / (w * h), 55.0, 89.0, int(o.get("halo_group", group)))
 	for e in o.get("feeds", []):      # 천장에서 내려오는 전선 다발

@@ -31,7 +31,7 @@ const FILES: Dictionary = {
 	"rooms/condenser_0": [1164472, "a3e8d8a4"],
 	"rooms/condenser_1": [1216168, "f6ec975a"],
 	"rooms/condenser_2": [1005286, "9b13a066"],
-	"rooms/control_corridor_0": [520682, "d14502e9"],
+	"rooms/control_corridor_0": [518514, "81c03255"],
 	"rooms/cooling_0": [1449556, "b6618cf0"],
 	"rooms/cooling_1": [1634576, "68187739"],
 	"rooms/cooling_2": [1441980, "66faed59"],
