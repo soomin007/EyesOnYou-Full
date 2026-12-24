@@ -697,18 +697,26 @@
 
 #### 통신 중계소 (`route_relay_station`)
 
-- 화면: 첫 방은 큰 접시 안테나가 늘어선 밤의 야외, 다음 방은 기계 캐비닛이 있는 실내로 바닥에 방해 장치(안테나가 달린 작은 장치와 그 둘레의 보라색 반원)가 있다, 마지막 방은 송신탑 아래 야외로 차단기 레버와 잠긴 문이 있다. 안테나가 신호를 내보낼 때마다 화면 가장자리의 하늘색 표시가 흐려진다. 저격수와 드론.
+- 화면: 첫 방은 큰 접시 안테나가 늘어선 밤의 야외, 다음 방은 불이 꺼진 송신기실로 보라색으로 빛나는 방해 장치 셋이 차례로 서 있다(`docs/design/dark_rooms.md`). 장치에 가까이 가면 바닥의 청록 선과 경비의 윤곽과 조준이 사라지고, 장치를 부수면 방을 훑으며 다시 그어진다, 마지막 방은 송신탑 아래 야외로 차단기 레버와 잠긴 문이 있다. 안테나가 신호를 내보낼 때마다 화면 가장자리의 하늘색 표시가 흐려진다. 저격수와 드론.
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 통신 중계소 | Relay Station |
-| 설명 |  | 시설의 통신을 중계하는 안테나 구역. 지금도 쉬지 않고 송신한다. | The antenna yard that relays the facility's communications. It's still transmitting, nonstop. |
+| 설명 |  | 시설의 통신을 중계하는 안테나 구역. 안쪽 송신기실은 불이 꺼져 있다. |  |
 | 카드 속 한마디 |  | 저격수와 드론이 함께 있습니다. 전파가 튀면 제 표시도 같이 흐려집니다. | Snipers and drones together. When the signal spikes, my markers blur with it. |
 | 카드 속 한마디 | 높음 | 저격수랑 드론이 같이 있어요. 전파가 튀면 제 표시도 같이 흐려지고요. | Snipers and drones at once. And when the signal spikes, my markers go with it. |
 | 들어간 직후 |  | 안테나가 지금도 송신하고 있습니다. 우리 위치도 여기를 거쳐 나갔을 겁니다. | That antenna's still transmitting. Our position probably went out through here too. |
 | 들어간 직후 | 높음 | 안테나가 지금도 송신하고 있어요. 우리 위치도 여기를 거쳐 나갔겠죠. | That antenna's still transmitting. That's probably how our position got out. |
 | 걸어가다가, 1번째 구역 |  | 안테나가 신호를 보낼 때마다 제 표시가 흐려집니다. 그때는 표시 말고 눈으로 보십시오. | My markers blur every time that antenna transmits. When they do, go with your own eyes. |
-| 걸어가다가, 2번째 구역 |  | 이 방에는 방해 장치도 따로 있습니다. 그건 부수면 표시가 돌아옵니다. | There's a jammer in this room too. Break that one and my markers come back. |
+| 2번째 구역에 들어간 직후 | 어두운 방에 처음 들어왔을 때 | 길과 경비는 제가 선으로 그리고, 조준도 제가 맡겠습니다. | I'll outline the path and the guards, and handle your aim. |
+| 2번째 구역, 장치에 다가갔을 때 | 어두운 방의 방해 장치를 처음 만났을 때 | 저 앞에 방해 장치가 있습니다. 가까이 가면 저와 연결이 끊깁니다. 장치부터 부수십시오. | Jammer up ahead. If you get close, our link will drop. Destroy it first. |
+| 2번째 구역, 장치에 다가갔을 때 | 어두운 방의 방해 장치를 처음 만났을 때, 높음 | 저 앞에 방해 장치가 있습니다. 가까이 가면 저와 연결이 끊겨요. 장치부터 부수세요. | There's a jammer up ahead. Get close and you'll lose me. Break it first. |
+| 2번째 구역, 둘째 장치부터 다가갔을 때 | 정찰을 미리 해 두지 않았다 | 저 장치 둘레의 경비는 저도 못 봅니다. 장치를 부수면 보입니다. |  |
+| 2번째 구역, 둘째 장치부터 다가갔을 때 | 정찰을 미리 해 두지 않았다, 높음 | 저 장치 둘레의 경비는 저도 못 봐요. 장치를 부수면 보입니다. |  |
+| 2번째 구역, 장치를 부순 직후 | 바짝 붙어서 소리 없이 부쉈다 | 다시 연결됐습니다. 지금 쏘면 경비를 셋까지 한꺼번에 맞힙니다. |  |
+| 2번째 구역, 장치를 부순 직후 | 바짝 붙어서 소리 없이 부쉈다, 높음 | 다시 연결됐어요. 지금 쏘면 경비를 셋까지 한꺼번에 맞힙니다. |  |
+| 2번째 구역, 장치를 부순 직후 | 멀리서 쏘아 부쉈다 | 다시 연결됐습니다. 이제 보입니다. | Link restored. I can see now. |
+| 2번째 구역, 장치를 부순 직후 | 멀리서 쏘아 부쉈다, 높음 | 다시 연결됐어요. 이제 보입니다. | We're linked again. I can see now. |
 | 걸어가다가, 3번째 구역 |  | 앞에 있는 차단기를 내리면 송신이 멎고, 잠긴 문도 같이 열립니다. | Throw the breaker up ahead. That stops the transmission and opens the locked door. |
 
 #### 물류 창고 (`route_warehouse`)
