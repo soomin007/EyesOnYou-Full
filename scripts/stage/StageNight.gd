@@ -9,7 +9,8 @@ extends StageModule
 #     "lamps":  [{"act", "pos", "reach": 바닥에 고인 빛의 반너비, "foot": 빛이 닿는 바닥, "bare": 구운 그림에 없는 등이라 직접 그린다}],
 #     "guards": [{"act", "pos", "face", "post", "range",
 #                 "lantern": 손전등을 늘 켜고 다닌다, "unseen": VEIL 이 못 본다, "forged": 남이 그려 넣은 거짓 윤곽}],
-#     "jammer": {"act", "pos"},     VEIL 을 끊는 방해 장치. 없어도 된다. 여럿이면 배열로 적는다(NightJam)
+#     "jammer": {"act", "pos"},     VEIL 을 끊는 방해 장치. 없어도 된다
+#               [{"act", "pos", "reach"}, ...],  여럿이면 배열로 적는다. 저마다 끊는 거리도 정한다(NightJam)
 #     "crew":   [첫 만남에서 들켰을 때 달려오는 증원의 수, 둘째 만남, ...]     적지 않으면 NightRules.CREW 다
 #     "tough":  마주 보고 쏠 때 방탄조끼가 버티는 몫. 적지 않으면 3 이다. 사격 강화는 한 발에 둘을 깎는다
 #   }
@@ -219,13 +220,13 @@ func _back() -> void:
 
 # 요원이 방해 장치에 얼마나 가까운가. 가장자리에서 옅어지기 시작해 조금만 더 들어가면 다 끊긴다(VeilSight 와 같은 값이다).
 func _cut_off(p: Player) -> void:
-	jam = 0.0
 	jams.tick(p)
+	jam = 0.0
 	if is_instance_valid(_jammer) and not _jammer.dead:
 		var far: float = _jammer.global_position.distance_to(p.global_position)
 		var edge: float = _jammer.jam_radius()
 		jam = clampf((edge - far) / (edge * 0.35), 0.0, 1.0)
-		if far < edge + 110.0 and jam <= 0.0:
+		if far < edge + jams.ahead() and jam <= 0.0:
 			_say("jam", "저 앞에 방해 장치가 있습니다. 가까이 가면 저와 연결이 끊깁니다. 장치부터 부수십시오.", 3.8, true)
 	(_lines.material as ShaderMaterial).set_shader_parameter("shown", 1.0 - jam)
 

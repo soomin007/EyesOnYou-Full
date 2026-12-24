@@ -9,6 +9,7 @@ extends RefCounted
 #
 #   가장 가까운 장치     StageNight 의 _jammer 를 그때그때 바꿔 준다. 하나일 때의 코드가 그대로 돈다
 #   장치가 가리는 경비   살아 있는 장치의 둘레에 선 경비는 요원이 밖에 있어도 VEIL 이 그리지도 겨누지도 못한다. 몸도 어둠에 묻혀, 바로 앞에 가거나 손전등을 비춰야 보인다
+#   끊기는 순간         VEIL 이 하던 말도 끊긴다. 장치를 알리는 말만 읽을 수 있게 남긴다
 #   돌아오는 순간       장치가 터지며 둘레의 경비는 잠깐 아무것도 못 보고 손전등도 꺼진다. 싸우던 경비는 요원을 놓친다(방의 불이 꺼질 때와 같다)
 #                       붙어서 조용히 부쉈으면, 다음 한 발은 VEIL 이 드러난 경비를 셋까지 한꺼번에 겨눈다. 쓰지 않고 다음 장치에 들어서면 사라진다
 
@@ -18,6 +19,7 @@ const FAR: float = 190.0             # 이보다 멀면 안 보인다. 경비가
 var night: StageNight = null
 var boxes: Array = []                # 장치(Enemy). 자료의 순서대로다
 var _broken: Array[bool] = []
+var _cut: bool = false               # VEIL 이 끊겨 있다
 
 func _init(owner: StageNight) -> void:
 	night = owner
@@ -49,8 +51,12 @@ func standing(i: int) -> bool:
 func tick(p: Player) -> void:
 	if boxes.is_empty():
 		return
-	if NightRules.cut_off():
+	var off: bool = NightRules.cut_off()
+	if off:
 		night.skills.armed = false
+		if not _cut and not night._saying.is_empty() and not str(night._saying[0]) in ["jam", "blind"]:
+			night._take_back()
+	_cut = off
 	var near: float = INF
 	for i in boxes.size():
 		if not standing(i):
@@ -69,6 +75,14 @@ func tick(p: Player) -> void:
 		elif e.has_meta("jam_hid") and LightsOut.drawn(e.global_position):
 			e.remove_meta("jam_hid")         # VEIL 이 다시 훑고 지나갔다
 		_shade(e, "fade", _shown(e, p) if e.has_meta("jam_hid") else 1.0)
+
+# 장치를 알리는 말을 끊기기 얼마 전에 하는가. 하던 말을 읽을 새가 있었고 장치가 화면에 들어와 있으면 곧바로 한다.
+# 장치가 하나인 방에서는 예전 그대로 110px 앞에서 한다.
+func ahead() -> float:
+	if boxes.is_empty() or not night._read():
+		return 110.0
+	var at: Vector2 = night._jammer.get_global_transform_with_canvas().origin
+	return INF if at.x > 30.0 and at.x < night.host.get_viewport_rect().size.x - 30.0 else 110.0
 
 func _shade(e: Enemy, key: String, value: float) -> void:
 	var rig := e.visual as ActorRig

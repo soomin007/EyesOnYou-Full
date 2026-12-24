@@ -744,6 +744,8 @@ func _true(w: PackedStringArray) -> bool:
 			return is_instance_valid(s._jammer) and not s._jammer.dead
 		"box":                        # box I S: 방해 장치가 여럿인 방에서 I 번째 장치가 서 있다
 			return s.jams.standing(int(w[2]))
+		"says":                       # says 이름 S: VEIL 의 그 말이 떠 있다
+			return not s._saying.is_empty() and str(s._saying[0]) == w[2]
 		"hid":                        # hid I S: 장치가 가려서 VEIL 이 그 경비를 못 본다
 			return g != null and not g.dead and s.jams.hides(g)
 		"open":                       # 출구 앞의 문이 열렸다

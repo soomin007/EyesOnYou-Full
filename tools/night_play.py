@@ -116,6 +116,8 @@ ROOMS: dict[str, dict] = {
         "rules": {
             "장치 둘레의 경비는 VEIL 에게도 안 보이고, 부수면 보인다": "wait 0.3; put 500 600; face r; wait 0.2; expect hid 1 0; expect hid 0 0; put 750 600; wait 0.1; expect cut 0; tap attack; wait 0.1; expect not box 0 0; expect not cut 0; expect not hid 1 0",
             "붙어서 조용히 부수면 다음 한 발이 셋까지 맞힌다": "wait 0.3; slay 6; put 2900 600; face r; wait 0.2; tap attack; wait 0.1; expect not box 2 0; expect mood 7 UNAWARE 0; expect armed 0; wait 0.5; tap attack; wait 0.5; expect dead 7 0; expect dead 8 0; expect dead 9 0; expect not armed 0",
+            "쓰지 않은 그 한 발은 다음 장치에 들어서면 사라진다": "wait 0.3; slay 0; put 750 600; face r; wait 0.1; tap attack; wait 0.2; expect armed 0; put 1560 418; wait 0.2; expect cut 0; expect not armed 0",
+            "VEIL 이 끊기면 하던 말도 끊긴다": "wait 0.4; expect says dark 0; put 1560 418; wait 0.2; expect cut 0; expect not says dark 0",
             "멀리서 요란하게 부수면 셋까지 맞히지 않는다": "wait 0.3; slay 6; hp 30; put 2840 600; face r; wait 0.2; hold attack; until not box 2 4; free attack; expect not box 2 0; expect not armed 0",
             "장치가 터지면 요원을 쏘던 경비가 요원을 놓친다": "wait 0.3; slay 6; hp 30; put 2890 600; face l; tap attack; until mood 7 ENGAGED 4; face r; tap attack; wait 0.1; expect not box 2 0; expect mood 7 SEEKING 0; expect not alarm 0",
             "장치마다 제 둘레에서만 VEIL 을 끊는다": "wait 0.3; put 1250 600; wait 0.2; expect not cut 0; put 1560 418; wait 0.2; expect cut 0; put 2200 600; wait 0.2; expect not cut 0; expect box 0 0; expect box 1 0; expect box 2 0",
