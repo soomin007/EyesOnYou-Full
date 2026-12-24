@@ -1079,7 +1079,7 @@ func _poll_frame(st: _RunState, dt: float, director: Node, p: Node, bot: Node) -
 	# 공중 경고 패스 · 그 층이 요원 몸에 걸친 적이 있는가
 	if st.sweep_watch:
 		if sw2 == null or not is_instance_valid(sw2):
-			_close_sweep_watch(st)
+			st.sweep_watch = false          # 단계가 끝나 빛이 통째로 사라졌다. 요원이 비킨 것이 아니므로 세지 않는다
 		else:
 			if _band_touch(st.sweep_low, p2.global_position.y):
 				st.sweep_touch = true
