@@ -54,6 +54,9 @@ func _draw() -> void:
 			_fill(pts, col)
 		"dot":
 			draw_circle(c, r * 0.62, col, true, -1.0, true)
+		"lamp":
+			# 쇠테에 박힌 둥근 등. 켜진 채로 있고 깜빡이지 않는다
+			SteelBox.stamp(self, "lamp", c, col, s / 14.0)
 		"ring":
 			draw_arc(c, r * 0.62, 0.0, TAU, 28, col, maxf(1.5, r * 0.2) + 1.25, true)
 		"diamond", "xp":

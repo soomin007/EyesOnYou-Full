@@ -88,15 +88,22 @@ static func show(host: Node, advice: Variant, on_picked: Callable, forced_picks:
 	var fill: bool = tight or OrientationGuard.is_touch_device()
 	band.set_anchors_and_offsets_preset(Control.PRESET_HCENTER_WIDE if not fill else Control.PRESET_FULL_RECT)
 	band.grow_vertical = Control.GROW_DIRECTION_BOTH
-	var ground: StyleBoxFlat = UiKit.plate("normal", pad, 26.0 if not tight else 14.0)
-	ground.bg_color = Color(UiKit.INK.r, UiKit.INK.g, UiKit.INK.b, 0.96)
-	ground.set_corner_radius_all(0)
-	ground.border_width_left = 0
-	ground.border_width_right = 0
-	if fill:
-		ground.border_width_top = 0
-		ground.border_width_bottom = 0
-	band.add_theme_stylebox_override("panel", ground)
+	if UiKit.steel():
+		# 조작반의 판. PC 에서는 네 귀퉁이의 볼트까지 보이게 양옆을 띄운다.
+		var side: float = 0.0 if fill else pad - 36.0
+		band.offset_left = side
+		band.offset_right = -side
+		band.add_theme_stylebox_override("panel", UiKit.console(pad - side, 30.0 if not tight else 18.0))
+	else:
+		var ground: StyleBoxFlat = UiKit.plate("normal", pad, 26.0 if not tight else 14.0)
+		ground.bg_color = Color(UiKit.INK.r, UiKit.INK.g, UiKit.INK.b, 0.96)
+		ground.set_corner_radius_all(0)
+		ground.border_width_left = 0
+		ground.border_width_right = 0
+		if fill:
+			ground.border_width_top = 0
+			ground.border_width_bottom = 0
+		band.add_theme_stylebox_override("panel", ground)
 	root.add_child(band)
 	var v: VBoxContainer = UiKit.column(UiKit.S5 - 4 if not tight else UiKit.S3)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -124,7 +131,15 @@ static func show(host: Node, advice: Variant, on_picked: Callable, forced_picks:
 		say.add_child(UiKit.face("veil", 64.0 if not tight else 44.0))
 		say.add_child(UiKit.label("VEIL", UiKit.read_size(tight), tone, 1))
 		say.add_child(UiKit.label(UiKit.plain(advice_line), UiKit.HEAD if not tight else UiKit.BODY, tone.lerp(UiKit.TEXT, 0.35)))
-		v.add_child(say)
+		if UiKit.steel():
+			# VEIL 의 말은 조작반에 적힌 글이 아니라 요원의 바이저에 뜬 말이다.
+			var pane: VisorPane = VisorPane.small(tone, 14.0, 2.0)
+			pane.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			say.add_child(UiKit.gap(0.0, 10.0))
+			pane.body.add_child(say)
+			v.add_child(pane)
+		else:
+			v.add_child(say)
 
 	var hb: HBoxContainer = UiKit.row(int(gap))
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -183,28 +198,37 @@ static func _card(skill: Dictionary, starred: bool, tight: bool, w: float, alone
 	var tier: int = int(skill.get("tier", 1))
 	var overflow: bool = sid == OVERFLOW_PICK_ID
 	var hue: Color = SkillTreeData.FAMILY_COLORS.get(family, UiKit.TEXT)
-	var pic: Vector2 = Vector2(w - 4.0, 158.0 if not tight else 94.0)
-	var b: Button = UiKit.card(0.0, 0.0)
+	var rim: float = UiKit.KEY_RIM + 2.0 if UiKit.steel() else 2.0
+	# 등이 켜진 뚜껑은 예전 판보다 밝다. 그 위에서도 대비 4.5:1 을 지키게 작은 글을 조금 밝힌다.
+	var lift: float = 0.30 if UiKit.steel() else 0.0
+	var pic: Vector2 = Vector2(w - rim * 2.0, 158.0 if not tight else 94.0)
+	var b: Button = UiKit.card()
 	b.custom_minimum_size = Vector2(w, 306.0 if not tight else 216.0)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if alone else Control.SIZE_EXPAND_FILL
 	b.process_mode = Node.PROCESS_MODE_ALWAYS
 	var key: String = sid
 	if overflow:
 		key = "hp" if str(skill.get("name", "")) != "추가 점수" else ""
-	var art: Control = SkillArt.view(key, family if not overflow else SkillTreeData.FAMILY_SURVIVAL, pic)
-	art.position = Vector2(2.0, 2.0)
+	var art: Control = SkillArt.view(key, family if not overflow else SkillTreeData.FAMILY_SURVIVAL, pic, tier)
+	if art is SkillScene:
+		# 고른 카드의 장면만 움직인다. 나머지는 멈춰 있어 글을 읽는 눈을 끌지 않는다.
+		b.focus_entered.connect((art as SkillScene).play.bind(true))
+		b.focus_exited.connect((art as SkillScene).play.bind(false))
+	art.position = Vector2(rim, rim)
 	art.size = pic
 	b.add_child(art)
+	if UiKit.steel():
+		b.add_child(UiKit.key_window(art))
 	var pad: float = 20.0 if not tight else 14.0
 	var v: VBoxContainer = UiKit.column(UiKit.S2 if not tight else 5)
-	v.position = Vector2(pad, pic.y + (16.0 if not tight else 10.0))
+	v.position = Vector2(pad, pic.y + rim - 2.0 + (16.0 if not tight else 10.0))
 	v.size = Vector2(w - pad * 2.0, 0.0)
 	b.add_child(v)
 	var top: HBoxContainer = UiKit.row(UiKit.S3)
 	v.add_child(top)
 	top.add_child(UiKit.label(str(skill.get("name", "")), UiKit.HEAD if not tight else UiKit.BODY, UiKit.TEXT, 1))
 	if family != "":
-		var fam: Label = UiKit.label(family, UiKit.read_size(tight), hue, 1)
+		var fam: Label = UiKit.label(family, UiKit.read_size(tight), hue.lerp(UiKit.TEXT, lift * 1.3), 1)
 		fam.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 		fam.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		top.add_child(fam)
@@ -222,7 +246,7 @@ static func _card(skill: Dictionary, starred: bool, tight: bool, w: float, alone
 		v.add_child(mid)
 	var fs: int = UiKit.read_size(tight)
 	var room: float = w - pad * 2.0
-	var desc: Label = UiKit.para(UiKit.break_sentence(UiKit.break_paren(UiKit.plain(str(skill.get("desc", ""))), fs, room), fs, room), fs, UiKit.SOFT, room)
+	var desc: Label = UiKit.para(UiKit.break_sentence(UiKit.break_paren(UiKit.plain(str(skill.get("desc", ""))), fs, room), fs, room), fs, UiKit.SOFT.lerp(UiKit.TEXT, lift), room)
 	desc.add_theme_constant_override("line_spacing", 3)
 	v.add_child(desc)
 	# 설명이 길면 카드가 아래로 늘어난다. 나란한 세 장은 줄이 높이를 맞춰 준다.

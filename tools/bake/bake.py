@@ -1463,12 +1463,12 @@ def edges(d: Path, parts: list[Part], plan: dict, cams: list[tuple], game: list[
 
 
 def film(room: str, cams: list[tuple], out: Path, more: list[str]) -> list[Path]:
-    """싸 둔 그림을 단 게임을 카메라 자리마다 찍는다."""
+    """싸 둔 그림을 단 게임을 카메라 자리마다 찍는다. 구운 원본과 견주는 데 쓰므로 배경은 가라앉히지 않고, 도전 방은 입구의 막을 걷고 찍는다."""
     shutil.rmtree(out, ignore_errors=True)
     name, n = room.rsplit("_", 1)
     only = f"route_{name}:{n}@" + "+".join(f"{x:.2f}:{y:.2f}" + (f":{zoom:.4f}" if zoom != 1.0 else "") for x, y, zoom in cams)
     subprocess.run([sys.executable, str(HERE.parent / "map_shots.py"), "run", str(out), "--only", only, "--no-hud", "--size", "1920x1080", "--shards", "1", *more],
-                   env={**os.environ, "EOY_TEX": "1"}, check=True, stdout=subprocess.DEVNULL)
+                   env={"EOY_CALM": "0", "SHOT_RUN": "lit", **os.environ, "EOY_TEX": "1"}, check=True, stdout=subprocess.DEVNULL)
     shots = sorted(out.glob("*.png"), key=lambda p: int(p.stem.rsplit("_", 1)[1]))
     if len(shots) != len(cams):
         raise SystemExit(f"[film] {len(cams)}장을 찍어야 하는데 {len(shots)}장이 나왔다")

@@ -253,7 +253,8 @@ func _physics_process(delta: float) -> void:
 		if md is Dictionary:
 			var mg: Dictionary = (md as Dictionary).get("mid_gate", {})
 			var lp: Variant = mg.get("lever")
-			if lp is Vector2 and absf(_player.global_position.x - float(mg.get("x", 0.0))) < 1100.0:
+			# 레버가 문에서 먼 방(불이 꺼지는 변전소)도 있다. 레버가 눈앞에 보이면 문이 멀어도 당기러 간다.
+			if lp is Vector2 and (absf(_player.global_position.x - float(mg.get("x", 0.0))) < 1100.0 or absf(_player.global_position.x - (lp as Vector2).x) < 420.0):
 				lever_pos = lp
 	var lever_dx: float = (lever_pos.x - _player.global_position.x) if lever_pos != Vector2.INF else 1e9
 	# 방패병 크로스(사용자 기법: "뛰어넘어 등을 갈긴다" · 방패는 정면만 막는다).

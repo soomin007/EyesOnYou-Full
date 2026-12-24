@@ -79,7 +79,7 @@ func beams() -> Array:
 	for i in GRATES.size():
 		var g: Array = GRATES[i]
 		var a := _hole(g)
-		out.append({"name": "street_%d" % i, "from": a, "to": a + _way() * 560.0, "eye": a.x + 90.0, "wide": 9.0, "fog_lights": int(g[5]), "fog": 0.0030, "order": [[-300.0, 1.0]]})
+		out.append({"name": "street_%d" % i, "from": a, "to": a + _way() * 560.0, "eye": a.x + 90.0, "wide": 9.0, "fog_lights": int(g[5]), "fog": 0.0030, "behind": -300.0, "order": [[-300.0, 1.0]]})
 	return out
 
 func rig() -> Dictionary:

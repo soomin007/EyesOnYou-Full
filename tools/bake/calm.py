@@ -31,6 +31,9 @@ CUTS = (-130.0, -330.0, -800.0)       # 깊이를 나누는 자리의 어림. �
 W, H = 256, 64                        # 한 칸의 크기. 폰은 이 그림도 절반으로 줄여 받는다
 CELL = 4.0                            # 모을 때 쓰는 칸의 크기(화면 픽셀)
 SOFT = 14.0                           # 평균을 내는 폭(화면 픽셀, 표준편차). 이보다 잔 무늬만 옅어진다
+SEAM = 0.010                          # 뒤로 뻗은 면이 나눈 깊이를 지나는 자리에서 두 칸의 평균이 이보다 다르면 금이 보인다(화면 색의 제곱근에서 잰 밝기)
+BLEND = 0.30                          # 그런 자리에서 두 칸을 섞는 반 폭. 나눈 깊이에 대한 몫이다
+FLAT = 0.45                           # 셰이더가 평균색 쪽으로 당기는 몫(CALM_FLAT 과 같은 수다)
 MARGIN = 0.03                         # 칸의 가장자리에서 비워 두는 몫. 셰이더의 clamp 와 같은 수다
 ADD = 16
 
@@ -54,6 +57,44 @@ def cuts(z: np.ndarray, area: np.ndarray) -> list[float]:
         gap = np.diff(edge)
         i = int(np.argmax(gap))
         out.append(round(float((edge[i] + edge[i + 1]) / 2), 1))
+    return out
+
+
+def seams(plan: dict, strip: np.ndarray, boxes: list, cut: list) -> list[float]:
+    """나눈 깊이마다 이웃한 두 칸을 섞을 반 폭. 뒤로 뻗은 바닥과 옆벽이 그 깊이를 지나고 두 칸의 평균이 눈에 띄게 다를 때만 섞는다.
+    비스듬한 면이 없는 깊이나 어둡고 고른 바닥은 0 이라서, 앞의 색이 뒤로 번지지 않고 셰이더도 한 번만 읽는다."""
+    q = quads(plan)
+    depth = [EYE - EYE / (1.0 - q[:, 6 + i]) for i in (0, 1)]
+    keep = np.zeros(len(q), bool)
+    eye = np.zeros((len(q), 2))
+    at = 0
+    movers = set(plan["rig"].get("hosts", [])) | {str(m["sprite"]) for m in plan["rig"].get("moves", [])}
+    for e in plan["draw"]:
+        for p in e["parts"]:
+            n = int(p["n"])
+            keep[at:at + n] = not (int(p["f"]) & ADD or e.get("front") or str(e["sprite"]) in movers)
+            eye[at:at + n] = p["r"][0], p["r"][1]
+            at += n
+    par = (q[:, 6] + q[:, 7]) / 2
+    x = ((q[:, 0] + q[:, 2]) / 2 - eye[:, 0] * par) / (1.0 - par)
+    y = ((q[:, 1] + q[:, 3]) / 2 - eye[:, 1] * par) / (1.0 - par)
+    area = np.abs((q[:, 2] - q[:, 0]) * (q[:, 3] - q[:, 1]))
+    out = []
+    for i, c in enumerate(cut):
+        on = keep & (np.minimum(*depth) < c - 0.5) & (np.maximum(*depth) > c + 0.5) & (area > 60.0)
+        worst = 0.0
+        if on.any():
+            lum = []
+            for g in (i, i + 1):
+                bx, by, bw, bh = boxes[g]
+                u = np.clip((x[on] - bx) / bw, MARGIN, 1.0 - MARGIN) * W - 0.5
+                v = np.clip((y[on] - by) / bh, MARGIN, 1.0 - MARGIN) * H - 0.5 + g * H
+                got = cv2.remap(strip, u.astype(np.float32).reshape(-1, 1), v.astype(np.float32).reshape(-1, 1), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+                lum.append(got.reshape(-1, 3) @ np.array([0.30, 0.59, 0.11], np.float32))
+            step = np.abs(lum[0] - lum[1]) * FLAT
+            order = np.argsort(step)
+            worst = float(step[order][np.searchsorted(np.cumsum(area[on][order]), 0.8 * area[on].sum())])      # 넓이로 센 다섯째 한 몫
+        out.append(round(BLEND * abs(c), 1) if worst > SEAM else 0.0)
     return out
 
 
@@ -147,6 +188,9 @@ def add(plan: dict, pages: dict[str, bytes]) -> None:
     Image.fromarray(np.clip(strip * 255.0 + 0.5, 0, 255).astype(np.uint8)).save(b, "WEBP", quality=88, method=6)
     pages["calm"] = b.getvalue()
     plan["calm"] = {"box": boxes, "cut": cut}
+    soft = seams(plan, strip, boxes, cut)
+    if any(soft):          # 섞을 데가 없는 방의 파일은 예전과 한 글자도 다르지 않다
+        plan["calm"]["soft"] = soft
 
 
 def main() -> int:

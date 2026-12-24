@@ -397,7 +397,7 @@ Skin look(uint i, vec3 lp, vec3 wp, vec3 wn, float edge) {
 		s.rough = 0.58;
 		s.hgt = (fbm(lp * vec3(0.16, 0.05, 0.16) + seed, 3) - 0.5) * 0.7 - 0.15 * fold;
 	} else if (mt == M_PLAIN) {
-		s.alb *= 0.78 + 0.5 * (fbm(wp * 0.013 + seed, 4) - 0.2);
+		s.alb *= mix(0.78 + 0.5 * (fbm(wp * 0.013 + seed, 4) - 0.2), 0.93, b.y);       // b.y 는 고른 정도. 회칠한 벽처럼 얼룩이 엷은 넓은 면에 쓴다
 		float drip = runs(uv, 15.0, 170.0, seed);
 		s.alb *= 1.0 - 0.3 * drip * b.x;
 		s.rough = 0.9;

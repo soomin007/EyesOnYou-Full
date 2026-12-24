@@ -159,7 +159,7 @@ func _is_over(p: Node2D) -> bool:
 
 # 드론→플레이어 시야 · 사이에 지형(layer 1: 바닥/발판)이 있으면 폭탄이 지붕에 낭비된다.
 func _sees(p: Node2D, ahead: float = 0.0) -> bool:
-	return e.is_clear(e.global_position + Vector2(ahead, 0.0), p.global_position + Vector2(0.0, -20.0))
+	return LightsOut.reveals(e.global_position, p.global_position) and e.is_clear(e.global_position + Vector2(ahead, 0.0), p.global_position + Vector2(0.0, -20.0))
 
 # 한 걸음만 더 파고들면 지붕에 가려서 옆자리로 되돌아 나와야 하는가. 그 걸음을 떼면 들어갔다 나오기를 매 틱 되풀이해 몸이 떨린다.
 func _at_roof_edge(goal_x: float, p: Node2D, delta: float) -> bool:

@@ -18,13 +18,14 @@ var archive: StageHiddenArchive = StageHiddenArchive.new(self)   # ??? 방(격�
 var stage_clear: StageClear = StageClear.new(self)               # 골, 클리어 연출, 다음 장면으로
 var rival_marks: StageRivalMarks = StageRivalMarks.new(self)     # 라이벌의 흔적(체력 칸 잠금, 화면 글리치, 막4와 막5의 색조)
 var veil_beats: StageVeilBeats = StageVeilBeats.new(self)        # 맵을 지나며 나오는 VEIL 의 말과 시야 붕괴
+var dark: StageDark = StageDark.new(self)                        # 레버를 당기면 불이 꺼지는 방
 var death: StageDeath = StageDeath.new(self)                     # 사망 한 박자와 사망 화면
 
 func _init() -> void:
 	# 모듈은 맨 앞의 자식이 된다. 자식은 뒤에서부터 지워지므로, 다른 노드가 사라지며 모듈을 부르는 동안에도 모듈이 살아 있다.
 	for module: StageModule in [
 		backdrop, terrain, gimmicks, hud, subtitles, waves, mid_gate, challenge,
-		secrets, rewards, archive, stage_clear, rival_marks, veil_beats, death,
+		secrets, rewards, archive, stage_clear, rival_marks, veil_beats, dark, death,
 	]:
 		add_child(module)
 
@@ -145,9 +146,9 @@ const _ROUTE_TRACKS: Dictionary = {
 	"route_server_hall": "mid_late",
 	"route_blackout":   "mid_late",
 	"route_escape":     "mid_late",
-	# 처리별 탈출 4종 · 본편(막5)은 막 기반 선곡(confront)이 우선하지만, 매핑 누락 폴백 함정
-	# 방지용으로 명시(known_issues 라우트 추가 체크리스트). 탈출별 BGM 분화는 백로그(사용자 결정).
-	"route_escape_extract": "confront",
+	# 처리에 따라 갈리는 탈출 네 갈래. 본편(막 5)은 막의 곡이 우선하지만, 빠뜨리면 "early" 로 떨어지므로 적어 둔다.
+	# 봉쇄 게이트만 뒤에서 빛이 쫓아오고 셔터가 닫히는 방이라 쫓기는 곡을 쓴다(_apply_bgm_for_current_route).
+	"route_escape_extract": "pursuit",
 	"route_escape_destroy": "confront",
 	"route_escape_conceal": "confront",
 	"route_escape_leave":   "confront",
@@ -164,8 +165,8 @@ func _apply_bgm_for_current_route() -> void:
 	if rid == "route_core_recovery":
 		BgmPlayer.play("boss")
 		return
-	# 특수 라우트(보스/히든)는 막 무관 우선.
-	if rid == "route_lab" or rid == "route_hidden":
+	# 보스와 숨은 방, 봉쇄 게이트는 어느 막이든 제 곡을 쓴다.
+	if rid == "route_lab" or rid == "route_hidden" or rid == "route_escape_extract":
 		BgmPlayer.play(str(_ROUTE_TRACKS.get(rid, "early")))
 		return
 	# 막4+(라이벌 영역)는 막 기반 선곡(GameState.ACTS.bgm) · 막4/5에 겹쳐 등장하는 라우트가
@@ -228,6 +229,7 @@ func _build_world() -> void:
 	gimmicks._build_shutters()
 	gimmicks._build_drips()
 	gimmicks._build_discharge_jets()
+	dark.ready_room()
 	mid_gate._build_mid_gate()
 	veil_beats._build_route_lines()
 	gimmicks._build_fake_watchers()
@@ -371,6 +373,7 @@ func _on_player_damaged() -> void:
 	# 가장자리가 물들어도 그 밑의 방이 비쳐 보이는 세기. 밝은 빨강을 진하게 덮으면 어두운 방에서는 그 순간 화면이 하얗게 튄 것처럼 보인다.
 	_edge_flash(Color(0.84, 0.07, 0.10, 0.36), 0.05, 0.34)
 	_camera_shake(6.0, 0.18)
+	VeilFace.feel("worry", 1.4)
 
 func _on_player_revived() -> void:
 	# 부활 · 강한 흰 플래시 (전체 화면이 잠깐 밝아짐)
@@ -452,6 +455,7 @@ func _process(delta: float) -> void:
 	veil_beats._tick_trap_warning()
 	veil_beats._tick_avoid_warning()
 	mid_gate._tick_mid_gate(delta)
+	dark.tick(delta)
 	waves.tick_ambushes()
 	if rival_director != null:
 		rival_director._tick_p3_camp(delta)

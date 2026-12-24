@@ -19,6 +19,8 @@ var _page: Control = null
 var _wires: Wires = null
 var _detail: VBoxContainer = null
 var _panel: PanelContainer = null
+var _foot: float = 0.0                          # 오른쪽 판이 내려올 수 있는 끝. 그 아래는 "닫기"의 자리다
+var _pad: Vector2 = Vector2.ZERO         # 오른쪽 판의 안쪽 여백
 var _limbs: Array = []                   # 가지 버튼. 왼쪽부터
 var _picked: String = ""
 
@@ -63,7 +65,7 @@ func _layout() -> void:
 	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_page)
 	var tight: bool = view.y < 600.0
-	var pw: float = 372.0 if view.x > 1200.0 else 286.0
+	var pw: float = 372.0 if view.x > 1100.0 else 286.0       # 폰도 방에서 열 때는 배율이 작아(1.1) 넓은 판을 쓴다. 좁은 판의 작은 글은 읽기 어렵다
 	var m: float = 14.0 if not tight else 8.0
 
 	_build_tree(Vector2(view.x - pw - m * 2.0, view.y), tight)
@@ -85,9 +87,11 @@ func _layout() -> void:
 		legend.add_child(r)
 	head.add_child(legend)
 
-	_panel = UiKit.panel(22.0 if not tight else 14.0, 20.0 if not tight else 12.0)
+	_pad = UiKit.inset(22.0, 20.0) if not tight else UiKit.inset(14.0, 12.0)
+	_panel = UiKit.panel(_pad.x, _pad.y)
 	_panel.position = Vector2(view.x - pw - m, m)
 	_panel.custom_minimum_size = Vector2(pw, 0.0)
+	_foot = view.y - (m + UiKit.touch() + 4.0 if OrientationGuard.is_touch_device() else 46.0)
 	_page.add_child(_panel)
 	if redo and _picked != "":
 		var keep: String = _picked
@@ -154,7 +158,13 @@ func _build_tree(room: Vector2, tight: bool) -> void:
 		x += gap
 		_wires.trunks.append({"root": Vector2(cx + (f - 1) * 19.0 * k, ground), "split": 622.0 * k, "to": fork + Vector2(0.0, 15.0 * k), "hue": hue})
 		var box: PanelContainer = UiKit.panel(12.0 * k, 0.0, 1.0)
-		box.add_theme_stylebox_override("panel", UiKit.plate("normal", 12.0 * k, 0.0, hue.darkened(0.35)))
+		if UiKit.steel():
+			# 전선이 모이는 낮은 쇠상자. 글쇠보다 어두워 누르는 것으로 보이지 않는다
+			var tin: SteelBox = SteelBox.of("cap", 12.0 * k, 0.0)
+			tin.tint = Color(0.62, 0.62, 0.64)
+			box.add_theme_stylebox_override("panel", tin)
+		else:
+			box.add_theme_stylebox_override("panel", UiKit.plate("normal", 12.0 * k, 0.0, hue.darkened(0.35)))
 		var fl: Label = UiKit.label(fam, UiKit.BODY if not tight else UiKit.NOTE, hue, 1)
 		fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		fl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -165,9 +175,13 @@ func _build_tree(room: Vector2, tight: bool) -> void:
 		_page.add_child(box)
 
 	# 이동 계열에는 처음부터 가진 두 가지(대시, 더블 점프)도 함께 둔다. 줄기 아래쪽에서 갈라진 짧은 마디다.
+	# 이름이 긴 말에서는 글이 가운데 선 요원을 가리지 않게 두 마디를 똑같이 바깥으로 민다.
+	var reach: float = 112.0 * k
+	for bid in ["dash", "double_jump"]:
+		reach = maxf(reach, _span(_bud_name(str(bid)), 1) * 0.5 + 30.0 * k)
 	var way: float = -1.0
 	for bid in ["dash", "double_jump"]:
-		_add_bud(str(bid), Vector2(cx + way * 112.0 * k, 646.0 * k), Vector2(cx + way * 6.0 * k, 652.0 * k), k)
+		_add_bud(str(bid), Vector2(cx + way * reach, 646.0 * k), Vector2(cx + way * 6.0 * k, 652.0 * k), k)
 		way = 1.0
 
 	# 나무 앞에 등을 보이고 선 요원
@@ -225,8 +239,11 @@ func _fit(raw: String, width: float) -> String:
 			best = a + "\n" + z
 	return best
 
-func _span(body: String) -> float:
-	return UiKit.font(0).get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.NOTE).x
+func _span(body: String, weight: int = 0) -> float:
+	return UiKit.font(weight).get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.NOTE).x
+
+func _bud_name(bid: String) -> String:
+	return Loc.t("%s (기본)") % Loc.t(str((SkillTreeData.BASELINE.get(bid, {}) as Dictionary).get("name", bid)))
 
 func _add_limb(sid: String, hue: Color, out: Vector2, pts: Array, pitch: float, tight: bool, k: float) -> void:
 	var owned: int = GameState.get_skill_tier(sid)
@@ -266,9 +283,9 @@ func _add_limb(sid: String, hue: Color, out: Vector2, pts: Array, pitch: float, 
 		var l: Label = UiKit.label(str(names[t]), fs, UiKit.TEXT if t <= owned else UiKit.SOFT, 1 if t < owned else 0)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_constant_override("line_spacing", -1)
+		b.add_child(l)                                          # 크기는 붙인 뒤에 정한다. 붙기 전에는 글의 폭을 기본 글씨 16px 로 잰다
 		l.size = Vector2(pitch, line_h)
 		l.position = Vector2((pts[t] as Vector2).x - b.position.x - pitch * 0.5, (pts[t] as Vector2).y - b.position.y + float(radii[t]) + (5.0 if not tight else 2.0))
-		b.add_child(l)
 	_hook(b, sid)
 
 # 가진 마디는 계열 색으로 꽉 차 있으므로 그 위의 그림은 어두운 색으로 눌러 찍는다.
@@ -286,7 +303,7 @@ func _add_bud(bid: String, at: Vector2, from: Vector2, k: float) -> void:
 	var fam: String = SkillTreeData.FAMILY_MOBILITY
 	var hue: Color = FAMILY_COLORS.get(fam, Color.WHITE)
 	var b: Button = UiKit.hotspot()
-	b.size = Vector2(maxf(116.0 * k, 104.0), 26.0 * k + 52.0 * k)
+	b.size = Vector2(maxf(maxf(116.0 * k, 104.0), _span(_bud_name(bid), 1) + 8.0), 26.0 * k + 52.0 * k)
 	b.position = Vector2(at.x - b.size.x * 0.5, at.y - 29.0 * k)
 	b.set_meta("sid", bid)
 	_page.add_child(b)
@@ -298,11 +315,11 @@ func _add_bud(bid: String, at: Vector2, from: Vector2, k: float) -> void:
 	n.position = at - b.position - n.size * 0.5
 	b.add_child(n)
 	n.add_child(_icon(bid, fam, n.size.x, true))
-	var l: Label = UiKit.label(Loc.t("%s (기본)") % Loc.t(str((SkillTreeData.BASELINE.get(bid, {}) as Dictionary).get("name", bid))), UiKit.NOTE, UiKit.TEXT, 1)
+	var l: Label = UiKit.label(_bud_name(bid), UiKit.NOTE, UiKit.TEXT, 1)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.add_child(l)
 	l.position = Vector2(0.0, 53.0 * k)
 	l.size = Vector2(b.size.x, 18.0)
-	b.add_child(l)
 	_hook(b, bid)
 
 func _hook(b: Button, sid: String) -> void:
@@ -340,7 +357,7 @@ func _fresh_panel() -> void:
 func _say(body: String, col: Color) -> Label:
 	var wide: bool = _panel.custom_minimum_size.x > 300.0
 	var fs: int = UiKit.read_size(not wide)
-	var w: float = _panel.custom_minimum_size.x - (44.0 if wide else 28.0)
+	var w: float = _panel.custom_minimum_size.x - _pad.x * 2.0
 	var l: Label = UiKit.para(UiKit.break_sentence(UiKit.break_paren(UiKit.plain(body), fs, w), fs, w), fs, col, w)
 	l.add_theme_constant_override("line_spacing", 4)
 	return l
@@ -362,7 +379,6 @@ func _show_line_desc(sid: String) -> void:
 	var fam: String = str(base.get("family", "")) if not base.is_empty() else str(SkillTreeData.find_line(sid).get("family", ""))
 	var hue: Color = FAMILY_COLORS.get(fam, UiKit.TEXT)
 	var owned: int = GameState.get_skill_tier(sid)
-	_detail.add_child(SkillArt.view(sid, fam, Vector2(_panel.custom_minimum_size.x - (44.0 if wide else 28.0), 158.0 if wide else 96.0)))
 	var name1: String = str(base.get("name", sid)) if not base.is_empty() else str(SkillTreeData.find_tier(sid, 1).get("name", sid))
 	var top: HBoxContainer = UiKit.row(UiKit.S3)
 	_detail.add_child(top)
@@ -371,7 +387,7 @@ func _show_line_desc(sid: String) -> void:
 	note.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(note)
-	UiKit.fit(top, _panel.custom_minimum_size.x - (44.0 if wide else 28.0))
+	UiKit.fit(top, _panel.custom_minimum_size.x - _pad.x * 2.0)
 	_detail.add_child(UiKit.divider())
 	if not base.is_empty():
 		_step("own", hue, "", "", str(base.get("desc", "")), bool(base.get("active", false)), fs)
@@ -380,7 +396,29 @@ func _show_line_desc(sid: String) -> void:
 			var td: Dictionary = SkillTreeData.find_tier(sid, t)
 			var state: String = "own" if t <= owned else ("next" if t == owned + 1 else "lock")
 			_step(state, hue, "T%d  %s" % [t, Loc.t(str(td.get("name", "")))], {"own": "", "next": "(고를 수 있음)", "lock": "(잠김)"}[state], str(td.get("desc", "")), bool(td.get("active", false)), fs)
+	# 그림은 글을 다 앉히고 남은 높이로 짓는다. 글이 긴 말에서도 판이 "닫기"를 덮지 않는다.
+	var tall: float = (158.0 if get_viewport().get_visible_rect().size.y > 700.0 else 118.0) if wide else 96.0
+	var left: float = _foot - _panel.position.y - _pad.y * 2.0 - _stack(_detail) - _detail.get_theme_constant("separation")
+	var pic: Control = SkillArt.view(sid, fam, Vector2(_panel.custom_minimum_size.x - _pad.x * 2.0, clampf(floorf(left), 56.0, tall)), maxi(1, owned))
+	if pic is SkillScene:
+		(pic as SkillScene).play(true)
+	var shown: Control = UiKit.framed(pic)
+	_detail.add_child(shown)
+	_detail.move_child(shown, 0)
 	_panel.reset_size()
+
+# 세로로 쌓인 것의 높이. 줄이 감기는 글은 제 폭으로 먼저 늘려 놓고 잰다. 컨테이너가 자리를 잡기 전에도 맞다.
+func _stack(n: Control) -> float:
+	if n is Label:
+		if (n as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
+			n.size.x = n.custom_minimum_size.x
+		return n.get_minimum_size().y
+	if not n is VBoxContainer:
+		return n.get_combined_minimum_size().y
+	var tall: float = float(n.get_theme_constant("separation") * maxi(0, n.get_child_count() - 1))
+	for c in n.get_children():
+		tall += _stack(c as Control)
+	return tall
 
 # 단계 하나. 이름까지는 상태색, 설명은 중립색으로 나눠 경계가 보이게 한다.
 func _step(state: String, hue: Color, title: String, after: String, desc: String, active: bool, fs: int) -> void:
@@ -397,7 +435,7 @@ func _step(state: String, hue: Color, title: String, after: String, desc: String
 			r.add_child(UiKit.label(after, UiKit.NOTE, col))
 		if active:
 			var tag := PanelContainer.new()
-			tag.add_theme_stylebox_override("panel", UiKit.plate("normal", 7.0, 1.0, UiKit.SOFT))
+			tag.add_theme_stylebox_override("panel", UiKit.plate("normal", 7.0, 1.0, UiKit.SOFT) if not UiKit.steel() else SteelBox.of("slot", 7.0, 1.0))
 			tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			tag.add_child(UiKit.label("눌러서 사용", UiKit.NOTE, UiKit.TEXT))
 			r.add_child(tag)
@@ -492,8 +530,7 @@ class Wires:
 	func _draw() -> void:
 		for e in limbs + buds:
 			if str(e["sid"]) == lit:
-				var box: StyleBoxFlat = UiKit.plate("focus")
-				draw_style_box(box, e["box"])
+				draw_style_box(UiKit.plate("focus") if not UiKit.steel() else SteelBox.of("slot_on"), e["box"])
 		for e in buds:
 			var a: Vector2 = e["from"]
 			var b: Vector2 = e["to"]

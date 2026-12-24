@@ -100,10 +100,10 @@ const LAMPS: Array = [
 ]
 
 func beams() -> Array:
-	var out: Array = [{"name": "vent", "from": Vector3(FAN.x, FAN.y - 60.0, BORE - 30.0), "to": Vector3(FAN.x + 20.0, GROUND, 40.0), "wide": 92.0, "fog_lights": G.VENT, "order": [[BORE + 24.0, 1.0]]}]
+	var out: Array = [{"name": "vent", "from": Vector3(FAN.x, FAN.y - 60.0, BORE - 30.0), "to": Vector3(FAN.x + 20.0, GROUND, 40.0), "wide": 92.0, "fog_lights": G.VENT, "behind": BORE + 24.0, "eye": FAN.x, "order": [[BORE + 24.0, 1.0]]}]
 	for i in LAMPS.size():
 		var at: Vector3 = LAMPS[i][0]
-		out.append({"name": "lamp_%d" % i, "from": at, "to": Vector3(at.x, GROUND, at.z), "wide": float(LAMPS[i][4]), "fog_lights": int(LAMPS[i][3]), "order": [[at.z, 1.0]]})
+		out.append({"name": "lamp_%d" % i, "from": at, "to": Vector3(at.x, GROUND, at.z), "wide": float(LAMPS[i][4]), "fog_lights": int(LAMPS[i][3]), "behind": at.z, "eye": at.x, "order": [[at.z, 1.0]]})
 	return out
 
 func rig() -> Dictionary:

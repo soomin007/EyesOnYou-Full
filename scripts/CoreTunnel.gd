@@ -99,7 +99,9 @@ func _seat() -> void:
 		# 터치 기기는 화면 오른쪽 절반을 누르면 나아가므로 그쪽에 띄운다.
 		_hint.move_to(Vector2(vs.x * (0.75 if OrientationGuard.is_touch_device() else 0.5), vs.y - 110.0))
 	if _readout_panel != null and is_instance_valid(_readout_panel):
-		_readout_panel.position = Vector2(roundf(vs.x * 0.05), roundf(vs.y * 0.16))
+		# 글이 긴 말의 폰에서는 판이 아래로 길어진다. 밑에 뜨는 VEIL 의 말에 닿지 않을 만큼 위로 올린다.
+		var low: float = vs.y * 0.81 - _readout_panel.get_combined_minimum_size().y
+		_readout_panel.position = Vector2(roundf(vs.x * 0.05), roundf(clampf(low, 8.0, vs.y * 0.16)))
 
 # 다회차 건너뛰기 안내. 터치 기기에는 글쇠가 없으므로 누르는 단추를 둔다.
 func _build_skip() -> void:
@@ -117,8 +119,9 @@ func _build_skip() -> void:
 	_skip.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_skip.offset_right = -24.0
 	_skip.offset_left = -24.0
-	_skip.offset_bottom = -20.0
-	_skip.offset_top = -20.0
+	# 폰의 자막은 넓어서 오른쪽 아래까지 온다. 단추를 자막 위에 둔다.
+	_skip.offset_bottom = -20.0 if not OrientationGuard.is_touch_device() else -104.0
+	_skip.offset_top = _skip.offset_bottom
 	add_child(_skip)
 
 func _process(delta: float) -> void:
@@ -286,13 +289,12 @@ func _update_hint(delta: float) -> void:
 func _begin_recovery_beat() -> void:
 	_mono_font = load("res://assets/fonts/NeoDunggeunmo.ttf")
 	# 코어 앞에 켜지는 단말 화면. 코어의 빛이 글자 뒤로 비치지 않게 어두운 판을 깐다.
-	_readout_panel = UiKit.panel(UiKit.S5, UiKit.S4, 0.90)
+	_readout_panel = UiKit.screen(UiKit.S5, UiKit.S4, 0.90)
 	_readout_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_readout_panel)
 	_readout_box = UiKit.column(8)
 	_readout_box.custom_minimum_size = Vector2(READOUT_W, 0.0)
 	_readout_panel.add_child(_readout_box)
-	_seat()
 	UiKit.enter(_readout_panel, 0.0, 0.0, 0.3)
 	var pre: Array = []
 	for i in 4:
@@ -305,10 +307,27 @@ func _begin_recovery_beat() -> void:
 	# 줄이 찍힐 때마다 판이 자라지 않게 다 찍힌 높이를 미리 잡는다.
 	var full_h: float = 8.0 * (_readout_lines.size() - 1)
 	for d0 in _readout_lines:
-		full_h += 6.0 if str((d0 as Dictionary).get("kind", "")) == "blank" else 16.0
+		full_h += _readout_height(d0 as Dictionary)
 	_readout_box.custom_minimum_size.y = full_h
+	_seat()
 	_readout_idx = 0
 	get_tree().create_timer(0.8, false).timeout.connect(_advance_readout)
+
+# 한 줄이 차지할 높이. 말마다 글꼴의 높이가 다르고 긴 줄은 둘로 감기므로 그 글을 한 번 앉혀 보고 잰다.
+func _readout_height(d: Dictionary) -> float:
+	if str(d.get("kind", "")) == "blank":
+		return 6.0
+	var l: Label = _readout_label(_readout_text(d) if d.has("text") else "DECRYPT", Color.WHITE)
+	_readout_box.add_child(l)
+	l.size.x = READOUT_W
+	var tall: float = l.get_minimum_size().y
+	l.free()
+	return tall
+
+# 라벨과 값은 한 줄로 합친다. [[강조]] 표식은 종이 문서에서만 쓰므로 벗긴다.
+func _readout_text(d: Dictionary) -> String:
+	var body: String = Loc.t(str(d.get("text", ""))).replace("[[", "").replace("]]", "")
+	return body if not d.has("label") else "%s: %s" % [Loc.t(str(d.get("label", ""))), body]
 
 func _advance_readout() -> void:
 	if _skipped or not is_inside_tree():
@@ -352,11 +371,7 @@ func _advance_readout() -> void:
 		_type_signature(sl, Loc.t(str(d.get("label", ""))), sig, 0)
 		return
 	else:
-		# kv 행(라벨 + 값)은 한 줄로 합친다 · [[강조]] 표식은 종이 오버레이 전용이라 벗긴다.
-		var body: String = Loc.t(str(d.get("text", ""))).replace("[[", "").replace("]]", "")
-		if d.has("label"):
-			body = "%s: %s" % [Loc.t(str(d.get("label", ""))), body]
-		var l: Label = _readout_label(body,
+		var l: Label = _readout_label(_readout_text(d),
 			Color(0.62, 0.92, 1.0) if kind == "title" else Color(0.80, 0.88, 0.94))
 		_readout_box.add_child(l)
 		SfxPlayer.play("terminal_typewrite", -4.0)

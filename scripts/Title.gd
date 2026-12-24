@@ -152,6 +152,13 @@ func _item(body: String, kind: int, size_px: int, h: float, act: Callable) -> Bu
 	b.pressed.connect(act)
 	return b
 
+func _key(body: String, kind: int, act: Callable) -> Button:
+	var b: Button = UiKit.button(body, kind)
+	b.custom_minimum_size.y = maxf(52.0, UiKit.touch())
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.pressed.connect(act)
+	return b
+
 # 첫 화면. 게임으로 들어가는 것은 크게 한 줄씩, 나머지는 두 줄로 모은다.
 func _build_main() -> void:
 	var tight: bool = _tight()
@@ -374,12 +381,24 @@ func _build_tutor() -> void:
 func _build_confirm() -> void:
 	var v: VBoxContainer = UiKit.column(UiKit.S3)
 	var w: float = _menu_w() - 14.0
-	_place(v, MENU_X + 14.0, 296.0 if not _tight() else 276.0, w)
+	if UiKit.steel():
+		# 벽에 볼트로 붙인 조작반. 글과 누름쇠 둘이 한 판에 있다.
+		var box := PanelContainer.new()
+		var plate: SteelBox = UiKit.console(26.0, 24.0 if not _tight() else 18.0) as SteelBox
+		plate.wash = Color(1.0, 0.70, 0.40, 0.20)       # 제목을 비추는 갓등의 빛이 판의 윗변에 닿는다
+		box.add_theme_stylebox_override("panel", plate)
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		w = _menu_w() - 8.0
+		_place(box, MENU_X - 8.0, 284.0 if not _tight() else 268.0, w)
+		box.add_child(v)
+		w -= 52.0
+	else:
+		_place(v, MENU_X + 14.0, 296.0 if not _tight() else 276.0, w)
 	var fs: int = UiKit.read_size(_tight())
 	v.add_child(UiKit.para(UiKit.break_sentence("하던 게임이 있습니다. 새로 시작하면 그 기록은 지워집니다.", fs, w), fs, Color(1.0, 0.82, 0.66), w))
 	v.add_child(UiKit.gap(2.0))
-	var again: Button = _item("새로 시작", UiKit.RISKY, UiKit.BODY, maxf(52.0, UiKit.touch()), _set_state.bind(STATE_MODE))
-	var cancel: Button = _item("취소", UiKit.NORMAL, UiKit.BODY, maxf(52.0, UiKit.touch()), _set_state.bind(STATE_MAIN))
+	var again: Button = _key("새로 시작", UiKit.RISKY, _set_state.bind(STATE_MODE))
+	var cancel: Button = _key("취소", UiKit.NORMAL, _set_state.bind(STATE_MAIN))
 	v.add_child(again)
 	v.add_child(cancel)
 	UiKit.ring_focus([again, cancel])
@@ -590,7 +609,7 @@ func _show_skin_unlock_toast() -> void:
 	_toast("숨은 장비 색이 열렸습니다. 다음 게임부터 적용됩니다.", UiKit.VEIL, 2.8)
 
 func _toast(body: String, col: Color, hold: float) -> void:
-	var p: PanelContainer = UiKit.panel(UiKit.S4, UiKit.S2)
+	var p: PanelContainer = UiKit.panel(UiKit.S4, UiKit.S2 + 2, 0.97, false)
 	p.add_child(UiKit.label(body, UiKit.BODY, col))
 	add_child(p)
 	p.reset_size()
