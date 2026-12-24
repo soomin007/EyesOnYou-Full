@@ -140,6 +140,19 @@ static func is_dark(route_id: String) -> bool:
 	var raw: Dictionary = _layout_raw(route_id)
 	return (raw.get("segments", [raw]) as Array).any(func(layout: Dictionary) -> bool: return layout.has("night"))
 
+# 지도에 나온 길 가운데 이 판에서 처음 만나는 불 꺼진 방. 이미 한 곳을 지나갔거나 고를 길이 하나뿐이면 없다.
+static func first_dark(pool: Array, passed: Array) -> String:
+	if passed.any(func(id: Variant) -> bool: return is_dark(str(id))):
+		return ""
+	var open: Array = pool.filter(func(r: Dictionary) -> bool: return not bool(r.get("hidden", false)) and not bool(r.get("challenge", false)))
+	if open.size() < 2:
+		return ""
+	for r in open:
+		var id: String = str((r as Dictionary).get("id", ""))
+		if is_dark(id):
+			return id
+	return ""
+
 # 라우트 하나에 나오는 적. 방 체인이면 모든 방을 더한다. 경로 지도의 적 표시와 스킬 추천이 쓴다.
 static func route_enemy_counts(route_id: String) -> Dictionary:
 	var raw: Dictionary = _layout_raw(route_id)
