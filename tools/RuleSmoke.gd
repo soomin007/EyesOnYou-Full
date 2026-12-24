@@ -86,6 +86,8 @@ extends Node
 #      화살표는 세지 않고, 설정에서 지운 키는 적지 않는다. 갈림길 지도에서는 어느 점프 키로도 고를 수 없고, 누르면 ENTER 안내가 밝아진다.
 #      첫 지도는 늘 VEIL 이 권하는 길이 골라진 채로 열린다.
 #   소리 자막(12-24): 판이 멈추면 그 전에 난 소리의 자막은 감추고 시간도 멈춘다. 이어서 하면 남은 만큼 다시 보인다.
+#   갈림길의 후보(12-24): 다른 방이 남아 있으면 셋의 위험과 보상이 모두 같게 나오지 않는다. 보장된 방은 빠지지 않는다.
+#   신뢰 눈금(12-24): 추천을 무시하거나 라이벌을 따르면 늘지 않고, 추천을 따르면 줄지 않는다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -96,7 +98,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "veil_call", "lights_out",
-	"caption_halt"]
+	"caption_halt", "route_mix", "trust_dots"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2103,7 +2105,7 @@ func _map_finger_case() -> void:
 	for hand in [1, 0]:
 		OrientationGuard.set("_touch_cached", hand)
 		map = await _open_map(1)
-		GameState.seen_enemies = BestiaryData.all_ids()   # 적을 만난 뒤에는 "권장 스킬" 줄이 더 붙는다. 가장 빽빽한 모습으로 잰다.
+		GameState.seen_enemies = BestiaryData.all_ids()   # 만난 적은 물음표 대신 그림으로 나온다. 다 만난 사람의 화면으로 잰다.
 		var over: Array = []
 		for row in Loc.ready_langs():
 			var code: String = str((row as Array)[0])
@@ -3073,3 +3075,79 @@ func _stand_still(stage: Node, at: Vector2) -> CharacterBody2D:
 	foe.set_process(false)
 	foe.global_position = at
 	return foe
+
+# 갈림길의 후보. 셋의 위험과 보상이 모두 같으면 고를 까닭이 없으므로, 바꿀 방이 남아 있는데도 셋이 같게 나오는 일이 없어야 한다.
+# 후보 가운데 아무 길이나 골라 끝까지 걷는 판을 여럿 돌려 보고, 스테이지마다 셋이 같았던 비율을 함께 적는다.
+func _route_mix_case() -> void:
+	const RUNS: int = 2000
+	var same: Dictionary = {}          # 스테이지 -> 셋이 같았던 횟수
+	var missed: Dictionary = {}        # 그 가운데 다른 방이 남아 있던 횟수
+	var broken: Array = []
+	GameState.start_main_game()
+	for run in RUNS:
+		seed(run)
+		GameState.route_history = []
+		GameState.current_route_id = ""
+		for s in GameState.TOTAL_STAGES:
+			GameState.current_stage = s
+			var pool: Array = RouteData.get_route_pool_for_stage(s, GameState.route_history)
+			var ids: Array = pool.map(func(r: Dictionary) -> String: return str(r["id"]))
+			for q in RouteData.ALL_ROUTES:
+				var room: Dictionary = q
+				var id: String = str(room["id"])
+				if s in (room.get("guaranteed_in_stages", []) as Array) and not id in GameState.route_history and not id in ids:
+					broken.append("STAGE %d 보장된 %s 빠짐" % [s + 1, id])
+				if ids.count(id) > 1:
+					broken.append("STAGE %d %s 두 번" % [s + 1, id])
+			var next: String = str(ids[randi() % ids.size()])
+			if pool.size() == 3 and pool.all(func(r: Dictionary) -> bool: return _worth(r) == _worth(pool[0])):
+				same[s] = int(same.get(s, 0)) + 1
+				for again in 40:       # 같은 자리에서 여러 번 뽑아, 나올 수 있는 방을 모두 본다
+					if RouteData.get_route_pool_for_stage(s, GameState.route_history).any(func(r: Dictionary) -> bool: return _worth(r) != _worth(pool[0])):
+						missed[s] = int(missed.get(s, 0)) + 1
+						break
+			GameState.route_history.append(next)
+			GameState.current_route_id = next
+	randomize()
+	var rates: PackedStringArray = PackedStringArray()
+	for s in GameState.TOTAL_STAGES:
+		if same.has(s):
+			rates.append("STAGE %d %.1f%%" % [s + 1, 100.0 * float(same[s]) / float(RUNS)])
+	_check("다른 방이 남아 있으면 후보 셋의 위험과 보상이 모두 같지 않다", missed.is_empty(), "셋이 같았던 비율: %s" % (", ".join(rates) if not rates.is_empty() else "없음"))
+	_check("보장된 방은 빠지지 않고 같은 방이 두 번 나오지 않는다", broken.is_empty(), str(broken.slice(0, 6)))
+	GameState.start_main_game()
+
+# 카드에 적히는 값어치. 숨은 방은 물음표로 적히므로 다른 방과 같을 수 없다.
+func _worth(r: Dictionary) -> String:
+	return "???" if bool(r.get("hidden", false)) else "%d %s" % [int(r.get("risk", 0)), str(r.get("reward_type", ""))]
+
+# 신뢰 눈금. 추천을 따르면 줄지 않고, 무시하거나 라이벌이 권한 길로 가면 늘지 않는다. 여섯 번 고르는 모든 차례를 다 걸어 본다.
+func _trust_dots_case() -> void:
+	var fell: Array = []
+	var rose: Array = []
+	var apart: Array = []
+	GameState.start_main_game()
+	for n in 729:                      # 3 의 여섯제곱
+		GameState.rec_count = 0
+		GameState.followed_count = 0
+		GameState.rival_lure_followed = 0
+		var walk: String = ""
+		var was: int = GameState.veil_trust_gauge_dots().count("●")
+		for k in 6:
+			var way: int = int(n / int(pow(3.0, k))) % 3
+			walk += ["따름 ", "무시 ", "유인 "][way]
+			if way == 2:
+				GameState.rival_lure_followed += 1
+			GameState.record_route_choice({"id": "a"}, "a" if way == 0 else "b")
+			var now: int = GameState.veil_trust_gauge_dots().count("●")
+			if way == 0 and now < was:
+				fell.append("%s%d>%d" % [walk, was, now])
+			if way != 0 and now > was:
+				rose.append("%s%d>%d" % [walk, was, now])
+			if k >= 4 and (now >= 3) != (float(GameState.effective_followed()) / float(GameState.rec_count) >= 0.5):
+				apart.append("%s%d칸" % [walk, now])
+			was = now
+	_check("추천을 무시하거나 라이벌을 따르면 신뢰 눈금이 늘지 않는다", rose.is_empty(), "%d번 %s" % [rose.size(), ", ".join(rose.slice(0, 5))])
+	_check("추천을 따르면 신뢰 눈금이 줄지 않는다", fell.is_empty(), "%d번 %s" % [fell.size(), ", ".join(fell.slice(0, 5))])
+	_check("다섯 번 넘게 고른 뒤에는 세 칸 이상이면 결말이 보는 절반을 넘는다", apart.is_empty(), "%d번 %s" % [apart.size(), ", ".join(apart.slice(0, 5))])
+	GameState.start_main_game()

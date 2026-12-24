@@ -651,7 +651,18 @@ static func get_route_pool_for_stage(stage_index: int, visited: Array = []) -> A
 			pool.append(r)
 			if pool.size() >= pick_count:
 				break
+	# 셋의 위험과 보상이 모두 같으면 고를 까닭이 없다. 뽑히지 않은 방 가운데 앞에서부터 처음으로 다른 것을 마지막 자리에 넣는다.
+	# 이미 섞어 둔 차례를 그대로 쓰므로 난수를 더 부르지 않는다. 보장된 방은 빼지 않고, 바꿀 방이 없으면 그대로 둔다.
+	if pool.size() == 3 and guaranteed.size() < 3 and pool.all(func(r: Dictionary) -> bool: return _worth(r) == _worth(pool[0])):
+		for r in others.slice(3 - guaranteed.size()):
+			if _worth(r) != _worth(pool[0]):
+				pool[2] = r
+				break
 	return pool
+
+# 카드에 적히는 위험과 보상. 숨은 방은 물음표로 적히므로 어느 방과도 같지 않다.
+static func _worth(route: Dictionary) -> String:
+	return "???" if bool(route.get("hidden", false)) else "%d %s" % [int(route.get("risk", 0)), str(route.get("reward_type", ""))]
 
 static func _get_story_route_pool(stage_index: int) -> Array:
 	var ids: Array = STORY_SCHEDULE.get(stage_index, [])
