@@ -1,0 +1,101 @@
+class_name NightJam
+extends RefCounted
+
+# 방해 장치가 여럿인 어두운 방(통신 중계소의 둘째 칸, docs/design/dark_rooms.md).
+# 장치 가까이에서 VEIL 이 끊기고 부수면 돌아오는 일은 장치가 하나인 시험판과 같고, StageNight 와 VeilSight 가 맡는다.
+# 자료의 "jammer" 가 배열이면 이 파일이 나서서 셋을 더한다. 하나만 적은 방(시험판)에서는 아무 일도 하지 않는다.
+#
+#   "jammer": [{"act": 만남, "pos": 자리, "reach": VEIL 이 끊기기 시작하는 거리}, ...]
+#
+#   가장 가까운 장치     StageNight 의 _jammer 를 그때그때 바꿔 준다. 하나일 때의 코드가 그대로 돈다
+#   장치가 가리는 경비   살아 있는 장치의 둘레에 선 경비는 요원이 밖에 있어도 VEIL 이 그리지도 겨누지도 못한다. 몸도 어둠에 묻혀, 바로 앞에 가거나 손전등을 비춰야 보인다
+#   돌아오는 순간       붙어서 조용히 부수면, 다음 한 발은 VEIL 이 드러난 경비를 셋까지 한꺼번에 겨눈다. 쓰지 않고 다음 장치에 들어서면 사라진다
+
+const NEAR: float = 90.0             # 이만큼 다가가면 장치가 가린 경비의 몸이 그대로 보인다
+const FAR: float = 190.0             # 이보다 멀면 안 보인다. 경비가 어둠 속의 요원을 보는 거리와 같다
+
+var night: StageNight = null
+var boxes: Array = []                # 장치(Enemy). 자료의 순서대로다
+var _broken: Array[bool] = []
+
+func _init(owner: StageNight) -> void:
+	night = owner
+
+# 장치들을 놓는다. 다시 시작하면 지금 만남부터 뒤의 것을 새로 세우고, 앞에서 부순 것은 부서진 채로 둔다. 자료가 배열이 아니면 거짓을 준다.
+func plant() -> bool:
+	if not night._plan.get("jammer") is Array:
+		return false
+	var all: Array = night._plan["jammer"]
+	boxes.resize(all.size())
+	_broken.resize(all.size())
+	for i in all.size():
+		var d: Dictionary = all[i]
+		if _broken[i] and int(d.get("act", 0)) < night.now:
+			continue
+		if is_instance_valid(boxes[i]):
+			(boxes[i] as Node).queue_free()
+		var e: Enemy = night._stand(5, "jammer%d" % i, d["pos"], false)
+		e.set_meta("jam_reach", float(d.get("reach", NightRules.JAM)))
+		e.killed.connect(_smashed.bind(e, i))
+		boxes[i] = e
+		_broken[i] = false
+	return true
+
+func standing(i: int) -> bool:
+	return i < boxes.size() and is_instance_valid(boxes[i]) and not (boxes[i] as Enemy).dead and not (boxes[i] as Enemy).is_queued_for_deletion()
+
+# 요원에게 가장 가까운 장치를 골라 두고, 장치와 경비가 어둠 속에서 보이는 정도를 맞춘다.
+func tick(p: Player) -> void:
+	if boxes.is_empty():
+		return
+	if NightRules.cut_off():
+		night.skills.armed = false
+	var near: float = INF
+	for i in boxes.size():
+		if not standing(i):
+			continue
+		var e := boxes[i] as Enemy
+		var far: float = e.global_position.distance_to(p.global_position)
+		if far < near:
+			near = far
+			night._jammer = e
+			if i > 0 and far > e.jam_radius() and far < e.jam_radius() + 170.0:
+				night._say("blind", "저 장치 둘레의 경비는 저도 못 봅니다. 부수면 보입니다.", 2.8)
+		_shade(e, "night_lit", maxf(maxf(StageNight.DARK_GUARD, night.alarm.glow), night.lit_at(e.global_position + Vector2(0.0, -22.0))))
+	for e in night.living():
+		if hides(e):
+			e.set_meta("jam_hid", true)
+		elif e.has_meta("jam_hid") and LightsOut.drawn(e.global_position):
+			e.remove_meta("jam_hid")         # VEIL 이 다시 훑고 지나갔다
+		_shade(e, "fade", _shown(e, p) if e.has_meta("jam_hid") else 1.0)
+
+func _shade(e: Enemy, key: String, value: float) -> void:
+	var rig := e.visual as ActorRig
+	if rig != null and rig.mat != null:
+		rig.mat.set_shader_parameter(key, value)
+
+# 장치가 가린 경비의 몸이 보이는 정도(0~1). 가까이 가거나, 빛이 닿거나, 방에 불이 켜지면 보인다.
+func _shown(e: Enemy, p: Player) -> float:
+	var close: float = 1.0 - smoothstep(NEAR, FAR, e.global_position.distance_to(p.global_position))
+	return maxf(maxf(close, night.alarm.glow), night.lit_at(e.global_position + Vector2(0.0, -28.0), e))
+
+# 이 경비가 살아 있는 장치의 둘레에 있어 VEIL 이 못 보는가. 미리 정찰해 둔 요원에게는 보인다(VeilSight 와 같다).
+func hides(e: Enemy) -> bool:
+	if boxes.is_empty() or GameState.veilsight_recon_active:
+		return false
+	for i in boxes.size():
+		if standing(i) and (boxes[i] as Enemy).global_position.distance_to(e.global_position) <= (boxes[i] as Enemy).jam_radius():
+			return true
+	return false
+
+# 장치가 부서졌다. 처음으로 조용히 부쉈을 때는 "이제 보입니다" 대신 지금 쏘면 무슨 일이 일어나는지를 말한다.
+func _smashed(at: Vector2, e: Enemy, i: int) -> void:
+	_broken[i] = true
+	Fx.death_burst(night.host, at, false, false)
+	var quiet: bool = e.has_meta("hushed")
+	if quiet:
+		night._learn("back")
+	night._back()
+	if quiet:
+		night.skills.armed = true
+		night._say("volley", "다시 연결됐습니다. 지금 쏘면 셋까지 한꺼번에 맞힙니다.", 2.8, true)

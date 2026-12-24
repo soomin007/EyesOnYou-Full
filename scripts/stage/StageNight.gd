@@ -9,7 +9,7 @@ extends StageModule
 #     "lamps":  [{"act", "pos", "reach": 바닥에 고인 빛의 반너비, "foot": 빛이 닿는 바닥, "bare": 구운 그림에 없는 등이라 직접 그린다}],
 #     "guards": [{"act", "pos", "face", "post", "range",
 #                 "lantern": 손전등을 늘 켜고 다닌다, "unseen": VEIL 이 못 본다, "forged": 남이 그려 넣은 거짓 윤곽}],
-#     "jammer": {"act", "pos"},     VEIL 을 끊는 방해 장치. 없어도 된다
+#     "jammer": {"act", "pos"},     VEIL 을 끊는 방해 장치. 없어도 된다. 여럿이면 배열로 적는다(NightJam)
 #     "crew":   [첫 만남에서 들켰을 때 달려오는 증원의 수, 둘째 만남, ...]     적지 않으면 NightRules.CREW 다
 #   }
 #
@@ -30,11 +30,12 @@ const MUSIC_HUSH: float = -11.0
 const MUSIC_HUNT: float = -5.0
 const MUSIC_START: float = -34.0
 const TEAR: float = 0.75             # 거짓 윤곽이 찢겨 사라지는 시간
-const WASH: Color = Color(0.30, 0.35, 0.44)     # 구운 그림이 없는 방을 어둡게 덮는 색
+const WASH: Color = Color(0.30, 0.35, 0.44)     # 구운 그림이 없는 방의 배경에 곱하는 색. 인물과 VEIL 의 줄에는 곱하지 않는다
 
 var lamps: Array[NightLamp] = []
 var alarm: NightAlarm = NightAlarm.new(self)
 var skills: NightSkills = NightSkills.new(self)
+var jams: NightJam = NightJam.new(self)      # 방해 장치가 여럿인 방에서만 일한다
 var aim: VeilAim = null
 var torch: NightTorch = null         # 요원의 손전등
 var marks: NightMarks = null
@@ -57,7 +58,7 @@ var _found: Dictionary = {}          # 다른 경비가 이미 찾아낸 몸. �
 var _crew_bodies: Array = []         # 증원이 남긴 몸. 다시 시작하면 치운다
 var _jammer: Enemy = null
 var _lines: MeshInstance2D = null
-var _wash: CanvasModulate = null
+var _old: Array = []                 # 구운 그림이 없는 방의 배경(예전 그림의 노드)
 var _spot: Array = []                # 이번에 처음 들킨 자리 [경비의 눈, 요원의 가슴]
 var _falling: bool = false
 var _stood: float = 0.0              # 쓰러졌다가 다시 선 뒤 숨을 돌리는 남은 시간. 그동안은 스킬을 고르라고 하지 않는다
@@ -88,17 +89,15 @@ func ready_room() -> void:
 		lamps.append(NightLamp.hang(host, d))
 	_lines = host.dark._build_lines()
 	host.add_child(_lines)
-	if BakedRoom.live == null:
-		_wash = CanvasModulate.new()
-		_wash.color = WASH
-		host.add_child(_wash)
-	else:
+	if BakedRoom.live != null:
 		_paint("lit_box", Vector4(host._goal_pos.x, host.GROUND_Y - 74.0, 44.0, 74.0))
 
 # 요원과 카메라와 화면 표시가 다 선 뒤에 부른다. 시험판의 방이면 참을 준다.
 func open_room() -> bool:
 	if not NightRules.on:
 		return false
+	if BakedRoom.live == null:
+		_old = host.get_children().filter(func(n: Node) -> bool: return n is CanvasItem and str(n.name).begins_with("Art"))
 	var cam: Camera2D = host.camera
 	cam.zoom = Vector2(ZOOM, ZOOM)
 	cam.limit_bottom = int(host.GROUND_Y + (FLOOR_TOUCH if OrientationGuard.is_touch_device() else FLOOR_SHOWN))
@@ -200,7 +199,7 @@ func _post(i: int) -> void:
 
 # 방해 장치를 놓는다. 이미 서 있으면 새것으로 바꾼다.
 func _plant() -> void:
-	if not _plan.has("jammer"):
+	if jams.plant() or not _plan.has("jammer"):
 		return
 	if is_instance_valid(_jammer):
 		_jammer.queue_free()
@@ -219,10 +218,12 @@ func _back() -> void:
 # 요원이 방해 장치에 얼마나 가까운가. 가장자리에서 옅어지기 시작해 조금만 더 들어가면 다 끊긴다(VeilSight 와 같은 값이다).
 func _cut_off(p: Player) -> void:
 	jam = 0.0
+	jams.tick(p)
 	if is_instance_valid(_jammer) and not _jammer.dead:
 		var far: float = _jammer.global_position.distance_to(p.global_position)
-		jam = clampf((NightRules.JAM - far) / (NightRules.JAM * 0.35), 0.0, 1.0)
-		if far < NightRules.JAM + 110.0 and jam <= 0.0:
+		var edge: float = _jammer.jam_radius()
+		jam = clampf((edge - far) / (edge * 0.35), 0.0, 1.0)
+		if far < edge + 110.0 and jam <= 0.0:
 			_say("jam", "저 앞에 방해 장치가 있습니다. 가까이 가면 저와 연결이 끊깁니다. 장치부터 부수십시오.", 3.8, true)
 	(_lines.material as ShaderMaterial).set_shader_parameter("shown", 1.0 - jam)
 
@@ -288,8 +289,8 @@ func tick(delta: float) -> void:
 	if not _falling:
 		alarm.tick(delta, p)
 		skills.tick(delta, p)
-	if _wash != null:
-		_wash.color = WASH.lerp(Color.WHITE, alarm.glow)
+	for n in _old:
+		(n as CanvasItem).modulate = WASH.lerp(Color.WHITE, alarm.glow)
 	_expose(p, delta)
 	_carry(p, delta)
 	_light_bodies(p, delta)
@@ -820,7 +821,7 @@ func _turned_away(p: Player) -> Enemy:
 	for e in living():
 		var gap: float = (e.global_position.x - p.global_position.x) * float(p.facing)
 		if gap > 0.0 and gap < 430.0 and e.dir == p.facing and absf(e.global_position.y - p.global_position.y) < 40.0 \
-				and e.senses.mood == EnemySenses.Mood.UNAWARE and not e.has_meta("no_marker"):
+				and e.senses.mood == EnemySenses.Mood.UNAWARE and not e.has_meta("no_marker") and not jams.hides(e):
 			return e
 	return null
 

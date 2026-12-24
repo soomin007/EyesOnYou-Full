@@ -607,6 +607,8 @@ func _true(w: PackedStringArray) -> bool:
 			return s.jam >= 0.5
 		"wired":                      # 방해 장치가 서 있다
 			return is_instance_valid(s._jammer) and not s._jammer.dead
+		"box":                        # box I S: 방해 장치가 여럿인 방에서 I 번째 장치가 서 있다
+			return s.jams.standing(int(w[2]))
 		"open":                       # 출구 앞의 문이 열렸다
 			return s.host.mid_gate._mid_gate_opened
 		"level":                      # level I Y S: 요원(-1)이나 그 경비가 윗면이 Y 인 바닥에 서 있다
