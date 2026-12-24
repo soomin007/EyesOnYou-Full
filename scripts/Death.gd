@@ -73,7 +73,11 @@ func _layout() -> void:
 	add_child(_page)
 	var tight: bool = view.y < 600.0
 	var m: float = 64.0 if not tight else 30.0
-	var wide: float = COLUMN if not tight else 400.0
+	# VEIL 의 말은 쓰러진 요원의 바이저에 뜬 창이라 양옆에 창의 여백이 더 든다
+	var pad: Vector2 = Vector2.ZERO
+	if UiKit.steel():
+		pad = Vector2(22.0, 20.0) if not tight else Vector2(16.0, 15.0)
+	var wide: float = (COLUMN if not tight else 400.0) + pad.x * 2.0
 
 	var body: Vector2 = _fallen_at(view)
 	var right: bool = overlay_mode and body.x < m + wide + 90.0
@@ -89,16 +93,29 @@ func _layout() -> void:
 	_page.add_child(v)
 	v.add_child(UiKit.label("MISSION FAILED", UiKit.DISPLAY, UiKit.DANGER, 1))
 	var say: HBoxContainer = UiKit.row(UiKit.S4)
-	v.add_child(say)
-	var face: TextureRect = UiKit.face("veil", 76.0 if not tight else 60.0)
+	var pane: VisorPane = null      # 이름은 창의 윗선에 걸친다
+	if UiKit.steel():
+		pane = VisorPane.of(UiKit.VEIL, pad.x, pad.y, "VEIL")
+		pane.fill = 0.70
+		pane.over = 6.0
+		pane.body.add_child(say)
+		pane.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		v.add_child(UiKit.gap(2.0))
+		v.add_child(pane)
+	else:
+		v.add_child(say)
+	var face: Control = UiKit.face("veil", 76.0 if not tight else 60.0, "worry")
 	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	say.add_child(face)
 	var talk: VBoxContainer = UiKit.column(UiKit.S1)
 	say.add_child(talk)
-	talk.add_child(UiKit.label("VEIL", UiKit.read_size(tight), UiKit.VEIL, 1))
+	if pane == null:
+		talk.add_child(UiKit.label("VEIL", UiKit.read_size(tight), UiKit.VEIL, 1))
+	else:
+		talk.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var fs: int = UiKit.HEAD if not tight else UiKit.BODY
 	# 다 드러났을 때의 높이를 먼저 잡아 두어 글자가 늘어도 위의 줄이 밀리지 않는다.
-	var room: float = wide - face.custom_minimum_size.x - UiKit.S4
+	var room: float = wide - pad.x * 2.0 - face.custom_minimum_size.x - UiKit.S4
 	_text = UiKit.para(UiKit.break_sentence(full_text, fs, room), fs, UiKit.TEXT, room)
 	_text.add_theme_constant_override("line_spacing", 6)
 	talk.add_child(_text)
@@ -108,13 +125,19 @@ func _layout() -> void:
 	var tail: VBoxContainer = UiKit.column(UiKit.S4 if not tight else UiKit.S3)
 	v.add_child(tail)
 	_tail = tail
-	if resume_text != "":
+	if resume_text != "" and UiKit.steel():
+		# 판에 얹으면 누르는 것처럼 보인다. 글만 굵게 적고, 누를 것은 아래의 글쇠와 단추뿐이다.
+		tail.add_theme_constant_override("separation", UiKit.S2)
+		tail.add_child(UiKit.label(resume_text, UiKit.BODY, UiKit.TEXT, 1))
+	elif resume_text != "":
 		var box: PanelContainer = UiKit.panel(16.0, 7.0, 1.0)
 		box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		box.add_child(UiKit.label(resume_text, UiKit.BODY, UiKit.TEXT, 1))
 		tail.add_child(box)
 	# 스테이지 번호는 적지 않는다. current_stage 는 이미 되감긴 값이고, 다시 서는 곳은 바로 위 칸이 말한다.
 	tail.add_child(UiKit.label(Loc.t("사망 횟수  %d") % GameState.death_count, UiKit.read_size(tight), UiKit.SOFT))
+	if UiKit.steel():
+		tail.add_child(UiKit.gap(2.0 if not tight else 0.0))
 	_title_btn = null
 	_hint = null
 	if OrientationGuard.is_touch_device():

@@ -712,16 +712,17 @@ func crane_end(x: float, z: float, foot: float, top: float, lift: float) -> void
 	k.uncard()
 
 # 통로의 이름을 적은 매단 판. word 는 글자표의 이름, x 와 y 는 판의 가운데, z 는 앞면, up 은 봉이 박힌 천장이다.
+# o: half(판의 반 크기), board(판의 색), ink(글자의 색). 뒤로 멀리 물러난 판은 배경을 가라앉힐 때 글자가 묻히므로 board 를 어둡게, ink 를 밝게 준다.
 func hang_sign(word: String, x: float, y: float, z: float, up: float, o: Dictionary = {}) -> void:
 	var half: Vector2 = o.get("half", Vector2(34.0, 27.0))
 	k.card(z)
-	k.block(Vector3(x - half.x, y - half.y, z - 3.0), Vector3(x + half.x, y + half.y, z), Kit.M.PLAIN, {"tint": Color(0.060, 0.074, 0.067), "r": 1.0, "b": Vector4(0.3, 0.0, 0.0, 0.0), "takes": true})
+	k.block(Vector3(x - half.x, y - half.y, z - 3.0), Vector3(x + half.x, y + half.y, z), Kit.M.PLAIN, {"tint": o.get("board", Color(0.060, 0.074, 0.067)), "r": 1.0, "b": Vector4(0.3, 0.0, 0.0, 0.0), "takes": true})
 	for e in [[x - half.x, x + half.x, y - half.y - 1.0, y - half.y + 1.6], [x - half.x, x + half.x, y + half.y - 1.6, y + half.y + 1.0], [x - half.x - 1.0, x - half.x + 1.6, y - half.y, y + half.y], [x + half.x - 1.6, x + half.x + 1.0, y - half.y, y + half.y]]:
 		k.block(Vector3(float(e[0]), float(e[2]), z - 3.6), Vector3(float(e[1]), float(e[3]), z + 0.8), Kit.M.PLAIN, {"tint": MACHINE * 1.2, "takes": false})
 	for s in [-0.72, 0.72]:
 		dull(Vector3(x + half.x * float(s), up, z - 1.6), Vector3(x + half.x * float(s), y - half.y, z - 1.6), 1.0)
 	k.uncard()
-	k.letters(word, Vector3(x, y, z), half.y * 1.36, Kit.F.WALL, Color(0.330, 0.360, 0.340), 0.88)
+	k.letters(word, Vector3(x, y, z), half.y * 1.36, Kit.F.WALL, o.get("ink", Color(0.330, 0.360, 0.340)), 0.88)
 
 # 매단 발판의 봉에 씌우는 아연 도금 관. 뒤가 어두운 자리에서는 hung 의 검은 봉이 묻혀 발판이 허공에 뜬 것으로 보이므로, hung 바로 뒤에 같은 y, top, at 으로 부른다.
 func sleeves(y: float, top: float, at: Array, z0: float = -66.0, z1: float = 6.4, tint: Color = SHEET * 0.55) -> void:

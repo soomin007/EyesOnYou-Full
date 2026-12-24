@@ -1,7 +1,7 @@
 class_name PosterCanvas
 extends Control
 
-# 과제 제출용 게임 소개 포스터 · 인엔진 렌더. 게임의 실제 색·폰트·VEIL 눈(BriefingVisual 모티프)과
+# 과제 제출용 게임 소개 포스터 · 인엔진 렌더. 게임의 실제 색·폰트·VEIL 눈(예전 브리핑 그림의 모티프)과
 # 실제 게임 스크린샷을 함께 써서 화면 아이덴티티와 일치시킨다. _draw로 그래픽(눈/프레임/스샷/엔딩박스/
 # 특징 패널/VEIL 대화창), Label 자식으로 텍스트. 세로 포스터(A4 비율 근사, 1240×1754).
 # Poster.gd가 SubViewport로 PNG 캡처. 스크린샷은 Screenshotter.gd가 미리 저장해 둔 것을 런타임 로드.
@@ -223,7 +223,7 @@ func _draw_veil_dialogue() -> void:
 	# 좌측 VEIL 눈 아이콘
 	_draw_eye(Vector2(M + 56.0, DLG_Y + DLG_H * 0.5), 32.0)
 
-# ── VEIL 눈 (BriefingVisual.gd _draw 모티프, 정적 포즈 + 글로우 halo) ──
+# ── VEIL 눈 (예전 브리핑 그림의 모티프, 정적 포즈 + 글로우 halo) ──
 func _draw_eye(c: Vector2, r: float) -> void:
 	var col: Color = COL_VEIL
 	# 외곽 글로우 halo · 이목 강화("감시 카메라/레이더" 분위기)

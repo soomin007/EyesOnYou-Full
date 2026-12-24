@@ -18,7 +18,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim := ColorRect.new()
-	dim.color = Color(UiKit.INK.r, UiKit.INK.g, UiKit.INK.b, 0.84)
+	# 경로 지도 위에서는 글과 판이 많아 더 어둡게 덮는다. 뒤의 제목이 "일시정지"와 겹쳐 읽히지 않는다.
+	dim.color = Color(UiKit.INK.r, UiKit.INK.g, UiKit.INK.b, 0.84 if scene_kind != "map" else 0.93)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
@@ -92,8 +93,8 @@ func _menu(at: Vector2, tight: bool) -> void:
 	UiKit.ring_focus(_buttons)
 
 func _status(pw: float, tight: bool) -> PanelContainer:
-	var pad: float = 24.0 if not tight else 14.0
-	var p: PanelContainer = UiKit.panel(pad, pad * 0.8)
+	var pad: Vector2 = UiKit.inset(24.0, 20.0) if not tight else UiKit.inset(14.0, 12.0)
+	var p: PanelContainer = UiKit.panel(pad.x, pad.y)
 	p.custom_minimum_size.x = pw
 	var v: VBoxContainer = UiKit.column(UiKit.S4 if not tight else UiKit.S2)
 	p.add_child(v)
@@ -105,7 +106,7 @@ func _status(pw: float, tight: bool) -> PanelContainer:
 		where.add_child(r)
 		r.add_child(UiKit.label("STAGE %d/%d" % [GameState.current_stage + 1, GameState.displayed_total_stages()], UiKit.NOTE, UiKit.SOFT))
 		if GameState.is_high_risk():
-			r.add_child(UiKit.label("고위험", UiKit.NOTE, UiKit.RISK[3], 1))
+			r.add_child(UiKit.label("고위험", UiKit.NOTE, UiKit.on_steel(UiKit.RISK[3], 0.18), 1))
 		r.add_child(UiKit.label("SCORE %d" % GameState.score, UiKit.NOTE, UiKit.SOFT))
 		v.add_child(UiKit.divider())
 	# 성장
@@ -139,7 +140,7 @@ func _status(pw: float, tight: bool) -> PanelContainer:
 	g.add_theme_constant_override("v_separation", UiKit.S3 if not tight else UiKit.S1)
 	v.add_child(g)
 	for l in own:
-		g.add_child(_skill(l as Dictionary, (pw - pad * 2.0 - UiKit.S4) * 0.5, tight))
+		g.add_child(_skill(l as Dictionary, (pw - pad.x * 2.0 - UiKit.S4) * 0.5, tight))
 	return p
 
 func _skill(line: Dictionary, w: float, tight: bool) -> Control:

@@ -1,6 +1,6 @@
 # Eyes on You
 
-![지친 요원과 그 뒤에서 내려다보는 푸른 눈](docs/release/itch/cover.png)
+![빛의 실로 짠 두건 속에서 두 눈을 뜬 VEIL과 그 앞에 선 요원](docs/release/itch/cover.png)
 
 Eyes on You는 도면도 없는 시설에 혼자 들어간 요원이 귀에 들리는 목소리 하나에 기대어 끝까지 뚫고 나가는 2D 횡스크롤 액션 게임입니다.
 목소리의 이름은 VEIL입니다. 요원 눈에 안 보이는 적을 대신 봐 주는 전술 AI인데, 이번이 첫 현장이라 모르는 것도 많습니다.

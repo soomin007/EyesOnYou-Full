@@ -21,11 +21,10 @@ const BAR_H: float = 52.0   # 레터박스 한 줄의 높이
 # 화자 초상(하데스식 액자 · 2026-08-23 사용자 제공 아트) · 아트가 어두운 배경까지 한 장이라
 # 투명화 대신 프레임에 담는다(글리치판은 배경과 본체 분리 불가 · 사용자 후처리 지침).
 # 라이벌은 정체 공개 전(첫 격파 전 + P3 도달 전)엔 글리치 은닉판.
-const PORTRAIT_VEIL: String = "res://assets/portraits/veil.webp"
 const PORTRAIT_RIVAL_HIDDEN: String = "res://assets/portraits/rival_hidden.webp"
 const PORTRAIT_RIVAL_EYE: String = "res://assets/portraits/rival_eye.webp"
 
-# 줄 서식: {who: "rival"/"veil", text: String, portrait?: "hidden"}
+# 줄 서식: {who: "rival"/"veil", text: String, portrait?: "hidden", mood?: VeilFace.MOODS 의 이름}
 #  - portrait "hidden": 라이벌 공개 게이트를 무시하고 은닉판 강제 · 실체가 그 자리에 없는
 #    무전 목소리 비트(막4/5 잠금)용. 다회차 런에서 거대 눈이 뜨던 문제(4차 피드백)도 막는다.
 var _lines: Array = []
@@ -55,11 +54,13 @@ var _prev_paused: bool = false
 # 넘어온 부분을 셰이더가 잇는다. 상시 저강도 + 줄 시작 버스트 엔벨로프를 _process가 구동.
 const PORTRAIT_GLITCH: Shader = preload("res://assets/shaders/portrait_glitch.gdshader")
 var _portrait_mat: ShaderMaterial = null
+var _live: VeilFace = null         # 살아 움직이는 VEIL 의 얼굴
 var _glitch_tick_t: float = 0.0
 var _glitch_burst: float = 0.0
 
 static var active: StoryDialogue = null
 
+var _said: Color = Color.TRANSPARENT      # 앞줄을 말한 이의 색. 말하는 이가 바뀔 때만 창이 새로 나타난다
 const PORTRAIT_BOX: Rect2 = Rect2(48.0, -516.0, 420.0, 420.0)   # 왼쪽 아래 구석을 기준으로 잡은 초상의 자리
 
 # 몇 줄 가운데 몇 번째인지. 지난 줄은 흐린 점, 지금 줄은 밝은 점, 남은 줄은 고리.
@@ -198,15 +199,11 @@ func _build_line(ln: Dictionary) -> void:
 	_holder.add_child(_row)
 	_row.add_child(_halo(tone))
 
-	var box: StyleBoxFlat = UiKit.plate("normal", 20.0, 28.0, UiKit.EDGE.lightened(0.14), 0.95)
-	if rival:
-		box.bg_color = Color(0.07, 0.03, 0.11, 0.95)
-		box.border_color = Color(tone.r, tone.g, tone.b, 0.55)
-	box.content_margin_right = 40.0
-	box.content_margin_bottom = 26.0
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", box)
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var who: String = "?" if rival else "VEIL"
+	var panel: PanelContainer = VisorPane.of(tone, 24.0, 28.0, who, rival) if UiKit.steel() else _flat_box(rival, tone)
+	if panel is VisorPane:
+		(panel as VisorPane).fill = 0.95      # 멈춘 화면의 자막이 뒤에서 비치지 않게 한다
+	var box: StyleBox = panel.get_theme_stylebox("panel")
 	panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	panel.offset_left = 466.0
@@ -221,11 +218,23 @@ func _build_line(ln: Dictionary) -> void:
 	_msg_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_msg_label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING   # 치는 동안 줄이 바뀌지 않게
 	_msg_label.visible_characters = 0
-	panel.add_child(_msg_label)
+	if panel is VisorPane:
+		(panel as VisorPane).body.add_child(_msg_label)
+	else:
+		panel.add_child(_msg_label)
 
 	# 초상은 판 위에 그린다. 판의 윗변을 넘어온 자리는 셰이더 글리치가 잇는다(2026-08-25 사용자 아이디어).
 	var face := TextureRect.new()
-	face.texture = load(_portrait_path(ln, rival))
+	if rival:
+		face.texture = load(_portrait_path(ln))
+	else:
+		# VEIL 의 얼굴은 살아 움직인다. 줄이 바뀌어도 같은 얼굴이 이어 말한다.
+		if _live == null:
+			_live = VeilFace.film(self, PORTRAIT_BOX.size.x)
+		_live.speak(true, str(ln.get("mood", "calm")))
+		face.texture = _live.film_texture()
+		face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		face.material = VeilFace.plain_film()
 	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -236,26 +245,24 @@ func _build_line(ln: Dictionary) -> void:
 		pm.shader = PORTRAIT_GLITCH
 		pm.set_shader_parameter("block_tint",
 			Vector3(0.55, 0.30, 0.85) if rival else Vector3(0.30, 0.75, 1.0))
+		pm.set_shader_parameter("film", 0.0 if rival else 1.0)
 		face.material = pm
 		_portrait_mat = pm
 		_glitch_burst = 1.0   # 줄 시작 버스트 · 경계를 뚫고 들어오는 순간감, _process에서 감쇠
 	_row.add_child(face)
 
-	var plate := PanelContainer.new()
-	var tag_box: StyleBoxFlat = box.duplicate() as StyleBoxFlat
-	tag_box.bg_color.a = 1.0
-	tag_box.content_margin_left = 16.0
-	tag_box.content_margin_right = 16.0
-	tag_box.content_margin_top = 4.0
-	tag_box.content_margin_bottom = 4.0
-	plate.add_theme_stylebox_override("panel", tag_box)
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plate.add_child(UiKit.label("?" if rival else "VEIL", UiKit.BODY, tone, 1))
-	_row.add_child(plate)
 	# 판이 글을 따라 자라면 이름표와 글리치의 경계도 따라간다.
-	panel.resized.connect(_seat_tag.bind(panel, plate))
-	plate.resized.connect(_seat_tag.bind(panel, plate))
-	_seat_tag(panel, plate)
+	if panel is VisorPane:
+		panel.resized.connect(_seat_edge.bind(panel))
+		_seat_edge(panel)
+		(panel as VisorPane).close_in(26.0 if _said != tone else 10.0, _said != tone)
+		_said = tone
+	else:
+		var plate: PanelContainer = _name_tag(who, tone, box as StyleBoxFlat)
+		_row.add_child(plate)
+		panel.resized.connect(_seat_tag.bind(panel, plate))
+		plate.resized.connect(_seat_tag.bind(panel, plate))
+		_seat_tag(panel, plate)
 
 	_typing = true
 	_type_t = 0.0
@@ -269,8 +276,37 @@ func _seat_bottom_left(c: Control, r: Rect2) -> void:
 	c.offset_top = r.position.y
 	c.offset_bottom = r.end.y
 
+# 예전의 납작한 창(EOY_UI=0).
+func _flat_box(rival: bool, tone: Color) -> PanelContainer:
+	var box: StyleBoxFlat = UiKit.plate("normal", 20.0, 28.0, UiKit.EDGE.lightened(0.14), 0.95)
+	if rival:
+		box.bg_color = Color(0.07, 0.03, 0.11, 0.95)
+		box.border_color = Color(tone.r, tone.g, tone.b, 0.55)
+	box.content_margin_right = 40.0
+	box.content_margin_bottom = 26.0
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", box)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return panel
+
+func _name_tag(who: String, tone: Color, box: StyleBoxFlat) -> PanelContainer:
+	var plate := PanelContainer.new()
+	var tag_box: StyleBoxFlat = box.duplicate() as StyleBoxFlat
+	tag_box.bg_color.a = 1.0
+	tag_box.content_margin_left = 16.0
+	tag_box.content_margin_right = 16.0
+	tag_box.content_margin_top = 4.0
+	tag_box.content_margin_bottom = 4.0
+	plate.add_theme_stylebox_override("panel", tag_box)
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_child(UiKit.label(who, UiKit.BODY, tone, 1))
+	return plate
+
 func _seat_tag(panel: Control, plate: Control) -> void:
 	plate.position = panel.position + Vector2(20.0, -plate.size.y * 0.55)
+	_seat_edge(panel)
+
+func _seat_edge(panel: Control) -> void:
 	if _portrait_mat != null and _row != null:
 		var top: float = panel.position.y - _row.size.y   # 화면 아래에서 잰 판의 윗변
 		_portrait_mat.set_shader_parameter("edge_y", clampf((top - PORTRAIT_BOX.position.y) / PORTRAIT_BOX.size.y, 0.2, 0.95))
@@ -294,9 +330,7 @@ func _halo(tone: Color) -> TextureRect:
 	_seat_bottom_left(halo, Rect2(8.0, -556.0, 500.0, 500.0))
 	return halo
 
-func _portrait_path(ln: Dictionary, rival: bool) -> String:
-	if not rival:
-		return PORTRAIT_VEIL
+func _portrait_path(ln: Dictionary) -> String:
 	if str(ln.get("portrait", "")) == "hidden":
 		return PORTRAIT_RIVAL_HIDDEN   # 실체 없는 무전 비트 · 공개 게이트보다 우선
 	var revealed: bool = GameState.rival_kills >= 1 or GameState.rival_phase_reached >= 2
@@ -312,7 +346,7 @@ func _advance() -> void:
 	if _typing and _msg_label != null and is_instance_valid(_msg_label):
 		# 타자 중 입력 = 현재 줄 즉시 완성.
 		_msg_label.visible_characters = -1
-		_typing = false
+		_said_all()
 		return
 	_idx += 1
 	if _idx >= _lines.size():
@@ -320,6 +354,11 @@ func _advance() -> void:
 		return
 	var ln: Dictionary = _lines[_idx]
 	_build_line(ln)
+
+func _said_all() -> void:
+	_typing = false
+	if _live != null:
+		_live.speak(false)
 
 func _skip_all() -> void:
 	if _done:
@@ -380,7 +419,7 @@ func _process(delta: float) -> void:
 		_msg_label.visible_characters = int(round(float(n) * u * u * (3.0 - 2.0 * u)))
 		if u >= 1.0:
 			_msg_label.visible_characters = -1
-			_typing = false
+			_said_all()
 	# 길게 누르면 전체 건너뛰기(터치·패드 포함) · 힌트 라벨이 채워지는 걸로 진행 표시.
 	if held and _hands_off:
 		_hold_t += delta

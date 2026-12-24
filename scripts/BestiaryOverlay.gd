@@ -148,11 +148,21 @@ class Page:
 		_shade = p.commit(_body, 0, "Shade")
 
 		var wide: float = 452.0
-		var card: PanelContainer = UiKit.panel(24.0, 20.0, 0.98)
+		var card: PanelContainer = null
+		var v: VBoxContainer = UiKit.column(UiKit.S3)
+		if UiKit.steel():
+			# 적을 짚은 고리에서 이어지는 VEIL 의 창이다. 시설의 판이 아니라 바이저에 뜬다.
+			var pane: VisorPane = VisorPane.of(UiKit.VEIL, 24.0, 20.0)
+			pane.fill = 0.94
+			pane.over = 6.0
+			pane.body.add_child(v)
+			pane.close_in(18.0, true)
+			card = pane
+		else:
+			card = UiKit.panel(24.0, 20.0, 0.98)
+			card.add_child(v)
 		card.custom_minimum_size.x = wide
 		_body.add_child(card)
-		var v: VBoxContainer = UiKit.column(UiKit.S3)
-		card.add_child(v)
 		if not _seen:
 			v.add_child(UiKit.gap(4.0))
 			var icon := EnemyIcon.new()

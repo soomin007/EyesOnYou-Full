@@ -2,13 +2,12 @@ extends Control
 
 # 메인 메뉴. 키보드, 마우스, 패드, 터치가 모두 같은 흐름을 탄다.
 #   STATE_MAIN  : 게임 시작 / 이어하기 / 기록 재진입 / 설정 ...
-#   STATE_MODE  : 일반 모드 / 스토리 모드 / 뒤로
-#   STATE_TUTOR : 튜토리얼부터 시작? 예 / 아니오 / 뒤로
+#   STATE_MODE  : 일반 모드와 스토리 모드의 문. 문마다 "튜토리얼부터"와 "바로 시작"이 있어 한 번만 누르면 시작한다 / 뒤로
 #   STATE_LANGUAGE : 언어 고르기. 말을 바꾸면 화면을 처음부터 다시 짜야 하므로 여기에서만 바꾼다.
 # 단계가 바뀔 때마다 page 를 비우고 다시 짠다. ESC와 패드 B는 한 단계 뒤로.
 # 그림은 TitleArt 가 맡는다. 여기서는 그림 위에 글과 버튼을 놓고, 초점에 맞춰 등을 켜 달라고 할 뿐이다.
 
-enum { STATE_MAIN, STATE_MODE, STATE_TUTOR, STATE_NEWGAME_CONFIRM, STATE_PATCHNOTES, STATE_LANGUAGE }
+enum { STATE_MAIN, STATE_MODE, STATE_NEWGAME_CONFIRM, STATE_PATCHNOTES, STATE_LANGUAGE }
 
 const MENU_X: float = 52.0            # 메뉴의 왼쪽과 오른쪽 끝(그림 좌표). 제목을 칠한 벽 안에 머문다.
 const MENU_END: float = 426.0
@@ -23,10 +22,8 @@ var _hint: UiHint = null
 var settings_overlay: Control = null
 var _reentry: CanvasLayer = null    # 열려 있는 기록 재진입 창
 var state: int = STATE_MAIN
-# 모드 선택 단계에서 결정, TUTOR 단계에서 사용.
-var picked_story: bool = false
-var _mode_plates: Array = []          # 문패 두 장. 고른 쪽만 켠다.
-var _back_note: Label = null
+var _mode_names: Array = []           # 문 아래에 적힌 이름 둘. 고른 쪽만 밝다
+var _leaving: bool = false            # 시작을 눌러 문이 열린 뒤
 var _patch_title: Label = null
 var _patch_date: Label = null
 var _patch_body: VBoxContainer = null
@@ -68,14 +65,14 @@ func _ready() -> void:
 func _set_state(new_state: int) -> void:
 	state = new_state
 	match state:
-		STATE_MODE, STATE_TUTOR:
+		STATE_MODE:
 			art.walk_to(TitleArt.DOORS_AT)
 		STATE_PATCHNOTES:
 			art.walk_to(TitleArt.BOARD_AT)
 		_:
 			art.walk_to(TitleArt.HOME)
-	art.open_door((1 if picked_story else 0) if state == STATE_TUTOR else -1)
-	art.light_door((1 if picked_story else 0) if state == STATE_TUTOR else -1)
+	art.open_door(-1)
+	art.light_door(-1)
 	_rebuild()
 
 # 화면 크기가 바뀌거나 단계가 바뀌면 글과 버튼을 처음부터 다시 놓는다.
@@ -92,15 +89,12 @@ func _rebuild() -> void:
 	_first = null
 	_hint = null
 	_f11_hint = null
-	_back_note = null
-	_mode_plates.clear()
+	_mode_names.clear()
 	match state:
 		STATE_MAIN:
 			_build_main()
 		STATE_MODE:
 			_build_mode()
-		STATE_TUTOR:
-			_build_tutor()
 		STATE_NEWGAME_CONFIRM:
 			_build_confirm()
 		STATE_PATCHNOTES:
@@ -148,6 +142,13 @@ func _place(c: Control, x: float, y: float, w: float = 0.0) -> Control:
 func _item(body: String, kind: int, size_px: int, h: float, act: Callable) -> Button:
 	var b: Button = UiKit.button(body, kind, size_px)
 	b.custom_minimum_size.y = h
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.pressed.connect(act)
+	return b
+
+func _key(body: String, kind: int, act: Callable) -> Button:
+	var b: Button = UiKit.button(body, kind)
+	b.custom_minimum_size.y = maxf(52.0, UiKit.touch())
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(act)
 	return b
@@ -283,103 +284,107 @@ func _build_news() -> void:
 	buttons_box.add_child(v)
 	v.position = Vector2(x, art.to_ui(Vector2(0.0, 634.0 if not _tight() else 612.0)).y)
 
-# 모드 선택. 문 하나가 통째로 버튼이다. 두 모드의 차이는 고르기 전에 모두 보인다.
+# 모드와 튜토리얼을 한 화면에서 묻는다. 전에는 모드를 고른 다음 화면에서 튜토리얼을 또 물었다. 처음 온 사람은 게임을
+# 모르는 채로 두 번을 골라야 했으므로, 문마다 시작하는 길 둘을 나란히 두어 한 번만 누르면 시작하게 했다(2026-12-24).
+# 문을 누르면 시작하지 않고 그쪽 문에 불이 켜지기만 한다. 폰에서는 그림부터 눌러 보는 사람이 많다.
 func _build_mode() -> void:
 	var tight: bool = _tight()
 	var q: Label = UiKit.label("어느 모드로 시작할까요?", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1)
 	_place(q, MENU_X + 14.0, 24.0 if not tight else 30.0)
-	var picks: Array = []
 	var texts: Array = [
 		["일반 모드", "쓰러지면 그 막의 첫 스테이지로 돌아갑니다.", ["체력 3칸", Loc.t("스테이지 %d개") % GameState.stages_through_act3(), "보스전 3단계까지", "모든 종류의 적"], "normal"],
 		["스토리 모드", "쓰러지지 않고 이야기를 끝까지 볼 수 있습니다.", ["체력이 줄지 않음", Loc.t("스테이지 %d개") % GameState.STORY_TOTAL_STAGES, "보스전 1단계만", "드론 없음"], "story"],
 	]
-	var back_y: float = size.y - (26.0 if not tight else 8.0) - UiKit.touch()
+	var y: float = size.y - (26.0 if not tight else 8.0) - UiKit.touch()
+	var pitch: float = (art.to_ui(Vector2(float(TitleArt.DOOR_X[1]), 0.0)) - art.to_ui(Vector2(float(TitleArt.DOOR_X[0]), 0.0))).x
+	var wide: float = minf(pitch - 20.0, 400.0)
+	var order: Array = []
 	for k in 2:
 		var t: Array = texts[k]
 		var top: Vector2 = art.to_ui(Vector2(float(TitleArt.DOOR_X[k]), 132.0))
-		var w: float = 330.0 if not tight else 300.0
-		var b: Button = UiKit.hotspot()
-		b.position = Vector2(top.x - w * 0.5, top.y).round()
-		b.size = Vector2(w, back_y - top.y - 10.0)
-		b.custom_minimum_size = b.size
-		b.pressed.connect(_on_mode_pressed.bind(k == 1))
-		b.focus_entered.connect(_on_mode_focused.bind(str(t[3])))
-		buttons_box.add_child(b)
-		picks.append(b)
-		var v: VBoxContainer = UiKit.column(UiKit.S2 if not tight else UiKit.S1)
-		v.position = Vector2(0.0, art.to_ui(Vector2(0.0, TitleArt.STREET_Y + (26.0 if not tight else 14.0))).y - b.position.y)
-		v.size.x = w
-		b.add_child(v)
-		var plate: PanelContainer = UiKit.tag(str(t[0]), UiKit.HEAD if not tight else UiKit.BODY)
-		plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		plate.custom_minimum_size.x = 220.0
-		v.add_child(plate)
-		_mode_plates.append(plate)
-		var lead: Label = UiKit.label(str(t[1]), UiKit.read_size(tight), UiKit.TEXT)
-		lead.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(lead)
+		var keys: Array = _start_keys(k == 1, str(t[3]), Rect2(top.x - wide * 0.5, y, wide, UiKit.touch()))
+		order.append_array(keys)
+		var door: Button = UiKit.hotspot()
+		door.focus_mode = Control.FOCUS_NONE
+		door.position = Vector2(top.x - wide * 0.5, top.y).round()
+		door.size = Vector2(wide, y - top.y - 6.0)
+		for ev in [door.pressed, door.mouse_entered]:
+			(ev as Signal).connect(_on_door_touched.bind(keys))
+		buttons_box.add_child(door)
+		var v: VBoxContainer = UiKit.column(UiKit.S2 if not tight else 3)
+		v.position = Vector2(0.0, art.to_ui(Vector2(0.0, TitleArt.STREET_Y + (38.0 if not tight else 22.0))).y - door.position.y)
+		v.size.x = wide
+		door.add_child(v)
+		var name_l: Label = UiKit.label(str(t[0]), UiKit.HEAD if not tight else UiKit.BODY, UiKit.SOFT, 1)
+		_mode_names.append(name_l)
+		v.add_child(name_l)
+		v.add_child(UiKit.label(str(t[1]), UiKit.read_size(tight), UiKit.TEXT))
 		for f in (t[2] as Array):
-			var l: Label = UiKit.label(str(f), UiKit.read_size(tight), UiKit.SOFT)
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			v.add_child(l)
-	var back: Button = UiKit.button("뒤로", UiKit.NORMAL, UiKit.BODY, 120.0)
-	back.position = Vector2(art.to_ui(Vector2(MENU_X, 0.0)).x, back_y).round()
+			v.add_child(UiKit.label(str(f), UiKit.read_size(tight), UiKit.SOFT))
+		for l in v.get_children():
+			(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# 폰에서는 왼쪽 아래까지 첫째 문의 단추가 차지하므로 오른쪽 끝에 둔다.
+	var back: Button = UiKit.button("뒤로", UiKit.NORMAL, UiKit.BODY, 120.0 if not tight else 104.0)
 	back.pressed.connect(_on_back_pressed)
 	back.focus_entered.connect(_on_mode_focused.bind("back"))
 	buttons_box.add_child(back)
-	_back_note = UiKit.label("메인 메뉴로 돌아갑니다.", UiKit.BODY, UiKit.SOFT)
-	_back_note.position = back.position + Vector2(136.0, 13.0)
-	_back_note.visible = false
-	buttons_box.add_child(_back_note)
-	var a: Button = picks[0]
-	var z: Button = picks[1]
-	a.focus_neighbor_right = a.get_path_to(z)
-	a.focus_neighbor_left = a.get_path_to(z)
-	z.focus_neighbor_left = z.get_path_to(a)
-	z.focus_neighbor_right = z.get_path_to(a)
-	for b in picks:
-		(b as Button).focus_neighbor_bottom = (b as Button).get_path_to(back)
-		(b as Button).focus_neighbor_top = (b as Button).get_path_to(back)
-	back.focus_neighbor_top = back.get_path_to(a)
-	back.focus_neighbor_bottom = back.get_path_to(a)
-	back.focus_neighbor_right = back.get_path_to(z)
-	_first = z if picked_story else a
+	if tight:
+		back.position = Vector2(size.x - back.custom_minimum_size.x - 16.0, y).round()
+		order.append(back)
+	else:
+		back.position = Vector2(art.to_ui(Vector2(MENU_X, 0.0)).x, y).round()
+		order.push_front(back)
+	UiKit.ring_focus(order, false)
 
-# 고른 문이 열려 있고, 물음은 고르지 않은 문을 가리고 선 판에 적힌다.
-func _build_tutor() -> void:
-	var w: float = 380.0 if not _tight() else 320.0
-	var panel: PanelContainer = UiKit.panel(UiKit.S5, UiKit.S5)
-	var at: Vector2 = art.to_ui(Vector2(float(TitleArt.DOOR_X[0 if picked_story else 1]), 96.0))
-	# 가운데 벽의 눈은 가리지 않는다.
-	var eye: float = art.to_ui(Vector2(640.0, 0.0)).x
-	var left: float = minf(at.x - w * 0.5, eye - 44.0 - w) if picked_story else maxf(at.x - w * 0.5, eye + 44.0)
-	panel.position = Vector2(left, at.y).round()
-	panel.custom_minimum_size.x = w
-	buttons_box.add_child(panel)
-	var v: VBoxContainer = UiKit.column(UiKit.S3)
-	panel.add_child(v)
-	var q: Label = UiKit.para("튜토리얼부터 할까요?", UiKit.HEAD, UiKit.TEXT, 0.0, 1)
-	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(q)
-	v.add_child(UiKit.gap(2.0))
-	var yes: Button = _item("튜토리얼부터", UiKit.NORMAL, UiKit.BODY, maxf(52.0, UiKit.touch()), _on_tutor_pressed.bind(true))
-	var no: Button = _item("바로 시작", UiKit.NORMAL, UiKit.BODY, maxf(52.0, UiKit.touch()), _on_tutor_pressed.bind(false))
-	var back: Button = _item("뒤로", UiKit.NORMAL, UiKit.BODY, maxf(52.0, UiKit.touch()), _on_back_pressed)
-	for b in [yes, no, back]:
-		v.add_child(b)
-	UiKit.ring_focus([yes, no, back])
-	_first = yes
+# 한쪽 문에서 시작하는 단추 둘. 튜토리얼을 마친 적이 없으면 "튜토리얼부터"를, 있으면 "바로 시작"을 먼저 권한다.
+func _start_keys(story: bool, which: String, at: Rect2) -> Array:
+	var r: HBoxContainer = UiKit.row(UiKit.S3 if not _tight() else UiKit.S1)
+	r.position = at.position.round()
+	r.size = at.size
+	buttons_box.add_child(r)
+	var keys: Array = []
+	for learn in [true, false]:
+		var offer: bool = learn != GameState.tutorial_done
+		var b: Button = UiKit.button("튜토리얼부터" if learn else "바로 시작", UiKit.STRONG if offer else UiKit.NORMAL, UiKit.BODY if not _tight() else UiKit.NOTE + 1)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.size_flags_stretch_ratio = 1.0
+		b.pressed.connect(_start.bind(story, learn))
+		b.focus_entered.connect(_on_mode_focused.bind(which))
+		r.add_child(b)
+		keys.append(b)
+		if offer and not story:
+			_first = b
+	return keys
 
-# 진행 저장 덮어쓰기 경고(사용자 제안). 실제 삭제는 _on_tutor_pressed에서 하고 여기서는 안내와 확인만.
+# 문에 손을 대면 그쪽 단추로 초점을 옮긴다. 이미 그쪽을 보고 있으면 그대로 둔다.
+func _on_door_touched(keys: Array) -> void:
+	for b in keys:
+		if (b as Button).has_focus():
+			return
+	(keys[1 if GameState.tutorial_done else 0] as Button).grab_focus()
+
+# 진행 저장 덮어쓰기 경고(사용자 제안). 실제 삭제는 _start 에서 하고 여기서는 안내와 확인만.
 func _build_confirm() -> void:
 	var v: VBoxContainer = UiKit.column(UiKit.S3)
 	var w: float = _menu_w() - 14.0
-	_place(v, MENU_X + 14.0, 296.0 if not _tight() else 276.0, w)
+	if UiKit.steel():
+		# 벽에 볼트로 붙인 조작반. 글과 누름쇠 둘이 한 판에 있다.
+		var box := PanelContainer.new()
+		var plate: SteelBox = UiKit.console(26.0, 24.0 if not _tight() else 18.0) as SteelBox
+		plate.wash = Color(1.0, 0.70, 0.40, 0.20)       # 제목을 비추는 갓등의 빛이 판의 윗변에 닿는다
+		box.add_theme_stylebox_override("panel", plate)
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		w = _menu_w() - 8.0
+		_place(box, MENU_X - 8.0, 284.0 if not _tight() else 268.0, w)
+		box.add_child(v)
+		w -= 52.0
+	else:
+		_place(v, MENU_X + 14.0, 296.0 if not _tight() else 276.0, w)
 	var fs: int = UiKit.read_size(_tight())
 	v.add_child(UiKit.para(UiKit.break_sentence("하던 게임이 있습니다. 새로 시작하면 그 기록은 지워집니다.", fs, w), fs, Color(1.0, 0.82, 0.66), w))
 	v.add_child(UiKit.gap(2.0))
-	var again: Button = _item("새로 시작", UiKit.RISKY, UiKit.BODY, maxf(52.0, UiKit.touch()), _set_state.bind(STATE_MODE))
-	var cancel: Button = _item("취소", UiKit.NORMAL, UiKit.BODY, maxf(52.0, UiKit.touch()), _set_state.bind(STATE_MAIN))
+	var again: Button = _key("새로 시작", UiKit.RISKY, _set_state.bind(STATE_MODE))
+	var cancel: Button = _key("취소", UiKit.NORMAL, _set_state.bind(STATE_MAIN))
 	v.add_child(again)
 	v.add_child(cancel)
 	UiKit.ring_focus([again, cancel])
@@ -511,10 +516,8 @@ func _on_focus_moved(b: Button) -> void:
 func _on_mode_focused(which: String) -> void:
 	var k: int = {"normal": 0, "story": 1}.get(which, -1)
 	art.light_door(k)
-	for i in _mode_plates.size():
-		UiKit.tag_light(_mode_plates[i] as PanelContainer, i == k)
-	if _back_note != null and is_instance_valid(_back_note):
-		_back_note.visible = which == "back"
+	for i in _mode_names.size():
+		(_mode_names[i] as Label).add_theme_color_override("font_color", UiKit.TEXT if i == k else UiKit.SOFT)
 
 func _on_input_kind_changed(_kind: String) -> void:
 	_refresh_hint()
@@ -590,7 +593,7 @@ func _show_skin_unlock_toast() -> void:
 	_toast("숨은 장비 색이 열렸습니다. 다음 게임부터 적용됩니다.", UiKit.VEIL, 2.8)
 
 func _toast(body: String, col: Color, hold: float) -> void:
-	var p: PanelContainer = UiKit.panel(UiKit.S4, UiKit.S2)
+	var p: PanelContainer = UiKit.panel(UiKit.S4, UiKit.S2 + 2, 0.97, false)
 	p.add_child(UiKit.label(body, UiKit.BODY, col))
 	add_child(p)
 	p.reset_size()
@@ -671,11 +674,6 @@ func _on_start_pressed() -> void:
 	else:
 		_set_state(STATE_MODE)
 
-func _on_mode_pressed(story: bool) -> void:
-	picked_story = story
-	GameState.story_mode = story
-	_set_state(STATE_TUTOR)
-
 func _on_continue_pressed() -> void:
 	# 이어하기. 저장된 런을 GameState에 복원하고 루트 선택(스테이지 사이)으로 복귀. 내려놓은 판이 있으면 멈춘 방으로 간다.
 	var to: String = GameState.continue_run()
@@ -687,9 +685,20 @@ func _on_reentry_pressed() -> void:
 	if _reentry == null or not is_instance_valid(_reentry):
 		_reentry = ReentryOverlay.show(self)
 
-func _on_tutor_pressed(want_tutorial: bool) -> void:
-	# 새 게임 시작 · 이전 진행 저장(run.cfg) 삭제(이어하기와 분리). 모드는 모드 선택에서 이미 박혔다.
+# 새 게임을 시작한다. 고른 문이 열리고, 그 빛이 화면을 덮은 뒤에 넘어간다. 이전 진행 저장(run.cfg)은 여기서 지운다.
+func _start(story: bool, want_tutorial: bool) -> void:
+	if _leaving:
+		return
+	_leaving = true
+	GameState.story_mode = story
 	GameState.clear_run()
+	art.open_door(1 if story else 0)
+	art.light_door(1 if story else 0)
+	var tw: Tween = create_tween()
+	tw.tween_property(buttons_box, "modulate:a", 0.0, 0.10)
+	tw.tween_interval(0.16)
+	tw.tween_property(self, "modulate", Color.BLACK, 0.22)
+	await tw.finished
 	if want_tutorial:
 		SceneRouter.go(get_tree(), SceneRouter.TUTORIAL)
 	else:
@@ -698,11 +707,9 @@ func _on_tutor_pressed(want_tutorial: bool) -> void:
 		SceneRouter.go(get_tree(), SceneRouter.BRIEFING)
 
 func _on_back_pressed() -> void:
+	if _leaving:
+		return
 	match state:
-		STATE_TUTOR:
-			# 모드 선택으로 · story_mode 다시 끄고 돌아감
-			GameState.story_mode = false
-			_set_state(STATE_MODE)
 		STATE_MODE:
 			_set_state(STATE_MAIN)
 		STATE_NEWGAME_CONFIRM:

@@ -12,9 +12,9 @@ const SEED: int = 20261222
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 
 const JOBS: Array = [
-	"title", "title_continue", "title_mode", "title_mode_story", "title_tutor", "title_tutor_story", "title_confirm", "title_patch", "title_language",
+	"title", "title_continue", "title_mode", "title_mode_story", "title_mode_again", "title_confirm", "title_patch", "title_language",
 	"routemap_first", "routemap", "routemap_s2", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
-	"routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3",
+	"routemap_lure", "routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3",
 	"briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all", "skilltree",
 	"skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "settings_access", "settings_data", "settings_credits",
 	"settings_debug", "settings_debug_low", "settings_capture", "death", "death_over", "death_boss", "death_many", "death_story", "ending",
@@ -30,10 +30,12 @@ const JOBS: Array = [
 	"intro_alert", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival", "fight_alley", "fight_roof",
 	"fight_server", "fight_checkpoint", "fight_datacenter", "fight_holdout", "fight_sentinel", "fight_rival1", "fight_rival2", "fight_rival3",
 	"enemy_icons", "lineup_marks", "film_agent", "film_enemies", "film_enemies2", "film_grenade", "film_shard", "hud_shards", "film_death", "film_sentinel", "film_false_veil",
-	"film_rival_nodes", "film_rival_core", "tutorial_double", "tutorial_double_pad",
+	"film_rival_nodes", "film_rival_core", "tutorial_double", "tutorial_double_pad", "kit", "skillart", "skillart_survival", "film_skillart",
+	"pause_settings", "pause_tree", "pause_map",
 ]
 
 var _out: String = "user://ui_shots"
+var _out_of_page: Array = []      # 화면 밖으로 나간 판. [나간 거리, 자리]
 var _saved: int = 0
 
 func _ready() -> void:
@@ -71,6 +73,120 @@ func _run() -> void:
 	print("[SHOTS] DONE saved=", _saved)
 	get_tree().quit()
 
+# 판과 누름쇠와 바이저 창을 상태마다 한 장에 모은다. 창의 그림을 고칠 때 이것부터 본다.
+func _kit(id: String) -> void:
+	var n := Control.new()
+	n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var wall := ColorRect.new()
+	wall.color = Color(0.23, 0.215, 0.19)
+	wall.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	n.add_child(wall)
+	add_child(n)
+	var box: PanelContainer = UiKit.panel(30.0, 24.0)
+	box.position = Vector2(40.0, 24.0)
+	n.add_child(box)
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 20)
+	grid.add_theme_constant_override("v_separation", 12)
+	box.add_child(grid)
+	var states: Array = [["normal", "보통"], ["hover", "올림"], ["focus", "고름"], ["pressed", "누름"], ["disabled", "잠김"]]
+	for kind in [UiKit.NORMAL, UiKit.RISKY, UiKit.QUIET]:
+		for e in states:
+			var b: Button = UiKit.button(str(e[1]), kind, UiKit.BODY, 190.0)
+			b.add_theme_stylebox_override("normal", b.get_theme_stylebox(str(e[0])))
+			b.disabled = str(e[0]) == "disabled"
+			grid.add_child(b)
+	for e in states:
+		var c: Button = UiKit.chip(str(e[1]), str(e[0]) == "disabled")
+		c.custom_minimum_size.x = 190.0
+		c.add_theme_stylebox_override("normal", c.get_theme_stylebox(str(e[0])))
+		grid.add_child(c)
+	for k in 2:
+		var rule: ColorRect = UiKit.divider()
+		rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		grid.add_child(rule)
+	var held: Button = UiKit.button("열린 탭", UiKit.QUIET)
+	held.add_theme_stylebox_override("normal", UiKit.held(UiKit.S4, UiKit.S2))
+	grid.add_child(held)
+	grid.add_child(UiSwitch.of("끔", false, "꺼짐", "켜짐"))
+	var on: UiSwitch = UiSwitch.of("켬", true, "꺼짐", "켜짐")
+	on.add_theme_stylebox_override("pressed", UiKit.row_plate("focus"))
+	grid.add_child(on)
+	var side: PanelContainer = UiKit.panel(20.0, 16.0, 1.0, false)
+	side.position = Vector2(40.0, 440.0)
+	var v: VBoxContainer = UiKit.column(UiKit.S3)
+	v.custom_minimum_size.x = 420.0
+	side.add_child(v)
+	v.add_child(UiSlide.of("소리", 0.0, 1.0, 0.65))
+	v.add_child(UiHint.of("←/→ : 이동   ENTER : 선택   ESC : 닫기"))
+	n.add_child(side)
+	var glass: PanelContainer = UiKit.screen()
+	glass.position = Vector2(40.0, 600.0)
+	glass.add_child(UiKit.label("시설이 글을 띄우는 유리 화면", UiKit.BODY))
+	n.add_child(glass)
+	n.add_child(KeySign.of(["A", "/", "SPACE"], [], [], "", Vector2(440.0, 650.0)))
+	n.add_child(KeySign.press("SPACE", "A", "jump", Vector2(600.0, 650.0)))
+	var y: float = 470.0
+	for e in [[UiKit.VEIL, "VEIL", false], [UiKit.RIVAL, "?", true]]:
+		var p: VisorPane = VisorPane.of(e[0], 24.0, 22.0, str(e[1]), e[2])
+		p.body.add_child(UiKit.label("앞에 한 명 있습니다.", UiKit.HEAD))
+		p.position = Vector2(700.0, y)
+		p.custom_minimum_size = Vector2(520.0, 84.0)
+		n.add_child(p)
+		y += 132.0
+	# 자막. 위는 말을 꺼내는 순간이라 조준틀이 보이고, 아래는 그 뒤의 모습이다
+	y = 372.0
+	for f in [0.42, 1.0]:
+		var t: TalkLine = TalkLine.of("VEIL", "앞에 한 명 있습니다.", 600.0)
+		t.modulate.a = 1.0
+		t._frame = f
+		t.position = Vector2(740.0, y)
+		n.add_child(t)
+		y += 48.0
+	await _frames(20)
+	await _save(id)
+	await _clean(n)
+
+# 스킬 그림(SkillScene)을 단계마다 한 장에 모은다. 앞의 둘은 멈춰 있는 모습이고, film_skillart 는 한 바퀴를 열둘로 나눈 것이다.
+# 어느 스킬을 필름으로 볼지는 SKILL_FILM=fire_boost:2 처럼 준다.
+func _skill_art(id: String) -> void:
+	var n := Control.new()
+	n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(n)
+	var grid := GridContainer.new()
+	grid.position = Vector2(24.0, 8.0)
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 24)
+	grid.add_theme_constant_override("v_separation", 14)
+	n.add_child(grid)
+	var cells: Array = []
+	if id == "film_skillart":
+		var want: PackedStringArray = (OS.get_environment("SKILL_FILM") if OS.get_environment("SKILL_FILM") != "" else "fire_boost:1").split(":")
+		for i in 12:
+			cells.append([want[0], int(want[1]), float(i) / 12.0])
+	else:
+		for sid in (["fire_boost", "multishot", "explosive", "glide"] if id == "skillart" else ["dash_boost", "hp", "shield", "barrier"]):
+			for t in 3:
+				cells.append([sid, t + 1, -1.0])
+	var acts: Array = []
+	for e in cells:
+		var sid: String = str(e[0])
+		var fam: String = str((SkillTreeData.BASELINE.get(sid, SkillTreeData.find_line(sid)) as Dictionary).get("family", SkillTreeData.FAMILY_SURVIVAL))
+		var c: SkillScene = SkillArt.view(sid, fam, Vector2(344.0, 158.0), int(e[1])) as SkillScene
+		acts.append(c)
+		grid.add_child(UiKit.framed(c))
+	await _frames(40)
+	for i in acts.size():
+		var c: SkillScene = acts[i]
+		var left: float = float(cells[i][2]) * c._long
+		while left > 0.0005:
+			c._tick(minf(left, 0.0125))
+			left -= 0.0125
+	await _frames(4)
+	await _save(id)
+	await _clean(n)
+
 # ─── 공용 ───
 
 func _fresh(stage_idx: int = 1) -> void:
@@ -90,11 +206,12 @@ const LocLeak = preload("res://tools/LocLeak.gd")
 var _leaks: Dictionary = {}
 
 # UI_CLEAN=1 이면 위쪽의 디버그 표시를 감춘다(소개용 사진).
-# UI_AUDIT=1 이면 화면마다 글의 자리와 색, 초점이 닿지 못하는 단추를 <폴더>/audit/<화면>.json 에 적는다.
-# python tools/ui_audit.py <폴더> 가 사진과 견주어 대비를 잰다.
+# UI_AUDIT=1 이면 화면마다 글의 자리와 색, 제 칸을 넘치거나 단추나 다른 글과 겹친 글, 화면 밖으로 나간 판, 초점이 닿지 못하는 단추, 그리기 수를 <폴더>/audit/<화면>.json 에 적는다.
+# python tools/ui_audit.py <폴더> 가 사진과 견주어 대비를 재고, 넘친 글을 모아 보여 준다. 다른 말은 EOY_LANG=de 처럼 켠다.
 func _audit(id: String) -> void:
 	var said: Array = []
 	var seats: Array = []
+	_out_of_page.clear()
 	_audit_walk(get_tree().root, said, seats)
 	var now: Control = get_viewport().gui_get_focus_owner()
 	var seen: Dictionary = {}
@@ -106,13 +223,22 @@ func _audit(id: String) -> void:
 		seen[c] = true
 		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 			line.append(c.find_valid_focus_neighbor(side))
+	var inks: Array = []
+	for s in said:
+		var one: Control = (s as Dictionary)["node"]
+		inks.append({"node": one, "at": _seen_at(one, _ink(one)), "page": _page_of(one)})
+	for k in said.size():
+		var row: Dictionary = said[k]
+		row["under"] = _covered(inks[k], inks.slice(k + 1), seats)
+		row.erase("node")
 	var lost: Array = []
 	for c in seats:
 		if not seen.has(c):
 			lost.append("%s %s" % [str((c as Node).get_path()).get_slice("/root/", 1), (c as Button).text if c is Button else (c as Node).get_class()])
 	DirAccess.make_dir_recursive_absolute(_out + "/audit")
 	var f: FileAccess = FileAccess.open("%s/audit/%s.json" % [_out, id], FileAccess.WRITE)
-	f.store_string(JSON.stringify({"size": [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y], "focus": str(now.get_path()) if now != null else "", "seats": seats.size(), "reach": seen.size(), "lost": lost, "said": said}))
+	var draws: int = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	f.store_string(JSON.stringify({"draws": draws, "size": [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y], "focus": str(now.get_path()) if now != null else "", "seats": seats.size(), "reach": seen.size(), "lost": lost, "said": said, "out": _out_of_page}))
 	f.close()
 
 func _audit_walk(n: Node, said: Array, seats: Array) -> void:
@@ -120,7 +246,9 @@ func _audit_walk(n: Node, said: Array, seats: Array) -> void:
 		return
 	if n is Control:
 		var c: Control = n
+		# 자리는 사진의 픽셀로 적는다. 폰처럼 옆에 검은 띠가 생기는 창에서는 띠의 폭을 뺀다.
 		var box: Rect2 = c.get_viewport_transform() * (c.get_global_transform() * Rect2(Vector2.ZERO, c.size))
+		box.position -= get_viewport().get_final_transform().origin
 		var shade: float = 1.0
 		var up: Node = c
 		while up is CanvasItem:
@@ -128,11 +256,105 @@ func _audit_walk(n: Node, said: Array, seats: Array) -> void:
 			up = up.get_parent()
 		if c.focus_mode == Control.FOCUS_ALL and not (c is BaseButton and (c as BaseButton).disabled) and shade > 0.1:
 			seats.append(c)
-		if (c is Label or c is Button) and shade > 0.1 and str(c.get("text")).strip_edges() != "":
-			var col: Color = c.get_theme_color("font_focus_color" if c is Button and c.has_focus() else "font_color")
-			said.append({"t": c.atr(str(c.get("text"))).left(60), "at": [box.position.x, box.position.y, box.size.x, box.size.y], "px": c.get_theme_font_size("font_size"), "col": [col.r, col.g, col.b, col.a * shade], "who": str(c.get_path()).get_slice("/root/", 1)})
+		if (c is PanelContainer or c is BaseButton) and shade > 0.1:
+			_note_out(c)
+		# 글쇠 안내(UiHint)는 글을 스스로 그리므로 색과 크기를 따로 묻는다.
+		if (c is Label or c is Button or c is UiHint) and shade > 0.1 and str(c.get("text")).strip_edges() != "":
+			var col: Color = (c as UiHint).say_col if c is UiHint else c.get_theme_color("font_focus_color" if c is Button and c.has_focus() else "font_color")
+			said.append({"t": c.atr(str(c.get("text"))).left(60), "at": [box.position.x, box.position.y, box.size.x, box.size.y], "px": (c as UiHint).fs if c is UiHint else c.get_theme_font_size("font_size"), "col": [col.r, col.g, col.b, col.a * shade], "who": str(c.get_path()).get_slice("/root/", 1), "over": _spill(c), "node": c})
 	for k in n.get_children():
 		_audit_walk(k, said, seats)
+
+# 화면 밖으로 조금 나간 판이나 단추를 적는다. 글이 길어 판이 늘어나면 글은 판 안에 있으므로 넘친 글로는 잡히지 않는다.
+# 스크롤 안의 것은 잘려 보이는 것이 맞고, 방에 선 물건의 안내는 화면이 움직이면 나갔다 들어오므로 뺀다.
+func _note_out(c: Control) -> void:
+	var up: Node = c.get_parent()
+	while up != null and not up is CanvasLayer and not up is Window:
+		if up is Node2D or (up is Control and (up as Control).clip_contents):
+			return
+		up = up.get_parent()
+	var at: Rect2 = c.get_viewport_transform() * (c.get_global_transform() * Rect2(Vector2.ZERO, c.size))
+	var page: Rect2 = get_viewport().get_final_transform() * get_viewport().get_visible_rect()
+	var far: float = maxf(maxf(page.position.x - at.position.x, page.position.y - at.position.y), maxf(at.end.x - page.end.x, at.end.y - page.end.y))
+	if far > 1.5 and at.intersects(page):
+		_out_of_page.append([far, str(c.get_path()).get_slice("/root/", 1)])
+
+# 글이 실제로 적히는 자리. 단위는 그 칸의 픽셀이다.
+func _ink(c: Control) -> Rect2:
+	if c is UiHint:
+		var h: UiHint = c
+		var wide: float = minf(h.natural_width(), h.size.x) if h.size.x > 0.0 else h.natural_width()
+		return Rect2((h.size.x - wide) * h.align, 0.0, wide, h.custom_minimum_size.y)
+	var ink := Rect2(Vector2.ZERO, c.get_minimum_size())
+	if c is Label:
+		var l: Label = c
+		if l.autowrap_mode != TextServer.AUTOWRAP_OFF:
+			ink.size.x = c.size.x
+		elif l.horizontal_alignment != HORIZONTAL_ALIGNMENT_LEFT:
+			ink.position.x = (c.size.x - ink.size.x) * (0.5 if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER else 1.0)
+	return ink
+
+# 그 칸이 든 창. 화면을 거의 다 차지하는 가장 가까운 윗칸이다. 없으면 그 층이다.
+func _page_of(c: Control) -> Node:
+	var full: Vector2 = get_viewport().get_visible_rect().size * 0.9
+	var up: Node = c.get_parent()
+	while up is Control and ((up as Control).size.x < full.x or (up as Control).size.y < full.y):
+		up = up.get_parent()
+	return up
+
+# 사진에서 차지하는 자리. 스크롤이나 잘라 보이는 칸 밖으로 나간 몫은 뺀다.
+func _seen_at(c: Control, part: Rect2) -> Rect2:
+	var at: Rect2 = c.get_viewport_transform() * (c.get_global_transform() * part)
+	var up: Node = c.get_parent()
+	while up is Control:
+		if (up as Control).clip_contents:
+			at = at.intersection((up as Control).get_viewport_transform() * ((up as Control).get_global_transform() * Rect2(Vector2.ZERO, (up as Control).size)))
+		up = up.get_parent()
+	return at
+
+# 남의 단추나 다른 글과 겹친 글. [가로, 세로, 겹친 상대]이다. 같은 창 안에서만 견준다. 위에 뜬 창이 뒤의 글을 덮는 것은 괜찮다.
+func _covered(me: Dictionary, others: Array, seats: Array) -> Array:
+	var c: Control = me["node"]
+	var at: Rect2 = me["at"]
+	for o in others:
+		if c is Button or (o as Dictionary)["node"] is Button or (o as Dictionary)["page"] != me["page"] or c.is_ancestor_of((o as Dictionary)["node"]):
+			continue
+		var both: Rect2 = at.intersection((o as Dictionary)["at"])
+		if both.size.x > 3.0 and both.size.y > 5.0:
+			return [snappedf(both.size.x, 0.1), snappedf(both.size.y, 0.1), "글 " + str(((o as Dictionary)["node"] as Control).get("text")).left(30)]
+	for s in seats:
+		if not s is Button or s == c or (s as Node).is_ancestor_of(c) or (s as Control).get_theme_stylebox("normal") is StyleBoxEmpty:
+			continue
+		var b: Button = s
+		if _page_of(b) != me["page"]:
+			continue
+		var hit: Rect2 = at.intersection(_seen_at(b, Rect2(Vector2.ZERO, b.size)))
+		if hit.size.x > 3.0 and hit.size.y > 3.0:
+			return [snappedf(hit.size.x, 0.1), snappedf(hit.size.y, 0.1), "단추 " + (b.text if b.text != "" else str(b.get_path()).right(40))]
+	return []
+
+# 글이 제 칸을 얼마나 넘쳤는가. [가로, 세로, 넘친 틀]이고 단위는 그 칸의 픽셀이다. 넘치지 않으면 빈 배열이다.
+# 틀은 글을 담은 판, 단추, 잘라 보이는 칸 가운데 가장 가까운 것이다. 없으면 화면이다. 스크롤 칸은 세로로는 넘쳐도 된다.
+func _spill(c: Control) -> Array:
+	var ink: Rect2 = _ink(c)
+	if c is Button:
+		var wide: Vector2 = ink.size - c.size
+		return [snappedf(maxf(0.0, wide.x), 0.1), snappedf(maxf(0.0, wide.y), 0.1), "단추"] if wide.x > 1.0 or wide.y > 1.0 else []
+	var inner: Transform2D = c.get_global_transform()
+	var frame: Node = c.get_parent()
+	while frame != null and not (frame is PanelContainer or frame is BaseButton or frame is ScrollContainer or (frame is Control and (frame as Control).clip_contents) or not frame is CanvasItem):
+		frame = frame.get_parent()
+	var hold: Rect2 = Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
+	if frame is Control:
+		hold = (frame as Control).get_global_rect()
+	else:
+		inner = c.get_viewport_transform() * inner
+		hold = get_viewport().get_final_transform() * hold
+	var at: Rect2 = inner * ink
+	var out := Vector2(maxf(0.0, maxf(hold.position.x - at.position.x, at.end.x - hold.end.x)), maxf(0.0, maxf(hold.position.y - at.position.y, at.end.y - hold.end.y)))
+	if frame is ScrollContainer:
+		out.y = 0.0
+	return [snappedf(out.x, 0.1), snappedf(out.y, 0.1), frame.get_class() if frame is Control else "화면"] if out.x > 1.0 or out.y > 1.0 else []
 
 func _save(id: String) -> void:
 	if OS.get_environment("LOC_LEAK") == "1":
@@ -230,6 +452,17 @@ func _route_map(id: String, stage_idx: int, want: String) -> void:
 		for i in (n.get("pool") as Array).size():
 			if str(((n.get("pool") as Array)[i] as Dictionary).get("id", "")) == want:
 				((n.get("buttons") as Array)[i] as Button).grab_focus()
+		await _frames(24)
+	if id == "routemap_lure":
+		# 라이벌이 다른 길을 권하는 방. 설명 판에 두 사람의 말이 함께 들어가 가장 빽빽하다.
+		for i in (n.get("pool") as Array).size():
+			var rid: String = str(((n.get("pool") as Array)[i] as Dictionary).get("id", ""))
+			if rid != str(n.get("recommended_id")):
+				n.set("rival_rec_id", rid)
+				n.set("rival_rec_line", "이번에는 거짓말이 아닙니다. 정말입니다.")
+				((n.get("buttons") as Array)[i] as Button).grab_focus()
+				n.call("_on_focus", i)
+				break
 		await _frames(24)
 	await _save(id)
 	await _clean(n)
@@ -400,16 +633,17 @@ func _job(id: String) -> void:
 		"title_mode_story":
 			var n: Node = await _title("STATE_MODE")
 			await _press("ui_right")
+			await _press("ui_right")
 			await _frames(40)
 			await _save(id)
 			await _clean(n)
-		"title_tutor", "title_tutor_story":
+		"title_mode_again":
+			GameState.tutorial_done = true        # 튜토리얼을 마친 사람에게는 "바로 시작"을 먼저 권한다
 			var n: Node = await _title("STATE_MODE")
-			n.call("_on_mode_pressed", id == "title_tutor_story")
-			await _frames(50)
+			await _frames(20)
 			await _save(id)
 			await _clean(n)
-			GameState.story_mode = false
+			GameState.tutorial_done = false
 		"routemap_names":
 			await _route_names(id)
 		"routemap_first":
@@ -427,6 +661,8 @@ func _job(id: String) -> void:
 		"routemap_lab":
 			await _route_map(id, 8, "")
 		"routemap_act4":
+			await _route_map(id, 9, "")
+		"routemap_lure":
 			await _route_map(id, 9, "")
 		"routemap_act5":
 			await _route_map(id, 12, "")
@@ -460,11 +696,16 @@ func _job(id: String) -> void:
 			var n := _scene("res://scenes/briefing.tscn")
 			await _frames(6)
 			n.call("_finish_card")
-			for k in 3:
+			# 마지막 장까지만 넘긴다. 한 장을 더 넘기면 지도로 넘어가면서 촬영이 멈춘다.
+			while int(n.get("line_idx")) < (n.get("lines") as Array).size() - 1:
 				n.call("_advance")
 			await _frames(300)
 			await _save(id)
 			await _clean(n)
+		"kit":
+			await _kit(id)
+		"skillart", "skillart_survival", "film_skillart":
+			await _skill_art(id)
 		"levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all":
 			_fresh(1)
 			GameState.player_level = 3
@@ -1020,6 +1261,37 @@ func _job(id: String) -> void:
 			await _frames(30)
 			await _save(id)
 			await _clean(s)
+		"pause_settings", "pause_tree":
+			# 방에서 일시정지를 거쳐 여는 설정과 스킬 트리. 폰에서는 메뉴에서 열 때와 배율이 달라 자리가 다르다
+			var s := _stage("route_back_alley", 1)
+			for l in SkillTreeData.LINES:
+				GameState.skills[str((l as Dictionary).get("id", ""))] = 2
+			GameState.skills["explosive"] = 3
+			await _frames(40)
+			_protect()
+			s.call("_show_pause")
+			await _frames(10)
+			if id == "pause_settings":
+				s.call("_on_pause_settings")
+			else:
+				var o: Node = SkillTreeOverlay.open(s.get("pause_overlay") as Node)
+				await _frames(40)
+				for b in o.find_children("*", "Button", true, false):
+					if str((b as Button).get_meta("sid", "")) == "explosive":
+						(b as Button).grab_focus()       # 설명이 가장 긴 가지
+			await _frames(40)
+			await _save(id)
+			await _clean(s)
+		"pause_map":
+			_fresh(3)
+			for l in SkillTreeData.LINES:
+				GameState.skills[str((l as Dictionary).get("id", ""))] = 2
+			var m := _scene("res://scenes/route_map.tscn")
+			await _frames(40)
+			m.call("_show_pause")
+			await _frames(30)
+			await _save(id)
+			await _clean(m)
 		"clear_banner":
 			var s := _stage("route_back_alley", 1)
 			await _frames(40)

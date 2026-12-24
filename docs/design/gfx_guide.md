@@ -201,9 +201,11 @@ python tools/map_shots.py run <폴더> --scene ui --only title,title_mode,title_
 | `tools/bake/parts/Cool.gd` | 막 2의 냉각동과 응축실. `Common.gd`를 물려받는다. |
 | `tools/bake/parts/Store.gd` | 막 2의 물류 창고. `Cool.gd`를 물려받는다. |
 | `tools/bake/parts/Armor.gd` | 막 2의 함정 통로. `Cool.gd`를 물려받는다. |
+| `tools/bake/parts/Seal.gd` | 막 2의 실험 구역과 검문소. `Store.gd`를 물려받는다. |
 | `tools/bake/parts/Power.gd` | 막 2의 변전소. 옥외의 고압 설비와 실내의 배전 설비가 들어 있고 `Common.gd`를 물려받는다. |
 | `tools/bake/parts/Ward.gd` | 막 2의 격리 병동. `Cool.gd`를 물려받는다. |
 | `tools/bake/parts/Comms.gd` | 막 2의 봉쇄 구역(통신 장비실). `Cool.gd`를 물려받는다. |
+| `tools/bake/parts/Watch.gd` | 막 3의 통제 회랑. `Armor.gd`를 물려받는다. |
 | `tools/bake/parts/Night.gd` | 밤하늘과 먼 풍경 |
 | `tools/bake/gl/matter_street.comp`, `shape_street.comp` | 위의 부품이 쓰는 재질과 도형의 계산. 이 재질을 하나라도 쓴 방만 이 셰이더로 굽는다. |
 | `tools/bake/start_room.py` | 이 절에 적힌 토막으로 방의 첫 모습을 만든다. |
@@ -663,7 +665,7 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 | `chute(x, w, y0, z0, y1, z1, {legs, foot, high, steel})`, `slide(a, b, z0, z1, {legs, foot, high})`, `sorter(x0, x1, y, z0, z1, {legs, foot})`, `spiral(x, z, r, y0, y1, foot, 바퀴 수)` | 앞으로 내려오는 활송대, 옆으로 내려오는 활송대, 높이 지나는 분류선, 짐을 돌려 올리는 나선 컨베이어 |
 | `sleeves(y, top, 봉의 x들)` | `hung` 으로 매단 발판의 봉에 씌우는 밝은 관. 뒤가 어두워 봉이 묻히는 자리에 쓴다 |
 | `roll_gate(x0, x1, y0, foot, z, 막의 아래 끝, {bars, box, motor, slat, round, groove})`, `seven(숫자, 자리, 키, 색, 세기)` | 막이 통에 감기는 큰 문, 계근대의 숫자판. 화면을 크게 차지하는 문은 `slat` 과 `groove` 로 띠를 넓히고 골을 밝힌다 |
-| `forklift(x, foot, z, dir)`, `roll_cage(x, foot, z)`, `wrapper(x, foot, z)`, `hang_sign(낱말, x, y, z, 천장)` | 지게차, 철망 수레, 깔판을 비닐로 감는 기계, 통로의 이름을 적은 매단 판 |
+| `forklift(x, foot, z, dir)`, `roll_cage(x, foot, z)`, `wrapper(x, foot, z)`, `hang_sign(낱말, x, y, z, 천장, {half, board, ink})` | 지게차, 철망 수레, 깔판을 비닐로 감는 기계, 통로의 이름을 적은 매단 판 |
 | `desk_room(창의 네모, z, foot, {deep, power, flip, left, right})` | 창 너머의 작은 사무실. 따로 선 집에 넣을 때는 `left`와 `right`로 집보다 좁게 줄인다 |
 | `gantry(x0, x1, y, foot, 기둥의 x들, 기둥의 앞면, 사다리의 x)`, `rolling(x0, x1, y, foot)` | 컨베이어 뒤에 선 두 기둥이 드는 점검 발판, 바퀴 달린 작업대 |
 | `pit_lip(구덩이의 끝, gy, 바닥이 이어지는 쪽, 바닥의 앞 끝)` | 컨베이어 끝의 흰 실금을 덮는 판. 그 자리에 실금이 보일 때만 쓴다 |
@@ -720,6 +722,46 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 | `deckplates(바닥 번호, map, 뒤, 앞, 이음매들, 가로 이음매들)`, `close_end(map, 방, 바닥 번호, 묶음, 뒤, 천장, 색)` | 강판을 깐 바닥의 이음매, 강판으로 지은 끝 벽과 장치. `close_end`는 `finish`와 같은 일을 한다 |
 
 물건의 그림자를 볼거리로 쓰려면 등의 렌즈를 작게 한다. 셋째 방은 27 x 24 px 짜리 렌즈로 과녁의 그림자를 두 배로 키워 벽에 던진다. 렌즈가 48 px 이면 같은 그림자가 얼룩으로 보인다. 물건과 벽이 나란해야 그림자가 일그러지지 않는다.
+**실험 구역과 검문소(`Seal.gd`)**
+
+실험 구역의 부품은 지우고 막은 자국이고, 검문소의 부품은 사람을 세우고 들여다보는 자리다. 레이저와 포탑은 게임의 장치가 그리므로 여기에 두지 않는다.
+
+| 부르는 법 | 무엇 |
+|---|---|
+| `blackout(창의 네모, z, {glow, open, reach, thin, drips})`, `censor(x0, x1, y, 키, z, 흘러내린 길이)` | 롤러로 검게 칠한 관측창, 벽에 적힌 줄을 덮은 검은 칠. 창에 `glow`를 주면 테두리와 붓질 사이로 빛이 샌다. 롤러는 옆으로 민다. 세로로 밀면 커튼으로 보인다 |
+| `dragged(지나간 자리들, 두 줄의 사이, y, 바닥의 덩어리 번호)` | 무거운 것을 끌고 간 자국. 번호는 `k.solid`가 돌려준 값이 아니라 그 바로 뒤에 읽은 `k.masses.size() - 1`이다 |
+| `shield_door(x0, x1, 윗끝, foot, z, 레일의 두 끝, {thick, tint})` | 레일에 매달려 옆으로 밀리는 두꺼운 문. 문짝 앞면의 z 를 돌려주므로 봉인을 그 값에 댄다 |
+| `barred(x0, x1, y, z, f)`, `strapped(x0, x1, 높이들, z, f)`, `braced(x0, x1, 윗끝, foot, z, f, 줄의 수)`, `plugged(x0, x1, 윗끝, foot, z, 나온 길이)` | 봉인 넷. 빗장, 용접한 강판 띠, 형강과 가로보, 부어 굳힌 콘크리트의 차례로 두꺼워진다 |
+| `blanked(x, y, z, 반 크기, 덕트의 아랫면, 큰 덕트의 y)`, `stub_rack(x0, x1, y, foot, 관들)`, `severed(map, 등, 채움 빛, 다발들, {piers, lamps})` | 막아 버린 덕트 구멍, 잘라 낸 배관의 토막을 얹은 받침 발판, 잘린 전선 다발이 늘어진 바닥 밑의 통로 |
+| `balcony(x0, x1, y, foot, 벽, 당김봉의 높이)`, `paint_tower(x0, x1, y, foot, z0, z1)` | 관측창 앞에 놓인 보도 한 토막, 칠하던 사람이 딛던 바퀴 달린 비계 |
+| `queue_rail(기둥의 x들, foot, z)`, `bench(x, 자리의 수, foot, z, 색, 떨어져 나간 자리들)`, `counter(x0, x1, foot, z0, z1, 세기, 빛 묶음)` | 줄을 세우는 난간, 기다리는 의자, 유리 없는 접수대 |
+| `glass_booth(x0, x1, z, 깊이, foot, 천장, Vector2(속의 등, 처마 밑의 등), 빛 묶음)` | 방탄 유리를 끼운 검문 부스. 창의 네모를 돌려준다. 유리는 맞은 자국 둘로 알린다. 속의 등을 9보다 밝히면 자국이 묻힌다 |
+| `scanner(x0, x1, foot, z0, z1, 빛 묶음)`, `photo_spot(x, foot, 벽, 세기, 빛 묶음, 바닥 번호)` | 가방을 들여다보는 기계, 얼굴을 찍는 자리 |
+| `embrasure(벽에 뚫은 네모, z, 벽의 살갗, 한 단의 깊이, 세기, 빛 묶음)` | 두꺼운 벽에 계단으로 깎아 낸 감시 틈. 속의 작은 네모를 돌려준다. 벽 자체에 뚫은 첫 구멍의 두 옆과 밑은 벽을 지은 쪽이 `k.face`로 굽는다 |
+| `pylon(x0, x1, y, foot, 기둥의 반 너비, 엇가새)`, `ledge(x0, x1, y, 벽, 받침들, {dim, drop, lean, foot})` | 두 기둥이 드는 감시 보도, 벽에서 내민 콘크리트 턱 |
+| `steel_door(x, foot, z, 반 너비, 키, 색)`, `cctv(자리, 바라보는 쪽)` | 여닫이 철문, 감시 카메라 |
+| `troffer(x, y, z, 반 크기, 세기, 빛 묶음, 판의 밝기)`, `cove(x0, x1, y, 벽, 세기, 빛 묶음)`, `footing(map, 등, 채움 빛, 기둥들, {lamps, stop, thick})` | 천장에 박은 네모난 등, 벽을 훑는 홈 조명, 앞으로 갈수록 굵어지는 바닥 밑의 기초 |
+
+**통제 회랑(`Watch.gd`)**
+
+막 3은 얼음 백 하나로 짓는 막이라 색으로는 방이 갈리지 않는다. 그래서 세 방은 빛이 떨어지는 모양이 서로 다르다. 첫 방은 감시 화면으로 찬 벽이 앞의 조작대와 바닥을 비추고, 둘째 방은 통제실의 유리창이 복도 바닥에 창 모양의 빛을 떨구고, 셋째 방은 둥근 게이트가 등진 빛을 낸다. 등은 `ICE`, 빛나는 유리는 `LIT`, 벽은 `SLATE`, 물러나는 강철은 `NAVY`, 빛을 등진 물건은 `DUSK`로 칠한다. 다섯 색은 빨강과 초록과 파랑의 비율이 비슷해서, 세 방의 화면 열네 자리에서 인물 띠의 색상이 모두 222~226도로 나온다. `Armor.gd`의 `PLATE`와 `HULL`은 초록으로 기울어 있으므로 막 3에서는 색을 따로 적어 부른다.
+
+| 부르는 법 | 무엇 |
+|---|---|
+| `view(유리의 네모, z, 종류, 밝기, 묶음, 깊이)` | 감시 화면에 비친 방. 0 승강장, 1 창고의 랙 사이, 2 관이 지나는 기계실, 3 문이 열린 복도, 4 골목의 가로등, 5 계단, 6 기둥이 늘어선 홀, 7 신호 없음이고 10을 더하면 좌우가 바뀐다 |
+| `bank(x0, w, y0, y1, z, 밝기 여섯, 종류 여섯, {big, flip, power, halo, feeds})`, `monitor(네모, z, 종류, 밝기, 세기)` | 화면 여섯이 모인 한 벌, 화면 하나. 밝기가 0이면 꺼진 유리이고, `bank`에서 음수면 화면을 떼어 낸 자리다 |
+| `console(x0, x1, 바닥, z, {legs, sets, keys})`, `seat(x, 바닥, z, 돌린 각도)` | 조작대, 바퀴 달린 의자 |
+| `casement(x0, x1, y0, y1, z, 세로 살들, 가로 살들)` | 벽에 뚫은 긴 창의 틀. 벽에 뚫을 네모를 돌려준다 |
+| `iris(x, y, z, r, 벽, {plates, step, gap, glow, core, line, out, rams})`, `plug(x, y, z, r)`, `hoop(x, y, z, 바깥, 안쪽, 두께, 색)` | 둥근 검증 게이트, 빼내어 옆으로 굴려 놓은 문짝, 앞을 보는 둥근 테 |
+| `lining(x0, x1, z, 줄들)`, `tiles(바닥 번호, map, 뒤, 앞, 이음매들, 가로 이음매들, 바람구멍들)` | 볼트가 보이지 않는 마감판, 이중 바닥의 이음매와 바람구멍 |
+| `gondola(x0, x1, y, 천장, 막대의 x들)`, `hooks(x0, x1, y, 천장)`, `drive_deck(x0, x1, y, [왼쪽 천장, 오른쪽 천장])` | 발판 셋. 화면을 갈아 끼우는 점검대, 천장의 덕트에서 내려온 띠쇠가 든 판, 게이트를 움직이는 기계의 덮개 |
+| `under_tiles(map, 등, 채움 빛, {feet, tray, lines, lamps})`, `batteries(map, 등, 채움 빛, {racks, piers, lamps})`, `gearway(map, 등, 채움 빛, {motor, shaft, rests, gears, piers, lamps})` | 바닥 밑 셋. 전선이 지나는 낮은 틈, 축전지를 쌓은 방, 문짝을 굴리는 전동기와 긴 축 |
+
+감시 화면 속의 방은 붙인 그림이 아니라 지은 방이다. `view`는 유리 뒤 19px 속에 바닥과 벽이 소실점으로 모이는 방을 납작하게 눌러 짓고 등을 하나 켠다. 그래서 화면 속에도 등 밑이 밝고 구석이 어둡다. 밝기가 고른 네모를 포개는 `feed`는 조작대 위의 작은 화면에만 쓴다. `check`는 이 방의 깊이까지 재므로 화면이 있는 자리가 모두 어긋난 것으로 나온다. 화면의 그림은 한 면에 붙어 있어야 맞으니 그대로 둔다.
+
+창 모양의 빛은 등이 멀어야 떨어진다. 둘째 방의 등은 창에서 4200px 떨어져 있고 창마다 하나씩 있으며, 빛이 퍼지는 각도를 그 창의 너비에 맞춘다. 창 뒤 360px에 등을 두면 바닥 끝에서 창 모양이 1.8배로 벌어져 이웃한 창의 빛과 섞인다. 통제실에는 천장을 짓지 않는다. 복도에서는 보이지 않고, 지으면 이 빛을 막는다.
+
+둥근 게이트의 판들은 구멍의 밑을 가지런히 맞춘다. 앞테의 안쪽에는 가는 빛의 띠를 한 줄 두른다. 겹친 판이 모두 옅은 색이라 이 줄이 없으면 문의 둘레가 어디인지 흐려진다. 구멍을 한가운데로 모으면 눈알이나 스피커로 보이고, 밑을 맞추면 사람이 걸어 들어가는 통로로 보인다.
 
 **밤하늘과 먼 풍경(`Night.gd`)**
 
@@ -825,6 +867,8 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 응축실은 물이 모이고, 맺히고, 고이는 차례로 지었다. 바닥 밑의 저수조는 [휴스턴의 버펄로 바이유 지하 저수조](https://larryspeck.com/architecture/the-cistern-buffalo-bayou-park/)처럼 거의 어둡게 두고, 얕은 물이 가는 기둥을 되비쳐 높이가 두 배로 보이게 했다. 천장의 빛 그물이 곧은 줄무늬가 아니라 가늘고 또렷한 줄과 그 사이의 옅게 밝은 데로 이루어지는 것은 [물결이 빛을 접는 모양](https://atoptics.co.uk/fz776.htm)을 따랐다. 물이 관의 겉을 타고 층층이 흘러내리는 코일은 [보들로 냉각기](https://beerandbrewing.com/dictionary/nREEqtvPoT)와 증발식 응축기를, 유리로 옆을 막은 물길과 넘침 턱은 [실험용 개수로](https://armfield.co.uk/wp-content/uploads/2020/08/Armfield-Research-Flumes-2020.pdf)를 검색 결과의 요약으로 읽고 가져왔다. 물상자의 갈비와 관이 갈라지는 각은 출처를 찾지 못해 흔히 알려진 모양을 썼다.
 
 함정 통로는 산을 파고 지은 지하 기지와 사격장을 보고 지었다. 문짝의 두께와 잠금쇠, 문 둘을 잇달아 두고 함께 열지 않는 것, 건물을 바위에 바로 놓지 않고 용수철에 얹는 것은 [샤이엔산 기지](https://en.wikipedia.org/wiki/Cheyenne_Mountain_Complex)를 다룬 글들의 검색 요약에서 가져왔다. 벽이 두꺼울수록 틈이 깊어 보이는 것은 [전함의 사령탑](https://jalopnik.com/iowa-class-battleships-had-vault-like-conning-towers-bu-1737002503)을 다룬 글을 읽고 정했다. 셋째 방의 천장 방탄판, 끝의 탄받이, 과녁을 나르는 레일은 [사격장](https://en.wikipedia.org/wiki/Shooting_range)을 설명한 글을 읽고 지었다. 벽을 위에서 아래로 훑는 천장의 틈은 [블레이드 러너 2049의 조명](https://theasc.com/articles/uncanny-valley-blade-runner-2049)을, 과녁 뒤의 눈금은 마이브리지의 연속 사진에 나오는 눈금 벽을 검색 요약으로 보고 떠올렸다. 세 방은 탄약이 가는 차례로 이어진다. 첫 방은 벽 뒤로 탄을 나르고, 둘째 방은 포탑과 탄통을 넣어 두고, 셋째 방에는 쏘고 난 탄피가 쌓인다.
+
+통제 회랑은 감시 시설의 통제실과 금고의 문을 보고 지었다. 통제실은 화면이 잘 보이도록 [방을 어둡게 두고 등을 화면 쪽으로 겨누지 않는다](https://www.barco.com/en/news/news-insights/2020-07-07-5-tips-to-select-control-room-video-wall). 그래서 첫 방의 천장 등은 화면이 모두 꺼진 오른쪽 끝에 하나만 살아 있다. 둥근 문은 두께와 잠금쇠의 자리를 [90톤짜리 강철 원통이 140톤짜리 틀 속에서 돌아 통로를 여닫는 뉴욕의 금고](https://www.minneapolisfed.org/article/1991/the-worlds-goldkeeper)에서 가져왔다. 벽을 비워 두고 큰 덩어리에 센 빛을 던지는 방식은 [Control](https://gamedeveloper.com/design/how-remedy-harnessed-the-ethereal-beauty-of-brutalism-to-shape-i-control-i-)을 따랐다.
 
 ### 아직 없는 부품
 

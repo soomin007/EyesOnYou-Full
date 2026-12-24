@@ -82,8 +82,8 @@ func _arm_drone_intro() -> void:
 func _fire_drone_intro() -> void:
 	if not host.is_inside_tree():
 		return
-	if GameState.drone_intro_seen:
-		return
+	if GameState.drone_intro_seen or LightsOut.on:
+		return      # 불이 막 꺼졌으면 그 이야기만 한다. 드론 이야기는 드론이 있는 다음 방에서 한다
 	GameState.drone_intro_seen = true
 	host.subtitles._show_veil_subtitle(_drone_intro_line(), 4.0)
 

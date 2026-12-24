@@ -12,10 +12,10 @@ func _ready() -> void:
 	add_child(bg)
 	_put(Vector2(20.0, 20.0), 460.0, "calm", Vector2(0.62, 0.05), 150)
 	var x: float = 500.0
-	for e in [["calm", Vector2.ZERO], ["spot", Vector2(0.95, -0.2)], ["alarm", Vector2(0.7, 0.0)], ["glad", Vector2(-0.2, -0.1)], ["worry", Vector2(0.0, 0.3)]]:
-		_put(Vector2(x, 20.0), 150.0, str(e[0]), e[1], 74)
+	for e in [["calm", Vector2.ZERO], ["soft", Vector2.ZERO], ["spot", Vector2(0.95, -0.2)], ["alarm", Vector2(0.7, 0.0)], ["glad", Vector2(-0.2, -0.1)], ["worry", Vector2(0.0, 0.3)]]:
+		_put(Vector2(x, 20.0), 126.0, str(e[0]), e[1], 74)
 		_put(Vector2(x + 30.0, 200.0), 66.0, str(e[0]), e[1], 34, true)
-		x += 154.0
+		x += 128.0
 	x = 500.0
 	for i in 9:
 		_put(Vector2(x, 300.0), 80.0, "calm", Vector2(-1.0 + 0.25 * float(i), 0.0), 40)

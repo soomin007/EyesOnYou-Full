@@ -18,8 +18,8 @@ class Spot:
 	var tail: HBoxContainer = null
 	var _name: Label = null
 	var _shade: float = 0.0
-	var _frame: StyleBoxFlat
-	var _frame_on: StyleBoxFlat
+	var _frame: StyleBox
+	var _frame_on: StyleBox
 	var _name_box: StyleBoxFlat = null
 
 	func setup(title: String, risk_n: int, reward: String, fs: int, radius: float, marks: Array, chip: String) -> void:
@@ -28,11 +28,18 @@ class Spot:
 		r = radius
 		for st in ["normal", "hover", "focus", "pressed", "hover_pressed", "disabled"]:
 			add_theme_stylebox_override(st, StyleBoxEmpty.new())
-		_frame = UiKit.plate("normal")
-		_frame.draw_center = false
-		_frame.border_color = Color(UiKit.SOFT.r, UiKit.SOFT.g, UiKit.SOFT.b, 0.62)
-		_frame_on = UiKit.plate("focus")
-		_frame_on.draw_center = false
+		if UiKit.steel():
+			# 방 그림이 조작반의 창 속에 들어앉는다. 고른 방은 창 둘레의 등이 켜진다
+			_frame = SteelBox.of("well")
+			_frame_on = SteelBox.of("slot_on")
+		else:
+			var thin: StyleBoxFlat = UiKit.plate("normal")
+			thin.draw_center = false
+			thin.border_color = Color(UiKit.SOFT.r, UiKit.SOFT.g, UiKit.SOFT.b, 0.62)
+			_frame = thin
+			var on: StyleBoxFlat = UiKit.plate("focus")
+			on.draw_center = false
+			_frame_on = on
 		var m: UiMark = UiMark.of(reward, r * 0.98, UiKit.TEXT)
 		m.size = m.custom_minimum_size
 		m.position = _at() - m.size * 0.5
@@ -41,7 +48,7 @@ class Spot:
 		line = UiKit.row(gap)
 		if chip != "":
 			var c := PanelContainer.new()
-			c.add_theme_stylebox_override("panel", UiKit.plate("normal", 7.0, 1.0, UiKit.DANGER))
+			c.add_theme_stylebox_override("panel", UiKit.plate("normal", 7.0, 1.0, UiKit.DANGER) if not UiKit.steel() else SteelBox.of("slot", 7.0, 2.0))
 			c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			c.add_child(UiKit.label(chip, UiKit.NOTE, UiKit.DANGER, 1))
@@ -125,8 +132,14 @@ class Spot:
 			_name_box = UiKit.shade(0.0, 0.0, 0.66)
 			_name_box.set_corner_radius_all(4)
 		draw_style_box(_name_box, Rect2(line.position - Vector2(6.0, 1.0), line.size + Vector2(12.0, 2.0)))
-		draw_style_box(_frame_on if lit else _frame, Rect2(Vector2.ZERO, size))
-		draw_circle(_at(), r, UiKit.PLATE_HI if lit else UiKit.PLATE, true, -1.0, true)
+		if UiKit.steel():
+			draw_style_box(_frame, Rect2(Vector2.ZERO, size))
+			if lit:
+				draw_style_box(_frame_on, Rect2(Vector2.ZERO, size))
+			SteelBox.stamp(self, "round", _at(), Color.WHITE if lit else Color(0.72, 0.72, 0.74), r / 23.0)
+		else:
+			draw_style_box(_frame_on if lit else _frame, Rect2(Vector2.ZERO, size))
+			draw_circle(_at(), r, UiKit.PLATE_HI if lit else UiKit.PLATE, true, -1.0, true)
 		draw_arc(_at(), r - 1.5, 0.0, TAU, 48, UiKit.RISK[clampi(risk, 0, 3)], 4.25, true)
 
 # ── 길 ────────────────────────────────────────────────────

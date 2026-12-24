@@ -61,6 +61,14 @@ func _slide_to(v: float) -> void:
 	_track.queue_redraw()
 
 func _draw_track() -> void:
+	if UiKit.steel():
+		# 판에 파인 홈에 손잡이가 걸려 있다. 오른쪽으로 밀면 지나온 자리의 등이 켜진다
+		var x: float = lerpf(9.0, TRACK.x - 9.0, _k)
+		_track.draw_style_box(SteelBox.of("rail"), Rect2(0.0, 1.0, TRACK.x, TRACK.y - 2.0))
+		if _k > 0.3:
+			_track.draw_style_box(SteelBox.of("rail_on"), Rect2(6.0, TRACK.y * 0.5 - 5.0, x - 6.0, 10.0))
+		SteelBox.stamp(_track, "knob_on" if button_pressed else "knob", Vector2(x, TRACK.y * 0.5))
+		return
 	var r: float = TRACK.y * 0.5
 	var box := StyleBoxFlat.new()
 	box.set_corner_radius_all(int(r))

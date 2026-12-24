@@ -1635,7 +1635,7 @@ func _side_trip_case() -> void:
 	map.call("_on_button_pressed", 0)
 	stage = await _arrive(SceneRouter.STAGE)
 	await _side_trip(stage, "연습장으로 진입", FileAccess.get_file_as_bytes(SMOKE_RUN))
-	get_tree().current_scene.call("_on_tutor_pressed", false)
+	get_tree().current_scene.call("_start", false, false)
 	await _arrive(SceneRouter.BRIEFING)
 	_check("새 판을 시작하면 이어하기가 없다", not GameState.has_run() and not FileAccess.file_exists(SMOKE_RUN))
 	get_tree().current_scene.queue_free()
@@ -1916,7 +1916,7 @@ func _run_start_case() -> void:
 				(await _arrive(SceneRouter.TUTORIAL)).call("_finish_tutorial")
 			"튜토리얼을 건너뛴 판":
 				SceneRouter.go(get_tree(), SceneRouter.TITLE)
-				(await _arrive(SceneRouter.TITLE)).call("_on_tutor_pressed", false)
+				(await _arrive(SceneRouter.TITLE)).call("_start", false, false)
 			_:
 				SceneRouter.go(get_tree(), SceneRouter.CREDITS)
 				(await _arrive(SceneRouter.CREDITS)).call("_on_replay_pressed")
@@ -2101,6 +2101,7 @@ func _map_finger_case() -> void:
 	for hand in [1, 0]:
 		OrientationGuard.set("_touch_cached", hand)
 		map = await _open_map(1)
+		GameState.seen_enemies = BestiaryData.all_ids()   # 적을 만난 뒤에는 "권장 스킬" 줄이 더 붙는다. 가장 빽빽한 모습으로 잰다.
 		var over: Array = []
 		for row in Loc.ready_langs():
 			var code: String = str((row as Array)[0])
@@ -2114,9 +2115,11 @@ func _map_finger_case() -> void:
 					map.set("rival_rec_id", id if lured else "")
 					map.set("rival_rec_line", "이번에는 거짓말이 아닙니다. 정말입니다." if lured else "")
 					map.call("_refresh")
-					var more: float = (map.get("detail") as Control).get_combined_minimum_size().y - float(map.call("_panel_room"))
-					if more > 0.5:
-						over.append("%s %s%s +%d" % [code, id, " 유인" if lured else "", int(more)])
+					var need: Vector2 = (map.get("detail") as Control).get_combined_minimum_size()
+					var more: float = need.y - float(map.call("_panel_room"))
+					var side: float = need.x - ((map.get("panel") as Control).custom_minimum_size.x - (map.get("_pad") as Vector2).x * 2.0)
+					if more > 0.5 or side > 0.5:
+						over.append("%s %s%s 세로 %+d 가로 %+d" % [code, id, " 유인" if lured else "", int(more), int(side)])
 		Loc.use("ko")
 		_check("설명 판이 어느 말에서도 넘치지 않는다(%s)" % ("폰" if hand == 1 else "컴퓨터"), over.is_empty(), "%d곳 %s" % [over.size(), ", ".join(over.slice(0, 8))])
 	OrientationGuard.set("_touch_cached", was)

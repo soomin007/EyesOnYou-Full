@@ -146,11 +146,9 @@ func _on_title(sc: Node) -> void:
 		return
 	if _in_scene == 20:
 		sc.call("_on_start_pressed")
-	elif _in_scene == 40:
-		sc.call("_on_mode_pressed", case_id == "story")
 	elif _in_scene == 60:
 		_started = true
-		sc.call("_on_tutor_pressed", false)
+		sc.call("_start", case_id == "story", false)
 		GameState.current_stage = from_stage
 
 # ── 스테이지 ──────────────────────────────────────────────
