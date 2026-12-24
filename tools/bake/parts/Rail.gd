@@ -349,6 +349,7 @@ func haunch(x0: float, x1: float, y0: float, z0: float, r: float, o: Dictionary 
 # 터널의 단면을 받치는 뼈대 하나. 뒷벽의 기둥, 둥근 귀퉁이, 천장의 보가 한 몸이다. x 는 가운데, y0 은 천장, y1 은 바닥, z0 은 벽면이다.
 # 눈에 세로줄로 읽히므로 같은 간격으로 늘어놓지 않는다.
 # o: half(반 폭 11), thick(벽에서 나온 두께 13), r(귀퉁이의 반지름 70), z1(보가 앞으로 나온 끝 -4), steel(true 면 H형강을 이어 세운다), tint
+#    leg(기둥의 오른쪽 반 폭. 칸을 파낸 벽에 묻히는 뼈대는 줄여서 기둥이 칸 속으로 튀어나오지 않게 한다)
 #    cap(굽은 천장이 여기서 끝나면 잘린 끝이 보는 쪽. 1 오른쪽, -1 왼쪽), from(그 끝을 막는 면이 시작하는 깊이. 벽보다 앞으로 나온 기둥이 곁에 있으면 그 앞면의 z)
 func rib(x: float, y0: float, y1: float, z0: float, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
@@ -372,7 +373,7 @@ func rib(x: float, y0: float, y1: float, z0: float, o: Dictionary = {}) -> void:
 		return
 	var opt: Dictionary = {"tint": o.get("tint", Parts.CONC_DARK), "r": 1.4, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.9, 0.7), "takes": true}
 	var big: float = r + t
-	k.block(Vector3(x - w, y0 + big, z0), Vector3(x + w, y1, z0 + t), Kit.M.CONCRETE, opt)
+	k.block(Vector3(x - w, y0 + big, z0), Vector3(x + float(o.get("leg", w)), y1, z0 + t), Kit.M.CONCRETE, opt)
 	k.block(Vector3(x - w, y0, z0 + big), Vector3(x + w, y0 + t, z1), Kit.M.CONCRETE, opt)
 	haunch(x - w, x + w, y0, z0, big, opt.merged({"bore": r}))      # 뼈대 사이의 굽은 천장과 같은 깊이에서 썰려야 그림이 합쳐진다
 	settle(was)
