@@ -62,7 +62,7 @@ func zones() -> Dictionary:
 func beams() -> Array:
 	return [
 		# 광창에서 내려오는 한 줄기. 요람과 기둥의 뒤에서 겹치므로 둘이 빛을 등지고 또렷이 선다
-		{"name": "shaft", "from": Vector3(1100.0, TOP + 8.0, -470.0), "to": Vector3(1100.0, gy, -470.0), "wide": 15.0, "fog": 0.0009, "fog_lights": G.SKY, "behind": -240.0, "near": -240.0, "stop": -720.0, "eye": 1100.0, "order": [[-240.0, 1.0]]},
+		{"name": "shaft", "from": Vector3(1100.0, TOP + 8.0, -470.0), "to": Vector3(1100.0, gy, -470.0), "wide": 15.0, "fog": 0.0022, "fog_lights": G.SKY, "behind": -240.0, "near": -240.0, "stop": -720.0, "eye": 1100.0, "order": [[-240.0, 1.0]]},
 	]
 
 func rig() -> Dictionary:
@@ -94,6 +94,7 @@ func build(kit: RefCounted) -> void:
 	_under()
 	_leaves()
 	h.frost()
+	h.keep_clean()
 
 func _in(zone: String, sprite: String = "", kind: int = Kit.SOLID) -> void:
 	k.zone = zone
@@ -122,9 +123,7 @@ func _bay() -> void:
 	h.walk(Vector2(BAY.y - 44.0, DEEP + 44.0), Vector2(BAY.y - 44.0, BACK - 40.0), 772.0, Hangar.RAIL)
 	h.walk(Vector2(BAY.x + 44.0, DEEP + 44.0), Vector2(BAY.y - 44.0, DEEP + 44.0), 772.0, Hangar.RAIL)
 	# 짐이 드나드는 문. 닫혀 있다
-	k.card(DEEP + 14.0)
-	p.shutter(930.0, 1270.0, 930.0, gy - 1.0, DEEP + 11.0, Hangar.SLATE * 1.2)
-	k.uncard()
+	h.freight(930.0, 1270.0, 930.0, gy, DEEP + 5.0)
 
 func SOLE_() -> float:
 	return 0.7
@@ -164,7 +163,9 @@ func _rooms() -> void:
 	k.solid(Vector3(210.0, lid - 6.0, back), Vector3(620.0, lid, BACK - 27.0), Kit.M.PLAIN, wall.merged({"tint": Color(0.20, 0.22, 0.21)}, true), {"sides": "b"})
 	k.solid(Vector3(206.0, lid, back), Vector3(210.0, foot, BACK - 27.0), Kit.M.PLAIN, wall, {"sides": "r"})
 	k.solid(Vector3(620.0, lid, back), Vector3(624.0, foot, BACK - 27.0), Kit.M.PLAIN, wall, {"sides": "l"})
-	h.batten(Vector3(390.0, lid + 24.0, back + 74.0), 46.0, 56.0, Vector3(0.0, 1.0, 0.0), lid, {"group": G.ROOM, "inner": 62.0, "outer": 86.0, "shine": 5.0})
+	h.batten(Vector3(390.0, lid + 24.0, back + 74.0), 46.0, 44.0, Vector3(0.0, 1.0, 0.0), lid, {"group": G.ROOM, "inner": 62.0, "outer": 86.0, "shine": 5.0})
+	for e in [[300.0, 1.0], [346.0, -1.0], [492.0, 1.0]]:      # 보던 사람들이 일어난 자리 그대로 비뚤게 남은 의자
+		h.chair(float(e[0]), foot, back + 104.0, float(e[1]))
 	# 오른쪽 관측실. 불이 꺼져 있고 블라인드가 삐딱하게 멈췄다
 	k.solid(Vector3(1630.0, lid, BACK - 96.0), Vector3(1930.0, foot, BACK - 90.0), Kit.M.PLAIN, {"tint": Hangar.DUSK * 0.7, "takes": false}, {"sides": ""})
 	_in("wall")
@@ -195,6 +196,16 @@ func _sides() -> void:
 	k.solid(Vector3(2208.0, TOP - 60.0, BACK - 30.0), Vector3(2600.0, gy, 6.0), Kit.M.PLAIN, {"tint": Hangar.DUSK, "takes": false}, {"sides": ""})
 	h.clad(Vector2(0.0, 6.0), Vector2(0.0, BACK), TOP + SOLE_(), gy, [[TOP + 6.0, 250.0, [0.5]], [250.0, 520.0, [0.36]], [520.0, 790.0, [0.62]], [790.0, 1060.0, [0.4]], [1060.0, gy - 0.7, [0.3, 0.72]]], Hangar.SLATE * 0.86)
 	h.clad(Vector2(2200.0, BACK), Vector2(2200.0, 6.0), TOP + SOLE_(), gy, [[TOP + 6.0, 210.0, [0.44]], [210.0, 480.0, [0.62]], [480.0, 760.0, [0.38]], [760.0, 1010.0, [0.56]], [1010.0, gy - 0.7, [0.34, 0.7]]], Hangar.SLATE * 0.86)
+
+	# 요원이 들어온 문. 왼쪽 끝 벽의 발치에 있고 위에 등이 하나 켜져 있다
+	h.side_door(0.0, gy, -214.0, -150.0, 1.0)
+	k.kind = Kit.LENS
+	k.solid(Vector3(0.0, gy - 118.0, -200.0), Vector3(4.0, gy - 112.0, -164.0), Kit.M.LAMP, {"tint": Hangar.LIT, "b": Vector4(5.0, 0.0, 0.0, 0.0)}, {"sides": "r"})
+	k.kind = Kit.SOLID
+	k.rect_light(Vector3(10.0, gy - 111.0, -182.0), Vector3(0.0, 0.0, 17.0), Vector3(2.4, 0.0, 0.0), Vector3(0.34, 0.94, 0.06), Hangar.ICE, 170.0, 66.0, 88.0, G.LAMP)
+	# 오른쪽 끝 벽을 따라 오르내리는 굵은 관 셋. 바닥 밑의 기계실에서 올라와 천장으로 나간다
+	for e in [[-236.0, 17.0], [-196.0, 11.0], [-150.0, 22.0]]:
+		h.riser(2200.0 - float(e[1]) - 7.0, float(e[0]), float(e[1]), TOP, gy)
 
 # ── 요람과 정비탑 ─────────────────────────────────────────
 
@@ -227,18 +238,18 @@ func _perch(x: float, y: float, cols: Array, z: float = POST, o: Dictionary = {}
 
 func _towers() -> void:
 	_in("near")
-	h.legs([250.0, 400.0], 690.0, gy, POST, [[700.0, 920.0], [980.0, 1196.0]])
+	h.legs([250.0, 400.0], 664.0, gy, POST, [[700.0, 920.0], [980.0, 1196.0]])
 	_perch(300.0, 668.0, [250.0, 400.0])
 	_perch(340.0, 952.0, [250.0, 400.0])
-	h.legs([655.0, 745.0], 622.0, gy, POST, [[640.0, 780.0], [780.0, 920.0]])
+	h.legs([655.0, 745.0], 596.0, gy, POST, [[640.0, 780.0], [780.0, 920.0]])
 	_perch(700.0, 600.0, [655.0, 745.0])
 	_perch(560.0, 812.0, [655.0])
 	_perch(820.0, 940.0, [745.0])
-	h.legs([1455.0, 1545.0], 622.0, gy, POST, [[640.0, 780.0], [930.0, 1070.0], [1070.0, 1200.0]])
+	h.legs([1455.0, 1545.0], 596.0, gy, POST, [[640.0, 780.0], [930.0, 1070.0], [1070.0, 1200.0]])
 	_perch(1500.0, 600.0, [1455.0, 1545.0])
 	_perch(1640.0, 812.0, [1545.0])
 	_perch(1290.0, 960.0, [1455.0], POST, {"drop": 176.0})
-	h.legs([1790.0, 2010.0], 690.0, gy, POST, [[700.0, 900.0]])
+	h.legs([1790.0, 2010.0], 664.0, gy, POST, [[700.0, 900.0]])
 	_perch(1900.0, 668.0, [1790.0, 2010.0])
 	_perch(1760.0, 940.0, [1790.0])
 	_perch(2060.0, 952.0, [2010.0])
@@ -291,18 +302,21 @@ func _lights() -> void:
 			k.solid(a, a + Vector3(136.0, 3.0, 144.0), Kit.M.LAMP, {"tint": Hangar.LIT, "b": Vector4(5.0, 0.0, 0.0, 0.0), "r": 0.1}, {"sides": "b"})
 			k.kind = Kit.SOLID
 	k.solid(Vector3(872.0, TOP - 1.0, -706.0), Vector3(1328.0, TOP + 16.0, -696.0), Kit.M.PLAIN, {"tint": Hangar.NAVY, "takes": false}, {"sides": ""})
-	k.rect_light(Vector3(1100.0, TOP + 7.0, -390.0), Vector3(212.0, 0.0, 0.0), Vector3(0.0, 0.0, 300.0), Vector3(0.0, 1.0, 0.0), Hangar.ICE, 30.0, 5.0, 11.0, G.SKY)
+	k.rect_light(Vector3(1100.0, TOP + 7.0, -390.0), Vector3(212.0, 0.0, 0.0), Vector3(0.0, 0.0, 300.0), Vector3(0.0, 1.0, 0.0), Hangar.ICE, 44.0, 5.0, 10.0, G.SKY)
 	k.rect_light(Vector3(1100.0, TOP + 7.0, -390.0), Vector3(212.0, 0.0, 0.0), Vector3(0.0, 0.0, 300.0), Vector3(0.0, 1.0, 0.0), Hangar.ICE, 2.2, 62.0, 88.0, G.GLOW)
 	_in("wall")
 	# 천장과 벽이 만나는 홈의 등. 벽의 위쪽이 밝고 아래로 갈수록 어두워진다
 	se.cove(16.0, 726.0, TOP, BACK, 70.0, G.WASH)
 	se.cove(1474.0, 2184.0, TOP, BACK, 58.0, G.WASH)
 	# 벽 통로 밑의 형광등. 사물함과 걸이와 바닥의 안쪽을 비춘다
-	for e in [[128.0, 60.0], [566.0, 52.0], [1640.0, 40.0], [2060.0, 64.0]]:
+	for e in [[128.0, 104.0], [566.0, 88.0], [1640.0, 78.0], [2060.0, 106.0]]:
 		p.tube(Vector3(float(e[0]), GALLERY + 12.0, BACK + 34.0), 40.0, float(e[1]), G.LAMP, Hangar.ICE)
+	# 사물함과 걸이 사이의 벽등. 물건의 바로 위에 두면 그 윗면이 밝은 줄이 되어 디딜 턱으로 읽힌다
+	for e in [[330.0, 1010.0, 92.0], [672.0, 990.0, 60.0], [1658.0, 1004.0, 76.0], [2120.0, 984.0, 86.0]]:
+		h.hooded(Vector3(float(e[0]), float(e[1]), BACK + 5.0), 34.0, float(e[2]), G.LAMP)
 	_in("near")
-	for y in [66.0, 640.0]:
-		h.fill(-200.0, 2400.0, float(y), 0.17, {"group": G.FILL, "col": Hangar.ICE})
+	for e in [[66.0, 0.17], [660.0, 0.27]]:
+		h.fill(-200.0, 2400.0, float(e[0]), float(e[1]), {"group": G.FILL, "col": Hangar.ICE})
 
 # ── 바닥 밑 ───────────────────────────────────────────────
 
@@ -319,5 +333,5 @@ func _leaves() -> void:
 		_in("leaf", "leaf_l" if float(side) < 0.0 else "leaf_r", Kit.MOVER)
 		h.gate(STAGE.x, STAGE.y, 0.0, float(side), Hangar.SLATE, "")
 	_in("leaf")
-	k.rect_light(Vector3(STAGE.x, STAGE.y - 190.0, 250.0), Vector3(280.0, 0.0, 0.0), Vector3(0.0, 40.0, 40.0), Vector3(0.0, 0.74, -0.67), Hangar.ICE, 30.0, 62.0, 88.0, G.LEAF)
+	k.rect_light(Vector3(STAGE.x, STAGE.y - 190.0, 250.0), Vector3(280.0, 0.0, 0.0), Vector3(0.0, 40.0, 40.0), Vector3(0.0, 0.74, -0.67), Hangar.ICE, 2.6, 52.0, 84.0, G.LEAF)
 	_in("near")

@@ -1,5 +1,5 @@
 {
- "exposure": 1.7,
+ "exposure": 2.35,
  "white": [
   0.99,
   1.0,
@@ -26,7 +26,8 @@
    "gain": 1.0
   },
   "deep": {
-   "sharp": 0.1
+   "sharp": 0.1,
+   "exposure": 1.95
   },
   "wall": {
    "sharp": 0.3
