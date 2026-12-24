@@ -3,7 +3,7 @@
     python tools/night_play.py log  <길 이름 또는 할 일> [--from 1] [--hp 9]        그림 없이 빠르게. 무슨 일이 있었는지 적는다
     python tools/night_play.py pics <폴더> <길 이름 또는 할 일> [--film 0,600,30] [--size 1600x740] [--touch] [--sheet 묶음.jpg]
     python tools/night_play.py cards [--out 폴더] [--size 1600x740] [--touch] [--sheet 묶음.jpg]    첫 화면에서 시작해 안내와 끝 화면을 지나 메인 메뉴까지 나간다
-    python tools/night_play.py check                                              살피며 가는 길이 모두 한 번도 쓰러지지 않고 출구에 닿는지 본다
+    python tools/night_play.py check                                              살피며 가는 길이 모두 한 번도 쓰러지지 않고 출구에 닿는지, 규칙이 말한 대로 도는지 본다
     python tools/night_play.py odds [--runs 12] [--logs 폴더]                     보이면 쏘고 앞으로 가기만 하는 사람을 여러 판 흉내 내어, 만남마다 몇 번 쓰러지는지 센다
 """
 from __future__ import annotations
@@ -29,6 +29,13 @@ WAYS: dict[str, str] = {
     "over": """wait 1; chase 0 3; hop 560; until floor 2; hop 700; until floor 2; go 1300; go 1384; until floor 2; hop 1470; until floor 2; hop 1600; until floor 2; go 1800; until toward 3 9; until away 3 9;
         hop 2050; until floor 2; chase 3 5; go 2330; hop 2490; until floor 2; hop 2610; until floor 2; hop 2740; until floor 2; go 2790; face r; until lamp 6; tap attack; wait 0.1; go 2700; face r; until close 6 350 9; go 2870; until man 3; tap attack;
         wait 0.2; go 2700; face r; until toward 6 4; until away 6 14; until past 6 3060 6; go 2890; chase 6 9; go 3400; wait 2; go 3530; wait 0.5""",
+}
+
+# 규칙 하나씩. 설계 문서에 적은 대로 정말 그런지 본다.
+RULES: dict[str, str] = {
+    "등 뒤에서 쏘면 멀리서도 한 발에 쓰러진다": "wait 1; put 170 600; until man 2; tap attack; wait 0.5; expect dead 0 0; expect shots 1 0",
+    "마주 보고 쏘면 두 발을 버틴다": "wait 1; put 1040 600; until man 2; tap attack; wait 0.3; expect alive 1 2 0; until dead 1 4; expect shots 1 0",
+    "경비는 총소리를 듣고 한 박자 뒤에 돌아본다": "wait 1; put 1384 600; face l; tap attack; expect mood 2 UNAWARE 0; wait 0.12; expect mood 2 UNAWARE 0; wait 0.4; expect mood 2 SEEKING 0",
 }
 
 
@@ -134,6 +141,11 @@ def main() -> int:
             good = "출구 닿음, 쓰러진 횟수 0," in last and "SCRIPT ERROR" not in log
             bad += not good
             print("PASS" if good else "FAIL", name, last)
+        for name, (rc, log) in zip(RULES, ex.map(lambda n: _go(RULES[n], a), RULES)):
+            lost = [ln.split("[NIGHT] ", 1)[1] for ln in log.splitlines() if "FAIL:" in ln or "SCRIPT ERROR" in ln]
+            good = not lost and "PASS:" in log and "[NIGHT] DONE" in log
+            bad += not good
+            print("PASS" if good else "FAIL", name, " / ".join(lost))
     return 1 if bad else 0
 
 

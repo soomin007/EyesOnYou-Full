@@ -204,6 +204,7 @@ func _walk_home(speed: float) -> void:
 	if way == 0:
 		return
 	e.dir = way
+	e.stairs.climbing = e.home.y < e.global_position.y - 8.0
 	if (e.is_on_floor() and not e.has_ground_ahead(way)) or (e.is_on_wall() and e.get_wall_normal().x * float(way) < 0.0):
 		e.senses.settle_here()
 		return
@@ -216,6 +217,7 @@ func _walk_seek() -> void:
 	if way == 0 or not e.is_on_floor():
 		return
 	e.dir = way
+	e.stairs.climbing = e.senses.seek_at.y < e.global_position.y - 8.0
 	if not e.has_ground_ahead(way) or (e.is_on_wall() and e.get_wall_normal().x * float(way) < 0.0):
 		e.senses.look_round()
 		return

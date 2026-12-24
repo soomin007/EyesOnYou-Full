@@ -101,6 +101,7 @@ var invuln: float = 0.0
 # 매 물리틱 세팅(칠해진 칸 x밴드 안), 칸 안에서 ▼ 홀드 + 이동 입력 없음이면 hiding.
 # 몸을 뒤 공간으로 물리는 연출(작아지고 어두워짐)은 _update_visual의 _hide_k 램프가 담당.
 # 빔(SweepBeam)·열차(TrainHazard)의 세이프 판정 조건 = 밴드 안 + hiding.
+var stairs: Flight.Feet = Flight.Feet.new()      # 계단을 딛는 발. 그림(HumanRig)도 이것을 읽어 발을 디딤판에 놓는다
 var hide_zone: bool = false
 var hiding: bool = false
 var _hide_k: float = 0.0
@@ -232,7 +233,11 @@ func _physics_process(delta: float) -> void:
 	_handle_input(delta)
 	_apply_gravity(delta)
 	var fall_v: float = velocity.y   # 착지 먼지용 · move_and_slide가 지우기 전의 낙하 속도
+	if not Flight.live.is_empty():
+		stairs.before(self)
 	move_and_slide()
+	if not Flight.live.is_empty():
+		stairs.after(self)
 	_ride_moving_platform(delta)
 	var on_floor_now: bool = is_on_floor()
 	# 착지 SFX · 공중에서 지면으로 전이된 순간 한 번. 짧은 hop은 step과 비슷해서
@@ -439,6 +444,11 @@ func _handle_input(delta: float) -> void:
 func _try_drop_through() -> void:
 	if not is_on_floor():
 		return
+	if stairs.on != null:
+		stairs.on = null
+		position.y += 6.0
+		velocity.y = maxf(velocity.y, 80.0)
+		return
 	# 직전 move_and_slide의 충돌 결과에서 발 밑이 one-way 플랫폼인지 검사
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i)
@@ -564,6 +574,9 @@ func _spawn_bullet(idx: int, total: int) -> void:
 		b.angle = (float(idx) - center) * step
 	if NightRules.on:
 		b.angle += NightRules.stage.aim.angle      # VEIL 이 겨눠 준 각
+		b.swift = true
+		b.speed_mult = NightRules.BOLT / Bullet.BASE_SPEED
+		b.lifetime_mult = Bullet.BASE_SPEED / NightRules.BOLT       # 빨라져도 닿는 거리는 그대로다
 	var muzzle_x: float = ATTACK_MUZZLE_X * float(facing)
 	var muzzle_y: float = ATTACK_MUZZLE_Y
 	b.global_position = global_position + Vector2(muzzle_x, muzzle_y)
