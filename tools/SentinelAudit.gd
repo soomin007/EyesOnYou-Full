@@ -32,7 +32,7 @@ extends Node
 #   ① 필수 출처는 체류 시간 게이트(부족하면 SKIP) + dmg>0 피격만 src · 열 방출 귀속은 틱 프레임 + 기하 미러.
 # 헤드리스 함정 대응(known_issues): Stage 단독 부팅 paused 잔존 → add_child 직후 paused=false · 시간 대기는 전부
 # create_timer/물리 dt 누적 · 하니스는 노드를 스폰하지 않는다(_arm_self_destruct 직접 호출은 physics_frame await 뒤 =
-# 콜백 밖) · 씬 전환 차단(playground_active + death_transition_enabled=false + _death_beat_active=true +
+# 콜백 밖) · 씬 전환 차단(playground_active + death_transition_enabled=false + AuditRuns.outlive_death +
 # killed.disconnect(director._on_boss_killed) + seen_enemies 전종) · bool(null) 금지(get() 결과는 == true 비교).
 
 const AuditRuns = preload("res://tools/AuditRuns.gd")
@@ -292,7 +292,7 @@ func _boot_lab(b: Dictionary, phase_reached: int = 0, story: bool = false, start
 		await get_tree().process_frame   # restore_phase의 deferred 소환 완료
 	var p: Node = get_tree().get_first_node_in_group("player")
 	stage.set("death_transition_enabled", false)
-	stage.set("_death_beat_active", true)    # 사망 박자·오버레이 진입 차단(사망은 p.damaged 시점 hp<=0으로 센다)
+	AuditRuns.outlive_death(p)               # 사망 박자·오버레이 진입 차단(사망은 p.damaged 시점 hp<=0으로 센다)
 	# reveal 컷씬 차단 · killed는 하니스가 직접 받는다.
 	var cb: Callable = Callable(sd, "_on_boss_killed")
 	if boss.has_signal("killed") and boss.is_connected("killed", cb):

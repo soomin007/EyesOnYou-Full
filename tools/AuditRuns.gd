@@ -55,6 +55,13 @@ func read(label: String, start: int, st: RefCounted) -> bool:
 		st.set(str(k), d[k])
 	return true
 
+# 요원이 쓰러져도 판을 이어 가게, 쓰러짐을 듣는 쪽을 모두 뗀다(사망 박자와 사망 화면).
+# 방의 "쓰러지는 중" 표시(_death_beat_active)를 켜서 막으면 안 된다. 보스전은 그 표시를 보고 단계를 넘기지 않으므로, 라이벌의 감사가
+# 2026-12-23 부터 하루 동안 셋째 단계를 한 번도 보지 못하고도 통과로 적혔다.
+static func outlive_death(p: Node) -> void:
+	for c in p.get_signal_connection_list("died"):
+		p.disconnect("died", (c as Dictionary)["callable"] as Callable)
+
 # 판마다 잰 수가 lo 에서 hi 사이인 판이 절반을 넘는가. 패턴을 몇 번 보았는가처럼 판마다 따로 세는 것에 쓴다.
 static func most(vals: Array, lo: int, hi: int = 1 << 30) -> bool:
 	var n: int = 0

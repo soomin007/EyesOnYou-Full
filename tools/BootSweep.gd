@@ -10,7 +10,7 @@ extends Node
 # 실패 시 [BOOT] FAIL 줄 + 종료 코드 1. 스크립트 에러 자체는 콘솔의 SCRIPT ERROR로 드러난다.
 # 맵을 띄우기 전에 scripts/ 의 모든 파일을 한 번씩 읽는다. --import 는 다른 화면에서만 쓰는 파일의 오류를 놓친다.
 # BOOT_SCRIPTS=1 이면 파일만 읽고 끝낸다(2초).
-# EOY_TEX=1 이면 그 방에서 불러 쓴 구운 그림이 모두 미리 받을 목록(RoomPages.needs)에 있는지도 본다. 웹에서는 빠진 것이 예전 그림으로 나온다.
+# 새 그림이 켜져 있으면(EOY_TEX=0 이 아니면) 그 방에서 불러 쓴 구운 그림이 모두 미리 받을 목록(RoomPages.needs)에 있는지도 본다. 웹에서는 빠진 것이 예전 그림으로 나온다.
 
 func _ready() -> void:
 	GameState.persist_blocked = true   # 하니스 의무 플래그

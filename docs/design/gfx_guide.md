@@ -89,7 +89,7 @@ python tools/hidden_desktop.py --timeout 60 --env SHOT_ONLY=route_back_alley -- 
 
 ## 3D 로 지어 구운 방
 
-화물 승강기 첫 방(`route_freight_lift:0`)은 메시로 그리지 않고 3D 로 지어 빛까지 계산한 그림을 쓴다. 환경 변수 `EOY_TEX=1` 일 때만 나오고, 없으면 예전 그림 그대로다. 판정과 배치 자료는 같은 것을 읽는다.
+훈련장과 막 1의 방, 그리고 막 2부터 차례로 바꾸는 방은 메시로 그리지 않고 3D 로 지어 빛까지 계산한 그림을 쓴다. 어느 방이 바뀌었는지는 `baked_rooms.md` 의 표에 있다. 환경 변수 `EOY_TEX=0` 을 주면 모두 예전 그림으로 나온다(웹에서는 주소 끝에 `?tex=0`). 판정과 배치 자료는 어느 쪽이든 같은 것을 읽는다.
 방을 새로 짓는 사람은 `baked_rooms.md`를 먼저 읽는다. 무엇을 어떤 함수로 짓는지와 합격 기준이 거기에 있다. 여기에는 도구와 비용, 색과 빛에서 지킬 것을 적는다.
 
 | 파일 | 하는 일 |
@@ -154,6 +154,8 @@ python tools/bake/bake.py seams freight_lift_0                           # 게�
 | `tools/bake/gl/matter_street.comp`, `shape_street.comp` | 위의 부품이 쓰는 재질과 도형의 계산. 이 재질을 하나라도 쓴 방만 이 셰이더로 굽는다. |
 | `tools/bake/start_room.py` | 이 절에 적힌 토막으로 방의 첫 모습을 만든다. |
 | `tools/bake/compare.py` | 지은 방을 정답 그림과 색으로 견줘, 크게 다른 자리를 표 한 장에 모은다. |
+| `tools/bake/fit.py` | 구워 둔 그림이 지금 코드가 짓는 방과 맞는지 본다. 전에 구운 방을 다시 묶기 전에 꼭 돌린다. |
+| `tools/bake/plandiff.py` | 방을 고친 뒤 새로 구워야 할 그림만 고른다. |
 | `tools/bake/holes.py` | 옆면이나 윗면이 구워지지 않아 뒤가 비치는 자리를 먼 것까지 포함해 찾고, 방의 자리로 적는다. |
 | `tools/bake/rooms/zz_*.gd` | 부품을 늘어놓은 진열용 방. 부품 하나가 어떻게 생겼는지 볼 때 굽는다. 게임에는 나오지 않는다. |
 
@@ -554,7 +556,16 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 | `panels(이음매의 x들, y0, y1, z, 뚫을 네모들)`, `sash(x0, x1, y0, y1, z, 세로 살, 가로 살)`, `steel(a, b, 반 너비, 반 두께)` | 강판 벽, 유리벽의 틀, 굵은 H 형강 |
 | `mast_deck(기둥 x, x0, x1, y, foot, head)`, `scissor(x0, x1, y, foot)`, `hung(x0, x1, y, 천장, 막대의 x들)` | 기둥에 매달린 점검 발판, 가위처럼 접히는 작업대, 천장에 매단 창살 발판 |
 | `batten(자리, 반 길이, 세기, 비추는 쪽, 천장)`, `gauge(자리, r, 바늘)`, `pilot(자리, 켜짐)` | 형광등, 계기, 작은 표시등 |
+| `exchanger(x0, x1, y, z, r, {tint, ends, head, seams, straps, beds})`, `far_shell(x0, x1, y, z, r, 땅, 받침의 x들, 재질)` | 누운 원통 열교환기와, 안개 속에 멀리 누운 통. 양 끝은 볼트로 문 덮개(`"flat"`)나 둥근 경판(`"dome"`)이다 |
+| `cradle(x, y, z, r, 받침 위, foot)`, `stack(x, y0, y1, z, r)` | 통을 받치는 안장과 콘크리트, 포개 놓은 두 통 사이의 받침 |
+| `sight(x, y, z, r, {water, power})`, `vanes(x, y, z, r)` | 통에 낸 점검창과 그 속에서 물살에 도는 바람개비. 바람개비는 움직이는 그림에 따로 짓는다 |
+| `flanged(x, y, z, r, 색)`, `hand_valve(자리, r, 관이 가는 쪽)`, `highbay(자리, r, 세기, 천장)` | 관을 맞문 플랜지, 손잡이 바퀴가 달린 밸브, 높은 천장의 등 |
+| `scroll(x, y, z, r, 두께, 토출관이 닿는 높이, foot)`, `receiver(x, y, foot, z, r, {to, bands})`, `blank(x, y, z, r, 색)` | 바닥에 선 원심 송풍기, 네 다리로 선 공기 탱크, 쓰지 않는 구멍을 막은 철판 |
+| `slant(a, b, y0, y1, 재질, o)`, `walk(a, b, y, 난간 색)`, `arm_deck(x0, x1, y, 보의 x들, 보가 박힌 z)` | 비스듬히 선 벽 한 면, 벽을 따라 도는 점검 통로 한 토막, 벽이나 받침에서 뻗은 보가 드는 발판 |
+| `culvert(map, 등, 채움 빛, {piers, lamps, wet, tints, drains})`, `sump(map, 등, 채움 빛, [구덩이의 왼쪽, 오른쪽, 뒷벽], {piers, lamps, pools, valves})` | 바닥 밑이 물이 고이는 배수로인 것과, 덕트와 깊은 구덩이와 배수관이 이어지는 것 |
 | `tower(x0, x1, y0, foot, z0, z1, 칸, 색)`, `undercroft(map, 등, 채움 빛, {piers, lamps, valves})` | 먼 마당의 냉각탑, 바닥 밑의 통로 |
+
+발판과 다리의 밑은 `Cool.SOLE`(0.7px)만큼 바닥에서 띄우고, 천장에 매단 것은 천장에서 그만큼 내린다. 바닥 속으로 묻으면 두 그림이 서로를 꿰뚫어 잘게 나뉜다. 바닥 밑은 세 방이 모두 다르다. 새 방을 지을 때 `undercroft`, `culvert`, `sump` 가운데 앞뒤 방과 다른 것을 고른다.
 
 **밤하늘과 먼 풍경(`Night.gd`)**
 
@@ -651,6 +662,8 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 벽돌은 모르타르가 [먼저 삭고](https://www.buildingscience.com/sites/default/files/migrate/pdf/BSI-011_Small_Sacrifices_rev.pdf), 서리 피해는 [땅 가까이에 몰리고](https://www.designingbuildings.co.uk/wiki/Frost_attack), 소금기는 [물이 마르는 자리에 남는다](https://www.greenbuildingadvisor.com/article/efflorescence-water-damage-building-science-podcast). 역의 타일은 뉴욕 [Chambers St 역](https://untappedcities.com/?p=413736)처럼 물이 샌 자리부터 덩어리로 떨어진다. 젖은 땅이 어두워지고 거울처럼 비치는 것은 [Lagarde의 관찰](https://seblagarde.wordpress.com/2012/12/10/observe-rainy-world/)을, 골함석이 자른 끝과 겹친 자리부터 녹스는 것은 [NSW 유산 관리 안내](https://www.environment.nsw.gov.au/sites/default/files/heritage-maintenance-corrugated-roofing-information-sheet.pdf)를 따랐다. 도시 위의 구름이 하늘보다 밝은 까닭은 [도시의 빛을 되비추기 때문](https://pmc.ncbi.nlm.nih.gov/articles/PMC3047560)이다.
 
 치수는 [비계 한 단 2.0 m](https://scaffmag.com/scaffolders-resource/tube-fitting/independent-tied-scaffolds/), [울타리 높이 2.4 m와 눈 50 mm](https://www.spc.int/sites/default/files/tenderfiles/2022-12/Annex%20to%20Scope%20of%20Works%20-%20Fencing%20Specs.pdf), 궤간 1435 mm, [객차 19.5 x 3.12 x 3.8 m](https://en.wikipedia.org/wiki/Seoul_Metropolitan_Subway_rolling_stock), [볼류트 펌프의 케이싱](https://ksb.com/en-global/centrifugal-pump-lexicon/article/volute-casing-pump-1117514), [이동식 파쇄기의 몸](https://metso.com/globalassets/portfolio/lokotrack-lt-series/leaflet-lokotrack-lt106-product-spread-4298-11-23-en-agg.pdf)에서 가져왔다. 승용차, 침목, 승강장의 높이, 벽돌, 모래주머니의 크기는 출처를 찾지 못해 흔히 알려진 값을 썼다.
+
+냉각동은 도는 시설의 속이라 기계실과 발전소를 보고 지었다. 둥근 구멍을 콘크리트에 바로 뚫은 팬 자리와, 고칠 팬을 레일로 옆에 빼고 짝이 되는 팬을 들이는 방식은 [머지 강 밑 터널의 환기소](https://www.gracesguide.co.uk/Queensway_Tunnel)에서 가져왔다. 누운 통의 크기와 배열은 [개빈 발전소의 급수 가열기](https://people.ohio.edu/urieli/thermo/Applied/Chapt.7_11/SteamPlant/Gavin_pics/Closedfwheaters.html)를 보고 잡았다. 안장 하나는 붙박이고 다른 하나는 통이 더워져 늘어날 때 미끄러진다는 것은 [기술자들의 문답](https://eng-tips.com/threads/positioning-of-fixed-and-sliding-saddles-for-a-horizontal-shell-amp-tube-heat-exchanger.450163)의 요약에서 읽었다. 가위식 작업대, 점검창의 바람개비, 공기 탱크의 치수는 출처를 찾지 못해 흔히 알려진 모양을 썼다.
 
 ### 아직 없는 부품
 
@@ -784,7 +797,7 @@ python tools/hidden_desktop.py --timeout 200 --env SCEN_OUT=<폴더> -- --headle
 
 ### 3D 로 구운 인물
 
-요원, 정찰병, 방패병, 저격수, 자폭병, 유탄병, 호출병은 환경 변수 `EOY_TEX=1` 을 주고 띄우면 3D 로 만들어 구운 부품으로 나온다. 주지 않으면 예전 그림이고 화면이 점 하나까지 같다. 스위치는 `scripts/gfx/TexLook.gd` 하나다. 뼈와 자세와 주인과의 약속은 위에 적은 그대로다. 겉모습만 바뀌며, 인물 하나가 그리기 호출 하나인 것도 같다.
+요원, 정찰병, 방패병, 저격수, 자폭병, 유탄병, 호출병은 3D 로 만들어 구운 부품으로 나온다. 환경 변수 `EOY_TEX=0` 을 주고 띄우면 예전 그림이고, 그때의 화면은 바꾸기 전과 점 하나까지 같다. 스위치는 `scripts/gfx/TexLook.gd` 하나다. 뼈와 자세와 주인과의 약속은 위에 적은 그대로다. 겉모습만 바뀌며, 인물 하나가 그리기 호출 하나인 것도 같다.
 
 정예, 황금 개체, 위장한 적, 도감과 지도의 작은 그림은 같은 리그를 쓰므로 따로 고칠 것이 없다. 제목과 엔딩의 삽화에 서 있는 요원은 `TitleArt.agent` 가 그리는 뒷모습이라 이 스위치와 관계가 없다. 잔류 탈출 길가의 배웅 실루엣(`DrawnWatcher`)은 일부러 옛 렌더처럼 그린 것이라 그대로 둔다. 라이벌은 사람의 몸이 없고 눈 초상화와 안테나와 코어로만 나온다.
 
@@ -842,13 +855,13 @@ python tools/hidden_desktop.py --timeout 200 --env SCEN_OUT=<폴더> -- --headle
 - 제 몸에서 방전과 불꽃이 나는 기계는 셰이더의 `calm`을 0.15에서 0.5로 둔다. 1이면 가까운 폭발에 눈이 부신 것으로 쳐서 몸이 어둠에 잠긴다.
 - 광택이 0.6을 넘는 쇠는 어두운 방에서 시커멓다. 넓은 판은 칠한 강판으로 하고 맨 쇠는 볼트와 축에만 쓴다.
 - 무엇에 붙어 있는지 보여 준다. 벽이 없는 방 가장자리의 포탑과 등에는 다리나 까치발을 단다. 방마다 바닥과 벽까지의 거리를 재어 고른다(`BulletTrap.gd`).
-- 새 기계는 방마다 미리 받을 목록에 넣는다. 방 자료의 열쇠로 놓는 것은 `RoomPages.GEAR`에, 코드가 놓는 것은 `ALSO`에 적는다. `EOY_TEX=1 python tools/qa.py --only boot,bosses`가 빠진 것을 찾아낸다.
+- 새 기계는 방마다 미리 받을 목록에 넣는다. 방 자료의 열쇠로 놓는 것은 `RoomPages.GEAR`에, 코드가 놓는 것은 `ALSO`에 적는다. `python tools/qa.py --only boot,bosses`가 빠진 것을 찾아낸다.
 
 파일은 열하나를 더해 2.15MB이다. 드론이 0.03MB로 가장 작고 SENTINEL이 0.36MB, 거짓 VEIL이 0.41MB이다. 기계는 굴곡을 굵게 끊지 않고 그대로 담는다. 넓은 철판은 아주 천천히 휘어 있어서, 끊으면 빛이 갈리는 자리에 네모난 얼룩이 생긴다. 겉이 거친 잔해만 인물처럼 끊는다(`ROUGH`).
 
 ## 3D 로 구운 장치
 
-문, 관문, 레버, 셔터, 엄폐물, 움직이는 발판, 컨베이어, 단말, 줍는 것도 `EOY_TEX=1` 일 때 3D 로 지어 구운 그림으로 나온다. 스위치를 끄면 예전 그림이 점 하나까지 그대로 나온다. 판정과 움직임은 어느 쪽이든 같다.
+문, 관문, 레버, 셔터, 엄폐물, 움직이는 발판, 컨베이어, 단말, 줍는 것도 3D 로 지어 구운 그림으로 나온다. 스위치를 끄면(`EOY_TEX=0`) 예전 그림이 점 하나까지 그대로 나온다. 판정과 움직임은 어느 쪽이든 같다.
 
 장치는 두 갈래로 굽는다. 문틀, 레일, 셔터의 집, 배관, 단말의 몸처럼 움직이지도 바뀌지도 않는 것은 방을 구울 때 방과 함께 굽는다. 그래야 방의 진짜 빛과 그림자를 받고 벽에 붙은 자리가 어긋나지 않는다. 문짝, 셔터의 날, 엄폐물, 손잡이, 등, 줍는 것처럼 움직이거나 부서지거나 켜지는 것은 빛을 뺀 조각으로 구워 두고, 게임이 그 자리의 방 빛을 셈해 비춘다.
 
@@ -922,7 +935,7 @@ func rig() -> Dictionary:
 - 바닥에 납작하게 깔린 문턱과 덮개판은 `_floor()`와 `k.close()` 사이에 짓는다. 두께는 0.6px 안팎으로 얇게 한다. 두꺼우면 그 앞면이 바닥의 윗면 그림에 검은 줄로 남아 앞에 있는 것을 덮는다.
 - 벽에서 뻗은 팔이나 함에 장치를 다는 경우에는 팔의 앞 끝을 z -6 보다 앞까지 낸다. 뒤에서 끝내면 화면 끝에서 장치와 떨어져 보인다.
 
-새 붙박이는 방 하나를 거칠게 구워 카메라를 왼쪽, 가운데, 오른쪽에 놓고 본다. 가운데에서만 보면 어긋난 것이 드러나지 않는다. 굽는 데 20초, 찍는 데 6초쯤 걸린다. 찍을 때는 `EOY_TEX=1` 을 준다.
+새 붙박이는 방 하나를 거칠게 구워 카메라를 왼쪽, 가운데, 오른쪽에 놓고 본다. 가운데에서만 보면 어긋난 것이 드러나지 않는다. 굽는 데 20초, 찍는 데 6초쯤 걸린다.
 
 ```
 python tools/bake/bake.py shoot <방> --res 0.5 --spp 0.3
@@ -939,8 +952,8 @@ python tools/map_shots.py run <폴더> --only "route_pump_station:0@2610:440+313
 ```
 python tools/bake/devices.py --rooms                     # 방마다 무엇을 함께 굽고 무엇을 게임이 그리는지, 예전 그림이 남았는지(8초)
                                                          # 붙박이에 조각 전용 도형이 섞였으면 실패로 끝난다
-python tools/hidden_desktop.py --timeout 90 --env EOY_TEX=1 --env SHEET_OUT=<폴더> -- --path . --audio-driver Dummy --windowed --resolution 1280x720 tools/device_sheet.tscn
-python tools/hidden_desktop.py --timeout 180 --env EOY_TEX=1 --env SHOT_OUT=<폴더> -- --path . --audio-driver Dummy --windowed --resolution 1280x720 --fixed-fps 60 --disable-vsync tools/device_states.tscn
+python tools/hidden_desktop.py --timeout 90 --env SHEET_OUT=<폴더> -- --path . --audio-driver Dummy --windowed --resolution 1280x720 tools/device_sheet.tscn
+python tools/hidden_desktop.py --timeout 180 --env SHOT_OUT=<폴더> -- --path . --audio-driver Dummy --windowed --resolution 1280x720 --fixed-fps 60 --disable-vsync tools/device_states.tscn
 python tools/map_shots.py run <폴더> --only "route_warehouse:1@2000" --shards 1 --no-hud --no-actors
 ```
 
