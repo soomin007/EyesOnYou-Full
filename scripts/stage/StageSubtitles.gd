@@ -14,13 +14,15 @@ var _talk: TalkBox = null
 
 # 자막은 바닥 선 아래 가운데에 둔다. 요원을 보는 눈 가까이라 놓치지 않고, 발밑의 띠라 움직임을 가리지 않는다.
 # 맵 전체가 한 화면에 담기는 방(카메라 고정)과 도전 방은 바닥의 함정까지 봐야 해서 위쪽에 둔다(2026-08-15 보고).
+# 폰에서는 고정된 방도 바닥을 단추 위로 올려 보여 주므로(Stage.view_lift) 다른 방처럼 아래에 둔다.
 func _ensure_talk() -> void:
 	if _talk != null and is_instance_valid(_talk):
 		return
 	_talk_layer = CanvasLayer.new()
 	_talk_layer.layer = 20
 	host.add_child(_talk_layer)
-	if host._camera_mode == "FIXED" or host.challenge.challenge_active or GameState.current_route_challenge:
+	var whole: bool = host._camera_mode == "FIXED" and not OrientationGuard.is_touch_device()
+	if whole or host.challenge.challenge_active or GameState.current_route_challenge:
 		_talk = TalkBox.top(TOP_Y)
 	else:
 		_talk = TalkBox.bottom()

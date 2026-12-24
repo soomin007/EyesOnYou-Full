@@ -39,6 +39,8 @@ func _ready() -> void:
 		_out = o
 	if OS.get_environment("SHOT_FRAMES") != "":
 		_frames = int(OS.get_environment("SHOT_FRAMES"))
+	if OS.get_environment("SHOT_TOUCH") == "1":
+		OrientationGuard.set("_touch_cached", 1)   # 폰에서 보이는 대로: 터치 단추가 뜨고, 멈춘 방은 바닥이 올라온다
 	_hud = OS.get_environment("SHOT_HUD") != "0"
 	_actors = OS.get_environment("SHOT_ACTORS") != "0"
 	if OS.get_environment("SHOT_ACT") != "":
@@ -106,15 +108,23 @@ func _shoot(j: Dictionary) -> void:
 	seed(SEED)
 	var stage: Node = (load(LESSON_SCENE if rid == LESSON else STAGE_SCENE) as PackedScene).instantiate()
 	add_child(stage)
+	var stand: String = OS.get_environment("SHOT_STAND")      # 요원을 세워 둘 x
 	for i in _frames:
 		await get_tree().physics_frame
 		var p0: Node = get_tree().get_first_node_in_group("player")
 		if p0 != null:
 			p0.set("clear_protect", true)
+			if i == 2 and stand != "":
+				(p0 as Node2D).global_position = Vector2(float(stand), float(stage.get("GROUND_Y")) - 2.0)
+				(p0 as Node2D).reset_physics_interpolation()
 	var trial: StageChallenge = stage.get("challenge") as StageChallenge      # 훈련장에는 없다
 	var run: String = OS.get_environment("SHOT_RUN") if trial != null and trial.challenge_gate_visual != null else ""
 	if run != "":
 		await _begin_challenge(trial, run)
+	if OS.get_environment("SHOT_NIGHT") == "1" and stage.get("dark") != null:      # 불이 꺼지고 VEIL 이 다 훑은 뒤의 모습
+		(stage.get("dark") as StageDark).cut()
+		for i in 260:
+			await get_tree().physics_frame
 	get_tree().paused = true
 	if not _hud:
 		for c in stage.get_children():

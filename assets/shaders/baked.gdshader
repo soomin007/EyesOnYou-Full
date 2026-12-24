@@ -38,6 +38,7 @@ uniform vec4 glim_col[4];                 // 그 빛의 색. w 가 1 이면 잔�
 uniform int glim_n = 0;
 uniform float flood = 1000000.0;          // 차오른 물의 수면 높이. 떨어지는 물은 여기서 끝난다
 global uniform float lights_out;          // 방의 불이 꺼진 정도(0~1)
+global uniform float view_lift;           // 폰에서 멈춘 방을 위로 올려 보여 주는 만큼(Stage._fit_arena_camera). 눈은 그대로 두고 화면만 옮긴다
 uniform vec4 lit_box = vec4(0.0);         // 불이 꺼져도 켜져 있는 자리(비상 전원으로 도는 출구). 가운데 x, y 와 반너비, 반높이
 uniform float calm = 0.0;                 // 뒤로 물러난 면을 가라앉히는 세기. 0 이면 구운 그대로, 1 이 보통이다
 uniform sampler2D calm_tex : filter_linear, repeat_disable;      // 둘레의 평균색(제곱근). 깊이 넷을 위에서 아래로 쌓았다(tools/bake/calm.py)
@@ -54,7 +55,7 @@ varying flat float fade;                  // 연출이 그림을 흐릴 때의 �
 
 void vertex() {
 	vec2 cam = (inverse(SCREEN_MATRIX * CANVAS_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xy;
-	eye = cam - vec2(0.0, EYE_UP);
+	eye = cam - vec2(0.0, EYE_UP + view_lift);
 	vec2 rel = eye - MODEL_MATRIX[3].xy;
 	par = CUSTOM0.x;
 	how = CUSTOM1;

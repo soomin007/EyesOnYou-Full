@@ -1,8 +1,20 @@
 {
- "exposure": 1.7,
- "white": [1.0, 1.072, 1.0],
- "cool": [0.95, 0.99, 1.06],
- "warm": [1.03, 1.0, 0.95],
+ "exposure": 1.78,
+ "white": [
+  0.98,
+  1.0,
+  1.05
+ ],
+ "cool": [
+  0.985,
+  1.0,
+  1.01
+ ],
+ "warm": [
+  1.0,
+  1.0,
+  0.985
+ ],
  "lift": 0.012,
  "open": 0.89,
  "halo": 0.1,
@@ -10,11 +22,54 @@
  "halo_top": 7.0,
  "sharp": 0.5,
  "layers": {
-  "beam": {"gain": 1.5},
-  "far": {"exposure": 1.42, "sharp": 0.0, "calm": 1.6, "mist": {"from": 200, "to": 600, "blur": 42, "amount": 0.62, "dim": 0.58}},
-  "mid": {"exposure": 1.65, "sharp": 0.2, "calm": 1.6},
-  "giant": {"exposure": 1.65, "sharp": 0.2, "calm": 1.6},
-  "floor": {"shade": [546, 600, 0.85, 0.6], "knee": [0.24, 0.5]},
-  "pit": {"shade": [546, 612, 0.85, 0.6], "knee": [0.24, 0.5]}
+  "beam": {
+   "gain": 1.5
+  },
+  "far": {
+   "exposure": 1.25,
+   "sharp": 0.0,
+   "calm": 1.6,
+   "mist": {
+    "from": 200,
+    "to": 600,
+    "blur": 42,
+    "amount": 0.62,
+    "dim": 0.58
+   }
+  },
+  "mid": {
+   "exposure": 1.65,
+   "sharp": 0.2,
+   "calm": 1.6
+  },
+  "giant": {
+   "exposure": 1.65,
+   "sharp": 0.2,
+   "calm": 1.6
+  },
+  "floor": {
+   "shade": [
+    546,
+    600,
+    0.85,
+    0.6
+   ],
+   "knee": [
+    0.24,
+    0.5
+   ]
+  },
+  "pit": {
+   "shade": [
+    546,
+    612,
+    0.85,
+    0.6
+   ],
+   "knee": [
+    0.24,
+    0.5
+   ]
+  }
  }
 }
