@@ -108,7 +108,7 @@ func _hall() -> void:
 # ── 수직굴 ────────────────────────────────────────────────
 
 func _shaft() -> void:
-	e.door_lamp(Vector3(604.0, 656.0, BACK), 9.0, 120.0, G.SHAFT)
+	e.door_lamp(Vector3(604.0, 640.0, BACK), 19.0, 52.0, G.SHAFT, 90.0)
 	# 관 셋이 벽을 타고 내려와 굴로 꺾인다. 굴에서는 칸을 품은 기둥들을 꿰고 오른쪽 끝의 벽으로 들어간다
 	const BEND: float = 15.0
 	for q in PIPES:
@@ -143,9 +143,9 @@ func _burrow() -> void:
 	# 덜 파 낸 자리. 바위가 앞으로 나와 있어 관이 그 속을 지난다
 	for q in [[1884.0, 2112.0, -86.0, 41], [2874.0, 3112.0, -112.0, 42]]:
 		rock(Rect2(float(q[0]), LOW, float(q[1]) - float(q[0]), GROUND - LOW), float(q[2]), 0.95, int(q[3]), [], BACK)
-	e.door_lamp(Vector3(2016.0, 1104.0, -86.0), 7.0, 26.0, G.SHAFT)
+	e.door_lamp(Vector3(1970.0, 1096.0, -86.0), 15.0, 8.0, G.SHAFT)
 	e.round_door(HATCH, BACK, GROUND)
-	e.door_lamp(Vector3(HATCH.x, HATCH.y - HATCH.z - 30.0, BACK), 7.0, 40.0, G.HATCH)
+	e.door_lamp(Vector3(HATCH.x, HATCH.y - HATCH.z - 28.0, BACK), 16.0, 13.0, G.HATCH)
 	k.rect_light(Vector3(HATCH.x, 1052.0, BACK + 96.0), Vector3(18.0, 0.0, 0.0), Vector3(0.0, 0.0, 10.0), Vector3(0.0, 0.86, -0.50), Exit.CORE, 16.0, 40.0, 78.0, G.HATCH)      # 벽등이 문에 드리우는 빛
 	# 바위에 박은 받침판. 무너지지 않게 바위를 속까지 꿰어 조인 자리다
 	for q in [[1436.0, 1196.0, BACK], [1604.0, 1068.0, BACK], [1918.0, 1210.0, -86.0], [2084.0, 1150.0, -86.0], [2402.0, 1210.0, BACK], [2612.0, 1196.0, BACK], [2912.0, 1118.0, -112.0], [3004.0, 1206.0, -112.0], [3080.0, 1086.0, -112.0]]:
@@ -179,13 +179,22 @@ func _heap(r: Rect2, z: float, tone: float, seed_: int, free: String = "", size:
 	var a: float = r.position.x + (9.0 if "l" in free else 0.0)
 	var b: float = r.end.x - (9.0 if "r" in free else 0.0)
 	k.block(Vector3(a, r.position.y, z - 40.0), Vector3(b, r.end.y, z - 11.0), Kit.M.CONCRETE, rough(0.8 * tone, seed_))
+	k.block(Vector3(a, r.end.y - 4.0, z - 40.0), Vector3(b, r.end.y, z - 1.0), Kit.M.CONCRETE, rough(0.8 * tone, seed_))      # 바닥과 만나는 자리에 뜬 틈이 남지 않게 한다
+	if r.size.x < 120.0:      # 좁은 기둥. 덩이를 같은 너비로 쌓으면 구슬을 꿴 것처럼 보이므로, 키가 크고 너비가 다른 덩이를 깊이 겹친다
+		var y: float = r.position.y + 10.0
+		while y < r.end.y:
+			var half := Vector3(r.size.x * rng.randf_range(0.34, 0.56), rng.randf_range(46.0, 88.0), rng.randf_range(15.0, 22.0))
+			var at := Vector3(r.position.x + r.size.x * rng.randf_range(0.30, 0.70), clampf(y, r.position.y + half.y * 0.6, r.end.y - half.y * 0.6), z - half.z - rng.randf_range(0.0, 5.0))
+			k.put(Kit.S.BALL, at, half, Kit.M.CONCRETE, rough(tone * rng.randf_range(0.86, 1.12), rng.randi() % 90).merged({"rot": Vector3(0.0, 0.0, rng.randf_range(-13.0, 13.0))}))
+			y += rng.randf_range(22.0, 58.0)
+		return
 	var rows: int = maxi(1, int(r.size.y / (62.0 * size)))
 	for i in rows:
 		var x: float = r.position.x + rng.randf_range(0.0, 30.0) * size
 		while x < r.end.x:
 			var half := Vector3(minf(rng.randf_range(56.0, 108.0) * size, r.size.x * 0.5), minf(rng.randf_range(42.0, 74.0) * size, r.size.y * 0.5), rng.randf_range(13.0, 21.0))
 			var at := Vector3(clampf(x, r.position.x + half.x, r.end.x - half.x), clampf(r.position.y + r.size.y * (float(i) + rng.randf_range(0.2, 0.8)) / float(rows), r.position.y + half.y, r.end.y - half.y), z - half.z - rng.randf_range(0.0, 5.0))
-			k.put(Kit.S.BALL, at, half, Kit.M.CONCRETE, rough(tone * rng.randf_range(0.86, 1.12), rng.randi() % 90).merged({"rot": Vector3(0.0, 0.0, rng.randf_range(-24.0, 24.0) if r.size.x > 120.0 else 0.0)}))
+			k.put(Kit.S.BALL, at, half, Kit.M.CONCRETE, rough(tone * rng.randf_range(0.86, 1.12), rng.randi() % 90).merged({"rot": Vector3(0.0, 0.0, rng.randf_range(-24.0, 24.0))}))
 			x += rng.randf_range(46.0, 96.0) * size
 
 # 천장에서 처져 내린 바위와, 우묵한 자리의 위쪽 귀퉁이를 메운 바위. 반듯한 네모로 파 낸 것처럼 보이지 않게 한다. 게임이 그리는 수색등의 레일(y 1017)보다 위에서 끝난다
@@ -204,11 +213,14 @@ func _brow() -> void:
 		var b: float = float(ROCKS[i + 1][0])
 		if b - a < 40.0:
 			continue
-		k.card(FACE - 9.0)
+		# 기둥의 앞면과 한 장으로 묶이면 기둥의 옆면이 이 바위를 덮는다. 그래서 앞면보다 조금 앞에 두고, 그림의 깊이도 바위의 허리에 맞춘다.
+		# 덩이의 [기둥 쪽에서 나온 거리, 천장에서 내려온 거리, 너비, 키, 기운 각도]. 위의 것은 비스듬히 눕고 아래로 갈수록 기둥에 묻힌다
+		k.card(FACE + 6.0)
 		for q in [[a, 1.0], [b, -1.0]]:
-			for j in 3:
-				var half := Vector3(rng.randf_range(26.0, 46.0) - 7.0 * float(j), rng.randf_range(24.0, 38.0), 14.0)
-				k.put(Kit.S.BALL, Vector3(float(q[0]) + (half.x * 0.42 - 9.0 * float(j)) * float(q[1]), LOW + 10.0 + 36.0 * float(j), FACE - 24.0), half, Kit.M.CONCRETE, rough(rng.randf_range(0.86, 1.1), rng.randi() % 90))
+			for r in [[15.0, 10.0, 42.0, 23.0, -24.0], [2.0, 38.0, 30.0, 40.0, 16.0], [-7.0, 82.0, 21.0, 50.0, 7.0]]:
+				var w: float = float(r[2]) * rng.randf_range(0.84, 1.12)
+				k.put(Kit.S.BALL, Vector3(float(q[0]) + (float(r[0]) + rng.randf_range(-3.0, 3.0)) * float(q[1]), LOW + float(r[1]) * rng.randf_range(0.88, 1.10), FACE + 2.0),
+					Vector3(w, float(r[3]) * rng.randf_range(0.86, 1.12), 10.0), Kit.M.CONCRETE, rough(rng.randf_range(0.86, 1.1), rng.randi() % 90).merged({"rot": Vector3(0.0, 0.0, (float(r[4]) + rng.randf_range(-7.0, 7.0)) * float(q[1]))}))
 		k.uncard()
 
 func _pier(a: float, b: float, x: float, seed_: int) -> void:

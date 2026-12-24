@@ -67,7 +67,8 @@ func door_lamp(at: Vector3, half: float, power: float, group: int, reach: float 
 	k.block(at + Vector3(-half, -9.0, 0.0), at + Vector3(half, -1.0, 14.0), Kit.M.PAINT, iron(1.9, {"wear": 0.14, "r": 1.6, "b": Vector4.ZERO}))
 	k.block(at + Vector3(-half * 0.36, -15.0, 0.0), at + Vector3(half * 0.36, -8.0, 7.0), Kit.M.PAINT, iron(1.5, {"wear": 0.14, "b": Vector4.ZERO}))      # 벽에서 전선이 나오는 함
 	k.uncard()
-	_lit(func() -> void: k.block(at + Vector3(-half + 2.0, -1.2, 2.0), at + Vector3(half - 2.0, 2.4, 13.6), Kit.M.GLOW, {"tint": CORE, "b": Vector4(0.85, 0.0, 0.0, 0.0), "takes": false}), at.z + 13.6)
+	# 유리는 얇은 판이다. 갓의 깊이만큼 두껍게 두면 위에서 내려다보는 자리에서 윗면까지 보여, 가라앉은 화면에서 잿빛 토막이 된다
+	_lit(func() -> void: k.block(at + Vector3(-half + 2.0, -0.8, 10.0), at + Vector3(half - 2.0, 2.4, 13.6), Kit.M.GLOW, {"tint": CORE, "b": Vector4(0.85, 0.0, 0.0, 0.0), "takes": false}), at.z + 13.6)
 	k.rect_light(at + Vector3(0.0, 5.0, reach), Vector3(half * 0.9, 0.0, 0.0), Vector3(0.0, 3.0, 4.0), Vector3(0.0, 0.80, -0.60), CORE, power, 48.0, 86.0, group)
 
 # 벽에서 내민 까치발. 천장의 테가 여기에 얹힌다. y 는 윗면이고 아래는 비스듬히 벽으로 물러난다.
