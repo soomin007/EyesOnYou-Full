@@ -5,7 +5,7 @@
     python tools/bake/acts.py view 0 그림.jpg [--none] [--crop x,y,w,h]          구운 것을 게임과 같은 차례로 겹쳐 본다. --none 은 사람이 없는 그림
     python tools/bake/acts.py pack 0                                             막 0 은 assets/title/act0.room, 나머지는 assets/baked/acts/act<번호>.room
 
-장면은 ActsScene.gd, 굽는 하니스는 TitleBake.gd 다. 게임에서는 scripts/ui/ActBaked.gd 가 그린다.
+장면은 ActsScene.gd, 굽는 하니스는 TitleBake.gd 다. 게임에서는 scripts/ui/BakedSheet.gd 가 그린다.
 막 0 은 처음 켠 사람이 곧 보는 그림이라 pck 에 넣고, 나머지는 방의 그림처럼 쓰기 전에 받는다(tools/web_files.py 와 RoomPages.gd).
 """
 
@@ -94,24 +94,29 @@ SHOTS: list[list[dict]] = [
 ]
 
 
-def raw_dir(act: int) -> Path:
-    d = Path(os.environ.get("BAKE_RAW") or Path(tempfile.gettempdir()) / "eoy_bake") / f"act{act}"
+def raw_dir(act: int | str) -> Path:
+    """날것을 두는 곳. 막은 번호로, 이야기의 그림(story.py)은 이름으로 부른다"""
+    d = Path(os.environ.get("BAKE_RAW") or Path(tempfile.gettempdir()) / "eoy_bake") / (act if isinstance(act, str) else f"act{act}")
     d.mkdir(parents=True, exist_ok=True)
     return d
 
 
 def cmd_shoot(a: argparse.Namespace) -> int:
-    d = raw_dir(a.act)
+    shots = [{"eye": VIEW[a.act], **s, "set": {"act": a.act, "who": s.get("who", 0), "phase": s.get("phase", -1)}} for s in SHOTS[a.act]]
+    shots.sort(key=lambda s: (s["set"]["who"], s["set"]["phase"]))
+    return shoot(raw_dir(a.act), "res://tools/bake/ActsScene.gd", shots, a)
+
+
+def shoot(d: Path, scene: str, every: list[dict], a: argparse.Namespace) -> int:
+    """scene 을 지어 every 의 그림을 d 에 굽는다. a.only 가 있으면 그 이름만 굽는다"""
     only = [s for s in (a.only or "").split(",") if s]
-    every = SHOTS[a.act]
     unknown = set(only) - {s["name"] for s in every}
     if unknown:
         print(f"[acts] 그런 그림은 없다: {', '.join(sorted(unknown))}")
         return 2
     Image.new("L", (1024, 512), 0).save(d / "glyphs.png")
-    shots = [{"eye": VIEW[a.act], **s, "set": {"act": a.act, "who": s.get("who", 0), "phase": s.get("phase", -1)}} for s in every if not only or s["name"] in only]
-    shots.sort(key=lambda s: (s["set"]["who"], s["set"]["phase"]))
-    job = {"scene": "res://tools/bake/ActsScene.gd", "shots": shots, "res": a.res, "spp": a.spp, "out": d.as_posix(), "glyphs": (d / "glyphs.png").as_posix()}
+    shots = [s for s in every if not only or s["name"] in only]
+    job = {"scene": scene, "shots": shots, "res": a.res, "spp": a.spp, "out": d.as_posix(), "glyphs": (d / "glyphs.png").as_posix()}
     (d / "job.json").write_text(json.dumps(job), encoding="utf-8")
     t0 = time.time()
     with tempfile.TemporaryDirectory(prefix="acts_", ignore_cleanup_errors=True) as td:
@@ -131,7 +136,7 @@ def cmd_shoot(a: argparse.Namespace) -> int:
 class Raw:
     """구운 그림 하나. c 는 빛(선형), al 은 덮은 정도, box 와 scale 은 자리"""
 
-    def __init__(self, act: int, name: str):
+    def __init__(self, act: int | str, name: str):
         d = raw_dir(act)
         m = json.loads((d / f"{name}.json").read_text(encoding="utf-8"))
         got = bake.read(d, name, "color")
@@ -175,6 +180,15 @@ class Pic:
             al = None if al is None else cv2.resize(al, size, interpolation=cv2.INTER_AREA).reshape(size[1], size[0], 1)
         self.name, self.rgb, self.al, self.layer, self.kind, self.quality, self.more = name, rgb, al, layer, kind, quality, more
         self.at, self.size = [r.x, r.y], [r.w / r.scale, r.h / r.scale]
+
+
+class Fire:
+    """그림이 없는 자리. 게임이 거기에 불꽃을 그린다(fire.gdshader). at 은 밑의 가운데, burn 은 셰이더에 줄 값이다"""
+    rgb = al = None
+
+    def __init__(self, name: str, at: tuple[float, float], size: tuple[float, float], layer: str = "near", **burn):
+        self.name, self.layer, self.kind, self.more = name, layer, "fire", {"burn": burn}
+        self.at, self.size = [at[0] - size[0] * 0.5, at[1] - size[1]], list(size)
 
 
 def glare(c: np.ndarray, scale: float, look: dict) -> np.ndarray:
@@ -343,9 +357,14 @@ LOOKS = [NIGHT, {**NIGHT, "exposure": 1.9, "cool": [0.86, 1.05, 0.97], "warm": [
 
 
 def cmd_view(a: argparse.Namespace) -> int:
-    out = np.zeros((int(720 * a.scale), int(1280 * a.scale), 3), np.float32)
-    for q in MAKE[a.act](LOOKS[a.act]):
-        if a.none and q.more.get("who"):
+    return show(MAKE[a.act](LOOKS[a.act]), a)
+
+
+def show(pics: list[Pic], a: argparse.Namespace, size: tuple[int, int] = (1280, 720)) -> int:
+    """게임과 같은 차례로 겹친 그림을 a.to 에 적는다"""
+    out = np.zeros((int(size[1] * a.scale), int(size[0] * a.scale), 3), np.float32)
+    for q in pics:
+        if q.rgb is None or (a.none and q.more.get("who")):
             continue
         size = (max(1, round(q.size[0] * a.scale)), max(1, round(q.size[1] * a.scale)))
         how = cv2.INTER_AREA if size[0] < q.rgb.shape[1] else cv2.INTER_CUBIC
@@ -367,11 +386,18 @@ def home(act: int) -> Path:
 
 
 def cmd_pack(a: argparse.Namespace) -> int:
-    pics = MAKE[a.act](LOOKS[a.act])
+    return bundle(MAKE[a.act](LOOKS[a.act]), home(a.act))
+
+
+def bundle(pics: list[Pic], to: Path, most: int = MOST) -> int:
+    """그림들을 한 파일로 묶는다. assets/baked 밑에 놓은 것은 이름표에도 적는다"""
     down = 0
     while True:                                                    # 크기를 넘으면 화질을 조금씩 내린다
         blobs, files, plan, at = [], {}, {}, 0
         for q in pics:
+            plan[q.name] = {"at": q.at, "size": q.size, "layer": q.layer, "kind": q.kind, **q.more}
+            if q.rgb is None:
+                continue
             img = np.sqrt(np.clip(q.rgb, 0.0, 1.0))                # 어두운 데의 단계를 아낀다. 셰이더가 제곱해서 되돌린다
             if q.al is not None:
                 img = np.concatenate([img, np.clip(q.al, 0.0, 1.0).reshape(img.shape[:2] + (1,))], 2)
@@ -379,19 +405,17 @@ def cmd_pack(a: argparse.Namespace) -> int:
             files[q.name] = [at, len(blob)]
             blobs.append(blob)
             at += len(blob)
-            plan[q.name] = {"at": q.at, "size": q.size, "layer": q.layer, "kind": q.kind, **q.more}
         head = json.dumps({"files": files, "plan": {"order": [q.name for q in pics], "pics": plan}}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         head += b" " * (-len(head) % 4)
         body = b"EOYR" + struct.pack("<I", len(head)) + head + b"".join(blobs)
-        if len(body) <= MOST or down >= 30:
+        if len(body) <= most or down >= 30:
             break
         down += 3
-    for q, b in zip(pics, blobs):
+    for q, b in zip([q for q in pics if q.rgb is not None], blobs):
         print(f"  {q.name:6s} {q.rgb.shape[1]}x{q.rgb.shape[0]}  화질 {q.quality - down}  {len(b) / 1000:.1f} KB{'  투명' if q.al is not None else ''}")
-    to = home(a.act)
     to.parent.mkdir(parents=True, exist_ok=True)
     to.write_bytes(body)
-    if a.act > 0:
+    if "baked" in to.parts:
         roomfile.write_table()
     print(f"[acts] {len(pics)}장, {len(body) / 1e6:.3f} MB -> {to}")
     return 0

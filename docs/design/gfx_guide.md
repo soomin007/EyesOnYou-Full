@@ -195,8 +195,8 @@ python tools/map_shots.py run <폴더> --scene ui --only title,title_mode,title_
 | `tools/bake/ActsScene.gd` | 다섯 곳을 짓는다. 요원과 재질과 빛 묶음은 `TitleScene.gd`에서 물려받는다. |
 | `tools/bake/acts.py` | 굽고, 막마다 현상하고(`LOOKS`와 `act0`~`act4`), 묶는다. 굽는 그림의 표는 `SHOTS`에 있다. |
 | `assets/title/act0.room` | 1막의 묶음(0.24 MB). 처음 켠 사람이 곧 보는 그림이라 웹에서도 `index.pck`에 들어간다. |
-| `assets/baked/acts/act1.room` ~ `act4.room` | 2막부터 5막까지의 묶음(0.05 ~ 0.24 MB). 웹에서는 방의 그림처럼 따로 받고, 브리핑이 뜰 때 다음 막의 것을 미리 받는다(`ActBaked.ahead`). |
-| `scripts/ui/ActBaked.gd` | `ActScene`의 두 층에 그림을 얹고 움직인다. 스위치가 꺼졌거나 6초가 지나도 받지 못하면 `ActScene`이 예전 그림을 그린다. |
+| `assets/baked/acts/act1.room` ~ `act4.room` | 2막부터 5막까지의 묶음(0.05 ~ 0.24 MB). 웹에서는 방의 그림처럼 따로 받고, 브리핑이 뜰 때 다음 막의 것을 미리 받는다(`BakedSheet.ahead`). |
+| `scripts/ui/BakedSheet.gd` | 두 층(`far`, `near`)에 그림을 얹고 움직인다. 이야기 화면의 그림도 모두 이것이 그린다. 스위치가 꺼졌거나 6초가 지나도 받지 못하면 부른 화면이 예전 그림을 그린다. |
 
 ```
 export BAKE_RAW=<내 폴더>
@@ -211,6 +211,26 @@ python tools/map_shots.py run <폴더> --scene ui --only briefing_first,briefing
 3. 왼쪽 절반과 아래는 글이 앉는 자리라 `ActScene._curtain`이 누른다. 그래도 x 420 왼쪽과 y 600 아래에는 작은 불빛을 두지 않는다. 막의 이름과 도움말 뒤에서 점이 비친다. 대비는 도움말의 줄에서 가장 먼저 모자라며, 폰의 독일어는 도움말이 두 줄이라 한 줄 위까지 잰다.
 4. 빛줄기를 보이려면 안개가 있어야 한다. 보통은 z -240 뒤에만 안개가 있으므로, 그보다 앞에 줄기를 세우려면 `room`에 `FULL`을 준다. 빛줄기는 따로 구워 `over_light`로 더할 몫만 뽑는다. 밑그림과 함께 현상한 밝기에서 밑그림의 밝기를 뺀 값이라, 그대로 더해도 하얗게 타지 않는다.
 5. 5막의 재질과 빛(이어 댄 쇠판, 갓등 하나, 라이벌의 보랏빛)은 방보다 먼저 정한 것이다. 5막의 방을 지을 때 이 그림을 따른다.
+
+### 드라이브와 결말의 그림
+
+목표 카드의 드라이브, 드라이브를 처리하는 화면 넷, 결말 아홉도 같은 도구로 굽는다. 장면은 `tools/bake/StoryScene.gd`가 짓고 `tools/bake/story.py`가 굽고 묶는다. 쓰는 법은 막의 첫 그림과 같고, 막의 번호 대신 이름(`drive`, `disposal_destroy`, `end_leave_lo` 따위)을 적는다.
+
+```
+export BAKE_RAW=<내 폴더>
+python tools/bake/story.py shoot end_truth [--res 0.5 --spp 0.4]     # 본 해상도로 한 장에 25초쯤, 반 해상도로 10초쯤 걸린다
+python tools/bake/story.py view end_truth <그림.jpg>
+python tools/bake/story.py pack end_truth                            # assets/baked/story/end_truth.room
+python tools/map_shots.py run <폴더> --scene ui --only disposal_extract,ending_truth,ending_truth_done --shards 1
+```
+
+1. 목표 카드의 드라이브만 처음 켠 사람이 보므로 `index.pck`에 넣고(`assets/title/drive.room`), 나머지는 따로 받는다. 처리 화면은 마지막 막의 브리핑이 뜰 때, 결말은 처리를 고른 뒤의 브리핑이 뜰 때 받는다(`DisposalArt.ahead`, `EndingArt.ahead`).
+2. 결말의 장면은 1m 를 32px 로 줄여 짓는다. 요원을 눈에서 350~460px 앞에 세우면 화면에서 200px 쯤이 되고, 방에 쓰던 차와 전봇대와 관이 그대로 맞는다. 땅은 눈보다 22~37px 아래에 두고 `_spot(화면의 x, 눈에서의 거리)`로 자리를 잡는다. 땅이 눈앞까지 오므로 굽는 표에 `near: 1240`을 적는다.
+3. 하늘과 먼 도시(`parts/Night.gd`)는 화면 가운데의 눈을 기준으로 자리를 잡는다. 결말은 눈이 비켜서 있으므로 `_n(화면의 x)`로 바꿔 적는다.
+4. 요원의 몸짓은 `WALK`, `CARRY`, `OFFER`, `STAND`, `SIT`에 적혀 있다. `_pose`가 끝나면 오른손의 자리가 `hand`에 남고 `_carried`가 거기에 드라이브를 매단다. 몸에 붙이는 것은 `_on_body`로 자리를 잡는다.
+5. 불과 연기는 굽지 않는다. 게임이 `assets/shaders/fire.gdshader`로 그리고, 그림에는 불이 비춘 빛만 담는다. `story.py`에서 `Fire("이름", 밑의 가운데, 크기, wide=…)`로 적으며, `wide`는 밑의 너비가 그 칸에서 차지하는 몫이다. 불이 통이나 화구보다 넓으면 허공에서 타는 것처럼 보인다.
+6. 결말 truth 의 장막은 가닥 380개를 하나씩 이은 것이다. 가닥은 물이 둥근 돌을 돌아 흐르는 길과 같은 식(`_veer`)으로 얼굴을 비켜 흐른다. 두 눈의 비율은 게임 속의 `VeilFace.gd`를 따른다. 벽과 바닥까지 비추면 장막이 묻히므로 등은 좁게 둔다(`_spotlight`).
+7. 글이 앉는 자리는 `EndingArt._curtain`과 `DisposalArt`의 그늘이 누른다. 결말은 왼쪽 위(제목)와 y 550 아래(자막), 처리 화면은 y 126 위와 y 540 아래다.
 
 ## 야외와 지하의 재질과 부품
 

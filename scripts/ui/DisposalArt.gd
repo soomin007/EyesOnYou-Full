@@ -8,10 +8,14 @@ extends UiBackdrop
 #   conceal  요원의 가슴 주머니. 시안 불빛만 옷깃에 번진다
 #   leave    있던 받침대 위. 요원은 등을 보이며 멀어진다
 # 제목은 위쪽 y 130 까지, 선택지는 y 540 아래에 앉는다.
+#
+# 3D 로 지어 구운 그림(BakedSheet, 굽는 도구는 tools/bake/story.py)을 얹는다. 그것이 없거나 스위치(TexLook)가 꺼져 있으면
+# 아래의 붓 그림을 그린다. 드라이브의 앞판은 어느 쪽이든 같은 자리에 같은 크기로 앉는다.
 
 const C: Vector2 = Vector2(640.0, 304.0)
 const HALF: Vector2 = Vector2(96.0, 58.0)
 const CYAN: Color = Color(0.36, 0.90, 1.0)
+const FATES: Array[String] = ["extract", "destroy", "conceal", "leave"]
 
 var _sheets: Dictionary = {}
 var _now: String = ""
@@ -21,8 +25,18 @@ func _init() -> void:
 	super(41)
 	root.add_child(_stack)
 
+# 네 장을 미리 받아 둔다. 드라이브를 회수하러 들어가는 길에 부른다(웹).
+static func ahead() -> void:
+	BakedSheet.ahead(FATES.map(func(id: String) -> String: return "story/disposal_" + id))
+
 func _ready() -> void:
 	super()
+	if TexLook.on():      # 초점을 옮길 때마다 그림을 풀면 화면이 멈칫한다. 네 장을 뒤에서 미리 푼다
+		var all: Array[String] = []
+		for id in FATES:
+			if RoomPages.known("story/disposal_" + id):
+				all.append("story/disposal_" + id)
+		RoomPages.open(all)
 	var k: Color = UiKit.INK
 	var none: Color = Color(k.r, k.g, k.b, 0.0)
 	var p: MeshPainter = layer()
@@ -42,22 +56,42 @@ func turn(id: String) -> void:
 		var made := Node2D.new()
 		_stack.add_child(made)
 		_sheets[id] = made
-		match id:
-			"extract": _case(made)
-			"destroy": _furnace(made)
-			"conceal": _pocket(made)
-			_: _pedestal(made)
+		var baked := BakedSheet.new("story/disposal_" + id, made, made)
+		made.add_child(baked)
+		if not baked.open():
+			_draw_old(made, id)
+		elif baked.waiting():      # 웹에서 아직 받는 중이다. 오면 떠오르고, 끝내 오지 않으면 붓 그림이 떠오른다
+			made.modulate.a = 0.0
+			baked.came.connect(_rise.bind(made))
+			baked.lost.connect(func() -> void:
+				_draw_old(made, id)
+				_rise(made))
+			_stack.move_child(made, _stack.get_child_count() - 1)
+			return
 	var now: Node2D = _sheets[id]
 	_stack.move_child(now, _stack.get_child_count() - 1)
-	now.visible = true
 	if old == null:
 		return
 	now.modulate.a = 0.0
+	_rise(now)
+
+# 그림이 앞의 그림 위로 떠오른다. 다 떠오르면 그 아래의 것들은 그리지 않는다.
+func _rise(now: Node2D) -> void:
+	now.visible = true
 	var tw: Tween = now.create_tween()
 	tw.tween_property(now, "modulate:a", 1.0, 0.34)
 	tw.tween_callback(func() -> void:
-		if is_instance_valid(old) and _sheets.get(_now) != old:
-			old.visible = false)
+		if _sheets.get(_now) != now:
+			return
+		for n in _stack.get_children():
+			(n as Node2D).visible = n == now)
+
+func _draw_old(made: Node2D, id: String) -> void:
+	match id:
+		"extract": _case(made)
+		"destroy": _furnace(made)
+		"conceal": _pocket(made)
+		_: _pedestal(made)
 
 # ── 드라이브 ──────────────────────────────────────────────
 

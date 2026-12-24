@@ -8,6 +8,9 @@ extends UiBackdrop
 #   leave    열린 문과 배웅하는 카메라 / 닫힌 방에 남은 드라이브
 #   truth    올이 끊어진 거대한 장막, 곧 VEIL 앞에 선 요원
 # 글은 왼쪽 위와 아래쪽에 앉는다. 볼거리는 가운데와 오른쪽, 발밑은 y 490 언저리에 둔다.
+#
+# 3D 로 지어 구운 그림(BakedSheet, 굽는 도구는 tools/bake/story.py)을 얹는다. 그것이 없거나 스위치(TexLook)가 꺼져 있으면
+# 아래의 붓 그림을 그린다. 구도와 그늘과 층의 흔들림은 같다.
 
 const G: float = 490.0
 const CYAN: Color = Color(0.36, 0.90, 1.0)
@@ -16,6 +19,7 @@ var ending: String = ""
 var far: Node2D = Node2D.new()
 var near: Node2D = Node2D.new()
 var _shade: MeshInstance2D = null
+var _baked: BakedSheet = null
 var _t: float = 0.0
 
 func _init(ending_id: String) -> void:
@@ -24,8 +28,31 @@ func _init(ending_id: String) -> void:
 	root.add_child(far)
 	root.add_child(near)
 
+# 드라이브의 처리를 고르면 이어질 수 있는 결말 셋을 미리 받아 둔다. 탈출하러 가는 길에 부른다(웹).
+static func ahead(disposal: String) -> void:
+	BakedSheet.ahead(["story/end_%s_hi" % disposal, "story/end_%s_lo" % disposal, "story/end_truth"])
+
 func _ready() -> void:
 	super()
+	_baked = BakedSheet.new("story/end_" + ending, far, near)
+	add_child(_baked)
+	_baked.came.connect(_appear)
+	_baked.lost.connect(func() -> void:
+		_draw_old()
+		_appear())
+	if not _baked.open():
+		_draw_old()
+	elif _baked.waiting():
+		root.modulate = Color(0.0, 0.0, 0.0)
+	_curtain()
+
+# 늦게 온 그림을 어둠 속에서 떠오르게 한다
+func _appear() -> void:
+	root.modulate = Color(0.0, 0.0, 0.0)
+	create_tween().tween_property(root, "modulate", Color.WHITE, 0.4)
+
+# 붓으로 그리는 예전 그림
+func _draw_old() -> void:
 	match ending:
 		"extract_hi": _road(true)
 		"extract_lo": _road(false)
@@ -36,6 +63,9 @@ func _ready() -> void:
 		"leave_hi": _vault(true)
 		"leave_lo": _vault(false)
 		_: _the_veil()
+
+# 글이 앉을 왼쪽 위와 아래를 누르는 그늘
+func _curtain() -> void:
 	var p: MeshPainter = layer()
 	var k: Color = UiKit.INK
 	p.rect_v(-20.0, 440.0, 1320.0, 110.0, Color(k.r, k.g, k.b, 0.0), Color(k.r, k.g, k.b, 0.90))

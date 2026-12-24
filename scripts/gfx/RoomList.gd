@@ -80,6 +80,19 @@ const FILES: Dictionary = {
 	"rooms/warehouse_1": [2096966, "fc814763"],
 	"rooms/warehouse_2": [1370146, "2ea3cfb7"],
 	"rooms/watchtower_0": [2429840, "d07a8eb6"],
+	"story/disposal_conceal": [36590, "e541e1fb"],
+	"story/disposal_destroy": [131694, "c1530da2"],
+	"story/disposal_extract": [92410, "d09d4c15"],
+	"story/disposal_leave": [36396, "7e954d51"],
+	"story/end_conceal_hi": [180838, "fa970a79"],
+	"story/end_conceal_lo": [78996, "f8da1757"],
+	"story/end_destroy_hi": [118176, "a8807268"],
+	"story/end_destroy_lo": [109298, "10b32c33"],
+	"story/end_extract_hi": [83914, "d54d6618"],
+	"story/end_extract_lo": [70728, "696c4c01"],
+	"story/end_leave_hi": [99382, "a6ec302b"],
+	"story/end_leave_lo": [46794, "4c6a4205"],
+	"story/end_truth": [129716, "26421271"],
 }
 
 # 방 이름 → 그 그림을 구운 배치의 지문(RoomMark). 지금 배치와 다르면 그 방은 예전 그림으로 나온다.

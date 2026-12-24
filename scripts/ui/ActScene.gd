@@ -7,7 +7,7 @@ extends UiBackdrop
 #   2 핵심부  저장고를 꿰뚫는 빛기둥과 다리
 #   3 추적    뒤에서 탐조등이 쫓아오는 갱도
 #   4 대면    등 하나만 켜진 방과 건너편의 눈
-# 3D 로 구운 그림(ActBaked)이 있으면 그것을 얹고, 없으면 여기 있는 붓으로 그린다. 구도와 그늘은 같다.
+# 3D 로 구운 그림(BakedSheet)이 있으면 그것을 얹고, 없으면 여기 있는 붓으로 그린다. 구도와 그늘은 같다.
 # 볼거리는 모두 오른쪽 절반에 있고 왼쪽은 글이 앉도록 어둡게 비워 둔다. 색은 art_direction.md 1.4절을 따른다.
 
 const LIGHT: Array = [Color(1.0, 0.72, 0.40), Color(0.86, 0.94, 0.87), Color(0.81, 0.85, 0.96), Color(0.95, 0.94, 0.90), Color(0.91, 0.925, 1.0)]
@@ -17,7 +17,7 @@ var people: bool = true                  # 인물을 세울지. 층 그림처럼
 var far: Node2D = Node2D.new()
 var near: Node2D = Node2D.new()
 var _shade: MeshInstance2D = null
-var _baked: ActBaked = null
+var _baked: BakedSheet = null
 var _t: float = 0.0
 
 func _init(act_index: int, with_people: bool = true) -> void:
@@ -29,16 +29,20 @@ func _init(act_index: int, with_people: bool = true) -> void:
 
 func _ready() -> void:
 	super()
-	_baked = ActBaked.new(self)
+	_baked = BakedSheet.new("acts/act%d" % act, far, near, people)
 	add_child(_baked)
+	_baked.came.connect(_appear)
+	_baked.lost.connect(func() -> void:
+		_draw_old()
+		_appear())
 	if not _baked.open():
-		draw_old()
+		_draw_old()
 	elif _baked.waiting():
 		root.modulate = Color(0.0, 0.0, 0.0)
 	_shade = _curtain()
 
 # 붓으로 그리는 예전 그림
-func draw_old() -> void:
+func _draw_old() -> void:
 	match act:
 		0: _wall_street()
 		1: _fan_room()
@@ -47,7 +51,7 @@ func draw_old() -> void:
 		_: _face_off()
 
 # 늦게 온 그림을 어둠 속에서 떠오르게 한다
-func appear() -> void:
+func _appear() -> void:
 	root.modulate = Color(0.0, 0.0, 0.0)
 	create_tween().tween_property(root, "modulate", Color.WHITE, 0.4)
 
