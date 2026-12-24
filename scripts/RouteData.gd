@@ -556,7 +556,7 @@ const ALL_ROUTES: Array = [
 	{
 		"id": "route_holdout",
 		"name": "저지선",
-		"description": "침입이 들켜 봉쇄된 통제 구역. 방 한가운데에 차량으로 쌓은 바리케이드가 있다.",
+		"description": "침입이 들켜 봉쇄된 통제 구역. 방 한가운데에 철제 바리케이드가 서 있다.",
 		"risk": 3,
 		"reward_type": "xp",
 		"hidden": false,
