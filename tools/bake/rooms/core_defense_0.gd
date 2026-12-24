@@ -27,7 +27,7 @@ const LINTEL: float = 592.0         # 문의 위 끝
 const GUARD: float = 360.0          # 지키는 구역의 반지름(MapsHazard 의 defense_core)
 
 # 빛 묶음(비트)
-enum G { CORE = 1, LEFT = 2, RIGHT = 4, FILL = 8, HALL = 16, LOW = 32 }
+enum G { CORE = 1, LEFT = 2, RIGHT = 4, FILL = 8, HALL = 16, LOW = 32, GLOW = 64 }
 
 var k: RefCounted = null
 var c: RefCounted = null
@@ -54,7 +54,7 @@ func beams() -> Array:
 	return [
 		{"name": "left", "from": Vector3(-190.0, 610.0, -290.0), "to": Vector3(330.0, 850.0, -190.0), "wide": 22.0, "fog_lights": G.LEFT, "fog": 0.0009, "behind": -334.0, "stop": -700.0, "soft": [40.0, 30.0, 80.0], "order": [[-66.0, 1.0]]},
 		{"name": "right", "from": Vector3(2110.0, 610.0, -290.0), "to": Vector3(1590.0, 850.0, -190.0), "wide": 22.0, "fog_lights": G.RIGHT, "fog": 0.0009, "behind": -334.0, "stop": -700.0, "soft": [40.0, 30.0, 80.0], "order": [[-66.0, 1.0]]},
-		{"name": "core", "from": Vector3(HUB.x, 700.0, HUB.z - 8.0), "to": Vector3(HUB.x, 476.0, HUB.z - 8.0), "wide": 17.0, "fog_lights": G.CORE, "fog": 0.00024, "behind": -330.0, "stop": -330.0, "soft": [50.0, 50.0, 60.0], "order": [[4.8, 1.0]]},
+		{"name": "core", "from": Vector3(HUB.x, 700.0, HUB.z - 8.0), "to": Vector3(HUB.x, 476.0, HUB.z - 8.0), "wide": 17.0, "fog_lights": G.CORE, "fog": 0.0011, "behind": -330.0, "stop": -330.0, "soft": [50.0, 50.0, 60.0], "order": [[4.8, 1.0]]},
 	]
 
 func rig() -> Dictionary:
@@ -85,19 +85,19 @@ func build(kit: RefCounted) -> void:
 func _floor() -> void:
 	k.zone = "near"
 	k.mass(Vector3(LEFT, GROUND, -WALL - 8.0), Vector3(RIGHT, GROUND + 10.0, EDGE), {"sides": "t", "look": "floor"})
-	k.block(Vector3(LEFT, GROUND, -WALL - 8.0), Vector3(RIGHT, GROUND + 10.0, EDGE), Kit.M.FLOOR, {"tint": c._dye(Core.STONE * 0.60), "b": Vector4(356.0, 0.05, 0.0, 0.0), "wear": 0.6, "r": 0.8, "takes": true, "seed": 27})
+	k.block(Vector3(LEFT, GROUND, -WALL - 8.0), Vector3(RIGHT, GROUND + 10.0, EDGE), Kit.M.FLOOR, {"tint": c._dye(Core.STONE * 0.40), "b": Vector4(356.0, 0.05, 0.0, 0.0), "wear": 0.6, "r": 0.8, "takes": true, "seed": 27})
 	# 지키는 구역. 코어를 두른 팔각의 철판 바닥이고, 둘레의 테가 게임이 그리는 반원의 양 끝과 만난다
 	for deg in [-135.0, -90.0, -45.0]:
-		c.facet(HUB, deg, 146.0, GUARD, GUARD * Core.OCT, GROUND - 0.5, GROUND + 2.0, Kit.M.PAINT, c.iron(1.6, {"wear": 0.6, "takes": true}))
-		c.facet(HUB, deg, GUARD - 9.0, GUARD, GUARD * Core.OCT, GROUND - 1.0, GROUND + 2.0, Kit.M.PAINT, c.iron(3.0, {"wear": 0.6, "takes": true}))
+		c.facet(HUB, deg, 146.0, GUARD, GUARD * Core.OCT, GROUND - 0.5, GROUND + 2.0, Kit.M.PAINT, c.iron(0.95, {"wear": 0.6, "takes": true}))
+		c.facet(HUB, deg, GUARD - 9.0, GUARD, GUARD * Core.OCT, GROUND - 1.0, GROUND + 2.0, Kit.M.PAINT, c.iron(2.3, {"wear": 0.6, "takes": true}))
 	for s in [-1.0, 1.0]:
-		k.block(Vector3(minf(HUB.x, HUB.x + GUARD * float(s)), GROUND - 0.6, -GUARD * Core.OCT), Vector3(maxf(HUB.x, HUB.x + GUARD * float(s)), GROUND + 2.0, EDGE), Kit.M.PAINT, c.iron(1.6, {"wear": 0.6, "takes": true}))
-		k.block(Vector3(minf(HUB.x + (GUARD - 9.0) * float(s), HUB.x + GUARD * float(s)), GROUND - 1.0, -GUARD * Core.OCT), Vector3(maxf(HUB.x + (GUARD - 9.0) * float(s), HUB.x + GUARD * float(s)), GROUND + 2.0, EDGE), Kit.M.PAINT, c.iron(3.0, {"wear": 0.6, "takes": true}))
+		k.block(Vector3(minf(HUB.x, HUB.x + GUARD * float(s)), GROUND - 0.6, -GUARD * Core.OCT), Vector3(maxf(HUB.x, HUB.x + GUARD * float(s)), GROUND + 2.0, EDGE), Kit.M.PAINT, c.iron(0.95, {"wear": 0.6, "takes": true}))
+		k.block(Vector3(minf(HUB.x + (GUARD - 9.0) * float(s), HUB.x + GUARD * float(s)), GROUND - 1.0, -GUARD * Core.OCT), Vector3(maxf(HUB.x + (GUARD - 9.0) * float(s), HUB.x + GUARD * float(s)), GROUND + 2.0, EDGE), Kit.M.PAINT, c.iron(2.3, {"wear": 0.6, "takes": true}))
 	for deg in [-135.0, -90.0, -45.0]:      # 코어에서 제어반으로 가는 배선의 덮개
-		c.facet(HUB, deg, 84.0, 330.0, 15.0, GROUND - 1.4, GROUND + 2.0, Kit.M.PAINT, c.iron(1.6, {"takes": true}))
-		c.facet(HUB, deg, 92.0, 104.0, 104.0 * Core.OCT, GROUND - 3.0, GROUND + 2.0, Kit.M.PAINT, c.iron(2.2, {"takes": true}))      # 덮개가 내려앉던 테
+		c.facet(HUB, deg, 84.0, 330.0, 15.0, GROUND - 1.4, GROUND + 2.0, Kit.M.PAINT, c.iron(0.7, {"takes": true}))
+		c.facet(HUB, deg, 92.0, 104.0, 104.0 * Core.OCT, GROUND - 3.0, GROUND + 2.0, Kit.M.PAINT, c.iron(1.4, {"takes": true}))      # 덮개가 내려앉던 테
 	for s in [-1.0, 1.0]:
-		k.block(Vector3(minf(HUB.x + 92.0 * float(s), HUB.x + 104.0 * float(s)), GROUND - 3.0, -104.0 * Core.OCT), Vector3(maxf(HUB.x + 92.0 * float(s), HUB.x + 104.0 * float(s)), GROUND + 2.0, EDGE), Kit.M.PAINT, c.iron(2.2, {"takes": true}))
+		k.block(Vector3(minf(HUB.x + 92.0 * float(s), HUB.x + 104.0 * float(s)), GROUND - 3.0, -104.0 * Core.OCT), Vector3(maxf(HUB.x + 92.0 * float(s), HUB.x + 104.0 * float(s)), GROUND + 2.0, EDGE), Kit.M.PAINT, c.iron(1.4, {"takes": true}))
 	k.close()
 	c.lip(LEFT, RIGHT, GROUND, 3.4, EDGE + 0.3, 0.14)
 
@@ -189,13 +189,13 @@ func _below() -> void:
 # ── 빛 ─────────────────────────────────────────────────────
 
 func _lights() -> void:
-	k.ball_light(Vector3(HUB.x, HEART, HUB.z - 8.0), 14.0, Core.GLARE, 20.0, G.CORE)
-	k.ball_light(Vector3(HUB.x, 606.0, HUB.z - 8.0), 26.0, Core.GLARE, 100.0, G.CORE)      # 핵에서 덮개까지 솟은 빛기둥. 핵 하나로만 비추면 발치만 타고 둘레가 꺼진다
+	k.ball_light(Vector3(HUB.x, HEART, HUB.z - 8.0), 14.0, Core.GLARE, 16.0, G.CORE)
+	k.ball_light(Vector3(HUB.x, 606.0, HUB.z - 8.0), 26.0, Core.GLARE, 64.0, G.GLOW)      # 핵에서 덮개까지 솟은 빛기둥. 핵 하나로만 비추면 발치만 타고 둘레가 꺼진다
 	for e in [[-1.0, G.LEFT, 1.0], [1.0, G.RIGHT, 0.86]]:
 		var s: float = float(e[0])
 		k.rect_light(Vector3(HUB.x + (WALL + 190.0) * s, LINTEL + 16.0, -250.0), Vector3(70.0, 0.0, 0.0), Vector3(0.0, 0.0, 30.0), Vector3(-0.42 * s, 0.9, 0.10).normalized(), Core.GLARE, 17.0 * float(e[2]), 50.0, 86.0, int(e[1]))
 		k.rect_light(Vector3(HUB.x + (WALL + 40.0) * s, LINTEL + 10.0, -200.0), Vector3(30.0, 0.0, 0.0), Vector3(0.0, 0.0, 60.0), Vector3(-0.62 * s, 0.78, 0.0).normalized(), Core.GLARE, 9.0 * float(e[2]), 44.0, 80.0, int(e[1]))
-	c.fill(-200.0, 2120.0, 60.0, 0.16, {"group": G.FILL, "col": Color(0.90, 0.94, 1.0)})
+	c.fill(-200.0, 2120.0, 60.0, 0.19, {"group": G.FILL, "col": Color(0.90, 0.94, 1.0)})
 	k.zone = "mid"
 	k.rect_light(Vector3(960.0, -420.0, -1180.0), Vector3(520.0, 0.0, 0.0), Vector3(0.0, 0.0, 60.0), Vector3(0.0, 0.86, -0.5).normalized(), Core.GLARE, 3.2, 50.0, 86.0, G.HALL)
 	k.zone = "low"

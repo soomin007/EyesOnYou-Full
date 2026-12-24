@@ -30,6 +30,10 @@ func iron(tone: float = 1.0, o: Dictionary = {}) -> Dictionary:
 func _dye(col: Color) -> Color:
 	return Color(col.r * hue.r, col.g * hue.g, col.b * hue.b)
 
+# 흠 없이 매끈한 칠. 사람이 앉아 일하던 제어실의 가구와 통에 쓴다. 철골의 칠(iron)에는 세로로 흐른 때가 있어, 넓은 면에 쓰면 나무판처럼 보인다. 재질은 PLAIN 이다.
+func clean(tone: float = 1.0, o: Dictionary = {}) -> Dictionary:
+	return {"tint": _dye(IRON * tone), "wear": 0.0, "r": 1.4, "takes": false, "b": Vector4(0.0, 0.7, 0.0, 0.0)}.merged(o, true)
+
 # ── 끝 벽의 차량 문 ─────────────────────────────────────────
 
 # 끝 벽 하나와 거기에 난 차량 문. x 는 방 쪽의 면이고 dir 은 그 면이 바라보는 쪽(왼쪽 벽이면 1)이다. 문은 z0(뒤)에서 z1(앞)까지이고 위 끝은 top 이다.
@@ -340,7 +344,7 @@ func terrace(at: Vector3, r0: float, r1: float, y: float, thick: float, rail: fl
 	var long_: float = r1 * OCT
 	for deg in [-135.0, -90.0, -45.0]:
 		facet(at, deg, r0, r1, long_, y + (0.0 if deg == -90.0 else 0.5), y + 4.0, Kit.M.PAINT, top)
-		facet(at, deg, r0, r0 + 5.0, r0 * OCT + 1.0, y + 3.0, y + thick, Kit.M.PAINT, iron(tone * 1.5, {"takes": true}))
+		facet(at, deg, r0, r0 + 5.0, r0 * OCT + 1.0, y + 3.0, y + thick, Kit.M.PLAIN, clean(tone * 1.4))
 		facet(at, deg, r1 - 5.0, r1, long_, y + 3.0, y + thick, Kit.M.PAINT, iron(tone))
 		for s in [-0.66, 0.0, 0.66]:      # 안팎의 보를 잇는 가로대
 			facet(at, deg, r0 + 5.0, r1 - 5.0, 4.0, y + 3.6, y + thick - 5.0, Kit.M.PAINT, iron(tone * 1.1), long_ * 0.8 * float(s))
@@ -351,13 +355,13 @@ func terrace(at: Vector3, r0: float, r1: float, y: float, thick: float, rail: fl
 		var x1: float = maxf(a, b)
 		k.block(Vector3(x0, y - 0.4, -long_ + 6.0), Vector3(x1, y + 4.0, 5.4), Kit.M.PAINT, top)
 		k.block(Vector3(x0, y + 3.6, 1.0), Vector3(x1, y + thick, 5.0), Kit.M.PAINT, iron(tone * 1.25))
-		k.block(Vector3(minf(a, a + 5.0 * float(s)), y + 3.0, -r0 * OCT - 1.0), Vector3(maxf(a, a + 5.0 * float(s)), y + thick, 1.0), Kit.M.PAINT, iron(tone * 1.5, {"takes": true}))
+		k.block(Vector3(minf(a, a + 5.0 * float(s)), y + 3.0, -r0 * OCT - 1.0), Vector3(maxf(a, a + 5.0 * float(s)), y + thick, 1.0), Kit.M.PLAIN, clean(tone * 1.4))
 		if rail > 0.0:
-			k.block(Vector3(minf(a, a + 3.0 * float(s)), y - rail, -r0 * OCT - 1.0), Vector3(maxf(a, a + 3.0 * float(s)), y, FREE), Kit.M.PAINT, iron(tone * 1.15, {"takes": true}))
+			k.block(Vector3(minf(a, a + 3.0 * float(s)), y - rail, -r0 * OCT - 1.0), Vector3(maxf(a, a + 3.0 * float(s)), y, FREE), Kit.M.PLAIN, clean(tone * 1.05))
 			k.block(Vector3(minf(a, a + 4.0 * float(s)) - 1.2, y - rail - 4.0, -r0 * OCT - 1.0), Vector3(maxf(a, a + 4.0 * float(s)) + 1.2, y - rail, FREE + 1.0), Kit.M.PAINT, iron(tone * 1.1))
 	if rail > 0.0:
 		for deg in [-135.0, -90.0, -45.0]:
-			facet(at, deg, r0, r0 + 3.0, r0 * OCT, y - rail, y, Kit.M.PAINT, iron(tone * 1.15, {"takes": true}))
+			facet(at, deg, r0, r0 + 3.0, r0 * OCT, y - rail, y, Kit.M.PLAIN, clean(tone * 1.05))
 			facet(at, deg, r0 - 1.2, r0 + 5.2, r0 * OCT + 1.0, y - rail - 4.0, y - rail, Kit.M.PAINT, iron(tone * 1.1))
 
 # 단을 받치는 네모 기둥. 머리판과 바닥판이 있다
@@ -370,15 +374,15 @@ func pillar(x: float, z: float, y: float, foot: float, half: float, tone: float)
 # screens 는 변을 따라 놓은 화면의 자리, lit 은 그 가운데 아직 켜진 것의 차례다.
 func console_row(at: Vector3, deg: float, r: float, half: float, y: float, side: float, screens: Array, lit: Array, glow: Color) -> void:
 	const HIGH_: float = 33.0
-	facet(at, deg, r, r + 36.0, half, y - HIGH_ + 3.0, y, Kit.M.PAINT, iron(0.92, {"takes": true}), side)
-	facet(at, deg, r - 3.0, r + 40.0, half + 1.6, y - HIGH_, y - HIGH_ + 3.6, Kit.M.PAINT, iron(1.9), side)
+	facet(at, deg, r, r + 36.0, half, y - HIGH_ + 3.0, y, Kit.M.PLAIN, clean(0.85), side)
+	facet(at, deg, r - 3.0, r + 40.0, half + 1.6, y - HIGH_, y - HIGH_ + 3.6, Kit.M.PLAIN, clean(1.7), side)
 	facet(at, deg, r - 0.7, r + 1.0, half - 5.0, y - 9.0, y - 5.0, Kit.M.PLAIN, HOLE, side)
 	var n: int = maxi(2, int(half / 26.0))
 	for i in n:      # 등판의 이음매
 		facet(at, deg, r - 0.8, r + 1.0, 0.9, y - HIGH_ + 4.0, y - 10.0, Kit.M.PLAIN, HOLE, side - half + 2.0 * half * (float(i) + 0.5) / float(n))
 	for i in screens.size():
 		var s: float = side + float(screens[i])
-		facet(at, deg, r + 17.0, r + 20.6, 17.0, y - HIGH_ - 27.0, y - HIGH_ - 5.0, Kit.M.PAINT, iron(0.70), s)
+		facet(at, deg, r + 17.0, r + 20.6, 17.0, y - HIGH_ - 27.0, y - HIGH_ - 5.0, Kit.M.PLAIN, clean(0.62), s)
 		facet(at, deg, r + 20.4, r + 21.2, 15.4, y - HIGH_ - 25.4, y - HIGH_ - 6.6, Kit.M.GLOW if lit.has(i) else Kit.M.PLAIN, {"tint": glow if lit.has(i) else Color(0.03, 0.031, 0.034), "takes": false, "b": Vector4(0.8, 0.0, 0.0, 0.0)}, s)
 		facet(at, deg, r + 17.6, r + 20.0, 2.4, y - HIGH_ - 6.0, y - HIGH_ + 1.0, Kit.M.PAINT, iron(0.9), s)
 		facet(at, deg, r + 62.0, r + 65.0, 8.6, y - 44.0, y - 22.0, Kit.M.PLAIN, {"tint": Color(0.040, 0.041, 0.045), "r": 2.2, "takes": false}, s + 3.0)      # 의자의 등받이
@@ -430,8 +434,8 @@ func _leaf(at: Vector3, dir: float, swing: float, wide: float, high: float) -> v
 	k.card(maxf(at.z, (at + u * wide).z) + THICK)
 	var add: Callable = func(shape: int, dx: float, dy: float, dn: float, half: Vector3, mat: int, o: Dictionary) -> void:
 		k.put(shape, mid + u * dx + Vector3(0.0, dy, 0.0) + n * dn, half, mat, o.merged({"quat": q}))
-	add.call(Kit.S.BOX, 0.0, 0.0, 0.0, Vector3(wide * 0.5, high * 0.5, THICK * 0.5), Kit.M.PAINT, iron(1.5, {"takes": true, "r": 5.0}))
-	add.call(Kit.S.BOX, 0.0, 0.0, THICK * 0.5, Vector3(wide * 0.5 - 16.0, high * 0.5 - 16.0, 3.0), Kit.M.PAINT, iron(1.9, {"takes": true, "r": 3.0}))
+	add.call(Kit.S.BOX, 0.0, 0.0, 0.0, Vector3(wide * 0.5, high * 0.5, THICK * 0.5), Kit.M.PLAIN, clean(1.35, {"r": 5.0}))
+	add.call(Kit.S.BOX, 0.0, 0.0, THICK * 0.5, Vector3(wide * 0.5 - 16.0, high * 0.5 - 16.0, 3.0), Kit.M.PLAIN, clean(1.7, {"r": 3.0}))
 	for s in [-1.0, 1.0]:
 		add.call(Kit.S.BOX, 0.0, high * 0.29 * float(s), THICK * 0.5 + 5.0, Vector3(wide * 0.5 - 20.0, 5.0, 4.0), Kit.M.PAINT, iron(1.3))
 		k.put(Kit.S.CYL, at + Vector3(0.0, -high * (0.5 + 0.36 * float(s)), 0.0), Vector3(9.0, 17.0, 9.0), Kit.M.PAINT, iron(1.2))      # 경첩
@@ -454,10 +458,10 @@ func _leaf(at: Vector3, dir: float, swing: float, wide: float, high: float) -> v
 func bell(at: Vector3, r: float, high: float, up: float) -> void:
 	const STEP: float = 62.0      # 어깨가 지는 높이. 위쪽 몸은 조금 가늘다
 	var top: float = at.y - high
-	var body: Dictionary = iron(1.55, {"wear": 0.10, "r": 2.0, "b": Vector4(0.15, 0.0, 0.0, 0.1)})
-	k.put(Kit.S.CYL, Vector3(at.x, at.y - (high - STEP) * 0.5, at.z), Vector3(r, (high - STEP) * 0.5, r), Kit.M.PAINT, body)
-	k.put(Kit.S.CYL, Vector3(at.x, top + STEP * 0.5 + 2.0, at.z), Vector3(r * 0.80, STEP * 0.5 + 2.0, r * 0.80), Kit.M.PAINT, body)
-	k.put(Kit.S.CYL, Vector3(at.x, at.y - 8.0, at.z), Vector3(r + 13.0, 8.0, r + 13.0), Kit.M.PAINT, iron(2.1, {"r": 2.0, "wear": 0.2}))      # 바닥의 테에 맞물리는 테두리
+	var body: Dictionary = clean(2.1, {"r": 2.0})
+	k.put(Kit.S.CYL, Vector3(at.x, at.y - (high - STEP) * 0.5, at.z), Vector3(r, (high - STEP) * 0.5, r), Kit.M.PLAIN, body)
+	k.put(Kit.S.CYL, Vector3(at.x, top + STEP * 0.5 + 2.0, at.z), Vector3(r * 0.80, STEP * 0.5 + 2.0, r * 0.80), Kit.M.PLAIN, body)
+	k.put(Kit.S.CYL, Vector3(at.x, at.y - 8.0, at.z), Vector3(r + 13.0, 8.0, r + 13.0), Kit.M.PLAIN, clean(2.8, {"r": 2.0}))      # 바닥의 테에 맞물리는 테두리
 	k.put(Kit.S.CYL, Vector3(at.x, top - 6.0, at.z), Vector3(26.0, 8.0, 26.0), Kit.M.PAINT, iron(1.4))
 	for i in 9:      # 테두리의 볼트. 바닥에서 풀어낸 채 매달려 있다
 		var a: float = PI * (float(i) + 0.5) / 9.0
