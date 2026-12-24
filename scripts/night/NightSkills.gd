@@ -11,11 +11,11 @@ extends RefCounted
 const SETS: Array = [
 	[
 		{"id": "mark", "art": "multishot", "tier": 1, "family": SkillTreeData.FAMILY_COMBAT, "name": "연속 조준",
-			"desc": "경비 한 명을 소리 없이 쓰러뜨리면, 다음 사격 때 VEIL이 앞에 있는 경비를 셋까지 한꺼번에 겨눠\u00a0줍니다."},
+			"desc": "경비 한 명을 소리 없이 쓰러뜨리면, 다음 사격 때 VEIL이 앞에 있는 경비를 셋까지 한꺼번에 겨눠 줍니다."},
 		{"id": "chain", "art": "dash_boost", "tier": 2, "family": SkillTreeData.FAMILY_MOBILITY, "name": "가속",
-			"desc": "경비를 쓰러뜨릴 때마다 대시가 바로 차고, 3초\u00a0동안 더 빨리 달립니다."},
+			"desc": "경비를 쓰러뜨리면 3초 동안 더 빨리 달립니다. 대시도 바로 찹니다."},
 		{"id": "barrier", "art": "barrier", "tier": 1, "family": SkillTreeData.FAMILY_SURVIVAL, "name": "방어막",
-			"desc": "10초마다 방어막이 찹니다. 공격을 한 번 막아\u00a0줍니다."},
+			"desc": "10초마다 방어막이 찹니다. 공격을 한 번 막아 줍니다."},
 	],
 	[
 		{"id": "pierce", "art": "fire_boost", "tier": 3, "family": SkillTreeData.FAMILY_COMBAT, "name": "관통탄",
@@ -23,7 +23,7 @@ const SETS: Array = [
 		{"id": "sweep", "art": "dash", "tier": 1, "family": SkillTreeData.FAMILY_MOBILITY, "name": "대시 제압",
 			"desc": "대시로 스치고 지나간 경비가 소리 없이 쓰러집니다."},
 		{"id": "dark", "art": "veil", "tier": 1, "family": SkillTreeData.FAMILY_SURVIVAL, "name": "빠른 소등",
-			"desc": "들켜서 켜진 불을 VEIL이 5초\u00a0만에 끕니다. 원래는 10초가 걸립니다."},
+			"desc": "들켜서 켜진 불을 VEIL이 5초 만에 끕니다. 원래는 10초가 걸립니다."},
 	],
 ]
 const MARKS: int = 3                 # 연속 조준이 한꺼번에 겨누는 수
