@@ -28,7 +28,7 @@ const LINE: Array = [[-400.0, -440.0], [620.0, -440.0], [800.0, -404.0], [1080.0
 const SLITS: Array = [[84.0, -520.0, 350.0, -520.0, 1.0, 0.15], [560.0, -520.0, 716.0, -520.0, 0.65, 0.15], [858.0, -437.0, 1084.0, -269.0, 0.9, 0.15], [1290.0, -182.0, 1476.0, -182.0, 0.7, 0.13], [1636.0, -212.0, 2010.0, -212.0, 1.0, 0.09],
 	[2222.0, -254.0, 2411.0, -383.0, 0.95, 0.15], [2650.0, -520.0, 2744.0, -520.0, 0.75, 0.15], [2896.0, -520.0, 3176.0, -520.0, 1.4, 0.15],
 	[774.0, -300.0, 896.0, -300.0, 0.6, 0.10], [1716.0, -62.0, 1912.0, -62.0, 0.7, 0.12], [2756.0, -348.0, 2904.0, -348.0, 0.6, 0.10]]
-const POWER: float = 1150.0
+const POWER: float = 1320.0
 const SLINGS: Array = [[TOP, 44.0], [138.0, 34.0], [186.0, 58.0], [186.0, 24.0], [146.0, 32.0]]      # 발판마다 [천장, 띠쇠가 벌어진 길이]
 
 # 빛 묶음(비트)
@@ -72,7 +72,7 @@ func beams() -> Array:
 		var e: Array = SLITS[i]
 		var a := Vector2(float(e[0]), float(e[1]))
 		var b := Vector2(float(e[2]), float(e[3]))
-		out.append(Armor.veil("slit%d" % i, a, b, _lid(a.x + 1.0), gy, G.SLIT, 0.0034 if i < 8 else 0.0013, clampf((a.x + b.x) * 0.5, 640.0, wide - 640.0)))
+		out.append(Armor.veil("slit%d" % i, a, b, _lid(a.x + 1.0), gy, G.SLIT, 0.0022 if i < 8 else 0.0012, clampf((a.x + b.x) * 0.5, 640.0, wide - 640.0)))
 	return out
 
 func rig() -> Dictionary:
@@ -122,12 +122,9 @@ func _walls() -> void:
 	_in("mid")
 	_gate(40.0, 1.0)
 	_gate(END, -1.0)
-	for e in [[-60.0, X[0] + 8.0], [X[3] - 8.0, END + 60.0]]:
-		k.solid(Vector3(float(e[0]), TOP + Armor.SOLE, DEEP - 40.0), Vector3(float(e[1]), foot, DEEP), Kit.M.PLAIN, _hide(0.7), {"sides": ""})
-	k.solid(Vector3(X[1] - 8.0, TOP + Armor.SOLE, NECK - 40.0), Vector3(X[2] + 8.0, foot, NECK), Kit.M.PLAIN, _hide(0.7), {"sides": ""})
 	c.sheath(42.0, X[0], DEEP, [[TOP + 6.0, 236.0, [330.0, 612.0]], [236.0, 432.0, [186.0, 520.0]], [432.0, 598.6, [300.0, 664.0]]])
 	c.sheath(X[3], END, DEEP, [[TOP + 6.0, 220.0, [2770.0, 3080.0]], [220.0, 424.0, [2690.0, 2960.0]], [424.0, 598.6, [2856.0, 3150.0]]])
-	c.sheath(X[1], X[2], NECK, [[188.0, 300.0, [1500.0, 1690.0, 1990.0]], [300.0, 470.0, [1410.0, 1700.0, 1940.0]], [470.0, 598.6, [1560.0, 1820.0]]], Armor.PLATE * 0.94)
+	c.sheath(X[1], X[2], NECK, [[192.0, 300.0, [1500.0, 1690.0, 1990.0]], [300.0, 470.0, [1410.0, 1700.0, 1940.0]], [470.0, 598.6, [1560.0, 1820.0]]], Armor.PLATE * 0.94)
 	c.clad(Vector2(X[0], DEEP), Vector2(X[1], NECK), TOP + 4.0, foot, [[TOP + 6.0, 270.0, [0.52]], [270.0, 446.0, [0.30, 0.74]], [446.0, 598.6, [0.46]]])
 	c.clad(Vector2(X[2], NECK), Vector2(X[3], DEEP), TOP + 4.0, foot, [[TOP + 6.0, 284.0, [0.40]], [284.0, 454.0, [0.24, 0.66]], [454.0, 598.6, [0.56]]])
 	# 문이 달린 끝 벽에 덧댄 판. 줄마다 이음매를 어긋나게 둔다
@@ -136,23 +133,27 @@ func _walls() -> void:
 	k.letters("name", Vector3(1330.0, 336.0, NECK + 6.0), 36.0, Kit.F.WALL, Color(0.022, 0.026, 0.024), 0.88)
 	_in("near")
 
-# 레일이 벽을 지나는 자리의 셔터. 포드가 드나들 때만 올라간다. wall 은 벽의 x, way 는 벽이 보는 쪽(오른쪽 1, 왼쪽 -1)이다.
+# 레일이 벽을 지나는 자리의 셔터. 포드가 드나들 때만 올라간다. wall 은 벽의 x, way 는 벽이 보는 쪽(오른쪽 1, 왼쪽 -1)이다. 가로살의 겉이 면이고 문틀은 그보다 3 나와 있다.
 func _gate(wall: float, way: float) -> void:
-	var from: float = wall if way > 0.0 else wall - 9.0
-	k.mass(Vector3(from, 176.0, -566.0), Vector3(from + 9.0, 590.0, -326.0), {"sides": "r" if way > 0.0 else "l", "tol": 9})
+	var at: Callable = func(a: float, b: float) -> Vector2: return Vector2(minf(wall + a * way, wall + b * way), maxf(wall + a * way, wall + b * way))
+	var q: Vector2 = at.call(0.0, 6.0)
+	k.mass(Vector3(q.x, 176.0, -566.0), Vector3(q.y, 590.0, -326.0), {"sides": "r" if way > 0.0 else "l", "tol": 7})
+	q = at.call(0.0, 9.0)
 	for e in [[176.0, 194.0, -566.0, -326.0], [194.0, 590.0, -566.0, -550.0], [194.0, 590.0, -342.0, -326.0]]:      # 문틀
-		k.block(Vector3(from, float(e[0]), float(e[2])), Vector3(from + 9.0, float(e[1]), float(e[3])), Kit.M.PLAIN, {"tint": Armor.PLATE * 0.8, "r": 1.0, "takes": false})
-	k.block(Vector3(from + 1.0, 194.0, -550.0), Vector3(from + (2.0 if way > 0.0 else 8.0), 590.0, -342.0), Kit.M.PLAIN, {"tint": Armor.HULL * 0.6, "takes": false})
+		k.block(Vector3(q.x, float(e[0]), float(e[2])), Vector3(q.y, float(e[1]), float(e[3])), Kit.M.PLAIN, {"tint": Armor.PLATE * 0.8, "r": 1.0, "takes": false})
+	q = at.call(0.0, 2.0)
+	k.block(Vector3(q.x, 194.0, -550.0), Vector3(q.y, 590.0, -342.0), Kit.M.PLAIN, {"tint": Armor.HULL * 0.6, "takes": false})
+	q = at.call(1.0, 6.0)
 	var y: float = 194.0
 	while y < 589.0:      # 가로살
-		k.block(Vector3(from + (2.0 if way > 0.0 else 3.0), y + 1.0, -550.0), Vector3(from + (6.0 if way > 0.0 else 7.0), minf(y + 17.0, 590.0), -342.0), Kit.M.PLAIN, {"tint": Armor.PLATE * 1.05, "r": 2.6, "takes": false})
+		k.block(Vector3(q.x, y + 1.0, -550.0), Vector3(q.y, minf(y + 17.0, 590.0), -342.0), Kit.M.PLAIN, {"tint": Armor.PLATE * 1.05, "r": 2.4, "takes": false})
 		y += 18.0
 	k.close()
 
 func _roof() -> void:
 	lids[TOP] = _lid_mass(k.solid(Vector3(-400.0, TOP - 26.0, DEEP - 44.0), Vector3(wide + 260.0, TOP, EDGE), Kit.M.PLAIN, _hide(1.4), {"sides": "b"}))
 	for e in DROP:
-		lids[float(e[2])] = c.armor(Vector3(float(e[0]), TOP - 2.0, DEEP - 40.0), Vector3(float(e[1]), float(e[2]), EDGE), {"mat": Kit.M.PLAIN, "tint": Armor.HULL * 0.85, "rim": Armor.HULL * 1.9, "sides": "lrb", "cut": 5.0})
+		lids[float(e[2])] = c.armor(Vector3(float(e[0]), TOP - 2.0, DEEP - 40.0), Vector3(float(e[1]), float(e[2]), EDGE), {"mat": Kit.M.PLAIN, "tint": Armor.HULL * 0.85, "rim": Armor.HULL * 1.9, "sides": "lrb", "cut": 3.0})
 	c._core(Vector3(-400.0, UP, DEEP - 44.0), Vector3(wide + 260.0, TOP - 22.0, EDGE - 30.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.42, "b": Vector4(140.0, 96.0, 1.0, 1.0), "seed": 47})
 
 # 방금 지은 도형이 든 덩어리의 번호
