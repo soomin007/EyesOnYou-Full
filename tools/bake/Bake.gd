@@ -70,7 +70,7 @@ func _run() -> void:
 		parts.append(_beam(e, kit, _past(e, kit, data["slot"], still), float((room.rig() as Dictionary).get("ground", 600.0)) + 12.0))
 	print("[BAKE] 도형 %d, 빛 %d, 얼룩 %d, 그림 %d장, 짓기 %d ms" % [data["n"], _lamps, data["n_mark"], parts.size(), Time.get_ticks_msec() - t0])
 	var plan: Dictionary = {"eye_d": Kit.EYE_D, "eye_up": Kit.EYE_UP, "view": _set["view"], "rig": room.rig(), "spots": room.spots(), "parts": parts.map(_brief), "rest": [kit.rest.x, kit.rest.y]}
-	if kit.seats.size() > 1 or kit.level or not kit.lift.is_empty():      # 낮은 가로 방이 아니면 카메라가 어떻게 다니는지를 함께 적는다
+	if kit.seats.size() > 1 or float(kit.seats[0][4]) != 1.0 or kit.level or not kit.lift.is_empty():      # 낮은 가로 방이 아니면 카메라가 어떻게 다니는지를 함께 적는다
 		plan.merge({"seats": kit.seats, "level": kit.level, "lift": kit.lift})
 	_write("%s/plan.json" % _job["out"], JSON.stringify(plan))
 	if bool(_job.get("dry", false)):
