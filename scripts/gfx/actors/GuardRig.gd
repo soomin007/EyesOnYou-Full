@@ -251,7 +251,7 @@ func _paint_gun(p: ActorPainter) -> void:
 	p.sep = 0.0
 
 func _pose(dt: float) -> void:
-	var v: Vector2 = vel()
+	var v: Vector2 = read_stairs(vel(), dt)
 	var fwd: float = v.x * face()
 	var speed: float = absf(fwd)
 	var state: int = int(mf("state"))
@@ -272,7 +272,7 @@ func _pose(dt: float) -> void:
 	_jog = b("lantern") and fwd > (100.0 if _jog else 112.0)
 	var rush: bool = _rush > 0.5
 	var run: bool = rush or _jog
-	var stride: float = 112.0 if rush else (88.0 if _jog else lerpf(50.0, 58.0, alert))
+	var stride: float = stair_stride(112.0 if rush else (88.0 if _jog else lerpf(50.0, 58.0, alert)), 3.0 if rush or _jog else 2.0)
 	stir(fwd, 240.0 if rush else (125.0 if _jog else 66.0), run, stride, ground, dt)
 
 	var breath: float = sin(clock * 1.9)
@@ -297,6 +297,7 @@ func _pose(dt: float) -> void:
 	_g.bf.x -= 2.0 * alert
 	_g.gun = _g.gun.lerp(Vector2(4.2, 9.6), alert)
 	_g.ga = lerpf(_g.ga, 0.10, alert)
+	stand_on_stairs(_g)
 	if lead < 0.0:
 		_g.swap_feet()
 	_walk = ease_to(_walk, clampf(speed / 40.0, 0.0, 1.0) if ground else 0.0, 12.0, dt)
@@ -355,7 +356,9 @@ func _pose(dt: float) -> void:
 	brace(0.6 - 0.3 * held)
 	trail(dt, 1.0 - 0.6 * held)
 	shoulder_gun(held, lerpf(lerpf(0.52 + look * 0.8, 0.04 + f("lantern_tilt"), _beam), 0.05, _fire) - _kick * 0.06, _kick * 1.4, 3.0 * _fire)
+	climb_into()
 	plant(moved, dt, ground)
+	on_treads(ground)
 	solve()
 	haul(7.4, 3.8, 0.55, dt)
 	put(BREAST, tip(CHEST, Vector2(5.4 * (cos(FACE - st.turn) - cos(FACE)), 0.0)), bone_angle(CHEST))

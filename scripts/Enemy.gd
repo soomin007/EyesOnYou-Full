@@ -473,6 +473,8 @@ func walk() -> void:
 	if Flight.live.is_empty():
 		move_and_slide()
 		return
+	if stairs.on != null:
+		velocity.x *= Flight.PACE
 	stairs.before(self)
 	move_and_slide()
 	stairs.after(self)
