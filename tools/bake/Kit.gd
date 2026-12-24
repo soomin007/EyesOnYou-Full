@@ -195,6 +195,25 @@ func slope(x0: float, x1: float, line: Array) -> int:
 func unfold() -> void:
 	_fold = -1
 
+# 이미 연 접힌 면(of)에 지은 것을 가로띠 여럿에 나눠 담는다. 접시 안테나처럼 좌우와 위아래로 함께 기운 둥근 면은 한 장에 담으면 카메라가 비켜설 때 위와 아래가 어긋난다.
+# 띠마다 제 높이에서 잰 깊이를 따로 가지므로 함께 맞는다. 도형은 한 번만 짓고 모든 띠가 같이 쓴다. 첫 띠는 of 의 자리를 대신한다.
+# eye 는 구울 때 눈이 있는 x 이고 모든 띠가 같은 자리에서 본다. x0 과 x1 은 그림의 양 끝, rows 는 위에서부터 [위 끝, 아래 끝, [[x, z], ...]] 이다.
+# 그림의 양 끝과 띠의 위아래 끝은 그 눈에서 본 화면의 자리이고(spot), [x, z] 는 띠의 가운데 높이에서 잰 면의 자리다. 왼쪽에서 오른쪽으로 여덟까지 적는다.
+func bands(of: int, eye: float, x0: float, x1: float, rows: Array) -> void:
+	for i in rows.size():
+		var y0: float = float(rows[i][0])
+		var y1: float = float(rows[i][1])
+		var knots: Array = rows[i][2]
+		var sees: Array = []
+		for j in knots.size() - 1:
+			sees.append([0.0, 0.0, 1.0])
+		var g: Dictionary = {"a": Vector2.ZERO, "b": Vector2.ZERO, "y0": y0, "y1": y1, "eye": eye, "axis": 0, "knots": knots, "sees": sees,
+			"of": of, "box": Rect2(x0, y0, x1 - x0, y1 - y0), "zone": folds[of]["zone"], "sprite": folds[of]["sprite"]}
+		if i == 0:
+			folds[of] = g
+		else:
+			folds.append(g)
+
 # 그려지지 않고 빛에만 있는 것을 연다. 물과 젖은 길에 비치기만 하는 하늘이나, 화면 밖에서 그늘만 드리우는 것에 쓴다. unfold 로 닫는다.
 func unseen() -> void:
 	_fold = UNSEEN
@@ -739,6 +758,16 @@ func _fold_box(j: Dictionary, moving: bool) -> Rect2:
 	out = out.grow(2.5)
 	return out if moving else seen(out, eye, q0, q1)
 
+# 띠의 네모(bands). 적은 그대로 쓰되 카메라가 어디에 서도 보이지 않는 데는 뺀다.
+func _band_box(j: Dictionary, box: Rect2, moving: bool) -> Rect2:
+	var q0: float = 9.0
+	var q1: float = -9.0
+	for e in j["knots"]:
+		q0 = minf(q0, par(float(e[1])))
+		q1 = maxf(q1, par(float(e[1])))
+	box = box.grow_individual(0.0, 2.0, 0.0, 2.0)      # 이웃한 띠와 조금 겹친다. 끝만 맞대면 그 줄에서 뒤가 비쳐 가는 선이 선다
+	return box if moving else seen(box, j["eye"], q0, q1)
+
 # 덩어리의 한 면에서 다른 덩어리 밖으로 드러난 데. 돌려주는 네모의 x 는 면의 길이 방향, y 는 앞(0)에서 뒤(1)로 간 비율이다.
 func _bare(m: int, side: String) -> Rect2:
 	var lo: Vector3 = masses[m]["lo"]
@@ -862,8 +891,9 @@ func _thin() -> Array:
 			a = g["b"]
 			b = g["a"]
 		var ids := PackedInt32Array()
+		var of: int = int(g.get("of", m))      # 띠는 다른 면에 지은 도형을 함께 쓴다(bands)
 		for i in _p.size():
-			if int(_p[i]["fold"]) == m:
+			if int(_p[i]["fold"]) == of:
 				ids.append(i)
 		var moving: bool = str(g["sprite"]) != ""
 		if g.has("knots"):                 # 누운 통이나 앞뒤로 기운 면. 가로로는 나란히, 위아래로는 그 높이에서 가장 가까운 눈높이에서 본다
@@ -873,7 +903,9 @@ func _thin() -> Array:
 				"eye": Vector2(clampf((float(g["y0"]) + float(g["y1"])) * 0.5, float(view[0]), float(view[1])), abreast(float(ks[0][0]), float(ks[ks.size() - 1][0]), moving))}
 			if int(way["axis"]) == 0:      # 세로로 선 통은 바로 앞에서 본다
 				way["eye"] = Vector2(clampf((float(ks[0][0]) + float(ks[ks.size() - 1][0])) * 0.5, float(view[0]), float(view[1])), abreast(float(g["y0"]), float(g["y1"]), moving))
-			way["box"] = _fold_box(way, moving)
+			if g.has("box"):                   # 그림의 네모와 눈자리를 직접 적은 띠(bands)
+				way["eye"] = Vector2(float(g["eye"]), (way["eye"] as Vector2).y)
+			way["box"] = _fold_box(way, moving) if not g.has("box") else _band_box(way, g["box"], moving)
 			if (way["box"] as Rect2).size.x >= 1.0 and (way["box"] as Rect2).size.y >= 1.0:
 				out.append(_eyed(way))
 			continue
