@@ -148,7 +148,7 @@ func _begin_pass() -> void:
 	_second_x = NAN
 	_hit_done = false
 	emit_signal("sweep_pass_started", false)
-	SfxPlayer.play("drop_platform_descend", -4.0, 1.0, "boss_sweep")
+	SfxPlayer.play("boss_sweep")
 
 func second_delay() -> float:
 	return SECOND_WALL_LOW if low_band else SECOND_WALL_DELAY

@@ -222,8 +222,7 @@ func _update_lights() -> void:
 		_last_light_time = _elapsed
 		_lights_on += 1
 		_clunk_kick = 1.0
-		# "텅" · 문 열림(hatch_open) 대타가 어색하다는 피드백(2026-08-12)으로 자체 제작
-		# light_clunk(착지음 피치다운+홀 에코)로 교체.
+		# 접점이 "텅" 붙고 벽을 타고 울린다. 문 열리는 소리를 빌려 쓰던 것이 어색하다는 말을 듣고 따로 만들었다(2026-08-12, 다시 만듦 2026-12-24).
 		SfxPlayer.play("light_clunk", 2.0)
 		break
 

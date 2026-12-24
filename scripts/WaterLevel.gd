@@ -64,7 +64,7 @@ func _physics_process(delta: float) -> void:
 			if _t >= hold_low:
 				_state = S.RISING
 				_t = 0.0
-				SfxPlayer.play("drop_platform_descend", -6.0, 1.0, "water_rise")
+				SfxPlayer.play("water_rise")
 		S.RISING:
 			surface_y = lerpf(low_y, high_y, minf(1.0, _t / rise_dur))
 			if _t >= rise_dur:

@@ -80,7 +80,7 @@ func trigger_once(x: float, land_y: float, plats: Array = []) -> void:
 		if _drop_x >= float(pd.get("x_min", 0.0)) and _drop_x <= float(pd.get("x_max", 0.0)):
 			_land_y = minf(_land_y, float(pd.get("y", land_y)))
 	ground_y = _land_y
-	SfxPlayer.play_at("drop_platform_descend", Vector2(_drop_x, _land_y), -10.0, 1.0, "debris_near")
+	SfxPlayer.play_at("debris_near", Vector2(_drop_x, _land_y))
 
 func _ready() -> void:
 	material = Fx.material()
@@ -111,7 +111,7 @@ func _physics_process(delta: float) -> void:
 					var pd: Dictionary = pe
 					if _drop_x >= float(pd.get("x_min", 0.0)) and _drop_x <= float(pd.get("x_max", 0.0)):
 						_land_y = minf(_land_y, float(pd.get("y", ground_y)))
-				SfxPlayer.play_at("drop_platform_descend", Vector2(_drop_x, _land_y), -10.0, 1.0, "debris_near")
+				SfxPlayer.play_at("debris_near", Vector2(_drop_x, _land_y))
 		S.TELE:
 			if _t >= TELE_DUR:
 				_state = S.FALL

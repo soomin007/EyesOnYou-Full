@@ -105,7 +105,7 @@ func _break() -> void:
 	collision_layer = 0
 	if _col != null:
 		_col.set_deferred("disabled", true)
-	SfxPlayer.play_at("enemy_death", global_position, 0.0, 1.0, "cover_break")  # 붕괴음(기존 sfx 재사용)
+	SfxPlayer.play_at("cover_break", global_position)
 	# 강판과 앰버 띠가 조각나 흩어지고 먼지가 깔린다. 남은 몸체는 그 뒤에서 짧게 주저앉는다.
 	var body: Color = DeviceArt.cover_paint(_style, _key())
 	Fx.rubble(get_parent(), global_position, 1.25, body.lightened(0.16))
