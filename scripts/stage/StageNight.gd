@@ -576,6 +576,8 @@ func on_blast(at: Vector2) -> void:
 
 func on_lamp_broken(l: NightLamp) -> void:
 	marks.ring(Vector2(l.global_position.x, l.foot - 20.0), NightRules.HEAR_LAMP)
+	if not NightRules.trial and not _saying.is_empty() and _saying[0] == "lamp":
+		_take_back(true)             # 말한 대로 했다. 경비가 살피러 온다는 말이 제때 나오게 자리를 비운다
 
 # 마주 보고 쏜 총알을 경비의 방탄조끼가 버텼다.
 func on_held() -> void:

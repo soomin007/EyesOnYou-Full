@@ -29,6 +29,7 @@ enum Turn { NONE, AIM, RUSH }
 
 const BEAT_PAUSE: float = 0.8       # 순찰 끝에서 멈춰 서는 시간. 곧 돌아선다는 신호라 등 뒤로 다가갈 때를 읽을 수 있다
 const BODY_GAP: float = 24.0        # 서 있는 두 적이 이보다 가까우면 한 몸으로 보인다
+const QUEUE_GAP: float = 46.0       # 같은 소리를 듣고 살피러 온 경비가 먼저 온 경비의 뒤에 서는 거리
 
 var e: Enemy = null
 var beat_pause: float = 0.0         # 순찰 끝에서 멈춰 있는 남은 시간
@@ -229,11 +230,22 @@ func _walk_seek() -> void:
 	if way == 0:
 		return
 	e.dir = way
+	if not NightRules.trial and _queued(way):
+		e.senses.look_round()
+		return
 	e.stairs.climbing = e.senses.seek_at.y < e.global_position.y - 8.0
 	if not e.has_ground_ahead(way) or (_walled(way) and not e.try_hop(way)):
 		e.senses.look_round()
 		return
 	e.velocity.x = stride
+
+# 먼저 와서 둘러보는 경비가 바로 앞에 있는가. 있으면 그 뒤에 선다. 둘이 같은 자리로 가면 한 몸으로 겹쳐서, 하나를 쓰러뜨린 자리에 또 하나가 서 있다.
+# 시험판은 처음 지은 그대로 두려고 묻지 않는다.
+func _queued(way: int) -> bool:
+	for o in _standing_at(e.global_position, QUEUE_GAP):
+		if o.senses.seeking() and (o.global_position.x - e.global_position.x) * float(way) > 0.0:
+			return true
+	return false
 
 # 열차를 피하는 걸음. 가까운 대피 자리(e.shelter_x)로 서둘러 가서 열차가 지나갈 때까지 서 있는다.
 func walk_shelter(speed: float) -> void:
