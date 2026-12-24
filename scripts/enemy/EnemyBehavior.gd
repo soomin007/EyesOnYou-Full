@@ -226,7 +226,7 @@ func _walk_seek() -> void:
 		e.velocity.x = stride                  # 상자를 넘는 중
 		return
 	e.velocity.x = 0.0
-	stride = float(way) * NightRules.SEEK_SPEED
+	stride = float(way) * NightRules.SEEK_SPEED * float(e.get_meta("haste", 1.0))
 	if way == 0:
 		return
 	e.dir = way

@@ -286,6 +286,9 @@ static func transmitter_hall(c: RoomCtx) -> void:
 			cx += cw
 			k += 1
 		sk.deck(t, pos.x, pos.y, w, false)
+	for e in c.layout.get("hurdles", []):          # 방해 장치를 가린 상자. 캐비닛 앞에 놓여 있어서 캐비닛보다 나중에 그린다
+		var h: Dictionary = e
+		BackdropProps.crate(t, float(h["x"]) - float(h["w"]) * 0.5, gy, float(h["w"]), float(h["h"]), Color(0.21, 0.21, 0.215))
 	t.commit(c.host, 0, "ArtGround")
 
 # 세워 둔 큰 코일. 납작한 고리를 쌓은 모양.

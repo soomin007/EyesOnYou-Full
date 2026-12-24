@@ -75,7 +75,9 @@ var lo: Color
 var met: Color
 var lamp: Color
 var dark: bool = false                  # 불이 꺼진 방인가
+var falls: Array = []                   # 불이 꺼진 방에 바깥에서 떨어지는 빛 [천장에서의 x, 바닥에서의 x, 폭]
 var edges: Array[PackedVector2Array] = []   # 불이 꺼진 방에서 VEIL 이 따라 그을 윤곽
+var alight: Array[Callable] = []        # 불이 꺼진 방에서도 켜져 있는 것. 어둠을 덮은 다음에 그린다
 
 func _init(painter: MeshPainter, r: RandomNumberGenerator) -> void:
 	p = painter
@@ -160,10 +162,17 @@ func _edge(at: Vector2, s: float, pts: PackedVector2Array, wide: float = 0.0) ->
 
 func _veil_lines() -> void:
 	p.rect(0.0, 0.0, w, h, UNLIT)
+	for g in alight:
+		g.call()
 	p.begin_light()
 	p.rect(0.0, f - 0.4, w, 1.6, VEIL_LINE)
 	for e in edges:
 		p.path(e, 1.3, VEIL_LINE)
+	for e in falls:
+		var top := Vector2(float(e[0]), -2.0)
+		var low := Vector2(float(e[1]), f)
+		p.shaft(top, (low - top).angle(), top.distance_to(low) + 3.0, float(e[2]), float(e[2]) * 1.25, _a(lamp, 0.58), 0.8, 0.30)
+		p.glow(low, float(e[2]) * 0.95, 4.5, _a(lamp, 0.85), 1.4)
 	p.end_light()
 
 func _a(c: Color, a: float) -> Color:
@@ -316,11 +325,16 @@ func _sewers() -> void:
 		rim.append(c + Vector2(r + 5.0, 0.0))
 		p.poly_v(rim, 0.0, met.lightened(0.05), f, met.darkened(0.3), 0.8)
 		p.poly_v(arch, 0.0, lo.darkened(0.62), f, lo.darkened(0.20), 0.8)
-	p.begin_light()
-	p.shaft(Vector2(132.0, -2.0), PI * 0.5 + 0.08, f + 4.0, 16.0, 62.0, _a(lamp, 0.48), 1.4, 0.5)
-	p.glow(Vector2(128.0, f - 6.0), 78.0, 10.0, _a(lamp, 0.55))
-	p.end_light()
-	for x in [125.0, 131.0, 137.0]:
+	if dark:                 # 창살로 드는 빛은 바깥에서 온다. 방의 불이 꺼져도 그대로 떨어진다
+		falls = [[118.0, 150.0, 17.0], [234.0, 264.0, 14.0]]
+		for e in [[62.0, 90.0], [140.0, 172.0], [216.0, 244.0], [284.0, 302.0]]:
+			_edge(Vector2(float(e[0]), f - 26.0), 1.0, PackedVector2Array([Vector2(0.0, 5.0), Vector2.ZERO, Vector2(float(e[1]) - float(e[0]), 0.0), Vector2(float(e[1]) - float(e[0]), 5.0)]))
+	else:
+		p.begin_light()
+		p.shaft(Vector2(132.0, -2.0), PI * 0.5 + 0.08, f + 4.0, 16.0, 62.0, _a(lamp, 0.48), 1.4, 0.5)
+		p.glow(Vector2(128.0, f - 6.0), 78.0, 10.0, _a(lamp, 0.55))
+		p.end_light()
+	for x in ([112.0, 118.0, 124.0, 228.0, 234.0, 240.0] if dark else [125.0, 131.0, 137.0]):
 		p.rect(float(x), -3.0, 2.0, 5.0, met.darkened(0.5))
 	p.rect_v(0.0, f - 9.0, w, 10.0, Color(0.10, 0.15, 0.17, 0.92), Color(0.05, 0.08, 0.10, 0.96))
 	for k in 6:
@@ -479,9 +493,18 @@ func _server_hall() -> void:
 		_put(x, f, 0.44, func() -> void: BackdropProps.server_rack(p, 0.0, 0.0, 48.0, 196.0, met.darkened(0.10), [lamp], rng, 0.6))
 	_put(0.0, 44.0, 0.40, func() -> void: MachineProps.catwalk(p, 0.0, 0.0, w / 0.40, met.lightened(0.05), 0.0, true))
 
+# 불이 꺼진 첫 칸에서는 감시 화면만 켜져 있고, 속이 빈 윤곽 둘이 서 있다.
 func _control_corridor() -> void:
-	_put(24.0, 14.0, 0.44, func() -> void: MachineProps.monitor_wall(p, 0.0, 0.0, 280.0, 108.0, lamp, met, rng, 0.9))
+	var screens := func() -> void: _put(24.0, 14.0, 0.44, func() -> void: MachineProps.monitor_wall(p, 0.0, 0.0, 280.0, 108.0, lamp, met, rng, 0.9))
+	if dark:
+		alight.append(screens)
+	else:
+		screens.call()
 	_put(48.0, f, 0.42, func() -> void: MachineProps.console(p, 0.0, 0.0, 180.0, met, lamp, rng, 0.8))
+	_edge(Vector2(48.0, f), 0.42, PackedVector2Array([Vector2(4, 0), Vector2(4, -42), Vector2(0, -42), Vector2(12, -66), Vector2(168, -66), Vector2(180, -42), Vector2(176, -42), Vector2(176, 0)]))
+	for x in [188.0, 232.0]:
+		_edge(Vector2(float(x), f), 0.58, PackedVector2Array([Vector2(-10, 0), Vector2(-6, -16), Vector2(-7, -24), Vector2(-11, -28), Vector2(-9, -39), Vector2(-4, -42), Vector2(-6, -47), Vector2(-3, -53), Vector2(4, -53),
+			Vector2(7, -48), Vector2(5, -42), Vector2(9, -38), Vector2(10, -30), Vector2(22, -30), Vector2(22, -26), Vector2(8, -22), Vector2(7, -16), Vector2(11, 0), Vector2(5, 0), Vector2(1, -13), Vector2(-4, 0), Vector2(-10, 0)]))
 	p.rect_v(178.0, 18.0, 104.0, 44.0, lo.darkened(0.45), lo.darkened(0.20))
 	p.rect(176.0, 16.0, 108.0, 2.4, met.lightened(0.12))
 	p.rect(176.0, 62.0, 108.0, 2.4, met.lightened(0.02))
@@ -552,6 +575,28 @@ func _relay_station() -> void:
 	_put(178.0, f, 0.40, func() -> void: MachineProps.switchgear(p, 0.0, 0.0, 4, 44.0, 160.0, met, [lamp], rng, 0.8))
 	p.cable(Vector2(66.0, 60.0), Vector2(182.0, 34.0), 20.0, 1.3, met.darkened(0.45))
 	_tube(196.0, 9.0, 40.0, 0.9)
+	for e in [[64.0, 46.0, 36.0, -0.5], [138.0, 42.0, 22.3, -0.9]]:
+		_dish_edge(Vector2(float(e[0]), float(e[1])), float(e[2]), float(e[3]))
+	for e in [[60.0, 67.0, 70.0], [136.0, 141.0, 60.0]]:
+		for x in e.slice(0, 2):
+			_edge(Vector2(float(x), f), 1.0, PackedVector2Array([Vector2.ZERO, Vector2(0.0, float(e[2]) - f)]))
+	_edge(Vector2(178.0, f), 0.40, PackedVector2Array([Vector2(-3, 0), Vector2(-3, -166), Vector2(179, -166), Vector2(179, 0)]))
+	for k in 3:
+		_edge(Vector2(178.0 + 17.6 * (k + 1), f), 0.40, PackedVector2Array([Vector2(0, 0), Vector2(0, -166)]))
+
+# 접시 하나의 윤곽: 뒤로 볼록한 등, 앞의 테, 가운데로 모이는 두 다리(MachineProps.dish 와 같은 비율이다)
+func _dish_edge(at: Vector2, r: float, rot: float) -> void:
+	var turn := Transform2D(rot, Vector2.ZERO)
+	var back := PackedVector2Array()
+	var rim := PackedVector2Array()
+	for k in 13:
+		var a: float = PI * 0.5 + PI * float(k) / 12.0
+		back.append(Vector2(cos(a) * r * 0.34, sin(a) * r))
+	for k in 25:
+		var a: float = PI * 0.5 + TAU * float(k) / 24.0
+		rim.append(Vector2(cos(a) * r * 0.13, sin(a) * r))
+	for pts: PackedVector2Array in [back, rim, PackedVector2Array([Vector2(0.0, -r * 0.8), Vector2(r * 0.62, 0.0), Vector2(0.0, r * 0.8)])]:
+		_edge(at, 1.0, turn * pts)
 
 func _car_cover() -> void:
 	p.rect_v(0.0, 40.0, w, 4.0, met.darkened(0.05), met.darkened(0.4))

@@ -25,7 +25,7 @@ func _tick_guard(delta: float, p: Node2D) -> void:
 func blocks_hit(from_dir: int) -> bool:
 	if not super(from_dir):
 		return false
-	if from_dir != 0 and (NightRules.stage.blasts as NightBlasts).clang(e):
+	if from_dir != 0 and NightRules.stage.blasts.clang(e):
 		_brace = BRACE
 	return true
 

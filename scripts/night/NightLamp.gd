@@ -13,6 +13,7 @@ var lit: bool = true
 var watched: float = 0.0             # 이 빛 속을 지켜보는 경비가 있는 정도(0~1). 있으면 바닥의 줄이 주황이 된다
 var glow: float = 1.0                # 눈에 보이는 밝기(0~1)
 var bare: bool = false               # 구운 그림에 이 등이 없는가. 그러면 벽에서 굽어 나온 갓등을 여기서 그린다
+var cue: String = ""                 # 깨질 때 뜨는 자막의 이름(Accessibility.CAPTION_MAP). 비워 두면 전등이다
 var _shaft: MeshInstance2D = null
 
 static func hang(host: Node, d: Dictionary) -> NightLamp:
@@ -66,7 +67,7 @@ func take_damage(_amount: int, _from_dir: int = 0) -> bool:
 func smash() -> void:
 	lit = false
 	set_deferred("collision_layer", 0)
-	SfxPlayer.play_at("lamp_break", global_position)
+	SfxPlayer.play_at("lamp_break", global_position, 0.0, 1.0, cue)
 	Fx.impact(get_parent(), global_position + Vector2(0.0, 6.0), Vector2.DOWN, Fx.Mat.METAL, Color(1.0, 0.86, 0.58))
 	EnemySenses.make_noise(self, Vector2(global_position.x, foot - 20.0), NightRules.HEAR_LAMP)
 	if NightRules.stage != null:

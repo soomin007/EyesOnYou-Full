@@ -77,10 +77,14 @@ const ORDER: Array = [
 	"scripts/LevelUpOverlay.gd",
 	"scripts/RouteData.gd",
 	"scripts/ui/PausePage.gd",
+	"scripts/night/NightBomber.gd",
 	"scripts/night/NightLamp.gd",
+	"scripts/WebMusic.gd",
 	"scripts/night/NightCues.gd",
+	"scripts/ElectricArc.gd",
 	"scripts/ui/HeartRow.gd",
 	"scripts/ui/HealShardPips.gd",
+	"scripts/VeilSight.gd",
 	"scripts/PlaygroundOverlay.gd",
 	"scripts/TouchControls.gd",
 	"scripts/FallingDebris.gd",
@@ -96,7 +100,6 @@ const ORDER: Array = [
 	"scripts/boss/RivalBossDirector.gd",
 	"scripts/SteamVent.gd",
 	"scripts/BossSentinel.gd",
-	"scripts/ElectricArc.gd",
 	"scripts/boss/SentinelDirector.gd",
 	"scripts/gfx/rooms/Cooling.gd",
 	"scripts/gfx/rooms/Relay.gd",
@@ -136,8 +139,7 @@ const ORDER: Array = [
 	"scripts/BulletTrap.gd",
 	"scripts/DisguisedSpike.gd",
 	"scripts/LaserTripwire.gd",
-	"scripts/VeilSight.gd",
-	"scripts/Player.gd",
+	"scripts/stage/StageNight.gd",
 ]
 
 static var _begun: bool = false

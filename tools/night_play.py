@@ -81,6 +81,29 @@ RULES: dict[str, str] = {
 # falls 와 lost 는 odds 로 잰 쓰러진 횟수와 잃은 체력(만남을 모두 더한 평균)이 들어야 할 범위다. 막과 위험도에 맞춰 정한다.
 # begin 은 밝게 시작하는 방에서 odds 가 먼저 하는 일이다. 차단기를 내리고 불이 꺼진 다음부터 잰다.
 ROOMS: dict[str, dict] = {
+    "sewers": {
+        "ways": {
+            # 스킬 없이 간다. 첫 빛 건너의 경비를 등 뒤에서 쏘고 물러나, 그 소리를 살피러 나온 경비가 돌아가는 뒤를 따라 빛을 지난다. 둘째 빛은 어둠에서 건너편을 쏜다
+            "lure": """wait 0.2; chase 0 5; chase 1 6; go 880; face r; wait 0.3; until man 1; tap attack; wait 0.2; expect dead 3 0; go 285; face r; until mood 4 LOST 16; until away 4 9; chase 4 9;
+                chase 6 5; until toward 7 6; until away 7 6; chase 7 5; go 1548; face r; wait 0.2; hold attack; until dead 8 4; free attack; go 2100; wait 1""",
+            # 발판으로 넘어간다. 빛을 공중에서 대시로 가르고, 발판마다 등을 돌린 경비 뒤에 내려선다
+            "roof": """with dash,double_jump; chase 0 5; chase 1 5; go 790; hold move_right; hold jump; wait 0.36; free jump; wait 0.03; hold jump; wait 0.16; dash; until floor 2; free jump; free move_right; chase 2 3;
+                go 1140; until toward 5 6; until away 5 6; hold move_right; hold jump; wait 0.36; free jump; wait 0.03; hold jump; wait 0.22; dash; until floor 2; free jump; free move_right; chase 5 3;
+                go 1655; hold move_right; hold jump; wait 0.3; free jump; wait 0.03; hold jump; dash; until floor 2; free jump; free move_right; chase 9 3; go 2100; wait 1""",
+            # 멈추지 않고 달린다. 두 빛을 모두 대시로 뚫고 나가 그 뒤의 경비를 쏜다
+            "run": """with dash,double_jump; chase 0 5; chase 1 5; go 940; hold move_right; dash; tap attack; until dead 3 1; until close 4 200 3; dash; free move_right; chase 4 2; chase 6 3; chase 7 3;
+                go 1710; hold move_right; dash; tap attack; free move_right; chase 8 2; go 2100; wait 1""",
+        },
+        "rules": {
+            "대시로 빛을 가로지르면 지켜보던 경비가 알아채지 못한다": "with dash; wait 0.3; seat 1 300 600; put 960 600; face r; wait 0.1; dash; wait 0.8; expect past -1 1080 0; expect mood 4 UNAWARE 0; expect mood 3 UNAWARE 0; expect hearts 3 0",
+            "걸어서 빛을 지나면 들킨다": "with dash; wait 0.3; seat 1 300 600; put 950 600; face r; wait 0.1; hold move_right; until mood 4 ENGAGED 1; expect mood 4 ENGAGED 0",
+            "빛을 뚫는 대시 도중에 누른 공격은 코앞에 닿을 때 소리 없이 나간다": "with dash; wait 0.3; seat 1 300 600; put 960 600; face r; wait 0.1; dash; tap attack; wait 0.5; expect dead 3 0; expect mood 4 UNAWARE 0; expect mood 5 UNAWARE 0",
+            "빛 바로 뒤에서 이쪽을 보는 경비도 같은 손놀림으로 쓰러진다": "with dash; wait 0.3; seat 7 200 600; put 1720 600; face r; wait 0.1; dash; tap attack; wait 0.5; expect dead 8 0; expect mood 5 UNAWARE 0; expect mood 9 UNAWARE 0",
+            "이 방에서는 물이 차오르지 않는다": "wait 14; expect hearts 3 0; expect calm 0",
+        },
+        "falls": (0.0, 1.5),
+        "lost": (1.0, 4.0),
+    },
     "parking_lot": {
         "ways": {
             # 아래층. 스킬 없이 뒤로만 붙어 여섯을 쓰러뜨리고, 등을 깨서 둘을 불러낸 다음 그 위의 발판으로 건너가 뒤에 내려선다. 마지막 하나만 앞에서 쏜다
@@ -121,6 +144,37 @@ ROOMS: dict[str, dict] = {
         "falls": (0.0, 1.5),
         "lost": (1.0, 4.0),
     },
+    "relay_station:1": {
+        "ways": {
+            # 멈추지 않고 달린다. 스킬 없이 장치 둘을 붙어서 부수고, 되돌아온 VEIL 의 한 발로 셋을 쓰러뜨린다. 둘째 장치는 위층으로 지나친다
+            "run": """wait 0.3; go 380; leap 530; until floor 1; chase 0 3; go 745; tap attack; hold move_right; wait 0.45; tap attack; until dead 2 1; free move_right;
+                go 1290; leap 1370; until floor 1; leap 1520; until floor 1; go 1730; leap 1890; until floor 2; chase 5 3; go 2390; until floor 1; leap 2530; until floor 1;
+                hold move_right; until level -1 536 3; until level -1 600 3; until not man 0.01; tap attack; wait 0.45; tap attack; until dead 8 1; free move_right; go 3300; wait 0.3""",
+            # 장치 셋을 모두 부순다. 둘째 장치는 캐비닛 사이의 틈으로 내려서서 등 뒤에서 부순다. 스킬은 쓰지 않는다
+            "drop": """wait 0.6; go 380; leap 530; until floor 2; wait 0.3; chase 0 4; wait 0.3; go 745; tap attack; wait 0.6; tap attack; until dead 2 1; until calm 3;
+                go 1290; leap 1370; until floor 1; leap 1520; until floor 1; go 1725; wait 0.4; hold move_right; until level -1 600 3; free move_right; go 1850; until not man 0.01; tap attack; wait 0.6; tap attack;
+                until dead 4 1; wait 0.5; go 2170; leap 2300; until floor 2; go 2330; leap 2400; until floor 2; leap 2530; until floor 2; go 2655; wait 0.4; hold move_right; until level -1 536 3; until level -1 600 3;
+                free move_right; tap attack; wait 0.6; tap attack; until dead 8 1; go 3300; wait 0.3""",
+            # 앞의 두 장치를 부수지 않고 그 너머로 건너간다. VEIL 없이 있는 시간이 가장 긴 길이다. 셋째 만남의 등불 밑은 대시로 지난다
+            "over": """with dash; wait 0.3; go 270; leap 350; until floor 1; go 390; leap 550; until floor 1; hold move_right; until level -1 600 3; tap attack; free move_right;
+                go 1290; leap 1370; until floor 1; leap 1520; until floor 1; hold move_right; until level -1 600 3; free move_right; go 2170; leap 2300; until floor 2; go 2425; dash; go 2555; tap attack; wait 0.1;
+                go 2690; leap 2900; hold move_right; until floor 2; tap attack; wait 0.45; tap attack; wait 0.4; free move_right; go 3300; wait 0.2""",
+        },
+        "rules": {
+            "장치 둘레의 경비는 VEIL 에게도 안 보이고, 부수면 보인다": "wait 0.3; put 500 600; face r; wait 0.2; expect hid 1 0; expect hid 0 0; put 750 600; wait 0.1; expect cut 0; tap attack; wait 0.1; expect not box 0 0; expect not cut 0; expect not hid 1 0",
+            "붙어서 조용히 부수면 다음 한 발이 셋까지 맞힌다": "wait 0.3; slay 6; put 2900 600; face r; wait 0.2; tap attack; wait 0.1; expect not box 2 0; expect mood 7 UNAWARE 0; expect armed 0; wait 0.5; tap attack; wait 0.5; expect dead 7 0; expect dead 8 0; expect dead 9 0; expect not armed 0",
+            "쓰지 않은 그 한 발은 다음 장치에 들어서면 사라진다": "wait 0.3; slay 0; put 750 600; face r; wait 0.1; tap attack; wait 0.2; expect armed 0; put 1560 418; wait 0.2; expect cut 0; expect not armed 0",
+            "VEIL 이 끊기면 하던 말도 끊긴다": "wait 0.4; expect says dark 0; put 1560 418; wait 0.2; expect cut 0; expect not says dark 0",
+            "멀리서 요란하게 부수면 셋까지 맞히지 않는다": "wait 0.3; slay 6; hp 30; put 2840 600; face r; wait 0.2; hold attack; until not box 2 4; free attack; expect not box 2 0; expect not armed 0",
+            "장치가 터지면 요원을 쏘던 경비가 요원을 놓친다": "wait 0.3; slay 6; hp 30; put 2890 600; face l; tap attack; until mood 7 ENGAGED 4; face r; tap attack; wait 0.1; expect not box 2 0; expect mood 7 SEEKING 0; expect not alarm 0",
+            "장치마다 제 둘레에서만 VEIL 을 끊는다": "wait 0.3; put 1250 600; wait 0.2; expect not cut 0; put 1560 418; wait 0.2; expect cut 0; put 2200 600; wait 0.2; expect not cut 0; expect box 0 0; expect box 1 0; expect box 2 0",
+            "들켜서 상자 뒤에 서 있으면 반대쪽에서 하나가 더 온다": "wait 0.3; slay 0; slay 1; slay 2; hp 30; put 1530 600; face r; until alarm 9; put 1400 600; until crew 3 8; expect crew 3 0; expect alarm 0",
+            "보이는 데 서 있으면 더 오지 않는다": "wait 0.3; slay 0; slay 1; slay 2; hp 30; put 1530 600; face r; until alarm 9; wait 8; expect alarm 0; expect not crew 3 0",
+            "쓰러지면 앞에서 부순 장치는 부서진 채로 두고, 이번 만남의 장치는 다시 선다": "wait 0.3; slay 0; put 750 600; face r; wait 0.1; tap attack; wait 0.2; expect not box 0 0; go 1230; wait 0.2; put 1720 600; hp 1; until hearts 0 6; wait 1.5; expect not box 0 0; expect box 1 0; expect not cut 0",
+        },
+        "falls": (0.0, 1.5),
+        "lost": (1.0, 4.0),
+    },
     "substation:2": {
         "begin": "cut 0 5; until night 3",
         "ways": {
@@ -149,6 +203,21 @@ ROOMS: dict[str, dict] = {
         },
         "falls": (0.0, 1.5),
         "lost": (1.0, 4.0),
+    },
+    "control_corridor": {
+        "ways": {
+            # 빈 윤곽을 알아보고 쏜다. 첫째와 둘째 만남에서는 거짓을 찢은 총알이 뒤에 선 주인까지 쓰러뜨리고, 셋째 만남에서는 총소리에 달려오는 둘을 어둠 속에서 하나씩 받는다
+            "read": """wait 0.3; go 300; tap attack; wait 0.4; go 850; tap attack; wait 0.45; until man 2; tap attack; wait 0.45; until man 2; tap attack; wait 0.4; go 1489; tap attack; wait 0.45; until man 2; tap attack;
+                wait 0.45; until man 2; tap attack; wait 0.45; until man 2; tap attack; wait 0.4; go 2280; wait 0.4""",
+            # 손전등으로 소리 없이 찢는다. 등을 보인 하나는 뒤에 붙어 쓰러뜨리고, 화면을 쏘아 꺼서 둘째 만남의 셋을 어두운 바닥으로 불러낸다
+            "torch": """wait 0.3; tap skill; wait 0.1; tap skill; chase 1 6; go 800; tap skill; go 878; tap skill; go 666; face r; until lamp 2; tap attack; wait 0.45; until man 4; tap attack; wait 0.3; go 760; until man 4; tap attack;
+                wait 0.3; go 858; until man 4; tap attack; wait 0.45; go 1530; tap skill; wait 0.1; tap skill; until man 3; tap attack; wait 0.45; until man 3; tap attack; wait 0.45; go 1590; until man 3; tap attack; wait 0.4; go 2280; wait 0.4""",
+            # 멈추지 않고 달리면서 앞에 보이는 것을 쏜다
+            "run": """with dash,double_jump; chase 1 6; go 840; hold move_right; hold attack; until dead 7 1.5; until dead 6 1.5; free attack; free move_right; go 1489; hold move_right; hold attack; until dead 13 3; free attack; free move_right;
+                go 2280; wait 0.3""",
+        },
+        "falls": (0.0, 1.5),
+        "lost": (1.5, 4.0),
     },
 }
 WAYS |= {f"{room}_{k}": v for room, r in ROOMS.items() for k, v in r["ways"].items()}

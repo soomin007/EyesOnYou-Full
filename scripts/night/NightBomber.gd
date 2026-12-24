@@ -105,4 +105,4 @@ func on_death() -> void:
 		super()
 		return
 	_blown = true
-	(NightRules.stage.blasts as NightBlasts).burst(e)
+	NightRules.stage.blasts.burst(e)

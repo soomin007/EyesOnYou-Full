@@ -73,8 +73,10 @@ const ALL_ROUTES: Array = [
 		# 지상(rooftops) 직후 깊은 지하로 가는 게 어색해 stage 2 이후로 한정. 5막: 막1(0-2) 안에 유지.
 		"min_stage": 2, "max_stage": 2,
 		"tags": ["근접전", "어두운_환경", "함정", "전투"],
-		"veil_comment": "물이 찼다 빠졌다 합니다. 들어가면 높은 발판부터 봐 두십시오.",
-		"entry_comment": "아래로 내려가는 길입니다. 출구는 맨 아래에 있습니다.",
+		"veil_comment": "입구 쪽은 불이 꺼져 있습니다. 더 내려가면 물이 찼다 빠졌다 합니다.",
+		"veil_comment_warm": "입구 쪽은 불이 꺼져 있어요. 더 내려가면 물이 찼다 빠졌다 합니다.",
+		"entry_comment": "옛 배수로입니다. 천장에서 들어오는 빛은 총으로 끌 수 없습니다.",
+		"entry_comment_warm": "옛 배수로예요. 천장에서 들어오는 빛은 총으로 끌 수 없습니다.",
 	},
 	{
 		"id": "route_subway",
@@ -384,13 +386,15 @@ const ALL_ROUTES: Array = [
 	{
 		"id": "route_relay_station",
 		"name": "통신 중계소",
-		"description": "시설의 통신을 중계하는 안테나 구역. 지금도 쉬지 않고 송신한다.",
+		"description": "시설의 통신을 중계하는 안테나 구역. 안쪽 송신기실은 불이 꺼져 있다.",
 		"risk": 3,
 		"reward_type": "record",
 		"hidden": false,
-		# 막4 램프 s10 전개~막5 s12(act_identity §6): 저격·드론·재머 복합 · s9 도입 금지.
-		"min_stage": 10, "max_stage": 12,
-		"tags": ["원거리", "드론", "노출", "전투"],
+		# 막4 램프 s10 전개(act_identity §6): 저격·드론·재머 복합 · s9 도입 금지.
+		# 가운데 칸이 막 4 의 어두운 방이다(docs/design/dark_rooms.md). 막 5 에는 내지 않는다. 그때는 VEIL 의 시야가 무너져 있어서, 끊겼던 줄이 다시 그어지는 이 방의 뜻이 사라진다.
+		"min_stage": 10, "max_stage": 11,
+		"guaranteed_in_stages": [10],
+		"tags": ["원거리", "드론", "노출", "전투", "어두운_환경"],
 		"veil_comment": "저격수와 드론이 함께 있습니다. 전파가 튀면 제 표시도 같이 흐려집니다.",
 		"veil_comment_warm": "저격수랑 드론이 같이 있어요. 전파가 튀면 제 표시도 같이 흐려지고요.",
 		"entry_comment": "안테나가 지금도 송신하고 있습니다. 우리 위치도 여기를 거쳐 나갔을 겁니다.",
@@ -427,7 +431,7 @@ const ALL_ROUTES: Array = [
 	{
 		"id": "route_control_corridor",
 		"name": "통제실 복도",
-		"description": "핵심부 통제실로 이어지는 복도. 벽 한쪽이 전부 감시 화면이다.",
+		"description": "핵심부 통제실로 이어지는 복도. 첫 구간은 불이 꺼져 있고, 벽 한쪽의 감시 화면만 켜져 있다.",
 		"risk": 3,
 		"reward_type": "recon",
 		"hidden": false,

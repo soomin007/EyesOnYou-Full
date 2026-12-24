@@ -402,17 +402,27 @@
 
 #### 옛 배수로 (`route_sewers`)
 
-- 화면: 첫 방은 벽돌 터널, 창살로 들어오는 빛, 발판, 바닥에 서 있으면 머리까지 잠길 만큼 물이 차올랐다 빠진다. 다음 방은 위에서 아래로 내려가는 세로로 긴 방으로 맨 아래에 노란 '출구' 문. 경비는 물에 잠겨도 멀쩡하다.
+- 화면: 첫 방은 불이 꺼진 벽돌 터널. 천장의 창살로 떨어지는 빛 두 줄기만 밝고 물은 차오르지 않는다. 다음 방은 위에서 아래로 내려가는 세로로 긴 방으로, 아래쪽은 머리까지 잠길 만큼 물이 차올랐다 빠지고 맨 아래에 노란 '출구' 문이 있다. 경비는 물에 잠겨도 멀쩡하다.
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 옛 배수로 | Old Storm Drain |
 | 설명 |  | 시설이 들어서기 전부터 있던 도시 배수로. 지금도 물이 시설 밑을 지난다. | A city storm drain, older than the facility. Water still runs underneath the building. |
-| 카드 속 한마디 |  | 물이 찼다 빠졌다 합니다. 들어가면 높은 발판부터 봐 두십시오. | The water rises and falls. When you get in, find the high platforms first. |
-| 들어간 직후 |  | 아래로 내려가는 길입니다. 출구는 맨 아래에 있습니다. | This one goes down. The exit's at the very bottom. |
-| 걸어가다가, 1번째 구역 |  | 물이 차오르면 높은 발판으로 올라가십시오. 머리까지 잠기면 체력이 깎입니다. 물은 조금 기다리면 다시 빠집니다. | When the water rises, get up high. You lose health once your head's under. Wait a bit and it drains. |
-| 걸어가다가, 1번째 구역 |  | 경비는 방수 처리가 돼 있어서 물속에서도 멀쩡합니다. 요원은 방수가 안 됩니다. | The guards are waterproof. They're fine down there. You aren't. |
+| 카드 속 한마디 |  | 입구 쪽은 불이 꺼져 있습니다. 더 내려가면 물이 찼다 빠졌다 합니다. |  |
+| 카드 속 한마디 | 높음 | 입구 쪽은 불이 꺼져 있어요. 더 내려가면 물이 찼다 빠졌다 합니다. |  |
+| 들어간 직후 |  | 옛 배수로입니다. 천장에서 들어오는 빛은 총으로 끌 수 없습니다. |  |
+| 들어간 직후 | 높음 | 옛 배수로예요. 천장에서 들어오는 빛은 총으로 끌 수 없습니다. |  |
+| 들어간 직후에 이어서 | 어두운 방에 처음 들어왔을 때 | 길과 경비는 제가 선으로 그리고, 조준도 제가 맡겠습니다. |  |
+| 1번째 구역, 빛에 다가갔을 때 | 멀리서 그 빛을 지켜보는 경비가 있다 | 경비가 저 빛을 지켜보고 있습니다. 걷지 말고 대시로 가로지르십시오. |  |
+| 1번째 구역, 빛에 다가갔을 때 | 멀리서 그 빛을 지켜보는 경비가 있다, 높음 | 경비가 저 빛을 지켜보고 있어요. 걷지 말고 대시로 가로지르세요. |  |
+| 1번째 구역, 빛에 다가갔을 때 | 빛 바로 뒤에서 이쪽을 보는 경비가 있다 | 경비가 빛 바로 뒤에 서 있습니다. 대시로 빛을 뚫고 나가 곧장 쏘십시오. |  |
+| 1번째 구역, 빛에 다가갔을 때 | 빛 바로 뒤에서 이쪽을 보는 경비가 있다, 높음 | 경비가 빛 바로 뒤에 서 있어요. 대시로 빛을 뚫고 나가 곧장 쏘세요. |  |
+| 1번째 구역, 빛을 건넌 직후 | 지켜보던 경비가 알아채지 못했다 | 경비가 알아채지 못했습니다. 빛을 이만큼 빨리 지나가면 들키지 않습니다. |  |
+| 1번째 구역, 빛을 건넌 직후 | 지켜보던 경비가 알아채지 못했다, 높음 | 경비가 알아채지 못했어요. 빛을 이만큼 빨리 지나가면 들키지 않습니다. |  |
+| 2번째 구역에 들어간 직후 |  | 아래로 내려가는 길입니다. 출구는 맨 아래에 있습니다. | This one goes down. The exit's at the very bottom. |
 | 걸어가다가, 2번째 구역 |  | 아래는 물이 오르내리는 구간입니다. 빠졌을 때 내려가고, 차오르면 위에서 기다리십시오. | The water rises and falls down here. Go down when it drains, wait up top when it rises. |
+| 걸어가다가, 2번째 구역 |  | 물이 차오르면 높은 발판으로 올라가십시오. 머리까지 잠기면 체력이 깎입니다. 물은 조금 기다리면 다시 빠집니다. | When the water rises, get up high. You lose health once your head's under. Wait a bit and it drains. |
+| 걸어가다가, 2번째 구역 |  | 경비는 방수 처리가 돼 있어서 물속에서도 멀쩡합니다. 요원은 방수가 안 됩니다. | The guards are waterproof. They're fine down there. You aren't. |
 
 #### 폐쇄 지하철 (`route_subway`)
 
@@ -686,18 +696,26 @@
 
 #### 통신 중계소 (`route_relay_station`)
 
-- 화면: 첫 방은 큰 접시 안테나가 늘어선 밤의 야외, 다음 방은 기계 캐비닛이 있는 실내로 바닥에 방해 장치(안테나가 달린 작은 장치와 그 둘레의 보라색 반원)가 있다, 마지막 방은 송신탑 아래 야외로 차단기 레버와 잠긴 문이 있다. 안테나가 신호를 내보낼 때마다 화면 가장자리의 하늘색 표시가 흐려진다. 저격수와 드론.
+- 화면: 첫 방은 큰 접시 안테나가 늘어선 밤의 야외, 다음 방은 불이 꺼진 송신기실로 보라색으로 빛나는 방해 장치 셋이 차례로 서 있다(`docs/design/dark_rooms.md`). 장치에 가까이 가면 바닥의 청록 선과 경비의 윤곽과 조준이 사라지고, 장치를 부수면 방을 훑으며 다시 그어진다, 마지막 방은 송신탑 아래 야외로 차단기 레버와 잠긴 문이 있다. 안테나가 신호를 내보낼 때마다 화면 가장자리의 하늘색 표시가 흐려진다. 저격수와 드론.
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 통신 중계소 | Relay Station |
-| 설명 |  | 시설의 통신을 중계하는 안테나 구역. 지금도 쉬지 않고 송신한다. | The antenna yard that relays the facility's communications. It's still transmitting, nonstop. |
+| 설명 |  | 시설의 통신을 중계하는 안테나 구역. 안쪽 송신기실은 불이 꺼져 있다. |  |
 | 카드 속 한마디 |  | 저격수와 드론이 함께 있습니다. 전파가 튀면 제 표시도 같이 흐려집니다. | Snipers and drones together. When the signal spikes, my markers blur with it. |
 | 카드 속 한마디 | 높음 | 저격수랑 드론이 같이 있어요. 전파가 튀면 제 표시도 같이 흐려지고요. | Snipers and drones at once. And when the signal spikes, my markers go with it. |
 | 들어간 직후 |  | 안테나가 지금도 송신하고 있습니다. 우리 위치도 여기를 거쳐 나갔을 겁니다. | That antenna's still transmitting. Our position probably went out through here too. |
 | 들어간 직후 | 높음 | 안테나가 지금도 송신하고 있어요. 우리 위치도 여기를 거쳐 나갔겠죠. | That antenna's still transmitting. That's probably how our position got out. |
 | 걸어가다가, 1번째 구역 |  | 안테나가 신호를 보낼 때마다 제 표시가 흐려집니다. 그때는 표시 말고 눈으로 보십시오. | My markers blur every time that antenna transmits. When they do, go with your own eyes. |
-| 걸어가다가, 2번째 구역 |  | 이 방에는 방해 장치도 따로 있습니다. 그건 부수면 표시가 돌아옵니다. | There's a jammer in this room too. Break that one and my markers come back. |
+| 2번째 구역에 들어간 직후 | 어두운 방에 처음 들어왔을 때 | 길과 경비는 제가 선으로 그리고, 조준도 제가 맡겠습니다. | I'll outline the path and the guards, and handle your aim. |
+| 2번째 구역, 장치에 다가갔을 때 | 어두운 방의 방해 장치를 처음 만났을 때 | 저 앞에 방해 장치가 있습니다. 가까이 가면 저와 연결이 끊깁니다. 장치부터 부수십시오. | Jammer up ahead. If you get close, our link will drop. Destroy it first. |
+| 2번째 구역, 장치에 다가갔을 때 | 어두운 방의 방해 장치를 처음 만났을 때, 높음 | 저 앞에 방해 장치가 있습니다. 가까이 가면 저와 연결이 끊겨요. 장치부터 부수세요. | There's a jammer up ahead. Get close and you'll lose me. Break it first. |
+| 2번째 구역, 둘째 장치부터 다가갔을 때 | 정찰을 미리 해 두지 않았다 | 저 장치 둘레의 경비는 저도 못 봅니다. 장치를 부수면 보입니다. |  |
+| 2번째 구역, 둘째 장치부터 다가갔을 때 | 정찰을 미리 해 두지 않았다, 높음 | 저 장치 둘레의 경비는 저도 못 봐요. 장치를 부수면 보입니다. |  |
+| 2번째 구역, 장치를 부순 직후 | 바짝 붙어서 소리 없이 부쉈다 | 다시 연결됐습니다. 지금 쏘면 경비를 셋까지 한꺼번에 맞힙니다. |  |
+| 2번째 구역, 장치를 부순 직후 | 바짝 붙어서 소리 없이 부쉈다, 높음 | 다시 연결됐어요. 지금 쏘면 경비를 셋까지 한꺼번에 맞힙니다. |  |
+| 2번째 구역, 장치를 부순 직후 | 멀리서 쏘아 부쉈다 | 다시 연결됐습니다. 이제 보입니다. | Link restored. I can see now. |
+| 2번째 구역, 장치를 부순 직후 | 멀리서 쏘아 부쉈다, 높음 | 다시 연결됐어요. 이제 보입니다. | We're linked again. I can see now. |
 | 걸어가다가, 3번째 구역 |  | 앞에 있는 차단기를 내리면 송신이 멎고, 잠긴 문도 같이 열립니다. | Throw the breaker up ahead. That stops the transmission and opens the locked door. |
 
 #### 물류 창고 (`route_warehouse`)
