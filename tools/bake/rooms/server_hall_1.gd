@@ -81,7 +81,7 @@ func beams() -> Array:
 		var e: Array = AISLES[i]
 		var c: float = (float(e[0]) + float(e[1])) * 0.5
 		out.append({"name": "aisle_%d" % i, "from": Vector3(c, 300.0, float(e[2]) + 10.0), "to": Vector3(c, 470.0, FRONT + 40.0), "wide": 22.0, "fog_lights": G.AISLE, "fog": 0.0200,
-			"behind": -6000.0, "stop": float(e[2]), "near": FRONT - 20.0, "soft": [40.0, 40.0, 40.0], "order": [[float(e[2]) + 14.0, 0.5], [-640.0, 0.5]]})
+			"behind": -6000.0, "stop": float(e[2]), "near": FRONT - 20.0, "soft": [40.0, 40.0, 40.0], "order": [[-640.0, 1.0]]})      # 두 깊이에 나누면 겹쳐 칠하는 넓이가 화면의 0.6배 늘고 모습은 거의 같다
 		# 유리를 지나 복도 바닥으로 눕는 빛
 		out.append({"name": "fan_%d" % i, "from": Vector3(c, 224.0, FRONT - 130.0), "to": Vector3(c, 600.0, -96.0), "wide": 24.0, "fog_lights": G.FAN, "fog": 0.0026,
 			"behind": BACK, "stop": BACK - 40.0, "near": EDGE, "soft": [30.0, 30.0, 40.0], "order": [[-124.0, 1.0]]})

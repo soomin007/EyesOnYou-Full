@@ -28,6 +28,9 @@
   "mid": {
    "sharp": 0.0
   },
+  "near": {
+   "sharp": 0.15
+  },
   "lane": {
    "halo": 1.2,
    "halo_from": 0.1,
