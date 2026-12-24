@@ -160,7 +160,7 @@ func strut(a: Vector3, b: Vector3, r: float, tint: Color = ZINC, o: Dictionary =
 	k.unfold()
 
 # 접시의 받침대. 땅에서 위로 좁아지는 통이고, 꼭대기에 돌아가는 고리와 접시의 등을 문 팔이 있다. 아래에 점검 문이 있다.
-# d 는 dish 가 돌려준 값, foot 은 땅의 높이. o: door(문. true), wide(아래 지름의 배율 1)
+# d 는 dish 가 돌려준 값, foot 은 땅의 높이. o: door(문. true), wide(아래 지름의 배율 1), lamp(문 위 등의 세기. 0), group
 func pedestal(d: Dictionary, foot: float, o: Dictionary = {}) -> void:
 	var r: float = d["r"]
 	var n: Vector3 = d["n"]
@@ -186,7 +186,10 @@ func pedestal(d: Dictionary, foot: float, o: Dictionary = {}) -> void:
 		var w: float = 15.0
 		k.block(Vector3(x - w - 3.0, foot - 78.0, z + thick * 1.05), Vector3(x + w + 3.0, foot - 8.0, z + thick * 1.24), Kit.M.PAINT, paint(BOLD, 0.4))
 		k.block(Vector3(x - w, foot - 75.0, z + thick * 1.05), Vector3(x + w, foot - 9.0, z + thick * 1.27), Kit.M.PAINT, paint(BACK_ * 0.6, 0.5))
+		k.block(Vector3(x + w - 7.0, foot - 44.0, z + thick * 1.2), Vector3(x + w - 4.0, foot - 36.0, z + thick * 1.31), Kit.M.PAINT, paint(BOLD, 0.5))
 		k.uncard()
+		if float(o.get("lamp", 0.0)) > 0.0:
+			p.caged(Vector3(x, foot - 90.0, z + thick * 1.16), 5.0, float(o["lamp"]), int(o.get("group", 1)), WHITE)
 
 # ── 도파관 ─────────────────────────────────────────────────
 

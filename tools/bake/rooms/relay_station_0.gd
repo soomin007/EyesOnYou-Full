@@ -94,8 +94,10 @@ func build(kit: RefCounted) -> void:
 	k.zone = "near"
 	_run()
 	_decks()
+	_sign()
 	_hall()
 	_below()
+	_wear()
 	_lights()
 
 # ── 하늘과 울타리 너머 ───────────────────────────────────────
@@ -144,7 +146,7 @@ func _ground() -> void:
 
 func _dishes() -> void:
 	var a: Dictionary = m.dish(BIG, 280.0, WAY)
-	m.pedestal(a, GROUND)
+	m.pedestal(a, GROUND, {"lamp": 190.0, "group": G.FEW})
 	m.feed(a, 330.0, {"group": G.KEY})
 	_glow(a, 17.0)
 	var b: Dictionary = m.dish(MID, 196.0, WAY + Vector3(0.02, 0.01, 0.0))
@@ -192,12 +194,57 @@ func _decks() -> void:
 	# 도파관의 접속함을 얹은 콘크리트 단
 	var c: Vector3 = D[2]
 	m.plinth(c.x, c.y, c.z, GROUND, -72.0, {"tint": 0.66})
+	k.card(-10.0)
+	k.block(Vector3(c.x + 30.0, c.z + 24.0, -12.0), Vector3(c.x + 80.0, GROUND - 8.0, -9.6), Kit.M.PAINT, m.paint(Mast.BOLD, 0.5))
+	k.block(Vector3(c.x + 32.0, c.z + 26.0, -12.0), Vector3(c.x + 78.0, GROUND - 10.0, -8.4), Kit.M.PAINT, m.paint(Mast.CASE * 0.9, 0.5, {"takes": true}))
+	k.block(Vector3(c.x + 40.0, c.z + 32.0, -9.0), Vector3(c.x + 70.0, c.z + 44.0, -7.6), Kit.M.PAINT, m.paint(Mast.CASE * 0.5, 0.4, {"shape": Kit.S.SLATS, "a": Vector4(3.0, 0.6, 0.8, 0.0)}))
+	k.block(Vector3(c.x + 71.0, c.z + 50.0, -9.0), Vector3(c.x + 73.4, c.z + 58.0, -6.6), Kit.M.PAINT, m.paint(Mast.BOLD, 0.5))
+	k.uncard()
+	# 접속함에서 나온 전선관이 도파관의 받침으로 간다
+	var was: int = k._p.size()
+	for i in 2:
+		st.run([Vector3(c.y - 24.0 + 9.0 * float(i), GROUND - 1.0, -84.0), Vector3(c.y - 24.0 + 9.0 * float(i), GROUND - 14.0 - 6.0 * float(i), -84.0), Vector3(c.y - 24.0 + 9.0 * float(i), GROUND - 14.0 - 6.0 * float(i), RUN + 16.0)], 1.8, {"tint": Mast.ZINC * 0.8, "bend": 6.0})
+	st.settle(was)
 	# 접시가 아직 오르지 않은 안테나 기단
 	var e: Vector3 = D[3]
 	m.plinth(e.x, e.y, e.z, GROUND, -92.0, {"tint": 0.76, "joint": 96.0, "thick": 16.0})
-	# 도파관을 건너는 다리
-	var f: Vector3 = D[4]
-	st.stand(f.x, f.y, f.z, GROUND, -78.0, 6.4, {"rail": 33.0})
+	# 접시를 얹을 쇠판. 윗면 뒤쪽에 납작하게 박혀 있다. 볼트를 세우면 가시로 보이므로 세우지 않는다
+	k.solid(Vector3(e.x + 42.0, e.z - 2.6, -84.0), Vector3(e.y - 42.0, e.z + 1.0, -38.0), Kit.M.PAINT, m.paint(Mast.ZINC * 0.7, 0.6), {"sides": "tlr"})
+	k.card(-10.0)      # 전선이 드나들 구멍. 아직 비어 있어 덮개를 죄어 두었다
+	k.block(Vector3(e.x + 118.0, e.z + 88.0, -12.0), Vector3(e.x + 176.0, e.z + 134.0, -9.4), Kit.M.PAINT, m.paint(Mast.BOLD * 0.8, 0.6))
+	for q in [[122.0, 92.0], [172.0, 92.0], [122.0, 130.0], [172.0, 130.0], [147.0, 92.0], [147.0, 130.0]]:
+		k.put(Kit.S.BALL, Vector3(e.x + float(q[0]), e.z + float(q[1]), -9.4), Vector3(1.7, 1.7, 1.2), Kit.M.PAINT, m.paint(Mast.ZINC, 0.4))
+	k.uncard()
+	_bridge(D[4])
+
+# 도파관을 건너는 다리. 다리의 뒤쪽 기둥이 도파관 너머에 서 있어서 도파관 넷이 발판 밑을 지나간다
+func _bridge(f: Vector3) -> void:
+	const BACK: float = -238.0
+	var was: int = k._p.size()
+	st._deck(f.x, f.y, f.z, BACK, 6.4, {})
+	for z in [BACK + 6.0, -5.0]:
+		k.bar(Kit.S.CHANNEL, Vector3(f.x + 6.0, f.z + 7.0, float(z)), Vector3(f.y - 6.0, f.z + 7.0, float(z)), 3.4, 1.8, Kit.M.PAINT, m.paint(Mast.BOLD * 0.7, 0.4, {"a": Vector4(0.9, 0.0, 0.0, 0.0)}))
+		for x in [f.x + 14.0, f.y - 14.0]:
+			st.post(float(x), f.z + 8.0, GROUND - 1.0, float(z), 2.3, Mast.BOLD * 0.7)
+			st.base(Vector3(float(x), GROUND, float(z)), 6.0, Mast.BOLD * 0.7)
+	for x in [f.x + 14.0, f.y - 14.0]:
+		st.rod(Vector3(float(x), f.z + 9.0, BACK + 6.0), Vector3(float(x), f.z + 9.0, -5.0), 1.8, Mast.BOLD * 0.7)
+		var way: float = 1.0 if float(x) < (f.x + f.y) * 0.5 else -1.0
+		st.rod(Vector3(float(x), f.z + 46.0, -5.0), Vector3(float(x) + 36.0 * way, f.z + 9.0, -5.0), 1.3, Mast.BOLD * 0.7)
+		st.rod(Vector3(float(x), f.z + 46.0, BACK + 6.0), Vector3(float(x) + 36.0 * way, f.z + 9.0, BACK + 6.0), 1.3, Mast.BOLD * 0.7)
+	p.railing(f.x + 1.0, f.y - 1.0, f.z, BACK + 3.0, 33.0, 58.0, Color(0.028, 0.028, 0.028), 1.2, true)
+	st.settle(was)
+
+# 접시와 송신기실 사이에 세운 표지판. 다리 둘이 땅에 박혀 있다
+func _sign() -> void:
+	const Z: float = -128.0
+	k.card(Z)
+	for x in [1186.0, 1270.0]:
+		k.block(Vector3(float(x) - 2.0, 452.0, Z - 5.0), Vector3(float(x) + 2.0, GROUND, Z - 2.0), Kit.M.PAINT, m.paint(Mast.BOLD, 0.5))
+	k.block(Vector3(1166.0, 446.0, Z - 2.0), Vector3(1290.0, 504.0, Z), Kit.M.PAINT, m.paint(Color(0.30, 0.30, 0.296), 0.4, {"takes": true}))
+	k.letters("site", Vector3(1228.0, 467.0, Z), 23.0, Kit.F.WALL, Color(0.026, 0.026, 0.026), 0.9)
+	k.letters("test", Vector3(1228.0, 490.0, Z), 14.0, Kit.F.WALL, Color(0.026, 0.026, 0.026), 0.85)
+	k.uncard()
 
 # ── 송신기실의 외벽과 문 ──────────────────────────────────────
 
@@ -209,11 +256,35 @@ func _hall() -> void:
 		k.block(Vector3(float(e[0]), float(e[1]), FRONT - 20.0), Vector3(float(e[2]), float(e[3]), FRONT), Kit.M.CONCRETE, skin)
 	k.block(Vector3(WALL, TOP, -900.0), Vector3(WALL + 20.0, GROUND, FRONT - 20.0), Kit.M.CONCRETE, skin)
 	k.block(Vector3(WALL, TOP, -900.0), Vector3(4200.0, TOP + 8.0, FRONT), Kit.M.CONCRETE, m.conc(0.44, {"r": 1.0}))
+	# 옆벽. 도파관 넷이 들어가는 자리의 쇠판과, 송신기의 열을 빼는 바람구멍
+	k.block(Vector3(WALL - 2.4, 508.0, RUN - 27.0), Vector3(WALL + 1.0, 582.0, RUN + 27.0), Kit.M.PAINT, m.paint(Mast.BOLD, 0.5))
+	for e in [[-470.0, 300.0], [-640.0, 300.0]]:
+		k.block(Vector3(WALL - 1.6, float(e[1]), float(e[0]) - 58.0), Vector3(WALL + 1.0, float(e[1]) + 96.0, float(e[0]) + 58.0), Kit.M.PAINT, m.paint(Mast.BOLD * 0.35, 0.3))
+		for i in 11:
+			k.block(Vector3(WALL - 2.8, float(e[1]) + 5.0 + 8.4 * float(i), float(e[0]) - 55.0), Vector3(WALL, float(e[1]) + 8.0 + 8.4 * float(i), float(e[0]) + 55.0), Kit.M.PAINT, m.paint(Mast.BOLD, 0.4))
 	k.close()
 	var dev: RefCounted = Devices.new(k)
 	dev.base = floor_
 	dev.group = G.DOOR
 	placed = dev.place(map, ROOM)
+
+# ── 때와 자국 ────────────────────────────────────────────────
+
+func _wear() -> void:
+	const GRIME := Color(0.046, 0.046, 0.045)
+	for e in [[2958.0, 11.0, 70.0], [3022.0, 7.0, 38.0], [3150.0, 15.0, 92.0]]:
+		k.mark(Kit.K.RUN, Vector3(float(e[0]), 220.0 + float(e[2]), FRONT), Vector2(float(e[1]), float(e[2])), Kit.F.WALL, GRIME, 0.75, Vector4(4.0, 0.0, 0.0, 0.0))
+	k.mark(Kit.K.RUN, Vector3(WALL, 466.0, -470.0), Vector2(46.0, 66.0), Kit.F.SIDE, GRIME, 0.7, Vector4(5.0, 0.0, 0.0, 0.0))
+	k.mark(Kit.K.RUN, Vector3(WALL, 290.0, -240.0), Vector2(20.0, 74.0), Kit.F.SIDE, GRIME, 0.7, Vector4(5.0, 0.0, 0.0, 0.0))
+	k.mark(Kit.K.DAMP, Vector3(3150.0, GROUND - 14.0, FRONT), Vector2(300.0, 40.0), Kit.F.WALL, GRIME, 0.32)
+	# 콘크리트 단에서 흘러내린 물자국. 길이와 자리가 저마다 다르다
+	for e in [[1612.0, 531.0, 6.0, 26.0], [1690.0, 531.0, 9.0, 34.0], [1834.0, 454.0, 10.0, 58.0], [1902.0, 454.0, 6.0, 30.0], [1978.0, 454.0, 12.0, 70.0]]:
+		k.mark(Kit.K.RUN, Vector3(float(e[0]), float(e[1]) + float(e[3]), -11.0), Vector2(float(e[2]), float(e[3])), Kit.F.WALL, GRIME, 0.8, Vector4(4.0, 0.0, 0.0, 0.0))
+	k.mark(Kit.K.CRACK, Vector3(1862.0, 560.0, -11.0), Vector2(22.0, 60.0), Kit.F.WALL, Color.BLACK, 0.9, Vector4.ZERO, 70.0)
+	# 길에 고인 물과 구두 자국
+	for e in [[330.0, -26.0, 74.0, 15.0], [1420.0, -30.0, 58.0, 13.0], [2330.0, -24.0, 82.0, 14.0]]:
+		k.mark(Kit.K.POOL, Vector3(float(e[0]), GROUND, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color(0.022, 0.022, 0.022), 0.9)
+	k.mark(Kit.K.SCUFF, Vector3(3080.0, GROUND, -14.0), Vector2(60.0, 16.0), Kit.F.TOP, Color(0.10, 0.10, 0.10), 0.5)
 
 # ── 바닥 밑 ────────────────────────────────────────────────
 
