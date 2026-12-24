@@ -2,7 +2,7 @@ class_name MapsTrial
 extends RefCounted
 
 # 어두운 방 시험판의 배치 자료(docs/design/dark_trial.md). 본편에는 나오지 않고 Trial 만 연다.
-# 바닥 윗면은 600, 위층 윗면은 440, 위층으로 오르는 참의 윗면은 520 이다. 발판의 윗면은 pos.y 에서 12 를 뺀 높이다.
+# 바닥 윗면은 600, 위층 윗면은 440 이다. 발판의 윗면은 pos.y 에서 12 를 뺀 높이다.
 # 사전의 "night" 뜻은 scripts/stage/StageNight.gd 머리말에 있다.
 
 const GROUND: float = 600.0
@@ -24,14 +24,16 @@ static func _dark_trial() -> Dictionary:
 		"no_spike_fallback": true,
 		"platforms": [
 			# ① 뒤에서, 그리고 등
-			_deck(520.0, 600.0, 520.0), _deck(640.0, 1330.0, UPPER),
+			_deck(640.0, 1330.0, UPPER),
 			# ② 뚫린 홀
-			_deck(1420.0, 1520.0, 520.0), _deck(1540.0, 1860.0, UPPER), _deck(2010.0, 2370.0, UPPER),
+			_deck(1540.0, 1860.0, UPPER), _deck(2010.0, 2370.0, UPPER),
 			# ③ 빼앗긴 눈
-			_deck(2570.0, 2660.0, 520.0), _deck(2680.0, 2900.0, UPPER),
+			_deck(2680.0, 2900.0, UPPER),
 		],
+		# 위층으로 오르는 계단 셋(scripts/stage/Flight.gd). 저마다 회랑의 왼쪽 끝에 닿는다.
+		"flights": [[408.0, GROUND, 640.0, UPPER], [1308.0, GROUND, 1540.0, UPPER], [2448.0, GROUND, 2680.0, UPPER]],
 		# 어깨보다 높은 상자. 손전등과 총알과 눈길을 막아 주므로 뒤에 숨을 수 있고, 뛰어서 넘는다.
-		"hurdles": [{"x": 704.0, "w": 56.0, "h": 64.0}, {"x": 1600.0, "w": 64.0, "h": 64.0}, {"x": 2424.0, "w": 56.0, "h": 64.0}, {"x": 2752.0, "w": 64.0, "h": 64.0}],
+		"hurdles": [{"x": 704.0, "w": 56.0, "h": 64.0}, {"x": 1600.0, "w": 64.0, "h": 64.0}, {"x": 2752.0, "w": 64.0, "h": 64.0}],
 		# 출구 앞의 문은 VEIL 이 연다. 요원이 그 앞을 잠깐 지켜야 하므로, 뒤를 정리하지 않고 달려온 요원은 여기서 총에 맞는다.
 		"mid_gate": {"x": 3440.0, "mode": "veil", "own_hint": true},
 		"enemies": {},
@@ -39,8 +41,8 @@ static func _dark_trial() -> Dictionary:
 		"night": {
 			"acts": [
 				{"x": 0.0, "start": Vector2(120.0, GROUND)},
-				{"x": 1410.0, "start": Vector2(1384.0, GROUND)},
-				{"x": 2500.0, "start": Vector2(2470.0, GROUND)},
+				{"x": 1410.0, "start": Vector2(1286.0, GROUND)},
+				{"x": 2500.0, "start": Vector2(2400.0, GROUND)},
 			],
 			"lamps": [
 				{"act": 0, "pos": Vector2(900.0, 480.0), "reach": 120.0, "foot": GROUND},

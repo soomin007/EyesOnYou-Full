@@ -44,6 +44,8 @@ func _build_platforms() -> void:
 		var p: Vector2 = d.get("pos", Vector2.ZERO)
 		var w: float = float(d.get("w", 220.0))
 		_build_platform(p.x, p.y, w)
+	for d in host._map_data.get("flights", []):
+		Flight.build(host, d)
 
 # 이동 발판(MovingPlatform 기믹) · MapData "moving_platforms" 배열을 읽어 AnimatableBody2D 발판 생성.
 # 각 항목 = {from, to, w, cycle, phase?}. 위에 탄 플레이어는 move_and_slide가 자동 운반.

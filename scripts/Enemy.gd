@@ -102,6 +102,7 @@ var startled: bool:
 	get: return senses != null and senses.noticing()
 var alert: bool:
 	get: return senses != null and (senses.engaged() or senses.seeking())
+var stairs: Flight.Feet = Flight.Feet.new()      # 계단을 딛는 발. 계단이 있는 방에서만 일한다
 var lantern: bool = false            # 손전등을 켜고 있는가(StageNight). 켜면 총을 수평으로 들고 비춘다
 var lantern_tilt: float = 0.0        # 손전등이 위아래로 기운 각(라디안, 아래가 양수)
 var gaze: float:
@@ -467,10 +468,23 @@ func apply_gravity(delta: float) -> void:
 	else:
 		velocity.y = 0.0
 
+# 걷는 종류가 틱마다 끝에 부른다. 계단이 있는 방에서는 계단을 딛고, 없는 방에서는 move_and_slide 와 똑같다.
+func walk() -> void:
+	if Flight.live.is_empty():
+		move_and_slide()
+		return
+	if stairs.on != null:
+		velocity.x *= Flight.PACE
+	stairs.before(self)
+	move_and_slide()
+	stairs.after(self)
+
 func has_ground_ahead(check_dir: int, lookahead: float = EDGE_LOOKAHEAD_X) -> bool:
 	# 발 앞 lookahead 위치에서 아래 EDGE_LOOKAHEAD_Y 안에 ground/platform이 있는가.
 	# 발판 위에 있을 때만 의미 있음 · 공중에선 호출하지 말 것.
 	var origin: Vector2 = global_position + Vector2(float(check_dir) * lookahead, -6.0)
+	if Flight.under(origin, EDGE_LOOKAHEAD_Y):
+		return true
 	return not is_clear(origin, origin + Vector2(0.0, EDGE_LOOKAHEAD_Y))
 
 # 달려가는 앞이 끊겼는가. 걷는 적은 좁은 틈에서도 돌아서지만, 달려들던 적이 거기서 서 버리면 공격이 고장 난 것처럼 보인다.

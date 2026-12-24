@@ -21,6 +21,9 @@ const KNOWN: float = 230.0           # 이미 싸우는 경비가 어둠 속에�
 const HEAR_SHOT: float = 560.0       # 총소리. 겨눌 수 있는 거리보다 멀리 가므로 한 명을 쏘면 옆 사람이 안다
 const HEAR_LAMP: float = 380.0       # 등이 깨지는 소리
 
+# 반응. 사람은 보거나 듣고 나서 이만큼 뒤에야 움직인다. 총알은 그보다 먼저 닿으므로, 등 뒤에서 쏜 총에 돌아서서 맞는 일이 없다.
+const REACT: float = 0.24
+
 # 살피기
 const WONDER: float = 0.55           # 소리를 듣고 멈춰 서 있는 시간. 손전등이 켜진다
 const SEEK_SPEED: float = 125.0
@@ -29,13 +32,14 @@ const LOOK: float = 2.0              # 소리가 난 자리에서 둘러보는 �
 const NEAR: float = 50.0             # 소리가 난 자리에 이만큼 가까이 가서 멈춘다
 
 # 싸우기
-const AIM_TIME: float = 0.55         # 경비가 겨누는 시간. 그동안 총구에서 붉은 선이 뻗는다
-const AIM_LOCK: float = 0.18         # 쏘기 전 이만큼은 붉은 선이 움직이지 않는다. 그때 선에서 비키면 맞지 않는다
+const AIM_TIME: float = 0.65         # 경비가 겨누는 시간. 그동안 총구에서 붉은 선이 뻗는다
+const AIM_LOCK: float = 0.30         # 쏘기 전 이만큼은 붉은 선이 움직이지 않는다. 그때 선에서 비키면 맞지 않는다. 총알이 빨라서 쏜 뒤에는 늦다
 const FIRE_GAP: float = 0.95
 const SHOULDER: Vector2 = Vector2(0.0, -31.0)      # 발밑에서 총을 견착한 어깨까지
 const TOUGH: int = 3                 # 마주 보는 경비를 쓰러뜨리는 데 드는 총알. 방탄조끼가 앞만 막아 주므로 뒤에서는 한 발이다
 const FLINCH: float = 0.08           # 맞은 경비가 총을 겨누기까지 멈칫하는 시간. 보고 알아챌 때보다 빠르다
-const SHOT_SPEED: float = 600.0
+const BOLT: float = 3200.0           # 요원의 총알. 겨눌 수 있는 거리를 0.1초에 날아간다
+const SHOT_SPEED: float = 1300.0     # 경비의 총알
 const FIGHT_SPEED: float = 130.0
 const HEARTS: int = 2                # 요원이 버티는 횟수
 

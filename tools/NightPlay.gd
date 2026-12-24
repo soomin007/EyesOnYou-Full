@@ -20,6 +20,8 @@ extends Node
 #   leap X          hop 과 같으나 한 번만 뛴다. 상자를 넘을 때 쓴다
 #   chase I S       그 경비 쪽으로 걸어가 소리 없이 쓰러뜨린다. S 초가 지나면 그만둔다
 #   until 조건 S    조건이 맞을 때까지 S 초까지 기다린다(_true)
+#   put X Y         그 자리로 옮겨 놓는다. 규칙 하나만 떼어 볼 때 쓴다
+#   expect 조건 0   조건이 맞지 않으면 FAIL 을 적는다. 조건은 until 과 같다
 #   casual S N      처음 하는 사람을 흉내 내어 S 초 동안 한다(_casual). N 은 주사위의 씨앗이다
 #   say 글          기록에 적는다
 
@@ -271,9 +273,32 @@ func _step(w: PackedStringArray) -> void:
 				_note("쫓다가 그만둠: %s" % " ".join(w))
 		"wait":
 			await _hold(float(w[1]))
+		"seat":                       # seat I X Y: 그 경비를 옮겨 놓는다
+			(NightRules.stage._guards[int(w[1])] as Enemy).global_position = Vector2(float(w[2]), float(w[3]))
+			(NightRules.stage._guards[int(w[1])] as Enemy).reset_physics_interpolation()
+		"slay":                       # slay I: 그 경비를 쓰러뜨린다
+			(NightRules.stage._guards[int(w[1])] as Enemy).take_damage(9, _p().facing)
+		"trail":                      # trail I S: S 초 동안 세 박자마다 요원(-1)이나 경비의 자리를 적는다
+			for i in int(float(w[2]) * 60.0):
+				await _tick()
+				if i % 3 == 0:
+					var who: CharacterBody2D = _p() if int(w[1]) < 0 else (NightRules.stage._guards[int(w[1])] as Enemy)
+					if is_instance_valid(who):
+						var hit: String = ""
+						for k in who.get_slide_collision_count():
+							var c: KinematicCollision2D = who.get_slide_collision(k)
+							hit += " %s(%.2f,%.2f)" % [(c.get_collider() as Node).name, c.get_normal().x, c.get_normal().y]
+						_note("%s x %.1f y %.1f vx %.0f %s%s" % [w[1], who.global_position.x, who.global_position.y, who.velocity.x, "바닥" if who.is_on_floor() else "공중", hit])
 		"pic":
 			await _shoot(w[1])
-			_note("그림 %s" % w[1])
+			var of: Node2D = _p()
+			if w.size() > 2 and w[2] == "lying":           # 마지막에 쓰러진 몸
+				for n in _p().get_parent().get_children():
+					of = n as Node2D if n is GuardRig else of
+			elif w.size() > 2 and is_instance_valid(NightRules.stage._guards[int(w[2])]):
+				of = NightRules.stage._guards[int(w[2])]
+			var on_view: Vector2 = of.get_global_transform_with_canvas().origin
+			_note("그림 %s 자리 %.0f %.0f 화면 %.0f %.0f" % [w[1], of.global_position.x, of.global_position.y, on_view.x, on_view.y])
 		"tap", "dash":
 			var act: String = w[1] if w.size() > 1 else "dash"
 			Input.action_press(act)
@@ -297,6 +322,13 @@ func _step(w: PackedStringArray) -> void:
 				spent += 1.0 / 60.0
 			if spent >= most:
 				_note("기다리다 그만둠: %s" % " ".join(w))
+		"put":
+			_p().global_position = Vector2(float(w[1]), float(w[2]))
+			_p().velocity = Vector2.ZERO
+			_p().reset_physics_interpolation()
+			await _tick()
+		"expect":
+			_note("%s: %s" % ["PASS" if _true(w) else "FAIL", " ".join(w.slice(1))])
 		"casual":
 			await _casual(float(w[1]), int(w[2]))
 		"say":
@@ -375,6 +407,14 @@ func _true(w: PackedStringArray) -> bool:
 			return s.aim.target is NightLamp
 		"man":
 			return s.aim.target is Enemy
+		"alive":                      # alive I H S: 그 경비가 서 있고 버틸 수 있는 총알이 H 발이다
+			return g != null and not g.dead and g.hp == int(w[3])
+		"mood":                       # mood I UNAWARE S
+			return g != null and not g.dead and EnemySenses.Mood.keys()[g.senses.mood] == w[3]
+		"shots":                      # shots N S: 지금까지 쏜 횟수
+			return _p().shots_fired == int(w[2])
+		"hearts":
+			return GameState.player_hp == int(w[2])
 		"past":                       # past I X S: 그 경비가 X 보다 오른쪽에 있다
 			return g != null and g.global_position.x > float(w[3])
 		"before":
