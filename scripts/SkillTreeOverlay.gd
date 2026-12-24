@@ -64,7 +64,7 @@ func _layout() -> void:
 	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_page)
 	var tight: bool = view.y < 600.0
-	var pw: float = 372.0 if view.x > 1200.0 else 286.0
+	var pw: float = 372.0 if view.x > 1100.0 else 286.0       # 폰도 방에서 열 때는 배율이 작아(1.1) 넓은 판을 쓴다. 좁은 판의 작은 글은 읽기 어렵다
 	var m: float = 14.0 if not tight else 8.0
 
 	_build_tree(Vector2(view.x - pw - m * 2.0, view.y), tight)
@@ -370,7 +370,8 @@ func _show_line_desc(sid: String) -> void:
 	var fam: String = str(base.get("family", "")) if not base.is_empty() else str(SkillTreeData.find_line(sid).get("family", ""))
 	var hue: Color = FAMILY_COLORS.get(fam, UiKit.TEXT)
 	var owned: int = GameState.get_skill_tier(sid)
-	var pic: Control = SkillArt.view(sid, fam, Vector2(_panel.custom_minimum_size.x - _pad.x * 2.0, 158.0 if wide else 96.0), maxi(1, owned))
+	var tall: float = (158.0 if get_viewport().get_visible_rect().size.y > 700.0 else 118.0) if wide else 96.0
+	var pic: Control = SkillArt.view(sid, fam, Vector2(_panel.custom_minimum_size.x - _pad.x * 2.0, tall), maxi(1, owned))
 	if pic is SkillScene:
 		(pic as SkillScene).play(true)
 	_detail.add_child(UiKit.framed(pic))

@@ -54,9 +54,12 @@ const FONT: String = "res://assets/fonts/Pretendard-Regular.otf"
 
 static var _fonts: Dictionary = {}
 
-# 누르는 것의 높이. 터치 기기는 메뉴가 1.4배로 커지므로 여기 63이 화면에서 88px 이 된다.
+# 누르는 것의 높이. 폰(높이 390)에서 48px 이 되는 크기다. 터치 기기는 메뉴가 1.4배로, 방에서 뜨는 창이 1.1배로 커지므로
+# 메뉴의 63과 방의 81이 화면에서 같은 크기다.
 static func touch() -> float:
-	return 63.0 if OrientationGuard.is_touch_device() else TOUCH
+	if not OrientationGuard.is_touch_device():
+		return TOUCH
+	return 81.0 if (Engine.get_main_loop() as SceneTree).get_first_node_in_group("stage") != null else 63.0
 
 # 읽는 글의 크기. 폰은 1.4배로 커지므로 한 단계 낮춰도 화면에서 20px 이다.
 static func read_size(tight: bool) -> int:

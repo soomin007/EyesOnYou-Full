@@ -170,7 +170,7 @@ func _fit_to_viewport() -> void:
 	UiKit.fit(_title, side_w + UiKit.S3)   # 제목이 긴 말에서는 오른쪽 판 밑으로 들어가지 않게 글자를 줄인다
 	for b in _names:
 		(b as Button).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		(b as Button).custom_minimum_size = Vector2(side_w, UiKit.touch() if not tight else 52.0)
+		(b as Button).custom_minimum_size = Vector2(side_w, UiKit.touch())
 	_side.position = Vector2(m, top)
 	_side.size = Vector2(side_w, 0.0)   # 묶음은 스스로 줄어들지 않는다
 	var foot: float = UiKit.touch() + (UiKit.S4 if not tight else UiKit.S2)

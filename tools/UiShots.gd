@@ -31,6 +31,7 @@ const JOBS: Array = [
 	"fight_server", "fight_checkpoint", "fight_datacenter", "fight_holdout", "fight_sentinel", "fight_rival1", "fight_rival2", "fight_rival3",
 	"enemy_icons", "lineup_marks", "film_agent", "film_enemies", "film_enemies2", "film_grenade", "film_shard", "hud_shards", "film_death", "film_sentinel", "film_false_veil",
 	"film_rival_nodes", "film_rival_core", "tutorial_double", "tutorial_double_pad", "kit", "skillart", "skillart_survival", "film_skillart",
+	"pause_settings", "pause_tree", "pause_map",
 ]
 
 var _out: String = "user://ui_shots"
@@ -1140,6 +1141,37 @@ func _job(id: String) -> void:
 			await _frames(30)
 			await _save(id)
 			await _clean(s)
+		"pause_settings", "pause_tree":
+			# 방에서 일시정지를 거쳐 여는 설정과 스킬 트리. 폰에서는 메뉴에서 열 때와 배율이 달라 자리가 다르다
+			var s := _stage("route_back_alley", 1)
+			for l in SkillTreeData.LINES:
+				GameState.skills[str((l as Dictionary).get("id", ""))] = 2
+			GameState.skills["explosive"] = 3
+			await _frames(40)
+			_protect()
+			s.call("_show_pause")
+			await _frames(10)
+			if id == "pause_settings":
+				s.call("_on_pause_settings")
+			else:
+				var o: Node = SkillTreeOverlay.open(s.get("pause_overlay") as Node)
+				await _frames(40)
+				for b in o.find_children("*", "Button", true, false):
+					if str((b as Button).get_meta("sid", "")) == "explosive":
+						(b as Button).grab_focus()       # 설명이 가장 긴 가지
+			await _frames(40)
+			await _save(id)
+			await _clean(s)
+		"pause_map":
+			_fresh(3)
+			for l in SkillTreeData.LINES:
+				GameState.skills[str((l as Dictionary).get("id", ""))] = 2
+			var m := _scene("res://scenes/route_map.tscn")
+			await _frames(40)
+			m.call("_show_pause")
+			await _frames(30)
+			await _save(id)
+			await _clean(m)
 		"clear_banner":
 			var s := _stage("route_back_alley", 1)
 			await _frames(40)
