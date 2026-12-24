@@ -81,7 +81,7 @@ func _run() -> void:
 	for r in RouteData.ALL_ROUTES:
 		var route: Dictionary = r
 		var rid: String = str(route.get("id", ""))
-		if SKIP.has(rid):
+		if SKIP.has(rid) and _film == "":      # 사진을 찍을 때는 적어 준 방이면 보스전도 찍는다
 			continue
 		for seg in MapData.segment_count(rid):
 			if only.size() > 0 and not only.has(rid) and not only.has("%s:%d" % [rid, seg]):

@@ -85,6 +85,7 @@ extends Node
 #   ㊸ 조작 안내(12-23): 요원을 화살표로 움직이면 안내에 왼손 쪽 키(Z X C V)가 적히고, A 와 D 로 움직이면 되돌아온다. 메뉴에서 누른
 #      화살표는 세지 않고, 설정에서 지운 키는 적지 않는다. 갈림길 지도에서는 어느 점프 키로도 고를 수 없고, 누르면 ENTER 안내가 밝아진다.
 #      첫 지도는 늘 VEIL 이 권하는 길이 골라진 채로 열린다.
+#   소리 자막(12-24): 판이 멈추면 그 전에 난 소리의 자막은 감추고 시간도 멈춘다. 이어서 하면 남은 만큼 다시 보인다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -94,7 +95,8 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save", "demo_save", "fullscreen_switch",
-	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "veil_call", "lights_out"]
+	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "veil_call", "lights_out",
+	"caption_halt"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2943,6 +2945,30 @@ func _veil_call_case() -> void:
 	Engine.time_scale = 1.0
 	stage.queue_free()
 	await get_tree().process_frame
+
+# 판이 멈추면 그 전에 난 소리의 자막은 감추고 시간도 멈춘다. 메뉴에서 켜 보는 예시는 그대로 보인다.
+func _caption_halt_case() -> void:
+	var was: bool = GameState.sfx_captions
+	GameState.sfx_captions = true
+	Accessibility.call("_on_sfx_played", "gate_unlock")
+	await get_tree().create_timer(0.3).timeout
+	var list: Array = Accessibility.get("_captions")
+	var line: Dictionary = list[list.size() - 1]
+	var box: CanvasItem = line["box"]
+	_check("판이 움직일 때는 소리 자막이 보인다", box.visible)
+	get_tree().paused = true
+	await get_tree().create_timer(3.0).timeout
+	_check("일시정지 창 위에는 소리 자막이 남지 않는다", is_instance_valid(box) and not box.visible)
+	Accessibility.preview_caption()
+	await get_tree().create_timer(0.2).timeout
+	list = Accessibility.get("_captions")
+	var last: Dictionary = list[list.size() - 1]
+	var sample: CanvasItem = last["box"]
+	_check("메뉴에서 켜 보는 예시는 보인다", sample != box and sample.visible)
+	get_tree().paused = false
+	await get_tree().create_timer(0.2).timeout
+	_check("이어서 하면 남은 시간만큼 다시 보인다", is_instance_valid(box) and box.visible)
+	GameState.sfx_captions = was
 
 # 불이 꺼진 방. 차단기를 내리면 방전이 멎고 문이 열린다. 적은 부채꼴 밖의 요원을 못 보고, 총구의 불빛은 본다.
 func _lights_out_case() -> void:

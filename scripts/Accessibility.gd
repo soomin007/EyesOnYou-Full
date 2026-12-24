@@ -16,7 +16,7 @@ var _bright_mat: CanvasItemMaterial
 # ─── 효과음 자막 ──────────────────────────────────────
 var _caption_layer: CanvasLayer
 var _caption_box: VBoxContainer
-var _captions: Array = []  # [{box: Control, t: float, text: String}]
+var _captions: Array = []  # [{box: Control, t: float, text: String, menu: 메뉴가 떠 있을 때 났는가}]
 
 const CAPTION_LIFETIME: float = 2.4
 const CAPTION_FADE: float = 0.6
@@ -185,7 +185,7 @@ func _add_caption(text: String) -> void:
 	r.add_child(wave)
 	r.add_child(UiKit.label(text, UiKit.BODY, UiKit.TEXT))
 	_caption_box.add_child(pc)
-	_captions.append({"box": pc, "t": 0.0, "text": text})
+	_captions.append({"box": pc, "t": 0.0, "text": text, "menu": get_tree().paused})
 	while _captions.size() > CAPTION_MAX:
 		var old: Dictionary = _captions.pop_front()
 		var ob := old.get("box") as Node
@@ -195,11 +195,18 @@ func _add_caption(text: String) -> void:
 func _process(delta: float) -> void:
 	if _captions.is_empty():
 		return
+	var halted: bool = get_tree().paused
 	var still: Array = []
 	for c in _captions:
 		var cc: Dictionary = c
 		var box := cc.get("box") as CanvasItem
 		if box == null or not is_instance_valid(box):
+			continue
+		# 판이 멈추면 그 전에 난 소리의 자막도 함께 멈춘다. 일시정지 창의 글을 덮지 않게 감추고,
+		# 이어서 하면 남은 시간만큼 다시 보인다. 메뉴에서 난 소리의 자막은 멈추지 않는다.
+		box.visible = not halted or bool(cc.get("menu", false))
+		if not box.visible:
+			still.append(cc)
 			continue
 		var t: float = float(cc.get("t", 0.0)) + delta
 		cc["t"] = t

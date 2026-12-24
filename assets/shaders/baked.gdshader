@@ -50,6 +50,7 @@ varying vec2 lp;                          // 그림 속의 자리
 varying vec2 eye;
 varying float par;
 varying flat vec4 how;
+varying flat float fade;                  // 연출이 그림을 흐릴 때의 몫(노드의 modulate 알파). 방에 놓인 그림은 늘 1 이다
 
 void vertex() {
 	vec2 cam = (inverse(SCREEN_MATRIX * CANVAS_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xy;
@@ -57,6 +58,7 @@ void vertex() {
 	vec2 rel = eye - MODEL_MATRIX[3].xy;
 	par = CUSTOM0.x;
 	how = CUSTOM1;
+	fade = COLOR.a;
 	lp = VERTEX;
 	if (dot(CUSTOM0.yz, rel) + CUSTOM0.w > 0.0) {
 		VERTEX += (inverse(MODEL_MATRIX) * vec4(rel * par, 0.0, 0.0)).xy;
@@ -327,5 +329,5 @@ void fragment() {
 	}
 	// 어두운 그라디언트가 층층이 끊겨 보이지 않게 반 단계짜리 잡음을 섞는다(색 깊이 8비트).
 	float d = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
-	COLOR = (f & ADD) != 0 ? vec4(c + d / 255.0, a) : vec4((c + d / 255.0) * a, a);
+	COLOR = ((f & ADD) != 0 ? vec4(c + d / 255.0, a) : vec4((c + d / 255.0) * a, a)) * fade;
 }
