@@ -116,6 +116,27 @@ static func small(wide: float) -> VeilFace:
 	f.wide_eyed = 1.18
 	return f
 
+# 대화창의 큰 초상. 얼굴을 따로 찍어 그림으로 돌려준다. 초상의 글리치 셰이더(portrait_glitch)가 그림을 받기 때문이다.
+# 두 배로 찍어 줄여 쓰므로 가장자리가 매끈하다. 색에 알파가 곱해져 있으니 셰이더의 film 을 1 로 둔다.
+static func film(host: Node, wide: float) -> VeilFace:
+	var view := SubViewport.new()
+	view.size = Vector2i(int(wide * 2.0), int(wide * 2.0))
+	view.transparent_bg = true
+	view.disable_3d = true
+	view.gui_disable_input = true
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	host.add_child(view)
+	var f := VeilFace.new()
+	f.framed = false
+	f.watch = false
+	f.pose = Vector2(0.34, 0.10)      # 말이 적히는 오른쪽을 본다
+	f.threads = 176
+	f.scale_to = 0.27
+	f.lift = 0.45
+	f.size = Vector2(view.size)
+	view.add_child(f)
+	return f
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = framed
