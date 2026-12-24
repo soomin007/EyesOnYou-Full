@@ -13,6 +13,8 @@ extends Node
 #   AIM_SEED    봇이 고르는 스킬과 망설이는 정도를 바꾸는 씨앗
 #   AIM_ROOM    1, 2, 3 이면 그 방 하나만 한다
 #   AIM_FLIP    프레임. 그때 조준을 켜고 끈다(화면을 찍을 때)
+#   AIM_SKILLS  multishot3,glide3 처럼 적으면 그 스킬을 들고 시작하고, 레벨이 올라도 새로 고르지 않는다. none 이면 아무것도 고르지 않는다
+#   AIM_LIGHT   1 이면 쏘는 동안 발이 느려지지 않는다. 본편의 감속이 이 판에서 얼마나 값을 하는지 볼 때 쓴다
 #   AIM_TALK    1 이면 적과 총알에 일어난 일까지 적는다
 #   AIM_OUT     그림을 둘 폴더. 비우면 그림 없이 돈다
 #   AIM_FILM    처음,끝,간격(프레임). 그 사이를 일정한 간격으로 찍는다
@@ -97,7 +99,11 @@ func _shoot(tag: String) -> void:
 	if _out == "" or DisplayServer.get_name() == "headless":
 		return
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, tag])
+	var pic: Image = get_viewport().get_texture().get_image()
+	pic.save_png("%s/%s.png" % [_out, tag])
+	if _p() != null:      # 요원이 그림의 어디에 있는가. 도구가 둘레만 오려 낼 때 쓴다
+		var at: Vector2 = _p().get_global_transform_with_canvas().origin * (float(pic.get_width()) / get_viewport().get_visible_rect().size.x)
+		print("[AIM-AT] %s %d %d" % [tag, int(at.x), int(at.y)])
 
 # 지금 AimRun 이 가리키는 방을 연다.
 func _boot() -> void:
@@ -123,6 +129,8 @@ func _boot() -> void:
 func _play() -> void:
 	AimRun.start(_mode != "level")
 	var only: int = int(OS.get_environment("AIM_ROOM"))
+	for one: String in _kit():
+		GameState.skills[one.left(-1)] = one.right(1).to_int()
 	if only > 0:
 		AimRun.enter(only - 1)
 	await _boot()
@@ -239,8 +247,16 @@ func _watch_feet(p: Player) -> void:
 		_shots_was = p.shots_fired
 		_moving_shots += 1 if up or absf(p.velocity.x) > 90.0 else 0
 
+func _kit() -> PackedStringArray:
+	var said: String = OS.get_environment("AIM_SKILLS")
+	return PackedStringArray() if said == "none" else said.split(",", false)
+
 # 카드 셋 가운데 하나를 고른다. 씨앗마다 다른 것을 고른다.
 func _pick() -> void:
+	if OS.get_environment("AIM_SKILLS") != "":
+		_stage.levelup_overlay.queue_free()
+		_stage._on_levelup_picked("")
+		return
 	var cards: Array = SkillSystem.roll_choices(GameState.skills, 3, GameState.current_route_id)
 	var c: Dictionary = cards[_rng.randi() % cards.size()]
 	_picked.append("%s%d" % [c["id"], c["tier"]])
@@ -334,6 +350,8 @@ func _think() -> void:
 		_walk(1)
 		_press("attack", true)
 		return
+	if OS.get_environment("AIM_LIGHT") == "1":
+		p.fire_slow_t = 0.0
 	var way: int = _aim_and_go(p)
 	way = _dodge(p, way)
 	_walk(way)
@@ -606,6 +624,14 @@ func _rules() -> void:
 	await _place(SPOT, 1)
 	_expect("앞이 열린 방패병을 먼저 겨눈다", _a().eye.target == guard)
 	await _empty()
+	guard = await _stand("shield", Vector2(2000, 600))
+	up = await _stand("patrol", Vector2(2014, 428))
+	_hang = Vector2(1890, 440)
+	await _place(1890.0, 1)
+	_expect("뛰어오른 동안에는 더 가까운 적보다 방패병을 먼저 겨눈다", _a().eye.target == guard and is_finite(_a().eye._cost(up)) and _a().eye._cost(up) < _a().eye._cost(guard),
+		"%.0f와 %.0f" % [_a().eye._cost(up), _a().eye._cost(guard)])
+	_hang = Vector2.INF
+	await _empty()
 
 	# 활강 3단계의 유도
 	GameState.skills["glide"] = 3
@@ -779,9 +805,11 @@ func _cards() -> void:
 	GameState.player_hp = 1
 	_p().invuln = 0.0
 	_p().take_hit(1)
+	var t0: int = Time.get_ticks_msec()
 	await _frames(20)
 	await _shoot("5_fall")
-	_expect("쓰러지면 같은 방에서 곧바로 다시 선다", await _until(func() -> bool: return _a() != null and _a().get_instance_id() != was, 400) and AimRun.at == 0 and not _card_up())
+	_expect("쓰러지면 같은 방에서 곧바로 다시 선다", await _until(func() -> bool: return _a() != null and _a().get_instance_id() != was, 400) and AimRun.at == 0 and not _card_up(),
+		"%d밀리초" % (Time.get_ticks_msec() - t0))
 	await _frames(30)
 	_expect("다시 선 방이 움직인다", Engine.time_scale == 1.0 and not get_tree().paused and GameState.player_hp == AimRun.HEARTS and not GameState.restrict_combat_input)
 	for room in [1, 2]:

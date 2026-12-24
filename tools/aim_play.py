@@ -1,8 +1,9 @@
 """총구를 겨눠 주는 시험판을 봇으로 해 본다(tools/AimPlay.gd).
 
     python tools/aim_play.py check [--runs 8]                     규칙을 하나씩 떼어 보고, 카드를 지나가 보고, 세 사람을 여러 판씩 견준다
+    python tools/aim_play.py skills [--runs 4]                    스킬마다 조준을 켰을 때와 껐을 때를 견준다
     python tools/aim_play.py log walker|dodger|novice|camper|level|rules|cards [--seed 1] [--room 2] [--talk]      그림 없이 한 판. 무슨 일이 있었는지 적는다
-    python tools/aim_play.py pics <폴더> dodger|level|cards [--room 2] [--film 0,600,30] [--flip 300] [--touch] [--sheet 묶음.jpg]
+    python tools/aim_play.py pics <폴더> dodger|level|cards [--room 2] [--film 0,600,30] [--flip 300] [--touch] [--crop 640x400] [--sheet 묶음.jpg]
 """
 from __future__ import annotations
 
@@ -28,7 +29,7 @@ def _go(mode: str, a: argparse.Namespace, seed: int = 1, out: Path | None = None
         with tempfile.TemporaryDirectory(prefix="aimplay_", ignore_cleanup_errors=True) as td:
             env = isolated_env(Path(td), {"AIM_MODE": mode, "AIM_SEED": str(seed), "AIM_ROOM": str(getattr(a, "room", 0)),
                                           "AIM_FILM": getattr(a, "film", ""), "AIM_FLIP": str(getattr(a, "flip", 0)),
-                                          "AIM_TALK": "1" if getattr(a, "talk", False) else "",
+                                          "AIM_TALK": "1" if getattr(a, "talk", False) else "", "AIM_SKILLS": getattr(a, "skills", ""),
                                           "AIM_OUT": str(out.resolve()).replace("\\", "/") if out else ""})
             if getattr(a, "touch", False):
                 env["SHOT_TOUCH"] = "1"
@@ -59,6 +60,18 @@ def _tell(log: str) -> bool:
     return ok and "[AIM] DONE" in log
 
 
+def _crop(out: Path, log: str, w: int, h: int) -> None:
+    """요원의 둘레만 남긴다. 요원은 오려 낸 그림의 가운데에서 조금 왼쪽 아래에 선다."""
+    from PIL import Image
+    for tag, x, y in re.findall(r"\[AIM-AT\] (\S+) (-?\d+) (-?\d+)", log):
+        f = out / f"{tag}.png"
+        with Image.open(f) as im:
+            x0 = min(max(int(x) - w * 2 // 5, 0), max(im.width - w, 0))
+            y0 = min(max(int(y) - h * 7 // 10, 0), max(im.height - h, 0))
+            part = im.crop((x0, y0, x0 + w, y0 + h)).convert("RGB")
+        part.save(f)
+
+
 def _rows(log: str) -> list[dict]:
     keys = ("secs", "hits", "falls", "kills", "shots", "landed", "mean", "most", "busy", "still", "jumps", "dashes", "ran")
     return [dict(zip(keys, map(float, m.groups()[1:]))) for m in ROW.finditer(log)]
@@ -72,6 +85,8 @@ def _check(a: argparse.Namespace) -> int:
     bad = 0
     games: dict[str, list[list[dict]]] = {k: [] for k in PEOPLE}
     why: dict[str, dict[str, int]] = {k: {} for k in PEOPLE}
+    said: list[int] = []
+    level: list[int] = []
     for (mode, seed), log in zip(jobs, logs):
         broken = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "ERROR: 미리" in ln]
         good = "[AIM] DONE" in log and not broken
@@ -87,6 +102,11 @@ def _check(a: argparse.Namespace) -> int:
                 games[mode].append(rows)
             else:
                 print("FAIL", mode, seed, f"방 {len(rows)}개만 끝냄", *broken[:3])
+            m = re.search(r"VEIL 의 말 (\d+)", log)
+            said.append(int(m[1]) if m else 99)
+            m = re.search(r"레벨 (\d+)", log)
+            if mode != "walker" and m:
+                level.append(int(m[1]) - 1)
             m = re.search(r"맞은 까닭 \{(.*)\}", log)
             for k, n in re.findall(r'"([^"]+)": (\d+)', m[1] if m else ""):
                 why[mode][k] = why[mode].get(k, 0) + int(n)
@@ -108,7 +128,54 @@ def _check(a: argparse.Namespace) -> int:
                     "rate": sum(x["kills"] for g in runs for x in g) / sum(x["secs"] for g in runs for x in g) * 60}
         w = whole[k]
         print(f"{'':16} 합 {w['secs']:>6.1f}초, 방마다 맞음 {w['hits']:.1f}, 빗나감 {w['miss']:.0%}, 1분에 {w['rate']:.0f}기, 까닭 {why[k]}")
+    if a.room:
+        return 1 if bad else 0
+
+    def expect(what: str, ok: bool, *extra: object) -> None:
+        nonlocal bad
+        bad += not ok
+        print("PASS" if ok else "FAIL", what, *extra)
+
+    walker, dodger, camper, off = (whole[k] for k in ("walker", "dodger", "camper", "level"))
+    rooms = [mean([g[i] for g in games["dodger"]], lambda x: x["mean"]) for i in range(3)]
+    print()
+    expect("앞만 보고 쏘며 걸으면 방마다 두 번 넘게 맞는다", 2.0 <= walker["hits"] <= 5.0, f"{walker['hits']:.1f}번")
+    expect("뛰고 피하며 쏘면 한 번 맞을까 말까 하다", dodger["hits"] <= 1.2 and walker["hits"] >= 3.0 * dodger["hits"], f"{dodger['hits']:.1f}번")
+    expect("서서 쏘면 반 배 넘게 더 걸린다", camper["secs"] >= 1.5 * dodger["secs"], f"{camper['secs']:.0f}초와 {dodger['secs']:.0f}초")
+    expect("조준을 끄면 반 배 넘게 더 걸리고 더 맞는다", off["secs"] >= 1.5 * dodger["secs"] and off["hits"] > 2.0 * dodger["hits"], f"{off['secs']:.0f}초, {off['hits']:.1f}번")
+    expect("한 화면에 셋에서 다섯이 함께 있다", all(2.8 <= n <= 5.5 for n in rooms), *(f"{n:.1f}" for n in rooms))
+    expect("방 하나가 1분을 넘지 않는다", max(x["secs"] for k in ("dodger", "novice") for g in games[k] for x in g) <= 60.0)
+    expect("한 판에 VEIL 의 말이 넷을 넘지 않는다", max(said) <= 4, max(said))
+    expect("방마다 한두 번 레벨이 오른다", 3 <= sum(level) / len(level) <= 6, f"한 판에 {sum(level) / len(level):.1f}번")
     return 1 if bad else 0
+
+
+KITS = [("없음", "none"), ("사격 강화 3 (관통)", "fire_boost3"), ("다섯 갈래", "multishot2"), ("다섯 갈래, 먼 사거리", "multishot3"), ("활강 3 (유도)", "glide3"),
+        ("대시 강화 3", "dash_boost3"), ("방어막 2", "barrier2"), ("셋 다 3", "fire_boost3,multishot3,glide3")]
+
+
+def _skills(a: argparse.Namespace) -> int:
+    """같은 사람이 같은 스킬을 들고, 조준만 켜고 끈다. 스킬의 값이 어디에서 줄고 어디에서 느는지 본다."""
+    def one(job: tuple[str, str, int]) -> list[dict]:
+        kit, mode, seed = job
+        b = argparse.Namespace(**vars(a))
+        b.skills = kit
+        return _rows(_go(mode, b, seed)[1])
+    jobs = [(kit, mode, s) for _, kit in KITS for mode in ("dodger", "level") for s in range(1, a.runs + 1)]
+    with ThreadPoolExecutor(5) as ex:
+        got = dict(zip(jobs, ex.map(one, jobs)))
+    print(f"{'':22}{'조준을 켬: 초':>10} {'1분에':>5} {'방마다 맞음':>7} {'명중':>5}    {'조준을 끔: 초':>10} {'1분에':>5} {'방마다 맞음':>7} {'명중':>5}")
+    for name, kit in KITS:
+        line = f"{name:<18}"
+        for mode in ("dodger", "level"):
+            runs = [got[(kit, mode, s)] for s in range(1, a.runs + 1)]
+            runs = [r for r in runs if len(r) == 3]
+            flat = [x for r in runs for x in r]
+            secs = sum(x["secs"] for x in flat)
+            line += (f"{secs / max(len(runs), 1):>12.1f} {sum(x['kills'] for x in flat) / max(secs, 1) * 60:>7.0f} {sum(x['hits'] for x in flat) / max(len(flat), 1):>9.1f} "
+                     f"{sum(x['landed'] for x in flat) / max(sum(x['shots'] for x in flat), 1):>8.0%}    ")
+        print(line)
+    return 0
 
 
 def main() -> int:
@@ -117,6 +184,8 @@ def main() -> int:
     sp = ap.add_subparsers(dest="cmd", required=True)
     c = sp.add_parser("check")
     c.add_argument("--runs", type=int, default=8)
+    k = sp.add_parser("skills")
+    k.add_argument("--runs", type=int, default=4)
     g = sp.add_parser("log")
     g.add_argument("mode")
     p = sp.add_parser("pics")
@@ -126,25 +195,32 @@ def main() -> int:
     p.add_argument("--flip", type=int, default=0)
     p.add_argument("--size", default="1280x720")
     p.add_argument("--touch", action="store_true")
+    p.add_argument("--crop", default="", help="요원의 둘레만 남긴다. 예: 640x400")
     p.add_argument("--sheet", default="")
     p.add_argument("--cols", type=int, default=3)
     p.add_argument("--width", type=int, default=640)
     for x in (g, p):
         x.add_argument("--seed", type=int, default=1)
         x.add_argument("--talk", action="store_true")
-    for x in (c, g, p):
+        x.add_argument("--skills", default="", help="들고 시작할 스킬. 예: multishot3,glide3")
+    for x in (c, k, g, p):
         x.add_argument("--room", type=int, default=0)
         x.add_argument("--timeout", type=int, default=300)
     a = ap.parse_args()
     if a.cmd == "check":
         return _check(a)
+    if a.cmd == "skills":
+        return _skills(a)
     if a.cmd == "log":
         return 0 if _tell(_go(a.mode, a, a.seed)[1]) else 1
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     for f in out.glob("*.png"):
         f.unlink()
-    ok = _tell(_go(a.mode, a, a.seed, out)[1])
+    log = _go(a.mode, a, a.seed, out)[1]
+    ok = _tell(log)
+    if a.crop:
+        _crop(out, log, *map(int, a.crop.split("x")))
     if a.sheet:
         cmd_sheet(argparse.Namespace(dir=str(out), path=a.sheet, cols=a.cols, width=a.width, match=""))
     return 0 if ok else 1

@@ -222,7 +222,7 @@ func _talk(delta: float) -> void:
 		_say("shield", "방패병은 앞이 막혀 있습니다. 뛰어넘으면서 위에서 쏘십시오." if AimRun.on
 			else "방패병은 앞이 막혀 있습니다. 뛰어넘은 다음 돌아서서 등을 쏘십시오.", 4.2)
 	elif AimRun.at == 2 and _came > 0:
-		_say("rush", "앞뒤에서 함께 달려옵니다. 서 있지 말고 사이로 빠져나가십시오.", 4.0)
+		_say("rush", "경비가 앞뒤에서 함께 달려옵니다. 서 있지 말고 사이로 빠져나가십시오.", 4.0)
 	elif not AimRun.on and _t > 1.5:
 		_say("off", "총구를 돌리지 않겠습니다. 이제 총알은 똑바로만 나갑니다.", 3.6)
 

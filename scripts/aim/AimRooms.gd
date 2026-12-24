@@ -102,7 +102,7 @@ const ROOMS: Array = [
 			{"x": 1700.0, "enemies": {"bomber": [Vector2(1260, 600)], "shield": [Vector2(2200, 600)]}},
 			{"x": 2240.0, "enemies": {"bomber": [Vector2(2680, 600), Vector2(2800, 600)], "patrol": [Vector2(1800, 600)]}},
 			{"x": 2780.0, "enemies": {"bomber": [Vector2(2340, 600)], "patrol": [Vector2(3240, 600), Vector2(3040, 428)]}},
-			{"x": 3320.0, "enemies": {"bomber": [Vector2(3760, 600), Vector2(3880, 600), Vector2(2880, 600)], "patrol": [Vector2(3840, 438)]}},
+			{"x": 3320.0, "enemies": {"bomber": [Vector2(3760, 600), Vector2(2880, 600)], "shield": [Vector2(3880, 600)], "patrol": [Vector2(3840, 438)]}},
 			{"x": 3860.0, "enemies": {"bomber": [Vector2(3420, 600), Vector2(4300, 600)], "patrol": [Vector2(4400, 600)]}},
 		],
 		"orbs": [Vector2(1080, 408), Vector2(2560, 418), Vector2(3760, 418)],

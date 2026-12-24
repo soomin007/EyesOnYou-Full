@@ -76,7 +76,7 @@ func _show_start() -> void:
 		how = UiHint.of(_keys())
 	var swap: String = "화면 위의 단추를" if OrientationGuard.is_touch_device() else "%s 키를" % key_name() if not GameState.is_pad_mode() else "LB를"
 	_open("VEIL이 겨눠 주는 총구",
-		"요원이 바라보는 쪽의 적에게 VEIL이 총구를 돌려 줍니다.\n%s 누르면 언제든 끄고 켤 수 있습니다.\n같은 자리에서 번갈아 써 보세요. 방은 셋이고 3분쯤 걸립니다." % swap,
+		"요원이 바라보는 쪽의 적에게 VEIL이 총구를 돌려 줍니다.\n%s 누르면 꺼지고 켜지니, 같은 자리에서 번갈아 써 보세요.\n방은 셋이고 2분쯤 걸립니다." % swap,
 		how, [["시작하기", _start]])
 
 func _keys() -> String:

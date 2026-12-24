@@ -4,7 +4,7 @@ extends Node2D
 # 밝은 방에서 VEIL 이 요원의 총구를 돌려 준다. 요원은 어디로 달리고 언제 쏠지만 고른다. 어두운 방의 VeilAim 에서 온 것이다.
 # 바라보는 쪽에서 REACH 안에 있고, 사이에 발판이나 벽이 없는 적만 겨눈다. 겨눌 적이 없으면 총알은 본편처럼 똑바로 나간다.
 # 가까운 적이 먼저다. 이미 날아가는 총알에 쓰러질 적은 맨 뒤로 미뤄서, 쏘자마자 다음 적으로 총구가 옮겨 간다.
-# 방패병은 총알이 방패에 막힐 자리에서는 겨누지 않는다. 뛰어올라 방패 너머가 보이면 그때 겨눈다.
+# 방패병은 총알이 방패에 막힐 자리에서는 겨누지 않는다. 뛰어올라 방패 너머가 보이면, 더 가까운 적이 있어도 방패병을 먼저 겨눈다.
 
 const TINT: Color = Color(0.50, 0.90, 1.0)
 const BACK: Color = Color(0.01, 0.04, 0.07)
@@ -14,7 +14,7 @@ const DOWN: float = 1.05
 const DOWN_AIR: float = 1.25             # 뛰어오른 동안에는 발밑에 가까운 적도 겨눈다
 const KEEP: float = 40.0                 # 겨누던 적은 이만큼 멀어져도 놓지 않는다
 const DONE: float = 1000.0               # 날아가는 총알에 쓰러질 적을 미루는 값
-const OPENED: float = 300.0              # 앞이 열린 방패병을 앞당기는 값. 열려 있는 시간이 0.9초뿐이다
+const BRIEF: float = 300.0               # 방패병을 앞당기는 값. 뛰어오른 동안과 앞이 열린 0.9초에만 준다. 놓치면 다시 뛰어넘어야 한다
 const SLUG: float = 6.0                  # 총알의 반 굵기에 여유를 더한 값
 const CHEST: Vector2 = Vector2(0.0, -27.0)
 const LOW: Vector2 = Vector2(0.0, -21.0)     # 자폭병과 저격수는 몸이 낮다
@@ -25,7 +25,8 @@ var target: Enemy = null:                # 총알에 쓰러져 사라진 적이�
 var angle: float = 0.0                   # 총구를 기울일 각(라디안, 아래가 양수)
 var _ask: PhysicsRayQueryParameters2D = null
 var _show: float = 0.0                   # 고리가 뜬 정도(0~1)
-var _dot: Vector2 = Vector2.ZERO         # 그려진 고리의 자리. 표적이 바뀌면 미끄러져 간다
+var _dot: Vector2 = Vector2.ZERO         # 그려진 고리의 자리
+var _ringed: int = 0                     # 고리가 붙어 있는 적의 id
 
 static func give(who: Player, host: Node) -> AimEye:
 	var a := AimEye.new()
@@ -75,8 +76,9 @@ func _physics_process(_delta: float) -> void:
 			cost -= KEEP
 		if int(flying.get(e, 0)) >= e.hp:
 			cost += DONE
-		if e.behavior is AimShield and (e.behavior as AimShield).state == ShieldBehavior.State.OPEN:
-			cost -= OPENED
+		var s := e.behavior as AimShield
+		if s != null and (s.state == ShieldBehavior.State.OPEN or not player.is_on_floor()):
+			cost -= BRIEF
 		if cost < best:
 			best = cost
 			target = e
@@ -137,9 +139,12 @@ func _seen_at(e: Enemy) -> Vector2:
 func _process(delta: float) -> void:
 	var live: bool = target != null
 	if live:
-		var to: Vector2 = _seen_at(target) + body_of(target)
-		_dot = to if _show <= 0.0 else _dot.lerp(to, 1.0 - exp(-delta * 26.0))
-	_show = move_toward(_show, 1.0 if live else 0.0, delta * 10.0)
+		_dot = _seen_at(target) + body_of(target)
+		# 표적이 바뀌면 새 표적에서 다시 뜬다. 고리가 화면을 가로질러 날아다니면 총알이나 적의 움직임으로 보인다.
+		if target.get_instance_id() != _ringed:
+			_ringed = target.get_instance_id()
+			_show = 0.0
+	_show = move_toward(_show, 1.0 if live else 0.0, delta * 9.0)
 	if is_instance_valid(player):
 		player.aim_tilt = move_toward(player.aim_tilt, clampf(angle, -1.2, 1.0), delta * 16.0)
 	queue_redraw()
@@ -148,7 +153,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if _show <= 0.0:
 		return
-	var r: float = lerpf(15.0, 8.5, _show)
+	var r: float = lerpf(12.0, 8.5, _show)
 	draw_arc(_dot, r, 0.0, TAU, 28, Color(BACK, 0.46 * _show), 4.0, true)
 	draw_arc(_dot, r, 0.0, TAU, 28, Color(TINT, 0.92 * _show), 1.7, true)
 	draw_circle(_dot, 1.7, Color(TINT, 0.92 * _show), true, -1.0, true)
