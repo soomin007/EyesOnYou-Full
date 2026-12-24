@@ -24,6 +24,10 @@ TABLE = ROOT / "scripts" / "gfx" / "RoomList.gd"
 
 def bundle(name: str, plan: dict, pages: dict[str, bytes], kind: str = "rooms", mips: bool = False) -> int:
     """pages 는 그림 이름 → webp. 같은 입력이면 같은 파일이 나온다. mips 는 줄여 그리는 그림(인물, 장치)에 켠다."""
+    if kind == "rooms" and "quads" in plan:
+        import calm                          # 배경을 가라앉히는 데 쓰는 작은 그림. calm 도 이 파일을 쓰므로 여기서 부른다
+
+        calm.add(plan, pages)
     files, blobs, at = {}, [], 0
     for page in sorted(pages):
         files[page] = [at, len(pages[page])]

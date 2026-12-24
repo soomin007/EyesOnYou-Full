@@ -21,6 +21,10 @@ const int BEAM = 32;                      // 안개 속 빛줄기. 먼지가 흐
 const int WAVE = 64;                      // 물의 윗면. 되비친 것이 물결에 흔들린다
 const int FALL = 128;                     // 떨어지는 물. 흰 결이 아래로 흐른다
 
+const float CALM_FLAT = 0.45;             // calm 이 1 일 때 잔무늬의 대비에서 덜어 내는 몫
+const float CALM_HIGH = 2.2;              // 밝은 곳을 누르는 세기
+const float CALM_GREY = 0.12;             // 채도에서 덜어 내는 몫
+
 const float EYE_D = 1300.0;               // 눈이 게임 면에서 떨어진 거리
 const float EYE_UP = 190.0;               // 눈이 화면 가운데보다 높은 만큼
 
@@ -33,6 +37,10 @@ uniform vec4 glim[4];                     // 물에 되비쳐 벽에 어른거�
 uniform vec4 glim_col[4];                 // 그 빛의 색. w 가 1 이면 잔잔한 물의 그물 무늬(caustic)로 그린다
 uniform int glim_n = 0;
 uniform float flood = 1000000.0;          // 차오른 물의 수면 높이. 떨어지는 물은 여기서 끝난다
+uniform float calm = 0.0;                 // 뒤로 물러난 면을 가라앉히는 세기. 0 이면 구운 그대로, 1 이 보통이다
+uniform sampler2D calm_tex : filter_linear, repeat_disable;      // 둘레의 평균색(제곱근). 깊이 넷을 위에서 아래로 쌓았다(tools/bake/calm.py)
+uniform vec4 calm_box[4];                 // 깊이마다 그 그림이 덮는 자리: x, y, 1/너비, 1/높이
+uniform vec3 calm_cut = vec3(-130.0, -330.0, -800.0);            // 깊이를 나누는 z
 
 varying vec2 wp;                          // 화면에 보이는 자리
 varying vec2 lp;                          // 그림 속의 자리
@@ -164,6 +172,24 @@ float cast(vec3 at) {
 	return open;
 }
 
+// 뒤로 물러난 면을 가라앉힌다. 색은 화면 색의 제곱근으로 주고받는다. 잔무늬의 대비를 줄이고(둘레의 평균 쪽으로 당긴다), 밝은 곳을 누르고,
+// 채도를 조금 뺀다. 게임 면(z 0)에 있는 발판의 앞면은 그대로 두므로 딛는 자리와 인물이 배경보다 또렷하게 남는다.
+vec3 settle(vec3 t, vec3 at) {
+	float k = min(calm, 1.0) * smoothstep(18.0, 90.0, -at.z);
+	if (k <= 0.0) {
+		return t;
+	}
+	float more = max(calm - 1.0, 0.0) * k;                             // 설정에서 기본보다 더 낮춘 몫(0~1). 뭉개기보다 어둡게 물러나게 한다
+	int g = at.z > calm_cut.x ? 0 : (at.z > calm_cut.y ? 1 : (at.z > calm_cut.z ? 2 : 3));
+	vec2 q = clamp((at.xy - calm_box[g].xy) * calm_box[g].zw, vec2(0.03), vec2(0.97));
+	t = mix(t, textureLod(calm_tex, vec2(q.x, (q.y + float(g)) * 0.25), 0.0).rgb, CALM_FLAT * k + 0.15 * more);
+	float l = dot(t, vec3(0.30, 0.59, 0.11));
+	float over = max(l - 0.56, 0.0);
+	t *= (l - over + over / (1.0 + CALM_HIGH * k * over)) / max(l, 0.001);
+	t *= 1.0 - 0.17 * more;
+	return mix(t, vec3(dot(t, vec3(0.30, 0.59, 0.11))), CALM_GREY * k + 0.18 * more);
+}
+
 void fragment() {
 	int f = int(how.x + 0.5);
 	vec2 size = vec2(textureSize(TEXTURE, 0));
@@ -199,6 +225,9 @@ void fragment() {
 		t = texture(TEXTURE, UV);
 	}
 	float a = t.a;
+	if (calm > 0.0 && (f & ADD) == 0) {
+		t.rgb = settle(t.rgb, at);
+	}
 	vec3 c = t.rgb * t.rgb;
 	if ((f & WAVE) != 0) {
 		c = c * (0.90 + 1.10 * crest) + vec3(0.018, 0.024, 0.027) * crest;
@@ -221,7 +250,7 @@ void fragment() {
 			c *= 0.70 + 0.60 * n;
 			float lit = max(c.r, max(c.g, c.b));
 			if (lit > 0.03) {
-				c *= 1.0 + 2.6 * smoothstep(0.03, 0.22, lit) * (motes(lp, 46.0, TIME) + 0.6 * motes(lp + 17.0, 31.0, TIME * 1.3));
+				c *= 1.0 + 2.6 / (1.0 + calm) * smoothstep(0.03, 0.22, lit) * (motes(lp, 46.0, TIME) + 0.6 * motes(lp + 17.0, 31.0, TIME * 1.3));
 			}
 		}
 		c *= how.w;
