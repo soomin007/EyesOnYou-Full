@@ -35,6 +35,7 @@ const ORDER: Array = [
 	"scripts/gfx/RoomCtx.gd",
 	"scripts/gfx/BakedRoom.gd",
 	"scripts/ui/SteelBox.gd",
+	"scripts/night/NightRules.gd",
 	"scripts/ui/VeilFace.gd",
 	"scripts/ui/UiKit.gd",
 	"scripts/gfx/DeviceArt.gd",
@@ -59,7 +60,6 @@ const ORDER: Array = [
 	"scripts/gfx/actors/DummyRig.gd",
 	"scripts/gfx/actors/FalseVeilRig.gd",
 	"scripts/gfx/actors/SentinelRig.gd",
-	"scripts/night/NightRules.gd",
 	"scripts/FirePatch.gd",
 	"scripts/Bomb.gd",
 	"scripts/enemy/LandingMark.gd",
@@ -79,6 +79,8 @@ const ORDER: Array = [
 	"scripts/ui/PausePage.gd",
 	"scripts/night/NightLamp.gd",
 	"scripts/night/NightCues.gd",
+	"scripts/SweepBeam.gd",
+	"scripts/VeilSight.gd",
 	"scripts/ui/HeartRow.gd",
 	"scripts/ui/HealShardPips.gd",
 	"scripts/PlaygroundOverlay.gd",
@@ -125,7 +127,6 @@ const ORDER: Array = [
 	"scripts/DischargeJet.gd",
 	"scripts/DrawnWatcher.gd",
 	"scripts/Searchlight.gd",
-	"scripts/SweepBeam.gd",
 	"scripts/TrainHazard.gd",
 	"scripts/WindGust.gd",
 	"scripts/HealShard.gd",
@@ -136,8 +137,7 @@ const ORDER: Array = [
 	"scripts/BulletTrap.gd",
 	"scripts/DisguisedSpike.gd",
 	"scripts/LaserTripwire.gd",
-	"scripts/VeilSight.gd",
-	"scripts/Player.gd",
+	"scripts/stage/StageNight.gd",
 ]
 
 static var _begun: bool = false

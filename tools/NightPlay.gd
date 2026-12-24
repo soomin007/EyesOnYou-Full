@@ -735,6 +735,9 @@ func _true(w: PackedStringArray) -> bool:
 			return is_instance_valid(s._jammer) and not s._jammer.dead
 		"open":                       # 출구 앞의 문이 열렸다
 			return s.host.mid_gate._mid_gate_opened
+		"beam":                       # beam I D S: 레일의 등이 요원보다 D 넘게 오른쪽에 있다. D 가 음수면 왼쪽이다(NightRail)
+			var gap: float = s.rail.lights[int(w[2])].global_position.x - _p().global_position.x
+			return s.rail.lights[int(w[2])].lit and gap * signf(float(w[3])) > absf(float(w[3]))
 		"level":                      # level I Y S: 요원(-1)이나 그 경비가 윗면이 Y 인 바닥에 서 있다
 			var who: CharacterBody2D = _p() if int(w[2]) < 0 else g
 			return who != null and who.is_on_floor() and absf(who.global_position.y - float(w[3])) < 3.0

@@ -502,6 +502,28 @@ static func _check_night(layout: Dictionary) -> Array:
 		bad.append_array(_check_spot(layout, _unit("patrol", g)))
 	if plan.has("jammer"):
 		bad.append_array(_check_spot(layout, _unit("jammer", plan["jammer"])))
+	return bad + _check_night_rail(layout, plan, acts)
+
+# 레일의 탐조등(NightRail). 등은 레일 위에서만 움직이고, 늦게 들어오는 경비는 데리고 올 등이 있어야 한다.
+static func _check_night_rail(layout: Dictionary, plan: Dictionary, acts: Array) -> Array:
+	var rail: Dictionary = layout.get("night_rail", {})
+	var late: bool = plan.get("guards", []).any(func(g: Dictionary) -> bool: return bool(g.get("late", false)))
+	if rail.is_empty():
+		return ["늦게 들어오는 경비(late)를 데리고 올 탐조등(night_rail)이 없다"] if late else []
+	var bad: Array = []
+	for d in rail["lights"]:
+		var one: Dictionary = d
+		if float(one["from"]) < float(rail["from"]) or float(one["to"]) > float(rail["to"]) or float(one["from"]) >= float(one["to"]):
+			bad.append("탐조등의 구간(%d~%d)이 레일(%d~%d)을 벗어난다" % [int(one["from"]), int(one["to"]), int(rail["from"]), int(rail["to"])])
+		for i in acts.size():
+			if absf((acts[i]["start"] as Vector2).x - float(one["from"])) < NightRail.HALF + 20.0:
+				bad.append("만남 %d의 다시 서는 자리가 탐조등이 켜지는 자리(x%d)와 겹친다" % [i, int(one["from"])])
+	var hunt: Dictionary = rail.get("hunt", {})
+	if late and hunt.is_empty():
+		bad.append("늦게 들어오는 경비(late)가 있는데 등 뒤에서 오는 빛(hunt)이 없다")
+	for d in [hunt, rail.get("call", {})]:
+		if not (d as Dictionary).is_empty() and int((d as Dictionary)["act"]) >= acts.size():
+			bad.append("탐조등이 없는 만남(%d)을 가리킨다" % int((d as Dictionary)["act"]))
 	return bad
 
 # 쓰러졌다가 다시 선 자리가 등불 속이거나 남아 있는 경비의 눈앞이면, 서자마자 또 들킨다.
@@ -512,7 +534,7 @@ static func _check_night_start(layout: Dictionary, plan: Dictionary, i: int, sta
 			bad.append("만남 %d의 다시 서는 자리(x%d)가 등불 속이다" % [i, int(start.x)])
 	for g in plan.get("guards", []):
 		var guard: Dictionary = g
-		if bool(guard.get("forged", false)):
+		if bool(guard.get("forged", false)) or bool(guard.get("late", false)):       # 늦게 들어오는 경비는 처음에는 없다
 			continue
 		var at: Vector2 = guard["pos"]
 		var span: float = 0.0 if bool(guard.get("post", false)) else float(guard.get("range", 90.0))

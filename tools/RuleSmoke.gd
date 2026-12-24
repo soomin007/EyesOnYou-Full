@@ -94,6 +94,8 @@ extends Node
 #      한 번 값을 준 경비와 달려온 증원은 아무것도 주지 않는다. 방을 나가면 규칙과 음악과 효과음이 제자리로 돌아온다.
 #      어떤 스킬을 익혀도 앞에서 쏘는 것이 등 뒤에서 쏘는 것보다 쉽지 않다. 스킬 단추는 짧게 누르면 손전등이고 길게 누르면 폭발물이다.
 #      VEIL 이 한 번 가르친 것은 다른 어두운 방에서 되풀이하지 않고, 이어하기로 다시 와도 그렇다.
+#   레일의 탐조등(12-25): 빛은 걷는 요원과 달리는 요원 모두의 앞을 지키고, 되돌아올 때 걸어서 뚫으면 걸리고 대시로 뚫거나 칸에 숨으면 걸리지 않는다.
+#      걸린 뒤 빛에서 벗어나면 무전이 끊긴다. 눈을 잃은 VEIL 은 빛이 스친 경비만 겨눌 수 있고, 마지막 수색대는 등 뒤의 어둠에서 들어온다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -104,7 +106,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "veil_call", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "dark_fall", "dark_shots", "dark_words", "dark_call"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -990,18 +992,6 @@ func _sweep_beam_case() -> void:
 		stage.queue_free()
 		await get_tree().process_frame
 	win.content_scale_size = Vector2i(1280, 720)
-	var tunnel: Node = await _boot("route_escape_conceal", 13)
-	_clear_enemies()
-	var log: Dictionary = {}
-	var cfg: Dictionary = (tunnel.get("_map_data") as Dictionary)["sweep_beam"]
-	var span: Vector2 = Vector2(float(cfg["x_start"]), float(cfg["x_end"]))
-	var lap: float = (span.y - span.x) / float(cfg["speed"]) + float(cfg["rest"]) + float(cfg["telegraph"])
-	await _watch_beam(tunnel, log, float(cfg["arm_x"]) + 10.0, span.x + 600.0, 4.0)
-	await _watch_beam(tunnel, log, span.x + 600.0, span.x + 600.0, 18.0)
-	_check("정비 갱도의 빔은 굴 전체를 훑는다", absf(float(log["cycle"]) - lap) <= 0.2 and float(log["from"]) == span.x and float(log["to"]) >= span.y,
-		"%.0f~%.0f, 간격 %.1f초" % [float(log["from"]), float(log["to"]), float(log["cycle"])])
-	tunnel.queue_free()
-	await get_tree().process_frame
 
 # 요원을 x0에서 x1까지 sec초 동안 옮기면서 빔을 지켜본다. 켜진 자리와 꺼진 자리가 화면 안이면 popped에 적는다(레일의 양 끝은 빼고).
 func _watch_beam(stage: Node, got: Dictionary, x0: float, x1: float, sec: float) -> void:
@@ -3285,6 +3275,115 @@ func _dark_call_case() -> void:
 		_check("화면에 보이는 경비는 무전을 친다", room.alarm.calls(shown[0]) and room.alarm.caller == shown[0])
 	stage.queue_free()
 	await _frames(3)
+
+# 눈을 잃은 VEIL 과 지나는 방(NightRail). 등은 요원의 걸음에 맞춰 움직이므로, 화면을 세워 둔 채 요원을 정한 빠르기로 옮기며 규칙만 빨리 돌린다.
+func _dark_rail_case() -> void:
+	var stage: Stage = await _boot("route_escape_conceal", 14) as Stage
+	var p: Player = stage.player as Player
+	var room: StageNight = stage.night
+	var rail: NightRail = room.rail
+	var one: NightRail.Light = rail.lights[0]
+	var foot: float = one.foot
+	p.set_physics_process(false)
+	stage.set_process(false)
+	_check("이 방의 VEIL 은 바닥도 경비도 그려 주지 못한다", NightRules.blind and is_inf(LightsOut.wave_r)
+		and room.living().all(func(e: Enemy) -> bool: return e.has_meta("no_marker")), "경비 %d" % room.living().size())
+	p.global_position = Vector2(600.0, 850.0)
+	_ride(stage, 0.0, 2.0)
+	_check("요원이 다가오기 전에는 등이 꺼져 있다", not one.lit and one.glow <= 0.0)
+	p.global_position = Vector2(820.0, 1090.0)
+	_ride(stage, 0.0, 0.5)
+	_check("요원이 다가오면 등이 켜져서 기다린다", one.lit and one.way == NightRail.Way.WAIT and one.position.x == one.span.x)
+
+	# 걷는 사람과 대시를 섞어 달리는 사람. 어느 쪽이든 빛은 앞에 있고, 서서 기다리게 하지 않는다.
+	for fast: float in [Player.SPEED, 330.0]:
+		rail.calm()
+		p.global_position = Vector2(1070.0, foot)
+		var near: float = INF
+		var far: float = 0.0
+		for i in 400:
+			_ride(stage, fast, 1.0 / 60.0)
+			if one.way == NightRail.Way.TURN:
+				break
+			if one.way == NightRail.Way.GO:
+				near = minf(near, one.position.x - p.global_position.x)
+				far = maxf(far, one.position.x - p.global_position.x)
+		_check("빛은 %d 로 가는 요원의 앞을 지킨다" % int(fast), one.way == NightRail.Way.TURN and near > NightRail.HALF + 20.0 and far < 340.0, "%.0f~%.0fpx" % [near, far])
+
+	_meet(rail, p, 1700.0, 1880.0)
+	_ride(stage, Player.SPEED, 0.6)
+	_check("되돌아오는 빛을 걸어서 뚫으면 걸린다", one.way == NightRail.Way.HOLD, "차오른 정도 %.2f" % one.eye)
+	_meet(rail, p, 1700.0, 1880.0)
+	var most: float = 0.0
+	for i in 11:                       # 대시 한 번(0.18초)
+		_ride(stage, Player.DASH_SPEED, 1.0 / 60.0)
+		most = maxf(most, one.eye)
+	_ride(stage, Player.SPEED, 0.4)
+	_check("대시로 뚫으면 걸리지 않는다", one.way == NightRail.Way.BACK and not one.inside, "가장 많이 차오른 정도 %.2f" % most)
+	_meet(rail, p, 1770.0, 1930.0)
+	p.hiding = true
+	_ride(stage, 0.0, 1.0)
+	_check("대피 칸에 숨으면 빛이 지나가도 걸리지 않는다", one.way == NightRail.Way.BACK and one.position.x < p.global_position.x - NightRail.HALF)
+	p.hiding = false
+
+	_meet(rail, p, 1700.0, 1880.0)
+	_ride(stage, 0.0, 0.7)
+	_check("걸리면 등이 그 자리에 멈춘다", one.way == NightRail.Way.HOLD and one.call_t > 0.0)
+	_ride(stage, Player.DASH_SPEED, 0.18)
+	_ride(stage, 300.0, 0.5)
+	_check("빛에서 벗어나면 등이 치던 무전이 끊긴다", one.way != NightRail.Way.HOLD and one.call_t == 0.0 and not room.alarm.on)
+	_meet(rail, p, 1700.0, 1880.0)
+	_ride(stage, 0.0, 0.5 + NightRules.CALL + 0.2)
+	_check("무전이 끝나면 경보가 울리고 등은 꺼진다", room.alarm.on and not one.lit)
+	room.alarm.reset()
+	LightsOut.show(1.0)
+
+	var e: Enemy = room.living()[0]
+	rail.calm()
+	e.senses.dazed = 0.0               # 앞의 시험에서 빛이 스쳤다. 규칙만 돌렸으므로 경비의 시간은 흐르지 않았다
+	p.global_position = Vector2(1200.0, foot)
+	_ride(stage, 0.0, 0.1)
+	_check("어둠 속의 경비는 겨눌 수 없다", not rail.shows(e) and e.senses.dazed <= 0.0)
+	_meet(rail, p, 1200.0, e.global_position.x + 40.0)
+	_ride(stage, 0.0, 0.1)
+	_check("빛이 스친 경비는 드러나고 눈이 부시다", rail.shows(e) and e.senses.dazed > 0.5, "눈부심 %.2f초" % e.senses.dazed)
+	stage.set_process(true)
+
+	var acts: Array = stage._map_data["night"]["acts"]
+	var late: Array = range((stage._map_data["night"]["guards"] as Array).size()).filter(func(i: int) -> bool: return bool((stage._map_data["night"]["guards"][i] as Dictionary).get("late", false)))
+	_check("수색대는 처음에는 없다", late.all(func(i: int) -> bool: return room._guards[i] == null), "%d명" % late.size())
+	p.hiding = true
+	await _dark_act(p, acts, 2)
+	for i in 300:
+		if rail.hunting == 2:
+			break
+		await get_tree().process_frame
+	var gaps: Array = late.map(func(i: int) -> float: return p.global_position.x - (room._guards[i] as Enemy).global_position.x if is_instance_valid(room._guards[i]) else -1.0)
+	_check("마지막 만남에서 수색대가 등 뒤의 보이지 않는 어둠에서 들어온다", rail.hunting == 2 and gaps.all(func(gap: float) -> bool: return gap > NightRail.FAR), str(gaps.map(func(gap: float) -> int: return int(gap))))
+	stage.queue_free()
+	await _frames(3)
+	_check("방을 나가면 눈을 잃은 규칙도 꺼진다", not NightRules.blind)
+
+# 요원을 speed 의 빠르기로 secs 초 동안 옮기며 등의 규칙만 돌린다.
+func _ride(stage: Stage, speed: float, secs: float) -> void:
+	var p := stage.player as Player
+	p.dash_timer = 0.1 if speed >= Player.DASH_SPEED else 0.0
+	for i in maxi(1, roundi(secs * 60.0)):
+		p.global_position.x += speed / 60.0
+		stage.night.rail.tick(1.0 / 60.0, p)
+	p.dash_timer = 0.0
+
+# 첫 등이 되돌아오는 길이고 요원은 그 앞에 서 있다.
+func _meet(rail: NightRail, p: Player, me: float, at: float) -> void:
+	rail.calm()
+	p.global_position = Vector2(me, rail.lights[0].foot)
+	var l: NightRail.Light = rail.lights[0]
+	l.woken = true
+	l.lit = true
+	l.glow = 1.0
+	l.way = NightRail.Way.BACK
+	l.v = -NightRail.BACK
+	l.position.x = at
 
 # 갈림길의 후보. 셋의 위험과 보상이 모두 같으면 고를 까닭이 없으므로, 바꿀 방이 남아 있는데도 셋이 같게 나오는 일이 없어야 한다.
 # 후보 가운데 아무 길이나 골라 끝까지 걷는 판을 여럿 돌려 보고, 스테이지마다 셋이 같았던 비율을 함께 적는다.
