@@ -174,7 +174,12 @@ func _gallery() -> void:
 	# 왼쪽 끝. 산 속으로 난 계단에서 올라온 문이다
 	k.solid(Vector3(X0, CEIL - 2.0, OUTER), Vector3(LEFT, GROUND, EDGE - 1.0), Kit.M.CONCRETE, f.slag(0.8, {"b": Vector4(150.0, 118.0, 0.9, 0.6), "wear": 0.8, "seed": 63}), {"sides": "r"})
 	Seal.new(k).steel_door(112.0, GROUND, BACK, 32.0, 126.0, f.HULL * 1.0)
-	f.bulkhead(Vector3(112.0, GROUND - 158.0, BACK), 6.5, 150.0, 60.0, {"group": G.NIGHT, "col": f.CORE, "glass": Color(0.93, 0.95, 1.0), "shine": 5.0})      # 문 위의 비상등. 갤러리에 켜진 등은 이것 하나다
+	# 문 위의 갓등. 벽에서 짧게 나온 대에 매달았다. 갤러리에 켜진 등은 이것 하나다. 팔을 길게 내밀면 비켜섰을 때 갓이 벽에서 떨어져 보인다
+	k.card(BACK + 15.0)
+	k.block(Vector3(105.0, GROUND - 166.0, BACK), Vector3(119.0, GROUND - 153.0, BACK + 2.4), Kit.M.PAINT, f.hull(1.5, {"r": 1.6}))
+	k.bar(Kit.S.CYL, Vector3(112.0, GROUND - 160.0, BACK), Vector3(112.0, GROUND - 160.0, BACK + 15.0), 1.7, 1.7, Kit.M.PAINT, f.hull(1.5))
+	st.shade_lamp(Vector3(112.0, GROUND - 140.0, BACK + 15.0), 13.0, 520.0, 13.0, {"group": G.NIGHT, "col": f.CORE, "glass": Color(0.93, 0.95, 1.0), "shine": 9.0, "tint": f.HULL * 1.5})
+	k.uncard()
 
 func _over() -> void:
 	k.zone = "near"
