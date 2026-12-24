@@ -146,9 +146,9 @@ const _ROUTE_TRACKS: Dictionary = {
 	"route_server_hall": "mid_late",
 	"route_blackout":   "mid_late",
 	"route_escape":     "mid_late",
-	# 처리별 탈출 4종 · 본편(막5)은 막 기반 선곡(confront)이 우선하지만, 매핑 누락 폴백 함정
-	# 방지용으로 명시(known_issues 라우트 추가 체크리스트). 탈출별 BGM 분화는 백로그(사용자 결정).
-	"route_escape_extract": "confront",
+	# 처리에 따라 갈리는 탈출 네 갈래. 본편(막 5)은 막의 곡이 우선하지만, 빠뜨리면 "early" 로 떨어지므로 적어 둔다.
+	# 봉쇄 게이트만 뒤에서 빛이 쫓아오고 셔터가 닫히는 방이라 쫓기는 곡을 쓴다(_apply_bgm_for_current_route).
+	"route_escape_extract": "pursuit",
 	"route_escape_destroy": "confront",
 	"route_escape_conceal": "confront",
 	"route_escape_leave":   "confront",
@@ -165,8 +165,8 @@ func _apply_bgm_for_current_route() -> void:
 	if rid == "route_core_recovery":
 		BgmPlayer.play("boss")
 		return
-	# 특수 라우트(보스/히든)는 막 무관 우선.
-	if rid == "route_lab" or rid == "route_hidden":
+	# 보스와 숨은 방, 봉쇄 게이트는 어느 막이든 제 곡을 쓴다.
+	if rid == "route_lab" or rid == "route_hidden" or rid == "route_escape_extract":
 		BgmPlayer.play(str(_ROUTE_TRACKS.get(rid, "early")))
 		return
 	# 막4+(라이벌 영역)는 막 기반 선곡(GameState.ACTS.bgm) · 막4/5에 겹쳐 등장하는 라우트가
