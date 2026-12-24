@@ -273,11 +273,20 @@ func _scan_for_call() -> void:
 		# 멀리 있는 위협은 화살표(시각)가 계속 담당하고, 말은 조우 직전에 붙는다.
 		var near_view: bool = spos.x > -CALL_BAND and spos.x < view.x + CALL_BAND \
 			and spos.y > -CALL_BAND and spos.y < view.y + CALL_BAND
-		if off and near_view:
+		if off and near_view and _unseen_side(en, spos, view):
 			_told[id] = true
 			VeilEye.glance(spos, 1.1)
 			_call_threat(spos, view * 0.5)
 			return   # 한 번에 하나만
+
+# 요원이 스스로 알아챌 수 없는 적인가. 가는 쪽에서 걸어오는 적은 곧 눈에 들어오므로 말하지 않는다(말하면 같은 말만 되풀이된다).
+# 등 뒤, 화면의 위와 아래, 그리고 보이지 않는 곳에서 이미 겨누고 있는 적만 말로 알린다.
+func _unseen_side(en: Node2D, spos: Vector2, view: Vector2) -> bool:
+	if spos.y < 0.0 or spos.y > view.y:
+		return true
+	if en.has_method("veil_is_telegraphing") and bool(en.call("veil_is_telegraphing")):
+		return true
+	return (spos.x - view.x * 0.5) * float(player.get("facing")) < 0.0
 
 func _call_threat(spos: Vector2, center: Vector2) -> void:
 	_last_call_t = _t
