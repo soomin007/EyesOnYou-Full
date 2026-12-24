@@ -30,7 +30,7 @@ const FRONT: float = -694.0         # 회랑의 앞 끝
 const DESK := Vector3(960.0, 820.0, -486.0)
 
 # 빛 묶음(비트)
-enum G { LEFT = 1, RIGHT = 2, LAMP = 4, FILL = 8, LOW = 32 }
+enum G { LEFT = 1, RIGHT = 2, LAMP = 4, FILL = 8, NOSE = 16, LOW = 32 }
 
 var k: RefCounted = null
 var p: RefCounted = null
@@ -48,17 +48,17 @@ func setting() -> Dictionary:
 
 func zones() -> Dictionary:
 	return {
-		"mid": {"scale": 1.4, "spp": 80, "far": 9000.0, "together": 0.02},
-		"near": {"scale": 1.5, "spp": 72, "far": 9000.0},
-		"low": {"scale": 1.0, "spp": 64, "lights": G.LOW, "fog_lights": 0},
+		"mid": {"scale": 2.0, "spp": 80, "far": 9000.0, "together": 0.02},
+		"near": {"scale": 2.0, "spp": 72, "far": 9000.0},
+		"low": {"scale": 1.2, "spp": 64, "lights": G.LOW, "fog_lights": 0},
 	}
 
 # 셔터 밑으로 들어온 투광등과 데스크 위의 비상등이 먼지 낀 공기를 밝힌다. 문 앞의 것은 통로의 앞다리 바로 뒤에서 겹친다
 func beams() -> Array:
 	return [
-		{"name": "left", "from": Vector3(WALL_L - 190.0, 640.0, -250.0), "to": Vector3(500.0, 850.0, -220.0), "wide": 24.0, "fog_lights": G.LEFT, "fog": 0.0010, "behind": -480.0, "stop": -800.0, "soft": [40.0, 30.0, 90.0], "order": [[-66.0, 1.0]]},
-		{"name": "right", "from": Vector3(WALL_R + 190.0, 640.0, -300.0), "to": Vector3(1420.0, 850.0, -250.0), "wide": 24.0, "fog_lights": G.RIGHT, "fog": 0.0010, "behind": -480.0, "stop": -800.0, "soft": [40.0, 30.0, 90.0], "order": [[-66.0, 1.0]]},
-		{"name": "lamp", "from": Vector3(DESK.x - 42.0, TOP + 84.0, DESK.z + 10.0), "to": Vector3(DESK.x - 74.0, GROUND, DESK.z + 30.0), "wide": 22.0, "fog_lights": G.LAMP, "fog": 0.0005, "behind": -700.0, "stop": -800.0, "soft": [16.0, 60.0, 60.0], "order": [[-500.0, 1.0]]},
+		{"name": "left", "from": Vector3(WALL_L - 190.0, 640.0, -390.0), "to": Vector3(500.0, 850.0, -220.0), "wide": 24.0, "fog_lights": G.LEFT, "fog": 0.0009, "behind": -480.0, "stop": -800.0, "soft": [40.0, 30.0, 90.0], "order": [[-66.0, 1.0]]},
+		{"name": "right", "from": Vector3(WALL_R + 190.0, 640.0, -410.0), "to": Vector3(1420.0, 850.0, -250.0), "wide": 24.0, "fog_lights": G.RIGHT, "fog": 0.0009, "behind": -480.0, "stop": -800.0, "soft": [40.0, 30.0, 90.0], "order": [[-66.0, 1.0]]},
+		{"name": "lamp", "from": Vector3(DESK.x - 42.0, TOP + 84.0, DESK.z + 10.0), "to": Vector3(DESK.x - 74.0, GROUND, DESK.z + 30.0), "wide": 22.0, "fog_lights": G.LAMP, "fog": 0.0005, "behind": -700.0, "stop": -800.0, "soft": [16.0, 60.0, 60.0], "order": [[-190.0, 1.0]]},
 	]
 
 func rig() -> Dictionary:
@@ -88,12 +88,14 @@ func build(kit: RefCounted) -> void:
 
 func _floor() -> void:
 	k.mass(Vector3(LEFT, GROUND, BACK - 8.0), Vector3(RIGHT, GROUND + 10.0, EDGE), {"sides": "t", "look": "floor"})
-	k.block(Vector3(LEFT, GROUND, BACK - 8.0), Vector3(RIGHT, GROUND + 10.0, EDGE), Kit.M.FLOOR, {"tint": Core.STONE * 0.86, "b": Vector4(356.0, 0.14, 0.0, 0.0), "wear": 0.6, "r": 0.8, "takes": true, "seed": 27})
+	k.block(Vector3(LEFT, GROUND, BACK - 8.0), Vector3(RIGHT, GROUND + 10.0, EDGE), Kit.M.FLOOR, {"tint": Core.STONE * 0.74, "b": Vector4(356.0, 0.05, 0.0, 0.0), "wear": 0.6, "r": 0.8, "takes": true, "seed": 27})
 	k.close()
 	c.lip(LEFT, RIGHT, GROUND, 3.4, EDGE + 0.3, 0.14)
 	# 두 문을 잇는 바퀴 자국. 화물차가 데스크 앞을 지나다니며 남겼다
 	for e in [[330.0, -226.0, 420.0, 4.0], [390.0, -150.0, 430.0, 3.0], [1540.0, -238.0, 440.0, -4.0], [1500.0, -160.0, 400.0, -2.5]]:
 		k.mark(Kit.K.TYRE, Vector3(float(e[0]), GROUND, float(e[1])), Vector2(float(e[2]), 9.0), Kit.F.TOP, Color(0.035, 0.035, 0.035), 0.5, Vector4(5.0, 0.0, 0.0, 0.0), float(e[3]))
+	for e in [[352.0, -282.0, 9.0, 150.0], [1590.0, -262.0, 9.0, 132.0]]:      # 문마다 하나씩 그은 정지선. 차가 여기서 멈춰 검문을 받았다
+		k.mark(Kit.K.STRIPE, Vector3(float(e[0]), GROUND, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Core.PALE * 0.55, 0.42)
 	for e in [[704.0, -300.0, 60.0, 34.0], [1196.0, -640.0, 90.0, 40.0], [1010.0, -170.0, 84.0, 18.0]]:      # 데스크를 드나든 발길
 		k.mark(Kit.K.SCUFF, Vector3(float(e[0]), GROUND, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color(0.12, 0.12, 0.118), 0.4)
 
@@ -102,8 +104,8 @@ func _walls() -> void:
 	k.block(Vector3(WALL_L - 90.0, TOP - 8.0, BACK - 30.0), Vector3(WALL_R + 90.0, GROUND + 8.0, BACK), Kit.M.CONCRETE, c.skin(Core.STONE * 0.62, Vector4(262.0, 148.0, 0.7, 0.45), 61))
 	c.gate_wall(WALL_L, 1.0, TOP, GROUND, BACK, GATE.x, GATE.y, LINTEL, 676.0, 0.0, "line")
 	c.gate_wall(WALL_R, -1.0, TOP, GROUND, BACK, GATE.x, GATE.y, LINTEL, 656.0, 5.4, "line")
-	c.nose(-150.0, 1.0, -410.0, GROUND, G.LEFT, 900.0)
-	c.nose(2074.0, -1.0, -436.0, GROUND, G.RIGHT, 900.0)
+	c.nose(-150.0, 1.0, -410.0, GROUND, G.NOSE, 900.0)
+	c.nose(2074.0, -1.0, -436.0, GROUND, G.NOSE, 900.0)
 	c.zone_board(Rect2(596.0, 126.0, 728.0, 268.0), BACK, 7, 0.10, "board")
 	c.wall_duct(WALL_L - 40.0, WALL_R + 40.0, TOP + 44.0, TOP + 92.0, BACK, [402.0, 1186.0, 1618.0])
 	k.card(BACK + 6.0)
@@ -167,13 +169,13 @@ func _below() -> void:
 # ── 빛 ─────────────────────────────────────────────────────
 
 func _lights() -> void:
-	for e in [[-1.0, WALL_L, -250.0, G.LEFT], [1.0, WALL_R, -300.0, G.RIGHT]]:
+	for e in [[-1.0, WALL_L, -390.0, G.LEFT], [1.0, WALL_R, -410.0, G.RIGHT]]:
 		var s: float = float(e[0])
 		var x: float = float(e[1])
 		var z: float = float(e[2])
-		k.rect_light(Vector3(x + 190.0 * s, 636.0, z), Vector3(0.0, 0.0, 90.0), Vector3(0.0, 22.0, 0.0), Vector3(-0.92 * s, 0.38, 0.05).normalized(), Core.FLOOD, 32.0, 46.0, 84.0, int(e[3]))      # 문 밖의 투광등
-		k.rect_light(Vector3(x + 250.0 * s, 440.0, z - 170.0), Vector3(0.0, 0.0, 200.0), Vector3(160.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0), Core.FLOOD, 2.2, 60.0, 85.0, int(e[3]))      # 셔터 밑으로 보이는 문 밖의 바닥을 밝힌다
+		k.rect_light(Vector3(x + 190.0 * s, 636.0, z), Vector3(0.0, 0.0, 90.0), Vector3(0.0, 22.0, 0.0), Vector3(-0.92 * s, 0.38, 0.20).normalized(), Core.FLOOD, 30.0, 46.0, 84.0, int(e[3]))      # 문 밖의 투광등
+		k.rect_light(Vector3(x + 250.0 * s, 440.0, z - 40.0), Vector3(0.0, 0.0, 200.0), Vector3(160.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0), Core.FLOOD, 2.2, 60.0, 85.0, int(e[3]))      # 셔터 밑으로 보이는 문 밖의 바닥을 밝힌다
 	c.fill(-200.0, 2120.0, 60.0, 0.44, {"group": G.FILL, "col": Color(1.0, 0.99, 0.97)})
 	k.zone = "low"
-	k.rect_light(Vector3(960.0, 560.0, 760.0), Vector3(1200.0, 0.0, 0.0), Vector3(0.0, 80.0, 60.0), Vector3(0.0, 0.42, -0.91).normalized(), Core.FLOOD, 0.34, 70.0, 89.0, G.LOW)
+	k.rect_light(Vector3(960.0, 560.0, 760.0), Vector3(1200.0, 0.0, 0.0), Vector3(0.0, 80.0, 60.0), Vector3(0.0, 0.42, -0.91).normalized(), Core.FLOOD, 0.60, 70.0, 89.0, G.LOW)
 	k.zone = "near"

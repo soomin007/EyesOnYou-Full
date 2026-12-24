@@ -40,7 +40,11 @@ func gate_wall(x: float, dir: float, lid: float, foot: float, back: float, z0: f
 	k.block(Vector3(a.x, a.y, z0), Vector3(b.x, top, z1), Kit.M.CONCRETE, stone)
 	k.block(Vector3(a.x, a.y, z1), Vector3(b.x, b.y, b.z), Kit.M.CONCRETE, stone)
 	k.close()
-	k.block(Vector3(a.x, top - 2.0, z0), Vector3(b.x - 0.4, foot, z0 + 2.4), Kit.M.PAINT, iron(0.45, {"takes": true}))      # 문의 뒤쪽 설주가 보는 쪽을 향한 면. 철판을 둘렀다
+	k.block(Vector3(a.x, top - 2.0, z0), Vector3(b.x - 0.4, foot, z0 + 2.4), Kit.M.PAINT, iron(0.12, {"takes": true}))      # 문의 뒤쪽 설주가 보는 쪽을 향한 면. 철판을 둘렀다
+	var slot: float = x - 30.0 * dir
+	k.block(Vector3(slot - 8.0, top - 2.0, z0 + 1.0), Vector3(slot + 8.0, foot, z0 + 2.8), Kit.M.PLAIN, HOLE)      # 셔터의 끝이 물려 오르내리는 홈
+	for s in [-1.0, 1.0]:
+		k.block(Vector3(slot + 11.0 * float(s) - 3.0, top - 2.0, z0 + 1.0), Vector3(slot + 11.0 * float(s) + 3.0, foot, z0 + 7.0), Kit.M.PAINT, iron(0.42))
 	lump(Vector3(out, lid - 4.0, -46.0), Vector3(out - 420.0 * dir, foot + 3.0, -6.0), Kit.M.CONCRETE, {"tint": STONE * 0.10, "b": Vector4(140.0, 96.0, 1.0, 1.0), "seed": 43}, {"sides": ""})      # 벽 바깥은 화면 끝의 단면이다
 	# 셔터가 오르내리는 홈과, 말린 셔터가 든 통
 	for z in [[z0 - 3.0, z0 + 13.0], [z1 - 13.0, z1 + 3.0]]:
@@ -58,7 +62,7 @@ func gate_wall(x: float, dir: float, lid: float, foot: float, back: float, z0: f
 		k.put(Kit.S.BOX, Vector3(at, y - 8.0, mid), Vector3(2.4, 7.2, half), Kit.M.PAINT, {"rot": Vector3(tilt, 0.0, 0.0), "tint": STONE * 0.44, "wear": 0.25, "r": 2.2, "takes": true, "b": Vector4(0.5, 0.0, 0.0, 0.0), "seed": 71})
 		y -= 16.0
 	k.put(Kit.S.BOX, Vector3(at, low + 3.0, mid), Vector3(3.8, 5.0, half), Kit.M.PAINT, iron(1.6, {"rot": Vector3(tilt, 0.0, 0.0), "r": 1.0}))
-	k.block(Vector3(at - 2.0, top - 40.0, z0), Vector3(at + 1.0, top + 4.0, z1), Kit.M.PLAIN, HOLE)
+	k.block(Vector3(at - 1.6, top - 40.0, z0), Vector3(at + 1.6, low - 40.0, z1), Kit.M.PLAIN, HOLE)      # 살 사이의 틈을 막는다. 맨 아래 두 칸만 바깥의 빛이 샌다
 	k.close()
 	if word != "":
 		_side_word(word, Vector3(at + 2.4 * dir, (top + low) * 0.5 + 2.0, mid), minf(low - top - 44.0, 92.0), dir, PALE * 0.62, 0.86, tilt)
@@ -125,6 +129,7 @@ func bracket(x0: float, x1: float, y: float, post: float) -> void:
 # 낮은 단 위에 고리로 두른 책상. at 은 바닥의 가운데, r 은 책상의 바깥 반지름이다. 위에서 내려다보이므로 고리의 윗면이 한 줄로 이어져야 한다.
 # screens 는 화면 하나마다 [각도(도, 0 이 오른쪽, 90 이 보는 쪽), 너비, 남은 빛] 이다. 앞줄은 등이, 뒷줄은 유리가 보인다.
 # door 는 드나드는 틈이 난 각도(도)다. 고리가 다 막혀 있으면 우물로 보인다.
+# 카메라가 멈춘 방에서만 쓴다. 고리를 여러 면으로 나누면 이음매에 톱니가 서므로 데스크를 통째로 그림 한 장에 담는다.
 func ring_desk(at: Vector3, r: float, screens: Array, chairs: Array, door: float) -> void:
 	const HIGH_: float = 37.0
 	const STEP: float = 11.0
@@ -133,31 +138,22 @@ func ring_desk(at: Vector3, r: float, screens: Array, chairs: Array, door: float
 	var deck: float = foot - STEP
 	var top: float = deck - HIGH_
 	var wide: float = r + 34.0
-	k.mass(Vector3(at.x - wide, deck, at.z - wide), Vector3(at.x + wide, foot, at.z + wide), {"sides": "t", "lip": false, "hollow": true})
+	k.card(at.z + wide + 1.0)      # 앞 끝의 깊이에 둔다. 바닥은 이보다 뒤이므로 데스크의 앞 반쪽을 덮지 않는다
 	k.put(Kit.S.CYL, Vector3(at.x, deck + STEP * 0.5, at.z), Vector3(wide, STEP * 0.5, wide), Kit.M.CONCRETE, {"tint": STONE * 0.66, "b": Vector4(0.0, 0.0, 0.0, 0.5), "r": 1.0, "takes": true, "seed": 33})
-	k.close()
-	# 책상의 몸. 안쪽 벽은 뒤 반 바퀴만, 바깥 벽은 앞 반 바퀴만 보인다
-	var many: int = 26
+	var many: int = 30
 	var one: float = TAU / float(many)
-	for front in [false, true]:
-		k.ring(at.x, at.z, r if front else r - DEEP_ + 6.0, top, deck, front)
-		for i in many:
-			var a: float = one * (float(i) + 0.5)
-			if (sin(a) > 0.0) != bool(front) or absf(angle_difference(a, deg_to_rad(door))) < one * 1.2:
-				continue
-			_block_on(at, a, r - DEEP_ * 0.5, (top + deck) * 0.5, Vector3((r * one) * 0.5 - 0.8, HIGH_ * 0.5, DEEP_ * 0.5 - 5.0), {"tint": STONE * 0.36, "wear": 0.2, "r": 0.8, "takes": true, "b": Vector4(0.3, 0.0, 0.0, 0.0), "seed": 35})
-			_block_on(at, a, r - DEEP_ * 0.5, deck - 3.0, Vector3((r * one) * 0.5 + 0.6, 3.0, DEEP_ * 0.5 - 9.0), {"tint": Color(0.016, 0.016, 0.017), "wear": 0.0, "r": 0.1})
-		k.unfold()
-	k.mass(Vector3(at.x - r - 4.0, top - 3.0, at.z - r - 4.0), Vector3(at.x + r + 4.0, top + 1.0, at.z + r + 4.0), {"sides": "t", "lip": false, "hollow": true, "tol": 4.0})
 	for i in many:
 		var a: float = one * (float(i) + 0.5)
-		if absf(angle_difference(a, deg_to_rad(door))) >= one * 1.2:
-			_block_on(at, a, r - DEEP_ * 0.5 + 2.0, top - 1.0, Vector3((r * one) * 0.5 + 0.9, 2.0, DEEP_ * 0.5 + 2.0), {"tint": STONE * 0.98, "wear": 0.25, "r": 0.8, "takes": true, "b": Vector4(0.3, 0.0, 0.0, 0.0), "seed": 36})
-	k.close()
+		if absf(angle_difference(a, deg_to_rad(door))) < one * 1.6:
+			continue
+		_block_on(at, a, r - DEEP_ * 0.5, (top + deck) * 0.5, Vector3((r * one) * 0.5 - 0.7, HIGH_ * 0.5, DEEP_ * 0.5 - 5.0), {"tint": STONE * 0.36, "wear": 0.2, "r": 0.8, "takes": true, "b": Vector4(0.3, 0.0, 0.0, 0.0), "seed": 35})
+		_block_on(at, a, r - DEEP_ * 0.5, deck - 3.0, Vector3((r * one) * 0.5 + 0.6, 3.0, DEEP_ * 0.5 - 9.0), {"tint": Color(0.016, 0.016, 0.017), "wear": 0.0, "r": 0.1})
+		_block_on(at, a, r - DEEP_ * 0.5 + 2.0, top - 1.0, Vector3((r * one) * 0.5 + 0.9, 2.0, DEEP_ * 0.5 + 2.0), {"tint": STONE * 0.98, "wear": 0.25, "r": 0.8, "takes": true, "b": Vector4(0.3, 0.0, 0.0, 0.0), "seed": 36})
 	for e in screens:
 		_screen(at, top - 3.0, r - 16.0, deg_to_rad(float(e[0])), float(e[1]), float(e[2]))
 	for e in chairs:
 		_chair(Vector3(at.x + float(e[0]), deck, at.z + float(e[1])), float(e[2]))
+	k.uncard()
 
 # 가운데 at 을 바라보며 고리를 따라 돌려 세운 상자. half 의 z 가 가운데를 향한 쪽이다
 func _block_on(at: Vector3, a: float, r: float, y: float, half: Vector3, o: Dictionary) -> void:
@@ -169,12 +165,10 @@ func _screen(at: Vector3, y: float, r: float, turn: float, w: float, glow: float
 	var out := Vector3(cos(turn), 0.0, sin(turn))
 	var q: Quaternion = Basis(Vector3(-out.z, 0.0, out.x), Vector3.UP, -out).get_rotation_quaternion()
 	var c: Vector3 = at + out * r
-	k.card(c.z + 3.0)
 	var high: float = w * 0.31
 	k.put(Kit.S.BOX, Vector3(c.x, y - 7.0 - high, c.z), Vector3(w * 0.5, high, 1.8), Kit.M.PAINT, iron(1.1, {"quat": q, "r": 0.8}))
 	k.put(Kit.S.BOX, Vector3(c.x, y - 7.0 - high, c.z) - out * 2.1, Vector3(w * 0.5 - 1.8, high - 1.8, 0.4), Kit.M.GLOW if glow > 0.0 else Kit.M.PLAIN, {"quat": q, "tint": Color(1.0, 0.99, 0.96) if glow > 0.0 else Color(0.036, 0.036, 0.038), "takes": false, "r": 0.2, "b": Vector4(glow, 0.0, 0.0, 0.0)})
 	k.block(Vector3(c.x - 2.6, y - 8.0, c.z - 1.5), Vector3(c.x + 2.6, y, c.z + 1.5), Kit.M.PAINT, iron(0.9))
-	k.uncard()
 
 # 바퀴 달린 의자. turn 은 등받이가 향한 쪽(도)이다
 func _chair(at: Vector3, turn: float) -> void:
@@ -182,12 +176,10 @@ func _chair(at: Vector3, turn: float) -> void:
 	var out := Vector3(cos(a), 0.0, sin(a))
 	var q: Quaternion = Basis(Vector3(-out.z, 0.0, out.x), Vector3.UP, -out).get_rotation_quaternion()
 	var o: Dictionary = {"tint": Color(0.045, 0.045, 0.046), "r": 2.0, "takes": false, "b": Vector4(0.0, 0.5, 0.0, 0.0)}
-	k.card(at.z + 6.0)
 	k.put(Kit.S.BOX, at + Vector3(0.0, -15.0, 0.0), Vector3(9.0, 1.8, 8.6), Kit.M.PLAIN, o.merged({"quat": q}))
 	k.put(Kit.S.BOX, at + out * 9.0 + Vector3(0.0, -29.0, 0.0), Vector3(8.4, 11.0, 1.4), Kit.M.PLAIN, o.merged({"quat": q}))
 	k.block(at + Vector3(-1.2, -14.0, -1.2), at + Vector3(1.2, -2.0, 1.2), Kit.M.PLAIN, o)
 	k.block(at + Vector3(-8.0, -3.0, -1.2), at + Vector3(8.0, -0.6, 1.2), Kit.M.PLAIN, o)
-	k.uncard()
 
 # ── 상황판 ────────────────────────────────────────────────
 
