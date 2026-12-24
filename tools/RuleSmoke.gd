@@ -104,7 +104,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "veil_call", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "dark_fall", "dark_shots", "dark_words"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "dark_fall", "dark_shots", "dark_words", "dark_call"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -3190,6 +3190,12 @@ func _dark_shots_case() -> void:
 		var front: int = await _shots_to_fell(room, p, -1)
 		var back: int = await _shots_to_fell(room, p, 1)
 		_check("어두운 방, %s 앞에서 %d발, 등 뒤에서 1발" % [kit[0], kit[2]], front == int(kit[2]) and back == 1, "앞 %d, 뒤 %d" % [front, back])
+	NightRules.tough = 5
+	GameState.skills = {"fire_boost": 1}
+	var thick: int = await _shots_to_fell(room, p, -1)
+	var thin: int = await _shots_to_fell(room, p, 1)
+	_check("조끼가 두꺼운 방에서는 사격 강화를 익혀도 앞에서 3발, 등 뒤에서 1발", thick == 3 and thin == 1, "앞 %d, 뒤 %d" % [thick, thin])
+	NightRules.tough = NightRules.TOUGH
 	var foe: Enemy = _frozen_guard(room, -1)
 	foe.take_damage(2, 0)
 	_check("폭발물은 방탄조끼와 상관없이 쓰러뜨린다", foe.dead)
@@ -3262,6 +3268,21 @@ func _dark_words_case() -> void:
 	RunStore.path = RunStore.RUN_PATH
 	stage = await _dark_room(func() -> void: GameState.night_told = ["dark", "first"])
 	_check("둘째 어두운 방에서는 이미 배운 것을 말하지 않는다", stage.night.greet("가") == "가" and GameState.night_told == ["dark", "first"], str(GameState.night_told))
+	stage.queue_free()
+	await _frames(3)
+
+# 무전을 치는 경비는 언제나 화면에 보여야 한다. 지나쳐 온 경비가 화면 밖에서 요원을 알아채고 무전을 치면, 누가 치는지 모르는 채로 불이 켜진다.
+func _dark_call_case() -> void:
+	var stage: Stage = await _dark_room()
+	var room: StageNight = stage.night
+	await _dark_act(stage.player as Player, stage._map_data["night"]["acts"], 1)
+	await _real(0.8)
+	var out: Array = room.living().filter(func(e: Enemy) -> bool: return not e.on_screen())
+	var shown: Array = room.living().filter(func(e: Enemy) -> bool: return e.on_screen())
+	_check("화면 안팎에 경비가 하나씩은 있다", not out.is_empty() and not shown.is_empty(), "밖 %d, 안 %d" % [out.size(), shown.size()])
+	if not out.is_empty() and not shown.is_empty():
+		_check("화면 밖의 경비는 무전을 치지 않는다", not room.alarm.calls(out[0]) and not room.alarm.calling)
+		_check("화면에 보이는 경비는 무전을 친다", room.alarm.calls(shown[0]) and room.alarm.caller == shown[0])
 	stage.queue_free()
 	await _frames(3)
 
