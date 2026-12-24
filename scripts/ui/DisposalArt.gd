@@ -92,10 +92,10 @@ func _drive(p: MeshPainter, rim: Color, from: Vector2, lit: float) -> void:
 	p.begin_light(MeshPainter.PULSE, 0.3)
 	p.glow(C, 108.0, 62.0, Color(CYAN.r, CYAN.g, CYAN.b, 0.50 * lit), 1.8)
 	p.end_light()
-	p.poly(_round(C.x - 46.0, C.y - 4.5, 92.0, 9.0, 4.5), CYAN.lerp(Color(0.05, 0.12, 0.15), 1.0 - lit), 0.8)
-	p.oval(C, 13.0, 13.0, Color(0.010, 0.020, 0.028))
-	p.ring(C, 8.4, 11.4, CYAN.lerp(Color(0.05, 0.12, 0.15), 1.0 - lit), 28, 0.8)
-	p.disc(C, 4.4, Color(0.86, 0.99, 1.0).lerp(Color(0.12, 0.26, 0.30), 1.0 - lit))
+	# VEIL 의 두 눈. 처리에 따라 밝기가 다르다
+	for sx in [-1.0, 1.0]:
+		p.oval(C + Vector2(sx * 17.0, 0.0), 6.4, 10.6, CYAN.lerp(Color(0.05, 0.12, 0.15), 1.0 - lit))
+		p.oval(C + Vector2(sx * 17.0, 0.0), 3.6, 7.4, Color(0.80, 0.98, 1.0).lerp(Color(0.12, 0.26, 0.30), 1.0 - lit))
 	# 아래 단자
 	for k in 9:
 		p.rect(C.x - 38.0 + float(k) * 8.8, o.y + h - 9.0, 4.6, 6.0, Color(0.30, 0.29, 0.25))
