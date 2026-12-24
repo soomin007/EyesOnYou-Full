@@ -193,6 +193,8 @@ static func _layout_raw(route_id: String) -> Dictionary:
 		# 계측용
 		"route_bot_bench": return MapsBench._bot_bench()
 		"route_bot_bench_late": return MapsBench._bot_bench_late()
+		# 어두운 방 시험판(scripts/night)
+		"route_dark_trial": return MapsTrial._dark_trial()
 	return {}
 
 # 보스 감사 도구(SentinelAudit, RivalAudit)가 무대 배치를 바로 읽을 때 부르는 이름.
