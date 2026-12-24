@@ -71,7 +71,7 @@ func zones() -> Dictionary:
 
 func beams() -> Array:
 	return [
-		{"name": "hall", "from": LAMP + Vector3(0.0, 12.0, 0.0), "to": Vector3(LAMP.x, gy, LAMP.z), "wide": 50.0, "fog": 0.0008, "fog_lights": G.HALL, "order": [[LAMP.z, 1.0]], "soft": [10.0, 250.0, 30.0]},
+		{"name": "hall", "from": LAMP + Vector3(0.0, 12.0, 0.0), "to": Vector3(LAMP.x, gy, LAMP.z), "wide": 50.0, "fog": 0.0008, "fog_lights": G.HALL, "behind": LAMP.z, "eye": LAMP.x, "order": [[LAMP.z, 1.0]], "soft": [10.0, 250.0, 30.0]},
 	]
 
 func rig() -> Dictionary:

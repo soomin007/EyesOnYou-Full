@@ -64,8 +64,8 @@ func zones() -> Dictionary:
 
 func beams() -> Array:
 	return [
-		{"name": "back", "from": BACK_LAMP + Vector3(0.0, 12.0, 0.0), "to": Vector3(BACK_LAMP.x, gy, BACK_LAMP.z), "wide": 52.0, "fog": 0.0004, "fog_lights": G.BACK, "order": [[BACK_LAMP.z, 1.0]], "soft": [10.0, 250.0, 30.0]},
-		{"name": "bare", "from": BARE_LAMP + Vector3(0.0, 12.0, 0.0), "to": Vector3(BARE_LAMP.x, gy, BARE_LAMP.z), "wide": 52.0, "fog": 0.0005, "fog_lights": G.LATTICE, "order": [[BARE_LAMP.z, 1.0]], "soft": [10.0, 250.0, 30.0]},
+		{"name": "back", "from": BACK_LAMP + Vector3(0.0, 12.0, 0.0), "to": Vector3(BACK_LAMP.x, gy, BACK_LAMP.z), "wide": 42.0, "fog": 0.0004, "fog_lights": G.BACK, "behind": BACK_LAMP.z, "near": FACE - 60.0, "order": [[BACK_LAMP.z, 1.0]], "soft": [10.0, 250.0, 30.0]},
+		{"name": "bare", "from": BARE_LAMP + Vector3(0.0, 12.0, 0.0), "to": Vector3(BARE_LAMP.x, gy, BARE_LAMP.z), "wide": 42.0, "fog": 0.0005, "fog_lights": G.LATTICE, "behind": BARE_LAMP.z, "near": FACE - 60.0, "eye": BARE_LAMP.x, "order": [[BARE_LAMP.z, 1.0]], "soft": [10.0, 250.0, 30.0]},
 	]
 
 const BACK_LAMP: Vector3 = Vector3(470.0, 74.0, -720.0)          # 첫 랙 너머의 고천장 등
@@ -311,7 +311,7 @@ func _lights() -> void:
 	c.highbay(FAR_LAMP, 40.0, 180.0, UP, {"group": G.HERO, "shine": 9.0})
 	k.rect_light(FAR_LAMP + Vector3(0.0, 18.0, 6.0), Vector3(20.0, 0.0, 0.0), Vector3(0.0, 7.0, 0.0), Vector3(-0.016, 0.225, 0.974), Cool.WHITE, 17000.0, 13.0, 30.0, G.HERO)
 	_in("near")
-	c.fill(-200.0, 4800.0, 150.0, 0.34, {"group": G.FILL, "col": Color(0.90, 1.0, 0.95)})
+	c.fill(-200.0, 4800.0, 150.0, 0.40, {"group": G.FILL, "col": Color(0.90, 1.0, 0.95)})
 	# 들어온 문 위의 등
 	k.kind = Kit.LENS
 	k.solid(Vector3(24.0, 486.0, -208.0), Vector3(27.0, 491.0, -184.0), Kit.M.LAMP, {"tint": Cool.TUBE, "b": Vector4(5.0, 0.0, 0.0, 0.0)}, {"sides": "r"})

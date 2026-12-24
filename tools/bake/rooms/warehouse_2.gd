@@ -420,9 +420,11 @@ func _stains() -> void:
 
 func _lights() -> void:
 	_in("near")
-	c.fill(-200.0, 3400.0, 150.0, 0.37, {"group": G.FILL, "col": Color(0.90, 1.0, 0.95)})
+	# 고인 빛. 문이 닫힌 왼쪽은 조금 세고, 문 밖의 등이 드는 오른쪽은 조금 여리다
+	c.fill(-200.0, 1500.0, 150.0, 0.41, {"group": G.FILL, "col": Color(0.90, 1.0, 0.95)})
+	c.fill(1500.0, 3400.0, 150.0, 0.32, {"group": G.FILL, "col": Color(0.90, 1.0, 0.95)})
 	# 큰 문 밖, 길 건너 건물 뒤의 높은 등. 건물의 지붕을 넘어 문 밑으로 들어와 문의 모양 그대로 바닥에 깔린다
-	k.rect_light(Vector3(3900.0, -700.0, -3600.0), Vector3(40.0, 0.0, 0.0), Vector3(0.0, 30.0, 0.0), Vector3(-1425.0, 1200.0, 2960.0), Cool.WHITE, 11200.0, 30.0, 52.0, G.ROAD)
+	k.rect_light(Vector3(3900.0, -700.0, -3600.0), Vector3(40.0, 0.0, 0.0), Vector3(0.0, 30.0, 0.0), Vector3(-1425.0, 1200.0, 2960.0), Cool.WHITE, 10000.0, 30.0, 52.0, G.ROAD)
 	# 길 건너 건물의 셔터 위에 달린 등
 	k.rect_light(Vector3(2170.0, HEAD + 14.0, -1930.0), Vector3(40.0, 0.0, 0.0), Vector3(0.0, 0.0, 4.0), Vector3(0.0, 1.0, 0.16), Cool.WHITE, 34.0, 60.0, 86.0, G.ROAD)
 	k.rect_light(Vector3(2800.0, HEAD + 14.0, -1930.0), Vector3(30.0, 0.0, 0.0), Vector3(0.0, 0.0, 4.0), Vector3(0.0, 1.0, 0.16), Cool.WHITE, 22.0, 60.0, 86.0, G.ROAD)
