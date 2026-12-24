@@ -51,7 +51,7 @@ const FILES: Dictionary = {
 	"rooms/subway_2": [1737728, "259ad348"],
 	"rooms/training_0": [1444250, "b8d0a8dc"],
 	"rooms/warehouse_0": [1560866, "9a132b29"],
-	"rooms/warehouse_1": [2091418, "f9b0c1b2"],
+	"rooms/warehouse_1": [2096942, "afbf7176"],
 	"rooms/warehouse_2": [1370122, "b84b0d6b"],
 	"rooms/watchtower_0": [2429812, "58b61541"],
 }

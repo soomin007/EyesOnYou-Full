@@ -651,6 +651,7 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 | `crane(두 기둥의 x, z, foot, top, 승강대의 높이, 레일의 두 끝, {group, power, load})`, `crane_end(x, z, foot, top, 승강대의 높이)` | 옆에서 본 스태커 크레인, 통로 저편에 선 스태커 크레인 |
 | `rollers(x0, x1, y, z0, z1, {legs, foot, hang, top})`, `rollers_out(x0, x1, y, z0, z1, {legs, foot, stop})`, `spur(번호, a, b, y, 반 너비)` | 옆으로 뻗은 굴림대, 앞으로 뻗은 굴림대, 비스듬히 합쳐지는 굴림대 |
 | `chute(x, w, y0, z0, y1, z1, {legs, foot, high, steel})`, `slide(a, b, z0, z1, {legs, foot, high})`, `sorter(x0, x1, y, z0, z1, {legs, foot})`, `spiral(x, z, r, y0, y1, foot, 바퀴 수)` | 앞으로 내려오는 활송대, 옆으로 내려오는 활송대, 높이 지나는 분류선, 짐을 돌려 올리는 나선 컨베이어 |
+| `sleeves(y, top, 봉의 x들)` | `hung` 으로 매단 발판의 봉에 씌우는 밝은 관. 뒤가 어두워 봉이 묻히는 자리에 쓴다 |
 | `roll_gate(x0, x1, y0, foot, z, 막의 아래 끝, {bars, box, motor, slat, round, groove})`, `seven(숫자, 자리, 키, 색, 세기)` | 막이 통에 감기는 큰 문, 계근대의 숫자판. 화면을 크게 차지하는 문은 `slat` 과 `groove` 로 띠를 넓히고 골을 밝힌다 |
 | `forklift(x, foot, z, dir)`, `roll_cage(x, foot, z)`, `wrapper(x, foot, z)`, `hang_sign(낱말, x, y, z, 천장)` | 지게차, 철망 수레, 깔판을 비닐로 감는 기계, 통로의 이름을 적은 매단 판 |
 | `desk_room(창의 네모, z, foot, {deep, power, flip, left, right})` | 창 너머의 작은 사무실. 따로 선 집에 넣을 때는 `left`와 `right`로 집보다 좁게 줄인다 |

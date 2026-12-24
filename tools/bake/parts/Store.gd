@@ -723,6 +723,14 @@ func hang_sign(word: String, x: float, y: float, z: float, up: float, o: Diction
 	k.uncard()
 	k.letters(word, Vector3(x, y, z), half.y * 1.36, Kit.F.WALL, Color(0.330, 0.360, 0.340), 0.88)
 
+# 매단 발판의 봉에 씌우는 아연 도금 관. 뒤가 어두운 자리에서는 hung 의 검은 봉이 묻혀 발판이 허공에 뜬 것으로 보이므로, hung 바로 뒤에 같은 y, top, at 으로 부른다.
+func sleeves(y: float, top: float, at: Array, z0: float = -66.0, z1: float = 6.4, tint: Color = SHEET * 0.55) -> void:
+	var was: int = k._p.size()
+	for e in at:
+		for z in [z0 - 1.0, z1 - 6.0]:
+			post(float(e), top, y - 0.6, float(z), 1.9, tint, Kit.M.PLAIN, {"r": 0.6})
+	settle(was)
+
 # 바퀴 달린 작업대. 랙에서 짐을 손으로 꺼낼 때 밀고 다니는 발판이다. 네 다리와 바퀴, 뒤로 오르는 계단이 있다.
 func rolling(x0: float, x1: float, y: float, foot: float, z0: float = -84.0, z1: float = 6.4, stair: float = 1.0) -> void:
 	var was: int = k._p.size()
