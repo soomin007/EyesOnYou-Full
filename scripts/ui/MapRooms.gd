@@ -6,6 +6,9 @@ extends RefCounted
 #
 #   var r := MapRooms.new(painter, rng)
 #   r.draw("route_subway", 300.0, 100.0)
+#
+# 불이 꺼진 방(맵 자료에 "night" 가 있는 방)은 등을 켜지 않고, 들어가서 보는 것과 같이 VEIL 이 그어 준 선만 밝게 남긴다. 바닥의 선은 저절로 그어지고,
+# 물건의 윤곽은 그 방을 그리는 함수가 _edge 로 적는다.
 
 # 방의 자리. [구역, x, y, 폭, 높이]. 구역은 0 외곽, 1 시설 안, 2 저장고, 3 지하 깊은 곳이다.
 const PLACES: Dictionary = {
@@ -59,6 +62,8 @@ const TONES: Array = [
 	[Color(0.106, 0.110, 0.118), Color(0.060, 0.062, 0.068), Color(0.180, 0.186, 0.196), Color(0.95, 0.94, 0.90)],
 ]
 const FLOOR: float = 7.0
+const UNLIT: Color = Color(0.008, 0.013, 0.020, 0.66)
+const VEIL_LINE: Color = Color(0.42, 0.86, 1.0, 0.62)
 
 var p: MeshPainter
 var rng: RandomNumberGenerator
@@ -69,6 +74,8 @@ var hi: Color
 var lo: Color
 var met: Color
 var lamp: Color
+var dark: bool = false                  # 불이 꺼진 방인가
+var edges: Array[PackedVector2Array] = []   # 불이 꺼진 방에서 VEIL 이 따라 그을 윤곽
 
 func _init(painter: MeshPainter, r: RandomNumberGenerator) -> void:
 	p = painter
@@ -92,6 +99,7 @@ func draw(id: String, at: Vector2, ww: float, hh: float, look: int = -1) -> void
 	lo = t[1]
 	met = t[2]
 	lamp = t[3]
+	dark = MapData.is_dark(id)
 	p.push(at)
 	if not id in OPEN_AIR:
 		_shell()
@@ -102,6 +110,8 @@ func draw(id: String, at: Vector2, ww: float, hh: float, look: int = -1) -> void
 		call(fn)
 	if not id in OPEN_AIR:
 		_slab()
+	if dark:
+		_veil_lines()
 	p.pop()
 
 # ── 공통 ──────────────────────────────────────────────────
@@ -123,6 +133,8 @@ func _slab(col: Color = Color(0, 0, 0, 0)) -> void:
 func _bulb(x: float, y: float, power: float = 1.0, spread: float = 130.0) -> void:
 	p.rect(x - 0.6, 0.0, 1.2, y, met.darkened(0.5))
 	p.poly(PackedVector2Array([Vector2(x - 3.0, y - 3.0), Vector2(x + 3.0, y - 3.0), Vector2(x + 9.0, y + 3.0), Vector2(x - 9.0, y + 3.0)]), met.lightened(0.10), 0.8)
+	if dark:
+		return
 	p.begin_light()
 	p.glow(Vector2(x, y + 3.5), 8.0, 3.0, _a(lamp.lerp(Color.WHITE, 0.6), 0.95), 1.2)
 	p.glow(Vector2(x, y + 5.0), 40.0, 26.0, _a(lamp, 0.42 * power))
@@ -133,10 +145,25 @@ func _bulb(x: float, y: float, power: float = 1.0, spread: float = 130.0) -> voi
 # 길쭉한 등
 func _tube(x: float, y: float, n: float, power: float = 1.0) -> void:
 	p.rect(x - 2.0, y - 2.5, n + 4.0, 3.0, met.darkened(0.2))
+	if dark:
+		return
 	p.begin_light()
 	p.rect(x, y + 0.5, n, 2.0, _a(lamp.lerp(Color.WHITE, 0.4), 0.9 * minf(1.0, power + 0.2)))
 	p.glow(Vector2(x + n * 0.5, y + 4.0), n * 0.9, 26.0, _a(lamp, 0.34 * power))
 	p.shaft(Vector2(x + n * 0.5, y + 2.0), PI * 0.5, f - y - 2.0, n, n * 2.4, _a(lamp, 0.20 * power), 1.4, 0.8)
+	p.end_light()
+
+# 불이 꺼진 방에서 VEIL 이 따라 그을 윤곽. 물건을 그린 자리(at)와 크기(s)를 그대로 준다. wide 를 주면 그 폭으로 좌우를 뒤집는다.
+func _edge(at: Vector2, s: float, pts: PackedVector2Array, wide: float = 0.0) -> void:
+	var way := Vector2(s, s) if wide == 0.0 else Vector2(-s, s)
+	edges.append(Transform2D(0.0, way, 0.0, at + Vector2(wide * s, 0.0)) * pts)
+
+func _veil_lines() -> void:
+	p.rect(0.0, 0.0, w, h, UNLIT)
+	p.begin_light()
+	p.rect(0.0, f - 0.4, w, 1.6, VEIL_LINE)
+	for e in edges:
+		p.path(e, 1.3, VEIL_LINE)
 	p.end_light()
 
 func _a(c: Color, a: float) -> Color:
@@ -242,6 +269,8 @@ func _parking_lot() -> void:
 		BackdropProps.hazard_band(p, float(e[0]), f - 26.0, float(e[1]), 9.0, Color(0.42, 0.33, 0.14), Color(0.06, 0.06, 0.06), 5.0)
 	_put(44.0, f, 0.40, func() -> void: MachineProps.vehicle(p, 0.0, 0.0, 0, Color(0.150, 0.175, 0.205), 1.0))
 	_put(136.0, f, 0.40, func() -> void: MachineProps.vehicle(p, 0.0, 0.0, 1, Color(0.175, 0.190, 0.205), -1.0))
+	_edge(Vector2(44.0, f), 0.40, PackedVector2Array([Vector2(4, 0), Vector2(4, -38), Vector2(14, -45), Vector2(44, -47), Vector2(66, -66), Vector2(122, -67), Vector2(148, -47), Vector2(184, -42), Vector2(193, -32), Vector2(193, 0)]))
+	_edge(Vector2(136.0, f), 0.40, PackedVector2Array([Vector2(3, 0), Vector2(3, -94), Vector2(10, -100), Vector2(168, -100), Vector2(204, -56), Vector2(222, -48), Vector2(224, 0)]), 226.0)
 	BackdropProps.tube_h(p, 0.0, 12.0, w, 3.2, met.darkened(0.12))
 	_bulb(112.0, 24.0, 1.0, 120.0)
 
