@@ -271,7 +271,7 @@ func crane_cab(x: float, y0: float, y1: float, z: float, up: float, group: int) 
 	k.mass(Vector3(x - HALF - 6.0, y1 - 1.0, back - 4.0), Vector3(x + HALF + 6.0, y1 + 7.0, z + 4.0))      # 바닥
 	p.plate(Vector3(x - HALF - 6.0, y1, back - 4.0), Vector3(x + HALF + 6.0, y1 + 7.0, z + 4.0), tint * 0.7, 0.5)
 	k.close()
-	k.mass(Vector3(x - HALF - 4.0, y0 - 6.0, back - 4.0), Vector3(x + HALF + 4.0, y0 + 3.0, z + 5.0), {"sides": "lrb"})      # 지붕
+	k.mass(Vector3(x - HALF - 4.0, y0 - 6.0, back - 4.0), Vector3(x + HALF + 4.0, y0 + 3.0, z + 5.0))      # 지붕
 	p.plate(Vector3(x - HALF - 4.0, y0 - 6.0, back - 4.0), Vector3(x + HALF + 4.0, y0 + 3.0, z + 5.0), tint * 0.8, 0.4, 1.0)
 	k.close()
 	k.card(z)      # 앞면. 철판과 창살
