@@ -6,6 +6,9 @@
 
 들리는 크기는 150~8000Hz 의 가장 센 50ms 에 SfxPlayer.VOLUME_OFFSETS 를 더한 값이다. 노트북과 폰의 스피커가 내는 띠가 이쯤이다.
 30Hz 아래는 들리지 않으면서 소리의 여유를 잡아먹는다. 폭발음의 힘이 거의 다 20Hz 아래에 있으면 함께 나는 총소리까지 찌그러진다.
+
+어두운 방 시험판의 소리(assets/bgm/night/fx.mp3)는 표(scripts/night/NightCues.gd)대로 잘라 같은 잣대로 재고 이름 앞에 night/ 를 붙인다.
+그 방에서는 소리가 정보라서, 소리끼리의 크기도 본다(ORDER). 도는 소리의 이음매는 tools/night_sound.py 의 check 가 본다.
 """
 
 import argparse
@@ -18,6 +21,8 @@ from pathlib import Path
 
 import numpy as np
 
+import night_sound
+
 ROOT = Path(__file__).resolve().parent.parent
 SFX = ROOT / "assets" / "sfx"
 RATE = 44100
@@ -29,6 +34,17 @@ SOFT = {
     "ui_focus": "단추 위를 지날 때마다 난다. 거의 안 들릴 만큼 작게 정했다",
 }
 
+# 어두운 방. 바탕이 곡보다 열 몇 dB 작아서 더 작은 소리까지 들린다
+NIGHT_QUIET = -37.0
+# (큰 소리, 작은 소리, 적어도 이만큼, 까닭). 크기는 요원의 곁에서 났을 때의 것이다
+ORDER = [
+    ("gstep", "step", 3.0, "경비의 발소리가 제 발소리에 묻히면 다가오는 것을 모른다"),
+    ("tread", "step", 1.5, "쇠 계단은 바닥보다 크게 울려야 한다"),
+    ("gshot", "gstep", 5.0, "총소리가 군화 소리와 비슷하면 위협으로 들리지 않는다"),
+    ("shot", "hush", 5.0, "입을 막고 쏜 총은 여느 총보다 훨씬 작아야 한다"),
+    ("body", "fall", 2.0, "맞는 소리가 쓰러지는 소리보다 또렷해야 맞힌 순간을 안다"),
+]
+
 
 def _load(p: Path) -> np.ndarray:
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(p), "-ac", "1", "-ar", str(RATE), "-f", "f32le", "-"], capture_output=True, check=True).stdout
@@ -36,7 +52,10 @@ def _load(p: Path) -> np.ndarray:
 
 
 def measure(p: Path) -> dict:
-    x = _load(p)
+    return weigh(_load(p))
+
+
+def weigh(x: np.ndarray) -> dict:
     spec = np.fft.rfft(x)
     hz = np.fft.rfftfreq(len(x), 1 / RATE)
     power = np.abs(spec) ** 2
@@ -52,6 +71,47 @@ def offsets() -> dict[str, float]:
     src = (ROOT / "scripts" / "SfxPlayer.gd").read_text(encoding="utf-8")
     block = re.search(r"const VOLUME_OFFSETS[^{]*\{(.*?)\n\}", src, re.S)[1]
     return {k: float(v) for k, v in re.findall(r'"(\w+)":\s*(-?[\d.]+)', block)}
+
+
+def night(check: bool) -> int:
+    """어두운 방의 효과음 묶음을 재고, 고칠 것의 수를 돌려준다."""
+    table = night_sound.read_table()
+    blob = (night_sound.OUT / "fx.mp3").read_bytes()
+    buzz = table.pop("buzz")
+    bad = 0
+    if buzz[0] + buzz[1] != len(blob):
+        print("        night/fx.mp3 의 길이가 표와 다르다. python tools/night_sound.py --only fx 로 다시 짓고 --import 한다")
+        return 1
+
+    def one(cut: list) -> dict:
+        channels = 1 if (blob[cut[0] + 3] >> 6) == 3 else 2       # mp3 조각의 넷째 바이트 앞 두 자리가 11 이면 한 줄이다
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "-", "-ac", str(channels), "-ar", str(RATE), "-f", "f32le", "-"],
+                             input=blob[cut[0]:cut[0] + cut[1]], capture_output=True, check=True).stdout
+        x = np.frombuffer(raw, np.float32).reshape(-1, channels).astype(np.float64) * 10 ** (cut[2] / 20)
+        return weigh(x.mean(1)) | {"loud": night_sound.loud(x), "peak": 20 * np.log10(np.abs(x).max() + 1e-9)}
+
+    jobs = [(name, i, cut) for name, cuts in table.items() for i, cut in enumerate(cuts)]
+    with ThreadPoolExecutor(8) as ex:
+        got = list(ex.map(lambda j: one(j[2]), jobs))
+    level: dict[str, list[float]] = {}
+    for (name, i, _), m in sorted(zip(jobs, got), key=lambda r: r[1]["loud"]):
+        level.setdefault(name, []).append(m["loud"])
+        why = []
+        if m["loud"] < NIGHT_QUIET:
+            why.append("들리지 않는다")
+        if m["rumble"] > RUMBLE:
+            why.append("힘의 %.0f%% 가 30Hz 아래에 있다" % (m["rumble"] * 100))
+        if m["peak"] + BASE > -1.0:
+            why.append("봉우리가 %.1f dB 라 다른 소리와 겹치면 찌그러진다" % (m["peak"] + BASE))
+        if why or not check:
+            print("%6.1f dB  %-28s %s" % (m["loud"], "night/%s%d" % (name, i + 1), ", ".join(why)))
+        bad += bool(why)
+    for big, small, gap, why in ORDER:
+        now = float(np.mean(level[big]) - np.mean(level[small]))
+        if now < gap:
+            print("        night/%s 가 night/%s 보다 %.1f dB 만 크다(%.1f 이상이어야 한다). %s" % (big, small, now, gap, why))
+            bad += 1
+    return bad + night_sound.check(quiet=check)
 
 
 def main() -> int:
@@ -93,8 +153,9 @@ def main() -> int:
         if why or not a.check:
             print("%6.1f dB  %-28s %s" % (level, p.name, ", ".join(why)))
         bad += bool(why)
+    bad += night(a.check)
     if a.check:
-        print("[sfx_level] 파일 %d개, 고칠 것 %d개" % (len(files), bad))
+        print("[sfx_level] 파일 %d개와 어두운 방의 묶음, 고칠 것 %d개" % (len(files), bad))
         return 1 if bad else 0
     return 0
 

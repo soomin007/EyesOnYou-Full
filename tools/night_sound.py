@@ -875,9 +875,11 @@ def read_table() -> dict:
     return out
 
 
-def check() -> int:
+def check(quiet: bool = False) -> int:
+    """도는 소리의 길이와 이음매를 잰다. quiet 면 고칠 것만 적는다."""
     bad = 0
-    print("%-6s %8s %8s %7s %22s %22s" % ("이름", "길이", "크기", "KB", "이음매의 파형(%째)", "이음매의 스펙트럼(%째)"))
+    if not quiet:
+        print("%-6s %8s %8s %7s %22s %22s" % ("이름", "길이", "크기", "KB", "이음매의 파형(%째)", "이음매의 스펙트럼(%째)"))
     for name, (n, target, ch, rate, _) in LOOPS.items():
         p = OUT / f"{name}.mp3"
         raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(p), "-f", "f32le", "-"], capture_output=True, check=True).stdout
@@ -892,12 +894,15 @@ def check() -> int:
             hits = [float(np.abs(np.diff(one[m // 4 * k - 8:m // 4 * k + 60])).max()) for k in (4, 1, 2, 3)]
             s["step"] = 50.0 * hits[0] / max(hits[1:])         # 50 이면 다른 북과 똑같이 시작한다
         rough = s["step"] > (60.0 if name == "pulse" else 99.7) or (name in ("air", "low") and s["flux"] > 99.0)
-        bad += rough or not exact
+        wrong = rough or not exact
+        bad += wrong
+        if quiet and not wrong:
+            continue
         print("%-6s %7.2fs %8.1f %7.0f %14.1f %20.1f   (%.1f dB, 보통 %.1f)%s%s" % (
             name, n / R, lufs(p) + (3.0 if ch == 1 else 0.0), p.stat().st_size / 1024, s["step"], s["flux"], s["flux_db"], s["flux_mid"], "" if exact else "  길이가 다르다 %d" % (len(x) - m - lead), "  이음매가 들린다" if rough else ""))
-    size = sum(f.stat().st_size for f in OUT.glob("*.mp3"))
-    print("[night_sound] 여섯 파일 %.0fKB, 고칠 것 %d개" % (size / 1024, bad))
-    return 1 if bad else 0
+    if not quiet:
+        print("[night_sound] 여섯 파일 %.0fKB, 고칠 것 %d개" % (sum(f.stat().st_size for f in OUT.glob("*.mp3")) / 1024, bad))
+    return bad
 
 
 def main() -> int:
@@ -907,7 +912,7 @@ def main() -> int:
     ap.add_argument("--wav", default="")
     a = ap.parse_args()
     if a.check:
-        return check()
+        return min(check(), 1)
     keep = Path(a.wav) if a.wav else None
     if keep:
         keep.mkdir(parents=True, exist_ok=True)
@@ -918,7 +923,7 @@ def main() -> int:
         build_loops(want, keep)
     table = build_fx(keep) if "fx" in want else read_table()
     write_table(table)
-    return check()
+    return min(check(), 1)
 
 
 if __name__ == "__main__":
