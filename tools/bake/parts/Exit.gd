@@ -232,26 +232,32 @@ func climb(runs: Array, back: float, z1: float, o: Dictionary) -> Array[int]:
 	return out
 
 # 쇠판을 이어 댄 벽. rows 는 가로 이음매의 y 들이고, 줄마다 세로 이음매가 어긋나며 너비도 고르지 않다.
-func plated(x0: float, x1: float, rows: Array, z: float, tint: Color, seed_: int) -> int:
+# hole 은 벽에 난 네모다. 위와 아래가 rows 의 어느 두 줄과 같아야 하고, 그 줄의 판이 네모의 양옆에서 끝난다.
+func plated(x0: float, x1: float, rows: Array, z: float, tint: Color, seed_: int, hole: Rect2 = Rect2()) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_ * 7919 + 11
 	var m: int = _open(Vector3(x0, float(rows[0]), z - 34.0), Vector3(x1, float(rows[-1]), z), {"sides": "", "hollow": true})
-	k.block(Vector3(x0, float(rows[0]), z - 34.0), Vector3(x1, float(rows[-1]), z - 4.0), Kit.M.PLAIN, {"tint": tint * 0.16, "takes": false})
 	for i in rows.size() - 1:
-		var a: float = x0
-		var y0: float = float(rows[i]) + 1.6
-		var y1: float = float(rows[i + 1]) - 1.6
-		var next: float = x0 + rng.randf_range(120.0, 460.0)
-		while a < x1 - 1.0:
-			if x1 - next < 110.0:
-				next = x1
-			k.block(Vector3(a, y0, z - 12.0), Vector3(next - (3.2 if next < x1 else 0.0), y1, z - rng.randf_range(0.0, 1.8)), Kit.M.PAINT, {"tint": tint * rng.randf_range(0.90, 1.10), "wear": 0.32, "r": 1.4, "b": Vector4(0.5, 0.0, 0.0, 0.0), "takes": true, "seed": rng.randi() % 90})
-			if y1 - y0 > 60.0:
-				for bx in [a + 11.0, next - 14.0]:
-					for by in [y0 + 11.0, y1 - 11.0]:
-						disc(Vector3(float(bx), float(by), z + 0.2), 3.0, 1.2, Kit.M.STEEL, {"tint": tint * 1.1, "b": Vector4(0.6, 0.0, 0.0, 0.0)})
-			a = next
-			next = a + rng.randf_range(280.0, 540.0)
+		var y0: float = float(rows[i])
+		var y1: float = float(rows[i + 1])
+		var spans: Array = [[x0, x1]]
+		if hole.has_area() and absf(hole.position.y - y0) < 0.5:
+			spans = [[x0, hole.position.x], [hole.end.x, x1]]
+		for q in spans:
+			var end: float = float(q[1])
+			var a: float = float(q[0])
+			k.block(Vector3(a, y0, z - 34.0), Vector3(end, y1, z - 4.0), Kit.M.PLAIN, {"tint": tint * 0.16, "takes": false})
+			var next: float = a + rng.randf_range(120.0, 460.0)
+			while a < end - 1.0:
+				if end - next < 110.0:
+					next = end
+				k.block(Vector3(a, y0 + 1.6, z - 12.0), Vector3(next - (3.2 if next < end else 0.0), y1 - 1.6, z - rng.randf_range(0.0, 1.8)), Kit.M.PAINT, {"tint": tint * rng.randf_range(0.90, 1.10), "wear": 0.10, "r": 1.4, "b": Vector4.ZERO, "takes": true, "seed": rng.randi() % 90})
+				if y1 - y0 > 60.0:
+					for bx in [a + 11.0, next - 14.0]:
+						for by in [y0 + 12.6, y1 - 12.6]:
+							disc(Vector3(float(bx), float(by), z + 0.2), 3.0, 1.2, Kit.M.STEEL, {"tint": tint * 1.1, "b": Vector4(-0.9, 0.0, 0.0, 0.0)})
+				a = next
+				next = a + rng.randf_range(280.0, 540.0)
 	_shut()
 	return m
 
@@ -261,7 +267,7 @@ func plated(x0: float, x1: float, rows: Array, z: float, tint: Color, seed_: int
 func shutter(x: float, half: float, foot: float, low: float, top: float, back: float, word: String, of: int, tint: Color = IRON * 1.9) -> void:
 	const FRONT: float = -18.0
 	var w: float = half + 26.0
-	var frame: Dictionary = iron(1.25, {"r": 1.2})
+	var frame: Dictionary = iron(1.25, {"r": 1.2, "wear": 0.14, "b": Vector4.ZERO})
 	for s in [-1.0, 1.0]:
 		var a: float = x + (half + 3.0) * float(s)
 		var b: float = x + w * float(s)
@@ -269,7 +275,7 @@ func shutter(x: float, half: float, foot: float, low: float, top: float, back: f
 	k.solid(Vector3(x - w, top, back + 0.4), Vector3(x + w, top + 34.0, FRONT + 8.0), Kit.M.PAINT, frame, {"sides": "lrb"})
 	# 문짝. 옆면은 가로 뼈대 사이가 우묵하다
 	_open(Vector3(x - half, top + 34.0, back + 3.0), Vector3(x + half, low, FRONT), {"sides": "lrb", "hollow": true})
-	var skin_: Dictionary = {"tint": tint, "wear": 0.42, "r": 1.0, "b": Vector4(0.6, 0.0, 0.0, 0.0), "takes": true, "seed": int(absf(x)) % 91}
+	var skin_: Dictionary = {"tint": tint, "wear": 0.16, "r": 1.0, "b": Vector4.ZERO, "takes": true, "seed": int(absf(x)) % 91}
 	k.block(Vector3(x - half + 9.0, top + 34.0, back + 3.0), Vector3(x + half - 9.0, low - 6.0, FRONT - 6.0), Kit.M.PAINT, skin_.merged({"tint": tint * 0.8}, true))
 	var y: float = low - 15.0
 	while y > top + 50.0:
@@ -291,6 +297,72 @@ func shutter(x: float, half: float, foot: float, low: float, top: float, back: f
 	k.unseen()
 	k.block(Vector3(x - half, top, FRONT), Vector3(x + half, low, 460.0), Kit.M.PLAIN, {"tint": Color(0.01, 0.01, 0.01), "takes": false})
 	k.unfold()
+
+# 벽을 따라 도는 네모난 전선관. path 는 [x, y] 가 꺾이는 자리들이고, 꺾이는 데마다 상자가 하나 붙는다. 양 끝은 다른 물건 속으로 들어가게 잡는다.
+func trunk(path: Array, z: float, half: float, tint: Color) -> void:
+	for i in path.size() - 1:
+		var a: Vector2 = path[i]
+		var b: Vector2 = path[i + 1]
+		var lo := Vector2(minf(a.x, b.x), minf(a.y, b.y))
+		var hi := Vector2(maxf(a.x, b.x), maxf(a.y, b.y))
+		var flat: bool = absf(a.y - b.y) < 0.5
+		var way := Vector2(1.0, 0.0) if flat else Vector2(0.0, 1.0)
+		var from_box: bool = (i > 0) if a.x + a.y <= b.x + b.y else (i < path.size() - 2)      # 작은 쪽 끝이 꺾이는 자리인가
+		var to_box: bool = (i < path.size() - 2) if a.x + a.y <= b.x + b.y else (i > 0)
+		lo += way * (half + 4.0 if from_box else 0.0)
+		hi -= way * (half + 4.0 if to_box else 0.0)
+		var across := Vector2(half, half) - way * half
+		k.solid(Vector3(lo.x - across.x, lo.y - across.y, z), Vector3(hi.x + across.x, hi.y + across.y, z + half * 1.6), Kit.M.PAINT, {"tint": tint, "wear": 0.12, "r": 0.8, "b": Vector4.ZERO, "takes": true}, {"sides": "tb" if flat else "lr"})
+	for i in range(1, path.size() - 1):
+		var c: Vector2 = path[i]
+		k.solid(Vector3(c.x - half - 4.0, c.y - half - 4.0, z), Vector3(c.x + half + 4.0, c.y + half + 4.0, z + half * 2.2), Kit.M.PAINT, {"tint": tint * 0.92, "wear": 0.12, "r": 1.4, "b": Vector4.ZERO, "takes": true})
+
+# 셔터를 감아 올리는 구동부. 왼쪽의 네모난 감속기가 셔터의 머리에 붙고 오른쪽으로 모터가 눕는다. x 는 왼쪽 끝, y 는 모터의 가운데 높이, z 는 벽면이다. feed 는 전선관의 높이다.
+func drive(x: float, y: float, z: float, feed: float, tint: Color) -> void:
+	var o: Dictionary = {"tint": tint, "wear": 0.16, "r": 2.0, "b": Vector4.ZERO, "takes": true}
+	k.solid(Vector3(x, y - 27.0, z), Vector3(x + 42.0, y + 27.0, z + 40.0), Kit.M.PAINT, o)
+	var a: float = x + 42.0
+	var b: float = x + 112.0
+	var lie := Vector3(0.0, 0.0, 90.0)
+	k.barrel(a, b, y, z + 21.0, 18.0)
+	k.put(Kit.S.CYL, Vector3((a + b) * 0.5, y, z + 21.0), Vector3(16.0, (b - a) * 0.5, 16.0), Kit.M.PAINT, o.merged({"rot": lie, "tint": tint * 0.9}, true))
+	for i in 6:
+		k.put(Kit.S.CYL, Vector3(a + 12.0 + 8.6 * float(i), y, z + 21.0), Vector3(18.0, 1.3, 18.0), Kit.M.PAINT, o.merged({"rot": lie, "r": 0.4}, true))
+	k.unfold()
+	k.solid(Vector3(a + 18.0, y - 16.0 - 11.0, z + 8.0), Vector3(a + 46.0, y - 14.0, z + 30.0), Kit.M.PAINT, o.merged({"tint": tint * 0.8, "r": 1.2}, true))      # 전선을 받는 상자
+	k.solid(Vector3(a + 28.0, feed + 5.0, z + 10.0), Vector3(a + 36.0, y - 27.0, z + 18.0), Kit.M.PAINT, o.merged({"tint": tint * 0.7, "r": 0.8}, true), {"sides": "lr"})
+
+# 벽에 난 가로로 긴 틈 너머로 나란히 달리는 점검 통로가 보인다. r 은 틈의 네모, z 는 벽의 앞면, power 는 통로 천장등의 세기다. 벽에 뚫을 네모를 돌려준다.
+func gallery(r: Rect2, z: float, power: float, group: int) -> Rect2:
+	for q in [[r.position.x - 7.0, r.position.y - 7.0, r.end.x + 7.0, r.position.y, "b"], [r.position.x - 7.0, r.end.y, r.end.x + 7.0, r.end.y + 7.0, "t"], [r.position.x - 7.0, r.position.y, r.position.x, r.end.y, "r"], [r.end.x, r.position.y, r.end.x + 7.0, r.end.y, "l"]]:
+		k.solid(Vector3(float(q[0]), float(q[1]), z - 40.0), Vector3(float(q[2]), float(q[3]), z + 4.0), Kit.M.PAINT, iron(1.3, {"wear": 0.12, "b": Vector4.ZERO}), {"sides": str(q[4])})
+	k.card(z - 12.0)
+	for t in [0.27, 0.52, 0.76]:      # 세로 살 셋과 가로 살 하나
+		var x: float = lerpf(r.position.x, r.end.x, float(t))
+		k.block(Vector3(x - 2.4, r.position.y, z - 18.0), Vector3(x + 2.4, r.end.y, z - 12.0), Kit.M.PLAIN, {"tint": IRON * 0.7, "takes": false})
+	k.uncard()
+	var x0: float = r.position.x - 260.0
+	var x1: float = r.end.x + 260.0
+	k.card(z - 210.0)
+	k.block(Vector3(x0, r.position.y - 120.0, z - 220.0), Vector3(x1, r.end.y + 150.0, z - 210.0), Kit.M.PAINT, {"tint": IRON * 3.0, "wear": 0.08, "b": Vector4.ZERO, "takes": false})
+	for t in [0.12, 0.66, 1.18]:      # 통로 벽을 받치는 기둥
+		var x: float = lerpf(r.position.x, r.end.x, float(t))
+		k.block(Vector3(x - 7.0, r.position.y - 120.0, z - 210.0), Vector3(x + 7.0, r.end.y + 150.0, z - 204.0), Kit.M.PAINT, iron(1.4, {"wear": 0.08, "b": Vector4.ZERO}))
+	k.uncard()
+	k.card(z - 118.0)
+	for h in [0.0, 17.0]:      # 통로의 난간
+		k.block(Vector3(x0, r.end.y - 20.0 + float(h) - 1.4, z - 121.0), Vector3(x1, r.end.y - 20.0 + float(h) + 1.4, z - 118.0), Kit.M.PLAIN, {"tint": IRON * 0.5, "takes": false})
+	k.uncard()
+	k.rect_light(Vector3(r.get_center().x - r.size.x * 0.2, r.position.y - 110.0, z - 150.0), Vector3(r.size.x * 0.32, 0.0, 0.0), Vector3(0.0, 0.0, 10.0), Vector3(0.0, 1.0, -0.25), CORE, power, 62.0, 88.0, group)
+	return r
+
+# 천장이 단마다 오르는 방에 보는 쪽에서 드는 약한 빛. a 와 b 는 왼쪽과 오른쪽 끝의 [x, y] 이고, 빛의 띠가 그 사이를 비스듬히 잇는다. e 는 뒷벽이 받는 세기의 어림이다.
+func slant_fill(a: Vector2, b: Vector2, z: float, e: float, group: int) -> void:
+	const MANY: int = 3
+	for i in MANY:
+		var c: Vector2 = a.lerp(b, (float(i) + 0.5) / float(MANY))
+		var u: Vector2 = (b - a) * 0.5 / float(MANY)
+		k.rect_light(Vector3(c.x, c.y, z), Vector3(u.x, u.y, 0.0), Vector3(0.0, 70.0, 56.0), Vector3(0.0, 0.34, -0.94), CORE, e * (z + 420.0) / 230.0, 70.0, 89.0, group)
 
 # ── 정비 갱도의 것들 ─────────────────────────────────────────
 
