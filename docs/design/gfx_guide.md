@@ -205,6 +205,7 @@ python tools/map_shots.py run <폴더> --scene ui --only title,title_mode,title_
 | `tools/bake/parts/Power.gd` | 막 2의 변전소. 옥외의 고압 설비와 실내의 배전 설비가 들어 있고 `Common.gd`를 물려받는다. |
 | `tools/bake/parts/Ward.gd` | 막 2의 격리 병동. `Cool.gd`를 물려받는다. |
 | `tools/bake/parts/Comms.gd` | 막 2의 봉쇄 구역(통신 장비실). `Cool.gd`를 물려받는다. |
+| `tools/bake/parts/Data.gd` | 막 3의 서버실과 데이터 센터. `Comms.gd`를 물려받는다. |
 | `tools/bake/parts/Watch.gd` | 막 3의 통제 회랑. `Armor.gd`를 물려받는다. |
 | `tools/bake/parts/Night.gd` | 밤하늘과 먼 풍경 |
 | `tools/bake/gl/matter_street.comp`, `shape_street.comp` | 위의 부품이 쓰는 재질과 도형의 계산. 이 재질을 하나라도 쓴 방만 이 셰이더로 굽는다. |
@@ -699,6 +700,25 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 | `dead_board(네모, z, 열, 줄, 떼어 낸 칸들, 회선들)`, `blind(x0, x1, y0, 아래 끝, z)`, `phone(x, y, z)`, `dead_lamp(x, 반 길이, y, z, 천장, 처진 만큼)` | 꺼진 상황판, 블라인드, 수화기가 늘어진 전화, 꺼진 형광등 |
 | `far_wing(x0, x1, foot, z, 마당이 시작되는 z, 불 켜진 창들, 꺼진 창들, group)`, `side_leak(끝 벽의 옆면 x, foot, 문틀의 뒤, 문틀의 앞, 높이, 벌어진 틈, 세기, group)` | 마당 건너의 건물(창의 묶음마다 층과 밝기를 적는다)과, 끝 벽의 옆구리에 조금 벌어진 화물 문 |
 | `access_floor(x0, x1, ground, 뒤, 앞, 가시들, {top})`, `lid(x0, x1, y, 뒤, 앞)`, `ladder_tray(x0, x1, y, z1, z0, 케이블들, 봉의 x들, 천장)`, `cellar(x0, x1, y0, y1, 앞)` | 들어 올린 바닥, 천장판, 천장 밑의 케이블 선반, 바닥 밑의 콘크리트 |
+
+**서버실(`Data.gd`)**
+
+막 3의 서버실은 색이 하나뿐이므로 빛이 떨어지는 모양과 통로의 방향으로 방을 가른다. 열람실은 책상의 단말과 유리 너머의 통로, 본실 복도는 유리벽 뒤 통로에서 복도 바닥으로 눕는 부채꼴의 빛, 스위치룸은 한 점으로 모이는 광섬유, 데이터 센터는 천장의 둥근 광창이 볼거리다. 모두 무채색에 가까운 군청(`CAB`, `SHELL`)이고 빛은 `ICE` 하나다.
+
+켜진 화면과 통로 끝의 빛은 뒤의 면과 함께 가라앉으면 흰 종이처럼 보인다. 그래서 `reader`와 `wall_screen`과 `patch_frame`은 그 그림만 자리 `lit`에, `aisle_end`와 `canyon`은 자리 `lane`에 담는다. 이 부품을 쓰는 방은 `zones()`에 두 자리를 적고, `look.json`의 `layers`에 번지는 빛(`halo`)을 적는다. 번지는 빛은 `k.card`에 담은 것에만 얹힌다.
+
+| 부르는 법 | 무엇 |
+|---|---|
+| `stack_front(x0, x1, foot, 단, z, 틈들, {high, tone, lit, few, rail})`, `stack_side(x, 쪽, foot, 단, z1, z0, {…})`, `pod(x0, x1, foot, 단, z, 밝기)` | 앞을 보는 랙의 줄, 안으로 물러나는 랙의 줄, 랙 무리의 민 끝벽 |
+| `canyon(x0, x1, foot, 단, z1, z0, 등들, group, {tone, few, lit, end})`, `aisle_end(x0, x1, 위, foot, z, 세기, 벽을 씻는 빛, group, {dip})` | 곧은 랙 통로 하나(양옆의 랙, 천장의 등, 밝은 끝벽), 통로의 끝벽만 |
+| `glazing(벽의 번호, 네모, z, 세로 살의 x들, 가로 살의 y들, {thick, wide, tall, sill})`, `leaf(x0, x1, 위, foot, z, 쪽)`, `annex(x0, x1, foot, 높이, 앞, 뒤, 밝기)` | 유리벽의 틀, 유리문 한 짝, 구멍 너머의 작은 방 |
+| `data_floor(x0, x1, ground, 뒤, 앞, [[x0, x1, 깊이, z, 처음 가닥, 끝 가닥], …], {deep, tone})`, `bed(x0, x1, y, 아래, 뒤, 앞)`, `ceiling(x0, x1, y, 뒤, 앞, 밝기)`, `recessed(자리, 반 길이, 세기, group, {glass, lean, inner, outer})` | 이중 바닥과 그 밑의 케이블 바구니, 바구니가 놓인 바닥, 천장판, 천장에 묻은 긴 등(세기 0 이면 꺼진 등) |
+| `bridge(x0, x1, y, foot, {feed, drop})`, `tray_deck(x0, x1, y, 천장, 봉의 x들, 케이블이 내려가는 x들)`, `chassis(x0, x1, y, 랙의 앞면, 팔의 x들)`, `trolley(x0, x1, y, foot)` | 윗면을 밟는 넷. 랙 위의 케이블 다리, 천장에 매단 케이블 받침, 랙의 기둥에 팔로 건 스위치 섀시, 바퀴 달린 작업대 |
+| `trunk_line(x0, x1, y, 천장, [[z, 가닥들], …], 걸이의 x들)`, `climb(x, 반 너비, y, foot, z)` | 천장의 케이블 간선(가닥마다 시작하는 x 를 적어 오른쪽으로 갈수록 굵어진다), 바닥으로 내려가는 케이블 사다리 |
+| `patch_frame(x0, x1, 위, foot, z, 문짝이 시작하는 높이, 켜진 포트들, 밝기)`, `strands([[x, y], …], 모이는 자리, 반 높이, 깊이들, {plug})`, `round_port(가운데, r, 구멍의 반 크기, z, 색)` | 패치 패널을 채운 랙(광섬유가 나올 단의 높이들을 돌려준다), 한 자리로 모이는 광섬유, 벽의 둥근 인입구 |
+| `counter(x0, x1, 위, foot, z1, z0, 이음매들)`, `reader(자리, 세기, group, {w, h, cast})`, `wall_screen(자리, w, h, 세기, group)`, `stool(x, foot, z)`, `steel_door(x0, x1, 위, foot, z)` | 열람대, 책상의 단말, 벽의 단말, 등받이 없는 의자, 닫힌 철문 |
+
+**카메라가 움직이지 않는 방.** 데이터 센터처럼 `camera_mode`가 `FIXED`인 방은 눈이 하나뿐이다. 그래서 둥근 벽처럼 깊이가 제각각인 것도 `k.card` 한 장에 진짜 깊이로 지어 담으면 원근이 정확하다. 이때 `k.card`에 적는 깊이는 그리는 차례와 가라앉는 정도만 정한다. 게임은 -18 에서 가라앉히기 시작해 -90 에서 끝까지 가라앉히므로, 배경은 -290 쯤에 두고 주된 빛은 -45 쯤에 둔다. 배경보다 앞에 둔 빛은 그 앞을 지나는 물건을 덮으므로, 앞을 지나는 봉과 줄기는 그보다 더 앞의 깊이에 담는다. 시험할 때는 카메라를 `960,450,0.6667`처럼 배율까지 적는다.
 
 **함정 통로(`Armor.gd`)**
 
