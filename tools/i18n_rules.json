@@ -6,6 +6,7 @@
   "DecoyTrial.gd",
   "DecoyStage.gd",
   "NightAlarm.gd",
+  "NightSkills.gd",
   "PlaygroundOverlay.gd",
   "PosterCanvas.gd",
   "PosterCanvasV2.gd",
@@ -24,6 +25,12 @@
     "const PATCH_NOTES",
     "const TIPS"
    ]
+  ],
+  "MapPieces.gd": [
+   [
+    "const LEAN",
+    "static func fold"
+   ]
   ]
  },
  "skip_text": ["한국어"],
@@ -37,6 +44,7 @@
   "Title.gd": "타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)",
   "Accessibility.gd": "효과음 자막. 무슨 소리인지 두세 낱말로",
   "RouteMap.gd": "루트 선택 화면의 이름표와 안내",
+  "MapPieces.gd": "루트 선택 화면의 갈림길 카드. 한 줄에 방 이름과 함께 들어가므로 아주 짧게(영어 16자 안쪽)",
   "RivalBossDirector.gd": "마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다",
   "Tutorial.gd": "훈련장 표지와 VEIL의 안내. 표지는 아주 짧게",
   "SentinelDirector.gd": "3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고",

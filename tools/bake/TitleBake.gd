@@ -2,6 +2,7 @@ extends Node
 
 # 타이틀의 그림을 굽는 하니스. tools/bake/title.py 가 숨은 데스크톱에서 forward_plus(vulkan)로 띄운다. 직접 띄우지 않는다.
 # BAKE_JOB(JSON)의 shots 에 그림이 하나씩 적혀 있다: name, eye(x, y), box(x, y, 너비, 높이), scale, spp, see(보일 층), lights(빛 묶음), fog, fog_lights, open(열어 둘 문)
+# 막의 그림도 이것으로 굽는다(tools/bake/acts.py). 그때는 scene 에 장면 파일을, set 에 장면을 짓기 전에 고쳐 둘 값을 적는다.
 
 const Kit: GDScript = preload("res://tools/bake/Kit.gd")
 const TitleTracer: GDScript = preload("res://tools/bake/TitleTracer.gd")
@@ -9,45 +10,54 @@ const TitleTracer: GDScript = preload("res://tools/bake/TitleTracer.gd")
 var _tr: RefCounted = null
 var _scene: RefCounted = null
 var _data: Dictionary = {}
-var _open: int = -9
+var _made: String = ""            # 지금 지어 둔 장면
+var _worn: String = ""            # 격자에 담아 둔 몸
 
 func _ready() -> void:
 	GameState.persist_blocked = true   # 하니스 의무 플래그(실사용자 저장 보호)
-	_run.call_deferred()
+	_go.call_deferred()
 
-func _run() -> void:
+# 스크립트 오류로 _run 이 도중에 끊겨도 창이 남아 있지 않게 여기서 끝낸다
+func _go() -> void:
+	get_tree().quit(0 if _run() else 1)
+
+func _run() -> bool:
 	var job: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("BAKE_JOB")))
 	var t0: int = Time.get_ticks_msec()
 	_tr = TitleTracer.new()
 	if not _tr.open():
 		print("[BAKE] FAIL 셰이더를 만들지 못했다")
-		get_tree().quit(1)
-		return
+		return false
 	print("[BAKE] 셰이더 %d ms" % (Time.get_ticks_msec() - t0))
 	for e in job["shots"]:
 		if not _shoot(e, job):
-			get_tree().quit(1)
-			return
+			return false
 	print("[BAKE] DONE")
-	get_tree().quit()
+	return true
 
-func _build(open_: int, job: Dictionary) -> bool:
-	if open_ == _open:
+func _build(e: Dictionary, job: Dictionary) -> bool:
+	var want: Dictionary = {"open": int(e.get("open", -1))}
+	want.merge(e.get("set", {}), true)
+	if JSON.stringify(want) == _made:
 		return true
-	var make: GDScript = load("res://tools/bake/TitleScene.gd")
+	var path: String = str(job.get("scene", "res://tools/bake/TitleScene.gd"))
+	var make: GDScript = load(path)
 	if make == null or not make.can_instantiate():
-		print("[BAKE] FAIL TitleScene.gd 를 읽지 못했다")
+		print("[BAKE] FAIL %s 를 읽지 못했다" % path)
 		return false
 	var kit: RefCounted = Kit.new()
 	kit.load_glyphs(str(job["glyphs"]), {})
 	_scene = make.new()
-	_scene.open = open_
+	for n in want:
+		_scene.set(str(n), int(want[n]))
 	_scene.build(kit)
 	_data = kit.pack(false)
-	if _open == -9 and not _tr.fill(_scene.BODY_HALF, _scene.body):
+	var body: String = var_to_str([_scene.body_half, _scene.body])
+	if body != _worn and not _tr.fill(_scene.body_half, _scene.body, minf(1.0, _scene.size_ / 3.62)):
 		print("[BAKE] FAIL 요원의 몸을 격자에 담지 못했다")
 		return false
-	_open = open_
+	_worn = body
+	_made = JSON.stringify(want)
 	_tr.load_scene(_data["prims"], _data["nodes"], _data["lamps"], _data["marks"], kit.glyphs)
 	# 도형은 처음에 모두 보이는 것으로 적혀 있다. 한 번 다 고른 것으로 해 두어야 다음에 고른 층만 남는다
 	var all: PackedInt32Array = PackedInt32Array()
@@ -60,7 +70,7 @@ func _build(open_: int, job: Dictionary) -> bool:
 	return true
 
 func _shoot(e: Dictionary, job: Dictionary) -> bool:
-	if not _build(int(e.get("open", -1)), job):
+	if not _build(e, job):
 		return false
 	var t0: int = Time.get_ticks_msec()
 	var ids: PackedInt32Array = PackedInt32Array()
@@ -82,7 +92,8 @@ func _shoot(e: Dictionary, job: Dictionary) -> bool:
 	_tr.option(3, Vector4(float(e.get("fog", 0.0)), 0.42, float(int(e.get("fog_lights", 0))), float(e.get("far", 9000.0))))
 	_tr.option(4, Vector4(amb[0], amb[1], amb[2], amb[3]))
 	_tr.option(5, Vector4(0.90, 0.95, 1.0, 0.0))
-	_tr.option(6, Vector4(240.0, 1400.0, 0.0, 0.5))
+	var room: Array = e.get("room", [240.0, 1400.0, 0.0, 0.5])      # 안개가 짙어지기 시작하는 깊이, 다 짙어지는 깊이, 앞쪽의 비율, 얼룩의 세기
+	_tr.option(6, Vector4(room[0], room[1], room[2], room[3]))
 	_tr.option(7, Vector4(0.0, 0.0, 3.0, 0.0))
 	_tr.option(8, Vector4(4.0, 24.0, 1.2, 0.03))
 	_tr.option(9, Vector4(6.0, 6.0, 2.5, 0.10))

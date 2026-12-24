@@ -7,6 +7,7 @@ extends UiBackdrop
 #   2 핵심부  저장고를 꿰뚫는 빛기둥과 다리
 #   3 추적    뒤에서 탐조등이 쫓아오는 갱도
 #   4 대면    등 하나만 켜진 방과 건너편의 눈
+# 3D 로 구운 그림(BakedSheet)이 있으면 그것을 얹고, 없으면 여기 있는 붓으로 그린다. 구도와 그늘은 같다.
 # 볼거리는 모두 오른쪽 절반에 있고 왼쪽은 글이 앉도록 어둡게 비워 둔다. 색은 art_direction.md 1.4절을 따른다.
 
 const LIGHT: Array = [Color(1.0, 0.72, 0.40), Color(0.86, 0.94, 0.87), Color(0.81, 0.85, 0.96), Color(0.95, 0.94, 0.90), Color(0.91, 0.925, 1.0)]
@@ -16,6 +17,7 @@ var people: bool = true                  # 인물을 세울지. 층 그림처럼
 var far: Node2D = Node2D.new()
 var near: Node2D = Node2D.new()
 var _shade: MeshInstance2D = null
+var _baked: BakedSheet = null
 var _t: float = 0.0
 
 func _init(act_index: int, with_people: bool = true) -> void:
@@ -27,19 +29,46 @@ func _init(act_index: int, with_people: bool = true) -> void:
 
 func _ready() -> void:
 	super()
+	_baked = BakedSheet.new("acts/act%d" % act, far, near, people)
+	add_child(_baked)
+	_baked.came.connect(_appear)
+	_baked.lost.connect(func() -> void:
+		_draw_old()
+		_appear())
+	if not _baked.open():
+		_draw_old()
+	elif _baked.waiting():
+		root.modulate = Color(0.0, 0.0, 0.0)
+	_shade = _curtain()
+
+# 붓으로 그리는 예전 그림
+func _draw_old() -> void:
 	match act:
 		0: _wall_street()
 		1: _fan_room()
 		2: _light_well()
 		3: _tunnel()
 		_: _face_off()
+
+# 늦게 온 그림을 어둠 속에서 떠오르게 한다
+func _appear() -> void:
+	root.modulate = Color(0.0, 0.0, 0.0)
+	create_tween().tween_property(root, "modulate", Color.WHITE, 0.4)
+
+# 글이 앉을 왼쪽과 아래를 누르는 그늘. dim 이 켜고 끈다
+func _curtain() -> MeshInstance2D:
 	var p: MeshPainter = layer()
 	UiBackdrop.shade(p, -20.0, -20.0, 460.0, 760.0, 0.93, 0.88)
 	UiBackdrop.shade(p, 440.0, -20.0, 520.0, 760.0, 0.88, 0.0)
 	var k: Color = UiKit.INK
-	p.rect_v(-20.0, 560.0, 1320.0, 180.0, Color(k.r, k.g, k.b, 0.0), Color(k.r, k.g, k.b, 0.92))
-	_shade = p.commit(root, 0, "Shade")
-	_shade.modulate.a = 0.0
+	if _baked != null and _baked.laid:      # 구운 그림의 젖은 길은 붓으로 그린 것보다 밝아 도움말이 앉는 줄을 더 누른다
+		p.rect_v(-20.0, 560.0, 1320.0, 96.0, Color(k.r, k.g, k.b, 0.0), Color(k.r, k.g, k.b, 0.84))
+		p.rect_v(-20.0, 656.0, 1320.0, 84.0, Color(k.r, k.g, k.b, 0.84), Color(k.r, k.g, k.b, 0.92))
+	else:
+		p.rect_v(-20.0, 560.0, 1320.0, 180.0, Color(k.r, k.g, k.b, 0.0), Color(k.r, k.g, k.b, 0.92))
+	var out: MeshInstance2D = p.commit(root, 0, "Shade")
+	out.modulate.a = 0.0
+	return out
 
 # 아주 느린 흔들림. 숨을 쉬는 정도로만 둔다.
 func _process(delta: float) -> void:

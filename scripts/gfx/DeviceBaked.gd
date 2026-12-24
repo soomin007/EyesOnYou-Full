@@ -99,9 +99,10 @@ static func signal_line(host: Node, pts: PackedVector2Array, z: int, col: Color)
 
 static func niche(host: Node, at: Vector2, half: float, h: float, z: int) -> void:
 	var b := BakedDevice.new()
-	b.part("niche", Vector2.ZERO, {"own": COOL, "grow": Vector2(half / 90.0, h / 210.0)})
-	b.halo(Vector2(0.0, -h + 14.0), half * 0.85, 40.0, Color(0.40, 0.86, 0.97, 0.26), 1.7)
-	b.halo(Vector2(0.0, -h - 26.0), 46.0, 28.0, Color(0.40, 0.86, 0.97, 0.12), 1.6)
+	var tall: float = h / 210.0      # 부르는 쪽이 적는 210 은 예전 그림의 높이다. 지금의 칸은 문틀까지 154 이고, 210 일 때 구운 크기 그대로 놓인다
+	b.part("niche", Vector2.ZERO, {"own": COOL, "grow": Vector2(half / 90.0, tall)})
+	b.halo(Vector2(0.0, -132.0 * tall), half * 0.62, 26.0, Color(0.78, 0.92, 1.0, 0.20), 1.7)      # 칸 속의 등
+	b.halo(Vector2(0.0, -160.0 * tall), 42.0, 15.0, Color(0.62, 0.88, 1.0, 0.18), 1.6)             # 문틀 위의 등
 	b.halo(Vector2(0.0, -4.0), half * 1.10, 18.0, Color(0.40, 0.86, 0.97, 0.22), 1.3)
 	var n: Node2D = b.commit(host, z, "Niche")
 	n.position = at

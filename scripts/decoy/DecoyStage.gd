@@ -471,7 +471,8 @@ func on_burst(at: Vector2, caught: bool) -> void:
 		p.apply_knockback(Vector2(away * 380.0, -330.0), 0.4)
 	elif p.global_position.distance_to(at) < DecoyBoss.BLAST + 420.0:
 		p.apply_knockback(Vector2(away * 330.0, -330.0), 0.42)       # 폭발을 등지고 떠밀려 뜬다. 뜬 채로 느린 화면이 지나간다
-	_hush_now(true)
+	if is_instance_valid(host.subtitles._talk):
+		host.subtitles._talk.hide()                # 터지는 순간에는 글을 모두 치운다. 뒤에 할 말도 없다
 	_slow_down()
 
 # 터지는 순간을 천천히 보여 준다.
@@ -680,7 +681,6 @@ func _on_killed(_at: Vector2) -> void:
 	husk = null
 	_later.clear()
 	_next = []
-	_hush_now()
 	_bar.fill.size.x = 0.0
 	_bar.leave(1.0)
 	VeilFace.feel("glad", 3.0)
@@ -803,17 +803,10 @@ func _say(key: String, line: String, secs: float, urgent: bool = false) -> void:
 		_later.append([key, line, secs, _t + STALE])
 		return
 	# 하던 말이 다 사라진 다음에 꺼낸다. 함정에 처박히는 순간에는 시간이 멈칫해서, 함께 두면 두 줄이 몇 프레임 겹쳐 보인다.
-	_next = [line, secs, urgent, 0.08 if _hush > 0.0 else 0.0]
+	# 말은 한 번에 하나만 띄운다. 두 줄이 쌓이면 바닥에 선 요원을 가린다.
+	_next = [line, secs, urgent, 0.17 if _hush > 0.0 else 0.0]
 	_hush = secs + 0.6
-	_hush_now()
-
-# 떠 있는 말을 걷는다. 말은 한 번에 하나만 띄운다. 두 줄이 쌓이면 바닥에 선 요원을 가린다.
-func _hush_now(at_once: bool = false) -> void:
-	if is_instance_valid(host.subtitles._talk):
-		for c in host.subtitles._talk.get_children():
-			if at_once:
-				(c as TalkLine).hide()
-			(c as TalkLine).leave(0.05)
+	host.subtitles.hush()
 
 func _speak(delta: float) -> void:
 	_hush = maxf(0.0, _hush - delta)

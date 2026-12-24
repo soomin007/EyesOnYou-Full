@@ -61,14 +61,14 @@ func _init() -> void:
 	sight = Vector2(-2.2, -4.7)
 	eye = Vector2(3.4, -5.0)
 	# 움찔. 윗몸이 뒤로 젖혀지고 총구가 들린다.
-	_start_pose.hip = Vector2(-2.8, -22.6)
-	_start_pose.lean = -0.20
+	_start_pose.hip = Vector2(-1.8, -23.2)
+	_start_pose.lean = -0.10
 	_start_pose.head = -0.06
 	_start_pose.ff = Vector2(7.6, 0.0)
 	_start_pose.bf = Vector2(-7.2, 0.0)
 	_start_pose.ba = 0.2
 	_start_pose.gun = Vector2(4.2, 7.0)
-	_start_pose.ga = -0.42
+	_start_pose.ga = -0.18
 	# 뛰기 전에 웅크린 자세. 고개를 들어 올라갈 곳을 본다.
 	# 무전. 총은 한 손에 내려 들고 빈손을 투구 옆에 댄다. 고개는 어깨 쪽으로 조금 숙인다.
 	_call_pose.hip = Vector2(-0.8, -22.8)

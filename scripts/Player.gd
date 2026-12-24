@@ -66,6 +66,7 @@ var aim_tilt: float = 0.0        # VEIL 이 총구를 기울인 각(라디안, �
 var aim_up: bool = false         # 쏘지 않는 동안에도 총을 어깨에 올리고 있는가
 var hushed: bool = false         # 방금 쏜 것이 붙어서 쏜 소리 없는 한 발인가. 총구에 불꽃이 일지 않는다
 var torch_on: bool = false       # 손전등을 켜고 있는가. 켜면 겨눈 채 천천히 걷는다
+var haste: float = 1.0           # 발의 빠르기에 곱한다(NightSkills 의 가속)
 # hp T3 "피격 슬로모" · 피격 시 짧게 Engine.time_scale 감소.
 const _HIT_SLOWMO_DURATION: float = 0.35
 const _HIT_SLOWMO_SCALE: float = 0.4
@@ -99,12 +100,23 @@ var skill_cd: float = 0.0
 var invuln: float = 0.0
 # 대피 칸 숨기(2026-08-22 사용자 안: "뒤로 숨는 공간" + 능동 입력) · Stage가 hide_zone을
 # 매 물리틱 세팅(칠해진 칸 x밴드 안), 칸 안에서 ▼ 홀드 + 이동 입력 없음이면 hiding.
-# 몸을 뒤 공간으로 물리는 연출(작아지고 어두워짐)은 _update_visual의 _hide_k 램프가 담당.
+# 몸을 칸 속으로 물리는 연출(뒷벽 앞에 서고 어두워짐)은 _step_back이 _bay_k 램프로 만든다.
 # 빔(SweepBeam)·열차(TrainHazard)의 세이프 판정 조건 = 밴드 안 + hiding.
 var stairs: Flight.Feet = Flight.Feet.new()      # 계단을 딛는 발. 그림(HumanRig)도 이것을 읽어 발을 디딤판에 놓는다
+# 몸이 게임 면에서 뒤로 물러난 거리. 판정은 제자리에 두고 그림만 구운 방의 원근대로 줄이고 옮긴다(Depth). 문 안과 대피 칸에서 쓴다.
+var inward: float = 0.0
+const OPEN := Vector2(-1000000.0, 1000000.0)
+var slot: Vector2 = OPEN                 # 벽의 구멍으로 보이는 가로의 자리(왼쪽 끝과 오른쪽 끝). 그 밖은 벽에 가려 그리지 않는다
+var lit_by: Color = Color.WHITE          # 들어가 있는 곳의 등이 몸을 물들이는 색
+var shade: GroundShadow = null           # 발밑의 그림자. Stage 가 넣어 준다
+var leaving: ExitWalk = null             # 출구로 걸어 나가는 중. 몸을 이것에 맡긴다
+const BAY_DEEP: float = 102.0            # 대피 칸에 들어서면 이만큼 뒤에 선다. 뒷벽에서 24 앞이다(tools/bake/Devices.gd 의 NICHE_FEET)
+const BAY_FRAME: Vector2 = Vector2(9.0, 30.0)      # 칸을 두른 문틀의 앞면과 뒷면이 있는 깊이(NICHE_FRONT, NICHE_REAR)
+var bay: Vector2 = Vector2.ZERO          # 지금 들어설 수 있는 대피 칸: x 가운데, y 반너비
+var _bay_k: float = 0.0                  # 칸 속으로 들어선 정도(0~1)
+var _bay_dx: float = 0.0                 # 칸의 가장자리에서 들어서면 옆벽에 몸이 박히지 않게 옆으로 비킨다
 var hide_zone: bool = false
 var hiding: bool = false
-var _hide_k: float = 0.0
 # 클리어 연출 보호: 연출 동안 게임이 pause되지 않아 잔여 위협(추격 벽·탄·빔)이 플레이어를
 # 죽일 수 있다(사용자 2026-08-16, 붕괴 회랑 엔딩 멘트 중 사망). invuln과 달리 깜빡임 없음.
 # StageClear._begin_clear_sequence가 켜고 씬 전환까지 유지. 라이벌 방은 쓰러뜨린 순간 RivalBossDirector가 켠다.
@@ -225,7 +237,18 @@ func _ride_moving_platform(delta: float) -> void:
 	if absf(dx) > 0.001:
 		global_position.x += dx
 
+# 조작 없이 떨어지기만 한다. 활강은 하지 않는다.
+func fall(delta: float) -> void:
+	gliding = false
+	velocity.y = 0.0 if is_on_floor() else minf(velocity.y + GRAVITY * delta, MAX_FALL_SPEED)
+
 func _physics_process(delta: float) -> void:
+	if leaving != null:
+		_tick_timers(delta)
+		dash_timer = 0.0
+		leaving.step(delta)
+		_update_visual()
+		return
 	# 지난 프레임의 최종 수평 속도 · 스키드(급정지) 감지는 입력 처리 "전" 값이어야 한다
 	# (이동이 입력 직결이라 입력을 끊는 프레임엔 velocity.x가 이미 0).
 	var prev_vx: float = velocity.x
@@ -313,8 +336,8 @@ func _tick_timers(delta: float) -> void:
 	_dash_guard_t = maxf(_dash_guard_t - delta, 0.0)
 	_near_dodge_cd = maxf(_near_dodge_cd - delta, 0.0)
 	_tick_heal_shards(delta)
-	# 숨기 램프 · 스냅 없이 물러났다 나온다(연속 감쇠).
-	_hide_k = move_toward(_hide_k, 1.0 if hiding else 0.0, delta * 7.0)
+	if leaving == null:
+		_step_back(delta)
 	_flash_k = maxf(0.0, _flash_k - delta / 0.6)
 	# shield T3 재충전 · 소진 상태에서 시간 경과 후 재무장(보호 복귀를 플래시로 알림).
 	if shield_spent:
@@ -323,6 +346,21 @@ func _tick_timers(delta: float) -> void:
 			shield_spent = false
 			_show_shield_flash()
 	_tick_barrier(delta)
+
+# 대피 칸에 숨으면 몸이 칸 속으로 들어가 뒷벽 앞에 선다. 판정(hiding)은 누르는 순간 바뀌고 이것은 그림만 옮긴다.
+func _step_back(delta: float) -> void:
+	# 나올 때는 달리는 만큼 서두른다. 천천히 나오면 칸의 옆벽 뒤로 지나가 몸이 잠깐 사라진다.
+	_bay_k = move_toward(_bay_k, 1.0 if hiding else 0.0, delta * (5.5 if hiding else 7.0 + absf(velocity.x) / 60.0))
+	if _bay_k <= 0.0:
+		inward = 0.0
+		slot = OPEN
+		return
+	inward = BAY_DEEP * smoothstep(0.0, 1.0, _bay_k)
+	var off: float = global_position.x - bay.x
+	if hiding:
+		_bay_dx = clampf(off, 26.0 - bay.y, bay.y - 26.0) - off
+	var from: Vector2 = Depth.eye(self)
+	slot = Depth.gap(bay.x - bay.y, bay.x + bay.y, BAY_FRAME.x, BAY_FRAME.y, from) if inward > BAY_FRAME.x else OPEN
 
 # 회복 조각 네 개를 체력 한 칸으로 바꾼다. 맞은 뒤의 무적이 끝날 때까지는 기다린다.
 # 맞은 순간에 채우면 맞은 줄도 모르고 지나간다.
@@ -389,7 +427,7 @@ func _handle_input(delta: float) -> void:
 			move_mult = minf(move_mult, _FIRE_SLOW_MULT)
 		if stairs.on != null:
 			move_mult = minf(move_mult, Flight.PACE)
-		velocity.x = dir * SPEED * move_mult
+		velocity.x = dir * SPEED * move_mult * haste
 	# 바람(옥상 돌풍 등) · WindGust가 매 프레임 세팅하는 속도 오프셋. 공중에서 크게,
 	# 지상에선 살짝만 밀린다. 넉백 중엔 임펄스가 진실이라 제외.
 	if wind_x != 0.0 and _knockback_t <= 0.0:
@@ -542,6 +580,15 @@ func _try_attack() -> void:
 	for i in shots:
 		_spawn_bullet(i, shots)
 
+# 한 번 누른 것으로 이어서 나가는 총알(NightSkills 의 연속 조준). 소리와 불빛과 반동은 쏠 때마다 난다.
+func fire_again() -> void:
+	attack_cd = ATTACK_COOLDOWN + 0.01
+	fire_slow_t = _FIRE_SLOW_DURATION
+	aim_tilt = NightRules.stage.aim.angle
+	SfxPlayer.play("bullet_fire")
+	LightsOut.flash()
+	_spawn_bullet(0, 1)
+
 func _spawn_bullet(idx: int, total: int) -> void:
 	var b := Bullet.new()
 	b.dir = facing
@@ -579,6 +626,8 @@ func _spawn_bullet(idx: int, total: int) -> void:
 		b.swift = true
 		b.speed_mult = NightRules.BOLT / Bullet.BASE_SPEED
 		b.lifetime_mult = Bullet.BASE_SPEED / NightRules.BOLT       # 빨라져도 닿는 거리는 그대로다
+		b.pierce = NightSkills.has("pierce")
+		b.damage = NightSkills.bite()
 	var muzzle_x: float = ATTACK_MUZZLE_X * float(facing)
 	var muzzle_y: float = ATTACK_MUZZLE_Y
 	b.global_position = global_position + Vector2(muzzle_x, muzzle_y)
@@ -905,11 +954,22 @@ func _show_shield_flash() -> void:
 func _update_visual() -> void:
 	if visual == null:
 		return
-	# 숨기 연출. 뒤 공간으로 물러난 몸이라 약간 작아지고(원근) 어두워진다(칸 그늘).
-	var hide_shrink: float = 1.0 - 0.13 * _hide_k
-	visual.scale = Vector2((-1.0 if facing < 0 else 1.0) * hide_shrink, hide_shrink)
-	var hide_dark: float = 1.0 - 0.38 * _hide_k
-	var tone := Color(_skin_tint.r * hide_dark, _skin_tint.g * hide_dark, _skin_tint.b * hide_dark)
+	# 문 안이나 칸 속으로 물러난 몸은 방의 원근대로 작아지고 눈 쪽으로 당겨진다. 칸 속은 그늘이라 어두워진다.
+	var back: float = Depth.pull(inward)
+	var beside := Vector2(_bay_dx * smoothstep(0.0, 1.0, _bay_k), 0.0)
+	visual.scale = Vector2(-1.0 if facing < 0 else 1.0, 1.0) * (1.0 - back)
+	visual.position = beside + (Depth.eye(self) - global_position - beside) * back if back > 0.0 else Vector2.ZERO
+	(visual as AgentRig).show_through(slot)
+	barrier_indicator.position = visual.position + Vector2(0.0, -28.0) * (1.0 - back)
+	var seen: float = clampf(minf(global_position.x + visual.position.x - slot.x, slot.y - global_position.x - visual.position.x) / 18.0, 0.0, 1.0)
+	if leaving != null:
+		(visual as AgentRig).climb = leaving.risen
+		barrier_indicator.visible = false                              # 문설주 앞에 막만 남는다
+		seen *= clampf(1.0 - leaving.risen / 12.0, 0.0, 1.0)           # 층계에는 넓은 그림자가 깔릴 바닥이 없다
+	if shade != null:
+		shade.sunk = global_position + visual.position if back > 0.0 else Vector2.INF
+		shade.seen = seen
+	var tone: Color = _skin_tint * lit_by * (1.0 - 0.38 * _bay_k)
 	# 1 을 넘는 값은 셰이더가 흰 섬광으로 바꿔 그린다.
 	tone = tone.lerp(Color(1.9, 1.9, 2.0), _flash_k * _flash_k)
 	tone.a = 0.4 if invuln > 0.0 and int(invuln * 20.0) % 2 == 0 else 1.0

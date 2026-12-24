@@ -103,10 +103,11 @@ func _status(pw: float, tight: bool) -> PanelContainer:
 	p.custom_minimum_size.x = pw
 	var v: VBoxContainer = UiKit.column(UiKit.S4 if not tight else UiKit.S2)
 	p.add_child(v)
-	if scene_kind == "stage" and StageHud.route_name() != "":
+	var room: String = str(RouteData.get_route_by_id(GameState.current_route_id).get("name", ""))
+	if scene_kind == "stage" and room != "":
 		var where: VBoxContainer = UiKit.column(UiKit.S1)
 		v.add_child(where)
-		where.add_child(UiKit.label(StageHud.route_name(), UiKit.HEAD, UiKit.TEXT, 1))
+		where.add_child(UiKit.label(room, UiKit.HEAD, UiKit.TEXT, 1))
 		var r: HBoxContainer = UiKit.row(UiKit.S4)
 		where.add_child(r)
 		r.add_child(UiKit.label("STAGE %d/%d" % [GameState.current_stage + 1, GameState.displayed_total_stages()], UiKit.NOTE, UiKit.SOFT))
@@ -118,7 +119,7 @@ func _status(pw: float, tight: bool) -> PanelContainer:
 	var grow: HBoxContainer = UiKit.row(UiKit.S3)
 	v.add_child(grow)
 	grow.add_child(UiKit.label("LV %d" % GameState.player_level, UiKit.BODY, UiKit.TEXT, 1))
-	var bar := StageHud.XpBar.new()
+	var bar := XpBar.new()
 	bar.custom_minimum_size = Vector2(80.0, 14.0)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER

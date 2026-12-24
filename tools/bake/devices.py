@@ -2,6 +2,7 @@
 
     python tools/bake/devices.py [--only van96_*,exit] [--draft]      조각을 찍고 다시 모은다(--only 는 그 조각만 새로 찍는다)
     python tools/bake/devices.py --pack                               찍지 않고 모으기만 한다
+    python tools/bake/devices.py --page still                         그 판에 드는 조각만 찍어 그 판만 다시 모은다. 나머지 판의 파일과 자리표는 그대로 둔다
     python tools/bake/devices.py --view <그림.png> [--only deck180]    찍은 조각에 빛을 비춰 크게 늘어놓는다
     python tools/bake/devices.py --rooms                              방마다 무엇을 방과 함께 굽고 무엇을 게임이 그리는지, 예전 그림이 남았는지 적는다
 
@@ -20,6 +21,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import re
 import sys
 import tempfile
 import time
@@ -193,9 +195,11 @@ def webp(img: np.ndarray, quality: int) -> bytes:
     return out.getvalue()
 
 
-def pack() -> None:
+def pack(page_only: str = "") -> None:
     pages: dict[str, dict] = {}
     for row in rows():
+        if page_only and row["page"] != page_only:
+            continue
         if not (CACHE / f"{row['name']}.bin").exists():
             raise SystemExit(f"{row['name']} 을 아직 찍지 않았다")
         pages.setdefault(row["page"], {})[row["name"]] = (row, develop(row))
@@ -238,7 +242,7 @@ def pack() -> None:
         sizes[page] = (width, tall)
         print(f"[pack] {page} {width}x{tall}, 조각 {len(got)}, " + " + ".join(str(round(len(v) / 1024)) for v in got_.values()) + " KB")
     for old in (roomfile.BAKED / "devices").glob("*.room"):          # 이제 없는 판
-        if old.stem not in sizes:
+        if old.stem not in sizes and not page_only:
             old.unlink()
     roomfile.write_table()
     write_table(sizes, table)
@@ -251,6 +255,15 @@ def num(v: float) -> str:
 
 
 def write_table(sizes: dict, table: list) -> None:
+    """자리표를 적는다. 한 판만 모았으면 나머지 판의 줄은 지금 있는 표에서 그대로 옮긴다."""
+    if TABLE.exists():
+        old = TABLE.read_text(encoding="utf-8")
+        kept = [(m[0], *json.loads("[" + m[1] + "]")) for m in re.findall(r'^\t"(\w+)": \[(.+)\],$', old, re.M)]
+        order = re.findall(r'^\t"(\w+)": Vector2\((\d+)\.0, (\d+)\.0\),$', old, re.M)
+        if len(sizes) < len(order):
+            new = {p: [t for t in table if t[1] == p] for p in sizes}
+            sizes = {p: sizes.get(p, (int(w), int(h))) for p, w, h in order}
+            table = [t for p in sizes for t in (new[p] if p in new else [k for k in kept if k[1] == p])]
     out = ["class_name BakedDevices", "",
            "# 구운 장치 그림의 자리표. tools/bake/devices.py 가 적으므로 손으로 고치지 않는다.",
            "# 조각마다 [판, 판에서의 x, y, 너비, 높이(점), 왼쪽 위의 자리 x, y(원점 기준, 게임 픽셀), 게임 픽셀 하나에 든 점 수, 제 등이 비추는 빛의 세기]", "",
@@ -393,12 +406,21 @@ def rooms() -> int:
     return 0
 
 
+def parts_of(page: str) -> list[str]:
+    """그 판에 드는 조각의 이름. 지금 있는 자리표에서 읽는다."""
+    got = re.findall(rf'^\t"(\w+)": \["{page}",', TABLE.read_text(encoding="utf-8"), re.M)
+    if not got:
+        raise SystemExit(f"{page} 이라는 판이 없다")
+    return got
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only", default="", help="쉼표로 이은 조각 이름. 끝에 * 를 붙이면 그 이름으로 시작하는 것 모두")
     ap.add_argument("--draft", action="store_true", help="거칠게 찍는다. 모양을 고치는 동안 쓴다")
     ap.add_argument("--pack", action="store_true", help="찍지 않고 모으기만 한다")
     ap.add_argument("--no-pack", action="store_true", help="찍기만 한다")
+    ap.add_argument("--page", default="", help="이 판에 드는 조각만 찍고 그 판만 다시 모은다")
     ap.add_argument("--view", default="", help="찍은 조각을 늘어놓은 그림을 만든다(찍지도 모으지도 않는다)")
     ap.add_argument("--rooms", action="store_true", help="방마다 무엇을 함께 굽고 무엇을 게임이 그리는지, 예전 그림이 남았는지 적는다")
     ap.add_argument("--zoom", type=float, default=2.0)
@@ -411,10 +433,12 @@ def main() -> int:
         return 0
     if a.rooms:
         return rooms()
+    if a.page and not only:
+        only = parts_of(a.page)
     if not a.pack:
         shoot(only, a.draft)
     if not a.no_pack:
-        pack()
+        pack(a.page)
     return 0
 
 

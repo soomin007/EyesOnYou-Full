@@ -3,13 +3,15 @@ extends UiBackdrop
 
 # 경로 지도의 바탕. 시설을 옆에서 자른 단면이고, 막마다 한 구역씩 보여 준다.
 # 0 외곽(땅 위와 땅속), 1 시설 안(층과 승강로), 2 저장고(빛기둥과 핵심부), 3 지하 깊은 곳(암반 속 갱도).
-# 방 그림은 MapRooms 가 그리고, 여기서는 방마다 불을 켜고 끈다. 갈 수 없는 방은 어둡게 두어 고를 곳만 떠오른다.
+# 방 그림은 MapRooms 가 그리고, 여기서는 방마다 불을 켜고 끈다. 갈 수 없는 방은 윤곽만 남기고 흙과 벽도 가라앉혀, 고를 곳만 떠오른다.
 
 const ZONE: Vector2 = Vector2(864.0, 524.0)
-const TOP: float = 104.0                 # 머리글 아래에서 구역 그림이 시작하는 높이
+const TOP: float = 104.0                 # 구역의 위쪽으로 하늘과 흙을 더 그려 두는 높이
 const LIGHT: Dictionary = {
-	"off": Color(0.42, 0.45, 0.49), "past": Color(0.74, 0.78, 0.82), "open": Color(1.22, 1.22, 1.22), "on": Color(1.62, 1.62, 1.62),
+	"off": Color(0.28, 0.32, 0.37), "past": Color(0.46, 0.51, 0.57), "open": Color(1.14, 1.14, 1.14), "on": Color(1.62, 1.62, 1.62),
 }
+const IDLE: Dictionary = {1: [Rect2(30.0, 412.0, 140.0, 100.0), Rect2(660.0, 430.0, 42.0, 82.0), Rect2(796.0, 276.0, 46.0, 236.0)]}   # 빈 설비실. 고를 수 없고 길도 지나가지 않는다
+const BASE: Color = Color(0.68, 0.73, 0.80)   # 흙과 벽과 관의 밝기. 불이 켜진 방보다 앞에 나서지 않는다
 
 var zone: int = 0
 var world: Node2D = Node2D.new()
@@ -23,7 +25,6 @@ func _init(zone_index: int, exit_id: String, guest: String = "") -> void:
 	_exit_id = exit_id
 	_guest = guest
 	root.add_child(world)
-	world.position = Vector2(14.0, TOP)
 	match zone:
 		0: _outskirts()
 		1: _facility()
@@ -43,11 +44,11 @@ func _init(zone_index: int, exit_id: String, guest: String = "") -> void:
 		_rooms[rid] = m
 	_veils()
 
-# 구역 전체가 room_w(설계 좌표) 안에 들어오게 줄인다. 넓으면 제 크기로 둔다.
-func fit_width(room_w: float) -> void:
-	var k: float = minf(1.0, room_w / (ZONE.x + 28.0))
+# 구역 그림을 화면의 한 네모(배치 좌표) 가운데에 앉힌다. 네모보다 커지지 않는다.
+func fit_in(box: Rect2) -> void:
+	var k: float = minf(box.size.x / ZONE.x, box.size.y / ZONE.y) / zoom()
 	world.scale = Vector2(k, k)
-	world.position = Vector2(14.0 * k, TOP + (1.0 - k) * ZONE.y * 0.5)
+	world.position = (box.position + (box.size - ZONE * k * zoom()) * 0.5 - root.position) / zoom()
 
 # 구역 좌표를 화면 배치 좌표로
 func at(p: Vector2) -> Vector2:
@@ -122,7 +123,7 @@ func _outskirts() -> void:
 	BackdropProps.tube_h(p, 552.0, 336.0, 800.0, 9.0, Color(0.120, 0.146, 0.172))
 	BackdropProps.tube_h(p, 736.0, 470.0, 620.0, 17.0, Color(0.100, 0.122, 0.146))
 	BackdropProps.tube_v(p, 672.0, 250.0, 150.0, 7.0, Color(0.110, 0.134, 0.158))
-	p.commit(world, 0, "Base")
+	p.commit(world, 0, "Base").modulate = BASE
 
 func _facility() -> void:
 	var c: Color = Color(0.122, 0.148, 0.140)
@@ -141,8 +142,9 @@ func _facility() -> void:
 	p.rect(731.0, 262.0, 1.6, 76.0, c.lightened(0.06))
 	p.rect(757.0, 262.0, 1.6, 76.0, c.lightened(0.06))
 	p.rect_v(720.0, 338.0, 50.0, 38.0, c.lightened(0.10), c.darkened(0.28))
-	for e in [[30.0, 412.0, 140.0, 100.0], [660.0, 430.0, 42.0, 82.0], [796.0, 276.0, 46.0, 236.0]]:
-		p.rect(float(e[0]), float(e[1]), float(e[2]), float(e[3]), Color(0.026, 0.033, 0.031))
+	for e in IDLE[1]:
+		var idle: Rect2 = e
+		p.rect(idle.position.x, idle.position.y, idle.size.x, idle.size.y, Color(0.026, 0.033, 0.031))
 	BackdropProps.tank(p, 70.0, 512.0, 44.0, 64.0, c.darkened(0.30))
 	BackdropProps.tank(p, 122.0, 512.0, 30.0, 46.0, c.darkened(0.36))
 	_passage(p, 306.0, 20.0, 18.0, 84.0, c.darkened(0.3))
@@ -154,7 +156,7 @@ func _facility() -> void:
 	BackdropProps.tube_v(p, 184.0, 392.0, 126.0, 5.0, c.darkened(0.06))
 	BackdropProps.tube_v(p, 646.0, 392.0, 126.0, 5.0, c.darkened(0.06))
 	p.rect_v(X0, 524.0, X1 - X0, 120.0, Color(0.040, 0.046, 0.046), Color(0.024, 0.028, 0.029))
-	p.commit(world, 0, "Base")
+	p.commit(world, 0, "Base").modulate = BASE
 
 func _silo() -> void:
 	var c: Color = Color(0.118, 0.140, 0.196)
@@ -194,7 +196,7 @@ func _silo() -> void:
 	BackdropProps.tube_v(p, 162.0, 322.0, 200.0, 5.0, c.darkened(0.20))
 	BackdropProps.tube_v(p, 716.0, 322.0, 200.0, 8.0, c.darkened(0.12))
 	p.rect_v(X0, 522.0, X1 - X0, 130.0, Color(0.050, 0.060, 0.090), Color(0.024, 0.030, 0.050))
-	p.commit(world, 0, "Base")
+	p.commit(world, 0, "Base").modulate = BASE
 
 func _deep() -> void:
 	var c: Color = Color(0.118, 0.120, 0.128)
@@ -215,14 +217,19 @@ func _deep() -> void:
 	_passage(p, 700.0, 238.0, 16.0, 38.0, c.darkened(0.2))
 	_passage(p, 300.0, 376.0, 16.0, 36.0, c.darkened(0.2))
 	BackdropProps.tube_h(p, 834.0, 60.0, 520.0, 7.0, c.lightened(0.02))
-	p.commit(world, 0, "Base")
+	p.commit(world, 0, "Base").modulate = BASE
 
 # 머리글과 아래 줄 뒤를 어둡게 누른다.
 func _veils() -> void:
-	var ink: Color = UiKit.INK
+	var dark: Color = Color(UiKit.INK.r, UiKit.INK.g, UiKit.INK.b, 0.94)
+	var none: Color = Color(dark.r, dark.g, dark.b, 0.0)
+	var wide: float = X1 - X0
 	var p: MeshPainter = layer()
-	p.rect(X0, 0.0, X1 - X0, 60.0, Color(ink.r, ink.g, ink.b, 0.74))
-	p.rect_v(X0, 60.0, X1 - X0, 50.0, Color(ink.r, ink.g, ink.b, 0.74), Color(ink.r, ink.g, ink.b, 0.0))
-	p.rect_v(X0, 596.0, X1 - X0, 40.0, Color(ink.r, ink.g, ink.b, 0.0), Color(ink.r, ink.g, ink.b, 0.94))
-	p.rect(X0, 636.0, X1 - X0, 100.0, Color(ink.r, ink.g, ink.b, 0.94))
-	p.commit(root, 0, "Veil")
+	# 머리글이 놓이는 위쪽, 카드가 서는 아래쪽, 설명을 적는 오른쪽. 글 뒤로 관이나 층이 지나가지 않는다.
+	p.rect(X0, -900.0, wide, 860.0, Color(dark.r, dark.g, dark.b, 0.78))
+	p.rect_v(X0, -40.0, wide, 34.0, Color(dark.r, dark.g, dark.b, 0.78), none)
+	p.rect_v(X0, ZONE.y + 2.0, wide, 34.0, none, dark)
+	p.rect(X0, ZONE.y + 36.0, wide, 900.0, dark)
+	p.quad(Vector2(ZONE.x - 8.0, -900.0), Vector2(ZONE.x + 44.0, -900.0), Vector2(ZONE.x + 44.0, 1460.0), Vector2(ZONE.x - 8.0, 1460.0), none, dark, dark, none)
+	p.rect(ZONE.x + 44.0, -900.0, 2400.0, 2360.0, dark)
+	p.commit(world, 0, "Veil")

@@ -1,7 +1,8 @@
 """스테이지가 쓰는 스크립트를 어떤 순서로 하나씩 읽을지 정해 scripts/StageLoader.gd 에 적는다.
 
     python tools/load_order.py            순서를 다시 적는다
-    python tools/load_order.py --check    적힌 순서가 지금 스크립트와 맞는지만 본다(파일이 사라졌으면 실패)
+    python tools/load_order.py --check    적힌 파일이 다 있는지, 서로 물고 있는 묶음이 커지지 않았는지,
+                                          스테이지 앞에 뜨는 화면들이 스테이지의 스크립트까지 읽지 않는지 본다
 
 남에게 기대지 않는 것부터 늘어놓아, 하나를 읽을 때 딸려 오는 양을 작게 만든다. 서로 물고 있는 묶음은 한 번에 읽힌다.
 새 스크립트가 순서에 없어도 게임은 멀쩡하다. 그만큼 스테이지에 처음 들어갈 때 더 멈출 뿐이다.
@@ -15,6 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "scripts" / "StageLoader.gd"
 START = "scripts/Stage.gd"
 SMALL = 2500          # 이보다 작은 묶음은 다른 것이 읽힐 때 딸려 오게 둔다
+TIED = 34             # Stage 와 서로 물고 있어 한 번에 읽히는 스크립트의 수(지금 27개). 이보다 늘면 스테이지에 처음 들어갈 때 화면이 멈춘다
+BEFORE = ["main", "title", "briefing", "route_map", "settings", "credits"]      # 스테이지보다 먼저 뜨는 화면. 여기서 Stage 를 읽으면 그 화면이 늦게 뜬다
 
 
 def graph() -> tuple[dict[str, str], dict[str, set[str]]]:
@@ -34,6 +37,27 @@ def graph() -> tuple[dict[str, str], dict[str, set[str]]]:
         out |= {q for q in re.findall(r'(?:preload|load)\("res://(scripts/[^"]+\.gd)"\)', text) if q in src}
         deps[key] = out - {key}
     return src, deps
+
+
+def way_to_stage(deps: dict[str, set[str]], scene: str) -> list[str]:
+    """이 화면을 열 때 Stage 까지 딸려 온다면, 이름으로 부른 차례를 돌려준다."""
+    text = (ROOT / "scenes" / f"{scene}.tscn").read_text(encoding="utf-8")
+    if scene == "main":
+        text += (ROOT / "project.godot").read_text(encoding="utf-8")      # 게임을 켤 때 저절로 서는 것도 함께 읽힌다
+    came: dict[str, str] = {p: "" for p in re.findall(r"res://(scripts/[^\"]+\.gd)", text)}
+    todo = list(came)
+    while todo:
+        v = todo.pop(0)
+        for w in sorted(deps.get(v, ())):
+            if w not in came:
+                came[w] = v
+                todo.append(w)
+    way: list[str] = []
+    at = START if START in came else ""
+    while at:
+        way.insert(0, Path(at).stem)
+        at = came[at]
+    return way
 
 
 def groups(deps: dict[str, set[str]]) -> list[list[str]]:
@@ -74,7 +98,17 @@ def main() -> int:
     if "--check" in sys.argv:
         gone = [p for p in re.findall(r'"(scripts/[^"]+\.gd)"', text) if not (ROOT / p).exists()]
         print("[load_order] 사라진 파일: " + ", ".join(gone) if gone else "[load_order] 맞음")
-        return 1 if gone else 0
+        deps = graph()[1]
+        early = {s: way_to_stage(deps, s) for s in BEFORE}
+        for scene, way in early.items():
+            if way:
+                # 이름 대신 load("res://...")로 그때 읽거나, 함께 쓰는 작은 것을 제 파일로 떼어 낸다
+                print(f"[load_order] {scene} 화면이 스테이지의 스크립트까지 읽는다: " + ", ".join(way))
+        big = max(groups(deps), key=len)
+        if len(big) > TIED:
+            # 그림이나 그림자처럼 밑에서 쓰이는 것이 Player 나 Stage 를 이름으로 부르면 그 위의 것까지 한 묶음이 된다. get("...")으로 읽으면 묶이지 않는다.
+            print(f"[load_order] 서로 물고 있는 스크립트가 {len(big)}개로 늘었다(한도 {TIED}개): " + ", ".join(sorted(big)))
+        return 1 if gone or len(big) > TIED or any(early.values()) else 0
     src, deps = graph()
     rows = [max(g, key=lambda p: len(src[p])) for g in groups(deps) if sum(len(src[p]) for p in g) >= SMALL]
     body = "".join(f'\t"{p}",\n' for p in rows)

@@ -247,7 +247,7 @@ func _pose(dt: float) -> void:
 	look_after(1.0 - _arm, 0.0)
 	# 막 알아챘다. 고개를 번쩍 들고 두 손이 올라간다.
 	st.hip += Vector2(-0.8, -1.8) * start
-	st.lean -= 0.34 * start
+	st.lean -= 0.20 * start
 	st.head -= 0.10 * start
 	st.gun = st.gun.lerp(Vector2(6.8, -0.6), start)
 	st.off = st.off.lerp(Vector2(5.0, 1.0), start)

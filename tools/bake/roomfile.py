@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BAKED = ROOT / "assets" / "baked"
-KINDS = ("actors", "devices", "rooms")
+KINDS = ("actors", "acts", "devices", "rooms", "story")
 TABLE = ROOT / "scripts" / "gfx" / "RoomList.gd"
 LAYS = ROOT / "tools" / "bake" / "rooms"          # <방>.lay 에 그 그림을 구운 배치의 지문이 있다(scripts/gfx/RoomMark.gd)
 

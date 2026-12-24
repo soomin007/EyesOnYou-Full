@@ -91,23 +91,14 @@ func _hint_text() -> String:
 func _on_input_kind(_kind: String) -> void:
 	_hint.text = _hint_text()
 
-# 뒤 그림. 이 게임의 주제 도형인 눈을 어두운 선으로만 크게 앉힌다. 뒤에 있던 화면은 비치지 않는다.
+# 뒤 그림. 스킬 트리처럼 빈 어둠이고, 판을 비추는 등의 빛만 위에서 옅게 번지다 사라진다. 뒤에 있던 화면은 비치지 않는다.
 func _paint_back() -> void:
 	var bd := UiBackdrop.new()
 	add_child(bd)
 	var p: MeshPainter = bd.layer()
+	var lit: Color = UiKit.PLATE
 	p.rect(0.0, 0.0, UiBackdrop.W, UiBackdrop.H, UiKit.INK)
-	var c := Vector2(96.0, 640.0)
-	var line: Color = UiKit.EDGE.lerp(UiKit.INK, 0.35)
-	UiInk.iris(p, c, [[0.0, 0.55], [210.0, 0.30], [430.0, 0.0]], UiKit.PLATE)
-	for r in [[96.0, 2.0], [176.0, 1.2], [262.0, 2.6], [352.0, 1.2]]:
-		var pts: PackedVector2Array = PackedVector2Array()
-		for k in 97:
-			pts.append(c + Vector2.from_angle(TAU * float(k) / 96.0) * float(r[0]))
-		UiInk.stroke(p, pts, float(r[1]), line)
-	for k in 48:
-		var d := Vector2.from_angle(TAU * float(k) / 48.0)
-		UiInk.stroke(p, PackedVector2Array([c + d * 262.0, c + d * (290.0 if k % 4 == 0 else 274.0)]), 1.6, line)
+	p.rect_v(0.0, 0.0, UiBackdrop.W, 460.0, Color(lit.r, lit.g, lit.b, 0.55), Color(lit.r, lit.g, lit.b, 0.0))
 	p.commit(bd.root, 0)
 
 # 탭 하나를 더한다. 내용은 스크롤 컨테이너로 감싼다. 작은 화면에서 자리가 짧아도 밀어서 끝까지 볼 수 있다.

@@ -10,7 +10,8 @@ extends "res://tools/bake/StreetTracer.gd"
 const PARTS: Array[String] = ["HEAD", "TORSO", "COWL", "BELT", "LEG", "BOOT", "SLEEVE", "PAULDRON", "HAND", "GUN", "PACK", "TAIL"]
 const BODY: int = 64           # 도형 번호. 상자 하나가 격자 전체다
 const SKIN: int = 60           # 재질 번호
-const VOXEL: float = 0.34      # 격자 한 칸의 크기(px). 그림의 화소 하나가 0.53px 이다
+const VOXEL: float = 0.34      # 격자 한 칸의 크기(px). 그림의 화소 하나가 0.53px 이다. 작게 세운 몸은 칸도 그만큼 작게 한다(fine)
+const CELLS: float = 90.0e6     # 격자의 칸이 이보다 많아지면 칸을 키운다. 한 칸이 6바이트다
 const SLAB: int = 6            # 한 번에 재는 켜의 수
 
 var _near: RID                 # 거리(px)
@@ -82,8 +83,11 @@ func _uniforms(shader: RID, bind: Array) -> RID:
 # ── 요원의 몸을 격자에 담기 ───────────────────────────────
 
 # 부품들을 [half](px) 크기의 격자에 잰다. rows 는 부품마다 [번호, 왼쪽인가, 굽힘, 배율, 원점(격자의 가운데 기준), 방향(Basis), 상자의 lo, hi]다.
-func fill(half: Vector3, rows: Array) -> bool:
-	var size := Vector3i((half * 2.0 / VOXEL).ceil())
+func fill(half: Vector3, rows: Array, fine: float = 1.0) -> bool:
+	var size := Vector3i((half * 2.0 / maxf(VOXEL * fine, pow(half.x * half.y * half.z * 8.0 / CELLS, 1.0 / 3.0))).ceil())
+	for t in [_near, _look]:
+		if (t as RID).is_valid():
+			rd.free_rid(t)
 	for i in 2:
 		var f := RDTextureFormat.new()
 		f.texture_type = RenderingDevice.TEXTURE_TYPE_3D

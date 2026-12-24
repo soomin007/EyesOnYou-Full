@@ -23,6 +23,11 @@ const SFX_2D_ATTENUATION: float = 1.2
 # 볼륨 0이어도 play()는 호출되므로 무음 플레이 중에도 자막은 동작한다.
 signal sfx_played(id: String)
 
+# 어두운 방 시험판이 소리를 가로채는 자리(scripts/night/NightSound.gd). 비어 있으면 아무 일도 없다. 본편에서는 늘 비어 있다.
+# (id, 자리, 자막 이름)으로 부르고, 참을 돌려주면 그쪽에서 이미 소리를 낸 것이다. 자리가 없는 소리는 Vector2.INF 를 넘긴다.
+# 게임의 주사위를 굴린 다음에 묻는다. 소리를 갈아 끼워도 적의 움직임이 달라지지 않는다.
+var tap: Callable = Callable()
+
 # SFX별 dB 보정 · 어떤 효과음은 너무 크고 어떤 건 너무 작아서 mixing 균형용.
 # 사용자 피드백 기반(2026-05-09): jump/double_jump 너무 큼, step/land 거의 안 들림.
 # 양수 = 더 크게, 음수 = 더 작게.
@@ -193,6 +198,9 @@ func play(id: String, volume_offset_db: float = 0.0, pitch: float = 1.0, cue: St
 	var stream: AudioStream = variants[(_dice.randi() if id in BY_PICTURE else randi()) % variants.size()]
 	if stream == null:
 		return
+	if tap.is_valid() and tap.call(id, Vector2.INF, cue):
+		sfx_played.emit(id if cue == "" else cue)
+		return
 	var player: AudioStreamPlayer = _players[_next_idx]
 	_next_idx = (_next_idx + 1) % _players.size()
 	player.stream = stream
@@ -214,6 +222,9 @@ func play_at(id: String, world_pos: Vector2, volume_offset_db: float = 0.0, pitc
 		return
 	var stream: AudioStream = variants[(_dice.randi() if id in BY_PICTURE else randi()) % variants.size()]
 	if stream == null:
+		return
+	if tap.is_valid() and tap.call(id, world_pos, cue):
+		sfx_played.emit(id if cue == "" else cue)
 		return
 	var player: AudioStreamPlayer2D = _players2d[_next_idx2d]
 	_next_idx2d = (_next_idx2d + 1) % _players2d.size()

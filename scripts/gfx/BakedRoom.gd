@@ -320,7 +320,8 @@ func _cast() -> void:
 			var h: Vector2 = _half(n)
 			var gap: float = ground - n.global_position.y - h.y
 			if gap > -10.0 and gap < 180.0:
-				out.append(Vector4(n.global_position.x, maxf(gap, 0.0), h.x, 30.0 if g == "moving_platform" else 4.0))
+				var back: float = float(n.get("inward")) if g == "player" else 0.0        # 문 안이나 대피 칸에 들어간 만큼 그림자도 뒤에 진다
+				out.append(Vector4(n.global_position.x, maxf(gap, 0.0), h.x, 30.0 if g == "moving_platform" else (-4.0 - back if back > 0.0 else 4.0)))
 	var many: int = out.size()
 	out.resize(SEATS)
 	for m in _floor:

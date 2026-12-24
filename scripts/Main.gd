@@ -1,7 +1,10 @@
 extends Node
 
-# 보스를 꾀는 시험판. 이름(DecoyTrial)으로 부르면 본편을 켤 때마다 시험판의 스크립트까지 읽히므로, 열어 달라고 할 때만 읽는다.
-const DECOY_TRIAL: String = "res://scripts/decoy/DecoyTrial.gd"
+# 시험판. 이름으로 부르면 게임을 켤 때마다 스테이지의 스크립트까지 모두 딸려 와 첫 화면이 늦게 뜬다. 그래서 열어 달라고 할 때만 경로로 읽는다.
+const TRIALS: Dictionary = {
+	"dark": "res://scripts/night/Trial.gd",      # 어두운 방
+	"boss": "res://scripts/decoy/DecoyTrial.gd", # 불 꺼진 격납고의 보스
+}
 
 func _ready() -> void:
 	# 저장 설정 로드는 GameState._ready(autoload · 메인 씬 _ready보다 먼저 실행)가 담당한다
@@ -19,19 +22,17 @@ func _ready() -> void:
 	if TexLook.sample():      # 새 질감의 견본
 		TexSample.begin(get_tree())
 		return
-	if Trial.asked():         # 어두운 방 시험판
-		Trial.begin(get_tree())
-		return
-	if _wants_decoy():
-		load(DECOY_TRIAL).open(get_tree())
+	var trial: String = str(TRIALS.get(_asked(), ""))
+	if trial != "":
+		load(trial).begin(get_tree())
 		return
 	SceneRouter.go(get_tree(), SceneRouter.TITLE)
 
-# 주소 끝에 ?try=boss 를 붙였거나 환경 변수 EOY_TRY 가 boss 인가
-func _wants_decoy() -> bool:
-	if OS.get_environment("EOY_TRY") == "boss":
-		return true
-	return OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('try') || ''", true)) == "boss"
+# 주소 끝의 ?try=dark 나 환경 변수 EOY_TRY 로 부른 시험판의 이름
+func _asked() -> String:
+	if OS.get_environment("EOY_TRY") != "":
+		return OS.get_environment("EOY_TRY")
+	return str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('try') || ''", true)) if OS.has_feature("web") else ""
 
 # 마우스 좌/우 클릭을 attack/skill의 기본 이벤트로 보강(이미 있으면 그대로). load_settings 뒤에 호출 ·
 # 좌클릭 사격·우클릭 스킬은 핵심 조작이라 cfg가 잃어버려도 항상 살아 있게 한다.

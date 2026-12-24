@@ -31,6 +31,7 @@ uniform float gild = 0.0;                          // 황금 개체. 밝기 단�
 uniform vec4 solid = vec4(0.0);                    // a 만큼 rgb 한 색으로 덮는다(잔상, 쓰러진 뒤 어두워짐)
 uniform float fade = 1.0;
 uniform float flash_gain = 1.0;                    // 1 을 넘는 modulate 를 번쩍임으로 바꾸는 세기
+uniform vec2 slot = vec2(-1000000.0, 1000000.0);   // 벽의 구멍으로 보이는 가로의 자리(월드). 그 밖은 벽에 가린다
 uniform float glitch = 0.0;                        // 가로줄이 어긋나고 붉게 번지는 정도(거짓 모습)
 uniform float weave = 0.0;                          // 가로줄로 성기게 짜인 정도. 실물이 아니라 그려 낸 그림일 때 쓴다(라이벌)
 uniform float tall = 56.0;                         // 키. 발쪽을 어둡게 가라앉히는 기준
@@ -133,5 +134,5 @@ void fragment() {
 		float w = weave * 0.62;
 		o *= smoothstep(w - 0.10, w + 0.10, abs(fract(v_p.y / 3.2 - TIME * 0.35) - 0.5) * 2.0);
 	}
-	COLOR = o;
+	COLOR = o * step(slot.x, v_w.x) * step(v_w.x, slot.y);
 }
