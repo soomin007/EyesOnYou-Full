@@ -107,6 +107,7 @@ var inward: float = 0.0
 const OPEN := Vector2(-1000000.0, 1000000.0)
 var slot: Vector2 = OPEN                 # 벽의 구멍으로 보이는 가로의 자리(왼쪽 끝과 오른쪽 끝). 그 밖은 벽에 가려 그리지 않는다
 var lit_by: Color = Color.WHITE          # 들어가 있는 곳의 등이 몸을 물들이는 색
+var shade: GroundShadow = null           # 발밑의 그림자. Stage 가 넣어 준다
 var leaving: ExitWalk = null             # 출구로 걸어 나가는 중. 몸을 이것에 맡긴다
 const BAY_DEEP: float = 84.0             # 대피 칸에 들어서면 이만큼 뒤에 선다. 등이 칸의 뒷벽에 닿는 자리다
 const BAY_FRONT: float = 15.0            # 칸을 뚫은 벽의 앞면
@@ -948,9 +949,14 @@ func _update_visual() -> void:
 	visual.position = beside + (Depth.eye(self) - global_position - beside) * back if back > 0.0 else Vector2.ZERO
 	(visual as AgentRig).show_through(slot)
 	barrier_indicator.position = visual.position + Vector2(0.0, -28.0) * (1.0 - back)
+	var seen: float = clampf(minf(global_position.x + visual.position.x - slot.x, slot.y - global_position.x - visual.position.x) / 18.0, 0.0, 1.0)
 	if leaving != null:
 		(visual as AgentRig).climb = leaving.risen
-		barrier_indicator.visible = false        # 문설주 앞에 막만 남는다
+		barrier_indicator.visible = false                              # 문설주 앞에 막만 남는다
+		seen *= clampf(1.0 - leaving.risen / 12.0, 0.0, 1.0)           # 층계에는 넓은 그림자가 깔릴 바닥이 없다
+	if shade != null:
+		shade.sunk = global_position + visual.position if back > 0.0 else Vector2.INF
+		shade.seen = seen
 	var tone: Color = _skin_tint * lit_by * (1.0 - 0.38 * _bay_k)
 	# 1 을 넘는 값은 셰이더가 흰 섬광으로 바꿔 그린다.
 	tone = tone.lerp(Color(1.9, 1.9, 2.0), _flash_k * _flash_k)

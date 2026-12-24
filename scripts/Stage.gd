@@ -264,6 +264,7 @@ func _build_player() -> void:
 	var psh := GroundShadow.new()
 	psh.target = player
 	psh.base_width = 30.0
+	player.set("shade", psh)
 	add_child(psh)
 
 func _build_camera() -> void:
