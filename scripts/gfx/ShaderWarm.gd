@@ -22,6 +22,10 @@ const LIST: Array = [
 	["actor", [Mode.MESH]],
 	["actor_baked", [Mode.MESH]],
 	["device_baked", [Mode.MESH]],
+	["flood", [Mode.MESH]],
+	["title_pic", [Mode.RECT]],
+	["title_light", [Mode.RECT]],
+	["title_lens", [Mode.RECT]],
 	["interference", [Mode.RECT]],
 	["glitch", [Mode.RECT]],
 	["veil_vignette", [Mode.RECT]],
@@ -32,6 +36,9 @@ const LIST: Array = [
 	["tunnel_vignette", [Mode.RECT]],
 	["static_noise", [Mode.RECT]],
 ]
+
+# 구운 그림에만 쓰는 것. 스위치(TexLook)가 꺼져 있으면 만들지 않는다.
+const BAKED: Array[String] = ["actor_baked", "device_baked", "flood", "title_pic", "title_light", "title_lens"]
 
 # 셰이더를 놓아주면 컴파일한 것도 함께 사라진다. 게임이 끝날 때까지 붙잡아 둔다.
 var _kept: Array[Shader] = []
@@ -64,7 +71,7 @@ func _run() -> void:
 	for e in LIST:
 		var row: Array = e
 		var path: String = "res://assets/shaders/%s.gdshader" % str(row[0])
-		if not ResourceLoader.exists(path) or (str(row[0]) in ["actor_baked", "device_baked"] and not TexLook.on()):
+		if not ResourceLoader.exists(path) or (str(row[0]) in BAKED and not TexLook.on()):
 			continue
 		var sh: Shader = load(path) as Shader
 		var mat := ShaderMaterial.new()

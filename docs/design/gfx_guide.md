@@ -137,6 +137,48 @@ python tools/bake/bake.py seams freight_lift_0                           # 게�
 9. 등은 깜빡이지 않는다. 고인 빛이 그림에 구워져 있어서 등만 꺼지면 빛이 까닭 없이 남는다.
 10. 막 4와 막 5에는 Stage 의 `CanvasModulate`가 보랏빛을 얹는다. 회색이 탁해져서 이 방은 `white`의 초록을 7% 올려 구웠다. 다른 막의 방에는 그 값을 그대로 쓰지 않는다.
 
+### 배경을 가라앉히기
+
+구운 배경은 벽돌의 줄눈과 창살까지 또렷해서 그대로 두면 적과 발판이 묻힌다. 게임은 뒤로 18px 넘게 물러난 면을 둘레의 평균색 쪽으로 45% 당기고,
+밝은 곳을 누르고, 채도를 12% 뺀다(`baked.gdshader` 의 `settle`). 게임 면에 있는 발판의 앞면과 인물과 장치는 건드리지 않는다. 흐림을 쓰지 않은 것은
+번진 그림이 초점이 나간 사진처럼 보였기 때문이고, 바탕색의 대비만 줄인 것은 거의 달라지지 않았기 때문이다.
+
+둘레의 평균색은 `tools/bake/calm.py` 가 방마다 256 x 256 짜리 그림 하나에 깊이 넷으로 나누어 적는다. `roomfile.py gather` 가 방을 묶을 때 저절로 부른다.
+세기는 설정의 접근성 탭에 있는 "배경 그림"의 또렷함으로 바꾼다. 100% 가 기본(`calm` 1), 150% 가 구운 그대로(0), 50% 가 가장 어둡고 흐린 것(2)이다.
+시험할 때는 `EOY_CALM` 으로 값을 준다.
+
+산만함은 두 가지로 잰다. 하나는 이웃한 점의 밝기(Lab 의 L)가 2 넘게 다른 점의 비율이고, 다른 하나는 인물의 대비를 그 둘레 잔무늬의 대비로 나눈 값이다.
+옥상은 21.4% 에서 13.8% 로, 뒷골목은 20.0% 에서 10.9% 로 줄었고, 뒷골목의 인물이 두드러지는 정도는 5.5 에서 6.5 로 올랐다.
+방법은 [시각적 혼란을 줄이는 법](https://gamedeveloper.com/design/how-to-reduce-visual-confusion-in-your-game)과
+[Dead Cells 의 접근성 갱신](https://www.gamespress.com/Dead-Cells-Breaking-Barriers-Free-Update-Makes-Game-More-Accessible-to),
+[INSIDE 의 조명](https://blog.playdead.com/articles/the_lighting_of_inside/lighting_of_inside.html)에서 가져왔다.
+
+### 타이틀 화면
+
+타이틀도 같은 광선 추적기로 굽지만 방의 도구와는 따로 논다. 카메라가 서는 자리가 셋(제목, 모드를 고르는 문, 업데이트 내역)으로 정해져 있어서, 자리마다 그 눈에서 본 그림을 굽고 그 사이의 벽만 성기게 채운다.
+
+| 파일 | 하는 일 |
+|---|---|
+| `tools/bake/TitleScene.gd` | 벽, 문, 저장고 단지, 옥상, 요원을 짓고 등을 놓는다. 빛 묶음(`G`)마다 따로 굽는다. |
+| `tools/bake/TitleTracer.gd` | 요원을 추적기에 끼운다. `agent_parts.gdshaderinc`의 모양을 격자 하나에 재어 담고, 추적기는 그 격자를 도형으로 읽는다. |
+| `tools/bake/title.py` | 굽고, 현상하고, 제목과 번호를 칠하고, 묶는다. 굽는 그림의 표는 `SHOTS`, 게임에서 그리는 차례와 화질은 `SHEET`에 있다. |
+| `assets/title/title.room` | 그림 21장을 묶은 파일(0.70 MB). 켜자마자 보이는 화면이라 웹에서도 `index.pck`에 들어간다. |
+| `scripts/ui/TitleBaked.gd` | `TitleArt`의 세 층에 그림을 얹는다. 스위치가 꺼졌거나 파일이 없으면 `TitleArt`가 예전 그림을 그린다. |
+
+```
+export BAKE_RAW=<내 폴더>
+python tools/bake/title.py shoot                                          # 모두 굽는다. 카드를 혼자 쓰면 1분쯤 걸린다. --only wall,roof 처럼 고를 수 있다
+python tools/bake/title.py draft home sky,mid,+air:mid,wall,roof,agent <그림.jpg>   # 묶기 전에 겹쳐 본다. + 는 더하는 빛이다
+python tools/bake/title.py pack                                           # 현상 값과 칠만 바꿨으면 굽지 않고 이것만 돌린다
+python tools/map_shots.py run <폴더> --scene ui --only title,title_mode,title_tutor,title_patch --shards 2
+```
+
+1. 문의 등과 두 눈은 빛만 따로 구운 장이다. 그 등을 켠 화면에서 끈 화면을 뺀 값이라, 세기 1로 더하면 함께 구운 것과 같다. 등을 옮기면 그 등의 장(`door0`과 `core0`, `eye0` 따위)만 다시 굽는다.
+2. 글이 놓이는 데는 `calm`이 가라앉힌다. 메뉴는 제목 아래의 벽에, 모드의 설명은 문 앞의 길에, 새 소식은 옥상 바닥에 놓인다. 등을 밝게 했으면 PC와 폰의 사진에서 글과 바탕의 대비(4.5 이상)를 다시 잰다. 폰은 부제가 제목에 더 붙어 있어 먼저 모자란다.
+3. 자리(`TitleArt.HOME`, `DOORS_AT`, `BOARD_AT`, `DOOR_X`, `STREET_Y`)는 `Title.gd`가 글을 놓는 데 쓰므로 바꾸지 않는다. 바꾸면 `SHOTS`의 눈과 상자도 함께 바꾼다.
+4. 벽이나 제목이 달라지면 시작 그림(`assets/splash.png`)도 다시 뽑는다. 방법은 `tools/SplashShot.gd`의 첫머리에 있다. 두 그림이 다르면 켜지는 순간에 화면이 튄다.
+5. 스킬 트리 앞에 선 요원도 같은 묶음의 `back`이다. 표지(`tools/CoverShot.gd`)는 아직 예전 그림의 재료로 그린다.
+
 ## 야외와 지하의 재질과 부품
 
 막 1의 방 열셋과 튜토리얼 방을 지을 때 쓰는 재질과 얼룩과 하늘과 부품이다. 방을 짓는 사람은 이 절만 읽고 시작하면 된다. 그림을 나누는 규칙과 합격 기준과 여럿이 나눠 짓는 규칙은 `baked_rooms.md`에 있고, 방마다의 주광원과 그 방만의 물건은 `art_direction.md` 3.1의 표에 있다.
@@ -150,6 +192,7 @@ python tools/bake/bake.py seams freight_lift_0                           # 게�
 | `tools/bake/parts/Ruin.gd` | 철거 현장 |
 | `tools/bake/parts/Drill.gd` | 훈련장 |
 | `tools/bake/parts/Cool.gd` | 막 2의 냉각동과 응축실. `Common.gd`를 물려받는다. |
+| `tools/bake/parts/Power.gd` | 막 2의 변전소. 옥외의 고압 설비와 실내의 배전 설비가 들어 있고 `Common.gd`를 물려받는다. |
 | `tools/bake/parts/Night.gd` | 밤하늘과 먼 풍경 |
 | `tools/bake/gl/matter_street.comp`, `shape_street.comp` | 위의 부품이 쓰는 재질과 도형의 계산. 이 재질을 하나라도 쓴 방만 이 셰이더로 굽는다. |
 | `tools/bake/start_room.py` | 이 절에 적힌 토막으로 방의 첫 모습을 만든다. |
@@ -564,8 +607,33 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 | `slant(a, b, y0, y1, 재질, o)`, `walk(a, b, y, 난간 색)`, `arm_deck(x0, x1, y, 보의 x들, 보가 박힌 z)` | 비스듬히 선 벽 한 면, 벽을 따라 도는 점검 통로 한 토막, 벽이나 받침에서 뻗은 보가 드는 발판 |
 | `culvert(map, 등, 채움 빛, {piers, lamps, wet, tints, drains})`, `sump(map, 등, 채움 빛, [구덩이의 왼쪽, 오른쪽, 뒷벽], {piers, lamps, pools, valves})` | 바닥 밑이 물이 고이는 배수로인 것과, 덕트와 깊은 구덩이와 배수관이 이어지는 것 |
 | `tower(x0, x1, y0, foot, z0, z1, 칸, 색)`, `undercroft(map, 등, 채움 빛, {piers, lamps, valves})` | 먼 마당의 냉각탑, 바닥 밑의 통로 |
+| `water_box(lo, hi, foot, {cols, rows, split, door})`, `trunk(x0, y, z, r, 갈라지는 x, 두 끝, {gap, joints, slim})`, `lines([관의 점들], z, r, 앞 끝, {})`, `hold(x, y, z, r, 매단 높이)` | 관이 모이는 물상자, 둘로 갈라지는 굵은 관, 나란히 뻗는 가는 관 한 무리, 관을 매단 고리 |
+| `open_tank(x, z, r, 테, 수면, foot, {pool, bridge})`, `tank_room(map, 등, 채움 빛, {tanks, lids, pumps, drains})` | 물이 보이는 둥근 탱크, 바닥 밑의 물탱크실 |
+| `coil_bank(x0, x1, y0, 줄 수, z, {pitch, back, plates, head, gone, beads, glint})`, `pan(x0, x1, y, z0, z1, foot, {legs, depth})` | 층층이 쌓은 응축 코일과 그 밑의 물받이. `gone`에 관을 떼어 낸 자리를 적으면 그 틈으로 뒷벽이 보인다 |
+| `riser_deck(x, x0, x1, y, foot, head, z, r, 색)`, `rack(x, 관의 y들, z, r, top)`, `crossing(x0, x1, y, z0, z1, 난간 색, 기둥의 z들, low)` | 세움관에 얹은 발판, 여러 관을 거는 틀, 물 위를 건너 뒷벽으로 가는 점검 다리 |
+| `arm_lamp(자리, 벽, r, 세기, {feed})`, `strip_lamp(x, y0, y1, 벽, 세기)`, `sunk_lamp(자리, 바닥, 세기)` | 벽에서 뻗은 벽등, 세로로 선 형광등, 물속에 선 등 |
+| `gutter(map, 등, 채움 빛, {spouts, dry, lamps, flow})`, `cistern(map, 등, 채움 빛, {columns, wells, falls, pipes})` | 바닥 밑이 물이 흐르는 배수로인 것과, 기둥이 선 넓은 저수조인 것 |
 
-발판과 다리의 밑은 `Cool.SOLE`(0.7px)만큼 바닥에서 띄우고, 천장에 매단 것은 천장에서 그만큼 내린다. 바닥 속으로 묻으면 두 그림이 서로를 꿰뚫어 잘게 나뉜다. 바닥 밑은 세 방이 모두 다르다. 새 방을 지을 때 `undercroft`, `culvert`, `sump` 가운데 앞뒤 방과 다른 것을 고른다.
+발판과 다리의 밑은 `Cool.SOLE`(0.7px)만큼 바닥에서 띄우고, 천장에 매단 것은 천장에서 그만큼 내린다. 바닥 속으로 묻으면 두 그림이 서로를 꿰뚫어 잘게 나뉜다. 바닥 밑은 여섯 방이 모두 다르다. 새 방을 지을 때 `undercroft`, `culvert`, `sump`, `tank_room`, `gutter`, `cistern` 가운데 앞뒤 방과 다른 것을 고른다.
+
+잔잔한 물이 천장에 만드는 빛 그물은 `rig()`의 `glim`에 여덟째 값으로 1을 적으면 나온다. 적지 않으면 하수도처럼 흐르는 물의 잘게 갈라진 무늬가 된다. 물속의 등만으로 천장을 밝히면 유리 너머가 먼저 하얗게 타므로, 수면 바로 밑에 위를 보는 넓은 빛을 따로 둔다. 넓은 빛의 세기는 넓이로 나눈 값이라 1 안팎이면 넉넉하다.
+
+**변전소(`Power.gd`)**
+
+전선은 어디서 와서 어디로 가는지 눈으로 따라갈 수 있어야 하고, 전기가 흐르는 것은 모두 애자가 받친다. 설비를 짓는 함수가 단자의 자리를 돌려주므로 전선을 거기에 잇는다. 방 파일에서는 `const PowerParts: GDScript = preload("res://tools/bake/parts/Power.gd")`로 부른다. 옛 그림의 방이 `Power`라는 이름을 이미 쓰고 있다. 등의 색은 `PowerParts.WHITE`와 `PowerParts.TUBE`, 설비의 칠은 `CASE`, 철골은 `MAST`, 자기는 `GLAZE`다. 번쩍이는 것과 신호의 색은 게임의 장치만 쓴다.
+
+| 부르는 법 | 무엇 |
+|---|---|
+| `insulator(a, b, r, {to, pitch})`, `hang(걸이, 원반 수)`, `strain(a, 전선 쪽, 원반 수)` | 세워 쓰는 애자, 매달린 애자 줄, 전선을 당겨 잡는 애자 줄 |
+| `wire(a, b, 처짐, r, 두 가닥의 사이)`, `on_wire(a, b, 처짐, x)`, `span(a, b, 처짐, r, 안개)`, `lay(점들, r, 땅의 덩어리)` | 단자와 단자 사이의 전선, 그 전선 위의 한 점, 송전탑 사이의 먼 전선, 땅을 기는 케이블 |
+| `mast(x, y0, y1, z, 반 폭, 칸)`, `gantry(다리의 x들, z, top, foot, {beam, spikes})` | 엇살로 엮은 기둥, 문형 철구 |
+| `table(x0, x1, y, foot, 설비의 깊이들, 다리의 x들, 종류)`, `perch(x, top, foot, z)`, `control(x0, x1, foot, z, 높이, 축이 닿는 높이)` | 앞쪽이 점검 발판인 설비 가대, 설비 하나를 올리는 받침, 조작함 |
+| `disconnector(xa, xb, y, z, h, r)`, `breaker(x, y, z, 크기)`, `meter(x, y, z, 크기)`, `prop(x, y, z, top, r)`, `through(벽의 x, y, z, 길이, r, 쪽)` | 단로기, 차단기, 변류기, 도체를 받치는 애자, 벽을 뚫고 나온 부싱 |
+| `transformer(x0, x1, top, foot, z1, z0, {ribs, box, ladder, low})`, `radiator(x0, x1, y0, y1, z1, z0, {legs})`, `bushing(자리, 기울기, 길이, r)`, `oil_drum(x0, x1, y, z, r, 몸통의 윗면, 관의 x)`, `firewall(x0, x1, top, foot, z1, z0, 씨앗)` | 변압기의 몸통, 방열기, 부싱, 기름통, 방화벽 |
+| `gallery(x0, x1, y, 받침의 x들, 박힌 깊이)`, `wing(x0, x1, y, 벽의 x, 쪽)`, `bench(x0, x1, y, 배전반의 앞면, 까치발의 x들)` | 몸통이나 벽에 매인 발판, 벽의 옆면에서 내민 발판, 배전반 위에 얹은 발판 |
+| `bus_duct(x0, x1, y0, y1, z1, z0, foot, 기둥의 x들)`, `trough(x0, x1, y, 바닥 앞 끝의 z, {deep, many, fat, walls, split})` | 저압 모선의 덕트, 케이블이 층층이 얹힌 바닥 밑의 통로. 통로가 깊으면 `split`을 켜서 앞뒤 두 장에 담는다 |
+| `switchgear(칸의 경계들, top, foot, z1, z0, 칸마다의 글자, {glow, spill, group})`, `opened(x0, x1, top, 열린 데의 위, foot, z1, z0, 문짝의 끝, {lines, power, group})` | 배전반 한 묶음과, 케이블 칸의 문을 열어 둔 한 칸. 글자는 `w` 계기 창, `g` 둥근 계기, `p` 표시등, `v` 바람구멍, `n` 빈 칸이다 |
+| `tray(x0, x1, 밑면, z1, z0, 케이블들, 봉의 x들, 천장)`, `downpour(시작 x, 선반의 밑면, foot, z, 벽, 케이블들, 가로대들)` | 천장 밑의 케이블 선반, 선반에서 수직구로 쏟아지는 케이블 |
 
 **밤하늘과 먼 풍경(`Night.gd`)**
 
@@ -664,6 +732,8 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 치수는 [비계 한 단 2.0 m](https://scaffmag.com/scaffolders-resource/tube-fitting/independent-tied-scaffolds/), [울타리 높이 2.4 m와 눈 50 mm](https://www.spc.int/sites/default/files/tenderfiles/2022-12/Annex%20to%20Scope%20of%20Works%20-%20Fencing%20Specs.pdf), 궤간 1435 mm, [객차 19.5 x 3.12 x 3.8 m](https://en.wikipedia.org/wiki/Seoul_Metropolitan_Subway_rolling_stock), [볼류트 펌프의 케이싱](https://ksb.com/en-global/centrifugal-pump-lexicon/article/volute-casing-pump-1117514), [이동식 파쇄기의 몸](https://metso.com/globalassets/portfolio/lokotrack-lt-series/leaflet-lokotrack-lt106-product-spread-4298-11-23-en-agg.pdf)에서 가져왔다. 승용차, 침목, 승강장의 높이, 벽돌, 모래주머니의 크기는 출처를 찾지 못해 흔히 알려진 값을 썼다.
 
 냉각동은 도는 시설의 속이라 기계실과 발전소를 보고 지었다. 둥근 구멍을 콘크리트에 바로 뚫은 팬 자리와, 고칠 팬을 레일로 옆에 빼고 짝이 되는 팬을 들이는 방식은 [머지 강 밑 터널의 환기소](https://www.gracesguide.co.uk/Queensway_Tunnel)에서 가져왔다. 누운 통의 크기와 배열은 [개빈 발전소의 급수 가열기](https://people.ohio.edu/urieli/thermo/Applied/Chapt.7_11/SteamPlant/Gavin_pics/Closedfwheaters.html)를 보고 잡았다. 안장 하나는 붙박이고 다른 하나는 통이 더워져 늘어날 때 미끄러진다는 것은 [기술자들의 문답](https://eng-tips.com/threads/positioning-of-fixed-and-sliding-saddles-for-a-horizontal-shell-amp-tube-heat-exchanger.450163)의 요약에서 읽었다. 가위식 작업대, 점검창의 바람개비, 공기 탱크의 치수는 출처를 찾지 못해 흔히 알려진 모양을 썼다.
+
+응축실은 물이 모이고, 맺히고, 고이는 차례로 지었다. 바닥 밑의 저수조는 [휴스턴의 버펄로 바이유 지하 저수조](https://larryspeck.com/architecture/the-cistern-buffalo-bayou-park/)처럼 거의 어둡게 두고, 얕은 물이 가는 기둥을 되비쳐 높이가 두 배로 보이게 했다. 천장의 빛 그물이 곧은 줄무늬가 아니라 가늘고 또렷한 줄과 그 사이의 옅게 밝은 데로 이루어지는 것은 [물결이 빛을 접는 모양](https://atoptics.co.uk/fz776.htm)을 따랐다. 물이 관의 겉을 타고 층층이 흘러내리는 코일은 [보들로 냉각기](https://beerandbrewing.com/dictionary/nREEqtvPoT)와 증발식 응축기를, 유리로 옆을 막은 물길과 넘침 턱은 [실험용 개수로](https://armfield.co.uk/wp-content/uploads/2020/08/Armfield-Research-Flumes-2020.pdf)를 검색 결과의 요약으로 읽고 가져왔다. 물상자의 갈비와 관이 갈라지는 각은 출처를 찾지 못해 흔히 알려진 모양을 썼다.
 
 ### 아직 없는 부품
 

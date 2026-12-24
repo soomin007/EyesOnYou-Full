@@ -1,0 +1,8 @@
+{
+ "room": ["배전", 72, false, 3],
+ "control": ["제어실", 72, false, 3],
+ "breaker": ["차단기", 40, false, 1],
+ "t1": ["T1", 60, false, 4],
+ "t2": ["T2", 60, false, 4],
+ "t3": ["T3", 60, false, 4]
+}
