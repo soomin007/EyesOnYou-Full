@@ -38,6 +38,7 @@ func _ready() -> void:
 	_seen_before = GameState.seen_enemies.duplicate()
 	_blocked_before = GameState.persist_blocked
 	GameState.persist_blocked = true
+	ShaderWarm.warm_trial()              # 불이 꺼지는 순간에 실루엣의 셰이더를 컴파일하느라 멈추지 않게 한다
 	get_viewport().size_changed.connect(func() -> void:
 		if _card != null:
 			_filled.call())
