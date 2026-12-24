@@ -31,6 +31,8 @@ static var _lit: int = 0             # 지난 프레임에 채운 자리 수
 
 # 스스로 사그라드는 빛을 하나 켠다.
 static func flash(at: Vector2, col: Color, power: float, reach: float, secs: float = 0.2, height: float = 45.0, decay: float = 14.0) -> void:
+	if (Engine.get_main_loop() as SceneTree).paused:
+		return                 # 방은 멈춰 있다. 카드의 작은 무대(SkillScene)에서 쏜 불빛이 방의 벽에 묻지 않게 한다
 	if _flash.size() >= 24:
 		_flash.pop_front()
 	_flash.append([at, col, reach, height, power, 0.0, secs, decay])

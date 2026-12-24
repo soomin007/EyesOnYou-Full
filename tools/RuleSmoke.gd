@@ -2101,6 +2101,7 @@ func _map_finger_case() -> void:
 	for hand in [1, 0]:
 		OrientationGuard.set("_touch_cached", hand)
 		map = await _open_map(1)
+		GameState.seen_enemies = BestiaryData.all_ids()   # 적을 만난 뒤에는 "권장 스킬" 줄이 더 붙는다. 가장 빽빽한 모습으로 잰다.
 		var over: Array = []
 		for row in Loc.ready_langs():
 			var code: String = str((row as Array)[0])
