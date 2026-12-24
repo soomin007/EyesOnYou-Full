@@ -34,10 +34,10 @@ const HUT: float = -100.0           # 반입 관리실의 앞면
 const DOORS: Array = [[190.0, 170.0, 220.0], [404.0, 144.0, 160.0], [850.0, 144.0, 160.0], [1060.0, 144.0, 160.0]]
 const BOX: Vector2 = Vector2(120.0, 136.0)          # 트레일러 짐칸의 속 너비와 높이
 const BAYS: Array = [[86.0, 282.0], [320.0, 544.0], [576.0, 938.0], [972.0, 1290.0], [1310.0, 1440.0]]      # 벽 위의 가로로 긴 창. 창틀의 두 끝
-const PANE: Vector2 = Vector2(60.0, 140.0)          # 그 창의 위아래
+const PANE: Vector2 = Vector2(100.0, 180.0)         # 그 창의 위아래
 const POSTS: Array = [301.0, 560.0, 955.0]          # 벽 앞에 선 철골 기둥
 const SCREW: Vector2 = Vector2(1600.0, -600.0)      # 나선 컨베이어의 기둥
-const LAMP: Vector3 = Vector3(1940.0, 36.0, -420.0)          # 분류 구역의 고천장 등
+const LAMP: Vector3 = Vector3(1940.0, 100.0, -420.0)         # 분류 구역의 고천장 등
 const LINE: float = 250.0           # 분류선의 높이
 const CHUTES: Array = [1766.0, 1912.0, 2104.0]
 
@@ -64,8 +64,8 @@ func zones() -> Dictionary:
 		"sky": {"scale": 2.0, "spp": 16, "fog": 0.0, "fog_lights": 0, "clean": [], "far": 110000.0, "together": 1.0},
 		"far": {"scale": 2.6, "spp": 16, "fog": 0.0, "fog_lights": 0, "clean": [], "far": 40000.0, "together": 0.05},
 		"yard": {"scale": 1.8, "spp": 80, "far": 9000.0, "together": 0.011, "fog": 0.0002, "fog_lights": 0, "lights": G.YARD | G.FILL},
-		"mid": {"scale": 1.8, "spp": 80},
-		"near": {"scale": 1.7, "spp": 72},
+		"mid": {"scale": 1.7, "spp": 80},
+		"near": {"scale": 1.62, "spp": 72},
 		"low": {"scale": 1.2, "spp": 64},
 	}
 
@@ -115,12 +115,12 @@ func _sheet(tint: float = 1.0) -> Dictionary:
 # ── 바깥. 도크 문과 높은 창 너머의 야적장 ──────────────────────
 
 func _outside() -> void:
-	const FOOT: float = 272.0      # 먼 것들의 밑동. Night 의 자리는 카메라가 80 낮은 화면을 기준으로 적으므로, 이 방의 화면에서는 192 에 온다. 창턱 밑에 가린다
+	const FOOT: float = 410.0      # 먼 것들의 밑동. 서 있을 때는 창턱 밑에 가리고, 뛰어올라 창이 내려가도 건물의 아래층이 이어져 보인다
 	_in("far")
 	var night: RefCounted = Night.new(k, gy)
-	night.sky({"top": Color(0.0040, 0.0064, 0.0058), "low": Color(0.0104, 0.0146, 0.0127), "glow": Color(0.0125, 0.0128, 0.0096), "reach": 120.0, "clouds": 0.6, "horizon": 268.0})
-	night.city(-60.0, 1340.0, FOOT, 58.0, 108.0, 0.95, {"lit": 0.13, "power": 0.20, "seed": 9, "mist": 60.0, "haze": 0.14, "big": 1.35})
-	night.works(520.0, 900.0, FOOT, 118.0, 0.93, {"tanks": 2, "stacks": 2, "columns": 1, "sparks": 4, "seed": 21, "mist": 20.0, "haze": 0.04})
+	night.sky({"top": Color(0.0040, 0.0064, 0.0058), "low": Color(0.0104, 0.0146, 0.0127), "glow": Color(0.0125, 0.0128, 0.0096), "reach": 120.0, "clouds": 0.6, "horizon": 400.0})
+	night.city(-60.0, 1340.0, FOOT, 228.0, 298.0, 0.95, {"lit": 0.10, "power": 0.20, "seed": 9, "mist": 60.0, "haze": 0.14, "big": 1.35})
+	night.works(520.0, 900.0, FOOT, 312.0, 0.93, {"tanks": 2, "stacks": 2, "columns": 1, "sparks": 6, "seed": 21, "mist": 40.0, "haze": 0.04})
 	night.mirror(-3400.0, 4600.0, YARD, -9000.0, 0.4, 0)
 	_in("yard")      # 안개는 마당에만 깔린다. 먼 도시와 한 구역에 두면 도시가 안개에 다 묻혀 창에 밋밋한 띠만 남는다
 	k.solid(Vector3(-1900.0, YARD, -4200.0), Vector3(1440.0, YARD + 60.0, REAR - 2.0), Kit.M.ASPHALT, {"tint": Color(0.034, 0.036, 0.035), "b": Vector4(0.7, 0.5, 0.16, 0.16), "r": 0.6}, {"sides": "t", "look": "yard"})
@@ -129,10 +129,10 @@ func _outside() -> void:
 	# 마당 건너에 세워 둔 트레일러 한 대. 1번 문으로 옆모습이 보인다
 	_parked(36.0, YARD, -1150.0)
 	# 등주 둘. 머리는 높은 창으로 보이고, 왼쪽 것의 빛이 1번 문으로 들어온다
-	for e in [[-430.0, 34.0, -1500.0], [1210.0, 20.0, -1900.0]]:
+	for e in [[-430.0, 34.0, -1500.0], [1210.0, 66.0, -1900.0]]:
 		k.bar(Kit.S.CYL, Vector3(float(e[0]), float(e[1]) - 6.0, float(e[2]) - 14.0), Vector3(float(e[0]), YARD, float(e[2]) - 14.0), 5.0, 5.0, Kit.M.PLAIN, {"tint": Color(0.090, 0.098, 0.095), "takes": false})
 	p.flood(Vector3(-430.0, 34.0, -1500.0), Vector3(170.0, YARD - 40.0, -300.0), Vector2(26.0, 17.0), 2600.0, 26.0, 48.0, G.YARD, Cool.WHITE)
-	p.flood(Vector3(1210.0, 20.0, -1900.0), Vector3(560.0, YARD, -1300.0), Vector2(26.0, 17.0), 700.0, 30.0, 52.0, G.YARD, Cool.WHITE)
+	p.flood(Vector3(1210.0, 66.0, -1900.0), Vector3(560.0, YARD, -1300.0), Vector2(26.0, 17.0), 700.0, 30.0, 52.0, G.YARD, Cool.WHITE)
 	# 도크의 바깥벽에 달려 마당을 비추는 등. 세워 둔 트레일러의 옆면이 이 빛을 받는다
 	k.rect_light(Vector3(250.0, 330.0, REAR - 12.0), Vector3(12.0, 0.0, 0.0), Vector3(0.0, 7.0, 0.0), Vector3(-0.22, 0.30, -0.92).normalized(), Cool.WHITE, 900.0, 40.0, 62.0, G.YARD)
 
@@ -181,8 +181,12 @@ func _shell() -> void:
 	for i in gaps.size():
 		if i in [0, 4, 5, 6, 7, 8]:      # 속이 비쳐 보이는 구멍의 두 옆면
 			var g: Rect2 = gaps[i]
-			k.face(m, "r", Vector3(g.position.x - 40.0, g.position.y, REAR), Vector3(g.position.x, g.end.y, WALL))
-			k.face(m, "l", Vector3(g.end.x, g.position.y, REAR), Vector3(g.end.x + 40.0, g.end.y, WALL))
+			var foot: float = minf(g.end.y, SILL)
+			k.face(m, "r", Vector3(g.position.x - 40.0, g.position.y, REAR), Vector3(g.position.x, foot, WALL))
+			k.face(m, "l", Vector3(g.end.x, g.position.y, REAR), Vector3(g.end.x + 40.0, foot, WALL))
+			if g.end.y > SILL:      # 강판 밑의 콘크리트 턱은 다른 덩어리다
+				k.face(m + 2, "r", Vector3(g.position.x - 40.0, SILL, REAR), Vector3(g.position.x, g.end.y, WALL + 2.0))
+				k.face(m + 2, "l", Vector3(g.end.x, SILL, REAR), Vector3(g.end.x + 40.0, g.end.y, WALL + 2.0))
 	for e in BAYS:
 		var a: float = float(e[0])
 		var b: float = float(e[1])
@@ -205,8 +209,8 @@ func _shell() -> void:
 	_in("yard")
 	k.solid(Vector3(CORNER - 40.0, UP, DEEP), Vector3(CORNER - 36.4, YARD, REAR - 0.5), Kit.M.PLAIN, {"tint": Cool.PANEL * 0.5, "takes": false}, {"sides": "l"})
 	_in("near")
-	# 지붕. 서 있을 때는 보이지 않을 만큼 높다
-	k.solid(Vector3(-400.0, UP - 30.0, DEEP - 40.0), Vector3(3240.0, UP, EDGE), Kit.M.PLAIN, {"tint": Cool.PANEL * 0.4, "takes": false}, {"sides": "b"})
+	# 지붕. 서 있을 때는 보이지 않을 만큼 높고, 뛰어올라도 분류 구역의 저 안쪽만 보인다
+	k.solid(Vector3(CORNER - 36.0, UP - 30.0, DEEP - 40.0), Vector3(3240.0, UP, -540.0), Kit.M.PLAIN, {"tint": Cool.PANEL * 0.4, "takes": false}, {"sides": "b"})
 
 # ── 하역 도크 ──────────────────────────────────────────────
 
@@ -251,14 +255,14 @@ func _dock() -> void:
 	for at in [92.0, 284.0, 322.0, 486.0, 768.0, 932.0, 978.0]:
 		p.bollard(float(at), gy, WALL + 34.0, 34.0, 5.0, Color(0.150, 0.158, 0.150))
 	# 소화 본관. 왼쪽 끝 벽을 뚫고 들어와 벽을 따라가다가 모서리에서 지붕으로 올라간다
-	c.run([Vector3(16.0, 170.0, WALL + 40.0), Vector3(1448.0, 170.0, WALL + 40.0), Vector3(1448.0, UP, WALL + 40.0)], 5.4, {"tint": Color(0.110, 0.070, 0.054)})
+	c.run([Vector3(16.0, 199.0, WALL + 40.0), Vector3(1448.0, 199.0, WALL + 40.0), Vector3(1448.0, UP, WALL + 40.0)], 5.4, {"tint": Color(0.110, 0.070, 0.054)})
 	# 지게차를 충전하는 자리. 2번 문과 3번 문 사이의 벽에 충전기가 달려 있고, 지게차가 코드를 꽂은 채 서 있다
 	p.cabinet(Vector3(596.0, 480.0, WALL), Vector3(640.0, 560.0, WALL + 24.0), Cool.PANEL * 0.9)
 	k.card(WALL + 24.0)
 	for i in 3:
 		c.pilot(Vector3(606.0 + 9.0 * float(i), 492.0, WALL + 24.6), i < 2)
 	k.uncard()
-	p.conduit(Vector3(601.0, 140.0, WALL + 2.0), Vector3(601.0, 480.0, WALL + 2.0), 1.8)
+	p.conduit(Vector3(601.0, 188.0, WALL + 2.0), Vector3(601.0, 480.0, WALL + 2.0), 1.8)
 	c.forklift(612.0, gy, -196.0, 1.0)
 	p.sag(Vector3(606.0, 552.0, WALL + 24.0), Vector3(584.0, 566.0, -198.0), 22.0, 1.4)
 	# 빈 깔판 더미. 기둥 곁에 두 줄로 쌓여 있다
@@ -325,7 +329,7 @@ func _far_full(j: int, i: int) -> float:
 # ── 랙과 방화벽 ────────────────────────────────────────────
 
 func _racks() -> void:
-	c.rack_deep(RACK.x, RACK.y, gy, 176.0, -1240.0, FRONT, [600.0, 536.0, 472.0, 408.0, 344.0, 280.0, 226.0], "lr", _full, {"rows": 4, "seed": 5})
+	c.rack_deep(RACK.x, RACK.y, gy, 176.0, -1240.0, FRONT, [600.0, 536.0, 472.0, 408.0, 344.0, 280.0, 226.0], "lr", _full, {"rows": 4, "seed": 5, "cap": true})
 	# 랙이 늘어선 다음 칸과 나누는 방화벽. 지게차가 드나드는 큰 셔터는 닫혀 있고, 사람은 그 옆의 문으로 나간다
 	var m: int = k.masses.size()
 	c.wall_with(FIRE, 2818.0, UP, gy, -16.0, Kit.M.CONCRETE, _conc(0.92, 150.0), [GATE], 60.0)
@@ -357,10 +361,40 @@ func _exit() -> void:
 
 func _stains() -> void:
 	const PAINT_W: Color = Color(0.300, 0.330, 0.310)
+	const WET: Color = Color(0.060, 0.066, 0.060)
+	const RUSTY: Color = Color(0.120, 0.082, 0.060)
+	# 1번 문으로 들이친 빗물. 문턱에서 안쪽으로 갈수록 잦아든다
+	for e in [[206.0, -270.0, 78.0, 20.0], [160.0, -228.0, 44.0, 13.0], [248.0, -206.0, 30.0, 9.0], [118.0, -262.0, 26.0, 9.0]]:
+		k.mark(Kit.K.POOL, Vector3(float(e[0]), gy, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color.BLACK, 1.0)
+	# 지게차가 다닌 길. 트레일러에서 나와 옆으로 꺾어 굴림대 쪽으로 간다
+	for e in [[834.0, -206.0, 74.0, 90.0], [868.0, -200.0, 70.0, 90.0], [398.0, -214.0, 60.0, 90.0], [990.0, -128.0, 118.0, 4.0], [1000.0, -152.0, 106.0, 3.0], [1470.0, -132.0, 70.0, 2.0], [2540.0, -330.0, 210.0, 88.0], [2574.0, -330.0, 210.0, 88.0], [2690.0, -40.0, 50.0, 0.0]]:
+		k.mark(Kit.K.TYRE, Vector3(float(e[0]), gy, float(e[1])), Vector2(float(e[2]), 6.0), Kit.F.TOP, Color.BLACK, 0.6, Vector4(3.4, 0.0, 0.0, 0.0), float(e[3]))
+	k.mark(Kit.K.OIL, Vector3(618.0, gy, -168.0), Vector2(48.0, 17.0), Kit.F.TOP, Color.BLACK, 0.7)
+	k.mark(Kit.K.OIL, Vector3(1330.0, gy, -56.0), Vector2(34.0, 9.0), Kit.F.TOP, Color.BLACK, 0.5)
+	k.mark(Kit.K.STRIPE, Vector3(700.0, gy, -250.0), Vector2(420.0, 2.2), Kit.F.TOP, Color(0.34, 0.36, 0.34), 0.62)      # 문 앞을 비워 두라는 흰 선
+	for x in [2470.0, 2628.0]:      # 랙 옆 통로의 흰 선
+		k.mark(Kit.K.STRIPE, Vector3(float(x), gy, -660.0), Vector2(560.0, 2.4), Kit.F.TOP, Color(0.34, 0.36, 0.34), 0.55, Vector4.ZERO, 90.0)
+	# 창틀의 귀퉁이와 배관의 고정쇠에서 흘러내린 물 자국
+	for e in [[92.0, 222.0, 11.0, 38.0], [540.0, 236.0, 13.0, 54.0], [934.0, 220.0, 9.0, 38.0], [1286.0, 238.0, 12.0, 58.0]]:
+		k.mark(Kit.K.RUN, Vector3(float(e[0]), float(e[1]), WALL), Vector2(float(e[2]), float(e[3])), Kit.F.WALL, WET, 0.75, Vector4(5.0, 0.4, 0.0, 0.0))
+	for e in [[330.0, 230.0, 7.0, 32.0], [1180.0, 244.0, 8.0, 44.0]]:
+		k.mark(Kit.K.RUN, Vector3(float(e[0]), float(e[1]), WALL), Vector2(float(e[2]), float(e[3])), Kit.F.WALL, RUSTY, 0.6, Vector4(4.0, 0.2, 0.0, 0.0))
+	k.mark(Kit.K.SOOT, Vector3(1361.0, 372.0, WALL), Vector2(52.0, 58.0), Kit.F.WALL, Color(0.040, 0.044, 0.042), 0.40)      # 공조기 위로 그을린 자국
+	# 콘크리트 턱의 긁힌 자국과 젖은 밑단
+	for e in [[338.0, 566.0, 16.0, 20.0], [700.0, 560.0, 40.0, 22.0], [1110.0, 572.0, 22.0, 18.0]]:
+		k.mark(Kit.K.SCUFF, Vector3(float(e[0]), float(e[1]), WALL + 2.0), Vector2(float(e[2]), float(e[3])), Kit.F.WALL, Color(0.070, 0.074, 0.070), 0.75)
+	k.mark(Kit.K.DAMP, Vector3(74.0, 578.0, WALL + 2.0), Vector2(52.0, 30.0), Kit.F.WALL, Color.BLACK, 0.85)
+	k.mark(Kit.K.BLEACH, Vector3(60.0, 540.0, WALL + 2.0), Vector2(34.0, 26.0), Kit.F.WALL, Color(0.40, 0.42, 0.40), 0.35, Vector4(6.0, 0.0, 0.0, 0.0))
+	# 방화벽. 셔터 위와 모서리에 오래 흘러내린 자국이 있다
+	k.mark(Kit.K.RUN, Vector3(2656.0, 180.0, -16.0), Vector2(16.0, 250.0), Kit.F.WALL, WET, 0.70, Vector4(6.0, 0.4, 0.0, 0.0))
+	k.mark(Kit.K.RUN, Vector3(2806.0, 230.0, -16.0), Vector2(20.0, 130.0), Kit.F.WALL, WET, 0.60, Vector4(6.0, 0.4, 0.0, 0.0))
+	k.mark(Kit.K.DAMP, Vector3(2930.0, 20.0, -16.0), Vector2(60.0, 210.0), Kit.F.WALL, Color.BLACK, 0.7)
+	k.mark(Kit.K.SCUFF, Vector3(2654.0, 560.0, -16.0), Vector2(12.0, 36.0), Kit.F.WALL, Color(0.070, 0.074, 0.070), 0.8)
+	k.mark(Kit.K.SCUFF, Vector3(2734.0, 566.0, -45.0), Vector2(58.0, 26.0), Kit.F.WALL, Color(0.060, 0.064, 0.060), 0.6)
 	for i in DOORS.size():
-		k.letters(str(i + 1), Vector3(float(DOORS[i][0]), 220.0, WALL), 58.0, Kit.F.WALL, PAINT_W, 0.86)
+		k.letters(str(i + 1), Vector3(float(DOORS[i][0]), 231.0, WALL), 45.0, Kit.F.WALL, PAINT_W, 0.86)
 	k.letters("a", Vector3(2734.0, 250.0, -16.0), 128.0, Kit.F.WALL, PAINT_W, 0.80)
-	k.letters("dock", Vector3(690.0, 262.0, WALL), 36.0, Kit.F.WALL, PAINT_W, 0.80)
+	k.letters("dock", Vector3(690.0, 284.0, WALL), 36.0, Kit.F.WALL, PAINT_W, 0.80)
 	k.letters("office", Vector3(1261.0, 497.0, HUT), 21.0, Kit.F.WALL, PAINT_W, 0.90)
 
 # ── 빛 ─────────────────────────────────────────────────────
@@ -370,12 +404,12 @@ func _lights() -> void:
 	# 짐칸에서 되비쳐 도크의 바닥에 깔리는 빛
 	k.rect_light(Vector3(850.0, 540.0, WALL - 40.0), Vector3(56.0, 0.0, 0.0), Vector3(0.0, 54.0, 0.0), Vector3(0.0, 0.30, 1.0), Cool.WHITE, 9.0, 60.0, 88.0, G.TAIL)
 	# 이름을 비추는 형광등 하나. 다른 등은 모두 문에 달려 있다
-	c.wall_tube(Vector3(690.0, 224.0, WALL + 36.0), 46.0, WALL, 42.0, {"group": G.DOCK, "feed": 48.0, "way": Vector3(0.0, 0.90, -0.44)})
+	c.wall_tube(Vector3(690.0, 246.0, WALL + 36.0), 46.0, WALL, 42.0, {"group": G.DOCK, "feed": 40.0, "way": Vector3(0.0, 0.90, -0.44)})
 	c.wall_tube(Vector3(2734.0, 356.0, 4.0), 30.0, -16.0, 16.0, {"group": G.DOCK, "feed": 34.0, "way": Vector3(0.0, 0.94, -0.34)})
 	# 분류 구역의 고천장 등
-	c.highbay(LAMP, 32.0, 380.0, UP, {"group": G.HALL, "inner": 44.0, "outer": 66.0})
+	c.highbay(LAMP, 32.0, 300.0, UP, {"group": G.HALL, "inner": 44.0, "outer": 66.0})
 	_in("mid")
-	c.highbay(Vector3(1690.0, 20.0, -1090.0), 30.0, 120.0, UP, {"group": G.FAR})
+	c.highbay(Vector3(1690.0, 34.0, -1090.0), 30.0, 120.0, UP, {"group": G.FAR})
 	c.highbay(Vector3(2535.0, 40.0, -1130.0), 28.0, 90.0, UP, {"group": G.FAR, "inner": 40.0, "outer": 62.0})
 	_in("near")
 	c.fill(-200.0, 3200.0, 150.0, 0.29, {"group": G.FILL, "col": Color(0.90, 1.0, 0.95)})
