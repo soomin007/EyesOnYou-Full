@@ -79,6 +79,7 @@ const ORDER: Array = [
 	"scripts/ui/PausePage.gd",
 	"scripts/night/NightLamp.gd",
 	"scripts/night/NightCues.gd",
+	"scripts/VeilSight.gd",
 	"scripts/ui/HeartRow.gd",
 	"scripts/ui/HealShardPips.gd",
 	"scripts/PlaygroundOverlay.gd",
@@ -136,7 +137,6 @@ const ORDER: Array = [
 	"scripts/BulletTrap.gd",
 	"scripts/DisguisedSpike.gd",
 	"scripts/LaserTripwire.gd",
-	"scripts/VeilSight.gd",
 	"scripts/Player.gd",
 ]
 

@@ -407,7 +407,7 @@ func _look(delta: float) -> void:
 			# 남이 그려 넣은 윤곽(StageNight). 들통나면 보라로 물들며 찢긴다
 			var torn: float = en.get_meta("forged")
 			col = col.lerp(RIVAL, minf(torn * 4.0, 1.0))
-			broken = maxf(broken, torn)
+			broken = maxf(broken, maxf(torn, float(en.get_meta("sway", 0.0))))
 			alpha *= 1.0 - smoothstep(0.55, 1.0, torn)
 		if alpha <= 0.01:
 			_lose(rig)

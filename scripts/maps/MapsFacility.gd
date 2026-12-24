@@ -388,28 +388,37 @@ static func _control_anteroom() -> Dictionary:
 			{"pos": Vector2(1350, 460), "w": 180.0},
 			{"pos": Vector2(1900, 470), "w": 180.0},
 		],
-		# 묻는 것: 저 사람은 정말 나를 못 보았는가. 첫 경비(900)는 딴청을 부리고, 다음 경비(1310)는 정말로 등을 돌리고 있다.
-		"enemies": {
-			"patrol": [
-				{"pos": Vector2(1310, 438.0), "face": 1, "post": true},
-				{"pos": Vector2(1640, 600.0), "face": -1},
+		"enemies": {},
+		"night": {
+			"acts": [
+				{"x": 0.0,    "start": Vector2(140.0, 600.0)},
+				{"x": 900.0,  "start": Vector2(880.0, 600.0)},
+				{"x": 1540.0, "start": Vector2(1530.0, 600.0)},
 			],
-			"sniper": [Vector2(1900, 438.0)],
-			"drone":  [], "bomber": [], "shield": [{"pos": Vector2(2060, 600.0), "face": -1}],
+			"crew": [2, 3, 4],
+			"lamps": [
+				{"act": 0, "pos": Vector2(438.0, 388.0), "wide": Vector2(236.0, 640.0), "foot": 600.0, "bare": false},
+				{"act": 0, "pos": Vector2(850.0, 388.0), "wide": Vector2(692.0, 1008.0), "foot": 600.0, "bare": false},
+				{"act": 1, "pos": Vector2(1178.0, 388.0), "wide": Vector2(1056.0, 1300.0), "foot": 600.0, "bare": false},
+				{"act": 2, "pos": Vector2(1638.0, 330.0), "wide": Vector2(1562.0, 1715.0), "foot": 600.0, "bare": false},
+			],
+			"guards": [
+				# ① 거짓 하나와 등을 돌린 주인
+				{"act": 0, "pos": Vector2(470.0, 600.0), "face": -1, "post": true, "forged": true, "of": [1]},
+				{"act": 0, "pos": Vector2(850.0, 600.0), "face": 1, "post": true},
+				# ②
+				{"act": 1, "pos": Vector2(1120.0, 600.0), "face": 1, "post": true, "forged": true, "of": [3]},
+				{"act": 1, "pos": Vector2(1340.0, 600.0), "face": -1, "range": 80.0},
+				{"act": 1, "pos": Vector2(1310.0, 448.0), "face": 1, "post": true},
+				# ③
+				{"act": 2, "pos": Vector2(1800.0, 600.0), "face": -1, "post": true, "forged": true, "of": [8]},
+				{"act": 2, "pos": Vector2(1870.0, 600.0), "face": -1, "post": true, "forged": true, "of": [9]},
+				{"act": 2, "pos": Vector2(1940.0, 600.0), "face": -1, "post": true, "forged": true, "of": [10]},
+				{"act": 2, "pos": Vector2(1900.0, 446.0), "face": -1, "range": 55.0},
+				{"act": 2, "pos": Vector2(2080.0, 600.0), "face": -1, "range": 50.0},
+				{"act": 2, "pos": Vector2(2190.0, 600.0), "face": -1, "range": 40.0},
+			],
 		},
-		"feigns": [
-			{"pos": Vector2(900, 600.0)},
-		],
-		# 완주한 횟수가 홀수인 판의 자리(StageWaves._deceit_slots). 첫 판을 외운 사람은 900만 넘기면 그다음에 등을 돌린 사람은
-		# 진짜라고 믿고, 비어 있던 1000~1250을 달려 발판으로 뛰어오른다. 그 도움닫기 자리에 선다.
-		# 정말로 등을 돌린 발판 위의 경비와 한 화면에 나란히 보이므로, 지직거리는 쪽이 누구인지 견주어 알 수 있다.
-		# 발판의 위나 바로 밑에는 두지 않는다. 뛰어오르거나 내려서자마자 홱 돌아서면 피할 틈이 없다.
-		"feigns_alt": [
-			{"pos": Vector2(1140, 600.0)},
-		],
-		# 비틀기: 방패병이 앞을 막고 저격수가 겨누는 동안, 다 살폈다고 믿은 뒤쪽에서 나온다.
-		# 앞에 경비만 있으면 멀리서 쓰러뜨리고 걸어가 버린다. 뒤에서 쏘는 탄은 걷는 요원을 따라잡지 못한다.
-		"ambushes": [{"x": 1480.0, "enemies": {"patrol": [Vector2(1180, 600), Vector2(1100, 600)]}}],
 		"rewards": {
 			"xp_orbs":    [Vector2(1405, 430.0)],   # 등 돌린 경비의 눈앞
 			"hp_pickups": [],

@@ -11,6 +11,7 @@ render_mode blend_premul_alpha;
 // 다르게 밀려 카메라가 지나갈 때 열리고 닫힌다. 평면은 눈이 옮겨 가도 늘고 기울기만 하므로 이렇게 놓은 면은 진짜 원근과 똑같다.
 
 #include "res://assets/shaders/fx_light.gdshaderinc"
+#include "res://assets/shaders/night_panels.gdshaderinc"
 
 const int FLOOR = 1;                      // 사람이 딛는 바닥. 발밑 그림자를 받는다
 const int FAR = 2;                        // 먼 홀. 고인 안개가 천천히 흐른다
@@ -340,6 +341,11 @@ void fragment() {
 			if (lamp_n + torch_n > 0) {
 				float k = relit(at);
 				bright = mix(c, c * vec3(1.16, 1.06, 0.90), k);
+				kept = max(kept, k);
+			}
+			if (panel_n > 0) {
+				float k = panels(at);
+				bright = mix(bright, c * vec3(0.92, 1.04, 1.14), k);
 				kept = max(kept, k);
 			}
 			c = mix(bright, vec3(0.125, 0.155, 0.205) * min(l * 1.25 + 0.02, 0.55), lights_out * (1.0 - kept));

@@ -38,6 +38,7 @@ var skills: NightSkills = NightSkills.new(self)
 var aim: VeilAim = null
 var torch: NightTorch = null         # 요원의 손전등
 var marks: NightMarks = null
+var stolen: NightStolen = null       # 주인이 따로 있는 거짓 윤곽
 var now: int = 0                     # 지금 만남
 var falls: int = 0                   # 쓰러진 횟수
 var clock: float = 0.0               # 방에 들어와 지난 시간. 끝 화면에 적는다
@@ -85,7 +86,7 @@ func ready_room() -> void:
 		for key in GameState.night_told:
 			_told[str(key)] = true
 	for d in _plan.get("lamps", []):
-		lamps.append(NightLamp.hang(host, d))
+		lamps.append(NightScreen.hang_wide(host, d) if d.has("wide") else NightLamp.hang(host, d))
 	_lines = host.dark._build_lines()
 	host.add_child(_lines)
 	if BakedRoom.live == null:
@@ -116,6 +117,7 @@ func open_room() -> bool:
 	_downed.fill(false)
 	for i in all.size():
 		_post(i)
+	stolen = NightStolen.lay(self, all)
 	_plant()
 	skills.reset(host.player as Player)
 	_keep(host.player as Player)
@@ -294,6 +296,8 @@ func tick(delta: float) -> void:
 	_carry(p, delta)
 	_light_bodies(p, delta)
 	_find_bodies(p)
+	if stolen != null:
+		stolen.tick(delta, p)
 	_tear(p, delta)
 	_lead_camera(p, delta)
 	_score(delta)
