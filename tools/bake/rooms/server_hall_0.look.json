@@ -1,0 +1,43 @@
+{
+ "exposure": 2.2,
+ "white": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "cool": [
+  0.97,
+  0.99,
+  1.04
+ ],
+ "warm": [
+  1.02,
+  1.0,
+  0.97
+ ],
+ "lift": 0.012,
+ "open": 0.9,
+ "halo": 0.12,
+ "halo_from": 1.0,
+ "halo_top": 7.0,
+ "sharp": 0.5,
+ "layers": {
+  "beam": {
+   "gain": 0.8
+  },
+  "mid": {
+   "sharp": 0.3
+  },
+  "lane": {
+   "halo": 1.2,
+   "halo_from": 0.1,
+   "halo_top": 1.0,
+   "sharp": 0.3
+  },
+  "lit": {
+   "halo": 1.7,
+   "halo_from": 0.04,
+   "halo_top": 1.0
+  }
+ }
+}

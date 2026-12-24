@@ -45,6 +45,7 @@ const FILES: Dictionary = {
 	"rooms/perimeter_0": [2482282, "cb5f66e9"],
 	"rooms/pump_station_0": [1677876, "b364dcb5"],
 	"rooms/rooftops_0": [2417516, "6c0f89d2"],
+	"rooms/server_hall_0": [576320, "73d8ba32"],
 	"rooms/sewers_0": [1246630, "e158d3dc"],
 	"rooms/sewers_1": [1934164, "e3c89289"],
 	"rooms/substation_0": [2118588, "a4b15656"],
