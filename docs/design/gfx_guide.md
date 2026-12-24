@@ -655,7 +655,7 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 | `chute(x, w, y0, z0, y1, z1, {legs, foot, high, steel})`, `slide(a, b, z0, z1, {legs, foot, high})`, `sorter(x0, x1, y, z0, z1, {legs, foot})`, `spiral(x, z, r, y0, y1, foot, 바퀴 수)` | 앞으로 내려오는 활송대, 옆으로 내려오는 활송대, 높이 지나는 분류선, 짐을 돌려 올리는 나선 컨베이어 |
 | `sleeves(y, top, 봉의 x들)` | `hung` 으로 매단 발판의 봉에 씌우는 밝은 관. 뒤가 어두워 봉이 묻히는 자리에 쓴다 |
 | `roll_gate(x0, x1, y0, foot, z, 막의 아래 끝, {bars, box, motor, slat, round, groove})`, `seven(숫자, 자리, 키, 색, 세기)` | 막이 통에 감기는 큰 문, 계근대의 숫자판. 화면을 크게 차지하는 문은 `slat` 과 `groove` 로 띠를 넓히고 골을 밝힌다 |
-| `forklift(x, foot, z, dir)`, `roll_cage(x, foot, z)`, `wrapper(x, foot, z)`, `hang_sign(낱말, x, y, z, 천장)` | 지게차, 철망 수레, 깔판을 비닐로 감는 기계, 통로의 이름을 적은 매단 판 |
+| `forklift(x, foot, z, dir)`, `roll_cage(x, foot, z)`, `wrapper(x, foot, z)`, `hang_sign(낱말, x, y, z, 천장, {half, board, ink})` | 지게차, 철망 수레, 깔판을 비닐로 감는 기계, 통로의 이름을 적은 매단 판 |
 | `desk_room(창의 네모, z, foot, {deep, power, flip, left, right})` | 창 너머의 작은 사무실. 따로 선 집에 넣을 때는 `left`와 `right`로 집보다 좁게 줄인다 |
 | `gantry(x0, x1, y, foot, 기둥의 x들, 기둥의 앞면, 사다리의 x)`, `rolling(x0, x1, y, foot)` | 컨베이어 뒤에 선 두 기둥이 드는 점검 발판, 바퀴 달린 작업대 |
 | `pit_lip(구덩이의 끝, gy, 바닥이 이어지는 쪽, 바닥의 앞 끝)` | 컨베이어 끝의 흰 실금을 덮는 판. 그 자리에 실금이 보일 때만 쓴다 |
@@ -674,9 +674,9 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 | `blanked(x, y, z, 반 크기, 덕트의 아랫면, 큰 덕트의 y)`, `stub_rack(x0, x1, y, foot, 관들)`, `severed(map, 등, 채움 빛, 다발들, {piers, lamps})` | 막아 버린 덕트 구멍, 잘라 낸 배관의 토막을 얹은 받침 발판, 잘린 전선 다발이 늘어진 바닥 밑의 통로 |
 | `balcony(x0, x1, y, foot, 벽, 당김봉의 높이)`, `paint_tower(x0, x1, y, foot, z0, z1)` | 관측창 앞에 놓인 보도 한 토막, 칠하던 사람이 딛던 바퀴 달린 비계 |
 | `queue_rail(기둥의 x들, foot, z)`, `bench(x, 자리의 수, foot, z, 색, 떨어져 나간 자리들)`, `counter(x0, x1, foot, z0, z1, 세기, 빛 묶음)` | 줄을 세우는 난간, 기다리는 의자, 유리 없는 접수대 |
-| `glass_booth(x0, x1, z, 깊이, foot, 천장, Vector2(속의 등, 처마 밑의 등), 빛 묶음)` | 방탄 유리를 끼운 검문 부스. 창의 네모를 돌려준다. 유리에 비친 등은 방 파일의 `beams()`로 그 네모에 비스듬히 건다 |
+| `glass_booth(x0, x1, z, 깊이, foot, 천장, Vector2(속의 등, 처마 밑의 등), 빛 묶음)` | 방탄 유리를 끼운 검문 부스. 창의 네모를 돌려준다. 유리는 맞은 자국 둘로 알린다. 속의 등을 9보다 밝히면 자국이 묻힌다 |
 | `scanner(x0, x1, foot, z0, z1, 빛 묶음)`, `photo_spot(x, foot, 벽, 세기, 빛 묶음, 바닥 번호)` | 가방을 들여다보는 기계, 얼굴을 찍는 자리 |
-| `embrasure(벽에 뚫은 네모, z, 벽의 살갗, 한 단의 깊이, 세기, 빛 묶음)` | 두꺼운 벽에 계단으로 깎아 낸 감시 틈. 속의 작은 네모를 돌려준다 |
+| `embrasure(벽에 뚫은 네모, z, 벽의 살갗, 한 단의 깊이, 세기, 빛 묶음)` | 두꺼운 벽에 계단으로 깎아 낸 감시 틈. 속의 작은 네모를 돌려준다. 벽 자체에 뚫은 첫 구멍의 두 옆과 밑은 벽을 지은 쪽이 `k.face`로 굽는다 |
 | `pylon(x0, x1, y, foot, 기둥의 반 너비, 엇가새)`, `ledge(x0, x1, y, 벽, 받침들, {dim, drop, lean, foot})` | 두 기둥이 드는 감시 보도, 벽에서 내민 콘크리트 턱 |
 | `steel_door(x, foot, z, 반 너비, 키, 색)`, `cctv(자리, 바라보는 쪽)` | 여닫이 철문, 감시 카메라 |
 | `troffer(x, y, z, 반 크기, 세기, 빛 묶음, 판의 밝기)`, `cove(x0, x1, y, 벽, 세기, 빛 묶음)`, `footing(map, 등, 채움 빛, 기둥들, {lamps, stop, thick})` | 천장에 박은 네모난 등, 벽을 훑는 홈 조명, 앞으로 갈수록 굵어지는 바닥 밑의 기초 |

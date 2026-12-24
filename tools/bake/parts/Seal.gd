@@ -400,20 +400,23 @@ func counter(x0: float, x1: float, foot: float, z0: float, z1: float, power: flo
 	post(sx, foot - 2.6, foot - SOLE, z0 - 22.0, 7.0, SHEET * 0.4, Kit.M.PLAIN)
 	k.uncard()
 
-# 유리에 맞고 멈춘 총알의 자국. 흰 금이 사방으로 뻗었지만 뚫리지는 않았다.
+# 유리에 맞고 멈춘 총알의 자국. 가운데는 으스러져 하얗고 흰 금이 사방으로 뻗었지만 뚫리지는 않았다. 금을 뒤보다 어둡게 그리면 벌레로 읽힌다.
 func _star(at: Vector3, r: float) -> void:
 	var d: RandomNumberGenerator = dice(at)
-	disc(at, r * 0.17, 0.4, Kit.M.PLAIN, {"tint": Color(0.52, 0.58, 0.55), "takes": false})
+	var keep: int = k.kind
+	k.kind = Kit.LENS
+	disc(at, r * 0.17, 0.4, Kit.M.GLOW, {"tint": TUBE, "b": Vector4(0.80, 0.0, 0.0, 0.0), "takes": false})      # 으스러진 유리는 앞뒤의 빛을 모두 흩어 제가 빛나는 것처럼 보인다
 	var a: float = d.randf_range(0.0, 1.0)
 	while a < TAU:
 		var dir := Vector3(cos(a), sin(a), 0.0)
-		rod(at + dir * r * 0.12, at + dir * r * d.randf_range(0.38, 1.0), 0.42, Color(0.36, 0.41, 0.385), Kit.M.PLAIN, {"takes": false})
+		rod(at + dir * r * 0.12, at + dir * r * d.randf_range(0.38, 1.0), 0.42, TUBE, Kit.M.GLOW, {"b": Vector4(0.62, 0.0, 0.0, 0.0), "takes": false})
 		a += d.randf_range(0.36, 0.74)
+	k.kind = keep
 
 # 방탄 유리로 앞을 막은 검문 부스. 속의 바닥이 반 걸음 높아서 앉은 사람의 눈이 앞에 선 사람의 눈과 만난다. 불은 켜져 있고 의자는 비어 있다.
 # 앞으로 나온 처마 밑의 등이 앞에 선 사람을 비춘다.
 # x0~x1 은 겉의 두 옆, z 는 앞면, deep 은 앞뒤 길이, foot 은 바닥, up 은 전선관이 올라가 닿는 천장이다. power 는 [속의 등, 처마 밑의 등]이고 속은 zone 을 mid 로 바꿔 짓는다.
-# 창의 네모를 돌려준다. 유리에 비친 등은 방 파일의 beams() 로 그 네모에 비스듬히 건다.
+# 창의 네모를 돌려준다. 유리는 그릴 것이 없어서 맞은 자국으로 알린다. 유리에 비친 등을 빛줄기로 걸면 초록 얼룩이나 막대로 읽힌다.
 func glass_booth(x0: float, x1: float, z: float, deep: float, foot: float, up: float, power: Vector2, group: int) -> Rect2:
 	const SHELL: float = 11.0
 	var skin_: Dictionary = {"tint": MACHINE * 1.45, "wear": 0.32, "r": 1.4, "b": Vector4(0.5, 0.0, 0.0, 1.0), "takes": true, "seed": 51}
@@ -439,8 +442,8 @@ func glass_booth(x0: float, x1: float, z: float, deep: float, foot: float, up: f
 	var b: float = lerpf(win.position.x, win.end.x, 0.73)
 	sash(win.position.x, win.end.x, win.position.y, win.end.y, z, [a, b], [], {"wide": 7.0, "deep": 13.0, "tint": MACHINE * 1.3})
 	k.card(z - 4.0)
-	_star(Vector3(lerpf(a, b, 0.17), lerpf(win.position.y, win.end.y, 0.36), z - 3.6), 12.0)
-	_star(Vector3(lerpf(a, b, 0.29), lerpf(win.position.y, win.end.y, 0.55), z - 3.6), 7.0)
+	_star(Vector3(lerpf(a, b, 0.17), lerpf(win.position.y, win.end.y, 0.36), z - 3.6), 14.0)
+	_star(Vector3(lerpf(a, b, 0.29), lerpf(win.position.y, win.end.y, 0.55), z - 3.6), 8.0)
 	k.uncard()
 	# 서류를 밀어 넣는 서랍과 말하는 구멍
 	var cx: float = lerpf(a, b, 0.5)
@@ -584,7 +587,7 @@ func photo_spot(x: float, foot: float, wall: float, power: float, group: int, gr
 		for t in [-1.0, 0.0, 1.0]:
 			rod(Vector3(at.x, foot - 17.0, at.z), Vector3(at.x + 13.0 * float(t), foot - 1.0, at.z + (9.0 if float(t) == 0.0 else -5.0)), 0.9, DEEP * 1.5, Kit.M.PLAIN)
 		k.uncard()
-		k.rect_light(at + aim * 7.0, side * 12.0, aim.cross(side).normalized() * 12.0, aim, WHITE, power, 38.0, 62.0, group)
+		k.rect_light(at + aim * 7.0, side * 12.0, aim.cross(side).normalized() * 12.0, aim, WHITE, power, 24.0, 43.0, group)
 	# 사진기를 얹은 기둥. 막을 바라본다
 	var cz: float = wall + 132.0
 	k.card(cz)
@@ -593,13 +596,13 @@ func photo_spot(x: float, foot: float, wall: float, power: float, group: int, gr
 	base(Vector3(x + 22.0, foot - SOLE, cz), 7.0, DEEP * 1.4)
 	k.uncard()
 
-# 두꺼운 벽에 낸 감시 틈. 벽을 속으로 갈수록 좁게 계단으로 깎았고 그 끝에 두꺼운 유리 한 줄이 있다. 불빛이 칼날처럼 바닥에 눕는다.
-# g 는 벽의 앞면에 난 구멍이고, 벽은 부르는 쪽이 wall_with 로 g 를 뚫어 짓는다. step 은 한 단의 깊이다.
+# 두꺼운 벽에 낸 감시 틈. 벽을 속으로 갈수록 좁게 계단으로 깎았고 그 끝에 쇠살로 나눈 두꺼운 유리가 있다. 위에서 내려 닫는 쇠 덮개가 반쯤 올라가 있다. 불빛이 칼날처럼 바닥에 눕는다.
+# g 는 벽의 앞면에 난 구멍이고, 벽은 부르는 쪽이 wall_with 로 g 를 뚫어 짓는다. step 은 한 단의 깊이다. 속의 유리 네모를 돌려준다.
 func embrasure(g: Rect2, z: float, skin_: Dictionary, step: float, power: float, group: int) -> Rect2:
 	var at: Rect2 = g
 	var f: float = z
 	for i in 3:
-		var inner: Rect2 = at.grow_individual(-13.0, -9.0, -13.0, -[13.0, 11.0, 7.0][i])
+		var inner: Rect2 = at.grow_individual(-13.0, -[7.0, 7.0, 5.0][i], -13.0, -[11.0, 9.0, 5.0][i])
 		f -= step
 		var m: int = wall_with(at.position.x - 5.0, at.end.x + 5.0, at.position.y - 5.0, at.end.y + 5.0, f, Kit.M.CONCRETE if i < 2 else Kit.M.PAINT, skin_ if i < 2 else {"tint": IRON * 1.2, "wear": 0.4, "r": 1.0, "takes": true}, [inner], step)
 		k.masses[m]["sides"] = ""
@@ -607,13 +610,25 @@ func embrasure(g: Rect2, z: float, skin_: Dictionary, step: float, power: float,
 		k.face(m, "r", Vector3(inner.position.x - 5.0, inner.position.y, f - step), Vector3(inner.position.x, inner.end.y, f))
 		k.face(m, "l", Vector3(inner.end.x, inner.position.y, f - step), Vector3(inner.end.x + 5.0, inner.end.y, f))
 		at = inner
+	var pane: float = f - step * 0.6
 	var keep: int = k.kind
 	k.kind = Kit.LENS
-	k.card(f - step * 0.6)
-	k.block(Vector3(at.position.x - 4.0, at.position.y - 4.0, f - step * 0.6 - 2.0), Vector3(at.end.x + 4.0, at.end.y + 4.0, f - step * 0.6), Kit.M.GLOW, {"tint": TUBE, "b": Vector4(1.7, 0.0, 0.0, 0.0), "r": 0.1})
+	k.card(pane)
+	k.block(Vector3(at.position.x - 4.0, at.position.y - 4.0, pane - 2.0), Vector3(at.end.x + 4.0, at.end.y + 4.0, pane), Kit.M.GLOW, {"tint": TUBE, "b": Vector4(1.15, 0.0, 0.0, 0.0), "r": 0.1})
 	k.uncard()
 	k.kind = keep
-	k.rect_light(Vector3(at.get_center().x, at.get_center().y, f - step * 0.5 + 1.0), Vector3(at.size.x * 0.48, 0.0, 0.0), Vector3(0.0, at.size.y * 0.30, 0.0), Vector3(0.0, 0.62, 0.78), WHITE, power, 26.0, 48.0, group)
+	k.card(pane + 3.0)
+	for t in [0.30, 0.66]:
+		k.block(Vector3(lerpf(at.position.x, at.end.x, float(t)) - 2.2, at.position.y - 3.0, pane + 0.5), Vector3(lerpf(at.position.x, at.end.x, float(t)) + 2.2, at.end.y + 3.0, pane + 4.0), Kit.M.PLAIN, {"tint": Color(0.020, 0.023, 0.022), "takes": false})
+	k.uncard()
+	# 반쯤 올라간 쇠 덮개와, 그것이 타고 내려오는 두 홈
+	k.card(f + 2.0)
+	p.plate(Vector3(at.position.x - 5.0, at.position.y - 9.0, f), Vector3(at.end.x + 5.0, at.position.y + at.size.y * 0.32, f + 2.6), SHEET * 0.42, 0.5)
+	for x in [at.position.x - 8.0, at.end.x + 3.0]:
+		p.plate(Vector3(float(x), at.position.y - 9.0, f), Vector3(float(x) + 5.0, at.end.y + 5.0, f + 4.4), DEEP * 1.8, 0.5)
+	k.block(Vector3(at.get_center().x - 9.0, at.position.y + at.size.y * 0.32 - 4.0, f + 2.0), Vector3(at.get_center().x + 9.0, at.position.y + at.size.y * 0.32 - 1.6, f + 5.0), Kit.M.PLAIN, {"tint": DEEP * 2.2, "r": 0.8, "takes": false})      # 손잡이
+	k.uncard()
+	k.rect_light(Vector3(at.get_center().x, lerpf(at.position.y, at.end.y, 0.66), f + 1.0), Vector3(at.size.x * 0.48, 0.0, 0.0), Vector3(0.0, at.size.y * 0.24, 0.0), Vector3(0.0, 0.62, 0.78), WHITE, power, 26.0, 48.0, group)
 	return at
 
 # 굵은 두 기둥이 드는 감시 보도 한 토막. 기둥은 발판의 가운데 줄에 서고 앞뒤로 팔을 뻗는다. brace 를 켜면 기둥 사이에 엇가새가 들어간다.
