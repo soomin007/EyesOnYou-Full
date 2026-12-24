@@ -380,7 +380,7 @@ func bushing(at: Vector3, tilt: float, long_: float, r: float, crown: bool = fal
 func oil_drum(x0: float, x1: float, y: float, z: float, r: float, floor_y: float, pipe_x: float) -> void:
 	var tint: Color = CASE * 0.92
 	k.barrel(x0, x1, y, z, r)
-	rod(Vector3(x0, y, z), Vector3(x1, y, z), r, tint, Kit.M.PAINT, {"wear": 0.45, "b": Vector4(0.9, 0.0, 0.0, 1.0), "takes": true})
+	rod(Vector3(x0, y, z), Vector3(x1, y, z), r, tint, Kit.M.PAINT, {"wear": 0.22, "b": Vector4(0.9, 0.0, 0.0, 1.0), "takes": true})
 	for t in [0.17, 0.80]:
 		var x: float = lerpf(x0, x1, float(t))
 		rod(Vector3(x - 3.0, y, z), Vector3(x + 3.0, y, z), r + 1.3, MAST * 0.8)
@@ -408,17 +408,17 @@ func transformer(x0: float, x1: float, top: float, foot: float, z1: float, z0: f
 	k.block(Vector3(x0 + 12.0, foot - 22.0, z1 - 14.0), Vector3(x1 - 12.0, foot - 9.0, z1 - 8.0), Kit.M.PAINT, {"tint": DEEP, "wear": 0.6})
 	k.uncard()
 	k.mass(Vector3(x0, top, z0), Vector3(x1, foot - 20.0, z1), {"sides": "lrt"})
-	k.block(Vector3(x0, top, z0), Vector3(x1, foot - 20.0, z1), Kit.M.PAINT, {"tint": tint, "wear": 0.5, "r": 2.2, "b": Vector4(0.9, 0.0, 0.0, 0.0), "takes": true})
+	k.block(Vector3(x0, top, z0), Vector3(x1, foot - 20.0, z1), Kit.M.PAINT, {"tint": tint, "wear": 0.24, "r": 2.2, "b": Vector4(0.9, 0.0, 0.0, 0.0), "takes": true})
 	k.block(Vector3(x0, top - 1.6, z0), Vector3(x1, top, z1), Kit.M.PAINT, {"tint": DEEP, "wear": 0.4, "b": Vector4(0.9, 0.0, 0.0, 1.0)})
 	k.close()
 	k.card(z1 + 6.0)
 	for e in o.get("ribs", []):
-		k.block(Vector3(float(e) - 3.2, top + 10.0, z1), Vector3(float(e) + 3.2, foot - 26.0, z1 + 6.0), Kit.M.PAINT, {"tint": tint * 0.92, "wear": 0.5, "r": 0.8, "b": Vector4(0.9, 0.0, 0.0, 0.0)})
-	k.block(Vector3(x0 - 5.0, top - 2.0, z1), Vector3(x1 + 5.0, top + 6.0, z1 + 6.0), Kit.M.PAINT, {"tint": tint * 0.42, "wear": 0.4, "r": 0.8, "b": Vector4(0.9, 0.0, 0.0, 0.0)})
+		k.block(Vector3(float(e) - 3.2, top + 10.0, z1), Vector3(float(e) + 3.2, foot - 26.0, z1 + 6.0), Kit.M.PAINT, {"tint": tint * 0.92, "wear": 0.26, "r": 0.8, "b": Vector4(0.9, 0.0, 0.0, 0.0)})
+	k.block(Vector3(x0 - 5.0, top - 2.0, z1), Vector3(x1 + 5.0, top + 6.0, z1 + 6.0), Kit.M.PAINT, {"tint": tint * 0.24, "wear": 0.3, "r": 0.8, "b": Vector4(0.9, 0.0, 0.0, 0.0)})
 	k.block(Vector3(x0 - 3.0, foot - 30.0, z1), Vector3(x1 + 3.0, foot - 20.0, z1 + 6.0), Kit.M.PAINT, {"tint": tint * 0.5, "wear": 0.6, "r": 0.8})
 	var x: float = x0 + 6.0
 	while x < x1:      # 뚜껑의 테를 죈 볼트
-		k.put(Kit.S.CYL, Vector3(x, top + 2.0, z1 + 6.4), Vector3(1.3, 0.8, 1.3), Kit.M.PAINT, {"rot": Vector3(90.0, 0.0, 0.0), "tint": tint * 0.8})
+		k.put(Kit.S.CYL, Vector3(x, top + 2.0, z1 + 6.4), Vector3(1.3, 0.8, 1.3), Kit.M.PAINT, {"rot": Vector3(90.0, 0.0, 0.0), "tint": tint * 0.34})
 		x += 15.0
 	k.uncard()
 	if o.has("box"):
@@ -437,7 +437,7 @@ func transformer(x0: float, x1: float, top: float, foot: float, z1: float, z0: f
 
 # 변압기와 변압기 사이의 방화벽. 앞뒤로 길게 서고, 카메라가 지나가면 양옆의 면이 차례로 드러난다.
 func firewall(x0: float, x1: float, top: float, foot: float, z1: float, z0: float, seed_: int) -> void:
-	var skin: Dictionary = {"tint": Parts.CONC * 0.78, "b": Vector4(112.0, 98.0, 0.9, 0.6), "wear": 0.5, "r": 0.9, "seed": seed_, "takes": true}
+	var skin: Dictionary = {"tint": Parts.CONC * 0.78, "b": Vector4(112.0, 98.0, 0.9, 0.6), "wear": 0.32, "r": 0.9, "seed": seed_, "takes": true}
 	k.mass(Vector3(x0, top, z0), Vector3(x1, foot, z1), {"sides": "lrt"})
 	k.block(Vector3(x0, top, z0), Vector3(x1, foot, z1), Kit.M.CONCRETE, skin)
 	k.block(Vector3(x0, top - 1.6, z0), Vector3(x1, top, z1), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.34, "b": Vector4(0.0, 0.0, 0.9, 0.8), "r": 0.6})
@@ -460,28 +460,30 @@ func gallery(x0: float, x1: float, y: float, at: Array, wall: float, stand_: flo
 			k.uncard()
 	settle(was)
 
-# 벽의 옆면(x = wall)에서 옆으로 내민 발판. 밑에서 비스듬한 살이, 위에서 당김대가 문다. dir 은 벽에서 나온 쪽이다.
-func wing(x0: float, x1: float, y: float, wall: float, dir: float) -> void:
+# 벽의 옆면(x = wall)에서 옆으로 내민 발판. 세모 까치발 둘이 벽을 물고, 그 위에 얹은 장선이 판을 앞으로 내민다. 위에서는 당김대가 문다.
+# 벽은 판보다 뒤에서 끝나므로 까치발은 벽이 있는 깊이(z 둘)에 선다. dir 은 벽에서 나온 쪽이다.
+func wing(x0: float, x1: float, y: float, wall: float, dir: float, z: Array = [-86.0, -128.0]) -> void:
 	var was: int = k._p.size()
 	_deck(x0, x1, y, -56.0, 6.4, {})
 	p.railing(x0 + 1.0, x1 - 1.0, y, -53.0, 33.0, 58.0, Color(0.028, 0.030, 0.029), 1.2, true)
-	var out: float = x1 - 10.0 if dir > 0.0 else x0 + 10.0
-	for z in [-72.0, -34.0]:
-		p.beam(Vector3(wall, y + 10.0, float(z)), Vector3(out, y + 10.0, float(z)), 5.0, 7.0, MAST * 0.8, 0.4, 90.0)
-		k.card(float(z))
-		bar(Vector3(wall, y + 92.0, float(z)), Vector3(out - 12.0 * dir, y + 13.0, float(z)), 3.4, 4.0, MAST * 0.8)
-		p.plate(Vector3(minf(wall, wall + 3.0 * dir), y + 80.0, float(z) - 8.0), Vector3(maxf(wall, wall + 3.0 * dir), y + 102.0, float(z) + 8.0), MAST)
+	var out: float = x1 - 14.0 if dir > 0.0 else x0 + 14.0
+	for q in z:
+		p.beam(Vector3(wall, y + 14.0, float(q)), Vector3(out, y + 14.0, float(q)), 6.0, 8.0, MAST * 0.8, 0.4, 90.0)
+		k.card(float(q))
+		bar(Vector3(wall, y + 104.0, float(q)), Vector3(out - 8.0 * dir, y + 18.0, float(q)), 4.0, 5.0, MAST * 0.8)
+		p.plate(Vector3(minf(wall, wall + 3.0 * dir), y + 90.0, float(q) - 9.0), Vector3(maxf(wall, wall + 3.0 * dir), y + 116.0, float(q) + 9.0), MAST)
+		rod(Vector3(wall, y - 92.0, float(q)), Vector3(out - 6.0 * dir, y + 8.0, float(q)), 1.7, MAST)
+		p.plate(Vector3(minf(wall, wall + 3.0 * dir), y - 102.0, float(q) - 8.0), Vector3(maxf(wall, wall + 3.0 * dir), y - 82.0, float(q) + 8.0), MAST)
 		k.uncard()
-	k.card(-72.0)
-	rod(Vector3(wall, y - 88.0, -72.0), Vector3(out - 6.0 * dir, y + 6.0, -72.0), 1.6, MAST)
-	p.plate(Vector3(minf(wall, wall + 3.0 * dir), y - 97.0, -80.0), Vector3(maxf(wall, wall + 3.0 * dir), y - 79.0, -64.0), MAST)
-	k.uncard()
+	for i in 3:
+		var x: float = lerpf(wall + 16.0 * dir, out, [0.08, 0.46, 0.96][i])
+		bar(Vector3(x, y + 7.0, 2.0), Vector3(x, y + 7.0, float(z[-1]) - 5.0), 3.0, 5.0, MAST * 0.7)
 	settle(was)
 
 # 저압 모선을 담은 덕트. 변압기에서 나온 굵은 전류가 배전반까지 이 네모난 관 속으로 간다. 이음마다 볼트로 죈 테가 있고 기둥이 군데군데 받친다.
 func bus_duct(x0: float, x1: float, y0: float, y1: float, z1: float, z0: float, foot: float, legs: Array) -> void:
 	k.mass(Vector3(x0, y0, z0), Vector3(x1, y1, z1), {"sides": "tb"})
-	k.block(Vector3(x0, y0, z0), Vector3(x1, y1, z1), Kit.M.PAINT, {"tint": CASE * 0.95, "wear": 0.4, "r": 1.6, "b": Vector4(0.9, 0.0, 0.0, 0.4), "takes": true})
+	k.block(Vector3(x0, y0, z0), Vector3(x1, y1, z1), Kit.M.PAINT, {"tint": CASE * 0.95, "wear": 0.2, "r": 1.6, "b": Vector4(0.9, 0.0, 0.0, 0.4), "takes": true})
 	k.block(Vector3(x0, y0 - 1.4, z0), Vector3(x1, y0, z1), Kit.M.PAINT, {"tint": DEEP, "b": Vector4(0.9, 0.0, 0.0, 1.0)})
 	k.close()
 	k.card(z1 + 4.0)
