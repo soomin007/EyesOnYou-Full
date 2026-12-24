@@ -58,6 +58,7 @@ static func load_settings() -> void:
 	GameState.sfx_captions = bool(cf.get_value("access", "sfx_captions", false))
 	GameState.camera_shake_enabled = bool(cf.get_value("access", "camera_shake", true))
 	GameState.screen_fx_enabled = bool(cf.get_value("access", "screen_fx", true))
+	GameState.backdrop = clampf(float(cf.get_value("access", "backdrop", 1.0)), 0.5, 1.5)
 	GameState.fullscreen = bool(cf.get_value("display", "fullscreen", false))
 	GameState.auto_fullscreen = bool(cf.get_value("display", "auto_fullscreen", true))
 	# 창 크기 · 신형 "가로x세로" 문자열 우선. 구형 인덱스 cfg는 legacy 3종 표를 거쳐
@@ -133,6 +134,7 @@ static func save_settings() -> void:
 	cf.set_value("access", "sfx_captions", GameState.sfx_captions)
 	cf.set_value("access", "camera_shake", GameState.camera_shake_enabled)
 	cf.set_value("access", "screen_fx", GameState.screen_fx_enabled)
+	cf.set_value("access", "backdrop", GameState.backdrop)
 	cf.set_value("display", "fullscreen", GameState.fullscreen)
 	cf.set_value("display", "auto_fullscreen", GameState.auto_fullscreen)
 	var wsz: Vector2i = GameState.WINDOW_SIZES[clampi(GameState.window_size_index, 0, GameState.WINDOW_SIZES.size() - 1)]

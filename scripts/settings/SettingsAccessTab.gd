@@ -24,6 +24,14 @@ func _init(pick_language: Callable) -> void:
 	bright.add_child(SettingsWidgets.note("회색 칸 여섯 개가 모두 구분되도록 맞추세요. 기본값은 100%입니다."))
 	bright.add_child(_make_brightness_row())
 
+	var back := SettingsWidgets.column(UiKit.S1)
+	v.add_child(back)
+	back.add_child(SettingsWidgets.header("배경 그림"))
+	back.add_child(SettingsWidgets.note("배경이 산만하거나 눈이 피로하면 낮추세요. 요원과 적, 발판은 그대로 보입니다. 기본값은 100%입니다."))
+	var sharp: UiSlide = SettingsWidgets.slider("또렷함", 0.5, 1.5, GameState.backdrop)
+	sharp.bar.value_changed.connect(_on_backdrop_changed)
+	back.add_child(sharp)
+
 	var caps := SettingsWidgets.column(UiKit.S1)
 	v.add_child(caps)
 	caps.add_child(SettingsWidgets.header("효과음 자막"))
@@ -73,6 +81,12 @@ func _steps() -> Control:
 func _on_brightness_changed(value: float) -> void:
 	GameState.screen_brightness = value
 	Accessibility.apply()
+	SfxPlayer.play("ui_slider_tick")
+	GameState.save_settings()
+
+func _on_backdrop_changed(value: float) -> void:
+	GameState.backdrop = value
+	BakedRoom.retune()
 	SfxPlayer.play("ui_slider_tick")
 	GameState.save_settings()
 

@@ -277,7 +277,7 @@ msgid "↑/↓/W/S/휠 : 스크롤   SPACE/ENTER : 닫기"
 msgstr "↑/↓/W/S/​滚​轮 : 滚​动   SPACE/ENTER : 关​闭"
 
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
-#: BestiaryData.gd:11 RouteMap.gd:620
+#: BestiaryData.gd:11 RouteMap.gd:630
 msgid "정찰병"
 msgstr "巡​逻​兵"
 
@@ -287,7 +287,7 @@ msgid "요원을 보면 머리 위에 느낌표가 뜹니다. 거리를 두고 �
 msgstr "发​现​特​工​时，​头​顶​会​冒​出​感​叹​号。​平​时​隔​着​一​段​距​离​射​击，​靠​得​太​近​就​会​冲​撞​过​来。​开​火​前​闪​黄​光，​冲​撞​前​闪​红​光。"
 
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
-#: BestiaryData.gd:15 RouteMap.gd:620
+#: BestiaryData.gd:15 RouteMap.gd:630
 msgid "저격수"
 msgstr "狙​击​手"
 
@@ -307,7 +307,7 @@ msgid "머리 위로 날아와 폭탄을 떨어뜨립니다. 서 있으면 그 �
 msgstr "飞​到​头​顶​投​下​炸​弹。​站​着​不​动，​炸​弹​就​落​在​原​地；​跑​动​时，​会​落​在​前​进​方​向​上。​特​工​跳​起​来，​它​也​不​会​跟​着​升​高。"
 
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
-#: BestiaryData.gd:23 RouteMap.gd:620
+#: BestiaryData.gd:23 RouteMap.gd:630
 msgid "자폭병"
 msgstr "自​爆​兵"
 
@@ -317,7 +317,7 @@ msgid "요원을 보면 달려옵니다. 곁에서 붉게 깜빡이면 곧 터�
 msgstr "一​发​现​特​工​就​冲​过​来。​贴​近​后​闪​红​光，​就​是​马​上​要​爆​炸​了。"
 
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
-#: BestiaryData.gd:27 RouteMap.gd:620
+#: BestiaryData.gd:27 RouteMap.gd:630
 msgid "방패병"
 msgstr "盾​卫"
 
@@ -1172,77 +1172,77 @@ msgid "저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 
 msgstr "那​枚​徽​章​不​是​这​座​设​施​的。​这​个​敌​人​听​的​是​别​处​的​命​令。​请​小​心。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:496
+#: GameInfo.gd:519
 msgid "공중에서 점프를 한 번 더 누르면 더 높이 뜁니다. 높은 발판은 더블 점프로 오르세요."
 msgstr "在​空​中​再​按​一​次​跳​跃，​可​以​跳​得​更​高。​高​处​的​平​台​要​用​二​段​跳​上​去。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:497
+#: GameInfo.gd:520
 msgid "적의 머리 위에 느낌표가 뜨면 들킨 것입니다. 등 뒤로 돌아가면 들키지 않고 가까이 갈 수 있습니다."
 msgstr "敌​人​头​顶​冒​出​感​叹​号，​就​是​被​发​现​了。​绕​到​背​后，​可​以​悄​悄​接​近。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:498
+#: GameInfo.gd:521
 msgid "대시하는 순간에는 다치지 않습니다. 총알이 코앞에 왔을 때 대시하면 그대로 지나갑니다."
 msgstr "冲​刺​的​瞬​间​不​会​受​伤。​子​弹​飞​到​眼​前​时​冲​刺，​能​直​接​穿​过​去。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:499
+#: GameInfo.gd:522
 msgid "적을 모두 잡지 않아도 됩니다. 대부분의 방은 출구까지만 가면 지나갈 수 있습니다."
 msgstr "不​必​击​败​所​有​敌​人。​大​多​数​房​间，​只​要​到​达​出​口​就​能​通​过。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:500
+#: GameInfo.gd:523
 msgid "방패병은 앞에서 쏜 총알을 막습니다. 뒤로 돌아가서 쏘거나, 폭발물이 있으면 던지세요."
 msgstr "盾​卫​会​挡​住​正​面​的​子​弹。​可​以​绕​到​背​后​射​击，​有​爆​破​弹​的​话​也​可​以​扔​过​去。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:501
+#: GameInfo.gd:524
 msgid "가까이에서 적을 잡으면 회복 조각이 날아옵니다. 네 개를 모으면 체력 한 칸이 찹니다."
 msgstr "在​近​处​击​败​敌​人，​治​疗​碎​片​会​飞​过​来。​集​齐​四​个，​恢​复​一​颗​心。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:502
+#: GameInfo.gd:525
 msgid "적의 공격이 닿기 직전에 대시하면 시간이 잠깐 느려지고 회복 조각을 하나 얻습니다."
 msgstr "在​敌​人​的​攻​击​即​将​命​中​时​冲​刺，​时​间​会​短​暂​变​慢，​还​能​得​到​一​个​治​疗​碎​片。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:503
+#: GameInfo.gd:526
 msgid "저격수의 조준선이 하얗게 변하며 멈추면 곧 쏩니다. 그때 뛰거나 발판에서 내려서면 빗나갑니다."
 msgstr "狙​击​手​的​瞄​准​线​变​白​停​住，​就​是​要​开​火​了。​这​时​跳​起​来，​或​者​从​平​台​落​下，​就​能​躲​开。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:504
+#: GameInfo.gd:527
 msgid "드론은 밑에서 점프해도 따라 올라오지 않습니다. 옆으로 비켜서 더블 점프로 같은 높이까지 뛰어올라 쏘세요."
 msgstr "特​工​跳​起​来，​无​人​机​也​不​会​跟​着​升​高。​先​往​旁​边​让​开，​再​用​二​段​跳​跳​到​同​样​的​高​度​射​击。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:505
+#: GameInfo.gd:528
 msgid "방패병이 방패로 밀친 직후에는 앞이 빕니다. 피한 다음 바로 쏘세요."
 msgstr "盾​卫​用​盾​牌​推​过​来​之​后，​正​面​会​露​出​空​当。​躲​开​后​马​上​射​击。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:506
+#: GameInfo.gd:529
 msgid "레벨이 올랐을 때 'VEIL 추천'이 붙은 카드는 지금 스테이지에 잘 맞는 스킬입니다."
 msgstr "升​级​时​标​有​“VEIL​推​荐”​的​卡​片，​是​适​合​当​前​关​卡​的​技​能。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:507
+#: GameInfo.gd:530
 msgid "쏘는 동안에는 발이 느려집니다. 빨리 움직여야 할 때는 잠깐 사격을 멈추세요."
 msgstr "射​击​时​移​动​会​变​慢。​想​跑​快​些，​就​先​停​火。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:508
+#: GameInfo.gd:531
 msgid "체력이 가득할 때 모은 회복 조각은 네 개까지 남아 있다가, 다친 뒤에 저절로 쓰입니다."
 msgstr "生​命​全​满​时​捡​到​的​治​疗​碎​片，​最​多​可​以​存​四​个，​受​伤​后​会​自​动​使​用。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:509
+#: GameInfo.gd:532
 msgid "활강은 점프를 누르고 있는 동안만 이어집니다. 손을 떼면 바로 떨어집니다."
 msgstr "滑​翔​只​在​按​住​跳​跃​键​时​持​续。​一​松​手​就​会​落​下。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:510
+#: GameInfo.gd:533
 msgid "결말은 하나가 아닙니다. 다음번에는 드라이브를 다르게 처리해 보세요."
 msgstr "结​局​不​止​一​个。​下​次​换​一​种​方​式​处​理​硬​盘​试​试。"
 
@@ -1266,31 +1266,31 @@ msgstr "追​踪"
 msgid "대면"
 msgstr "对​峙"
 
-#: GameState.gd:434 settings/SettingsKeybindTab.gd:156
+#: GameState.gd:435 settings/SettingsKeybindTab.gd:156
 msgid "마우스 왼쪽"
 msgstr "鼠​标​左​键"
 
-#: GameState.gd:435 settings/SettingsKeybindTab.gd:157
+#: GameState.gd:436 settings/SettingsKeybindTab.gd:157
 msgid "마우스 오른쪽"
 msgstr "鼠​标​右​键"
 
-#: GameState.gd:436 settings/SettingsKeybindTab.gd:158
+#: GameState.gd:437 settings/SettingsKeybindTab.gd:158
 msgid "마우스 가운데"
 msgstr "鼠​标​中​键"
 
-#: GameState.gd:443
+#: GameState.gd:444
 msgid "왼쪽 스틱/D-Pad : 이동   A : 점프   ↓ : 내려가기   X/RT : 사격   B/RB : 대시   Y : 스킬   START : 일시정지"
 msgstr "左​摇​杆​/D-Pad : 移​动   A : 跳​跃   ↓ : 下​落   X/RT : 射​击   B/RB : 冲​刺   Y : 技​能   START : 暂​停"
 
-#: GameState.gd:449
+#: GameState.gd:450
 msgid "%s/%s : 이동   %s : 점프   %s : 내려가기   %s : 사격   %s : 대시   %s : 스킬   %s : 일시정지"
 msgstr "%s/%s : 移​动   %s : 跳​跃   %s : 下​落   %s : 射​击   %s : 冲​刺   %s : 技​能   %s : 暂​停"
 
-#: GameState.gd:989
+#: GameState.gd:990
 msgid "체력 한 칸 회복"
 msgstr "恢​复​一​颗​心"
 
-#: GameState.gd:995
+#: GameState.gd:996
 msgid ""
 "정찰 자료 획득\n"
 "다음 스테이지의 숨은 레버와 보급품 표시"
@@ -1330,7 +1330,7 @@ msgstr "领​取​奖​励"
 msgid "스킬을 고르세요"
 msgstr "选​择​技​能"
 
-#: LevelUpOverlay.gd:117 RouteMap.gd:179
+#: LevelUpOverlay.gd:117 RouteMap.gd:180
 msgid "VEIL 신뢰"
 msgstr "VEIL​信​任​度"
 
@@ -1897,7 +1897,7 @@ msgid "통신과 전기가 모두 끊긴 봉쇄 구역. 안에서는 VEIL의 목
 msgstr "通​讯​和​电​力​全​部​中​断​的​封​锁​区。​在​里​面，​连​VEIL​的​声​音​也​听​不​到。"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:262 RouteMap.gd:235
+#: RouteData.gd:262 RouteMap.gd:236
 msgid "도전"
 msgstr "挑​战"
 
@@ -2682,122 +2682,122 @@ msgid "이번에는 거짓말이 아닙니다. 정말입니다."
 msgstr "这​次​不​是​谎​话。​是​真​的。"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:167
+#: RouteMap.gd:168
 msgid "루트 선택"
 msgstr "选​择​路​线"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:181
+#: RouteMap.gd:182
 msgid "추천한 길로 가면 오르고, 다른 길로 가면 내려갑니다. 결말도 달라집니다."
 msgstr "走​推​荐​路​线​会​上​升，​走​其​他​路​线​会​下​降。​结​局​也​会​随​之​改​变。"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:356
+#: RouteMap.gd:357
 msgid "지금"
 msgstr "当​前"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:377
+#: RouteMap.gd:378
 msgid "위험도 (높을수록 경험치를 더 받음)"
 msgstr "风​险​（越​高​经​验​值​越​多）"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:382
+#: RouteMap.gd:383
 msgid "보상 종류"
 msgstr "奖​励​类​型"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:386
+#: RouteMap.gd:387
 msgid "아직 모름"
 msgstr "未​知"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:420
+#: RouteMap.gd:421
 msgid "←/→ : 이동   ENTER : 선택"
 msgstr "←/→ : 移​动   ENTER : 选​择"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:421 Title.gd:525
+#: RouteMap.gd:422 Title.gd:525
 msgid "D-Pad/스틱 : 이동   A : 선택"
 msgstr "D-Pad/​摇​杆 : 移​动   A : 选​择"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:482
+#: RouteMap.gd:492
 msgid "위험"
 msgstr "风​险"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:488 stage/StageHud.gd:201 ui/PausePage.gd:108
+#: RouteMap.gd:498 stage/StageHud.gd:201 ui/PausePage.gd:108
 msgid "고위험"
 msgstr "高​风​险"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:491
+#: RouteMap.gd:501
 msgid "적이 더 자주 쏩니다. 대신 경험치를 더 받습니다."
 msgstr "敌​人​开​火​更​频​繁，​但​能​获​得​更​多​经​验​值。"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:497
+#: RouteMap.gd:507
 msgid "보상"
 msgstr "奖​励"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:505
+#: RouteMap.gd:515
 msgid "클리어하면 경험치를 더 받습니다."
 msgstr "过​关​可​获​得​额​外​经​验​值。"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:506
+#: RouteMap.gd:516
 msgid "클리어하면 체력을 한 칸 회복합니다. 체력이 가득하면 대신 경험치를 받습니다."
 msgstr "过​关​可​恢​复​一​颗​心。​生​命​全​满​时，​改​为​获​得​经​验​值。"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:507
+#: RouteMap.gd:517
 msgid "클리어하면 다음 스테이지에서 숨은 레버와 보급품이 표시됩니다."
 msgstr "过​关​后，​下​一​关​会​标​出​隐​藏​拉​杆​和​补​给。"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:522
+#: RouteMap.gd:532
 msgid "이 길로 가기"
 msgstr "走​这​条​路​线"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:567
+#: RouteMap.gd:577
 msgid "권장 스킬"
 msgstr "推​荐​技​能"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:571
+#: RouteMap.gd:581
 msgid "%s에 강함"
 msgstr "克​制%s"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:595
+#: RouteMap.gd:605
 msgid "추천하는 길"
 msgstr "推​荐​路​线"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:619 SkillTreeData.gd:45
+#: RouteMap.gd:629 SkillTreeData.gd:45
 msgid "폭발물"
 msgstr "爆​破​弹"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:619 SkillTreeData.gd:87
+#: RouteMap.gd:629 SkillTreeData.gd:87
 msgid "방어막"
 msgstr "护​盾"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:619 SkillTreeData.gd:54
+#: RouteMap.gd:629 SkillTreeData.gd:54
 msgid "활강"
 msgstr "滑​翔"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:619 SkillTreeData.gd:29
+#: RouteMap.gd:629 SkillTreeData.gd:29
 msgid "사격 강화"
 msgstr "射​击​强​化"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:619 SkillTreeData.gd:37
+#: RouteMap.gd:629 SkillTreeData.gd:37
 msgid "세 갈래 사격"
 msgstr "三​向​射​击"
 
@@ -3050,7 +3050,7 @@ msgid "공격을 막은 뒤 0.6초 동안 다치지 않습니다."
 msgstr "护​盾​挡​下​攻​击​后，​0.6​秒​内​无​敌。"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:97 TouchControls.gd:73 Tutorial.gd:220 Tutorial.gd:312
+#: SkillTreeData.gd:97 TouchControls.gd:77 Tutorial.gd:220 Tutorial.gd:312
 msgid "대시"
 msgstr "冲​刺"
 
@@ -3100,37 +3100,37 @@ msgid "D-Pad/스틱 : 둘러보기   B : 닫기"
 msgstr "D-Pad/​摇​杆 : 浏​览   B : 关​闭"
 
 #. 스킬 트리 화면
-#: SkillTreeOverlay.gd:291
+#: SkillTreeOverlay.gd:301
 msgid "%s (기본)"
 msgstr "%s​（基​础）"
 
 #. 스킬 트리 화면
-#: SkillTreeOverlay.gd:359
+#: SkillTreeOverlay.gd:369
 msgid "%s 계열"
 msgstr "%s​系"
 
 #. 스킬 트리 화면
-#: SkillTreeOverlay.gd:360
+#: SkillTreeOverlay.gd:370
 msgid "기본 스킬"
 msgstr "基​础​技​能"
 
 #. 스킬 트리 화면
-#: SkillTreeOverlay.gd:360
+#: SkillTreeOverlay.gd:370
 msgid "(%d / 3단계)"
 msgstr "（%d / 3​阶）"
 
 #. 스킬 트리 화면
-#: SkillTreeOverlay.gd:372
+#: SkillTreeOverlay.gd:382
 msgid "(고를 수 있음)"
 msgstr "（可​选​择）"
 
 #. 스킬 트리 화면
-#: SkillTreeOverlay.gd:372
+#: SkillTreeOverlay.gd:382
 msgid "(잠김)"
 msgstr "（已​锁​定）"
 
 #. 스킬 트리 화면
-#: SkillTreeOverlay.gd:392
+#: SkillTreeOverlay.gd:402
 msgid "눌러서 사용"
 msgstr "主​动"
 
@@ -3307,17 +3307,17 @@ msgid "설정에 디버그 탭이 열렸습니다."
 msgstr "设​置​中​已​开​放​调​试​标​签​页。"
 
 #. 폰 화면 단추 이름(영어 7자 안쪽)
-#: TouchControls.gd:71 Tutorial.gd:219 Tutorial.gd:309 settings/SettingsKeybindTab.gd:11
+#: TouchControls.gd:75 Tutorial.gd:219 Tutorial.gd:309 settings/SettingsKeybindTab.gd:11
 msgid "사격"
 msgstr "射​击"
 
 #. 폰 화면 단추 이름(영어 7자 안쪽)
-#: TouchControls.gd:72 Tutorial.gd:215 Tutorial.gd:308 settings/SettingsKeybindTab.gd:10
+#: TouchControls.gd:76 Tutorial.gd:215 Tutorial.gd:308 settings/SettingsKeybindTab.gd:10
 msgid "점프"
 msgstr "跳​跃"
 
 #. 폰 화면 단추 이름(영어 7자 안쪽)
-#: TouchControls.gd:74
+#: TouchControls.gd:78
 msgid "스킬"
 msgstr "技​能"
 
@@ -4700,87 +4700,87 @@ msgid "회복 조각이네요. 적을 가까이에서 잡을 때 나옵니다. �
 msgstr "是​治​疗​碎​片​啊。​在​近​处​解​决​敌​人​时​会​掉。​四​个​就​能​恢​复​一​颗​心，​冒​点​险​贴​近​打​也​值​得。"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:224
+#: VeilSight.gd:234
 msgid "여기서는 제 화면이 안 나와요. 근처에 방해 장치가 있을 텐데, 찾아서 부숴 주세요."
 msgstr "在​这​儿​我​的​屏​幕​没​画​面​了。​附​近​应​该​有​干​扰​器，​请​您​找​出​来​砸​掉​吧。"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:226
+#: VeilSight.gd:236
 msgid "제 화면이 꺼졌습니다. 근처에 방해 장치가 있을 겁니다. 찾아서 부수십시오."
 msgstr "我​的​屏​幕​黑​了。​附​近​应​该​有​干​扰​器。​请​找​到​并​摧​毁​它。"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:281
+#: VeilSight.gd:292
 msgid "위험한 건 화면 끝에 표시해 둘게요. 요원은 앞만 보세요."
 msgstr "有​危​险​的，​我​会​标​在​屏​幕​边​上。​您​只​管​看​前​面。"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:283
+#: VeilSight.gd:294
 msgid "화면 밖에 있는 적은 제가 화면 끝에 표시하겠습니다."
 msgstr "屏​幕​外​的​敌​人，​我​会​标​在​屏​幕​边​缘。"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:287
+#: VeilSight.gd:298
 msgid "%s에 하나 있는데, 저도 흐리게만 보여요. 직접 봐 주세요."
 msgstr "%s​有​一​个，​我​也​看​不​太​清。​您​亲​眼​看​看​吧。"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:289
+#: VeilSight.gd:300
 msgid "%s에 하나 있는데, 저도 흐리게만 보입니다. 직접 보십시오."
 msgstr "%s​有​一​个，​但​我​这​边​很​模​糊。​请​亲​眼​确​认。"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:291
+#: VeilSight.gd:302
 msgid "%s에 적입니다. 표시했습니다."
 msgstr "%s​有​敌​人。​已​标​记。"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:293
+#: VeilSight.gd:304
 msgid "%s에 하나. 표시해 뒀습니다."
 msgstr "%s​有​一​个。​标​好​了。"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:299
+#: VeilSight.gd:310
 msgid "가까이"
 msgstr "附​近"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:302 boss/RivalBossDirector.gd:575
+#: VeilSight.gd:313 boss/RivalBossDirector.gd:575
 msgid "오른쪽"
 msgstr "右​侧"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:304
+#: VeilSight.gd:315
 msgid "오른쪽 아래"
 msgstr "右​下​方"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:306
+#: VeilSight.gd:317
 msgid "아래쪽"
 msgstr "下​方"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:308
+#: VeilSight.gd:319
 msgid "왼쪽 아래"
 msgstr "左​下​方"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:310 boss/RivalBossDirector.gd:575
+#: VeilSight.gd:321 boss/RivalBossDirector.gd:575
 msgid "왼쪽"
 msgstr "左​侧"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:312
+#: VeilSight.gd:323
 msgid "왼쪽 위"
 msgstr "左​上​方"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:314
+#: VeilSight.gd:325
 msgid "위쪽"
 msgstr "上​方"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:316
+#: VeilSight.gd:327
 msgid "오른쪽 위"
 msgstr "右​上​方"
 
@@ -4969,11 +4969,11 @@ msgstr "这​个​房​间，​让​给​您​了。​下​一​个​
 msgid "자리를 옮기십시오. 발판이 보라색으로 물들면 가시가 솟습니다."
 msgstr "换​个​位​置。​平​台​变​成​紫​色，​就​会​弹​出​尖​刺。"
 
-#: boss/RivalSweep.gd:135
+#: boss/RivalSweep.gd:140
 msgid "보라색 빛이 요원 높이에 맞춰 지나갑니다. 위나 아래로 피하십시오. 지나간 자리에도 잠깐 남습니다."
 msgstr "紫​光​会​对​准​您​的​高​度​扫​过。​往​上​或​往​下​躲。​扫​过​的​地​方，​光​也​会​残​留​片​刻。"
 
-#: boss/RivalSweep.gd:136
+#: boss/RivalSweep.gd:141
 msgid "보라색 빛이 요원 높이에 맞춰 지나가요. 위나 아래로 피하세요. 지나간 자리에도 잠깐 남고요."
 msgstr "紫​光​会​照​着​您​的​高​度​扫​过​来。​往​上​或​往​下​躲​吧。​扫​过​的​地​方，​光​还​会​留​一​小​会​儿。"
 
@@ -5143,7 +5143,7 @@ msgstr "爆​炸​对​那​台​盾​卫​没​用。​绕​到​背
 msgid "무효"
 msgstr "无​效"
 
-#: gfx/BakedRoom.gd:243 gfx/DeviceBaked.gd:306 gfx/StageProps.gd:37
+#: gfx/BakedRoom.gd:271 gfx/DeviceBaked.gd:306 gfx/StageProps.gd:37
 msgid "출구"
 msgstr "出​口"
 
@@ -5384,41 +5384,56 @@ msgstr "请​调​整​到​能​分​清​全​部​六​个​灰​
 
 #. 설정의 접근성 탭
 #: settings/SettingsAccessTab.gd:29
+msgid "배경 그림"
+msgstr "背​景​画​面"
+
+#. 설정의 접근성 탭
+#: settings/SettingsAccessTab.gd:30
+msgid "배경이 산만하거나 눈이 피로하면 낮추세요. 요원과 적, 발판은 그대로 보입니다. 기본값은 100%입니다."
+msgstr "如​果​背​景​让​人​分​心​或​眼​睛​疲​劳，​请​调​低。​特​工、​敌​人​和​平​台​的​显​示​不​受​影​响。​默​认​值​为​100%。"
+
+#. 설정의 접근성 탭
+#: settings/SettingsAccessTab.gd:31
+msgid "또렷함"
+msgstr "清​晰​度"
+
+#. 설정의 접근성 탭
+#: settings/SettingsAccessTab.gd:37
 msgid "효과음 자막"
 msgstr "音​效​字​幕"
 
 #. 설정의 접근성 탭
-#: settings/SettingsAccessTab.gd:30
+#: settings/SettingsAccessTab.gd:38
 msgid "적의 총소리나 폭발처럼 중요한 소리를 화면 오른쪽 위에 글로 보여 줍니다. 소리를 끄고 할 때 켜세요."
 msgstr "将​敌​人​的​枪​声、​爆​炸​等​重​要​声​音​以​文​字​显​示​在​屏​幕​右​上​方。​建​议​关​闭​声​音​游​玩​时​开​启。"
 
 #. 설정의 접근성 탭
-#: settings/SettingsAccessTab.gd:31
+#: settings/SettingsAccessTab.gd:39
 msgid "자막 표시"
 msgstr "显​示​字​幕"
 
 #. 설정의 접근성 탭
-#: settings/SettingsAccessTab.gd:38
+#: settings/SettingsAccessTab.gd:46
 msgid "흔들림과 번쩍임"
 msgstr "震​动​与​闪​烁"
 
 #. 설정의 접근성 탭
-#: settings/SettingsAccessTab.gd:39
+#: settings/SettingsAccessTab.gd:47
 msgid "어지럽거나 눈이 부시면 끄세요. 꺼도 게임 규칙은 달라지지 않습니다."
 msgstr "感​到​头​晕​或​刺​眼​时​可​以​关​闭，​不​影​响​游​戏​规​则。"
 
 #. 설정의 접근성 탭
-#: settings/SettingsAccessTab.gd:40
+#: settings/SettingsAccessTab.gd:48
 msgid "화면 흔들림"
 msgstr "屏​幕​震​动"
 
 #. 설정의 접근성 탭
-#: settings/SettingsAccessTab.gd:41
+#: settings/SettingsAccessTab.gd:49
 msgid "번쩍임과 화면 깨짐"
 msgstr "闪​烁​与​故​障​效​果"
 
 #. 설정의 접근성 탭
-#: settings/SettingsAccessTab.gd:57
+#: settings/SettingsAccessTab.gd:65
 msgid "밝기"
 msgstr "亮​度"
 

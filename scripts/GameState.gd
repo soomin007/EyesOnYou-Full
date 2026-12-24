@@ -263,6 +263,7 @@ var sfx_captions: bool = false       # 효과음 자막 (무음 플레이 대응
 # (글리치 셰이더·간섭 플래시·보스 지직임)를 생략한다. 게임 정보 전달엔 영향 없음.
 var camera_shake_enabled: bool = true
 var screen_fx_enabled: bool = true
+var backdrop: float = 1.0                       # 배경 그림의 또렷함(0.5~1.5). 1 이 기본이고 낮출수록 배경이 가라앉는다(BakedRoom.calm)
 
 # 디스플레이 · settings.cfg에 영속. 환경 설정이라 reset()에서 안 지움.
 # 웹에선 창 크기는 브라우저 캔버스가 정하므로 무의미 → 전체화면 토글만 적용.
