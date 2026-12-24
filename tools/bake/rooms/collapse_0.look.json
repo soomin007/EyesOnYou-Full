@@ -1,0 +1,20 @@
+{
+ "exposure": 1.7,
+ "white": [1.0, 0.998, 0.99],
+ "cool": [1.0, 1.0, 1.0],
+ "warm": [1.0, 1.0, 1.0],
+ "lift": 0.012,
+ "open": 0.9,
+ "halo": 0.1,
+ "halo_from": 1.2,
+ "halo_top": 7.0,
+ "sharp": 0.5,
+ "layers": {
+  "beam": {"gain": 0.7},
+  "sky": {"sharp": 0.0},
+  "far": {"sharp": 0.0},
+  "land": {"sharp": 0.0},
+  "wall": {"sharp": 0.4},
+  "floor": {"shade": [500, 600, 0.90, 0.62], "knee": [0.14, 0.30]}
+ }
+}
