@@ -169,7 +169,7 @@ func _shell() -> void:
 # 방금 나온 시설의 문. 닫혀 있다
 func _start() -> void:
 	sl.steel_door(150.0, GROUND, BACK, 37.0, 146.0, Exit.IRON * 2.2)
-	e.door_lamp(Vector3(150.0, 426.0, BACK), 7.0, 60.0, G.FOUR)
+	e.door_lamp(Vector3(150.0, 428.0, BACK), 15.0, 14.0, G.FOUR)
 
 func _decks() -> void:
 	for i in D.size():
