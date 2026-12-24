@@ -43,8 +43,13 @@ const LIST: Array = [
 	["static_noise", [Mode.RECT]],
 ]
 
+# 시험판에서만 쓰는 것. 본편을 하는 사람이 기다리지 않도록 게임이 뜰 때는 그리지 않고, 그 시험판을 열 때 warm_trial 이 그려 둔다.
+const TRIAL: Array = [
+	["decoy_husk", [Mode.MESH]],
+]
+
 # 구운 그림에만 쓰는 것. 스위치(TexLook)가 꺼져 있으면 만들지 않는다.
-const BAKED: Array[String] = ["actor_baked", "night_hollow", "device_baked", "flood", "title_pic", "title_light", "title_lens", "fire"]
+const BAKED: Array[String] = ["actor_baked", "night_hollow", "device_baked", "flood", "title_pic", "title_light", "title_lens", "fire", "decoy_husk"]
 
 # 셰이더를 놓아주면 컴파일한 것도 함께 사라진다. 게임이 끝날 때까지 붙잡아 둔다.
 var _kept: Array[Shader] = []
@@ -53,18 +58,22 @@ func _ready() -> void:
 	if OS.has_feature("editor"):
 		_check_list()
 	if DisplayServer.get_name() != "headless":
-		_run()
+		_run(LIST)
+
+func warm_trial() -> void:
+	if DisplayServer.get_name() != "headless":
+		_run(TRIAL)
 
 func _check_list() -> void:
 	var known: Array[String] = []
-	for e in LIST:
+	for e in LIST + TRIAL:
 		var row: Array = e
 		known.append(str(row[0]))
 	for f in DirAccess.get_files_at("res://assets/shaders"):
 		if f.ends_with(".gdshader") and not known.has(f.get_basename()):
 			push_warning("ShaderWarm 목록에 없는 셰이더: %s. 웹에서 처음 그릴 때 멈춘다." % f)
 
-func _run() -> void:
+func _run(list: Array) -> void:
 	var view: RID = RenderingServer.viewport_create()
 	var canvas: RID = RenderingServer.canvas_create()
 	RenderingServer.viewport_set_size(view, 32, 32)
@@ -74,7 +83,7 @@ func _run() -> void:
 	RenderingServer.viewport_set_active(view, true)
 	var items: Array[RID] = []
 	var held: Array[Resource] = []       # 다 그릴 때까지 놓지 않을 재질과 메시
-	for e in LIST:
+	for e in list:
 		var row: Array = e
 		var path: String = "res://assets/shaders/%s.gdshader" % str(row[0])
 		if not ResourceLoader.exists(path) or (str(row[0]) in BAKED and not TexLook.on()):
