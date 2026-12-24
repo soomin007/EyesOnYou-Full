@@ -102,9 +102,6 @@ func _shell() -> void:
 	for x in HIGH:
 		gaps.append(Rect2(float(x), 186.0, 92.0, 110.0))
 	var wall: int = w.clad(LEFT, RIGHT, ROOF - 34.0, GROUND + 8.0, BACK, DADO, gaps)
-	k.reopen(wall)      # 구역 숫자를 덧칠해 지운 네모. 새 칠이 둘레보다 조금 밝다
-	k.block(Vector3(3736.0, 176.0, BACK - 2.0), Vector3(3878.0, 342.0, BACK + 0.2), Kit.M.PLAIN, {"tint": WardParts.LIME * 1.13, "b": Vector4(0.0, 0.92, 0.0, 0.0), "r": 0.0, "takes": true})
-	k.close()
 	for x in HIGH:
 		w.high_window(wall, Rect2(float(x), 186.0, 92.0, 110.0), BACK, str(HIGH[x]))
 	w.opening(wall, DESK, BACK, [232.0, 318.0])
@@ -321,7 +318,7 @@ func _wear() -> void:
 	const INK := Color(0.048, 0.094, 0.076)
 	for e in [["n1", 432.0], ["n2", 1249.0], ["n3", 1566.0]]:
 		k.letters(str(e[0]), Vector3(float(e[1]), GROUND - 62.0, BACK), 24.0, Kit.F.WALL, INK, 0.9)
-	# 빛마당의 구역 숫자. 오른쪽의 것은 덧칠해 지웠다
+	# 빛마당의 구역 숫자
 	k.letters("zone", Vector3(1186.0, 300.0, BACK), 128.0, Kit.F.WALL, Color(0.150, 0.196, 0.174), 0.8)
 	const GRIME := Color(0.090, 0.098, 0.088)
 	for e in [[1628.0, -20.0, 26.0, 150.0], [2076.0, 60.0, 14.0, 120.0], [2980.0, 40.0, 30.0, 170.0], [3308.0, 70.0, 12.0, 110.0], [4010.0, 50.0, 24.0, 150.0]]:
