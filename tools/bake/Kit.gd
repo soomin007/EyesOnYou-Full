@@ -765,6 +765,7 @@ func _band_box(j: Dictionary, box: Rect2, moving: bool) -> Rect2:
 	for e in j["knots"]:
 		q0 = minf(q0, par(float(e[1])))
 		q1 = maxf(q1, par(float(e[1])))
+	box = box.grow_individual(0.0, 2.0, 0.0, 2.0)      # 이웃한 띠와 조금 겹친다. 끝만 맞대면 그 줄에서 뒤가 비쳐 가는 선이 선다
 	return box if moving else seen(box, j["eye"], q0, q1)
 
 # 덩어리의 한 면에서 다른 덩어리 밖으로 드러난 데. 돌려주는 네모의 x 는 면의 길이 방향, y 는 앞(0)에서 뒤(1)로 간 비율이다.
