@@ -166,16 +166,18 @@ def gather(plan: dict, pages: dict[str, bytes]) -> tuple[np.ndarray, list, list]
         if not some:
             boxes.append([0.0, 0.0, 1.0, 1.0])
             continue
-        ids = np.array([s[0] for s in some])
-        rx = np.array([s[2] for s in some])
-        ry = np.array([s[3] for s in some])
+        near = len(some)
+        both = some + late if g == 1 else some      # 칸의 뒷벽은 이 깊이에도 얹으므로 판이 그 자리까지 덮어야 한다. 끝 칸의 너머에 아무것도 없는 방이 있다
+        ids = np.array([s[0] for s in both])
+        rx = np.array([s[2] for s in both])
+        ry = np.array([s[3] for s in both])
         s_ = 1.0 - par[ids]
         x0 = (q[ids, 0] - rx * par[ids]) / s_
         x1 = (q[ids, 2] - rx * par[ids]) / s_
         y0 = (q[ids, 1] - ry * par[ids]) / s_
         y1 = (q[ids, 3] - ry * par[ids]) / s_
-        weight = area[ids] / area[ids].sum()
-        cell = CELL / float((s_ * weight).sum())
+        weight = area[ids[:near]] / area[ids[:near]].sum()
+        cell = CELL / float((s_[:near] * weight).sum())
         # 가장 먼 하늘처럼 아주 넓은 것도 있으므로 칸 수에 끝을 둔다
         bx0, bx1, by0, by1 = x0.min(), x1.max(), y0.min(), y1.max()
         cell = max(cell, (bx1 - bx0) / 1600.0, (by1 - by0) / 900.0)
