@@ -309,6 +309,14 @@ func _rules() -> void:
 		_expect("%d번 쓰러지면 어두운 구간의 처음에서 다시 선다" % (n + 1), _d().part == DecoyStage.Part.DARK and GameState.player_hp == DecoyTrial.HEARTS and _boss().hp == kept
 			and _p().global_position.distance_to(_stage.PLAYER_START) < 90.0 and Engine.time_scale == 1.0, "체력 %d, 보스 %d" % [GameState.player_hp, _boss().hp])
 	_expect("두 번 쓰러지면 가까운 분출구를 짚어 준다", _d().traps[0].hint > 0.0)
+	await _open_dark(Vector2(400.0, ground), Vector2(1100.0, 820.0))
+	_d().traps[0].spent = true
+	_d()._quiet = DecoyStage.LATE - 0.1
+	await _wait(0.3)
+	_expect("오래 함정을 못 쓰면 아직 써 보지 않은 데크를 짚어 준다", _d().traps[2].hint > 0.0 and _d().traps[1].hint == 0.0)
+	_d()._quiet = DecoyStage.LATE - 0.1
+	await _wait(0.3)
+	_expect("그래도 못 쓰면 가운데 전선을 짚어 준다", _d().traps[4].hint > 0.0 and _d().traps[2].hint == 0.0)
 	print("[DECOY] %s" % ("DONE" if _bad == 0 else "%d FAIL" % _bad))
 	get_tree().quit()
 

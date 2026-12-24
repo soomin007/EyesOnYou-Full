@@ -16,7 +16,6 @@ enum Kind { VENT, DECK, WIRE }
 
 const VENT_HALF: float = 86.0        # 붉은 고리의 가운데가 이만큼 어긋나도 걸린다
 const WIRE_HALF: float = 80.0
-const LIVE: float = ElectricArc.IDLE_DUR + ElectricArc.TELE_DUR + ElectricArc.BURST_DUR * 0.4      # 전기가 흐르는 모습이 가장 또렷한 때
 const LOW: float = 26.0              # 발이 이보다 높이 뜨면 전기에 닿지 않는다. 한 번 뛰어 넉넉히 넘는 높이다
 const PUSH: Vector2 = Vector2(250.0, -190.0)     # 전기에 닿은 요원이 튕겨 나가는 빠르기
 const PLUME: float = 330.0
@@ -135,15 +134,8 @@ func _rest() -> void:
 			_vent._lamps.modulate = DeviceArt.fade(0.0 if spent else 0.55 + 0.45 * maxf(warm, hint))
 		_vent.queue_redraw()
 	if _arc != null:
-		if live():
-			_flow()
-		else:
-			_arc._t = 0.0 if spent or dead or warm <= 0.0 else ElectricArc.IDLE_DUR + ElectricArc.TELE_DUR * clampf(warm, 0.0, 0.98)
+		_arc._t = 0.0 if spent or dead or warm <= 0.0 or live() else ElectricArc.IDLE_DUR + ElectricArc.TELE_DUR * clampf(warm, 0.0, 0.98)
 		_arc.queue_redraw()
-
-# 전기가 흐르는 모습에 머문다. 밝기는 그대로 두고 꺾인 모양만 바꾼다(광과민). 모양은 _t 에서 나오므로 한 바퀴씩 건너뛴다.
-func _flow() -> void:
-	_arc._t = LIVE + ElectricArc.PERIOD * float(int(_t * 10.0) % 100)
 
 func _burn(delta: float) -> void:
 	if _vent != null:
@@ -157,10 +149,12 @@ func _burn(delta: float) -> void:
 			_vent._lamps.modulate = DeviceArt.fade(1.0)
 		_vent.queue_redraw()
 	if _arc != null:
-		_flow()
+		_arc._t = 0.0
 		_arc.queue_redraw()
 
 func _draw() -> void:
+	if live():
+		_draw_flow()
 	if _left > 0.0 and kind != Kind.VENT and is_instance_valid(_prey):
 		_draw_arcs()
 	if spent or dead or kind == Kind.WIRE:
@@ -183,6 +177,26 @@ func _draw() -> void:
 		var tip := Vector2(w * sx, ElectricArc.TIP_Y)
 		Fx.shape(self, FxRecipes.K_GLOW, tip, Vector2.ONE * (17.0 + 12.0 * k), Color(blue.r, blue.g, blue.b, 0.34 + 0.40 * k))
 		Fx.bolt(self, tip, tip + Vector2(-sx * (15.0 + 5.0 * sin(float(step) * 1.9 + sx)), 22.0), 5.0, Color(blue.r, blue.g, blue.b, 0.30 + 0.45 * k), step + (3 if sx > 0.0 else 0))
+
+# 두 기둥 사이를 흐르는 전기. 본편의 방전(ElectricArc)과 같은 전기를 쓰되, 위험한 높이를 채우는 네모난 빛은 뺐다.
+# 여기 전선은 깜깜한 데서 싸우는 내내 켜져 있어서 그 네모가 상자처럼 눈에 띈다. 꺾인 모양만 바뀌고 밝기는 그대로다(광과민).
+func _draw_flow() -> void:
+	var w: float = _arc.half
+	var on: float = smoothstep(0.0, 0.2, _left) if spent else 1.0
+	var blue: Color = Fx.ARC_BLUE
+	var warn: Color = ElectricArc.WARN
+	var step: int = int(_t * 10.0)
+	Fx.shape(self, FxRecipes.K_GLOW, Vector2(0.0, -4.0), Vector2(w * 1.08, 20.0), Color(warn.r, warn.g, warn.b, 0.70 * on))
+	var n: int = maxi(2, roundi(w * 2.0 / 105.0))
+	for i in n:
+		var a := Vector2(lerpf(-w, w, float(i) / float(n)), -9.0 if i > 0 else ElectricArc.TIP_Y)
+		var b := Vector2(lerpf(-w, w, float(i + 1) / float(n)), -9.0 if i < n - 1 else ElectricArc.TIP_Y)
+		Fx.bolt(self, a, b, 13.0, Color(blue.r, blue.g, blue.b, on), step + i * 7)
+	Fx.bolt(self, Vector2(-w, ElectricArc.TIP_Y), Vector2(w, ElectricArc.TIP_Y), 14.0, Color(blue.r, blue.g, blue.b, 0.72 * on), int(_t * 7.0) + 29)
+	for sx: float in [-1.0, 1.0]:
+		var tip := Vector2(w * sx, ElectricArc.TIP_Y)
+		Fx.shape(self, FxRecipes.K_GLOW, tip, Vector2(34.0, 34.0), Color(blue.r, blue.g, blue.b, 0.85 * on))
+		Fx.shape(self, FxRecipes.K_CORE, tip, Vector2(8.0, 8.0), Color(blue.r, blue.g, blue.b, on))
 
 # 두 기둥에서 보스에게 몰리는 전기. 꺾인 모양만 바뀌고 밝기는 그대로다(광과민).
 func _draw_arcs() -> void:

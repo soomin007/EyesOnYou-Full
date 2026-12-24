@@ -37,7 +37,7 @@ const BLAZE: float = 1.3             # 보스가 터진 불빛이 가라앉는 �
 
 const ZOOM: Vector2 = Vector2(0.70, 0.85)       # 카메라가 물러나고 다가가는 끝
 const ZOOM_TOUCH: float = 0.76       # 폰에서는 덜 물러난다. 요원이 너무 작아진다
-const LATE: float = 40.0             # 어두운 구간에서 이만큼 함정을 한 번도 쓰지 못하면 VEIL 이 짚어 준다
+const LATE: float = 20.0             # 어두울 때 이만큼 함정을 하나도 쓰지 못하면 VEIL 이 아직 써 보지 않은 것을 짚어 준다
 const FALLS: int = 2                 # 어두운 구간에서 이만큼 쓰러져도 짚어 준다
 const STALE: float = 3.0
 const WASH: Color = Color(0.34, 0.39, 0.48)
@@ -61,6 +61,8 @@ var _blaze: float = 0.0              # 보스가 터진 불빛(1 에서 0 으로
 var _slams: int = 0
 var _blows: int = 0                  # 어두울 때 내리찍은 횟수
 var _crashes: int = 0
+var _quiet: float = 0.0              # 어두울 때 아무 함정도 쓰지 못한 채 흐른 시간
+var _shown: Array[int] = []          # VEIL 이 이미 짚어 준 함정의 종류
 var _kept: Dictionary = {}           # 다시 설 때의 처음. 보스의 체력과 이미 쓴 함정
 var _aim: DecoyAim = null
 var _lamp: DecoyLamp = null
@@ -509,6 +511,7 @@ func _let_go(h: DecoyHusk) -> void:
 
 func _crash(at: Vector2, trap: DecoyTrap) -> void:
 	_crashes += 1
+	_quiet = 0.0
 	for t in traps:
 		t.hint = 0.0
 	VeilFace.feel("glad", 2.0)
@@ -652,17 +655,24 @@ func _draw_veil(ci: Node2D) -> void:
 			ci.draw_polyline(PackedVector2Array([Vector2(x - 15.0 * sx, t.position.y + 6.0), Vector2(x, t.position.y + 6.0), Vector2(x, t.position.y - 12.0)]), col, 2.2, true)
 
 # 남은 함정 가운데 쉬운 것부터(분출구, 데크, 전선), 같은 종류면 요원에게서 가까운 것을 짚어 준다.
-func _point_out(key: String) -> void:
+# fresh 면 한 번 써 보았거나 이미 짚어 준 종류는 뒤로 미룬다. 아는 요령을 또 말해 주지 않는다.
+func _point_out(key: String, fresh: bool = false) -> void:
+	_quiet = 0.0
+	var known: Array = []
+	if fresh:
+		known = traps.filter(func(t: DecoyTrap) -> bool: return t.spent).map(func(t: DecoyTrap) -> int: return t.kind) + _shown
 	var best: DecoyTrap = null
 	var far: float = INF
 	for t in traps:
-		var d: float = absf(t.position.x - host.player.global_position.x) + 6000.0 * float(t.kind)
+		var d: float = absf(t.position.x - host.player.global_position.x) + 6000.0 * float(t.kind) + (30000.0 if t.kind in known else 0.0)
 		if not t.spent and d < far:
 			best = t
 			far = d
 	if best == null:
 		return
-	best.hint = 1.0
+	for t in traps:
+		t.hint = 1.0 if t == best else 0.0
+	_shown.append(best.kind)
 	var where: String = "왼쪽" if best.side < 0 else "오른쪽"
 	match best.kind:
 		DecoyTrap.Kind.VENT:
@@ -820,5 +830,7 @@ func _speak(delta: float) -> void:
 		_told.erase(q[0])
 		if _t <= float(q[3]):
 			_say(str(q[0]), str(q[1]), float(q[2]))
-	if part == Part.DARK and _crashes == 0 and _dark_t > LATE and not _told.has("late"):
-		_point_out("late")
+	if part == Part.DARK and not falling and boss.act != DecoyBoss.Act.STUCK and boss.hp > 0:
+		_quiet += delta
+		if _quiet > LATE:
+			_point_out("late%d" % mini(_shown.size(), 3), true)
