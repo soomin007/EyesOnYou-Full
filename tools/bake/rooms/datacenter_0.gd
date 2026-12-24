@@ -146,6 +146,27 @@ func _shell() -> void:
 	# 포탑을 다는 철판
 	k.solid(Vector3(WALL_L, 508.0, -52.0), Vector3(WALL_L + 5.0, 592.0, -8.0), Kit.M.PAINT, {"tint": DataParts.CAB * 1.9, "wear": 0.3, "r": 0.6}, {"sides": "r"})
 	k.solid(Vector3(WALL_R - 5.0, 508.0, -52.0), Vector3(WALL_R, 592.0, -8.0), Kit.M.PAINT, {"tint": DataParts.CAB * 1.9, "wear": 0.3, "r": 0.6}, {"sides": "l"})
+	_gate(WALL_L, 1.0)
+	_gate(WALL_R, -1.0)
+
+# 양끝 벽의 두 짝 문. VEIL 이 "문이 잠겼습니다"라고 말하는 그 문이다. 왼쪽은 들어온 문이고 오른쪽은 경비를 다 정리하면 나갈 문이다.
+# 왼쪽 문은 첫 장비함의 앞면보다 왼쪽에 보여야 하므로 벽의 앞쪽에 붙인다
+func _gate(x: float, dir: float) -> void:
+	var face: Dictionary = {"sides": "r" if dir > 0.0 else "l"}
+	var top: float = GROUND - 98.0
+	k.solid(_near(x, dir, 0.0, 4.0, top, -80.0), _far(x, dir, 0.0, 4.0, GROUND, -14.0), Kit.M.PAINT, {"tint": DataParts.CAB * 1.5, "wear": 0.1, "r": 0.6}, face)
+	for e in [[-76.0, -47.8], [-46.2, -18.0]]:
+		k.solid(_near(x, dir, 4.0, 6.0, top + 5.0, float(e[0])), _far(x, dir, 4.0, 6.0, GROUND - 1.0, float(e[1])), Kit.M.PAINT, {"tint": DataParts.CAB * 3.0, "wear": 0.1, "r": 0.45}, face)
+	# 문 위의 등
+	k.solid(_near(x, dir, 0.0, 9.0, top - 14.0, -62.0), _far(x, dir, 0.0, 9.0, top - 8.0, -32.0), Kit.M.GLOW, {"tint": DataParts.LIT, "b": Vector4(0.42, 0.0, 0.0, 0.0), "takes": false}, face)
+	k.rect_light(Vector3(x + 16.0 * dir, top - 6.0, -47.0), Vector3(5.0, 0.0, 0.0), Vector3(0.0, 0.0, 15.0), Vector3(-0.34 * dir, 0.94, 0.0).normalized(), DataParts.ICE, 9.0, 30.0, 80.0, G.LANE)
+
+# 벽 x 에서 방의 안쪽으로 a 부터 b 까지 나온 상자의 두 모서리
+func _near(x: float, dir: float, a: float, b: float, y: float, z: float) -> Vector3:
+	return Vector3(minf(x + a * dir, x + b * dir), y, z)
+
+func _far(x: float, dir: float, a: float, b: float, y: float, z: float) -> Vector3:
+	return Vector3(maxf(x + a * dir, x + b * dir), y, z)
 
 # ── 층층이 원을 그린 랙 ───────────────────────────────────────
 
