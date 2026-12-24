@@ -46,11 +46,8 @@ VEIL 은 요원이 볼 수 없는 것을 본다. 그래서 함께 있으면 할 
    (2026-12-24 사용자가 좋다고 했다. 변전소 셋째 방은 만들었고, 규칙은 5절에 있다)
 2. **등 뒤의 눈.** 늘 떠 있는 화살표를 없애고, 화면 밖의 적이 쏘려는 순간에만 그 방향을 요원 곁에 짧게 켜고 말로 알린다. (사용자 결정을 기다린다)
 3. **지켜본 티.** 방금 한 일에 맞는 말을 고른다. 전파 방해 장치를 부수면 시야가 돌아오면서 둘레의 적이 한꺼번에 드러난다. (사용자 결정을 기다린다)
-4. **배운 것을 써먹기.** 3막의 방 하나에서는 VEIL 이 스스로 불을 끈다. 변전소에서 차단기를 내려 본 요원이라면 그때 배웠다고 말하고 끈다.
-   첫 현장에 나온 AI 가 요원에게서 배우고 있다는 것을 말이 아니라 하는 일로 보여 준다. BioShock Infinite 의 엘리자베스는 늘 돕지 않고
-   [결정적인 때에 나서며](https://news.softpedia.com/news/BioShock-Infinite-s-Elizabeth-Was-a-Challenge-to-Create-Says-Ken-Levine-340869.shtml),
-   나설 때는 [이름을 부르거나 몸짓을 크게 해서](https://news.softpedia.com/news/BioShock-Infinite-Used-Theater-Techniques-to-Make-Elizabeth-Believable-Says-Programmer-433140.shtml)
-   눈길을 끈다. 우리도 불을 끄기 전에 VEIL 이 먼저 말하고, 얼굴이 배전반 쪽을 본다. (사용자 결정을 기다린다)
+4. **배운 것을 써먹기.** 처음에는 3막의 방 하나에서 VEIL 이 스스로 불을 끄게 하려고 했다. 어두운 방에서는 들킬 때마다 VEIL 이 불을 끄므로
+   ([`dark_rooms.md`](dark_rooms.md)), 따로 장면을 만들지 않고 그 규칙에 합쳤다.
 
 새 단추는 만들지 않는다. 앞의 셋은 화면에 늘 떠 있는 것을 줄이는 쪽이다.
 
@@ -69,7 +66,7 @@ VEIL 은 요원이 볼 수 없는 것을 본다. 그래서 함께 있으면 할 
 ## 5. 불이 꺼지는 방
 
 게임 전체를 어둡게 하지 않는다. VEIL 이 그어 주는 선은 밝은 방과 견줄 때 쓸모가 느껴지고, 늘 어두우면 눈이 지치고 폰에서는 보이지 않는다.
-대신 불이 꺼지는 방을 이야기의 마디마다 둔다. 빛과 어둠은 둘로 딱 가른다. 얼마나 어두운지를 재게 하면 화면만 보고는 숨었는지 알 수 없다.
+대신 불이 꺼지는 방을 이야기의 마디마다 둔다. 어느 방인지는 2026-12-25에 정해서 [`dark_rooms.md`](dark_rooms.md)에 적었다. 빛과 어둠은 둘로 딱 가른다. 얼마나 어두운지를 재게 하면 화면만 보고는 숨었는지 알 수 없다.
 마크 오브 더 닌자가 [같은 까닭으로 둘로 갈랐고](https://gamedeveloper.com/design/-i-mark-of-the-ninja-i-s-five-stealth-design-rules),
 스플린터 셀을 만든 사람도 [어디나 어슴푸레하면 숨을 곳을 읽기 어렵다](https://pcgamer.com/games/sim/the-director-of-the-best-splinter-cell-game-reckons-that-modern-lighting-engines-are-making-stealth-games-so-much-harder-to-read)고 했다.
 
