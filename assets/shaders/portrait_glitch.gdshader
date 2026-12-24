@@ -1,4 +1,5 @@
 shader_type canvas_item;
+render_mode blend_premul_alpha;
 
 // 컷씬 초상 "경계 월경" 글리치. 초상이 대사 패널 위로 넘어온 부분(edge_y 아래)을
 // 가로 슬라이스 어긋남 + RGB 분리 + 화자색 블록 노이즈로, 패널 경계를 뚫고 렌더되는
@@ -8,7 +9,12 @@ shader_type canvas_item;
 uniform float intensity : hint_range(0.0, 1.0) = 0.25;
 uniform float seed = 0.0;
 uniform float edge_y = 0.733;                        // 패널 윗변이 초상 UV에서 지나는 y
-uniform vec3 block_tint = vec3(0.30, 0.75, 1.0);     // 블록·단면 색(화자 축: VEIL 청록/라이벌 보라)
+uniform vec3 block_tint = vec3(0.30, 0.75, 1.0);     // 블록과 단면의 색(VEIL 은 청록, 라이벌은 보라)
+uniform float film = 0.0;                            // 1 이면 살아 움직이는 얼굴을 찍은 그림이다(VeilFace.film). 색에 알파가 이미 곱해져 있다
+
+varying float v_fade;                                // 창이 열리고 닫힐 때 흐려지는 정도
+
+void vertex() { v_fade = COLOR.a; }
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -40,5 +46,6 @@ void fragment() {
 	if (hash(cell + vec2(floor(t * 3.0), t)) > 1.0 - 0.10 * k) {
 		col.rgb = mix(col.rgb, block_tint * col.a, 0.45);
 	}
-	COLOR = col;
+	col.rgb *= mix(col.a, 1.0, film);
+	COLOR = col * v_fade;
 }

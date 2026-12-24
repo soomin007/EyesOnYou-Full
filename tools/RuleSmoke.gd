@@ -2567,6 +2567,16 @@ func _bgm_wait_case() -> void:
 	BgmPlayer.play("main_theme")
 	_check("앞 곡을 쓰는 화면으로 돌아오면 잊는다", BgmPlayer.get("_waiting") == "" and not BgmPlayer.is_processing(), "'%s'" % BgmPlayer.get("_waiting"))
 	BgmPlayer.set("_web", false)
+	# 막 5 에서는 막의 곡이 흐르고, 마지막 보스전과 쫓기는 봉쇄 게이트만 제 곡을 쓴다.
+	var room: Node = (load("res://scripts/Stage.gd") as GDScript).new()
+	var got: Array = []
+	for rid: String in ["route_core_defense", "route_core_recovery", "route_escape_extract", "route_escape_destroy"]:
+		GameState.current_stage = GameState.TOTAL_STAGES - 1
+		GameState.current_route_id = rid
+		room.call("_apply_bgm_for_current_route")
+		got.append(str(BgmPlayer.get("_current_track")))
+	room.free()
+	_check("막 5 의 방마다 제 곡이 흐른다", got == ["confront", "boss", "pursuit", "confront"], str(got))
 
 # ㉟ 곡은 방에 들어설 때 바뀌므로, 들어서자마자 멈추면 커지는 중인 곡을 먹먹하게 해야 한다.
 func _bgm_duck_case() -> void:
