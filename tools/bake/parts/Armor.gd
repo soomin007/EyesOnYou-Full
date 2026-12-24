@@ -388,7 +388,7 @@ func _guts(x: float, front: float, back: float, y0: float, y1: float, face: floa
 		k.solid(Vector3(minf(q, q + 12.0 * float(s)), y0 + 12.0, front - 34.0), Vector3(maxf(q, q + 12.0 * float(s)), y1 - 14.0, front - 12.6), Kit.M.PLAIN, {"tint": HULL * 2.2, "r": 0.6, "takes": false}, {"sides": "l" if float(s) > 0.0 else "r"})
 	var z: float = lerpf(back, front, 0.30)
 	var bare: Dictionary = {"b": CLEAN, "wear": 0.2}
-	k.card(z + 6.0 if bool(o.get("empty", false)) else z + 20.0)      # 둥근 기계는 축보다 20쯤 앞이 보인다
+	k.card(z + 6.0 if bool(o.get("empty", false)) else z + 14.0)      # 둥근 기계는 앞쪽 겉이 보인다. 겉의 깊이는 축보다 0~28 앞이다
 	if bool(o.get("empty", false)):
 		# 물건을 물고 있던 집게. 한쪽 기둥에만 두 개가 층층이 달려 있다. 양쪽에서 마주 보고 기울면 사람의 얼굴처럼 읽힌다
 		var q: float = x - gap * 0.66
@@ -526,30 +526,30 @@ func rounds(x0: float, x1: float, line: Callable, z: float, o: Dictionary = {}) 
 # ── 시험 사로 ─────────────────────────────────────────────
 
 # 벽에 그은 눈금. 세로줄의 간격이 step.x 에서 step.y 까지 오른쪽으로 갈수록 벌어지고, 다섯째 줄마다 굵다. 굵은 줄의 x 들을 돌려준다.
-# of 는 벽의 덩어리 번호, z 는 벽의 앞면, rows 는 가로줄의 높이들이다. 벽의 앞면에 함께 담긴다.
-func chart(of: int, x0: float, x1: float, y0: float, y1: float, z: float, step: Vector2, rows: Array, tint: Color) -> Array[float]:
+# of 는 벽의 덩어리 번호, z 는 벽의 앞면, rows 는 가로줄의 높이들, bold 는 굵은 줄의 색, thin 은 가는 줄의 색이다. 벽의 앞면에 함께 담긴다.
+# 가는 줄까지 진하면 화면이 모눈종이처럼 어지럽다. 벽의 칠보다 조금만 어둡게 준다.
+func chart(of: int, x0: float, x1: float, y0: float, y1: float, z: float, step: Vector2, rows: Array, bold: Color, thin: Color) -> Array[float]:
 	var out: Array[float] = []
-	var ink: Dictionary = {"tint": tint, "r": 0.0, "takes": false}
 	k.reopen(of)
 	var x: float = x0
 	var i: int = 0
 	while x < x1 - 24.0:
-		var bold: bool = i % 5 == 0
-		var w: float = 1.7 if bold else 0.75
-		k.block(Vector3(x - w, y0, z - 1.0), Vector3(x + w, y1, z + 0.25), Kit.M.PLAIN, ink)
-		if bold:
+		var fifth: bool = i % 5 == 0
+		var w: float = 1.7 if fifth else 0.9
+		k.block(Vector3(x - w, y0, z - 1.0), Vector3(x + w, y1, z + 0.25), Kit.M.PLAIN, {"tint": bold if fifth else thin, "r": 0.0, "takes": false})
+		if fifth:
 			out.append(x)
 		x += lerpf(step.x, step.y, (x - x0) / (x1 - x0))
 		i += 1
 	for y in rows:
-		k.block(Vector3(x0, float(y) - 0.75, z - 1.0), Vector3(x1, float(y) + 0.75, z + 0.22), Kit.M.PLAIN, ink)
+		k.block(Vector3(x0, float(y) - 0.9, z - 1.0), Vector3(x1, float(y) + 0.9, z + 0.22), Kit.M.PLAIN, {"tint": thin, "r": 0.0, "takes": false})
 	k.close()
 	return out
 
 # 천장에서 내려온 방탄판. 사로를 가로질러 앞뒤로 걸려 있어 위로 튄 탄을 막는다. 두꺼운 강판이고 아래 끝에 굵은 테를 둘렀다. back 과 front 는 앞뒤 끝의 z 다.
 func baffle(x: float, top: float, low: float, back: float, front: float, tint: Color = PLATE * 0.8) -> void:
 	k.solid(Vector3(x - 8.0, top + SOLE, back), Vector3(x + 8.0, low - 13.0, front), Kit.M.PLAIN, {"tint": tint, "r": 1.0, "seed": int(x) & 511, "b": Vector4(0.3, 0.0, 0.0, 0.0), "takes": true}, {"sides": "lr"})
-	k.solid(Vector3(x - 11.0, low - 14.0, back), Vector3(x + 11.0, low, front + 3.0), Kit.M.PLAIN, {"tint": tint * 1.25, "r": 2.0, "takes": false}, {"sides": "lrb"})
+	k.solid(Vector3(x - 11.0, low - 14.0, back), Vector3(x + 11.0, low, front + 3.0), Kit.M.PLAIN, {"tint": tint * 1.25, "r": 1.2, "takes": false}, {"sides": "lrbt"})      # 테가 판보다 나온 턱은 높이 뛰면 내려다보인다
 	for z in [front - 16.0, lerpf(front, back, 0.52)]:      # 탄에 밀리지 않게 뒤를 받친 버팀대
 		k.card(float(z))
 		bar(Vector3(x - 78.0, top + SOLE, float(z)), Vector3(x - 8.0, low - 30.0, float(z)), 3.0, 3.0, tint * 0.6, Kit.M.PLAIN, {"takes": false})
@@ -583,7 +583,7 @@ func dummy(at: Vector3, s: float, o: Dictionary = {}) -> void:
 	else:
 		var a: Vector3 = on.call(-54.0, 0.0, 1.0)
 		var b: Vector3 = on.call(54.0, 0.0, 1.0)
-		k.fold(Vector2(a.x, a.z), Vector2(b.x, b.z), rail + 16.0, at.y + 62.0 * s)
+		k.fold(Vector2(a.x, a.z), Vector2(b.x, b.z), rail + 26.0, at.y + 62.0 * s)
 	for r in [[0.0, 17.0, 52.0, 43.0], [0.0, -36.0, 29.0, 15.0], [0.0, -53.0, 10.0, 9.0]]:      # 몸통, 어깨 사이, 목
 		k.put(Kit.S.BOX, on.call(float(r[0]), float(r[1]), 0.0), Vector3(float(r[2]) * s, float(r[3]) * s, 1.6), Kit.M.PLAIN, skin_)
 	for r in [[-28.0, -26.0, 24.0], [28.0, -26.0, 24.0], [0.0, -76.0, 20.0]]:      # 두 어깨와 머리
@@ -596,13 +596,16 @@ func dummy(at: Vector3, s: float, o: Dictionary = {}) -> void:
 		var r: float = 34.0 * d.randf() * d.randf()
 		var a: float = d.randf_range(0.0, TAU)
 		k.put(Kit.S.CYL, on.call(cos(a) * r, sin(a) * r + 3.0, 1.9), Vector3(2.1, 0.7, 2.1), Kit.M.PLAIN, flat.merged({"tint": Color(0.012, 0.012, 0.012)}, true))
-	if absf(turn) >= 3.0:
-		k.unfold()
-		k.card(at.z + 1.6)
+	var hook: float = rail + 12.0 if absf(turn) < 3.0 else rail + 32.0
 	for u in [-34.0, 34.0]:      # 어깨를 문 집게와 매단 막대
 		var foot: Vector3 = on.call(float(u), -46.0, 0.0)
-		rod(Vector3(foot.x, rail + 12.0, foot.z), foot, 1.5, DEEP * 1.6, Kit.M.PLAIN, {"takes": false})
-		k.block(foot + Vector3(-4.0, -4.0, -3.4), foot + Vector3(4.0, 8.0, 3.8), Kit.M.PLAIN, {"tint": DEEP * 1.8, "r": 0.6, "takes": false})
+		rod(Vector3(foot.x, hook, foot.z), foot, 1.5, DEEP * 1.6, Kit.M.PLAIN, {"takes": false})
+		k.put(Kit.S.BOX, foot + Vector3(0.0, 2.0, 0.0) + n * 0.2, Vector3(4.0, 6.0, 3.6), Kit.M.PLAIN, {"rot": Vector3(0.0, turn, 0.0), "tint": DEEP * 1.8, "r": 0.6, "takes": false})
+	if absf(turn) >= 3.0:      # 돌아간 판은 두 막대를 묶은 가로대째로 축 하나에 매달려 돈다
+		k.put(Kit.S.BOX, Vector3(at.x, hook, at.z), Vector3(38.0 * s, 2.4, 2.4), Kit.M.PLAIN, {"rot": Vector3(0.0, turn, 0.0), "tint": DEEP * 1.8, "r": 0.6, "takes": false})
+		k.unfold()
+		k.card(at.z + 1.6)
+		rod(Vector3(at.x, rail + 12.0, at.z), Vector3(at.x, hook, at.z), 2.2, DEEP * 1.7, Kit.M.PLAIN, {"takes": false})
 	carriage(at.x, rail, at.z, 40.0 * s)
 	k.uncard()
 
@@ -658,32 +661,37 @@ func rubber(x: float, y0: float, y1: float, z0: float, z1: float, hit: Array) ->
 	const TALL: float = 41.0
 	const LONG: float = 66.0
 	var d: RandomNumberGenerator = dice(Vector3(x, y0, z0))
-	k.mass(Vector3(x, y0, z0), Vector3(x + 20.0, y1, z1), {"sides": "r", "tol": 12})
+	var laid: Array = []      # 벽돌마다의 [y0, y1, z0, z1, 겉의 x]
+	k.mass(Vector3(x, y0, z0), Vector3(x + 18.0, y1, z1), {"sides": "r", "tol": 10})
 	k.block(Vector3(x, y0, z0), Vector3(x + 2.0, y1, z1), Kit.M.PLAIN, {"tint": HULL * 0.4, "takes": false})
 	var row: int = 0
 	var y: float = y1
 	while y > y0 + 8.0:
 		var z: float = z0 - (LONG * 0.5 if row % 2 == 1 else 0.0)
 		while z < z1 - 3.0:
-			var out: float = d.randf_range(14.0, 19.0)
+			var out: float = d.randf_range(15.4, 18.6)
 			var worn: float = 1.0
 			var at := Vector2(y - TALL * 0.5, z + LONG * 0.5)
 			for e in hit:
 				var far: float = at.distance_to(Vector2(float(e[0]), float(e[1]))) / float(e[2])
 				if far < 1.0:
-					out = minf(out, lerpf(4.0, 13.0, far))
+					out = minf(out, lerpf(10.0, 15.0, far))
 					worn = minf(worn, lerpf(0.42, 0.95, far))      # 패인 데는 납가루가 묻어 검다
 			k.block(Vector3(x, maxf(y - TALL + 1.0, y0), maxf(z + 1.0, z0)), Vector3(x + out, y - 1.0, minf(z + LONG - 1.0, z1)), Kit.M.PLAIN, {"tint": HULL * d.randf_range(1.55, 2.0) * worn, "r": 2.4, "seed": int(d.randi() & 511), "b": Vector4(0.6, 0.0, 0.0, 0.0), "takes": false})
+			laid.append([y - TALL, y, z, z + LONG, x + out])
 			z += LONG
 		y -= TALL
 		row += 1
 	for e in hit:      # 고무에 박힌 탄 자국. 가운데에 몰리고 밖으로 갈수록 드물다
-		for i in int(float(e[2]) * 0.42):
+		for i in int(float(e[2]) * 0.60):
 			var a: float = d.randf_range(0.0, TAU)
 			var r: float = float(e[2]) * 1.35 * d.randf() * d.randf_range(0.4, 1.0)
-			var at := Vector3(x + 17.0, float(e[0]) + sin(a) * r, float(e[1]) + cos(a) * r)
-			var q: float = d.randf_range(1.6, 3.4)
-			k.put(Kit.S.CYL, at, Vector3(q, 2.6, q), Kit.M.PLAIN, {"rot": Vector3(0.0, 0.0, 90.0), "tint": Color(0.010, 0.011, 0.011), "takes": false})
+			var h := Vector2(float(e[0]) + sin(a) * r, float(e[1]) + cos(a) * r)
+			var q: float = d.randf_range(1.3, 2.9)
+			for b in laid:
+				if h.x - q > float(b[0]) + 2.0 and h.x + q < float(b[1]) - 2.0 and h.y - q > float(b[2]) + 2.0 and h.y + q < float(b[3]) - 2.0:
+					k.put(Kit.S.CYL, Vector3(float(b[4]), h.x, h.y), Vector3(q, 0.35, q), Kit.M.PLAIN, {"rot": Vector3(0.0, 0.0, 90.0), "tint": Color(0.010, 0.011, 0.011), "takes": false})
+					break
 	k.close()
 
 # ── 탄피 ──────────────────────────────────────────────────
@@ -697,7 +705,7 @@ func shell(at: Vector3, yaw: float, dip: float, r: float = 5.0, half: float = 11
 # 탄피 더미. at 은 더미 밑의 가운데, half 는 반 너비와 반 깊이, high 는 높이, many 는 겉에 드러난 탄피의 수다. 속은 뭉친 덩어리 하나로 채운다.
 func brass(at: Vector3, half: Vector2, high: float, many: int, tint: Color = BRASS) -> void:
 	var d: RandomNumberGenerator = dice(at)
-	k.card(at.z + half.y * 0.45)
+	k.card(at.z + half.y * 0.72)
 	k.put(Kit.S.HEAP, Vector3(at.x, at.y - high * 0.5 + 1.0, at.z), Vector3(half.x, high * 0.5 + 1.0, half.y), Kit.M.PLAIN, {"tint": tint * 0.30, "a": Vector4(0.12, 0.2, 4.0, 9.0), "r": 0.6, "takes": false})
 	for i in many:
 		var u: float = d.randf_range(-0.94, 0.94)
