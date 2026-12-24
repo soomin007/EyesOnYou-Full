@@ -489,8 +489,17 @@ func rack_end(x0: float, x1: float, foot: float, top: float, z: float, levels: A
 				k.block(Vector3(a + 3.0, y - minf(room - 8.0, d.randf_range(24.0, 44.0)), z - 55.8), Vector3(b - 3.0, y - 0.4, z - 50.0), Kit.M.PLAIN, {"tint": _goods(d) * 0.34 * dim, "takes": false, "r": 1.0})
 	k.uncard()
 
+# 뒤가 비치는 랙에 놓인 짐 하나. 양옆 면까지 굽는다. 뒤가 어두운 판으로 막힌 랙에서는 옆면이 없어도 그늘로 보이지만, 뒤에 환한 벽이 있으면 종잇장처럼 보인다
+func _boxed(kind_: int, x0: float, x1: float, y: float, z0: float, z1: float, h: float, d: RandomNumberGenerator, dim: float) -> void:
+	k.uncard()
+	k.mass(Vector3(x0, y - 4.6 - h, z0), Vector3(x1, y, z1), {"sides": "lr", "tol": 4.0})
+	load_(kind_, x0, x1, y, z0, z1, h, d, dim)
+	k.close()
+	k.card(z1)
+
 # 옆으로 길게 뻗은 랙 한 줄. 긴 면이 앞을 본다. xs 는 기둥이 선 x 들이고, 가로 빔이 기둥 사이를 건넌다. z 는 앞면이다.
-# full 은 (층, 칸)을 받아 짐이 있을 확률을 돌려준다. o: seed, dim, deep(짐칸의 깊이 38), back(뒤를 막는 어두운 판. true), guard(기둥 밑의 강판. true), skip(빔을 뺀 [층, 칸]의 Vector2i 들. 그 밑의 칸에 키 큰 짐이 선다. wide 와 함께 쓴다), wide(한 칸을 다 차지하는 긴 짐이 놓일 확률 0), kinds(얹을 짐의 종류. load_ 참고), tall(짐의 키가 드는 범위 (24, 46))
+# full 은 (층, 칸)을 받아 짐이 있을 확률을 돌려준다. o: seed, dim, deep(짐칸의 깊이 38), back(뒤를 막는 어두운 판. true), guard(기둥 밑의 강판. true), skip(빔을 뺀 [층, 칸]의 Vector2i 들. 그 밑의 칸에 키 큰 짐이 선다. wide 와 함께 쓴다), wide(한 칸을 다 차지하는 긴 짐이 놓일 확률 0), kinds(얹을 짐의 종류. load_ 참고), tall(짐의 키가 드는 범위 (24, 46)),
+# over(뒤를 막는 판을 왼쪽과 오른쪽으로 더 늘이는 길이. 끝 칸을 비스듬히 볼 때 판의 끝과 기둥 사이로 뒤의 빛이 세로로 새는 것을 막는다), boxy(짐의 양옆 면까지 굽는다. 뒤가 비치는 랙에 쓴다. 긴 짐 대신 키 큰 짐이 놓인다)
 func rack_run(xs: Array, foot: float, top: float, z: float, levels: Array, full: Callable, o: Dictionary = {}) -> void:
 	var d := RandomNumberGenerator.new()
 	d.seed = int(o.get("seed", 7))
@@ -505,7 +514,8 @@ func rack_run(xs: Array, foot: float, top: float, z: float, levels: Array, full:
 	if bool(o.get("back", true)):
 		var keep: String = k.zone
 		k.zone = str(o.get("dusk", keep))
-		k.block(Vector3(x0, top + 6.0, z - deep - 8.0), Vector3(x1, foot - SOLE, z - deep - 6.0), Kit.M.PLAIN, {"tint": Color(0.030, 0.034, 0.032) * dim, "takes": false})
+		var over: Vector2 = o.get("over", Vector2.ZERO)
+		k.block(Vector3(x0 - over.x, top + 6.0, z - deep - 8.0), Vector3(x1 + over.y, foot - SOLE, z - deep - 6.0), Kit.M.PLAIN, {"tint": Color(0.030, 0.034, 0.032) * dim, "takes": false})
 		k.zone = keep
 	var skip: Array = o.get("skip", [])
 	var wide: float = float(o.get("wide", 0.0))
@@ -541,6 +551,7 @@ func rack_run(xs: Array, foot: float, top: float, z: float, levels: Array, full:
 				for q in [float(xs[i]) + 1.8, float(xs[i + 1]) - 4.4]:      # 빔을 기둥에 거는 쇠
 					k.block(Vector3(float(q), float(y) - 1.4, z - 2.0), Vector3(float(q) + 2.6, float(y) + 7.4, z + 0.7), Kit.M.PAINT, {"tint": BEAM * 0.8 * dim, "wear": 0.5, "r": 0.2})
 	k.uncard()
+	var boxy: bool = bool(o.get("boxy", false))
 	k.card(z - 5.0)
 	for j in levels.size():
 		var y: float = float(levels[j])
@@ -557,12 +568,21 @@ func rack_run(xs: Array, foot: float, top: float, z: float, levels: Array, full:
 					if d.randf() < float(full.call(j, i)) + (0.5 if tall_ else 0.0):
 						var room_: float = room + (float(levels[j + 1]) - float(levels[j + 2]) if tall_ and j + 2 < levels.size() else 0.0)
 						var h_: float = minf(room_ - 6.0, d.randf_range(78.0, 112.0) if tall_ else d.randf_range(30.0, 46.0))
-						load_(7 if tall_ or d.randf() < 0.4 else 6, a + 3.0, b - 3.0, y - 0.2, z - deep + 2.0, z - 5.0, h_, d, dim)
+						if boxy:
+							_boxed(0, a + 14.0, b - 14.0, y - 0.2, z - deep + 2.0, z - 5.0, h_, d, dim)
+						else:
+							load_(7 if tall_ or d.randf() < 0.4 else 6, a + 3.0, b - 3.0, y - 0.2, z - deep + 2.0, z - 5.0, h_, d, dim)
 					continue
 			for q in many:
 				if d.randf() < float(full.call(j, i)):
 					var g: float = a + (b - a) * float(q) / float(many)
-					load_(int(kinds[d.randi() % kinds.size()]), g + 1.2 + d.randf_range(0.0, 1.6), g + (b - a) / float(many) - 1.2, y - 0.2, z - deep + 2.0, z - 5.0, minf(room - 6.0, d.randf_range(tall.x, tall.y)), d, dim)
+					var kind_: int = int(kinds[d.randi() % kinds.size()])
+					var g0: float = g + 1.2 + d.randf_range(0.0, 1.6)
+					var h: float = minf(room - 6.0, d.randf_range(tall.x, tall.y))
+					if boxy:
+						_boxed(kind_, g0, g + (b - a) / float(many) - 1.2, y - 0.2, z - deep + 2.0, z - 5.0, h, d, dim)
+					else:
+						load_(kind_, g0, g + (b - a) / float(many) - 1.2, y - 0.2, z - deep + 2.0, z - 5.0, h, d, dim)
 	k.uncard()
 	k._own = -1
 
@@ -1046,6 +1066,13 @@ func wrapper(x: float, foot: float, z: float, dir: float = 1.0) -> void:
 	p.cabinet(Vector3(mx - 5.0, foot - 84.0, z + 9.0), Vector3(mx + 9.0, foot - 62.0, z + 15.0), PANEL * 0.9)
 	pilot(Vector3(mx + 2.0, foot - 77.0, z + 15.6), true)
 	k.uncard()
+
+# 컨베이어 구덩이의 끝을 덮는 얇은 무광 판. 구덩이 끝의 옆면 그림은 먼 자리에서 비스듬히 본 것이라 그 앞의 철판과 빗살판의 윗면이 한두 줄 딸려 담기는데,
+# 그 자리에 높은 등이 거울처럼 되비치면 흰 실금으로 보인다. 윗면만 따로 굽는 판을 덮으면 그 자리가 옆면 그림에서 빠진다. 구덩이 쪽으로 6px 넘게 걸쳐야 한다.
+# x 는 구덩이의 끝, way 는 바닥이 오른쪽으로 이어지면 1, 왼쪽으로 이어지면 -1 이다. edge 는 바닥의 앞 끝(z)
+func pit_lip(x: float, gy: float, way: float, edge: float) -> void:
+	var a: float = x - 7.0 if way > 0.0 else x - 5.2
+	k.solid(Vector3(a, gy - 1.0, Parts.WELL.z - 4.4), Vector3(a + 12.2, gy - 0.5, edge - 1.0), Kit.M.PLAIN, {"tint": Color(0.128, 0.138, 0.132), "b": Vector4(0.0, 0.0, 0.0, 1.0), "takes": false}, {"sides": "t", "look": "floor"})
 
 # ── 바닥 아래 ─────────────────────────────────────────────
 

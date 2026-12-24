@@ -356,6 +356,7 @@ func _exit() -> void:
 	dev.base = ground
 	dev.mount(map, NAME, -170.0, Kit.M.CONCRETE, _conc(0.92, 150.0))
 	placed = dev.place(map, NAME)
+	c.pit_lip(1180.0 + Parts.WELL.x, gy, 1.0, EDGE)
 
 # ── 얼룩과 글자 ────────────────────────────────────────────
 
@@ -367,13 +368,15 @@ func _stains() -> void:
 	for e in [[206.0, -270.0, 78.0, 20.0], [160.0, -228.0, 44.0, 13.0], [248.0, -206.0, 30.0, 9.0], [118.0, -262.0, 26.0, 9.0]]:
 		k.mark(Kit.K.POOL, Vector3(float(e[0]), gy, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color.BLACK, 1.0)
 	# 지게차가 다닌 길. 트레일러에서 나와 옆으로 꺾어 굴림대 쪽으로 간다
-	for e in [[834.0, -206.0, 74.0, 90.0], [868.0, -200.0, 70.0, 90.0], [398.0, -214.0, 60.0, 90.0], [990.0, -128.0, 118.0, 4.0], [1000.0, -152.0, 106.0, 3.0], [1470.0, -132.0, 70.0, 2.0], [2540.0, -330.0, 210.0, 88.0], [2574.0, -330.0, 210.0, 88.0], [2690.0, -40.0, 50.0, 0.0]]:
-		k.mark(Kit.K.TYRE, Vector3(float(e[0]), gy, float(e[1])), Vector2(float(e[2]), 6.0), Kit.F.TOP, Color.BLACK, 0.6, Vector4(3.4, 0.0, 0.0, 0.0), float(e[3]))
+	for zone in ["mid", "near"]:      # 분류 구역의 바닥은 앞뒤 두 장이고, 자국은 같은 자리에서 지은 면에만 묻는다
+		_in(zone)
+		for e in [[834.0, -206.0, 74.0, 90.0], [868.0, -200.0, 70.0, 90.0], [398.0, -214.0, 60.0, 90.0], [990.0, -128.0, 118.0, 4.0], [1000.0, -152.0, 106.0, 3.0], [1470.0, -132.0, 70.0, 2.0], [2534.0, -520.0, 430.0, 89.0], [2572.0, -480.0, 380.0, 91.0], [2690.0, -40.0, 50.0, 0.0]]:
+			k.mark(Kit.K.TYRE, Vector3(float(e[0]), gy, float(e[1])), Vector2(float(e[2]), 14.0), Kit.F.TOP, Color.BLACK, 0.85, Vector4(7.0, 0.0, 0.0, 0.0), float(e[3]))
+		for x in [2470.0, 2628.0]:      # 랙 옆 통로의 흰 선
+			k.mark(Kit.K.STRIPE, Vector3(float(x), gy, -660.0), Vector2(560.0, 2.4), Kit.F.TOP, Color(0.34, 0.36, 0.34), 0.55, Vector4.ZERO, 90.0)
 	k.mark(Kit.K.OIL, Vector3(618.0, gy, -168.0), Vector2(48.0, 17.0), Kit.F.TOP, Color.BLACK, 0.7)
 	k.mark(Kit.K.OIL, Vector3(1330.0, gy, -56.0), Vector2(34.0, 9.0), Kit.F.TOP, Color.BLACK, 0.5)
 	k.mark(Kit.K.STRIPE, Vector3(700.0, gy, -250.0), Vector2(420.0, 2.2), Kit.F.TOP, Color(0.34, 0.36, 0.34), 0.62)      # 문 앞을 비워 두라는 흰 선
-	for x in [2470.0, 2628.0]:      # 랙 옆 통로의 흰 선
-		k.mark(Kit.K.STRIPE, Vector3(float(x), gy, -660.0), Vector2(560.0, 2.4), Kit.F.TOP, Color(0.34, 0.36, 0.34), 0.55, Vector4.ZERO, 90.0)
 	# 창틀의 귀퉁이와 배관의 고정쇠에서 흘러내린 물 자국
 	for e in [[92.0, 222.0, 11.0, 38.0], [540.0, 236.0, 13.0, 54.0], [934.0, 220.0, 9.0, 38.0], [1286.0, 238.0, 12.0, 58.0]]:
 		k.mark(Kit.K.RUN, Vector3(float(e[0]), float(e[1]), WALL), Vector2(float(e[2]), float(e[3])), Kit.F.WALL, WET, 0.75, Vector4(5.0, 0.4, 0.0, 0.0))

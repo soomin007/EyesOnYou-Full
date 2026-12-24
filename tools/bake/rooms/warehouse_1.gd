@@ -191,9 +191,9 @@ func _racks() -> void:
 	c.rack_deep(1500.0, 1590.0, gy, 156.0, DEEP + 4.0, FACE - 2.0, MID, "r", _full_b, {"seed": 17, "end": false, "eye": 2310.0})
 	# 다. 천장까지 닿는 랙
 	c.rack_deep(1720.0, 1810.0, gy, -250.0, DEEP + 4.0, FACE - 2.0, HIGH, "l", _full_c, {"seed": 19, "end": false, "eye": 1000.0, "bay": 100.0, "tall": Vector2(30.0, 54.0)})
-	c.rack_run(RUN_C, gy, -250.0, FACE, HIGH, _full_c, {"seed": 21, "dusk": "dusk", "tall": Vector2(30.0, 54.0), "wide": 0.18, "skip": [Vector2i(1, 5), Vector2i(4, 3), Vector2i(2, 9), Vector2i(5, 7), Vector2i(7, 4)]})
+	c.rack_run(RUN_C, gy, -250.0, FACE, HIGH, _full_c, {"seed": 21, "dusk": "dusk", "over": Vector2(0.0, 28.0), "tall": Vector2(30.0, 54.0), "wide": 0.18, "skip": [Vector2i(1, 5), Vector2i(4, 3), Vector2i(2, 9), Vector2i(5, 7), Vector2i(7, 4)]})
 	# 라. 뼈대만 남은 랙. 뒤가 다 비친다
-	c.rack_run(RUN_D, gy, -250.0, FACE, BARE_, _full_d, {"seed": 27, "back": false, "tall": Vector2(34.0, 60.0), "kinds": [0, 1, 0, 3], "wide": 0.10, "skip": [Vector2i(3, 2), Vector2i(5, 6)]})
+	c.rack_run(RUN_D, gy, -250.0, FACE, BARE_, _full_d, {"seed": 27, "back": false, "boxy": true, "tall": Vector2(34.0, 60.0), "kinds": [0, 1, 0, 3], "wide": 0.10, "skip": [Vector2i(3, 2), Vector2i(5, 6)]})
 
 func _full_a(j: int, i: int) -> float:
 	return 0.94 if j < 4 else 0.70
@@ -247,6 +247,8 @@ func _exit() -> void:
 	dev.base = ground
 	dev.mount(map, NAME, -170.0, Kit.M.CONCRETE, _conc(0.92, 150.0))
 	placed = dev.place(map, NAME)
+	c.pit_lip(3350.0 + Parts.WELL.x, gy, 1.0, EDGE)
+	c.pit_lip(3600.0 - Parts.WELL.x, gy, -1.0, EDGE)
 
 # ── 얼룩과 글자 ────────────────────────────────────────────
 
@@ -263,9 +265,11 @@ func _stains() -> void:
 	# 랙의 발치를 따라 그은 선. 자주 다니는 데는 닳아 없어졌다
 	for e in [[330.0, 210.0], [1240.0, 160.0], [2010.0, 250.0], [2560.0, 150.0], [3620.0, 260.0]]:
 		k.mark(Kit.K.STRIPE, Vector3(float(e[0]), gy, -236.0), Vector2(float(e[1]), 2.2), Kit.F.TOP, WHITE_, 0.55)
-	# 지게차가 다닌 자국
-	for e in [[760.0, -190.0, 130.0, 24.0], [936.0, -250.0, 120.0, 86.0], [1500.0, -160.0, 170.0, 3.0], [1660.0, -230.0, 110.0, 88.0], [2420.0, -150.0, 150.0, 2.0], [2950.0, -360.0, 260.0, 89.0], [3014.0, -300.0, 220.0, 91.0], [4200.0, -200.0, 170.0, 8.0], [3420.0, -140.0, 140.0, 4.0]]:
-		k.mark(Kit.K.TYRE, Vector3(float(e[0]), gy, float(e[1])), Vector2(float(e[2]), 6.0), Kit.F.TOP, Color.BLACK, 0.6, Vector4(3.4, 0.0, 0.0, 0.0), float(e[3]))
+	# 지게차가 다닌 자국. 통로로 들어간 것은 뒤쪽 바닥까지 이어진다
+	for zone in ["mid", "near"]:
+		_in(zone)
+		for e in [[760.0, -190.0, 130.0, 24.0], [936.0, -290.0, 200.0, 87.0], [1500.0, -160.0, 170.0, 3.0], [1660.0, -250.0, 180.0, 88.0], [2420.0, -150.0, 150.0, 2.0], [2950.0, -420.0, 330.0, 89.0], [3014.0, -380.0, 300.0, 91.0], [4200.0, -200.0, 170.0, 8.0], [3420.0, -140.0, 140.0, 4.0]]:
+			k.mark(Kit.K.TYRE, Vector3(float(e[0]), gy, float(e[1])), Vector2(float(e[2]), 14.0), Kit.F.TOP, Color.BLACK, 0.85, Vector4(7.0, 0.0, 0.0, 0.0), float(e[3]))
 	for e in [[1862.0, -150.0, 64.0, 16.0, 0.75], [1560.0, -112.0, 34.0, 10.0, 0.5], [3880.0, -210.0, 46.0, 15.0, 0.6]]:
 		k.mark(Kit.K.OIL, Vector3(float(e[0]), gy, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color.BLACK, float(e[4]))
 	k.mark(Kit.K.POOL, Vector3(4316.0, gy, -210.0), Vector2(56.0, 17.0), Kit.F.TOP, Color.BLACK, 1.0)
@@ -291,7 +295,8 @@ func _lights() -> void:
 	c.highbay(BACK_LAMP, 32.0, 90.0, UP, {"group": G.BACK, "inner": 48.0, "outer": 72.0})
 	k.rect_light(BACK_LAMP + Vector3(0.0, 14.0, 0.0), Vector3(16.0, 0.0, 0.0), Vector3(0.0, 5.0, 0.0), Vector3(0.0, 0.56, 0.83), Cool.WHITE, 1100.0, 30.0, 54.0, G.BACK)
 	# 첫 통로와 둘째 통로의 끝
-	c.highbay(Vector3(940.0, 96.0, -1240.0), 26.0, 50.0, UP, {"group": G.SIDE})
+	# 뒷벽에서는 허리 아래만 비춘다. 위까지 비추면 높이 뛰어올랐을 때 통로 폭만큼 환한 벽이 앞 랙 위로 네모나게 떠 보인다
+	c.highbay(Vector3(940.0, 96.0, -1240.0), 26.0, 64.0, UP, {"group": G.SIDE, "inner": 14.0, "outer": 32.0})
 	c.highbay(Vector3(1655.0, 70.0, -760.0), 26.0, 90.0, UP, {"group": G.SIDE, "inner": 40.0, "outer": 62.0})
 	# 빈 랙 너머의 등
 	c.highbay(BARE_LAMP, 34.0, 110.0, UP, {"group": G.LATTICE, "inner": 48.0, "outer": 72.0})

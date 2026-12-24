@@ -138,8 +138,8 @@ func _outside() -> void:
 # 길가에 선 트럭의 옆모습. 문에 가려 아래쪽만 보이므로 바퀴와 짐칸의 밑단을 또렷하게 짓는다
 func _lorry(x: float, y: float, z: float) -> void:
 	var skin_: Color = Color(0.120, 0.132, 0.126)
-	k.solid(Vector3(x - 250.0, y - 124.0, z - 80.0), Vector3(x + 60.0, y - 34.0, z), Kit.M.PLAIN, {"tint": skin_, "b": Vector4(0.4, 0.0, 0.0, 0.0), "takes": true, "seed": 12}, {"sides": "lr"})
-	k.solid(Vector3(x + 70.0, y - 92.0, z - 78.0), Vector3(x + 128.0, y - 18.0, z - 2.0), Kit.M.PLAIN, {"tint": skin_ * 0.8, "r": 5.0, "b": Vector4(0.6, 0.0, 0.0, 0.0), "takes": true, "seed": 13}, {"sides": "lr"})
+	k.solid(Vector3(x - 250.0, y - 124.0, z - 80.0), Vector3(x + 60.0, y - 34.0, z), Kit.M.PLAIN, {"tint": skin_, "b": Vector4(0.4, 0.0, 0.0, 0.0), "takes": true, "seed": 12}, {"sides": "lrt"})
+	k.solid(Vector3(x + 70.0, y - 92.0, z - 78.0), Vector3(x + 128.0, y - 18.0, z - 2.0), Kit.M.PLAIN, {"tint": skin_ * 0.8, "r": 5.0, "b": Vector4(0.6, 0.0, 0.0, 0.0), "takes": true, "seed": 13}, {"sides": "lrt"})
 	k.card(z)
 	k.block(Vector3(x - 250.0, y - 38.0, z - 6.0), Vector3(x + 128.0, y - 29.0, z - 0.4), Kit.M.PLAIN, {"tint": Color(0.034, 0.038, 0.037), "takes": false})
 	k.block(Vector3(x + 82.0, y - 84.0, z - 3.0), Vector3(x + 116.0, y - 58.0, z - 1.0), Kit.M.PLAIN, {"tint": Color(0.020, 0.024, 0.024), "b": Vector4(0.8, 0.0, 0.0, 0.0), "takes": false})
@@ -356,8 +356,9 @@ func _decks() -> void:
 			p.plate(Vector3(float(x) - 8.0, RAIL + 4.0, -45.0), Vector3(float(x) + 8.0, RAIL + 26.0, -23.0), Cool.MACHINE * 0.9, 0.5)
 			for s in [-4.6, 4.6]:
 				c.disc(Vector3(float(x) + float(s), RAIL + 13.0, -22.4), 3.4, 0.8, Kit.M.STEEL, {"tint": Parts.BARE * 0.30})
-			k.block(Vector3(float(x) - 2.4, RAIL + 25.0, -70.0), Vector3(float(x) + 2.4, RAIL + 31.0, 3.0), Kit.M.PAINT, {"tint": Cool.MACHINE * 0.8, "wear": 0.5, "r": 0.6})
 			k.uncard()
+			# 앞뒤의 두 봉을 잇는 가로대. 옆면과 밑면을 굽지 않으면 멀리서 볼 때 봉이 허공에서 끝난 것으로 보인다
+			k.solid(Vector3(float(x) - 2.4, RAIL + 26.4, -70.0), Vector3(float(x) + 2.4, RAIL + 30.6, 4.6), Kit.M.PAINT, {"tint": Cool.MACHINE * 0.8, "wear": 0.5, "r": 0.6}, {"sides": "lrb"})
 	# 화물칸을 들여다보며 검수하는 발판
 	c.scissor(at[3].x, at[3].y, at[3].z, gy)
 
@@ -368,10 +369,7 @@ func _exit() -> void:
 	dev.base = ground
 	dev.mount(map, NAME, -170.0, Kit.M.CONCRETE, _conc(0.92, 150.0))
 	placed = dev.place(map, NAME)
-	# 둘째 컨베이어의 오른쪽 끝을 덮은 고무판. 옆면 그림은 먼 왼쪽에서 비스듬히 본 것이라, 거기에 딸려 담긴 구덩이 가의 윗면이 문 밖의 등을
-	# 거울처럼 되비쳐 흰 실금으로 보였다. 윗면을 따로 굽는 얇은 판을 덮으면 그 자리가 옆면 그림에서 빠진다
-	var end: float = 2500.0 + Parts.WELL.x
-	k.solid(Vector3(end - 7.4, gy - 1.7, Parts.WELL.z - 5.0), Vector3(end + 5.4, gy - Cool.SOLE, EDGE - 1.0), Kit.M.PLAIN, {"tint": Color(0.026, 0.029, 0.028), "b": Vector4(0.0, 0.0, 0.0, 1.0), "takes": false}, {"sides": "t", "look": "floor"})
+	c.pit_lip(2500.0 + Parts.WELL.x, gy, 1.0, EDGE)
 
 # ── 얼룩과 글자 ────────────────────────────────────────────
 
