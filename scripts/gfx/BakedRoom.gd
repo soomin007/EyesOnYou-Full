@@ -176,6 +176,8 @@ func _calm(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("calm_tex", _tex["calm"])
 	mat.set_shader_parameter("calm_box", box)
 	mat.set_shader_parameter("calm_cut", Vector3(float(cut[0]), float(cut[1]), float(cut[2])))
+	var soft: Array = how.get("soft", [0.0, 0.0, 0.0])
+	mat.set_shader_parameter("calm_soft", Vector3(float(soft[0]), float(soft[1]), float(soft[2])))
 	mat.set_shader_parameter("calm", calm())
 
 # 배경을 얼마나 가라앉힐지. 설정의 또렷함이 100% 면 1, 150% 면 0(구운 그대로), 50% 면 2 다. 시험할 때는 EOY_CALM 으로 바꿔 본다.
