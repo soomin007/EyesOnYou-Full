@@ -25,7 +25,7 @@ extends Node
 #   회피 봇은 출발을 달리한 여덟 판을 모아 판정한다. 판의 수와 나눠 돌리는 법(AUDIT_STARTS, AUDIT_RUNS, AUDIT_START, AUDIT_SEED)은
 #   tools/AuditRuns.gd 머리말에 있다. `python tools/qa.py --only bosses` 가 판들을 동시에 돌려 1분 반쯤에 끝낸다.
 # 헤드리스 함정 대응(known_issues · 덩어리 ①~③ 실측):
-#   · 씬 전환·사망 박자 차단: playground_active + death_transition_enabled=false + _death_beat_active=true
+#   · 씬 전환·사망 박자 차단: playground_active + death_transition_enabled=false + AuditRuns.outlive_death
 #     (박자가 Engine.time_scale을 0.05 → 0.001로 내려 create_timer await를 사실상 정지시킨다) +
 #     seen_enemies 전종(도감 카드 pause) + rival_cutscenes_seen_run 3종(컷씬 세계 정지).
 #   · 시간 대기는 전부 물리 프레임 누적(프레임 수 ≠ 게임 초 · known_issues 985).
@@ -320,7 +320,7 @@ func _boot_rival(phase_reached: int, b: Dictionary, start: int = 0) -> Dictionar
 		_check("boot player", false, "null build=%s" % str(b["label"]))
 		return out
 	stage.set("death_transition_enabled", false)
-	stage.set("_death_beat_active", true)   # 사망 박자(time_scale 0.05 → 0.001)가 await를 얼리는 것 차단
+	AuditRuns.outlive_death(p)              # 사망 박자(time_scale 0.05 → 0.001)가 await를 얼리는 것 차단
 	p.set("clear_protect", false)
 	out["director"] = director
 	out["p"] = p
@@ -1585,12 +1585,15 @@ class _DodgeBot extends _BotBase:
 			return
 		var key: String = "%s:%d" % [str(low), int(sw.get("from_left") == true)]
 		if low:
-			# 지면 · 전연이 180 안에 오면 지상 점프 + 공중 점프(체공 0.64s 창)
+			# 지면 · 전연이 180 안에 오면 지상 점프 + 공중 점프(체공 0.64s 창). 둘째 벽이 뒤늦게 오면 한 번 더 뛴다.
 			if ph != "sweep":
 				return
-			var wx: float = float(sw.get("wall_x"))
-			if absf(wx - feet.x) > SWEEP_EDGE_NEAR:
+			var second: float = float(sw.get("_second_x"))
+			var by_first: bool = absf(float(sw.get("wall_x")) - feet.x) <= SWEEP_EDGE_NEAR
+			if not by_first and (is_nan(second) or absf(second - feet.x) > SWEEP_EDGE_NEAR):
 				return
+			if not by_first:
+				key += ":2"
 			if p.is_on_floor():
 				pulse("jump", 1)
 				_sweep_air_jump = true
@@ -2464,6 +2467,9 @@ func _judge_dodge(label: String, runs: Array) -> void:
 		st.phase_uptime("p1"), st.phase_uptime("p2"), st.phase_uptime("p3"), forced_pm])
 	_info("dodge %s %s" % [label, AuditRuns.hits_line(st.dmg, st.deaths, st.src, st.t)])
 	_info(_math_line())
+	# 봇이 싸움의 끝 단계까지 가지 못하면 그 뒤의 항목은 모두 SKIP 이 된다. 싸움이나 검사가 막힌 것을 통과로 적지 않게, 간 판의 수부터 본다.
+	_check("%s.dodge.셋째 단계까지 간다" % label, not _reached(runs, 3, 1).is_empty(),
+		"%d판 가운데 %d판" % [runs.size(), runs.filter(func(r: _RunState) -> bool: return r.kill_t >= 0.0 or r.max_phase >= 3).size()])
 	# ② 가동률
 	if cases.has("B"):
 		_check("%s.dodge.uptime_all ≤ %.2f" % [label, UPTIME_MAX_ALL], uptime <= UPTIME_MAX_ALL, "%.2f" % uptime)
@@ -2598,11 +2604,13 @@ func _math_line() -> String:
 	var trail_cover: float = (RivalSweep.TRAIL_LEN + RivalSweep.EDGE_HW) / RivalSweep.SWEEP_SPEED
 	# 위험 창 = 전연 폭 + 두 번째 벽까지 벌어진 거리
 	var danger: float = (2.0 * RivalSweep.EDGE_HW + RivalSweep.SECOND_WALL_DELAY * RivalSweep.SWEEP_SPEED) / RivalSweep.SWEEP_SPEED
+	# 바닥에서는 둘째 벽이 더 늦게 온다. 한 번 뛰어 두 벽을 다 넘을 수 있으면 두 박자가 아니다
+	var danger_low: float = (2.0 * RivalSweep.EDGE_HW + RivalSweep.SECOND_WALL_LOW * RivalSweep.SWEEP_SPEED) / RivalSweep.SWEEP_SPEED
 	# 지면 이단 점프로 경계 1100 위에 머무는 시간(spec §11.5 서술값 · 코드 상수 아님)
 	var band_jump: float = 0.64
-	return "math hp=(3,4,5) volley4=%.3f tele=%.2f disch=%.2f+%.2f mortar_first=%.2f fastest_core=%.2f trail_cover=%.3f band_jump=%.2f danger=%.3f sweep_cycle=%.2f/%.2f" % [
+	return "math hp=(3,4,5) volley4=%.3f tele=%.2f disch=%.2f+%.2f mortar_first=%.2f fastest_core=%.2f trail_cover=%.3f band_jump=%.2f danger=%.3f danger_low=%.3f sweep_cycle=%.2f/%.2f" % [
 		volley4, RivalDeckDischarge.DISCHARGE_TELE, RivalDeckDischarge.DISCHARGE_TELE, RivalDeckDischarge.DISCHARGE_DUR,
-		mortar_first, fastest_core, trail_cover, band_jump, danger,
+		mortar_first, fastest_core, trail_cover, band_jump, danger, danger_low,
 		RivalSweep.SWEEP_REST + RivalSweep.SWEEP_WARN + 2400.0 / RivalSweep.SWEEP_SPEED + RivalSweep.SECOND_WALL_DELAY,
 		RivalSweep.SWEEP_REST_FAST + RivalSweep.SWEEP_WARN + 2400.0 / RivalSweep.SWEEP_SPEED + RivalSweep.SECOND_WALL_DELAY]
 

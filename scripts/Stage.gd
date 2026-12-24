@@ -368,7 +368,8 @@ func _on_player_damaged() -> void:
 	if challenge.challenge_active and not challenge.challenge_failed and not goal_reached:
 		challenge._challenge_hit_penalty()
 	# 맞으면 화면 가장자리만 짧게 붉어지고 카메라가 살짝 흔들린다.
-	_edge_flash(Color(1.0, 0.16, 0.20, 0.46), 0.05, 0.34)
+	# 가장자리가 물들어도 그 밑의 방이 비쳐 보이는 세기. 밝은 빨강을 진하게 덮으면 어두운 방에서는 그 순간 화면이 하얗게 튄 것처럼 보인다.
+	_edge_flash(Color(0.84, 0.07, 0.10, 0.36), 0.05, 0.34)
 	_camera_shake(6.0, 0.18)
 
 func _on_player_revived() -> void:

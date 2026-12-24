@@ -3,7 +3,7 @@ class_name TexLook
 # 3D 로 구운 그림으로 볼지 정하는 스위치. 아무것도 적지 않으면 BY_DEFAULT 를 따른다.
 # 환경 변수 EOY_TEX 나 웹 주소 끝의 ?tex= 에 1 을 적으면 켜지고 0 을 적으면 꺼진다. 같은 빌드로 두 그림을 견주어 볼 때 쓴다.
 # ?tex=room 이나 ?tex=sewers_1 처럼 적으면 견본(TexSample)이 그 방에서 시작한다.
-const BY_DEFAULT: bool = false
+const BY_DEFAULT: bool = true
 
 static var flip: int = -1      # 견본에서 글쇠로 바꾼 값. -1 이면 아직 손대지 않았다
 

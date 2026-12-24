@@ -259,6 +259,18 @@ ElevenLabs는 음악 용어를 그대로 해석한다 · **모호한 단어는 �
 - **트리거**: challenge_dark_root fade in
 - **prompt**: Deep ominous sub-bass swell rising slowly, oppressive sci-fi atmosphere, no high frequencies, ends sustained in low register.
 
+### `train_near` ✅ P0 (2.2s, 직접 만든 wav, 2026-12-24)
+- **트리거**: `TrainHazard.gd` 의 예고가 시작되는 순간. 길이가 예고 시간과 같아 소리가 끝나는 때에 열차가 온다.
+- **소리**: 레일이 먼저 가늘게 울고, 낮은 울림과 바퀴가 이음매를 밟는 소리가 두 번씩 짝지어 커진다. 폰의 작은 스피커에서는 낮은 울림이 사라지므로 바퀴 소리가 때를 알린다.
+
+### `train_pass` ✅ P0 (1.6s, 직접 만든 wav, 2026-12-24)
+- **트리거**: `TrainHazard.gd` 에서 열차가 지나가기 시작하는 순간. **보정** `-3dB`
+- **소리**: 바람과 바퀴 소리가 한꺼번에 쏟아지고 0.6초 뒤부터 멀어진다.
+
+### `beam_near` ✅ P0 (1.25s, 직접 만든 wav, 2026-12-24)
+- **트리거**: `SweepBeam.gd` 에서 수색등이 켜질 때와 다시 훑으려고 예고할 때. **보정** `+3dB`, 자리마다 -6, -2dB
+- **소리**: 접점이 붙는 철컥 소리 뒤에 안정기가 웅 하고 울리고, 등을 돌리는 모터가 따라 돈다.
+
 ### `challenge_clear` ✅ P0 (0.7s) · **이벤트성**
 - **트리거**: 도전방 골 도달
 - **prompt**: Two or three soft warm rounded tones played sequentially one after another in rising pitch (arpeggio style, NOT simultaneous chord), each tone brief with gentle attack, relieved feeling, no crystalline sparkle or high shimmer, total 0.7s with soft decay on the last tone.

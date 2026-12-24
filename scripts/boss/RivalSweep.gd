@@ -5,8 +5,8 @@ extends Node2D
 # 리워크(rival_v3_spec §11.4·§11.5)로 재작성.
 #
 # 보라빛 벽이 방을 가로질러 훑는다. 훑는 높이 = 경고가 시작된 순간 요원이 서 있던 층
-# (target_player_band) · 지나간 자리에 320px이 잠깐 남고, 0.45s 뒤 두 번째 벽이 같은 층을
-# 다시 지난다.
+# (target_player_band) · 지나간 자리에 320px이 잠깐 남고, 두 번째 벽이 같은 층을 다시 지난다.
+# 두 번째 벽은 발판 쪽에서는 0.45s 뒤에 오고, 바닥에서는 1.30s 뒤에 와서 두 번 뛰어야 한다(SECOND_WALL_LOW).
 #
 # "서 있던 층"은 발 y 한 점이 아니라 마지막으로 발이 땅에 닿았던 층이다(2026-09-11 검토).
 # 경고 순간의 발 y만 보면 그때 공중에 있는 것만으로 패스 전체(전연 + 잔류 + 0.45s 뒤 두 번째 벽
@@ -36,6 +36,11 @@ const BODY_H: float = 56.0              # 요원 판정 높이(Stage._build_play
 const EDGE_HW: float = 34.0             # 벽 전연 반폭(판정 = 그린 폭)
 const TRAIL_LEN: float = 320.0          # 지나간 자리 잔류 길이(판정 = 그린 영역)
 const SECOND_WALL_DELAY: float = 0.45   # 두 번째 벽 지연 · SENTINEL 2차 미사일과 같은 값
+# 바닥을 훑을 때의 지연(2026-12-24). 부채꼴로 쏘는 요원은 바닥에 서서도 제어 코어를 맞히는데, 바닥에서는 한 바퀴에 한 번만
+# 뛰면 되어서 불이 붙은 발판에 올라갈 까닭이 없었다. 벽 둘을 한 번 뛰어서는 다 넘지 못하게 벌려, 바닥에서는 두 박자로 뛰게 한다.
+# 이단 점프로 경계 위에 머무는 0.64초에 내려오는 시간과 다시 오르는 시간을 더하고, 땅을 딛고 숨 돌릴 0.2초를 남긴 값이다.
+const SECOND_WALL_LOW: float = 1.30
+const SECOND_WALL_CUE: float = 0.75     # 바닥의 둘째 벽이 들어오기 전에 같은 가장자리가 다시 밝아지는 시간
 
 # 계측 계약(rival_v3_harness_spec §3) · RivalAudit·RuleSmoke가 읽는다.
 signal sweep_warned(low_band: bool)
@@ -139,11 +144,14 @@ func _begin_pass() -> void:
 	phase = "sweep"
 	t = 0.0
 	wall_x = -80.0 if from_left else W + 80.0
-	_second_t = SECOND_WALL_DELAY
+	_second_t = second_delay()
 	_second_x = NAN
 	_hit_done = false
 	emit_signal("sweep_pass_started", false)
 	SfxPlayer.play("drop_platform_descend", -4.0, 1.0, "boss_sweep")
+
+func second_delay() -> float:
+	return SECOND_WALL_LOW if low_band else SECOND_WALL_DELAY
 
 # 패스 종료 = 두 번째 벽까지 반대쪽 끝을 지났을 때(두 번째가 항상 뒤에 온다).
 func _pass_over() -> bool:
@@ -214,20 +222,7 @@ func _draw() -> void:
 	if phase == "warn":
 		# 이번에 훑을 층의 위아래 경계선과, 벽이 들어올 쪽 가장자리의 빛. 어느 높이가 위험한지 먼저 읽힌다.
 		var k: float = clampf(t / SWEEP_WARN, 0.0, 1.0)
-		var into: float = 1.0 if from_left else -1.0
-		var ex: float = 0.0 if from_left else W
-		var wide: float = 130.0 + 120.0 * k
-		var near := Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.30 + 0.28 * k)
-		var gone := Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.0)
-		draw_polygon(PackedVector2Array([Vector2(ex, bt), Vector2(ex + into * wide, bt), Vector2(ex + into * wide, bb), Vector2(ex, bb)]),
-			PackedColorArray([near, gone, gone, near]))
-		# 훑는 방향을 가리키는 꺾쇠가 안쪽으로 흐른다.
-		for i in 4:
-			var f: float = fposmod(t * 0.9 + float(i) * 0.25, 1.0)
-			var cx: float = ex + into * (30.0 + 190.0 * f)
-			var cy: float = lerpf(bt, bb, 0.5)
-			draw_polyline(PackedVector2Array([Vector2(cx - into * 7.0, cy - 14.0), Vector2(cx + into * 7.0, cy), Vector2(cx - into * 7.0, cy + 14.0)]),
-				Color(0.90, 0.74, 1.0, 0.85 * sin(PI * f) * (0.4 + 0.6 * k)), 4.25, true)
+		_draw_entry(bt, bb, k)
 		_draw_bounds(bt, bb, 0.40 + 0.35 * k)
 		return
 	if phase != "sweep":
@@ -251,9 +246,28 @@ func _draw() -> void:
 		Fx.shape(self, FxRecipes.K_STREAK, Vector2(wall_x * dirn - reach + EDGE_HW * 0.5, ry), Vector2(reach, 2.5 + 1.5 * float(i % 3)), Color(0.86, 0.64, 1.0, 0.62))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_edge(wall_x, bt, bb, 1.0)
-	# 두 번째 벽: 꼬리 없이 얇게. 첫 벽을 피한 자리를 0.45초 뒤에 한 번 더 지난다.
+	# 두 번째 벽: 꼬리 없이 얇게. 첫 벽을 피한 자리를 조금 뒤에 한 번 더 지난다. 바닥에서는 벽 사이가 벌어지므로 들어오기 전에 가장자리로 알린다.
+	if low_band and _second_t >= 0.0 and _second_t < SECOND_WALL_CUE:
+		_draw_entry(bt, bb, 1.0 - _second_t / SECOND_WALL_CUE)
 	if not is_nan(_second_x):
 		_draw_edge(_second_x, bt, bb, 0.80)
+
+# 벽이 들어올 쪽 가장자리의 빛. k 가 1 에 가까울수록 곧 들어온다.
+func _draw_entry(bt: float, bb: float, k: float) -> void:
+	var into: float = 1.0 if from_left else -1.0
+	var ex: float = 0.0 if from_left else W
+	var wide: float = 130.0 + 120.0 * k
+	var near := Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.30 + 0.28 * k)
+	var gone := Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.0)
+	draw_polygon(PackedVector2Array([Vector2(ex, bt), Vector2(ex + into * wide, bt), Vector2(ex + into * wide, bb), Vector2(ex, bb)]),
+		PackedColorArray([near, gone, gone, near]))
+	# 훑는 방향을 가리키는 꺾쇠가 안쪽으로 흐른다.
+	for i in 4:
+		var f: float = fposmod(t * 0.9 + float(i) * 0.25, 1.0)
+		var cx: float = ex + into * (30.0 + 190.0 * f)
+		var cy: float = lerpf(bt, bb, 0.5)
+		draw_polyline(PackedVector2Array([Vector2(cx - into * 7.0, cy - 14.0), Vector2(cx + into * 7.0, cy), Vector2(cx - into * 7.0, cy + 14.0)]),
+			Color(0.90, 0.74, 1.0, 0.85 * sin(PI * f) * (0.4 + 0.6 * k)), 4.25, true)
 
 # 벽의 앞날. 옅은 장막의 폭(EDGE_HW)이 판정이고 가운데에 하얀 심지가 선다.
 func _draw_edge(x: float, bt: float, bb: float, a: float) -> void:
