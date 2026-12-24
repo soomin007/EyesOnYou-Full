@@ -29,7 +29,7 @@ func lining(x0: float, x1: float, z: float, rows: Array, tint: Color = SLATE, ou
 # ── 화면 ──────────────────────────────────────────────────
 
 # 화면에 비친 방. 글자는 없고 지나온 방의 큰 윤곽만 흐릿하게 보인다. r 은 유리의 네모, z 는 유리의 앞면, e 는 밝기다.
-# kind: 0 지하철 승강장, 1 창고의 랙, 2 냉각동의 송풍기, 3 시험 사로의 과녁, 4 골목의 가로등, 5 변전소, 6 멀어지는 복도, 7 신호 없음
+# kind: 0 지하철 승강장, 1 창고의 랙, 4 골목의 가로등, 5 변전소, 6 멀어지는 복도, 그 밖은 신호 없음. 벽의 큰 화면에는 view 를 쓴다
 func feed(r: Rect2, z: float, kind: int, e: float) -> void:
 	var at: Array[float] = [z]      # 조각을 조금씩 앞으로 쌓는다
 	var keep: int = k.kind
@@ -49,10 +49,6 @@ func feed(r: Rect2, z: float, kind: int, e: float) -> void:
 				continue
 			at[0] += 0.10
 			k.block(Vector3(lo.x, lo.y, z - 0.8), Vector3(hi.x, hi.y, at[0]), Kit.M.GLOW, {"tint": LIT, "b": Vector4(dim * lerpf(by, lv, t), 0.0, 0.0, 0.0), "r": 0.0})
-	var round_ := func(u: float, v: float, rad: float, lv: float, by: float) -> void:
-		for q in STEPS:
-			at[0] += 0.10
-			disc(Vector3(r.position.x + r.size.x * u, r.position.y + r.size.y * v, at[0] - 0.4), rad * r.size.y + 2.2 * blur * (1.0 - 0.5 * float(q)), 0.4, Kit.M.GLOW, {"tint": LIT, "b": Vector4(dim * lerpf(by, lv, (float(q) + 1.0) / float(STEPS)), 0.0, 0.0, 0.0), "r": 0.0})
 	piece.call(0.0, 0.0, 1.0, 1.0, 0.17, 0.17, 0.0)
 	piece.call(0.07, 0.09, 0.93, 0.91, 0.28, 0.17, 5.0)      # 가운데가 조금 밝다
 	match kind:
@@ -70,21 +66,6 @@ func feed(r: Rect2, z: float, kind: int, e: float) -> void:
 					if (i * 3 + int(float(q[0]) * 10.0)) % 4 != 0:
 						piece.call(float(q[0]), v - 0.15 + 0.03 * float((i + int(float(q[1]) * 9.0)) % 3), float(q[1]), v, 0.86, 0.28, 1.8)
 				piece.call(0.03, v, 0.97, v + 0.035, 0.10, 0.28, 1.2)
-		2:
-			round_.call(0.56, 0.48, 0.20, 0.92, 0.28)
-			round_.call(0.56, 0.48, 0.28, 0.13, 0.92)
-			round_.call(0.56, 0.48, 0.09, 0.80, 0.13)
-			piece.call(0.0, 0.42, 0.24, 0.55, 0.78, 0.28, 2.0)
-		3:
-			piece.call(0.0, 0.12, 1.0, 0.15, 0.12, 0.28, 1.2)
-			for q in [[0.20, 0.72], [0.52, 1.0], [0.83, 0.62]]:
-				var u: float = float(q[0])
-				var s: float = float(q[1])
-				var lv: float = 0.62 + 0.26 * s
-				piece.call(u - 0.004, 0.15, u + 0.004, 0.44 - 0.2 * s, 0.12, 0.28, 0.8)
-				piece.call(u - 0.056 * s, 0.50 - 0.02 * s, u + 0.056 * s, 0.50 + 0.36 * s, lv, 0.28, 3.4)
-				piece.call(u - 0.092 * s, 0.50 - 0.10 * s, u + 0.092 * s, 0.50 + 0.10 * s, lv, 0.28, 3.4)
-				round_.call(u, 0.45 - 0.17 * s, 0.062 * s, lv, 0.28)
 		4:
 			piece.call(0.0, 0.78, 1.0, 1.0, 0.70, 0.28, 2.4)
 			piece.call(0.52, 0.16, 0.60, 0.80, 0.70, 0.28, 7.0)
@@ -532,7 +513,8 @@ func _cells(x0: float, x1: float, y: float, z: float, d: RandomNumberGenerator) 
 	const W: float = 25.0
 	const H: float = 38.0
 	var many: int = int((x1 - x0 - 6.0) / W)
-	_open(Vector3(x0, y - H, z - 42.0), Vector3(x1, y, z), {"sides": "tlr", "tol": 5.0})
+	x0 += (x1 - x0 - W * float(many)) * 0.5 - 3.0      # 남는 자리는 양 끝에 나눈다
+	_open(Vector3(x0 + 3.0, y - H, z - 42.0), Vector3(x0 + 3.0 + W * float(many), y, z), {"sides": "tlr", "tol": 5.0})
 	k.block(Vector3(x0 + 3.0, y - H + 2.0, z - 40.0), Vector3(x0 + 3.0 + W * float(many), y, z - 6.0), Kit.M.PLAIN, {"tint": DUSK * 0.5, "r": 0.4, "takes": false})
 	for i in many:
 		var x: float = x0 + 3.0 + W * float(i)
@@ -593,7 +575,7 @@ func hoop(x: float, y: float, z: float, big: float, small: float, thick: float, 
 # 둥근 금고문 모양의 검증 게이트. 앞테 뒤로 구멍 뚫린 둥근 판이 여러 장 겹쳐 물러나고, 판마다 뒤에 숨은 등이 다음 판을 비춘다. 뒤로 갈수록 구멍이 작아서 어디서 보아도 사이로 옆벽이 드러나지 않고,
 # 카메라가 지나가면 겹친 판이 저마다 다르게 움직인다. 구멍들은 밑이 가지런해서 그 위로 사람이 걸어 들어가는 길이 놓인다. 안쪽일수록 밝고, 맨 안쪽의 빛이 구멍을 지나 복도의 바닥까지 나온다.
 # x 와 y 는 가운데, z 는 벽의 앞면, r 은 앞테의 안쪽 반지름, wall 은 게이트가 난 벽 [왼쪽, 오른쪽, 위, 아래]다.
-# o: plates(판의 수 5), step(판마다 줄어드는 반지름 15), gap(판과 판의 앞뒤 사이 60), glow(판을 비추는 세기 9), core(맨 안쪽의 밝기 0.34), out(복도로 나오는 빛의 세기), group(판을 비추는 빛의 묶음), out_group, rams(잠금쇠의 각도들), tint
+# o: plates(판의 수 5), step(판마다 줄어드는 반지름 15), gap(판과 판의 앞뒤 사이 60), glow(판을 비추는 세기 3.6), core(맨 안쪽의 밝기 0.20), line(앞테를 도는 판독 띠의 밝기 0.62), out(복도로 나오는 빛의 세기), group(판을 비추는 빛의 묶음), out_group, rams(잠금쇠의 각도들), tint
 func iris(x: float, y: float, z: float, r: float, wall: Array, o: Dictionary = {}) -> void:
 	var tint: Color = o.get("tint", SLATE)
 	var many: int = int(o.get("plates", 5))
@@ -629,9 +611,11 @@ func iris(x: float, y: float, z: float, r: float, wall: Array, o: Dictionary = {
 	var deep: float = z - 40.0 - gap * float(many - 1)
 	var keep: int = k.kind
 	k.kind = Kit.LENS
+	hoop(x, y, z + 21.0, r + 1.0, r - 3.2, 2.0, LIT, {"mat": Kit.M.GLOW, "b": Vector4(float(o.get("line", 0.62)), 0.0, 0.0, 0.0), "r": 0.2})      # 앞테의 안쪽을 도는 판독 띠. 문의 둘레가 이 줄로 읽힌다
 	k.card(deep - 90.0)
 	for i in 18:      # 가장자리로 갈수록 어두워진다. 단이 보이지 않게 여러 겹으로 나눈다
-		disc(Vector3(x, y + r - last, deep - 96.0 + 0.3 * float(i)), last + 110.0 - 12.0 * float(i), 0.3, Kit.M.GLOW, {"tint": LIT, "b": Vector4(float(o.get("core", 0.16)) * lerpf(0.36, 1.0, smoothstep(0.0, 17.0, float(i))), 0.0, 0.0, 0.0), "r": 0.0})
+		var t: float = float(i) / 17.0
+		disc(Vector3(x, y + r - last + 24.0 * t, deep - 96.0 + 0.3 * float(i)), lerpf(last + 110.0, 24.0, t), 0.3, Kit.M.GLOW, {"tint": ICE, "b": Vector4(float(o.get("core", 0.20)) * lerpf(0.30, 1.0, t * t), 0.0, 0.0, 0.0), "r": 0.0})
 	k.uncard()
 	k.kind = keep
 	k.solid(Vector3(x - 96.0, y + r - 2.0, deep - 80.0), Vector3(x + 96.0, y + r + 20.0, z + 18.0), Kit.M.STEEL, {"tint": tint * 1.4, "b": Vector4(-0.9, 0.0, 0.0, 0.0), "r": 1.0, "takes": false}, {"sides": "t"})      # 걸어 들어가는 길
@@ -721,11 +705,16 @@ func gearway(map: Dictionary, lamp: int, fill_: int, o: Dictionary = {}) -> void
 	k.bar(Kit.S.CYL, Vector3(b, y, AXIS), Vector3(float(o["shaft"]), y, AXIS), 7.0, 7.0, Kit.M.PLAIN, {"tint": SLATE * 1.1, "r": 0.4, "takes": false})
 	for e in o.get("rests", []):      # 축을 받치는 베어링과, 그 옆의 축이음
 		var x: float = float(e)
-		k.block(Vector3(x - 14.0, y - 17.0, AXIS - 16.0), Vector3(x + 14.0, y + 12.0, AXIS + 14.0), Kit.M.PLAIN, iron.merged({"r": 5.0}, true))
-		k.block(Vector3(x - 19.0, y + 10.0, AXIS - 18.0), Vector3(x + 19.0, bed - SOLE, AXIS + 12.0), Kit.M.PLAIN, iron.merged({"tint": NAVY * 1.4}, true))
 		k.bar(Kit.S.CYL, Vector3(x + 34.0, y, AXIS), Vector3(x + 40.0, y, AXIS), 14.0, 14.0, Kit.M.PLAIN, iron)
 		k.bar(Kit.S.CYL, Vector3(x + 42.0, y, AXIS), Vector3(x + 48.0, y, AXIS), 14.0, 14.0, Kit.M.PLAIN, iron)
 	k.uncard()
+	for e in o.get("rests", []):
+		var x: float = float(e)
+		k.solid(Vector3(x - 14.0, y - 17.0, AXIS - 16.0), Vector3(x + 14.0, y + 12.0, AXIS + 14.0), Kit.M.PLAIN, iron.merged({"r": 5.0}, true), {"sides": "lr", "tol": 6.0})
+		k.solid(Vector3(x - 19.0, y + 10.0, AXIS - 18.0), Vector3(x + 19.0, bed - SOLE, AXIS + 12.0), Kit.M.PLAIN, iron.merged({"tint": NAVY * 1.4}, true), {"sides": "lr"})
+	k.fold(Vector2(a - 2.0, AXIS - 31.0), Vector2(a - 2.0, AXIS + 31.0), y - 31.0, y + 31.0, NAN, -1.0)      # 전동기의 왼쪽 마구리
+	k.bar(Kit.S.CYL, Vector3(a - 2.0, y, AXIS), Vector3(a + 0.5, y, AXIS), 31.0, 31.0, Kit.M.PLAIN, iron)
+	k.unfold()
 	k.barrel(a, b - 40.0, y, AXIS, 33.0)      # 전동기의 몸통. 식히는 골이 둘러 있다
 	k.bar(Kit.S.CYL, Vector3(a + 14.0, y, AXIS), Vector3(b - 44.0, y, AXIS), 29.0, 29.0, Kit.M.PLAIN, iron.merged({"tint": NAVY * 1.5}, true))
 	var x: float = a + 18.0
@@ -735,7 +724,7 @@ func gearway(map: Dictionary, lamp: int, fill_: int, o: Dictionary = {}) -> void
 	k.bar(Kit.S.CYL, Vector3(a, y, AXIS), Vector3(a + 14.0, y, AXIS), 31.0, 31.0, Kit.M.PLAIN, iron.merged({"r": 5.0}, true))
 	k.unfold()
 	k.solid(Vector3(b - 44.0, y - 38.0, AXIS - 34.0), Vector3(b + 22.0, bed - SOLE, AXIS + 34.0), Kit.M.PLAIN, iron.merged({"tint": NAVY * 1.6, "r": 3.0}, true), {"sides": "lrt"})      # 감속기
-	k.solid(Vector3(a + 8.0, y + 28.0, AXIS - 24.0), Vector3(b - 56.0, bed - SOLE, AXIS + 24.0), Kit.M.PLAIN, iron.merged({"tint": NAVY * 1.2}, true), {"sides": "lr"})
+	k.solid(Vector3(a + 8.0, y + 25.0, AXIS - 14.0), Vector3(b - 56.0, bed - SOLE, AXIS + 14.0), Kit.M.PLAIN, iron.merged({"tint": NAVY * 1.2}, true), {"sides": "lr"})
 	k.card(AXIS + 30.0)
 	for e in o.get("gears", []):
 		gear(float(e[0]), y - float(e[1]) + 14.0, AXIS + 30.0, float(e[1]), int(e[2]), NAVY * 2.0)

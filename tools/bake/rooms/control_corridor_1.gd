@@ -31,7 +31,7 @@ const BAR: float = 278.0            # 가로 살의 높이
 # 통제실의 등은 아주 멀고 높은 데 있다. 가까운 등은 창 모양을 두 배로 벌려 놓아서 이웃한 창의 빛과 섞인다. 멀면 빛이 나란히 와서 창 모양이 그대로 떨어진다
 const SLOPE: Vector3 = Vector3(0.26, 1.5, 1.0)      # 빛이 내려오는 방향. 창턱을 넘은 빛은 벽에서 43 앞에, 윗변을 지난 빛은 바닥 끝에 닿는다
 const AWAY: float = 2300.0
-const POWER: float = 15000.0
+const POWER: float = 25000.0
 const LONE: Vector3 = Vector3(3420.0, 178.0, -150.0)   # 장갑판 구간에서 하나 남은 등
 
 # 빛 묶음(비트)
@@ -113,8 +113,8 @@ func _wall() -> void:
 	for e in PANES:
 		gaps.append(c.casement(float(e[0]), float(e[1]), HEAD, SILL, WALL, e[3], [BAR], DEEP))
 	c.panels([-60.0, 176.0, 566.0, 945.0, 1264.0, 1606.0, 1975.0, 2374.0, 2620.0, LAST + 40.0], TOP + WatchParts.SOLE, foot, WALL, gaps, {"tint": WatchParts.SLATE, "thick": DEEP, "foot": 20.0})
-	k.letters("name", Vector3(146.0, 236.0, WALL), 40.0, Kit.F.WALL, Color(0.300, 0.322, 0.380), 0.84)
-	k.letters("net", Vector3(146.0, 286.0, WALL), 27.0, Kit.F.WALL, Color(0.270, 0.290, 0.342), 0.82)
+	k.letters("name", Vector3(146.0, 236.0, WALL), 40.0, Kit.F.WALL, Color(0.520, 0.560, 0.660), 0.86)
+	k.letters("net", Vector3(146.0, 286.0, WALL), 27.0, Kit.F.WALL, Color(0.450, 0.484, 0.572), 0.84)
 	_in("near")
 	k.solid(Vector3(-400.0, TOP + WatchParts.SOLE, WALL - 40.0), Vector3(40.0, foot, -60.0), Kit.M.PLAIN, _hide(1.8), {"sides": "r"})
 
@@ -124,12 +124,12 @@ func _room() -> void:
 	_in("far")
 	var a: float = 170.0
 	c.lining(a - 60.0, LAST + 60.0, REAR - 3.0, [[LID, 344.0, [430.0, 806.0, 1120.0, 1580.0, 1880.0, 2330.0]], [344.0, RISE, [300.0, 690.0, 1010.0, 1420.0, 1760.0, 2160.0, 2560.0]]], WatchParts.SLATE * 1.1)
-	k.solid(Vector3(a - 60.0, RISE, REAR), Vector3(LAST + 60.0, RISE + 30.0, WALL - DEEP), Kit.M.PLAIN, {"tint": WatchParts.DUSK * 0.8, "r": 0.4, "seed": 41, "b": Vector4(0.2, 0.0, 0.0, 0.0), "takes": true}, {"sides": "t"})      # 짙은 깔개
+	k.solid(Vector3(a - 60.0, RISE, REAR), Vector3(LAST + 60.0, RISE + 30.0, WALL - DEEP), Kit.M.PLAIN, {"tint": WatchParts.DUSK * 0.55, "r": 0.4, "seed": 41, "b": Vector4(0.2, 0.0, 0.0, 0.0), "takes": true}, {"sides": "t"})      # 짙은 깔개
 	for e in [[a - 60.0, a, "r"], [LAST, LAST + 60.0, "l"]]:
 		k.solid(Vector3(float(e[0]), LID, REAR), Vector3(float(e[1]), RISE, WALL - DEEP), Kit.M.PLAIN, _hide(2.0), {"sides": str(e[2])})
 	# 뒷벽의 화면. 꺼진 것도 있다
 	for e in [[262.0, 190.0, 0.0, 0], [560.0, 168.0, 0.9, 3], [784.0, 128.0, 0.8, 11], [1004.0, 128.0, 0.0, 0], [1196.0, 196.0, 0.9, 10], [1470.0, 150.0, 0.85, 5], [1700.0, 168.0, 0.8, 6], [1960.0, 176.0, 0.9, 12], [2190.0, 140.0, 0.0, 0], [2496.0, 150.0, 0.7, 4], [2690.0, 110.0, 0.0, 0]]:
-		c.monitor(Rect2(float(e[0]), 214.0, float(e[1]), 104.0), REAR + 16.0, int(e[3]), float(e[2]), 4.0, G.ROOM)
+		c.monitor(Rect2(float(e[0]), 214.0, float(e[1]), 104.0), REAR + 16.0, int(e[3]), float(e[2]) * 1.7, 3.0, G.ROOM)
 	# 조작대와 빈 의자. 의자 셋은 창 쪽으로 돌아앉아 있다
 	c.console(296.0, 548.0, RISE, -560.0, {"group": G.ROOM, "legs": [[302.0, 34.0], [508.0, 34.0]], "sets": [[372.0, 24.0, 0.6, 1], [456.0, 21.0, 0.0, 0]], "keys": [[486.0, 5]]})
 	c.console(600.0, 872.0, RISE, -560.0, {"group": G.ROOM, "legs": [[606.0, 34.0], [832.0, 34.0]], "sets": [[680.0, 22.0, 0.5, 5], [776.0, 25.0, 0.55, 1]], "keys": [[618.0, 5]]})

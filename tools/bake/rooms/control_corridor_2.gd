@@ -53,7 +53,7 @@ func zones() -> Dictionary:
 
 func beams() -> Array:
 	return [
-		{"name": "gate", "from": Vector3(GATE.x, GATE.y - 60.0, WALL + 30.0), "to": Vector3(GATE.x, gy, -90.0), "wide": 46.0, "stop": WALL - 300.0, "near": -8.0, "behind": -90.0, "eye": GATE.x, "fog": 0.0005, "fog_lights": G.GATE, "order": [[-90.0, 1.0]], "soft": [60.0, 90.0, 70.0]},
+		{"name": "gate", "from": Vector3(GATE.x, GATE.y - 60.0, WALL + 30.0), "to": Vector3(GATE.x, gy, -90.0), "wide": 46.0, "stop": WALL + 2.0, "near": -8.0, "behind": -90.0, "eye": GATE.x, "fog": 0.0011, "fog_lights": G.GATE, "order": [[-90.0, 1.0]], "soft": [60.0, 90.0, 70.0]},
 	]
 
 func rig() -> Dictionary:
@@ -117,7 +117,7 @@ func _wall() -> void:
 
 func _gate() -> void:
 	_in("far")
-	c.iris(GATE.x, GATE.y, WALL, GATE.z, [1696.0, 2302.0, 88.0 + WatchParts.SOLE, foot], {"group": G.RING, "out_group": G.GATE, "out": 7000.0, "rams": [-154.0, -128.0, -52.0, -26.0]})
+	c.iris(GATE.x, GATE.y, WALL, GATE.z, [1696.0, 2302.0, 88.0 + WatchParts.SOLE, foot], {"group": G.RING, "out_group": G.GATE, "out": 9000.0, "core": 0.32, "glow": 5.0, "rams": [-154.0, -128.0, -52.0, -26.0]})
 	_in("mid")
 	for i in 3:      # 문턱으로 오르는 계단
 		k.solid(Vector3(1886.0, 568.0 + 10.6 * float(i), WALL + 20.0), Vector3(2094.0, foot, -276.0 + 26.0 * float(i)), Kit.M.PLAIN, {"tint": WatchParts.SLATE * 1.1, "r": 1.0, "takes": false}, {"sides": "tlr"})
@@ -156,9 +156,9 @@ func _decks() -> void:
 
 func _lights() -> void:
 	_in("near")
-	p.tube(Vector3(286.0, 111.0, -186.0), 56.0, 7.0, G.LAMP, WatchParts.ICE)
-	p.tube(Vector3(1052.0, 155.0, -160.0), 44.0, 9.0, G.LAMP, WatchParts.ICE)
+	p.tube(Vector3(286.0, 111.0, -230.0), 56.0, 55.0, G.LAMP, WatchParts.ICE)
+	p.tube(Vector3(1052.0, 155.0, -230.0), 44.0, 40.0, G.LAMP, WatchParts.ICE)
 	# 게이트에서 양옆으로 새는 빛. 가까운 데가 하얗게 타지 않도록 눕혀서 멀리 보낸다
-	k.rect_light(Vector3(1900.0, 330.0, 270.0), Vector3(-34.0, 0.0, 76.0), Vector3(0.0, 150.0, 0.0), Vector3(-1.0, 0.0, -0.45), WatchParts.ICE, 15.0, 20.0, 62.0, G.SPILL)
+	k.rect_light(Vector3(1900.0, 330.0, 270.0), Vector3(-34.0, 0.0, 76.0), Vector3(0.0, 150.0, 0.0), Vector3(-1.0, 0.0, -0.45), WatchParts.ICE, 10.0, 20.0, 62.0, G.SPILL)
 	k.rect_light(Vector3(2060.0, 340.0, 60.0), Vector3(24.0, 0.0, 60.0), Vector3(0.0, 130.0, 0.0), Vector3(1.0, 0.0, -0.80), WatchParts.ICE, 3.2, 20.0, 64.0, G.SPILL)
 	c.fill(-200.0, wide + 300.0, 170.0, 0.46, {"group": G.FILL, "col": Color(0.88, 1.0, 1.36)})
