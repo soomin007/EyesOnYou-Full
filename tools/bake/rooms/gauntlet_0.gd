@@ -32,6 +32,8 @@ const PINS: Array = [186.0, 262.0, 338.0, 414.0, 490.0, 552.0]
 const SLOTS: Array = [Rect2(902.0, 322.0, 182.0, 66.0), Rect2(1580.0, 318.0, 142.0, 62.0), Rect2(2150.0, 324.0, 116.0, 58.0)]
 const RIBS: Array[Vector2] = [Vector2(634.0, 712.0), Vector2(1200.0, 1300.0), Vector2(1838.0, 1962.0)]      # 벽을 칸으로 나누는 강철 늑골. 뒤로 갈수록 두껍다
 const FRONT: float = -104.0         # 늑골의 앞면
+# 벽 밑동의 유도등 [가운데의 x, 벽의 앞면, 반 길이, 세기]. 칸마다 하나나 둘이고 밝기가 다르다
+const GUIDES: Array = [[806.0, B + 16.0, 66.0, 0.9], [1152.0, B + 22.0, 26.0, 0.35], [1374.0, C + 34.0, 62.0, 1.0], [1704.0, C + 48.0, 34.0, 0.45], [2032.0, D + 52.0, 60.0, 0.75], [2262.0, D + 72.0, 28.0, 0.35]]
 
 # 빛 묶음(비트)
 enum G { GUIDE = 1, HALL = 2, SLOT = 4, DOOR = 8, LOW = 16, FILL = 32, WASH = 64 }
@@ -62,7 +64,14 @@ func zones() -> Dictionary:
 	}
 
 func beams() -> Array:
-	return []
+	# 유도등 위로 부채처럼 퍼지는 빛. 가라앉힌 배경에서도 등이 등으로 보이게 하는 몫이다. 등마다 제 깊이에 두고, 앞의 늑골과 발판은 보지 않고 굽는다
+	var out: Array = []
+	for i in GUIDES.size():
+		var e: Array = GUIDES[i]
+		var wall: float = float(e[1])
+		out.append({"name": "guide%d" % i, "from": Vector3(float(e[0]), foot - 28.0, wall + 41.0), "to": Vector3(float(e[0]), foot - 290.0, wall + 34.0), "wide": rad_to_deg(atan((float(e[2]) + 80.0) / 262.0)) / 1.12,
+			"stop": wall, "near": wall + 80.0, "behind": wall + 76.0, "eye": clampf(float(e[0]), 640.0, wide - 640.0), "fog": 0.0030, "fog_lights": G.GUIDE, "order": [[wall + 62.0, 1.0]], "soft": [90.0, 4.0, 46.0]})
+	return out
 
 func rig() -> Dictionary:
 	return {"devices": placed, "hosts": [], "ground": gy, "slab": [gy, gy + 66.0, EDGE], "moves": []}
@@ -122,8 +131,8 @@ func _walls() -> void:
 	for e in [[964.0, 14.0]]:
 		k.solid(Vector3(float(e[0]) - float(e[1]), TOP + Armor.SOLE, B + 1.0), Vector3(float(e[0]) + float(e[1]), TOP + 26.0, -60.0), Kit.M.PLAIN, _hide(1.3), {"sides": "lrb"})
 	_in("near")
-	c.armor(Vector3(RIBS[1].y - 14.0, TOP + Armor.SOLE, C - 6.0), Vector3(RIBS[2].x + 14.0, 188.0, -214.0), {"tint": Armor.HULL * 1.3, "rim": Armor.HULL * 1.5, "sides": "b", "cut": 9.0})
-	c.armor(Vector3(RIBS[2].y - 14.0, TOP + Armor.SOLE, D - 6.0), Vector3(END - 0.6, 232.0, -128.0), {"tint": Armor.HULL * 1.3, "rim": Armor.HULL * 1.5, "sides": "b", "cut": 9.0})
+	c.armor(Vector3(RIBS[1].y - 14.0, TOP + Armor.SOLE, C - 6.0), Vector3(RIBS[2].x + 14.0, 188.0, -214.0), {"tint": Armor.HULL * 1.3, "rim": Armor.HULL * 1.5, "sides": "b", "cut": 5.0})
+	c.armor(Vector3(RIBS[2].y - 14.0, TOP + Armor.SOLE, D - 6.0), Vector3(END - 0.6, 232.0, -128.0), {"tint": Armor.HULL * 1.3, "rim": Armor.HULL * 1.5, "sides": "b", "cut": 5.0})
 	c._core(Vector3(-400.0, UP, A - 44.0), Vector3(wide + 260.0, TOP - 22.0, EDGE - 30.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.42, "b": Vector4(140.0, 96.0, 1.0, 1.0), "seed": 43})
 
 # ── 장갑판 ────────────────────────────────────────────────
@@ -141,11 +150,11 @@ func _plates() -> void:
 			[1946.0, 2044.0, 236.0, foot, D, 52.0], [2048.0, 2120.0, 236.0, foot, D, 44.0], [2296.0, 2352.0, 236.0, foot, D, 54.0], [2356.0, 2416.0, 236.0, foot, D, 64.0]]:
 		var x0: float = float(e[0])
 		var x1: float = float(e[1])
-		c.armor(Vector3(x0, float(e[2]), float(e[4])), Vector3(x1, float(e[3]), float(e[4]) + float(e[5])), {"cut": 4.0 + float(e[5]) * 0.08, "bolts": Armor.corners(x0, x1, float(e[2]), float(e[3]) - 40.0, 16.0, 190.0)})
+		c.armor(Vector3(x0, float(e[2]), float(e[4])), Vector3(x1, float(e[3]), float(e[4]) + float(e[5])), {"cut": 3.0 + float(e[5]) * 0.03, "bolts": Armor.corners(x0, x1, float(e[2]), float(e[3]) - 40.0, 16.0, 190.0)})
 	# 총안이 난 판. 벽이 두꺼워질수록 틈이 깊다
 	for e in [[888.0, 1098.0, top, B, 28.0, 0], [1560.0, 1742.0, 192.0, C, 48.0, 1], [2124.0, 2292.0, 236.0, D, 72.0, 2]]:
 		var g: Rect2 = SLOTS[int(e[5])]
-		c.armor(Vector3(float(e[0]), float(e[2]), float(e[3])), Vector3(float(e[1]), foot, float(e[3]) + float(e[4])), {"gap": g, "cut": 5.0 + float(e[4]) * 0.06, "bolts": [[float(e[0]) + 16.0, g.position.y - 18.0], [float(e[1]) - 16.0, g.position.y - 18.0], [float(e[0]) + 16.0, g.end.y + 20.0], [float(e[1]) - 16.0, g.end.y + 20.0]]})
+		c.armor(Vector3(float(e[0]), float(e[2]), float(e[3])), Vector3(float(e[1]), foot, float(e[3]) + float(e[4])), {"gap": g, "cut": 3.4 + float(e[4]) * 0.03, "bolts": [[float(e[0]) + 16.0, g.position.y - 18.0], [float(e[1]) - 16.0, g.position.y - 18.0], [float(e[0]) + 16.0, g.end.y + 20.0], [float(e[1]) - 16.0, g.end.y + 20.0]]})
 	k.letters("entry", Vector3(806.0, 258.0, B + 16.0), 33.0, Kit.F.WALL, Color(0.46, 0.48, 0.45), 0.84)
 	k.letters("zone", Vector3(806.0, 298.0, B + 16.0), 22.0, Kit.F.WALL, Color(0.44, 0.46, 0.43), 0.82)
 	c.hatchway(1500.0, 586.0, C + 26.0, 31.0, 106.0, Armor.PLATE * 0.56)
@@ -225,8 +234,7 @@ func _wear() -> void:
 
 func _lights() -> void:
 	_in("near")
-	# 벽 밑동의 유도등. 칸마다 하나나 둘이고 밝기가 다르다
-	for e in [[806.0, B + 16.0, 66.0, 0.9], [1152.0, B + 22.0, 26.0, 0.35], [1374.0, C + 34.0, 62.0, 1.0], [1704.0, C + 48.0, 34.0, 0.45], [2032.0, D + 52.0, 60.0, 0.75], [2262.0, D + 72.0, 28.0, 0.35]]:
+	for e in GUIDES:
 		c.guide(float(e[0]), float(e[1]), float(e[2]), 150.0 * float(e[3]), {"group": G.GUIDE, "down": 2.2})
 	c.guide_side(54.0, -190.0, 46.0, 120.0, {"group": G.GUIDE, "down": 2.0})
 	# 앞방의 등

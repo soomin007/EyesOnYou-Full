@@ -13,7 +13,7 @@ const HULL: Color = Color(0.060, 0.070, 0.066)         # 벽 뒤와 바닥판의
 
 # ── 장갑판 ────────────────────────────────────────────────
 
-# 장갑판 한 장. 앞의 네 모서리를 비스듬히 갈아서 두께가 보인다. lo 와 hi 는 두 모서리이고, 뒷벽의 앞면에 얹어 쓴다.
+# 장갑판 한 장. 앞의 네 모서리를 비스듬히 갈아서 두께가 보인다. 갈아 낸 자리는 앞면의 그림에 납작하게 담기므로, 가까이 있는 큰 판에서 4 를 넘기면 화면 끝에서 그만큼 넓어 보인다. lo 와 hi 는 두 모서리이고, 뒷벽의 앞면에 얹어 쓴다.
 # o: tint(PLATE), rim(갈아 낸 모서리의 색), mat, cut(갈아 낸 너비 4), sides(따로 구울 면. "lr"), gap(뚫을 네모 Rect2. 총안이나 점검 틈), bolts([x, y]들), r(볼트의 반지름 4.4)
 func armor(lo: Vector3, hi: Vector3, o: Dictionary = {}) -> int:
 	var cut: float = float(o.get("cut", 4.0))
@@ -179,12 +179,14 @@ func knuckle(at: Vector3, r: float, half: float, tint: Color = PLATE) -> void:
 func quadrant(of: int, hinge: Vector2, r: float, a0: float, a1: float, y: float, many: int = 22) -> void:
 	k.reopen(of)
 	for i in many:
-		var q: Array[Vector3] = []
+		var q: Array[Vector2] = []
 		for s in [0.0, 1.0]:
 			var a: float = deg_to_rad(lerpf(a0, a1, (float(i) + float(s)) / float(many)))
-			q.append(Vector3(hinge.x + cos(a) * r, y + 0.1, hinge.y + sin(a) * r))
-		bar(q[0], q[1], 7.0, 0.3, Color(0.020, 0.022, 0.021), Kit.M.PLAIN, {"takes": false})      # 바닥에서 0.5px 넘게 솟으면 바닥의 그림에 담기지 않는다
-		bar(q[0], q[1], 3.6, 0.42, Color(0.34, 0.36, 0.345), Kit.M.PLAIN, {"takes": false})
+			q.append(hinge + Vector2(cos(a), sin(a)) * r)
+		var w: Array = _way(q[0], q[1])
+		var mid: Vector2 = (q[0] + q[1]) * 0.5
+		for e in [[7.0, 0.3, Color(0.020, 0.022, 0.021)], [3.6, 0.42, Color(0.34, 0.36, 0.345)]]:      # 바닥에서 0.5px 넘게 솟으면 바닥의 그림에 담기지 않는다. bar 는 눕힌 방향에 따라 넓은 쪽이 서 버리므로 쓰지 않는다
+			k.put(Kit.S.BOX, Vector3(mid.x, y + 0.1, mid.y), Vector3(float(w[0]) * 0.5 + 0.8, float(e[1]), float(e[0])), Kit.M.PLAIN, {"rot": w[2], "tint": e[2], "r": 0.0, "takes": false})
 	k.close()
 
 # 닫힌 방폭문. 테와 가로대가 앞으로 나와 있고 가운데에 잠금 막대가 지난다. 문틀의 턱에 물려 있다.
@@ -219,8 +221,8 @@ func rib(x0: float, x1: float, wall: float, front: float, top: float, o: Diction
 	var in_: float = float(o.get("web", 15.0))
 	var tint: Color = o.get("tint", PLATE * 0.80)
 	k.solid(Vector3(x0 + in_, top + SOLE, wall - 2.0), Vector3(x1 - in_, foot, front - thick + 2.0), Kit.M.GALV, {"tint": tint * 1.5, "r": 0.8, "b": CLEAN, "wear": 0.0, "takes": true, "seed": int(x0) & 511}, {"sides": "lr"})
-	armor(Vector3(x0, top + SOLE, front - thick), Vector3(x1, foot, front), {"tint": tint, "cut": 7.0, "bolts": corners(x0, x1, top + 30.0, foot - 4.0, 17.0, 118.0), "r": 4.0})
-	armor(Vector3(x0 - 9.0, foot - 30.0, wall + 40.0), Vector3(x1 + 9.0, foot, front + 9.0), {"tint": tint * 0.9, "cut": 7.0, "sides": "lrt"})      # 밑동을 감싼 굽
+	armor(Vector3(x0, top + SOLE, front - thick), Vector3(x1, foot, front), {"tint": tint, "cut": 4.0, "bolts": corners(x0, x1, top + 30.0, foot - 4.0, 17.0, 118.0), "r": 4.0})
+	armor(Vector3(x0 - 9.0, foot - 30.0, wall + 40.0), Vector3(x1 + 9.0, foot, front + 9.0), {"tint": tint * 0.9, "cut": 4.0, "sides": "lrt"})      # 밑동을 감싼 굽
 	# 천장을 받치는 어깨. 앞판 뒤에서 양옆으로 벌어진다
 	var half: float = (x1 - x0) * 0.5
 	var arm: float = float(o.get("arm", 58.0))
@@ -419,10 +421,11 @@ func curtain(at: Vector3, half: float, power: float, group: int, o: Dictionary =
 		k.block(Vector3(at.x + float(e[0]), at.y + SOLE, at.z + float(e[2])), Vector3(at.x + float(e[1]), at.y + 9.0, at.z + float(e[3])), Kit.M.PLAIN, {"tint": HULL * 1.4, "r": 0.6, "takes": false})
 	k.uncard()
 
-# 그 장막이 먼지와 안개에 비쳐 보이는 몫. 방의 beams() 에 넣는다. foot 은 바닥이다. 막의 앞뒤 60px 만 세므로 다른 틈의 빛과 섞이지 않는다.
-static func veil(name_: String, at: Vector3, half: float, foot: float, group: int, fog: float, lean: float = 0.0) -> Dictionary:
+# 그 장막이 먼지와 안개에 비쳐 보이는 몫. 방의 beams() 에 넣는다. foot 은 바닥, eye 는 구울 때 눈이 있는 x 다. 막의 앞뒤 60px 만 세므로 다른 틈의 빛과 섞이지 않는다.
+# 막보다 앞에 있는 발판과 포드는 보지 않고 굽는다(behind). 보고 구우면 그 윤곽이 막에 박혀, 걸을 때 옅은 허깨비가 따로 미끄러진다.
+static func veil(name_: String, at: Vector3, half: float, foot: float, group: int, fog: float, eye: float) -> Dictionary:
 	var fall: float = foot - at.y
-	return {"name": name_, "from": at, "to": Vector3(at.x + lean * fall, foot, at.z), "wide": rad_to_deg(atan((half + 46.0) / fall)) / 1.12, "stop": at.z - 60.0, "near": at.z + 60.0,
+	return {"name": name_, "from": at, "to": Vector3(at.x, foot, at.z), "wide": rad_to_deg(atan((half + 46.0) / fall)) / 1.12, "stop": at.z - 60.0, "near": at.z + 60.0, "behind": at.z + 14.0, "eye": eye,
 		"fog": fog, "fog_lights": group, "order": [[at.z, 1.0]], "soft": [3.0, 8.0, 14.0]}
 
 # 천장에서 벌어지며 내려온 띠쇠 두 쌍에 매단 정비 발판. y 는 밟는 윗면, top 은 천장, spread 는 띠쇠가 천장에서 가운데와 벌어진 길이다.

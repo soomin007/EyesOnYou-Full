@@ -67,7 +67,7 @@ func beams() -> Array:
 	var out: Array = []
 	for i in SLITS.size():
 		var e: Array = SLITS[i]
-		out.append(Armor.veil("slit%d" % i, Vector3(float(e[0]), _lid(float(e[0])), float(e[1])), float(e[2]), gy, G.SLIT, 0.0042))
+		out.append(Armor.veil("slit%d" % i, Vector3(float(e[0]), _lid(float(e[0])), float(e[1])), float(e[2]), gy, G.SLIT, 0.0042, clampf(float(e[0]), 640.0, wide - 640.0)))
 	return out
 
 func rig() -> Dictionary:
@@ -116,6 +116,7 @@ func _walls() -> void:
 	k.solid(Vector3(40.0, TOP + 8.0, -316.0), Vector3(50.0, foot, -64.0), Kit.M.PLAIN, {"tint": Armor.PLATE * 0.9, "r": 1.6, "seed": 5, "b": Vector4(0.2, 0.0, 0.0, 0.0), "takes": true}, {"sides": "r"})
 	_in("mid")
 	_gate(40.0, 1.0)
+	_gate(END, -1.0)
 	for e in [[-60.0, X[0] + 8.0], [X[3] - 8.0, END + 60.0]]:
 		k.solid(Vector3(float(e[0]), TOP + Armor.SOLE, DEEP - 40.0), Vector3(float(e[1]), foot, DEEP), Kit.M.PLAIN, _hide(0.7))
 	k.solid(Vector3(X[1] - 8.0, TOP + Armor.SOLE, NECK - 40.0), Vector3(X[2] + 8.0, foot, NECK), Kit.M.PLAIN, _hide(0.7))
