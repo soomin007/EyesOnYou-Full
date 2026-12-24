@@ -87,9 +87,9 @@ func _split(of: int, d: Dictionary, rim: float, many: int) -> void:
 		hi = hi.max(q)
 	lo -= Vector2(2.0, 2.0)
 	hi += Vector2(2.0, 2.0)
-	if many <= 0:      # 이웃한 띠끼리 벌어지는 만큼이 640px 비켜선 카메라에서도 2.4px 을 넘지 않게 한다. 넘으면 테가 톱니처럼 보인다
+	if many <= 0:      # 이웃한 띠끼리 벌어지는 만큼이 640px 비켜선 카메라에서도 1.2px 을 넘지 않게 한다. 2.4px 만 되어도 게임에서 테가 톱니처럼 보였다
 		var deep: float = 2.0 * r * absf(n.y / n.z) * sqrt(1.0 - n.y * n.y)
-		many = clampi(int(ceil(deep * 640.0 * Kit.EYE_D / pow(Kit.EYE_D - at.z, 2.0) / 2.4)), 3, 36)
+		many = clampi(int(ceil(deep * 640.0 * Kit.EYE_D / pow(Kit.EYE_D - at.z, 2.0) / 1.2)), 3, 72)
 	var rows: Array = []
 	for i in many:
 		var y0: float = lerpf(lo.y, hi.y, float(i) / float(many))
@@ -139,7 +139,7 @@ func feed(d: Dictionary, power: float, o: Dictionary = {}) -> void:
 		var foot: Vector3 = on(d, r * 0.80, float(a))
 		var tip: Vector3 = at + ((d["u"] as Vector3) * cos(float(a)) + (d["w"] as Vector3) * sin(float(a))) * 13.0 * z
 		strut(foot, tip, 2.3 * maxf(z, 0.5), ZINC * 0.7)
-	k.card(at.z)
+	k.card(at.z + n.z * 16.0 * z)      # 급전부는 접시의 축을 따라 앞으로 뻗어 있으니, 그 가운데의 깊이에 놓는다
 	var turn: Quaternion = Quaternion(Vector3.UP, n) if n.y > -0.999 else Quaternion.IDENTITY
 	k.put(Kit.S.CYL, at + n * 8.0 * z, Vector3(16.0, 3.0, 16.0) * z, Kit.M.PAINT, paint(BACK_ * 0.7, 0.4, {"quat": turn}))
 	k.put(Kit.S.CYL, at + n * 24.0 * z, Vector3(11.5, 16.0, 11.5) * z, Kit.M.PAINT, paint(BACK_ * 0.9, 0.4, {"quat": turn}))
@@ -169,11 +169,11 @@ func pedestal(d: Dictionary, foot: float, o: Dictionary = {}) -> void:
 	var z: float = hub.z - r * 0.10
 	var top: float = hub.y + r * 0.10
 	var thick: float = r * 0.20 * float(o.get("wide", 1.0))
-	k.card(z)
+	k.ring(x, z, thick * 1.15, top - r * 0.07, foot + 2.0, true)
 	k.put(Kit.S.CONE, Vector3(x, (foot + top) * 0.5, z), Vector3(thick * 1.35, (foot - top) * 0.5, thick * 1.35), Kit.M.PAINT, paint(BACK_, 0.5, {"a": Vector4(thick * 0.84, thick * 1.30, 0.0, 0.0)}))
 	k.put(Kit.S.CYL, Vector3(x, top - r * 0.03, z), Vector3(thick * 1.06, r * 0.035, thick * 1.06), Kit.M.PAINT, paint(BOLD, 0.4))
 	k.put(Kit.S.CYL, Vector3(x, foot - r * 0.02, z), Vector3(thick * 1.55, r * 0.022, thick * 1.55), Kit.M.PAINT, paint(BOLD, 0.4))
-	k.uncard()
+	k.unfold()
 	# 받침대의 기초
 	k.solid(Vector3(x - thick * 2.3, foot - 8.0, z - thick * 2.0), Vector3(x + thick * 2.3, foot + 2.0, z + thick * 1.9), Kit.M.CONCRETE, conc(0.62), {"sides": "tlr"})
 	# 접시의 등을 문 팔과, 접시를 밀어 올리는 긴 나사
