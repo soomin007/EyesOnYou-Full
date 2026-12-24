@@ -27,7 +27,7 @@ static func choice(route: Dictionary, by_veil: bool, by_rival: bool, box: Vector
 	v.add_child(top)
 	top.add_child(UiKit.label(UiKit.plain(str(route.get("name", "?"))), UiKit.HEAD if not tight else UiKit.BODY, UiKit.TEXT, 1))
 	if bool(route.get("challenge", false)):
-		top.add_child(_chip("도전"))
+		top.add_child(_chip("도전", fs))
 	var push: Control = UiKit.gap(0.0)
 	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(push)
@@ -70,7 +70,7 @@ static func light(b: Button, on: bool) -> void:
 
 static func _fact(what: String, lead: float, fs: int, mark: UiMark, value: String) -> HBoxContainer:
 	var r: HBoxContainer = UiKit.row(7)
-	var l: Label = UiKit.label(what, fs, UiKit.on_steel(UiKit.SOFT, 0.30))
+	var l: Label = UiKit.label(what, fs, UiKit.on_steel(UiKit.SOFT, 0.40))
 	l.custom_minimum_size.x = lead - 7.0
 	r.add_child(l)
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -92,12 +92,12 @@ static func _says(mark: String, body: String, brief: String, col: Color, fs: int
 	r.add_child(who)
 	return r
 
-static func _chip(body: String) -> PanelContainer:
+static func _chip(body: String, fs: int) -> PanelContainer:
 	var c := PanelContainer.new()
 	c.add_theme_stylebox_override("panel", UiKit.plate("normal", 7.0, 1.0, UiKit.DANGER) if not UiKit.steel() else SteelBox.of("slot", 7.0, 2.0))
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.add_child(UiKit.label(body, UiKit.NOTE, UiKit.on_steel(UiKit.DANGER, 0.20), 1))
+	c.add_child(UiKit.label(body, fs, UiKit.on_steel(UiKit.DANGER, 0.32), 1))
 	return c
 
 # ── 글의 줄바꿈 ───────────────────────────────────────────
@@ -209,14 +209,21 @@ class Spot:
 		var room: float = size.x - INSET * 2.0
 		UiKit.fit(_name, room, UiKit.NOTE)
 		if _name.get_combined_minimum_size().x > room:
+			# 긴 낱말이 가운데서 꺾이지 않게, 모자라면 양옆의 여백부터 줄인다
+			for w in Loc.t(_name.text).split(" "):
+				room = maxf(room, minf(UiKit.font(1).get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.NOTE).x + 2.0, size.x - 6.0))
 			_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_name.custom_minimum_size.x = room
+			_name.size = Vector2(room, 1.0)
+			_name.get_line_count()      # 폭이 정해진 뒤에 줄을 나눠 봐야 몇 줄 높이인지 안다
 		_name.reset_size()
-		_name.position = Vector2(INSET, size.y - _name.size.y - 7.0).round()
+		_name.position = Vector2((size.x - room) * 0.5, size.y - _name.size.y - 7.0).round()
 
-	# 이름이 방 밖으로 나간 만큼
+	# 이름이 방 밖으로 나간 만큼. 낱말이 가운데서 꺾인 것도 넘친 것으로 친다. 화면에 자리를 잡은 뒤에 부른다.
 	func spill() -> float:
-		return maxf(maxf(0.0, _name.get_rect().end.x - size.x + 4.0), maxf(0.0, -_name.position.y - 2.0))
+		var over: Vector2 = _name.get_rect().end - size + Vector2(1.0, 4.0)
+		var split: int = _name.get_line_count() - Loc.t(_name.text).replace("-", "- ").split(" ").size()
+		return maxf(maxf(over.x, over.y), maxf(-_name.position.y - 2.0, 9.0 * float(split)))
 
 	func set_lit(on: bool) -> void:
 		if lit != on:

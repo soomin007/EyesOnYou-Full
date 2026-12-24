@@ -505,9 +505,8 @@ func _route_names(id: String) -> void:
 			b.position = at
 			b.focus_mode = Control.FOCUS_NONE
 			page.add_child(b)
-			var over: float = MapPieces.settle(b) if as_card else (b as MapPieces.Spot).spill()
-			if over > 0.5:
-				print("[SHOTS] FAIL %s 넘침 %s %d" % ["카드" if as_card else "단면의 이름", rid, int(over)])
+			b.set_meta("rid", rid)
+			b.set_meta("over", MapPieces.settle(b) if as_card else 0.0)
 			at.x += b.size.x + 8.0
 			row_h = maxf(row_h, b.size.y)
 		at = Vector2(8.0, at.y + row_h + 8.0)
@@ -523,6 +522,10 @@ func _route_names(id: String) -> void:
 				if here != goal and MapPieces.Way.find(walls, here, MapPieces.Way.DOORS[zone], goal).is_empty():
 					print("[SHOTS] FAIL 갈 길이 없다 구역 ", zone, " ", here, " ", goal)
 	await _frames(4)
+	for c in page.get_children():
+		var over: float = (c as MapPieces.Spot).spill() if c is MapPieces.Spot else float(c.get_meta("over"))
+		if over > 0.5:
+			print("[SHOTS] FAIL %s 넘침 %s %d" % ["단면의 이름" if c is MapPieces.Spot else "카드", c.get_meta("rid"), int(over)])
 	await _save(id)
 	await _clean(page)
 
