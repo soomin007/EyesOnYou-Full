@@ -105,7 +105,7 @@ itch.io 는 생성형 AI 로 만든 것이 들어 있으면 편집 화면의 AI 
 >
 > ### Made with
 >
-> Godot 4.6. Music generated with Suno, sound effects with ElevenLabs. Code and translations made with help from Claude.
+> Godot 4.8. Music generated with Suno, sound effects with ElevenLabs. Code and translations made with help from Claude.
 
 ## 본문 (한국어)
 
