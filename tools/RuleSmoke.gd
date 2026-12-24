@@ -1635,7 +1635,7 @@ func _side_trip_case() -> void:
 	map.call("_on_button_pressed", 0)
 	stage = await _arrive(SceneRouter.STAGE)
 	await _side_trip(stage, "연습장으로 진입", FileAccess.get_file_as_bytes(SMOKE_RUN))
-	get_tree().current_scene.call("_on_tutor_pressed", false)
+	get_tree().current_scene.call("_start", false, false)
 	await _arrive(SceneRouter.BRIEFING)
 	_check("새 판을 시작하면 이어하기가 없다", not GameState.has_run() and not FileAccess.file_exists(SMOKE_RUN))
 	get_tree().current_scene.queue_free()
@@ -1916,7 +1916,7 @@ func _run_start_case() -> void:
 				(await _arrive(SceneRouter.TUTORIAL)).call("_finish_tutorial")
 			"튜토리얼을 건너뛴 판":
 				SceneRouter.go(get_tree(), SceneRouter.TITLE)
-				(await _arrive(SceneRouter.TITLE)).call("_on_tutor_pressed", false)
+				(await _arrive(SceneRouter.TITLE)).call("_start", false, false)
 			_:
 				SceneRouter.go(get_tree(), SceneRouter.CREDITS)
 				(await _arrive(SceneRouter.CREDITS)).call("_on_replay_pressed")

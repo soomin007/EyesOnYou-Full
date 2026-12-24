@@ -12,7 +12,7 @@ const SEED: int = 20261222
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 
 const JOBS: Array = [
-	"title", "title_continue", "title_mode", "title_mode_story", "title_tutor", "title_tutor_story", "title_confirm", "title_patch", "title_language",
+	"title", "title_continue", "title_mode", "title_mode_story", "title_mode_again", "title_confirm", "title_patch", "title_language",
 	"routemap_first", "routemap", "routemap_s2", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
 	"routemap_lure", "routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3",
 	"briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all", "skilltree",
@@ -633,16 +633,17 @@ func _job(id: String) -> void:
 		"title_mode_story":
 			var n: Node = await _title("STATE_MODE")
 			await _press("ui_right")
+			await _press("ui_right")
 			await _frames(40)
 			await _save(id)
 			await _clean(n)
-		"title_tutor", "title_tutor_story":
+		"title_mode_again":
+			GameState.tutorial_done = true        # 튜토리얼을 마친 사람에게는 "바로 시작"을 먼저 권한다
 			var n: Node = await _title("STATE_MODE")
-			n.call("_on_mode_pressed", id == "title_tutor_story")
-			await _frames(50)
+			await _frames(20)
 			await _save(id)
 			await _clean(n)
-			GameState.story_mode = false
+			GameState.tutorial_done = false
 		"routemap_names":
 			await _route_names(id)
 		"routemap_first":
