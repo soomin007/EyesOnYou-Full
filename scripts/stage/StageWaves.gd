@@ -28,6 +28,8 @@ func _spawn_enemies() -> void:
 	_placing = false
 
 func _place_enemies() -> void:
+	if NightRules.on:
+		return   # 어두운 방의 경비는 StageNight 가 세운다
 	# 보스 모드 (lab 등): boss 필드가 있으면 보스만 spawn (일반 적 + 웨이브 무시).
 	var boss_meta: Dictionary = host._map_data.get("boss", {})
 	if not boss_meta.is_empty():
@@ -491,7 +493,8 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 func _on_enemy_killed(at_position: Vector2, wave_idx: int = -1, shiny: bool = false, elite: bool = false, no_reward: bool = false, skip_orb: bool = false) -> void:
 	# 처치 파편(그래픽 패키지 1차) · 보상 여부와 무관한 그림(환경 처치도 부서지는 건 같다).
 	# 엘리트·황금은 짧은 히트스톱까지(일반 처치는 빈도가 높아 제외 · 피로 방지).
-	Fx.death_burst(host, at_position, elite, shiny)
+	if not host.night.hushing:
+		Fx.death_burst(host, at_position, elite, shiny)
 	if elite or shiny:
 		Fx.kill_hitstop(host.get_tree())
 	# 무보상 경로 2종 · 점수도 XP도 없음. ⓐ 경보 진압 경비 · "들키면 파밍 이득"을 원천 차단

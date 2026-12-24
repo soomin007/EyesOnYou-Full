@@ -38,7 +38,17 @@ uniform vec4 glim_col[4];                 // 그 빛의 색. w 가 1 이면 잔�
 uniform int glim_n = 0;
 uniform float flood = 1000000.0;          // 차오른 물의 수면 높이. 떨어지는 물은 여기서 끝난다
 global uniform float lights_out;          // 방의 불이 꺼진 정도(0~1)
+global uniform float view_lift;           // 폰에서 멈춘 방을 위로 올려 보여 주는 만큼(Stage._fit_arena_camera). 눈은 그대로 두고 화면만 옮긴다
 uniform vec4 lit_box = vec4(0.0);         // 불이 꺼져도 켜져 있는 자리(비상 전원으로 도는 출구). 가운데 x, y 와 반너비, 반높이
+// 어두운 방에서 켜져 있는 등과 손전등(scripts/stage/StageNight.gd). 이 빛이 드는 자리만 구운 그림이 제 색으로 보인다.
+uniform vec4 lamp_at[6];                  // xy 등의 자리, z 바닥에 고인 빛의 반너비, w 그 바닥의 높이
+uniform float lamp_on[6];                 // 켜진 정도(0~1)
+uniform int lamp_n = 0;
+uniform vec4 torch_at[4];                 // xy 손전등의 자리, z 위아래로 기운 각, w 비추는 쪽(-1 이나 1)
+uniform vec4 torch_near[4];               // 빛줄기를 여덟 갈래로 나눠 갈래마다 빛이 닿는 거리
+uniform vec4 torch_far[4];
+uniform float torch_on[4];
+uniform int torch_n = 0;
 uniform float calm = 0.0;                 // 뒤로 물러난 면을 가라앉히는 세기. 0 이면 구운 그대로, 1 이 보통이다
 uniform sampler2D calm_tex : filter_linear, repeat_disable;      // 둘레의 평균색(제곱근). 깊이 넷을 위에서 아래로 쌓았다(tools/bake/calm.py)
 uniform vec4 calm_box[4];                 // 깊이마다 그 그림이 덮는 자리: x, y, 1/너비, 1/높이
@@ -54,7 +64,7 @@ varying flat float fade;                  // 연출이 그림을 흐릴 때의 �
 
 void vertex() {
 	vec2 cam = (inverse(SCREEN_MATRIX * CANVAS_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xy;
-	eye = cam - vec2(0.0, EYE_UP);
+	eye = cam - vec2(0.0, EYE_UP + view_lift);
 	vec2 rel = eye - MODEL_MATRIX[3].xy;
 	par = CUSTOM0.x;
 	how = CUSTOM1;
@@ -163,6 +173,45 @@ vec3 glimmer(vec3 at, vec2 uv) {
 		}
 	}
 	return sum;
+}
+
+// 등과 손전등이 이 자리를 밝히는 정도(0 어둠, 1 구운 그대로).
+// 등의 빛은 갓에서 바닥으로 벌어지는 원뿔이다. 바닥에 고인 빛의 가장자리는 게임에서 드러나고 숨는 경계이므로 딱 끊는다.
+// 바닥판의 앞면은 등을 등지고 있어서 모서리에만 빛이 스친다.
+// 손전등은 깊이를 재지 않는다. 제대로 재면 뒷벽에 닿기 전에 빛이 끝나 허공만 밝다.
+float relit(vec3 at) {
+	float k = 0.0;
+	for (int i = 0; i < lamp_n; i++) {
+		vec4 l = lamp_at[i];
+		float down = at.y - l.y;
+		if (down > -6.0) {
+			float h = clamp(down / max(l.w - l.y, 1.0), 0.0, 1.0);
+			float wide = mix(13.0, l.z, h);
+			float off = length(vec2(at.x - l.x, at.z * 1.05));
+			float pool = smoothstep(wide + 3.0, wide - 5.0, off) * mix(1.0, 0.90, h);
+			float side = (at.x - l.x) / (wide * 0.85 + 34.0);
+			float near = 0.36 * exp(-side * side) * smoothstep(-6.0, 70.0, down) * exp(-max(-at.z - 120.0, 0.0) / 260.0);
+			k = max(k, max(pool, near) * exp(-max(at.y - l.w, 0.0) / 13.0) * lamp_on[i]);
+		}
+	}
+	for (int i = 0; i < torch_n; i++) {
+		vec4 t = torch_at[i];
+		vec2 d = vec2((at.x - t.x) * t.w, at.y - t.y);
+		if (d.x > 0.0) {
+			float off = (atan(d.y, d.x) - t.z) / 0.27;
+			if (abs(off) < 1.0) {
+				float u = (off * 0.5 + 0.5) * 7.0;
+				int g = min(int(u), 6);
+				float a = g < 4 ? torch_near[i][g] : torch_far[i][g - 4];
+				float b = g < 3 ? torch_near[i][g + 1] : torch_far[i][g - 3];
+				float far = mix(a, b, u - float(g));
+				float len = length(d);
+				float lit = smoothstep(1.0, 0.72, abs(off)) * smoothstep(far + 12.0, far - 4.0, len) * (1.0 - 0.62 * clamp(len / 360.0, 0.0, 1.0));
+				k = max(k, lit * exp(-max(-at.z - 200.0, 0.0) / 240.0) * torch_on[i]);
+			}
+		}
+	}
+	return k;
 }
 
 // 바닥에 지는 그림자. 높이 뜰수록 넓고 옅다.
@@ -286,7 +335,13 @@ void fragment() {
 			vec2 q = max(abs(at.xy - lit_box.xy) - lit_box.zw, 0.0);
 			float kept = lit_box.z > 0.0 ? 0.80 * exp(-dot(q, q) / 1400.0) : 0.0;
 			float l = dot(c, vec3(0.30, 0.59, 0.11));
-			c = mix(c, vec3(0.125, 0.155, 0.205) * min(l * 1.25 + 0.02, 0.55), lights_out * (1.0 - kept));
+			vec3 bright = c;
+			if (lamp_n + torch_n > 0) {
+				float k = relit(at);
+				bright = mix(c, c * vec3(1.16, 1.06, 0.90), k);
+				kept = max(kept, k);
+			}
+			c = mix(bright, vec3(0.125, 0.155, 0.205) * min(l * 1.25 + 0.02, 0.55), lights_out * (1.0 - kept));
 		}
 		bool ground = (f & FLOOR) != 0;
 		if (ground) {

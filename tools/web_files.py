@@ -2,6 +2,7 @@
 
     python tools/web_files.py <빌드 폴더>             bgm/<곡 이름>.mp3 와 baked/<갈래>/<이름>.room 으로 복사
     python tools/web_files.py <빌드 폴더> --zip <파일>  복사한 뒤 itch.io 에 올릴 ZIP 까지 묶음(index.html 이 맨 위)
+    python tools/web_files.py --check                 옮길 파일이 모두 있는지만 본다(tools/qa.py 의 lint 가 부른다)
 
 곡 이름과 파일의 짝은 scripts/BgmPlayer.gd 의 TRACKS 에서, 구운 그림의 이름은 scripts/gfx/RoomList.gd 에서 읽는다.
 받는 쪽은 scripts/WebMusic.gd 와 scripts/gfx/RoomPages.gd 이다. 배포 워크플로와 tools/web_check.py 가 부른다.
@@ -26,6 +27,8 @@ def tracks() -> dict[str, Path]:
 
 def baked() -> dict[str, Path]:
     src = (ROOT / "scripts" / "gfx" / "RoomList.gd").read_text(encoding="utf-8")
+    src = src[src.index("const FILES"):]
+    src = src[:src.index("\n}")]               # 그 밑의 LAID 도 방 이름을 열쇠로 쓴다
     return {k: ROOT / "assets" / "baked" / f"{k}.room" for k in re.findall(r'^\t"([\w/]+)":', src, re.M)}
 
 
@@ -66,9 +69,17 @@ if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("out")
+    ap.add_argument("out", nargs="?")
     ap.add_argument("--zip")
+    ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
+    if a.check:
+        want = {**tracks(), **baked()}
+        gone = [str(p.relative_to(ROOT)) for p in want.values() if not p.exists()]
+        print(f"[web] 옮길 파일 {len(want)}개, 없는 것 {len(gone)}개 {' '.join(gone[:6])}")
+        sys.exit(1 if gone or len(want) < 40 else 0)
+    if not a.out:
+        ap.error("빌드 폴더를 적는다")
     folder = Path(a.out).resolve()
     if not (folder / "index.html").exists():
         print("[web] index.html 이 없는 폴더다")

@@ -56,6 +56,7 @@ var boxed: bool = false         # 뒤가 막혀 나섰는데 앞도 막혔는가
 var held: float = 0.0           # 다른 적과 겹쳐서 쏘기를 미룬 시간. 떨어지면 다시 0이다
 var feigning: bool = false      # §4 시선 거짓 · 각성을 숨긴 채 딴 데 보는 척 중인가
 var foot: EnemyFooting = null
+var slant: float = 0.0          # 어두운 방에서 겨눈 각(라디안, 아래가 양수). 본편의 순찰병은 수평으로만 쏜다
 # 뛰기 전에 웅크린 중인가. 그림(GuardRig)이 읽는다.
 var crouching: bool:
 	get: return foot != null and foot.crouching()
@@ -151,8 +152,8 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 		return
 	e.dir = e.dir_to(p)
 	var gap: float = absf(p.global_position.x - e.global_position.x)
-	var level: bool = absf(e.senses.player_floor - e.global_position.y) <= LEVEL_DY
-	var rushing: bool = volley >= SHOTS_BEFORE_RUSH or cornered
+	var level: bool = absf(e.senses.player_floor - e.global_position.y) <= LEVEL_DY or (NightRules.on and _bears(p))
+	var rushing: bool = (volley >= SHOTS_BEFORE_RUSH or cornered) and not NightRules.on
 	var shared: bool = overlapping()
 	if not shared:
 		held = 0.0
@@ -160,14 +161,15 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 		gap_slot = (gap_slot + 1) % GAPS.size()   # 이 거리에는 누가 먼저 서 있다. 다음 거리로 옮긴다
 	if level and e.senses.sees and e.on_screen():
 		# 앞이 끊겼으면 달려들지 않고 쏜다. 달려들어도 한 걸음 만에 멈추니, 옆 발판의 요원 앞에서 붉게 번쩍이기만 되풀이한다.
-		if gap <= CHARGE_RANGE and e.can_rush(gap) and EnemyTurns.may_rush(e):
+		if gap <= CHARGE_RANGE and not NightRules.on and e.can_rush(gap) and EnemyTurns.may_rush(e):
 			_start_charge()
 			return
 		if fire_cd <= 0.0 and gap <= FIRE_RANGE and EnemyTurns.may_aim(e):
 			if not shared or held >= PART_TIME:
 				state = State.FIRING
 				fire_armed = true
-				state_timer = FIRE_AIM_TIME
+				state_timer = NightRules.AIM_TIME if NightRules.on else FIRE_AIM_TIME
+				_bears(p)
 				e.velocity.x = 0.0
 				return
 			held += delta
@@ -204,7 +206,12 @@ func _tick_firing(delta: float, p: Node2D) -> void:
 			return
 		e.dir = e.dir_to(p)
 		# 조준 표시 · 돌진 예고(빨강)와 구분되는 노란 점멸.
-		e.blink(int(state_timer * 10.0) % 2 == 0, Color(1.4, 1.4, 0.85))
+		# 어두운 방에서는 총구에서 뻗는 붉은 줄이 대신 알린다(NightMarks).
+		if NightRules.on:
+			if state_timer > NightRules.AIM_LOCK and e.senses.sees:
+				_bears(p)             # 쏘기 직전에는 붉은 줄이 멈춘다. 그때 줄에서 비키면 맞지 않는다
+		else:
+			e.blink(int(state_timer * 10.0) % 2 == 0, Color(1.4, 1.4, 0.85))
 		if state_timer > 0.0:
 			return
 		e.untint()
@@ -220,7 +227,7 @@ func _tick_firing(delta: float, p: Node2D) -> void:
 		gap_slot = (gap_slot + 1) % GAPS.size()
 	elif state_timer <= 0.0:
 		state = State.ROAMING
-		fire_cd = FIRE_INTERVAL * e.pressure_interval_mul() - FIRE_FOLLOW
+		fire_cd = (NightRules.FIRE_GAP if NightRules.on else FIRE_INTERVAL) * e.pressure_interval_mul() - FIRE_FOLLOW
 
 func _tick_telegraph(delta: float) -> void:
 	e.velocity.x = 0.0
@@ -291,7 +298,7 @@ func _fight_walk(way: int, p: Node2D) -> bool:
 		return false   # 제자리 경비는 지키던 자리에서 멀리 가지 않는다
 	if way == e.dir and _friend_ahead(way):
 		return true
-	var speed: float = ELITE_FIGHT_SPEED if e.elite else FIGHT_SPEED
+	var speed: float = ELITE_FIGHT_SPEED if e.elite else (NightRules.FIGHT_SPEED if NightRules.on else FIGHT_SPEED)
 	if e.is_on_floor():
 		# 농성 맵의 적은 요원이 사거리 밖에 있으면 어디서든 내려서서 다가간다. 그 밖에는 요원보다 낮은 곳으로 내려서지 않는다.
 		var near: bool = absf(p.global_position.x - e.global_position.x) <= FIRE_RANGE
@@ -340,7 +347,7 @@ func _walk_escort(p: Node2D) -> void:
 # ─── 수치와 사격 ───
 
 func _speed() -> float:
-	return ELITE_SPEED if e.elite else SPEED
+	return ELITE_SPEED if e.elite else (NightRules.WALK if NightRules.on else SPEED)
 
 # Risk 3 루트에서는 적이 더 빨리 반응한다.
 # 수치는 보수적으로 잡았으니 플레이테스트 후 조정 필요 (상의 항목).
@@ -359,8 +366,22 @@ func _fire() -> void:
 	var muzzle_y: float = -18.0
 	b.velocity = Vector2(float(e.dir), 0.0) * EnemyBullet.BASE_SPEED
 	b.global_position = e.global_position + Vector2(float(e.dir) * 8.0, muzzle_y)
+	if NightRules.on:
+		var way := Vector2(float(e.dir) * cos(slant), sin(slant))
+		b.velocity = way * NightRules.SHOT_SPEED
+		b.lifetime = EnemyBullet.REACH / NightRules.SHOT_SPEED
+		b.global_position = e.global_position + NightRules.SHOULDER + way * 8.0
 	b.muzzle = Callable(e.visual, "muzzle_at")
 	e.get_parent().add_child(b)
+
+# 요원 쪽으로 총구를 기울인다. 위아래로 돌릴 수 있는 각을 벗어나면 거짓을 준다.
+func _bears(p: Node2D) -> bool:
+	var d: Vector2 = p.global_position + Vector2(0.0, EnemySenses.TARGET_CHEST_Y) - e.global_position - NightRules.SHOULDER
+	var a: float = atan2(d.y, maxf(absf(d.x), 1.0))
+	if absf(a) > NightRules.SIDE:
+		return false
+	slant = a
+	return true
 
 func _fire_second_shot() -> void:
 	if not is_instance_valid(e) or e.dead or not e.is_inside_tree():

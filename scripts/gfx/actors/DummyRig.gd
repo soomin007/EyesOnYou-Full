@@ -24,6 +24,7 @@ var _kicked: bool = false
 func _init() -> void:
 	head_top = -42.0
 	middle = -20.0
+	thud_at = 0.42
 
 func _paint(p: ActorPainter) -> void:
 	p.bone = STAND

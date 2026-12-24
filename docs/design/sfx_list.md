@@ -114,9 +114,11 @@ ElevenLabs는 음악 용어를 그대로 해석한다 · **모호한 단어는 �
 - **현재 보정**: `-3dB`
 - **소리**: 안전 고리가 튕기는 쇳소리에 팔을 휘두르는 바람 소리를 겹쳤다. 터지는 소리는 `bomb_explode` 를 함께 쓴다.
 
-### `enemy_patrol_fire` ✅ P0 (0.18s)
-- **트리거**: `enemy/PatrolBehavior.gd::_fire` (Patrol FIRING 상태에서 `EnemyBullet` 발사 시)
-- **prompt**: Mid-range military pistol shot, slightly muffled and heavier than player_fire, single dry crack with very small low-end punch, no high sparkle.
+### `enemy_patrol_fire` ✅ P0 (0.62s, 셋, 직접 만든 wav, 2026-12-24)
+- **트리거**: `enemy/PatrolBehavior.gd::_fire` (Patrol FIRING 상태에서 `EnemyBullet` 발사 시), `BulletTrap.gd`, `FalseVeil.gd`
+- **현재 보정**: `-10dB`
+- **소리**: 요원의 총보다 낮고 마른 총성. 벽에서 돌아오는 짧은 메아리와 노리쇠 소리가 뒤따른다. 만드는 방법은 `tools/sfx_guard.py` 에 있다.
+- 받아서 쓰던 파일은 가장 큰 순간도 요원의 총보다 20dB 작아서 게임에서는 들리지 않았다.
 
 ### `enemy_sniper_charge` ✅ P0 (0.45s)
 - **트리거**: `enemy/SniperBehavior.gd::_start_aim` (조준선 생성 순간), `enemy/CallerBehavior.gd::_tick_cycle` (호출 예고 시작)
@@ -149,9 +151,25 @@ ElevenLabs는 음악 용어를 그대로 해석한다 · **모호한 단어는 �
 - **현재 보정**: `-4dB`
 - **prompt**: Brief mechanical buzz layered with a subtle low robotic grunt, dry. Short · should not linger past 0.15s.
 
-### `enemy_death` ✅ P0 (0.35s)
+### `enemy_death` ✅ P0 (0.36s, 둘, 직접 만든 wav, 2026-12-24)
 - **트리거**: `enemy/EnemyBehavior.gd::on_death` (Bomber 제외 · `BomberBehavior._explode`가 죽음 소리 역할)
-- **prompt**: Robotic shutdown thud, mid-low frequency drop with brief electronic dissipation tail and tiny servo whine fading out.
+- **현재 보정**: `-3.5dB`
+- **소리**: 방탄판이 깨지는 짧은 소리와 가슴에 오는 울림. 만드는 방법은 `tools/sfx_down.py` 에 있다.
+- 받아서 쓰던 파일은 21Hz 의 울림뿐이라 노트북과 폰에서는 들리지 않았고, 소리의 여유만 잡아먹어 다른 소리를 찌그러뜨렸다.
+
+### `body_fall` ✅ P0 (0.62s, 셋, 직접 만든 wav, 2026-12-24)
+- **트리거**: `gfx/ActorRig.gd::_advance_dying` (쓰러진 몸이 바닥에 닿는 순간. 높은 데서 떨어지면 그만큼 늦게 난다)
+- **현재 보정**: `-5.5dB`
+- **소리**: 골반과 어깨가 차례로 바닥에 닿고, 놓친 총과 탄창이 달그락거린다.
+
+### `shell_fall` ✅ P1 (0.80s, 둘, 직접 만든 wav, 2026-12-24)
+- **트리거**: 위와 같은 자리에서 드론과 방해 장치가 낸다(`DroneRig.gd`, `JammerRig.gd` 의 `thud`)
+- **현재 보정**: `-4.5dB`
+
+### `cover_break` ✅ P1 (1.05s, 둘, 직접 만든 wav, 2026-12-24)
+- **트리거**: `DestructibleCover.gd::_break` (엄폐물이 무너지는 순간)
+- **현재 보정**: `-2dB`
+- **소리**: 판이 갈라지고 조각이 바닥에 쏟아진다. 예전에는 `enemy_death` 를 빌려 써서 들리지 않았다.
 
 ---
 
@@ -231,9 +249,9 @@ ElevenLabs는 음악 용어를 그대로 해석한다 · **모호한 단어는 �
 - **트리거**: `LeverInteractable.gd::try_pull`
 - **prompt**: Heavy mechanical lever motion, low-mid ratchet body with weighted contact thunk, dry industrial, no metallic resonance or high overtones.
 
-### `plate_step_inactive` ✅ P2 (0.2s) · **고빈도**
+### `plate_step_inactive` ✅ P2 (0.24s, 직접 만든 wav, 2026-12-24) · **고빈도**
 - **트리거**: `PressurePlate.gd` armed=false 상태에서 step
-- **prompt**: Dull muted footstep on dead plate, very brief low thud, no resonance, designed to feel ignored · should not register strongly.
+- **소리**: 전기가 끊긴 발판이 둔하게 눌린다. 눈길을 끌지 않게 작다(`tools/sfx_site.py`).
 
 ### `plate_step_active` ✅ P0 (0.3s) · **고빈도**
 - **트리거**: `PressurePlate.gd` armed plate stepped
@@ -243,9 +261,13 @@ ElevenLabs는 음악 용어를 그대로 해석한다 · **모호한 단어는 �
 - **트리거**: `StageSecrets.gd::_open_hatch`
 - **prompt**: Gentle pneumatic release with low-mid panel sliding, soft motor whir, dry and unobtrusive, no sharp hiss.
 
-### `drop_platform_descend` ✅ P1 (0.7s)
+### `drop_platform_descend` ✅ P1 (1.0s, 직접 만든 wav, 2026-12-24)
 - **트리거**: `StageSecrets.gd::_descend_drop_platform`
-- **prompt**: Low hydraulic rumble of platform lowering, warm low-mid body, soft thud landing at the end, no high mechanical detail.
+- **소리**: 유압이 빠지는 소리와 함께 발판이 내려와 자리를 잡는다.
+
+### `debris_near`, `shutter`, `platform_gone`, `water_rise`, `boss_sweep` ✅ P1 (직접 만든 wav, 2026-12-24)
+- **트리거**: 차례로 `FallingDebris.gd`(천장이 갈라짐), `CycleShutter.gd`(셔터가 내려옴), `boss/P3ErasedPlatform.gd`(발판이 꺼짐), `WaterLevel.gd`(물이 차오름), `boss/RivalSweep.gd`(보랏빛이 훑고 지나감)
+- 예전에는 모두 `drop_platform_descend` 를 작게 틀었는데, 그 파일이 20Hz 의 울림이라 노트북과 폰에서는 들리지 않았다. 만드는 방법은 `tools/sfx_site.py` 에 있다.
 
 ### `gate_unlock` ✅ P0 (0.55s) · **이벤트성**
 - **트리거**: `StageChallenge.gd` 도전방 게이트 fade

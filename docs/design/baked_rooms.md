@@ -42,6 +42,15 @@
 | 정답과 견주기 | `bake.py truth <방>` 다음에 `match`, `check`, `seams` | 3분 반 |
 | 게임에서 찍기 | `map_shots.py run <폴더> --only "route_<길>:<번호>@640:440+1300:440" --no-hud --size 1920x1080 --shards 1` | 10초 |
 
+### 다 지은 방의 배치를 바꿀 때
+
+구운 그림은 그 배치에 맞춰 지은 것이라 발판 하나만 옮겨도 그림과 판정이 어긋난다. 그래서 굽는 도구가 배치의 지문을 `tools/bake/rooms/<방>.lay`에 적어 둔다(셈하는 법은 `scripts/gfx/RoomMark.gd`).
+지금 배치의 지문이 그것과 다르면 그 방은 다시 구울 때까지 예전 그림으로 나오고, `python tools/qa.py --only inv`가 방의 이름을 알려 준다.
+
+- 적과 대사와 보상, 장치가 움직이는 때를 바꾼 것은 지문에 들어가지 않는다. 다시 굽지 않아도 된다.
+- 발판이나 문이나 장치의 자리를 바꿨으면 방 파일을 새 배치에 맞추고 `plandiff.py`로 달라진 그림만 골라 다시 굽는다. 묶을 때 새 지문이 저절로 적힌다.
+- 배치는 바뀌었지만 그림은 그대로 맞으면 `python tools/bake/roomfile.py mark <방>`으로 지문만 새로 적는다.
+
 ## 3. 짓는 규칙
 
 ### 3.1 투영
@@ -57,7 +66,7 @@
 |---|---|---|
 | 낮은 가로 방 | 아래 열두 곳을 뺀 나머지 | 바닥에 서 있을 때의 눈높이 하나에서 굽고(바닥이 600이면 y 250, 420인 지하철은 y 70), 윗면과 아랫면만 저마다 알맞은 높이에서 굽는다 |
 | 높은 방 | 세로 방 `rooftops_0`, `sewers_1`, `watchtower_0`, `escape_destroy_0`과 단을 오르내리는 `escape_extract_0`, `escape_conceal_0`, `escape_leave_0` | 그림의 줄마다, 그 줄이 화면에 드는 동안의 눈높이 한가운데에서 본다. 단이 있는 방은 카메라가 갈 수 없는 자리를 굽지 않는다 |
-| 싸움터 | 화면이 멈춘 `datacenter_0`, `holdout_0`, `core_defense_0`과 따라다니는 `lab_0`, `core_recovery_0` | 멈춘 방은 카메라가 서 있는 자리에서 본 원근 그대로 굽는다. 따라다니는 방은 배율 0.85로, 보스 방은 0.76으로 물러났을 때까지 보이는 넓이를 굽는다 |
+| 싸움터 | 화면이 멈춘 `datacenter_0`, `holdout_0`, `core_defense_0`과 따라다니는 `lab_0`, `core_recovery_0` | 멈춘 방은 카메라가 서 있는 자리에서 본 원근 그대로 굽는다. 따라다니는 방은 배율 0.85로, 보스 방은 0.76으로 물러났을 때까지 보이는 넓이를 굽는다. 폰에서는 멈춘 방의 화면을 아래로 내려 보여 주므로(`Stage.gd`의 `TOUCH_SINK`) `holdout_0`과 `core_defense_0`의 그림은 y 1150까지 이어져야 한다 |
 
 ### 3.2 지을 것과 넣는 것
 
@@ -298,11 +307,12 @@ func build(kit: RefCounted) -> void:
 | 3 | `control_corridor_0`, `control_corridor_1`, `control_corridor_2` | 2400, 4400, 2800 x 720 | 새 그림 |
 | 3 | `lab_0` (싸움터) | 2200 x 1300 | 새 그림 |
 | 3 | `hidden_0` | 4400 x 720 | 새 그림 |
-| 4 | `scanner_sweep_0` | 6600 x 720 | 예전 그림 |
-| 4 | `freight_lift_0` | 2600 x 720 | 새 그림(견본, 짚은 곳을 고쳤고 다시 볼 차례) |
-| 4 | `freight_lift_1`, `freight_lift_2` | 3000, 3000 x 720 | 예전 그림 |
+| 4 | `scanner_sweep_0` | 6600 x 720 | 새 그림 |
+| 4 | `freight_lift_0` | 2600 x 720 | 새 그림 |
+| 4 | `freight_lift_1`, `freight_lift_2` | 3000, 3000 x 720 | 새 그림 |
 | 4 | `relay_station_0`, `relay_station_1`, `relay_station_2` | 3200, 3800, 3200 x 720 | 예전 그림 |
-| 4 | `car_cover_0`, `car_cover_1` | 3000, 2800 x 720 | 예전 그림 |
+| 4 | `car_cover_0` | 3000 x 720 | 새 그림 |
+| 4 | `car_cover_1` | 2800 x 720 | 예전 그림 |
 | 4 | `collapse_0` | 4200 x 720 | 예전 그림 |
 | 4 | `holdout_0` (싸움터) | 1920 x 900 | 예전 그림 |
 | 5 | `core_defense_0` (싸움터) | 1920 x 900 | 예전 그림 |
@@ -310,6 +320,7 @@ func build(kit: RefCounted) -> void:
 | 5 | `escape_extract_0` | 3800 x 1170, 다섯 단 오름 | 예전 그림 |
 | 5 | `escape_destroy_0` (세로), `escape_destroy_1`, `escape_destroy_2` | 1280 x 2200, 2400, 3240 x 720 | 예전 그림 |
 | 5 | `escape_conceal_0` | 4000 x 1420, 떨어짐 | 예전 그림 |
+| 시험판 | `dark_trial_0` | 3600 x 720, 카메라 1.4배 | 새 그림. 게임이 어둡게 그리고 등 밑과 손전등이 닿은 자리만 드러낸다 |
 | 5 | `escape_leave_0` | 3800 x 880, 다섯 단 내림 | 예전 그림 |
 | 5 | `core_recovery_0` (싸움터) | 2400 x 1300 | 예전 그림 |
 

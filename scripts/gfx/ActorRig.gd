@@ -78,6 +78,10 @@ var _dying: float = -1.0               # 0 이상이면 쓰러지는 중(지난 
 var _fall_v: Vector2 = Vector2.ZERO
 var _floor: float = INF
 var _fell_forward: bool = false        # 등 뒤에서 맞으면 앞으로 넘어진다
+var thud: String = "body_fall"         # 바닥에 닿을 때 나는 소리
+var thud_at: float = 0.34              # 선 채로 쓰러지면 이만큼 뒤에 몸이 바닥에 닿는다. 떨어지는 중이면 닿는 순간이다
+var _thudded: bool = false
+static var stay: bool = false          # 쓰러진 몸이 사라지지 않고 남는가(어두운 방, StageNight)
 var _hp: float = INF
 var _sight: Color = Color(0.0, 0.0, 0.0, 0.0)          # VEIL 이 지금 긋고 있는 윤곽의 색
 var _sight_how: Vector4 = Vector4(1.0, 0.0, 1.5, 0.0)
@@ -414,10 +418,16 @@ func _advance_dying(delta: float) -> void:
 	else:
 		_fall_v.x *= exp(-delta * 0.8)
 	global_position = at
+	if not _thudded and _dying >= thud_at and at.y >= _floor:
+		_thudded = true
+		SfxPlayer.play_at(thud, at)
 	_pose_dying(_dying, delta)
 	flush()
 	# 쓰러진 몸은 어두워지며 빛을 잃고 사라진다.
-	mat.set_shader_parameter("solid", Color(0.05, 0.06, 0.08, 0.55 * smoothstep(0.15, 0.7, _dying)))
+	mat.set_shader_parameter("solid", Color(0.05, 0.06, 0.08, (0.22 if stay else 0.55) * smoothstep(0.15, 0.7, _dying)))
+	if stay:
+		set_process(_dying < LIE_TIME or global_position.y < _floor)
+		return
 	mat.set_shader_parameter("fade", 1.0 - smoothstep(LIE_TIME - 0.6, LIE_TIME, _dying))
 	if _dying >= LIE_TIME:
 		queue_free()

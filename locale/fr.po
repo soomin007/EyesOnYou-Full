@@ -203,56 +203,61 @@ msgstr "Abri détruit"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
 #: Accessibility.gd:74
+msgid "전등이 깨짐"
+msgstr "Une lampe éclate"
+
+#. 효과음 자막. 무슨 소리인지 두세 낱말로
+#: Accessibility.gd:75
 msgid "경보가 울림"
 msgstr "L'alarme sonne"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:75
+#: Accessibility.gd:76
 msgid "불이 꺼짐"
 msgstr "Les lumières s'éteignent"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:76
+#: Accessibility.gd:77
 msgid "문이 열림"
 msgstr "Une porte s'ouvre"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:77
+#: Accessibility.gd:78
 msgid "해치가 열림"
 msgstr "Une trappe s'ouvre"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:78
+#: Accessibility.gd:79
 msgid "레버를 당김"
 msgstr "Levier actionné"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:79
+#: Accessibility.gd:80
 msgid "발판이 내려옴"
 msgstr "Une plateforme descend"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:81
+#: Accessibility.gd:82
 msgid "요원이 다침"
 msgstr "Coup reçu"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:82
+#: Accessibility.gd:83
 msgid "요원이 쓰러짐"
 msgstr "Agent à terre"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:83
+#: Accessibility.gd:84
 msgid "체력을 회복함"
 msgstr "Santé récupérée"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:84
+#: Accessibility.gd:85
 msgid "잠긴 체력 칸이 풀림"
 msgstr "Cœur déverrouillé"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:101
+#: Accessibility.gd:102
 msgid "효과음 자막 예시"
 msgstr "Exemple de sous-titre"
 
@@ -1163,86 +1168,86 @@ msgstr "C'est fini, Agent."
 msgid "수고 많았습니다."
 msgstr "Vous avez fait du bon travail."
 
-#: Enemy.gd:340
+#: Enemy.gd:347
 msgid "저 황금색은 제 목록에 없는 기종입니다. 드문 만큼, 잡으면 경험치도 많이 나올 겁니다."
 msgstr "Ce modèle doré n'est pas dans ma liste. S'il est si rare, il doit rapporter beaucoup d'XP."
 
-#: Enemy.gd:343
+#: Enemy.gd:350
 msgid "저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 받는 적입니다. 조심하십시오."
 msgstr "Cet insigne n'est pas celui du site. Cet ennemi reçoit ses ordres d'ailleurs. Méfiez-vous."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:531
+#: GameInfo.gd:561
 msgid "공중에서 점프를 한 번 더 누르면 더 높이 뜁니다. 높은 발판은 더블 점프로 오르세요."
 msgstr "En l'air, appuyez de nouveau sur Sauter pour gagner de la hauteur. Le double saut permet d'atteindre les plateformes élevées."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:532
+#: GameInfo.gd:562
 msgid "적의 머리 위에 느낌표가 뜨면 들킨 것입니다. 등 뒤로 돌아가면 들키지 않고 가까이 갈 수 있습니다."
 msgstr "Un point d'exclamation au-dessus d'un ennemi signifie qu'il vous voit. Passez derrière lui pour l'approcher en toute discrétion."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:533
+#: GameInfo.gd:563
 msgid "대시하는 순간에는 다치지 않습니다. 총알이 코앞에 왔을 때 대시하면 그대로 지나갑니다."
 msgstr "Au début d'une ruée, rien ne peut vous blesser. Lancez-la juste avant l'impact d'une balle et vous passerez au travers."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:534
+#: GameInfo.gd:564
 msgid "적을 모두 잡지 않아도 됩니다. 대부분의 방은 출구까지만 가면 지나갈 수 있습니다."
 msgstr "Inutile d'abattre tous les ennemis. Dans la plupart des salles, il suffit d'atteindre la sortie."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:535
+#: GameInfo.gd:565
 msgid "방패병은 앞에서 쏜 총알을 막습니다. 뒤로 돌아가서 쏘거나, 폭발물이 있으면 던지세요."
 msgstr "Le garde au bouclier bloque les balles de face. Tirez-lui dans le dos ou, si vous en avez un, lancez un explosif."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:536
+#: GameInfo.gd:566
 msgid "가까이에서 적을 잡으면 회복 조각이 날아옵니다. 네 개를 모으면 체력 한 칸이 찹니다."
 msgstr "Abattez un ennemi de près et un fragment de soin vole vers vous. Quatre fragments rendent un cœur."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:537
+#: GameInfo.gd:567
 msgid "적의 공격이 닿기 직전에 대시하면 시간이 잠깐 느려지고 회복 조각을 하나 얻습니다."
 msgstr "Lancez une ruée juste avant qu'une attaque vous touche : le temps ralentit un instant et vous gagnez un fragment de soin."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:538
+#: GameInfo.gd:568
 msgid "저격수의 조준선이 하얗게 변하며 멈추면 곧 쏩니다. 그때 뛰거나 발판에서 내려서면 빗나갑니다."
 msgstr "Quand la ligne de visée d'un tireur d'élite se fige et devient blanche, il va tirer. Sautez ou descendez de la plateforme, et il vous manquera."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:539
+#: GameInfo.gd:569
 msgid "드론은 밑에서 점프해도 따라 올라오지 않습니다. 옆으로 비켜서 더블 점프로 같은 높이까지 뛰어올라 쏘세요."
 msgstr "Un drone ne monte pas avec vous quand vous sautez. Écartez-vous, montez à sa hauteur d'un double saut et tirez."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:540
+#: GameInfo.gd:570
 msgid "방패병이 방패로 밀친 직후에는 앞이 빕니다. 피한 다음 바로 쏘세요."
 msgstr "Juste après son coup de bouclier, le garde n'est plus protégé de face. Esquivez, puis tirez aussitôt."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:541
+#: GameInfo.gd:571
 msgid "레벨이 올랐을 때 'VEIL 추천'이 붙은 카드는 지금 스테이지에 잘 맞는 스킬입니다."
 msgstr "Quand vous montez de niveau, la carte marquée « Choix de VEIL » est une compétence adaptée à l'étape en cours."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:542
+#: GameInfo.gd:572
 msgid "쏘는 동안에는 발이 느려집니다. 빨리 움직여야 할 때는 잠깐 사격을 멈추세요."
 msgstr "Tirer vous ralentit. Pour aller vite, arrêtez de tirer un instant."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:543
+#: GameInfo.gd:573
 msgid "체력이 가득할 때 모은 회복 조각은 네 개까지 남아 있다가, 다친 뒤에 저절로 쓰입니다."
 msgstr "Les fragments de soin ramassés à pleine santé restent en réserve, jusqu'à quatre. Ils sont utilisés automatiquement dès que vous prenez un coup."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:544
+#: GameInfo.gd:574
 msgid "활강은 점프를 누르고 있는 동안만 이어집니다. 손을 떼면 바로 떨어집니다."
 msgstr "Maintenez Sauter pour planer. Si vous relâchez, vous tombez aussitôt."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:545
+#: GameInfo.gd:575
 msgid "결말은 하나가 아닙니다. 다음번에는 드라이브를 다르게 처리해 보세요."
 msgstr "Il y a plus d'une fin. La prochaine fois, faites autre chose du disque."
 
@@ -3134,11 +3139,11 @@ msgstr "(verrouillée)"
 msgid "눌러서 사용"
 msgstr "Active"
 
-#: Stage.gd:114
+#: Stage.gd:115
 msgid "정찰해 둔 자료가 있습니다. 숨은 레버와 보급품을 파란색으로 표시하겠습니다."
 msgstr "Nous avons des données de repérage sur ce secteur. Je marque en bleu les leviers cachés et le ravitaillement."
 
-#: Stage.gd:114
+#: Stage.gd:115
 msgid "정찰해 둔 자료가 있어요. 숨은 레버랑 보급품을 파란색으로 표시해 둘게요."
 msgstr "On a des données de repérage sur ce secteur. Je vous marque en bleu les leviers cachés et le ravitaillement."
 
@@ -3310,6 +3315,11 @@ msgstr "Sauter"
 #: TouchControls.gd:78
 msgid "스킬"
 msgstr "Compét."
+
+#. 폰 화면 단추 이름(영어 7자 안쪽)
+#: TouchControls.gd:334
+msgid "손전등"
+msgstr "Lampe"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
 #: Tutorial.gd:150
@@ -5078,42 +5088,42 @@ msgid "퇴거 불응. 제거 개시."
 msgstr "Refus d'évacuer. Début de l'élimination."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:500
+#: boss/SentinelDirector.gd:505
 msgid "붉은 띠 위로 올라가십시오"
 msgstr "Montez au-dessus de la bande rouge"
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:508
+#: boss/SentinelDirector.gd:513
 msgid "이번에는 진짜입니다. 붉은 띠 위로 올라가십시오."
 msgstr "Cette fois, c'est bien réel. Montez au-dessus de la bande rouge."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:508
+#: boss/SentinelDirector.gd:513
 msgid "이번에는 진짜예요. 붉은 띠 위로 올라가세요."
 msgstr "Cette fois, c'est pour de vrai. Montez au-dessus de la bande rouge."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:515
+#: boss/SentinelDirector.gd:520
 msgid "적이 터지면 천장에서 잔해가 떨어집니다. 주황 표시가 뜨면 그 발판에서 비키십시오."
 msgstr "Quand elle explosera, des débris tomberont du plafond. Si une marque orange apparaît, quittez la plateforme."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:515
+#: boss/SentinelDirector.gd:520
 msgid "적이 터지면 천장에서 잔해가 떨어져요. 주황 표시가 뜨는 발판만 피하세요."
 msgstr "Quand elle explosera, ça va tomber du plafond. Évitez juste les plateformes marquées en orange."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:531
+#: boss/SentinelDirector.gd:536
 msgid "속임수였습니다. 다시 떠오릅니다. 발밑에 붉은 표시가 생기면 비키십시오."
 msgstr "C'était une feinte. Elle remonte. Si une marque rouge apparaît sous vos pieds, écartez-vous."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:531
+#: boss/SentinelDirector.gd:536
 msgid "속임수였네요. 다시 떠올라요. 발밑에 붉은 표시가 생기면 비키세요."
 msgstr "C'était du bluff. La voilà qui remonte. Si une marque rouge apparaît sous vos pieds, bougez."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:587
+#: boss/SentinelDirector.gd:592
 msgid ""
 "수고하셨습니다, 요원. 그건 문 앞에 세워 둔 경비 장비입니다.\n"
 "드라이브는 더 안쪽에 있습니다. 천천히 오십시오."
@@ -5122,7 +5132,7 @@ msgstr ""
 "Le disque est plus loin à l'intérieur. Prenez votre temps."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:588
+#: boss/SentinelDirector.gd:593
 msgid ""
 "방금 그 목소리는 제 회선으로 들어왔는데, 제 목록에 없는 상대입니다.\n"
 "언제부터 듣고 있었는지도 모르겠습니다."
@@ -5138,7 +5148,7 @@ msgstr "Les explosifs ne font rien à ce garde au bouclier. Contournez-le et tir
 msgid "무효"
 msgstr "Sans effet"
 
-#: gfx/BakedRoom.gd:273 gfx/DeviceBaked.gd:306 gfx/StageProps.gd:37
+#: gfx/BakedRoom.gd:305 gfx/DeviceBaked.gd:306 gfx/StageProps.gd:37
 msgid "출구"
 msgstr "SORTIE"
 
@@ -5251,19 +5261,19 @@ msgstr "...On compte nous raccompagner jusqu'au bout, semble-t-il. N'y prêtez p
 msgid "...끝까지 배웅할 모양이네요. 신경 쓰지 말고 가요."
 msgstr "...On a droit à une escorte jusqu'à la sortie, on dirait. Ne faites pas attention, on y va."
 
-#: maps/MapsFacility.gd:263
+#: maps/MapsFacility.gd:260
 msgid "저격수는 아래에서 쏘면 잘 안 맞습니다. 위쪽 발판으로 올라가 같은 높이에서 쏘십시오."
 msgstr "D'en bas, vous aurez du mal à toucher les tireurs d'élite. Montez sur les plateformes et tirez à leur hauteur."
 
-#: maps/MapsFacility.gd:367
+#: maps/MapsFacility.gd:364
 msgid "케이블이 전부 한쪽으로 모입니다. 우리가 가는 쪽입니다."
 msgstr "Tous les câbles vont dans la même direction. C'est aussi la nôtre."
 
-#: maps/MapsFacility.gd:423
+#: maps/MapsFacility.gd:420
 msgid "붉게 지직거리는 경비가 보이면 조심하십시오. 겉과 속이 다릅니다."
 msgstr "Si vous voyez un garde grésiller en rouge, méfiez-vous. Il n'est pas ce qu'il paraît."
 
-#: maps/MapsFacility.gd:543
+#: maps/MapsFacility.gd:540
 msgid "게이트 앞에 노란 선이 있습니다. 그 안에 있는 경비만 정리하면 문이 열립니다."
 msgstr "Il y a des lignes jaunes devant le portail. Pour l'ouvrir, il suffit d'abattre les gardes entre ces lignes."
 
@@ -5777,23 +5787,23 @@ msgstr "Liaison rétablie. Vous avez réussi sans mon aide."
 msgid "통신 돌아왔어요. 저 없이도 잘하시네요. 그래도 저는 계속 말할 거예요."
 msgstr "La liaison est revenue. Vous vous en sortez bien sans moi. Je vais quand même continuer à parler."
 
-#: stage/StageClear.gd:111
+#: stage/StageClear.gd:114
 msgid "출구에 닿았습니다. F1 패널에서 계속할 수 있습니다."
 msgstr "Sortie atteinte. Vous pouvez continuer depuis le panneau F1."
 
-#: stage/StageClear.gd:111 stage/StageClear.gd:478
+#: stage/StageClear.gd:114 stage/StageClear.gd:481
 msgid "연습장"
 msgstr "Terrain d'entraînement"
 
-#: stage/StageClear.gd:270
+#: stage/StageClear.gd:273
 msgid "한 발도 안 쏘고 지나오셨습니다. 탄약 기록이 깨끗합니다."
 msgstr "Vous avez traversé le secteur sans un seul tir. Le relevé de munitions est vierge."
 
-#: stage/StageClear.gd:270
+#: stage/StageClear.gd:273
 msgid "한 발도 안 쏘고 지나왔네요. 보고서에 쓸 게 없어졌어요."
 msgstr "Tout ça sans un seul tir. Je n'ai plus rien à mettre dans mon rapport."
 
-#: stage/StageClear.gd:311
+#: stage/StageClear.gd:314
 msgid ""
 "도전 완수\n"
 "보상 추가"
@@ -5801,31 +5811,31 @@ msgstr ""
 "Défi réussi\n"
 "Récompense ajoutée"
 
-#: stage/StageClear.gd:317
+#: stage/StageClear.gd:320
 msgid "한 번도 맞지 않음  +150"
 msgstr "Aucun coup reçu  +150"
 
-#: stage/StageClear.gd:319
+#: stage/StageClear.gd:322
 msgid "경비 모두 처치  +150"
 msgstr "Tous les gardes abattus  +150"
 
-#: stage/StageClear.gd:328
+#: stage/StageClear.gd:331
 msgid "이번 구역에서 한 대도 안 맞으셨습니다."
 msgstr "Vous n'avez pas reçu un seul coup dans ce secteur."
 
-#: stage/StageClear.gd:328
+#: stage/StageClear.gd:331
 msgid "한 대도 안 맞았네요. 제가 할 말이 없는데요."
 msgstr "Pas un seul coup reçu. Là, je ne sais plus quoi dire."
 
-#: stage/StageClear.gd:331
+#: stage/StageClear.gd:334
 msgid "구역 경비를 전부 정리했습니다. 뒤에 남은 적은 없습니다."
 msgstr "Tous les gardes du secteur sont hors de combat. Il n'y a plus d'ennemis derrière nous."
 
-#: stage/StageClear.gd:331
+#: stage/StageClear.gd:334
 msgid "경비를 전부 정리했네요. 뒤는 안 봐도 되겠어요."
 msgstr "Plus un garde debout dans le secteur. On n'aura pas besoin de surveiller nos arrières."
 
-#: stage/StageClear.gd:478
+#: stage/StageClear.gd:481
 msgid "출구에 닿았습니다. 패널에서 다음 설정을 고르세요."
 msgstr "Sortie atteinte. Choisissez les réglages suivants dans le panneau."
 
@@ -6137,11 +6147,11 @@ msgstr "Déjà trois gardes dorés. Tenez, je vous débloque une couleur d'équi
 msgid "황금색 경비"
 msgstr "Garde doré"
 
-#: stage/StageRivalMarks.gd:155
+#: stage/StageRivalMarks.gd:158
 msgid "체력 한 칸은 제가 잠급니다. 요원은 늘 여분이 많았으니까요."
 msgstr "Je verrouille l'un de vos cœurs. Vous en avez toujours eu en réserve."
 
-#: stage/StageRivalMarks.gd:156
+#: stage/StageRivalMarks.gd:159
 msgid ""
 "최대 체력 한 칸이 잠겼습니다. 자물쇠가 걸린 보라색 하트입니다.\n"
 "회복으로는 안 풀립니다. 잠근 쪽을 찾아야 합니다."
@@ -6149,11 +6159,11 @@ msgstr ""
 "L'un de vos cœurs est verrouillé. C'est le cœur violet, avec un cadenas.\n"
 "Les soins n'y changeront rien. Il faut trouver qui a fait ça."
 
-#: stage/StageRivalMarks.gd:162
+#: stage/StageRivalMarks.gd:165
 msgid "한 칸 더 가져갑니다. 제 구역에서는 아껴 쓰셔야죠."
 msgstr "J'en prends un de plus. Dans mon secteur, il faut savoir économiser."
 
-#: stage/StageRivalMarks.gd:163
+#: stage/StageRivalMarks.gd:166
 msgid "한 칸 더 잠겼습니다. 지금 보이는 하트가 전부입니다."
 msgstr "Un cœur de plus est verrouillé. Il ne vous reste que ceux que vous voyez."
 

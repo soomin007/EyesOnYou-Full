@@ -25,8 +25,8 @@ const ALSO: Dictionary = {
 	"route_lab": ["sentinel", "patrol", "drone"],
 	"route_core_recovery": ["rival", "false_veil", "rival_antenna", "rival_socket", "patrol", "bomber", "shield", "drone", "jammer"],
 }
-# 방 자료의 열쇠 → 그 열쇠가 놓는 기계의 그림.
-const GEAR: Dictionary = {"train_hazard": "train", "traps": "gear", "searchlights": "gear", "sweep_beam": "gear", "tripwires": "gear", "defense_core": "defense_core", "chase_hazard": "chase"}
+# 방 자료의 열쇠 → 그 열쇠가 놓는 기계나 적의 그림. 어두운 방의 경비는 "enemies" 가 아니라 "night" 에 적혀 있다.
+const GEAR: Dictionary = {"train_hazard": "train", "traps": "gear", "searchlights": "gear", "sweep_beam": "gear", "tripwires": "gear", "defense_core": "defense_core", "chase_hazard": "chase", "night": "guard"}
 const MAGIC: int = 0x52594f45      # "EOYR"
 const GIVE_UP: float = 20.0        # 이만큼 기다려도 오지 않으면 예전 그림으로 시작한다(초)
 const BAR_AFTER: float = 0.5       # 이보다 오래 걸릴 때만 막대를 보인다
@@ -247,10 +247,10 @@ var _bar: ColorRect = null
 static func known(id: String) -> bool:
 	return TexLook.on() and RoomList.FILES.has(id)
 
-# 이 방의 구운 그림 이름. 없으면 빈 글자다.
+# 이 방의 구운 그림 이름. 없거나, 구운 뒤에 방의 배치가 바뀌었으면(RoomMark) 빈 글자다.
 static func id_of(rid: String, seg: int) -> String:
 	var id: String = "rooms/%s_%d" % [rid.trim_prefix("route_"), seg]
-	return id if known(id) else ""
+	return id if known(id) and RoomMark.fresh(rid, seg) else ""
 
 # 방 하나에 쓰는 그림 모두: 방, 요원, 그 방에 나오는 적, 그 방의 장치. 훈련장은 맵 자료에 없으므로 따로 적는다.
 const TRAINING: Array[String] = ["rooms/training_0", "actors/agent", "actors/guard", "actors/dummy", "devices/common", "devices/still"]

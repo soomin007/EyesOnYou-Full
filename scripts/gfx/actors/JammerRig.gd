@@ -30,6 +30,8 @@ var _shake: float = 0.0
 func _init() -> void:
 	head_top = -52.0
 	middle = -22.0
+	thud = "shell_fall"
+	thud_at = 0.46
 
 func _paint(p: ActorPainter) -> void:
 	# 받침대. 네 다리가 벌어진 짧은 탁자라, 떠 있는 장치가 바닥에 놓인 물건으로 보인다. 평소에는 몸통 뒤에 숨어 있다.

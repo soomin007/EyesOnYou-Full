@@ -102,6 +102,9 @@ func _on_goal_reached(body: Node) -> void:
 		host.subtitles._show_veil_subtitle(VeilDialogue.banded("통신 돌아왔습니다. 혼자서 빠져나오셨네요.", "통신 돌아왔어요. 저 없이도 잘하시네요. 그래도 저는 계속 말할 거예요."), 2.5)
 	host.goal_reached = true
 	VeilFace.feel("glad", 2.4)
+	if NightRules.on:
+		host.night.finish()
+		return
 	GameState.profile_stage_end(_profile_alive_enemies())
 	# 연습장 · 출구 도달 = 세계 정지(설정 조작 중 수위·열차 등 해저드에 죽는 것 방지,
 	# 사용자 2026-08-17). 패널(PROCESS_MODE_ALWAYS)은 계속 조작 가능 · F1 여닫기나 패널의

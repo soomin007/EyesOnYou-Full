@@ -39,6 +39,8 @@ func _ready() -> void:
 		_out = o
 	if OS.get_environment("SHOT_FRAMES") != "":
 		_frames = int(OS.get_environment("SHOT_FRAMES"))
+	if OS.get_environment("SHOT_TOUCH") == "1":
+		OrientationGuard.set("_touch_cached", 1)   # 폰에서 보이는 대로: 터치 단추가 뜨고, 멈춘 방은 바닥이 올라온다
 	_hud = OS.get_environment("SHOT_HUD") != "0"
 	_actors = OS.get_environment("SHOT_ACTORS") != "0"
 	if OS.get_environment("SHOT_ACT") != "":
@@ -80,6 +82,8 @@ func _collect_jobs() -> Array:
 			jobs.append({"route": route, "rid": rid, "seg": seg, "at": str(only.get(room, only.get(rid, "")))})
 	if only.has(LESSON + ":0"):
 		jobs.append({"route": {}, "rid": LESSON, "seg": 0, "at": str(only[LESSON + ":0"])})
+	if only.has(NightRules.ROUTE + ":0"):      # 어두운 방 시험판. 본편의 목록에 없으므로 이름을 적었을 때만 찍는다
+		jobs.append({"route": {}, "rid": NightRules.ROUTE, "seg": 0, "at": str(only[NightRules.ROUTE + ":0"])})
 	return jobs
 
 func _stage_index_for(route: Dictionary) -> int:
@@ -97,7 +101,9 @@ func _shoot(j: Dictionary) -> void:
 	GameState.start_main_game()
 	GameState.player_level = 99   # 레벨업 오버레이 pause 차단(하니스 표준 가드)
 	GameState.seen_enemies = BestiaryData.all_ids()
-	if rid != LESSON:
+	if rid == NightRules.ROUTE:
+		Trial.arm()
+	elif rid != LESSON:
 		GameState.current_stage = _stage_index_for(route)
 		GameState.record_route_choice(route, "")
 	GameState.current_segment = seg
@@ -106,16 +112,32 @@ func _shoot(j: Dictionary) -> void:
 	seed(SEED)
 	var stage: Node = (load(LESSON_SCENE if rid == LESSON else STAGE_SCENE) as PackedScene).instantiate()
 	add_child(stage)
+	var stand: String = OS.get_environment("SHOT_STAND")      # 요원을 세워 둘 x
 	for i in _frames:
 		await get_tree().physics_frame
 		var p0: Node = get_tree().get_first_node_in_group("player")
 		if p0 != null:
 			p0.set("clear_protect", true)
+			if i == 2 and stand != "":
+				(p0 as Node2D).global_position = Vector2(float(stand), float(stage.get("GROUND_Y")) - 2.0)
+				(p0 as Node2D).reset_physics_interpolation()
 	var trial: StageChallenge = stage.get("challenge") as StageChallenge      # 훈련장에는 없다
 	var run: String = OS.get_environment("SHOT_RUN") if trial != null and trial.challenge_gate_visual != null else ""
 	if run != "":
 		await _begin_challenge(trial, run)
+	if OS.get_environment("SHOT_NIGHT") == "1" and stage.get("dark") != null:      # 불이 꺼지고 VEIL 이 다 훑은 뒤의 모습
+		(stage.get("dark") as StageDark).cut()
+		for i in 260:
+			await get_tree().physics_frame
 	get_tree().paused = true
+	if NightRules.on and OS.get_environment("SHOT_NIGHT") != "1":      # 어두운 방은 불을 켜고 구운 그림만 본다. --night 를 주면 게임에서 보이는 대로 찍는다
+		LightsOut.show(0.0)
+		var night: StageNight = NightRules.stage
+		stage.get("subtitles").call("_ensure_talk")      # 말풍선은 처음 말할 때 생긴다. 미리 지어 두어야 아래에서 함께 감춘다
+		(stage.get("camera") as Camera2D).limit_bottom = roundi(float(stage.get("GROUND_Y")) + 200.0)      # 폰에서는 바닥이 더 올라온다. 그보다 조금 아래까지 구웠으므로 거기까지 찍는다
+		for n in [night.marks, night.torch, night.aim, night._lines] + night.lamps + night._torches.values():
+			if is_instance_valid(n):
+				(n as CanvasItem).visible = false
 	if not _hud:
 		for c in stage.get_children():
 			if c is CanvasLayer:

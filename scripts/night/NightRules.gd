@@ -1,0 +1,84 @@
+class_name NightRules
+extends RefCounted
+
+# 어두운 방 시험판의 규칙과 숫자(docs/design/dark_trial.md).
+# 맵 자료에 "night" 가 있는 방에서만 켜진다. 본편에는 그런 방이 없으므로 on 이 늘 거짓이고, 적과 요원은 예전 그대로 움직인다.
+# 장면의 차례와 되살아나는 일은 scripts/stage/StageNight.gd 가 맡는다.
+#
+#   빛과 어둠은 둘뿐이다. 등불 밑에 섰거나, 경비의 손전등에 비쳤거나, 총을 쏜 뒤 1초 동안이거나, 제 손전등을 켰으면 드러난 것이다.
+#   드러난 요원은 멀리서도 보이고, 어둠에 숨은 요원은 바로 앞에서만 보인다(LightsOut 이 같은 값을 읽는다).
+#   소리를 들은 경비는 곧바로 덤비지 않는다. 손전등을 켜고 소리가 난 자리로 와서 둘러본다(EnemySenses 의 SEEKING).
+
+const ROUTE: String = "route_dark_trial"
+
+# 보기
+const LIT_SEE: float = 430.0         # 드러난 요원이 보이는 거리
+const DARK_SEE: float = 190.0        # 어둠에 숨은 요원이 보이는 거리
+const BEHIND: float = 34.0           # 등 뒤는 몸이 닿을 때에야 안다
+const KNOWN: float = 230.0           # 이미 싸우는 경비가 어둠 속에서 요원을 놓치지 않는 거리
+
+# 듣기
+const HEAR_SHOT: float = 560.0       # 총소리. 겨눌 수 있는 거리보다 멀리 가므로 한 명을 쏘면 옆 사람이 안다
+const HEAR_LAMP: float = 380.0       # 등이 깨지는 소리
+
+# 살피기
+const WONDER: float = 0.55           # 소리를 듣고 멈춰 서 있는 시간. 손전등이 켜진다
+const SEEK_SPEED: float = 125.0
+const WALK: float = 84.0             # 순찰 걸음. 본편(70)보다 빨라야 어둠 속에서 돌아서기를 기다리는 시간이 지루하지 않고, 더 빠르면 발이 종종거린다
+const LOOK: float = 2.0              # 소리가 난 자리에서 둘러보는 시간. 가운데에서 한 번 돌아선다
+const NEAR: float = 50.0             # 소리가 난 자리에 이만큼 가까이 가서 멈춘다
+
+# 싸우기
+const AIM_TIME: float = 0.55         # 경비가 겨누는 시간. 그동안 총구에서 붉은 선이 뻗는다
+const AIM_LOCK: float = 0.18         # 쏘기 전 이만큼은 붉은 선이 움직이지 않는다. 그때 선에서 비키면 맞지 않는다
+const FIRE_GAP: float = 0.95
+const SHOULDER: Vector2 = Vector2(0.0, -31.0)      # 발밑에서 총을 견착한 어깨까지
+const TOUGH: int = 3                 # 마주 보는 경비를 쓰러뜨리는 데 드는 총알. 방탄조끼가 앞만 막아 주므로 뒤에서는 한 발이다
+const FLINCH: float = 0.08           # 맞은 경비가 총을 겨누기까지 멈칫하는 시간. 보고 알아챌 때보다 빠르다
+const SHOT_SPEED: float = 600.0
+const FIGHT_SPEED: float = 130.0
+const HEARTS: int = 2                # 요원이 버티는 횟수
+
+# VEIL 의 조준
+const REACH: float = 330.0           # 총구에서 표적까지. 손전등보다 짧아서, 불을 켜고 다가오는 경비를 정면에서 먼저 쏠 수는 없다
+const SIDE: float = 0.80             # 위아래로 돌릴 수 있는 각(라디안)
+const SIDE_LAMP: float = 1.05        # 등은 머리 위에 있으므로 더 높이 든다
+const CLOSE: float = 80.0            # 이 안에서 모르는 경비를 쏘면 소리도 불빛도 없다
+
+# 문
+const DOOR_NEAR: float = 78.0        # 문의 가운데에서 이만큼 안에 서 있으면 VEIL 이 문을 연다
+const DOOR_TIME: float = 1.7         # 여는 데 걸리는 시간. 자리를 뜨면 처음부터 다시 한다
+
+# 손전등
+const BEAM: float = 360.0
+const BEAM_HALF: float = 0.27        # 빛줄기가 벌어진 각의 반(라디안)
+
+static var on: bool = false
+static var stage: StageNight = null
+
+static func begin(owner: StageNight) -> void:
+	on = true
+	stage = owner
+	LightsOut.on = true
+	LightsOut.see = DARK_SEE
+	LightsOut.touch = BEHIND
+	LightsOut.known = KNOWN
+	LightsOut.wave_r = 0.0
+	LightsOut.show(1.0)
+
+static func end() -> void:
+	on = false
+	stage = null
+	LightsOut.reset()
+
+# 이 총알 한 발에 쓰러지는가. from_dir 은 총알이 날아가던 쪽이다(폭발은 0).
+static func back_shot(e: Enemy, from_dir: int) -> bool:
+	return from_dir == 0 or from_dir == e.dir
+
+# 소리가 난 자리로 경비를 부른다.
+static func noise(from: Node, at: Vector2, radius: float) -> void:
+	EnemySenses.make_noise(from, at, radius)
+
+# 이 자리가 빛 속인가. 등과 켜진 손전등을 모두 본다. skip 은 그 손전등을 든 사람이다(제 빛에 제가 드러나지는 않는다).
+static func lit(at: Vector2, skip: Node2D = null) -> bool:
+	return stage != null and stage.lit_at(at, skip) >= 0.5

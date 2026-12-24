@@ -58,6 +58,18 @@ const VOLUME_OFFSETS: Dictionary = {
 	"enemy_bomber_beep":  -5.0,
 	"enemy_bomber_explode": -4.0,
 	"enemy_sniper_charge": -4.0,
+	"enemy_death": -3.5,          # 예전 파일은 21Hz 의 울림뿐이라 노트북과 폰에서는 들리지 않았다(tools/sfx_down.py)
+	"body_fall": -5.5,
+	"shell_fall": -4.5,
+	"cover_break": -2.0,
+	"debris_near": -3.0,          # 아래 일곱은 20Hz 의 울림 하나를 함께 써서 들리지 않던 것을 나눴다(tools/sfx_site.py)
+	"shutter": -8.0,
+	"platform_gone": -4.0,
+	"water_rise": -4.0,
+	"boss_sweep": -2.0,
+	"drop_platform_descend": -4.0,
+	"plate_step_inactive": -6.0,
+	"enemy_patrol_fire": -10.0,   # 예전 파일은 요원의 총보다 20dB 작아 들리지 않았다. 새로 만들어 조금 작게 맞췄다(tools/sfx_guard.py)
 	"enemy_notice": -5.0,         # 적이 알아챈 소리. 총소리에 묻히지 않을 만큼만
 	"enemy_grenade_throw": -3.0,
 	"heal_shard": -4.0,           # 처치마다 날 수 있다. 처치음 뒤에 얌전히 깔리게
@@ -82,7 +94,7 @@ const KNOWN_SFX: Array[String] = [
 	"enemy_patrol_fire", "enemy_sniper_charge", "enemy_sniper_fire",
 	"enemy_drone_hover", "enemy_drone_drop",
 	"enemy_bomber_beep", "enemy_bomber_explode",
-	"enemy_hurt", "enemy_death",
+	"enemy_hurt", "enemy_death", "body_fall", "shell_fall", "cover_break",
 	"enemy_notice",   # 적이 요원을 알아챈 순간. 직접 만든 wav(짧은 두 음, 2026-12-23)
 	"enemy_grenade_throw",   # 유탄병이 던지는 소리. 직접 만든 wav(쇠고리 튕기는 소리와 팔을 휘두르는 바람, 2026-12-23)
 	# Boss · BossSentinel은 charge 공격 없음(bomb + missile + self-destruct only).
@@ -98,8 +110,11 @@ const KNOWN_SFX: Array[String] = [
 	"siren_flash", "blackout_fade_in", "challenge_clear", "challenge_fail",
 	# 화면 밖에서 다가오는 것들. 저격수가 겨누는 소리를 빌려 쓰던 것을 저마다의 소리로 나눴다. 직접 만든 wav(tools/sfx_make.py, 2026-12-24).
 	"train_near", "train_pass", "beam_near",
+	"debris_near", "shutter", "platform_gone", "water_rise", "boss_sweep",
 	"power_cut",   # 차단기가 떨어지고 변압기의 울림이 가라앉는 소리(tools/sfx_make.py)
-	# 14-2 터널 전등 점등 "텅" · player_land 가공(피치다운+홀 에코, 2026-08-12 자체 제작 wav).
+	# 어두운 방 시험판. 등이 깨지는 소리, 손전등을 누르는 소리, 붙어서 쏜 소리 없는 한 발. 직접 만든 wav(tools/sfx_night.py, 2026-12-24).
+	"lamp_break", "torch_click", "hush_shot",
+	# 14-2 터널의 전등이 차례로 켜지는 소리. 벽을 타고 멀리 울린다(tools/sfx_site.py).
 	"light_clunk",
 	# UI
 	"ui_focus", "ui_confirm", "ui_cancel", "ui_slider_tick", "ui_pause_open",
@@ -107,6 +122,11 @@ const KNOWN_SFX: Array[String] = [
 	"veil_subtitle_in", "arcturus_enter", "terminal_typewrite",
 	"bestiary_first_seen", "stage_clear_chime", "boss_alert_text",
 ]
+
+# 그림이 스스로 내는 소리. 쓰러진 몸이 바닥에 닿을 때처럼 규칙과 상관없는 때에 나므로, 게임이 함께 쓰는 주사위 대신 제 주사위로 고른다.
+# 함께 쓰는 주사위를 한 번 더 굴리면 그 뒤에 나올 적과 보상이 모두 달라진다.
+const BY_PICTURE: Array[String] = ["body_fall", "shell_fall"]
+var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
 
 var _players: Array[AudioStreamPlayer] = []
 var _next_idx: int = 0
@@ -170,7 +190,7 @@ func play(id: String, volume_offset_db: float = 0.0, pitch: float = 1.0, cue: St
 	var variants: Array = _streams[id]
 	if variants.is_empty():
 		return
-	var stream: AudioStream = variants[randi() % variants.size()]
+	var stream: AudioStream = variants[(_dice.randi() if id in BY_PICTURE else randi()) % variants.size()]
 	if stream == null:
 		return
 	var player: AudioStreamPlayer = _players[_next_idx]
@@ -192,7 +212,7 @@ func play_at(id: String, world_pos: Vector2, volume_offset_db: float = 0.0, pitc
 	var variants: Array = _streams[id]
 	if variants.is_empty():
 		return
-	var stream: AudioStream = variants[randi() % variants.size()]
+	var stream: AudioStream = variants[(_dice.randi() if id in BY_PICTURE else randi()) % variants.size()]
 	if stream == null:
 		return
 	var player: AudioStreamPlayer2D = _players2d[_next_idx2d]

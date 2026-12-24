@@ -1,0 +1,166 @@
+class_name Trial
+extends CanvasLayer
+
+# 어두운 방 시험판의 시작 화면과 끝 화면(docs/design/dark_trial.md). 주소 끝에 ?try=dark 를 붙여 열었을 때만 Main 이 부른다.
+# 지금 게임의 방과 규칙과 저장 자료는 건드리지 않는다. 방의 진행은 scripts/stage/StageNight.gd 가 맡는다.
+
+static var live: Trial = null
+
+var _seen_before: Array = []         # 시험판에 들어오기 전의 도감. 나갈 때 되돌린다
+var _blocked_before: bool = false
+var _card: Control = null
+var _filled: Callable = Callable()   # 지금 카드를 다시 짜는 함수. 창 크기가 바뀌면 부른다
+
+static func asked() -> bool:
+	if OS.get_environment("EOY_TRY") == "dark":
+		return true
+	return OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('try') || ''", true)) == "dark"
+
+# 주소에 &part=3 을 더하면 셋째 만남부터 시작한다. 마지막 만남만 다시 해 볼 때 쓴다. 적지 않으면 처음부터다.
+static func part() -> int:
+	var raw: String = OS.get_environment("EOY_PART")
+	if raw == "" and OS.has_feature("web"):
+		raw = str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('part') || ''", true))
+	return maxi(raw.to_int() - 1, 0)
+
+static func begin(tree: SceneTree) -> void:
+	tree.root.add_child.call_deferred(Trial.new())
+
+# 요원과 기록을 시험판의 처음으로 맞춘다. 화면을 찍는 도구도 이것을 부른다.
+static func arm() -> void:
+	GameState.start_main_game()
+	GameState.playground_active = true
+	GameState.seen_enemies = BestiaryData.all_ids()
+	GameState.rival_lock_beat4_shown = true
+	GameState.rival_lock_beat5_shown = true
+	GameState.veilsight_intro_shown = true      # 화면 끝의 화살표를 설명하는 말. 이 방에서는 할 말이 따로 있다
+	GameState.veilsight_tag_shown = true
+	GameState.current_stage = 3
+	GameState.record_route_choice({"id": NightRules.ROUTE, "tags": [], "risk": 1}, "")
+	for id: String in ["dash", "double_jump"]:
+		GameState.add_skill(id)
+	GameState.player_max_hp = NightRules.HEARTS
+	GameState.player_hp = GameState.effective_max_hp()
+
+func _ready() -> void:
+	live = self
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	layer = 40
+	_seen_before = GameState.seen_enemies.duplicate()
+	_blocked_before = GameState.persist_blocked
+	GameState.persist_blocked = true
+	get_viewport().size_changed.connect(func() -> void:
+		if _card != null:
+			_filled.call())
+	_enter()
+
+func _exit_tree() -> void:
+	if live == self:
+		live = null
+
+func _enter() -> void:
+	_close()
+	arm()
+	SceneRouter.go(get_tree(), SceneRouter.STAGE)
+	# 방이 다 서고 첫 화면이 그려진 다음에 멈춰 세우고 안내를 띄운다.
+	while get_tree().get_first_node_in_group("player") == null or not NightRules.on:
+		await get_tree().process_frame
+	if part() > 0:
+		NightRules.stage.skip_to(part())
+	for i in 3:
+		await get_tree().process_frame
+	get_tree().paused = true
+	_filled = _show_start
+	_show_start()
+
+# ─── 카드 ───
+
+func _close() -> void:
+	if _card != null:
+		_card.queue_free()
+	_card = null
+
+func _open(title: String, body: String, tail: Control, acts: Array) -> void:
+	_close()
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_card = root
+	add_child(root)
+	var dim := ColorRect.new()
+	dim.color = Color(UiKit.INK, 0.62)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(dim)
+	var mid := CenterContainer.new()
+	mid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(mid)
+	var panel: PanelContainer = UiKit.panel()
+	mid.add_child(panel)
+	var wide: float = minf(620.0, get_viewport().get_visible_rect().size.x - 96.0)
+	var col: VBoxContainer = UiKit.column(UiKit.S3)
+	panel.add_child(col)
+	var top: HBoxContainer = UiKit.row(UiKit.S4)
+	col.add_child(top)
+	top.add_child(UiKit.face("veil", 112.0, "calm"))
+	var says: VBoxContainer = UiKit.column(UiKit.S2)
+	top.add_child(says)
+	says.add_child(UiKit.label(title, UiKit.HEAD, UiKit.TEXT, 2))
+	says.add_child(UiKit.para(body, UiKit.BODY, UiKit.TEXT, wide - 112.0 - UiKit.S4, 0))
+	if tail != null:
+		col.add_child(UiKit.divider())
+		tail.custom_minimum_size.x = wide
+		col.add_child(tail)
+	var keys: HBoxContainer = UiKit.row(UiKit.S3)
+	keys.alignment = BoxContainer.ALIGNMENT_END
+	col.add_child(keys)
+	var all: Array = []
+	for a in acts:
+		var b: Button = UiKit.button(str(a[0]), UiKit.STRONG if all.is_empty() else UiKit.NORMAL, UiKit.BODY, 150.0)
+		b.pressed.connect(a[1] as Callable)
+		keys.add_child(b)
+		all.append(b)
+	UiKit.ring_focus(all, false)
+	UiKit.focus_soon(all[0] as Button)
+	UiKit.enter(panel, 0.0, 0.0, 0.16)
+
+func _show_start() -> void:
+	var how: Control = null
+	if not OrientationGuard.is_touch_device():
+		how = UiHint.of(_keys())
+	_open("어두운 방",
+		"불이 꺼진 층입니다.\n요원은 어둠 속을 볼 수 없지만 VEIL은 볼 수 있습니다.\nVEIL이 길과 적을 그려 주고, 총구를 적에게 맞춰 줍니다.\n\n"
+		+ "불빛 아래에 서 있거나 총을 쏘면 멀리서도 들킵니다.\n두 번 맞으면 쓰러지고, 가까운 곳에서 바로 다시 시작합니다.",
+		how, [["시작하기", _start]])
+
+func _keys() -> String:
+	if GameState.is_pad_mode():
+		return "왼쪽 스틱/D-Pad : 이동   A : 점프   ↓ : 내려가기   X/RT : 사격   B/RB : 대시   Y : 손전등"
+	return "%s/%s : 이동   %s : 점프   %s : 내려가기   %s : 사격   %s : 대시   %s : 손전등" % [
+		GameState.action_label("move_left", "A"), GameState.action_label("move_right", "D"), GameState.action_label("jump", "W"),
+		GameState.action_label("move_down", "S"), GameState.action_label("attack", "J"), GameState.action_label("dash", "K"),
+		GameState.action_label("skill", "L")]
+
+func _start() -> void:
+	SfxPlayer.play("ui_confirm")
+	_close()
+	get_tree().paused = false
+
+# 출구에 닿았다(StageNight.finish).
+func done(falls: int) -> void:
+	await get_tree().create_timer(0.7).timeout
+	get_tree().paused = true
+	_filled = _show_end.bind(falls)
+	_show_end(falls)
+
+func _show_end(falls: int) -> void:
+	_open("출구에 닿았습니다", "한 번도 쓰러지지 않았습니다." if falls == 0 else "%d번 쓰러졌습니다." % falls, null,
+		[["다시 하기", _enter], ["메인 메뉴로", leave]])
+
+# 시험판에서 나간다. 도감과 저장을 들어오기 전으로 되돌린다.
+func leave() -> void:
+	_close()
+	get_tree().paused = false
+	GameState.reset()
+	GameState.seen_enemies = _seen_before
+	GameState.persist_blocked = _blocked_before
+	SceneRouter.go(get_tree(), SceneRouter.TITLE)
+	queue_free()

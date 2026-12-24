@@ -7,7 +7,7 @@ extends StageModule
 var screen: CanvasLayer = null   # 떠 있는 사망 화면. 없으면 null
 
 func _on_player_died() -> void:
-	if host._death_beat_active:
+	if host._death_beat_active or host.night.fall():
 		return
 	host._death_beat_active = true
 	GameState.register_death()

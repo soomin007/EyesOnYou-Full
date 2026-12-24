@@ -19,13 +19,14 @@ var stage_clear: StageClear = StageClear.new(self)               # 골, 클리�
 var rival_marks: StageRivalMarks = StageRivalMarks.new(self)     # 라이벌의 흔적(체력 칸 잠금, 화면 글리치, 막4와 막5의 색조)
 var veil_beats: StageVeilBeats = StageVeilBeats.new(self)        # 맵을 지나며 나오는 VEIL 의 말과 시야 붕괴
 var dark: StageDark = StageDark.new(self)                        # 레버를 당기면 불이 꺼지는 방
+var night: StageNight = StageNight.new(self)                     # 어두운 방 시험판. 본편의 방에서는 아무것도 하지 않는다
 var death: StageDeath = StageDeath.new(self)                     # 사망 한 박자와 사망 화면
 
 func _init() -> void:
 	# 모듈은 맨 앞의 자식이 된다. 자식은 뒤에서부터 지워지므로, 다른 노드가 사라지며 모듈을 부르는 동안에도 모듈이 살아 있다.
 	for module: StageModule in [
 		backdrop, terrain, gimmicks, hud, subtitles, waves, mid_gate, challenge,
-		secrets, rewards, archive, stage_clear, rival_marks, veil_beats, dark, death,
+		secrets, rewards, archive, stage_clear, rival_marks, veil_beats, dark, night, death,
 	]:
 		add_child(module)
 
@@ -101,7 +102,7 @@ func _ready() -> void:
 	veil_beats._build_interference()
 	challenge._setup_challenge_mode()
 	secrets._build_lever_puzzles()
-	if GameState.playground_active:
+	if not night.open_room() and GameState.playground_active:
 		add_child(PlaygroundOverlay.new())
 	# 시야 역전 onset 멘트/연출은 이번 _ready에서 1회 소비 · 이후(재시도·다음 맵)엔 일반 degraded 처리.
 	GameState.veil_reversal_pending = false
@@ -156,6 +157,7 @@ const _ROUTE_TRACKS: Dictionary = {
 	# §7 reveal(처치 직후 라이벌 첫 발화)까지 라이벌 테마가 이어져 "라이벌이 지켜보던 판"의 데뷔 무대가 된다.
 	"route_lab":        "confront",
 	"route_hidden":     "hidden",
+	"route_dark_trial": "mid_late",
 }
 
 func _apply_bgm_for_current_route() -> void:
@@ -230,6 +232,7 @@ func _build_world() -> void:
 	gimmicks._build_drips()
 	gimmicks._build_discharge_jets()
 	dark.ready_room()
+	night.ready_room()
 	mid_gate._build_mid_gate()
 	veil_beats._build_route_lines()
 	gimmicks._build_fake_watchers()
@@ -264,6 +267,7 @@ func _build_player() -> void:
 	add_child(psh)
 
 func _build_camera() -> void:
+	RenderingServer.global_shader_parameter_set("view_lift", 0.0)
 	camera = Camera2D.new()
 	camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	camera.zoom = Vector2(1.0, 1.0)
@@ -295,6 +299,7 @@ func _build_camera() -> void:
 			_fit_arena_camera()
 			# 화면 크기는 방이 열린 뒤에도 바뀐다(터치 기기는 다음 프레임에 화면 배율이 바뀐다). 한 번만 재면 둘레가 빈다.
 			get_viewport().size_changed.connect(_fit_arena_camera)
+			tree_exiting.connect(func() -> void: RenderingServer.global_shader_parameter_set("view_lift", 0.0))
 			add_child(camera)
 			camera.global_position = _world_size * 0.5
 			camera.reset_physics_interpolation()
@@ -333,12 +338,41 @@ func _follow_floor(delta: float) -> void:
 	camera.limit_bottom = roundi(_view_floor + 200.0)
 
 # 방 전체가 화면에 들어오는 배율. 화면비가 어떻든 맞는다.
+# 폰에서 그대로 두면 바닥이 화면 아래에 붙어서, 바닥에 선 요원과 적이 터치 단추에 가린다. 그래서 폰에서는 화면을 아래로 내려
+# 바닥을 단추 위로 올려 보여 준다. 높이 뜬 드론이 잘리지 않는 데까지만 내리고, 요원이 높은 발판에 올라서면 다시 올린다.
+# 원근은 그대로 두어야 하므로 내린 만큼을 셰이더에 알려 준다.
+const TOUCH_FLOOR: float = 216.0     # 화면 아래에서 바닥까지. 단추는 모두 이 선 아래에 있다(TouchControls._layout)
+const TOUCH_SINK: float = 190.0      # 가장 많이 내리는 만큼. 화면 위 끝이 100 이 되어 200 에 뜬 드론까지 보인다
+const TOUCH_HEAD: float = 270.0      # 딛고 선 자리에서 두 번 뛴 요원의 머리까지
+var view_lift: float = 0.0           # 지금 내린 만큼. 월드 픽셀이다
+var _lift_most: float = 0.0
+
 func _fit_arena_camera() -> void:
 	if camera == null or not is_instance_valid(camera) or not is_inside_tree():
 		return
 	var seen: Vector2 = get_viewport().get_visible_rect().size
 	var fit: float = minf(seen.x / _world_size.x, seen.y / _world_size.y)
 	camera.zoom = Vector2(fit, fit)
+	var floor_y: float = seen.y * 0.5 + (GROUND_Y - _world_size.y * 0.5) * fit
+	_lift_most = clampf((floor_y - (seen.y - TOUCH_FLOOR)) / fit, 0.0, TOUCH_SINK) if OrientationGuard.is_touch_device() else 0.0
+	_show_lift(_lift_most)
+
+func _show_lift(to: float) -> void:
+	view_lift = to
+	var px: int = roundi(to)
+	camera.limit_top = px
+	camera.limit_bottom = roundi(_world_size.y) + px
+	RenderingServer.global_shader_parameter_set("view_lift", float(px))
+
+# 딛고 선 자리가 바뀔 때만 옮긴다. 뛸 때마다 화면이 오르내리면 어지럽다.
+func _tick_lift(delta: float) -> void:
+	if _lift_most <= 0.0 or not is_instance_valid(player):
+		return
+	if is_nan(_stand_y) or player.is_on_floor():
+		_stand_y = player.global_position.y
+	var want: float = clampf(_stand_y - TOUCH_HEAD, 0.0, _lift_most)
+	if not is_equal_approx(want, view_lift):
+		_show_lift(move_toward(view_lift, want, maxf(absf(want - view_lift) * 5.0, 40.0) * delta))
 
 # ─── 보스 SENTINEL(막3 lab). 배선은 scripts/boss/SentinelDirector.gd(2026-09-11 분리) ───
 # world_layout §2.10. lab 챔버에서 단독 등장. StageWaves._spawn_enemies 가 MapData "boss" 메타를 보고 디렉터를 생성해
@@ -456,11 +490,13 @@ func _process(delta: float) -> void:
 	veil_beats._tick_avoid_warning()
 	mid_gate._tick_mid_gate(delta)
 	dark.tick(delta)
+	night.tick(delta)
 	waves.tick_ambushes()
 	if rival_director != null:
 		rival_director._tick_p3_camp(delta)
 	terrain._tick_hide_zone()
 	_follow_floor(delta)
+	_tick_lift(delta)
 
 func _on_xp_collected(leveled_up: bool) -> void:
 	if leveled_up and not pending_levelup:
@@ -537,6 +573,9 @@ func _on_settings_closed() -> void:
 		settings_overlay = null
 
 func _on_pause_to_title() -> void:
+	if Trial.live != null:
+		Trial.live.leave()
+		return
 	get_tree().paused = false
 	GameState.reset()
 	SceneRouter.go(get_tree(), SceneRouter.TITLE)

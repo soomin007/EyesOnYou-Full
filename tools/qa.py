@@ -30,14 +30,9 @@ from pathlib import Path
 
 from hidden_desktop import ROOT, isolated_env, run_headless
 
-RULES = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "death_beat",
-         "p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
-         "heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
-         "cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click",
-         "pause_keys", "map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger",
-         "tunnel_pad", "portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save",
-         "demo_save", "fullscreen_switch", "tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop",
-         "key_guide", "map_finger", "pad_place", "veil_call", "lights_out"]
+# 규칙의 이름은 RuleSmoke.gd 의 CASES 한 곳에만 적는다. 두 곳에 적어 두니 새로 만든 규칙이 여기서 빠졌다(12-24)
+RULES = re.findall(r'"([a-z0-9_]+)"', re.search(r"const CASES: Array = \[(.*?)\]",
+                                               (ROOT / "tools/RuleSmoke.gd").read_text(encoding="utf-8"), re.S)[1])
 KEEP = ("FAIL", "SCRIPT ERROR", "Parse Error", "WATCHDOG", "ERROR: Failed to load script")
 # 보스 감사: 보스, 빌드, 한 번만 돌리는 항목, 여러 판을 모으는 항목
 BOSSES = [("sentinel", "standard", "A,C,D,E", "B"), ("sentinel", "base", "A", "B"),
@@ -133,6 +128,8 @@ def main() -> int:
                 fs.append(ex.submit(py_job, "name_lint", ["tools/name_lint.py"]))
                 fs.append(ex.submit(py_job, "i18n_lint", ["tools/i18n.py", "lint"]))
                 fs.append(ex.submit(py_job, "rooms", ["tools/bake/roomfile.py", "check"]))
+                fs.append(ex.submit(py_job, "web_files", ["tools/web_files.py", "--check"]))
+                fs.append(ex.submit(py_job, "sfx_level", ["tools/sfx_level.py", "--check"]))
             for key, scene in [("load", "tools/load_all.tscn"), ("boot", "tools/boot_sweep.tscn"), ("inv", "tools/invariant_sweep.tscn"),
                                ("trap", "tools/trap_sweep.tscn"), ("jump", "tools/jump_reach_sweep.tscn")]:
                 if want(key):

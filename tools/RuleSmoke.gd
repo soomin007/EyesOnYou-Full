@@ -2174,7 +2174,57 @@ func _pad_place_case() -> void:
 	for i in 30:
 		pad.call("_peek", 0.02)
 	_check("뒤에 적이 선 단추만 옅어진다", is_equal_approx(float((pad._buttons[shot] as Dictionary)["thin"]), 1.0) and is_zero_approx(float((pad._buttons[0] as Dictionary)["thin"])))
+	stage.queue_free()
+	await get_tree().process_frame
+	for rid in ["route_datacenter", "route_holdout", "route_core_defense"]:
+		await _still_room(rid)
 	OrientationGuard.set("_touch_cached", was)
+	await get_tree().process_frame
+
+# 멈춘 방을 폰으로 볼 때. 바닥이 단추 위로 올라와 있는지, 높이 뜬 적이 잘리지 않는지, 가장 높은 발판에서 두 번 뛰어도 머리가 보이는지 본다.
+func _still_room(rid: String) -> void:
+	var stage: Node = await _boot(rid, 0)
+	await get_tree().create_timer(0.6).timeout
+	var pl: CharacterBody2D = get_tree().get_first_node_in_group("player") as CharacterBody2D
+	var seen: Vector2 = get_viewport().get_visible_rect().size
+	var map: Dictionary = stage.get("_map_data")
+	var gy: float = float(map["ground_y"])
+	var bad: Array = []
+	var to_screen: Transform2D = get_viewport().get_canvas_transform()
+	var up: float = seen.y - (to_screen * Vector2(960.0, gy)).y
+	if up < 210.0:
+		bad.append("바닥이 화면 아래에서 %d 위" % int(up))
+	var cam: Camera2D = stage.get("camera")
+	if absf(cam.get_screen_center_position().y - (float((map["world_size"] as Vector2).y) * 0.5 + float(stage.get("view_lift")))) > 1.0:
+		bad.append("카메라가 내린 만큼 내려가지 않음 %.1f" % cam.get_screen_center_position().y)
+	var high: float = gy
+	for w in map.get("waves", []):
+		for kind in w["enemies"]:
+			for e in w["enemies"][kind]:
+				var at: Vector2 = e if e is Vector2 else e["pos"]
+				high = minf(high, at.y)
+	if (to_screen * Vector2(0.0, high - 20.0)).y < 0.0:
+		bad.append("%d 에 뜬 적이 잘림" % int(high))
+	var top: float = gy
+	var top_x: float = 960.0
+	for f in map.get("platforms", []):
+		var p: Vector2 = f["pos"]
+		if p.y < top:
+			top = p.y
+			top_x = p.x
+	pl.global_position = Vector2(top_x, top - 60.0)
+	pl.velocity = Vector2.ZERO
+	var tall: float = 0.0
+	for i in 240:
+		await get_tree().physics_frame
+		if pl.is_on_floor():
+			tall = top - pl.global_position.y
+	to_screen = get_viewport().get_canvas_transform()
+	if not pl.is_on_floor() or absf(pl.global_position.y + tall - top) > 2.0:
+		bad.append("발판 위에 서지 못함 %s" % pl.global_position)
+	elif (to_screen * Vector2(0.0, top - 250.0)).y < 0.0:
+		bad.append("%d 발판에서 뛰면 머리가 잘림(내린 만큼 %d)" % [int(top), int(stage.get("view_lift"))])
+	_check("%s 가 폰 화면에 알맞게 담긴다" % rid, bad.is_empty(), "바닥은 화면 아래에서 %d 위 %s" % [int(up), ", ".join(bad)])
 	stage.queue_free()
 	await get_tree().process_frame
 
@@ -2349,7 +2399,7 @@ func _pause_holds_case() -> void:
 	for f in files:
 		var lines: PackedStringArray = FileAccess.get_file_as_string(f).split("\n")
 		for i in lines.size():
-			if lines[i].contains("create_timer(") and not lines[i].contains(", false)") and not lines[i].contains(", true, "):
+			if lines[i].contains("create_timer(") and not lines[i].contains(", false)") and not lines[i].contains(", false, ") and not lines[i].contains(", true, "):
 				loose.append("%s:%d" % [f.get_file(), i + 1])
 	_check("방에서 쓰는 타이머는 멈추면 선다", files.size() > 20 and loose.is_empty(), ", ".join(loose))
 

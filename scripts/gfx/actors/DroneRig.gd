@@ -43,6 +43,8 @@ func _init() -> void:
 	head_top = -17.0
 	middle = 0.0
 	ground_gap = 7.0
+	thud = "shell_fall"
+	thud_at = 0.0
 
 func _paint(p: ActorPainter) -> void:
 	_paint_rotor(p, ROTOR_L, STREAK_L)

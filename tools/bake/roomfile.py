@@ -4,6 +4,7 @@
     python tools/bake/roomfile.py gather             actors/ 에 낱장으로 놓인 <이름>_a.webp, <이름>_b.webp 를 묶고 낱장을 지운다
     python tools/bake/roomfile.py check              이름표가 파일과 맞고 낱장이 남지 않았는지 본다
     python tools/bake/roomfile.py open <이름> <폴더>  묶은 파일을 풀어 그림을 꺼내 본다. 이름은 rooms/subway_0, actors/guard 꼴이다
+    python tools/bake/roomfile.py mark <방 ...|all>  지금 배치의 지문을 그 방의 그림에 다시 적는다. 배치는 바뀌었지만 그림은 그대로 맞을 때만 쓴다
 
 파일 짜임: "EOYR", 머리 길이(u32), 머리(JSON: files 이름 → [자리, 길이], plan 자리표, mips), 이어서 webp 그림들.
 게임에서는 scripts/gfx/RoomPages.gd 가 읽는다. 웹에서는 쓸 때 하나씩 받으므로 파일 수를 줄이는 것이 중요하다(itch.io 는 1,000개까지).
@@ -20,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BAKED = ROOT / "assets" / "baked"
 KINDS = ("actors", "devices", "rooms")
 TABLE = ROOT / "scripts" / "gfx" / "RoomList.gd"
+LAYS = ROOT / "tools" / "bake" / "rooms"          # <방>.lay 에 그 그림을 구운 배치의 지문이 있다(scripts/gfx/RoomMark.gd)
 
 
 def bundle(name: str, plan: dict, pages: dict[str, bytes], kind: str = "rooms", mips: bool = False) -> int:
@@ -82,7 +84,35 @@ def table() -> str:
     return ("class_name RoomList\n\n"
             "# 구운 그림 파일: 이름 → [파일 크기, 내용에서 뽑은 값]. 내용이 바뀌면 주소도 바뀌어 브라우저가 예전 파일을 쓰지 않는다.\n"
             "# tools/bake/roomfile.py 가 적는다. 손으로 고치지 않는다.\n"
-            "const FILES: Dictionary = {\n" + "".join(rows) + "}\n")
+            "const FILES: Dictionary = {\n" + "".join(rows) + "}\n\n"
+            "# 방 이름 → 그 그림을 구운 배치의 지문(RoomMark). 지금 배치와 다르면 그 방은 예전 그림으로 나온다.\n"
+            "const LAID: Dictionary = {\n" + "".join(f'\t"{f.stem}": {f.read_text(encoding="utf-8").strip()},\n' for f in sorted(LAYS.glob("*.lay"))
+                                                   if (BAKED / "rooms" / f"{f.stem}.room").exists()) + "}\n")
+
+
+def note(room: str, lay: int) -> None:
+    (LAYS / f"{room}.lay").write_text(f"{lay}\n", encoding="utf-8", newline="\n")
+
+
+def mark(rooms: list[str]) -> int:
+    sys.path.insert(0, str(ROOT / "tools"))
+    from map_shots import isolated_env, run_headless
+    import tempfile
+
+    with tempfile.TemporaryDirectory(prefix="marks_", ignore_cleanup_errors=True) as td:
+        _rc, log = run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "tools/bake/marks.tscn"], isolated_env(Path(td), {}), 90)
+    now = {ln.split()[1]: int(ln.split()[2]) for ln in log.splitlines() if ln.startswith("[MARK] ")}
+    if not now:
+        print(log[-1500:])
+        return 1
+    for room in now if rooms == ["all"] else rooms:
+        if room not in now:
+            print(f"[rooms] {room} 은 구운 방이 아니거나 맵 자료에 없다")
+            continue
+        note(room, now[room])
+    write_table()
+    print(f"[rooms] 지문 {len(list(LAYS.glob('*.lay')))}개")
+    return 0
 
 
 def write_table() -> None:
@@ -107,6 +137,8 @@ def main() -> int:
         if loose():
             print("[rooms] 묶지 않은 낱장이 있다: " + ", ".join(p.name for p in loose()) + ". python tools/bake/roomfile.py gather 를 돌린다")
         return 0 if same and not loose() else 1
+    if len(a) > 1 and a[0] == "mark":
+        return mark(a[1:])
     if len(a) == 3 and a[0] == "open":
         plan, pages = read(a[1])
         out = Path(a[2])

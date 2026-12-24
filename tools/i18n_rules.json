@@ -1,6 +1,8 @@
 {
  "skip_files": [
   "TexSample.gd",
+  "Trial.gd",
+  "StageNight.gd",
   "PlaygroundOverlay.gd",
   "PosterCanvas.gd",
   "PosterCanvasV2.gd",

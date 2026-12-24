@@ -48,10 +48,22 @@ static func build(c: RoomCtx) -> bool:
 	r._quads = quads(got.plan)
 	r._rig = r._plan["rig"]
 	c.host.add_child(r)
+	if c.mode == "FIXED" and OrientationGuard.is_touch_device():
+		r._under(c)
 	r._mount()
 	r._pour()
 	live = r
 	return true
+
+# 폰에서는 멈춘 방의 화면을 아래로 내려 보여 준다(Stage.view_lift). 그림이 끝나는 곳 밑이 드러나므로 바닥 밑의 어둠을 이어 칠한다.
+func _under(c: RoomCtx) -> void:
+	var dark := ColorRect.new()
+	dark.color = Color(0.011, 0.015, 0.019)
+	dark.position = Vector2(-600.0, c.gy + 40.0)
+	dark.size = Vector2(c.w + 1200.0, 600.0)
+	dark.z_index = BOTTOM - 1
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(dark)
 
 func _exit_tree() -> void:
 	if live == self:

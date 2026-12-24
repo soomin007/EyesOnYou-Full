@@ -138,6 +138,10 @@ lights_out={
 "type": "float",
 "value": 0.0
 }
+view_lift={
+"type": "float",
+"value": 0.0
+}
 fxl_p0={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
