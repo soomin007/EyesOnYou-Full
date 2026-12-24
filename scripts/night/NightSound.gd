@@ -25,6 +25,7 @@ enum { AIR, LOW, PULSE, SONG, DIM }
 const NAMES: Array[String] = ["air", "low", "pulse", "song", "dim"]
 const OFF: float = -60.0              # 이만큼 작으면 끈 것이다
 const ALARM: int = 4                  # 경보가 울려 방이 밝을 때의 긴장
+const SONG_FROM: int = 4              # 막의 곡이 들어오는 긴장. 3 으로 바꾸면 불이 켜질 때가 아니라 들킨 순간에 들어온다
 # 층마다 더하는 크기(dB). 앞의 다섯은 긴장 0~4 이고, 뒤의 넷은 경보가 한 번 울린 뒤에 돌아온 긴장 0~3 이다
 const MIX: Array = [
 	[-1.0, OFF, OFF, OFF, OFF],
@@ -365,8 +366,9 @@ func _tension() -> int:
 func _layers(delta: float) -> void:
 	var was: int = level
 	level = _tension()
-	if level == ALARM:
-		if was != ALARM:                          # 불이 켜지는 순간이 곡의 첫 박이 된다. 벽 너머에서 흐르던 것은 바로 끊고, 그 자리는 차단기 소리가 덮는다
+	var sung: bool = level >= SONG_FROM
+	if sung:
+		if was < SONG_FROM:                       # 불이 켜지는 순간이 곡의 첫 박이 된다. 벽 너머에서 흐르던 것은 바로 끊고, 그 자리는 차단기 소리가 덮는다
 			gains[DIM] = OFF
 			if _js != null:
 				_js.restart(_half)
@@ -377,7 +379,7 @@ func _layers(delta: float) -> void:
 	_calm_t = 0.0 if level > 0 else _calm_t + delta
 	if _calm_t > COOL or _down_t > 0.0:
 		hot = false
-	var row: Array = MIX[ALARM + 1 + level if hot and level < ALARM else level]
+	var row: Array = MIX[ALARM if sung else (ALARM + 1 + level if hot else level)]
 	for i in gains.size():
 		gains[i] = move_toward(gains[i], float(row[i]), _speed(i, float(row[i])) * delta)
 	if _log and (level != was or Engine.get_process_frames() % 6 == 0):
@@ -408,7 +410,7 @@ func _speed(i: int, to: float) -> float:
 		return FALLEN
 	if i == AIR or gains[i] < HID:
 		return 24.0
-	return SWAP if level == ALARM or (i == SONG and level > 0) else LEAVE
+	return SWAP if level >= SONG_FROM or (i == SONG and level > 0) else LEAVE
 
 # 경비가 무전을 치는 동안 그 자리에서 목소리가 들리고, 얼마나 남았는지는 차오르는 소리가 알려 준다. 쓰러뜨려 끊으면 둘 다 그 자리에서 멎는다.
 func _radio() -> void:
