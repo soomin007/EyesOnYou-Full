@@ -369,12 +369,13 @@ static func _server_switchroom() -> Dictionary:
 # 막3 전투 풀(s6)의 4번째 선택지. datacenter/server_hall과 같은 적, 핵심부 접근 복도.
 # (??? 진실 분기가 항상 보이도록 RouteData에서 hidden을 s6 guaranteed로 둠.)
 # 통제 회랑 · 방 체인 3방(2026-08-18 배치 2): 통제실 접근 검증 동선 그대로
-# 모니터 전실(시선 거짓 학습) → 통제 회랑 본실(원형 계승 · 위장+시선 거짓) →
+# 불이 꺼진 모니터 전실(빈 윤곽) → 통제 회랑 본실(원형 계승 · 위장+시선 거짓) →
 # 검증 게이트(clear 존 = "누가 진짜인지 가려내며 정리"의 절정). 목표 합산 90~120s.
 static func _control_corridor() -> Dictionary:
 	return {"segments": [_control_anteroom(), _control_main(), _control_checkgate()]}
 
-# 방1 · 모니터 전실. 시선 거짓 1기 · "저 경비는 이상하다"를 처음 배우는 곳.
+# 방1 · 모니터 전실. 불이 꺼진 방이다. 누군가 VEIL 이 그은 윤곽을 떼어다 빈자리에 세워 두었다(NightStolen).
+# 거짓은 첫 만남에 하나, 둘째와 셋째에 셋씩 선다. 거짓을 찢으면 그 주인을 VEIL 이 겨눠 주고, 앞에서도 한 발에 쓰러진다.
 static func _control_anteroom() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
@@ -388,37 +389,50 @@ static func _control_anteroom() -> Dictionary:
 			{"pos": Vector2(1350, 460), "w": 180.0},
 			{"pos": Vector2(1900, 470), "w": 180.0},
 		],
-		# 묻는 것: 저 사람은 정말 나를 못 보았는가. 첫 경비(900)는 딴청을 부리고, 다음 경비(1310)는 정말로 등을 돌리고 있다.
-		"enemies": {
-			"patrol": [
-				{"pos": Vector2(1310, 438.0), "face": 1, "post": true},
-				{"pos": Vector2(1640, 600.0), "face": -1},
+		"enemies": {},
+		"night": {
+			"acts": [
+				{"x": 0.0,    "start": Vector2(140.0, 600.0)},
+				{"x": 645.0,  "start": Vector2(666.0, 600.0)},
+				{"x": 1320.0, "start": Vector2(1480.0, 600.0)},
 			],
-			"sniper": [Vector2(1900, 438.0)],
-			"drone":  [], "bomber": [], "shield": [{"pos": Vector2(2060, 600.0), "face": -1}],
+			"crew": [2, 3, 4],
+			"tough": 5,               # 거짓을 찢지 않고 앞에서 쏘면 다섯 발이다. 사격 강화를 둘 익힌 요원도 세 발이 들어서, 찢는 쪽이 언제나 싸다
+			# 벽에 구워 넣은 감시 화면. 켜진 화면의 양 끝이 곧 빛의 양 끝이고, 사이사이의 어두운 틈에는 화면이 없거나 꺼져 있다.
+			"lamps": [
+				{"act": 0, "pos": Vector2(438.0, 388.0), "reach": 202.0, "foot": 600.0, "bare": false, "screen": true},
+				{"act": 1, "pos": Vector2(850.0, 388.0), "aim": Vector2(940.0, 400.0), "reach": 158.0, "foot": 600.0, "bare": false, "screen": true},
+				{"act": 1, "pos": Vector2(1178.0, 388.0), "reach": 122.0, "foot": 600.0, "bare": false, "screen": true},
+				{"act": 2, "pos": Vector2(1638.0, 320.0), "reach": 77.0, "foot": 600.0, "bare": false, "screen": true},
+			],
+			"guards": [
+				# ① 몸 없는 윤곽과 윤곽 없는 몸을 한눈에 본다. 주인은 등을 돌리고 있어 안전하다.
+				{"act": 0, "pos": Vector2(470.0, 600.0), "face": -1, "post": true, "forged": true, "of": [1]},
+				{"act": 0, "pos": Vector2(780.0, 600.0), "face": 1, "post": true},
+				# ② 화면 앞에 거짓 셋이 서 있다. 주인 둘은 빛이 끝나는 바로 뒤에 있어서, 거짓을 꿰뚫은 총알이 앞사람까지 쓰러뜨린다.
+				#    발판 위의 하나는 화면 앞 밝은 바닥(895~979)에 들어선 요원을 본다. 윤곽이 없는 동안은 겨눌 수 없으므로 거짓부터 찢어야 한다.
+				#    맨 뒤의 거짓이 이 사람 것이다. 앞의 거짓이면 손전등이 그쪽으로 들려서 남은 거짓을 비추지 못한다.
+				{"act": 1, "pos": Vector2(1090.0, 600.0), "face": 1, "post": true, "forged": true, "of": [5]},
+				{"act": 1, "pos": Vector2(1160.0, 600.0), "face": -1, "post": true, "forged": true, "of": [6]},
+				{"act": 1, "pos": Vector2(1230.0, 600.0), "face": -1, "post": true, "forged": true, "of": [7]},
+				{"act": 1, "pos": Vector2(1318.0, 600.0), "face": -1, "post": true},
+				{"act": 1, "pos": Vector2(1376.0, 600.0), "face": -1, "post": true},
+				{"act": 1, "pos": Vector2(1290.0, 448.0), "face": -1, "post": true},
+				# ③ 거짓 셋이 한 줄로 서 있고 주인 셋은 더 뒤의 어둠에 있다. 바닥의 둘은 거짓을 꿰뚫은 총알이 닿지 않는 데에 있다가 총소리를 듣고 달려온다.
+				{"act": 2, "pos": Vector2(1760.0, 600.0), "face": -1, "post": true, "forged": true, "of": [11]},
+				{"act": 2, "pos": Vector2(1830.0, 600.0), "face": -1, "post": true, "forged": true, "of": [12]},
+				{"act": 2, "pos": Vector2(1900.0, 600.0), "face": -1, "post": true, "forged": true, "of": [13]},
+				{"act": 2, "pos": Vector2(1850.0, 446.0), "face": -1, "range": 30.0},
+				{"act": 2, "pos": Vector2(2055.0, 600.0), "face": -1, "post": true},
+				{"act": 2, "pos": Vector2(2125.0, 600.0), "face": -1, "post": true},
+			],
 		},
-		"feigns": [
-			{"pos": Vector2(900, 600.0)},
-		],
-		# 완주한 횟수가 홀수인 판의 자리(StageWaves._deceit_slots). 첫 판을 외운 사람은 900만 넘기면 그다음에 등을 돌린 사람은
-		# 진짜라고 믿고, 비어 있던 1000~1250을 달려 발판으로 뛰어오른다. 그 도움닫기 자리에 선다.
-		# 정말로 등을 돌린 발판 위의 경비와 한 화면에 나란히 보이므로, 지직거리는 쪽이 누구인지 견주어 알 수 있다.
-		# 발판의 위나 바로 밑에는 두지 않는다. 뛰어오르거나 내려서자마자 홱 돌아서면 피할 틈이 없다.
-		"feigns_alt": [
-			{"pos": Vector2(1140, 600.0)},
-		],
-		# 비틀기: 방패병이 앞을 막고 저격수가 겨누는 동안, 다 살폈다고 믿은 뒤쪽에서 나온다.
-		# 앞에 경비만 있으면 멀리서 쓰러뜨리고 걸어가 버린다. 뒤에서 쏘는 탄은 걷는 요원을 따라잡지 못한다.
-		"ambushes": [{"x": 1480.0, "enemies": {"patrol": [Vector2(1180, 600), Vector2(1100, 600)]}}],
 		"rewards": {
-			"xp_orbs":    [Vector2(1405, 430.0)],   # 등 돌린 경비의 눈앞
+			"xp_orbs":    [Vector2(1405, 430.0)],   # 발판 위에 선 경비의 등 뒤
 			"hp_pickups": [],
 		},
 		"spikes": [],
 		"no_spike_fallback": true,
-		"route_lines": [
-			{"x": 340.0, "who": "veil", "text": "붉게 지직거리는 경비가 보이면 조심하십시오. 겉과 속이 다릅니다.", "dur": 3.4},
-		],
 	}
 
 # 방2 · 통제 회랑 본실(원형 계승). 위장 방패병 + 시선 거짓 + 드론·저격 · 본 손맛.
@@ -486,6 +500,10 @@ static func _control_main() -> Dictionary:
 			"hp_pickups": [Vector2(1080, 440.0)],   # 첫 저격수의 사선 안
 		},
 		"spikes": [],
+		# 불이 꺼진 앞방에서는 딴청을 부리는 경비가 없어졌다. 이 길에서 처음 만나는 데가 여기(900)이므로 앞방에 있던 말을 옮겨 왔다.
+		"route_lines": [
+			{"x": 340.0, "who": "veil", "text": "붉게 지직거리는 경비가 보이면 조심하십시오. 겉과 속이 다릅니다.", "dur": 3.4},
+		],
 	}
 
 # 방3 · 검증 게이트. 게이트 앞 검증 구역을 정리해야 개방(clear 존). 위장 방패병은 존 *앞*에

@@ -577,7 +577,7 @@ func get_skill_cd_max() -> float:
 	return SKILL_COOLDOWN
 
 func _try_attack() -> void:
-	if attack_cd > 0.0:
+	if attack_cd > 0.0 or (NightRules.on and NightRules.stage.holds_fire()):
 		return
 	hushed = NightRules.on and NightRules.stage.strike()
 	if hushed:

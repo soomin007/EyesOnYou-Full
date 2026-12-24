@@ -81,6 +81,7 @@ const ORDER: Array = [
 	"scripts/night/NightCues.gd",
 	"scripts/ui/HeartRow.gd",
 	"scripts/ui/HealShardPips.gd",
+	"scripts/VeilSight.gd",
 	"scripts/PlaygroundOverlay.gd",
 	"scripts/TouchControls.gd",
 	"scripts/FallingDebris.gd",
@@ -136,8 +137,7 @@ const ORDER: Array = [
 	"scripts/BulletTrap.gd",
 	"scripts/DisguisedSpike.gd",
 	"scripts/LaserTripwire.gd",
-	"scripts/VeilSight.gd",
-	"scripts/Player.gd",
+	"scripts/stage/StageNight.gd",
 ]
 
 static var _begun: bool = false

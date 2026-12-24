@@ -113,7 +113,7 @@ func _hold(delta: float, p: Player) -> void:
 	left = maxf(0.0, left - delta)
 	for d in _due:
 		d[0] -= delta
-	while not _due.is_empty() and float(_due[0][0]) <= 0.0 and crew.filter(func(e: Enemy) -> bool: return not e.dead).size() < CROWD:
+	while not _due.is_empty() and float(_due[0][0]) <= 0.0 and crew.filter(func(e: Variant) -> bool: return is_instance_valid(e) and not (e as Enemy).dead).size() < CROWD:
 		_send(int(_due.pop_front()[1]) * p.facing, p)
 	if _due.is_empty() and not night.living().any(func(e: Enemy) -> bool: return crew.has(e) or e.senses.engaged() or e.senses.noticing()):
 		left = minf(left, DONE)
