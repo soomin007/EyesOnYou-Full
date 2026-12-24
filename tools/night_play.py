@@ -120,6 +120,37 @@ ROOMS: dict[str, dict] = {
         "falls": (0.0, 1.5),
         "lost": (1.0, 4.0),
     },
+    "relay_station:1": {
+        "ways": {
+            # 멈추지 않고 달린다. 스킬 없이 장치 둘을 붙어서 부수고, 되돌아온 VEIL 의 한 발로 셋을 쓰러뜨린다. 둘째 장치는 위층으로 지나친다
+            "run": """wait 0.3; go 380; leap 530; until floor 1; chase 0 3; go 745; tap attack; hold move_right; wait 0.45; tap attack; until dead 2 1; free move_right;
+                go 1290; leap 1370; until floor 1; leap 1520; until floor 1; go 1730; leap 1890; until floor 2; chase 5 3; go 2390; until floor 1; leap 2530; until floor 1;
+                hold move_right; until level -1 536 3; until level -1 600 3; until not man 0.01; tap attack; wait 0.45; tap attack; until dead 8 1; free move_right; go 3300; wait 0.3""",
+            # 장치 셋을 모두 부순다. 둘째 장치는 캐비닛 사이의 틈으로 내려서서 등 뒤에서 부순다. 스킬은 쓰지 않는다
+            "drop": """wait 0.6; go 380; leap 530; until floor 2; wait 0.3; chase 0 4; wait 0.3; go 745; tap attack; wait 0.6; tap attack; until dead 2 1; until calm 3;
+                go 1290; leap 1370; until floor 1; leap 1520; until floor 1; go 1725; wait 0.4; hold move_right; until level -1 600 3; free move_right; go 1850; until not man 0.01; tap attack; wait 0.6; tap attack;
+                until dead 4 1; wait 0.5; go 2170; leap 2300; until floor 2; go 2330; leap 2400; until floor 2; leap 2530; until floor 2; go 2655; wait 0.4; hold move_right; until level -1 536 3; until level -1 600 3;
+                free move_right; tap attack; wait 0.6; tap attack; until dead 8 1; go 3300; wait 0.3""",
+            # 앞의 두 장치를 부수지 않고 그 너머로 건너간다. VEIL 없이 있는 시간이 가장 긴 길이다. 셋째 만남의 등불 밑은 대시로 지난다
+            "over": """with dash; wait 0.3; go 270; leap 350; until floor 1; go 390; leap 550; until floor 1; hold move_right; until level -1 600 3; tap attack; free move_right;
+                go 1290; leap 1370; until floor 1; leap 1520; until floor 1; hold move_right; until level -1 600 3; free move_right; go 2170; leap 2300; until floor 2; go 2425; dash; go 2555; tap attack; wait 0.1;
+                go 2690; leap 2900; hold move_right; until floor 2; tap attack; wait 0.45; tap attack; wait 0.4; free move_right; go 3300; wait 0.2""",
+        },
+        "rules": {
+            "장치 둘레의 경비는 VEIL 에게도 안 보이고, 부수면 보인다": "wait 0.3; put 500 600; face r; wait 0.2; expect hid 1 0; expect hid 0 0; put 750 600; wait 0.1; expect cut 0; tap attack; wait 0.1; expect not box 0 0; expect not cut 0; expect not hid 1 0",
+            "붙어서 조용히 부수면 다음 한 발이 셋까지 맞힌다": "wait 0.3; slay 6; put 2900 600; face r; wait 0.2; tap attack; wait 0.1; expect not box 2 0; expect mood 7 UNAWARE 0; expect armed 0; wait 0.5; tap attack; wait 0.5; expect dead 7 0; expect dead 8 0; expect dead 9 0; expect not armed 0",
+            "쓰지 않은 그 한 발은 다음 장치에 들어서면 사라진다": "wait 0.3; slay 0; put 750 600; face r; wait 0.1; tap attack; wait 0.2; expect armed 0; put 1560 418; wait 0.2; expect cut 0; expect not armed 0",
+            "VEIL 이 끊기면 하던 말도 끊긴다": "wait 0.4; expect says dark 0; put 1560 418; wait 0.2; expect cut 0; expect not says dark 0",
+            "멀리서 요란하게 부수면 셋까지 맞히지 않는다": "wait 0.3; slay 6; hp 30; put 2840 600; face r; wait 0.2; hold attack; until not box 2 4; free attack; expect not box 2 0; expect not armed 0",
+            "장치가 터지면 요원을 쏘던 경비가 요원을 놓친다": "wait 0.3; slay 6; hp 30; put 2890 600; face l; tap attack; until mood 7 ENGAGED 4; face r; tap attack; wait 0.1; expect not box 2 0; expect mood 7 SEEKING 0; expect not alarm 0",
+            "장치마다 제 둘레에서만 VEIL 을 끊는다": "wait 0.3; put 1250 600; wait 0.2; expect not cut 0; put 1560 418; wait 0.2; expect cut 0; put 2200 600; wait 0.2; expect not cut 0; expect box 0 0; expect box 1 0; expect box 2 0",
+            "들켜서 상자 뒤에 서 있으면 반대쪽에서 하나가 더 온다": "wait 0.3; slay 0; slay 1; slay 2; hp 30; put 1530 600; face r; until alarm 9; put 1400 600; until crew 3 8; expect crew 3 0; expect alarm 0",
+            "보이는 데 서 있으면 더 오지 않는다": "wait 0.3; slay 0; slay 1; slay 2; hp 30; put 1530 600; face r; until alarm 9; wait 8; expect alarm 0; expect not crew 3 0",
+            "쓰러지면 앞에서 부순 장치는 부서진 채로 두고, 이번 만남의 장치는 다시 선다": "wait 0.3; slay 0; put 750 600; face r; wait 0.1; tap attack; wait 0.2; expect not box 0 0; go 1230; wait 0.2; put 1720 600; hp 1; until hearts 0 6; wait 1.5; expect not box 0 0; expect box 1 0; expect not cut 0",
+        },
+        "falls": (0.0, 1.5),
+        "lost": (1.0, 4.0),
+    },
     "control_corridor": {
         "ways": {
             # 빈 윤곽을 알아보고 쏜다. 첫째와 둘째 만남에서는 거짓을 찢은 총알이 뒤에 선 주인까지 쓰러뜨리고, 셋째 만남에서는 총소리에 달려오는 둘을 어둠 속에서 하나씩 받는다

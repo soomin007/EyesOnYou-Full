@@ -78,6 +78,7 @@ func _enter(raw: String, skills: String) -> void:
 		print("ERROR: 없는 방: ", raw)
 	GameState.start_main_game()
 	GameState.seen_enemies = BestiaryData.all_ids()
+	GameState.heal_shard_line_shown = true      # 앞의 밝은 방에서 이미 들은 말이다
 	for s in 15:
 		if RouteData._stage_in_range(route, s):
 			GameState.current_stage = s
@@ -88,6 +89,7 @@ func _enter(raw: String, skills: String) -> void:
 	for item in skills.split(",", false):
 		var one: PackedStringArray = item.split(":")
 		GameState.skills[one[0]] = int(one[1]) if one.size() > 1 else 1
+	GameState.player_hp = mini(GameState.player_hp, GameState.effective_max_hp())     # 4막부터는 한 칸이 잠겨 있다
 
 func _run() -> void:
 	var plan: PackedStringArray = OS.get_environment("NIGHT_PLAN").split(";", false)
@@ -741,6 +743,12 @@ func _true(w: PackedStringArray) -> bool:
 			return s.jam >= 0.5
 		"wired":                      # 방해 장치가 서 있다
 			return is_instance_valid(s._jammer) and not s._jammer.dead
+		"box":                        # box I S: 방해 장치가 여럿인 방에서 I 번째 장치가 서 있다
+			return s.jams.standing(int(w[2]))
+		"says":                       # says 이름 S: VEIL 의 그 말이 떠 있다
+			return not s._saying.is_empty() and str(s._saying[0]) == w[2]
+		"hid":                        # hid I S: 장치가 가려서 VEIL 이 그 경비를 못 본다
+			return g != null and not g.dead and s.jams.hides(g)
 		"open":                       # 출구 앞의 문이 열렸다
 			return s.host.mid_gate._mid_gate_opened
 		"level":                      # level I Y S: 요원(-1)이나 그 경비가 윗면이 Y 인 바닥에 서 있다

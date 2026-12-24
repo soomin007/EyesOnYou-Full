@@ -102,7 +102,7 @@ func _foe_ahead() -> bool:
 
 # VEIL 이 보고 있는 적인가.
 func _seen(e: Enemy) -> bool:
-	if e.dead or e.has_meta("no_marker") or e.is_in_group("jammer") or not LightsOut.drawn(e.global_position):
+	if e.dead or e.has_meta("no_marker") or e.is_in_group("jammer") or not LightsOut.drawn(e.global_position) or NightRules.stage.jams.hides(e):
 		return false
 	return not e.harmless or (float(e.get_meta("forged", 1.0)) <= 0.0 and not e.has_meta("known"))
 

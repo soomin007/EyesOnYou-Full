@@ -574,6 +574,28 @@ func _relay_station() -> void:
 	_put(178.0, f, 0.40, func() -> void: MachineProps.switchgear(p, 0.0, 0.0, 4, 44.0, 160.0, met, [lamp], rng, 0.8))
 	p.cable(Vector2(66.0, 60.0), Vector2(182.0, 34.0), 20.0, 1.3, met.darkened(0.45))
 	_tube(196.0, 9.0, 40.0, 0.9)
+	for e in [[64.0, 46.0, 36.0, -0.5], [138.0, 42.0, 22.3, -0.9]]:
+		_dish_edge(Vector2(float(e[0]), float(e[1])), float(e[2]), float(e[3]))
+	for e in [[60.0, 67.0, 70.0], [136.0, 141.0, 60.0]]:
+		for x in e.slice(0, 2):
+			_edge(Vector2(float(x), f), 1.0, PackedVector2Array([Vector2.ZERO, Vector2(0.0, float(e[2]) - f)]))
+	_edge(Vector2(178.0, f), 0.40, PackedVector2Array([Vector2(-3, 0), Vector2(-3, -166), Vector2(179, -166), Vector2(179, 0)]))
+	for k in 3:
+		_edge(Vector2(178.0 + 17.6 * (k + 1), f), 0.40, PackedVector2Array([Vector2(0, 0), Vector2(0, -166)]))
+
+# 접시 하나의 윤곽: 뒤로 볼록한 등, 앞의 테, 가운데로 모이는 두 다리(MachineProps.dish 와 같은 비율이다)
+func _dish_edge(at: Vector2, r: float, rot: float) -> void:
+	var turn := Transform2D(rot, Vector2.ZERO)
+	var back := PackedVector2Array()
+	var rim := PackedVector2Array()
+	for k in 13:
+		var a: float = PI * 0.5 + PI * float(k) / 12.0
+		back.append(Vector2(cos(a) * r * 0.34, sin(a) * r))
+	for k in 25:
+		var a: float = PI * 0.5 + TAU * float(k) / 24.0
+		rim.append(Vector2(cos(a) * r * 0.13, sin(a) * r))
+	for pts: PackedVector2Array in [back, rim, PackedVector2Array([Vector2(0.0, -r * 0.8), Vector2(r * 0.62, 0.0), Vector2(0.0, r * 0.8)])]:
+		_edge(at, 1.0, turn * pts)
 
 func _car_cover() -> void:
 	p.rect_v(0.0, 40.0, w, 4.0, met.darkened(0.05), met.darkened(0.4))

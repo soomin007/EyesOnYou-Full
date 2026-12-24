@@ -43,6 +43,7 @@
   "NightWords.gd": "StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다",
   "NightStolen.gd": "불 꺼진 통제실 복도에서 VEIL의 짧은 무전. 윤곽은 VEIL이 어둠 속에서 경비에게 그어 주는 청록 선이다. 누군가 그것을 떼어다 아무도 없는 자리에 세워 두었다",
   "NightAlarm.gd": "불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)",
+  "NightJam.gd": "불 꺼진 송신기실에서, VEIL의 눈을 가리는 방해 장치를 두고 VEIL이 요원에게 하는 짧은 무전. 장치가 서 있는 동안에는 그 둘레의 경비가 VEIL에게도 안 보이고, 부수면 드러난다. 싸움 중에 나오므로 짧게",
   "EndingResolver.gd": "엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설",
   "SkillTreeData.gd": "스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명",
   "StageHiddenArchive.gd": "숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다",

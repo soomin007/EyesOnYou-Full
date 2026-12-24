@@ -12,6 +12,7 @@ extends StageModule
 #                 "lantern": 손전등을 늘 켜고 다닌다, "unseen": VEIL 이 못 본다, "forged": 남이 그려 넣은 거짓 윤곽,
 #                 "of": 그 거짓이 누구의 윤곽인가. 주인들의 순서를 적는다(NightStolen)}],
 #     "jammer": {"act", "pos"},     VEIL 을 끊는 방해 장치. 없어도 된다
+#               [{"act", "pos", "reach"}, ...],  여럿이면 배열로 적는다. 저마다 끊는 거리도 정한다(NightJam)
 #     "crew":   [첫 만남에서 들켰을 때 달려오는 증원의 수, 둘째 만남, ...]     적지 않으면 NightRules.CREW 다
 #     "tough":  마주 보고 쏠 때 방탄조끼가 버티는 몫. 적지 않으면 3 이다. 사격 강화는 한 발에 둘을 깎는다
 #     "shafts": [천장의 창살로 떨어지는, 총으로 끌 수 없는 빛줄기. 적는 것은 NightShafts 에 있다. 없어도 된다],
@@ -34,12 +35,13 @@ const MUSIC_HUSH: float = -11.0
 const MUSIC_HUNT: float = -5.0
 const MUSIC_START: float = -34.0
 const TEAR: float = 0.75             # 거짓 윤곽이 찢겨 사라지는 시간
-const WASH: Color = Color(0.30, 0.35, 0.44)     # 구운 그림이 없는 방을 어둡게 덮는 색
+const WASH: Color = Color(0.30, 0.35, 0.44)     # 구운 그림이 없는 방의 배경에 곱하는 색. 인물과 VEIL 의 줄에는 곱하지 않는다
 
 var lamps: Array[NightLamp] = []
 var shafts: NightShafts = null       # 천장의 창살로 떨어지는 빛줄기. 없는 방이 많다
 var alarm: NightAlarm = NightAlarm.new(self)
 var skills: NightSkills = NightSkills.new(self)
+var jams: NightJam = NightJam.new(self)      # 방해 장치가 여럿인 방에서만 일한다
 var aim: VeilAim = null
 var torch: NightTorch = null         # 요원의 손전등
 var marks: NightMarks = null
@@ -63,7 +65,7 @@ var _found: Dictionary = {}          # 다른 경비가 이미 찾아낸 몸. �
 var _crew_bodies: Array = []         # 증원이 남긴 몸. 다시 시작하면 치운다
 var _jammer: Enemy = null
 var _lines: MeshInstance2D = null
-var _wash: CanvasModulate = null
+var _old: Array = []                 # 구운 그림이 없는 방의 배경(예전 그림의 노드)
 var _spot: Array = []                # 이번에 처음 들킨 자리 [경비의 눈, 요원의 가슴]
 var _falling: bool = false
 var _stood: float = 0.0              # 쓰러졌다가 다시 선 뒤 숨을 돌리는 남은 시간. 그동안은 스킬을 고르라고 하지 않는다
@@ -96,17 +98,15 @@ func ready_room() -> void:
 		lamps.append(NightScreen.hang_wide(host, d) if d.has("screen") else NightLamp.hang(host, d))
 	_lines = host.dark._build_lines()
 	host.add_child(_lines)
-	if BakedRoom.live == null:
-		_wash = CanvasModulate.new()
-		_wash.color = WASH
-		host.add_child(_wash)
-	else:
+	if BakedRoom.live != null:
 		_paint("lit_box", Vector4(host._goal_pos.x, host.GROUND_Y - 74.0, 44.0, 74.0))
 
 # 요원과 카메라와 화면 표시가 다 선 뒤에 부른다. 시험판의 방이면 참을 준다.
 func open_room() -> bool:
-	if not NightRules.on:
+	if not NightRules.on or NightRules.stage != self:       # 치워지는 중인 옆 방이 어두운 방일 수 있다
 		return false
+	if BakedRoom.live == null:
+		_old = host.get_children().filter(func(n: Node) -> bool: return n is CanvasItem and str(n.name).begins_with("Art"))
 	var cam: Camera2D = host.camera
 	cam.zoom = Vector2(ZOOM, ZOOM)
 	cam.limit_bottom = int(host.GROUND_Y + (FLOOR_TOUCH if OrientationGuard.is_touch_device() else FLOOR_SHOWN))
@@ -209,7 +209,7 @@ func _post(i: int) -> void:
 
 # 방해 장치를 놓는다. 이미 서 있으면 새것으로 바꾼다.
 func _plant() -> void:
-	if not _plan.has("jammer"):
+	if jams.plant() or not _plan.has("jammer"):
 		return
 	if is_instance_valid(_jammer):
 		_jammer.queue_free()
@@ -227,11 +227,13 @@ func _back() -> void:
 
 # 요원이 방해 장치에 얼마나 가까운가. 가장자리에서 옅어지기 시작해 조금만 더 들어가면 다 끊긴다(VeilSight 와 같은 값이다).
 func _cut_off(p: Player) -> void:
+	jams.tick(p)
 	jam = 0.0
 	if is_instance_valid(_jammer) and not _jammer.dead:
 		var far: float = _jammer.global_position.distance_to(p.global_position)
-		jam = clampf((NightRules.JAM - far) / (NightRules.JAM * 0.35), 0.0, 1.0)
-		if far < NightRules.JAM + 110.0 and jam <= 0.0:
+		var edge: float = _jammer.jam_radius()
+		jam = clampf((edge - far) / (edge * 0.35), 0.0, 1.0)
+		if far < edge + jams.ahead() and jam <= 0.0:
 			_say("jam", "저 앞에 방해 장치가 있습니다. 가까이 가면 저와 연결이 끊깁니다. 장치부터 부수십시오.", 3.8, true)
 	(_lines.material as ShaderMaterial).set_shader_parameter("shown", 1.0 - jam)
 
@@ -282,7 +284,7 @@ func fighting() -> bool:
 # ─── 매 프레임 ───
 
 func tick(delta: float) -> void:
-	if not NightRules.on or host.player == null or not is_instance_valid(host.player):
+	if not NightRules.on or NightRules.stage != self or host.player == null or not is_instance_valid(host.player):
 		return
 	var p := host.player as Player
 	_t += delta
@@ -297,8 +299,8 @@ func tick(delta: float) -> void:
 	if not _falling:
 		alarm.tick(delta, p)
 		skills.tick(delta, p)
-	if _wash != null:
-		_wash.color = WASH.lerp(Color.WHITE, alarm.glow)
+	for n in _old:
+		(n as CanvasItem).modulate = WASH.lerp(Color.WHITE, alarm.glow)
 	_expose(p, delta)
 	if shafts != null and not _falling:
 		shafts.tick(delta, p)
@@ -423,6 +425,8 @@ func _find_bodies(p: Player) -> void:
 		var at: Vector2 = (_bodies[i] as Node2D).global_position + Vector2(0.0, -7.0)
 		var bright: bool = lit_at(at, p) >= 0.5
 		for e in living():
+			if e.has_meta("marked"):       # 한꺼번에 겨눈 경비다. 다음 순간 쓰러지므로 발견했다고 말하지 않는다
+				continue
 			if e.senses.engaged() or e.senses.noticing() or e.has_meta("haste") or not e.senses.sees_spot(at):
 				continue
 			if not bright and absf(at.x - e.global_position.x) > STUMBLE:
@@ -845,6 +849,8 @@ func _hold_tongue() -> void:
 # 요원의 앞에서 등을 보이고 있는 경비. 화면에 들어와 있고 같은 바닥에 서 있어야 한다.
 func _turned_away(p: Player) -> Enemy:
 	for e in living():
+		if jams.hides(e) or skills.armed or e.has_meta("marked"):       # 지금 쏘면 셋까지 맞히는데 붙으라고 하면 안 된다
+			continue
 		var gap: float = (e.global_position.x - p.global_position.x) * float(p.facing)
 		if gap > 0.0 and gap < 430.0 and e.dir == p.facing and absf(e.global_position.y - p.global_position.y) < 40.0 \
 				and e.senses.mood == EnemySenses.Mood.UNAWARE and not e.has_meta("no_marker"):

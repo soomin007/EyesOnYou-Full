@@ -490,7 +490,7 @@ static func _check_night(layout: Dictionary) -> Array:
 	var lamps: Array = plan.get("lamps", [])
 	if lamps.size() > NIGHT_LAMPS:
 		bad.append("등이 %d개다(상한 %d)" % [lamps.size(), NIGHT_LAMPS])
-	for d in lamps + plan.get("guards", []) + ([plan["jammer"]] if plan.has("jammer") else []):
+	for d in lamps + plan.get("guards", []) + MapData.night_jammers(plan):
 		if int((d as Dictionary).get("act", 0)) >= acts.size():
 			bad.append("없는 만남에 놓은 것(%s)" % str((d as Dictionary)["pos"]))
 	for d in lamps:
@@ -500,8 +500,8 @@ static func _check_night(layout: Dictionary) -> Array:
 			bad.append("등(%d,%d)의 빛이 고일 바닥(y%d)이 없다" % [int(at.x), int(at.y), int(floor_y)])
 	for g in plan.get("guards", []):
 		bad.append_array(_check_spot(layout, _unit("patrol", g)))
-	if plan.has("jammer"):
-		bad.append_array(_check_spot(layout, _unit("jammer", plan["jammer"])))
+	for j in MapData.night_jammers(plan):
+		bad.append_array(_check_spot(layout, _unit("jammer", j)))
 	return bad
 
 # 쓰러졌다가 다시 선 자리가 등불 속이거나 남아 있는 경비의 눈앞이면, 서자마자 또 들킨다.

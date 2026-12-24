@@ -124,7 +124,7 @@ static func enemy_traits(entry: Variant) -> Dictionary:
 # 방 하나에 나오는 적을 종류별로 센다. 처음부터 서 있는 적과 웨이브와 매복과 어두운 방의 경비를 모두 더한다.
 static func enemy_counts(layout: Dictionary) -> Dictionary:
 	var night: Dictionary = layout.get("night", {})
-	var groups: Array = [layout.get("enemies", {}), {"patrol": night.get("guards", []), "jammer": [night["jammer"]] if night.has("jammer") else []}]
+	var groups: Array = [layout.get("enemies", {}), {"patrol": night.get("guards", []), "jammer": night_jammers(night)}]
 	for key: String in ["waves", "ambushes"]:
 		for w in layout.get(key, []):
 			groups.append((w as Dictionary).get("enemies", {}))
@@ -136,6 +136,11 @@ static func enemy_counts(layout: Dictionary) -> Dictionary:
 			if not arr.is_empty():
 				out[str(kind)] = int(out.get(str(kind), 0)) + arr.size()
 	return out
+
+# 어두운 방의 방해 장치들. 하나만 적은 자료(사전)와 여럿을 적은 자료(배열)를 여기서만 가른다.
+static func night_jammers(plan: Dictionary) -> Array:
+	var listed: Variant = plan.get("jammer", [])
+	return listed if listed is Array else [listed]
 
 # 이 라우트에 불이 꺼진 방이 있는가(StageNight). 지도가 어두운 길임을 알려 줄 때 쓴다.
 static func is_dark(route_id: String) -> bool:
