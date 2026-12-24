@@ -276,7 +276,7 @@ func _scan_for_call() -> void:
 		if off and near_view and _unseen_side(en, spos, view):
 			_told[id] = true
 			VeilEye.glance(spos, 1.1)
-			_call_threat(spos, view * 0.5)
+			_call_threat(spos, xform * ppos)
 			return   # 한 번에 하나만
 
 # 요원이 스스로 알아챌 수 없는 적인가. 가는 쪽에서 걸어오는 적은 곧 눈에 들어오므로 말하지 않는다(말하면 같은 말만 되풀이된다).
@@ -288,9 +288,9 @@ func _unseen_side(en: Node2D, spos: Vector2, view: Vector2) -> bool:
 		return true
 	return (spos.x - view.x * 0.5) * float(player.get("facing")) < 0.0
 
-func _call_threat(spos: Vector2, center: Vector2) -> void:
+func _call_threat(spos: Vector2, me: Vector2) -> void:
 	_last_call_t = _t
-	var dir_txt: String = Loc.t(_direction_word(spos - center))
+	var dir_txt: String = Loc.t(_direction_word(spos - me))
 	# 어투를 신뢰 밴드로 맞춘다(단일 문자열이라 코드 분기). degraded는 항상 막판=WARM.
 	var band: String = GameState.veil_register_band()
 	var line: String
@@ -314,7 +314,8 @@ func _call_threat(spos: Vector2, center: Vector2) -> void:
 		line = Loc.t("%s에 하나. 표시해 뒀습니다.") % dir_txt
 	veil_calls_threat.emit(line)
 
-# 화면 중심 대비 위협 방향 → 8방위 한국어 (화면 좌표: y 아래가 +)
+# 요원이 선 자리에서 본 방향을 여덟 가지 말로 바꾼다(화면 좌표라 y 는 아래가 +). 화면 가운데를 기준으로 삼으면 안 된다.
+# 카메라가 가는 쪽을 넓게 보여 주느라 요원은 가운데에 있지 않고, 바로 머리 위의 적이 "왼쪽 위"가 된다.
 func _direction_word(d: Vector2) -> String:
 	if d.length() < 1.0:
 		return "가까이"
