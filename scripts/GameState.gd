@@ -250,6 +250,8 @@ var boss_intro_seen_run: bool = false
 # 같은 컷씬을 다시 읽지 않는다(사용자 2026-08-30 "죽어서 다시 시작하면 대사 컷씬 생략"). 판별 정보는
 # 전투 중 짧은 자막(tell)이 대신 준다. 런 저장에 포함(이어하기 후 재시작도 동일).
 var rival_cutscenes_seen_run: Array = []   # "intro" | "p2" | "p3"
+# 어두운 방에서 VEIL 이 가르친 것 가운데 이미 들은 말의 열쇠(StageNight.LESSONS). 다른 어두운 방에서는 되풀이하지 않는다. 런 단위로 저장한다.
+var night_told: Array = []
 
 var tutorial_done: bool = false
 var bgm_volume: float = 1.0
@@ -568,6 +570,7 @@ func reset() -> void:
 	act_line_told = -1
 	boss_intro_seen_run = false
 	rival_cutscenes_seen_run = []
+	night_told = []
 	story_mode = false
 	veil_degraded = false
 	veil_reversal_pending = false
@@ -652,6 +655,7 @@ func start_main_game() -> void:
 	act_line_told = -1
 	boss_intro_seen_run = false
 	rival_cutscenes_seen_run = []
+	night_told = []
 	skills = STARTING_SKILLS.duplicate()
 	veil_degraded = false
 	veil_reversal_pending = false

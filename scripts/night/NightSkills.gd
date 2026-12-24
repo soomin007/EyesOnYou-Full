@@ -4,6 +4,7 @@ extends RefCounted
 # 어두운 방 시험판에서 고르는 스킬(docs/design/dark_trial.md 의 스킬 절).
 # 예전 스킬 트리의 세 계열을 그대로 쓰되, 숫자를 키우는 대신 한 번 누르는 일이 해내는 일을 바꾼다. 멈춰서 살피게 하는 스킬은 두지 않는다.
 # 만남 하나를 지날 때마다 셋 가운데 하나를 고른다(Trial.offer). 방어막만 본편의 것을 그대로 쓰고, 나머지는 여기서만 센다.
+# 본편의 어두운 방에서는 이 여섯이 켜지지 않고(has), 요원이 익힌 본편의 스킬이 그대로 돈다.
 #
 #   EOY_NIGHT_SKILLS=mark,sweep 처럼 적으면 처음부터 갖고 시작한다. 도구(tools/night_play.py)가 쓴다.
 
@@ -50,7 +51,7 @@ func _init(owner: StageNight) -> void:
 # ─── 고르기 ───
 
 static func has(id: String) -> bool:
-	return owned.has(id)
+	return NightRules.trial and owned.has(id)
 
 # 시험판을 처음부터 다시 한다.
 static func forget() -> void:
@@ -84,11 +85,12 @@ func learned(id: String) -> void:
 
 # 총알 하나가 방탄조끼를 깎는 몫. 조끼는 셋을 버틴다(NightRules.TOUGH).
 # 관통탄이 조끼를 한 발에 뚫던 때에는 뒤로 돌아갈 까닭이 사라져서, 앞만 보고 쏘는 사람도 한 번도 쓰러지지 않고 끝까지 갔다.
+# 본편에서는 사격 강화가 같은 몫을 한다. 단계가 더 올라도 두 발 밑으로는 내려가지 않는다.
 static func bite() -> int:
-	return 2 if owned.has("pierce") else 1
+	return 2 if has("pierce") or (not NightRules.trial and GameState.get_skill_tier("fire_boost") >= 1) else 1
 
 static func alarm_secs() -> float:
-	return SOON if owned.has("dark") else NightRules.ALARM
+	return SOON if has("dark") else NightRules.ALARM
 
 # 소리 없이 한 명을 쓰러뜨렸다.
 func quiet() -> void:
@@ -145,11 +147,12 @@ func _unmark() -> void:
 	_marked = []
 	_salvo = []
 
-# 만남을 처음부터 다시 한다. 방어막은 찬 채로 시작한다.
+# 만남을 처음부터 다시 한다. 시험판의 방어막은 찬 채로 시작한다. 본편의 방어막은 StageNight 가 만남을 시작할 때의 것으로 되돌린다.
 func reset(p: Player) -> void:
 	_unmark()
 	armed = false
 	rush_t = 0.0
 	p.haste = 1.0
-	p.barrier_ready = has("barrier")
-	p.barrier_charge_t = 0.0
+	if NightRules.trial:
+		p.barrier_ready = has("barrier")
+		p.barrier_charge_t = 0.0
