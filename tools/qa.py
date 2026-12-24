@@ -37,7 +37,7 @@ RULES = ["discharge", "sniper", "challenge", "platform", "rival_cutscene", "deat
          "pause_keys", "map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger",
          "tunnel_pad", "portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save",
          "demo_save", "fullscreen_switch", "tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop",
-         "key_guide", "map_finger"]
+         "key_guide", "map_finger", "pad_place"]
 KEEP = ("FAIL", "SCRIPT ERROR", "Parse Error", "WATCHDOG", "ERROR: Failed to load script")
 # 보스 감사: 보스, 빌드, 한 번만 돌리는 항목, 여러 판을 모으는 항목
 BOSSES = [("sentinel", "standard", "A,C,D,E", "B"), ("sentinel", "base", "A", "B"),
