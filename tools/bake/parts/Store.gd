@@ -984,13 +984,14 @@ func spur(m: int, a: Vector2, b: Vector2, y: float, half: float, tint: Color = M
 
 # 큰 롤업 문. 골이 진 띠철로 된 막이 위의 통에 감기고, 두 옆의 홈틀을 타고 내려온다. 구멍은 x0~x1, y0~foot 이고 low 는 막의 아래 끝이다. z 는 벽의 앞면이다.
 # o: tint, bars(바람에 버티는 가로대의 y 들), box(통을 싼 함의 키 52), motor(전동기가 달린 쪽. 1)
+# slat(띠철 한 장의 키 9.4), round(띠철 모서리의 둥근 정도 0.9), groove(골의 밝기 0.26). 화면을 크게 차지하는 문은 띠를 넓히고 골을 밝혀 잔줄을 줄인다
 func roll_gate(x0: float, x1: float, y0: float, foot: float, z: float, low: float, o: Dictionary = {}) -> void:
 	var tint: Color = o.get("tint", DOCK * 0.62)
 	var iron: Color = MACHINE * 1.4
 	var box: float = float(o.get("box", 52.0))
-	k.block(Vector3(x0 - 2.0, y0 - 4.0, z - 12.0), Vector3(x1 + 2.0, low - 4.0, z - 9.0), Kit.M.PLAIN, {"tint": tint * 0.26, "takes": false})
+	k.block(Vector3(x0 - 2.0, y0 - 4.0, z - 12.0), Vector3(x1 + 2.0, low - 4.0, z - 9.0), Kit.M.PLAIN, {"tint": tint * float(o.get("groove", 0.26)), "takes": false})
 	k.put(Kit.S.PLATES, Vector3((x0 + x1) * 0.5, (y0 + low) * 0.5 - 2.0, z - 6.0), Vector3((x1 - x0) * 0.5 + 1.0, (low - y0) * 0.5 - 2.0, 2.4), Kit.M.PAINT,
-		{"tint": tint, "wear": 0.42, "r": 0.9, "a": Vector4(9.4, 0.7, 0.0, 0.0), "b": Vector4(0.8, 0.0, 0.0, 0.3), "takes": true, "seed": 57})
+		{"tint": tint, "wear": 0.42, "r": float(o.get("round", 0.9)), "a": Vector4(float(o.get("slat", 9.4)), 0.7, 0.0, 0.0), "b": Vector4(0.8, 0.0, 0.0, 0.3), "takes": true, "seed": 57})
 	k.card(z - 3.0)
 	for y in o.get("bars", []):
 		p.plate(Vector3(x0 + 1.0, float(y) - 2.6, z - 4.0), Vector3(x1 - 1.0, float(y) + 2.6, z - 1.6), tint * 0.86, 0.5)

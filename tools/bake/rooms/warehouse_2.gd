@@ -186,7 +186,7 @@ func _gates() -> void:
 	for i in GATES.size():
 		var g: Rect2 = GATES[i][0]
 		var big: bool = i == 2
-		c.roll_gate(g.position.x, g.end.x, g.position.y, gy, WALL, float(GATES[i][1]), {"box": 56.0 if big else 34.0, "motor": 1.0 if big else -1.0, "bars": [226.0, 306.0] if big else [g.position.y + 66.0, g.position.y + 132.0]})
+		c.roll_gate(g.position.x, g.end.x, g.position.y, gy, WALL, float(GATES[i][1]), {"box": 56.0 if big else 34.0, "motor": 1.0 if big else -1.0, "bars": [226.0, 306.0] if big else [g.position.y + 66.0, g.position.y + 132.0], "slat": 15.4 if big else 9.4, "round": 0.4 if big else 0.9, "groove": 0.56 if big else 0.26})
 
 # ── 굴림대. 천장에 매달려 오다가 내려와 합쳐진다 ───────────────────
 

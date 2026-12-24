@@ -57,8 +57,10 @@ func zones() -> Dictionary:
 		"end": {"scale": 2.4, "spp": 96, "fog": 0.00020, "far": 9000.0, "together": 0.011},
 		"mid": {"scale": 1.28, "spp": 80, "far": 9000.0},
 		"near": {"scale": 1.27, "spp": 72},
+		"rack": {"scale": 1.27, "spp": 72},       # 둘째와 셋째 랙의 앞면. 짐이 빽빽해서 look.json 의 mist 로 옅은 안개를 덮는다
+		"shade": {"scale": 0.7, "spp": 72},      # 그 짐 뒤의 어두운 판. 앞면과 같은 안개에 잠긴다
 		"side": {"scale": 1.0, "spp": 72},       # 양 끝 벽의 옆면
-		"dusk": {"scale": 0.7, "spp": 72},       # 짐 뒤의 어두운 판과 뒷벽. 넓지만 거의 다 가려진다
+		"dusk": {"scale": 0.7, "spp": 72},       # 뒷벽. 넓지만 거의 다 가려진다
 		"low": {"scale": 1.0, "spp": 64},
 	}
 
@@ -66,6 +68,8 @@ func beams() -> Array:
 	return [
 		{"name": "back", "from": BACK_LAMP + Vector3(0.0, 12.0, 0.0), "to": Vector3(BACK_LAMP.x, gy, BACK_LAMP.z), "wide": 42.0, "fog": 0.0004, "fog_lights": G.BACK, "behind": BACK_LAMP.z, "near": FACE - 60.0, "order": [[BACK_LAMP.z, 1.0]], "soft": [10.0, 250.0, 30.0]},
 		{"name": "bare", "from": BARE_LAMP + Vector3(0.0, 12.0, 0.0), "to": Vector3(BARE_LAMP.x, gy, BARE_LAMP.z), "wide": 42.0, "fog": 0.0005, "fog_lights": G.LATTICE, "behind": BARE_LAMP.z, "near": FACE - 60.0, "eye": BARE_LAMP.x, "order": [[BARE_LAMP.z, 1.0]], "soft": [10.0, 250.0, 30.0]},
+		# 가운데 통로의 먼지에 번진 저 끝의 등. 게임이 뒤의 그림을 가라앉힐 때 통로의 안쪽과 어귀의 밝기가 서로 끌려가 깊이가 옅어지므로, 가라앉지 않는 빛 한 장을 덧댄다
+		{"name": "aisle", "from": FAR_LAMP + Vector3(0.0, -170.0, 0.0), "to": Vector3(FAR_LAMP.x, gy, FAR_LAMP.z), "wide": 14.0, "fog": 0.00010, "fog_lights": G.HERO, "behind": -1700.0, "near": -400.0, "eye": FAR_LAMP.x, "order": [[-3500.0, 0.4], [-1700.0, 0.6]], "soft": [90.0, 260.0, 70.0]},
 	]
 
 const BACK_LAMP: Vector3 = Vector3(470.0, 74.0, -720.0)          # 첫 랙 너머의 고천장 등
@@ -187,11 +191,15 @@ func _racks() -> void:
 	c.rack_deep(790.0, 880.0, gy, 160.0, DEEP + 4.0, FACE, MID, "lr", _full_b, {"rows": 2, "seed": 9, "cap": true})
 	# 나. 눈높이보다 조금 높은 랙
 	c.rack_deep(1000.0, 1090.0, gy, 156.0, DEEP + 4.0, FACE - 2.0, MID, "l", _full_b, {"seed": 11, "end": false})
-	c.rack_run(RUN_B, gy, 156.0, FACE, MID, _full_b, {"seed": 13, "dusk": "dusk", "wide": 0.16, "skip": [Vector2i(2, 3), Vector2i(5, 1)]})
+	_in("rack")
+	c.rack_run(RUN_B, gy, 156.0, FACE, MID, _full_b, {"seed": 13, "dusk": "shade", "wide": 0.16, "skip": [Vector2i(2, 3), Vector2i(5, 1)]})
+	_in("near")
 	c.rack_deep(1500.0, 1590.0, gy, 156.0, DEEP + 4.0, FACE - 2.0, MID, "r", _full_b, {"seed": 17, "end": false, "eye": 2310.0})
 	# 다. 천장까지 닿는 랙
 	c.rack_deep(1720.0, 1810.0, gy, -250.0, DEEP + 4.0, FACE - 2.0, HIGH, "l", _full_c, {"seed": 19, "end": false, "eye": 1000.0, "bay": 100.0, "tall": Vector2(30.0, 54.0)})
-	c.rack_run(RUN_C, gy, -250.0, FACE, HIGH, _full_c, {"seed": 21, "dusk": "dusk", "over": Vector2(0.0, 28.0), "tall": Vector2(30.0, 54.0), "wide": 0.18, "skip": [Vector2i(1, 5), Vector2i(4, 3), Vector2i(2, 9), Vector2i(5, 7), Vector2i(7, 4)]})
+	_in("rack")
+	c.rack_run(RUN_C, gy, -250.0, FACE, HIGH, _full_c, {"seed": 21, "dusk": "shade", "over": Vector2(0.0, 28.0), "tall": Vector2(30.0, 54.0), "wide": 0.18, "skip": [Vector2i(1, 5), Vector2i(4, 3), Vector2i(2, 9), Vector2i(5, 7), Vector2i(7, 4)]})
+	_in("near")
 	# 라. 뼈대만 남은 랙. 뒤가 다 비친다
 	c.rack_run(RUN_D, gy, -250.0, FACE, BARE_, _full_d, {"seed": 27, "back": false, "boxy": true, "tall": Vector2(34.0, 60.0), "kinds": [0, 1, 0, 3], "wide": 0.10, "skip": [Vector2i(3, 2), Vector2i(5, 6)]})
 
