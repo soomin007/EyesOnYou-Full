@@ -109,7 +109,7 @@ func filter(at: Vector3, half: float, a: float, glow: float = 0.0, q: Quaternion
 # 둥근 덕트. 아연 철판을 감아 만든 관이라 토막마다 얇은 테가 있다. pts 는 관의 가운데 줄이 지나는 점들이고, 직각으로 꺾이는 데에는 굽은 관이 들어간다.
 # 앞뒤로 뻗는 토막은 넣지 않는다. 벽에서 나오는 자리는 intake_box 로, 옆벽으로 들어가는 자리는 wall 로 만든다.
 # 한 줄로 이어진 덕트는 모두 같은 깊이의 그림 한 장에 담긴다. 굵은 가로 토막은 그 위에 통(k.barrel)을 하나 더 겹쳐서, 테와 벽에 닿는 끝이 옆에서 볼 때 둥글게 휜다.
-# o: tint, bend(굽는 반지름. 관의 반지름의 1.15 배), hang(매단 띠쇠의 x 들), top(띠쇠가 박힌 천장의 높이), wall(마지막 점이 옆벽에 닿으면 참. 벽에 덮개가 붙는다), wall0(첫 점이 옆벽에서 나오면 참)
+# o: tint, bend(굽는 반지름. 관의 반지름의 1.15 배), hang(매단 띠쇠의 x 들), top(띠쇠가 박힌 천장의 높이), wall(마지막 점이 옆벽에 닿으면 참. 벽에 덮개가 붙는다), wall0(첫 점이 옆벽에서 나오면 참), fat(이보다 굵은 가로 토막은 둥글게 감아 굽는다. 30)
 func duct(pts: Array, r: float, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
 	var tint: Color = o.get("tint", SHEET)
@@ -147,7 +147,7 @@ func duct(pts: Array, r: float, o: Dictionary = {}) -> void:
 	if bool(o.get("wall0", false)):
 		var d: Vector3 = ((pts[1] as Vector3) - (pts[0] as Vector3)).normalized()
 		flanges.append([(pts[0] as Vector3) + d * 3.5, d, 3.5, r + 5.0, tint * 0.72])
-	var fat: Array = tubes.filter(func(e: Array) -> bool: return r >= 30.0 and absf((e[0] as Vector3).y - (e[1] as Vector3).y) < 1.0 and absf((e[0] as Vector3).x - (e[1] as Vector3).x) >= 40.0)      # 통을 겹칠 토막
+	var fat: Array = tubes.filter(func(e: Array) -> bool: return r >= float(o.get("fat", 30.0)) and absf((e[0] as Vector3).y - (e[1] as Vector3).y) < 1.0 and absf((e[0] as Vector3).x - (e[1] as Vector3).x) >= 40.0)      # 통을 겹칠 토막
 	for x in o.get("hang", []):      # 관을 한 바퀴 감아 천장에 매단 띠쇠
 		for e in tubes:
 			var a: Vector3 = e[0]
@@ -730,7 +730,7 @@ func scroll(x: float, y: float, z: float, r: float, deep: float, up: float, foot
 	var was: int = k._p.size()
 	var neck := Vector2(x - r, x - r * 0.24)
 	var worn: Vector4 = Vector4(-0.12, 1.0, 0.0, 0.0)
-	k.solid(Vector3(neck.x, up, z - deep), Vector3(neck.y, y - 4.0, z - 3.0), Kit.M.GALV, {"tint": tint, "b": worn, "r": 0.8, "takes": true}, {"sides": "r"})
+	k.solid(Vector3(neck.x, up, z - deep), Vector3(neck.y, y - 4.0, z - 3.0), Kit.M.GALV, {"tint": tint, "b": worn, "r": 0.8, "takes": true}, {"sides": "lr"})
 	k.card(z)
 	var cuts: Array = [up + 26.0, lerpf(up, y - r, 0.46), y - r + 4.0]
 	for q in cuts:      # 토출관의 토막을 이은 플랜지

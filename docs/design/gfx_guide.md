@@ -211,6 +211,7 @@ python tools/map_shots.py run <폴더> --scene ui --only title,title_mode,title_
 | `tools/bake/parts/Hoist.gd` | 막 4의 화물 리프트와 감시 회랑. `Cool.gd`를 물려받는다. |
 | `tools/bake/parts/Motor.gd` | 막 4의 육교 밑 길. `Common.gd`를 물려받는다. |
 | `tools/bake/parts/Mast.gd` | 막 4의 통신 중계소. `Common.gd`를 물려받는다. |
+| `tools/bake/parts/Unlit.gd` | 어두운 방 시험판의 불 꺼진 층. `Watch.gd`를 물려받는다. |
 | `tools/bake/parts/Night.gd` | 밤하늘과 먼 풍경 |
 | `tools/bake/gl/matter_street.comp`, `shape_street.comp` | 위의 부품이 쓰는 재질과 도형의 계산. 이 재질을 하나라도 쓴 방만 이 셰이더로 굽는다. |
 | `tools/bake/start_room.py` | 이 절에 적힌 토막으로 방의 첫 모습을 만든다. |
@@ -854,6 +855,25 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 
 접시는 좌우와 위아래로 함께 기울어 있어 `k.bands`로 나눠 담는다. 카메라가 640px 비켜섰을 때 이웃한 띠끼리 1.2px 넘게 벌어지지 않도록 `dish`가 띠의 수를 셈한다. 지름 560인 접시가 69장, 지름 200 안팎인 접시가 14~21장이다. 접시가 마당을 되비추는 빛은 접시 앞에 놓은 `rect_light` 하나로 흉내 내고, 접시를 담은 자리의 `lights`에서는 그 빛을 뺀다.
 
+**불이 꺼진 층(`Unlit.gd`)**
+
+어두운 방 시험판(`dark_trial_0`)에서 쓴다. 게임이 방을 어둡게 그리고 등 밑과 손전등이 닿은 자리만 구운 색으로 드러내므로, 다른 방과 거꾸로 짓는다. 방 전체를 불을 다 켠 것처럼 고르게 비추고, 등 셋의 빛과 그림자만 제자리에 넣는다.
+어둠 속에서는 구운 그림의 밝기만 검푸르게 남고, 그마저 밝기 0.42에서 잘린다(`baked.gdshader`의 `lights_out` 갈래). 그래서 벽은 0.35 언저리에 두고, 밟는 모서리와 상자의 테두리는 그보다 밝게, 틀과 기계는 그보다 어둡게 둔다. 모두 밝으면 어둠 속에서 한 덩어리가 된다.
+손전등의 빛은 z -200 뒤에서 240px마다 셋 가운데 둘 가까이 줄어든다. 알아봐야 하는 물건은 z -300 앞에 둔다. 관제실의 상황판을 z -392에서 -302로 당긴 까닭이다.
+등 밑의 바닥은 게임이 가장 밝게 드러내는 데다 뒤의 결까지 가라앉히므로, 긁힌 자국과 바퀴 자국은 다른 방보다 곱절 진하게 둔다. 물건은 등에서 가까운 z -90 앞에 놓아야 그림자가 빛 속에 든다.
+
+| 부르는 법 | 무엇 |
+|---|---|
+| `gallery(x0, x1, 윗면, 뒤 끝, 계단 구멍들, 난간 밑동의 x들, seed)`, `prop(x, y0, 바닥, z, 반 너비, seed)` | 벽에서 내민 콘크리트 회랑과 그것을 받치는 기둥. 계단 구멍은 [왼쪽, 오른쪽, 뒤 z, 앞 z]이고 앞쪽 띠는 남겨 둔다 |
+| `flight(x0, y0, x1, y1, 뒤 z, 앞 z, 난간)`, `half_pace(x0, x1, 윗면, 바닥, 뒤 z)`, `rail(x0, x1, y, z)` | 옆으로 오르는 계단 한 줄, 계단참, 뒤쪽 난간. 디딤판마다 따로 담겨서 카메라가 오르내리면 윗면이 저마다 열린다 |
+| `crate(x, 바닥, 너비, 높이, 종류)` | 뒤에 숨는 운반 상자. 판정과 크기가 같다. 0 골이 진 군용 상자, 1 알루미늄 테의 장비 상자, 2 쇠띠를 두른 나무 상자, 3 바람구멍이 난 철제 함 |
+| `hang_lamp(자리, 매단 곳의 높이)`, `shine(자리, 바닥, 빛의 반너비, 세기, 빛 묶음)` | 갓등과 그 빛. 켜진 불빛은 게임이 덧그리므로 갓과 줄만 있다 |
+| `mimic(네모, z, 빠진 칸들)`, `trace(네모, z, 점들, 색, 굵기)`, `symbol(네모, z, 칸, 종류, 크기, 색)` | 꺼진 상황판과 거기에 붙인 선과 기호. 점과 칸은 판의 왼쪽 위에서 40px 단위로 센다 |
+| `desk(x0, x1, 바닥, z, 화면들, 종이들)`, `folding_chair`, `toolbox`, `files`, `office_door`, `notice`, `vent` | 관제 책상과 꺼진 화면, 접는 의자, 공구함, 서류함, 사무실 문, 게시판, 바람구멍 |
+| `vessel(x, z, 반지름, 몸통의 위, 아래, 바닥, 칠, 용접한 띠들)`, `manhole(x, y, z, 반지름, 칠)`, `crawlway(map, 두께, 갈빗대의 x들, 빛 묶음)` | 천장까지 닿는 압력 용기와 맨홀, 바닥판 밑의 낮은 틈 |
+
+상황판의 계통도는 이 층을 옆에서 자른 모습이다. 위층 회랑 넷과 등 셋의 자리는 배치 자료에서 읽어 그리므로 배치를 고치고 다시 구우면 함께 바뀐다. 방을 가르는 벽 셋은 방 파일에 적은 자리다.
+
 **밤하늘과 먼 풍경(`Night.gd`)**
 
 | 부르는 법 | 무엇 |
@@ -962,6 +982,9 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 통제 회랑은 감시 시설의 통제실과 금고의 문을 보고 지었다. 통제실은 화면이 잘 보이도록 [방을 어둡게 두고 등을 화면 쪽으로 겨누지 않는다](https://www.barco.com/en/news/news-insights/2020-07-07-5-tips-to-select-control-room-video-wall). 그래서 첫 방의 천장 등은 화면이 모두 꺼진 오른쪽 끝에 하나만 살아 있다. 둥근 문은 두께와 잠금쇠의 자리를 [90톤짜리 강철 원통이 140톤짜리 틀 속에서 돌아 통로를 여닫는 뉴욕의 금고](https://www.minneapolisfed.org/article/1991/the-worlds-goldkeeper)에서 가져왔다. 벽을 비워 두고 큰 덩어리에 센 빛을 던지는 방식은 [Control](https://gamedeveloper.com/design/how-remedy-harnessed-the-ethereal-beauty-of-brutalism-to-shape-i-control-i-)을 따랐다.
 
 화물 리프트는 광산의 수직 갱과 공장의 천장 크레인을 보고 지었다. 층마다 갱으로 난 입구가 있고, 콘크리트 벽을 6 m 안팎씩 이어 부어 가로 이음매가 층층이 남고, 강철 가로대가 승강기의 길을 잡는 것은 [수직 갱](https://en.wikipedia.org/wiki/Mineshaft)에서 가져왔다. 운전실이 다리 보에 붙어 함께 움직이고, 양 끝의 바퀴 상자가 레일 보 위를 구르고, 갈고리 덩이가 여러 가닥의 줄에 걸리는 것은 [천장 크레인의 부분 이름](https://www.konecranes.com/discover/overhead-crane-terminology)에서 확인했다.
+
+불이 꺼진 층은 옛 발전소의 관제실을 보고 지었다. [폴리 발전소의 관제실](https://www.28dayslater.co.uk/threads/fawley-control-room.136038)은 작은 판을 끼워 맞춘 계통 상황판이 벽을 채우고, [켈렌푈드 발전소](https://assets.atlasobscura.com/articles/a-temple-to-the-electrical-dawn-budapest-s-art-deco-power-station)는 멈춘 계기가 벽을 덮는다.
+어둠을 다루는 법은 게임 둘에서 가져왔다. [Mark of the Ninja](https://gamedeveloper.com/design/-i-mark-of-the-ninja-i-s-five-stealth-design-rules)는 어둠 속에서 윤곽만 남기므로 밟는 모서리와 상자의 테두리를 방에서 가장 밝게 두었고, [INSIDE](https://gamedeveloper.com/programming/video-how-playdead-rendered-the-unique-visuals-of-i-inside-i-)는 크고 단순한 덩어리 몇 개로 화면을 짜므로 방마다 큰 물건을 하나씩(압력 용기, 상황판, 회랑) 두었다.
 
 ### 아직 없는 부품
 
