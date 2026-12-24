@@ -30,7 +30,7 @@ uniform vec3 slab = vec3(0.0);            // 바닥판: x 윗면, y 아랫면, z
 uniform vec4 feet[12];                    // 바닥에 그림자를 드리우는 것: x 자리, y 바닥에서 뜬 높이, z 반너비, w 깊이의 반
 uniform int feet_n = 0;
 uniform vec4 glim[4];                     // 물에 되비쳐 벽에 어른거리는 빛: xyz 물의 자리, w 번지는 거리
-uniform vec4 glim_col[4];                 // 그 빛의 색
+uniform vec4 glim_col[4];                 // 그 빛의 색. w 가 1 이면 잔잔한 물의 그물 무늬(caustic)로 그린다
 uniform int glim_n = 0;
 uniform float flood = 1000000.0;          // 차오른 물의 수면 높이. 떨어지는 물은 여기서 끝난다
 
@@ -108,22 +108,45 @@ float motes(vec2 p, float cell, float t) {
 	return smoothstep(1.15, 0.1, d) * step(0.45, h.z) * (0.55 + 0.45 * sin(t * (0.7 + h.x) + h.y * 6.28));
 }
 
+// 잔잔한 물이 빛을 모아 천장에 만드는 그물. 휘어 놓은 격자 둘을 겹치면 가는 줄 사이가 부드럽게 비고 줄이 만나는 데가 밝게 맺힌다.
+float mesh_of(vec2 p, float t) {
+	vec2 q = p + 0.62 * vec2(sin(p.y * 1.31 + t * 0.7), cos(p.x * 1.17 - t * 0.6)) + 0.30 * vec2(sin(p.y * 2.7 - p.x * 0.9 + t * 1.1), cos(p.x * 2.3 + p.y * 1.1 - t * 0.9));
+	q += 0.42 * vec2(sin(q.y * 1.9 - t), cos(q.x * 2.1 + t * 0.8));
+	vec2 a = abs(sin(q));
+	return min(a.x, a.y);
+}
+float caustic(vec2 p, float t) {
+	float a = max(1.0 - mesh_of(p * 0.052, t) * 1.9, 0.0);
+	float b = max(1.0 - mesh_of(p * 0.027 + vec2(9.0, 1.7), 2.0 - t * 0.7) * 1.5, 0.0);
+	return a * a * (0.25 + 1.3 * b) + 0.35 * b * b * b;
+}
+
 // 물에 되비쳐 벽에 어른거리는 빛. 서로 다르게 흐르는 두 결이 만나는 줄을 밝히면 그물 같은 무늬가 천천히 일렁인다. 물에서 멀수록 옅고, 수면 아래에는 없다.
 // 물 쪽을 보지 않는 면에는 닿지 않는다. 물보다 앞에 선 벽의 앞면이나 그 앞의 방 속이 그렇다.
 vec3 glimmer(vec3 at, vec2 uv) {
 	vec3 sum = vec3(0.0);
+	float still = -1.0;      // 그물 무늬는 물이 여럿이어도 한 번만 셈한다
 	for (int i = 0; i < glim_n; i++) {
 		vec3 d = at - glim[i].xyz;
 		float far = dot(d, d) / (glim[i].w * glim[i].w);
 		if (far < 1.0 && d.y < 0.0) {
-			vec2 u = vec2(at.x + at.z * 0.7, at.y * 0.62) * 0.0066;
-			float v = textureLod(cloud_tex, u + vec2(TIME * 0.019, TIME * 0.012), 0.0).r - textureLod(cloud_tex, u * 1.27 + vec2(0.4 - TIME * 0.015, 0.1 + TIME * 0.017), 0.0).r;
-			float line = max(1.0 - abs(v) * 5.0, 0.0);
 			vec3 b = textureLod(body, uv, 0.0).rgb;
 			vec3 n = vec3(b.rg * 2.0 - 1.0, 0.0);
 			n.z = sqrt(max(0.0, 1.0 - dot(n.xy, n.xy)));
 			float face = smoothstep(-0.2, 0.06, -dot(n, normalize(d))) * smoothstep(0.22, 0.45, b.g);
-			sum += glim_col[i].rgb * (line * line * (1.0 - far) * (1.0 - far) * smoothstep(0.0, 26.0, -d.y) * face * b.b * b.b * 5.0);
+			float line = 0.0;
+			if (glim_col[i].w > 0.5) {
+				if (still < 0.0) {      // 천장은 높이가 한결같으므로 깊이를 함께 넣어야 줄무늬가 아니라 그물이 된다. 빛을 비스듬히 받는 벽은 천장보다 옅다
+					still = caustic(vec2(at.x + at.z * 0.35, at.y * 0.62 + at.z * 0.22), TIME * 0.9) * mix(0.5, 1.0, smoothstep(0.55, 1.0, b.g));
+				}
+				line = still;
+			} else {
+				vec2 u = vec2(at.x + at.z * 0.7, at.y * 0.62) * 0.0066;
+				float v = textureLod(cloud_tex, u + vec2(TIME * 0.019, TIME * 0.012), 0.0).r - textureLod(cloud_tex, u * 1.27 + vec2(0.4 - TIME * 0.015, 0.1 + TIME * 0.017), 0.0).r;
+				line = max(1.0 - abs(v) * 5.0, 0.0);
+				line *= line;
+			}
+			sum += glim_col[i].rgb * (line * (1.0 - far) * (1.0 - far) * smoothstep(0.0, 26.0, -d.y) * face * b.b * b.b * 5.0);
 		}
 	}
 	return sum;
