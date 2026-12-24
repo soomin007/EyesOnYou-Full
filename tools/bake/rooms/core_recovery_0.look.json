@@ -9,5 +9,5 @@
  "halo_from": 1.0,
  "halo_top": 7.0,
  "sharp": 0.4,
- "layers": {"deep": {"exposure": 1.71}, "beam": {"gain": 0.78}}
+ "layers": {"deep": {"exposure": 1.67}, "beam": {"gain": 0.76}}
 }

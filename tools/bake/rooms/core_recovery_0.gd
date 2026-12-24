@@ -14,7 +14,7 @@ const Parts: GDScript = preload("res://tools/bake/Parts.gd")
 const Heart: GDScript = preload("res://tools/bake/parts/Heart.gd")
 const Core: GDScript = preload("res://tools/bake/parts/Core.gd")
 
-const EDGE: float = 9.0                          # 바닥 앞 끝이 게임 면보다 나온 길이
+const EDGE: float = 6.4                          # 바닥 앞 끝이 게임 면보다 나온 길이. 발판의 앞 끝과 같아야 한 장에 담겨도 어긋나지 않는다
 const RIM: float = -250.0                        # 바닥이 끝나고 구덩이가 열리는 자리
 const TOP: float = -30.0                         # 앞쪽 단을 덮은 천장의 아랫면
 const HUB := Vector2(1200.0, -1000.0)            # 갱과 심장의 가운데 축(x, z)
@@ -22,6 +22,7 @@ const SHAFT: float = 1000.0                      # 갱의 반지름
 const BODY: float = 400.0                        # 심장 몸통의 반지름
 const PIT: float = 2700.0                        # 갱의 밑바닥
 const PIER: float = -30.0                        # 양 끝 벽의 앞면
+const RIBS: Array = [[-60.0, 46.0], [286.0, 40.0], [612.0, 46.0], [934.0, 40.0], [1262.0, 52.0], [1590.0, 44.0], [1950.0, 60.0]]      # 갱의 벽을 두른 띠의 [윗변, 두께]
 
 # 빛 묶음(비트)
 enum G { PIT = 1, SLOT = 2, FILL = 4, LOW = 8, RIM = 16 }
@@ -79,30 +80,36 @@ func build(kit: RefCounted) -> void:
 
 func _shaft() -> void:
 	k.zone = "deep"
-	c.shaft(HUB, SHAFT, PIER - 2.0, -420.0, PIT, [[-60.0, 46.0], [286.0, 40.0], [612.0, 46.0], [934.0, 40.0], [1262.0, 52.0], [1590.0, 44.0], [1950.0, 60.0]],
+	c.shaft(HUB, SHAFT, RIM, -420.0, PIT, RIBS,
 		[612.0, 1262.0], [[1, 0.42, 612.0], [2, -0.36, 1262.0], [4, 0.30, 612.0], [5, -0.22, 1262.0]], 0.60)
 
 func _heart() -> void:
 	k.zone = "deep"
 	for e in [[161.0, 1058.0, 60.0, [0.34, 0.70]], [152.0, 470.0, 40.0, [0.5]], [22.0, 1010.0, 44.0, [0.42]], [31.0, 560.0, 54.0, [0.30, 0.66]]]:
 		c.artery(HUB, BODY, SHAFT, float(e[0]), float(e[1]), float(e[2]), e[3], 1.7)
-	c.trunk(HUB, BODY, -420.0, PIT, [-100.0, 300.0, 706.0, 1060.0, 1500.0, 1900.0], 1.35)
-	c.risers(HUB, BODY, [52.0, 55.0, 59.0], 230.0, 1148.0, 8.0, [350.0, 520.0, 690.0, 900.0, 1050.0], 1.7)
+	c.trunk(HUB, BODY, -420.0, PIT, Vector2(1140.0, 1330.0), 1546.0, [-100.0, 300.0, 706.0, 1060.0], 1.35)
+	c.risers(HUB, BODY, [52.0, 55.0, 59.0], 230.0, 1140.0, 8.0, [350.0, 520.0, 690.0, 900.0, 1050.0], 1.7)
 	c.hatch(HUB, BODY, 126.0, 1036.0, 1118.0, 25.0, 1.5)
 	c.hoop(HUB, BODY, 480.0, 96.0, 196.0, 74.0, 17, 1.5)
 	c.fins(HUB, 520.0, 1140.0, 1330.0, [[29.0, 3], [57.0, 2], [107.0, 4], [146.0, 2]], 7.0, 1.6)
 	c.ring_rail(HUB, 508.0, 1140.0, 15, 1.4)
+	c.wings(HUB, SHAFT, RIM, PIER + 1.0, -420.0, gy, RIBS, 0.60)      # 끝 벽의 앞면보다 1 더 나와야 모서리에 뒤가 비치지 않는다
 
 # ── 바닥과 양 끝 벽 ───────────────────────────────────────────
 
 func _shell() -> void:
 	k.zone = "near"
-	p.ground(map, RIM, EDGE, {"drain": false, "top": {"mat": Kit.M.FLOOR, "tint": c._dye(Core.STONE * 0.46), "b": Vector4(328.0, 0.05, 0.0, 0.0), "wear": 0.6, "r": 0.8, "takes": true}, "face": {"tint": c._dye(Core.STONE * 0.30)}})
+	var floor_: int = p.ground(map, RIM, EDGE, {"drain": false, "top": {"mat": Kit.M.FLOOR, "tint": c._dye(Core.STONE * 0.46), "b": Vector4(328.0, 0.05, 0.0, 0.0), "wear": 0.6, "r": 0.8, "takes": true}, "face": {"tint": c._dye(Core.STONE * 0.30)}})
+	# 윗면을 셋으로 나눈다. 한 장으로 두면 벽 속으로 이어진 바닥이 벽의 발치를 덮는다
+	k.masses[floor_].merge({"sides": "", "drop": "t"}, true)
+	k.face(floor_, "t", Vector3(left, gy, RIM - 4.0), Vector3(right, gy + 4.0, EDGE), {"look": "floor"})
+	k.face(floor_, "t", Vector3(-400.0, gy, PIER - 2.0), Vector3(left, gy + 4.0, EDGE), {"look": "floor"})
+	k.face(floor_, "t", Vector3(right, gy, PIER - 2.0), Vector3(2600.0, gy + 4.0, EDGE), {"look": "floor"})
 	p.railing(left, right, gy, RIM + 9.0, 35.0, 104.0, Color(0.036, 0.037, 0.040), 1.7, true)
 	var stone: Dictionary = c.skin(c._dye(Core.STONE * 0.50), Vector4(236.0, 172.0, 0.7, 0.4), 57)
 	k.solid(Vector3(-400.0, TOP - 60.0, RIM), Vector3(left, gy, PIER), Kit.M.CONCRETE, stone, {"sides": ""})
 	k.solid(Vector3(right, TOP - 60.0, RIM), Vector3(2800.0, gy, PIER), Kit.M.CONCRETE, stone, {"sides": ""})
-	k.solid(Vector3(-400.0, TOP - 60.0, RIM), Vector3(2800.0, TOP, EDGE), Kit.M.CONCRETE, c.skin(c._dye(Core.STONE * 0.30), Vector4(300.0, 220.0, 0.6, 0.6), 43), {"sides": "b"})
+	k.solid(Vector3(left, TOP - 60.0, RIM), Vector3(right, TOP, EDGE), Kit.M.CONCRETE, c.skin(c._dye(Core.STONE * 0.30), Vector4(300.0, 220.0, 0.6, 0.6), 43), {"sides": "b"})
 	var paint: Color = Core.PALE * 0.62
 	k.letters("hall", Vector3(104.0, 604.0, PIER + 1.0), 25.0, Kit.F.WALL, paint, 0.74)
 	k.letters("zone", Vector3(104.0, 640.0, PIER + 1.0), 18.0, Kit.F.WALL, paint, 0.70)
@@ -142,9 +149,9 @@ func _decks() -> void:
 		c.cabinet(d.x + 28.0, d.y - 28.0, d.z + 24.0, gy, -140.0, -38.0, 1.4)
 	# 양 끝 벽에서 뻗은 위쪽 데크. 게임이 그 위에 안테나를 세운다
 	var a: Vector3 = _plank(450.0, 736.0, -70.0, [380.0, 520.0])
-	c.cantilever(left, a.y - 24.0, a.z + 26.0, 152.0, 14.0, -66.0, -26.0, 1.4)
+	c.cantilever(left, a.y - 24.0, a.x, a.z + 26.0, 152.0, 14.0, -66.0, -26.0, 1.4)
 	var b: Vector3 = _plank(1950.0, 736.0, -70.0, [1880.0, 2020.0])
-	c.cantilever(right, b.x + 24.0, b.z + 26.0, 152.0, 14.0, -66.0, -26.0, 1.4)
+	c.cantilever(right, b.x + 24.0, b.y, b.z + 26.0, 152.0, 14.0, -66.0, -26.0, 1.4)
 
 # ── 바닥 밑 ─────────────────────────────────────────────────
 
