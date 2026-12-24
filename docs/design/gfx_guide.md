@@ -590,8 +590,16 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 | `slant(a, b, y0, y1, 재질, o)`, `walk(a, b, y, 난간 색)`, `arm_deck(x0, x1, y, 보의 x들, 보가 박힌 z)` | 비스듬히 선 벽 한 면, 벽을 따라 도는 점검 통로 한 토막, 벽이나 받침에서 뻗은 보가 드는 발판 |
 | `culvert(map, 등, 채움 빛, {piers, lamps, wet, tints, drains})`, `sump(map, 등, 채움 빛, [구덩이의 왼쪽, 오른쪽, 뒷벽], {piers, lamps, pools, valves})` | 바닥 밑이 물이 고이는 배수로인 것과, 덕트와 깊은 구덩이와 배수관이 이어지는 것 |
 | `tower(x0, x1, y0, foot, z0, z1, 칸, 색)`, `undercroft(map, 등, 채움 빛, {piers, lamps, valves})` | 먼 마당의 냉각탑, 바닥 밑의 통로 |
+| `water_box(lo, hi, foot, {cols, rows, split, door})`, `trunk(x0, y, z, r, 갈라지는 x, 두 끝, {gap, joints, slim})`, `lines([관의 점들], z, r, 앞 끝, {})`, `hold(x, y, z, r, 매단 높이)` | 관이 모이는 물상자, 둘로 갈라지는 굵은 관, 나란히 뻗는 가는 관 한 무리, 관을 매단 고리 |
+| `open_tank(x, z, r, 테, 수면, foot, {pool, bridge})`, `tank_room(map, 등, 채움 빛, {tanks, lids, pumps, drains})` | 물이 보이는 둥근 탱크, 바닥 밑의 물탱크실 |
+| `coil_bank(x0, x1, y0, 줄 수, z, {pitch, back, plates, head, gone, beads, glint})`, `pan(x0, x1, y, z0, z1, foot, {legs, depth})` | 층층이 쌓은 응축 코일과 그 밑의 물받이. `gone`에 관을 떼어 낸 자리를 적으면 그 틈으로 뒷벽이 보인다 |
+| `riser_deck(x, x0, x1, y, foot, head, z, r, 색)`, `rack(x, 관의 y들, z, r, top)`, `crossing(x0, x1, y, z0, z1, 난간 색, 기둥의 z들, low)` | 세움관에 얹은 발판, 여러 관을 거는 틀, 물 위를 건너 뒷벽으로 가는 점검 다리 |
+| `arm_lamp(자리, 벽, r, 세기, {feed})`, `strip_lamp(x, y0, y1, 벽, 세기)`, `sunk_lamp(자리, 바닥, 세기)` | 벽에서 뻗은 벽등, 세로로 선 형광등, 물속에 선 등 |
+| `gutter(map, 등, 채움 빛, {spouts, dry, lamps, flow})`, `cistern(map, 등, 채움 빛, {columns, wells, falls, pipes})` | 바닥 밑이 물이 흐르는 배수로인 것과, 기둥이 선 넓은 저수조인 것 |
 
-발판과 다리의 밑은 `Cool.SOLE`(0.7px)만큼 바닥에서 띄우고, 천장에 매단 것은 천장에서 그만큼 내린다. 바닥 속으로 묻으면 두 그림이 서로를 꿰뚫어 잘게 나뉜다. 바닥 밑은 세 방이 모두 다르다. 새 방을 지을 때 `undercroft`, `culvert`, `sump` 가운데 앞뒤 방과 다른 것을 고른다.
+발판과 다리의 밑은 `Cool.SOLE`(0.7px)만큼 바닥에서 띄우고, 천장에 매단 것은 천장에서 그만큼 내린다. 바닥 속으로 묻으면 두 그림이 서로를 꿰뚫어 잘게 나뉜다. 바닥 밑은 여섯 방이 모두 다르다. 새 방을 지을 때 `undercroft`, `culvert`, `sump`, `tank_room`, `gutter`, `cistern` 가운데 앞뒤 방과 다른 것을 고른다.
+
+잔잔한 물이 천장에 만드는 빛 그물은 `rig()`의 `glim`에 여덟째 값으로 1을 적으면 나온다. 적지 않으면 하수도처럼 흐르는 물의 잘게 갈라진 무늬가 된다. 물속의 등만으로 천장을 밝히면 유리 너머가 먼저 하얗게 타므로, 수면 바로 밑에 위를 보는 넓은 빛을 따로 둔다. 넓은 빛의 세기는 넓이로 나눈 값이라 1 안팎이면 넉넉하다.
 
 **밤하늘과 먼 풍경(`Night.gd`)**
 
@@ -690,6 +698,8 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 치수는 [비계 한 단 2.0 m](https://scaffmag.com/scaffolders-resource/tube-fitting/independent-tied-scaffolds/), [울타리 높이 2.4 m와 눈 50 mm](https://www.spc.int/sites/default/files/tenderfiles/2022-12/Annex%20to%20Scope%20of%20Works%20-%20Fencing%20Specs.pdf), 궤간 1435 mm, [객차 19.5 x 3.12 x 3.8 m](https://en.wikipedia.org/wiki/Seoul_Metropolitan_Subway_rolling_stock), [볼류트 펌프의 케이싱](https://ksb.com/en-global/centrifugal-pump-lexicon/article/volute-casing-pump-1117514), [이동식 파쇄기의 몸](https://metso.com/globalassets/portfolio/lokotrack-lt-series/leaflet-lokotrack-lt106-product-spread-4298-11-23-en-agg.pdf)에서 가져왔다. 승용차, 침목, 승강장의 높이, 벽돌, 모래주머니의 크기는 출처를 찾지 못해 흔히 알려진 값을 썼다.
 
 냉각동은 도는 시설의 속이라 기계실과 발전소를 보고 지었다. 둥근 구멍을 콘크리트에 바로 뚫은 팬 자리와, 고칠 팬을 레일로 옆에 빼고 짝이 되는 팬을 들이는 방식은 [머지 강 밑 터널의 환기소](https://www.gracesguide.co.uk/Queensway_Tunnel)에서 가져왔다. 누운 통의 크기와 배열은 [개빈 발전소의 급수 가열기](https://people.ohio.edu/urieli/thermo/Applied/Chapt.7_11/SteamPlant/Gavin_pics/Closedfwheaters.html)를 보고 잡았다. 안장 하나는 붙박이고 다른 하나는 통이 더워져 늘어날 때 미끄러진다는 것은 [기술자들의 문답](https://eng-tips.com/threads/positioning-of-fixed-and-sliding-saddles-for-a-horizontal-shell-amp-tube-heat-exchanger.450163)의 요약에서 읽었다. 가위식 작업대, 점검창의 바람개비, 공기 탱크의 치수는 출처를 찾지 못해 흔히 알려진 모양을 썼다.
+
+응축실은 물이 모이고, 맺히고, 고이는 차례로 지었다. 바닥 밑의 저수조는 [휴스턴의 버펄로 바이유 지하 저수조](https://larryspeck.com/architecture/the-cistern-buffalo-bayou-park/)처럼 거의 어둡게 두고, 얕은 물이 가는 기둥을 되비쳐 높이가 두 배로 보이게 했다. 천장의 빛 그물이 곧은 줄무늬가 아니라 가늘고 또렷한 줄과 그 사이의 옅게 밝은 데로 이루어지는 것은 [물결이 빛을 접는 모양](https://atoptics.co.uk/fz776.htm)을 따랐다. 물이 관의 겉을 타고 층층이 흘러내리는 코일은 [보들로 냉각기](https://beerandbrewing.com/dictionary/nREEqtvPoT)와 증발식 응축기를, 유리로 옆을 막은 물길과 넘침 턱은 [실험용 개수로](https://armfield.co.uk/wp-content/uploads/2020/08/Armfield-Research-Flumes-2020.pdf)를 검색 결과의 요약으로 읽고 가져왔다. 물상자의 갈비와 관이 갈라지는 각은 출처를 찾지 못해 흔히 알려진 모양을 썼다.
 
 ### 아직 없는 부품
 
