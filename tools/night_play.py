@@ -101,13 +101,13 @@ ROOMS: dict[str, dict] = {
         "ways": {
             # 스킬 없이 아래로 간다. 등 셋과 방패 하나로 자폭병을 불러 다섯 발에 열둘을 쓰러뜨린다. 터지는 것을 지켜본 다음에 지나간다
             "lamps": """wait 0.5; chase 0 8; wait 0.3; go 376; until lamp 2; tap attack; until dead 2 3; expect dead 1 0; go 1252; until lamp 2; tap attack; until dead 5 3; expect dead 3 0; expect dead 4 0;
-                go 2080; until man 2; tap attack; until dead 7 4; expect dead 6 0; go 3336; until lamp 2; tap attack; until dead 13 3; expect dead 10 0; expect dead 11 0; expect dead 12 0; go 4320; wait 0.5""",
+                go 2080; until man 2; tap attack; until dead 7 4; expect dead 6 0; go 3344; until lamp 2; tap attack; until dead 13 3; expect dead 10 0; expect dead 11 0; expect dead 12 0; go 4320; wait 0.5""",
             # 같은 길을 스킬 없이 멈추지 않고 달린다. 달리면서 쏘고, 터지는 순간 그 위를 뛰어넘는다. 한 번도 들키지 않아 경보가 울리지 않는다
-            "leap": """chase 0 8; go 376; tap attack; go 610; leap 800; go 1252; tap attack; go 1465; leap 1700; go 2070; tap attack; go 2270; leap 2500; go 3336; tap attack; go 3545; leap 3800;
+            "leap": """chase 0 8; go 376; tap attack; go 610; leap 800; go 1252; tap attack; go 1465; leap 1700; go 2070; tap attack; go 2270; leap 2500; go 3344; tap attack; go 3545; leap 3800;
                 expect not raised 1 0; go 4320; wait 0.5""",
             # 환기구 위로 건너간다. 등을 돌린 둘만 소리 없이 쓰러뜨리고 자폭병은 하나도 깨우지 않는다. 마지막 셋은 등 위로 뛰어넘어 뒤에 내려선다
             "vents": """with dash,double_jump; chase 0 8; go 590; hop 800; until floor 1; leap 870; until floor 1; go 1110; leap 1270; go 1490; leap 1650; go 1870; leap 2005; until floor 1; chase 8 2; go 2250;
-                leap 2400; chase 9 3; go 2630; leap 2830; go 3020; leap 3120; until floor 1; go 3465; hop 3880; expect not raised 1 0; expect alive 11 3 0; go 4320; wait 0.5""",
+                leap 2400; chase 9 3; go 2630; leap 2830; go 3020; leap 3120; until floor 1; go 3465; hop 3880; expect not raised 1 0; expect alive 11 4 0; go 4320; wait 0.5""",
         },
         "rules": {
             "자폭병은 등이 깨진 자리로 달려와 터지고 그 밑의 경비가 함께 쓰러진다": "wait 0.3; slay 0; put 376 600; face r; until lamp 2; tap attack; until dead 2 3; expect dead 1 0; expect not raised 1 0; expect shots 1 0",

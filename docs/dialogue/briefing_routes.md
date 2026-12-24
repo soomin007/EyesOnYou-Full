@@ -457,14 +457,13 @@
 
 #### 격리 병동 (`route_ward`)
 
-- 화면: 금속으로 된 유리관 침상들이 줄지어 있고 전부 비어 있다. 유리창 너머 빈 방, 책장, 발판 밑에 붙어 아래로 쏘는 포탑. 경비 몇 대. 조명이 어둡다.
+- 화면: 불이 꺼져 있고, 창으로 달빛만 든다. 금속으로 된 유리관 침상들이 줄지어 있고 전부 비어 있다. 유리창 너머 빈 방, 책장, 위층의 환기구. 켜진 등은 셋이고 그 밑에 경비가 모여 있다. 앞을 못 보는 자폭병이 그 곁을 서성인다.
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 격리 병동 | Isolation Ward |
 | 설명 |  | 오래 봉인된 격리 구역. 무엇을 가뒀는지 기록이 지워졌다. | An isolation wing, sealed for years. The record of what they kept here has been erased. |
-| 카드 속 한마디 |  | 안이 어둡고 위에서 포탑이 쏩니다. 병동에 포탑이 왜 있는지는 모르겠습니다. | It's dark in there, and there are turrets overhead. I can't tell you why a hospital ward needs turrets. |
-| 카드 속 한마디 | 높음 | 안이 어둡고 위에서 포탑이 쏴요. 병동에 포탑이 왜 필요했을까요. | It's dark, and there are turrets overhead. Why would a ward need turrets? |
+| 카드 속 한마디 |  | 불이 꺼져 있습니다. 자폭병들이 총소리를 듣고 달려오니, 쏠 자리를 잘 고르십시오. | (번역을 기다린다) |
 | 들어간 직후 |  | 유리관 침상이 전부 비어 있습니다. 누가 누워 있었는지는 기록에 없습니다. | The glass pods are all empty. There's no record of who was in them. |
 | 들어간 직후 | 높음 | 유리관 침상이 전부 비어 있어요. 누가 누워 있었는지는 기록에 없네요. | All these glass pods are empty. No record of who was in them. |
 

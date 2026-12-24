@@ -140,14 +140,15 @@ func baited(l: NightLamp) -> bool:
 # 적을 고를 때 더하는 값. 요원에게 달려오는 자폭병은 먼저 겨누고, 다른 데로 달려가는 자폭병과 곧 함께 터질 경비는 그대로 둔다(INF).
 # 겨눌 것이 없으면 쏘던 손도 멈춘다. 다 된 일에 한 발 더 쏘아 봐야 요원이 어디 있는지만 알려 준다.
 func bias(e: Enemy) -> float:
-	for b in bombers():
-		if not b.running():
-			continue
-		if b.e == e:
-			return -VeilAim.FOE_FIRST if menaces(b) else INF
-		if not menaces(b) and b._left() < DOOMED and e.global_position.distance_to(b.spot) <= RADIUS:
-			return INF
-	return 0.0
+	var b := e.behavior as NightBomber
+	if b != null and b.running():
+		return -VeilAim.FOE_FIRST if menaces(b) else INF
+	return INF if doomed(e) else 0.0
+
+# 이 경비가 선 자리에서 곧 자폭병이 터지는가. 그 경비가 무전을 쳐도 VEIL 은 끊으라고 말하지 않는다(NightAlarm). 말이 다 뜨기도 전에 쓰러진다.
+func doomed(e: Enemy) -> bool:
+	return bombers().any(func(b: NightBomber) -> bool:
+		return b.running() and b.e != e and not menaces(b) and b._left() < DOOMED and e.global_position.distance_to(b.spot) <= RADIUS)
 
 # 소리를 쫓아 달리는 자폭병이 있는가. 그동안 VEIL 은 살피러 가는 경비를 두고 비키라고 말하지 않는다.
 func busy() -> bool:
@@ -170,7 +171,7 @@ func speak() -> void:
 	var clear: bool = night._next.is_empty() and night._read() and (night._told.has("first") or night.aim.target is NightLamp)
 	for b in bombers():
 		if menaces(b):
-			night._say("bomb_me", "자폭병이 요원 쪽으로 달려옵니다. 붉은 원 밖으로 나가십시오.", 2.6, true, b.e)
+			night._say("bomb_me", "자폭병이 요원 쪽으로 달려옵니다. 붉은 표시 밖으로 나가십시오.", 2.6, true, b.e)
 			return
 		if clear and b.state == BomberBehavior.State.ROAMING and b.e.senses.blind and b.e.on_screen(40.0) and LightsOut.drawn(b.e.global_position):
 			night._say("bomb", "자폭병은 소리가 난 곳으로 달려가 터집니다. 거기 누가 있든 가리지 않습니다.", 4.0, true, b.e)
