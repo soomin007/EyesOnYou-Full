@@ -50,6 +50,10 @@ func _probe(route: Dictionary, rid: String, seg: int) -> void:
 	add_child(stage)
 	for i in 10:
 		await get_tree().physics_frame
+	var trial: StageChallenge = stage.get("challenge") as StageChallenge
+	if trial != null and trial.challenge_gate_visual != null:      # 도전 방은 시작 판을 밟기 전의 막이 방을 가린다. 막이 걷힌 방을 잰다
+		trial.challenge_curtain.visible = false
+		trial.challenge_gate_visual.visible = false
 	get_tree().paused = true
 	for c in stage.get_children() + get_tree().root.find_children("*", "CanvasLayer", true, false):
 		if c is CanvasLayer:

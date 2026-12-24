@@ -111,11 +111,10 @@ func _shoot(j: Dictionary) -> void:
 		var p0: Node = get_tree().get_first_node_in_group("player")
 		if p0 != null:
 			p0.set("clear_protect", true)
-	var run: String = OS.get_environment("SHOT_RUN")
-	if run != "" and stage.get("challenge").challenge_gate_visual == null:
-		run = ""
+	var trial: StageChallenge = stage.get("challenge") as StageChallenge      # 훈련장에는 없다
+	var run: String = OS.get_environment("SHOT_RUN") if trial != null and trial.challenge_gate_visual != null else ""
 	if run != "":
-		await _begin_challenge(stage.get("challenge"), run)
+		await _begin_challenge(trial, run)
 	get_tree().paused = true
 	if not _hud:
 		for c in stage.get_children():
@@ -153,7 +152,7 @@ func _shoot(j: Dictionary) -> void:
 			(stage.get("player") as Node2D).global_position = Vector2(at.x, float(stage.get("GROUND_Y")))
 			(stage.get("player") as Node2D).reset_physics_interpolation()
 			await get_tree().process_frame
-			stage.get("challenge")._aim_blackout()
+			trial._aim_blackout()
 		await RenderingServer.frame_post_draw
 		var img: Image = get_viewport().get_texture().get_image()
 		var path: String = "%s/%s_s%d_%d.png" % [_out, rid, seg, k]
