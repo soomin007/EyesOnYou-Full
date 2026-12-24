@@ -15,9 +15,12 @@ func _apply_act_rival_tint() -> void:
 	if act < 3:   # 0-based: 3=막4, 4=막5
 		return
 	var final_act: bool = act >= 4
-	var cast := CanvasModulate.new()
-	cast.color = Color(0.99, 0.88, 1.0) if final_act else Color(1.0, 0.94, 1.0)
-	host.add_child(cast)
+	# 구운 방은 막의 색까지 그림에 담겨 있다. 그 위에 한 번 더 얹으면 막4의 잿빛이 자줏빛으로 탁해지고,
+	# 이 색을 얹지 않는 스토리 모드와도 빛깔이 달라진다. 그래서 색은 예전 그림의 방에만 얹고, 간섭 띠는 둘 다에 둔다.
+	if BakedRoom.live == null:
+		var cast := CanvasModulate.new()
+		cast.color = Color(0.99, 0.88, 1.0) if final_act else Color(1.0, 0.94, 1.0)
+		host.add_child(cast)
 	var layer := CanvasLayer.new()
 	layer.layer = 1
 	host.add_child(layer)
