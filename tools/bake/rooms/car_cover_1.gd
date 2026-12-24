@@ -154,7 +154,9 @@ func _shop() -> void:
 	const IN: float = -640.0
 	k.zone = "back"
 	var skin: Dictionary = y.stone(0.76, {"seed": 53, "b": Vector4(186.0, 122.0, 0.9, 0.7), "wear": 0.8})
-	st.wall_with(FACE - 10.0, CORNER, TOP, GROUND, HALL, Kit.M.CONCRETE, skin, [BAY], 24.0)
+	var wall: int = st.wall_with(FACE - 10.0, CORNER, TOP, GROUND, HALL, Kit.M.CONCRETE, skin, [BAY], 24.0)
+	k.face(wall, "r", Vector3(BAY.position.x - 6.0, BAY.position.y, HALL - 24.0), Vector3(BAY.position.x, GROUND, HALL))      # 뚫린 자리에 보이는 벽의 두께
+	k.face(wall, "l", Vector3(BAY.end.x, BAY.position.y, HALL - 24.0), Vector3(BAY.end.x + 6.0, GROUND, HALL))
 	k.solid(Vector3(FACE - 10.0, TOP - 12.0, HALL - 900.0), Vector3(CORNER + 10.0, TOP + 2.0, HALL + 10.0), Kit.M.CONCRETE, y.stone(0.58, {"seed": 54}), {"sides": "rt"})      # 처마
 	k.solid(Vector3(CORNER - 30.0, TOP, HALL - 880.0), Vector3(CORNER, GROUND, HALL - 22.0), Kit.M.CONCRETE, skin.merged({"seed": 55, "tint": y.STONE * 0.50}, true), {"sides": "r", "tol": 5.0})      # 야드를 보는 옆벽
 	# 열린 칸의 속
@@ -214,7 +216,7 @@ func _far() -> void:
 func _lifted() -> void:
 	k.zone = "near"
 	y.four_post(LIFT, ROWS, GROUND, DECK, 438.0)
-	y.tanker((LIFT.x + LIFT.y) * 0.5 + 3.0, DECK, (ROWS.x + ROWS.y) * 0.5, 1.0, {"long": 368.0, "tint": Color(0.150, 0.150, 0.149), "tank": Color(0.200, 0.199, 0.197)})
+	y.tanker((LIFT.x + LIFT.y) * 0.5 + 3.0, DECK, (ROWS.x + ROWS.y) * 0.5, 1.0, {"long": 368.0, "tint": Color(0.150, 0.150, 0.149), "tank": Color(0.150, 0.149, 0.148)})
 	y.tyres(1542.0, GROUND, -226.0, 3, 15.0)
 
 # ── 발판 ────────────────────────────────────────────────────
