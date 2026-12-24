@@ -43,17 +43,17 @@ func setting() -> Dictionary:
 
 func zones() -> Dictionary:
 	return {
-		"deep": {"scale": 0.95, "spp": 80, "far": 5600.0},
-		"near": {"scale": 1.28, "spp": 72, "far": 5600.0},
+		"deep": {"scale": 1.25, "spp": 120, "far": 5600.0},
+		"near": {"scale": 1.60, "spp": 96, "far": 5600.0},
 		"low": {"scale": 0.90, "spp": 64, "lights": G.LOW, "fog_lights": 0},
 	}
 
 # 갱의 밑에서 솟는 빛과 발치의 틈에서 번지는 빛. 둘 다 공기에 어린 빛이라 배경을 가라앉히는 셈을 타지 않는다. 그래서 게임에서도 빛이 살아 있다
 func beams() -> Array:
 	return [
-		{"name": "rise", "from": Vector3(HUB.x, 2050.0, -1330.0), "to": Vector3(HUB.x, 720.0, -1330.0), "wide": 38.0, "fog": 0.00075, "fog_lights": G.PIT, "behind": -1250.0, "near": -1150.0, "stop": -2000.0, "eye": HUB.x, "floor": 2060.0,
+		{"name": "rise", "from": Vector3(HUB.x, 2050.0, -1330.0), "to": Vector3(HUB.x, 720.0, -1330.0), "wide": 38.0, "fog": 0.00056, "fog_lights": G.PIT, "behind": -1250.0, "near": -1150.0, "stop": -2000.0, "eye": HUB.x, "floor": 2060.0,
 			"soft": [420.0, 30.0, 200.0], "order": [[-1240.0, 1.0]]},
-		{"name": "leak", "from": Vector3(HUB.x, 1420.0, -470.0), "to": Vector3(HUB.x, 1040.0, -470.0), "wide": 58.0, "fog": 0.0011, "fog_lights": G.SLOT, "behind": -470.0, "near": -330.0, "stop": -760.0, "eye": HUB.x, "floor": 1420.0,
+		{"name": "leak", "from": Vector3(HUB.x, 1420.0, -470.0), "to": Vector3(HUB.x, 1040.0, -470.0), "wide": 58.0, "fog": 0.00050, "fog_lights": G.SLOT, "behind": -470.0, "near": -330.0, "stop": -760.0, "eye": HUB.x, "floor": 1420.0,
 			"soft": [130.0, 20.0, 180.0], "order": [[-440.0, 1.0]]},
 	]
 
@@ -79,9 +79,8 @@ func build(kit: RefCounted) -> void:
 
 func _shaft() -> void:
 	k.zone = "deep"
-	c.shaft(HUB, SHAFT, RIM, -420.0, PIT, [[-60.0, 46.0], [286.0, 40.0], [612.0, 46.0], [934.0, 40.0], [1262.0, 52.0], [1590.0, 44.0], [1950.0, 60.0]],
-		[612.0, 1262.0], [[1, 0.42, 612.0], [2, -0.36, 1262.0], [4, 0.30, 612.0], [5, -0.22, 1262.0]],
-		[[1, -0.62, 15.0], [1, -0.52, 9.0], [5, 0.56, 17.0]], 0.62)
+	c.shaft(HUB, SHAFT, PIER - 2.0, -420.0, PIT, [[-60.0, 46.0], [286.0, 40.0], [612.0, 46.0], [934.0, 40.0], [1262.0, 52.0], [1590.0, 44.0], [1950.0, 60.0]],
+		[612.0, 1262.0], [[1, 0.42, 612.0], [2, -0.36, 1262.0], [4, 0.30, 612.0], [5, -0.22, 1262.0]], 0.60)
 
 func _heart() -> void:
 	k.zone = "deep"
@@ -89,8 +88,9 @@ func _heart() -> void:
 		c.artery(HUB, BODY, SHAFT, float(e[0]), float(e[1]), float(e[2]), e[3], 1.7)
 	c.trunk(HUB, BODY, -420.0, PIT, [-100.0, 300.0, 706.0, 1060.0, 1500.0, 1900.0], 1.35)
 	c.risers(HUB, BODY, [52.0, 55.0, 59.0], 230.0, 1148.0, 8.0, [350.0, 520.0, 690.0, 900.0, 1050.0], 1.7)
+	c.hatch(HUB, BODY, 126.0, 1036.0, 1118.0, 25.0, 1.5)
 	c.hoop(HUB, BODY, 480.0, 96.0, 196.0, 74.0, 17, 1.5)
-	c.fins(HUB, 520.0, 1140.0, 1330.0, [[29.0, 3], [57.0, 2], [107.0, 4], [146.0, 2]], 6.0, 5.0, G.SLOT, 1.6)
+	c.fins(HUB, 520.0, 1140.0, 1330.0, [[29.0, 3], [57.0, 2], [107.0, 4], [146.0, 2]], 7.0, 1.6)
 	c.ring_rail(HUB, 508.0, 1140.0, 15, 1.4)
 
 # ── 바닥과 양 끝 벽 ───────────────────────────────────────────
@@ -100,13 +100,13 @@ func _shell() -> void:
 	p.ground(map, RIM, EDGE, {"drain": false, "top": {"mat": Kit.M.FLOOR, "tint": c._dye(Core.STONE * 0.46), "b": Vector4(328.0, 0.05, 0.0, 0.0), "wear": 0.6, "r": 0.8, "takes": true}, "face": {"tint": c._dye(Core.STONE * 0.30)}})
 	p.railing(left, right, gy, RIM + 9.0, 35.0, 104.0, Color(0.036, 0.037, 0.040), 1.7, true)
 	var stone: Dictionary = c.skin(c._dye(Core.STONE * 0.50), Vector4(236.0, 172.0, 0.7, 0.4), 57)
-	k.solid(Vector3(-400.0, TOP - 60.0, RIM), Vector3(left, gy, PIER), Kit.M.CONCRETE, stone, {"sides": "r"})
-	k.solid(Vector3(right, TOP - 60.0, RIM), Vector3(2800.0, gy, PIER), Kit.M.CONCRETE, stone, {"sides": "l"})
+	k.solid(Vector3(-400.0, TOP - 60.0, RIM), Vector3(left, gy, PIER), Kit.M.CONCRETE, stone, {"sides": ""})
+	k.solid(Vector3(right, TOP - 60.0, RIM), Vector3(2800.0, gy, PIER), Kit.M.CONCRETE, stone, {"sides": ""})
 	k.solid(Vector3(-400.0, TOP - 60.0, RIM), Vector3(2800.0, TOP, EDGE), Kit.M.CONCRETE, c.skin(c._dye(Core.STONE * 0.30), Vector4(300.0, 220.0, 0.6, 0.6), 43), {"sides": "b"})
 	var paint: Color = Core.PALE * 0.62
 	k.letters("hall", Vector3(104.0, 604.0, PIER + 1.0), 25.0, Kit.F.WALL, paint, 0.74)
 	k.letters("zone", Vector3(104.0, 640.0, PIER + 1.0), 18.0, Kit.F.WALL, paint, 0.70)
-	k.letters("deck", Vector3(2300.0, 640.0, PIER + 1.0), 17.0, Kit.F.WALL, paint, 0.72)
+	k.letters("deck", Vector3(2302.0, 640.0, PIER + 1.0), 13.0, Kit.F.WALL, paint, 0.72)
 
 # ── 발판 ──────────────────────────────────────────────────
 
@@ -129,6 +129,7 @@ func _decks() -> void:
 	k.zone = "near"
 	# 가운데의 승강기 탑. 두 발판이 이 탑을 두른다
 	c.lift(1200.0, 62.0, 872.0, gy, -150.0, -44.0, [1040.0], 2.0)
+	p.conduit(Vector3(1156.0, 1012.0, -40.0), Vector3(1156.0, 1110.0, -40.0), 2.2)
 	_plank(1200.0, 1000.0, -62.0, [1138.0, 1262.0])
 	_plank(1200.0, 860.0, -62.0, [1200.0])
 	# 천장에서 매단 작업대 둘
@@ -156,8 +157,8 @@ func _below() -> void:
 func _lights() -> void:
 	k.zone = "deep"
 	# 갱의 밑에서 올라오는 빛. 왼쪽 뒤가 세고 오른쪽 앞이 약하다. 고르게 비추면 둥근 몸이 판처럼 납작해 보인다
-	k.rect_light(Vector3(HUB.x - 620.0, PIT - 60.0, HUB.y - 260.0), Vector3(300.0, 0.0, 0.0), Vector3(0.0, 0.0, 640.0), Vector3(0.0, -1.0, 0.0), Core.GLARE, 6.4, 70.0, 89.0, G.PIT)
-	k.rect_light(Vector3(HUB.x + 620.0, PIT - 60.0, HUB.y - 260.0), Vector3(300.0, 0.0, 0.0), Vector3(0.0, 0.0, 640.0), Vector3(0.0, -1.0, 0.0), Core.GLARE, 3.4, 70.0, 89.0, G.PIT)
+	k.rect_light(Vector3(HUB.x - 620.0, PIT - 60.0, HUB.y - 260.0), Vector3(300.0, 0.0, 0.0), Vector3(0.0, 0.0, 640.0), Vector3(0.0, -1.0, 0.0), Core.GLARE, 5.8, 70.0, 89.0, G.PIT)
+	k.rect_light(Vector3(HUB.x + 620.0, PIT - 60.0, HUB.y - 260.0), Vector3(300.0, 0.0, 0.0), Vector3(0.0, 0.0, 640.0), Vector3(0.0, -1.0, 0.0), Core.GLARE, 3.2, 70.0, 89.0, G.PIT)
 	# 갱의 벽에서 되비쳐 기둥의 옆구리를 훑는 빛. 왼쪽이 더 밝다
 	k.rect_light(Vector3(left + 40.0, 1240.0, HUB.y + 60.0), Vector3(0.0, 0.0, 320.0), Vector3(0.0, 420.0, 0.0), Vector3(0.88, -0.47, 0.0).normalized(), Core.GLARE, 0.55, 70.0, 89.0, G.RIM)
 	k.rect_light(Vector3(right - 40.0, 1240.0, HUB.y - 120.0), Vector3(0.0, 0.0, 260.0), Vector3(0.0, 420.0, 0.0), Vector3(-0.88, -0.47, 0.0).normalized(), Core.GLARE, 0.30, 70.0, 89.0, G.RIM)
@@ -167,7 +168,7 @@ func _lights() -> void:
 		var out := Vector3(cos(a), 0.0, sin(a))
 		k.rect_light(Vector3(HUB.x, 1206.0, HUB.y) + out * 532.0, Vector3(-out.z, 0.0, out.x) * float(e[1]), Vector3(0.0, 40.0, 0.0), out, Core.GLARE, 26.0, 70.0, 89.0, G.SLOT)
 	k.zone = "near"
-	c.fill(-200.0, 2600.0, 60.0, 0.42, {"group": G.FILL, "col": Color(0.90, 0.94, 1.0)})
+	c.fill(-200.0, 2600.0, 60.0, 0.48, {"group": G.FILL, "col": Color(0.90, 0.94, 1.0)})
 	k.zone = "low"
 	k.rect_light(Vector3(1200.0, 860.0, 760.0), Vector3(1500.0, 0.0, 0.0), Vector3(0.0, 80.0, 60.0), Vector3(0.0, 0.42, -0.91).normalized(), Core.GLARE, 1.60, 70.0, 89.0, G.LOW)
 	k.zone = "near"

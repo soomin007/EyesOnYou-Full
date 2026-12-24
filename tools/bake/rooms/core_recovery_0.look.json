@@ -5,9 +5,9 @@
  "warm": [1.0, 1.0, 1.0],
  "lift": 0.012,
  "open": 0.9,
- "halo": 0.12,
+ "halo": 0.32,
  "halo_from": 1.0,
  "halo_top": 7.0,
  "sharp": 0.4,
- "layers": {}
+ "layers": {"deep": {"exposure": 1.71}, "beam": {"gain": 0.78}}
 }
