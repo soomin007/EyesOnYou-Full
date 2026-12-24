@@ -29,7 +29,7 @@ const HOLES: Array = [Vector2(940.0, 1260.0), Vector2(2080.0, 2330.0), Vector2(3
 const GAP: Rect2 = Rect2(3060.0, 252.0, 440.0, 348.0)      # 벽체를 세우다 만 자리
 const TEAR: Vector3 = Vector3(1748.0, 306.0, 46.0)          # 벽 틈의 가운데와 반지름. 벽 속으로 위층의 배선이 지나간다
 const CORES: Array = [Vector3(3990.0, -112.0, 15.0), Vector3(4262.0, -196.0, 21.0)]      # 천장에 둥글게 뚫어 둔 구멍의 x, z, 반지름
-const HEAD: Vector3 = Vector3(640.0, 472.0, -126.0)        # 작업등의 머리
+const HEAD: Vector3 = Vector3(648.0, 467.0, -118.0)        # 작업등의 유리 한가운데
 const WARM: Color = Color(1.24, 1.0, 0.62)                 # 비추는 빛(#f0d8b0)
 const CYAN: Color = Color(0.34, 1.0, 1.12)                 # 첫 단말의 화면이 둘레에 번진 빛
 
@@ -53,7 +53,7 @@ var placed: Array = []
 
 func setting() -> Dictionary:
 	return {
-		"view": Kit.view_of(map), "lights": 0xFFFF, "fog_lights": G.LOW | G.WORK,
+		"view": Kit.view_of(map), "lights": 0xFFFF, "fog_lights": G.LOW,
 		"fog": 0.00042, "fog_g": 0.45, "amb": Vector4(0.0027, 0.0030, 0.0036, 0.024),
 		"fog_tint": Vector4(0.94, 0.98, 1.06, 0.0), "fog_room": Vector4(200.0, 900.0, 0.3, 0.7),
 	}
@@ -74,6 +74,8 @@ func beams() -> Array:
 	for i in CORES.size():
 		var c: Vector3 = CORES[i]
 		out.append({"name": "core%d" % (i + 1), "from": Vector3(c.x, CEIL, c.y), "to": Vector3(c.x, gy, c.y), "wide": 9.0, "fog": 0.0030, "fog_lights": G.CORE, "behind": c.y + 40.0, "near": c.y + 40.0, "stop": BACK + 4.0, "eye": c.x, "order": [[c.y + 40.0, 1.0]], "soft": [16.0, 40.0, 30.0]})
+	# 작업등의 유리에서 나오는 빛. 방의 안개에 맡기면 벽의 그림에 담겨서, 카메라가 옆으로 가면 벽에 두 번째 등이 켜진 것처럼 보인다. 그래서 등의 깊이에 따로 굽는다
+	out.append({"name": "work", "from": Vector3(900.0, 330.0, HEAD.z), "to": Vector3(900.0, gy, HEAD.z), "wide": 38.0, "fog": 0.0046, "fog_lights": G.WORK, "behind": -96.0, "near": -96.0, "stop": -182.0, "eye": 760.0, "order": [[-96.0, 1.0]], "soft": [40.0, 40.0, 8.0]})
 	return out
 
 func rig() -> Dictionary:
@@ -252,7 +254,13 @@ func _works() -> void:
 
 func _lamp() -> void:
 	_in("near")
-	s.tripod_lamp(HEAD.x, gy - 0.7, HEAD.z, Vector3(1020.0, 436.0, -196.0), {"h": gy - 0.7 - HEAD.y, "power": 1950.0, "inner": 12.0, "outer": 86.0, "col": WARM, "glass": Color(1.0, 0.86, 0.60), "group": G.WORK, "shine": 15.0, "tint": Hangar.NAVY * 1.3, "plug": Vector3(388.0, gy - 0.7, -150.0)})
+	var was: int = k._p.size()
+	h.flood(HEAD, gy - 0.7, Vector3(0.90, -0.05, 0.42), Vector3(28.0, 34.0, 18.0), Color(1.0, 0.86, 0.60), 9.0)
+	var aim: Vector3 = (Vector3(1020.0, 436.0, -196.0) - HEAD).normalized()      # 빛은 벽 쪽으로 조금 비껴 간다
+	var wide: Vector3 = Vector3.UP.cross(aim).normalized()
+	k.rect_light(HEAD + Vector3(9.0, 0.0, 3.0), wide * 6.6, aim.cross(wide) * 4.5, aim, WARM, 1950.0, 12.0, 86.0, G.WORK)
+	s._ground_cable(Vector3(HEAD.x + 4.0, gy - 1.7, HEAD.z + 9.0), Vector3(388.0, gy - 1.7, -150.0), 1.1)
+	h.settle(was)
 	# 전선을 감은 틀. 작업등의 전선이 여기서 나와 벽의 접속함으로 간다
 	k.card(-150.0)
 	for z in [-160.0, -144.0]:
@@ -311,7 +319,7 @@ func _marks() -> void:
 
 func _lights() -> void:
 	# 작업등에서 오른쪽으로 멀리 가는 빛. 장비들의 왼쪽 면을 차례로 스친다
-	k.rect_light(HEAD + Vector3(20.0, 0.0, 8.0), Vector3(0.0, 0.0, 6.0), Vector3(0.0, 5.0, 0.0), Vector3(1.0, 0.02, 0.0), WARM, 6500.0, 5.0, 15.0, G.WORK)
+	k.rect_light(HEAD + Vector3(12.0, 5.0, 0.0), Vector3(0.0, 0.0, 6.0), Vector3(0.0, 5.0, 0.0), Vector3(1.0, 0.02, 0.0), WARM, 6500.0, 5.0, 15.0, G.WORK)
 	_in("low")
 	for i in HOLES.size():
 		var e: Vector2 = HOLES[i]

@@ -655,6 +655,45 @@ func cavity(box: Rect2, z: float, power: float, group: int) -> void:
 	k.uncard()
 	k.rect_light(Vector3(box.get_center().x, box.position.y + 2.0, z - 24.0), Vector3(box.size.x * 0.4, 0.0, 0.0), Vector3(0.0, 0.0, 16.0), Vector3(0.0, 1.0, -0.1), ICE, power, 40.0, 80.0, group)
 
+# 공사장의 큰 투광등. 삼각대의 대에 멍에로 물려 있다. at 은 유리의 한가운데, n 은 유리가 보는 쪽, size 는 (너비, 높이, 깊이)다.
+# 유리는 보는 이 쪽으로 조금 돌려야 켜진 등으로 읽힌다. 옆을 곧게 보면 유리가 날로 서서 빛이 어디서 나오는지 보이지 않는다. 빛은 부르는 쪽이 유리 앞에 단다.
+func flood(at: Vector3, foot: float, n: Vector3, size: Vector3, glass: Color, shine: float) -> void:
+	var d: Vector3 = n.normalized()
+	var u: Vector3 = Vector3(0.0, 1.0, 0.0).cross(d).normalized()
+	var v: Vector3 = d.cross(u)
+	var skin: Dictionary = {"quat": Basis(u, v, d).get_rotation_quaternion(), "tint": NAVY * 2.1, "wear": 0.5, "r": 1.2, "b": Vector4(0.6, 0.0, 0.0, 0.8), "takes": false}
+	k.card(at.z)      # 작은 물건이라 한 장에 담는다. 면을 나누면 유리가 옆면에만 담겨 왼쪽에서 볼 때 꺼진 등이 된다
+	k.put(Kit.S.BOX, at - d * size.z * 0.30, Vector3(size.x * 0.5, size.y * 0.5, size.z * 0.28), Kit.M.PAINT, skin)
+	k.put(Kit.S.BOX, at - d * size.z * 0.74, Vector3(size.x * 0.36, size.y * 0.35, size.z * 0.20), Kit.M.PAINT, skin)
+	for i in 5:      # 방열판
+		k.put(Kit.S.BOX, at - d * size.z * 1.04 + v * (float(i) - 2.0) * size.y * 0.14, Vector3(size.x * 0.33, 0.8, size.z * 0.14), Kit.M.PAINT, skin)
+	for s in [-1.0, 1.0]:      # 유리를 두른 테와, 위아래로 벌어진 차양
+		k.put(Kit.S.BOX, at + d * 0.6 + u * float(s) * size.x * 0.5, Vector3(1.2, size.y * 0.5 + 1.2, 2.2), Kit.M.PAINT, skin)
+		k.put(Kit.S.BOX, at + d * 2.4 + v * float(s) * (size.y * 0.5 + 0.6), Vector3(size.x * 0.5 + 1.2, 1.0, 4.2), Kit.M.PAINT, skin)
+	var keep: int = k.kind
+	k.kind = Kit.LENS
+	k.put(Kit.S.BOX, at + d * 0.8, Vector3(size.x * 0.5 - 1.2, size.y * 0.5 - 0.6, 0.5), Kit.M.LAMP, {"quat": skin["quat"], "tint": glass, "b": Vector4(shine, 0.0, 0.0, 0.0), "r": 0.1})
+	k.kind = keep
+	var hub: Vector3 = at - d * size.z * 0.42      # 멍에의 축
+	var low: float = at.y + size.y * 0.5 + 6.0
+	for s in [-1.0, 1.0]:
+		var arm: Vector3 = hub + u * float(s) * (size.x * 0.5 + 2.8)
+		rod(arm + Vector3(0.0, -2.0, 0.0), Vector3(arm.x, low, arm.z), 1.5, NAVY * 1.7)
+		k.put(Kit.S.BALL, arm + u * float(s) * 1.4, Vector3(2.7, 2.7, 2.7), Kit.M.RUBBER, {"tint": DUSK})
+	rod(hub + u * (size.x * 0.5 + 2.8) + Vector3(0.0, low - hub.y, 0.0), hub - u * (size.x * 0.5 + 2.8) + Vector3(0.0, low - hub.y, 0.0), 1.5, NAVY * 1.7)
+	var top := Vector3(hub.x, low, hub.z)
+	var knee := Vector3(hub.x, foot - 46.0, hub.z)
+	rod(top, Vector3(hub.x, foot - 74.0, hub.z), 1.7, ZINCED * 0.8, Kit.M.STEEL)
+	rod(Vector3(hub.x, foot - 78.0, hub.z), Vector3(hub.x, foot - 17.0, hub.z), 2.5, NAVY * 1.7)
+	rod(knee + Vector3(0.0, 4.0, 0.0), knee - Vector3(0.0, 4.0, 0.0), 4.0, NAVY * 1.4)
+	for e in [Vector2(-31.0, 8.0), Vector2(29.0, 13.0), Vector2(4.0, -27.0)]:
+		var leg := Vector3(hub.x + (e as Vector2).x, foot - 0.8, hub.z + (e as Vector2).y)
+		rod(knee, leg, 1.7, NAVY * 1.7)
+		rod(Vector3(hub.x, foot - 19.0, hub.z), knee.lerp(leg, 0.52), 1.0, NAVY * 1.5)
+		k.put(Kit.S.BALL, leg, Vector3(2.6, 1.8, 2.6), Kit.M.RUBBER, {"tint": DUSK})
+	p.rope(hub - d * size.z * 0.7 + Vector3(0.0, size.y * 0.3, 0.0), Vector3(hub.x + 2.0, knee.y, hub.z + 3.0), 1.1, DUSK)
+	k.uncard()
+
 # 파다 만 바위의 옆벽. 비스듬히 누운 결을 따라 켜켜이 떨어져 나가 턱이 층마다 다르게 나와 있다. x 는 바위의 평균 자리이고 방은 왼쪽에 있다.
 # 옆에서 비스듬히 보는 벽이라 앞뒤로 긴 덩이는 세로줄로 눌려 커튼처럼 보인다. 그래서 누운 켜를 쌓는다. 켜가 반듯하면 돌담으로 보이므로 기울인다.
 # 켜는 바닥 밑으로 내려가지 않게 끊고, 바닥에 닿는 데는 반듯한 밑단이 앞으로 나와 받는다. 이 벽을 담는 덩어리는 lip 을 끄지 않는다. 끄면 그리는 차례의 셈에서 빠져 바닥이 바위 위에 놓이고 밑동이 검게 잘린다.
