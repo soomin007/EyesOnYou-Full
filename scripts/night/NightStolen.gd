@@ -7,6 +7,7 @@ extends Node2D
 #   요원은 총알이나 손전등이나 제 몸으로 거짓을 찢는다. 그러면 윤곽이 실처럼 풀려 제 주인에게 돌아가 감긴다.
 #   되찾은 윤곽은 VEIL 이 놓치지 않으므로, 그 경비는 그때부터 앞에서 쏘아도 한 발에 쓰러지고("marked", NightRules.fells)
 #   총알이 닿는 데까지 멀리서도 겨눠 준다("sure_to", VeilAim).
+#   총으로 찢으면 주인들은 총소리가 난 자리로 달려온다("haste", EnemyBehavior). 손전등이나 몸으로 찢으면 소리가 없으므로 그 자리에 그대로 있다.
 #
 # 맵 자료에서는 거짓 윤곽("forged")에 "of": [주인인 경비의 순서, ...] 를 적는다. 하나도 없으면 이 노드도 없다(StageNight.open_room).
 # 찢기는 것을 알아채고 그리는 일을 모두 여기서 하고, 사라진 거짓을 치우는 일만 StageNight._tear 에 맡긴다.
@@ -14,6 +15,7 @@ extends Node2D
 const REACH: Vector2 = Vector2(22.0, 34.0)      # 총알이 거짓의 가운데에서 이만큼 안을 지나면 찢긴다(StageNight._tear 와 같다)
 const BURST: float = 44.0            # 요원이 몸으로 뚫는 거리
 const SURE: float = 465.0            # 되찾은 윤곽을 겨눠 주는 거리. 총알은 495 까지 간다
+const HASTE: float = 2.0             # 총으로 찢으면 그 주인이 총소리가 난 자리로 달려온다. 살피러 걷는 빠르기의 배수
 const MID: Vector2 = Vector2(0.0, -27.0)
 const FLY: float = 0.17              # 실의 한 점이 주인에게 가 닿는 시간
 const UNWIND: float = 0.10           # 실의 앞끝이 떠난 뒤 뒤끝이 떠나기까지
@@ -41,6 +43,8 @@ var night: StageNight = null
 var known: bool = false              # VEIL 이 거짓이 섞인 것을 아는가. 하나가 찢긴 뒤로는 거짓을 겨누지 않으므로 요원이 알아보고 쏜다
 var _of: Dictionary = {}             # 거짓의 순서 -> 주인들의 순서
 var _under: Dictionary = {}          # 주인의 순서 -> 가려 둔 경비. 쓰러졌다가 다시 시작하면 새로 세운 몸이므로 다시 가린다
+var _runs: Dictionary = {}           # 주인의 순서 -> 총소리를 듣고 달려오는 경비
+var _shot_at: Vector2 = Vector2.ZERO # 요원이 마지막으로 쏜 자리
 var _threads: Array = []             # 돌아가는 실 [거짓의 발밑, 거짓이 보던 쪽, 주인의 순서, 주인, 지난 시간, 가 닿았는가, 마지막 자리, 마지막 쪽]
 var _bits: Array = []                # 찢긴 조각 [자리, 점들, 빠르기, 도는 빠르기, 각, 지난 시간]
 var _pops: Array = []                # 방금 찢긴 거짓 [발밑, 보던 쪽, 지난 시간, 총알이 지나간 높이]
@@ -78,6 +82,7 @@ func _at(i: int) -> Enemy:
 # StageNight.tick 이 _tear 보다 먼저 부른다.
 func tick(delta: float, p: Player) -> void:
 	_calm = maxf(0.0, _calm - delta)
+	_call_in()
 	for i: int in _of:
 		var fake: Enemy = _at(i)
 		var up: bool = fake != null and float(fake.get_meta("forged", 1.0)) <= 0.0
@@ -85,9 +90,9 @@ func tick(delta: float, p: Player) -> void:
 			fake.set_meta("sway", _sway(i))
 			if known:
 				fake.set_meta("known", true)
-			var y: float = _touched(fake, p, delta)
-			if is_finite(y):
-				_rip(i, fake, p, y)
+			var by: Vector2 = _touched(fake, p, delta)
+			if is_finite(by.x):
+				_rip(i, fake, p, by.x, by.y > 0.0)
 				up = false
 		for k: int in _of[i]:
 			var who: Enemy = _at(k)
@@ -120,14 +125,30 @@ func tick(delta: float, p: Player) -> void:
 	_pops = _pops.filter(func(q: Array) -> bool: return float(q[2]) < POP * 2.0)
 	queue_redraw()
 
+# 요원이 쐈다(StageNight.on_shot).
+func on_shot(at: Vector2) -> void:
+	_shot_at = at
+
+# 총으로 들통난 경비는 총소리가 난 자리로 달려온다. 뒤이어 나는 소리(총알이 박히는 소리, 동료가 쓰러지는 소리)에는 멈칫하지도 새지도 않는다.
+func _call_in() -> void:
+	for k: int in _runs:
+		var who: Enemy = _at(k)
+		if who == null or who != _runs[k]:
+			continue
+		var s: EnemySenses = who.senses
+		s.grief_at = _shot_at
+		if s.seeking() and s.look_t < 0.0:
+			s.seek_at = _shot_at
+			s.grief_t = -1.0
+
 # 찢기지 않은 거짓이 떨리는 정도. 늘 조금 떨리다가 이따금 크게 어긋난다.
 func _sway(i: int) -> float:
 	var t: float = night._t * 0.83 + float(i) * 0.37
 	var beat: float = fmod(t, 1.0)
 	return 0.10 + (0.50 if beat < 0.10 else (0.32 if beat > 0.22 and beat < 0.27 else 0.0))
 
-# 무엇이 이 거짓을 찢는가. 닿은 높이를 돌려주고, 아무것도 닿지 않았으면 INF 다.
-func _touched(fake: Enemy, p: Player, delta: float) -> float:
+# 무엇이 이 거짓을 찢는가. (닿은 높이, 총알이면 1)을 돌려준다. 아무것도 닿지 않았으면 높이가 INF 다.
+func _touched(fake: Enemy, p: Player, delta: float) -> Vector2:
 	var mid: Vector2 = fake.global_position + MID
 	for b in get_tree().get_nodes_in_group("player_bullet"):
 		var shot := b as Bullet
@@ -137,10 +158,10 @@ func _touched(fake: Enemy, p: Player, delta: float) -> float:
 		var next: Vector2 = shot.global_position + shot._heading() * Bullet.BASE_SPEED * shot.speed_mult * maxf(delta, 1.0 / 60.0)
 		var at: Vector2 = Geometry2D.get_closest_point_to_segment(mid, shot.was, next) - mid
 		if absf(at.x) < REACH.x and absf(at.y) < REACH.y:
-			return at.y + mid.y
+			return Vector2(at.y + mid.y, 1.0)
 	if p.global_position.distance_to(fake.global_position) < BURST or (night.torch.on and night.torch.light_at(mid) >= 0.5):
-		return mid.y
-	return INF
+		return Vector2(mid.y, 0.0)
+	return Vector2(INF, 0.0)
 
 # 바라보는 쪽의 조준이 닿는 데에 알아본 거짓이 서 있는가. 그러면 VEIL 이 그 위의 화면으로 총구를 돌리지 않는다. 총알은 똑바로 나가 거짓을 찢는다.
 # 실이 날아가는 동안에도 그렇다. 곧 드러날 경비를 겨눠야 한다.
@@ -157,7 +178,8 @@ func ahead(p: Player) -> bool:
 	return false
 
 # 거짓을 찢는다. 주인은 이 순간부터 한 발에 쓰러진다. 같은 총알이 거짓을 뚫고 뒤에 선 주인까지 맞히는 일이 있으므로 실이 가 닿기를 기다리지 않는다.
-func _rip(i: int, fake: Enemy, p: Player, y: float) -> void:
+# 총으로 찢었으면 주인은 그 총소리가 난 자리로 달려온다. 손전등이나 몸으로 찢으면 소리가 없으므로 주인은 아직 모른다.
+func _rip(i: int, fake: Enemy, p: Player, y: float, shot: bool) -> void:
 	var feet: Vector2 = fake.global_position
 	known = true
 	fake.set_meta("forged", 0.55)
@@ -174,6 +196,9 @@ func _rip(i: int, fake: Enemy, p: Player, y: float) -> void:
 		var at: Vector2 = p.global_position
 		if who != null:
 			_mark(who)
+			if shot:
+				who.set_meta("haste", HASTE)
+				_runs[k] = who
 			at = who.global_position
 		elif is_instance_valid(night._bodies.get(k)):
 			at = (night._bodies[k] as Node2D).global_position
@@ -190,7 +215,7 @@ func speak(p: Player) -> void:
 		if known and night._t - _torn < 3.5:
 			night._say("stolen", "방금 찢긴 윤곽은 제가 그리지 않았습니다. 속이 빈 윤곽은 누가 그려 넣은 거짓입니다.", 3.8, true)
 		if night.now == 2 and _in_line(p) >= 2:
-			night._say("lure", "저 빈 윤곽을 쏘면, 숨어 있는 경비들이 총소리를 듣고 이쪽으로 옵니다. 오는 대로 쏘십시오.", 4.2, true)
+			night._say("lure", "저 빈 윤곽을 쏘면, 숨어 있는 경비들이 총소리를 듣고 달려옵니다. 오는 대로 쏘십시오.", 4.2, true)
 	if night._hush <= 0.0 and _found(p) != null:
 		night._say("found", "저 경비의 윤곽을 되찾았습니다. 이제 앞에서 쏘아도 한 발에 쓰러집니다.", 3.4, false, _found(p))
 

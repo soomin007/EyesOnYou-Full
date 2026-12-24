@@ -579,6 +579,8 @@ func flip_torch() -> void:
 func on_shot() -> void:
 	marks.ring(host.player.global_position + Vector2(0.0, -30.0), NightRules.HEAR_SHOT)
 	skills.shot(aim)
+	if stolen != null:
+		stolen.on_shot(host.player.global_position)
 
 # 폭발물이 터졌다(Grenade).
 func on_blast(at: Vector2) -> void:

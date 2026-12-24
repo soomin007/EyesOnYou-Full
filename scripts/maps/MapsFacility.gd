@@ -369,12 +369,13 @@ static func _server_switchroom() -> Dictionary:
 # 막3 전투 풀(s6)의 4번째 선택지. datacenter/server_hall과 같은 적, 핵심부 접근 복도.
 # (??? 진실 분기가 항상 보이도록 RouteData에서 hidden을 s6 guaranteed로 둠.)
 # 통제 회랑 · 방 체인 3방(2026-08-18 배치 2): 통제실 접근 검증 동선 그대로
-# 모니터 전실(시선 거짓 학습) → 통제 회랑 본실(원형 계승 · 위장+시선 거짓) →
+# 불이 꺼진 모니터 전실(빈 윤곽) → 통제 회랑 본실(원형 계승 · 위장+시선 거짓) →
 # 검증 게이트(clear 존 = "누가 진짜인지 가려내며 정리"의 절정). 목표 합산 90~120s.
 static func _control_corridor() -> Dictionary:
 	return {"segments": [_control_anteroom(), _control_main(), _control_checkgate()]}
 
-# 방1 · 모니터 전실. 시선 거짓 1기 · "저 경비는 이상하다"를 처음 배우는 곳.
+# 방1 · 모니터 전실. 불이 꺼진 방이다. 누군가 VEIL 이 그은 윤곽을 떼어다 빈자리에 세워 두었다(NightStolen).
+# 거짓은 첫 만남에 하나, 둘째와 셋째에 셋씩 선다. 거짓을 찢으면 그 주인을 VEIL 이 겨눠 주고, 앞에서도 한 발에 쓰러진다.
 static func _control_anteroom() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
@@ -396,6 +397,7 @@ static func _control_anteroom() -> Dictionary:
 				{"x": 1320.0, "start": Vector2(1480.0, 600.0)},
 			],
 			"crew": [2, 3, 4],
+			"tough": 5,               # 거짓을 찢지 않고 앞에서 쏘면 다섯 발이다. 사격 강화를 둘 익힌 요원도 세 발이 들어서, 찢는 쪽이 언제나 싸다
 			# 벽에 구워 넣은 감시 화면. 켜진 화면의 양 끝이 곧 빛의 양 끝이고, 사이사이의 어두운 틈에는 화면이 없거나 꺼져 있다.
 			"lamps": [
 				{"act": 0, "pos": Vector2(438.0, 388.0), "reach": 202.0, "foot": 600.0, "bare": false, "screen": true},
@@ -407,22 +409,26 @@ static func _control_anteroom() -> Dictionary:
 				# ① 몸 없는 윤곽과 윤곽 없는 몸을 한눈에 본다. 주인은 등을 돌리고 있어 안전하다.
 				{"act": 0, "pos": Vector2(470.0, 600.0), "face": -1, "post": true, "forged": true, "of": [1]},
 				{"act": 0, "pos": Vector2(780.0, 600.0), "face": 1, "post": true},
-				# ② 화면 앞에 거짓 둘이 마주 서 있고, 두 주인은 빛이 끝나는 바로 뒤의 어둠에서 이쪽을 지켜본다.
-				{"act": 1, "pos": Vector2(1145.0, 600.0), "face": 1, "post": true, "forged": true, "of": [4]},
-				{"act": 1, "pos": Vector2(1225.0, 600.0), "face": -1, "post": true, "forged": true, "of": [5]},
+				# ② 화면 앞에 거짓 셋이 서 있다. 주인 둘은 빛이 끝나는 바로 뒤에 있어서, 거짓을 꿰뚫은 총알이 앞사람까지 쓰러뜨린다.
+				#    발판 위의 하나는 화면 앞 밝은 바닥(895~979)에 들어선 요원을 본다. 윤곽이 없는 동안은 겨눌 수 없으므로 거짓부터 찢어야 한다.
+				#    맨 뒤의 거짓이 이 사람 것이다. 앞의 거짓이면 손전등이 그쪽으로 들려서 남은 거짓을 비추지 못한다.
+				{"act": 1, "pos": Vector2(1090.0, 600.0), "face": 1, "post": true, "forged": true, "of": [5]},
+				{"act": 1, "pos": Vector2(1160.0, 600.0), "face": -1, "post": true, "forged": true, "of": [6]},
+				{"act": 1, "pos": Vector2(1230.0, 600.0), "face": -1, "post": true, "forged": true, "of": [7]},
 				{"act": 1, "pos": Vector2(1318.0, 600.0), "face": -1, "post": true},
 				{"act": 1, "pos": Vector2(1376.0, 600.0), "face": -1, "post": true},
-				# ③ 거짓 셋이 한 줄로 서 있고 주인 셋은 더 뒤의 어둠에 있다. 찢는 총소리가 셋을 부른다.
-				{"act": 2, "pos": Vector2(1760.0, 600.0), "face": -1, "post": true, "forged": true, "of": [9]},
-				{"act": 2, "pos": Vector2(1830.0, 600.0), "face": -1, "post": true, "forged": true, "of": [10]},
-				{"act": 2, "pos": Vector2(1900.0, 600.0), "face": -1, "post": true, "forged": true, "of": [11]},
+				{"act": 1, "pos": Vector2(1290.0, 448.0), "face": -1, "post": true},
+				# ③ 거짓 셋이 한 줄로 서 있고 주인 셋은 더 뒤의 어둠에 있다. 바닥의 둘은 거짓을 꿰뚫은 총알이 닿지 않는 데에 있다가 총소리를 듣고 달려온다.
+				{"act": 2, "pos": Vector2(1760.0, 600.0), "face": -1, "post": true, "forged": true, "of": [11]},
+				{"act": 2, "pos": Vector2(1830.0, 600.0), "face": -1, "post": true, "forged": true, "of": [12]},
+				{"act": 2, "pos": Vector2(1900.0, 600.0), "face": -1, "post": true, "forged": true, "of": [13]},
 				{"act": 2, "pos": Vector2(1850.0, 446.0), "face": -1, "range": 30.0},
-				{"act": 2, "pos": Vector2(2005.0, 600.0), "face": -1, "post": true},
-				{"act": 2, "pos": Vector2(2070.0, 600.0), "face": -1, "range": 30.0},
+				{"act": 2, "pos": Vector2(2055.0, 600.0), "face": -1, "post": true},
+				{"act": 2, "pos": Vector2(2125.0, 600.0), "face": -1, "post": true},
 			],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1405, 430.0)],   # 두 주인의 머리 위에 있는 발판
+			"xp_orbs":    [Vector2(1405, 430.0)],   # 발판 위에 선 경비의 등 뒤
 			"hp_pickups": [],
 		},
 		"spikes": [],
