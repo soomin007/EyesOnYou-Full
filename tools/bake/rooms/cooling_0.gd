@@ -62,7 +62,7 @@ func zones() -> Dictionary:
 
 func beams() -> Array:
 	return [
-		{"name": "cell", "from": Vector3(1330.0, 352.0, -322.0), "to": Vector3(1236.0, 600.0, -150.0), "wide": 9.0, "stop": -330.0, "fog": 0.0240, "fog_lights": G.CELL, "order": [[-150.0, 1.0]]},
+		{"name": "cell", "from": Vector3(1330.0, 352.0, -322.0), "to": Vector3(1236.0, 600.0, -150.0), "wide": 9.0, "stop": -330.0, "fog": 0.0240, "fog_lights": G.CELL, "behind": -150.0, "eye": 1283.0, "order": [[-150.0, 1.0]]},
 		# 송풍실의 유리에 비친 형광등. 유리는 그릴 것이 없어서, 유리가 선 깊이에 곧은 빛줄기를 비스듬히 걸쳐 놓는다. 창틀이 그 위에 그려져 유리에 비친 것으로 읽힌다
 		{"name": "glint", "from": GLINT[0], "to": GLINT[1], "wide": 5.0, "near": HOUSE + 12.0, "stop": HOUSE - 10.0, "behind": HOUSE - 30.0, "fog": 0.0300, "fog_lights": G.GLINT, "order": [[HOUSE - 20.0, 1.0]], "soft": [4.0, 70.0, 8.0]},
 	]

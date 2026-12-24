@@ -97,12 +97,12 @@ func zones() -> Dictionary:
 	}
 
 func beams() -> Array:
-	var out: Array = [{"name": "leak", "from": Vector3(1080.0, 150.0, BOARD_Z), "to": Vector3(1000.0, GROUND, -62.0), "wide": 11.0, "fog_lights": G.LEAK, "order": [[BACK - 40.0, 1.0]]}]
+	var out: Array = [{"name": "leak", "from": Vector3(1080.0, 150.0, BOARD_Z), "to": Vector3(1000.0, GROUND, -62.0), "wide": 11.0, "fog_lights": G.LEAK, "behind": BACK - 40.0, "eye": 1040.0, "order": [[BACK - 40.0, 1.0]]}]
 	# 작업등의 빛줄기는 등과 같은 깊이에 둔다. 안개의 빛으로 벽 그림에 함께 구우면 빛줄기만 벽의 깊이로 밀려 등 밑에서 벗어난다
 	for i in range(1, HOOKS.size() - 1):
 		var at: Vector3 = _lamp(i)
 		if float(HANG[i][1]) > 0.0:
-			out.append({"name": "work_%d" % i, "from": at, "to": Vector3(at.x, GROUND, at.z), "wide": 60.0, "fog_lights": G.LAMP, "order": [[at.z, 1.0]]})
+			out.append({"name": "work_%d" % i, "from": at, "to": Vector3(at.x, GROUND, at.z), "wide": 60.0, "fog_lights": G.LAMP, "behind": at.z, "eye": at.x, "order": [[at.z, 1.0]]})
 	return out
 
 # 줄에서 내려온 작업등이 있는 자리
