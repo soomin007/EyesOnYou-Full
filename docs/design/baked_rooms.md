@@ -292,7 +292,7 @@ func build(kit: RefCounted) -> void:
 | 2 | `gauntlet_0`, `gauntlet_1`, `gauntlet_2` | 2600, 3400, 3000 x 720 | 새 그림 |
 | 3 | `datacenter_0` (싸움터) | 1920 x 900 | 예전 그림 |
 | 3 | `server_hall_0`, `server_hall_1`, `server_hall_2` | 2400, 4800, 2600 x 720 | 예전 그림 |
-| 3 | `control_corridor_0`, `control_corridor_1`, `control_corridor_2` | 2400, 4400, 2800 x 720 | 예전 그림 |
+| 3 | `control_corridor_0`, `control_corridor_1`, `control_corridor_2` | 2400, 4400, 2800 x 720 | 새 그림 |
 | 3 | `lab_0` (싸움터) | 2200 x 1300 | 예전 그림(뼈대 있음) |
 | 3 | `hidden_0` | 4400 x 720 | 예전 그림 |
 | 4 | `scanner_sweep_0` | 6600 x 720 | 예전 그림 |
