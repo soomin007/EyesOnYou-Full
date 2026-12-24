@@ -6,9 +6,11 @@ extends StageModule
 #
 #   "night": {
 #     "acts":   [{"x": 여기를 지나면 그 만남이 시작된다, "start": 쓰러지면 다시 서는 자리}],
-#     "lamps":  [{"act", "pos", "reach": 바닥에 고인 빛의 반너비, "foot": 빛이 닿는 바닥, "bare": 구운 그림에 없는 등이라 직접 그린다}],
+#     "lamps":  [{"act", "pos", "reach": 바닥에 고인 빛의 반너비, "foot": 빛이 닿는 바닥, "bare": 구운 그림에 없는 등이라 직접 그린다,
+#                 "screen": 등이 아니라 벽을 덮은 화면이다. "top" 과 "aim" 은 NightScreen 에 적혀 있다}],
 #     "guards": [{"act", "pos", "face", "post", "range",
-#                 "lantern": 손전등을 늘 켜고 다닌다, "unseen": VEIL 이 못 본다, "forged": 남이 그려 넣은 거짓 윤곽}],
+#                 "lantern": 손전등을 늘 켜고 다닌다, "unseen": VEIL 이 못 본다, "forged": 남이 그려 넣은 거짓 윤곽,
+#                 "of": 그 거짓이 누구의 윤곽인가. 주인들의 순서를 적는다(NightStolen)}],
 #     "jammer": {"act", "pos"},     VEIL 을 끊는 방해 장치. 없어도 된다
 #     "crew":   [첫 만남에서 들켰을 때 달려오는 증원의 수, 둘째 만남, ...]     적지 않으면 NightRules.CREW 다
 #     "tough":  마주 보고 쏠 때 방탄조끼가 버티는 몫. 적지 않으면 3 이다. 사격 강화는 한 발에 둘을 깎는다
@@ -41,6 +43,7 @@ var skills: NightSkills = NightSkills.new(self)
 var aim: VeilAim = null
 var torch: NightTorch = null         # 요원의 손전등
 var marks: NightMarks = null
+var stolen: NightStolen = null       # 주인이 따로 있는 거짓 윤곽
 var now: int = 0                     # 지금 만남
 var falls: int = 0                   # 쓰러진 횟수
 var clock: float = 0.0               # 방에 들어와 지난 시간. 끝 화면에 적는다
@@ -90,7 +93,7 @@ func ready_room() -> void:
 			_told[str(key)] = true
 	shafts = NightShafts.hang(host, _plan.get("shafts", []))
 	for d in _plan.get("lamps", []):
-		lamps.append(NightLamp.hang(host, d))
+		lamps.append(NightScreen.hang_wide(host, d) if d.has("screen") else NightLamp.hang(host, d))
 	_lines = host.dark._build_lines()
 	host.add_child(_lines)
 	if BakedRoom.live == null:
@@ -121,6 +124,7 @@ func open_room() -> bool:
 	_downed.fill(false)
 	for i in all.size():
 		_post(i)
+	stolen = NightStolen.lay(self, all)
 	_plant()
 	skills.reset(host.player as Player)
 	_keep(host.player as Player)
@@ -301,6 +305,8 @@ func tick(delta: float) -> void:
 	_carry(p, delta)
 	_light_bodies(p, delta)
 	_find_bodies(p)
+	if stolen != null:
+		stolen.tick(delta, p)
 	_tear(p, delta)
 	_lead_camera(p, delta)
 	_score(delta)
@@ -308,6 +314,8 @@ func tick(delta: float) -> void:
 	if not _falling:
 		_step_acts(p)
 		_open_door(p, delta)
+		if stolen != null:
+			stolen.speak(p)
 		_speak(p, delta)
 
 # 요원의 자리에서부터 퍼져 나가며 바닥과 발판의 끝, 적의 윤곽을 긋는다.
@@ -407,6 +415,7 @@ func _light_bodies(p: Player, delta: float) -> void:
 
 # 쓰러진 경비를 다른 경비가 찾아낸다. 빛 속에 누워 있으면 멀리서도 보이고, 어둠 속이면 발에 걸릴 만큼 가까워야 보인다.
 # 찾아낸 경비는 손전등을 켜고 그 자리로 가서 둘러본다. 그래서 어디에서 쓰러뜨리느냐가 다음 경비를 바꾼다.
+# 총소리가 난 자리로 달려오는 경비("haste", NightStolen)는 쓰러진 동료를 보아도 멈추지 않는다.
 func _find_bodies(p: Player) -> void:
 	for i in _bodies:
 		if _found.has(i) or not is_instance_valid(_bodies[i]):
@@ -414,7 +423,7 @@ func _find_bodies(p: Player) -> void:
 		var at: Vector2 = (_bodies[i] as Node2D).global_position + Vector2(0.0, -7.0)
 		var bright: bool = lit_at(at, p) >= 0.5
 		for e in living():
-			if e.senses.engaged() or e.senses.noticing() or not e.senses.sees_spot(at):
+			if e.senses.engaged() or e.senses.noticing() or e.has_meta("haste") or not e.senses.sees_spot(at):
 				continue
 			if not bright and absf(at.x - e.global_position.x) > STUMBLE:
 				continue
@@ -582,6 +591,8 @@ func flip_torch() -> void:
 func on_shot() -> void:
 	marks.ring(host.player.global_position + Vector2(0.0, -30.0), NightRules.HEAR_SHOT)
 	skills.shot(aim)
+	if stolen != null:
+		stolen.on_shot(host.player.global_position)
 
 # 폭발물이 터졌다(Grenade).
 func on_blast(at: Vector2) -> void:
@@ -589,7 +600,7 @@ func on_blast(at: Vector2) -> void:
 
 func on_lamp_broken(l: NightLamp) -> void:
 	marks.ring(Vector2(l.global_position.x, l.foot - 20.0), NightRules.HEAR_LAMP)
-	if not NightRules.trial and not _saying.is_empty() and _saying[0] == "lamp":
+	if not NightRules.trial and not _saying.is_empty() and _saying[0] in ["lamp", "screen"]:
 		_take_back(true)             # 말한 대로 했다. 경비가 살피러 온다는 말이 제때 나오게 자리를 비운다
 
 # 마주 보고 쏜 총알을 경비의 방탄조끼가 버텼다.
@@ -760,7 +771,7 @@ const TRIES: int = 3                 # 읽을 새가 없었어도 이만큼 띄�
 const HELLO: float = 4.5             # 방에 들어서며 하는 첫 말이 떠 있는 시간(StageVeilBeats)
 const BACK_TURNED: String = "경비가 이쪽에 등을 돌리고 있습니다. 바짝 붙어서 쏘면 아무도 듣지 못합니다."
 # 한 번 배우면 다른 어두운 방에서도 그대로 쓰는 것. 들은 것을 GameState.night_told 에 적고, 판을 저장할 때 함께 저장한다.
-const LESSONS: Array[String] = ["dark", "first", "seek", "lamp", "steps", "plate", "body", "call", "alarm", "gap", "cut", "jam"]
+const LESSONS: Array[String] = ["dark", "first", "seek", "lamp", "screen", "steps", "plate", "body", "call", "alarm", "gap", "cut", "jam"]
 
 # 방에 들어서며 하는 첫 말. 처음 들어온 어두운 방이면 VEIL 이 여기서 무엇을 해 주는지도 이어서 말한다. 밝은 방이면 그대로 돌려준다.
 func greet(line: String) -> String:
@@ -871,10 +882,12 @@ func _speak(p: Player, delta: float) -> void:
 	if _hush > 0.0:
 		return
 	for e in living():
-		if e.senses.seeking() and p.global_position.distance_to(e.global_position) < 520.0:
+		if e.senses.seeking() and not e.has_meta("haste") and p.global_position.distance_to(e.global_position) < 520.0:
 			_say("seek", "경비가 소리를 듣고 살피러 옵니다. 그 자리에서 비키십시오.", 3.2)
 			return
-	if aim.target is NightLamp:
+	if aim.target is NightScreen:
+		_say("screen", "저 화면을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다.", 3.2)
+	elif aim.target is NightLamp:
 		_say("lamp", "저 전등을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다.", 3.2)
 	elif (now >= 2 or not NightRules.trial) and marks.hears_steps():
 		_say("steps", "발소리는 들리는데 제 눈에는 안 보입니다. 손전등으로 비춰 주십시오.", 4.2)
