@@ -62,6 +62,8 @@ def godot_job(name: str, scene: str, env_extra: dict, tmp: Path, timeout: int, *
     n_err = sum("SCRIPT ERROR" in ln for ln in bad)
     ok = rc == 0 and n_err == 0 and not any("FAIL" in ln and "fails=0" not in ln and "0 FAIL" not in ln for ln in bad)
     known = [ln.strip() for ln in log.splitlines() if "[AUDIT] KNOWN" in ln]
+    # 재지 못하고 넘어간 항목도 적는다. 감사가 앞 단계에 갇혀 뒤를 통째로 건너뛴 것을 하루 동안 통과로만 알고 있었다(2026-12-24).
+    known += [ln.strip()[:150] for ln in log.splitlines() if "[AUDIT] SKIP" in ln]
     detail = "\n      ".join(known if ok else bad[:14]) or ("" if ok else log[-900:])
     return name, ok, detail, time.time() - t0
 

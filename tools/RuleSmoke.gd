@@ -367,7 +367,14 @@ func _rival_p1p2_case() -> void:
 		GameState.player_hp = GameState.effective_max_hp()
 		p.set("clear_protect", false)
 		p.set("invuln", 0.0)
+		sw.low_band = false
+		sw.call("_begin_pass")
+		var gap_high: float = float(sw.get("_second_t"))
 		sw.low_band = true
+		sw.call("_begin_pass")
+		# 이단 점프 한 번으로 바닥의 경계 위에 머무는 시간은 0.64초다. 그 사이에 벽 둘이 다 지나가면 두 박자가 아니다.
+		_check("바닥에서는 두 번째 벽이 늦게 와서 한 번 뛰어서는 다 넘지 못한다",
+			is_equal_approx(gap_high, RivalSweep.SECOND_WALL_DELAY) and float(sw.get("_second_t")) > 0.64 + 0.3, "발판 %.2f 바닥 %.2f" % [gap_high, float(sw.get("_second_t"))])
 		sw.from_left = true
 		sw.phase = "sweep"
 		sw.set("_second_t", -1.0)
@@ -389,7 +396,7 @@ func _rival_p1p2_case() -> void:
 		sw.set("_second_x", 1200.0)
 		sw.set("_hit_done", false)
 		sw.call("_check_player")
-		_check("0.45s 뒤 두 번째 벽 판정", kinds.size() == 3 and str(kinds[2]) == "second", "kinds=%s" % str(kinds))
+		_check("두 번째 벽 판정", kinds.size() == 3 and str(kinds[2]) == "second", "kinds=%s" % str(kinds))
 		p.set("invuln", 0.0)
 		sw.wall_x = 1200.0
 		sw.set("_second_x", NAN)
