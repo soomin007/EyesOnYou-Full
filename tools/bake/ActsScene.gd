@@ -1,0 +1,405 @@
+extends "res://tools/bake/TitleScene.gd"
+
+# 막의 첫 그림 다섯 장의 3D 장면. tools/bake/acts.py 가 TitleBake.gd 로 굽고, 게임에서는 scripts/ui/ActBaked.gd 가 그린다.
+# 무엇이 어디에 있는지는 예전 그림(scripts/ui/ActScene.gd)을 따른다. 요원과 저장고는 타이틀의 것을 그대로 가져다 쓴다.
+#
+# z 가 0 인 면의 좌표가 곧 화면(1280x720)의 자리다. 요원이 그 면에 서고, 눈은 거기서 1300 떨어져 있다. 그 면에서 1m 는 117 이다.
+# 눈의 자리(VIEW)는 막마다 다르다. 지평선과 소실점이 거기에 온다.
+
+const VIEW: Array[Vector2] = [Vector2(640.0, 500.0), Vector2(720.0, 430.0), Vector2(760.0, 400.0), Vector2(956.0, 430.0), Vector2(900.0, 452.0)]
+
+const MACHINE := Color(0.062, 0.068, 0.066)
+
+var act: int = 0
+var phase: int = -1              # 환풍기 날개가 선 각도. 음수면 날개가 없다
+var who: int = 1                 # 0 아무도 없음, 1 요원, 2 라이벌. 1 과 0 을 따로 구워 그림자의 몫을 뽑는다
+
+func build(kit: RefCounted) -> void:
+	k = kit
+	p = Parts.new(kit)
+	st = Street.new(kit)
+	eye = VIEW[act]
+	s = Night.new(kit, 600.0 + eye.y - Kit.REST.y)
+	match act:
+		0: _alley()
+		1: _fan_room()
+
+# 사람을 세운다. at_ 은 두 발 사이의 땅, tall 은 키(px), turn 은 몸이 왼쪽으로 돌아선 각도, head 는 고개가 거기서 더 돌아간 각도다.
+func _person(at_: Vector3, tall: float, turn: float, head: float, glow: float = 3.4) -> void:
+	var q: float = tall / TALL
+	feet = at_
+	size_ = 3.62 * q
+	look = turn
+	head_turn = head
+	body_mid = at_ + Vector3(0.0, -100.0, -10.0) * q
+	body_half = Vector3(58.0, 108.0, 56.0) * q
+	_as("who", _agent)
+
+const TALL: float = 197.0        # 배율이 3.62 일 때 요원의 키
+
+func _body(glow: float = 3.4) -> void:
+	if who != 0:
+		super(glow)
+
+# 한 화면 안에서 위치를 화면의 자리로 적을 때 쓴다
+func _x(x: float, z: float) -> float:
+	return at(x, 0.0, z).x
+
+func _y(y: float, z: float) -> float:
+	return at(0.0, y, z).y
+
+func _paint(tint: Color, wear: float = 0.5, sheen: float = 0.0) -> Dictionary:
+	return {"tint": tint, "wear": wear, "b": Vector4(sheen, 0.0, 0.0, 0.0), "r": 1.0}
+
+# ── 1막. 담장 앞 골목 ─────────────────────────────────────
+# 저장고 단지의 담 밖이다. 담 너머로 저장고가 올려다보이고, 길가의 등 하나가 담과 쪽문과 젖은 길을 비춘다.
+
+const WALL: float = -400.0       # 담의 앞면
+const PAVE: float = 650.0        # 담 밑의 보도
+const ROAD: float = 662.0
+const KERB: float = -236.0
+
+func _alley() -> void:
+	yard = 545.0                 # 눈보다 1.4m 아래. 단지는 1m 가 32 다
+	tank = Vector3(_x(1046.0, -3700.0), 0.0, -3700.0)
+	tank_top = yard - 1406.0
+	beacon_up = 352.0
+	decks = [tank_top, yard - 985.0, yard - 594.0, yard - 202.0]
+	_as("sky", _alley_sky)
+	_as("yard", _alley_works)
+	_as("yard", _tank)
+	_as("near", _alley_wall)
+	_as("near", _alley_gate)
+	_as("near", _alley_pipes)
+	_as("near", _alley_road)
+	_as("near", _alley_lamp)
+	_person(Vector3(808.0, ROAD, 0.0), 205.0, -10.0, -34.0)
+	st.skylight(-2300.0, 3200.0, 300.0, 0.10, {"group": G.SKY})
+	k.rect_light(Vector3(tank.x, -4200.0, -1500.0), Vector3(2600.0, 0.0, 0.0), Vector3(0.0, 500.0, 1200.0), Vector3(0.0, 0.92, -0.39), Color(0.52, 0.70, 1.0), 1.3, 70.0, 89.0, G.SWEEP)
+	s.moonlight(Vector3(640.0, 560.0, 0.0), Vector3(-0.74, -0.46, -0.50), 1.0, G.MOON)
+	s.moonlight(Vector3(808.0, 560.0, 0.0), Vector3(-0.80, -0.34, -0.66), 3.0, G.RIM)
+	s.moonlight(Vector3(808.0, 560.0, 0.0), Vector3(0.74, -0.34, -0.62), 8.0, G.RIM, SODIUM)
+	s.moonlight(Vector3(tank.x, 0.0, tank.z), Vector3(-0.86, -0.46, 0.24), 0.30, G.SWEEP)
+
+func _alley_sky() -> void:
+	s.sky({"horizon": 500.0, "clouds": 0.62, "reach": 150.0, "x0": -80.0, "x1": 1360.0, "y0": -120.0, "y1": 620.0,
+		"top": Color(0.0028, 0.0058, 0.0108), "low": Color(0.0105, 0.0190, 0.0300), "glow": Color(0.0210, 0.0120, 0.0050)})
+	s.city(-60.0, 1340.0, 512.0, 96.0, 226.0, 0.955, {"seed": 31, "lit": 0.10, "power": 0.16, "haze": 0.56})
+	s.works(300.0, 820.0, 512.0, 210.0, 0.90, {"seed": 703, "haze": 0.42})
+
+func _alley_works() -> void:
+	k.block(Vector3(-9000.0, yard, -9000.0), Vector3(12000.0, yard + 20.0, -520.0), Kit.M.ASPHALT, {"tint": Color(0.080, 0.080, 0.082), "b": Vector4(0.9, 0.5, 0.6, 0.5), "seed": 12, "takes": true})
+	_chimney(_x(845.0, -3500.0), _y(120.0, -3500.0), -3500.0, 32.0)
+	_chimney(_x(879.0, -3900.0), _y(158.0, -3900.0), -3900.0, 34.0)
+	# 담 위로 머리만 보이는 건물. [화면의 왼쪽, 오른쪽, 지붕의 화면 y, 깊이, 콘크리트인가]
+	for e in [[704.0, 806.0, 314.0, -3150.0, 0], [806.0, 868.0, 352.0, -2700.0, 1], [894.0, 916.0, 246.0, -4300.0, 0], [560.0, 676.0, 362.0, -3600.0, 1], [1196.0, 1330.0, 336.0, -2850.0, 0]]:
+		_shed(e)
+	_high_pipes()
+	# 단지 안의 가로등. 담 위로 머리와 빛무리만 보인다
+	for e in [[776.0, 366.0, -1950.0, 1.0], [1216.0, 372.0, -2050.0, -1.0], [610.0, 380.0, -2600.0, 1.0]]:
+		var z: float = float(e[2])
+		st.lamp_post(_x(float(e[0]), z), yard, z, float(e[3]), {"power": 5200.0, "group": G.YARD, "col": SODIUM, "h": yard - _y(float(e[1]), z)})
+	for e in [[-368.0, 850.0, -330.0, 760.0, 9000.0], [-61.0, 940.0, 20.0, 560.0, 11000.0], [247.0, 850.0, 330.0, 760.0, 9000.0]]:
+		var v := Vector3(tank.x + float(e[0]), yard - 20.0, tank.z + float(e[1]))
+		p.flood(v, Vector3(tank.x + float(e[2]), tank_top + float(e[3]), tank.z + 300.0), Vector2(26.0, 18.0), float(e[4]), 22.0, 62.0, G.YARD, SODIUM)
+
+func _shed(e: Array) -> void:
+	var z: float = float(e[3])
+	var x0: float = _x(float(e[0]), z)
+	var x1: float = _x(float(e[1]), z)
+	var top: float = _y(float(e[2]), z)
+	var hard: bool = int(e[4]) == 0
+	k.block(Vector3(x0, top, z - 260.0), Vector3(x1, yard, z), Kit.M.CONCRETE if hard else Kit.M.TIN, {"tint": CONC * 0.62 if hard else Color(0.075, 0.084, 0.086), "b": Vector4(0.0, 0.0, 0.8, 0.6) if hard else Vector4(60.0, 90.0, 0.6, 0.8), "wear": 0.6})
+	k.block(Vector3(x0 - 5.0, top - 6.0, z - 264.0), Vector3(x1 + 5.0, top, z + 6.0), Kit.M.PAINT, {"tint": Color(0.06, 0.064, 0.068)})
+	var d: RandomNumberGenerator = st.dice(Vector3(x0, top, z))
+	if x1 - x0 > 160.0:
+		st.roof_unit(lerpf(x0, x1, d.randf_range(0.3, 0.7)), top - 6.0, z - 150.0, {"w": 70.0, "h": 38.0, "fans": 1})
+	var x: float = x0 + 22.0
+	while x < x1 - 30.0:
+		if d.randf() < 0.74:
+			var on_: bool = d.randf() < 0.30
+			k.block(Vector3(x, top + 26.0, z - 2.0), Vector3(x + 20.0, top + 52.0, z + 1.0), Kit.M.GLOW if on_ else Kit.M.PANE, {"tint": Color(1.0, 0.56, 0.22), "b": Vector4(0.30, 0.0, 0.0, 0.0)} if on_ else {"tint": Color(0.03, 0.035, 0.04), "b": Vector4(0.0, 0.0, 0.6, 1.0)})
+		x += d.randf_range(32.0, 66.0)
+
+# 저장고의 옆구리에서 나와 오른쪽 건물로 건너가는 관다리
+func _high_pipes() -> void:
+	var z: float = tank.z + 230.0
+	var y: float = yard - 850.0
+	var x0: float = tank.x + 470.0
+	var dark := Color(0.075, 0.080, 0.084)
+	for e in [[0.0, 15.0], [34.0, 10.0]]:
+		k.bar(Kit.S.CYL, Vector3(x0, y - float(e[1]), z + float(e[0])), Vector3(x0 + 1500.0, y - float(e[1]), z + float(e[0])), float(e[1]), float(e[1]), Kit.M.PAINT, {"tint": Color(0.120, 0.118, 0.110), "wear": 0.6, "b": Vector4(1.0, 0.0, 0.0, 1.0)})
+	for y1 in [y + 5.0, y + 76.0]:
+		p.beam(Vector3(x0 + 40.0, y1, z + 46.0), Vector3(x0 + 1500.0, y1, z + 46.0), 6.0, 7.0, dark)
+	for i in 10:
+		var x: float = x0 + 40.0 + 140.0 * float(i)
+		k.bar(Kit.S.BOX, Vector3(x, y + 7.0, z + 46.0), Vector3(x + 70.0, y + 74.0, z + 46.0), 4.0, 3.0, Kit.M.PAINT, {"tint": dark})
+		k.bar(Kit.S.BOX, Vector3(x + 70.0, y + 74.0, z + 46.0), Vector3(x + 140.0, y + 7.0, z + 46.0), 4.0, 3.0, Kit.M.PAINT, {"tint": dark})
+	p.lattice(x0 + 360.0, y + 80.0, yard, z - 10.0, z + 46.0, 28.0, 60.0, dark)
+
+# 문이 난 자리
+func _gate() -> Rect2:
+	var x: float = _x(1046.0, WALL)
+	return Rect2(x, PAVE - 238.0, 114.0, 238.0)
+
+func _alley_wall() -> void:
+	var top: float = _y(396.0, WALL)
+	var d: RandomNumberGenerator = st.dice(Vector3(41.0, top, WALL))
+	st.wall_with(-1500.0, 3000.0, top, ROAD + 40.0, WALL, Kit.M.CONCRETE, {"tint": CONC * 0.94, "b": Vector4(268.0, 150.0, 0.62, 0.42), "wear": 0.7, "r": 1.6, "seed": 17, "takes": true}, [_gate()], 46.0)
+	k.block(Vector3(-1500.0, top - 15.0, WALL - 56.0), Vector3(3000.0, top, WALL + 10.0), Kit.M.CONCRETE, {"tint": CONC * 0.66, "b": Vector4(536.0, 0.0, 0.9, 0.6), "wear": 0.8, "r": 2.0, "takes": true})
+	# 담을 붙드는 벽기둥. 사이가 고르지 않다
+	for x in [-330.0, 214.0, 612.0, 1010.0, 1562.0, 1890.0]:
+		k.block(Vector3(float(x) - 19.0, top, WALL), Vector3(float(x) + 19.0, PAVE, WALL + 13.0), Kit.M.CONCRETE, {"tint": CONC * 0.80, "b": Vector4(0.0, 0.0, 0.9, 0.7), "wear": 0.7, "r": 2.0, "seed": 5, "takes": true})
+	k.block(Vector3(-1500.0, PAVE - 22.0, WALL), Vector3(_gate().position.x - 10.0, PAVE, WALL + 7.0), Kit.M.CONCRETE, {"tint": CONC * 0.70, "b": Vector4(536.0, 0.0, 0.9, 0.7), "wear": 0.8, "takes": true})
+	k.block(Vector3(_gate().end.x + 10.0, PAVE - 22.0, WALL), Vector3(3000.0, PAVE, WALL + 7.0), Kit.M.CONCRETE, {"tint": CONC * 0.70, "b": Vector4(536.0, 0.0, 0.9, 0.7), "wear": 0.8, "takes": true})
+	for e in [[470.0, 420.0, 60.0, 110.0], [752.0, 420.0, 44.0, 90.0], [1108.0, 410.0, 40.0, 120.0], [1470.0, 420.0, 60.0, 130.0], [84.0, 420.0, 70.0, 120.0]]:
+		k.mark(Kit.K.RUN, Vector3(float(e[0]), float(e[1]) + 40.0, WALL), Vector2(float(e[2]), float(e[3])), Kit.F.WALL, Color(0.055, 0.052, 0.046), 0.6, Vector4(9.0, 0.0, 0.0, 0.0))
+	for e in [[560.0, 560.0, 90.0, 80.0, 0.4], [1424.0, 540.0, 80.0, 90.0, 0.7]]:
+		k.mark(Kit.K.CRACK, Vector3(float(e[0]), float(e[1]), WALL), Vector2(float(e[2]), float(e[3])), Kit.F.WALL, Color(0.04, 0.04, 0.04), 0.8, Vector4(float(e[4]), 0.0, 0.0, 0.0))
+	k.mark(Kit.K.DAMP, Vector3(900.0, PAVE - 40.0, WALL), Vector2(1400.0, 70.0), Kit.F.WALL, Color(0.05, 0.05, 0.045), 0.6)
+	# 감긴 철조망. 비스듬히 기운 고리를 하나씩 겹쳐 놓고, 말뚝과 철선이 붙든다
+	var wire: Dictionary = {"tint": Color(0.150, 0.155, 0.158), "b": Vector4(0.3, 0.0, 0.0, 0.0)}
+	var mid: float = WALL - 24.0
+	var x: float = -700.0
+	while x < 2300.0:
+		var r: float = d.randf_range(30.0, 36.0)
+		var lean: float = d.randf_range(22.0, 46.0) * (1.0 if d.randf() > 0.22 else -1.0)
+		k.put(Kit.S.TUBE, Vector3(x, top - 19.0 - r, mid), Vector3(r, 1.3, r), Kit.M.GALV, wire.merged({"quat": Quaternion(Vector3.UP, deg_to_rad(lean)) * Quaternion(Vector3.FORWARD, PI * 0.5 + d.randf_range(-0.10, 0.10)), "a": Vector4(2.6, 0.0, 0.0, 0.0)}))
+		x += d.randf_range(17.0, 31.0)
+	for y in [top - 34.0, top - 72.0]:
+		k.bar(Kit.S.CYL, Vector3(-700.0, y, mid), Vector3(2300.0, y, mid), 1.2, 1.2, Kit.M.GALV, wire)
+	for e in [-420.0, -150.0, 170.0, 402.0, 700.0, 934.0, 1220.0, 1455.0, 1716.0, 2020.0]:
+		k.bar(Kit.S.BOX, Vector3(float(e), top - 96.0, mid), Vector3(float(e), top - 10.0, mid), 3.4, 3.4, Kit.M.PAINT, _paint(Color(0.075, 0.080, 0.082), 0.7))
+
+# 담에 난 쇠문. 문틀과 차양이 있고, 위쪽 창에 살이 있다
+func _alley_gate() -> void:
+	var g: Rect2 = _gate()
+	var x0: float = g.position.x
+	var x1: float = g.end.x
+	var y0: float = g.position.y
+	var frame := Color(0.070, 0.078, 0.078)
+	var leaf := Color(0.098, 0.112, 0.108)
+	for e in [[x0 - 9.0, x0 + 7.0], [x1 - 7.0, x1 + 9.0]]:
+		k.block(Vector3(float(e[0]), y0 - 9.0, WALL - 24.0), Vector3(float(e[1]), PAVE, WALL + 6.0), Kit.M.PAINT, _paint(frame, 0.6))
+	k.block(Vector3(x0 - 9.0, y0 - 9.0, WALL - 24.0), Vector3(x1 + 9.0, y0 + 7.0, WALL + 6.0), Kit.M.PAINT, _paint(frame, 0.6))
+	var z: float = WALL - 14.0
+	k.block(Vector3(x0 + 7.0, y0 + 7.0, z - 8.0), Vector3(x1 - 7.0, PAVE - 3.0, z), Kit.M.PAINT, {"tint": leaf, "wear": 0.66, "seed": 9, "r": 1.0, "takes": true})
+	k.block(Vector3(x0 + 20.0, y0 + 26.0, z), Vector3(x1 - 20.0, y0 + 86.0, z + 2.0), Kit.M.PAINT, _paint(frame, 0.6))
+	k.block(Vector3(x0 + 26.0, y0 + 32.0, z), Vector3(x1 - 26.0, y0 + 80.0, z + 2.6), Kit.M.PANE, {"tint": Color(0.030, 0.034, 0.036), "b": Vector4(0.0, 0.0, 0.5, 1.0)})
+	for i in 3:
+		k.bar(Kit.S.CYL, Vector3(x0 + 41.0 + 16.0 * float(i), y0 + 28.0, z + 5.0), Vector3(x0 + 41.0 + 16.0 * float(i), y0 + 84.0, z + 5.0), 1.7, 1.7, Kit.M.PAINT, _paint(frame * 0.9, 0.6))
+	k.block(Vector3(x0 + 10.0, PAVE - 44.0, z), Vector3(x1 - 10.0, PAVE - 6.0, z + 1.6), Kit.M.STEEL, {"tint": Color(0.13, 0.135, 0.135), "wear": 0.8, "r": 0.6, "takes": true})
+	k.block(Vector3(x0 + 12.0, y0 + 126.0, z), Vector3(x0 + 26.0, y0 + 168.0, z + 3.4), Kit.M.STEEL, {"tint": Color(0.17, 0.175, 0.17), "wear": 0.6, "r": 1.2})
+	k.bar(Kit.S.CYL, Vector3(x0 + 19.0, y0 + 140.0, z + 11.0), Vector3(x0 + 40.0, y0 + 140.0, z + 11.0), 2.6, 2.6, Kit.M.STEEL, {"tint": Color(0.24, 0.245, 0.24), "wear": 0.4})
+	k.bar(Kit.S.CYL, Vector3(x0 + 19.0, y0 + 140.0, z), Vector3(x0 + 19.0, y0 + 140.0, z + 13.0), 2.8, 2.8, Kit.M.STEEL, {"tint": Color(0.24, 0.245, 0.24)})
+	for y in [y0 + 30.0, y0 + 116.0, y0 + 202.0]:
+		k.bar(Kit.S.CYL, Vector3(x1 - 5.0, float(y) - 9.0, z + 4.0), Vector3(x1 - 5.0, float(y) + 9.0, z + 4.0), 3.6, 3.6, Kit.M.PAINT, _paint(frame * 1.2, 0.8))
+	# 차양. 까치발 둘이 담에서 받친다
+	k.put(Kit.S.BOX, Vector3((x0 + x1) * 0.5, y0 - 27.0, WALL + 30.0), Vector3(76.0, 2.2, 32.0), Kit.M.PAINT, {"rot": Vector3(7.0, 0.0, 0.0), "tint": frame, "wear": 0.7, "r": 0.8, "takes": true})
+	for x in [x0 - 6.0, x1 + 6.0]:
+		k.bar(Kit.S.BOX, Vector3(float(x), y0 - 2.0, WALL + 2.0), Vector3(float(x), y0 - 24.0, WALL + 46.0), 2.4, 2.0, Kit.M.PAINT, _paint(frame * 0.9, 0.7))
+	k.block(Vector3(x0 - 22.0, PAVE - 8.0, WALL), Vector3(x1 + 22.0, PAVE, WALL + 44.0), Kit.M.CONCRETE, {"tint": CONC * 0.8, "b": Vector4(0.0, 0.0, 0.8, 0.7), "wear": 0.8, "r": 2.0, "takes": true})
+
+# 땅에서 올라와 담을 따라 오른쪽으로 꺾이는 관, 담에 붙은 배전함과 거기서 땅으로 들어가는 전선관
+func _alley_pipes() -> void:
+	var x: float = _x(1218.0, WALL)
+	var y: float = _y(452.0, WALL)
+	var rust: Dictionary = {"tint": Color(0.135, 0.098, 0.072), "wear": 0.7, "bend": 30.0, "mat": Kit.M.PAINT, "b": Vector4(0.8, 0.0, 0.0, 1.0)}
+	st.run([Vector3(x, PAVE, WALL + 20.0), Vector3(x, y, WALL + 20.0), Vector3(2600.0, y, WALL + 20.0)], 12.0, rust)
+	st.run([Vector3(x - 32.0, PAVE, WALL + 13.0), Vector3(x - 32.0, y - 34.0, WALL + 13.0), Vector3(2600.0, y - 34.0, WALL + 13.0)], 6.0, {"tint": Color(0.150, 0.156, 0.160), "bend": 18.0, "mat": Kit.M.GALV})
+	st.collar(Vector3(x, PAVE - 3.0, WALL + 20.0), 12.0, Vector3.UP, Color(0.085, 0.080, 0.074), 6)
+	for y1 in [PAVE - 92.0, y + 58.0]:
+		k.block(Vector3(x - 42.0, float(y1) - 5.0, WALL), Vector3(x + 18.0, float(y1) + 5.0, WALL + 5.0), Kit.M.PAINT, _paint(DARK, 0.7))
+		k.block(Vector3(x - 15.0, float(y1) - 5.0, WALL + 4.0), Vector3(x + 15.0, float(y1) + 5.0, WALL + 34.0), Kit.M.PAINT, {"tint": DARK, "wear": 0.7, "r": 4.0})
+	for x1 in [x + 96.0, x + 330.0]:
+		k.block(Vector3(float(x1) - 5.0, y - 46.0, WALL), Vector3(float(x1) + 5.0, y + 22.0, WALL + 5.0), Kit.M.PAINT, _paint(DARK, 0.7))
+		k.block(Vector3(float(x1) - 5.0, y - 15.0, WALL + 4.0), Vector3(float(x1) + 5.0, y + 15.0, WALL + 34.0), Kit.M.PAINT, {"tint": DARK, "wear": 0.7, "r": 4.0})
+	# 배전함
+	var a := Vector3(_x(700.0, WALL), _y(498.0, WALL), WALL)
+	var b := Vector3(_x(756.0, WALL), _y(574.0, WALL), WALL + 30.0)
+	var box := Color(0.110, 0.122, 0.122)
+	k.block(a, b, Kit.M.PAINT, {"tint": box, "wear": 0.62, "r": 2.4, "seed": 3, "takes": true})
+	k.block(Vector3(a.x - 4.0, a.y - 5.0, WALL), Vector3(b.x + 4.0, a.y, b.z + 6.0), Kit.M.PAINT, _paint(box * 0.8, 0.7))
+	k.block(Vector3(a.x + 6.0, a.y + 8.0, b.z), Vector3(b.x - 6.0, b.y - 7.0, b.z + 2.2), Kit.M.PAINT, {"tint": box * 1.12, "wear": 0.6, "r": 1.6, "takes": true})
+	for i in 4:
+		k.put(Kit.S.BOX, Vector3((a.x + b.x) * 0.5, a.y + 20.0 + 5.4 * float(i), b.z + 3.0), Vector3(17.0, 1.1, 1.6), Kit.M.PAINT, {"rot": Vector3(-26.0, 0.0, 0.0), "tint": box * 0.7, "r": 0.3})
+	k.bar(Kit.S.CYL, Vector3(b.x - 13.0, (a.y + b.y) * 0.5 + 6.0, b.z), Vector3(b.x - 13.0, (a.y + b.y) * 0.5 + 6.0, b.z + 6.0), 3.6, 3.6, Kit.M.STEEL, {"tint": Color(0.22, 0.225, 0.22)})
+	for e in [[a.x + 16.0, 4.6], [a.x + 34.0, 3.2]]:
+		k.bar(Kit.S.CYL, Vector3(float(e[0]), b.y, WALL + 10.0), Vector3(float(e[0]), PAVE, WALL + 10.0), float(e[1]), float(e[1]), Kit.M.GALV, _paint(Color(0.150, 0.156, 0.160), 0.5))
+		k.block(Vector3(float(e[0]) - 10.0, PAVE - 40.0, WALL), Vector3(float(e[0]) + 10.0, PAVE - 34.0, WALL + 16.0), Kit.M.PAINT, _paint(DARK, 0.6))
+
+func _alley_road() -> void:
+	k.block(Vector3(-1700.0, PAVE, WALL - 40.0), Vector3(3200.0, PAVE + 40.0, KERB - 22.0), Kit.M.CONCRETE, {"tint": CONC * 0.84, "b": Vector4(150.0, 82.0, 0.6, 0.75), "wear": 0.8, "r": 1.6, "seed": 9, "takes": true})
+	k.block(Vector3(-1700.0, PAVE, KERB - 22.0), Vector3(3200.0, PAVE + 40.0, KERB), Kit.M.CONCRETE, {"tint": CONC * 0.98, "b": Vector4(190.0, 0.0, 0.8, 0.7), "wear": 0.8, "r": 4.0, "seed": 4, "takes": true})
+	k.block(Vector3(-1700.0, ROAD, KERB), Vector3(3200.0, ROAD + 40.0, 1290.0), Kit.M.ASPHALT, {"tint": Color(0.060, 0.061, 0.064), "b": Vector4(0.85, 0.4, 0.40, 0.45), "seed": 23, "takes": true})
+	# 등 밑에 고인 물
+	for e in [[1010.0, -96.0, 210.0, 46.0], [700.0, 60.0, 190.0, 40.0], [1190.0, 80.0, 170.0, 44.0]]:
+		k.mark(Kit.K.WET, Vector3(float(e[0]), ROAD, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color.BLACK, 1.0)
+	# 빗물받이
+	k.block(Vector3(1100.0, ROAD - 0.6, KERB + 4.0), Vector3(1176.0, ROAD + 1.0, KERB + 44.0), Kit.M.PAINT, _paint(Color(0.045, 0.047, 0.048), 0.7))
+	for i in 7:
+		k.block(Vector3(1105.0 + 10.0 * float(i), ROAD - 1.8, KERB + 6.0), Vector3(1110.0 + 10.0 * float(i), ROAD, KERB + 42.0), Kit.M.STEEL, {"tint": Color(0.10, 0.105, 0.105), "wear": 0.8, "r": 0.6})
+	# 담 밑의 풀
+	var d: RandomNumberGenerator = st.dice(Vector3(7.0, PAVE, WALL))
+	for e in [[_x(806.0, WALL), 130.0, 1.0], [_x(1146.0, WALL), 62.0, 0.8], [_x(1240.0, WALL), 150.0, 1.2], [_x(560.0, WALL), 180.0, 0.9], [_x(330.0, WALL), 120.0, 1.0]]:
+		var x: float = float(e[0])
+		while x < float(e[0]) + float(e[1]):
+			var w: float = d.randf_range(18.0, 44.0)
+			var h: float = 34.0 * float(e[2]) * d.randf_range(0.5, 1.2)
+			k.put(Kit.S.BLADES, Vector3(x + w * 0.5, PAVE - h * 0.5, WALL + 12.0), Vector3(w * 0.5, h * 0.5, 7.0), Kit.M.LEAF, {"tint": Color(0.060, 0.080, 0.036) * d.randf_range(0.7, 1.2), "a": Vector4(d.randf_range(7.0, 10.0), 1.5, d.randf_range(5.0, 14.0), 0.65)})
+			x += w * d.randf_range(0.8, 1.2)
+
+# 길가의 등. 쇠기둥에서 굽은 팔이 나오고 끝에 법랑 갓이 달려 있다
+func _alley_lamp() -> void:
+	var z: float = -318.0
+	var x: float = _x(884.0, z)
+	var top: float = PAVE - 452.0
+	var tint := Color(0.066, 0.074, 0.074)
+	var post: Dictionary = {"tint": tint, "wear": 0.6, "b": Vector4(0.8, 0.0, 0.0, 0.0)}
+	k.bar(Kit.S.CONE, Vector3(x, top, z), Vector3(x, PAVE, z), 8.4, 8.4, Kit.M.PAINT, post.merged({"a": Vector4(5.4, 8.4, 0.0, 0.0)}))
+	k.put(Kit.S.CYL, Vector3(x, PAVE - 34.0, z), Vector3(12.0, 34.0, 12.0), Kit.M.PAINT, post)
+	k.put(Kit.S.CYL, Vector3(x, PAVE - 69.0, z), Vector3(13.4, 2.4, 13.4), Kit.M.PAINT, post)
+	k.block(Vector3(x - 6.0, PAVE - 58.0, z + 10.0), Vector3(x + 6.0, PAVE - 22.0, z + 13.0), Kit.M.PAINT, _paint(tint * 1.2, 0.7))
+	st.base(Vector3(x, PAVE, z), 19.0, tint)
+	var end := Vector3(_x(974.0, z), top + 26.0, z)
+	st.run([Vector3(x, top + 8.0, z), Vector3(x, top - 38.0, z), Vector3(end.x, top - 38.0, z), end], 4.4, {"bend": 34.0, "tint": tint})
+	st.collar(Vector3(x, top + 2.0, z), 5.4, Vector3.UP, tint)
+	st.rod(Vector3(x, top + 34.0, z), Vector3(x + 58.0, top - 34.0, z), 2.2, tint)
+	st.shade_lamp(end + Vector3(0.0, 27.0, 0.0), 36.0, 1500.0, 0.0, {"group": G.LAMP, "col": SODIUM, "tint": tint, "shine": 9.0, "inner": 40.0, "outer": 80.0})
+
+# ── 2막. 환풍기 뒤 ────────────────────────────────────────
+# 저장고 단지의 속으로 들어가는 바람길이다. 벽 너머에서 도는 큰 환풍기의 날개 사이로 창백한 빛이 새고, 요원이 점검대에 서서 그 너머를 본다.
+# 날개는 따로 구워 게임이 돌린다. 날개 사이로 새는 빛줄기도 날개가 선 각도 둘에서 따로 굽고 게임이 번갈아 밝힌다.
+
+const PLATE: float = -260.0      # 환풍기가 달린 벽
+const PALE := Color(0.86, 1.0, 0.90)
+const GREEN := Color(0.158, 0.178, 0.166)
+const FAN_R: float = 244.8       # 화면에서 204
+const BLADES_N: int = 7
+const DECK: float = 584.0
+
+func _hub() -> Vector3:
+	return at(968.0, 326.0, PLATE)
+
+func _fan_room() -> void:
+	_as("back", _bore)
+	if phase >= 0:
+		_as("blades", _blades)
+	_as("wall", _fan_wall)
+	_as("wall", _fan_guard)
+	_as("wall", _fan_pipes)
+	_as("deck", _fan_deck)
+	_person(Vector3(866.0, DECK, -30.0), 203.0, -16.0, -14.0)
+	var c: Vector3 = _hub()
+	k.rect_light(Vector3(c.x, c.y, PLATE - 860.0), Vector3(FAN_R * 0.86, 0.0, 0.0), Vector3(0.0, FAN_R * 0.86, 0.0), Vector3(0.0, 0.0, 1.0), PALE, 15.0, 50.0, 84.0, G.LAMP)
+	st.skylight(-1200.0, 2400.0, 420.0, 0.030, {"group": G.SKY, "col": Color(0.80, 0.96, 0.87)})
+	s.moonlight(Vector3(866.0, 480.0, -30.0), Vector3(0.62, -0.30, -0.72), 6.0, G.RIM, PALE)
+	s.moonlight(Vector3(866.0, 480.0, -30.0), Vector3(-0.52, -0.20, -0.83), 2.0, G.RIM, PALE)
+
+# 날개 뒤로 보이는 둥근 바람길. 철판을 이어 붙인 통이고 끝에 불 켜진 방이 있다
+func _bore() -> void:
+	var c: Vector3 = _hub()
+	var lie := Vector3(90.0, 0.0, 0.0)
+	k.put(Kit.S.TUBE, Vector3(c.x, c.y, PLATE - 480.0), Vector3(FAN_R + 12.0, 440.0, FAN_R + 12.0), Kit.M.IRON, {"rot": lie, "tint": Color(0.200, 0.220, 0.208), "a": Vector4(9.0, 0.0, 0.0, 0.0), "b": Vector4(150.0, 210.0, 0.4, 0.5), "wear": 0.4})
+	for z in [-150.0, -330.0, -470.0, -650.0, -800.0]:
+		k.put(Kit.S.TUBE, Vector3(c.x, c.y, PLATE + float(z)), Vector3(FAN_R + 4.0, 7.0, FAN_R + 4.0), Kit.M.PAINT, {"rot": lie, "tint": GREEN * 0.7, "a": Vector4(13.0, 0.0, 0.0, 0.0)})
+	k.block(Vector3(c.x - 900.0, c.y - 900.0, PLATE - 1010.0), Vector3(c.x + 900.0, c.y + 900.0, PLATE - 1000.0), Kit.M.GLOW, {"tint": PALE, "b": Vector4(0.62, 0.0, 0.0, 0.0)})
+	# 끝에 가로지른 살창
+	for i in 9:
+		k.block(Vector3(c.x - 320.0, c.y - 236.0 + 58.0 * float(i), PLATE - 940.0), Vector3(c.x + 320.0, c.y - 226.0 + 58.0 * float(i), PLATE - 920.0), Kit.M.PAINT, _paint(GREEN * 0.4))
+
+func _blades() -> void:
+	var c: Vector3 = _hub()
+	k.put(Kit.S.FAN, Vector3(c.x, c.y, PLATE - 40.0), Vector3(FAN_R * 0.965, FAN_R * 0.965, 14.0), Kit.M.PAINT, {"rot": Vector3(0.0, 0.0, 11.0 + 360.0 / float(BLADES_N) * 0.5 * float(phase)), "tint": GREEN * 0.62, "wear": 0.5, "a": Vector4(float(BLADES_N), FAN_R * 0.225, FAN_R * 0.19, 0.60), "b": Vector4(0.6, 0.0, 0.0, 0.6), "seed": 0})
+	k.put(Kit.S.BALL, Vector3(c.x, c.y, PLATE - 28.0), Vector3(FAN_R * 0.17, FAN_R * 0.17, 22.0), Kit.M.PAINT, {"tint": GREEN * 0.75, "wear": 0.5, "b": Vector4(0.6, 0.0, 0.0, 0.0)})
+
+func _fan_wall() -> void:
+	var c: Vector3 = _hub()
+	var w: float = FAN_R + 62.0
+	var skin: Dictionary = {"tint": GREEN, "b": Vector4(290.0, 180.0, 0.62, 0.42), "wear": 0.6, "r": 1.6, "seed": 27, "takes": true}
+	st.wall_with(-1200.0, 2600.0, -500.0, 1500.0, PLATE, Kit.M.CONCRETE, skin, [Rect2(c.x - w + 8.0, c.y - w + 8.0, w * 2.0 - 16.0, w * 2.0 - 16.0)], 60.0)
+	# 환풍기를 물린 철판과 둥근 테
+	k.put(Kit.S.HOLED, Vector3(c.x, c.y, PLATE - 24.0), Vector3(w, w, 32.0), Kit.M.PAINT, {"tint": GREEN * 0.58, "wear": 0.55, "r": 2.0, "seed": 4, "a": Vector4(0.0, 0.0, FAN_R + 6.0, 0.0), "b": Vector4(0.5, 0.0, 0.0, 0.0), "takes": true})
+	var lie := Vector3(90.0, 0.0, 0.0)
+	k.put(Kit.S.TUBE, Vector3(c.x, c.y, PLATE + 14.0), Vector3(FAN_R + 24.0, 10.0, FAN_R + 24.0), Kit.M.PAINT, {"rot": lie, "tint": GREEN * 0.74, "wear": 0.6, "r": 1.6, "a": Vector4(20.0, 0.0, 0.0, 0.0), "b": Vector4(0.8, 0.0, 0.0, 0.0), "takes": true})
+	for i in 20:
+		var a: float = TAU * (float(i) + 0.5) / 20.0
+		st.disc(Vector3(c.x + cos(a) * (FAN_R + 14.0), c.y + sin(a) * (FAN_R + 14.0), PLATE + 26.0), 5.0, 3.0, Kit.M.STEEL, {"tint": Color(0.17, 0.18, 0.175), "b": Vector4(0.6, 0.0, 0.0, 0.0)})
+	for sx in [-1.0, 1.0]:
+		for sy in [-1.0, 1.0]:
+			st.disc(Vector3(c.x + (w - 22.0) * float(sx), c.y + (w - 22.0) * float(sy), PLATE + 10.0), 9.0, 3.0, Kit.M.STEEL, {"tint": Color(0.17, 0.18, 0.175), "b": Vector4(0.6, 0.0, 0.0, 0.0)})
+	# 벽기둥과 물때
+	for x in [-520.0, 60.0, 566.0, 1482.0]:
+		k.block(Vector3(float(x) - 26.0, -500.0, PLATE), Vector3(float(x) + 26.0, 1500.0, PLATE + 20.0), Kit.M.CONCRETE, {"tint": GREEN * 0.82, "b": Vector4(0.0, 180.0, 0.9, 0.7), "wear": 0.6, "r": 2.4, "seed": 8, "takes": true})
+	for e in [[-260.0, 330.0, 80.0, 190.0], [330.0, 260.0, 60.0, 220.0], [640.0, 420.0, 40.0, 170.0], [1420.0, 520.0, 44.0, 160.0], [980.0, 640.0, 90.0, 60.0]]:
+		k.mark(Kit.K.RUN, Vector3(float(e[0]), float(e[1]), PLATE), Vector2(float(e[2]), float(e[3])), Kit.F.WALL, Color(0.050, 0.056, 0.050), 0.6, Vector4(11.0, 0.0, 0.0, 0.0))
+
+# 앞의 보호망. 날개보다 앞에 있어 벽과 한 장에 담는다
+func _fan_guard() -> void:
+	var c: Vector3 = _hub()
+	k.put(Kit.S.RINGS, Vector3(c.x, c.y, PLATE + 16.0), Vector3(FAN_R + 4.0, FAN_R + 4.0, 3.4), Kit.M.PAINT, {"tint": GREEN * 0.30, "wear": 0.6, "a": Vector4(FAN_R * 0.205, 1.7, 8.0, FAN_R * 0.16)})
+
+func _fan_pipes() -> void:
+	# 천장 밑을 지나는 네모난 덕트. 이음테가 고르지 않은 사이로 붙어 있고 봉이 위에서 잡는다
+	var z0: float = -214.0
+	var z1: float = -96.0
+	var y0: float = _y(26.0, z1)
+	var y1: float = _y(102.0, z1)
+	k.block(Vector3(-1200.0, y0, z0), Vector3(2600.0, y1, z1), Kit.M.IRON, {"tint": Color(0.190, 0.204, 0.196), "b": Vector4(260.0, 0.0, 0.3, 0.5), "wear": 0.4, "r": 3.0, "seed": 14, "takes": true})
+	for x in [-420.0, -212.0, 36.0, 262.0, 520.0, 742.0, 1010.0, 1236.0, 1502.0]:
+		k.block(Vector3(float(x) - 5.0, y0 - 9.0, z0 - 8.0), Vector3(float(x) + 5.0, y1 + 9.0, z1 + 9.0), Kit.M.PAINT, _paint(GREEN * 0.62, 0.6))
+	for x in [-120.0, 160.0, 640.0, 1120.0, 1400.0]:
+		for z in [z0 + 6.0, z1 - 6.0]:
+			k.bar(Kit.S.CYL, Vector3(float(x), y0 - 400.0, float(z)), Vector3(float(x), y1 + 6.0, float(z)), 2.6, 2.6, Kit.M.STEEL, {"tint": Color(0.12, 0.13, 0.125)})
+		k.block(Vector3(float(x) - 7.0, y1 + 2.0, z0), Vector3(float(x) + 7.0, y1 + 9.0, z1), Kit.M.PAINT, _paint(GREEN * 0.5, 0.6))
+	# 그 밑의 전선관 셋과 늘어진 전선
+	for e in [[122.0, 5.0], [134.0, 3.6], [143.0, 3.6]]:
+		k.bar(Kit.S.CYL, Vector3(-1200.0, _y(float(e[0]), PLATE), PLATE + 12.0), Vector3(2600.0, _y(float(e[0]), PLATE), PLATE + 12.0), float(e[1]), float(e[1]), Kit.M.GALV, _paint(Color(0.150, 0.160, 0.155), 0.5))
+	for x in [-310.0, 170.0, 480.0, 1390.0]:
+		k.block(Vector3(float(x) - 6.0, _y(114.0, PLATE), PLATE), Vector3(float(x) + 6.0, _y(150.0, PLATE), PLATE + 18.0), Kit.M.PAINT, _paint(GREEN * 0.5, 0.6))
+	p.sag(Vector3(170.0, _y(143.0, PLATE), PLATE + 14.0), Vector3(388.0, _y(143.0, PLATE), PLATE + 14.0), 44.0, 2.2, Color(0.030, 0.032, 0.031))
+	p.sag(Vector3(480.0, _y(143.0, PLATE), PLATE + 14.0), Vector3(660.0, _y(143.0, PLATE), PLATE + 14.0), 30.0, 2.2, Color(0.030, 0.032, 0.031))
+	# 오른쪽의 굵은 세로관. 이음테 둘과 붉은 밸브가 있다
+	var z: float = -176.0
+	var x: float = _x(1224.0, z)
+	k.bar(Kit.S.CYL, Vector3(x, -400.0, z), Vector3(x, 1400.0, z), 26.0, 26.0, Kit.M.PAINT, {"tint": GREEN * 0.92, "wear": 0.6, "b": Vector4(0.7, 0.0, 0.0, 1.0), "seed": 6, "takes": true})
+	for y in [_y(236.0, z), _y(470.0, z)]:
+		for d in [-7.0, 7.0]:
+			k.put(Kit.S.CYL, Vector3(x, float(y) + float(d), z), Vector3(38.0, 5.6, 38.0), Kit.M.PAINT, {"tint": GREEN * 0.7, "wear": 0.7, "r": 1.0, "b": Vector4(0.7, 0.0, 0.0, 0.0), "takes": true})
+		for i in 8:
+			var a: float = TAU * (float(i) + 0.3) / 8.0
+			k.put(Kit.S.CYL, Vector3(x + cos(a) * 32.0, float(y), z + sin(a) * 32.0), Vector3(3.6, 17.0, 3.6), Kit.M.STEEL, {"tint": Color(0.15, 0.16, 0.155)})
+	for y in [_y(330.0, z), _y(546.0, z)]:
+		k.block(Vector3(x - 34.0, float(y) - 7.0, PLATE), Vector3(x + 34.0, float(y) + 7.0, z + 2.0), Kit.M.PAINT, _paint(GREEN * 0.5, 0.7))
+		k.put(Kit.S.CYL, Vector3(x, float(y), z), Vector3(30.0, 6.0, 30.0), Kit.M.PAINT, _paint(GREEN * 0.5, 0.7))
+	var v := Vector3(x, _y(420.0, z), z + 46.0)
+	k.bar(Kit.S.CYL, Vector3(x, v.y, z + 10.0), Vector3(x, v.y, v.z), 13.0, 9.0, Kit.M.PAINT, _paint(GREEN * 0.8, 0.6))
+	p.valve(v + Vector3(0.0, 0.0, 6.0), 30.0)
+
+# 요원이 선 점검대. 벽에서 내민 까치발이 받치고, 벽 쪽 틈에 난간이 있다
+func _fan_deck() -> void:
+	var x0: float = 500.0
+	var x1: float = 1500.0
+	var z0: float = -150.0
+	var z1: float = 58.0
+	var steel: Color = GREEN * 0.55
+	k.put(Kit.S.GRATE, Vector3((x0 + x1) * 0.5, DECK + 4.0, (z0 + z1) * 0.5), Vector3((x1 - x0) * 0.5, 4.0, (z1 - z0) * 0.5), Kit.M.PAINT, {"tint": GREEN * 0.9, "wear": 0.8, "a": Vector4(10.0, 1.5, 50.0, 1.4), "b": Vector4(0.9, 0.0, 0.0, 0.4)})
+	for z in [z0, z1]:
+		p.beam(Vector3(x0, DECK + 14.0, float(z)), Vector3(x1, DECK + 14.0, float(z)), 9.0, 15.0, steel)
+	k.block(Vector3(x0, DECK - 1.0, z1 - 3.0), Vector3(x1, DECK + 3.0, z1 + 9.0), Kit.M.STEEL, {"tint": Color(0.20, 0.215, 0.205), "wear": 0.7, "r": 1.2, "takes": true})
+	k.block(Vector3(x0 - 4.0, DECK, z0), Vector3(x0 + 4.0, DECK + 28.0, z1 + 8.0), Kit.M.PAINT, _paint(steel, 0.6))
+	for x in [560.0, 742.0, 1010.0, 1218.0, 1430.0]:
+		k.bar(Kit.S.BOX, Vector3(float(x), DECK + 26.0, PLATE), Vector3(float(x), DECK + 26.0, z1), 6.0, 6.0, Kit.M.PAINT, _paint(steel, 0.6))
+		k.bar(Kit.S.BOX, Vector3(float(x), DECK + 190.0, PLATE + 4.0), Vector3(float(x), DECK + 30.0, z1 - 24.0), 6.0, 5.0, Kit.M.PAINT, _paint(steel, 0.6))
+	for y in [DECK - 118.0, DECK - 60.0]:
+		k.bar(Kit.S.CYL, Vector3(x0, float(y), z0), Vector3(x1, float(y), z0), 3.6, 3.6, Kit.M.PAINT, _paint(steel * 1.3, 0.6))
+	for x in [x0 + 3.0, 640.0, 803.0, 938.0, 1096.0, 1241.0, 1398.0]:
+		k.bar(Kit.S.CYL, Vector3(float(x), DECK - 118.0, z0), Vector3(float(x), DECK + 10.0, z0), 3.8, 3.8, Kit.M.PAINT, _paint(steel * 1.3, 0.6))
+	k.block(Vector3(x0, DECK - 12.0, z0 - 2.0), Vector3(x1, DECK, z0 + 2.0), Kit.M.PAINT, _paint(steel, 0.6))
+	# 발밑의 기계실. 굵은 관 하나가 앞을 가로지르고 그 뒤로 가는 관들이 어둠 속에 있다
+	k.bar(Kit.S.CYL, Vector3(-900.0, 662.0, 96.0), Vector3(2400.0, 662.0, 96.0), 27.0, 27.0, Kit.M.PAINT, {"tint": GREEN * 0.8, "wear": 0.6, "b": Vector4(0.7, 0.0, 0.0, 1.0), "seed": 16, "takes": true})
+	for x in [214.0, 702.0, 1174.0]:
+		for d in [-7.0, 7.0]:
+			k.put(Kit.S.CYL, Vector3(float(x) + float(d), 662.0, 96.0), Vector3(38.0, 5.6, 38.0), Kit.M.PAINT, {"rot": Vector3(0.0, 0.0, 90.0), "tint": GREEN * 0.62, "wear": 0.7, "r": 1.0, "takes": true})
+	for e in [[760.0, -90.0, 18.0], [830.0, -190.0, 24.0]]:
+		k.bar(Kit.S.CYL, Vector3(-900.0, float(e[0]), float(e[1])), Vector3(2400.0, float(e[0]), float(e[1])), float(e[2]), float(e[2]), Kit.M.PAINT, _paint(GREEN * 0.6, 0.6))
