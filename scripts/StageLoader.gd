@@ -137,7 +137,7 @@ const ORDER: Array = [
 	"scripts/DisguisedSpike.gd",
 	"scripts/LaserTripwire.gd",
 	"scripts/VeilSight.gd",
-	"scripts/Player.gd",
+	"scripts/stage/StageNight.gd",
 ]
 
 static var _begun: bool = false

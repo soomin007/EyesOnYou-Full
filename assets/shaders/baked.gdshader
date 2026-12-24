@@ -10,6 +10,7 @@ render_mode blend_premul_alpha;
 // 원근은 꼭짓점마다 제 깊이의 시차를 주어 맞춘다. 앞면은 네 꼭짓점이 같은 깊이라 밀리기만 하고, 옆면과 윗면은 앞 모서리와 뒤 모서리가
 // 다르게 밀려 카메라가 지나갈 때 열리고 닫힌다. 평면은 눈이 옮겨 가도 늘고 기울기만 하므로 이렇게 놓은 면은 진짜 원근과 똑같다.
 
+#include "res://assets/shaders/night_shaft.gdshaderinc"
 #include "res://assets/shaders/fx_light.gdshaderinc"
 
 const int FLOOR = 1;                      // 사람이 딛는 바닥. 발밑 그림자를 받는다
@@ -328,18 +329,25 @@ void fragment() {
 				c *= 1.0 + 2.6 / (1.0 + calm) * smoothstep(0.03, 0.22, lit) * (motes(lp, 46.0, TIME) + 0.6 * motes(lp + 17.0, 31.0, TIME * 1.3));
 			}
 		}
-		c *= how.w * (1.0 - lights_out);
+		c *= how.w * (1.0 - lights_out * (1.0 - shaft_air));
 		a = max(c.r, max(c.g, c.b));
 	} else {
+		float wet = 0.0;                               // 창살의 빛이 물에 되비쳐 어둠 속에서도 어른거리는 정도
 		if (lights_out > 0.0) {
 			// 켜져 있던 등과 그 빛이 사라지고, 어디선가 새어 드는 푸른 기운만 남는다
 			vec2 q = max(abs(at.xy - lit_box.xy) - lit_box.zw, 0.0);
 			float kept = lit_box.z > 0.0 ? 0.80 * exp(-dot(q, q) / 1400.0) : 0.0;
 			float l = dot(c, vec3(0.30, 0.59, 0.11));
 			vec3 bright = c;
+			if (shaft_n > 0) {
+				vec3 s = shafts(at, wp);
+				bright = mix(bright, bright * s.z * vec3(1.06, 1.0, 0.88), s.x);
+				kept = max(kept, max(s.x, s.y));
+				wet = max(s.x, s.y);
+			}
 			if (lamp_n + torch_n > 0) {
 				float k = relit(at);
-				bright = mix(c, c * vec3(1.16, 1.06, 0.90), k);
+				bright = mix(bright, bright * vec3(1.16, 1.06, 0.90), k);
 				kept = max(kept, k);
 			}
 			c = mix(bright, vec3(0.125, 0.155, 0.205) * min(l * 1.25 + 0.02, 0.55), lights_out * (1.0 - kept));
@@ -369,7 +377,7 @@ void fragment() {
 			c = sqrt(c * c + add);
 		}
 		if (glim_n > 0 && !ground && (f & (WAVE | FALL)) == 0) {
-			c += glimmer(at, UV) * (1.0 - lights_out);
+			c += glimmer(at, UV) * (1.0 - lights_out * (1.0 - wet));
 		}
 	}
 	if ((f & FAR) != 0) {

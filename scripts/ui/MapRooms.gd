@@ -75,6 +75,7 @@ var lo: Color
 var met: Color
 var lamp: Color
 var dark: bool = false                  # 불이 꺼진 방인가
+var falls: Array = []                   # 불이 꺼진 방에 바깥에서 떨어지는 빛 [천장에서의 x, 바닥에서의 x, 폭]
 var edges: Array[PackedVector2Array] = []   # 불이 꺼진 방에서 VEIL 이 따라 그을 윤곽
 
 func _init(painter: MeshPainter, r: RandomNumberGenerator) -> void:
@@ -164,6 +165,11 @@ func _veil_lines() -> void:
 	p.rect(0.0, f - 0.4, w, 1.6, VEIL_LINE)
 	for e in edges:
 		p.path(e, 1.3, VEIL_LINE)
+	for e in falls:
+		var top := Vector2(float(e[0]), -2.0)
+		var low := Vector2(float(e[1]), f)
+		p.shaft(top, (low - top).angle(), top.distance_to(low) + 3.0, float(e[2]), float(e[2]) * 1.25, _a(lamp, 0.58), 0.8, 0.30)
+		p.glow(low, float(e[2]) * 0.95, 4.5, _a(lamp, 0.85), 1.4)
 	p.end_light()
 
 func _a(c: Color, a: float) -> Color:
@@ -316,11 +322,16 @@ func _sewers() -> void:
 		rim.append(c + Vector2(r + 5.0, 0.0))
 		p.poly_v(rim, 0.0, met.lightened(0.05), f, met.darkened(0.3), 0.8)
 		p.poly_v(arch, 0.0, lo.darkened(0.62), f, lo.darkened(0.20), 0.8)
-	p.begin_light()
-	p.shaft(Vector2(132.0, -2.0), PI * 0.5 + 0.08, f + 4.0, 16.0, 62.0, _a(lamp, 0.48), 1.4, 0.5)
-	p.glow(Vector2(128.0, f - 6.0), 78.0, 10.0, _a(lamp, 0.55))
-	p.end_light()
-	for x in [125.0, 131.0, 137.0]:
+	if dark:                 # 창살로 드는 빛은 바깥에서 온다. 방의 불이 꺼져도 그대로 떨어진다
+		falls = [[118.0, 150.0, 17.0], [234.0, 264.0, 14.0]]
+		for e in [[62.0, 90.0], [140.0, 172.0], [216.0, 244.0], [284.0, 302.0]]:
+			_edge(Vector2(float(e[0]), f - 26.0), 1.0, PackedVector2Array([Vector2(0.0, 5.0), Vector2.ZERO, Vector2(float(e[1]) - float(e[0]), 0.0), Vector2(float(e[1]) - float(e[0]), 5.0)]))
+	else:
+		p.begin_light()
+		p.shaft(Vector2(132.0, -2.0), PI * 0.5 + 0.08, f + 4.0, 16.0, 62.0, _a(lamp, 0.48), 1.4, 0.5)
+		p.glow(Vector2(128.0, f - 6.0), 78.0, 10.0, _a(lamp, 0.55))
+		p.end_light()
+	for x in ([112.0, 118.0, 124.0, 228.0, 234.0, 240.0] if dark else [125.0, 131.0, 137.0]):
 		p.rect(float(x), -3.0, 2.0, 5.0, met.darkened(0.5))
 	p.rect_v(0.0, f - 9.0, w, 10.0, Color(0.10, 0.15, 0.17, 0.92), Color(0.05, 0.08, 0.10, 0.96))
 	for k in 6:

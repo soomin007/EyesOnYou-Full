@@ -80,6 +80,29 @@ RULES: dict[str, str] = {
 # rules 는 그 방에서 새로 겪는 규칙이다. 위의 RULES 와 같은 말로 적고 check 가 함께 돌린다.
 # falls 와 lost 는 odds 로 잰 쓰러진 횟수와 잃은 체력(만남을 모두 더한 평균)이 들어야 할 범위다. 막과 위험도에 맞춰 정한다.
 ROOMS: dict[str, dict] = {
+    "sewers": {
+        "ways": {
+            # 스킬 없이 간다. 첫 빛 건너의 경비를 등 뒤에서 쏘고 물러나, 그 소리를 살피러 나온 경비가 돌아가는 뒤를 따라 빛을 지난다. 둘째 빛은 어둠에서 건너편을 쏜다
+            "lure": """wait 0.2; chase 0 5; chase 1 6; go 880; face r; wait 0.3; until man 1; tap attack; wait 0.2; expect dead 3 0; go 285; face r; until mood 4 LOST 16; until away 4 9; chase 4 9;
+                chase 6 5; until toward 7 6; until away 7 6; chase 7 5; go 1548; face r; wait 0.2; hold attack; until dead 8 4; free attack; go 2100; wait 1""",
+            # 발판으로 넘어간다. 빛을 공중에서 대시로 가르고, 발판마다 등을 돌린 경비 뒤에 내려선다
+            "roof": """with dash,double_jump; chase 0 5; chase 1 5; go 790; hold move_right; hold jump; wait 0.36; free jump; wait 0.03; hold jump; wait 0.16; dash; until floor 2; free jump; free move_right; chase 2 3;
+                go 1140; until toward 5 6; until away 5 6; hold move_right; hold jump; wait 0.36; free jump; wait 0.03; hold jump; wait 0.22; dash; until floor 2; free jump; free move_right; chase 5 3;
+                go 1655; hold move_right; hold jump; wait 0.3; free jump; wait 0.03; hold jump; dash; until floor 2; free jump; free move_right; chase 9 3; go 2100; wait 1""",
+            # 멈추지 않고 달린다. 두 빛을 모두 대시로 뚫고 나가 그 뒤의 경비를 쏜다
+            "run": """with dash,double_jump; chase 0 5; chase 1 5; go 940; hold move_right; dash; tap attack; until dead 3 1; until close 4 200 3; dash; free move_right; chase 4 2; chase 6 3; chase 7 3;
+                go 1710; hold move_right; dash; tap attack; free move_right; chase 8 2; go 2100; wait 1""",
+        },
+        "rules": {
+            "대시로 빛을 가로지르면 지켜보던 경비가 알아채지 못한다": "with dash; wait 0.3; seat 1 300 600; put 960 600; face r; wait 0.1; dash; wait 0.8; expect past -1 1080 0; expect mood 4 UNAWARE 0; expect mood 3 UNAWARE 0; expect hearts 3 0",
+            "걸어서 빛을 지나면 들킨다": "with dash; wait 0.3; seat 1 300 600; put 950 600; face r; wait 0.1; hold move_right; until mood 4 ENGAGED 1; expect mood 4 ENGAGED 0",
+            "빛을 뚫는 대시 도중에 누른 공격은 코앞에 닿을 때 소리 없이 나간다": "with dash; wait 0.3; seat 1 300 600; put 960 600; face r; wait 0.1; dash; tap attack; wait 0.5; expect dead 3 0; expect mood 4 UNAWARE 0; expect mood 5 UNAWARE 0",
+            "빛 바로 뒤에서 이쪽을 보는 경비도 같은 손놀림으로 쓰러진다": "with dash; wait 0.3; seat 7 200 600; put 1720 600; face r; wait 0.1; dash; tap attack; wait 0.5; expect dead 8 0; expect mood 5 UNAWARE 0; expect mood 9 UNAWARE 0",
+            "이 방에서는 물이 차오르지 않는다": "wait 14; expect hearts 3 0; expect calm 0",
+        },
+        "falls": (0.0, 1.5),
+        "lost": (1.0, 4.0),
+    },
     "parking_lot": {
         "ways": {
             # 아래층. 스킬 없이 뒤로만 붙어 여섯을 쓰러뜨리고, 등을 깨서 둘을 불러낸 다음 그 위의 발판으로 건너가 뒤에 내려선다. 마지막 하나만 앞에서 쏜다
