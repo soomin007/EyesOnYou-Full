@@ -86,10 +86,10 @@ func zones() -> Dictionary:
 # 등마다의 빛줄기. order 는 [놓는 깊이, 얹는 몫]의 목록이다. 앞이 막힌 데서 생기는 빛은 막은 것의 바로 앞에 놓는다.
 func beams() -> Array:
 	return [
-		{"name": "rack", "from": RACK_AT, "to": RACK_TO, "wide": 24.0, "fog_lights": G.RACK, "order": [[-240.0, 1.0]]},
-		{"name": "gauge", "from": GAUGE_AT, "to": Vector3(GAUGE_AT.x, GROUND, GAUGE_AT.z), "wide": 60.0, "fog_lights": G.GAUGE, "order": [[GAUGE_AT.z, 1.0]]},
-		{"name": "giant", "from": GIANT_AT, "to": GIANT_TO, "wide": 25.0, "fog_lights": G.GIANT, "order": [[-190.0, 1.0]]},
-		{"name": "sluice", "from": SLUICE_AT, "to": Vector3(SLUICE_AT.x - 20.0, SEA, SLUICE_AT.z + 30.0), "wide": 52.0, "fog_lights": G.SLUICE, "order": [[-370.0, 1.0]]},
+		{"name": "rack", "from": RACK_AT, "to": RACK_TO, "wide": 24.0, "fog_lights": G.RACK, "behind": -240.0, "eye": 760.0, "order": [[-240.0, 1.0]]},
+		{"name": "gauge", "from": GAUGE_AT, "to": Vector3(GAUGE_AT.x, GROUND, GAUGE_AT.z), "wide": 60.0, "fog_lights": G.GAUGE, "behind": GAUGE_AT.z, "eye": GAUGE_AT.x, "order": [[GAUGE_AT.z, 1.0]]},
+		{"name": "giant", "from": GIANT_AT, "to": GIANT_TO, "wide": 25.0, "fog_lights": G.GIANT, "behind": -190.0, "eye": GIANT_AT.x + 100.0, "order": [[-190.0, 1.0]]},
+		{"name": "sluice", "from": SLUICE_AT, "to": Vector3(SLUICE_AT.x - 20.0, SEA, SLUICE_AT.z + 30.0), "wide": 52.0, "fog_lights": G.SLUICE, "behind": -370.0, "eye": 5560.0, "order": [[-370.0, 1.0]]},
 		{"name": "door", "from": Vector3(6060.0, 470.0, -60.0), "to": Vector3(6060.0, GROUND, -30.0), "wide": 38.0, "fog_lights": G.DOOR, "order": [[-24.0, 1.0]]},
 	]
 
