@@ -120,7 +120,7 @@ func _on_goal_reached(body: Node) -> void:
 		host.subtitles._show_veil_subtitle(VeilDialogue.banded("통신 돌아왔습니다. 혼자서 빠져나오셨네요.", "통신 돌아왔어요. 저 없이도 잘하시네요. 그래도 저는 계속 말할 거예요."), 2.5)
 	host.goal_reached = true
 	VeilFace.feel("glad", 2.4)
-	if NightRules.on:
+	if NightRules.trial:
 		host.night.finish()
 		return
 	GameState.profile_stage_end(_profile_alive_enemies())
