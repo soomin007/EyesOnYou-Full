@@ -2,7 +2,7 @@
 
     python tools/decoy_play.py check [--runs 4]                     규칙을 하나씩 떼어 보고, 카드를 지나가 보고, 두 봇의 시간을 견준다
     python tools/decoy_play.py log knowing|careless|idle|rules [--seed 1] [--talk]      그림 없이 한 판. 무슨 일이 있었는지 적는다
-    python tools/decoy_play.py pics <폴더> knowing|careless|cards [--film 0,600,30] [--size 1600x740] [--touch] [--sheet 묶음.jpg]
+    python tools/decoy_play.py pics <폴더> knowing|careless|cards|moves [--film 0,600,30] [--size 1600x740] [--touch] [--sheet 묶음.jpg]
 """
 from __future__ import annotations
 

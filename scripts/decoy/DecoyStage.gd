@@ -261,10 +261,9 @@ func trap_at(at: Vector2) -> DecoyTrap:
 
 # 총구의 불빛이 났다. 보스가 믿는 자리가 그리로 옮겨 간다.
 func on_shot() -> void:
-	var before: bool = is_instance_valid(husk)
-	var from: Vector2 = husk.position if before else Vector2.ZERO
+	var from: Vector2 = _believed()
 	_cast()
-	if before and from.distance_to(husk.position) > 120.0:
+	if from != Vector2.INF and from.distance_to(husk.position) > 120.0:
 		_say("moved", "총을 쏘면 그 자리가 드러납니다. 적은 그 자리로 옵니다.", 3.0)
 
 func on_caught() -> void:
@@ -315,14 +314,20 @@ func on_slammed(at: Vector2, hit: bool, trap: DecoyTrap) -> void:
 		elif trap == null:
 			_say("rule", "적은 요원이 마지막으로 보인 자리를 칩니다.", 3.0)
 
+# 지금 실루엣이 서 있는 자리. 붉은 고리가 멈춘 실루엣도 센다. 없으면 INF 다.
+func _believed() -> Vector2:
+	if is_instance_valid(husk):
+		return husk.position
+	return struck.position if is_instance_valid(struck) else Vector2.INF
+
+# 요원이 있는 자리에 실루엣을 새로 그린다. 앞의 것이 멀리 있었으면 거기서 여기로 옮겨 온 자취를 긋는다.
 func _cast() -> void:
 	var p := host.player as Player
-	var old: DecoyHusk = husk
+	var from: Vector2 = _believed()
+	_let_go(husk)
 	husk = DecoyHusk.cast(host, p, boss.floor_under(p.global_position))
-	if is_instance_valid(old):
-		if old.position.distance_to(husk.position) > 60.0:
-			_streak = [old.position, husk.position, 0.0]
-		_let_go(old)
+	if from != Vector2.INF and from.distance_to(husk.position) > 60.0:
+		_streak = [from, husk.position, 0.0]
 
 func _let_go(h: DecoyHusk) -> void:
 	if is_instance_valid(h):

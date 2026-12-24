@@ -34,6 +34,19 @@ static func ready_run() -> void:
 	GameState.player_max_hp = HEARTS
 	GameState.player_hp = GameState.effective_max_hp()
 
+# Trial._ready 를 부르지 않고 필요한 것만 다시 적는다. 어두운 방 시험판은 거기서 제 소리를 켜는데, 이 방은 본편의 곡과 소리로 싸운다.
+func _ready() -> void:
+	Trial.live = self
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	layer = 40
+	_seen_before = GameState.seen_enemies.duplicate()
+	_blocked_before = GameState.persist_blocked
+	GameState.persist_blocked = true
+	get_viewport().size_changed.connect(func() -> void:
+		if _card != null:
+			_filled.call())
+	_enter()
+
 func _exit_tree() -> void:
 	super()
 	StageDecoy.on = false

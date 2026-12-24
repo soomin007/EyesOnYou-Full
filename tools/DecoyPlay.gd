@@ -7,6 +7,7 @@ extends Node
 #                careless 붉은 고리만 보고 비키며 늘 쏘는 사람. 함정은 모른다
 #                knowing  함정 위에서 쏘고 비키는 사람
 #                idle     가만히 서서 쏘기만 하는 사람
+#                moves    한 자리에서 쏘고 멀리 뛰어가 다시 쏜다. 실루엣이 옮겨 가는 모습을 찍을 때 쓴다
 #                cards    첫 화면(Main)에서 시작 카드, 끝 카드, 메인 메뉴까지 지나가 본다. EOY_TRY=boss 와 함께 준다
 #   DECOY_SEED   봇이 망설이는 정도를 바꾸는 씨앗
 #   DECOY_OUT    그림을 둘 폴더. 비우면 그림 없이 돈다
@@ -46,6 +47,8 @@ func _ready() -> void:
 			_rules.call_deferred()
 		"cards":
 			_cards.call_deferred()
+		"moves":
+			_moves.call_deferred()
 		_:
 			_play.call_deferred(OS.get_environment("DECOY_MODE"))
 
@@ -289,6 +292,32 @@ func _rules() -> void:
 			and _p().global_position.distance_to(_stage.PLAYER_START) < 90.0 and Engine.time_scale == 1.0, "체력 %d, 보스 %d" % [GameState.player_hp, _boss().hp])
 	_expect("두 번 쓰러지면 가까운 분출구를 짚어 준다", _d().traps[0].hint > 0.0)
 	print("[DECOY] %s" % ("DONE" if _bad == 0 else "%d FAIL" % _bad))
+	get_tree().quit()
+
+# 한 자리에서 쏘고, 보스가 그리로 가는 동안 멀리 뛰어가 다시 쏜다.
+func _moves() -> void:
+	await _open_dark(Vector2(1380.0, 1220.0), Vector2(1900.0, 700.0))
+	await _wait(0.9)
+	await _tap("attack")
+	await _shoot("a_shot")
+	_walk(-1)
+	await _tap("dash")
+	await _until(func() -> bool: return _boss().act == DecoyBoss.Act.LOCK, 4.0)
+	await _wait(0.12)
+	await _shoot("b_locked")
+	_walk(0)
+	await _tap("attack")
+	for i in 5:
+		await _wait(0.05)
+		await _shoot("c_moved_%d" % i)
+	_walk(-1)
+	await _until(func() -> bool: return not _slams.is_empty() and _slams.back()[0] > _t - 0.05, 2.0)
+	await _shoot("d_slam")
+	await _until(func() -> bool: return _boss().act == DecoyBoss.Act.LOCK, 4.0)
+	_walk(0)
+	await _wait(0.3)
+	await _shoot("e_next")
+	print("[DECOY] DONE")
 	get_tree().quit()
 
 # ─── 끝까지 싸우는 봇 ───
