@@ -21,11 +21,11 @@
 [Ghost Recon 안내서](https://www.ghostrecon.net/html/AM-Tactical-Control.htm),
 [Mark of the Ninja 의 다섯 규칙](https://www.gamedeveloper.com/design/-i-mark-of-the-ninja-i-s-five-stealth-design-rules),
 [Hellblade 리뷰](https://www.videogamer.com/reviews/hellblade-senuas-sacrifice-review1),
-[Titanfall 2 개발진 소개](https://news.xbox.com/en-us/2016/09/29/building-single-player-titanfall-2/),
 [Left 4 Dead 발표 정리](https://emshort.blog/2012/03/16/gdc-2012-talk-on-dynamic-dialogue/),
 [Hades 인터뷰](https://www.gamedeveloper.com/design/how-supergiant-weaves-narrative-rewards-into-i-hades-i-cycle-of-perpetual-death),
 [Portal 인터뷰](https://www.gamedeveloper.com/business/still-alive-kim-swift-and-erik-wolpaw-talk-portal),
 [Metal Gear Solid 2 분석](https://www.wurb.com/stack/?p=154)이다.
+Titanfall 2 의 임무 이야기는 출처를 찾지 못했다. [개발진이 쓴 소개 글](https://news.xbox.com/en-us/2016/09/29/building-single-player-titanfall-2/)에는 BT 와 함께 싸우는 이야기만 있다.
 미군 야투경의 윤곽 표시는 [L3Harris](https://www.l3harris.com/all-capabilities/enhanced-night-vision-goggle-binocular-envg-b)와
 [TWZ](https://www.twz.com/37605/the-view-through-the-armys-new-night-vision-goggles-looks-straight-out-of-a-video-game.md)를 보았다.
 
