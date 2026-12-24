@@ -263,7 +263,9 @@ func _update_states() -> void:
 					vis = false
 					en = false
 				elif NightRules.on:
-					pass
+					# 손전등은 언제나 켤 수 있으므로 흐려지지 않는다. 테두리는 길게 눌러 던지는 폭발물이 차는 만큼 돈다.
+					if skill_tier > 0 and skill_cd > 0.0:
+						ready_at = 1.0 - skill_cd / maxf(0.01, float(pl.call("get_skill_cd_max")))
 				elif skill_tier == 0:
 					vis = not hide_unowned
 					en = false

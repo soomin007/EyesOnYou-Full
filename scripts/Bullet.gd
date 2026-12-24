@@ -34,6 +34,7 @@ const MERGE: float = 75.0
 var muzzle: Callable = Callable()   # 보이는 총구의 자리를 묻는 곳(AgentRig.muzzle_at)
 var _lead: float = 0.0          # 쏜 자리에서 보이는 총구까지. 가는 쪽으로 잰다
 var _lift: Vector2 = Vector2.ZERO   # 보이는 총구가 판정의 선에서 벗어난 만큼
+var volley: int = 0             # 어두운 방에서 한 번에 여러 갈래로 쏜 묶음의 번호. 0 이면 따로 쏜 것이다
 var swift: bool = false         # 어두운 방의 총알. 한 프레임에 몸 하나보다 멀리 가므로 지나온 길을 훑는다(sweep)
 var was: Vector2 = Vector2.INF  # 앞 프레임의 자리. 빠른 총알이 지나간 길을 재는 쪽이 읽는다
 
@@ -183,6 +184,13 @@ func _on_body_entered(body: Node) -> void:
 		if body in hit_enemies:
 			return
 		hit_enemies.append(body)
+		# 여러 갈래로 쏜 것 가운데 한 몸에는 하나만 박힌다. 코앞에서 셋이 다 박히면 방탄조끼가 소용없어져 등 뒤로 돌아갈 까닭이 사라진다.
+		if volley > 0:
+			if int(body.get_meta("volley", 0)) == volley:
+				if not pierce:
+					queue_free()
+				return
+			body.set_meta("volley", volley)
 		# 명중/디플렉트 SFX는 Enemy.take_damage 안에서 방패 막힘 분기를 보고 결정.
 		if body.has_method("take_damage"):
 			# bullet의 진행 방향(dir)을 전달 · 방패 판정에 사용. 위치(global_position.x)는

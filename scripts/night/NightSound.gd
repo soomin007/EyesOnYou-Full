@@ -1,8 +1,9 @@
 class_name NightSound
 extends Node
 
-# 어두운 방 시험판의 소리(docs/design/dark_trial.md 의 소리 절). 시험판(Trial)이 살아 있는 동안만 있다.
-# 본편의 소리는 하나도 건드리지 않는다. 사는 동안 BgmPlayer 는 곡을 맡기고 비켜서고(aside), SfxPlayer 는 소리를 넘긴다(tap).
+# 어두운 방의 소리(docs/design/dark_trial.md 의 소리 절). 시험판(Trial)이 살아 있는 동안과 본편의 어두운 방에 있는 동안만 있다.
+# 밝은 방의 소리는 하나도 건드리지 않는다. 사는 동안 BgmPlayer 는 곡을 맡기고 비켜서고(aside), SfxPlayer 는 소리를 넘긴다(tap).
+# 본편의 방을 나가면 StageNight 가 close 를 부르고, 비켜서 있던 동안 불린 곡을 BgmPlayer 에 돌려준다.
 #
 #   바탕     방의 공기만 흐른다. 아무도 모르게 지나가면 이것이 이 방의 음악이다. 물방울과 쇠가 우는 소리가 드물게 난다
 #   긴장 1   경비가 수상히 여긴다. 낮은 울림이 깔린다
@@ -16,7 +17,7 @@ extends Node
 #   ?try=dark&sound=old 나 EOY_SOUND=old 로 열면 이 모든 것이 없던 때의 소리로 들린다.
 #   EOY_SOUND=new 는 Trial 없이 방만 여는 도구(tools/night_play.py, tools/night_mix.py)에서도 새 소리를 켠다.
 #
-# 파일은 tools/night_sound.py 가 짓는다. 웹에서는 pck 에 넣지 않고 index.html 옆 bgm/ 에서 시험판을 열 때 받는다.
+# 파일은 tools/night_sound.py 가 짓는다. 웹에서는 pck 에 넣지 않고 index.html 옆 bgm/ 에서 시험판이나 어두운 방을 열 때 받는다.
 # 계속 도는 다섯은 브라우저에 맡긴다(JS). 엔진이 틀면 처음에 전체를 풀어 그동안 화면이 멈춘다. 효과음은 엔진이 튼다.
 
 static var live: NightSound = null
@@ -183,7 +184,7 @@ static func wanted() -> bool:
 	var raw: String = OS.get_environment("EOY_SOUND")
 	if raw == "" and OS.has_feature("web"):
 		raw = str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('sound') || ''", true))
-	return raw != "old" and (Trial.live != null or raw == "new")
+	return raw != "old" and (raw == "new" or Trial.live != null or (NightRules.on and not NightRules.trial))
 
 static func open(tree: SceneTree) -> void:
 	if live != null or not wanted():
@@ -195,7 +196,7 @@ static func open(tree: SceneTree) -> void:
 	BgmPlayer.aside = true
 	tree.root.add_child.call_deferred(live)
 
-# 시험판에서 나갈 때 부른다. 소리는 짧게 잦아들고, 다음 화면은 제 곡을 튼다.
+# 시험판이나 어두운 방에서 나갈 때 부른다. 소리는 짧게 잦아들고, 다음 화면은 제 곡을 튼다.
 static func close() -> void:
 	if live != null:
 		live._leave()
@@ -346,7 +347,7 @@ static func _room() -> StageNight:
 # 지금 방의 긴장. 경비들이 아는 것 가운데 가장 높은 것이다.
 func _tension() -> int:
 	var st: StageNight = _room()
-	if st == null or (Trial.live != null and Trial.live.reading()):
+	if st == null or (Trial.live != null and Trial.live.reading()) or (not NightRules.trial and st.host.goal_reached):
 		return 0
 	if st._falling:
 		_down_t = 0.5

@@ -74,10 +74,12 @@ func _layout() -> void:
 	if at >= 0:
 		GameState.arm_focus_with_delay(layer, _buttons[at] as Button, HOLD)
 
-# 어두운 방 시험판에서는 스킬 자리가 손전등이다.
+# 어두운 방에서는 스킬 단추가 손전등이다. 폭발물을 익힌 요원은 길게 눌러 던진다(Player._night_button).
 func _keys() -> String:
 	var line: String = GameState.controls_hint_line()
-	return line.replace("스킬", "손전등") if scene_kind == "trial" else line
+	if not NightRules.on:
+		return line
+	return line.replace(Loc.t("스킬"), Loc.t("손전등" if GameState.get_skill_tier("explosive") == 0 else "손전등, 길게 누르면 폭발물"))
 
 func _menu(at: Vector2, tight: bool) -> void:
 	_buttons.clear()

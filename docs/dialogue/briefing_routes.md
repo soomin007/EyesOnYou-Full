@@ -620,15 +620,15 @@
 
 #### 지하 주차장 (`route_parking_lot`)
 
-- 화면: 콘크리트 기둥과 B2 표지, 나선 모양 진입로. 통로를 막는 세로 셔터 세 개가 저절로 오르내린다. 셔터 옆에 등이 하나씩 있어 열려 있으면 초록, 곧 닫히면 노랑, 닫히면 붉은색이다. 경비 몇 대.
+- 화면: 불이 거의 다 꺼진 어두운 방(`docs/design/dark_rooms.md`). 바닥과 발판의 윗선, 경비의 윤곽이 청록 선으로 보인다. 남은 등 둘이 바닥을 비춘다. 셔터 둘은 올라간 채로 멈춰 있다. 들켜서 불이 켜지면 콘크리트 기둥과 B2 표지, 나선 모양 진입로가 보인다. 한국어를 2026-12-25에 새로 썼고 번역은 아직 없다.
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 지하 주차장 | Underground Garage |
-| 설명 |  | 외곽과 시설을 잇는 지하 주차장. 차단 셔터가 일정한 간격으로 오르내린다. | An underground garage between the outskirts and the facility. Its shutters go up and down on a timer. |
-| 카드 속 한마디 |  | 길은 평탄합니다. 대신 통로를 막는 셔터를 시간 맞춰 지나야 합니다. | It's flat ground. The catch is the shutters. You'll have to time them. |
-| 들어간 직후 |  | 지하 주차장입니다. 끝까지 가면 시설 쪽으로 나가는 문이 있습니다. | Underground garage. There's a door at the far end that takes us toward the facility. |
-| 걸어가다가 |  | 셔터가 혼자 열렸다 닫혔다 합니다. 옆에 있는 등이 노란색으로 바뀌면 곧 닫힙니다. | The shutters open and close on their own. When the light beside one turns yellow, it's about to close. |
+| 설명 |  | 외곽과 시설을 잇는 지하 주차장. 불이 거의 다 꺼져 있다. |  |
+| 카드 속 한마디 |  | 불이 꺼져 있어서 경비도 멀리 보지 못합니다. 조용히 지나가기 좋은 길입니다. |  |
+| 들어간 직후 |  | 지하 주차장입니다. 불이 거의 다 꺼져 있습니다. |  |
+| 들어간 직후에 이어서 | 어두운 방에 처음 들어왔을 때 | 길과 경비는 제가 선으로 그리고, 조준도 제가 맡겠습니다. |  |
 
 #### 변전소 (`route_substation`)
 

@@ -1,8 +1,10 @@
 class_name NightRules
 extends RefCounted
 
-# 어두운 방 시험판의 규칙과 숫자(docs/design/dark_trial.md).
-# 맵 자료에 "night" 가 있는 방에서만 켜진다. 본편에는 그런 방이 없으므로 on 이 늘 거짓이고, 적과 요원은 예전 그대로 움직인다.
+# 어두운 방의 규칙과 숫자(docs/design/dark_rooms.md, dark_trial.md).
+# 맵 자료에 "night" 가 있는 방에서만 켜진다. 밝은 방에서는 on 이 늘 거짓이고, 적과 요원은 예전 그대로 움직인다.
+# 시험판의 방(Trial)에서는 trial 도 켜진다. 체력을 채워 주고, 화면 표시를 덜어 내고, 스킬을 따로 고르고, 끝 카드를 띄우는 일은
+# 시험판의 틀에 드는 것이라 그때만 한다. 본편의 어두운 방은 체력과 경험치와 스킬이 다른 방과 똑같다.
 # 장면의 차례와 되살아나는 일은 scripts/stage/StageNight.gd 가 맡는다.
 # 적과 요원과 화면이 모두 이 파일을 부르므로 여기에는 숫자와 깃발만 둔다. StageNight 나 Enemy 를 이름으로 부르면
 # 타이틀과 경로 지도까지 스테이지의 스크립트를 모두 읽게 된다(tools/load_order.py --check 가 본다).
@@ -44,12 +46,13 @@ const FLINCH: float = 0.08           # 맞은 경비가 총을 겨누기까지 �
 const BOLT: float = 3200.0           # 요원의 총알. 겨눌 수 있는 거리를 0.1초에 날아간다
 const SHOT_SPEED: float = 1300.0     # 경비의 총알
 const FIGHT_SPEED: float = 130.0
-const HEARTS: int = 2                # 요원이 버티는 횟수
+const HEARTS: int = 2                # 시험판의 요원이 버티는 횟수. 본편은 요원의 체력 그대로다
+const HOLD: float = 0.18             # 폭발물을 익힌 요원이 스킬 단추를 이만큼 누르고 있으면 손전등을 켜는 대신 폭발물을 겨눈다
 
 # 들켰을 때(NightAlarm)
 const CALL: float = 1.15             # 무전을 치는 시간. 그동안은 쏘지 않는다. 세 발을 쉬지 않고 쏘면 끊을 수 있다
 const ALARM: float = 10.0            # VEIL 이 방의 불을 다시 끄는 데 걸리는 시간
-const CREW: Array[int] = [3, 6, 9]   # 만남마다 달려오는 증원. 한 발에 하나씩 쓰러지는 대신 셋씩 무리 지어 온다
+const CREW: Array[int] = [3, 6, 9]   # 만남마다 달려오는 증원. 한 발에 하나씩 쓰러지는 대신 셋씩 무리 지어 온다. 방의 자료에 "crew" 가 있으면 그것을 쓴다
 const DAZED: float = 0.8             # 불이 다시 꺼진 뒤 경비가 아무것도 못 보는 시간. 요원이 그 자리를 벗어날 틈이다
 const RUN: float = 200.0             # 불이 켜져 있는 동안 경비가 움직이는 빠르기
 const BRIGHT_AIM: float = 0.52       # 불이 켜져 있는 동안 겨누는 시간
@@ -73,11 +76,16 @@ const BEAM: float = 360.0
 const BEAM_HALF: float = 0.27        # 빛줄기가 벌어진 각의 반(라디안)
 
 static var on: bool = false
+static var trial: bool = false        # 시험판의 방인가
 static var stage: Node = null         # StageNight
+static var tough: int = TOUGH         # 이 방의 방탄조끼. 방의 자료에 "tough" 가 있으면 그것을 쓴다(StageNight)
 
+# 시험판인지는 방의 이름으로 안다. Trial 이 켜고 끄게 하면, 끝맺지 않고 다음 방을 여는 도구에서 깃발이 켜진 채로 남는다.
 static func begin(owner: Node) -> void:
 	on = true
+	trial = GameState.current_route_id == ROUTE or GameState.current_route_id == ALLEY
 	stage = owner
+	tough = TOUGH
 	LightsOut.on = true
 	LightsOut.see = DARK_SEE
 	LightsOut.touch = BEHIND
@@ -87,7 +95,9 @@ static func begin(owner: Node) -> void:
 
 static func end() -> void:
 	on = false
+	trial = false
 	stage = null
+	tough = TOUGH
 	LightsOut.reset()
 
 # 이 총알 한 발에 쓰러지는가. from_dir 은 총알이 날아가던 쪽이다(폭발은 0).

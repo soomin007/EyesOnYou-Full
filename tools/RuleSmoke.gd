@@ -90,6 +90,10 @@ extends Node
 #   신뢰 눈금(12-24): 추천을 무시하거나 라이벌을 따르면 늘지 않고, 추천을 따르면 줄지 않는다.
 #   권하는 까닭(12-24): VEIL 은 카드에 적힌 위험과 보상, 지도에 보이는 체력과 어긋나는 까닭을 대지 않는다.
 #   지도의 하트(12-24): 갈림길 지도에 보이는 체력은 그 길로 들어선 방의 체력과 같다. 라이벌이 곧 잠글 칸은 미리 보이지 않는다.
+#   본편의 어두운 방(12-25): 쓰러지면 그 만남의 처음에 다시 서고, 체력은 만남을 시작할 때의 것이며(하나였으면 둘), 비상 부활은 쓰이지 않고 남는다.
+#      한 번 값을 준 경비와 달려온 증원은 아무것도 주지 않는다. 방을 나가면 규칙과 음악과 효과음이 제자리로 돌아온다.
+#      어떤 스킬을 익혀도 앞에서 쏘는 것이 등 뒤에서 쏘는 것보다 쉽지 않다. 스킬 단추는 짧게 누르면 손전등이고 길게 누르면 폭발물이다.
+#      VEIL 이 한 번 가르친 것은 다른 어두운 방에서 되풀이하지 않고, 이어하기로 다시 와도 그렇다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -100,7 +104,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "veil_call", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "dark_fall", "dark_shots", "dark_words", "dark_call"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -3084,6 +3088,204 @@ func _stand_still(stage: Node, at: Vector2) -> CharacterBody2D:
 	foe.global_position = at
 	return foe
 
+# ─── 본편의 어두운 방(StageNight) ───
+# 어느 방으로 보아도 같으므로 첫 방에서 본다. 요원은 놓아둔 자리에 그대로 서 있는다.
+const DARK_ROOM: String = "route_parking_lot"
+
+func _dark_room(pre: Callable = Callable()) -> Stage:
+	var stage: Stage = await _boot(DARK_ROOM, 1, pre) as Stage
+	stage.player.set_physics_process(false)
+	return stage
+
+func _real(secs: float) -> void:
+	await get_tree().create_timer(secs, true, false, true).timeout
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+func _orbs() -> int:
+	return get_tree().get_nodes_in_group("exp_orb").size()
+
+func _dark_fall_case() -> void:
+	var stage: Stage = await _dark_room(func() -> void: GameState.skills["shield"] = 1)
+	var p: Player = stage.player as Player
+	var room: StageNight = stage.night
+	var acts: Array = stage._map_data["night"]["acts"]
+	_check("본편의 어두운 방에는 경험치와 점수가 그대로 보인다", NightRules.on and not NightRules.trial and stage.hud.xp_bar.is_visible_in_tree() and stage.hud.score_label.is_visible_in_tree())
+	var born: int = GameState.stage_enemies_spawned
+	var orbs: int = _orbs()
+	var kills: int = GameState.kills_total
+	var full: int = GameState.player_hp
+	room.silence(room._guards[0])
+	await _frames(3)
+	_check("경비를 처음 쓰러뜨리면 다른 방의 적처럼 구슬과 점수를 준다", _orbs() == orbs + 1 and GameState.kills_total == kills + 1, "구슬 %d, 처치 %d" % [_orbs() - orbs, GameState.kills_total - kills])
+	_die_now()
+	stage._on_xp_collected(true)
+	await _frames(4)
+	_check("쓰러지는 사이에는 레벨업 화면이 뜨지 않는다", room.down() and stage.levelup_overlay == null and not get_tree().paused)
+	await _real(1.0)
+	_check("쓰러지면 그 만남의 처음에 다시 선다", p.global_position.distance_to(acts[0]["start"]) < 4.0 and stage.death.screen == null and GameState.death_count == 0,
+		"%s, 사망 화면 %s, 쓰러진 기록 %d" % [str(p.global_position), str(stage.death.screen), GameState.death_count])
+	_check("체력은 만남을 시작할 때의 것이다", GameState.player_hp == full, "%d / %d" % [GameState.player_hp, full])
+	_check("비상 부활은 쓰이지 않고 남는다", GameState.has_skill("shield") and not p.shield_spent)
+	await _real(1.0)
+	_check("다시 서서 숨을 돌린 뒤에 레벨업 화면이 뜬다", stage.levelup_overlay != null and get_tree().paused)
+	if stage.levelup_overlay != null:
+		stage.levelup_overlay.queue_free()
+		stage._on_levelup_picked("")
+	await _frames(2)
+	room.silence(room._guards[0])
+	await _frames(3)
+	_check("한 번 준 경비는 다시 잡아도 주지 않고, 떨어진 구슬은 그대로 있다", _orbs() == orbs + 1 and GameState.kills_total == kills + 1,
+		"구슬 %d, 처치 %d" % [_orbs() - orbs, GameState.kills_total - kills])
+	room.silence(room._guards[1])
+	await _frames(3)
+	_check("아직 주지 않은 경비는 다시 선 뒤에도 준다", _orbs() == orbs + 2 and GameState.kills_total == kills + 2, "구슬 %d, 처치 %d" % [_orbs() - orbs, GameState.kills_total - kills])
+	_check("다시 선 경비를 이 방의 적의 수에 또 넣지 않는다", GameState.stage_enemies_spawned == born, "%d → %d" % [born, GameState.stage_enemies_spawned])
+	GameState.player_hp = 1
+	await _dark_act(p, acts, 1)
+	_die_now()
+	await _real(1.2)
+	_check("체력 하나로 시작한 만남에서 쓰러지면 둘로 선다", room.now == 1 and GameState.player_hp == 2, "만남 %d, 체력 %d" % [room.now, GameState.player_hp])
+	await _dark_act(p, acts, 2)
+	GameState.player_hp = 3
+	await _frames(2)
+	_die_now()
+	await _real(1.2)
+	_check("만남의 도중에 채운 체력은 쓰러져도 남는다", room.now == 2 and GameState.player_hp == 3, "만남 %d, 체력 %d" % [room.now, GameState.player_hp])
+	kills = GameState.kills_total
+	orbs = _orbs()
+	room.alarm._raise(p)
+	Engine.time_scale = 4.0
+	await get_tree().create_timer(3.0).timeout
+	Engine.time_scale = 1.0
+	var came: int = room.alarm.crew.size()
+	for e in room.alarm.crew.duplicate():
+		(e as Enemy).take_damage(99, 0)
+	await _frames(3)
+	_check("달려온 증원은 아무것도 주지 않는다", came > 0 and GameState.kills_total == kills and _orbs() == orbs and GameState.stage_enemies_spawned == born, "증원 %d" % came)
+	var song: String = BgmPlayer.asked
+	stage.queue_free()
+	await _frames(4)
+	_check("방을 나가면 규칙이 꺼진다", not NightRules.on and NightRules.stage == null and not LightsOut.on and not ActorRig.stay and Engine.time_scale == 1.0)
+	_check("방을 나가면 음악과 효과음이 제자리로 돌아온다", not BgmPlayer.aside and BgmPlayer._extra_db == 0.0 and not SfxPlayer.tap.is_valid() and NightSound.live == null
+		and song != "" and BgmPlayer._current_track == song, "곡 %s, 크기 %.1f" % [BgmPlayer._current_track, BgmPlayer._extra_db])
+
+# 요원을 이 만남의 자리로 옮기고 시작될 때까지 기다린다.
+func _dark_act(p: Player, acts: Array, i: int) -> void:
+	p.global_position = Vector2(float(acts[i]["x"]) + 10.0, (acts[i]["start"] as Vector2).y)
+	await _frames(3)
+
+func _dark_shots_case() -> void:
+	var stage: Stage = await _dark_room()
+	var p: Player = stage.player as Player
+	var room: StageNight = stage.night
+	for e in room.living():
+		room._forget(e)
+		e.queue_free()
+	await _frames(2)
+	for kit: Array in [["아무 스킬도 없으면", {}, 3], ["사격 강화", {"fire_boost": 1}, 2], ["여러 갈래", {"multishot": 2}, 3], ["다 익혀도", {"fire_boost": 3, "multishot": 3, "glide": 3}, 2]]:
+		GameState.skills = kit[1]
+		var front: int = await _shots_to_fell(room, p, -1)
+		var back: int = await _shots_to_fell(room, p, 1)
+		_check("어두운 방, %s 앞에서 %d발, 등 뒤에서 1발" % [kit[0], kit[2]], front == int(kit[2]) and back == 1, "앞 %d, 뒤 %d" % [front, back])
+	NightRules.tough = 5
+	GameState.skills = {"fire_boost": 1}
+	var thick: int = await _shots_to_fell(room, p, -1)
+	var thin: int = await _shots_to_fell(room, p, 1)
+	_check("조끼가 두꺼운 방에서는 사격 강화를 익혀도 앞에서 3발, 등 뒤에서 1발", thick == 3 and thin == 1, "앞 %d, 뒤 %d" % [thick, thin])
+	NightRules.tough = NightRules.TOUGH
+	var foe: Enemy = _frozen_guard(room, -1)
+	foe.take_damage(2, 0)
+	_check("폭발물은 방탄조끼와 상관없이 쓰러뜨린다", foe.dead)
+	p.set_physics_process(true)
+	GameState.skills = {"explosive": 1}
+	p._refresh_skill_charges()
+	await _hold_skill(4)
+	_check("스킬 단추를 짧게 누르면 손전등이 켜진다", p.torch_on and not p._charging and p.skill_charges == p.skill_max_charges)
+	Input.action_press("skill")
+	await _ticks(20)
+	_check("길게 누르면 손전등은 그대로 두고 폭발물을 겨눈다", p.torch_on and p._charging)
+	Input.action_release("skill")
+	await _ticks(2)
+	_check("떼면 폭발물을 던진다", p.torch_on and not p._charging and p.skill_charges == p.skill_max_charges - 1)
+	GameState.skills = {}
+	Input.action_press("skill")
+	await _ticks(2)
+	_check("폭발물이 없으면 누르는 순간 손전등이 꺼진다", not p.torch_on)
+	Input.action_release("skill")
+	stage.queue_free()
+	await _frames(3)
+
+# 첫 경비를 다시 세우고 꼼짝 못 하게 한다.
+func _frozen_guard(room: StageNight, dir: int) -> Enemy:
+	room._post(0)
+	var e := room._guards[0] as Enemy
+	e.set_physics_process(false)
+	e.dir = dir
+	return e
+
+# 코앞의 경비가 쓰러질 때까지 방아쇠를 몇 번 당기는가. dir 이 -1 이면 요원을 마주 보고 있다.
+# 110px 은 소리 없이 쓰러뜨리는 거리보다 멀고, 여러 갈래로 쏜 총알이 한 몸에 다 닿을 만큼 가깝다.
+func _shots_to_fell(room: StageNight, p: Player, dir: int) -> int:
+	var foe: Enemy = _frozen_guard(room, dir)
+	p.global_position = foe.global_position - Vector2(110.0, 0.0)
+	p.facing = 1
+	await _ticks(4)
+	for shot in range(1, 9):
+		p.attack_cd = 0.0
+		p._try_attack()
+		await _ticks(20)
+		if not is_instance_valid(foe) or foe.dead:
+			return shot
+	return 99
+
+func _ticks(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+func _hold_skill(n: int) -> void:
+	Input.action_press("skill")
+	await _ticks(n)
+	Input.action_release("skill")
+	await _ticks(2)
+
+func _dark_words_case() -> void:
+	var stage: Stage = await _dark_room()
+	_check("첫 어두운 방에서는 이 방이 어떤 곳인지 들어서며 말한다", GameState.night_told.has("dark"), str(GameState.night_told))
+	_check("한 번 말했으면 첫 말에 다시 붙이지 않는다", stage.night.greet("가") == "가")
+	RunStore.path = SMOKE_RUN
+	GameState.night_told = ["dark", "first"]
+	GameState.save_run()
+	stage.queue_free()
+	await _frames(3)
+	GameState.start_main_game()
+	_check("새 판에서는 처음부터 다시 배운다", GameState.night_told.is_empty())
+	RunStore.load_run()
+	_check("이어하기로 돌아와도 배운 것을 안다", GameState.night_told == ["dark", "first"], str(GameState.night_told))
+	GameState.clear_run()
+	RunStore.path = RunStore.RUN_PATH
+	stage = await _dark_room(func() -> void: GameState.night_told = ["dark", "first"])
+	_check("둘째 어두운 방에서는 이미 배운 것을 말하지 않는다", stage.night.greet("가") == "가" and GameState.night_told == ["dark", "first"], str(GameState.night_told))
+	stage.queue_free()
+	await _frames(3)
+
+# 무전을 치는 경비는 언제나 화면에 보여야 한다. 지나쳐 온 경비가 화면 밖에서 요원을 알아채고 무전을 치면, 누가 치는지 모르는 채로 불이 켜진다.
+func _dark_call_case() -> void:
+	var stage: Stage = await _dark_room()
+	var room: StageNight = stage.night
+	await _dark_act(stage.player as Player, stage._map_data["night"]["acts"], 1)
+	await _real(0.8)
+	var out: Array = room.living().filter(func(e: Enemy) -> bool: return not e.on_screen())
+	var shown: Array = room.living().filter(func(e: Enemy) -> bool: return e.on_screen())
+	_check("화면 안팎에 경비가 하나씩은 있다", not out.is_empty() and not shown.is_empty(), "밖 %d, 안 %d" % [out.size(), shown.size()])
+	if not out.is_empty() and not shown.is_empty():
+		_check("화면 밖의 경비는 무전을 치지 않는다", not room.alarm.calls(out[0]) and not room.alarm.calling)
+		_check("화면에 보이는 경비는 무전을 친다", room.alarm.calls(shown[0]) and room.alarm.caller == shown[0])
+	stage.queue_free()
+	await _frames(3)
+
 # 갈림길의 후보. 셋의 위험과 보상이 모두 같으면 고를 까닭이 없으므로, 바꿀 방이 남아 있는데도 셋이 같게 나오는 일이 없어야 한다.
 # 후보 가운데 아무 길이나 골라 끝까지 걷는 판을 여럿 돌려 보고, 스테이지마다 셋이 같았던 비율을 함께 적는다.
 func _route_mix_case() -> void:
@@ -3091,11 +3293,14 @@ func _route_mix_case() -> void:
 	var same: Dictionary = {}          # 스테이지 -> 셋이 같았던 횟수
 	var missed: Dictionary = {}        # 그 가운데 다른 방이 남아 있던 횟수
 	var broken: Array = []
+	var dark: Array = []
 	GameState.start_main_game()
 	for run in RUNS:
 		seed(run)
 		GameState.route_history = []
 		GameState.current_route_id = ""
+		var owed: Array = []           # 높이가 맞지 않아 이번 지도에서 빠진 보장된 방. 다음 지도에는 들어야 한다
+		var shown: bool = false
 		for s in GameState.TOTAL_STAGES:
 			GameState.current_stage = s
 			var pool: Array = RouteData.get_route_pool_for_stage(s, GameState.route_history)
@@ -3103,10 +3308,22 @@ func _route_mix_case() -> void:
 			for q in RouteData.ALL_ROUTES:
 				var room: Dictionary = q
 				var id: String = str(room["id"])
-				if s in (room.get("guaranteed_in_stages", []) as Array) and not id in GameState.route_history and not id in ids:
+				var due: bool = s in (room.get("guaranteed_in_stages", []) as Array) or owed.has(id)
+				if due and not id in GameState.route_history and not id in ids:
+					if not owed.has(id) and RouteData._elev_jump(RouteData._route_elev(GameState.current_route_id), RouteData._route_elev_of(room)):
+						owed.append(id)
+						continue
 					broken.append("STAGE %d 보장된 %s 빠짐" % [s + 1, id])
+				owed.erase(id)
 				if ids.count(id) > 1:
 					broken.append("STAGE %d %s 두 번" % [s + 1, id])
+			var unlit: Array = ids.filter(func(id: String) -> bool: return MapData.is_dark(id))
+			shown = shown or (GameState.act_for_stage(s) == 0 and not unlit.is_empty())
+			if GameState.act_for_stage(s) == 1 and not shown:
+				dark.append("%d번째 판의 막 1에 어두운 길이 없음" % run)
+				shown = true
+			if not unlit.is_empty() and unlit.size() == ids.size():
+				dark.append("STAGE %d 어두운 길만 있음" % [s + 1])
 			var next: String = str(ids[randi() % ids.size()])
 			if pool.size() == 3 and pool.all(func(r: Dictionary) -> bool: return _worth(r) == _worth(pool[0])):
 				same[s] = int(same.get(s, 0)) + 1
@@ -3123,6 +3340,7 @@ func _route_mix_case() -> void:
 			rates.append("STAGE %d %.1f%%" % [s + 1, 100.0 * float(same[s]) / float(RUNS)])
 	_check("다른 방이 남아 있으면 후보 셋의 위험과 보상이 모두 같지 않다", missed.is_empty(), "셋이 같았던 비율: %s" % (", ".join(rates) if not rates.is_empty() else "없음"))
 	_check("보장된 방은 빠지지 않고 같은 방이 두 번 나오지 않는다", broken.is_empty(), str(broken.slice(0, 6)))
+	_check("막 1에서 어두운 길을 한 번은 보고, 어두운 길의 곁에는 밝은 길이 있다", dark.is_empty(), str(dark.slice(0, 6)))
 	GameState.start_main_game()
 
 # 카드에 적히는 값어치. 숨은 방은 물음표로 적히므로 다른 방과 같을 수 없다.

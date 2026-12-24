@@ -141,6 +141,9 @@ const INTRO_VEIL: Array[String] = [
 ]
 const INTRO_RADIO: String = "도면은 저도 못 받았습니다. 보이는 대로 말씀드리겠습니다. 요원 눈에 안 보이는 쪽은 제가 보겠습니다."
 
+# 처음 들어온 어두운 방에서 그 방의 첫 말에 이어서 한다(StageNight.greet). 첫 교신의 "안 보이는 쪽은 제가 보겠습니다"를 지키는 자리다.
+const DARK_ROOM: String = "길과 경비는 제가 선으로 그리고, 조준도 제가 맡겠습니다."
+
 # 정찰병을 처음 만났을 때. 게임을 멈추지 않고, 방금 몸을 따라 그은 윤곽(VeilSight)이 무엇인지와 언제 색이 바뀌는지만 말한다.
 # EN: "Patrol guard. I drew that blue outline. When it turns orange, an attack is coming."
 const FIRST_PATROL: String = "정찰병입니다. 저 하늘색 윤곽은 제가 그린 겁니다. 주황색으로 바뀌면 곧 공격이 옵니다."

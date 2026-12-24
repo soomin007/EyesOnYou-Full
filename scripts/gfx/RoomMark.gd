@@ -9,8 +9,11 @@ const UNSEEN: Array[String] = [
 	"enemies", "waves", "waves_hunt", "ambushes", "crowd_max", "elite_chance", "boss", "is_boss_room", "rival_boss", "nest_snipers", "no_spike_fallback",
 	"deceits", "deceits_alt", "deceit_spikes", "deceit_spikes_alt", "feigns", "feigns_alt", "fake_watchers", "interference", "chase_hazard", "defense_core", "destructible_covers",
 	"rewards", "arena_clear_xp", "challenge", "challenge_time", "challenge_xp_clear", "route_lines", "arrival_beat", "player_start", "wind", "traps", "tripwires", "lights",
-	"acts", "guards", "jammer", "own_hint", "hint", "phase", "interval", "speed", "period", "rest", "telegraph", "cycle", "closed", "open", "rise", "fall", "hold_high", "hold_low", "dmg", "hp", "triggers",
+	"acts", "guards", "jammer", "crew", "tough", "own_hint", "hint", "phase", "interval", "speed", "period", "rest", "telegraph", "cycle", "closed", "open", "rise", "fall", "hold_high", "hold_low", "dmg", "hp", "triggers",
 ]
+
+# 어두운 방의 "night" 는 등까지 함께 구운 방에서만 센다. 이미 구운 방에 나중에 어둠을 입혔으면 등마다 "bare" 를 적는다.
+# 참이면 그림에 없는 등이라 게임이 그리고(NightLamp), 거짓이면 그림 속의 등 자리에 맞춘 것이다. 어느 쪽이든 그림은 그대로다.
 
 # 배치는 같고 규칙만 다른 방이 빌려 쓰는 그림. 어두운 방 시험판이 본편의 첫 방을 그대로 쓴다(scripts/maps/MapsTrial.gd).
 const WORN: Dictionary = {"route_dark_alley": "route_back_alley"}
@@ -51,10 +54,14 @@ static func _fold(v: Variant, h: int) -> int:
 			var keys: Array = (v as Dictionary).keys()
 			keys.sort()
 			for k in keys:
-				if not UNSEEN.has(str(k)):
+				if not UNSEEN.has(str(k)) and not (str(k) == "night" and _put_on((v as Dictionary)[k])):
 					h = _fold((v as Dictionary)[k], _fold(str(k), h))
 			return h
 	return h
+
+# 이미 구운 방에 나중에 입힌 어둠인가.
+static func _put_on(night: Dictionary) -> bool:
+	return (night.get("lamps", []) as Array).all(func(l: Dictionary) -> bool: return l.has("bare"))
 
 static func _mix(h: int, n: int) -> int:
 	return (h * 1000003 + n + 1) & 0x7fffffff

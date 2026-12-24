@@ -33,12 +33,15 @@ func _init(owner: StageNight) -> void:
 	night = owner
 
 # 이 경비가 지금 무전을 치는가. 치는 사람이 없으면 이 경비가 맡는다. 요원을 알아챈 경비가 움직이기 전에 묻는다(PatrolBehavior).
+# 화면 밖의 경비는 맡지 않고 걸어 들어온다. 다른 공격도 화면 밖에서는 시작하지 않는다. 누가 치는지 보여야 끊을 수 있다. 시험판은 처음 지은 그대로 둔다.
 func calls(e: Enemy) -> bool:
 	if calling and not _calling():
 		_cut_short()
 	if on or e.harmless or busy > 0.0:
 		return false
 	if not calling:
+		if not NightRules.trial and not e.on_screen():
+			return false
 		calling = true
 		caller = e
 		call_t = 0.0
@@ -85,6 +88,7 @@ func _hang_up() -> void:
 	calling = false
 	caller = null
 	call_t = 0.0
+	night.drop("call")
 
 func _raise(p: Player) -> void:
 	_hang_up()
@@ -92,7 +96,7 @@ func _raise(p: Player) -> void:
 	times += 1
 	left = NightSkills.alarm_secs()
 	_due = []
-	for i in NightRules.CREW[mini(night.now, NightRules.CREW.size() - 1)]:
+	for i in night.crew_size():
 		var seat: int = i % WAVE.size()
 		_due.append([FIRST + EVERY * float(i / WAVE.size()) + STEP * float(seat), WAVE[seat]])
 	for e in night.living():
@@ -119,7 +123,7 @@ func _hold(delta: float, p: Player) -> void:
 func _send(way: int, p: Player) -> void:
 	var at := Vector2(_way_in(way, p), night.host.GROUND_Y)
 	var e := night.host.waves._spawn_enemy(0, at, -1, -1, false, true, {"face": 1 if p.global_position.x > at.x else -1, "hunt": true}) as Enemy
-	e.hp = NightRules.TOUGH
+	e.hp = NightRules.tough
 	e.reset_physics_interpolation()
 	night.enlist(e)
 	e.senses.last_at = p.global_position
