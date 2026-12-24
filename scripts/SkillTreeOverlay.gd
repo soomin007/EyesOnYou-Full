@@ -173,9 +173,13 @@ func _build_tree(room: Vector2, tight: bool) -> void:
 		_page.add_child(box)
 
 	# 이동 계열에는 처음부터 가진 두 가지(대시, 더블 점프)도 함께 둔다. 줄기 아래쪽에서 갈라진 짧은 마디다.
+	# 이름이 긴 말에서는 글이 가운데 선 요원을 가리지 않게 두 마디를 똑같이 바깥으로 민다.
+	var reach: float = 112.0 * k
+	for bid in ["dash", "double_jump"]:
+		reach = maxf(reach, _span(_bud_name(str(bid)), 1) * 0.5 + 30.0 * k)
 	var way: float = -1.0
 	for bid in ["dash", "double_jump"]:
-		_add_bud(str(bid), Vector2(cx + way * 112.0 * k, 646.0 * k), Vector2(cx + way * 6.0 * k, 652.0 * k), k)
+		_add_bud(str(bid), Vector2(cx + way * reach, 646.0 * k), Vector2(cx + way * 6.0 * k, 652.0 * k), k)
 		way = 1.0
 
 	# 나무 앞에 등을 보이고 선 요원
@@ -233,8 +237,11 @@ func _fit(raw: String, width: float) -> String:
 			best = a + "\n" + z
 	return best
 
-func _span(body: String) -> float:
-	return UiKit.font(0).get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.NOTE).x
+func _span(body: String, weight: int = 0) -> float:
+	return UiKit.font(weight).get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.NOTE).x
+
+func _bud_name(bid: String) -> String:
+	return Loc.t("%s (기본)") % Loc.t(str((SkillTreeData.BASELINE.get(bid, {}) as Dictionary).get("name", bid)))
 
 func _add_limb(sid: String, hue: Color, out: Vector2, pts: Array, pitch: float, tight: bool, k: float) -> void:
 	var owned: int = GameState.get_skill_tier(sid)
@@ -274,9 +281,9 @@ func _add_limb(sid: String, hue: Color, out: Vector2, pts: Array, pitch: float, 
 		var l: Label = UiKit.label(str(names[t]), fs, UiKit.TEXT if t <= owned else UiKit.SOFT, 1 if t < owned else 0)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_constant_override("line_spacing", -1)
+		b.add_child(l)                                          # 크기는 붙인 뒤에 정한다. 붙기 전에는 글의 폭을 기본 글씨 16px 로 잰다
 		l.size = Vector2(pitch, line_h)
 		l.position = Vector2((pts[t] as Vector2).x - b.position.x - pitch * 0.5, (pts[t] as Vector2).y - b.position.y + float(radii[t]) + (5.0 if not tight else 2.0))
-		b.add_child(l)
 	_hook(b, sid)
 
 # 가진 마디는 계열 색으로 꽉 차 있으므로 그 위의 그림은 어두운 색으로 눌러 찍는다.
@@ -294,7 +301,7 @@ func _add_bud(bid: String, at: Vector2, from: Vector2, k: float) -> void:
 	var fam: String = SkillTreeData.FAMILY_MOBILITY
 	var hue: Color = FAMILY_COLORS.get(fam, Color.WHITE)
 	var b: Button = UiKit.hotspot()
-	b.size = Vector2(maxf(116.0 * k, 104.0), 26.0 * k + 52.0 * k)
+	b.size = Vector2(maxf(maxf(116.0 * k, 104.0), _span(_bud_name(bid), 1) + 8.0), 26.0 * k + 52.0 * k)
 	b.position = Vector2(at.x - b.size.x * 0.5, at.y - 29.0 * k)
 	b.set_meta("sid", bid)
 	_page.add_child(b)
@@ -306,11 +313,11 @@ func _add_bud(bid: String, at: Vector2, from: Vector2, k: float) -> void:
 	n.position = at - b.position - n.size * 0.5
 	b.add_child(n)
 	n.add_child(_icon(bid, fam, n.size.x, true))
-	var l: Label = UiKit.label(Loc.t("%s (기본)") % Loc.t(str((SkillTreeData.BASELINE.get(bid, {}) as Dictionary).get("name", bid))), UiKit.NOTE, UiKit.TEXT, 1)
+	var l: Label = UiKit.label(_bud_name(bid), UiKit.NOTE, UiKit.TEXT, 1)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.add_child(l)
 	l.position = Vector2(0.0, 53.0 * k)
 	l.size = Vector2(b.size.x, 18.0)
-	b.add_child(l)
 	_hook(b, bid)
 
 func _hook(b: Button, sid: String) -> void:

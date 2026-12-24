@@ -19,6 +19,7 @@ var _pane: VisorPane = null         # VEIL 과 라이벌의 말이 뜨는 바이
 var _face: TextureRect = null
 var _target: PanelContainer = null
 var _tip: Control = null
+var _tip_body: Label = null
 var _next: UiMark = null
 var _t: float = 0.0
 
@@ -95,14 +96,25 @@ func _build_page() -> void:
 		_build_target()
 
 # 로딩 팁. 맵마다 1개씩 로테이션(피드백 "게임이 안 알려준다" 보완). 화면 하단.
+# 긴 말에서는 두 줄이 되므로 아래 끝을 붙들고 위로 늘어난다(_seat_tip).
 func _build_tip() -> void:
-	var r: HBoxContainer = UiKit.row(UiKit.S4)
-	r.add_child(UiKit.label("TIP", UiKit.BODY, UiKit.TEXT, 1))
-	r.add_child(UiKit.flow(UiKit.plain(GameInfo.tip_at(GameState.current_stage)), UiKit.BODY, UiKit.SOFT))
+	_tip = Control.new()
+	_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# 첫 팁은 더블 점프다. 튜토리얼에서 조금 전에 해 본 사람에게 같은 말을 또 읽히지 않는다.
-	r.visible = GameState.current_stage > 0 or not GameState.tutorial_done
-	_tip = r
-	_page.add_child(r)
+	_tip.visible = GameState.current_stage > 0 or not GameState.tutorial_done
+	_page.add_child(_tip)
+	_tip.add_child(UiKit.label("TIP", UiKit.BODY, UiKit.TEXT, 1))
+	_tip_body = UiKit.para(UiKit.plain(GameInfo.tip_at(GameState.current_stage)), UiKit.BODY, UiKit.SOFT, 100.0)
+	_tip.add_child(_tip_body)
+
+func _seat_tip(x: float, tight: bool) -> void:
+	var cap: Label = _tip.get_child(0)
+	cap.reset_size()
+	_tip_body.position.x = cap.size.x + UiKit.S4
+	_tip_body.custom_minimum_size.x = size.x - x * 2.0 - _tip_body.position.x
+	_tip_body.size.x = _tip_body.custom_minimum_size.x
+	# 줄 수는 지금의 폭으로 나뉜다. reset_size 는 바뀌기 전의 폭으로 잰 높이를 쓰므로 여기서는 곧바로 묻는다.
+	_tip.position = Vector2(x, size.y - (58.0 if not tight else 40.0) + cap.size.y - _tip_body.get_minimum_size().y)
 
 # 첫 임무에만 뜨는 목표물 카드. 무엇을 빼 오는지 그림으로 먼저 보여 준다.
 func _build_target() -> void:
@@ -166,6 +178,7 @@ func _layout() -> void:
 	var x: float = 64.0 if not tight else 34.0
 	var w: float = 640.0 if not tight else 500.0
 	UiKit.style(stage_label, UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1)
+	stage_label.reset_size()
 	stage_label.position = Vector2(x, 44.0 if not tight else 22.0)
 	var top: float = 176.0 if not tight else 84.0
 	var face: float = 132.0 if not tight else 84.0
@@ -178,13 +191,17 @@ func _layout() -> void:
 	text_label.custom_minimum_size.x = w
 	if text_label.text != "" and line_idx < lines.size():
 		_put_text()
+	_seat_tip(x, tight)
 	if _target != null:
 		_target.reset_size()
 		# 폰에서는 조금 줄여 옆에 선 요원을 가리지 않게 한다.
 		var k: float = 1.0 if not tight else 0.84
 		_target.scale = Vector2(k, k)
-		_target.position = Vector2(size.x - _target.size.x * k - (56.0 if not tight else 24.0), size.y - _target.size.y * k - (84.0 if not tight else 56.0))
-	_tip.position = Vector2(x, size.y - (58.0 if not tight else 40.0))
+		# 도움말이 두 줄인 말에서는 그 위로 올라선다.
+		var foot: float = size.y - (84.0 if not tight else 56.0)
+		if _tip.visible:
+			foot = minf(foot, _tip.position.y - 8.0)
+		_target.position = Vector2(size.x - _target.size.x * k - (56.0 if not tight else 24.0), foot - _target.size.y * k)
 	hint_label.position = Vector2(x, size.y - (118.0 if not tight else 84.0))
 	hint_label.size.x = 400.0
 	_next.position = hint_label.position
@@ -201,6 +218,9 @@ func _seat_text() -> void:
 	var sys: bool = str((lines[line_idx] as Dictionary).get("speaker", "")) == "SYS"
 	var top: float = 176.0 if not tight else 84.0
 	text_label.reset_size()
+	if sys and _tip.visible:
+		# 긴 기록은 도움말에 닿지 않을 만큼 위로 올린다. 스테이지 번호 아래까지만 간다.
+		top = clampf(_tip.position.y - 10.0 - (text_label.size.y + 40.0), stage_label.position.y + stage_label.size.y + 4.0, top)
 	text_label.position = Vector2(x + 24.0, top + 20.0) if sys else Vector2(x, top + (150.0 if not tight else 94.0))
 	_plate.visible = sys
 	_face.visible = not sys
@@ -214,6 +234,10 @@ func _seat_text() -> void:
 	if sys:
 		_plate.position = Vector2(x, top)
 		_plate.size = Vector2(text_label.custom_minimum_size.x + 48.0, text_label.size.y + 40.0)
+	if UiKit.steel():
+		# 다음 말이 있다는 표시는 말이 적힌 창의 오른쪽 아래 옆에 붙인다. 글과 도움말 어느 쪽에도 겹치지 않는다.
+		var box: Rect2 = Rect2(_plate.position, _plate.size) if sys or _pane == null else Rect2(_pane.position, _pane.size)
+		_next.position = box.end + Vector2(12.0, -_next.size.y - 6.0)
 
 # --- 막 진입 카드 (B-1) ---
 # 페이드인(0.4), 유지(1.1), 페이드아웃(0.5) 후 브리핑 타이핑 시작. 입력으로 건너뛸 수 있다.

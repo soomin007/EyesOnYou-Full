@@ -205,8 +205,8 @@ const LocLeak = preload("res://tools/LocLeak.gd")
 var _leaks: Dictionary = {}
 
 # UI_CLEAN=1 이면 위쪽의 디버그 표시를 감춘다(소개용 사진).
-# UI_AUDIT=1 이면 화면마다 글의 자리와 색, 초점이 닿지 못하는 단추, 그리기 수를 <폴더>/audit/<화면>.json 에 적는다.
-# python tools/ui_audit.py <폴더> 가 사진과 견주어 대비를 잰다.
+# UI_AUDIT=1 이면 화면마다 글의 자리와 색, 제 칸을 넘친 글, 초점이 닿지 못하는 단추, 그리기 수를 <폴더>/audit/<화면>.json 에 적는다.
+# python tools/ui_audit.py <폴더> 가 사진과 견주어 대비를 재고, 넘친 글을 모아 보여 준다. 다른 말은 EOY_LANG=de 처럼 켠다.
 func _audit(id: String) -> void:
 	var said: Array = []
 	var seats: Array = []
@@ -236,7 +236,9 @@ func _audit_walk(n: Node, said: Array, seats: Array) -> void:
 		return
 	if n is Control:
 		var c: Control = n
+		# 자리는 사진의 픽셀로 적는다. 폰처럼 옆에 검은 띠가 생기는 창에서는 띠의 폭을 뺀다.
 		var box: Rect2 = c.get_viewport_transform() * (c.get_global_transform() * Rect2(Vector2.ZERO, c.size))
+		box.position -= get_viewport().get_final_transform().origin
 		var shade: float = 1.0
 		var up: Node = c
 		while up is CanvasItem:
@@ -246,9 +248,39 @@ func _audit_walk(n: Node, said: Array, seats: Array) -> void:
 			seats.append(c)
 		if (c is Label or c is Button) and shade > 0.1 and str(c.get("text")).strip_edges() != "":
 			var col: Color = c.get_theme_color("font_focus_color" if c is Button and c.has_focus() else "font_color")
-			said.append({"t": c.atr(str(c.get("text"))).left(60), "at": [box.position.x, box.position.y, box.size.x, box.size.y], "px": c.get_theme_font_size("font_size"), "col": [col.r, col.g, col.b, col.a * shade], "who": str(c.get_path()).get_slice("/root/", 1)})
+			said.append({"t": c.atr(str(c.get("text"))).left(60), "at": [box.position.x, box.position.y, box.size.x, box.size.y], "px": c.get_theme_font_size("font_size"), "col": [col.r, col.g, col.b, col.a * shade], "who": str(c.get_path()).get_slice("/root/", 1), "over": _spill(c)})
 	for k in n.get_children():
 		_audit_walk(k, said, seats)
+
+# 글이 제 칸을 얼마나 넘쳤는가. [가로, 세로, 넘친 틀]이고 단위는 그 칸의 픽셀이다. 넘치지 않으면 빈 배열이다.
+# 틀은 글을 담은 판, 단추, 잘라 보이는 칸 가운데 가장 가까운 것이다. 없으면 화면이다. 스크롤 칸은 세로로는 넘쳐도 된다.
+func _spill(c: Control) -> Array:
+	var need: Vector2 = c.get_minimum_size()
+	var ink := Rect2(Vector2.ZERO, need)
+	if c is Label:
+		var l: Label = c
+		if l.autowrap_mode != TextServer.AUTOWRAP_OFF:
+			ink.size.x = c.size.x
+		elif l.horizontal_alignment != HORIZONTAL_ALIGNMENT_LEFT:
+			ink.position.x = (c.size.x - need.x) * (0.5 if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER else 1.0)
+	else:
+		var wide: Vector2 = need - c.size
+		return [snappedf(maxf(0.0, wide.x), 0.1), snappedf(maxf(0.0, wide.y), 0.1), "단추"] if wide.x > 1.0 or wide.y > 1.0 else []
+	var inner: Transform2D = c.get_global_transform()
+	var frame: Node = c.get_parent()
+	while frame != null and not (frame is PanelContainer or frame is BaseButton or frame is ScrollContainer or (frame is Control and (frame as Control).clip_contents) or not frame is CanvasItem):
+		frame = frame.get_parent()
+	var hold: Rect2 = Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
+	if frame is Control:
+		hold = (frame as Control).get_global_rect()
+	else:
+		inner = c.get_viewport_transform() * inner
+		hold = get_viewport().get_final_transform() * hold
+	var at: Rect2 = inner * ink
+	var out := Vector2(maxf(0.0, maxf(hold.position.x - at.position.x, at.end.x - hold.end.x)), maxf(0.0, maxf(hold.position.y - at.position.y, at.end.y - hold.end.y)))
+	if frame is ScrollContainer:
+		out.y = 0.0
+	return [snappedf(out.x, 0.1), snappedf(out.y, 0.1), frame.get_class() if frame is Control else "화면"] if out.x > 1.0 or out.y > 1.0 else []
 
 func _save(id: String) -> void:
 	if OS.get_environment("LOC_LEAK") == "1":
