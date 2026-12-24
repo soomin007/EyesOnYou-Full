@@ -92,7 +92,8 @@ func _shoot(e: Dictionary, job: Dictionary) -> bool:
 	_tr.option(3, Vector4(float(e.get("fog", 0.0)), 0.42, float(int(e.get("fog_lights", 0))), float(e.get("far", 9000.0))))
 	_tr.option(4, Vector4(amb[0], amb[1], amb[2], amb[3]))
 	_tr.option(5, Vector4(0.90, 0.95, 1.0, 0.0))
-	_tr.option(6, Vector4(240.0, 1400.0, 0.0, 0.5))
+	var room: Array = e.get("room", [240.0, 1400.0, 0.0, 0.5])      # 안개가 짙어지기 시작하는 깊이, 다 짙어지는 깊이, 앞쪽의 비율, 얼룩의 세기
+	_tr.option(6, Vector4(room[0], room[1], room[2], room[3]))
 	_tr.option(7, Vector4(0.0, 0.0, 3.0, 0.0))
 	_tr.option(8, Vector4(4.0, 24.0, 1.2, 0.03))
 	_tr.option(9, Vector4(6.0, 6.0, 2.5, 0.10))

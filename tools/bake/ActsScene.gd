@@ -291,10 +291,14 @@ func _fan_room() -> void:
 	_as("deck", _fan_deck)
 	_person(Vector3(866.0, DECK, -30.0), 203.0, -16.0, -14.0)
 	var c: Vector3 = _hub()
-	k.rect_light(Vector3(c.x, c.y, PLATE - 860.0), Vector3(FAN_R * 0.86, 0.0, 0.0), Vector3(0.0, FAN_R * 0.86, 0.0), Vector3(0.0, 0.0, 1.0), PALE, 15.0, 50.0, 84.0, G.LAMP)
-	st.skylight(-1200.0, 2400.0, 420.0, 0.030, {"group": G.SKY, "col": Color(0.80, 0.96, 0.87)})
-	s.moonlight(Vector3(866.0, 480.0, -30.0), Vector3(0.62, -0.30, -0.72), 6.0, G.RIM, PALE)
-	s.moonlight(Vector3(866.0, 480.0, -30.0), Vector3(-0.52, -0.20, -0.83), 2.0, G.RIM, PALE)
+	k.rect_light(Vector3(c.x, c.y, PLATE - 860.0), Vector3(FAN_R * 0.86, 0.0, 0.0), Vector3(0.0, FAN_R * 0.86, 0.0), Vector3(0.0, 0.0, 1.0), PALE, 2.4, 50.0, 84.0, G.LAMP)
+	# 통 끝의 오른쪽 위에 달린 투광등. 날개 사이로 나온 빛이 왼쪽 아래로 뻗는다
+	k.ball_light(Vector3(c.x + 118.0, c.y - 126.0, PLATE - 700.0), 34.0, PALE, 110.0, G.SWEEP)
+	k.ball_light(Vector3(c.x + 150.0, c.y - 150.0, PLATE - 440.0), 20.0, PALE, 2600.0, G.GLOW)      # 빛줄기만 굽는 데 쓴다
+	st.skylight(-1200.0, 2400.0, 420.0, 0.20, {"group": G.SKY, "col": Color(0.80, 0.96, 0.87)})
+	# 요원의 테두리에 닿는 빛. 벽 너머의 등이 그대로 비추면 윤곽이 서지 않아 벽 앞에 따로 둔다
+	k.ball_light(Vector3(1130.0, 250.0, -190.0), 60.0, PALE, 30.0, G.RIM)
+	k.ball_light(Vector3(690.0, 330.0, -230.0), 60.0, PALE, 9.0, G.RIM)
 
 # 날개 뒤로 보이는 둥근 바람길. 철판을 이어 붙인 통이고 끝에 불 켜진 방이 있다
 func _bore() -> void:
@@ -303,14 +307,16 @@ func _bore() -> void:
 	k.put(Kit.S.TUBE, Vector3(c.x, c.y, PLATE - 480.0), Vector3(FAN_R + 12.0, 440.0, FAN_R + 12.0), Kit.M.IRON, {"rot": lie, "tint": Color(0.200, 0.220, 0.208), "a": Vector4(9.0, 0.0, 0.0, 0.0), "b": Vector4(150.0, 210.0, 0.4, 0.5), "wear": 0.4})
 	for z in [-150.0, -330.0, -470.0, -650.0, -800.0]:
 		k.put(Kit.S.TUBE, Vector3(c.x, c.y, PLATE + float(z)), Vector3(FAN_R + 4.0, 7.0, FAN_R + 4.0), Kit.M.PAINT, {"rot": lie, "tint": GREEN * 0.7, "a": Vector4(13.0, 0.0, 0.0, 0.0)})
-	k.block(Vector3(c.x - 900.0, c.y - 900.0, PLATE - 1010.0), Vector3(c.x + 900.0, c.y + 900.0, PLATE - 1000.0), Kit.M.GLOW, {"tint": PALE, "b": Vector4(0.62, 0.0, 0.0, 0.0)})
+	k.block(Vector3(c.x - 900.0, c.y - 900.0, PLATE - 1010.0), Vector3(c.x + 900.0, c.y + 900.0, PLATE - 1000.0), Kit.M.GLOW, {"tint": PALE, "b": Vector4(0.105, 0.0, 0.0, 0.0)})
+	st.disc(Vector3(c.x + 118.0, c.y - 126.0, PLATE - 740.0), 46.0, 3.0, Kit.M.GLOW, {"tint": PALE, "b": Vector4(2.2, 0.0, 0.0, 0.0)})
+	k.bar(Kit.S.CYL, Vector3(c.x + 118.0, c.y - 126.0, PLATE - 744.0), Vector3(c.x + 176.0, c.y - 196.0, PLATE - 744.0), 7.0, 7.0, Kit.M.PAINT, _paint(GREEN * 0.4))
 	# 끝에 가로지른 살창
 	for i in 9:
 		k.block(Vector3(c.x - 320.0, c.y - 236.0 + 58.0 * float(i), PLATE - 940.0), Vector3(c.x + 320.0, c.y - 226.0 + 58.0 * float(i), PLATE - 920.0), Kit.M.PAINT, _paint(GREEN * 0.4))
 
 func _blades() -> void:
 	var c: Vector3 = _hub()
-	k.put(Kit.S.FAN, Vector3(c.x, c.y, PLATE - 40.0), Vector3(FAN_R * 0.965, FAN_R * 0.965, 14.0), Kit.M.PAINT, {"rot": Vector3(0.0, 0.0, 11.0 + 360.0 / float(BLADES_N) * 0.5 * float(phase)), "tint": GREEN * 0.62, "wear": 0.5, "a": Vector4(float(BLADES_N), FAN_R * 0.225, FAN_R * 0.19, 0.60), "b": Vector4(0.6, 0.0, 0.0, 0.6), "seed": 0})
+	k.put(Kit.S.FAN, Vector3(c.x, c.y, PLATE - 40.0), Vector3(FAN_R * 0.965, FAN_R * 0.965, 14.0), Kit.M.PAINT, {"rot": Vector3(0.0, 0.0, 11.0 + 360.0 / float(BLADES_N) * 0.5 * float(phase)), "tint": GREEN * 0.62, "wear": 0.5, "a": Vector4(float(BLADES_N), FAN_R * 0.33, FAN_R * 0.19, 0.56), "b": Vector4(0.6, 0.0, 0.0, 0.6), "seed": 0})
 	k.put(Kit.S.BALL, Vector3(c.x, c.y, PLATE - 28.0), Vector3(FAN_R * 0.17, FAN_R * 0.17, 22.0), Kit.M.PAINT, {"tint": GREEN * 0.75, "wear": 0.5, "b": Vector4(0.6, 0.0, 0.0, 0.0)})
 
 func _fan_wall() -> void:
@@ -345,7 +351,7 @@ func _fan_pipes() -> void:
 	var z1: float = -96.0
 	var y0: float = _y(26.0, z1)
 	var y1: float = _y(102.0, z1)
-	k.block(Vector3(-1200.0, y0, z0), Vector3(2600.0, y1, z1), Kit.M.IRON, {"tint": Color(0.190, 0.204, 0.196), "b": Vector4(260.0, 0.0, 0.3, 0.5), "wear": 0.4, "r": 3.0, "seed": 14, "takes": true})
+	k.block(Vector3(-1200.0, y0, z0), Vector3(2600.0, y1, z1), Kit.M.IRON, {"tint": Color(0.190, 0.204, 0.196), "b": Vector4(260.0, 0.0, 0.3, 0.5), "wear": 0.22, "r": 3.0, "seed": 14, "takes": true})
 	for x in [-420.0, -212.0, 36.0, 262.0, 520.0, 742.0, 1010.0, 1236.0, 1502.0]:
 		k.block(Vector3(float(x) - 5.0, y0 - 9.0, z0 - 8.0), Vector3(float(x) + 5.0, y1 + 9.0, z1 + 9.0), Kit.M.PAINT, _paint(GREEN * 0.62, 0.6))
 	for x in [-120.0, 160.0, 640.0, 1120.0, 1400.0]:

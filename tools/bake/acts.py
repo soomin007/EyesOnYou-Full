@@ -51,15 +51,15 @@ SHOTS: list[list[dict]] = [
         {"name": "cast", "box": [600, 560, 340, 184], "scale": 0.75, "spp": 128, "see": ["near"], "lights": LAMP | SKY | MOON, "who": 1},
     ],
     [
-        {"name": "back", "box": [748, 106, 440, 440], "scale": 1.0, "see": ["back"], "lights": LAMP},
-        {"name": "blades", "eye": HUB, "box": [HUB[0] - 210, HUB[1] - 210, 420, 420], "scale": 1.5, "see": ["blades"], "lights": LAMP | SKY, "phase": 0},
-        {"name": "wall", "box": ALL, "scale": 1.5, "see": ["wall"], "lights": LAMP | SKY},
-        {"name": "deck", "box": [-24, 436, 1328, 308], "scale": 1.5, "see": ["deck"], "lights": LAMP | SKY},
-        {"name": "ray0", "box": [360, 40, 944, 704], "scale": 0.5, "spp": 192, "see": ["wall", "deck"], "lights": LAMP, "fog": 0.0009, "fog_lights": LAMP, "air": True, "phase": 0},
-        {"name": "ray1", "box": [360, 40, 944, 704], "scale": 0.5, "spp": 192, "see": ["wall", "deck"], "lights": LAMP, "fog": 0.0009, "fog_lights": LAMP, "air": True, "phase": 1},
+        {"name": "back", "box": [748, 106, 440, 440], "scale": 1.0, "see": ["back"], "lights": LAMP | SWEEP},
+        {"name": "blades", "eye": HUB, "box": [HUB[0] - 210, HUB[1] - 210, 420, 420], "scale": 1.5, "see": ["blades"], "lights": LAMP | SKY | SWEEP, "phase": 0},
+        {"name": "wall", "box": ALL, "scale": 1.5, "see": ["wall"], "lights": LAMP | SKY | SWEEP},
+        {"name": "deck", "box": [-24, 436, 1328, 308], "scale": 1.5, "see": ["deck"], "lights": LAMP | SKY | SWEEP},
+        {"name": "ray0", "box": [240, 40, 1064, 704], "scale": 0.5, "spp": 192, "see": ["wall", "deck"], "lights": GLOW, "fog": 0.0007, "fog_lights": GLOW, "far": 1545.0, "room": [-2000.0, -1999.0, 1.0, 0.5], "air": True, "phase": 0},
+        {"name": "ray1", "box": [240, 40, 1064, 704], "scale": 0.5, "spp": 192, "see": ["wall", "deck"], "lights": GLOW, "fog": 0.0007, "fog_lights": GLOW, "far": 1545.0, "room": [-2000.0, -1999.0, 1.0, 0.5], "air": True, "phase": 1},
         {"name": "who", "box": [780, 360, 150, 244], "scale": 1.5, "spp": 128, "see": ["who"], "lights": LAMP | RIM, "who": 1},
-        {"name": "bare", "box": [620, 540, 480, 200], "scale": 0.75, "spp": 128, "see": ["deck"], "lights": LAMP | SKY},
-        {"name": "cast", "box": [620, 540, 480, 200], "scale": 0.75, "spp": 128, "see": ["deck"], "lights": LAMP | SKY, "who": 1},
+        {"name": "bare", "box": [620, 540, 480, 200], "scale": 0.75, "spp": 128, "see": ["deck"], "lights": LAMP | SKY | SWEEP},
+        {"name": "cast", "box": [620, 540, 480, 200], "scale": 0.75, "spp": 128, "see": ["deck"], "lights": LAMP | SKY | SWEEP, "who": 1},
     ],
 ]
 
@@ -238,21 +238,22 @@ def act1(look: dict) -> list[Pic]:
     back, blades, wall, deck = (Raw(1, n) for n in ("back", "blades", "wall", "deck"))
     seen = Pic("back", back, bake.tone(back.c, look), None, "far", quality=85)
     turn = cut_out("blades", blades, look, "far", shine=False, quality=85)
-    turn.more["spin"] = [720.0 + (HUB[0] - 720.0) * 1300.0 / 1600.0, 430.0 + (HUB[1] - 430.0) * 1300.0 / 1600.0, 0.55]
+    turn.more["spin"] = [720.0 + (HUB[0] - 720.0) * 1300.0 / 1600.0, 430.0 + (HUB[1] - 430.0) * 1300.0 / 1600.0, 1.44]
     under, _ = flat(wall, deck)
     pics = [seen, turn, cut_out("wall", wall, look, "far", quality=84), cut_out("deck", deck, look, quality=84)]
     for i in (0, 1):
         ray = Raw(1, f"ray{i}")
-        soft = cv2.GaussianBlur(ray.c, (0, 0), 1.6)
         x, y = ray.grid()
-        edge = ramp(x - ray.x, 0.0, 120.0) * ramp(ray.x + ray.w / ray.scale - x, 0.0, 30.0) * ramp(y - ray.y, 0.0, 60.0) * ramp(ray.y + ray.h / ray.scale - y, 0.0, 60.0)
-        lit = over_light(soft, wall.onto(ray, under), look) * edge[..., None]
-        pics.append(Pic(f"ray{i}", ray, lit, None, "near", "light", 85, wave=[0.5, 0.32, 1.35, 3.14159 * i]))
+        # 왼쪽 아래로 뻗는 빛줄기만 남긴다. 등에 가까운 오른쪽은 그대로 두면 환풍기가 하얗게 묻힌다
+        soft = cv2.GaussianBlur(ray.c, (0, 0), 1.6) * (0.94 * (1.0 - 0.82 * ramp(x + 0.5 * (y - 326.0), 800.0, 1010.0)))[..., None]
+        edge = ramp(x - ray.x, 0.0, 400.0) * ramp(ray.x + ray.w / ray.scale - x, 0.0, 30.0) * ramp(y - ray.y, 40.0, 150.0) * ramp(ray.y + ray.h / ray.scale - y, 0.0, 60.0)
+        lit = over_light(soft * np.array([1.08, 1.0, 0.88], np.float32), wall.onto(ray, under), look) * edge[..., None]
+        pics.append(Pic(f"ray{i}", ray, lit, None, "near", "light", 85, wave=[0.74, 0.26, 1.35, 3.14159 * i]))
     return pics + [shadow("cast", Raw(1, "cast"), Raw(1, "bare"), look=look), cut_out("who", Raw(1, "who"), look, shine=False, quality=92, who=True)]
 
 
 MAKE = [act0, act1]
-LOOKS = [NIGHT, {**NIGHT, "exposure": 1.9}]
+LOOKS = [NIGHT, {**NIGHT, "exposure": 1.9, "cool": [0.86, 1.05, 0.97], "warm": [0.95, 1.0, 0.96]}]
 
 
 def cmd_view(a: argparse.Namespace) -> int:
