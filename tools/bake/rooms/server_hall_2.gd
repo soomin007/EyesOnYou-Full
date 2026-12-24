@@ -134,13 +134,13 @@ func _wires() -> void:
 	var d: RandomNumberGenerator = w.dice(Vector3(ROUND, HEAD, LOW))
 	for e in FRAMES:
 		var rows: Array = w.patch_frame(float(e[0]), float(e[1]), HEAD, GROUND, RACKS, LOW, e[2])
-		var many: int = clampi(int((float(e[1]) - float(e[0])) / 40.0), 4, 6)
+		var many: int = 2 if float(e[1]) - float(e[0]) < 230.0 else 3
 		for i in many:
-			from.append([lerpf(float(e[0]) + 24.0, float(e[1]) - 24.0, (float(i) + d.randf_range(0.1, 0.9)) / float(many)), rows[d.randi() % rows.size()]])
+			from.append([lerpf(float(e[0]) + 24.0, float(e[1]) - 24.0, (float(i) + d.randf_range(0.1, 0.9)) / float(many)), rows[d.randi() % mini(7, rows.size())]])      # 위쪽 단에서만 나온다. 아래에서 나온 가닥은 발판에 선 요원의 뒤를 지난다
 	k.zone = "wire"
 	w.strands(from, NECK, 25.0, [-138.0, -122.0, -106.0])
 	# 섀시에서 나온 가닥도 같은 데로 간다
-	w.strands([[D[0].y - 24.0, D[0].z + 22.0], [D[0].y - 30.0, D[0].z + 34.0], [D[1].y - 26.0, D[1].z + 18.0], [D[1].y - 30.0, D[1].z + 32.0], [D[2].x + 60.0, D[2].z + 20.0]], NECK, 20.0, [-90.0], {"plug": false})
+	w.strands([[D[0].y - 24.0, D[0].z + 22.0], [D[1].y - 26.0, D[1].z + 18.0], [D[2].x + 60.0, D[2].z + 20.0]], NECK, 20.0, [-90.0], {"plug": false})
 	# 가닥을 묶는 목. 다발은 구멍 속으로 꺾여 들어간 다음 수직 덕트를 타고 위로 올라간다
 	k.zone = "neck"
 	var was: int = k._p.size()
@@ -156,7 +156,7 @@ func _wires() -> void:
 	k.uncard()
 	k.zone = "near"
 	for x in [NECK.x + 2.0, NECK.x + 60.0]:      # 목을 벽에 붙잡는 팔
-		k.solid(Vector3(float(x) - 3.0, NECK.y + 28.0, BACK), Vector3(float(x) + 3.0, NECK.y + 36.0, -92.0), Kit.M.PLAIN, w.flat(DataParts.CAB * 1.5), {"sides": "tlr"})
+		k.solid(Vector3(float(x) - 3.0, NECK.y + 28.0, BACK), Vector3(float(x) + 3.0, NECK.y + 36.0, -92.0), Kit.M.PLAIN, w.flat(DataParts.CAB * 1.5), {"sides": "tl"})
 
 # ── 발판과 나가는 문 ─────────────────────────────────────────
 
@@ -176,7 +176,7 @@ func _exit() -> void:
 
 func _lights() -> void:
 	# 구멍에서 왼쪽 앞으로 퍼지는 빛. 모여드는 가닥과 목과 끝의 발판을 훑는다
-	k.rect_light(Vector3(PORT.x, PORT.y, BACK + 9.0), Vector3(ROUND * 0.74, 0.0, 0.0), Vector3(0.0, ROUND * 0.74, 0.0), Vector3(-0.72, 0.22, 0.66).normalized(), DataParts.ICE, 60.0, 58.0, 86.0, G.PORT)
+	k.rect_light(Vector3(PORT.x, PORT.y, BACK + 9.0), Vector3(ROUND * 0.74, 0.0, 0.0), Vector3(0.0, ROUND * 0.74, 0.0), Vector3(-0.72, 0.22, 0.66).normalized(), DataParts.ICE, 70.0, 58.0, 86.0, G.PORT)
 	# 구멍을 지나 바닥에 둥글게 눕는 빛
 	k.rect_light(Vector3(PORT.x, 52.0, BACK - 140.0), Vector3(20.0, 0.0, 0.0), Vector3(0.0, 0.0, 10.0), Vector3(0.0, 0.87, 0.49).normalized(), DataParts.ICE, 1100.0, 16.0, 24.0, G.POOL)
 	w.recessed(Vector3(86.0, CEIL, -100.0), 46.0, 5.0, G.LAMP)

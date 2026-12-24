@@ -27,7 +27,7 @@
   },
   "wire": {
    "sharp": 0.2,
-   "halo": 0.8,
+   "halo": 0.5,
    "halo_from": 0.05,
    "halo_top": 1.0
   },
@@ -38,6 +38,9 @@
   },
   "neck": {
    "sharp": 0.2
+  },
+  "near": {
+   "sharp": 0.15
   }
  }
 }

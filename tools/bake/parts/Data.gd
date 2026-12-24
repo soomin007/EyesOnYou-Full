@@ -334,7 +334,7 @@ func _basket(x0: float, x1: float, y: float, z: float, n0: int, n1: int) -> void
 # 이중 바닥이 놓인 콘크리트. 거의 검게 둔다.
 func bed(x0: float, x1: float, y: float, y1: float, back: float, edge: float) -> void:
 	k.solid(Vector3(x0, y, back), Vector3(x1, y + 12.0, edge), Kit.M.PLAIN, {"tint": CAB * 0.9, "r": 0.0, "takes": false, "b": Vector4(0.0, 0.6, 0.0, 0.0)}, {"sides": "t", "lip": false})
-	k.block(Vector3(x0, y - 80.0, back - 6.0), Vector3(x1, y + 4.0, back), Kit.M.PLAIN, flat(CAB * 0.4))
+	k.block(Vector3(x0, y - 48.0, back - 6.0), Vector3(x1, y + 4.0, back), Kit.M.PLAIN, flat(CAB * 0.4))      # 바닥판 밑에서 멈춘다. 더 높이 세우면 바닥 위로 검은 턱이 솟는다
 	_core(Vector3(x0, y, edge - 3.0), Vector3(x1, y1, edge), Kit.M.CONCRETE, {"tint": Color(0.030, 0.034, 0.045), "b": Vector4(236.0, 128.0, 0.8, 0.8), "seed": 45})
 
 # 천장판. 어두운 흡음판이 길게 이어지고 판과 판 사이에 골이 있다. 단면 위는 어둠으로 채운다. y 는 아랫면이다.
@@ -574,7 +574,7 @@ func patch_frame(x0: float, x1: float, top: float, foot: float, z: float, low: f
 	var d: RandomNumberGenerator = dice(Vector3(x0, top, z))
 	var rows: Array = []
 	k.mass(Vector3(x0, top, z - 40.0), Vector3(x1, foot, z), {"sides": "lr", "tol": 14.0, "hollow": true})
-	k.block(Vector3(x0 + 1.0, top + 1.0, z - 40.0), Vector3(x1 - 1.0, foot, z - 11.0), Kit.M.PLAIN, flat(CAB * tone * 0.34))
+	k.block(Vector3(x0 + 1.0, top + 1.0, z - 40.0), Vector3(x1 - 1.0, foot, z - 11.0), Kit.M.PLAIN, flat(CAB * tone * 0.74))
 	for e in [[x0, x0 + 7.0], [x1 - 7.0, x1]]:
 		k.block(Vector3(float(e[0]), top, z - 40.0), Vector3(float(e[1]), foot, z), Kit.M.PLAIN, flat(CAB * tone * 1.12))
 	k.block(Vector3(x0, top, z - 40.0), Vector3(x1, top + 6.0, z), Kit.M.PLAIN, flat(CAB * tone * 1.12))
@@ -588,7 +588,7 @@ func patch_frame(x0: float, x1: float, top: float, foot: float, z: float, low: f
 			k.block(Vector3(x0 + 8.0, y + 17.0, z - 11.0), Vector3(x1 - 8.0, y + 21.0, z - 3.0), Kit.M.PLAIN, flat(CAB * tone * 0.7))
 		else:
 			k.block(Vector3(x0 + 7.6, y, z - 11.0), Vector3(x1 - 7.6, y + 24.0, z - 3.0), Kit.M.PLAIN, flat(CAB * tone * shade))
-			k.block(Vector3(x0 + 15.0, y + 9.6, z - 5.0), Vector3(x1 - 15.0, y + 13.4, z - 2.6), Kit.M.PLAIN, flat(CAB * tone * 0.36))      # 포트가 늘어선 줄
+			k.block(Vector3(x0 + 15.0, y + 9.6, z - 5.0), Vector3(x1 - 15.0, y + 13.4, z - 2.6), Kit.M.PLAIN, flat(CAB * tone * 0.78))      # 포트가 늘어선 줄
 			rows.append(y + 11.5)
 		y += PITCH
 		i += 1
@@ -634,7 +634,8 @@ func strands(from: Array, to: Vector2, spread: float, layers: Array, o: Dictiona
 			var a := Vector3(float(e[0]), float(e[1]), z)
 			var b := Vector3(to.x, to.y + lerpf(-spread, spread, (float(i) + 0.5) / float(list.size())), z)
 			var long_: float = b.x - a.x
-			p.sag(a, b, 10.0 + long_ * d.randf_range(0.022, 0.060), d.randf_range(0.72, 1.05), Color(0.330, 0.368, 0.460) * d.randf_range(0.75, 1.8))
+			var near_: float = clampf(1.6 - long_ / 1250.0, 0.55, 1.25)      # 멀리서 온 가닥일수록 흐리다. 모두 같은 밝기면 방 전체가 줄무늬로 덮인다
+			p.sag(a, b, 8.0 + long_ * d.randf_range(0.014, 0.036), d.randf_range(0.85, 1.75), Color(0.330, 0.368, 0.460) * d.randf_range(0.7, 1.5) * near_)
 			if bool(o.get("plug", true)):
 				k.block(a - Vector3(2.0, 3.4, 1.0), a + Vector3(1.6, 3.4, 1.0), Kit.M.PLAIN, flat(TOPS * 0.7))
 		k.uncard()
