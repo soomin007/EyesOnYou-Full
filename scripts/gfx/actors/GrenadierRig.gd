@@ -50,8 +50,8 @@ func _init() -> void:
 	ball = 3.6
 	heel = 2.4
 	# 움찔. 두 손이 가슴 앞으로 올라온다.
-	_start_pose.hip = Vector2(-2.6, -21.0)
-	_start_pose.lean = -0.24
+	_start_pose.hip = Vector2(-1.7, -21.4)
+	_start_pose.lean = -0.12
 	_start_pose.head = -0.06
 	_start_pose.ff = Vector2(-7.4, 0.0)
 	_start_pose.bf = Vector2(6.8, 0.0)

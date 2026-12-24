@@ -254,7 +254,7 @@ func _pose(dt: float) -> void:
 	look_after(1.0 - maxf(maxf(_tell, _shove), _open), 0.0)
 	# 막 알아챘다. 방패를 세워 올리며 눈을 든다.
 	st.hip += Vector2(-1.2, -1.4) * start
-	st.lean -= 0.14 * start
+	st.lean -= 0.09 * start
 	st.head -= 0.10 * start
 	at.y -= 3.0 * start
 	# 밀치기 준비. 방패를 가슴까지 당기고 몸을 뒤로 깊이 웅크린다.
