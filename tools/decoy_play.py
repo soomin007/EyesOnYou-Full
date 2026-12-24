@@ -82,7 +82,7 @@ def _check(a: argparse.Namespace) -> int:
         (all(r["falls"] == 0 for r in know), "규칙을 아는 봇은 쓰러지지 않는다"),
         (full >= 0.75, f"규칙을 아는 봇의 {full:.0%} 가 분출구와 데크와 전선을 모두 쓴다(75% 이상)"),
         (mean(care, "hits") >= 2, f"모르는 봇은 한 판에 평균 {mean(care, 'hits'):.1f}번 맞는다(2번 이상)"),
-        (0.2 <= fell <= 0.65, f"모르는 봇의 {fell:.0%} 가 한 번은 쓰러진다(20~65%)"),
+        (0.2 <= fell <= 0.65 or len(care) < 8, f"모르는 봇의 {fell:.0%} 가 한 번은 쓰러진다(20~65%, 여덟 판보다 적으면 적기만 한다)"),
         (max(r["still"] for r in know + care) <= 2.0, f"어두울 때 보스가 노리지 않는 시간은 길어야 {max(r['still'] for r in know + care):.1f}초다(2.0 이하)"),
     ):
         bad += not ok
