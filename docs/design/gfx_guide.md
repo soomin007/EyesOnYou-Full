@@ -192,6 +192,7 @@ python tools/map_shots.py run <폴더> --scene ui --only title,title_mode,title_
 | `tools/bake/parts/Ruin.gd` | 철거 현장 |
 | `tools/bake/parts/Drill.gd` | 훈련장 |
 | `tools/bake/parts/Cool.gd` | 막 2의 냉각동과 응축실. `Common.gd`를 물려받는다. |
+| `tools/bake/parts/Store.gd` | 막 2의 물류 창고. `Cool.gd`를 물려받는다. |
 | `tools/bake/parts/Power.gd` | 막 2의 변전소. 옥외의 고압 설비와 실내의 배전 설비가 들어 있고 `Common.gd`를 물려받는다. |
 | `tools/bake/parts/Night.gd` | 밤하늘과 먼 풍경 |
 | `tools/bake/gl/matter_street.comp`, `shape_street.comp` | 위의 부품이 쓰는 재질과 도형의 계산. 이 재질을 하나라도 쓴 방만 이 셰이더로 굽는다. |
@@ -635,6 +636,29 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 | `switchgear(칸의 경계들, top, foot, z1, z0, 칸마다의 글자, {glow, spill, group})`, `opened(x0, x1, top, 열린 데의 위, foot, z1, z0, 문짝의 끝, {lines, power, group})` | 배전반 한 묶음과, 케이블 칸의 문을 열어 둔 한 칸. 글자는 `w` 계기 창, `g` 둥근 계기, `p` 표시등, `v` 바람구멍, `n` 빈 칸이다 |
 | `tray(x0, x1, 밑면, z1, z0, 케이블들, 봉의 x들, 천장)`, `downpour(시작 x, 선반의 밑면, foot, z, 벽, 케이블들, 가로대들)` | 천장 밑의 케이블 선반, 선반에서 수직구로 쏟아지는 케이블 |
 
+**물류 창고(`Store.gd`)**
+
+붙박이 운반대는 굴림대와 강판 활송대뿐이고, 짐이 얹혀 있어도 멈춰 있다. 벨트와 노란 화살표는 게임의 컨베이어에만 있어야 플레이어가 무엇이 움직이는지 헷갈리지 않는다.
+
+| 부르는 법 | 무엇 |
+|---|---|
+| `dock_door(x, foot, z, w, h, 올라간 정도)`, `dock_seal(x, foot, z, w, h, 짐칸의 w, 짐칸의 h)`, `leveler(바닥 번호, x, foot, z, 걸쳤는가)` | 레일을 타고 곧게 오르는 도크 문, 트레일러와 벽 사이의 고무 방석, 짐칸에 걸치는 강판. `dock_door`가 돌려주는 네모를 벽에 뚫는다 |
+| `trailer_bay(x, foot, z, w, h, 깊이, {group, power, lamps})`, `trailer_rear(x, foot, z, w, h)` | 문이 열린 트레일러의 속, 잠긴 뒷문 |
+| `dock_lamp(벽의 자리, 등의 자리, 비출 자리, 세기)`, `wall_tube(자리, 반 길이, z, 세기)` | 팔이 꺾이는 도크 작업등, 문 위의 형광등. 도크 작업등의 세기를 0으로 두면 꺼진 등이다 |
+| `rack_run(기둥의 x들, foot, top, z, 층의 y들, 채움, {skip, wide, kinds, tall, back, over, boxy, dusk})` | 긴 면이 앞을 보는 랙. `채움`은 (층, 칸)을 받아 짐이 있을 확률을 돌려주는 함수다. 뒤가 환하면 `boxy`를 켠다 |
+| `rack_deep(x0, x1, foot, top, z0, z1, 층의 y들, 짐을 볼 면, 채움, {bay, eye, cap, rows, end})`, `rack_end(x0, x1, foot, top, z, 층의 y들, 채움, {rows})` | 뒤로 길게 뻗어 한 점으로 모이는 랙과 그 끝의 엇살 틀. 통로의 한쪽만 보이면 `eye`에 통로 앞에 선 눈의 x를 적는다 |
+| `load_(종류, x0, x1, y, z0, z1, 키, 주사위)`, `beams_down(x0, x1, foot, z, 단)` | 깔판에 얹은 짐 하나(비닐로 싼 것, 궤짝, 드럼통, 자루, 철망 상자, 두루마리, 긴 관, 덮개를 씌운 더미), 바닥에 내려 쌓은 빔 |
+| `crane(두 기둥의 x, z, foot, top, 승강대의 높이, 레일의 두 끝, {group, power, load})`, `crane_end(x, z, foot, top, 승강대의 높이)` | 옆에서 본 스태커 크레인, 통로 저편에 선 스태커 크레인 |
+| `rollers(x0, x1, y, z0, z1, {legs, foot, hang, top})`, `rollers_out(x0, x1, y, z0, z1, {legs, foot, stop})`, `spur(번호, a, b, y, 반 너비)` | 옆으로 뻗은 굴림대, 앞으로 뻗은 굴림대, 비스듬히 합쳐지는 굴림대 |
+| `chute(x, w, y0, z0, y1, z1, {legs, foot, high, steel})`, `slide(a, b, z0, z1, {legs, foot, high})`, `sorter(x0, x1, y, z0, z1, {legs, foot})`, `spiral(x, z, r, y0, y1, foot, 바퀴 수)` | 앞으로 내려오는 활송대, 옆으로 내려오는 활송대, 높이 지나는 분류선, 짐을 돌려 올리는 나선 컨베이어 |
+| `sleeves(y, top, 봉의 x들)` | `hung` 으로 매단 발판의 봉에 씌우는 밝은 관. 뒤가 어두워 봉이 묻히는 자리에 쓴다 |
+| `roll_gate(x0, x1, y0, foot, z, 막의 아래 끝, {bars, box, motor, slat, round, groove})`, `seven(숫자, 자리, 키, 색, 세기)` | 막이 통에 감기는 큰 문, 계근대의 숫자판. 화면을 크게 차지하는 문은 `slat` 과 `groove` 로 띠를 넓히고 골을 밝힌다 |
+| `forklift(x, foot, z, dir)`, `roll_cage(x, foot, z)`, `wrapper(x, foot, z)`, `hang_sign(낱말, x, y, z, 천장)` | 지게차, 철망 수레, 깔판을 비닐로 감는 기계, 통로의 이름을 적은 매단 판 |
+| `desk_room(창의 네모, z, foot, {deep, power, flip, left, right})` | 창 너머의 작은 사무실. 따로 선 집에 넣을 때는 `left`와 `right`로 집보다 좁게 줄인다 |
+| `gantry(x0, x1, y, foot, 기둥의 x들, 기둥의 앞면, 사다리의 x)`, `rolling(x0, x1, y, foot)` | 컨베이어 뒤에 선 두 기둥이 드는 점검 발판, 바퀴 달린 작업대 |
+| `pit_lip(구덩이의 끝, gy, 바닥이 이어지는 쪽, 바닥의 앞 끝)` | 컨베이어 끝의 흰 실금을 덮는 판. 그 자리에 실금이 보일 때만 쓴다 |
+| `gallery(map, 등, 채움 빛, {piers, lamps})` | 전선 묶음이 방의 끝에서 끝까지 가는 바닥 밑의 통로 |
+
 **밤하늘과 먼 풍경(`Night.gd`)**
 
 | 부르는 법 | 무엇 |
@@ -732,6 +756,8 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 치수는 [비계 한 단 2.0 m](https://scaffmag.com/scaffolders-resource/tube-fitting/independent-tied-scaffolds/), [울타리 높이 2.4 m와 눈 50 mm](https://www.spc.int/sites/default/files/tenderfiles/2022-12/Annex%20to%20Scope%20of%20Works%20-%20Fencing%20Specs.pdf), 궤간 1435 mm, [객차 19.5 x 3.12 x 3.8 m](https://en.wikipedia.org/wiki/Seoul_Metropolitan_Subway_rolling_stock), [볼류트 펌프의 케이싱](https://ksb.com/en-global/centrifugal-pump-lexicon/article/volute-casing-pump-1117514), [이동식 파쇄기의 몸](https://metso.com/globalassets/portfolio/lokotrack-lt-series/leaflet-lokotrack-lt106-product-spread-4298-11-23-en-agg.pdf)에서 가져왔다. 승용차, 침목, 승강장의 높이, 벽돌, 모래주머니의 크기는 출처를 찾지 못해 흔히 알려진 값을 썼다.
 
 냉각동은 도는 시설의 속이라 기계실과 발전소를 보고 지었다. 둥근 구멍을 콘크리트에 바로 뚫은 팬 자리와, 고칠 팬을 레일로 옆에 빼고 짝이 되는 팬을 들이는 방식은 [머지 강 밑 터널의 환기소](https://www.gracesguide.co.uk/Queensway_Tunnel)에서 가져왔다. 누운 통의 크기와 배열은 [개빈 발전소의 급수 가열기](https://people.ohio.edu/urieli/thermo/Applied/Chapt.7_11/SteamPlant/Gavin_pics/Closedfwheaters.html)를 보고 잡았다. 안장 하나는 붙박이고 다른 하나는 통이 더워져 늘어날 때 미끄러진다는 것은 [기술자들의 문답](https://eng-tips.com/threads/positioning-of-fixed-and-sliding-saddles-for-a-horizontal-shell-amp-tube-heat-exchanger.450163)의 요약에서 읽었다. 가위식 작업대, 점검창의 바람개비, 공기 탱크의 치수는 출처를 찾지 못해 흔히 알려진 모양을 썼다.
+
+창고는 치수가 정해진 물건이 많아 규격부터 보았다. 도크 바닥이 마당보다 48인치 높고 문의 폭이 9~10피트이며 문짝이 레일을 타고 곧게 오르는 것은 [도크 설계 표준](https://mhi.org/downloads/industrygroups/lodem/dock_planning_101.pdf)에서, 마스트가 바닥의 레일 하나 위를 달리고 꼭대기를 천장의 레일이 잡아 주며 통로마다 한 대씩 서는 것은 [스태커 크레인을 쓰는 창고의 설명](https://www.mecalux.com/blog/asrs-warehouse)에서 가져왔다. 계근대가 길과 같은 높이로 구덩이에 앉고 상판을 네 귀퉁이의 저울이 받치는 것은 [화물차 저울](https://en.wikipedia.org/wiki/Truck_scale)을 따랐다. 멀리 있는 밝은 자리가 플레이어를 끌어당긴다는 [유비소프트 토론토의 레벨 디자이너가 한 말](https://www.pcgamer.com/uk/how-level-designers-make-us-feel-smart)을 따라, 랙 사이 통로의 등은 맨 끝의 것만 환하게 두었다.
 
 응축실은 물이 모이고, 맺히고, 고이는 차례로 지었다. 바닥 밑의 저수조는 [휴스턴의 버펄로 바이유 지하 저수조](https://larryspeck.com/architecture/the-cistern-buffalo-bayou-park/)처럼 거의 어둡게 두고, 얕은 물이 가는 기둥을 되비쳐 높이가 두 배로 보이게 했다. 천장의 빛 그물이 곧은 줄무늬가 아니라 가늘고 또렷한 줄과 그 사이의 옅게 밝은 데로 이루어지는 것은 [물결이 빛을 접는 모양](https://atoptics.co.uk/fz776.htm)을 따랐다. 물이 관의 겉을 타고 층층이 흘러내리는 코일은 [보들로 냉각기](https://beerandbrewing.com/dictionary/nREEqtvPoT)와 증발식 응축기를, 유리로 옆을 막은 물길과 넘침 턱은 [실험용 개수로](https://armfield.co.uk/wp-content/uploads/2020/08/Armfield-Research-Flumes-2020.pdf)를 검색 결과의 요약으로 읽고 가져왔다. 물상자의 갈비와 관이 갈라지는 각은 출처를 찾지 못해 흔히 알려진 모양을 썼다.
 
