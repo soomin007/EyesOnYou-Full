@@ -306,7 +306,7 @@ const ALL_ROUTES: Array = [
 		"risk": 1,
 		"reward_type": "recon",
 		"hidden": false,
-		# 막1 침투 변형 · s1~2(첫 맵 s0엔 안 둠: 방패병이 첫 맵엔 불합리, 사용자 보고 2026-06-25).
+		# 막 1 의 둘째와 셋째 스테이지에 나온다. 첫 스테이지는 걷고 뛰고 쏘는 것을 익히는 곳이라 두지 않는다.
 		"min_stage": 1, "max_stage": 2,
 		# 본편의 첫 어두운 방(docs/design/dark_rooms.md). 고르지 않아도 되지만 막 1에서 한 번은 보게 한다. 곁에는 늘 밝은 길이 있다.
 		"guaranteed_in_stages": [1],

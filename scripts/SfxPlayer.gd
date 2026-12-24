@@ -23,7 +23,7 @@ const SFX_2D_ATTENUATION: float = 1.2
 # 볼륨 0이어도 play()는 호출되므로 무음 플레이 중에도 자막은 동작한다.
 signal sfx_played(id: String)
 
-# 어두운 방 시험판이 소리를 가로채는 자리(scripts/night/NightSound.gd). 비어 있으면 아무 일도 없다. 본편에서는 늘 비어 있다.
+# 어두운 방이 소리를 가로채는 자리(scripts/night/NightSound.gd). 비어 있으면 아무 일도 없다. 밝은 방에서는 늘 비어 있다.
 # (id, 자리, 자막 이름)으로 부르고, 참을 돌려주면 그쪽에서 이미 소리를 낸 것이다. 자리가 없는 소리는 Vector2.INF 를 넘긴다.
 # 게임의 주사위를 굴린 다음에 묻는다. 소리를 갈아 끼워도 적의 움직임이 달라지지 않는다.
 var tap: Callable = Callable()
