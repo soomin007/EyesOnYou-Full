@@ -42,7 +42,8 @@ static func _sewers_inflow() -> Dictionary:
 			"guards": [
 				{"act": 0, "pos": Vector2(620.0, 600.0), "face": 1, "post": true},
 				{"act": 0, "pos": Vector2(970.0, 600.0), "face": -1, "range": 130.0},
-				{"act": 1, "pos": Vector2(1050.0, 448.0), "face": 1, "range": 75.0},
+				{"act": 1, "pos": Vector2(1110.0, 448.0), "face": 1, "post": true},
+				{"act": 1, "pos": Vector2(1168.0, 600.0), "face": 1, "post": true},
 				{"act": 1, "pos": Vector2(1385.0, 600.0), "face": -1, "post": true},
 				{"act": 2, "pos": Vector2(1580.0, 458.0), "face": -1, "range": 50.0},
 				{"act": 2, "pos": Vector2(1703.0, 600.0), "face": -1, "range": 45.0},

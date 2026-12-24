@@ -24,7 +24,9 @@ const AIR: float = 0.34              # 구운 그림의 뿌연 빛줄기가 어�
 const SNAP: float = 0.42             # 끊긴 눈길이 사라지는 시간
 const WASH: float = 0.9              # 요원이 지나간 빛이 가라앉는 시간
 const FRESH: float = 0.20            # 눈길이 끊긴 지 이만큼 안에 어둠에 들어야 들키지 않고 건넌 것으로 친다
-const HELD: float = 0.20             # 대시 도중에 누른 공격을 이만큼까지 참아 준다
+const HELD: float = 0.28             # 빛을 뚫으며 누른 공격을 이만큼까지 참아 준다
+const LATE: float = 0.20             # 대시가 끝나고 이만큼 지날 때까지 누른 공격도 참아 준다
+const SHORT: float = 60.0            # 코앞까지 이만큼 모자라도 참아 준다. 걸어서 0.25초 거리다
 const NOTED: float = 420.0           # 빛까지 이만큼 남았으면 VEIL 이 그 빛을 말한다
 const WARNED: float = 340.0          # 빛까지 이만큼 남았으면 지켜보는 경비를 말한다
 
@@ -220,7 +222,7 @@ func _loose(p: Player, delta: float) -> void:
 # 지금의 대시가 빛을 사이에 두고 닿으려는 경비. 없으면 null 이다.
 func _beyond(p: Player) -> Enemy:
 	var gone: float = p.get_dash_cd_max() - p.dash_cd          # 대시를 시작한 뒤 지난 시간
-	if p.dash_cd <= 0.0 or gone > Player.DASH_DURATION + 0.12 or NightRules.stage.prey() != null:
+	if p.dash_cd <= 0.0 or gone > Player.DASH_DURATION + LATE or NightRules.stage.prey() != null:
 		return null
 	var way: float = float(p.facing)
 	var fast: float = Player.DASH_SPEED * (1.3 if GameState.get_skill_tier("dash_boost") >= 2 else 1.0)
@@ -229,7 +231,7 @@ func _beyond(p: Player) -> Enemy:
 		var d: Vector2 = e.global_position - p.global_position
 		if e.senses.engaged() or e.senses.noticing() or absf(d.y) > 40.0 or d.x * way <= 0.0:
 			continue
-		if d.x * way > NightRules.CLOSE + maxf(p.dash_timer, 0.0) * fast + 30.0:
+		if d.x * way > NightRules.CLOSE + maxf(p.dash_timer, 0.0) * fast + SHORT:
 			continue
 		for s in all:
 			var mid: float = s.mid(p.global_position.y - 28.0)
