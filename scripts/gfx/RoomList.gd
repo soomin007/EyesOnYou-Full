@@ -91,7 +91,7 @@ const FILES: Dictionary = {
 	"story/end_extract_hi": [83914, "d54d6618"],
 	"story/end_extract_lo": [70728, "696c4c01"],
 	"story/end_leave_hi": [99382, "a6ec302b"],
-	"story/end_leave_lo": [45050, "39837652"],
+	"story/end_leave_lo": [46794, "4c6a4205"],
 	"story/end_truth": [129716, "26421271"],
 }
 

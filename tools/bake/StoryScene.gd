@@ -981,7 +981,7 @@ func _last_hall(open: bool) -> void:
 	big = 9.6 / 192.0
 	turn = Basis(Vector3.UP, deg_to_rad(12.0))
 	org = foot + Vector3(0.0, -33.4 - 58.0 * big, 3.5)
-	_as("near", _drive.bind(1.0 if open else 0.75, 0.0))
+	_as("near", _drive.bind(1.0 if open else 0.75, 1.0 if phase == 1 else 0.0))      # phase 가 1이면 상태등이 켜진 순간이다. 깜박이는 몫만 따로 굽는다
 	k.ball_light(org + turn * Vector3(0.0, -1.5, 15.0), 2.4, CYAN, 340.0, G.EYE)      # 두 눈의 빛이 받침대와 앞의 바닥에 닿는다
 	_as("near", func() -> void: k.block(Vector3(-1000.0, land - 214.0, DOOR_Z - 30.0), Vector3(2400.0, land - 190.0, 3200.0), Kit.M.PLAIN, {"tint": COLD * 0.3, "r": 0.0}))      # 천장. 화면에는 들지 않지만 지붕 위로 넘어오는 빛을 막는다
 	_fill(0.24 if open else 0.78, Color(0.62, 0.76, 1.0), Vector3(-0.30, -0.08 if open else -0.22, 1.0))

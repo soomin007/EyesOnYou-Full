@@ -107,6 +107,7 @@ PAGES: dict[str, tuple[int, tuple[float, float], list[dict]]] = {
     "end_leave_lo": (17, (700.0, 360.0), [
         {"name": "near", "box": ALL, "scale": 1.5, "spp": 96, "see": ["near"], "lights": LAMP | SKY, "near": 1240.0, "far": 3000.0},
         {"name": "eye", "box": [340, 100, 480, 460], "scale": 0.75, "spp": 128, "see": ["near"], "lights": EYE, "near": 1240.0},
+        {"name": "led", "box": [414, 300, 160, 150], "scale": 1.5, "spp": 256, "see": ["near"], "lights": EYE2, "near": 1240.0, "phase": 1},
     ]),
 }
 
@@ -326,7 +327,15 @@ def leave_lo() -> list[Pic]:
     c = near.c * near.al
     glow = eyes("end_leave_lo", c, near, look, 0.05, 1.2)
     glow.more["wave"] = [0.76, 0.24, 1.25, 0.0]
-    return [Pic("near", near, bake.tone(c + glare(c, near.scale, look), look), None, "near", quality=85), glow]
+    # 자막이 말하는 드라이브의 표시등. 스스로 빛나는 두 눈도 함께 찍히므로 호박색인 몫만 고른다
+    led = Raw("end_leave_lo", "led")
+    a = led.c * led.al
+    a = a * np.clip((a[..., :1] - a[..., 2:]) / np.maximum(a[..., :1], 1e-4) * 1.6, 0.0, 1.0)
+    a = a + sum(cv2.GaussianBlur(np.minimum(a, 6.0), (0, 0), s * led.scale) * w for s, w in ((1.3, 2.6), (4.5, 4.6), (13.0, 7.0)))
+    x, y = led.grid()
+    edge = ramp(x - led.x, 0.0, 30.0) * ramp(led.x + led.w / led.scale - x, 0.0, 30.0) * ramp(y - led.y, 0.0, 30.0) * ramp(led.y + led.h / led.scale - y, 0.0, 30.0)
+    blink = Pic("led", led, over_light(a, near.onto(led, c), look) * edge[..., None], None, "near", "light", 94, wave=[0.5, 0.5, 3.6, 0.0])
+    return [Pic("near", near, bake.tone(c + glare(c, near.scale, look), look), None, "near", quality=85), glow, blink]
 
 
 def truth() -> list[Pic]:
