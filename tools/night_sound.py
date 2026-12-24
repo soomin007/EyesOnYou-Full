@@ -324,7 +324,7 @@ def guard_step(i: int, far: bool) -> np.ndarray:
     out += at_(0.09 * m.noise(n, 1800, 5600) * np.minimum(t / 0.012, 1) * np.exp(-t * 48), 0.055, n)          # 밑창이 바닥을 쓴다
     out += at_(0.045 * m.ring(n, [[1870 * u, 0.012, 1.0], [2640 * u, 0.009, 0.8], [3910 * u, 0.006, 0.6]]), m.r.uniform(0.11, 0.17), n)   # 멜빵 고리
     if far:
-        out = filt(out, 60, 760, 1)
+        out = filt(out, 170, 1050, 1)                      # 150Hz 아래만 남기면 노트북과 폰에서는 멀리 있는 경비가 없는 것과 같다
         return out + conv(out, ROOMS[i % len(ROOMS)], n).mean(1) * 0.42
     return wet(out, 0.13, n, i)
 
@@ -342,7 +342,7 @@ def tread(i: int, far: bool = False) -> np.ndarray:
     shake = 0.13 * m.noise(n, 1100, 3800) * np.exp(-t * 34) * (0.5 + 0.5 * np.sign(np.sin(TAU * 67 * u * t))) * np.minimum(t / 0.004, 1)
     out = one + at_(two, m.r.uniform(0.058, 0.080), n) + shake
     if far:
-        out = filt(out, 70, 1150, 1)
+        out = filt(out, 150, 1300, 1)
         return out + conv(out, ROOMS[i % len(ROOMS)], n).mean(1) * 0.40
     return wet(out, 0.17, n, i)
 
@@ -550,9 +550,9 @@ CUES: dict = {
     "box": [hit_box, 2, -21.0, 1, 64],
     "step": [step, 5, -29.0, 1, 56],
     "gstep": [lambda i: guard_step(i, False), 4, -24.5, 1, 56],
-    "gfar": [lambda i: guard_step(i, True), 4, -28.0, 1, 40],
+    "gfar": [lambda i: guard_step(i, True), 4, -26.5, 1, 40],
     "tread": [tread, 5, -25.0, 1, 64],
-    "tfar": [lambda i: tread(i, True), 3, -28.5, 1, 40],
+    "tfar": [lambda i: tread(i, True), 3, -27.0, 1, 40],
     "land": [land, 2, -26.0, 1, 56],
     "jump": [jump, 2, -32.0, 1, 56],
     "dash": [dash, 2, -26.0, 1, 64],
@@ -564,9 +564,9 @@ CUES: dict = {
     "notice": [notice, 1, -22.0, 2, 96],
     "tear": [tear, 1, -22.0, 1, 80],
     "gate": [gate, 1, -24.0, 2, 80],
-    "drip": [drip, 4, -34.0, 2, 64],
-    "groan": [groan, 3, -35.0, 2, 56],
-    "knock": [knock, 2, -35.0, 2, 56],
+    "drip": [drip, 4, -33.0, 2, 64],
+    "groan": [groan, 3, -31.5, 2, 56],
+    "knock": [knock, 2, -31.5, 2, 56],
 }
 
 
@@ -605,7 +605,7 @@ def make_air() -> np.ndarray:
     duct = hum(m, n, lambda f: bell(f, 330, 0.95) / np.sqrt(f) + 0.30 * bell(f, 1150, 0.8) / np.sqrt(f))
     out = 0.90 * low * slow(m, n, [2, 5], 2.0)[:, None]
     out += 0.62 * duct * np.stack([slow(m, n, [3, 7, 11], 3.0), slow(m, n, [2, 5, 13], 3.0)], 1)
-    for k, (hz, wide, g) in enumerate(((208, 0.055, 0.24), (238, 0.050, 0.28), (269, 0.055, 0.22), (397, 0.050, 0.13), (531, 0.050, 0.08))):
+    for k, (hz, wide, g) in enumerate(((208, 0.055, 0.17), (238, 0.050, 0.20), (269, 0.055, 0.16), (397, 0.050, 0.13), (531, 0.050, 0.08))):
         moan = hum(m, n, lambda f, hz=hz, wide=wide: bell(f, hz, wide))
         out += g * moan * slow(m, n, [1 + k % 3, 4 + k], 8.0)[:, None]      # 관의 바람은 높이가 옮겨 다닌다
     out += 0.10 * hum(m, n, lambda f: bell(f, 3600, 0.75) / f**0.5) * slow(m, n, [3, 5], 2.5)[:, None]
