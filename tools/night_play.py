@@ -3,8 +3,10 @@
     python tools/night_play.py log  <길 이름 또는 할 일> [--from 1] [--hp 9]        그림 없이 빠르게. 무슨 일이 있었는지 적는다
     python tools/night_play.py pics <폴더> <길 이름 또는 할 일> [--film 0,600,30] [--size 1600x740] [--touch] [--sheet 묶음.jpg]
     python tools/night_play.py cards [--out 폴더] [--size 1600x740] [--touch] [--sheet 묶음.jpg]    첫 화면에서 시작해 안내와 끝 화면을 지나 메인 메뉴까지 나간다
+    python tools/night_play.py flow --room parking_lot [--out 폴더] [--touch] [--sheet 묶음.jpg]    본편의 방에 지도에서 들어가 멈추고 쓰러지고 출구로 나가고
+                                                                                  저장한 판을 잇고 연습장에서 다시 연다. 진짜 화면들로 지나간다
     python tools/night_play.py check [--room parking_lot]                         적어 둔 길이 모두 한 번도 쓰러지지 않고 출구에 닿는지, 규칙이 말한 대로 도는지 본다.
-                                                                                  --room 을 적으면 그 방의 길만 본다
+                                                                                  --room 을 적으면 그 방의 길과 flow 만 본다
     python tools/night_play.py odds [--runs 12] [--logs 폴더] [--picks chain,pierce]    보이면 쏘고 앞으로 가기만 하는 사람을 여러 판 흉내 내어, 만남마다 몇 번 쓰러지는지 센다.
                                                                                   본편의 방에서는 잃은 체력과 경보가 울린 횟수도 센다.
                                                                                   --picks 는 시험판에서 만남을 지날 때마다 익힐 스킬이다
@@ -122,6 +124,8 @@ def _go(plan: str, a: argparse.Namespace, out: Path | None = None) -> tuple[int,
         env["EOY_NIGHT_ROOM"] = a.room or _room_of(plan)
         if plan == "cards":
             env |= {"NIGHT_CARDS": "1", "EOY_TRY": "dark"}
+        if plan == "flow":
+            env["NIGHT_FLOW"] = "1"
         if out is None:
             return run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "--fixed-fps", "60", "tools/night_play.tscn"], env, a.timeout)
         window = [a.size if x == "1280x720" else x for x in WINDOW_ARGS]
@@ -180,11 +184,11 @@ def _tell(log: str) -> bool:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("log", "pics", "cards", "check", "odds"):
+    for name in ("log", "pics", "cards", "flow", "check", "odds"):
         p = sp.add_parser(name)
         if name == "pics":
             p.add_argument("out")
-        if name == "cards":
+        if name in ("cards", "flow"):
             p.add_argument("--out", default="")
         if name in ("log", "pics"):
             p.add_argument("plan")
@@ -209,20 +213,23 @@ def main() -> int:
         return _odds(a)
     if a.cmd == "log":
         return 0 if _tell(_go(a.plan, a)[1]) else 1
-    if a.cmd == "cards" and not a.out:
-        return 0 if _tell(_go("cards", a)[1]) else 1
-    if a.cmd in ("pics", "cards"):
+    if a.cmd == "flow" and not a.room:
+        ap.error("flow 는 --room 으로 본편의 방을 적는다")
+    if a.cmd in ("cards", "flow") and not a.out:
+        return 0 if _tell(_go(a.cmd, a)[1]) else 1
+    if a.cmd in ("pics", "cards", "flow"):
         out = Path(a.out)
         out.mkdir(parents=True, exist_ok=True)
         for f in out.glob("*.png"):
             f.unlink()
-        ok = _tell(_go("cards" if a.cmd == "cards" else a.plan, a, out)[1])
+        ok = _tell(_go(a.plan if a.cmd == "pics" else a.cmd, a, out)[1])
         if a.sheet:
             cmd_sheet(argparse.Namespace(dir=str(out), path=a.sheet, cols=a.cols, width=a.width, match=""))
         return 0 if ok else 1
     bad = 0
     ways = [w for w in WAYS if not a.room or _room_of(w) == a.room]
     rules = {} if a.room else RULES
+    rooms = [r for r in ROOMS if a.room in ("", r)]
     if not ways:
         print(f"FAIL {a.room} 에 적어 둔 길이 없다(ROOMS)")
         return 1
@@ -237,6 +244,11 @@ def main() -> int:
             good = not lost and "PASS:" in log and "[NIGHT] DONE" in log
             bad += not good
             print("PASS" if good else "FAIL", name, " / ".join(lost))
+        for room, (rc, log) in zip(rooms, ex.map(lambda r: _go("flow", argparse.Namespace(**{**vars(a), "room": r})), rooms)):
+            lost = [ln.split("[NIGHT] ", 1)[1] for ln in log.splitlines() if "[NIGHT] FAIL" in ln or "SCRIPT ERROR" in ln]
+            good = not lost and "[NIGHT] DONE" in log
+            bad += not good
+            print("PASS" if good else "FAIL", room, "지도에서 들어가 출구로 나가기까지", " / ".join(lost) if lost or good else "끝까지 가지 못했다")
     return 1 if bad else 0
 
 

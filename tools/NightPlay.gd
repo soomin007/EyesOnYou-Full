@@ -13,6 +13,7 @@ extends Node
 #   NIGHT_HP    체력. 비우면 규칙대로(시험판 2칸, 본편 3칸)
 #   NIGHT_FROM  몇째 만남부터 시작할지(0 부터)
 #   NIGHT_CARDS 1 이면 할 일 대신 시작 화면과 끝 화면을 진짜 첫 화면(Main)에서부터 지나가 본다. EOY_TRY=dark 와 함께 준다
+#   NIGHT_FLOW  1 이면 할 일 대신 본편의 방에 지도에서 들어갔다가 나가기까지를 진짜 화면들로 지나가 본다(_flow)
 #   SHOT_TOUCH  1 이면 폰에서 보이는 대로. 터치 단추가 뜨고 바닥이 올라온다
 #
 # 할 일
@@ -57,6 +58,8 @@ func _ready() -> void:
 		OrientationGuard.set("_touch_cached", 1)
 	if OS.get_environment("NIGHT_CARDS") == "1":
 		_cards.call_deferred()
+	elif OS.get_environment("NIGHT_FLOW") == "1":
+		_flow.call_deferred(OS.get_environment("EOY_NIGHT_ROOM"))
 	else:
 		_run.call_deferred()
 
@@ -265,6 +268,129 @@ func _cards() -> void:
 	_expect("메인 메뉴로 나간다", title and Trial.live == null and not NightRules.on and not get_tree().paused)
 	_expect("도감과 저장이 들어오기 전으로 돌아왔다", GameState.seen_enemies == ["patrol"] and not GameState.persist_blocked and not GameState.playground_active, str(GameState.seen_enemies))
 	await _shoot("title")
+	print("[NIGHT] %s" % ("DONE" if _bad == 0 else "%d FAIL" % _bad))
+	get_tree().quit()
+
+# ─── 본편에서 들어갔다가 나가기 ───
+
+func _scene(path: String) -> bool:
+	return get_tree().current_scene != null and get_tree().current_scene.scene_file_path == path
+
+# 어두운 방이 서고 요원이 움직일 수 있을 때까지 기다린다.
+func _dark_up() -> bool:
+	return await _wait_for(func() -> bool: return _scene(SceneRouter.STAGE) and NightRules.on and _p() != null and not get_tree().paused, 900)
+
+# 방의 규칙과 소리와 느린 화면이 하나도 남지 않았는가.
+func _clean() -> bool:
+	return not NightRules.on and not NightRules.trial and NightSound.live == null and not BgmPlayer.aside and SfxPlayer.tap.is_null() \
+			and Engine.time_scale == 1.0 and not LightsOut.hides()
+
+# 출구에 세우고 다음 화면이 나올 때까지 간다. 레벨이 올랐으면 스킬을 하나 고른다.
+func _walk_out(gone: Callable) -> bool:
+	var st := get_tree().current_scene as Stage
+	if NightRules.on:                            # 마지막 만남의 경비가 서서 몸을 가다듬은 다음에 나간다
+		_p().global_position = NightRules.stage._plan["acts"][-1]["start"]
+		await _frames(30)
+	_p().global_position = st._goal_pos
+	_p().velocity = Vector2.ZERO
+	for i in 1500:
+		if gone.call():
+			return true
+		if i % 90 == 89 and is_instance_valid(st) and st.levelup_overlay != null:
+			await _key(KEY_ENTER)
+		await get_tree().process_frame
+	return false
+
+func _flow(room: String) -> void:
+	var cut: PackedStringArray = room.split(":")
+	var rid: String = "route_" + cut[0]
+	var seg: int = int(cut[1]) if cut.size() > 1 else 0
+	(get_node("/root/DebugOverlay").get("_layer") as CanvasLayer).visible = false
+	_enter(room, "")
+	var first: int = GameState.current_stage
+	GameState.start_main_game()
+	GameState.tutorial_done = true
+	GameState.persist_blocked = false            # 저장 폴더는 도구가 따로 떼어 놓았다
+	while GameState.current_stage < first:       # 앞의 스테이지는 다른 길로 지나온 것으로 적는다
+		for r in RouteData.get_route_pool_for_stage(GameState.current_stage, GameState.route_history):
+			if str((r as Dictionary)["id"]) != rid:
+				GameState.record_route_choice(r, "")
+				break
+		GameState.current_stage += 1
+	var at: int = -1
+	for i in 30:                                 # 늘 나오는 방이 아니면 나올 때까지 지도를 다시 연다
+		get_tree().change_scene_to_file(SceneRouter.ROUTE_MAP)
+		await _frames(4)
+		await _wait_for(func() -> bool: return _scene(SceneRouter.ROUTE_MAP))
+		var ids: Array = (get_tree().current_scene.get("pool") as Array).map(func(r: Dictionary) -> String: return str(r["id"]))
+		at = ids.find(rid)
+		if at >= 0:
+			break
+	_expect("지도에 이 방이 나온다", at >= 0, "%d번째" % at)
+	await _frames(80)                            # 지도가 뜨고 1초는 고르지 못한다
+	((get_tree().current_scene.get("buttons") as Array)[at] as Control).grab_focus()
+	await _frames(45)
+	await _shoot("map")
+	await _key(KEY_ENTER)
+	for i in seg:                                # 이어지는 방이면 앞의 방을 지나온다
+		await _wait_for(func() -> bool: return _scene(SceneRouter.STAGE) and _p() != null)
+		await _frames(20)
+		await _walk_out(func() -> bool: return GameState.current_segment == i + 1 and _scene(SceneRouter.STAGE) and _p() != null)
+	_expect("고르면 불이 꺼진 방이 열린다", await _dark_up() and not NightRules.trial)
+	await _frames(150)                           # 첫 말을 읽을 시간. 읽기 전에 쓰러지면 듣지 않은 것으로 친다
+	await _shoot("enter")
+	var hud: StageHud = (get_tree().current_scene as Stage).hud
+	_expect("체력과 경험치와 점수와 스테이지가 다 보인다", hud.xp_bar.is_visible_in_tree() and hud.score_label.is_visible_in_tree()
+		and hud.stage_label.is_visible_in_tree() and hud.hp_hearts.is_visible_in_tree())
+	await _key(KEY_ESCAPE)
+	_expect("멈춤 메뉴가 열린다", await _wait_for(func() -> bool: return get_tree().paused, 60))
+	await _frames(20)
+	await _shoot("pause")
+	await _key(KEY_ESCAPE)
+	_expect("닫으면 방이 다시 움직인다", await _wait_for(func() -> bool: return not get_tree().paused, 60) and NightRules.on and Engine.time_scale == 1.0)
+	await _frames(30)
+	var full: int = GameState.player_hp
+	_p().take_hit(9)
+	_expect("쓰러지면 사망 화면 없이 그 자리에서 다시 선다", await _wait_for(func() -> bool:
+		return NightRules.on and NightRules.stage.falls == 1 and not NightRules.stage.down(), 400) and _scene(SceneRouter.STAGE)
+		and GameState.player_hp == full and GameState.death_count == 0, "체력 %d" % GameState.player_hp)
+	var out: bool = await _walk_out(func() -> bool: return not _scene(SceneRouter.STAGE) and get_tree().current_scene != null)
+	await _frames(40)
+	_expect("출구로 나가면 다음 화면이 나온다", out, get_tree().current_scene.scene_file_path if out else "")
+	_expect("스테이지가 하나 오르고 사망 기록은 없다", GameState.current_stage == first + 1 and GameState.death_count == 0, "%d" % GameState.current_stage)
+	_expect("방을 나가면 규칙과 소리가 남지 않는다", _clean())
+	await _shoot("next")
+	get_tree().change_scene_to_file(SceneRouter.ROUTE_MAP)
+	await _frames(4)
+	await _wait_for(func() -> bool: return _scene(SceneRouter.ROUTE_MAP))
+	var told: Array = GameState.night_told.duplicate()
+	GameState.reset()
+	var to: String = GameState.continue_run()
+	_expect("저장한 판을 이으면 들은 말을 기억한다", to == SceneRouter.ROUTE_MAP and not told.is_empty() and GameState.night_told == told, str(told))
+	GameState.playground_active = true
+	GameState.current_stage = first
+	GameState.current_route_id = rid
+	GameState.current_segment = seg
+	SceneRouter.go(get_tree(), SceneRouter.STAGE)
+	_expect("연습장에서 바로 연 방도 어둡다", await _dark_up())
+	await _frames(30)
+	await _key(KEY_F1)
+	_expect("연습장의 판이 열린다", await _wait_for(func() -> bool: return get_tree().paused, 60))
+	await _frames(20)
+	await _shoot("practice")
+	await _key(KEY_F1)
+	await _wait_for(func() -> bool: return not get_tree().paused, 60)
+	_expect("연습장에서는 출구에서 멈춘다", await _walk_out(func() -> bool: return get_tree().paused))
+	await _frames(20)
+	await _shoot("practice_end")
+	for n in get_tree().current_scene.find_children("*", "", true, false):
+		if n is PlaygroundOverlay:
+			(n as PlaygroundOverlay)._on_route_pressed(SceneRouter.FIRST_ROUTE)
+			break
+	_expect("연습장에서 밝은 방으로 옮기면 규칙과 소리가 남지 않는다", await _wait_for(func() -> bool:
+		return _scene(SceneRouter.STAGE) and not NightRules.on and _p() != null and not get_tree().paused) and _clean())
+	await _frames(40)
+	await _shoot("bright")
 	print("[NIGHT] %s" % ("DONE" if _bad == 0 else "%d FAIL" % _bad))
 	get_tree().quit()
 
