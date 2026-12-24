@@ -72,7 +72,7 @@ const ORDER: Array = [
 	"scripts/ui/VisorPane.gd",
 	"scripts/LevelUpOverlay.gd",
 	"scripts/RouteData.gd",
-	"scripts/ui/VeilEye.gd",
+	"scripts/ui/VeilFace.gd",
 	"scripts/PlaygroundOverlay.gd",
 	"scripts/TouchControls.gd",
 	"scripts/FallingDebris.gd",

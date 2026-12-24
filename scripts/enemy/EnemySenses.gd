@@ -85,17 +85,20 @@ func tick(delta: float, p: Node2D) -> void:
 			if notice_t <= 0.0:
 				rouse()
 		Mood.ENGAGED:
-			var far: bool = e.global_position.distance_to(p.global_position) > LOSE_RANGE
+			var far: bool = LightsOut.on or e.global_position.distance_to(p.global_position) > LOSE_RANGE
 			unseen_t = unseen_t + delta if far and not sees else 0.0
 			# 농성 맵의 적은 요원을 놓치지 않는다. 화면 밖으로 돌아가 버리면 요원이 찾으러 다녀야 한다.
-			if unseen_t >= LOSE_TIME and not e.hunt:
+			if unseen_t >= (LightsOut.LOSE if LightsOut.on else LOSE_TIME) and not e.hunt:
 				mood = Mood.LOST
+				if LightsOut.on:
+					NoticeMark.show_on(e, true)   # 다시 숨었다는 것을 알 수 있어야 쏘고 옮기는 놀이가 된다
 
 # 알아채기 시작한다. at 은 눈길이 끌린 자리다.
 func notice(at: Vector2) -> void:
 	if e.harmless or mood == Mood.NOTICING or mood == Mood.ENGAGED:
 		return
 	mood = Mood.NOTICING
+	LightsOut.caught = LightsOut.caught or LightsOut.flash_t > 0.0
 	notice_t = NOTICE_TIME
 	grief_t = -1.0
 	e.dir = 1 if at.x > e.global_position.x else -1
@@ -131,6 +134,16 @@ func hurt(from_dir: int) -> void:
 	else:
 		notice(p.global_position)
 
+# 방의 불이 꺼졌다. 싸우던 적도 요원을 놓치고, 머리 위에 물음표가 뜬다.
+func go_blind() -> void:
+	grief_t = -1.0
+	if not e.behavior.wakes or e.harmless or not (mood == Mood.NOTICING or mood == Mood.ENGAGED):
+		return
+	mood = Mood.LOST
+	unseen_t = 0.0
+	e.behavior.on_notice()
+	NoticeMark.show_on(e, true)
+
 func _can_hear() -> bool:
 	return e.behavior.wakes and not e.behavior.pretending() and not e.deaf and not e.harmless \
 			and (mood == Mood.UNAWARE or mood == Mood.LOST)
@@ -163,6 +176,8 @@ func settle_here() -> void:
 func _in_view(p: Node2D) -> bool:
 	if e.behavior.pretending() or p.get("hiding") == true:
 		return false
+	if LightsOut.hides():
+		return LightsOut.in_view(e.global_position + Vector2(0.0, EYE_Y), e.dir, p.global_position + Vector2(0.0, TARGET_CHEST_Y))
 	var dx: float = p.global_position.x - e.global_position.x
 	if absf(p.global_position.y - e.global_position.y) > SIGHT_DY:
 		return false
@@ -170,6 +185,8 @@ func _in_view(p: Node2D) -> bool:
 
 func _line_open(p: Node2D) -> bool:
 	var to: Vector2 = p.global_position - e.global_position
+	if not LightsOut.reveals(e.global_position, p.global_position):
+		return false
 	if absf(to.x) > EYE_REACH or absf(to.y) > EYE_REACH * 0.5:
 		return false
 	var eye: Vector2 = e.global_position + Vector2(0.0, EYE_Y)

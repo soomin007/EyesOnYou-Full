@@ -41,6 +41,7 @@ var _film: String = ""
 var _clean: bool = false   # 소개용 사진. 디버그 표시와 효과음 자막을 감추고 레벨을 막에 맞춘다
 var _hits: bool = OS.get_environment("FUN_HITS") != ""
 var _film_at: PackedInt32Array = PackedInt32Array([0, 600, 20])
+var _pull: int = int(OS.get_environment("FUN_PULL"))   # 필름의 이 프레임에 관문의 레버를 당긴 것으로 친다. 불이 꺼지는 방을 찍을 때 쓴다
 
 func _ready() -> void:
 	GameState.persist_blocked = true   # 하니스 의무 플래그(실사용자 저장 보호)
@@ -186,6 +187,8 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 					hush_now = 0
 		hush = maxi(hush, hush_now)
 		frames += 1
+		if _film != "" and frames == _pull:
+			(stage.get("mid_gate") as StageMidGate)._open_mid_gate()
 		if _film != "":
 			if frames > _film_at[1]:
 				break
