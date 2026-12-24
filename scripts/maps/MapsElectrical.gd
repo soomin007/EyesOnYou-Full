@@ -119,38 +119,43 @@ static func _substation_control() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2680.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"mid_gate": {"x": 2440.0, "mode": "lever", "lever": Vector2(2140.0, 418.0), "own_hint": true},
+		# 레버가 곧 이 방의 전기다. 당기면 방전이 멎고 불이 모두 꺼지면서, 전기로 잠겨 있던 문이 열린다(scripts/stage/StageDark.gd).
+		# 문의 전선은 레버가 아니라 천장에서 내려온 케이블 묶음에서 갈라져 나온다.
+		"mid_gate": {"x": 2440.0, "mode": "lever", "lever": Vector2(1150.0, 428.0), "own_hint": true, "wire": [Vector2(2296.0, 372.0), Vector2(2400.0, 372.0)]},
+		"lights": "lever",
 		"platforms": [
 			{"pos": Vector2(620, 460),  "w": 180.0},
-			{"pos": Vector2(1150, 450), "w": 170.0},
+			{"pos": Vector2(1150, 450), "w": 170.0},   # 차단기 레버 자리(두 번 뛰면 바로 오른다)
 			{"pos": Vector2(1700, 460), "w": 170.0},
-			{"pos": Vector2(2140, 440), "w": 150.0},   # 차단기 레버 자리(Δ160 · 더블점프 직행)
+			{"pos": Vector2(2140, 440), "w": 150.0},
 		],
 		"arc_zones": [
 			{"x1": 480.0,  "x2": 700.0,  "phase": 0.0},
 			{"x1": 1320.0, "x2": 1560.0, "phase": 0.4},
 			{"x1": 1880.0, "x2": 2080.0, "phase": 0.8},
 		],
-		# 묻는 것: 차단기를 내릴 박자는 언제인가. 저격수 1700의 사선이 레버 발판을 덮고(거리 440), 순찰 2250이 레버 아래를 오간다.
-		# 레버 앞에서 멈칫하는 사이 뒤에서 폭탄병이 온다. 레버 상공에 드론을 처음부터 두지 않는다(소프트락 규칙).
+		# 묻는 것: 어둠을 어떻게 쓸 것인가. 차단기까지는 저격수 1700의 사선이 레버 발판을 덮는다(거리 550, 발판의 왼쪽 끝만 사거리 밖이다).
+		# 차단기를 내리면 적은 코앞만 보고 요원은 VEIL 이 그린 윤곽으로 본다. 남은 넷을 하나씩 피하거나 먼저 쏘며 지나가고,
+		# 어둠에 익숙해질 즈음 발소리를 쫓는 폭탄병이 등 뒤에서 나온다. 레버 위에 드론을 처음부터 두지 않는다(소프트락 규칙).
 		"enemies": {
 			"patrol": [
 				Vector2(950, 600),
 				{"pos": Vector2(1440, 600), "face": -1, "post": true},   # 아크2 위
+				{"pos": Vector2(1960, 600), "face": 1},
 				{"pos": Vector2(2250, 600), "face": -1},
 			],
 			"sniper": [Vector2(1700, 428)],
 			"drone":  [Vector2(900, 240)],
 		},
-		"ambushes": [{"x": 2080.0, "enemies": {"bomber": [Vector2(1780, 600)]}}],
+		"ambushes": [{"x": 2080.0, "enemies": {"bomber": [{"pos": Vector2(1780, 600), "hunt": true}]}}],
 		"rewards": {
-			"xp_orbs":    [Vector2(1150, 420.0), Vector2(2140, 388.0)],
+			"xp_orbs":    [Vector2(1150, 398.0), Vector2(2140, 410.0)],
 			"hp_pickups": [Vector2(1440, 570.0)],   # 방전이 흐르는 바닥 한가운데, 경비의 발밑
 		},
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
-			{"x": 1500.0, "who": "veil", "text": "배전실 문이 닫혀 있습니다. 위 발판의 차단기를 내리면 열립니다.", "dur": 3.4},
+			{"x": 760.0, "who": "veil", "text": "배전실 문이 닫혀 있습니다. 위 발판의 차단기를 내리면 열립니다.", "dur": 3.4},
 		],
 	}
 

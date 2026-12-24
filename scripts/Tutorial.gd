@@ -102,7 +102,7 @@ var pause_overlay: CanvasLayer
 var settings_overlay: Control
 
 # VEIL 존재감 · 조작만 가르치던 튜토리얼에 게임의 분위기·인물(VEIL)·배경(SILO-7)을 도입.
-# 우상단에 살아있는 VEIL 눈(VeilEye) + 단계마다 VEIL이 직접 말로 안내(TalkBox).
+# 우상단에 VEIL 의 얼굴(VeilFace) + 단계마다 VEIL이 직접 말로 안내(TalkBox).
 var talk_layer: CanvasLayer
 var talk: TalkBox = null
 
@@ -262,9 +262,7 @@ func _build_hud() -> void:
 	e.offset_right = -16.0
 	e.offset_left = -16.0
 	e.offset_top = 16.0
-	var eye := VeilEye.new()
-	eye.custom_minimum_size = Vector2(StageHud.EYE, StageHud.EYE)
-	e.add_child(eye)
+	e.add_child(VeilFace.small(StageHud.FACE))
 	hud_strip = UiKit.column(10)
 	hud_strip.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	hud_strip.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -747,6 +745,7 @@ func _on_goal_reached(body: Node) -> void:
 	if not (body is CharacterBody2D and body == player):
 		return
 	goal_reached = true
+	VeilFace.feel("glad", 2.4)
 	_finish_tutorial()
 
 func _finish_tutorial() -> void:

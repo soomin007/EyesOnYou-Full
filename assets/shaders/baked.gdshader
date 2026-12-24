@@ -37,10 +37,13 @@ uniform vec4 glim[4];                     // 물에 되비쳐 벽에 어른거�
 uniform vec4 glim_col[4];                 // 그 빛의 색. w 가 1 이면 잔잔한 물의 그물 무늬(caustic)로 그린다
 uniform int glim_n = 0;
 uniform float flood = 1000000.0;          // 차오른 물의 수면 높이. 떨어지는 물은 여기서 끝난다
+global uniform float lights_out;          // 방의 불이 꺼진 정도(0~1)
+uniform vec4 lit_box = vec4(0.0);         // 불이 꺼져도 켜져 있는 자리(비상 전원으로 도는 출구). 가운데 x, y 와 반너비, 반높이
 uniform float calm = 0.0;                 // 뒤로 물러난 면을 가라앉히는 세기. 0 이면 구운 그대로, 1 이 보통이다
 uniform sampler2D calm_tex : filter_linear, repeat_disable;      // 둘레의 평균색(제곱근). 깊이 넷을 위에서 아래로 쌓았다(tools/bake/calm.py)
 uniform vec4 calm_box[4];                 // 깊이마다 그 그림이 덮는 자리: x, y, 1/너비, 1/높이
 uniform vec3 calm_cut = vec3(-130.0, -330.0, -800.0);            // 깊이를 나누는 z
+uniform vec3 calm_soft = vec3(0.0);       // 나눈 자리를 사이에 두고 두 칸을 섞는 반 폭. 0 이면 딱 잘라 나눈다. 뒤로 뻗은 바닥이나 옆벽에 금이 보이는 방에만 적혀 있다
 
 varying vec2 wp;                          // 화면에 보이는 자리
 varying vec2 lp;                          // 그림 속의 자리
@@ -172,6 +175,28 @@ float cast(vec3 at) {
 	return open;
 }
 
+// 그 깊이의 칸에서 읽은 둘레의 평균색
+vec3 lump(int g, vec2 at) {
+	vec2 q = clamp((at - calm_box[g].xy) * calm_box[g].zw, vec2(0.03), vec2(0.97));
+	return textureLod(calm_tex, vec2(q.x, (q.y + float(g)) * 0.25), 0.0).rgb;
+}
+
+// 이 점의 둘레의 평균색. 칸이 바뀌는 깊이 가까이에서는 이웃한 칸과 섞어서, 뒤로 뻗은 면에 금이 가지 않게 한다. 두 번 읽는 것은 그 언저리뿐이다.
+vec3 around(vec3 at) {
+	int g = at.z > calm_cut.x ? 0 : (at.z > calm_cut.y ? 1 : (at.z > calm_cut.z ? 2 : 3));
+	vec3 mean = lump(g, at.xy);
+	int c = g == 3 ? 2 : g;                  // 가까운 쪽의 나눈 자리
+	if (g == 1 || g == 2) {
+		c = at.z - calm_cut[g] < calm_cut[g - 1] - at.z ? g : g - 1;
+	}
+	float off = at.z - calm_cut[c];
+	if (abs(off) < calm_soft[c]) {
+		float front = smoothstep(-calm_soft[c], calm_soft[c], off);
+		mean = c == g ? mix(lump(g + 1, at.xy), mean, front) : mix(mean, lump(g - 1, at.xy), front);
+	}
+	return mean;
+}
+
 // 뒤로 물러난 면을 가라앉힌다. 색은 화면 색의 제곱근으로 주고받는다. 잔무늬의 대비를 줄이고(둘레의 평균 쪽으로 당긴다), 밝은 곳을 누르고,
 // 채도를 조금 뺀다. 게임 면(z 0)에 있는 발판의 앞면은 그대로 두므로 딛는 자리와 인물이 배경보다 또렷하게 남는다.
 vec3 settle(vec3 t, vec3 at) {
@@ -180,9 +205,7 @@ vec3 settle(vec3 t, vec3 at) {
 		return t;
 	}
 	float more = max(calm - 1.0, 0.0) * k;                             // 설정에서 기본보다 더 낮춘 몫(0~1). 뭉개기보다 어둡게 물러나게 한다
-	int g = at.z > calm_cut.x ? 0 : (at.z > calm_cut.y ? 1 : (at.z > calm_cut.z ? 2 : 3));
-	vec2 q = clamp((at.xy - calm_box[g].xy) * calm_box[g].zw, vec2(0.03), vec2(0.97));
-	t = mix(t, textureLod(calm_tex, vec2(q.x, (q.y + float(g)) * 0.25), 0.0).rgb, CALM_FLAT * k + 0.15 * more);
+	t = mix(t, around(at), CALM_FLAT * k + 0.15 * more);
 	float l = dot(t, vec3(0.30, 0.59, 0.11));
 	float over = max(l - 0.56, 0.0);
 	t *= (l - over + over / (1.0 + CALM_HIGH * k * over)) / max(l, 0.001);
@@ -253,9 +276,16 @@ void fragment() {
 				c *= 1.0 + 2.6 / (1.0 + calm) * smoothstep(0.03, 0.22, lit) * (motes(lp, 46.0, TIME) + 0.6 * motes(lp + 17.0, 31.0, TIME * 1.3));
 			}
 		}
-		c *= how.w;
+		c *= how.w * (1.0 - lights_out);
 		a = max(c.r, max(c.g, c.b));
 	} else {
+		if (lights_out > 0.0) {
+			// 켜져 있던 등과 그 빛이 사라지고, 어디선가 새어 드는 푸른 기운만 남는다
+			vec2 q = max(abs(at.xy - lit_box.xy) - lit_box.zw, 0.0);
+			float kept = lit_box.z > 0.0 ? 0.80 * exp(-dot(q, q) / 1400.0) : 0.0;
+			float l = dot(c, vec3(0.30, 0.59, 0.11));
+			c = mix(c, vec3(0.125, 0.155, 0.205) * min(l * 1.25 + 0.02, 0.55), lights_out * (1.0 - kept));
+		}
 		bool ground = (f & FLOOR) != 0;
 		if (ground) {
 			c *= cast(at);
@@ -281,7 +311,7 @@ void fragment() {
 			c = sqrt(c * c + add);
 		}
 		if (glim_n > 0 && !ground && (f & (WAVE | FALL)) == 0) {
-			c += glimmer(at, UV);
+			c += glimmer(at, UV) * (1.0 - lights_out);
 		}
 	}
 	if ((f & FAR) != 0) {

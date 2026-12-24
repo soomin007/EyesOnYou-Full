@@ -61,7 +61,7 @@ itch.io 는 생성형 AI 로 만든 것이 들어 있으면 편집 화면의 AI 
 
 > **You're breaking into a facility guarded by robots. The voice on your radio is VEIL, a tactical AI on its first day in the field.**
 >
-> VEIL counts the guards, marks the ones you can't see yet, and recommends a route before every stage. It's usually right. When it isn't, it says so.
+> VEIL draws a line around every guard it can find, including the ones standing in the dark, and recommends a route before every stage. It's usually right. When it isn't, it says so.
 >
 > You don't have to listen. Follow its advice and it slowly stops sounding like a manual. Ignore it and it keeps things short and formal. How well the two of you worked together, and what you decide to do with the thing you came for, picks one of nine endings.
 >
@@ -74,6 +74,8 @@ itch.io 는 생성형 AI 로 만든 것이 들어 있으면 편집 화면의 AI 
 > Getting close pays off. A guard you take down at short range drops a shard, and four shards give you back a heart. Pick the same guard off from across the room and you stay safe, but you get no shard. Dash through an attack at the last moment and you earn one too.
 >
 > Each time you level up you pick one of three cards: a triple shot, a glide, a barrier that eats one hit, a second chance when you go down.
+>
+> In one room you can pull the breaker and put the lights out. The guards can barely see past their own rifles, and all you have to go by is the floor and the outlines VEIL draws for you. Fire, and the flash tells them where you are.
 >
 > ### Getting through
 >
@@ -113,7 +115,7 @@ itch.io 는 생성형 AI 로 만든 것이 들어 있으면 편집 화면의 AI 
 
 > **로봇이 지키는 시설에 침투합니다. 무전기 너머에는 오늘이 첫 현장인 전술 AI, VEIL 이 있습니다.**
 >
-> VEIL 은 경비를 세고, 아직 안 보이는 적을 표시하고, 스테이지마다 갈 길을 하나 추천합니다. 대개는 맞습니다. 틀리면 틀렸다고 말합니다.
+> VEIL 은 찾아낸 경비마다 몸을 따라 윤곽을 그려 줍니다. 어둠 속에 서 있는 경비도 마찬가지입니다. 스테이지마다 갈 길도 하나씩 추천합니다. 대개는 맞습니다. 틀리면 틀렸다고 말합니다.
 >
 > 꼭 그 말을 들을 필요는 없습니다. 추천을 따르다 보면 말투가 조금씩 풀리고, 따르지 않으면 끝까지 짧고 딱딱하게 보고합니다. 둘이 얼마나 손발을 맞췄는지, 그리고 찾아낸 물건을 어떻게 하기로 했는지에 따라 아홉 가지 결말 가운데 하나를 보게 됩니다.
 >
@@ -122,6 +124,8 @@ itch.io 는 생성형 AI 로 만든 것이 들어 있으면 편집 화면의 AI 
 > **전투**
 >
 > 경비는 눈에 보이면 쏘고, 총소리가 들리면 찾아옵니다. 등 뒤는 잘 못 봅니다. 가까이에서 쓰러뜨리면 회복 조각이 나오고, 네 개를 모으면 체력 한 칸이 찹니다. 멀리서 쏘면 안전하지만 조각은 없습니다. 공격이 닿기 직전에 대시해도 조각을 하나 얻습니다. 레벨이 오를 때마다 카드 세 장 가운데 하나를 골라 스킬을 키웁니다.
+>
+> 차단기를 내려 불을 끌 수 있는 방도 있습니다. 불이 꺼지면 경비는 바로 앞밖에 못 보고, 요원은 VEIL 이 그려 주는 바닥과 윤곽만 보고 움직입니다. 총을 쏘면 그 불빛에 자리를 들킵니다.
 >
 > **길**
 >
@@ -144,7 +148,7 @@ itch.io 는 생성형 AI 로 만든 것이 들어 있으면 편집 화면의 AI 
 | 본문 맨 위 영상 | `docs/release/itch/play.gif` | 480 x 270, 4.1초 |
 
 사진은 차례대로 화물 승강기, 지하철에 지나가는 열차, 길 고르기, 감시탑, 냉각 시설, 외곽 옥상이다. 모두 영어판이고 디버그 표시를 감추고 찍었다.
-2026-12-24에 새 그림으로 다시 찍었다. 표지는 아직 예전 그림이고, 타이틀 화면이 새로 나오면 함께 바꾼다.
+2026-12-24에 새 그림으로 다시 찍었다. 표지는 그날 오후에 VEIL 의 새 얼굴로 다시 그렸다(`tools/CoverShot.gd`).
 그림 한 장이 3MB를 넘으면 올라가지 않는다는 글이 있어 영상은 2.6MB로 줄여 두었다.
 게임 화면이 바뀌면 아래처럼 다시 찍는다. 영상은 찍은 장면들을 ffmpeg 로 이어 만든다. 어두운 방은 ffmpeg 가 고르는 색에 빨강과 초록이 거의 들지 않으므로,
 채도가 높은 점을 여러 번 세어 고른 색 143가지를 `paletteuse` 에 준다.

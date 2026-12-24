@@ -34,6 +34,7 @@ func _ready() -> void:
 	_sweep_hp_locks()
 	_sweep_run_roundtrip()
 	_sweep_placement()
+	_sweep_exits()
 	_sweep_book()
 	await _sweep_overlay_pause()
 	print("[SWEEP] ", "ALL PASS" if fails == 0 else "%d FAIL" % fails)
@@ -218,6 +219,30 @@ func _sweep_placement() -> void:
 				for line in bad:
 					print("[SWEEP]   %s:%d %s" % [rid, i, line])
 	_check("F. 적 배치 규칙(%d방)" % rooms, broken.is_empty(), str(broken))
+
+# 나가는 문 앞을 발판이 가로지르지 않는다. 새 그림에서 문은 사람이 지나갈 크기로 뚫려 있어, 그 앞에 널이 걸쳐 있으면 들어갈 수 없는 문으로 보인다.
+func _sweep_exits() -> void:
+	var broken: Array = []
+	for r in RouteData.ALL_ROUTES:
+		var rid: String = str((r as Dictionary).get("id", ""))
+		var raw: Dictionary = MapData._layout_raw(rid)
+		var segs: Array = raw.get("segments", [raw])
+		for i in segs.size():
+			var map: Dictionary = segs[i]
+			if ["ENEMY_CLEAR", "SEQUENCE"].has(str(map.get("goal_type", "POSITION"))):
+				continue
+			var at: Vector2 = map.get("goal_pos", Vector2.ZERO)
+			if at == Vector2.ZERO:
+				at = Vector2((map["world_size"] as Vector2).x - 80.0, MapData.ground_y(map) - 60.0)
+			var foot: float = at.y + StageClear.door_foot(map, at)
+			var hole := Rect2(at.x - 34.0, foot - 162.0, 68.0, 150.0)
+			for e in map.get("platforms", []):
+				var pos: Vector2 = (e as Dictionary)["pos"]
+				var wide: float = float((e as Dictionary)["w"])
+				if hole.intersects(Rect2(pos.x - wide * 0.5, pos.y, wide, 10.0)):
+					broken.append("%s:%d" % [rid, i])
+					print("[SWEEP]   %s:%d 문 x %.0f~%.0f, 발판 x %.0f~%.0f 높이 %.0f" % [rid, i, hole.position.x, hole.end.x, pos.x - wide * 0.5, pos.x + wide * 0.5, foot - pos.y])
+	_check("H. 나가는 문 앞이 비어 있음", broken.is_empty(), str(broken))
 
 # 게임이 읽는 번역 묶음(locale/book.bin)이 .po 와 같은 말을 돌려주는지 모든 문장으로 견준다.
 # 묶음은 원문과 번역을 차례로만 맞추므로, 한 칸이라도 밀리면 화면의 모든 글이 엉뚱한 번역으로 바뀐다.

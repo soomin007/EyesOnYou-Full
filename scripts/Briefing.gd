@@ -15,9 +15,12 @@ var hint_label: UiHint
 var art: ActScene = null
 var _page: Control = null
 var _plate: PanelContainer = null
+var _pane: VisorPane = null         # VEIL 과 라이벌의 말이 뜨는 바이저 창. 말이 바뀔 때마다 새로 만든다
 var _face: TextureRect = null
+var _live: VeilFace = null
 var _target: PanelContainer = null
 var _tip: Control = null
+var _tip_body: Label = null
 var _next: UiMark = null
 var _t: float = 0.0
 
@@ -72,11 +75,18 @@ func _build_page() -> void:
 	# 표시용 총계. 막1~3 동안 막4/5 확장을 숨긴다(노드맵 반전 공개와 동일 소스).
 	stage_label = UiKit.label("STAGE %d / %d" % [GameState.current_stage + 1, GameState.displayed_total_stages()], UiKit.DISPLAY, UiKit.TEXT, 1)
 	_page.add_child(stage_label)
-	_plate = UiKit.panel(24.0, 20.0, 0.94)
+	_plate = UiKit.screen(24.0, 20.0)
 	_page.add_child(_plate)
-	_face = UiKit.face("veil", 132.0) as TextureRect
+	_live = VeilFace.film(self, 132.0)
+	_face = TextureRect.new()
+	_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_face.texture = _live.film_texture()
+	_face.material = VeilFace.plain_film()
 	_page.add_child(_face)
 	speaker_label = UiKit.label("", UiKit.HEAD, UiKit.VEIL, 1)
+	speaker_label.visible = not UiKit.steel()      # 바이저 창에는 이름이 틀의 윗선에 있다
 	_page.add_child(speaker_label)
 	text_label = UiKit.para("", UiKit.HEAD, UiKit.TEXT, 100.0)
 	text_label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
@@ -93,18 +103,29 @@ func _build_page() -> void:
 		_build_target()
 
 # 로딩 팁. 맵마다 1개씩 로테이션(피드백 "게임이 안 알려준다" 보완). 화면 하단.
+# 긴 말에서는 두 줄이 되므로 아래 끝을 붙들고 위로 늘어난다(_seat_tip).
 func _build_tip() -> void:
-	var r: HBoxContainer = UiKit.row(UiKit.S4)
-	r.add_child(UiKit.label("TIP", UiKit.BODY, UiKit.TEXT, 1))
-	r.add_child(UiKit.flow(UiKit.plain(GameInfo.tip_at(GameState.current_stage)), UiKit.BODY, UiKit.SOFT))
+	_tip = Control.new()
+	_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# 첫 팁은 더블 점프다. 튜토리얼에서 조금 전에 해 본 사람에게 같은 말을 또 읽히지 않는다.
-	r.visible = GameState.current_stage > 0 or not GameState.tutorial_done
-	_tip = r
-	_page.add_child(r)
+	_tip.visible = GameState.current_stage > 0 or not GameState.tutorial_done
+	_page.add_child(_tip)
+	_tip.add_child(UiKit.label("TIP", UiKit.BODY, UiKit.TEXT, 1))
+	_tip_body = UiKit.para(UiKit.plain(GameInfo.tip_at(GameState.current_stage)), UiKit.BODY, UiKit.SOFT, 100.0)
+	_tip.add_child(_tip_body)
+
+func _seat_tip(x: float, tight: bool) -> void:
+	var cap: Label = _tip.get_child(0)
+	cap.reset_size()
+	_tip_body.position.x = cap.size.x + UiKit.S4
+	_tip_body.custom_minimum_size.x = size.x - x * 2.0 - _tip_body.position.x
+	_tip_body.size.x = _tip_body.custom_minimum_size.x
+	# 줄 수는 지금의 폭으로 나뉜다. reset_size 는 바뀌기 전의 폭으로 잰 높이를 쓰므로 여기서는 곧바로 묻는다.
+	_tip.position = Vector2(x, size.y - (58.0 if not tight else 40.0) + cap.size.y - _tip_body.get_minimum_size().y)
 
 # 첫 임무에만 뜨는 목표물 카드. 무엇을 빼 오는지 그림으로 먼저 보여 준다.
 func _build_target() -> void:
-	_target = UiKit.panel(18.0, 14.0, 0.94)
+	_target = UiKit.panel(18.0, 14.0 if not UiKit.steel() else 18.0, 0.94, false)
 	var v: VBoxContainer = UiKit.column(UiKit.S2)
 	_target.add_child(v)
 	var box := Control.new()
@@ -112,9 +133,14 @@ func _build_target() -> void:
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(box)
 	var p := MeshPainter.new()
+	if UiKit.steel():
+		p.rect_v(-116.0, -68.0, 232.0, 132.0, Color(0.020, 0.027, 0.036), Color(0.042, 0.053, 0.067))
 	_draw_drive(p)
 	var m: MeshInstance2D = p.commit(box, 0, "Drive")
 	m.position = Vector2(116.0, 68.0)
+	if UiKit.steel():
+		box.size = box.custom_minimum_size
+		box.add_child(UiKit.key_window(box))
 	var l: Label = UiKit.label("목표: 핵심 데이터", UiKit.BODY, UiKit.TEXT, 1)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(l)
@@ -159,6 +185,7 @@ func _layout() -> void:
 	var x: float = 64.0 if not tight else 34.0
 	var w: float = 640.0 if not tight else 500.0
 	UiKit.style(stage_label, UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1)
+	stage_label.reset_size()
 	stage_label.position = Vector2(x, 44.0 if not tight else 22.0)
 	var top: float = 176.0 if not tight else 84.0
 	var face: float = 132.0 if not tight else 84.0
@@ -171,13 +198,17 @@ func _layout() -> void:
 	text_label.custom_minimum_size.x = w
 	if text_label.text != "" and line_idx < lines.size():
 		_put_text()
+	_seat_tip(x, tight)
 	if _target != null:
 		_target.reset_size()
 		# 폰에서는 조금 줄여 옆에 선 요원을 가리지 않게 한다.
 		var k: float = 1.0 if not tight else 0.84
 		_target.scale = Vector2(k, k)
-		_target.position = Vector2(size.x - _target.size.x * k - (56.0 if not tight else 24.0), size.y - _target.size.y * k - (84.0 if not tight else 56.0))
-	_tip.position = Vector2(x, size.y - (58.0 if not tight else 40.0))
+		# 도움말이 두 줄인 말에서는 그 위로 올라선다.
+		var foot: float = size.y - (84.0 if not tight else 56.0)
+		if _tip.visible:
+			foot = minf(foot, _tip.position.y - 8.0)
+		_target.position = Vector2(size.x - _target.size.x * k - (56.0 if not tight else 24.0), foot - _target.size.y * k)
 	hint_label.position = Vector2(x, size.y - (118.0 if not tight else 84.0))
 	hint_label.size.x = 400.0
 	_next.position = hint_label.position
@@ -194,12 +225,29 @@ func _seat_text() -> void:
 	var sys: bool = str((lines[line_idx] as Dictionary).get("speaker", "")) == "SYS"
 	var top: float = 176.0 if not tight else 84.0
 	text_label.reset_size()
+	if sys:
+		# 긴 기록은 아래의 글쇠 안내나 도움말에 닿지 않을 만큼 위로 올린다. 스테이지 번호 아래까지만 간다.
+		var low: float = _tip.position.y if _tip.visible else size.y
+		if hint_label.visible:
+			low = minf(low, hint_label.position.y)
+		top = clampf(low - 10.0 - (text_label.size.y + 40.0), stage_label.position.y + stage_label.size.y + 4.0, top)
 	text_label.position = Vector2(x + 24.0, top + 20.0) if sys else Vector2(x, top + (150.0 if not tight else 94.0))
 	_plate.visible = sys
 	_face.visible = not sys
+	if _pane != null:
+		# 얼굴 오른쪽에 창을 띄운다. 장면 대사(StoryDialogue)와 같은 짜임이다.
+		var face: float = _face.size.x
+		_pane.position = Vector2(x + face + 14.0, top + 4.0)
+		_pane.size = Vector2(text_label.custom_minimum_size.x + 48.0, maxf(face, text_label.size.y + (52.0 if not tight else 38.0)))
+		text_label.position = (_pane.position + Vector2(24.0, (_pane.size.y - text_label.size.y) * 0.5 + 2.0)).round()
+		_face.position.y = _pane.position.y + (_pane.size.y - face) * 0.5
 	if sys:
 		_plate.position = Vector2(x, top)
 		_plate.size = Vector2(text_label.custom_minimum_size.x + 48.0, text_label.size.y + 40.0)
+	if UiKit.steel():
+		# 다음 말이 있다는 표시는 말이 적힌 창의 오른쪽 아래 옆에 붙인다. 글과 도움말 어느 쪽에도 겹치지 않는다.
+		var box: Rect2 = Rect2(_plate.position, _plate.size) if sys or _pane == null else Rect2(_pane.position, _pane.size)
+		_next.position = box.end + Vector2(12.0, -_next.size.y - 6.0)
 
 # --- 막 진입 카드 (B-1) ---
 # 페이드인(0.4), 유지(1.1), 페이드아웃(0.5) 후 브리핑 타이핑 시작. 입력으로 건너뛸 수 있다.
@@ -315,7 +363,20 @@ func _start_line() -> void:
 	else:
 		speaker_label.text = "VEIL"
 		speaker_label.add_theme_color_override("font_color", GameState.veil_tone_color())
-		_face.texture = load("res://assets/portraits/veil.webp") as Texture2D
+		_face.texture = _live.film_texture()
+		_live.speak(true, "worry" if GameState.veil_degraded else "calm")
+	if UiKit.steel():
+		var before: String = "" if _pane == null else str(_pane.get_meta("who"))
+		if _pane != null:
+			_pane.queue_free()
+			_pane = null
+		if sp != "SYS":
+			_pane = VisorPane.of(speaker_label.get_theme_color("font_color"), 0.0, 0.0, speaker_label.text, sp == "RIVAL")
+			_pane.set_meta("who", sp)
+			_pane.fill = 0.74
+			_page.add_child(_pane)
+			_page.move_child(_pane, _plate.get_index())
+			_pane.close_in(26.0 if before != sp else 10.0, before != sp)
 	_shake_face(sp == "RIVAL" or (sp == "VEIL" and GameState.veil_degraded), sp)
 	text_label.add_theme_color_override("font_color", tone)
 	_put_text()
@@ -330,13 +391,13 @@ func _put_text() -> void:
 
 # 정체를 숨긴 목소리와 시야가 무너진 VEIL 은 얼굴이 어긋나 보인다. 장면 대사(StoryDialogue)와 같은 셰이더를 쓴다.
 func _shake_face(on: bool, sp: String) -> void:
-	_face.modulate = Color(1, 1, 1, 0.62 if on and sp == "VEIL" else 1.0)
 	if not on:
-		_face.material = null
+		_face.material = VeilFace.plain_film() if sp == "VEIL" else null
 		return
 	var m := ShaderMaterial.new()
 	m.shader = FACE_SHAKE
 	m.set_shader_parameter("edge_y", 0.12)
+	m.set_shader_parameter("film", 1.0 if sp == "VEIL" else 0.0)
 	m.set_shader_parameter("intensity", 0.55 if sp == "VEIL" else 0.35)
 	m.set_shader_parameter("block_tint", Vector3(0.62, 0.36, 1.0) if sp == "RIVAL" else Vector3(0.30, 0.75, 1.0))
 	_face.material = m
@@ -366,6 +427,7 @@ func _show_all(full: String) -> void:
 	revealed_chars = full.length()
 	text_label.visible_ratio = 1.0
 	done = true
+	_live.speak(false)
 	hint_label.text = _continue_hint()
 	_next.visible = OrientationGuard.is_touch_device()
 

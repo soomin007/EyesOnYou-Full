@@ -60,8 +60,8 @@ func zones() -> Dictionary:
 
 func beams() -> Array:
 	return [
-		{"name": "work", "from": LAMP, "to": LAMP_TO, "wide": 38.0, "fog_lights": G.WORK, "order": [[-230.0, 1.0]]},
-		{"name": "high", "from": HIGH, "to": HIGH_TO, "wide": 30.0, "fog_lights": G.HIGH, "order": [[-150.0, 1.0]]},
+		{"name": "work", "from": LAMP, "to": LAMP_TO, "wide": 38.0, "fog_lights": G.WORK, "behind": -400.0, "eye": 1340.0, "order": [[-230.0, 1.0]]},
+		{"name": "high", "from": HIGH, "to": HIGH_TO, "wide": 30.0, "fog_lights": G.HIGH, "behind": -150.0, "eye": 2520.0, "order": [[-150.0, 1.0]]},
 	]
 
 func rig() -> Dictionary:

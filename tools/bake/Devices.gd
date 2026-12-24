@@ -1932,7 +1932,7 @@ func place(map: Dictionary, room: String) -> Array[String]:
 			out.append("gate")
 		if mode == "lever":
 			var at: Vector2 = gate.get("lever", Vector2(top.x - 480.0, ground - 32.0))
-			signal_pipe(StageMidGate.wire(at, top.x, ground))
+			signal_pipe(StageMidGate.wire_of(gate, ground))
 			lever_base(at)
 			out.append_array(["line", "lever"])
 	for e in map.get("conveyors", []):

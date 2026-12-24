@@ -39,7 +39,7 @@ const SPUR: Array[float] = [740.0, 915.0, 1090.0]      # 둘째 회선
 const ROAD := Vector2(1500.0, 1604.0)      # 점검 도로의 양옆
 const HUT := Vector2(1470.0, 1800.0)       # 보호 계전기실의 양옆
 
-const ORDER: Array = [[-990.0, 0.34], [-640.0, 0.30], [-340.0, 0.36]]      # 안개의 빛을 설비의 줄 사이에 나누어 넣는 몫
+const ORDER: Array = [[REAR - 10.0, 0.34], [-640.0, 0.30], [-340.0, 0.36]]      # 안개의 빛을 설비의 줄 사이에 나누어 넣는 몫
 
 # 빛 묶음(비트)
 enum G { KEY = 1, WALL = 2, SKY = 8, DOOR = 16, EARTH = 32, BACK = 64 }
@@ -75,9 +75,9 @@ func beams() -> Array:
 	return [
 		# 등보다 아래와 위를 따로 굽는다. 아래는 등에서 요원의 발밑까지 비스듬히 내려오는 면에, 위는 등의 깊이에 놓는다. 둘은 등의 높이에서 14px 을 겹쳐 이어진다
 		{"name": "flood", "from": LAMP, "to": LAMP_TO, "wide": 47.0, "fog_lights": G.KEY, "fog": 0.0011, "behind": -6000.0, "stop": REAR, "soft": [14.0, 40.0, 220.0], "order": ORDER},
-		{"name": "halo", "from": LAMP - Vector3(0.0, 170.0, 0.0), "to": LAMP, "wide": 74.0, "fog_lights": G.KEY, "fog": 0.0011, "behind": -6000.0, "stop": REAR, "soft": [90.0, 14.0, 220.0], "floor": 250.0 + (LAMP.y - 250.0) * Kit.EYE_D / (Kit.EYE_D - LAMP.z), "order": [[-990.0, 1.0]]},
+		{"name": "halo", "from": LAMP - Vector3(0.0, 170.0, 0.0), "to": LAMP, "wide": 74.0, "fog_lights": G.KEY, "fog": 0.0011, "behind": -6000.0, "stop": REAR, "soft": [90.0, 14.0, 220.0], "floor": 250.0 + (LAMP.y - 250.0) * Kit.EYE_D / (Kit.EYE_D - LAMP.z), "order": [[REAR - 10.0, 1.0]]},
 		{"name": "side", "from": SIDE, "to": SIDE_TO, "wide": 44.0, "fog_lights": G.BACK, "fog": 0.0011, "behind": -6000.0, "stop": REAR, "soft": [14.0, 40.0, 160.0], "order": ORDER},
-		{"name": "side_halo", "from": SIDE - Vector3(0.0, 110.0, 0.0), "to": SIDE, "wide": 70.0, "fog_lights": G.BACK, "fog": 0.0011, "behind": -6000.0, "stop": REAR, "soft": [60.0, 14.0, 160.0], "floor": 250.0 + (SIDE.y - 250.0) * Kit.EYE_D / (Kit.EYE_D - SIDE.z), "order": [[-990.0, 1.0]]},
+		{"name": "side_halo", "from": SIDE - Vector3(0.0, 110.0, 0.0), "to": SIDE, "wide": 70.0, "fog_lights": G.BACK, "fog": 0.0011, "behind": -6000.0, "stop": REAR, "soft": [60.0, 14.0, 160.0], "floor": 250.0 + (SIDE.y - 250.0) * Kit.EYE_D / (Kit.EYE_D - SIDE.z), "order": [[REAR - 10.0, 1.0]]},
 	]
 
 func rig() -> Dictionary:

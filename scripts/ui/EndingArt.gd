@@ -6,7 +6,7 @@ extends UiBackdrop
 #   destroy  담장 뒤 드럼통의 불 / 꺼진 재와 연기
 #   conceal  새벽으로 난 길 / 불 하나 켜진 정류장
 #   leave    열린 문과 배웅하는 카메라 / 닫힌 방에 남은 드라이브
-#   truth    VEIL 의 눈 앞에 선 요원
+#   truth    올이 끊어진 거대한 장막, 곧 VEIL 앞에 선 요원
 # 글은 왼쪽 위와 아래쪽에 앉는다. 볼거리는 가운데와 오른쪽, 발밑은 y 490 언저리에 둔다.
 
 const G: float = 490.0
@@ -35,7 +35,7 @@ func _ready() -> void:
 		"conceal_lo": _bus_stop()
 		"leave_hi": _vault(true)
 		"leave_lo": _vault(false)
-		_: _the_eye()
+		_: _the_veil()
 	var p: MeshPainter = layer()
 	var k: Color = UiKit.INK
 	p.rect_v(-20.0, 440.0, 1320.0, 110.0, Color(k.r, k.g, k.b, 0.0), Color(k.r, k.g, k.b, 0.90))
@@ -346,54 +346,48 @@ func _vault(open: bool) -> void:
 		BackdropProps.tube_h(p, -60.0, G - 8.0 + k * 7.0, 478.0 + k * 14.0, 2.6, Color(0.066, 0.074, 0.092))
 	p.commit(near, 0, "Door")
 
-# ── 진실. VEIL 의 눈 앞에 서다 ────────────────────────────
+# ── 진실. VEIL 앞에 서다 ──────────────────────────────────
+# 천장의 사방에서 내려온 광섬유가 두건 하나로 모인다. 바깥의 가닥은 끊어져 끝만 빛난다.
 
-func _the_eye() -> void:
-	var c: Vector2 = Vector2(720.0, 262.0)
+func _the_veil() -> void:
+	var c: Vector2 = Vector2(720.0, 268.0)
 	var p: MeshPainter = layer()
 	p.rect_v(-60.0, -20.0, 1400.0, 500.0, Color(0.010, 0.014, 0.022), Color(0.022, 0.032, 0.046))
 	p.begin_light()
 	p.glow(c, 620.0, 420.0, Color(CYAN.r * 0.5, CYAN.g * 0.62, CYAN.b * 0.80, 0.34), 1.8)
 	p.end_light()
-	# 겹겹이 포개진 마름모. 바깥일수록 부서져 있다.
-	for k in 5:
-		var r: float = [330.0, 270.0, 218.0, 170.0, 126.0][k]
-		var tone: Color = Color(0.040, 0.056, 0.076).lerp(Color(0.090, 0.124, 0.156), float(k) / 4.0)
-		var q: Array = [c + Vector2(0.0, -r * 0.80), c + Vector2(r * 1.22, 0.0), c + Vector2(0.0, r * 0.80), c + Vector2(-r * 1.22, 0.0)]
-		p.poly_v(PackedVector2Array(q), c.y - r, tone.lightened(0.10), c.y + r, tone.darkened(0.45), 1.0)
-		for e in 4:
-			var a: Vector2 = q[e]
-			var b: Vector2 = q[(e + 1) % 4]
-			var gap0: float = rng.randf_range(0.10, 0.42) if k < 3 else 0.0
-			var gap1: float = rng.randf_range(0.55, 0.92) if k < 3 else 1.0
-			p.line(a, a.lerp(b, gap0 if k < 3 else 1.0), 1.6, Color(CYAN.r, CYAN.g, CYAN.b, 0.16 + 0.13 * k))
-			if k < 3:
-				p.line(a.lerp(b, gap1), b, 1.6, Color(CYAN.r, CYAN.g, CYAN.b, 0.16 + 0.13 * k))
-	# 떨어져 나온 조각들
-	for k in 26:
-		var an: float = rng.randf_range(0.0, TAU)
-		var d: float = rng.randf_range(300.0, 560.0)
-		var at: Vector2 = c + Vector2(cos(an) * d * 1.1, sin(an) * d * 0.62)
-		if at.y > 440.0 or (at.x < 470.0 and at.y < 190.0):
-			continue
-		var fs: float = rng.randf_range(3.0, 11.0)
-		p.poly(PackedVector2Array([at + Vector2(0.0, -fs), at + Vector2(fs * 1.3, 0.0), at + Vector2(0.0, fs), at + Vector2(-fs * 1.3, 0.0)]), Color(0.070, 0.098, 0.124), 0.7)
-		p.line(at + Vector2(0.0, -fs), at + Vector2(fs * 1.3, 0.0), 1.0, Color(CYAN.r, CYAN.g, CYAN.b, 0.34))
-	p.commit(far, 0, "Diamond")
+	for k in 150:
+		var u: float = rng.randf_range(-1.0, 1.0)
+		var top := Vector2(c.x + signf(u) * pow(absf(u), 0.8) * 900.0, -24.0)
+		var to := c + Vector2(u * 92.0, -196.0 + absf(u) * 62.0)
+		var bend := Vector2(lerpf(top.x, to.x, 0.72), lerpf(top.y, to.y, 0.45) + absf(u) * 96.0)
+		var cut: float = rng.randf_range(0.24, 0.80) if rng.randf() < absf(u) * 0.85 else 1.0
+		var lit: float = rng.randf_range(0.10, 0.34) * (1.0 - 0.45 * absf(u))
+		var from: Vector2 = top
+		for i in range(1, 15):
+			var t: float = minf(i / 14.0, cut)
+			var at: Vector2 = top.lerp(bend, t).lerp(bend.lerp(to, t), t)
+			p.line(from, at, 1.2, Color(CYAN.r * 0.8, CYAN.g, CYAN.b, lit * (0.35 + 0.65 * t)))
+			from = at
+			if t >= cut:
+				break
+		if cut < 1.0 and not (from.x < 480.0 and from.y < 200.0):
+			p.line(from, from + Vector2(rng.randf_range(-3.0, 3.0), rng.randf_range(16.0, 42.0)), 1.2, Color(CYAN.r * 0.8, CYAN.g, CYAN.b, lit))
+	p.commit(far, 0, "Threads")
+
+	var face := VeilFace.new()
+	face.framed = false
+	face.watch = false
+	face.own = false
+	face.pose = Vector2(0.0, 0.62)
+	face.threads = 210
+	face.scale_to = 0.245
+	face.size = Vector2(620.0, 620.0)
+	face.lift = 0.42
+	face.position = c - Vector2(310.0, 620.0 * 0.42)
+	far.add_child(face)
 
 	p = layer()
-	p.begin_light(MeshPainter.PULSE, 0.1)
-	p.glow(c, 230.0, 200.0, Color(CYAN.r, CYAN.g, CYAN.b, 0.50), 2.0)
-	p.end_light()
-	for e in [[76.0, 80.0, 0.85], [58.0, 60.0, 0.55], [40.0, 41.6, 0.70]]:
-		p.ring(c, float(e[0]), float(e[1]), Color(CYAN.r, CYAN.g, CYAN.b, float(e[2])), 64, 0.8)
-	for k in 40:
-		var a2: float = TAU * float(k) / 40.0
-		var long: float = 71.0 if k % 5 == 0 else 66.0
-		p.line(c + Vector2.from_angle(a2) * 62.0, c + Vector2.from_angle(a2) * long, 1.2, Color(CYAN.r, CYAN.g, CYAN.b, 0.55))
-	p.disc(c, 27.0, Color(0.030, 0.10, 0.13))
-	p.disc(c, 19.0, Color(0.30, 0.86, 0.96))
-	p.disc(c, 9.0, Color(0.92, 1.0, 1.0))
 	# 바닥에 비친 눈빛과 그 앞의 요원
 	p.rect_v(-60.0, 462.0, 1400.0, 290.0, Color(0.038, 0.052, 0.068), Color(0.010, 0.013, 0.018))
 	p.rect(-60.0, 461.0, 1400.0, 1.6, Color(0.11, 0.16, 0.19))

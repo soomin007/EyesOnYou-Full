@@ -26,6 +26,7 @@ var _node: Dictionary = {}        # 이름 → Sprite2D
 var _wait: Array[String] = []     # 아직 풀지 않은 그림
 var _lens: Array = []             # [{mat, home, r, live}]
 var _white: ImageTexture = null
+var _blink: float = 3.4           # 다음에 VEIL 이 눈을 깜빡일 때까지
 
 func _init(owner_art: TitleArt) -> void:
 	art = owner_art
@@ -96,6 +97,7 @@ func _add_lens(i: int) -> void:
 	m.shader = LENS
 	m.set_shader_parameter("tint", TitleArt.EYE if i != 1 else Color(0.80, 0.48, 1.0))
 	m.set_shader_parameter("on", 1.0 if live else 0.0)
+	m.set_shader_parameter("who", [1, 0, 2][i])
 	m.set_shader_parameter("lamp", EYES[i][2])
 	n.material = m
 	art.near.add_child(n)
@@ -119,8 +121,13 @@ func leave_for(to: Vector2) -> void:
 func _process(delta: float) -> void:
 	if not _wait.is_empty():
 		_fill(_wait.pop_front())
+	_blink -= delta
+	if _blink < -0.17:
+		_blink = 3.0 + fposmod(_blink * 977.0, 4.0)
+	var open: float = 1.0 - sin(PI * clampf(-_blink / 0.17, 0.0, 1.0))
 	for e in _lens:
 		var d: Dictionary = e
+		(d["mat"] as ShaderMaterial).set_shader_parameter("open", open)
 		if not bool(d["live"]):
 			continue
 		var to: Vector2 = art._gaze - art.near.position - (d["home"] as Vector2)

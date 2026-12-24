@@ -94,7 +94,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save", "demo_save", "fullscreen_switch",
-	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place"]
+	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "veil_call", "lights_out"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -1635,7 +1635,7 @@ func _side_trip_case() -> void:
 	map.call("_on_button_pressed", 0)
 	stage = await _arrive(SceneRouter.STAGE)
 	await _side_trip(stage, "연습장으로 진입", FileAccess.get_file_as_bytes(SMOKE_RUN))
-	get_tree().current_scene.call("_on_tutor_pressed", false)
+	get_tree().current_scene.call("_start", false, false)
 	await _arrive(SceneRouter.BRIEFING)
 	_check("새 판을 시작하면 이어하기가 없다", not GameState.has_run() and not FileAccess.file_exists(SMOKE_RUN))
 	get_tree().current_scene.queue_free()
@@ -1916,7 +1916,7 @@ func _run_start_case() -> void:
 				(await _arrive(SceneRouter.TUTORIAL)).call("_finish_tutorial")
 			"튜토리얼을 건너뛴 판":
 				SceneRouter.go(get_tree(), SceneRouter.TITLE)
-				(await _arrive(SceneRouter.TITLE)).call("_on_tutor_pressed", false)
+				(await _arrive(SceneRouter.TITLE)).call("_start", false, false)
 			_:
 				SceneRouter.go(get_tree(), SceneRouter.CREDITS)
 				(await _arrive(SceneRouter.CREDITS)).call("_on_replay_pressed")
@@ -2101,6 +2101,7 @@ func _map_finger_case() -> void:
 	for hand in [1, 0]:
 		OrientationGuard.set("_touch_cached", hand)
 		map = await _open_map(1)
+		GameState.seen_enemies = BestiaryData.all_ids()   # 적을 만난 뒤에는 "권장 스킬" 줄이 더 붙는다. 가장 빽빽한 모습으로 잰다.
 		var over: Array = []
 		for row in Loc.ready_langs():
 			var code: String = str((row as Array)[0])
@@ -2114,9 +2115,11 @@ func _map_finger_case() -> void:
 					map.set("rival_rec_id", id if lured else "")
 					map.set("rival_rec_line", "이번에는 거짓말이 아닙니다. 정말입니다." if lured else "")
 					map.call("_refresh")
-					var more: float = (map.get("detail") as Control).get_combined_minimum_size().y - float(map.call("_panel_room"))
-					if more > 0.5:
-						over.append("%s %s%s +%d" % [code, id, " 유인" if lured else "", int(more)])
+					var need: Vector2 = (map.get("detail") as Control).get_combined_minimum_size()
+					var more: float = need.y - float(map.call("_panel_room"))
+					var side: float = need.x - ((map.get("panel") as Control).custom_minimum_size.x - (map.get("_pad") as Vector2).x * 2.0)
+					if more > 0.5 or side > 0.5:
+						over.append("%s %s%s 세로 %+d 가로 %+d" % [code, id, " 유인" if lured else "", int(more), int(side)])
 		Loc.use("ko")
 		_check("설명 판이 어느 말에서도 넘치지 않는다(%s)" % ("폰" if hand == 1 else "컴퓨터"), over.is_empty(), "%d곳 %s" % [over.size(), ", ".join(over.slice(0, 8))])
 	OrientationGuard.set("_touch_cached", was)
@@ -2567,6 +2570,16 @@ func _bgm_wait_case() -> void:
 	BgmPlayer.play("main_theme")
 	_check("앞 곡을 쓰는 화면으로 돌아오면 잊는다", BgmPlayer.get("_waiting") == "" and not BgmPlayer.is_processing(), "'%s'" % BgmPlayer.get("_waiting"))
 	BgmPlayer.set("_web", false)
+	# 막 5 에서는 막의 곡이 흐르고, 마지막 보스전과 쫓기는 봉쇄 게이트만 제 곡을 쓴다.
+	var room: Node = (load("res://scripts/Stage.gd") as GDScript).new()
+	var got: Array = []
+	for rid: String in ["route_core_defense", "route_core_recovery", "route_escape_extract", "route_escape_destroy"]:
+		GameState.current_stage = GameState.TOTAL_STAGES - 1
+		GameState.current_route_id = rid
+		room.call("_apply_bgm_for_current_route")
+		got.append(str(BgmPlayer.get("_current_track")))
+	room.free()
+	_check("막 5 의 방마다 제 곡이 흐른다", got == ["confront", "boss", "pursuit", "confront"], str(got))
 
 # ㉟ 곡은 방에 들어설 때 바뀌므로, 들어서자마자 멈추면 커지는 중인 곡을 먹먹하게 해야 한다.
 func _bgm_duck_case() -> void:
@@ -2900,3 +2913,87 @@ func _tap_key(code: Key) -> void:
 		Input.parse_input_event(e)
 		await get_tree().process_frame
 		await get_tree().process_frame
+
+# ㊻ VEIL 이 말로 알리는 방향. 8월 15일부터 12월 24일까지 거리 조건 둘이 어긋나 한 번도 나오지 않았는데, 나오는지 세는 검사가 없어 아무도 몰랐다.
+# 앞에서 오는 적은 곧 눈에 들어오니 말하지 않고, 등 뒤와 위아래의 적만 한 번씩 말한다.
+func _veil_call_case() -> void:
+	var stage: Node = await _boot("route_subway", 2, Callable(), 1)
+	var sight: VeilSight = (stage.get("veil_beats") as Object).get("_veil_sight") as VeilSight
+	var p: CharacterBody2D = get_tree().get_first_node_in_group("player") as CharacterBody2D
+	p.set("clear_protect", true)
+	for e in get_tree().get_nodes_in_group("enemy"):
+		(e as Node).queue_free()
+	GameState.veilsight_intro_shown = true
+	var heard: Array = []
+	sight.veil_calls_threat.connect(func(line: String) -> void: heard.append(line))
+	Engine.time_scale = 8.0
+	await get_tree().create_timer(VeilSight.MIN_CALL_TIME + 1.0).timeout
+	var seen: Rect2 = get_viewport().get_canvas_transform().affine_inverse() * get_viewport().get_visible_rect()
+	var foe: CharacterBody2D = _stand_still(stage, Vector2(seen.end.x + 120.0, p.global_position.y))
+	await get_tree().create_timer(4.0).timeout
+	_check("앞에서 오는 적은 말하지 않는다", int(p.get("facing")) == 1 and heard.is_empty(), str(heard))
+	foe.global_position.x = seen.position.x - 120.0
+	await get_tree().create_timer(4.0).timeout
+	_check("등 뒤의 적은 말로 알린다", heard.size() == 1 and str(heard[0]).contains(Loc.t("왼쪽")), str(heard))
+	await get_tree().create_timer(VeilSight.CALL_COOLDOWN + 4.0).timeout
+	_check("같은 적을 되풀이해 말하지 않는다", heard.size() == 1, str(heard))
+	_stand_still(stage, Vector2(p.global_position.x, seen.position.y - 120.0))
+	await get_tree().create_timer(4.0).timeout
+	_check("머리 위의 적은 말로 알린다", heard.size() == 2 and str(heard[-1]).contains(Loc.t("위쪽")), str(heard))
+	Engine.time_scale = 1.0
+	stage.queue_free()
+	await get_tree().process_frame
+
+# 불이 꺼진 방. 차단기를 내리면 방전이 멎고 문이 열린다. 적은 부채꼴 밖의 요원을 못 보고, 총구의 불빛은 본다.
+func _lights_out_case() -> void:
+	var stage: Stage = await _boot("route_substation", 4, Callable(), 2) as Stage
+	var p: CharacterBody2D = get_tree().get_first_node_in_group("player") as CharacterBody2D
+	p.set("clear_protect", true)
+	p.set_physics_process(false)
+	p.global_position = Vector2(1240.0, stage.GROUND_Y)
+	for e in get_tree().get_nodes_in_group("enemy"):
+		(e as Node).queue_free()
+	await get_tree().process_frame
+	var foe: Enemy = _stand_still(stage, Vector2(1640.0, stage.GROUND_Y)) as Enemy
+	foe.dir = -1
+	_check("불이 켜져 있으면 400px 앞을 본다", _looks(foe, p, 0.2) == EnemySenses.Mood.NOTICING, "")
+	_looks(foe, p, 1.0)
+	stage.mid_gate._open_mid_gate()
+	await get_tree().process_frame
+	_check("차단기를 내리면 불이 꺼진다", LightsOut.on and stage._mid_gate_opened, "")
+	_check("싸우던 적이 요원을 놓친다", foe.senses.mood == EnemySenses.Mood.LOST and foe.has_node("NoticeMark"), str(foe.senses.mood))
+	var sparks: int = 0
+	for a in get_tree().get_nodes_in_group("electric_arc"):
+		sparks += int((a as ElectricArc).is_physics_processing())
+	_check("방전이 모두 멎는다", sparks == 0, str(sparks))
+	foe.dir = -1
+	_check("어둠 속에서는 400px 앞을 못 본다", _looks(foe, p, 1.0) == EnemySenses.Mood.LOST, "")
+	LightsOut.flash()
+	_check("총구의 불빛은 본다", _looks(foe, p, 0.1) == EnemySenses.Mood.NOTICING and LightsOut.caught, "")
+	LightsOut.flash_t = 0.0
+	_check("자리를 옮긴 요원을 놓친다", _looks(foe, p, EnemySenses.NOTICE_TIME + LightsOut.LOSE + 0.2) == EnemySenses.Mood.LOST, "")
+	p.global_position.x = foe.global_position.x + 180.0
+	_check("등 뒤로 지나가면 모른다", _looks(foe, p, 1.0) == EnemySenses.Mood.LOST, "")
+	p.global_position.x = foe.global_position.x - 180.0
+	_check("부채꼴에 들어가면 들킨다", _looks(foe, p, 0.1) == EnemySenses.Mood.NOTICING, "")
+	Engine.time_scale = 6.0
+	await get_tree().create_timer(8.0).timeout
+	Engine.time_scale = 1.0
+	_check("VEIL 이 방을 끝까지 그린다", LightsOut.wave_r == INF and LightsOut.dark > 0.99, "%.0f %.2f" % [LightsOut.wave_r, LightsOut.dark])
+	stage.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check("방을 떠나면 불이 다시 켜져 있다", not LightsOut.on and LightsOut.dark == 0.0, "")
+
+# 이 적의 눈을 secs 초 동안 돌려 보고, 그 뒤의 마음을 돌려준다.
+func _looks(foe: Enemy, p: Node2D, secs: float) -> int:
+	for i in int(secs * 60.0):
+		foe.senses.tick(1.0 / 60.0, p)
+	return foe.senses.mood
+
+func _stand_still(stage: Node, at: Vector2) -> CharacterBody2D:
+	var foe: CharacterBody2D = stage.call("_spawn_enemy", 0, at) as CharacterBody2D
+	foe.set_physics_process(false)
+	foe.set_process(false)
+	foe.global_position = at
+	return foe
