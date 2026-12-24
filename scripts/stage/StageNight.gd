@@ -477,6 +477,11 @@ func _real(secs: float) -> bool:
 	await host.get_tree().create_timer(secs, false, false, true).timeout
 	return host.is_inside_tree()
 
+# 몇째 만남(0 부터)의 처음으로 건너뛴다.
+func skip_to(act: int) -> void:
+	now = clampi(act, 0, (_plan["acts"] as Array).size() - 1)
+	_restart()
+
 func _restart() -> void:
 	var p := host.player as Player
 	for g: String in ["enemy_bullet", "player_bullet"]:

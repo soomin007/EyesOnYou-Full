@@ -16,6 +16,13 @@ static func asked() -> bool:
 		return true
 	return OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('try') || ''", true)) == "dark"
 
+# 주소에 &part=3 을 더하면 셋째 만남부터 시작한다. 마지막 만남만 다시 해 볼 때 쓴다. 적지 않으면 처음부터다.
+static func part() -> int:
+	var raw: String = OS.get_environment("EOY_PART")
+	if raw == "" and OS.has_feature("web"):
+		raw = str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('part') || ''", true))
+	return maxi(raw.to_int() - 1, 0)
+
 static func begin(tree: SceneTree) -> void:
 	tree.root.add_child.call_deferred(Trial.new())
 
@@ -58,6 +65,8 @@ func _enter() -> void:
 	# 방이 다 서고 첫 화면이 그려진 다음에 멈춰 세우고 안내를 띄운다.
 	while get_tree().get_first_node_in_group("player") == null or not NightRules.on:
 		await get_tree().process_frame
+	if part() > 0:
+		NightRules.stage.skip_to(part())
 	for i in 3:
 		await get_tree().process_frame
 	get_tree().paused = true

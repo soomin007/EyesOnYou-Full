@@ -66,8 +66,7 @@ func _run() -> void:
 	await get_tree().physics_frame
 	var from: int = int(OS.get_environment("NIGHT_FROM"))
 	if from > 0:
-		NightRules.stage.now = from
-		NightRules.stage._restart()
+		NightRules.stage.skip_to(from)
 		await get_tree().physics_frame
 	for raw in OS.get_environment("NIGHT_PLAN").split(";", false):
 		var words: PackedStringArray = raw.strip_edges().split(" ", false)
