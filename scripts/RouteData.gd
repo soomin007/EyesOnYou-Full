@@ -311,8 +311,10 @@ const ALL_ROUTES: Array = [
 		# 본편의 첫 어두운 방(docs/design/dark_rooms.md). 고르지 않아도 되지만 막 1에서 한 번은 보게 한다. 곁에는 늘 밝은 길이 있다.
 		"guaranteed_in_stages": [1],
 		"tags": ["우회", "근접전", "어두운_환경"],
-		"veil_comment": "불이 꺼져 있어서 경비도 멀리 보지 못합니다. 조용히 지나가기 좋은 길입니다.",
+		"veil_comment": "불이 꺼져 있어서 경비도 멀리 보지 못합니다. 조용히 지나가야 하는 길입니다.",
+		"veil_comment_warm": "불이 꺼져 있어서 경비도 멀리 보지 못해요. 조용히 지나가야 하는 길입니다.",
 		"entry_comment": "지하 주차장입니다. 불이 거의 다 꺼져 있습니다.",
+		"entry_comment_warm": "지하 주차장이에요. 불이 거의 다 꺼져 있습니다.",
 	},
 	{
 		"id": "route_substation",
@@ -769,6 +771,9 @@ static func reward_type_label(t: String) -> String:
 # 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, warm 밴드는 REC_REASON_WARM(부드러운 변형).
 # "first"는 데이터 없는 첫 스테이지 전용이라 항상 cold · warm 풀 불필요.
 const REC_REASON: Dictionary = {
+	"dark": [
+		"불이 꺼진 곳에서는 제가 경비보다 잘 봅니다. 이 길이라면 제가 가장 잘 도울 수 있습니다.",
+	],
 	"first": [
 		"처음이니 쉬운 쪽을 권하겠습니다.",
 		"이쪽이 제일 덜 위험합니다.",
@@ -808,6 +813,9 @@ const REC_REASON: Dictionary = {
 	],
 }
 const REC_REASON_WARM: Dictionary = {
+	"dark": [
+		"불이 꺼진 곳에서는 제가 경비보다 잘 봐요. 이 길이라면 제가 가장 잘 도울 수 있습니다.",
+	],
 	"struggling": [
 		"방금 많이 맞으셨잖아요. 이쪽이 그나마 덜 위험해요.",
 		"무리할 때가 아니라서, 덜 위험한 쪽으로 골랐어요.",
@@ -845,7 +853,11 @@ static func choose_veil_recommendation(pool: Array) -> String:
 	var pair: Dictionary = choose_veil_recommendation_with_reason(pool)
 	return str(pair.get("id", ""))
 
-static func choose_veil_recommendation_with_reason(pool: Array) -> Dictionary:
+# dark 는 이 판에서 처음 만나는 불 꺼진 방이다(MapData.first_dark). VEIL 의 눈이 가장 쓸모 있는 곳이므로 위험이나 체력보다 먼저 권한다.
+# 한 번 지나갔으면 다른 방과 똑같이 견준다.
+static func choose_veil_recommendation_with_reason(pool: Array, dark: String = "") -> Dictionary:
+	if dark != "":
+		return {"id": dark, "reason": _reason_line("dark", "dark")}
 	var candidates: Array = []
 	for r in pool:
 		var route: Dictionary = r
@@ -951,7 +963,10 @@ static func _pick_rec_reason(mode: String, route: Dictionary, pool: Array) -> St
 	var claim: int = int({"first": span.x, "struggling": span.x, "skilled": span.y, "steady": 2}.get(mode, 0))
 	if mode != "record" and (span.x == span.y or int(route.get("risk", 0)) != claim or (mode == "skilled" and not _pays_more(route, pool))):
 		key = "pay_" + str(route.get("reward_type", ""))
-	# warm 밴드면 부드러운 변형 풀 우선(없는 모드는 중립 폴백) · 어투 밴드 스윕.
+	return _reason_line(key, mode)
+
+# 가까워진 뒤에는 그 말투로 적은 줄을 쓴다. 없으면 처음 말투로 한다.
+static func _reason_line(key: String, mode: String) -> String:
 	var arr: Array = []
 	if GameState.veil_register_band() == "warm":
 		arr = REC_REASON_WARM.get(key, [])

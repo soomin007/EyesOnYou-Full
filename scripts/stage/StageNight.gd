@@ -756,7 +756,7 @@ func greet(line: String) -> String:
 		return line
 	if not _told.has("dark"):
 		_learn("dark")
-		line = Loc.t(line) + " " + Loc.t(VeilDialogue.DARK_ROOM)
+		line = Loc.t(line) + " " + Loc.t(NightWords.toned("dark", VeilDialogue.DARK_ROOM))
 	_saying = ["dark", _t, HELLO, null]
 	_hush = HELLO + 0.3
 	return line
@@ -775,6 +775,7 @@ func _say(key: String, line: String, secs: float, now_: bool = false, about: Ene
 	if _told.has(key) or jam >= 0.5 or (host.goal_reached and not NightRules.trial):
 		return
 	_learn(key)
+	line = NightWords.toned(key, line)
 	if _hush <= 0.0:
 		_show(key, line, secs, now_, about)
 	elif now_:
