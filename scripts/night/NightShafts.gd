@@ -200,7 +200,7 @@ func _slip(p: Player, s: Shaft) -> void:
 		s.paid = true
 		GameState.gain_heal_shard()
 		HealShardPips.pop_over(p)
-	NightRules.stage._say("slip", "경비가 알아채지 못했습니다. 이만큼 짧게 지나가면 들키지 않습니다.", 3.2)
+	NightRules.stage._say("slip", "경비가 알아채지 못했습니다. 빛을 이만큼 빨리 지나가면 들키지 않습니다.", 3.2)
 
 # ─── 빛을 뚫고 나가 쏘기 ───
 # 빛 바로 뒤에 선 경비는 빛을 뚫고 나온 대시가 닿는 자리에 있다. 닿은 다음에야 누르라고 하면 누를 틈이 0.1초뿐이라 손이 따라가지 못한다.
@@ -281,9 +281,9 @@ func _teach(p: Player, guards: Array[Enemy]) -> void:
 		if eye == null:
 			return
 		if absf(eye.global_position.x - s.x) < s.half + 110.0:
-			stage._say("pierce", "경비가 빛 바로 뒤에 서 있습니다. 대시로 빛을 뚫고 나가 바로 쏘십시오.", 3.4, true, eye)
+			stage._say("pierce", "경비가 빛 바로 뒤에 서 있습니다. 대시로 빛을 뚫고 나가 곧장 쏘십시오.", 3.4, true, eye)
 		else:
-			stage._say("cross", "경비가 저 빛을 지켜보고 있습니다. 걷지 말고 대시로 건너십시오.", 3.2, true, eye)
+			stage._say("cross", "경비가 저 빛을 지켜보고 있습니다. 걷지 말고 대시로 가로지르십시오.", 3.2, true, eye)
 		return
 
 func _draw() -> void:

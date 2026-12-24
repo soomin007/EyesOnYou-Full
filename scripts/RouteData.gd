@@ -74,7 +74,9 @@ const ALL_ROUTES: Array = [
 		"min_stage": 2, "max_stage": 2,
 		"tags": ["근접전", "어두운_환경", "함정", "전투"],
 		"veil_comment": "입구 쪽은 불이 꺼져 있습니다. 더 내려가면 물이 찼다 빠졌다 합니다.",
+		"veil_comment_warm": "입구 쪽은 불이 꺼져 있어요. 더 내려가면 물이 찼다 빠졌다 합니다.",
 		"entry_comment": "옛 배수로입니다. 천장에서 들어오는 빛은 총으로 끌 수 없습니다.",
+		"entry_comment_warm": "옛 배수로예요. 천장에서 들어오는 빛은 총으로 끌 수 없습니다.",
 	},
 	{
 		"id": "route_subway",
