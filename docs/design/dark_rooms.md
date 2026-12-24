@@ -98,7 +98,15 @@
 | 위층 데크로 넘어가는 사람 | 19초 | 0 | 0 |
 | 멈추지 않고 달려서 뚫는 사람 | 12초 | 1 | 0 |
 
-셔터가 여닫히던 밝은 방일 때는 보통으로 하는 봇이 31초에 4.5, 달리는 봇이 8초에 2를 잃었다(`fun_probe`). 재는 봇이 서로 달라 크기만 견준다.
+셔터가 여닫히던 밝은 방과는 같은 봇으로 견주었다(`tools/fun_probe.py`, 여섯 판의 평균).
+
+| 봇 | 밝은 방일 때 | 어두운 방인 지금 |
+|---|---|---|
+| 달리기만 한다 | 8초, 2.0번 맞음 | 8초, 3.2번 맞음 |
+| 멀리 서서 쏘기만 한다 | 18초, 2.0번 맞음 | 20초, 2.0번 맞음 |
+| 총알을 피하며 싸운다 | 31초, 4.5번 맞음 | 23초, 0.3번 맞음 |
+
+느려지지는 않았다. 총알을 피할 줄 아는 사람에게는 밝은 방보다 쉽다. VEIL이 겨눠 주는 데다, 한둘씩 만나면 무전이 끝나기 전에 쓰러뜨릴 수 있기 때문으로 보인다. 처음 배우는 방이라 그대로 두었고, 뒤의 막에서는 셋 넘게 함께 보는 자리를 늘려야 한다.
 
 해 보고 안 것은 이렇다.
 
@@ -119,10 +127,11 @@
 
 ### 방 하나를 어둡게 바꾸는 차례
 
-1. 맵 자료의 `enemies` 와 `ambushes` 를 비우고 `"night"` 를 적는다. 열쇠의 뜻은 `scripts/stage/StageNight.gd` 의 머리말에 있다. 이미 구운 방이면 등마다 `"bare": true` 를 적는다. 빠뜨리면 배치의 지문이 달라져 방이 예전 그림으로 나온다.
-2. `python tools/qa.py --only inv` 로 배치를 검사하고, `python tools/bake/roomfile.py list` 로 지문이 그대로인지 본다.
-3. `tools/night_play.py` 의 `ROOMS` 에 길 셋과 바라는 범위를 적는다. 길은 살피며 가는 것 둘과 멈추지 않고 달리는 것 하나이고, 적어도 하나는 대시와 더블 점프 없이 간다.
-4. `python tools/night_play.py check --room 이름` 은 적은 길이 모두 통하는지, 지도에서 들어와 멈추고 쓰러지고 나가는 동안 탈이 없는지 본다. `python tools/night_play.py odds --room 이름` 은 보이면 쏘고 앞으로 가기만 하는 사람이 얼마나 다치는지 잰다.
-5. `python tools/night_play.py pics 폴더 "길" --room 이름 --film 처음,끝,간격` 으로 찍어 직접 본다. 폰은 `--touch --size 1600x740` 을 붙인다. 화면에서 밝아 보이는 자리와 규칙이 밝다고 치는 자리가 같은지, 자막이 두 줄을 넘지 않는지 본다.
-6. `RouteData` 의 설명과 VEIL의 말을 고친다. 막에서 처음 만나는 어두운 방이면 `guaranteed_in_stages` 를 적는다. 지도의 방 그림은 저절로 어두워지지만, VEIL이 그을 윤곽은 `scripts/ui/MapRooms.gd` 의 그 방 함수에 `_edge` 로 적어 주어야 나온다.
-7. `python tools/qa.py --only load,lint,inv,rule` 과 시험판의 `check`, `odds`, `odds --room alley` 를 돌려 다른 방이 그대로인지 본다.
+1. 바꾸기 전의 방을 `python tools/fun_probe.py run 폴더 --only 라우트:칸 --seeds 6` 으로 재 둔다. 다 바꾼 뒤에 같은 봇으로 다시 재고 `show 폴더 --before 이전폴더` 로 견준다.
+2. 맵 자료의 `enemies` 와 `ambushes` 를 비우고 `"night"` 를 적는다. 열쇠의 뜻은 `scripts/stage/StageNight.gd` 의 머리말에 있다. 이미 구운 방이면 등마다 `"bare": true` 를 적는다. 빠뜨리면 배치의 지문이 달라져 방이 예전 그림으로 나온다.
+3. `python tools/qa.py --only inv` 로 배치를 검사하고, `python tools/bake/roomfile.py list` 로 지문이 그대로인지 본다.
+4. `tools/night_play.py` 의 `ROOMS` 에 길 셋과 바라는 범위를 적는다. 길은 살피며 가는 것 둘과 멈추지 않고 달리는 것 하나이고, 적어도 하나는 대시와 더블 점프 없이 간다.
+5. `python tools/night_play.py check --room 이름` 은 적은 길이 모두 통하는지, 지도에서 들어와 멈추고 쓰러지고 나가는 동안 탈이 없는지 본다. `python tools/night_play.py odds --room 이름` 은 보이면 쏘고 앞으로 가기만 하는 사람이 얼마나 다치는지 잰다.
+6. `python tools/night_play.py pics 폴더 "길" --room 이름 --film 처음,끝,간격` 으로 찍어 직접 본다. 폰은 `--touch --size 1600x740` 을 붙인다. 화면에서 밝아 보이는 자리와 규칙이 밝다고 치는 자리가 같은지, 자막이 두 줄을 넘지 않는지 본다.
+7. `RouteData` 의 설명과 VEIL의 말을 고친다. 막에서 처음 만나는 어두운 방이면 `guaranteed_in_stages` 를 적는다. 지도의 방 그림은 저절로 어두워지지만, VEIL이 그을 윤곽은 `scripts/ui/MapRooms.gd` 의 그 방 함수에 `_edge` 로 적어 주어야 나온다.
+8. `python tools/qa.py --only load,lint,inv,rule` 과 시험판의 `check`, `odds`, `odds --room alley` 를 돌려 다른 방이 그대로인지 본다.
