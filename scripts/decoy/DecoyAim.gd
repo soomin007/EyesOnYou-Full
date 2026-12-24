@@ -6,8 +6,8 @@ extends Node2D
 
 const TINT: Color = Color(0.50, 0.90, 1.0)
 const BACK: Color = Color(0.01, 0.04, 0.07)
-const REACH: float = 500.0
-const LEAN: float = 1.15             # 기울일 수 있는 가장 큰 각(라디안)
+const REACH: float = 520.0           # 탄이 날아가는 거리(495)에 보스의 몸을 더한 것
+const LEAN: float = 1.15             # 아래로 숙일 수 있는 가장 큰 각(라디안). 더 숙이면 딛고 선 발판에 막힌다. 위로는 머리 위까지 든다
 
 var player: Player = null
 var boss: DecoyBoss = null
@@ -43,7 +43,7 @@ func _physics_process(_delta: float) -> void:
 	if gap > REACH or ahead < -52.0:
 		return
 	angle = clampf(atan2(d.y, maxf(ahead, 1.0)), -PI * 0.5, PI * 0.5)
-	held = absf(angle) <= LEAN or gap < 130.0
+	held = angle <= LEAN or gap < 130.0
 	if not held:
 		angle = 0.0
 
@@ -52,11 +52,11 @@ func _process(delta: float) -> void:
 	if is_instance_valid(player):
 		var still: bool = player.is_on_floor() and absf(player.velocity.x) < 20.0
 		player.aim_up = held and still
-		player.aim_tilt = move_toward(player.aim_tilt, clampf(angle, -0.9, 0.9), delta * 9.0)
+		player.aim_tilt = move_toward(player.aim_tilt, clampf(angle, -1.4, 0.9), delta * 9.0)
 	queue_redraw()
 
 func _draw() -> void:
-	if _show <= 0.0 or not is_instance_valid(player) or not is_instance_valid(boss):
+	if _show <= 0.0 or not is_instance_valid(player) or not is_instance_valid(boss) or boss.dead:
 		return
 	var rig := player.visual as AgentRig
 	var part: float = Engine.get_physics_interpolation_fraction()
