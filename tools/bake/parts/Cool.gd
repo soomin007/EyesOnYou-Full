@@ -1110,7 +1110,7 @@ func rack(x: float, ys: Array, z: float, r: float, top: float) -> void:
 # 물 위를 건너 뒤로 가는 점검 다리. 양옆의 형강 둘이 판을 들고, 그 위에 난간이 선다. x0~x1 은 폭, y 는 밟는 윗면, z0 은 뒤 끝, z1 은 앞 끝이다.
 # 난간은 앞뒤로 뻗으므로 세운 면에 담는다. rail 은 난간의 색, posts 는 물속에서 형강을 받치는 기둥의 z 들, low 는 그 기둥이 닿는 높이(수면)다.
 func crossing(x0: float, x1: float, y: float, z0: float, z1: float, rail: Color = DEEP, posts: Array = [], low: float = 0.0) -> void:
-	k.solid(Vector3(x0 - 5.0, y, z0), Vector3(x1 + 5.0, y + 4.0, z1), Kit.M.PLAIN, DULL.merged({"tint": Color(0.050, 0.057, 0.054)}, true), {"sides": "tb"})
+	k.solid(Vector3(x0 - 5.0, y, z0), Vector3(x1 + 5.0, y + 4.0, z1), Kit.M.PAINT, {"tint": MACHINE * 3.0, "wear": 0.7, "r": 0.6, "b": Vector4(0.9, 0.0, 0.0, 0.7)}, {"sides": "tb"})
 	for x in [x0, x1]:
 		k.solid(Vector3(float(x) - 3.0, y + 4.0, z0), Vector3(float(x) + 3.0, y + 19.0, z1), Kit.M.PAINT, {"tint": MACHINE * 1.1, "wear": 0.4, "r": 0.5, "b": Vector4(0.8, 0.0, 0.0, 0.5)}, {"sides": "lrb"})
 	for z in posts:
@@ -1612,7 +1612,7 @@ func gutter(map: Dictionary, lamp: int, fill_: int, o: Dictionary = {}) -> void:
 # 바닥 아래의 저수조. 물이 거울처럼 고여 있고, 둥근 기둥들이 물에서 솟아 바닥판을 받친다. 기둥은 물에 비쳐 두 배로 길어 보인다.
 # lamp 는 등과 새어 든 빛의 묶음, fill_ 은 고인 빛의 묶음이다.
 # o: columns([x, z]들), wells([x, 반 폭, z, 반 깊이, 세기]들. 바닥에 난 구멍으로 떨어지는 빛), falls([x, 반 폭, z]들. 구멍으로 떨어지는 물), pipes([x, z, r]들. 바닥을 지나 물로 내려가는 관),
-#    drop(바닥판의 밑면에서 수면까지 124), thick(66), dim(0.5), r(기둥의 반지름 17)
+#    drop(바닥판의 밑면에서 수면까지 124), thick(66), dim(0.5), r(기둥의 반지름 17), white(떨어지는 물의 밝기 0.034)
 func cistern(map: Dictionary, lamp: int, fill_: int, o: Dictionary = {}) -> void:
 	const WALL: float = -560.0
 	const FRONT: float = 5.0
@@ -1645,11 +1645,11 @@ func cistern(map: Dictionary, lamp: int, fill_: int, o: Dictionary = {}) -> void
 		k.uncard()
 	for e in o.get("falls", []):
 		k.zone = "fall"
-		_curtain(float(e[0]), float(e[1]), foot, level + 1.0, float(e[2]))
+		_curtain(float(e[0]), float(e[1]), foot, level + 1.0, float(e[2]), 0.08, float(o.get("white", 0.034)))
 		k.zone = "wave"
 		var n: int = maxi(1, roundi(float(e[1]) / 34.0))
 		for i in n:
-			k.mark(Kit.K.FOAM, Vector3(float(e[0]) + float(e[1]) * (2.0 * (float(i) + 0.5) / float(n) - 1.0), level, float(e[2]) + 3.0), Vector2(52.0, 30.0), Kit.F.TOP, WHITE * 2.2, 0.9, Vector4(9.0, 0.0, 0.0, 0.0))
+			k.mark(Kit.K.FOAM, Vector3(float(e[0]) + float(e[1]) * (2.0 * (float(i) + 0.5) / float(n) - 1.0), level, float(e[2]) + 3.0), Vector2(52.0, 30.0), Kit.F.TOP, WHITE * 1.5, 0.9, Vector4(9.0, 0.0, 0.0, 0.0))
 		k.zone = "low"
 	for e in o.get("wells", []):      # 구멍은 바닥판에 가려 보이지 않고, 물에 비친 네모와 떨어진 빛만 보인다
 		var at := Vector3(float(e[0]), foot + 1.0, float(e[2]))
@@ -1662,17 +1662,23 @@ func cistern(map: Dictionary, lamp: int, fill_: int, o: Dictionary = {}) -> void
 		k.rect_light(Vector3(-460.0 + 293.4 * (float(i) + 0.5), foot + 30.0, 200.0), Vector3(146.0, 0.0, 0.0), Vector3(0.0, 24.0, 20.0), Vector3(0.0, 0.24, -0.97), WHITE, float(o.get("dim", 0.5)), 60.0, 86.0, fill_)
 	k.zone = was
 
-# 넓은 턱이나 긴 구멍에서 장막처럼 떨어지는 물. 가는 올이 저마다 다른 굵기와 앞뒤로 떨어지고, 군데군데 비어 뒤가 비친다. 부르는 쪽이 zone 을 fall 로 둔다.
-func _curtain(x: float, half: float, y0: float, y1: float, z: float, gap: float = 0.16) -> void:
+# 넓은 턱이나 긴 구멍에서 장막처럼 떨어지는 물. 가는 올이 저마다 다른 굵기와 앞뒤로 떨어지고, 내려갈수록 끊겨서 뒤가 비친다. 양 끝은 성기다. 부르는 쪽이 zone 을 fall 로 둔다.
+# glow 를 적으면 뒤에 있는 물속의 등이 물에 비쳐 올마다 조금씩 다르게 빛난다.
+func _curtain(x: float, half: float, y0: float, y1: float, z: float, gap: float = 0.16, glow: float = 0.0) -> void:
 	var d: RandomNumberGenerator = dice(Vector3(x, y0, z))
 	var look: Dictionary = {"tint": Color(0.10, 0.10, 0.10), "takes": false, "b": Vector4(0.75, 1.0, 1.0, 0.0)}
 	k.card(z + 4.0)
 	var u: float = x - half
 	while u < x + half:
-		var w: float = d.randf_range(1.4, 4.6)
-		if d.randf() > gap:
-			var lean: float = d.randf_range(-1.6, 1.6)
+		var w: float = d.randf_range(0.8, 2.6)
+		if d.randf() > lerpf(gap, 0.85, pow(absf(u - x) / half, 4.0)):
+			var lean: float = d.randf_range(-2.4, 2.4)
 			var out: float = d.randf_range(0.0, 3.0)
-			k.bar(Kit.S.CYL, Vector3(u + w * 0.5, y0, z + out - 1.0), Vector3(u + w * 0.5 + lean, lerpf(y0, y1, 1.0 if d.randf() < 0.7 else d.randf_range(0.45, 0.9)), z + out), w * 0.62, 1.2, Kit.M.WATER, look)
+			var shine: float = glow * d.randf_range(0.25, 1.0) * (1.0 if d.randf() < 0.85 else 2.0)
+			var from: float = 0.0
+			while from < 1.0:      # 위에서는 길게 이어지고 아래로 갈수록 짧게 끊긴다
+				var to: float = minf(1.0, from + d.randf_range(0.10, 0.55) * (1.25 - from))
+				k.bar(Kit.S.CYL, Vector3(u + w * 0.5 + lean * from, lerpf(y0, y1, from), z + out - 1.0), Vector3(u + w * 0.5 + lean * to, lerpf(y0, y1, to), z + out), w * 0.55 * lerpf(1.0, 0.7, from), 0.9, Kit.M.GLOW if glow > 0.0 else Kit.M.WATER, {"tint": TUBE, "takes": false, "b": Vector4(shine * d.randf_range(0.6, 1.2), 0.0, 0.0, 0.0)} if glow > 0.0 else look)
+				from = to + d.randf_range(0.01, 0.10) * to
 		u += w
 	k.uncard()
