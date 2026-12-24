@@ -502,3 +502,124 @@ func bus_duct(x0: float, x1: float, y0: float, y1: float, z1: float, z0: float, 
 static func on_wire(a: Vector3, b: Vector3, drop: float, x: float) -> Vector3:
 	var t: float = (x - a.x) / (b.x - a.x)
 	return a.lerp(b, t) + Vector3(0.0, drop * 4.0 * t * (1.0 - t), 0.0)
+
+# ── 실내의 배전 설비 ─────────────────────────────────────────
+
+# 배전반 한 묶음. xs 는 칸과 칸의 경계이고 양 끝도 넣는다. 칸마다 아래에 차단기가 든 문, 눈높이 조금 위에 계기 칸, 그 위에 모선이 든 칸이 있다.
+# kinds 는 칸마다 한 글자씩 적는다. w 는 불 켜진 계기 창, g 는 불 켜진 둥근 계기 둘, p 는 표시등, n 은 아무것도 없는 칸, v 는 바람구멍이 난 칸이다.
+# o: tint, glow(창의 밝기 0.30), spill(창에서 앞으로 번지는 빛의 세기. 적지 않으면 없다), group, sides
+func switchgear(xs: Array, top: float, foot: float, z1: float, z0: float, kinds: String, o: Dictionary = {}) -> void:
+	var tint: Color = o.get("tint", CASE * 0.9)
+	var glow: float = float(o.get("glow", 0.30))
+	var d: RandomNumberGenerator = dice(Vector3(float(xs[0]), top, z1))
+	var a0: float = float(xs[0])
+	var b0: float = float(xs[-1])
+	k.mass(Vector3(a0, top, z0), Vector3(b0, foot, z1), {"sides": str(o.get("sides", "lrt")), "tol": 5.0})
+	k.block(Vector3(a0, top, z0), Vector3(b0, foot - 6.0, z1 - 2.6), Kit.M.PAINT, {"tint": tint * 0.42, "wear": 0.2, "r": 1.0, "b": Vector4(0.8, 0.0, 0.0, 1.0)})
+	k.block(Vector3(a0 + 1.0, foot - 7.0, z0), Vector3(b0 - 1.0, foot + 0.6, z1 - 5.0), Kit.M.PAINT, {"tint": DEEP, "wear": 0.5})
+	for i in xs.size() - 1:
+		var a: float = float(xs[i]) + 0.8
+		var b: float = float(xs[i + 1]) - 0.8
+		var shade: Color = tint * d.randf_range(0.92, 1.08)
+		var skin_: Dictionary = {"tint": shade, "wear": 0.20, "r": 1.0, "b": Vector4(0.7, 0.0, 0.0, 0.0), "takes": true}
+		var ys: Array = [foot - 7.6, foot - 54.0, foot - 89.0]
+		var rest: float = foot - 89.0 - top
+		if rest > 52.0:
+			ys.append(foot - 89.0 - rest * (0.62 if i % 3 != 1 else 0.40))
+		ys.append(top)
+		for j in ys.size() - 1:
+			k.block(Vector3(a, float(ys[j + 1]) + 0.8, z1 - 2.6), Vector3(b, float(ys[j]) - 0.8, z1), Kit.M.PAINT, skin_)
+		p.plate(Vector3(b - 7.4, foot - 38.0, z1), Vector3(b - 5.4, foot - 27.0, z1 + 1.8), Parts.BARE * 0.5, 0.3)
+		p.plate(Vector3(b - 5.6, foot - 75.0, z1), Vector3(b - 4.2, foot - 69.0, z1 + 1.2), Parts.BARE * 0.4, 0.3)
+		match kinds[i]:
+			"w":
+				meter_window(Vector3((a + b) * 0.5 - 1.5, foot - 73.0, z1), minf(16.0, (b - a) * 0.5 - 8.0), 7.6, glow * d.randf_range(0.8, 1.1), d)
+			"g":
+				for s in [-1.0, 1.0]:
+					dial(Vector3((a + b) * 0.5 - 1.5 + 9.4 * float(s), foot - 73.0, z1), 6.8, d.randf_range(-60.0, 40.0), glow * 0.62)
+			"p":
+				for s in 3:
+					lamp_dot(Vector3((a + b) * 0.5 - 9.0 + 7.0 * float(s), foot - 73.0, z1), s != 1)
+			"v":
+				for s in 5:
+					k.block(Vector3(a + 8.0, foot - 24.0 + 3.0 * float(s), z1 - 0.2), Vector3(b - 12.0, foot - 22.8 + 3.0 * float(s), z1 + 0.3), Kit.M.PLAIN, DULL)
+		if kinds[i] != "p":
+			lamp_dot(Vector3(a + 8.0, foot - 59.4, z1), d.randf() > 0.42)
+	k.close()
+	if o.has("spill"):
+		k.rect_light(Vector3((a0 + b0) * 0.5, foot - 73.0, z1 + 5.0), Vector3((b0 - a0) * 0.42, 0.0, 0.0), Vector3(0.0, 6.0, 0.0), Vector3(0.0, 0.62, 0.78), WHITE, float(o["spill"]), 62.0, 88.0, int(o.get("group", 1)))
+
+# 불 켜진 계기 창. 유리 뒤의 흰 판에 부채꼴 눈금 둘과 바늘이 있다. at 은 창의 가운데이고 문의 앞면에 붙는다.
+func meter_window(at: Vector3, hw: float, hh: float, power: float, d: RandomNumberGenerator) -> void:
+	p.plate(at - Vector3(hw + 2.0, hh + 2.0, 0.6), at + Vector3(hw + 2.0, hh + 2.0, 1.0), DEEP, 0.2)
+	k.block(at - Vector3(hw, hh, 0.0), at + Vector3(hw, hh, 1.3), Kit.M.GLOW, {"tint": TUBE, "b": Vector4(power, 0.0, 0.0, 0.0)})
+	var ink: Dictionary = {"tint": Parts.BLACK, "takes": false}
+	for s in [-1.0, 1.0]:
+		var c := at + Vector3(hw * 0.5 * float(s), hh * 0.62, 1.5)
+		for i in 5:
+			var q: float = deg_to_rad(-52.0 + 26.0 * float(i))
+			k.put(Kit.S.BOX, c + Vector3(sin(q), -cos(q), 0.0) * hh * 1.18, Vector3(0.40, 1.1, 0.2), Kit.M.PLAIN, {"rot": Vector3(0.0, 0.0, rad_to_deg(q))}.merged(ink))
+		var t: float = d.randf_range(-40.0, 34.0)
+		k.put(Kit.S.BOX, c + Vector3(sin(deg_to_rad(t)), -cos(deg_to_rad(t)), 0.0) * hh * 0.46, Vector3(0.42, hh * 0.5, 0.2), Kit.M.PLAIN, {"rot": Vector3(0.0, 0.0, t)}.merged(ink))
+	k.block(at + Vector3(-0.5, -hh, 1.2), at + Vector3(0.5, hh, 1.8), Kit.M.PLAIN, ink)
+
+# 뒤에서 불이 드는 둥근 계기
+func dial(at: Vector3, r: float, turn: float, power: float) -> void:
+	disc(at, r, 1.4, Kit.M.PAINT, {"tint": DEEP, "wear": 0.3})
+	disc(at + Vector3(0.0, 0.0, 1.5), r * 0.80, 0.3, Kit.M.GLOW, {"tint": TUBE, "b": Vector4(power, 0.0, 0.0, 0.0), "takes": false})
+	k.put(Kit.S.BOX, at + Vector3(sin(deg_to_rad(turn)), -cos(deg_to_rad(turn)), 0.0) * r * 0.26 + Vector3(0.0, 0.0, 2.1), Vector3(0.45, r * 0.42, 0.3), Kit.M.PLAIN, {"rot": Vector3(0.0, 0.0, turn), "tint": Parts.BLACK, "takes": false})
+
+# 작은 표시등. 이 막의 등빛 그대로다. 신호의 색은 게임의 장치만 쓴다
+func lamp_dot(at: Vector3, on: bool = true) -> void:
+	disc(at, 1.9, 0.8, Kit.M.PAINT, {"tint": DEEP, "wear": 0.2})
+	disc(at + Vector3(0.0, 0.0, 0.9), 1.2, 0.4, Kit.M.GLOW if on else Kit.M.PLAIN, {"tint": TUBE if on else Color(0.05, 0.06, 0.055), "b": Vector4(0.8 if on else 0.0, 0.0, 0.0, 0.0), "takes": false})
+
+# 배전반의 윗면에 얹은 점검 발판. 판의 뒤쪽은 배전반에 얹히고 앞쪽은 앞면에서 나온 까치발이 받친다. y 는 밟는 윗면, z1 은 배전반의 앞면, at 은 까치발의 x 들이다.
+func bench(x0: float, x1: float, y: float, z1: float, at: Array) -> void:
+	var was: int = k._p.size()
+	_deck(x0, x1, y, z1 - 44.0, 6.4, {})
+	p.railing(x0 + 1.0, x1 - 1.0, y, z1 - 41.0, 33.0, 58.0, Color(0.028, 0.030, 0.029), 1.2, true)
+	for e in at:
+		var x: float = float(e)
+		bar(Vector3(x, y + 6.4, 0.0), Vector3(x, y + 6.4, z1), 2.0, 3.0, MAST * 0.7)
+		bar(Vector3(x, y + 9.0, -8.0), Vector3(x, y + 47.0, z1), 1.7, 2.0, MAST * 0.7)
+	settle(was)
+
+# 케이블을 얹어 나르는 사다리 선반. 천장에 매단 봉이 든다. y 는 밑면이다. 눈이 선반보다 낮아서 가로대 사이로 케이블의 밑이 보인다.
+# lines 는 [시작 x, 끝 x, z, 굵기] 들이다. 오른쪽으로 갈수록 묶음마다 케이블이 보태져 선반이 찬다. hang 은 매단 봉의 x 들, top 은 천장의 높이다.
+func tray(x0: float, x1: float, y: float, z1: float, z0: float, lines: Array, hang_: Array, top: float) -> void:
+	k.mass(Vector3(x0, y - 16.0, z0), Vector3(x1, y, z1), {"sides": "b", "hollow": true, "tol": 12.0})
+	for z in [z0 + 1.2, z1 - 1.2]:
+		k.block(Vector3(x0, y - 9.0, float(z) - 1.2), Vector3(x1, y, float(z) + 1.2), Kit.M.PAINT, {"tint": MAST * 0.9, "wear": 0.3, "r": 0.4})
+	var x: float = x0 + 7.0
+	while x < x1:
+		k.block(Vector3(x - 1.5, y - 2.8, z0 + 2.4), Vector3(x + 1.5, y - 0.6, z1 - 2.4), Kit.M.PAINT, {"tint": MAST * 0.8, "wear": 0.3})
+		x += 21.0
+	var d: RandomNumberGenerator = dice(Vector3(x0, y, z1))
+	for e in lines:
+		var r: float = float(e[3])
+		rod(Vector3(float(e[0]), y - 2.8 - r, float(e[2])), Vector3(float(e[1]), y - 2.8 - r, float(e[2])), r, Color(0.074, 0.082, 0.078) * d.randf_range(0.6, 1.8), Kit.M.RUBBER)
+	k.close()
+	for e in hang_:
+		for z in [z0 - 1.0, z1 + 1.0]:
+			k.card(float(z))
+			dull(Vector3(float(e), top, float(z)), Vector3(float(e), y + 2.0, float(z)), 1.1)
+			k.uncard()
+
+# 선반에서 바닥의 수직구로 쏟아지는 케이블. lines 는 [내려가는 x, 굵기] 들이고 한 장의 그림에 담는다. from 은 선반 속에서 시작하는 x, y 는 선반의 밑면, foot 은 보이지 않게 되는 높이다.
+# clamps 는 [높이, 왼쪽 x, 오른쪽 x] 들이다. 벽에서 나온 가로대가 케이블을 문다.
+func downpour(from: float, y: float, foot: float, z: float, wall: float, lines: Array, clamps: Array) -> void:
+	var d: RandomNumberGenerator = dice(Vector3(from, y, z))
+	k.card(z)
+	for i in lines.size():
+		var e: Array = lines[i]
+		var r: float = float(e[1])
+		var q: float = z + d.randf_range(-3.0, 3.0)
+		var up: float = y - 2.8 - r - d.randf_range(0.0, 7.0)
+		run([Vector3(from, up, q), Vector3(float(e[0]), up, q), Vector3(float(e[0]) + d.randf_range(-3.0, 3.0), foot, q)], r, {"bend": d.randf_range(30.0, 52.0), "mat": Kit.M.RUBBER, "tint": Color(0.050, 0.056, 0.053) * d.randf_range(0.4, 2.0), "wear": 0.2})
+	for e in clamps:
+		p.plate(Vector3(float(e[1]), float(e[0]) - 2.6, z + 4.0), Vector3(float(e[2]), float(e[0]) + 2.6, z + 8.0), MAST, 0.4)
+	k.uncard()
+	for e in clamps:
+		for x in [float(e[1]) + 7.0, float(e[2]) - 7.0]:
+			p.beam(Vector3(float(x), float(e[0]), z + 4.0), Vector3(float(x), float(e[0]), wall), 2.4, 2.4, MAST * 0.8, 0.4)
