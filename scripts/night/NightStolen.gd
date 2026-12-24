@@ -208,6 +208,9 @@ func _rip(i: int, fake: Enemy, p: Player, y: float, shot: bool) -> void:
 
 # VEIL 이 하는 말. StageNight._speak 보다 먼저 부른다.
 func speak(p: Player) -> void:
+	# 주인이 모두 쓰러졌으면 빈 윤곽을 쏘라던 말은 지나간 말이다.
+	if not _under.is_empty() and _under.keys().all(func(k: int) -> bool: return _at(k) == null):
+		night.drop("lure")
 	if night.alarm.on or night.fighting():
 		return
 	# 앞의 둘은 때를 놓치면 소용이 없다. 하던 말이 있으면 읽을 만큼 보여 준 뒤에 거두고 말한다.
