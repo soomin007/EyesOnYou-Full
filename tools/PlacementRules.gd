@@ -37,6 +37,7 @@ const SHOT_HIGH: float = 34.0
 const SHOT_LOW: float = 21.0
 const REPLAY_APART: float = 200.0 # 다회차의 거짓은 첫 판의 자리에서 이만큼은 떨어져야 외운 것이 틀린다
 const NIGHT_LAMPS: int = 6        # 방의 셰이더가 받는 등의 수(StageNight._tell_shader)
+const NIGHT_VEST: int = 5         # 방탄조끼(tough)의 상한. 이보다 두꺼우면 사격 강화를 익히지 않은 요원은 앞에서 쏠 까닭이 없다
 const NIGHT_SEEN: float = 200.0   # 어둠에 선 요원이 보이는 거리(NightRules.DARK_SEE)에 한 걸음을 더했다
 const NIGHT_BEAM: float = 370.0   # 손전등의 빛이 닿는 거리(재어 보니 363px)에 한 걸음을 더했다
 
@@ -484,6 +485,8 @@ static func _check_night(layout: Dictionary) -> Array:
 		bad.append_array(_check_night_start(layout, plan, i, start))
 	if plan.has("crew") and (plan["crew"] as Array).size() != acts.size():
 		bad.append("증원의 수(crew)는 만남마다 하나씩 적는다")
+	if int(plan.get("tough", NightRules.TOUGH)) < NightRules.TOUGH or int(plan.get("tough", NightRules.TOUGH)) > NIGHT_VEST:
+		bad.append("방탄조끼(tough)는 %d에서 %d까지다" % [NightRules.TOUGH, NIGHT_VEST])
 	var lamps: Array = plan.get("lamps", [])
 	if lamps.size() > NIGHT_LAMPS:
 		bad.append("등이 %d개다(상한 %d)" % [lamps.size(), NIGHT_LAMPS])

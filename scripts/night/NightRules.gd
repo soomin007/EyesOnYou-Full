@@ -78,12 +78,14 @@ const BEAM_HALF: float = 0.27        # 빛줄기가 벌어진 각의 반(라디�
 static var on: bool = false
 static var trial: bool = false        # 시험판의 방인가
 static var stage: Node = null         # StageNight
+static var tough: int = TOUGH         # 이 방의 방탄조끼. 방의 자료에 "tough" 가 있으면 그것을 쓴다(StageNight)
 
 # 시험판인지는 방의 이름으로 안다. Trial 이 켜고 끄게 하면, 끝맺지 않고 다음 방을 여는 도구에서 깃발이 켜진 채로 남는다.
 static func begin(owner: Node) -> void:
 	on = true
 	trial = GameState.current_route_id == ROUTE or GameState.current_route_id == ALLEY
 	stage = owner
+	tough = TOUGH
 	LightsOut.on = true
 	LightsOut.see = DARK_SEE
 	LightsOut.touch = BEHIND
@@ -95,6 +97,7 @@ static func end() -> void:
 	on = false
 	trial = false
 	stage = null
+	tough = TOUGH
 	LightsOut.reset()
 
 # 이 총알 한 발에 쓰러지는가. from_dir 은 총알이 날아가던 쪽이다(폭발은 0).

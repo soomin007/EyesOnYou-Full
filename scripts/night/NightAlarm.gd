@@ -123,7 +123,7 @@ func _hold(delta: float, p: Player) -> void:
 func _send(way: int, p: Player) -> void:
 	var at := Vector2(_way_in(way, p), night.host.GROUND_Y)
 	var e := night.host.waves._spawn_enemy(0, at, -1, -1, false, true, {"face": 1 if p.global_position.x > at.x else -1, "hunt": true}) as Enemy
-	e.hp = NightRules.TOUGH
+	e.hp = NightRules.tough
 	e.reset_physics_interpolation()
 	night.enlist(e)
 	e.senses.last_at = p.global_position
