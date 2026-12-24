@@ -439,12 +439,13 @@ func cove(of: int, a: Vector2, b: Vector2, y: float, power: float, group: int, o
 
 # 그 틈에서 떨어지는 빛이 먼지에 비쳐 보이는 몫. 방의 beams() 에 넣는다. foot 은 바닥, eye 는 구울 때 눈이 있는 x 다. 틈의 앞뒤 reach 만큼만 세므로 다른 틈의 빛과 섞이지 않는다.
 # 막보다 앞에 있는 발판과 포드는 보지 않고 굽는다(behind). 보고 구우면 그 윤곽이 막에 박혀, 걸을 때 옅은 허깨비가 따로 미끄러진다.
+# 비스듬한 틈의 막은 비스듬한 벽보다 앞에서 겹친다(order). 막의 한가운데 깊이에 겹치면 벽이 그 깊이를 지나는 데서 빛이 뚝 끊겨 세로줄이 선다.
 static func veil(name_: String, a: Vector2, b: Vector2, y: float, foot: float, group: int, fog: float, eye: float, reach: float = 60.0) -> Dictionary:
 	var at := Vector3((a.x + b.x) * 0.5, y, (a.y + b.y) * 0.5)
 	var half: float = absf(b.x - a.x) * 0.5
 	var deep: float = absf(b.y - a.y) * 0.5
 	return {"name": name_, "from": at, "to": Vector3(at.x, foot, at.z), "wide": rad_to_deg(atan((half + 60.0) / (foot - y))) / 1.12, "stop": at.z - deep - reach, "near": at.z + deep + reach, "behind": at.z + deep + reach * 0.4, "eye": eye,
-		"fog": fog, "fog_lights": group, "order": [[at.z, 1.0]], "soft": [54.0, 60.0, 34.0]}
+		"fog": fog, "fog_lights": group, "order": [[at.z + (deep + reach * 0.4 if deep > 1.0 else 0.0), 1.0]], "soft": [54.0, 60.0, 34.0]}
 
 # 천장에서 벌어지며 내려온 띠쇠 두 쌍에 매단 정비 발판. y 는 밟는 윗면, top 은 천장, spread 는 띠쇠가 천장에서 가운데와 벌어진 길이다.
 func sling(x0: float, x1: float, y: float, top: float, spread: float, z0: float = -68.0, z1: float = 6.4) -> void:

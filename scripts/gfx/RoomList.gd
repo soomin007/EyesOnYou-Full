@@ -38,7 +38,7 @@ const FILES: Dictionary = {
 	"rooms/demolition_zone_1": [2460248, "88ee8d7a"],
 	"rooms/freight_lift_0": [2051550, "546188e3"],
 	"rooms/gauntlet_0": [759870, "f5f8bb61"],
-	"rooms/gauntlet_1": [741276, "dcb791bd"],
+	"rooms/gauntlet_1": [744196, "ac9a2d7c"],
 	"rooms/gauntlet_2": [586836, "84098834"],
 	"rooms/parking_lot_0": [1553800, "b7ecfbf4"],
 	"rooms/perimeter_0": [2482258, "a7e99f64"],
