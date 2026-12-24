@@ -13,6 +13,7 @@ extends Node
 #   D. 런 직렬화 왕복 · _store/_restore가 핵심 필드를 보존한다(인메모리 · 디스크 무접촉).
 #   E. 오버레이 pause 복원 · 컷씬/문서가 닫힌 뒤 pause=false, time_scale=1.
 #   F. 적 배치 · 보스방과 웨이브 방을 뺀 모든 방에서 적과 매복의 자리가 배치 규칙을 지킨다(tools/PlacementRules.gd).
+#   G. 구운 방의 배치 · 그림을 구운 뒤에 발판이나 장치의 자리가 바뀐 방이 없다(scripts/gfx/RoomMark.gd).
 # 새 상태 규칙이 생기면 여기에 단언을 추가한다(known_issues 재발 방지의 실행형).
 
 const PlacementRules := preload("res://tools/PlacementRules.gd")
@@ -36,6 +37,7 @@ func _ready() -> void:
 	_sweep_placement()
 	_sweep_exits()
 	_sweep_book()
+	_sweep_marks()
 	await _sweep_overlay_pause()
 	print("[SWEEP] ", "ALL PASS" if fails == 0 else "%d FAIL" % fails)
 	get_tree().quit(1 if fails > 0 else 0)
@@ -265,3 +267,22 @@ func _sweep_book() -> void:
 			if from_po.get_message(key) != from_book.get_message(key):
 				bad.append("%s %s" % [code, str(key).left(24)])
 	_check("번역 묶음이 .po 와 같음(%d문장)" % seen, bad.is_empty() and seen > 8000, ", ".join(PackedStringArray(bad.slice(0, 6))))
+
+# G. 구운 그림과 지금 배치 · 다르면 그 방은 게임에서 예전 그림으로 나온다. 다시 굽거나(bake.py shoot, pack), 그림이 그대로 맞으면
+# python tools/bake/roomfile.py mark <방> 으로 지문만 새로 적는다.
+func _sweep_marks() -> void:
+	var seen: int = 0
+	var bad: Array = []
+	for id: String in RoomList.FILES:
+		if not id.begins_with("rooms/"):
+			continue
+		var at: PackedStringArray = id.trim_prefix("rooms/").rsplit("_", true, 1)
+		var rid: String = "route_" + at[0]
+		if int(at[1]) >= MapData.segment_count(rid):      # 훈련장은 맵 자료에 없다
+			continue
+		seen += 1
+		if not RoomList.LAID.has(id.trim_prefix("rooms/")):
+			bad.append("%s 에 지문이 없음" % id)
+		elif not RoomMark.fresh(rid, int(at[1])):
+			bad.append("%s 의 배치가 바뀜" % id)
+	_check("구운 방의 그림이 지금 배치와 맞음(방 %d개)" % seen, bad.is_empty() and seen > 40, ", ".join(PackedStringArray(bad)))
