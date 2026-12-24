@@ -150,6 +150,10 @@ python tools/bake/bake.py seams freight_lift_0                           # 게�
 멀리 있는 불 켜진 창과 등도 함께 어두워진다. 봉쇄 구역에서는 화면에서 240 이던 창이 110 으로 줄어, 어둠이 덮이면 불빛으로 읽히지 않았다. 가라앉지 않는 것은 더해서 그리는 빛줄기뿐이다.
 그래서 창 둘레의 안개를 `beams()` 에 한 겹 더 적어(`near` 와 `stop` 으로 창 앞의 얇은 층만 남긴다) 불빛의 번짐을 되살렸다(`blackout_0.gd` 의 `yard` 와 `car`).
 
+평균색은 깊이 넷으로 나뉘어 있다. 뒤로 뻗은 바닥이나 비스듬한 벽이 그 경계를 지나면 두 칸의 색이 달라 금이 보일 수 있다. `calm.py` 는 묶을 때 그런 자리를 재어,
+두 칸이 눈에 띄게 다르면 섞을 폭을 자리표의 `soft` 에 적는다. 셰이더(`calm_soft`)는 그 폭에서만 두 칸을 섞는다. `soft` 가 없는 방은 전과 똑같이 그려진다.
+이 고침(2026-12-24, 함정 통로)보다 먼저 묶은 방에는 `soft` 가 없다. `python tools/bake/calm.py all` 을 돌리면 다시 굽지 않고 넣을 수 있다.
+
 산만함은 두 가지로 잰다. 하나는 이웃한 점의 밝기(Lab 의 L)가 2 넘게 다른 점의 비율이고, 다른 하나는 인물의 대비를 그 둘레 잔무늬의 대비로 나눈 값이다.
 옥상은 21.4% 에서 13.8% 로, 뒷골목은 20.0% 에서 10.9% 로 줄었고, 뒷골목의 인물이 두드러지는 정도는 5.5 에서 6.5 로 올랐다.
 방법은 [시각적 혼란을 줄이는 법](https://gamedeveloper.com/design/how-to-reduce-visual-confusion-in-your-game)과
@@ -196,6 +200,7 @@ python tools/map_shots.py run <폴더> --scene ui --only title,title_mode,title_
 | `tools/bake/parts/Drill.gd` | 훈련장 |
 | `tools/bake/parts/Cool.gd` | 막 2의 냉각동과 응축실. `Common.gd`를 물려받는다. |
 | `tools/bake/parts/Store.gd` | 막 2의 물류 창고. `Cool.gd`를 물려받는다. |
+| `tools/bake/parts/Armor.gd` | 막 2의 함정 통로. `Cool.gd`를 물려받는다. |
 | `tools/bake/parts/Power.gd` | 막 2의 변전소. 옥외의 고압 설비와 실내의 배전 설비가 들어 있고 `Common.gd`를 물려받는다. |
 | `tools/bake/parts/Ward.gd` | 막 2의 격리 병동. `Cool.gd`를 물려받는다. |
 | `tools/bake/parts/Comms.gd` | 막 2의 봉쇄 구역(통신 장비실). `Cool.gd`를 물려받는다. |
@@ -693,6 +698,29 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 | `far_wing(x0, x1, foot, z, 마당이 시작되는 z, 불 켜진 창들, 꺼진 창들, group)`, `side_leak(끝 벽의 옆면 x, foot, 문틀의 뒤, 문틀의 앞, 높이, 벌어진 틈, 세기, group)` | 마당 건너의 건물(창의 묶음마다 층과 밝기를 적는다)과, 끝 벽의 옆구리에 조금 벌어진 화물 문 |
 | `access_floor(x0, x1, ground, 뒤, 앞, 가시들, {top})`, `lid(x0, x1, y, 뒤, 앞)`, `ladder_tray(x0, x1, y, z1, z0, 케이블들, 봉의 x들, 천장)`, `cellar(x0, x1, y0, y1, 앞)` | 들어 올린 바닥, 천장판, 천장 밑의 케이블 선반, 바닥 밑의 콘크리트 |
 
+**함정 통로(`Armor.gd`)**
+
+막 2의 다른 방과 색은 같으므로 재질과 도형으로 가른다. 벽은 콘크리트가 아니라 볼트로 박은 강철 장갑판이다. 큰 판에는 `M.GALV`에 `CLEAN`을 준 것이나 `M.PLAIN`을 쓴다. `M.IRON`과 `M.PAINT`를 큰 판에 쓰면 녹이 고르게 깔려 콘크리트처럼 보인다. 장갑판의 색은 `PLATE`, 뒤로 물러나야 하는 선체는 `HULL`, 탄피는 `BRASS`다. 놋쇠가 밝으면 요원의 노란 탄과 섞이므로 어두운 갈색으로 눌러 두었다.
+
+세 방은 빛이 오는 데가 다르다. 첫 방은 벽 밑의 `guide`가 아래에서 위로, 둘째 방은 천장의 `cove`가 위에서 아래로, 셋째 방은 `baffle` 뒤에 숨은 등이 오른쪽에서 왼쪽으로 비춘다.
+
+| 부르는 법 | 무엇 |
+|---|---|
+| `armor(lo, hi, {tint, rim, cut, sides, gap, bolts})`, `corners(x0, x1, y0, y1)`, `sheath(x0, x1, z, 줄들)`, `clad(a, b, y0, y1, 줄들)` | 장갑판 한 장과 볼트를 박을 자리, 앞을 보는 벽과 비스듬한 벽을 덮은 판. 줄마다 이음매를 어긋나게 적는다. 가까이 있는 큰 판은 `cut`(갈아 낸 모서리)을 4 아래로 둔다 |
+| `guide(x, 벽, 반 길이, 세기, {up, down})`, `guide_side(벽의 x, z, 반 길이, 세기)` | 벽 밑의 유도등. 벽을 아래에서 위로 훑고 바닥으로도 조금 샌다 |
+| `leaf(경첩, 뻗은 쪽, 너비, y0, y1, 두께, 잠금쇠의 높이들, {eye})`, `knuckle(축, r, 반 높이)`, `quadrant(바닥 번호, 경첩, r, 각도 둘, y)`, `shut(x0, x1, y0, y1, z, 두께, 가로대들)` | 이쪽으로 열린 방폭문 한 짝과 그 경첩, 문바퀴가 구르는 바닥의 둥근 레일, 닫힌 방폭문 |
+| `rib(x0, x1, 벽, 앞, 천장)`, `ledge(x0, x1, y, 까치발의 x들, 벽)`, `knee(x, 벽, 앞, y0, y1)`, `hatchway(x, 문턱, z)` | 강철 늑골, 까치발이 받친 장갑 턱(발판), 까치발 하나, 배에서 쓰는 수밀 해치 |
+| `monorail([[x, z], …], y, 매단 자리들)`, `along(선, x)`, `trolley(x, z, y, 물건의 윗면)`, `pod(x, 앞면, y0, y1, {half, gap, power, rail, empty})` | 천장의 외줄 레일과 대차, 포탑을 넣어 두는 격납 포드. `gap`을 주면 문이 벌어져 속이 보인다 |
+| `cove(천장 번호, a, b, y, 세기, 묶음, {tilt})`, `veil(이름, a, b, y, 바닥, 묶음, 안개, eye)` | 천장의 긴 틈에 숨긴 등과 그 밑으로 떨어지는 옅은 빛의 막. `veil`은 방의 `beams()`에 넣는다 |
+| `sling(x0, x1, y, 천장, 벌어진 길이)`, `trellis(x0, x1, y, 바닥, 살의 간격)` | 벌어진 띠쇠에 매단 발판, 엇갈린 살로 채운 틀의 윗가로대인 발판 |
+| `chart(벽 번호, x0, x1, y0, y1, z, [왼쪽 간격, 오른쪽 간격], 가로줄들, 굵은 색, 가는 색)` | 오른쪽으로 갈수록 벌어지는 벽의 눈금. 굵은 줄의 x 들을 돌려준다 |
+| `baffle(x, 천장, 아랫변, 뒤, 앞)`, `wire(x0, x1, y, z, 천장, 매단 자리들)`, `dummy(가슴, 크기, {rail, turn, holes, paper})`, `carriage(x, 레일, z, 반 너비)`, `rubber(x, y0, y1, z0, z1, 패인 자리들)` | 천장에서 내려온 방탄판, 과녁을 나르는 레일, 사람 꼴 과녁과 빈 수레, 탄을 받는 고무 벽돌 벽 |
+| `rounds(x0, x1, 높이의 함수, z)`, `shell(자리, 방향, 기울기)`, `brass(더미 밑의 가운데, 반 크기, 높이, 탄피의 수)` | 급탄 띠, 탄피 하나, 탄피 더미 |
+| `springs(map, 등, 채움 빛, {springs, lamps, girders})`, `magazine(map, 등, 채움 빛, {lanes, lamps})`, `collector(map, 등, 채움 빛, {chutes, legs, lamps})` | 바닥 밑 셋. 건물을 얹은 용수철과 바위, 탄통이 굴러 내려오는 선반, 탄피가 쌓이는 굴림대 |
+| `deckplates(바닥 번호, map, 뒤, 앞, 이음매들, 가로 이음매들)`, `close_end(map, 방, 바닥 번호, 묶음, 뒤, 천장, 색)` | 강판을 깐 바닥의 이음매, 강판으로 지은 끝 벽과 장치. `close_end`는 `finish`와 같은 일을 한다 |
+
+물건의 그림자를 볼거리로 쓰려면 등의 렌즈를 작게 한다. 셋째 방은 27 x 24 px 짜리 렌즈로 과녁의 그림자를 두 배로 키워 벽에 던진다. 렌즈가 48 px 이면 같은 그림자가 얼룩으로 보인다. 물건과 벽이 나란해야 그림자가 일그러지지 않는다.
+
 **밤하늘과 먼 풍경(`Night.gd`)**
 
 | 부르는 법 | 무엇 |
@@ -795,6 +823,8 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 창고는 치수가 정해진 물건이 많아 규격부터 보았다. 도크 바닥이 마당보다 48인치 높고 문의 폭이 9~10피트이며 문짝이 레일을 타고 곧게 오르는 것은 [도크 설계 표준](https://mhi.org/downloads/industrygroups/lodem/dock_planning_101.pdf)에서, 마스트가 바닥의 레일 하나 위를 달리고 꼭대기를 천장의 레일이 잡아 주며 통로마다 한 대씩 서는 것은 [스태커 크레인을 쓰는 창고의 설명](https://www.mecalux.com/blog/asrs-warehouse)에서 가져왔다. 계근대가 길과 같은 높이로 구덩이에 앉고 상판을 네 귀퉁이의 저울이 받치는 것은 [화물차 저울](https://en.wikipedia.org/wiki/Truck_scale)을 따랐다. 멀리 있는 밝은 자리가 플레이어를 끌어당긴다는 [유비소프트 토론토의 레벨 디자이너가 한 말](https://www.pcgamer.com/uk/how-level-designers-make-us-feel-smart)을 따라, 랙 사이 통로의 등은 맨 끝의 것만 환하게 두었다.
 
 응축실은 물이 모이고, 맺히고, 고이는 차례로 지었다. 바닥 밑의 저수조는 [휴스턴의 버펄로 바이유 지하 저수조](https://larryspeck.com/architecture/the-cistern-buffalo-bayou-park/)처럼 거의 어둡게 두고, 얕은 물이 가는 기둥을 되비쳐 높이가 두 배로 보이게 했다. 천장의 빛 그물이 곧은 줄무늬가 아니라 가늘고 또렷한 줄과 그 사이의 옅게 밝은 데로 이루어지는 것은 [물결이 빛을 접는 모양](https://atoptics.co.uk/fz776.htm)을 따랐다. 물이 관의 겉을 타고 층층이 흘러내리는 코일은 [보들로 냉각기](https://beerandbrewing.com/dictionary/nREEqtvPoT)와 증발식 응축기를, 유리로 옆을 막은 물길과 넘침 턱은 [실험용 개수로](https://armfield.co.uk/wp-content/uploads/2020/08/Armfield-Research-Flumes-2020.pdf)를 검색 결과의 요약으로 읽고 가져왔다. 물상자의 갈비와 관이 갈라지는 각은 출처를 찾지 못해 흔히 알려진 모양을 썼다.
+
+함정 통로는 산을 파고 지은 지하 기지와 사격장을 보고 지었다. 문짝의 두께와 잠금쇠, 문 둘을 잇달아 두고 함께 열지 않는 것, 건물을 바위에 바로 놓지 않고 용수철에 얹는 것은 [샤이엔산 기지](https://en.wikipedia.org/wiki/Cheyenne_Mountain_Complex)를 다룬 글들의 검색 요약에서 가져왔다. 벽이 두꺼울수록 틈이 깊어 보이는 것은 [전함의 사령탑](https://jalopnik.com/iowa-class-battleships-had-vault-like-conning-towers-bu-1737002503)을 다룬 글을 읽고 정했다. 셋째 방의 천장 방탄판, 끝의 탄받이, 과녁을 나르는 레일은 [사격장](https://en.wikipedia.org/wiki/Shooting_range)을 설명한 글을 읽고 지었다. 벽을 위에서 아래로 훑는 천장의 틈은 [블레이드 러너 2049의 조명](https://theasc.com/articles/uncanny-valley-blade-runner-2049)을, 과녁 뒤의 눈금은 마이브리지의 연속 사진에 나오는 눈금 벽을 검색 요약으로 보고 떠올렸다. 세 방은 탄약이 가는 차례로 이어진다. 첫 방은 벽 뒤로 탄을 나르고, 둘째 방은 포탑과 탄통을 넣어 두고, 셋째 방에는 쏘고 난 탄피가 쌓인다.
 
 ### 아직 없는 부품
 

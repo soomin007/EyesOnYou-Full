@@ -260,7 +260,8 @@ func _stays() -> bool:
 
 # 둥지 저격수는 사거리·조준 텔레그래프를 완화 · 한 둥지씩 상대하며 텔레그래프 보고 피해 오르게.
 func shot_range() -> float:
-	return NEST_RANGE if _is_nest() else RANGE
+	var lit: float = NEST_RANGE if _is_nest() else RANGE
+	return minf(lit, LightsOut.KNOWN) if LightsOut.hides() else lit
 
 func _aim_time() -> float:
 	if _is_nest():

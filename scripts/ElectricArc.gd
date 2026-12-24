@@ -49,6 +49,13 @@ func setup(x1: float, x2: float, ground_y: float, ph: float = 0.0, dmg: int = 1)
 		add_child(_posts)
 	add_to_group("electric_arc")
 
+# 전기가 끊겼다. 기둥과 전선은 남고 방전은 다시 일어나지 않는다.
+func cut() -> void:
+	_t = 0.0
+	_was_bursting = false
+	set_physics_process(false)
+	queue_redraw()
+
 func _cycle_t() -> float:
 	return fmod(_t, PERIOD)
 

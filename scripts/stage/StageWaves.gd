@@ -382,7 +382,7 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 	e.collision_layer = 4
 	e.collision_mask = 1
 	e.set("enemy_type", kind)
-	for key: String in ["face", "post", "deaf"]:
+	for key: String in ["face", "post", "deaf", "hunt"]:
 		if traits.has(key):
 			e.set(key, traits[key])
 	if traits.has("range"):
