@@ -477,15 +477,18 @@ func _casual(most: float, start: int) -> void:
 		var aimed: bool = false
 		for e in s.living():
 			var dx: float = e.global_position.x - p.global_position.x
+			if e.behavior is NightShield and (e.behavior as NightShield).covers(1 if dx > 0.0 else -1):
+				continue                 # 방패를 이쪽으로 세운 적은 돌아서서 쏠 까닭이 없다
 			if e.senses.engaged() and absf(dx) < near and absf(e.global_position.y - p.global_position.y) < 60.0:
 				near = absf(dx)
 				foe = 1 if dx > 0.0 else -1
 			var b := e.behavior as PatrolBehavior
 			aimed = aimed or (b != null and b.state == PatrolBehavior.State.FIRING and b.fire_armed and absf(dx) < 460.0)
-		seen.append([s.aim.target is Enemy, foe, aimed])
+		var worth: bool = s.aim.target is Enemy and s.aim._left > 0      # 고리가 없는 표적은 총알이 듣지 않는 방패병이다. 튕기는 것을 보면 그만 쏘고 지나간다
+		seen.append([worth, foe, aimed])
 		var k: Array = seen[maxi(seen.size() - 1 - (15 + dice.randi() % 7), 0)]
 		var way: int = 1
-		if bool(k[0]) and s.aim.target is Enemy:
+		if bool(k[0]) and worth:
 			way = 0
 		elif int(k[1]) != 0 and int(k[1]) != p.facing:
 			way = int(k[1])
