@@ -137,6 +137,32 @@ python tools/bake/bake.py seams freight_lift_0                           # 게�
 9. 등은 깜빡이지 않는다. 고인 빛이 그림에 구워져 있어서 등만 꺼지면 빛이 까닭 없이 남는다.
 10. 막 4와 막 5에는 Stage 의 `CanvasModulate`가 보랏빛을 얹는다. 회색이 탁해져서 이 방은 `white`의 초록을 7% 올려 구웠다. 다른 막의 방에는 그 값을 그대로 쓰지 않는다.
 
+### 타이틀 화면
+
+타이틀도 같은 광선 추적기로 굽지만 방의 도구와는 따로 논다. 카메라가 서는 자리가 셋(제목, 모드를 고르는 문, 업데이트 내역)으로 정해져 있어서, 자리마다 그 눈에서 본 그림을 굽고 그 사이의 벽만 성기게 채운다.
+
+| 파일 | 하는 일 |
+|---|---|
+| `tools/bake/TitleScene.gd` | 벽, 문, 저장고 단지, 옥상, 요원을 짓고 등을 놓는다. 빛 묶음(`G`)마다 따로 굽는다. |
+| `tools/bake/TitleTracer.gd` | 요원을 추적기에 끼운다. `agent_parts.gdshaderinc`의 모양을 격자 하나에 재어 담고, 추적기는 그 격자를 도형으로 읽는다. |
+| `tools/bake/title.py` | 굽고, 현상하고, 제목과 번호를 칠하고, 묶는다. 굽는 그림의 표는 `SHOTS`, 게임에서 그리는 차례와 화질은 `SHEET`에 있다. |
+| `assets/title/title.room` | 그림 21장을 묶은 파일(0.70 MB). 켜자마자 보이는 화면이라 웹에서도 `index.pck`에 들어간다. |
+| `scripts/ui/TitleBaked.gd` | `TitleArt`의 세 층에 그림을 얹는다. 스위치가 꺼졌거나 파일이 없으면 `TitleArt`가 예전 그림을 그린다. |
+
+```
+export BAKE_RAW=<내 폴더>
+python tools/bake/title.py shoot                                          # 모두 굽는다. 카드를 혼자 쓰면 1분쯤 걸린다. --only wall,roof 처럼 고를 수 있다
+python tools/bake/title.py draft home sky,mid,+air:mid,wall,roof,agent <그림.jpg>   # 묶기 전에 겹쳐 본다. + 는 더하는 빛이다
+python tools/bake/title.py pack                                           # 현상 값과 칠만 바꿨으면 굽지 않고 이것만 돌린다
+python tools/map_shots.py run <폴더> --scene ui --only title,title_mode,title_tutor,title_patch --shards 2
+```
+
+1. 문의 등과 두 눈은 빛만 따로 구운 장이다. 그 등을 켠 화면에서 끈 화면을 뺀 값이라, 세기 1로 더하면 함께 구운 것과 같다. 등을 옮기면 그 등의 장(`door0`과 `core0`, `eye0` 따위)만 다시 굽는다.
+2. 글이 놓이는 데는 `calm`이 가라앉힌다. 메뉴는 제목 아래의 벽에, 모드의 설명은 문 앞의 길에, 새 소식은 옥상 바닥에 놓인다. 등을 밝게 했으면 PC와 폰의 사진에서 글과 바탕의 대비(4.5 이상)를 다시 잰다. 폰은 부제가 제목에 더 붙어 있어 먼저 모자란다.
+3. 자리(`TitleArt.HOME`, `DOORS_AT`, `BOARD_AT`, `DOOR_X`, `STREET_Y`)는 `Title.gd`가 글을 놓는 데 쓰므로 바꾸지 않는다. 바꾸면 `SHOTS`의 눈과 상자도 함께 바꾼다.
+4. 벽이나 제목이 달라지면 시작 그림(`assets/splash.png`)도 다시 뽑는다. 방법은 `tools/SplashShot.gd`의 첫머리에 있다. 두 그림이 다르면 켜지는 순간에 화면이 튄다.
+5. 스킬 트리 앞에 선 요원도 같은 묶음의 `back`이다. 표지(`tools/CoverShot.gd`)는 아직 예전 그림의 재료로 그린다.
+
 ## 야외와 지하의 재질과 부품
 
 막 1의 방 열셋과 튜토리얼 방을 지을 때 쓰는 재질과 얼룩과 하늘과 부품이다. 방을 짓는 사람은 이 절만 읽고 시작하면 된다. 그림을 나누는 규칙과 합격 기준과 여럿이 나눠 짓는 규칙은 `baked_rooms.md`에 있고, 방마다의 주광원과 그 방만의 물건은 `art_direction.md` 3.1의 표에 있다.
