@@ -270,7 +270,7 @@ func on_caught() -> void:
 	_let_go(husk)
 	husk = null
 	SfxPlayer.play_at("light_clunk", boss.global_position, -6.0)
-	_say("caught", "등불에 걸렸습니다. 빛에서 벗어나십시오.", 2.4, true)
+	_say("caught", "적의 불빛에 걸렸습니다. 빛에서 벗어나십시오.", 2.4, true)
 
 # 등불에서 벗어났다. 마지막으로 보인 자리에 실루엣이 남는다. 붉은 고리가 이미 멈췄으면 그 실루엣은 보스가 바닥을
 # 친 뒤에 보인다. 곧 맞을 자리와 다음에 노릴 자리가 나란히 서 있으면 어느 쪽이 맞을 자리인지 알 수 없다.
@@ -312,7 +312,7 @@ func on_slammed(at: Vector2, hit: bool, trap: DecoyTrap) -> void:
 		if hit:
 			_say("ring", "붉은 고리가 멈추면 바로 벗어나십시오.", 2.6, true)
 		elif trap == null:
-			_say("rule", "적은 요원이 마지막으로 보인 자리를 칩니다.", 3.0)
+			_say("rule", "적은 마지막으로 본 자리를 내리칩니다.", 3.0)
 
 # 지금 실루엣이 서 있는 자리. 붉은 고리가 멈춘 실루엣도 센다. 없으면 INF 다.
 func _believed() -> Vector2:
@@ -353,9 +353,9 @@ func _crash(at: Vector2, trap: DecoyTrap) -> void:
 	if trap.kind == DecoyTrap.Kind.VENT:
 		for i in 3:
 			Fx.steam_puff(host, at + Vector2(-46.0 + 46.0 * float(i), -14.0), Vector2(-0.5 + 0.5 * float(i), -1.0).normalized(), 2.4)
-		_say("vent", "분출구에 처박혔습니다. 지금 쏘십시오.", 2.2, true)
+		_say("vent", "적이 분출구에 처박혔습니다. 지금 쏘십시오.", 2.2, true)
 	else:
-		_say("deck", "고압 전선에 걸렸습니다. 지금 쏘십시오.", 2.2, true)
+		_say("deck", "적이 고압 전선에 걸렸습니다. 지금 쏘십시오.", 2.2, true)
 	_spark_t = 0.0
 	_freeze(0.13)
 
@@ -488,7 +488,7 @@ func _point_out(key: String) -> void:
 	if best.kind == DecoyTrap.Kind.VENT:
 		_say(key, "%s 분출구 위에서 쏘고, 바로 비키십시오." % where, 3.4)
 	else:
-		_say(key, "%s 위쪽 발판에서 쏘고, 바로 비키십시오." % where, 3.4)
+		_say(key, "%s 위 발판에서 쏘고, 바로 비키십시오." % where, 3.4)
 
 # ─── 끝 ───
 
