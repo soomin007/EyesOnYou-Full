@@ -15,7 +15,7 @@ const Devices: GDScript = preload("res://tools/bake/Devices.gd")
 const Night: GDScript = preload("res://tools/bake/parts/Night.gd")
 const Street: GDScript = preload("res://tools/bake/parts/Street.gd")
 const Ruin: GDScript = preload("res://tools/bake/parts/Ruin.gd")
-const Power: GDScript = preload("res://tools/bake/parts/Power.gd")
+const PowerParts: GDScript = preload("res://tools/bake/parts/Power.gd")
 
 const ROOM: String = "substation_1"
 const LEFT: float = -900.0          # 땅을 이어 놓는 양 끝
@@ -67,7 +67,7 @@ func beams() -> Array:
 	var out: Array = []
 	for i in 3:
 		var at: Vector3 = LAMPS[i][0]
-		var one: Dictionary = {"fog_lights": [G.ONE, G.TWO, G.THREE][i], "fog": 0.0012, "behind": -6000.0, "stop": -760.0, "order": [[-360.0, 0.4], [-112.0, 0.35], [-62.0, 0.25]]}
+		var one: Dictionary = {"fog_lights": [G.ONE, G.TWO, G.THREE][i], "fog": 0.0012, "behind": -6000.0, "stop": -760.0, "order": [[-360.0, 0.4], [-112.0, 0.6]]}
 		out.append(one.merged({"name": "lamp%d" % i, "from": at, "to": LAMPS[i][1], "wide": 50.0, "soft": [14.0, 40.0, 160.0]}))
 		out.append(one.merged({"name": "halo%d" % i, "from": at - Vector3(0.0, 120.0, 0.0), "to": at, "wide": 76.0, "soft": [70.0, 14.0, 160.0], "floor": 250.0 + (at.y - 250.0) * Kit.EYE_D / (Kit.EYE_D - at.z)}))
 	return out
@@ -82,7 +82,7 @@ func build(kit: RefCounted) -> void:
 	k = kit
 	p = Parts.new(kit)
 	st = Street.new(kit)
-	w = Power.new(kit)
+	w = PowerParts.new(kit)
 	s = Night.new(kit, GROUND)
 	D = st.decks(map)
 	_sky()
@@ -163,24 +163,24 @@ func _works() -> void:
 		_window(float(e[0]), float(e[1]), float(e[2]), float(e[3]))
 	# 지붕 위의 냉각기와 난간, 피뢰침
 	for e in [[1420.0, 1500.0, 300.0, 34.0, -1740.0], [1806.0, 1866.0, 96.0, 46.0, -1700.0], [2420.0, 2520.0, 96.0, 30.0, -1720.0], [2840.0, 2960.0, -30.0, 40.0, -1640.0]]:
-		k.solid(Vector3(float(e[0]), float(e[2]) - 10.0 - float(e[3]), float(e[4]) - 60.0), Vector3(float(e[1]), float(e[2]) - 8.0, float(e[4])), Kit.M.PAINT, {"tint": Power.MAST * 0.6, "r": 1.4}, {"sides": "l"})
-	p.railing(1040.0, 1380.0, 290.0, -1706.0, 36.0, 62.0, Power.MAST * 0.5, 1.8, true)
-	p.railing(2010.0, 2380.0, 86.0, -1646.0, 36.0, 66.0, Power.MAST * 0.5, 1.8, true)
+		k.solid(Vector3(float(e[0]), float(e[2]) - 10.0 - float(e[3]), float(e[4]) - 60.0), Vector3(float(e[1]), float(e[2]) - 8.0, float(e[4])), Kit.M.PAINT, {"tint": PowerParts.MAST * 0.6, "r": 1.4}, {"sides": "l"})
+	p.railing(1040.0, 1380.0, 290.0, -1706.0, 36.0, 62.0, PowerParts.MAST * 0.5, 1.8, true)
+	p.railing(2010.0, 2380.0, 86.0, -1646.0, 36.0, 66.0, PowerParts.MAST * 0.5, 1.8, true)
 	k.card(-1690.0)
-	w.rod(Vector3(1766.0, 90.0, -1690.0), Vector3(1766.0, -40.0, -1690.0), 2.2, Power.MAST * 0.7)
+	w.rod(Vector3(1766.0, 90.0, -1690.0), Vector3(1766.0, -40.0, -1690.0), 2.2, PowerParts.MAST * 0.7)
 	k.uncard()
 	# 벽을 타고 오르는 굵은 배기관
 	for e in [[2196.0, 96.0, -1640.0, 17.0], [2246.0, 96.0, -1640.0, 11.0]]:
 		k.card(float(e[2]) + 22.0)
-		w.rod(Vector3(float(e[0]), float(e[1]) - 74.0, float(e[2]) + 22.0), Vector3(float(e[0]), GROUND, float(e[2]) + 22.0), float(e[3]), Power.MAST * 0.7)
+		w.rod(Vector3(float(e[0]), float(e[1]) - 74.0, float(e[2]) + 22.0), Vector3(float(e[0]), GROUND, float(e[2]) + 22.0), float(e[3]), PowerParts.MAST * 0.7)
 		k.uncard()
 
 func _window(x: float, y: float, z: float, power: float) -> void:
 	k.card(z + 1.5)
-	k.block(Vector3(x - 24.0, y - 18.0, z), Vector3(x + 24.0, y + 18.0, z + 1.0), Kit.M.PAINT, {"tint": Power.MAST * 0.6})
-	k.block(Vector3(x - 21.5, y - 15.5, z + 0.6), Vector3(x + 21.5, y + 15.5, z + 1.4), Kit.M.GLOW, {"tint": Power.TUBE, "b": Vector4(power, 0.0, 0.0, 0.0)})
+	k.block(Vector3(x - 24.0, y - 18.0, z), Vector3(x + 24.0, y + 18.0, z + 1.0), Kit.M.PAINT, {"tint": PowerParts.MAST * 0.6})
+	k.block(Vector3(x - 21.5, y - 15.5, z + 0.6), Vector3(x + 21.5, y + 15.5, z + 1.4), Kit.M.GLOW, {"tint": PowerParts.TUBE, "b": Vector4(power, 0.0, 0.0, 0.0)})
 	for e in [-7.0, 7.0]:
-		k.block(Vector3(x + float(e) - 1.0, y - 15.5, z + 1.2), Vector3(x + float(e) + 1.0, y + 15.5, z + 2.0), Kit.M.PAINT, {"tint": Power.MAST * 0.6})
+		k.block(Vector3(x + float(e) - 1.0, y - 15.5, z + 1.2), Vector3(x + float(e) + 1.0, y + 15.5, z + 2.0), Kit.M.PAINT, {"tint": PowerParts.MAST * 0.6})
 	k.uncard()
 
 # ── 방화벽 ─────────────────────────────────────────────────
@@ -213,11 +213,11 @@ func _one() -> void:
 
 func _two() -> void:
 	_pit(1084.0, 1628.0, -78.0, -360.0)
-	w.transformer(1140.0, 1580.0, 392.0, GROUND, -126.0, -306.0, {"ribs": [1166.0, 1218.0, 1290.0, 1346.0, 1428.0, 1496.0, 1558.0], "box": [1236.0, 1282.0], "ladder": 1392.0, "low": [1512.0, 1528.0, 1544.0], "tint": Power.CASE * 1.04})
+	w.transformer(1140.0, 1580.0, 392.0, GROUND, -126.0, -306.0, {"ribs": [1166.0, 1218.0, 1290.0, 1346.0, 1428.0, 1496.0, 1558.0], "box": [1236.0, 1282.0], "ladder": 1392.0, "low": [1512.0, 1528.0, 1544.0], "tint": PowerParts.CASE * 1.04})
 	w.radiator(966.0, 1096.0, 380.0, 572.0, -140.0, -250.0, {"pitch": 6.4, "legs": GROUND})
 	for y in [398.0, 552.0]:      # 방열기와 몸통을 잇는 기름관
-		w.run([Vector3(1090.0, float(y), -196.0), Vector3(1146.0, float(y), -196.0)], 7.0, {"tint": Power.CASE * 0.8})
-		w.collar(Vector3(1118.0, float(y), -196.0), 7.0, Vector3.RIGHT, Power.MAST)
+		w.run([Vector3(1090.0, float(y), -196.0), Vector3(1146.0, float(y), -196.0)], 7.0, {"tint": PowerParts.CASE * 0.8})
+		w.collar(Vector3(1118.0, float(y), -196.0), 7.0, Vector3.RIGHT, PowerParts.MAST)
 	w.oil_drum(1146.0, 1322.0, 338.0, -262.0, 25.0, 392.0, 1306.0)
 	k.letters("t2", Vector3(1318.0, 452.0, -126.0), 38.0, Kit.F.WALL, WHITEWASH, 0.84)
 	tips.append([w.bushing(Vector3(1376.0, 392.0, -206.0), -12.0, 96.0, 12.6, true), w.bushing(Vector3(1452.0, 392.0, -206.0), 0.0, 96.0, 12.6, true), w.bushing(Vector3(1530.0, 392.0, -206.0), 12.0, 96.0, 12.6, true)])
@@ -227,11 +227,11 @@ func _two() -> void:
 
 func _three() -> void:
 	_pit(1846.0, 2640.0, -80.0, -440.0)
-	w.transformer(2022.0, 2566.0, 352.0, GROUND, -132.0, -372.0, {"ribs": [2046.0, 2102.0, 2182.0, 2238.0, 2320.0, 2372.0, 2446.0, 2526.0], "box": [2262.0, 2314.0], "ladder": 2408.0, "tint": Power.CASE * 1.08})
+	w.transformer(2022.0, 2566.0, 352.0, GROUND, -132.0, -372.0, {"ribs": [2046.0, 2102.0, 2182.0, 2238.0, 2320.0, 2372.0, 2446.0, 2526.0], "box": [2262.0, 2314.0], "ladder": 2408.0, "tint": PowerParts.CASE * 1.08})
 	for e in [[1856.0, 1922.0], [1932.0, 1998.0]]:
 		w.radiator(float(e[0]), float(e[1]), 330.0, 574.0, -140.0, -290.0, {"pitch": 7.2, "legs": GROUND})
 	for y in [352.0, 552.0]:
-		w.run([Vector3(1990.0, float(y), -214.0), Vector3(2030.0, float(y), -214.0)], 9.0, {"tint": Power.CASE * 0.8})
+		w.run([Vector3(1990.0, float(y), -214.0), Vector3(2030.0, float(y), -214.0)], 9.0, {"tint": PowerParts.CASE * 0.8})
 	w.oil_drum(2392.0, 2594.0, 282.0, -322.0, 32.0, 352.0, 2412.0)
 	k.letters("t3", Vector3(2279.0, 436.0, -132.0), 50.0, Kit.F.WALL, WHITEWASH, 0.84)
 	tips.append([w.bushing(Vector3(2084.0, 352.0, -236.0), -13.0, 128.0, 16.4, true), w.bushing(Vector3(2188.0, 352.0, -236.0), 0.0, 128.0, 16.4, true), w.bushing(Vector3(2292.0, 352.0, -236.0), 13.0, 128.0, 16.4, true)])
@@ -258,8 +258,8 @@ func _bus() -> void:
 		w.wire(two, end, 30.0, 2.4, 10.0)
 		var a: Vector3 = tips[0][i]
 		var b: Vector3 = tips[1][i]
-		w.wire(Power.on_wire(from, one, 44.0, a.x) + Vector3(0.0, 5.0, 0.0), a, 4.0, 2.0)
-		w.wire(Power.on_wire(one, two, 58.0, b.x) + Vector3(0.0, 5.0, 0.0), b, 4.0, 2.1)
+		w.wire(PowerParts.on_wire(from, one, 44.0, a.x) + Vector3(0.0, 5.0, 0.0), a, 4.0, 2.0)
+		w.wire(PowerParts.on_wire(one, two, 58.0, b.x) + Vector3(0.0, 5.0, 0.0), b, 4.0, 2.1)
 
 # ── 시설 본체와 나가는 문 ─────────────────────────────────────
 
@@ -276,21 +276,21 @@ func _home() -> void:
 	k.close()
 	# 제어실의 창. 천장 등 두 줄과 배전반의 윗부분이 들여다보인다. 다음 방에서는 이 창으로 이 마당을 내다본다
 	k.card(FRONT - 14.0)
-	k.block(Vector3(PANE.position.x - 14.0, PANE.position.y - 14.0, FRONT - 18.0), Vector3(PANE.end.x + 14.0, PANE.end.y + 14.0, FRONT - 17.0), Kit.M.GLOW, {"tint": Power.TUBE, "b": Vector4(0.10, 0.0, 0.0, 0.0)})      # 구멍보다 넓어야 비껴 볼 때 뒤가 비치지 않는다
+	k.block(Vector3(PANE.position.x - 14.0, PANE.position.y - 14.0, FRONT - 18.0), Vector3(PANE.end.x + 14.0, PANE.end.y + 14.0, FRONT - 17.0), Kit.M.GLOW, {"tint": PowerParts.TUBE, "b": Vector4(0.10, 0.0, 0.0, 0.0)})      # 구멍보다 넓어야 비껴 볼 때 뒤가 비치지 않는다
 	for e in [[8.0, 84.0, 9.0], [62.0, 126.0, 15.0]]:
-		k.block(Vector3(PANE.position.x + float(e[0]), PANE.position.y + float(e[2]), FRONT - 17.0), Vector3(PANE.position.x + float(e[1]), PANE.position.y + float(e[2]) + 2.2, FRONT - 16.4), Kit.M.GLOW, {"tint": Power.TUBE, "b": Vector4(1.6, 0.0, 0.0, 0.0)})
+		k.block(Vector3(PANE.position.x + float(e[0]), PANE.position.y + float(e[2]), FRONT - 17.0), Vector3(PANE.position.x + float(e[1]), PANE.position.y + float(e[2]) + 2.2, FRONT - 16.4), Kit.M.GLOW, {"tint": PowerParts.TUBE, "b": Vector4(1.6, 0.0, 0.0, 0.0)})
 	for e in [[-14.0, 61.0, 31.0], [66.0, 146.0, 28.0]]:
-		p.plate(Vector3(PANE.position.x + float(e[0]), PANE.position.y + float(e[2]), FRONT - 16.6), Vector3(PANE.position.x + float(e[1]), PANE.end.y + 14.0, FRONT - 16.0), Power.MAST * 0.5)
+		p.plate(Vector3(PANE.position.x + float(e[0]), PANE.position.y + float(e[2]), FRONT - 16.6), Vector3(PANE.position.x + float(e[1]), PANE.end.y + 14.0, FRONT - 16.0), PowerParts.MAST * 0.5)
 	for x in [PANE.position.x, PANE.position.x + 43.0, PANE.position.x + 87.0, PANE.end.x - 3.0]:
-		p.plate(Vector3(float(x), PANE.position.y, FRONT - 15.0), Vector3(float(x) + 3.0, PANE.end.y, FRONT - 11.0), Power.MAST * 0.7)
+		p.plate(Vector3(float(x), PANE.position.y, FRONT - 15.0), Vector3(float(x) + 3.0, PANE.end.y, FRONT - 11.0), PowerParts.MAST * 0.7)
 	for y in [PANE.position.y, PANE.end.y - 3.0]:
-		p.plate(Vector3(PANE.position.x, float(y), FRONT - 15.0), Vector3(PANE.end.x, float(y) + 3.0, FRONT - 11.0), Power.MAST * 0.7)
+		p.plate(Vector3(PANE.position.x, float(y), FRONT - 15.0), Vector3(PANE.end.x, float(y) + 3.0, FRONT - 11.0), PowerParts.MAST * 0.7)
 	k.uncard()
 	k.card(FRONT + 2.0)
 	for e in [[-5.0, -5.0, 137.0, 0.0], [-5.0, 60.0, 137.0, 65.0], [-5.0, 0.0, 0.0, 60.0], [132.0, 0.0, 137.0, 60.0]]:
-		p.plate(Vector3(PANE.position.x + float(e[0]), PANE.position.y + float(e[1]), FRONT), Vector3(PANE.position.x + float(e[2]), PANE.position.y + float(e[3]), FRONT + 2.0), Power.MAST * 0.8)
+		p.plate(Vector3(PANE.position.x + float(e[0]), PANE.position.y + float(e[1]), FRONT), Vector3(PANE.position.x + float(e[2]), PANE.position.y + float(e[3]), FRONT + 2.0), PowerParts.MAST * 0.8)
 	k.uncard()
-	k.rect_light(Vector3(PANE.get_center().x, PANE.get_center().y, FRONT - 8.0), Vector3(62.0, 0.0, 0.0), Vector3(0.0, 26.0, 0.0), Vector3(0.0, 0.25, 1.0).normalized(), Power.WHITE, 2.4, 60.0, 88.0, G.HOME)
+	k.rect_light(Vector3(PANE.get_center().x, PANE.get_center().y, FRONT - 8.0), Vector3(62.0, 0.0, 0.0), Vector3(0.0, 26.0, 0.0), Vector3(0.0, 0.25, 1.0).normalized(), PowerParts.WHITE, 2.4, 60.0, 88.0, G.HOME)
 	var dev: RefCounted = Devices.new(k)
 	dev.base = floor_
 	dev.group = G.DOOR
@@ -342,12 +342,12 @@ func _lights() -> void:
 	for i in 3:
 		var at: Vector3 = LAMPS[i][0]
 		var top: float = float(FIRE[i][2])
-		p.flood(at, LAMPS[i][1], [Vector2(34.0, 24.0), Vector2(52.0, 34.0), Vector2(46.0, 30.0)][i], float(LAMPS[i][2]), [24.0, 34.0, 34.0][i], [43.0, 58.0, 58.0][i], [G.ONE, G.TWO, G.THREE][i], Power.WHITE, Power.MAST)
+		p.flood(at, LAMPS[i][1], [Vector2(34.0, 24.0), Vector2(52.0, 34.0), Vector2(46.0, 30.0)][i], float(LAMPS[i][2]), [24.0, 34.0, 34.0][i], [43.0, 58.0, 58.0][i], [G.ONE, G.TWO, G.THREE][i], PowerParts.WHITE, PowerParts.MAST)
 		var foot: float = float(FIRE[i][0]) + 12.0
-		w.rod(Vector3(foot, top + 1.0, at.z), Vector3(foot, at.y - 12.0, at.z), 2.4, Power.MAST)
-		w.rod(Vector3(foot, at.y - 12.0, at.z), Vector3(at.x + 12.0, at.y - 12.0, at.z), 2.4, Power.MAST)
+		w.rod(Vector3(foot, top + 1.0, at.z), Vector3(foot, at.y - 12.0, at.z), 2.4, PowerParts.MAST)
+		w.rod(Vector3(foot, at.y - 12.0, at.z), Vector3(at.x + 12.0, at.y - 12.0, at.z), 2.4, PowerParts.MAST)
 	# 첫째 등에서 옆으로 번지는 몫. 넓은 면에서 나오게 해서 기름통의 그림자가 왼쪽 벽에 또렷이 맺히지 않는다. 또렷하면 사람의 머리와 어깨로 보인다
-	k.rect_light(Vector3(842.0, 318.0, -100.0), Vector3(0.0, 0.0, 96.0), Vector3(0.0, 92.0, 0.0), Vector3(-0.97, 0.24, -0.05).normalized(), Power.WHITE, 8.5, 40.0, 66.0, G.SOFT)
+	k.rect_light(Vector3(842.0, 318.0, -100.0), Vector3(0.0, 0.0, 96.0), Vector3(0.0, 92.0, 0.0), Vector3(-0.97, 0.24, -0.05).normalized(), PowerParts.WHITE, 8.5, 40.0, 66.0, G.SOFT)
 	# 마지막 발판 밑의 형광등. 방화벽과 시설 본체 사이의 그늘에서 바닥만 밝힌다
-	p.tube(Vector3(3000.0, D[7].z + 20.0, -30.0), 34.0, 60.0, G.HOME, Power.WHITE)
-	st.wall_lamp(Vector3(3408.0, 300.0, FRONT), 40.0, {"power": 420.0, "col": Power.WHITE, "glass": Power.TUBE, "group": G.HOME, "yaw": 20.0, "feed": 30.0, "tint": Power.MAST})
+	p.tube(Vector3(3000.0, D[7].z + 20.0, -30.0), 34.0, 60.0, G.HOME, PowerParts.WHITE)
+	st.wall_lamp(Vector3(3408.0, 300.0, FRONT), 40.0, {"power": 420.0, "col": PowerParts.WHITE, "glass": PowerParts.TUBE, "group": G.HOME, "yaw": 20.0, "feed": 30.0, "tint": PowerParts.MAST})

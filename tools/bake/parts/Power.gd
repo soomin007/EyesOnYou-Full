@@ -2,7 +2,8 @@ extends "res://tools/bake/parts/Common.gd"
 
 # 막 2 변전소의 부품. 전기가 흐르는 길을 따라 놓는다.
 # 송전탑에서 온 전선이 철구에 걸려 내려오고, 단로기와 차단기와 변류기를 지나 벽을 뚫고 변압기로 간다.
-#     var w: RefCounted = Power.new(kit)
+#     const PowerParts: GDScript = preload("res://tools/bake/parts/Power.gd")      # 옛 그림의 방(scripts/gfx/rooms/Power.gd)이 Power 라는 이름을 쓰고 있어서 다르게 부른다
+#     var w: RefCounted = PowerParts.new(kit)
 #
 # 치수의 근거: 154 kV 를 공기로 절연하는 옥외 변전소다. 상과 상 사이는 2.7 m, 애자는 2 m 안팎, 철구는 15 m 다. 1 m 는 32px 이다.
 # 전기가 흐르는 쇠와 땅에 닿은 쇠 사이에는 언제나 애자가 하나 있다. 전선은 단자에서 단자로만 간다.
@@ -167,6 +168,7 @@ func table(x0: float, x1: float, y: float, foot: float, rows: Array, legs: Array
 			p.beam(Vector3(x0 + 4.0, y + 9.0, float(z)), Vector3(x1 - 4.0, y + 9.0, float(z)), 5.0, 7.0, MAST * 0.8, 0.4, 90.0)
 	for z in rows:
 		k.solid(Vector3(x0 + 4.0, y - 5.0, float(z) - 8.0), Vector3(x1 - 4.0, y + 2.0, float(z) + 8.0), Kit.M.PAINT, {"tint": MAST * 0.62, "wear": 0.3, "r": 0.5, "b": Vector4(0.7, 0.0, 0.0, 1.0)}, {"sides": "t"})
+		k.block(Vector3(x0 + 4.0, y - 7.6, float(z) + 7.0), Vector3(x1 - 4.0, y - 4.6, float(z) + 8.4), Kit.M.PAINT, {"tint": MAST * 0.5, "wear": 0.0, "r": 0.3, "b": Vector4(0.7, 0.0, 0.0, 1.0)})      # ㄷ자 강의 앞 날개. 보의 윗면이 등을 되비쳐 밟는 턱처럼 희어지므로 보는 쪽에서 가린다
 	for e in legs:
 		var x: float = float(e)
 		bar(Vector3(x, y + 9.0, NEAR), Vector3(x, y + 9.0, back), 3.4, 6.0, MAST * 0.7)
@@ -290,7 +292,7 @@ func through(x: float, y: float, z: float, long_: float, r: float, dir: float = 
 # ── 땅 밑 ──────────────────────────────────────────────────
 
 # 전선을 모아 보내는 홈. 앞이 잘려 속이 보인다. 뒷벽에 박은 받침마다 전선이 층층이 얹혀 있다. y 는 밟는 윗면, z 는 바닥 앞 끝의 깊이다.
-# 돌려주는 것은 홈의 밑바닥판 아랫면의 높이다. o: deep(홈의 깊이 58), many(층마다 전선의 수의 배열), fat(전선 굵기의 배율 1), walls(홈을 막은 벽의 x 들)
+# 돌려주는 것은 홈의 밑바닥판 아랫면의 높이다. o: deep(홈의 깊이 58), many(층마다 전선의 수의 배열), fat(전선 굵기의 배율 1), walls(홈을 막은 벽의 x 들), split(참이면 앞의 케이블과 뒤의 케이블을 두 장에 나눠 담는다. 깊은 홈에 쓴다)
 func trough(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> float:
 	var deep: float = float(o.get("deep", 58.0))
 	var top: float = y + 9.0
@@ -429,16 +431,24 @@ func transformer(x0: float, x1: float, top: float, foot: float, z1: float, z0: f
 	if o.has("box"):
 		var b: Array = o["box"]
 		p.cabinet(Vector3(float(b[0]), foot - 104.0, z1 + 2.0), Vector3(float(b[1]), foot - 44.0, z1 + 24.0), tint * 0.82)
+		_hood(float(b[0]), float(b[1]), foot - 104.0, z1 + 2.0, z1 + 24.0)
 	if o.has("ladder"):
 		p.ladder(float(o["ladder"]), top - 26.0, foot - 12.0, z1 + 12.0, 8.0, MAST)
 	if o.has("low"):
 		var low: Array = o["low"]
 		k.solid(Vector3(float(low[0]) - 13.0, top + 34.0, z1), Vector3(float(low[-1]) + 13.0, top + 74.0, z1 + 24.0), Kit.M.PAINT, {"tint": tint * 0.7, "wear": 0.5, "r": 1.0, "b": Vector4(0.9, 0.0, 0.0, 0.0)}, {"sides": "lr"})
+		_hood(float(low[0]) - 13.0, float(low[-1]) + 13.0, top + 34.0, z1, z1 + 24.0)
 		k.card(z1 + 13.0)
 		for e in low:
 			rod(Vector3(float(e), top + 74.0, z1 + 13.0), Vector3(float(e), top + 80.0, z1 + 13.0), 6.4, MAST)
 			rod(Vector3(float(e), top + 78.0, z1 + 13.0), Vector3(float(e), foot - 7.0, z1 + 13.0), 4.4, Color(0.026, 0.027, 0.027), Kit.M.RUBBER)
 		k.uncard()
+
+# 바로 앞에 지은 함의 윗면을 덮는 검은 빗물막이. 없으면 윗면에 앉은 먼지가 등을 받아, 발판 밑에 매달린 함이 딛고 오를 턱처럼 보인다.
+func _hood(x0: float, x1: float, y: float, z0: float, z1: float) -> void:
+	k.reopen(k.masses.size() - 1)
+	k.block(Vector3(x0 - 0.4, y - 0.8, z0), Vector3(x1 + 0.4, y + 1.8, z1 + 1.2), Kit.M.PAINT, {"tint": MAST * 0.5, "wear": 0.0, "r": 0.4, "b": Vector4(0.4, 0.0, 0.0, 1.0)})
+	k.close()
 
 # 변압기와 변압기 사이의 방화벽. 앞뒤로 길게 서고, 카메라가 지나가면 양옆의 면이 차례로 드러난다.
 func firewall(x0: float, x1: float, top: float, foot: float, z1: float, z0: float, seed_: int) -> void:
@@ -522,6 +532,7 @@ func switchgear(xs: Array, top: float, foot: float, z1: float, z0: float, kinds:
 	k.mass(Vector3(a0, top, z0), Vector3(b0, foot, z1), {"sides": str(o.get("sides", "lrt")), "tol": 5.0})
 	k.block(Vector3(a0, top, z0), Vector3(b0, foot - 6.0, z1 - 2.6), Kit.M.PAINT, {"tint": tint * 0.42, "wear": 0.2, "r": 1.0, "b": Vector4(0.8, 0.0, 0.0, 1.0)})
 	k.block(Vector3(a0 + 1.0, foot - 7.0, z0), Vector3(b0 - 1.0, foot + 0.6, z1 - 5.0), Kit.M.PAINT, {"tint": DEEP, "wear": 0.5})
+	k.block(Vector3(a0 - 0.4, top - 0.6, z1 - 12.0), Vector3(b0 + 0.4, top + 1.6, z1 + 0.6), Kit.M.PAINT, {"tint": tint * 0.38, "wear": 0.0, "r": 0.4, "b": Vector4(0.4, 0.0, 0.0, 1.0)})      # 앞 윗모서리의 검은 덮개. 없으면 문짝의 윗날이 등을 받아 밟는 턱처럼 밝은 줄이 된다
 	for i in xs.size() - 1:
 		var a: float = float(xs[i]) + 0.8
 		var b: float = float(xs[i + 1]) - 0.8
@@ -631,6 +642,7 @@ func downpour(from: float, y: float, foot: float, z: float, wall: float, lines: 
 
 # 케이블 칸의 문을 열어 둔 배전반 한 칸. 문이 열리면 켜지는 작은 등이 윗테 뒤에 있고, 바닥에서 올라온 케이블이 두 줄의 단자에 나뉘어 물려 있다.
 # x0 과 x1 은 열린 칸, y 는 열린 데의 위 끝, leaf 는 옆 칸의 앞에 젖혀 붙은 문짝의 오른쪽 끝이다. 양옆의 속벽은 이웃한 배전반의 옆면이 맡는다.
+# o: lines([바닥에서의 x, 단자에서의 x, 굵기, 단자의 줄 0 이나 1] 의 배열), power(속의 등 2), group, tint
 func opened(x0: float, x1: float, top: float, y: float, foot: float, z1: float, z0: float, leaf: float, o: Dictionary = {}) -> void:
 	var tint: Color = o.get("tint", CASE * 0.9)
 	var d: RandomNumberGenerator = dice(Vector3(x0, y, z1))

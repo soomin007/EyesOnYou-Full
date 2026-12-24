@@ -150,6 +150,7 @@ python tools/bake/bake.py seams freight_lift_0                           # 게�
 | `tools/bake/parts/Ruin.gd` | 철거 현장 |
 | `tools/bake/parts/Drill.gd` | 훈련장 |
 | `tools/bake/parts/Cool.gd` | 막 2의 냉각동과 응축실. `Common.gd`를 물려받는다. |
+| `tools/bake/parts/Power.gd` | 막 2의 변전소. 옥외의 고압 설비와 실내의 배전 설비가 들어 있고 `Common.gd`를 물려받는다. |
 | `tools/bake/parts/Night.gd` | 밤하늘과 먼 풍경 |
 | `tools/bake/gl/matter_street.comp`, `shape_street.comp` | 위의 부품이 쓰는 재질과 도형의 계산. 이 재질을 하나라도 쓴 방만 이 셰이더로 굽는다. |
 | `tools/bake/start_room.py` | 이 절에 적힌 토막으로 방의 첫 모습을 만든다. |
@@ -566,6 +567,23 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 | `tower(x0, x1, y0, foot, z0, z1, 칸, 색)`, `undercroft(map, 등, 채움 빛, {piers, lamps, valves})` | 먼 마당의 냉각탑, 바닥 밑의 통로 |
 
 발판과 다리의 밑은 `Cool.SOLE`(0.7px)만큼 바닥에서 띄우고, 천장에 매단 것은 천장에서 그만큼 내린다. 바닥 속으로 묻으면 두 그림이 서로를 꿰뚫어 잘게 나뉜다. 바닥 밑은 세 방이 모두 다르다. 새 방을 지을 때 `undercroft`, `culvert`, `sump` 가운데 앞뒤 방과 다른 것을 고른다.
+
+**변전소(`Power.gd`)**
+
+전선은 어디서 와서 어디로 가는지 눈으로 따라갈 수 있어야 하고, 전기가 흐르는 것은 모두 애자가 받친다. 설비를 짓는 함수가 단자의 자리를 돌려주므로 전선을 거기에 잇는다. 방 파일에서는 `const PowerParts: GDScript = preload("res://tools/bake/parts/Power.gd")`로 부른다. 옛 그림의 방이 `Power`라는 이름을 이미 쓰고 있다. 등의 색은 `PowerParts.WHITE`와 `PowerParts.TUBE`, 설비의 칠은 `CASE`, 철골은 `MAST`, 자기는 `GLAZE`다. 번쩍이는 것과 신호의 색은 게임의 장치만 쓴다.
+
+| 부르는 법 | 무엇 |
+|---|---|
+| `insulator(a, b, r, {to, pitch})`, `hang(걸이, 원반 수)`, `strain(a, 전선 쪽, 원반 수)` | 세워 쓰는 애자, 매달린 애자 줄, 전선을 당겨 잡는 애자 줄 |
+| `wire(a, b, 처짐, r, 두 가닥의 사이)`, `on_wire(a, b, 처짐, x)`, `span(a, b, 처짐, r, 안개)`, `lay(점들, r, 땅의 덩어리)` | 단자와 단자 사이의 전선, 그 전선 위의 한 점, 송전탑 사이의 먼 전선, 땅을 기는 케이블 |
+| `mast(x, y0, y1, z, 반 폭, 칸)`, `gantry(다리의 x들, z, top, foot, {beam, spikes})` | 엇살로 엮은 기둥, 문형 철구 |
+| `table(x0, x1, y, foot, 설비의 깊이들, 다리의 x들, 종류)`, `perch(x, top, foot, z)`, `control(x0, x1, foot, z, 높이, 축이 닿는 높이)` | 앞쪽이 점검 발판인 설비 가대, 설비 하나를 올리는 받침, 조작함 |
+| `disconnector(xa, xb, y, z, h, r)`, `breaker(x, y, z, 크기)`, `meter(x, y, z, 크기)`, `prop(x, y, z, top, r)`, `through(벽의 x, y, z, 길이, r, 쪽)` | 단로기, 차단기, 변류기, 도체를 받치는 애자, 벽을 뚫고 나온 부싱 |
+| `transformer(x0, x1, top, foot, z1, z0, {ribs, box, ladder, low})`, `radiator(x0, x1, y0, y1, z1, z0, {legs})`, `bushing(자리, 기울기, 길이, r)`, `oil_drum(x0, x1, y, z, r, 몸통의 윗면, 관의 x)`, `firewall(x0, x1, top, foot, z1, z0, 씨앗)` | 변압기의 몸통, 방열기, 부싱, 기름통, 방화벽 |
+| `gallery(x0, x1, y, 받침의 x들, 박힌 깊이)`, `wing(x0, x1, y, 벽의 x, 쪽)`, `bench(x0, x1, y, 배전반의 앞면, 까치발의 x들)` | 몸통이나 벽에 매인 발판, 벽의 옆면에서 내민 발판, 배전반 위에 얹은 발판 |
+| `bus_duct(x0, x1, y0, y1, z1, z0, foot, 기둥의 x들)`, `trough(x0, x1, y, 바닥 앞 끝의 z, {deep, many, fat, walls, split})` | 저압 모선의 덕트, 케이블이 층층이 얹힌 바닥 밑의 통로. 통로가 깊으면 `split`을 켜서 앞뒤 두 장에 담는다 |
+| `switchgear(칸의 경계들, top, foot, z1, z0, 칸마다의 글자, {glow, spill, group})`, `opened(x0, x1, top, 열린 데의 위, foot, z1, z0, 문짝의 끝, {lines, power, group})` | 배전반 한 묶음과, 케이블 칸의 문을 열어 둔 한 칸. 글자는 `w` 계기 창, `g` 둥근 계기, `p` 표시등, `v` 바람구멍, `n` 빈 칸이다 |
+| `tray(x0, x1, 밑면, z1, z0, 케이블들, 봉의 x들, 천장)`, `downpour(시작 x, 선반의 밑면, foot, z, 벽, 케이블들, 가로대들)` | 천장 밑의 케이블 선반, 선반에서 수직구로 쏟아지는 케이블 |
 
 **밤하늘과 먼 풍경(`Night.gd`)**
 

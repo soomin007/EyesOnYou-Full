@@ -16,7 +16,7 @@ const Devices: GDScript = preload("res://tools/bake/Devices.gd")
 const Night: GDScript = preload("res://tools/bake/parts/Night.gd")
 const Street: GDScript = preload("res://tools/bake/parts/Street.gd")
 const Ruin: GDScript = preload("res://tools/bake/parts/Ruin.gd")
-const Power: GDScript = preload("res://tools/bake/parts/Power.gd")
+const PowerParts: GDScript = preload("res://tools/bake/parts/Power.gd")
 
 const ROOM: String = "substation_0"
 const LEFT: float = -900.0          # 땅을 이어 놓는 양 끝
@@ -39,7 +39,7 @@ const SPUR: Array[float] = [740.0, 915.0, 1090.0]      # 둘째 회선
 const ROAD := Vector2(1500.0, 1604.0)      # 점검 도로의 양옆
 const HUT := Vector2(1470.0, 1800.0)       # 보호 계전기실의 양옆
 
-const ORDER: Array = [[-990.0, 0.34], [-640.0, 0.30], [-340.0, 0.26], [-64.0, 0.10]]      # 안개의 빛을 설비의 줄 사이에 나누어 넣는 몫
+const ORDER: Array = [[-990.0, 0.34], [-640.0, 0.30], [-340.0, 0.36]]      # 안개의 빛을 설비의 줄 사이에 나누어 넣는 몫
 
 # 빛 묶음(비트)
 enum G { KEY = 1, WALL = 2, SKY = 8, DOOR = 16, EARTH = 32, BACK = 64 }
@@ -90,7 +90,7 @@ func build(kit: RefCounted) -> void:
 	k = kit
 	p = Parts.new(kit)
 	st = Street.new(kit)
-	w = Power.new(kit)
+	w = PowerParts.new(kit)
 	s = Night.new(kit, GROUND)
 	D = st.decks(map)
 	_sky()
@@ -193,8 +193,8 @@ func _fence() -> void:
 		k.bar(Kit.S.CYL, Vector3(GATE, GROUND - float(y), -62.0), Vector3(GATE, GROUND - float(y), REAR), 0.6, 0.6, Kit.M.GALV, metal)
 	k.unfold()
 	var was: int = k._p.size()
-	st.post(GATE, GROUND - 98.0, GROUND, -58.0, 3.6, Power.MAST)
-	st.base(Vector3(GATE, GROUND, -58.0), 7.0, Power.MAST)
+	st.post(GATE, GROUND - 98.0, GROUND, -58.0, 3.6, PowerParts.MAST)
+	st.base(Vector3(GATE, GROUND, -58.0), 7.0, PowerParts.MAST)
 	st.settle(was)
 	k.zone = "mid"
 	st.fence(GATE, 3300.0, GROUND, REAR + 8.0, {"coil": false, "side": -1.0})
@@ -206,13 +206,13 @@ func _rear() -> void:
 	w.gantry([120.0, 600.0, 1240.0], DEEP, BEAM, GROUND, {"bold": 1.3, "spikes": [[600.0, 62.0], [1240.0, 74.0]]})
 	for x in LINE + SPUR:
 		w.strain(Vector3(float(x), BEAM + 28.0, DEEP - 18.0), Vector3(float(x), BEAM + 40.0, DEEP - 120.0), 11, 5.6)
-	p.flood(LAMP, LAMP_TO, Vector2(52.0, 34.0), 800.0, 40.0, 64.0, G.KEY, Power.WHITE, Power.MAST)
+	p.flood(LAMP, LAMP_TO, Vector2(52.0, 34.0), 800.0, 40.0, 64.0, G.KEY, PowerParts.WHITE, PowerParts.MAST)
 	k.card(LAMP.z)
-	k.block(Vector3(LAMP.x - 34.0, LAMP.y - 26.0, LAMP.z - 16.0), Vector3(LAMP.x + 34.0, LAMP.y - 22.0, LAMP.z - 8.0), Kit.M.PAINT, {"tint": Power.MAST})
+	k.block(Vector3(LAMP.x - 34.0, LAMP.y - 26.0, LAMP.z - 16.0), Vector3(LAMP.x + 34.0, LAMP.y - 22.0, LAMP.z - 8.0), Kit.M.PAINT, {"tint": PowerParts.MAST})
 	k.uncard()
-	p.flood(SIDE, SIDE_TO, Vector2(38.0, 26.0), 340.0, 36.0, 60.0, G.BACK, Power.WHITE, Power.MAST)
+	p.flood(SIDE, SIDE_TO, Vector2(38.0, 26.0), 340.0, 36.0, 60.0, G.BACK, PowerParts.WHITE, PowerParts.MAST)
 	k.card(SIDE.z)
-	k.block(Vector3(SIDE.x - 27.0, SIDE.y - 20.0, SIDE.z - 16.0), Vector3(SIDE.x + 27.0, SIDE.y - 17.0, SIDE.z - 8.0), Kit.M.PAINT, {"tint": Power.MAST})
+	k.block(Vector3(SIDE.x - 27.0, SIDE.y - 20.0, SIDE.z - 16.0), Vector3(SIDE.x + 27.0, SIDE.y - 17.0, SIDE.z - 8.0), Kit.M.PAINT, {"tint": PowerParts.MAST})
 	k.uncard()
 
 # ── 마당의 설비. 요원이 가지 않는 뒤쪽이다 ─────────────────────
@@ -255,7 +255,7 @@ func _yard() -> void:
 			w.perch(float(x), 520.0, GROUND, z, 5.0)
 			w.prop(float(x), 520.0, z, BUS_Y + 3.0, 9.0)
 		k.card(z)
-		w.rod(Vector3(196.0, BUS_Y, z), Vector3(WALL - 90.0, BUS_Y, z), 3.6, Power.ALU)
+		w.rod(Vector3(196.0, BUS_Y, z), Vector3(WALL - 90.0, BUS_Y, z), 3.6, PowerParts.ALU)
 		k.uncard()
 		w.through(WALL, BUS_Y, z, 82.0, 14.0)
 	_hut()
@@ -268,13 +268,13 @@ func _hut() -> void:
 	k.solid(Vector3(HUT.x, GROUND - HIGH, Z - 190.0), Vector3(HUT.y, GROUND, Z), Kit.M.CONCRETE, skin, {"sides": "lr"})
 	k.solid(Vector3(HUT.x - 12.0, GROUND - HIGH - 9.0, Z - 200.0), Vector3(HUT.y + 12.0, GROUND - HIGH, Z + 16.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.42, "r": 1.0, "b": Vector4(0.0, 0.0, 0.9, 0.6)}, {"sides": "tlr"})
 	k.card(Z + 2.0)
-	p.plate(Vector3(1534.0, GROUND - 72.0, Z), Vector3(1570.0, GROUND, Z + 2.0), Power.CASE * 0.8)
+	p.plate(Vector3(1534.0, GROUND - 72.0, Z), Vector3(1570.0, GROUND, Z + 2.0), PowerParts.CASE * 0.8)
 	for x in [1622.0, 1696.0]:
-		k.block(Vector3(float(x) - 25.0, GROUND - 78.0, Z), Vector3(float(x) + 25.0, GROUND - 46.0, Z + 1.0), Kit.M.PAINT, {"tint": Power.MAST})
-		k.block(Vector3(float(x) - 22.0, GROUND - 75.0, Z + 0.6), Vector3(float(x) + 22.0, GROUND - 49.0, Z + 1.6), Kit.M.GLOW, {"tint": Power.TUBE, "b": Vector4(0.34 if x < 1650.0 else 0.12, 0.0, 0.0, 0.0)})
-		k.block(Vector3(float(x) - 1.0, GROUND - 75.0, Z + 1.4), Vector3(float(x) + 1.0, GROUND - 49.0, Z + 2.2), Kit.M.PAINT, {"tint": Power.MAST})
+		k.block(Vector3(float(x) - 25.0, GROUND - 78.0, Z), Vector3(float(x) + 25.0, GROUND - 46.0, Z + 1.0), Kit.M.PAINT, {"tint": PowerParts.MAST})
+		k.block(Vector3(float(x) - 22.0, GROUND - 75.0, Z + 0.6), Vector3(float(x) + 22.0, GROUND - 49.0, Z + 1.6), Kit.M.GLOW, {"tint": PowerParts.TUBE, "b": Vector4(0.34 if x < 1650.0 else 0.12, 0.0, 0.0, 0.0)})
+		k.block(Vector3(float(x) - 1.0, GROUND - 75.0, Z + 1.4), Vector3(float(x) + 1.0, GROUND - 49.0, Z + 2.2), Kit.M.PAINT, {"tint": PowerParts.MAST})
 	k.uncard()
-	p.caged(Vector3(1552.0, GROUND - 86.0, Z), 5.0, 150.0, G.BACK, Power.WHITE)
+	p.caged(Vector3(1552.0, GROUND - 86.0, Z), 5.0, 150.0, G.BACK, PowerParts.WHITE)
 
 # ── 앞 철구 ────────────────────────────────────────────────
 
@@ -286,7 +286,7 @@ func _front() -> void:
 	k.letters("volt", Vector3(120.0, 489.0, NEAR + 24.0), 21.0, Kit.F.WALL, Color(0.030, 0.032, 0.031), 0.9)
 	k.letters("zone", Vector3(120.0, 512.0, NEAR + 24.0), 15.0, Kit.F.WALL, Color(0.030, 0.032, 0.031), 0.85)
 	k.uncard()
-	st.wall_lamp(Vector3(120.0, 440.0, NEAR + 23.0), 26.0, {"power": 90.0, "col": Power.WHITE, "glass": Power.TUBE, "group": G.WALL, "tint": Power.MAST})
+	st.wall_lamp(Vector3(120.0, 440.0, NEAR + 23.0), 26.0, {"power": 90.0, "col": PowerParts.WHITE, "glass": PowerParts.TUBE, "group": G.WALL, "tint": PowerParts.MAST})
 	for i in 3:
 		var x: float = LINE[i]
 		var hook: Vector3 = w.strain(Vector3(x, BEAM + 26.0, NEAR - 18.0), Vector3(x, BEAM + 40.0, NEAR - 120.0), 11)
@@ -294,7 +294,7 @@ func _front() -> void:
 		w.wire(hook, far, 46.0, 1.5)
 		var clamp_: Vector3 = w.hang(Vector3(x, BEAM + 32.0, NEAR), 11)
 		w.wire(hook, clamp_, 22.0, 1.5)
-		w.wire(clamp_, Vector3(D[0].x + 21.0, D[0].z - 93.0, Power.PHASES[i]), 40.0 - 8.0 * float(i), 1.5)
+		w.wire(clamp_, Vector3(D[0].x + 21.0, D[0].z - 93.0, PowerParts.PHASES[i]), 40.0 - 8.0 * float(i), 1.5)
 
 # ── 요원을 따라가는 주회로 ───────────────────────────────────
 
@@ -302,9 +302,9 @@ func _circuit() -> void:
 	var a: Vector3 = D[0]
 	var b: Vector3 = D[1]
 	var c: Vector3 = D[2]
-	w.table(a.x, a.y, a.z, GROUND, Power.PHASES, [a.x + 26.0, a.y - 24.0], 0)
-	w.table(b.x, b.y, b.z, GROUND, Power.PHASES, [b.x + 22.0, b.y - 28.0], 1)
-	w.table(c.x, c.y, c.z, GROUND, Power.PHASES, [c.x + 30.0, c.y - 34.0], 2)
+	w.table(a.x, a.y, a.z, GROUND, PowerParts.PHASES, [a.x + 26.0, a.y - 24.0], 0)
+	w.table(b.x, b.y, b.z, GROUND, PowerParts.PHASES, [b.x + 22.0, b.y - 28.0], 1)
+	w.table(c.x, c.y, c.z, GROUND, PowerParts.PHASES, [c.x + 30.0, c.y - 34.0], 2)
 	w.control(684.0, 718.0, GROUND, -186.0, 42.0, a.z + 10.0)
 	w.control(1318.0, 1372.0, GROUND, -186.0, 54.0, b.z + 10.0)
 	w.control(1958.0, 2036.0, GROUND, -186.0, 62.0, c.z + 10.0)
@@ -315,7 +315,7 @@ func _circuit() -> void:
 		for q in e:
 			pts.append(Vector3(float(q[0]), GROUND, float(q[1])))
 		w.lay(pts, 3.2, floor_)
-	for z in Power.PHASES:
+	for z in PowerParts.PHASES:
 		var one: Array = w.disconnector(a.x + 36.0, a.y - 36.0, a.z - 5.0, z, 74.0, 9.0)
 		var two: Array = w.breaker((b.x + b.y) * 0.5 + 4.0, b.z - 5.0, z, 1.0)
 		var three: Array = w.meter(c.x + 62.0, c.z - 5.0, z, 1.0)
@@ -324,7 +324,7 @@ func _circuit() -> void:
 		w.wire(one[1], two[0], 30.0, 1.9)
 		w.wire(two[1], three[0], 34.0, 2.0, 9.0)
 		k.card(z)
-		w.rod(three[1], in_, 4.6, Power.ALU)
+		w.rod(three[1], in_, 4.6, PowerParts.ALU)
 		k.uncard()
 
 # ── 방화벽과 변압기 마당으로 나가는 문 ────────────────────────
@@ -354,7 +354,7 @@ func _wear() -> void:
 		k.mark(Kit.K.RUN, Vector3(float(e[0]), 238.0 + float(e[2]), FRONT), Vector2(float(e[1]), float(e[2])), Kit.F.WALL, GRIME, 0.75, Vector4(4.0, 0.0, 0.0, 0.0))
 	k.mark(Kit.K.CRACK, Vector3(2372.0, 470.0, FRONT), Vector2(26.0, 74.0), Kit.F.WALL, Color.BLACK, 1.0, Vector4.ZERO, 78.0)
 	k.mark(Kit.K.DAMP, Vector3(2620.0, GROUND - 14.0, FRONT), Vector2(420.0, 44.0), Kit.F.WALL, GRIME, 0.32)
-	for z in Power.PHASES:
+	for z in PowerParts.PHASES:
 		k.mark(Kit.K.RUN, Vector3(WALL, D[2].z - 123.0 + 78.0, float(z)), Vector2(13.0, 58.0), Kit.F.SIDE, Color(0.058, 0.044, 0.034), 0.62, Vector4(3.6, 0.0, 0.0, 0.0))
 	k.mark(Kit.K.RUN, Vector3(WALL, 300.0, -440.0), Vector2(26.0, 68.0), Kit.F.SIDE, GRIME, 0.7, Vector4(5.0, 0.0, 0.0, 0.0))
 	# 점검 도로. 바퀴 자국과 기름, 홈 덮개에 고인 물
@@ -379,4 +379,4 @@ func _below() -> void:
 
 func _lights() -> void:
 	st.skylight(0.0, 2700.0, GROUND, 0.10, {"col": Color(0.80, 1.0, 0.90), "group": G.SKY})
-	st.wall_lamp(Vector3(2392.0, 268.0, FRONT), 46.0, {"power": 900.0, "col": Power.WHITE, "glass": Power.TUBE, "group": G.WALL, "yaw": 22.0, "feed": 26.0, "tint": Power.MAST})
+	st.wall_lamp(Vector3(2392.0, 268.0, FRONT), 46.0, {"power": 900.0, "col": PowerParts.WHITE, "glass": PowerParts.TUBE, "group": G.WALL, "yaw": 22.0, "feed": 26.0, "tint": PowerParts.MAST})
