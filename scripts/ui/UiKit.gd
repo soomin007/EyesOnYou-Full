@@ -4,8 +4,9 @@ extends RefCounted
 # 전투 밖 화면이 함께 쓰는 모양 모음. 색, 글자 크기, 여백, 판, 버튼, 초점, 선택 카드, 구분선, 등장 움직임.
 # 새 화면은 여기 있는 것만으로 짜고, 숫자를 화면 파일에 박지 않는다.
 #
-# 수치는 docs/design/art_direction.md 6.2절을 따른다. 판은 단색에 1px 테두리와 6px 모서리다.
-# 고른 것은 테두리 전체가 시안 2px 로 바뀌고 바탕이 한 단계 밝아진다. 다른 표시(번짐, 크기 변화)는 쓰지 않는다.
+# 수치는 docs/design/art_direction.md 6.2절을 따른다. 창은 구운 강철판이고 버튼은 거기 박힌 누름쇠다(SteelBox).
+# 두께와 볼트는 한 화면에 큰 판 하나만 가진다. 그 안의 칸은 얕은 홈으로만 나눈다. 모든 네모에 두께를 주면 산만하다.
+# 고른 것은 둘레의 등이 켜지고 바탕이 한 단계 밝아진다. 켜진 등은 한 화면에 하나다. 크기는 바뀌지 않는다.
 # 색의 뜻은 게임과 같다. 시안은 VEIL 과 지금 고른 것, 주황은 위험, 보라는 정체를 숨긴 목소리, 초록은 경험치다.
 # 초점(키보드, 패드)과 마우스 올림은 늘 한 자리만 가리킨다. 마우스를 올리면 초점도 그리로 옮겨 온다.
 
@@ -239,17 +240,29 @@ static func shade(pad_x: float = S3, pad_y: float = S2, a: float = 0.80) -> Styl
 	b.set_border_width_all(0)
 	return b
 
-static func panel(pad_x: float = S5, pad_y: float = S4, fill_a: float = 0.97) -> PanelContainer:
+# 글과 그림을 담는 판. big 이 거짓이면 볼트가 없는 얇은 판이다. 볼트가 박힌 큰 판은 한 화면에 하나만 둔다.
+static func panel(pad_x: float = S5, pad_y: float = S4, fill_a: float = 0.97, big: bool = true) -> PanelContainer:
 	var c := PanelContainer.new()
-	c.add_theme_stylebox_override("panel", plate("normal", pad_x, pad_y, EDGE, fill_a))
+	c.add_theme_stylebox_override("panel", console(pad_x, pad_y, big) if _steel_on else plate("normal", pad_x, pad_y, EDGE, fill_a))
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return c
 
+# 시설이 글을 띄우는 화면. 쇠테 안에 어두운 유리를 끼웠다. 단말의 기록과 줄어드는 시간이 여기에 뜬다.
+static func screen(pad_x: float = S5, pad_y: float = S4, fill_a: float = 0.94) -> PanelContainer:
+	var c: PanelContainer = panel(pad_x, pad_y, fill_a)
+	if _steel_on:
+		c.add_theme_stylebox_override("panel", SteelBox.of("screen", pad_x, pad_y))
+	return c
+
+# 칸을 나누는 줄. 판에 새긴 줄이라 어두운 줄 밑에 빛을 받는 가는 줄이 붙는다.
 static func divider(col: Color = EDGE, thick: float = 1.0) -> ColorRect:
 	var r := ColorRect.new()
 	r.color = col
 	r.custom_minimum_size = Vector2(0.0, thick)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _steel_on and col == EDGE:
+		r.color = Color(0.010, 0.014, 0.020, 0.80)
+		r.draw.connect(func() -> void: r.draw_rect(Rect2(0.0, r.size.y, r.size.x, 1.0), Color(0.66, 0.80, 1.0, 0.10)))
 	return r
 
 # 말하는 이의 얼굴. veil, rival_eye, rival_hidden, agent.
@@ -315,13 +328,19 @@ static func button(body: String, kind: int = NORMAL, size: int = BODY, min_w: fl
 		RISKY:
 			line = DANGER.lerp(EDGE, 0.25)
 			col = Color(1.0, 0.76, 0.58)
-	_dress(b, pad_x, S2, line)
+	if _steel_on:
+		_press_fit(b, pad_x, S2, "red" if kind == RISKY else "key")
+	else:
+		_dress(b, pad_x, S2, line)
 	if kind == QUIET:
+		# 바탕에 적힌 글이다. 고른 것 하나만 누름쇠가 된다.
 		var none := StyleBoxEmpty.new()
 		none.content_margin_left = pad_x
 		none.content_margin_right = pad_x
 		b.add_theme_stylebox_override("normal", none)
 		b.add_theme_stylebox_override("disabled", none)
+		if _steel_on:
+			b.add_theme_stylebox_override("hover", _near_slot(pad_x, S2))
 	for k in ["font_color", "font_focus_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color"]:
 		b.add_theme_color_override(k, col)
 	b.add_theme_color_override("font_disabled_color", FAINT)
@@ -332,16 +351,15 @@ static func button(body: String, kind: int = NORMAL, size: int = BODY, min_w: fl
 static func chip(body: String, now: bool = false, lock: bool = true) -> Button:
 	var b: Button = button(body, NORMAL, NOTE)
 	b.custom_minimum_size = Vector2(36.0, 32.0)
-	_dress(b, 10.0, 5.0, EDGE)
+	sunken(b, 10.0, 5.0)
 	if not now:
 		return b
 	b.disabled = lock
 	for st in ["normal", "hover", "focus", "pressed", "hover_pressed", "disabled"]:
-		var box: StyleBoxFlat = (b.get_theme_stylebox(st) as StyleBoxFlat).duplicate() as StyleBoxFlat
+		var box: StyleBox = b.get_theme_stylebox(st)
 		box.content_margin_left = 28.0
-		if st == "disabled" or st == "normal":
-			box.bg_color = PLATE_HI
-		b.add_theme_stylebox_override(st, box)
+		if box is StyleBoxFlat and (st == "disabled" or st == "normal"):
+			(box as StyleBoxFlat).bg_color = PLATE_HI
 	for k in ["font_color", "font_focus_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color", "font_disabled_color"]:
 		b.add_theme_color_override(k, VEIL)
 	var m: UiMark = UiMark.of("check", 13.0, VEIL)
@@ -353,10 +371,19 @@ static func chip(body: String, now: bool = false, lock: bool = true) -> Button:
 	b.add_child(m)
 	return b
 
-# 내용을 자유롭게 얹는 선택 카드.
-static func card(pad_x: float = S4, pad_y: float = S3) -> Button:
+# 내용을 자유롭게 얹는 선택 카드. 큰 누름쇠이고, 뚜껑의 평평한 면은 가장자리에서 KEY_RIM 만큼 들어가서 시작한다.
+const KEY_RIM: float = 10.0
+
+static func card() -> Button:
 	var b := Button.new()
-	_dress(b, pad_x, pad_y, EDGE)
+	if not _steel_on:
+		_dress(b, 0.0, 0.0, EDGE)
+		return b
+	_press_fit(b, 0.0, 0.0, "key")
+	b.button_down.connect(func() -> void: _ride(b, SINK))
+	b.button_up.connect(func() -> void: _ride(b, -RISE if b.has_focus() else 0.0))
+	b.focus_entered.connect(func() -> void: _ride(b, -RISE))
+	b.focus_exited.connect(func() -> void: _ride(b, 0.0))
 	return b
 
 # ── 강철판과 누름쇠 ───────────────────────────────────────
@@ -373,27 +400,34 @@ static var _steel_on: bool = OS.get_environment("EOY_UI") != "0"
 static func steel() -> bool:
 	return _steel_on
 
-# 큰 창의 판. 귀퉁이마다 볼트가 있다.
-static func console(pad_x: float = S5, pad_y: float = S5) -> StyleBox:
-	return SteelBox.of("plate", pad_x, pad_y) if _steel_on else plate("normal", pad_x, pad_y, EDGE, 0.97)
+# 판의 바탕. 큰 판은 귀퉁이마다 볼트가 있고, 작은 판(big 이 거짓)은 볼트 없이 얇다.
+static func console(pad_x: float = S5, pad_y: float = S5, big: bool = true) -> StyleBox:
+	return SteelBox.of("plate" if big else "slab", pad_x, pad_y) if _steel_on else plate("normal", pad_x, pad_y, EDGE, 0.97)
 
-static func key(body: String, kind: int = NORMAL, size: int = BODY, min_w: float = 0.0) -> Button:
-	var b: Button = button(body, kind, size, min_w)
+# 얕은 홈에 글을 적은 버튼. 판 안에 여럿을 늘어놓는 자리(글쇠 칸, 창 크기)에 쓴다. 누름쇠를 여럿 늘어놓으면 산만하다.
+static func sunken(b: Button, pad_x: float, pad_y: float) -> void:
+	if not _steel_on:
+		_dress(b, pad_x, pad_y, EDGE)
+		return
+	b.add_theme_stylebox_override("normal", SteelBox.of("slot", pad_x, pad_y))
+	b.add_theme_stylebox_override("disabled", SteelBox.of("slot", pad_x, pad_y))
+	b.add_theme_stylebox_override("hover", _near_slot(pad_x, pad_y))
+	b.add_theme_stylebox_override("focus", SteelBox.of("slot_on", pad_x, pad_y))
+	b.add_theme_stylebox_override("pressed", SteelBox.of("slot_on", pad_x, pad_y, RISE))
+	b.add_theme_stylebox_override("hover_pressed", SteelBox.of("slot_on", pad_x, pad_y, RISE))
+
+# 초점을 받지 않는 것에 마우스를 올렸을 때. 등이 옅게 켜진다.
+static func _near_slot(pad_x: float, pad_y: float) -> SteelBox:
+	var s: SteelBox = SteelBox.of("slot_on", pad_x, pad_y)
+	s.tint = Color(1.0, 1.0, 1.0, 0.36)
+	return s
+
+# 눌린 채 걸려 있는 누름쇠. 지금 열려 있는 탭처럼, 고르는 중은 아니지만 켜져 있는 것에 쓴다.
+static func held(pad_x: float, pad_y: float) -> StyleBox:
 	if _steel_on:
-		_press_fit(b, S5, S2, "red" if kind == RISKY else "key")
-	return b
-
-# 내용을 자유롭게 얹는 큰 누름쇠. 뚜껑의 평평한 면은 가장자리에서 KEY_RIM 만큼 들어가서 시작한다.
-const KEY_RIM: float = 10.0
-
-static func key_card() -> Button:
-	var b: Button = card(0.0, 0.0)
-	if _steel_on:
-		_press_fit(b, 0.0, 0.0, "key")
-		b.button_down.connect(func() -> void: _ride(b, SINK))
-		b.button_up.connect(func() -> void: _ride(b, -RISE if b.has_focus() else 0.0))
-		b.focus_entered.connect(func() -> void: _ride(b, -RISE))
-		b.focus_exited.connect(func() -> void: _ride(b, 0.0))
+		return SteelBox.of("key_held", pad_x, pad_y, RISE)
+	var b: StyleBoxFlat = plate("normal", pad_x, pad_y)
+	b.bg_color = PLATE_HI
 	return b
 
 # 뚜껑에 얹은 그림과 글을 뚜껑의 높이에 맞춘다. y 는 가만히 있을 때의 자리에서 잰 것이다.
@@ -448,7 +482,11 @@ static func row_look(b: Button) -> void:
 	for st in ["hover", "hover_pressed", "focus"]:
 		b.add_theme_stylebox_override(st, row_plate("focus" if st == "focus" else "hover"))
 
-static func row_plate(state: String) -> StyleBoxFlat:
+static func row_plate(state: String) -> StyleBox:
+	if _steel_on:
+		var s: SteelBox = SteelBox.of("slot_on", 0.0, S1) if state == "focus" else _near_slot(0.0, S1)
+		s.bleed = BLEED
+		return s
 	var b: StyleBoxFlat = plate(state, 0.0, S1)
 	b.expand_margin_left = BLEED
 	b.expand_margin_right = BLEED
@@ -484,7 +522,7 @@ static func tag(body: String, size: int = BODY, pad_x: float = S5, pad_y: float 
 
 static func tag_light(c: PanelContainer, on: bool) -> void:
 	var pad: Vector2 = c.get_meta("pad", Vector2(S5, S2))
-	c.add_theme_stylebox_override("panel", plate("focus" if on else "normal", pad.x, pad.y))
+	c.add_theme_stylebox_override("panel", SteelBox.of("key_on" if on else "key_rest", pad.x, pad.y) if _steel_on else plate("focus" if on else "normal", pad.x, pad.y))
 
 # 마우스를 올리면 초점도 옮긴다. 켜진 자리가 둘이 되지 않게 한다.
 # hold_s 는 화면이 뜬 직후 손이 미끄러져 고르는 사고를 막는 시간이다(arm_focus_with_delay 와 같은 값을 준다).

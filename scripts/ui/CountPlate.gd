@@ -2,6 +2,7 @@ class_name CountPlate
 extends PanelContainer
 
 # 줄어드는 시간. 이름과 숫자를 한 줄에 두고, 할 일이 있으면 그 밑에 쓴다. 도전 방의 제한 시간과 보스의 자폭이 쓴다.
+# 시설이 붙여 둔 작은 강철판이고, 숫자는 거기 끼운 유리 화면에 뜬다.
 # 숫자는 자릿수마다 폭이 같은 글꼴로 그려 줄어드는 동안 흔들리지 않는다.
 
 const HURRY: float = 5.0           # 이만큼 남으면 숫자가 붉어진다. 깜빡이지 않는다
@@ -14,10 +15,13 @@ var _shown: String = ""
 static func of(what: String, tone: Color, todo: String = "") -> CountPlate:
 	var p := CountPlate.new()
 	p._tone = tone
-	var box: StyleBoxFlat = UiKit.shade(18.0, 6.0, 0.86)
-	box.border_color = Color(tone.r, tone.g, tone.b, 0.55)
-	box.set_border_width_all(1)
-	p.add_theme_stylebox_override("panel", box)
+	if UiKit.steel():
+		p.add_theme_stylebox_override("panel", UiKit.console(16.0, 9.0, false))
+	else:
+		var box: StyleBoxFlat = UiKit.shade(18.0, 6.0, 0.86)
+		box.border_color = Color(tone.r, tone.g, tone.b, 0.55)
+		box.set_border_width_all(1)
+		p.add_theme_stylebox_override("panel", box)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var v: VBoxContainer = UiKit.column(2)
@@ -28,7 +32,15 @@ static func of(what: String, tone: Color, todo: String = "") -> CountPlate:
 	r.add_child(UiKit.label(what, UiKit.BODY, tone, 1))
 	p._num = UiKit.label("0.0", UiKit.HEAD, UiKit.TEXT, 1)
 	p._num.add_theme_font_override("font", UiKit.digits(1))
-	r.add_child(p._num)
+	if UiKit.steel():
+		var glass: PanelContainer = UiKit.screen(13.0, 4.0)
+		# 두 자리에서 한 자리로 줄어도 화면의 폭은 그대로다
+		p._num.custom_minimum_size.x = UiKit.digits(1).get_string_size("00.0", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.HEAD).x
+		p._num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		glass.add_child(p._num)
+		r.add_child(glass)
+	else:
+		r.add_child(p._num)
 	if todo != "":
 		var l: Label = UiKit.label(todo, UiKit.BODY, UiKit.TEXT)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -49,7 +61,8 @@ func lose(amount: int) -> void:
 	var pop: Label = UiKit.label("-%d" % amount, UiKit.HEAD, Color(1.0, 0.42, 0.36), 1)
 	UiKit.ground(pop, 6, 0.8)
 	_num.add_child(pop)
-	pop.position = Vector2(_num.size.x + 26.0, 0.0)
+	# 판의 오른쪽 바깥에 띄운다. 할 일 글이 붙은 판은 숫자보다 판이 훨씬 넓으므로 판의 끝에서 잰다
+	pop.position = Vector2(maxf(_num.size.x + 26.0, (get_global_rect().end.x - _num.global_position.x) + 8.0), 0.0)
 	var tw: Tween = pop.create_tween().set_parallel(true)
 	tw.tween_property(pop, "position:y", -18.0, 0.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tw.tween_property(pop, "modulate:a", 0.0, 0.5).set_delay(0.35)

@@ -62,6 +62,14 @@ func _name(who: String) -> void:
 	_head.resized.connect(seat)
 	seat.call()
 
+# 한 줄짜리 말 앞에 두는 렌즈와 이름. 글이 두 줄이면 첫 줄의 높이에 맞춘다.
+static func named(name_l: Label, tone_: Color, size_px: int) -> HBoxContainer:
+	var r: HBoxContainer = UiKit.row(8)
+	r.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	r.add_child(Lens.new(tone_, roundf(size_px * 0.86)))
+	r.add_child(name_l)
+	return r
+
 # 말을 꺼낼 때 부른다. far 만큼 벌어진 조준틀이 조여들며 자리를 잡는다. fresh 면 띠도 함께 나타난다.
 func close_in(far: float, fresh: bool) -> void:
 	_wide = far
@@ -87,68 +95,70 @@ static func _dot_tile() -> ImageTexture:
 	return _dots
 
 # 가운데가 부푼 가로선의 점들. lift 가 음수면 위로 부푼다.
-func _bowed(x0: float, x1: float, y: float, lift: float, n: int) -> PackedVector2Array:
+static func _bowed(r: Rect2, x0: float, x1: float, y: float, lift: float, n: int) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for k in n + 1:
 		var x: float = lerpf(x0, x1, float(k) / float(n))
-		var u: float = (x / maxf(1.0, size.x)) * 2.0 - 1.0
+		var u: float = (x - r.position.x) / maxf(1.0, r.size.x) * 2.0 - 1.0
 		pts.append(Vector2(x, y + lift * (1.0 - u * u)))
 	return pts
 
 func _draw() -> void:
-	_draw_band()
-	var gap: float = ARM + 8.0
-	var after: float = gap if _head == null else _head.position.x + _head.size.x + 12.0
-	var line := Color(tone.r, tone.g, tone.b, 0.26 * _show)
-	draw_polyline(_bowed(after, size.x - gap, 0.0, -BOW, 28), line, 1.5, true)
-	draw_polyline(_bowed(gap, size.x - gap, size.y, BOW, 28), line, 1.5, true)
-	for k in 4:
-		var side := Vector2(1.0 if k & 1 else -1.0, 1.0 if k & 2 else -1.0)
-		var at: Vector2 = size * 0.5 + (size * 0.5 + Vector2.ONE * _wide) * side
-		var arm := Vector2(ARM, ARM)
-		if stolen and k == 1:
-			at += Vector2(9.0, -7.0)
-			arm.x *= 0.55
-		var pts := PackedVector2Array([at - Vector2(arm.x * side.x, 0.0), at, at - Vector2(0.0, arm.y * side.y)])
-		for e in [[11.0, 0.07], [6.0, 0.14], [2.2, 0.95]]:      # 빛이라 둘레가 번진다
-			draw_polyline(pts, Color(tone.r, tone.g, tone.b, float(e[1]) * _show), float(e[0]), true)
-
-# 어두운 띠. 가로로 스물네 토막, 세로로 네 줄(흐린 위, 위, 아래, 흐린 아래)이고 양옆도 한 칸씩 흐려진다.
-func _draw_band() -> void:
-	var top: PackedVector2Array = _bowed(-over, size.x + over, -over, -BOW, 24)
-	var low: PackedVector2Array = _bowed(-over, size.x + over, size.y + over, BOW, 24)
-	var pts := PackedVector2Array()
-	var cols := PackedColorArray()
-	var idx := PackedInt32Array()
-	var full := Color(GROUND.r, GROUND.g, GROUND.b, fill * _show)
-	var none := Color(GROUND.r, GROUND.g, GROUND.b, 0.0)
-	var n: int = top.size()
-	for k in n:
-		var x: float = top[k].x
-		for e in [[top[k].y - SOFT_EDGE, none], [top[k].y, full], [low[k].y, full], [low[k].y + SOFT_EDGE, none]]:
-			pts.append(Vector2(x, e[0]))
-			cols.append(e[1])
-	for k in n - 1:
-		for r in 3:
-			var a: int = k * 4 + r
-			idx.append_array([a, a + 4, a + 5, a, a + 5, a + 1])
-	for s in 2:
-		var base: int = 0 if s == 0 else (n - 1) * 4
-		var x2: float = -over - SOFT_EDGE if s == 0 else size.x + over + SOFT_EDGE
-		var at: int = pts.size()
-		for r in 4:
-			pts.append(Vector2(x2, pts[base + r].y))
-			cols.append(none)
-		for r in 3:
-			idx.append_array([base + r, at + r, at + r + 1, base + r, at + r + 1, base + r + 1])
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols)
-	var box := PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0.0), size, Vector2(0.0, size.y)])
+	var all := Rect2(Vector2.ZERO, size)
+	band(get_canvas_item(), all.grow(over), BOW, Vector2.ONE * SOFT_EDGE, Color(GROUND, fill * _show))
 	var uv := PackedVector2Array()
+	var box := PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0.0), size, Vector2(0.0, size.y)])
 	for p in box:
 		uv.append(p / DOT)
 	draw_colored_polygon(box, Color(tone.r, tone.g, tone.b, 0.10 * _show), uv, _dot_tile())
+	var gap: float = ARM + 8.0
+	var after: float = gap if _head == null else _head.position.x + _head.size.x + 12.0
+	var line := Color(tone.r, tone.g, tone.b, 0.26 * _show)
+	draw_polyline(_bowed(all, after, size.x - gap, 0.0, -BOW, 28), line, 1.5, true)
+	draw_polyline(_bowed(all, gap, size.x - gap, size.y, BOW, 28), line, 1.5, true)
+	corners(self, all.grow(_wide), 1.0, Color(tone, _show), stolen)
 
-# 이름 앞의 작은 렌즈. 크기가 작아 눈금과 홍채의 결은 뺐다.
+# 네 귀퉁이만 있는 조준틀. 빛이라 둘레가 번진다. k 는 크기이고, skew 면 오른쪽 위가 어긋난다(라이벌이 빼앗은 화면).
+static func corners(ci: CanvasItem, r: Rect2, k: float, col: Color, skew: bool = false) -> void:
+	for q in 4:
+		var side := Vector2(1.0 if q & 1 else -1.0, 1.0 if q & 2 else -1.0)
+		var at: Vector2 = r.get_center() + r.size * 0.5 * side
+		var off: bool = skew and q == 1
+		if off:
+			at += Vector2(9.0, -7.0) * k
+		SteelBox.stamp(ci, "bracket_cut" if off else "bracket", at - side * 8.0 * k, col, k, Vector2(-side.x, -side.y))
+
+# 어두운 띠. r 의 바깥으로 soft 만큼 흐려지며 사라진다. bow 면 위아래가 그만큼 부푼다.
+# 가로는 부푼 만큼 잘게 나누고, 세로는 네 줄(흐린 위, 위, 아래, 흐린 아래)이다. 한 번에 그린다.
+static func band(ci: RID, r: Rect2, bow: float, soft: Vector2, full: Color) -> void:
+	var n: int = 24 if bow > 0.0 else 1
+	var top: PackedVector2Array = _bowed(r, r.position.x, r.end.x, r.position.y, -bow, n)
+	var low: PackedVector2Array = _bowed(r, r.position.x, r.end.x, r.end.y, bow, n)
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	var none := Color(full, 0.0)
+	for k in n + 1:
+		var x: float = top[k].x
+		for e in [[top[k].y - soft.y, none], [top[k].y, full], [low[k].y, full], [low[k].y + soft.y, none]]:
+			pts.append(Vector2(x, e[0]))
+			cols.append(e[1])
+	for k in n:
+		for q in 3:
+			var a: int = k * 4 + q
+			idx.append_array([a, a + 4, a + 5, a, a + 5, a + 1])
+	for s in 2:
+		var base: int = 0 if s == 0 else n * 4
+		var x2: float = r.position.x - soft.x if s == 0 else r.end.x + soft.x
+		var at: int = pts.size()
+		for q in 4:
+			pts.append(Vector2(x2, pts[base + q].y))
+			cols.append(none)
+		for q in 3:
+			idx.append_array([base + q, at + q, at + q + 1, base + q, at + q + 1, base + q + 1])
+	RenderingServer.canvas_item_add_triangle_array(ci, idx, pts, cols)
+
+# 이름 앞의 작은 렌즈.
 class Lens extends Control:
 	var tone: Color = UiKit.VEIL
 	func _init(tone_: Color, d: float) -> void:
@@ -157,11 +167,4 @@ class Lens extends Control:
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
-		var c: Vector2 = size * 0.5
-		var r: float = minf(size.x, size.y) * 0.5 - 1.0
-		draw_circle(c, r, Color(0.020, 0.027, 0.036), true, -1.0, true)
-		draw_arc(c, r * 0.90, 0.0, TAU, 40, Color(tone, 0.85), 1.8, true)
-		draw_circle(c, r * 0.56, tone.darkened(0.45), true, -1.0, true)
-		draw_arc(c, r * 0.56, 0.0, TAU, 32, Color(tone, 0.95), 1.4, true)
-		draw_circle(c, r * 0.25, Color(0.01, 0.03, 0.05), true, -1.0, true)
-		draw_circle(c + Vector2(-0.18, -0.20) * r, r * 0.12, Color(1, 1, 1, 0.9), true, -1.0, true)
+		SteelBox.stamp(self, "lens", size * 0.5, tone, minf(size.x, size.y) / 24.0)

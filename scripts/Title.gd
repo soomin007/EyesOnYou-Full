@@ -153,7 +153,7 @@ func _item(body: String, kind: int, size_px: int, h: float, act: Callable) -> Bu
 	return b
 
 func _key(body: String, kind: int, act: Callable) -> Button:
-	var b: Button = UiKit.key(body, kind)
+	var b: Button = UiKit.button(body, kind)
 	b.custom_minimum_size.y = maxf(52.0, UiKit.touch())
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(act)

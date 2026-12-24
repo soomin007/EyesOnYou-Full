@@ -2,6 +2,7 @@ class_name UiSlide
 extends PanelContainer
 
 # 값을 밀어 고르는 한 줄. 이름, 막대, 지금 값을 둔다. 초점은 막대가 받고 줄 전체의 테두리로 알린다.
+# 막대는 판에 파인 홈이고, 손잡이까지 홈 속의 등이 켜져 있다.
 # 값이 바뀌는 신호는 bar.value_changed 를 쓴다.
 
 var bar: HSlider = null
@@ -55,6 +56,13 @@ func _light(on: bool) -> void:
 	add_theme_stylebox_override("panel", UiKit.row_plate("focus") if on else StyleBoxEmpty.new())
 
 static func _dress(h: HSlider) -> void:
+	if UiKit.steel():
+		for e in [["slider", "rail"], ["grabber_area", "rail_on"], ["grabber_area_highlight", "rail_on"]]:
+			h.add_theme_stylebox_override(str(e[0]), SteelBox.of(str(e[1]), 5.0, 5.0))
+		h.add_theme_icon_override("grabber", SteelBox.icon("knob"))
+		h.add_theme_icon_override("grabber_highlight", SteelBox.icon("knob_on"))
+		h.add_theme_icon_override("grabber_disabled", SteelBox.icon("knob"))
+		return
 	for e in [["slider", UiKit.EDGE.lightened(0.10)], ["grabber_area", UiKit.VEIL.darkened(0.18)], ["grabber_area_highlight", UiKit.VEIL]]:
 		var b := StyleBoxFlat.new()
 		b.bg_color = e[1]

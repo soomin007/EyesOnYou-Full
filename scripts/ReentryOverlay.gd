@@ -132,7 +132,7 @@ class Page:
 		var d: Dictionary = GameState.ACTS[act]
 		var snap: Dictionary = GameState.get_act_snapshot_summary(act)
 		var have: bool = not snap.is_empty()
-		var b: Button = UiKit.card(0.0, 0.0)
+		var b: Button = UiKit.card()
 		b.set_meta("act", act)
 		b.custom_minimum_size = Vector2(wide, 92.0 if not tight else 72.0)
 		b.disabled = not have

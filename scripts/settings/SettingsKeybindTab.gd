@@ -46,7 +46,7 @@ func _init() -> void:
 		for i in MAX_KEYS_PER_ACTION:
 			# 폭을 고정한다. 글 길이에 따라 열의 폭이 흔들리면 위아래 이동이 두 번 눌러야 되던 일이 있었다.
 			var btn: Button = UiKit.button("", UiKit.NORMAL, SettingsWidgets.read_size(), 172.0 if not touch else 132.0)
-			_tighten(btn)
+			UiKit.sunken(btn, UiKit.S2, UiKit.S2)   # 좁은 칸에 긴 이름("마우스 오른쪽")이 들어가도록 안쪽 여백을 줄인다
 			btn.custom_minimum_size.y = 44.0 if not touch else UiKit.touch()
 			btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			btn.clip_text = true
@@ -69,13 +69,6 @@ func _init() -> void:
 	# Godot 자동 계산은 인접 cell의 geometry가 미세하게 어긋나면(라벨 폭 차이 등)
 	# "두 번 눌러야 이동" 같은 결과를 낳을 수 있어서 직접 잡아준다.
 	_wire_keybind_focus()
-
-# 좁은 칸에 긴 이름("마우스 오른쪽")이 들어가도록 버튼의 안쪽 여백을 줄인다.
-func _tighten(b: Button) -> void:
-	for st in ["normal", "hover", "focus", "pressed", "hover_pressed", "disabled"]:
-		var box: StyleBox = b.get_theme_stylebox(st)
-		box.content_margin_left = UiKit.S2
-		box.content_margin_right = UiKit.S2
 
 func is_capturing() -> bool:
 	return capturing_action != ""

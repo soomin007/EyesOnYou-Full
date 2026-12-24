@@ -164,7 +164,7 @@ static func show(host: Node, advice: Variant, on_picked: Callable, forced_picks:
 
 	# 전체 스킬 트리 보기. 픽 3장만으론 안 보이는 라인 점증(T2, T3)을 확인하고 결정한다.
 	# 자체 완결 오버레이를 layer 위에 얹고 스스로 닫힘. paused 유지.
-	var tree_btn: Button = UiKit.key("스킬 트리 보기", UiKit.NORMAL, UiKit.read_size(tight))
+	var tree_btn: Button = UiKit.button("스킬 트리 보기", UiKit.NORMAL, UiKit.read_size(tight))
 	tree_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	tree_btn.pressed.connect(func() -> void: SkillTreeOverlay.open(layer))
 	v.add_child(tree_btn)
@@ -204,7 +204,7 @@ static func _card(skill: Dictionary, starred: bool, tight: bool, w: float, alone
 	# 등이 켜진 뚜껑은 예전 판보다 밝다. 그 위에서도 대비 4.5:1 을 지키게 작은 글을 조금 밝힌다.
 	var lift: float = 0.30 if UiKit.steel() else 0.0
 	var pic: Vector2 = Vector2(w - rim * 2.0, 158.0 if not tight else 94.0)
-	var b: Button = UiKit.key_card()
+	var b: Button = UiKit.card()
 	b.custom_minimum_size = Vector2(w, 306.0 if not tight else 216.0)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if alone else Control.SIZE_EXPAND_FILL
 	b.process_mode = Node.PROCESS_MODE_ALWAYS

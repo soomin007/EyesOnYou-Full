@@ -80,36 +80,68 @@ func _kit(id: String) -> void:
 	wall.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	n.add_child(wall)
 	add_child(n)
-	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", UiKit.console(30.0, 26.0))
-	box.position = Vector2(40.0, 40.0)
+	var box: PanelContainer = UiKit.panel(30.0, 24.0)
+	box.position = Vector2(40.0, 24.0)
 	n.add_child(box)
 	var grid := GridContainer.new()
 	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 20)
-	grid.add_theme_constant_override("v_separation", 16)
+	grid.add_theme_constant_override("v_separation", 12)
 	box.add_child(grid)
 	var states: Array = [["normal", "보통"], ["hover", "올림"], ["focus", "고름"], ["pressed", "누름"], ["disabled", "잠김"]]
-	for kind in [UiKit.NORMAL, UiKit.RISKY]:
+	for kind in [UiKit.NORMAL, UiKit.RISKY, UiKit.QUIET]:
 		for e in states:
-			var b: Button = UiKit.key(str(e[1]), kind, UiKit.BODY, 190.0)
+			var b: Button = UiKit.button(str(e[1]), kind, UiKit.BODY, 190.0)
 			b.add_theme_stylebox_override("normal", b.get_theme_stylebox(str(e[0])))
 			b.disabled = str(e[0]) == "disabled"
 			grid.add_child(b)
 	for e in states:
-		var c: Button = UiKit.key_card()
-		c.custom_minimum_size = Vector2(190.0, 150.0)
+		var c: Button = UiKit.chip(str(e[1]), str(e[0]) == "disabled")
+		c.custom_minimum_size.x = 190.0
 		c.add_theme_stylebox_override("normal", c.get_theme_stylebox(str(e[0])))
-		c.disabled = str(e[0]) == "disabled"
 		grid.add_child(c)
-	var x: float = 60.0
+	for k in 2:
+		var rule: ColorRect = UiKit.divider()
+		rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		grid.add_child(rule)
+	var held: Button = UiKit.button("열린 탭", UiKit.QUIET)
+	held.add_theme_stylebox_override("normal", UiKit.held(UiKit.S4, UiKit.S2))
+	grid.add_child(held)
+	grid.add_child(UiSwitch.of("끔", false, "꺼짐", "켜짐"))
+	var on: UiSwitch = UiSwitch.of("켬", true, "꺼짐", "켜짐")
+	on.add_theme_stylebox_override("pressed", UiKit.row_plate("focus"))
+	grid.add_child(on)
+	var side: PanelContainer = UiKit.panel(20.0, 16.0, 1.0, false)
+	side.position = Vector2(40.0, 440.0)
+	var v: VBoxContainer = UiKit.column(UiKit.S3)
+	v.custom_minimum_size.x = 420.0
+	side.add_child(v)
+	v.add_child(UiSlide.of("소리", 0.0, 1.0, 0.65))
+	v.add_child(UiHint.of("←/→ : 이동   ENTER : 선택   ESC : 닫기"))
+	n.add_child(side)
+	var glass: PanelContainer = UiKit.screen()
+	glass.position = Vector2(40.0, 600.0)
+	glass.add_child(UiKit.label("시설이 글을 띄우는 유리 화면", UiKit.BODY))
+	n.add_child(glass)
+	n.add_child(KeySign.of(["A", "/", "SPACE"], [], [], "", Vector2(440.0, 650.0)))
+	n.add_child(KeySign.press("SPACE", "A", "jump", Vector2(600.0, 650.0)))
+	var y: float = 470.0
 	for e in [[UiKit.VEIL, "VEIL", false], [UiKit.RIVAL, "?", true]]:
-		var p: VisorPane = VisorPane.of(e[0], 24.0, 28.0, str(e[1]), e[2])
+		var p: VisorPane = VisorPane.of(e[0], 24.0, 22.0, str(e[1]), e[2])
 		p.body.add_child(UiKit.label("앞에 한 명 있습니다.", UiKit.HEAD))
-		p.position = Vector2(x, 480.0)
-		p.custom_minimum_size = Vector2(520.0, 144.0)
+		p.position = Vector2(700.0, y)
+		p.custom_minimum_size = Vector2(520.0, 84.0)
 		n.add_child(p)
-		x += 600.0
+		y += 132.0
+	# 자막. 위는 말을 꺼내는 순간이라 조준틀이 보이고, 아래는 그 뒤의 모습이다
+	y = 372.0
+	for f in [0.42, 1.0]:
+		var t: TalkLine = TalkLine.of("VEIL", "앞에 한 명 있습니다.", 600.0)
+		t.modulate.a = 1.0
+		t._frame = f
+		t.position = Vector2(740.0, y)
+		n.add_child(t)
+		y += 48.0
 	await _frames(20)
 	await _save(id)
 	await _clean(n)

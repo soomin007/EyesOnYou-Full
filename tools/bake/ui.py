@@ -283,21 +283,22 @@ def bolt(rl: Relief, cx, cy, turn, r=4.5):
 
 
 def plate(res, bolts=True):
-    """큰 창의 강철판. 두께가 있는 테두리, 안쪽의 홈, 귀퉁이의 볼트."""
-    m, c, mid = 16.0, ROOM, 128.0
-    w = m * 2 + c * 2 + mid
+    """큰 창의 강철판. 두께가 있는 테두리, 안쪽의 홈, 귀퉁이의 볼트.
+    볼트가 없는 것은 작은 창에 쓴다. 두께도 얇아서 한 화면에 큰 판과 함께 놓여도 큰 판이 먼저 보인다."""
+    m, c, mid = 16.0, ROOM if bolts else 18.0, 128.0 if bolts else 64.0
+    w = m * 2 + ROOM * 2 + mid
     rl = Relief(w, w, res)
     e0, e1 = m, w - m
     d = rrect(rl.x, rl.y, e0, e0, e1, e1, 7.0)
     rl.body = d > 0.0
-    slab = 10.0 * (0.56 * smooth(0.0, 0.9, d) + 0.44 * np.sqrt(np.clip(1.0 - np.clip(1.0 - (d - 0.5) / 4.0, 0.0, 1.0) ** 2, 0.0, 1.0)))
+    slab = (10.0 if bolts else 6.0) * (0.56 * smooth(0.0, 0.9, d) + 0.44 * np.sqrt(np.clip(1.0 - np.clip(1.0 - (d - 0.5) / 4.0, 0.0, 1.0) ** 2, 0.0, 1.0)))
     inner = cut_rect(rl.x, rl.y, e0 + 11.0, e0 + 11.0, e1 - 11.0, e1 - 11.0, 5.0, 17.5 if bolts else 0.0) if bolts else rrect(rl.x, rl.y, e0 + 7.0, e0 + 7.0, e1 - 7.0, e1 - 7.0, 4.0)
     groove = smooth(-2.6, -1.7, inner) * smooth(0.35, -0.55, inner)
-    rl.z = (slab - 2.3 * groove - 0.7 * smooth(-0.6, 0.4, inner)).astype(np.float32)
+    rl.z = (slab - (2.3 if bolts else 1.5) * groove - 0.7 * smooth(-0.6, 0.4, inner)).astype(np.float32)
     rl.paint(rl.body, NAVY, 0.04, 0.46)
     rl.paint(groove * 0.75, np.array(NAVY) * 0.42, 0.04, 0.62)
     skin(rl, 11, mid, stain=0.08)
-    wear(rl, rl.body * smooth(0.6, 0.0, inner), near_corner(rl, e0, e1, 40.0), 23, mid, 0.58)
+    wear(rl, rl.body * smooth(0.6, 0.0, inner), near_corner(rl, e0, e1, 40.0 if bolts else 15.0), 23, mid, 0.58)
     if bolts:
         for k, (sx, sy) in enumerate([(e0, e0), (e1, e0), (e0, e1), (e1, e1)]):
             bolt(rl, sx + (13.6 if sx == e0 else -13.6), sy + (13.6 if sy == e0 else -13.6), [0.2, 0.75, 0.5, 0.05][k])
@@ -305,7 +306,8 @@ def plate(res, bolts=True):
 
 
 def key(res, state, coat=None, seed=31):
-    """판에 박힌 누름쇠. 쇠테(collar)와 어두운 틈, 그 속에서 솟은 뚜껑으로 되어 있다. 틈의 바닥에 등이 있다."""
+    """판에 박힌 누름쇠. 쇠테(collar)와 어두운 틈, 그 속에서 솟은 뚜껑으로 되어 있다. 틈의 바닥에 등이 있다.
+    held 는 눌린 채 걸려 있는 누름쇠다. 지금 열려 있는 탭처럼, 고른 자리는 아니지만 켜져 있는 것에 쓴다. 등은 켜지 않는다."""
     m, c, mid = 16.0, 15.0, 64.0
     w = m * 2 + ROOM * 2 + mid
     rl = Relief(w, w, res)
@@ -313,7 +315,7 @@ def key(res, state, coat=None, seed=31):
     d = rrect(rl.x, rl.y, e0, e0, e1, e1, 8.0)
     rl.body = d > 0.0
     well = rrect(rl.x, rl.y, e0 + 3.6, e0 + 3.6, e1 - 3.6, e1 - 3.6, 5.6)
-    lift = {"rest": 0.0, "on": 3.0, "down": -5.0, "off": -4.0}[state]
+    lift = {"rest": 0.0, "on": 3.0, "down": -5.0, "off": -4.0, "held": -3.6}[state]
     cap = rrect(rl.x, rl.y, e0 + 5.6, e0 + 5.6, e1 - 5.6, e1 - 5.6, 4.6)
     collar = 4.4 * (0.6 * smooth(0.0, 0.7, d) + 0.4 * smooth(0.4, 1.7, d))
     z = collar * smooth(0.45, -0.25, well)
@@ -324,7 +326,7 @@ def key(res, state, coat=None, seed=31):
     rl.paint(rl.body, COLLAR, 0.05, 0.40)
     in_cap = smooth(0.0, 0.25, cap)
     rl.paint(smooth(-0.1, 0.35, well) * (1.0 - in_cap), (0.0035, 0.0042, 0.0055), 0.03, 0.7)
-    tone = np.array(CAP if coat is None else coat) * {"rest": 1.0, "on": 1.34, "down": 1.05, "off": 0.42}[state]
+    tone = np.array(CAP if coat is None else coat) * {"rest": 1.0, "on": 1.34, "down": 1.05, "off": 0.42, "held": 1.10}[state]
     rl.paint(in_cap, tone, 0.04, 0.40)
     skin(rl, seed, mid, stain=0.0)       # 큰 누름쇠에서는 되풀이가 잦아 얼룩이 무늬로 보인다. 알갱이만 둔다
     near = near_corner(rl, e0, e1, 14.0)
@@ -354,6 +356,203 @@ def well(res):
     return rl, (m, c, mid)
 
 
+def cap(res):
+    """글쇠 표시에 그리는 낮은 글쇠. 쇠테도 등도 없고 누름쇠의 절반 높이라 누르는 버튼과 헷갈리지 않는다."""
+    m, c, mid = 5.0, 8.0, 16.0
+    w = m * 2 + ROOM * 2 + mid
+    rl = Relief(w, w, res)
+    e0, e1 = m, w - m
+    d = rrect(rl.x, rl.y, e0, e0, e1, e1, 4.6)
+    rl.body = d > 0.0
+    top = rrect(rl.x, rl.y, e0 + 2.4, e0 + 1.8, e1 - 2.4, e1 - 2.8, 3.2)
+    z = 4.4 * (0.42 * smooth(0.0, 0.6, d) + 0.58 * smooth(-1.6, 0.8, top))
+    rl.z = (z - 0.55 * smooth(0.6, 5.5, top)).astype(np.float32)         # 손가락이 닿는 면은 조금 옴폭하다
+    rl.paint(rl.body, np.array(CAP) * 0.92, 0.04, 0.42)
+    rl.paint(smooth(-0.4, 0.6, top), np.array(CAP) * 1.42, 0.04, 0.46)
+    skin(rl, 71, mid, stain=0.0)
+    return rl, (m, c, mid)
+
+
+def slot(res, lit=False):
+    """판에 얕게 파인 홈. 한 판 안에서 칸을 나누는 데 쓴다. 어느 바탕에나 덧그리도록 그늘과 빛만 남긴다.
+    lit 이면 홈의 둘레를 따라 가는 등이 켜지고 바닥이 조금 밝아진다."""
+    m, c, mid = 13.0 if lit else 3.0, 9.0, 32.0
+    w = m * 2 + ROOM * 2 + mid
+    rl = Relief(w, w, res)
+    d = rrect(rl.x, rl.y, m, m, w - m, w - m, 5.0)
+    rl.z = (4.0 - 1.5 * smooth(-0.7, 0.8, d)).astype(np.float32)
+    rl.paint(np.ones_like(d), NAVY, 0.04, 0.46)
+    rl.paint(smooth(0.3, 1.0, d), np.array(NAVY) * (1.75 if lit else 0.66), 0.04, 0.5)
+    if lit:
+        strip = smooth(0.75, 1.10, d) * smooth(2.45, 2.10, d)
+        rl.glow = (strip[..., None] * VEIL * 2.0).astype(np.float32)
+    return rl, (m, c, mid)
+
+
+def rail(res, lit=False):
+    """막대의 홈과 켜고 끄기의 홈. 높이 10px 에 맞춘 둥근 끝이고, 더 높게 늘이면 켜고 끄기의 홈이 된다. lit 은 속에 켜진 등이다."""
+    m, c, mid = 11.0 if lit else 3.0, 5.0, 16.0
+    w = m * 2 + ROOM * 2 + mid
+    rl = Relief(w, w, res)
+    d = rrect(rl.x, rl.y, m, m, w - m, w - m, 5.0)
+    rl.z = (6.0 - 3.4 * smooth(-0.5, 0.9, d)).astype(np.float32)
+    rl.paint(np.ones_like(d), NAVY, 0.04, 0.46)
+    rl.paint(smooth(0.1, 0.8, d), (0.0040, 0.0052, 0.0070), 0.04, 0.5)
+    if lit:
+        lamp = smooth(2.5, 3.2, d)
+        rl.glow = (lamp[..., None] * VEIL * 0.62).astype(np.float32)
+    return rl, (m, c, mid)
+
+
+def knob(res, on=False):
+    """막대와 켜고 끄기의 손잡이. 가운데에 손톱이 걸리는 홈이 하나 있다."""
+    m, sx, sy = 7.0, 18.0, 26.0
+    rl = Relief(m * 2 + sx, m * 2 + sy, res)
+    d = rrect(rl.x, rl.y, m, m, m + sx, m + sy, 4.0)
+    rl.body = d > 0.0
+    top = rrect(rl.x, rl.y, m + 1.8, m + 1.4, m + sx - 1.8, m + sy - 2.2, 3.0)
+    z = 6.4 * (0.5 * smooth(0.0, 0.7, d) + 0.5 * smooth(-1.2, 1.2, top))
+    nick = np.abs(rl.x - (m + sx * 0.5))
+    ends = smooth(6.0, 7.0, rl.y - m) * smooth(6.0, 7.0, m + sy - rl.y)
+    rl.z = (z - 1.7 * smooth(1.5, 0.5, nick) * ends).astype(np.float32)
+    rl.paint(rl.body, np.array(CAP) * 1.3, 0.05, 0.36)
+    rl.paint(smooth(-0.4, 0.6, top), np.array(CAP) * (3.6 if on else 2.5), 0.05, 0.40)
+    rl.paint(smooth(1.6, 0.9, nick) * ends, np.array(CAP) * 0.5, 0.04, 0.6)
+    skin(rl, 77, 32.0, stain=0.0)
+    return rl, (m, 0.0, 0.0)
+
+
+def screen(res):
+    """쇠테 안에 어두운 유리를 끼운 화면. 남은 시간과 단말의 기록처럼 시설이 보여 주는 글이 여기에 뜬다."""
+    m, c, mid = 14.0, 18.0, 64.0
+    w = m * 2 + ROOM * 2 + mid
+    rl = Relief(w, w, res)
+    e0, e1 = m, w - m
+    d = rrect(rl.x, rl.y, e0, e0, e1, e1, 6.0)
+    rl.body = d > 0.0
+    glass = rrect(rl.x, rl.y, e0 + 6.5, e0 + 6.5, e1 - 6.5, e1 - 6.5, 3.6)
+    rim = 6.4 * (0.56 * smooth(0.0, 0.8, d) + 0.44 * np.sqrt(np.clip(1.0 - np.clip(1.0 - (d - 0.4) / 3.2, 0.0, 1.0) ** 2, 0.0, 1.0)))
+    rl.z = (rim - 4.6 * smooth(-0.7, 0.4, glass)).astype(np.float32)
+    rl.paint(rl.body, np.array(NAVY) * 1.35, 0.04, 0.44)
+    rl.paint(smooth(-0.1, 0.4, glass), (0.0030, 0.0042, 0.0056), 0.05, 0.24)
+    skin(rl, 53, mid, amp=0.014, stain=0.0)
+    rl.z = np.where(glass > 0.3, 1.8, rl.z).astype(np.float32)           # 유리에는 칠의 알갱이가 없다
+    wear(rl, rl.body * smooth(0.4, -0.4, glass), near_corner(rl, e0, e1, 16.0), 59, mid, 0.48)
+    return rl, (m, c, mid)
+
+
+def heart(res, lit=False):
+    """체력 한 칸. 쇠테에 끼운 하트 모양의 유리이고, lit 이면 속의 등이 켜져 있다."""
+    m, s = 9.0, 40.0
+    rl = Relief(m * 2 + s, m * 2 + s, res)
+    t = np.linspace(0.0, 2.0 * np.pi, 240, endpoint=False)
+    hx = m + s * 0.5 + 16.0 * np.sin(t) ** 3 * s / 40.0
+    hy = m + s * 0.5 - 1.0 - (13.0 * np.cos(t) - 5.0 * np.cos(2 * t) - 2.0 * np.cos(3 * t) - np.cos(4 * t)) * s / 40.0
+    big = np.zeros(rl.x.shape, np.uint8)
+    cv2.fillPoly(big, [np.int32(np.stack([hx, hy], 1) * res * 16)], 255, cv2.LINE_AA, 4)
+    ins = cv2.distanceTransform((big > 127).astype(np.uint8), cv2.DIST_L2, 5) / res
+    out = cv2.distanceTransform((big <= 127).astype(np.uint8), cv2.DIST_L2, 5) / res
+    d = np.where(big > 127, ins, -out)                                   # 유리의 가장자리까지의 거리
+    rl.body = d > -3.0
+    rl.z = (3.4 * smooth(-3.0, -1.9, d) - 2.6 * smooth(-0.5, 0.5, d) + 1.5 * np.sqrt(np.clip(np.minimum(d, 7.0) / 7.0, 0.0, 1.0)) * (d > 0.0)).astype(np.float32)
+    rl.paint(rl.body, np.array(CAP) * 1.5, 0.05, 0.36)
+    rl.paint(smooth(-0.2, 0.3, d), (0.0085, 0.0125, 0.0120), 0.05, 0.16)
+    if lit:
+        core = smooth(0.2, 5.0, d)[..., None]
+        rl.glow = (smooth(0.0, 0.8, d)[..., None] * (np.array([0.20, 1.05, 0.52]) * (1.0 - core) + np.array([0.62, 1.70, 1.10]) * core)).astype(np.float32)
+    return rl, (m, 0.0, 0.0)
+
+
+def disc(rl, cx, cy, r):
+    return r - np.hypot(rl.x - cx, rl.y - cy)
+
+
+def round_cap(res):
+    """패드의 둥근 단추. 글쇠와 같은 재질이고 가운데가 조금 부풀었다. 글자의 색은 게임이 얹는다."""
+    m, s = 5.0, 46.0
+    rl = Relief(m * 2 + s, m * 2 + s, res)
+    d = disc(rl, m + s * 0.5, m + s * 0.5, s * 0.5 - 0.5)
+    rl.body = d > 0.0
+    top = disc(rl, m + s * 0.5, m + s * 0.5 - 0.5, s * 0.5 - 2.8)
+    dome = np.sqrt(np.clip(1.0 - np.clip(1.0 - top / (s * 0.5 - 2.8), 0.0, 1.0) ** 2, 0.0, 1.0))
+    rl.z = (4.4 * (0.45 * smooth(0.0, 0.7, d) + 0.55 * smooth(-1.4, 0.8, top)) + 1.5 * dome * (top > 0.0)).astype(np.float32)
+    rl.paint(rl.body, np.array(CAP) * 0.92, 0.04, 0.40)
+    rl.paint(smooth(-0.4, 0.6, top), np.array(CAP) * 1.30, 0.04, 0.42)
+    return rl, (m, 0.0, 0.0)
+
+
+def mouse(res, left):
+    """마우스. 눌러야 할 단추만 사격의 노랑이다."""
+    m, sx, sy = 5.0, 34.0, 46.0
+    rl = Relief(m * 2 + sx, m * 2 + sy, res)
+    d = rrect(rl.x, rl.y, m, m, m + sx, m + sy, 16.0)
+    rl.body = d > 0.0
+    hump = np.sqrt(np.clip(1.0 - np.clip(1.0 - d / 11.0, 0.0, 1.0) ** 2, 0.0, 1.0))
+    cx, cut = m + sx * 0.5, m + sy * 0.45
+    seam = np.maximum(smooth(1.1, 0.5, np.abs(rl.x - cx)) * (rl.y < cut), smooth(1.1, 0.5, np.abs(rl.y - cut)))
+    rl.z = (6.0 * hump - 1.2 * seam * (d > 1.0)).astype(np.float32)
+    rl.paint(rl.body, np.array(CAP) * 1.45, 0.04, 0.40)
+    side = (rl.x < cx) if left else (rl.x > cx)
+    rl.paint(smooth(0.0, 0.6, d) * side * (rl.y < cut), (0.62, 0.42, 0.075), 0.04, 0.40)
+    rl.paint(seam * (d > 0.4), np.array(CAP) * 0.30, 0.04, 0.6)
+    wheel = rrect(rl.x, rl.y, cx - 2.6, m + 6.0, cx + 2.6, m + 16.0, 2.6)
+    rl.z = np.maximum(rl.z, (6.0 * hump + 1.6 * smooth(0.0, 1.4, wheel)) * (wheel > 0.0)).astype(np.float32)
+    rl.paint(smooth(-0.3, 0.3, wheel), np.array(CAP) * 0.55, 0.04, 0.5)
+    return rl, (m, 0.0, 0.0)
+
+
+def lamp(res):
+    """쇠테에 박힌 작은 둥근 등. 흰 등으로 굽고 색은 게임이 입힌다."""
+    m, s = 9.0, 14.0
+    rl = Relief(m * 2 + s, m * 2 + s, res)
+    c = m + s * 0.5
+    d, bulb = disc(rl, c, c, s * 0.5), disc(rl, c, c, s * 0.5 - 2.2)
+    rl.body = d > 0.0
+    dome = np.sqrt(np.clip(1.0 - np.clip(1.0 - bulb / (s * 0.5 - 2.2), 0.0, 1.0) ** 2, 0.0, 1.0))
+    rl.z = (2.6 * smooth(0.0, 0.8, d) - 1.2 * smooth(-0.4, 0.3, bulb) + 1.8 * dome * (bulb > 0.0)).astype(np.float32)
+    rl.paint(rl.body, np.array(COLLAR), 0.05, 0.40)
+    rl.paint(smooth(-0.2, 0.3, bulb), (0.10, 0.10, 0.10), 0.05, 0.20)
+    core = smooth(0.0, 3.6, bulb)[..., None]
+    rl.glow = (smooth(0.0, 0.6, bulb)[..., None] * (0.75 + 0.95 * core) * np.ones(3)).astype(np.float32)
+    return rl, (m, 0.0, 0.0)
+
+
+# ── 빛 ────────────────────────────────────────────────────
+# 바이저에 뜨는 것은 물건이 아니라 빛이라 굽지 않고 바로 그린다. 희게 그려 두고 말하는 이의 색은 게임이 입힌다.
+# 그림판에 함께 두는 것은 한 번에 그려지게 하려는 것이다.
+
+def _shrink(a, k):
+    h, w = a.shape[0] // k, a.shape[1] // k
+    return a[:h * k, :w * k].reshape(h, k, w, k, -1).mean((1, 3))
+
+
+def lens(_res):
+    """이름 앞의 작은 렌즈. 화면 귀퉁이의 눈(VeilEye)에서 눈금을 뺀 모습이다. 지름 22px."""
+    n, k = 26 * int(DOTS), 8
+    yy, xx = (np.mgrid[0:n * k, 0:n * k] + 0.5) / (DOTS * k)
+    x, y = xx - 13.0, yy - 13.0
+    q, r = np.hypot(x, y), 11.0
+    v = np.zeros_like(q) + 0.034
+    v = np.where(np.abs(q - r * 0.90) < 0.9, 0.86, v)
+    v = np.where(q < r * 0.60, 0.52 + 0.16 * np.clip((x + y) / r, -1.0, 1.0), v)       # 홍채. 빛을 받는 쪽의 맞은편이 밝다
+    v = np.where(np.abs(q - r * 0.58) < 0.7, 0.96, v)
+    v = np.where(q < r * 0.25, 0.03, v)
+    v = np.where(np.hypot(x + r * 0.18, y + r * 0.20) < r * 0.13, 1.0, v)
+    a = (q < r).astype(np.float32)
+    s = _shrink(np.dstack([v * a] * 3 + [a]).astype(np.float32), k)
+    s[..., :3] /= np.maximum(s[..., 3:], 1e-4)
+    return s, (2.0, 0.0, 0.0)
+
+
+def bracket(_res, wide=18.0):
+    """조준틀의 왼쪽 위 귀퉁이. 나머지 셋은 뒤집어 쓴다. 꺾인 점은 (8, 8)이고 팔의 길이는 18px 이다."""
+    n, k = 32 * int(DOTS), 6
+    yy, xx = (np.mgrid[0:n * k, 0:n * k] + 0.5) / (DOTS * k) - 8.0
+    d = np.minimum(np.hypot(xx - np.clip(xx, 0.0, wide), yy), np.hypot(xx, yy - np.clip(yy, 0.0, 18.0)))
+    a = np.maximum(0.95 * smooth(1.35, 0.85, d), 0.30 * np.exp(-d / 2.3) * smooth(7.6, 4.0, d))
+    return np.dstack([np.ones((32 * int(DOTS),) * 2 + (3,), np.float32), _shrink(a.astype(np.float32), k)[..., 0]]), (8.0, 0.0, 0.0)
+
+
 # ── 찍기 ──────────────────────────────────────────────────
 
 def tone(c):
@@ -362,7 +561,10 @@ def tone(c):
     return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(c, 1 / 2.4) - 0.055)
 
 
-def shoot(rl: Relief, azims, steps, window=False):
+OVERLAY = ("slot", "slot_on", "rail", "rail_on")         # 바탕 위에 그늘과 빛만 덧그리는 조각
+
+
+def shoot(rl: Relief, azims, steps, edge_px, window=False, overlay=False):
     n, direct, bounce, seen = light(rl, azims, steps)
     amb = np.clip(direct.mean(-1) * 0.8 + 0.2 * seen, 0.0, 1.2)
     col = rl.base * (direct + bounce) + shine(rl, n, seen, amb) + rl.glow
@@ -401,6 +603,23 @@ def shoot(rl: Relief, azims, steps, window=False):
         aa = small(a)
         rgb = rgb * (small(cover) / np.maximum(aa, 1e-3))[..., None]
         return np.dstack([np.clip(rgb, 0, 1), np.clip(aa, 0, 1)])
+    if overlay:
+        # 홈이 없는 판의 색과 견주어, 어두워진 만큼은 검은 막으로 밝아진 만큼은 흰 막으로 옮긴다. 등은 제 색으로 남긴다
+        cold = tone(small(see(col - rl.glow)))
+        plain = np.median(cold[:2].reshape(-1, 3), 0)
+        lum = np.array([0.2126, 0.7152, 0.0722])
+        dl = (cold @ lum) - float(plain @ lum)
+        dark, lite = np.clip(-dl / float(plain @ lum), 0.0, 1.0), np.clip(dl / (1.0 - float(plain @ lum)), 0.0, 1.0)
+        a, rgb = np.maximum(dark, lite), (lite > dark).astype(np.float32)[..., None] * np.array([0.66, 0.83, 1.0], np.float32)
+        if rl.glow.any():
+            lit = tone(small(np.maximum(c - see(col - rl.glow), 0.0)))
+            la = np.clip(lit.max(-1) * 1.15, 0.0, 1.0)
+            k_ = np.maximum(la + a * (1.0 - la), 1e-4)
+            rgb = (lit / np.maximum(lit.max(-1), 1e-3)[..., None] * la[..., None] + rgb * (a * (1.0 - la))[..., None]) / k_[..., None]
+            a = k_
+        yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
+        near = np.minimum(np.minimum(xx, a.shape[1] - 1 - xx), np.minimum(yy, a.shape[0] - 1 - yy)) / DOTS
+        return np.dstack([np.clip(rgb, 0, 1), np.clip(a * smooth(0.0, min(7.0, edge_px), near), 0, 1)])
     flat = float(np.median(fl[: int(2 * res)]))
     shade = np.clip(1.0 - fl / flat, 0.0, 1.0) * 0.92
     glow = np.clip(sp * 2.6, 0.0, 1.0) if rl.glow.any() else np.zeros_like(sp)
@@ -414,7 +633,7 @@ def shoot(rl: Relief, azims, steps, window=False):
     hh, ww = aa.shape
     yy, xx = np.mgrid[0:hh, 0:ww]
     edge = np.minimum(np.minimum(xx, ww - 1 - xx), np.minimum(yy, hh - 1 - yy)) / DOTS
-    fade = smooth(0.0, 7.0, edge)
+    fade = smooth(0.0, min(7.0, edge_px), edge)
     rgb = premul[..., :3] / np.maximum(aa, 1e-3)[..., None]
     return np.dstack([np.clip(rgb, 0, 1), np.clip(aa * fade, 0, 1)])
 
@@ -422,8 +641,8 @@ def shoot(rl: Relief, azims, steps, window=False):
 def tuck(s, m, c, mid):
     """넉넉한 귀퉁이로 지은 그림을 쓰는 크기로 줄인다. 귀퉁이의 안쪽 끝은 가운데의 되풀이로 부드럽게 넘어가 이음매가 없다."""
     a, big, n = int(m * DOTS), int(ROOM * DOTS), int(mid * DOTS)
-    k, b = a + int(c * DOTS), int(5 * DOTS)
-    if c >= ROOM:
+    k, b = a + int(c * DOTS), max(1, int(min(5.0, c * 0.4) * DOTS))
+    if c >= ROOM or mid <= 0.0:
         return s
     for _ in range(2):
         s = s.transpose(1, 0, 2)
@@ -431,7 +650,7 @@ def tuck(s, m, c, mid):
         head, tail = s[:k].copy(), s[-k:].copy()
         w = smooth(0.0, 1.0, (np.arange(b) + 0.5) / b)[:, None, None]
         head[-b:] = head[-b:] * (1.0 - w) + core[-b:] * w
-        tail[:b] = tail[:b] * w[::-1] + core[:b] * (1.0 - w[::-1])
+        tail[:b] = tail[:b] * w + core[:b] * (1.0 - w)
         s = np.concatenate([head, core, tail], 0)
     return s
 
@@ -447,6 +666,24 @@ JOBS = {
     "red_on": lambda r: key(r, "on", OXIDE),
     "red_down": lambda r: key(r, "down", OXIDE),
     "well": lambda r: well(r),
+    "key_held": lambda r: key(r, "held"),
+    "cap": lambda r: cap(r),
+    "slot": lambda r: slot(r),
+    "slot_on": lambda r: slot(r, True),
+    "rail": lambda r: rail(r),
+    "rail_on": lambda r: rail(r, True),
+    "knob": lambda r: knob(r),
+    "knob_on": lambda r: knob(r, True),
+    "screen": lambda r: screen(r),
+    "heart": lambda r: heart(r),
+    "heart_on": lambda r: heart(r, True),
+    "round": lambda r: round_cap(r),
+    "mouse_l": lambda r: mouse(r, True),
+    "mouse_r": lambda r: mouse(r, False),
+    "lamp": lambda r: lamp(r),
+    "lens": lambda r: lens(r),
+    "bracket": lambda r: bracket(r),
+    "bracket_cut": lambda r: bracket(r, 9.9),
 }
 
 
@@ -461,9 +698,11 @@ def one(job):
     cv2.setNumThreads(2)
     t0 = time.time()
     rl, (m, c, mid) = JOBS[name](4 if draft else 6)
-    s = shoot(rl, 24 if draft else 36, 12 if draft else 16, name == "well").astype(np.float32)
-    s = tuck(s, m, c, mid)
+    s = rl if isinstance(rl, np.ndarray) else shoot(rl, 24 if draft else 36, 12 if draft else 16, m, name == "well", name in OVERLAY).astype(np.float32)
     np.savez(f, img=s, box=(m, c, mid))
+    s = tuck(s, m, c, mid)
+    if mid <= 0.0:
+        return f"[ui] {name:9s} {s.shape[1]}x{s.shape[0]} {time.time() - t0:.0f}초"
     p0, p1 = int((m + c) * DOTS), int((m + c + mid) * DOTS)
     lv = lab_l(s[p0:p1, p0:p1, :3])
     return f"[ui] {name:9s} {s.shape[1]}x{s.shape[0]} {time.time() - t0:.0f}초  가운데 L {lv.mean():.1f} 폭 {np.percentile(lv, 99) - np.percentile(lv, 1):.2f}"
@@ -486,7 +725,8 @@ def main():
     got, meta = {}, {}
     for name in JOBS:
         z = np.load(cache / f"{name}.npz")
-        got[name], meta[name] = z["img"], [float(v) for v in z["box"]]
+        meta[name] = [float(v) for v in z["box"]]
+        got[name] = tuck(z["img"], *meta[name])
     # 한 장에 모으기. 큰 것부터 줄지어 놓는다
     gap, width = 4, 1024
     x = y = row = 0

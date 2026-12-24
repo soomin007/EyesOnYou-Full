@@ -12,6 +12,7 @@ static var _sheet: ImageTexture = null
 
 var piece: String = "plate"
 var tint: Color = Color.WHITE
+var bleed: float = 0.0                   # 양옆으로 넘쳐 그리는 폭. 자리의 크기는 바뀌지 않는다
 var wash: Color = Color.TRANSPARENT      # 바로 위에 등이 있는 자리라면 그 빛. 판의 윗변에만 닿고 글이 놓이는 데까지는 내려오지 않는다
 
 # sink 는 누름쇠가 들어간 만큼 글도 함께 내려가는 거리다.
@@ -24,6 +25,20 @@ static func of(name_: String, pad_x: float = 0.0, pad_y: float = 0.0, sink: floa
 	b.content_margin_bottom = pad_y - sink
 	return b
 
+# 크기가 정해진 조각(손잡이, 등, 마우스)을 가운데 맞춰 찍는다. flip 의 값이 음수인 쪽은 뒤집는다.
+static func stamp(ci: CanvasItem, name_: String, mid: Vector2, tone: Color = Color.WHITE, k: float = 1.0, flip: Vector2 = Vector2.ONE) -> void:
+	var src: Rect2 = SteelSheet.AT[name_][0]
+	var s: Vector2 = src.size / SteelSheet.DOTS * k
+	ci.draw_texture_rect_region(sheet(), Rect2(mid - s * 0.5, s * flip), Rect2(src.position / SteelSheet.DOTS, src.size / SteelSheet.DOTS), tone)
+
+# 막대의 손잡이처럼 그림을 통째로 받는 자리에 준다.
+static func icon(name_: String) -> Texture2D:
+	var src: Rect2 = SteelSheet.AT[name_][0]
+	var t := AtlasTexture.new()
+	t.atlas = sheet()
+	t.region = Rect2(src.position / SteelSheet.DOTS, src.size / SteelSheet.DOTS)
+	return t
+
 static func sheet() -> ImageTexture:
 	if _sheet == null:
 		var img: Image = load(SHEET) as Image
@@ -31,7 +46,8 @@ static func sheet() -> ImageTexture:
 		_sheet.set_size_override(Vector2i(Vector2(img.get_size()) / SteelSheet.DOTS))
 	return _sheet
 
-func _draw(to: RID, rect: Rect2) -> void:
+func _draw(to: RID, at: Rect2) -> void:
+	var rect: Rect2 = at.grow_individual(bleed, 0.0, bleed, 0.0)
 	var e: Array = SteelSheet.AT[piece]
 	var src: Rect2 = e[0]
 	var out: float = e[1]

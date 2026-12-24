@@ -134,7 +134,7 @@ class Page:
 
 	func _card(choice: Dictionary, wide: float, tight: bool) -> Button:
 		var pad: float = 20.0 if not tight else 14.0
-		var b: Button = UiKit.card(0.0, 0.0)
+		var b: Button = UiKit.card()
 		b.custom_minimum_size = Vector2(wide, 0.0)
 		var v: VBoxContainer = UiKit.column(UiKit.S2 if not tight else UiKit.S1)
 		v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

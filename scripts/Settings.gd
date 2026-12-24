@@ -41,7 +41,9 @@ func _ready() -> void:
 	_side.add_child(_title)
 	_side.add_child(UiKit.gap(UiKit.S5 if not OrientationGuard.is_touch_device() else UiKit.S2))
 
-	panel = UiKit.panel(UiKit.S3, UiKit.S4)   # 좌우 여백의 나머지는 탭이 가진다(SettingsWidgets.tab_body)
+	# 좌우 여백의 나머지는 탭이 가진다(SettingsWidgets.tab_body). 강철판은 가장자리의 홈까지 비워야 고른 줄의 등이 홈에 걸치지 않는다
+	var rim: float = 9.0 if UiKit.steel() else 0.0
+	panel = UiKit.panel(UiKit.S3 + rim, UiKit.S4 + rim)
 	add_child(panel)
 	tabs = TabContainer.new()
 	tabs.tabs_visible = false
@@ -126,12 +128,11 @@ func _add_tab(title: String, content: Control) -> void:
 	_side.add_child(b)
 	_names.append(b)
 
-# 지금 탭의 이름만 판 위에 올린다. 시안 테두리는 초점의 표시이므로 여기서는 쓰지 않는다.
+# 지금 탭의 이름만 눌린 채 걸려 있는 누름쇠다. 시안 등은 초점의 표시이므로 여기서는 켜지 않는다.
 func _light_names(now: int) -> void:
 	for k in _names.size():
 		var b: Button = _names[k]
-		var box: StyleBoxFlat = UiKit.plate("normal", UiKit.S4, UiKit.S2)
-		box.bg_color = UiKit.PLATE_HI
+		var box: StyleBox = UiKit.held(UiKit.S4, UiKit.S2)
 		var none := StyleBoxEmpty.new()
 		none.content_margin_left = UiKit.S4
 		none.content_margin_right = UiKit.S4
