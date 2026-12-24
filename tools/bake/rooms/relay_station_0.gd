@@ -134,6 +134,7 @@ func _ground() -> void:
 	# 자갈을 깔면 요원의 바로 뒤가 자잘한 점으로 들끓는다. 넓은 판으로 나눠 부은 콘크리트 마당으로 두고, 이음의 줄은 성기게 둔다
 	k.block(Vector3(LEFT, GROUND + 0.8, REAR), Vector3(RIGHT, GROUND + 9.0, -64.0), Kit.M.CONCRETE, m.conc(0.62, {"b": Vector4(334.0, 268.0, 1.0, 1.0), "r": 1.0, "seed": 61, "takes": true}))
 	k.block(Vector3(LEFT, GROUND - 0.6, -64.0), Vector3(RIGHT, GROUND + 9.0, -54.4), Kit.M.CONCRETE, m.conc(0.50, {"b": Vector4(96.0, 0.1, 0.8, 0.6), "r": 1.0}))
+	k.block(Vector3(LEFT, GROUND + 1.8, -57.0), Vector3(RIGHT, GROUND + 9.0, EDGE - 1.0), Kit.M.CONCRETE, m.conc(0.26, {"r": 0.0}))      # 길의 판 사이 이음매에 보이는 밑바닥. 없으면 이음매로 하늘이 비친다
 	var d: RandomNumberGenerator = _dice(7)
 	var x: float = LEFT
 	while x < RIGHT - 1.0:      # 마당을 따라 깐 콘크리트 길. 판의 길이가 저마다 다르다
