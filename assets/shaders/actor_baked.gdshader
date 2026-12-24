@@ -29,6 +29,8 @@ uniform float edge = 0.15;                         // 테두리 두께
 uniform float halo = 1.1;                          // 테두리 바깥으로 번지는 폭
 uniform vec4 edge_col : source_color = vec4(0.01, 0.015, 0.03, 0.42);
 uniform float edge_glow = 0.0;
+uniform vec4 veil = vec4(0.0);                      // VEIL 이 적의 몸 둘레에 긋는 윤곽의 색. a 가 0 이면 그리지 않는다
+uniform vec4 veil_how = vec4(1.0, 0.0, 1.5, 0.0);   // x 머리부터 그어 내려온 만큼(0~1), y 신호가 무너진 정도(0~1), z 선의 굵기(게임 픽셀)
 uniform vec4 rim_col : source_color = vec4(0.66, 0.82, 1.0, 0.55);   // 정예는 가장자리 빛이 보라가 된다(a 가 0.6 을 넘으면 정예)
 uniform vec4 lamp_tint = vec4(0.0);
 uniform float gild = 0.0;
@@ -122,7 +124,11 @@ void vertex() {
 		int ik = int(k + 0.5);
 		v_uv += vec2(float(ik % cols) * cw, float(ik / cols) * ch) / sheet;      // 폰에는 반으로 줄인 그림이 오므로 textureSize 로 나누지 않는다
 		z = CUSTOM0.w;
-		if (CUSTOM1.w > 119.5) {
+		if (CUSTOM1.w > 129.5) {
+			// 신호가 무너지면 윤곽이 몸에서 옆으로 밀린다
+			p.x += (hash1(floor(TIME * 9.0)) - 0.5) * 15.0 * veil_how.y;
+			p *= step(0.002, veil.a);
+		} else if (CUSTOM1.w > 119.5) {
 			// 앞 부품이 떨구는 그늘은 빛이 오는 반대쪽으로 밀린다. 고르게 두르면 오려 붙인 종이처럼 보인다.
 			p += vec2(-sun_dir.x * sign(MODEL_MATRIX[0].x * root.x), -sun_dir.y) * 1.25;
 		}
@@ -231,7 +237,19 @@ void fragment() {
 		// 겹친 부품 사이의 그늘은 몸을 지나 비치면 시커매지므로 투명도를 한 번 더 곱한다. 쓰러져 사라지는 몸은 그대로 흐려진다.
 		float ghost = (1.0 - smoothstep(0.5, 0.95, a)) * (1.0 - step(0.01, solid.a));
 		a = mix(1.0 - pow(1.0 - a, 2.0), a, step(0.5, solid.a));
-		if (kind > 119.5) {
+		if (kind > 129.5) {
+			// VEIL 의 윤곽. 가는 선 하나와 그 바깥의 옅은 번짐이다. 융합 야투경이 열이 나는 것의 가장자리를 밝게 긋는 방식을 따랐다.
+			float w = max(veil_how.z, 1.35 * unit);
+			float line = smoothstep(-w - unit * 0.7, -w + unit * 0.3, d);
+			float ring = max(line, 0.34 * pow(clamp(1.0 + d / 3.3, 0.0, 1.0), 1.6));
+			float down = (1.12 - veil_how.x * 1.24) * tall;               // 이 높이보다 위까지 그었다
+			float sweep = smoothstep(-2.5, 2.5, -v_p.y - down);
+			float tip = (1.0 - step(0.999, veil_how.x)) * smoothstep(9.0, 0.0, abs(-v_p.y - down));
+			// 무너지면 가로줄이 군데군데 빠진다
+			float keep = step(veil_how.y * 0.72, hash1(floor(v_w.y / 3.0) * 1.7 + floor(TIME * 11.0) * 5.3));
+			float ea = veil.a * v_mod.a * fade * (1.0 - solid.a) * ring * sweep * keep;
+			o = vec4(mix(veil.rgb, vec3(1.0), 0.55 * tip) * ea, ea * 0.86);
+		} else if (kind > 119.5) {
 			a *= a * mix(0.42, 0.66, v_day) * smoothstep(-1.7, 0.5, d) * (1.0 - solid.a);
 			o = vec4(0.0, 0.0, 0.0, a);
 		} else if (kind > 109.5) {
