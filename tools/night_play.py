@@ -94,6 +94,15 @@ ROOMS: dict[str, dict] = {
         "falls": (0.0, 1.5),
         "lost": (1.0, 4.0),
     },
+    "sewers": {
+        "ways": {
+            # 멈추지 않고 달린다. 첫 빛은 대시로 건너고, 둘째 빛은 대시로 뚫고 나가 그 뒤의 경비를 쏜다
+            "run": """with dash,double_jump; chase 0 5; chase 1 5; go 925; hold move_right; dash; until close 2 200 3; dash; free move_right; chase 2 2; chase 4 3; go 1710; hold move_right; dash; tap attack;
+                free move_right; chase 5 2; go 2100; wait 1""",
+        },
+        "falls": (0.0, 1.5),
+        "lost": (1.0, 4.0),
+    },
 }
 WAYS |= {f"{room}_{k}": v for room, r in ROOMS.items() for k, v in r["ways"].items()}
 

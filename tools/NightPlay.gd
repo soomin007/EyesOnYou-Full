@@ -128,6 +128,8 @@ func _run() -> void:
 	_note("끝. 출구 %s, 쓰러진 횟수 %d, 쏜 횟수 %d, 남은 경비 %d%s" % ["닿음" if _stage.get("goal_reached") else "못 닿음", _night.falls, _shots, _night.living().size(),
 		", 잃은 체력 %d, 받은 경험치 %d" % [_lost, _got] if _main else ""])
 	var lost: Array = RoomPages.unlisted(GameState.current_route_id, GameState.current_segment)      # 웹에서는 미리 받지 않은 그림이 예전 모습으로 나온다
+	var next: Array[String] = RoomPages.needs(GameState.current_route_id, GameState.current_segment + 1)      # 이어지는 방의 그림은 이 방을 걷는 동안 받아 둔다
+	lost = lost.filter(func(id: String) -> bool: return not next.has(id))
 	if not lost.is_empty():
 		print("ERROR: 미리 받을 목록에 없는 그림: ", lost)
 	print("[NIGHT] DONE")
@@ -303,6 +305,7 @@ func _tick() -> void:
 		_differs("받은 경험치", _got)
 	_differs("만남", s.now)
 	_differs("쓰러짐", s.falls)
+	_differs("VEIL 의 말", "" if s._saying.is_empty() else str(s._saying[0]))
 	_differs("표적", "없음" if s.aim.target == null else ("등" if s.aim.target is NightLamp else "경비 %d" % s._guards.find(s.aim.target)))
 	for i in s.lamps.size():
 		_differs("등 %d" % i, s.lamps[i].lit)

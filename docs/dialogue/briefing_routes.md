@@ -402,7 +402,7 @@
 
 #### 옛 배수로 (`route_sewers`)
 
-- 화면: 첫 방은 벽돌 터널, 창살로 들어오는 빛, 발판, 바닥에 서 있으면 머리까지 잠길 만큼 물이 차올랐다 빠진다. 다음 방은 위에서 아래로 내려가는 세로로 긴 방으로 맨 아래에 노란 '출구' 문. 경비는 물에 잠겨도 멀쩡하다.
+- 화면: 첫 방은 불이 꺼진 벽돌 터널. 천장의 창살로 떨어지는 빛 두 줄기만 밝고 물은 차오르지 않는다. 다음 방은 위에서 아래로 내려가는 세로로 긴 방으로, 아래쪽은 머리까지 잠길 만큼 물이 차올랐다 빠지고 맨 아래에 노란 '출구' 문이 있다. 경비는 물에 잠겨도 멀쩡하다.
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
@@ -410,9 +410,9 @@
 | 설명 |  | 시설이 들어서기 전부터 있던 도시 배수로. 지금도 물이 시설 밑을 지난다. | A city storm drain, older than the facility. Water still runs underneath the building. |
 | 카드 속 한마디 |  | 물이 찼다 빠졌다 합니다. 들어가면 높은 발판부터 봐 두십시오. | The water rises and falls. When you get in, find the high platforms first. |
 | 들어간 직후 |  | 아래로 내려가는 길입니다. 출구는 맨 아래에 있습니다. | This one goes down. The exit's at the very bottom. |
-| 걸어가다가, 1번째 구역 |  | 물이 차오르면 높은 발판으로 올라가십시오. 머리까지 잠기면 체력이 깎입니다. 물은 조금 기다리면 다시 빠집니다. | When the water rises, get up high. You lose health once your head's under. Wait a bit and it drains. |
-| 걸어가다가, 1번째 구역 |  | 경비는 방수 처리가 돼 있어서 물속에서도 멀쩡합니다. 요원은 방수가 안 됩니다. | The guards are waterproof. They're fine down there. You aren't. |
 | 걸어가다가, 2번째 구역 |  | 아래는 물이 오르내리는 구간입니다. 빠졌을 때 내려가고, 차오르면 위에서 기다리십시오. | The water rises and falls down here. Go down when it drains, wait up top when it rises. |
+| 걸어가다가, 2번째 구역 |  | 물이 차오르면 높은 발판으로 올라가십시오. 머리까지 잠기면 체력이 깎입니다. 물은 조금 기다리면 다시 빠집니다. | When the water rises, get up high. You lose health once your head's under. Wait a bit and it drains. |
+| 걸어가다가, 2번째 구역 |  | 경비는 방수 처리가 돼 있어서 물속에서도 멀쩡합니다. 요원은 방수가 안 됩니다. | The guards are waterproof. They're fine down there. You aren't. |
 
 #### 폐쇄 지하철 (`route_subway`)
 

@@ -9,6 +9,7 @@ extends StageModule
 #     "lamps":  [{"act", "pos", "reach": 바닥에 고인 빛의 반너비, "foot": 빛이 닿는 바닥, "bare": 구운 그림에 없는 등이라 직접 그린다}],
 #     "guards": [{"act", "pos", "face", "post", "range",
 #                 "lantern": 손전등을 늘 켜고 다닌다, "unseen": VEIL 이 못 본다, "forged": 남이 그려 넣은 거짓 윤곽}],
+#     "shafts": [천장의 창살로 떨어지는, 총으로 끌 수 없는 빛줄기. 적는 것은 NightShafts 에 있다. 없어도 된다],
 #     "jammer": {"act", "pos"},     VEIL 을 끊는 방해 장치. 없어도 된다
 #     "crew":   [첫 만남에서 들켰을 때 달려오는 증원의 수, 둘째 만남, ...]     적지 않으면 NightRules.CREW 다
 #   }
@@ -33,6 +34,7 @@ const TEAR: float = 0.75             # 거짓 윤곽이 찢겨 사라지는 시�
 const WASH: Color = Color(0.30, 0.35, 0.44)     # 구운 그림이 없는 방을 어둡게 덮는 색
 
 var lamps: Array[NightLamp] = []
+var shafts: NightShafts = null       # 천장의 창살로 떨어지는 빛줄기. 없는 방이 많다
 var alarm: NightAlarm = NightAlarm.new(self)
 var skills: NightSkills = NightSkills.new(self)
 var aim: VeilAim = null
@@ -86,6 +88,7 @@ func ready_room() -> void:
 			_told[str(key)] = true
 	for d in _plan.get("lamps", []):
 		lamps.append(NightLamp.hang(host, d))
+	shafts = NightShafts.hang(host, _plan.get("shafts", []))
 	_lines = host.dark._build_lines()
 	host.add_child(_lines)
 	if BakedRoom.live == null:
@@ -291,6 +294,8 @@ func tick(delta: float) -> void:
 	if _wash != null:
 		_wash.color = WASH.lerp(Color.WHITE, alarm.glow)
 	_expose(p, delta)
+	if shafts != null and not _falling:
+		shafts.tick(delta, p)
 	_carry(p, delta)
 	_light_bodies(p, delta)
 	_find_bodies(p)
@@ -321,6 +326,8 @@ func lit_at(at: Vector2, skip: Node2D = null) -> float:
 	var out: float = 0.0
 	for l in lamps:
 		out = maxf(out, l.light_at(at))
+	if shafts != null:
+		out = maxf(out, shafts.light_at(at))
 	for e in _torches:
 		if e != skip and is_instance_valid(_torches[e]):
 			out = maxf(out, (_torches[e] as NightTorch).light_at(at))
@@ -542,6 +549,10 @@ func strike() -> bool:
 	silence(e)
 	return true
 
+# 지금 누른 공격을 참는가. 천장의 빛을 뚫고 나가 그 뒤의 경비에게 닿기 직전이면 그렇다(NightShafts).
+func holds_fire() -> bool:
+	return shafts != null and shafts.holds_fire(host.player as Player)
+
 # 소리도 불빛도 없이 쓰러뜨린다.
 func silence(e: Enemy) -> void:
 	e.set_meta("hushed", true)
@@ -676,6 +687,8 @@ func _restart() -> void:
 	_plant()
 	alarm.reset()
 	skills.reset(p)
+	if shafts != null:
+		shafts.calm()
 	_hold_tongue()
 	_stood = 0.8
 	for n in _crew_bodies:
