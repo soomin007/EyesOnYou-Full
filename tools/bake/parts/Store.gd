@@ -314,7 +314,7 @@ func chute(x: float, w: float, y0: float, z0: float, y1: float, z1: float, o: Di
 
 # ── 팔레트 랙 ──────────────────────────────────────────────
 
-# 랙에 얹은 짐 하나. x0~x1, z0~z1 은 놓인 자리, y 는 얹힌 면, h 는 짐의 높이다. kind: 0 비닐로 싼 것, 1 나무 궤짝, 2 드럼통, 3 자루, 4 철망 상자, 5 말아 둔 것
+# 랙에 얹은 짐 하나. x0~x1, z0~z1 은 놓인 자리, y 는 얹힌 면, h 는 짐의 높이다. kind: 0 비닐로 싼 것, 1 나무 궤짝, 2 드럼통, 3 자루, 4 철망 상자, 5 말아 둔 것, 6 묶은 긴 관, 7 덮개를 씌운 더미
 func load_(kind_: int, x0: float, x1: float, y: float, z0: float, z1: float, h: float, d: RandomNumberGenerator, dim: float = 1.0) -> void:
 	var w: float = x1 - x0
 	var pal: Color = PLANK * 0.62 * dim
@@ -381,7 +381,7 @@ func load_(kind_: int, x0: float, x1: float, y: float, z0: float, z1: float, h: 
 # 뒤로 길게 뻗은 랙 한 채. 앞에서는 끝 틀이, 옆에서는 빔이 한 점으로 모이는 긴 면이 보인다.
 # x0 과 x1 은 두 옆면, z0 은 먼 끝, z1 은 가까운 끝, top 은 기둥의 꼭대기, levels 는 짐이 얹히는 높이(y)들이고 아래에서부터 적는다. sides 는 통로에 접한 면이다.
 # full 은 (층, 칸)을 받아 짐이 있을 확률을 돌려준다. 칸은 가까운 끝에서부터 센다.
-# o: rows(옆으로 놓인 깔판의 줄 수. 두 줄이면 등을 맞댄 랙이다. 2), bay(한 칸의 길이 92), seed, dim(짐과 칠의 밝기 1), end(가까운 끝의 틀과 짐을 짓는가. true), fine(깔판까지 짓는 z. -900), tall(짐의 키가 드는 범위 (26, 48)),
+# o: rows(옆으로 놓인 깔판의 줄 수. 두 줄이면 등을 맞댄 랙이다. 2), bay(한 칸의 길이 92), seed, dim(짐과 칠의 밝기 1), end(가까운 끝의 틀과 짐을 짓는가. true), fine(깔판까지 짓는 z. -900), eye(통로 앞에 선 눈의 x. 적으면 통로에 접한 면만 그 자리에서 본 폭으로 굽는다), tall(짐의 키가 드는 범위 (26, 48)),
 # cap(발판에 올라선 눈이 랙의 꼭대기보다 높아지는 자리에서 참으로 적는다. 맨 위의 짐이 랙의 윗면을 채운다)
 func rack_deep(x0: float, x1: float, foot: float, top: float, z0: float, z1: float, levels: Array, sides: String, full: Callable, o: Dictionary = {}) -> void:
 	var d := RandomNumberGenerator.new()
