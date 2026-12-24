@@ -40,9 +40,6 @@ static func _datacenter() -> Dictionary:
 			{"pos": Vector2(400, 340),  "w": 140.0},
 			{"pos": Vector2(800, 340),  "w": 140.0},
 			{"pos": Vector2(1200, 340), "w": 140.0},
-			# 지면 잔해 (시각적 cover)
-			{"pos": Vector2(500, 820),  "w": 100.0},
-			{"pos": Vector2(1100, 820), "w": 100.0},
 		],
 		# waves: 트리거 조건과 함께 웨이브 단위 spawn.
 		"waves": [
