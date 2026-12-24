@@ -20,6 +20,8 @@ extends Node
 #   leap X          hop 과 같으나 한 번만 뛴다. 상자를 넘을 때 쓴다
 #   chase I S       그 경비 쪽으로 걸어가 소리 없이 쓰러뜨린다. S 초가 지나면 그만둔다
 #   until 조건 S    조건이 맞을 때까지 S 초까지 기다린다(_true)
+#   put X Y         그 자리로 옮겨 놓는다. 규칙 하나만 떼어 볼 때 쓴다
+#   expect 조건 0   조건이 맞지 않으면 FAIL 을 적는다. 조건은 until 과 같다
 #   casual S N      처음 하는 사람을 흉내 내어 S 초 동안 한다(_casual). N 은 주사위의 씨앗이다
 #   say 글          기록에 적는다
 
@@ -297,6 +299,13 @@ func _step(w: PackedStringArray) -> void:
 				spent += 1.0 / 60.0
 			if spent >= most:
 				_note("기다리다 그만둠: %s" % " ".join(w))
+		"put":
+			_p().global_position = Vector2(float(w[1]), float(w[2]))
+			_p().velocity = Vector2.ZERO
+			_p().reset_physics_interpolation()
+			await _tick()
+		"expect":
+			_note("%s: %s" % ["PASS" if _true(w) else "FAIL", " ".join(w.slice(1))])
 		"casual":
 			await _casual(float(w[1]), int(w[2]))
 		"say":
@@ -375,6 +384,14 @@ func _true(w: PackedStringArray) -> bool:
 			return s.aim.target is NightLamp
 		"man":
 			return s.aim.target is Enemy
+		"alive":                      # alive I H S: 그 경비가 서 있고 버틸 수 있는 총알이 H 발이다
+			return g != null and not g.dead and g.hp == int(w[3])
+		"mood":                       # mood I UNAWARE S
+			return g != null and not g.dead and EnemySenses.Mood.keys()[g.senses.mood] == w[3]
+		"shots":                      # shots N S: 지금까지 쏜 횟수
+			return _p().shots_fired == int(w[2])
+		"hearts":
+			return GameState.player_hp == int(w[2])
 		"past":                       # past I X S: 그 경비가 X 보다 오른쪽에 있다
 			return g != null and g.global_position.x > float(w[3])
 		"before":

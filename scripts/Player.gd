@@ -564,6 +564,9 @@ func _spawn_bullet(idx: int, total: int) -> void:
 		b.angle = (float(idx) - center) * step
 	if NightRules.on:
 		b.angle += NightRules.stage.aim.angle      # VEIL 이 겨눠 준 각
+		b.swift = true
+		b.speed_mult = NightRules.BOLT / Bullet.BASE_SPEED
+		b.lifetime_mult = Bullet.BASE_SPEED / NightRules.BOLT       # 빨라져도 닿는 거리는 그대로다
 	var muzzle_x: float = ATTACK_MUZZLE_X * float(facing)
 	var muzzle_y: float = ATTACK_MUZZLE_Y
 	b.global_position = global_position + Vector2(muzzle_x, muzzle_y)

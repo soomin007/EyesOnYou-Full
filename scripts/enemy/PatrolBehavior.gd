@@ -368,6 +368,7 @@ func _fire() -> void:
 	b.global_position = e.global_position + Vector2(float(e.dir) * 8.0, muzzle_y)
 	if NightRules.on:
 		var way := Vector2(float(e.dir) * cos(slant), sin(slant))
+		b.swift = true
 		b.velocity = way * NightRules.SHOT_SPEED
 		b.lifetime = EnemyBullet.REACH / NightRules.SHOT_SPEED
 		b.global_position = e.global_position + NightRules.SHOULDER + way * 8.0
