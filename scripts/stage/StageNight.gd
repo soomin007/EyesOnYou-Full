@@ -435,7 +435,7 @@ func _find_bodies(p: Player) -> void:
 				continue
 			_found[i] = true
 			e.senses.heed(at)
-			_say("body", "다른 경비가 쓰러진 경비를 발견했습니다. 곧 그 주변을 뒤질 겁니다.", 3.4)
+			_say("body", "다른 경비가 쓰러진 경비를 발견했습니다. 곧 그 주변을 뒤질 겁니다.", 3.4, false, e)
 			break
 
 # 거짓 윤곽은 총알이 지나가거나 손전등이 닿거나 요원이 바로 앞까지 가면 찢긴다.

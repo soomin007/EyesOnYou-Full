@@ -46,6 +46,9 @@ extends RefCounted
 
 const GROUND_Y_DEFAULT: float = 600.0
 
+# 시험판이 본편의 방에 적만 새로 세울 때 채운다(scripts/aim/AimRooms.gd). 방의 자료를 받아 고친 자료를 돌려준다. 본편에서는 비어 있다.
+static var dress: Callable = Callable()
+
 # 방 체인(map_identity_rework §2) · 라우트 layout이 "segments" 배열을 가지면 한 스테이지가
 # 방 여러 개로 구성된다. GameState.current_segment가 가리키는 방의 layout을 돌려주고,
 # segment_index/segment_count 메타를 얹는다(Stage가 골 도달 시 다음 방 전환 판단에 사용).
@@ -60,13 +63,14 @@ static func get_layout(route_id: String) -> Dictionary:
 	var out: Dictionary = seg.duplicate()
 	out["segment_index"] = idx
 	out["segment_count"] = segs.size()
-	return out
+	return dress.call(route_id, idx, out) if dress.is_valid() else out
 
 # 경로의 seg 번째 방. 지금 어느 방에 있는지와 상관없이 읽는다.
 static func room(route_id: String, seg: int) -> Dictionary:
 	var data: Dictionary = _layout_raw(route_id)
 	var segs: Array = data.get("segments", [])
-	return data if segs.is_empty() else segs[clampi(seg, 0, segs.size() - 1)]
+	var here: Dictionary = data if segs.is_empty() else segs[clampi(seg, 0, segs.size() - 1)]
+	return dress.call(route_id, seg, here) if dress.is_valid() else here
 
 # 라우트의 방 수(체인 아니면 1) · BotRunner가 방별 주파 루프를 돌 때 사용.
 static func segment_count(route_id: String) -> int:
