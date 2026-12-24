@@ -435,6 +435,11 @@ func _route_map(id: String, stage_idx: int, want: String) -> void:
 	GameState.recent_stage_deaths = [0, 0, 0] if stage_idx > 0 else []
 	GameState.rec_count = mini(5, stage_idx)
 	GameState.followed_count = int(stage_idx * 0.6)
+	# 하트. 막 안에서는 깎인 채로 보이고, 막이 바뀌는 지도에서는 깎인 채로 왔어도 가득 차 보여야 한다. 마지막 지도에는 가장 많은 일곱 칸을 놓는다.
+	GameState.player_max_hp = 7 if stage_idx == 14 else (3 if stage_idx < 4 else 4)
+	GameState.player_hp = int([3, 2, 1, 1, 2, 3, 1, 2, 1, 1, 2, 2, 1, 2, 3][stage_idx])
+	GameState.rival_lock_beat4_shown = stage_idx > 9
+	GameState.rival_lock_beat5_shown = stage_idx > 12
 	if stage_idx == 0:
 		GameState.seen_enemies = []
 	elif stage_idx < 3:
@@ -676,8 +681,8 @@ func _job(id: String) -> void:
 			await _route_map(id, 1, "")
 		"routemap_s2":
 			await _route_map(id, 2, "route_watchtower")
-		"routemap_act2":
-			await _route_map(id, 4, "")
+		"routemap_act2":                       # 체력이 깎인 채로 회복이 있는 길을 보는 자리
+			await _route_map(id, 4, "route_testing_grounds")
 		"routemap_challenge":
 			await _route_map(id, 5, "route_blackout")
 		"routemap_act3":

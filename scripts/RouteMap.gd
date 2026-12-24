@@ -2,6 +2,7 @@ extends Control
 
 # 경로 지도. 이번에 갈 수 있는 길을 카드로 나란히 세우고, 그 위에 시설을 옆에서 자른 단면을 놓는다.
 #   늘 보이는 것        후보마다 이름과 위험과 보상, 누가 권하는 길인지. 카드(MapPieces.choice)에 낱말로 적는다
+#                     지금 체력은 머리글의 단계 눈금 옆에 한 번만 놓는다. 회복이 얼마나 급한지 카드를 보면서 알 수 있다
 #   가리킬 때 보이는 것   그 방의 설명과 적, VEIL 의 말, 고르면 신뢰가 오르는지 내리는지. 오른쪽에 한 방의 것만 적는다
 #   단면               후보의 방에만 불이 켜지고, 가리킨 방까지 가는 길 하나만 그린다. 갈 수 없는 방은 윤곽만 남는다
 # 카드의 차례는 방이 단면에 놓인 왼쪽부터의 차례다. 카드 대신 단면의 방을 눌러도 된다.
@@ -56,6 +57,7 @@ var art: RouteMapArt = null
 var page: Control = null
 var way: MapPieces.Way = null
 var strip: MapPieces.Strip = null
+var hearts: StageHud.HeartRow = null # 지금 체력. 게임 화면 왼쪽 위의 하트와 같은 그림이다
 var detail: VBoxContainer = null
 var panel: PanelContainer = null
 var _pad: Vector2 = Vector2.ZERO     # 설명 자리의 안쪽 여백
@@ -190,13 +192,8 @@ func _build_header(at: Vector2, room: float) -> void:
 	strip.tone = GameState.veil_tone_color()
 	if not GameState.story_mode:
 		strip.ext_start = GameState.stages_through_act3()
-	strip.custom_minimum_size = Vector2(float(strip.total) * MapPieces.Strip.PITCH, 14.0)
-	var seat := MarginContainer.new()                 # 눈금을 글자의 가운데 높이에 맞춘다
-	seat.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	seat.size_flags_vertical = Control.SIZE_SHRINK_END
-	seat.add_theme_constant_override("margin_bottom", 12 if not tight else 8)
-	seat.add_child(strip)
-	top.add_child(seat)
+	strip.custom_minimum_size = Vector2(minf(float(strip.total) * MapPieces.Strip.PITCH, room / 3.0), 14.0)
+	top.add_child(_at_text(strip, 0.0, tight))
 	if _reveal:
 		_reveal = false
 		strip.fade = 0.0
@@ -206,7 +203,40 @@ func _build_header(at: Vector2, room: float) -> void:
 		var tw: Tween = strip.create_tween()
 		tw.tween_method(_fade_strip, 0.0, 1.0, 1.7).set_delay(0.6)
 	_fade_strip(strip.fade)
+	# 하트는 남은 폭에 맞춰 통째로 줄인다. draw_scale 로 줄이면 선의 굵기가 그대로라 하트끼리 붙어 보인다.
+	var life: Vector3i = _life()
+	hearts = StageHud.HeartRow.new()
+	hearts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hearts.set_state(life.x, life.y, life.z)
+	hearts.size = hearts.custom_minimum_size
+	var apart: float = float(UiKit.S2 if not tight else 0)
+	var left: float = room - top.get_combined_minimum_size().x - float(UiKit.S4) - apart
+	hearts.scale = Vector2.ONE * clampf(left / hearts.size.x, 0.55 if not tight else 0.47, 0.77 if not tight else 0.65)
+	var holder: Control = UiKit.gap(hearts.size.y * hearts.scale.y, hearts.size.x * hearts.scale.x)
+	holder.add_child(hearts)
+	top.add_child(_at_text(holder, apart, tight))
 	UiKit.fit(top, room, UiKit.NOTE)
+
+# 그림을 머리글의 글자 가운데 높이에 맞춰 앉힌다.
+func _at_text(c: Control, before: float, tight: bool) -> MarginContainer:
+	var seat := MarginContainer.new()
+	seat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	seat.size_flags_vertical = Control.SIZE_SHRINK_END
+	seat.add_theme_constant_override("margin_left", int(before))
+	seat.add_theme_constant_override("margin_bottom", int(roundf((19.0 if not tight else 15.0) - c.custom_minimum_size.y * 0.5)))
+	seat.add_child(c)
+	return seat
+
+# 다음 방에 들어설 때의 하트. 차례대로 지금 칸, 최대 칸, 라이벌이 잠근 칸이다.
+# 막4와 막5의 첫 지도에서는 라이벌이 곧 잠글 칸을 멀쩡한 하트로 둔다. 잠그는 장면은 방에 들어간 뒤에 나온다(StageRivalMarks).
+func _life() -> Vector3i:
+	var locks: int = GameState.rival_locks_active()
+	var act: int = GameState.act_for_stage(GameState.current_stage)
+	var soon: int = 0
+	if GameState.is_act_start(GameState.current_stage) \
+			and ((act == 3 and locks >= 1 and not GameState.rival_lock_beat4_shown) or (act == 4 and locks >= 2 and not GameState.rival_lock_beat5_shown)):
+		soon = 1
+	return Vector3i(RouteData.entry_hp() + soon, GameState.effective_max_hp() + soon, locks - soon)
 
 # 숨어 있던 칸이 하나씩 튀어나오고, 단계의 총수도 그만큼씩 올라간다.
 func _fade_strip(v: float) -> void:

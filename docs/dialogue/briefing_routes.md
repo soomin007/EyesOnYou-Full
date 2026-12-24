@@ -898,6 +898,7 @@
 - 자리: VEIL 이 추천한 방을 골랐을 때 카드 아래에 하나가 무작위로 나온다.
 - 화면: 지도 화면. 고른 방 카드에 위험도 막대 세 칸, 보상(경험치, 회복, 정찰), 별표와 '베일 추천'.
 - 코드: `RouteData.gd` `REC_REASON` `REC_REASON_WARM`
+- '위험으로 권할 수 없을 때'는 카드의 위험이 모두 같거나, 권하는 방의 위험이 까닭의 말과 맞지 않을 때다(`RouteData._pick_rec_reason`).
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
@@ -916,6 +917,11 @@
 | 보통 ① |  | 이쪽을 권하겠습니다. 위험도가 중간쯤 됩니다. | I'd recommend this one. The risk's about average. |
 | 보통 ② |  | 무난하게 가려면 이쪽입니다. | This route is a solid choice. |
 | 보통 ③ |  | 저라면 이쪽으로 가겠습니다. | If it were me, I'd go this way. |
+| 위험으로 권할 수 없을 때, 경험치 방 ① |  | 이쪽 보상은 경험치입니다. 레벨을 미리 올려 두면 나중에 편합니다. | The reward here is XP. Level up early and things get easier later. |
+| 위험으로 권할 수 없을 때, 경험치 방 ② |  | 갈수록 적이 강해집니다. 경험치를 챙길 수 있는 쪽으로 가십시오. | The enemies only get tougher from here. Go where you can earn XP. |
+| 위험으로 권할 수 없을 때, 경험치 방 ③ |  | 저라면 이쪽으로 가겠습니다. | If it were me, I'd go this way. |
+| 위험으로 권할 수 없을 때, 정찰 방 |  | 이쪽을 정찰해 두면, 다음에는 제가 숨은 보급품까지 표시할 수 있습니다. | Scout this one, and next time I can mark the hidden supplies too. |
+| 위험으로 권할 수 없을 때, 회복 방 |  | 여기서는 다치셔도 나올 때 체력이 한 칸 찹니다. | Even if you get hurt in here, you'll have a heart back on the way out. |
 | 많이 맞고 있을 때 ① | 높음 | 방금 많이 맞으셨잖아요. 이쪽이 그나마 덜 위험해요. | You got hit a lot back there. This one's at least a little kinder. |
 | 많이 맞고 있을 때 ② | 높음 | 무리할 때가 아니라서, 덜 위험한 쪽으로 골랐어요. | Not the time to push it. I picked you a safer one. |
 | 많이 맞고 있을 때 ③ | 높음 | 이번엔 쉬어 가는 셈 치죠. 덜 위험한 쪽이에요. | Let's call this one a breather. It's the safer route. |
@@ -928,6 +934,11 @@
 | 보통 ① | 높음 | 이쪽을 권할게요. 위험도가 중간쯤 돼요. | I'd go with this one. Not too risky, not too easy. |
 | 보통 ② | 높음 | 무난하게 가려면 이쪽이에요. | You can't go wrong with this one. |
 | 보통 ③ | 높음 | 저라면 이쪽부터 가요. | If it were me, I'd start with this one. |
+| 위험으로 권할 수 없을 때, 경험치 방 ① | 높음 | 이쪽 보상은 경험치예요. 레벨을 미리 올려 두면 나중에 편합니다. | The reward here's XP. Level up early and things get easier later. |
+| 위험으로 권할 수 없을 때, 경험치 방 ② | 높음 | 갈수록 적이 강해지네요. 경험치를 챙길 수 있는 쪽으로 가세요. | The enemies keep getting tougher. Go for the one where you can earn XP. |
+| 위험으로 권할 수 없을 때, 경험치 방 ③ | 높음 | 저라면 이쪽부터 가요. | If it were me, I'd start with this one. |
+| 위험으로 권할 수 없을 때, 정찰 방 | 높음 | 이쪽을 정찰해 두면, 다음에는 제가 숨은 보급품까지 표시할 수 있어요. | Scout this one and I can mark the hidden supplies next time, too. |
+| 위험으로 권할 수 없을 때, 회복 방 | 높음 | 여기서는 다치셔도 나올 때 체력이 한 칸 차요. | Get hurt in here and you'll still pick up a heart on the way out. |
 
 ## 7. 지도 화면의 고정 문구
 
