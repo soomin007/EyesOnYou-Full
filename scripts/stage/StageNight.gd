@@ -365,8 +365,14 @@ func _tell_shader() -> void:
 	var beam := PackedFloat32Array()
 	var held: Array = [torch]
 	held.append_array(_torches.values())
+	# 넷까지만 넘긴다. 화면 밖의 손전등이 자리를 차지하면 눈앞의 빛줄기가 벽을 비추지 못한다.
+	var cam: Camera2D = host.camera
+	var view: float = cam.get_screen_center_position().x
+	var half: float = host.get_viewport().get_visible_rect().size.x * 0.5 / cam.zoom.x
 	for n in held:
 		var t := n as NightTorch if is_instance_valid(n) else null
+		if t != null and absf(t.global_position.x + float(t.way) * NightRules.BEAM * 0.5 - view) > half + NightRules.BEAM * 0.5:
+			continue
 		if t != null and t.glow > 0.0 and eyes.size() < 4:
 			eyes.append(Vector4(t.global_position.x, t.global_position.y, t.tilt, float(t.way)))
 			near.append(Vector4(t.ends[0], t.ends[1], t.ends[2], t.ends[3]))
