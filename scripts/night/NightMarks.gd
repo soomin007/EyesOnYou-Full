@@ -68,7 +68,7 @@ func _listen(delta: float) -> void:
 		_walk[e] = beat
 		if int(was) == int(beat):
 			continue
-		SfxPlayer.play_at("player_step", e.global_position, lerpf(1.0, -13.0, far / EARS), 0.78, "guard_step")      # 가까울수록 크다
+		SfxPlayer.play_at("player_step", e.global_position, lerpf(4.0, -10.0, far / EARS), 0.78, "guard_step")      # 가까울수록 크다
 		if e.has_meta("no_marker"):
 			_steps.append([e.global_position, 0.0])
 
