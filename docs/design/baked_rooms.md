@@ -302,7 +302,8 @@ func build(kit: RefCounted) -> void:
 | 4 | `freight_lift_0` | 2600 x 720 | 새 그림(견본, 짚은 곳을 고쳤고 다시 볼 차례) |
 | 4 | `freight_lift_1`, `freight_lift_2` | 3000, 3000 x 720 | 예전 그림 |
 | 4 | `relay_station_0`, `relay_station_1`, `relay_station_2` | 3200, 3800, 3200 x 720 | 예전 그림 |
-| 4 | `car_cover_0`, `car_cover_1` | 3000, 2800 x 720 | 예전 그림 |
+| 4 | `car_cover_0` | 3000 x 720 | 새 그림 |
+| 4 | `car_cover_1` | 2800 x 720 | 예전 그림 |
 | 4 | `collapse_0` | 4200 x 720 | 예전 그림 |
 | 4 | `holdout_0` (싸움터) | 1920 x 900 | 예전 그림 |
 | 5 | `core_defense_0` (싸움터) | 1920 x 900 | 예전 그림 |

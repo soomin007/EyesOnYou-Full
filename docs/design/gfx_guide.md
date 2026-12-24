@@ -208,6 +208,7 @@ python tools/map_shots.py run <폴더> --scene ui --only title,title_mode,title_
 | `tools/bake/parts/Data.gd` | 막 3의 서버실과 데이터 센터. `Comms.gd`를 물려받는다. |
 | `tools/bake/parts/Watch.gd` | 막 3의 통제 회랑. `Armor.gd`를 물려받는다. |
 | `tools/bake/parts/Hangar.gd` | 막 3의 격납고와 숨은 방. `Armor.gd`를 물려받는다. |
+| `tools/bake/parts/Motor.gd` | 막 4의 육교 밑 길. `Common.gd`를 물려받는다. |
 | `tools/bake/parts/Night.gd` | 밤하늘과 먼 풍경 |
 | `tools/bake/gl/matter_street.comp`, `shape_street.comp` | 위의 부품이 쓰는 재질과 도형의 계산. 이 재질을 하나라도 쓴 방만 이 셰이더로 굽는다. |
 | `tools/bake/start_room.py` | 이 절에 적힌 토막으로 방의 첫 모습을 만든다. |
@@ -802,6 +803,18 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 | `strut(x, 윗끝, foot, z, 비켜난 만큼)`, `shored(map, 등, 채움 빛, 앞줄의 틀들, 뒷줄의 틀들, {leaks, thick})` | 슬래브를 받치는 동바리, 받침틀이 남아 있는 바닥 밑 |
 | `flood(유리의 한가운데, foot, 유리가 보는 쪽, 크기, 유리의 색, 유리의 밝기)` | 삼각대에 세운 큰 투광등. 빛은 내지 않으므로 유리 앞에 `k.rect_light`를 단다. 공중에 번지는 빛은 방의 안개에 맡기지 않고 `beams()`에 등의 깊이로 적는다 |
 | `ledges(x, 윗끝, foot, z0, z1, 색)` | 파다 만 바위의 옆벽. 방의 끝을 막는다. 옆벽은 비스듬히 보여서 앞뒤로 긴 덩이가 세로줄로 눌리므로 누운 켜를 쌓는다 |
+
+**육교 밑의 길(`Motor.gd`)**
+
+막 4 는 잿빛이다. 방을 가르는 것은 색이 아니라 등의 자리와 재질의 밝기다. 앞 막에서 빌려 온 부품은 녹색이나 갈색이 돌므로, 방을 다 지은 뒤 게임의 장치를 놓기 전에 `ashen()`을 한 번 불러 물기를 뺀다. 안전 노랑과 가시의 붉은 테는 그대로 남는다. 빛은 `Motor.WHITE` 하나만 쓴다.
+
+| 부르는 법 | 무엇 |
+|---|---|
+| `overpass(바닥판의 양 끝, 상자의 양 끝, [난간, 길바닥, 날개의 밑면, 상자의 밑면], 몸을 나누는 깊이들, {cut})` | 상자형 육교. 앞 끝은 게임 면에서 잘린 단면이고 몸은 뒤로 곧게 물러난다. 다른 물건이 상자를 가로지르는 깊이에서 몸을 나누어야 그리는 차례가 맞는다 |
+| `bent(두 기둥의 x, z, 가로보의 윗면, foot, {half, deep, cap, over, drain, word})` | 육교를 받친 기둥 한 줄과 가로보, 빗물을 내리는 관. `word`는 기둥에 검게 적는 번호다 |
+| `shed(x0, x1, 윗끝, foot, z, 지붕의 톱니 수, 톱니의 높이, 공기에 묻힌 정도, 밝기, 켜진 창들)` | 멀리 보이는 톱니 지붕의 차고 |
+| `bins(x0, x1, foot, z, 층판들, 씨앗, {deep, dim})`, `tyres(x, foot, z, 수, 반지름)`, `hoist(갈고리의 자리, 레일의 밑면)` | 부품 선반, 눕혀 쌓은 바퀴, 천장의 레일에 매단 사슬 도르래 |
+| `soil(x0, x1, y, z, {low, tone, stones, power, group})` | 땅의 잘린 앞면. 자갈의 재질(`M.GRAVEL`)은 돌마다 갈색과 푸른색이 섞여 있어서 이 막에서는 `Ruin.earth` 대신 이것을 쓴다 |
 
 **밤하늘과 먼 풍경(`Night.gd`)**
 
