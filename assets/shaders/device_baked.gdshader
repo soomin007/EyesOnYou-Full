@@ -25,6 +25,7 @@ uniform sampler2D tex_a : filter_linear_mipmap, repeat_disable;
 uniform sampler2D tex_b : filter_linear_mipmap, repeat_disable;
 uniform sampler2D tex_c : filter_linear_mipmap, repeat_disable;
 uniform sampler2D grid : filter_linear, repeat_disable;       // 방의 빛. 세 층(주된 빛과 방향 x, 위쪽 둘레 빛과 방향 y, 아래쪽 둘레 빛과 채움빛)
+global uniform float lights_out;                             // 방의 불이 꺼진 정도(0~1). 제 등은 배터리로 켜져 있다
 uniform vec3 room = vec3(80.0, 1.0, 1.0);                     // 칸의 크기(월드 px), 가로 칸 수, 세로 칸 수
 
 varying vec2 v_uv;
@@ -132,6 +133,7 @@ void fragment() {
 			vec3 fr = f0 + (1.0 - f0) * pow(1.0 - n.z, 5.0) * (0.2 + 0.8 * shine);
 			c += fr * env * (2.6 * ao * smoothstep(0.30, 0.95, shine));
 
+			c *= mix(vec3(1.0), vec3(0.050, 0.062, 0.085), lights_out);
 			// 폭발과 총구의 빛
 			if (fxl_p0.z > 1.0) {
 				c += (body * 2.4 + fr * shine) * fx_light(v_w, n, 0.12) * mix(ao, 1.0, 0.3);

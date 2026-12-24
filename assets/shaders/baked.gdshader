@@ -37,6 +37,8 @@ uniform vec4 glim[4];                     // 물에 되비쳐 벽에 어른거�
 uniform vec4 glim_col[4];                 // 그 빛의 색. w 가 1 이면 잔잔한 물의 그물 무늬(caustic)로 그린다
 uniform int glim_n = 0;
 uniform float flood = 1000000.0;          // 차오른 물의 수면 높이. 떨어지는 물은 여기서 끝난다
+global uniform float lights_out;          // 방의 불이 꺼진 정도(0~1)
+uniform vec4 lit_box = vec4(0.0);         // 불이 꺼져도 켜져 있는 자리(비상 전원으로 도는 출구). 가운데 x, y 와 반너비, 반높이
 uniform float calm = 0.0;                 // 뒤로 물러난 면을 가라앉히는 세기. 0 이면 구운 그대로, 1 이 보통이다
 uniform sampler2D calm_tex : filter_linear, repeat_disable;      // 둘레의 평균색(제곱근). 깊이 넷을 위에서 아래로 쌓았다(tools/bake/calm.py)
 uniform vec4 calm_box[4];                 // 깊이마다 그 그림이 덮는 자리: x, y, 1/너비, 1/높이
@@ -253,9 +255,16 @@ void fragment() {
 				c *= 1.0 + 2.6 / (1.0 + calm) * smoothstep(0.03, 0.22, lit) * (motes(lp, 46.0, TIME) + 0.6 * motes(lp + 17.0, 31.0, TIME * 1.3));
 			}
 		}
-		c *= how.w;
+		c *= how.w * (1.0 - lights_out);
 		a = max(c.r, max(c.g, c.b));
 	} else {
+		if (lights_out > 0.0) {
+			// 켜져 있던 등과 그 빛이 사라지고, 어디선가 새어 드는 푸른 기운만 남는다
+			vec2 q = max(abs(at.xy - lit_box.xy) - lit_box.zw, 0.0);
+			float kept = lit_box.z > 0.0 ? 0.80 * exp(-dot(q, q) / 1400.0) : 0.0;
+			float l = dot(c, vec3(0.30, 0.59, 0.11));
+			c = mix(c, vec3(0.125, 0.155, 0.205) * min(l * 1.25 + 0.02, 0.55), lights_out * (1.0 - kept));
+		}
 		bool ground = (f & FLOOR) != 0;
 		if (ground) {
 			c *= cast(at);
@@ -281,7 +290,7 @@ void fragment() {
 			c = sqrt(c * c + add);
 		}
 		if (glim_n > 0 && !ground && (f & (WAVE | FALL)) == 0) {
-			c += glimmer(at, UV);
+			c += glimmer(at, UV) * (1.0 - lights_out);
 		}
 	}
 	if ((f & FAR) != 0) {

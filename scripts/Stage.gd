@@ -18,13 +18,14 @@ var archive: StageHiddenArchive = StageHiddenArchive.new(self)   # ??? 방(격�
 var stage_clear: StageClear = StageClear.new(self)               # 골, 클리어 연출, 다음 장면으로
 var rival_marks: StageRivalMarks = StageRivalMarks.new(self)     # 라이벌의 흔적(체력 칸 잠금, 화면 글리치, 막4와 막5의 색조)
 var veil_beats: StageVeilBeats = StageVeilBeats.new(self)        # 맵을 지나며 나오는 VEIL 의 말과 시야 붕괴
+var dark: StageDark = StageDark.new(self)                        # 레버를 당기면 불이 꺼지는 방
 var death: StageDeath = StageDeath.new(self)                     # 사망 한 박자와 사망 화면
 
 func _init() -> void:
 	# 모듈은 맨 앞의 자식이 된다. 자식은 뒤에서부터 지워지므로, 다른 노드가 사라지며 모듈을 부르는 동안에도 모듈이 살아 있다.
 	for module: StageModule in [
 		backdrop, terrain, gimmicks, hud, subtitles, waves, mid_gate, challenge,
-		secrets, rewards, archive, stage_clear, rival_marks, veil_beats, death,
+		secrets, rewards, archive, stage_clear, rival_marks, veil_beats, dark, death,
 	]:
 		add_child(module)
 
@@ -228,6 +229,7 @@ func _build_world() -> void:
 	gimmicks._build_shutters()
 	gimmicks._build_drips()
 	gimmicks._build_discharge_jets()
+	dark.ready_room()
 	mid_gate._build_mid_gate()
 	veil_beats._build_route_lines()
 	gimmicks._build_fake_watchers()
@@ -453,6 +455,7 @@ func _process(delta: float) -> void:
 	veil_beats._tick_trap_warning()
 	veil_beats._tick_avoid_warning()
 	mid_gate._tick_mid_gate(delta)
+	dark.tick(delta)
 	waves.tick_ambushes()
 	if rival_director != null:
 		rival_director._tick_p3_camp(delta)

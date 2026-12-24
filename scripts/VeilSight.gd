@@ -32,6 +32,7 @@ const POI: Color = Color(0.55, 0.85, 0.95)    # 정찰 POI · ARCTURUS 청색(�
 var interference: float = 0.0
 const CALM: Color = Color(0.42, 0.86, 1.0)    # 평시 · VEIL 시안 (자막 색과 통일감)
 const WARN: Color = Color(1.0, 0.55, 0.22)    # 공격 임박 · 경고 주황
+const REACH: Color = Color(1.0, 0.80, 0.56)   # 어둠 속에서 적이 볼 수 있는 자리
 const RIVAL: Color = Color(0.80, 0.34, 0.98)  # 재머 마커 · 라이벌 바이올렛(안티-VEIL, rival_veil_concept §5)
 const EDGE_MARGIN: float = 24.0               # 화면 밖 화살표가 가장자리에서 떨어지는 여백 (피드백: 더 붙게 48→24)
 # 존재감 1차 패스(2026-08-21 사용자 "플레이 중 마커가 눈에 잘 안 들어온다" · 승인 방향 ⓐ):
@@ -381,6 +382,9 @@ func _look(delta: float) -> void:
 		var phase: float = float(key % 997) * 0.0131
 		if degraded and fmod(_t * 0.9 + phase, 1.0) < 0.45:
 			blind = true   # 주기의 ~45%는 VEIL이 못 봄 → 마커 꺼짐 (평시 대비 확실히 더 자주)
+		if not LightsOut.drawn(en.global_position):
+			blind = true   # 불이 꺼진 직후. VEIL 이 훑고 지나갈 때 처음 본 것처럼 다시 긋는다
+			_met.erase(id)
 		if blind:
 			_lose(rig)
 			continue
@@ -412,16 +416,16 @@ func _look(delta: float) -> void:
 				continue
 			if rig != null:
 				var line: Color = col
-				line.a = lerpf(0.66, 1.0, hot) * alpha
+				line.a = lerpf(lerpf(0.66, 0.96, LightsOut.dark), 1.0, hot) * alpha
 				if hot > 0.0:
 					line.a *= 0.86 + 0.14 * sin(_t * 11.0)
-				body = rig.veil_line(line, clampf(age / FADE_IN, 0.0, 1.0), broken, lerpf(1.5, 2.1, hot))
+				body = rig.veil_line(line, clampf(age / FADE_IN, 0.0, 1.0), broken, lerpf(1.5 + 0.35 * LightsOut.dark, 2.1, hot))
 		else:
 			_lose(rig)
 			alpha *= clampf(age / 0.23, 0.0, 1.0)
 		if degraded or glitch > 0.0:
 			spos += Vector2(sin(_t * 37.0 + phase * 76.0), cos(_t * 41.0 + phase * 76.0)) * 6.0 * glitch
-		_marks.append({"id": id, "at": spos, "half": _body_half(en) * zoom, "col": Color(col, alpha), "hot": hot, "age": age, "on": on_screen, "body": body})
+		_marks.append({"id": id, "who": en, "at": spos, "half": _body_half(en) * zoom, "col": Color(col, alpha), "hot": hot, "age": age, "on": on_screen, "body": body})
 	# 여럿이 한꺼번에 보이면 가까운 쪽부터 하나씩 짚는다. 훑어보는 눈의 움직임이 여기서 나온다.
 	fresh.sort()
 	for f in fresh:
@@ -453,6 +457,10 @@ func _draw() -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	var view: Vector2 = get_viewport_rect().size
+	if LightsOut.hides():
+		for m in _marks:
+			if m["on"]:
+				_draw_reach(m)
 	for m in _marks:
 		var col: Color = m["col"]
 		var at: Vector2 = m["at"]
@@ -549,6 +557,30 @@ func _draw_mark(m: Dictionary) -> void:
 	var close: float = 1.0 - clampf(age / FADE_IN, 0.0, 1.0)
 	var grow: float = 1.0 + close * close * 0.85 + 0.05 * hot * sin(_t * 11.0)
 	_draw_frame(m["at"], (m["half"] as Vector2) * grow, Color(col, col.a * show * lerpf(0.8, 1.0, hot)), lerpf(1.6, 2.4, hot))
+
+# 어둠 속에서 이 적이 볼 수 있는 자리(LightsOut.in_view 와 같은 모양). 여기 들어가지 않으면 들키지 않는다.
+# 부채꼴의 아랫부분은 적이 딛고 선 바닥에서 자른다. 늘 요원을 아는 종류와 이미 싸우는 적에게는 그리지 않는다.
+func _draw_reach(m: Dictionary) -> void:
+	var en := m["who"] as Enemy
+	if en == null or en.senses == null or not en.behavior.wakes or en.harmless or en.senses.engaged():
+		return
+	var xform: Transform2D = get_viewport().get_canvas_transform()
+	var eye: Vector2 = xform * (en.global_position + Vector2(0.0, EnemySenses.EYE_Y))
+	var foot: float = (xform * en.global_position).y
+	var far: float = LightsOut.SEE * xform.get_scale().x
+	var wide: float = atan(LightsOut.SLOPE)
+	var a: float = (m["col"] as Color).a * clampf(float(m["age"]) * 2.0 - 0.6, 0.0, 1.0)
+	var pts := PackedVector2Array([eye])
+	var cols := PackedColorArray([Color(REACH, 0.30 * a)])
+	for i in 13:
+		var ray: Vector2 = Vector2.from_angle(lerpf(-wide, wide, i / 12.0)) * far
+		var at := eye + Vector2(ray.x * en.dir, ray.y)
+		if at.y > foot:
+			at = eye.lerp(at, (foot - eye.y) / (at.y - eye.y))
+		pts.append(at)
+		cols.append(Color(REACH, 0.05 * a))
+	draw_polygon(pts, cols)
+	draw_polyline(pts.slice(1), Color(REACH, 0.42 * a), 1.4, true)
 
 # 네 모서리만 있는 틀
 func _draw_frame(at: Vector2, half: Vector2, col: Color, width: float) -> void:

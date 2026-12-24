@@ -134,7 +134,7 @@ def cmd_film(a: argparse.Namespace) -> int:
         f.unlink()
     with tempfile.TemporaryDirectory(prefix="funfilm_", ignore_cleanup_errors=True) as td:
         env = isolated_env(Path(td), {"FUN_ONLY": a.only, "FUN_STYLES": a.style, "FUN_SEEDS": "1", "FUN_FILM_AT": a.at,
-                                      "FUN_START": a.start, "FUN_CLEAN": "1" if a.clean else "", "FUN_PLAYS": str(a.plays),
+                                      "FUN_START": a.start, "FUN_CLEAN": "1" if a.clean else "", "FUN_PLAYS": str(a.plays), "FUN_PULL": str(a.pull),
                                       "FUN_FILM": str(d.resolve()).replace("\\", "/")})
         rc, log = run_hidden([a.size if x == "1280x720" else x for x in WINDOW_ARGS] + ["tools/fun_probe.tscn"], env, a.timeout)
     if rc != 0 or "[FUN] DONE" not in log or "SCRIPT ERROR" in log:
@@ -168,6 +168,7 @@ def main() -> int:
     fl.add_argument("--start", default="", help="요원을 세울 자리 x,y. 비우면 방의 출발점이다")
     fl.add_argument("--plays", type=int, default=0, help="지금까지 완주한 횟수. 홀수이면 거짓 표시가 다른 자리에 선다")
     fl.add_argument("--size", default="1280x720", help="창 크기. 폰 가로는 1600x720")
+    fl.add_argument("--pull", type=int, default=0, help="이 프레임에 관문의 레버를 당긴다. 불이 꺼지는 방을 찍을 때 쓴다")
     fl.add_argument("--clean", action="store_true", help="소개용 사진. 디버그 표시와 효과음 자막을 감춘다")
     fl.add_argument("--cols", type=int, default=4)
     fl.add_argument("--width", type=int, default=480)

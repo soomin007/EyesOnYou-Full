@@ -22,6 +22,7 @@ var _mid_gate_inited: bool = false
 var _mid_gate_opened: bool = false
 var _mid_gate_pass_open: bool = false   # beam 모드 현재 개방창 상태
 var _mid_gate_hint_shown: bool = false
+var _mid_gate_far_told: bool = false
 # clear 모드 구역 시각 · "어디까지가 검증 구역인지"를 화면에 그린다(사용자 2026-08-19:
 # 존 밖 방패병을 안 잡았는데 문이 열려 버그로 읽힘). 데이터상 존재하는 판정 경계는
 # 화면에 없으면 없는 것과 같다([[repeated-report-recheck-onscreen]] 동형).
@@ -35,6 +36,13 @@ const GATE_H: float = 480.0
 static func wire(lever: Vector2, gate_x: float, ground: float) -> PackedVector2Array:
 	var rise: float = minf(lever.y - 46.0, ground - 210.0)
 	return PackedVector2Array([lever + Vector2(0.0, -6.0), Vector2(lever.x, rise), Vector2(gate_x - 40.0, rise)])
+
+# 그 관문의 전선. 레버가 문에서 먼 방은 맵 자료의 "wire" 에 전기가 들어오는 자리부터 적는다.
+static func wire_of(g: Dictionary, ground: float) -> PackedVector2Array:
+	if g.has("wire"):
+		return PackedVector2Array(g["wire"])
+	var x: float = float(g.get("x", 0.0))
+	return wire(g.get("lever", Vector2(x - 480.0, ground - 32.0)), x, ground)
 
 func _build_mid_gate() -> void:
 	var g: Dictionary = host._map_data.get("mid_gate", {})
@@ -78,7 +86,7 @@ func _build_mid_gate() -> void:
 		var lever := host.secrets._spawn_lever(lv, "mid_gate_power")
 		lever.hint_color = DeviceArt.AMBER
 		# 레버에서 문까지 벽을 따라가는 전선. 무엇이 무엇을 여는지 눈으로 따라갈 수 있다.
-		_mid_gate_wire = DeviceArt.signal_line(host, wire(lv, _mid_gate_x, host.GROUND_Y), -5, DeviceArt.AMBER)
+		_mid_gate_wire = DeviceArt.signal_line(host, wire_of(g, host.GROUND_Y), -5, DeviceArt.AMBER)
 		lever.pulled.connect(func(_id: String) -> void:
 			_open_mid_gate())
 	elif _mid_gate_mode == "clear":
@@ -169,7 +177,10 @@ func _open_mid_gate() -> void:
 	if _mid_gate_opened:
 		return
 	_mid_gate_opened = true
-	VeilFace.feel("glad", 1.6)
+	if host.dark.by_lever():
+		host.dark.cut()          # 전기로 잠긴 문이라, 전기가 끊기면 불이 꺼지면서 열린다
+	else:
+		VeilFace.feel("glad", 1.6)
 	SfxPlayer.play("gate_unlock")
 	# 간섭 종료(중계소 방3) · 문과 간섭이 같은 송신 전원에 물려 있다(레버 페이오프).
 	if bool((host._map_data.get("interference", {}) as Dictionary).get("lever_stops", false)):
@@ -179,7 +190,7 @@ func _open_mid_gate() -> void:
 		_mid_gate_col.set_deferred("disabled", true)
 	if _mid_gate_lamp != null and is_instance_valid(_mid_gate_lamp):
 		DeviceArt.set_lamp(_mid_gate_lamp, DeviceArt.GO)
-	DeviceArt.set_lamp(_mid_gate_wire, DeviceArt.GO)
+	DeviceArt.set_lamp(_mid_gate_wire, Color(0.05, 0.05, 0.06) if host.dark.by_lever() else DeviceArt.GO)
 	if _mid_gate_visual != null and is_instance_valid(_mid_gate_visual):
 		var tw := _mid_gate_visual.create_tween()
 		tw.tween_property(_mid_gate_visual, "position:y",
@@ -214,6 +225,11 @@ func _tick_mid_gate(_delta: float) -> void:
 		return
 	if not _mid_gate_inited:
 		_mid_gate_lazy_init()
+	# 불이 꺼지는 방은 레버가 문에서 멀다. 레버를 못 보고 문 앞까지 온 요원에게 그 자리를 한 번 일러 준다.
+	if not _mid_gate_far_told and not _mid_gate_opened and host.dark.by_lever() and host.player != null \
+			and is_instance_valid(host.player) and host.player.global_position.x > _mid_gate_x - 460.0:
+		_mid_gate_far_told = true
+		host.subtitles._show_veil_subtitle("문이 닫혀 있습니다. 차단기는 왼쪽 발판 위입니다.", 3.0)
 	# 접근 힌트(맵당 1회) · 관문의 목표를 모드별로 전달.
 	if not _mid_gate_hint_shown and not _mid_gate_opened and host.player != null \
 			and is_instance_valid(host.player) and absf(host.player.global_position.x - _mid_gate_x) < 520.0:

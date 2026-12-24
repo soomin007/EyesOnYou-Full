@@ -94,7 +94,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save", "demo_save", "fullscreen_switch",
-	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "veil_call"]
+	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "veil_call", "lights_out"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2930,6 +2930,53 @@ func _veil_call_case() -> void:
 	Engine.time_scale = 1.0
 	stage.queue_free()
 	await get_tree().process_frame
+
+# 불이 꺼진 방. 차단기를 내리면 방전이 멎고 문이 열린다. 적은 부채꼴 밖의 요원을 못 보고, 총구의 불빛은 본다.
+func _lights_out_case() -> void:
+	var stage: Stage = await _boot("route_substation", 4, Callable(), 2) as Stage
+	var p: CharacterBody2D = get_tree().get_first_node_in_group("player") as CharacterBody2D
+	p.set("clear_protect", true)
+	p.set_physics_process(false)
+	p.global_position = Vector2(1240.0, stage.GROUND_Y)
+	for e in get_tree().get_nodes_in_group("enemy"):
+		(e as Node).queue_free()
+	await get_tree().process_frame
+	var foe: Enemy = _stand_still(stage, Vector2(1640.0, stage.GROUND_Y)) as Enemy
+	foe.dir = -1
+	_check("불이 켜져 있으면 400px 앞을 본다", _looks(foe, p, 0.2) == EnemySenses.Mood.NOTICING, "")
+	_looks(foe, p, 1.0)
+	stage.mid_gate._open_mid_gate()
+	await get_tree().process_frame
+	_check("차단기를 내리면 불이 꺼진다", LightsOut.on and stage._mid_gate_opened, "")
+	_check("싸우던 적이 요원을 놓친다", foe.senses.mood == EnemySenses.Mood.LOST and foe.has_node("NoticeMark"), str(foe.senses.mood))
+	var sparks: int = 0
+	for a in get_tree().get_nodes_in_group("electric_arc"):
+		sparks += int((a as ElectricArc).is_physics_processing())
+	_check("방전이 모두 멎는다", sparks == 0, str(sparks))
+	foe.dir = -1
+	_check("어둠 속에서는 400px 앞을 못 본다", _looks(foe, p, 1.0) == EnemySenses.Mood.LOST, "")
+	LightsOut.flash()
+	_check("총구의 불빛은 본다", _looks(foe, p, 0.1) == EnemySenses.Mood.NOTICING and LightsOut.caught, "")
+	LightsOut.flash_t = 0.0
+	_check("자리를 옮긴 요원을 놓친다", _looks(foe, p, EnemySenses.NOTICE_TIME + LightsOut.LOSE + 0.2) == EnemySenses.Mood.LOST, "")
+	p.global_position.x = foe.global_position.x + 180.0
+	_check("등 뒤로 지나가면 모른다", _looks(foe, p, 1.0) == EnemySenses.Mood.LOST, "")
+	p.global_position.x = foe.global_position.x - 180.0
+	_check("부채꼴에 들어가면 들킨다", _looks(foe, p, 0.1) == EnemySenses.Mood.NOTICING, "")
+	Engine.time_scale = 6.0
+	await get_tree().create_timer(8.0).timeout
+	Engine.time_scale = 1.0
+	_check("VEIL 이 방을 끝까지 그린다", LightsOut.wave_r == INF and LightsOut.dark > 0.99, "%.0f %.2f" % [LightsOut.wave_r, LightsOut.dark])
+	stage.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check("방을 떠나면 불이 다시 켜져 있다", not LightsOut.on and LightsOut.dark == 0.0, "")
+
+# 이 적의 눈을 secs 초 동안 돌려 보고, 그 뒤의 마음을 돌려준다.
+func _looks(foe: Enemy, p: Node2D, secs: float) -> int:
+	for i in int(secs * 60.0):
+		foe.senses.tick(1.0 / 60.0, p)
+	return foe.senses.mood
 
 func _stand_still(stage: Node, at: Vector2) -> CharacterBody2D:
 	var foe: CharacterBody2D = stage.call("_spawn_enemy", 0, at) as CharacterBody2D
