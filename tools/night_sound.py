@@ -491,7 +491,7 @@ def knock(i: int) -> np.ndarray:
 
 
 BUZZ_RATE = 11025
-BUZZ_DB = -24.0
+BUZZ_DB = -15.0
 
 
 def buzz() -> np.ndarray:
@@ -531,7 +531,7 @@ CUES: dict = {
     "hurt": [hurt, 2, -18.0, 2, 80],
     "down": [down, 1, -18.0, 2, 80],
     "whiz": [whiz, 2, -24.0, 1, 80],
-    "notice": [notice, 1, -20.0, 2, 96],
+    "notice": [notice, 1, -22.0, 2, 96],
     "drip": [drip, 4, -34.0, 2, 64],
     "groan": [groan, 3, -35.0, 2, 56],
     "knock": [knock, 2, -35.0, 2, 56],

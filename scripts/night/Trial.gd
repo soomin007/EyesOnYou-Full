@@ -2,7 +2,8 @@ class_name Trial
 extends CanvasLayer
 
 # 어두운 방 시험판의 시작 화면과 끝 화면(docs/design/dark_trial.md). 주소 끝에 ?try=dark 를 붙여 열었을 때만 Main 이 부른다.
-# 지금 게임의 방과 규칙과 저장 자료는 건드리지 않는다. 방의 진행은 scripts/stage/StageNight.gd 가 맡는다.
+# 지금 게임의 방과 규칙과 저장 자료는 건드리지 않는다. 방의 진행은 scripts/stage/StageNight.gd 가, 소리는 NightSound 가 맡는다.
+# 주소에 &sound=old 를 더하면(또는 EOY_SOUND=old) 본편의 소리로 들린다. 새 소리와 견줄 때 쓴다.
 
 static var live: Trial = null
 
@@ -49,6 +50,7 @@ func _ready() -> void:
 	_seen_before = GameState.seen_enemies.duplicate()
 	_blocked_before = GameState.persist_blocked
 	GameState.persist_blocked = true
+	NightSound.open(get_tree())
 	get_viewport().size_changed.connect(func() -> void:
 		if _card != null:
 			_filled.call())
@@ -57,6 +59,10 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if live == self:
 		live = null
+
+# 카드를 읽고 있는가. 그동안 방은 조용하다(NightSound).
+func reading() -> bool:
+	return _card != null
 
 func _enter() -> void:
 	_close()
@@ -157,6 +163,7 @@ func _show_end(falls: int) -> void:
 
 # 시험판에서 나간다. 도감과 저장을 들어오기 전으로 되돌린다.
 func leave() -> void:
+	NightSound.close()
 	_close()
 	get_tree().paused = false
 	GameState.reset()

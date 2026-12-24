@@ -69,6 +69,7 @@ static func begin(owner: StageNight) -> void:
 	LightsOut.known = KNOWN
 	LightsOut.wave_r = 0.0
 	LightsOut.show(1.0)
+	NightSound.open(owner.get_tree())
 
 static func end() -> void:
 	on = false

@@ -60,13 +60,16 @@ func _listen(delta: float) -> void:
 		if e == null or e.dead or e.harmless:
 			continue
 		var far: float = p.global_position.distance_to(e.global_position)
-		if absf(e.velocity.x) < 20.0 or not e.is_on_floor() or far > EARS:
+		if absf(e.velocity.x) < 20.0 or not e.is_on_floor() or far > (EARS if NightSound.live == null else NightSound.FAR):
 			continue
 		var rig := e.visual as HumanRig
 		var was: float = _walk.get(e, 0.0)
 		var beat: float = rig.phase * 2.0 if rig != null else was + absf(e.velocity.x) * delta / STRIDE
 		_walk[e] = beat
 		if int(was) == int(beat):
+			continue
+		if far > EARS:
+			NightSound.live.far_step(e)          # 새 소리에서는 화면 밖의 발소리도 들린다
 			continue
 		SfxPlayer.play_at("player_step", e.global_position, lerpf(4.0, -10.0, far / EARS), 0.78, "guard_step")      # 가까울수록 크다
 		if e.has_meta("no_marker"):
