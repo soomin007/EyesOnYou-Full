@@ -297,8 +297,8 @@ func build(kit: RefCounted) -> void:
 | 1 | `perimeter_0` | 3600 x 720 | 새 그림 |
 | 1 | `training_0`(튜토리얼) | 3800 x 720 | 새 그림 |
 | 2 | `cooling_0`, `cooling_1`, `cooling_2` | 2800, 4600, 3200 x 720 | 새 그림 |
-| 2 | `ward_0` | 4400 x 720 | 예전 그림 |
-| 2 | `blackout_0` | 2760 x 720 | 예전 그림 |
+| 2 | `ward_0` | 4400 x 720 | 새 그림 |
+| 2 | `blackout_0` | 2760 x 720 | 새 그림 |
 | 2 | `warehouse_0`, `warehouse_1`, `warehouse_2` | 3000, 4600, 3200 x 720 | 새 그림 |
 | 2 | `substation_0`, `substation_1`, `substation_2` | 2600, 3600, 2800 x 720 | 새 그림 |
 | 2 | `testing_grounds_0` | 3400 x 720 | 새 그림 |
@@ -313,19 +313,21 @@ func build(kit: RefCounted) -> void:
 | 4 | `scanner_sweep_0` | 6600 x 720 | 새 그림 |
 | 4 | `freight_lift_0` | 2600 x 720 | 새 그림 |
 | 4 | `freight_lift_1`, `freight_lift_2` | 3000, 3000 x 720 | 새 그림 |
-| 4 | `relay_station_0`, `relay_station_1`, `relay_station_2` | 3200, 3800, 3200 x 720 | 예전 그림 |
+| 4 | `relay_station_0` | 3200 x 720 | 새 그림 |
+| 4 | `relay_station_1` | 3800 x 720 | 예전 그림. 어두운 방으로 새로 놓은 뒤에 굽는다 |
+| 4 | `relay_station_2` | 3200 x 720 | 새 그림 |
 | 4 | `car_cover_0` | 3000 x 720 | 새 그림 |
-| 4 | `car_cover_1` | 2800 x 720 | 예전 그림 |
-| 4 | `collapse_0` | 4200 x 720 | 예전 그림 |
-| 4 | `holdout_0` (싸움터) | 1920 x 900 | 예전 그림 |
-| 5 | `core_defense_0` (싸움터) | 1920 x 900 | 예전 그림 |
-| 5 | `escape_0` | 3800 x 720 | 예전 그림 |
-| 5 | `escape_extract_0` | 3800 x 1170, 다섯 단 오름 | 예전 그림 |
-| 5 | `escape_destroy_0` (세로), `escape_destroy_1`, `escape_destroy_2` | 1280 x 2200, 2400, 3240 x 720 | 예전 그림 |
-| 5 | `escape_conceal_0` | 4000 x 1420, 떨어짐 | 예전 그림 |
+| 4 | `car_cover_1` | 2800 x 720 | 새 그림 |
+| 4 | `collapse_0` | 4200 x 720 | 새 그림 |
+| 4 | `holdout_0` (싸움터) | 1920 x 900 | 새 그림 |
+| 5 | `core_defense_0` (싸움터) | 1920 x 900 | 새 그림 |
+| 5 | `escape_0` | 3800 x 720 | 새 그림 |
+| 5 | `escape_extract_0` | 3800 x 1170, 다섯 단 오름 | 새 그림 |
+| 5 | `escape_destroy_0` (세로), `escape_destroy_1`, `escape_destroy_2` | 1280 x 2200, 2400, 3240 x 720 | 새 그림 |
+| 5 | `escape_conceal_0` | 4000 x 1420, 떨어짐 | 새 그림 |
 | 시험판 | `dark_trial_0` | 3600 x 720, 카메라 1.4배 | 새 그림. 게임이 어둡게 그리고 등 밑과 손전등이 닿은 자리만 드러낸다 |
-| 5 | `escape_leave_0` | 3800 x 880, 다섯 단 내림 | 예전 그림 |
-| 5 | `core_recovery_0` (싸움터) | 2400 x 1300 | 예전 그림 |
+| 5 | `escape_leave_0` | 3800 x 880, 다섯 단 내림 | 새 그림 |
+| 5 | `core_recovery_0` (싸움터) | 2400 x 1300 | 예전 그림. 보스전을 어떻게 할지 정한 뒤에 굽는다 |
 
 막의 나눔은 `art_direction.md` 3장과 같다. 어떤 막의 색으로 그릴지는 1.4를 따른다.
 
