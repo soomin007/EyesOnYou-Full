@@ -30,9 +30,10 @@ const WHEEL_R: float = 60.0
 const CELL_R: Vector2 = Vector2(72.0, 72.0)                 # 송풍기 한 칸의 반 크기
 const SIDE: float = 2190.0                                  # 송풍실의 왼쪽 옆벽. 덕트가 이리로 들어온다
 const GLASS: Rect2 = Rect2(2236.0, 178.0, 348.0, 406.0)     # 송풍실 앞벽의 유리 칸막이
+const GLINT: Array = [Vector3(2560.0, 180.0, HOUSE + 1.0), Vector3(2456.0, 346.0, HOUSE + 1.0)]      # 유리에 비친 형광등 줄의 두 끝
 
 # 빛 묶음(비트)
-enum G { KEY = 1, FILTER = 2, FAN = 4, YARD = 8, DOOR = 16, DUCT = 32, LOW = 64, FILL = 128, CELL = 256, PLAIN = 512, ENTRY = 1024 }
+enum G { KEY = 1, FILTER = 2, FAN = 4, YARD = 8, DOOR = 16, DUCT = 32, LOW = 64, FILL = 128, CELL = 256, PLAIN = 512, ENTRY = 1024, GLINT = 2048 }
 
 var k: RefCounted = null
 var p: RefCounted = null
@@ -44,7 +45,7 @@ var ground: int = -1
 
 func setting() -> Dictionary:
 	return {
-		"view": Kit.view_of(map), "lights": 0xFFFF ^ G.PLAIN, "fog_lights": G.YARD | G.LOW,
+		"view": Kit.view_of(map), "lights": 0xFFFF ^ G.PLAIN ^ G.GLINT, "fog_lights": G.YARD | G.LOW,
 		"fog": 0.00062, "fog_g": 0.42, "amb": Vector4(0.0029, 0.0034, 0.0031, 0.024),
 		"fog_tint": Vector4(0.88, 1.0, 0.94, 0.0), "fog_room": Vector4(240.0, 900.0, 0.22, 0.7),
 	}
@@ -62,6 +63,8 @@ func zones() -> Dictionary:
 func beams() -> Array:
 	return [
 		{"name": "cell", "from": Vector3(1330.0, 352.0, -322.0), "to": Vector3(1236.0, 600.0, -150.0), "wide": 9.0, "stop": -330.0, "fog": 0.0240, "fog_lights": G.CELL, "order": [[-150.0, 1.0]]},
+		# 송풍실의 유리에 비친 형광등. 유리는 그릴 것이 없어서, 유리가 선 깊이에 곧은 빛줄기를 비스듬히 걸쳐 놓는다. 창틀이 그 위에 그려져 유리에 비친 것으로 읽힌다
+		{"name": "glint", "from": GLINT[0], "to": GLINT[1], "wide": 5.0, "near": HOUSE + 12.0, "stop": HOUSE - 10.0, "behind": HOUSE - 30.0, "fog": 0.0300, "fog_lights": G.GLINT, "order": [[HOUSE - 20.0, 1.0]], "soft": [4.0, 70.0, 8.0]},
 	]
 
 func rig() -> Dictionary:
@@ -272,6 +275,10 @@ func _house() -> void:
 	# 맨 왼쪽 한 짝은 사람이 드나드는 유리문이다
 	c.sash(a.x, b.x, a.y, b.y, HOUSE, [2304.0, 2444.0], [[a.x, 2304.0, 486.0]])
 	p.plate(Vector3(2293.0, 520.0, HOUSE + 2.0), Vector3(2296.0, 542.0, HOUSE + 6.0), Cool.SHEET * 0.8, 0.4)
+	# 유리에 비친 줄을 만드는 등. 안개만 비춘다. 등 곁은 원뿔 밖으로도 빛이 번져 뿌여므로, 창 위의 벽 앞에 달아 번진 데가 벽 그림에 가리게 한다
+	var way: Vector3 = ((GLINT[1] as Vector3) - (GLINT[0] as Vector3)).normalized()
+	for e in [[0.0, 5.0], [19.0, 1.6]]:      # 관 두 줄짜리 등이라 굵은 줄 곁에 가는 줄이 하나 더 비친다
+		k.rect_light((GLINT[0] as Vector3) - way * 78.0 + Vector3(way.y, -way.x, 0.0) * float(e[0]), Vector3(0.0, 0.0, 8.0), Vector3(-way.y, way.x, 0.0) * float(e[1]), way, Cool.WHITE, 36000.0, 0.5, 1.5, G.GLINT)
 
 # 송풍실의 속. 뒷벽에 송풍기 여섯이 박혀 있고, 날개 너머로 다음 홀의 빛이 든다
 func _fans() -> void:
@@ -359,7 +366,7 @@ func _lights() -> void:
 	c.batten(Vector3(2104.0, 122.0, -116.0), 50.0, 190.0, Vector3(0.0, 0.96, -0.28), ROOF, {"group": G.DUCT})
 	# 들어온 문 위의 등
 	k.kind = Kit.LENS
-	k.block(Vector3(44.0, 488.0, -340.0), Vector3(47.0, 493.0, -316.0), Kit.M.LAMP, {"tint": Cool.TUBE, "b": Vector4(5.0, 0.0, 0.0, 0.0)})
+	k.solid(Vector3(44.0, 488.0, -340.0), Vector3(47.0, 493.0, -316.0), Kit.M.LAMP, {"tint": Cool.TUBE, "b": Vector4(5.0, 0.0, 0.0, 0.0)}, {"sides": "r"})
 	k.kind = Kit.SOLID
 	k.rect_light(Vector3(53.0, 494.0, -328.0), Vector3(0.0, 0.0, 11.0), Vector3(2.4, 0.0, 0.0), Vector3(0.30, 0.95, 0.06), Cool.WHITE, 90.0, 66.0, 88.0, G.ENTRY)
 	_in("mid")

@@ -2,12 +2,14 @@ class_name TexSample
 extends CanvasLayer
 
 # 새 질감을 직접 걸어 다니며 견주어 보는 견본의 진행자. 견본 실행 파일이나 주소 끝에 ?tex=room 을 붙인 웹에서만 Main 이 부른다.
-# 방에 바로 세우고, F2 로 지금 그림과 새 그림을, F3 으로 방을 바꾼다. 폰에서는 화면 아래의 단추를 누른다.
+# 방에 바로 세우고, F2 로 예전 그림과 새 그림을, F3 으로 방을 바꾼다. 폰에서는 화면 아래의 단추를 누른다.
+# 새 그림이 있는 방을 앞의 스테이지부터 모두 돈다. ?tex=sewers_1 처럼 방의 이름을 적으면 그 방에서 시작한다.
 # 하던 판의 저장 자료는 건드리지 않는다.
 
-const ROOMS: Array = [["route_freight_lift", 0], ["route_back_alley", 0], ["route_datacenter", 0]]
+const FIRST: String = "freight_lift_0"      # 이름을 적지 않았을 때 처음 서는 방
 const PICKS: int = 12          # 화물 승강기에 닿을 무렵까지 고른 기술의 수
 
+var _rooms: Array = []          # [라우트, 몇째 방, 처음 나오는 스테이지]
 var _at: int = 0
 var _sign: Label = null
 
@@ -18,6 +20,11 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 40
 	GameState.persist_blocked = true
+	GameState.debug_invincible = true      # 그림을 둘러보는 자리라 쓰러지지 않는다. 연습장 창(F1)에서 끌 수 있다
+	_rooms = _list()
+	for i in _rooms.size():
+		if RoomPages.id_of(str(_rooms[i][0]), int(_rooms[i][1])) == "rooms/" + TexLook.room(FIRST):
+			_at = i
 	_sign = Label.new()
 	_sign.position = Vector2(20.0, 684.0)
 	_sign.add_theme_font_size_override("font_size", 15)
@@ -30,6 +37,7 @@ func _ready() -> void:
 		row.add_theme_constant_override("separation", 12)
 		row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 14)
 		row.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		row.grow_vertical = Control.GROW_DIRECTION_BEGIN      # 단추가 들어가 키가 커져도 화면 아래로 나가지 않게 위로 늘어난다
 		for e in [["그림 바꾸기", _flip], ["방 바꾸기", _turn]]:
 			var pair: Array = e
 			var b: Button = UiKit.button(str(pair[0]))
@@ -54,24 +62,42 @@ func _flip() -> void:
 	var who: Node2D = get_tree().get_first_node_in_group("player") as Node2D
 	_enter(who.global_position if who != null else Vector2.INF)
 
+# 구운 그림이 있는 방 모두. 앞의 스테이지에 나오는 라우트부터 차례로 둔다.
+static func _list() -> Array:
+	var out: Array = []
+	for s in 15:
+		for r in RouteData.ALL_ROUTES:
+			var route: Dictionary = r
+			if _first(route) != s:
+				continue
+			for seg in 4:
+				if RoomPages.id_of(str(route.get("id", "")), seg) != "":
+					out.append([str(route.get("id", "")), seg, s])
+	return out
+
+static func _first(route: Dictionary) -> int:
+	for s in 15:
+		if RouteData._stage_in_range(route, s):
+			return s
+	return -1
+
 func _turn() -> void:
-	_at = (_at + 1) % ROOMS.size()
+	_at = (_at + 1) % _rooms.size()
 	_enter(Vector2.INF)
 
 func _enter(spot: Vector2) -> void:
-	var room: Array = ROOMS[_at]
+	var room: Array = _rooms[_at]
 	var rid: String = str(room[0])
+	var place: String = ""
 	GameState.start_main_game()
 	GameState.playground_active = true
 	GameState.seen_enemies = BestiaryData.all_ids()
 	for r in RouteData.ALL_ROUTES:
 		var route: Dictionary = r
 		if str(route.get("id", "")) == rid:
-			for s in 15:
-				if RouteData._stage_in_range(route, s):
-					GameState.current_stage = s
-					break
+			GameState.current_stage = int(room[2])
 			GameState.record_route_choice(route, "")
+			place = "%s %d  (%d/%d)" % [str(route.get("name", "")), int(room[1]) + 1, _at + 1, _rooms.size()]
 	GameState.current_segment = int(room[1])
 	GameState.rival_lock_beat4_shown = true
 	GameState.rival_lock_beat5_shown = true
@@ -79,8 +105,7 @@ func _enter(spot: Vector2) -> void:
 	for i in PICKS:
 		GameState.add_skill(str(GameState.STANDARD_BUILD_LV18[i]))
 	GameState.player_hp = GameState.effective_max_hp()
-	var fresh: bool = RoomPages.id_of(rid, int(room[1])) != ""
-	var look: String = ("새 그림" if fresh else "새 그림(인물만)") if TexLook.on() else "지금 그림"
+	var look: String = "%s     %s" % [place, "새 그림" if TexLook.on() else "예전 그림"]
 	_sign.text = look if OrientationGuard.is_touch_device() else "%s     F2 그림 바꾸기     F3 방 바꾸기" % look
 	SceneRouter.go(get_tree(), SceneRouter.STAGE)
 	if spot == Vector2.INF:
