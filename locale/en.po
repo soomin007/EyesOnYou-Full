@@ -736,7 +736,7 @@ msgstr "A : Hold 3 seconds for credits"
 msgid "결말  %s"
 msgstr "Ending  %s"
 
-#: Ending.gd:167 RouteMap.gd:541
+#: Ending.gd:167 RouteMap.gd:543
 msgid "신뢰"
 msgstr "Trust"
 
@@ -2712,52 +2712,52 @@ msgid "이 길로 가기"
 msgstr "Take this route"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:475
-msgid "적이 더 자주 쏩니다. 대신 경험치를 더 받습니다."
-msgstr "Enemies fire more often. You earn more XP for it."
+#: RouteMap.gd:477
+msgid "적이 더 자주 쏘지만, 쓰러뜨리면 경험치를 더 줍니다."
+msgstr "Enemies fire more often, but each kill gives more XP."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:478
+#: RouteMap.gd:480
 msgid "클리어하면 체력을 한 칸 회복합니다. 체력이 가득하면 대신 경험치를 받습니다."
 msgstr "Clear it to get one heart back. At full health you get XP instead."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:479
+#: RouteMap.gd:481
 msgid "클리어하면 다음 스테이지에서 숨은 레버와 보급품이 표시됩니다."
 msgstr "Clear it to mark hidden levers and supplies in the next stage."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:480
+#: RouteMap.gd:482
 msgid "제한 시간 안에 나오면 경험치를 더 받습니다."
 msgstr "Get out within the time limit to earn extra XP."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:501 RouteMap.gd:502
+#: RouteMap.gd:503 RouteMap.gd:504
 msgid "적"
 msgstr "Enemies"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:555
+#: RouteMap.gd:557
 msgid "신뢰에 따라 결말이 달라집니다."
 msgstr "Trust shapes the ending."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:588
+#: RouteMap.gd:590
 msgid "이 길로 가면 VEIL과의 신뢰가 쌓입니다."
 msgstr "Taking this route builds trust with VEIL."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:588
+#: RouteMap.gd:590
 msgid "이 길로 가면 VEIL과의 신뢰가 유지됩니다."
 msgstr "Taking this route keeps your trust with VEIL."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:589
+#: RouteMap.gd:591
 msgid "이 길로 가면 VEIL과의 신뢰가 떨어집니다."
 msgstr "Taking this route costs you trust with VEIL."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:589
+#: RouteMap.gd:591
 msgid "이 길로 가면 VEIL과의 신뢰가 쌓이지 않습니다."
 msgstr "Taking this route won't build trust with VEIL."
 

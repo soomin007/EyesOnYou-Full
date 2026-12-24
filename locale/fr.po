@@ -736,7 +736,7 @@ msgstr "A : Maintenir 3 s pour les crédits"
 msgid "결말  %s"
 msgstr "Fin  %s"
 
-#: Ending.gd:167 RouteMap.gd:541
+#: Ending.gd:167 RouteMap.gd:543
 msgid "신뢰"
 msgstr "Confiance"
 
@@ -2712,52 +2712,52 @@ msgid "이 길로 가기"
 msgstr "Prendre ce chemin"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:475
-msgid "적이 더 자주 쏩니다. 대신 경험치를 더 받습니다."
-msgstr "Les ennemis tirent plus souvent. En échange, vous gagnez plus d'XP."
+#: RouteMap.gd:477
+msgid "적이 더 자주 쏘지만, 쓰러뜨리면 경험치를 더 줍니다."
+msgstr "Les ennemis tirent plus souvent, mais chaque élimination rapporte plus d'XP."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:478
+#: RouteMap.gd:480
 msgid "클리어하면 체력을 한 칸 회복합니다. 체력이 가득하면 대신 경험치를 받습니다."
 msgstr "Terminez l'étape pour récupérer un cœur, ou de l'XP si votre santé est pleine."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:479
+#: RouteMap.gd:481
 msgid "클리어하면 다음 스테이지에서 숨은 레버와 보급품이 표시됩니다."
 msgstr "Terminez l'étape : la suivante montrera ses leviers cachés et son ravitaillement."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:480
+#: RouteMap.gd:482
 msgid "제한 시간 안에 나오면 경험치를 더 받습니다."
 msgstr "Sortez avant la fin du temps imparti pour gagner plus d'XP."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:501 RouteMap.gd:502
+#: RouteMap.gd:503 RouteMap.gd:504
 msgid "적"
 msgstr "Ennemis"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:555
+#: RouteMap.gd:557
 msgid "신뢰에 따라 결말이 달라집니다."
 msgstr "La fin dépend de cette confiance."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:588
+#: RouteMap.gd:590
 msgid "이 길로 가면 VEIL과의 신뢰가 쌓입니다."
 msgstr "Ce chemin renforce la confiance avec VEIL."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:588
+#: RouteMap.gd:590
 msgid "이 길로 가면 VEIL과의 신뢰가 유지됩니다."
 msgstr "Ce chemin préserve la confiance avec VEIL."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:589
+#: RouteMap.gd:591
 msgid "이 길로 가면 VEIL과의 신뢰가 떨어집니다."
 msgstr "Ce chemin réduit la confiance avec VEIL."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:589
+#: RouteMap.gd:591
 msgid "이 길로 가면 VEIL과의 신뢰가 쌓이지 않습니다."
 msgstr "Ce chemin ne renforce pas la confiance avec VEIL."
 

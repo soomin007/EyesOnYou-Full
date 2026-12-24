@@ -200,6 +200,9 @@ func _build_header(at: Vector2, room: float) -> void:
 	if _reveal:
 		_reveal = false
 		strip.fade = 0.0
+		for n in range(strip.ext_start, strip.total + 1):      # 총수가 올라가는 동안 눈금이 옆으로 튀지 않게 가장 넓은 폭을 잡아 둔다
+			_stage_l.custom_minimum_size.x = maxf(_stage_l.custom_minimum_size.x, UiKit.font(1).get_string_size("STAGE %d / %d" % [strip.cur + 1, n],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, _stage_l.get_theme_font_size("font_size")).x)
 		var tw: Tween = strip.create_tween()
 		tw.tween_method(_fade_strip, 0.0, 1.0, 1.7).set_delay(0.6)
 	_fade_strip(strip.fade)
@@ -471,8 +474,10 @@ func _brief_of(route: Dictionary, fs: int, gap: int, tell: int) -> VBoxContainer
 	var lore: String = UiKit.plain(str(route.get("description", "")))
 	if lore != "" and tell >= 2:
 		v.add_child(_say(lore, fs, UiKit.SOFT, w))
-	if int(route.get("risk", 0)) >= 3 and not hidden and not dare and tell >= 3:
-		v.add_child(_say("적이 더 자주 쏩니다. 대신 경험치를 더 받습니다.", fs, UiKit.TEXT, w, true))
+	# 위험이 세 칸이면 무엇이 달라지는지. 어느 길이나 세 칸이면 견줄 것이 없으므로 적지 않는다.
+	var alike: bool = pool.all(func(r: Dictionary) -> bool: return int(r.get("risk", 0)) == int(route.get("risk", 0)))
+	if int(route.get("risk", 0)) >= 3 and not alike and not hidden and not dare and tell >= 3:
+		v.add_child(_say("적이 더 자주 쏘지만, 쓰러뜨리면 경험치를 더 줍니다.", fs, UiKit.TEXT, w, true))
 	# 경험치 보상은 카드에 적힌 낱말로 충분하다. 낱말만으로 무엇을 받는지 모르는 것만 풀어 적는다.
 	var gain: String = str({
 		"record": "클리어하면 체력을 한 칸 회복합니다. 체력이 가득하면 대신 경험치를 받습니다.",

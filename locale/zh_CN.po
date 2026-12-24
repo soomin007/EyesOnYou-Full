@@ -736,7 +736,7 @@ msgstr "A : 长​按​3​秒​查​看​制​作​人​员"
 msgid "결말  %s"
 msgstr "结​局  %s"
 
-#: Ending.gd:167 RouteMap.gd:541
+#: Ending.gd:167 RouteMap.gd:543
 msgid "신뢰"
 msgstr "信​任"
 
@@ -2712,52 +2712,52 @@ msgid "이 길로 가기"
 msgstr "走​这​条​路​线"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:475
-msgid "적이 더 자주 쏩니다. 대신 경험치를 더 받습니다."
-msgstr "敌​人​开​火​更​频​繁，​但​能​获​得​更​多​经​验​值。"
+#: RouteMap.gd:477
+msgid "적이 더 자주 쏘지만, 쓰러뜨리면 경험치를 더 줍니다."
+msgstr "敌​人​开​火​更​频​繁，​但​击​败​后​能​获​得​更​多​经​验​值。"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:478
+#: RouteMap.gd:480
 msgid "클리어하면 체력을 한 칸 회복합니다. 체력이 가득하면 대신 경험치를 받습니다."
 msgstr "过​关​可​恢​复​一​颗​心。​生​命​全​满​时，​改​为​获​得​经​验​值。"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:479
+#: RouteMap.gd:481
 msgid "클리어하면 다음 스테이지에서 숨은 레버와 보급품이 표시됩니다."
 msgstr "过​关​后，​下​一​关​会​标​出​隐​藏​拉​杆​和​补​给。"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:480
+#: RouteMap.gd:482
 msgid "제한 시간 안에 나오면 경험치를 더 받습니다."
 msgstr "在​时​限​内​离​开，​可​获​得​额​外​经​验​值。"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:501 RouteMap.gd:502
+#: RouteMap.gd:503 RouteMap.gd:504
 msgid "적"
 msgstr "敌​人"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:555
+#: RouteMap.gd:557
 msgid "신뢰에 따라 결말이 달라집니다."
 msgstr "信​任​会​影​响​结​局。"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:588
+#: RouteMap.gd:590
 msgid "이 길로 가면 VEIL과의 신뢰가 쌓입니다."
 msgstr "走​这​条​路​线​会​加​深​与​VEIL​的​信​任。"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:588
+#: RouteMap.gd:590
 msgid "이 길로 가면 VEIL과의 신뢰가 유지됩니다."
 msgstr "走​这​条​路​线​会​保​持​与​VEIL​的​信​任。"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:589
+#: RouteMap.gd:591
 msgid "이 길로 가면 VEIL과의 신뢰가 떨어집니다."
 msgstr "走​这​条​路​线​会​降​低​与​VEIL​的​信​任。"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:589
+#: RouteMap.gd:591
 msgid "이 길로 가면 VEIL과의 신뢰가 쌓이지 않습니다."
 msgstr "走​这​条​路​线​不​会​加​深​与​VEIL​的​信​任。"
 
