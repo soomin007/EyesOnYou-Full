@@ -34,16 +34,20 @@ const MERGE: float = 75.0
 var muzzle: Callable = Callable()   # 보이는 총구의 자리를 묻는 곳(AgentRig.muzzle_at)
 var _lead: float = 0.0          # 쏜 자리에서 보이는 총구까지. 가는 쪽으로 잰다
 var _lift: Vector2 = Vector2.ZERO   # 보이는 총구가 판정의 선에서 벗어난 만큼
+var swift: bool = false         # 어두운 방의 총알. 한 프레임에 몸 하나보다 멀리 가므로 지나온 길을 훑는다(sweep)
+var was: Vector2 = Vector2.INF  # 앞 프레임의 자리. 빠른 총알이 지나간 길을 재는 쪽이 읽는다
 
 func _ready() -> void:
 	collision_layer = 0
 	collision_mask = 1 | 4 | 8  # 벽 + 적 + 14-1 P3 그려진 벽(레이어 8 · scripts/boss/DrawnWall.gd · 2회로 찢긴다)
+	monitoring = not swift
 	# 그림 상태의 눈·배웅 실루엣이 "탄이 통과하는 그림"임을 보여주기 위한 근접 감지용 그룹.
 	add_to_group("player_bullet")
 	body_entered.connect(_on_body_entered)
 	z_index = 2
 	lifetime = BASE_LIFETIME * lifetime_mult
 	_from = global_position
+	was = _from
 
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
@@ -74,10 +78,11 @@ func _draw() -> void:
 	var past: float = _flown - _lead          # 보이는 총구를 지나온 거리
 	if past < 0.0:
 		return
-	var long: float = minf(36.0 + 16.0 * tail, past + 4.0)
+	var pull: float = 2.4 if swift else 1.0   # 빠른 총알은 한 프레임에 지나간 길만큼 늘어진 줄로 보인다
+	var long: float = minf(36.0 + 16.0 * tail, (past + 4.0) / pull)
 	var at: Vector2 = Fx.merge(_lift, past / MERGE)
-	var along: Vector2 = _heading() * long + at - Fx.merge(_lift, (past - long) / MERGE)
-	draw_set_transform(at, along.angle(), Vector2(scl, scl))
+	var along: Vector2 = _heading() * long * pull + at - Fx.merge(_lift, (past - long * pull) / MERGE)
+	draw_set_transform(at, along.angle(), Vector2(scl * pull, scl * (0.7 if swift else 1.0)))
 	Fx.shape(self, FxRecipes.K_BOLT, Vector2(-20.0, 0.0), Vector2(36.0, 10.0), col, long / TAIL_MAX, 1 if pierce else 0)
 	_drawn_angle = angle
 
@@ -96,13 +101,37 @@ func _process(delta: float) -> void:
 	if _flown < TAIL_MAX + _lead + MERGE:
 		_flown += BASE_SPEED * speed_mult * delta
 		queue_redraw()
-	var vx: float = cos(angle) * float(dir)
-	var vy: float = sin(angle)
-	position.x += BASE_SPEED * speed_mult * vx * delta
-	position.y += BASE_SPEED * speed_mult * vy * delta
+	was = global_position
+	if swift:
+		sweep(self, _heading() * BASE_SPEED * speed_mult * delta)
+		if is_queued_for_deletion():
+			return
+	else:
+		var vx: float = cos(angle) * float(dir)
+		var vy: float = sin(angle)
+		position.x += BASE_SPEED * speed_mult * vx * delta
+		position.y += BASE_SPEED * speed_mult * vy * delta
 	lifetime -= delta
 	if lifetime <= 0.0:
 		queue_free()
+
+# 빠른 총알을 step 만큼 옮긴다. 한 프레임에 가는 길이 몸이나 발판보다 길어서 겹치는 것만 봐서는 그냥 지나친다.
+# 지나갈 길에 걸리는 것을 가까운 차례로 찾아 _on_body_entered 에 넘긴다. 경비의 총알(EnemyBullet)도 쓴다.
+static func sweep(shot: Area2D, step: Vector2) -> void:
+	var ask := PhysicsRayQueryParameters2D.create(shot.global_position, shot.global_position + step, shot.collision_mask)
+	ask.hit_from_inside = true           # 총구가 이미 상자나 몸 속에 들어가 있을 만큼 붙어서 쏠 때
+	var met: Array[RID] = []
+	for i in 8:
+		ask.exclude = met
+		var hit: Dictionary = shot.get_world_2d().direct_space_state.intersect_ray(ask)
+		if hit.is_empty():
+			break
+		shot.global_position = hit["position"]
+		shot.call("_on_body_entered", hit["collider"])
+		if shot.is_queued_for_deletion():
+			return
+		met.append(hit["rid"])
+	shot.global_position = ask.to
 
 func _apply_tracking(delta: float) -> void:
 	# 가장 가까운 적을 찾아 진행 방향을 살짝 그쪽으로 기울인다.

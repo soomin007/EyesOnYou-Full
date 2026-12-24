@@ -77,6 +77,9 @@ var _fake_node: Node = null                 # 거짓 모습 표시(EnemyGlitchTe
 var _dying: float = -1.0               # 0 이상이면 쓰러지는 중(지난 시간)
 var _fall_v: Vector2 = Vector2.ZERO
 var _floor: float = INF
+var _steps: Flight = null              # 계단 위에서 쓰러졌으면 그 계단. 비탈을 따라 눕고 조금 미끄러져 내려간다
+var _tilt: float = 0.0
+var _basis: Transform2D = Transform2D.IDENTITY      # 눕기 전의 방향과 크기. 좌우로 뒤집힌 그림은 rotation 만 바꿔서는 바로 돌지 않는다
 var _fell_forward: bool = false        # 등 뒤에서 맞으면 앞으로 넘어진다
 var thud: String = "body_fall"         # 바닥에 닿을 때 나는 소리
 var thud_at: float = 0.34              # 선 채로 쓰러지면 이만큼 뒤에 몸이 바닥에 닿는다. 떨어지는 중이면 닿는 순간이다
@@ -376,7 +379,8 @@ func _on_killed(_at: Vector2) -> void:
 	var v: Vector2 = vel()
 	var at: Vector2 = global_position
 	var hero: Node2D = get_tree().get_first_node_in_group("player") as Node2D
-	var away: float = -face()
+	var side: float = face()          # 옮겨 단 뒤에는 scale.x 의 부호가 사라져 보는 쪽을 알 수 없다
+	var away: float = -side
 	if hero != null:
 		away = 1.0 if at.x >= hero.global_position.x else -1.0
 	var probe: Vector2 = at + Vector2(0.0, middle)
@@ -390,6 +394,10 @@ func _on_killed(_at: Vector2) -> void:
 		_floor = ground_at.y - ground_gap
 		if hit["collider"] is MovingPlatform:
 			stage = hit["collider"]
+	var feet: Flight.Feet = host.get("stairs")
+	if feet != null and feet.on != null:
+		_steps = feet.on
+		_fall_v.x = _fall_v.x * 0.3 - signf(_steps.high.x - _steps.low.x) * 90.0
 	host.remove_child(self)
 	host = null
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # 화면 프레임마다 직접 옮긴다
@@ -401,7 +409,8 @@ func _on_killed(_at: Vector2) -> void:
 	mat.set_shader_parameter("veil", Vector4.ZERO)          # 쓰러진 적에게서는 VEIL 이 눈을 뗀다
 	hide_bone(MARK)
 	hide_bone(AURA)
-	_fell_forward = away * face() > 0.0
+	_fell_forward = away * side > 0.0
+	_basis = Transform2D(keep.x, keep.y, Vector2.ZERO)
 
 const LIE_TIME: float = 1.5
 
@@ -411,6 +420,10 @@ func _advance_dying(delta: float) -> void:
 	var at: Vector2 = global_position
 	_fall_v.y += 1250.0 * delta
 	at += _fall_v * delta
+	if _steps != null:
+		_floor = _steps.line(at.x) - ground_gap
+		_tilt = lerpf(_tilt, atan(_steps.slope()) if _steps.spans(at.x) else 0.0, 1.0 - exp(-delta * 8.0))
+		global_transform = Transform2D(_tilt, at) * _basis
 	if at.y >= _floor:
 		at.y = _floor
 		_fall_v.y = 0.0

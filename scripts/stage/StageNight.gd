@@ -9,6 +9,7 @@ extends StageModule
 #     "lamps":  [{"act", "pos", "reach": 바닥에 고인 빛의 반너비, "foot": 빛이 닿는 바닥}],
 #     "guards": [{"act", "pos", "face", "post", "range",
 #                 "lantern": 손전등을 늘 켜고 다닌다, "unseen": VEIL 이 못 본다, "forged": 남이 그려 넣은 거짓 윤곽}],
+#     "jammer": {"act", "pos"}      VEIL 을 끊는 방해 장치. 없어도 된다
 #   }
 #
 # 요원이 쓰러지면 사망 화면으로 가지 않는다. 1초 안에 그 만남의 처음에 다시 서고, 앞의 만남에서 한 일은 그대로 남는다(fall).
@@ -27,8 +28,10 @@ const MUSIC_HUSH: float = -11.0
 const MUSIC_HUNT: float = -5.0
 const MUSIC_START: float = -34.0
 const TEAR: float = 0.75             # 거짓 윤곽이 찢겨 사라지는 시간
+const WASH: Color = Color(0.30, 0.35, 0.44)     # 구운 그림이 없는 방을 어둡게 덮는 색
 
 var lamps: Array[NightLamp] = []
+var alarm: NightAlarm = NightAlarm.new(self)
 var aim: VeilAim = null
 var torch: NightTorch = null         # 요원의 손전등
 var marks: NightMarks = null
@@ -37,6 +40,7 @@ var falls: int = 0                   # 쓰러진 횟수
 var hushing: bool = false            # 소리 없이 쓰러뜨리는 중. 파편이 튀지 않는다(StageWaves)
 var reach: float = NightRules.DARK_SEE    # VEIL 이 그리는 부채꼴의 지금 길이
 var door: float = 0.0                # VEIL 이 문을 연 정도(0~1)
+var jam: float = 0.0                 # VEIL 이 끊긴 정도(0~1)
 
 var _plan: Dictionary = {}
 var _guards: Array = []              # 자료의 순서대로. 쓰러졌으면 null
@@ -45,7 +49,10 @@ var _glow: Dictionary = {}           # 경비 -> 지금 밝기
 var _downed: Array[bool] = []
 var _bodies: Dictionary = {}         # 자료의 순서 -> 바닥에 남은 몸(ActorRig)
 var _found: Dictionary = {}          # 다른 경비가 이미 찾아낸 몸. 한 번 찾은 몸에는 다시 놀라지 않는다
+var _crew_bodies: Array = []         # 증원이 남긴 몸. 다시 시작하면 치운다
+var _jammer: Enemy = null
 var _lines: MeshInstance2D = null
+var _wash: CanvasModulate = null
 var _spot: Array = []                # 이번에 처음 들킨 자리 [경비의 눈, 요원의 가슴]
 var _falling: bool = false
 var _t: float = 0.0
@@ -66,9 +73,9 @@ func ready_room() -> void:
 	_lines = host.dark._build_lines()
 	host.add_child(_lines)
 	if BakedRoom.live == null:
-		var wash := CanvasModulate.new()
-		wash.color = Color(0.30, 0.35, 0.44)
-		host.add_child(wash)
+		_wash = CanvasModulate.new()
+		_wash.color = WASH
+		host.add_child(_wash)
 	else:
 		_paint("lit_box", Vector4(host._goal_pos.x, host.GROUND_Y - 74.0, 44.0, 74.0))
 
@@ -83,12 +90,17 @@ func open_room() -> bool:
 	aim = VeilAim.give(host.player as Player, host)
 	marks = NightMarks.new()
 	host.add_child(marks)
+	var over := CanvasLayer.new()
+	over.layer = 19
+	host.add_child(over)
+	over.add_child(NightAlarm.Clock.new(alarm))
 	var all: Array = _plan.get("guards", [])
 	_guards.resize(all.size())
 	_downed.resize(all.size())
 	_downed.fill(false)
 	for i in all.size():
 		_post(i)
+	_plant()
 	_trim_hud()
 	_music = MUSIC_START
 	BgmPlayer.set_extra_attenuation_db(_music)
@@ -135,11 +147,47 @@ func _post(i: int) -> void:
 	if bool(d.get("unseen", false)):
 		e.set_meta("no_marker", true)
 	e.set_meta("lamp_bearer", bool(d.get("lantern", false)))
+	enlist(e, i)
+
+# 방해 장치를 놓는다. 이미 서 있으면 새것으로 바꾼다.
+func _plant() -> void:
+	if not _plan.has("jammer"):
+		return
+	if is_instance_valid(_jammer):
+		_jammer.queue_free()
+	_jammer = host.waves._spawn_enemy(5, _plan["jammer"]["pos"], -1, -1, false, true) as Enemy
+	_jammer.reset_physics_interpolation()
+	_jammer.killed.connect(func(at: Vector2) -> void:
+		Fx.death_burst(host, at, false, false)
+		_back())
+
+# 장치가 부서져 VEIL 이 돌아왔다. 요원의 자리에서부터 방을 다시 훑는다.
+func _back() -> void:
+	jam = 0.0
+	LightsOut.wave_r = 0.0
+	VeilFace.feel("spot", 1.8)
+	_say("back", "다시 연결됐습니다. 이제 보입니다.", 2.4, true)
+
+# 요원이 방해 장치에 얼마나 가까운가. 가장자리에서 옅어지기 시작해 조금만 더 들어가면 다 끊긴다(VeilSight 와 같은 값이다).
+func _cut_off(p: Player) -> void:
+	jam = 0.0
+	if is_instance_valid(_jammer) and not _jammer.dead:
+		var far: float = _jammer.global_position.distance_to(p.global_position)
+		jam = clampf((NightRules.JAM - far) / (NightRules.JAM * 0.35), 0.0, 1.0)
+		if far < NightRules.JAM + 110.0 and jam <= 0.0:
+			_say("jam", "저 앞에 방해 장치가 있습니다. 가까이 가면 저와 연결이 끊깁니다. 장치부터 부수십시오.", 3.8, true)
+	(_lines.material as ShaderMaterial).set_shader_parameter("shown", 1.0 - jam)
+
+# 이 방의 경비로 받아들인다. 손전등을 쥐여 주고, 쓰러지면 몸을 남긴다. key 는 자료의 순서이고 증원이면 비운다.
+func enlist(e: Enemy, key: int = -1) -> void:
 	_torches[e] = NightTorch.give(e, host, false)
 	_glow[e] = DARK_GUARD
 	e.killed.connect(func(_at: Vector2) -> void:
-		_downed[i] = true
-		_bodies[i] = e.visual
+		if key >= 0:
+			_downed[key] = true
+			_bodies[key] = e.visual
+		else:
+			_crew_bodies.append(e.visual)
 		_forget(e))
 
 func _forget(e: Enemy) -> void:
@@ -150,10 +198,15 @@ func _forget(e: Enemy) -> void:
 
 func living() -> Array[Enemy]:
 	var out: Array[Enemy] = []
-	for n in _guards:
-		if n != null and is_instance_valid(n) and not (n as Enemy).dead and not (n as Enemy).harmless:
+	for n in _guards + alarm.crew:
+		if n != null and is_instance_valid(n) and not (n as Enemy).dead and not (n as Enemy).harmless and not (n as Enemy).is_queued_for_deletion():
 			out.append(n)
 	return out
+
+# 이 경비의 손전등이 이 자리를 비추는가.
+func beams(e: Enemy, at: Vector2) -> bool:
+	var t: NightTorch = _torches.get(e)
+	return t != null and is_instance_valid(t) and t.light_at(at) >= 0.5
 
 # 요원을 알아챈 경비가 있는가.
 func fighting() -> bool:
@@ -168,6 +221,11 @@ func tick(delta: float) -> void:
 	_t += delta
 	LightsOut.flash_t = maxf(0.0, LightsOut.flash_t - delta)
 	_spread_wave(p, delta)
+	_cut_off(p)
+	if not _falling:
+		alarm.tick(delta, p)
+	if _wash != null:
+		_wash.color = WASH.lerp(Color.WHITE, alarm.glow)
 	_expose(p, delta)
 	_carry(p, delta)
 	_light_bodies(p, delta)
@@ -208,7 +266,7 @@ func lit_at(at: Vector2, skip: Node2D = null) -> float:
 
 # 요원이 드러났는가. 바닥에 고인 빛은 발로, 손전등의 빛줄기는 온몸으로 잰다.
 func _expose(p: Player, delta: float) -> void:
-	LightsOut.lit = p.torch_on
+	LightsOut.lit = p.torch_on or alarm.on
 	for y: float in [-6.0, -28.0, -48.0]:
 		LightsOut.lit = LightsOut.lit or lit_at(p.global_position + Vector2(0.0, y), p) >= 0.5
 	var goal: float = NightRules.DARK_SEE if LightsOut.hides() else NightRules.LIT_SEE
@@ -221,7 +279,7 @@ func _carry(p: Player, delta: float) -> void:
 		if t == null or not is_instance_valid(t):
 			continue
 		var s: EnemySenses = e.senses
-		var lit: bool = s.seeking() or s.engaged() or bool(e.get_meta("lamp_bearer"))
+		var lit: bool = not alarm.on and s.dazed <= 0.0 and (s.seeking() or s.engaged() or bool(e.get_meta("lamp_bearer", false)))
 		if lit != t.on and _t > 0.5:
 			SfxPlayer.play_at("torch_click", e.global_position, -2.0 if lit else -6.0, 0.92 if lit else 0.80)
 		t.on = lit
@@ -241,16 +299,12 @@ func _carry(p: Player, delta: float) -> void:
 	var still: bool = p.is_on_floor() and absf(p.velocity.x) < 20.0
 	p.aim_up = p.torch_on or (aim.target != null and still)
 	p.aim_tilt = move_toward(p.aim_tilt, aim.angle, delta * 9.0)
-	if torch.on:
-		for e in living():
-			var at: Vector2 = e.global_position + Vector2(0.0, -28.0)
-			if torch.light_at(at) >= 0.5:
-				if e.has_meta("no_marker"):
-					e.remove_meta("no_marker")       # 요원이 비춰 준 것은 VEIL 도 본다
-					VeilFace.feel("spot", 1.6)
-					_say("shown", "보입니다. 이제 겨눌 수 있습니다.", 2.6)
-				if not e.senses.engaged() and not e.senses.noticing():
-					e.senses.notice(p.global_position)
+	for e in living():
+		e.senses.glare = torch.on and torch.light_at(e.global_position + Vector2(0.0, -28.0)) >= 0.5
+		if e.senses.glare and e.has_meta("no_marker"):
+			e.remove_meta("no_marker")       # 요원이 비춰 준 것은 VEIL 도 본다
+			VeilFace.feel("spot", 1.6)
+			_say("shown", "보입니다. 이제 겨눌 수 있습니다.", 2.6)
 
 func _slant(e: Enemy, to: Vector2) -> float:
 	var d: Vector2 = to - (e.global_position + Vector2(15.0 * float(e.dir), -31.0))
@@ -262,13 +316,15 @@ func _light_bodies(p: Player, delta: float) -> void:
 		var rig := e.visual as ActorRig
 		if rig == null or rig.mat == null:
 			continue
-		var goal: float = maxf(DARK_UNSEEN if e.has_meta("no_marker") else DARK_GUARD, lit_at(e.global_position + Vector2(0.0, -28.0), e))
+		var goal: float = maxf(maxf(DARK_UNSEEN if e.has_meta("no_marker") else DARK_GUARD, alarm.glow), lit_at(e.global_position + Vector2(0.0, -28.0), e))
 		_glow[e] = move_toward(float(_glow.get(e, DARK_GUARD)), goal, delta * 6.0)
 		rig.mat.set_shader_parameter("night_lit", _glow[e])
-	for i in _bodies:
-		var fallen := _bodies[i] as ActorRig if is_instance_valid(_bodies[i]) else null
+	if is_instance_valid(_jammer) and _jammer.visual is ActorRig and (_jammer.visual as ActorRig).mat != null:
+		(_jammer.visual as ActorRig).mat.set_shader_parameter("night_lit", maxf(maxf(DARK_GUARD, alarm.glow), lit_at(_jammer.global_position + Vector2(0.0, -22.0))))
+	for n in _bodies.values() + _crew_bodies:
+		var fallen := n as ActorRig if is_instance_valid(n) else null
 		if fallen != null and fallen.mat != null:
-			fallen.mat.set_shader_parameter("night_lit", maxf(DARK_BODY, lit_at(fallen.global_position + Vector2(0.0, -7.0))))
+			fallen.mat.set_shader_parameter("night_lit", maxf(maxf(DARK_BODY, alarm.glow), lit_at(fallen.global_position + Vector2(0.0, -7.0))))
 	for l in lamps:
 		var seen: bool = false
 		for e in living():
@@ -307,7 +363,8 @@ func _tear(p: Player, delta: float) -> void:
 		if torn <= 0.0:
 			var hit: bool = p.global_position.distance_to(e.global_position) < 44.0 or (torch.on and torch.light_at(mid) >= 0.5)
 			for b in host.get_tree().get_nodes_in_group("player_bullet"):
-				var at: Vector2 = (b as Node2D).global_position - mid
+				var shot := b as Bullet
+				var at: Vector2 = Geometry2D.get_closest_point_to_segment(mid, shot.was, shot.global_position) - mid if shot != null else Vector2.INF
 				hit = hit or (absf(at.x) < 22.0 and absf(at.y) < 34.0)
 			if not hit:
 				continue
@@ -322,7 +379,7 @@ func _tear(p: Player, delta: float) -> void:
 			e.queue_free()
 
 func _score(delta: float) -> void:
-	var goal: float = MUSIC_HUSH
+	var goal: float = 0.0 if alarm.on else MUSIC_HUSH
 	for e in living():
 		if e.senses.engaged() or e.senses.noticing():
 			goal = 0.0
@@ -336,7 +393,7 @@ func _open_door(p: Player, delta: float) -> void:
 	var gate: StageMidGate = host.mid_gate
 	if gate._mid_gate_mode != "veil" or gate._mid_gate_opened:
 		return
-	var at_door: bool = absf(p.global_position.x - gate._mid_gate_x) <= NightRules.DOOR_NEAR and p.is_on_floor()
+	var at_door: bool = absf(p.global_position.x - gate._mid_gate_x) <= NightRules.DOOR_NEAR and p.is_on_floor() and jam < 0.5
 	if at_door:
 		VeilFace.glance(host.get_viewport().get_canvas_transform() * Vector2(gate._mid_gate_x, p.global_position.y - 60.0), 0.3)
 		_say("door", "문은 제가 열겠습니다. 열리는 동안 주변을 경계해 주십시오.", 2.6)
@@ -395,13 +452,16 @@ func _paint(key: String, value: Variant) -> void:
 
 # ─── 요원이 한 일 ───
 
-# 지금 쏘면 소리 없이 쓰러질 경비. 아직 요원을 모르고, 바로 앞에 있어야 한다.
+# 지금 쏘면 소리 없이 쓰러질 경비. 아직 요원을 모르고, 바로 앞에 있어야 한다. 방해 장치도 붙어서는 조용히 부순다.
 func prey() -> Enemy:
 	var p := host.player as Player
 	var best: Enemy = null
 	var gap: float = NightRules.CLOSE
-	for e in living():
-		if e.senses.engaged() or e.senses.noticing():
+	var near: Array[Enemy] = living()
+	if is_instance_valid(_jammer) and not _jammer.dead:
+		near.append(_jammer)
+	for e in near:
+		if e != _jammer and (e.senses.engaged() or e.senses.noticing()):
 			continue
 		var d: Vector2 = e.global_position - p.global_position
 		var ahead: float = d.x * float(p.facing)
@@ -520,6 +580,12 @@ func _restart() -> void:
 	for i in hung.size():
 		if int((hung[i] as Dictionary).get("act", 0)) >= now:
 			lamps[i].mend(true)
+	_plant()
+	alarm.reset()
+	for n in _crew_bodies:
+		if is_instance_valid(n):
+			(n as Node).queue_free()
+	_crew_bodies = []
 	LightsOut.flash_t = 0.0
 	LightsOut.wave_r = 0.0
 	reach = NightRules.DARK_SEE
@@ -552,15 +618,16 @@ func finish() -> void:
 # 말하는 중에 할 말이 또 생기면 끝나기를 기다린다. 너무 늦어 때를 놓쳤으면 하지 않고 다음 기회로 미룬다.
 const STALE: float = 3.0
 
-func _say(key: String, line: String, secs: float) -> void:
-	if _told.has(key):
+# now 는 때를 놓치면 소용없는 말이다. 하던 말이 끝나기를 기다리지 않는다.
+func _say(key: String, line: String, secs: float, now_: bool = false) -> void:
+	if _told.has(key) or jam >= 0.5:
 		return
 	_told[key] = true
-	if _hush > 0.0:
+	if _hush > 0.0 and not now_:
 		_later.append([key, line, secs, _t + STALE])
 		return
 	_hush = secs + 0.6
-	host.subtitles._show_veil_subtitle(line, secs)
+	host.subtitles._show_veil_subtitle(line, secs, false, now_)
 
 func _speak(p: Player, delta: float) -> void:
 	_hush = maxf(0.0, _hush - delta)

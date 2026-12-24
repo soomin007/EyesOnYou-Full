@@ -199,27 +199,41 @@ func _standing_at(at: Vector2, within: float = BODY_GAP) -> Array[Enemy]:
 
 # 놓친 뒤 자리로 돌아가는 걸음. 막히면 그 자리에 눌러앉는다.
 func _walk_home(speed: float) -> void:
+	if NightRules.on and not e.is_on_floor():
+		e.velocity.x = stride                  # 상자를 넘는 중
+		return
 	var way: int = e.senses.way_home()
 	e.velocity.x = 0.0
+	if NightRules.on:
+		stride = float(way) * speed
 	if way == 0:
 		return
 	e.dir = way
-	if (e.is_on_floor() and not e.has_ground_ahead(way)) or (e.is_on_wall() and e.get_wall_normal().x * float(way) < 0.0):
+	e.stairs.climbing = e.home.y < e.global_position.y - 8.0
+	if (e.is_on_floor() and not e.has_ground_ahead(way)) or (_walled(way) and not (NightRules.on and e.try_hop(way))):
 		e.senses.settle_here()
 		return
 	e.velocity.x = float(way) * speed
 
+func _walled(way: int) -> bool:
+	return e.is_on_wall() and e.get_wall_normal().x * float(way) < 0.0
+
 # 소리가 난 자리로 살피러 가는 걸음(NightRules). 길이 끊기거나 막히면 거기서 둘러본다.
 func _walk_seek() -> void:
 	var way: int = e.senses.way_sought()
+	if not e.is_on_floor():
+		e.velocity.x = stride                  # 상자를 넘는 중
+		return
 	e.velocity.x = 0.0
-	if way == 0 or not e.is_on_floor():
+	stride = float(way) * NightRules.SEEK_SPEED
+	if way == 0:
 		return
 	e.dir = way
-	if not e.has_ground_ahead(way) or (e.is_on_wall() and e.get_wall_normal().x * float(way) < 0.0):
+	e.stairs.climbing = e.senses.seek_at.y < e.global_position.y - 8.0
+	if not e.has_ground_ahead(way) or (_walled(way) and not e.try_hop(way)):
 		e.senses.look_round()
 		return
-	e.velocity.x = float(way) * NightRules.SEEK_SPEED
+	e.velocity.x = stride
 
 # 열차를 피하는 걸음. 가까운 대피 자리(e.shelter_x)로 서둘러 가서 열차가 지나갈 때까지 서 있는다.
 func walk_shelter(speed: float) -> void:

@@ -51,8 +51,10 @@ func _ready() -> void:
 	# 안전망: 이전 scene에서 paused=true 상태가 carry되어 Briefing이 freeze되는 패턴 차단
 	# (사용자 보고: "stage 6/7만 뜨고 텍스트 없는 멈춤". 도전방 fail/LevelUpOverlay 등에서 paused 해제 누락).
 	get_tree().paused = false
-	art = ActScene.new(GameState.act_for_stage(GameState.current_stage))
+	var act: int = GameState.act_for_stage(GameState.current_stage)
+	art = ActScene.new(act)
 	add_child(art)
+	ActBaked.ahead(act + 1)      # 다음 막의 그림은 한 막 앞서 받아 둔다(웹)
 	_build_page()
 	lines = _build_lines()
 	if SceneRouter.straight_in():

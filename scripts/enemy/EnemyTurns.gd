@@ -11,7 +11,7 @@ const BOSS_AIM_LIMIT: int = 1                      # 보스와 싸우는 방. �
 const RUSH_LIMIT: Array[int] = [1, 1, 1, 1, 1]    # 달려드는 적은 언제나 하나다. 둘이 겹치면 피할 쪽이 없다
 
 static func may_aim(e: Enemy) -> bool:
-	var limit: int = _limit(AIM_LIMIT)
+	var limit: int = NightRules.aimers() if NightRules.on else _limit(AIM_LIMIT)
 	if e.get_tree().get_first_node_in_group("boss_fight") != null:
 		limit = mini(limit, BOSS_AIM_LIMIT)
 	return _busy(e, EnemyBehavior.Turn.AIM) < limit

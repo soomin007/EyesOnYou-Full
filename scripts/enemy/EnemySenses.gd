@@ -45,13 +45,16 @@ var sees: bool = false               # 지금 요원과의 사이가 트여 있�
 var player_floor: float = 0.0        # 요원이 마지막으로 딛고 선 높이. 요원이 뛰어도 흔들리지 않는다
 var notice_t: float = 0.0
 var unseen_t: float = 0.0
-var grief_t: float = -1.0            # 동료의 죽음을 알아채기까지 남은 시간. 0보다 작으면 없다
+var grief_t: float = -1.0            # 동료의 죽음을 알아채기까지 남은 시간. 어두운 방에서는 들은 소리에 돌아보기까지 남은 시간이기도 하다. 0보다 작으면 없다
 var grief_at: Vector2 = Vector2.ZERO
 var _floor_known: bool = false
 var seek_at: Vector2 = Vector2.ZERO  # 살피러 가는 자리
 var seek_t: float = 0.0              # 살피기 시작한 뒤 지난 시간
 var look_t: float = -1.0             # 그 자리에서 둘러보는 남은 시간. 0보다 작으면 아직 가는 중이다
 var last_at: Vector2 = Vector2.ZERO  # 요원을 마지막으로 본 자리
+var glare: bool = false              # 요원의 손전등이 얼굴을 비추고 있다(StageNight)
+var dazed: float = 0.0               # 불이 갑자기 꺼져 아무것도 보이지 않는 남은 시간
+var _spied: float = 0.0              # 요원이 눈에 들어온 뒤 지난 시간
 
 func engaged() -> bool:
 	return mood == Mood.ENGAGED
@@ -79,12 +82,15 @@ func tick(delta: float, p: Node2D) -> void:
 			_calm()
 		return
 	track_floor(p)
-	sees = _line_open(p)
+	dazed = maxf(0.0, dazed - delta)
+	sees = dazed <= 0.0 and _line_open(p)
 	if sees:
 		last_at = p.global_position
 	match mood:
 		Mood.UNAWARE, Mood.LOST, Mood.SEEKING:
-			if sees and _in_view(p):
+			var spied: bool = dazed <= 0.0 and (glare or (sees and _in_view(p)))
+			_spied = _spied + delta if spied else 0.0
+			if spied and (not NightRules.on or _spied >= NightRules.REACT):
 				notice(p.global_position)
 			elif grief_t >= 0.0:
 				grief_t -= delta
@@ -129,10 +135,19 @@ func rouse() -> void:
 	unseen_t = 0.0
 	grief_t = -1.0
 
-# 소리를 들었다.
+# 소리를 들었다. 어두운 방의 경비는 사람이 돌아보는 데 걸리는 만큼 늦게 움직인다. 그사이에 다른 소리가 나면 나중 것을 본다.
 func hear(at: Vector2) -> void:
-	if _can_hear():
+	if not _can_hear():
+		return
+	if NightRules.on:
+		_hark(at)
+	else:
 		heed(at)
+
+func _hark(at: Vector2) -> void:
+	grief_at = at
+	if grief_t < 0.0:
+		grief_t = NightRules.REACT
 
 # 소리가 난 쪽에 마음이 끌렸다. 밝은 방에서는 곧바로 요원을 알아채고, 어두운 방에서는 무엇인지 보러 간다.
 func heed(at: Vector2) -> void:
@@ -164,6 +179,9 @@ func seek(at: Vector2) -> void:
 func way_sought() -> int:
 	if seek_t < NightRules.WONDER or look_t >= 0.0:
 		return 0
+	var to: float = Flight.leg(e.global_position, seek_at)
+	if is_finite(to) and to != seek_at.x:
+		return 0 if absf(to - e.global_position.x) <= 2.0 else (1 if to > e.global_position.x else -1)      # 다른 층에서 난 소리다. 계단부터 찾아간다
 	var dx: float = seek_at.x - e.global_position.x
 	if absf(dx) <= NightRules.NEAR:
 		look_round()
@@ -176,6 +194,8 @@ func look_round() -> void:
 		look_t = NightRules.LOOK
 
 func _search(delta: float) -> void:
+	if dazed > 0.0:
+		return
 	seek_t += delta
 	if look_t < 0.0:
 		return
@@ -188,7 +208,9 @@ func _search(delta: float) -> void:
 
 # 동료가 쓰러졌다. 바로가 아니라 한 박자 뒤에 알아챈다.
 func hear_death(at: Vector2) -> void:
-	if _can_hear() and grief_t < 0.0:
+	if NightRules.on:
+		hear(at)
+	elif _can_hear() and grief_t < 0.0:
 		grief_t = DEATH_DELAY
 		grief_at = at
 
@@ -215,6 +237,14 @@ func go_blind() -> void:
 	e.behavior.on_notice()
 	NoticeMark.show_on(e, true)
 
+# 방의 불이 다시 꺼졌다(NightAlarm). 눈이 어둠에 익을 때까지 secs 초 동안 아무것도 보지 못한다.
+# 싸우던 경비는 요원을 놓치고, 마지막으로 본 자리로 가서 뒤진다.
+func lose(secs: float) -> void:
+	dazed = secs
+	if mood == Mood.NOTICING or mood == Mood.ENGAGED:
+		go_blind()
+		seek(last_at)
+
 func _can_hear() -> bool:
 	return e.behavior.wakes and not e.behavior.pretending() and not e.deaf and not e.harmless \
 			and (mood == Mood.UNAWARE or mood == Mood.LOST or mood == Mood.SEEKING)
@@ -231,6 +261,11 @@ func _calm() -> void:
 # 놓친 뒤 자리로 돌아가는 방향. 다 왔거나 층이 달라졌으면 0을 주고 순찰로 돌아간다.
 func way_home() -> int:
 	var dx: float = e.home.x - e.global_position.x
+	if not Flight.live.is_empty() and absf(e.global_position.y - e.home.y) > 2.0:
+		var to: float = Flight.leg(e.global_position, e.home)
+		if is_finite(to):
+			dx = to - e.global_position.x
+			return 0 if absf(dx) <= 2.0 else (1 if dx > 0.0 else -1)
 	if absf(dx) <= HOME_NEAR or absf(e.global_position.y - e.home.y) > HOME_FLOOR:
 		_calm()
 		return 0
@@ -255,6 +290,8 @@ func _in_view(p: Node2D) -> bool:
 		var eye: Vector2 = e.global_position + Vector2(0.0, EYE_Y)
 		var chest: Vector2 = p.global_position + Vector2(0.0, TARGET_CHEST_Y)
 		# 어두운 방에서는 빛 속에 드러난 요원도 바라보는 쪽에서만 보인다. 부채꼴이 길어질 뿐이다.
+		if NightRules.on and NightRules.stage.beams(e, chest):
+			return true         # 제 손전등이 비춘 것은 고개를 어디로 돌렸든 본다. 위층에서 아래를 비추는 경비가 그렇다
 		return LightsOut.in_view(eye, e.dir, chest) or (not LightsOut.hides() and LightsOut.in_fan(eye, e.dir, chest, NightRules.LIT_SEE))
 	var dx: float = p.global_position.x - e.global_position.x
 	if absf(p.global_position.y - e.global_position.y) > SIGHT_DY:
