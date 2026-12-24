@@ -39,6 +39,8 @@ func _ready() -> void:
 		_out = o
 	if OS.get_environment("SHOT_FRAMES") != "":
 		_frames = int(OS.get_environment("SHOT_FRAMES"))
+	if OS.get_environment("SHOT_TOUCH") == "1":
+		OrientationGuard.set("_touch_cached", 1)   # 폰에서 보이는 대로: 터치 단추가 뜨고, 멈춘 방은 바닥이 올라온다
 	_hud = OS.get_environment("SHOT_HUD") != "0"
 	_actors = OS.get_environment("SHOT_ACTORS") != "0"
 	if OS.get_environment("SHOT_ACT") != "":

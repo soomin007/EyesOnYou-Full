@@ -7,6 +7,7 @@ shader_type canvas_item;
 const float EYE_D = 1300.0;               // baked.gdshader 와 같은 눈
 const float EYE_UP = 190.0;
 
+global uniform float view_lift;           // baked.gdshader 와 같은 값
 uniform sampler2D cloud_tex : repeat_enable, filter_linear;
 uniform float level = 0.0;                // 수면의 높이
 uniform float beat = 0.0;                 // WaterLevel 의 물결이 흐른 시간. 앞 끝이 그 선과 함께 오르내린다
@@ -37,7 +38,7 @@ float behind(vec3 p) {
 }
 
 void vertex() {
-	eye = (inverse(SCREEN_MATRIX * CANVAS_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xy - vec2(0.0, EYE_UP);
+	eye = (inverse(SCREEN_MATRIX * CANVAS_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xy - vec2(0.0, EYE_UP + view_lift);
 	at = UV;
 	float swell = 2.8 * sin(UV.x * 0.017 + beat * 1.5) + 1.6 * sin(UV.x * 0.043 - beat * 2.1);
 	vec2 p = vec2(UV.x, level + swell * smoothstep(-130.0, 0.0, UV.y));
