@@ -223,53 +223,54 @@ static func _relay_hall() -> Dictionary:
 		"camera_mode":  "HORIZONTAL",
 		# 낮은 함(윗면 508)에서 캐비닛 위(윗면 418)로 한 번씩 뛰어오른다. 바닥과 캐비닛 위가 모두 길이다.
 		"platforms": [
-			{"pos": Vector2(460, 520), "w": 120.0},
-			{"pos": Vector2(750, 430), "w": 260.0},    # ① 끝에서 달려 내려오면 장치를 넘어 뒤에 선 경비의 등 뒤로 붙는다
-			{"pos": Vector2(1180, 520), "w": 120.0},
-			{"pos": Vector2(1470, 520), "w": 120.0},
-			{"pos": Vector2(1710, 430), "w": 280.0},   # ② 장치를 지키는 둘의 위. 다음 캐비닛과의 틈으로 내려서면 장치의 등 뒤다
-			{"pos": Vector2(2130, 430), "w": 320.0},
-			{"pos": Vector2(2430, 520), "w": 120.0},   # 앞의 캐비닛 끝에서 달려 내려오면 여기를 딛는다
-			{"pos": Vector2(2590, 430), "w": 160.0},   # ③ 등불 위. 끝에서 달려 내려오면 상자를 딛고 장치 앞에 선다
-			{"pos": Vector2(3210, 430), "w": 120.0},
+			{"pos": Vector2(350, 520), "w": 120.0},
+			{"pos": Vector2(640, 430), "w": 260.0},    # ① 끝에서 달려 내려오면 장치를 넘어 뒤에 선 경비의 등 뒤로 붙는다
+			{"pos": Vector2(1070, 520), "w": 120.0},
+			{"pos": Vector2(1370, 520), "w": 120.0},
+			{"pos": Vector2(1610, 430), "w": 280.0},   # ② 장치를 지키는 둘의 위. 다음 캐비닛과의 틈으로 내려서면 장치의 등 뒤다
+			{"pos": Vector2(2080, 430), "w": 420.0},
+			{"pos": Vector2(2400, 520), "w": 120.0},   # 앞의 캐비닛 끝에서 달려 내려오면 여기를 딛는다
+			{"pos": Vector2(2575, 430), "w": 190.0},   # ③ 등불 위. 끝에서 달려 내려오면 상자를 딛고 장치 앞에 선다
+			{"pos": Vector2(3230, 430), "w": 120.0},
 		],
 		# 어깨보다 높은 상자. 장치와 그 둘레의 경비를 멀리서 쏘아 치울 수 없게 가린다. 뛰어서 넘거나 딛고 넘는다.
-		"hurdles": [{"x": 552.0, "w": 64.0, "h": 64.0}, {"x": 1562.0, "w": 64.0, "h": 64.0}, {"x": 2782.0, "w": 64.0, "h": 64.0}],
+		"hurdles": [{"x": 442.0, "w": 64.0, "h": 64.0}, {"x": 1462.0, "w": 64.0, "h": 64.0}, {"x": 2250.0, "w": 64.0, "h": 64.0}, {"x": 2782.0, "w": 64.0, "h": 64.0}],
 		"enemies": {},
 		"night": {
 			"acts": [
 				{"x": 0.0,    "start": Vector2(140.0, 600.0)},
-				{"x": 1270.0, "start": Vector2(1320.0, 600.0)},
+				{"x": 1180.0, "start": Vector2(1230.0, 600.0)},
 				{"x": 2310.0, "start": Vector2(2340.0, 600.0)},
 			],
 			"crew": [2, 2, 2],
+			"tough": 5,
 			"jammer": [
-				{"act": 0, "pos": Vector2(930.0, 600.0), "reach": 340.0},
-				{"act": 1, "pos": Vector2(1880.0, 600.0), "reach": 380.0},
-				{"act": 2, "pos": Vector2(2920.0, 600.0), "reach": 340.0},
+				{"act": 0, "pos": Vector2(820.0, 600.0), "reach": 340.0},
+				{"act": 1, "pos": Vector2(1780.0, 600.0), "reach": 380.0},
+				{"act": 2, "pos": Vector2(2970.0, 600.0), "reach": 340.0},
 			],
 			"lamps": [
-				{"act": 2, "pos": Vector2(2630.0, 452.0), "reach": 110.0, "foot": 600.0},
+				{"act": 2, "pos": Vector2(2570.0, 452.0), "reach": 110.0, "foot": 600.0},
 			],
 			"guards": [
 				# ① 장치 앞에 등을 보인 하나, 장치 뒤에 등을 보인 둘. 부수고 나서야 둘이 보인다.
-				{"act": 0, "pos": Vector2(810.0, 600.0), "face": 1, "post": true},
-				{"act": 0, "pos": Vector2(1075.0, 600.0), "face": 1, "post": true},
-				{"act": 0, "pos": Vector2(1140.0, 508.0), "face": 1, "post": true},
+				{"act": 0, "pos": Vector2(700.0, 600.0), "face": 1, "post": true},
+				{"act": 0, "pos": Vector2(965.0, 600.0), "face": 1, "post": true},
+				{"act": 0, "pos": Vector2(1030.0, 508.0), "face": 1, "post": true},
 				# ② 장치 옆에서 마주 보고 선 둘. 하나가 켜 둔 손전등에 다른 하나의 등이 보인다. 건너편 캐비닛에는 등을 보인 하나가 구슬을 지킨다.
-				{"act": 1, "pos": Vector2(1725.0, 600.0), "face": 1, "post": true},
-				{"act": 1, "pos": Vector2(1805.0, 600.0), "face": -1, "post": true, "lantern": true},
-				{"act": 1, "pos": Vector2(2190.0, 418.0), "face": 1, "post": true},
+				{"act": 1, "pos": Vector2(1625.0, 600.0), "face": 1, "post": true},
+				{"act": 1, "pos": Vector2(1705.0, 600.0), "face": -1, "post": true, "lantern": true},
+				{"act": 1, "pos": Vector2(2100.0, 418.0), "face": 1, "post": true},
 				# ③ 등불 밑에 선 하나는 빛 덕분에 보인다. 장치 너머의 셋은 장치가 가려서, 부수기 전에는 안 보인다.
-				{"act": 2, "pos": Vector2(2715.0, 600.0), "face": -1, "post": true},
-				{"act": 2, "pos": Vector2(3090.0, 600.0), "face": -1, "post": true},
-				{"act": 2, "pos": Vector2(3165.0, 418.0), "face": -1, "post": true},
-				{"act": 2, "pos": Vector2(3175.0, 600.0), "face": -1, "post": true},
+				{"act": 2, "pos": Vector2(2622.0, 600.0), "face": -1, "post": true},
+				{"act": 2, "pos": Vector2(3130.0, 600.0), "face": -1, "post": true},
+				{"act": 2, "pos": Vector2(3186.0, 418.0), "face": -1, "post": true},
+				{"act": 2, "pos": Vector2(3210.0, 600.0), "face": -1, "post": true},
 			],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(2230, 390.0), Vector2(2255, 390.0)],
-			"hp_pickups": [Vector2(1935, 570.0)],
+			"xp_orbs":    [Vector2(2190, 390.0), Vector2(2215, 390.0)],
+			"hp_pickups": [Vector2(1835, 570.0)],
 		},
 		"spikes": [],
 		"no_spike_fallback": true,
