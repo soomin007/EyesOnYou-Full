@@ -63,6 +63,7 @@ func zones() -> Dictionary:
 		"far": {"scale": 1.6, "spp": 80, "far": 9000.0, "together": 0.01},
 		"mid": {"scale": 1.7, "spp": 80},
 		"near": {"scale": 1.8, "spp": 64},
+		"lit": {"scale": 1.8, "spp": 64},
 		"low": {"scale": 1.0, "spp": 48},
 	}
 
@@ -114,8 +115,8 @@ func _core() -> void:
 	# 외벽 너머의 어둠과 멀리 켜진 작은 등 몇 개
 	k.card(-2600.0)
 	k.block(Vector3(-400.0, -900.0, -2640.0), Vector3(3000.0, 1700.0, -2604.0), Kit.M.PLAIN, {"tint": Color(0.012, 0.012, 0.016), "takes": false})
-	for q in [[2010.0, 372.0, 0.16], [2094.0, 372.0, 0.10], [2262.0, 372.0, 0.13], [1850.0, 520.0, 0.08]]:
-		k.block(Vector3(float(q[0]) - 8.0, float(q[1]) - 5.0, -2604.0), Vector3(float(q[0]) + 8.0, float(q[1]) + 5.0, -2600.0), Kit.M.GLOW, {"tint": Exit.CORE, "b": Vector4(float(q[2]), 0.0, 0.0, 0.0)})
+	for q in [[1660.0, 474.0, 0.22], [1760.0, 474.0, 0.15], [1925.0, 474.0, 0.24], [2050.0, 474.0, 0.13], [2205.0, 474.0, 0.26], [2290.0, 474.0, 0.16], [2440.0, 474.0, 0.22], [1850.0, 566.0, 0.12], [2120.0, 566.0, 0.18], [2370.0, 566.0, 0.12]]:
+		k.block(Vector3(float(q[0]) - 9.0, float(q[1]) - 5.0, -2604.0), Vector3(float(q[0]) + 9.0, float(q[1]) + 5.0, -2600.0), Kit.M.GLOW, {"tint": Exit.CORE, "b": Vector4(float(q[2]), 0.0, 0.0, 0.0)})
 	k.uncard()
 
 # ── 산 밖으로 난 옆 갱도 ─────────────────────────────────────
@@ -168,7 +169,7 @@ func _shell() -> void:
 # 방금 나온 시설의 문. 닫혀 있다
 func _start() -> void:
 	sl.steel_door(150.0, GROUND, BACK, 37.0, 146.0, Exit.IRON * 2.2)
-	e.bulkhead(Vector3(150.0, 426.0, BACK), 7.0, 60.0, 0.0, {"group": G.FOUR, "col": Exit.CORE, "shine": 1.2})
+	e.door_lamp(Vector3(150.0, 426.0, BACK), 7.0, 60.0, G.FOUR)
 
 func _decks() -> void:
 	for i in D.size():
@@ -182,15 +183,24 @@ func _decks() -> void:
 
 func _marks() -> void:
 	for q in MARKS:
-		e.uplight(float(q[2]), GROUND, LAMP, 54.0, Vector2(12.5, 6.0), 18.5, 5600.0 * float(q[3]), int(q[4]), floor_)
+		e.uplight(float(q[2]), GROUND, LAMP, 62.0, Vector2(12.5, 6.0), 18.5, 6400.0 * float(q[3]), int(q[4]), floor_)
 		e.distance(str(q[0]), Vector3(float(q[1]), 346.0, BACK), 100.0)
 
 func _overhead() -> void:
+	e.cables(LEFT, 3618.0, 259.0, BACK + 2.4, {"n": 3, "ends": [false, false], "gap": 6.0, "r": 2.0})      # 왼쪽 시설에서 와서 천장의 테를 꿰고, 오른쪽 끝의 벽 속으로 들어간다
 	e.jet_fan(2604.0, 84.0, 204.0, -76.0, 25.0, 152.0)
 
 func _wear() -> void:
-	for q in [[352.0, 350.0, 24.0, 70.0], [806.0, 356.0, 20.0, 64.0], [1206.0, 350.0, 22.0, 70.0], [1980.0, 346.0, 30.0, 76.0], [2470.0, 352.0, 22.0, 70.0], [2838.0, 350.0, 20.0, 72.0]]:
-		k.mark(Kit.K.RUN, Vector3(float(q[0]), float(q[1]), BACK), Vector2(float(q[2]), float(q[3])), Kit.F.WALL, Color(0.030, 0.031, 0.036), 0.62, Vector4(8.0, 0.35, 0.0, 0.0))
+	var damp := Color(0.030, 0.031, 0.036)
+	for q in [[352.0, 350.0, 24.0, 70.0], [806.0, 356.0, 20.0, 64.0], [1206.0, 350.0, 22.0, 70.0], [1640.0, 352.0, 26.0, 78.0], [1980.0, 346.0, 30.0, 76.0], [2470.0, 352.0, 22.0, 70.0], [2838.0, 350.0, 20.0, 72.0], [3560.0, 360.0, 26.0, 92.0]]:
+		k.mark(Kit.K.RUN, Vector3(float(q[0]), float(q[1]), BACK), Vector2(float(q[2]), float(q[3])), Kit.F.WALL, damp, 0.62, Vector4(8.0, 0.35, 0.0, 0.0))
+	# 이음매에서 배어 나온 물과, 물이 마르며 남긴 흰 가루
+	for q in [[240.0, 350.0, 90.0, 56.0], [1690.0, 330.0, 70.0, 60.0], [2560.0, 352.0, 110.0, 52.0], [3180.0, 372.0, 60.0, 44.0]]:
+		k.mark(Kit.K.DAMP, Vector3(float(q[0]), float(q[1]), BACK), Vector2(float(q[2]), float(q[3])), Kit.F.WALL, damp, 0.55)
+	for q in [[260.0, 368.0, 40.0, 44.0], [1662.0, 352.0, 30.0, 58.0], [2596.0, 366.0, 46.0, 46.0], [2742.0, 342.0, 22.0, 60.0]]:
+		k.mark(Kit.K.SALT, Vector3(float(q[0]), float(q[1]), BACK), Vector2(float(q[2]), float(q[3])), Kit.F.WALL, Color(0.42, 0.43, 0.46), 0.42)
+	for q in [[1118.0, 322.0, 44.0, 26.0, 24.0], [1708.0, 402.0, 40.0, 20.0, -20.0], [3216.0, 330.0, 52.0, 30.0, 40.0]]:      # 구멍의 귀퉁이에서 뻗은 금
+		k.mark(Kit.K.CRACK, Vector3(float(q[0]), float(q[1]), BACK), Vector2(float(q[2]), float(q[3])), Kit.F.WALL, Color(0.016, 0.016, 0.019), 0.8, Vector4.ZERO, float(q[4]))
 	k.mark(Kit.K.SCUFF, Vector3(1900.0, GROUND, -40.0), Vector2(2200.0, 36.0), Kit.F.TOP, Color(0.060, 0.062, 0.070), 0.35)
 
 func _exit() -> void:

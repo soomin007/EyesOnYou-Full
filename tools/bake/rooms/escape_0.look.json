@@ -1,5 +1,5 @@
 {
- "exposure": 2.0,
+ "exposure": 2.15,
  "white": [
   1.0,
   1.0,
@@ -30,6 +30,12 @@
   },
   "mid": {
    "sharp": 0.1
+  },
+  "lit": {
+   "halo": 1.5,
+   "halo_from": 0.05,
+   "halo_top": 1.2,
+   "sharp": 0.0
   }
  }
 }
