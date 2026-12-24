@@ -277,7 +277,7 @@ msgid "↑/↓/W/S/휠 : 스크롤   SPACE/ENTER : 닫기"
 msgstr "↑/↓/W/S/Roda do mouse : Rolar   SPACE/ENTER : Fechar"
 
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
-#: BestiaryData.gd:11 RouteMap.gd:614
+#: BestiaryData.gd:11 RouteMap.gd:620
 msgid "정찰병"
 msgstr "Guarda de patrulha"
 
@@ -287,7 +287,7 @@ msgid "요원을 보면 머리 위에 느낌표가 뜹니다. 거리를 두고 �
 msgstr "Um ponto de exclamação sobre a cabeça avisa que ele viu você. De longe, atira. De perto, dá um encontrão. Pisca em amarelo antes do tiro e em vermelho antes do encontrão."
 
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
-#: BestiaryData.gd:15 RouteMap.gd:614
+#: BestiaryData.gd:15 RouteMap.gd:620
 msgid "저격수"
 msgstr "Atirador de elite"
 
@@ -307,7 +307,7 @@ msgid "머리 위로 날아와 폭탄을 떨어뜨립니다. 서 있으면 그 �
 msgstr "Voa por cima e solta bombas. Se você para, elas caem bem ali. Se corre, caem logo à frente. Se você pula, ele não sobe atrás de você."
 
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
-#: BestiaryData.gd:23 RouteMap.gd:614
+#: BestiaryData.gd:23 RouteMap.gd:620
 msgid "자폭병"
 msgstr "Robô-bomba"
 
@@ -317,7 +317,7 @@ msgid "요원을 보면 달려옵니다. 곁에서 붉게 깜빡이면 곧 터�
 msgstr "Corre na sua direção assim que vê você. Se pisca em vermelho ao seu lado, está prestes a explodir."
 
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
-#: BestiaryData.gd:27 RouteMap.gd:614
+#: BestiaryData.gd:27 RouteMap.gd:620
 msgid "방패병"
 msgstr "Guarda com escudo"
 
@@ -1330,7 +1330,7 @@ msgstr "Receba sua recompensa"
 msgid "스킬을 고르세요"
 msgstr "Escolha uma habilidade"
 
-#: LevelUpOverlay.gd:117 RouteMap.gd:178
+#: LevelUpOverlay.gd:117 RouteMap.gd:179
 msgid "VEIL 신뢰"
 msgstr "Confiança em VEIL"
 
@@ -1897,7 +1897,7 @@ msgid "통신과 전기가 모두 끊긴 봉쇄 구역. 안에서는 VEIL의 목
 msgstr "Setor bloqueado, sem energia nem comunicação. Lá dentro, nem a voz de VEIL chega."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:262 RouteMap.gd:234
+#: RouteData.gd:262 RouteMap.gd:235
 msgid "도전"
 msgstr "Desafio"
 
@@ -2682,117 +2682,122 @@ msgid "이번에는 거짓말이 아닙니다. 정말입니다."
 msgstr "Desta vez não é mentira. Falo sério."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:166
+#: RouteMap.gd:167
 msgid "루트 선택"
 msgstr "Escolha a rota"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:180
+#: RouteMap.gd:181
 msgid "추천한 길로 가면 오르고, 다른 길로 가면 내려갑니다. 결말도 달라집니다."
 msgstr "Sobe se você seguir VEIL, desce se não seguir. Muda o final."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:355
+#: RouteMap.gd:356
 msgid "지금"
 msgstr "Agora"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:376
+#: RouteMap.gd:377
 msgid "위험도 (높을수록 경험치를 더 받음)"
 msgstr "Risco (quanto maior, mais XP)"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:381
+#: RouteMap.gd:382
 msgid "보상 종류"
 msgstr "Tipo de recompensa"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:385
+#: RouteMap.gd:386
 msgid "아직 모름"
 msgstr "Desconhecido"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:419
+#: RouteMap.gd:420
 msgid "←/→ : 이동   ENTER : 선택"
 msgstr "←/→ : Mover   ENTER : Escolher"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:420 Title.gd:525
+#: RouteMap.gd:421 Title.gd:525
 msgid "D-Pad/스틱 : 이동   A : 선택"
 msgstr "D-Pad/Analógico : Mover   A : Escolher"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:481
+#: RouteMap.gd:482
 msgid "위험"
 msgstr "Risco"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:487 stage/StageHud.gd:201 ui/PausePage.gd:108
+#: RouteMap.gd:488 stage/StageHud.gd:201 ui/PausePage.gd:108
 msgid "고위험"
 msgstr "Alto risco"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:490
+#: RouteMap.gd:491
 msgid "적이 더 자주 쏩니다. 대신 경험치를 더 받습니다."
 msgstr "Os inimigos atiram mais. Em troca, você ganha mais XP."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:496
+#: RouteMap.gd:497
 msgid "보상"
 msgstr "Recompensa"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:504
+#: RouteMap.gd:505
 msgid "클리어하면 경험치를 더 받습니다."
 msgstr "Conclua para ganhar mais XP."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:505
+#: RouteMap.gd:506
 msgid "클리어하면 체력을 한 칸 회복합니다. 체력이 가득하면 대신 경험치를 받습니다."
 msgstr "Conclua para recuperar um coração. Com a vida cheia, você ganha XP em vez disso."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:506
+#: RouteMap.gd:507
 msgid "클리어하면 다음 스테이지에서 숨은 레버와 보급품이 표시됩니다."
 msgstr "Conclua para marcar alavancas ocultas e suprimentos na próxima fase."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:561
+#: RouteMap.gd:522
+msgid "이 길로 가기"
+msgstr "Seguir esta rota"
+
+#. 루트 선택 화면의 이름표와 안내
+#: RouteMap.gd:567
 msgid "권장 스킬"
 msgstr "Habilidade sugerida"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:565
+#: RouteMap.gd:571
 msgid "%s에 강함"
 msgstr "Eficaz contra: %s"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:589
+#: RouteMap.gd:595
 msgid "추천하는 길"
 msgstr "Rota recomendada"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:613 SkillTreeData.gd:45
+#: RouteMap.gd:619 SkillTreeData.gd:45
 msgid "폭발물"
 msgstr "Explosivos"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:613 SkillTreeData.gd:87
+#: RouteMap.gd:619 SkillTreeData.gd:87
 msgid "방어막"
 msgstr "Barreira"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:613 SkillTreeData.gd:54
+#: RouteMap.gd:619 SkillTreeData.gd:54
 msgid "활강"
 msgstr "Planar"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:613 SkillTreeData.gd:29
+#: RouteMap.gd:619 SkillTreeData.gd:29
 msgid "사격 강화"
 msgstr "Poder de fogo"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:613 SkillTreeData.gd:37
+#: RouteMap.gd:619 SkillTreeData.gd:37
 msgid "세 갈래 사격"
 msgstr "Tiro triplo"
 
