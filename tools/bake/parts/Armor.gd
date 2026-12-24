@@ -412,21 +412,35 @@ func _guts(x: float, front: float, back: float, y0: float, y1: float, face: floa
 	if float(o.get("power", 0.0)) > 0.0:
 		p.tube(Vector3(x - gap * 0.2, y0 + 20.0, front - 24.0), minf(gap * 0.62, 30.0), float(o["power"]), int(o.get("group", 1)), WHITE)
 
-# 천장판을 뚫은 긴 틈에서 떨어지는 빛의 장막. 틈이 깊어서 빛이 거의 퍼지지 않고 얇은 막으로 내려와, 바닥에 가는 줄을 긋는다. at 은 틈의 가운데(천장의 아랫면), half 는 틈의 반 길이다.
-# o: open(앞뒤로 퍼지는 각도의 반 5.0), lean(오른쪽으로 기운 몫), frame(틈의 테)
-func curtain(at: Vector3, half: float, power: float, group: int, o: Dictionary = {}) -> void:
-	k.rect_light(at + Vector3(0.0, 1.4, 0.0), Vector3(half, 0.0, 0.0), Vector3(0.0, 0.0, 5.0), Vector3(float(o.get("lean", 0.0)), 1.0, 0.0), WHITE, power, 0.8, float(o.get("open", 5.0)), group)
-	k.card(at.z + 8.0)
-	for e in [[-half - 9.0, half + 9.0, 8.0, 11.0], [-half - 9.0, half + 9.0, -11.0, -8.0]]:      # 틈의 앞뒤에 댄 테
-		k.block(Vector3(at.x + float(e[0]), at.y + SOLE, at.z + float(e[2])), Vector3(at.x + float(e[1]), at.y + 9.0, at.z + float(e[3])), Kit.M.PLAIN, {"tint": HULL * 1.4, "r": 0.6, "takes": false})
-	k.uncard()
+# 천장판을 뚫은 긴 틈의 등. 벽을 따라 벽에서 조금 떨어뜨려 놓으면 빛이 벽을 위에서 아래로 훑어 판의 이음매와 볼트가 도드라진다. 벽이 꺾이면 틈도 꺾어서 벽과 나란히 놓는다.
+# of 는 천장의 덩어리 번호다. 틈은 천장의 아랫면에 함께 담긴다. a 와 b 는 위에서 내려다본 틈의 두 끝(x, z)이고 왼쪽을 먼저 적는다. y 는 천장의 아랫면이다.
+# o: tilt(벽 쪽으로 기운 몫 0.30. 음수면 이쪽으로 기운다), inner(5), outer(24), deep(틈의 반 폭 5), shine(틈이 화면에 보이는 밝기 5)
+func cove(of: int, a: Vector2, b: Vector2, y: float, power: float, group: int, o: Dictionary = {}) -> void:
+	var w: Array = _way(a, b)
+	var mid: Vector2 = (a + b) * 0.5
+	var n: Vector2 = w[1]
+	var deep: float = float(o.get("deep", 5.0))
+	var tilt: float = float(o.get("tilt", 0.30))
+	var half: float = float(w[0]) * 0.5
+	k.reopen(of)
+	for s in [-1.0, 1.0]:      # 틈의 앞뒤에 댄 테
+		var q: Vector2 = mid + n * (deep + 3.4) * float(s)
+		k.put(Kit.S.BOX, Vector3(q.x, y, q.y), Vector3(half + 6.0, 0.4, 3.2), Kit.M.PLAIN, {"rot": w[2], "tint": HULL * 1.9, "r": 0.0, "takes": false})
+	var keep: int = k.kind
+	k.kind = Kit.LENS
+	k.put(Kit.S.BOX, Vector3(mid.x, y, mid.y), Vector3(half, 0.3, deep), Kit.M.LAMP, {"rot": w[2], "tint": WHITE, "b": Vector4(float(o.get("shine", 5.0)), 0.0, 0.0, 0.0), "r": 0.0})
+	k.kind = keep
+	k.close()
+	k.rect_light(Vector3(mid.x, y + 1.6, mid.y), Vector3(b.x - a.x, 0.0, b.y - a.y) * 0.49, Vector3(n.x, 0.0, n.y) * deep, Vector3(-n.x * tilt, 1.0, -n.y * tilt), WHITE, power, float(o.get("inner", 5.0)), float(o.get("outer", 24.0)), group)
 
-# 그 장막이 먼지와 안개에 비쳐 보이는 몫. 방의 beams() 에 넣는다. foot 은 바닥, eye 는 구울 때 눈이 있는 x 다. 막의 앞뒤 60px 만 세므로 다른 틈의 빛과 섞이지 않는다.
+# 그 틈에서 떨어지는 빛이 먼지에 비쳐 보이는 몫. 방의 beams() 에 넣는다. foot 은 바닥, eye 는 구울 때 눈이 있는 x 다. 틈의 앞뒤 reach 만큼만 세므로 다른 틈의 빛과 섞이지 않는다.
 # 막보다 앞에 있는 발판과 포드는 보지 않고 굽는다(behind). 보고 구우면 그 윤곽이 막에 박혀, 걸을 때 옅은 허깨비가 따로 미끄러진다.
-static func veil(name_: String, at: Vector3, half: float, foot: float, group: int, fog: float, eye: float) -> Dictionary:
-	var fall: float = foot - at.y
-	return {"name": name_, "from": at, "to": Vector3(at.x, foot, at.z), "wide": rad_to_deg(atan((half + 46.0) / fall)) / 1.12, "stop": at.z - 60.0, "near": at.z + 60.0, "behind": at.z + 14.0, "eye": eye,
-		"fog": fog, "fog_lights": group, "order": [[at.z, 1.0]], "soft": [3.0, 8.0, 14.0]}
+static func veil(name_: String, a: Vector2, b: Vector2, y: float, foot: float, group: int, fog: float, eye: float, reach: float = 60.0) -> Dictionary:
+	var at := Vector3((a.x + b.x) * 0.5, y, (a.y + b.y) * 0.5)
+	var half: float = absf(b.x - a.x) * 0.5
+	var deep: float = absf(b.y - a.y) * 0.5
+	return {"name": name_, "from": at, "to": Vector3(at.x, foot, at.z), "wide": rad_to_deg(atan((half + 60.0) / (foot - y))) / 1.12, "stop": at.z - deep - reach, "near": at.z + deep + reach, "behind": at.z + deep + reach * 0.4, "eye": eye,
+		"fog": fog, "fog_lights": group, "order": [[at.z, 1.0]], "soft": [3.0, 60.0, 30.0]}
 
 # 천장에서 벌어지며 내려온 띠쇠 두 쌍에 매단 정비 발판. y 는 밟는 윗면, top 은 천장, spread 는 띠쇠가 천장에서 가운데와 벌어진 길이다.
 func sling(x0: float, x1: float, y: float, top: float, spread: float, z0: float = -68.0, z1: float = 6.4) -> void:
@@ -438,7 +452,7 @@ func sling(x0: float, x1: float, y: float, top: float, spread: float, z0: float 
 		for s in [-1.0, 1.0]:
 			var a := Vector3(mid + spread * float(s), top + SOLE, float(z))
 			var b := Vector3(mid + ((x1 - x0) * 0.5 - 9.0) * float(s), y + 8.0, float(z))
-			bar(a, b, 3.6, 1.0, DEEP * 1.25, Kit.M.PLAIN, {"takes": false})
+			bar(a, b, 2.8, 1.0, DEEP * 1.25, Kit.M.PLAIN, {"takes": false})
 			k.block(Vector3(a.x - 11.0, top + SOLE, float(z) - 5.0), Vector3(a.x + 11.0, top + 6.0, float(z) + 3.0), Kit.M.PLAIN, {"tint": DEEP * 1.4, "r": 0.6, "takes": false})
 			disc(Vector3(b.x, b.y - 1.0, float(z) + 1.4), 4.6, 1.0, Kit.M.PLAIN, {"tint": DEEP * 1.9, "takes": false})
 		k.uncard()
