@@ -72,6 +72,7 @@ const CAPTION_MAP: Dictionary = {
 	"collapse": "시설이 무너짐",
 	"cover_break": "엄폐물이 부서짐",
 	"lamp_break": "전등이 깨짐",
+	"screen_break": "화면이 깨짐",
 	"siren_flash": "경보가 울림",
 	"blackout_fade_in": "불이 꺼짐",
 	"gate_unlock": "문이 열림",

@@ -156,7 +156,7 @@
 - 막4 풀 = 기믹 맵 B그룹(이동 발판·부서지는 엄폐·강제 전진·리듬 빔·농성). 위협이 장치(막2)에서
   **판 자체**(무너지는 길·쓸어내는 빔·갉히는 엄폐)로 옮겨감 · "쫓김"을 지형이 수행한다.
 - **재머 흔해짐**(§6 곡선): 막3에서 맵당 드물던 재머가 막4에선 풀의 과반에 등장 · relay_station(후반
-  클러스터)·scanner_sweep(니치 오염)·holdout(FINAL WAVE). **맵당 1기 유지**(fair), 빈도로 고조.
+  클러스터)·scanner_sweep(니치 오염)·holdout(FINAL WAVE). **맵당 1기 유지**(fair), 빈도로 고조. 통신 중계소의 불 꺼진 둘째 칸만 셋을 세운다(`dark_rooms.md`).
 - **재머 금지 맵**: car_cover(저격 레이스에 블라인드 = unfair) · collapse(강제 전진 중 블라인드 = unfair) ·
   freight_lift(도입 맵). 블라인드는 "멈춰서 대처 가능한" 맵에만.
 
@@ -184,7 +184,7 @@ tell(대상 지정·붉은 혼합)과 달리 화면 전체·바이올렛 단독�
 
 ### 2) 적·해저드 팔레트
 - **s12 전투 = 최고조 풀만**: core_defense(코어 방어 · 직후 s13 "코어 회수"와 서사 랠리) ·
-  holdout · collapse · relay/car_cover 잔여. core_defense는 **s12 전용**(막5에서만).
+  holdout · collapse · car_cover 잔여. core_defense는 **s12 전용**(막5에서만).
 - core_defense FINAL WAVE에 재머(dome 밖 좌측) · 코어를 지키는 절정에서 한쪽 시야가 꺼진다.
 - **시야 붕괴 onset = 막5 자동**(is_late_act 구동, 5막 골격에서 확인) · 막5 고유 비트로 잔류.
 

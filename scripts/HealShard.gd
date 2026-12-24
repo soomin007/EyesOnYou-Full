@@ -71,8 +71,9 @@ func _arrive(player: Node2D) -> void:
 
 # 이번 런에서 처음 얻은 조각이면 VEIL 이 무엇이고 어떻게 얻는지 알려 준다. 공격을 대시로 흘려 얻은 조각은
 # 쓰러진 적도 날아오는 것도 없어 이 말과 맞지 않으므로, 적에게서 나온 조각이 닿은 여기서만 부른다.
+# 방해 장치가 VEIL 을 끊은 동안에는 말할 수 없으므로 다음 조각까지 미룬다.
 func _introduce() -> void:
-	if GameState.heal_shard_line_shown or GameState.playground_active:
+	if GameState.heal_shard_line_shown or GameState.playground_active or NightRules.cut_off():
 		return
 	var stage_node := get_tree().get_first_node_in_group("stage")
 	if stage_node == null:

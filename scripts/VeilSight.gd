@@ -405,10 +405,11 @@ func _look(delta: float) -> void:
 			broken = maxf(broken, 0.42 + 0.22 * sin(_t * 6.0 + phase))
 			alpha *= clampf(0.62 + 0.3 * sin(_t * 6.0 + phase), 0.35, 0.92)
 		if en.has_meta("forged"):
-			# 남이 그려 넣은 윤곽(StageNight). 들통나면 보라로 물들며 찢긴다
+			# 남이 그려 넣은 윤곽(StageNight). 들통나면 보라로 물들며 찢긴다. 주인이 따로 있는 것(NightStolen)은 떨릴 때마다 보라가 비친다
 			var torn: float = en.get_meta("forged")
-			col = col.lerp(RIVAL, minf(torn * 4.0, 1.0))
-			broken = maxf(broken, torn)
+			var sway: float = en.get_meta("sway", 0.0)
+			col = col.lerp(RIVAL, minf(maxf(torn * 4.0, sway * 1.5), 1.0))
+			broken = maxf(broken, maxf(torn, sway))
 			alpha *= 1.0 - smoothstep(0.55, 1.0, torn)
 		if alpha <= 0.01:
 			_lose(rig)
@@ -561,6 +562,8 @@ func _draw_poi_edge_dot(spos: Vector2, view: Vector2) -> void:
 # 화면 안의 적 하나. 윤곽은 몸이 스스로 그리고 여기서는 조준틀만 그린다. 틀은 새로 짚은 순간에 조여들었다가 사라지고,
 # 공격이 임박하면 다시 붙어 맥박친다. 색만으로 위험을 알리지 않기 위해서이기도 하다.
 func _draw_mark(m: Dictionary) -> void:
+	if (m["who"] as Node).has_meta("known"):       # 거짓인 줄 알므로 짚어 주지 않는다(NightStolen)
+		return
 	var col: Color = m["col"]
 	var hot: float = m["hot"]
 	var age: float = m["age"]
@@ -579,6 +582,8 @@ func _draw_mark(m: Dictionary) -> void:
 func _draw_reach(m: Dictionary) -> void:
 	var en := m["who"] as Enemy
 	if en == null or en.senses == null or not en.behavior.wakes or (en.harmless and not en.has_meta("forged")) or en.senses.engaged() or en.senses.dazed > 0.0:
+		return
+	if en.has_meta("known"):           # 거짓인 줄 아는 윤곽에는 시선이 없다(NightStolen)
 		return
 	var xform: Transform2D = get_viewport().get_canvas_transform()
 	var eye: Vector2 = xform * (en.global_position + Vector2(0.0, EnemySenses.EYE_Y))

@@ -4,6 +4,7 @@ extends Node2D
 # VEIL 의 조준. 요원은 설 자리와 쏠 때를 고르고, 총구를 어디로 기울일지는 VEIL 이 정한다.
 # 바라보는 쪽에서 고르며, 싸우는 적이 먼저이고 그다음이 가까운 적이다. 겨눌 적이 없고 싸우는 중도 아니면 등을 겨눈다.
 # VEIL 의 눈으로 고르므로 VEIL 이 못 보는 적은 겨누지 못하고, 남이 그려 넣은 거짓 윤곽은 진짜로 믿고 겨눈다.
+# 거짓이 섞인 것을 안 뒤로는 거짓을 겨누지 않는다("known", NightStolen). 그때부터는 요원이 알아보고 쏜다.
 
 const TINT: Color = Color(0.50, 0.90, 1.0)
 const BACK: Color = Color(0.01, 0.04, 0.07)
@@ -58,7 +59,7 @@ func _physics_process(_delta: float) -> void:
 		var e := n as Enemy
 		if e == null or not _seen(e):
 			continue
-		var cost: float = _cost(e.global_position + BODY, e.velocity, NightRules.SIDE)
+		var cost: float = _cost(e.global_position + BODY, e.velocity, NightRules.SIDE, float(e.get_meta("sure_to", 0.0)))
 		if not is_finite(cost):
 			continue
 		cost -= (FOE_FIRST if e.senses != null and e.senses.engaged() else 0.0) + (KEEP if e == was else 0.0)
@@ -66,7 +67,7 @@ func _physics_process(_delta: float) -> void:
 		if cost < best:
 			best = cost
 			target = e
-	var foe: bool = target is Enemy or _foe_ahead()
+	var foe: bool = target is Enemy or _foe_ahead() or (NightRules.on and NightRules.stage.stolen != null and NightRules.stage.stolen.ahead(player))
 	for n in get_tree().get_nodes_in_group("night_lamp"):
 		var l := n as NightLamp
 		if foe or l == null or not l.lit or not LightsOut.drawn(l.global_position):
@@ -103,9 +104,9 @@ func _foe_ahead() -> bool:
 func _seen(e: Enemy) -> bool:
 	if NightRules.blind:
 		return not e.dead and NightRules.stage.rail.shows(e)      # VEIL 이 눈을 잃은 방. 빛에 드러난 경비만 요원이 제 눈으로 겨눈다
-	if e.dead or e.has_meta("no_marker") or e.is_in_group("jammer") or not LightsOut.drawn(e.global_position):
+	if e.dead or e.has_meta("no_marker") or e.is_in_group("jammer") or not LightsOut.drawn(e.global_position) or NightRules.stage.jams.hides(e):
 		return false
-	return not e.harmless or float(e.get_meta("forged", 1.0)) <= 0.0
+	return not e.harmless or (float(e.get_meta("forged", 1.0)) <= 0.0 and not e.has_meta("known"))
 
 func _speed(n: Node2D) -> Vector2:
 	return (n as Enemy).velocity if n is Enemy else Vector2.ZERO
@@ -119,11 +120,11 @@ func _lean(to: Vector2, speed: Vector2) -> float:
 	var d: Vector2 = to + speed * (from.distance_to(to) / NightRules.BOLT) - from
 	return atan2(d.y, maxf(d.x * float(player.facing), 1.0))
 
-# 겨눌 수 있으면 거리를, 없으면 INF 를 준다.
-func _cost(to: Vector2, speed: Vector2, side: float) -> float:
+# 겨눌 수 있으면 거리를, 없으면 INF 를 준다. sure 는 이 표적만 더 멀리서도 겨눌 때 그 거리다(NightStolen).
+func _cost(to: Vector2, speed: Vector2, side: float, sure: float = 0.0) -> float:
 	var from: Vector2 = muzzle()
 	var d: Vector2 = to - from
-	if d.x * float(player.facing) < 8.0 or d.length() > NightRules.aim_reach() or absf(_lean(to, speed)) > side:
+	if d.x * float(player.facing) < 8.0 or d.length() > maxf(NightRules.aim_reach(), sure) or absf(_lean(to, speed)) > side:
 		return INF
 	# 총알은 굵기가 있어서, 줄 하나만 재면 발판의 모서리에 걸릴 자리를 맞힐 수 있다고 믿는다.
 	var wide: Vector2 = d.normalized().orthogonal() * SLUG

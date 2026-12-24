@@ -419,7 +419,7 @@ func veil_is_telegraphing() -> bool:
 
 # VeilSight가 마커 소등 반경을 읽는다 (const는 get()으로 못 꺼내므로 메서드로 노출).
 func jam_radius() -> float:
-	return NightRules.JAM if NightRules.on else JammerBehavior.RADIUS
+	return float(get_meta("jam_reach", NightRules.JAM)) if NightRules.on else JammerBehavior.RADIUS
 
 # StageWaves._caller_do_spawn이 스폰 직후 호출 · 상한 판정 대상 등록.
 func register_summon(s: Node) -> void:
