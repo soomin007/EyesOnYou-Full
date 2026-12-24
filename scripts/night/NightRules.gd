@@ -11,7 +11,8 @@ extends RefCounted
 #   드러난 요원은 멀리서도 보이고, 어둠에 숨은 요원은 바로 앞에서만 보인다(LightsOut 이 같은 값을 읽는다).
 #   소리를 들은 경비는 곧바로 덤비지 않는다. 손전등을 켜고 소리가 난 자리로 와서 둘러본다(EnemySenses 의 SEEKING).
 
-const ROUTE: String = "route_dark_trial"
+const ROUTE: String = "route_dark_trial"       # 새로 지은 방
+const ALLEY: String = "route_dark_alley"       # 본편의 첫 방에 같은 규칙을 입힌 것
 
 # 보기
 const LIT_SEE: float = 430.0         # 드러난 요원이 보이는 거리

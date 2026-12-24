@@ -12,6 +12,7 @@ var foot: float = 600.0              # 빛이 닿는 바닥의 윗면
 var lit: bool = true
 var watched: float = 0.0             # 이 빛 속을 지켜보는 경비가 있는 정도(0~1). 있으면 바닥의 줄이 주황이 된다
 var glow: float = 1.0                # 눈에 보이는 밝기(0~1)
+var bare: bool = false               # 구운 그림에 이 등이 없는가. 그러면 벽에서 굽어 나온 갓등을 여기서 그린다
 var _shaft: MeshInstance2D = null
 
 static func hang(host: Node, d: Dictionary) -> NightLamp:
@@ -19,6 +20,7 @@ static func hang(host: Node, d: Dictionary) -> NightLamp:
 	l.name = "NightLamp"
 	l.reach = float(d.get("reach", 120.0))
 	l.foot = float(d.get("foot", 600.0))
+	l.bare = bool(d.get("bare", false))
 	l.position = d["pos"]
 	host.add_child(l)
 	l.reset_physics_interpolation()
@@ -83,6 +85,12 @@ func _draw() -> void:
 	if BakedRoom.live == null:
 		draw_line(Vector2(0.0, -300.0), Vector2(0.0, -10.0), Color(0.10, 0.12, 0.14), 2.0)
 		draw_colored_polygon(PackedVector2Array([Vector2(-6.0, -12.0), Vector2(6.0, -12.0), Vector2(17.0, 2.0), Vector2(-17.0, 2.0)]), Color(0.16, 0.18, 0.20))
+	elif bare:
+		var skin: Color = Color(0.055, 0.065, 0.080).lerp(Color(0.24, 0.25, 0.26), 1.0 - LightsOut.dark)
+		draw_rect(Rect2(-6.0, -31.0, 12.0, 9.0), skin.darkened(0.25))
+		draw_polyline(PackedVector2Array([Vector2(0.0, -26.0), Vector2(0.0, -15.0), Vector2(0.0, -7.0)]), skin, 3.0, true)
+		draw_colored_polygon(PackedVector2Array([Vector2(-5.0, -9.0), Vector2(5.0, -9.0), Vector2(17.0, 2.0), Vector2(-17.0, 2.0)]), skin)
+		draw_line(Vector2(-5.0, -9.0), Vector2(5.0, -9.0), skin.lightened(0.16), 1.5, true)
 	var cold := Color(0.10, 0.11, 0.12)
 	var hot := Color(1.0, 0.95, 0.82)
 	draw_colored_polygon(PackedVector2Array([Vector2(-14.0, 1.0), Vector2(14.0, 1.0), Vector2(11.0, 5.0), Vector2(-11.0, 5.0)]), cold.lerp(hot, glow))

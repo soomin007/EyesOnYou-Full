@@ -63,9 +63,9 @@ static func learn(id: String) -> void:
 	if id == "barrier":
 		GameState.add_skill(id)
 
-# 몇 번째(0 부터) 고르는 셋.
+# 몇 번째(0 부터) 고르는 셋. 이미 익힌 것은 빼고 보여 준다.
 static func cards(time: int) -> Array:
-	return SETS[(time + turn) % SETS.size()]
+	return (SETS[(time + turn) % SETS.size()] as Array).filter(func(c: Dictionary) -> bool: return not owned.has(c["id"]))
 
 static func names() -> String:
 	var out: PackedStringArray = []
