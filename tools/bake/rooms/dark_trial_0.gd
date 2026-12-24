@@ -23,10 +23,10 @@ const SLAB: float = 464.0           # 위층 바닥판의 밑면
 const PACE: float = 520.0           # 계단참의 윗면
 const OFFICE: float = -300.0        # 회랑 뒤 사무실의 벽
 const BLOCK: float = -170.0         # 회랑 밑 복도의 벽
-const HALL: float = -420.0          # 관제실의 뒷벽
-const PLANT: float = -400.0         # 기계실의 뒷벽
+const HALL: float = -330.0          # 관제실의 뒷벽. 손전등은 z -200 뒤에서 빠르게 옅어지므로 상황판이 보이도록 가까이 둔다
+const PLANT: float = -366.0         # 기계실의 뒷벽
 const BOARD: Rect2 = Rect2(1500.0, 40.0, 840.0, 480.0)
-const FACE: float = -392.0          # 상황판의 앞면
+const FACE: float = -302.0          # 상황판의 앞면
 
 # 빛 묶음(비트)
 enum G { LAMP = 1, SKY = 2, FILL = 4, DOOR = 8, LOW = 16 }
@@ -51,10 +51,10 @@ func setting() -> Dictionary:
 
 func zones() -> Dictionary:
 	return {
-		"far": {"scale": 1.3, "spp": 80, "together": 0.0045},
-		"mid": {"scale": 1.5, "spp": 80, "together": 0.0035},
+		"far": {"scale": 1.1, "spp": 80, "together": 0.0045},
+		"mid": {"scale": 1.32, "spp": 80, "together": 0.0035},
 		"near": {"scale": 1.9, "spp": 80},
-		"low": {"scale": 1.0, "spp": 60},
+		"low": {"scale": 0.8, "spp": 60},
 	}
 
 func beams() -> Array:
@@ -71,7 +71,7 @@ func build(kit: RefCounted) -> void:
 	p = Parts.new(kit)
 	h = Unlit.new(kit)
 	_in("near")
-	ground = p.ground(map, HALL - 4.0, EDGE, {"drain": false, "thick": THICK, "top": {"tint": Unlit.CAST * 0.98, "b": Vector4(224.0, 0.34, 0.0, 0.0), "wear": 0.6, "seed": 27, "takes": true}, "face": {"tint": Unlit.CAST * 0.46}})
+	ground = p.ground(map, PLANT - 4.0, EDGE, {"drain": false, "thick": THICK, "top": {"tint": Unlit.CAST * 0.98, "b": Vector4(224.0, 0.34, 0.0, 0.0), "wear": 0.6, "seed": 27, "takes": true}, "face": {"tint": Unlit.CAST * 0.46}})
 	_walls()
 	_decks()
 	_lobby()
@@ -79,6 +79,7 @@ func build(kit: RefCounted) -> void:
 	_offices()
 	_hall()
 	_plant()
+	_pools()
 	_in("near")
 	var kinds: Array[int] = [0, 1, 2, 3]
 	for i in (map["hurdles"] as Array).size():
@@ -107,7 +108,7 @@ func _walls() -> void:
 	h.wall_with(2440.0, 3560.0, UP, foot, PLANT, Kit.M.CONCRETE, h.cast_(0.84, 67, Vector2(208.0, 132.0)), [], 26.0)
 	# 방과 방을 가르는 벽기둥 셋. 위층 바닥판의 오른쪽 끝이 저마다 여기에 물린다
 	_in("mid")
-	for e in [[1330.0, 1398.0, HALL - 6.0, -150.0], [2370.0, 2456.0, HALL - 6.0, -150.0], [2900.0, 2950.0, PLANT - 6.0, -60.0]]:
+	for e in [[1330.0, 1398.0, HALL - 6.0, -150.0], [2370.0, 2456.0, PLANT - 6.0, -150.0], [2900.0, 2950.0, PLANT - 6.0, -60.0]]:
 		k.solid(Vector3(float(e[0]), UP, float(e[2])), Vector3(float(e[1]), foot, float(e[3])), Kit.M.CONCRETE, h.cast_(1.06, int(e[0]) % 89, Vector2(1000.0, 118.0)), {"sides": "lr"})
 
 # ── 위층 바닥판과 계단 ───────────────────────────────────────
@@ -133,6 +134,7 @@ func _decks() -> void:
 	h.rail(2010.0, 2368.0, HIGH, -217.0)
 	h.rail(2680.0, 2898.0, HIGH, -217.0)
 	# 바닥판을 받치는 기둥
+	_in("mid")
 	for e in [[776.0, -72.0, 12.0], [1098.0, -72.0, 12.0], [1662.0, -152.0, 11.0], [1838.0, -152.0, 11.0], [2032.0, -152.0, 11.0], [2246.0, -152.0, 11.0], [2806.0, -152.0, 11.0]]:
 		h.prop(float(e[0]), SLAB, gy, float(e[1]), float(e[2]), int(e[0]) % 61)
 
@@ -142,13 +144,14 @@ func _lobby() -> void:
 	_in("mid")
 	var lift: RefCounted = Comms.new(k)
 	lift.lift(122.0, [56.0, 190.0], UP, foot, -262.0, OFFICE, {"half": 40.0, "stop": 24.0, "gap": 20.0, "skin": h.cast_(0.94, 33), "power": 16.0, "group": G.FILL})
-	h.duct([Vector3(190.0, 268.0, -262.0), Vector3(1330.0, 268.0, -262.0)], 25.0, {"tint": Unlit.COAT * 1.5, "wall": true, "wall0": true, "hang": [286.0, 512.0, 744.0, 1016.0, 1240.0], "top": UP})
+	h.duct([Vector3(190.0, 268.0, -262.0), Vector3(1330.0, 268.0, -262.0)], 25.0, {"tint": Unlit.COAT * 1.5, "wall": true, "wall0": true, "hang": [286.0, 566.0, 752.0, 1050.0, 1264.0], "top": UP})
 	# 벽에 붙은 긴 의자와 소화전함, 계단 뒤의 배전함
 	_bench(246.0, 344.0, foot, OFFICE + 26.0)
 	_hydrant(222.0, 548.0, OFFICE)
-	_boards([[430.0, 470.0, 506.0, 566.0], [478.0, 506.0, 520.0, 560.0], [516.0, 578.0, 498.0, 572.0]], OFFICE, 268.0 + 25.0)
+	_boards([[430.0, 470.0, 506.0, 566.0], [478.0, 506.0, 520.0, 560.0], [516.0, 578.0, 498.0, 572.0]], OFFICE, 280.0)
 	var ward: RefCounted = Ward.new(k)
 	ward.clock(Vector3(296.0, 488.0, OFFICE + 1.0), 13.0, 4.0, 41.0)
+	h.notice(346.0, 408.0, 470.0, 514.0, OFFICE, [[351.0, 475.0, 15.0, 20.0], [370.0, 474.0, 14.0, 13.0], [388.0, 477.0, 15.0, 21.0], [368.0, 491.0, 17.0, 19.0], [353.0, 499.0, 11.0, 10.0]])
 
 # 벽에 붙은 배전함들과 거기서 덕트 쪽으로 올라가는 전선관. 함마다 [왼쪽, 오른쪽, 위, 아래] 다
 func _boards(all: Array, z: float, top: float) -> void:
@@ -245,82 +248,123 @@ func _offices() -> void:
 	_bench(674.0, 760.0, high, OFFICE + 26.0)
 	# 덕트 위의 높은 벽. 막아 둔 바람구멍 셋
 	for e in [[402.0, 520.0, 120.0, 176.0], [840.0, 990.0, 104.0, 176.0], [1118.0, 1204.0, 120.0, 176.0]]:
-		k.card(OFFICE + 1.4)
-		k.block(Vector3(float(e[0]) - 5.0, float(e[2]) - 5.0, OFFICE - 1.0), Vector3(float(e[1]) + 5.0, float(e[3]) + 5.0, OFFICE + 1.4), Kit.M.PLAIN, h.plain(Unlit.FRAME * 1.5))
-		k.block(Vector3(float(e[0]), float(e[2]), OFFICE - 1.0), Vector3(float(e[1]), float(e[3]), OFFICE + 1.6), Kit.M.PLAIN, h.plain(Unlit.FRAME * 0.16))
-		k.put(Kit.S.SLATS, Vector3((float(e[0]) + float(e[1])) * 0.5, (float(e[2]) + float(e[3])) * 0.5, OFFICE + 3.0), Vector3((float(e[1]) - float(e[0])) * 0.5, (float(e[3]) - float(e[2])) * 0.5, 2.4), Kit.M.PLAIN, h.plain(Unlit.COAT * 1.5, {"a": Vector4(8.0, 1.1, 0.9, 0.0)}))
-		k.uncard()
+		h.vent(float(e[0]), float(e[1]), float(e[2]), float(e[3]), OFFICE, Unlit.COAT * 1.7)
 
 # ── ② 관제실 ─────────────────────────────────────────────
 
-func _hall() -> void:
-	_in("far")
-	h.mimic(BOARD, FACE, [[3.0, 8.0], [4.0, 8.0], [12.0, 2.0], [17.0, 9.0], [18.0, 9.0], [18.0, 10.0]])
-	var ink: Color = Unlit.FRAME * 0.9
-	var pale: Color = Unlit.COAT * 1.9
-	# 계통도는 이 층을 옆에서 자른 모습이다. 맨 위의 굵은 줄에서 갈래가 내려와 방 셋을 먹인다
-	h.trace(BOARD, FACE, [Vector2(1.0, 1.0), Vector2(20.0, 1.0)], ink, 4.6)
-	h.trace(BOARD, FACE, [Vector2(2.5, 1.0), Vector2(2.5, 4.5), Vector2(6.5, 4.5), Vector2(6.5, 9.5), Vector2(1.5, 9.5)], ink)
-	h.trace(BOARD, FACE, [Vector2(6.5, 6.5), Vector2(9.5, 6.5), Vector2(9.5, 10.5)], pale)
-	h.trace(BOARD, FACE, [Vector2(10.5, 1.0), Vector2(10.5, 3.5)], ink, 3.6)
-	h.trace(BOARD, FACE, [Vector2(10.5, 7.5), Vector2(10.5, 10.5), Vector2(14.5, 10.5)], ink)
-	h.trace(BOARD, FACE, [Vector2(12.5, 5.5), Vector2(15.5, 5.5), Vector2(15.5, 1.0)], pale)
-	h.trace(BOARD, FACE, [Vector2(18.5, 1.0), Vector2(18.5, 7.5), Vector2(14.5, 7.5), Vector2(14.5, 10.5)], ink)
-	for e in [[2.5, 4.5, 0, 25.0], [4.5, 9.5, 0, 25.0], [10.5, 5.5, 2, 72.0], [18.5, 4.5, 0, 25.0], [16.5, 7.5, 0, 25.0], [12.5, 10.5, 0, 25.0]]:
-		h.symbol(BOARD, FACE, Vector2(float(e[0]), float(e[1])), int(e[2]), float(e[3]), ink)
-	for e in [[4.5, 1.0], [8.5, 1.0], [13.5, 1.0], [2.5, 2.5], [6.5, 7.5], [9.5, 8.5], [15.5, 3.5], [18.5, 2.5], [18.5, 6.5], [10.5, 9.5], [1.5, 9.5]]:
-		h.symbol(BOARD, FACE, Vector2(float(e[0]), float(e[1])), 1, 9.0, ink)
-	for e in [[8.5, 3.5], [13.5, 3.5], [7.5, 9.5], [12.5, 8.5], [16.5, 9.5], [4.5, 7.0]]:
-		h.symbol(BOARD, FACE, Vector2(float(e[0]), float(e[1])), 3, 15.0, ink)
-	# 상황판 밑의 긴 조작대. 위로 비스듬한 판에 손잡이가 늘어섰다
-	k.solid(Vector3(1530.0, 566.0, FACE - 4.0), Vector3(2310.0, foot, -350.0), Kit.M.PLAIN, h.plain(Unlit.COAT * 1.2, {"takes": true, "seed": 13}), {"sides": "lrt"})
-	k.slope(1530.0, 2310.0, [[540.0, FACE + 4.0], [566.0, -350.0]])
-	k.put(Kit.S.BOX, Vector3(1920.0, 554.0, -369.0), Vector3(390.0, 1.6, 23.0), Kit.M.PLAIN, h.plain(Unlit.COAT * 1.75, {"rot": Vector3(34.4, 0.0, 0.0), "takes": true, "seed": 14}))
-	k.unfold()
-	# 등 밑의 자리 하나와 회랑 밑의 자리 넷. 의자는 모두 비었다
-	_in("mid")
-	_station(1866.0, 2004.0, -176.0, [[1908.0, 20.0], [1960.0, 20.0]])
-	h.seat(1938.0, foot, -128.0, -24.0, Unlit.COAT * 1.1)
-	_station(1690.0, 1818.0, -206.0, [[1752.0, 22.0]])
-	h.seat(1742.0, foot, -166.0, 14.0, Unlit.COAT * 1.1)
-	_station(2058.0, 2222.0, -206.0, [[2104.0, 20.0], [2164.0, 24.0]])
-	h.seat(2126.0, foot, -168.0, 64.0, Unlit.COAT * 1.1)
-	h.seat(2188.0, foot, -158.0, -8.0, Unlit.COAT * 1.1)
+# 상황판의 계통도는 이 층을 옆에서 자른 모습이다. 방의 자리를 판의 칸으로 옮긴다. 높이는 알아보기 쉽게 조금 늘렸다.
+func _plan(x: float, y: float) -> Vector2:
+	return Vector2(1.0 + x / wide * 19.0, 8.0 - (gy - y) * 0.0071)
 
-func _station(x0: float, x1: float, z: float, sets: Array) -> void:
-	var on: Array = []
-	for e in sets:
-		on.append([float(e[0]), float(e[1]), 0.0, 0])
-	h.console(x0, x1, foot, z, {"deep": 54.0, "high": 40.0, "tint": Unlit.COAT * 1.25, "legs": [[x0 + 6.0, 30.0], [x1 - 36.0, 30.0]], "sets": on})
+func _hall() -> void:
+	_in("mid")
+	h.mimic(BOARD, FACE, [[2.0, 9.0], [3.0, 9.0], [3.0, 10.0], [13.0, 1.0], [18.0, 8.0], [19.0, 8.0]])
+	var ink: Color = Color(0.030, 0.034, 0.031)
+	var pale: Color = Color(0.520, 0.525, 0.480)
+	# 자른 층의 바깥벽과 바닥, 방을 가르는 벽 셋, 위층 바닥판 넷
+	h.trace(BOARD, FACE, [_plan(0.0, UP), _plan(wide, UP), _plan(wide, gy), _plan(0.0, gy), _plan(0.0, UP)], ink, 4.2)
+	for x in [1364.0, 2413.0]:
+		h.trace(BOARD, FACE, [_plan(x, UP), _plan(x, 380.0)], ink, 3.2)
+	h.trace(BOARD, FACE, [_plan(2925.0, UP), _plan(2925.0, gy)], ink, 3.2)
+	for e in h.decks(map):
+		if float(e[2]) < PACE - 1.0:
+			h.trace(BOARD, FACE, [_plan(float(e[0]), HIGH + 12.0), _plan(float(e[1]), HIGH + 12.0)], ink, 3.6)
+	# 위의 굵은 모선에서 등 셋으로 내려오는 줄. 차단기는 모두 내려가 있다
+	h.trace(BOARD, FACE, [Vector2(1.0, 1.0), Vector2(20.0, 1.0)], pale, 4.4)
+	var lamps: Array = map["night"]["lamps"]
+	for i in lamps.size():
+		var at: Vector2 = lamps[i]["pos"]
+		var to: Vector2 = _plan(at.x, at.y)
+		h.trace(BOARD, FACE, [Vector2(to.x, 1.0), Vector2(to.x, to.y)], pale, 2.4)
+		h.symbol(BOARD, FACE, Vector2(to.x, 2.0), 1, 8.5, ink)
+		h.symbol(BOARD, FACE, to, 2, 11.0, pale)
+	for x in [2.6, 8.4, 14.0, 19.0]:
+		h.symbol(BOARD, FACE, Vector2(x, 1.0), 1, 8.5, ink)
+	# 바닥 밑의 계기와 이름표. 방마다 한 무리씩이다
+	for e in [[4.0, 1.0], [10.8, 1.0], [16.4, 1.0]]:
+		h.trace(BOARD, FACE, [Vector2(float(e[0]), 8.0), Vector2(float(e[0]), 9.2)], pale, 2.0)
+	for e in [[4.6, 10.0, 17.0], [5.9, 10.0, 17.0], [7.2, 10.0, 17.0], [10.1, 10.0, 22.0], [11.9, 10.0, 17.0], [15.3, 10.0, 17.0], [16.6, 10.0, 17.0], [18.4, 10.2, 22.0]]:
+		h.symbol(BOARD, FACE, Vector2(float(e[0]), float(e[1])), 3, float(e[2]), ink)
+	for e in [[4.0, 9.2, 22.0], [10.8, 9.0, 26.0], [16.4, 9.2, 22.0], [2.2, 3.6, 16.0], [9.0, 3.6, 16.0], [14.6, 3.6, 16.0]]:
+		h.symbol(BOARD, FACE, Vector2(float(e[0]), float(e[1])), 0, float(e[2]), ink)
+	# 상황판 밑의 긴 조작대. 비스듬한 판에 손잡이와 단추가 무리 지어 있다
+	k.solid(Vector3(1530.0, 566.0, FACE - 4.0), Vector3(2310.0, foot, FACE + 42.0), Kit.M.PLAIN, h.plain(Unlit.COAT * 1.5, {"takes": true, "seed": 13}), {"sides": "lrt"})
+	k.slope(1530.0, 2310.0, [[540.0, FACE + 4.0], [566.0, FACE + 42.0]])
+	k.put(Kit.S.BOX, Vector3(1920.0, 554.0, FACE + 23.0), Vector3(390.0, 1.6, 23.0), Kit.M.PLAIN, h.plain(Unlit.TILED * 1.25, {"rot": Vector3(34.4, 0.0, 0.0), "takes": true, "seed": 14}))
+	for e in [[1580.0, 34.0, 11.0, 2.6], [1668.0, 24.0, 8.0, 1.9], [1760.0, 44.0, 14.7, 3.0], [1878.0, 30.0, 10.0, 2.2], [1990.0, 40.0, 11.4, 2.6], [2090.0, 22.0, 8.8, 1.9], [2196.0, 46.0, 13.1, 3.0], [2276.0, 20.0, 8.0, 2.2]]:
+		k.put(Kit.S.BOLTS, Vector3(float(e[0]), 551.6, FACE + 24.0), Vector3(float(e[1]), 13.0, 1.8), Kit.M.PLAIN, h.plain(ink * 1.4, {"rot": Vector3(-55.6, 0.0, 0.0), "a": Vector4(float(e[2]), 13.0, float(e[3]), 0.0)}))
+	k.unfold()
+	# 회랑 밑의 자리 셋과 등 밑의 의자 하나. 모두 비었다
+	h.desk(1862.0, 2008.0, foot, -160.0, [[1902.0, 17.0], [1958.0, 17.0]], [[1930.0, 12.0, 14.0], [1990.0, 20.0, -32.0]])
+	h.desk(1684.0, 1822.0, foot, -176.0, [[1752.0, 19.0]], [[1712.0, 16.0, 24.0], [1792.0, 14.0, -12.0]])
+	h.desk(2056.0, 2226.0, foot, -176.0, [[2102.0, 17.0], [2166.0, 19.0]], [[2134.0, 14.0, 40.0]])
+	h.seat(1740.0, foot, -138.0, 14.0, Unlit.COAT * 1.5)
+	h.seat(2112.0, foot, -142.0, 64.0, Unlit.COAT * 1.5)
+	h.seat(2188.0, foot, -132.0, -8.0, Unlit.COAT * 1.5)
+	# 벽기둥을 타고 오르는 전선관
+	for e in [[1348.0, 2.6], [1357.0, 2.0], [1376.0, 3.4], [2392.0, 3.0], [2401.0, 2.0]]:
+		k.card(-146.0)
+		p.conduit(Vector3(float(e[0]), UP, -146.0), Vector3(float(e[0]), foot, -146.0), float(e[1]), Unlit.ALUM * 0.62)
+		k.uncard()
 
 # ── ③ 기계실 ─────────────────────────────────────────────
 
 func _plant() -> void:
 	_in("far")
+	var skin: Color = Unlit.COAT * 2.0
 	_boards([[2486.0, 2552.0, 496.0, foot], [2560.0, 2604.0, 512.0, foot], [2612.0, 2668.0, 496.0, foot]], PLANT + 22.0, 396.0)
-	p.pipe(Vector3(2456.0, 392.0, PLANT + 26.0), Vector3(2901.0, 392.0, PLANT + 26.0), 9.0, Unlit.COAT * 1.1, 148.0, 0.3)
+	p.pipe(Vector3(2456.0, 392.0, PLANT + 26.0), Vector3(2901.0, 392.0, PLANT + 26.0), 9.0, Unlit.COAT * 1.6, 148.0, 0.3)
+	h.vent(2512.0, 2640.0, 168.0, 270.0, PLANT, Unlit.COAT * 1.7)
+	h.vent(2660.0, 2752.0, 168.0, 270.0, PLANT, Unlit.COAT * 1.7)
 	# 회랑 밑의 펌프 둘. 뽑아 올린 물은 벽기둥을 지나 압력 용기로 간다
 	_in("mid")
 	var water: RefCounted = Water.new(k)
 	for x in [2716.0, 2838.0]:
-		var to: Vector3 = water.pump(x, foot - 8.0, -250.0, {"size": 0.56, "pad": 8.0, "up": 508.0, "tint": Unlit.COAT * 1.2, "suction": false})
-		h.run([Vector3(to.x, 512.0, to.z), Vector3(to.x, 494.0, to.z), Vector3(2901.0, 494.0, to.z)], 8.0, {"tint": Unlit.COAT * 1.2, "wear": 0.3, "ring": 80.0})
+		var to: Vector3 = water.pump(x, foot - 8.0, -250.0, {"size": 0.56, "pad": 8.0, "up": 508.0, "tint": skin * 0.9, "suction": false})
+		h.run([Vector3(to.x, 512.0, to.z), Vector3(to.x, 494.0, to.z), Vector3(2901.0, 494.0, to.z)], 8.0, {"tint": skin * 0.9, "wear": 0.3, "ring": 80.0})
 	# 천장까지 닿는 압력 용기 둘과 위에서 잇는 관
-	_in("mid")
-	h.vessel(3084.0, -256.0, 66.0, 132.0, 500.0, foot, Unlit.COAT * 1.7, [212.0, 338.0, 442.0])
-	h.vessel(3246.0, -312.0, 48.0, 72.0, 520.0, foot, Unlit.COAT * 1.35, [180.0, 392.0])
-	h.run([Vector3(2949.0, 494.0, -250.0), Vector3(3030.0, 494.0, -250.0)], 8.0, {"tint": Unlit.COAT * 1.2, "wear": 0.3})
-	h.run([Vector3(3084.0, 102.0, -256.0), Vector3(3084.0, UP, -256.0)], 13.0, {"tint": Unlit.COAT * 1.2, "wear": 0.3, "ring": 90.0})
-	h.run([Vector3(3246.0, 50.0, -312.0), Vector3(3246.0, UP, -312.0)], 10.0, {"tint": Unlit.COAT * 1.1, "wear": 0.3, "ring": 90.0})
-	h.gauge(Vector3(3084.0, 408.0, -188.0), 11.0, -58.0)
-	h.scroll(3372.0, 530.0, -196.0, 46.0, 52.0, UP, foot, {"tint": Unlit.COAT * 1.6})
+	h.vessel(3084.0, -256.0, 66.0, 132.0, 500.0, foot, skin * 1.05, [212.0, 338.0, 442.0])
+	h.vessel(3246.0, -312.0, 48.0, 72.0, 520.0, foot, skin * 0.84, [180.0, 392.0])
+	h.manhole(3084.0, 390.0, -190.0, 22.0, skin)
+	h.gauge(Vector3(3084.0, 292.0, -187.0), 11.0, -58.0)
+	h.run([Vector3(2949.0, 494.0, -250.0), Vector3(3030.0, 494.0, -250.0)], 8.0, {"tint": skin * 0.9, "wear": 0.3})
+	h.hand_valve(Vector3(2986.0, 494.0, -250.0), 8.0, Vector3.RIGHT, {"tint": skin * 0.7, "wheel": Unlit.ALUM * 0.7})
+	h.run([Vector3(3084.0, 102.0, -256.0), Vector3(3084.0, UP, -256.0)], 13.0, {"tint": skin * 0.8, "wear": 0.3, "ring": 90.0})
+	h.run([Vector3(3246.0, 50.0, -312.0), Vector3(3246.0, UP, -312.0)], 10.0, {"tint": skin * 0.7, "wear": 0.3, "ring": 90.0})
+	h.run([Vector3(3168.0, foot, -330.0), Vector3(3168.0, 250.0, -330.0), Vector3(3204.0, 250.0, -330.0)], 7.0, {"tint": skin * 0.7, "wear": 0.3, "ring": 96.0})
+	h.hand_valve(Vector3(3168.0, 470.0, -330.0), 7.0, Vector3.UP, {"tint": skin * 0.7, "wheel": Unlit.ALUM * 0.7})
+	h.scroll(3372.0, 530.0, -196.0, 46.0, 52.0, UP, foot, {"tint": skin * 0.9})
+
+# ── 등 밑의 바닥 ───────────────────────────────────────────
+
+# 이 방에서 가장 자주 보이는 자리다. 물건 하나의 그림자와 이음매, 끌린 자국이 있다. 바닥에 그은 것은 도드라지지 않게 납작하다.
+func _pools() -> void:
+	_in("near")
+	h.folding_chair(966.0, foot, -92.0, -1.0, Unlit.COAT * 1.9)
+	h.seat(1946.0, foot, -98.0, -24.0, Unlit.COAT * 1.5)
+	h.toolbox(3062.0, foot, -88.0)
+	k.reopen(ground)
+	k.block(Vector3(2934.0, gy - 0.5, -124.0), Vector3(3012.0, gy + 1.0, -68.0), Kit.M.PLAIN, h.plain(Unlit.FRAME * 0.5))      # 바닥의 점검구. 무늬 철판 두 장에 드는 고리가 있다
+	for e in [[2936.4, 2972.4], [2973.6, 3009.6]]:
+		k.block(Vector3(float(e[0]), gy - 0.8, -121.6), Vector3(float(e[1]), gy + 0.6, -70.4), Kit.M.STEEL, {"tint": Unlit.COAT * 1.7, "b": Vector4(-0.7, 0.0, 0.0, 0.0), "r": 0.2, "takes": true})
+		k.block(Vector3((float(e[0]) + float(e[1])) * 0.5 - 4.0, gy - 1.0, -99.0), Vector3((float(e[0]) + float(e[1])) * 0.5 + 4.0, gy, -95.0), Kit.M.PLAIN, h.plain(Unlit.FRAME * 0.4))
+	k.close()
+	for e in [[884.0, -38.0, 74.0, 13.0, 4.0], [846.0, -88.0, 40.0, 16.0, -9.0], [1906.0, -44.0, 62.0, 14.0, -5.0], [1984.0, -26.0, 34.0, 9.0, 11.0], [3040.0, -36.0, 52.0, 13.0, 7.0], [2918.0, -22.0, 40.0, 9.0, -4.0], [240.0, -80.0, 90.0, 26.0, 0.0], [2290.0, -70.0, 60.0, 18.0, 8.0]]:
+		k.mark(Kit.K.SCUFF, Vector3(float(e[0]), gy, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color(0.060, 0.058, 0.054), 0.62, Vector4.ZERO, float(e[4]))
+	for z in [-52.0, -66.0]:      # 손수레가 지나간 바퀴 자국. 등 밑을 가로질러 의자 쪽으로 휜다
+		k.mark(Kit.K.TYRE, Vector3(1960.0, gy, float(z)), Vector2(150.0, 2.6), Kit.F.TOP, Color(0.040, 0.039, 0.037), 0.6, Vector4(2.4, 0.0, 0.0, 0.0), -4.0)
+	k.mark(Kit.K.CRACK, Vector3(934.0, gy, -62.0), Vector2(46.0, 38.0), Kit.F.TOP, Color.BLACK, 0.9, Vector4.ZERO, 3.0)
+	k.mark(Kit.K.CRACK, Vector3(1868.0, gy, -40.0), Vector2(38.0, 34.0), Kit.F.TOP, Color.BLACK, 0.9, Vector4.ZERO, 9.0)
+	k.mark(Kit.K.OIL, Vector3(3036.0, gy, -92.0), Vector2(44.0, 22.0), Kit.F.TOP, Color(0.020, 0.019, 0.018), 0.62)
+	k.mark(Kit.K.OIL, Vector3(3098.0, gy, -170.0), Vector2(70.0, 30.0), Kit.F.TOP, Color(0.020, 0.019, 0.018), 0.55)
+	k.mark(Kit.K.PATCH, Vector3(872.0, gy, -106.0), Vector2(38.0, 20.0), Kit.F.TOP, Color(0.120, 0.118, 0.112), 0.6)
 
 # ── 빛 ────────────────────────────────────────────────────
 
 func _lights() -> void:
 	var lamps: Array = map["night"]["lamps"]
 	var from: Array = [SLAB, UP, UP]
-	var full: Array = [1.9, 2.1, 2.1]
+	var full: Array = [2.9, 3.0, 3.0]
 	_in("near")
 	for i in lamps.size():
 		var e: Dictionary = lamps[i]
@@ -330,9 +374,9 @@ func _lights() -> void:
 	for i in 14:
 		var x: float = -150.0 + 300.0 * float(i)
 		k.rect_light(Vector3(x, -170.0, 20.0), Vector3(150.0, 0.0, 0.0), Vector3(0.0, 0.0, 230.0), Vector3(0.0, 0.96, -0.28), Unlit.EVEN, 1.9, 74.0, 89.0, G.SKY)
-		k.rect_light(Vector3(x, 250.0, 620.0), Vector3(150.0, 0.0, 0.0), Vector3(0.0, 180.0, 0.0), Vector3(0.0, 0.16, -0.99), Unlit.EVEN, 0.75, 74.0, 89.0, G.FILL)
+		k.rect_light(Vector3(x, 250.0, 620.0), Vector3(150.0, 0.0, 0.0), Vector3(0.0, 180.0, 0.0), Vector3(0.0, 0.16, -0.99), Unlit.EVEN, 1.05, 74.0, 89.0, G.FILL)
 	for e in [[640.0, 1330.0, -60.0], [1540.0, 1860.0, -110.0], [2010.0, 2370.0, -110.0], [2680.0, 2900.0, -110.0]]:
 		var n: int = maxi(1, int(roundf((float(e[1]) - float(e[0])) / 170.0)))
 		var half: float = (float(e[1]) - float(e[0])) * 0.5 / float(n)
 		for i in n:
-			k.rect_light(Vector3(float(e[0]) + half * (2.0 * float(i) + 1.0), SLAB + 3.0, float(e[2])), Vector3(half, 0.0, 0.0), Vector3(0.0, 0.0, 34.0), Vector3(0.0, 0.90, -0.44), Unlit.EVEN, 0.50, 74.0, 89.0, G.FILL)
+			k.rect_light(Vector3(float(e[0]) + half * (2.0 * float(i) + 1.0), SLAB + 3.0, float(e[2])), Vector3(half, 0.0, 0.0), Vector3(0.0, 0.0, 34.0), Vector3(0.0, 0.80, -0.60), Unlit.EVEN, 1.15, 74.0, 89.0, G.FILL)
