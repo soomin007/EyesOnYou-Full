@@ -64,7 +64,7 @@ func zones() -> Dictionary:
 func beams() -> Array:
 	return [
 		{"name": "yard", "from": SUN, "to": Vector3(420.0, 600.0, -1000.0), "wide": 46.0, "fog_lights": G.OUT, "fog": 0.00036, "behind": -6000.0, "stop": -2000.0, "soft": [30.0, 40.0, 200.0], "order": [[-1500.0, 0.6], [-700.0, 0.4]]},
-		{"name": "pane", "from": Vector3(400.0, 150.0, BACK), "to": Vector3(640.0, 600.0, -140.0), "wide": 74.0, "fog_lights": G.YARD, "fog": 0.0010, "behind": -6000.0, "stop": BACK, "soft": [270.0, 30.0, 160.0], "order": [[-250.0, 0.55], [-58.0, 0.45]]},
+		{"name": "pane", "from": Vector3(400.0, 150.0, BACK), "to": Vector3(640.0, 600.0, -140.0), "wide": 74.0, "fog_lights": G.YARD, "fog": 0.0010, "behind": -6000.0, "stop": BACK, "soft": [270.0, 30.0, 160.0], "order": [[-340.0, 0.52], [-232.0, 0.16], [-58.0, 0.32]]},
 		{"name": "pit", "from": Vector3(PIT.get_center().x, 640.0, -350.0), "to": Vector3(PIT.get_center().x + 8.0, 170.0, -350.0), "wide": 17.0, "fog_lights": G.PIT, "fog": 0.0016, "behind": -6000.0, "stop": BACK, "soft": [160.0, 20.0, 60.0], "order": [[-290.0, 1.0]]},
 	]
 
@@ -115,10 +115,13 @@ func _yard() -> void:
 # ── 방의 껍데기 ─────────────────────────────────────────────
 
 func _shell() -> void:
-	c.wall_with(LEFT, RIGHT, UP, GROUND + 8.0, BACK, Kit.M.CONCRETE, _conc(0.52, 148.0), [PANE], 44.0)
-	# 창틀과 턱
-	c.sash(PANE.position.x, PANE.end.x, PANE.position.y, PANE.end.y, BACK - 8.0, [292.0, 380.0, 478.0], [[PANE.position.x, PANE.end.x, 290.0], [PANE.position.x, PANE.end.x, 392.0]], {"tint": Power.MAST * 0.7, "wide": 6.0})
-	k.solid(Vector3(PANE.position.x - 10.0, PANE.end.y - 1.0, BACK), Vector3(PANE.end.x + 10.0, PANE.end.y + 7.0, BACK + 11.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.5, "b": Vector4(0.0, 0.0, 0.9, 0.6), "r": 1.4}, {"sides": "tlr"})
+	var wall: int = c.wall_with(LEFT, RIGHT, UP, GROUND + 8.0, BACK, Kit.M.CONCRETE, _conc(0.52, 148.0), [PANE], 44.0)
+	# 창의 속벽. 벽의 두께가 보인다. 창턱의 윗면은 창틀의 아래 테 뒤에 숨긴다. 마당의 빛을 비스듬히 받아서 아무리 검은 것을 덮어도 흰 줄이 된다
+	k.face(wall, "r", Vector3(PANE.position.x - 8.0, PANE.position.y, BACK - 44.0), Vector3(PANE.position.x, PANE.end.y, BACK))
+	k.face(wall, "l", Vector3(PANE.end.x, PANE.position.y, BACK - 44.0), Vector3(PANE.end.x + 8.0, PANE.end.y, BACK))
+	k.face(wall, "b", Vector3(PANE.position.x, PANE.position.y - 8.0, BACK - 44.0), Vector3(PANE.end.x, PANE.position.y, BACK))
+	# 창틀
+	c.sash(PANE.position.x, PANE.end.x, PANE.position.y, PANE.end.y - 1.5, BACK - 8.0, [292.0, 380.0, 478.0], [[PANE.position.x, PANE.end.x, 290.0], [PANE.position.x, PANE.end.x, 392.0]], {"tint": Power.MAST * 0.7, "wide": 6.0, "deep": 3.0})
 	# 왼쪽 벽
 	k.solid(Vector3(LEFT, UP, BACK), Vector3(SIDE, GROUND, EDGE - 40.0), Kit.M.CONCRETE, _conc(0.64, 148.0), {"sides": "r"})
 	# 들어온 철문
@@ -168,7 +171,7 @@ func _ring(x: float, y: float, r: float, power: float) -> void:
 func _board() -> void:
 	var a: Vector2 = BOARD.position
 	var b: Vector2 = BOARD.end
-	const LONG: float = 0.036       # 긴 줄의 밝기. 밝으면 밟는 턱으로 보인다
+	const LONG: float = 0.024       # 긴 줄의 밝기. 밝으면 밟는 턱으로 보인다
 	const SHORT: float = 0.075
 	k.mass(Vector3(a.x - 8.0, a.y - 8.0, BACK), Vector3(b.x + 8.0, b.y + 8.0, FACE + 4.0), {"sides": "tblr", "tol": 6.0})
 	k.block(Vector3(a.x, a.y, BACK), Vector3(b.x, b.y, FACE), Kit.M.PLAIN, {"tint": Color(0.034, 0.042, 0.038), "r": 0.0, "b": Vector4(0.2, 0.0, 0.0, 0.0), "seed": 7, "takes": true})
@@ -177,7 +180,7 @@ func _board() -> void:
 	for e in [[a.x - 8.0, a.y - 8.0, b.x + 8.0, a.y], [a.x - 8.0, b.y, b.x + 8.0, b.y + 8.0], [a.x - 8.0, a.y, a.x, b.y], [b.x, a.y, b.x + 8.0, b.y]]:
 		k.block(Vector3(float(e[0]), float(e[1]), BACK), Vector3(float(e[2]), float(e[3]), FACE + 4.0), Kit.M.PLAIN, {"tint": Power.MAST * 0.34, "r": 0.4, "b": Vector4(0.0, 0.0, 0.0, 1.0), "takes": false})
 	# 높은 전압. 가는 줄 하나가 변압기 셋을 지난다
-	_ink(a.x + 14.0, HIGH, 1560.0, HIGH, 1.0, LONG)
+	_ink(a.x + 14.0, HIGH, 1412.0, HIGH, 1.0, LONG)
 	_switch(746.0, HIGH, 3.6, true)
 	# 변압기 셋. 마당에서 본 차례와 크기 그대로다
 	for e in [[816.0, 10.0, "t1"], [1010.0, 14.0, "t2"], [1356.0, 20.0, "t3"]]:
@@ -220,7 +223,11 @@ func _rows() -> void:
 	# 앞줄. 발판을 이고 선 셋이다
 	w.switchgear([536.0, 594.0, 644.0, 704.0], D[0].z + 8.0, GROUND, FRONT, -170.0, "wgn", {"spill": 1.4, "group": G.CELL, "glow": 0.34})
 	w.switchgear([1071.0, 1118.0, 1180.0, 1229.0], D[1].z + 8.0, GROUND, FRONT, -170.0, "pwg", {"spill": 1.4, "group": G.CELL, "glow": 0.34})
-	w.switchgear([1621.0, 1684.0, 1730.0, 1779.0], D[2].z + 8.0, GROUND, FRONT, -170.0, "wvg", {"spill": 1.4, "group": G.CELL, "glow": 0.34})
+	# 셋째는 케이블 칸의 문을 열어 두었다. 케이블이 바닥 밑에서 올라와 물리는 것이 보인다
+	w.switchgear([1621.0, 1667.0], D[2].z + 8.0, GROUND, FRONT, -170.0, "g", {"spill": 0.5, "group": G.CELL, "glow": 0.34})
+	w.switchgear([1723.0, 1779.0], D[2].z + 8.0, GROUND, FRONT, -170.0, "n")
+	w.opened(1667.0, 1723.0, D[2].z + 8.0, 500.0, GROUND, FRONT, -170.0, 1779.0, {"group": G.CELL, "power": 34.0, "lines": [
+		[1676.0, 1677.0, 2.8, 0], [1683.0, 1681.0, 2.0, 1], [1689.0, 1688.0, 3.4, 0], [1698.0, 1691.0, 2.2, 1], [1703.0, 1701.0, 2.6, 1], [1709.0, 1704.0, 3.0, 0], [1715.0, 1713.0, 2.2, 1]]})
 
 # 마당에서 온 덕트. 왼쪽 벽을 뚫고 들어와 천장 밑을 지나 첫 배전반으로 내려간다
 func _duct() -> void:
@@ -229,7 +236,7 @@ func _duct() -> void:
 	const Z1: float = -270.0
 	const Z0: float = -326.0
 	var skin: Dictionary = {"tint": Color(0.200, 0.216, 0.208), "wear": 0.12, "r": 1.6, "b": Vector4(0.7, 0.0, 0.0, 0.4), "takes": true}
-	k.solid(Vector3(SIDE, Y0, Z0), Vector3(664.0, Y1, Z1), Kit.M.PAINT, skin, {"sides": "b"})
+	k.solid(Vector3(SIDE, Y0, Z0), Vector3(664.0, Y1, Z1), Kit.M.PAINT, skin, {"sides": "br"})
 	k.solid(Vector3(606.0, Y1 - 1.0, Z0), Vector3(660.0, 503.0, Z1), Kit.M.PAINT, skin, {"sides": "lr"})
 	k.card(Z1 + 4.0)
 	for x in [58.0, 178.0, 272.0, 402.0, 506.0, 598.0]:
@@ -258,6 +265,7 @@ func _decks() -> void:
 	w.bench(D[2].x, D[2].y, D[2].z, FRONT, [D[2].x + 20.0, D[2].y - 22.0])
 	# 레버의 발판. 제 다리로 서고, 밑에는 레버가 움직이는 차단기의 함이 있다
 	c.stand(D[3].x, D[3].y, D[3].z, GROUND, -66.0, 6.4, {"rail": 33.0, "brace": false, "feet": [D[3].x + 11.0, D[3].y - 11.0]})
+	p.ladder(D[3].y - 24.0, D[3].z + 6.0, GROUND, -60.0, 8.0, Power.MAST * 0.8)
 	w.switchgear([D[3].x + 22.0, D[3].x + 116.0], 470.0, GROUND, -76.0, -150.0, "w", {"glow": 0.34, "spill": 1.0, "group": G.CELL})
 	k.letters("breaker", Vector3(D[3].x + 69.0, 489.0, -76.0), 17.0, Kit.F.WALL, Color(0.40, 0.42, 0.40), 0.9)
 	k.card(-70.0)
@@ -275,9 +283,9 @@ func _exit() -> void:
 
 func _below() -> void:
 	k.zone = "low"
-	var low: float = w.trough(LEFT, RIGHT, GROUND, EDGE, {"deep": 122.0, "fat": 1.7, "many": [5, 7, 6], "walls": [420.0, 1290.0, 2030.0]})
+	var low: float = w.trough(LEFT, RIGHT, GROUND, EDGE, {"deep": 122.0, "fat": 1.7, "many": [5, 7, 6], "walls": [420.0, 1290.0, 2030.0], "split": true})
 	c._core(Vector3(LEFT, low - 3.0, -40.0), Vector3(RIGHT, 1000.0, EDGE - 5.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.42, "b": Vector4(140.0, 96.0, 1.0, 1.0), "seed": 61})
-	for e in [[330.0, 40.0], [1196.0, 22.0], [2012.0, 46.0]]:
+	for e in [[330.0, 40.0], [1176.0, 22.0], [1926.0, 46.0]]:
 		c.bulb(Vector3(float(e[0]), GROUND + 24.0, -26.0), 3.4, float(e[1]), {"group": G.LOW, "col": Power.WHITE, "glass": Power.TUBE, "shine": 2.0})
 	k.rect_light(Vector3(1400.0, 330.0, 760.0), Vector3(1900.0, 0.0, 0.0), Vector3(0.0, 80.0, 60.0), Vector3(0.0, 0.42, -0.91).normalized(), Power.WHITE, 0.34, 70.0, 89.0, G.LOW)      # 바닥 밑의 앞면이 검게 뭉개지지 않게 받치는 빛
 	k.zone = "near"

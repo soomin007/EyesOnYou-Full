@@ -296,6 +296,7 @@ func trough(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> flo
 	var top: float = y + 9.0
 	var low: float = top + deep
 	var back: float = z - 56.0
+	var split: bool = bool(o.get("split", false))
 	var d: RandomNumberGenerator = dice(Vector3(x0, y, z))
 	var wall: Dictionary = {"tint": Parts.CONC_DARK * 0.60, "b": Vector4(132.0, 0.1, 0.9, 0.9), "wear": 0.4, "r": 0.6}
 	k.solid(Vector3(x0, top - 4.0, back - 10.0), Vector3(x1, low + 2.0, back), Kit.M.CONCRETE, wall, {"sides": ""})
@@ -303,7 +304,7 @@ func trough(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> flo
 	k.solid(Vector3(x0, top - 3.0, back), Vector3(x1, top + 1.0, z - 6.0), Kit.M.CONCRETE, wall, {"sides": ""})
 	for e in o.get("walls", []):
 		k.solid(Vector3(float(e) - 5.0, top, back), Vector3(float(e) + 5.0, low, z - 3.0), Kit.M.CONCRETE, wall, {"sides": "lr"})
-	k.card(z - 26.0)
+	k.card(z - 26.0 if not split else z - 42.0)
 	var at: Array = [x0]
 	while float(at[-1]) < x1 - 60.0:      # 받침. 벽에 선 기둥 하나에 팔이 셋이다. 자리가 고르지 않다
 		at.append(float(at[-1]) + d.randf_range(92.0, 176.0))
@@ -317,6 +318,10 @@ func trough(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> flo
 		for j in int((o.get("many", [3, 4, 3]) as Array)[i]):
 			var r: float = d.randf_range(1.7, 3.9) * float(o.get("fat", 1.0))
 			var tint: Color = Color(0.058, 0.064, 0.061) * d.randf_range(0.55, 1.7)
+			if q - r * 2.0 < back + 4.5:      # 선반이 다 찼다. 더 놓으면 뒷벽 속에 묻힌다
+				break
+			if split:
+				k.card(z - 16.0 if q - r > back + 26.0 else z - 42.0)
 			for n in at.size() - 1:      # 받침과 받침 사이에서 저마다 다르게 처진다
 				p.sag(Vector3(float(at[n]), top + deep * SHELVES[i] - r, q - r), Vector3(float(at[n + 1]), top + deep * SHELVES[i] - r, q - r), d.randf_range(0.8, 5.5), r, tint)
 			q -= r * 2.0 + d.randf_range(0.2, 4.0)
@@ -521,7 +526,7 @@ func switchgear(xs: Array, top: float, foot: float, z1: float, z0: float, kinds:
 		var a: float = float(xs[i]) + 0.8
 		var b: float = float(xs[i + 1]) - 0.8
 		var shade: Color = tint * d.randf_range(0.92, 1.08)
-		var skin_: Dictionary = {"tint": shade, "wear": 0.20, "r": 1.0, "b": Vector4(0.7, 0.0, 0.0, 0.0), "takes": true}
+		var skin_: Dictionary = {"tint": shade, "wear": 0.13, "r": 1.0, "b": Vector4(0.7, 0.0, 0.0, 0.0), "takes": true}
 		var ys: Array = [foot - 7.6, foot - 54.0, foot - 89.0]
 		var rest: float = foot - 89.0 - top
 		if rest > 52.0:
@@ -623,3 +628,46 @@ func downpour(from: float, y: float, foot: float, z: float, wall: float, lines: 
 	for e in clamps:
 		for x in [float(e[1]) + 7.0, float(e[2]) - 7.0]:
 			p.beam(Vector3(float(x), float(e[0]), z + 4.0), Vector3(float(x), float(e[0]), wall), 2.4, 2.4, MAST * 0.8, 0.4)
+
+# 케이블 칸의 문을 열어 둔 배전반 한 칸. 문이 열리면 켜지는 작은 등이 윗테 뒤에 있고, 바닥에서 올라온 케이블이 두 줄의 단자에 나뉘어 물려 있다.
+# x0 과 x1 은 열린 칸, y 는 열린 데의 위 끝, leaf 는 옆 칸의 앞에 젖혀 붙은 문짝의 오른쪽 끝이다. 양옆의 속벽은 이웃한 배전반의 옆면이 맡는다.
+func opened(x0: float, x1: float, top: float, y: float, foot: float, z1: float, z0: float, leaf: float, o: Dictionary = {}) -> void:
+	var tint: Color = o.get("tint", CASE * 0.9)
+	var d: RandomNumberGenerator = dice(Vector3(x0, y, z1))
+	var mid: float = (x0 + x1) * 0.5
+	var in_: float = z1 - 64.0
+	k.mass(Vector3(x0, top, z0), Vector3(x1, y, z1), {"sides": "t", "tol": 5.0})
+	k.block(Vector3(x0, top, z0), Vector3(x1, y - 1.0, z1 - 2.6), Kit.M.PAINT, {"tint": tint * 0.42, "wear": 0.2, "r": 1.0, "b": Vector4(0.8, 0.0, 0.0, 1.0)})
+	k.block(Vector3(x0 + 0.8, top + 0.8, z1 - 2.6), Vector3(x1 - 0.8, y - 0.8, z1), Kit.M.PAINT, {"tint": tint * 1.04, "wear": 0.20, "r": 1.0, "b": Vector4(0.7, 0.0, 0.0, 0.0), "takes": true})
+	k.close()
+	k.solid(Vector3(x0 - 3.0, y - 3.0, z0), Vector3(x1 + 3.0, foot, in_), Kit.M.PAINT, {"tint": Color(0.230, 0.252, 0.238), "wear": 0.2, "b": Vector4(0.8, 0.0, 0.0, 0.0)}, {"sides": ""})
+	k.solid(Vector3(x0, foot - 9.0, in_), Vector3(x1, foot + 0.6, z1 - 2.0), Kit.M.PAINT, {"tint": tint * 0.6, "wear": 0.4, "b": Vector4(0.8, 0.0, 0.0, 1.0)}, {"sides": "t"})
+	k.card(in_ + 8.0)      # 단자 두 줄
+	var rows: Array[float] = [y + 20.0, y + 39.0]
+	for e in rows:
+		p.plate(Vector3(x0 + 5.0, float(e) - 4.6, in_), Vector3(x1 - 5.0, float(e) + 4.6, in_ + 4.0), DEEP, 0.2)
+		var x: float = x0 + 8.0
+		while x < x1 - 9.0:
+			p.plate(Vector3(x, float(e) - 3.2, in_ + 4.0), Vector3(x + 3.2, float(e) + 3.2, in_ + 8.0), GLAZE * 1.6, 0.1)
+			x += 4.7
+	k.uncard()
+	k.card(z1 - 42.0)      # 케이블과 그것을 무는 가로대
+	for e in o.get("lines", []):
+		var r: float = float(e[2])
+		var q: float = z1 - 42.0 - d.randf_range(0.0, 9.0)
+		var up: float = rows[int(e[3])] + 6.0
+		run([Vector3(float(e[0]), foot - 6.0, q), Vector3(float(e[0]), foot - 40.0, q), Vector3(float(e[1]), up + 9.0, q), Vector3(float(e[1]), up, q - 4.0)], r, {"bend": 12.0, "mat": Kit.M.RUBBER, "tint": Color(0.066, 0.074, 0.070) * d.randf_range(0.6, 2.0), "wear": 0.2})
+	p.plate(Vector3(x0 + 1.0, foot - 37.0, z1 - 38.0), Vector3(x1 - 1.0, foot - 32.6, z1 - 34.0), Parts.BARE * 0.32, 0.4)
+	k.uncard()
+	k.block(Vector3(mid - 13.0, y + 5.0, z1 - 16.0), Vector3(mid + 13.0, y + 7.4, z1 - 11.0), Kit.M.GLOW, {"tint": TUBE, "b": Vector4(0.5, 0.0, 0.0, 0.0)})
+	k.rect_light(Vector3(mid, y + 8.4, z1 - 14.0), Vector3(17.0, 0.0, 0.0), Vector3(0.0, 0.0, 2.6), Vector3(0.0, 0.93, -0.37).normalized(), WHITE, float(o.get("power", 2.0)), 60.0, 88.0, int(o.get("group", 1)))
+	# 젖혀 둔 문짝. 안쪽 면이 보이고 도면을 꽂는 주머니가 달려 있다
+	k.card(z1 + 5.0)
+	p.plate(Vector3(x1 + 1.0, y + 1.0, z1 + 1.4), Vector3(leaf, foot - 9.0, z1 + 3.4), tint * 0.92, 0.2)
+	for e in [[x1 + 1.0, y + 1.0, x1 + 5.4, foot - 9.0], [leaf - 4.4, y + 1.0, leaf, foot - 9.0], [x1 + 5.4, y + 1.0, leaf - 4.4, y + 5.4], [x1 + 5.4, foot - 13.4, leaf - 4.4, foot - 9.0], [x1 + 5.4, y + 47.0, leaf - 4.4, y + 49.4]]:
+		p.plate(Vector3(float(e[0]), float(e[1]), z1 + 3.4), Vector3(float(e[2]), float(e[3]), z1 + 5.6), tint * 1.1, 0.24)
+	var c: float = (x1 + leaf) * 0.5
+	for e in [[-6.0, -7.0, -3.0], [3.0, -9.6, 4.0]]:
+		k.put(Kit.S.BOX, Vector3(c + float(e[0]), y + 30.0 + float(e[1]), z1 + 4.2), Vector3(8.4, 10.0, 0.3), Kit.M.PLAIN, {"rot": Vector3(0.0, 0.0, float(e[2])), "tint": Color(0.250, 0.270, 0.256), "takes": false})
+	p.plate(Vector3(c - 17.0, y + 27.0, z1 + 4.4), Vector3(c + 17.0, y + 43.0, z1 + 6.2), tint * 0.7, 0.2)
+	k.uncard()
