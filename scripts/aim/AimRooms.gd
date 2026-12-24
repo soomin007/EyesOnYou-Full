@@ -7,6 +7,9 @@ extends RefCounted
 #
 # 자리를 고르는 셈: 바닥에 선 요원의 총구는 바닥에서 31 위에 있다. 발판 끝에서 안으로 d 만큼 들어선 적은 올려다보는 각이
 # atan(27 / d) 보다 작을 때만 맞는다. 끝에 선 적은 달리면서도 맞고, 안쪽에 선 적은 뛰어올라야 맞는다. 둘을 섞는다.
+#
+# 발판 위의 순찰병은 수평으로만 쏘아서 바닥의 요원을 다치게 하지 못한다. 요원의 발을 재촉하는 것은 유탄병(선 자리로 던진다)과
+# 자폭병(서 있으면 따라잡는다)이다. 유탄병은 VEIL 이 겨누는 거리(430)보다 먼 540 에서 던지므로, 멀찍이 서서 쏘는 자리가 없다.
 
 const FLOOR: float = 600.0
 
@@ -58,12 +61,11 @@ const ROOMS: Array = [
 				{"pos": Vector2(1590, 438), "face": -1, "post": true},
 				{"pos": Vector2(2024, 418), "face": -1, "post": true},
 				{"pos": Vector2(2136, 418), "face": -1, "post": true},
-				{"pos": Vector2(2236, 308), "face": -1, "post": true},
 				{"pos": Vector2(2444, 438), "face": -1, "post": true},
 				{"pos": Vector2(2590, 438), "face": -1, "post": true},
 			],
 			"drone": [Vector2(1420, 380)],
-			"grenadier": [{"pos": Vector2(2960, 448), "face": -1, "post": true}],
+			"grenadier": [{"pos": Vector2(2236, 308), "face": -1, "post": true}, {"pos": Vector2(2960, 448), "face": -1, "post": true}],
 		},
 		"ambushes": [
 			{"x": 1240.0, "enemies": {"bomber": [Vector2(780, 600), Vector2(1680, 600)]}},
@@ -82,19 +84,17 @@ const ROOMS: Array = [
 				{"pos": Vector2(1014, 418), "face": -1, "post": true},
 				{"pos": Vector2(1454, 428), "face": -1, "post": true},
 				{"pos": Vector2(1546, 428), "face": -1, "post": true},
-				{"pos": Vector2(1826, 308), "face": -1, "post": true},
 				{"pos": Vector2(1994, 418), "face": -1, "post": true},
 				{"pos": Vector2(2126, 418), "face": -1, "post": true},
 				{"pos": Vector2(2474, 438), "face": -1, "post": true},
 				{"pos": Vector2(2640, 438), "face": -1, "post": true},
 				{"pos": Vector2(2914, 428), "face": -1, "post": true},
-				{"pos": Vector2(3264, 308), "face": -1, "post": true},
 				{"pos": Vector2(3684, 438), "face": -1, "post": true},
 				{"pos": Vector2(4124, 428), "face": -1, "post": true},
 				{"pos": Vector2(4236, 428), "face": -1, "post": true},
 			],
 			"drone": [Vector2(3560, 380)],
-			"grenadier": [{"pos": Vector2(1144, 308), "face": -1, "post": true}],
+			"grenadier": [{"pos": Vector2(1144, 308), "face": -1, "post": true}, {"pos": Vector2(1826, 308), "face": -1, "post": true}, {"pos": Vector2(3264, 308), "face": -1, "post": true}],
 		},
 		"ambushes": [
 			{"x": 620.0, "enemies": {"bomber": [Vector2(1080, 600), Vector2(1240, 600)], "patrol": [Vector2(280, 600)]}},

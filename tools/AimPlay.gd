@@ -49,6 +49,9 @@ var _seen: Dictionary = {}             # 무엇을 언제부터 알아챘는가
 var _timing: Dictionary = {}           # 총알마다 몇 초 앞에서 뛰는가
 var _spent: Dictionary = {}            # 적마다 쓴 시간
 var _habit: float = 0.0                # 사람마다 다른 버릇(-1~1). 적 앞에서 멈추는 거리와 뛰는 거리가 달라진다
+var _whim: Dictionary = {}             # 적마다 다른 것(-1~1). 같은 사람도 늘 같은 자리에서 뛰지는 않는다
+var _wait_for: int = 0                 # 방에 들어서서 발을 떼기까지 남은 프레임
+var _lag: int = 0                      # 누르던 대로 두는 남은 프레임. 사람의 손은 가끔 한 박자 늦는다
 var _held: Dictionary = {}             # 누르고 있는 단추와 남은 프레임
 var _leap: Enemy = null                # 뛰어넘고 있는 방패병
 var _leap_t: float = 0.0
@@ -63,6 +66,8 @@ var _shots_was: int = 0
 var _moving_shots: int = 0             # 달리거나 떠 있는 동안 쏜 횟수
 var _up: bool = false
 var _dashing: bool = false
+var _guards: Dictionary = {}           # 방패병마다 [남은 체력, 지금 맞으면 어디로 맞는 것인가]
+var _through: Dictionary = {}          # 방패병을 어디로 맞혔는가
 
 func _ready() -> void:
 	GameState.persist_blocked = true
@@ -123,6 +128,8 @@ func _boot() -> void:
 	_leap = null
 	_hop_cd = 0.0
 	_turn_t = 0.0
+	_wait_for = _rng.randi_range(0, 40)
+	_lag = 0
 
 # ─── 한 판 ───
 
@@ -188,6 +195,7 @@ func _report() -> void:
 			r["secs"], r["hits"], r["falls"], r["kills"], r["shots"], r["landed"], r["mean"], r["most"], int(100.0 * float(r["busy"])),
 			int(100.0 * float(r["still"])), r["jumps"], r["dashes"], r["ran"]])
 	print("[AIM] 맞은 까닭 %s" % str(_why))
+	print("[AIM] 방패병을 맞힌 곳 %s" % str(_through))
 	print("[AIM] 고른 스킬 %s, 레벨 %d" % [str(_picked), GameState.player_level])
 	print("[AIM] VEIL 의 말 %d: %s" % [_said.size(), str(_said)])
 	print("[AIM] DONE")
@@ -226,6 +234,7 @@ func _tick() -> void:
 		n += 1 if e.on_screen() else 0
 	_crowd.append(n)
 	_watch_feet(_p())
+	_watch_guards(_p())
 	if is_instance_valid(_stage.subtitles._talk):
 		for c in _stage.subtitles._talk.get_children():
 			if c is TalkLine and not _heard.has(c.get_instance_id()):
@@ -246,6 +255,18 @@ func _watch_feet(p: Player) -> void:
 	if p.shots_fired != _shots_was:
 		_shots_was = p.shots_fired
 		_moving_shots += 1 if up or absf(p.velocity.x) > 90.0 else 0
+
+# 방패병을 위에서 맞히는지, 등이나 열린 앞으로 맞히는지.
+func _watch_guards(p: Player) -> void:
+	for n in get_tree().get_nodes_in_group("enemy"):
+		var e := n as Enemy
+		if e == null or not e.behavior is ShieldBehavior:
+			continue
+		var was: Array = _guards.get(e, [e.hp, ""])
+		if e.hp < int(was[0]):
+			_through[was[1]] = int(_through.get(was[1], 0)) + 1
+		var front: bool = float(e.dir) * (e.global_position.x - p.global_position.x) < 0.0
+		_guards[e] = [e.hp, "등" if not front else "열린 앞" if (e.behavior as ShieldBehavior).state == ShieldBehavior.State.OPEN else "위"]
 
 func _kit() -> PackedStringArray:
 	var said: String = OS.get_environment("AIM_SKILLS")
@@ -300,6 +321,12 @@ func _noticed(n: Object, sure: bool = false) -> bool:
 		_timing[id] = _rng.randf_range(0.16, 0.36)
 	return _t >= float(_seen[id])
 
+func _about(e: Enemy, mid: float, spread: float) -> float:
+	var id: int = e.get_instance_id()
+	if not _whim.has(id):
+		_whim[id] = _rng.randf_range(-1.0, 1.0)
+	return mid + spread * (0.5 * _habit + float(_whim[id]))
+
 func _body(e: Enemy) -> Vector2:
 	return e.global_position + (Vector2.ZERO if e.behavior.flies else Vector2(0.0, -26.0))
 
@@ -346,10 +373,18 @@ func _think() -> void:
 		_free_hands()
 		return
 	_hop_cd = maxf(0.0, _hop_cd - 1.0 / 60.0)
+	if _wait_for > 0:
+		_wait_for -= 1
+		return
 	if _mode == "walker":
 		_walk(1)
 		_press("attack", true)
 		return
+	if _lag > 0:
+		_lag -= 1
+		return
+	if _rng.randf() < 1.0 / 150.0:
+		_lag = _rng.randi_range(10, 30) if _mode == "novice" else _rng.randi_range(6, 18)
 	if OS.get_environment("AIM_LIGHT") == "1":
 		p.fire_slow_t = 0.0
 	var way: int = _aim_and_go(p)
@@ -385,7 +420,7 @@ func _aim_and_go(p: Player) -> int:
 			high = e
 	if near != null and near.behavior is ShieldBehavior and on_floor and _noticed(near, true):
 		var gap: float = near.global_position.x - feet.x
-		if gap < 195.0 + 25.0 * _habit and near.dir < 0 and (near.behavior as ShieldBehavior).state != ShieldBehavior.State.OPEN:
+		if gap < _about(near, 195.0, 35.0) and near.dir < 0 and (near.behavior as ShieldBehavior).state != ShieldBehavior.State.OPEN:
 			_leap = near
 			_leap_t = 0.0
 			_cross = 1
@@ -395,7 +430,7 @@ func _aim_and_go(p: Player) -> int:
 		way = 0
 	elif near != null and not (near.behavior is ShieldBehavior):
 		var gap: float = near.global_position.x - feet.x
-		way = -1 if gap < 95.0 else (0 if gap < 180.0 + 40.0 * _habit else 1)
+		way = -1 if gap < 95.0 else (0 if gap < _about(near, 180.0, 45.0) else 1)
 		_spent[near.get_instance_id()] = float(_spent.get(near.get_instance_id(), 0.0)) + 1.0 / 60.0
 	# 앞에 쏠 것이 없으면 돌아서서 쫓아오는 적을 쏜다
 	if back != null and (near == null or tgt == null) and _leap == null:
@@ -451,7 +486,7 @@ func _over(p: Player) -> int:
 	if p.is_on_floor():
 		_cross = 0
 		if shut:
-			if absf(dx) < 195.0:
+			if absf(dx) < _about(_leap, 195.0, 35.0):
 				_poke("jump")
 				_cross = side
 			return side
