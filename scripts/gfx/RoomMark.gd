@@ -12,9 +12,16 @@ const UNSEEN: Array[String] = [
 	"acts", "guards", "jammer", "own_hint", "hint", "phase", "interval", "speed", "period", "rest", "telegraph", "cycle", "closed", "open", "rise", "fall", "hold_high", "hold_low", "dmg", "hp", "triggers",
 ]
 
+# 배치는 같고 규칙만 다른 방이 빌려 쓰는 그림. 어두운 방 시험판이 본편의 첫 방을 그대로 쓴다(scripts/maps/MapsTrial.gd).
+const WORN: Dictionary = {"route_dark_alley": "route_back_alley"}
+
 static var _same: Dictionary = {}      # 방 이름 → 구울 때와 배치가 같은가
 
-static func fresh(rid: String, seg: int) -> bool:
+static func look(rid: String) -> String:
+	return str(WORN.get(rid, rid))
+
+static func fresh(route: String, seg: int) -> bool:
+	var rid: String = look(route)
 	var id: String = "%s_%d" % [rid.trim_prefix("route_"), seg]
 	if not _same.has(id):
 		_same[id] = not RoomList.LAID.has(id) or int(RoomList.LAID[id]) == of(MapData.room(rid, seg))

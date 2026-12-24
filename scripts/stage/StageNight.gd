@@ -107,6 +107,9 @@ func open_room() -> bool:
 		_post(i)
 	_plant()
 	_trim_hud()
+	skills.reset(host.player as Player)
+	if Trial.live != null:
+		_told = Trial.live.heard.duplicate()
 	_music = MUSIC_START
 	BgmPlayer.set_extra_attenuation_db(_music)
 	ActorRig.stay = true

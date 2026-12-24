@@ -23,6 +23,7 @@ extends Node
 #   put X Y         그 자리로 옮겨 놓는다. 규칙 하나만 떼어 볼 때 쓴다
 #   expect 조건 0   조건이 맞지 않으면 FAIL 을 적는다. 조건은 until 과 같다
 #   casual S N      처음 하는 사람을 흉내 내어 S 초 동안 한다(_casual). N 은 주사위의 씨앗이다
+#   rush S          고른 스킬을 믿고 달리는 사람을 흉내 내어 S 초 동안 한다(_rush)
 #   learn 이름      시험판의 스킬을 익힌다(NightSkills)
 #   say 글          기록에 적는다
 
@@ -79,7 +80,7 @@ func _run() -> void:
 		await _step(words)
 	await _hold(0.4)
 	_note("끝. 출구 %s, 쓰러진 횟수 %d, 쏜 횟수 %d, 남은 경비 %d" % ["닿음" if _stage.get("goal_reached") else "못 닿음", NightRules.stage.falls, _shots, NightRules.stage.living().size()])
-	var lost: Array = RoomPages.unlisted(NightRules.ROUTE, 0)      # 웹에서는 미리 받지 않은 그림이 예전 모습으로 나온다
+	var lost: Array = RoomPages.unlisted(Trial.room(), 0)      # 웹에서는 미리 받지 않은 그림이 예전 모습으로 나온다
 	if not lost.is_empty():
 		print("ERROR: 미리 받을 목록에 없는 그림: ", lost)
 	print("[NIGHT] DONE")
@@ -158,11 +159,32 @@ func _cards() -> void:
 	p.global_position = Vector2(3530.0, 599.0)
 	_expect("출구에 닿으면 끝 화면이 뜬다", await _wait_for(_card_up))
 	await _frames(30)
-	_expect("다시 하기에 초점이 있다", _chosen() == "다시 하기", _chosen())
+	_expect("다음 방으로 가는 단추에 초점이 있다", _chosen() == "본편의 첫 방으로", _chosen())
 	await _shoot("end")
 	await _key(KEY_ENTER)
-	_expect("다시 하면 안내부터 새로 시작하고 스킬도 비운다", await _wait_for(func() -> bool:
-		return _card_up() and _chosen() == "시작하기" and NightRules.stage.falls == 0 and NightSkills.owned.is_empty()))
+	_expect("본편의 첫 방이 열리고 고른 스킬을 들고 간다", await _wait_for(func() -> bool:
+		return _card_up() and _chosen() == "시작하기" and Trial.room() == NightRules.ALLEY and NightSkills.has("mark") and NightSkills.has("sweep")), str(NightSkills.owned))
+	await _frames(20)
+	await _shoot("alley")
+	await _key(KEY_ENTER)
+	await _wait_for(func() -> bool: return not get_tree().paused, 60)
+	await _frames(20)
+	_p().global_position = Vector2(1020.0, 599.0)
+	_expect("둘째 방에서는 아직 익히지 않은 둘만 보여 준다", await _wait_for(_card_up, 120) and NightSkills.cards(2).size() == 2)
+	await _frames(75)
+	await _shoot("pick3")
+	await _key(KEY_ENTER)
+	await _wait_for(func() -> bool: return not _card_up() and not get_tree().paused, 60)
+	NightRules.stage.now = 2
+	await _frames(20)
+	_p().global_position = Vector2(2680.0, 599.0)
+	await _wait_for(_card_up)
+	await _frames(30)
+	_expect("둘째 방의 끝 화면은 다시 하기에 초점이 있다", _chosen() == "다시 하기", _chosen())
+	await _shoot("end2")
+	await _key(KEY_ENTER)
+	_expect("다시 하면 앞방에서 가져온 스킬만 들고 시작한다", await _wait_for(func() -> bool:
+		return _card_up() and _chosen() == "시작하기" and NightRules.stage.falls == 0 and NightSkills.owned.size() == 2), str(NightSkills.owned))
 	await _key(KEY_ENTER)
 	await _wait_for(func() -> bool: return not get_tree().paused, 60)
 	await _frames(20)
@@ -173,7 +195,7 @@ func _cards() -> void:
 	await _key(KEY_ESCAPE)
 	await _wait_for(func() -> bool: return not get_tree().paused, 60)
 	NightRules.stage.now = 2                    # 건너뛴 만남의 스킬을 고르라고 하지 않게 한다
-	_p().global_position = Vector2(3530.0, 599.0)
+	_p().global_position = Vector2(2680.0, 599.0)
 	await _wait_for(_card_up)
 	await _frames(20)
 	await _key(KEY_RIGHT)
@@ -357,6 +379,8 @@ func _step(w: PackedStringArray) -> void:
 			_note("%s: %s" % ["PASS" if _true(w) else "FAIL", " ".join(w.slice(1))])
 		"casual":
 			await _casual(float(w[1]), int(w[2]))
+		"rush":
+			await _rush(float(w[1]))
 		"say":
 			_note(" ".join(w.slice(1)))
 		"roll":                       # 서 있는 경비를 모두 적는다
@@ -422,6 +446,43 @@ func _casual(most: float, start: int) -> void:
 		await _tick()
 		spent += 1.0 / 60.0
 	for a: String in ["attack", "jump"]:
+		Input.action_release(a)
+	_press(0)
+
+# 고른 스킬을 믿고 멈추지 않는 사람. 앞으로 달리다가 눈앞에 경비가 나타나면 대시로 스치거나(대시 제압) 붙어서 쏜다.
+# 대시가 아직 안 찼는데 경비가 이쪽을 보면 뛰어넘는다. 본 것에 손이 따라가기까지 0.2초가 걸린다.
+func _rush(most: float) -> void:
+	var spent: float = 0.0
+	var seen: Array[Array] = []
+	var tap: float = 0.0
+	while spent < most and not _done:
+		var p := _p()
+		var s: StageNight = NightRules.stage
+		var ahead: float = INF
+		var facing_me: bool = false
+		for e in s.living():
+			var d: Vector2 = e.global_position - p.global_position
+			if d.x > -6.0 and absf(d.y) < 50.0 and d.x < ahead:
+				ahead = d.x
+				facing_me = e.dir < 0
+		seen.append([ahead, facing_me])
+		var k: Array = seen[maxi(seen.size() - 13, 0)]
+		_press(1)
+		tap -= 1.0 / 60.0
+		if tap <= 0.0:
+			for a: String in ["dash", "attack", "jump"]:
+				Input.action_release(a)
+			if float(k[0]) < 150.0:
+				if NightSkills.has("sweep") and p.dash_cd <= 0.0:
+					Input.action_press("dash")
+				elif s.prey() != null or s.alarm.on:
+					Input.action_press("attack")
+				elif bool(k[1]) and p.is_on_floor():
+					Input.action_press("jump")
+				tap = 0.08
+		await _tick()
+		spent += 1.0 / 60.0
+	for a: String in ["dash", "attack", "jump"]:
 		Input.action_release(a)
 	_press(0)
 

@@ -159,6 +159,7 @@ const _ROUTE_TRACKS: Dictionary = {
 	"route_lab":        "confront",
 	"route_hidden":     "hidden",
 	"route_dark_trial": "mid_late",
+	"route_dark_alley": "mid_late",
 }
 
 func _apply_bgm_for_current_route() -> void:

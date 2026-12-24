@@ -82,8 +82,9 @@ func _collect_jobs() -> Array:
 			jobs.append({"route": route, "rid": rid, "seg": seg, "at": str(only.get(room, only.get(rid, "")))})
 	if only.has(LESSON + ":0"):
 		jobs.append({"route": {}, "rid": LESSON, "seg": 0, "at": str(only[LESSON + ":0"])})
-	if only.has(NightRules.ROUTE + ":0"):      # 어두운 방 시험판. 본편의 목록에 없으므로 이름을 적었을 때만 찍는다
-		jobs.append({"route": {}, "rid": NightRules.ROUTE, "seg": 0, "at": str(only[NightRules.ROUTE + ":0"])})
+	for dark in [NightRules.ROUTE, NightRules.ALLEY]:      # 어두운 방 시험판. 본편의 목록에 없으므로 이름을 적었을 때만 찍는다
+		if only.has(dark + ":0"):
+			jobs.append({"route": {}, "rid": dark, "seg": 0, "at": str(only[dark + ":0"])})
 	return jobs
 
 func _stage_index_for(route: Dictionary) -> int:
@@ -101,7 +102,8 @@ func _shoot(j: Dictionary) -> void:
 	GameState.start_main_game()
 	GameState.player_level = 99   # 레벨업 오버레이 pause 차단(하니스 표준 가드)
 	GameState.seen_enemies = BestiaryData.all_ids()
-	if rid == NightRules.ROUTE:
+	if rid == NightRules.ROUTE or rid == NightRules.ALLEY:
+		Trial.to = rid
 		Trial.arm()
 	elif rid != LESSON:
 		GameState.current_stage = _stage_index_for(route)
