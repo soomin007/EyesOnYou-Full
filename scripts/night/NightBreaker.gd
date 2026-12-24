@@ -169,6 +169,6 @@ func speak(p: Player) -> void:
 func called(e: Enemy) -> bool:
 	return e.senses.seeking() and e.senses.seek_at == night._plan["lure"]
 
-# 이 경비가 정말로 소리를 듣고 살피는 중인가. 차단기를 살피러 가거나, 그 앞에 쓰러진 경비를 보고 둘레를 뒤지는 중이면 아니다.
+# 이 경비가 정말로 소리를 듣고 살피는 중인가. 차단기를 살피러 가거나, 무전을 받고 왔거나, 쓰러진 경비를 보고 둘레를 뒤지는 중이면 아니다.
 func heard(e: Enemy) -> bool:
-	return not called(e) and not night._bodies.values().any(func(b: Variant) -> bool: return is_instance_valid(b) and absf((b as Node2D).global_position.x - e.senses.seek_at.x) < 8.0)
+	return not called(e) and not night.alarm.loud() and not night._bodies.values().any(func(b: Variant) -> bool: return is_instance_valid(b) and absf((b as Node2D).global_position.x - e.senses.seek_at.x) < 8.0)
