@@ -486,7 +486,7 @@ func _draw() -> void:
 			# ① 런 첫 마커 서명(인지 강화 2026-08-14) · 첫 표식 옆에 1회 "VEIL" 태그를 붙여
 			# 마커·화살표가 시스템 UI가 아니라 VEIL의 행동임을 못박는다. 소개 대사와 별개의 시각 서명.
 			# 화면 안 마커에만 · 화면 밖 화살표에 붙이면 서명 순간을 플레이어가 못 본다(2026-08-15 지적).
-			if not GameState.veilsight_tag_shown:
+			if not GameState.veilsight_tag_shown and not NightRules.on:
 				GameState.veilsight_tag_shown = true
 				_tag_id = int(m["id"])
 				_tag_until = _t + 2.4

@@ -1,11 +1,16 @@
-"""어두운 방 시험판을 적어 준 길로 해 본다(tools/NightPlay.gd).
+"""어두운 방을 적어 준 길로 해 본다(tools/NightPlay.gd).
 
     python tools/night_play.py log  <길 이름 또는 할 일> [--from 1] [--hp 9]        그림 없이 빠르게. 무슨 일이 있었는지 적는다
     python tools/night_play.py pics <폴더> <길 이름 또는 할 일> [--film 0,600,30] [--size 1600x740] [--touch] [--sheet 묶음.jpg]
     python tools/night_play.py cards [--out 폴더] [--size 1600x740] [--touch] [--sheet 묶음.jpg]    첫 화면에서 시작해 안내와 끝 화면을 지나 메인 메뉴까지 나간다
-    python tools/night_play.py check                                              살피며 가는 길이 모두 한 번도 쓰러지지 않고 출구에 닿는지, 규칙이 말한 대로 도는지 본다
+    python tools/night_play.py check [--room parking_lot]                         적어 둔 길이 모두 한 번도 쓰러지지 않고 출구에 닿는지, 규칙이 말한 대로 도는지 본다.
+                                                                                  --room 을 적으면 그 방의 길만 본다
     python tools/night_play.py odds [--runs 12] [--logs 폴더] [--picks chain,pierce]    보이면 쏘고 앞으로 가기만 하는 사람을 여러 판 흉내 내어, 만남마다 몇 번 쓰러지는지 센다.
-                                                                                  --picks 는 만남을 지날 때마다 익힐 스킬이다
+                                                                                  본편의 방에서는 잃은 체력과 경보가 울린 횟수도 센다.
+                                                                                  --picks 는 시험판에서 만남을 지날 때마다 익힐 스킬이다
+
+    --room   비우면 시험판의 첫 방, alley 면 둘째 방, parking_lot 이나 sewers:1 처럼 적으면 본편의 그 방이다. 아래 ROOMS 에 길을 적어 둔다
+    --skills 본편의 방에 들고 들어갈 스킬. dash,double_jump,fire_boost:2 처럼 적는다. 비우면 대시도 더블 점프도 없이 들어간다
 """
 from __future__ import annotations
 
@@ -67,15 +72,45 @@ RULES: dict[str, str] = {
 }
 
 
+# 본편의 어두운 방. 이름은 방 이름에서 "route_" 를 뗀 것이고, 이어지는 방 가운데 하나면 "sewers:1" 처럼 몇째 방인지 붙인다.
+# 방을 새로 어둡게 하면 여기에 길과 범위를 더한다. 길은 셋 이상 적는다. 스킬 없이 끝까지 가는 길, 살피며 가는 다른 길, 멈추지 않고 달리는 길이다.
+# 앞에 "with dash,double_jump;" 를 적으면 그 스킬을 들고 들어가고, 적지 않으면 아무 스킬도 없다. check 가 한 번도 쓰러지지 않고 끝까지 가는지 본다.
+# falls 와 lost 는 odds 로 잰 쓰러진 횟수와 잃은 체력(만남을 모두 더한 평균)이 들어야 할 범위다. 막과 위험도에 맞춰 정한다.
+ROOMS: dict[str, dict] = {
+    "parking_lot": {
+        "ways": {
+            # 아래층. 스킬 없이 뒤로만 붙어 여섯을 쓰러뜨리고, 등을 깨서 둘을 불러낸 다음 그 위의 발판으로 건너가 뒤에 내려선다. 마지막 하나만 앞에서 쏜다
+            "floor": """wait 0.5; chase 0 8; until toward 1 6; until away 1 6; chase 1 6; go 1170; leap 1240; until floor 2; until lamp 3; tap attack; wait 0.1; go 1284; leap 1420; until floor 2;
+                go 1556; until before 3 1562 5; go 1600; until floor 2; face l; chase 3 4; chase 2 4; go 1935; until toward 5 8; until away 5 8; chase 5 6; until toward 7 9; until away 7 9; chase 7 5;
+                hold attack; until dead 8 4; free attack; go 2880; wait 0.5""",
+            # 위층 데크. 구슬 둘을 줍고, 일부러 크게 한 발 쏘아 아래의 둘을 불러 모은 다음 그 위로 넘어가 뒤에 내려선다. 끝에서는 초소 지붕에서 출구까지 한 번에 뛴다
+            "deck": """with dash,double_jump; wait 0.3; chase 0 8; go 755; hop 940; until floor 2; go 915; hop 1115; until floor 2; go 1185; until toward 4 6; until away 4 6; go 1290; hop 1395;
+                until floor 2; chase 4 3; go 1562; face r; tap attack; go 1520; until before 3 1730 6; go 1725; until floor 2; face l; chase 3 2; chase 2 2; go 1935; until toward 5 8; until away 5 8;
+                chase 5 6; go 2572; hold jump; wait 0.36; free jump; wait 0.03; hold jump; wait 0.25; hold move_left; until floor 2; free move_left; free jump; chase 6 3; go 2535; hop 2860; wait 1""",
+            # 멈추지 않고 달린다. 들키지만 불이 켜질 즈음에는 이미 멀리 가 있다
+            "run": """with dash,double_jump; chase 0 8; go 755; hop 940; go 1165; leap 1290; leap 1420; until floor 1; go 1530; hold move_right; hold jump; wait 0.7; free jump; dash; until floor 2;
+                go 2150; leap 2240; leap 2400; go 2540; hop 2860; go 2880; wait 1""",
+        },
+        "falls": (0.0, 1.5),
+        "lost": (1.0, 4.0),
+    },
+}
+WAYS |= {f"{room}_{k}": v for room, r in ROOMS.items() for k, v in r["ways"].items()}
+
+
+# 이 길은 어느 방의 것인가. 시험판의 첫 방이면 비운다.
+def _room_of(way: str) -> str:
+    return next((r for r in ["alley", *ROOMS] if way.startswith(r + "_")), "")
+
+
 def _go(plan: str, a: argparse.Namespace, out: Path | None = None) -> tuple[int, str]:
     with tempfile.TemporaryDirectory(prefix="nightplay_", ignore_cleanup_errors=True) as td:
         env = isolated_env(Path(td), {"NIGHT_PLAN": WAYS.get(plan, plan), "NIGHT_FROM": str(a.frm), "NIGHT_HP": str(a.hp or ""),
                                       "NIGHT_FILM": a.film, "NIGHT_OUT": str(out.resolve()).replace("\\", "/") if out else "",
-                                      "NIGHT_CAPTIONS": "1" if a.captions else "", "NIGHT_PICKS": getattr(a, "picks", "")})
+                                      "NIGHT_CAPTIONS": "1" if a.captions else "", "NIGHT_PICKS": getattr(a, "picks", ""), "NIGHT_SKILLS": a.skills})
         if a.touch:
             env["SHOT_TOUCH"] = "1"
-        if a.room or plan.startswith("alley_"):
-            env["EOY_NIGHT_ROOM"] = a.room or "alley"
+        env["EOY_NIGHT_ROOM"] = a.room or _room_of(plan)
         if plan == "cards":
             env |= {"NIGHT_CARDS": "1", "EOY_TRY": "dark"}
         if out is None:
@@ -85,32 +120,40 @@ def _go(plan: str, a: argparse.Namespace, out: Path | None = None) -> tuple[int,
 
 
 # 꾀를 부리지 않는 사람은 끝까지 갈 수는 있되 값을 치러야 한다. 모두 합쳐 이만큼은 쓰러지고, 이보다 자주 쓰러지지는 않는다.
-ODDS: dict[str, tuple[float, float]] = {"": (1.0, 8.0), "alley": (0.4, 5.0)}
+FALLS: dict[str, tuple[float, float]] = {"": (1.0, 8.0), "alley": (0.4, 5.0)}
 
 
 def _odds(a: argparse.Namespace) -> int:
-    def one(seed: int) -> tuple[int, list[int], float, str, str]:
+    main_room = a.room not in ("", "alley")
+
+    def one(seed: int) -> tuple[int, list[int], float, str, str, list[int], list[int]]:
         log = _go(f"casual 145 {seed}", a)[1]
-        falls, act = [0, 0, 0], 0
+        falls, lost, rang, act = [0, 0, 0], [0, 0, 0], [0, 0, 0], 0
         for ln in log.splitlines():
             act = int(m.group(1)) if (m := re.search(r"만남: \d -> (\d)", ln)) else act
             falls[act] += "쓰러짐:" in ln
+            rang[act] += "경보: false -> true" in ln
+            if m := re.search(r"하트: (\d+) -> (\d+)", ln):
+                lost[act] += max(int(m.group(1)) - int(m.group(2)), 0)
         end = next((ln.split("[NIGHT] ", 1)[1].strip() for ln in reversed(log.splitlines()) if "끝. 출구" in ln), "로그 없음")
         if a.logs:
             Path(a.logs).mkdir(parents=True, exist_ok=True)
             Path(a.logs, f"{seed}.txt").write_text(log, encoding="utf-8")
         good = "출구 닿음" in end and "SCRIPT ERROR" not in log
-        return seed, falls, float(end.split()[0]) if good else 0.0, end, "PASS" if good else "FAIL"
+        return seed, falls, float(end.split()[0]) if good else 0.0, end, "PASS" if good else "FAIL", lost, rang
 
     with ThreadPoolExecutor(5) as ex:
         runs = list(ex.map(one, range(1, a.runs + 1)))
-    for seed, falls, secs, end, word in runs:
-        print(word, seed, falls, f"{secs:.0f}초" if word == "PASS" else end)
-    mean = [sum(r[1][k] for r in runs) / len(runs) for k in range(3)]
-    want = ODDS[a.room]
-    fine = all(r[4] == "PASS" for r in runs) and want[0] <= sum(mean) <= want[1]
+    for seed, falls, secs, end, word, lost, rang in runs:
+        print(word, seed, falls, f"{secs:.0f}초" if word == "PASS" else end, f"잃은 체력 {lost} 경보 {rang}" if main_room else "")
+    mean, hurt, bell = ([sum(r[k][i] for r in runs) / len(runs) for i in range(3)] for k in (1, 5, 6))
+    room = ROOMS.get(a.room, {})
+    want, cost = FALLS.get(a.room, room.get("falls", (0.0, 99.0))), room.get("lost", (0.0, 99.0))
+    fine = all(r[4] == "PASS" for r in runs) and want[0] <= sum(mean) <= want[1] and cost[0] <= sum(hurt) <= cost[1]
     print("PASS" if fine else "FAIL", "만남마다 쓰러진 횟수 평균 %s, 합 %.1f (바라는 범위 %.1f ~ %.1f), 걸린 시간 평균 %.0f초" % (
-        [round(m, 1) for m in mean], sum(mean), *want, sum(r[2] for r in runs) / len(runs)))
+        [round(m, 1) for m in mean], sum(mean), *want, sum(r[2] for r in runs) / len(runs))
+        + (", 만남마다 잃은 체력 평균 %s, 합 %.1f (바라는 범위 %.1f ~ %.1f), 경보가 울린 횟수 평균 %s" % (
+            [round(h, 1) for h in hurt], sum(hurt), *cost, [round(b, 1) for b in bell]) if main_room else ""))
     return 0 if fine else 1
 
 
@@ -142,7 +185,8 @@ def main() -> int:
         p.add_argument("--size", default="1280x720")
         p.add_argument("--touch", action="store_true")
         p.add_argument("--captions", action="store_true")
-        p.add_argument("--room", default="", choices=["", "alley"])
+        p.add_argument("--room", default="")
+        p.add_argument("--skills", default="")
         p.add_argument("--sheet", default="")
         p.add_argument("--cols", type=int, default=3)
         p.add_argument("--width", type=int, default=640)
@@ -168,13 +212,18 @@ def main() -> int:
             cmd_sheet(argparse.Namespace(dir=str(out), path=a.sheet, cols=a.cols, width=a.width, match=""))
         return 0 if ok else 1
     bad = 0
+    ways = [w for w in WAYS if not a.room or _room_of(w) == a.room]
+    rules = {} if a.room else RULES
+    if not ways:
+        print(f"FAIL {a.room} 에 적어 둔 길이 없다(ROOMS)")
+        return 1
     with ThreadPoolExecutor(4) as ex:
-        for name, (rc, log) in zip(WAYS, ex.map(lambda n: _go(n, a), WAYS)):
+        for name, (rc, log) in zip(ways, ex.map(lambda n: _go(n, a), ways)):
             last = next((ln.split("[NIGHT] ", 1)[1] for ln in reversed(log.splitlines()) if "끝. 출구" in ln), "로그 없음")
             good = "출구 닿음, 쓰러진 횟수 0," in last and "SCRIPT ERROR" not in log
             bad += not good
             print("PASS" if good else "FAIL", name, last)
-        for name, (rc, log) in zip(RULES, ex.map(lambda n: _go(RULES[n], a), RULES)):
+        for name, (rc, log) in zip(rules, ex.map(lambda n: _go(rules[n], a), rules)):
             lost = [ln.split("[NIGHT] ", 1)[1] for ln in log.splitlines() if "FAIL:" in ln or "SCRIPT ERROR" in ln]
             good = not lost and "PASS:" in log and "[NIGHT] DONE" in log
             bad += not good
