@@ -89,7 +89,7 @@ python tools/hidden_desktop.py --timeout 60 --env SHOT_ONLY=route_back_alley -- 
 
 ## 3D 로 지어 구운 방
 
-화물 승강기 첫 방(`route_freight_lift:0`)은 메시로 그리지 않고 3D 로 지어 빛까지 계산한 그림을 쓴다. 환경 변수 `EOY_TEX=1` 일 때만 나오고, 없으면 예전 그림 그대로다. 판정과 배치 자료는 같은 것을 읽는다.
+훈련장과 막 1의 방, 그리고 막 2부터 차례로 바꾸는 방은 메시로 그리지 않고 3D 로 지어 빛까지 계산한 그림을 쓴다. 어느 방이 바뀌었는지는 `baked_rooms.md` 의 표에 있다. 환경 변수 `EOY_TEX=0` 을 주면 모두 예전 그림으로 나온다(웹에서는 주소 끝에 `?tex=0`). 판정과 배치 자료는 어느 쪽이든 같은 것을 읽는다.
 방을 새로 짓는 사람은 `baked_rooms.md`를 먼저 읽는다. 무엇을 어떤 함수로 짓는지와 합격 기준이 거기에 있다. 여기에는 도구와 비용, 색과 빛에서 지킬 것을 적는다.
 
 | 파일 | 하는 일 |
@@ -797,7 +797,7 @@ python tools/hidden_desktop.py --timeout 200 --env SCEN_OUT=<폴더> -- --headle
 
 ### 3D 로 구운 인물
 
-요원, 정찰병, 방패병, 저격수, 자폭병, 유탄병, 호출병은 환경 변수 `EOY_TEX=1` 을 주고 띄우면 3D 로 만들어 구운 부품으로 나온다. 주지 않으면 예전 그림이고 화면이 점 하나까지 같다. 스위치는 `scripts/gfx/TexLook.gd` 하나다. 뼈와 자세와 주인과의 약속은 위에 적은 그대로다. 겉모습만 바뀌며, 인물 하나가 그리기 호출 하나인 것도 같다.
+요원, 정찰병, 방패병, 저격수, 자폭병, 유탄병, 호출병은 3D 로 만들어 구운 부품으로 나온다. 환경 변수 `EOY_TEX=0` 을 주고 띄우면 예전 그림이고, 그때의 화면은 바꾸기 전과 점 하나까지 같다. 스위치는 `scripts/gfx/TexLook.gd` 하나다. 뼈와 자세와 주인과의 약속은 위에 적은 그대로다. 겉모습만 바뀌며, 인물 하나가 그리기 호출 하나인 것도 같다.
 
 정예, 황금 개체, 위장한 적, 도감과 지도의 작은 그림은 같은 리그를 쓰므로 따로 고칠 것이 없다. 제목과 엔딩의 삽화에 서 있는 요원은 `TitleArt.agent` 가 그리는 뒷모습이라 이 스위치와 관계가 없다. 잔류 탈출 길가의 배웅 실루엣(`DrawnWatcher`)은 일부러 옛 렌더처럼 그린 것이라 그대로 둔다. 라이벌은 사람의 몸이 없고 눈 초상화와 안테나와 코어로만 나온다.
 
@@ -855,13 +855,13 @@ python tools/hidden_desktop.py --timeout 200 --env SCEN_OUT=<폴더> -- --headle
 - 제 몸에서 방전과 불꽃이 나는 기계는 셰이더의 `calm`을 0.15에서 0.5로 둔다. 1이면 가까운 폭발에 눈이 부신 것으로 쳐서 몸이 어둠에 잠긴다.
 - 광택이 0.6을 넘는 쇠는 어두운 방에서 시커멓다. 넓은 판은 칠한 강판으로 하고 맨 쇠는 볼트와 축에만 쓴다.
 - 무엇에 붙어 있는지 보여 준다. 벽이 없는 방 가장자리의 포탑과 등에는 다리나 까치발을 단다. 방마다 바닥과 벽까지의 거리를 재어 고른다(`BulletTrap.gd`).
-- 새 기계는 방마다 미리 받을 목록에 넣는다. 방 자료의 열쇠로 놓는 것은 `RoomPages.GEAR`에, 코드가 놓는 것은 `ALSO`에 적는다. `EOY_TEX=1 python tools/qa.py --only boot,bosses`가 빠진 것을 찾아낸다.
+- 새 기계는 방마다 미리 받을 목록에 넣는다. 방 자료의 열쇠로 놓는 것은 `RoomPages.GEAR`에, 코드가 놓는 것은 `ALSO`에 적는다. `python tools/qa.py --only boot,bosses`가 빠진 것을 찾아낸다.
 
 파일은 열하나를 더해 2.15MB이다. 드론이 0.03MB로 가장 작고 SENTINEL이 0.36MB, 거짓 VEIL이 0.41MB이다. 기계는 굴곡을 굵게 끊지 않고 그대로 담는다. 넓은 철판은 아주 천천히 휘어 있어서, 끊으면 빛이 갈리는 자리에 네모난 얼룩이 생긴다. 겉이 거친 잔해만 인물처럼 끊는다(`ROUGH`).
 
 ## 3D 로 구운 장치
 
-문, 관문, 레버, 셔터, 엄폐물, 움직이는 발판, 컨베이어, 단말, 줍는 것도 `EOY_TEX=1` 일 때 3D 로 지어 구운 그림으로 나온다. 스위치를 끄면 예전 그림이 점 하나까지 그대로 나온다. 판정과 움직임은 어느 쪽이든 같다.
+문, 관문, 레버, 셔터, 엄폐물, 움직이는 발판, 컨베이어, 단말, 줍는 것도 3D 로 지어 구운 그림으로 나온다. 스위치를 끄면(`EOY_TEX=0`) 예전 그림이 점 하나까지 그대로 나온다. 판정과 움직임은 어느 쪽이든 같다.
 
 장치는 두 갈래로 굽는다. 문틀, 레일, 셔터의 집, 배관, 단말의 몸처럼 움직이지도 바뀌지도 않는 것은 방을 구울 때 방과 함께 굽는다. 그래야 방의 진짜 빛과 그림자를 받고 벽에 붙은 자리가 어긋나지 않는다. 문짝, 셔터의 날, 엄폐물, 손잡이, 등, 줍는 것처럼 움직이거나 부서지거나 켜지는 것은 빛을 뺀 조각으로 구워 두고, 게임이 그 자리의 방 빛을 셈해 비춘다.
 
@@ -935,7 +935,7 @@ func rig() -> Dictionary:
 - 바닥에 납작하게 깔린 문턱과 덮개판은 `_floor()`와 `k.close()` 사이에 짓는다. 두께는 0.6px 안팎으로 얇게 한다. 두꺼우면 그 앞면이 바닥의 윗면 그림에 검은 줄로 남아 앞에 있는 것을 덮는다.
 - 벽에서 뻗은 팔이나 함에 장치를 다는 경우에는 팔의 앞 끝을 z -6 보다 앞까지 낸다. 뒤에서 끝내면 화면 끝에서 장치와 떨어져 보인다.
 
-새 붙박이는 방 하나를 거칠게 구워 카메라를 왼쪽, 가운데, 오른쪽에 놓고 본다. 가운데에서만 보면 어긋난 것이 드러나지 않는다. 굽는 데 20초, 찍는 데 6초쯤 걸린다. 찍을 때는 `EOY_TEX=1` 을 준다.
+새 붙박이는 방 하나를 거칠게 구워 카메라를 왼쪽, 가운데, 오른쪽에 놓고 본다. 가운데에서만 보면 어긋난 것이 드러나지 않는다. 굽는 데 20초, 찍는 데 6초쯤 걸린다.
 
 ```
 python tools/bake/bake.py shoot <방> --res 0.5 --spp 0.3
@@ -952,8 +952,8 @@ python tools/map_shots.py run <폴더> --only "route_pump_station:0@2610:440+313
 ```
 python tools/bake/devices.py --rooms                     # 방마다 무엇을 함께 굽고 무엇을 게임이 그리는지, 예전 그림이 남았는지(8초)
                                                          # 붙박이에 조각 전용 도형이 섞였으면 실패로 끝난다
-python tools/hidden_desktop.py --timeout 90 --env EOY_TEX=1 --env SHEET_OUT=<폴더> -- --path . --audio-driver Dummy --windowed --resolution 1280x720 tools/device_sheet.tscn
-python tools/hidden_desktop.py --timeout 180 --env EOY_TEX=1 --env SHOT_OUT=<폴더> -- --path . --audio-driver Dummy --windowed --resolution 1280x720 --fixed-fps 60 --disable-vsync tools/device_states.tscn
+python tools/hidden_desktop.py --timeout 90 --env SHEET_OUT=<폴더> -- --path . --audio-driver Dummy --windowed --resolution 1280x720 tools/device_sheet.tscn
+python tools/hidden_desktop.py --timeout 180 --env SHOT_OUT=<폴더> -- --path . --audio-driver Dummy --windowed --resolution 1280x720 --fixed-fps 60 --disable-vsync tools/device_states.tscn
 python tools/map_shots.py run <폴더> --only "route_warehouse:1@2000" --shards 1 --no-hud --no-actors
 ```
 
