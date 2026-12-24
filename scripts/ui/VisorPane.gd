@@ -73,6 +73,9 @@ func close_in(far: float, fresh: bool) -> void:
 		queue_redraw(), far, 0.0, CLOSE_T).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	if fresh:
 		tw.tween_property(self, "_show", 1.0, CLOSE_T * 0.6)
+		if _head != null:
+			_head.modulate.a = 0.0
+			tw.tween_property(_head, "modulate:a", 1.0, CLOSE_T * 0.6)
 
 static func _dot_tile() -> ImageTexture:
 	if _dots == null:
