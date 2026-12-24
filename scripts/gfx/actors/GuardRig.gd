@@ -27,6 +27,7 @@ var _walk: float = 0.0
 var _fire: float = 0.0
 var _beam: float = 0.0             # 손전등을 켜고 총을 수평으로 든 정도(어두운 방)
 var _jog: bool = false             # 총을 든 채 가볍게 뛰는가(어두운 방)
+var _call: float = 0.0             # 무전을 치는 정도(어두운 방). 총을 내리고 빈손을 투구 옆에 댄다
 var _tell: float = 0.0
 var _rush: float = 0.0
 var _rest: float = 0.0
@@ -35,6 +36,7 @@ var _tell_t: float = 0.0
 var _dip: float = 0.0
 var _start_pose: Stance = Stance.new()
 var _dip_pose: Stance = Stance.new()
+var _call_pose: Stance = Stance.new()
 var _fire_pose: Stance = Stance.new()
 var _tell_pose: Stance = Stance.new()
 var _rest_pose: Stance = Stance.new()
@@ -68,6 +70,16 @@ func _init() -> void:
 	_start_pose.gun = Vector2(4.2, 7.0)
 	_start_pose.ga = -0.42
 	# 뛰기 전에 웅크린 자세. 고개를 들어 올라갈 곳을 본다.
+	# 무전. 총은 한 손에 내려 들고 빈손을 투구 옆에 댄다. 고개는 어깨 쪽으로 조금 숙인다.
+	_call_pose.hip = Vector2(-0.8, -22.8)
+	_call_pose.lean = 0.07
+	_call_pose.head = 0.16
+	_call_pose.ff = Vector2(5.8, 0.0)
+	_call_pose.bf = Vector2(-5.8, 0.0)
+	_call_pose.gun = Vector2(3.4, 11.2)
+	_call_pose.ga = 0.86
+	_call_pose.off = Vector2(4.4, -6.2)
+	_call_pose.two = 0.0
 	_dip_pose.hip = Vector2(-2.6, -12.6)
 	_dip_pose.lean = 0.62
 	_dip_pose.head = -0.62
@@ -264,6 +276,7 @@ func _pose(dt: float) -> void:
 	_dip = ease_to(_dip, 1.0 if mb("crouching") else 0.0, 22.0, dt)
 	read_mood(dt)
 	_beam = ease_to(_beam, 1.0 if b("lantern") else 0.0, 10.0, dt)
+	_call = ease_to(_call, 1.0 if b("calling") else 0.0, 13.0, dt)
 	_kick = maxf(0.0, _kick - dt * 8.0)
 	if just_fired():
 		_kick = 1.0
@@ -334,6 +347,7 @@ func _pose(dt: float) -> void:
 	look_after(1.0 - _rush, 0.80)
 	st.toward(_start_pose, start)
 	st.toward(_dip_pose, _dip)
+	st.toward(_call_pose, _call)
 	st.toward(_fire_pose, _fire)
 	st.toward(_tell_pose, _tell)
 	st.toward(_rest_pose, _rest)
@@ -350,7 +364,7 @@ func _pose(dt: float) -> void:
 	# 요원을 알고 있는 동안에는 개머리를 어깨에 붙이고 총구를 내린 채 고개를 들고 걷는다(움직이거나 돌아설 때의 로 레디 자세).
 	# 쏘기 전에는 무릎을 꿇으며 총구를 수평으로 올리고 뺨을 총에 댄다. 몸과 총구와 고개가 함께 바뀌어 쏠 때를 미리 알 수 있다.
 	# 다른 동작을 하는 동안에는 그 동작의 자리에 총을 둔다.
-	var busy: float = maxf(maxf(maxf(_rush, _tell), maxf(_rest, _dip)), start)
+	var busy: float = maxf(maxf(maxf(_rush, _tell), maxf(_rest, _dip)), maxf(start, _call))
 	# 손전등을 켜고 있으면 총을 수평으로 들고 비춘다(어두운 방).
 	var held: float = maxf(maxf(alert, _beam) * (1.0 - busy), _fire) * (1.0 - 0.7 * turned * turned)
 	brace(0.6 - 0.3 * held)

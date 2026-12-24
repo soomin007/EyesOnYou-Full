@@ -42,6 +42,7 @@ const ORDER: Array = [
 	"scripts/gfx/ActorPainter.gd",
 	"scripts/gfx/BakedParts.gd",
 	"scripts/gfx/BakedPainter.gd",
+	"scripts/stage/Flight.gd",
 	"scripts/gfx/ActorRig.gd",
 	"scripts/gfx/HumanRig.gd",
 	"scripts/gfx/actors/BomberRig.gd",
@@ -71,7 +72,6 @@ const ORDER: Array = [
 	"scripts/PlaygroundOverlay.gd",
 	"scripts/FallingDebris.gd",
 	"scripts/boss/RivalGazeBeam.gd",
-	"scripts/FalseVeil.gd",
 	"scripts/boss/P3ErasedPlatform.gd",
 	"scripts/gfx/actors/RivalAntennaRig.gd",
 	"scripts/boss/RivalAntenna.gd",
@@ -79,7 +79,6 @@ const ORDER: Array = [
 	"scripts/boss/RivalDeckDischarge.gd",
 	"scripts/boss/RivalMortar.gd",
 	"scripts/boss/RivalSweep.gd",
-	"scripts/boss/RivalBossDirector.gd",
 	"scripts/SteamVent.gd",
 	"scripts/ElectricArc.gd",
 	"scripts/gfx/rooms/Cooling.gd",
@@ -115,9 +114,7 @@ const ORDER: Array = [
 	"scripts/ExpOrb.gd",
 	"scripts/LeverInteractable.gd",
 	"scripts/StoryDialogue.gd",
-	"scripts/BulletTrap.gd",
 	"scripts/DisguisedSpike.gd",
-	"scripts/LaserTripwire.gd",
 	"scripts/BossSentinel.gd",
 ]
 

@@ -286,6 +286,8 @@ static func _foes(room: Dictionary) -> Array:
 		out.append("shield")
 	if out.has("caller"):
 		out.append_array(["patrol", "bomber"])
+	if (room.get("night", {}) as Dictionary).has("jammer"):
+		out.append("jammer")
 	for key: String in GEAR:
 		if room.has(key):
 			out.append(GEAR[key])

@@ -9,7 +9,7 @@ const UNSEEN: Array[String] = [
 	"enemies", "waves", "waves_hunt", "ambushes", "crowd_max", "elite_chance", "boss", "is_boss_room", "rival_boss", "nest_snipers", "no_spike_fallback",
 	"deceits", "deceits_alt", "deceit_spikes", "deceit_spikes_alt", "feigns", "feigns_alt", "fake_watchers", "interference", "chase_hazard", "defense_core", "destructible_covers",
 	"rewards", "arena_clear_xp", "challenge", "challenge_time", "challenge_xp_clear", "route_lines", "arrival_beat", "player_start", "wind", "traps", "tripwires", "lights",
-	"acts", "guards", "own_hint", "hint", "phase", "interval", "speed", "period", "rest", "telegraph", "cycle", "closed", "open", "rise", "fall", "hold_high", "hold_low", "dmg", "hp", "triggers",
+	"acts", "guards", "jammer", "own_hint", "hint", "phase", "interval", "speed", "period", "rest", "telegraph", "cycle", "closed", "open", "rise", "fall", "hold_high", "hold_low", "dmg", "hp", "triggers",
 ]
 
 static var _same: Dictionary = {}      # 방 이름 → 구울 때와 배치가 같은가

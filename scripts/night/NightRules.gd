@@ -18,7 +18,7 @@ const BEHIND: float = 34.0           # 등 뒤는 몸이 닿을 때에야 안다
 const KNOWN: float = 230.0           # 이미 싸우는 경비가 어둠 속에서 요원을 놓치지 않는 거리
 
 # 듣기
-const HEAR_SHOT: float = 560.0       # 총소리. 겨눌 수 있는 거리보다 멀리 가므로 한 명을 쏘면 옆 사람이 안다
+const HEAR_SHOT: float = 760.0       # 총소리. 겨눌 수 있는 거리의 두 배를 넘게 간다. 크게 한 발 쏘면 그 자리에 있던 경비가 모두 안다
 const HEAR_LAMP: float = 380.0       # 등이 깨지는 소리
 
 # 반응. 사람은 보거나 듣고 나서 이만큼 뒤에야 움직인다. 총알은 그보다 먼저 닿으므로, 등 뒤에서 쏜 총에 돌아서서 맞는 일이 없다.
@@ -34,7 +34,7 @@ const NEAR: float = 50.0             # 소리가 난 자리에 이만큼 가까�
 # 싸우기
 const AIM_TIME: float = 0.65         # 경비가 겨누는 시간. 그동안 총구에서 붉은 선이 뻗는다
 const AIM_LOCK: float = 0.30         # 쏘기 전 이만큼은 붉은 선이 움직이지 않는다. 그때 선에서 비키면 맞지 않는다. 총알이 빨라서 쏜 뒤에는 늦다
-const FIRE_GAP: float = 0.95
+const FIRE_GAP: float = 0.75
 const SHOULDER: Vector2 = Vector2(0.0, -31.0)      # 발밑에서 총을 견착한 어깨까지
 const TOUGH: int = 3                 # 마주 보는 경비를 쓰러뜨리는 데 드는 총알. 방탄조끼가 앞만 막아 주므로 뒤에서는 한 발이다
 const FLINCH: float = 0.08           # 맞은 경비가 총을 겨누기까지 멈칫하는 시간. 보고 알아챌 때보다 빠르다
@@ -43,8 +43,20 @@ const SHOT_SPEED: float = 1300.0     # 경비의 총알
 const FIGHT_SPEED: float = 130.0
 const HEARTS: int = 2                # 요원이 버티는 횟수
 
+# 들켰을 때(NightAlarm)
+const CALL: float = 1.15             # 무전을 치는 시간. 그동안은 쏘지 않는다. 세 발을 쉬지 않고 쏘면 끊을 수 있다
+const ALARM: float = 10.0            # VEIL 이 방의 불을 다시 끄는 데 걸리는 시간
+const CREW: Array[int] = [3, 6, 9]   # 만남마다 달려오는 증원. 한 발에 하나씩 쓰러지는 대신 셋씩 무리 지어 온다
+const DAZED: float = 0.8             # 불이 다시 꺼진 뒤 경비가 아무것도 못 보는 시간. 요원이 그 자리를 벗어날 틈이다
+const RUN: float = 200.0             # 불이 켜져 있는 동안 경비가 움직이는 빠르기
+const BRIGHT_AIM: float = 0.52       # 불이 켜져 있는 동안 겨누는 시간
+
+# VEIL 이 끊기는 자리. 방해 장치에서 이만큼 안에 들어서면 윤곽도 바닥의 줄도 조준도 없다. 장치를 부수면 돌아온다.
+const JAM: float = 300.0
+
 # VEIL 의 조준
 const REACH: float = 330.0           # 총구에서 표적까지. 손전등보다 짧아서, 불을 켜고 다가오는 경비를 정면에서 먼저 쏠 수는 없다
+const BRIGHT_REACH: float = 430.0    # 불이 켜져 있을 때. 경비가 요원을 보는 거리와 같다
 const SIDE: float = 0.80             # 위아래로 돌릴 수 있는 각(라디안)
 const SIDE_LAMP: float = 1.05        # 등은 머리 위에 있으므로 더 높이 든다
 const CLOSE: float = 80.0            # 이 안에서 모르는 경비를 쏘면 소리도 불빛도 없다
@@ -76,8 +88,32 @@ static func end() -> void:
 	LightsOut.reset()
 
 # 이 총알 한 발에 쓰러지는가. from_dir 은 총알이 날아가던 쪽이다(폭발은 0).
-static func back_shot(e: Enemy, from_dir: int) -> bool:
-	return from_dir == 0 or from_dir == e.dir
+# 방탄조끼는 앞을 막아 준다. 방에 불이 켜져 있으면 VEIL 이 조끼의 틈을 보고 겨누므로 앞에서도 한 발이다.
+static func fells(e: Enemy, from_dir: int) -> bool:
+	if e.is_in_group("jammer"):
+		return from_dir == 0
+	return from_dir == 0 or from_dir == e.dir or (bright() and not cut_off())
+
+# 들켜서 방에 불이 들어와 있는가.
+static func bright() -> bool:
+	return stage != null and stage.alarm.on
+
+# 방해 장치 때문에 VEIL 이 끊겨 있는가.
+static func cut_off() -> bool:
+	return stage != null and stage.jam >= 0.5
+
+static func aim_reach() -> float:
+	return BRIGHT_REACH if bright() else REACH
+
+static func fight_speed() -> float:
+	return RUN if bright() else FIGHT_SPEED
+
+static func aim_time() -> float:
+	return BRIGHT_AIM if bright() else AIM_TIME
+
+# 한꺼번에 요원을 겨눌 수 있는 경비의 수(EnemyTurns).
+static func aimers() -> int:
+	return 3 if bright() else 2
 
 # 소리가 난 자리로 경비를 부른다.
 static func noise(from: Node, at: Vector2, radius: float) -> void:

@@ -151,6 +151,9 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 		e.velocity.x = stride   # 턱을 넘는 중
 		return
 	e.dir = e.dir_to(p)
+	if NightRules.on and NightRules.stage.alarm.calls(e):
+		e.velocity.x = 0.0      # 무전을 치는 동안에는 쏘지도 움직이지도 않는다
+		return
 	var gap: float = absf(p.global_position.x - e.global_position.x)
 	var level: bool = absf(e.senses.player_floor - e.global_position.y) <= LEVEL_DY or (NightRules.on and _bears(p))
 	var rushing: bool = (volley >= SHOTS_BEFORE_RUSH or cornered) and not NightRules.on
@@ -168,7 +171,7 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 			if not shared or held >= PART_TIME:
 				state = State.FIRING
 				fire_armed = true
-				state_timer = NightRules.AIM_TIME if NightRules.on else FIRE_AIM_TIME
+				state_timer = NightRules.aim_time() if NightRules.on else FIRE_AIM_TIME
 				_bears(p)
 				e.velocity.x = 0.0
 				return
@@ -194,7 +197,7 @@ func _take_stairs(p: Node2D) -> void:
 		return
 	e.stairs.climbing = e.senses.player_floor < e.global_position.y - 8.0
 	if e.has_ground_ahead(way) and (not _walled(way) or e.try_hop(way)):
-		e.velocity.x = float(way) * NightRules.FIGHT_SPEED
+		e.velocity.x = float(way) * NightRules.fight_speed()
 		stride = e.velocity.x
 
 func _keep_gap(p: Node2D, gap: float, want: float) -> void:
@@ -314,7 +317,7 @@ func _fight_walk(way: int, p: Node2D) -> bool:
 		return false   # 제자리 경비는 지키던 자리에서 멀리 가지 않는다
 	if way == e.dir and _friend_ahead(way):
 		return true
-	var speed: float = ELITE_FIGHT_SPEED if e.elite else (NightRules.FIGHT_SPEED if NightRules.on else FIGHT_SPEED)
+	var speed: float = ELITE_FIGHT_SPEED if e.elite else (NightRules.fight_speed() if NightRules.on else FIGHT_SPEED)
 	if e.is_on_floor():
 		# 농성 맵의 적은 요원이 사거리 밖에 있으면 어디서든 내려서서 다가간다. 그 밖에는 요원보다 낮은 곳으로 내려서지 않는다.
 		var near: bool = absf(p.global_position.x - e.global_position.x) <= FIRE_RANGE

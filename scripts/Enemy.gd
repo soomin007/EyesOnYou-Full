@@ -104,6 +104,7 @@ var alert: bool:
 	get: return senses != null and (senses.engaged() or senses.seeking())
 var stairs: Flight.Feet = Flight.Feet.new()      # 계단을 딛는 발. 계단이 있는 방에서만 일한다
 var lantern: bool = false            # 손전등을 켜고 있는가(StageNight). 켜면 총을 수평으로 들고 비춘다
+var calling: bool = false            # 무전을 치고 있는가(NightAlarm)
 var lantern_tilt: float = 0.0        # 손전등이 위아래로 기운 각(라디안, 아래가 양수)
 var gaze: float:
 	get: return senses.gaze() if senses != null and behavior.wakes else 0.0
@@ -297,7 +298,7 @@ func take_damage(amount: int, from_dir: int = 0) -> bool:
 		SfxPlayer.play_at("bullet_impact_enemy", global_position)
 	behavior.on_damaged()
 	# 어두운 방에서는 등 뒤에서 맞은 경비가 한 발에 쓰러진다. 마주 보고 쏘면 방탄조끼가 몇 발을 버틴다.
-	hp -= hp if NightRules.on and NightRules.back_shot(self, from_dir) else behavior.damage_taken(amount, from_dir)
+	hp -= hp if NightRules.on and NightRules.fells(self, from_dir) else behavior.damage_taken(amount, from_dir)
 	# 타격 스파크(그래픽 패키지 1차) · 명중이 "박히는" 순간을 그림으로.
 	Fx.hit_sparks(get_parent(), global_position + (Vector2.ZERO if behavior.flies else Vector2(0.0, -24.0)), from_dir)
 	flash_visual(HIT_FLASH, HIT_FLASH_TIME)
@@ -417,7 +418,7 @@ func veil_is_telegraphing() -> bool:
 
 # VeilSight가 마커 소등 반경을 읽는다 (const는 get()으로 못 꺼내므로 메서드로 노출).
 func jam_radius() -> float:
-	return JammerBehavior.RADIUS
+	return NightRules.JAM if NightRules.on else JammerBehavior.RADIUS
 
 # StageWaves._caller_do_spawn이 스폰 직후 호출 · 상한 판정 대상 등록.
 func register_summon(s: Node) -> void:

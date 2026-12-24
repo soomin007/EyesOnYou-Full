@@ -25,6 +25,7 @@ func setup() -> void:
 	field.radius = RADIUS
 	field.owner_ref = e
 	field.z_index = -2   # 캐릭터 아트 뒤
+	field.visible = not NightRules.on      # 어두운 방에서는 VEIL 이 그려 주던 것이 모두 사라지는 것으로 알 수 있다
 	e.add_child(field)
 
 # 14-1 목표물(관측 안테나 방출부·제어 코어)은 닿아도 다치지 않는다(2026-09-10 사용자 "P2 재머 충돌 피해

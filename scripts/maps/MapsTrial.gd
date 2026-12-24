@@ -59,8 +59,12 @@ static func _dark_trial() -> Dictionary:
 				{"act": 1, "pos": Vector2(2160.0, UPPER), "face": -1, "range": 120.0},
 				# 등불 밑의 거짓 윤곽, VEIL 이 못 보는 진짜, 출구를 지키는 경비
 				{"act": 2, "pos": Vector2(2995.0, GROUND), "face": -1, "forged": true},
-				{"act": 2, "pos": Vector2(3000.0, GROUND), "face": 1, "range": 190.0, "unseen": true},
-				{"act": 2, "pos": Vector2(3350.0, GROUND), "face": -1, "post": true},
+				{"act": 2, "pos": Vector2(2980.0, GROUND), "face": 1, "range": 160.0, "unseen": true},
+				{"act": 2, "pos": Vector2(3240.0, GROUND), "face": -1, "post": true},
+				# 순찰병의 뒤를 봐 주는 경비. 앞에서 덤비면 한쪽이 무전을 치는 동안 다른 쪽이 쏜다.
+				{"act": 1, "pos": Vector2(2130.0, GROUND), "face": -1, "post": true},
 			],
+			# VEIL 을 끊는 방해 장치. 출구를 지키는 경비의 뒤에 있다.
+			"jammer": {"act": 2, "pos": Vector2(3330.0, GROUND)},
 		},
 	}

@@ -12,7 +12,7 @@ var t: float = 0.0
 
 func _process(delta: float) -> void:
 	t += delta
-	if owner_ref.dead:
+	if owner_ref.dead or NightRules.on:
 		visible = false
 		return
 	queue_redraw()

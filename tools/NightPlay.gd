@@ -193,6 +193,8 @@ func _tick() -> void:
 			_moods[i] = mood
 	var p := _p()
 	_differs("드러남", not LightsOut.hides())
+	_differs("경보", NightRules.stage.alarm.on)
+	_differs("끊김", NightRules.stage.jam >= 0.5)
 	_differs("들킨 몸", str(NightRules.stage.get("_found").keys()))
 	_differs("하트", GameState.player_hp)
 	_differs("만남", s.now)
@@ -273,6 +275,9 @@ func _step(w: PackedStringArray) -> void:
 				_note("쫓다가 그만둠: %s" % " ".join(w))
 		"wait":
 			await _hold(float(w[1]))
+		"hp":                         # hp N: 체력을 N 칸으로 늘린다
+			GameState.player_max_hp = int(w[1])
+			GameState.player_hp = GameState.player_max_hp
 		"seat":                       # seat I X Y: 그 경비를 옮겨 놓는다
 			(NightRules.stage._guards[int(w[1])] as Enemy).global_position = Vector2(float(w[2]), float(w[3]))
 			(NightRules.stage._guards[int(w[1])] as Enemy).reset_physics_interpolation()
@@ -333,6 +338,9 @@ func _step(w: PackedStringArray) -> void:
 			await _casual(float(w[1]), int(w[2]))
 		"say":
 			_note(" ".join(w.slice(1)))
+		"roll":                       # 서 있는 경비를 모두 적는다
+			for e in NightRules.stage.living():
+				_note("  %d번 x %.0f y %.0f 집 %.0f %s" % [NightRules.stage._guards.find(e), e.global_position.x, e.global_position.y, e.home.x, EnemySenses.Mood.keys()[e.senses.mood]])
 		_:
 			print("[NIGHT] 모르는 할 일: ", w)
 
@@ -369,7 +377,9 @@ func _casual(most: float, start: int) -> void:
 		if s.door > 0.0 and not s.host.mid_gate._mid_gate_opened:
 			way = 0
 		_press(way)
-		if bool(k[0]):
+		if s.jam >= 0.5 and not p.torch_on:
+			s.flip_torch()               # VEIL 이 끊기면 손전등을 켜고 앞으로 쏘며 간다
+		if bool(k[0]) or s.jam >= 0.5:
 			Input.action_press("attack")
 		else:
 			Input.action_release("attack")
@@ -390,6 +400,8 @@ func _casual(most: float, start: int) -> void:
 
 # until 뒤에 쓰는 조건
 func _true(w: PackedStringArray) -> bool:
+	if w[1] == "not":                 # not 조건 …: 그렇지 않다
+		return not _true(PackedStringArray([w[0]]) + w.slice(2))
 	var s: StageNight = NightRules.stage
 	var g: Enemy = null
 	if w.size() > 3 and is_instance_valid(s._guards[int(w[2])]):
@@ -423,4 +435,21 @@ func _true(w: PackedStringArray) -> bool:
 			return g != null and absf(g.global_position.x - _p().global_position.x) < float(w[3])
 		"floor":
 			return _p().is_on_floor()
+		"steps":                      # 계단을 딛고 섰다
+			return _p().stairs.on != null
+		"alarm":                      # 들켜서 방에 불이 켜져 있다
+			return s.alarm.on
+		"raised":                     # raised N S: 경보가 N 번 넘게 울렸다
+			return s.alarm.times >= int(w[2])
+		"crew":                       # crew N S: 증원이 N 명 넘게 와 있다
+			return s.alarm.crew.size() >= int(w[2])
+		"cut":                        # 방해 장치 때문에 VEIL 이 끊겨 있다
+			return s.jam >= 0.5
+		"wired":                      # 방해 장치가 서 있다
+			return is_instance_valid(s._jammer) and not s._jammer.dead
+		"open":                       # 출구 앞의 문이 열렸다
+			return s.host.mid_gate._mid_gate_opened
+		"level":                      # level I Y S: 요원(-1)이나 그 경비가 윗면이 Y 인 바닥에 서 있다
+			var who: CharacterBody2D = _p() if int(w[2]) < 0 else g
+			return who != null and who.is_on_floor() and absf(who.global_position.y - float(w[3])) < 3.0
 	return true
