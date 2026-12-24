@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import math
+import re
 import sys
 import time
 from multiprocessing import Pool
@@ -595,8 +596,40 @@ def _shrink(a, k):
     return a[:h * k, :w * k].reshape(h, k, w, k, -1).mean((1, 3))
 
 
+def hood_rows():
+    """VEIL 의 두건을 옆에서 잰 줄(VeilFace.ROWS). 높이, 옆 반지름, 앞이 벌어진 각의 반을 돌려준다."""
+    src = (ROOT / "scripts" / "ui" / "VeilFace.gd").read_text(encoding="utf-8")
+    body = re.search(r"const ROWS: PackedFloat32Array = \[(.*?)\]", src, re.S)[1]
+    t = np.array([float(v) for v in re.findall(r"-?\d+\.\d+", body)], np.float32).reshape(-1, 6)
+    return t[:, 1], t[:, 2], t[:, 5]
+
+
+def veil(_res):
+    """VEIL 의 이름 앞에 앉는 작은 얼굴. 화면 귀퉁이의 얼굴(VeilFace)을 22px 에 맞게 줄여 그린 것이다. 두 눈이 먼저 보여야 한다."""
+    n, k = 26 * int(DOTS), 8
+    yy, xx = (np.mgrid[0:n * k, 0:n * k] + 0.5) / (DOTS * k)
+    u = 8.4                                                     # 머리의 반지름 1 이 화면에서 차지하는 길이
+    x, y = (xx - 13.0) / u, (yy - 14.8) / u
+    at, wide, gape = hood_rows()
+    r = np.interp(y, at, wide, left=0.0)
+    a = np.arcsin(np.clip(x / np.maximum(r, 1e-3), -1.0, 1.0))  # 그 자리가 머리의 어느 쪽을 보고 있는지
+    lit = np.clip(np.sin(a) * KEY_DIR[0] + np.cos(a) * KEY_DIR[2] - 0.42 * y * -KEY_DIR[1], 0.0, 1.0)
+    v = (0.36 + 0.52 * lit) * (0.80 + 0.20 * np.cos(a * 15.0))  # 빛의 실
+    hole = np.interp(y, at, gape, left=0.0)
+    into = (hole - np.abs(a)) * r * u                           # 얼굴이 드러난 가장자리에서 안쪽으로 들어간 거리(px)
+    v = np.where(into > 0.0, 0.03, v)
+    v = np.maximum(v, 0.80 * np.exp(-((into + 0.35) / 0.55) ** 2) * (hole > 0.05))   # 두건의 단
+    q = np.hypot((np.abs(x) - 0.33) / 0.150, (y - 0.04) / 0.250)
+    v = np.maximum(v, np.where(into > 0.0, 0.42 * np.exp(-np.maximum(q - 1.0, 0.0) * 1.5), 0.0))
+    v = np.where(q < 1.0, 1.0, v)
+    on = (np.abs(x) < r).astype(np.float32) * smooth(1.12, 0.94, y)
+    s = _shrink(np.dstack([v * on] * 3 + [on]).astype(np.float32), k)
+    s[..., :3] /= np.maximum(s[..., 3:], 1e-4)
+    return s, (2.0, 0.0, 0.0)
+
+
 def lens(_res):
-    """이름 앞의 작은 렌즈. 화면 귀퉁이의 눈(VeilEye)에서 눈금을 뺀 모습이다. 지름 22px."""
+    """라이벌의 이름 앞에 앉는 작은 눈. 살아 있는 눈동자는 라이벌만의 것이다. 지름 22px."""
     n, k = 26 * int(DOTS), 8
     yy, xx = (np.mgrid[0:n * k, 0:n * k] + 0.5) / (DOTS * k)
     x, y = xx - 13.0, yy - 13.0
@@ -752,6 +785,7 @@ JOBS = {
     "lamp": lambda r: lamp(r),
     "stage": lambda r: stage(r),
     "target": lambda r: target(r),
+    "veil": lambda r: veil(r),
     "lens": lambda r: lens(r),
     "bracket": lambda r: bracket(r),
     "bracket_cut": lambda r: bracket(r, 9.9),

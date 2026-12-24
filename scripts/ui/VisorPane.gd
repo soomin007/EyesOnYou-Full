@@ -3,7 +3,8 @@ extends PanelContainer
 
 # 요원의 바이저에 뜨는 말의 창. 판이 아니라 빛이라서 테두리가 없고 가장자리가 흐려진다.
 # VEIL 이 적을 짚을 때 쓰는 네 귀퉁이 조준틀(VeilSight)이 바깥에서 조여들어 자리를 잡고, 그 속에 어두운 띠와 아주 옅은 점 격자만 깐다.
-# 말하는 이의 이름은 작은 렌즈와 함께 윗선이 끊긴 자리에 앉는다. 렌즈는 화면 귀퉁이의 눈(VeilEye)과 같은 물건이다.
+# 말하는 이의 이름은 작은 얼굴과 함께 윗선이 끊긴 자리에 앉는다. VEIL 은 화면 귀퉁이의 얼굴(VeilFace)과 같은 두건이고,
+# 눈동자는 라이벌만의 것이다.
 # 바이저가 둥글어 위아래의 가는 선이 조금 휜다. 글은 휘지도 흔들리지도 않는다.
 # 라이벌이 말하면 같은 화면을 빼앗긴 것이다. 보라색이고 귀퉁이 하나가 어긋나 있다.
 
@@ -22,7 +23,7 @@ var fill: float = 0.88
 var arm: float = 1.0              # 조준틀의 크기. 다른 판 안에 얹는 작은 창은 줄인다
 var over: float = 12.0            # 띠가 조준틀 바깥으로 넘치는 폭. 윗선에 걸친 이름도 이 어두운 띠 위에 놓인다
 var body: VBoxContainer = null    # 내용은 여기에 얹는다
-var _head: HBoxContainer = null   # 렌즈와 이름
+var _head: HBoxContainer = null   # 얼굴과 이름
 var _pad: float = 0.0
 var _wide: float = 0.0            # 조준틀이 아직 벌어져 있는 거리
 var _show: float = 1.0
@@ -61,20 +62,20 @@ func _name(who: String) -> void:
 	at.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
 	add_child(at)
 	_head = UiKit.row(9)
-	_head.add_child(Lens.new(tone, 22.0))
+	_head.add_child(Badge.new(tone, 26.0, stolen))
 	_head.add_child(UiKit.label(who, UiKit.BODY, tone, 1))
 	at.add_child(_head)
 	var seat: Callable = func() -> void:
-		_head.position = Vector2(_pad, -_head.size.y * 0.5).round()
+		_head.position = Vector2(maxf(_pad, ARM + 6.0), -_head.size.y * 0.5).round()      # 조준틀의 팔을 덮지 않는다
 		queue_redraw()
 	_head.resized.connect(seat)
 	seat.call()
 
-# 한 줄짜리 말 앞에 두는 렌즈와 이름. 글이 두 줄이면 첫 줄의 높이에 맞춘다.
-static func named(name_l: Label, tone_: Color, size_px: int) -> HBoxContainer:
+# 한 줄짜리 말 앞에 두는 얼굴과 이름. 글이 두 줄이면 첫 줄의 높이에 맞춘다.
+static func named(name_l: Label, tone_: Color, size_px: int, stolen_: bool = false) -> HBoxContainer:
 	var r: HBoxContainer = UiKit.row(8)
 	r.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	r.add_child(Lens.new(tone_, roundf(size_px * 0.86)))
+	r.add_child(Badge.new(tone_, roundf(size_px * 1.16), stolen_))
 	r.add_child(name_l)
 	return r
 
@@ -166,13 +167,17 @@ static func band(ci: RID, r: Rect2, bow: float, soft: Vector2, full: Color) -> v
 			idx.append_array([base + q, at + q, at + q + 1, base + q, at + q + 1, base + q + 1])
 	RenderingServer.canvas_item_add_triangle_array(ci, idx, pts, cols)
 
-# 이름 앞의 작은 렌즈.
-class Lens extends Control:
+# 이름 앞의 작은 얼굴. 라이벌이면 눈동자다. 눈동자는 고리라서 얼굴보다 조금 작아야 같은 크기로 보인다.
+class Badge extends Control:
 	var tone: Color = UiKit.VEIL
-	func _init(tone_: Color, d: float) -> void:
+	var art: String = "veil"
+	func _init(tone_: Color, d: float, rival: bool) -> void:
 		tone = tone_
+		if rival:
+			art = "lens"
+			d = roundf(d * 0.82)
 		custom_minimum_size = Vector2(d, d)
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
-		SteelBox.stamp(self, "lens", size * 0.5, tone, minf(size.x, size.y) / 24.0)
+		SteelBox.stamp(self, art, size * 0.5, tone, minf(size.x, size.y) / 24.0)

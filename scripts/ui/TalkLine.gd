@@ -1,10 +1,10 @@
 class_name TalkLine
 extends PanelContainer
 
-# 자막 한 덩이. 요원의 바이저에 뜨는 말 가운데 가장 조용한 모습이다. 어두운 띠에 작은 렌즈와 이름과 글만 둔다.
+# 자막 한 덩이. 요원의 바이저에 뜨는 말 가운데 가장 조용한 모습이다. 어두운 띠에 작은 얼굴과 이름과 글만 둔다.
 # 네 귀퉁이 조준틀(VisorPane)은 말을 꺼내는 순간에만 조여들었다가 FRAME_T 뒤에 사라진다. 적을 짚는 틀과 헷갈리지 않게 하려는 것이다.
 # 길면 뜻이 나뉘는 곳에서 두 줄로 접는다. 글자는 타자 치듯 나온다. 판의 크기는 처음부터 다 쓴 글에 맞춰 두므로 치는 동안 흔들리지 않는다.
-# 이름과 글이 한 문장처럼 읽히지 않게 렌즈와 색과 넓은 틈으로 가른다(2026-08-11 지적).
+# 이름과 글이 한 문장처럼 읽히지 않게 얼굴과 색과 넓은 틈으로 가른다(2026-08-11 지적).
 
 const SIZE: int = 20              # 싸우면서 읽는 글이라 본문(18)보다 한 단계 크다
 const MIN_SHOWN: float = 1.6      # 이만큼은 또렷하게 보인다
@@ -40,7 +40,7 @@ static func of(who: String, body: String, room: float, size_px: int = SIZE) -> T
 		room_.content_margin_top = 7.0
 		room_.content_margin_bottom = 7.0
 		t.add_theme_stylebox_override("panel", room_)
-		h.add_child(VisorPane.named(name_l, tone, size_px))
+		h.add_child(VisorPane.named(name_l, tone, size_px, rival))
 	else:
 		var box: StyleBoxFlat = UiKit.shade(18.0, 8.0, 0.84)
 		if rival:
