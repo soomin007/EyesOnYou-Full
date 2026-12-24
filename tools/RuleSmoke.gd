@@ -2115,9 +2115,11 @@ func _map_finger_case() -> void:
 					map.set("rival_rec_id", id if lured else "")
 					map.set("rival_rec_line", "이번에는 거짓말이 아닙니다. 정말입니다." if lured else "")
 					map.call("_refresh")
-					var more: float = (map.get("detail") as Control).get_combined_minimum_size().y - float(map.call("_panel_room"))
-					if more > 0.5:
-						over.append("%s %s%s +%d" % [code, id, " 유인" if lured else "", int(more)])
+					var need: Vector2 = (map.get("detail") as Control).get_combined_minimum_size()
+					var more: float = need.y - float(map.call("_panel_room"))
+					var side: float = need.x - ((map.get("panel") as Control).custom_minimum_size.x - (map.get("_pad") as Vector2).x * 2.0)
+					if more > 0.5 or side > 0.5:
+						over.append("%s %s%s 세로 %+d 가로 %+d" % [code, id, " 유인" if lured else "", int(more), int(side)])
 		Loc.use("ko")
 		_check("설명 판이 어느 말에서도 넘치지 않는다(%s)" % ("폰" if hand == 1 else "컴퓨터"), over.is_empty(), "%d곳 %s" % [over.size(), ", ".join(over.slice(0, 8))])
 	OrientationGuard.set("_touch_cached", was)
