@@ -74,6 +74,13 @@ SHOTS: list[list[dict]] = [
         {"name": "bare", "box": [640, 540, 420, 90], "scale": 1.0, "spp": 128, "see": ["bridge"], "lights": LAMP | SKY | MOON},
         {"name": "cast", "box": [640, 540, 420, 90], "scale": 1.0, "spp": 128, "see": ["bridge"], "lights": LAMP | SKY | MOON, "who": 1},
     ],
+    [
+        {"name": "bore", "box": ALL, "scale": 1.5, "see": ["bore"], "lights": LAMP | SKY},
+        {"name": "air", "box": ALL, "scale": 0.4, "spp": 192, "see": ["bore"], "lights": LAMP, "fog": 0.0003, "fog_lights": LAMP, "room": FULL, "air": True},
+        {"name": "who", "box": [862, 396, 200, 270], "scale": 1.5, "spp": 128, "see": ["who"], "lights": LAMP | RIM, "who": 1},
+        {"name": "bare", "box": [560, 560, 800, 184], "scale": 0.75, "spp": 128, "see": ["bore"], "lights": LAMP | SKY},
+        {"name": "cast", "box": [560, 560, 800, 184], "scale": 0.75, "spp": 128, "see": ["bore"], "lights": LAMP | SKY, "who": 1},
+    ],
 ]
 
 
@@ -286,9 +293,19 @@ def soft_onto(r: Raw, img: np.ndarray, to: Raw) -> np.ndarray:
     return np.maximum(r.onto(to, img), 0.0)
 
 
-MAKE = [act0, act1, act2]
+def act3(look: dict) -> list[Pic]:
+    bore, air = Raw(3, "bore"), Raw(3, "air")
+    soft = 0.8 * cv2.GaussianBlur(air.c, (0, 0), 1.4)
+    c = 0.8 * bore.c * bore.al
+    lit = over_light(soft, bore.onto(air, c), look)
+    return [Pic("bore", bore, bake.tone(c, look), None, "far", quality=82), Pic("air", air, lit, None, "far", "light", 85, wave=[0.92, 0.08, 1.7, 0.0]),
+            shadow("cast", Raw(3, "cast"), Raw(3, "bare"), look=look), cut_out("who", Raw(3, "who"), look, shine=False, quality=92, who=True)]
+
+
+MAKE = [act0, act1, act2, act3]
 LOOKS = [NIGHT, {**NIGHT, "exposure": 1.9, "cool": [0.86, 1.05, 0.97], "warm": [0.95, 1.0, 0.96]},
-         {**NIGHT, "exposure": 2.1, "cool": [0.96, 0.99, 1.05], "warm": [0.99, 1.0, 1.02]}]
+         {**NIGHT, "exposure": 2.1, "cool": [0.96, 0.99, 1.05], "warm": [0.99, 1.0, 1.02]},
+         {**NIGHT, "exposure": 1.9, "cool": [0.985, 1.0, 1.02], "warm": [1.0, 1.0, 0.995]}]
 
 
 def cmd_view(a: argparse.Namespace) -> int:

@@ -24,6 +24,7 @@ func build(kit: RefCounted) -> void:
 		0: _alley()
 		1: _fan_room()
 		2: _light_well()
+		3: _tunnel()
 
 # 사람을 세운다. at_ 은 두 발 사이의 땅, tall 은 키(px), turn 은 몸이 왼쪽으로 돌아선 각도, head 는 고개가 거기서 더 돌아간 각도다.
 func _person(at_: Vector3, tall: float, turn: float, head: float, glow: float = 3.4) -> void:
@@ -570,3 +571,162 @@ func _bridge() -> void:
 	for x in range(int(x0) + 41, int(x1), 94):
 		k.block(Vector3(float(x) - 3.0, SPAN + 8.0, z0 + 6.0), Vector3(float(x) + 3.0, SPAN + 14.0, z1 - 6.0), Kit.M.PLAIN, w.flat(DataParts.CAB * 1.6))
 	p.railing(x0, x1, SPAN, z0 + 3.0, 74.0, 141.0, DataParts.CAB * 2.6, 2.6)
+
+# ── 4막. 갱도 ────────────────────────────────────────────
+# 저장고를 나와 선로가 놓인 갱도를 달린다. 등은 모두 꺼졌고, 빛은 뒤에서 따라오는 선로차의 전조등 둘뿐이다.
+# 벽과 천장은 콘크리트로 둥글게 두르고 쇠 버팀테가 고르지 않은 사이로 받친다. 전선은 왼쪽 벽을, 물을 빼는 관은 오른쪽 벽을 버팀테에 걸려 지난다.
+
+const FLOOD := Color(1.0, 0.982, 0.920)
+const ASH := Color(0.300, 0.298, 0.292)
+const IRONS := Color(0.112, 0.112, 0.112)
+const MID: float = 956.0         # 갱도의 가운데
+const BED: float = 646.0         # 갱도의 바닥
+const SPRING: float = 330.0      # 둥근 천장이 시작되는 높이
+const BORE: float = 300.0
+const CAR_Z: float = -2300.0     # 따라오는 선로차의 앞면
+
+func _tunnel() -> void:
+	_as("bore", _shell)
+	_as("bore", _ribs)
+	_as("bore", _tunnel_lines)
+	_as("bore", _rails)
+	_as("bore", _chaser)
+	feet = Vector3(962.0, BED + 7.0, 10.0)
+	size_ = 3.62 * 226.0 / TALL
+	look = 164.0
+	head_turn = -10.0
+	body_mid = feet + Vector3(0.0, -108.0, 0.0)
+	body_half = Vector3(84.0, 124.0, 104.0)
+	_as("who", _runner)
+	for side in [-1.0, 1.0]:
+		k.rect_light(Vector3(MID + 112.0 * float(side), 470.0, CAR_Z + 40.0), Vector3(44.0, 0.0, 0.0), Vector3(0.0, 44.0, 0.0), Vector3(0.0, 0.03, 1.0).normalized(), FLOOD, 260.0, 16.0, 40.0, G.LAMP)
+	st.skylight(-600.0, 2600.0, 60.0, 0.022, {"group": G.SKY, "col": Color(0.95, 0.97, 1.0)})
+	k.ball_light(Vector3(1230.0, 260.0, -860.0), 60.0, FLOOD, 420.0, G.RIM)
+	k.ball_light(Vector3(690.0, 250.0, -860.0), 60.0, FLOOD, 460.0, G.RIM)
+	s.moonlight(Vector3(962.0, 540.0, 0.0), Vector3(-0.50, -0.55, 0.67), 0.07, G.RIM, FLOOD)
+
+func _shell() -> void:
+	var skin: Dictionary = {"tint": ASH * 0.8, "b": Vector4(330.0, 0.0, 0.8, 0.6), "wear": 0.6, "r": 0.0, "seed": 5, "takes": true}
+	var z0: float = -3200.0
+	var z1: float = 1150.0
+	var mid: float = (z0 + z1) * 0.5
+	var half: float = (z1 - z0) * 0.5
+	k.put(Kit.S.ARCH, Vector3(MID, SPRING - (BORE + 30.0) * 0.5, mid), Vector3(BORE + 30.0, (BORE + 30.0) * 0.5, half), Kit.M.CONCRETE, skin.merged({"a": Vector4(30.0, BORE + 30.0, 0.0, 0.0)}, true))
+	for side in [-1.0, 1.0]:
+		var a: float = MID + BORE * float(side)
+		var b: float = MID + (BORE + 30.0) * float(side)
+		k.block(Vector3(minf(a, b), SPRING, z0), Vector3(maxf(a, b), BED + 40.0, z1), Kit.M.CONCRETE, skin)
+	k.block(Vector3(MID - BORE, BED + 8.0, z0), Vector3(MID + BORE, BED + 40.0, z1), Kit.M.GRAVEL, {"tint": ASH * 0.55, "r": 0.0, "wear": 0.8, "takes": true})
+	k.block(Vector3(MID - BORE, BED - 30.0, z0), Vector3(MID - BORE + 58.0, BED + 9.0, z1), Kit.M.CONCRETE, skin.merged({"tint": ASH * 0.7, "r": 2.0}, true))      # 왼쪽의 턱. 사람이 비켜서는 길이다
+	k.block(Vector3(MID - BORE, 0.0, z0 - 20.0), Vector3(MID + BORE, BED, z0), Kit.M.PLAIN, {"tint": Color(0.01, 0.01, 0.01), "r": 0.0})
+
+func _ribs() -> void:
+	var steel: Dictionary = {"tint": IRONS * 1.1, "wear": 0.3, "r": 0.8, "b": Vector4(0.7, 0.0, 0.0, 0.0)}
+	for z in [880.0, 560.0, 262.0, -52.0, -330.0, -640.0, -930.0, -1240.0, -1560.0, -1890.0, -2220.0, -2600.0]:
+		for e in [[BORE, 20.0, 4.0], [BORE - 18.0, 6.0, 17.0]]:      # 복부판과 안쪽 플랜지
+			var r: float = float(e[0])
+			k.put(Kit.S.ARCH, Vector3(MID, SPRING - r * 0.5, float(z)), Vector3(r, r * 0.5, float(e[2])), Kit.M.IRON, steel.merged({"a": Vector4(float(e[1]), r, 0.0, 0.0)}, true))
+			for side in [-1.0, 1.0]:
+				var a: float = MID + r * float(side)
+				var b: float = MID + (r - float(e[1])) * float(side)
+				k.block(Vector3(minf(a, b), SPRING, float(z) - float(e[2])), Vector3(maxf(a, b), BED + 8.0, float(z) + float(e[2])), Kit.M.IRON, steel)
+		for side in [-1.0, 1.0]:      # 이음판과 볼트
+			var x: float = MID + (BORE - 14.0) * float(side)
+			k.block(Vector3(x - 15.0, SPRING - 26.0, float(z) + 3.0), Vector3(x + 15.0, SPRING + 26.0, float(z) + 8.0), Kit.M.IRON, steel)
+			for y in [-16.0, 16.0]:
+				k.put(Kit.S.BALL, Vector3(x, SPRING + float(y), float(z) + 9.0), Vector3(5.0, 5.0, 4.0), Kit.M.STEEL, {"tint": Color(0.17, 0.17, 0.17)})
+			k.block(Vector3(MID + (BORE - 34.0) * float(side) - 16.0, BED + 2.0, float(z) - 24.0), Vector3(MID + (BORE - 34.0) * float(side) + 16.0, BED + 9.0, float(z) + 24.0), Kit.M.IRON, steel)
+	for t in [38.0, 90.0, 142.0]:      # 버팀테를 서로 잡아 주는 긴 봉
+		var at_ := Vector3(MID + (BORE - 9.0) * cos(deg_to_rad(float(t))), SPRING - (BORE - 9.0) * sin(deg_to_rad(float(t))), 0.0)
+		k.bar(Kit.S.CYL, at_ + Vector3(0.0, 0.0, -2600.0), at_ + Vector3(0.0, 0.0, 900.0), 4.0, 4.0, Kit.M.IRON, steel)
+
+func _tunnel_lines() -> void:
+	var at_z: Array = [1150.0, 880.0, 560.0, 262.0, -52.0, -330.0, -640.0, -930.0, -1240.0, -1560.0, -1890.0, -2220.0]
+	var drops: Array = [34.0, 26.0, 40.0, 22.0, 31.0, 38.0, 24.0, 33.0, 28.0, 36.0, 30.0]
+	for i in at_z.size() - 1:
+		var z0: float = float(at_z[i])
+		var z1: float = float(at_z[i + 1])
+		for j in 3:
+			var y: float = 356.0 + 21.0 * float(j)
+			p.sag(Vector3(MID - BORE + 32.0, y, z0), Vector3(MID - BORE + 32.0, y, z1), float(drops[(i + j * 3) % drops.size()]) * (1.0 - 0.18 * float(j)), 5.6 - 0.8 * float(j), Color(0.034, 0.034, 0.035))
+		k.block(Vector3(MID - BORE + 16.0, 346.0, z1 - 4.0), Vector3(MID - BORE + 40.0, 410.0, z1 + 4.0), Kit.M.IRON, _paint(IRONS, 0.7))
+	var x: float = MID + BORE - 46.0
+	k.bar(Kit.S.CYL, Vector3(x, 398.0, -2600.0), Vector3(x, 398.0, 1150.0), 25.0, 25.0, Kit.M.IRON, {"tint": Color(0.190, 0.188, 0.184), "wear": 0.7, "b": Vector4(0.8, 0.0, 0.0, 1.0), "seed": 9})
+	for z in [1010.0, 420.0, 130.0, -470.0, -1080.0, -1700.0]:
+		for d in [-7.0, 7.0]:
+			k.put(Kit.S.CYL, Vector3(x, 398.0, float(z) + float(d)), Vector3(35.0, 5.0, 35.0), Kit.M.IRON, {"rot": Vector3(90.0, 0.0, 0.0), "tint": IRONS * 1.2, "wear": 0.7, "r": 1.0})
+	for z in at_z.slice(1):
+		k.block(Vector3(x - 30.0, 424.0, float(z) - 6.0), Vector3(MID + BORE - 16.0, 431.0, float(z) + 6.0), Kit.M.IRON, _paint(IRONS, 0.7))
+	for z in [700.0, -200.0, -1090.0]:      # 꺼진 등
+		k.block(Vector3(MID - 30.0, SPRING - BORE - 2.0, float(z) - 60.0), Vector3(MID + 30.0, SPRING - BORE + 16.0, float(z) + 60.0), Kit.M.IRON, _paint(IRONS * 0.9, 0.6))
+		k.block(Vector3(MID - 20.0, SPRING - BORE + 14.0, float(z) - 50.0), Vector3(MID + 20.0, SPRING - BORE + 24.0, float(z) + 50.0), Kit.M.PLAIN, {"tint": Color(0.10, 0.10, 0.10), "r": 5.0, "b": Vector4(0.0, 0.7, 0.0, 0.0)})
+
+func _rails() -> void:
+	var d: RandomNumberGenerator = st.dice(Vector3(MID, BED, 4.0))
+	var z: float = 1120.0
+	while z > -2900.0:      # 침목
+		var tilt: float = d.randf_range(-1.6, 1.6)
+		var wide: float = d.randf_range(126.0, 138.0)
+		k.put(Kit.S.BOX, Vector3(MID + d.randf_range(-4.0, 4.0), BED + 6.0, z), Vector3(wide, 7.0, 13.0), Kit.M.WOOD, {"rot": Vector3(0.0, tilt, 0.0), "tint": Color(0.110, 0.104, 0.098) * d.randf_range(0.7, 1.1), "wear": 0.8, "r": 1.4, "seed": d.randi() % 90})
+		for side in [-1.0, 1.0]:
+			k.block(Vector3(MID + 72.0 * float(side) - 15.0, BED - 3.0, z - 8.0), Vector3(MID + 72.0 * float(side) + 15.0, BED + 1.0, z + 8.0), Kit.M.IRON, _paint(IRONS, 0.8))
+		z -= d.randf_range(66.0, 78.0)
+	for side in [-1.0, 1.0]:
+		var x: float = MID + 72.0 * float(side)
+		k.block(Vector3(x - 11.0, BED - 5.0, -2900.0), Vector3(x + 11.0, BED - 2.0, 1150.0), Kit.M.IRON, _paint(IRONS * 0.9, 0.8))
+		k.block(Vector3(x - 2.4, BED - 17.0, -2900.0), Vector3(x + 2.4, BED - 4.0, 1150.0), Kit.M.IRON, _paint(IRONS * 0.8, 0.8))
+		k.block(Vector3(x - 5.6, BED - 22.0, -2900.0), Vector3(x + 5.6, BED - 15.0, 1150.0), Kit.M.STEEL, {"tint": Color(0.42, 0.42, 0.41), "wear": 0.3, "r": 1.6})
+
+# 따라오는 선로차. 전조등 뒤로 몸이 검게 보인다
+func _chaser() -> void:
+	var dark: Dictionary = _paint(Color(0.030, 0.030, 0.031), 0.4)
+	k.block(Vector3(MID - 172.0, 392.0, CAR_Z - 500.0), Vector3(MID + 172.0, 590.0, CAR_Z), Kit.M.PAINT, dark)
+	k.block(Vector3(MID - 146.0, 236.0, CAR_Z - 460.0), Vector3(MID + 146.0, 396.0, CAR_Z - 60.0), Kit.M.PAINT, dark)
+	k.block(Vector3(MID - 160.0, 590.0, CAR_Z - 14.0), Vector3(MID + 160.0, 618.0, CAR_Z + 6.0), Kit.M.PAINT, dark)
+	for side in [-1.0, 1.0]:
+		var at_ := Vector3(MID + 112.0 * float(side), 470.0, CAR_Z)
+		k.put(Kit.S.CYL, at_ + Vector3(0.0, 0.0, 10.0), Vector3(62.0, 14.0, 62.0), Kit.M.PAINT, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Color(0.05, 0.05, 0.05), "wear": 0.4})
+		k.put(Kit.S.CYL, at_ + Vector3(0.0, 0.0, 25.0), Vector3(50.0, 3.0, 50.0), Kit.M.GLOW, {"rot": Vector3(90.0, 0.0, 0.0), "tint": FLOOD, "b": Vector4(9.0, 0.0, 0.0, 0.0)})
+
+# 이쪽으로 달려오는 요원. 오른쪽 무릎을 들고 왼발로 바닥을 민다. 팔은 다리와 반대로 흔들고 총은 오른손에 쥐었다
+func _runner() -> void:
+	_body(1.7)
+	var bends: Array = [1.66, 0.38]      # 오른다리, 왼다리
+	var leans: Array = [-27.0, 30.0]
+	var soles: Array = [14.0, 50.0]
+	var low: float = 0.0
+	var legs: Array = []
+	for i in 2:
+		var side: float = 1.0 if i == 0 else -1.0
+		var b: float = float(bends[i])
+		var turn: Basis = _lean(float(leans[i]), 3.0 * side, 4.0 * side)
+		var thigh := Vector3(0.0, 0.2, 2.35 * side)
+		var knee: Vector3 = thigh + turn * Vector3(12.4 * sin(b * 0.5), 12.4 * cos(b * 0.5), 0.0)
+		var ankle: Vector3 = knee + turn * Vector3(-11.4 * sin(b * 0.5), 11.4 * cos(b * 0.5), 0.0)
+		var foot: Basis = _lean(float(soles[i]), 0.0, 5.0 * side)
+		legs.append([knee, turn, b, ankle, foot, side < 0.0])
+		low = maxf(low, maxf((ankle + foot * Vector3(6.0, 2.45, 0.0)).y, (ankle + foot * Vector3(-3.6, 2.45, 0.0)).y))
+	var hip := Vector3(0.0, -low, 0.0)
+	for e in legs:
+		_part("LEG", hip + (e[0] as Vector3), e[1], Vector3(-6.4, -16.6, -4.4), Vector3(6.4, 11.0, 5.0), float(e[2]), bool(e[5]))
+		_part("BOOT", hip + (e[3] as Vector3), e[4], Vector3(-4.2, -7.0, -3.4), Vector3(6.4, 2.6, 3.4), 0.0, bool(e[5]))
+	var trunk: Basis = _lean(15.0, 0.0, 7.0)
+	_part("TORSO", hip, trunk, Vector3(-6.4, -19.6, -6.2), Vector3(6.2, 4.4, 6.2))
+	_part("BELT", hip, _lean(8.0, 0.0, -4.0), Vector3(-6.2, -6.6, -6.4), Vector3(6.2, 3.8, 6.6))
+	_part("PACK", hip + trunk * Vector3(-0.35, 0.0, 0.0), trunk, Vector3(-8.0, -15.6, -5.4), Vector3(-1.6, -4.4, 5.8))
+	_part("COWL", hip, trunk, Vector3(-7.4, -19.4, -7.6), Vector3(7.4, -9.4, 7.6))
+	_part("TAIL", hip + Vector3(-4.7, 5.0, -0.4), _lean(34.0) * Basis(Vector3(0.0, 0.0, 1.0), Vector3(0.0, 1.0, 0.0), Vector3(-1.0, 0.0, 0.0)), Vector3(-4.4, -8.0, -2.4), Vector3(4.4, 10.2, 2.4))
+	_part("HEAD", hip + trunk * Vector3(0.45, -17.0, 0.0), _lean(5.0, 0.0, -head_turn), Vector3(-7.0, -13.0, -5.6), Vector3(6.6, 3.8, 5.6))
+	for left in [false, true]:
+		var side: float = -1.0 if left else 1.0
+		var b: float = 1.40
+		var arm: Basis = _lean(-60.0 if left else 8.0, 9.0 * side, -10.0 * side)
+		var shoulder: Vector3 = hip + trunk * Vector3(-0.2, -14.2, 5.9 * side)
+		var elbow: Vector3 = shoulder + arm * Vector3(-7.8 * sin(b * 0.5), 7.8 * cos(b * 0.5), 0.0)
+		var wrist: Vector3 = elbow + arm * Vector3(7.4 * sin(b * 0.5), 7.4 * cos(b * 0.5), 0.0)
+		var fore: float = (-60.0 if left else 8.0) - 40.0      # 아래팔이 선 각도
+		_part("PAULDRON", shoulder, _lean(-24.0 if left else 20.0, 11.0 * side, -12.0 * side), Vector3(-4.0, -4.2, -4.0), Vector3(4.0, 5.2, 4.4), 0.0, left)
+		_part("SLEEVE", elbow, arm, Vector3(-6.0, -11.0, -3.6), Vector3(6.6, 9.4, 3.6), -b, left)
+		_part("HAND", wrist, _lean(fore, 0.0, -8.0 * side), Vector3(-3.6, -4.4, -3.2), Vector3(4.6, 5.4, 3.4), 0.5 if left else 0.0, left)
+		if not left:
+			_part("GUN", wrist + Vector3(0.6, 0.3, 0.2), _lean(-76.0, 3.0, -9.0), Vector3(-9.4, -5.8, -2.0), Vector3(16.6, 6.0, 2.0))
