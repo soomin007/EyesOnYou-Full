@@ -16,6 +16,7 @@ extends Node
 #   SHOT_ACTORS=0                 적과 요원을 숨기고 배경만 찍는다(기본 1)
 #   SHOT_ONLY=route_a:1@1800+2400:300   정해진 세 곳 대신 이 x(또는 x:y, x:y:배율)를 화면 가운데에 두고 찍는다
 #   SHOT_ACT=4                    그 막의 스테이지 번호로 부팅한다(라이벌 색조 확인용 · 1부터)
+#   SHOT_RUN=lit 또는 dark        도전 방의 시작 판을 밟은 뒤를 찍는다. lit 은 막과 문만 걷고 어둠은 덮지 않는다. dark 는 어둠까지 덮고 요원을 찍을 자리에 세운다
 #   SHOT_SEAMS=1                  구운 방에서 가까운 것만 남기고 그 뒤에 자홍색 판을 깐다. 벽과 벽 사이가 벌어지면 자홍색 줄이 비친다(bake.py seams)
 
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -110,11 +111,16 @@ func _shoot(j: Dictionary) -> void:
 		var p0: Node = get_tree().get_first_node_in_group("player")
 		if p0 != null:
 			p0.set("clear_protect", true)
+	var run: String = OS.get_environment("SHOT_RUN")
+	if run != "" and stage.get("challenge").challenge_gate_visual == null:
+		run = ""
+	if run != "":
+		await _begin_challenge(stage.get("challenge"), run)
 	get_tree().paused = true
 	if not _hud:
 		for c in stage.get_children():
 			if c is CanvasLayer:
-				(c as CanvasLayer).visible = false
+				(c as CanvasLayer).visible = run == "dark" and [17, 18].has((c as CanvasLayer).layer)      # 어둠과 구덩이의 등은 남긴다
 	if not _actors:
 		for g in ["enemy", "player"]:
 			for n in get_tree().get_nodes_in_group(g):
@@ -143,6 +149,11 @@ func _shoot(j: Dictionary) -> void:
 		cam.reset_physics_interpolation()
 		for i in 3:
 			await get_tree().process_frame
+		if run == "dark":
+			(stage.get("player") as Node2D).global_position = Vector2(at.x, float(stage.get("GROUND_Y")))
+			(stage.get("player") as Node2D).reset_physics_interpolation()
+			await get_tree().process_frame
+			stage.get("challenge")._aim_blackout()
 		await RenderingServer.frame_post_draw
 		var img: Image = get_viewport().get_texture().get_image()
 		var path: String = "%s/%s_s%d_%d.png" % [_out, rid, seg, k]
@@ -158,6 +169,18 @@ func _shoot(j: Dictionary) -> void:
 	GameState.restrict_combat_input = false
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+# 도전 방의 시작 판을 밟은 셈 친다. 막과 문이 걷히고 어둠이 다 덮일 때까지 기다린다.
+func _begin_challenge(run: StageChallenge, how: String) -> void:
+	if how == "lit":
+		run.challenge_curtain.visible = false
+		run.challenge_gate_visual.visible = false
+		return
+	for e in get_tree().get_nodes_in_group("enemy"):
+		e.set("harmless", true)
+	run._start_challenge_run()
+	for i in 90:
+		await get_tree().physics_frame
 
 # 구운 방의 자리표에서 먼 홀과 더하는 빛을 빼고, 그 뒤에 자홍색 판을 깐다.
 func _keep_near(id: String) -> void:
