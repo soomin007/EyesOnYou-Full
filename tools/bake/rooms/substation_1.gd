@@ -30,10 +30,10 @@ const FIRE: Array = [[858.0, 925.0, 344.0, -430.0], [1734.0, 1812.0, 250.0, -540
 const FACE: float = -70.0           # 방화벽의 앞 끝
 const WHITEWASH := Color(0.42, 0.44, 0.42)      # 몸통에 칠한 번호
 const PHASES: Array[float] = [-178.0, -262.0, -346.0]      # 하늘을 지나는 세 상의 깊이
-const LAMPS: Array = [[Vector3(846.0, 324.0, -92.0), Vector3(560.0, 600.0, -50.0), 520.0], [Vector3(1716.0, 228.0, -92.0), Vector3(1300.0, 600.0, -60.0), 1150.0], [Vector3(2806.0, 146.0, -92.0), Vector3(2300.0, 600.0, -60.0), 1100.0]]
+const LAMPS: Array = [[Vector3(846.0, 324.0, -92.0), Vector3(560.0, 600.0, -50.0), 640.0], [Vector3(1716.0, 228.0, -92.0), Vector3(1300.0, 600.0, -60.0), 1150.0], [Vector3(2806.0, 146.0, -92.0), Vector3(2300.0, 600.0, -60.0), 1100.0]]
 
 # 빛 묶음(비트)
-enum G { ONE = 1, TWO = 2, SKY = 8, DOOR = 16, EARTH = 32, BACK = 64, THREE = 128, HOME = 256 }
+enum G { ONE = 1, TWO = 2, SKY = 8, DOOR = 16, EARTH = 32, SOFT = 64, THREE = 128, HOME = 256 }
 
 var k: RefCounted = null
 var p: RefCounted = null
@@ -98,6 +98,7 @@ func build(kit: RefCounted) -> void:
 	_three()
 	_bus()
 	_home()
+	_feeds()
 	_below()
 	_wear()
 	_lights()
@@ -115,8 +116,13 @@ func _sky() -> void:
 func _land() -> void:
 	k.zone = "land"
 	k.kind = Night.GHOST
-	k.solid(Vector3(-3200.0, GROUND + 2.0, -4300.0), Vector3(6900.0, GROUND + 40.0, REAR - 6.0), Kit.M.FAR, {"tint": Color(0.034, 0.038, 0.030), "b": Vector4(0.04, 1.0, 0.0, 0.0)}, {"sides": "t"})
+	var at: float = REAR - 6.0
+	for e in [[-2540.0, 0.02], [-4300.0, 0.06]]:
+		k.solid(Vector3(-3200.0, GROUND + 2.0, float(e[0])), Vector3(6900.0, GROUND + 40.0, at), Kit.M.FAR, {"tint": Color(0.034, 0.038, 0.030), "b": Vector4(float(e[1]), 1.0, 0.0, 0.0)}, {"sides": "t"})
+		at = float(e[0])
 	k.kind = Kit.SOLID
+	# 울타리 바로 뒤의 덤불. 들판의 뒤 끝이 곧은 줄로 보이지 않게 가린다
+	s.trees(-60.0, 1340.0, 373.0, 60.0, 0.66, {"seed": 17, "pines": 0.0, "haze": 0.02, "mist": 10.0})
 	s.trees(-60.0, 1340.0, 340.0, 66.0, 0.765, {"seed": 83, "pines": 0.3, "haze": 0.05, "mist": 38.0})
 	s.trees(-60.0, 1340.0, 308.0, 42.0, 0.86, {"seed": 29, "pines": 0.2, "haze": 0.26, "mist": 20.0})
 	s.trees(-60.0, 1340.0, 288.0, 25.0, 0.93, {"seed": 47, "pines": 0.1, "haze": 0.52, "mist": 20.0})
@@ -270,11 +276,11 @@ func _home() -> void:
 	k.close()
 	# 제어실의 창. 천장 등 두 줄과 배전반의 윗부분이 들여다보인다. 다음 방에서는 이 창으로 이 마당을 내다본다
 	k.card(FRONT - 14.0)
-	k.block(Vector3(PANE.position.x, PANE.position.y, FRONT - 18.0), Vector3(PANE.end.x, PANE.end.y, FRONT - 17.0), Kit.M.GLOW, {"tint": Power.TUBE, "b": Vector4(0.10, 0.0, 0.0, 0.0)})
+	k.block(Vector3(PANE.position.x - 14.0, PANE.position.y - 14.0, FRONT - 18.0), Vector3(PANE.end.x + 14.0, PANE.end.y + 14.0, FRONT - 17.0), Kit.M.GLOW, {"tint": Power.TUBE, "b": Vector4(0.10, 0.0, 0.0, 0.0)})      # 구멍보다 넓어야 비껴 볼 때 뒤가 비치지 않는다
 	for e in [[8.0, 84.0, 9.0], [62.0, 126.0, 15.0]]:
 		k.block(Vector3(PANE.position.x + float(e[0]), PANE.position.y + float(e[2]), FRONT - 17.0), Vector3(PANE.position.x + float(e[1]), PANE.position.y + float(e[2]) + 2.2, FRONT - 16.4), Kit.M.GLOW, {"tint": Power.TUBE, "b": Vector4(1.6, 0.0, 0.0, 0.0)})
-	for e in [[0.0, 38.0, 27.0], [40.0, 66.0, 31.0], [90.0, 132.0, 24.0]]:
-		p.plate(Vector3(PANE.position.x + float(e[0]), PANE.position.y + float(e[2]), FRONT - 16.6), Vector3(PANE.position.x + float(e[1]), PANE.end.y, FRONT - 16.0), Power.MAST * 0.5)
+	for e in [[-14.0, 61.0, 31.0], [66.0, 146.0, 28.0]]:
+		p.plate(Vector3(PANE.position.x + float(e[0]), PANE.position.y + float(e[2]), FRONT - 16.6), Vector3(PANE.position.x + float(e[1]), PANE.end.y + 14.0, FRONT - 16.0), Power.MAST * 0.5)
 	for x in [PANE.position.x, PANE.position.x + 43.0, PANE.position.x + 87.0, PANE.end.x - 3.0]:
 		p.plate(Vector3(float(x), PANE.position.y, FRONT - 15.0), Vector3(float(x) + 3.0, PANE.end.y, FRONT - 11.0), Power.MAST * 0.7)
 	for y in [PANE.position.y, PANE.end.y - 3.0]:
@@ -289,6 +295,14 @@ func _home() -> void:
 	dev.base = floor_
 	dev.group = G.DOOR
 	placed = dev.place(map, ROOM)
+
+# 바닥에 드러난 전선. 몸통 앞의 함에서 내려와 턱을 넘고 방전 구간의 기둥까지 땅을 긴다. 왜 거기서 불꽃이 튀는지 눈으로 따라갈 수 있다
+func _feeds() -> void:
+	for e in [[1259.0, -100.0, 1226.0, 1.0], [2288.0, -102.0, 2180.0, 1.25]]:
+		var x: float = float(e[0])
+		var to: float = float(e[2])
+		w.rod(Vector3(x - 7.0, 552.0, float(e[1])), Vector3(x - 7.0, GROUND - 9.0, float(e[1])), 2.8 * float(e[3]), Color(0.022, 0.023, 0.023), Kit.M.RUBBER)
+		w.lay([Vector3(x - 7.0, GROUND, -66.0), Vector3(x - 12.0, GROUND, -52.0), Vector3(lerpf(x, to, 0.6), GROUND, -37.0), Vector3(to, GROUND, -20.0)], 3.0 * float(e[3]), floor_)
 
 # ── 때와 자국 ────────────────────────────────────────────────
 
@@ -328,10 +342,12 @@ func _lights() -> void:
 	for i in 3:
 		var at: Vector3 = LAMPS[i][0]
 		var top: float = float(FIRE[i][2])
-		p.flood(at, LAMPS[i][1], [Vector2(34.0, 24.0), Vector2(52.0, 34.0), Vector2(46.0, 30.0)][i], float(LAMPS[i][2]), 34.0, 58.0, [G.ONE, G.TWO, G.THREE][i], Power.WHITE, Power.MAST)
+		p.flood(at, LAMPS[i][1], [Vector2(34.0, 24.0), Vector2(52.0, 34.0), Vector2(46.0, 30.0)][i], float(LAMPS[i][2]), [24.0, 34.0, 34.0][i], [43.0, 58.0, 58.0][i], [G.ONE, G.TWO, G.THREE][i], Power.WHITE, Power.MAST)
 		var foot: float = float(FIRE[i][0]) + 12.0
 		w.rod(Vector3(foot, top + 1.0, at.z), Vector3(foot, at.y - 12.0, at.z), 2.4, Power.MAST)
 		w.rod(Vector3(foot, at.y - 12.0, at.z), Vector3(at.x + 12.0, at.y - 12.0, at.z), 2.4, Power.MAST)
+	# 첫째 등에서 옆으로 번지는 몫. 넓은 면에서 나오게 해서 기름통의 그림자가 왼쪽 벽에 또렷이 맺히지 않는다. 또렷하면 사람의 머리와 어깨로 보인다
+	k.rect_light(Vector3(842.0, 318.0, -100.0), Vector3(0.0, 0.0, 96.0), Vector3(0.0, 92.0, 0.0), Vector3(-0.97, 0.24, -0.05).normalized(), Power.WHITE, 8.5, 40.0, 66.0, G.SOFT)
 	# 마지막 발판 밑의 형광등. 방화벽과 시설 본체 사이의 그늘에서 바닥만 밝힌다
 	p.tube(Vector3(3000.0, D[7].z + 20.0, -30.0), 34.0, 60.0, G.HOME, Power.WHITE)
 	st.wall_lamp(Vector3(3408.0, 300.0, FRONT), 40.0, {"power": 420.0, "col": Power.WHITE, "glass": Power.TUBE, "group": G.HOME, "yaw": 20.0, "feed": 30.0, "tint": Power.MAST})

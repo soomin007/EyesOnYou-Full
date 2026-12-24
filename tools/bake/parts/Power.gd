@@ -348,7 +348,7 @@ func radiator(x0: float, x1: float, y0: float, y1: float, z1: float, z0: float, 
 	var tint: Color = o.get("tint", CASE)
 	var n: int = maxi(3, int(roundf((x1 - x0) / float(o.get("pitch", 6.0)))))
 	var d: RandomNumberGenerator = dice(Vector3(x0, y0, z1))
-	k.mass(Vector3(x0, y0, z0), Vector3(x1, y1, z1), {"sides": "lrt"})
+	k.mass(Vector3(x0, y0, z0), Vector3(x1, y1, z1), {"sides": "lrt", "tol": 7.0})      # 핀 사이로 속의 어두운 몸이 보이도록 윗면의 그림이 4px 아래까지 담는다
 	k.block(Vector3(x0 + 0.4, y0 + 4.0, z0), Vector3(x1 - 0.4, y1 - 4.0, z1 - 19.0), Kit.M.PAINT, {"tint": tint * 0.45, "wear": 0.2, "r": 0.4})
 	for i in n + 1:
 		var x: float = lerpf(x0 + 0.9, x1 - 0.9, float(i) / float(n))
@@ -414,7 +414,7 @@ func transformer(x0: float, x1: float, top: float, foot: float, z1: float, z0: f
 	k.card(z1 + 6.0)
 	for e in o.get("ribs", []):
 		k.block(Vector3(float(e) - 3.2, top + 10.0, z1), Vector3(float(e) + 3.2, foot - 26.0, z1 + 6.0), Kit.M.PAINT, {"tint": tint * 0.92, "wear": 0.26, "r": 0.8, "b": Vector4(0.9, 0.0, 0.0, 0.0)})
-	k.block(Vector3(x0 - 5.0, top - 2.0, z1), Vector3(x1 + 5.0, top + 6.0, z1 + 6.0), Kit.M.PAINT, {"tint": tint * 0.24, "wear": 0.3, "r": 0.8, "b": Vector4(0.9, 0.0, 0.0, 0.0)})
+	k.block(Vector3(x0 - 5.0, top - 2.0, z1), Vector3(x1 + 5.0, top + 6.0, z1 + 6.0), Kit.M.PAINT, {"tint": tint * 0.24, "wear": 0.1, "r": 0.8, "b": Vector4(0.9, 0.0, 0.0, 1.0)})      # 밟는 턱으로 보이지 않게 먼지도 앉지 않은 검은 테로 둔다
 	k.block(Vector3(x0 - 3.0, foot - 30.0, z1), Vector3(x1 + 3.0, foot - 20.0, z1 + 6.0), Kit.M.PAINT, {"tint": tint * 0.5, "wear": 0.6, "r": 0.8})
 	var x: float = x0 + 6.0
 	while x < x1:      # 뚜껑의 테를 죈 볼트
