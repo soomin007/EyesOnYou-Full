@@ -12,7 +12,7 @@ const SEED: int = 20261222
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 
 const JOBS: Array = [
-	"title", "title_continue", "title_mode", "title_mode_story", "title_tutor", "title_tutor_story", "title_confirm", "title_patch", "title_language",
+	"title", "title_continue", "title_mode", "title_mode_story", "title_mode_again", "title_confirm", "title_patch", "title_language",
 	"routemap_first", "routemap", "routemap_s2", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
 	"routemap_lure", "routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3",
 	"briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all", "skilltree",
@@ -35,6 +35,7 @@ const JOBS: Array = [
 ]
 
 var _out: String = "user://ui_shots"
+var _out_of_page: Array = []      # 화면 밖으로 나간 판. [나간 거리, 자리]
 var _saved: int = 0
 
 func _ready() -> void:
@@ -205,11 +206,12 @@ const LocLeak = preload("res://tools/LocLeak.gd")
 var _leaks: Dictionary = {}
 
 # UI_CLEAN=1 이면 위쪽의 디버그 표시를 감춘다(소개용 사진).
-# UI_AUDIT=1 이면 화면마다 글의 자리와 색, 제 칸을 넘치거나 단추나 다른 글과 겹친 글, 초점이 닿지 못하는 단추, 그리기 수를 <폴더>/audit/<화면>.json 에 적는다.
+# UI_AUDIT=1 이면 화면마다 글의 자리와 색, 제 칸을 넘치거나 단추나 다른 글과 겹친 글, 화면 밖으로 나간 판, 초점이 닿지 못하는 단추, 그리기 수를 <폴더>/audit/<화면>.json 에 적는다.
 # python tools/ui_audit.py <폴더> 가 사진과 견주어 대비를 재고, 넘친 글을 모아 보여 준다. 다른 말은 EOY_LANG=de 처럼 켠다.
 func _audit(id: String) -> void:
 	var said: Array = []
 	var seats: Array = []
+	_out_of_page.clear()
 	_audit_walk(get_tree().root, said, seats)
 	var now: Control = get_viewport().gui_get_focus_owner()
 	var seen: Dictionary = {}
@@ -236,7 +238,7 @@ func _audit(id: String) -> void:
 	DirAccess.make_dir_recursive_absolute(_out + "/audit")
 	var f: FileAccess = FileAccess.open("%s/audit/%s.json" % [_out, id], FileAccess.WRITE)
 	var draws: int = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
-	f.store_string(JSON.stringify({"draws": draws, "size": [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y], "focus": str(now.get_path()) if now != null else "", "seats": seats.size(), "reach": seen.size(), "lost": lost, "said": said}))
+	f.store_string(JSON.stringify({"draws": draws, "size": [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y], "focus": str(now.get_path()) if now != null else "", "seats": seats.size(), "reach": seen.size(), "lost": lost, "said": said, "out": _out_of_page}))
 	f.close()
 
 func _audit_walk(n: Node, said: Array, seats: Array) -> void:
@@ -254,12 +256,28 @@ func _audit_walk(n: Node, said: Array, seats: Array) -> void:
 			up = up.get_parent()
 		if c.focus_mode == Control.FOCUS_ALL and not (c is BaseButton and (c as BaseButton).disabled) and shade > 0.1:
 			seats.append(c)
+		if (c is PanelContainer or c is BaseButton) and shade > 0.1:
+			_note_out(c)
 		# 글쇠 안내(UiHint)는 글을 스스로 그리므로 색과 크기를 따로 묻는다.
 		if (c is Label or c is Button or c is UiHint) and shade > 0.1 and str(c.get("text")).strip_edges() != "":
 			var col: Color = (c as UiHint).say_col if c is UiHint else c.get_theme_color("font_focus_color" if c is Button and c.has_focus() else "font_color")
 			said.append({"t": c.atr(str(c.get("text"))).left(60), "at": [box.position.x, box.position.y, box.size.x, box.size.y], "px": (c as UiHint).fs if c is UiHint else c.get_theme_font_size("font_size"), "col": [col.r, col.g, col.b, col.a * shade], "who": str(c.get_path()).get_slice("/root/", 1), "over": _spill(c), "node": c})
 	for k in n.get_children():
 		_audit_walk(k, said, seats)
+
+# 화면 밖으로 조금 나간 판이나 단추를 적는다. 글이 길어 판이 늘어나면 글은 판 안에 있으므로 넘친 글로는 잡히지 않는다.
+# 스크롤 안의 것은 잘려 보이는 것이 맞고, 방에 선 물건의 안내는 화면이 움직이면 나갔다 들어오므로 뺀다.
+func _note_out(c: Control) -> void:
+	var up: Node = c.get_parent()
+	while up != null and not up is CanvasLayer and not up is Window:
+		if up is Node2D or (up is Control and (up as Control).clip_contents):
+			return
+		up = up.get_parent()
+	var at: Rect2 = c.get_viewport_transform() * (c.get_global_transform() * Rect2(Vector2.ZERO, c.size))
+	var page: Rect2 = get_viewport().get_final_transform() * get_viewport().get_visible_rect()
+	var far: float = maxf(maxf(page.position.x - at.position.x, page.position.y - at.position.y), maxf(at.end.x - page.end.x, at.end.y - page.end.y))
+	if far > 1.5 and at.intersects(page):
+		_out_of_page.append([far, str(c.get_path()).get_slice("/root/", 1)])
 
 # 글이 실제로 적히는 자리. 단위는 그 칸의 픽셀이다.
 func _ink(c: Control) -> Rect2:
@@ -615,16 +633,17 @@ func _job(id: String) -> void:
 		"title_mode_story":
 			var n: Node = await _title("STATE_MODE")
 			await _press("ui_right")
+			await _press("ui_right")
 			await _frames(40)
 			await _save(id)
 			await _clean(n)
-		"title_tutor", "title_tutor_story":
+		"title_mode_again":
+			GameState.tutorial_done = true        # 튜토리얼을 마친 사람에게는 "바로 시작"을 먼저 권한다
 			var n: Node = await _title("STATE_MODE")
-			n.call("_on_mode_pressed", id == "title_tutor_story")
-			await _frames(50)
+			await _frames(20)
 			await _save(id)
 			await _clean(n)
-			GameState.story_mode = false
+			GameState.tutorial_done = false
 		"routemap_names":
 			await _route_names(id)
 		"routemap_first":

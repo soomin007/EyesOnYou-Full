@@ -104,7 +104,7 @@ func _layout() -> void:
 		v.add_child(pane)
 	else:
 		v.add_child(say)
-	var face: TextureRect = UiKit.face("veil", 76.0 if not tight else 60.0)
+	var face: Control = UiKit.face("veil", 76.0 if not tight else 60.0, "worry")
 	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	say.add_child(face)
 	var talk: VBoxContainer = UiKit.column(UiKit.S1)

@@ -345,6 +345,12 @@ func _check_first_encounter() -> void:
 		GameState.grenadier_intro_seen = true
 		stage_node.call("_show_veil_subtitle", VeilDialogue.get_grenadier_intro(), 4.4)
 	if GameState.mark_enemy_seen(behavior.id):
+		# 정찰병은 보이는 대로 쏘면 되는 적이라 게임을 멈추지 않는다. "바로 시작"을 고른 사람은 첫 방에 들어서고 4초도 안 되어
+		# 읽을 카드를 만나고 있었다(2026-12-24). 대신 VEIL 이 방금 그은 윤곽을 두고 한마디 한다. 윤곽을 긋지 못하는 곳에서는 카드를 띄운다.
+		if behavior.id == "patrol" and not GameState.veil_degraded and not GameState.current_route_challenge:
+			if not shiny and not elite:
+				stage_node.call("_show_veil_subtitle", VeilDialogue.FIRST_PATROL, 5.0)
+			return
 		# 기반 타입 카드 우선 · 같은 조우에서 elite 카드까지 겹치면 과함(다음 조우로 미룸).
 		BestiaryOverlay.show_card(stage_node, behavior.id)
 		return

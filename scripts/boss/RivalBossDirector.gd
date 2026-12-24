@@ -411,7 +411,7 @@ func _rival_intro_cutscene() -> void:
 	# 순차 가동(2026-09-10) · 둘 중 켜진 쪽(빔·접시 회전)만 맞는다 · 꺼진 쪽은 덮개가 닫혀 있다.
 	host._play_story_dialogue([
 		{"who": "rival", "text": first},
-		{"who": "veil", "text": "적은 끝이 없습니다. 다 잡을 생각은 마십시오.\n위층 안테나가 계속 불러들이고 있습니다. 불이 켜진 쪽부터 부수십시오."},
+		{"who": "veil", "mood": "alarm", "text": "적은 끝이 없습니다. 다 잡을 생각은 마십시오.\n위층 안테나가 계속 불러들이고 있습니다. 불이 켜진 쪽부터 부수십시오."},
 	])
 
 func _start_rival_p2() -> void:
@@ -580,7 +580,7 @@ func _rival_p2_cutscene() -> void:
 	# 단어는 실물(제어 코어 · 발판 · 포탄)과 일치 · 컷씬이 끝나는 즉시 첫 마크가 선다.
 	host._play_story_dialogue([
 		{"who": "rival", "text": first},
-		{"who": "veil", "text": "포탑을 돌리는 건 발판 위의 제어 코어 두 개입니다.\n하나를 부수면 그쪽 포탑이 멎습니다.\n포탄이 코어 옆 발판에 떨어지니 오래 서 있지 마십시오."},
+		{"who": "veil", "mood": "alarm", "text": "포탑을 돌리는 건 발판 위의 제어 코어 두 개입니다.\n하나를 부수면 그쪽 포탑이 멎습니다.\n포탄이 코어 옆 발판에 떨어지니 오래 서 있지 마십시오."},
 	])
 
 # P2 제어 코어 격파 → 그 코어가 전원을 대던 같은 쪽 벽 포탑이 죽는다 · 파괴의 보상 즉시 체감.
@@ -799,10 +799,10 @@ func _p3_opening_cutscene() -> void:
 	host._play_story_dialogue([
 		{"who": "rival", "text": confession},
 		# EN: "That screen just now wasn't mine."
-		{"who": "veil", "text": "방금 그 화면은 제가 띄운 것이 아닙니다."},
+		{"who": "veil", "mood": "worry", "text": "방금 그 화면은 제가 띄운 것이 아닙니다."},
 		# EN: "Most of the time that eye's just a picture, and bullets go right through. Shoot when a ring appears
 		#      around it."
-		{"who": "veil", "text": "저 눈은 평소에는 그림이라 총알이 안 맞습니다. 둘레에 고리가 나타나면 쏘십시오."},
+		{"who": "veil", "mood": "alarm", "text": "저 눈은 평소에는 그림이라 총알이 안 맞습니다. 둘레에 고리가 나타나면 쏘십시오."},
 	])
 
 # 재시작·체크포인트 진입용 짧은 창 안내 · 억압(1.4s 컷) 안에 핵심어가 들어가게 짧게.

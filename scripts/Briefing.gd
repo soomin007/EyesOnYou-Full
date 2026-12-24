@@ -17,6 +17,7 @@ var _page: Control = null
 var _plate: PanelContainer = null
 var _pane: VisorPane = null         # VEIL 과 라이벌의 말이 뜨는 바이저 창. 말이 바뀔 때마다 새로 만든다
 var _face: TextureRect = null
+var _live: VeilFace = null
 var _target: PanelContainer = null
 var _tip: Control = null
 var _tip_body: Label = null
@@ -76,7 +77,13 @@ func _build_page() -> void:
 	_page.add_child(stage_label)
 	_plate = UiKit.screen(24.0, 20.0)
 	_page.add_child(_plate)
-	_face = UiKit.face("veil", 132.0) as TextureRect
+	_live = VeilFace.film(self, 132.0)
+	_face = TextureRect.new()
+	_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_face.texture = _live.film_texture()
+	_face.material = VeilFace.plain_film()
 	_page.add_child(_face)
 	speaker_label = UiKit.label("", UiKit.HEAD, UiKit.VEIL, 1)
 	speaker_label.visible = not UiKit.steel()      # 바이저 창에는 이름이 틀의 윗선에 있다
@@ -356,7 +363,8 @@ func _start_line() -> void:
 	else:
 		speaker_label.text = "VEIL"
 		speaker_label.add_theme_color_override("font_color", GameState.veil_tone_color())
-		_face.texture = load("res://assets/portraits/veil.webp") as Texture2D
+		_face.texture = _live.film_texture()
+		_live.speak(true, "worry" if GameState.veil_degraded else "calm")
 	if UiKit.steel():
 		var before: String = "" if _pane == null else str(_pane.get_meta("who"))
 		if _pane != null:
@@ -383,13 +391,13 @@ func _put_text() -> void:
 
 # 정체를 숨긴 목소리와 시야가 무너진 VEIL 은 얼굴이 어긋나 보인다. 장면 대사(StoryDialogue)와 같은 셰이더를 쓴다.
 func _shake_face(on: bool, sp: String) -> void:
-	_face.modulate = Color(1, 1, 1, 0.62 if on and sp == "VEIL" else 1.0)
 	if not on:
-		_face.material = null
+		_face.material = VeilFace.plain_film() if sp == "VEIL" else null
 		return
 	var m := ShaderMaterial.new()
 	m.shader = FACE_SHAKE
 	m.set_shader_parameter("edge_y", 0.12)
+	m.set_shader_parameter("film", 1.0 if sp == "VEIL" else 0.0)
 	m.set_shader_parameter("intensity", 0.55 if sp == "VEIL" else 0.35)
 	m.set_shader_parameter("block_tint", Vector3(0.62, 0.36, 1.0) if sp == "RIVAL" else Vector3(0.30, 0.75, 1.0))
 	_face.material = m
@@ -419,6 +427,7 @@ func _show_all(full: String) -> void:
 	revealed_chars = full.length()
 	text_label.visible_ratio = 1.0
 	done = true
+	_live.speak(false)
 	hint_label.text = _continue_hint()
 	_next.visible = OrientationGuard.is_touch_device()
 

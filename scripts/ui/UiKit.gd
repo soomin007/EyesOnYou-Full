@@ -271,7 +271,9 @@ static func divider(col: Color = EDGE, thick: float = 1.0) -> ColorRect:
 	return r
 
 # 말하는 이의 얼굴. veil, rival_eye, rival_hidden, agent.
-static func face(who: String, s: float) -> Control:
+static func face(who: String, s: float, mood: String = "calm") -> Control:
+	if who == "veil":
+		return VeilFace.bust(s, mood)
 	var t := TextureRect.new()
 	t.texture = load("res://assets/portraits/%s.webp" % who) as Texture2D
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

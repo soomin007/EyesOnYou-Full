@@ -12,6 +12,7 @@ extends Control
 
 const CLOTH: Shader = preload("res://assets/shaders/veil_cloth.gdshader")
 const EYES: Shader = preload("res://assets/shaders/veil_eyes.gdshader")
+const FILM: Shader = preload("res://assets/shaders/portrait_glitch.gdshader")
 const TONE: Color = Color(0.46, 0.86, 1.0)
 
 const GAZE: float = 13.0                  # 눈이 옮겨 가는 빠르기
@@ -19,6 +20,8 @@ const HEAD: float = 4.5                   # 고개가 뒤따르는 빠르기
 const LID_T: float = 0.17                 # 한 번 깜빡이는 시간
 const EYE_AT: Vector3 = Vector3(0.335, 0.06, 0.62)       # 눈의 자리(머리의 반지름이 1)
 const EYE_R: Vector2 = Vector2(0.132, 0.205)
+const TO_TEXT: Vector2 = Vector2(0.34, 0.10)             # 말이 적히는 쪽
+const TO_YOU: Vector2 = Vector2(0.05, 0.03)              # 화면 앞의 요원
 
 # 표정. 눈의 높이, 위 눈꺼풀, 아래 눈꺼풀, 위 눈꺼풀의 기울기(양수면 안쪽이 올라간다), 고개의 갸웃함
 const MOODS: Dictionary = {
@@ -118,11 +121,27 @@ static func small(wide: float) -> VeilFace:
 	f.wide_eyed = 1.18
 	return f
 
+# 판 속의 말 옆에 앉는 상반신. 말이 적히는 오른쪽을 본다.
+static func bust(wide: float, how: String = "calm") -> VeilFace:
+	var f := VeilFace.new()
+	f.custom_minimum_size = Vector2(wide, wide)
+	f.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	f.framed = false
+	f.watch = false
+	f.pose = Vector2(0.42, 0.04)
+	f.mood = how
+	f.threads = clampi(int(wide * 0.62), 26, 90)
+	f.wide_eyed = 1.18 if wide < 80.0 else 1.06
+	f.scale_to = 0.29
+	f.lift = 0.45
+	return f
+
 # 대화창의 큰 초상. 얼굴을 따로 찍어 그림으로 돌려준다. 초상의 글리치 셰이더(portrait_glitch)가 그림을 받기 때문이다.
-# 두 배로 찍어 줄여 쓰므로 가장자리가 매끈하다. 색에 알파가 곱해져 있으니 셰이더의 film 을 1 로 둔다.
+# 두 배로 찍어 줄여 쓰므로 가장자리가 매끈하다. 색에 알파가 곱해져 있으니 셰이더의 film 을 1 로 두고, 셰이더가 없으면 plain_film() 을 단다.
 static func film(host: Node, wide: float) -> VeilFace:
 	var view := SubViewport.new()
-	view.size = Vector2i(int(wide * 2.0), int(wide * 2.0))
+	var k: float = 1.4 if OrientationGuard.is_touch_device() else 2.0
+	view.size = Vector2i(int(wide * k), int(wide * k))
 	view.transparent_bg = true
 	view.disable_3d = true
 	view.gui_disable_input = true
@@ -131,13 +150,30 @@ static func film(host: Node, wide: float) -> VeilFace:
 	var f := VeilFace.new()
 	f.framed = false
 	f.watch = false
-	f.pose = Vector2(0.34, 0.10)      # 말이 적히는 오른쪽을 본다
-	f.threads = 176
+	f.pose = TO_TEXT
+	f.threads = clampi(int(wide * 0.42), 60, 176)
 	f.scale_to = 0.27
 	f.lift = 0.45
 	f.size = Vector2(view.size)
 	view.add_child(f)
 	return f
+
+func film_texture() -> Texture2D:
+	return (get_parent() as SubViewport).get_texture()
+
+# 찍은 그림을 그대로 보이는 재질. 어긋나거나 갈라지지 않는다.
+static func plain_film() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = FILM
+	m.set_shader_parameter("film", 1.0)
+	m.set_shader_parameter("intensity", 0.0)
+	return m
+
+# 말하는 동안에는 글 쪽을, 말을 마치면 요원을 본다.
+func speak(talking: bool, how: String = "") -> void:
+	pose = TO_TEXT if talking else TO_YOU
+	if how != "":
+		mood = how
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

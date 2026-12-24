@@ -3,8 +3,8 @@ extends PanelContainer
 
 # 요원의 바이저에 뜨는 말의 창. 판이 아니라 빛이라서 테두리가 없고 가장자리가 흐려진다.
 # VEIL 이 적을 짚을 때 쓰는 네 귀퉁이 조준틀(VeilSight)이 바깥에서 조여들어 자리를 잡고, 그 속에 어두운 띠와 아주 옅은 점 격자만 깐다.
-# 말하는 이의 이름은 작은 얼굴과 함께 윗선이 끊긴 자리에 앉는다. VEIL 은 화면 귀퉁이의 얼굴(VeilFace)과 같은 두건이고,
-# 눈동자는 라이벌만의 것이다.
+# 말하는 이의 이름은 윗선이 끊긴 자리에 앉는다. 이름을 다는 창에는 늘 큰 얼굴이 곁에 있으므로 이름만 적는다.
+# 얼굴이 없는 자막과 말줄(TalkLine)에는 이름 앞에 작은 얼굴(Badge)을 둔다. 눈동자는 라이벌만의 것이다.
 # 바이저가 둥글어 위아래의 가는 선이 조금 휜다. 글은 휘지도 흔들리지도 않는다.
 # 라이벌이 말하면 같은 화면을 빼앗긴 것이다. 보라색이고 귀퉁이 하나가 어긋나 있다.
 
@@ -23,7 +23,7 @@ var fill: float = 0.88
 var arm: float = 1.0              # 조준틀의 크기. 다른 판 안에 얹는 작은 창은 줄인다
 var over: float = 12.0            # 띠가 조준틀 바깥으로 넘치는 폭. 윗선에 걸친 이름도 이 어두운 띠 위에 놓인다
 var body: VBoxContainer = null    # 내용은 여기에 얹는다
-var _head: HBoxContainer = null   # 얼굴과 이름
+var _head: HBoxContainer = null   # 이름
 var _pad: float = 0.0
 var _wide: float = 0.0            # 조준틀이 아직 벌어져 있는 거리
 var _show: float = 1.0
@@ -62,7 +62,6 @@ func _name(who: String) -> void:
 	at.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
 	add_child(at)
 	_head = UiKit.row(9)
-	_head.add_child(Badge.new(tone, 26.0, stolen))
 	_head.add_child(UiKit.label(who, UiKit.BODY, tone, 1))
 	at.add_child(_head)
 	var seat: Callable = func() -> void:
