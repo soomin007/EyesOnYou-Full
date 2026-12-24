@@ -90,7 +90,7 @@ func _ready() -> void:
 	# 가드(스토리/연습장/막 경계 아님)는 함수 안에서. 완주(record_ending) 시 확정 승격.
 	GameState.save_act_snapshot()
 	pool = RouteData.get_route_pool_for_stage(GameState.current_stage, GameState.route_history)
-	var rec: Dictionary = RouteData.choose_veil_recommendation_with_reason(pool)
+	var rec: Dictionary = RouteData.choose_veil_recommendation_with_reason(pool, MapData.first_dark(pool, GameState.route_history))
 	recommended_id = str(rec.get("id", ""))
 	recommended_reason = str(rec.get("reason", ""))
 	_setup_rival_lure()

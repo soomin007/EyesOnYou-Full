@@ -3401,7 +3401,8 @@ func _veil_reason_case() -> void:
 					var pool: Array = RouteData.get_route_pool_for_stage(s, GameState.route_history)
 					var mark: int = randi()
 					seed(mark)
-					var rec: Dictionary = RouteData.choose_veil_recommendation_with_reason(pool)
+					var dark: String = MapData.first_dark(pool, GameState.route_history)
+					var rec: Dictionary = RouteData.choose_veil_recommendation_with_reason(pool, dark)
 					var after: int = randi()
 					seed(mark)
 					if pool.size() > 1:
@@ -3409,7 +3410,7 @@ func _veil_reason_case() -> void:
 					greedy += 0 if randi() == after else 1
 					var said: String = str(rec["reason"])
 					heard[said] = true
-					if not _reason_holds(said, str(rec["id"]), pool, gains):
+					if not _reason_holds(said, str(rec["id"]), pool, gains, dark):
 						bad["STAGE %d %s [%s]" % [s + 1, said, ", ".join(pool.map(_worth))]] = true
 					GameState.route_history.append(str((pool[randi() % pool.size()] as Dictionary)["id"]))
 					GameState.current_route_id = str(GameState.route_history[-1])
@@ -3504,7 +3505,7 @@ func _clear_gains() -> Dictionary:
 	return gains
 
 # 그 까닭이 이 카드들 앞에서 맞는 말인가. 고를 것이 없으면 까닭도 없어야 한다.
-func _reason_holds(said: String, id: String, pool: Array, gains: Dictionary) -> bool:
+func _reason_holds(said: String, id: String, pool: Array, gains: Dictionary, dark: String) -> bool:
 	if said == "" or pool.size() == 1:
 		return said == "" and pool.size() == 1
 	var risks: Array = []                         # 카드에 적힌 위험. 숨은 방은 물음표다
@@ -3527,8 +3528,11 @@ func _reason_holds(said: String, id: String, pool: Array, gains: Dictionary) -> 
 		"skilled": differ and risk == risks.max() and pays,      # 이 까닭은 모두 쉬운 길보다 경험치를 더 받는다고 말한다
 		"steady": differ and risk == 2,
 		"record": hurt and gain == "record",
+		"dark": id == dark and MapData.is_dark(id) and not GameState.route_history.any(func(past: Variant) -> bool: return MapData.is_dark(str(past))),
 		"pay_" + gain: true,
 	}
+	if dark != "" and not said in RouteData.REC_REASON["dark"] + RouteData.REC_REASON_WARM["dark"]:
+		return false                              # 처음 만나는 불 꺼진 방이 있으면 그 길을 그 까닭으로 권한다
 	for table in [RouteData.REC_REASON, RouteData.REC_REASON_WARM]:
 		for key in table:
 			if said in table[key] and bool(fits.get(key, false)):
