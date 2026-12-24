@@ -101,6 +101,7 @@ PAGES: dict[str, tuple[int, tuple[float, float], list[dict]]] = {
     "end_leave_hi": (16, (700.0, 360.0), [
         {"name": "near", "box": ALL, "scale": 1.5, "spp": 96, "see": ["near", "who"], "lights": LAMP | SKY, "who": 1, "near": 1240.0, "far": 3000.0},
         {"name": "eye", "box": [340, 100, 480, 460], "scale": 0.75, "spp": 128, "see": ["near"], "lights": EYE, "near": 1240.0},
+        {"name": "lamp", "box": [600, 100, 230, 190], "scale": 0.75, "spp": 128, "see": ["near"], "lights": EYE2, "near": 1240.0},
         {"name": "ray", "box": [420, 130, 760, 460], "scale": 0.5, "spp": 256, "see": ["near", "who"], "lights": LAMP, "who": 1, "near": 1240.0, "far": 800.0, "fog": 0.0014, "fog_lights": LAMP, "room": FULL, "air": True},
     ]),
     "end_leave_lo": (17, (700.0, 360.0), [
@@ -151,10 +152,12 @@ def band(r: Raw, top: float = 46.0, foot: float = 60.0) -> np.ndarray:
     return (ramp(y - r.y, 0.0, top) * ramp(r.y + r.h / r.scale - y, 0.0, foot))[..., None]
 
 
-def eyes(name: str, under: np.ndarray, base: Raw, look: dict, gain: float = 1.0) -> Pic:
-    """VEIL 의 두 눈에서 새어 둘레에 닿은 빛. 아주 천천히 숨을 쉰다"""
+def eyes(name: str, under: np.ndarray, base: Raw, look: dict, gain: float = 1.0, bloom: float = 0.0) -> Pic:
+    """VEIL 의 두 눈에서 새어 둘레에 닿은 빛. 아주 천천히 숨을 쉰다. bloom 은 눈 둘레의 공기에 번지는 몫"""
     r = Raw(name, "eye")
     c = cv2.GaussianBlur(r.c * r.al, (0, 0), 0.7) * gain
+    if bloom > 0.0:
+        c = c + sum(cv2.GaussianBlur(np.minimum(c, 1.6), (0, 0), s * r.scale) * w for s, w in ((9.0, 0.50), (26.0, 0.62), (60.0, 0.50))) * bloom
     x, y = r.grid()
     edge = ramp(x - r.x, 0.0, 50.0) * ramp(r.x + r.w / r.scale - x, 0.0, 50.0) * ramp(y - r.y, 0.0, 40.0) * ramp(r.y + r.h / r.scale - y, 0.0, 40.0)
     return Pic("eye", r, over_light(c, base.onto(r, under), look) * edge[..., None], None, "near", "light", 85, wave=[0.88, 0.12, 1.9, 0.0])
@@ -296,7 +299,7 @@ def conceal_hi() -> list[Pic]:
 def conceal_lo() -> list[Pic]:
     look = {**NIGHT, "exposure": 1.95, "halo": 0.15}
     far, near, cone = (Raw("end_conceal_lo", n) for n in ("far", "near", "cone"))
-    return [beyond(far, look), ahead("near", near, look, far, cone), eyes("end_conceal_lo", near.c * near.al, near, look)]
+    return [beyond(far, look), ahead("near", near, look, far, cone), eyes("end_conceal_lo", near.c * near.al, near, look, 0.07, 0.7)]
 
 
 def outside(x: float, y: float, w: float, h: float, scale: float = 1.0) -> Raw:
@@ -310,17 +313,18 @@ def outside(x: float, y: float, w: float, h: float, scale: float = 1.0) -> Raw:
 
 def leave_hi() -> list[Pic]:
     look = {**NIGHT, "exposure": 1.95, "halo": 0.16}
-    near, ray = (Raw("end_leave_hi", n) for n in ("near", "ray"))
+    near, ray, lamp = (Raw("end_leave_hi", n) for n in ("near", "ray", "lamp"))
     sky = outside(852.0, 140.0, 232.0, 344.0, 1.5)
     sky.c = morning(sky, 360.0, 880.0, 1056.0)
-    return [Pic("far", sky, bake.tone(sky.c, look), None, "far", quality=88), ahead("near", near, look, sky, ray), eyes("end_leave_hi", near.c * near.al, near, look, 1.6)]
+    return [Pic("far", sky, bake.tone(sky.c, look), None, "far", quality=88), ahead("near", near, look, sky, ray, 0.55), eyes("end_leave_hi", near.c * near.al, near, look, 0.035, 1.0),
+            Pic("lamp", lamp, over_light(lamp.c * lamp.al, near.onto(lamp, near.c * near.al), look), None, "near", "light", 85)]      # 배웅하는 카메라의 표시등
 
 
 def leave_lo() -> list[Pic]:
     look = {**NIGHT, "exposure": 1.95, "halo": 0.14}
     near = Raw("end_leave_lo", "near")
     c = near.c * near.al
-    glow = eyes("end_leave_lo", c, near, look, 2.6)
+    glow = eyes("end_leave_lo", c, near, look, 0.05, 1.2)
     glow.more["wave"] = [0.76, 0.24, 1.25, 0.0]
     return [Pic("near", near, bake.tone(c + glare(c, near.scale, look), look), None, "near", quality=85), glow]
 

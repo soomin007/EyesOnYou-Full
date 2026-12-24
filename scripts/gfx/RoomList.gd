@@ -85,13 +85,13 @@ const FILES: Dictionary = {
 	"story/disposal_extract": [92410, "d09d4c15"],
 	"story/disposal_leave": [36396, "7e954d51"],
 	"story/end_conceal_hi": [180838, "fa970a79"],
-	"story/end_conceal_lo": [78874, "bb2db158"],
+	"story/end_conceal_lo": [78996, "f8da1757"],
 	"story/end_destroy_hi": [118176, "a8807268"],
 	"story/end_destroy_lo": [109298, "10b32c33"],
 	"story/end_extract_hi": [83914, "d54d6618"],
 	"story/end_extract_lo": [70728, "696c4c01"],
-	"story/end_leave_hi": [96630, "8ee45c91"],
-	"story/end_leave_lo": [44364, "577947fb"],
+	"story/end_leave_hi": [99382, "a6ec302b"],
+	"story/end_leave_lo": [45050, "39837652"],
 	"story/end_truth": [129716, "26421271"],
 }
 

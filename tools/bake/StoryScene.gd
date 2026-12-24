@@ -910,6 +910,7 @@ func _bus_stop() -> void:
 	big = 9.6 / 192.0
 	org = _on_body(Vector3(10.0, -28.5, 0.0))
 	_as("near", _drive.bind(0.9, 0.0))
+	k.ball_light(org + turn * Vector3(0.0, -1.0, 9.0), 1.6, CYAN, 90.0, G.EYE)
 	_as("near", func() -> void: k.put(Kit.S.PLATES, org + turn * Vector3(0.0, 4.1, -1.2), Vector3(5.6, 2.4, 1.9), Kit.M.TARP, {"quat": turn.get_rotation_quaternion(), "tint": WEAVE * 0.42, "r": 1.5, "a": Vector4(4.805, 0.0, 0.0, 0.0)}))
 	k.rect_light(Vector3(794.0, land - 79.6, 852.0), Vector3(40.0, 0.0, 0.0), Vector3(0.0, 0.0, 4.6), Vector3(0.0, 1.0, 0.12), Color(0.84, 0.94, 1.0), 26.0, 62.0, 88.0, G.LAMP)
 	_fill(0.045, Color(0.58, 0.74, 1.0))
@@ -981,6 +982,7 @@ func _last_hall(open: bool) -> void:
 	turn = Basis(Vector3.UP, deg_to_rad(12.0))
 	org = foot + Vector3(0.0, -33.4 - 58.0 * big, 3.5)
 	_as("near", _drive.bind(1.0 if open else 0.75, 0.0))
+	k.ball_light(org + turn * Vector3(0.0, -1.5, 15.0), 2.4, CYAN, 340.0, G.EYE)      # 두 눈의 빛이 받침대와 앞의 바닥에 닿는다
 	_as("near", func() -> void: k.block(Vector3(-1000.0, land - 214.0, DOOR_Z - 30.0), Vector3(2400.0, land - 190.0, 3200.0), Kit.M.PLAIN, {"tint": COLD * 0.3, "r": 0.0}))      # 천장. 화면에는 들지 않지만 지붕 위로 넘어오는 빛을 막는다
 	_fill(0.24 if open else 0.78, Color(0.62, 0.76, 1.0), Vector3(-0.30, -0.08 if open else -0.22, 1.0))
 	if open:
@@ -1059,7 +1061,7 @@ func _hall_things(open: bool) -> void:
 		k.kind = Kit.LENS
 		k.put(Kit.S.BALL, at_ + q * Vector3(1.7, 1.2, 5.3), Vector3(0.62, 0.62, 0.5), Kit.M.LAMP, {"tint": CYAN, "b": Vector4(7.0, 0.0, 0.0, 0.0)})
 		k.kind = keep
-		k.ball_light(at_ + q * Vector3(1.7, 1.2, 7.2), 0.6, CYAN, 30.0, G.EYE)
+		k.ball_light(at_ + q * Vector3(1.7, 1.2, 7.2), 0.6, CYAN, 30.0, G.EYE2)
 
 # ── 진실. 장막 ────────────────────────────────────────────
 # 천장에서 내려온 수백 가닥의 광섬유가 가운데로 모여 두건의 꼴이 되고, 그 속의 어둠에서 세로로 긴 두 눈이 내려다본다.
