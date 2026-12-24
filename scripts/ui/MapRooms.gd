@@ -76,6 +76,7 @@ var met: Color
 var lamp: Color
 var dark: bool = false                  # 불이 꺼진 방인가
 var edges: Array[PackedVector2Array] = []   # 불이 꺼진 방에서 VEIL 이 따라 그을 윤곽
+var alight: Array[Callable] = []        # 불이 꺼진 방에서도 켜져 있는 것. 어둠을 덮은 다음에 그린다
 
 func _init(painter: MeshPainter, r: RandomNumberGenerator) -> void:
 	p = painter
@@ -160,6 +161,8 @@ func _edge(at: Vector2, s: float, pts: PackedVector2Array, wide: float = 0.0) ->
 
 func _veil_lines() -> void:
 	p.rect(0.0, 0.0, w, h, UNLIT)
+	for g in alight:
+		g.call()
 	p.begin_light()
 	p.rect(0.0, f - 0.4, w, 1.6, VEIL_LINE)
 	for e in edges:
@@ -478,9 +481,18 @@ func _server_hall() -> void:
 		_put(x, f, 0.44, func() -> void: BackdropProps.server_rack(p, 0.0, 0.0, 48.0, 196.0, met.darkened(0.10), [lamp], rng, 0.6))
 	_put(0.0, 44.0, 0.40, func() -> void: MachineProps.catwalk(p, 0.0, 0.0, w / 0.40, met.lightened(0.05), 0.0, true))
 
+# 불이 꺼진 첫 칸에서는 감시 화면만 켜져 있고, 속이 빈 윤곽 둘이 서 있다.
 func _control_corridor() -> void:
-	_put(24.0, 14.0, 0.44, func() -> void: MachineProps.monitor_wall(p, 0.0, 0.0, 280.0, 108.0, lamp, met, rng, 0.9))
+	var screens := func() -> void: _put(24.0, 14.0, 0.44, func() -> void: MachineProps.monitor_wall(p, 0.0, 0.0, 280.0, 108.0, lamp, met, rng, 0.9))
+	if dark:
+		alight.append(screens)
+	else:
+		screens.call()
 	_put(48.0, f, 0.42, func() -> void: MachineProps.console(p, 0.0, 0.0, 180.0, met, lamp, rng, 0.8))
+	_edge(Vector2(48.0, f), 0.42, PackedVector2Array([Vector2(4, 0), Vector2(4, -42), Vector2(0, -42), Vector2(12, -66), Vector2(168, -66), Vector2(180, -42), Vector2(176, -42), Vector2(176, 0)]))
+	for x in [188.0, 232.0]:
+		_edge(Vector2(float(x), f), 0.58, PackedVector2Array([Vector2(-10, 0), Vector2(-6, -16), Vector2(-7, -24), Vector2(-11, -28), Vector2(-9, -39), Vector2(-4, -42), Vector2(-6, -47), Vector2(-3, -53), Vector2(4, -53),
+			Vector2(7, -48), Vector2(5, -42), Vector2(9, -38), Vector2(10, -30), Vector2(22, -30), Vector2(22, -26), Vector2(8, -22), Vector2(7, -16), Vector2(11, 0), Vector2(5, 0), Vector2(1, -13), Vector2(-4, 0), Vector2(-10, 0)]))
 	p.rect_v(178.0, 18.0, 104.0, 44.0, lo.darkened(0.45), lo.darkened(0.20))
 	p.rect(176.0, 16.0, 108.0, 2.4, met.lightened(0.12))
 	p.rect(176.0, 62.0, 108.0, 2.4, met.lightened(0.02))
