@@ -128,6 +128,8 @@ placed = dev.place(map, "back_alley_0")     # rig() 의 devices 에 placed 와 "
 
 방만의 움직이는 것(승강기, 평형추, 도르래)은 `k.sprite`에 이름을 적고 짓는다. `spots()`에 원점과 다니는 자리를, `rig()`의 `moves`에 움직이는 법을 적는다. 본보기는 `freight_lift_0.gd`다. 한자리에서 도는 것은 `moves`에 `spin`(초마다 도는 각도, 라디안)을 적고, 날개는 둘레의 그늘이 함께 돌지 않게 빛을 고르게 받는 등 묶음 하나로만 굽는다. 본보기는 `cooling_0.gd`의 송풍기다.
 
+연출 코드가 움직이는 물건(격납고의 등장 장면에서 갈라지는 덧문)은 방에 놓지 않고 코드에 넘긴다. `k.sprite`에 이름을 적어 짓고 `rig()`의 `loose`에 그 이름을 적으면, 게임은 그 그림을 방에 붙이지 않고 `BakedRoom.live.loose("이름")`을 부른 코드에 노드로 준다. 구운 방이 아니면 `null`이 돌아오므로 그때는 예전 그림을 만든다. 노드의 `modulate` 알파로 흐려지게 할 수 있다. 본보기는 `lab_0.gd`의 덧문과 `scripts/boss/SentinelDirector.gd`의 `shutter_panel`이다. 이런 그림은 불이 꺼진 장면에 나오는 때가 많으므로, 방의 빛이 아니라 그 장면의 어둠에 맞춘 약한 등 하나로 따로 비춰 굽는다.
+
 ### 3.8 뼈대
 
 화물 승강기의 둘째와 셋째 방, 지하철 승강장에서 시험한 코드다. 위의 설명과 `MapData.room`의 인자만 바꾸면 바로 구워진다. 빛의 색과 밝기는 `<방>.look.json`에 적고, 없으면 견본 방의 것을 베껴 시작한다.
@@ -294,8 +296,8 @@ func build(kit: RefCounted) -> void:
 | 3 | `datacenter_0` (싸움터) | 1920 x 900 | 예전 그림 |
 | 3 | `server_hall_0`, `server_hall_1`, `server_hall_2` | 2400, 4800, 2600 x 720 | 예전 그림 |
 | 3 | `control_corridor_0`, `control_corridor_1`, `control_corridor_2` | 2400, 4400, 2800 x 720 | 새 그림 |
-| 3 | `lab_0` (싸움터) | 2200 x 1300 | 예전 그림(뼈대 있음) |
-| 3 | `hidden_0` | 4400 x 720 | 예전 그림 |
+| 3 | `lab_0` (싸움터) | 2200 x 1300 | 새 그림 |
+| 3 | `hidden_0` | 4400 x 720 | 새 그림 |
 | 4 | `scanner_sweep_0` | 6600 x 720 | 예전 그림 |
 | 4 | `freight_lift_0` | 2600 x 720 | 새 그림(견본, 짚은 곳을 고쳤고 다시 볼 차례) |
 | 4 | `freight_lift_1`, `freight_lift_2` | 3000, 3000 x 720 | 예전 그림 |

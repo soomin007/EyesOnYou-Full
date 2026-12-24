@@ -28,6 +28,7 @@ var _skins: Dictionary = {}            # 판 이름 → ShaderMaterial
 var _slots: Dictionary = {}            # 이동 발판의 그림 이름 → [[덩어리, z], ...]
 var _hosts: Array[Node2D] = []         # 그림을 붙인 이동 발판. 방에 놓인 차례다
 var _moves: Array = []                 # [노드, 움직이는 법]
+var _loose: Dictionary = {}            # 방에 놓지 않은 그림의 이름 → [덩어리, ...]. loose() 로 꺼낸다
 var _age: float = 0.0
 var _floor: Array[ShaderMaterial] = [] # 바닥이 든 판. 인물과 이동 발판의 그림자를 받는다
 var _size: Dictionary = {}             # 노드마다 재어 둔 [반너비, 발까지의 높이]
@@ -84,7 +85,7 @@ func _mount() -> void:
 	var hosts: Array = _rig.get("hosts", [])
 	var last: int = -1
 	for i in draw.size():
-		if not hosts.has(str(draw[i]["sprite"])) and not draw[i].has("front"):
+		if not hosts.has(str(draw[i]["sprite"])) and not draw[i].has("front") and not (_rig.get("loose", []) as Array).has(str(draw[i]["sprite"])):
 			last = i
 	var z: int = BOTTOM
 	var lifted: bool = false           # 바로 앞의 덩어리가 발판의 것이었는가
@@ -102,6 +103,11 @@ func _mount() -> void:
 			if not _slots.has(who):
 				_slots[who] = []
 			(_slots[who] as Array).append([e, z if i < last else ON_HOST])
+			continue
+		if (_rig.get("loose", []) as Array).has(who):
+			if not _loose.has(who):
+				_loose[who] = []
+			(_loose[who] as Array).append(e)
 			continue
 		if lifted:
 			z += 1
@@ -264,6 +270,20 @@ func mover(host: Node2D) -> Node2D:
 		n.add_child(m)
 	host.add_child(n)
 	_hosts.append(host)
+	return n
+
+# 방에 놓지 않고 구워만 둔 그림 하나를 꺼낸다. 이름은 방 파일의 rig()["loose"] 에 적는다. 보스가 나올 때 화면을 덮었다가 갈라지는 덧문처럼 연출이 제자리에 놓는 것에 쓴다.
+# 화면에 바로 얹는 것이므로 배경처럼 가라앉히지 않는다. 그 이름의 그림이 없는 방이면 null 이다.
+func loose(who: String) -> Node2D:
+	if not _loose.has(who):
+		return null
+	var n := Node2D.new()
+	n.name = "Baked_%s" % who
+	for v in _loose[who]:
+		var m: MeshInstance2D = _part(v, 0)
+		m.material = m.material.duplicate() as Material
+		(m.material as ShaderMaterial).set_shader_parameter("calm", 0.0)
+		n.add_child(m)
 	return n
 
 # 나가는 문은 벽과 함께 구웠다. 표지의 글자만 말에 따라 바뀌므로 여기서 쓴다.
