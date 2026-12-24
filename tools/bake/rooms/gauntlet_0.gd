@@ -56,7 +56,7 @@ func setting() -> Dictionary:
 func zones() -> Dictionary:
 	return {
 		"far": {"scale": 1.0, "spp": 96, "together": 0.010, "fog": 0.00030},
-		"mid": {"scale": 1.2, "spp": 80, "together": 0.006},
+		"mid": {"scale": 1.2, "spp": 80, "together": 0.0035},
 		"near": {"scale": 1.55, "spp": 90},
 		"low": {"scale": 1.0, "spp": 80},
 	}
@@ -102,7 +102,7 @@ func _hide(tint: float = 1.0, seed_: int = 21) -> Dictionary:
 # ── 껍데기 ────────────────────────────────────────────────
 
 func _floor() -> void:
-	ground = p.ground(map, A, EDGE, {"drain": false, "top": {"mat": Kit.M.STEEL, "tint": Armor.PLATE * 1.7, "b": Vector4(-0.9, 0.0, 0.0, 0.0), "seed": 9, "takes": true}})
+	ground = p.ground(map, A, EDGE, {"drain": false, "top": {"mat": Kit.M.STEEL, "tint": Color(0.196, 0.246, 0.226), "b": Vector4(-0.9, 0.0, 0.0, 0.0), "seed": 9, "takes": true}})
 	c.deckplates(ground, map, A, EDGE, [64.0, 300.0, 676.0, 902.0, 1244.0, 1410.0, 1690.0, 1874.0, 2190.0, 2366.0], [-170.0, -372.0])
 
 func _walls() -> void:
@@ -162,7 +162,7 @@ func _plates() -> void:
 func _door() -> void:
 	_in("near")
 	var way := Vector2(cos(deg_to_rad(SWING)), sin(deg_to_rad(SWING)))
-	c.leaf(HINGE, way, LEAF, TOP + 4.0, foot - 5.0, 64.0, PINS)
+	c.leaf(HINGE, way, LEAF, TOP + 4.0, foot - 5.0, 64.0, PINS, {"eye": 780.0})
 	for y in [200.0, 366.0, 528.0]:
 		c.knuckle(Vector3(HINGE.x + 5.0, float(y), HINGE.y + 14.0), 15.0, 25.0, Armor.PLATE * 1.1)
 	c.quadrant(ground, HINGE, LEAF - 14.0, 8.0, SWING - 3.0, gy)
@@ -185,11 +185,11 @@ func _belt() -> void:
 	# 벽 뒤의 통로. 벽마다 그 뒤가 좁은 통로이고 탄띠는 그 속을 지난다
 	for e in [[660.0, 1260.0, B - 150.0], [1240.0, 1910.0, C - 118.0], [1890.0, END + 40.0, D - 118.0]]:
 		k.solid(Vector3(float(e[0]), 240.0, float(e[2]) - 20.0), Vector3(float(e[1]), 470.0, float(e[2])), Kit.M.PLAIN, _hide(1.4))
-	for e in [[0, B - 82.0, 0.0], [1, C - 78.0, 1.6], [2, D - 78.0, 3.1]]:
+	for e in [[0, B - 112.0, 0.0], [1, C - 92.0, 1.6], [2, D - 92.0, 3.1]]:
 		var g: Rect2 = SLOTS[int(e[0])]
 		var z: float = float(e[1])
-		var from: float = g.position.x - 46.0
-		var to: float = g.end.x + 46.0
+		var from: float = g.position.x - 110.0      # 비스듬히 들여다볼 때 띠의 끝이 보이지 않게 틈보다 길게 놓는다
+		var to: float = g.end.x + 110.0
 		var line: Callable = func(x: float) -> float: return g.position.y + 38.0 + sin(x * 0.021 + float(e[2])) * 5.0
 		c.rounds(from, to, line, z)
 		k.card(z + 8.0)      # 띠를 잡아 주는 위의 레일
@@ -234,12 +234,12 @@ func _lights() -> void:
 	c.guide(470.0, FAR + 8.0, 70.0, 100.0, {"group": G.HALL})
 	c.guide_side(300.0, -800.0, 60.0, 70.0, {"group": G.HALL})
 	_in("near")
-	k.rect_light(Vector3(520.0, 520.0, -430.0), Vector3(40.0, 0.0, 40.0), Vector3(0.0, 40.0, 0.0), Vector3(-0.86, -0.34, 0.38), Armor.WHITE, 5.0, 40.0, 70.0, G.WASH)      # 앞방에서 새어 나와 열린 문짝의 안쪽을 비추는 빛
+	k.rect_light(Vector3(520.0, 520.0, -430.0), Vector3(40.0, 0.0, 40.0), Vector3(0.0, 40.0, 0.0), Vector3(-0.86, -0.34, 0.38), Armor.WHITE, 9.0, 40.0, 70.0, G.WASH)      # 앞방에서 새어 나와 열린 문짝의 안쪽을 비추는 빛
 	# 탄띠가 지나는 통로의 등
 	_in("mid")
-	for e in [[SLOTS[0], B - 60.0, 60.0], [SLOTS[1], C - 60.0, 44.0], [SLOTS[2], D - 60.0, 36.0]]:
+	for e in [[SLOTS[0], B - 60.0, 24.0], [SLOTS[1], C - 60.0, 19.0], [SLOTS[2], D - 60.0, 16.0]]:
 		var g: Rect2 = e[0]
-		k.rect_light(Vector3(g.get_center().x + 14.0, g.position.y - 34.0, float(e[1]) + 10.0), Vector3(g.size.x * 0.4, 0.0, 0.0), Vector3(0.0, 0.0, 5.0), Vector3(0.0, 1.0, -0.35), Armor.WHITE, float(e[2]), 60.0, 88.0, G.SLOT)
+		k.rect_light(Vector3(g.get_center().x + 14.0, g.position.y - 22.0, float(e[1]) + 14.0), Vector3(g.size.x * 0.5, 0.0, 0.0), Vector3(0.0, 0.0, 5.0), Vector3(0.0, 0.72, -0.70), Armor.WHITE, float(e[2]), 60.0, 88.0, G.SLOT)
 	_in("near")
 	# 바닥에 떨어진 빛이 벽과 천장으로 되비치는 몫. 등 가까이만 타고 위가 꺼지지 않게 넓게 올려 보낸다
 	for e in [[330.0, -330.0, 200.0, 0.4], [940.0, -290.0, 210.0, 0.8], [1570.0, -190.0, 240.0, 0.8], [2180.0, -90.0, 200.0, 0.7]]:
