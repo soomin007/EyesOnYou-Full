@@ -46,8 +46,13 @@ VEIL 은 요원이 볼 수 없는 것을 본다. 그래서 함께 있으면 할 
    (2026-12-24 사용자가 좋다고 했다. 변전소 셋째 방은 만들었고, 규칙은 5절에 있다)
 2. **등 뒤의 눈.** 늘 떠 있는 화살표를 없애고, 화면 밖의 적이 쏘려는 순간에만 그 방향을 요원 곁에 짧게 켜고 말로 알린다. (사용자 결정을 기다린다)
 3. **지켜본 티.** 방금 한 일에 맞는 말을 고른다. 전파 방해 장치를 부수면 시야가 돌아오면서 둘레의 적이 한꺼번에 드러난다. (사용자 결정을 기다린다)
+4. **배운 것을 써먹기.** 3막의 방 하나에서는 VEIL 이 스스로 불을 끈다. 변전소에서 차단기를 내려 본 요원이라면 그때 배웠다고 말하고 끈다.
+   첫 현장에 나온 AI 가 요원에게서 배우고 있다는 것을 말이 아니라 하는 일로 보여 준다. BioShock Infinite 의 엘리자베스는 늘 돕지 않고
+   [결정적인 때에 나서며](https://news.softpedia.com/news/BioShock-Infinite-s-Elizabeth-Was-a-Challenge-to-Create-Says-Ken-Levine-340869.shtml),
+   나설 때는 [이름을 부르거나 몸짓을 크게 해서](https://news.softpedia.com/news/BioShock-Infinite-Used-Theater-Techniques-to-Make-Elizabeth-Believable-Says-Programmer-433140.shtml)
+   눈길을 끈다. 우리도 불을 끄기 전에 VEIL 이 먼저 말하고, 얼굴이 배전반 쪽을 본다. (사용자 결정을 기다린다)
 
-새 단추는 만들지 않는다. 셋 다 화면에 늘 떠 있는 것을 줄이는 쪽이다.
+새 단추는 만들지 않는다. 앞의 셋은 화면에 늘 떠 있는 것을 줄이는 쪽이다.
 
 **재는 법.** 같은 방을 VEIL 을 켜고 끈 채로 돌려 맞은 횟수를 견준다. 차이가 없으면 아직 장식이다. 말의 양은 `tools/fun_probe.py run` 의 `said`(말의 수)와
 `hush`(가장 긴 침묵) 칸으로 본다.
