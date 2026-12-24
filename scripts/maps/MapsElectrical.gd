@@ -223,8 +223,8 @@ static func _relay_hall() -> Dictionary:
 		"camera_mode":  "HORIZONTAL",
 		# 낮은 함(윗면 508)에서 캐비닛 위(윗면 418)로 한 번씩 뛰어오른다. 바닥과 캐비닛 위가 모두 길이다.
 		"platforms": [
-			{"pos": Vector2(520, 520), "w": 120.0},
-			{"pos": Vector2(785, 430), "w": 190.0},    # ① 끝에서 달려 내려오면 장치를 넘어 뒤에 선 경비의 등 뒤로 붙는다
+			{"pos": Vector2(460, 520), "w": 120.0},
+			{"pos": Vector2(750, 430), "w": 260.0},    # ① 끝에서 달려 내려오면 장치를 넘어 뒤에 선 경비의 등 뒤로 붙는다
 			{"pos": Vector2(1180, 520), "w": 120.0},
 			{"pos": Vector2(1470, 520), "w": 120.0},
 			{"pos": Vector2(1710, 430), "w": 280.0},   # ② 장치를 지키는 둘의 위. 다음 캐비닛과의 틈으로 내려서면 장치의 등 뒤다
@@ -234,7 +234,7 @@ static func _relay_hall() -> Dictionary:
 			{"pos": Vector2(3210, 430), "w": 120.0},
 		],
 		# 어깨보다 높은 상자. 장치와 그 둘레의 경비를 멀리서 쏘아 치울 수 없게 가린다. 뛰어서 넘거나 딛고 넘는다.
-		"hurdles": [{"x": 612.0, "w": 64.0, "h": 64.0}, {"x": 1562.0, "w": 64.0, "h": 64.0}, {"x": 2782.0, "w": 64.0, "h": 64.0}],
+		"hurdles": [{"x": 552.0, "w": 64.0, "h": 64.0}, {"x": 1562.0, "w": 64.0, "h": 64.0}, {"x": 2782.0, "w": 64.0, "h": 64.0}],
 		"enemies": {},
 		"night": {
 			"acts": [
@@ -242,7 +242,7 @@ static func _relay_hall() -> Dictionary:
 				{"x": 1270.0, "start": Vector2(1320.0, 600.0)},
 				{"x": 2310.0, "start": Vector2(2340.0, 600.0)},
 			],
-			"crew": [2, 2, 3],
+			"crew": [2, 2, 2],
 			"jammer": [
 				{"act": 0, "pos": Vector2(930.0, 600.0), "reach": 340.0},
 				{"act": 1, "pos": Vector2(1880.0, 600.0), "reach": 380.0},
@@ -255,7 +255,7 @@ static func _relay_hall() -> Dictionary:
 				# ① 장치 앞에 등을 보인 하나, 장치 뒤에 등을 보인 둘. 부수고 나서야 둘이 보인다.
 				{"act": 0, "pos": Vector2(810.0, 600.0), "face": 1, "post": true},
 				{"act": 0, "pos": Vector2(1075.0, 600.0), "face": 1, "post": true},
-				{"act": 0, "pos": Vector2(1180.0, 508.0), "face": 1, "post": true},
+				{"act": 0, "pos": Vector2(1140.0, 508.0), "face": 1, "post": true},
 				# ② 장치 옆에서 마주 보고 선 둘. 하나가 켜 둔 손전등에 다른 하나의 등이 보인다. 건너편 캐비닛에는 등을 보인 하나가 구슬을 지킨다.
 				{"act": 1, "pos": Vector2(1725.0, 600.0), "face": 1, "post": true},
 				{"act": 1, "pos": Vector2(1805.0, 600.0), "face": -1, "post": true, "lantern": true},

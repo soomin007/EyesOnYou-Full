@@ -88,6 +88,7 @@ func _enter(raw: String, skills: String) -> void:
 	for item in skills.split(",", false):
 		var one: PackedStringArray = item.split(":")
 		GameState.skills[one[0]] = int(one[1]) if one.size() > 1 else 1
+	GameState.player_hp = mini(GameState.player_hp, GameState.effective_max_hp())     # 4막부터는 한 칸이 잠겨 있다
 
 func _run() -> void:
 	var plan: PackedStringArray = OS.get_environment("NIGHT_PLAN").split(";", false)

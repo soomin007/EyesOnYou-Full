@@ -9,7 +9,8 @@ extends RefCounted
 #
 #   가장 가까운 장치     StageNight 의 _jammer 를 그때그때 바꿔 준다. 하나일 때의 코드가 그대로 돈다
 #   장치가 가리는 경비   살아 있는 장치의 둘레에 선 경비는 요원이 밖에 있어도 VEIL 이 그리지도 겨누지도 못한다. 몸도 어둠에 묻혀, 바로 앞에 가거나 손전등을 비춰야 보인다
-#   돌아오는 순간       붙어서 조용히 부수면, 다음 한 발은 VEIL 이 드러난 경비를 셋까지 한꺼번에 겨눈다. 쓰지 않고 다음 장치에 들어서면 사라진다
+#   돌아오는 순간       장치가 터지며 둘레의 경비는 잠깐 아무것도 못 보고 손전등도 꺼진다. 싸우던 경비는 요원을 놓친다(방의 불이 꺼질 때와 같다)
+#                       붙어서 조용히 부쉈으면, 다음 한 발은 VEIL 이 드러난 경비를 셋까지 한꺼번에 겨눈다. 쓰지 않고 다음 장치에 들어서면 사라진다
 
 const NEAR: float = 90.0             # 이만큼 다가가면 장치가 가린 경비의 몸이 그대로 보인다
 const FAR: float = 190.0             # 이보다 멀면 안 보인다. 경비가 어둠 속의 요원을 보는 거리와 같다
@@ -59,7 +60,7 @@ func tick(p: Player) -> void:
 		if far < near:
 			near = far
 			night._jammer = e
-			if i > 0 and far > e.jam_radius() and far < e.jam_radius() + 170.0:
+			if i > 0 and far > e.jam_radius() and far < e.jam_radius() + 130.0:
 				night._say("blind", "저 장치 둘레의 경비는 저도 못 봅니다. 부수면 보입니다.", 2.8)
 		_shade(e, "night_lit", maxf(maxf(StageNight.DARK_GUARD, night.alarm.glow), night.lit_at(e.global_position + Vector2(0.0, -22.0))))
 	for e in night.living():
@@ -92,6 +93,9 @@ func hides(e: Enemy) -> bool:
 func _smashed(at: Vector2, e: Enemy, i: int) -> void:
 	_broken[i] = true
 	Fx.death_burst(night.host, at, false, false)
+	for g in night.living():
+		if g.global_position.distance_to(at) <= e.jam_radius():
+			g.senses.lose(NightRules.DAZED)
 	var quiet: bool = e.has_meta("hushed")
 	if quiet:
 		night._learn("back")
