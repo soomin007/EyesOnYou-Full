@@ -13,7 +13,8 @@ const KEEP: float = 30.0                       # 겨누던 것은 이만큼 멀�
 const SLUG: float = 6.0                        # 총알의 반 굵기에 여유를 더한 값
 
 var player: Player = null
-var target: Node2D = null
+var target: Node2D = null:                     # 총알에 쓰러져 사라진 적이면 null 을 준다
+	get: return target if is_instance_valid(target) else null
 var angle: float = 0.0                         # 총구를 기울일 각(라디안, 아래가 양수). 표적이 없으면 0
 var _ask: PhysicsRayQueryParameters2D = null
 var _show: float = 0.0                         # 조준점이 뜬 정도(0~1)
@@ -44,7 +45,7 @@ func _physics_process(_delta: float) -> void:
 	if is_instance_valid(player):
 		_step = player.global_position - _last if _last != Vector2.INF else Vector2.ZERO
 		_last = player.global_position
-	var was: Node2D = target if target != null and is_instance_valid(target) else null
+	var was: Node2D = target
 	target = null
 	angle = 0.0
 	if not is_instance_valid(player) or GameState.is_dead():
@@ -100,7 +101,7 @@ func _point(n: Node2D) -> Vector2:
 # 총알이 가 닿을 때 표적이 있을 자리로 기울인 각.
 func _lean(to: Vector2, speed: Vector2) -> float:
 	var from: Vector2 = muzzle()
-	var d: Vector2 = to + speed * (from.distance_to(to) / Bullet.BASE_SPEED) - from
+	var d: Vector2 = to + speed * (from.distance_to(to) / NightRules.BOLT) - from
 	return atan2(d.y, maxf(d.x * float(player.facing), 1.0))
 
 # 겨눌 수 있으면 거리를, 없으면 INF 를 준다.
@@ -119,7 +120,7 @@ func _cost(to: Vector2, speed: Vector2, side: float) -> float:
 	return d.length()
 
 func _process(delta: float) -> void:
-	var live: bool = target != null and is_instance_valid(target)
+	var live: bool = target != null
 	if live:
 		var to: Vector2 = _point(target)
 		_dot = to if _show <= 0.0 else _dot.lerp(to, 1.0 - exp(-delta * 26.0))

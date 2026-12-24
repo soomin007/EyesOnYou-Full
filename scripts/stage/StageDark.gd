@@ -114,10 +114,19 @@ func _build_lines() -> MeshInstance2D:
 	for top: Vector3 in _tops():
 		var a := Vector2(top.x, top.z)
 		var b := Vector2(top.y, top.z)
+		# 계단으로 이어지는 끝에는 끝 표시를 하지 않고, 계단의 비탈까지 줄을 잇는다.
+		var fa: Flight = Flight.meets(a)
+		var fb: Flight = Flight.meets(b)
+		a = fa.high if fa != null else a
+		b = fb.high if fb != null else b
 		_strip(v, uv, c, idx, a, b, 1.0, 1.0)
 		if top.y - top.x < 1200.0:
-			_strip(v, uv, c, idx, a, a + Vector2(0.0, 15.0), 0.9, 0.0)
-			_strip(v, uv, c, idx, b, b + Vector2(0.0, 15.0), 0.9, 0.0)
+			if fa == null:
+				_strip(v, uv, c, idx, a, a + Vector2(0.0, 15.0), 0.9, 0.0)
+			if fb == null:
+				_strip(v, uv, c, idx, b, b + Vector2(0.0, 15.0), 0.9, 0.0)
+	for f in Flight.live:
+		_strip(v, uv, c, idx, f.low, f.high, 1.0, 1.0)
 	var arr: Array = []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v

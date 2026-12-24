@@ -241,16 +241,12 @@ func _carry(p: Player, delta: float) -> void:
 	var still: bool = p.is_on_floor() and absf(p.velocity.x) < 20.0
 	p.aim_up = p.torch_on or (aim.target != null and still)
 	p.aim_tilt = move_toward(p.aim_tilt, aim.angle, delta * 9.0)
-	if torch.on:
-		for e in living():
-			var at: Vector2 = e.global_position + Vector2(0.0, -28.0)
-			if torch.light_at(at) >= 0.5:
-				if e.has_meta("no_marker"):
-					e.remove_meta("no_marker")       # 요원이 비춰 준 것은 VEIL 도 본다
-					VeilFace.feel("spot", 1.6)
-					_say("shown", "보입니다. 이제 겨눌 수 있습니다.", 2.6)
-				if not e.senses.engaged() and not e.senses.noticing():
-					e.senses.notice(p.global_position)
+	for e in living():
+		e.senses.glare = torch.on and torch.light_at(e.global_position + Vector2(0.0, -28.0)) >= 0.5
+		if e.senses.glare and e.has_meta("no_marker"):
+			e.remove_meta("no_marker")       # 요원이 비춰 준 것은 VEIL 도 본다
+			VeilFace.feel("spot", 1.6)
+			_say("shown", "보입니다. 이제 겨눌 수 있습니다.", 2.6)
 
 func _slant(e: Enemy, to: Vector2) -> float:
 	var d: Vector2 = to - (e.global_position + Vector2(15.0 * float(e.dir), -31.0))
@@ -307,7 +303,8 @@ func _tear(p: Player, delta: float) -> void:
 		if torn <= 0.0:
 			var hit: bool = p.global_position.distance_to(e.global_position) < 44.0 or (torch.on and torch.light_at(mid) >= 0.5)
 			for b in host.get_tree().get_nodes_in_group("player_bullet"):
-				var at: Vector2 = (b as Node2D).global_position - mid
+				var shot := b as Bullet
+				var at: Vector2 = Geometry2D.get_closest_point_to_segment(mid, shot.was, shot.global_position) - mid if shot != null else Vector2.INF
 				hit = hit or (absf(at.x) < 22.0 and absf(at.y) < 34.0)
 			if not hit:
 				continue

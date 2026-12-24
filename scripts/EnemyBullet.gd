@@ -17,6 +17,7 @@ var damage: int = 1
 var lifetime: float = BASE_LIFETIME
 var by_enemy: bool = true        # 포탑의 탄이면 false. 박자가 정해져 있어 대시로 흘려보내도 회복 조각을 주지 않는다
 var muzzle_flash: bool = true    # 쏘는 쪽의 몸 그림이 제 총구에 불꽃을 그리면 false (정찰병)
+var swift: bool = false          # 어두운 방의 총알. 빨라서 지나온 길을 훑어 맞힌다(Bullet.sweep)
 const TAIL: float = 36.0         # 꼬리 길이(px). 셰이더(K_EBOLT)의 숫자와 같다
 var _flown: float = 0.0          # 날아온 거리. 꼬리는 이만큼까지만 자라서 쏜 적의 몸을 뚫고 나오지 않는다
 # 정찰병의 탄은 몸 가까이, 발에서 18px 위에서 태어난다. 그림만 보이는 총구에서 나와 MERGE 를 나아가는 동안 판정의 선으로 모인다.
@@ -29,6 +30,7 @@ func _ready() -> void:
 	add_to_group("enemy_bullet")   # BotDriver 회피 감지용(사람의 "날아오는 탄 보고 피하기" 근사)
 	collision_layer = 0
 	collision_mask = 1 | 2  # 벽/플랫폼 + 플레이어
+	monitoring = not swift
 	body_entered.connect(_on_body_entered)
 	z_index = 2
 
@@ -68,7 +70,12 @@ func _process(delta: float) -> void:
 		_lead = clampf(to.dot(way), 0.0, 40.0)
 		_lift = (to - way * to.dot(way)).limit_length(14.0)
 	muzzle = Callable()
-	position += velocity * delta
+	if swift:
+		Bullet.sweep(self, velocity * delta)
+		if is_queued_for_deletion():
+			return
+	else:
+		position += velocity * delta
 	if _flown < TAIL + _lead + MERGE:
 		_flown += velocity.length() * delta
 		queue_redraw()
