@@ -56,7 +56,7 @@ func setting() -> Dictionary:
 func zones() -> Dictionary:
 	return {
 		"mid": {"scale": 1.4, "spp": 72, "together": 0.005},
-		"near": {"scale": 1.7, "spp": 72},
+		"near": {"scale": 1.63, "spp": 72},
 		"low": {"scale": 1.0, "spp": 64, "lights": G.LOW, "fog_lights": 0},
 	}
 
@@ -101,7 +101,7 @@ func _shell() -> void:
 	var gaps: Array = [DESK, ROW, VEIL, IRON, LAST]
 	for x in HIGH:
 		gaps.append(Rect2(float(x), 186.0, 92.0, 110.0))
-	var wall: int = w.clad(LEFT, RIGHT, ROOF - 4.0, GROUND + 8.0, BACK, DADO, gaps)
+	var wall: int = w.clad(LEFT, RIGHT, ROOF - 34.0, GROUND + 8.0, BACK, DADO, gaps)
 	k.reopen(wall)      # 구역 숫자를 덧칠해 지운 네모. 새 칠이 둘레보다 조금 밝다
 	k.block(Vector3(3736.0, 176.0, BACK - 2.0), Vector3(3878.0, 342.0, BACK + 0.2), Kit.M.PLAIN, {"tint": WardParts.LIME * 1.13, "b": Vector4(0.0, 0.92, 0.0, 0.0), "r": 0.0, "takes": true})
 	k.close()
@@ -189,7 +189,7 @@ func _tray(x0: float, x1: float, z: float) -> void:
 	var y: float = GROUND - 36.0 + 6.3
 	k.card(z + 8.0)
 	k.block(Vector3(x0, y + 3.4, z - 9.6), Vector3(x1, y + 5.4, z + 9.6), Kit.M.PAINT, {"tint": WardParts.ENAMEL * 0.6, "wear": 0.05, "r": 0.6})
-	k.block(Vector3(x0, y, z - 9.0), Vector3(x1 - 1.0, y + 3.4, z + 9.0), Kit.M.PLAIN, {"tint": WardParts.LINEN * 0.62, "r": 1.3, "takes": false})
+	k.block(Vector3(x0, y, z - 9.0), Vector3(x1 - 1.0, y + 3.4, z + 9.0), Kit.M.PLAIN, {"tint": WardParts.LINEN * 0.40, "r": 1.3, "takes": false})
 	for j in 3:
 		k.block(Vector3(x1 - 25.0, y - 2.6 - 2.6 * float(j), z - 7.6), Vector3(x1 - 5.0, y - 0.1 - 2.6 * float(j), z + 7.6), Kit.M.PLAIN, {"tint": Color(0.118, 0.158, 0.140) * (1.0 + 0.12 * float(j)), "r": 1.1, "takes": false})
 	w.post(x1 - 9.0, y + 5.0, GROUND - 4.0, z, 1.3, WardParts.TRIM * 1.1, Kit.M.PAINT, {"wear": 0.1})
@@ -231,6 +231,7 @@ func _doors() -> void:
 	p.plate(Vector3(2812.0, 430.0, BACK), Vector3(2846.0, 482.0, BACK + 11.0), WardParts.TRIM * 1.5, 0.1)
 	p.plate(Vector3(2815.0, 433.0, BACK + 10.0), Vector3(2843.0, 479.0, BACK + 12.2), WardParts.TRIM * 1.9, 0.1)
 	k.uncard()
+	w.clock(Vector3(3142.0, 494.0, BACK), 11.0, 4.0, 12.0)
 	# 떼어 낸 명판을 쌓아 둔 손수레
 	_cart(4176.0, 4236.0, -132.0)
 
@@ -332,20 +333,20 @@ func _lights() -> void:
 	# 천창으로 드는 마당의 투광등
 	w.ray(Vector3(960.0, ROOF, -86.0), SUN, 2.0, 22.0, 22.0, G.SUN)
 	# 젖빛 유리벽에서 배어드는 빛
-	k.rect_light(Vector3(835.0, 506.0, -394.0), Vector3(306.0, 0.0, 0.0), Vector3(0.0, 74.0, 0.0), Vector3(0.0, 0.28, 0.96), WardParts.WHITE, 0.30, 62.0, 89.0, G.ROW)
-	k.rect_light(Vector3(835.0, 428.0, -366.0), Vector3(312.0, 0.0, 0.0), Vector3(0.0, 0.0, 8.0), Vector3(0.0, 0.86, -0.50).normalized(), WardParts.WHITE, 11.0, 30.0, 52.0, G.ROW)      # 유리판 자체를 밝히는 몫
+	k.rect_light(Vector3(835.0, 506.0, -394.0), Vector3(306.0, 0.0, 0.0), Vector3(0.0, 74.0, 0.0), Vector3(0.0, 0.28, 0.96), WardParts.WHITE, 0.38, 62.0, 89.0, G.ROW)
+	k.rect_light(Vector3(835.0, 428.0, -366.0), Vector3(312.0, 0.0, 0.0), Vector3(0.0, 0.0, 8.0), Vector3(0.0, 0.86, -0.50).normalized(), WardParts.WHITE, 14.0, 30.0, 52.0, G.ROW)      # 유리판 자체를 밝히는 몫
 	# 커튼 너머에서 드는 빛. 커튼의 윗부분을 쓸어내린다
 	k.rect_light(Vector3(1386.0, 512.0, -334.0), Vector3(104.0, 0.0, 0.0), Vector3(0.0, 44.0, 0.0), Vector3(-0.30, 0.10, -0.94).normalized(), WardParts.WHITE, 0.42, 50.0, 80.0, G.VEIL)
 	k.rect_light(Vector3(1386.0, 520.0, -362.0), Vector3(104.0, 0.0, 0.0), Vector3(0.0, 50.0, 0.0), Vector3(0.0, 0.30, 0.95).normalized(), WardParts.WHITE, 0.10, 62.0, 89.0, G.VEIL)      # 커튼을 지나 방으로 번진 빛
 	# 쇠침대 방의 높은 창으로 든 빛 한 조각
-	w.ray(Vector3(2392.0, 590.0, -300.0), Vector3(700.0, 460.0, -75.0), 2.2, 9.0, 8.0, G.IRON, 841.0)
+	w.ray(Vector3(2392.0, 590.0, -300.0), Vector3(700.0, 460.0, -75.0), 3.0, 9.0, 8.0, G.IRON, 841.0)
 	# 불 켜진 방의 천장으로 번진 빛
-	k.rect_light(Vector3(3630.0, GROUND - 184.0, -300.0), Vector3(180.0, 0.0, 0.0), Vector3(0.0, 0.0, 70.0), Vector3(0.0, 1.0, 0.12).normalized(), WardParts.WHITE, 0.95, 66.0, 88.0, G.LAST)
+	k.rect_light(Vector3(3630.0, GROUND - 184.0, -300.0), Vector3(180.0, 0.0, 0.0), Vector3(0.0, 0.0, 70.0), Vector3(0.0, 1.0, 0.12).normalized(), WardParts.WHITE, 1.15, 66.0, 88.0, G.LAST)
 	k.rect_light(Vector3(277.0, GROUND - 180.0, -250.0), Vector3(110.0, 0.0, 0.0), Vector3(0.0, 0.0, 30.0), Vector3(0.0, 1.0, 0.0), WardParts.WHITE, 1.3, 66.0, 88.0, G.DESK)
-	k.rect_light(Vector3(2400.0, GROUND - 180.0, -290.0), Vector3(200.0, 0.0, 0.0), Vector3(0.0, 0.0, 60.0), Vector3(0.0, 1.0, -0.2).normalized(), WardParts.WHITE, 0.11, 66.0, 88.0, G.IRON)
+	k.rect_light(Vector3(2400.0, GROUND - 180.0, -290.0), Vector3(200.0, 0.0, 0.0), Vector3(0.0, 0.0, 60.0), Vector3(0.0, 1.0, -0.2).normalized(), WardParts.WHITE, 0.20, 66.0, 88.0, G.IRON)
 	# 천창에 비친 하늘빛. 천창 둘레의 벽 위쪽만 부옇게 밝힌다
 	for i in 2:
 		var g: Rect2 = SKIES[i]
-		k.rect_light(Vector3(g.get_center().x, ROOF + 2.0, g.get_center().y), Vector3(g.size.x * 0.5, 0.0, 0.0), Vector3(0.0, 0.0, g.size.y * 0.5), Vector3(0.0, 1.0, -0.15).normalized(), WardParts.WHITE, 1.8, 70.0, 88.0, G.SUN)
-	for e in [[-200.0, 1100.0, 0.17], [1100.0, 2100.0, 0.15], [2100.0, 3300.0, 0.125], [3300.0, 4640.0, 0.145]]:      # 화면 쪽에서 드는 아주 약한 빛. 오른쪽으로 갈수록 여리다
+		k.rect_light(Vector3(g.get_center().x, ROOF + 2.0, g.get_center().y), Vector3(g.size.x * 0.5, 0.0, 0.0), Vector3(0.0, 0.0, g.size.y * 0.5), Vector3(0.0, 1.0, -0.15).normalized(), WardParts.WHITE, 1.2, 70.0, 88.0, G.SUN)
+	for e in [[-200.0, 1100.0, 0.17], [1100.0, 2100.0, 0.15], [2100.0, 3300.0, 0.138], [3300.0, 4640.0, 0.145]]:      # 화면 쪽에서 드는 아주 약한 빛. 오른쪽으로 갈수록 여리다
 		w.fill(float(e[0]), float(e[1]), 150.0, float(e[2]), {"group": G.FILL, "col": Color(0.90, 1.0, 0.95)})

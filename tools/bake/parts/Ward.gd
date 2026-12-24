@@ -15,7 +15,7 @@ const LEAF: Color = Color(0.205, 0.250, 0.226)        # 병실 문짝
 const TRIM: Color = Color(0.070, 0.090, 0.082)        # 문틀과 창틀
 const ENAMEL: Color = Color(0.330, 0.352, 0.336)      # 흰 법랑을 입힌 쇠
 const LINEN: Color = Color(0.450, 0.474, 0.448)       # 홑청
-const PAPER: Color = Color(0.460, 0.468, 0.420)       # 봉인 띠
+const PAPER: Color = Color(0.700, 0.715, 0.640)       # 봉인 띠
 
 # ── 벽 ────────────────────────────────────────────────────
 
@@ -194,6 +194,13 @@ func glass_tube(x0: float, x1: float, y: float, z: float, r: float, o: Dictionar
 		var s: float = float(e[1])
 		rod(Vector3(x, y, z), Vector3(x + 8.0 * s, y, z), r + 2.4, iron, Kit.M.PAINT, {"wear": 0.05, "r": 1.6})
 		rod(Vector3(x - 3.0 * s, y, z), Vector3(x + 1.0 * s, y, z), r * 0.80, iron * 0.86, Kit.M.PAINT, {"wear": 0.05, "r": 1.4})
+	if bool(o.get("ends", true)):      # 모자의 둥근 바깥 면과 안쪽 면. 비스듬히 볼 때만 보이므로 앞뒤로 선 면에 따로 담는다
+		for e in caps:
+			var s: float = float(e[1])
+			for q in [[float(e[0]), -s], [float(e[0]) + 8.0 * s, s]]:
+				k.fold(Vector2(float(q[0]), z + r + 2.4), Vector2(float(q[0]), z - r - 2.4), y - r - 2.4, y + r + 2.4, NAN, float(q[1]))
+				rod(Vector3(float(q[0]) - 0.5 * float(q[1]), y, z), Vector3(float(q[0]), y, z), r + 2.4, iron * 0.9, Kit.M.PAINT, {"wear": 0.05, "r": 0.3})
+				k.unfold()
 	if bool(o.get("open", false)):      # 열린 끝에는 테만 남아 있다
 		k.put(Kit.S.TUBE, Vector3(x1 - 2.0, y, z), Vector3(r + 2.4, 2.0, r + 2.4), Kit.M.PAINT, {"rot": Vector3(0.0, 0.0, 90.0), "tint": iron, "wear": 0.08, "a": Vector4(2.6, 0.0, 0.0, 0.0)})
 	for a in [-90.0, 90.0]:      # 두 모자를 당기는 봉. 위아래의 둘이 유리의 테가 된다
@@ -290,7 +297,11 @@ func curtain(x0: float, x1: float, y: float, foot: float, z: float, up: float, c
 		var tint: Color = LINEN * 0.86 * tone
 		k.card(z + 1.0)
 		if str(e[2]) == "drawn":
-			k.put(Kit.S.WAVE, Vector3((a + b) * 0.5, (y + foot - 9.0) * 0.5 + 1.0, z), Vector3((b - a) * 0.5, (foot - 9.0 - y) * 0.5 - 1.0, 2.6), Kit.M.PLAIN, {"tint": tint, "a": Vector4(9.4, 1.1, 0.0, 0.0), "b": Vector4(0.0, 0.0, 0.0, 0.0), "takes": false})
+			for i in 3:      # 천 세 폭을 이어 달았다. 폭마다 주름의 간격과 밑단의 높이가 조금씩 다르다
+				var u: float = lerpf(a, b, [0.0, 0.31, 0.66][i])
+				var v: float = lerpf(a, b, [0.32, 0.67, 1.0][i])
+				var low: float = foot - [9.0, 7.6, 9.8][i]
+				k.put(Kit.S.WAVE, Vector3((u + v) * 0.5, (y + low) * 0.5 + 1.0, z - 0.6 * float(i % 2)), Vector3((v - u) * 0.5, (low - y) * 0.5 - 1.0, 2.6), Kit.M.PLAIN, {"tint": tint * [1.0, 0.93, 1.03][i], "a": Vector4([10.6, 7.9, 12.4][i], [1.3, 0.9, 1.5][i], 0.0, 0.0), "b": Vector4(0.0, 0.0, 0.0, 0.0), "takes": false})
 		else:
 			var tie: float = lerpf(y, foot, 0.56)
 			var mid: float = (a + b) * 0.5
@@ -330,11 +341,17 @@ func exhaust(x0: float, x1: float, y: float, wall: float, o: Dictionary = {}) ->
 		var x: float = float(e)
 		var top: float = y - float(o.get("tie", 96.0))
 		bar(Vector3(x, arm, wall), Vector3(x, arm, Z1 - 9.0), 2.0, 2.8, DEEP * 1.2)
-		rod(Vector3(x, top, wall + 1.0), Vector3(x, y - 0.4, Z1 - 7.0), 0.95, Color(0.030, 0.036, 0.033), Kit.M.PLAIN, {"takes": false, "b": Vector4(0.0, 0.0, 0.0, 1.0)})
+		_tie(x, top, wall + 1.0, y - 0.4, Z1 - 7.0)
 		k.card(wall + 1.6)
 		p.bolted(Vector3(x, top, wall + 1.4), Vector2(4.6, 6.0), 1.4, TRIM * 1.2, Vector2(6.0, 8.0))
 		k.uncard()
 	settle(was)
+
+# 벽에서 앞으로 내려와 판의 앞 모서리를 당기는 봉 하나. 앞뒤로 선 면에 담으면 바로 앞을 지날 때 종이를 옆에서 보듯 사라지므로, 너비를 가진 비탈에 담는다.
+func _tie(x: float, y0: float, z0: float, y1: float, z1: float) -> void:
+	k.slope(x - 2.6, x + 2.6, [[y0, z0], [y1, z1]])
+	rod(Vector3(x, y0, z0), Vector3(x, y1, z1), 0.95, Color(0.030, 0.036, 0.033), Kit.M.PLAIN, {"takes": false, "b": Vector4(0.0, 0.0, 0.0, 1.0)})
+	k.unfold()
 
 # 벽을 타고 지붕으로 올라가는 배기관. 네모난 통이고 벽에 띠쇠로 물려 있다. 밑동은 앞으로 꺾여 밟는 덕트의 등에 물린다. y 는 물리는 덕트의 윗면, front 는 그 덕트의 뒤 끝이다.
 func riser(x: float, half: float, up: float, y: float, wall: float, front: float, o: Dictionary = {}) -> void:
@@ -365,7 +382,7 @@ func filter_house(x0: float, x1: float, y: float, wall: float, o: Dictionary = {
 	k.uncard()
 	for e in o.get("arms", []):
 		bar(Vector3(float(e), low + 3.0, wall), Vector3(float(e), low + 3.0, Z1 - 12.0), 2.0, 2.8, DEEP * 1.2)
-		rod(Vector3(float(e), y - 84.0, wall + 1.0), Vector3(float(e), y - 0.4, Z1 - 7.0), 0.95, Color(0.030, 0.036, 0.033), Kit.M.PLAIN, {"takes": false, "b": Vector4(0.0, 0.0, 0.0, 1.0)})
+		_tie(float(e), y - 84.0, wall + 1.0, y - 0.4, Z1 - 7.0)
 	settle(was)
 
 # ── 진료등 ─────────────────────────────────────────────────
@@ -460,4 +477,17 @@ func drains(x0: float, x1: float, y: float, z: float, at: Array) -> void:
 		post(q, y - 2.0, h, z - 28.0, 4.4, iron)
 		post(q, y - 1.0, y + 5.0, z - 28.0, 6.4, iron * 0.9)
 		rod(Vector3(q - 9.0, h, z - 28.0), Vector3(q + 9.0, h, z - 28.0), R + 1.8, iron * 0.95)
+	k.uncard()
+
+# 벽에 걸린 둥근 시계. 바늘은 멈춘 채다. hour 와 minute 은 가리키는 때다.
+func clock(at: Vector3, r: float, hour: float, minute: float) -> void:
+	k.card(at.z + 2.0)
+	disc(at + Vector3(0.0, 0.0, 1.2), r, 1.6, Kit.M.PAINT, {"tint": TRIM * 1.3, "wear": 0.05, "r": 0.6})
+	disc(at + Vector3(0.0, 0.0, 2.9), r * 0.86, 0.2, Kit.M.PLAIN, {"tint": LINEN * 0.92, "takes": false})
+	for i in 12:
+		var u: float = TAU * float(i) / 12.0
+		k.put(Kit.S.BOX, at + Vector3(sin(u) * r * 0.72, -cos(u) * r * 0.72, 3.2), Vector3(0.42, 1.1, 0.1), Kit.M.PLAIN, {"rot": Vector3(0.0, 0.0, rad_to_deg(u)), "tint": Parts.BLACK, "takes": false})
+	for e in [[TAU * (hour + minute / 60.0) / 12.0, 0.44, 0.75], [TAU * minute / 60.0, 0.66, 0.55]]:
+		var u: float = float(e[0])
+		k.put(Kit.S.BOX, at + Vector3(sin(u), -cos(u), 0.0) * r * float(e[1]) * 0.5 + Vector3(0.0, 0.0, 3.5), Vector3(float(e[2]), r * float(e[1]) * 0.5, 0.1), Kit.M.PLAIN, {"rot": Vector3(0.0, 0.0, rad_to_deg(u)), "tint": Parts.BLACK, "takes": false})
 	k.uncard()
