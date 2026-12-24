@@ -118,6 +118,10 @@ func _key(code: Key) -> void:
 func _card_up() -> bool:
 	return Trial.live != null and Trial.live._card != null
 
+func _clock_gone() -> bool:
+	var clocks: Array = get_tree().root.find_children("NightClock*", "", true, false)
+	return not clocks.is_empty() and clocks.all(func(c: Node) -> bool: return (c as Control).modulate.a <= 0.0)
+
 func _chosen() -> String:
 	var b := get_viewport().gui_get_focus_owner() as Button
 	return b.text if b != null else ""
@@ -140,8 +144,14 @@ func _cards() -> void:
 	await _frames(40)
 	_expect("시작하는 순간에 총이 나가거나 뛰지 않는다", p.shots_fired == 0 and p.global_position.distance_to(was) < 4.0)
 	await _shoot("play")
+	# 쫓기면서 만남을 지나 쓰러진 사람에게도 스킬은 주되, 다시 선 자리에서 한숨 돌린 뒤에 띄운다
+	NightRules.stage.alarm._raise(p)
+	await _frames(40)
 	p.global_position = Vector2(1420.0, 599.0)
-	_expect("만남을 지나면 스킬을 고르는 화면이 뜬다", await _wait_for(_card_up, 120) and get_tree().paused)
+	await _wait_for(func() -> bool: return NightRules.stage.now == 1, 30)
+	NightRules.stage.fall()
+	_expect("만남을 지나면 스킬을 고르는 화면이 뜬다", await _wait_for(_card_up, 300) and get_tree().paused)
+	_expect("그때는 불도 꺼져 있고 시계도 없다", NightRules.stage.alarm.glow == 0.0 and _clock_gone(), str(NightRules.stage.alarm.glow))
 	await _frames(75)
 	await _shoot("pick1")
 	await _key(KEY_ENTER)
