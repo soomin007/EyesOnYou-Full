@@ -784,7 +784,7 @@ func _marks() -> void:
 func _worn_lips() -> void:
 	for e in k._p:
 		if e["tint"] == Parts.LIP:
-			e["tint"] = Parts.LIP * 0.72
+			e["tint"] = Parts.LIP * 0.60
 
 # 밟을 수 없는 이웃 지붕
 func _roofs() -> void:
