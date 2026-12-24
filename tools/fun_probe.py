@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hidden_desktop import run_hidden  # noqa: E402
 from map_shots import ROOT, WINDOW_ARGS, cmd_sheet, isolated_env, run_headless  # noqa: E402
 
-COLS = ["room", "act", "style", "seed", "end", "time", "dmg", "kills", "total", "near", "threat", "empty", "where", "shards"]
+COLS = ["room", "act", "style", "seed", "end", "time", "dmg", "kills", "total", "near", "threat", "empty", "where", "shards", "said", "hush"]
 
 
 def _shard(i: int, n: int, a: argparse.Namespace, out: Path, tmp: Path) -> tuple[int, str]:

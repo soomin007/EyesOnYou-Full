@@ -79,6 +79,8 @@ var _fall_v: Vector2 = Vector2.ZERO
 var _floor: float = INF
 var _fell_forward: bool = false        # 등 뒤에서 맞으면 앞으로 넘어진다
 var _hp: float = INF
+var _sight: Color = Color(0.0, 0.0, 0.0, 0.0)          # VEIL 이 지금 긋고 있는 윤곽의 색
+var _sight_how: Vector4 = Vector4(1.0, 0.0, 1.5, 0.0)
 var _spring_a: float = 0.0
 var _spring_v: float = 0.0
 
@@ -219,6 +221,20 @@ func advance(delta: float) -> void:
 func sit_for_card() -> void:
 	if _lit != null:
 		_lit.card()
+
+# VEIL 이 이 몸의 둘레에 윤곽을 긋는다. 색의 a 가 0 이면 걷는다. drawn 은 머리부터 그어 내려온 만큼(0~1), broken 은 신호가 무너진 정도다.
+# 구운 몸만 할 수 있다. 할 수 없으면 거짓을 돌려주고, 부른 쪽이 다른 표시를 쓴다.
+func veil_line(col: Color, drawn: float = 1.0, broken: float = 0.0, thick: float = 1.5) -> bool:
+	if baked == "" or _dying >= 0.0:
+		return false
+	if col != _sight:
+		_sight = col
+		mat.set_shader_parameter("veil", Vector4(col.r, col.g, col.b, col.a))
+	var how := Vector4(drawn, broken, thick, 0.0)
+	if how != _sight_how:
+		_sight_how = how
+		mat.set_shader_parameter("veil_how", how)
+	return true
 
 func flush() -> void:
 	mat.set_shader_parameter("bones", bones)
@@ -378,6 +394,7 @@ func _on_killed(_at: Vector2) -> void:
 	global_transform = keep
 	modulate = Color.WHITE
 	mat.set_shader_parameter("glitch", 0.0)
+	mat.set_shader_parameter("veil", Vector4.ZERO)          # 쓰러진 적에게서는 VEIL 이 눈을 뗀다
 	hide_bone(MARK)
 	hide_bone(AURA)
 	_fell_forward = away * face() > 0.0

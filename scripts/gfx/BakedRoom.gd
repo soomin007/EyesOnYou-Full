@@ -142,6 +142,7 @@ func _skin(page: String, flags: int) -> ShaderMaterial:
 		mat.shader = load(SHADER) as Shader
 		mat.set_shader_parameter("body", _tex[page + "_n"])
 		mat.set_shader_parameter("cloud_tex", load(CLOUD))
+		_calm(mat)
 		if _rig.has("slab"):
 			var s: Array = _rig["slab"]
 			mat.set_shader_parameter("slab", Vector3(float(s[0]), float(s[1]), float(s[2])))
@@ -161,6 +162,33 @@ func _skin(page: String, flags: int) -> ShaderMaterial:
 	if flags & FLAG_FLOOR and not _floor.has(skin):
 		_floor.append(skin)
 	return skin
+
+# 배경을 가라앉히는 그림과 세기를 단다. 그림은 tools/bake/calm.py 가 방 파일에 넣어 둔다.
+func _calm(mat: ShaderMaterial) -> void:
+	if not _tex.has("calm") or not _plan.has("calm"):
+		return
+	var how: Dictionary = _plan["calm"]
+	var box := PackedVector4Array()
+	for v in how["box"]:
+		var b: Array = v
+		box.append(Vector4(float(b[0]), float(b[1]), 1.0 / float(b[2]), 1.0 / float(b[3])))
+	var cut: Array = how["cut"]
+	mat.set_shader_parameter("calm_tex", _tex["calm"])
+	mat.set_shader_parameter("calm_box", box)
+	mat.set_shader_parameter("calm_cut", Vector3(float(cut[0]), float(cut[1]), float(cut[2])))
+	mat.set_shader_parameter("calm", calm())
+
+# 배경을 얼마나 가라앉힐지. 설정의 또렷함이 100% 면 1, 150% 면 0(구운 그대로), 50% 면 2 다. 시험할 때는 EOY_CALM 으로 바꿔 본다.
+static func calm() -> float:
+	var forced: String = OS.get_environment("EOY_CALM")
+	return forced.to_float() if forced != "" else clampf(3.0 - 2.0 * GameState.backdrop, 0.0, 2.0)
+
+# 설정을 바꾸면 지금 있는 방에 바로 입힌다.
+static func retune() -> void:
+	if live == null or not live._plan.has("calm"):
+		return
+	for page in live._skins:
+		(live._skins[page] as ShaderMaterial).set_shader_parameter("calm", calm())
 
 # 네모는 [x0, y0, x1, y1, u, v, 시차, 시차]이고 u 와 v 는 판 위의 화소 자리다. a 가 1 이면 시차 둘은 위와 아래, 아니면 왼쪽과 오른쪽의 것이다.
 # 셰이더는 꼭짓점을 (눈 - 노드의 자리) × 시차만큼 민다. 그림을 구운 눈자리(r)와 움직이는 것의 원점(at)은 여기서 미리 빼 둔다.

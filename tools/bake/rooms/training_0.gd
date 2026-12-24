@@ -61,8 +61,9 @@ func beams() -> Array:
 	var ahead: Dictionary = {"house": -131.0, "town": -151.0, "range": -45.0, "blast": -45.0, "trap": -45.0}
 	for e in LAMPS:
 		var at: Vector3 = e[1]
-		out.append({"name": e[0], "from": at, "to": Vector3(at.x, GROUND, at.z), "wide": 60.0, "fog_lights": int(e[4]), "order": [[float(ahead.get(e[0], at.z)), 1.0]]})
-	out.append({"name": "flood", "from": FLOOD_AT, "to": FLOOD_TO, "wide": 21.0, "fog_lights": G.FLOOD, "order": [[-70.0, 0.75], [12.0, 0.25]]})
+		var z: float = float(ahead.get(e[0], at.z))
+		out.append({"name": e[0], "from": at, "to": Vector3(at.x, GROUND, at.z), "wide": 60.0, "fog_lights": int(e[4]), "behind": z, "eye": clampf(at.x, 640.0, WIDE - 640.0), "order": [[z, 1.0]]})
+	out.append({"name": "flood", "from": FLOOD_AT, "to": FLOOD_TO, "wide": 21.0, "fog_lights": G.FLOOD, "behind": -100.0, "eye": 1385.0, "order": [[-70.0, 0.75], [12.0, 0.25]]})
 	out.append({"name": "door", "from": Vector3(Tutorial.GOAL_X, 470.0, -60.0), "to": Vector3(Tutorial.GOAL_X, GROUND, -30.0), "wide": 38.0, "fog_lights": G.DOOR, "order": [[-24.0, 1.0]]})
 	return out
 
