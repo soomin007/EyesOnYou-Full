@@ -1,42 +1,55 @@
-class_name ActBaked
+class_name BakedSheet
 extends Node
 
-# 3D 로 지어 구운 막의 첫 그림. 스위치(TexLook)가 켜져 있으면 ActScene 이 예전 그림 대신 이것을 far 와 near 두 층에 얹는다.
-# 구도와 층의 흔들림은 예전 그림과 같으므로 쓰는 쪽(브리핑, 사망, 재진입, 크레딧)은 어느 그림인지 몰라도 된다.
+# 3D 로 지어 구운 그림 한 벌을 캔버스의 두 층(far, near)에 얹고 움직인다. 스위치(TexLook)가 켜져 있을 때만 쓴다.
+# 막의 첫 그림(ActScene), 목표 카드(Briefing), 드라이브를 처리하는 화면(DisposalArt), 결말(EndingArt)이 쓴다. 구도와 층의 흔들림은 예전 그림과 같다.
 #
-# 1막의 그림은 처음 켠 사람이 곧 보므로 pck 에 넣었다(assets/title/act0.room). 나머지는 방의 그림처럼 따로 두고(assets/baked/acts/)
-# 한 막 앞서 받아 둔다(ahead). 웹에서 아직 오지 않았으면 잠시 어둡게 두고 기다리고, 끝내 오지 않으면 예전 그림을 그린다.
+#   var b := BakedSheet.new("acts/act1", far, near)
+#   add_child(b)
+#   if not b.open():        # 쓸 그림이 없다. 붓으로 그린 예전 그림을 그린다
+#   if b.waiting():         # 웹에서 아직 받는 중이다. 얹으면 came, 끝내 오지 않으면 lost 를 알린다
+#
+# 처음 켠 사람이 곧 보는 그림은 pck 에 넣었다(INNER). 나머지는 방의 그림처럼 따로 두고(assets/baked/) 쓰기 전에 미리 받아 둔다(ahead).
 #
 # 그림마다 갈래가 있다. pic 은 덮는 그림, light 는 더하는 빛이다. who 가 적힌 것은 사람을 세울 때만 얹는다.
 #   spin   그 자리를 축으로 돈다(가운데 x, y, 초당 라디안). 환풍기의 날개다
 #   wave   밝기가 오르내린다(가운데 값, 폭, 빠르기, 어긋난 몫). 날개 사이로 새는 빛줄기다
 #   blink  켜졌다 꺼진다(빠르기, 어긋난 몫). 서버의 표시등이다
-# 굽는 도구는 tools/bake/acts.py 다.
+# 굽는 도구는 tools/bake/acts.py 와 tools/bake/story.py 다.
 
-const HOME: String = "res://assets/title/act0.room"
+signal came
+signal lost
+
+const INNER: Dictionary = {"acts/act0": "res://assets/title/act0.room", "story/drive": "res://assets/title/drive.room"}
 const MAGIC: int = 0x52594f45      # "EOYR"
 const WAIT: float = 6.0            # 이만큼 기다려도 오지 않으면 예전 그림을 그린다(초)
 const PIC: Shader = preload("res://assets/shaders/title_pic.gdshader")
 const LIGHT: Shader = preload("res://assets/shaders/title_light.gdshader")
 
-var scene: ActScene = null
+var id: String = ""
+var far: Node2D = null
+var near: Node2D = null
+var people: bool = true
 var laid: bool = false             # 구운 그림을 얹었거나 곧 얹는다
 var _wait: float = 0.0
 var _t: float = 0.0
 var _moves: Array = []             # [Sprite2D, 움직임의 갈래, 값]
 
-func _init(of: ActScene) -> void:
-	scene = of
+func _init(what: String, far_layer: Node2D, near_layer: Node2D, with_people: bool = true) -> void:
+	id = what
+	far = far_layer
+	near = near_layer
+	people = with_people
 	name = "Baked"
 	set_process(false)
 
-static func id_of(act: int) -> String:
-	return "acts/act%d" % act
-
-# 다음 막의 그림을 미리 받아 둔다. 웹이 아니면 할 일이 없다.
-static func ahead(act: int) -> void:
-	if act >= 1 and act <= 4 and RoomPages.known(id_of(act)):
-		RoomPages.want([id_of(act)] as Array[String])
+# 곧 쓸 그림을 미리 받아 둔다. 웹이 아니면 할 일이 없다.
+static func ahead(ids: Array) -> void:
+	var there: Array[String] = []
+	for what in ids:
+		if RoomPages.known(str(what)):
+			there.append(str(what))
+	RoomPages.want(there)
 
 # 그림을 얹는다. 얹었거나 곧 얹을 것이면 참이고, 쓸 그림이 없으면 거짓이다.
 func open() -> bool:
@@ -46,13 +59,12 @@ func open() -> bool:
 func _open() -> bool:
 	if not TexLook.on():
 		return false
-	if scene.act == 0:
-		var head: Dictionary = _read(HOME)
+	if INNER.has(id):
+		var head: Dictionary = _read(str(INNER[id]))
 		if head.is_empty():
 			return false
 		_lay(head["plan"], head["tex"])
 		return true
-	var id: String = id_of(scene.act)
 	if not RoomPages.known(id):
 		return false
 	var r: RoomPages.Room = RoomPages.now(id)
@@ -72,16 +84,16 @@ func waiting() -> bool:
 func _process(delta: float) -> void:
 	if _wait > 0.0:
 		_wait -= delta
-		var r: RoomPages.Room = RoomPages.now(id_of(scene.act))
+		var r: RoomPages.Room = RoomPages.now(id)
 		if r != null:
 			_wait = 0.0
 			_lay(r.plan, r.tex)
-			scene.appear()
-		elif _wait <= 0.0 or not RoomPages.late(id_of(scene.act)):
+			came.emit()
+		elif _wait <= 0.0 or not RoomPages.late(id):
 			_wait = 0.0
+			laid = false
 			set_process(false)
-			scene.draw_old()
-			scene.appear()
+			lost.emit()
 		return
 	_t += delta
 	for e in _moves:
@@ -101,15 +113,15 @@ func _process(delta: float) -> void:
 
 func _lay(plan: Dictionary, tex: Dictionary) -> void:
 	var pics: Dictionary = plan["pics"]
-	for id in plan["order"]:
-		var e: Dictionary = pics[id]
-		if bool(e.get("who", false)) and not scene.people:
+	for what in plan["order"]:
+		var e: Dictionary = pics[what]
+		if bool(e.get("who", false)) and not people:
 			continue
-		var t: Texture2D = tex.get(id)
+		var t: Texture2D = tex.get(what)
 		if t == null:
 			continue
 		var n := Sprite2D.new()
-		n.name = str(id).capitalize()
+		n.name = str(what).capitalize()
 		n.texture = t
 		n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		var size := Vector2(float(e["size"][0]), float(e["size"][1]))
@@ -122,10 +134,10 @@ func _lay(plan: Dictionary, tex: Dictionary) -> void:
 		m.shader = PIC if str(e["kind"]) == "pic" else LIGHT
 		m.set_shader_parameter("size", size)
 		n.material = m
-		for what in ["spin", "wave", "blink"]:
-			if e.has(what):
-				_moves.append([n, what, e[what]])
-		(scene.far if str(e["layer"]) == "far" else scene.near).add_child(n)
+		for how in ["spin", "wave", "blink"]:
+			if e.has(how):
+				_moves.append([n, how, e[how]])
+		(far if str(e["layer"]) == "far" else near).add_child(n)
 	set_process(not _moves.is_empty())
 
 # pck 에 든 묶음 하나를 읽어 그림까지 푼다. {"plan", "tex"}
@@ -134,18 +146,18 @@ static func _read(path: String) -> Dictionary:
 		return {}
 	var all: PackedByteArray = FileAccess.get_file_as_bytes(path)
 	if all.size() < 8 or all.decode_u32(0) != MAGIC:
-		push_warning("[acts] 읽지 못했다: " + path)
+		push_warning("[baked] 읽지 못했다: " + path)
 		return {}
 	var from: int = 8 + all.decode_u32(4)
 	var head: Dictionary = JSON.parse_string(all.slice(8, from).get_string_from_utf8())
 	var tex: Dictionary = {}
-	for id in head["files"]:
-		var at: Array = head["files"][id]
+	for what in head["files"]:
+		var at: Array = head["files"][what]
 		var img := Image.new()
 		if img.load_webp_from_buffer(all.slice(from + int(at[0]), from + int(at[0]) + int(at[1]))) != OK:
-			push_warning("[acts] 풀지 못했다: %s %s" % [path, id])
+			push_warning("[baked] 풀지 못했다: %s %s" % [path, what])
 			return {}
 		if OS.has_feature("web_android") or OS.has_feature("web_ios"):      # 폰은 방의 그림처럼 반 크기로 쓴다
 			img.shrink_x2()
-		tex[id] = ImageTexture.create_from_image(img)
+		tex[what] = ImageTexture.create_from_image(img)
 	return {"plan": head["plan"], "tex": tex}

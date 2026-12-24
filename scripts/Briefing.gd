@@ -54,7 +54,7 @@ func _ready() -> void:
 	var act: int = GameState.act_for_stage(GameState.current_stage)
 	art = ActScene.new(act)
 	add_child(art)
-	ActBaked.ahead(act + 1)      # 다음 막의 그림은 한 막 앞서 받아 둔다(웹)
+	BakedSheet.ahead(["acts/act%d" % (act + 1)])      # 다음 막의 그림은 한 막 앞서 받아 둔다(웹)
 	_build_page()
 	lines = _build_lines()
 	if SceneRouter.straight_in():
@@ -134,12 +134,17 @@ func _build_target() -> void:
 	box.custom_minimum_size = Vector2(232.0, 132.0)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(box)
-	var p := MeshPainter.new()
-	if UiKit.steel():
-		p.rect_v(-116.0, -68.0, 232.0, 132.0, Color(0.020, 0.027, 0.036), Color(0.042, 0.053, 0.067))
-	_draw_drive(p)
-	var m: MeshInstance2D = p.commit(box, 0, "Drive")
-	m.position = Vector2(116.0, 68.0)
+	var pic := Node2D.new()
+	box.add_child(pic)
+	var baked := BakedSheet.new("story/drive", pic, pic)
+	box.add_child(baked)
+	if not baked.open():
+		var p := MeshPainter.new()
+		if UiKit.steel():
+			p.rect_v(-116.0, -68.0, 232.0, 132.0, Color(0.020, 0.027, 0.036), Color(0.042, 0.053, 0.067))
+		_draw_drive(p)
+		var m: MeshInstance2D = p.commit(pic, 0, "Drive")
+		m.position = Vector2(116.0, 68.0)
 	if UiKit.steel():
 		box.size = box.custom_minimum_size
 		box.add_child(UiKit.key_window(box))
@@ -148,7 +153,7 @@ func _build_target() -> void:
 	v.add_child(l)
 	_page.add_child(_target)
 
-# 데이터 드라이브. 원점은 가운데, 폭 190.
+# 붓으로 그리는 예전 데이터 드라이브. 원점은 가운데, 폭 190. 구운 그림은 tools/bake/story.py 의 drive 다.
 func _draw_drive(p: MeshPainter) -> void:
 	var body: Color = Color(0.190, 0.222, 0.262)
 	p.glow(Vector2(4.0, 48.0), 118.0, 16.0, Color(0.0, 0.0, 0.0, 0.8), 1.2)
