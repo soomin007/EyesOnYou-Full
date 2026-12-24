@@ -171,16 +171,16 @@ func _drum() -> void:
 					_slab(a, 4.0, y - TALL * 0.5, Vector3(h - 1.0, TALL * 0.5, 4.0), DataParts.CAB * 0.7)
 				else:
 					_slab(a, 17.0, y - TALL * 0.5, Vector3(h - 0.8, TALL * 0.5 - 1.0, 15.0), DataParts.CAB * tone)
-					_slab(a, 32.4, y - TALL * 0.5, Vector3(1.0, TALL * 0.5 - 3.0, 0.8), DataParts.CAB * tone * 0.5)
-					_slab(a, 32.4, y - TALL * 0.62, Vector3(h - 3.0, 1.0, 0.8), DataParts.CAB * tone * 0.5)
+					_slab(a, 32.4, y - TALL * 0.5, Vector3(1.0, TALL * 0.5 - 3.0, 0.8), DataParts.CAB * tone * 0.7)
+					_slab(a, 32.4, y - TALL * 0.62, Vector3(h - 3.0, 1.0, 0.8), DataParts.CAB * tone * 0.7)
 			_slab(a, 22.0, y - TALL - 15.0, Vector3(h + 2.0, 5.0, 11.0), DataParts.CORD * 1.6)      # 랙 위의 케이블 받침
 			if t == 0:
 				continue
 			_slab(a, 38.0, y + 6.0, Vector3(h + 4.0, 6.0, 40.0), DataParts.CAB * 1.3)      # 층의 바닥과 앞 테
 			_slab(a, 78.0, y + 7.0, Vector3(h + 1.0, 9.0, 2.0), DataParts.CAB * 3.0)
 			var q: Vector3 = _rim(a, 76.0, 0.0)
-			_slab(a, 76.0, y - 33.0, Vector3(h, 1.1, 1.1), DataParts.CAB * 1.5)      # 난간
-			k.block(Vector3(q.x - 1.0, y - 33.0, q.z - 1.0), Vector3(q.x + 1.0, y, q.z + 1.0), Kit.M.PLAIN, w.flat(DataParts.CAB * 1.5))
+			_slab(a, 76.0, y - 33.0, Vector3(h, 1.1, 1.1), DataParts.CAB * 1.7)      # 난간
+			k.block(Vector3(q.x - 1.0, y - 33.0, q.z - 1.0), Vector3(q.x + 1.0, y, q.z + 1.0), Kit.M.PLAIN, w.flat(DataParts.CAB * 1.7))
 	for side in [-1.0, 1.0]:      # 둥근 벽이 양끝의 벽과 만나는 데의 기둥
 		var x: float = WALL_L if float(side) < 0.0 else WALL_R
 		k.block(Vector3(x - 60.0, TOP, -262.0), Vector3(x + 60.0, GROUND, -211.0), Kit.M.PLAIN, w.flat(DataParts.SHELL * 0.5))
@@ -190,7 +190,7 @@ func _drum() -> void:
 	k.card(PLANE_LIT)
 	for u in units:
 		for t in TIERS.size():
-			if absf(float(u[0])) > 1.15 or d.randf() > 0.20 or (AISLE.has(int(u[1])) and t == FLOOR_AT):
+			if absf(float(u[0])) > 1.15 or d.randf() > 0.36 or (AISLE.has(int(u[1])) and t == FLOOR_AT):
 				continue
 			var a: float = float(u[0])
 			var at: Vector3 = _rim(a, 33.6, float(TIERS[t]) - TALL * [0.30, 0.50, 0.78][d.randi() % 3])
@@ -341,6 +341,9 @@ func _towers() -> void:
 		for z in [-78.0, -20.0]:
 			_bar(Vector3(float(x), D[13].z + 10.0, float(z)), Vector3(float(x), GROUND, float(z)), 4.2, 4.2, DataParts.CAB * (2.0 if float(z) > -40.0 else 1.3))
 		k.block(Vector3(float(x) - 9.0, GROUND - 4.0, -86.0), Vector3(float(x) + 9.0, GROUND, -12.0), Kit.M.PLAIN, w.flat(DataParts.CAB * 1.6))
+	for z in [-78.0, -20.0]:      # 기둥과 양옆 발판을 잇는 짧은 보
+		_bar(Vector3(D[6].y - 14.0, D[6].z + 14.0, float(z)), Vector3(356.0, D[6].z + 14.0, float(z)), 3.4, 3.4, DataParts.CAB * 1.7)
+		_bar(Vector3(444.0, D[7].z + 14.0, float(z)), Vector3(D[7].x + 14.0, D[7].z + 14.0, float(z)), 3.4, 3.4, DataParts.CAB * 1.7)
 	for y in [668.0, 520.0]:
 		_bar(Vector3(356.0, float(y), -78.0), Vector3(444.0, float(y), -78.0), 2.8, 2.8, DataParts.CAB * 1.2)
 	for e in [[812.0, 672.0], [664.0, 524.0]]:

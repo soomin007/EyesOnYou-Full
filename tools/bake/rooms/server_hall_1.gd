@@ -220,4 +220,4 @@ func _lights() -> void:
 	k.zone = "low"
 	k.rect_light(Vector3(2400.0, 340.0, 760.0), Vector3(2900.0, 0.0, 0.0), Vector3(0.0, 80.0, 60.0), Vector3(0.0, 0.42, -0.91).normalized(), DataParts.ICE, 0.20, 70.0, 89.0, G.LOW)
 	k.zone = "near"
-	w.fill(-200.0, 5000.0, 150.0, 0.30, {"group": G.FILL, "col": DataParts.ICE})
+	w.fill(-200.0, 5000.0, 150.0, 0.35, {"group": G.FILL, "col": DataParts.ICE})
