@@ -209,7 +209,7 @@ msgstr "Une lampe éclate"
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
 #: Accessibility.gd:75
 msgid "화면이 깨짐"
-msgstr ""
+msgstr "Un écran éclate"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
 #: Accessibility.gd:76
@@ -1559,22 +1559,22 @@ msgstr "Combat"
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
 #: RouteData.gd:76
 msgid "입구 쪽은 불이 꺼져 있습니다. 더 내려가면 물이 찼다 빠졌다 합니다."
-msgstr ""
+msgstr "Près de l'entrée, les lumières sont éteintes. Plus bas, l'eau monte et redescend."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
 #: RouteData.gd:77
 msgid "입구 쪽은 불이 꺼져 있어요. 더 내려가면 물이 찼다 빠졌다 합니다."
-msgstr ""
+msgstr "Du côté de l'entrée, c'est éteint. Plus bas, l'eau monte et puis redescend."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
 #: RouteData.gd:78
 msgid "옛 배수로입니다. 천장에서 들어오는 빛은 총으로 끌 수 없습니다."
-msgstr ""
+msgstr "Ce sont les anciens égouts. La lumière qui tombe du plafond ne s'éteint pas à coups de feu."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
 #: RouteData.gd:79
 msgid "옛 배수로예요. 천장에서 들어오는 빛은 총으로 끌 수 없습니다."
-msgstr ""
+msgstr "Voici les anciens égouts. La lumière du plafond, les balles ne l'éteignent pas."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
 #: RouteData.gd:83
@@ -2224,7 +2224,7 @@ msgstr "Couloir de contrôle"
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
 #: RouteData.gd:431
 msgid "핵심부 통제실로 이어지는 복도. 첫 구간은 불이 꺼져 있고, 벽 한쪽의 감시 화면만 켜져 있다."
-msgstr ""
+msgstr "Un couloir vers la salle de contrôle centrale. Début dans le noir, hormis un mur d'écrans de surveillance."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
 #: RouteData.gd:438
@@ -5470,32 +5470,32 @@ msgstr "VEIL coupe les lumières"
 #. 불 꺼진 옛 배수로에서, 천장의 창살로 떨어지는 굵은 빛줄기를 두고 VEIL이 하는 짧은 무전. 그 빛은 총으로 끌 수 없고, 대시로 빠르게 가로지르면 경비가 알아채지 못한다
 #: night/NightShafts.gd:203
 msgid "경비가 알아채지 못했습니다. 빛을 이만큼 빨리 지나가면 들키지 않습니다."
-msgstr ""
+msgstr "Le garde n'a rien remarqué. Traversez la lumière aussi vite et on ne vous verra pas."
 
 #. 불 꺼진 옛 배수로에서, 천장의 창살로 떨어지는 굵은 빛줄기를 두고 VEIL이 하는 짧은 무전. 그 빛은 총으로 끌 수 없고, 대시로 빠르게 가로지르면 경비가 알아채지 못한다
 #: night/NightShafts.gd:284
 msgid "경비가 빛 바로 뒤에 서 있습니다. 대시로 빛을 뚫고 나가 곧장 쏘십시오."
-msgstr ""
+msgstr "Un garde est juste derrière la lumière. Traversez-la d'une ruée et tirez aussitôt."
 
 #. 불 꺼진 옛 배수로에서, 천장의 창살로 떨어지는 굵은 빛줄기를 두고 VEIL이 하는 짧은 무전. 그 빛은 총으로 끌 수 없고, 대시로 빠르게 가로지르면 경비가 알아채지 못한다
 #: night/NightShafts.gd:286
 msgid "경비가 저 빛을 지켜보고 있습니다. 걷지 말고 대시로 가로지르십시오."
-msgstr ""
+msgstr "Le garde surveille cette lumière. Ne marchez pas, traversez-la d'une ruée."
 
 #. 불 꺼진 통제실 복도에서 VEIL의 짧은 무전. 윤곽은 VEIL이 어둠 속에서 경비에게 그어 주는 청록 선이다. 누군가 그것을 떼어다 아무도 없는 자리에 세워 두었다
 #: night/NightStolen.gd:219
 msgid "방금 찢긴 윤곽은 제가 그린 것이 아닙니다. 속이 빈 것은 누가 만든 가짜입니다."
-msgstr ""
+msgstr "Le contour qui vient de se déchirer n'est pas de moi. Le vide est un faux fabriqué par quelqu'un."
 
 #. 불 꺼진 통제실 복도에서 VEIL의 짧은 무전. 윤곽은 VEIL이 어둠 속에서 경비에게 그어 주는 청록 선이다. 누군가 그것을 떼어다 아무도 없는 자리에 세워 두었다
 #: night/NightStolen.gd:221
 msgid "저 빈 윤곽을 쏘면, 숨어 있는 경비들이 총소리를 듣고 달려옵니다. 오는 대로 쏘십시오."
-msgstr ""
+msgstr "Tirez sur ce contour vide et les gardes cachés viendront au bruit. Abattez-les à mesure."
 
 #. 불 꺼진 통제실 복도에서 VEIL의 짧은 무전. 윤곽은 VEIL이 어둠 속에서 경비에게 그어 주는 청록 선이다. 누군가 그것을 떼어다 아무도 없는 자리에 세워 두었다
 #: night/NightStolen.gd:223
 msgid "저 경비의 윤곽을 되찾았습니다. 이제 앞에서 쏘아도 한 발에 쓰러집니다."
-msgstr ""
+msgstr "J'ai récupéré le contour de ce garde. Une balle suffit maintenant, même de face."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:8
@@ -5520,17 +5520,17 @@ msgstr "Tirez sur cette lampe et ce sera le noir. Par contre, ça fera un bruit 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:12
 msgid "경비가 저 빛을 지켜보고 있어요. 걷지 말고 대시로 가로지르세요."
-msgstr ""
+msgstr "Le garde a l'œil sur cette lumière. N'y allez pas en marchant, faites une ruée."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:13
 msgid "경비가 빛 바로 뒤에 서 있어요. 대시로 빛을 뚫고 나가 곧장 쏘세요."
-msgstr ""
+msgstr "Il y a un garde juste derrière la lumière. Une ruée à travers, et tirez tout de suite."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:14
 msgid "경비가 알아채지 못했어요. 빛을 이만큼 빨리 지나가면 들키지 않습니다."
-msgstr ""
+msgstr "Le garde n'a rien vu. En passant la lumière aussi vite, on ne vous repère pas."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:15
@@ -5590,22 +5590,22 @@ msgstr "Ce contour-là, ce n'est pas moi qui l'ai tracé."
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:26
 msgid "저 화면을 쏘면 어두워져요. 대신 깨지는 소리가 납니다."
-msgstr ""
+msgstr "Tirez sur cet écran et ce sera le noir. Par contre, ça fera un bruit de casse."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:27
 msgid "방금 찢긴 윤곽은 제가 그린 게 아니에요. 속이 빈 것은 누가 만든 가짜입니다."
-msgstr ""
+msgstr "Le contour qui vient de se déchirer, ce n'est pas moi. Le vide, c'est un faux de quelqu'un."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:28
 msgid "저 경비의 윤곽을 되찾았어요. 이제 앞에서 쏘아도 한 발에 쓰러집니다."
-msgstr ""
+msgstr "J'ai repris le contour de ce garde. Là, une balle suffit, même de face."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:29
 msgid "저 빈 윤곽을 쏘면, 숨어 있는 경비들이 총소리를 듣고 달려와요. 오는 대로 쏘세요."
-msgstr ""
+msgstr "Tirez sur ce contour vide et les gardes cachés vont accourir au bruit. Cueillez-les un par un."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:30
@@ -6422,7 +6422,7 @@ msgstr "Le garde a entendu un bruit et vient vérifier. Écartez-vous de là."
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
 #: stage/StageNight.gd:889
 msgid "저 화면을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다."
-msgstr ""
+msgstr "Si vous tirez sur cet écran, il fera noir. Mais il se brisera avec bruit."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
 #: stage/StageNight.gd:891
@@ -6655,9 +6655,3 @@ msgstr "Récompense"
 #: ui/PausePage.gd:82
 msgid "손전등, 길게 누르면 폭발물"
 msgstr "Lampe, maintenir : explosif"
-
-#~ msgid "물이 찼다 빠졌다 합니다. 들어가면 높은 발판부터 봐 두십시오."
-#~ msgstr "L'eau monte et redescend. En entrant, repérez d'abord les plateformes hautes."
-
-#~ msgid "핵심부 통제실로 이어지는 복도. 벽 한쪽이 전부 감시 화면이다."
-#~ msgstr "Le couloir qui mène à la salle de contrôle du Noyau. Un mur entier est couvert d'écrans de surveillance."
