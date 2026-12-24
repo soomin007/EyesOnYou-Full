@@ -209,7 +209,7 @@ static func _relay_yard() -> Dictionary:
 		],
 	}
 
-# 방2 · 중계 홀(실내). 불이 꺼진 방이다(StageNight, docs/design/dark_rooms.md 의 통신 중계소 절).
+# 방2, 중계 홀(실내). 불이 꺼진 방이다(StageNight, docs/design/dark_rooms.md 의 통신 중계소 절).
 # 묻는 것: VEIL 이 끊기는 자리를 어떻게 건널 것인가. 방해 장치의 340px 안에서는 윤곽도 조준도 없고, 붙어서 부수면 곧바로 다 돌아온다.
 # 장치가 가려 둔 경비는 밖에서도 보이지 않다가 그 순간 한꺼번에 드러나고, 다음 한 발은 VEIL 이 셋까지 겨눈다(NightJam).
 # 다른 두 칸에 있는 간섭 펄스는 여기에 두지 않는다. 어두운 방에서는 그치기를 기다리게 할 뿐이다.
