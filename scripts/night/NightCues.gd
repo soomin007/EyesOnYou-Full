@@ -14,6 +14,8 @@ const LOOPS: Dictionary = {
 	"dim": 29.538503,
 }
 
+const CALL: float = 1.15          # 무전을 치는 소리와 차오르는 소리의 길이(초)
+
 # 효과음 묶음(assets/bgm/night/fx.mp3)에서 소리마다 [시작 바이트, 바이트 수, 크기를 맞추는 dB] 들. 여럿이면 번갈아 튼다.
 const PACK: Dictionary = {
 	"shot": [[0, 19435, -1.0], [19435, 19435, -0.8], [38870, 19435, -1.4]],

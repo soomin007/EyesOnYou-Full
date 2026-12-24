@@ -43,7 +43,6 @@ const HID: float = -24.0
 const SWAP: float = 42.0              # 곡이 벽 너머로 물러날 때
 const FALLEN: float = 30.0            # 쓰러졌을 때
 const COOL: float = 7.0               # 조용해지고 이만큼 지나면 경보가 울렸던 일을 잊는다
-const RISER: float = 1.15             # 차오르는 소리의 길이(tools/night_sound.py 의 CALL). 무전의 길이에 맞춰 빠르기를 바꿔 튼다
 const DEAF: float = 9.0               # 총을 쏜 바로 뒤에는 바탕이 이만큼 물러난다. 귀가 먹먹한 동안 방이 더 조용하다
 const DEAF_TIME: float = 2.4
 
@@ -418,7 +417,7 @@ func _radio() -> void:
 	if calling == not _on_air.is_empty():
 		return
 	if calling:
-		_on_air = [_cue("radio", 0.0, st.alarm.caller.global_position), _cue("rise", 0.0, Vector2.INF, RISER / NightRules.CALL, 0.0)]
+		_on_air = [_cue("radio", 0.0, st.alarm.caller.global_position), _cue("rise", 0.0, Vector2.INF, NightCues.CALL / NightRules.CALL, 0.0)]
 		for p in _on_air:
 			p.set_meta("mine", p.stream)
 		return

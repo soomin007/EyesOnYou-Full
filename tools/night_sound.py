@@ -520,7 +520,7 @@ def knock(i: int) -> np.ndarray:
     return wet(filt(pipe, 60, 900, 1) * 0.30, 0.80, n, i, mono=False)
 
 
-CALL = 1.15                         # 경비가 무전을 치는 시간(NightRules.CALL). 이 길이가 바뀌면 게임이 rise 의 빠르기를 맞춘다
+CALL = 1.15                         # 경비가 무전을 치는 시간. NightRules.CALL 이 조금 바뀌면 게임이 rise 의 빠르기를 맞추고, 많이 바뀌면 check 가 알려 준다
 BEAT = BAR2 / 8 / R                 # 곡의 한 박(초)
 
 
@@ -1002,6 +1002,8 @@ const LOOPS: Dictionary = {{
 {loops}
 }}
 
+const CALL: float = {CALL:.2f}          # 무전을 치는 소리와 차오르는 소리의 길이(초)
+
 # 효과음 묶음(assets/bgm/night/fx.mp3)에서 소리마다 [시작 바이트, 바이트 수, 크기를 맞추는 dB] 들. 여럿이면 번갈아 튼다.
 const PACK: Dictionary = {{
 {rows}
@@ -1027,6 +1029,10 @@ def read_table() -> dict:
 def check(quiet: bool = False) -> int:
     """도는 소리의 길이와 이음매를 잰다. quiet 면 고칠 것만 적는다."""
     bad = 0
+    now = float(re.search(r"const CALL: float = ([\d.]+)", (TABLE.parent / "NightRules.gd").read_text(encoding="utf-8"))[1])
+    if not 0.8 < now / CALL < 1.25:
+        print("        무전의 길이가 %.2f초인데 소리는 %.2f초로 지었다. tools/night_sound.py 의 CALL 을 고쳐 다시 짓는다" % (now, CALL))
+        bad += 1
     if not quiet:
         print("%-6s %8s %8s %7s %22s %22s" % ("이름", "길이", "크기", "KB", "이음매의 파형(%째)", "이음매의 스펙트럼(%째)"))
     for name, (n, target, ch, rate, _) in LOOPS.items():
