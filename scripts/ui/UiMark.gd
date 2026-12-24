@@ -69,8 +69,6 @@ func _draw() -> void:
 			draw_rect(Rect2(c.x - r * 0.86, c.y - t, r * 1.72, t * 2.0), col)
 		"recon", "eye":
 			_eye(c, r, col)
-		"veil":
-			_veil(c, r, col)
 		"unknown":
 			var f: Font = UiKit.font(2)
 			var fs: int = int(s * 0.92)
@@ -144,11 +142,6 @@ func _eye(c: Vector2, r: float, tone: Color) -> void:
 		dn.append(c + Vector2(x, y))
 	draw_polyline(up, tone, maxf(1.6, r * 0.18) + 1.25, true)
 	draw_polyline(dn, tone, maxf(1.6, r * 0.18) + 1.25, true)
-	draw_circle(c, r * 0.30, tone, true, -1.0, true)
-
-# VEIL 의 몸. 모서리가 깎인 팔면체와 눈.
-func _veil(c: Vector2, r: float, tone: Color) -> void:
-	_outline(_diamond(c, r * 0.94), tone, maxf(1.6, r * 0.15))
 	draw_circle(c, r * 0.30, tone, true, -1.0, true)
 
 func _fill(pts: PackedVector2Array, tone: Color) -> void:
