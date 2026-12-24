@@ -2399,7 +2399,7 @@ func _pause_holds_case() -> void:
 	for f in files:
 		var lines: PackedStringArray = FileAccess.get_file_as_string(f).split("\n")
 		for i in lines.size():
-			if lines[i].contains("create_timer(") and not lines[i].contains(", false)") and not lines[i].contains(", true, "):
+			if lines[i].contains("create_timer(") and not lines[i].contains(", false)") and not lines[i].contains(", false, ") and not lines[i].contains(", true, "):
 				loose.append("%s:%d" % [f.get_file(), i + 1])
 	_check("방에서 쓰는 타이머는 멈추면 선다", files.size() > 20 and loose.is_empty(), ", ".join(loose))
 

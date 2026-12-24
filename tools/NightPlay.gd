@@ -1,0 +1,328 @@
+extends Node
+
+# 어두운 방 시험판을 적어 준 대로 해 보는 하니스. 사람이 할 법한 길을 몇 가지 적어 두고(tools/night_play.py 의 WAYS),
+# 그 길로 정말 끝까지 갈 수 있는지, 그동안 누가 언제 요원을 봤는지, 화면이 어떻게 보이는지 확인한다.
+#
+# 환경 변수
+#   NIGHT_PLAN  ";" 로 나눈 할 일. 아래 _step 의 이름을 쓴다
+#   NIGHT_OUT   그림을 둘 폴더. 비우면 그림 없이 돈다
+#   NIGHT_FILM  처음,끝,간격(프레임). 그 사이를 일정한 간격으로 찍는다
+#   NIGHT_HP    체력. 비우면 규칙대로(2칸)
+#   NIGHT_FROM  몇째 만남부터 시작할지(0 부터)
+#   NIGHT_CARDS 1 이면 할 일 대신 시작 화면과 끝 화면을 진짜 첫 화면(Main)에서부터 지나가 본다. EOY_TRY=dark 와 함께 준다
+#   SHOT_TOUCH  1 이면 폰에서 보이는 대로. 터치 단추가 뜨고 바닥이 올라온다
+#
+# 할 일
+#   go X            X 까지 걷는다(5초가 지나면 그만둔다)      dash            구른다
+#   wait S          S 초 서 있는다                            pic 이름        그림을 찍는다
+#   tap 동작        한 번 누른다                              hold / free 동작 누르고 있는다 / 뗀다
+#   face l|r        돌아선다                                  hop X           왼쪽이나 오른쪽을 누른 채 뛰어서 X 로 간다. 꼭대기에서 한 번 더 뛴다
+#   leap X          hop 과 같으나 한 번만 뛴다. 상자를 넘을 때 쓴다
+#   chase I S       그 경비 쪽으로 걸어가 소리 없이 쓰러뜨린다. S 초가 지나면 그만둔다
+#   until 조건 S    조건이 맞을 때까지 S 초까지 기다린다(_true)
+#   say 글          기록에 적는다
+
+const LIMIT: float = 150.0
+
+var _t: float = 0.0
+var _frame: int = 0
+var _out: String = OS.get_environment("NIGHT_OUT")
+var _film: PackedStringArray = OS.get_environment("NIGHT_FILM").split(",", false)
+var _stage: Node = null
+var _moods: Dictionary = {}
+var _was: Dictionary = {}
+var _done: bool = false
+var _shots: int = 0
+
+func _ready() -> void:
+	GameState.persist_blocked = true
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().current_scene = null
+	if OS.get_environment("SHOT_TOUCH") == "1":
+		OrientationGuard.set("_touch_cached", 1)
+	if OS.get_environment("NIGHT_CARDS") == "1":
+		_cards.call_deferred()
+	else:
+		_run.call_deferred()
+
+func _p() -> Player:
+	return get_tree().get_first_node_in_group("player") as Player
+
+func _note(what: String) -> void:
+	var p := _p()
+	print("[NIGHT] %6.2f x=%4d y=%3d %s" % [_t, int(p.global_position.x) if p != null else -1, int(p.global_position.y) if p != null else -1, what])
+
+func _run() -> void:
+	Trial.arm()
+	GameState.sfx_captions = OS.get_environment("NIGHT_CAPTIONS") == "1"
+	(get_node("/root/DebugOverlay").get("_layer") as CanvasLayer).visible = false
+	GameState.bot_headless = true
+	if OS.get_environment("NIGHT_HP") != "":
+		GameState.player_max_hp = int(OS.get_environment("NIGHT_HP"))
+		GameState.player_hp = GameState.player_max_hp
+	seed(20261224)
+	_stage = (load("res://scenes/stage.tscn") as PackedScene).instantiate()
+	add_child(_stage)
+	await get_tree().physics_frame
+	var from: int = int(OS.get_environment("NIGHT_FROM"))
+	if from > 0:
+		NightRules.stage.now = from
+		NightRules.stage._restart()
+		await get_tree().physics_frame
+	for raw in OS.get_environment("NIGHT_PLAN").split(";", false):
+		var words: PackedStringArray = raw.strip_edges().split(" ", false)
+		if words.is_empty() or _done or _t > LIMIT:
+			continue
+		await _step(words)
+	await _hold(0.4)
+	_note("끝. 출구 %s, 쓰러진 횟수 %d, 쏜 횟수 %d, 남은 경비 %d" % ["닿음" if _stage.get("goal_reached") else "못 닿음", NightRules.stage.falls, _shots, NightRules.stage.living().size()])
+	print("[NIGHT] DONE")
+	get_tree().quit()
+
+# ─── 시작 화면과 끝 화면 ───
+
+var _bad: int = 0
+
+func _expect(what: String, ok: bool, extra: String = "") -> void:
+	_bad += 0 if ok else 1
+	print("[NIGHT] %s %s %s" % ["PASS" if ok else "FAIL", what, extra])
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+# 조건이 맞을 때까지 기다린다. 멈춘 동안에도 돈다.
+func _wait_for(ok: Callable, most: int = 600) -> bool:
+	for i in most:
+		if ok.call():
+			return true
+		await get_tree().process_frame
+	return false
+
+func _key(code: Key) -> void:
+	for down in [true, false]:
+		var ev := InputEventKey.new()
+		ev.keycode = code
+		ev.physical_keycode = code
+		ev.pressed = down
+		Input.parse_input_event(ev)
+		await _frames(3)
+
+func _card_up() -> bool:
+	return Trial.live != null and Trial.live._card != null
+
+func _chosen() -> String:
+	var b := get_viewport().gui_get_focus_owner() as Button
+	return b.text if b != null else ""
+
+func _cards() -> void:
+	(get_node("/root/DebugOverlay").get("_layer") as CanvasLayer).visible = false
+	GameState.seen_enemies = ["patrol"]         # 나갈 때 되돌아오는지 보려고 심어 둔다. 저장 폴더는 도구가 따로 떼어 놓았다
+	GameState.persist_blocked = false
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	_expect("첫 화면에서 시험판의 안내가 뜬다", await _wait_for(_card_up))
+	await _frames(30)
+	_expect("안내가 떠 있는 동안 방이 멈춰 있다", get_tree().paused)
+	_expect("시작하기에 초점이 있다", _chosen() == "시작하기", _chosen())
+	_expect("저장을 막아 두었다", GameState.persist_blocked)
+	await _shoot("start")
+	await _key(KEY_ENTER)
+	_expect("누르면 안내가 닫히고 방이 움직인다", await _wait_for(func() -> bool: return not _card_up() and not get_tree().paused, 60))
+	var p := _p()
+	var was: Vector2 = p.global_position
+	await _frames(40)
+	_expect("시작하는 순간에 총이 나가거나 뛰지 않는다", p.shots_fired == 0 and p.global_position.distance_to(was) < 4.0)
+	await _shoot("play")
+	NightRules.stage.falls = 3
+	p.global_position = Vector2(3530.0, 599.0)
+	_expect("출구에 닿으면 끝 화면이 뜬다", await _wait_for(_card_up))
+	await _frames(30)
+	_expect("다시 하기에 초점이 있다", _chosen() == "다시 하기", _chosen())
+	await _shoot("end")
+	await _key(KEY_ENTER)
+	_expect("다시 하면 안내부터 새로 시작한다", await _wait_for(func() -> bool: return _card_up() and _chosen() == "시작하기" and NightRules.stage.falls == 0))
+	await _key(KEY_ENTER)
+	await _wait_for(func() -> bool: return not get_tree().paused, 60)
+	await _frames(20)
+	await _key(KEY_ESCAPE)
+	_expect("방에서 멈춤 메뉴가 열린다", await _wait_for(func() -> bool: return get_tree().paused, 60))
+	await _frames(20)
+	await _shoot("pause")
+	await _key(KEY_ESCAPE)
+	await _wait_for(func() -> bool: return not get_tree().paused, 60)
+	_p().global_position = Vector2(3530.0, 599.0)
+	await _wait_for(_card_up)
+	await _frames(20)
+	await _key(KEY_RIGHT)
+	_expect("오른쪽 단추로 옮겨 간다", _chosen() == "메인 메뉴로", _chosen())
+	await _key(KEY_ENTER)
+	var title: bool = await _wait_for(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.scene_file_path == SceneRouter.TITLE)
+	await _frames(40)
+	_expect("메인 메뉴로 나간다", title and Trial.live == null and not NightRules.on and not get_tree().paused)
+	_expect("도감과 저장이 들어오기 전으로 돌아왔다", GameState.seen_enemies == ["patrol"] and not GameState.persist_blocked and not GameState.playground_active, str(GameState.seen_enemies))
+	await _shoot("title")
+	print("[NIGHT] %s" % ("DONE" if _bad == 0 else "%d FAIL" % _bad))
+	get_tree().quit()
+
+# 한 프레임 나아가며 달라진 것을 적는다.
+func _tick() -> void:
+	await get_tree().physics_frame
+	_t += 1.0 / 60.0
+	_frame += 1
+	if _film.size() == 3 and _out != "" and _frame >= int(_film[0]) and _frame <= int(_film[1]) and (_frame - int(_film[0])) % maxi(int(_film[2]), 1) == 0:
+		await _shoot("f%05d" % _frame)
+	if _t > LIMIT:
+		return
+	var s: StageNight = NightRules.stage
+	if s == null:
+		_done = true
+		return
+	for i in s._guards.size():
+		var e := s._guards[i] as Enemy if is_instance_valid(s._guards[i]) else null
+		var mood: String = "없음"
+		if e != null and not e.dead:
+			mood = str(EnemySenses.Mood.keys()[e.senses.mood]) if not e.harmless else ("거짓 %.0f" % (ceilf(float(e.get_meta("forged", 0.0)) * 4.0)))
+		if _moods.get(i, "") != mood:
+			if _moods.has(i):
+				_note("경비 %d: %s -> %s%s" % [i, _moods[i], mood, "" if e == null else " (x=%d)" % int(e.global_position.x)])
+			_moods[i] = mood
+	var p := _p()
+	_differs("드러남", not LightsOut.hides())
+	_differs("하트", GameState.player_hp)
+	_differs("만남", s.now)
+	_differs("쓰러짐", s.falls)
+	_differs("표적", "없음" if s.aim.target == null else ("등" if s.aim.target is NightLamp else "경비 %d" % s._guards.find(s.aim.target)))
+	for i in s.lamps.size():
+		_differs("등 %d" % i, s.lamps[i].lit)
+	if p != null and p.shots_fired != _shots:
+		_shots = p.shots_fired
+		var near: Array = []
+		for i in s._guards.size():
+			var e := s._guards[i] as Enemy if is_instance_valid(s._guards[i]) else null
+			if e != null and not e.dead and absf(e.global_position.x - p.global_position.x) < 520.0:
+				near.append("%d번 %d,%d 체력 %d" % [i, int(e.global_position.x), int(e.global_position.y), e.hp])
+		_note("쏨%s 기울기 %.2f, 보는 쪽 %d [%s]" % [" (소리 없이)" if p.hushed else "", s.aim.angle, p.facing, " / ".join(near)])
+	if bool(_stage.get("goal_reached")) and not _done:
+		_done = true
+		_note("출구에 닿음")
+
+func _differs(key: String, v: Variant) -> void:
+	if _was.has(key) and _was[key] != v:
+		_note("%s: %s -> %s" % [key, _was[key], v])
+	_was[key] = v
+
+func _hold(secs: float) -> void:
+	for i in int(secs * 60.0):
+		await _tick()
+
+func _shoot(tag: String) -> void:
+	if _out == "" or DisplayServer.get_name() == "headless":
+		return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, tag])
+
+func _press(way: int) -> void:
+	for a: Array in [["move_left", -1], ["move_right", 1]]:
+		if way == int(a[1]):
+			Input.action_press(a[0])
+		else:
+			Input.action_release(a[0])
+
+func _step(w: PackedStringArray) -> void:
+	match w[0]:
+		"go", "hop", "leap":
+			var to: float = float(w[1])
+			var way: int = 1 if to > _p().global_position.x else -1
+			var spent: float = 0.0
+			_press(way)
+			if w[0] != "go":
+				Input.action_press("jump")
+			var twice: bool = false
+			while (to - _p().global_position.x) * float(way) > 4.0 and spent < 9.0 and not _done:
+				if w[0] == "hop" and not twice and spent > 0.05 and _p().velocity.y > -60.0:
+					twice = true
+					Input.action_release("jump")
+					await _tick()
+					Input.action_press("jump")
+				await _tick()
+				spent += 1.0 / 60.0
+			_press(0)
+			Input.action_release("jump")
+			if spent >= 9.0:
+				_note("가지 못함: %s" % " ".join(w))
+		"chase":
+			var spent: float = 0.0
+			while spent < float(w[2]) and not _done:
+				var g := NightRules.stage._guards[int(w[1])] as Enemy if is_instance_valid(NightRules.stage._guards[int(w[1])]) else null
+				if g == null or g.dead:
+					break
+				_press(1 if g.global_position.x > _p().global_position.x else -1)
+				if NightRules.stage.prey() == g:
+					Input.action_press("attack")
+				await _tick()
+				Input.action_release("attack")
+				spent += 1.0 / 60.0
+			_press(0)
+			if spent >= float(w[2]):
+				_note("쫓다가 그만둠: %s" % " ".join(w))
+		"wait":
+			await _hold(float(w[1]))
+		"pic":
+			await _shoot(w[1])
+			_note("그림 %s" % w[1])
+		"tap", "dash":
+			var act: String = w[1] if w.size() > 1 else "dash"
+			Input.action_press(act)
+			await _hold(0.05)
+			Input.action_release(act)
+			await _tick()
+		"hold":
+			Input.action_press(w[1])
+		"free":
+			Input.action_release(w[1])
+		"face":
+			_press(-1 if w[1] == "l" else 1)
+			await _tick()
+			_press(0)
+			await _tick()
+		"until":
+			var most: float = float(w[w.size() - 1])
+			var spent: float = 0.0
+			while not _true(w) and spent < most and not _done:
+				await _tick()
+				spent += 1.0 / 60.0
+			if spent >= most:
+				_note("기다리다 그만둠: %s" % " ".join(w))
+		"say":
+			_note(" ".join(w.slice(1)))
+		_:
+			print("[NIGHT] 모르는 할 일: ", w)
+
+# until 뒤에 쓰는 조건
+func _true(w: PackedStringArray) -> bool:
+	var s: StageNight = NightRules.stage
+	var g: Enemy = null
+	if w.size() > 3 and is_instance_valid(s._guards[int(w[2])]):
+		g = s._guards[int(w[2])]
+	match w[1]:
+		"calm":                       # 아무도 살피거나 싸우지 않는다
+			return s.living().all(func(e: Enemy) -> bool: return e.senses.mood == EnemySenses.Mood.UNAWARE)
+		"dead":                       # dead I S
+			return g == null or g.dead
+		"away":                       # away I S: 그 경비가 요원에게 등을 보인다
+			return g != null and signf(g.global_position.x - _p().global_position.x) == float(g.dir)
+		"toward":
+			return g != null and signf(g.global_position.x - _p().global_position.x) != float(g.dir)
+		"lamp":                       # 등을 겨누고 있다
+			return s.aim.target is NightLamp
+		"man":
+			return s.aim.target is Enemy
+		"past":                       # past I X S: 그 경비가 X 보다 오른쪽에 있다
+			return g != null and g.global_position.x > float(w[3])
+		"before":
+			return g != null and g.global_position.x < float(w[3])
+		"close":                      # close I D S: 그 경비가 D 안에 있다
+			return g != null and absf(g.global_position.x - _p().global_position.x) < float(w[3])
+		"floor":
+			return _p().is_on_floor()
+	return true
