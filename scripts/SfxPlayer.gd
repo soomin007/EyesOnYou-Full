@@ -99,6 +99,8 @@ const KNOWN_SFX: Array[String] = [
 	# 화면 밖에서 다가오는 것들. 저격수가 겨누는 소리를 빌려 쓰던 것을 저마다의 소리로 나눴다. 직접 만든 wav(tools/sfx_make.py, 2026-12-24).
 	"train_near", "train_pass", "beam_near",
 	"power_cut",   # 차단기가 떨어지고 변압기의 울림이 가라앉는 소리(tools/sfx_make.py)
+	# 어두운 방 시험판. 등이 깨지는 소리, 손전등을 누르는 소리, 붙어서 쏜 소리 없는 한 발. 직접 만든 wav(tools/sfx_night.py, 2026-12-24).
+	"lamp_break", "torch_click", "hush_shot",
 	# 14-2 터널 전등 점등 "텅" · player_land 가공(피치다운+홀 에코, 2026-08-12 자체 제작 wav).
 	"light_clunk",
 	# UI

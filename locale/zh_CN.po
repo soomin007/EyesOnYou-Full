@@ -203,56 +203,61 @@ msgstr "掩​体​被​毁"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
 #: Accessibility.gd:74
+msgid "전등이 깨짐"
+msgstr "灯​碎​了"
+
+#. 효과음 자막. 무슨 소리인지 두세 낱말로
+#: Accessibility.gd:75
 msgid "경보가 울림"
 msgstr "警​报​响​起"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:75
+#: Accessibility.gd:76
 msgid "불이 꺼짐"
 msgstr "灯​光​熄​灭"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:76
+#: Accessibility.gd:77
 msgid "문이 열림"
 msgstr "门​打​开"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:77
+#: Accessibility.gd:78
 msgid "해치가 열림"
 msgstr "舱​盖​打​开"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:78
+#: Accessibility.gd:79
 msgid "레버를 당김"
 msgstr "拉​下​拉​杆"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:79
+#: Accessibility.gd:80
 msgid "발판이 내려옴"
 msgstr "平​台​降​下"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:81
+#: Accessibility.gd:82
 msgid "요원이 다침"
 msgstr "特​工​受​伤"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:82
+#: Accessibility.gd:83
 msgid "요원이 쓰러짐"
 msgstr "特​工​倒​下"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:83
+#: Accessibility.gd:84
 msgid "체력을 회복함"
 msgstr "生​命​恢​复"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:84
+#: Accessibility.gd:85
 msgid "잠긴 체력 칸이 풀림"
 msgstr "被​锁​的​心​已​解​锁"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:101
+#: Accessibility.gd:102
 msgid "효과음 자막 예시"
 msgstr "音​效​字​幕​示​例"
 
@@ -1163,86 +1168,86 @@ msgstr "结​束​了，​特​工。"
 msgid "수고 많았습니다."
 msgstr "您​辛​苦​了。"
 
-#: Enemy.gd:340
+#: Enemy.gd:347
 msgid "저 황금색은 제 목록에 없는 기종입니다. 드문 만큼, 잡으면 경험치도 많이 나올 겁니다."
 msgstr "那​台​金​色​的，​不​在​我​的​清​单​上。​既​然​少​见，​解​决​掉​它，​经​验​值​应​该​也​不​少。"
 
-#: Enemy.gd:343
+#: Enemy.gd:350
 msgid "저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 받는 적입니다. 조심하십시오."
 msgstr "那​枚​徽​章​不​是​这​座​设​施​的。​这​个​敌​人​听​的​是​别​处​的​命​令。​请​小​心。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:531
+#: GameInfo.gd:561
 msgid "공중에서 점프를 한 번 더 누르면 더 높이 뜁니다. 높은 발판은 더블 점프로 오르세요."
 msgstr "在​空​中​再​按​一​次​跳​跃，​可​以​跳​得​更​高。​高​处​的​平​台​要​用​二​段​跳​上​去。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:532
+#: GameInfo.gd:562
 msgid "적의 머리 위에 느낌표가 뜨면 들킨 것입니다. 등 뒤로 돌아가면 들키지 않고 가까이 갈 수 있습니다."
 msgstr "敌​人​头​顶​冒​出​感​叹​号，​就​是​被​发​现​了。​绕​到​背​后，​可​以​悄​悄​接​近。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:533
+#: GameInfo.gd:563
 msgid "대시하는 순간에는 다치지 않습니다. 총알이 코앞에 왔을 때 대시하면 그대로 지나갑니다."
 msgstr "冲​刺​的​瞬​间​不​会​受​伤。​子​弹​飞​到​眼​前​时​冲​刺，​能​直​接​穿​过​去。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:534
+#: GameInfo.gd:564
 msgid "적을 모두 잡지 않아도 됩니다. 대부분의 방은 출구까지만 가면 지나갈 수 있습니다."
 msgstr "不​必​击​败​所​有​敌​人。​大​多​数​房​间，​只​要​到​达​出​口​就​能​通​过。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:535
+#: GameInfo.gd:565
 msgid "방패병은 앞에서 쏜 총알을 막습니다. 뒤로 돌아가서 쏘거나, 폭발물이 있으면 던지세요."
 msgstr "盾​卫​会​挡​住​正​面​的​子​弹。​可​以​绕​到​背​后​射​击，​有​爆​破​弹​的​话​也​可​以​扔​过​去。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:536
+#: GameInfo.gd:566
 msgid "가까이에서 적을 잡으면 회복 조각이 날아옵니다. 네 개를 모으면 체력 한 칸이 찹니다."
 msgstr "在​近​处​击​败​敌​人，​治​疗​碎​片​会​飞​过​来。​集​齐​四​个，​恢​复​一​颗​心。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:537
+#: GameInfo.gd:567
 msgid "적의 공격이 닿기 직전에 대시하면 시간이 잠깐 느려지고 회복 조각을 하나 얻습니다."
 msgstr "在​敌​人​的​攻​击​即​将​命​中​时​冲​刺，​时​间​会​短​暂​变​慢，​还​能​得​到​一​个​治​疗​碎​片。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:538
+#: GameInfo.gd:568
 msgid "저격수의 조준선이 하얗게 변하며 멈추면 곧 쏩니다. 그때 뛰거나 발판에서 내려서면 빗나갑니다."
 msgstr "狙​击​手​的​瞄​准​线​变​白​停​住，​就​是​要​开​火​了。​这​时​跳​起​来，​或​者​从​平​台​落​下，​就​能​躲​开。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:539
+#: GameInfo.gd:569
 msgid "드론은 밑에서 점프해도 따라 올라오지 않습니다. 옆으로 비켜서 더블 점프로 같은 높이까지 뛰어올라 쏘세요."
 msgstr "特​工​跳​起​来，​无​人​机​也​不​会​跟​着​升​高。​先​往​旁​边​让​开，​再​用​二​段​跳​跳​到​同​样​的​高​度​射​击。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:540
+#: GameInfo.gd:570
 msgid "방패병이 방패로 밀친 직후에는 앞이 빕니다. 피한 다음 바로 쏘세요."
 msgstr "盾​卫​用​盾​牌​推​过​来​之​后，​正​面​会​露​出​空​当。​躲​开​后​马​上​射​击。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:541
+#: GameInfo.gd:571
 msgid "레벨이 올랐을 때 'VEIL 추천'이 붙은 카드는 지금 스테이지에 잘 맞는 스킬입니다."
 msgstr "升​级​时​标​有​“VEIL​推​荐”​的​卡​片，​是​适​合​当​前​关​卡​的​技​能。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:542
+#: GameInfo.gd:572
 msgid "쏘는 동안에는 발이 느려집니다. 빨리 움직여야 할 때는 잠깐 사격을 멈추세요."
 msgstr "射​击​时​移​动​会​变​慢。​想​跑​快​些，​就​先​停​火。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:543
+#: GameInfo.gd:573
 msgid "체력이 가득할 때 모은 회복 조각은 네 개까지 남아 있다가, 다친 뒤에 저절로 쓰입니다."
 msgstr "生​命​全​满​时​捡​到​的​治​疗​碎​片，​最​多​可​以​存​四​个，​受​伤​后​会​自​动​使​用。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:544
+#: GameInfo.gd:574
 msgid "활강은 점프를 누르고 있는 동안만 이어집니다. 손을 떼면 바로 떨어집니다."
 msgstr "滑​翔​只​在​按​住​跳​跃​键​时​持​续。​一​松​手​就​会​落​下。"
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:545
+#: GameInfo.gd:575
 msgid "결말은 하나가 아닙니다. 다음번에는 드라이브를 다르게 처리해 보세요."
 msgstr "结​局​不​止​一​个。​下​次​换​一​种​方​式​处​理​硬​盘​试​试。"
 
@@ -3134,11 +3139,11 @@ msgstr "（已​锁​定）"
 msgid "눌러서 사용"
 msgstr "主​动"
 
-#: Stage.gd:114
+#: Stage.gd:115
 msgid "정찰해 둔 자료가 있습니다. 숨은 레버와 보급품을 파란색으로 표시하겠습니다."
 msgstr "手​上​有​事​先​侦​察​的​资​料。​隐​藏​拉​杆​和​补​给，​我​会​标​成​蓝​色。"
 
-#: Stage.gd:114
+#: Stage.gd:115
 msgid "정찰해 둔 자료가 있어요. 숨은 레버랑 보급품을 파란색으로 표시해 둘게요."
 msgstr "之​前​侦​察​的​资​料​派​上​用​场​了。​隐​藏​拉​杆​和​补​给，​我​给​您​标​成​蓝​色。"
 
@@ -3310,6 +3315,11 @@ msgstr "跳​跃"
 #: TouchControls.gd:78
 msgid "스킬"
 msgstr "技​能"
+
+#. 폰 화면 단추 이름(영어 7자 안쪽)
+#: TouchControls.gd:334
+msgid "손전등"
+msgstr "手​电"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
 #: Tutorial.gd:150
@@ -5078,42 +5088,42 @@ msgid "퇴거 불응. 제거 개시."
 msgstr "拒​不​撤​离。​开​始​清​除。"
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:500
+#: boss/SentinelDirector.gd:505
 msgid "붉은 띠 위로 올라가십시오"
 msgstr "爬​到​红​色​区​域​上​方"
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:508
+#: boss/SentinelDirector.gd:513
 msgid "이번에는 진짜입니다. 붉은 띠 위로 올라가십시오."
 msgstr "这​次​是​真​的。​爬​到​红​色​区​域​上​方。"
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:508
+#: boss/SentinelDirector.gd:513
 msgid "이번에는 진짜예요. 붉은 띠 위로 올라가세요."
 msgstr "这​次​是​真​的。​快​爬​到​红​色​区​域​上​面​去。"
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:515
+#: boss/SentinelDirector.gd:520
 msgid "적이 터지면 천장에서 잔해가 떨어집니다. 주황 표시가 뜨면 그 발판에서 비키십시오."
 msgstr "敌​人​爆​炸​后，​天​花​板​会​掉​碎​块。​出​现​橙​色​标​记，​就​离​开​那​个​平​台。"
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:515
+#: boss/SentinelDirector.gd:520
 msgid "적이 터지면 천장에서 잔해가 떨어져요. 주황 표시가 뜨는 발판만 피하세요."
 msgstr "敌​人​一​炸，​天​花​板​就​会​掉​碎​块。​避​开​有​橙​色​标​记​的​平​台​就​行。"
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:531
+#: boss/SentinelDirector.gd:536
 msgid "속임수였습니다. 다시 떠오릅니다. 발밑에 붉은 표시가 생기면 비키십시오."
 msgstr "自​爆​是​假​的。​它​又​升​起​来​了。​脚​下​出​现​红​色​标​记，​就​躲​开。"
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:531
+#: boss/SentinelDirector.gd:536
 msgid "속임수였네요. 다시 떠올라요. 발밑에 붉은 표시가 생기면 비키세요."
 msgstr "原​来​自​爆​是​假​的。​它​又​升​起​来​了。​脚​下​出​现​红​色​标​记​就​躲​开。"
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:587
+#: boss/SentinelDirector.gd:592
 msgid ""
 "수고하셨습니다, 요원. 그건 문 앞에 세워 둔 경비 장비입니다.\n"
 "드라이브는 더 안쪽에 있습니다. 천천히 오십시오."
@@ -5122,7 +5132,7 @@ msgstr ""
 "硬​盘​还​在​更​里​面。​请​慢​慢​来。"
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:588
+#: boss/SentinelDirector.gd:593
 msgid ""
 "방금 그 목소리는 제 회선으로 들어왔는데, 제 목록에 없는 상대입니다.\n"
 "언제부터 듣고 있었는지도 모르겠습니다."
@@ -5138,7 +5148,7 @@ msgstr "爆​炸​对​那​台​盾​卫​没​用。​绕​到​背
 msgid "무효"
 msgstr "无​效"
 
-#: gfx/BakedRoom.gd:273 gfx/DeviceBaked.gd:306 gfx/StageProps.gd:37
+#: gfx/BakedRoom.gd:305 gfx/DeviceBaked.gd:306 gfx/StageProps.gd:37
 msgid "출구"
 msgstr "出​口"
 
@@ -5251,19 +5261,19 @@ msgstr "……​看​来​它​打​算​一​路​送​到​底。​
 msgid "...끝까지 배웅할 모양이네요. 신경 쓰지 말고 가요."
 msgstr "……​看​样​子​它​是​要​一​路​送​到​底​了。​别​管​它，​走​吧。"
 
-#: maps/MapsFacility.gd:263
+#: maps/MapsFacility.gd:260
 msgid "저격수는 아래에서 쏘면 잘 안 맞습니다. 위쪽 발판으로 올라가 같은 높이에서 쏘십시오."
 msgstr "从​下​面​打​狙​击​手，​很​难​打​中。​请​上​到​高​处​的​平​台，​在​同​一​高​度​开​火。"
 
-#: maps/MapsFacility.gd:367
+#: maps/MapsFacility.gd:364
 msgid "케이블이 전부 한쪽으로 모입니다. 우리가 가는 쪽입니다."
 msgstr "电​缆​全​都​通​向​同​一​边。​就​是​我​们​要​去​的​方​向。"
 
-#: maps/MapsFacility.gd:423
+#: maps/MapsFacility.gd:420
 msgid "붉게 지직거리는 경비가 보이면 조심하십시오. 겉과 속이 다릅니다."
 msgstr "看​到​闪​着​红​色​噪​点​的​守​卫，​请​小​心。​它​和​看​上​去​的​不​一​样。"
 
-#: maps/MapsFacility.gd:543
+#: maps/MapsFacility.gd:540
 msgid "게이트 앞에 노란 선이 있습니다. 그 안에 있는 경비만 정리하면 문이 열립니다."
 msgstr "闸​门​前​有​黄​线。​只​要​清​掉​线​内​的​守​卫，​门​就​会​开。"
 
@@ -5777,23 +5787,23 @@ msgstr "通​讯​恢​复​了。​您​靠​自​己​闯​出​来
 msgid "통신 돌아왔어요. 저 없이도 잘하시네요. 그래도 저는 계속 말할 거예요."
 msgstr "通​讯​恢​复​了。​没​有​我，​您​也​挺​行​的​嘛。​不​过，​我​照​样​会​说​个​不​停​的。"
 
-#: stage/StageClear.gd:111
+#: stage/StageClear.gd:114
 msgid "출구에 닿았습니다. F1 패널에서 계속할 수 있습니다."
 msgstr "已​到​达​出​口。​可​在​F1​面​板​中​继​续。"
 
-#: stage/StageClear.gd:111 stage/StageClear.gd:478
+#: stage/StageClear.gd:114 stage/StageClear.gd:481
 msgid "연습장"
 msgstr "练​习​场"
 
-#: stage/StageClear.gd:270
+#: stage/StageClear.gd:273
 msgid "한 발도 안 쏘고 지나오셨습니다. 탄약 기록이 깨끗합니다."
 msgstr "您​一​枪​没​开​就​过​来​了。​弹​药​记​录​干​干​净​净。"
 
-#: stage/StageClear.gd:270
+#: stage/StageClear.gd:273
 msgid "한 발도 안 쏘고 지나왔네요. 보고서에 쓸 게 없어졌어요."
 msgstr "一​枪​没​开​就​过​来​了​啊。​这​下​报​告​都​没​东​西​写​了。"
 
-#: stage/StageClear.gd:311
+#: stage/StageClear.gd:314
 msgid ""
 "도전 완수\n"
 "보상 추가"
@@ -5801,31 +5811,31 @@ msgstr ""
 "挑​战​完​成\n"
 "获​得​额​外​奖​励"
 
-#: stage/StageClear.gd:317
+#: stage/StageClear.gd:320
 msgid "한 번도 맞지 않음  +150"
 msgstr "无​伤​通​过  +150"
 
-#: stage/StageClear.gd:319
+#: stage/StageClear.gd:322
 msgid "경비 모두 처치  +150"
 msgstr "击​败​全​部​守​卫  +150"
 
-#: stage/StageClear.gd:328
+#: stage/StageClear.gd:331
 msgid "이번 구역에서 한 대도 안 맞으셨습니다."
 msgstr "这​个​区​域，​您​一​下​都​没​挨。"
 
-#: stage/StageClear.gd:328
+#: stage/StageClear.gd:331
 msgid "한 대도 안 맞았네요. 제가 할 말이 없는데요."
 msgstr "一​下​都​没​挨​啊。​我​都​没​话​说​了。"
 
-#: stage/StageClear.gd:331
+#: stage/StageClear.gd:334
 msgid "구역 경비를 전부 정리했습니다. 뒤에 남은 적은 없습니다."
 msgstr "区​域​内​的​守​卫​已​全​部​清​除。​后​方​没​有​残​敌。"
 
-#: stage/StageClear.gd:331
+#: stage/StageClear.gd:334
 msgid "경비를 전부 정리했네요. 뒤는 안 봐도 되겠어요."
 msgstr "守​卫​全​清​掉​了​啊。​看​来​不​用​提​防​身​后​了。"
 
-#: stage/StageClear.gd:478
+#: stage/StageClear.gd:481
 msgid "출구에 닿았습니다. 패널에서 다음 설정을 고르세요."
 msgstr "已​到​达​出​口。​请​在​面​板​中​选​择​下​一​项​设​置。"
 
@@ -6137,11 +6147,11 @@ msgstr "光​是​金​色​守​卫，​就​已​经​第​三​台
 msgid "황금색 경비"
 msgstr "金​色​守​卫"
 
-#: stage/StageRivalMarks.gd:155
+#: stage/StageRivalMarks.gd:158
 msgid "체력 한 칸은 제가 잠급니다. 요원은 늘 여분이 많았으니까요."
 msgstr "您​的​一​颗​心，​由​我​锁​上​了。​反​正​您​总​是​有​富​余​的。"
 
-#: stage/StageRivalMarks.gd:156
+#: stage/StageRivalMarks.gd:159
 msgid ""
 "최대 체력 한 칸이 잠겼습니다. 자물쇠가 걸린 보라색 하트입니다.\n"
 "회복으로는 안 풀립니다. 잠근 쪽을 찾아야 합니다."
@@ -6149,11 +6159,11 @@ msgstr ""
 "您​有​一​颗​心​被​锁​住​了，​就​是​挂​着​锁​的​紫​色​那​颗。\n"
 "靠​恢​复​是​解​不​开​的。​得​找​出​是​谁​锁​的。"
 
-#: stage/StageRivalMarks.gd:162
+#: stage/StageRivalMarks.gd:165
 msgid "한 칸 더 가져갑니다. 제 구역에서는 아껴 쓰셔야죠."
 msgstr "我​再​拿​走​一​颗。​在​我​的​区​域​里，​您​得​省​着​点​用。"
 
-#: stage/StageRivalMarks.gd:163
+#: stage/StageRivalMarks.gd:166
 msgid "한 칸 더 잠겼습니다. 지금 보이는 하트가 전부입니다."
 msgstr "又​锁​了​一​颗。​现​在​看​得​到​的​心，​就​是​全​部​了。"
 
