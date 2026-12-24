@@ -414,26 +414,30 @@ static func raw_of(tint: float = 1.0, side: float = 180.0, seed_: int = 37) -> D
 	return {"tint": RAW * tint, "b": Vector4(side, 122.0, 0.9, 0.5), "wear": 0.5, "r": 1.0, "seed": seed_}
 
 # 덮개를 씌운 장비. 끈을 맨 자리 위로는 속에 든 것의 모양이 드러나고, 아래로는 자락이 벌어진다. 자락 밑으로 받침 나무가 보인다.
-# kind 는 0 이 높이가 다른 것 둘을 함께 덮은 것, 1 이 키 큰 것, 2 가 둥근 것이다. 천은 모서리가 둥글어 옆면을 따로 굽지 않고 앞 끝의 깊이에 한 장으로 담는다.
-# o: dim(1), tint(DUST), tail(늘어뜨린 끈이 있는가. true), pallet(받침 나무의 높이 9. 0 이면 자락이 바닥에 닿는다)
+# kind 는 0 이 높이가 다른 것 둘을 함께 덮은 것, 1 이 키 큰 것, 2 가 둥근 것이다.
+# 천의 면은 상자보다 주름만큼 안에 있다. 따로 굽는 면을 상자의 끝에 두면 천이 면에서 벗어나 가장자리가 너덜너덜해지고, 평균 자리에 두면 앞면과 옆면 사이에 검은 실금이 선다.
+# 그래서 천이 가장 깊이 들어간 자리에 면을 두고 앞면의 그림이 옆면의 앞 끝을 덮게 한다.
+# o: dim(1), tint(DUST), tail(늘어뜨린 끈이 있는가. true), pallet(받침 나무의 높이 9. 0 이면 자락이 바닥에 닿는다), fold(자락의 주름 깊이 5.4),
+#    flat(멀리 있어서 옆면을 굽지 않고 앞 끝의 깊이에 한 장으로 담는다. false)
 func draped(x0: float, x1: float, top: float, foot: float, z0: float, z1: float, kind: int, o: Dictionary = {}) -> void:
 	var d: RandomNumberGenerator = dice(Vector3(x0, top, z0))
 	var tint: Color = (o.get("tint", DUST) as Color) * float(o.get("dim", 1.0)) * d.randf_range(0.92, 1.06)
-	var x: float = (x0 + x1) * 0.5
-	var z: float = (z0 + z1) * 0.5
-	var w: float = (x1 - x0) * 0.5
-	var deep: float = (z1 - z0) * 0.5
 	var tie: float = lerpf(foot, top, [0.50, 0.56, 0.52][kind])
 	var how: Dictionary = {"tint": tint, "takes": false, "seed": d.randi() & 1023}
 	var up: float = float(o.get("pallet", 9.0))
-	k.card(z + deep * 0.45 if kind == 2 else z1 - 7.0)      # 둥근 것은 가운데에 가까운 깊이로 움직여야 배가 벽에서 미끄러지지 않는다
+	var flat: bool = bool(o.get("flat", false))
 	if up > 0.0:
+		k.card(z1 - 9.0)
 		for i in 3:
 			var q: float = lerpf(x0 + 15.0, x1 - 15.0, float(i) * 0.5)
 			k.block(Vector3(q - 9.0, foot - up, z0 + 12.0), Vector3(q + 9.0, foot, z1 - 9.0), Kit.M.BOARD, {"tint": Color(0.092, 0.071, 0.049), "wear": 0.5, "r": 0.5, "takes": false, "seed": i})
 		k.block(Vector3(x0 + 5.0, foot - up - 3.0, z0 + 12.0), Vector3(x1 - 5.0, foot - up + 0.6, z1 - 8.0), Kit.M.BOARD, {"tint": Color(0.104, 0.080, 0.056), "wear": 0.5, "r": 0.4, "takes": false})
+		k.uncard()
+	if flat:
+		k.card(z1 - 9.0)
 	var low: float = foot - up * 0.72
-	k.put(Kit.S.CLOTH, Vector3(x, (tie + low) * 0.5, z), Vector3(w, (low - tie) * 0.5, deep), Kit.M.TARP, how.merged({"a": Vector4(23.0, 7.0, 0.0, 0.0), "r": 5.0}))
+	var fold: float = float(o.get("fold", 5.4))
+	_sheet(Vector3(x0, tie, z0), Vector3(x1, low, z1), Vector4(23.0, fold, 0.0, 0.0), 5.0, how, not flat)
 	match kind:
 		0:
 			var cut: float = lerpf(x0, x1, d.randf_range(0.54, 0.66))
@@ -442,16 +446,21 @@ func draped(x0: float, x1: float, top: float, foot: float, z0: float, z1: float,
 				cut = x0 + x1 - cut
 			var less: float = top + (tie - top) * d.randf_range(0.16, 0.28)
 			for e in [[x0 + 5.0, cut + 14.0, top if one else less], [cut - 14.0, x1 - 5.0, less if one else top]]:
-				k.put(Kit.S.CLOTH, Vector3((float(e[0]) + float(e[1])) * 0.5, (float(e[2]) + tie + 16.0) * 0.5, z), Vector3((float(e[1]) - float(e[0])) * 0.5, (tie + 16.0 - float(e[2])) * 0.5, deep - 4.0), Kit.M.TARP, how.merged({"a": Vector4(31.0, 3.6, 4.0, 0.0), "r": 9.0}))
+				_sheet(Vector3(float(e[0]), float(e[2]), z0 + 4.0), Vector3(float(e[1]), tie + 16.0, z1 - 4.0), Vector4(31.0, 3.4, 4.0, 0.0), 9.0, how, not flat)
 		1:
-			k.put(Kit.S.CLOTH, Vector3(x, (top + tie + 14.0) * 0.5, z), Vector3(w - 6.0, (tie + 14.0 - top) * 0.5, deep - 4.0), Kit.M.TARP, how.merged({"a": Vector4(27.0, 3.4, 0.0, 0.0), "r": 13.0}))
-		_:
-			k.put(Kit.S.BALL, Vector3(x, tie, z), Vector3(w - 7.0, tie - top, deep - 5.0), Kit.M.TARP, how)
-	# 허리를 돌려 묶은 밧줄. 천에 파묻혀 끝이 밖으로 나오지 않는다
+			_sheet(Vector3(x0 + 6.0, top, z0 + 4.0), Vector3(x1 - 6.0, tie + 14.0, z1 - 4.0), Vector4(27.0, 3.4, 0.0, 0.0), 13.0, how, not flat)
+		_:      # 둥근 것은 옆면이 없다. 배의 앞면과 윤곽 사이의 깊이로 한 장에 담는다
+			k.card(lerpf(z0, z1, 0.64))
+			k.put(Kit.S.BALL, Vector3((x0 + x1) * 0.5, tie, (z0 + z1) * 0.5), Vector3((x1 - x0) * 0.5 - 7.0, tie - top, (z1 - z0) * 0.5 - 9.0), Kit.M.TARP, how)
+			k.uncard()
+	if flat:
+		k.uncard()
+	# 허리를 앞으로 돌려 묶은 밧줄. 두 토막이 매듭에서 만난다
 	var hem: Color = Color(0.050, 0.047, 0.042)
 	var sway: float = d.randf_range(-3.0, 3.0)
+	k.card(z1 - 4.0)
 	var knot := Vector3(lerpf(x0, x1, d.randf_range(0.26, 0.44)), tie + 3.0, z1 - 3.0)
-	var ends: Array = [Vector3(x0 + 9.0, tie + sway, z1 - 7.0), knot, Vector3(x1 - 9.0, tie - sway, z1 - 7.0)]
+	var ends: Array = [Vector3(x0 + 8.0, tie + sway, z1 - 7.0), knot, Vector3(x1 - 8.0, tie - sway, z1 - 7.0)]
 	for i in 2:
 		rod(ends[i], ends[i + 1], 1.6, hem, Kit.M.ROPE, {"takes": false})
 	if bool(o.get("tail", true)):
@@ -459,6 +468,15 @@ func draped(x0: float, x1: float, top: float, foot: float, z0: float, z1: float,
 		for e in [[4.0, 33.0], [-5.0, 25.0]]:
 			rod(knot, knot + Vector3(float(e[0]), float(e[1]), 3.0), 1.1, hem, Kit.M.ROPE, {"takes": false})
 	k.uncard()
+
+# 천 한 장. deep 이면 옆면과 윗면을 따로 굽는다. a 와 r 은 Kit.S.CLOTH 의 주름값과 모서리의 반지름이다.
+func _sheet(lo: Vector3, hi: Vector3, a: Vector4, r: float, how: Dictionary, deep: bool) -> void:
+	var by: float = a.y * 2.6
+	if deep:
+		_open(lo + Vector3(by, a.y * 2.1 + a.z, a.y * 1.5), hi - Vector3(by, 0.0, a.y * 1.5), {"tol": 20.0, "sides": "lrt", "lip": false})
+	k.put(Kit.S.CLOTH, (lo + hi) * 0.5, (hi - lo) * 0.5, Kit.M.TARP, how.merged({"a": a, "r": r}))
+	if deep:
+		_shut()
 
 # 단말이 선 칸. 두꺼운 벽 둘에 상인방을 걸쳤고 앞은 트여 있다. z0 은 뒷벽, z1 은 앞 끝이다.
 func cell(x: float, half: float, top: float, foot: float, z0: float, z1: float, tint: float, seed_: int) -> void:
@@ -636,3 +654,24 @@ func cavity(box: Rect2, z: float, power: float, group: int) -> void:
 		x += r + d.randf_range(3.6, 11.0)
 	k.uncard()
 	k.rect_light(Vector3(box.get_center().x, box.position.y + 2.0, z - 24.0), Vector3(box.size.x * 0.4, 0.0, 0.0), Vector3(0.0, 0.0, 16.0), Vector3(0.0, 1.0, -0.1), ICE, power, 40.0, 80.0, group)
+
+# 파다 만 바위의 옆벽. 비스듬히 누운 결을 따라 켜켜이 떨어져 나가 턱이 층마다 다르게 나와 있다. x 는 바위의 평균 자리이고 방은 왼쪽에 있다.
+# 옆에서 비스듬히 보는 벽이라 앞뒤로 긴 덩이는 세로줄로 눌려 커튼처럼 보인다. 그래서 누운 켜를 쌓는다. 켜가 반듯하면 돌담으로 보이므로 기울인다.
+# 켜는 바닥 밑으로 내려가지 않게 끊고, 바닥에 닿는 데는 반듯한 밑단이 앞으로 나와 받는다. 이 벽을 담는 덩어리는 lip 을 끄지 않는다. 끄면 그리는 차례의 셈에서 빠져 바닥이 바위 위에 놓이고 밑동이 검게 잘린다.
+func ledges(x: float, top: float, foot: float, z0: float, z1: float, tint: Color) -> void:
+	var d: RandomNumberGenerator = dice(Vector3(x, top, z0))
+	var skin: Dictionary = {"b": Vector4(0.0, 0.0, 0.7, 0.9), "wear": 0.9, "r": 1.6, "takes": false}
+	var y: float = top - 40.0
+	while y < foot - 40.0:
+		var tall: float = d.randf_range(17.0, 34.0) if d.randf() < 0.45 else d.randf_range(48.0, 96.0)
+		tall = minf(tall, foot - 26.0 - y)
+		var out: float = d.randf_range(-6.0, 10.0)
+		k.put(Kit.S.ROCK, Vector3(x + out + 160.0, y + tall * 0.5, (z0 + z1) * 0.5), Vector3(160.0, tall * 0.5 + 5.0, (z1 - z0) * 0.5 + 8.0), Kit.M.CONCRETE,
+			skin.merged({"rot": Vector3(d.randf_range(3.4, 5.6), 0.0, 0.0), "tint": tint * d.randf_range(0.78, 1.12), "a": Vector4(d.randf_range(5.0, 11.0), d.randf_range(22.0, 40.0), 0.0, 0.0), "seed": d.randi() & 1023}))
+		y += tall
+	var z: float = z0
+	while z < z1:      # 밑단. 앞뒤로 토막마다 키가 다르다
+		var long_: float = d.randf_range(54.0, 118.0)
+		var high: float = d.randf_range(38.0, 58.0)
+		k.put(Kit.S.ROCK, Vector3(x + 150.0 + d.randf_range(-3.0, 3.0), foot - high * 0.5, z + long_ * 0.5), Vector3(160.0, high * 0.5, long_ * 0.5 + 3.0), Kit.M.CONCRETE, skin.merged({"tint": tint * d.randf_range(0.74, 0.94), "a": Vector4(7.0, 27.0, 0.0, 0.0), "seed": d.randi() & 1023}))
+		z += long_

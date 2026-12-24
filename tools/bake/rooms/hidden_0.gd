@@ -35,7 +35,7 @@ const CYAN: Color = Color(0.34, 1.0, 1.12)                 # 첫 단말의 화�
 
 # 덮개를 씌운 장비마다 [왼쪽, 너비, 높이, 모양, 뒤 끝, 앞 끝, 천의 빛깔(0 은 먼지 앉은 회색, 1 은 남색)]
 const COVERED: Array = [
-	[96.0, 232.0, 176.0, 0, -262.0, -152.0, 0], [820.0, 150.0, 262.0, 1, -272.0, -176.0, 0], [1036.0, 284.0, 206.0, 0, -256.0, -146.0, 0], [1788.0, 312.0, 226.0, 2, -272.0, -150.0, 0],
+	[96.0, 232.0, 176.0, 0, -262.0, -152.0, 0], [820.0, 150.0, 262.0, 1, -297.0, -184.0, 0], [1036.0, 284.0, 206.0, 0, -256.0, -146.0, 0], [1788.0, 312.0, 226.0, 2, -272.0, -150.0, 0],
 	[2134.0, 142.0, 284.0, 1, -258.0, -162.0, 1], [2868.0, 170.0, 188.0, 0, -246.0, -146.0, 0], [3356.0, 126.0, 246.0, 1, -226.0, -132.0, 0], [3620.0, 318.0, 212.0, 2, -270.0, -150.0, 1], [4096.0, 236.0, 256.0, 0, -262.0, -146.0, 0]]
 
 # 빛 묶음(비트)
@@ -120,9 +120,9 @@ func _roof() -> void:
 		var to: float = WIDE + 420.0 if last else (HOLES[i] as Vector2).x + 26.0
 		var c := Vector3((from + to) * 0.5, (LID + CEIL) * 0.5, (VOID + EDGE) * 0.5)
 		var half := Vector3((to - from) * 0.5, (CEIL - LID) * 0.5, (EDGE - VOID) * 0.5)
-		var m: int = k.mass(c - half, c + half, {"sides": "b", "hollow": true})
-		# 뜯긴 끝은 층지며 떨어져 나갔다. 두 끝이 다 뜯긴 것과 한 끝만 뜯긴 것이 있다
-		k.put(Kit.S.RAGGED, c, half, Kit.M.CONCRETE, skin.merged({"rot": Vector3(0.0, 180.0 if last else 0.0, 0.0), "a": Vector4(17.0, 13.0, 1.0 if i > 0 and not last else 0.0, 0.0), "seed": 51 + i}))
+		var m: int = k.mass(c - half, c + half, {"sides": "tb", "hollow": true})
+		# 뜯긴 끝은 층지며 떨어져 나갔다. 마지막 것의 오른쪽 끝은 방 밖이라 함께 뜯겨도 보이지 않는다
+		k.put(Kit.S.RAGGED, c, half, Kit.M.CONCRETE, skin.merged({"a": Vector4(17.0, 13.0, 1.0 if i > 0 else 0.0, 0.0), "seed": 51 + i}))
 		k.close()
 		if not last:
 			k.face(m, "r", Vector3(to - 30.0, LID, TORN), Vector3(to - 6.0, CEIL, EDGE - 2.0), {"tol": 22.0})
@@ -177,7 +177,7 @@ func _inner() -> void:
 	k.solid(Vector3(3960.0, CEIL, DEEP), Vector3(4080.0, gy, BACK - 40.0), Kit.M.CONCRETE, Hangar.raw_of(0.7, 200.0, 79), {"sides": "l"})
 	k.solid(Vector3(2680.0, CEIL - 20.0, DEEP), Vector3(4080.0, CEIL, VOID), Kit.M.CONCRETE, Hangar.raw_of(0.6, 1000.0, 80), {"sides": "b"})
 	for e in [[2912.0, 98.0, 0.86], [3088.0, 92.0, 0.92], [3290.0, 104.0, 0.84], [3498.0, 96.0, 0.9]]:
-		h.draped(float(e[0]), float(e[0]) + float(e[1]), gy - 236.0, gy - 0.7, DEEP + 62.0, DEEP + 146.0, 1, {"dim": float(e[2]), "tail": false})
+		h.draped(float(e[0]), float(e[0]) + float(e[1]), gy - 236.0, gy - 0.7, DEEP + 62.0, DEEP + 146.0, 1, {"dim": float(e[2]), "tail": false, "flat": true})
 	for e in [[2986.0, -486.0, 9.0], [3174.0, -610.0, -6.0], [3246.0, -470.0, 0.0], [3442.0, -560.0, 12.0], [3582.0, -500.0, 0.0]]:
 		k.card(float(e[1]))
 		h.strut(float(e[0]), CEIL + 0.7, gy - 0.7, float(e[1]), float(e[2]))
@@ -197,8 +197,8 @@ func _ends() -> void:
 	k.solid(Vector3(-420.0, CEIL, BACK), Vector3(0.0, gy, 6.0), Kit.M.CONCRETE, Hangar.raw_of(0.86, 150.0, 41), {"sides": "r", "hollow": true})
 	h.side_door(0.0, gy, -214.0, -148.0, 1.0)
 	# 오른쪽은 파다 만 바위다. 앞에 철근만 두 겹으로 엮어 두었다
-	k.mass(Vector3(WIDE - 22.0, CEIL, BACK), Vector3(WIDE + 420.0, gy, 46.0), {"sides": "l", "tol": 46.0, "hollow": true})
-	k.put(Kit.S.ROCK, Vector3(WIDE + 208.0, (CEIL + gy) * 0.5, (BACK + 46.0) * 0.5), Vector3(210.0, (gy - CEIL) * 0.5 + 6.0, (46.0 - BACK) * 0.5), Kit.M.CONCRETE, {"tint": Hangar.RAW * 0.92, "a": Vector4(19.0, 104.0, 0.0, 0.0), "b": Vector4(0.0, 0.0, 0.7, 0.9), "wear": 0.9, "r": 2.0, "seed": 43})
+	k.mass(Vector3(WIDE - 6.0, CEIL, BACK), Vector3(WIDE + 420.0, gy, 46.0), {"sides": "l", "tol": 36.0, "hollow": true})
+	h.ledges(WIDE + 6.0, CEIL, gy, BACK, 46.0, Hangar.RAW * 0.92)
 	for z in [-262.0, -196.0, -118.0, -48.0]:
 		h.rod(Vector3(WIDE - 14.0, CEIL + 0.7, float(z)), Vector3(WIDE - 14.0, gy - 0.7, float(z)), 1.9, Color(0.078, 0.048, 0.032), Kit.M.RUST)
 	for y in [258.0, 334.0, 421.0, 512.0]:
@@ -252,7 +252,7 @@ func _works() -> void:
 
 func _lamp() -> void:
 	_in("near")
-	s.tripod_lamp(HEAD.x, gy - 0.7, HEAD.z, Vector3(1020.0, 436.0, -196.0), {"h": gy - 0.7 - HEAD.y, "power": 2200.0, "inner": 12.0, "outer": 86.0, "col": WARM, "glass": Color(1.0, 0.86, 0.60), "group": G.WORK, "shine": 15.0, "tint": Hangar.NAVY * 1.3, "plug": Vector3(388.0, gy - 0.7, -150.0)})
+	s.tripod_lamp(HEAD.x, gy - 0.7, HEAD.z, Vector3(1020.0, 436.0, -196.0), {"h": gy - 0.7 - HEAD.y, "power": 1950.0, "inner": 12.0, "outer": 86.0, "col": WARM, "glass": Color(1.0, 0.86, 0.60), "group": G.WORK, "shine": 15.0, "tint": Hangar.NAVY * 1.3, "plug": Vector3(388.0, gy - 0.7, -150.0)})
 	# 전선을 감은 틀. 작업등의 전선이 여기서 나와 벽의 접속함으로 간다
 	k.card(-150.0)
 	for z in [-160.0, -144.0]:
@@ -311,7 +311,7 @@ func _marks() -> void:
 
 func _lights() -> void:
 	# 작업등에서 오른쪽으로 멀리 가는 빛. 장비들의 왼쪽 면을 차례로 스친다
-	k.rect_light(HEAD + Vector3(20.0, 0.0, 8.0), Vector3(0.0, 0.0, 6.0), Vector3(0.0, 5.0, 0.0), Vector3(1.0, 0.02, 0.0), WARM, 7600.0, 5.0, 15.0, G.WORK)
+	k.rect_light(HEAD + Vector3(20.0, 0.0, 8.0), Vector3(0.0, 0.0, 6.0), Vector3(0.0, 5.0, 0.0), Vector3(1.0, 0.02, 0.0), WARM, 6500.0, 5.0, 15.0, G.WORK)
 	_in("low")
 	for i in HOLES.size():
 		var e: Vector2 = HOLES[i]
@@ -340,7 +340,7 @@ func _lights() -> void:
 		k.kind = Kit.SOLID
 		k.uncard()
 		k.rect_light(Vector3(c.x, CEIL + 5.0, c.y), Vector3(c.z * 0.8, 0.0, 0.0), Vector3(0.0, 0.0, c.z * 0.8), Vector3(0.05, 1.0, 0.02), Hangar.ICE, 620.0, 3.0, 8.5, G.CORE)
-		k.rect_light(Vector3(c.x, CEIL + 5.0, c.y), Vector3(c.z * 0.8, 0.0, 0.0), Vector3(0.0, 0.0, c.z * 0.8), Vector3(0.05, 1.0, 0.02), Hangar.ICE, 46.0, 40.0, 84.0, G.CORE)
+		k.rect_light(Vector3(c.x, CEIL + 5.0, c.y), Vector3(c.z * 0.8, 0.0, 0.0), Vector3(0.0, 0.0, c.z * 0.8), Vector3(0.05, 1.0, 0.02), Hangar.ICE, 46.0, 40.0, 84.0, G.FILL)
 	# 안쪽 칸의 천장 틈으로 드는 빛
 	k.rect_light(Vector3(3250.0, CEIL + 3.0, -660.0), Vector3(210.0, 0.0, 0.0), Vector3(0.0, 0.0, 56.0), Vector3(0.05, 1.0, -0.26), Hangar.ICE, 3.4, 40.0, 78.0, G.INNER)
 	h.fill(-200.0, WIDE + 200.0, 240.0, 0.30, {"group": G.FILL, "col": Color(0.96, 1.0, 1.12)})
