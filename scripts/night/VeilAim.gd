@@ -48,8 +48,8 @@ func _physics_process(_delta: float) -> void:
 	var was: Node2D = target
 	target = null
 	angle = 0.0
-	if not is_instance_valid(player) or GameState.is_dead():
-		return
+	if not is_instance_valid(player) or GameState.is_dead() or NightRules.cut_off():
+		return                                   # VEIL 이 끊겼으면 총구를 돌려 줄 사람이 없다. 총알은 똑바로 나간다
 	var best: float = INF
 	for n in get_tree().get_nodes_in_group("enemy"):
 		var e := n as Enemy
@@ -82,13 +82,13 @@ func _physics_process(_delta: float) -> void:
 func _foe_ahead() -> bool:
 	for e in NightRules.stage.living():
 		var d: Vector2 = e.global_position - player.global_position
-		if (e.senses.engaged() or e.senses.noticing()) and d.x * float(player.facing) > 0.0 and d.length() < NightRules.REACH + 60.0:
+		if (e.senses.engaged() or e.senses.noticing()) and d.x * float(player.facing) > 0.0 and d.length() < NightRules.aim_reach() + 60.0:
 			return true
 	return false
 
 # VEIL 이 보고 있는 적인가.
 func _seen(e: Enemy) -> bool:
-	if e.dead or e.has_meta("no_marker") or not LightsOut.drawn(e.global_position):
+	if e.dead or e.has_meta("no_marker") or e.is_in_group("jammer") or not LightsOut.drawn(e.global_position):
 		return false
 	return not e.harmless or float(e.get_meta("forged", 1.0)) <= 0.0
 
@@ -108,7 +108,7 @@ func _lean(to: Vector2, speed: Vector2) -> float:
 func _cost(to: Vector2, speed: Vector2, side: float) -> float:
 	var from: Vector2 = muzzle()
 	var d: Vector2 = to - from
-	if d.x * float(player.facing) < 8.0 or d.length() > NightRules.REACH or absf(_lean(to, speed)) > side:
+	if d.x * float(player.facing) < 8.0 or d.length() > NightRules.aim_reach() or absf(_lean(to, speed)) > side:
 		return INF
 	# 총알은 굵기가 있어서, 줄 하나만 재면 발판의 모서리에 걸릴 자리를 맞힐 수 있다고 믿는다.
 	var wide: Vector2 = d.normalized().orthogonal() * SLUG
@@ -132,7 +132,7 @@ func _process(delta: float) -> void:
 # 마주 보는 경비는 방탄조끼가 버티는 만큼, 등을 보인 경비와 등불은 한 발이다. 거짓 윤곽도 진짜로 믿고 센다.
 func _need(n: Node2D) -> int:
 	var e := n as Enemy
-	return 1 if e == null or NightRules.back_shot(e, player.facing) else maxi(1, e.hp)
+	return 1 if e == null or NightRules.fells(e, player.facing) else maxi(1, e.hp)
 
 # 총구에서 표적까지의 옅은 줄과 작은 고리. 고리는 드는 총알만큼 토막이 나 있고, 한 발이면 되는 때에는 한 바퀴로 이어진다.
 # 소리 없이 쓰러뜨릴 만큼 붙으면 줄이 사라지고 고리가 꽉 찬 점으로 모인다.

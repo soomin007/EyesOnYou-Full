@@ -914,7 +914,7 @@ func _job(id: String) -> void:
 				for b in ov.find_children("*", "Button", true, false):
 					if int((b as Button).get_meta("act", -1)) == 1:
 						(b as Button).grab_focus()
-			await _frames(40)
+			await _frames(70)      # 처음 1초는 누름을 받지 않고, 그 뒤에 막의 그림이 0.3초 동안 떠오른다
 			await _save(id)
 			GameState.endings_seen.assign(seen1)
 			await _clean(t)

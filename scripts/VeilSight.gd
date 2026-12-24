@@ -118,6 +118,12 @@ func _update_vignette(delta: float) -> void:
 		return
 	# 재밍 필드 안 = VEIL 없는 날것 시야 → 붕괴 비네트(어둠+시야 축소)를 켠다.
 	var jam: float = _player_jam_intensity()
+	if NightRules.on:
+		# 어두운 방은 이미 어둡다. 화면을 더 좁히지 않고, VEIL 이 곁에 있다는 뜻인 테두리의 빛만 거둔다.
+		_vig_mat.set_shader_parameter("vig", 0.0)
+		_vig_mat.set_shader_parameter("calm_color", Color(CALM, VIG_CALM_A * (1.0 - jam)))
+		_vig_mat.set_shader_parameter("calm_rim", 1.0 - jam)
+		return
 	var deg_target: float = 1.0 if _is_degraded() else 0.0
 	var target: float = max(deg_target, jam)
 	# 재밍 진입은 빠르게 붕괴시킨다 · 통과 중(빠르게 지나감)에도 확실히 어두워지게(피드백: 옅은 틴트만 보였음).
@@ -213,7 +219,7 @@ func _enemy_in_jam(en: Node2D, jammers: Array) -> bool:
 
 # 재밍 필드에 처음 들어서면 VEIL이 1회 반응(작가성) · "여기는 제 시야가 안 닿아요".
 func _scan_for_jam() -> void:
-	if _jam_intro_called or player == null or not is_instance_valid(player):
+	if _jam_intro_called or NightRules.on or player == null or not is_instance_valid(player):
 		return
 	if _t < MIN_CALL_TIME:
 		return
@@ -571,7 +577,7 @@ func _draw_mark(m: Dictionary) -> void:
 # 부채꼴의 아랫부분은 적이 딛고 선 바닥에서 자른다. 늘 요원을 아는 종류와 이미 싸우는 적에게는 그리지 않는다.
 func _draw_reach(m: Dictionary) -> void:
 	var en := m["who"] as Enemy
-	if en == null or en.senses == null or not en.behavior.wakes or (en.harmless and not en.has_meta("forged")) or en.senses.engaged():
+	if en == null or en.senses == null or not en.behavior.wakes or (en.harmless and not en.has_meta("forged")) or en.senses.engaged() or en.senses.dazed > 0.0:
 		return
 	var xform: Transform2D = get_viewport().get_canvas_transform()
 	var eye: Vector2 = xform * (en.global_position + Vector2(0.0, EnemySenses.EYE_Y))

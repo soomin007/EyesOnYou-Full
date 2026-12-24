@@ -14,12 +14,14 @@ const RING_T: float = 0.80
 const STEP_T: float = 0.70
 const STRIDE: float = 29.0           # 몸 그림이 없을 때 한 걸음의 길이
 const EARS: float = 520.0            # VEIL 이 발소리를 듣는 거리
+const CALL_Y: float = -92.0          # 무전 고리의 높이. 느낌표 위에 뜬다
 
 var _rings: Array = []               # [가운데, 반지름, 지난 시간]
 var _steps: Array = []               # [자리, 지난 시간]
 var _walk: Dictionary = {}           # 적 -> 지금까지 디딘 걸음(정수가 바뀔 때 발이 땅에 닿는다)
 var _past: Array = []                # [본 경비의 눈, 들킨 요원의 가슴]
 var _past_a: float = 0.0
+var _seen: float = 1.0               # VEIL 과 이어진 정도(0~1)
 var _ask: PhysicsRayQueryParameters2D = null
 
 func _ready() -> void:
@@ -48,6 +50,7 @@ func _process(delta: float) -> void:
 	_steps = _steps.filter(func(s: Array) -> bool: return s[1] < STEP_T)
 	_past_a = move_toward(_past_a, 0.0 if _past.is_empty() else 1.0, delta * 2.0)
 	_listen(delta)
+	_seen = 1.0 - (NightRules.stage.jam if NightRules.stage != null else 0.0)
 	queue_redraw()
 
 # 경비의 발소리는 누구의 것이든 가까우면 들린다. VEIL 이 못 보는 경비의 것은 바닥의 물결로도 보인다.
@@ -75,7 +78,14 @@ func _listen(delta: float) -> void:
 		if e.has_meta("no_marker"):
 			_steps.append([e.global_position, 0.0])
 
+# 경비의 조준선은 경비가 쏘는 빛이라 VEIL 이 끊겨도 보인다. 나머지는 VEIL 이 그려 준 것이라 함께 사라진다.
 func _draw() -> void:
+	for n in get_tree().get_nodes_in_group("enemy"):
+		var e := n as Enemy
+		if e != null and not e.dead and not e.harmless:
+			_draw_threat(e)
+	if _seen < 0.5:
+		return
 	for r in _rings:
 		var k: float = r[2] / RING_T
 		var grown: float = float(r[1]) * (1.0 - pow(1.0 - minf(k * 1.8, 1.0), 3.0))
@@ -89,16 +99,24 @@ func _draw() -> void:
 				var a: float = TAU * float(i) / 24.0
 				pts.append(s[0] + Vector2(cos(a) * wide, sin(a) * wide * 0.24 - 1.0))
 			draw_polyline(pts, Color(VeilAim.TINT, 0.85 * (1.0 - k)), 1.4, true)
-	for n in get_tree().get_nodes_in_group("enemy"):
-		var e := n as Enemy
-		if e != null and not e.dead and not e.harmless:
-			_draw_threat(e)
 	_draw_door()
+	_draw_call()
 	if _past_a > 0.0 and not _past.is_empty():
 		var c := Color(PAST, 0.55 * _past_a)
 		draw_dashed_line(_past[0], _past[1], c, 1.3, 7.0, true, true)
 		draw_arc(_past[1], 15.0, 0.0, TAU, 28, c, 1.3, true)
 		draw_circle(_past[0], 2.4, c, true, -1.0, true)
+
+# 무전을 치는 경비의 머리 위에서 차오르는 고리. 다 차기 전에 쓰러뜨리면 증원이 오지 않는다.
+func _draw_call() -> void:
+	var a: NightAlarm = NightRules.stage.alarm if NightRules.stage != null else null
+	if a == null or a.on or not is_instance_valid(a.caller) or a.call_t <= 0.0:
+		return
+	var at: Vector2 = a.caller.global_position + Vector2(0.0, CALL_Y)
+	var k: float = clampf(a.call_t / NightRules.CALL, 0.0, 1.0)
+	draw_circle(at, 13.0, Color(VeilAim.BACK, 0.55), true, -1.0, true)
+	draw_arc(at, 10.0, 0.0, TAU, 40, Color(PAST, 0.30), 2.4, true)
+	draw_arc(at, 10.0, -PI * 0.5, -PI * 0.5 + TAU * k, 40, PAST.lerp(THREAT, k), 3.2, true)
 
 # VEIL 이 문을 여는 동안 상태등 둘레에 차오르는 고리
 func _draw_door() -> void:
@@ -115,7 +133,7 @@ func _draw_threat(e: Enemy) -> void:
 	var rig := e.visual as ActorRig
 	if b == null or rig == null or b.state != PatrolBehavior.State.FIRING or not b.fire_armed or not rig.has_method("muzzle_at"):
 		return
-	var k: float = 1.0 - clampf(b.state_timer / NightRules.AIM_TIME, 0.0, 1.0)
+	var k: float = 1.0 - clampf(b.state_timer / NightRules.aim_time(), 0.0, 1.0)
 	var from: Vector2 = rig.call("muzzle_at")
 	_ask.from = from
 	_ask.to = from + Vector2(float(e.dir) * cos(b.slant), sin(b.slant)) * EnemyBullet.REACH
