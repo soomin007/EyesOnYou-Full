@@ -61,7 +61,7 @@ const ACTS: Array = [
 	{"id": "deck", "ages": [5, 24, 40, 46, 70, 104], "cell": Vector2i(360, 350), "off": Vector2(0.0, -140.0)},
 	{"id": "gaze", "ages": [6, 20, 32, 38, 41, 44, 48], "cell": Vector2i(460, 280), "off": Vector2(0.0, -110.0)},
 	{"id": "mortar", "ages": [4, 20, 40, 44, 50, 70], "cell": Vector2i(520, 330), "off": Vector2(20.0, -120.0)},
-	{"id": "rsweep", "ages": [10, 60, 82, 94, 112], "cell": Vector2i(700, 330), "off": Vector2(60.0, -130.0)},
+	{"id": "rsweep", "ages": [10, 60, 94, 140, 160], "cell": Vector2i(700, 330), "off": Vector2(60.0, -130.0)},
 	{"id": "chase", "ages": [20, 60, 100, 140], "cell": Vector2i(640, 420), "off": Vector2(0.0, -150.0)},
 	{"id": "chase_up", "ages": [20, 60, 110, 150], "cell": Vector2i(640, 420), "off": Vector2(0.0, -150.0)},
 	{"id": "train", "ages": [2, 18, 21, 24, 27, 30, 36], "cell": Vector2i(760, 300), "off": Vector2(0.0, -100.0)},

@@ -145,14 +145,14 @@ func _skin(page: String, flags: int) -> ShaderMaterial:
 		if _rig.has("slab"):
 			var s: Array = _rig["slab"]
 			mat.set_shader_parameter("slab", Vector3(float(s[0]), float(s[1]), float(s[2])))
-		var glim: Array = _rig.get("glim", [])      # 물에 되비쳐 벽에 어른거리는 빛. [x, 수면, z, 번지는 거리, 빨강, 초록, 파랑]
+		var glim: Array = _rig.get("glim", [])      # 물에 되비쳐 벽에 어른거리는 빛. [x, 수면, z, 번지는 거리, 빨강, 초록, 파랑]. 여덟째에 1 을 적으면 잔잔한 물의 그물 무늬가 된다
 		if not glim.is_empty():
 			var at := PackedVector4Array()
 			var col := PackedVector4Array()
 			for i in 4:
 				var g: Array = glim[i] if i < glim.size() else [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]
 				at.append(Vector4(float(g[0]), float(g[1]), float(g[2]), float(g[3])))
-				col.append(Vector4(float(g[4]), float(g[5]), float(g[6]), 0.0))
+				col.append(Vector4(float(g[4]), float(g[5]), float(g[6]), float(g[7]) if g.size() > 7 else 0.0))
 			mat.set_shader_parameter("glim", at)
 			mat.set_shader_parameter("glim_col", col)
 			mat.set_shader_parameter("glim_n", mini(4, glim.size()))

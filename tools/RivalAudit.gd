@@ -1585,12 +1585,15 @@ class _DodgeBot extends _BotBase:
 			return
 		var key: String = "%s:%d" % [str(low), int(sw.get("from_left") == true)]
 		if low:
-			# 지면 · 전연이 180 안에 오면 지상 점프 + 공중 점프(체공 0.64s 창)
+			# 지면 · 전연이 180 안에 오면 지상 점프 + 공중 점프(체공 0.64s 창). 둘째 벽이 뒤늦게 오면 한 번 더 뛴다.
 			if ph != "sweep":
 				return
-			var wx: float = float(sw.get("wall_x"))
-			if absf(wx - feet.x) > SWEEP_EDGE_NEAR:
+			var second: float = float(sw.get("_second_x"))
+			var by_first: bool = absf(float(sw.get("wall_x")) - feet.x) <= SWEEP_EDGE_NEAR
+			if not by_first and (is_nan(second) or absf(second - feet.x) > SWEEP_EDGE_NEAR):
 				return
+			if not by_first:
+				key += ":2"
 			if p.is_on_floor():
 				pulse("jump", 1)
 				_sweep_air_jump = true
@@ -2601,11 +2604,13 @@ func _math_line() -> String:
 	var trail_cover: float = (RivalSweep.TRAIL_LEN + RivalSweep.EDGE_HW) / RivalSweep.SWEEP_SPEED
 	# 위험 창 = 전연 폭 + 두 번째 벽까지 벌어진 거리
 	var danger: float = (2.0 * RivalSweep.EDGE_HW + RivalSweep.SECOND_WALL_DELAY * RivalSweep.SWEEP_SPEED) / RivalSweep.SWEEP_SPEED
+	# 바닥에서는 둘째 벽이 더 늦게 온다. 한 번 뛰어 두 벽을 다 넘을 수 있으면 두 박자가 아니다
+	var danger_low: float = (2.0 * RivalSweep.EDGE_HW + RivalSweep.SECOND_WALL_LOW * RivalSweep.SWEEP_SPEED) / RivalSweep.SWEEP_SPEED
 	# 지면 이단 점프로 경계 1100 위에 머무는 시간(spec §11.5 서술값 · 코드 상수 아님)
 	var band_jump: float = 0.64
-	return "math hp=(3,4,5) volley4=%.3f tele=%.2f disch=%.2f+%.2f mortar_first=%.2f fastest_core=%.2f trail_cover=%.3f band_jump=%.2f danger=%.3f sweep_cycle=%.2f/%.2f" % [
+	return "math hp=(3,4,5) volley4=%.3f tele=%.2f disch=%.2f+%.2f mortar_first=%.2f fastest_core=%.2f trail_cover=%.3f band_jump=%.2f danger=%.3f danger_low=%.3f sweep_cycle=%.2f/%.2f" % [
 		volley4, RivalDeckDischarge.DISCHARGE_TELE, RivalDeckDischarge.DISCHARGE_TELE, RivalDeckDischarge.DISCHARGE_DUR,
-		mortar_first, fastest_core, trail_cover, band_jump, danger,
+		mortar_first, fastest_core, trail_cover, band_jump, danger, danger_low,
 		RivalSweep.SWEEP_REST + RivalSweep.SWEEP_WARN + 2400.0 / RivalSweep.SWEEP_SPEED + RivalSweep.SECOND_WALL_DELAY,
 		RivalSweep.SWEEP_REST_FAST + RivalSweep.SWEEP_WARN + 2400.0 / RivalSweep.SWEEP_SPEED + RivalSweep.SECOND_WALL_DELAY]
 

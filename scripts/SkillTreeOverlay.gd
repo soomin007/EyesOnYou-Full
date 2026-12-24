@@ -173,9 +173,19 @@ func _build_tree(room: Vector2, tight: bool) -> void:
 	# 나무 앞에 등을 보이고 선 요원
 	var p := MeshPainter.new()
 	p.push(Vector2(cx, ground), Vector2(1.30, 1.30) * k)
-	TitleArt.agent(p, Color(0.66, 0.78, 0.92, 0.95), Color(0.66, 0.78, 0.92, 0.95))
+	var who: Sprite2D = TitleBaked.back()
+	if who == null:
+		TitleArt.agent(p, Color(0.66, 0.78, 0.92, 0.95), Color(0.66, 0.78, 0.92, 0.95))
+	else:
+		p.glow(Vector2(2.0, 0.6), 24.0, 2.6, Color(0, 0, 0, 0.85), 1.1)
 	p.pop()
 	p.commit(_page, 0, "Agent")
+	if who != null:
+		var stand := Node2D.new()
+		stand.position = Vector2(cx, ground)
+		stand.scale = Vector2(1.30, 1.30) * k
+		stand.add_child(who)
+		_page.add_child(stand)
 	_wire_focus()
 
 # 나무가 선 방. 바닥에 박힌 조명 한 줄이 나무 뒤 벽을 밝힌다.
