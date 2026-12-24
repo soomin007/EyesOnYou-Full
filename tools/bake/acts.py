@@ -5,7 +5,7 @@
     python tools/bake/acts.py view 0 그림.jpg [--none] [--crop x,y,w,h]          구운 것을 게임과 같은 차례로 겹쳐 본다. --none 은 사람이 없는 그림
     python tools/bake/acts.py pack 0                                             막 0 은 assets/title/act0.room, 나머지는 assets/baked/acts/act<번호>.room
 
-장면은 ActsScene.gd, 굽는 하니스는 TitleBake.gd 다. 게임에서는 scripts/ui/ActBaked.gd 가 그린다.
+장면은 ActsScene.gd, 굽는 하니스는 TitleBake.gd 다. 게임에서는 scripts/ui/BakedSheet.gd 가 그린다.
 막 0 은 처음 켠 사람이 곧 보는 그림이라 pck 에 넣고, 나머지는 방의 그림처럼 쓰기 전에 받는다(tools/web_files.py 와 RoomPages.gd).
 """
 

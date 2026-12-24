@@ -6,6 +6,7 @@
     python tools/bake/story.py pack drive
 
 이름: drive(브리핑의 목표 카드), disposal_extract, disposal_destroy, disposal_conceal, disposal_leave(드라이브를 처리하는 화면)
+      end_extract_hi, end_extract_lo, end_destroy_hi, end_destroy_lo, end_conceal_hi, end_conceal_lo, end_leave_hi, end_leave_lo, end_truth(결말)
 
 장면은 StoryScene.gd, 굽고 묶는 도구는 acts.py 의 것을 쓴다. 게임에서는 scripts/ui/BakedSheet.gd 가 그린다.
 drive 는 처음 켠 사람이 보는 그림이라 pck 에 넣고(assets/title/), 나머지는 방의 그림처럼 쓰기 전에 받는다(assets/baked/story/).
@@ -29,6 +30,9 @@ from bake import ROOT  # noqa: E402
 from title import BOARD, DOOR0, DOOR1, EYE, EYE2, GLOW, IN0, IN1, LAMP, MOON, RIM, SKY, SWEEP, TREE, YARD, ramp  # noqa: E402,F401
 
 CARD = (928, 528)                                                  # 목표 카드(232x132)의 네 배
+HEAD, TAIL = DOOR0, DOOR1                                          # 전조등과 후미등
+SKYBOX = [-24, -24, 1328, 500]                                     # 결말의 하늘과 먼 도시. 가까운 것보다 느리게 흔들린다
+LANDBOX = [-24, 240, 1328, 504]                                    # 결말의 땅과 그 위의 것
 BAND = [-24, 84, 1328, 500]                                        # 처리 화면에서 그림이 보이는 띠. 위의 제목과 아래의 선택지 뒤는 그늘이 덮는다
 NEAR = [340, 150, 600, 340]                                        # 두 눈의 빛이 닿는 데
 
@@ -56,6 +60,52 @@ PAGES: dict[str, tuple[int, tuple[float, float], list[dict]]] = {
         {"name": "all", "box": BAND, "scale": 1.5, "see": ["hall", "stand", "lamp", "drive", "who"], "lights": LAMP | SKY | MOON, "who": 1, "far": 26000.0},
         {"name": "cone", "box": BAND, "scale": 0.5, "spp": 192, "see": ["hall", "stand", "drive"], "lights": LAMP, "fog": 0.0008, "fog_lights": LAMP, "room": FULL, "air": True, "far": 2400.0},
         {"name": "eye", "box": NEAR, "scale": 0.75, "spp": 128, "see": ["stand", "drive"], "lights": EYE},
+    ]),
+    "end_extract_hi": (10, (700.0, 424.0), [
+        {"name": "far", "box": SKYBOX, "scale": 1.0, "spp": 48, "see": ["far"], "lights": SKY, "far": 110000.0},
+        {"name": "near", "box": LANDBOX, "scale": 1.5, "spp": 96, "see": ["near", "who"], "lights": SKY | MOON | HEAD | TAIL | EYE, "who": 1, "near": 1240.0, "far": 26000.0},
+        {"name": "beam", "box": [260, 340, 700, 240], "scale": 0.5, "spp": 256, "see": ["near", "who"], "lights": HEAD, "who": 1, "near": 1240.0, "far": 1400.0, "fog": 0.0032, "fog_lights": HEAD, "room": FULL, "air": True},
+    ]),
+    "end_extract_lo": (11, (700.0, 424.0), [
+        {"name": "far", "box": SKYBOX, "scale": 1.0, "spp": 48, "see": ["far"], "lights": SKY, "far": 110000.0},
+        {"name": "near", "box": LANDBOX, "scale": 1.5, "spp": 96, "see": ["near", "who"], "lights": SKY | MOON | HEAD | TAIL, "who": 1, "near": 1240.0, "far": 26000.0},
+    ]),
+    "end_destroy_hi": (12, (700.0, 420.0), [
+        {"name": "far", "box": SKYBOX, "scale": 1.0, "spp": 64, "see": ["far"], "lights": SKY | YARD | SWEEP, "far": 110000.0},
+        {"name": "near", "box": [-24, 220, 1328, 524], "scale": 1.5, "spp": 96, "see": ["near", "drum", "who"], "lights": LAMP | SKY, "who": 1, "near": 1240.0, "far": 3000.0},
+        {"name": "drive", "box": [720, 360, 80, 60], "scale": 1.5, "spp": 256, "see": ["drive"], "lights": LAMP | EYE, "near": 1240.0},
+        {"name": "drum", "box": [710, 390, 100, 120], "scale": 1.5, "spp": 256, "see": ["drum"], "lights": LAMP | SKY, "near": 1240.0},
+    ]),
+    "end_destroy_lo": (13, (700.0, 420.0), [
+        {"name": "far", "box": SKYBOX, "scale": 1.0, "spp": 64, "see": ["far"], "lights": SKY | YARD | SWEEP, "far": 110000.0},
+        {"name": "near", "box": [-24, 220, 1328, 524], "scale": 1.5, "spp": 96, "see": ["near", "drum", "who"], "lights": LAMP | SKY | MOON, "who": 1, "near": 1240.0, "far": 3000.0},
+    ]),
+    "end_conceal_hi": (14, (850.0, 398.0), [
+        {"name": "far", "box": SKYBOX, "scale": 1.0, "spp": 64, "see": ["far"], "lights": SKY, "far": 110000.0},
+        {"name": "near", "box": [-24, -24, 1328, 768], "scale": 1.5, "spp": 96, "see": ["near", "who"], "lights": SKY | MOON | EYE, "who": 1, "near": 1240.0, "far": 26000.0},
+    ]),
+    "end_conceal_lo": (15, (780.0, 404.0), [
+        {"name": "far", "box": SKYBOX, "scale": 1.0, "spp": 64, "see": ["far"], "lights": SKY, "far": 110000.0},
+        {"name": "near", "box": [-24, 180, 1328, 564], "scale": 1.5, "spp": 128, "see": ["near", "who"], "lights": LAMP | SKY, "who": 1, "near": 1240.0, "far": 11000.0},
+        {"name": "eye", "box": [640, 320, 240, 200], "scale": 0.75, "spp": 128, "see": ["near", "who"], "lights": EYE, "who": 1, "near": 1240.0},
+        {"name": "cone", "box": [420, 190, 760, 400], "scale": 0.5, "spp": 256, "see": ["near", "who"], "lights": LAMP, "who": 1, "near": 1240.0, "far": 700.0, "fog": 0.0032, "fog_lights": LAMP, "room": FULL, "air": True},
+    ]),
+    "end_truth": (18, (720.0, 432.0), [
+        {"name": "near", "box": ALL, "scale": 1.5, "spp": 128, "see": ["near", "eyes"], "lights": LAMP | SKY, "near": 1240.0, "far": 6000.0},
+        {"name": "eye", "box": ALL, "scale": 0.75, "spp": 128, "see": ["near"], "lights": EYE, "near": 1240.0, "far": 6000.0},
+        {"name": "self", "box": ALL, "scale": 0.75, "spp": 128, "see": ["near"], "lights": 0, "near": 1240.0, "far": 6000.0},      # 올이 스스로 내는 빛. eye 에서 뺀다
+        {"name": "who", "box": [640, 340, 160, 190], "scale": 1.5, "spp": 192, "see": ["who"], "lights": LAMP | SKY | EYE, "who": 1, "near": 1240.0, "far": 6000.0},
+        {"name": "bare", "box": [540, 450, 360, 290], "scale": 0.75, "spp": 128, "see": ["near"], "lights": LAMP | SKY | EYE, "near": 1240.0, "far": 6000.0},
+        {"name": "cast", "box": [540, 450, 360, 290], "scale": 0.75, "spp": 128, "see": ["near"], "lights": LAMP | SKY | EYE, "who": 1, "near": 1240.0, "far": 6000.0},
+    ]),
+    "end_leave_hi": (16, (700.0, 360.0), [
+        {"name": "near", "box": ALL, "scale": 1.5, "spp": 96, "see": ["near", "who"], "lights": LAMP | SKY, "who": 1, "near": 1240.0, "far": 3000.0},
+        {"name": "eye", "box": [340, 100, 480, 460], "scale": 0.75, "spp": 128, "see": ["near"], "lights": EYE, "near": 1240.0},
+        {"name": "ray", "box": [420, 130, 760, 460], "scale": 0.5, "spp": 256, "see": ["near", "who"], "lights": LAMP, "who": 1, "near": 1240.0, "far": 800.0, "fog": 0.0014, "fog_lights": LAMP, "room": FULL, "air": True},
+    ]),
+    "end_leave_lo": (17, (700.0, 360.0), [
+        {"name": "near", "box": ALL, "scale": 1.5, "spp": 96, "see": ["near"], "lights": LAMP | SKY, "near": 1240.0, "far": 3000.0},
+        {"name": "eye", "box": [340, 100, 480, 460], "scale": 0.75, "spp": 128, "see": ["near"], "lights": EYE, "near": 1240.0},
     ]),
 }
 
@@ -186,7 +236,110 @@ def disposal_leave() -> list[Pic]:
     return [Pic("all", r, bake.tone(c, look) * band(r), None, "near", quality=84), eyes("disposal_leave", c, r, look)]
 
 
-MAKE = {"drive": drive, "disposal_extract": disposal_extract, "disposal_destroy": disposal_destroy, "disposal_conceal": disposal_conceal, "disposal_leave": disposal_leave}
+def beyond(r: Raw, look: dict) -> Pic:
+    """하늘과 먼 도시"""
+    return Pic("far", r, bake.tone(r.c, look), None, "far", quality=84)
+
+
+def ahead(name: str, r: Raw, look: dict, under: Raw | None = None, air: Raw | None = None, gain: float = 1.0) -> Pic:
+    """땅과 그 위의 모든 것. 안개에 번진 빛(air)은 뒤의 하늘까지 덮으므로 그 몫은 투명한 데에 더해 둔다"""
+    pic = cut_out(name, r, look, quality=86)
+    if air is not None:
+        x, y = air.grid()
+        edge = ramp(x - air.x, 0.0, 80.0) * ramp(air.x + air.w / air.scale - x, 0.0, 80.0) * ramp(y - air.y, 0.0, 60.0) * ramp(air.y + air.h / air.scale - y, 0.0, 60.0)
+        soft = soft_onto(air, cv2.GaussianBlur(air.c, (0, 0), 1.4) * edge[..., None] * gain, r)
+        base = r.c * r.al + (under.onto(r, under.c) * (1.0 - r.al) if under is not None else 0.0)
+        pic.rgb = pic.rgb + np.maximum(bake.tone(base + soft, look) - bake.tone(base, look), 0.0)
+    return pic
+
+
+def extract_hi() -> list[Pic]:
+    look = {**NIGHT, "exposure": 1.95, "halo": 0.14}
+    far, near, beam = (Raw("end_extract_hi", n) for n in ("far", "near", "beam"))
+    return [beyond(far, look), ahead("near", near, look, far, beam)]
+
+
+def extract_lo() -> list[Pic]:
+    look = {**NIGHT, "exposure": 1.95, "halo": 0.14}
+    far, near = (Raw("end_extract_lo", n) for n in ("far", "near"))
+    return [beyond(far, look), ahead("near", near, look)]
+
+
+def destroy_hi() -> list[Pic]:
+    look = {**NIGHT, "exposure": 1.95, "halo": 0.14}
+    far, near, thing, drum = (Raw("end_destroy_hi", n) for n in ("far", "near", "drive", "drum"))
+    # 불은 드럼통의 테 안에서 솟는다. 불꽃은 게임이 그리므로 그 둘레에 번지는 빛은 따로 얹는다
+    air = outside(640.0, 236.0, 240.0, 240.0, 0.5)
+    x, y = air.grid()
+    d = np.hypot(x - 760.0, (y - 356.0) * 0.86)
+    air.c = (rgb(1.0, 0.36, 0.085) * (0.115 / (1.0 + (d / 26.0) ** 2) * ramp(d, 118.0, 30.0))[..., None]).astype(np.float32)
+    haze = Pic("haze", air, over_light(air.c, near.onto(air, near.c * near.al), look), None, "near", "light", 85, wave=[0.88, 0.12, 5.6, 0.0])
+    return [beyond(far, look), ahead("near", near, look), haze, Fire("flame", (760.0, 411.0), (132.0, 208.0), seed=5.0, wide=0.50, fine=1.45, tall=1.12, ember=1.0),
+            cut_out("drive", thing, look, quality=90), Fire("lick", (760.0, 411.0), (60.0, 50.0), seed=9.0, wide=1.0, fine=0.90, tall=0.86, ember=0.0), cut_out("drum", drum, look, quality=88)]
+
+
+def destroy_lo() -> list[Pic]:
+    look = {**NIGHT, "exposure": 1.95, "halo": 0.14}
+    far, near = (Raw("end_destroy_lo", n) for n in ("far", "near"))
+    sky = beyond(far, look)
+    x, y = far.grid()
+    sky.rgb = sky.rgb * (1.0 - 0.34 * (1.0 - ramp(x, 200.0, 660.0)) * (1.0 - ramp(y, 130.0, 236.0)))[..., None]      # 제목이 앉는 자리. 아홉 장 가운데 하늘이 가장 밝다
+    return [sky, ahead("near", near, look), Fire("smoke", (762.0, 402.0), (300.0, 400.0), seed=2.0, smoke=0.62)]
+
+
+def conceal_hi() -> list[Pic]:
+    look = {**NIGHT, "exposure": 1.95, "halo": 0.15}
+    far, near = (Raw("end_conceal_hi", n) for n in ("far", "near"))
+    return [beyond(far, look), ahead("near", near, look)]
+
+
+def conceal_lo() -> list[Pic]:
+    look = {**NIGHT, "exposure": 1.95, "halo": 0.15}
+    far, near, cone = (Raw("end_conceal_lo", n) for n in ("far", "near", "cone"))
+    return [beyond(far, look), ahead("near", near, look, far, cone), eyes("end_conceal_lo", near.c * near.al, near, look)]
+
+
+def outside(x: float, y: float, w: float, h: float, scale: float = 1.0) -> Raw:
+    """그릴 자리만 있는 빈 그림"""
+    r = Raw.__new__(Raw)
+    r.x, r.y, r.w, r.h, r.scale = x, y, round(w * scale), round(h * scale), scale
+    r.c = np.zeros((r.h, r.w, 3), np.float32)
+    r.al = np.ones((r.h, r.w, 1), np.float32)
+    return r
+
+
+def leave_hi() -> list[Pic]:
+    look = {**NIGHT, "exposure": 1.95, "halo": 0.16}
+    near, ray = (Raw("end_leave_hi", n) for n in ("near", "ray"))
+    sky = outside(852.0, 140.0, 232.0, 344.0, 1.5)
+    sky.c = morning(sky, 360.0, 880.0, 1056.0)
+    return [Pic("far", sky, bake.tone(sky.c, look), None, "far", quality=88), ahead("near", near, look, sky, ray), eyes("end_leave_hi", near.c * near.al, near, look, 1.6)]
+
+
+def leave_lo() -> list[Pic]:
+    look = {**NIGHT, "exposure": 1.95, "halo": 0.14}
+    near = Raw("end_leave_lo", "near")
+    c = near.c * near.al
+    glow = eyes("end_leave_lo", c, near, look, 2.6)
+    glow.more["wave"] = [0.76, 0.24, 1.25, 0.0]
+    return [Pic("near", near, bake.tone(c + glare(c, near.scale, look), look), None, "near", quality=85), glow]
+
+
+def truth() -> list[Pic]:
+    look = {**NIGHT, "exposure": 1.95, "halo": 0.18}
+    near, eye, own, who = (Raw("end_truth", n) for n in ("near", "eye", "self", "who"))
+    eye.c = np.clip(eye.c * eye.al - own.c * own.al, 0.0, None)
+    c = near.c * near.al
+    x, y = near.grid()
+    face = (ramp(np.hypot((x - 720.0) / 86.0, (y - 294.0) / 52.0), 1.0, 0.8))[..., None]      # 두 눈의 가장자리는 어둠으로 번진다
+    c = c + (cv2.GaussianBlur(c, (0, 0), 1.9 * near.scale) - c) * face
+    c = c * ((1.0 - (1.0 - ramp(x, 400.0, 560.0)) * (1.0 - ramp(y, 128.0, 240.0))) ** 2.2)[..., None]      # 제목이 앉는 자리에서는 끊어진 가닥이 어둠에 잠긴다
+    shine = over_light(cv2.GaussianBlur(eye.c * eye.al, (0, 0), 0.7), near.onto(eye, c), look)
+    return [Pic("near", near, bake.tone(c + glare(c, near.scale, look), look), None, "near", quality=84), Pic("eye", eye, shine, None, "near", "light", 85, wave=[0.86, 0.14, 1.1, 0.0]),
+            shadow("cast", Raw("end_truth", "cast"), Raw("end_truth", "bare"), look=look), cut_out("who", who, look, shine=False, quality=92)]
+
+
+MAKE = {"end_truth": truth, "end_conceal_hi": conceal_hi, "end_conceal_lo": conceal_lo, "end_leave_hi": leave_hi, "end_leave_lo": leave_lo, "end_destroy_hi": destroy_hi, "end_destroy_lo": destroy_lo, "drive": drive, "end_extract_hi": extract_hi, "end_extract_lo": extract_lo, "disposal_extract": disposal_extract, "disposal_destroy": disposal_destroy, "disposal_conceal": disposal_conceal, "disposal_leave": disposal_leave}
 
 
 def cmd_view(a: argparse.Namespace) -> int:

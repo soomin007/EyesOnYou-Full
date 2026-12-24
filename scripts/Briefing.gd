@@ -57,6 +57,8 @@ func _ready() -> void:
 	BakedSheet.ahead(["acts/act%d" % (act + 1)])      # 다음 막의 그림은 한 막 앞서 받아 둔다(웹)
 	if act == GameState.ACTS.size() - 1:
 		DisposalArt.ahead()                           # 드라이브를 처리하는 화면은 마지막 막에 나온다
+	if GameState.disposal_choice != "":
+		EndingArt.ahead(GameState.disposal_choice)    # 처리를 골랐으면 탈출하는 동안 결말의 그림을 받아 둔다
 	_build_page()
 	lines = _build_lines()
 	if SceneRouter.straight_in():

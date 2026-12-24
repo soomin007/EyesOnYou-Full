@@ -53,7 +53,7 @@ func _build(e: Dictionary, job: Dictionary) -> bool:
 	_scene.build(kit)
 	_data = kit.pack(false)
 	var body: String = var_to_str([_scene.body_half, _scene.body])
-	if body != _worn and not _tr.fill(_scene.body_half, _scene.body):
+	if body != _worn and not _tr.fill(_scene.body_half, _scene.body, minf(1.0, _scene.size_ / 3.62)):
 		print("[BAKE] FAIL 요원의 몸을 격자에 담지 못했다")
 		return false
 	_worn = body
