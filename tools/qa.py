@@ -126,6 +126,7 @@ def main() -> int:
                 fs.append(ex.submit(py_job, "text_lint", ["tools/text_lint.py"]))
                 fs.append(ex.submit(py_job, "spawn_lint", ["tools/spawn_lint.py"]))
                 fs.append(ex.submit(py_job, "name_lint", ["tools/name_lint.py"]))
+                fs.append(ex.submit(py_job, "load_order", ["tools/load_order.py", "--check"]))
                 fs.append(ex.submit(py_job, "i18n_lint", ["tools/i18n.py", "lint"]))
                 fs.append(ex.submit(py_job, "rooms", ["tools/bake/roomfile.py", "check"]))
                 fs.append(ex.submit(py_job, "web_files", ["tools/web_files.py", "--check"]))

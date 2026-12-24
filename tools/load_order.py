@@ -1,7 +1,7 @@
 """스테이지가 쓰는 스크립트를 어떤 순서로 하나씩 읽을지 정해 scripts/StageLoader.gd 에 적는다.
 
     python tools/load_order.py            순서를 다시 적는다
-    python tools/load_order.py --check    적힌 순서가 지금 스크립트와 맞는지만 본다(파일이 사라졌으면 실패)
+    python tools/load_order.py --check    적힌 파일이 다 있는지, 서로 물고 있는 묶음이 커지지 않았는지 본다
 
 남에게 기대지 않는 것부터 늘어놓아, 하나를 읽을 때 딸려 오는 양을 작게 만든다. 서로 물고 있는 묶음은 한 번에 읽힌다.
 새 스크립트가 순서에 없어도 게임은 멀쩡하다. 그만큼 스테이지에 처음 들어갈 때 더 멈출 뿐이다.
@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "scripts" / "StageLoader.gd"
 START = "scripts/Stage.gd"
 SMALL = 2500          # 이보다 작은 묶음은 다른 것이 읽힐 때 딸려 오게 둔다
+TIED = 75             # Stage 와 서로 물고 있어 한 번에 읽히는 스크립트의 수(지금 67개). 이보다 늘면 스테이지에 처음 들어갈 때 화면이 멈춘다
 
 
 def graph() -> tuple[dict[str, str], dict[str, set[str]]]:
@@ -74,7 +75,11 @@ def main() -> int:
     if "--check" in sys.argv:
         gone = [p for p in re.findall(r'"(scripts/[^"]+\.gd)"', text) if not (ROOT / p).exists()]
         print("[load_order] 사라진 파일: " + ", ".join(gone) if gone else "[load_order] 맞음")
-        return 1 if gone else 0
+        big = max(groups(graph()[1]), key=len)
+        if len(big) > TIED:
+            # 그림이나 그림자처럼 밑에서 쓰이는 것이 Player 나 Stage 를 이름으로 부르면 그 위의 것까지 한 묶음이 된다. get("...")으로 읽으면 묶이지 않는다.
+            print(f"[load_order] 서로 물고 있는 스크립트가 {len(big)}개로 늘었다(한도 {TIED}개): " + ", ".join(sorted(big)))
+        return 1 if gone or len(big) > TIED else 0
     src, deps = graph()
     rows = [max(g, key=lambda p: len(src[p])) for g in groups(deps) if sum(len(src[p]) for p in g) >= SMALL]
     body = "".join(f'\t"{p}",\n' for p in rows)
