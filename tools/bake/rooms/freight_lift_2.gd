@@ -30,7 +30,7 @@ const DOOR: Rect2 = Rect2(2640.0, 372.0, 156.0, 228.0)      # 화물문
 enum G { CAB = 1, HEAD = 2, MARK = 4, YARD = 8, SKY = 16, DOOR = 32, LOW = 64, FILL = 128, STOREY = 256 }
 
 const HEAD: Vector3 = Vector3(1812.0, 318.0, -86.0)          # 운전실 밑의 큰 등
-const AIM: Vector3 = Vector3(2206.0, 520.0, -720.0)          # 비추는 자리. 건너편 벽이다. 가시에 비추면 주황 끝이 하얗게 바래 위험이 읽히지 않는다
+const AIM: Vector3 = Vector3(2430.0, 540.0, -720.0)          # 비추는 자리. 건너편 벽의 오른쪽 끝, 화물문 쪽이다. 가시에 비추면 주황 끝이 하얗게 바래 위험이 읽히지 않는다
 
 var k: RefCounted = null
 var p: RefCounted = null
@@ -57,7 +57,7 @@ func zones() -> Dictionary:
 
 func beams() -> Array:
 	return [
-		{"name": "head", "from": HEAD, "to": AIM, "wide": 17.0, "fog": 0.0010, "fog_lights": G.HEAD, "behind": -6000.0, "eye": HEAD.x, "stop": FAR + 2.0, "order": [[-330.0, 1.0]], "soft": [16.0, 60.0, 40.0]},
+		{"name": "head", "from": HEAD, "to": AIM, "wide": 18.0, "fog": 0.0014, "fog_lights": G.HEAD, "behind": -6000.0, "eye": HEAD.x, "stop": FAR + 2.0, "order": [[-330.0, 1.0]], "soft": [16.0, 60.0, 40.0]},
 	]
 
 func rig() -> Dictionary:
@@ -80,7 +80,7 @@ func build(kit: RefCounted) -> void:
 	_yard()
 	_in("near")
 	placed = h.finish(map, NAME, last, G.DOOR, BACK, -240.0, {"tint": Parts.CONC * 0.9, "b": Vector4(98.0, 124.0, 0.9, 0.6), "wear": 0.8, "r": 1.6, "takes": true})
-	h.well(map, G.LOW, G.FILL, {"walls": [[-400.0, PIT.x - 8.0], [PIT.y + 8.0, wide + 300.0]], "lamps": [[176.0, 60.0], [2742.0, 80.0]], "drains": [332.0]})
+	h.well(map, G.LOW, G.FILL, {"walls": [[-400.0, PIT.x - 8.0], [PIT.y + 8.0, wide + 300.0]], "posts": [[1148.0, 24.0, gy + 32.0], [1884.0, 26.0, gy + 32.0]], "lamps": [[176.0, 60.0], [2742.0, 80.0]], "drains": [332.0]})
 	_lights()
 
 func _in(zone: String, sprite: String = "", kind: int = Kit.SOLID) -> void:
@@ -112,8 +112,8 @@ func _walls() -> void:
 	h.cargo_door(DOOR.position.x, DOOR.end.x, DOOR.position.y, gy - 0.7, BACK, DOOR.position.y + 34.0)
 	# 갱 건너편의 벽. 먼 레일 보를 받치는 기둥이 벽에서 나와 있다. 간격은 크레인이 서는 자리에 맞춰 저마다 다르다
 	_in("far")
-	k.solid(Vector3(OPEN, TOP, FAR - 420.0), Vector3(2582.0, DOWN, FAR), Kit.M.CONCRETE, _conc(0.82, 47), {"sides": "l"})
-	h.storeys([360.0, 640.0, 846.0, 1100.0, OPEN], -1080.0, 300.0, [[0, -2, 0.5], [2, -3, 0.7], [3, -1, 0.42], [1, 1, 0.10], [3, 4, 0.14]], {"group": G.STOREY, "seed": 63, "base": 590.0})
+	k.solid(Vector3(OPEN, TOP, -1400.0), Vector3(2582.0, DOWN, FAR), Kit.M.CONCRETE, _conc(0.82, 47), {"sides": "l"})
+	h.storeys([360.0, 640.0, 846.0, 1100.0, OPEN], -1080.0, 300.0, [[0, -2, 0.5], [2, -3, 0.6], [3, -1, 0.26], [1, 1, 0.10], [3, 4, 0.05]], {"group": G.STOREY, "seed": 63, "base": 590.0})
 	for e in [[592.0, 34.0], [1010.0, 40.0], [OPEN + 30.0, 34.0], [1930.0, 46.0], [2396.0, 34.0]]:
 		var at: Array = e
 		var x: float = float(at[0])
@@ -138,7 +138,7 @@ func _crane() -> void:
 		k.solid(Vector3(x - 8.0, low + 0.6, BACK), Vector3(x + 8.0, low + 13.0, BEAM_Z + 13.0), Kit.M.PAINT, {"tint": Hoist.IRON * 0.9, "wear": 0.4, "r": 0.6, "b": Vector4(0.6, 0.0, 0.0, 0.0)}, {"sides": "lrb"})
 	h.crane_bridge(CRANE, low, z, BEAM_Z, -430.0, 392.0)
 	h.crane_cab(CRANE, low + 64.0, low + 148.0, -66.0, low + 40.0, G.CAB)
-	p.flood(HEAD, AIM, Vector2(40.0, 26.0), 1500.0, 8.0, 17.0, G.HEAD, Hoist.FLOOD, Parts.STEEL, Vector3(HEAD.x, low + 154.0, HEAD.z))
+	p.flood(HEAD, AIM, Vector2(40.0, 26.0), 900.0, 3.0, 20.0, G.HEAD, Hoist.FLOOD, Parts.STEEL, Vector3(HEAD.x, low + 154.0, HEAD.z))
 
 # ── 레일과 발판 ───────────────────────────────────────────
 
@@ -166,9 +166,10 @@ func _rails() -> void:
 
 func _yard() -> void:
 	_in("far")
-	k.solid(Vector3(2600.0, gy, -2600.0), Vector3(4400.0, gy + 20.0, BACK - 68.0), Kit.M.PLAIN, {"tint": Hoist.ASH * 0.7, "b": Vector4(0.4, 0.0, 0.0, 0.0)}, {"sides": "t"})
+	k.solid(Vector3(2600.0, gy - 0.4, -2600.0), Vector3(4400.0, gy + 20.0, BACK - 3.4), Kit.M.PLAIN, {"tint": Hoist.ASH * 0.40, "b": Vector4(0.4, 0.0, 0.0, 0.0)}, {"sides": "t"})
 	k.block(Vector3(2100.0, -900.0, -2640.0), Vector3(5200.0, gy + 20.0, -2600.0), Kit.M.PLAIN, {"tint": Color(0.050, 0.050, 0.052), "b": Vector4(0.0, 0.0, 0.0, 0.0)})
-	for e in [[2890.0, 3085.0, 0.0, -900.0, 0.9], [2904.0, 3099.0, 1.0, -906.0, 1.3], [3120.0, 3315.0, 0.0, -980.0, 1.1], [2640.0, 2800.0, 0.0, -1240.0, 0.8]]:
+	# 문보다 눈이 높아 문으로는 마당의 바닥과 그 위에 선 것만 보인다. 그래서 컨테이너를 줄지어 세워 문의 위쪽을 채운다
+	for e in [[2660.0, 2855.0, 0.0, -800.0, 1.0], [2648.0, 2843.0, 1.0, -806.0, 1.5], [2904.0, 3099.0, 0.0, -790.0, 1.4], [2916.0, 3111.0, 1.0, -800.0, 0.8], [3150.0, 3345.0, 0.0, -812.0, 1.0], [3144.0, 3339.0, 1.0, -806.0, 1.3]]:
 		var c: Array = e
 		p.container(float(c[0]), float(c[1]), gy - 84.0 * float(c[2]), 83.0, float(c[3]) - 78.0, float(c[3]), Hoist.ASH * 0.42 * float(c[4]))
 
@@ -176,7 +177,7 @@ func _yard() -> void:
 
 func _lights() -> void:
 	_in("near")
-	# 하역장의 높은 투광등. 컨테이너의 윗면과 마당을 비추고 문을 지나 턱의 바닥까지 온다
-	k.rect_light(Vector3(2790.0, -300.0, -1500.0), Vector3(60.0, 0.0, 0.0), Vector3(0.0, 0.0, 60.0), Vector3(0.0, 0.86, 0.50).normalized(), Hoist.FLOOD, 420.0, 30.0, 62.0, G.YARD)
+	# 하역장 바깥벽에 달린 투광등. 문 앞의 마당과 컨테이너의 앞을 비춘다
+	k.rect_light(Vector3(3010.0, -260.0, -420.0), Vector3(60.0, 0.0, 0.0), Vector3(0.0, 0.0, 60.0), Vector3(-0.16, 0.96, -0.20).normalized(), Hoist.FLOOD, 150.0, 12.0, 46.0, G.YARD)
 	k.rect_light(Vector3(1550.0, -900.0, -400.0), Vector3(900.0, 0.0, 0.0), Vector3(0.0, 0.0, 200.0), Vector3(0.0, 1.0, 0.0), Hoist.FLOOD, 2.2, 50.0, 86.0, G.SKY)
 	h.fill(-200.0, wide + 300.0, 60.0, 0.30, {"group": G.FILL, "col": Color(1.0, 0.99, 0.97)})

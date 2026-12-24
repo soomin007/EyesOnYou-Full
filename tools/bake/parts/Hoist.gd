@@ -21,7 +21,7 @@ static func ash(c: Color, left: float = 0.30) -> Color:
 
 # 바닥판 밑이 벽이 아니라 갱으로 이어지는 방에 쓴다. 판의 무게는 양옆의 기초 벽과 판 밑에 선 기둥이 받고, 그 사이로 갱의 아래층이 들여다보인다. 가로로 지나는 관은 없다.
 # lamp 는 등의 빛 묶음, fill_ 은 고인 빛의 묶음이다.
-# o: thick(바닥판의 두께 66), walls([왼쪽, 오른쪽]들), posts([x, 반너비]들), lamps([x, 세기]들. 기초 벽 앞에만 단다), drains(바닥의 배수구에서 곧게 내려가는 관의 x 들),
+# o: thick(바닥판의 두께 66), walls([왼쪽, 오른쪽]들), posts([x, 반너비, 윗면]들. 윗면을 적지 않으면 바닥판의 밑이다), lamps([x, 세기]들. 기초 벽 앞에만 단다), drains(바닥의 배수구에서 곧게 내려가는 관의 x 들),
 #    back(기초 벽이 갱 쪽으로 들어간 깊이 -264), dim(고인 빛의 세기 0.32)
 func well(map: Dictionary, lamp: int, fill_: int, o: Dictionary = {}) -> void:
 	var gy: float = MapData.ground_y(map)
@@ -37,7 +37,7 @@ func well(map: Dictionary, lamp: int, fill_: int, o: Dictionary = {}) -> void:
 	for e in o.get("posts", []):
 		var at: Array = e
 		var r: float = float(at[1])
-		k.solid(Vector3(float(at[0]) - r, foot - 5.0, -150.0), Vector3(float(at[0]) + r, deep, -90.0), Kit.M.CONCRETE, {"tint": ASH * 0.40, "b": Vector4(1000.0, 118.0, 0.7, 0.6), "wear": 0.7, "r": 2.4, "seed": 63}, {"sides": "lr"})
+		k.solid(Vector3(float(at[0]) - r, float(at[2]) if at.size() > 2 else foot - 5.0, -150.0), Vector3(float(at[0]) + r, deep, -90.0), Kit.M.CONCRETE, {"tint": ASH * 0.40, "b": Vector4(1000.0, 118.0, 0.7, 0.6), "wear": 0.7, "r": 2.4, "seed": 63}, {"sides": "lr"})
 	for x in o.get("drains", []):
 		p.pipe(Vector3(float(x), foot - 5.0, -25.0), Vector3(float(x), deep, -25.0), 6.0, IRON * 1.2, 118.0, 0.4)
 		for y in [foot + 30.0, foot + 148.0]:
@@ -268,10 +268,10 @@ func crane_cab(x: float, y0: float, y1: float, z: float, up: float, group: int) 
 	for e in [31.0, 39.0]:
 		rod(Vector3(x + float(e), sill - 10.0, z - 38.0), Vector3(x + float(e) - 3.0, sill - 20.0, z - 38.0), 0.9, IRON * 0.8)
 	k.uncard()
-	k.mass(Vector3(x - HALF - 6.0, y1 - 1.0, back - 4.0), Vector3(x + HALF + 6.0, y1 + 7.0, z + 4.0), {"sides": "tb"})      # 바닥
+	k.mass(Vector3(x - HALF - 6.0, y1 - 1.0, back - 4.0), Vector3(x + HALF + 6.0, y1 + 7.0, z + 4.0))      # 바닥
 	p.plate(Vector3(x - HALF - 6.0, y1, back - 4.0), Vector3(x + HALF + 6.0, y1 + 7.0, z + 4.0), tint * 0.7, 0.5)
 	k.close()
-	k.mass(Vector3(x - HALF - 4.0, y0 - 6.0, back - 4.0), Vector3(x + HALF + 4.0, y0 + 3.0, z + 5.0), {"sides": "b"})      # 지붕
+	k.mass(Vector3(x - HALF - 4.0, y0 - 6.0, back - 4.0), Vector3(x + HALF + 4.0, y0 + 3.0, z + 5.0), {"sides": "lrb"})      # 지붕
 	p.plate(Vector3(x - HALF - 4.0, y0 - 6.0, back - 4.0), Vector3(x + HALF + 4.0, y0 + 3.0, z + 5.0), tint * 0.8, 0.4, 1.0)
 	k.close()
 	k.card(z)      # 앞면. 철판과 창살

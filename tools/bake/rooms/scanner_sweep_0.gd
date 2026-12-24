@@ -18,6 +18,8 @@ const THICK: float = 62.0           # 바닥판의 두께
 const LID: float = 84.0             # 천장의 아랫면
 const BACK: float = -212.0          # 뒷벽
 const RAIL_END: float = 6320.0
+const CROWN: float = 236.0         # 대피 칸을 품은 벽기둥의 윗면. 눈높이(250)보다 높아서 바닥에 서 있을 때는 윗면이 보이지 않는다. 낮추면 올라설 수 있는 지붕으로 읽힌다
+const PALE: Color = Color(0.86, 0.85, 0.82)      # 벽에 찍은 흰 칠
 # 구간의 경계. 셋째 경계(3700)에는 빔에 맞춰 열리는 관문이 선다
 const CUTS: Array = [-400.0, 1120.0, 2440.0, 3700.0, 4970.0, 6424.0]
 # 천장의 긴 등 [왼쪽, 오른쪽, 꺼진 등기구의 차례들]. 간격과 길이가 저마다 다르다
@@ -45,9 +47,9 @@ func setting() -> Dictionary:
 func zones() -> Dictionary:
 	return {
 		"far": {"scale": 1.0, "spp": 80},
-		"mid": {"scale": 1.15, "spp": 80, "together": 0.0035},
-		"near": {"scale": 1.4, "spp": 80},
-		"low": {"scale": 0.9, "spp": 64},
+		"mid": {"scale": 1.0, "spp": 80, "together": 0.0035},
+		"near": {"scale": 1.2, "spp": 80},
+		"low": {"scale": 0.8, "spp": 64},
 	}
 
 func beams() -> Array:
@@ -101,11 +103,11 @@ func _wall() -> void:
 
 func _words() -> void:
 	_in("mid")
-	k.letters("scan", Vector3(690.0, 252.0, BACK), 40.0, Kit.F.WALL, Color(0.60, 0.595, 0.57), 0.84)
-	k.letters("watch", Vector3(690.0, 298.0, BACK), 26.0, Kit.F.WALL, Color(0.56, 0.555, 0.53), 0.82)
+	k.letters("scan", Vector3(690.0, 252.0, BACK), 40.0, Kit.F.WALL, PALE, 0.90)
+	k.letters("watch", Vector3(690.0, 298.0, BACK), 26.0, Kit.F.WALL, PALE, 0.86)
 	var at: Array = [1206.0, 2532.0, 3800.0, 5064.0]
 	for i in 4:
-		k.letters(str(i + 1), Vector3(float(at[i]), 262.0, BACK), 84.0, Kit.F.WALL, Color(0.60, 0.595, 0.57), 0.84 - 0.04 * float(i))
+		k.letters(str(i + 1), Vector3(float(at[i]), 262.0, BACK), 84.0, Kit.F.WALL, PALE, 0.92 - 0.03 * float(i))
 
 func _roof() -> void:
 	_in("near")
@@ -120,13 +122,29 @@ func _niches() -> void:
 	var kinds: Array = [0, 2, 1, 0, 1, 2, 0, 1, 0, 2, 1, 0]
 	var xs: Array = map["cover_niches"]
 	for i in xs.size():
+		_block(float(xs[i]), i)
 		h.niche_fit(float(xs[i]), gy, float(map["niche_half"]), int(kinds[i]), 34.0 + 8.0 * float(i % 3), G.NICHE)
+
+# 대피 칸을 품은 벽기둥. 콘크리트 구간에서는 콘크리트로, 강판 구간에서는 칠한 쇠로 짓는다. 구멍의 자리는 Devices.mounts 와 같다
+func _block(x: float, i: int) -> void:
+	var half: float = float(map["niche_half"])
+	var hole := Rect2(x - half - 2.0, gy - 217.0, half * 2.0 + 4.0, 217.0 - 0.7)
+	var side: float = [24.0, 30.0, 26.0, 34.0, 24.0, 28.0][i % 6]
+	var steel: bool = (x > CUTS[1] and x < CUTS[2]) or (x > CUTS[3] and x < CUTS[4])
+	var mat: int = Kit.M.PAINT if steel else Kit.M.CONCRETE
+	var o: Dictionary = {"tint": Hoist.ASH * 0.44, "wear": 0.42, "r": 1.6, "b": Vector4(0.7, 0.0, 0.0, 0.5), "takes": true, "seed": 120 + i} if steel else _conc(0.80, 120 + i, Vector4(1000.0, 118.0, 0.8, 0.6))
+	k.mass(Vector3(hole.position.x - side, CROWN, BACK - 2.0), Vector3(hole.end.x + side, foot, -15.0), {"hollow": true})
+	k.block(Vector3(hole.position.x - side, CROWN, BACK - 2.0), Vector3(hole.position.x, foot, -15.0), mat, o)
+	k.block(Vector3(hole.end.x, CROWN, BACK - 2.0), Vector3(hole.end.x + side, foot, -15.0), mat, o)
+	k.block(Vector3(hole.position.x, CROWN, BACK - 2.0), Vector3(hole.end.x, hole.position.y, -15.0), mat, o)
+	k.block(Vector3(hole.position.x - side, CROWN - 0.6, BACK - 2.0), Vector3(hole.end.x + side, CROWN + 1.0, -15.0), Kit.M.PLAIN, {"tint": Color(0.02, 0.02, 0.02), "takes": false})      # 올라설 자리로 보이지 않게 윗면을 검게 둔다
+	k.close()
 
 func _devices(ground: int) -> Array:
 	var dev: RefCounted = Devices.new(k)
 	dev.group = G.DOOR
 	dev.base = ground
-	dev.mount(map, NAME, BACK - 2.0, Kit.M.CONCRETE, _conc(0.80, 41, Vector4(1000.0, 118.0, 0.8, 0.5)), ["exit"])
+	dev.mount(map, NAME, BACK - 2.0, Kit.M.CONCRETE, _conc(0.80, 41, Vector4(1000.0, 118.0, 0.8, 0.5)), ["exit", "niche"])
 	# 나가는 문이 달린 끝 벽. 천장 밑에서 끝낸다
 	var door: Vector2 = Devices.exit_at(map)
 	var hole := Rect2(door.x - 34.0, door.y - 162.0, 68.0, 162.0)
@@ -136,7 +154,14 @@ func _devices(ground: int) -> Array:
 		var b: Vector2 = (r as Array)[1]
 		k.block(Vector3(a.x, a.y, BACK - 2.0), Vector3(b.x, b.y, -16.0), Kit.M.CONCRETE, _conc(0.86, 43))
 	k.close()
-	return dev.place(map, NAME)
+	dev.exit_door(door.x, door.y)
+	# 칸 속의 하늘색 등은 끈다. 잿빛의 막에서는 푸른 칸이 3막의 물건으로 보인다. 표지와 바닥의 띠만 하늘색으로 남기고 속은 흰 등이 밝힌다
+	dev.lamps = false
+	for x in map["cover_niches"]:
+		dev.niche(float(x), gy, float(map["niche_half"]))
+	var gate: Dictionary = map["mid_gate"]
+	dev.emitters(Vector2(float(gate["x"]), gy - StageMidGate.GATE_H), StageMidGate.GATE_H)
+	return ["exit", "niche", "emitters"]
 
 # ── 빛 ─────────────────────────────────────────────────────
 
