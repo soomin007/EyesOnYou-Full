@@ -133,7 +133,7 @@ const LocLeak = preload("res://tools/LocLeak.gd")
 var _leaks: Dictionary = {}
 
 # UI_CLEAN=1 이면 위쪽의 디버그 표시를 감춘다(소개용 사진).
-# UI_AUDIT=1 이면 화면마다 글의 자리와 색, 초점이 닿지 못하는 단추를 <폴더>/audit/<화면>.json 에 적는다.
+# UI_AUDIT=1 이면 화면마다 글의 자리와 색, 초점이 닿지 못하는 단추, 그리기 수를 <폴더>/audit/<화면>.json 에 적는다.
 # python tools/ui_audit.py <폴더> 가 사진과 견주어 대비를 잰다.
 func _audit(id: String) -> void:
 	var said: Array = []
@@ -155,7 +155,8 @@ func _audit(id: String) -> void:
 			lost.append("%s %s" % [str((c as Node).get_path()).get_slice("/root/", 1), (c as Button).text if c is Button else (c as Node).get_class()])
 	DirAccess.make_dir_recursive_absolute(_out + "/audit")
 	var f: FileAccess = FileAccess.open("%s/audit/%s.json" % [_out, id], FileAccess.WRITE)
-	f.store_string(JSON.stringify({"size": [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y], "focus": str(now.get_path()) if now != null else "", "seats": seats.size(), "reach": seen.size(), "lost": lost, "said": said}))
+	var draws: int = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	f.store_string(JSON.stringify({"draws": draws, "size": [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y], "focus": str(now.get_path()) if now != null else "", "seats": seats.size(), "reach": seen.size(), "lost": lost, "said": said}))
 	f.close()
 
 func _audit_walk(n: Node, said: Array, seats: Array) -> void:
@@ -503,7 +504,8 @@ func _job(id: String) -> void:
 			var n := _scene("res://scenes/briefing.tscn")
 			await _frames(6)
 			n.call("_finish_card")
-			for k in 3:
+			# 마지막 장까지만 넘긴다. 한 장을 더 넘기면 지도로 넘어가면서 촬영이 멈춘다.
+			while int(n.get("line_idx")) < (n.get("lines") as Array).size() - 1:
 				n.call("_advance")
 			await _frames(300)
 			await _save(id)
