@@ -99,7 +99,6 @@ func burst(from: Enemy) -> void:
 	if down > 0:
 		_stall()
 		VeilFace.feel("glad", 1.8)
-		night._say("bomb_did", "방금은 자폭병이 우리 일을 대신했습니다.", 2.6)
 
 # 화면이 잠깐 멎는다. Fx.kill_hitstop 보다 길다. 여럿이 한꺼번에 날아가는 것을 눈이 따라가야 한다.
 func _stall() -> void:
