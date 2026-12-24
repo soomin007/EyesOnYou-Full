@@ -56,8 +56,13 @@ func zones() -> Dictionary:
 
 func beams() -> Array:
 	return [
-		{"name": "west", "from": Vector3(WEST.get_center().x + 8.0, 310.0, BACK), "to": Vector3(WEST.get_center().x - 26.0, 600.0, -40.0), "wide": 170.0, "fog_lights": G.WIN, "fog": 0.0030, "behind": -6000.0, "stop": BACK, "soft": [40.0, 60.0, 80.0], "order": [[-150.0, 0.5], [-92.0, 0.5]]},
-		{"name": "east", "from": Vector3(EAST.get_center().x + 8.0, 310.0, BACK), "to": Vector3(EAST.get_center().x - 26.0, 600.0, -40.0), "wide": 205.0, "fog_lights": G.WIN, "fog": 0.0030, "behind": -6000.0, "stop": BACK, "soft": [40.0, 60.0, 80.0], "order": [[-150.0, 0.5], [-92.0, 0.5]]},
+		# 높은 창으로 비스듬히 드는 빛
+		{"name": "west", "from": Vector3(WEST.get_center().x + 8.0, 310.0, BACK), "to": Vector3(WEST.get_center().x - 26.0, 600.0, -40.0), "wide": 32.0, "fog_lights": G.WIN, "fog": 0.0012, "behind": -6000.0, "stop": BACK, "soft": [40.0, 60.0, 80.0], "order": [[-150.0, 0.5], [-92.0, 0.5]]},
+		{"name": "east", "from": Vector3(EAST.get_center().x + 8.0, 310.0, BACK), "to": Vector3(EAST.get_center().x - 26.0, 600.0, -40.0), "wide": 36.0, "fog_lights": G.WIN, "fog": 0.0012, "behind": -6000.0, "stop": BACK, "soft": [40.0, 60.0, 80.0], "order": [[-150.0, 0.5], [-92.0, 0.5]]},
+		# 마당에 낀 안개가 불 켜진 창 둘레에서 빛난다. 먼 그림은 가라앉아 그려지지만 더해지는 빛은 그대로라서, 어둠이 덮여도 창의 불이 남는다
+		{"name": "yard", "from": Vector3(1720.0, 330.0, WING + 30.0), "to": Vector3(1720.0, 570.0, WING + 30.0), "wide": 72.0, "fog_lights": G.OUT, "fog": 0.0040, "behind": BACK - 60.0, "stop": WING, "near": WING + 220.0, "soft": [20.0, 20.0, 40.0], "order": [[WING + 20.0, 1.0]]},
+		# 승강기 카 속에 고인 비상등의 빛. 문짝과 탑이 그 위에 그려지므로 벌어진 틈으로만 보인다
+		{"name": "car", "from": Vector3(LIFT + 4.0, 506.0, -206.0), "to": Vector3(LIFT + 2.0, 566.0, -190.0), "wide": 34.0, "fog_lights": G.CAR, "fog": 0.0100, "behind": -6000.0, "near": -168.0, "stop": -246.0, "eye": 640.0, "soft": [4.0, 4.0, 10.0], "order": [[-166.0, 1.0]]},
 	]
 
 func rig() -> Dictionary:
@@ -86,8 +91,13 @@ func build(kit: RefCounted) -> void:
 
 func _shell() -> void:
 	floor_ = w.access_floor(LEFT, RIGHT, GROUND, BACK, EDGE, map["spikes"], {"top": {"tint": Color(0.150, 0.174, 0.162), "b": Vector4(38.0, 38.0, 0.35, -0.6), "r": 0.0, "takes": true, "seed": 71}})
-	w.panels([LEFT, 132.0, 330.0, 494.0, 706.0, 982.0, 1190.0, 1400.0, 1622.0, 1840.0, 2106.0, 2372.0, 2760.0, RIGHT], CEIL - 34.0, GROUND + 8.0, BACK, [WEST, EAST, Rect2(332.0, 420.0, 160.0, 188.0)],
+	var wall: int = w.panels([LEFT, 132.0, 330.0, 494.0, 706.0, 982.0, 1190.0, 1400.0, 1622.0, 1840.0, 2106.0, 2372.0, 2760.0, RIGHT], CEIL - 34.0, GROUND + 8.0, BACK, [WEST, EAST, Rect2(332.0, 420.0, 160.0, 188.0)],
 		{"tint": Color(0.214, 0.246, 0.229), "foot": 15.0, "b": Vector4(0.22, 0.62, 0.0, 0.0)})
+	for e in [WEST, EAST]:      # 창이 뚫린 벽의 두께
+		var h: Rect2 = e
+		k.face(wall, "r", Vector3(h.position.x - 6.0, h.position.y, BACK - 41.6), Vector3(h.position.x, h.end.y, BACK - 1.6))
+		k.face(wall, "l", Vector3(h.end.x, h.position.y, BACK - 41.6), Vector3(h.end.x + 6.0, h.end.y, BACK - 1.6))
+		k.face(wall, "t", Vector3(h.position.x, h.end.y, BACK - 41.6), Vector3(h.end.x, h.end.y + 6.0, BACK - 1.6))
 	# 왼쪽 벽과 들어온 문
 	k.mass(Vector3(LEFT, CEIL - 4.0, BACK), Vector3(SIDE, GROUND, -20.0), {"sides": "r"})
 	k.block(Vector3(LEFT, CEIL - 4.0, BACK), Vector3(SIDE, GROUND, -20.0), Kit.M.PLAIN, {"tint": Color(0.176, 0.203, 0.189), "b": Vector4(0.2, 0.3, 0.0, 0.0), "takes": true})
@@ -108,7 +118,7 @@ func _outside() -> void:
 # ── 승강기와 벽에 붙은 것 ─────────────────────────────────────
 
 func _lift() -> void:
-	w.lift(LIFT, [300.0, 512.0], CEIL - 34.0, GROUND, -150.0, BACK, {"power": 26.0, "group": G.CAR})
+	w.lift(LIFT, [300.0, 512.0], CEIL - 8.0, GROUND, -150.0, BACK, {"power": 26.0, "group": G.CAR})
 
 func _wall() -> void:
 	w.phone(572.0, 518.0, BACK)
@@ -127,7 +137,7 @@ func _wall() -> void:
 		[Vector2(0.44, 0.62), Vector2(0.44, 0.88), Vector2(0.95, 0.88)],
 		[Vector2(0.62, 0.76), Vector2(0.62, 0.88)]])
 	# 천장 밑을 지나는 케이블 선반
-	w.ladder_tray(514.0, 2576.0, TRAY, -92.0, -140.0, [[2576.0, 540.0, -100.0, 3.0], [2576.0, 1212.0, -110.0, 4.2], [2576.0, 1740.0, -121.0, 3.4], [2576.0, 700.0, -131.0, 2.6]], [600.0, 1010.0, 1420.0, 1830.0, 2240.0], CEIL)
+	w.ladder_tray(514.0, 2576.0, TRAY, -92.0, -112.0, [[2576.0, 540.0, -96.3, 1.8], [2576.0, 1212.0, -100.5, 2.4], [2576.0, 1740.0, -104.9, 2.0], [2576.0, 700.0, -108.2, 1.4]], [600.0, 1010.0, 1420.0, 1830.0, 2240.0], CEIL)
 	for e in [[806.0, 46.0, 158.0, -60.0, 0.0], [1604.0, 46.0, 158.0, -60.0, 20.0], [2118.0, 46.0, 158.0, -60.0, 0.0]]:
 		w.dead_lamp(float(e[0]), float(e[1]), float(e[2]), float(e[3]), CEIL, float(e[4]))
 
@@ -139,7 +149,7 @@ func _decks() -> void:
 	w.racks([621.0, 641.0, 661.0, 681.0, 700.0, 719.0, 739.0], D[0].z + 8.0, GROUND, "omoome")
 	w.cooler(902.0, 957.0, D[1].z, GROUND, [D[1].x, D[1].y])
 	w.runway(D[2].x, D[2].y, D[2].z, D[2].z + 26.0, [1160.0, 1206.0])
-	w.racks([1141.0, 1161.0, 1181.0, 1201.0, 1221.0], D[2].z + 26.0, GROUND, "moom")
+	w.racks([1141.0, 1161.0, 1181.0, 1201.0, 1221.0], D[2].z + 26.0, GROUND, "moom", -10.0, -46.0, {"top": true})
 	w.work_stand(D[3].x, D[3].y, D[3].z, GROUND)
 	w.trough(D[4].x, D[4].y, D[4].z, D[4].z + 12.0)
 	w.battery([1653.0, 1684.0, 1715.0, 1747.0], D[4].z + 11.0, GROUND)
@@ -147,7 +157,7 @@ func _decks() -> void:
 	w.trough(D[6].x, D[6].y, D[6].z, D[6].z + 9.0)
 	w.racks([2191.0, 2211.0, 2230.0, 2250.0, 2270.0, 2290.0, 2309.0, 2329.0], D[6].z + 8.0, GROUND, "moemoom")
 	w.runway(D[7].x, D[7].y, D[7].z, D[7].z + 26.0, [2494.0, 2548.0])
-	w.racks([2472.0, 2492.0, 2512.0, 2532.0, 2552.0, 2572.0], D[7].z + 26.0, GROUND, "mooom", -10.0, -46.0, {"lit": 2.4})
+	w.racks([2472.0, 2492.0, 2512.0, 2532.0, 2552.0, 2572.0], D[7].z + 26.0, GROUND, "mooom", -10.0, -46.0, {"lit": 2.4, "top": true})
 
 func _exit() -> void:
 	var dev: RefCounted = Devices.new(k)

@@ -19,13 +19,13 @@ const LANDING := Color(1.0, 0.72, 0.39)             # 나가는 문 뒤 계단�
 
 # 장비 랙 한 줄. xs 는 랙과 랙의 경계이고 양 끝도 넣는다. kinds 는 랙마다 한 글자씩 적는다.
 # m 은 문이 닫힌 랙, o 는 문이 없어 장비가 보이는 랙, e 는 장비를 빼 간 랙이다. top 은 랙의 머리, foot 은 바닥, z1 과 z0 은 앞면과 뒷면이다.
-# o: lit(켜진 표시등의 밝기. 적지 않으면 모두 꺼져 있다)
+# o: lit(켜진 표시등의 밝기. 적지 않으면 모두 꺼져 있다), top(참이면 머리도 굽는다. 케이블 선반처럼 위가 트인 것을 얹을 때 적는다)
 func racks(xs: Array, top: float, foot: float, kinds: String, z1: float = -10.0, z0: float = -46.0, o: Dictionary = {}) -> void:
 	var a0: float = float(xs[0])
 	var b0: float = float(xs[-1])
 	var d: RandomNumberGenerator = dice(Vector3(a0, top, z1))
 	var frame: Dictionary = {"tint": CASE, "wear": 0.12, "r": 0.4, "b": Vector4(0.6, 0.0, 0.0, 0.0)}
-	k.mass(Vector3(a0, top, z0), Vector3(b0, foot, z1), {"sides": "lr", "tol": 5.0})
+	k.mass(Vector3(a0, top, z0), Vector3(b0, foot, z1), {"sides": "lrt" if bool(o.get("top", false)) else "lr", "tol": 5.0})
 	k.block(Vector3(a0, top, z0), Vector3(b0, foot - 4.0, z1 - 10.0), Kit.M.PAINT, {"tint": CASE * 0.42, "wear": 0.1, "r": 0.8, "b": Vector4(0.6, 0.0, 0.0, 0.8)})
 	k.block(Vector3(a0 + 1.0, foot - 4.6, z0), Vector3(b0 - 1.0, foot + 0.4, z1 - 3.0), Kit.M.PAINT, {"tint": DEEP * 0.8, "wear": 0.3})
 	for i in xs.size() - 1:
@@ -160,16 +160,12 @@ func lift(x: float, tower: Array, up: float, foot: float, z: float, wall: float,
 	var head: float = foot - float(o.get("head", 84.0))
 	var stop: float = foot - float(o.get("stop", 34.0))
 	var gap: float = float(o.get("gap", 21.0))
-	var thick: float = 24.0
+	var thick: float = z - wall      # 앞벽의 두께가 뒷벽까지 이어져 탑의 옆면이 한 장이 된다
 	var hole := Rect2(x - half, head, half * 2.0, foot - head)
 	var keep: String = k.zone
 	var m: int = wall_with(float(tower[0]), float(tower[1]), up, foot + 8.0, z, Kit.M.CONCRETE, o.get("skin", skin(Parts.CONC_DARK * 0.9, Vector4(110.0, 96.0, 0.7, 0.5), 51)), [hole], thick)
-	k.face(m, "l", Vector3(float(tower[0]), up, wall), Vector3(float(tower[0]) + 6.0, foot, z))
-	k.face(m, "r", Vector3(float(tower[1]) - 6.0, up, wall), Vector3(float(tower[1]), foot, z))
-	k.block(Vector3(float(tower[0]), up, wall - 2.0), Vector3(float(tower[0]) + 14.0, foot, z - thick), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.8, "own": m})
-	k.block(Vector3(float(tower[1]) - 14.0, up, wall - 2.0), Vector3(float(tower[1]), foot, z - thick), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.8, "own": m})
-	k.face(m, "r", Vector3(hole.position.x - 6.0, head, z - thick), Vector3(hole.position.x, foot, z))
-	k.face(m, "l", Vector3(hole.end.x, head, z - thick), Vector3(hole.end.x + 6.0, foot, z))
+	k.face(m, "r", Vector3(hole.position.x - 6.0, head, z - 24.0), Vector3(hole.position.x, foot, z))
+	k.face(m, "l", Vector3(hole.end.x, head, z - 24.0), Vector3(hole.end.x + 6.0, foot, z))
 	# 문틀과 꺼진 층 표시창, 부르는 단추
 	k.card(z + 2.0)
 	for e in [[x - half - 6.0, x - half], [x + half, x + half + 6.0]]:
@@ -245,7 +241,7 @@ func dead_board(r: Rect2, z: float, cols: int, rows: int, gone: Array, lines_: A
 				k.block(Vector3(a.x + 1.0, a.y + 1.0, z + 5.6), Vector3(a.x + cell.x - 1.0, a.y + cell.y - 1.0, z + 6.2), Kit.M.PLAIN, HOLE)
 			else:
 				k.block(Vector3(a.x + 0.9, a.y + 0.9, z + 5.0), Vector3(a.x + cell.x - 0.9, a.y + cell.y - 0.9, z + 8.4), Kit.M.PANE, {"tint": Color(0.02, 0.02, 0.02), "b": Vector4(0.0, 0.0, 0.42, 1.0), "r": 0.6, "seed": 80 + i * 7 + j * 31})
-	const PAINT := Color(0.115, 0.135, 0.125)
+	const PAINT := Color(0.170, 0.198, 0.184)
 	for e in lines_:
 		var pts: Array = (e as Array).map(func(q: Vector2) -> Vector2: return r.position + Vector2(12.0, 12.0) + q * (r.size - Vector2(24.0, 24.0)))
 		for i in pts.size() - 1:
@@ -276,7 +272,7 @@ func side_leak(x: float, foot: float, z0: float, z1: float, high: float, gap: fl
 # 벽에 걸린 전화. 수화기가 줄 끝에 늘어져 있다.
 func phone(x: float, y: float, z: float) -> void:
 	k.card(z + 5.0)
-	k.block(Vector3(x - 5.4, y - 8.0, z), Vector3(x + 5.4, y + 8.0, z + 6.0), Kit.M.PLAIN, {"tint": Color(0.340, 0.370, 0.350), "r": 1.2, "b": Vector4(0.0, 0.5, 0.0, 0.0), "takes": false})
+	k.block(Vector3(x - 5.4, y - 8.0, z), Vector3(x + 5.4, y + 8.0, z + 6.0), Kit.M.PLAIN, {"tint": Color(0.480, 0.515, 0.490), "r": 1.2, "b": Vector4(0.0, 0.5, 0.0, 0.0), "takes": false})
 	k.block(Vector3(x - 3.6, y - 0.6, z + 5.6), Vector3(x + 3.6, y + 6.0, z + 6.5), Kit.M.PLAIN, {"tint": Color(0.050, 0.058, 0.054), "takes": false})
 	k.block(Vector3(x - 6.4, y - 6.4, z + 5.0), Vector3(x + 6.4, y - 3.4, z + 8.0), Kit.M.PLAIN, {"tint": Color(0.080, 0.092, 0.086), "r": 0.8, "takes": false})      # 비어 있는 걸이
 	run([Vector3(x - 3.0, y + 8.0, z + 3.0), Vector3(x - 4.0, y + 25.0, z + 4.0), Vector3(x + 1.0, y + 31.0, z + 5.0)], 0.7, {"bend": 5.0, "mat": Kit.M.RUBBER, "tint": Color(0.034, 0.040, 0.037)})
@@ -370,16 +366,27 @@ func access_floor(x0: float, x1: float, ground: float, back: float, edge: float,
 	for e in _notched(_around(x0, x1, back - 2.0, edge, []), grooves):
 		var c: Vector4 = e
 		k.block(Vector3(c.x, ground, c.z), Vector3(c.y, ground + 4.6, c.w), Kit.M.TILE, top)
+		if c.z < edge - 18.0:      # 판 밑의 어두운 속. 도랑이 있는 데는 비운다
+			k.block(Vector3(c.x, ground + 4.0, c.z), Vector3(c.y, ground + 23.0, minf(c.w, edge - 17.0)), Kit.M.PLAIN, HOLE)
 	_lips(x0, x1, grooves, ground - 0.15, 3.0, edge + 0.3, 0.14)
-	k.block(Vector3(x0, ground + 4.0, back - 2.0), Vector3(x1, ground + 23.0, edge - 17.0), Kit.M.PLAIN, HOLE)
 	k.block(Vector3(x0, ground + 22.0, back - 2.0), Vector3(x1, ground + 44.0, edge - 1.0), Kit.M.CONCRETE, {"tint": Parts.CONC * 0.50, "b": Vector4(228.0, 400.0, 0.8, 0.6), "wear": 0.5, "r": 0.8})
 	var d: RandomNumberGenerator = dice(Vector3(x0, ground, edge))
+	var dry: Array = [[x0, x1]]      # 도랑과 도랑 사이
+	for e in grooves:
+		var h: Rect2 = e
+		var last: Array = dry.pop_back()
+		dry.append_array([[last[0], h.position.x - 1.0], [h.end.x + 1.0, last[1]]])
 	for i in 4:      # 판 밑을 지나는 케이블
 		var r: float = [2.4, 1.6, 3.0, 1.3][i]
-		rod(Vector3(x0, ground + 22.0 - r - [0.0, 4.0, 0.0, 8.4][i], edge - [6.0, 7.6, 12.0, 10.0][i]), Vector3(x1, ground + 22.0 - r - [0.0, 4.6, 0.0, 7.6][i], edge - [6.0, 8.4, 12.0, 9.0][i]), r, Color(0.052, 0.060, 0.056) * d.randf_range(0.6, 1.3), Kit.M.RUBBER)
+		var a := Vector3(x0, ground + 22.0 - r - [0.0, 4.0, 0.0, 8.4][i], edge - [6.0, 7.6, 12.0, 10.0][i])
+		var b := Vector3(x1, ground + 22.0 - r - [0.0, 4.6, 0.0, 7.6][i], edge - [6.0, 8.4, 12.0, 9.0][i])
+		var tone: Color = Color(0.052, 0.060, 0.056) * d.randf_range(0.6, 1.3)
+		for s in dry:
+			rod(a.lerp(b, (float(s[0]) - x0) / (x1 - x0)), a.lerp(b, (float(s[1]) - x0) / (x1 - x0)), r, tone, Kit.M.RUBBER)
 	var x: float = x0 + 20.0
 	while x < x1:
-		k.block(Vector3(x - 1.2, ground + 4.0, edge - 4.6), Vector3(x + 1.2, ground + 22.0, edge - 2.6), Kit.M.PAINT, {"tint": CASE * 1.1, "wear": 0.2})
+		if dry.any(func(s: Array) -> bool: return x > float(s[0]) + 3.0 and x < float(s[1]) - 3.0):
+			k.block(Vector3(x - 1.2, ground + 4.0, edge - 4.6), Vector3(x + 1.2, ground + 22.0, edge - 2.6), Kit.M.PAINT, {"tint": CASE * 1.1, "wear": 0.2})
 		x += PITCH
 	for e in grooves:
 		var h: Rect2 = e

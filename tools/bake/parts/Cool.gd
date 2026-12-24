@@ -504,11 +504,11 @@ func highbay(at: Vector3, r: float, power: float, top: float, o: Dictionary = {}
 
 # 칠한 강판을 이어 붙인 벽. 세로로 때가 흐르는 M.PAINT 로 넓은 벽을 덮으면 널빤지처럼 보이므로 무늬 없는 재질을 쓴다. xs 는 이음매의 x 들이고 양 끝도 넣는다. 판마다 빛깔이 조금씩 다르고, 이음매는 얕은 골이다. gaps 는 벽에 뚫은 네모들이다.
 # o: tint, foot(바닥에 닿는 짙은 띠의 높이 26), thick(40)
-func panels(xs: Array, y0: float, y1: float, z: float, gaps: Array = [], o: Dictionary = {}) -> void:
+func panels(xs: Array, y0: float, y1: float, z: float, gaps: Array = [], o: Dictionary = {}) -> int:
 	var tint: Color = o.get("tint", PANEL)
 	var foot: float = float(o.get("foot", 26.0))
 	var base_: Dictionary = {"tint": tint * 0.34, "r": 0.0, "takes": true}
-	wall_with(float(xs[0]), float(xs[-1]), y0, y1, z - 1.6, Kit.M.PLAIN, base_, gaps, float(o.get("thick", 40.0)))
+	var of: int = wall_with(float(xs[0]), float(xs[-1]), y0, y1, z - 1.6, Kit.M.PLAIN, base_, gaps, float(o.get("thick", 40.0)))
 	var was: int = k._p.size()
 	for i in xs.size() - 1:
 		var a: float = float(xs[i]) + 0.8
@@ -532,6 +532,7 @@ func panels(xs: Array, y0: float, y1: float, z: float, gaps: Array = [], o: Dict
 			y = maxf(y, g.end.y)
 		k.block(Vector3(a - 0.8, y1 - foot, z - 1.6), Vector3(b + 0.8, y1, z + 1.6), Kit.M.PAINT, {"tint": tint * 0.40, "wear": 0.5, "r": 0.6, "b": Vector4(0.8, 0.0, 0.0, 0.6), "takes": true})
 	settle(was)
+	return of
 
 # 유리를 끼운 강철 창틀. x0~x1, y0~y1 은 벽에 뚫은 네모이고 z 는 벽의 앞면이다. posts 는 세로 살의 x, bars 는 [왼쪽 x, 오른쪽 x, 높이] 로 적는 가로 살이다.
 # o: tint, wide(테의 너비 7), deep(테의 앞뒤 두께 10)
