@@ -9,9 +9,10 @@ extends StageModule
 const PLAY: String = "res://scripts/decoy/DecoyStage.gd"
 
 static var on: bool = false          # 시험판의 방인가. DecoyTrial 이 켜고 끈다
+static var play: String = PLAY       # 어느 시험판이 방을 맡는가. 총구를 겨눠 주는 시험판(scripts/aim/AimTrial.gd)이 제 것으로 바꾸고, 나갈 때 돌려놓는다
 
 static func of(stage: Stage) -> StageDecoy:
-	return (load(PLAY) as GDScript).new(stage) if on else StageDecoy.new(stage)
+	return (load(play) as GDScript).new(stage) if on else StageDecoy.new(stage)
 
 # 보스를 세운다(StageWaves). 이 방을 맡았으면 참을 준다. 아래도 같다.
 func place() -> bool:
@@ -26,4 +27,8 @@ func tick(_delta: float) -> void:
 
 # 요원이 쓰러졌다(StageDeath).
 func fall() -> bool:
+	return false
+
+# 요원이 출구에 닿았다(StageClear). 참이면 본편의 클리어로 이어지지 않는다.
+func finish() -> bool:
 	return false

@@ -4,6 +4,7 @@ extends Node
 const TRIALS: Dictionary = {
 	"dark": "res://scripts/night/Trial.gd",      # 어두운 방
 	"boss": "res://scripts/decoy/DecoyTrial.gd", # 불 꺼진 격납고의 보스
+	"aim": "res://scripts/aim/AimTrial.gd",      # 밝은 방에서 VEIL 이 겨눠 주는 총구
 }
 
 func _ready() -> void:
