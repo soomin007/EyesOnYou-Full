@@ -3190,6 +3190,12 @@ func _dark_shots_case() -> void:
 		var front: int = await _shots_to_fell(room, p, -1)
 		var back: int = await _shots_to_fell(room, p, 1)
 		_check("어두운 방, %s 앞에서 %d발, 등 뒤에서 1발" % [kit[0], kit[2]], front == int(kit[2]) and back == 1, "앞 %d, 뒤 %d" % [front, back])
+	NightRules.tough = 5
+	GameState.skills = {"fire_boost": 1}
+	var thick: int = await _shots_to_fell(room, p, -1)
+	var thin: int = await _shots_to_fell(room, p, 1)
+	_check("조끼가 두꺼운 방에서는 사격 강화를 익혀도 앞에서 3발, 등 뒤에서 1발", thick == 3 and thin == 1, "앞 %d, 뒤 %d" % [thick, thin])
+	NightRules.tough = NightRules.TOUGH
 	var foe: Enemy = _frozen_guard(room, -1)
 	foe.take_damage(2, 0)
 	_check("폭발물은 방탄조끼와 상관없이 쓰러뜨린다", foe.dead)

@@ -12,6 +12,7 @@ extends StageModule
 #                 "kind": "bomber" 면 소리를 쫓는 자폭병, "shield" 면 방패병(NightBlasts). 적지 않으면 순찰병이다}],
 #     "jammer": {"act", "pos"},     VEIL 을 끊는 방해 장치. 없어도 된다
 #     "crew":   [첫 만남에서 들켰을 때 달려오는 증원의 수, 둘째 만남, ...]     적지 않으면 NightRules.CREW 다
+#     "tough":  마주 보고 쏠 때 방탄조끼가 버티는 몫. 적지 않으면 3 이다. 사격 강화는 한 발에 둘을 깎는다
 #   }
 #
 # 요원이 쓰러지면 사망 화면으로 가지 않는다. 1초 안에 그 만남의 처음에 다시 서고, 앞의 만남에서 한 일은 그대로 남는다(fall).
@@ -82,6 +83,7 @@ func ready_room() -> void:
 		return
 	_plan = host._map_data["night"]
 	NightRules.begin(self)
+	NightRules.tough = int(_plan.get("tough", NightRules.TOUGH))
 	NightSound.open(get_tree())
 	# 이야기만 보는 모드에서는 VEIL 의 시야가 무너지기 시작하는 구역이 어두운 방이다. 여기는 VEIL 이 그려 주는 선에 기대어 다니는 곳이므로 다음 구역으로 미룬다.
 	if GameState.story_mode and GameState.veil_reversal_pending:
@@ -191,7 +193,7 @@ func _post(i: int) -> void:
 	var e: Enemy = _stand(NightBlasts.type_of(d), str(i), d["pos"], bool(d.get("forged", false)),
 		{"face": int(d.get("face", 0)), "post": bool(d.get("post", false)), "range": float(d.get("range", 90.0))})
 	e.roused = false
-	e.hp = NightRules.TOUGH
+	e.hp = NightRules.tough
 	NightBlasts.recast(e)
 	_guards[i] = e
 	_downed[i] = false

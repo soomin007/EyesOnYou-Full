@@ -53,7 +53,7 @@ static func recast(e: Enemy) -> void:
 		_: return
 	b.e = e
 	e.behavior = b
-	e.hp = 1 if b is NightBomber else NightRules.TOUGH
+	e.hp = 1 if b is NightBomber else NightRules.tough
 	e.encountered = true
 	if e.visual is ActorRig:
 		(e.visual as ActorRig).mind = b
