@@ -177,6 +177,9 @@ func seek(at: Vector2) -> void:
 func way_sought() -> int:
 	if seek_t < NightRules.WONDER or look_t >= 0.0:
 		return 0
+	var to: float = Flight.leg(e.global_position, seek_at)
+	if is_finite(to) and to != seek_at.x:
+		return 0 if absf(to - e.global_position.x) <= 2.0 else (1 if to > e.global_position.x else -1)      # 다른 층에서 난 소리다. 계단부터 찾아간다
 	var dx: float = seek_at.x - e.global_position.x
 	if absf(dx) <= NightRules.NEAR:
 		look_round()
@@ -246,6 +249,11 @@ func _calm() -> void:
 # 놓친 뒤 자리로 돌아가는 방향. 다 왔거나 층이 달라졌으면 0을 주고 순찰로 돌아간다.
 func way_home() -> int:
 	var dx: float = e.home.x - e.global_position.x
+	if not Flight.live.is_empty() and absf(e.global_position.y - e.home.y) > 2.0:
+		var to: float = Flight.leg(e.global_position, e.home)
+		if is_finite(to):
+			dx = to - e.global_position.x
+			return 0 if absf(dx) <= 2.0 else (1 if dx > 0.0 else -1)
 	if absf(dx) <= HOME_NEAR or absf(e.global_position.y - e.home.y) > HOME_FLOOR:
 		_calm()
 		return 0

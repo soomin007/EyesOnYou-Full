@@ -273,6 +273,13 @@ func _step(w: PackedStringArray) -> void:
 				_note("쫓다가 그만둠: %s" % " ".join(w))
 		"wait":
 			await _hold(float(w[1]))
+		"trail":                      # trail N S: S 초 동안 N 틱마다 요원(-1)이나 경비의 자리를 적는다
+			for i in int(float(w[2]) * 60.0):
+				await _tick()
+				if i % 3 == 0:
+					var who: CharacterBody2D = _p() if int(w[1]) < 0 else (NightRules.stage._guards[int(w[1])] as Enemy)
+					if is_instance_valid(who):
+						_note("%s x %.1f y %.1f vx %.0f %s" % [w[1], who.global_position.x, who.global_position.y, who.velocity.x, "바닥" if who.is_on_floor() else "공중"])
 		"pic":
 			await _shoot(w[1])
 			_note("그림 %s" % w[1])

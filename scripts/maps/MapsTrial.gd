@@ -33,7 +33,7 @@ static func _dark_trial() -> Dictionary:
 		# 위층으로 오르는 계단 셋(scripts/stage/Flight.gd). 저마다 회랑의 왼쪽 끝에 닿는다.
 		"flights": [[408.0, GROUND, 640.0, UPPER], [1308.0, GROUND, 1540.0, UPPER], [2448.0, GROUND, 2680.0, UPPER]],
 		# 어깨보다 높은 상자. 손전등과 총알과 눈길을 막아 주므로 뒤에 숨을 수 있고, 뛰어서 넘는다.
-		"hurdles": [{"x": 704.0, "w": 56.0, "h": 64.0}, {"x": 1600.0, "w": 64.0, "h": 64.0}, {"x": 2424.0, "w": 56.0, "h": 64.0}, {"x": 2752.0, "w": 64.0, "h": 64.0}],
+		"hurdles": [{"x": 704.0, "w": 56.0, "h": 64.0}, {"x": 1600.0, "w": 64.0, "h": 64.0}, {"x": 2752.0, "w": 64.0, "h": 64.0}],
 		# 출구 앞의 문은 VEIL 이 연다. 요원이 그 앞을 잠깐 지켜야 하므로, 뒤를 정리하지 않고 달려온 요원은 여기서 총에 맞는다.
 		"mid_gate": {"x": 3440.0, "mode": "veil", "own_hint": true},
 		"enemies": {},
@@ -41,8 +41,8 @@ static func _dark_trial() -> Dictionary:
 		"night": {
 			"acts": [
 				{"x": 0.0, "start": Vector2(120.0, GROUND)},
-				{"x": 1410.0, "start": Vector2(1384.0, GROUND)},
-				{"x": 2500.0, "start": Vector2(2470.0, GROUND)},
+				{"x": 1410.0, "start": Vector2(1286.0, GROUND)},
+				{"x": 2500.0, "start": Vector2(2400.0, GROUND)},
 			],
 			"lamps": [
 				{"act": 0, "pos": Vector2(900.0, 480.0), "reach": 120.0, "foot": GROUND},
