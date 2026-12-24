@@ -65,6 +65,22 @@ static func door_foot(map: Dictionary, pos: Vector2) -> float:
 	var sill: float = (support_y - (0.0 if support_y >= floor_y else 12.0)) - pos.y
 	return sill if sill > vbot and sill - vbot < 40.0 else vbot
 
+# 요원이 출구의 문 안으로 걸어 들어간다. 문에 닿아서 끝난 방에서만 한다.
+func _walk_out() -> ExitWalk:
+	if _door == Vector2.ZERO or host.player == null or not is_instance_valid(host.player):
+		return null
+	return ExitWalk.lead(host.player as Player, _door)
+
+# 문턱을 넘는 것을 보여 주고 나서 화면을 어둡게 한다. dark 는 어두워지는 데 드는 시간이다.
+func _leave(dark: float) -> bool:
+	var walk: ExitWalk = _walk_out()
+	if walk != null and not await walk.until_inside(host):
+		return false
+	_do_clear_fade(dark)
+	return await rest(dark + 0.05)
+
+var _door: Vector2 = Vector2.ZERO          # 출구의 문턱 가운데
+
 func _build_goal_position() -> void:
 	var goal := Area2D.new()
 	goal.collision_layer = 0
@@ -86,7 +102,9 @@ func _build_goal_position() -> void:
 	# 문 하단을 지면에 클램프해 *축소*하고, 빛기둥·글로우 폭도 판정 폭(60)에 맞춘다.
 	var vis := Node2D.new()
 	goal.add_child(vis)
-	StageProps.exit_door(vis, door_foot(host._map_data, pos))
+	var foot: float = door_foot(host._map_data, pos)
+	_door = pos + Vector2(0.0, foot)
+	StageProps.exit_door(vis, foot)
 	goal.body_entered.connect(_on_goal_reached)
 
 # 요원이 쓰러지는 사이(StageDeath)에는 출구에 닿거나 마지막 적이 쓰러져도 깬 것이 아니다. 쓰러진 순간 막의 처음으로
@@ -142,8 +160,7 @@ func _begin_segment_transition() -> void:
 				(orb as Node2D).set("attract_range", 999999.0)
 	SfxPlayer.play("hatch_open")
 	RoomPages.open(RoomPages.needs(GameState.current_route_id, GameState.current_segment + 1))   # 화면이 어두워지는 동안 다음 방의 그림을 푼다
-	_do_clear_fade(0.55)
-	if not await rest(0.6):
+	if not await _leave(0.55):
 		return
 	for orb in host.get_tree().get_nodes_in_group("exp_orb"):
 		if orb is Node2D and not orb.is_queued_for_deletion() and not (orb as Node2D).get("placed"):
@@ -188,6 +205,19 @@ func _on_arena_cleared() -> void:
 	if bonus_xp > 0:
 		GameState.add_xp(bonus_xp, false)
 	_trigger_stage_clear()
+
+# 스테이지의 마지막 문으로 나간다. 걸린 시간을 돌려주고, 그사이에 방이 없어졌으면 음수다.
+# 발판 밑에서 닿은 것처럼 문까지 갈 수 없는 자리였으면 그 자리에서 빛나며 사라진다.
+func _go_out() -> float:
+	var walk: ExitWalk = _walk_out()
+	if walk == null:
+		_play_clear_player_fx()
+		return 0.0
+	if not await walk.until_inside(host):
+		return -1.0
+	if not walk.inside:
+		_play_clear_player_fx()
+	return walk.spent
 
 # 클리어 시 캐릭터 백색 발광 → 떠오르며 소멸 + 확장 링(출구로 빠져나가는 임팩트).
 func _play_clear_player_fx() -> void:
@@ -245,8 +275,7 @@ func _begin_clear_sequence() -> void:
 	# 클리어 시각 임팩트 · 일반 골(출구 도달) 클리어에서 캐릭터가 백색 발광하며 소멸(피드백: 클리어
 	# 피드백이 소리뿐이라 약함). 보스(lab, 회수 연출)·ARENA는 후속 비트가 있어 제외.
 	var _is_arena_fx: bool = host.challenge.challenge_active or host._goal_type == "ENEMY_CLEAR"
-	if not _is_arena_fx and GameState.current_route_id != "route_lab":
-		_play_clear_player_fx()
+	var by_door: bool = not _is_arena_fx and GameState.current_route_id != "route_lab"
 	# 남은 "처치 드롭" XP orb 회수 · 마지막 처치가 곧 클리어인 맵(ENEMY_CLEAR)에서 그 드롭이
 	# 씬 전환으로 버려지지 않게. 종전의 "곁 순간이동 + 금빛 궤적 라인"은 시체와 캐릭터를 잇는
 	# 노란 선으로 읽히는 노이즈였다(2026-08-15 지적 2회 → 라인 폐지). 대신 **자연 흡수**:
@@ -276,6 +305,11 @@ func _begin_clear_sequence() -> void:
 	# 스토리 lab 경로에만 남고, core_recovery는 터널 씬으로 전환이라 페이드가 자연스러운 이음새
 	# (터널이 검은 화면에서 페이드 인).
 	var doc_next: bool = GameState.current_route_id == "route_lab"
+	if by_door:
+		var spent: float = await _go_out()
+		if spent < 0.0:
+			return
+		delay = maxf(delay - spent, 0.75)        # 문턱을 넘은 뒤에 화면이 어두워져야 들어가는 것이 보인다
 	if not doc_next:
 		_do_clear_fade(delay)
 	if not await rest(delay):
