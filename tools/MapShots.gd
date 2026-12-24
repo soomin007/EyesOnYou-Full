@@ -82,6 +82,8 @@ func _collect_jobs() -> Array:
 			jobs.append({"route": route, "rid": rid, "seg": seg, "at": str(only.get(room, only.get(rid, "")))})
 	if only.has(LESSON + ":0"):
 		jobs.append({"route": {}, "rid": LESSON, "seg": 0, "at": str(only[LESSON + ":0"])})
+	if only.has(NightRules.ROUTE + ":0"):      # 어두운 방 시험판. 본편의 목록에 없으므로 이름을 적었을 때만 찍는다
+		jobs.append({"route": {}, "rid": NightRules.ROUTE, "seg": 0, "at": str(only[NightRules.ROUTE + ":0"])})
 	return jobs
 
 func _stage_index_for(route: Dictionary) -> int:
@@ -99,7 +101,9 @@ func _shoot(j: Dictionary) -> void:
 	GameState.start_main_game()
 	GameState.player_level = 99   # 레벨업 오버레이 pause 차단(하니스 표준 가드)
 	GameState.seen_enemies = BestiaryData.all_ids()
-	if rid != LESSON:
+	if rid == NightRules.ROUTE:
+		Trial.arm()
+	elif rid != LESSON:
 		GameState.current_stage = _stage_index_for(route)
 		GameState.record_route_choice(route, "")
 	GameState.current_segment = seg
@@ -126,6 +130,14 @@ func _shoot(j: Dictionary) -> void:
 		for i in 260:
 			await get_tree().physics_frame
 	get_tree().paused = true
+	if NightRules.on and OS.get_environment("SHOT_NIGHT") != "1":      # 어두운 방은 불을 켜고 구운 그림만 본다. --night 를 주면 게임에서 보이는 대로 찍는다
+		LightsOut.show(0.0)
+		var night: StageNight = NightRules.stage
+		stage.get("subtitles").call("_ensure_talk")      # 말풍선은 처음 말할 때 생긴다. 미리 지어 두어야 아래에서 함께 감춘다
+		(stage.get("camera") as Camera2D).limit_bottom = roundi(float(stage.get("GROUND_Y")) + 200.0)      # 폰에서는 바닥이 더 올라온다. 그보다 조금 아래까지 구웠으므로 거기까지 찍는다
+		for n in [night.marks, night.torch, night.aim, night._lines] + night.lamps + night._torches.values():
+			if is_instance_valid(n):
+				(n as CanvasItem).visible = false
 	if not _hud:
 		for c in stage.get_children():
 			if c is CanvasLayer:

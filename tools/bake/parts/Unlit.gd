@@ -61,6 +61,12 @@ func gallery(x0: float, x1: float, y: float, z0: float, wells: Array = [], stubs
 	for x in stubs:
 		k.block(Vector3(float(x) - 4.0, y + 8.0, 3.0), Vector3(float(x) + 4.0, y + 17.0, 6.2), Kit.M.PAINT, {"tint": FRAME * 1.2, "wear": 0.6, "r": 0.4})
 	_shut()
+	for e in wells:      # 계단 구멍의 안쪽 벽. 위에서 내려다보면 구멍으로 바닥판의 두께가 보인다
+		var w: Array = e
+		k.face(m, "l", Vector3(float(w[1]), y, float(w[2])), Vector3(float(w[1]) + 6.0, y + THICK, float(w[3])))
+		k.card(float(w[2]) + 0.5)
+		k.block(Vector3(float(w[0]), y + 0.6, float(w[2]) - 1.0), Vector3(float(w[1]), y + THICK, float(w[2]) + 0.5), Kit.M.CONCRETE, {"tint": CAST * 0.62, "b": Vector4(232.0, 400.0, 0.9, 0.9), "wear": 0.7, "r": 0.2, "seed": seed_ + 5})
+		k.uncard()
 	return m
 
 # 회랑의 밑동을 받치는 네모 기둥. z 는 앞면이다.
@@ -301,6 +307,9 @@ func vessel(x: float, z: float, r: float, y0: float, y1: float, foot: float, tin
 	for y in seams_:
 		k.put(Kit.S.TUBE, Vector3(x, float(y), z), Vector3(r + 1.2, 1.7, r + 1.2), Kit.M.PLAIN, plain(tint * 0.72, {"a": Vector4(1.6, 0.0, 0.0, 0.0)}))
 	k.unfold()
+	k.card(z)      # 높이 뛰어 위에서 내려다보면 둥근 머리의 윗면이 감아 구운 그림에서 빠진다. 같은 머리를 뒤에 한 장 더 받친다
+	k.put(Kit.S.BALL, Vector3(x, y0, z), Vector3(r, r * 0.5, r), Kit.M.PLAIN, skin_)
+	k.uncard()
 	for q in [-0.72, 0.72]:
 		k.solid(Vector3(x + r * float(q) - 5.0, y1 - 8.0, z + r * 0.42 - 8.0), Vector3(x + r * float(q) + 5.0, foot - SOLE, z + r * 0.42 + 2.0), Kit.M.PLAIN, plain(FRAME * 1.6), {"sides": "lr"})
 
@@ -345,11 +354,11 @@ func desk(x0: float, x1: float, foot: float, z: float, sets: Array, papers: Arra
 		var x: float = float(e[0])
 		var w: float = float(e[1])
 		var at: float = z - 25.0
-		k.card(at)
+		_open(Vector3(x - w, y - 4.0 - w * 1.46, at - 20.0), Vector3(x + w, y, at + 0.4), {"sides": "lr"})
 		k.block(Vector3(x - 8.0, y - 4.0, at - 16.0), Vector3(x + 8.0, y, at - 2.0), Kit.M.PLAIN, plain(COAT * 0.8))
 		k.block(Vector3(x - w, y - 4.0 - w * 1.46, at - 20.0), Vector3(x + w, y - 4.0, at), Kit.M.PLAIN, plain(Color(0.250, 0.246, 0.226), {"r": 2.4}))
 		k.block(Vector3(x - w + 3.4, y - w * 1.46, at - 1.0), Vector3(x + w - 3.4, y - 9.0, at + 0.4), Kit.M.STEEL, {"tint": Color(0.030, 0.033, 0.034), "b": Vector4(-0.9, 0.0, 0.0, 0.0), "r": 0.3, "takes": false})
-		k.uncard()
+		_shut()
 
 # 접는 쇠의자. 앉는 판과 등판, 다리 넷이다. dir 이 1 이면 오른쪽을 보고, -1 이면 왼쪽을 본다.
 func folding_chair(x: float, foot: float, z: float, dir: float, tint: Color) -> void:

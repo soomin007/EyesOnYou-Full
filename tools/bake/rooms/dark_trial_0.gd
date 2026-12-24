@@ -51,8 +51,8 @@ func setting() -> Dictionary:
 
 func zones() -> Dictionary:
 	return {
-		"far": {"scale": 1.1, "spp": 80, "together": 0.0045},
-		"mid": {"scale": 1.32, "spp": 80, "together": 0.0035},
+		"far": {"scale": 1.2, "spp": 80, "together": 0.0045},
+		"mid": {"scale": 1.5, "spp": 80, "together": 0.0035},
 		"near": {"scale": 1.9, "spp": 80},
 		"low": {"scale": 0.8, "spp": 60},
 	}
@@ -144,7 +144,7 @@ func _lobby() -> void:
 	_in("mid")
 	var lift: RefCounted = Comms.new(k)
 	lift.lift(122.0, [56.0, 190.0], UP, foot, -262.0, OFFICE, {"half": 40.0, "stop": 24.0, "gap": 20.0, "skin": h.cast_(0.94, 33), "power": 16.0, "group": G.FILL})
-	h.duct([Vector3(190.0, 268.0, -262.0), Vector3(1330.0, 268.0, -262.0)], 25.0, {"tint": Unlit.COAT * 1.5, "wall": true, "wall0": true, "hang": [286.0, 566.0, 752.0, 1050.0, 1264.0], "top": UP})
+	h.duct([Vector3(190.0, 268.0, -262.0), Vector3(1330.0, 268.0, -262.0)], 25.0, {"tint": Unlit.COAT * 1.5, "wall": true, "wall0": true, "fat": 24.0, "hang": [286.0, 566.0, 752.0, 1050.0, 1264.0], "top": UP})
 	# 벽에 붙은 긴 의자와 소화전함, 계단 뒤의 배전함
 	_bench(246.0, 344.0, foot, OFFICE + 26.0)
 	_hydrant(222.0, 548.0, OFFICE)
@@ -182,13 +182,16 @@ func _bench(x0: float, x1: float, y: float, z: float) -> void:
 		h.rod(Vector3(float(q), y - 12.0, z - 2.0), Vector3(float(q), y, z - 2.0), 1.3, Unlit.FRAME * 1.3, Kit.M.PLAIN, {"takes": false})
 	k.uncard()
 
-# 벽에 박힌 소화전함. 유리문 뒤로 감아 둔 호스가 보인다
+# 벽에 박힌 소화전함. 유리문 뒤로 접어 건 호스와 노즐이 보인다
 func _hydrant(x: float, y: float, z: float) -> void:
 	k.card(z + 1.4)
 	k.block(Vector3(x - 17.0, y - 22.0, z - 1.0), Vector3(x + 17.0, y + 22.0, z + 1.4), Kit.M.PLAIN, h.plain(Unlit.ALUM * 0.5))
 	k.block(Vector3(x - 14.0, y - 19.0, z - 0.6), Vector3(x + 14.0, y + 19.0, z + 1.8), Kit.M.PLAIN, h.plain(Unlit.FRAME * 0.7))
-	for r in [11.0, 8.4, 5.8]:
-		k.put(Kit.S.TUBE, Vector3(x, y - 4.0, z + 2.6), Vector3(float(r), 1.0, float(r)), Kit.M.PLAIN, h.plain(Unlit.NOSE * 0.7, {"rot": Vector3(90.0, 0.0, 0.0), "a": Vector4(1.8, 0.0, 0.0, 0.0)}))
+	for i in 6:      # 걸이에 접어 건 호스
+		var q: float = x - 10.0 + 3.7 * float(i)
+		k.bar(Kit.S.BOX, Vector3(q, y - 13.0, z + 2.8), Vector3(q, y + 11.0 - 2.0 * float(i % 2), z + 2.8), 1.45, 1.0, Kit.M.PLAIN, h.plain(Unlit.NOSE * (0.62 + 0.10 * float(i % 2)), {"r": 0.9}))
+	k.block(Vector3(x - 13.0, y - 15.4, z + 2.0), Vector3(x + 13.0, y - 12.6, z + 4.4), Kit.M.PLAIN, h.plain(Unlit.ALUM * 0.6))
+	h.rod(Vector3(x + 9.6, y - 12.0, z + 4.0), Vector3(x + 9.6, y + 14.0, z + 4.0), 1.7, Unlit.ALUM * 0.8, Kit.M.PLAIN, {"takes": false})
 	k.uncard()
 
 # ── ① 회랑 밑의 낮은 복도 ───────────────────────────────────
@@ -258,7 +261,7 @@ func _plan(x: float, y: float) -> Vector2:
 
 func _hall() -> void:
 	_in("mid")
-	h.mimic(BOARD, FACE, [[2.0, 9.0], [3.0, 9.0], [3.0, 10.0], [13.0, 1.0], [18.0, 8.0], [19.0, 8.0]])
+	h.mimic(BOARD, FACE, [[1.0, 9.0], [2.0, 9.0], [1.0, 10.0], [13.0, 1.0], [18.0, 8.0], [19.0, 8.0]])
 	var ink: Color = Color(0.030, 0.034, 0.031)
 	var pale: Color = Color(0.520, 0.525, 0.480)
 	# 자른 층의 바깥벽과 바닥, 방을 가르는 벽 셋, 위층 바닥판 넷
@@ -290,9 +293,9 @@ func _hall() -> void:
 	# 상황판 밑의 긴 조작대. 비스듬한 판에 손잡이와 단추가 무리 지어 있다
 	k.solid(Vector3(1530.0, 566.0, FACE - 4.0), Vector3(2310.0, foot, FACE + 42.0), Kit.M.PLAIN, h.plain(Unlit.COAT * 1.5, {"takes": true, "seed": 13}), {"sides": "lrt"})
 	k.slope(1530.0, 2310.0, [[540.0, FACE + 4.0], [566.0, FACE + 42.0]])
-	k.put(Kit.S.BOX, Vector3(1920.0, 554.0, FACE + 23.0), Vector3(390.0, 1.6, 23.0), Kit.M.PLAIN, h.plain(Unlit.TILED * 1.25, {"rot": Vector3(34.4, 0.0, 0.0), "takes": true, "seed": 14}))
+	k.put(Kit.S.BOX, Vector3(1920.0, 554.0, FACE + 23.0), Vector3(390.0, 1.6, 23.0), Kit.M.PLAIN, h.plain(Unlit.TILED * 1.25, {"rot": Vector3(-34.4, 0.0, 0.0), "takes": true, "seed": 14}))
 	for e in [[1580.0, 34.0, 11.0, 2.6], [1668.0, 24.0, 8.0, 1.9], [1760.0, 44.0, 14.7, 3.0], [1878.0, 30.0, 10.0, 2.2], [1990.0, 40.0, 11.4, 2.6], [2090.0, 22.0, 8.8, 1.9], [2196.0, 46.0, 13.1, 3.0], [2276.0, 20.0, 8.0, 2.2]]:
-		k.put(Kit.S.BOLTS, Vector3(float(e[0]), 551.6, FACE + 24.0), Vector3(float(e[1]), 13.0, 1.8), Kit.M.PLAIN, h.plain(ink * 1.4, {"rot": Vector3(-55.6, 0.0, 0.0), "a": Vector4(float(e[2]), 13.0, float(e[3]), 0.0)}))
+		k.put(Kit.S.BOLTS, Vector3(float(e[0]), 551.6, FACE + 24.0), Vector3(float(e[1]), 13.0, 1.8), Kit.M.PLAIN, h.plain(ink * 1.4, {"rot": Vector3(55.6, 0.0, 0.0), "a": Vector4(float(e[2]), 13.0, float(e[3]), 0.0)}))
 	k.unfold()
 	# 회랑 밑의 자리 셋과 등 밑의 의자 하나. 모두 비었다
 	h.desk(1862.0, 2008.0, foot, -160.0, [[1902.0, 17.0], [1958.0, 17.0]], [[1930.0, 12.0, 14.0], [1990.0, 20.0, -32.0]])
