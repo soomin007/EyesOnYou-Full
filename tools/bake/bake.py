@@ -269,6 +269,8 @@ class Part:
                 if abs(t1 - t0) > 1e-4:
                     self.panels.append({"t0": t0, "t1": t1, "p0": p0, "p1": p1, "u0": u0, "u1": u1, "z0": z0, "z1": z1, "see": [float(v) for v in sees[i]],
                                         "lip": self.side != "x" and self.kind == "fold" and i == 0})
+            if not self.panels:                                    # 카메라가 한 자리에만 서는 방(세로 방의 x 640)에서, 바로 그 자리에 놓은 옆면
+                raise SystemExit(f"[bake] {self.name}: 카메라가 서는 {'xy'[self.axis]} {r:.0f} 에 옆면이 놓여 모로만 보인다. 그 부품을 20px 넘게 비켜 놓는다")
         else:
             self.panels.append({"t0": self.x, "t1": self.x + self.w / self.scale, "p0": par(self.z), "p1": par(self.z), "z0": self.z, "z1": self.z, "see": [0.0, 0.0, 1.0], "lip": False})
         if self.kind == "beam":                                    # 빛줄기는 면이 아니라 부피라서 겨눈 자리를 지나서도 같은 기울기로 잇는다

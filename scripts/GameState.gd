@@ -240,6 +240,9 @@ const OVERFLOW_SCORE_BONUS: int = 500
 # 런 단위, run.cfg 영속(이어하기 재진입 시 연출 반복 방지).
 var map_extension_seen: bool = false
 
+# 브리핑이 막의 문턱에서 하는 한마디를 어느 막까지 했는가. 쓰러지면 막의 처음으로 돌아오므로 이것이 없으면 쓰러질 때마다 되풀이한다.
+var act_line_told: int = -1
+
 # 보스 인트로(막3 lab, Violet Signal 빌드업 컷씬)를 이번 런에서 봤는가 · 죽고 재도전 시 인트로를
 # 생략하고 음악만 비트 구간으로 점프하기 위한 세션 플래그. reset()/start_main_game()에서 해제.
 var boss_intro_seen_run: bool = false
@@ -260,6 +263,7 @@ var sfx_captions: bool = false       # 효과음 자막 (무음 플레이 대응
 # (글리치 셰이더·간섭 플래시·보스 지직임)를 생략한다. 게임 정보 전달엔 영향 없음.
 var camera_shake_enabled: bool = true
 var screen_fx_enabled: bool = true
+var backdrop: float = 1.0                       # 배경 그림의 또렷함(0.5~1.5). 1 이 기본이고 낮출수록 배경이 가라앉는다(BakedRoom.calm)
 
 # 디스플레이 · settings.cfg에 영속. 환경 설정이라 reset()에서 안 지움.
 # 웹에선 창 크기는 브라우저 캔버스가 정하므로 무의미 → 전체화면 토글만 적용.
@@ -561,6 +565,7 @@ func reset() -> void:
 	_xp_risk_frac = 0.0
 	overflow_hp_bonus = 0
 	map_extension_seen = false
+	act_line_told = -1
 	boss_intro_seen_run = false
 	rival_cutscenes_seen_run = []
 	story_mode = false
@@ -644,6 +649,7 @@ func start_main_game() -> void:
 	_xp_risk_frac = 0.0
 	overflow_hp_bonus = 0
 	map_extension_seen = false
+	act_line_told = -1
 	boss_intro_seen_run = false
 	rival_cutscenes_seen_run = []
 	skills = STARTING_SKILLS.duplicate()

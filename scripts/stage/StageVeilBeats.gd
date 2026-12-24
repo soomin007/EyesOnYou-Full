@@ -18,7 +18,6 @@ func _build_interference() -> void:
 # 의도된 작은 균열 · VEIL이 한 번 틀리고 짧게 인정한다.
 # Stage 0과 Stage 2에서 각 한 번씩 (1회 플래그).
 
-var ward_foreshadow_triggered: bool = false
 var act3_vision_triggered: bool = false
 var _veil_sight: VeilSight = null
 
@@ -28,7 +27,13 @@ func _setup_veil_mistakes() -> void:
 	# 격리 병동 통과 시 ??? 맵 복선 (stage 3 또는 4).
 	# x=900 · 진입 직후 분기 결정 전에 분위기 깔리도록 일찍 트리거.
 	if GameState.current_route_id == "route_ward":
-		_arm_ward_foreshadow_at(900.0)
+		# 한 줄에 합쳐 큐 부담 최소화 · 이전 3줄(...,오래됐어요,봉인했는지 몰라요)이
+		# 이스터에그 paused 동안 쌓였다가 풀린 뒤 줄줄이 표시되어 겹친 듯 보이던 문제.
+		_say_at(900.0, VeilDialogue.banded("이 근처에 전기를 쓰는 층이 하나 더 있습니다. 그런데 가는 길이 안 보입니다.", "전기를 쓰는 층이 하나 더 있어요. 그런데 가는 길이 안 보이네요. 신경 쓰이게."), 3.6)
+	# 튜토리얼을 마친 사람은 브리핑에서 첫인사를 듣지 않았다. 첫 경비를 지나 다음 경비를 만나기 전에 나머지를 말한다.
+	if GameState.current_route_id == SceneRouter.FIRST_ROUTE and GameState.current_segment == 0 and GameState.current_stage == 0 \
+			and GameState.death_count == 0 and VeilDialogue.met_in_training():
+		_say_at(860.0, VeilDialogue.INTRO_RADIO, 6.0)
 	# 진입 직후 한 줄 안내 · 모든 루트가 RouteData.entry_comment를 가짐.
 	# "어디로 가야 하나" "이 맵의 위협이 뭔가"를 단숨에 통보. 사용자: 맵 진입 멘트 리뉴얼.
 	# 시야 역전 onset 맵은 "진입부터 붕괴" · 일반 entry_comment 대신 역전 멘트 한 줄만 진입에 띄워 자막
@@ -100,9 +105,10 @@ func _drone_intro_line() -> String:
 			#      second I saw one drop."
 			return "드론입니다. 요원이 움직이는 걸 보고 폭탄 떨어뜨릴 자리를 정합니다. 저라면 폭탄이 보이는 순간 방향부터 바꾸겠습니다."
 
-func _arm_ward_foreshadow_at(trigger_x: float) -> void:
+# 요원이 이 자리를 처음 지날 때 한 번 말한다.
+func _say_at(trigger_x: float, line: String, seconds: float) -> void:
 	var area := Area2D.new()
-	area.name = "WardForeshadow"
+	area.name = "VeilLine"
 	area.collision_layer = 0
 	area.collision_mask = 2
 	area.position = Vector2(trigger_x, host.GROUND_Y - 50.0)
@@ -112,17 +118,11 @@ func _arm_ward_foreshadow_at(trigger_x: float) -> void:
 	shape.size = Vector2(120.0, 200.0)
 	col.shape = shape
 	area.add_child(col)
-	area.body_entered.connect(_on_ward_foreshadow_zone)
-
-func _on_ward_foreshadow_zone(body: Node) -> void:
-	if ward_foreshadow_triggered:
-		return
-	if not (body is CharacterBody2D and body == host.player):
-		return
-	ward_foreshadow_triggered = true
-	# 한 줄에 합쳐 큐 부담 최소화 · 이전 3줄(...,오래됐어요,봉인했는지 몰라요)이
-	# 이스터에그 paused 동안 쌓였다가 풀린 뒤 줄줄이 표시되어 겹친 듯 보이던 문제.
-	host.subtitles._show_veil_subtitle(VeilDialogue.banded("이 근처에 전기를 쓰는 층이 하나 더 있습니다. 그런데 가는 길이 안 보입니다.", "전기를 쓰는 층이 하나 더 있어요. 그런데 가는 길이 안 보이네요. 신경 쓰이게."), 3.6)
+	area.body_entered.connect(func(body: Node) -> void:
+		if body != host.player or area.is_queued_for_deletion():
+			return
+		area.queue_free()
+		host.subtitles._show_veil_subtitle(line, seconds))
 
 # ─── ACT3 인게임 시야 역전 자막 (v3 §4 ★) ─────────────────────
 # 최고조 비트("이제 요원이 VEIL 대신 본다")를 *플레이 중* 한 번 띄운다. 브리핑(ENTER로 스킵 가능)에만

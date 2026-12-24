@@ -105,7 +105,7 @@ itch.io 는 생성형 AI 로 만든 것이 들어 있으면 편집 화면의 AI 
 >
 > ### Made with
 >
-> Godot 4.6. Music generated with Suno, sound effects with ElevenLabs. Code and translations made with help from Claude.
+> Godot 4.8. Music generated with Suno, sound effects with ElevenLabs. Code and translations made with help from Claude.
 
 ## 본문 (한국어)
 
@@ -140,19 +140,21 @@ itch.io 는 생성형 AI 로 만든 것이 들어 있으면 편집 화면의 AI 
 | 자리 | 파일 | 크기 |
 |---|---|---|
 | Cover image | `docs/release/itch/cover.png` | 630 x 500 |
-| Screenshots | `docs/release/itch/shot_1.png` ~ `shot_5.png` | 1280 x 720 |
-| 본문 맨 위 영상 | `docs/release/itch/play.gif` | 480 x 270, 4.7초 |
+| Screenshots | `docs/release/itch/shot_1.png` ~ `shot_6.png` | 1280 x 720 |
+| 본문 맨 위 영상 | `docs/release/itch/play.gif` | 480 x 270, 4.1초 |
 
-사진은 차례대로 변전소의 싸움, 길 고르기, 화물 승강기, 데이터 센터, 첫 보스다. 모두 영어판이고 디버그 표시를 감추고 찍었다.
-그림 한 장이 3MB를 넘으면 올라가지 않는다는 글이 있어 영상은 2.3MB로 줄여 두었다.
-게임 화면이 바뀌면 아래처럼 다시 찍는다. 영상은 찍은 장면들을 ffmpeg 로 이어 만든다.
+사진은 차례대로 화물 승강기, 지하철에 지나가는 열차, 길 고르기, 감시탑, 냉각 시설, 외곽 옥상이다. 모두 영어판이고 디버그 표시를 감추고 찍었다.
+2026-12-24에 새 그림으로 다시 찍었다. 표지는 아직 예전 그림이고, 타이틀 화면이 새로 나오면 함께 바꾼다.
+그림 한 장이 3MB를 넘으면 올라가지 않는다는 글이 있어 영상은 2.6MB로 줄여 두었다.
+게임 화면이 바뀌면 아래처럼 다시 찍는다. 영상은 찍은 장면들을 ffmpeg 로 이어 만든다. 어두운 방은 ffmpeg 가 고르는 색에 빨강과 초록이 거의 들지 않으므로,
+채도가 높은 점을 여러 번 세어 고른 색 143가지를 `paletteuse` 에 준다.
 
 ```powershell
-$env:EOY_LANG='en'; python tools/fun_probe.py film shot.jpg --only route_substation:1 --style fighter --clean --at 440,800,5
+$env:EOY_LANG='en'; python tools/fun_probe.py film shot.jpg --only route_subway:1 --style fighter --clean --at 212,512,4
 ```
 
 ```powershell
-$env:EOY_LANG='en'; $env:UI_CLEAN='1'; python tools/map_shots.py run shots --scene ui --only routemap_act2,fight_sentinel
+$env:EOY_LANG='en'; $env:UI_CLEAN='1'; python tools/map_shots.py run shots --scene ui --only routemap_act2
 ```
 
 페이지 색은 게임 화면과 맞춘다. 배경 `#0b0e16`, 글 상자 `#11151f`, 글자 `#d6dde8`, 링크 `#5fd4e6`.

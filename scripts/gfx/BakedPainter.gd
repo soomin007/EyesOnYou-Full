@@ -13,6 +13,7 @@ extends ActorPainter
 const BODY: int = 100
 const RIM: int = 110
 const UNDER: int = 120
+const SIGHT: int = 130                                    # VEIL 이 긋는 윤곽. 테두리 위, 몸 밑에 깔린다. 켜지 않으면 셰이더가 접어 버린다
 const BEND_ROWS: Array = [-1.0, -0.5, 0.0, 0.5, 1.0]     # 관절 둘레를 나누는 자리(blend 를 1 로 본다)
 
 var _sheet: Dictionary = {}
@@ -91,7 +92,19 @@ func shade(at: Vector2, rx: float, ry: float, alpha: float) -> void:
 			_i.append_array(PackedInt32Array([a + k, a + SEG + k, a + SEG + j, a + k, a + SEG + j, a + j]))
 
 func to_mesh(bounds: Rect2 = Rect2(-90.0, -120.0, 180.0, 180.0)) -> ArrayMesh:
-	# 부품의 테두리는 계급장과 빛무리 바로 위, 모든 몸보다 밑에 깔린다.
+	# 부품의 테두리는 계급장과 빛무리 바로 위, 모든 몸보다 밑에 깔린다. VEIL 의 윤곽은 그 위에 같은 네모를 한 번 더 깐 것이다.
+	var sight := PackedInt32Array()
+	var twin: Dictionary = {}
+	for i in _halo:
+		if not twin.has(i):
+			twin[i] = _v.size()
+			_v.append(_v[i])
+			_uv.append(_uv[i])
+			_c0.append_array(_c0.slice(i * 4, i * 4 + 4))
+			_c1.append_array(_c1.slice(i * 4, i * 4 + 3))
+			_c1.append(float(SIGHT))
+		sight.append(int(twin[i]))
 	_back.append_array(_halo)
+	_back.append_array(sight)
 	_halo.clear()
 	return super.to_mesh(bounds)

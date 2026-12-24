@@ -7,6 +7,9 @@ extends UiBackdrop
 #
 # 층은 셋이고 카메라가 움직일 때 다른 속도로 밀린다. far 하늘과 도시, mid 저장고 단지, near 벽과 요원.
 # 제목의 동그라미 두 개는 눈이다. 왼쪽은 VEIL 의 눈이라 늘 켜져 있고, 오른쪽은 한 번 끝까지 가 본 뒤에야 뜬다.
+#
+# 그림은 두 벌이다. 스위치(TexLook)가 켜져 있으면 3D 로 지어 구운 그림(TitleBaked)을 같은 세 층에 얹고, 꺼져 있으면 여기서 도형으로 그린다.
+# 자리와 움직임은 두 벌이 같다.
 
 const SODIUM: Color = Color(1.0, 0.72, 0.40)
 const COLD: Color = Color(0.72, 0.84, 1.0)
@@ -40,6 +43,8 @@ var _at: Vector2 = HOME
 var _pan_tw: Tween = null
 var _lamp_tw: Tween = null
 var second_eye: bool = false
+var baked: bool = true         # 표지를 찍는 도구는 이 그림을 고쳐 쓰므로 끈다
+var _pic: TitleBaked = null
 
 func _init(open_second_eye: bool = false) -> void:
 	super(11)
@@ -49,6 +54,14 @@ func _init(open_second_eye: bool = false) -> void:
 
 func _ready() -> void:
 	super()
+	if baked and TexLook.on():
+		_pic = TitleBaked.new(self)
+		add_child(_pic)
+		if _pic.open():
+			_draw_beams(0.70)
+			return
+		_pic.queue_free()
+		_pic = null
 	_draw_far()
 	_draw_mid()
 	_draw_near()
@@ -83,6 +96,8 @@ func walk_to(at: Vector2, dur: float = 0.55) -> void:
 		_pan_tw.kill()
 	if _at.is_equal_approx(at):
 		return
+	if _pic != null:
+		_pic.leave_for(at)
 	_pan_tw = create_tween()
 	_pan_tw.tween_method(stand_at, _at, at, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
@@ -150,7 +165,10 @@ func _draw_mid() -> void:
 	p.glow(Vector2(1080.0, 640.0), 460.0, 330.0, Color(0.300, 0.262, 0.232, 0.86), 1.3)
 	_yard(p)
 	p.commit(mid, 0, "Mid")
-	# 단지에서 솟는 탐조등 두 줄기. 느리게 하늘을 훑는다.
+	_draw_beams(1.0)
+
+# 단지에서 솟는 탐조등 두 줄기. 느리게 하늘을 훑는다.
+func _draw_beams(power: float) -> void:
 	for e in [[Vector2(566.0, 520.0), -1.86, 0.20], [Vector2(912.0, 556.0), -1.18, 0.13]]:
 		var n := Node2D.new()
 		n.position = e[0]
@@ -159,7 +177,7 @@ func _draw_mid() -> void:
 		mid.add_child(n)
 		var q: MeshPainter = layer()
 		q.begin_light()
-		q.shaft(Vector2.ZERO, 0.0, 760.0, 10.0, 150.0, Color(0.74, 0.86, 1.0, float(e[2])), 1.4, 1.1)
+		q.shaft(Vector2.ZERO, 0.0, 760.0, 10.0, 150.0, Color(0.74, 0.86, 1.0, float(e[2]) * power), 1.4, 1.1)
 		q.glow(Vector2.ZERO, 26.0, 26.0, Color(0.86, 0.94, 1.0, 0.85), 1.5)
 		q.end_light()
 		q.commit(n, 0, "Beam")
