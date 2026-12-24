@@ -10,9 +10,9 @@
  "halo_top": 7.0,
  "sharp": 0.5,
  "layers": {
-  "beam": {"gain": 0.5},
+  "beam": {"gain": 0.45},
   "far": {"sharp": 0.0, "calm": 1.2},
-  "mid": {"sharp": 0.3, "calm": 1.2},
+  "mid": {"sharp": 0.3, "calm": 1.2, "exposure": 1.14},
   "floor": {"shade": [546, 600, 0.92, 0.72], "knee": [0.24, 0.32]}
  }
 }

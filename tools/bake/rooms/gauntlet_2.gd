@@ -25,11 +25,11 @@ const RAIL: float = 152.0           # 과녁을 나르는 레일의 아랫면
 const FAR_LINE: float = -318.0      # 뒤의 레일. 작은 과녁 둘
 const NEAR_LINE: float = -262.0     # 앞의 레일. 큰 과녁 둘
 # 방탄판 [x, 아랫변]
-const PLATES: Array = [[590.0, 212.0], [1196.0, 220.0], [1768.0, 208.0], [2390.0, 222.0]]
+const PLATES: Array = [[668.0, 212.0], [1262.0, 220.0], [1768.0, 208.0], [2390.0, 222.0]]
 # 과녁을 비추는 등 [x, y, z, 겨눈 데의 x, y, 세기]. 끝의 둘은 쏘는 쪽 끝에 매단 투광등이다
-const LAMPS: Array = [[560.0, 200.0, -96.0, 190.0, 430.0, 0.50], [1166.0, 206.0, -96.0, 850.0, 430.0, 0.58], [1738.0, 196.0, -96.0, 1396.0, 430.0, 0.57], [2360.0, 204.0, -96.0, 1980.0, 430.0, 0.74]]
+const LAMPS: Array = [[638.0, 200.0, -96.0, 250.0, 430.0, 0.58], [1232.0, 206.0, -96.0, 860.0, 430.0, 0.66], [1738.0, 196.0, -96.0, 1396.0, 430.0, 0.57], [2360.0, 204.0, -96.0, 1980.0, 430.0, 0.74]]
 const BANK: Array = [[2770.0, 226.0, -190.0, 1900.0, 470.0, 1.0], [2770.0, 318.0, -300.0, 1900.0, 500.0, 0.8]]
-const POWER: float = 715.0         # 등은 작고 세다. 렌즈가 작아야 과녁의 그림자가 또렷하다
+const POWER: float = 635.0         # 등은 작고 세다. 렌즈가 작아야 과녁의 그림자가 또렷하다
 const CELLS: Array = [38.0, 52.0, 72.0, 98.0]      # 발판 틀의 살 간격. 벽의 눈금과 함께 커진다
 
 # 빛 묶음(비트)
@@ -65,9 +65,9 @@ func beams() -> Array:
 	for i in LAMPS.size() + BANK.size():
 		var e: Array = LAMPS[i] if i < LAMPS.size() else BANK[i - LAMPS.size()]
 		var at := Vector3(float(e[0]), float(e[1]), float(e[2]))
-		var to := Vector3(float(e[3]), float(e[4]), float(e[2]) - 60.0)
+		var to := Vector3(float(e[3]), float(e[4]), at.z - 60.0 if i < LAMPS.size() else at.z + 65.0)
 		out.append({"name": "lamp%d" % i, "from": at, "to": to, "wide": 30.0, "stop": at.z - 130.0, "near": at.z + 40.0, "behind": at.z + 30.0, "eye": clampf(at.x - 120.0, 640.0, wide - 640.0),
-			"fog": 0.0016, "fog_lights": G.BAY if i < LAMPS.size() else G.BANK, "order": [[at.z - 60.0, 1.0]], "soft": [20.0, 160.0, 90.0]})
+			"fog": 0.0022, "fog_lights": G.BAY if i < LAMPS.size() else G.BANK, "order": [[at.z - 60.0, 0.72 if i in [2, 3] else 1.0]], "soft": [20.0, 160.0, 90.0]})
 	return out
 
 func rig() -> Dictionary:
@@ -111,7 +111,7 @@ func _wall() -> void:
 	var paint := Color(0.120, 0.135, 0.127)
 	var wall: int = k.masses.size()
 	k.solid(Vector3(34.0, TOP + Armor.SOLE, BACK - 34.0), Vector3(END + 60.0, SILL, BACK), Kit.M.PLAIN, {"tint": paint, "r": 0.6, "seed": 61, "b": Vector4(0.3, 0.0, 0.0, 0.0), "takes": true}, {"sides": ""})
-	marks = c.chart(wall, 92.0, END - 6.0, TOP + 1.0, SILL - 12.0, BACK, Vector2(38.0, 128.0), [184.0, 240.0, 304.0, 380.0, 470.0], Color(0.034, 0.039, 0.036))
+	marks = c.chart(wall, 92.0, END - 6.0, TOP + 1.0, SILL - 12.0, BACK, Vector2(38.0, 128.0), [186.0, 252.0, 338.0, 448.0], Color(0.034, 0.039, 0.036), paint * 0.66)
 	k.reopen(wall)
 	k.block(Vector3(34.0, SILL - 11.0, BACK - 4.0), Vector3(END + 60.0, SILL, BACK + 2.4), Kit.M.PLAIN, {"tint": Armor.HULL * 1.5, "r": 1.0, "takes": false})      # 아랫변을 감싼 쇠
 	# 눈금 위에 덧칠한 자리. 튄 탄에 패인 데를 메우고 다시 칠해서 그 밑의 줄이 끊겨 있다
@@ -183,5 +183,5 @@ func _lights() -> void:
 		var e: Array = LAMPS[i] if i < LAMPS.size() else BANK[i - LAMPS.size()]
 		var at := Vector3(float(e[0]), float(e[1]), float(e[2]))
 		var end: bool = i >= LAMPS.size()
-		p.flood(at, Vector3(float(e[3]), float(e[4]), at.z if end else BACK), Vector2(70.0, 50.0) if end else Vector2(27.0, 24.0), POWER * float(e[5]) * (0.17 if end else 1.0), 24.0, 62.0, G.BANK if end else G.BAY, Armor.WHITE, Armor.MACHINE, Vector3(at.x, TOP, at.z))
+		p.flood(at, Vector3(float(e[3]), float(e[4]), at.z + 130.0 if end else BACK), Vector2(70.0, 50.0) if end else Vector2(27.0, 24.0), POWER * float(e[5]) * (0.26 if end else 1.0), 24.0, 62.0, G.BANK if end else G.BAY, Armor.WHITE, Armor.MACHINE, Vector3(at.x, TOP, at.z))
 	c.fill(-200.0, 3200.0, 170.0, 0.26, {"group": G.FILL, "col": Color(0.90, 1.0, 0.95)})
