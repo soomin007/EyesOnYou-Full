@@ -2,7 +2,7 @@
 
     python tools/web_files.py <빌드 폴더>             bgm/<곡 이름>.mp3 와 baked/<갈래>/<이름>.room 으로 복사
     python tools/web_files.py <빌드 폴더> --zip <파일>  복사한 뒤 itch.io 에 올릴 ZIP 까지 묶음(index.html 이 맨 위)
-    python tools/web_files.py --check                 옮길 파일이 모두 있는지만 본다(tools/qa.py 의 lint 가 부른다)
+    python tools/web_files.py --check                 옮길 파일이 모두 있는지, 미리 컴파일하는 목록에서 빠진 셰이더가 없는지만 본다(tools/qa.py 의 lint 가 부른다)
 
 곡 이름과 파일의 짝은 scripts/BgmPlayer.gd 의 TRACKS 에서, 구운 그림의 이름은 scripts/gfx/RoomList.gd 에서 읽는다.
 받는 쪽은 scripts/WebMusic.gd 와 scripts/gfx/RoomPages.gd 이다. 배포 워크플로와 tools/web_check.py 가 부른다.
@@ -51,6 +51,13 @@ def _put(out: Path, sub: str, files: dict[str, Path]) -> int:
     return 0
 
 
+def cold_shaders() -> list[str]:
+    """미리 컴파일하는 목록(scripts/gfx/ShaderWarm.gd)에 없는 셰이더. 웹에서는 처음 그리는 순간에 게임이 멈춘다."""
+    src = (ROOT / "scripts" / "gfx" / "ShaderWarm.gd").read_text(encoding="utf-8")
+    known = set(re.findall(r'^\t\["(\w+)", \[', src, re.M))
+    return [p.stem for p in sorted((ROOT / "assets" / "shaders").glob("*.gdshader")) if p.stem not in known]
+
+
 def copy(out: Path) -> int:
     return _put(out, "bgm", tracks()) or _put(out, "baked", baked())
 
@@ -77,7 +84,10 @@ if __name__ == "__main__":
         want = {**tracks(), **baked()}
         gone = [str(p.relative_to(ROOT)) for p in want.values() if not p.exists()]
         print(f"[web] 옮길 파일 {len(want)}개, 없는 것 {len(gone)}개 {' '.join(gone[:6])}")
-        sys.exit(1 if gone or len(want) < 40 else 0)
+        cold = cold_shaders()
+        if cold:
+            print(f"[web] ShaderWarm.gd 의 목록에 없는 셰이더: {' '.join(cold)}")
+        sys.exit(1 if gone or cold or len(want) < 40 else 0)
     if not a.out:
         ap.error("빌드 폴더를 적는다")
     folder = Path(a.out).resolve()

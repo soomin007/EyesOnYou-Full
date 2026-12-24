@@ -33,6 +33,17 @@ WAYS: dict[str, str] = {
         go 2965; chase 6 6; go 3275; face r; tap attack; wait 0.3; expect not wired 0; go 3400; until open 4; go 3530; wait 0.5""",
 }
 
+# 본편의 첫 방에 같은 규칙을 입힌 것(MapsTrial._dark_alley).
+ALLEY: dict[str, str] = {
+    # 발판을 타고 넘어 아홉 명을 모두 등 뒤에서 쓰러뜨린다
+    "roof": """wait 0.3; go 290; leap 400; until floor 1; hop 660; until floor 1; until away 1 6; chase 1 3; chase 0 3; go 1060; until toward 3 8; until away 3 8; chase 3 4; go 1230; leap 1150; until floor 1; chase 2 3;
+        go 1180; until toward 5 8; until away 5 8; hop 1440; chase 5 4; until toward 7 9; until away 7 9; hop 1716; until floor 1; chase 4 3; go 1815; until toward 6 8; until away 6 8; leap 1850; chase 6 4;
+        go 1975; hop 2255; until floor 1; until toward 7 9; until away 7 9; chase 7 5; until toward 8 9; until away 8 9; chase 8 5; go 2680; wait 0.5""",
+    # 앞방에서 고른 스킬을 믿고 멈추지 않는다
+    "run": "learn chain; learn sweep; wait 0.3; rush 40",
+}
+WAYS |= {"alley_" + k: v for k, v in ALLEY.items()}
+
 # 규칙 하나씩. 설계 문서에 적은 대로 정말 그런지 본다.
 RULES: dict[str, str] = {
     "등 뒤에서 쏘면 멀리서도 한 발에 쓰러진다": "wait 1; put 170 600; until man 2; tap attack; wait 0.5; expect dead 0 0; expect shots 1 0",
@@ -63,6 +74,8 @@ def _go(plan: str, a: argparse.Namespace, out: Path | None = None) -> tuple[int,
                                       "NIGHT_CAPTIONS": "1" if a.captions else "", "NIGHT_PICKS": getattr(a, "picks", "")})
         if a.touch:
             env["SHOT_TOUCH"] = "1"
+        if a.room or plan.startswith("alley_"):
+            env["EOY_NIGHT_ROOM"] = a.room or "alley"
         if plan == "cards":
             env |= {"NIGHT_CARDS": "1", "EOY_TRY": "dark"}
         if out is None:
@@ -72,7 +85,7 @@ def _go(plan: str, a: argparse.Namespace, out: Path | None = None) -> tuple[int,
 
 
 # 꾀를 부리지 않는 사람은 끝까지 갈 수는 있되 값을 치러야 한다. 모두 합쳐 이만큼은 쓰러지고, 이보다 자주 쓰러지지는 않는다.
-ODDS: tuple[float, float] = (1.5, 8.0)
+ODDS: dict[str, tuple[float, float]] = {"": (1.0, 8.0), "alley": (0.4, 5.0)}
 
 
 def _odds(a: argparse.Namespace) -> int:
@@ -94,9 +107,10 @@ def _odds(a: argparse.Namespace) -> int:
     for seed, falls, secs, end, word in runs:
         print(word, seed, falls, f"{secs:.0f}초" if word == "PASS" else end)
     mean = [sum(r[1][k] for r in runs) / len(runs) for k in range(3)]
-    fine = all(r[4] == "PASS" for r in runs) and ODDS[0] <= sum(mean) <= ODDS[1]
+    want = ODDS[a.room]
+    fine = all(r[4] == "PASS" for r in runs) and want[0] <= sum(mean) <= want[1]
     print("PASS" if fine else "FAIL", "만남마다 쓰러진 횟수 평균 %s, 합 %.1f (바라는 범위 %.1f ~ %.1f), 걸린 시간 평균 %.0f초" % (
-        [round(m, 1) for m in mean], sum(mean), *ODDS, sum(r[2] for r in runs) / len(runs)))
+        [round(m, 1) for m in mean], sum(mean), *want, sum(r[2] for r in runs) / len(runs)))
     return 0 if fine else 1
 
 
@@ -128,6 +142,7 @@ def main() -> int:
         p.add_argument("--size", default="1280x720")
         p.add_argument("--touch", action="store_true")
         p.add_argument("--captions", action="store_true")
+        p.add_argument("--room", default="", choices=["", "alley"])
         p.add_argument("--sheet", default="")
         p.add_argument("--cols", type=int, default=3)
         p.add_argument("--width", type=int, default=640)
