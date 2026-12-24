@@ -26,6 +26,7 @@ const ORDER: Array = [
 	"scripts/gfx/BakedDevices.gd",
 	"scripts/gfx/RoomLightMap.gd",
 	"scripts/gfx/RoomLight.gd",
+	"scripts/gfx/RoomList.gd",
 	"scripts/gfx/RoomPages.gd",
 	"scripts/gfx/FxRecipes.gd",
 	"scripts/gfx/FxLight.gd",
