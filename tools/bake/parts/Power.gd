@@ -192,12 +192,13 @@ func table(x0: float, x1: float, y: float, foot: float, rows: Array, legs: Array
 	settle(was)
 
 # 설비 하나를 올려 두는 강관 받침. 콘크리트 기초 위에 선다. top 은 받침의 윗면이고 설비는 여기서 시작한다.
+# 앞면 한 장에 담으므로 기초를 앞뒤로 얇게 짓는다. 두꺼우면 비켜서 볼 때 기초에 눌린 검은 땅이 옆으로 비어져 나온다.
 func perch(x: float, top: float, foot: float, z: float, r: float = 5.0) -> void:
 	k.card(z)
 	rod(Vector3(x, top + 2.0, z), Vector3(x, foot - 8.0, z), r, MAST * 0.8)
 	p.plate(Vector3(x - r * 2.1, top, z - r * 2.1), Vector3(x + r * 2.1, top + 2.6, z + r * 2.1), MAST * 0.8)
-	p.plate(Vector3(x - r * 1.9, foot - 10.6, z - r * 1.9), Vector3(x + r * 1.9, foot - 8.0, z + r * 1.9), MAST * 0.7)
-	k.block(Vector3(x - r * 2.6, foot - 8.4, z - r * 2.6), Vector3(x + r * 2.6, foot + 1.0, z + r * 2.6), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.6, "b": Vector4(0.0, 0.0, 0.9, 0.6), "r": 1.4})
+	p.plate(Vector3(x - r * 1.9, foot - 10.6, z - r), Vector3(x + r * 1.9, foot - 8.0, z + r), MAST * 0.7)
+	k.block(Vector3(x - r * 2.6, foot - 8.4, z - r * 1.1), Vector3(x + r * 2.6, foot + 1.0, z + r * 1.1), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.6, "b": Vector4(0.0, 0.0, 0.9, 0.6), "r": 1.4})
 	k.uncard()
 
 # 설비를 움직이는 조작함. 가대 밑에 서고 위로는 축과 전선관이 가대까지 올라간다. 무거운 설비일수록 함도 크다. z 는 앞면, up 은 축이 닿는 높이다.
@@ -289,7 +290,7 @@ func through(x: float, y: float, z: float, long_: float, r: float, dir: float = 
 # ── 땅 밑 ──────────────────────────────────────────────────
 
 # 전선을 모아 보내는 홈. 앞이 잘려 속이 보인다. 뒷벽에 박은 받침마다 전선이 층층이 얹혀 있다. y 는 밟는 윗면, z 는 바닥 앞 끝의 깊이다.
-# 돌려주는 것은 홈의 밑바닥판 아랫면의 높이다. o: deep(홈의 깊이 58), many(층마다 전선의 수의 배열), walls(홈을 막은 벽의 x 들)
+# 돌려주는 것은 홈의 밑바닥판 아랫면의 높이다. o: deep(홈의 깊이 58), many(층마다 전선의 수의 배열), fat(전선 굵기의 배율 1), walls(홈을 막은 벽의 x 들)
 func trough(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> float:
 	var deep: float = float(o.get("deep", 58.0))
 	var top: float = y + 9.0
@@ -314,7 +315,7 @@ func trough(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> flo
 	for i in SHELVES.size():
 		var q: float = z - 18.0
 		for j in int((o.get("many", [3, 4, 3]) as Array)[i]):
-			var r: float = d.randf_range(1.7, 3.9)
+			var r: float = d.randf_range(1.7, 3.9) * float(o.get("fat", 1.0))
 			var tint: Color = Color(0.058, 0.064, 0.061) * d.randf_range(0.55, 1.7)
 			for n in at.size() - 1:      # 받침과 받침 사이에서 저마다 다르게 처진다
 				p.sag(Vector3(float(at[n]), top + deep * SHELVES[i] - r, q - r), Vector3(float(at[n + 1]), top + deep * SHELVES[i] - r, q - r), d.randf_range(0.8, 5.5), r, tint)
@@ -337,3 +338,165 @@ func span(a: Vector3, b: Vector3, drop: float, r: float, haze: float) -> void:
 	k.fold(Vector2(a.x, a.z), Vector2(b.x, b.z), c.y - hy - r * 2.0, c.y + hy + r * 2.0, eye)
 	k.put(Kit.S.CABLE, c, Vector3(half, hy, r + 0.2), Kit.M.FAR, {"rot": Vector3(0.0, -rad_to_deg(atan2(d.z, d.x)), 0.0), "tint": Color(0.05, 0.05, 0.05), "a": Vector4(r, rise, 0.0, 0.0), "b": Vector4(haze, 0.8, 0.0, 0.0), "r": 0.1})
 	k.unfold()
+
+# ── 변압기 마당 ────────────────────────────────────────────
+
+# 방열기 한 벌. 얇은 판이 앞뒤로 나란히 서 있고 뜨거운 기름이 위의 관으로 들어가 식어서 아래의 관으로 나온다.
+# z1 은 앞 끝, z0 은 뒤 끝이다. 판 사이는 속을 막은 어두운 틈이라 카메라가 비켜서도 뒤가 비치지 않는다.
+# o: pitch(판의 간격 6), tint, legs(땅. 적으면 틀을 세워 따로 선 방열기가 된다)
+func radiator(x0: float, x1: float, y0: float, y1: float, z1: float, z0: float, o: Dictionary = {}) -> void:
+	var tint: Color = o.get("tint", CASE)
+	var n: int = maxi(3, int(roundf((x1 - x0) / float(o.get("pitch", 6.0)))))
+	var d: RandomNumberGenerator = dice(Vector3(x0, y0, z1))
+	k.mass(Vector3(x0, y0, z0), Vector3(x1, y1, z1), {"sides": "lrt"})
+	k.block(Vector3(x0 + 0.4, y0 + 4.0, z0), Vector3(x1 - 0.4, y1 - 4.0, z1 - 19.0), Kit.M.PAINT, {"tint": tint * 0.45, "wear": 0.2, "r": 0.4})
+	for i in n + 1:
+		var x: float = lerpf(x0 + 0.9, x1 - 0.9, float(i) / float(n))
+		k.block(Vector3(x - 0.9, y0 + 1.0, z0), Vector3(x + 0.9, y1 - 1.0, z1 - d.randf_range(0.0, 1.0)), Kit.M.PAINT, {"tint": tint * d.randf_range(0.82, 1.08), "wear": 0.35, "r": 0.8, "b": Vector4(0.8, 0.0, 0.0, 0.0)})
+	k.close()
+	if not o.has("legs"):
+		return
+	var foot: float = float(o["legs"])
+	for x in [x0 + 12.0, x1 - 12.0]:
+		k.solid(Vector3(float(x) - 5.0, y1 - 3.0, z1 - 26.0), Vector3(float(x) + 5.0, foot, z1 - 14.0), Kit.M.PAINT, {"tint": MAST * 0.7, "wear": 0.4}, {"sides": "lr"})
+	k.solid(Vector3(x0 - 8.0, foot - 8.0, z0 - 6.0), Vector3(x1 + 8.0, foot + 1.0, z1 + 6.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.6, "b": Vector4(0.0, 0.0, 0.9, 0.7), "r": 1.4}, {"sides": "tlr"})
+
+# 변압기 위에 선 부싱 하나. tilt 는 옆으로 기운 각도(도)다. 세 상의 끝이 서로 멀어지게 부챗살로 벌려 세운다. 끝의 단자를 돌려준다.
+func bushing(at: Vector3, tilt: float, long_: float, r: float, crown: bool = false) -> Vector3:
+	var d := Vector3(sin(deg_to_rad(tilt)), -cos(deg_to_rad(tilt)), 0.0)
+	var a: Vector3 = at + d * (r * 1.7 + 4.0)
+	var b: Vector3 = a + d * long_
+	k.card(at.z)
+	rod(at - d * 6.0, at + d * r * 1.7, r * 1.7, CASE * 0.8)
+	rod(at + d * r * 1.7, a, r * 2.05, MAST)
+	insulator(a, b, r, {"to": r * 0.66, "cap": 5.0})
+	rod(b, b + d * 11.0, r * 0.28, ALU)
+	if crown:      # 높은 전압에서 번지는 빛을 막는 둥근 테
+		k.bar(Kit.S.TUBE, b - d * 1.6, b + d * 1.6, r * 1.34, r * 1.34, Kit.M.PAINT, {"tint": ALU * 0.8, "wear": 0.2, "a": Vector4(2.0, 0.0, 0.0, 0.0)})
+	k.uncard()
+	return b + d * 10.0
+
+# 기름통. 몸통의 기름이 뜨거워져 불어나면 여기로 올라온다. 누운 통 하나를 다리 둘이 받치고 가는 관이 몸통으로 내려간다. floor_y 는 몸통의 윗면이다.
+func oil_drum(x0: float, x1: float, y: float, z: float, r: float, floor_y: float, pipe_x: float) -> void:
+	var tint: Color = CASE * 0.92
+	k.barrel(x0, x1, y, z, r)
+	rod(Vector3(x0, y, z), Vector3(x1, y, z), r, tint, Kit.M.PAINT, {"wear": 0.45, "b": Vector4(0.9, 0.0, 0.0, 1.0), "takes": true})
+	for t in [0.17, 0.80]:
+		var x: float = lerpf(x0, x1, float(t))
+		rod(Vector3(x - 3.0, y, z), Vector3(x + 3.0, y, z), r + 1.3, MAST * 0.8)
+	k.unfold()
+	for s in [-1.0, 1.0]:      # 양 끝의 막음판과 기름의 양을 보는 둥근 창
+		var x: float = x0 if float(s) < 0.0 else x1
+		k.fold(Vector2(x, z + r), Vector2(x, z - r), y - r, y + r, NAN, float(s))
+		rod(Vector3(x - 0.8, y, z), Vector3(x + 0.8, y, z), r, tint * 0.8, Kit.M.PAINT, {"wear": 0.5})
+		rod(Vector3(x - 1.6, y - r * 0.2, z), Vector3(x + 1.6, y - r * 0.2, z), r * 0.34, MAST * 0.6)
+		k.unfold()
+	k.card(z)
+	for t in [0.17, 0.80]:
+		var x: float = lerpf(x0, x1, float(t))
+		p.plate(Vector3(x - 4.0, y + r * 0.7, z - 6.0), Vector3(x + 4.0, floor_y + 1.0, z + 6.0), MAST * 0.8)
+	rod(Vector3(pipe_x, y + r * 0.8, z), Vector3(pipe_x, floor_y + 1.0, z), 3.0, MAST)
+	p.plate(Vector3(pipe_x - 6.0, y + r + (floor_y - y - r) * 0.35, z - 4.0), Vector3(pipe_x + 6.0, y + r + (floor_y - y - r) * 0.35 + 11.0, z + 4.0), CASE * 0.7)
+	k.uncard()
+
+# 대형 변압기의 몸통. 앞면에 보강재가 서고 기초 위에 얹혀 있다. z1 은 앞면, z0 은 뒷면이다.
+# o: ribs(보강재의 x 들), box([x0, x1] 몸통에 붙은 단자함), ladder(사다리의 x), low([x, x, ...] 저압 전선이 땅으로 내려가는 x 들)
+func transformer(x0: float, x1: float, top: float, foot: float, z1: float, z0: float, o: Dictionary = {}) -> void:
+	var tint: Color = o.get("tint", CASE)
+	k.solid(Vector3(x0 - 20.0, foot - 9.0, z0 - 14.0), Vector3(x1 + 20.0, foot + 1.0, z1 + 18.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.62, "b": Vector4(0.0, 0.0, 0.9, 0.7), "r": 1.6, "takes": true}, {"sides": "tlr"})
+	k.card(z1 - 8.0)
+	k.block(Vector3(x0 + 12.0, foot - 22.0, z1 - 14.0), Vector3(x1 - 12.0, foot - 9.0, z1 - 8.0), Kit.M.PAINT, {"tint": DEEP, "wear": 0.6})
+	k.uncard()
+	k.mass(Vector3(x0, top, z0), Vector3(x1, foot - 20.0, z1), {"sides": "lrt"})
+	k.block(Vector3(x0, top, z0), Vector3(x1, foot - 20.0, z1), Kit.M.PAINT, {"tint": tint, "wear": 0.5, "r": 2.2, "b": Vector4(0.9, 0.0, 0.0, 0.0), "takes": true})
+	k.block(Vector3(x0, top - 1.6, z0), Vector3(x1, top, z1), Kit.M.PAINT, {"tint": DEEP, "wear": 0.4, "b": Vector4(0.9, 0.0, 0.0, 1.0)})
+	k.close()
+	k.card(z1 + 6.0)
+	for e in o.get("ribs", []):
+		k.block(Vector3(float(e) - 3.2, top + 10.0, z1), Vector3(float(e) + 3.2, foot - 26.0, z1 + 6.0), Kit.M.PAINT, {"tint": tint * 0.92, "wear": 0.5, "r": 0.8, "b": Vector4(0.9, 0.0, 0.0, 0.0)})
+	k.block(Vector3(x0 - 5.0, top - 2.0, z1), Vector3(x1 + 5.0, top + 6.0, z1 + 6.0), Kit.M.PAINT, {"tint": tint * 0.42, "wear": 0.4, "r": 0.8, "b": Vector4(0.9, 0.0, 0.0, 0.0)})
+	k.block(Vector3(x0 - 3.0, foot - 30.0, z1), Vector3(x1 + 3.0, foot - 20.0, z1 + 6.0), Kit.M.PAINT, {"tint": tint * 0.5, "wear": 0.6, "r": 0.8})
+	var x: float = x0 + 6.0
+	while x < x1:      # 뚜껑의 테를 죈 볼트
+		k.put(Kit.S.CYL, Vector3(x, top + 2.0, z1 + 6.4), Vector3(1.3, 0.8, 1.3), Kit.M.PAINT, {"rot": Vector3(90.0, 0.0, 0.0), "tint": tint * 0.8})
+		x += 15.0
+	k.uncard()
+	if o.has("box"):
+		var b: Array = o["box"]
+		p.cabinet(Vector3(float(b[0]), foot - 104.0, z1 + 2.0), Vector3(float(b[1]), foot - 44.0, z1 + 24.0), tint * 0.82)
+	if o.has("ladder"):
+		p.ladder(float(o["ladder"]), top - 26.0, foot - 12.0, z1 + 12.0, 8.0, MAST)
+	if o.has("low"):
+		var low: Array = o["low"]
+		k.solid(Vector3(float(low[0]) - 13.0, top + 34.0, z1), Vector3(float(low[-1]) + 13.0, top + 74.0, z1 + 24.0), Kit.M.PAINT, {"tint": tint * 0.7, "wear": 0.5, "r": 1.0, "b": Vector4(0.9, 0.0, 0.0, 0.0)}, {"sides": "lr"})
+		k.card(z1 + 13.0)
+		for e in low:
+			rod(Vector3(float(e), top + 74.0, z1 + 13.0), Vector3(float(e), top + 80.0, z1 + 13.0), 6.4, MAST)
+			rod(Vector3(float(e), top + 78.0, z1 + 13.0), Vector3(float(e), foot - 7.0, z1 + 13.0), 4.4, Color(0.026, 0.027, 0.027), Kit.M.RUBBER)
+		k.uncard()
+
+# 변압기와 변압기 사이의 방화벽. 앞뒤로 길게 서고, 카메라가 지나가면 양옆의 면이 차례로 드러난다.
+func firewall(x0: float, x1: float, top: float, foot: float, z1: float, z0: float, seed_: int) -> void:
+	var skin: Dictionary = {"tint": Parts.CONC * 0.78, "b": Vector4(112.0, 98.0, 0.9, 0.6), "wear": 0.5, "r": 0.9, "seed": seed_, "takes": true}
+	k.mass(Vector3(x0, top, z0), Vector3(x1, foot, z1), {"sides": "lrt"})
+	k.block(Vector3(x0, top, z0), Vector3(x1, foot, z1), Kit.M.CONCRETE, skin)
+	k.block(Vector3(x0, top - 1.6, z0), Vector3(x1, top, z1), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.34, "b": Vector4(0.0, 0.0, 0.9, 0.8), "r": 0.6})
+	k.close()
+
+# 몸통이나 벽에 매인 점검 발판. 앞으로 내민 판을 뒤의 보와 비스듬한 살이 받친다. 다리가 땅에 닿지 않으므로 밑을 지나는 데 걸리는 것이 없다.
+# at 은 받침의 x 들, wall 은 받침이 박힌 면의 깊이, stand 는 받침이 딛고 선 높이다(적지 않으면 벽에 박힌다).
+func gallery(x0: float, x1: float, y: float, at: Array, wall: float, stand_: float = NAN) -> void:
+	var was: int = k._p.size()
+	_deck(x0, x1, y, -56.0, 6.4, {})
+	p.railing(x0 + 1.0, x1 - 1.0, y, -53.0, 33.0, 58.0, Color(0.028, 0.030, 0.029), 1.2, true)
+	p.beam(Vector3(x0 + 3.0, y + 9.0, -52.0), Vector3(x1 - 3.0, y + 9.0, -52.0), 4.0, 6.0, MAST * 0.7, 0.4, 90.0)
+	for e in at:
+		var x: float = float(e)
+		bar(Vector3(x, y + 8.0, 0.0), Vector3(x, y + 8.0, wall), 3.0, 5.0, MAST * 0.7)
+		bar(Vector3(x, y + 9.0, -8.0), Vector3(x, y + minf(82.0, -wall * 0.62), wall), 2.2, 2.6, MAST * 0.66)
+		if not is_nan(stand_):
+			k.card(wall - 8.0)
+			p.plate(Vector3(x - 4.0, y + 6.0, wall - 12.0), Vector3(x + 4.0, stand_ + 1.0, wall - 4.0), MAST * 0.7)
+			k.uncard()
+	settle(was)
+
+# 벽의 옆면(x = wall)에서 옆으로 내민 발판. 밑에서 비스듬한 살이, 위에서 당김대가 문다. dir 은 벽에서 나온 쪽이다.
+func wing(x0: float, x1: float, y: float, wall: float, dir: float) -> void:
+	var was: int = k._p.size()
+	_deck(x0, x1, y, -56.0, 6.4, {})
+	p.railing(x0 + 1.0, x1 - 1.0, y, -53.0, 33.0, 58.0, Color(0.028, 0.030, 0.029), 1.2, true)
+	var out: float = x1 - 10.0 if dir > 0.0 else x0 + 10.0
+	for z in [-72.0, -34.0]:
+		p.beam(Vector3(wall, y + 10.0, float(z)), Vector3(out, y + 10.0, float(z)), 5.0, 7.0, MAST * 0.8, 0.4, 90.0)
+		k.card(float(z))
+		bar(Vector3(wall, y + 92.0, float(z)), Vector3(out - 12.0 * dir, y + 13.0, float(z)), 3.4, 4.0, MAST * 0.8)
+		p.plate(Vector3(minf(wall, wall + 3.0 * dir), y + 80.0, float(z) - 8.0), Vector3(maxf(wall, wall + 3.0 * dir), y + 102.0, float(z) + 8.0), MAST)
+		k.uncard()
+	k.card(-72.0)
+	rod(Vector3(wall, y - 88.0, -72.0), Vector3(out - 6.0 * dir, y + 6.0, -72.0), 1.6, MAST)
+	p.plate(Vector3(minf(wall, wall + 3.0 * dir), y - 97.0, -80.0), Vector3(maxf(wall, wall + 3.0 * dir), y - 79.0, -64.0), MAST)
+	k.uncard()
+	settle(was)
+
+# 저압 모선을 담은 덕트. 변압기에서 나온 굵은 전류가 배전반까지 이 네모난 관 속으로 간다. 이음마다 볼트로 죈 테가 있고 기둥이 군데군데 받친다.
+func bus_duct(x0: float, x1: float, y0: float, y1: float, z1: float, z0: float, foot: float, legs: Array) -> void:
+	k.mass(Vector3(x0, y0, z0), Vector3(x1, y1, z1), {"sides": "tb"})
+	k.block(Vector3(x0, y0, z0), Vector3(x1, y1, z1), Kit.M.PAINT, {"tint": CASE * 0.95, "wear": 0.4, "r": 1.6, "b": Vector4(0.9, 0.0, 0.0, 0.4), "takes": true})
+	k.block(Vector3(x0, y0 - 1.4, z0), Vector3(x1, y0, z1), Kit.M.PAINT, {"tint": DEEP, "b": Vector4(0.9, 0.0, 0.0, 1.0)})
+	k.close()
+	k.card(z1 + 4.0)
+	var x: float = x0 + 58.0
+	var i: int = 0
+	while x < x1 - 20.0:
+		p.plate(Vector3(x - 4.0, y0 - 4.0, z1 - 2.0), Vector3(x + 4.0, y1 + 4.0, z1 + 4.0), CASE * 0.62)
+		x += [118.0, 92.0, 134.0, 104.0][i % 4]
+		i += 1
+	k.uncard()
+	for e in legs:
+		p.beam(Vector3(float(e), y1, (z0 + z1) * 0.5), Vector3(float(e), foot - 8.0, (z0 + z1) * 0.5), 6.0, 6.0, MAST * 0.8, 0.4)
+		k.solid(Vector3(float(e) - 13.0, foot - 9.0, (z0 + z1) * 0.5 - 13.0), Vector3(float(e) + 13.0, foot + 1.0, (z0 + z1) * 0.5 + 13.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.6, "b": Vector4(0.0, 0.0, 0.9, 0.6), "r": 1.4}, {"sides": "tlr"})
+
+# 늘어진 전선 위의 한 점. a, b, drop 은 wire 에 준 그대로다. 여기서 부싱으로 내려오는 가지를 딴다.
+static func on_wire(a: Vector3, b: Vector3, drop: float, x: float) -> Vector3:
+	var t: float = (x - a.x) / (b.x - a.x)
+	return a.lerp(b, t) + Vector3(0.0, drop * 4.0 * t * (1.0 - t), 0.0)

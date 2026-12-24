@@ -106,6 +106,7 @@ func build(kit: RefCounted) -> void:
 	_circuit()
 	_house()
 	_below()
+	_wear()
 	_lights()
 
 # ── 하늘과 먼 들판 ──────────────────────────────────────────
@@ -343,6 +344,27 @@ func _house() -> void:
 	dev.base = floor_
 	dev.group = G.DOOR
 	placed = dev.place(map, ROOM)
+
+# ── 때와 자국 ────────────────────────────────────────────────
+
+func _wear() -> void:
+	const GRIME := Color(0.046, 0.048, 0.044)
+	# 벽. 지붕에서 넘친 물과 부싱의 테에서 흐른 녹물이다. 길이와 자리가 저마다 다르다
+	for e in [[2362.0, 11.0, 62.0], [2411.0, 7.0, 34.0], [2560.0, 16.0, 96.0], [2720.0, 9.0, 54.0]]:
+		k.mark(Kit.K.RUN, Vector3(float(e[0]), 238.0 + float(e[2]), FRONT), Vector2(float(e[1]), float(e[2])), Kit.F.WALL, GRIME, 0.75, Vector4(4.0, 0.0, 0.0, 0.0))
+	k.mark(Kit.K.CRACK, Vector3(2372.0, 470.0, FRONT), Vector2(26.0, 74.0), Kit.F.WALL, Color.BLACK, 1.0, Vector4.ZERO, 78.0)
+	k.mark(Kit.K.DAMP, Vector3(2620.0, GROUND - 14.0, FRONT), Vector2(420.0, 44.0), Kit.F.WALL, GRIME, 0.32)
+	for z in Power.PHASES:
+		k.mark(Kit.K.RUN, Vector3(WALL, D[2].z - 123.0 + 78.0, float(z)), Vector2(13.0, 58.0), Kit.F.SIDE, Color(0.058, 0.044, 0.034), 0.62, Vector4(3.6, 0.0, 0.0, 0.0))
+	k.mark(Kit.K.RUN, Vector3(WALL, 300.0, -440.0), Vector2(26.0, 68.0), Kit.F.SIDE, GRIME, 0.7, Vector4(5.0, 0.0, 0.0, 0.0))
+	# 점검 도로. 바퀴 자국과 기름, 홈 덮개에 고인 물
+	for x in [1524.0, 1578.0]:
+		k.mark(Kit.K.TYRE, Vector3(float(x), GROUND, -560.0), Vector2(9.0, 500.0), Kit.F.TOP, Color(0.030, 0.031, 0.030), 0.55)
+	k.mark(Kit.K.OIL, Vector3(1546.0, GROUND, -250.0), Vector2(26.0, 34.0), Kit.F.TOP, Color(0.018, 0.018, 0.019), 0.8)
+	k.mark(Kit.K.CRACK, Vector3(1560.0, GROUND, -420.0), Vector2(46.0, 60.0), Kit.F.TOP, Color.BLACK, 1.0, Vector4.ZERO, 24.0)
+	for e in [[1008.0, -24.0, 64.0, 12.0], [2214.0, -20.0, 48.0, 10.0]]:
+		k.mark(Kit.K.POOL, Vector3(float(e[0]), GROUND, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color(0.020, 0.022, 0.021), 0.9)
+	k.mark(Kit.K.SCUFF, Vector3(2480.0, GROUND, -14.0), Vector2(60.0, 16.0), Kit.F.TOP, Color(0.10, 0.105, 0.10), 0.5)
 
 # ── 바닥 밑 ────────────────────────────────────────────────
 

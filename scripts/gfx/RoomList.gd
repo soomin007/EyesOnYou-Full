@@ -37,6 +37,7 @@ const FILES: Dictionary = {
 	"rooms/pump_station_0": [1675842, "91057d07"],
 	"rooms/sewers_0": [1242804, "660d6dda"],
 	"rooms/sewers_1": [1934194, "f4286307"],
+	"rooms/substation_0": [2159792, "c2bd5ce6"],
 	"rooms/subway_0": [1567086, "e032d145"],
 	"rooms/subway_1": [2136398, "41dd93bf"],
 	"rooms/subway_2": [1734654, "53ee293b"],
