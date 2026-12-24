@@ -1,0 +1,284 @@
+extends "res://tools/bake/parts/Core.gd"
+
+# 시설의 심장이 선 수직 갱. 막 5의 핵심 회수(core_recovery_0)가 쓴다.
+#     var c: RefCounted = Heart.new(kit)
+#
+# 빛은 갱의 밑에서 올라온다. 그래서 배경의 물건은 모두 배가 밝고 등이 어둡다. 밟는 것만 윗선이 밝으므로 어디를 디딜지 헷갈리지 않는다.
+# 갱과 심장은 둥글다. 카메라가 가로로 900px, 세로로 450px 을 오가는 방이라 둥근 몸은 모두 ring 으로 담는다. 갱의 벽은 처음부터 일곱 모로 지어서 ring 의 면과 꼭 겹친다.
+# 치수의 근거(1 m 는 32px): 난간은 1.1 m, 점검구는 높이 2.2 m, 심장의 몸통은 지름 25 m, 갱은 지름 62 m 다. 핵융합로를 조립하는 구덩이가 지름 30 m 남짓이다.
+
+const FACES: int = 7        # ring 이 반 바퀴를 나누는 면의 수
+
+# ── 갱 ─────────────────────────────────────────────────────────
+
+# 갱의 벽. 앞이 트인 말굽 꼴이다. 뒤쪽 반 바퀴는 일곱 모로 꺾이고 두 옆벽은 앞으로 곧게 나온다. at 은 둥근 데의 가운데(x, z), r 은 반지름, front 는 옆벽이 나온 끝의 깊이다.
+# ribs 는 벽을 두른 띠의 [윗변, 두께], rails 는 난간을 세울 띠의 윗변이다. doors 는 점검구의 [몇째 면, 면에서의 자리(-1~1), 문턱의 높이], pipes 는 벽을 타고 오르는 관의 [몇째 면, 자리, 반지름] 이다.
+func shaft(at: Vector2, r: float, front: float, y0: float, y1: float, ribs: Array, rails: Array, doors: Array, pipes: Array, tone: float) -> void:
+	const OUT: float = 12.0      # 띠가 벽에서 나온 길이. 더 나오면 카메라가 비켜설 때 벽과 어긋난다
+	var stone: Dictionary = skin(_dye(STONE * tone), Vector4(0.0, 0.0, 0.7, 0.5), 81)
+	var band: Dictionary = skin(_dye(STONE * tone * 1.25), Vector4(0.0, 0.0, 0.5, 0.4), 83)
+	k.ring(at.x, at.y, r, y0, y1, false)
+	for i in FACES:
+		_pane(at, r, i, -40.0, 0.0, y0, y1, Kit.M.CONCRETE, stone)
+		for e in ribs:
+			_pane(at, r, i, -2.0, OUT, float(e[0]), float(e[0]) + float(e[1]), Kit.M.CONCRETE, band)
+	for y in rails:
+		for i in FACES:
+			_pane(at, r, i, OUT - 3.0, OUT - 1.0, float(y) - 35.0, float(y), Kit.M.PLAIN, {"shape": Kit.S.RAILING, "tint": _dye(IRON * 1.6), "wear": 0.0, "takes": false, "a": Vector4(2.0 * r * sin(PI / float(FACES) * 0.5) / 5.0, 1.8, 1.0, 4.0), "b": Vector4(0.0, 0.0, 0.0, 1.0)})
+	for e in pipes:      # 벽을 타고 오르는 관
+		_pane(at, r, int(e[0]), 2.0, 2.0 + 2.0 * float(e[2]), y0, y1, Kit.M.PLAIN, clean(1.3, {"shape": Kit.S.CYL, "quat": Quaternion.IDENTITY}), float(e[1]) * r * sin(PI / float(FACES) * 0.5), float(e[2]))
+	for e in doors:
+		var y: float = float(e[2])
+		var side: float = float(e[1]) * r * sin(PI / float(FACES) * 0.5)
+		_pane(at, r, int(e[0]), -2.0, 5.0, y - 80.0, y + 2.0, Kit.M.PAINT, iron(1.5), side, 27.0)
+		_pane(at, r, int(e[0]), -2.0, 6.0, y - 72.0, y, Kit.M.PLAIN, {"tint": Color(0.004, 0.004, 0.005), "takes": false}, side, 20.0)
+	k.unfold()
+	for s in [-1.0, 1.0]:
+		var x: float = at.x + r * float(s)
+		if s < 0.0:
+			k.fold(Vector2(x, front), Vector2(x, at.y), y0, y1)
+		else:
+			k.fold(Vector2(x, at.y), Vector2(x, front), y0, y1)
+		k.block(Vector3(minf(x, x + 40.0 * float(s)), y0, at.y - 1.0), Vector3(maxf(x, x + 40.0 * float(s)), y1, front), Kit.M.CONCRETE, stone)
+		for e in ribs:
+			k.block(Vector3(minf(x - OUT * float(s), x + 2.0 * float(s)), float(e[0]), at.y), Vector3(maxf(x - OUT * float(s), x + 2.0 * float(s)), float(e[0]) + float(e[1]), front), Kit.M.CONCRETE, band)
+		k.unfold()
+
+# 갱의 일곱 모 가운데 i 번째 면에 붙인 판. a 와 b 는 벽면에서 안쪽으로 잰 두 면이고(밖은 음수), side 와 half 를 적으면 면의 일부에만 놓는다.
+func _pane(at: Vector2, r: float, i: int, a: float, b: float, y0: float, y1: float, mat: int, o: Dictionary, side: float = 0.0, half: float = 0.0) -> void:
+	var step: float = PI / float(FACES)
+	var turn: float = PI + step * (float(i) + 0.5)      # 왼쪽 끝에서 뒤를 돌아 오른쪽 끝까지
+	var out := Vector3(cos(turn), 0.0, sin(turn))
+	var way := Vector3(-out.z, 0.0, out.x)
+	var flat: float = r * cos(step * 0.5)
+	var m: Vector3 = Vector3(at.x, 0.0, at.y) + out * (flat - (a + b) * 0.5) + way * side
+	var wide: float = half if half > 0.0 else r * sin(step * 0.5) + 1.0
+	k.put(Kit.S.BOX, Vector3(m.x, (y0 + y1) * 0.5, m.z), Vector3(wide, (y1 - y0) * 0.5, (b - a) * 0.5), mat, o.merged({"quat": Basis(way, Vector3.UP, -out).get_rotation_quaternion()}))
+
+# 이쪽으로 불룩한 반 바퀴를 연다. ring 하나로 열면 바로 앞에서 본 그림 한 장이라, 카메라가 옆에 섰을 때 바깥쪽 면이 길게 늘어난 화소로 보인다.
+# 그래서 왼쪽 둘, 가운데 셋, 오른쪽 둘로 나누어 저마다의 앞에서 본다. 도형은 한 번만 짓는다. unfold 로 닫는다.
+func _front(at: Vector2, r: float, y0: float, y1: float) -> void:
+	var of: int = k.ring(at.x, at.y, r, y0, y1, true)
+	var whole: Dictionary = k.folds[of]
+	var knots: Array = whole["knots"]
+	var sees: Array = whole["sees"]
+	for e in [[0, 2], [2, 5], [5, 7]]:
+		var part: Dictionary = whole.duplicate()
+		part["knots"] = knots.slice(int(e[0]), int(e[1]) + 1)
+		part["sees"] = sees.slice(int(e[0]), int(e[1]))
+		part["of"] = of
+		if int(e[0]) == 0:
+			k.folds[of] = part
+		else:
+			k.folds.append(part)
+
+# ── 심장 ────────────────────────────────────────────────────────
+
+# 갱의 한가운데에 선 거대한 기둥. 몸통은 아무것도 없는 매끈한 판이고, 볼거리는 위아래의 두꺼운 테에 몰아 두었다. 보스가 몸통 앞에 떠 있기 때문이다.
+# seams 는 용접한 이음매의 높이다.
+func trunk(at: Vector2, r: float, y0: float, y1: float, seams: Array, tone: float) -> void:
+	_front(at, r, y0, y1)
+	k.put(Kit.S.CYL, Vector3(at.x, (y0 + y1) * 0.5, at.y), Vector3(r, (y1 - y0) * 0.5, r), Kit.M.PLAIN, clean(tone, {"takes": true}))
+	for i in seams.size():
+		var y: float = float(seams[i])
+		k.put(Kit.S.CYL, Vector3(at.x, y, at.y), Vector3(r + 2.0, 3.0, r + 2.0), Kit.M.PLAIN, clean(tone * 1.5))
+		if i + 1 < seams.size():      # 판과 판의 세로 이음매. 층마다 어긋난다
+			for deg in [38.0 + 17.0 * float(i % 3), 71.0 + 31.0 * float(i % 2), 139.0 - 13.0 * float(i % 3)]:
+				_stud(at, r - 1.0, r + 1.6, float(deg), y, float(seams[i + 1]), 2.0, Kit.M.PLAIN, clean(tone * 1.4))
+	k.unfold()
+
+# 둥근 몸에 붙인 상자. deg 는 0 이 오른쪽, 90 이 앞, 180 이 왼쪽이다. r0 과 r1 은 가운데 축에서 잰 거리, half 는 반 너비다.
+func _stud(at: Vector2, r0: float, r1: float, deg: float, y0: float, y1: float, half: float, mat: int, o: Dictionary) -> void:
+	var a: float = deg_to_rad(deg)
+	var out := Vector3(cos(a), 0.0, sin(a))
+	var way := Vector3(-out.z, 0.0, out.x)
+	var m: Vector3 = Vector3(at.x, 0.0, at.y) + out * (r0 + r1) * 0.5
+	k.put(Kit.S.BOX, Vector3(m.x, (y0 + y1) * 0.5, m.z), Vector3(half, absf(y1 - y0) * 0.5, absf(r1 - r0) * 0.5), mat, o.merged({"quat": Basis(way, Vector3.UP, -out).get_rotation_quaternion()}))
+
+# 몸통의 위쪽을 두른 두꺼운 테. 아래 모서리를 비스듬히 깎아서 밑에서 올라온 빛을 받는다. slope 는 깎은 높이, body 는 몸통의 반지름이다. bolts 는 앞쪽 반 바퀴의 볼트 수다.
+func hoop(at: Vector2, body: float, r: float, y0: float, y1: float, slope: float, bolts: int, tone: float) -> void:
+	_front(at, r, y0 - 3.0, y1 + slope + 2.0)
+	k.put(Kit.S.CYL, Vector3(at.x, (y0 + y1) * 0.5, at.y), Vector3(r, (y1 - y0) * 0.5, r), Kit.M.PLAIN, clean(tone, {"takes": true, "r": 3.0}))
+	k.put(Kit.S.CONE, Vector3(at.x, y1 + slope * 0.5, at.y), Vector3(r, slope * 0.5, r), Kit.M.PLAIN, clean(tone * 1.1, {"takes": true, "a": Vector4(r, body + 2.0, 0.0, 0.0)}))
+	for i in bolts:
+		var deg: float = 180.0 * (float(i) + 0.5) / float(bolts)
+		_stud(at, r - 2.0, r + 3.0, deg, y1 - 20.0, y1 - 11.0, 4.5, Kit.M.PLAIN, clean(tone * 1.6))
+	k.unfold()
+
+# 테의 넓은 면만 담은 얇은 원판
+func _flat(at: Vector2, r: float, y: float, face: String, o: Dictionary) -> void:
+	k.solid(Vector3(at.x - r, y, at.y - r), Vector3(at.x + r, y + 3.0, at.y + r), Kit.M.PLAIN, o.merged({"shape": Kit.S.CYL}), {"sides": face})
+
+# 심장의 발치. 두꺼운 핀 사이로 속의 빛이 샌다. groups 는 틈의 묶음마다 [첫 틈의 방향(도), 틈의 수] 다. 고르게 두르면 창살이나 눈썹처럼 보이므로 묶어서 놓는다.
+# 묶음 사이는 볼트로 조인 막힌 판이다.
+func fins(at: Vector2, r: float, y0: float, y1: float, groups: Array, shine: float, power: float, group: int, tone: float) -> void:
+	const STEP: float = 6.0       # 틈과 틈 사이의 각도
+	const DEEP_IN: float = 24.0   # 핀의 깊이
+	_flat(at, r, y0, "t", clean(tone, {"takes": true}))
+	_front(at, r, y0 - 5.0, y1)
+	var rim: Dictionary = clean(tone, {"takes": true, "r": 3.0})
+	k.put(Kit.S.CYL, Vector3(at.x, (y0 + y1) * 0.5, at.y), Vector3(r - DEEP_IN, (y1 - y0) * 0.5, r - DEEP_IN), Kit.M.PLAIN, clean(tone * 0.5))
+	k.put(Kit.S.CYL, Vector3(at.x, y0 + 13.0, at.y), Vector3(r, 13.0, r), Kit.M.PLAIN, rim)
+	k.put(Kit.S.CYL, Vector3(at.x, y1 - 11.0, at.y), Vector3(r, 11.0, r), Kit.M.PLAIN, rim)
+	var open: Array = []
+	for g in groups:
+		for i in int(g[1]):
+			open.append(float(g[0]) + STEP * float(i))
+	for deg in open:
+		k.kind = Kit.LENS
+		_stud(at, r - DEEP_IN - 1.0, r - DEEP_IN + 1.5, float(deg), y0 + 38.0, y1 - 40.0, 2.8, Kit.M.LAMP, {"tint": GLARE, "b": Vector4(shine, 0.0, 0.0, 0.0), "r": 0.1})
+		k.kind = Kit.SOLID
+	for g in groups:
+		for i in int(g[1]) + 1:
+			_stud(at, r - DEEP_IN - 2.0, r - 1.0, float(g[0]) + STEP * (float(i) - 0.5), y0 + 24.0, y1 - 20.0, 9.0, Kit.M.PLAIN, clean(tone * 1.1, {"takes": true}))
+	for i in groups.size():      # 막힌 판과 그 둘레의 볼트
+		var a: float = float(groups[i][0]) + STEP * (float(groups[i][1]) - 0.5) + 2.0
+		var b: float = (float(groups[i + 1][0]) if i + 1 < groups.size() else 184.0) - STEP * 0.5 - 2.0
+		var n: int = maxi(1, int(round((b - a) / 9.0)))
+		for j in n:
+			var deg: float = lerpf(a, b, (float(j) + 0.5) / float(n))
+			_stud(at, r - DEEP_IN - 2.0, r - 5.0, deg, y0 + 24.0, y1 - 20.0, deg_to_rad((b - a) / float(n)) * r * 0.5 - 0.6, Kit.M.PLAIN, clean(tone * 0.92, {"takes": true}))
+			for y in [y0 + 36.0, y1 - 32.0]:
+				_stud(at, r - 6.0, r - 2.0, deg, float(y) - 3.4, float(y) + 3.4, 3.4, Kit.M.PLAIN, clean(tone * 1.6))
+	k.unfold()
+	for g in groups:      # 속에서 나와 틈을 지나는 빛. 핀이 가로막은 만큼 바닥에 줄이 진다
+		var a: float = deg_to_rad(float(g[0]) + STEP * (float(g[1]) - 1.0) * 0.5)
+		var out := Vector3(cos(a), 0.0, sin(a))
+		k.rect_light(Vector3(at.x, (y0 + y1) * 0.5 + 2.0, at.y) + out * (r - DEEP_IN + 3.0), Vector3(-out.z, 0.0, out.x) * deg_to_rad(STEP * float(g[1]) * 0.5) * r, Vector3(0.0, (y1 - y0) * 0.5 - 38.0, 0.0), out, GLARE, power, 74.0, 89.0, group)
+
+# 테 위를 도는 정비 통로의 난간. 앞쪽 반 바퀴만 짓는다. 기둥은 n 개다.
+func ring_rail(at: Vector2, r: float, y: float, n: int, tone: float) -> void:
+	_front(at, r, y - 38.0, y + 1.0)
+	var o: Dictionary = clean(tone)
+	for i in n + 1:
+		var a: float = PI * float(i) / float(n)
+		var p0 := Vector3(at.x + r * cos(a), y, at.y + r * sin(a))
+		k.bar(Kit.S.CYL, p0, p0 - Vector3(0.0, 36.0, 0.0), 1.5, 1.5, Kit.M.PLAIN, o)
+		if i == n:
+			break
+		var b: float = PI * float(i + 1) / float(n)
+		var p1 := Vector3(at.x + r * cos(b), y, at.y + r * sin(b))
+		for h in [36.0, 19.0]:
+			k.bar(Kit.S.CYL, p0 - Vector3(0.0, float(h), 0.0), p1 - Vector3(0.0, float(h), 0.0), 1.5, 1.5, Kit.M.PLAIN, o)
+	k.unfold()
+
+# 심장에 꽂힌 굵은 관. 갱의 벽에서 나와 몸통으로 곧게 들어간다. deg 는 심장에서 본 방향이고, 벽과 몸통에 닿는 두 끝에 볼트를 조인 테가 있다. joints 는 관을 이은 자리(0 이 몸통, 1 이 벽)다.
+func artery(at: Vector2, body: float, wall: float, deg: float, y: float, r: float, joints: Array, tone: float) -> void:
+	var a: float = deg_to_rad(deg)
+	var dir := Vector3(cos(a), 0.0, sin(a))
+	var hub := Vector3(at.x, y, at.y)
+	var from: Vector3 = hub + dir * (body - 3.0)
+	var to: Vector3 = hub + dir * (wall / absf(cos(a)) + 6.0)
+	var left: Vector3 = to if cos(a) < 0.0 else from
+	var right: Vector3 = from if cos(a) < 0.0 else to
+	k.fold(Vector2(left.x, left.z), Vector2(right.x, right.z), y - r * 1.4, y + r * 1.4)
+	var paint: Dictionary = clean(tone, {"takes": true})
+	k.bar(Kit.S.CYL, from, to, r, r, Kit.M.PLAIN, paint)
+	for e in [0.022, 0.982] + joints:
+		var m: Vector3 = from.lerp(to, float(e))
+		var half: float = 9.0 if float(e) > 0.03 and float(e) < 0.97 else 6.0
+		k.bar(Kit.S.CYL, m - dir * half, m + dir * half, r * 1.26, r * 1.26, Kit.M.PLAIN, clean(tone * 1.15, {"takes": true}))
+	k.unfold()
+
+# 몸통을 타고 오르는 가는 관 한 묶음. 발치의 테에서 나와 위의 테로 들어간다. degs 는 관마다의 방향이다.
+func risers(at: Vector2, r: float, degs: Array, y0: float, y1: float, thick: float, clamps: Array, tone: float) -> void:
+	_front(at, r + thick * 2.0, y0, y1)
+	for deg in degs:
+		var a: float = deg_to_rad(float(deg))
+		var x: float = at.x + (r + thick * 1.6) * cos(a)
+		var z: float = at.y + (r + thick * 1.6) * sin(a)
+		k.bar(Kit.S.CYL, Vector3(x, y0, z), Vector3(x, y1, z), thick, thick, Kit.M.PLAIN, clean(tone))
+	var mid: float = (float(degs[0]) + float(degs[-1])) * 0.5
+	var half: float = absf(deg_to_rad(float(degs[-1]) - float(degs[0]))) * r * 0.5 + thick * 2.4
+	for y in clamps:
+		_stud(at, r - 1.0, r + thick * 2.9, mid, float(y) - 5.0, float(y) + 5.0, half, Kit.M.PLAIN, clean(tone * 1.25))
+	k.unfold()
+
+# ── 발판과 받침 ───────────────────────────────────────────────────────
+
+# 두께 24 의 발판. 싸움의 마지막 고비에 게임이 발판 하나를 지우는데(P3ErasedPlatform), 그때 덮는 네모가 이 앞띠와 꼭 맞는다. 윗면은 얕고 어두워서 지워진 뒤에 남아도 디딜 데로 보이지 않는다.
+func plank(x0: float, x1: float, y: float, z0: float, ribs: Array, tone: float) -> void:
+	const THICK: float = 24.0
+	k.mass(Vector3(x0, y, z0), Vector3(x1, y + THICK, 6.4), {"sides": "tlr"})
+	k.block(Vector3(x0, y, z0), Vector3(x1, y + 4.0, 5.4), Kit.M.PAINT, iron(tone, {"takes": true, "wear": 0.5}))
+	k.block(Vector3(x0 + 0.5, y + 3.5, z0), Vector3(x1 - 0.5, y + THICK - 1.0, 1.0), Kit.M.PLAIN, clean(tone * 2.5))
+	k.block(Vector3(x0, y + THICK - 5.0, z0), Vector3(x1, y + THICK, 5.0), Kit.M.PAINT, iron(tone * 2.8))
+	for x in [x0 + 2.0, x1 - 2.0] + ribs:
+		k.block(Vector3(float(x) - 2.0, y + 3.5, 0.0), Vector3(float(x) + 2.0, y + THICK - 4.0, 4.4), Kit.M.PAINT, iron(tone * 2.8))
+	lip(x0, x1, y, 3.8, 6.4)
+	k.close()
+
+# 벽에서 뻗은 한쪽 보. 벽 쪽이 두껍고 끝으로 갈수록 얇다. a 는 벽의 x, b 는 끝의 x, y 는 윗변, root 와 tip 은 두 끝의 높이다.
+func cantilever(a: float, b: float, y: float, root: float, tip: float, z0: float, z1: float, tone: float) -> void:
+	const CUTS: int = 9
+	k.card(z1)
+	for i in CUTS:
+		var x0: float = lerpf(a, b, float(i) / float(CUTS))
+		var x1: float = lerpf(a, b, float(i + 1) / float(CUTS))
+		var high: float = lerpf(root, tip, (float(i) + 0.5) / float(CUTS))
+		k.block(Vector3(minf(x0, x1) - 0.4, y, z0 + 8.0), Vector3(maxf(x0, x1) + 0.4, y + high, z1 - 7.0), Kit.M.PLAIN, clean(tone))
+	for u in [0.24, 0.52, 0.80]:      # 배가 우그러지지 않게 세운 살
+		var x: float = lerpf(a, b, float(u))
+		k.block(Vector3(x - 2.4, y, z0 + 4.0), Vector3(x + 2.4, y + lerpf(root, tip, float(u)), z1 - 2.0), Kit.M.PLAIN, clean(tone * 1.2))
+	k.block(Vector3(minf(a, b), y, z0), Vector3(maxf(a, b), y + 8.0, z1), Kit.M.PLAIN, clean(tone * 1.2))
+	k.bar(Kit.S.BOX, Vector3(a, y + root, (z0 + z1) * 0.5), Vector3(b, y + tip, (z0 + z1) * 0.5), 8.0, (z1 - z0) * 0.5, Kit.M.PLAIN, clean(tone * 1.3))
+	k.uncard()
+
+# 천장에서 내려온 줄 네 가닥. 발판의 네 귀를 문다. y 는 발판의 윗면, top 은 줄이 닿는 천장이다.
+func slings(x0: float, x1: float, y: float, top: float, z0: float, z1: float, tone: float) -> void:
+	for x in [x0, x1]:
+		for z in [z0, z1]:
+			k.card(float(z))
+			k.bar(Kit.S.CYL, Vector3(float(x), top, float(z)), Vector3(float(x), y - 40.0, float(z)), 1.5, 1.5, Kit.M.PLAIN, clean(tone))
+			k.bar(Kit.S.CYL, Vector3(float(x), y - 42.0, float(z)), Vector3(float(x), y + 4.0, float(z)), 2.8, 2.8, Kit.M.PLAIN, clean(tone * 1.2))
+			k.put(Kit.S.BOX, Vector3(float(x), y - 41.0, float(z)), Vector3(4.2, 5.0, 4.2), Kit.M.PLAIN, clean(tone * 1.2))
+			k.uncard()
+
+# 바닥에 선 외기둥. 머리에서 양옆으로 벌어진 팔이 발판을 받친다. y 는 발판의 아랫면이다.
+func pedestal(x: float, y: float, foot: float, z: float, half: float, arm: float, tone: float) -> void:
+	k.mass(Vector3(x - half, y, z - half), Vector3(x + half, foot, z + half), {"sides": "lr"})
+	k.block(Vector3(x - half, y, z - half), Vector3(x + half, foot, z + half), Kit.M.PLAIN, clean(tone))
+	k.close()
+	k.card(z + half)
+	for s in [-1.0, 1.0]:
+		for i in 5:
+			var u: float = float(i) / 5.0
+			var x0: float = x + (half + (arm - half) * u) * float(s)
+			var x1: float = x + (half + (arm - half) * (u + 0.2)) * float(s)
+			k.block(Vector3(minf(x0, x1) - 0.3, y, z - 7.0), Vector3(maxf(x0, x1) + 0.3, y + 58.0 * (1.0 - u - 0.1) + 7.0, z + 7.0), Kit.M.PLAIN, clean(tone * 0.9))
+		k.bar(Kit.S.BOX, Vector3(x + (half - 2.0) * float(s), y + 66.0, z), Vector3(x + arm * float(s), y + 8.0, z), 5.0, half - 2.0, Kit.M.PLAIN, clean(tone * 1.25))
+	k.uncard()
+	k.mass(Vector3(x - half - 12.0, foot - 6.0, z - half - 12.0), Vector3(x + half + 12.0, foot, z + half + 12.0), {"sides": "t"})
+	k.block(Vector3(x - half - 12.0, foot - 6.0, z - half - 12.0), Vector3(x + half + 12.0, foot, z + half + 12.0), Kit.M.PLAIN, clean(tone * 0.9))
+	k.close()
+
+# 바닥에 선 제어함. 앞면에 문 셋과 숨구멍이 있다. 그 위에 발판이 얹힌다.
+func cabinet(x0: float, x1: float, y: float, foot: float, z0: float, z1: float, tone: float) -> void:
+	k.mass(Vector3(x0, y, z0), Vector3(x1, foot, z1), {"sides": "lr"})
+	k.block(Vector3(x0, y, z0), Vector3(x1, foot - 9.0, z1 - 4.0), Kit.M.PLAIN, clean(tone * 0.8))
+	k.block(Vector3(x0 - 3.0, foot - 10.0, z0), Vector3(x1 + 3.0, foot, z1), Kit.M.PLAIN, clean(tone * 0.6))
+	var wide: float = (x1 - x0) / 3.0
+	for i in 3:
+		var a: float = x0 + wide * float(i)
+		k.block(Vector3(a + 2.0, y + 5.0, z1 - 6.0), Vector3(a + wide - 2.0, foot - 14.0, z1 - 1.0), Kit.M.PLAIN, clean(tone, {"r": 1.6}))
+		k.block(Vector3(a + wide - 11.0, y + 66.0, z1 - 2.0), Vector3(a + wide - 8.0, y + 86.0, z1 + 0.6), Kit.M.PLAIN, clean(tone * 2.0))
+		if i != 1:
+			for j in 4:
+				k.block(Vector3(a + 11.0, foot - 32.0 - 7.0 * float(j), z1 - 2.0), Vector3(a + wide - 11.0, foot - 29.0 - 7.0 * float(j), z1 - 0.6), Kit.M.PLAIN, clean(tone * 0.35))
+	k.close()
+
+# 아래층에서 올라온 승강기 탑. 발치의 두 짝 문은 닫혀 있다. y 는 꼭대기의 발판에 닿는 높이다.
+func lift(x: float, half: float, y: float, foot: float, z0: float, z1: float, bands: Array, tone: float) -> void:
+	const DOOR := Vector2(31.0, 86.0)      # 문의 반 너비와 높이
+	k.mass(Vector3(x - half, y, z0), Vector3(x + half, foot, z1), {"sides": "lr"})
+	for e in [[x - half, x - DOOR.x, y, foot], [x + DOOR.x, x + half, y, foot], [x - DOOR.x - 0.5, x + DOOR.x + 0.5, y, foot - DOOR.y]]:
+		k.block(Vector3(float(e[0]), float(e[2]), z0), Vector3(float(e[1]), float(e[3]), z1), Kit.M.PLAIN, clean(tone, {"takes": true}))
+	k.block(Vector3(x - DOOR.x, foot - DOOR.y, z0), Vector3(x - 0.8, foot, z1 - 9.0), Kit.M.PLAIN, clean(tone * 0.72, {"r": 1.0}))
+	k.block(Vector3(x + 0.8, foot - DOOR.y, z0), Vector3(x + DOOR.x, foot, z1 - 9.0), Kit.M.PLAIN, clean(tone * 0.72, {"r": 1.0}))
+	for s in [-1.0, 1.0]:      # 모서리의 앵글과 문틀
+		k.block(Vector3(minf(x + half * float(s), x + (half - 9.0) * float(s)), y, z1 - 3.0), Vector3(maxf(x + half * float(s), x + (half - 9.0) * float(s)), foot, z1 + 2.0), Kit.M.PLAIN, clean(tone * 1.3))
+		k.block(Vector3(minf(x + DOOR.x * float(s), x + (DOOR.x + 6.0) * float(s)), foot - DOOR.y - 6.0, z1 - 3.0), Vector3(maxf(x + DOOR.x * float(s), x + (DOOR.x + 6.0) * float(s)), foot, z1 + 2.0), Kit.M.PLAIN, clean(tone * 1.5))
+	k.block(Vector3(x - DOOR.x - 6.0, foot - DOOR.y - 6.0, z1 - 3.0), Vector3(x + DOOR.x + 6.0, foot - DOOR.y, z1 + 2.0), Kit.M.PLAIN, clean(tone * 1.5))
+	for e in bands:
+		k.block(Vector3(x - half, float(e), z0), Vector3(x + half, float(e) + 7.0, z1 + 2.0), Kit.M.PLAIN, clean(tone * 1.3))
+	k.close()
