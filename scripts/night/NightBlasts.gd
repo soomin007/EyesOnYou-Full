@@ -7,7 +7,7 @@ extends Node2D
 #   터지면 둘레에 선 경비를 방탄조끼와 방패에 상관없이 쓰러뜨린다. 요원도 휩쓸린다
 #   VEIL 의 조준에 보탠다. 자폭병이 들을 등은 경비보다 먼저 겨누고, 제 발로 경비에게 달려가는 자폭병은 겨누지 않는다
 
-const KINDS: Dictionary = {"bomber": 3, "shield": 4}      # 자료의 "kind" -> Enemy.EnemyType. 적지 않으면 순찰병이다
+const KINDS: Dictionary = {"bomber": 3, "shield": 4, "sniper": 1, "drone": 2}      # 자료의 "kind" -> Enemy.EnemyType. 적지 않으면 순찰병이다
 const RADIUS: float = BomberBehavior.BLAST_RADIUS         # 경비가 휩쓸리는 거리
 const HURT: float = 86.0             # 요원이 다치는 거리. 반원에 걸치기만 한 것은 봐준다. 한 번 뛴 높이(104)가 이보다 높아서 터지는 자리를 뛰어넘을 수 있다
 const APART: float = RADIUS + 20.0   # 요원이 이만큼 떨어져 있어야 그 등을 먼저 겨눈다
@@ -25,7 +25,7 @@ var _bait_at: Vector2 = Vector2.ZERO
 var _bait_from: Vector2 = Vector2.ZERO
 
 static func needed(plan: Dictionary) -> bool:
-	return (plan.get("guards", []) as Array).any(func(d: Dictionary) -> bool: return d.has("kind"))
+	return (plan.get("guards", []) as Array).any(func(d: Dictionary) -> bool: return ["bomber", "shield"].has(d.get("kind", "")))
 
 static func give(host: Node, of: StageNight) -> NightBlasts:
 	var b := NightBlasts.new()
@@ -44,17 +44,30 @@ func _ready() -> void:
 static func type_of(d: Dictionary) -> int:
 	return int(KINDS.get(str(d.get("kind", "")), 0))
 
+static func kind_of(e: Enemy) -> String:
+	var found: Variant = KINDS.find_key(e.enemy_type)
+	return "patrol" if found == null else str(found)
+
 # 갓 세운 적의 행동을 어두운 방의 것으로 바꾼다. 종류를 처음 만났을 때 멈추고 뜨는 도감 카드는 여기서는 띄우지 않는다. 뛰어오는 동안 화면이 멎으면 안 된다.
 static func recast(e: Enemy) -> void:
+	var old: EnemyBehavior = e.behavior
 	var b: EnemyBehavior = null
 	match e.enemy_type:
 		Enemy.EnemyType.BOMBER: b = NightBomber.new()
 		Enemy.EnemyType.SHIELD: b = NightShield.new()
+		Enemy.EnemyType.SNIPER: b = NightSniper.new()
+		Enemy.EnemyType.DRONE: b = NightDrone.new()
 		_: return
 	b.e = e
 	e.behavior = b
-	e.hp = 1 if b is NightBomber else NightRules.tough
+	e.hp = NightRules.tough if b is NightShield else 1
 	e.encountered = true
+	if b is NightSniper:
+		(b as NightSniper).take(old as SniperBehavior)
+	elif b is NightDrone:
+		(b as NightDrone).take(old as DroneBehavior)
+	if not b.wakes:
+		e.senses.blind = true            # 눈과 귀를 쓰지 않는 종류다. 쓰러진 경비를 찾아내지도, 등 밑을 지켜보지도 않는다
 	if e.visual is ActorRig:
 		(e.visual as ActorRig).mind = b
 

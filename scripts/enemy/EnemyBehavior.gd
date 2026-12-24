@@ -230,8 +230,10 @@ func _walk_seek() -> void:
 	if way == 0:
 		return
 	e.dir = way
-	if not NightRules.trial and _queued(way):
-		e.senses.look_round()
+	var first: Enemy = null if NightRules.trial else _ahead(way)
+	if first != null:
+		if first.senses.look_t >= 0.0:
+			e.senses.look_round()
 		return
 	e.stairs.climbing = e.senses.seek_at.y < e.global_position.y - 8.0
 	if not e.has_ground_ahead(way) or (_walled(way) and not e.try_hop(way)):
@@ -239,13 +241,14 @@ func _walk_seek() -> void:
 		return
 	e.velocity.x = stride
 
-# 먼저 와서 둘러보는 경비가 바로 앞에 있는가. 있으면 그 뒤에 선다. 둘이 같은 자리로 가면 한 몸으로 겹쳐서, 하나를 쓰러뜨린 자리에 또 하나가 서 있다.
+# 바로 앞에 서 있는, 같이 살피러 온 경비. 먼저 와서 둘러보는 중이면 그 뒤에 서서 같이 둘러본다. 둘이 같은 자리로 가면 한 몸으로 겹쳐서,
+# 하나를 쓰러뜨린 자리에 또 하나가 서 있다. 걷다가 잠깐 멈춰 귀를 기울이는 것이면 기다렸다가 따라간다. 여럿이 줄지어 올 때 맨 앞이 멈칫한다고 뒤가 돌아가지 않는다.
 # 시험판은 처음 지은 그대로 두려고 묻지 않는다.
-func _queued(way: int) -> bool:
+func _ahead(way: int) -> Enemy:
 	for o in _standing_at(e.global_position, QUEUE_GAP):
 		if o.senses.seeking() and (o.global_position.x - e.global_position.x) * float(way) > 0.0:
-			return true
-	return false
+			return o
+	return null
 
 # 열차를 피하는 걸음. 가까운 대피 자리(e.shelter_x)로 서둘러 가서 열차가 지나갈 때까지 서 있는다.
 func walk_shelter(speed: float) -> void:

@@ -234,7 +234,7 @@ func _update_states() -> void:
 		dash_cd = float(pl.get("dash_cd"))
 		skill_cd = float(pl.get("skill_cd"))
 		charges = int(pl.get("skill_charges"))
-	var sig: String = ""
+	var sig: String = "night|" if NightRules.on else ""      # 방 도중에 어두워지면 스킬 단추가 손전등으로 바뀐다
 	for i in _buttons.size():
 		var b: Dictionary = _buttons[i]
 		var action: String = b["action"]

@@ -51,6 +51,10 @@ func calls(e: Enemy) -> bool:
 			night._say("call", "경비가 무전을 칩니다. 끝나기 전에 쓰러뜨리면 증원은 오지 않습니다.", 3.4, true, e)
 	return e == caller
 
+# 들켜서 쫓기는 동안인가. 음악이 이것을 듣는다(NightSound).
+func loud() -> bool:
+	return on
+
 func _calling() -> bool:
 	return is_instance_valid(caller) and not caller.dead and caller.senses.engaged()
 
@@ -121,12 +125,17 @@ func _hold(delta: float, p: Player) -> void:
 	if left <= 0.0:
 		_cut()
 
-func _send(way: int, p: Player) -> void:
+# 증원 하나를 화면 밖에 세운다. hunt 면 요원을 놓치지 않는다.
+func _bring(way: int, p: Player, hunt: bool) -> Enemy:
 	var at := Vector2(_way_in(way, p), night.host.GROUND_Y)
-	var e := night.host.waves._spawn_enemy(0, at, -1, -1, false, true, {"face": 1 if p.global_position.x > at.x else -1, "hunt": true}) as Enemy
+	var e := night.host.waves._spawn_enemy(0, at, -1, -1, false, true, {"face": 1 if p.global_position.x > at.x else -1, "hunt": hunt}) as Enemy
 	e.hp = NightRules.tough
 	e.reset_physics_interpolation()
 	night.enlist(e)
+	return e
+
+func _send(way: int, p: Player) -> void:
+	var e: Enemy = _bring(way, p, true)
 	e.senses.last_at = p.global_position
 	e.senses.rouse()
 	crew.append(e)

@@ -135,10 +135,10 @@ static func enemy_counts(layout: Dictionary) -> Dictionary:
 				out[str(kind)] = int(out.get(str(kind), 0)) + arr.size()
 	return out
 
-# 이 라우트에 불이 꺼진 방이 있는가(StageNight). 지도가 어두운 길임을 알려 줄 때 쓴다.
+# 이 라우트에 불이 꺼진 방이 있는가(StageNight). 지도가 어두운 길임을 알려 줄 때 쓴다. 요원이 스스로 불을 끄는 방("from")은 미리 알리지 않는다.
 static func is_dark(route_id: String) -> bool:
 	var raw: Dictionary = _layout_raw(route_id)
-	return (raw.get("segments", [raw]) as Array).any(func(layout: Dictionary) -> bool: return layout.has("night"))
+	return (raw.get("segments", [raw]) as Array).any(func(layout: Dictionary) -> bool: return layout.has("night") and not (layout["night"] as Dictionary).has("from"))
 
 # 지도에 나온 길 가운데 이 판에서 처음 만나는 불 꺼진 방. 이미 한 곳을 지나갔거나 고를 길이 하나뿐이면 없다.
 static func first_dark(pool: Array, passed: Array) -> String:

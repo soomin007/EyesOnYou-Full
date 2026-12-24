@@ -61,7 +61,7 @@ func _physics_process(_delta: float) -> void:
 		var e := n as Enemy
 		if e == null or not _seen(e):
 			continue
-		var cost: float = _cost(e.global_position + BODY, e.velocity, NightRules.SIDE)
+		var cost: float = _cost(_point(e), e.velocity, NightRules.SIDE)
 		if not is_finite(cost):
 			continue
 		cost -= (FOE_FIRST if e.senses != null and e.senses.engaged() else 0.0) + (KEEP if e == was else 0.0)
@@ -119,7 +119,9 @@ func _speed(n: Node2D) -> Vector2:
 	return (n as Enemy).velocity if n is Enemy else Vector2.ZERO
 
 func _point(n: Node2D) -> Vector2:
-	return n.global_position + (BODY if n is Enemy else Vector2(0.0, 3.0))
+	if n is Enemy:
+		return n.global_position + (Vector2.ZERO if (n as Enemy).behavior.flies else BODY)      # 드론의 자리는 발밑이 아니라 몸 가운데다
+	return n.global_position + Vector2(0.0, 3.0)
 
 # 총알이 가 닿을 때 표적이 있을 자리로 기울인 각.
 func _lean(to: Vector2, speed: Vector2) -> float:

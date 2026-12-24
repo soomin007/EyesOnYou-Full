@@ -13,6 +13,8 @@ extends StageModule
 #     "jammer": {"act", "pos"},     VEIL 을 끊는 방해 장치. 없어도 된다
 #     "crew":   [첫 만남에서 들켰을 때 달려오는 증원의 수, 둘째 만남, ...]     적지 않으면 NightRules.CREW 다
 #     "tough":  마주 보고 쏠 때 방탄조끼가 버티는 몫. 적지 않으면 3 이다. 사격 강화는 한 발에 둘을 깎는다
+#     "from":   "lever" 면 밝게 시작해서 요원이 차단기를 내린 다음부터 어두운 방이 된다. 적은 밝은 방처럼 "enemies" 에 적는다(NightBreaker)
+#     "lure":   그때 경비들이 살피러 오는 자리
 #   }
 #
 # 요원이 쓰러지면 사망 화면으로 가지 않는다. 1초 안에 그 만남의 처음에 다시 서고, 앞의 만남에서 한 일은 그대로 남는다(fall).
@@ -41,6 +43,8 @@ var aim: VeilAim = null
 var torch: NightTorch = null         # 요원의 손전등
 var marks: NightMarks = null
 var blasts: NightBlasts = null       # 자폭병이나 방패병이 있는 방에서만
+var breaker: NightBreaker = null     # 차단기를 내린 다음부터 어두워지는 방에서만
+var lead: float = LEAD
 var now: int = 0                     # 지금 만남
 var falls: int = 0                   # 쓰러진 횟수
 var clock: float = 0.0               # 방에 들어와 지난 시간. 끝 화면에 적는다
@@ -82,6 +86,12 @@ func ready_room() -> void:
 	if not host._map_data.has("night"):
 		return
 	_plan = host._map_data["night"]
+	breaker = NightBreaker.give(self, _plan)
+	if breaker == null:
+		_darken()
+
+# 이 방에 어두운 방의 규칙을 켠다.
+func _darken() -> void:
 	NightRules.begin(self)
 	NightRules.tough = int(_plan.get("tough", NightRules.TOUGH))
 	NightSound.open(get_tree())
@@ -94,6 +104,8 @@ func ready_room() -> void:
 			_told[str(key)] = true
 	for d in _plan.get("lamps", []):
 		lamps.append(NightLamp.hang(host, d))
+	if breaker != null:
+		return                       # 바닥의 줄과 어둠은 불이 꺼질 때 StageDark 가 이미 만들었다
 	_lines = host.dark._build_lines()
 	host.add_child(_lines)
 	if BakedRoom.live == null:
@@ -103,13 +115,24 @@ func ready_room() -> void:
 	else:
 		_paint("lit_box", Vector4(host._goal_pos.x, host.GROUND_Y - 74.0, 44.0, 74.0))
 
+# 황금도 엘리트도 없는 방인가. 곧 어두워질 방도 그렇다(StageWaves).
+func plain() -> bool:
+	return NightRules.on or breaker != null
+
 # 요원과 카메라와 화면 표시가 다 선 뒤에 부른다. 시험판의 방이면 참을 준다.
 func open_room() -> bool:
+	if breaker != null:
+		breaker.learn()
 	if not NightRules.on:
 		return false
 	var cam: Camera2D = host.camera
 	cam.zoom = Vector2(ZOOM, ZOOM)
 	cam.limit_bottom = int(host.GROUND_Y + (FLOOR_TOUCH if OrientationGuard.is_touch_device() else FLOOR_SHOWN))
+	_man()
+	return NightRules.trial
+
+# 요원에게 손전등과 조준을 주고 경비를 세운다.
+func _man() -> void:
 	torch = NightTorch.give(host.player, host, true)
 	aim = VeilAim.give(host.player as Player, host)
 	marks = NightMarks.new()
@@ -125,7 +148,8 @@ func open_room() -> bool:
 	_downed.resize(all.size())
 	_downed.fill(false)
 	for i in all.size():
-		_post(i)
+		if breaker == null or not breaker.keeps(i):
+			_post(i)
 	_plant()
 	skills.reset(host.player as Player)
 	_keep(host.player as Player)
@@ -133,13 +157,12 @@ func open_room() -> bool:
 		_trim_hud()
 		if Trial.live != null:
 			_told = Trial.live.heard.duplicate()
-	else:
+	elif breaker == null:
 		_say("dark", VeilDialogue.DARK_ROOM, 3.6)      # 방에 들어서며 하는 첫 말(greet)에서 이미 했으면 되풀이하지 않는다
 	_music = MUSIC_START
 	BgmPlayer.set_extra_attenuation_db(_music)
 	ActorRig.stay = true
 	tick(0.0)
-	return NightRules.trial
 
 func _exit_tree() -> void:
 	if not NightRules.on or NightRules.stage != self:
@@ -239,7 +262,7 @@ func _cut_off(p: Player) -> void:
 
 # 이 방의 경비로 받아들인다. 손전등을 쥐여 주고, 쓰러지면 몸을 남긴다. key 는 자료의 순서이고 증원이면 비운다.
 func enlist(e: Enemy, key: int = -1) -> void:
-	if not NightBlasts.is_bomber(e):      # 자폭병은 손전등이 없다
+	if e.behavior.wakes and not NightBlasts.is_bomber(e):      # 자폭병과 저격수와 드론은 손전등이 없다
 		_torches[e] = NightTorch.give(e, host, false)
 	_glow[e] = DARK_GUARD
 	e.killed.connect(func(_at: Vector2) -> void:
@@ -300,6 +323,8 @@ func tick(delta: float) -> void:
 	if not _falling:
 		alarm.tick(delta, p)
 		skills.tick(delta, p)
+		if breaker != null:
+			breaker.tick(delta)
 	if _wash != null:
 		_wash.color = WASH.lerp(Color.WHITE, alarm.glow)
 	_expose(p, delta)
@@ -455,7 +480,7 @@ func _tear(p: Player, delta: float) -> void:
 			e.queue_free()
 
 func _score(delta: float) -> void:
-	var goal: float = 0.0 if alarm.on else MUSIC_HUSH
+	var goal: float = 0.0 if alarm.loud() else MUSIC_HUSH
 	for e in living():
 		if e.senses.engaged() or e.senses.noticing():
 			goal = 0.0
@@ -480,7 +505,7 @@ func _open_door(p: Player, delta: float) -> void:
 
 func _lead_camera(p: Player, delta: float) -> void:
 	var cam: Camera2D = host.camera
-	cam.position.x = lerpf(cam.position.x, LEAD * float(p.facing), 1.0 - exp(-delta * 2.2))
+	cam.position.x = lerpf(cam.position.x, lead * float(p.facing), 1.0 - exp(-delta * 2.2))
 
 # 방의 셰이더에 등과 손전등을 알려 준다. 그림이 구워진 방에서만 쓴다.
 func _tell_shader() -> void:
@@ -608,7 +633,7 @@ func on_seen(e: Enemy) -> void:
 
 # 요원이 쓰러졌다(StageDeath). 이 방이 맡으면 참을 준다.
 func fall() -> bool:
-	if not NightRules.on:
+	if not NightRules.on and (breaker == null or not breaker.hurry()):
 		return false
 	if not _falling:
 		_falling = true
@@ -683,8 +708,10 @@ func _restart() -> void:
 		rig.rise()
 	var all: Array = _plan["guards"]
 	for i in all.size():
-		if int((all[i] as Dictionary).get("act", 0)) >= now or not _downed[i]:
+		if (int((all[i] as Dictionary).get("act", 0)) >= now or not _downed[i]) and (breaker == null or not breaker.keeps(i)):
 			_post(i)
+	if breaker != null:
+		breaker.again()
 	var hung: Array = _plan.get("lamps", [])
 	for i in hung.size():
 		if int((hung[i] as Dictionary).get("act", 0)) >= now:
@@ -706,7 +733,7 @@ func _restart() -> void:
 		marks.recall(_spot[0], _spot[1])
 	_spot = []
 	var cam: Camera2D = host.camera
-	cam.position.x = LEAD
+	cam.position.x = lead
 	cam.reset_smoothing()
 	tick(0.0)
 
@@ -869,6 +896,8 @@ func _speak(p: Player, delta: float) -> void:
 			_say("first", BACK_TURNED, 3.8, true, back)
 	if blasts != null:
 		blasts.speak()
+	if breaker != null:
+		breaker.speak(p)
 	if _hush > 0.0:
 		return
 	var one := _guards[0] as Enemy if is_instance_valid(_guards[0]) else null
@@ -877,7 +906,7 @@ func _speak(p: Player, delta: float) -> void:
 	if _hush > 0.0:
 		return
 	for e in living():
-		if e.senses.seeking() and p.global_position.distance_to(e.global_position) < 520.0 and (blasts == null or not blasts.busy()):
+		if e.senses.seeking() and p.global_position.distance_to(e.global_position) < 520.0 and (blasts == null or not blasts.busy()) and (breaker == null or breaker.heard(e)):
 			_say("seek", "경비가 소리를 듣고 살피러 옵니다. 그 자리에서 비키십시오.", 3.2)
 			return
 	if aim.target is NightLamp:

@@ -16,6 +16,8 @@ const SAY: float = 1.70
 const WAVE: float = 1250.0           # VEIL 이 훑어 나가는 빠르기(px/초)
 const HUSH_DB: float = -16.0         # 꺼진 직후의 음악
 const AFTER_DB: float = -4.0         # 그 뒤 어둠 속의 음악
+const LINE_DARK: String = "불이 꺼졌습니다. 적은 바로 앞밖에 못 봅니다. 길과 적은 제가 그려 드리겠습니다."
+const LINE_SECS: float = 4.4
 const HIDDEN_LIT: float = 0.42       # 어둠에 숨은 요원의 밝기. 드러나면 1 이 된다. 요원의 몸이 곧 숨었는지를 알려 준다
 const LINE: Shader = preload("res://assets/shaders/veil_ground.gdshader")
 
@@ -86,6 +88,13 @@ func tick(delta: float) -> void:
 	m.set_shader_parameter("wave_r", minf(LightsOut.wave_r, 100000.0))
 	_light_agent(p, delta)
 	_speak()
+	if _t >= SAY and host.night.breaker != null:
+		pass_on()
+
+# 말까지 마쳤다. 여기서부터는 어두운 방의 규칙이 이 방을 맡는다(NightBreaker).
+func pass_on() -> void:
+	_t = -1.0
+	host.night.breaker.take_over()
 
 # 요원의 밝기. 총구의 불빛에 드러나 있으면 환해지고, 다시 숨으면 어두워진다.
 func _light_agent(p: Node2D, delta: float) -> void:
@@ -98,7 +107,7 @@ func _light_agent(p: Node2D, delta: float) -> void:
 func _speak() -> void:
 	if not _said and _t >= SAY:
 		_said = true
-		host.subtitles._show_veil_subtitle("불이 꺼졌습니다. 적은 바로 앞밖에 못 봅니다. 길과 적은 제가 그려 드리겠습니다.", 4.4)
+		host.subtitles._show_veil_subtitle(LINE_DARK, LINE_SECS)
 	elif _said and not _warned and LightsOut.caught and _t >= SAY + 5.0:
 		_warned = true
 		host.subtitles._show_veil_subtitle("총구 불빛에 들켰습니다. 자리를 옮기면 적이 놓칠 겁니다.", 3.0)

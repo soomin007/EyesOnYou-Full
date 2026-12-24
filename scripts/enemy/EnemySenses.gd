@@ -162,7 +162,7 @@ func heed(at: Vector2) -> void:
 
 # 물음표가 뜨고 손전등이 켜진다. 살피는 사이에 다른 소리가 나면 그리로 간다.
 func seek(at: Vector2) -> void:
-	if e.harmless or mood == Mood.NOTICING or mood == Mood.ENGAGED:
+	if e.harmless or not e.behavior.wakes or mood == Mood.NOTICING or mood == Mood.ENGAGED:
 		return
 	var fresh: bool = mood != Mood.SEEKING
 	mood = Mood.SEEKING
