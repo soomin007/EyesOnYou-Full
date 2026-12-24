@@ -11,6 +11,7 @@ extends Node
 # FILM_ROOM(방:번호), FILM_ZOOM(배율, 기본 2), FILM_CLIP=<시작>,<끝> 도 줄 수 있다.
 # exit(달려서 출구로), exit_back(오른쪽에서), exit_drop(뛰어들어), hide(대피 칸에 숨기)는 게임의 카메라 그대로 그 둘레만 오려 찍는다.
 # 문 안과 칸 안의 원근은 카메라의 자리에 따라 달라지므로 카메라를 따로 두지 않는다. 방을 여럿 주려면 FILM_ROOM 에 쉼표로 잇는다.
+# SHOT_TOUCH=1 이면 폰의 화면으로 찍는다. 카메라가 멈춘 방의 바닥이 올라온 채로 본다.
 
 const Gait = preload("res://tools/GaitSheet.gd")
 const Lesson = preload("res://scripts/Tutorial.gd")
@@ -50,6 +51,8 @@ var _cam: Camera2D = null
 func _ready() -> void:
 	GameState.persist_blocked = true
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if OS.get_environment("SHOT_TOUCH") == "1":
+		OrientationGuard.set("_touch_cached", 1)   # 폰에서 보이는 대로(MapShots 와 같다)
 	_out = OS.get_environment("FILM_OUT")
 	if OS.get_environment("FILM_ZOOM") != "":
 		_zoom = float(OS.get_environment("FILM_ZOOM"))
