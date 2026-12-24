@@ -120,7 +120,9 @@ static func enemy_traits(entry: Variant) -> Dictionary:
 # 방 하나에 나오는 적을 종류별로 센다. 처음부터 서 있는 적과 웨이브와 매복과 어두운 방의 경비를 모두 더한다.
 static func enemy_counts(layout: Dictionary) -> Dictionary:
 	var night: Dictionary = layout.get("night", {})
-	var groups: Array = [layout.get("enemies", {}), {"patrol": night.get("guards", []), "jammer": [night["jammer"]] if night.has("jammer") else []}]
+	var groups: Array = [layout.get("enemies", {}), {"jammer": [night["jammer"]]} if night.has("jammer") else {}]
+	for g in night.get("guards", []):
+		groups.append({str((g as Dictionary).get("kind", "patrol")): [g]})
 	for key: String in ["waves", "ambushes"]:
 		for w in layout.get(key, []):
 			groups.append((w as Dictionary).get("enemies", {}))

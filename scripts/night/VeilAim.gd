@@ -3,12 +3,14 @@ extends Node2D
 
 # VEIL 의 조준. 요원은 설 자리와 쏠 때를 고르고, 총구를 어디로 기울일지는 VEIL 이 정한다.
 # 바라보는 쪽에서 고르며, 싸우는 적이 먼저이고 그다음이 가까운 적이다. 겨눌 적이 없고 싸우는 중도 아니면 등을 겨눈다.
+# 깨지는 소리에 자폭병이 달려올 등은 아직 모르는 경비보다 먼저 겨눈다(NightBlasts.baited).
 # VEIL 의 눈으로 고르므로 VEIL 이 못 보는 적은 겨누지 못하고, 남이 그려 넣은 거짓 윤곽은 진짜로 믿고 겨눈다.
 
 const TINT: Color = Color(0.50, 0.90, 1.0)
 const BACK: Color = Color(0.01, 0.04, 0.07)
 const BODY: Vector2 = Vector2(0.0, -27.0)      # 적의 발밑에서 겨누는 자리까지
 const FOE_FIRST: float = 240.0                 # 이미 싸우는 적은 이만큼 멀어도 먼저 겨눈다
+const BAIT_FIRST: float = 1000.0               # 자폭병을 부를 등은 이만큼 멀어도 먼저 겨눈다
 const KEEP: float = 30.0                       # 겨누던 것은 이만큼 멀어져도 놓지 않는다
 const SLUG: float = 6.0                        # 총알의 반 굵기에 여유를 더한 값
 
@@ -54,6 +56,7 @@ func _physics_process(_delta: float) -> void:
 		return                                   # VEIL 이 끊겼으면 총구를 돌려 줄 사람이 없다. 총알은 똑바로 나간다
 	var best: float = INF
 	var rest: Array = []                         # 겨눌 수 있는 경비 모두 [값, 경비]
+	var traps: NightBlasts = NightRules.stage.blasts if NightRules.on else null
 	for n in get_tree().get_nodes_in_group("enemy"):
 		var e := n as Enemy
 		if e == null or not _seen(e):
@@ -62,16 +65,23 @@ func _physics_process(_delta: float) -> void:
 		if not is_finite(cost):
 			continue
 		cost -= (FOE_FIRST if e.senses != null and e.senses.engaged() else 0.0) + (KEEP if e == was else 0.0)
+		cost += traps.bias(e) if traps != null else 0.0
+		if not is_finite(cost):
+			continue
 		rest.append([cost, e])
 		if cost < best:
 			best = cost
 			target = e
-	var foe: bool = target is Enemy or _foe_ahead()
+	var man: bool = target is Enemy
+	var foe: bool = (man and traps == null) or _foe_ahead()
 	for n in get_tree().get_nodes_in_group("night_lamp"):
 		var l := n as NightLamp
 		if foe or l == null or not l.lit or not LightsOut.drawn(l.global_position):
 			continue
-		var cost: float = _cost(l.global_position + Vector2(0.0, 3.0), Vector2.ZERO, NightRules.SIDE_LAMP)
+		var bait: bool = traps != null and traps.baited(l)
+		if man and not bait:
+			continue
+		var cost: float = _cost(l.global_position + Vector2(0.0, 3.0), Vector2.ZERO, NightRules.SIDE_LAMP) - (BAIT_FIRST if bait else 0.0)
 		if cost < best:
 			best = cost
 			target = l
@@ -145,6 +155,9 @@ func _process(delta: float) -> void:
 # 마주 보는 경비는 방탄조끼가 버티는 만큼, 등을 보인 경비와 등불은 한 발이다. 거짓 윤곽도 진짜로 믿고 센다.
 func _need(n: Node2D) -> int:
 	var e := n as Enemy
+	var traps: NightBlasts = NightRules.stage.blasts
+	if e != null and traps != null and traps.need(e, player.facing) >= 0:
+		return traps.need(e, player.facing)
 	return 1 if e == null or NightRules.stage.skills.armed or NightRules.fells(e, player.facing) else maxi(1, ceili(float(e.hp) / float(NightSkills.bite())))
 
 # 총구에서 표적까지의 옅은 줄과 작은 고리. 고리는 드는 총알만큼 토막이 나 있고, 한 발이면 되는 때에는 한 바퀴로 이어진다.

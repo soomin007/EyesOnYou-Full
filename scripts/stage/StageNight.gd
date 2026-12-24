@@ -8,7 +8,8 @@ extends StageModule
 #     "acts":   [{"x": 여기를 지나면 그 만남이 시작된다, "start": 쓰러지면 다시 서는 자리}],
 #     "lamps":  [{"act", "pos", "reach": 바닥에 고인 빛의 반너비, "foot": 빛이 닿는 바닥, "bare": 구운 그림에 없는 등이라 직접 그린다}],
 #     "guards": [{"act", "pos", "face", "post", "range",
-#                 "lantern": 손전등을 늘 켜고 다닌다, "unseen": VEIL 이 못 본다, "forged": 남이 그려 넣은 거짓 윤곽}],
+#                 "lantern": 손전등을 늘 켜고 다닌다, "unseen": VEIL 이 못 본다, "forged": 남이 그려 넣은 거짓 윤곽,
+#                 "kind": "bomber" 면 소리를 쫓는 자폭병, "shield" 면 방패병(NightBlasts). 적지 않으면 순찰병이다}],
 #     "jammer": {"act", "pos"},     VEIL 을 끊는 방해 장치. 없어도 된다
 #     "crew":   [첫 만남에서 들켰을 때 달려오는 증원의 수, 둘째 만남, ...]     적지 않으면 NightRules.CREW 다
 #   }
@@ -38,6 +39,7 @@ var skills: NightSkills = NightSkills.new(self)
 var aim: VeilAim = null
 var torch: NightTorch = null         # 요원의 손전등
 var marks: NightMarks = null
+var blasts: NightBlasts = null       # 자폭병이나 방패병이 있는 방에서만
 var now: int = 0                     # 지금 만남
 var falls: int = 0                   # 쓰러진 횟수
 var clock: float = 0.0               # 방에 들어와 지난 시간. 끝 화면에 적는다
@@ -81,6 +83,10 @@ func ready_room() -> void:
 	_plan = host._map_data["night"]
 	NightRules.begin(self)
 	NightSound.open(get_tree())
+	# 이야기만 보는 모드에서는 VEIL 의 시야가 무너지기 시작하는 구역이 어두운 방이다. 여기는 VEIL 이 그려 주는 선에 기대어 다니는 곳이므로 다음 구역으로 미룬다.
+	if GameState.story_mode and GameState.veil_reversal_pending:
+		GameState.veil_degraded = false
+		GameState.veil_reversal_pending = false
 	if not NightRules.trial:
 		for key in GameState.night_told:
 			_told[str(key)] = true
@@ -106,6 +112,8 @@ func open_room() -> bool:
 	aim = VeilAim.give(host.player as Player, host)
 	marks = NightMarks.new()
 	host.add_child(marks)
+	if NightBlasts.needed(_plan):
+		blasts = NightBlasts.give(host, self)
 	var over := CanvasLayer.new()
 	over.layer = 19
 	host.add_child(over)
@@ -180,10 +188,11 @@ func _post(i: int) -> void:
 	if old != null:
 		_forget(old)
 		old.queue_free()
-	var e: Enemy = _stand(0, str(i), d["pos"], bool(d.get("forged", false)),
+	var e: Enemy = _stand(NightBlasts.type_of(d), str(i), d["pos"], bool(d.get("forged", false)),
 		{"face": int(d.get("face", 0)), "post": bool(d.get("post", false)), "range": float(d.get("range", 90.0))})
 	e.roused = false
 	e.hp = NightRules.TOUGH
+	NightBlasts.recast(e)
 	_guards[i] = e
 	_downed[i] = false
 	if is_instance_valid(_bodies.get(i)):
@@ -228,7 +237,8 @@ func _cut_off(p: Player) -> void:
 
 # 이 방의 경비로 받아들인다. 손전등을 쥐여 주고, 쓰러지면 몸을 남긴다. key 는 자료의 순서이고 증원이면 비운다.
 func enlist(e: Enemy, key: int = -1) -> void:
-	_torches[e] = NightTorch.give(e, host, false)
+	if not NightBlasts.is_bomber(e):      # 자폭병은 손전등이 없다
+		_torches[e] = NightTorch.give(e, host, false)
 	_glow[e] = DARK_GUARD
 	e.killed.connect(func(_at: Vector2) -> void:
 		if key >= 0:
@@ -527,6 +537,8 @@ func prey() -> Enemy:
 	for e in near:
 		if e != _jammer and (e.senses.engaged() or e.senses.noticing()):
 			continue
+		if e.behavior is NightShield and (e.behavior as NightShield).covers(p.facing):
+			continue
 		var d: Vector2 = e.global_position - p.global_position
 		var ahead: float = d.x * float(p.facing)
 		if ahead > -8.0 and ahead <= gap and absf(d.y) <= 40.0:
@@ -579,8 +591,10 @@ func on_lamp_broken(l: NightLamp) -> void:
 	if not NightRules.trial and not _saying.is_empty() and _saying[0] == "lamp":
 		_take_back(true)             # 말한 대로 했다. 경비가 살피러 온다는 말이 제때 나오게 자리를 비운다
 
-# 마주 보고 쏜 총알을 경비의 방탄조끼가 버텼다.
-func on_held() -> void:
+# 마주 보고 쏜 총알을 경비의 방탄조끼가 버텼다. 방패병은 조끼가 아니라 방패로 막는다(NightShield).
+func on_held(e: Enemy) -> void:
+	if e.behavior is ShieldBehavior:
+		return
 	_say("plate", "방탄조끼가 앞에서 쏜 총알을 막습니다. 등 뒤에서 쏘면 한 발에 쓰러집니다.", 3.4)
 
 # 경비가 요원을 알아챘다.
@@ -745,7 +759,7 @@ const TRIES: int = 3                 # 읽을 새가 없었어도 이만큼 띄�
 const HELLO: float = 4.5             # 방에 들어서며 하는 첫 말이 떠 있는 시간(StageVeilBeats)
 const BACK_TURNED: String = "경비가 이쪽에 등을 돌리고 있습니다. 바짝 붙어서 쏘면 아무도 듣지 못합니다."
 # 한 번 배우면 다른 어두운 방에서도 그대로 쓰는 것. 들은 것을 GameState.night_told 에 적고, 판을 저장할 때 함께 저장한다.
-const LESSONS: Array[String] = ["dark", "first", "seek", "lamp", "steps", "plate", "body", "call", "alarm", "gap", "cut", "jam"]
+const LESSONS: Array[String] = ["dark", "first", "seek", "lamp", "steps", "plate", "body", "call", "alarm", "gap", "cut", "jam", "bomb", "bomb_me", "clang"]
 
 # 방에 들어서며 하는 첫 말. 처음 들어온 어두운 방이면 VEIL 이 여기서 무엇을 해 주는지도 이어서 말한다. 밝은 방이면 그대로 돌려준다.
 func greet(line: String) -> String:
@@ -820,7 +834,7 @@ func _turned_away(p: Player) -> Enemy:
 	for e in living():
 		var gap: float = (e.global_position.x - p.global_position.x) * float(p.facing)
 		if gap > 0.0 and gap < 430.0 and e.dir == p.facing and absf(e.global_position.y - p.global_position.y) < 40.0 \
-				and e.senses.mood == EnemySenses.Mood.UNAWARE and not e.has_meta("no_marker"):
+				and e.senses.mood == EnemySenses.Mood.UNAWARE and not e.has_meta("no_marker") and not e.senses.blind:
 			return e
 	return null
 
@@ -842,11 +856,16 @@ func _speak(p: Player, delta: float) -> void:
 			_say(str(q[0]), str(q[1]), float(q[2]))
 		else:
 			_unlearn(str(q[0]))
+	if not NightRules.trial and not _saying.is_empty() and _saying[0] == "first" and is_instance_valid(_saying[3]) \
+			and (_saying[3] as Enemy).senses.mood != EnemySenses.Mood.UNAWARE:
+		_take_back()                 # 등을 돌리고 있다고 말한 경비가 소리를 듣고 돌아섰다
 	# 본편의 요원은 안내를 읽고 시작하지 않으므로 첫 말이 떠 있는 채로 달려온다. 경비에게 닿기 전에 말해야 한다.
-	if not NightRules.trial and not _told.has("first") and _read() and not alarm.on and not fighting():
+	if not NightRules.trial and not _told.has("first") and _read() and not alarm.on and not fighting() and not aim.target is NightLamp:
 		var back: Enemy = _turned_away(p)
 		if back != null:
 			_say("first", BACK_TURNED, 3.8, true, back)
+	if blasts != null:
+		blasts.speak()
 	if _hush > 0.0:
 		return
 	var one := _guards[0] as Enemy if is_instance_valid(_guards[0]) else null
@@ -855,7 +874,7 @@ func _speak(p: Player, delta: float) -> void:
 	if _hush > 0.0:
 		return
 	for e in living():
-		if e.senses.seeking() and p.global_position.distance_to(e.global_position) < 520.0:
+		if e.senses.seeking() and p.global_position.distance_to(e.global_position) < 520.0 and (blasts == null or not blasts.busy()):
 			_say("seek", "경비가 소리를 듣고 살피러 옵니다. 그 자리에서 비키십시오.", 3.2)
 			return
 	if aim.target is NightLamp:
