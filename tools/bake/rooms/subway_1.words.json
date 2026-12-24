@@ -5,5 +5,7 @@
  "silo": ["SILO-7 접근 통로", 54, false, 1],
  "km140": ["K 2+140", 54, false, 1],
  "km320": ["K 2+320", 54, false, 1],
- "owner": ["ARCTURUS 발주", 54, false, 1]
+ "owner": ["ARCTURUS 발주", 54, false, 1],
+ "refuge": ["대피소", 72, false, 1],
+ "refuge_en": ["REFUGE", 54, false, 1]
 }

@@ -30,6 +30,7 @@ const PIT: float = 452.0          # 선로를 걷어 낸 자리의 바닥. 물�
 const HITHER: float = 500.0       # 앞쪽 바닥의 끝. 화면 아래로 벗어난 자리다
 const FACE: float = -15.0         # 대피 칸을 품은 기둥의 앞면(Devices.mounts)
 const HALF: float = 114.0         # 그 기둥의 반 폭
+const NOOK: float = 149.0         # 기둥에 칸을 파낸 높이. 위 끝은 문틀의 인방이 가린다
 const FILL_Y: float = -30.0
 
 const STATION: float = -176.0     # 역의 타일 벽
@@ -227,13 +228,13 @@ func _tunnel() -> void:
 	k.zone = "near"
 	var s: Dictionary = seg()
 	var fan: Rect2 = rl.ventilator(FAN.x, FAN.y, BORE, FAN.z, {"skin": s})
-	var gaps: Array = [fan, Rect2(2200.0 - 92.0, GROUND - 217.0, 184.0, 217.0)]
+	var gaps: Array = [fan, Rect2(2200.0 - 92.0, GROUND - NOOK, 184.0, NOOK)]
 	for a in ARCHES:
 		gaps.append(rl.portal(float(a[0]), GROUND, BORE, float(a[1]), LEG, 40.0, {"skin": s}))
 	rl.wall_with(MOUTH - 30.0, OPEN, CEIL + ROUND, GROUND, BORE, Kit.M.CONCRETE, s, gaps, 40.0)
 	for i in RIBS.size():
 		var e: Array = RIBS[i]
-		rl.rib(float(e[0]), CEIL, GROUND, BORE, {"half": float(e[1]), "thick": float(e[2]), "r": ROUND - float(e[2]), "z1": BORE + ROUND + 6.0, "tint": Parts.CONC_DARK * 0.8, "cap": int(e[3]), "from": FACE})
+		rl.rib(float(e[0]), CEIL, GROUND, BORE, {"half": float(e[1]), "thick": float(e[2]), "r": ROUND - float(e[2]), "z1": BORE + ROUND + 6.0, "tint": Parts.CONC_DARK * 0.8, "cap": int(e[3]), "from": FACE, "leg": float(e[1]) if i < 3 else 10.0})      # 마지막 뼈대는 대피 칸을 품은 기둥에 묻힌다
 	rl.cables(MOUTH + 40.0, 2092.0, 92.0, BORE, {"n": 4, "ends": [false, false]})
 	# 환풍기 뒤의 환기 갱. 위가 땅으로 뚫려 있어 가로등빛이 내려온다. 눈에 보이는 것은 날개 사이의 뒷벽뿐이다
 	k.zone = "mid"
@@ -254,7 +255,7 @@ func _side() -> void:
 		k.solid(Vector3(float(e[0]) - float(e[1]), 40.0, SIDE_BACK), Vector3(float(e[0]) + float(e[1]), GROUND, SIDE_BACK + 16.0), Kit.M.CONCRETE, seg(1.0), {"sides": "r"})
 	rl.cables(2180.0, 3140.0, 212.0, SIDE_BACK + 16.0, {"n": 3, "ends": [false, false]})
 	dark(Vector3(2180.0, 30.0, SIDE_BACK), Vector3(3240.0, 90.0, BORE - 40.0))
-	dark(Vector3(2180.0, 30.0, SIDE_BACK), Vector3(2190.0, GROUND, BORE - 40.0))
+	dark(Vector3(2180.0, 30.0, SIDE_BACK), Vector3(2190.0, GROUND, Devices.NICHE_BACK - 8.0))      # x 2200 의 대피 칸이 굴의 벽보다 깊어서 그 뒤에서 멈춘다
 
 # ── 홀 ────────────────────────────────────────────────────
 
@@ -286,7 +287,7 @@ func _piers() -> void:
 		_pier(float(xs[i]), float(looks[i][0]), int(looks[i][1]), looks[i][2])
 
 func _pier(x: float, back: float, mat: int, look: Dictionary) -> void:
-	var h: float = GROUND - 217.0
+	var h: float = GROUND - NOOK
 	k.mass(Vector3(x - HALF, CEIL, back), Vector3(x + HALF, GROUND, FACE), {"sides": "lr", "hollow": true})
 	k.block(Vector3(x - HALF, CEIL, back), Vector3(x - 92.0, GROUND, FACE), mat, look)
 	k.block(Vector3(x + 92.0, CEIL, back), Vector3(x + HALF, GROUND, FACE), mat, look)
@@ -355,8 +356,11 @@ func _steps(d: Array[Vector3]) -> void:
 		k.block(Vector3(s.x, s.z, -9.0), Vector3(s.y, s.z + 3.4, 6.0), Kit.M.PAINT, {"tint": Parts.STEEL * 0.6, "wear": 0.6})
 		rl.lip(s.x, s.y, s.z, 3.6, 6.4)
 		k.close()
-		for x in [s.x + 7.0, s.y - 7.0]:
-			rl.bar(Vector3(float(x), GROUND - 210.0, -8.0), Vector3(float(x), s.z + 3.0, -6.0), 1.4, 1.4, rl.DARK)
+		# 대피 칸의 인방에 매달았다. 문틀보다 바깥으로 나간 끝은 문설주에 붙인 봉이 든다
+		var post: float = float(map["cover_niches"][0 if i == 3 else 2]) + 95.5
+		for x in [s.x + 7.0, minf(s.y - 7.0, post)]:
+			p.plate(Vector3(float(x) - 4.0, GROUND - 152.0, -9.6), Vector3(float(x) + 4.0, GROUND - 144.0, -6.6), rl.DARK, 0.5)
+			rl.bar(Vector3(float(x), GROUND - 148.0, -5.6), Vector3(float(x), s.z + 3.0, -5.6), 1.4, 1.4, rl.DARK)
 	var c: Vector3 = d[5]
 	rl.stand(c.x, c.y, c.z, GROUND, -52.0, 6.4)
 	for e in [[c.x, "l"], [c.y, "r"]]:      # 발판 양 끝의 옆판. 비스듬히 볼 때 그 자리로 뒤의 벽이 비치지 않게 한다
@@ -369,7 +373,7 @@ func _exit() -> void:
 	# 대피 칸의 문턱은 저마다 선 자리의 바닥에 붙인다. 나머지 장치는 모두 마지막 바닥에 있다
 	for x in map["cover_niches"]:
 		dev.base = floors[0 if float(x) < MOUTH else (1 if float(x) < OPEN else 2)]
-		dev.niche(float(x), GROUND, float(map.get("niche_half", 90.0)))
+		dev.niche(float(x), GROUND, float(map.get("niche_half", 90.0)), {"sign": ["refuge", "refuge_en"], "wall": rl.skin(Color(0.200, 0.158, 0.134), Vector4(0.0, 0.0, 0.6, 0.45), 47).merged({"mat": Kit.M.BRICK})})
 	dev.base = floors[-1]
 	var rest: Dictionary = map.duplicate()
 	rest["cover_niches"] = []
