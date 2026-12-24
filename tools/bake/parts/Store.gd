@@ -6,7 +6,7 @@ extends "res://tools/bake/parts/Cool.gd"
 # 치수의 근거(1 m 는 32px): 도크 바닥은 마당보다 1.2 m 높아서 트레일러의 짐칸 바닥과 높이가 같다. 도크 문은 위로 곧게 올라가므로 레일이 문 높이의
 # 두 배까지 벽을 타고 오른다. 랙의 한 칸은 2.7~3 m 이고 깔판 둘이 들어간다. 스태커 크레인은 바닥의 레일 하나 위를 구르고 꼭대기는 천장의 레일이 잡아 준다.
 #
-# 붙박이 운반대는 모두 굴림대이고 늘 비어 있다. 벨트와 노란 화살표는 게임의 컨베이어에만 있다.
+# 붙박이 운반대는 모두 굴림대나 강판 활송대이고, 짐이 있어도 멈춰 있다. 벨트와 노란 화살표는 게임의 컨베이어에만 있다.
 
 const BEAM: Color = Color(0.112, 0.076, 0.056)         # 랙의 가로 빔. 바랜 녹막이 칠
 const POST: Color = Color(0.082, 0.100, 0.094)         # 랙의 기둥
@@ -218,7 +218,7 @@ func forklift(x: float, foot: float, z: float, dir: float = 1.0, o: Dictionary =
 
 # ── 붙박이 운반대 ──────────────────────────────────────────
 
-# 옆으로 뻗은 붙박이 굴림대. y 는 굴림대의 윗면이고 z0 과 z1 은 앞뒤 끝이다. 벨트가 없어 굴림대 사이가 비고, 짐이 없다.
+# 옆으로 뻗은 붙박이 굴림대. y 는 굴림대의 윗면이고 z0 과 z1 은 앞뒤 끝이다. 벨트가 없어 굴림대 사이가 빈다.
 # o: legs(다리의 x 들), foot(다리가 닿는 바닥), hang(매단 봉의 x 들), top(봉이 박힌 천장), tint, pitch(굴림대의 간격 9.6), high(틀의 높이 9), pins(앞 틀에 굴림대 축의 머리를 보일지)
 func rollers(x0: float, x1: float, y: float, z0: float, z1: float, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
@@ -740,15 +740,17 @@ func rolling(x0: float, x1: float, y: float, foot: float, z0: float = -84.0, z1:
 
 # 창 너머의 작은 사무실. 벽에 붙인 책상과 화면, 서류장, 의자가 보인다. win 은 벽에 난 창(z 는 벽의 앞면), foot 은 방의 바닥이다.
 # 눈이 창보다 높아서 창으로는 뒷벽의 아래쪽과 바닥만 보인다. 벽에 거는 것은 보이지 않으므로 짓지 않는다.
-# o: deep(벽에서 뒷벽까지 118), power(천장등의 세기 90), group, col, flip(왼쪽과 오른쪽을 바꾼다)
+# o: deep(벽에서 뒷벽까지 118), power(천장등의 세기 90), group, col, flip(왼쪽과 오른쪽을 바꾼다), left 와 right(창의 두 옆으로 방이 더 뻗은 길이 90. 따로 선 작은 집이면 집보다 넓지 않게 줄인다)
 func desk_room(win: Rect2, z: float, foot: float, o: Dictionary = {}) -> void:
 	var deep: float = float(o.get("deep", 118.0))
 	var back: float = z - deep
 	var cx: float = win.get_center().x
 	var s: float = -1.0 if bool(o.get("flip", false)) else 1.0
 	var wall: Color = Color(0.300, 0.335, 0.312)
-	k.solid(Vector3(cx - win.size.x * 0.5 - 90.0, foot - 130.0, back - 4.0), Vector3(cx + win.size.x * 0.5 + 90.0, foot, back), Kit.M.PLAIN, {"tint": wall, "takes": false})
-	k.solid(Vector3(cx - win.size.x * 0.5 - 90.0, foot - 8.0, back), Vector3(cx + win.size.x * 0.5 + 90.0, foot, z - 12.0), Kit.M.PLAIN, {"tint": Color(0.085, 0.092, 0.088), "b": Vector4(0.5, 0.0, 0.0, 0.0), "takes": false}, {"sides": "t"})
+	var x0: float = win.position.x - float(o.get("left", 90.0))
+	var x1: float = win.end.x + float(o.get("right", 90.0))
+	k.solid(Vector3(x0, foot - 130.0, back - 4.0), Vector3(x1, foot, back), Kit.M.PLAIN, {"tint": wall, "takes": false})
+	k.solid(Vector3(x0, foot - 8.0, back), Vector3(x1, foot, z - 12.0), Kit.M.PLAIN, {"tint": Color(0.085, 0.092, 0.088), "b": Vector4(0.5, 0.0, 0.0, 0.0), "takes": false}, {"sides": "t"})
 	k.card(back + 14.0)
 	# 책상과 화면 둘. 하나만 켜져 있다
 	k.block(Vector3(cx - 34.0, foot - 32.0, back + 2.0), Vector3(cx + 34.0, foot - 30.0, back + 27.0), Kit.M.PLAIN, {"tint": Color(0.135, 0.118, 0.092), "takes": false})
@@ -1036,7 +1038,7 @@ func wrapper(x: float, foot: float, z: float, dir: float = 1.0) -> void:
 		k.block(Vector3(x - 20.6, foot - 16.0 - 6.6 * float(i), z + 19.0), Vector3(x + 20.6, foot - 11.4 - 6.6 * float(i), z + 20.6), Kit.M.PLAIN, {"tint": Color(0.215, 0.235, 0.225) * (1.0 - 0.05 * float(i)), "b": Vector4(0.7, 0.0, 0.0, 0.0), "takes": false})
 	k.uncard()
 	var mx: float = x + 52.0 * dir
-	k.solid(Vector3(minf(x + 30.0 * dir, mx + 12.0 * dir), foot - 5.0, z - 15.0), Vector3(maxf(x + 30.0 * dir, mx + 12.0 * dir), foot - SOLE, z + 15.0), Kit.M.PAINT, {"tint": tint * 0.8, "wear": 0.5, "r": 0.8, "b": Vector4(0.7, 0.0, 0.0, 0.0)}, {"sides": "lrt"})
+	k.solid(Vector3(minf(x + 30.0 * dir, mx + 12.0 * dir), foot - 5.0, z - 15.0), Vector3(maxf(x + 30.0 * dir, mx + 12.0 * dir), foot - SOLE, z + 15.0), Kit.M.PLAIN, {"tint": Color(0.080, 0.092, 0.087), "r": 0.8, "b": Vector4(0.0, 0.0, 0.0, 1.0)}, {"sides": "lrt"})
 	k.solid(Vector3(mx - 6.0, foot - 92.0, z - 9.0), Vector3(mx + 6.0, foot - 5.0, z + 9.0), Kit.M.PAINT, {"tint": tint, "wear": 0.36, "r": 1.0, "b": Vector4(0.7, 0.0, 0.0, 0.0)}, {"sides": "lrt"})
 	k.card(z + 11.0)
 	p.plate(Vector3(mx - 13.0, foot - 54.0, z + 8.0), Vector3(mx + 9.0, foot - 30.0, z + 12.0), tint * 0.7, 0.5)

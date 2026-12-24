@@ -55,7 +55,7 @@ func setting() -> Dictionary:
 func zones() -> Dictionary:
 	return {
 		"end": {"scale": 2.4, "spp": 96, "fog": 0.00020, "far": 9000.0, "together": 0.011},
-		"mid": {"scale": 1.36, "spp": 80, "far": 9000.0},
+		"mid": {"scale": 1.28, "spp": 80, "far": 9000.0},
 		"near": {"scale": 1.27, "spp": 72},
 		"side": {"scale": 1.0, "spp": 72},       # 양 끝 벽의 옆면
 		"dusk": {"scale": 0.7, "spp": 72},       # 짐 뒤의 어두운 판과 뒷벽. 넓지만 거의 다 가려진다
