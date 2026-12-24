@@ -192,9 +192,10 @@ func _open_mid_gate() -> void:
 		DeviceArt.set_lamp(_mid_gate_lamp, DeviceArt.GO)
 	DeviceArt.set_lamp(_mid_gate_wire, Color(0.05, 0.05, 0.06) if host.dark.by_lever() else DeviceArt.GO)
 	if _mid_gate_visual != null and is_instance_valid(_mid_gate_visual):
+		# 막던 것은 이 순간에 사라진다. 처음에 빨리 들려야 곧장 지나가는 요원이 닫힌 문을 뚫고 가는 것처럼 보이지 않는다.
 		var tw := _mid_gate_visual.create_tween()
 		tw.tween_property(_mid_gate_visual, "position:y",
-			_mid_gate_visual.position.y - 440.0, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+			_mid_gate_visual.position.y - 440.0, 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	# 구역 표시는 역할이 끝나면 물러난다 · 남아 있으면 아직 할 일이 있는 것처럼 읽힌다.
 	if _mid_gate_zone_visual != null and is_instance_valid(_mid_gate_zone_visual):
 		_set_mid_gate_zone_count(0)

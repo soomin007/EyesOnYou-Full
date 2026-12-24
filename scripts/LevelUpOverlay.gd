@@ -78,36 +78,8 @@ static func show(host: Node, advice: Variant, on_picked: Callable, forced_picks:
 	var gap: float = 24.0 if view.x > 1200.0 else 14.0
 	var card_w: float = minf(368.0, floorf((view.x - pad * 2.0 - gap * 2.0) / 3.0))
 
-	# 멈춘 전투는 위아래로 비쳐 보이고, 가운데를 가로지르는 띠 위에서 고른다.
-	var dim := ColorRect.new()
-	dim.color = Color(UiKit.INK.r, UiKit.INK.g, UiKit.INK.b, 0.66)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.add_child(dim)
-	var band := PanelContainer.new()
-	# 폰에서는 띠가 화면을 거의 채운다. 위아래로 남는 가는 틈에 잘린 HUD 가 비치지 않게 끝까지 덮는다.
-	var fill: bool = tight or OrientationGuard.is_touch_device()
-	band.set_anchors_and_offsets_preset(Control.PRESET_HCENTER_WIDE if not fill else Control.PRESET_FULL_RECT)
-	band.grow_vertical = Control.GROW_DIRECTION_BOTH
-	if UiKit.steel():
-		# 조작반의 판. PC 에서는 네 귀퉁이의 볼트까지 보이게 양옆을 띄운다.
-		var side: float = 0.0 if fill else pad - 36.0
-		band.offset_left = side
-		band.offset_right = -side
-		band.add_theme_stylebox_override("panel", UiKit.console(pad - side, 30.0 if not tight else 18.0))
-	else:
-		var ground: StyleBoxFlat = UiKit.plate("normal", pad, 26.0 if not tight else 14.0)
-		ground.bg_color = Color(UiKit.INK.r, UiKit.INK.g, UiKit.INK.b, 0.96)
-		ground.set_corner_radius_all(0)
-		ground.border_width_left = 0
-		ground.border_width_right = 0
-		if fill:
-			ground.border_width_top = 0
-			ground.border_width_bottom = 0
-		band.add_theme_stylebox_override("panel", ground)
-	root.add_child(band)
-	var v: VBoxContainer = UiKit.column(UiKit.S5 - 4 if not tight else UiKit.S3)
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	band.add_child(v)
+	var band: PanelContainer = _band(root, tight, pad)
+	var v: VBoxContainer = band.get_child(0)
 
 	var head: HBoxContainer = UiKit.row(UiKit.S4)
 	v.add_child(head)
@@ -177,6 +149,40 @@ static func show(host: Node, advice: Variant, on_picked: Callable, forced_picks:
 	GameState.arm_focus_with_delay(layer, hb.get_child(0) as Button, GameState.INPUT_LOCKOUT_DURATION, false)
 	return layer
 
+# 멈춘 전투는 위아래로 비쳐 보이고, 가운데를 가로지르는 띠 위에서 고른다. 띠의 첫 자식이 카드를 늘어놓을 세로줄이다.
+# 어두운 방 시험판(Trial)도 이 띠에서 고른다.
+static func _band(root: Control, tight: bool, pad: float) -> PanelContainer:
+	var dim := ColorRect.new()
+	dim.color = Color(UiKit.INK.r, UiKit.INK.g, UiKit.INK.b, 0.66)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(dim)
+	var band := PanelContainer.new()
+	# 폰에서는 띠가 화면을 거의 채운다. 위아래로 남는 가는 틈에 잘린 HUD 가 비치지 않게 끝까지 덮는다.
+	var fill: bool = tight or OrientationGuard.is_touch_device()
+	band.set_anchors_and_offsets_preset(Control.PRESET_HCENTER_WIDE if not fill else Control.PRESET_FULL_RECT)
+	band.grow_vertical = Control.GROW_DIRECTION_BOTH
+	if UiKit.steel():
+		# 조작반의 판. PC 에서는 네 귀퉁이의 볼트까지 보이게 양옆을 띄운다.
+		var side: float = 0.0 if fill else pad - 36.0
+		band.offset_left = side
+		band.offset_right = -side
+		band.add_theme_stylebox_override("panel", UiKit.console(pad - side, 30.0 if not tight else 18.0))
+	else:
+		var ground: StyleBoxFlat = UiKit.plate("normal", pad, 26.0 if not tight else 14.0)
+		ground.bg_color = Color(UiKit.INK.r, UiKit.INK.g, UiKit.INK.b, 0.96)
+		ground.set_corner_radius_all(0)
+		ground.border_width_left = 0
+		ground.border_width_right = 0
+		if fill:
+			ground.border_width_top = 0
+			ground.border_width_bottom = 0
+		band.add_theme_stylebox_override("panel", ground)
+	root.add_child(band)
+	var v: VBoxContainer = UiKit.column(UiKit.S5 - 4 if not tight else UiKit.S3)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	band.add_child(v)
+	return band
+
 # 고르는 동안 HUD 와 자막을 감춘다. 띠의 가장자리에 반쯤 잘린 글이 비치지 않게 하려는 것이다.
 # 닫히면 감춘 것만 되돌린다. 원래 꺼져 있던 층은 건드리지 않는다.
 static func _hide_hud(host: Node, layer: CanvasLayer) -> void:
@@ -206,10 +212,10 @@ static func _card(skill: Dictionary, starred: bool, tight: bool, w: float, alone
 	b.custom_minimum_size = Vector2(w, 306.0 if not tight else 216.0)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if alone else Control.SIZE_EXPAND_FILL
 	b.process_mode = Node.PROCESS_MODE_ALWAYS
-	var key: String = sid
+	var key: String = str(skill.get("art", sid))
 	if overflow:
 		key = "hp" if str(skill.get("name", "")) != "추가 점수" else ""
-	var art: Control = SkillArt.view(key, family if not overflow else SkillTreeData.FAMILY_SURVIVAL, pic, tier)
+	var art: Control = _portrait(pic) if key == "veil" else SkillArt.view(key, family if not overflow else SkillTreeData.FAMILY_SURVIVAL, pic, tier)
 	if art is SkillScene:
 		# 고른 카드의 장면만 움직인다. 나머지는 멈춰 있어 글을 읽는 눈을 끌지 않는다.
 		b.focus_entered.connect((art as SkillScene).play.bind(true))
@@ -233,7 +239,8 @@ static func _card(skill: Dictionary, starred: bool, tight: bool, w: float, alone
 		fam.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		top.add_child(fam)
 	# 단계 눈금. 새 스킬이 아니라 레벨업임을 한눈에 보인다. 채운 칸은 이번에 도달할 단계, 빈 칸은 남은 상위 단계다.
-	if not overflow:
+	# 그림을 따로 정해 준 카드(NightSkills)에는 단계가 없다.
+	if not overflow and not skill.has("art"):
 		var steps: int = (SkillTreeData.find_line(sid).get("tiers", []) as Array).size()
 		var mid: HBoxContainer = UiKit.row(7)
 		mid.custom_minimum_size.y = 24.0 if not tight else 19.0
@@ -252,6 +259,19 @@ static func _card(skill: Dictionary, starred: bool, tight: bool, w: float, alone
 	# 설명이 길면 카드가 아래로 늘어난다. 나란한 세 장은 줄이 높이를 맞춰 준다.
 	UiKit.hug(b, v, v.position.y + pad, b.custom_minimum_size.y)
 	return b
+
+# VEIL 이 맡아 하는 스킬의 그림 자리. 불 꺼진 벽 앞에 VEIL 이 떠 있다.
+static func _portrait(pic: Vector2) -> Control:
+	var c := ColorRect.new()
+	c.color = UiKit.INK
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.clip_contents = true
+	var s: float = pic.y * 0.86
+	var f: Control = UiKit.face("veil", s, "calm")
+	f.position = Vector2((pic.x - s) * 0.5, pic.y * 0.08)
+	f.size = Vector2(s, s)
+	c.add_child(f)
+	return c
 
 static func _finish(layer: CanvasLayer, picked_id: String, on_picked: Callable) -> void:
 	if not is_instance_valid(layer) or layer.is_queued_for_deletion():

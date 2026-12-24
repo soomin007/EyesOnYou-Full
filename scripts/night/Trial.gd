@@ -2,14 +2,17 @@ class_name Trial
 extends CanvasLayer
 
 # 어두운 방 시험판의 시작 화면과 끝 화면(docs/design/dark_trial.md). 주소 끝에 ?try=dark 를 붙여 열었을 때만 Main 이 부른다.
-# 지금 게임의 방과 규칙과 저장 자료는 건드리지 않는다. 방의 진행은 scripts/stage/StageNight.gd 가 맡는다.
+# 지금 게임의 방과 규칙과 저장 자료는 건드리지 않는다. 방의 진행은 scripts/stage/StageNight.gd 가, 소리는 NightSound 가 맡는다.
+# 주소에 &sound=old 를 더하면(또는 EOY_SOUND=old) 본편의 소리로 들린다. 새 소리와 견줄 때 쓴다.
 
 static var live: Trial = null
+static var best: float = INF         # 이번에 게임을 켠 뒤로 가장 빨리 끝낸 시간
 
 var _seen_before: Array = []         # 시험판에 들어오기 전의 도감. 나갈 때 되돌린다
 var _blocked_before: bool = false
 var _card: Control = null
 var _filled: Callable = Callable()   # 지금 카드를 다시 짜는 함수. 창 크기가 바뀌면 부른다
+var _picks: int = 0                  # 이번 판에서 스킬을 고른 횟수
 
 static func asked() -> bool:
 	if OS.get_environment("EOY_TRY") == "dark":
@@ -41,6 +44,7 @@ static func arm() -> void:
 		GameState.add_skill(id)
 	GameState.player_max_hp = NightRules.HEARTS
 	GameState.player_hp = GameState.effective_max_hp()
+	NightSkills.forget()
 
 func _ready() -> void:
 	live = self
@@ -49,6 +53,7 @@ func _ready() -> void:
 	_seen_before = GameState.seen_enemies.duplicate()
 	_blocked_before = GameState.persist_blocked
 	GameState.persist_blocked = true
+	NightSound.open(get_tree())
 	get_viewport().size_changed.connect(func() -> void:
 		if _card != null:
 			_filled.call())
@@ -58,9 +63,14 @@ func _exit_tree() -> void:
 	if live == self:
 		live = null
 
+# 카드를 읽고 있는가. 그동안 방은 조용하다(NightSound).
+func reading() -> bool:
+	return _card != null
+
 func _enter() -> void:
 	_close()
 	arm()
+	_picks = 0
 	SceneRouter.go(get_tree(), SceneRouter.STAGE)
 	# 방이 다 서고 첫 화면이 그려진 다음에 멈춰 세우고 안내를 띄운다.
 	while get_tree().get_first_node_in_group("player") == null or not NightRules.on:
@@ -144,19 +154,89 @@ func _start() -> void:
 	_close()
 	get_tree().paused = false
 
+# ─── 스킬 고르기 ───
+
+# 만남 하나를 지났다(StageNight._step_acts). 방을 멈추고 셋 가운데 하나를 고르게 한다.
+func offer() -> void:
+	get_tree().paused = true
+	SfxPlayer.play("levelup")
+	_filled = _show_pick.bind(NightSkills.cards(_picks))
+	_filled.call()
+
+func _show_pick(cards: Array) -> void:
+	_close()
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_card = root
+	add_child(root)
+	var view: Vector2 = root.get_viewport_rect().size
+	var tight: bool = view.y < 600.0
+	var pad: float = 64.0 if view.x > 1200.0 else 30.0
+	var gap: float = 24.0 if view.x > 1200.0 else 14.0
+	var band: PanelContainer = LevelUpOverlay._band(root, tight, pad)
+	var col: VBoxContainer = band.get_child(0)
+	col.add_child(UiKit.label("스킬을 하나 고르세요", UiKit.HEAD if tight else 30, UiKit.TEXT, 1))
+	var line: HBoxContainer = UiKit.row(int(gap))
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(line)
+	var wide: float = minf(368.0, floorf((view.x - pad * 2.0 - gap * 2.0) / 3.0))
+	for c: Dictionary in cards:
+		var b: Button = LevelUpOverlay._card(c, false, tight, wide, false)
+		b.pressed.connect(_take.bind(str(c["id"])))
+		b.focus_entered.connect(SfxPlayer.play.bind("ui_focus", 0.0))
+		UiKit.hover_focus(b, GameState.INPUT_LOCKOUT_DURATION)
+		line.add_child(b)
+	UiKit.ring_focus(line.get_children(), false)
+	UiKit.enter(band)
+	UiKit.hold_clicks(root, GameState.INPUT_LOCKOUT_DURATION)
+	GameState.arm_focus_with_delay(root, line.get_child(0) as Button, GameState.INPUT_LOCKOUT_DURATION, false)
+
+func _take(id: String) -> void:
+	if _card == null:
+		return
+	SfxPlayer.play("skill_pick")
+	_picks += 1
+	NightSkills.learn(id)
+	NightRules.stage.skills.learned(id)
+	_start()
+
+# ─── 끝 화면 ───
+
 # 출구에 닿았다(StageNight.finish).
-func done(falls: int) -> void:
+func done(night: StageNight) -> void:
+	var was: float = best
+	best = minf(best, night.clock)
+	var told: Array = [night.clock, was, night.alarm.times, night.falls]
 	await get_tree().create_timer(0.7).timeout
 	get_tree().paused = true
-	_filled = _show_end.bind(falls)
-	_show_end(falls)
+	NightSkills.turn += 1                # 다시 하면 다른 묶음부터 보여 준다
+	_filled = _show_end.bind(told)
+	_filled.call()
 
-func _show_end(falls: int) -> void:
-	_open("출구에 닿았습니다", "한 번도 쓰러지지 않았습니다." if falls == 0 else "%d번 쓰러졌습니다." % falls, null,
-		[["다시 하기", _enter], ["메인 메뉴로", leave]])
+func _show_end(told: Array) -> void:
+	var sheet: VBoxContainer = UiKit.column(UiKit.S2)
+	for r: Array in [["걸린 시간", _span(told[0])], ["들킨 횟수", "%d번" % told[2]], ["쓰러진 횟수", "%d번" % told[3]],
+			["고른 스킬", NightSkills.names()]]:
+		if str(r[1]) == "":
+			continue
+		var line: HBoxContainer = UiKit.row(UiKit.S4)
+		var name_: Label = UiKit.label(str(r[0]), UiKit.BODY, UiKit.SOFT)
+		name_.custom_minimum_size.x = 128.0
+		line.add_child(name_)
+		line.add_child(UiKit.label(str(r[1]), UiKit.BODY, UiKit.TEXT, 1))
+		sheet.add_child(line)
+	var body: String = "다시 하면 다른 스킬을 고를 수 있습니다."
+	if is_finite(told[1]):
+		body = ("이번이 지금까지 중에 가장 빨랐습니다." if told[0] < told[1] else "가장 빨랐을 때는 %s였습니다." % _span(told[1])) + "\n" + body
+	_open("출구에 닿았습니다", body, sheet, [["다시 하기", _enter], ["메인 메뉴로", leave]])
+
+static func _span(secs: float) -> String:
+	var whole: int = int(secs)
+	return "%d초" % whole if whole < 60 else "%d분 %d초" % [whole / 60, whole % 60]
 
 # 시험판에서 나간다. 도감과 저장을 들어오기 전으로 되돌린다.
 func leave() -> void:
+	NightSound.close()
 	_close()
 	get_tree().paused = false
 	GameState.reset()

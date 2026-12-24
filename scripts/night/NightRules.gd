@@ -81,6 +81,7 @@ static func begin(owner: StageNight) -> void:
 	LightsOut.known = KNOWN
 	LightsOut.wave_r = 0.0
 	LightsOut.show(1.0)
+	NightSound.open(owner.get_tree())
 
 static func end() -> void:
 	on = false
@@ -88,11 +89,11 @@ static func end() -> void:
 	LightsOut.reset()
 
 # 이 총알 한 발에 쓰러지는가. from_dir 은 총알이 날아가던 쪽이다(폭발은 0).
-# 방탄조끼는 앞을 막아 준다. 방에 불이 켜져 있으면 VEIL 이 조끼의 틈을 보고 겨누므로 앞에서도 한 발이다.
+# 방탄조끼는 앞을 막아 준다. 방에 불이 켜져 있으면 VEIL 이 조끼의 틈을 보고 겨누므로 앞에서도 한 발이다. 연속 조준으로 겨눠 둔 경비도 그렇다.
 static func fells(e: Enemy, from_dir: int) -> bool:
 	if e.is_in_group("jammer"):
 		return from_dir == 0
-	return from_dir == 0 or from_dir == e.dir or (bright() and not cut_off())
+	return from_dir == 0 or from_dir == e.dir or (bright() and not cut_off()) or e.has_meta("marked")
 
 # 들켜서 방에 불이 들어와 있는가.
 static func bright() -> bool:

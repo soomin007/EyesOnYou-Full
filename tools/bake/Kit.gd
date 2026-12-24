@@ -85,8 +85,9 @@ func put(shape: int, at: Vector3, half: Vector3, mat: int, o: Dictionary = {}) -
 		q = Quaternion.from_euler(Vector3(deg_to_rad(e.x), deg_to_rad(e.y), deg_to_rad(e.z)))
 	if o.has("quat"):
 		q = o["quat"]
+	# 사슬은 고리 간격(a.x)이 0 이면 셰이더가 끝나지 않는 셈을 해서 그래픽 카드가 멈춘다.
 	_p.append({
-		"s": shape, "at": at, "h": half, "q": q, "r": float(o.get("r", 0.7)), "a": o.get("a", Vector4.ZERO), "b": o.get("b", Vector4.ZERO),
+		"s": shape, "at": at, "h": half, "q": q, "r": float(o.get("r", 0.7)), "a": o.get("a", Vector4(4.0, 0.5, 1.0, 0.0) if shape == S.CHAIN else Vector4.ZERO), "b": o.get("b", Vector4.ZERO),
 		"tint": o.get("tint", Color(0.3, 0.3, 0.3)), "wear": float(o.get("wear", 0.4)), "seed": int(o.get("seed", (hash(at) ^ (hash(half) * 31)) & 1023)),
 		"m": mat, "bits": kind, "shown": shown, "takes": bool(o.get("takes", TAKES.has(mat))),
 		"zone": zone, "sprite": sprite, "own": _own, "fold": _fold, "z": float(_depth.back()) if not _depth.is_empty() else (float((masses[_own]["hi"] as Vector3).z) if _own >= 0 else NAN),

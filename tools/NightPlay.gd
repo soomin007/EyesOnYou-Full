@@ -23,6 +23,7 @@ extends Node
 #   put X Y         그 자리로 옮겨 놓는다. 규칙 하나만 떼어 볼 때 쓴다
 #   expect 조건 0   조건이 맞지 않으면 FAIL 을 적는다. 조건은 until 과 같다
 #   casual S N      처음 하는 사람을 흉내 내어 S 초 동안 한다(_casual). N 은 주사위의 씨앗이다
+#   learn 이름      시험판의 스킬을 익힌다(NightSkills)
 #   say 글          기록에 적는다
 
 const LIMIT: float = 150.0
@@ -138,6 +139,21 @@ func _cards() -> void:
 	await _frames(40)
 	_expect("시작하는 순간에 총이 나가거나 뛰지 않는다", p.shots_fired == 0 and p.global_position.distance_to(was) < 4.0)
 	await _shoot("play")
+	p.global_position = Vector2(1420.0, 599.0)
+	_expect("만남을 지나면 스킬을 고르는 화면이 뜬다", await _wait_for(_card_up, 120) and get_tree().paused)
+	await _frames(75)
+	await _shoot("pick1")
+	await _key(KEY_ENTER)
+	_expect("고르면 바로 익히고 방이 움직인다", await _wait_for(func() -> bool: return not _card_up() and not get_tree().paused, 60) and NightSkills.has("mark"), str(NightSkills.owned))
+	await _frames(20)
+	p.global_position = Vector2(2510.0, 599.0)
+	await _wait_for(_card_up, 120)
+	await _frames(75)
+	await _shoot("pick2")
+	await _key(KEY_RIGHT)
+	await _key(KEY_ENTER)
+	_expect("둘째 만남 뒤에는 다른 셋이 나온다", await _wait_for(func() -> bool: return not _card_up(), 60) and NightSkills.has("sweep"), str(NightSkills.owned))
+	await _frames(20)
 	NightRules.stage.falls = 3
 	p.global_position = Vector2(3530.0, 599.0)
 	_expect("출구에 닿으면 끝 화면이 뜬다", await _wait_for(_card_up))
@@ -145,7 +161,8 @@ func _cards() -> void:
 	_expect("다시 하기에 초점이 있다", _chosen() == "다시 하기", _chosen())
 	await _shoot("end")
 	await _key(KEY_ENTER)
-	_expect("다시 하면 안내부터 새로 시작한다", await _wait_for(func() -> bool: return _card_up() and _chosen() == "시작하기" and NightRules.stage.falls == 0))
+	_expect("다시 하면 안내부터 새로 시작하고 스킬도 비운다", await _wait_for(func() -> bool:
+		return _card_up() and _chosen() == "시작하기" and NightRules.stage.falls == 0 and NightSkills.owned.is_empty()))
 	await _key(KEY_ENTER)
 	await _wait_for(func() -> bool: return not get_tree().paused, 60)
 	await _frames(20)
@@ -155,6 +172,7 @@ func _cards() -> void:
 	await _shoot("pause")
 	await _key(KEY_ESCAPE)
 	await _wait_for(func() -> bool: return not get_tree().paused, 60)
+	NightRules.stage.now = 2                    # 건너뛴 만남의 스킬을 고르라고 하지 않게 한다
 	_p().global_position = Vector2(3530.0, 599.0)
 	await _wait_for(_card_up)
 	await _frames(20)
@@ -281,6 +299,9 @@ func _step(w: PackedStringArray) -> void:
 		"seat":                       # seat I X Y: 그 경비를 옮겨 놓는다
 			(NightRules.stage._guards[int(w[1])] as Enemy).global_position = Vector2(float(w[2]), float(w[3]))
 			(NightRules.stage._guards[int(w[1])] as Enemy).reset_physics_interpolation()
+		"learn":
+			NightSkills.learn(w[1])
+			NightRules.stage.skills.learned(w[1])
 		"slay":                       # slay I: 그 경비를 쓰러뜨린다
 			(NightRules.stage._guards[int(w[1])] as Enemy).take_damage(9, _p().facing)
 		"trail":                      # trail I S: S 초 동안 세 박자마다 요원(-1)이나 경비의 자리를 적는다
@@ -355,8 +376,14 @@ func _casual(most: float, start: int) -> void:
 	var stuck: float = 0.0
 	var leap: float = 0.0
 	var was_aimed: bool = false
+	var picks: PackedStringArray = OS.get_environment("NIGHT_PICKS").split(",", false)
 	while spent < most and not _done:
 		var p := _p()
+		if s.owed > 0 and not picks.is_empty():       # 만남을 지날 때마다 정해 준 스킬을 하나씩 익힌다
+			s.owed -= 1
+			NightSkills.learn(picks[0])
+			s.skills.learned(picks[0])
+			picks.remove_at(0)
 		var foe: int = 0
 		var near: float = 700.0
 		var aimed: bool = false
@@ -433,6 +460,12 @@ func _true(w: PackedStringArray) -> bool:
 			return g != null and g.global_position.x < float(w[3])
 		"close":                      # close I D S: 그 경비가 D 안에 있다
 			return g != null and absf(g.global_position.x - _p().global_position.x) < float(w[3])
+		"armed":                      # 다음 한 발로 셋까지 맞힌다
+			return s.skills.armed
+		"rush":                       # 가속이 이어지고 대시가 차 있다
+			return s.skills.rush_t > 0.0 and _p().dash_cd <= 0.0
+		"shield":
+			return _p().barrier_ready
 		"floor":
 			return _p().is_on_floor()
 		"steps":                      # 계단을 딛고 섰다

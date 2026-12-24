@@ -31,7 +31,7 @@ const float EYE_UP = 190.0;               // 눈이 화면 가운데보다 높�
 uniform sampler2D body : filter_linear;
 uniform sampler2D cloud_tex : repeat_enable, filter_linear;
 uniform vec3 slab = vec3(0.0);            // 바닥판: x 윗면, y 아랫면, z 앞 끝의 깊이. 바닥 위에서 터진 빛은 이 판이 가린다
-uniform vec4 feet[12];                    // 바닥에 그림자를 드리우는 것: x 자리, y 바닥에서 뜬 높이, z 반너비, w 깊이의 반
+uniform vec4 feet[12];                    // 바닥에 그림자를 드리우는 것: x 자리, y 바닥에서 뜬 높이, z 반너비, w 깊이의 반. w 가 음수면 그만큼 뒤에 서 있는 사람이다
 uniform int feet_n = 0;
 uniform vec4 glim[4];                     // 물에 되비쳐 벽에 어른거리는 빛: xyz 물의 자리, w 번지는 거리
 uniform vec4 glim_col[4];                 // 그 빛의 색. w 가 1 이면 잔잔한 물의 그물 무늬(caustic)로 그린다
@@ -221,7 +221,7 @@ float cast(vec3 at) {
 	for (int i = 0; i < feet_n; i++) {
 		vec4 s = feet[i];
 		float soft = 11.0 + s.y * 0.34;
-		vec2 d = vec2(max(abs(at.x - s.x) - max(s.z - 9.0, 0.0), 0.0), max(abs(at.z + s.w) - s.w, 0.0)) / soft;
+		vec2 d = vec2(max(abs(at.x - s.x) - max(s.z - 9.0, 0.0), 0.0), max(abs(at.z + abs(s.w)) - (s.w < 0.0 ? 4.0 : s.w), 0.0)) / soft;
 		open *= 1.0 - 0.78 * exp(-1.6 * dot(d, d)) / (1.0 + s.y * 0.022);
 	}
 	return open;

@@ -25,6 +25,13 @@ const TRACKS: Dictionary = {
 	"ending_b":      "res://assets/bgm/Ending B.mp3",
 	"ending_c":      "res://assets/bgm/Ending C.mp3",
 	"ending_d":      "res://assets/bgm/Ending D.mp3",
+	# 어두운 방 시험판의 소리(tools/night_sound.py). NightSound 가 튼다. 여기 적어 두면 웹에서는 pck 에서 빠지고 bgm/ 에 놓인다(tools/web_files.py).
+	"night_air":     "res://assets/bgm/night/air.mp3",
+	"night_low":     "res://assets/bgm/night/low.mp3",
+	"night_pulse":   "res://assets/bgm/night/pulse.mp3",
+	"night_song":    "res://assets/bgm/night/song.mp3",
+	"night_dim":     "res://assets/bgm/night/dim.mp3",
+	"night_fx":      "res://assets/bgm/night/fx.mp3",
 }
 
 # 루프 복귀 지점(초) · confront는 0~25s가 조용한 빌드업(보스 인트로 전용)이라, 곡이 끝나고
@@ -59,6 +66,9 @@ var _tween_duck: Tween = null
 # 현재 트랙에 누적되는 추가 감쇠 dB (양수 = 감쇠 안 함, 음수 = 더 작게).
 # 맵 진행률 따라 BGM 페이드아웃 같은 점진 효과에 사용. 트랙이 바뀌면 0으로 리셋.
 var _extra_db: float = 0.0
+# 어두운 방 시험판에서 NightSound 가 곡까지 맡는 동안 참이다. 그동안 부른 곡은 틀지 않고 이름만 적어 둔다. 본편에서는 늘 거짓이다.
+var aside: bool = false
+var asked: String = ""
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -86,6 +96,9 @@ func _process(delta: float) -> void:
 
 # 트랙 전환. 같은 트랙이면 재시작하지 않음 (장면 전환 시 끊기지 않게).
 func play(track_id: String) -> void:
+	if aside:
+		asked = track_id
+		return
 	if track_id == _current_track and _players[_active_idx].playing:
 		_waiting = ""   # 받던 곡을 남겨 두면, 다 받는 순간 그 곡을 부르지 않은 화면에서 흐른다
 		set_process(false)

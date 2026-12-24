@@ -55,6 +55,14 @@ func _show_rival_subtitle(message: String, duration: float) -> void:
 	_ensure_talk()
 	_talk.say("?", message, duration, 0.35)
 
+# 하던 말을 거둔다. 말이 가리키던 것이 사라졌을 때 쓴다.
+func hush() -> void:
+	if not is_instance_valid(_talk):
+		return
+	for c in _talk.get_children():
+		if c is TalkLine and not (c as TalkLine).gone:
+			(c as TalkLine).leave(0.15)
+
 # 화면에 떠있는 모든 자막 일괄 폐기. ARCTURUS 문서 진입처럼 화면을 깨끗이 비워야
 # 하는 상황에서 호출. paused 동안 멈춘 fade-out이 outro 자막 위에 잔재로 남는 문제
 # 차단(사용자 보고).

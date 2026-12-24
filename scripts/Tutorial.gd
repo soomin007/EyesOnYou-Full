@@ -746,7 +746,12 @@ func _on_goal_reached(body: Node) -> void:
 		return
 	goal_reached = true
 	VeilFace.feel("glad", 2.4)
-	_finish_tutorial()
+	var walk: ExitWalk = ExitWalk.lead(player as Player, goal.global_position + Vector2(0.0, 60.0))
+	if not await walk.until_inside(self):
+		return
+	await get_tree().create_timer(0.35, false).timeout
+	if is_inside_tree():
+		_finish_tutorial()
 
 func _finish_tutorial() -> void:
 	GameState.tutorial_done = true

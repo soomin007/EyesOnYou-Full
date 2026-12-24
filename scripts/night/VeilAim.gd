@@ -16,6 +16,7 @@ var player: Player = null
 var target: Node2D = null:                     # 총알에 쓰러져 사라진 적이면 null 을 준다
 	get: return target if is_instance_valid(target) else null
 var angle: float = 0.0                         # 총구를 기울일 각(라디안, 아래가 양수). 표적이 없으면 0
+var also: Array[Enemy] = []                    # 이번에 쏘면 함께 맞힐 경비(NightSkills 의 연속 조준)
 var _ask: PhysicsRayQueryParameters2D = null
 var _show: float = 0.0                         # 조준점이 뜬 정도(0~1)
 var _near: float = 0.0                         # 소리 없이 쓰러뜨릴 만큼 붙은 정도(0~1)
@@ -48,9 +49,11 @@ func _physics_process(_delta: float) -> void:
 	var was: Node2D = target
 	target = null
 	angle = 0.0
+	also = []
 	if not is_instance_valid(player) or GameState.is_dead() or NightRules.cut_off():
 		return                                   # VEIL 이 끊겼으면 총구를 돌려 줄 사람이 없다. 총알은 똑바로 나간다
 	var best: float = INF
+	var rest: Array = []                         # 겨눌 수 있는 경비 모두 [값, 경비]
 	for n in get_tree().get_nodes_in_group("enemy"):
 		var e := n as Enemy
 		if e == null or not _seen(e):
@@ -59,6 +62,7 @@ func _physics_process(_delta: float) -> void:
 		if not is_finite(cost):
 			continue
 		cost -= (FOE_FIRST if e.senses != null and e.senses.engaged() else 0.0) + (KEEP if e == was else 0.0)
+		rest.append([cost, e])
 		if cost < best:
 			best = cost
 			target = e
@@ -76,6 +80,15 @@ func _physics_process(_delta: float) -> void:
 		target = close                           # 붙었으면 그 경비다. 빗나갈 일이 없으므로 다른 것을 겨누지 않는다
 	if target != null:
 		angle = _lean(_point(target), _speed(target))
+	if NightRules.on and NightRules.stage.skills.armed and target is Enemy and close == null:
+		rest.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		for r in rest:
+			if r[1] != target and also.size() < NightSkills.MARKS - 1:
+				also.append(r[1])
+
+# 이 경비에게로 총구를 돌린다. 이어서 나가는 총알이 쓴다.
+func snap(e: Enemy) -> void:
+	angle = _lean(_point(e), _speed(e))
 
 # 앞에서 싸우는 경비가 있는가. 코앞에서 총을 쏘는데 총구가 머리 위의 등을 따라가면 안 된다.
 # 그 경비를 VEIL 이 못 보는 동안에는 총을 수평으로 둔다. 뒤나 먼 데서 쫓아오는 경비라면 등을 깨고 숨을 수 있다.
@@ -132,7 +145,7 @@ func _process(delta: float) -> void:
 # 마주 보는 경비는 방탄조끼가 버티는 만큼, 등을 보인 경비와 등불은 한 발이다. 거짓 윤곽도 진짜로 믿고 센다.
 func _need(n: Node2D) -> int:
 	var e := n as Enemy
-	return 1 if e == null or NightRules.fells(e, player.facing) else maxi(1, e.hp)
+	return 1 if e == null or NightRules.stage.skills.armed or NightRules.fells(e, player.facing) else maxi(1, ceili(float(e.hp) / float(NightSkills.bite())))
 
 # 총구에서 표적까지의 옅은 줄과 작은 고리. 고리는 드는 총알만큼 토막이 나 있고, 한 발이면 되는 때에는 한 바퀴로 이어진다.
 # 소리 없이 쓰러뜨릴 만큼 붙으면 줄이 사라지고 고리가 꽉 찬 점으로 모인다.
@@ -142,13 +155,14 @@ func _draw() -> void:
 	var rig := player.visual as AgentRig
 	var from: Vector2 = (rig.muzzle_at() if rig != null else muzzle()) - _step * (1.0 - Engine.get_physics_interpolation_fraction())
 	var way: Vector2 = _dot - from
-	var far: float = way.length()
-	if far > 34.0 and _near < 1.0:
-		way /= far
-		var a: Vector2 = from + way * 12.0
-		var b: Vector2 = _dot - way * 13.0
-		draw_polyline_colors(PackedVector2Array([a, a.lerp(b, 0.5), b]),
-			PackedColorArray([Color(TINT, 0.0), Color(TINT, 0.26 * _show * (1.0 - _near)), Color(TINT, 0.42 * _show * (1.0 - _near))]), 1.1, true)
+	if way.length() > 34.0 and _near < 1.0:
+		_line(from, _dot, _show * (1.0 - _near))
+	for e in also:
+		if is_instance_valid(e):
+			_line(from, _point(e), _show * 0.8)
+			draw_circle(_point(e), 10.8, Color(BACK, 0.42 * _show), true, -1.0, true)
+			draw_arc(_point(e), 9.0, 0.0, TAU, 28, Color(TINT, 0.95 * _show), 1.9, true)
+			draw_circle(_point(e), 1.7, Color(TINT, 0.95 * _show), true, -1.0, true)
 	var r: float = lerpf(18.0, 9.0, _show)
 	var gap: float = 0.0 if _left <= 1 else 0.62
 	draw_circle(_dot, r + 1.8, Color(BACK, 0.42 * _show), true, -1.0, true)      # 빛을 받은 옷 위에서도 고리가 읽히게 뒤를 어둡게 깐다
@@ -156,3 +170,10 @@ func _draw() -> void:
 		var a: float = TAU * float(i) / float(_left) - PI * 0.5
 		draw_arc(_dot, r, a + gap * 0.5, a + TAU / float(_left) - gap * 0.5, 28, Color(TINT, 0.95 * _show), 1.9 + 0.6 * _near, true)
 	draw_circle(_dot, lerpf(1.7, 4.6, _near), Color(TINT.lerp(Color.WHITE, 0.6 * _near), 0.95 * _show), true, -1.0, true)
+
+func _line(from: Vector2, to: Vector2, shown: float) -> void:
+	var way: Vector2 = (to - from).normalized()
+	var a: Vector2 = from + way * 12.0
+	var b: Vector2 = to - way * 13.0
+	draw_polyline_colors(PackedVector2Array([a, a.lerp(b, 0.5), b]),
+		PackedColorArray([Color(TINT, 0.0), Color(TINT, 0.26 * shown), Color(TINT, 0.42 * shown)]), 1.1, true)

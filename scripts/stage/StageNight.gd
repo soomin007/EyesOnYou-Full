@@ -32,11 +32,14 @@ const WASH: Color = Color(0.30, 0.35, 0.44)     # 구운 그림이 없는 방을
 
 var lamps: Array[NightLamp] = []
 var alarm: NightAlarm = NightAlarm.new(self)
+var skills: NightSkills = NightSkills.new(self)
 var aim: VeilAim = null
 var torch: NightTorch = null         # 요원의 손전등
 var marks: NightMarks = null
 var now: int = 0                     # 지금 만남
 var falls: int = 0                   # 쓰러진 횟수
+var clock: float = 0.0               # 방에 들어와 지난 시간. 끝 화면에 적는다
+var owed: int = 0                    # 아직 고르지 않은 스킬의 수
 var hushing: bool = false            # 소리 없이 쓰러뜨리는 중. 파편이 튀지 않는다(StageWaves)
 var reach: float = NightRules.DARK_SEE    # VEIL 이 그리는 부채꼴의 지금 길이
 var door: float = 0.0                # VEIL 이 문을 연 정도(0~1)
@@ -60,6 +63,7 @@ var _music: float = MUSIC_START             # 지금 음악에서 깎는 크기(
 var _told: Dictionary = {}
 var _later: Array = []               # 앞말이 끝나기를 기다리는 말 [열쇠, 말, 초, 늦어도 이때까지]
 var _hush: float = 0.0               # 다음 말까지 비워 둘 시간
+var _about: Enemy = null             # 지금 하는 말이 가리키는 경비. 쓰러지면 그 말을 거둔다
 
 # ─── 방을 여는 일 ───
 
@@ -188,7 +192,12 @@ func enlist(e: Enemy, key: int = -1) -> void:
 			_bodies[key] = e.visual
 		else:
 			_crew_bodies.append(e.visual)
-		_forget(e))
+		_forget(e)
+		if _hush > 0.0 and _about == e:
+			host.subtitles.hush()
+			_hush = 0.3
+		if not _falling:
+			skills.felled())
 
 func _forget(e: Enemy) -> void:
 	if _torches.has(e) and is_instance_valid(_torches[e]):
@@ -219,11 +228,14 @@ func tick(delta: float) -> void:
 		return
 	var p := host.player as Player
 	_t += delta
+	if not host.goal_reached:
+		clock += delta
 	LightsOut.flash_t = maxf(0.0, LightsOut.flash_t - delta)
 	_spread_wave(p, delta)
 	_cut_off(p)
 	if not _falling:
 		alarm.tick(delta, p)
+		skills.tick(delta, p)
 	if _wash != null:
 		_wash.color = WASH.lerp(Color.WHITE, alarm.glow)
 	_expose(p, delta)
@@ -470,18 +482,32 @@ func prey() -> Enemy:
 			gap = ahead
 	return best
 
-# 붙어서 쏘았다. 소리도 불빛도 나지 않는다.
+# 붙어서 쏘았다.
 func strike() -> bool:
 	var e: Enemy = prey()
 	if e == null:
 		return false
+	silence(e)
+	return true
+
+# 소리도 불빛도 없이 쓰러뜨린다.
+func silence(e: Enemy) -> void:
 	e.set_meta("hushed", true)
 	SfxPlayer.play("hush_shot")
 	hushing = true
 	e.take_damage(99)
 	hushing = false
 	Fx.kill_hitstop(host.get_tree())
-	return true
+	if e != _jammer:
+		skills.quiet()
+
+# 몸이 이만큼 가까이 겹친 것들. 방해 장치도 든다.
+func near(span: Vector2) -> Array[Enemy]:
+	var at: Vector2 = (host.player as Node2D).global_position
+	var out: Array[Enemy] = living()
+	if is_instance_valid(_jammer) and not _jammer.dead:
+		out.append(_jammer)
+	return out.filter(func(e: Enemy) -> bool: return absf(e.global_position.x - at.x) < span.x and absf(e.global_position.y - at.y) < span.y)
 
 func flip_torch() -> void:
 	var p := host.player as Player
@@ -490,6 +516,7 @@ func flip_torch() -> void:
 
 func on_shot() -> void:
 	marks.ring(host.player.global_position + Vector2(0.0, -30.0), NightRules.HEAR_SHOT)
+	skills.shot(aim)
 
 func on_lamp_broken(l: NightLamp) -> void:
 	marks.ring(Vector2(l.global_position.x, l.foot - 20.0), NightRules.HEAR_LAMP)
@@ -550,6 +577,7 @@ func _real(secs: float) -> bool:
 # 몇째 만남(0 부터)의 처음으로 건너뛴다.
 func skip_to(act: int) -> void:
 	now = clampi(act, 0, (_plan["acts"] as Array).size() - 1)
+	owed = now
 	_restart()
 
 func _restart() -> void:
@@ -582,6 +610,7 @@ func _restart() -> void:
 			lamps[i].mend(true)
 	_plant()
 	alarm.reset()
+	skills.reset(p)
 	for n in _crew_bodies:
 		if is_instance_valid(n):
 			(n as Node).queue_free()
@@ -602,16 +631,22 @@ func _step_acts(p: Player) -> void:
 	var acts: Array = _plan["acts"]
 	while now + 1 < acts.size() and p.global_position.x >= float((acts[now + 1] as Dictionary)["x"]):
 		now += 1
+		owed += 1
 		marks.recall()
 		GameState.player_hp = GameState.effective_max_hp()       # 다시 시작하면 가득 차므로, 이어서 온 요원도 같은 몸으로 시작한다
 	if not _spot.is_empty() and not fighting():
 		_spot = []
+	# 만남을 지나면 스킬을 하나 고른다. 싸우거나 뛰는 중에 화면을 멈추지 않고, 조용해지면 띄운다.
+	if owed > 0 and Trial.live != null and not host.goal_reached and p.is_on_floor() and not alarm.on and not fighting():
+		owed -= 1
+		Trial.live.offer()
 
 # 출구에 닿았다.
 func finish() -> void:
 	(host.player as Player).clear_protect = true
+	host.stage_clear._walk_out()
 	if Trial.live != null:
-		Trial.live.done(falls)
+		Trial.live.done(self)
 
 # ─── VEIL 의 말 ───
 # 한 방에서 같은 말을 두 번 하지 않는다. 다시 시작해도 마찬가지다.
@@ -619,7 +654,7 @@ func finish() -> void:
 const STALE: float = 3.0
 
 # now 는 때를 놓치면 소용없는 말이다. 하던 말이 끝나기를 기다리지 않는다.
-func _say(key: String, line: String, secs: float, now_: bool = false) -> void:
+func _say(key: String, line: String, secs: float, now_: bool = false, about: Enemy = null) -> void:
 	if _told.has(key) or jam >= 0.5:
 		return
 	_told[key] = true
@@ -627,6 +662,7 @@ func _say(key: String, line: String, secs: float, now_: bool = false) -> void:
 		_later.append([key, line, secs, _t + STALE])
 		return
 	_hush = secs + 0.6
+	_about = about
 	host.subtitles._show_veil_subtitle(line, secs, false, now_)
 
 func _speak(p: Player, delta: float) -> void:
@@ -640,7 +676,7 @@ func _speak(p: Player, delta: float) -> void:
 		return
 	var one := _guards[0] as Enemy if is_instance_valid(_guards[0]) else null
 	if _t >= 0.7 and now == 0 and one != null and not one.dead and one.senses.mood == EnemySenses.Mood.UNAWARE and one.dir > 0:
-		_say("first", "경비가 이쪽에 등을 돌리고 있습니다. 바짝 붙어서 쏘면 아무도 듣지 못합니다.", 3.8)
+		_say("first", "경비가 이쪽에 등을 돌리고 있습니다. 바짝 붙어서 쏘면 아무도 듣지 못합니다.", 3.8, false, one)
 	if _hush > 0.0:
 		return
 	for e in living():
