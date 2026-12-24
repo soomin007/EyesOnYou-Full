@@ -55,7 +55,7 @@ func _setup_veil_mistakes() -> void:
 			entry = entry_rep
 		if entry != "":
 			# 맵 진입 첫 멘트 · 빠른 fade-in(0.12s) + 긴 표시(4.5s)로 진입 직후 바로/오래 인지되게.
-			host.subtitles._show_veil_subtitle(entry, 4.5, false, true)
+			host.subtitles._show_veil_subtitle(host.night.greet(entry), StageNight.HELLO, false, true)
 	# 막1→막2 문턱(B-4) · 런 첫 드론 맵 진입 시 VEIL 1회 반응(진입 멘트 뒤 지연).
 	_arm_drone_intro()
 	# ACT3 시야 역전 · onset은 위 진입 멘트로 소비(아래는 veil_degraded 가드로 early-return되는 fallback).

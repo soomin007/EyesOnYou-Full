@@ -85,6 +85,7 @@ func _hang_up() -> void:
 	calling = false
 	caller = null
 	call_t = 0.0
+	night.drop("call")
 
 func _raise(p: Player) -> void:
 	_hang_up()
@@ -92,7 +93,7 @@ func _raise(p: Player) -> void:
 	times += 1
 	left = NightSkills.alarm_secs()
 	_due = []
-	for i in NightRules.CREW[mini(night.now, NightRules.CREW.size() - 1)]:
+	for i in night.crew_size():
 		var seat: int = i % WAVE.size()
 		_due.append([FIRST + EVERY * float(i / WAVE.size()) + STEP * float(seat), WAVE[seat]])
 	for e in night.living():
