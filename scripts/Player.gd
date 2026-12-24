@@ -110,8 +110,8 @@ var slot: Vector2 = OPEN                 # 벽의 구멍으로 보이는 가로�
 var lit_by: Color = Color.WHITE          # 들어가 있는 곳의 등이 몸을 물들이는 색
 var shade: GroundShadow = null           # 발밑의 그림자. Stage 가 넣어 준다
 var leaving: ExitWalk = null             # 출구로 걸어 나가는 중. 몸을 이것에 맡긴다
-const BAY_DEEP: float = 84.0             # 대피 칸에 들어서면 이만큼 뒤에 선다. 등이 칸의 뒷벽에 닿는 자리다
-const BAY_FRONT: float = 15.0            # 칸을 뚫은 벽의 앞면
+const BAY_DEEP: float = 102.0            # 대피 칸에 들어서면 이만큼 뒤에 선다. 뒷벽에서 24 앞이다(tools/bake/Devices.gd 의 NICHE_FEET)
+const BAY_FRAME: Vector2 = Vector2(9.0, 30.0)      # 칸을 두른 문틀의 앞면과 뒷면이 있는 깊이(NICHE_FRONT, NICHE_REAR)
 var bay: Vector2 = Vector2.ZERO          # 지금 들어설 수 있는 대피 칸: x 가운데, y 반너비
 var _bay_k: float = 0.0                  # 칸 속으로 들어선 정도(0~1)
 var _bay_dx: float = 0.0                 # 칸의 가장자리에서 들어서면 옆벽에 몸이 박히지 않게 옆으로 비킨다
@@ -360,7 +360,7 @@ func _step_back(delta: float) -> void:
 	if hiding:
 		_bay_dx = clampf(off, 26.0 - bay.y, bay.y - 26.0) - off
 	var from: Vector2 = Depth.eye(self)
-	slot = Depth.gap(bay.x - bay.y, bay.x + bay.y, BAY_FRONT, BAY_FRONT, from) if inward > BAY_FRONT else OPEN
+	slot = Depth.gap(bay.x - bay.y, bay.x + bay.y, BAY_FRAME.x, BAY_FRAME.y, from) if inward > BAY_FRAME.x else OPEN
 
 # 회복 조각 네 개를 체력 한 칸으로 바꾼다. 맞은 뒤의 무적이 끝날 때까지는 기다린다.
 # 맞은 순간에 채우면 맞은 줄도 모르고 지나간다.
