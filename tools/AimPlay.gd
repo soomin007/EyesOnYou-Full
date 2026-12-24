@@ -10,6 +10,7 @@ extends Node
 #               level    같은 사람이 조준을 끄고 한다. 총알이 똑바로만 나가므로 적과 높이를 맞춰 뛴다
 #               rules    규칙을 하나씩 떼어 본다
 #               cards    첫 화면(Main)에서 시작 카드, 세 방, 끝 카드, 나가기까지 지나가 본다. EOY_TRY=aim 과 함께 준다
+#               quit     놀이 중에 멈춤 메뉴에서 바로 나가 본다. EOY_TRY=aim 과 함께 준다
 #   AIM_SEED    봇이 고르는 스킬과 망설이는 정도를 바꾸는 씨앗
 #   AIM_ROOM    1, 2, 3 이면 그 방 하나만 한다
 #   AIM_FLIP    프레임. 그때 조준을 켜고 끈다(화면을 찍을 때)
@@ -84,6 +85,8 @@ func _ready() -> void:
 			_rules.call_deferred()
 		"cards":
 			_cards.call_deferred()
+		"quit":
+			_quit.call_deferred()
 		_:
 			_play.call_deferred()
 
@@ -891,6 +894,25 @@ func _cards() -> void:
 	await _key(KEY_LEFT)
 	_expect("왼쪽으로 한 번이면 나가기다", _chosen() == "나가기", _chosen())
 	await _key(KEY_ENTER)
+	await _left()
+
+func _quit() -> void:
+	GameState.seen_enemies = ["patrol"]
+	GameState.persist_blocked = false
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	await _until(_card_up, 900)
+	await _frames(30)
+	await _key(KEY_ENTER)
+	await _until(func() -> bool: return not get_tree().paused, 60)
+	await _frames(40)
+	await _key(KEY_ESCAPE)
+	_expect("놀이 중에 멈춤 메뉴가 열린다", await _until(func() -> bool: return get_tree().paused, 60))
+	await _frames(20)
+	_a().host._on_pause_to_title()
+	await _left()
+
+# 나간 뒤에 본편이 들어오기 전 그대로인가.
+func _left() -> void:
 	var title: bool = await _until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.scene_file_path == SceneRouter.TITLE, 900)
 	await _frames(40)
 	_expect("메인 메뉴로 나간다", title and Trial.live == null and AimStage.live == null and not get_tree().paused)

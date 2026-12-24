@@ -3,7 +3,7 @@
     python tools/aim_play.py check [--runs 8]                     규칙을 하나씩 떼어 보고, 카드를 지나가 보고, 사람 다섯을 여러 판씩 견준다
     python tools/aim_play.py skills [--runs 4]                    스킬마다 조준을 켰을 때와 껐을 때를 견준다
     python tools/aim_play.py plain [--runs 8]                     적을 본편 그대로 둔 방과 늘린 방에서 조준을 켰을 때와 껐을 때를 견준다
-    python tools/aim_play.py log walker|dodger|novice|camper|level|rules|cards [--seed 1] [--room 2] [--talk]      그림 없이 한 판. 무슨 일이 있었는지 적는다
+    python tools/aim_play.py log walker|dodger|novice|camper|level|rules|cards|quit [--seed 1] [--room 2] [--talk]      그림 없이 한 판. 무슨 일이 있었는지 적는다
     python tools/aim_play.py pics <폴더> dodger|level|cards [--room 2] [--film 0,600,30] [--flip 300] [--touch] [--crop 640x400] [--sheet 묶음.jpg]
 """
 from __future__ import annotations
@@ -35,7 +35,7 @@ def _go(mode: str, a: argparse.Namespace, seed: int = 1, out: Path | None = None
                                           "AIM_OUT": str(out.resolve()).replace("\\", "/") if out else ""})
             if getattr(a, "touch", False):
                 env["SHOT_TOUCH"] = "1"
-            if mode == "cards":
+            if mode in ("cards", "quit"):
                 env["EOY_TRY"] = "aim"
             if out is None:
                 rc, log = run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "--fixed-fps", "60", SCENE], env, a.timeout)
@@ -80,7 +80,7 @@ def _rows(log: str) -> list[dict]:
 
 
 def _check(a: argparse.Namespace) -> int:
-    jobs = [("rules", 1), ("cards", 1)] if a.room == 0 else []
+    jobs = [("rules", 1), ("cards", 1), ("quit", 1)] if a.room == 0 else []
     jobs += [(k, s) for k in PEOPLE for s in range(1, a.runs + 1)]
     with ThreadPoolExecutor(5) as ex:
         logs = list(ex.map(lambda j: _go(j[0], a, j[1])[1], jobs))
@@ -92,7 +92,7 @@ def _check(a: argparse.Namespace) -> int:
     for (mode, seed), log in zip(jobs, logs):
         broken = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "ERROR: 미리" in ln]
         good = "[AIM] DONE" in log and not broken
-        if mode in ("rules", "cards"):
+        if mode in ("rules", "cards", "quit"):
             for ln in log.splitlines():
                 if "[AIM] PASS" in ln or "[AIM] FAIL" in ln:
                     print(ln.split("[AIM] ", 1)[1].rstrip())
