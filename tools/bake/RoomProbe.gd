@@ -5,6 +5,8 @@ extends Node
 # 방 하나에 파일 둘이 나온다. <방>.raw 는 640x360 RGB 사진을 이어 붙인 것, <방>.json 은 월드 크기와 카메라 자리들이다.
 
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
+const LESSON: String = "route_training"                       # 훈련장. 라우트가 아니라 튜토리얼 화면이 스스로 짓는 방이다(MapShots 와 같은 이름)
+const LESSON_SCENE: String = "res://scenes/tutorial.tscn"
 const STEP := Vector2(256.0, 192.0)
 
 func _ready() -> void:
@@ -26,6 +28,8 @@ func _run() -> void:
 			if n % int(shard[1]) == int(shard[0]):
 				await _probe(route, rid, seg)
 			n += 1
+	if (only.is_empty() or only.has(LESSON)) and n % int(shard[1]) == int(shard[0]):
+		await _probe({}, LESSON, 0)
 	print("[PROBE] DONE %.1f초" % (float(Time.get_ticks_msec() - t0) / 1000.0))
 	get_tree().quit()
 
@@ -34,14 +38,15 @@ func _probe(route: Dictionary, rid: String, seg: int) -> void:
 	GameState.player_level = 99
 	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.current_stage = 1
-	for s in 15:
-		if RouteData._stage_in_range(route, s):
-			GameState.current_stage = s
-			break
-	GameState.record_route_choice(route, "")
+	if rid != LESSON:
+		for s in 15:
+			if RouteData._stage_in_range(route, s):
+				GameState.current_stage = s
+				break
+		GameState.record_route_choice(route, "")
 	GameState.current_segment = seg
 	seed(20261223)
-	var stage: Node = (load(STAGE_SCENE) as PackedScene).instantiate()
+	var stage: Node = (load(LESSON_SCENE if rid == LESSON else STAGE_SCENE) as PackedScene).instantiate()
 	add_child(stage)
 	for i in 10:
 		await get_tree().physics_frame
@@ -55,6 +60,8 @@ func _probe(route: Dictionary, rid: String, seg: int) -> void:
 				(a as CanvasItem).visible = false
 	var src: Camera2D = stage.get("camera") as Camera2D
 	var world: Vector2 = stage.get("_world_size") if stage.get("_world_size") is Vector2 else Vector2(1280.0, 720.0)
+	if rid == LESSON:
+		world = Vector2(float(src.limit_right), 720.0)
 	var zoom: float = src.zoom.x if src != null else 1.0
 	var half: Vector2 = Vector2(640.0, 360.0) / zoom
 	var lo: Vector2 = half

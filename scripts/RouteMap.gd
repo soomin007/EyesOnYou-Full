@@ -67,6 +67,8 @@ var _reveal: bool = false
 # ESC 일시정지 메뉴, Stage와 동일 패턴(계속/스킬트리/설정/처음으로).
 var pause_overlay: CanvasLayer = null
 var settings_overlay: Control = null
+var _lit_at: int = -1               # 지금 떠 있는 설명으로 바뀐 프레임
+var _down_at: int = -1              # 손가락이 닿은 프레임. 손가락으로 누르는 동안에만 0 이상이다
 var _leaving: bool = false          # 길을 골랐다. 장면이 바뀌기 전에 한 번 더 눌러도 두 번 적지 않는다
 
 func _ready() -> void:
@@ -443,6 +445,8 @@ func _tint_hint(keys: Color, say: Color) -> void:
 	_hint.queue_redraw()
 
 func _on_focus(idx: int) -> void:
+	if idx != hovered_idx:
+		_lit_at = Engine.get_process_frames()
 	hovered_idx = idx
 	RoomPages.want(RoomPages.needs(str((pool[idx] as Dictionary).get("id", "")), 0))   # 고를지도 모르는 방의 그림을 미리 받는다(웹)
 	_refresh()
@@ -454,13 +458,20 @@ func _refresh() -> void:
 		(buttons[i] as MapPieces.Spot).set_lit(i == hovered_idx)
 		art.light(str((pool[i] as Dictionary).get("id", "")), "on" if i == hovered_idx else "open")
 		(lines.ways[i] as Dictionary)["on"] = i == hovered_idx
-	_fill_panel(UiKit.read_size(_tight()))
-	# 글이 유난히 길어 판을 넘치면 설명만 한 단계 줄인다.
-	var room: float = panel.custom_minimum_size.y - (36.0 if not _tight() else 24.0)
-	if detail.get_combined_minimum_size().y > room and not _tight():
-		_fill_panel(UiKit.NOTE)
+	# 글이 유난히 길어 판을 넘치면 글자를 한 단계 줄이고, 그래도 넘치면 줄 사이를 좁히고, 마지막에는 위험도의 풀이를 뺀다
+	# (고위험이라는 말은 남는다). 폰은 단추가 하나 더 있어 넘치기 쉽다.
+	var gap: int = UiKit.S2 + 2 if not _tight() else 6
+	for way in [[UiKit.read_size(_tight()), gap, true], [UiKit.NOTE, gap, true], [UiKit.NOTE, 2, true], [UiKit.NOTE, 2, false]]:
+		var w: Array = way
+		_fill_panel(int(w[0]), int(w[1]), bool(w[2]))
+		if detail.get_combined_minimum_size().y <= _panel_room():
+			break
 
-func _fill_panel(fs: int) -> void:
+# 설명 판에서 글과 단추가 쓸 수 있는 높이.
+func _panel_room() -> float:
+	return panel.custom_minimum_size.y - (36.0 if not _tight() else 24.0)
+
+func _fill_panel(fs: int, gap: int, full: bool) -> void:
 	if detail != null:
 		panel.remove_child(detail)
 		detail.queue_free()
@@ -468,7 +479,7 @@ func _fill_panel(fs: int) -> void:
 	var w: float = panel.custom_minimum_size.x - (40.0 if not tight else 28.0)
 	var route: Dictionary = pool[hovered_idx]
 	var hidden: bool = bool(route.get("hidden", false))
-	detail = UiKit.column(UiKit.S2 + 2 if not tight else 6)
+	detail = UiKit.column(gap)
 	panel.add_child(detail)
 	detail.add_child(UiKit.label(UiKit.plain(str(route.get("name", "?"))), UiKit.HEAD if not tight else UiKit.BODY, UiKit.TEXT, 1))
 	# 맵 소개(존재 이유), 이 장소가 *무엇인가*. veil_comment(전술 "어떻게")와 다른 축이라 중복 아님.
@@ -486,7 +497,7 @@ func _fill_panel(fs: int) -> void:
 		if risk >= 3:
 			r1.add_child(UiKit.label("고위험", UiKit.read_size(tight), UiKit.DANGER, 1))
 	detail.add_child(r1)
-	if risk >= 3 and not hidden:
+	if risk >= 3 and not hidden and full:
 		detail.add_child(_say(UiKit.break_sentence("적이 더 자주 쏩니다. 대신 경험치를 더 받습니다.", fs, w), fs, UiKit.SOFT, w))
 	# 보상 축 개편(2026-08-19): 양 게이지 대신 종류 라벨과 효과 설명. 클리어 경험치는 위험도가 담당.
 	# 마지막 탈출로는 보상이 없어 줄을 두지 않는다.
@@ -517,6 +528,11 @@ func _fill_panel(fs: int) -> void:
 	detail.add_child(push)
 	detail.add_child(UiKit.divider())
 	_add_voices(route, UiKit.read_size(tight) if fs != UiKit.NOTE else fs, w)
+	if OrientationGuard.is_touch_device():
+		var go: Button = UiKit.button("이 길로 가기", UiKit.NORMAL, UiKit.BODY, w)
+		go.focus_mode = Control.FOCUS_NONE
+		go.pressed.connect(func() -> void: _on_button_pressed(hovered_idx))
+		detail.add_child(go)
 
 func _head(body: String, tight: bool) -> Label:
 	var l: Label = UiKit.label(body, UiKit.read_size(tight), UiKit.TEXT, 1)
@@ -630,6 +646,13 @@ func _input(event: InputEvent) -> void:
 	# 일시정지 중엔 SPACE 소비 안 함, 일시정지 메뉴 버튼의 ui_accept(SPACE)를 막지 않게.
 	if pause_overlay != null:
 		return
+	# 폰에는 갖다 대 보는 일이 없어서 누르는 순간 들어가 버리면 다른 길의 설명을 읽을 수 없다. 처음 누르면 설명만 띄우고,
+	# 설명이 떠 있는 길을 다시 누르거나 판의 단추를 누르면 들어간다. 이 함수보다 먼저 설명이 바뀌기도 하므로 프레임으로 견준다.
+	if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
+		if event.pressed:
+			_down_at = Engine.get_process_frames()
+		else:
+			set_deferred("_down_at", -1)
 	# 스페이스(점프 키)로는 맵 확정 금지, 플레이 중 점프 습관 탓에 맵이 뜨자마자 의도치 않게
 	# 카드가 선택돼버리는 것 방지(사용자). _input은 GUI, _unhandled_input보다 먼저 처리되므로
 	# 여기서 소비하면 버튼의 ui_accept도 막힌다. 다른 점프 키(Z, W, 위쪽 화살표)는 _unhandled_input 이 막는다.
@@ -707,7 +730,7 @@ func _on_pause_to_title() -> void:
 	SceneRouter.go(get_tree(), SceneRouter.TITLE)
 
 func _on_button_pressed(idx: int) -> void:
-	if idx < 0 or idx >= pool.size() or _leaving:
+	if idx < 0 or idx >= pool.size() or _leaving or (_down_at >= 0 and _lit_at >= _down_at):
 		return
 	_leaving = true
 	var route: Dictionary = pool[idx]

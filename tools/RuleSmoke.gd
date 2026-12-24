@@ -94,7 +94,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save", "demo_save", "fullscreen_switch",
-	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide"]
+	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2068,6 +2068,113 @@ func _map_hands_case() -> void:
 	get_tree().current_scene.queue_free()
 	RunStore.path = RunStore.RUN_PATH
 	await get_tree().process_frame
+
+# 폰의 지도. 처음 누르면 그 길의 설명만 뜨고, 한 번 더 누르거나 판의 단추를 누르면 들어간다. 단추까지 넣은 설명 판이
+# 어느 길에서도 어느 말에서도 넘치지 않는지 함께 잰다.
+func _map_finger_case() -> void:
+	RunStore.path = SMOKE_RUN
+	get_tree().current_scene = null
+	var was: int = OrientationGuard.get("_touch_cached")
+	OrientationGuard.set("_touch_cached", 1)
+	get_window().size = Vector2i(1280, 720)
+	var map: Node = await _open_map(1)
+	await get_tree().create_timer(1.2).timeout
+	var spots: Array = map.get("buttons")
+	var other: int = (int(map.get("hovered_idx")) + 1) % spots.size()
+	await _finger((spots[other] as Control).get_global_rect().get_center())
+	_check("처음 누르면 설명만 뜬다", GameState.route_history.is_empty() and int(map.get("hovered_idx")) == other)
+	await _finger((spots[other] as Control).get_global_rect().get_center())
+	_check("한 번 더 누르면 그 길로 들어간다", GameState.route_history.size() == 1, str(GameState.route_history))
+	map = await _open_map(1)
+	await get_tree().create_timer(1.2).timeout
+	var go: Button = (map.get("detail") as Control).get_child(-1) as Button
+	_check("설명 판의 맨 아래에 들어가는 단추가 있다", go != null and (map.get("panel") as Control).get_global_rect().encloses(go.get_global_rect()))
+	await _finger(go.get_global_rect().get_center())
+	_check("그 단추로도 들어간다", GameState.route_history.size() == 1, str(GameState.route_history))
+	for hand in [1, 0]:
+		OrientationGuard.set("_touch_cached", hand)
+		map = await _open_map(1)
+		var over: Array = []
+		for row in Loc.ready_langs():
+			var code: String = str((row as Array)[0])
+			Loc.use(code)
+			map.set("pool", RouteData.ALL_ROUTES)
+			for i in RouteData.ALL_ROUTES.size():
+				var id: String = str((RouteData.ALL_ROUTES[i] as Dictionary).get("id", ""))
+				map.set("hovered_idx", i)
+				for lured in [false, true]:
+					map.set("recommended_id", "" if lured else id)
+					map.set("rival_rec_id", id if lured else "")
+					map.set("rival_rec_line", "이번에는 거짓말이 아닙니다. 정말입니다." if lured else "")
+					map.call("_refresh")
+					var more: float = (map.get("detail") as Control).get_combined_minimum_size().y - float(map.call("_panel_room"))
+					if more > 0.5:
+						over.append("%s %s%s +%d" % [code, id, " 유인" if lured else "", int(more)])
+		Loc.use("ko")
+		_check("설명 판이 어느 말에서도 넘치지 않는다(%s)" % ("폰" if hand == 1 else "컴퓨터"), over.is_empty(), "%d곳 %s" % [over.size(), ", ".join(over.slice(0, 8))])
+	OrientationGuard.set("_touch_cached", was)
+	get_tree().current_scene.queue_free()
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+
+# 폰의 단추 자리. 옆으로 긴 방에서 바닥에 선 적을 가리지 않는지, 서로 겹치거나 화면 밖으로 나가지 않는지, 엄지가
+# 조금 빗나가도 눌리는지, 그리고 뒤에 적이 선 단추만 옅어지는지 본다.
+func _pad_place_case() -> void:
+	var was: int = OrientationGuard.get("_touch_cached")
+	OrientationGuard.set("_touch_cached", 1)
+	get_window().size = Vector2i(1280, 720)
+	var stage: Node = await _boot("route_back_alley", 0)
+	var pad: TouchControls = null
+	for c in stage.get_children():
+		if c is TouchControls:
+			pad = c
+	var pl: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+	await get_tree().create_timer(1.0).timeout
+	var feet: float = pl.get_global_transform_with_canvas().origin.y
+	for size in [Vector2(1280.0, 720.0), Vector2(1557.0, 720.0), Vector2(1680.0, 720.0), Vector2(1280.0, 960.0)]:
+		pad.call("_layout", size)
+		var bad: Array = []
+		var all: Array = pad._buttons
+		for i in all.size():
+			var b: Dictionary = all[i]
+			var at: Vector2 = b["center"]
+			var r: float = b["radius"]
+			if not Rect2(Vector2.ZERO, size).encloses(Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0)):
+				bad.append("%s 화면 밖" % b["action"])
+			if str(b["action"]) != "pause" and at.y - r < size.y - 720.0 + feet - 12.0:
+				bad.append("%s 바닥보다 %d 위" % [b["action"], int(size.y - 720.0 + feet - at.y + r)])
+			if int(pad.call("_button_at", at)) != i and bool(b.get("en", true)):
+				bad.append("%s 가 안 눌림" % b["action"])
+			for k in range(i + 1, all.size()):
+				var o: Dictionary = all[k]
+				if at.distance_to(o["center"]) < r + float(o["radius"]) + 6.0:
+					bad.append("%s 와 %s 가 겹침" % [b["action"], o["action"]])
+		_check("단추 자리가 바르다(%d x %d)" % [int(size.x), int(size.y)], bad.is_empty(), ", ".join(bad))
+	pad.call("_layout", Vector2(1280.0, 720.0))
+	var shot: int = 3
+	var by: Vector2 = (pad._buttons[shot] as Dictionary)["center"] + Vector2(0.0, float((pad._buttons[shot] as Dictionary)["radius"]) + 24.0)
+	_check("엄지가 24 빗나가도 사격이 눌린다", int(pad.call("_button_at", by)) == shot)
+	_check("좌우 단추 사이는 쉬는 자리다", int(pad.call("_button_at", ((pad._buttons[0] as Dictionary)["center"] + (pad._buttons[1] as Dictionary)["center"]) * 0.5)) == -1)
+	var foe := Node2D.new()
+	foe.add_to_group("enemy")
+	stage.add_child(foe)
+	foe.global_position = get_viewport().get_canvas_transform().affine_inverse() * ((pad._buttons[shot] as Dictionary)["center"] as Vector2)
+	for i in 30:
+		pad.call("_peek", 0.02)
+	_check("뒤에 적이 선 단추만 옅어진다", is_equal_approx(float((pad._buttons[shot] as Dictionary)["thin"]), 1.0) and is_zero_approx(float((pad._buttons[0] as Dictionary)["thin"])))
+	OrientationGuard.set("_touch_cached", was)
+	stage.queue_free()
+	await get_tree().process_frame
+
+# 손가락으로 한 번 두드린다. 엔진이 마우스 누름을 함께 만들어 보낸다.
+func _finger(at: Vector2) -> void:
+	for down in [true, false]:
+		var f := InputEventScreenTouch.new()
+		f.position = get_viewport().get_final_transform() * at
+		f.pressed = down
+		Input.parse_input_event(f)
+		await get_tree().process_frame
+		await get_tree().process_frame
 
 func _open_map(stage_idx: int = 0) -> Node:
 	GameState.start_main_game()

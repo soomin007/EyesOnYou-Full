@@ -128,17 +128,18 @@ const ACT_ENTRY_BY_BAND: Dictionary = {
 # 오프닝의 "덮어쓰기됨", 첫 완주 스팅어(Credits)와 짝. 다회차에도 같은 문서(매번 같은 계약).
 const INTRO_CONTRACT: String = "ARCTURUS 작전 수임 기록\n의뢰인: 익명. 신원 확인 생략.\n대상: 외곽 민간 연구시설 SILO-7\n회수물: 데이터 드라이브 1점. 내용 열람 금지.\n제7조: 본 작전의 현장 기록은 종료와 동시에 덮어쓴다."
 
-# 첫 임무 시작 화면 · Briefing.gd가 stage 0 진입 시 한 번만 표시.
-# 한 화면에 임무명·목표·VEIL 동행을 같이 통보 · 이전엔 라인이 4개로 쪼개져
-# 사용자가 무슨 내용인지 못 읽고 그냥 ENTER로 넘기던 문제(사용자 보고).
-const INTRO_SYSTEM: String = "임무: 보안 시설 SILO-7 침투\n목표: 심장부의 데이터 드라이브 회수 후 탈출\n도면 없음. 사전 정보 없음.\n현장 지원 AI: VEIL\n작전명: PALIMPSEST"
+# 처음 하는 판의 의뢰서. 작전명과 지원 AI 까지 한 장에 적는다. 목표를 의뢰서와 시스템 화면과 VEIL 이 세 번 내리 말해서,
+# 다 읽는 사람은 첫 방에 들어서기까지 1분 넘게 움직이지 못했다.
+const INTRO_CONTRACT_FIRST: String = "ARCTURUS 작전 수임 기록\n작전명: PALIMPSEST\n의뢰인: 익명. 신원 확인 생략.\n대상: 외곽 민간 연구시설 SILO-7\n도면 없음. 사전 정보 없음.\n회수물: 데이터 드라이브 1점. 내용 열람 금지.\n현장 지원 AI: VEIL\n제7조: 본 작전의 현장 기록은 종료와 동시에 덮어쓴다."
 
-# 시스템 텍스트 직후 VEIL 첫 마디. 두 화면으로 분리 · ① 교신/시야 분담, ② 목표·교전선택·진입.
+# 의뢰서 직후 VEIL 첫 마디. 두 화면으로 분리 · ① 교신/시야 분담, ② 목표·교전선택·진입.
+# 튜토리얼에서 이미 인사를 나눈 사람에게는 ② 만 하고, ① 의 나머지는 첫 방에서 걸을 때 무전으로 한다(INTRO_RADIO).
 # (한 화면에 다 넣으면 줄 수가 늘어 우측 MissionVisual 목표 아이콘과 겹침 · 2026-06-23 피드백.) trust 0이라 COLD 고정.
 const INTRO_VEIL: Array[String] = [
 	"통신 연결됐습니다. 들리십니까, 요원?\n도면은 저도 못 받았습니다. 보이는 대로 말씀드리겠습니다.\n요원 눈에 안 보이는 쪽은 제가 보겠습니다.",
 	"심장부로 들어가 드라이브를 꺼내고, 살아서 나오면 됩니다.\n경비를 다 잡을 필요는 없습니다. 출구에 닿으면 그 구역은 끝입니다.\n외곽부터 들어갑니다.",
 ]
+const INTRO_RADIO: String = "도면은 저도 못 받았습니다. 보이는 대로 말씀드리겠습니다. 요원 눈에 안 보이는 쪽은 제가 보겠습니다."
 
 # --- 다회차(완주 1회 이상, playthrough_count>=1) 변형 · 오프닝이 1회차와 달라진다. ---
 # 톤: 작전명 PALIMPSEST(덮어쓰여도 흔적이 남는 문서) + 게임의 루프/리셋 테마. VEIL은 기록상 '처음'인데
@@ -348,15 +349,20 @@ static func _resolve_band_cell(pools: Dictionary, band: String, stage_index: int
 				return cell
 	return []
 
-static func get_intro_system_text() -> String:
-	# 완주 1회 이상이면 다회차 변형(웹 개인 플레이라 닫았다 와도 영속). replaying(즉시 리플레이)도 포함.
+# 의뢰 기록 화면. 처음 하는 판은 한 장이고, 다회차는 같은 의뢰서 뒤에 "덮어쓰기됨" 이 적힌 임무 기록이 한 장 더 나온다
+# (웹 개인 플레이라 닫았다 와도 영속). replaying(즉시 리플레이)도 다회차다.
+static func get_intro_records() -> Array[String]:
 	if GameState.is_replay_run():
-		return INTRO_SYSTEM_REPLAY
-	return INTRO_SYSTEM
+		return [INTRO_CONTRACT, INTRO_SYSTEM_REPLAY]
+	return [INTRO_CONTRACT_FIRST]
+
+# 튜토리얼에서 VEIL 과 이미 통신했는가. 그 사람에게 통신이 연결됐다는 인사를 되풀이하지 않는다.
+static func met_in_training() -> bool:
+	return GameState.tutorial_done and not GameState.is_replay_run()
 
 static func get_intro_veil_lines() -> Array[String]:
 	if not (GameState.is_replay_run()):
-		return INTRO_VEIL
+		return INTRO_VEIL.slice(1) if met_in_training() else INTRO_VEIL
 	# 다회차일 때 기본 변형에 엔딩 수집 비트를 덧붙인다(엔딩 9개: 처리×신뢰 8 + 진실 1).
 	# 9개 다 봤으면 완수 인정, 6개 이상이면 남은 갈래 암시. 데모의 결말은 SettingsStore 가 읽을 때 걸러 낸다.
 	var out: Array[String] = []

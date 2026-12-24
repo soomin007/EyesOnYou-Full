@@ -128,7 +128,7 @@ func _physics_process(delta: float) -> void:
 				_state = S.TELEGRAPH
 				_t = telegraph
 				_set_lights_red(true)
-				SfxPlayer.play("enemy_sniper_charge", 0.0, 1.0, "train_near")
+				SfxPlayer.play("train_near")
 				_assign_shelters()
 		S.TELEGRAPH:
 			if _t <= 0.0:
@@ -137,7 +137,7 @@ func _physics_process(delta: float) -> void:
 				_hit_enemies.clear()
 				_train_x = x_min if _dir > 0 else x_max
 				_show_car()
-				SfxPlayer.play("boss_missile_launch", 0.0, 1.0, "train_pass")
+				SfxPlayer.play("train_pass")
 				_assign_shelters()
 		S.PASS:
 			_train_x += speed * float(_dir) * delta
@@ -272,10 +272,17 @@ func _ready_car() -> void:
 	_build_car()
 	_car_light = Fx.canvas(_car, _draw_car_light)
 
+# 구운 방에서는 선로가 요원이 걷는 바닥보다 뒤에 깔려 있어, 바퀴가 바닥 선에 서면 레일 위에 떠 보인다.
+# 그리는 높이만 내린다. 치이는 높이는 ground_y 그대로이다.
+const RAIL_DROP: float = 14.0
+
+func _rail_y() -> float:
+	return ground_y + (RAIL_DROP if TexLook.on() else 0.0)
+
 func _show_car() -> void:
 	if _car == null:
 		_ready_car()
-	_car.position = Vector2(_train_x, ground_y)
+	_car.position = Vector2(_train_x, _rail_y())
 	_car.scale = Vector2(float(_dir), 1.0)
 	_car.visible = true
 	_car.reset_physics_interpolation()
@@ -291,8 +298,8 @@ func _move_car(delta: float) -> void:
 	var tail: float = _train_x - float(_dir) * TRAIN_W * 0.42
 	var p: Node2D = get_tree().get_first_node_in_group("player") as Node2D
 	if p != null and absf(p.global_position.x - tail) < 900.0:
-		Fx.smoke_pop(get_parent(), Vector2(tail, ground_y - 14.0), 0.9, RAIL_DUST, ground_y)
-		Fx.spark_shower(get_parent(), Vector2(tail, ground_y - 5.0), 0.7)
+		Fx.smoke_pop(get_parent(), Vector2(tail, _rail_y() - 14.0), 0.9, RAIL_DUST, _rail_y())
+		Fx.spark_shower(get_parent(), Vector2(tail, _rail_y() - 5.0), 0.7)
 
 # 3D 로 구운 열차(tools/bake/machines/train.gdshaderinc). 짐차마다 대차가 둘이고, 차와 차 사이는 연결기와 제동 호스로 이어진다.
 func _couple(p: MachinePainter) -> void:

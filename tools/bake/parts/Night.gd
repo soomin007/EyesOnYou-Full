@@ -123,7 +123,7 @@ func sky(o: Dictionary = {}) -> void:
 # 하늘의 그 높이에서 공기의 색(gl/matter_street.comp 의 night_air 와 같은 식)
 func air(y: float) -> Color:
 	var up: float = maxf(horizon - y, 0.0)
-	var t: float = exp(-up / 210.0)
+	var t: float = exp(-up / 140.0)
 	var g: float = exp(-up / k.sky[2].w)
 	return Color(lerpf(k.sky[0].x, k.sky[1].x, t) + k.sky[2].x * g, lerpf(k.sky[0].y, k.sky[1].y, t) + k.sky[2].y * g, lerpf(k.sky[0].z, k.sky[1].z, t) + k.sky[2].z * g)
 

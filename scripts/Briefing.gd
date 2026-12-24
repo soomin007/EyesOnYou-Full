@@ -52,6 +52,8 @@ func _ready() -> void:
 	add_child(art)
 	_build_page()
 	lines = _build_lines()
+	if SceneRouter.straight_in():
+		RoomPages.want(RoomPages.needs(SceneRouter.FIRST_ROUTE, 0))   # 지도를 거치지 않으므로 읽는 동안 첫 방의 그림을 받아 둔다(웹)
 	GameState.input_kind_changed.connect(_on_input_kind_changed)
 	art.refit.connect(_layout)
 	_layout()
@@ -246,7 +248,7 @@ func _on_input_kind_changed(_kind: String) -> void:
 		hint_label.text = _continue_hint()
 
 func _continue_hint() -> String:
-	return GameState.hint("SPACE : 계속", "A : 계속")
+	return GameState.hint("SPACE : 계속" if line_idx >= lines.size() - 1 else "SPACE : 다음   ESC : 건너뛰기", "A : 계속")
 
 func _build_lines() -> Array:
 	var out: Array = []
@@ -257,25 +259,29 @@ func _build_lines() -> Array:
 		out.append({"speaker": "VEIL", "text": "여기까지는 지나온 것으로 되어 있습니다. 저는 그런 기억이 없는데, 기록 형식은 제 것이 맞습니다. 이어서 가겠습니다."})
 		# 라이벌 기억(축 C), 재진입 = 라이벌과 같은 짓(기록을 뒤지는 것). 그는 알아본다.
 		out.append({"speaker": "RIVAL", "text": "덮어쓴 기록을 뒤지셨군요. 저도 잘 아는 방법입니다."})
-	# 첫 진입 시 1회만: 의뢰 수리 문서 → PALIMPSEST 시스템 텍스트 → VEIL 인사.
+	# 첫 진입 시 1회만: 의뢰 수리 문서 → VEIL 인사. 인사가 임무와 "외곽부터 들어갑니다"까지 말하므로 스테이지 브리핑은 덧붙이지 않는다.
 	# 쓰러지면 막의 처음으로 돌아와 이 화면을 다시 지난다. 그때는 이미 읽은 인사를 건너뛴다.
 	if GameState.current_stage == 0 and GameState.death_count == 0:
-		out.append({"speaker": "SYS", "text": VeilDialogue.INTRO_CONTRACT})
-		out.append({"speaker": "SYS", "text": VeilDialogue.get_intro_system_text()})
+		for s in VeilDialogue.get_intro_records():
+			out.append({"speaker": "SYS", "text": str(s)})
 		for s in VeilDialogue.get_intro_veil_lines():
 			out.append({"speaker": "VEIL", "text": str(s)})
 		# 라이벌 기억(축 C), 다회차 오프닝 반 박자: 내 VEIL의 "기록상 처음" 뒤에 끼어드는 한 줄.
 		# 재진입 런은 위 재진입 라인이 그 역할(런당 라이벌 언급 1~2회 상한).
 		if not GameState.story_mode and GameState.playthrough_count >= 1 and not GameState.reentry_run:
 			out.append({"speaker": "RIVAL", "text": "'기록상'이라고 하는군요. 틀린 말은 아닙니다."})
-	else:
-		# 막 진입(막2+)의 첫 stage면 문턱 멘트 1줄을 브리핑 앞에, 막 진입 카드와 한 박자(B-4).
+		return out
+	# 막 진입(막2+)의 첫 stage면 문턱 멘트 1줄을 브리핑 앞에, 막 진입 카드와 한 박자(B-4).
+	# 쓰러지면 막의 처음으로 돌아오므로, 이 막에서 이미 들은 말은 되풀이하지 않는다.
+	var act: int = GameState.act_for_stage(GameState.current_stage)
+	if GameState.act_line_told < act:
+		GameState.act_line_told = act
 		var entry_line: String = VeilDialogue.get_act_entry_line(GameState.current_stage)
 		if entry_line != "":
 			out.append({"speaker": "VEIL", "text": entry_line})
 		# 라이벌 기억(축 C), 막4 문턱: 지난 완주의 처리 선택을 정확히 짚는다(그는 기억한다).
 		if not GameState.story_mode and GameState.is_act_start(GameState.current_stage) \
-				and GameState.act_for_stage(GameState.current_stage) == 3 \
+				and act == 3 \
 				and GameState.rival_last_disposal != "":
 			var recall: Dictionary = {
 				"extract": "지난번에는 드라이브를 가지고 나가셨죠. 바깥은 마음에 드셨습니까.",
@@ -370,7 +376,7 @@ func _input(event: InputEvent) -> void:
 	# (오프닝/브리핑에서 ESC가 안 먹던 문제. 어떤 화면에서도 ESC는 즉시 반응.)
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
+		SceneRouter.after_briefing(get_tree())
 		return
 	if card_active:
 		# 막 진입 카드는 락아웃 경과 후 점프/스킵으로 건너뛴다(ESC는 위에서 처리됨).
@@ -391,6 +397,6 @@ func _input(event: InputEvent) -> void:
 func _advance() -> void:
 	line_idx += 1
 	if line_idx >= lines.size():
-		SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
+		SceneRouter.after_briefing(get_tree())
 		return
 	_start_line()

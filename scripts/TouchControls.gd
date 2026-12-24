@@ -29,11 +29,15 @@ const LOOK: Dictionary = {
 # 버튼 상태 흐림 계수(알파 배율). 미보유=더 흐리게(비활성), 쿨다운=중간(눌러도 무시되지만 곧 준비됨).
 const DIM_UNOWNED: float = 0.22
 const DIM_COOLDOWN: float = 0.40
+const PEEK: float = 10.0         # 적이 단추에 이만큼 가까우면 뒤에 있는 것으로 보고 그림을 옅게 한다
+const PEEK_TIME: float = 0.18    # 옅어지고 돌아오는 데 걸리는 시간
 
 var hide_unowned: bool = false   # 아직 받지 않은 스킬의 버튼을 그리지 않는다. 훈련 구역에서는 스킬을 받는 순간에 나타난다
 
 var _pad: Control = null
-# 버튼 목록 · 각 항목 {action,label,center:Vector2,radius:float}. 그림과 색은 LOOK, 이름은 그림 밑에 작게 적는다.
+# 버튼 목록 · 각 항목 {action,label,center:Vector2,radius:float,slack:float}. 그림과 색은 LOOK, 이름은 그림 밑에 작게 적는다.
+# slack 은 그림 바깥으로 얼마나 더 눌리는지이다. 그림은 자리를 알려 주는 표시일 뿐이라 엄지가 빗나가도 눌려야 한다.
+# 좌우 단추는 그 사이에 엄지를 올려 두고 쉬는 자리가 있어야 해서 좁게 둔다.
 var _buttons: Array = []
 var _finger: Dictionary = {}   # 터치 index -> 누르고 있는 버튼 인덱스
 var _down: Dictionary = {}     # 버튼 인덱스 -> true (시각 하이라이트용)
@@ -65,14 +69,14 @@ func _ready() -> void:
 
 func _build_buttons() -> void:
 	_buttons = [
-		{"action": "move_left",  "label": "",   "radius": 58.0, "center": Vector2.ZERO},
-		{"action": "move_right", "label": "",   "radius": 58.0, "center": Vector2.ZERO},
-		{"action": "move_down",  "label": "",   "radius": 44.0, "center": Vector2.ZERO},
-		{"action": "attack",     "label": "사격", "radius": 62.0, "center": Vector2.ZERO},
-		{"action": "jump",       "label": "점프", "radius": 56.0, "center": Vector2.ZERO},
-		{"action": "dash",       "label": "대시", "radius": 46.0, "center": Vector2.ZERO},
-		{"action": "skill",      "label": "스킬", "radius": 46.0, "center": Vector2.ZERO},
-		{"action": "pause",      "label": "",   "radius": 40.0, "center": Vector2.ZERO},
+		{"action": "move_left",  "label": "",   "radius": 58.0, "slack": 10.0, "center": Vector2.ZERO},
+		{"action": "move_right", "label": "",   "radius": 58.0, "slack": 10.0, "center": Vector2.ZERO},
+		{"action": "move_down",  "label": "",   "radius": 44.0, "slack": 8.0, "center": Vector2.ZERO},
+		{"action": "attack",     "label": "사격", "radius": 62.0, "slack": 30.0, "center": Vector2.ZERO},
+		{"action": "jump",       "label": "점프", "radius": 56.0, "slack": 30.0, "center": Vector2.ZERO},
+		{"action": "dash",       "label": "대시", "radius": 45.0, "slack": 30.0, "center": Vector2.ZERO},
+		{"action": "skill",      "label": "스킬", "radius": 45.0, "slack": 30.0, "center": Vector2.ZERO},
+		{"action": "pause",      "label": "",   "radius": 40.0, "slack": 12.0, "center": Vector2.ZERO},
 	]
 
 func _fit() -> void:
@@ -95,11 +99,12 @@ func _layout(vs: Vector2) -> void:
 	_set_center("move_left",  Vector2(140.0, h - 128.0))
 	_set_center("move_right", Vector2(296.0, h - 128.0))
 	_set_center("move_down",  Vector2(218.0, h - 52.0))
-	# 우하단 = 액션(오른손). 사격=주(우하단), 점프는 사격에서 떼어 왼쪽 위. 안쪽으로 모음.
-	_set_center("attack", Vector2(w - 140.0, h - 120.0))
-	_set_center("jump",   Vector2(w - 288.0, h - 146.0))
-	_set_center("dash",   Vector2(w - 150.0, h - 250.0))
-	_set_center("skill",  Vector2(w - 286.0, h - 264.0))
+	# 우하단 = 액션(오른손). 옆으로 긴 방은 바닥이 화면 아래에서 216 위에 있다. 단추가 그 선보다 높으면 오른쪽에서
+	# 다가오는 적이 단추 뒤로 들어가 보이지 않는다. 그래서 네 단추를 모두 그 선 아래에 두 줄로 모은다.
+	_set_center("attack", Vector2(w - 112.0, h - 98.0))
+	_set_center("jump",   Vector2(w - 252.0, h - 80.0))
+	_set_center("dash",   Vector2(w - 198.0, h - 180.0))
+	_set_center("skill",  Vector2(w - 316.0, h - 176.0))
 	# 우상단 = 일시정지. HUD 오른쪽 위 판(y 16~109) 바로 아래.
 	_set_center("pause",  Vector2(w - 56.0, 160.0))
 
@@ -124,7 +129,7 @@ func _input(event: InputEvent) -> void:
 		var d := event as InputEventScreenDrag
 		_finger_move(d.index, d.position)
 
-# 위치에 해당하는 버튼 인덱스(없으면 -1). 엄지 빗맞음 관용으로 반경을 살짝 넉넉히 본다.
+# 위치에 해당하는 버튼 인덱스(없으면 -1). 그림의 테두리에서 slack 만큼 벗어나도 누른 것으로 치고, 겹치면 테두리가 더 가까운 쪽이다.
 func _button_at(pos: Vector2) -> int:
 	var best: int = -1
 	var best_d: float = 1.0e20
@@ -134,10 +139,9 @@ func _button_at(pos: Vector2) -> int:
 		if not bool(b.get("vis", true)) or not bool(b.get("en", true)):
 			continue
 		var c: Vector2 = b["center"]
-		var r: float = b["radius"]
-		var dist: float = pos.distance_to(c)
-		if dist <= r * 1.18 and dist < best_d:
-			best_d = dist
+		var past: float = pos.distance_to(c) - float(b["radius"])
+		if past <= float(b["slack"]) and past < best_d:
+			best_d = past
 			best = i
 	return best
 
@@ -187,7 +191,7 @@ func _activate(bi: int, on: bool) -> void:
 	if _pad != null:
 		_pad.queue_redraw()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var p: bool = get_tree().paused
 	if p != _was_paused:
 		_was_paused = p
@@ -197,7 +201,24 @@ func _process(_delta: float) -> void:
 			_pad.visible = not p
 	# 보일 때만 버튼 상태(쿨다운/미보유/전투차단) 갱신 · 바뀌면 재그리기.
 	if not p:
+		_peek(delta)
 		_update_states()
+
+# 위아래로 긴 방에서는 적이 단추 뒤에 설 수 있다. 그 단추만 그림을 옅게 해서 뒤가 보이게 한다. 누르는 자리는 그대로다.
+func _peek(delta: float) -> void:
+	var at: Array[Vector2] = []
+	for e in get_tree().get_nodes_in_group("enemy"):
+		var body: Node2D = e as Node2D
+		if body != null and body.is_visible_in_tree():
+			at.append(body.get_global_transform_with_canvas().origin)
+	for i in _buttons.size():
+		var b: Dictionary = _buttons[i]
+		var c: Vector2 = b["center"]
+		var near: float = float(b["radius"]) + PEEK
+		var hid: bool = false
+		for p in at:
+			hid = hid or p.distance_squared_to(c) < near * near
+		b["thin"] = move_toward(float(b.get("thin", 0.0)), 1.0 if hid else 0.0, delta / PEEK_TIME)
 
 # dash/skill 버튼의 미보유·쿨다운·전투차단(??? 방 등)을 매 프레임 반영한다.
 # 상태(vis/en/dim)는 버튼 dict에 기록해 _button_at(입력)·_draw_button(그리기)이 공유한다.
@@ -252,7 +273,7 @@ func _update_states() -> void:
 		b["en"] = en
 		b["dim"] = dim
 		b["ready"] = clampf(ready_at, 0.0, 1.0)
-		sig += "%d%d%.2f%d|" % [1 if vis else 0, 1 if en else 0, dim, int(ready_at * 48.0)]
+		sig += "%d%d%.2f%d%d|" % [1 if vis else 0, 1 if en else 0, dim, int(ready_at * 48.0), int(float(b.get("thin", 0.0)) * 12.0)]
 	if sig != _state_sig:
 		_state_sig = sig
 		if _pad != null:
@@ -295,8 +316,13 @@ func _draw_button(pad: Control, b: Dictionary, down: bool) -> void:
 	var dim: float = float(b.get("dim", 1.0))
 	var ink: Color = Color(tone.r, tone.g, tone.b, tone.a * (0.45 + 0.55 * dim if dim >= DIM_COOLDOWN else 0.34))
 	var ready_at: float = float(b.get("ready", 1.0))
-	pad.draw_circle(c, r, BG_COL.lerp(Color(tone.r, tone.g, tone.b, 0.50), 0.75 if down else 0.0), true, -1.0, true)
+	var thin: float = 0.0 if down else float(b.get("thin", 0.0))
+	ink.a *= 1.0 - 0.55 * thin
+	var ground: Color = BG_COL.lerp(Color(tone.r, tone.g, tone.b, 0.50), 0.75 if down else 0.0)
+	ground.a *= 1.0 - 0.85 * thin
+	pad.draw_circle(c, r, ground, true, -1.0, true)
 	var edge: Color = EDGE_COL if not down else Color(tone.r, tone.g, tone.b, 1.0)
+	edge.a *= 1.0 - 0.45 * thin
 	if ready_at < 1.0:
 		pad.draw_arc(c, r, 0.0, TAU, 56, Color(edge.r, edge.g, edge.b, edge.a * 0.45), 3.75, true)
 		pad.draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * ready_at, 56, Color(tone.r, tone.g, tone.b, 0.95), 4.75, true)

@@ -1,0 +1,16 @@
+{
+ "exposure": 1.84,
+ "lift": 0.012,
+ "halo": 0.1,
+ "halo_from": 1.2,
+ "halo_top": 7.0,
+ "sharp": 0.5,
+ "layers": {
+  "sky": {
+   "sharp": 0.0
+  },
+  "far": {
+   "sharp": 0.0
+  }
+ }
+}
