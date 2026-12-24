@@ -1,0 +1,524 @@
+"""창과 버튼에 쓰는 강철판과 누름쇠를 3D 로 지어 굽는다. 결과는 한 장의 그림판(assets/ui/steel.webp)과 자리표(scripts/ui/SteelSheet.gd)다.
+
+    python tools/bake/ui.py [--draft] [--view <그림.png>] [--only key_rest,plate]
+
+판과 누름쇠는 앞에서 본 높이의 지도로 짓는다. 카메라가 조금 위에서 내려다보므로 아래쪽 옆면이 보이고, 거기서 두께가 읽힌다.
+빛은 방의 그림과 같이 왼쪽 위에서 온다. 점마다 둘레의 지평선을 재어 하늘과 등이 가려지는 정도를 구하고, 옆면에 되비친 빛과
+누름쇠 둘레의 등이 번지는 빛을 한 번 더 모은다.
+
+아홉 조각으로 늘여 쓰므로 가장자리의 무늬는 PERIOD 마다 되풀이된다. 귀퉁이와 볼트는 늘어나지 않는다.
+단위는 화면의 픽셀(1280x720 기준)이고 그림에는 한 픽셀을 점 두 개로 담는다.
+"""
+from __future__ import annotations
+
+import argparse
+import math
+import sys
+import time
+from multiprocessing import Pool
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "assets" / "ui" / "steel.webp"
+TABLE = ROOT / "scripts" / "ui" / "SteelSheet.gd"
+DOTS = 2                 # 그림에 담는 촘촘함
+ROOM = 44.0              # 지을 때의 귀퉁이. 등의 빛과 그늘이 이보다 멀리 닿지 않아야 가운데가 고르게 되풀이된다
+TILT = 0.36              # 위에서 내려다보는 정도. 1px 높은 면이 이만큼 위로 올라가 보인다
+KEY_DIR = np.array([-0.52, -0.62, 0.588])
+KEY_DIR /= np.linalg.norm(KEY_DIR)
+
+
+# ── 모양 ──────────────────────────────────────────────────
+
+def smooth(a, b, x):
+    t = np.clip((x - a) / (b - a), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def rrect(x, y, x0, y0, x1, y1, r):
+    """둥근 네모까지의 거리. 안쪽이 양수다."""
+    cx, cy = (x0 + x1) * 0.5, (y0 + y1) * 0.5
+    qx = np.abs(x - cx) - ((x1 - x0) * 0.5 - r)
+    qy = np.abs(y - cy) - ((y1 - y0) * 0.5 - r)
+    out = np.hypot(np.maximum(qx, 0.0), np.maximum(qy, 0.0)) + np.minimum(np.maximum(qx, qy), 0.0)
+    return r - out
+
+
+def cut_rect(x, y, x0, y0, x1, y1, r, cut):
+    """네 귀퉁이를 비스듬히 자른 네모. 자른 자리에 볼트가 앉는다."""
+    d = rrect(x, y, x0, y0, x1, y1, r)
+    cx, cy = (x0 + x1) * 0.5, (y0 + y1) * 0.5
+    far = (np.abs(x - cx) + np.abs(y - cy) - ((x1 - x0) * 0.5 + (y1 - y0) * 0.5 - cut)) / math.sqrt(2.0)
+    return -np.logaddexp(-d * 2.2, far * 2.2) / 2.2
+
+
+def noise(shape, cell, period, seed, res):
+    """cell px 마다 값이 바뀌는 부드러운 잡음. 가로세로 period px 마다 되풀이된다."""
+    n = max(1, int(round(period / cell)))
+    g = np.random.default_rng(seed).random((n, n)).astype(np.float32)
+    g = np.pad(g, ((1, 3), (1, 3)), mode="wrap")
+    p = int(round(period * res))
+    u = (np.arange(p, dtype=np.float32) + 0.5) / p * n + 0.5
+    mx, my = np.meshgrid(u, u)
+    tile = cv2.remap(g, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    h, w = shape
+    return np.tile(tile, (h // p + 2, w // p + 2))[:h, :w]
+
+
+def fbm(shape, cell, period, seed, res, steps=4):
+    out, amp, total = np.zeros(shape, np.float32), 1.0, 0.0
+    for k in range(steps):
+        if cell / 2 ** k * res < 1.6:
+            break
+        out += amp * noise(shape, cell / 2 ** k, period, seed + 17 * k, res)
+        total += amp
+        amp *= 0.55
+    return out / total
+
+
+class Relief:
+    """높이의 지도 하나와 점마다의 재질."""
+
+    def __init__(self, w, h, res):
+        self.res, self.w, self.h = res, w, h
+        gx = (np.arange(int(w * res), dtype=np.float32) + 0.5) / res
+        gy = (np.arange(int(h * res), dtype=np.float32) + 0.5) / res
+        self.x, self.y = np.meshgrid(gx, gy)
+        s = self.x.shape
+        self.z = np.zeros(s, np.float32)
+        self.base = np.zeros(s + (3,), np.float32)
+        self.f0 = np.full(s, 0.04, np.float32)
+        self.rough = np.full(s, 0.45, np.float32)
+        self.glow = np.zeros(s + (3,), np.float32)
+        self.body = np.zeros(s, bool)       # 물건이 있는 자리. 나머지는 그늘만 받는 바탕이다
+
+    def paint(self, mask, col, f0=0.04, rough=0.45):
+        m = np.clip(mask, 0.0, 1.0).astype(np.float32)
+        self.base = self.base * (1.0 - m[..., None]) + np.array(col, np.float32) * m[..., None]
+        self.f0 = self.f0 * (1.0 - m) + f0 * m
+        self.rough = self.rough * (1.0 - m) + rough * m
+
+
+# ── 빛 ────────────────────────────────────────────────────
+
+def sky(az, el, glow=1.0):
+    """방향마다의 밝기. 왼쪽 위의 넓은 등, 위쪽이 조금 밝은 차가운 하늘, 오른쪽 아래의 약한 되비침."""
+    d = np.stack([np.cos(el) * math.cos(az), np.cos(el) * math.sin(az), np.sin(el)], -1)
+    up = np.clip(-d[..., 1] * 0.5 + 0.5, 0.0, 1.0)
+    out = np.array([0.30, 0.36, 0.46]) * (0.10 + 0.34 * up + 0.26 * d[..., 2:3].squeeze(-1))[..., None]
+    c = d @ KEY_DIR
+    lamp = smooth(math.cos(math.radians(24.0)), math.cos(math.radians(13.0)), c)
+    out = out + np.array([1.0, 0.92, 0.80]) * (11.0 * lamp)[..., None]
+    back = np.clip(d @ np.array([0.70, 0.55, 0.45]), 0.0, 1.0) ** 6
+    return out + np.array([0.34, 0.50, 0.70]) * (0.22 * back)[..., None]
+
+
+def light(rl: Relief, azims: int, steps: int):
+    res = rl.res
+    z = rl.z
+    gy, gx = np.gradient(z, 1.0 / res)
+    nz = 1.0 / np.sqrt(gx * gx + gy * gy + 1.0)
+    nx, ny = -gx * nz, -gy * nz
+    h, w = z.shape
+    dist = np.geomspace(0.35, 26.0, steps)
+    els = np.linspace(0.0, math.pi / 2, 91)
+    white = sky(0.0, np.array([math.pi / 2]))      # 모양만 맞추면 되므로 크기는 아래에서 다시 맞춘다
+    flat = np.zeros(3)
+    tables = []
+    for a in range(azims):
+        az = 2.0 * math.pi * (a + 0.5) / azims
+        s = sky(az, els)
+        ca = np.cumsum((s * (np.cos(els) ** 2)[:, None])[::-1], 0)[::-1] * (math.pi / 180.0)
+        cb = np.cumsum((s * (np.sin(els) * np.cos(els))[:, None])[::-1], 0)[::-1] * (math.pi / 180.0)
+        tables.append((az, ca.astype(np.float32), cb.astype(np.float32)))
+        flat += cb[0]
+    flat *= 2.0 * math.pi / azims
+    gain = math.pi / float(flat @ np.array([0.2126, 0.7152, 0.0722]))      # 반듯이 누운 면이 받는 빛을 1 로 맞춘다
+    dphi = 2.0 * math.pi / azims
+    direct = np.zeros((h, w, 3), np.float32)
+    bounce = np.zeros((h, w, 3), np.float32)
+    lamp_seen = np.zeros((h, w), np.float32)
+    key_az = math.atan2(KEY_DIR[1], KEY_DIR[0])
+    key_el = math.asin(KEY_DIR[2])
+    wsum = 0.0
+    rad = None
+    for turn in range(2):
+        pack = np.dstack([z, rad if turn else np.zeros((h, w, 3), np.float32)]).astype(np.float32)
+        for az, ca, cb in tables:
+            dx, dy = math.cos(az), math.sin(az)
+            nd = nx * dx + ny * dy
+            top = -nd / np.maximum(nz, 1e-3)
+            el0 = np.arctan(top)
+            for s in dist:
+                m = np.float32([[1, 0, -dx * s * res], [0, 1, -dy * s * res]])
+                q = cv2.warpAffine(pack if turn else z, m, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+                slope = ((q[..., 0] if turn else q) - z) / s
+                hit = slope > top
+                if not hit.any():
+                    continue
+                el1 = np.where(hit, np.arctan(slope), el0)
+                if turn:
+                    f = nd * ((el1 - el0) * 0.5 + (np.sin(2 * el1) - np.sin(2 * el0)) * 0.25) + nz * (np.sin(el1) ** 2 - np.sin(el0) ** 2) * 0.5
+                    bounce += q[..., 1:] * np.maximum(f, 0.0)[..., None] * dphi
+                el0 = el1
+                top = np.where(hit, slope, top)
+            if turn == 0:
+                i = np.clip(el0 * 180.0 / math.pi, 0.0, 89.0)
+                k = i.astype(np.int32)
+                fr = (i - k)[..., None]
+                aa = ca[k] * (1 - fr) + ca[k + 1] * fr
+                bb = cb[k] * (1 - fr) + cb[k + 1] * fr
+                direct += np.maximum(aa * nd[..., None] + bb * nz[..., None], 0.0) * dphi
+                near = max(0.0, 1.0 - abs((az - key_az + math.pi) % (2 * math.pi) - math.pi) / (dphi * 1.6))
+                if near > 0:
+                    lamp_seen += near * smooth(key_el + 0.22, key_el - 0.22, el0)
+                    wsum += near
+        if turn == 0:
+            direct *= gain
+            lamp_seen /= wsum
+            rad = (rl.base * direct / math.pi + rl.glow).astype(np.float32)
+    n = np.dstack([nx, ny, nz])
+    return n, direct / math.pi, bounce / math.pi, lamp_seen
+
+
+def shine(rl: Relief, n, seen, amb):
+    """등과 하늘이 면에 비친 것."""
+    v = np.array([0.0, -TILT, 1.0])
+    v = v / np.linalg.norm(v)
+    nv = np.clip(n @ v, 0.05, 1.0)
+    a2 = np.maximum(rl.rough, 0.08) ** 4
+    out = np.zeros(n.shape, np.float32)
+    rng = np.random.default_rng(3)
+    t = np.cross(KEY_DIR, [0, 0, 1.0]); t /= np.linalg.norm(t)
+    b = np.cross(KEY_DIR, t)
+    for k in range(14):
+        r = math.tan(math.radians(17.0)) * math.sqrt((k + 0.5) / 14)
+        p = 2.39996 * k + rng.random() * 0.1
+        l = KEY_DIR + (t * math.cos(p) + b * math.sin(p)) * r
+        l /= np.linalg.norm(l)
+        hh = (l + v) / np.linalg.norm(l + v)
+        nh = np.clip(n @ hh, 0.0, 1.0)
+        nl = np.clip(n @ l, 0.0, 1.0)
+        d = a2 / (math.pi * (nh * nh * (a2 - 1.0) + 1.0) ** 2)
+        g = 0.5 / (nl * np.sqrt(nv * nv * (1 - a2) + a2) + nv * np.sqrt(nl * nl * (1 - a2) + a2) + 1e-5)
+        f = rl.f0 + (1.0 - rl.f0) * (1.0 - float(l @ hh)) ** 5
+        out += (np.minimum(d * g * f * nl, 6.0) * seen)[..., None] * np.array([1.0, 0.93, 0.83], np.float32) * (2.3 / 14)
+    # 하늘이 비친 것. 위를 보는 모서리는 밝고 아래를 보는 모서리는 어둡다
+    r = 2.0 * (n @ v)[..., None] * n - v
+    up = np.clip(-r[..., 1] * 0.62 + r[..., 2] * 0.18 + 0.30, 0.0, 1.0) ** 1.6
+    f = rl.f0 + (1.0 - rl.f0) * (1.0 - nv) ** 5 * (1.0 - rl.rough) ** 2
+    return out + (f * up * amb)[..., None] * np.array([0.42, 0.52, 0.66], np.float32)
+
+
+# ── 물건 ──────────────────────────────────────────────────
+
+NAVY = (0.0128, 0.0190, 0.0285)        # 판의 칠
+CAP = (0.0262, 0.0372, 0.0535)         # 누름쇠의 칠. 판보다 한 단계 밝다
+OXIDE = (0.0640, 0.0215, 0.0150)       # 위험한 누름쇠의 칠. 쇠에 바르는 붉은 녹막이다
+COLLAR = (0.0150, 0.0185, 0.0235)
+PRIMER = (0.105, 0.110, 0.112)
+STEEL = (0.18, 0.185, 0.19)
+VEIL = np.array([0.075, 0.60, 1.0], np.float32)
+
+
+def near_corner(rl: Relief, e0, e1, reach, hurt=(1.0, 0.72, 0.62, 0.84)):
+    """귀퉁이에 가까울수록 1. 물건은 귀퉁이부터 부딪혀 닳고, 늘어나는 자리에 큰 흠이 있으면 되풀이가 눈에 띈다.
+    hurt 는 왼쪽 위, 오른쪽 위, 왼쪽 아래, 오른쪽 아래가 닳은 정도다. 넷이 똑같이 닳으면 꾸민 장식으로 보인다."""
+    out = np.zeros(rl.x.shape, np.float32)
+    for (cx, cy), k in zip(((e0, e0), (e1, e0), (e0, e1), (e1, e1)), hurt):
+        out = np.maximum(out, k * smooth(reach, reach * 0.35, np.hypot(rl.x - cx, rl.y - cy)))
+    return out
+
+
+def wear(rl: Relief, where, near, seed, period, amount, sharp=1.0):
+    """볼록한 모서리에서 칠이 벗겨진 자리. 밑칠이 먼저 드러나고 가운데에 쇠가 보인다.
+    near 는 귀퉁이에 가까운 정도다. 늘어나는 변에는 벗겨진 자리를 두지 않고 닳아서 얇아진 칠만 둔다."""
+    res = rl.res
+    soft = cv2.GaussianBlur(rl.z, (0, 0), 0.9 * res)
+    edge = np.clip((rl.z - soft) * 2.4 * sharp, 0.0, 1.0)
+    big = fbm(rl.z.shape, 16.0, period, seed, res)
+    small = fbm(rl.z.shape, 3.2, period, seed + 5, res)
+    v = edge * near * (0.35 + 1.25 * big) + (small - 0.5) * 0.55 * near - (1.0 - amount)
+    chip = smooth(0.0, 0.05, v) * where
+    bare = smooth(0.10, 0.17, v) * where
+    rl.paint(chip, PRIMER, 0.045, 0.62)
+    rl.paint(bare, STEEL, 0.42, 0.36)
+    rl.z -= chip * 0.16
+    # 닿아서 닳은 모서리는 칠이 얇아져 조금 밝고 매끈하다
+    rub = np.clip(edge * 0.50 * where * (1.0 - chip), 0.0, 0.26)[..., None]
+    rl.base = rl.base * (1.0 - rub) + (rl.base * 2.4 + 0.006) * rub
+
+
+def skin(rl: Relief, seed, period, amp=0.020, stain=0.10):
+    """칠한 쇠의 살결. 구워 붙인 칠의 자잘한 알갱이와, 오래 써서 생긴 아주 옅은 얼룩. 글이 놓이는 자리라 밝기는 거의 그대로다."""
+    s, res = rl.z.shape, rl.res
+    rl.z += (fbm(s, 1.5, period, seed, res, 2) - 0.5) * amp * rl.body
+    rl.z += (fbm(s, 7.0, period, seed + 2, res, 2) - 0.5) * amp * 1.6 * rl.body
+    cloud = (fbm(s, 42.0, period, seed + 3, res, 3) - 0.5) * 2.0
+    rl.base *= (1.0 + stain * cloud)[..., None]
+    rl.rough = np.clip(rl.rough * (1.0 - 0.5 * stain * cloud), 0.1, 1.0)
+
+
+def bolt(rl: Relief, cx, cy, turn, r=4.5):
+    """육각 구멍이 난 둥근 머리 볼트. 옴폭한 자리에 앉아 있다."""
+    x, y = rl.x - cx, rl.y - cy
+    d = np.hypot(x, y)
+    seat = smooth(r + 2.0, r + 0.9, d)
+    ground = float(np.median(rl.z[(d > r + 2.4) & (d < r + 3.2)]))
+    rl.z = np.where(d < r + 2.2, rl.z - 1.5 * seat, rl.z)
+    head = np.sqrt(np.clip(1.0 - (d / (r * 1.28)) ** 2, 0.0, 1.0))
+    top = ground - 1.5 + 3.3 * (head - math.sqrt(1.0 - 1.0 / 1.28 ** 2)) / (1.0 - math.sqrt(1.0 - 1.0 / 1.28 ** 2))
+    inside = d < r
+    a = np.arctan2(y, x) + turn
+    hexa = d * np.cos((a + math.pi / 6) % (math.pi / 3) - math.pi / 6)
+    hole = smooth(2.25, 1.95, hexa)
+    rl.z = np.where(inside, np.maximum(rl.z, top) - 2.6 * hole, rl.z)
+    rl.paint(smooth(r + 0.25, r - 0.15, d), (0.052, 0.054, 0.058), 0.30, 0.34)
+    rl.paint(hole, (0.010, 0.010, 0.011), 0.05, 0.6)
+    rl.paint(smooth(r - 0.1, r + 0.25, d) * smooth(r + 1.9, r + 0.7, d), (0.006, 0.0075, 0.010), 0.04, 0.6)
+
+
+def plate(res, bolts=True):
+    """큰 창의 강철판. 두께가 있는 테두리, 안쪽의 홈, 귀퉁이의 볼트."""
+    m, c, mid = 16.0, ROOM, 128.0
+    w = m * 2 + c * 2 + mid
+    rl = Relief(w, w, res)
+    e0, e1 = m, w - m
+    d = rrect(rl.x, rl.y, e0, e0, e1, e1, 7.0)
+    rl.body = d > 0.0
+    slab = 10.0 * (0.56 * smooth(0.0, 0.9, d) + 0.44 * np.sqrt(np.clip(1.0 - np.clip(1.0 - (d - 0.5) / 4.0, 0.0, 1.0) ** 2, 0.0, 1.0)))
+    inner = cut_rect(rl.x, rl.y, e0 + 11.0, e0 + 11.0, e1 - 11.0, e1 - 11.0, 5.0, 17.5 if bolts else 0.0) if bolts else rrect(rl.x, rl.y, e0 + 7.0, e0 + 7.0, e1 - 7.0, e1 - 7.0, 4.0)
+    groove = smooth(-2.6, -1.7, inner) * smooth(0.35, -0.55, inner)
+    rl.z = (slab - 2.3 * groove - 0.7 * smooth(-0.6, 0.4, inner)).astype(np.float32)
+    rl.paint(rl.body, NAVY, 0.04, 0.46)
+    rl.paint(groove * 0.75, np.array(NAVY) * 0.42, 0.04, 0.62)
+    skin(rl, 11, mid, stain=0.08)
+    wear(rl, rl.body * smooth(0.6, 0.0, inner), near_corner(rl, e0, e1, 40.0), 23, mid, 0.58)
+    if bolts:
+        for k, (sx, sy) in enumerate([(e0, e0), (e1, e0), (e0, e1), (e1, e1)]):
+            bolt(rl, sx + (13.6 if sx == e0 else -13.6), sy + (13.6 if sy == e0 else -13.6), [0.2, 0.75, 0.5, 0.05][k])
+    return rl, (m, c, mid)
+
+
+def key(res, state, coat=None, seed=31):
+    """판에 박힌 누름쇠. 쇠테(collar)와 어두운 틈, 그 속에서 솟은 뚜껑으로 되어 있다. 틈의 바닥에 등이 있다."""
+    m, c, mid = 16.0, 15.0, 64.0
+    w = m * 2 + ROOM * 2 + mid
+    rl = Relief(w, w, res)
+    e0, e1 = m, w - m
+    d = rrect(rl.x, rl.y, e0, e0, e1, e1, 8.0)
+    rl.body = d > 0.0
+    well = rrect(rl.x, rl.y, e0 + 3.6, e0 + 3.6, e1 - 3.6, e1 - 3.6, 5.6)
+    lift = {"rest": 0.0, "on": 3.0, "down": -5.0, "off": -4.0}[state]
+    cap = rrect(rl.x, rl.y, e0 + 5.6, e0 + 5.6, e1 - 5.6, e1 - 5.6, 4.6)
+    collar = 4.4 * (0.6 * smooth(0.0, 0.7, d) + 0.4 * smooth(0.4, 1.7, d))
+    z = collar * smooth(0.45, -0.25, well)
+    face = 8.6 + lift
+    body = face * (0.74 * smooth(-0.15, 0.95, cap) + 0.26 * smooth(0.75, 3.1, cap))
+    z = np.where(cap > -0.15, np.maximum(z, body), z)
+    rl.z = z.astype(np.float32)
+    rl.paint(rl.body, COLLAR, 0.05, 0.40)
+    in_cap = smooth(0.0, 0.25, cap)
+    rl.paint(smooth(-0.1, 0.35, well) * (1.0 - in_cap), (0.0035, 0.0042, 0.0055), 0.03, 0.7)
+    tone = np.array(CAP if coat is None else coat) * {"rest": 1.0, "on": 1.34, "down": 1.05, "off": 0.42}[state]
+    rl.paint(in_cap, tone, 0.04, 0.40)
+    skin(rl, seed, mid, stain=0.0)       # 큰 누름쇠에서는 되풀이가 잦아 얼룩이 무늬로 보인다. 알갱이만 둔다
+    near = near_corner(rl, e0, e1, 14.0)
+    if state != "off":
+        wear(rl, in_cap * smooth(3.6, 2.2, cap), near, seed + 3, mid, 0.50)
+    wear(rl, rl.body * smooth(0.0, -0.4, well), near, seed + 9, mid, 0.46)
+    if state in ("on", "down"):
+        strip = smooth(0.15, 0.55, well) * smooth(0.10, -0.25, cap)
+        rl.glow = (strip[..., None] * VEIL * 3.4).astype(np.float32)
+        rl.paint(strip, (0.30, 0.42, 0.50), 0.04, 0.5)
+    return rl, (m, c, mid)
+
+
+def well(res):
+    """뚜껑에 파인 네모난 창. 그림 위에 덮는다. 가운데는 비어 있고 둘레의 테와 안쪽 그늘만 있다."""
+    m, c, mid = 4.0, 16.0, 32.0
+    w = m * 2 + ROOM * 2 + mid
+    rl = Relief(w, w, res)
+    d = rrect(rl.x, rl.y, m, m, w - m, w - m, 5.0)
+    hole = rrect(rl.x, rl.y, m + 2.2, m + 2.2, w - m - 2.2, w - m - 2.2, 3.4)
+    rl.body = d > 0.0
+    rl.z = (6.0 + 0.9 * smooth(0.0, 0.8, d) - 6.9 * smooth(0.0, 0.8, hole)).astype(np.float32)
+    rl.paint(np.ones_like(d), np.array(CAP), 0.04, 0.42)
+    rl.paint(smooth(0.2, 0.5, d), COLLAR, 0.05, 0.36)
+    rl.paint(smooth(0.5, 0.9, hole), (0.5, 0.5, 0.5), 0.0, 0.9)
+    rl.hole = hole
+    return rl, (m, c, mid)
+
+
+# ── 찍기 ──────────────────────────────────────────────────
+
+def tone(c):
+    c = np.maximum(c, 0.0)
+    c = c * (1.0 + c / 3.2) / (1.0 + c)            # 등의 밝은 데가 하얗게 날아가지 않게 눌러 담는다
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(c, 1 / 2.4) - 0.055)
+
+
+def shoot(rl: Relief, azims, steps, window=False):
+    n, direct, bounce, seen = light(rl, azims, steps)
+    amb = np.clip(direct.mean(-1) * 0.8 + 0.2 * seen, 0.0, 1.2)
+    col = rl.base * (direct + bounce) + shine(rl, n, seen, amb) + rl.glow
+    fall = direct.mean(-1)                                       # 바탕이 받는 빛. 1 보다 작은 만큼이 그늘이다
+    spill = bounce
+    # 비스듬히 내려다본다. 높은 면부터 훑어 처음 닿는 자리를 찾는다
+    res = rl.res
+    h, w = rl.z.shape
+    top = float(rl.z.max()) + 0.05
+    got = np.zeros((h, w), bool)
+    src = np.zeros((h, w), np.float32)
+    ys = np.arange(h, dtype=np.float32)[:, None] * np.ones((1, w), np.float32)
+    xs = np.arange(w, dtype=np.float32)[None, :] * np.ones((h, 1), np.float32)
+    for z in np.arange(top, -0.05, -0.10):
+        at = ys + np.float32(z * TILT * res)
+        zz = cv2.remap(rl.z, xs, at, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        hit = ~got & (zz >= z)
+        src[hit] = at[hit]
+        got |= hit
+    src[~got] = ys[~got]
+    see = lambda a: cv2.remap(a.astype(np.float32), xs, src, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    c, body, fl, sp = see(col), see(rl.body.astype(np.float32)), see(fall), see(spill)
+    if rl.glow.any():
+        lamp = see(rl.glow)
+        halo = sum(w_ * cv2.GaussianBlur(lamp, (0, 0), s_ * res, borderType=cv2.BORDER_CONSTANT) for s_, w_ in ((1.6, 0.10), (4.0, 0.16)))
+        c = c + halo
+        sp = sp + halo * 0.55
+    k = int(round(res / DOTS))
+    small = lambda a: cv2.resize(a, (w // k, h // k), interpolation=cv2.INTER_AREA)
+    if window:
+        hole = see(smooth(0.4, 0.9, rl.hole))
+        dark = np.clip(1.0 - fl, 0.0, 1.0) * hole
+        cover = np.clip(body - hole, 0.0, 1.0)
+        a = cover + dark * 0.85
+        rgb = tone(small(c * cover[..., None] / 1.0)) / np.maximum(small(cover)[..., None], 1e-3)
+        aa = small(a)
+        rgb = rgb * (small(cover) / np.maximum(aa, 1e-3))[..., None]
+        return np.dstack([np.clip(rgb, 0, 1), np.clip(aa, 0, 1)])
+    flat = float(np.median(fl[: int(2 * res)]))
+    shade = np.clip(1.0 - fl / flat, 0.0, 1.0) * 0.92
+    glow = np.clip(sp * 2.6, 0.0, 1.0) if rl.glow.any() else np.zeros_like(sp)
+    ga = glow.max(-1)
+    # 물건은 그대로, 바탕에는 검은 그늘과 등이 번진 빛만 남긴다
+    a = body + (1.0 - body) * np.clip(ga + shade * (1.0 - ga), 0.0, 1.0)
+    lin = c * body[..., None] + (1.0 - body)[..., None] * glow * 0.55
+    premul = np.dstack([small(tone(lin / np.maximum(a, 1e-3)[..., None]) * a[..., None]), small(a)])
+    aa = premul[..., 3]
+    # 가장자리로 갈수록 그늘과 빛이 0 이 되게 해 네모난 자국이 남지 않게 한다
+    hh, ww = aa.shape
+    yy, xx = np.mgrid[0:hh, 0:ww]
+    edge = np.minimum(np.minimum(xx, ww - 1 - xx), np.minimum(yy, hh - 1 - yy)) / DOTS
+    fade = smooth(0.0, 7.0, edge)
+    rgb = premul[..., :3] / np.maximum(aa, 1e-3)[..., None]
+    return np.dstack([np.clip(rgb, 0, 1), np.clip(aa * fade, 0, 1)])
+
+
+def tuck(s, m, c, mid):
+    """넉넉한 귀퉁이로 지은 그림을 쓰는 크기로 줄인다. 귀퉁이의 안쪽 끝은 가운데의 되풀이로 부드럽게 넘어가 이음매가 없다."""
+    a, big, n = int(m * DOTS), int(ROOM * DOTS), int(mid * DOTS)
+    k, b = a + int(c * DOTS), int(5 * DOTS)
+    if c >= ROOM:
+        return s
+    for _ in range(2):
+        s = s.transpose(1, 0, 2)
+        core = s[a + big:a + big + n]
+        head, tail = s[:k].copy(), s[-k:].copy()
+        w = smooth(0.0, 1.0, (np.arange(b) + 0.5) / b)[:, None, None]
+        head[-b:] = head[-b:] * (1.0 - w) + core[-b:] * w
+        tail[:b] = tail[:b] * w[::-1] + core[:b] * (1.0 - w[::-1])
+        s = np.concatenate([head, core, tail], 0)
+    return s
+
+
+JOBS = {
+    "plate": lambda r: plate(r, True),
+    "slab": lambda r: plate(r, False),
+    "key_rest": lambda r: key(r, "rest"),
+    "key_on": lambda r: key(r, "on"),
+    "key_down": lambda r: key(r, "down"),
+    "key_off": lambda r: key(r, "off"),
+    "red_rest": lambda r: key(r, "rest", OXIDE),
+    "red_on": lambda r: key(r, "on", OXIDE),
+    "red_down": lambda r: key(r, "down", OXIDE),
+    "well": lambda r: well(r),
+}
+
+
+def lab_l(rgb):
+    c = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    y = c @ np.array([0.2126, 0.7152, 0.0722])
+    return np.where(y > 0.008856, 116 * np.cbrt(y) - 16, 903.3 * y)
+
+
+def one(job):
+    name, draft, f = job
+    cv2.setNumThreads(2)
+    t0 = time.time()
+    rl, (m, c, mid) = JOBS[name](4 if draft else 6)
+    s = shoot(rl, 24 if draft else 36, 12 if draft else 16, name == "well").astype(np.float32)
+    s = tuck(s, m, c, mid)
+    np.savez(f, img=s, box=(m, c, mid))
+    p0, p1 = int((m + c) * DOTS), int((m + c + mid) * DOTS)
+    lv = lab_l(s[p0:p1, p0:p1, :3])
+    return f"[ui] {name:9s} {s.shape[1]}x{s.shape[0]} {time.time() - t0:.0f}초  가운데 L {lv.mean():.1f} 폭 {np.percentile(lv, 99) - np.percentile(lv, 1):.2f}"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--draft", action="store_true")
+    ap.add_argument("--only", default="")
+    ap.add_argument("--view", default="")
+    ap.add_argument("--quality", type=int, default=90)
+    a = ap.parse_args()
+    cache = ROOT / "build" / "bake" / "ui"
+    cache.mkdir(parents=True, exist_ok=True)
+    only = [s for s in a.only.split(",") if s]
+    todo = [(n, a.draft, cache / f"{n}.npz") for n in JOBS if not only or n in only or not (cache / f"{n}.npz").exists()]
+    with Pool(min(5, len(todo) or 1)) as pool:
+        for line in pool.imap(one, todo):
+            print(line, flush=True)
+    got, meta = {}, {}
+    for name in JOBS:
+        z = np.load(cache / f"{name}.npz")
+        got[name], meta[name] = z["img"], [float(v) for v in z["box"]]
+    # 한 장에 모으기. 큰 것부터 줄지어 놓는다
+    gap, width = 4, 1024
+    x = y = row = 0
+    at = {}
+    for name in sorted(got, key=lambda n: -got[n].shape[0]):
+        h, w = got[name].shape[:2]
+        if x + w > width:
+            x, y, row = 0, y + row + gap, 0
+        at[name] = (x, y)
+        x += w + gap
+        row = max(row, h)
+    sheet = np.zeros((y + row, width, 4), np.float32)
+    for name, (px, py) in at.items():
+        h, w = got[name].shape[:2]
+        sheet[py:py + h, px:px + w] = got[name]
+    img = Image.fromarray((np.clip(sheet, 0, 1) * 255 + 0.5).astype(np.uint8))
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    img.save(OUT, "WEBP", quality=a.quality, method=6, exact=True, alpha_quality=95)
+    lines = ["class_name SteelSheet", "extends RefCounted", "", "# tools/bake/ui.py 가 적는다. 손으로 고치지 않는다.",
+             "# 이름 -> [그림판에서의 네모(점), 바깥 여백, 귀퉁이, 되풀이되는 길이(화면 픽셀)]", f"const DOTS: float = {float(DOTS)}", "const AT: Dictionary = {"]
+    for name in JOBS:
+        px, py = at[name]
+        h, w = got[name].shape[:2]
+        m, c, mid = meta[name]
+        lines.append(f'\t"{name}": [Rect2({px}, {py}, {w}, {h}), {m}, {c}, {mid}],')
+    lines.append("}")
+    TABLE.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    print(f"[ui] {OUT.name} {img.size[0]}x{img.size[1]} {OUT.stat().st_size / 1024:.1f}KB")
+    if a.view:
+        al = sheet[..., 3:]
+        Image.fromarray(((sheet[..., :3] * al + np.array([0.20, 0.185, 0.165]) * (1 - al)) * 255).astype(np.uint8)).save(a.view)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
