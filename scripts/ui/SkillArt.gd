@@ -1,7 +1,8 @@
 class_name SkillArt
 extends RefCounted
 
-# 스킬마다 한 장씩 있는 작은 장면. 레벨업 카드의 그림 자리에 쓴다. 원점은 왼쪽 위, 크기는 w x h 이다.
+# 스킬마다 한 장씩 있는 작은 장면. 레벨업 카드와 스킬 트리의 그림 자리에 쓴다. 지금은 SkillScene 의 무대가 그 자리에 서고,
+# 여기 있는 납작한 그림은 EOY_UI=0 일 때와 결말의 그림(EndingArt)에만 쓴다. 원점은 왼쪽 위, 크기는 w x h 이다.
 # 인물은 관절 자리만 적어 두고 팔다리를 획으로 그린다. 키 100, 원점은 발밑, 오른쪽을 본다.
 #
 #   var m: Control = SkillArt.view("glide", "이동", Vector2(330, 128))
@@ -18,7 +19,10 @@ const POSES: Dictionary = {
 	"kneel": {"head": [13, -65], "neck": [7, -55], "hip": [-5, -27], "hands": [[19, -38, 25, -3], [1, -38, 13, -28]], "feet": [[15, -26, 14, 0], [-9, -3, -31, -2]], "gun": []},
 }
 
-static func view(id: String, family: String, s: Vector2) -> Control:
+# tier 는 그 스킬의 몇 단계를 보여 주는가. 장비와 쏘는 빠르기가 달라진다.
+static func view(id: String, family: String, s: Vector2, tier: int = 1) -> Control:
+	if UiKit.steel():
+		return SkillScene.of(id, family, tier, s)
 	var c := Control.new()
 	c.custom_minimum_size = s
 	c.clip_contents = true

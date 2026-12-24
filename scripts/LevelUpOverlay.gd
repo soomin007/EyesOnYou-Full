@@ -209,7 +209,11 @@ static func _card(skill: Dictionary, starred: bool, tight: bool, w: float, alone
 	var key: String = sid
 	if overflow:
 		key = "hp" if str(skill.get("name", "")) != "추가 점수" else ""
-	var art: Control = SkillArt.view(key, family if not overflow else SkillTreeData.FAMILY_SURVIVAL, pic)
+	var art: Control = SkillArt.view(key, family if not overflow else SkillTreeData.FAMILY_SURVIVAL, pic, tier)
+	if art is SkillScene:
+		# 고른 카드의 장면만 움직인다. 나머지는 멈춰 있어 글을 읽는 눈을 끌지 않는다.
+		b.focus_entered.connect((art as SkillScene).play.bind(true))
+		b.focus_exited.connect((art as SkillScene).play.bind(false))
 	art.position = Vector2(rim, rim)
 	art.size = pic
 	b.add_child(art)

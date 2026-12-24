@@ -447,7 +447,8 @@ def heart(res, lit=False):
     rl = Relief(m * 2 + s, m * 2 + s, res)
     t = np.linspace(0.0, 2.0 * np.pi, 240, endpoint=False)
     hx = m + s * 0.5 + 16.0 * np.sin(t) ** 3 * s / 40.0
-    hy = m + s * 0.5 - 1.0 - (13.0 * np.cos(t) - 5.0 * np.cos(2 * t) - 2.0 * np.cos(3 * t) - np.cos(4 * t)) * s / 40.0
+    hy = -(13.0 * np.cos(t) - 5.0 * np.cos(2 * t) - 2.0 * np.cos(3 * t) - np.cos(4 * t))
+    hy = m + s * 0.5 + (np.where(hy > 0.0, 11.5 * np.tanh(hy / 11.5), hy) + 1.0) * s / 40.0      # 아래 끝을 눌러 짧고 둥글게 한다. HUD 의 하트와 같은 모양이다
     big = np.zeros(rl.x.shape, np.uint8)
     cv2.fillPoly(big, [np.int32(np.stack([hx, hy], 1) * res * 16)], 255, cv2.LINE_AA, 4)
     ins = cv2.distanceTransform((big > 127).astype(np.uint8), cv2.DIST_L2, 5) / res
@@ -514,6 +515,74 @@ def lamp(res):
     rl.paint(smooth(-0.2, 0.3, bulb), (0.10, 0.10, 0.10), 0.05, 0.20)
     core = smooth(0.0, 3.6, bulb)[..., None]
     rl.glow = (smooth(0.0, 0.6, bulb)[..., None] * (0.75 + 0.95 * core) * np.ones(3)).astype(np.float32)
+    return rl, (m, 0.0, 0.0)
+
+
+# ── 스킬 그림의 무대 ──────────────────────────────────────
+
+def stage(res):
+    """스킬 그림이 서는 작은 무대. 판에 뚫린 창 속의 방이다. 콘크리트 벽과 쇠를 덧댄 바닥뿐이고, 위에 달린 등 하나가 비춘다.
+    요원과 총알이 주인공이므로 벽은 어둡고 무늬가 거의 없다. 계열의 색은 게임이 옅게 입힌다. 바닥은 위에서 136px 자리다."""
+    w, h, floor = 420.0, 158.0, 136.0
+    rl = Relief(w, h, min(res, 4))
+    x, y = rl.x, rl.y
+    s = x.shape
+    rl.body[:] = True
+    big = lambda cell, seed, steps=4: np.pad(fbm((s[0], s[0]), cell, h, seed, rl.res, steps), ((0, 0), (0, s[1] - s[0])), mode="reflect") if s[1] <= 2 * s[0] - 1 else fbm((s[1], s[1]), cell, w, seed, rl.res, steps)[: s[0]]
+    rl.paint(np.ones(s), (0.060, 0.063, 0.068), 0.04, 0.78)
+    rl.base *= (1.0 + 0.34 * (big(70.0, 71) - 0.5) + 0.22 * (big(9.0, 72) - 0.5))[..., None]
+    rl.z = (0.30 * (big(16.0, 73) - 0.5) + 0.16 * (big(2.2, 74, 2) - 0.5)).astype(np.float32)
+    # 거푸집을 이은 자리와 못 구멍. 간격이 고르지 않다
+    for cx in (92.0, 251.0, 372.0):
+        rl.z -= 0.9 * smooth(1.0, 0.35, np.abs(x - cx))
+    rl.z -= 0.9 * smooth(1.0, 0.35, np.abs(y - 58.0))
+    for cx, cy in ((76.0, 24.0), (108.0, 24.0), (235.0, 24.0), (267.0, 24.0), (76.0, 92.0), (108.0, 92.0), (235.0, 92.0), (267.0, 92.0), (388.0, 24.0), (388.0, 92.0)):
+        rl.z -= 1.9 * smooth(2.5, 1.7, np.hypot(x - cx, y - cy))
+    # 바닥판. 앞으로 나온 턱의 모서리에 쇠를 댔다
+    lip = y - floor
+    slab = smooth(-0.5, 0.5, lip)
+    rl.z = rl.z * (1.0 - slab) + slab * (9.0 - 2.2 * smooth(2.4, 0.0, lip) + 0.16 * (big(3.0, 75, 2) - 0.5)).astype(np.float32)
+    rl.paint(slab, (0.046, 0.049, 0.054), 0.04, 0.70)
+    rl.paint(slab * smooth(4.6, 4.0, lip), (0.135, 0.142, 0.150), 0.30, 0.42)
+    n, direct, bounce, seen = light(rl, 24, 12)
+    c = rl.base * (direct + bounce) + shine(rl, n, seen, np.clip(direct.mean(-1), 0.0, 1.0))
+    # 등은 하나뿐이다. 가운데에서 조금 왼쪽 위에 달려 있고, 멀어질수록 어둡다
+    far = ((x - 196.0) / 1.25) ** 2 + (y + 46.0) ** 2 + 78.0 ** 2
+    pool = (46.0 ** 2 + 78.0 ** 2) ** 1.5 / far ** 1.5
+    c = c * (np.array([0.20, 0.23, 0.28]) * 0.62 + pool[..., None] * np.array([1.22, 1.16, 1.06]) * 0.98)
+    # 벽에서 바닥으로 이어지는 구석의 그늘
+    c *= (1.0 - 0.42 * (1.0 - slab) * np.exp(-np.clip(floor - y, 0.0, None) / 9.0))[..., None]
+    k = int(round(rl.res / DOTS))
+    a = cv2.resize(c.astype(np.float32), (s[1] // k, s[0] // k), interpolation=cv2.INTER_AREA)
+    return np.dstack([np.clip(tone(a), 0, 1), np.ones(a.shape[:2])]).astype(np.float32), (0.0, 0.0, 0.0)
+
+
+def target(res):
+    """비스듬히 왼쪽을 보는 둥근 과녁. 두꺼운 강철 원판을 받침에 세웠다. 크기는 32x92, 과녁의 한가운데는 (13, 33)이다."""
+    m = 8.0
+    rl = Relief(m * 2 + 32.0, m * 2 + 92.0, res)
+    x, y = rl.x - m, rl.y - m
+    oval = lambda cx: 1.0 - np.hypot((x - cx) / 10.5, (y - 33.0) / 32.5)      # 원판의 앞면과 뒷면. 가운데가 1, 가장자리가 0 이다
+    front, back = oval(13.0) * 10.5, oval(18.0) * 10.5
+    post = np.minimum(2.6 - np.abs(x - 19.0), np.minimum(y - 40.0, 86.0 - y))
+    foot = rrect(x, y, 5.0, 83.0, 32.0, 92.0, 2.0)
+    dome = lambda d, tall, soft: tall * (0.5 * smooth(0.0, 0.8, d) + 0.5 * np.sqrt(np.clip(1.0 - np.clip(1.0 - d / soft, 0.0, 1.0) ** 2, 0.0, 1.0)))
+    z = np.maximum(dome(post, 3.4, 2.4) * (post > 0), dome(foot, 6.0, 2.6))
+    z = np.maximum(z, 5.2 * smooth(0.0, 0.7, back))
+    rl.z = np.where(front > 0.0, np.maximum(z, 5.6 + (1.4 + 0.16 * (x - 2.5)) * smooth(0.0, 1.0, front)), z).astype(np.float32)
+    rl.body = (front > 0) | (back > 0) | (post > 0) | (foot > 0)
+    rl.paint(rl.body, np.array(CAP) * 1.7, 0.05, 0.44)
+    on = smooth(-0.1, 0.4, front)
+    r = 1.0 - front / 10.5
+    rl.paint(on, (0.30, 0.29, 0.27), 0.05, 0.50)
+    ring = smooth(0.24, 0.21, r) + smooth(0.45, 0.48, r) * smooth(0.72, 0.69, r)
+    rl.paint(on * np.clip(ring, 0.0, 1.0), (0.36, 0.085, 0.040), 0.05, 0.50)
+    skin(rl, 81, 92.0 + m * 2, amp=0.03, stain=0.18)
+    # 맞은 자국. 칠이 떨어져 쇠가 드러나 있다
+    for cx, cy, q in ((11.0, 29.0, 3.2), (14.5, 41.0, 2.6), (9.0, 45.0, 2.2), (15.5, 22.0, 2.0)):
+        q = q - np.hypot((x - cx) * 2.2, y - cy)
+        rl.paint(smooth(-0.5, 0.4, q) * on, STEEL, 0.40, 0.36)
+        rl.z -= (0.8 * smooth(-0.5, 1.6, q) * on).astype(np.float32)
     return rl, (m, 0.0, 0.0)
 
 
@@ -681,6 +750,8 @@ JOBS = {
     "mouse_l": lambda r: mouse(r, True),
     "mouse_r": lambda r: mouse(r, False),
     "lamp": lambda r: lamp(r),
+    "stage": lambda r: stage(r),
+    "target": lambda r: target(r),
     "lens": lambda r: lens(r),
     "bracket": lambda r: bracket(r),
     "bracket_cut": lambda r: bracket(r, 9.9),

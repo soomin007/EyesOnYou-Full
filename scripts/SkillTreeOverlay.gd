@@ -370,7 +370,9 @@ func _show_line_desc(sid: String) -> void:
 	var fam: String = str(base.get("family", "")) if not base.is_empty() else str(SkillTreeData.find_line(sid).get("family", ""))
 	var hue: Color = FAMILY_COLORS.get(fam, UiKit.TEXT)
 	var owned: int = GameState.get_skill_tier(sid)
-	var pic: Control = SkillArt.view(sid, fam, Vector2(_panel.custom_minimum_size.x - _pad.x * 2.0, 158.0 if wide else 96.0))
+	var pic: Control = SkillArt.view(sid, fam, Vector2(_panel.custom_minimum_size.x - _pad.x * 2.0, 158.0 if wide else 96.0), maxi(1, owned))
+	if pic is SkillScene:
+		(pic as SkillScene).play(true)
 	_detail.add_child(UiKit.framed(pic))
 	var name1: String = str(base.get("name", sid)) if not base.is_empty() else str(SkillTreeData.find_tier(sid, 1).get("name", sid))
 	var top: HBoxContainer = UiKit.row(UiKit.S3)

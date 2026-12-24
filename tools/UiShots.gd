@@ -30,7 +30,7 @@ const JOBS: Array = [
 	"intro_alert", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival", "fight_alley", "fight_roof",
 	"fight_server", "fight_checkpoint", "fight_datacenter", "fight_holdout", "fight_sentinel", "fight_rival1", "fight_rival2", "fight_rival3",
 	"enemy_icons", "lineup_marks", "film_agent", "film_enemies", "film_enemies2", "film_grenade", "film_shard", "hud_shards", "film_death", "film_sentinel", "film_false_veil",
-	"film_rival_nodes", "film_rival_core", "tutorial_double", "tutorial_double_pad", "kit",
+	"film_rival_nodes", "film_rival_core", "tutorial_double", "tutorial_double_pad", "kit", "skillart", "skillart_survival", "film_skillart",
 ]
 
 var _out: String = "user://ui_shots"
@@ -143,6 +143,45 @@ func _kit(id: String) -> void:
 		n.add_child(t)
 		y += 48.0
 	await _frames(20)
+	await _save(id)
+	await _clean(n)
+
+# 스킬 그림(SkillScene)을 단계마다 한 장에 모은다. 앞의 둘은 멈춰 있는 모습이고, film_skillart 는 한 바퀴를 열둘로 나눈 것이다.
+# 어느 스킬을 필름으로 볼지는 SKILL_FILM=fire_boost:2 처럼 준다.
+func _skill_art(id: String) -> void:
+	var n := Control.new()
+	n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(n)
+	var grid := GridContainer.new()
+	grid.position = Vector2(24.0, 8.0)
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 24)
+	grid.add_theme_constant_override("v_separation", 14)
+	n.add_child(grid)
+	var cells: Array = []
+	if id == "film_skillart":
+		var want: PackedStringArray = (OS.get_environment("SKILL_FILM") if OS.get_environment("SKILL_FILM") != "" else "fire_boost:1").split(":")
+		for i in 12:
+			cells.append([want[0], int(want[1]), float(i) / 12.0])
+	else:
+		for sid in (["fire_boost", "multishot", "explosive", "glide"] if id == "skillart" else ["dash_boost", "hp", "shield", "barrier"]):
+			for t in 3:
+				cells.append([sid, t + 1, -1.0])
+	var acts: Array = []
+	for e in cells:
+		var sid: String = str(e[0])
+		var fam: String = str((SkillTreeData.BASELINE.get(sid, SkillTreeData.find_line(sid)) as Dictionary).get("family", SkillTreeData.FAMILY_SURVIVAL))
+		var c: SkillScene = SkillArt.view(sid, fam, Vector2(344.0, 158.0), int(e[1])) as SkillScene
+		acts.append(c)
+		grid.add_child(UiKit.framed(c))
+	await _frames(40)
+	for i in acts.size():
+		var c: SkillScene = acts[i]
+		var left: float = float(cells[i][2]) * c._long
+		while left > 0.0005:
+			c._tick(minf(left, 0.0125))
+			left -= 0.0125
+	await _frames(4)
 	await _save(id)
 	await _clean(n)
 
@@ -544,6 +583,8 @@ func _job(id: String) -> void:
 			await _clean(n)
 		"kit":
 			await _kit(id)
+		"skillart", "skillart_survival", "film_skillart":
+			await _skill_art(id)
 		"levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all":
 			_fresh(1)
 			GameState.player_level = 3
