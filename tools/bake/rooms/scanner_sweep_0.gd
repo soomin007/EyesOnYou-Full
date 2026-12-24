@@ -18,7 +18,7 @@ const THICK: float = 62.0           # 바닥판의 두께
 const LID: float = 84.0             # 천장의 아랫면
 const BACK: float = -212.0          # 뒷벽
 const RAIL_END: float = 6320.0
-const CROWN: float = 236.0         # 대피 칸을 품은 벽기둥의 윗면. 눈높이(250)보다 높아서 바닥에 서 있을 때는 윗면이 보이지 않는다. 낮추면 올라설 수 있는 지붕으로 읽힌다
+const CROWN: float = 300.0         # 대피 칸을 품은 벽기둥의 윗면. 눈높이(250)에 가까워 윗면은 가는 그늘 한 줄로만 보인다. 더 낮추면 올라설 수 있는 지붕으로 읽히고, 더 높이면 뒷벽의 번호를 가린다
 const PALE: Color = Color(0.86, 0.85, 0.82)      # 벽에 찍은 흰 칠
 # 구간의 경계. 셋째 경계(3700)에는 빔에 맞춰 열리는 관문이 선다
 const CUTS: Array = [-400.0, 1120.0, 2440.0, 3700.0, 4970.0, 6424.0]
@@ -103,11 +103,11 @@ func _wall() -> void:
 
 func _words() -> void:
 	_in("mid")
-	k.letters("scan", Vector3(690.0, 252.0, BACK), 40.0, Kit.F.WALL, PALE, 0.90)
-	k.letters("watch", Vector3(690.0, 298.0, BACK), 26.0, Kit.F.WALL, PALE, 0.86)
+	k.letters("scan", Vector3(690.0, 236.0, BACK), 40.0, Kit.F.WALL, PALE, 0.90)
+	k.letters("watch", Vector3(690.0, 280.0, BACK), 26.0, Kit.F.WALL, PALE, 0.86)
 	var at: Array = [1206.0, 2532.0, 3800.0, 5064.0]
 	for i in 4:
-		k.letters(str(i + 1), Vector3(float(at[i]), 262.0, BACK), 84.0, Kit.F.WALL, PALE, 0.92 - 0.03 * float(i))
+		k.letters(str(i + 1), Vector3(float(at[i]), 250.0, BACK), 84.0, Kit.F.WALL, PALE, 0.92 - 0.03 * float(i))
 
 func _roof() -> void:
 	_in("near")
@@ -123,7 +123,7 @@ func _niches() -> void:
 	var xs: Array = map["cover_niches"]
 	for i in xs.size():
 		_block(float(xs[i]), i)
-		h.niche_fit(float(xs[i]), gy, float(map["niche_half"]), int(kinds[i]), 34.0 + 8.0 * float(i % 3), G.NICHE)
+		h.niche_fit(float(xs[i]), gy, float(map["niche_half"]), int(kinds[i]), 132.0 + 20.0 * float(i % 3), G.NICHE)
 
 # 대피 칸을 품은 벽기둥. 콘크리트 구간에서는 콘크리트로, 강판 구간에서는 칠한 쇠로 짓는다. 구멍의 자리는 Devices.mounts 와 같다
 func _block(x: float, i: int) -> void:

@@ -353,11 +353,11 @@ func niche_fit(x: float, foot: float, half: float, kind: int, power: float, grou
 				var a: float = x - 57.0 + 8.6 * float(i)
 				p.sag(Vector3(a, top + 46.0, WALL + 5.0), Vector3(a + d.randf_range(-5.0, 5.0), top + 111.0, WALL + 5.0), d.randf_range(-3.0, 3.0), 1.5, Parts.ZINC * d.randf_range(0.20, 0.75))
 			for y in [66.0, 92.0]:
-				k.block(Vector3(x - 60.0, top + float(y), WALL + 6.0), Vector3(x - 20.0, top + float(y) + 5.0, WALL + 8.0), Kit.M.PAINT, {"tint": ASH * 1.3, "wear": 0.3, "r": 0.5})
+				k.block(Vector3(x - 60.0, top + float(y), WALL + 6.0), Vector3(x - 20.0, top + float(y) + 5.0, WALL + 8.0), Kit.M.PAINT, {"tint": ASH * 0.5, "wear": 0.3, "r": 0.5})
 			p.conduit(Vector3(x - 48.0, top, WALL + 2.0), Vector3(x - 48.0, top + 40.0, WALL + 2.0), 2.0)
 			p.conduit(Vector3(x - 30.0, top + 118.0, WALL + 2.0), Vector3(x - 30.0, foot - 10.0, WALL + 2.0), 2.0)
 		1:      # 공구판. 스패너 셋과 줄자, 접어 둔 멜빵
-			k.block(Vector3(x - 8.0, top + 42.0, WALL), Vector3(x + 68.0, top + 112.0, WALL + 2.4), Kit.M.PAINT, {"tint": ASH * 1.1, "wear": 0.4, "r": 0.6})
+			k.block(Vector3(x - 8.0, top + 42.0, WALL), Vector3(x + 68.0, top + 112.0, WALL + 2.4), Kit.M.PAINT, {"tint": ASH * 0.46, "wear": 0.4, "r": 0.6})
 			for i in 3:
 				var a: float = x + 4.0 + 14.0 * float(i)
 				var long_: float = 40.0 - 9.0 * float(i)
@@ -369,7 +369,7 @@ func niche_fit(x: float, foot: float, half: float, kind: int, power: float, grou
 			k.block(Vector3(x - 56.0, top + 60.0, WALL), Vector3(x - 30.0, top + 96.0, WALL + 8.0), Kit.M.PAINT, {"tint": IRON * 1.7, "wear": 0.3, "r": 1.4})
 			k.block(Vector3(x - 53.0, top + 63.0, WALL + 8.0), Vector3(x - 46.0, top + 90.0, WALL + 12.0), Kit.M.RUBBER, {"tint": Parts.BLACK, "r": 1.8})
 			p.conduit(Vector3(x - 43.0, top, WALL + 2.0), Vector3(x - 43.0, top + 60.0, WALL + 2.0), 1.6)
-			k.put(Kit.S.CYL, Vector3(x + 50.0, foot - 118.0, WALL + 9.0), Vector3(7.0, 20.0, 7.0), Kit.M.PAINT, {"tint": ASH * 1.5, "wear": 0.3, "r": 1.0})
+			k.put(Kit.S.CYL, Vector3(x + 50.0, foot - 118.0, WALL + 9.0), Vector3(7.0, 20.0, 7.0), Kit.M.PAINT, {"tint": ASH * 0.8, "wear": 0.3, "r": 1.0})
 			k.block(Vector3(x + 42.0, foot - 116.0, WALL), Vector3(x + 58.0, foot - 112.0, WALL + 17.0), Kit.M.PAINT, {"tint": IRON, "wear": 0.4, "r": 0.4})
 			k.put(Kit.S.CYL, Vector3(x + 50.0, foot - 142.0, WALL + 9.0), Vector3(2.6, 4.0, 2.6), Kit.M.RUBBER, {"tint": Parts.BLACK})
 	k.uncard()
