@@ -44,7 +44,7 @@ func calls(e: Enemy) -> bool:
 		call_t = 0.0
 		e.calling = true
 		SfxPlayer.play_at("torch_click", e.global_position, -1.0, 1.32)
-		night._say("call", "경비가 무전을 칩니다. 끝나기 전에 쓰러뜨리면 증원은 오지 않습니다.", 3.4, true)
+		night._say("call", "경비가 무전을 칩니다. 끝나기 전에 쓰러뜨리면 증원은 오지 않습니다.", 3.4, true, e)
 	return e == caller
 
 func _calling() -> bool:

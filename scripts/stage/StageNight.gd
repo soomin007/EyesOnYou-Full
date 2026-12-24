@@ -63,6 +63,7 @@ var _music: float = MUSIC_START             # 지금 음악에서 깎는 크기(
 var _told: Dictionary = {}
 var _later: Array = []               # 앞말이 끝나기를 기다리는 말 [열쇠, 말, 초, 늦어도 이때까지]
 var _hush: float = 0.0               # 다음 말까지 비워 둘 시간
+var _about: Enemy = null             # 지금 하는 말이 가리키는 경비. 쓰러지면 그 말을 거둔다
 
 # ─── 방을 여는 일 ───
 
@@ -192,6 +193,9 @@ func enlist(e: Enemy, key: int = -1) -> void:
 		else:
 			_crew_bodies.append(e.visual)
 		_forget(e)
+		if _hush > 0.0 and _about == e:
+			host.subtitles.hush()
+			_hush = 0.3
 		if not _falling:
 			skills.felled())
 
@@ -650,7 +654,7 @@ func finish() -> void:
 const STALE: float = 3.0
 
 # now 는 때를 놓치면 소용없는 말이다. 하던 말이 끝나기를 기다리지 않는다.
-func _say(key: String, line: String, secs: float, now_: bool = false) -> void:
+func _say(key: String, line: String, secs: float, now_: bool = false, about: Enemy = null) -> void:
 	if _told.has(key) or jam >= 0.5:
 		return
 	_told[key] = true
@@ -658,6 +662,7 @@ func _say(key: String, line: String, secs: float, now_: bool = false) -> void:
 		_later.append([key, line, secs, _t + STALE])
 		return
 	_hush = secs + 0.6
+	_about = about
 	host.subtitles._show_veil_subtitle(line, secs, false, now_)
 
 func _speak(p: Player, delta: float) -> void:
@@ -671,7 +676,7 @@ func _speak(p: Player, delta: float) -> void:
 		return
 	var one := _guards[0] as Enemy if is_instance_valid(_guards[0]) else null
 	if _t >= 0.7 and now == 0 and one != null and not one.dead and one.senses.mood == EnemySenses.Mood.UNAWARE and one.dir > 0:
-		_say("first", "경비가 이쪽에 등을 돌리고 있습니다. 바짝 붙어서 쏘면 아무도 듣지 못합니다.", 3.8)
+		_say("first", "경비가 이쪽에 등을 돌리고 있습니다. 바짝 붙어서 쏘면 아무도 듣지 못합니다.", 3.8, false, one)
 	if _hush > 0.0:
 		return
 	for e in living():
