@@ -1,6 +1,6 @@
 """총구를 겨눠 주는 시험판을 봇으로 해 본다(tools/AimPlay.gd).
 
-    python tools/aim_play.py check [--runs 8]                     규칙을 하나씩 떼어 보고, 카드를 지나가 보고, 세 사람을 여러 판씩 견준다
+    python tools/aim_play.py check [--runs 8]                     규칙을 하나씩 떼어 보고, 카드를 지나가 보고, 사람 다섯을 여러 판씩 견준다
     python tools/aim_play.py skills [--runs 4]                    스킬마다 조준을 켰을 때와 껐을 때를 견준다
     python tools/aim_play.py plain [--runs 8]                     적을 본편 그대로 둔 방과 늘린 방에서 조준을 켰을 때와 껐을 때를 견준다
     python tools/aim_play.py log walker|dodger|novice|camper|level|rules|cards [--seed 1] [--room 2] [--talk]      그림 없이 한 판. 무슨 일이 있었는지 적는다
