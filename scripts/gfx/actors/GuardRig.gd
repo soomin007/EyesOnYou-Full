@@ -26,6 +26,7 @@ const REST: int = 4
 var _walk: float = 0.0
 var _fire: float = 0.0
 var _beam: float = 0.0             # 손전등을 켜고 총을 수평으로 든 정도(어두운 방)
+var _jog: bool = false             # 총을 든 채 가볍게 뛰는가(어두운 방)
 var _tell: float = 0.0
 var _rush: float = 0.0
 var _rest: float = 0.0
@@ -267,9 +268,12 @@ func _pose(dt: float) -> void:
 	if just_fired():
 		_kick = 1.0
 	var moved: float = gone(v.x, dt) * face()
-	var run: bool = _rush > 0.5
-	var stride: float = 112.0 if run else lerpf(50.0, 58.0, alert)
-	stir(fwd, 240.0 if run else 66.0, run, stride, ground, dt)
+	# 어두운 방에서 소리를 듣고 오거나 자리를 옮길 때는 걷기에 빠른 속도라 가볍게 뛴다. 걸음으로 그리면 발이 종종거린다.
+	_jog = NightRules.on and fwd > (100.0 if _jog else 112.0)
+	var rush: bool = _rush > 0.5
+	var run: bool = rush or _jog
+	var stride: float = 112.0 if rush else (88.0 if _jog else lerpf(50.0, 58.0, alert))
+	stir(fwd, 240.0 if rush else (125.0 if _jog else 66.0), run, stride, ground, dt)
 
 	var breath: float = sin(clock * 1.9)
 	_g.hip = Vector2(-0.6, -23.2 + breath * 0.3)

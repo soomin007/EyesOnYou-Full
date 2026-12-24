@@ -24,7 +24,7 @@ const HEAR_LAMP: float = 380.0       # 등이 깨지는 소리
 # 살피기
 const WONDER: float = 0.55           # 소리를 듣고 멈춰 서 있는 시간. 손전등이 켜진다
 const SEEK_SPEED: float = 125.0
-const WALK: float = 95.0             # 순찰 걸음. 본편(70)보다 빨라야 어둠 속에서 돌아서기를 기다리는 시간이 지루하지 않다
+const WALK: float = 84.0             # 순찰 걸음. 본편(70)보다 빨라야 어둠 속에서 돌아서기를 기다리는 시간이 지루하지 않고, 더 빠르면 발이 종종거린다
 const LOOK: float = 2.0              # 소리가 난 자리에서 둘러보는 시간. 가운데에서 한 번 돌아선다
 const NEAR: float = 50.0             # 소리가 난 자리에 이만큼 가까이 가서 멈춘다
 
