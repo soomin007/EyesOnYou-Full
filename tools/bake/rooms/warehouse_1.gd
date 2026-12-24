@@ -55,8 +55,10 @@ func setting() -> Dictionary:
 func zones() -> Dictionary:
 	return {
 		"end": {"scale": 2.4, "spp": 96, "fog": 0.00020, "far": 9000.0, "together": 0.011},
-		"mid": {"scale": 1.45, "spp": 80, "far": 9000.0},
-		"near": {"scale": 1.32, "spp": 72},
+		"mid": {"scale": 1.36, "spp": 80, "far": 9000.0},
+		"near": {"scale": 1.27, "spp": 72},
+		"side": {"scale": 1.0, "spp": 72},       # 양 끝 벽의 옆면
+		"dusk": {"scale": 0.7, "spp": 72},       # 짐 뒤의 어두운 판과 뒷벽. 넓지만 거의 다 가려진다
 		"low": {"scale": 1.0, "spp": 64},
 	}
 
@@ -114,14 +116,18 @@ func _shell() -> void:
 	k.solid(Vector3(-400.0, gy, DEEP - 4.0), Vector3(5000.0, gy + 60.0, REAR - 4.0), Kit.M.FLOOR, _floor(), {"sides": "t", "look": "floor", "with": ground})
 	k.solid(Vector3(AISLE.x - 60.0, gy, LONG - 4.0), Vector3(AISLE.y + 60.0, gy + 60.0, DEEP - 4.0), Kit.M.FLOOR, _floor(), {"sides": "t", "look": "floor", "with": ground})
 	# 뒷벽. 가운데 통로 자리만 트여 있다
+	_in("dusk")
 	k.block(Vector3(-40.0, UP - 100.0, DEEP - 10.0), Vector3(AISLE.x - 88.0, gy, DEEP), Kit.M.PLAIN, skin_)
-	k.block(Vector3(AISLE.y + 88.0, UP - 100.0, DEEP - 10.0), Vector3(5000.0, gy, DEEP), Kit.M.PLAIN, skin_)
+	k.block(Vector3(AISLE.y + 46.0, UP - 100.0, DEEP - 10.0), Vector3(5000.0, gy, DEEP), Kit.M.PLAIN, skin_)      # 왼쪽 끝은 랙의 속에 묻는다. 맞대면 그 틈으로 통로의 빛이 한 줄 샌다
 	# 왼쪽 끝 벽과, 요원이 들어온 철문
+	_in("side")
 	k.solid(Vector3(-400.0, UP, DEEP), Vector3(20.0, gy, -60.0), Kit.M.CONCRETE, _conc(0.86), {"sides": "r"})
+	_in("mid")
 	k.solid(Vector3(20.0, gy - 94.0, -222.0), Vector3(24.0, gy, -170.0), Kit.M.PAINT, {"tint": Cool.MACHINE * 1.5, "wear": 0.4, "b": Vector4(0.6, 0.0, 0.0, 0.0), "r": 0.6}, {"sides": "r"})
 	k.solid(Vector3(24.0, gy - 88.0, -217.0), Vector3(26.0, gy - 2.0, -175.0), Kit.M.PAINT, {"tint": Cool.PANEL * 1.1, "wear": 0.4, "b": Vector4(0.6, 0.0, 0.0, 0.0), "r": 0.4}, {"sides": "r"})
-	# 지붕과 지붕을 받치는 보
-	k.solid(Vector3(-400.0, UP - 30.0, LONG - 40.0), Vector3(5000.0, UP, EDGE), Kit.M.PLAIN, {"tint": Cool.PANEL * 0.4, "takes": false}, {"sides": "b"})
+	# 지붕과 지붕을 받치는 보. 지붕은 뛰어올랐을 때와 가운데 통로의 저 끝에서만 보이므로 그만큼만 짓는다
+	for e in [[-400.0, 1722.0, DEEP], [AISLE.x - 130.0, AISLE.y + 130.0, LONG], [AISLE.y + 131.0, 4600.0, DEEP]]:
+		k.solid(Vector3(float(e[0]), UP - 30.0, float(e[2]) - 40.0), Vector3(float(e[1]), UP, -740.0), Kit.M.PLAIN, {"tint": Cool.PANEL * 0.4, "takes": false}, {"sides": "b"})
 	for z in [-560.0, -960.0, -1330.0]:
 		c.steel(Vector3(20.0, -92.0, float(z)), Vector3(AISLE.x - 88.0, -92.0, float(z)), 22.0, 8.0, Cool.MACHINE)
 		c.steel(Vector3(AISLE.y + 88.0, -92.0, float(z)), Vector3(FIRE, -92.0, float(z)), 22.0, 8.0, Cool.MACHINE)
@@ -144,14 +150,17 @@ func _far_bare(j: int, i: int) -> float:
 
 func _aisle() -> void:
 	# 두 옆의 높은 랙. 끝 틀이 통로의 어귀에 문설주처럼 선다
-	c.rack_deep(AISLE.x - 90.0, AISLE.x, gy, -250.0, LONG, FACE, HIGH, "r", _left_full, {"seed": 31, "end": false, "bay": 100.0, "tall": Vector2(30.0, 54.0)})
-	c.rack_deep(AISLE.y, AISLE.y + 45.0, gy, -250.0, LONG, FACE, HIGH, "l", _right_full, {"seed": 37, "end": false, "bay": 100.0, "tall": Vector2(30.0, 54.0)})
+	c.rack_deep(AISLE.x - 90.0, AISLE.x, gy, -250.0, LONG, FACE, HIGH, "r", _left_full, {"seed": 31, "end": false, "eye": AISLE.x + 762.0, "bay": 100.0, "tall": Vector2(30.0, 54.0)})
+	c.rack_deep(AISLE.y, AISLE.y + 45.0, gy, -250.0, LONG, FACE, HIGH, "l", _right_full, {"seed": 37, "end": false, "eye": AISLE.y - 762.0, "bay": 100.0, "tall": Vector2(30.0, 54.0)})
 	c.rack_deep(AISLE.y + 45.0, AISLE.y + 90.0, gy, -250.0, DEEP + 4.0, FACE, HIGH, "r", _right_full, {"seed": 41, "end": false, "bay": 100.0, "tall": Vector2(30.0, 54.0)})
 	c.rack_end(AISLE.x - 90.0, AISLE.x, gy, -250.0, FACE, HIGH, _left_full, {"rows": 1, "seed": 43})
 	c.rack_end(AISLE.y, AISLE.y + 90.0, gy, -250.0, FACE, HIGH, _right_full, {"rows": 1, "seed": 47})
 	# 랙보다 뒤로 물러난 벽. 랙의 꼭대기 위로 보인다
 	k.solid(Vector3(AISLE.x - 130.0, UP, LONG), Vector3(AISLE.x - 90.0, gy, DEEP + 2.0), Kit.M.PLAIN, {"tint": Cool.PANEL * 0.5, "takes": false}, {"sides": "r"})
 	k.solid(Vector3(AISLE.y + 90.0, UP, LONG), Vector3(AISLE.y + 130.0, gy, DEEP + 2.0), Kit.M.PLAIN, {"tint": Cool.PANEL * 0.5, "takes": false}, {"sides": "l"})
+	# 랙의 꼭대기와 지붕 사이를 막는 판. 이것이 없으면 옆 홀에서 뛰어올랐을 때 통로의 빛이 랙 위로 네모나게 보인다
+	for x in [AISLE.x - 40.0, AISLE.y + 6.0]:
+		k.solid(Vector3(float(x), UP, LONG), Vector3(float(x) + 34.0, -247.0, FACE - 40.0), Kit.M.PLAIN, {"tint": Cool.PANEL * 0.7, "takes": false}, {"sides": "lr"})
 	_in("end")
 	k.block(Vector3(AISLE.x - 200.0, UP - 200.0, LONG - 10.0), Vector3(AISLE.y + 200.0, gy, LONG), Kit.M.PLAIN, {"tint": Cool.PANEL * 0.9, "b": Vector4(0.25, 0.0, 0.0, 0.0), "takes": false})
 	_in("mid")
@@ -178,11 +187,11 @@ func _racks() -> void:
 	c.rack_deep(790.0, 880.0, gy, 160.0, DEEP + 4.0, FACE, MID, "lr", _full_b, {"rows": 2, "seed": 9, "cap": true})
 	# 나. 눈높이보다 조금 높은 랙
 	c.rack_deep(1000.0, 1090.0, gy, 156.0, DEEP + 4.0, FACE - 2.0, MID, "l", _full_b, {"seed": 11, "end": false})
-	c.rack_run(RUN_B, gy, 156.0, FACE, MID, _full_b, {"seed": 13, "wide": 0.16, "skip": [Vector2i(2, 3), Vector2i(5, 1)]})
-	c.rack_deep(1500.0, 1590.0, gy, 156.0, DEEP + 4.0, FACE - 2.0, MID, "r", _full_b, {"seed": 17, "end": false})
+	c.rack_run(RUN_B, gy, 156.0, FACE, MID, _full_b, {"seed": 13, "dusk": "dusk", "wide": 0.16, "skip": [Vector2i(2, 3), Vector2i(5, 1)]})
+	c.rack_deep(1500.0, 1590.0, gy, 156.0, DEEP + 4.0, FACE - 2.0, MID, "r", _full_b, {"seed": 17, "end": false, "eye": 2310.0})
 	# 다. 천장까지 닿는 랙
-	c.rack_deep(1720.0, 1810.0, gy, -250.0, DEEP + 4.0, FACE - 2.0, HIGH, "l", _full_c, {"seed": 19, "end": false, "bay": 100.0, "tall": Vector2(30.0, 54.0)})
-	c.rack_run(RUN_C, gy, -250.0, FACE, HIGH, _full_c, {"seed": 21, "tall": Vector2(30.0, 54.0), "wide": 0.18, "skip": [Vector2i(1, 5), Vector2i(4, 3), Vector2i(2, 9), Vector2i(5, 7), Vector2i(7, 4)]})
+	c.rack_deep(1720.0, 1810.0, gy, -250.0, DEEP + 4.0, FACE - 2.0, HIGH, "l", _full_c, {"seed": 19, "end": false, "eye": 1000.0, "bay": 100.0, "tall": Vector2(30.0, 54.0)})
+	c.rack_run(RUN_C, gy, -250.0, FACE, HIGH, _full_c, {"seed": 21, "dusk": "dusk", "tall": Vector2(30.0, 54.0), "wide": 0.18, "skip": [Vector2i(1, 5), Vector2i(4, 3), Vector2i(2, 9), Vector2i(5, 7), Vector2i(7, 4)]})
 	# 라. 뼈대만 남은 랙. 뒤가 다 비친다
 	c.rack_run(RUN_D, gy, -250.0, FACE, BARE_, _full_d, {"seed": 27, "back": false, "tall": Vector2(34.0, 60.0), "kinds": [0, 1, 0, 3], "wide": 0.10, "skip": [Vector2i(3, 2), Vector2i(5, 6)]})
 
@@ -230,7 +239,9 @@ func _decks() -> void:
 	c.beams_down(4150.0, 4300.0, gy, -420.0, 7, {"dim": 0.9})
 
 func _exit() -> void:
+	_in("side")
 	k.solid(Vector3(FIRE, UP, DEEP), Vector3(4418.0, gy, -16.0), Kit.M.CONCRETE, _conc(0.92, 150.0), {"sides": "l"})
+	_in("near")
 	var dev: RefCounted = Devices.new(k)
 	dev.group = G.DOOR
 	dev.base = ground
@@ -244,8 +255,11 @@ func _stains() -> void:
 	const WET: Color = Color(0.060, 0.066, 0.060)
 	const RUSTY: Color = Color(0.120, 0.082, 0.060)
 	# 통로의 두 옆에 그은 흰 선. 멀리까지 한 점으로 모인다
-	for e in [[AISLE.x + 20.0, -1300.0, 980.0], [AISLE.y - 20.0, -1420.0, 1100.0], [902.0, -700.0, 420.0], [1612.0, -640.0, 360.0]]:
-		k.mark(Kit.K.STRIPE, Vector3(float(e[0]), gy, float(e[1])), Vector2(float(e[2]), 2.6), Kit.F.TOP, WHITE_, 0.55, Vector4.ZERO, 90.0)
+	for zone in ["near", "mid"]:      # 바닥은 앞뒤 두 장이고, 자국은 같은 자리에서 지은 면에만 묻는다
+		_in(zone)
+		for e in [[AISLE.x + 20.0, -1300.0, 980.0], [AISLE.y - 20.0, -1420.0, 1100.0], [902.0, -700.0, 420.0], [1612.0, -640.0, 360.0]]:
+			k.mark(Kit.K.STRIPE, Vector3(float(e[0]), gy, float(e[1])), Vector2(float(e[2]), 2.6), Kit.F.TOP, WHITE_, 0.55, Vector4.ZERO, 90.0)
+	_in("near")
 	# 랙의 발치를 따라 그은 선. 자주 다니는 데는 닳아 없어졌다
 	for e in [[330.0, 210.0], [1240.0, 160.0], [2010.0, 250.0], [2560.0, 150.0], [3620.0, 260.0]]:
 		k.mark(Kit.K.STRIPE, Vector3(float(e[0]), gy, -236.0), Vector2(float(e[1]), 2.2), Kit.F.TOP, WHITE_, 0.55)
@@ -256,10 +270,12 @@ func _stains() -> void:
 		k.mark(Kit.K.OIL, Vector3(float(e[0]), gy, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color.BLACK, float(e[4]))
 	k.mark(Kit.K.POOL, Vector3(4316.0, gy, -210.0), Vector2(56.0, 17.0), Kit.F.TOP, Color.BLACK, 1.0)
 	# 양 끝 벽의 물 자국
+	_in("side")
 	k.mark(Kit.K.RUN, Vector3(20.0, 210.0, -420.0), Vector2(26.0, 200.0), Kit.F.SIDE, WET, 0.7, Vector4(6.0, 0.4, 0.0, 0.0))
 	k.mark(Kit.K.DAMP, Vector3(20.0, 560.0, -520.0), Vector2(120.0, 60.0), Kit.F.SIDE, Color.BLACK, 0.8)
 	k.mark(Kit.K.RUN, Vector3(FIRE, 180.0, -360.0), Vector2(40.0, 230.0), Kit.F.SIDE, WET, 0.8, Vector4(6.0, 0.4, 0.0, 0.0))
 	k.mark(Kit.K.RUN, Vector3(FIRE, 240.0, -700.0), Vector2(30.0, 180.0), Kit.F.SIDE, RUSTY, 0.6, Vector4(5.0, 0.3, 0.0, 0.0))
+	_in("near")
 	k.mark(Kit.K.RUN, Vector3(4456.0, 150.0, -16.0), Vector2(18.0, 220.0), Kit.F.WALL, WET, 0.70, Vector4(6.0, 0.4, 0.0, 0.0))
 	k.mark(Kit.K.DAMP, Vector3(4576.0, 60.0, -16.0), Vector2(56.0, 230.0), Kit.F.WALL, Color.BLACK, 0.7)
 	c.hang_sign("a", 940.0, 120.0, FACE + 10.0, UP)
@@ -275,7 +291,7 @@ func _lights() -> void:
 	c.highbay(BACK_LAMP, 32.0, 90.0, UP, {"group": G.BACK, "inner": 48.0, "outer": 72.0})
 	k.rect_light(BACK_LAMP + Vector3(0.0, 14.0, 0.0), Vector3(16.0, 0.0, 0.0), Vector3(0.0, 5.0, 0.0), Vector3(0.0, 0.56, 0.83), Cool.WHITE, 1100.0, 30.0, 54.0, G.BACK)
 	# 첫 통로와 둘째 통로의 끝
-	c.highbay(Vector3(940.0, 96.0, -1240.0), 26.0, 120.0, UP, {"group": G.SIDE})
+	c.highbay(Vector3(940.0, 96.0, -1240.0), 26.0, 50.0, UP, {"group": G.SIDE})
 	c.highbay(Vector3(1655.0, 70.0, -760.0), 26.0, 90.0, UP, {"group": G.SIDE, "inner": 40.0, "outer": 62.0})
 	# 빈 랙 너머의 등
 	c.highbay(BARE_LAMP, 34.0, 110.0, UP, {"group": G.LATTICE, "inner": 48.0, "outer": 72.0})
