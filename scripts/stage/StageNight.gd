@@ -409,6 +409,8 @@ func _find_bodies(p: Player) -> void:
 		var at: Vector2 = (_bodies[i] as Node2D).global_position + Vector2(0.0, -7.0)
 		var bright: bool = lit_at(at, p) >= 0.5
 		for e in living():
+			if e.has_meta("marked"):       # 한꺼번에 겨눈 경비다. 다음 순간 쓰러지므로 발견했다고 말하지 않는다
+				continue
 			if e.senses.engaged() or e.senses.noticing() or not e.senses.sees_spot(at):
 				continue
 			if not bright and absf(at.x - e.global_position.x) > STUMBLE:
@@ -823,7 +825,7 @@ func _hold_tongue() -> void:
 # 요원의 앞에서 등을 보이고 있는 경비. 화면에 들어와 있고 같은 바닥에 서 있어야 한다.
 func _turned_away(p: Player) -> Enemy:
 	for e in living():
-		if jams.hides(e):
+		if jams.hides(e) or skills.armed:       # 지금 쏘면 셋까지 맞히는데 붙으라고 하면 안 된다
 			continue
 		var gap: float = (e.global_position.x - p.global_position.x) * float(p.facing)
 		if gap > 0.0 and gap < 430.0 and e.dir == p.facing and absf(e.global_position.y - p.global_position.y) < 40.0 \

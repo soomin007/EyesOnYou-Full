@@ -78,6 +78,7 @@ func _enter(raw: String, skills: String) -> void:
 		print("ERROR: 없는 방: ", raw)
 	GameState.start_main_game()
 	GameState.seen_enemies = BestiaryData.all_ids()
+	GameState.heal_shard_line_shown = true      # 앞의 밝은 방에서 이미 들은 말이다
 	for s in 15:
 		if RouteData._stage_in_range(route, s):
 			GameState.current_stage = s
