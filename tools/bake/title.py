@@ -41,7 +41,7 @@ STILL = SKY | MOON | GLOW
 SHOTS: list[dict] = [
     {"name": "sky", "eye": HOME, "box": [470, -72, 820, 812], "scale": 1.0, "spp": 24, "see": ["sky"], "lights": 0, "clean": [], "far": 110000.0, "near": 90.0},
     {"name": "mid", "eye": HOME, "box": [470, -72, 820, 900], "scale": 1.5, "see": ["yard", "tank"], "lights": YARD, "fog": 0.00011, "fog_lights": YARD, "far": 26000.0, "near": 90.0, "amb": [0.0040, 0.0060, 0.0095, 0.05]},
-    {"name": "air", "eye": HOME, "box": [470, -72, 820, 900], "scale": 0.5, "spp": 128, "see": ["yard", "tank"], "lights": YARD, "fog": 0.00011, "fog_lights": YARD, "far": 5600.0, "near": 90.0, "air": True},
+    {"name": "air", "eye": HOME, "box": [470, -214, 820, 1042], "scale": 0.5, "spp": 128, "see": ["yard", "tank"], "lights": YARD, "fog": 0.00011, "fog_lights": YARD, "far": 5600.0, "near": 90.0, "air": True},
     {"name": "sweep", "eye": HOME, "box": [550, 120, 350, 540], "scale": 0.75, "spp": 48, "see": ["yard", "tank"], "lights": SWEEP, "far": 9000.0, "near": 90.0, "amb": [0, 0, 0, 0]},
     {"name": "wall", "eye": HOME, "box": [-16, -16, 536, 752], "scale": 1.5, "see": ["wall", "lamp", "eyes"], "lights": LAMP | SKY | GLOW, "fog": 0.00035, "fog_lights": LAMP},
     {"name": "roof", "eye": HOME, "box": [856, 340, 434, 530], "scale": 1.5, "see": ["roof"], "lights": STILL},
@@ -50,7 +50,7 @@ SHOTS: list[dict] = [
     {"name": "back", "eye": HOME, "box": [966, 332, 160, 280], "scale": 1.0, "spp": 128, "see": ["agent"], "lights": SKY | TREE},
     {"name": "eye0", "eye": HOME, "box": [19, 140, 160, 160], "scale": 1.0, "see": ["wall", "eyes"], "lights": EYE, "amb": [0, 0, 0, 0]},
     {"name": "eye1", "eye": HOME, "box": [241, 140, 160, 160], "scale": 1.0, "see": ["wall", "eyes"], "lights": EYE2, "amb": [0, 0, 0, 0]},
-    {"name": "doors", "eye": DOORS, "box": [-1436, 484, 1312, 752], "scale": 1.5, "see": ["wall", "doors", "street"], "lights": SKY},
+    {"name": "doors", "eye": DOORS, "box": [-1436, 484, 1462, 752], "scale": 1.5, "see": ["wall", "doors", "street"], "lights": SKY},
     {"name": "door0", "eye": DOORS, "box": [-1436, 540, 860, 696], "scale": 0.6, "see": ["wall", "doors", "street"], "lights": DOOR0, "amb": [0, 0, 0, 0], "fog": 0.00035, "fog_lights": DOOR0},
     {"name": "door1", "eye": DOORS, "box": [-984, 540, 860, 696], "scale": 0.6, "see": ["wall", "doors", "street"], "lights": DOOR1, "amb": [0, 0, 0, 0], "fog": 0.00035, "fog_lights": DOOR1},
     {"name": "core0", "eye": DOORS, "box": [-1120, 584, 220, 330], "scale": 1.5, "spp": 96, "see": ["wall", "doors", "street"], "lights": DOOR0, "amb": [0, 0, 0, 0], "fog": 0.00035, "fog_lights": DOOR0},
@@ -230,11 +230,14 @@ def finished(name: str) -> tuple[np.ndarray, np.ndarray]:
     elif name in ("mid", "sweep"):
         base = bake.read(raw_dir(), name, "base")[..., :3]
         c = painted(c, base, worn(seven(m), base, m["scale"], 23, 0.13), PAINT * 0.62)
+        c = c * (0.7 if name == "sweep" else 1.0)
     elif name == "roof":
-        c = c + 0.30 * lit("roofy")[0]                             # 단지의 등이 거친 바닥에 번진 빛은 얼룩져 보이므로 옅게만 둔다
+        c = c + 0.34 * lit("roofy")[0]                             # 단지의 등이 거친 바닥에 번진 빛은 얼룩져 보이므로 옅게만 둔다
     elif name in ("eye0", "eye1", "eye2"):
         c = c * (0.35 if name == "eye2" else 0.65)                 # 쇠테가 제 빛에 하얗게 타지 않을 만큼만
     elif name == "air":
+        # 저장고의 윤곽 바로 바깥이 성긴 화소 때문에 어둡게 파이지 않도록 한 화소 넓힌 뒤 고른다
+        c = cv2.GaussianBlur(cv2.dilate(cv2.GaussianBlur(c, (0, 0), 1.2), np.ones((5, 5), np.uint8)), (0, 0), 1.6)
         c = c * 0.4                                                # 하늘은 단지의 빛에 덜 물든다. 다 더하면 밤하늘이 뿌옇게 뜬다
     return c * calm(m, name)[..., None], al
 
@@ -255,10 +258,11 @@ def calm(m: dict, name: str) -> np.ndarray:
     x = m["x"] + (np.arange(m["w"], dtype=np.float32) + 0.5) / m["scale"]
     y = (m["y"] + (np.arange(m["h"], dtype=np.float32) + 0.5) / m["scale"])[:, None]
     if name == "roof":                                             # 새 소식이 놓이는 옥상 바닥
-        return np.broadcast_to(1.0 - 0.45 * ramp(y, 604.0, 636.0), (m["h"], m["w"])).astype(np.float32)
+        text = ramp(x, 890.0, 926.0) * (1.0 - ramp(x, 1190.0, 1250.0)) * ramp(y, 608.0, 636.0) * (1.0 - ramp(y, 682.0, 712.0))
+        return (1.0 - 0.55 * text).astype(np.float32)
     wall = 1.0 - 0.55 * ramp(y, 232.0, 300.0) * (1.0 - ramp(x, 436.0, 470.0)) * (1.0 - ramp(y, 520.0, 640.0) * (1.0 - ramp(x, -140.0, -20.0)))
     road = 1.0 - 0.94 * ramp(y, STREET + 22.0, STREET + 78.0) + 0.10 * ramp(y, STREET + 232.0, STREET + 300.0)
-    return (wall * road).astype(np.float32) if name != "fill" else (wall * road * (1.0 + 3.9 * ramp(y, 440.0, 520.0) * (1.0 - ramp(x, -140.0, -20.0)))).astype(np.float32)
+    return (wall * road).astype(np.float32)
 
 
 def light(name: str, on: str) -> np.ndarray:
@@ -317,9 +321,9 @@ def cmd_draft(a: argparse.Namespace) -> int:
 
 # 그리는 차례. [이름, 층, 갈래(pic 그림, light 더하는 빛), 더할 바탕, 가장자리를 지우는 폭(왼쪽, 위, 오른쪽, 아래), 쓰는 자리, 화질]
 SHEET: list[tuple] = [
-    ("sky", "far", "pic", "", (0, 0, 0, 0), "home", 80),
+    ("sky", "far", "pic", "", (0, 0, 0, 0), "home", 88),
     ("mid", "mid", "pic", "", (0, 0, 0, 0), "home", 82),
-    ("air", "mid", "light", "mid", (0, 0, 0, 0), "home", 80),
+    ("air", "mid", "light", "mid", (0, 0, 0, 0), "home", 90),
     ("sweep", "mid", "light", "mid", (0, 0, 0, 0), "home", 76),
     ("fill", "near", "pic", "", (0, 0, 0, 0), "way", 62),
     ("edge", "near", "pic", "", (0, 0, 0, 0), "way", 62),
@@ -329,7 +333,7 @@ SHEET: list[tuple] = [
     ("eye1", "near", "light", "wall", (30, 30, 30, 30), "home", 80),
     ("roof", "near", "pic", "", (0, 0, 0, 0), "home", 82),
     ("agent", "near", "pic", "", (0, 0, 0, 0), "home", 88),
-    ("doors", "near", "pic", "", (16, 16, 16, 16), "doors", 80),
+    ("doors", "near", "pic", "", (16, 16, 150, 16), "doors", 80),
     ("door0", "near", "light", "doors", (60, 40, 120, 30), "doors", 78),
     ("core0", "near", "light", "doors", (0, 0, 0, 0), "doors", 82),
     ("door1", "near", "light", "doors", (120, 40, 60, 30), "doors", 78),
@@ -350,6 +354,18 @@ def inner(m: dict, core: str, soft: float = 16.0) -> np.ndarray:
     return ramp(np.minimum(x, w - x), 1.0, soft) * ramp(np.minimum(y, h - y), 1.0, soft)
 
 
+def glare(name: str, c: np.ndarray, al: np.ndarray) -> np.ndarray:
+    """전구와 창처럼 아주 밝은 데의 빛이 렌즈에서 번진 만큼(선형)"""
+    spill, pad, k = bake.halo(c * al, meta(name)["scale"], LOOK)
+    if spill.size == 0:
+        return np.zeros_like(c)
+    p = int(pad * k)
+    return cv2.resize(spill[p:-p, p:-p], (c.shape[1], c.shape[0]), interpolation=cv2.INTER_CUBIC).clip(0.0)
+
+
+GLARE = ("mid", "wall", "agent", "board")                          # 번짐을 더하는 그림. 투명한 데로 번진 몫은 뒤의 그림에 더해진다
+
+
 def picture(name: str, kind: str, on: str) -> tuple[np.ndarray, np.ndarray | None]:
     """[화면 색(곱해진 투명도), 투명도]"""
     if kind == "light":
@@ -360,10 +376,12 @@ def picture(name: str, kind: str, on: str) -> tuple[np.ndarray, np.ndarray | Non
             c = c * inner(meta(name), name)[..., None]
         return c, None
     c, al = finished(name)
-    rgb = bake.tone(c, LOOKS.get(name, LOOK))
+    look = LOOKS.get(name, LOOK)
+    spill = glare(name, c, al) if name in GLARE else np.zeros_like(c)
+    rgb = bake.tone(c + spill, look)
     if float(al.min()) > 0.985:
         return rgb, None
-    return rgb * al, al
+    return rgb * al + (1.0 - al) * np.maximum(bake.tone(spill, look) - bake.tone(np.zeros_like(c), look), 0.0), al
 
 
 def cmd_pack(a: argparse.Namespace) -> int:

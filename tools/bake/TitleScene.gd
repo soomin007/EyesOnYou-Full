@@ -332,8 +332,8 @@ func _street() -> void:
 # ── 벽의 위쪽 ─────────────────────────────────────────────
 
 func _board() -> void:
-	sign_lamp(BOARD_LAMP[0], 34.0, 100.0, G.BOARD)
-	sign_lamp(BOARD_LAMP[1], 34.0, 62.0, G.BOARD)
+	sign_lamp(BOARD_LAMP[0], 34.0, 82.0, G.BOARD)
+	sign_lamp(BOARD_LAMP[1], 34.0, 56.0, G.BOARD)
 	k.bar(Kit.S.CYL, Vector3(-2300.0, -120.0, 22.0), Vector3(396.0, -120.0, 22.0), 9.0, 9.0, Kit.M.GALV, {"tint": Color(0.120, 0.126, 0.132), "wear": 0.6})
 	_into_wall(Vector3(396.0, -120.0, 22.0), 9.0, Kit.M.GALV, Color(0.120, 0.126, 0.132))
 	for x in [-960.0, -720.0, -430.0, -170.0, 96.0, 340.0]:
@@ -682,8 +682,8 @@ func _lights() -> void:
 	k.rect_light(Vector3(1000.0, 980.0, -1500.0), Vector3(420.0, 0.0, 0.0), Vector3(0.0, 90.0, 60.0), Vector3(-0.20, -0.26, 0.94), SODIUM, 5.0, 50.0, 84.0, G.GLOW)
 	s.moonlight(Vector3(962.0, 420.0, 262.0), Vector3(-0.46, 0.10, -0.88), 7.0, G.RIM, SODIUM)
 	# 스킬 트리 앞에 선 요원. 나무 뒤의 벽에서 오는 푸른 빛이 양쪽 가장자리에 걸린다
-	s.moonlight(Vector3(962.0, 420.0, 262.0), Vector3(-0.70, 0.10, -0.70), 3.2, G.TREE)
-	s.moonlight(Vector3(962.0, 420.0, 262.0), Vector3(0.70, 0.10, -0.70), 3.2, G.TREE)
+	s.moonlight(Vector3(962.0, 420.0, 262.0), Vector3(-0.46, 0.06, -0.88), 15.0, G.TREE)
+	s.moonlight(Vector3(962.0, 420.0, 262.0), Vector3(0.52, 0.06, -0.85), 15.0, G.TREE)
 	# VEIL 의 눈에서 새는 빛
 	for i in 3:
 		var c: Vector3 = EYES[i]

@@ -155,7 +155,7 @@ func _read(path: String) -> Dictionary:
 	_files = head["files"]
 	return head
 
-func _picture(id: String) -> Texture2D:
+func _picture(id: String, mips: bool = false) -> Texture2D:
 	var at: Array = _files[id]
 	var img := Image.new()
 	if img.load_webp_from_buffer(_all.slice(_from + int(at[0]), _from + int(at[0]) + int(at[1]))) != OK:
@@ -163,6 +163,8 @@ func _picture(id: String) -> Texture2D:
 		return null
 	if OS.has_feature("web_android") or OS.has_feature("web_ios"):      # 폰은 방의 그림처럼 반 크기로 쓴다
 		img.shrink_x2()
+	if mips:
+		img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 
 # 등을 보이고 선 요원 한 장(발이 원점이고 키가 100 이 되게 줄여 놓았다). 스킬 트리의 화면이 쓴다. 스위치가 꺼졌거나 파일이 없으면 null 이다.
@@ -171,7 +173,7 @@ static func back() -> Sprite2D:
 		return null
 	var t := TitleBaked.new(null)
 	var head: Dictionary = t._read(FILE)
-	var tex: Texture2D = t._picture("back") if not head.is_empty() else null
+	var tex: Texture2D = t._picture("back", true) if not head.is_empty() else null
 	t.free()
 	if tex == null:
 		return null
@@ -180,7 +182,7 @@ static func back() -> Sprite2D:
 	var n := Sprite2D.new()
 	n.texture = tex
 	n.centered = false
-	n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS      # 반으로 줄여 그린다
 	var m := ShaderMaterial.new()
 	m.shader = PIC
 	m.set_shader_parameter("size", size)
