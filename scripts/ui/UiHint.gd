@@ -4,6 +4,7 @@ extends Control
 # 조작 안내 한 줄. "←/→ : 이동   ENTER : 선택" 처럼 적힌 글을 받아 글쇠 모양과 설명으로 나눠 그린다.
 # 묶음 사이는 띄어쓰기 세 칸, 글쇠와 설명 사이는 " : " 이다.
 # 화살표는 글자가 아니라 도형으로 그린다. 폭이 모자라면 두 줄로 나눈다. 원문은 text 에 그대로 남는다.
+# 글쇠는 누를 수 있는 버튼과 헷갈리지 않게 낮고 작다. 쇠테와 등이 없다.
 
 const ARROWS: String = "←→↑↓"
 const DIR: Dictionary = {"→": 0.0, "↓": PI * 0.5, "←": PI, "↑": -PI * 0.5}
@@ -19,7 +20,7 @@ var key_col: Color = UiKit.TEXT
 var say_col: Color = UiKit.SOFT
 
 var _groups: Array = []           # [{keys: [..], say: ".."}]
-var _cap_box: StyleBoxFlat = _make_cap()
+var _cap_box: StyleBox = _make_cap()
 
 static func of(body: String, at: float = 0.0, size_px: int = UiKit.BODY) -> UiHint:
 	var h := UiHint.new()
@@ -29,7 +30,9 @@ static func of(body: String, at: float = 0.0, size_px: int = UiKit.BODY) -> UiHi
 	h.text = body
 	return h
 
-static func _make_cap() -> StyleBoxFlat:
+static func _make_cap() -> StyleBox:
+	if UiKit.steel():
+		return SteelBox.of("cap")
 	var b: StyleBoxFlat = UiKit.plate("hover")
 	b.set_corner_radius_all(4)
 	b.border_color = UiKit.EDGE.lightened(0.16)
@@ -109,6 +112,11 @@ func natural_width() -> float:
 	return w
 
 func _draw() -> void:
+	# 글쇠를 먼저 모두 그리고 글을 얹는다. 같은 그림판을 쓰는 것끼리 이어 그려야 한 번에 그려진다.
+	_pass(true)
+	_pass(false)
+
+func _pass(caps: bool) -> void:
 	var y: float = 0.0
 	var h: float = _cap_h()
 	var f0: Font = UiKit.font(0)
@@ -122,8 +130,9 @@ func _draw() -> void:
 			for k in g["keys"]:
 				var key: String = str(k)
 				var w: float = _key_w(key)
-				_cap(Rect2(x, y, w, h))
-				if ARROWS.contains(key):
+				if caps:
+					draw_style_box(_cap_box, Rect2(x, y, w, h))
+				elif ARROWS.contains(key):
 					_arrow(Vector2(x + w * 0.5, y + h * 0.5 - 1.0), float(DIR[key]))
 				else:
 					var tw: float = f1.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -131,13 +140,11 @@ func _draw() -> void:
 				x += w + 4.0
 			if str(g["say"]) != "":
 				x += 5.0
-				draw_string(f0, Vector2(x, y + h * 0.5 + fs * 0.36), str(g["say"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, say_col)
+				if not caps:
+					draw_string(f0, Vector2(x, y + h * 0.5 + fs * 0.36), str(g["say"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, say_col)
 				x += f0.get_string_size(str(g["say"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			x += 22.0
 		y += h + 8.0
-
-func _cap(r: Rect2) -> void:
-	draw_style_box(_cap_box, r)
 
 func _arrow(c: Vector2, a: float) -> void:
 	var f: Vector2 = Vector2.from_angle(a)

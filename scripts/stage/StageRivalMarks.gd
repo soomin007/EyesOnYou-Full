@@ -153,14 +153,14 @@ func _open_rival_lock_cutscene(act_num: int) -> void:
 		#      locked it."
 		host.subtitles._play_story_dialogue([
 			{"who": "rival", "portrait": "hidden", "text": "체력 한 칸은 제가 잠급니다. 요원은 늘 여분이 많았으니까요."},
-			{"who": "veil", "text": "최대 체력 한 칸이 잠겼습니다. 자물쇠가 걸린 보라색 하트입니다.\n회복으로는 안 풀립니다. 잠근 쪽을 찾아야 합니다."},
+			{"who": "veil", "mood": "worry", "text": "최대 체력 한 칸이 잠겼습니다. 자물쇠가 걸린 보라색 하트입니다.\n회복으로는 안 풀립니다. 잠근 쪽을 찾아야 합니다."},
 		], Callable(), showcase)
 	else:
 		# EN: "I'll take one more. In my sector, you'll have to be careful with them." / "Another one's locked. The
 		#      hearts you see now are all you've got."
 		host.subtitles._play_story_dialogue([
 			{"who": "rival", "portrait": "hidden", "text": "한 칸 더 가져갑니다. 제 구역에서는 아껴 쓰셔야죠."},
-			{"who": "veil", "text": "한 칸 더 잠겼습니다. 지금 보이는 하트가 전부입니다."},
+			{"who": "veil", "mood": "worry", "text": "한 칸 더 잠겼습니다. 지금 보이는 하트가 전부입니다."},
 		], Callable(), showcase)
 
 # 플레이어 주변에 살아 있는 적이 있는가 · 각본 발화의 "조용한 창" 판정.

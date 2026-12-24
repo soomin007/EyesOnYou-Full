@@ -6,7 +6,7 @@ extends Node
 #   early         : Cold Gear      · 외곽/외벽 초중반 맵 (BPM ↑)
 #   mid_late      : Cold Wire      · 중후반 맵 (BPM ↑↑)
 #   boss          : Chrome Grit    · 마지막 보스전(열네 번째 스테이지). lab 보스전은 confront 를 쓴다
-#   pursuit       : Broken Wire    · 막4 추적(라이벌 영역, 쫓기는 결. 2026-08-10)
+#   pursuit       : Broken Wire    · 막4 추적(라이벌 영역, 쫓기는 결. 2026-08-10)과 막5 의 봉쇄 게이트
 #   confront      : Violet Signal  · 막3 lab 보스전 + 막5 대면(0~25s 빌드업 = 보스 인트로 컷씬 구간)
 #   hidden        : Gravity Static · ??? 방
 #

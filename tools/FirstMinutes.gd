@@ -316,18 +316,18 @@ func _play() -> void:
 	_seg("title")
 	await _until(_at.bind("title"), 5.0)
 	var sc: Node = get_tree().current_scene
-	for page in ["title", "mode", "ask"]:
+	for page in ["title", "mode"]:
 		await _until(func() -> bool: return sc.get("_first") != null and (sc.get("_first") as Button).is_inside_tree(), 3.0)
 		await _read()
 		var b: Button = sc.get("_first")
-		if page == "ask" and path == "skip":
+		if page == "mode" and path == "skip":
 			b = _button_named(sc, "바로 시작")
 			if hand != "touch":
-				_key(KEY_DOWN, true)
+				_key(KEY_RIGHT, true)
 				await _ticks(3)
-				_key(KEY_DOWN, false)
+				_key(KEY_RIGHT, false)
 				await _ticks(3)
-		await _press_on(b, {"title": "mode", "mode": "ask", "ask": "act" if path == "skip" else "1 move"}[page])
+		await _press_on(b, {"title": "mode", "mode": "act" if path == "skip" else "1 move"}[page])
 		await _ticks(6)
 	if path != "skip":
 		await _tutorial()

@@ -141,6 +141,10 @@ const INTRO_VEIL: Array[String] = [
 ]
 const INTRO_RADIO: String = "도면은 저도 못 받았습니다. 보이는 대로 말씀드리겠습니다. 요원 눈에 안 보이는 쪽은 제가 보겠습니다."
 
+# 정찰병을 처음 만났을 때. 게임을 멈추지 않고, 방금 몸을 따라 그은 윤곽(VeilSight)이 무엇인지와 언제 색이 바뀌는지만 말한다.
+# EN: "Patrol guard. I drew that blue outline. When it turns orange, an attack is coming."
+const FIRST_PATROL: String = "정찰병입니다. 저 하늘색 윤곽은 제가 그린 겁니다. 주황색으로 바뀌면 곧 공격이 옵니다."
+
 # --- 다회차(완주 1회 이상, playthrough_count>=1) 변형 · 오프닝이 1회차와 달라진다. ---
 # 톤: 작전명 PALIMPSEST(덮어쓰여도 흔적이 남는 문서) + 게임의 루프/리셋 테마. VEIL은 기록상 '처음'인데
 # 어쩐지 낯익어한다(4번째 벽 금지 · "플레이어가 전에 했다"가 아니라 VEIL의 흔적/기억으로 처리). trust 0=COLD.

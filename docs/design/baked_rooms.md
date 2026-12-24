@@ -229,6 +229,7 @@ func build(kit: RefCounted) -> void:
 | 물건이 떠 있다 | 받침과 볼트를 짓지 않았다 | 무엇이 무게를 받는지 위에서 아래로 짚어 본다 |
 | 다시 구운 뒤 엉뚱한 자리에 다른 그림이 나온다 | 도형을 고치면 그림의 이름이 밀린다. `--only`로 일부만 다시 구웠다 | 도형을 고쳤으면 통째로 굽는다. 작은 고침이면 다른 `BAKE_RAW`에 `shoot <방> --dry`로 계획만 뽑아 `plandiff.py`로 견준다. 이름이 그대로일 때만 달라진 그림과 그 앞의 바닥을 `--only`로 굽는다. 색과 밝기만 고칠 때는 `look.json`을 고치고 `pack`만 한다 |
 | 옮긴 물건이 있던 자리에 그림자만 남는다 | `plandiff.py`는 자리가 바뀐 그림만 알려 준다. 그림자는 그대로 있는 옆 벽의 그림에 구워져 있다 | 옮기기 전의 자리를 네모로 잡아 `near.py <날그림 폴더> <방> x0,y0,x1,y1`로 걸친 그림을 고르고 `--only`로 함께 굽는다 |
+| 비스듬한 벽이나 바닥에 밝기가 뚝 바뀌는 곧은 줄이 선다 | 빛줄기는 한 깊이에 놓인 판이라, 면이 그 깊이를 지나면 뒤쪽 토막에만 빛이 얹힌다 | `python tools/bake/beamcut.py <방>` 이 후보를 찾아 준다. 화면에서 보이면 빛줄기의 `"behind"` 를 그 면 뒤로 옮긴다 |
 | 요원의 다리가 바닥에 묻힌다 | 바닥이 밝다 | `look.json`의 `shade`와 `knee`로 앞쪽을 가라앉힌다 |
 
 ## 5. 합격 기준
@@ -286,8 +287,8 @@ func build(kit: RefCounted) -> void:
 | 2 | `blackout_0` | 2760 x 720 | 예전 그림 |
 | 2 | `warehouse_0`, `warehouse_1`, `warehouse_2` | 3000, 4600, 3200 x 720 | 새 그림 |
 | 2 | `substation_0`, `substation_1`, `substation_2` | 2600, 3600, 2800 x 720 | 새 그림 |
-| 2 | `testing_grounds_0` | 3400 x 720 | 예전 그림 |
-| 2 | `checkpoint_0` | 6400 x 720 | 예전 그림 |
+| 2 | `testing_grounds_0` | 3400 x 720 | 새 그림 |
+| 2 | `checkpoint_0` | 6400 x 720 | 새 그림 |
 | 2 | `condenser_0`, `condenser_1`, `condenser_2` | 2600, 3400, 3000 x 720 | 새 그림 |
 | 2 | `gauntlet_0`, `gauntlet_1`, `gauntlet_2` | 2600, 3400, 3000 x 720 | 새 그림 |
 | 3 | `datacenter_0` (싸움터) | 1920 x 900 | 예전 그림 |

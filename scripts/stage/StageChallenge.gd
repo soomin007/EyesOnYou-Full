@@ -180,12 +180,12 @@ func _show_challenge_briefing_banner() -> void:
 	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(holder)
-	var panel := PanelContainer.new()
-	var box: StyleBoxFlat = UiKit.shade(32.0, 18.0, 0.92)
-	box.border_color = UiKit.DANGER.lerp(UiKit.EDGE, 0.25)
-	box.set_border_width_all(1)
-	panel.add_theme_stylebox_override("panel", box)
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var panel: PanelContainer = UiKit.panel(36.0, 26.0)     # 시설이 내건 표지판
+	if not UiKit.steel():
+		var box: StyleBoxFlat = UiKit.shade(32.0, 18.0, 0.92)
+		box.border_color = UiKit.DANGER.lerp(UiKit.EDGE, 0.25)
+		box.set_border_width_all(1)
+		panel.add_theme_stylebox_override("panel", box)
 	holder.add_child(panel)
 	var v: VBoxContainer = UiKit.column(8)
 	panel.add_child(v)

@@ -37,7 +37,7 @@ func _ready() -> void:
 	layer.layer = 25
 	add_child(layer)
 
-	panel = UiKit.panel(28.0, 18.0, 0.94)
+	panel = UiKit.screen(28.0, 18.0)
 	panel.visible = false
 	layer.add_child(panel)
 	var v: VBoxContainer = UiKit.column(UiKit.S1)

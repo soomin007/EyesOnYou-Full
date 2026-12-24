@@ -94,9 +94,15 @@ class Page:
 		# VEIL 한 마디, 신뢰 톤색으로.
 		var say: HBoxContainer = UiKit.row(UiKit.S3)
 		say.alignment = BoxContainer.ALIGNMENT_CENTER
-		top.add_child(say)
-		say.add_child(UiKit.face("veil", 40.0 if not tight else 28.0))
 		var tone: Color = GameState.veil_tone_color()
+		if UiKit.steel():
+			var pane: VisorPane = VisorPane.small(tone, 14.0, 4.0 if not tight else 1.0)
+			pane.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			pane.body.add_child(say)
+			top.add_child(pane)
+		else:
+			top.add_child(say)
+		say.add_child(UiKit.face("veil", 40.0 if not tight else 28.0))
 		say.add_child(UiKit.label("VEIL", UiKit.read_size(tight), tone, 1))
 		# 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, warm만 부드럽게.
 		say.add_child(UiKit.label(VeilDialogue.banded("요원이 정하십시오. 어느 쪽을 고르셔도 따르겠습니다.", "요원이 정하세요. 뭘 고르든 원망은 안 할게요."), UiKit.read_size(tight), tone))
@@ -134,7 +140,7 @@ class Page:
 
 	func _card(choice: Dictionary, wide: float, tight: bool) -> Button:
 		var pad: float = 20.0 if not tight else 14.0
-		var b: Button = UiKit.card(0.0, 0.0)
+		var b: Button = UiKit.card()
 		b.custom_minimum_size = Vector2(wide, 0.0)
 		var v: VBoxContainer = UiKit.column(UiKit.S2 if not tight else UiKit.S1)
 		v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -144,7 +150,7 @@ class Page:
 		b.add_child(v)
 		v.add_child(UiKit.label(str(choice.get("name", "")), UiKit.HEAD if not tight else UiKit.BODY, UiKit.TEXT, 1))
 		var size: int = UiKit.read_size(tight)
-		v.add_child(UiKit.para(UiKit.break_sentence(str(choice.get("desc", "")), size, wide - pad * 2.0), size, UiKit.SOFT, wide - pad * 2.0))
+		v.add_child(UiKit.para(UiKit.break_sentence(str(choice.get("desc", "")), size, wide - pad * 2.0), size, UiKit.SOFT.lerp(UiKit.TEXT, 0.30 if UiKit.steel() else 0.0), wide - pad * 2.0))
 		return b
 
 	func _on_focus(cid: String) -> void:
