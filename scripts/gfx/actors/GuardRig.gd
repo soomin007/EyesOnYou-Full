@@ -269,7 +269,7 @@ func _pose(dt: float) -> void:
 		_kick = 1.0
 	var moved: float = gone(v.x, dt) * face()
 	# 어두운 방에서 소리를 듣고 오거나 자리를 옮길 때는 걷기에 빠른 속도라 가볍게 뛴다. 걸음으로 그리면 발이 종종거린다.
-	_jog = NightRules.on and fwd > (100.0 if _jog else 112.0)
+	_jog = b("lantern") and fwd > (100.0 if _jog else 112.0)
 	var rush: bool = _rush > 0.5
 	var run: bool = rush or _jog
 	var stride: float = 112.0 if rush else (88.0 if _jog else lerpf(50.0, 58.0, alert))

@@ -191,6 +191,7 @@ func _tick() -> void:
 			_moods[i] = mood
 	var p := _p()
 	_differs("드러남", not LightsOut.hides())
+	_differs("들킨 몸", str(NightRules.stage.get("_found").keys()))
 	_differs("하트", GameState.player_hp)
 	_differs("만남", s.now)
 	_differs("쓰러짐", s.falls)

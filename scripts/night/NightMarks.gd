@@ -59,7 +59,8 @@ func _listen(delta: float) -> void:
 		var e := n as Enemy
 		if e == null or e.dead or e.harmless:
 			continue
-		if absf(e.velocity.x) < 20.0 or not e.is_on_floor() or p.global_position.distance_to(e.global_position) > EARS:
+		var far: float = p.global_position.distance_to(e.global_position)
+		if absf(e.velocity.x) < 20.0 or not e.is_on_floor() or far > EARS:
 			continue
 		var rig := e.visual as HumanRig
 		var was: float = _walk.get(e, 0.0)
@@ -67,7 +68,7 @@ func _listen(delta: float) -> void:
 		_walk[e] = beat
 		if int(was) == int(beat):
 			continue
-		SfxPlayer.play_at("player_step", e.global_position, 0.0, 0.78, "guard_step")
+		SfxPlayer.play_at("player_step", e.global_position, lerpf(1.0, -13.0, far / EARS), 0.78, "guard_step")      # 가까울수록 크다
 		if e.has_meta("no_marker"):
 			_steps.append([e.global_position, 0.0])
 

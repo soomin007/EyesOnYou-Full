@@ -19,8 +19,13 @@ const FLOOR_SHOWN: float = 118.0     # 바닥 윗면에서 화면 아래 끝까�
 const FLOOR_TOUCH: float = 158.0     # 폰에서는 엄지 밑의 단추가 요원을 가리지 않게 더 올린다
 const WAVE: float = 1250.0           # VEIL 이 방을 훑는 빠르기(px/초)
 const DARK_GUARD: float = 0.16       # 어둠 속 경비의 밝기
+const DARK_BODY: float = 0.07        # 쓰러진 경비의 밝기
+const STUMBLE: float = 74.0          # 어둠 속에 누운 몸은 이만큼 가까워야 보인다
 const DARK_UNSEEN: float = 0.02      # VEIL 이 못 보는 경비의 밝기. 빛에 들어오기 전에는 요원의 눈에도 거의 안 보인다
-const MUSIC_DB: float = -5.0
+# 음악. 숨어 있으면 물러나 발소리가 들리고, 경비가 찾아다니면 조금 다가오고, 들켜서 싸우는 동안에는 제 크기로 울린다.
+const MUSIC_HUSH: float = -11.0
+const MUSIC_HUNT: float = -5.0
+const MUSIC_START: float = -34.0
 const TEAR: float = 0.75             # 거짓 윤곽이 찢겨 사라지는 시간
 
 var lamps: Array[NightLamp] = []
@@ -38,10 +43,13 @@ var _guards: Array = []              # 자료의 순서대로. 쓰러졌으면 n
 var _torches: Dictionary = {}        # 경비 -> NightTorch
 var _glow: Dictionary = {}           # 경비 -> 지금 밝기
 var _downed: Array[bool] = []
+var _bodies: Dictionary = {}         # 자료의 순서 -> 바닥에 남은 몸(ActorRig)
+var _found: Dictionary = {}          # 다른 경비가 이미 찾아낸 몸. 한 번 찾은 몸에는 다시 놀라지 않는다
 var _lines: MeshInstance2D = null
 var _spot: Array = []                # 이번에 처음 들킨 자리 [경비의 눈, 요원의 가슴]
 var _falling: bool = false
 var _t: float = 0.0
+var _music: float = MUSIC_START             # 지금 음악에서 깎는 크기(dB)
 var _told: Dictionary = {}
 var _later: Array = []               # 앞말이 끝나기를 기다리는 말 [열쇠, 말, 초, 늦어도 이때까지]
 var _hush: float = 0.0               # 다음 말까지 비워 둘 시간
@@ -82,13 +90,16 @@ func open_room() -> bool:
 	for i in all.size():
 		_post(i)
 	_trim_hud()
-	BgmPlayer.set_extra_attenuation_db(MUSIC_DB)
+	_music = MUSIC_START
+	BgmPlayer.set_extra_attenuation_db(_music)
+	ActorRig.stay = true
 	tick(0.0)
 	return true
 
 func _exit_tree() -> void:
 	if NightRules.on and NightRules.stage == self:
 		NightRules.end()
+		ActorRig.stay = false
 		Engine.time_scale = 1.0
 
 # 체력과 VEIL 의 얼굴만 남긴다. 경험치와 점수와 스테이지 번호는 이 방에 없다.
@@ -114,6 +125,10 @@ func _post(i: int) -> void:
 	e.reset_physics_interpolation()
 	_guards[i] = e
 	_downed[i] = false
+	if is_instance_valid(_bodies.get(i)):
+		(_bodies[i] as Node).queue_free()
+	_bodies.erase(i)
+	_found.erase(i)
 	if bool(d.get("forged", false)):
 		_forge(e)
 		return
@@ -124,6 +139,7 @@ func _post(i: int) -> void:
 	_glow[e] = DARK_GUARD
 	e.killed.connect(func(_at: Vector2) -> void:
 		_downed[i] = true
+		_bodies[i] = e.visual
 		_forget(e))
 
 func _forget(e: Enemy) -> void:
@@ -169,8 +185,10 @@ func tick(delta: float) -> void:
 	_expose(p, delta)
 	_carry(p, delta)
 	_light_bodies(p, delta)
+	_find_bodies(p)
 	_tear(p, delta)
 	_lead_camera(p, delta)
+	_score(delta)
 	_tell_shader()
 	if not _falling:
 		_step_acts(p)
@@ -217,7 +235,10 @@ func _carry(p: Player, delta: float) -> void:
 		if t == null or not is_instance_valid(t):
 			continue
 		var s: EnemySenses = e.senses
-		t.on = s.seeking() or s.engaged() or bool(e.get_meta("lamp_bearer"))
+		var lit: bool = s.seeking() or s.engaged() or bool(e.get_meta("lamp_bearer"))
+		if lit != t.on and _t > 0.5:
+			SfxPlayer.play_at("torch_click", e.global_position, -2.0 if lit else -6.0, 0.92 if lit else 0.80)
+		t.on = lit
 		var goal: float = 0.05
 		var mind := e.behavior as PatrolBehavior
 		if mind != null and mind.state == PatrolBehavior.State.FIRING:
@@ -258,12 +279,36 @@ func _light_bodies(p: Player, delta: float) -> void:
 		var goal: float = maxf(DARK_UNSEEN if e.has_meta("no_marker") else DARK_GUARD, lit_at(e.global_position + Vector2(0.0, -28.0), e))
 		_glow[e] = move_toward(float(_glow.get(e, DARK_GUARD)), goal, delta * 6.0)
 		rig.mat.set_shader_parameter("night_lit", _glow[e])
+	for i in _bodies:
+		var fallen := _bodies[i] as ActorRig if is_instance_valid(_bodies[i]) else null
+		if fallen != null and fallen.mat != null:
+			fallen.mat.set_shader_parameter("night_lit", maxf(DARK_BODY, lit_at(fallen.global_position + Vector2(0.0, -7.0))))
 	for l in lamps:
 		var seen: bool = false
 		for e in living():
 			if l.lit and e.senses.sees_spot(Vector2(l.global_position.x, l.foot - 18.0)):
 				seen = true
 		l.watched = move_toward(l.watched, 1.0 if seen else 0.0, delta * 4.0)
+
+# 쓰러진 경비를 다른 경비가 찾아낸다. 빛 속에 누워 있으면 멀리서도 보이고, 어둠 속이면 발에 걸릴 만큼 가까워야 보인다.
+# 찾아낸 경비는 손전등을 켜고 그 자리로 가서 둘러본다. 그래서 어디에서 쓰러뜨리느냐가 다음 경비를 바꾼다.
+func _find_bodies(p: Player) -> void:
+	for i in _bodies:
+		if _found.has(i) or not is_instance_valid(_bodies[i]):
+			continue
+		var at: Vector2 = (_bodies[i] as Node2D).global_position + Vector2(0.0, -7.0)
+		var bright: bool = lit_at(at, p) >= 0.5
+		for e in living():
+			if e.senses.engaged() or e.senses.noticing() or not e.senses.sees_spot(at):
+				continue
+			if not bright and absf(at.x - e.global_position.x) > STUMBLE:
+				continue
+			if not e.is_clear(e.global_position + Vector2(0.0, EnemySenses.EYE_Y), at):
+				continue
+			_found[i] = true
+			e.senses.heed(at)
+			_say("body", "다른 경비가 쓰러진 경비를 발견했습니다. 곧 그 주변을 뒤질 겁니다.", 3.4)
+			break
 
 # 거짓 윤곽은 총알이 지나가거나 손전등이 닿거나 요원이 바로 앞까지 가면 찢긴다.
 func _tear(p: Player, delta: float) -> void:
@@ -289,6 +334,16 @@ func _tear(p: Player, delta: float) -> void:
 			_downed[i] = true
 			_guards[i] = null
 			e.queue_free()
+
+func _score(delta: float) -> void:
+	var goal: float = MUSIC_HUSH
+	for e in living():
+		if e.senses.engaged() or e.senses.noticing():
+			goal = 0.0
+		elif e.senses.seeking():
+			goal = maxf(goal, MUSIC_HUNT)
+	_music = move_toward(_music, goal, delta * (24.0 if goal > _music else 3.5))
+	BgmPlayer.set_extra_attenuation_db(_music)
 
 # 출구 앞의 문. 요원이 곁에 서 있는 동안 VEIL 이 연다.
 func _open_door(p: Player, delta: float) -> void:
