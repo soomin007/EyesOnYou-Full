@@ -17,8 +17,10 @@ const PLATE: Color = Color(0.075, 0.098, 0.133)        # 판 131922
 const PLATE_HI: Color = Color(0.122, 0.165, 0.220)     # 고른 판. 한 단계 밝은 바탕
 const EDGE: Color = Color(0.165, 0.204, 0.259)         # 판 테두리와 구분선 2a3442
 const TEXT: Color = Color(0.902, 0.922, 0.949)         # 본문 e6ebf2
-const SOFT: Color = Color(0.604, 0.651, 0.710)         # 보조 글 9aa6b5(판 위 대비 약 7:1)
-const FAINT: Color = Color(0.490, 0.537, 0.596)        # 잠긴 항목의 글(판 위 대비 4.5:1 이상)
+# 강철판은 예전 판보다 밝다. 그 위에서도, 등이 켜진 뚜껑 위에서도 대비 4.5:1 을 지키게 보조 글을 그만큼 밝게 적는다
+static var _steel_on: bool = OS.get_environment("EOY_UI") != "0"
+static var SOFT: Color = Color(0.667, 0.714, 0.769) if _steel_on else Color(0.604, 0.651, 0.710)     # 보조 글
+static var FAINT: Color = Color(0.565, 0.612, 0.671) if _steel_on else Color(0.490, 0.537, 0.596)    # 잠긴 항목의 글
 const VEIL: Color = Color(0.50, 0.88, 0.98)            # 강조색은 이것 하나다
 const DANGER: Color = Color(1.0, 0.56, 0.27)
 const RIVAL: Color = Color(0.85, 0.50, 1.0)
@@ -301,9 +303,10 @@ static func scroll() -> ScrollContainer:
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var bar: VScrollBar = s.get_v_scroll_bar()
 	bar.custom_minimum_size.x = 6.0
-	for e in [["scroll", Color(1, 1, 1, 0.05)], ["grabber", Color(SOFT.r, SOFT.g, SOFT.b, 0.55)], ["grabber_highlight", VEIL], ["grabber_pressed", VEIL]]:
+	for e in [["scroll", Color(1, 1, 1, 0.05) if not _steel_on else Color(0.0, 0.0, 0.0, 0.34)], ["grabber", Color(SOFT.r, SOFT.g, SOFT.b, 0.55)], ["grabber_highlight", VEIL], ["grabber_pressed", VEIL]]:
 		var b := StyleBoxFlat.new()
 		b.bg_color = e[1]
+		b.set_corner_radius_all(3)
 		b.content_margin_left = 3.0
 		b.content_margin_right = 3.0
 		bar.add_theme_stylebox_override(str(e[0]), b)
@@ -395,14 +398,20 @@ static func card() -> Button:
 const SINK: float = 2.0
 const RISE: float = 1.0
 
-static var _steel_on: bool = OS.get_environment("EOY_UI") != "0"
-
 static func steel() -> bool:
 	return _steel_on
 
 # 판의 바탕. 큰 판은 귀퉁이마다 볼트가 있고, 작은 판(big 이 거짓)은 볼트 없이 얇다.
 static func console(pad_x: float = S5, pad_y: float = S5, big: bool = true) -> StyleBox:
 	return SteelBox.of("plate" if big else "slab", pad_x, pad_y) if _steel_on else plate("normal", pad_x, pad_y, EDGE, 0.97)
+
+# 강철판에 적는 색 글씨. 판이 예전보다 밝으므로 본문 색을 조금 섞어 대비 4.5:1 을 지킨다.
+static func on_steel(col: Color) -> Color:
+	return col.lerp(TEXT, 0.34) if _steel_on else col
+
+# 큰 판의 안쪽 여백. 강철판은 가장자리에 새긴 홈이 있어 예전 판보다 조금 더 들어간 자리에서 글이 시작된다.
+static func inset(pad_x: float, pad_y: float) -> Vector2:
+	return Vector2(pad_x + 6.0, pad_y + 6.0) if _steel_on else Vector2(pad_x, pad_y)
 
 # 얕은 홈에 글을 적은 버튼. 판 안에 여럿을 늘어놓는 자리(글쇠 칸, 창 크기)에 쓴다. 누름쇠를 여럿 늘어놓으면 산만하다.
 static func sunken(b: Button, pad_x: float, pad_y: float) -> void:
@@ -446,6 +455,18 @@ static func key_window(art: Control) -> Control:
 	p.position = art.position - Vector2(2.0, 2.0)
 	p.size = art.size + Vector2(4.0, 4.0)
 	return p
+
+# 판의 한 줄로 세우는 그림. 새 부품에서는 둘레에 창틀을 덮어 판에 뚫린 창으로 보이게 한다.
+static func framed(art: Control) -> Control:
+	if not _steel_on:
+		return art
+	var box := Control.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.custom_minimum_size = art.custom_minimum_size
+	art.size = art.custom_minimum_size
+	box.add_child(art)
+	box.add_child(key_window(art))
+	return box
 
 static func _press_fit(b: Button, pad_x: float, pad_y: float, set_: String) -> void:
 	var up: SteelBox = SteelBox.of(set_ + "_rest", pad_x, pad_y)

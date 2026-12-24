@@ -609,7 +609,7 @@ func _show_skin_unlock_toast() -> void:
 	_toast("숨은 장비 색이 열렸습니다. 다음 게임부터 적용됩니다.", UiKit.VEIL, 2.8)
 
 func _toast(body: String, col: Color, hold: float) -> void:
-	var p: PanelContainer = UiKit.panel(UiKit.S4, UiKit.S2)
+	var p: PanelContainer = UiKit.panel(UiKit.S4, UiKit.S2 + 2, 0.97, false)
 	p.add_child(UiKit.label(body, UiKit.BODY, col))
 	add_child(p)
 	p.reset_size()

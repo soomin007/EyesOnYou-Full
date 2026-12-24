@@ -58,6 +58,7 @@ var lines: MapPieces.Lines = null
 var strip: MapPieces.Strip = null
 var detail: VBoxContainer = null
 var panel: PanelContainer = null
+var _pad: Vector2 = Vector2.ZERO     # 설명 판의 안쪽 여백
 var _hint: UiHint = null
 var _hint_tw: Tween = null
 var _legend: Control = null          # 안내 왼쪽의 기호 설명
@@ -404,7 +405,8 @@ func _fade_strip(v: float) -> void:
 func _build_panel(pw: float) -> void:
 	var tight: bool = _tight()
 	var m: float = 14.0 if not tight else 8.0
-	panel = UiKit.panel(20.0 if not tight else 14.0, 18.0 if not tight else 12.0)
+	_pad = UiKit.inset(20.0, 18.0) if not tight else UiKit.inset(14.0, 12.0)
+	panel = UiKit.panel(_pad.x, _pad.y)
 	panel.position = Vector2(size.x - pw - m, m)
 	panel.size = Vector2(pw, size.y - m * 2.0)
 	panel.custom_minimum_size = panel.size
@@ -469,14 +471,14 @@ func _refresh() -> void:
 
 # 설명 판에서 글과 단추가 쓸 수 있는 높이.
 func _panel_room() -> float:
-	return panel.custom_minimum_size.y - (36.0 if not _tight() else 24.0)
+	return panel.custom_minimum_size.y - _pad.y * 2.0
 
 func _fill_panel(fs: int, gap: int, full: bool) -> void:
 	if detail != null:
 		panel.remove_child(detail)
 		detail.queue_free()
 	var tight: bool = _tight()
-	var w: float = panel.custom_minimum_size.x - (40.0 if not tight else 28.0)
+	var w: float = panel.custom_minimum_size.x - _pad.x * 2.0
 	var route: Dictionary = pool[hovered_idx]
 	var hidden: bool = bool(route.get("hidden", false))
 	detail = UiKit.column(gap)
@@ -526,7 +528,8 @@ func _fill_panel(fs: int, gap: int, full: bool) -> void:
 	push.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	push.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	detail.add_child(push)
-	detail.add_child(UiKit.divider())
+	if not UiKit.steel():
+		detail.add_child(UiKit.divider())     # 바이저 창은 그 자체로 갈라져 보인다
 	_add_voices(route, UiKit.read_size(tight) if fs != UiKit.NOTE else fs, w)
 	if OrientationGuard.is_touch_device():
 		var go: Button = UiKit.button("이 길로 가기", UiKit.NORMAL, UiKit.BODY, w)
@@ -548,8 +551,9 @@ func _add_enemies(route_id: String, tight: bool) -> void:
 	var kinds: Array = _route_enemy_kinds(route_id)
 	if kinds.is_empty():
 		return
-	# 가장 많은 방(데이터센터)의 여덟 종류까지 판 너비 320에 한 줄로 들어가게 줄인다.
-	var s: float = minf(38.0 if not tight else 30.0, (320.0 - float(UiKit.S2) * float(kinds.size() - 1)) / float(kinds.size()))
+	# 가장 많은 방(데이터센터)의 여덟 종류까지 판 너비에 한 줄로 들어가게 줄인다.
+	var wide: float = minf(320.0, panel.custom_minimum_size.x - _pad.x * 2.0) if UiKit.steel() else 320.0
+	var s: float = minf(38.0 if not tight else 30.0, (wide - float(UiKit.S2) * float(kinds.size() - 1)) / float(kinds.size()))
 	var row: HBoxContainer = UiKit.row(UiKit.S2)
 	for k in kinds:
 		var ic := EnemyIcon.new()
@@ -580,7 +584,7 @@ func _add_skill(route_id: String, tight: bool) -> void:
 	var why: String = str(rec.get("enemy", ""))
 	var good: String = Loc.t("%s에 강함") % Loc.t(str(_ENEMY_DISPLAY.get(why, why)))
 	# 이름이 긴 언어에서는 한 줄에 다 들어가지 않아 판이 화면 밖으로 넓어진다. 그때는 두 줄로 적는다.
-	var room: float = panel.custom_minimum_size.x - (40.0 if not tight else 28.0) - ic.custom_minimum_size.x - float(UiKit.S3 + UiKit.S2)
+	var room: float = panel.custom_minimum_size.x - _pad.x * 2.0 - ic.custom_minimum_size.x - float(UiKit.S3 + UiKit.S2)
 	var need: float = UiKit.font(1).get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + UiKit.font(0).get_string_size(good, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var line: BoxContainer = UiKit.row(UiKit.S2) if need <= room else UiKit.column(0)
 	col.add_child(line)
@@ -593,6 +597,12 @@ func _add_voices(route: Dictionary, fs: int, w: float) -> void:
 	var tone: Color = GameState.veil_tone_color()
 	var is_recommended: bool = (route.get("id", "") == recommended_id and recommended_reason != "")
 	var lured: bool = route.get("id", "") == rival_rec_id and rival_rec_line != ""
+	# VEIL 과 라이벌의 말은 판에 적힌 글이 아니라 요원의 바이저에 뜬 말이다. 저마다 제 창을 가진다.
+	var into: VBoxContainer = detail
+	var pad: Vector2 = Vector2(12.0, 11.0) if not _tight() else Vector2(10.0, 7.0)
+	if UiKit.steel():
+		into = _pane(tone, pad, false)
+		w -= pad.x * 2.0
 	var head: HBoxContainer = UiKit.row(UiKit.S3)
 	head.add_child(UiKit.face("veil", 120.0 if not _tight() and not lured else 56.0))
 	var who: VBoxContainer = UiKit.column(UiKit.S1)
@@ -604,10 +614,10 @@ func _add_voices(route: Dictionary, fs: int, w: float) -> void:
 		star.add_child(UiMark.of("star", 19.0, UiKit.VEIL))
 		star.add_child(UiKit.label("추천하는 길", fs, UiKit.VEIL, 1))
 		who.add_child(star)
-	detail.add_child(head)
+	into.add_child(head)
 	# 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, warm 밴드는 _warm 변형(없으면 기본).
 	var line: String = recommended_reason if is_recommended else VeilDialogue.banded(str(route.get("veil_comment", "")), str(route.get("veil_comment_warm", "")))
-	detail.add_child(_say(UiKit.plain(line), fs, tone.lerp(UiKit.TEXT, 0.25), w))
+	into.add_child(_say(UiKit.plain(line), fs, tone.lerp(UiKit.TEXT, 0.25), w))
 	# 상충 추천, 화자 ?와 보라색이 이미 말한다. 화자 이름을 풀어 쓰지 않는다.
 	if lured:
 		var row: HBoxContainer = UiKit.row(UiKit.S3)
@@ -620,7 +630,14 @@ func _add_voices(route: Dictionary, fs: int, w: float) -> void:
 		var say: Label = _say(UiKit.plain(rival_rec_line), fs, UiKit.RIVAL, w - 68.0)
 		say.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(say)
-		detail.add_child(row)
+		(detail if not UiKit.steel() else _pane(UiKit.RIVAL, pad, true)).add_child(row)
+
+# 설명 판에 얹는 작은 바이저 창. 말을 담을 묶음을 돌려준다.
+func _pane(tone: Color, pad: Vector2, stolen: bool) -> VBoxContainer:
+	var p: VisorPane = VisorPane.small(tone, pad.x, pad.y, stolen)
+	p.arm = 0.7
+	detail.add_child(p)
+	return p.body
 
 # 맵에 등장하는 적 타입(중복 제거, 등장 순서). 방 체인이면 모든 방을 본다.
 func _route_enemy_kinds(route_id: String) -> Array:

@@ -19,6 +19,7 @@ static var _dots: ImageTexture = null
 var tone: Color = UiKit.VEIL
 var stolen: bool = false
 var fill: float = 0.88
+var arm: float = 1.0              # 조준틀의 크기. 다른 판 안에 얹는 작은 창은 줄인다
 var over: float = 12.0            # 띠가 조준틀 바깥으로 넘치는 폭. 윗선에 걸친 이름도 이 어두운 띠 위에 놓인다
 var body: VBoxContainer = null    # 내용은 여기에 얹는다
 var _head: HBoxContainer = null   # 렌즈와 이름
@@ -45,6 +46,13 @@ static func of(tone_: Color, pad_x: float, pad_y: float, who: String = "", stole
 	p.add_child(p.body)
 	if who != "":
 		p._name(who)
+	return p
+
+# 다른 판 안이나 그 곁에 얹는 작은 창. 띠가 옅고 바깥으로 넘치지 않는다. 이름은 글과 나란히 적는다.
+static func small(tone_: Color, pad_x: float, pad_y: float, stolen_: bool = false) -> VisorPane:
+	var p: VisorPane = of(tone_, pad_x, pad_y, "", stolen_)
+	p.fill = 0.62
+	p.over = 0.0
 	return p
 
 # 이름은 틀의 윗선에 걸친다. 컨테이너가 자리를 옮기지 않게 Node2D 아래에 둔다.
@@ -111,12 +119,12 @@ func _draw() -> void:
 	for p in box:
 		uv.append(p / DOT)
 	draw_colored_polygon(box, Color(tone.r, tone.g, tone.b, 0.10 * _show), uv, _dot_tile())
-	var gap: float = ARM + 8.0
+	var gap: float = ARM * arm + 8.0
 	var after: float = gap if _head == null else _head.position.x + _head.size.x + 12.0
 	var line := Color(tone.r, tone.g, tone.b, 0.26 * _show)
 	draw_polyline(_bowed(all, after, size.x - gap, 0.0, -BOW, 28), line, 1.5, true)
 	draw_polyline(_bowed(all, gap, size.x - gap, size.y, BOW, 28), line, 1.5, true)
-	corners(self, all.grow(_wide), 1.0, Color(tone, _show), stolen)
+	corners(self, all.grow(_wide), arm, Color(tone, _show), stolen)
 
 # 네 귀퉁이만 있는 조준틀. 빛이라 둘레가 번진다. k 는 크기이고, skew 면 오른쪽 위가 어긋난다(라이벌이 빼앗은 화면).
 static func corners(ci: CanvasItem, r: Rect2, k: float, col: Color, skew: bool = false) -> void:

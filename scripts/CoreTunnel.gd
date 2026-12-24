@@ -286,7 +286,7 @@ func _update_hint(delta: float) -> void:
 func _begin_recovery_beat() -> void:
 	_mono_font = load("res://assets/fonts/NeoDunggeunmo.ttf")
 	# 코어 앞에 켜지는 단말 화면. 코어의 빛이 글자 뒤로 비치지 않게 어두운 판을 깐다.
-	_readout_panel = UiKit.panel(UiKit.S5, UiKit.S4, 0.90)
+	_readout_panel = UiKit.screen(UiKit.S5, UiKit.S4, 0.90)
 	_readout_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_readout_panel)
 	_readout_box = UiKit.column(8)

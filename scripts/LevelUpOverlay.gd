@@ -133,9 +133,7 @@ static func show(host: Node, advice: Variant, on_picked: Callable, forced_picks:
 		say.add_child(UiKit.label(UiKit.plain(advice_line), UiKit.HEAD if not tight else UiKit.BODY, tone.lerp(UiKit.TEXT, 0.35)))
 		if UiKit.steel():
 			# VEIL 의 말은 조작반에 적힌 글이 아니라 요원의 바이저에 뜬 말이다.
-			var pane: VisorPane = VisorPane.of(tone, 14.0, 2.0)
-			pane.fill = 0.62
-			pane.over = 0.0
+			var pane: VisorPane = VisorPane.small(tone, 14.0, 2.0)
 			pane.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			say.add_child(UiKit.gap(0.0, 10.0))
 			pane.body.add_child(say)

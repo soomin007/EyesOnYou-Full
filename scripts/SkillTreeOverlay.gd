@@ -19,6 +19,7 @@ var _page: Control = null
 var _wires: Wires = null
 var _detail: VBoxContainer = null
 var _panel: PanelContainer = null
+var _pad: Vector2 = Vector2.ZERO         # 오른쪽 판의 안쪽 여백
 var _limbs: Array = []                   # 가지 버튼. 왼쪽부터
 var _picked: String = ""
 
@@ -85,7 +86,8 @@ func _layout() -> void:
 		legend.add_child(r)
 	head.add_child(legend)
 
-	_panel = UiKit.panel(22.0 if not tight else 14.0, 20.0 if not tight else 12.0)
+	_pad = UiKit.inset(22.0, 20.0) if not tight else UiKit.inset(14.0, 12.0)
+	_panel = UiKit.panel(_pad.x, _pad.y)
 	_panel.position = Vector2(view.x - pw - m, m)
 	_panel.custom_minimum_size = Vector2(pw, 0.0)
 	_page.add_child(_panel)
@@ -154,7 +156,13 @@ func _build_tree(room: Vector2, tight: bool) -> void:
 		x += gap
 		_wires.trunks.append({"root": Vector2(cx + (f - 1) * 19.0 * k, ground), "split": 622.0 * k, "to": fork + Vector2(0.0, 15.0 * k), "hue": hue})
 		var box: PanelContainer = UiKit.panel(12.0 * k, 0.0, 1.0)
-		box.add_theme_stylebox_override("panel", UiKit.plate("normal", 12.0 * k, 0.0, hue.darkened(0.35)))
+		if UiKit.steel():
+			# 전선이 모이는 낮은 쇠상자. 글쇠보다 어두워 누르는 것으로 보이지 않는다
+			var tin: SteelBox = SteelBox.of("cap", 12.0 * k, 0.0)
+			tin.tint = Color(0.62, 0.62, 0.64)
+			box.add_theme_stylebox_override("panel", tin)
+		else:
+			box.add_theme_stylebox_override("panel", UiKit.plate("normal", 12.0 * k, 0.0, hue.darkened(0.35)))
 		var fl: Label = UiKit.label(fam, UiKit.BODY if not tight else UiKit.NOTE, hue, 1)
 		fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		fl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -340,7 +348,7 @@ func _fresh_panel() -> void:
 func _say(body: String, col: Color) -> Label:
 	var wide: bool = _panel.custom_minimum_size.x > 300.0
 	var fs: int = UiKit.read_size(not wide)
-	var w: float = _panel.custom_minimum_size.x - (44.0 if wide else 28.0)
+	var w: float = _panel.custom_minimum_size.x - _pad.x * 2.0
 	var l: Label = UiKit.para(UiKit.break_sentence(UiKit.break_paren(UiKit.plain(body), fs, w), fs, w), fs, col, w)
 	l.add_theme_constant_override("line_spacing", 4)
 	return l
@@ -362,7 +370,8 @@ func _show_line_desc(sid: String) -> void:
 	var fam: String = str(base.get("family", "")) if not base.is_empty() else str(SkillTreeData.find_line(sid).get("family", ""))
 	var hue: Color = FAMILY_COLORS.get(fam, UiKit.TEXT)
 	var owned: int = GameState.get_skill_tier(sid)
-	_detail.add_child(SkillArt.view(sid, fam, Vector2(_panel.custom_minimum_size.x - (44.0 if wide else 28.0), 158.0 if wide else 96.0)))
+	var pic: Control = SkillArt.view(sid, fam, Vector2(_panel.custom_minimum_size.x - _pad.x * 2.0, 158.0 if wide else 96.0))
+	_detail.add_child(UiKit.framed(pic))
 	var name1: String = str(base.get("name", sid)) if not base.is_empty() else str(SkillTreeData.find_tier(sid, 1).get("name", sid))
 	var top: HBoxContainer = UiKit.row(UiKit.S3)
 	_detail.add_child(top)
@@ -371,7 +380,7 @@ func _show_line_desc(sid: String) -> void:
 	note.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(note)
-	UiKit.fit(top, _panel.custom_minimum_size.x - (44.0 if wide else 28.0))
+	UiKit.fit(top, _panel.custom_minimum_size.x - _pad.x * 2.0)
 	_detail.add_child(UiKit.divider())
 	if not base.is_empty():
 		_step("own", hue, "", "", str(base.get("desc", "")), bool(base.get("active", false)), fs)
@@ -397,7 +406,7 @@ func _step(state: String, hue: Color, title: String, after: String, desc: String
 			r.add_child(UiKit.label(after, UiKit.NOTE, col))
 		if active:
 			var tag := PanelContainer.new()
-			tag.add_theme_stylebox_override("panel", UiKit.plate("normal", 7.0, 1.0, UiKit.SOFT))
+			tag.add_theme_stylebox_override("panel", UiKit.plate("normal", 7.0, 1.0, UiKit.SOFT) if not UiKit.steel() else SteelBox.of("slot", 7.0, 1.0))
 			tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			tag.add_child(UiKit.label("눌러서 사용", UiKit.NOTE, UiKit.TEXT))
 			r.add_child(tag)
@@ -492,8 +501,7 @@ class Wires:
 	func _draw() -> void:
 		for e in limbs + buds:
 			if str(e["sid"]) == lit:
-				var box: StyleBoxFlat = UiKit.plate("focus")
-				draw_style_box(box, e["box"])
+				draw_style_box(UiKit.plate("focus") if not UiKit.steel() else SteelBox.of("slot_on"), e["box"])
 		for e in buds:
 			var a: Vector2 = e["from"]
 			var b: Vector2 = e["to"]

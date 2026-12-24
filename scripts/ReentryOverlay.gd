@@ -100,17 +100,25 @@ class Page:
 		if GameState.has_run():
 			v.add_child(UiKit.label("진행 중인 작전이 있습니다. 재진입하면 그 기록 위에 덮어씁니다.", UiKit.read_size(tight), UiKit.DANGER))
 		v.add_child(UiKit.gap(4.0 if not tight else 0.0))
+		# 막 다섯은 큰 판 하나에 판 얕은 홈이다. 저마다 두꺼운 누름쇠로 두면 산만하다.
+		var into: VBoxContainer = v
+		if UiKit.steel():
+			var board: PanelContainer = UiKit.panel(20.0 if not tight else 18.0, 20.0 if not tight else 17.0)
+			into = UiKit.column(UiKit.S1)
+			board.add_child(into)
+			v.add_child(board)
 		for act in GameState.ACTS.size():
 			var row: Button = _make_row(act, wide, tight)
-			v.add_child(row)
+			into.add_child(row)
 			if not row.disabled:
 				_rows.append(row)
 		# 카드는 단추라서 안의 글을 따라 넓어지지 않는다. 가장 긴 줄에 맞춰 모두 함께 넓히고, 그만큼 그림을 옆으로 민다.
-		var need: float = v.get_combined_minimum_size().x
-		for c in v.get_children():
+		var need: float = into.get_combined_minimum_size().x
+		for c in into.get_children():
 			if c.has_meta("body"):
 				need = maxf(need, (c.get_meta("body") as Control).get_combined_minimum_size().x + (40.0 if not tight else 28.0))
-		v.custom_minimum_size.x = need
+		into.custom_minimum_size.x = need
+		need = maxf(need, v.get_combined_minimum_size().x)
 		var zoom: float = maxf(view.x / UiBackdrop.W, view.y / UiBackdrop.H)
 		_art.position.x = clampf(m + need - 752.0 * zoom, 0.0, 190.0 * zoom)
 		var back: Button = UiKit.button("돌아가기", UiKit.NORMAL, UiKit.BODY, 180.0)
@@ -132,7 +140,8 @@ class Page:
 		var d: Dictionary = GameState.ACTS[act]
 		var snap: Dictionary = GameState.get_act_snapshot_summary(act)
 		var have: bool = not snap.is_empty()
-		var b: Button = UiKit.card()
+		var b := Button.new()
+		UiKit.sunken(b, 0.0, 0.0)
 		b.set_meta("act", act)
 		b.custom_minimum_size = Vector2(wide, 92.0 if not tight else 72.0)
 		b.disabled = not have

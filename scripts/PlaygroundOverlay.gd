@@ -262,7 +262,7 @@ func _build_route_section() -> HBoxContainer:
 func _route_act_section(header: String, routes: Array) -> VBoxContainer:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 4)
-	col.add_child(UiKit.label(header, UiKit.NOTE, UiKit.SOFT))
+	col.add_child(UiKit.label(header, UiKit.NOTE, UiKit.on_steel(UiKit.SOFT)))
 	var grid := GridContainer.new()
 	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 6)
@@ -357,7 +357,7 @@ func _build_skill_families() -> HBoxContainer:
 		col.add_theme_constant_override("separation", 6)
 		# 계열 헤더 · FAMILY_COLORS 색으로 스킬트리와 동일한 계열 식별.
 		var fc: Color = SkillTreeData.FAMILY_COLORS.get(fam, UiKit.TEXT)
-		col.add_child(UiKit.label(str(fam), UiKit.NOTE, fc, 1))
+		col.add_child(UiKit.label(str(fam), UiKit.NOTE, UiKit.on_steel(fc), 1))
 		for line in SKILL_LINES:
 			var d: Dictionary = line
 			var sid: String = str(d.get("id", ""))
@@ -395,7 +395,7 @@ func _build_baseline_row() -> HBoxContainer:
 
 # 섹션 헤더 · 패널을 훑어 읽는 기준선(색 = 섹션 성격).
 func _make_section_header(text: String, col: Color) -> Label:
-	return UiKit.label(text, UiKit.BODY, col, 1)
+	return UiKit.label(text, UiKit.BODY, UiKit.on_steel(col), 1)
 
 func _mini_button(text: String, now: bool = false) -> Button:
 	return UiKit.chip(text, now)

@@ -15,6 +15,7 @@ var hint_label: UiHint
 var art: ActScene = null
 var _page: Control = null
 var _plate: PanelContainer = null
+var _pane: VisorPane = null         # VEIL 과 라이벌의 말이 뜨는 바이저 창. 말이 바뀔 때마다 새로 만든다
 var _face: TextureRect = null
 var _target: PanelContainer = null
 var _tip: Control = null
@@ -72,11 +73,12 @@ func _build_page() -> void:
 	# 표시용 총계. 막1~3 동안 막4/5 확장을 숨긴다(노드맵 반전 공개와 동일 소스).
 	stage_label = UiKit.label("STAGE %d / %d" % [GameState.current_stage + 1, GameState.displayed_total_stages()], UiKit.DISPLAY, UiKit.TEXT, 1)
 	_page.add_child(stage_label)
-	_plate = UiKit.panel(24.0, 20.0, 0.94)
+	_plate = UiKit.screen(24.0, 20.0)
 	_page.add_child(_plate)
 	_face = UiKit.face("veil", 132.0) as TextureRect
 	_page.add_child(_face)
 	speaker_label = UiKit.label("", UiKit.HEAD, UiKit.VEIL, 1)
+	speaker_label.visible = not UiKit.steel()      # 바이저 창에는 이름이 틀의 윗선에 있다
 	_page.add_child(speaker_label)
 	text_label = UiKit.para("", UiKit.HEAD, UiKit.TEXT, 100.0)
 	text_label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
@@ -104,7 +106,7 @@ func _build_tip() -> void:
 
 # 첫 임무에만 뜨는 목표물 카드. 무엇을 빼 오는지 그림으로 먼저 보여 준다.
 func _build_target() -> void:
-	_target = UiKit.panel(18.0, 14.0, 0.94)
+	_target = UiKit.panel(18.0, 14.0 if not UiKit.steel() else 18.0, 0.94, false)
 	var v: VBoxContainer = UiKit.column(UiKit.S2)
 	_target.add_child(v)
 	var box := Control.new()
@@ -112,9 +114,14 @@ func _build_target() -> void:
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(box)
 	var p := MeshPainter.new()
+	if UiKit.steel():
+		p.rect_v(-116.0, -68.0, 232.0, 132.0, Color(0.020, 0.027, 0.036), Color(0.042, 0.053, 0.067))
 	_draw_drive(p)
 	var m: MeshInstance2D = p.commit(box, 0, "Drive")
 	m.position = Vector2(116.0, 68.0)
+	if UiKit.steel():
+		box.size = box.custom_minimum_size
+		box.add_child(UiKit.key_window(box))
 	var l: Label = UiKit.label("목표: 핵심 데이터", UiKit.BODY, UiKit.TEXT, 1)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(l)
@@ -197,6 +204,13 @@ func _seat_text() -> void:
 	text_label.position = Vector2(x + 24.0, top + 20.0) if sys else Vector2(x, top + (150.0 if not tight else 94.0))
 	_plate.visible = sys
 	_face.visible = not sys
+	if _pane != null:
+		# 얼굴 오른쪽에 창을 띄운다. 장면 대사(StoryDialogue)와 같은 짜임이다.
+		var face: float = _face.size.x
+		_pane.position = Vector2(x + face + 14.0, top + 4.0)
+		_pane.size = Vector2(text_label.custom_minimum_size.x + 48.0, maxf(face, text_label.size.y + (52.0 if not tight else 38.0)))
+		text_label.position = (_pane.position + Vector2(24.0, (_pane.size.y - text_label.size.y) * 0.5 + 2.0)).round()
+		_face.position.y = _pane.position.y + (_pane.size.y - face) * 0.5
 	if sys:
 		_plate.position = Vector2(x, top)
 		_plate.size = Vector2(text_label.custom_minimum_size.x + 48.0, text_label.size.y + 40.0)
@@ -316,6 +330,18 @@ func _start_line() -> void:
 		speaker_label.text = "VEIL"
 		speaker_label.add_theme_color_override("font_color", GameState.veil_tone_color())
 		_face.texture = load("res://assets/portraits/veil.webp") as Texture2D
+	if UiKit.steel():
+		var before: String = "" if _pane == null else str(_pane.get_meta("who"))
+		if _pane != null:
+			_pane.queue_free()
+			_pane = null
+		if sp != "SYS":
+			_pane = VisorPane.of(speaker_label.get_theme_color("font_color"), 0.0, 0.0, speaker_label.text, sp == "RIVAL")
+			_pane.set_meta("who", sp)
+			_pane.fill = 0.74
+			_page.add_child(_pane)
+			_page.move_child(_pane, _plate.get_index())
+			_pane.close_in(26.0 if before != sp else 10.0, before != sp)
 	_shake_face(sp == "RIVAL" or (sp == "VEIL" and GameState.veil_degraded), sp)
 	text_label.add_theme_color_override("font_color", tone)
 	_put_text()
