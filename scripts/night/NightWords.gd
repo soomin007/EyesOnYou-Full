@@ -21,6 +21,10 @@ const WARM: Dictionary = {
 	"back": "다시 연결됐어요. 이제 보입니다.",
 	"torn": "저 윤곽은 제가 그린 게 아니에요.",
 	"door": "문은 제가 열게요. 열리는 동안 주변을 살펴 주세요.",
+	# 자폭병이 있는 방(NightBlasts)
+	"bomb": "자폭병은 소리가 난 곳으로 달려가 터져요. 거기 누가 있든 가리지 않습니다.",
+	"bomb_me": "자폭병이 요원 쪽으로 달려와요. 붉은 표시 밖으로 나가세요.",
+	"clang": "방패에 맞는 소리도 커요. 자폭병이 듣고 달려갑니다.",
 }
 
 static func toned(key: String, line: String) -> String:
