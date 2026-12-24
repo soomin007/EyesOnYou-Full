@@ -182,6 +182,15 @@ class Pic:
         self.at, self.size = [r.x, r.y], [r.w / r.scale, r.h / r.scale]
 
 
+class Fire:
+    """그림이 없는 자리. 게임이 거기에 불꽃을 그린다(fire.gdshader). at 은 밑의 가운데, burn 은 셰이더에 줄 값이다"""
+    rgb = al = None
+
+    def __init__(self, name: str, at: tuple[float, float], size: tuple[float, float], layer: str = "near", **burn):
+        self.name, self.layer, self.kind, self.more = name, layer, "fire", {"burn": burn}
+        self.at, self.size = [at[0] - size[0] * 0.5, at[1] - size[1]], list(size)
+
+
 def glare(c: np.ndarray, scale: float, look: dict) -> np.ndarray:
     """전구처럼 아주 밝은 데의 빛이 렌즈에서 번진 만큼(선형)"""
     spill, pad, k = bake.halo(c, scale, look)
@@ -355,7 +364,7 @@ def show(pics: list[Pic], a: argparse.Namespace, size: tuple[int, int] = (1280, 
     """게임과 같은 차례로 겹친 그림을 a.to 에 적는다"""
     out = np.zeros((int(size[1] * a.scale), int(size[0] * a.scale), 3), np.float32)
     for q in pics:
-        if a.none and q.more.get("who"):
+        if q.rgb is None or (a.none and q.more.get("who")):
             continue
         size = (max(1, round(q.size[0] * a.scale)), max(1, round(q.size[1] * a.scale)))
         how = cv2.INTER_AREA if size[0] < q.rgb.shape[1] else cv2.INTER_CUBIC
@@ -386,6 +395,9 @@ def bundle(pics: list[Pic], to: Path, most: int = MOST) -> int:
     while True:                                                    # 크기를 넘으면 화질을 조금씩 내린다
         blobs, files, plan, at = [], {}, {}, 0
         for q in pics:
+            plan[q.name] = {"at": q.at, "size": q.size, "layer": q.layer, "kind": q.kind, **q.more}
+            if q.rgb is None:
+                continue
             img = np.sqrt(np.clip(q.rgb, 0.0, 1.0))                # 어두운 데의 단계를 아낀다. 셰이더가 제곱해서 되돌린다
             if q.al is not None:
                 img = np.concatenate([img, np.clip(q.al, 0.0, 1.0).reshape(img.shape[:2] + (1,))], 2)
@@ -393,14 +405,13 @@ def bundle(pics: list[Pic], to: Path, most: int = MOST) -> int:
             files[q.name] = [at, len(blob)]
             blobs.append(blob)
             at += len(blob)
-            plan[q.name] = {"at": q.at, "size": q.size, "layer": q.layer, "kind": q.kind, **q.more}
         head = json.dumps({"files": files, "plan": {"order": [q.name for q in pics], "pics": plan}}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         head += b" " * (-len(head) % 4)
         body = b"EOYR" + struct.pack("<I", len(head)) + head + b"".join(blobs)
         if len(body) <= most or down >= 30:
             break
         down += 3
-    for q, b in zip(pics, blobs):
+    for q, b in zip([q for q in pics if q.rgb is not None], blobs):
         print(f"  {q.name:6s} {q.rgb.shape[1]}x{q.rgb.shape[0]}  화질 {q.quality - down}  {len(b) / 1000:.1f} KB{'  투명' if q.al is not None else ''}")
     to.parent.mkdir(parents=True, exist_ok=True)
     to.write_bytes(body)

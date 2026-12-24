@@ -15,6 +15,7 @@ extends Node
 #   spin   그 자리를 축으로 돈다(가운데 x, y, 초당 라디안). 환풍기의 날개다
 #   wave   밝기가 오르내린다(가운데 값, 폭, 빠르기, 어긋난 몫). 날개 사이로 새는 빛줄기다
 #   blink  켜졌다 꺼진다(빠르기, 어긋난 몫). 서버의 표시등이다
+# 갈래가 fire 인 것은 그림이 없고 불꽃(fire.gdshader)을 그 자리에 태운다. 셰이더에 줄 값이 burn 에 적혀 있다.
 # 굽는 도구는 tools/bake/acts.py 와 tools/bake/story.py 다.
 
 signal came
@@ -25,6 +26,7 @@ const MAGIC: int = 0x52594f45      # "EOYR"
 const WAIT: float = 6.0            # 이만큼 기다려도 오지 않으면 예전 그림을 그린다(초)
 const PIC: Shader = preload("res://assets/shaders/title_pic.gdshader")
 const LIGHT: Shader = preload("res://assets/shaders/title_light.gdshader")
+const FIRE: String = "res://assets/shaders/fire.gdshader"
 
 var id: String = ""
 var far: Node2D = null
@@ -34,6 +36,7 @@ var laid: bool = false             # 구운 그림을 얹었거나 곧 얹는다
 var _wait: float = 0.0
 var _t: float = 0.0
 var _moves: Array = []             # [Sprite2D, 움직임의 갈래, 값]
+var _fires: Array[ShaderMaterial] = []
 
 func _init(what: String, far_layer: Node2D, near_layer: Node2D, with_people: bool = true) -> void:
 	id = what
@@ -96,6 +99,8 @@ func _process(delta: float) -> void:
 			lost.emit()
 		return
 	_t += delta
+	for m in _fires:
+		m.set_shader_parameter("t", _t)
 	for e in _moves:
 		var n: Sprite2D = e[0]
 		var v: Array = e[2]
@@ -116,6 +121,9 @@ func _lay(plan: Dictionary, tex: Dictionary) -> void:
 	for what in plan["order"]:
 		var e: Dictionary = pics[what]
 		if bool(e.get("who", false)) and not people:
+			continue
+		if str(e["kind"]) == "fire":
+			_burn(e)
 			continue
 		var t: Texture2D = tex.get(what)
 		if t == null:
@@ -138,7 +146,24 @@ func _lay(plan: Dictionary, tex: Dictionary) -> void:
 			if e.has(how):
 				_moves.append([n, how, e[how]])
 		(far if str(e["layer"]) == "far" else near).add_child(n)
-	set_process(not _moves.is_empty())
+	set_process(not (_moves.is_empty() and _fires.is_empty()))
+
+func _burn(e: Dictionary) -> void:
+	var size := Vector2(float(e["size"][0]), float(e["size"][1]))
+	var m := ShaderMaterial.new()
+	m.shader = load(FIRE)
+	m.set_shader_parameter("size", size)
+	var how: Dictionary = e.get("burn", {})
+	for k in how:
+		m.set_shader_parameter(str(k), float(how[k]))
+	var n := ColorRect.new()
+	n.name = "Fire"
+	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	n.position = Vector2(float(e["at"][0]), float(e["at"][1]))
+	n.size = size
+	n.material = m
+	_fires.append(m)
+	(far if str(e["layer"]) == "far" else near).add_child(n)
 
 # pck 에 든 묶음 하나를 읽어 그림까지 푼다. {"plan", "tex"}
 static func _read(path: String) -> Dictionary:

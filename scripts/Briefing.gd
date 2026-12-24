@@ -55,6 +55,8 @@ func _ready() -> void:
 	art = ActScene.new(act)
 	add_child(art)
 	BakedSheet.ahead(["acts/act%d" % (act + 1)])      # 다음 막의 그림은 한 막 앞서 받아 둔다(웹)
+	if act == GameState.ACTS.size() - 1:
+		DisposalArt.ahead()                           # 드라이브를 처리하는 화면은 마지막 막에 나온다
 	_build_page()
 	lines = _build_lines()
 	if SceneRouter.straight_in():

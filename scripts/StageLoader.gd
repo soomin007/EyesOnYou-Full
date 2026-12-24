@@ -96,6 +96,7 @@ const ORDER: Array = [
 	"scripts/gfx/rooms/Vaults.gd",
 	"scripts/gfx/rooms/Underground.gd",
 	"scripts/ArcturusDocumentOverlay.gd",
+	"scripts/ui/BakedSheet.gd",
 	"scripts/ui/DisposalArt.gd",
 	"scripts/DisposalChoiceOverlay.gd",
 	"scripts/EndingResolver.gd",

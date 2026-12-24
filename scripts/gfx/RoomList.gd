@@ -80,6 +80,10 @@ const FILES: Dictionary = {
 	"rooms/warehouse_1": [2096966, "fc814763"],
 	"rooms/warehouse_2": [1370146, "2ea3cfb7"],
 	"rooms/watchtower_0": [2429840, "d07a8eb6"],
+	"story/disposal_conceal": [36590, "e541e1fb"],
+	"story/disposal_destroy": [131694, "c1530da2"],
+	"story/disposal_extract": [92410, "d09d4c15"],
+	"story/disposal_leave": [36396, "7e954d51"],
 }
 
 # 방 이름 → 그 그림을 구운 배치의 지문(RoomMark). 지금 배치와 다르면 그 방은 예전 그림으로 나온다.
