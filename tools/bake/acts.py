@@ -81,6 +81,16 @@ SHOTS: list[list[dict]] = [
         {"name": "bare", "box": [560, 560, 800, 184], "scale": 0.75, "spp": 128, "see": ["bore"], "lights": LAMP | SKY},
         {"name": "cast", "box": [560, 560, 800, 184], "scale": 0.75, "spp": 128, "see": ["bore"], "lights": LAMP | SKY, "who": 1},
     ],
+    [
+        {"name": "wall", "box": [-24, -24, 1328, 640], "scale": 1.0, "see": ["wall"], "lights": LAMP | SKY},
+        {"name": "floor", "box": [-24, 560, 1328, 184], "scale": 1.0, "see": ["floor"], "lights": LAMP | SKY},
+        {"name": "lamps", "box": [690, -24, 520, 330], "scale": 1.5, "see": ["lamps"], "lights": LAMP | SKY},
+        {"name": "cone", "box": [420, 150, 744, 560], "scale": 0.5, "spp": 256, "see": ["wall", "floor"], "lights": LAMP, "fog": 0.0009, "fog_lights": LAMP, "room": FULL, "air": True},
+        {"name": "who", "box": [700, 400, 184, 260], "scale": 1.5, "spp": 128, "see": ["who"], "lights": LAMP | SKY, "who": 1},
+        {"name": "rival", "box": [1056, 400, 184, 260], "scale": 1.5, "spp": 128, "see": ["who"], "lights": RIM, "who": 2},
+        {"name": "bare", "box": [560, 590, 480, 130], "scale": 0.75, "spp": 128, "see": ["floor"], "lights": LAMP | SKY},
+        {"name": "cast", "box": [560, 590, 480, 130], "scale": 0.75, "spp": 128, "see": ["floor"], "lights": LAMP | SKY, "who": 1},
+    ],
 ]
 
 
@@ -302,10 +312,34 @@ def act3(look: dict) -> list[Pic]:
             shadow("cast", Raw(3, "cast"), Raw(3, "bare"), look=look), cut_out("who", Raw(3, "who"), look, shine=False, quality=92, who=True)]
 
 
-MAKE = [act0, act1, act2, act3]
+VIOLET = np.array([0.62, 0.30, 1.0], np.float32)                      # 라이벌의 얼굴가리개
+
+
+def act4(look: dict) -> list[Pic]:
+    wall, floor, lamps, cone, rival = (Raw(4, n) for n in ("wall", "floor", "lamps", "cone", "rival"))
+    soft = cv2.GaussianBlur(cone.c, (0, 0), 1.4)
+    under, _ = flat(wall, floor)
+    x, y = cone.grid()
+    edge = ramp(x - cone.x, 0.0, 60.0) * ramp(cone.x + cone.w / cone.scale - x, 0.0, 60.0) * ramp(cone.y + cone.h / cone.scale - y, 0.0, 40.0)
+    lit = over_light(soft, wall.onto(cone, under), look) * edge[..., None]
+    # 같은 몸을 쓰므로 청록으로 빛나는 데만 골라 보라로 바꾼다
+    glow = np.maximum(rival.c[..., 1:3].min(2) - rival.c[..., 0] * 1.15, 0.0)[..., None]
+    rival.c = np.repeat(rival.c[..., :1], 3, 2) * np.array([0.92, 0.96, 1.12], np.float32)
+    lens = np.tanh(glow * 1.5) * VIOLET * 0.80
+    rival.c = np.where(glow > 0.02, lens, rival.c)
+    them = cut_out("rival", rival, look, shine=False, quality=92, who=True)
+    spill = 0.34 * cv2.GaussianBlur(lens * rival.al, (0, 0), 3.0) + 0.95 * cv2.GaussianBlur(lens * rival.al, (0, 0), 12.0)
+    them.rgb = them.rgb + np.maximum(bake.tone(spill, look) - bake.tone(np.zeros_like(spill), look), 0.0) * (1.0 - them.rgb)      # 투명한 데에 더한 빛은 뒤의 그림에 그대로 더해진다
+    return [Pic("wall", wall, bake.tone(wall.c * wall.al, look), None, "far", quality=84), cut_out("floor", floor, look, quality=84), cut_out("lamps", lamps, look, quality=88),
+            Pic("cone", cone, lit, None, "near", "light", 88, wave=[0.95, 0.05, 1.1, 0.0]),
+            shadow("cast", Raw(4, "cast"), Raw(4, "bare"), look=look), them, cut_out("who", Raw(4, "who"), look, shine=False, quality=92, who=True)]
+
+
+MAKE = [act0, act1, act2, act3, act4]
 LOOKS = [NIGHT, {**NIGHT, "exposure": 1.9, "cool": [0.86, 1.05, 0.97], "warm": [0.95, 1.0, 0.96]},
          {**NIGHT, "exposure": 2.1, "cool": [0.96, 0.99, 1.05], "warm": [0.99, 1.0, 1.02]},
-         {**NIGHT, "exposure": 1.9, "cool": [0.985, 1.0, 1.02], "warm": [1.0, 1.0, 0.995]}]
+         {**NIGHT, "exposure": 1.9, "cool": [0.985, 1.0, 1.02], "warm": [1.0, 1.0, 0.995]},
+         {**NIGHT, "exposure": 2.0, "cool": [0.95, 0.98, 1.07], "warm": [0.99, 1.0, 1.01]}]
 
 
 def cmd_view(a: argparse.Namespace) -> int:

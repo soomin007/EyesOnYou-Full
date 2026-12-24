@@ -25,12 +25,14 @@ func build(kit: RefCounted) -> void:
 		1: _fan_room()
 		2: _light_well()
 		3: _tunnel()
+		_: _face_off()
 
 # 사람을 세운다. at_ 은 두 발 사이의 땅, tall 은 키(px), turn 은 몸이 왼쪽으로 돌아선 각도, head 는 고개가 거기서 더 돌아간 각도다.
 func _person(at_: Vector3, tall: float, turn: float, head: float, glow: float = 3.4) -> void:
 	var q: float = tall / TALL
 	feet = at_
 	size_ = 3.62 * q
+	grip = Vector2(-10.0, 40.0)      # 총구를 앞쪽 바닥으로 내린 채 선다
 	look = turn
 	head_turn = head
 	body_mid = at_ + Vector3(0.0, -100.0, -10.0) * q
@@ -730,3 +732,60 @@ func _runner() -> void:
 		_part("HAND", wrist, _lean(fore, 0.0, -8.0 * side), Vector3(-3.6, -4.4, -3.2), Vector3(4.6, 5.4, 3.4), 0.5 if left else 0.0, left)
 		if not left:
 			_part("GUN", wrist + Vector3(0.6, 0.3, 0.2), _lean(-76.0, 3.0, -9.0), Vector3(-9.4, -5.8, -2.0), Vector3(16.6, 6.0, 2.0))
+
+# ── 5막. 마주 선 방 ─────────────────────────────────────────
+# 쇠판을 겹쳐 댄 큰 방이다. 천장에서 줄로 내린 갓등 둘 가운데 하나만 켜져 있고 그 밑에 요원이 섰다. 꺼진 등 밑에는 라이벌이 이쪽을 보고 서 있다.
+# 빛은 켜진 등 하나에서만 온다. 색이 있는 빛은 두 사람의 얼굴가리개뿐이다(요원의 청록, 라이벌의 보라).
+
+const CORE_WHITE := Color(0.91, 0.925, 1.0)
+const COLD := Color(0.150, 0.156, 0.186)
+const FAR_WALL: float = -470.0
+const STAGE: float = 636.0
+
+func _face_off() -> void:
+	_as("wall", _cold_wall)
+	_as("floor", _cold_floor)
+	_as("lamps", _two_lamps)
+	if who == 2:
+		_person(Vector3(1148.0, STAGE, 0.0), 212.0, 116.0, 4.0)
+	else:
+		_person(Vector3(792.0, STAGE, 0.0), 212.0, -62.0, -6.0)
+	st.skylight(-1200.0, 3000.0, -200.0, 0.085, {"group": G.SKY, "col": Color(0.80, 0.86, 1.0)})
+	k.ball_light(Vector3(960.0, 300.0, -190.0), 40.0, CORE_WHITE, 32.0, G.RIM)      # 켜진 등에서 라이벌의 옆모습에 닿는 만큼
+
+func _cold_wall() -> void:
+	var y0: float = -420.0
+	var steel: Dictionary = {"tint": COLD, "wear": 0.34, "r": 2.2, "b": Vector4(0.55, 0.0, 0.0, 0.0), "takes": true}
+	k.block(Vector3(-1500.0, y0, FAR_WALL - 60.0), Vector3(3300.0, STAGE + 6.0, FAR_WALL - 12.0), Kit.M.PLAIN, {"tint": COLD * 0.18, "r": 0.0})
+	# 겹쳐 댄 쇠판. 줄마다 이음매의 자리가 어긋나고 너비도 고르지 않다
+	var d: RandomNumberGenerator = st.dice(Vector3(5.0, 1.0, 9.0))
+	var rows: Array = [[-420.0, -96.0], [-90.0, 148.0], [154.0, 402.0], [408.0, 566.0]]
+	for i in rows.size():
+		var x: float = -1500.0 + d.randf_range(0.0, 260.0)
+		while x < 3300.0:
+			var w: float = d.randf_range(250.0, 520.0)
+			var out: float = d.randf_range(-4.0, 5.0)
+			var tone: float = d.randf_range(0.84, 1.14)
+			k.block(Vector3(x, float(rows[i][0]), FAR_WALL - 16.0), Vector3(x + w - 6.0, float(rows[i][1]), FAR_WALL + out), Kit.M.PAINT, steel.merged({"tint": COLD * tone, "seed": d.randi() % 90}, true))
+			for bx in [18.0, w - 24.0]:      # 모서리마다 박은 볼트
+				for by in [float(rows[i][0]) + 18.0, float(rows[i][1]) - 18.0]:
+					st.disc(Vector3(x + float(bx), float(by), FAR_WALL + out + 1.0), 5.0, 2.0, Kit.M.STEEL, {"tint": Color(0.13, 0.135, 0.15), "b": Vector4(0.6, 0.0, 0.0, 0.0)})
+			x += w
+	k.block(Vector3(-1500.0, 572.0, FAR_WALL - 16.0), Vector3(3300.0, STAGE + 4.0, FAR_WALL + 26.0), Kit.M.PAINT, steel.merged({"tint": COLD * 0.62}, true))      # 밑단
+	# 벽 앞으로 나온 쇠기둥. 천장의 보를 받는다
+	for x in [-560.0, 214.0, 1010.0, 1790.0]:
+		for e in [[-46.0, 46.0, 4.0, 16.0], [-9.0, 9.0, 16.0, 74.0], [-46.0, 46.0, 74.0, 86.0]]:
+			k.block(Vector3(float(x) + float(e[0]), y0, FAR_WALL + float(e[2])), Vector3(float(x) + float(e[1]), STAGE + 4.0, FAR_WALL + float(e[3])), Kit.M.PAINT, steel.merged({"tint": COLD * 0.74, "seed": 3}, true))
+		k.block(Vector3(float(x) - 60.0, STAGE - 14.0, FAR_WALL), Vector3(float(x) + 60.0, STAGE + 4.0, FAR_WALL + 100.0), Kit.M.PAINT, steel.merged({"tint": COLD * 0.60}, true))
+	for e in [[-60.0, 7.0], [-42.0, 5.0]]:      # 기둥에 걸려 지나는 전선관
+		k.bar(Kit.S.CYL, Vector3(-1500.0, float(e[0]), FAR_WALL + 94.0), Vector3(3300.0, float(e[0]), FAR_WALL + 94.0), float(e[1]), float(e[1]), Kit.M.GALV, _paint(Color(0.12, 0.125, 0.14), 0.4))
+
+func _cold_floor() -> void:
+	k.block(Vector3(-1500.0, STAGE + 4.0, FAR_WALL - 60.0), Vector3(3300.0, STAGE + 30.0, 1150.0), Kit.M.TILE, {"tint": Color(0.150, 0.156, 0.178), "b": Vector4(351.0, 351.0, 0.42, -0.5), "r": 0.0, "takes": true, "seed": 17})
+	for e in [[560.0, -160.0, 150.0, 60.0], [1010.0, 60.0, 190.0, 80.0], [1330.0, -220.0, 160.0, 70.0]]:      # 닳은 자리
+		k.mark(Kit.K.SCUFF, Vector3(float(e[0]), STAGE + 4.0, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color(0.05, 0.052, 0.060), 0.5, Vector4(9.0, 0.0, 0.0, 0.0))
+
+func _two_lamps() -> void:
+	var look_: Dictionary = {"group": G.LAMP, "col": CORE_WHITE, "tint": Color(0.230, 0.240, 0.290), "shine": 3.2, "inner": 30.0, "outer": 46.0}
+	st.shade_lamp(Vector3(792.0, 200.0, 0.0), 40.0, 430.0, 700.0, look_)
+	st.shade_lamp(Vector3(1148.0, 193.0, 0.0), 40.0, 0.0, 700.0, look_)

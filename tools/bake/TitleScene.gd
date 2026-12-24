@@ -473,8 +473,8 @@ func _agent() -> void:
 			_part("HAND", wrist, arm * _lean(-12.0), Vector3(-3.6, -4.4, -3.2), Vector3(4.6, 5.4, 3.2), 0.3, true)
 		else:
 			# 총구가 앞과 아래를 향한다. 손잡이를 쥔 손목이 총의 원점이다
-			_part("HAND", wrist, arm * _lean(-30.0), Vector3(-3.6, -4.4, -3.2), Vector3(4.6, 5.4, 3.4), 0.0)
-			_part("GUN", wrist + Vector3(0.6, 0.3, 0.2), _lean(-58.0, 3.0, -9.0), Vector3(-9.4, -5.8, -2.0), Vector3(16.6, 6.0, 2.0))
+			_part("HAND", wrist, arm * _lean(grip.x), Vector3(-3.6, -4.4, -3.2), Vector3(4.6, 5.4, 3.4), 0.0)
+			_part("GUN", wrist + Vector3(0.6, 0.3, 0.2), _lean(grip.y, 3.0, -9.0), Vector3(-9.4, -5.8, -2.0), Vector3(16.6, 6.0, 2.0))
 
 # ── 저장고 단지 ───────────────────────────────────────────
 
@@ -483,6 +483,7 @@ var tank := Vector3(918.0, 0.0, -3000.0)      # 저장고의 가운데
 const R: float = 529.0
 var tank_top: float = -281.0     # 저장고 몸통의 윗선
 var decks: Array[float] = [-281.0, 140.0, 531.0, 923.0]
+var grip := Vector2(-30.0, -58.0)      # 총을 쥔 손과 총이 선 각도. 둘째 값이 양수면 총구가 아래로 내려간다
 var beacon_up: float = 256.0     # 지붕의 등이 몸통의 윗선에서 솟은 높이
 
 func _around(a: float, r: float, y: float) -> Vector3:
