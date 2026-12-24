@@ -67,7 +67,7 @@ func beams() -> Array:
 
 func rig() -> Dictionary:
 	return {"devices": placed, "hosts": [], "ground": gy, "slab": [gy, gy + 66.0, EDGE], "moves": [],
-		"glim": [[TANK.x, POOL, TANK.y, 900.0, 0.26, 0.31, 0.28]]}
+		"glim": [[TANK.x, POOL, TANK.y, 900.0, 0.26, 0.31, 0.28, 1.0]]}
 
 func spots() -> Dictionary:
 	return {}

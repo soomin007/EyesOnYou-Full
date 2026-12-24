@@ -281,7 +281,7 @@ func build(kit: RefCounted) -> void:
 | 2 | `substation_0`, `substation_1`, `substation_2` | 2600, 3600, 2800 x 720 | 예전 그림 |
 | 2 | `testing_grounds_0` | 3400 x 720 | 예전 그림 |
 | 2 | `checkpoint_0` | 6400 x 720 | 예전 그림 |
-| 2 | `condenser_0`, `condenser_1`, `condenser_2` | 2600, 3400, 3000 x 720 | 예전 그림 |
+| 2 | `condenser_0`, `condenser_1`, `condenser_2` | 2600, 3400, 3000 x 720 | 새 그림 |
 | 2 | `gauntlet_0`, `gauntlet_1`, `gauntlet_2` | 2600, 3400, 3000 x 720 | 예전 그림 |
 | 3 | `datacenter_0` (싸움터) | 1920 x 900 | 예전 그림 |
 | 3 | `server_hall_0`, `server_hall_1`, `server_hall_2` | 2400, 4800, 2600 x 720 | 예전 그림 |
