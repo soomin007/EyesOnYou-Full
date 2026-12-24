@@ -240,7 +240,7 @@ func _scan_for_jam() -> void:
 
 # 화면 밖에 새로 나타난 위협을 VEIL이 말로 짚는다(레이더 아님의 핵심). 쿨다운/진입보호로 절제.
 func _scan_for_call() -> void:
-	if player == null or not is_instance_valid(player):
+	if player == null or not is_instance_valid(player) or NightRules.on:
 		return
 	if _t < MIN_CALL_TIME or (_t - _last_call_t) < CALL_COOLDOWN:
 		return
@@ -397,6 +397,12 @@ func _look(delta: float) -> void:
 		if degraded:
 			broken = maxf(broken, 0.42 + 0.22 * sin(_t * 6.0 + phase))
 			alpha *= clampf(0.62 + 0.3 * sin(_t * 6.0 + phase), 0.35, 0.92)
+		if en.has_meta("forged"):
+			# 남이 그려 넣은 윤곽(StageNight). 들통나면 보라로 물들며 찢긴다
+			var torn: float = en.get_meta("forged")
+			col = col.lerp(RIVAL, minf(torn * 4.0, 1.0))
+			broken = maxf(broken, torn)
+			alpha *= 1.0 - smoothstep(0.55, 1.0, torn)
 		if alpha <= 0.01:
 			_lose(rig)
 			continue
@@ -457,7 +463,7 @@ func _draw() -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	var view: Vector2 = get_viewport_rect().size
-	if LightsOut.hides():
+	if LightsOut.hides() or NightRules.on:
 		for m in _marks:
 			if m["on"]:
 				_draw_reach(m)
@@ -465,6 +471,9 @@ func _draw() -> void:
 		var col: Color = m["col"]
 		var at: Vector2 = m["at"]
 		if not m["on"]:
+			# 어두운 방에서는 요원을 찾거나 겨누는 경비만 화면 끝에 알린다. 제자리를 지키는 경비까지 알리면 화살표가 꺼지지 않는다.
+			if NightRules.on and (m["who"] as Enemy).senses.mood == EnemySenses.Mood.UNAWARE:
+				continue
 			_draw_edge_arrow(at, view * 0.5, view, col)   # 화면 밖 · VEIL의 봄이 빛나는 곳. 또렷하게.
 		else:
 			_draw_mark(m)
@@ -562,19 +571,29 @@ func _draw_mark(m: Dictionary) -> void:
 # 부채꼴의 아랫부분은 적이 딛고 선 바닥에서 자른다. 늘 요원을 아는 종류와 이미 싸우는 적에게는 그리지 않는다.
 func _draw_reach(m: Dictionary) -> void:
 	var en := m["who"] as Enemy
-	if en == null or en.senses == null or not en.behavior.wakes or en.harmless or en.senses.engaged():
+	if en == null or en.senses == null or not en.behavior.wakes or (en.harmless and not en.has_meta("forged")) or en.senses.engaged():
 		return
 	var xform: Transform2D = get_viewport().get_canvas_transform()
 	var eye: Vector2 = xform * (en.global_position + Vector2(0.0, EnemySenses.EYE_Y))
 	var foot: float = (xform * en.global_position).y
-	var far: float = LightsOut.SEE * xform.get_scale().x
+	var far: float = (NightRules.stage.reach if NightRules.on else LightsOut.SEE) * xform.get_scale().x
 	var wide: float = atan(LightsOut.SLOPE)
 	var a: float = (m["col"] as Color).a * clampf(float(m["age"]) * 2.0 - 0.6, 0.0, 1.0)
 	var pts := PackedVector2Array([eye])
 	var cols := PackedColorArray([Color(REACH, 0.30 * a)])
+	var ask: PhysicsRayQueryParameters2D = null
+	if NightRules.on:                  # 벽과 발판과 상자에 가린 곳은 비워 그린다. 그 뒤에 서면 안 보인다
+		ask = PhysicsRayQueryParameters2D.new()
+		ask.collision_mask = 1
+		ask.from = xform.affine_inverse() * eye
 	for i in 13:
 		var ray: Vector2 = Vector2.from_angle(lerpf(-wide, wide, i / 12.0)) * far
 		var at := eye + Vector2(ray.x * en.dir, ray.y)
+		if ask != null:
+			ask.to = xform.affine_inverse() * at
+			var hit: Dictionary = player.get_world_2d().direct_space_state.intersect_ray(ask)
+			if not hit.is_empty():
+				at = xform * (hit["position"] as Vector2)
 		if at.y > foot:
 			at = eye.lerp(at, (foot - eye.y) / (at.y - eye.y))
 		pts.append(at)

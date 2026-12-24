@@ -8,7 +8,7 @@ extends Control
 const HOLD: float = 0.2            # 멈추자마자 눌리는 사고를 막는 시간
 
 var acts: Array = []               # [{text, cb}]
-var scene_kind: String = ""        # stage, map, tutorial. 무엇을 적을지 정한다
+var scene_kind: String = ""        # stage, map, tutorial, trial. 무엇을 적을지 정한다
 var layer: CanvasLayer = null
 var _page: Control = null
 var _buttons: Array = []
@@ -55,24 +55,29 @@ func _layout() -> void:
 	var m: float = 72.0 if not tight else 28.0
 	var top: float = 84.0 if not tight else 24.0
 	_menu(Vector2(m, top), tight)
-	if scene_kind != "tutorial":
+	if scene_kind not in ["tutorial", "trial"]:
 		var pw: float = minf(540.0, view.x - m * 2.0 - 340.0)
 		var p: PanelContainer = _status(pw, tight)
 		p.position = Vector2(view.x - m - pw, top)
 		_page.add_child(p)
 	if not OrientationGuard.is_touch_device() and scene_kind != "map":
-		var hint: UiHint = UiHint.of(GameState.controls_hint_line(), 0.0, UiKit.NOTE)
+		var hint: UiHint = UiHint.of(_keys(), 0.0, UiKit.NOTE)
 		hint.size.x = view.x - m * 2.0
 		_page.add_child(hint)
 		hint.position = Vector2(m, view.y - 32.0 - hint.custom_minimum_size.y)
 		# 멈춘 채 패드를 꽂거나 뽑아도 안내가 따라 바뀐다.
 		var follow: Callable = func(_k: String) -> void:
 			if is_instance_valid(hint):
-				hint.text = GameState.controls_hint_line()
+				hint.text = _keys()
 		GameState.input_kind_changed.connect(follow)
 		hint.tree_exiting.connect(func() -> void: GameState.input_kind_changed.disconnect(follow), CONNECT_ONE_SHOT)
 	if at >= 0:
 		GameState.arm_focus_with_delay(layer, _buttons[at] as Button, HOLD)
+
+# 어두운 방 시험판에서는 스킬 자리가 손전등이다.
+func _keys() -> String:
+	var line: String = GameState.controls_hint_line()
+	return line.replace("스킬", "손전등") if scene_kind == "trial" else line
 
 func _menu(at: Vector2, tight: bool) -> void:
 	_buttons.clear()

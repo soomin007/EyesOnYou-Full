@@ -18,6 +18,10 @@ const FLASH: float = 1.0             # 총구의 불빛에 드러나 있는 시�
 const LOSE: float = 1.6              # 이만큼 보이지 않으면 놓친다
 
 static var on: bool = false          # 불이 꺼졌는가
+static var lit: bool = false         # 어둠 속의 빛에 들어서 있는가. 등과 손전등이 있는 방(NightRules)만 쓴다
+static var see: float = SEE          # 지금 방의 값. 그 방은 거리를 따로 정한다
+static var touch: float = TOUCH
+static var known: float = KNOWN
 static var dark: float = 0.0         # 눈에 보이는 어두움(0~1). 셰이더의 lights_out 과 같은 값이다
 static var flash_t: float = 0.0      # 요원의 모습이 드러나 있는 남은 시간
 static var caught: bool = false      # 총구의 불빛을 본 적이 요원을 알아챘는가. 한 번 켜지면 방을 떠날 때까지 남는다
@@ -26,6 +30,10 @@ static var wave_r: float = INF       # VEIL 이 훑어 나간 반지름. 이 밖
 
 static func reset() -> void:
 	on = false
+	lit = false
+	see = SEE
+	touch = TOUCH
+	known = KNOWN
 	flash_t = 0.0
 	caught = false
 	wave_r = INF
@@ -40,21 +48,23 @@ static func flash() -> void:
 	if on:
 		flash_t = FLASH
 
-# 어둠에 숨어 있는가. 불이 켜져 있거나 총구의 불빛에 드러났으면 아니다.
+# 어둠에 숨어 있는가. 불이 켜져 있거나, 총구의 불빛에 드러났거나, 빛 속에 섰으면 아니다.
 static func hides() -> bool:
-	return on and flash_t <= 0.0
+	return on and flash_t <= 0.0 and not lit
 
 # 이 거리에서 요원이 보이는가. 이미 요원을 알고 있는 적과 늘 요원을 아는 종류(저격수, 드론)가 묻는다.
 static func reveals(from: Vector2, at: Vector2) -> bool:
-	return not hides() or from.distance_to(at) <= KNOWN
+	return not hides() or from.distance_to(at) <= known
 
 # 아직 모르는 적의 눈에 요원이 들어왔는가. way 는 바라보는 쪽(-1 이나 1)이다.
 static func in_view(eye: Vector2, way: int, at: Vector2) -> bool:
+	return eye.distance_to(at) <= touch or in_fan(eye, way, at, see)
+
+# 바라보는 쪽으로 far 만큼 뻗은 부채꼴에 들었는가.
+static func in_fan(eye: Vector2, way: int, at: Vector2, far: float) -> bool:
 	var d: Vector2 = at - eye
-	if d.length() <= TOUCH:
-		return true
 	var ahead: float = d.x * float(way)
-	return ahead > 0.0 and d.length() <= SEE and absf(d.y) <= ahead * SLOPE
+	return ahead > 0.0 and d.length() <= far and absf(d.y) <= ahead * SLOPE
 
 # VEIL 이 이 자리까지 훑었는가.
 static func drawn(at: Vector2) -> bool:

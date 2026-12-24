@@ -61,6 +61,11 @@ const _FIRE_SLOW_DURATION: float = 0.45  # 쿨다운(0.42)보다 살짝 길어 �
 const _FIRE_SLOW_MULT: float = 0.7
 const _FIRE_SLOW_MULT_T2: float = 0.85
 var fire_slow_t: float = 0.0
+# 어두운 방(NightRules)에서만 쓴다. 몸 그림(AgentRig)도 읽는다.
+var aim_tilt: float = 0.0        # VEIL 이 총구를 기울인 각(라디안, 아래가 양수)
+var aim_up: bool = false         # 쏘지 않는 동안에도 총을 어깨에 올리고 있는가
+var hushed: bool = false         # 방금 쏜 것이 붙어서 쏜 소리 없는 한 발인가. 총구에 불꽃이 일지 않는다
+var torch_on: bool = false       # 손전등을 켜고 있는가. 켜면 겨눈 채 천천히 걷는다
 # hp T3 "피격 슬로모" · 피격 시 짧게 Engine.time_scale 감소.
 const _HIT_SLOWMO_DURATION: float = 0.35
 const _HIT_SLOWMO_SCALE: float = 0.4
@@ -375,6 +380,8 @@ func _handle_input(delta: float) -> void:
 		var move_mult: float = 1.0
 		if fire_slow_t > 0.0:
 			move_mult = _FIRE_SLOW_MULT_T2 if GameState.get_skill_tier("fire_boost") >= 2 else _FIRE_SLOW_MULT
+		if torch_on:
+			move_mult = minf(move_mult, _FIRE_SLOW_MULT)
 		velocity.x = dir * SPEED * move_mult
 	# 바람(옥상 돌풍 등) · WindGust가 매 프레임 세팅하는 속도 오프셋. 공중에서 크게,
 	# 지상에선 살짝만 밀린다. 넉백 중엔 임펄스가 진실이라 제외.
@@ -407,7 +414,10 @@ func _handle_input(delta: float) -> void:
 		if Input.is_action_just_pressed("dash"):
 			_try_dash()
 		# 폭발(explosive) = 수류탄 투척: 홀드로 사거리 차징 → 놓으면 투척(궤도 미리보기).
-		if GameState.get_skill_tier("explosive") > 0:
+		if NightRules.on:
+			if Input.is_action_just_pressed("skill"):
+				NightRules.stage.flip_torch()
+		elif GameState.get_skill_tier("explosive") > 0:
 			if Input.is_action_just_pressed("skill"):
 				_begin_grenade_charge()
 			elif _charging and Input.is_action_pressed("skill"):
@@ -493,6 +503,11 @@ func get_skill_cd_max() -> float:
 func _try_attack() -> void:
 	if attack_cd > 0.0:
 		return
+	hushed = NightRules.on and NightRules.stage.strike()
+	if hushed:
+		attack_cd = ATTACK_COOLDOWN
+		fire_slow_t = _FIRE_SLOW_DURATION
+		return
 	# fire_boost T2 "속사": 사격 쿨다운 -30%(연사 속도↑) + 사격 감속 완화(_handle_input에서 적용).
 	var fb_tier: int = GameState.get_skill_tier("fire_boost")
 	var cd_mult: float = 0.70 if fb_tier >= 2 else 1.0
@@ -501,8 +516,10 @@ func _try_attack() -> void:
 	GameState.profile_note_shot(not is_on_floor(), _nearest_enemy_dist())
 	fire_slow_t = _FIRE_SLOW_DURATION  # 사격 감속 창 갱신(티어 무관 · T2는 배율만 완화)
 	SfxPlayer.play("bullet_fire")
-	EnemySenses.make_noise(self, global_position, EnemySenses.HEAR_SHOT)
+	EnemySenses.make_noise(self, global_position, NightRules.HEAR_SHOT if NightRules.on else EnemySenses.HEAR_SHOT)
 	LightsOut.flash()
+	if NightRules.on:
+		NightRules.stage.on_shot()
 	# multishot T1=3발, T2/T3=5발.
 	var ms_tier: int = GameState.get_skill_tier("multishot")
 	var shots: int = 1
@@ -545,6 +562,8 @@ func _spawn_bullet(idx: int, total: int) -> void:
 		var step: float = deg_to_rad(10.0)
 		var center: float = float(total - 1) * 0.5
 		b.angle = (float(idx) - center) * step
+	if NightRules.on:
+		b.angle += NightRules.stage.aim.angle      # VEIL 이 겨눠 준 각
 	var muzzle_x: float = ATTACK_MUZZLE_X * float(facing)
 	var muzzle_y: float = ATTACK_MUZZLE_Y
 	b.global_position = global_position + Vector2(muzzle_x, muzzle_y)

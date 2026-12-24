@@ -131,10 +131,13 @@ func mount(parent: Node2D, key: String) -> ActorRig:
 	if parent.has_signal("died"):
 		parent.connect("died", func() -> void: _down = 0.0)
 	if parent.has_signal("revived"):
-		parent.connect("revived", func() -> void:
-			_down = -1.0
-			_drop = null)
+		parent.connect("revived", rise)
 	return self
+
+# 쓰러졌다가 다시 선다.
+func rise() -> void:
+	_down = -1.0
+	_drop = null
 
 func _process(delta: float) -> void:
 	super._process(delta)
@@ -666,9 +669,14 @@ func _pose(dt: float) -> void:
 		st.hip.x -= (_kick * 0.6 + _press * 0.28) * _aim
 		st.lean -= (_kick * 0.045 + _press * 0.016) * _aim
 		st.turn -= _kick * 0.08 * _aim
+	# 총구를 위아래로 기울이면 허리와 고개가 함께 따라간다(어두운 방에서 VEIL 이 겨눌 때).
+	var tilt: float = f("aim_tilt") * _aim
+	if tilt != 0.0:
+		st.lean += tilt * 0.24
+		st.head += tilt * 0.62
 	trail(dt, 1.0 - 0.75 * _low)
 	# 겨눈 채 돌아서면 총구를 내렸다가 새 방향으로 다시 올린다. 막 쏘았으면 내리지 않는다.
-	shoulder_gun(_aim * (1.0 - pivot * 0.9 * smoothstep(0.0, 0.06, _since)), -_kick * 0.05, _kick * 1.1 + _press * 0.42, 4.2)
+	shoulder_gun(_aim * (1.0 - pivot * 0.9 * smoothstep(0.0, 0.06, _since)), tilt - _kick * 0.05, _kick * 1.1 + _press * 0.42, 4.2)
 	plant(moved, dt, ground and _dash < 0.3)
 	solve()
 
@@ -676,7 +684,7 @@ func _pose(dt: float) -> void:
 	_trail(dt, v, fwd)
 	if _flip > 0.0:
 		tumble(Vector2(1.0, -25.0), _flip_angle())
-	show_flash(Vector2(_tip_x(), BORE), _kick, Fx.PLAYER_SHOT, 22.5 + 1.5 * float(tier("fire_boost")))
+	show_flash(Vector2(_tip_x(), BORE), 0.0 if b("hushed") else _kick, Fx.PLAYER_SHOT, 22.5 + 1.5 * float(tier("fire_boost")))
 
 # 앞이 막혀 있으면 거기까지의 거리. 총구가 벽을 뚫고 나가 보이지 않게, 벽에 다가서면 총을 어깨 위로 물리고 몸을 뒤로 뺀다.
 func _room_ahead(far: float) -> float:
@@ -855,7 +863,7 @@ func _read_states(dt: float, v: Vector2, ground: bool) -> void:
 	_was_charging = charging
 	_windup = ease_to(_windup, 1.0 if charging else 0.0, 22.0, dt)
 	_throw = maxf(0.0, _throw - dt * 4.5)
-	var up: bool = _since < HOLD
+	var up: bool = _since < HOLD or b("aim_up")
 	_aim = ease_to(_aim, 1.0 if up else 0.0, 70.0 if up else 8.0, dt)
 	_low = ease_to(_low, 1.0 if up else 0.0, 16.0 if up else 8.0, dt)
 	if not up and _low < 0.002:

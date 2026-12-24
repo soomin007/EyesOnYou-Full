@@ -101,7 +101,9 @@ var senses: EnemySenses = null       # 눈과 귀. behavior.wakes 인 종류만 
 var startled: bool:
 	get: return senses != null and senses.noticing()
 var alert: bool:
-	get: return senses != null and senses.engaged()
+	get: return senses != null and (senses.engaged() or senses.seeking())
+var lantern: bool = false            # 손전등을 켜고 있는가(StageNight). 켜면 총을 수평으로 들고 비춘다
+var lantern_tilt: float = 0.0        # 손전등이 위아래로 기운 각(라디안, 아래가 양수)
 var gaze: float:
 	get: return senses.gaze() if senses != null and behavior.wakes else 0.0
 var home: Vector2 = Vector2.ZERO     # 처음 선 자리. 요원을 놓치면 여기로 돌아온다
@@ -259,7 +261,7 @@ func _physics_process(delta: float) -> void:
 	_check_touch_player()
 
 func _check_touch_player() -> void:
-	if harmless or touch_cd > 0.0 or not behavior.can_touch():
+	if harmless or touch_cd > 0.0 or NightRules.on or not behavior.can_touch():
 		return
 	var player := find_player()
 	if player == null or not behavior.touches(player):
@@ -293,7 +295,8 @@ func take_damage(amount: int, from_dir: int = 0) -> bool:
 	if from_dir != 0:
 		SfxPlayer.play_at("bullet_impact_enemy", global_position)
 	behavior.on_damaged()
-	hp -= behavior.damage_taken(amount, from_dir)
+	# 어두운 방에서는 아직 요원과 싸우고 있지 않은 경비가 한 발에 쓰러진다. 먼저 보는 쪽이 이긴다.
+	hp -= hp if NightRules.on and not senses.engaged() else behavior.damage_taken(amount, from_dir)
 	# 타격 스파크(그래픽 패키지 1차) · 명중이 "박히는" 순간을 그림으로.
 	Fx.hit_sparks(get_parent(), global_position + (Vector2.ZERO if behavior.flies else Vector2(0.0, -24.0)), from_dir)
 	flash_visual(HIT_FLASH, HIT_FLASH_TIME)
@@ -306,6 +309,10 @@ func take_damage(amount: int, from_dir: int = 0) -> bool:
 
 func die() -> void:
 	dead = true
+	if has_meta("hushed"):          # 붙어서 소리 없이 쓰러뜨렸다(StageNight.strike). 둘레의 경비가 듣지 못한다
+		killed.emit(global_position)
+		queue_free()
+		return
 	behavior.on_death()
 	EnemySenses.cry_out(self)
 	killed.emit(global_position)

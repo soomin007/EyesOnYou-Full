@@ -262,6 +262,8 @@ func _update_states() -> void:
 				if restrict:
 					vis = false
 					en = false
+				elif NightRules.on:
+					pass
 				elif skill_tier == 0:
 					vis = not hide_unowned
 					en = false
@@ -309,7 +311,8 @@ func _draw_button(pad: Control, b: Dictionary, down: bool) -> void:
 		return  # 전투 차단(??? 방 등)으로 숨긴 버튼
 	var c: Vector2 = b["center"]
 	var r: float = b["radius"]
-	var look: Array = LOOK[b["action"]]
+	var lamp: bool = NightRules.on and b["action"] == "skill"      # 어두운 방에서는 스킬 자리가 손전등이다
+	var look: Array = ["torch", Color(1.0, 0.93, 0.74)] if lamp else LOOK[b["action"]]
 	var kind: String = str(look[0])
 	var tone: Color = look[1]
 	# 미보유와 쿨다운은 흐리게. 바탕은 그대로 두어 자리를 잃지 않게 한다.
@@ -328,7 +331,7 @@ func _draw_button(pad: Control, b: Dictionary, down: bool) -> void:
 		pad.draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * ready_at, 56, Color(tone.r, tone.g, tone.b, 0.95), 4.75, true)
 	else:
 		pad.draw_arc(c, r, 0.0, TAU, 56, Color(edge.r, edge.g, edge.b, edge.a * (1.0 if dim >= DIM_COOLDOWN else 0.45)), 3.75, true)
-	var label: String = Loc.t(str(b["label"]))
+	var label: String = Loc.t("손전등" if lamp else str(b["label"]))
 	var at: Vector2 = c
 	if label != "":
 		var fs: int = UiKit.NOTE
@@ -366,6 +369,12 @@ static func draw_sign(pad: Control, kind: String, c: Vector2, r: float, ink: Col
 				var d: Vector2 = Vector2.from_angle(TAU * float(k) / 8.0)
 				pad.draw_line(c + d * r * 0.17, c + d * r * (0.42 if k % 2 == 0 else 0.29), ink, 4.25, true)
 			pad.draw_circle(c, r * 0.11, ink, true, -1.0, true)
+		"torch":
+			_fill(pad, PackedVector2Array([c + Vector2(-r * 0.46, -r * 0.09), c + Vector2(-r * 0.08, -r * 0.09), c + Vector2(r * 0.06, -r * 0.20),
+				c + Vector2(r * 0.06, r * 0.20), c + Vector2(-r * 0.08, r * 0.09), c + Vector2(-r * 0.46, r * 0.09)]), ink)
+			for a in [-0.46, 0.0, 0.46]:
+				var d: Vector2 = Vector2.from_angle(float(a))
+				pad.draw_line(c + Vector2(r * 0.02, 0.0) + d * r * 0.18, c + Vector2(r * 0.02, 0.0) + d * r * 0.44, ink, 3.75, true)
 		"pause":
 			for k in 2:
 				pad.draw_rect(Rect2(c + Vector2(r * (-0.30 + 0.38 * k), -r * 0.34), Vector2(r * 0.22, r * 0.68)), ink)

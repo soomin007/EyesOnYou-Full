@@ -19,13 +19,14 @@ var stage_clear: StageClear = StageClear.new(self)               # 골, 클리�
 var rival_marks: StageRivalMarks = StageRivalMarks.new(self)     # 라이벌의 흔적(체력 칸 잠금, 화면 글리치, 막4와 막5의 색조)
 var veil_beats: StageVeilBeats = StageVeilBeats.new(self)        # 맵을 지나며 나오는 VEIL 의 말과 시야 붕괴
 var dark: StageDark = StageDark.new(self)                        # 레버를 당기면 불이 꺼지는 방
+var night: StageNight = StageNight.new(self)                     # 어두운 방 시험판. 본편의 방에서는 아무것도 하지 않는다
 var death: StageDeath = StageDeath.new(self)                     # 사망 한 박자와 사망 화면
 
 func _init() -> void:
 	# 모듈은 맨 앞의 자식이 된다. 자식은 뒤에서부터 지워지므로, 다른 노드가 사라지며 모듈을 부르는 동안에도 모듈이 살아 있다.
 	for module: StageModule in [
 		backdrop, terrain, gimmicks, hud, subtitles, waves, mid_gate, challenge,
-		secrets, rewards, archive, stage_clear, rival_marks, veil_beats, dark, death,
+		secrets, rewards, archive, stage_clear, rival_marks, veil_beats, dark, night, death,
 	]:
 		add_child(module)
 
@@ -101,7 +102,7 @@ func _ready() -> void:
 	veil_beats._build_interference()
 	challenge._setup_challenge_mode()
 	secrets._build_lever_puzzles()
-	if GameState.playground_active:
+	if not night.open_room() and GameState.playground_active:
 		add_child(PlaygroundOverlay.new())
 	# 시야 역전 onset 멘트/연출은 이번 _ready에서 1회 소비 · 이후(재시도·다음 맵)엔 일반 degraded 처리.
 	GameState.veil_reversal_pending = false
@@ -156,6 +157,7 @@ const _ROUTE_TRACKS: Dictionary = {
 	# §7 reveal(처치 직후 라이벌 첫 발화)까지 라이벌 테마가 이어져 "라이벌이 지켜보던 판"의 데뷔 무대가 된다.
 	"route_lab":        "confront",
 	"route_hidden":     "hidden",
+	"route_dark_trial": "mid_late",
 }
 
 func _apply_bgm_for_current_route() -> void:
@@ -230,6 +232,7 @@ func _build_world() -> void:
 	gimmicks._build_drips()
 	gimmicks._build_discharge_jets()
 	dark.ready_room()
+	night.ready_room()
 	mid_gate._build_mid_gate()
 	veil_beats._build_route_lines()
 	gimmicks._build_fake_watchers()
@@ -487,6 +490,7 @@ func _process(delta: float) -> void:
 	veil_beats._tick_avoid_warning()
 	mid_gate._tick_mid_gate(delta)
 	dark.tick(delta)
+	night.tick(delta)
 	waves.tick_ambushes()
 	if rival_director != null:
 		rival_director._tick_p3_camp(delta)
@@ -569,6 +573,9 @@ func _on_settings_closed() -> void:
 		settings_overlay = null
 
 func _on_pause_to_title() -> void:
+	if Trial.live != null:
+		Trial.live.leave()
+		return
 	get_tree().paused = false
 	GameState.reset()
 	SceneRouter.go(get_tree(), SceneRouter.TITLE)

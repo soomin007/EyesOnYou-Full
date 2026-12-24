@@ -42,6 +42,7 @@ uniform float weave = 0.0;
 uniform float tall = 56.0;
 uniform float turn = 0.0;                          // 가슴이 돈 각도. 돌아간 몸통을 여러 장 구운 부품이 이것으로 장을 고른다
 global uniform float lights_out;                    // 방의 불이 꺼진 정도(0~1). VEIL 의 윤곽과 몸에 달린 등은 그대로 남는다
+uniform float hollow = 0.0;                        // 1 이면 몸은 없고 VEIL 의 윤곽만 있다. 남이 VEIL 의 눈에 그려 넣은 거짓 경비다(StageNight)
 uniform float night_lit = 0.0;                     // 불이 꺼졌을 때의 밝기. 요원만 0 보다 크다(StageDark)
 uniform float calm = 1.0;                          // 큰 불빛에 눈이 부신 정도에 곱하는 값. 제 몸에서 방전이 튀는 기계는 작게 준다. 그대로 두면 불꽃이 튈 때마다 온몸이 꺼졌다 켜진다
 
@@ -226,7 +227,7 @@ vec3 burst(vec4 p, vec3 col, vec3 n, vec3 r, vec2 way, vec3 skin, vec3 gloss, ve
 
 void fragment() {
 	float kind = v_mat.w;
-	float a = v_mod.a * fade;
+	float a = v_mod.a * fade * (1.0 - hollow);
 	float peak = max(max(v_mod.r, v_mod.g), max(v_mod.b, 1.0));
 	vec3 hue = v_mod.rgb / peak;
 	float flash = clamp((peak - 1.0) * 1.15, 0.0, 0.82) * flash_gain;
@@ -244,6 +245,7 @@ void fragment() {
 			float w = max(veil_how.z, 1.35 * unit) * (1.0 + 0.30 * lights_out);
 			float line = smoothstep(-w - unit * 0.7, -w + unit * 0.3, d);
 			float ring = max(line, (0.34 + 0.22 * lights_out) * pow(clamp(1.0 + d / 3.3, 0.0, 1.0), 1.6));
+			ring *= 1.0 - 0.74 * hollow * smoothstep(0.0, 1.6, d);            // 몸이 없는 윤곽은 속이 비쳐 보인다
 			float down = (1.12 - veil_how.x * 1.24) * tall;               // 이 높이보다 위까지 그었다
 			float sweep = smoothstep(-2.5, 2.5, -v_p.y - down);
 			float tip = (1.0 - step(0.999, veil_how.x)) * smoothstep(9.0, 0.0, abs(-v_p.y - down));

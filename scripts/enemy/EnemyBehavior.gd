@@ -124,6 +124,8 @@ func tick_calm(delta: float, speed: float) -> bool:
 			e.velocity.x = 0.0
 		EnemySenses.Mood.LOST:
 			_walk_home(speed)
+		EnemySenses.Mood.SEEKING:
+			_walk_seek()
 		_:
 			return false
 	return true
@@ -206,6 +208,18 @@ func _walk_home(speed: float) -> void:
 		e.senses.settle_here()
 		return
 	e.velocity.x = float(way) * speed
+
+# 소리가 난 자리로 살피러 가는 걸음(NightRules). 길이 끊기거나 막히면 거기서 둘러본다.
+func _walk_seek() -> void:
+	var way: int = e.senses.way_sought()
+	e.velocity.x = 0.0
+	if way == 0 or not e.is_on_floor():
+		return
+	e.dir = way
+	if not e.has_ground_ahead(way) or (e.is_on_wall() and e.get_wall_normal().x * float(way) < 0.0):
+		e.senses.look_round()
+		return
+	e.velocity.x = float(way) * NightRules.SEEK_SPEED
 
 # 열차를 피하는 걸음. 가까운 대피 자리(e.shelter_x)로 서둘러 가서 열차가 지나갈 때까지 서 있는다.
 func walk_shelter(speed: float) -> void:

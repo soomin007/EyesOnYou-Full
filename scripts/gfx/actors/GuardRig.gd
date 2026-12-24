@@ -25,6 +25,7 @@ const REST: int = 4
 
 var _walk: float = 0.0
 var _fire: float = 0.0
+var _beam: float = 0.0             # 손전등을 켜고 총을 수평으로 든 정도(어두운 방)
 var _tell: float = 0.0
 var _rush: float = 0.0
 var _rest: float = 0.0
@@ -255,12 +256,13 @@ func _pose(dt: float) -> void:
 	var state: int = int(mf("state"))
 	var ground: bool = grounded()
 	soar(v, ground, dt)
-	_fire = ease_to(_fire, 1.0 if state == FIRE else 0.0, 14.0, dt)
+	_fire = ease_to(_fire, 1.0 if state == FIRE and not b("lantern") else 0.0, 14.0, dt)      # 손전등을 켠 경비는 선 채로 쏜다
 	_tell = ease_to(_tell, 1.0 if state == TELL else 0.0, 18.0, dt)
 	_rush = ease_to(_rush, 1.0 if state == CHARGE else 0.0, 20.0, dt)
 	_rest = ease_to(_rest, 1.0 if state == REST else 0.0, 9.0, dt)
 	_dip = ease_to(_dip, 1.0 if mb("crouching") else 0.0, 22.0, dt)
 	read_mood(dt)
+	_beam = ease_to(_beam, 1.0 if b("lantern") else 0.0, 10.0, dt)
 	_kick = maxf(0.0, _kick - dt * 8.0)
 	if just_fired():
 		_kick = 1.0
@@ -344,10 +346,11 @@ func _pose(dt: float) -> void:
 	# 쏘기 전에는 무릎을 꿇으며 총구를 수평으로 올리고 뺨을 총에 댄다. 몸과 총구와 고개가 함께 바뀌어 쏠 때를 미리 알 수 있다.
 	# 다른 동작을 하는 동안에는 그 동작의 자리에 총을 둔다.
 	var busy: float = maxf(maxf(maxf(_rush, _tell), maxf(_rest, _dip)), start)
-	var held: float = maxf(alert * (1.0 - busy), _fire) * (1.0 - 0.7 * turned * turned)
+	# 손전등을 켜고 있으면 총을 수평으로 들고 비춘다(어두운 방).
+	var held: float = maxf(maxf(alert, _beam) * (1.0 - busy), _fire) * (1.0 - 0.7 * turned * turned)
 	brace(0.6 - 0.3 * held)
 	trail(dt, 1.0 - 0.6 * held)
-	shoulder_gun(held, lerpf(0.52 + look * 0.8, 0.05, _fire) - _kick * 0.06, _kick * 1.4, 3.0 * _fire)
+	shoulder_gun(held, lerpf(lerpf(0.52 + look * 0.8, 0.04 + f("lantern_tilt"), _beam), 0.05, _fire) - _kick * 0.06, _kick * 1.4, 3.0 * _fire)
 	plant(moved, dt, ground)
 	solve()
 	haul(7.4, 3.8, 0.55, dt)
