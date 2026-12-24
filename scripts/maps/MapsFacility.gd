@@ -412,18 +412,17 @@ static func _control_anteroom() -> Dictionary:
 				{"act": 1, "pos": Vector2(1225.0, 600.0), "face": -1, "post": true, "forged": true, "of": [5]},
 				{"act": 1, "pos": Vector2(1318.0, 600.0), "face": -1, "post": true},
 				{"act": 1, "pos": Vector2(1376.0, 600.0), "face": -1, "post": true},
-				{"act": 1, "pos": Vector2(1378.0, 448.0), "face": 1, "post": true},
 				# ③ 거짓 셋이 한 줄로 서 있고 주인 셋은 더 뒤의 어둠에 있다. 찢는 총소리가 셋을 부른다.
-				{"act": 2, "pos": Vector2(1760.0, 600.0), "face": -1, "post": true, "forged": true, "of": [10]},
-				{"act": 2, "pos": Vector2(1830.0, 600.0), "face": -1, "post": true, "forged": true, "of": [11]},
-				{"act": 2, "pos": Vector2(1900.0, 600.0), "face": -1, "post": true, "forged": true, "of": [12]},
+				{"act": 2, "pos": Vector2(1760.0, 600.0), "face": -1, "post": true, "forged": true, "of": [9]},
+				{"act": 2, "pos": Vector2(1830.0, 600.0), "face": -1, "post": true, "forged": true, "of": [10]},
+				{"act": 2, "pos": Vector2(1900.0, 600.0), "face": -1, "post": true, "forged": true, "of": [11]},
 				{"act": 2, "pos": Vector2(1850.0, 446.0), "face": -1, "range": 30.0},
 				{"act": 2, "pos": Vector2(2005.0, 600.0), "face": -1, "post": true},
 				{"act": 2, "pos": Vector2(2070.0, 600.0), "face": -1, "range": 30.0},
 			],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1405, 430.0)],   # 등 돌린 경비의 눈앞
+			"xp_orbs":    [Vector2(1405, 430.0)],   # 두 주인의 머리 위에 있는 발판
 			"hp_pickups": [],
 		},
 		"spikes": [],
