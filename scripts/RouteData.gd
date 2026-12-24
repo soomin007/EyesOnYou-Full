@@ -428,7 +428,7 @@ const ALL_ROUTES: Array = [
 	{
 		"id": "route_control_corridor",
 		"name": "통제실 복도",
-		"description": "핵심부 통제실로 이어지는 복도. 벽 한쪽이 전부 감시 화면이다.",
+		"description": "핵심부 통제실로 이어지는 복도. 첫 구간은 불이 꺼져 있고, 벽 한쪽의 감시 화면만 켜져 있다.",
 		"risk": 3,
 		"reward_type": "recon",
 		"hidden": false,

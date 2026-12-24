@@ -216,7 +216,7 @@ func speak(p: Player) -> void:
 	# 앞의 둘은 때를 놓치면 소용이 없다. 하던 말이 있으면 읽을 만큼 보여 준 뒤에 거두고 말한다.
 	if night._read():
 		if known and night._t - _torn < 3.5:
-			night._say("stolen", "방금 찢긴 윤곽은 제가 그리지 않았습니다. 속이 빈 윤곽은 누가 그려 넣은 거짓입니다.", 3.8, true)
+			night._say("stolen", "방금 찢긴 윤곽은 제가 그린 것이 아닙니다. 속이 빈 것은 누가 만든 가짜입니다.", 3.8, true)
 		if night.now == 2 and _in_line(p) >= 2:
 			night._say("lure", "저 빈 윤곽을 쏘면, 숨어 있는 경비들이 총소리를 듣고 달려옵니다. 오는 대로 쏘십시오.", 4.2, true)
 	if night._hush <= 0.0 and _found(p) != null:
