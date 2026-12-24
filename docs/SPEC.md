@@ -276,7 +276,8 @@ P 를 일시정지에 더한다. 터치 기기에서는 화면을 만지는 것�
 | 통전 바닥 | `arc_zones`, `ElectricArc.gd` | 두 기둥 사이의 바닥에 전기가 흐른다. 발판 위로 피한다 | 변전소 |
 | 수위 | `water_level`, `WaterLevel.gd` | 물이 차올랐다가 빠진다. 완전히 잠기면 다친다 | 옛 배수로 |
 | 열차 | `train_hazard`, `TrainHazard.gd` | 신호등이 바뀐 뒤 선로를 지나간다. 대피 칸에 숨거나 높은 곳으로 피한다 | 폐쇄 지하철의 둘째 방 |
-| 훑는 빔 | `sweep_beam`, `SweepBeam.gd` | 세로 빔이 통로를 훑는다. 빔이 올 때는 대피 칸에 숨고, 지나가면 달린다 | 감시 회랑, 정비 갱도 |
+| 훑는 빔 | `sweep_beam`, `SweepBeam.gd` | 세로 빔이 통로를 훑는다. 빔이 올 때는 대피 칸에 숨고, 지나가면 달린다 | 감시 회랑 |
+| 레일의 탐조등 | `night_rail`, `night/NightRail.gd` | 어두운 방의 하나뿐인 빛이다. 요원의 앞을 훑고 가며 경비를 드러내고, 끝에서 되돌아온다. 그 빛에 걸리면 등이 무전을 친다([`design/dark_rooms.md`](design/dark_rooms.md)) | 정비 갱도 |
 | 추격 붕괴 | `chase_hazard`, `ChaseHazard.gd` | 뒤나 아래에서 붕괴가 따라온다. 멈추면 삼켜진다 | 붕괴 갱도, 붕괴 회랑의 첫 방 |
 | 탐조등 | `searchlights`, `Searchlight.gd` | 빛은 아프지 않지만, 오래 잡혀 있으면 경비가 더 온다 | 감시탑, 외곽 순찰로 |
 

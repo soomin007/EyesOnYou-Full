@@ -662,6 +662,16 @@ func _core_recovery() -> void:
 	_box(22.0, 34.0, 40.0, met.darkened(0.08))
 	_box(248.0, 30.0, 52.0, met.darkened(0.08))
 
+# 굴 천장의 레일에 매달린 탐조등과 바닥까지 내려온 빛
+func _rail_light(x: float, y: float) -> void:
+	p.rect(126.0, y + 2.0, w - 126.0, 1.2, met.lightened(0.10))
+	p.rect(x - 5.0, y + 2.0, 10.0, 5.0, met.lightened(0.20))
+	p.begin_light()
+	p.shaft(Vector2(x, y + 7.0), PI * 0.5, f - y - 6.0, 9.0, 30.0, _a(lamp, 0.66), 1.0, 0.35)
+	p.glow(Vector2(x, f), 26.0, 5.0, _a(lamp, 0.85), 1.4)
+	p.glow(Vector2(x, y + 7.0), 7.0, 4.0, _a(lamp.lerp(Color.WHITE, 0.6), 0.95), 1.2)
+	p.end_light()
+
 # 나가는 길. 오른쪽 끝이 바깥으로 열려 있다. 처분에 따라 길의 모양만 다르다.
 func _escape_way(id: String) -> void:
 	var x: float = w - 62.0
@@ -692,6 +702,8 @@ func _escape_way(id: String) -> void:
 			p.rect(126.0, 43.0, w - 126.0, 1.4, met.darkened(0.10))
 			_box(0.0, 44.0, 52.0, met)
 			_box(44.0, 32.0, 26.0, met)
+			if dark:             # VEIL 은 눈을 잃어 윤곽을 긋지 못한다. 굴 천장의 탐조등만 켜져 있다
+				alight.append(_rail_light.bind(196.0, 44.0))
 		"route_escape_leave":
 			# 조금씩 낮아지는 바닥과 열린 문
 			for e in [[0.0, 98.0, 15.0], [98.0, 86.0, 10.0], [184.0, 80.0, 5.0]]:

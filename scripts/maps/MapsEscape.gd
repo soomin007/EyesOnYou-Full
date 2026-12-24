@@ -287,7 +287,8 @@ static func _escape_conceal() -> Dictionary:
 		"enemies": {},
 		"night": {
 			"blind": true,
-			"tough": 5,
+			"tough": 7,
+			"crew": [3, 5, 9],                   # 처음 하는 사람은 둘째 만남에서 거의 언제나 경보를 울리므로 하나 줄였다
 			"acts": [
 				{"x": 0.0,    "start": Vector2(1070.0, GY)},
 				{"x": 1990.0, "start": Vector2(2000.0, GY)},
