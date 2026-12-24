@@ -131,7 +131,8 @@ func _dice(n: int) -> RandomNumberGenerator:
 
 func _ground() -> void:
 	floor_ = k.mass(Vector3(LEFT, GROUND, REAR), Vector3(RIGHT, GROUND + 10.0, EDGE), {"sides": "t", "look": "floor"})
-	k.block(Vector3(LEFT, GROUND + 0.8, REAR), Vector3(RIGHT, GROUND + 9.0, -64.0), Kit.M.GRAVEL, {"tint": Color(0.128, 0.128, 0.126), "b": Vector4(0.96, 4.6, 0.20, 0.0), "seed": 61, "takes": true})
+	# 자갈을 깔면 요원의 바로 뒤가 자잘한 점으로 들끓는다. 넓은 판으로 나눠 부은 콘크리트 마당으로 두고, 이음의 줄은 성기게 둔다
+	k.block(Vector3(LEFT, GROUND + 0.8, REAR), Vector3(RIGHT, GROUND + 9.0, -64.0), Kit.M.CONCRETE, m.conc(0.62, {"b": Vector4(334.0, 268.0, 1.0, 1.0), "r": 1.0, "seed": 61, "takes": true}))
 	k.block(Vector3(LEFT, GROUND - 0.6, -64.0), Vector3(RIGHT, GROUND + 9.0, -54.4), Kit.M.CONCRETE, m.conc(0.50, {"b": Vector4(96.0, 0.1, 0.8, 0.6), "r": 1.0}))
 	var d: RandomNumberGenerator = _dice(7)
 	var x: float = LEFT
