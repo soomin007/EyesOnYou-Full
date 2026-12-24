@@ -72,7 +72,7 @@ func beams() -> Array:
 	var out: Array = []
 	for e in FLOODS:
 		var a: Vector3 = e[1]
-		out.append({"name": e[0], "from": a, "to": e[2], "wide": e[6], "fog_lights": e[7], "behind": -6000.0, "eye": a.x, "stop": BACK - 2.0, "order": [[-70.0, 0.68], [12.0, 0.32]] if a.z > -60.0 else [[a.z, 1.0]]})
+		out.append({"name": e[0], "from": a, "to": e[2], "wide": e[6], "fog_lights": e[7], "behind": -6000.0, "eye": a.x, "stop": BACK - 2.0, "soft": [10.0, 90.0, 30.0], "order": [[-70.0, 0.68], [12.0, 0.32]] if a.z > -60.0 else [[a.z, 1.0]]})
 	var x: float = (map["goal_pos"] as Vector2).x
 	out.append({"name": "door", "from": Vector3(x, 470.0, -60.0), "to": Vector3(x, 600.0, -30.0), "wide": 38.0, "fog_lights": G.DOOR, "behind": -24.0, "eye": x, "order": [[-24.0, 1.0]]})
 	return out
@@ -340,7 +340,7 @@ func _yard() -> void:
 
 func _pier() -> void:
 	p.pillar(Vector3(1512.0, TOP, -250.0), Vector3(1640.0, GROUND, -84.0), 17.0, Parts.CONC, {"b": Vector4(1000.0, 118.0, 1.0, 0.6), "wear": 1.0})
-	k.letters("1", Vector3(1576.0, 258.0, -84.0), 58.0, Kit.F.WALL, PAINT_W, 0.80)
+	k.letters("1", Vector3(1576.0, 262.0, -84.0), 74.0, Kit.F.WALL, PAINT_W * 1.6, 0.95)
 	# 밑동의 보호대. 짐수레에 하도 받혀서 덧댔다.
 	for x in [1529.0, 1623.0]:
 		p.plate(Vector3(float(x) - 7.0, 492.0, -88.0), Vector3(float(x) + 7.0, 600.0, -81.6), Color(0.34, 0.33, 0.30), 0.86)
@@ -461,7 +461,7 @@ func _tracks() -> void:
 # ── 오른쪽 벽과 2번 하역문 ─────────────────────────────────
 
 func _right() -> void:
-	k.letters("2", Vector3(2240.0, 284.0, BACK), 62.0, Kit.F.WALL, PAINT_W * 1.5, 0.92)
+	k.letters("2", Vector3(2240.0, 290.0, BACK), 74.0, Kit.F.WALL, PAINT_W * 1.7, 0.95)
 	# 닫힌 하역문. 홈통, 받이 고무, 문턱 앞의 말뚝이 있다.
 	p.shutter(2154.0, 2326.0, 352.0, 600.0, BACK + 8.0, Color(0.205, 0.206, 0.196))
 	for x in [2141.0, 2339.0]:
