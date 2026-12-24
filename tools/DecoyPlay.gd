@@ -309,16 +309,45 @@ func _rules() -> void:
 		_expect("%d번 쓰러지면 어두운 구간의 처음에서 다시 선다" % (n + 1), _d().part == DecoyStage.Part.DARK and GameState.player_hp == DecoyTrial.HEARTS and _boss().hp == kept
 			and _p().global_position.distance_to(_stage.PLAYER_START) < 90.0 and Engine.time_scale == 1.0, "체력 %d, 보스 %d" % [GameState.player_hp, _boss().hp])
 	_expect("두 번 쓰러지면 가까운 분출구를 짚어 준다", _d().traps[0].hint > 0.0)
+	# 쓰러뜨린 내리찍기의 까닭은 다시 선 다음에 말하고, 쓰러지기 전의 말은 남지 않는다
+	await _open_dark(Vector2(900.0, ground), Vector2(1100.0, 820.0))
+	await _tap("attack")
+	await _until(func() -> bool: return _boss().act == DecoyBoss.Act.LOCK, 5.0)
+	_d()._say("old", "쓰러지기 전에 하던 말", 9.0, true)
+	GameState.player_hp = 1
+	await _until(func() -> bool: return _d().falling, 3.0)
+	await _until(func() -> bool: return not _d().falling, 3.0)
+	await _wait(0.4)
+	_expect("쓰러뜨린 까닭은 다시 선 다음에 말한다", _captions() == ["붉은 고리가 멈추면 바로 벗어나십시오."], str(_captions()))
 	await _open_dark(Vector2(400.0, ground), Vector2(1100.0, 820.0))
 	_d().traps[0].spent = true
 	_d()._quiet = DecoyStage.LATE - 0.1
 	await _wait(0.3)
 	_expect("오래 함정을 못 쓰면 아직 써 보지 않은 데크를 짚어 준다", _d().traps[2].hint > 0.0 and _d().traps[1].hint == 0.0)
+	var wire_line := func() -> bool: return _captions().any(func(s: String) -> bool: return s.contains("전선 쪽으로"))
+	var quiet := func() -> bool: return _captions().is_empty() and _d()._later.is_empty() and _d()._hush <= 0.0
+	_p().invuln = 99.0
+	await _until(quiet, 12.0)
 	_d()._quiet = DecoyStage.LATE - 0.1
-	await _wait(0.3)
-	_expect("그래도 못 쓰면 가운데 전선을 짚어 준다", _d().traps[4].hint > 0.0 and _d().traps[2].hint == 0.0)
+	await _until(wire_line, 5.0)
+	_expect("그래도 못 쓰면 가운데 전선을 짚어 주고 말한다", _d().traps[4].hint > 0.0 and _d().traps[2].hint == 0.0 and bool(wire_line.call()), str(_captions()))
+	for t in _d().traps:
+		t.spent = t != _d().traps[4]
+	await _until(quiet, 12.0)
+	_d()._quiet = DecoyStage.LATE - 0.1
+	await _wait(0.5)
+	_expect("같은 함정을 다시 짚을 때는 꺾쇠만 두르고 말은 되풀이하지 않는다", _d().traps[4].hint > 0.0 and _d()._quiet < 1.0 and not bool(wire_line.call()), str(_captions()))
 	print("[DECOY] %s" % ("DONE" if _bad == 0 else "%d FAIL" % _bad))
 	get_tree().quit()
+
+# 지금 화면에 떠 있는 VEIL 의 말.
+func _captions() -> Array[String]:
+	var out: Array[String] = []
+	if is_instance_valid(_stage.subtitles._talk):
+		for c in _stage.subtitles._talk.get_children():
+			if c is TalkLine and not (c as TalkLine).gone:
+				out.append(str(c.get("_raw")))
+	return out
 
 # 데크에 막 처박혔다. 환한 동안 보스는 쏘지 않은 요원도 본다.
 func _bright_again() -> void:

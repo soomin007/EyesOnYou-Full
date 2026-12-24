@@ -82,6 +82,7 @@ var _sink: float = 0.0               # 폰에서 바닥을 단추 위로 올리�
 var _told: Dictionary = {}
 var _later: Array = []
 var _next: Array = []                # 앞의 말이 사라지면 꺼낼 말 [글, 초, 급한가, 기다릴 시간]
+var _saying: Array = []              # 지금 하는 말 [열쇠, 꺼낸 때]
 var _hush: float = 0.0
 
 # ─── 방을 여는 일 ───
@@ -655,8 +656,8 @@ func _draw_veil(ci: Node2D) -> void:
 			ci.draw_polyline(PackedVector2Array([Vector2(x - 15.0 * sx, t.position.y + 6.0), Vector2(x, t.position.y + 6.0), Vector2(x, t.position.y - 12.0)]), col, 2.2, true)
 
 # 남은 함정 가운데 쉬운 것부터(분출구, 데크, 전선), 같은 종류면 요원에게서 가까운 것을 짚어 준다.
-# fresh 면 한 번 써 보았거나 이미 짚어 준 종류는 뒤로 미룬다. 아는 요령을 또 말해 주지 않는다.
-func _point_out(key: String, fresh: bool = false) -> void:
+# fresh 면 한 번 써 보았거나 이미 짚어 준 종류는 뒤로 미룬다. 여기서는 꺾쇠만 두르고, 말은 조용해지면 _speak 가 꺼낸다.
+func _point_out(fresh: bool = false) -> void:
 	_quiet = 0.0
 	var known: Array = []
 	if fresh:
@@ -673,14 +674,16 @@ func _point_out(key: String, fresh: bool = false) -> void:
 	for t in traps:
 		t.hint = 1.0 if t == best else 0.0
 	_shown.append(best.kind)
-	var where: String = "왼쪽" if best.side < 0 else "오른쪽"
-	match best.kind:
+
+# 짚어 준 함정을 쓰는 요령.
+func _trick(t: DecoyTrap) -> String:
+	var where: String = "왼쪽" if t.side < 0 else "오른쪽"
+	match t.kind:
 		DecoyTrap.Kind.VENT:
-			_say(key, "%s 분출구 위에서 쏘고, 바로 비키십시오." % where, 3.4)
+			return "%s 분출구 위에서 쏘고, 바로 비키십시오." % where
 		DecoyTrap.Kind.DECK:
-			_say(key, "%s 위 발판에서 쏘고, 바로 뛰어내리십시오." % where, 3.4)
-		DecoyTrap.Kind.WIRE:
-			_say(key, "가운데 전선 쪽으로 두 번 잇달아 피하십시오. 적이 전선까지 뛰어듭니다.", 4.0)
+			return "%s 위 발판에서 쏘고, 바로 뛰어내리십시오." % where
+	return "가운데 전선 쪽으로 두 번 잇달아 피하십시오. 적이 전선까지 뛰어듭니다."
 
 # ─── 끝 ───
 
@@ -716,6 +719,7 @@ func fall() -> bool:
 		falls += 1
 		if part != Part.LIT:
 			dark_falls += 1
+		_hold_tongue()
 		_beat()
 	return true
 
@@ -786,6 +790,7 @@ func _restart() -> void:
 		LightsOut.on = true
 		_drop_spots()
 	var spent: Array = _kept.get("spent", [])
+	var shown: bool = traps.any(func(t: DecoyTrap) -> bool: return t.hint > 0.0)
 	for i in traps.size():
 		traps[i].mend(in_dark and bool(spent[i]))
 		traps[i].hint = 0.0
@@ -795,8 +800,8 @@ func _restart() -> void:
 		LightsOut.wave_r = 0.0
 		_dark_t = REST * 0.5          # 이미 어둡다. VEIL 이 다시 훑는 데서 이어 간다
 		LightsOut.show(1.0)
-		if dark_falls >= FALLS:
-			_point_out("hint%d" % dark_falls)
+		if dark_falls >= FALLS or shown:
+			_point_out()
 	else:
 		boss.put_back(BOSS_AT, boss.max_hp, false)
 	_stand = p.global_position.y
@@ -809,16 +814,31 @@ func _say(key: String, line: String, secs: float, urgent: bool = false) -> void:
 	if _told.has(key) or part == Part.OVER:
 		return
 	_told[key] = true
-	if _hush > 0.0 and not urgent:
+	if falling or (_hush > 0.0 and not urgent):
 		_later.append([key, line, secs, _t + STALE])
 		return
 	# 하던 말이 다 사라진 다음에 꺼낸다. 함정에 처박히는 순간에는 시간이 멈칫해서, 함께 두면 두 줄이 몇 프레임 겹쳐 보인다.
 	# 말은 한 번에 하나만 띄운다. 두 줄이 쌓이면 바닥에 선 요원을 가린다.
 	_next = [line, secs, urgent, 0.17 if _hush > 0.0 else 0.0]
 	_hush = secs + 0.6
+	_saying = [key, _t]
+	host.subtitles.hush()
+
+# 요원이 쓰러졌다. 하던 말은 지난 일이니 거둔다. 막 꺼내서 읽지 못했을 말과 기다리던 말은 다음 기회에 다시 한다.
+# 쓰러지는 동안 새로 생긴 말(방금 왜 맞았는지)은 요원이 다시 선 다음에 나온다.
+func _hold_tongue() -> void:
+	for q: Array in _later:
+		_told.erase(q[0])
+	if not _saying.is_empty() and _t - float(_saying[1]) < 1.0:
+		_told.erase(_saying[0])
+	_later.clear()
+	_next = []
+	_hush = 0.0
 	host.subtitles.hush()
 
 func _speak(delta: float) -> void:
+	if falling:
+		return
 	_hush = maxf(0.0, _hush - delta)
 	if not _next.is_empty():
 		_next[3] = float(_next[3]) - delta
@@ -830,7 +850,11 @@ func _speak(delta: float) -> void:
 		_told.erase(q[0])
 		if _t <= float(q[3]):
 			_say(str(q[0]), str(q[1]), float(q[2]))
-	if part == Part.DARK and not falling and boss.act != DecoyBoss.Act.STUCK and boss.hp > 0:
+	# 짚어 준 함정의 요령은 급한 말이 끝나고 조용해지면 말한다. 꺾쇠가 둘러 있는 동안은 늦어도 되고, 같은 함정은 한 번만 말한다.
+	for i in traps.size():
+		if _hush <= 0.0 and traps[i].hint > 0.0 and not traps[i].spent:
+			_say("hint%d" % i, _trick(traps[i]), 4.0 if traps[i].kind == DecoyTrap.Kind.WIRE else 3.4)
+	if part == Part.DARK and boss.act != DecoyBoss.Act.STUCK and boss.hp > 0:
 		_quiet += delta
 		if _quiet > LATE:
-			_point_out("late%d" % mini(_shown.size(), 3), true)
+			_point_out(true)
