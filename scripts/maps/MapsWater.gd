@@ -31,10 +31,10 @@ static func _sewers_inflow() -> Dictionary:
 		"night": {
 			"acts": [
 				{"x": 0.0,    "start": Vector2(140.0, 600.0)},
-				{"x": 960.0,  "start": Vector2(660.0, 600.0)},
-				{"x": 1560.0, "start": Vector2(1440.0, 600.0)},
+				{"x": 556.0,  "start": Vector2(560.0, 458.0)},
+				{"x": 1430.0, "start": Vector2(1440.0, 600.0)},
 			],
-			"crew": [2, 3, 3],
+			"crew": [2, 3, 4],
 			"shafts": [
 				{"x": 1036.0, "half": 50.0, "lean": 0.35, "hole": Vector2(813.0, 78.0), "fall": 0.34, "wide": 59.0, "lift": Vector2(2.2, 1.6), "gain": 0.30},
 				{"x": 1833.0, "half": 43.0, "lean": 0.34, "hole": Vector2(1650.0, 78.0), "fall": 0.34, "wide": 51.0, "lift": Vector2(2.6, 2.4), "gain": 0.30},
@@ -42,8 +42,9 @@ static func _sewers_inflow() -> Dictionary:
 			"guards": [
 				{"act": 0, "pos": Vector2(620.0, 600.0), "face": 1, "post": true},
 				{"act": 0, "pos": Vector2(970.0, 600.0), "face": -1, "range": 130.0},
+				{"act": 1, "pos": Vector2(1050.0, 448.0), "face": 1, "range": 75.0},
 				{"act": 1, "pos": Vector2(1385.0, 600.0), "face": -1, "post": true},
-				{"act": 1, "pos": Vector2(1580.0, 458.0), "face": -1, "range": 50.0},
+				{"act": 2, "pos": Vector2(1580.0, 458.0), "face": -1, "range": 50.0},
 				{"act": 2, "pos": Vector2(1703.0, 600.0), "face": -1, "range": 45.0},
 				{"act": 2, "pos": Vector2(1930.0, 600.0), "face": -1, "post": true},
 				{"act": 2, "pos": Vector2(1975.0, 468.0), "face": -1, "range": 35.0},
