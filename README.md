@@ -7,7 +7,7 @@ Eyes on You는 도면도 없는 시설에 혼자 들어간 요원이 귀에 들�
 
 **[브라우저에서 바로 하기](https://soomin007.github.io/EyesOnYou-Full/)**
 
-설치할 것은 없습니다. 키보드, 게임패드, 폰의 터치로 모두 할 수 있고, 처음 켤 때 게임 자료 8MB와 엔진을 받습니다.
+설치할 것은 없습니다. 키보드, 게임패드, 폰의 터치로 모두 할 수 있고, 처음 켤 때 게임 자료 8MB와 엔진을 받고, 방의 그림과 음악은 그 방에 들어가기 전에 조금씩 받습니다.
 
 > **English.** Eyes on You is a 2D side-scrolling action game. You break into a facility nobody gave you a map of,
 > with one voice in your ear: VEIL, a tactical AI that watches what you can't see. Follow its advice or ignore it.
@@ -35,7 +35,7 @@ Eyes on You는 도면도 없는 시설에 혼자 들어간 요원이 귀에 들�
 | 동작 | 키보드 | 게임패드(Xbox 기준) |
 |---|---|---|
 | 이동 | A, D 또는 방향키 | 왼쪽 스틱, 십자 키 |
-| 점프, 한 번 더 누르면 2단 점프 | W, Space, Z, 위 방향키 | A |
+| 점프, 공중에서 한 번 더 누르면 더블 점프 | W, Space, Z, 위 방향키 | A |
 | 발판 아래로 내려가기 | S, 아래 방향키 | 아래 |
 | 사격 | J, X | X, RT |
 | 대시 | K, C, Shift | B, RB |
@@ -47,11 +47,12 @@ Eyes on You는 도면도 없는 시설에 혼자 들어간 요원이 귀에 들�
 
 ## 어떻게 만들었나요
 
-Godot 4.8로 만들었고, 서버나 계정 없이 혼자 돌아갑니다. 방의 배경, 사람과 로봇, 불꽃과 연기는 거의 모두 코드로 그립니다.
-그림 파일로 들어 있는 것은 인물 초상 네 장과 시작 화면 정도입니다.
+Godot 4.8로 만들었고, 서버나 계정 없이 혼자 돌아갑니다. 사람과 로봇, 방의 배경은 코드로 지은 3D 모형에 빛을 비춰
+미리 그림으로 뽑아 두고, 게임에서는 그 그림을 깊이에 따라 다른 속도로 움직입니다. 불꽃과 연기는 게임이 돌아가는 동안 그립니다.
+방은 1막부터 차례로 이 방식으로 바꾸고 있어서, 아직 예전 그림인 방이 섞여 있습니다.
 
 기획과 방향, 대사의 채택과 검수, 플레이 테스트는 사람이 했고, 코드와 문장의 초안은 Claude가 썼습니다.
-음악은 Suno로, 효과음은 ElevenLabs로 만들었습니다. 자세한 분담은 [기여 분담 문서](docs/contributions.md)에 적어 두었습니다.
+음악은 Suno로 만들었습니다. 효과음은 대부분 ElevenLabs로 만들었고, 몇 가지는 코드로 합성했습니다. 자세한 분담은 [기여 분담 문서](docs/contributions.md)에 적어 두었습니다.
 
 ## 내려받아 실행하기
 
