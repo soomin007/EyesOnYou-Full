@@ -15,6 +15,7 @@ extends Node
 #   AIM_FLIP    프레임. 그때 조준을 켜고 끈다(화면을 찍을 때)
 #   AIM_SKILLS  multishot3,glide3 처럼 적으면 그 스킬을 들고 시작하고, 레벨이 올라도 새로 고르지 않는다. none 이면 아무것도 고르지 않는다
 #   AIM_LIGHT   1 이면 쏘는 동안 발이 느려지지 않는다. 본편의 감속이 이 판에서 얼마나 값을 하는지 볼 때 쓴다
+#   AIM_PLAIN   1 이면 적과 보상을 본편의 것으로 둔다. 적을 늘리지 않고 조준만 들이면 어떻게 되는지 볼 때 쓴다
 #   AIM_TALK    1 이면 적과 총알에 일어난 일까지 적는다
 #   AIM_OUT     그림을 둘 폴더. 비우면 그림 없이 돈다
 #   AIM_FILM    처음,끝,간격(프레임). 그 사이를 일정한 간격으로 찍는다
@@ -135,6 +136,8 @@ func _boot() -> void:
 
 func _play() -> void:
 	AimRun.start(_mode != "level")
+	if OS.get_environment("AIM_PLAIN") == "1":
+		MapData.dress = _plain
 	var only: int = int(OS.get_environment("AIM_ROOM"))
 	for one: String in _kit():
 		GameState.skills[one.left(-1)] = one.right(1).to_int()
@@ -163,6 +166,12 @@ func _play() -> void:
 	_free_hands()
 	_report()
 	get_tree().quit()
+
+func _plain(rid: String, seg: int, data: Dictionary) -> Dictionary:
+	var out: Dictionary = AimRooms.dress(rid, seg, data)
+	for k: String in ["enemies", "ambushes", "rewards"]:
+		out[k] = data.get(k, [] if k == "ambushes" else {})
+	return out
 
 func _tally() -> Dictionary:
 	return (AimRun.tally[1 if AimRun.on else 0] as Dictionary).duplicate()
@@ -265,6 +274,8 @@ func _watch_guards(p: Player) -> void:
 		var was: Array = _guards.get(e, [e.hp, ""])
 		if e.hp < int(was[0]):
 			_through[was[1]] = int(_through.get(was[1], 0)) + 1
+			if _talk:
+				_note("방패병을 맞힘(%s), 남은 체력 %d" % [was[1], e.hp])
 		var front: bool = float(e.dir) * (e.global_position.x - p.global_position.x) < 0.0
 		_guards[e] = [e.hp, "등" if not front else "열린 앞" if (e.behavior as ShieldBehavior).state == ShieldBehavior.State.OPEN else "위"]
 
