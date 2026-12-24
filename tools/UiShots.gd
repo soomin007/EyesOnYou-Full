@@ -30,7 +30,7 @@ const JOBS: Array = [
 	"intro_alert", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival", "fight_alley", "fight_roof",
 	"fight_server", "fight_checkpoint", "fight_datacenter", "fight_holdout", "fight_sentinel", "fight_rival1", "fight_rival2", "fight_rival3",
 	"enemy_icons", "lineup_marks", "film_agent", "film_enemies", "film_enemies2", "film_grenade", "film_shard", "hud_shards", "film_death", "film_sentinel", "film_false_veil",
-	"film_rival_nodes", "film_rival_core", "tutorial_double", "tutorial_double_pad",
+	"film_rival_nodes", "film_rival_core", "tutorial_double", "tutorial_double_pad", "kit",
 ]
 
 var _out: String = "user://ui_shots"
@@ -70,6 +70,49 @@ func _run() -> void:
 			await _job(str(picked[i]))
 	print("[SHOTS] DONE saved=", _saved)
 	get_tree().quit()
+
+# 판과 누름쇠와 바이저 창을 상태마다 한 장에 모은다. 창의 그림을 고칠 때 이것부터 본다.
+func _kit(id: String) -> void:
+	var n := Control.new()
+	n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var wall := ColorRect.new()
+	wall.color = Color(0.23, 0.215, 0.19)
+	wall.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	n.add_child(wall)
+	add_child(n)
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", UiKit.console(30.0, 26.0))
+	box.position = Vector2(40.0, 40.0)
+	n.add_child(box)
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 20)
+	grid.add_theme_constant_override("v_separation", 16)
+	box.add_child(grid)
+	var states: Array = [["normal", "보통"], ["hover", "올림"], ["focus", "고름"], ["pressed", "누름"], ["disabled", "잠김"]]
+	for kind in [UiKit.NORMAL, UiKit.RISKY]:
+		for e in states:
+			var b: Button = UiKit.key(str(e[1]), kind, UiKit.BODY, 190.0)
+			b.add_theme_stylebox_override("normal", b.get_theme_stylebox(str(e[0])))
+			b.disabled = str(e[0]) == "disabled"
+			grid.add_child(b)
+	for e in states:
+		var c: Button = UiKit.key_card()
+		c.custom_minimum_size = Vector2(190.0, 150.0)
+		c.add_theme_stylebox_override("normal", c.get_theme_stylebox(str(e[0])))
+		c.disabled = str(e[0]) == "disabled"
+		grid.add_child(c)
+	var x: float = 60.0
+	for e in [[UiKit.VEIL, "VEIL", false], [UiKit.RIVAL, "?", true]]:
+		var p: VisorPane = VisorPane.of(e[0], 24.0, 28.0, str(e[1]), e[2])
+		p.body.add_child(UiKit.label("앞에 한 명 있습니다.", UiKit.HEAD))
+		p.position = Vector2(x, 480.0)
+		p.custom_minimum_size = Vector2(520.0, 144.0)
+		n.add_child(p)
+		x += 600.0
+	await _frames(20)
+	await _save(id)
+	await _clean(n)
 
 # ─── 공용 ───
 
@@ -465,6 +508,8 @@ func _job(id: String) -> void:
 			await _frames(300)
 			await _save(id)
 			await _clean(n)
+		"kit":
+			await _kit(id)
 		"levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all":
 			_fresh(1)
 			GameState.player_level = 3
