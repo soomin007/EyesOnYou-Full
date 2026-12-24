@@ -3070,10 +3070,14 @@ func _lights_out_case() -> void:
 	await get_tree().create_timer(8.0).timeout
 	Engine.time_scale = 1.0
 	_check("VEIL 이 방을 끝까지 그린다", LightsOut.wave_r == INF and LightsOut.dark > 0.99, "%.0f %.2f" % [LightsOut.wave_r, LightsOut.dark])
+	_check("VEIL 이 말한 뒤로는 어두운 방의 규칙이 이 방을 맡고, 서 있던 적이 경비가 된다", NightRules.on and stage.night.breaker.taken and foe in stage.night.living(), "")
+	stage.night.alarm._raise(p as Player)
+	await _frames(30)
+	_check("무전이 끝나도 불은 켜지지 않는다", stage.night.alarm.times == 1 and not stage.night.alarm.on and stage.night.alarm.glow == 0.0 and LightsOut.dark > 0.99, "%.2f" % LightsOut.dark)
 	stage.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_check("방을 떠나면 불이 다시 켜져 있다", not LightsOut.on and LightsOut.dark == 0.0, "")
+	_check("방을 떠나면 불이 다시 켜져 있고 어두운 방의 규칙도 남지 않는다", not LightsOut.on and LightsOut.dark == 0.0 and not NightRules.on, "")
 
 # 이 적의 눈을 secs 초 동안 돌려 보고, 그 뒤의 마음을 돌려준다.
 func _looks(foe: Enemy, p: Node2D, secs: float) -> int:

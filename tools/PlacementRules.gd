@@ -464,9 +464,17 @@ static func _check_night(layout: Dictionary) -> Array:
 	if plan.is_empty():
 		return []
 	var bad: Array = []
+	var by_lever: bool = str(plan.get("from", "")) == "lever"      # 차단기를 내리기 전까지는 밝은 방이라 적을 enemies 에 적는다(NightBreaker)
 	for key: String in ["enemies", "waves", "ambushes", "deceits", "feigns"]:
-		if layout.has(key) and not layout[key].is_empty():
+		if layout.has(key) and not layout[key].is_empty() and not (by_lever and key == "enemies"):
 			bad.append("어두운 방의 적은 night 에 적는다. %s 에 적은 적은 쓰러졌다가 다시 설 때 되돌아오지 않는다" % key)
+	if by_lever:
+		var at: Vector2 = plan.get("lure", Vector2.ZERO)
+		var floor_at: Dictionary = _footing(layout, at)
+		if str(layout.get("lights", "")) != "lever":
+			bad.append("차단기로 어두워지는 방인데 lights 가 lever 가 아니다")
+		if floor_at.is_empty() or absf(float(floor_at["top"]) - at.y) > 2.0:
+			bad.append("경비가 살피러 올 자리(%d,%d)가 바닥이나 발판의 윗면이 아니다" % [int(at.x), int(at.y)])
 	var acts: Array = plan.get("acts", [])
 	if acts.is_empty():
 		return bad + ["어두운 방에 만남이 없다"]
