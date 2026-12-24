@@ -1,5 +1,5 @@
 {
- "exposure": 2.2,
+ "exposure": 2.3,
  "white": [
   1.0,
   1.0,
@@ -26,7 +26,7 @@
    "gain": 0.8
   },
   "mid": {
-   "sharp": 0.3
+   "sharp": 0.0
   },
   "lane": {
    "halo": 1.2,

@@ -97,17 +97,17 @@ func _shell() -> void:
 	k.solid(Vector3(SIDE, GROUND - 94.0, -136.0), Vector3(SIDE + 4.0, GROUND, -76.0), Kit.M.PAINT, {"tint": DataParts.CAB * 1.3, "wear": 0.1, "r": 0.6}, {"sides": "r"})
 	k.solid(Vector3(SIDE + 4.0, GROUND - 88.0, -130.0), Vector3(SIDE + 6.0, GROUND - 2.0, -82.0), Kit.M.PAINT, {"tint": DataParts.CAB * 2.6, "wear": 0.1, "r": 0.4}, {"sides": "r"})
 	w.ceiling(LEFT, RIGHT, CEIL, BACK, EDGE)
-	k.letters("name", Vector3(116.0, 222.0, BACK), 32.0, Kit.F.WALL, Color(0.40, 0.44, 0.54), 0.75)
-	k.letters("log", Vector3(116.0, 264.0, BACK), 20.0, Kit.F.WALL, Color(0.36, 0.40, 0.50), 0.65)
+	k.letters("name", Vector3(116.0, 222.0, BACK), 32.0, Kit.F.WALL, Color(0.46, 0.51, 0.63), 1.0)
+	k.letters("log", Vector3(116.0, 264.0, BACK), 20.0, Kit.F.WALL, Color(0.42, 0.46, 0.57), 1.0)
 
 # ── 유리 너머의 서고 ─────────────────────────────────────────
 
 func _stacks() -> void:
 	k.zone = "mid"
-	w.stack_front(520.0, 1790.0, GROUND, 4, ROW, [[LANE.x, LANE.y]], {"few": 0.16, "lit": 0.42, "tone": 1.7})
+	w.stack_front(520.0, 1790.0, GROUND, 4, ROW, [[LANE.x, LANE.y]], {"few": 0.10, "lit": 0.42, "tone": 1.9})
 	w.stack_side(LANE.x, 1.0, GROUND, 4, ROW - 2.0, FAR_, {"few": 0.2, "lit": 0.5, "tone": 1.8})
 	w.stack_side(LANE.y, -1.0, GROUND, 4, ROW - 2.0, FAR_, {"few": 0.2, "lit": 0.5, "tone": 1.8})
-	w.aisle_end(LANE.x + 6.0, LANE.y - 6.0, GROUND - 276.0, GROUND, FAR_, 12.0, 0.34, G.LANE)
+	w.aisle_end(LANE.x + 6.0, LANE.y - 6.0, GROUND - 276.0, GROUND, FAR_, 9.0, 20.0, G.LANE)
 	# 서고의 먼 벽. 랙의 머리 위로만 보인다
 	k.block(Vector3(-400.0, -260.0, -1760.0), Vector3(2900.0, GROUND, -1740.0), Kit.M.PLAIN, {"tint": DataParts.SHELL * 1.1, "r": 0.0, "takes": false, "b": Vector4(0.0, 0.5, 0.0, 0.0)})
 	k.rect_light(Vector3(1160.0, 210.0, -1560.0), Vector3(1100.0, 0.0, 0.0), Vector3(0.0, 0.0, 30.0), Vector3(0.0, -0.45, -0.9).normalized(), DataParts.ICE, 2.6, 60.0, 88.0, G.HALL)
@@ -160,8 +160,8 @@ func _next() -> void:
 		k.block(Vector3(float(e[0]), GROUND - 101.0, BACK - 419.0), Vector3(float(e[1]), GROUND - 2.0, BACK - 417.0), Kit.M.PLAIN, w.flat(DataParts.CAB * 2.4))
 		k.block(Vector3(float(e[0]) + 18.0, GROUND - 82.0, BACK - 418.0), Vector3(float(e[0]) + 34.0, GROUND - 44.0, BACK - 416.6), Kit.M.PLAIN, w.black())
 	k.uncard()
-	for z in [BACK - 96.0, BACK - 150.0]:      # 본실로 이어지는 케이블 선반이 복도 위를 지난다
-		w.ladder_tray(1932.0, 2154.0, 404.0, float(z), float(z) - 24.0, [[1932.0, 2154.0, float(z) - 6.0, 2.4], [1932.0, 2154.0, float(z) - 12.0, 1.8], [1932.0, 2154.0, float(z) - 18.0, 2.2]], [], 270.0)
+	k.solid(Vector3(1932.0, 396.0, BACK - 128.0), Vector3(2154.0, 406.0, BACK - 98.0), Kit.M.PLAIN, w.flat(DataParts.CAB * 1.1), {"sides": "tb"})      # 본실로 이어지는 케이블 선반이 복도 위를 지난다
+	k.solid(Vector3(1932.0, 390.0, BACK - 250.0), Vector3(2154.0, 402.0, BACK - 212.0), Kit.M.PLAIN, w.flat(DataParts.CAB * 0.9), {"sides": "tb"})
 
 # ── 발판과 나가는 문 ─────────────────────────────────────────
 
