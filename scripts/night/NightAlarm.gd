@@ -90,7 +90,7 @@ func _raise(p: Player) -> void:
 	_hang_up()
 	on = true
 	times += 1
-	left = NightRules.ALARM
+	left = NightSkills.alarm_secs()
 	_due = []
 	for i in NightRules.CREW[mini(night.now, NightRules.CREW.size() - 1)]:
 		var seat: int = i % WAVE.size()
@@ -101,7 +101,8 @@ func _raise(p: Player) -> void:
 	SfxPlayer.play("light_clunk")
 	SfxPlayer.play("siren_flash", -4.0)
 	VeilFace.feel("worry", 2.4)
-	night._say("alarm", "들켰습니다. 10초만 버티십시오. 제가 불을 다시 끄겠습니다.", 3.4, true)
+	night._say("alarm", "들켰습니다. 5초만 버티십시오. 제가 불을 다시 끄겠습니다." if NightSkills.has("dark")
+		else "들켰습니다. 10초만 버티십시오. 제가 불을 다시 끄겠습니다.", 3.4, true)
 
 # 불이 켜져 있는 동안. 증원을 들여보내고, VEIL 이 불을 끌 때까지 센다.
 func _hold(delta: float, p: Player) -> void:
@@ -212,4 +213,4 @@ class Clock:
 		_a = move_toward(_a, 1.0 if alarm.on else 0.0, delta * 6.0)
 		modulate.a = _a
 		if alarm.on:
-			_bar.size.x = WIDE * (1.0 - clampf(alarm.left / NightRules.ALARM, 0.0, 1.0))
+			_bar.size.x = WIDE * (1.0 - clampf(alarm.left / NightSkills.alarm_secs(), 0.0, 1.0))

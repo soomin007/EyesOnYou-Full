@@ -4,6 +4,7 @@
   "Trial.gd",
   "StageNight.gd",
   "NightAlarm.gd",
+  "NightSkills.gd",
   "PlaygroundOverlay.gd",
   "PosterCanvas.gd",
   "PosterCanvasV2.gd",

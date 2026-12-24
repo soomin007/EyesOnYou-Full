@@ -66,6 +66,7 @@ var aim_tilt: float = 0.0        # VEIL 이 총구를 기울인 각(라디안, �
 var aim_up: bool = false         # 쏘지 않는 동안에도 총을 어깨에 올리고 있는가
 var hushed: bool = false         # 방금 쏜 것이 붙어서 쏜 소리 없는 한 발인가. 총구에 불꽃이 일지 않는다
 var torch_on: bool = false       # 손전등을 켜고 있는가. 켜면 겨눈 채 천천히 걷는다
+var haste: float = 1.0           # 발의 빠르기에 곱한다(NightSkills 의 가속)
 # hp T3 "피격 슬로모" · 피격 시 짧게 Engine.time_scale 감소.
 const _HIT_SLOWMO_DURATION: float = 0.35
 const _HIT_SLOWMO_SCALE: float = 0.4
@@ -426,7 +427,7 @@ func _handle_input(delta: float) -> void:
 			move_mult = minf(move_mult, _FIRE_SLOW_MULT)
 		if stairs.on != null:
 			move_mult = minf(move_mult, Flight.PACE)
-		velocity.x = dir * SPEED * move_mult
+		velocity.x = dir * SPEED * move_mult * haste
 	# 바람(옥상 돌풍 등) · WindGust가 매 프레임 세팅하는 속도 오프셋. 공중에서 크게,
 	# 지상에선 살짝만 밀린다. 넉백 중엔 임펄스가 진실이라 제외.
 	if wind_x != 0.0 and _knockback_t <= 0.0:
@@ -579,6 +580,15 @@ func _try_attack() -> void:
 	for i in shots:
 		_spawn_bullet(i, shots)
 
+# 한 번 누른 것으로 이어서 나가는 총알(NightSkills 의 연속 조준). 소리와 불빛과 반동은 쏠 때마다 난다.
+func fire_again() -> void:
+	attack_cd = ATTACK_COOLDOWN + 0.01
+	fire_slow_t = _FIRE_SLOW_DURATION
+	aim_tilt = NightRules.stage.aim.angle
+	SfxPlayer.play("bullet_fire")
+	LightsOut.flash()
+	_spawn_bullet(0, 1)
+
 func _spawn_bullet(idx: int, total: int) -> void:
 	var b := Bullet.new()
 	b.dir = facing
@@ -616,6 +626,8 @@ func _spawn_bullet(idx: int, total: int) -> void:
 		b.swift = true
 		b.speed_mult = NightRules.BOLT / Bullet.BASE_SPEED
 		b.lifetime_mult = Bullet.BASE_SPEED / NightRules.BOLT       # 빨라져도 닿는 거리는 그대로다
+		b.pierce = NightSkills.has("pierce")
+		b.damage = NightSkills.bite()
 	var muzzle_x: float = ATTACK_MUZZLE_X * float(facing)
 	var muzzle_y: float = ATTACK_MUZZLE_Y
 	b.global_position = global_position + Vector2(muzzle_x, muzzle_y)
