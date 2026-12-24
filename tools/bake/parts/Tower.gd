@@ -11,7 +11,8 @@ extends "res://tools/bake/parts/Mast.gd"
 
 # at 은 기단 윗면의 가운데, half 는 다리 사이의 반, top 은 위 끝(화면 밖까지 올린다), step 은 마디의 높이다.
 # 앞뒤의 면은 저마다 한 장이고 양옆의 면은 접힌 그림이다. 그래서 카메라가 지나가면 앞뒤의 살이 서로 엇갈려 움직인다.
-# o: leg(다리의 반지름 8.4), thin(살의 반지름 3.4), tint, ring(지선이 걸리는 고리의 높이들)
+# o: leg(다리의 반지름 8.4), thin(살의 반지름 3.4), tint, ring(지선이 걸리는 고리의 높이들), eye(양옆의 면을 굽는 눈의 x)
+# 방의 끝 가까이에 선 탑은 eye 에 카메라가 탑을 가장 오래 바라보는 자리를 적는다. 적지 않으면 방의 끝에 걸린 눈이 옆면을 가늘게 담아, 멀리서 볼 때 살이 굵고 톱니가 진다.
 func tower(at: Vector3, half: float, top: float, step: float, o: Dictionary = {}) -> void:
 	var tint: Color = o.get("tint", ZINC * 0.9)
 	var leg: float = float(o.get("leg", 8.4))
@@ -37,7 +38,7 @@ func tower(at: Vector3, half: float, top: float, step: float, o: Dictionary = {}
 		k.uncard()
 	for e in [-1.0, 1.0]:
 		var x: float = at.x + half * float(e)
-		k.fold(Vector2(x, at.z - half), Vector2(x, at.z + half), top, at.y)
+		k.fold(Vector2(x, at.z - half), Vector2(x, at.z + half), top, at.y, float(o.get("eye", NAN)))
 		_web(Vector3(x, at.y, at.z - half), Vector3(x, at.y, at.z + half), top, step, thin, tint)
 		for h in rings:
 			k.block(Vector3(x - 5.0, float(h) - 8.0, at.z - half - 27.0), Vector3(x + 5.0, float(h) + 8.0, at.z + half + 27.0), Kit.M.PAINT, paint(tint * 0.85, 0.5))

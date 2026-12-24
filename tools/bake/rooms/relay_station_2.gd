@@ -35,6 +35,7 @@ const FOOT := Vector3(2105.0, 456.0, -880.0)      # 탑이 선 자리
 const HALF: float = 100.0
 const BASE := Vector3(232.0, 486.0, 215.0)        # 기단의 반 너비, 윗면, 반 깊이
 const RING: float = 100.0           # 지선이 걸리는 고리의 높이
+const SPIRE: float = -342.0         # 탑을 그리는 위 끝. 요원이 가장 높이 뛰어도 화면 밖이다
 const RUN: float = -420.0           # 도파관이 마당을 가로지르는 깊이
 const LEVEL: float = 552.0          # 도파관의 가운데 높이
 
@@ -104,7 +105,7 @@ func build(kit: RefCounted) -> void:
 	st.fence(LEFT, 3900.0, GROUND, REAR + 8.0, {"coil": false, "side": -1.0, "tint": Tower.ZINC})
 	_base()
 	k.zone = "mast"
-	t.tower(FOOT, HALF, -262.0, 178.0, {"ring": [RING]})
+	t.tower(FOOT, HALF, SPIRE, 178.0, {"ring": [RING], "eye": FOOT.x - 760.0})
 	k.zone = "mid"
 	t.spare(800.0, 1150.0, GROUND, -800.0, 54.0, 4)
 	_run()
@@ -185,7 +186,7 @@ func _ground() -> void:
 # ── 기단 ────────────────────────────────────────────────────
 
 func _base() -> void:
-	var c: Dictionary = t.conc(0.60, {"seed": 83, "b": Vector4(232.0, 0.0, 0.9, 0.8), "wear": 0.8, "takes": true, "r": 3.0})
+	var c: Dictionary = t.conc(0.86, {"seed": 83, "b": Vector4(232.0, 0.0, 0.9, 0.8), "wear": 0.8, "takes": true, "r": 3.0})
 	k.solid(Vector3(FOOT.x - BASE.x, BASE.y, FOOT.z - BASE.z), Vector3(FOOT.x + BASE.x, GROUND, FOOT.z + BASE.z), Kit.M.CONCRETE, c, {"sides": "tlr"})
 	k.solid(Vector3(FOOT.x - 138.0, FOOT.y, FOOT.z - 138.0), Vector3(FOOT.x + 138.0, BASE.y, FOOT.z + 138.0), Kit.M.CONCRETE, t.conc(0.52, {"seed": 84, "wear": 0.8, "r": 2.4}), {"sides": "tlr"})
 	k.letters("base", Vector3(FOOT.x, 545.0, FOOT.z + BASE.z), 34.0, Kit.F.WALL, Color(0.42, 0.417, 0.405), 0.6)
@@ -213,8 +214,8 @@ func _run() -> void:
 	st.settle(was)
 	k.zone = "mast"
 	k.card(FOOT.z + 10.0)
-	k.block(Vector3(FOOT.x + 26.0, -262.0, FOOT.z + 2.0), Vector3(FOOT.x + 42.0, FOOT.y, FOOT.z + 12.0), Kit.M.PAINT, t.paint(Tower.GUIDE * 0.7, 0.3, {"r": 0.6}))
-	for y in [398.0, 246.0, 118.0, -30.0]:
+	k.block(Vector3(FOOT.x + 26.0, SPIRE, FOOT.z + 2.0), Vector3(FOOT.x + 42.0, FOOT.y, FOOT.z + 12.0), Kit.M.PAINT, t.paint(Tower.GUIDE * 0.7, 0.3, {"r": 0.6}))
+	for y in [398.0, 246.0, 118.0, -30.0, -186.0]:
 		k.block(Vector3(FOOT.x + 22.6, float(y) - 1.6, FOOT.z), Vector3(FOOT.x + 45.4, float(y) + 1.6, FOOT.z + 14.0), Kit.M.PAINT, t.paint(Tower.GUIDE * 0.45, 0.4))
 	k.uncard()
 	k.zone = "mid"
@@ -231,8 +232,8 @@ func _hall() -> void:
 	k.block(Vector3(HALL - 1.0, 300.0, -700.0), Vector3(HALL + 1.6, 396.0, -580.0), Kit.M.PAINT, t.paint(Tower.BOLD * 0.35, 0.3))      # 송신기의 열을 빼는 바람구멍
 	for i in 11:
 		k.block(Vector3(HALL, 305.0 + 8.4 * float(i), -697.0), Vector3(HALL + 2.8, 308.0 + 8.4 * float(i), -583.0), Kit.M.PAINT, t.paint(Tower.BOLD, 0.4))
-	k.block(Vector3(HALL - 1.0, 497.0, -190.0), Vector3(HALL + 3.0, GROUND, -134.0), Kit.M.PAINT, t.paint(Tower.BOLD * 0.6, 0.5))      # 요원이 나온 문
-	k.block(Vector3(HALL - 1.0, 502.0, -186.0), Vector3(HALL + 4.4, GROUND, -138.0), Kit.M.PAINT, t.paint(Tower.BOLD * 1.3, 0.5))
+	k.block(Vector3(HALL - 1.0, 497.0, -190.0), Vector3(HALL + 1.2, GROUND, -134.0), Kit.M.PAINT, t.paint(Tower.BOLD * 0.6, 0.5))      # 요원이 나온 문
+	k.block(Vector3(HALL - 1.0, 502.0, -186.0), Vector3(HALL + 2.4, GROUND, -138.0), Kit.M.PAINT, t.paint(Tower.BOLD * 1.3, 0.5))
 	k.close()
 
 # ── 발판 ────────────────────────────────────────────────────
@@ -261,7 +262,7 @@ func _decks() -> void:
 
 # 지선. 앵커 판은 발판의 뒤쪽에 서서 요원의 앞을 가리지 않는다
 func _stays() -> void:
-	const CUT: float = -230.0
+	const CUT: float = -292.0
 	var at := Vector2(FOOT.x - HALF - 22.0, FOOT.z + HALF + 22.0)
 	t.stays(Vector3(D[0].y - 62.0, D[0].z, -112.0), at, [-640.0, -1280.0], CUT)
 	t.stays(Vector3(D[1].y - 66.0, D[1].z, -118.0), at, [RING, -640.0], CUT)
@@ -270,7 +271,7 @@ func _stays() -> void:
 	for e in [[1290.0, -1420.0, -1.0], [2890.0, -1420.0, 1.0]]:
 		var x: float = float(e[0])
 		k.solid(Vector3(x - 46.0, 548.0, float(e[1]) - 40.0), Vector3(x + 46.0, GROUND, float(e[1]) + 34.0), Kit.M.CONCRETE, t.conc(0.52, {"seed": 88}), {"sides": "tlr"})
-		t.stays(Vector3(x, 548.0, float(e[1])), Vector2(FOOT.x + (HALF + 22.0) * float(e[2]), FOOT.z - HALF - 22.0), [RING, -640.0], CUT - 60.0, 1.8)
+		t.stays(Vector3(x, 548.0, float(e[1])), Vector2(FOOT.x + (HALF + 22.0) * float(e[2]), FOOT.z - HALF - 22.0), [RING, -640.0], CUT - 80.0, 1.8)
 	k.zone = "near"
 
 # ── 관리동과 잠긴 문 ──────────────────────────────────────────
@@ -279,10 +280,11 @@ func _house() -> void:
 	var skin: Dictionary = {"tint": Parts.CONC * 0.72, "b": Vector4(118.0, 104.0, 0.9, 0.6), "wear": 0.5, "r": 0.8, "seed": 79, "takes": true}
 	k.mass(Vector3(HOUSE, TOP, -900.0), Vector3(STEP, GROUND, DEEP), {"sides": "lt", "hollow": true})
 	k.block(Vector3(HOUSE, TOP, DEEP - 20.0), Vector3(STEP, GROUND, DEEP), Kit.M.CONCRETE, skin)
-	k.block(Vector3(HOUSE, TOP, -900.0), Vector3(HOUSE + 20.0, GROUND, DEEP - 20.0), Kit.M.CONCRETE, skin.merged({"tint": Parts.CONC * 0.40}, true))
+	k.block(Vector3(HOUSE, TOP, -900.0), Vector3(HOUSE + 20.0, GROUND, DEEP - 20.0), Kit.M.CONCRETE, skin.merged({"tint": Parts.CONC * 0.40, "wear": 0.2, "b": Vector4(118.0, 104.0, 0.28, 0.25)}, true))
 	k.block(Vector3(HOUSE, TOP, -900.0), Vector3(STEP, TOP + 8.0, DEEP), Kit.M.CONCRETE, t.conc(0.44, {"r": 1.0}))
 	k.close()
-	k.mass(Vector3(STEP, TOP, -900.0), Vector3(4200.0, GROUND, FRONT), {"sides": "l", "hollow": true})
+	k.mass(Vector3(STEP, TOP, -900.0), Vector3(4200.0, GROUND, FRONT), {"sides": "lt", "hollow": true})
+	k.block(Vector3(STEP, TOP, -900.0), Vector3(4200.0, TOP + 8.0, FRONT - 60.0), Kit.M.CONCRETE, t.conc(0.44, {"r": 1.0}))
 	for e in [[STEP, TOP, DOOR.x, GROUND], [DOOR.y, TOP, 4200.0, GROUND], [DOOR.x, TOP, DOOR.y, 438.0]]:
 		k.block(Vector3(float(e[0]), float(e[1]), FRONT - 60.0), Vector3(float(e[2]), float(e[3]), FRONT), Kit.M.CONCRETE, skin.merged({"seed": 80}, true))
 	k.close()
@@ -291,7 +293,7 @@ func _house() -> void:
 	for x in [2486.0, 2548.0]:
 		k.block(Vector3(float(x) - 2.0, 376.0, DEEP), Vector3(float(x) + 2.0, 380.0, -15.0), Kit.M.PAINT, t.paint(Tower.BOLD, 0.5))
 	k.uncard()
-	k.letters("ban", Vector3(2768.0, 322.0, DEEP), 30.0, Kit.F.WALL, Color(0.42, 0.417, 0.405), 0.6)
+	k.letters("ban", Vector3(2770.0, 322.0, DEEP), 30.0, Kit.F.WALL, Color(0.375, 0.372, 0.362), 0.80)
 	st.downpipe(STEP - 14.0, TOP, GROUND, DEEP, 3.4, {"tint": Tower.BOLD})
 	var dev: RefCounted = Devices.new(k)
 	dev.base = floor_
@@ -332,7 +334,7 @@ func _lights() -> void:
 	st.skylight(0.0, 3200.0, GROUND, 0.21, {"col": Color(0.96, 0.98, 1.0), "group": G.SKY})
 	st.fill(-160.0, 3360.0, 60.0, 0.13, {"col": Color(0.97, 0.985, 1.0), "group": G.FILL})
 	# 빛을 받은 탑이 마당으로 되비추는 빛. 넓고 무르다
-	k.rect_light(Vector3(FOOT.x, 236.0, FOOT.z + HALF + 40.0), Vector3(112.0, 0.0, 0.0), Vector3(0.0, 180.0, 0.0), Vector3(0.0, 0.42, 0.90), Tower.WHITE, 9.0, 44.0, 88.0, G.GLOW)
+	k.rect_light(Vector3(FOOT.x, 236.0, FOOT.z + HALF + 40.0), Vector3(112.0, 0.0, 0.0), Vector3(0.0, 180.0, 0.0), Vector3(0.0, 0.42, 0.90), Tower.WHITE, 7.0, 44.0, 88.0, G.GLOW)
 	st.wall_lamp(Vector3(2904.0, 262.0, DEEP), 46.0, {"power": 700.0, "col": Tower.WHITE, "glass": Tower.TUBE_, "group": G.WALL, "yaw": 22.0, "feed": 26.0, "tint": Tower.BOLD})
 	# 송신기실의 옆문 위에 달린 등
 	k.card(-162.0)
