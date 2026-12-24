@@ -359,6 +359,76 @@ static func card(pad_x: float = S4, pad_y: float = S3) -> Button:
 	_dress(b, pad_x, pad_y, EDGE)
 	return b
 
+# ── 강철판과 누름쇠 ───────────────────────────────────────
+
+# 시설의 조작반. 창은 칠한 강철판이고 버튼은 거기 박힌 누름쇠다(SteelBox, tools/bake/ui.py).
+# 고른 것은 누름쇠 둘레의 등이 켜지고 뚜껑과 글이 1px 솟으며 밝아진다. 색을 못 가려도 어둡던 틈이 밝아진 것으로 알 수 있다.
+# 누르면 뚜껑과 글이 2px 들어간다. 위험한 것은 등의 색이 아니라 뚜껑의 칠(붉은 녹막이)로 가른다.
+# EOY_UI=0 이면 예전의 납작한 판으로 그린다.
+const SINK: float = 2.0
+const RISE: float = 1.0
+
+static var _steel_on: bool = OS.get_environment("EOY_UI") != "0"
+
+static func steel() -> bool:
+	return _steel_on
+
+# 큰 창의 판. 귀퉁이마다 볼트가 있다.
+static func console(pad_x: float = S5, pad_y: float = S5) -> StyleBox:
+	return SteelBox.of("plate", pad_x, pad_y) if _steel_on else plate("normal", pad_x, pad_y, EDGE, 0.97)
+
+static func key(body: String, kind: int = NORMAL, size: int = BODY, min_w: float = 0.0) -> Button:
+	var b: Button = button(body, kind, size, min_w)
+	if _steel_on:
+		_press_fit(b, S5, S2, "red" if kind == RISKY else "key")
+	return b
+
+# 내용을 자유롭게 얹는 큰 누름쇠. 뚜껑의 평평한 면은 가장자리에서 KEY_RIM 만큼 들어가서 시작한다.
+const KEY_RIM: float = 10.0
+
+static func key_card() -> Button:
+	var b: Button = card(0.0, 0.0)
+	if _steel_on:
+		_press_fit(b, 0.0, 0.0, "key")
+		b.button_down.connect(func() -> void: _ride(b, SINK))
+		b.button_up.connect(func() -> void: _ride(b, -RISE if b.has_focus() else 0.0))
+		b.focus_entered.connect(func() -> void: _ride(b, -RISE))
+		b.focus_exited.connect(func() -> void: _ride(b, 0.0))
+	return b
+
+# 뚜껑에 얹은 그림과 글을 뚜껑의 높이에 맞춘다. y 는 가만히 있을 때의 자리에서 잰 것이다.
+static func _ride(b: Button, y: float) -> void:
+	var by: float = y - float(b.get_meta("ride", 0.0))
+	b.set_meta("ride", y)
+	for c in b.get_children():
+		if c is Control:
+			(c as Control).position.y += by
+
+# 뚜껑에 파인 창. 그 속에 그림이 들어앉은 것처럼 그림 위에 테와 그늘을 덮는다.
+static func key_window(art: Control) -> Control:
+	var p := Panel.new()
+	p.add_theme_stylebox_override("panel", SteelBox.of("well"))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.position = art.position - Vector2(2.0, 2.0)
+	p.size = art.size + Vector2(4.0, 4.0)
+	return p
+
+static func _press_fit(b: Button, pad_x: float, pad_y: float, set_: String) -> void:
+	var up: SteelBox = SteelBox.of(set_ + "_rest", pad_x, pad_y)
+	var near: SteelBox = SteelBox.of(set_ + "_rest", pad_x, pad_y)
+	near.tint = Color(1.14, 1.14, 1.14)
+	var lit: SteelBox = SteelBox.of(set_ + "_on", pad_x, pad_y, -RISE)
+	var down: SteelBox = SteelBox.of(set_ + "_down", pad_x, pad_y, SINK)
+	b.add_theme_stylebox_override("normal", up)
+	b.add_theme_stylebox_override("hover", near)
+	b.add_theme_stylebox_override("focus", lit)
+	b.add_theme_stylebox_override("pressed", down)
+	b.add_theme_stylebox_override("hover_pressed", down)
+	b.add_theme_stylebox_override("disabled", SteelBox.of("key_off", pad_x, pad_y))
+	# 초점의 그림은 다른 상태 위에 덧그려진다. 누르는 동안에는 초점의 그림도 들어간 누름쇠로 바꾼다.
+	b.button_down.connect(func() -> void: b.add_theme_stylebox_override("focus", down))
+	b.button_up.connect(func() -> void: b.add_theme_stylebox_override("focus", lit))
+
 static func _dress(b: Button, pad_x: float, pad_y: float, line: Color) -> void:
 	b.add_theme_stylebox_override("normal", plate("normal", pad_x, pad_y, line))
 	b.add_theme_stylebox_override("hover", plate("hover", pad_x, pad_y, line))
