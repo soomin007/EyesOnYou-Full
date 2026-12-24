@@ -387,6 +387,8 @@ func _handle_input(delta: float) -> void:
 			move_mult = _FIRE_SLOW_MULT_T2 if GameState.get_skill_tier("fire_boost") >= 2 else _FIRE_SLOW_MULT
 		if torch_on:
 			move_mult = minf(move_mult, _FIRE_SLOW_MULT)
+		if stairs.on != null:
+			move_mult = minf(move_mult, Flight.PACE)
 		velocity.x = dir * SPEED * move_mult
 	# 바람(옥상 돌풍 등) · WindGust가 매 프레임 세팅하는 속도 오프셋. 공중에서 크게,
 	# 지상에선 살짝만 밀린다. 넉백 중엔 임펄스가 진실이라 제외.

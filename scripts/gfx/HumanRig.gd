@@ -342,8 +342,76 @@ func plant(moved: float, dt: float, ground: bool) -> void:
 			t.off = 0.0
 		return
 	var far: float = 3.6 if absf(moved) < 0.2 else (14.0 if _running else 7.0)
+	if stairs != null and absf(moved) < 0.2:
+		far = 0.8                       # 층계에서는 발 놓을 자리가 정해져 있다
 	st.ff = _treads[0].settle(st.ff, moved, dt, far if _treads[1].step <= 0.0 else 99.0)
 	st.bf = _treads[1].settle(st.bf, moved, dt, far if _treads[0].step <= 0.0 else 99.0)
+
+# ── 계단 ──────────────────────────────────────────────────
+# 계단에서 몸은 비탈을 따라 매끈하게 오르내리고, 발만 디딤판에 층층이 놓인다(Flight).
+
+const NO_RUNG: int = -1
+var stairs: Flight = null            # 딛고 있거나 이제 막 딛으려는 계단
+var _rungs: PackedInt32Array = PackedInt32Array([NO_RUNG, NO_RUNG])      # 발마다 딛고 있는 디딤판
+var _uphill: float = 0.0             # 보는 쪽이 오르막이면 1, 내리막이면 -1
+var _pair: float = 0.0               # 내리막을 보고 선 정도. 두 발을 한 디딤판에 모은다. 앞발을 아래층계에 내리면 뒷무릎이 꿇는 것처럼 꺾인다
+
+# 주인이 어느 계단을 딛는지 읽고, 바닥을 따라 실제로 가는 빠르기를 돌려준다. 비탈에서는 옆으로 가는 거리가 속도보다 짧다.
+func read_stairs(v: Vector2, dt: float) -> Vector2:
+	var feet: Flight.Feet = host.get("stairs")
+	stairs = feet.near if feet != null else null
+	var on: bool = stairs != null and feet.on != null
+	_uphill = ease_to(_uphill, -signf(stairs.slope()) * face() if on else 0.0, 10.0, dt)
+	if on:
+		v.x = (host as CharacterBody2D).get_position_delta().x / get_physics_process_delta_time()
+	_pair = ease_to(_pair, 1.0 if on and _uphill < -0.3 and absf(v.x) < 8.0 else 0.0, 14.0, dt)
+	return v
+
+# 계단에서는 한 발에 디딤판 treads 개를 오르는 보폭으로 걷는다.
+func stair_stride(flat: float, treads: float) -> float:
+	return lerpf(flat, stairs.deep() * treads * 2.0, absf(_uphill)) if stairs != null else flat
+
+# 서 있을 때는 두 발을 이웃한 디딤판에 하나씩 놓는다. 평지처럼 벌리면 뒷발이 두 층 위에 걸려 무릎을 꿇은 것처럼 보인다.
+func stand_on_stairs(s: Stance) -> void:
+	if stairs == null:
+		return
+	var half: float = stairs.deep() * 0.5
+	s.ff.x = lerpf(s.ff.x, half, absf(_uphill))
+	s.bf.x = lerpf(s.bf.x, -half, absf(_uphill))
+
+# 오를 때는 윗몸을 숙이고 발을 앞쪽에 딛는다. 내려갈 때는 조금 젖힌다. plant 앞에서 부른다.
+func climb_into() -> void:
+	st.lean += 0.12 * _uphill if _uphill > 0.0 else 0.06 * _uphill
+	st.ff.x += 4.0 * maxf(_uphill, 0.0)
+	st.bf.x += 4.0 * maxf(_uphill, 0.0)
+
+# 발을 디딤판 위에 놓는다. plant 뒤, solve 앞에서 부른다.
+func on_treads(ground: bool) -> void:
+	if stairs == null or not ground:
+		_rungs.fill(NO_RUNG)
+		return
+	var body: CharacterBody2D = host as CharacterBody2D
+	# 화면의 몸은 지난 물리 박자와 이번 물리 박자 사이에 그려진다.
+	var at: Vector2 = body.global_position - body.get_position_delta() * (1.0 - Engine.get_physics_interpolation_fraction())
+	st.ff = _on_tread(0, st.ff, at)
+	st.bf = _on_tread(1, st.bf, at)
+
+func _on_tread(i: int, sole: Vector2, at: Vector2) -> Vector2:
+	var x: float = at.x + sole.x * face()
+	var n: int = _rungs[i]
+	if sole.y <= -0.6:
+		_rungs[i] = NO_RUNG
+		n = stairs.rung(x)
+	elif n == NO_RUNG:
+		n = stairs.rung(x)
+		_rungs[i] = n
+	# 든 발은 디딤판의 코를 이은 줄을 따라 넘어가고, 내려놓을수록 디딤판의 가운데로 간다.
+	var k: float = clampf(1.0 + sole.y / 5.0, 0.0, 1.0)
+	var out := Vector2((lerpf(x, stairs.middle(n, x), k) - at.x) * face(), sole.y + lerpf(stairs.line(x), stairs.top(n), k) - at.y)
+	if _pair > 0.0:
+		var m: int = stairs.rung(at.x)
+		out = out.lerp(Vector2((stairs.middle(m, at.x) - at.x) * face() + 2.2 * signf(sole.x), stairs.top(m) - at.y), _pair)
+	return out
 
 # 출발과 멈춤과 돌아서기를 알아챈다. ahead 는 지금 앞으로 가는 빠르기(뒷걸음이면 음수), fast 는 이 걸음의 보통 빠르기다. 걸음을 섞기 전에 부른다.
 # side 는 그림이 보는 쪽이다. 주인이 보는 쪽과 다르게 그리는 인물만 준다.
@@ -761,6 +829,9 @@ func solve() -> void:
 		var low: float = minf(st.hip.x, minf(fr.x, bk.x))
 		var far: float = maxf(st.hip.x, maxf(fr.x, bk.x))
 		put(SHADE, Vector2((low + far) * 0.5 + 1.0, clampf(_ground - global_position.y, 0.0, 60.0)), 0.0, _stand * (0.62 + (far - low) / 44.0))
+		if stairs != null and _uphill != 0.0:
+			# 층계에는 넓은 그늘이 깔릴 바닥이 없다. 낮은 쪽 발 밑에만 작게 깐다.
+			put(SHADE, st.ff if st.ff.y > st.bf.y else st.bf, 0.0, _stand * 0.45)
 
 # 온몸을 at 둘레로 ang 만큼 돌린다. 공중제비에 쓴다. 바닥에 깔리는 그늘은 그대로 둔다.
 func tumble(at: Vector2, ang: float) -> void:

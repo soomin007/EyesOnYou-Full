@@ -193,8 +193,9 @@ func _take_stairs(p: Node2D) -> void:
 	if e.post and (e.global_position.x - e.home.x) * float(way) > e.patrol_range:
 		return
 	e.stairs.climbing = e.senses.player_floor < e.global_position.y - 8.0
-	if e.is_on_floor() and e.has_ground_ahead(way):
+	if e.has_ground_ahead(way) and (not _walled(way) or e.try_hop(way)):
 		e.velocity.x = float(way) * NightRules.FIGHT_SPEED
+		stride = e.velocity.x
 
 func _keep_gap(p: Node2D, gap: float, want: float) -> void:
 	if gap > want + GAP_SLACK:

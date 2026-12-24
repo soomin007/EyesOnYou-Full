@@ -494,7 +494,8 @@ func _on_enemy_killed(at_position: Vector2, wave_idx: int = -1, shiny: bool = fa
 	# 처치 파편(그래픽 패키지 1차) · 보상 여부와 무관한 그림(환경 처치도 부서지는 건 같다).
 	# 엘리트·황금은 짧은 히트스톱까지(일반 처치는 빈도가 높아 제외 · 피로 방지).
 	if not host.night.hushing:
-		Fx.death_burst(host, at_position, elite, shiny)
+		if not NightRules.on:                 # 어두운 방의 경비는 사람답게 맞고 쓰러진다. 터지는 불덩이는 숨어 다니는 방에 어울리지 않는다
+			Fx.death_burst(host, at_position, elite, shiny)
 	if elite or shiny:
 		Fx.kill_hitstop(host.get_tree())
 	# 무보상 경로 2종 · 점수도 XP도 없음. ⓐ 경보 진압 경비 · "들키면 파밍 이득"을 원천 차단

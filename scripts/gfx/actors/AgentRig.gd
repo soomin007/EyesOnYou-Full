@@ -603,20 +603,23 @@ func _pose(dt: float) -> void:
 		_down += real
 		_pose_dying(_down * 0.62, real * 0.62)
 		return
-	var v: Vector2 = vel()
 	var ground: bool = grounded()
+	var v: Vector2 = read_stairs(vel(), dt)
 	if ground:
 		v.x -= f("floor_push_x")          # 움직이는 바닥에 서 있으면 발은 바닥과 함께 간다
 	var fwd: float = v.x * face()
 	var speed: float = absf(fwd)
 	var moved: float = gone(v.x, dt) * face()
-	stir(fwd, 240.0, true, lerpf(STRIDE, STALK, _low), ground, dt)
+	var run_stride: float = stair_stride(STRIDE, 3.0)
+	var stalk_stride: float = stair_stride(STALK, 2.0)
+	stir(fwd, 240.0, true, lerpf(run_stride, stalk_stride, _low), ground, dt)
 	_read_states(dt, v, ground)
 
 	_stand_pose()
+	stand_on_stairs(_g)
 	_run = ease_to(_run, clampf(speed / 150.0, 0.0, 1.0) if ground else 0.0, 20.0, dt)
 	if ground:
-		stride_between(_g, _low, moved, STRIDE, STALK, _run)
+		stride_between(_g, _low, moved, run_stride, stalk_stride, _run)
 	if _run > 0.01:
 		_run_pose(_run * (1.0 - _low))
 		sway_into(_g, _creep, _run * _low)
@@ -677,7 +680,9 @@ func _pose(dt: float) -> void:
 	trail(dt, 1.0 - 0.75 * _low)
 	# 겨눈 채 돌아서면 총구를 내렸다가 새 방향으로 다시 올린다. 막 쏘았으면 내리지 않는다.
 	shoulder_gun(_aim * (1.0 - pivot * 0.9 * smoothstep(0.0, 0.06, _since)), tilt - _kick * 0.05, _kick * 1.1 + _press * 0.42, 4.2)
+	climb_into()
 	plant(moved, dt, ground and _dash < 0.3)
+	on_treads(ground and _dash < 0.3)
 	solve()
 
 	squash = Vector2(1.0 + _land * 0.05 - _hop * 0.05, 1.0 - _land * 0.05 + _hop * 0.05)
