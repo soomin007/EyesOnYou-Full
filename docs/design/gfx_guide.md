@@ -137,6 +137,22 @@ python tools/bake/bake.py seams freight_lift_0                           # 게�
 9. 등은 깜빡이지 않는다. 고인 빛이 그림에 구워져 있어서 등만 꺼지면 빛이 까닭 없이 남는다.
 10. 막 4와 막 5에는 Stage 의 `CanvasModulate`가 보랏빛을 얹는다. 회색이 탁해져서 이 방은 `white`의 초록을 7% 올려 구웠다. 다른 막의 방에는 그 값을 그대로 쓰지 않는다.
 
+### 배경을 가라앉히기
+
+구운 배경은 벽돌의 줄눈과 창살까지 또렷해서 그대로 두면 적과 발판이 묻힌다. 게임은 뒤로 18px 넘게 물러난 면을 둘레의 평균색 쪽으로 45% 당기고,
+밝은 곳을 누르고, 채도를 12% 뺀다(`baked.gdshader` 의 `settle`). 게임 면에 있는 발판의 앞면과 인물과 장치는 건드리지 않는다. 흐림을 쓰지 않은 것은
+번진 그림이 초점이 나간 사진처럼 보였기 때문이고, 바탕색의 대비만 줄인 것은 거의 달라지지 않았기 때문이다.
+
+둘레의 평균색은 `tools/bake/calm.py` 가 방마다 256 x 256 짜리 그림 하나에 깊이 넷으로 나누어 적는다. `roomfile.py gather` 가 방을 묶을 때 저절로 부른다.
+세기는 설정의 접근성 탭에 있는 "배경 그림"의 또렷함으로 바꾼다. 100% 가 기본(`calm` 1), 150% 가 구운 그대로(0), 50% 가 가장 어둡고 흐린 것(2)이다.
+시험할 때는 `EOY_CALM` 으로 값을 준다.
+
+산만함은 두 가지로 잰다. 하나는 이웃한 점의 밝기(Lab 의 L)가 2 넘게 다른 점의 비율이고, 다른 하나는 인물의 대비를 그 둘레 잔무늬의 대비로 나눈 값이다.
+옥상은 21.4% 에서 13.8% 로, 뒷골목은 20.0% 에서 10.9% 로 줄었고, 뒷골목의 인물이 두드러지는 정도는 5.5 에서 6.5 로 올랐다.
+방법은 [시각적 혼란을 줄이는 법](https://gamedeveloper.com/design/how-to-reduce-visual-confusion-in-your-game)과
+[Dead Cells 의 접근성 갱신](https://www.gamespress.com/Dead-Cells-Breaking-Barriers-Free-Update-Makes-Game-More-Accessible-to),
+[INSIDE 의 조명](https://blog.playdead.com/articles/the_lighting_of_inside/lighting_of_inside.html)에서 가져왔다.
+
 ### 타이틀 화면
 
 타이틀도 같은 광선 추적기로 굽지만 방의 도구와는 따로 논다. 카메라가 서는 자리가 셋(제목, 모드를 고르는 문, 업데이트 내역)으로 정해져 있어서, 자리마다 그 눈에서 본 그림을 굽고 그 사이의 벽만 성기게 채운다.
