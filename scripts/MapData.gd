@@ -117,9 +117,10 @@ static func enemy_pos(entry: Variant) -> Vector2:
 static func enemy_traits(entry: Variant) -> Dictionary:
 	return entry if entry is Dictionary else {}
 
-# 방 하나에 나오는 적을 종류별로 센다. 처음부터 서 있는 적과 웨이브와 매복을 모두 더한다.
+# 방 하나에 나오는 적을 종류별로 센다. 처음부터 서 있는 적과 웨이브와 매복과 어두운 방의 경비를 모두 더한다.
 static func enemy_counts(layout: Dictionary) -> Dictionary:
-	var groups: Array = [layout.get("enemies", {})]
+	var night: Dictionary = layout.get("night", {})
+	var groups: Array = [layout.get("enemies", {}), {"patrol": night.get("guards", []), "jammer": [night["jammer"]] if night.has("jammer") else []}]
 	for key: String in ["waves", "ambushes"]:
 		for w in layout.get(key, []):
 			groups.append((w as Dictionary).get("enemies", {}))
@@ -131,6 +132,24 @@ static func enemy_counts(layout: Dictionary) -> Dictionary:
 			if not arr.is_empty():
 				out[str(kind)] = int(out.get(str(kind), 0)) + arr.size()
 	return out
+
+# 이 라우트에 불이 꺼진 방이 있는가(StageNight). 지도가 어두운 길임을 알려 줄 때 쓴다.
+static func is_dark(route_id: String) -> bool:
+	var raw: Dictionary = _layout_raw(route_id)
+	return (raw.get("segments", [raw]) as Array).any(func(layout: Dictionary) -> bool: return layout.has("night"))
+
+# 지도에 나온 길 가운데 이 판에서 처음 만나는 불 꺼진 방. 이미 한 곳을 지나갔거나 고를 길이 하나뿐이면 없다.
+static func first_dark(pool: Array, passed: Array) -> String:
+	if passed.any(func(id: Variant) -> bool: return is_dark(str(id))):
+		return ""
+	var open: Array = pool.filter(func(r: Dictionary) -> bool: return not bool(r.get("hidden", false)) and not bool(r.get("challenge", false)))
+	if open.size() < 2:
+		return ""
+	for r in open:
+		var id: String = str((r as Dictionary).get("id", ""))
+		if is_dark(id):
+			return id
+	return ""
 
 # 라우트 하나에 나오는 적. 방 체인이면 모든 방을 더한다. 경로 지도의 적 표시와 스킬 추천이 쓴다.
 static func route_enemy_counts(route_id: String) -> Dictionary:

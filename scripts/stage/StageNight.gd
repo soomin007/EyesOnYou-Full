@@ -1,18 +1,21 @@
 class_name StageNight
 extends StageModule
 
-# 어두운 방 시험판의 진행(docs/design/dark_trial.md). 규칙과 숫자는 scripts/night/NightRules.gd 에 있다.
-# 맵 자료에 "night" 가 있는 방에서만 일한다. 본편에는 그런 방이 없으므로 아래 함수들은 맨 앞에서 그냥 돌아간다.
+# 어두운 방의 진행(docs/design/dark_rooms.md, dark_trial.md). 규칙과 숫자는 scripts/night/NightRules.gd 에 있다.
+# 맵 자료에 "night" 가 있는 방에서만 일한다. 밝은 방에서는 아래 함수들이 맨 앞에서 그냥 돌아간다.
 #
 #   "night": {
 #     "acts":   [{"x": 여기를 지나면 그 만남이 시작된다, "start": 쓰러지면 다시 서는 자리}],
-#     "lamps":  [{"act", "pos", "reach": 바닥에 고인 빛의 반너비, "foot": 빛이 닿는 바닥}],
+#     "lamps":  [{"act", "pos", "reach": 바닥에 고인 빛의 반너비, "foot": 빛이 닿는 바닥, "bare": 구운 그림에 없는 등이라 직접 그린다}],
 #     "guards": [{"act", "pos", "face", "post", "range",
 #                 "lantern": 손전등을 늘 켜고 다닌다, "unseen": VEIL 이 못 본다, "forged": 남이 그려 넣은 거짓 윤곽}],
-#     "jammer": {"act", "pos"}      VEIL 을 끊는 방해 장치. 없어도 된다
+#     "jammer": {"act", "pos"},     VEIL 을 끊는 방해 장치. 없어도 된다
+#     "crew":   [첫 만남에서 들켰을 때 달려오는 증원의 수, 둘째 만남, ...]     적지 않으면 NightRules.CREW 다
+#     "tough":  마주 보고 쏠 때 방탄조끼가 버티는 몫. 적지 않으면 3 이다. 사격 강화는 한 발에 둘을 깎는다
 #   }
 #
 # 요원이 쓰러지면 사망 화면으로 가지 않는다. 1초 안에 그 만남의 처음에 다시 서고, 앞의 만남에서 한 일은 그대로 남는다(fall).
+# 시험판(NightRules.trial)은 그때마다, 그리고 만남을 넘을 때마다 체력을 가득 채운다. 본편은 만남을 시작할 때의 체력으로 되돌린다(_give_back).
 
 const ZOOM: float = 1.4
 const LEAD: float = 88.0             # 바라보는 쪽을 이만큼 더 보여 준다
@@ -61,10 +64,15 @@ var _falling: bool = false
 var _stood: float = 0.0              # 쓰러졌다가 다시 선 뒤 숨을 돌리는 남은 시간. 그동안은 스킬을 고르라고 하지 않는다
 var _t: float = 0.0
 var _music: float = MUSIC_START             # 지금 음악에서 깎는 크기(dB)
+var _paid: Dictionary = {}           # 구슬과 점수를 주는 적 -> 이미 주었는가(_stand)
+var _kept: Array = [0, false, 0.0]   # 이 만남을 시작할 때의 몸 [체력, 방어막이 찼는가, 방어막이 차오른 시간]
+var _hp_was: int = 0
 var _told: Dictionary = {}
+var _tries: Dictionary = {}          # 말 -> 띄운 횟수
+var _saying: Array = []              # 떠 있는 말 [열쇠, 뜬 때, 초, 가리키는 경비]. 그 경비가 쓰러지면 말을 거둔다
+var _next: Array = []                # 앞의 말이 사라지기를 기다리는 급한 말 [열쇠, 말, 초, 남은 시간, 가리키는 경비]
 var _later: Array = []               # 앞말이 끝나기를 기다리는 말 [열쇠, 말, 초, 늦어도 이때까지]
 var _hush: float = 0.0               # 다음 말까지 비워 둘 시간
-var _about: Enemy = null             # 지금 하는 말이 가리키는 경비. 쓰러지면 그 말을 거둔다
 
 # ─── 방을 여는 일 ───
 
@@ -73,7 +81,11 @@ func ready_room() -> void:
 		return
 	_plan = host._map_data["night"]
 	NightRules.begin(self)
+	NightRules.tough = int(_plan.get("tough", NightRules.TOUGH))
 	NightSound.open(get_tree())
+	if not NightRules.trial:
+		for key in GameState.night_told:
+			_told[str(key)] = true
 	for d in _plan.get("lamps", []):
 		lamps.append(NightLamp.hang(host, d))
 	_lines = host.dark._build_lines()
@@ -85,7 +97,7 @@ func ready_room() -> void:
 	else:
 		_paint("lit_box", Vector4(host._goal_pos.x, host.GROUND_Y - 74.0, 44.0, 74.0))
 
-# 요원과 카메라와 화면 표시가 다 선 뒤에 부른다. 어두운 방이 아니면 거짓을 준다.
+# 요원과 카메라와 화면 표시가 다 선 뒤에 부른다. 시험판의 방이면 참을 준다.
 func open_room() -> bool:
 	if not NightRules.on:
 		return false
@@ -107,23 +119,40 @@ func open_room() -> bool:
 	for i in all.size():
 		_post(i)
 	_plant()
-	_trim_hud()
 	skills.reset(host.player as Player)
-	if Trial.live != null:
-		_told = Trial.live.heard.duplicate()
+	_keep(host.player as Player)
+	if NightRules.trial:
+		_trim_hud()
+		if Trial.live != null:
+			_told = Trial.live.heard.duplicate()
+	else:
+		_say("dark", VeilDialogue.DARK_ROOM, 3.6)      # 방에 들어서며 하는 첫 말(greet)에서 이미 했으면 되풀이하지 않는다
 	_music = MUSIC_START
 	BgmPlayer.set_extra_attenuation_db(_music)
 	ActorRig.stay = true
 	tick(0.0)
-	return true
+	return NightRules.trial
 
 func _exit_tree() -> void:
-	if NightRules.on and NightRules.stage == self:
-		NightRules.end()
-		ActorRig.stay = false
-		Engine.time_scale = 1.0
+	if not NightRules.on or NightRules.stage != self:
+		return
+	var trial: bool = NightRules.trial
+	NightRules.end()
+	ActorRig.stay = false
+	Engine.time_scale = 1.0
+	if trial:
+		return
+	for q in _later + ([_next] if not _next.is_empty() else []):
+		_unlearn(str(q[0]))          # 꺼내지 못한 말이다
+	# 소리를 접고, 비켜서 있던 동안 불린 막의 곡을 돌려준다. 갈림길 지도와 브리핑은 곡을 부르지 않고 앞의 곡을 이어받는다.
+	if NightSound.live != null:
+		var song: String = BgmPlayer.asked
+		NightSound.close()
+		if song != "":
+			BgmPlayer.play(song)
+	BgmPlayer.set_extra_attenuation_db(0.0)
 
-# 체력과 VEIL 의 얼굴만 남긴다. 경험치와 점수와 스테이지 번호는 이 방에 없다.
+# 시험판에서는 체력과 VEIL 의 얼굴만 남긴다. 경험치와 점수와 스테이지 번호가 시험판에는 없다.
 func _trim_hud() -> void:
 	var h: StageHud = host.hud
 	for c: Control in [h.xp_bar.get_parent(), (h.slots["fire_boost"] as Control).get_parent(), h.stage_label.get_parent(), h.score_label, h.trust_mark]:
@@ -133,17 +162,30 @@ func _trim_hud() -> void:
 
 # ─── 경비 ───
 
+# 적 하나를 세운다. 본편에서는 다른 방의 적과 똑같이 구슬과 점수를 주되, 한 번 준 것은 다시 세워도 주지 않는다.
+# 그러지 않으면 일부러 쓰러져서 모을 수 있다. 다시 세운 것은 이 방의 적의 수(전원 처치 보너스의 분모)에 또 넣지도 않는다.
+func _stand(kind: int, key: String, at: Vector2, free: bool, traits: Dictionary = {}) -> Enemy:
+	free = free or NightRules.trial or bool(_paid.get(key, false))
+	if not free:
+		if _paid.has(key):
+			GameState.stage_enemies_spawned -= 1
+		_paid[key] = false
+	var e := host.waves._spawn_enemy(kind, at, -1, -1, false, free, traits) as Enemy
+	if not free:
+		e.killed.connect(func(_at: Vector2) -> void: _paid[key] = true)
+	e.reset_physics_interpolation()
+	return e
+
 func _post(i: int) -> void:
 	var d: Dictionary = _plan["guards"][i]
 	var old := _guards[i] as Enemy if is_instance_valid(_guards[i]) else null
 	if old != null:
 		_forget(old)
 		old.queue_free()
-	var e := host.waves._spawn_enemy(0, d["pos"], -1, -1, false, true,
-		{"face": int(d.get("face", 0)), "post": bool(d.get("post", false)), "range": float(d.get("range", 90.0))}) as Enemy
+	var e: Enemy = _stand(0, str(i), d["pos"], bool(d.get("forged", false)),
+		{"face": int(d.get("face", 0)), "post": bool(d.get("post", false)), "range": float(d.get("range", 90.0))})
 	e.roused = false
-	e.hp = NightRules.TOUGH
-	e.reset_physics_interpolation()
+	e.hp = NightRules.tough
 	_guards[i] = e
 	_downed[i] = false
 	if is_instance_valid(_bodies.get(i)):
@@ -164,8 +206,7 @@ func _plant() -> void:
 		return
 	if is_instance_valid(_jammer):
 		_jammer.queue_free()
-	_jammer = host.waves._spawn_enemy(5, _plan["jammer"]["pos"], -1, -1, false, true) as Enemy
-	_jammer.reset_physics_interpolation()
+	_jammer = _stand(5, "jammer", _plan["jammer"]["pos"], false)
 	_jammer.killed.connect(func(at: Vector2) -> void:
 		Fx.death_burst(host, at, false, false)
 		_back())
@@ -198,11 +239,16 @@ func enlist(e: Enemy, key: int = -1) -> void:
 		else:
 			_crew_bodies.append(e.visual)
 		_forget(e)
-		if _hush > 0.0 and _about == e:
-			host.subtitles.hush()
+		if (not _saying.is_empty() and _saying[3] == e) or (not _next.is_empty() and _next[4] == e):
+			_take_back(true)
 			_hush = 0.3
 		if not _falling:
 			skills.felled())
+
+# 지금 만남에서 들키면 달려올 증원의 수
+func crew_size() -> int:
+	var all: Array = _plan.get("crew", NightRules.CREW)
+	return int(all[mini(now, all.size() - 1)])
 
 func _forget(e: Enemy) -> void:
 	if _torches.has(e) and is_instance_valid(_torches[e]):
@@ -234,6 +280,8 @@ func tick(delta: float) -> void:
 	var p := host.player as Player
 	_t += delta
 	_stood = maxf(0.0, _stood - delta)
+	_kept[0] += maxi(GameState.player_hp - _hp_was, 0)      # 만남 도중에 채운 체력은 쓰러져도 남는다. 그것을 내준 경비는 다시 잡아도 주지 않는다
+	_hp_was = GameState.player_hp
 	if not host.goal_reached:
 		clock += delta
 	LightsOut.flash_t = maxf(0.0, LightsOut.flash_t - delta)
@@ -524,8 +572,14 @@ func on_shot() -> void:
 	marks.ring(host.player.global_position + Vector2(0.0, -30.0), NightRules.HEAR_SHOT)
 	skills.shot(aim)
 
+# 폭발물이 터졌다(Grenade).
+func on_blast(at: Vector2) -> void:
+	marks.ring(at, NightRules.HEAR_SHOT)
+
 func on_lamp_broken(l: NightLamp) -> void:
 	marks.ring(Vector2(l.global_position.x, l.foot - 20.0), NightRules.HEAR_LAMP)
+	if not NightRules.trial and not _saying.is_empty() and _saying[0] == "lamp":
+		_take_back(true)             # 말한 대로 했다. 경비가 살피러 온다는 말이 제때 나오게 자리를 비운다
 
 # 마주 보고 쏜 총알을 경비의 방탄조끼가 버텼다.
 func on_held() -> void:
@@ -547,6 +601,10 @@ func fall() -> bool:
 		falls += 1
 		_beat()
 	return true
+
+# 쓰러졌거나 막 다시 섰는가. 그동안은 레벨업 화면을 띄우지 않는다(Stage).
+func down() -> bool:
+	return _falling or _stood > 0.0
 
 func _beat() -> void:
 	host._death_beat_active = true
@@ -591,7 +649,10 @@ func _restart() -> void:
 	for g: String in ["enemy_bullet", "player_bullet"]:
 		for b in host.get_tree().get_nodes_in_group(g):
 			b.queue_free()
-	GameState.player_hp = GameState.effective_max_hp()
+	if NightRules.trial:
+		GameState.player_hp = GameState.effective_max_hp()
+	else:
+		_give_back(p)
 	p.global_position = (_plan["acts"][now] as Dictionary)["start"]
 	p.velocity = Vector2.ZERO
 	p.facing = 1
@@ -617,9 +678,7 @@ func _restart() -> void:
 	_plant()
 	alarm.reset()
 	skills.reset(p)
-	host.subtitles.hush()            # "10초만 버티십시오"는 쓰러지기 전의 일이다
-	_hush = 0.3
-	_later.clear()
+	_hold_tongue()
 	_stood = 0.8
 	for n in _crew_bodies:
 		if is_instance_valid(n):
@@ -637,13 +696,31 @@ func _restart() -> void:
 	cam.reset_smoothing()
 	tick(0.0)
 
+# 만남을 시작하는 몸을 적어 둔다.
+func _keep(p: Player) -> void:
+	_kept = [GameState.player_hp, p.barrier_ready, p.barrier_charge_t]
+	_hp_was = GameState.player_hp
+
+# 본편에서 다시 서는 몸. 이 만남을 시작할 때의 것으로 되돌린다. 체력이 하나였으면 둘로 선다. 한 번 맞을 때마다 처음으로 돌아가면 배울 틈이 없다.
+func _give_back(p: Player) -> void:
+	GameState.player_hp = mini(maxi(int(_kept[0]), 2), GameState.effective_max_hp())
+	_hp_was = GameState.player_hp
+	p.barrier_ready = bool(_kept[1])
+	p.barrier_charge_t = float(_kept[2])
+	p.skill_cd = 0.0
+	p.skill_charges = p.skill_max_charges
+	p._cancel_grenade_charge()
+	p.apply_knockback(Vector2.ZERO, 0.0)
+
 func _step_acts(p: Player) -> void:
 	var acts: Array = _plan["acts"]
 	while now + 1 < acts.size() and p.global_position.x >= float((acts[now + 1] as Dictionary)["x"]):
 		now += 1
 		owed += 1
 		marks.recall()
-		GameState.player_hp = GameState.effective_max_hp()       # 다시 시작하면 가득 차므로, 이어서 온 요원도 같은 몸으로 시작한다
+		if NightRules.trial:
+			GameState.player_hp = GameState.effective_max_hp()   # 다시 시작하면 가득 차므로, 이어서 온 요원도 같은 몸으로 시작한다
+		_keep(p)
 	if not _spot.is_empty() and not fighting():
 		_spot = []
 	# 만남을 지나면 스킬을 하나 고른다. 싸우거나 뛰는 중에 화면을 멈추지 않고, 조용해지면 띄운다.
@@ -651,7 +728,7 @@ func _step_acts(p: Player) -> void:
 		owed -= 1
 		Trial.live.offer()
 
-# 출구에 닿았다.
+# 시험판의 출구에 닿았다. 본편은 다른 방처럼 StageClear 의 차례를 탄다.
 func finish() -> void:
 	(host.player as Player).clear_protect = true
 	host.stage_clear._walk_out()
@@ -659,34 +736,125 @@ func finish() -> void:
 		Trial.live.done(self)
 
 # ─── VEIL 의 말 ───
-# 한 방에서 같은 말을 두 번 하지 않는다. 다시 시작해도 마찬가지다.
+# 한 방에서 같은 말을 두 번 하지 않는다. 다시 시작해도 마찬가지다. 본편에서는 다른 어두운 방에서 배운 것도 되풀이하지 않는다.
 # 말하는 중에 할 말이 또 생기면 끝나기를 기다린다. 너무 늦어 때를 놓쳤으면 하지 않고 다음 기회로 미룬다.
+# 급한 말은 기다리지 않는다. 하던 말을 거두고, 그것이 다 사라진 다음에 혼자 나온다. 줄이 쌓이면 지금 할 일이 무엇인지 알 수 없다.
+# 읽을 새도 없이 거둔 말은 듣지 않은 것으로 치고 다음 기회에 다시 한다.
 const STALE: float = 3.0
+const FADE: float = 0.17             # 거둔 말이 사라지는 시간
+const READ: float = 0.45             # 떠 있을 시간에서 이만큼을 채웠으면 읽은 것으로 친다
+const TRIES: int = 3                 # 읽을 새가 없었어도 이만큼 띄웠으면 그만한다
+const HELLO: float = 4.5             # 방에 들어서며 하는 첫 말이 떠 있는 시간(StageVeilBeats)
+const BACK_TURNED: String = "경비가 이쪽에 등을 돌리고 있습니다. 바짝 붙어서 쏘면 아무도 듣지 못합니다."
+# 한 번 배우면 다른 어두운 방에서도 그대로 쓰는 것. 들은 것을 GameState.night_told 에 적고, 판을 저장할 때 함께 저장한다.
+const LESSONS: Array[String] = ["dark", "first", "seek", "lamp", "steps", "plate", "body", "call", "alarm", "gap", "cut", "jam"]
 
-# now 는 때를 놓치면 소용없는 말이다. 하던 말이 끝나기를 기다리지 않는다.
-func _say(key: String, line: String, secs: float, now_: bool = false, about: Enemy = null) -> void:
-	if _told.has(key) or jam >= 0.5:
-		return
+# 방에 들어서며 하는 첫 말. 처음 들어온 어두운 방이면 VEIL 이 여기서 무엇을 해 주는지도 이어서 말한다. 밝은 방이면 그대로 돌려준다.
+func greet(line: String) -> String:
+	if not NightRules.on:
+		return line
+	if not _told.has("dark"):
+		_learn("dark")
+		line = Loc.t(line) + " " + Loc.t(NightWords.toned("dark", VeilDialogue.DARK_ROOM))
+	_saying = ["dark", _t, HELLO, null]
+	_hush = HELLO + 0.3
+	return line
+
+func _learn(key: String) -> void:
 	_told[key] = true
-	if _hush > 0.0 and not now_:
-		_later.append([key, line, secs, _t + STALE])
+	if not NightRules.trial and LESSONS.has(key) and not GameState.night_told.has(key):
+		GameState.night_told.append(key)
+
+func _unlearn(key: String) -> void:
+	_told.erase(key)
+	GameState.night_told.erase(key)
+
+# now_ 는 때를 놓치면 소용없는 말이다. about 은 그 말이 가리키는 경비다.
+func _say(key: String, line: String, secs: float, now_: bool = false, about: Enemy = null) -> void:
+	if _told.has(key) or jam >= 0.5 or (host.goal_reached and not NightRules.trial):
 		return
+	_learn(key)
+	line = NightWords.toned(key, line)
+	if _hush <= 0.0:
+		_show(key, line, secs, now_, about)
+	elif now_:
+		_take_back()
+		_next = [key, line, secs, FADE, about]
+		_hush = FADE + secs + 0.6
+	else:
+		_later.append([key, line, secs, _t + STALE])
+
+func _show(key: String, line: String, secs: float, now_: bool, about: Enemy) -> void:
 	_hush = secs + 0.6
-	_about = about
+	_saying = [key, _t, secs, about]
+	_tries[key] = int(_tries.get(key, 0)) + 1
 	host.subtitles._show_veil_subtitle(line, secs, false, now_)
+
+# 떠 있는 말을 읽을 만큼 보여 주었는가.
+func _read() -> bool:
+	return _saying.is_empty() or _t - float(_saying[1]) >= float(_saying[2]) * READ
+
+# 하던 말을 거둔다. 시킨 대로 해서 거두는 말(heeded)은 읽을 새가 없었어도 배운 것이다.
+func _take_back(heeded: bool = false) -> void:
+	host.subtitles.hush()
+	if not _next.is_empty() and not heeded:
+		_unlearn(str(_next[0]))
+	if not _saying.is_empty() and not heeded and not _read() and int(_tries.get(_saying[0], 0)) < TRIES:
+		_unlearn(str(_saying[0]))
+	_next = []
+	_saying = []
+	_hush = minf(_hush, FADE)
+
+# 이 말이 떠 있거나 막 뜨려는 참이면 거둔다. 무전이 끝났는데 무전을 끊으라는 말이 남아 있으면 안 된다(NightAlarm).
+func drop(key: String) -> void:
+	if (not _saying.is_empty() and _saying[0] == key) or (not _next.is_empty() and _next[0] == key):
+		_take_back()
+
+# 쓰러졌다가 다시 선다. "10초만 버티십시오"는 쓰러지기 전의 일이다. 기다리던 말도 함께 거둔다.
+func _hold_tongue() -> void:
+	for q in _later:
+		_unlearn(str(q[0]))
+	_later.clear()
+	_take_back()
+	_hush = 0.3
+
+# 요원의 앞에서 등을 보이고 있는 경비. 화면에 들어와 있고 같은 바닥에 서 있어야 한다.
+func _turned_away(p: Player) -> Enemy:
+	for e in living():
+		var gap: float = (e.global_position.x - p.global_position.x) * float(p.facing)
+		if gap > 0.0 and gap < 430.0 and e.dir == p.facing and absf(e.global_position.y - p.global_position.y) < 40.0 \
+				and e.senses.mood == EnemySenses.Mood.UNAWARE and not e.has_meta("no_marker"):
+			return e
+	return null
 
 func _speak(p: Player, delta: float) -> void:
 	_hush = maxf(0.0, _hush - delta)
+	if not _next.is_empty():
+		_next[3] -= delta
+		if float(_next[3]) <= 0.0:
+			var due: Array = _next
+			_next = []
+			_show(str(due[0]), str(due[1]), float(due[2]), true, due[4] if is_instance_valid(due[4]) else null)
+		return
+	if _hush <= 0.0:
+		_saying = []
 	while _hush <= 0.0 and not _later.is_empty():
 		var q: Array = _later.pop_front()
 		_told.erase(q[0])
 		if _t <= float(q[3]):
 			_say(str(q[0]), str(q[1]), float(q[2]))
+		else:
+			_unlearn(str(q[0]))
+	# 본편의 요원은 안내를 읽고 시작하지 않으므로 첫 말이 떠 있는 채로 달려온다. 경비에게 닿기 전에 말해야 한다.
+	if not NightRules.trial and not _told.has("first") and _read() and not alarm.on and not fighting():
+		var back: Enemy = _turned_away(p)
+		if back != null:
+			_say("first", BACK_TURNED, 3.8, true, back)
 	if _hush > 0.0:
 		return
 	var one := _guards[0] as Enemy if is_instance_valid(_guards[0]) else null
-	if _t >= 0.7 and now == 0 and one != null and not one.dead and one.senses.mood == EnemySenses.Mood.UNAWARE and one.dir > 0:
-		_say("first", "경비가 이쪽에 등을 돌리고 있습니다. 바짝 붙어서 쏘면 아무도 듣지 못합니다.", 3.8, false, one)
+	if NightRules.trial and _t >= 0.7 and now == 0 and one != null and not one.dead and one.senses.mood == EnemySenses.Mood.UNAWARE and one.dir > 0:
+		_say("first", BACK_TURNED, 3.8, false, one)
 	if _hush > 0.0:
 		return
 	for e in living():
@@ -695,5 +863,5 @@ func _speak(p: Player, delta: float) -> void:
 			return
 	if aim.target is NightLamp:
 		_say("lamp", "저 전등을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다.", 3.2)
-	elif now >= 2 and marks.hears_steps():
+	elif (now >= 2 or not NightRules.trial) and marks.hears_steps():
 		_say("steps", "발소리는 들리는데 제 눈에는 안 보입니다. 손전등으로 비춰 주십시오.", 4.2)

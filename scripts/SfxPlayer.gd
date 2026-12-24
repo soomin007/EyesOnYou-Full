@@ -23,7 +23,7 @@ const SFX_2D_ATTENUATION: float = 1.2
 # 볼륨 0이어도 play()는 호출되므로 무음 플레이 중에도 자막은 동작한다.
 signal sfx_played(id: String)
 
-# 어두운 방 시험판이 소리를 가로채는 자리(scripts/night/NightSound.gd). 비어 있으면 아무 일도 없다. 본편에서는 늘 비어 있다.
+# 어두운 방이 소리를 가로채는 자리(scripts/night/NightSound.gd). 비어 있으면 아무 일도 없다. 밝은 방에서는 늘 비어 있다.
 # (id, 자리, 자막 이름)으로 부르고, 참을 돌려주면 그쪽에서 이미 소리를 낸 것이다. 자리가 없는 소리는 Vector2.INF 를 넘긴다.
 # 게임의 주사위를 굴린 다음에 묻는다. 소리를 갈아 끼워도 적의 움직임이 달라지지 않는다.
 var tap: Callable = Callable()
@@ -117,7 +117,7 @@ const KNOWN_SFX: Array[String] = [
 	"train_near", "train_pass", "beam_near",
 	"debris_near", "shutter", "platform_gone", "water_rise", "boss_sweep",
 	"power_cut",   # 차단기가 떨어지고 변압기의 울림이 가라앉는 소리(tools/sfx_make.py)
-	# 어두운 방 시험판. 등이 깨지는 소리, 손전등을 누르는 소리, 붙어서 쏜 소리 없는 한 발. 직접 만든 wav(tools/sfx_night.py, 2026-12-24).
+	# 어두운 방. 등이 깨지는 소리, 손전등을 누르는 소리, 붙어서 쏜 소리 없는 한 발. 직접 만든 wav(tools/sfx_night.py, 2026-12-24).
 	"lamp_break", "torch_click", "hush_shot",
 	# 14-2 터널의 전등이 차례로 켜지는 소리. 벽을 타고 멀리 울린다(tools/sfx_site.py).
 	"light_clunk",

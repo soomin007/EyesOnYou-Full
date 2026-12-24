@@ -19,7 +19,7 @@ var stage_clear: StageClear = StageClear.new(self)               # 골, 클리�
 var rival_marks: StageRivalMarks = StageRivalMarks.new(self)     # 라이벌의 흔적(체력 칸 잠금, 화면 글리치, 막4와 막5의 색조)
 var veil_beats: StageVeilBeats = StageVeilBeats.new(self)        # 맵을 지나며 나오는 VEIL 의 말과 시야 붕괴
 var dark: StageDark = StageDark.new(self)                        # 레버를 당기면 불이 꺼지는 방
-var night: StageNight = StageNight.new(self)                     # 어두운 방 시험판. 본편의 방에서는 아무것도 하지 않는다
+var night: StageNight = StageNight.new(self)                     # 어두운 방. 밝은 방에서는 아무것도 하지 않는다
 var decoy: StageDecoy = StageDecoy.of(self)                      # 불 꺼진 격납고의 보스 시험판. 본편의 방에서는 아무것도 하지 않는다
 var death: StageDeath = StageDeath.new(self)                     # 사망 한 박자와 사망 화면
 
@@ -103,7 +103,7 @@ func _ready() -> void:
 	veil_beats._build_interference()
 	challenge._setup_challenge_mode()
 	secrets._build_lever_puzzles()
-	if not night.open_room() and not decoy.open_room() and GameState.playground_active:
+	if not night.open_room() and not decoy.open_room() and GameState.playground_active:      # 시험판의 방에는 연습장의 판을 띄우지 않는다
 		add_child(PlaygroundOverlay.new())
 	# 시야 역전 onset 멘트/연출은 이번 _ready에서 1회 소비 · 이후(재시도·다음 맵)엔 일반 degraded 처리.
 	GameState.veil_reversal_pending = false
@@ -508,6 +508,10 @@ func _on_xp_collected(leveled_up: bool) -> void:
 		_show_levelup()
 
 func _show_levelup() -> void:
+	while night.down():               # 어두운 방에서 쓰러졌다가 다시 서는 사이에는 고르게 하지 않는다
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
 	get_tree().paused = true
 	var advice: Dictionary = VeilDialogue.get_levelup_advice(GameState.skills, GameState.current_route_tags, GameState.current_route_id)
 	levelup_overlay = LevelUpOverlay.show(self, advice, _on_levelup_picked)

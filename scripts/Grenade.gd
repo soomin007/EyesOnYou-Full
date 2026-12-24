@@ -65,7 +65,9 @@ func explode() -> void:
 	_dead = true
 	var center: Vector2 = global_position
 	SfxPlayer.play_at("bomb_explode", center)
-	EnemySenses.make_noise(self, center, EnemySenses.HEAR_BLAST)
+	EnemySenses.make_noise(self, center, NightRules.HEAR_SHOT if NightRules.on else EnemySenses.HEAR_BLAST)
+	if NightRules.on:
+		NightRules.stage.on_blast(center)
 	# 반경 내 적을 거리순 최대 max_hits체 (몰살 방지). AoE라 방패 방향 무시(1인자 take_damage).
 	# "enemy" 그룹 + "boss_hittable" 그룹(14-1 거짓 VEIL 등 그룹 밖 보스체) · 폭발이 보스를
 	# 아예 못 때리던 버그(사용자 보고 2026-08-12) 수정.
@@ -85,6 +87,7 @@ func explode() -> void:
 		var it: Dictionary = item
 		var e2: Node2D = it["e"]
 		e2.take_damage(damage)
-		hits += 1
+		if not e2.is_in_group("night_lamp"):      # 함께 깨진 등은 세지 않는다
+			hits += 1
 	Fx.explosion(get_parent(), center, radius)
 	queue_free()

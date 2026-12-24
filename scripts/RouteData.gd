@@ -4,7 +4,8 @@ extends RefCounted
 # 경로 36개. Dead Cells 처럼 스테이지마다 고를 수 있는 후보가 다르다. 방은 경로마다 하나에서 여럿이고 scripts/maps/ 에 있다.
 #   min_stage / max_stage : 등장 가능 stage 범위 (양 끝 포함)
 #   available_stages       : 명시적 리스트 (있으면 우선, 없으면 min/max 사용)
-#   guaranteed_in_stages   : 해당 stage 풀 빌드 시 항상 포함되는 맵 (셔플 전 fix-slot). 맨 앞이라 지도가 열릴 때 골라져 있다
+#   guaranteed_in_stages   : 해당 stage 풀 빌드 시 항상 포함되는 맵 (셔플 전 fix-slot). 맨 앞이라 지도가 열릴 때 골라져 있다.
+#                            앞 방과 높이가 맞지 않아 그 자리에서 빠졌으면(옥상 다음의 지하) 그다음 지도에 든다
 #   hidden                 : VEIL 추천 대상에서 제외 (??? 전용)
 #
 # ─── 어투 밴드 스윕(2026-08-21 사용자 승인) ───
@@ -301,16 +302,19 @@ const ALL_ROUTES: Array = [
 		"id": "route_parking_lot",
 		"name": "지하 주차장",
 		"elev": "under",
-		"description": "외곽과 시설을 잇는 지하 주차장. 차단 셔터가 일정한 간격으로 오르내린다.",
+		"description": "외곽과 시설을 잇는 지하 주차장. 불이 거의 다 꺼져 있다.",
 		"risk": 1,
 		"reward_type": "recon",
 		"hidden": false,
-		# 막1 침투 변형 · s1~2(첫 맵 s0엔 안 둠: 방패병이 첫 맵엔 불합리, 사용자 보고 2026-06-25).
+		# 막 1 의 둘째와 셋째 스테이지에 나온다. 첫 스테이지는 걷고 뛰고 쏘는 것을 익히는 곳이라 두지 않는다.
 		"min_stage": 1, "max_stage": 2,
+		# 본편의 첫 어두운 방(docs/design/dark_rooms.md). 고르지 않아도 되지만 막 1에서 한 번은 보게 한다. 곁에는 늘 밝은 길이 있다.
+		"guaranteed_in_stages": [1],
 		"tags": ["우회", "근접전", "어두운_환경"],
-		"veil_comment": "길은 평탄합니다. 대신 통로를 막는 셔터를 시간 맞춰 지나야 합니다.",
-		# "한 층 아래" = 하강 진입 뉘앙스(C안, 2026-08-25).
-		"entry_comment": "지하 주차장입니다. 끝까지 가면 시설 쪽으로 나가는 문이 있습니다.",
+		"veil_comment": "불이 꺼져 있어서 경비도 멀리 보지 못합니다. 조용히 지나가야 하는 길입니다.",
+		"veil_comment_warm": "불이 꺼져 있어서 경비도 멀리 보지 못해요. 조용히 지나가야 하는 길입니다.",
+		"entry_comment": "지하 주차장입니다. 불이 거의 다 꺼져 있습니다.",
+		"entry_comment_warm": "지하 주차장이에요. 불이 거의 다 꺼져 있습니다.",
 	},
 	{
 		"id": "route_substation",
@@ -556,7 +560,7 @@ const ALL_ROUTES: Array = [
 	{
 		"id": "route_holdout",
 		"name": "저지선",
-		"description": "침입이 들켜 봉쇄된 통제 구역. 방 한가운데에 차량으로 쌓은 바리케이드가 있다.",
+		"description": "침입이 들켜 봉쇄된 통제 구역. 방 한가운데에 철제 바리케이드가 서 있다.",
 		"risk": 3,
 		"reward_type": "xp",
 		"hidden": false,
@@ -628,8 +632,7 @@ static func get_route_pool_for_stage(stage_index: int, visited: Array = []) -> A
 			var want: String = GameState.disposal_choice if GameState.disposal_choice != "" else GameState.DISPOSAL_EXTRACT
 			if str(route.get("disposal", "")) != want:
 				continue
-		var g: Array = route.get("guaranteed_in_stages", [])
-		if stage_index in g:
+		if stage_index in (route.get("guaranteed_in_stages", []) as Array) or _put_off(route, stage_index, visited):
 			guaranteed.append(route)
 		else:
 			others.append(route)
@@ -659,6 +662,12 @@ static func get_route_pool_for_stage(stage_index: int, visited: Array = []) -> A
 				pool[2] = r
 				break
 	return pool
+
+# 바로 앞 지도에 꼭 들었어야 하는데 높이가 맞지 않아 빠진 방인가. 옥상으로 시작한 판도 막 1의 어두운 길을 한 번은 본다.
+static func _put_off(route: Dictionary, stage_index: int, visited: Array) -> bool:
+	if not (stage_index - 1) in (route.get("guaranteed_in_stages", []) as Array) or stage_index < 2 or visited.size() < stage_index:
+		return false
+	return _elev_jump(_route_elev(str(visited[stage_index - 2])), _route_elev_of(route))
 
 # 카드에 적히는 위험과 보상. 숨은 방은 물음표로 적히므로 어느 방과도 같지 않다.
 static func _worth(route: Dictionary) -> String:
@@ -762,6 +771,9 @@ static func reward_type_label(t: String) -> String:
 # 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, warm 밴드는 REC_REASON_WARM(부드러운 변형).
 # "first"는 데이터 없는 첫 스테이지 전용이라 항상 cold · warm 풀 불필요.
 const REC_REASON: Dictionary = {
+	"dark": [
+		"불이 꺼진 곳에서는 제가 경비보다 잘 봅니다. 이 길이라면 제가 가장 잘 도울 수 있습니다.",
+	],
 	"first": [
 		"처음이니 쉬운 쪽을 권하겠습니다.",
 		"이쪽이 제일 덜 위험합니다.",
@@ -801,6 +813,9 @@ const REC_REASON: Dictionary = {
 	],
 }
 const REC_REASON_WARM: Dictionary = {
+	"dark": [
+		"불이 꺼진 곳에서는 제가 경비보다 잘 봐요. 이 길이라면 제가 가장 잘 도울 수 있습니다.",
+	],
 	"struggling": [
 		"방금 많이 맞으셨잖아요. 이쪽이 그나마 덜 위험해요.",
 		"무리할 때가 아니라서, 덜 위험한 쪽으로 골랐어요.",
@@ -838,7 +853,11 @@ static func choose_veil_recommendation(pool: Array) -> String:
 	var pair: Dictionary = choose_veil_recommendation_with_reason(pool)
 	return str(pair.get("id", ""))
 
-static func choose_veil_recommendation_with_reason(pool: Array) -> Dictionary:
+# dark 는 이 판에서 처음 만나는 불 꺼진 방이다(MapData.first_dark). VEIL 의 눈이 가장 쓸모 있는 곳이므로 위험이나 체력보다 먼저 권한다.
+# 한 번 지나갔으면 다른 방과 똑같이 견준다.
+static func choose_veil_recommendation_with_reason(pool: Array, dark: String = "") -> Dictionary:
+	if dark != "":
+		return {"id": dark, "reason": _reason_line("dark", "dark")}
 	var candidates: Array = []
 	for r in pool:
 		var route: Dictionary = r
@@ -944,7 +963,10 @@ static func _pick_rec_reason(mode: String, route: Dictionary, pool: Array) -> St
 	var claim: int = int({"first": span.x, "struggling": span.x, "skilled": span.y, "steady": 2}.get(mode, 0))
 	if mode != "record" and (span.x == span.y or int(route.get("risk", 0)) != claim or (mode == "skilled" and not _pays_more(route, pool))):
 		key = "pay_" + str(route.get("reward_type", ""))
-	# warm 밴드면 부드러운 변형 풀 우선(없는 모드는 중립 폴백) · 어투 밴드 스윕.
+	return _reason_line(key, mode)
+
+# 가까워진 뒤에는 그 말투로 적은 줄을 쓴다. 없으면 처음 말투로 한다.
+static func _reason_line(key: String, mode: String) -> String:
 	var arr: Array = []
 	if GameState.veil_register_band() == "warm":
 		arr = REC_REASON_WARM.get(key, [])

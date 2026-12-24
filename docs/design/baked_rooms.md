@@ -66,7 +66,7 @@
 |---|---|---|
 | 낮은 가로 방 | 아래 열두 곳을 뺀 나머지 | 바닥에 서 있을 때의 눈높이 하나에서 굽고(바닥이 600이면 y 250, 420인 지하철은 y 70), 윗면과 아랫면만 저마다 알맞은 높이에서 굽는다 |
 | 높은 방 | 세로 방 `rooftops_0`, `sewers_1`, `watchtower_0`, `escape_destroy_0`과 단을 오르내리는 `escape_extract_0`, `escape_conceal_0`, `escape_leave_0` | 그림의 줄마다, 그 줄이 화면에 드는 동안의 눈높이 한가운데에서 본다. 단이 있는 방은 카메라가 갈 수 없는 자리를 굽지 않는다 |
-| 싸움터 | 화면이 멈춘 `datacenter_0`, `holdout_0`, `core_defense_0`과 따라다니는 `lab_0`, `core_recovery_0` | 멈춘 방은 카메라가 서 있는 자리에서 본 원근 그대로 굽는다. 따라다니는 방은 배율 0.85로, 보스 방은 0.76으로 물러났을 때까지 보이는 넓이를 굽는다. 폰에서는 멈춘 방의 화면을 아래로 내려 보여 주므로(`Stage.gd`의 `TOUCH_SINK`) `holdout_0`과 `core_defense_0`의 그림은 y 1150까지 이어져야 한다 |
+| 싸움터 | 화면이 멈춘 `datacenter_0`, `holdout_0`, `core_defense_0`과 따라다니는 `lab_0`, `core_recovery_0` | 멈춘 방은 카메라가 서 있는 자리에서 본 원근 그대로 굽는다. 따라다니는 방은 배율 0.85로 굽고, 보스가 카메라를 뒤로 물리는 `lab_0`만 0.76에서 보이는 넓이까지 굽는다. `core_recovery_0`의 라이벌은 카메라를 물리지 않는다. 폰에서는 멈춘 방의 화면을 아래로 내려 보여 주므로(`Stage.gd`의 `TOUCH_SINK`) `holdout_0`과 `core_defense_0`의 그림은 y 1150까지 이어져야 한다 |
 
 ### 3.2 지을 것과 넣는 것
 
@@ -207,6 +207,8 @@ func build(kit: RefCounted) -> void:
 | `lab_0` | 따라다니는 싸움터, 배율 0.85와 0.76 | 99.6 % | 0.6px |
 | `datacenter_0` | 멈춘 싸움터 | 100 % | 0.5px |
 
+뼈대가 아니라 다 지은 방에서 잰 값으로는 `core_recovery_0`(따라다니는 싸움터)이 98.6 %, 1.2px이고 틈은 0곳이다.
+
 본 해상도로 구운 `sewers_1`의 뼈대는 1.15 MB, 2,100만 화소, 그리기 수 148이다. 견본 방은 2,320만 화소에 2.04 MB였으므로, 물건과 자국을 다 지으면 2 MB 안팎이 될 것으로 본다. 2.5 MB를 넘으면 `near`의 `scale`을 1.9에서 1.5로 낮춘다. 화소가 0.62배가 된다.
 너비가 3800px과 4000px인 `escape_extract_0`과 `escape_conceal_0`은 1.9로 구우면 3,000만 화소 안팎이 되므로 처음부터 1.5로 굽는다.
 
@@ -297,8 +299,8 @@ func build(kit: RefCounted) -> void:
 | 1 | `perimeter_0` | 3600 x 720 | 새 그림 |
 | 1 | `training_0`(튜토리얼) | 3800 x 720 | 새 그림 |
 | 2 | `cooling_0`, `cooling_1`, `cooling_2` | 2800, 4600, 3200 x 720 | 새 그림 |
-| 2 | `ward_0` | 4400 x 720 | 예전 그림 |
-| 2 | `blackout_0` | 2760 x 720 | 예전 그림 |
+| 2 | `ward_0` | 4400 x 720 | 새 그림 |
+| 2 | `blackout_0` | 2760 x 720 | 새 그림 |
 | 2 | `warehouse_0`, `warehouse_1`, `warehouse_2` | 3000, 4600, 3200 x 720 | 새 그림 |
 | 2 | `substation_0`, `substation_1`, `substation_2` | 2600, 3600, 2800 x 720 | 새 그림 |
 | 2 | `testing_grounds_0` | 3400 x 720 | 새 그림 |
@@ -313,19 +315,21 @@ func build(kit: RefCounted) -> void:
 | 4 | `scanner_sweep_0` | 6600 x 720 | 새 그림 |
 | 4 | `freight_lift_0` | 2600 x 720 | 새 그림 |
 | 4 | `freight_lift_1`, `freight_lift_2` | 3000, 3000 x 720 | 새 그림 |
-| 4 | `relay_station_0`, `relay_station_1`, `relay_station_2` | 3200, 3800, 3200 x 720 | 예전 그림 |
+| 4 | `relay_station_0` | 3200 x 720 | 새 그림 |
+| 4 | `relay_station_1` | 3800 x 720 | 예전 그림. 어두운 방으로 새로 놓은 뒤에 굽는다 |
+| 4 | `relay_station_2` | 3200 x 720 | 새 그림 |
 | 4 | `car_cover_0` | 3000 x 720 | 새 그림 |
-| 4 | `car_cover_1` | 2800 x 720 | 예전 그림 |
-| 4 | `collapse_0` | 4200 x 720 | 예전 그림 |
-| 4 | `holdout_0` (싸움터) | 1920 x 900 | 예전 그림 |
-| 5 | `core_defense_0` (싸움터) | 1920 x 900 | 예전 그림 |
-| 5 | `escape_0` | 3800 x 720 | 예전 그림 |
-| 5 | `escape_extract_0` | 3800 x 1170, 다섯 단 오름 | 예전 그림 |
-| 5 | `escape_destroy_0` (세로), `escape_destroy_1`, `escape_destroy_2` | 1280 x 2200, 2400, 3240 x 720 | 예전 그림 |
-| 5 | `escape_conceal_0` | 4000 x 1420, 떨어짐 | 예전 그림 |
+| 4 | `car_cover_1` | 2800 x 720 | 새 그림 |
+| 4 | `collapse_0` | 4200 x 720 | 새 그림 |
+| 4 | `holdout_0` (싸움터) | 1920 x 900 | 새 그림 |
+| 5 | `core_defense_0` (싸움터) | 1920 x 900 | 새 그림 |
+| 5 | `escape_0` | 3800 x 720 | 새 그림 |
+| 5 | `escape_extract_0` | 3800 x 1170, 다섯 단 오름 | 새 그림 |
+| 5 | `escape_destroy_0` (세로), `escape_destroy_1`, `escape_destroy_2` | 1280 x 2200, 2400, 3240 x 720 | 새 그림 |
+| 5 | `escape_conceal_0` | 4000 x 1420, 떨어짐 | 새 그림 |
 | 시험판 | `dark_trial_0` | 3600 x 720, 카메라 1.4배 | 새 그림. 게임이 어둡게 그리고 등 밑과 손전등이 닿은 자리만 드러낸다 |
-| 5 | `escape_leave_0` | 3800 x 880, 다섯 단 내림 | 예전 그림 |
-| 5 | `core_recovery_0` (싸움터) | 2400 x 1300 | 예전 그림 |
+| 5 | `escape_leave_0` | 3800 x 880, 다섯 단 내림 | 새 그림 |
+| 5 | `core_recovery_0` (싸움터) | 2400 x 1300 | 새 그림 |
 
 막의 나눔은 `art_direction.md` 3장과 같다. 어떤 막의 색으로 그릴지는 1.4를 따른다.
 

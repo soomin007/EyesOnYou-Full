@@ -36,6 +36,10 @@ const START_APART: float = 60.0   # 출발점과 기믹 사이. 요원 몸의 �
 const SHOT_HIGH: float = 34.0
 const SHOT_LOW: float = 21.0
 const REPLAY_APART: float = 200.0 # 다회차의 거짓은 첫 판의 자리에서 이만큼은 떨어져야 외운 것이 틀린다
+const NIGHT_LAMPS: int = 6        # 방의 셰이더가 받는 등의 수(StageNight._tell_shader)
+const NIGHT_VEST: int = 5         # 방탄조끼(tough)의 상한. 이보다 두꺼우면 사격 강화를 익히지 않은 요원은 앞에서 쏠 까닭이 없다
+const NIGHT_SEEN: float = 200.0   # 어둠에 선 요원이 보이는 거리(NightRules.DARK_SEE)에 한 걸음을 더했다
+const NIGHT_BEAM: float = 370.0   # 손전등의 빛이 닿는 거리(재어 보니 363px)에 한 걸음을 더했다
 
 static func check(rid: String, act: int, layout: Dictionary) -> Array:
 	var bad: Array = _check_room(rid, act, layout)
@@ -100,6 +104,7 @@ static func _check_room(rid: String, act: int, layout: Dictionary) -> Array:
 	bad.append_array(_check_crowd(layout, standing))
 	bad.append_array(_check_gate(layout, standing))
 	bad.append_array(_check_ambushes(layout, act, rid))
+	bad.append_array(_check_night(layout))
 	return bad
 
 # ─── 한 명의 자리 ───
@@ -450,3 +455,87 @@ static func _check_ambush_view(layout: Dictionary, u: Dictionary, line: float, v
 		if str(g.get("mode", "")) == "clear" and at.x >= float(zone[0]) - 40.0 and at.x <= gx:
 			bad.append("%s 전멸 관문이 세지 않는 적이 구역 안에 나온다" % _name(u))
 	return bad
+
+# ─── 어두운 방 ───
+# "night" 에 적은 것이 지켜야 할 규칙. 방을 새로 어둡게 만드는 차례는 docs/design/dark_rooms.md 에 있다.
+
+static func _check_night(layout: Dictionary) -> Array:
+	var plan: Dictionary = layout.get("night", {})
+	if plan.is_empty():
+		return []
+	var bad: Array = []
+	for key: String in ["enemies", "waves", "ambushes", "deceits", "feigns"]:
+		if layout.has(key) and not layout[key].is_empty():
+			bad.append("어두운 방의 적은 night 에 적는다. %s 에 적은 적은 쓰러졌다가 다시 설 때 되돌아오지 않는다" % key)
+	var acts: Array = plan.get("acts", [])
+	if acts.is_empty():
+		return bad + ["어두운 방에 만남이 없다"]
+	for i in acts.size():
+		var act: Dictionary = acts[i]
+		var from: float = float(act["x"])
+		var till: float = float((acts[i + 1] as Dictionary)["x"]) if i + 1 < acts.size() else INF
+		var start: Vector2 = act["start"]
+		if from >= till:
+			bad.append("만남 %d(x%d)이 다음 만남(x%d)보다 뒤에 있다" % [i, int(from), int(till)])
+		if start.x < from or start.x >= till:
+			bad.append("만남 %d의 다시 서는 자리(x%d)가 그 만남의 밖이다" % [i, int(start.x)])
+		var foot: Dictionary = _footing(layout, start)
+		if foot.is_empty() or absf(float(foot["top"]) - start.y) > 2.0:
+			bad.append("만남 %d의 다시 서는 자리(%d,%d)가 바닥이나 발판의 윗면이 아니다" % [i, int(start.x), int(start.y)])
+		bad.append_array(_check_night_start(layout, plan, i, start))
+	if plan.has("crew") and (plan["crew"] as Array).size() != acts.size():
+		bad.append("증원의 수(crew)는 만남마다 하나씩 적는다")
+	if int(plan.get("tough", NightRules.TOUGH)) < NightRules.TOUGH or int(plan.get("tough", NightRules.TOUGH)) > NIGHT_VEST:
+		bad.append("방탄조끼(tough)는 %d에서 %d까지다" % [NightRules.TOUGH, NIGHT_VEST])
+	var lamps: Array = plan.get("lamps", [])
+	if lamps.size() > NIGHT_LAMPS:
+		bad.append("등이 %d개다(상한 %d)" % [lamps.size(), NIGHT_LAMPS])
+	for d in lamps + plan.get("guards", []) + ([plan["jammer"]] if plan.has("jammer") else []):
+		if int((d as Dictionary).get("act", 0)) >= acts.size():
+			bad.append("없는 만남에 놓은 것(%s)" % str((d as Dictionary)["pos"]))
+	for d in lamps:
+		var at: Vector2 = (d as Dictionary)["pos"]
+		var floor_y: float = float((d as Dictionary)["foot"])
+		if not _surfaces(layout).any(func(s: Dictionary) -> bool: return at.x >= float(s["left"]) and at.x <= float(s["right"]) and absf(float(s["top"]) - floor_y) <= 2.0):
+			bad.append("등(%d,%d)의 빛이 고일 바닥(y%d)이 없다" % [int(at.x), int(at.y), int(floor_y)])
+	for g in plan.get("guards", []):
+		bad.append_array(_check_spot(layout, _unit("patrol", g)))
+	if plan.has("jammer"):
+		bad.append_array(_check_spot(layout, _unit("jammer", plan["jammer"])))
+	return bad
+
+# 쓰러졌다가 다시 선 자리가 등불 속이거나 남아 있는 경비의 눈앞이면, 서자마자 또 들킨다.
+static func _check_night_start(layout: Dictionary, plan: Dictionary, i: int, start: Vector2) -> Array:
+	var bad: Array = []
+	for d in plan.get("lamps", []):
+		if absf(start.x - ((d as Dictionary)["pos"] as Vector2).x) < float((d as Dictionary)["reach"]) and absf(start.y - float((d as Dictionary)["foot"])) < 8.0:
+			bad.append("만남 %d의 다시 서는 자리(x%d)가 등불 속이다" % [i, int(start.x)])
+	for g in plan.get("guards", []):
+		var guard: Dictionary = g
+		if bool(guard.get("forged", false)):
+			continue
+		var at: Vector2 = guard["pos"]
+		var span: float = 0.0 if bool(guard.get("post", false)) else float(guard.get("range", 90.0))
+		var ways: Array = [int(guard["face"])] if bool(guard.get("post", false)) and int(guard.get("face", 0)) != 0 else [-1, 1]
+		var chest: Vector2 = start + Vector2(0.0, EnemySenses.TARGET_CHEST_Y)
+		var x: float = at.x - span
+		var seen: bool = false
+		while x <= at.x + span and not seen:
+			var eye := Vector2(x, at.y + EnemySenses.EYE_Y)
+			for way: int in ways:
+				seen = seen or (LightsOut.in_fan(eye, way, chest, NIGHT_BEAM if bool(guard.get("lantern", false)) else NIGHT_SEEN) and _in_sight(layout, eye, chest))
+			x += 20.0
+		if seen:
+			bad.append("만남 %d의 다시 서는 자리(x%d)를 경비(%d,%d)가 본다" % [i, int(start.x), int(at.x), int(at.y)])
+	return bad
+
+# 두 자리 사이를 발판이나 잔해가 가리지 않는가.
+static func _in_sight(layout: Dictionary, a: Vector2, b: Vector2) -> bool:
+	for s in _surfaces(layout):
+		if s["what"] == "지면":
+			continue
+		var box := Rect2(float(s["left"]), float(s["top"]), float(s["right"]) - float(s["left"]), float(s["bottom"]) - float(s["top"]))
+		for k in range(1, 40):
+			if box.has_point(a.lerp(b, float(k) / 40.0)):
+				return false
+	return true
