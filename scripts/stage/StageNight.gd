@@ -408,6 +408,7 @@ func _light_bodies(p: Player, delta: float) -> void:
 
 # 쓰러진 경비를 다른 경비가 찾아낸다. 빛 속에 누워 있으면 멀리서도 보이고, 어둠 속이면 발에 걸릴 만큼 가까워야 보인다.
 # 찾아낸 경비는 손전등을 켜고 그 자리로 가서 둘러본다. 그래서 어디에서 쓰러뜨리느냐가 다음 경비를 바꾼다.
+# 총소리가 난 자리로 달려오는 경비("haste", NightStolen)는 쓰러진 동료를 보아도 멈추지 않는다.
 func _find_bodies(p: Player) -> void:
 	for i in _bodies:
 		if _found.has(i) or not is_instance_valid(_bodies[i]):
@@ -415,7 +416,7 @@ func _find_bodies(p: Player) -> void:
 		var at: Vector2 = (_bodies[i] as Node2D).global_position + Vector2(0.0, -7.0)
 		var bright: bool = lit_at(at, p) >= 0.5
 		for e in living():
-			if e.senses.engaged() or e.senses.noticing() or not e.senses.sees_spot(at):
+			if e.senses.engaged() or e.senses.noticing() or e.has_meta("haste") or not e.senses.sees_spot(at):
 				continue
 			if not bright and absf(at.x - e.global_position.x) > STUMBLE:
 				continue
@@ -867,7 +868,7 @@ func _speak(p: Player, delta: float) -> void:
 	if _hush > 0.0:
 		return
 	for e in living():
-		if e.senses.seeking() and p.global_position.distance_to(e.global_position) < 520.0:
+		if e.senses.seeking() and not e.has_meta("haste") and p.global_position.distance_to(e.global_position) < 520.0:
 			_say("seek", "경비가 소리를 듣고 살피러 옵니다. 그 자리에서 비키십시오.", 3.2)
 			return
 	if aim.target is NightScreen:
