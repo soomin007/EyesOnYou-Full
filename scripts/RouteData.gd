@@ -753,8 +753,10 @@ static func reward_type_label(t: String) -> String:
 # VEIL 추천. 플레이어의 실제 수행(GameState.competence_tier)과 현재 필요(체력 소모 여부)에
 # 반응해 맵을 고르고, 사유는 짧은 대사(REC_REASON)로 돌려준다. 우선순위:
 #   ① first(첫 스테이지) / struggling(고전) → 안전(가장 낮은 risk). 상태가 나쁘면 종류보다 생존.
-#   ② 체력이 깎인 상태 + 풀에 record(회복) 루트 존재 → 그 루트(동종 여럿이면 저위험).
-#   ③ skilled(능숙) → 최고 risk(= 최대 클리어 경험치. 위험이 곧 보상이라 손해 카드 없음).
+#      카드의 위험이 모두 같으면 안전으로는 고를 수 없으므로 ②로 넘어간다.
+#   ② 체력이 깎인 채로 들어갈 방 + 풀에 record(회복) 루트 존재 → 그 루트(동종 여럿이면 저위험).
+#   ③ skilled(능숙) → 최고 risk. 클리어 경험치만 보면 위험 2에 경험치인 방(4)이 위험 3에 정찰인 방(3)보다 많다.
+#      그래서 까닭으로 경험치를 말해도 되는지는 _pays_more 가 카드와 견주어 정한다.
 #   ④ steady(무난) → 중간 risk(2 선호, 없으면 저위험).
 # hidden / challenge 루트는 항상 제외. 사유 대사는 종결어미 단조 회피(어투 규칙).
 # 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, warm 밴드는 REC_REASON_WARM(부드러운 변형).
@@ -785,6 +787,18 @@ const REC_REASON: Dictionary = {
 		"무난하게 가려면 이쪽입니다.",
 		"저라면 이쪽으로 가겠습니다.",
 	],
+	# 위험을 들어 권할 수 없는 지도에서는 그 방의 보상을 든다(_pick_rec_reason). 이름은 "pay_" 뒤에 reward_type 을 붙인 것이다.
+	"pay_xp": [
+		"이쪽 보상은 경험치입니다. 레벨을 미리 올려 두면 나중에 편합니다.",
+		"갈수록 적이 강해집니다. 경험치를 챙길 수 있는 쪽으로 가십시오.",
+		"저라면 이쪽으로 가겠습니다.",
+	],
+	"pay_recon": [
+		"이쪽을 정찰해 두면, 다음에는 제가 숨은 보급품까지 표시할 수 있습니다.",
+	],
+	"pay_record": [
+		"여기서는 다치셔도 나올 때 체력이 한 칸 찹니다.",
+	],
 }
 const REC_REASON_WARM: Dictionary = {
 	"struggling": [
@@ -806,6 +820,17 @@ const REC_REASON_WARM: Dictionary = {
 		"이쪽을 권할게요. 위험도가 중간쯤 돼요.",
 		"무난하게 가려면 이쪽이에요.",
 		"저라면 이쪽부터 가요.",
+	],
+	"pay_xp": [
+		"이쪽 보상은 경험치예요. 레벨을 미리 올려 두면 나중에 편합니다.",
+		"갈수록 적이 강해지네요. 경험치를 챙길 수 있는 쪽으로 가세요.",
+		"저라면 이쪽부터 가요.",
+	],
+	"pay_recon": [
+		"이쪽을 정찰해 두면, 다음에는 제가 숨은 보급품까지 표시할 수 있어요.",
+	],
+	"pay_record": [
+		"여기서는 다치셔도 나올 때 체력이 한 칸 차요.",
 	],
 }
 
@@ -836,18 +861,19 @@ static func choose_veil_recommendation_with_reason(pool: Array) -> Dictionary:
 	if GameState.recent_stage_hits.is_empty():
 		mode = "first"
 	# ① 안전 우선 · 고전 중이거나 첫 판이면 종류를 따지지 않고 가장 수월한 길.
-	if mode == "first" or mode == "struggling":
-		return {"id": _pick_by_risk(candidates, 1).get("id", ""), "reason": _pick_rec_reason(mode)}
+	var span: Vector2i = _risk_span(pool)
+	if (mode == "first" or mode == "struggling") and span.x < span.y:
+		return _urge(_pick_by_risk(candidates, 1), mode, pool)
 	# ② 필요 기반 · 체력이 깎였고 채울 길이 있으면 그쪽. VEIL이 플레이어 상태를 읽고
 	#    권하는 그림(관측 프레임과 정합).
-	if GameState.player_hp < GameState.effective_max_hp():
+	if entry_hp() < GameState.effective_max_hp():
 		var rec_routes: Array = []
 		for c in candidates:
 			if str((c as Dictionary).get("reward_type", "")) == "record":
 				rec_routes.append(c)
 		if not rec_routes.is_empty():
-			return {"id": _pick_by_risk(rec_routes, 1).get("id", ""), "reason": _pick_rec_reason("record")}
-	# ③ 능숙 · 최고 위험 = 최대 클리어 경험치. 동률이면 xp 종류 우선(부가까지 경험치).
+			return _urge(_pick_by_risk(rec_routes, 1), "record", pool)
+	# ③ 능숙하면 가장 위험한 방. 위험이 같으면 경험치 방을 먼저 고른다.
 	if mode == "skilled":
 		var best: Dictionary = candidates[0]
 		var best_s: float = -INF
@@ -859,14 +885,47 @@ static func choose_veil_recommendation_with_reason(pool: Array) -> Dictionary:
 			if s > best_s:
 				best_s = s
 				best = route
-		return {"id": best.get("id", ""), "reason": _pick_rec_reason("skilled")}
+		return _urge(best, mode, pool)
 	# ④ 무난 · 중간 위험(2) 선호, 없으면 낮은 쪽.
 	var mid: Array = []
 	for c in candidates:
 		if int((c as Dictionary).get("risk", 0)) == 2:
 			mid.append(c)
 	var pool2: Array = mid if not mid.is_empty() else candidates
-	return {"id": _pick_by_risk(pool2, 1).get("id", ""), "reason": _pick_rec_reason("steady")}
+	return _urge(_pick_by_risk(pool2, 1), mode, pool)
+
+# 다음 방에 들어설 때의 체력. 막이 바뀌면 가득 찬 채로 들어간다. Stage._ready 와 같은 규칙이고, 둘이 같은지는 RuleSmoke 의 map_hearts 가 본다.
+# 지도의 하트와 VEIL 의 추천이 함께 쓴다. 앞 막에서 깎인 체력을 보고 회복을 권하면 가득 찬 하트와 어긋난다.
+static func entry_hp() -> int:
+	if GameState.story_mode or GameState.playground_active or GameState.is_act_start(GameState.current_stage):
+		return GameState.effective_max_hp()
+	return mini(GameState.player_hp, GameState.effective_max_hp())
+
+# 카드에 적힌 위험 가운데 가장 낮은 것과 가장 높은 것. 숨은 방은 물음표로 적히므로 세지 않는다.
+static func _risk_span(pool: Array) -> Vector2i:
+	var span: Vector2i = Vector2i(99, 0)
+	for r in pool:
+		var route: Dictionary = r
+		if not bool(route.get("hidden", false)):
+			span = Vector2i(mini(span.x, int(route.get("risk", 0))), maxi(span.y, int(route.get("risk", 0))))
+	return span
+
+# 이 방이 더 쉬운 방보다 경험치를 더 주고, 더 많이 주는 카드가 따로 없는가. 받는 양은 GameState.on_stage_clear 가 정한다.
+# 위험도만큼 받고 보상이 경험치면 2를 더 받는다. 회복 방은 체력이 가득할 때 2를, 도전 방은 제때 나왔을 때 4를 더 주므로 견줄 방은 그 값으로 친다.
+static func _pays_more(route: Dictionary, pool: Array) -> bool:
+	var risk: int = int(route.get("risk", 0))
+	var mine: int = risk + (2 if str(route.get("reward_type", "")) == "xp" else 0)
+	for r in pool:
+		var other: Dictionary = r
+		if other == route or bool(other.get("hidden", false)):
+			continue
+		var most: int = int(other.get("risk", 0)) + (2 if str(other.get("reward_type", "")) in ["xp", "record"] else 0) + (4 if bool(other.get("challenge", false)) else 0)
+		if most > mine or (most == mine and int(other.get("risk", 0)) < risk):
+			return false
+	return true
+
+static func _urge(route: Dictionary, mode: String, pool: Array) -> Dictionary:
+	return {"id": route.get("id", ""), "reason": _pick_rec_reason(mode, route, pool)}
 
 # risk 정렬 픽 · dir 1 = 최저 위험(동률이면 풀 순서 = 셔플 유지).
 static func _pick_by_risk(candidates: Array, dir: int) -> Dictionary:
@@ -877,15 +936,20 @@ static func _pick_by_risk(candidates: Array, dir: int) -> Dictionary:
 			best = route
 	return best
 
-static func _pick_rec_reason(mode: String) -> String:
+# 위험을 견주는 까닭은 카드의 위험이 서로 다르고, 권하는 방이 그 말대로 가장 낮거나(first, struggling) 가장 높거나(skilled) 가운데(steady)일 때만
+# 댄다. skilled 의 까닭은 경험치를 더 받는다는 말이므로 카드의 보상까지 맞아야 한다. 맞지 않으면 그 방의 보상을 까닭으로 든다.
+static func _pick_rec_reason(mode: String, route: Dictionary, pool: Array) -> String:
+	var span: Vector2i = _risk_span(pool)
+	var key: String = mode
+	var claim: int = int({"first": span.x, "struggling": span.x, "skilled": span.y, "steady": 2}.get(mode, 0))
+	if mode != "record" and (span.x == span.y or int(route.get("risk", 0)) != claim or (mode == "skilled" and not _pays_more(route, pool))):
+		key = "pay_" + str(route.get("reward_type", ""))
 	# warm 밴드면 부드러운 변형 풀 우선(없는 모드는 중립 폴백) · 어투 밴드 스윕.
 	var arr: Array = []
 	if GameState.veil_register_band() == "warm":
-		arr = REC_REASON_WARM.get(mode, [])
+		arr = REC_REASON_WARM.get(key, [])
 	if arr.is_empty():
-		arr = REC_REASON.get(mode, [])
-	if arr.is_empty():
-		return ""
+		arr = REC_REASON.get(key, REC_REASON[mode])
 	return str(arr[randi() % arr.size()])
 
 # id로 ALL_ROUTES에서 맵 정보를 찾는다. 진행 시각화(RouteMap 노드맵)에서 지나온 경로 표시에 사용.

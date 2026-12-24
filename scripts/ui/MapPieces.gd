@@ -105,7 +105,7 @@ static func _chip(body: String, fs: int) -> PanelContainer:
 # 문장이나 쉼표에서 나뉘는 자리를 고른다. 떼지 않고는 앉힐 수 없을 때만 한 줄을 더 쓴다. 다른 말은 그대로 돌려준다.
 const LEAN: Array = ["수", "때", "것", "겁", "거", "쪽", "줄", "뿐", "만큼", "곳", "칸", "채", "듯", "적", "번", "전에", "뒤에", "안에", "앞에",
 	"위에", "밑에", "만에", "사이", "동안", "있", "없", "않", "말고", "하지", "하고", "하는", "합니다", "해요", "됩니다", "돼요"]      # 앞말에 기대는 낱말의 첫머리
-const LEAD: Array = ["안", "못", "잘", "더", "덜", "한", "두", "세", "네", "제", "그", "이", "저", "다", "꼭", "첫", "새", "몇"]      # 뒷말에 기대는 낱말
+const LEAD: Array = ["안", "못", "잘", "더", "덜", "한", "두", "세", "네", "제", "그", "이", "저", "다", "꼭", "첫", "새", "몇", "숨은"]      # 뒷말에 기대는 낱말
 static func fold(raw: String, fs: int, width: float) -> String:
 	var body: String = Loc.t(raw)
 	if Loc.lang != "ko":
@@ -421,17 +421,18 @@ class Strip:
 
 	func _draw() -> void:
 		var pitch: float = size.x / maxf(1.0, float(total))
+		var z: float = minf(1.0, pitch / PITCH * 1.1)      # 폰에서 눈금을 좁게 놓으면 점도 작아진다
 		for k in total:
 			var at: Vector2 = Vector2(pitch * (float(k) + 0.5), size.y * 0.5)
 			var col: Color = UiKit.SOFT if k < ext_start else UiKit.RIVAL.lerp(UiKit.SOFT, 0.24)
 			var out: float = _out(k)
 			var big: float = 1.0 + (1.0 - out) * 2.4
 			if out > 0.0 and out < 1.0:
-				draw_circle(at, 4.0 + 16.0 * out, Color(UiKit.RIVAL.r, UiKit.RIVAL.g, UiKit.RIVAL.b, 0.42 * (1.0 - out)), true, -1.0, true)
+				draw_circle(at, (4.0 + 16.0 * out) * z, Color(UiKit.RIVAL.r, UiKit.RIVAL.g, UiKit.RIVAL.b, 0.42 * (1.0 - out)), true, -1.0, true)
 			if k == cur:
-				draw_circle(at, 6.4, tone, true, -1.0, true)
-				draw_circle(at, 2.6, UiKit.INK, true, -1.0, true)
+				draw_circle(at, 6.4 * z, tone, true, -1.0, true)
+				draw_circle(at, 2.6 * z, UiKit.INK, true, -1.0, true)
 			elif k < cur:
-				draw_circle(at, 4.4, col, true, -1.0, true)
+				draw_circle(at, 4.4 * z, col, true, -1.0, true)
 			elif out > 0.0:
-				draw_arc(at, 3.8 * big, 0.0, TAU, 24, col, 2.4, true)
+				draw_arc(at, 3.8 * big * z, 0.0, TAU, 24, col, 2.4 * z, true)
