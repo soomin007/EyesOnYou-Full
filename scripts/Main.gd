@@ -19,6 +19,9 @@ func _ready() -> void:
 	if Trial.asked():         # 어두운 방 시험판
 		Trial.begin(get_tree())
 		return
+	if DecoyTrial.wanted():   # 보스를 꾀는 시험판
+		DecoyTrial.open(get_tree())
+		return
 	SceneRouter.go(get_tree(), SceneRouter.TITLE)
 
 # 마우스 좌/우 클릭을 attack/skill의 기본 이벤트로 보강(이미 있으면 그대로). load_settings 뒤에 호출 ·

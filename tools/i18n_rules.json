@@ -3,6 +3,8 @@
   "TexSample.gd",
   "Trial.gd",
   "StageNight.gd",
+  "DecoyTrial.gd",
+  "DecoyStage.gd",
   "NightAlarm.gd",
   "PlaygroundOverlay.gd",
   "PosterCanvas.gd",
