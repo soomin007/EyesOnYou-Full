@@ -360,6 +360,7 @@ func radiator(x0: float, x1: float, y0: float, y1: float, z1: float, z0: float, 
 	for i in n + 1:
 		var x: float = lerpf(x0 + 0.9, x1 - 0.9, float(i) / float(n))
 		k.block(Vector3(x - 0.9, y0 + 1.0, z0), Vector3(x + 0.9, y1 - 1.0, z1 - d.randf_range(0.0, 1.0)), Kit.M.PAINT, {"tint": tint * d.randf_range(0.82, 1.08), "wear": 0.35, "r": 0.8, "b": Vector4(0.8, 0.0, 0.0, 0.0)})
+	k.block(Vector3(x0, y0 - 0.6, z0), Vector3(x1, y0 + 1.6, z1 + 0.4), Kit.M.PAINT, {"tint": tint * 0.34, "wear": 0.0, "r": 0.5, "b": Vector4(0.4, 0.0, 0.0, 1.0)})      # 핀의 윗변을 덮는 어두운 빗물막이. 덮지 않으면 카메라가 비켜섰을 때 앞뒤로 뻗은 가는 윗변이 이어진 줄이 아니라 자글거리는 점으로 보인다
 	k.close()
 	if not o.has("legs"):
 		return
