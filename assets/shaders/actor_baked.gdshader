@@ -37,6 +37,7 @@ uniform float gild = 0.0;
 uniform vec4 solid = vec4(0.0);
 uniform float fade = 1.0;
 uniform float flash_gain = 1.0;
+uniform vec2 slot = vec2(-1000000.0, 1000000.0);   // 벽의 구멍으로 보이는 가로의 자리(월드). 그 밖은 벽에 가린다
 uniform float glitch = 0.0;
 uniform float weave = 0.0;
 uniform float tall = 56.0;
@@ -404,5 +405,5 @@ void fragment() {
 		float w = weave * 0.62;
 		o *= smoothstep(w - 0.10, w + 0.10, abs(fract(v_p.y / 3.2 - TIME * 0.35) - 0.5) * 2.0);
 	}
-	COLOR = o;
+	COLOR = o * step(slot.x, v_w.x) * step(v_w.x, slot.y);
 }

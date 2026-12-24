@@ -9,8 +9,11 @@ extends Node
 # 비우면 aim 과 wall 을 뺀 전부를 찍는다.
 # 놀이의 계산은 그림과 상관없으므로 자세 코드를 고친 앞뒤의 영상이 프레임마다 짝이 맞는다. 나란히 놓고 견준다.
 # FILM_ROOM(방:번호), FILM_ZOOM(배율, 기본 2), FILM_CLIP=<시작>,<끝> 도 줄 수 있다.
+# exit(달려서 출구로), exit_back(오른쪽에서), exit_drop(뛰어들어), hide(대피 칸에 숨기)는 게임의 카메라 그대로 그 둘레만 오려 찍는다.
+# 문 안과 칸 안의 원근은 카메라의 자리에 따라 달라지므로 카메라를 따로 두지 않는다. 방을 여럿 주려면 FILM_ROOM 에 쉼표로 잇는다.
 
 const Gait = preload("res://tools/GaitSheet.gd")
+const Lesson = preload("res://scripts/Tutorial.gd")
 const SEED: int = 20261223
 const KEYS: Dictionary = {
 	40: ["+move_right"], 150: ["-move_right"],                                   # 출발과 멈춤
@@ -57,14 +60,21 @@ func _ready() -> void:
 
 func _run() -> void:
 	var ask: String = OS.get_environment("FILM_JOB")
+	if ask.begins_with("exit") or ask.begins_with("hide"):
+		for one in OS.get_environment("FILM_ROOM").split(","):
+			for id in ask.split(","):
+				await _in_place(id, str(one).split(":"))
+		print("[FILM] DONE")
+		get_tree().quit()
+		return
 	for id in (["agent"] + FOES.keys() if ask == "" else Array(ask.split(","))):
 		DirAccess.make_dir_recursive_absolute("%s/%s" % [_out, id])
 		await _film(str(id))
 	print("[FILM] DONE")
 	get_tree().quit()
 
-func _film(id: String) -> void:
-	var room: PackedStringArray = (OS.get_environment("FILM_ROOM") if OS.get_environment("FILM_ROOM") != "" else "route_freight_lift:0").split(":")
+# 방 하나를 열고 적을 치운다.
+func _open(room: PackedStringArray) -> Node:
 	GameState.start_main_game()
 	GameState.player_level = 99
 	GameState.seen_enemies = BestiaryData.all_ids()
@@ -89,6 +99,74 @@ func _film(id: String) -> void:
 	for c in stage.get_children():
 		if c is CanvasLayer:
 			(c as CanvasLayer).visible = false
+	return stage
+
+# 튜토리얼의 마지막 단계를 연다.
+func _lesson() -> Lesson:
+	seed(SEED)
+	var t := (load("res://scenes/tutorial.tscn") as PackedScene).instantiate() as Lesson
+	add_child(t)
+	await _ticks(20)
+	t.step = Lesson.Step.DONE
+	t._open_gate()
+	for c in t.get_children():
+		if c is CanvasLayer:
+			(c as CanvasLayer).visible = false
+	return t
+
+# 출구로 나가거나 대피 칸에 숨는 것을 게임의 카메라로 찍는다. 방 이름이 tutorial 이면 튜토리얼의 출구를 찍는다.
+func _in_place(id: String, room: PackedStringArray) -> void:
+	var lesson: bool = room[0] == "tutorial"
+	var stage: Node = await _lesson() if lesson else await _open(room)
+	GameState.bot_headless = true           # 다음 방으로 넘어가지 않는다
+	var hero := get_tree().get_first_node_in_group("player") as Player
+	hero.clear_protect = true
+	var at: Vector2 = (stage as Lesson).goal.global_position if lesson else stage.get("_goal_pos") as Vector2
+	var ground: float = Lesson.GROUND_Y if lesson else float(stage.get("GROUND_Y"))
+	var foot: float = ground if lesson else at.y + StageClear.door_foot(stage.get("_map_data"), at)
+	var n: int = 56 if lesson else 66
+	var keys: Dictionary = {}
+	if id == "hide":
+		var bays: Array = (stage.get("_map_data") as Dictionary).get("cover_niches", [])
+		at.x = float(bays[int(room[2]) if room.size() > 2 else 0])
+		foot = ground
+		n = 130
+		_seat(hero, Vector2(at.x - 150.0, foot))
+		keys = {4: ["+move_right"], 38: ["-move_right"], 46: ["+move_down"], 92: ["-move_down"], 104: ["+move_right"]}
+	elif id == "exit_back":
+		_seat(hero, Vector2(at.x + 110.0, foot))
+		keys = {4: ["+move_left"]}
+	elif id == "exit_drop":
+		_seat(hero, Vector2(at.x - 130.0, foot))
+		keys = {4: ["+move_right", "+jump"], 26: ["-jump"]}
+	else:
+		_seat(hero, Vector2(at.x - 150.0, foot))
+		keys = {4: ["+move_right"]}
+	await _ticks(70)
+	var dir: String = "%s/%s_%s" % [_out, id, "_".join(room)]
+	DirAccess.make_dir_recursive_absolute(dir)
+	for f in n:
+		for k in keys.get(f, []):
+			if str(k).begins_with("+"):
+				Input.action_press(str(k).substr(1))
+			else:
+				Input.action_release(str(k).substr(1))
+		await _ticks(1)
+		await RenderingServer.frame_post_draw
+		var to: Transform2D = get_viewport().get_canvas_transform()
+		var mid: Vector2 = to * Vector2(at.x, foot)
+		var img: Image = get_viewport().get_texture().get_image()
+		var wide := Vector2(200.0, 190.0) * to.get_scale().x
+		var box := Rect2i(Vector2i(mid - Vector2(wide.x, wide.y)), Vector2i(Vector2(wide.x * 2.0, wide.y + 40.0 * to.get_scale().x)))
+		img.get_region(box.intersection(Rect2i(Vector2i.ZERO, img.get_size()))).save_jpg("%s/%05d.jpg" % [dir, f], 0.94)
+	for k in ["move_left", "move_right", "jump", "move_down"]:
+		Input.action_release(k)
+	stage.queue_free()
+	await _ticks(3)
+
+func _film(id: String) -> void:
+	var room: PackedStringArray = (OS.get_environment("FILM_ROOM") if OS.get_environment("FILM_ROOM") != "" else "route_freight_lift:0").split(":")
+	var stage: Node = await _open(room)
 	var hero := get_tree().get_first_node_in_group("player") as Node2D
 	hero.set("clear_protect", true)
 	var floor_y: float = float(stage.get("GROUND_Y"))

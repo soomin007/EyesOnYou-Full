@@ -61,7 +61,9 @@ static var _to_warm: Array = ["patrol", "sniper", "drone", "bomber", "shield", "
 var _glide_pose: Stance = Stance.new()
 var _throw_pose: Stance = Stance.new()
 var _dash_pose: Stance = Stance.new()
-var _hide_pose: Stance = Stance.new()
+var _hide_pose: Stance = Stance.new()        # 몸을 낮춘 자세. 스킬을 보여 주는 장면이 쓴다
+var _bay_pose: Stance = Stance.new()         # 대피 칸의 뒷벽 앞에 선 자세
+var _bay: float = 0.0
 var _fire_pose: Stance = Stance.new()
 var _tuck_pose: Stance = Stance.new()
 
@@ -98,6 +100,16 @@ func _init() -> void:
 	_hide_pose.ba = 0.55
 	_hide_pose.gun = Vector2(4.5, 6.5)
 	_hide_pose.ga = 0.75
+	# 두 발을 모으고 몸을 세워 벽 앞에 붙어 선다. 총은 총구를 위로 하여 가슴 앞에 세워 든다. 앞으로 뻗으면 칸 밖으로 나간 것처럼 보인다.
+	_bay_pose.hip = Vector2(-0.4, -25.3)
+	_bay_pose.lean = -0.05
+	_bay_pose.head = 0.02
+	_bay_pose.ff = Vector2(3.4, 0.0)
+	_bay_pose.bf = Vector2(-3.6, 0.0)
+	_bay_pose.ba = 0.06
+	_bay_pose.gun = Vector2(5.2, 7.6)
+	_bay_pose.ga = -1.36
+	_bay_pose.off = Vector2(5.0, 3.0)
 	_glide_pose.hip = Vector2(-2.0, -25.5)
 	_glide_pose.lean = 0.42
 	_glide_pose.head = -0.20
@@ -639,6 +651,11 @@ func _pose(dt: float) -> void:
 		st.hip.y += 4.4 * _low * off_floor
 	st.toward(_dash_pose, _dash)
 	st.toward(_hide_pose, _hide)
+	if _bay > 0.0:
+		st.toward(_bay_pose, smoothstep(0.0, 1.0, _bay))
+		# 칸으로 드나드는 동안에는 한 발씩 떼어 옮긴다
+		st.ff.y -= 5.0 * maxf(0.0, sin(TAU * minf(_bay * 1.1, 0.5)))
+		st.bf.y -= 5.0 * maxf(0.0, sin(TAU * clampf(_bay * 1.1 - 0.5, 0.0, 0.5)))
 	if _windup > 0.0 or _throw > 0.0:
 		# 당겼다가 놓으면 팔이 앞으로 넘어간다. 다리는 하던 대로 둔다.
 		var swing: float = 1.0 - _throw
@@ -851,6 +868,7 @@ func _read_states(dt: float, v: Vector2, ground: bool) -> void:
 	_air = ease_to(_air, 0.0 if ground else 1.0, 26.0 if ground else 18.0, dt)
 	_dash = ease_to(_dash, 1.0 if f("dash_timer") > 0.0 else 0.0, 30.0 if f("dash_timer") > 0.0 else 14.0, dt)
 	_hide = clampf(f("_hide_k"), 0.0, 1.0)
+	_bay = clampf(f("_bay_k"), 0.0, 1.0)
 	var cd: float = f("attack_cd")
 	if cd > _cd + 0.02:
 		_kick = 1.0

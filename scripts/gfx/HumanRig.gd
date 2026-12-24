@@ -192,6 +192,7 @@ var butt: Vector2 = Vector2(-8.8, -0.8)     # 총에서 어깨에 닿는 개머�
 var sight: Vector2 = Vector2(-3.0, -4.6)    # 총에서 눈이 오는 자리. 조준경 바로 뒤다
 var _stand: float = 1.0             # 땅을 딛고 있는 정도. 발밑 그늘의 크기다
 var _ground: float = 0.0            # 마지막으로 딛은 바닥의 높이(월드). 뛰어오르면 그늘은 바닥에 남아 사라진다
+var climb: float = 0.0              # 문 안의 계단을 오른 높이(ExitWalk). 층계에는 넓은 그늘이 깔릴 바닥이 없다
 var _g: Stance = Stance.new()       # 땅에 있을 때
 var _a: Stance = Stance.new()       # 섞을 다른 자세
 
@@ -828,7 +829,7 @@ func solve() -> void:
 		# 발밑 그늘. 두 발 가운데에 깔리고 발이 뜨면 작아져 사라진다.
 		var low: float = minf(st.hip.x, minf(fr.x, bk.x))
 		var far: float = maxf(st.hip.x, maxf(fr.x, bk.x))
-		put(SHADE, Vector2((low + far) * 0.5 + 1.0, clampf(_ground - global_position.y, 0.0, 60.0)), 0.0, _stand * (0.62 + (far - low) / 44.0))
+		put(SHADE, Vector2((low + far) * 0.5 + 1.0, clampf(_ground - global_position.y, 0.0, 60.0)), 0.0, _stand * (0.62 + (far - low) / 44.0) * clampf(1.0 - climb / 12.0, 0.0, 1.0))
 		if stairs != null and _uphill != 0.0:
 			# 층계에는 넓은 그늘이 깔릴 바닥이 없다. 낮은 쪽 발 밑에만 작게 깐다.
 			put(SHADE, st.ff if st.ff.y > st.bf.y else st.bf, 0.0, _stand * 0.45)

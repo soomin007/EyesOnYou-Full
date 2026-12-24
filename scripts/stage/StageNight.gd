@@ -610,6 +610,7 @@ func _step_acts(p: Player) -> void:
 # 출구에 닿았다.
 func finish() -> void:
 	(host.player as Player).clear_protect = true
+	host.stage_clear._walk_out()
 	if Trial.live != null:
 		Trial.live.done(falls)
 

@@ -88,6 +88,7 @@ static var stay: bool = false          # 쓰러진 몸이 사라지지 않고 �
 var _hp: float = INF
 var _sight: Color = Color(0.0, 0.0, 0.0, 0.0)          # VEIL 이 지금 긋고 있는 윤곽의 색
 var _sight_how: Vector4 = Vector4(1.0, 0.0, 1.5, 0.0)
+var _slot: Vector2 = Vector2(-1000000.0, 1000000.0)
 var _spring_a: float = 0.0
 var _spring_v: float = 0.0
 
@@ -242,6 +243,12 @@ func veil_line(col: Color, drawn: float = 1.0, broken: float = 0.0, thick: float
 		_sight_how = how
 		mat.set_shader_parameter("veil_how", how)
 	return true
+
+# 벽의 구멍으로 보이는 가로의 자리. 그 밖은 벽에 가려 그리지 않는다(문 안으로 들어가는 요원).
+func show_through(gap: Vector2) -> void:
+	if gap != _slot:
+		_slot = gap
+		mat.set_shader_parameter("slot", gap)
 
 func flush() -> void:
 	mat.set_shader_parameter("bones", bones)
