@@ -1,13 +1,12 @@
 extends Control
 
-# 경로 지도. 시설을 옆에서 자른 단면 위에 이번에 고를 수 있는 방만 불이 켜진다.
-#   방(MapPieces.Spot)  원 테두리 색 = 위험도, 원 안의 도형 = 보상 종류, 이름 옆 별 = VEIL 추천, 물음표 = 정체를 숨긴 추천
-#   오른쪽 판            지금 가리키는 방의 설명, 위험과 보상, 적, 권장 스킬, VEIL 의 말
-#   아래 줄(Strip)       지나온 단계와 남은 단계
+# 경로 지도. 이번에 갈 수 있는 길을 카드로 나란히 세우고, 그 위에 시설을 옆에서 자른 단면을 놓는다.
+#   늘 보이는 것        후보마다 이름과 위험과 보상, 누가 권하는 길인지. 카드(MapPieces.choice)에 낱말로 적는다
+#   가리킬 때 보이는 것   그 방의 설명과 적, VEIL 의 말, 고르면 신뢰가 오르는지 내리는지. 오른쪽에 한 방의 것만 적는다
+#   단면               후보의 방에만 불이 켜지고, 가리킨 방까지 가는 길 하나만 그린다. 갈 수 없는 방은 윤곽만 남는다
+# 카드의 차례는 방이 단면에 놓인 왼쪽부터의 차례다. 카드 대신 단면의 방을 눌러도 된다.
 # 그림은 RouteMapArt 와 MapRooms 가 맡는다. 화면 크기가 바뀌면 _layout 이 전부 다시 놓는다.
 
-const PANEL_W: float = 360.0
-const SPOT_R: float = 24.0
 
 var pool: Array = []
 var recommended_id: String = ""
@@ -51,17 +50,21 @@ func _setup_rival_lure() -> void:
 				and GameState.rival_lure_followed_total * 3 <= GameState.rival_lure_shown_total:
 			rival_rec_line = "이번에는 거짓말이 아닙니다. 정말입니다."
 var hovered_idx: int = 0
-var buttons: Array = []
+var buttons: Array = []              # 후보 카드. pool 과 차례가 같다
+var spots: Array = []                # 단면에서 불이 켜진 방. 이것도 pool 과 차례가 같다
 var art: RouteMapArt = null
 var page: Control = null
-var lines: MapPieces.Lines = null
+var way: MapPieces.Way = null
 var strip: MapPieces.Strip = null
 var detail: VBoxContainer = null
 var panel: PanelContainer = null
-var _pad: Vector2 = Vector2.ZERO     # 설명 판의 안쪽 여백
+var _pad: Vector2 = Vector2.ZERO     # 설명 자리의 안쪽 여백
+var _lead: Control = null            # 방의 설명과 VEIL 의 창 사이
+var _talls: Dictionary = {}          # 글자와 틈마다, 후보 가운데 가장 긴 설명의 높이
+var _ways: Array = []                # 방마다 지금 자리에서 가는 길(PackedVector2Array)
+var _stage_l: Label = null
 var _hint: UiHint = null
 var _hint_tw: Tween = null
-var _legend: Control = null          # 안내 왼쪽의 기호 설명
 var _settle: SceneTreeTimer = null   # 지도가 뜬 뒤의 1초. 그동안에는 키로도 패드로도 고르지 않는다
 # 막4 첫 진입에서 숨어 있던 단계가 드러나는 연출을 이번에 한 번 튼다.
 var _reveal: bool = false
@@ -129,7 +132,7 @@ func _exit_id() -> String:
 	return "route_escape_extract"
 
 func _tight() -> bool:
-	return size.y < 600.0
+	return size.y < 600.0 or size.x < 1100.0
 
 # ── 배치 ──────────────────────────────────────────────────
 
@@ -148,270 +151,200 @@ func _layout() -> void:
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(page)
 	move_child(page, art.get_index() + 1)
-	var pw: float = PANEL_W if not _tight() else 316.0
-	var room: float = size.x - pw - 16.0
-	art.fit_width(room / art.zoom())
-	_build_header(room)
+	var tight: bool = _tight()
+	var pad: float = 28.0 if not tight else 16.0
+	var w: float = size.x - pad * 2.0
+	var top: float = 74.0 if not tight else 46.0
+	var gutter: float = 30.0 if not tight else 20.0
+	var card: float = 122.0 if not tight else 88.0
+	var row_y: float = size.y - card - (12.0 if OrientationGuard.is_touch_device() else 42.0)
+	var low: float = row_y - (18.0 if not tight else 12.0)
+	# 단면은 남는 높이를 다 쓰되 오른쪽에 설명을 적을 폭을 남긴다.
+	var map_w: float = minf((low - top) * RouteMapArt.ZONE.x / RouteMapArt.ZONE.y, w - gutter - (400.0 if not tight else 330.0))
+	art.fit_in(Rect2(pad, top, map_w, low - top))
+	_build_header(Vector2(pad, 14.0 if not tight else 8.0), map_w)
 	_build_map()
-	_build_foot(room)
-	_build_panel(pw)
+	_build_cards(Rect2(pad, row_y, w, card))
+	_build_hint(Rect2(pad, size.y - 34.0, w, 24.0))
+	var y: float = 22.0 if not tight else 10.0
+	_build_panel(Rect2(pad + map_w + gutter, y, w - map_w - gutter, low - y))
 	_refresh()
 	if had_focus:
 		UiKit.focus_soon(buttons[hovered_idx] as Button)
 
-func _build_header(room: float) -> void:
+func _build_header(at: Vector2, room: float) -> void:
 	var tight: bool = _tight()
-	var v: VBoxContainer = UiKit.column(UiKit.S1)
-	v.position = Vector2(28.0 if not tight else 18.0, 16.0 if not tight else 8.0)
-	page.add_child(v)
 	var top: HBoxContainer = UiKit.row(UiKit.S4)
-	v.add_child(top)
-	var title: Label = UiKit.label("루트 선택", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1)
-	top.add_child(title)
-	# 표시용 총계(displayed_total_stages), 막1~3 동안 "9"로 보여 막4/5 확장을 숨긴다(반전 공개).
-	var stage: Label = UiKit.label("STAGE %d / %d" % [GameState.current_stage + 1, GameState.displayed_total_stages()], UiKit.BODY if not tight else UiKit.NOTE, UiKit.SOFT, 1)
-	stage.size_flags_vertical = Control.SIZE_SHRINK_END
-	stage.custom_minimum_size.y = 31.0 if not tight else 23.0
-	top.add_child(stage)
-	# 게이지 = 추천 수용률(엔딩 신뢰 축과 동일 지표, 2026-08-14 통일)이라 문구도 오르내림을 그대로 말한다.
-	var trust: HBoxContainer = UiKit.row(UiKit.S2 + 2)
-	v.add_child(trust)
-	var tone: Color = GameState.veil_tone_color()
-	var fs: int = UiKit.read_size(tight)
-	trust.add_child(UiKit.label("VEIL 신뢰", fs, tone, 1))
-	trust.add_child(UiMark.gauge("trust", GameState.veil_trust_gauge_dots().count("●"), 5, fs - 2.0, tone))
-	var note: Label = UiKit.label("추천한 길로 가면 오르고, 다른 길로 가면 내려갑니다. 결말도 달라집니다.", fs, UiKit.SOFT)
-	trust.add_child(note)
-	UiKit.fit(trust, room - 40.0)
+	top.position = at
+	page.add_child(top)
+	top.add_child(UiKit.label("루트 선택", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1))
+	_stage_l = UiKit.label("", UiKit.BODY if not tight else UiKit.NOTE, UiKit.SOFT, 1)
+	_stage_l.size_flags_vertical = Control.SIZE_SHRINK_END
+	_stage_l.custom_minimum_size.y = 31.0 if not tight else 23.0
+	top.add_child(_stage_l)
+	strip = MapPieces.Strip.new()
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# 반전 공개(사용자 제안 2026-08-10), 막1~3 동안은 총수도 눈금도 막3 끝(9단계)까지만 보인다. 막4 진입부터 확장 구간이 드러난다.
+	strip.total = GameState.displayed_total_stages()
+	strip.cur = GameState.current_stage
+	strip.tone = GameState.veil_tone_color()
+	if not GameState.story_mode:
+		strip.ext_start = GameState.stages_through_act3()
+	strip.custom_minimum_size = Vector2(float(strip.total) * MapPieces.Strip.PITCH, 14.0)
+	var seat := MarginContainer.new()                 # 눈금을 글자의 가운데 높이에 맞춘다
+	seat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	seat.size_flags_vertical = Control.SIZE_SHRINK_END
+	seat.add_theme_constant_override("margin_bottom", 12 if not tight else 8)
+	seat.add_child(strip)
+	top.add_child(seat)
+	if _reveal:
+		_reveal = false
+		strip.fade = 0.0
+		for n in range(strip.ext_start, strip.total + 1):      # 총수가 올라가는 동안 눈금이 옆으로 튀지 않게 가장 넓은 폭을 잡아 둔다
+			_stage_l.custom_minimum_size.x = maxf(_stage_l.custom_minimum_size.x, UiKit.font(1).get_string_size("STAGE %d / %d" % [strip.cur + 1, n],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, _stage_l.get_theme_font_size("font_size")).x)
+		var tw: Tween = strip.create_tween()
+		tw.tween_method(_fade_strip, 0.0, 1.0, 1.7).set_delay(0.6)
+	_fade_strip(strip.fade)
+	UiKit.fit(top, room, UiKit.NOTE)
+
+# 숨어 있던 칸이 하나씩 튀어나오고, 단계의 총수도 그만큼씩 올라간다.
+func _fade_strip(v: float) -> void:
+	if strip == null or not is_instance_valid(strip):
+		return
+	strip.fade = v
+	strip.queue_redraw()
+	_stage_l.text = "STAGE %d / %d" % [GameState.current_stage + 1, strip.shown()]
 
 func _build_map() -> void:
-	lines = MapPieces.Lines.new()
-	lines.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	page.add_child(lines)
 	var tight: bool = _tight()
-	var fs: int = UiKit.BODY if not tight else UiKit.NOTE
-	var r: float = SPOT_R * art.zoom()
-	# 지나온 방에는 이름만 남긴다.
-	var last: Vector2 = Vector2.ZERO
-	var walked: PackedVector2Array = PackedVector2Array()
-	var tags: Array = []
 	for id in GameState.route_history:
-		var rid: String = str(id)
-		if MapRooms.zone_of(rid) != art.zone or not MapRooms.PLACES.has(rid):
-			continue
-		var box: Rect2 = art.rect_on_screen(rid)
-		art.light(rid, "past", 0.0)
-		last = Vector2(box.position.x + r + 10.0, box.end.y - r - 10.0)
-		walked.append(last)
-		var l: Label = UiKit.ground(UiKit.label(UiKit.plain(RouteData.name_for_id(rid)), UiKit.NOTE, UiKit.SOFT), 6, 0.9)
-		page.add_child(l)
-		l.reset_size()
-		tags.append([l, last])
-	var start: Vector2 = art.at([Vector2(-6.0, 226.0), Vector2(-4.0, 226.0), Vector2(0.0, 176.0), Vector2(197.0, 2.0)][art.zone])
-	if walked.is_empty():
-		last = start
-	else:
-		walked.insert(0, start)
-	lines.past = walked
-	lines.here = last
-	lines.tone = GameState.veil_tone_color()
-	buttons.clear()
+		if MapRooms.zone_of(str(id)) == art.zone:
+			art.light(str(id), "past", 0.0)
+	way = MapPieces.Way.new()
+	way.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	way.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	way.tone = GameState.veil_tone_color()
+	page.add_child(way)
+	var sign_at: Rect2 = _sign_here()
+	spots.clear()
+	_ways.clear()
 	for i in pool.size():
 		var route: Dictionary = pool[i]
 		var id: String = str(route.get("id", ""))
-		var b := MapPieces.Spot.new()
 		var box: Rect2 = art.rect_on_screen(id)
+		var b := MapPieces.Spot.new()
 		b.position = box.position.round()
 		b.size = box.size.round()
-		var hidden: bool = bool(route.get("hidden", false))
-		var marks: Array = []
+		b.setup(UiKit.plain(str(route.get("name", "?"))), UiKit.read_size(tight))
+		b.pressed.connect(_on_button_pressed.bind(i))
+		b.mouse_entered.connect(_on_room.bind(i))
+		page.add_child(b)
+		spots.append(b)
+		_ways.append(_way_to(id, sign_at))
+		art.light(id, "open", 0.0)
+
+# 지금 선 자리에 이름을 적고, 글이 차지한 네모(구역 좌표)를 돌려준다. 길은 그 네모를 비켜 간다. 적을 틈이 없으면 적지 않는다.
+func _sign_here() -> Rect2:
+	var here: Rect2 = _here()
+	var l: Label = UiKit.ground(UiKit.label("현재 위치", UiKit.NOTE, UiKit.SOFT), 6, 0.9)
+	page.add_child(l)
+	l.reset_size()
+	if here.size.x > 0.0:
+		# 방 가운데의 표시에서 길은 가로나 세로로만 나가므로, 오른쪽 아래에 적으면 어느 쪽으로 가든 글과 겹치지 않는다.
+		l.position = (art.at(here.get_center()) + Vector2(9.0, 5.0)).round()
+		l.visible = l.position.x + l.size.x <= art.at(here.end).x + 6.0
+		return Rect2()
+	# 구역에 막 들어선 어귀에는 방이 없다. 옆의 틈에 적고, 틈으로 길이 지나가야 하는 구역에서는 그 길 위에 적는다.
+	var by: Vector2 = Vector2(15.0, -l.size.y * 0.5) if art.zone != 2 else Vector2(4.0, -l.size.y - 5.0)
+	l.position = (art.at(MapPieces.Way.DOORS[art.zone]) + by).round()
+	var took := Rect2((l.position + Vector2(0.0, 3.0) - art.at(Vector2.ZERO)) / art.unit(), (l.size - Vector2(0.0, 6.0)) / art.unit())
+	for r in _walls():
+		if took.intersects(r as Rect2):
+			l.visible = false
+			return Rect2()
+	return took
+
+# 지금 선 방(구역 좌표). 이 구역에 막 들어섰으면 크기가 0 이다.
+func _here() -> Rect2:
+	var id: String = str(GameState.route_history.back()) if not GameState.route_history.is_empty() else ""
+	return MapRooms.rect_of(id) if MapRooms.PLACES.has(id) and MapRooms.zone_of(id) == art.zone else Rect2()
+
+# 길이 지나갈 수 없는 자리. 이 구역의 방 전부와 빈 설비실이다.
+func _walls() -> Array:
+	var out: Array = RouteMapArt.IDLE.get(art.zone, []).duplicate()
+	for q in MapRooms.PLACES:
+		var rid: String = q
+		if MapRooms.zone_of(rid) == art.zone and (not rid.begins_with("route_escape") or rid == _exit_id()):
+			out.append(MapRooms.rect_of(rid))
+	return out
+
+func _way_to(id: String, sign_at: Rect2) -> PackedVector2Array:
+	var walls: Array = _walls()
+	if sign_at.size.x > 0.0:
+		walls.append(sign_at)
+	var goal: Rect2 = MapRooms.rect_of(id if id != _guest_id() else str(MapRooms.GUEST_SEAT[art.zone]))
+	var out: PackedVector2Array = PackedVector2Array()
+	for p in MapPieces.Way.find(walls, _here(), MapPieces.Way.DOORS[art.zone], goal):
+		out.append(art.at(p))
+	return out
+
+# 후보 카드. 지도와 설명을 합친 폭을 똑같이 나눠 갖는다.
+func _build_cards(at: Rect2) -> void:
+	var tight: bool = _tight()
+	var gap: float = 16.0 if not tight else 10.0
+	var n: int = pool.size()
+	var w: float = floorf((at.size.x - gap * float(n - 1)) / float(maxi(1, n)))
+	var order: Array = range(n)
+	order.sort_custom(func(a: int, b: int) -> bool:
+		var p: Vector2 = (spots[a] as Control).position
+		var q: Vector2 = (spots[b] as Control).position
+		return p.x < q.x if absf(p.x - q.x) > 1.0 else p.y < q.y)
+	buttons.clear()
+	buttons.resize(n)
+	var x: float = at.position.x
+	var ring: Array = []
+	for k in order:
+		var i: int = k
+		var route: Dictionary = pool[i]
+		var id: String = str(route.get("id", ""))
 		# ★는 진짜 추천(사유 있음)일 때만, 단일 후보(배타) 스테이지의 유일한 카드에 ★가 붙으면
 		# "고를 게 없는데 추천"이라는 모순(수용률 집계 제외와 같은 기준, 2026-08-14).
-		if id == recommended_id and recommended_reason != "":
-			marks.append(["star", UiKit.VEIL])
-		if id == rival_rec_id and rival_rec_id != "":
-			marks.append(["unknown", UiKit.RIVAL])   # §4 상충 추천, 정체 불명의 별도 표
-		b.setup(UiKit.plain(str(route.get("name", "?"))), 0 if hidden else int(route.get("risk", 0)),
-			"unknown" if hidden else _reward_mark(str(route.get("reward_type", ""))), fs, r, marks,
-			"도전" if bool(route.get("challenge", false)) else "")
+		var b: Button = MapPieces.choice(route, id == recommended_id and recommended_reason != "", id == rival_rec_id and rival_rec_id != "", Vector2(w, at.size.y), tight)
+		b.position = Vector2(x, at.position.y).round()
+		x += w + gap
 		b.pressed.connect(_on_button_pressed.bind(i))
 		b.focus_entered.connect(_on_focus.bind(i))
 		b.mouse_entered.connect(_on_focus.bind(i))
 		UiKit.hover_focus(b, GameState.INPUT_LOCKOUT_DURATION)
 		page.add_child(b)
-		buttons.append(b)
-		art.light(id, "open", 0.0)
-	_draw_ways(last)
-	for t in tags:
-		_seat_tag(t[0], t[1])
-	_wire_focus()
+		MapPieces.settle(b)
+		buttons[i] = b
+		ring.append(b)
+	UiKit.ring_focus(ring, false)
+	UiKit.ring_focus(ring)               # 위아래 화살표를 눌러도 옆 카드로 간다
 
-# 지나온 방의 이름은 길과 겹치지 않는 쪽에 앉힌다.
-func _seat_tag(l: Label, at: Vector2) -> void:
-	var best: Vector2 = at
-	var best_hits: int = 9999
-	for off in [Vector2(12.0, -l.size.y - 4.0), Vector2(12.0, 4.0), Vector2(14.0, -l.size.y * 0.5), Vector2(-l.size.x * 0.5, -l.size.y - 12.0), Vector2(-l.size.x * 0.5, 12.0)]:
-		var pos: Vector2 = at + (off as Vector2)
-		var box: Rect2 = Rect2(pos, l.size).grow(2.0)
-		var hits: int = 0 if pos.x > 4.0 else 40
-		for w in lines.ways:
-			for q in (w["pts"] as PackedVector2Array):
-				hits += 1 if box.has_point(q) else 0
-		for k in range(0, lines.past.size() - 1):
-			for j in 25:
-				hits += 1 if box.has_point(lines.past[k].lerp(lines.past[k + 1], j / 24.0)) else 0
-		if hits < best_hits:
-			best_hits = hits
-			best = pos
-	l.position = best.round()
-
-func _reward_mark(t: String) -> String:
-	return str({"xp": "xp", "record": "heal", "recon": "recon"}.get(t, "exit"))
-
-# 지금 자리에서 방마다 길을 하나씩 긋는다. 한 점에서 나온 곧은 선은 서로 만나지 않는다.
-# 다른 후보의 방을 가로지르면 옆으로 휘어 비켜 간다.
-func _draw_ways(from: Vector2) -> void:
-	var ways: Array = []
-	for i in buttons.size():
-		var to: Vector2 = (buttons[i] as MapPieces.Spot).port()
-		var best: PackedVector2Array = PackedVector2Array()
-		var best_cost: float = INF
-		for bend in [0.0, 46.0, -46.0, 92.0, -92.0, 150.0, -150.0]:
-			var pts: PackedVector2Array = _bow(from, to, float(bend) * art.unit())
-			var cost: float = absf(float(bend)) * 0.02
-			for k in buttons.size():
-				if k == i:
-					continue
-				var o: Button = buttons[k]
-				var box: Rect2 = Rect2(o.position, o.size).grow(4.0)
-				for q in pts:
-					if box.has_point(q):
-						cost += 4.0
-			for w in ways:
-				if _crosses(pts, w["pts"]):
-					cost += 40.0
-			if cost < best_cost:
-				best_cost = cost
-				best = pts
-		ways.append({"pts": best, "on": false})
-	lines.ways = ways
-
-func _bow(a: Vector2, b: Vector2, bend: float) -> PackedVector2Array:
-	var pts: PackedVector2Array = PackedVector2Array()
-	var d: Vector2 = (b - a).normalized()
-	var c: Vector2 = (a + b) * 0.5 + d.orthogonal() * bend * 2.0
-	var end: Vector2 = b - (b - c).normalized() * (SPOT_R * art.zoom() + 3.0)
-	for k in 25:
-		var t: float = float(k) / 24.0
-		pts.append(a.lerp(c, t).lerp(c.lerp(end, t), t))
-	return pts
-
-func _crosses(a: PackedVector2Array, b: PackedVector2Array) -> bool:
-	for i in range(2, a.size() - 1):
-		for j in range(2, b.size() - 1):
-			if Geometry2D.segment_intersects_segment(a[i], a[i + 1], b[j], b[j + 1]) != null:
-				return true
-	return false
-
-# 좌우는 화면에 놓인 차례대로 돌고, 위아래는 가장 가까운 방으로 간다.
-func _wire_focus() -> void:
-	var order: Array = buttons.duplicate()
-	order.sort_custom(func(a: Button, b: Button) -> bool: return a.position.x + a.position.y * 0.01 < b.position.x + b.position.y * 0.01)
-	UiKit.ring_focus(order, false)
-	for b in buttons:
-		var me: Button = b
-		for up in [true, false]:
-			var best: Button = null
-			var best_d: float = INF
-			for o in buttons:
-				var other: Button = o
-				var d: Vector2 = other.get_rect().get_center() - me.get_rect().get_center()
-				if other == me or (d.y >= -4.0 if up else d.y <= 4.0):
-					continue
-				var far: float = absf(d.y) + absf(d.x) * 0.5
-				if far < best_d:
-					best_d = far
-					best = other
-			var path: NodePath = me.get_path_to(best) if best != null else NodePath(".")
-			if up:
-				me.focus_neighbor_top = path
-			else:
-				me.focus_neighbor_bottom = path
-
-func _build_foot(room: float) -> void:
-	var tight: bool = _tight()
-	var x: float = 20.0 if not tight else 12.0
-	strip = MapPieces.Strip.new()
-	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var total: int = GameState.effective_total_stages()
-	var shown: int = total
-	# 반전 공개(사용자 제안 2026-08-10), 막1~3 동안은 막3 끝(9단계)까지만 그린다. 막4 진입부터 확장 구간이 드러난다.
-	if not GameState.story_mode:
-		strip.ext_start = GameState.stages_through_act3()
-		if GameState.current_stage < strip.ext_start:
-			shown = mini(strip.ext_start, total)
-	for i in shown:
-		if i < GameState.current_stage:
-			strip.names.append(UiKit.plain(RouteData.name_for_id(str(GameState.route_history[i]))) if i < GameState.route_history.size() else "")
-		else:
-			strip.names.append("지금" if i == GameState.current_stage else "?")
-	strip.cur = GameState.current_stage
-	strip.tone = GameState.veil_tone_color()
-	var zig: bool = (room - x * 2.0) / maxf(1.0, shown) < 88.0
-	var h: float = 60.0 if zig else 36.0
-	var legend_y: float = size.y - (31.0 if not tight else 26.0)
-	strip.position = Vector2(x, legend_y - h - (6.0 if not tight else 0.0))
-	strip.size = Vector2(room - x * 2.0, h)
-	page.add_child(strip)
-	if _reveal:
-		_reveal = false
-		strip.fade = 0.0
-		var tw: Tween = strip.create_tween()
-		tw.tween_method(_fade_strip, 0.0, 1.0, 1.1).set_delay(0.55).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-	var leg: HBoxContainer = UiKit.row(UiKit.S4)
-	leg.position = Vector2(x + 8.0, legend_y)
-	page.add_child(leg)
-	_legend = leg
-	var a: HBoxContainer = UiKit.row(5)
-	for k in [1, 2, 3]:
-		a.add_child(UiMark.of("ring", 18.0, UiKit.RISK[k]))
-	a.add_child(UiKit.label("위험도 (높을수록 경험치를 더 받음)", UiKit.NOTE, UiKit.SOFT))
-	leg.add_child(a)
-	var b: HBoxContainer = UiKit.row(5)
-	for k in ["xp", "heal", "recon"]:
-		b.add_child(UiMark.of(str(k), 14.0, UiKit.TEXT))
-	b.add_child(UiKit.label("보상 종류", UiKit.NOTE, UiKit.SOFT))
-	leg.add_child(b)
-	var c: HBoxContainer = UiKit.row(5)
-	c.add_child(UiMark.of("unknown", 15.0, UiKit.TEXT))
-	c.add_child(UiKit.label("아직 모름", UiKit.NOTE, UiKit.SOFT))
-	leg.add_child(c)
-	_hint = UiHint.of("", 1.0, UiKit.NOTE)
-	_hint.position = Vector2(room * 0.5, legend_y - 2.0)
-	_hint.size.x = room * 0.5 - x - 4.0
+func _build_hint(at: Rect2) -> void:
+	_hint = UiHint.of("", 0.5, UiKit.NOTE)
+	_hint.position = at.position
+	_hint.size.x = at.size.x
 	_hint.visible = not OrientationGuard.is_touch_device()
 	page.add_child(_hint)
 	_refresh_hint()
-	UiKit.fit(leg, room - x * 2.0 - 24.0 - (_hint.natural_width() if _hint.visible else 0.0))
 
-func _fade_strip(v: float) -> void:
-	if strip != null and is_instance_valid(strip):
-		strip.fade = v
-		strip.queue_redraw()
+# ── 가리키는 방의 설명 ────────────────────────────────────
 
-# ── 오른쪽 설명 판 ────────────────────────────────────────
-
-func _build_panel(pw: float) -> void:
-	var tight: bool = _tight()
-	var m: float = 14.0 if not tight else 8.0
-	_pad = UiKit.inset(20.0, 18.0) if not tight else UiKit.inset(14.0, 12.0)
-	panel = UiKit.panel(_pad.x, _pad.y)
-	panel.position = Vector2(size.x - pw - m, m)
-	panel.size = Vector2(pw, size.y - m * 2.0)
-	panel.custom_minimum_size = panel.size
+func _build_panel(at: Rect2) -> void:
+	_pad = Vector2.ZERO
+	panel = PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	panel.position = at.position
+	panel.size = at.size
+	panel.custom_minimum_size = at.size
 	page.add_child(panel)
 	detail = null
+	_talls.clear()
 
 func _on_input_kind_changed(_kind: String) -> void:
 	_refresh_hint()
@@ -431,13 +364,10 @@ func _point_at_hint() -> void:
 	if _hint_tw != null:
 		_hint_tw.kill()
 	_tint_hint(UiKit.VEIL, UiKit.VEIL)
-	_hint.pivot_offset = Vector2(_hint.size.x, _hint.size.y * 0.5)
+	_hint.pivot_offset = _hint.size * 0.5
 	_hint.scale = Vector2(1.5, 1.5)
-	# 글이 긴 말에서는 커진 줄이 왼쪽 기호 설명을 덮는다. 줄이 제 크기로 돌아올 때까지 설명이 물러나 있는다.
-	_legend.modulate.a = 0.0
 	_hint_tw = _hint.create_tween()
 	_hint_tw.tween_property(_hint, "scale", Vector2.ONE, 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	_hint_tw.parallel().tween_property(_legend, "modulate:a", 1.0, 0.45).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
 	_hint_tw.tween_interval(0.9)
 	_hint_tw.tween_callback(_tint_hint.bind(UiKit.TEXT, UiKit.SOFT))
 
@@ -453,205 +383,217 @@ func _on_focus(idx: int) -> void:
 	RoomPages.want(RoomPages.needs(str((pool[idx] as Dictionary).get("id", "")), 0))   # 고를지도 모르는 방의 그림을 미리 받는다(웹)
 	_refresh()
 
+# 단면의 방에 손이 닿으면 그 방의 카드를 고른다.
+func _on_room(idx: int) -> void:
+	if idx < buttons.size():
+		(buttons[idx] as Button).grab_focus()
+
 func _refresh() -> void:
-	if hovered_idx < 0 or hovered_idx >= pool.size() or lines == null:
+	if hovered_idx < 0 or hovered_idx >= pool.size() or way == null:
 		return
 	for i in buttons.size():
-		(buttons[i] as MapPieces.Spot).set_lit(i == hovered_idx)
-		art.light(str((pool[i] as Dictionary).get("id", "")), "on" if i == hovered_idx else "open")
-		(lines.ways[i] as Dictionary)["on"] = i == hovered_idx
-	# 글이 유난히 길어 판을 넘치면 글자를 한 단계 줄이고, 줄 사이를 좁히고, 말하는 이의 얼굴을 줄인다. 그래도 넘치면
-	# 위험도의 풀이를 빼고(고위험이라는 말은 남는다), 얼굴을 빼고(이름은 남는다), 마지막에는 보상의 풀이와 권장 스킬의 머리말을 뺀다
-	# (보상과 스킬의 이름은 남는다).
-	# 폰은 단추가 하나 더 있고 VEIL 과 라이벌이 함께 말하는 길도 있어 넘치기 쉽다.
-	var gap: int = UiKit.S2 + 2 if not _tight() else 6
-	for way in [[UiKit.read_size(_tight()), gap, 2, 0], [UiKit.NOTE, gap, 2, 0], [UiKit.NOTE, 2, 2, 0],
-			[UiKit.NOTE, 2, 2, 1], [UiKit.NOTE, 2, 1, 1], [UiKit.NOTE, 2, 1, 2], [UiKit.NOTE, 2, 0, 2]]:
-		var w: Array = way
-		_fill_panel(int(w[0]), int(w[1]), int(w[2]), int(w[3]))
+		var on: bool = i == hovered_idx
+		MapPieces.light(buttons[i] as Button, on)
+		(spots[i] as MapPieces.Spot).set_lit(on)
+		art.light(str((pool[i] as Dictionary).get("id", "")), "on" if on else "open")
+	way.lead(_ways[hovered_idx] if hovered_idx < _ways.size() else PackedVector2Array())
+	# 자리를 넘치면 글자를 줄이기 전에 글을 줄인다. 틈과 얼굴이 작아지고, 위험의 풀이가 빠지고(칸은 카드에 있다), 방의 설명이 빠진다.
+	# 폰은 글자가 이미 작고 단추가 하나 더 있어서 풀이부터 뺀다. 이름과 누가 하는 말인지는 끝까지 남는다.
+	# 차례대로 글자, 묶음 속의 틈, 묶음 사이의 틈, tell, shy.
+	var steps: Array = [[UiKit.BODY, 8, 24, 3, 0], [UiKit.BODY, 8, 16, 3, 1], [UiKit.BODY, 7, 14, 2, 1], [UiKit.BODY, 7, 14, 1, 1], [UiKit.NOTE, 8, 22, 3, 0],
+		[UiKit.NOTE, 6, 14, 3, 1], [UiKit.NOTE, 5, 10, 2, 1], [UiKit.NOTE, 4, 8, 2, 2], [UiKit.NOTE, 3, 6, 1, 2], [UiKit.NOTE, 2, 4, 0, 2]]
+	if _tight():
+		steps = [[UiKit.NOTE, 6, 14, 3, 0], [UiKit.NOTE, 6, 14, 2, 0], [UiKit.NOTE, 6, 14, 1, 0], [UiKit.NOTE, 5, 10, 1, 1], [UiKit.NOTE, 4, 8, 1, 2], [UiKit.NOTE, 2, 4, 0, 2]]
+	for step in steps:
+		var k: Array = step
+		_fill_panel(int(k[0]), int(k[1]), int(k[2]), int(k[3]), int(k[4]))
 		if detail.get_combined_minimum_size().y <= _panel_room():
+			_level(int(k[0]), int(k[1]), int(k[3]))
 			break
 
-# 설명 판에서 글과 단추가 쓸 수 있는 높이.
+# 글과 단추가 쓸 수 있는 높이.
 func _panel_room() -> float:
 	return panel.custom_minimum_size.y - _pad.y * 2.0
 
-# tell 은 풀이를 몇이나 적는지다. 2 는 위험과 보상, 1 은 보상만, 0 은 없음.
+# 카드를 옮겨 가며 견줄 때 VEIL 의 창이 오르내리지 않게, 후보 가운데 설명이 가장 긴 방에 맞춰 창의 자리를 잡는다. 틈이 휑하게 벌어지지는 않게 한다.
+func _level(fs: int, gap: int, tell: int) -> void:
+	if pool.size() > 3:
+		return
+	var key: String = "%d %d %d" % [fs, gap, tell]
+	if not _talls.has(key):
+		var tall: float = 0.0
+		for r in pool:
+			var b: VBoxContainer = _brief_of(r, fs, gap, tell)
+			panel.add_child(b)
+			tall = maxf(tall, b.get_combined_minimum_size().y)
+			panel.remove_child(b)
+			b.queue_free()
+		_talls[key] = tall
+	var spare: float = _panel_room() - detail.get_combined_minimum_size().y
+	_lead.custom_minimum_size.y += clampf(float(_talls[key]) - (detail.get_child(0) as Control).get_combined_minimum_size().y, 0.0, minf(spare, 56.0))
+
+# 방, VEIL, 정체 모를 목소리의 세 묶음. 묶음 속은 가깝게, 묶음 사이는 멀게 둔다.
+# tell 은 풀이를 몇이나 적는지다. 3 은 방의 설명과 위험과 보상, 2 는 위험을 빼고, 1 은 보상만, 0 은 없음.
 # shy 는 얼굴이 비켜선 정도다. 0 은 제 크기, 1 은 작게, 2 는 이름만.
-func _fill_panel(fs: int, gap: int, tell: int, shy: int) -> void:
+func _fill_panel(fs: int, gap: int, apart: int, tell: int, shy: int) -> void:
 	if detail != null:
 		panel.remove_child(detail)
 		detail.queue_free()
-	var tight: bool = _tight()
-	var w: float = panel.custom_minimum_size.x - _pad.x * 2.0
+	var w: float = _panel_width()
 	var route: Dictionary = pool[hovered_idx]
-	var hidden: bool = bool(route.get("hidden", false))
-	detail = UiKit.column(gap)
+	detail = UiKit.column(0)
 	panel.add_child(detail)
-	detail.add_child(UiKit.label(UiKit.plain(str(route.get("name", "?"))), UiKit.HEAD if not tight else UiKit.BODY, UiKit.TEXT, 1))
-	# 맵 소개(존재 이유), 이 장소가 *무엇인가*. veil_comment(전술 "어떻게")와 다른 축이라 중복 아님.
-	var lore: String = UiKit.plain(str(route.get("description", "")))
-	if lore != "":
-		detail.add_child(_say(lore, fs, UiKit.SOFT, w))
-	detail.add_child(UiKit.divider())
-	var risk: int = int(route.get("risk", 0))
-	var r1: HBoxContainer = UiKit.row(UiKit.S3)
-	r1.add_child(_head("위험", tight))
-	if hidden:
-		r1.add_child(UiMark.of("unknown", 18.0, UiKit.TEXT))
-	else:
-		r1.add_child(UiMark.gauge("risk", risk, 3, 15.0, UiKit.RISK[clampi(risk, 0, 3)]))
-		if risk >= 3:
-			r1.add_child(UiKit.label("고위험", UiKit.read_size(tight), UiKit.DANGER, 1))
-	detail.add_child(r1)
-	if risk >= 3 and not hidden and tell == 2:
-		detail.add_child(_say(UiKit.break_sentence("적이 더 자주 쏩니다. 대신 경험치를 더 받습니다.", fs, w), fs, UiKit.SOFT, w))
-	# 보상 축 개편(2026-08-19): 양 게이지 대신 종류 라벨과 효과 설명. 클리어 경험치는 위험도가 담당.
-	# 마지막 탈출로는 보상이 없어 줄을 두지 않는다.
-	var kind: String = str(route.get("reward_type", ""))
-	var r2: HBoxContainer = UiKit.row(UiKit.S3)
-	r2.visible = hidden or kind != ""
-	r2.add_child(_head("보상", tight))
-	if hidden:
-		r2.add_child(UiMark.of("unknown", 18.0, UiKit.TEXT))
-	else:
-		r2.add_child(UiMark.of(_reward_mark(kind), 18.0, {"xp": UiKit.XP, "record": UiKit.HEAL, "recon": UiKit.RECON}.get(kind, UiKit.TEXT)))
-		r2.add_child(UiKit.label(RouteData.reward_type_label(kind), UiKit.read_size(tight), UiKit.TEXT, 1))
-	detail.add_child(r2)
-	var gain: String = str({
-		"xp": "클리어하면 경험치를 더 받습니다.",
-		"record": "클리어하면 체력을 한 칸 회복합니다. 체력이 가득하면 대신 경험치를 받습니다.",
-		"recon": "클리어하면 다음 스테이지에서 숨은 레버와 보급품이 표시됩니다.",
-	}.get(kind, ""))
-	if gain != "" and not hidden and tell >= 1:
-		detail.add_child(_say(UiKit.break_sentence(gain, fs, w), fs, UiKit.SOFT, w))
-	# 적 아이콘과 권장 스킬, hidden(???)/challenge 맵은 적 데이터가 특수하니 생략.
-	if not hidden and not bool(route.get("challenge", false)):
-		_add_enemies(str(route.get("id", "")), tight)
-		_add_skill(str(route.get("id", "")), tight, tell >= 1)
-	var push := Control.new()
+	detail.add_child(_brief_of(route, fs, gap, tell))
+	_lead = UiKit.gap(float(apart))
+	detail.add_child(_lead)
+	_add_veil(route, fs, w, shy)
+	if route.get("id", "") == rival_rec_id and rival_rec_line != "":
+		detail.add_child(UiKit.gap(minf(10.0, float(apart))))
+		_add_rival(fs, w, shy)
+	var push: Control = UiKit.gap(0.0)
 	push.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	push.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	detail.add_child(push)
-	if not UiKit.steel():
-		detail.add_child(UiKit.divider())     # 바이저 창은 그 자체로 갈라져 보인다
-	_add_voices(route, UiKit.read_size(tight) if fs != UiKit.NOTE else fs, w, shy)
 	if OrientationGuard.is_touch_device():
+		detail.add_child(UiKit.gap(float(gap) + 2.0))
 		var go: Button = UiKit.button("이 길로 가기", UiKit.NORMAL, UiKit.BODY, w)
 		go.focus_mode = Control.FOCUS_NONE
 		go.pressed.connect(func() -> void: _on_button_pressed(hovered_idx))
 		detail.add_child(go)
 
-func _head(body: String, tight: bool) -> Label:
-	var l: Label = UiKit.label(body, UiKit.read_size(tight), UiKit.TEXT, 1)
-	return l
+func _panel_width() -> float:
+	return panel.custom_minimum_size.x - _pad.x * 2.0
 
-func _say(body: String, fs: int, col: Color, w: float) -> Label:
-	var l: Label = UiKit.para(body, fs, col, w)
+# 그 방의 이름과 설명과 적.
+func _brief_of(route: Dictionary, fs: int, gap: int, tell: int) -> VBoxContainer:
+	var w: float = _panel_width()
+	var hidden: bool = bool(route.get("hidden", false))
+	var dare: bool = bool(route.get("challenge", false))
+	var v: VBoxContainer = UiKit.column(gap)
+	v.add_child(UiKit.label(UiKit.plain(str(route.get("name", "?"))), UiKit.HEAD if not _tight() else UiKit.BODY, UiKit.TEXT, 1))
+	# 맵 소개(존재 이유), 이 장소가 *무엇인가*. veil_comment(전술 "어떻게")와 다른 축이라 중복 아님.
+	var lore: String = UiKit.plain(str(route.get("description", "")))
+	if lore != "" and tell >= 2:
+		v.add_child(_say(lore, fs, UiKit.SOFT, w))
+	# 위험이 세 칸이면 무엇이 달라지는지. 어느 길이나 세 칸이면 견줄 것이 없으므로 적지 않는다.
+	var alike: bool = pool.all(func(r: Dictionary) -> bool: return int(r.get("risk", 0)) == int(route.get("risk", 0)))
+	if int(route.get("risk", 0)) >= 3 and not alike and not hidden and not dare and tell >= 3:
+		v.add_child(_say("적이 더 자주 쏘지만, 쓰러뜨리면 경험치를 더 줍니다.", fs, UiKit.TEXT, w, true))
+	# 경험치 보상은 카드에 적힌 낱말로 충분하다. 낱말만으로 무엇을 받는지 모르는 것만 풀어 적는다.
+	var gain: String = str({
+		"record": "클리어하면 체력을 한 칸 회복합니다. 체력이 가득하면 대신 경험치를 받습니다.",
+		"recon": "클리어하면 다음 스테이지에서 숨은 레버와 보급품이 표시됩니다.",
+	}.get(str(route.get("reward_type", "")), "")) if not dare else "제한 시간 안에 나오면 경험치를 더 받습니다."
+	if gain != "" and not hidden and tell >= 1:
+		v.add_child(_say(gain, fs, UiKit.TEXT, w, true))
+	# hidden(???)/challenge 맵은 적 데이터가 특수하니 생략.
+	if not hidden and not dare:
+		_add_enemies(v, str(route.get("id", "")), fs, w)
+	return v
+
+# apart 를 주면 다른 말에서도 문장마다 줄을 나눈다. 한국어는 언제나 뜻이 끊기는 자리에서 나눈다.
+func _say(body: String, fs: int, col: Color, w: float, apart: bool = false) -> Label:
+	var said: String = UiKit.break_sentence(body, fs, w) if apart and Loc.lang != "ko" else MapPieces.fold(body, fs, w)
+	var l: Label = UiKit.para(said, fs, col, w)
 	l.add_theme_constant_override("line_spacing", 3)
 	return l
 
 # 본 적(seen_enemies)은 그림, 미확인은 ?(발견 루프 존중).
-func _add_enemies(route_id: String, tight: bool) -> void:
+func _add_enemies(into: VBoxContainer, route_id: String, fs: int, w: float) -> void:
 	var kinds: Array = _route_enemy_kinds(route_id)
 	if kinds.is_empty():
 		return
-	# 가장 많은 방(데이터센터)의 여덟 종류까지 판 너비에 한 줄로 들어가게 줄인다.
-	var wide: float = minf(320.0, panel.custom_minimum_size.x - _pad.x * 2.0) if UiKit.steel() else 320.0
-	var s: float = minf(38.0 if not tight else 30.0, floorf((wide - float(UiKit.S2) * float(kinds.size() - 1)) / float(kinds.size())))      # 줄은 칸마다 올려 센다
-	var row: HBoxContainer = UiKit.row(UiKit.S2)
+	var row: HBoxContainer = UiKit.row(6)
+	var l: Label = UiKit.label("적", fs, UiKit.SOFT)
+	l.custom_minimum_size.x = UiKit.text_width("적", fs) + 6.0
+	row.add_child(l)
+	# 가장 많은 방(데이터센터)의 여덟 종류까지 한 줄로 들어가게 줄인다.
+	var room: float = w - l.custom_minimum_size.x - 6.0 * float(kinds.size())
+	var s: float = minf(44.0 if not _tight() else 30.0, floorf(room / float(kinds.size())))
 	for k in kinds:
 		var ic := EnemyIcon.new()
 		ic.enemy_id = str(k) if str(k) in GameState.seen_enemies else ""
 		ic.custom_minimum_size = Vector2(s, s)
 		row.add_child(ic)
-	detail.add_child(row)
+	into.add_child(row)
 
-func _add_skill(route_id: String, tight: bool, headed: bool) -> void:
-	var rec: Dictionary = _recommended_skill_for_route(route_id)
-	if rec.is_empty():
-		return
-	var sid: String = str(rec.get("skill_id", ""))
-	var fam: String = str(SkillTreeData.find_line(sid).get("family", ""))
-	var row: HBoxContainer = UiKit.row(UiKit.S3)
-	var ic := SkillIcon.new()
-	ic.custom_minimum_size = Vector2(46, 46) if not tight else Vector2(36, 36)
-	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ic.skill_id = sid
-	ic.family = fam
-	row.add_child(ic)
-	var col: VBoxContainer = UiKit.column(0)
-	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(col)
-	if headed:
-		col.add_child(UiKit.label("권장 스킬", UiKit.NOTE, UiKit.SOFT))
-	var fs: int = UiKit.read_size(tight)
-	var what: String = Loc.t(str(_SKILL_DISPLAY.get(sid, sid)))
-	var why: String = str(rec.get("enemy", ""))
-	var good: String = Loc.t("%s에 강함") % Loc.t(str(_ENEMY_DISPLAY.get(why, why)))
-	# 이름이 긴 언어에서는 한 줄에 다 들어가지 않아 판이 화면 밖으로 넓어진다. 그때는 두 줄로 적고, 뒤의 말이 혼자서도 넘치면
-	# 글자를 한 단계 줄여 접는다.
-	var room: float = panel.custom_minimum_size.x - _pad.x * 2.0 - ic.custom_minimum_size.x - float(UiKit.S3 + UiKit.S2)
-	var need: float = UiKit.font(1).get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + UiKit.font(0).get_string_size(good, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var line: BoxContainer = UiKit.row(UiKit.S2) if need <= room else UiKit.column(0)
-	col.add_child(line)
-	line.add_child(UiKit.label(what, fs, UiKit.on_steel(SkillTreeData.FAMILY_COLORS.get(fam, UiKit.TEXT), 0.18), 1))
-	if line is HBoxContainer or UiKit.font(0).get_string_size(good, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= room:
-		line.add_child(UiKit.label(good, fs, UiKit.TEXT))
-	else:
-		line.add_child(UiKit.para(good, UiKit.NOTE, UiKit.TEXT, room))
-	detail.add_child(row)
-
-# 추천 맵: 별 + 추천 사유(VEIL이 직접 말로). 비추천 맵: 그 맵 고유 veil_comment.
-func _add_voices(route: Dictionary, fs: int, w: float, shy: int) -> void:
+# VEIL 과 라이벌의 말은 화면에 적힌 글이 아니라 요원의 바이저에 뜬 말이다. 저마다 제 창을 가진다.
+# 추천하는 길에서는 추천하는 까닭을, 다른 길에서는 그 방을 두고 하는 말을 VEIL 이 직접 한다. 그 길을 고르면 신뢰가 어떻게 되는지는 금을 긋고 그 밑에 적는다.
+func _add_veil(route: Dictionary, fs: int, w: float, shy: int) -> void:
+	var tight: bool = _tight()
 	var tone: Color = GameState.veil_tone_color()
-	var is_recommended: bool = (route.get("id", "") == recommended_id and recommended_reason != "")
-	var lured: bool = route.get("id", "") == rival_rec_id and rival_rec_line != ""
-	# VEIL 과 라이벌의 말은 판에 적힌 글이 아니라 요원의 바이저에 뜬 말이다. 저마다 제 창을 가진다.
-	var into: VBoxContainer = detail
-	var pad: Vector2 = Vector2(12.0, 11.0) if not _tight() else Vector2(10.0, 7.0 if shy < 2 else 5.0)
-	if UiKit.steel():
-		into = _pane(tone, pad, false)
-		w -= pad.x * 2.0
-	var head: HBoxContainer = UiKit.row(UiKit.S3)
-	var big: bool = not _tight() and not lured
-	if shy < 2:
-		head.add_child(UiKit.face("veil", (120.0 if big else 56.0) if shy == 0 else (56.0 if big else 36.0)))
-	var who: VBoxContainer = UiKit.column(UiKit.S1)
-	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(who)
-	who.add_child(UiKit.label("VEIL", fs, tone, 1))
-	if is_recommended:
-		var star: HBoxContainer = UiKit.row(6)
-		star.add_child(UiMark.of("star", 19.0, UiKit.VEIL))
-		star.add_child(UiKit.label("추천하는 길", fs, UiKit.VEIL, 1))
-		who.add_child(star)
-	into.add_child(head)
+	var picked: bool = route.get("id", "") == recommended_id and recommended_reason != ""
+	var pad: Vector2 = _pane_pad()
+	var into: VBoxContainer = _pane(tone, pad, false)
+	into.add_theme_constant_override("separation", 9 if not tight else 5)
+	var room: float = w - pad.x * 2.0
+	var r: HBoxContainer = UiKit.row(UiKit.S3)
+	into.add_child(r)
+	var f: float = float(([80.0, 56.0, 0.0] if not tight else [54.0, 38.0, 0.0])[shy])
+	if f > 0.0:
+		r.add_child(UiKit.face("veil", f))
+		room -= f + float(UiKit.S3)
+	var said: VBoxContainer = UiKit.column(UiKit.S1 if not tight else 1)
+	said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.add_child(said)
+	# 게이지 = 추천 수용률(엔딩 신뢰 축과 동일 지표, 2026-08-14 통일).
+	var head: HBoxContainer = UiKit.row(UiKit.S2)
+	head.custom_minimum_size.x = room
+	said.add_child(head)
+	head.add_child(UiKit.label("VEIL", fs, tone, 1))
+	var push: Control = UiKit.gap(0.0)
+	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(push)
+	head.add_child(UiKit.label("신뢰", UiKit.NOTE, UiKit.SOFT))
+	head.add_child(UiMark.gauge("trust", GameState.veil_trust_gauge_dots().count("●"), 5, 13.0, tone))
 	# 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, warm 밴드는 _warm 변형(없으면 기본).
-	var line: String = recommended_reason if is_recommended else VeilDialogue.banded(str(route.get("veil_comment", "")), str(route.get("veil_comment_warm", "")))
-	into.add_child(_say(UiKit.plain(line), fs, tone.lerp(UiKit.TEXT, 0.25), w))
-	# 상충 추천, 화자 ?와 보라색이 이미 말한다. 화자 이름을 풀어 쓰지 않는다.
-	if lured:
-		var row: HBoxContainer = UiKit.row(UiKit.S3)
-		var f: float = 56.0 if shy == 0 else 36.0 if shy == 1 else 26.0
-		var ask: float = 26.0 if shy != 1 else 18.0
-		var q: UiMark = UiMark.of("unknown", ask, UiKit.RIVAL)
-		if shy < 2:
-			q.size = Vector2(ask, ask)
-			q.position = Vector2(f - ask, f - ask) * 0.5
-			var hid: Control = UiKit.face("rival_hidden", f)
-			hid.add_child(q)
-			row.add_child(hid)
-		else:
-			q.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			row.add_child(q)
-		var say: Label = _say(UiKit.plain(rival_rec_line), fs, UiKit.RIVAL, w - f - 12.0)
-		say.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(say)
-		(detail if not UiKit.steel() else _pane(UiKit.RIVAL, pad, true)).add_child(row)
+	var line: String = recommended_reason if picked else VeilDialogue.banded(str(route.get("veil_comment", "")), str(route.get("veil_comment_warm", "")))
+	said.add_child(_say(UiKit.plain(line), fs, tone.lerp(UiKit.TEXT, 0.25), room))
+	# 후보가 하나뿐인 방은 세지 않으므로(recommended_reason 이 비어 있다) 신뢰 이야기를 적지 않는다.
+	if recommended_reason != "":
+		var seam := ColorRect.new()
+		seam.color = Color(tone.r, tone.g, tone.b, 0.22)
+		seam.custom_minimum_size.y = 1.0
+		seam.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		into.add_child(seam)
+		var after: VBoxContainer = UiKit.column(1)
+		after.add_child(_say(_trust_turn(picked), fs, UiKit.TEXT, w - pad.x * 2.0))
+		after.add_child(_say("신뢰에 따라 결말이 달라집니다.", fs, UiKit.SOFT, w - pad.x * 2.0))
+		into.add_child(after)
 
-# 설명 판에 얹는 작은 바이저 창. 말을 담을 묶음을 돌려준다.
+# 상충 추천, 화자 ?와 보라색이 이미 말한다. 화자 이름을 풀어 쓰지 않는다.
+func _add_rival(fs: int, w: float, shy: int) -> void:
+	var tight: bool = _tight()
+	var pad: Vector2 = _pane_pad()
+	var row: HBoxContainer = UiKit.row(UiKit.S3)
+	var g: float = float(([56.0, 44.0, 26.0] if not tight else [40.0, 34.0, 22.0])[shy])
+	var ask: float = roundf(g * 0.56) if shy < 2 else 18.0
+	var q: UiMark = UiMark.of("unknown", ask, UiKit.RIVAL)
+	if shy < 2:
+		q.size = Vector2(ask, ask)
+		q.position = Vector2(g - ask, g - ask) * 0.5
+		var hid: Control = UiKit.face("rival_hidden", g)
+		hid.add_child(q)
+		row.add_child(hid)
+	else:
+		q.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(q)
+		g = ask
+	var say: Label = _say(UiKit.plain(rival_rec_line), fs, UiKit.RIVAL, w - pad.x * 2.0 - g - float(UiKit.S3))
+	say.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(say)
+	_pane(UiKit.RIVAL, pad, true).add_child(row)
+
+func _pane_pad() -> Vector2:
+	return Vector2(14.0, 12.0) if not _tight() else Vector2(10.0, 7.0)
+
+# 눈금이 이미 끝에 닿아 있으면 오르거나 내린다고 적지 않는다.
+func _trust_turn(picked: bool) -> String:
+	var dots: int = GameState.veil_trust_gauge_dots().count("●")
+	if picked:
+		return "이 길로 가면 VEIL과의 신뢰가 쌓입니다." if dots < 5 else "이 길로 가면 VEIL과의 신뢰가 유지됩니다."
+	return "이 길로 가면 VEIL과의 신뢰가 떨어집니다." if dots > 0 else "이 길로 가면 VEIL과의 신뢰가 쌓이지 않습니다."
+
+# 설명 밑에 뜨는 작은 바이저 창. 말을 담을 묶음을 돌려준다.
 func _pane(tone: Color, pad: Vector2, stolen: bool) -> VBoxContainer:
 	var p: VisorPane = VisorPane.small(tone, pad.x, pad.y, stolen)
 	p.arm = 0.7
@@ -661,22 +603,6 @@ func _pane(tone: Color, pad: Vector2, stolen: bool) -> VBoxContainer:
 # 맵에 등장하는 적 타입(중복 제거, 등장 순서). 방 체인이면 모든 방을 본다.
 func _route_enemy_kinds(route_id: String) -> Array:
 	return MapData.route_enemy_counts(route_id).keys()
-
-const _SKILL_DISPLAY: Dictionary = {"explosive": "폭발물", "barrier": "방어막", "glide": "활강", "fire_boost": "사격 강화", "multishot": "세 갈래 사격"}
-const _ENEMY_DISPLAY: Dictionary = {"shield": "방패병", "sniper": "저격수", "drone": "드론", "bomber": "자폭병", "patrol": "정찰병"}
-
-# 이 맵 적 구성에 가장 잘 듣는 상성 스킬(SkillTreeData.MATCHUP 우선순위순).
-# 스포일러 방지: 아직 안 만난 적은 추천 근거로 쓰지 않는다(루트 카드의 ? 아이콘과 일관).
-# → 본 적이 없으면 추천도 안 뜬다. {skill_id, enemy} 또는 빈 Dictionary.
-func _recommended_skill_for_route(route_id: String) -> Dictionary:
-	var kinds: Array = _route_enemy_kinds(route_id)
-	if kinds.is_empty():
-		return {}
-	for m in SkillTreeData.MATCHUP:
-		var en: String = str(m.get("enemy", ""))
-		if en in kinds and en in GameState.seen_enemies:
-			return {"skill_id": str(m.get("skill", "")), "enemy": en}
-	return {}
 
 func _input(event: InputEvent) -> void:
 	# 일시정지 중엔 SPACE 소비 안 함, 일시정지 메뉴 버튼의 ui_accept(SPACE)를 막지 않게.
