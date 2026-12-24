@@ -76,6 +76,9 @@ func _run() -> void:
 		await _step(words)
 	await _hold(0.4)
 	_note("끝. 출구 %s, 쓰러진 횟수 %d, 쏜 횟수 %d, 남은 경비 %d" % ["닿음" if _stage.get("goal_reached") else "못 닿음", NightRules.stage.falls, _shots, NightRules.stage.living().size()])
+	var lost: Array = RoomPages.unlisted(NightRules.ROUTE, 0)      # 웹에서는 미리 받지 않은 그림이 예전 모습으로 나온다
+	if not lost.is_empty():
+		print("ERROR: 미리 받을 목록에 없는 그림: ", lost)
 	print("[NIGHT] DONE")
 	get_tree().quit()
 

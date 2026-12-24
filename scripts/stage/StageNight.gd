@@ -43,6 +43,7 @@ var _spot: Array = []                # 이번에 처음 들킨 자리 [경비의
 var _falling: bool = false
 var _t: float = 0.0
 var _told: Dictionary = {}
+var _later: Array = []               # 앞말이 끝나기를 기다리는 말 [열쇠, 말, 초, 늦어도 이때까지]
 var _hush: float = 0.0               # 다음 말까지 비워 둘 시간
 
 # ─── 방을 여는 일 ───
@@ -492,19 +493,30 @@ func finish() -> void:
 
 # ─── VEIL 의 말 ───
 # 한 방에서 같은 말을 두 번 하지 않는다. 다시 시작해도 마찬가지다.
+# 말하는 중에 할 말이 또 생기면 끝나기를 기다린다. 너무 늦어 때를 놓쳤으면 하지 않고 다음 기회로 미룬다.
+const STALE: float = 3.0
 
 func _say(key: String, line: String, secs: float) -> void:
 	if _told.has(key):
 		return
 	_told[key] = true
+	if _hush > 0.0:
+		_later.append([key, line, secs, _t + STALE])
+		return
 	_hush = secs + 0.6
 	host.subtitles._show_veil_subtitle(line, secs)
 
 func _speak(p: Player, delta: float) -> void:
 	_hush = maxf(0.0, _hush - delta)
+	while _hush <= 0.0 and not _later.is_empty():
+		var q: Array = _later.pop_front()
+		_told.erase(q[0])
+		if _t <= float(q[3]):
+			_say(str(q[0]), str(q[1]), float(q[2]))
 	if _hush > 0.0:
 		return
-	if _t >= 0.7 and now == 0:
+	var one := _guards[0] as Enemy if is_instance_valid(_guards[0]) else null
+	if _t >= 0.7 and now == 0 and one != null and not one.dead and one.senses.mood == EnemySenses.Mood.UNAWARE and one.dir > 0:
 		_say("first", "경비가 이쪽에 등을 돌리고 있습니다. 바짝 붙어서 쏘면 아무도 듣지 못합니다.", 3.8)
 	if _hush > 0.0:
 		return
