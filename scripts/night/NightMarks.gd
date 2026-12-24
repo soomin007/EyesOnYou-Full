@@ -16,6 +16,7 @@ const STRIDE: float = 29.0           # 몸 그림이 없을 때 한 걸음의 �
 const EARS: float = 520.0            # VEIL 이 발소리를 듣는 거리
 const CALL_Y: float = -92.0          # 무전 고리의 높이. 느낌표 위에 뜬다
 
+var ears: float = EARS               # VEIL 이 눈을 잃은 방에서는 더 멀리까지 듣는다(NightRail)
 var _rings: Array = []               # [가운데, 반지름, 지난 시간]
 var _steps: Array = []               # [자리, 지난 시간]
 var _walk: Dictionary = {}           # 적 -> 지금까지 디딘 걸음(정수가 바뀔 때 발이 땅에 닿는다)
@@ -63,7 +64,7 @@ func _listen(delta: float) -> void:
 		if e == null or e.dead or e.harmless:
 			continue
 		var far: float = p.global_position.distance_to(e.global_position)
-		if absf(e.velocity.x) < 20.0 or not e.is_on_floor() or far > (EARS if NightSound.live == null else NightSound.FAR):
+		if absf(e.velocity.x) < 20.0 or not e.is_on_floor() or far > (ears if NightSound.live == null else NightSound.FAR):
 			continue
 		var rig := e.visual as HumanRig
 		var was: float = _walk.get(e, 0.0)
@@ -71,10 +72,10 @@ func _listen(delta: float) -> void:
 		_walk[e] = beat
 		if int(was) == int(beat):
 			continue
-		if far > EARS:
+		if far > ears:
 			NightSound.live.far_step(e)          # 새 소리에서는 화면 밖의 발소리도 들린다
 			continue
-		SfxPlayer.play_at("player_step", e.global_position, lerpf(4.0, -10.0, far / EARS), 0.78, "guard_step")      # 가까울수록 크다
+		SfxPlayer.play_at("player_step", e.global_position, lerpf(4.0, -10.0, far / ears), 0.78, "guard_step")      # 가까울수록 크다
 		if e.has_meta("no_marker"):
 			_steps.append([e.global_position, 0.0])
 
@@ -91,14 +92,7 @@ func _draw() -> void:
 		var grown: float = float(r[1]) * (1.0 - pow(1.0 - minf(k * 1.8, 1.0), 3.0))
 		draw_arc(r[0], maxf(grown, 1.0), 0.0, TAU, 96, Color(HEARD, 0.46 * (1.0 - smoothstep(0.35, 1.0, k))), 1.5, true)
 	for s in _steps:
-		var k: float = s[1] / STEP_T
-		for j in 2:
-			var wide: float = (10.0 + 30.0 * k) * (1.0 - 0.42 * j)
-			var pts := PackedVector2Array()
-			for i in 25:
-				var a: float = TAU * float(i) / 24.0
-				pts.append(s[0] + Vector2(cos(a) * wide, sin(a) * wide * 0.24 - 1.0))
-			draw_polyline(pts, Color(VeilAim.TINT, 0.85 * (1.0 - k)), 1.4, true)
+		ripple(self, s[0], s[1] / STEP_T, 0.85)
 	_draw_door()
 	_draw_call()
 	if _past_a > 0.0 and not _past.is_empty():
@@ -106,6 +100,16 @@ func _draw() -> void:
 		draw_dashed_line(_past[0], _past[1], c, 1.3, 7.0, true, true)
 		draw_arc(_past[1], 15.0, 0.0, TAU, 28, c, 1.3, true)
 		draw_circle(_past[0], 2.4, c, true, -1.0, true)
+
+# 발이 디딘 자리에서 번지는 물결. k 는 번진 정도(0~1)다.
+static func ripple(ci: CanvasItem, at: Vector2, k: float, shown: float) -> void:
+	for j in 2:
+		var wide: float = (10.0 + 30.0 * k) * (1.0 - 0.42 * j)
+		var pts := PackedVector2Array()
+		for i in 25:
+			var a: float = TAU * float(i) / 24.0
+			pts.append(at + Vector2(cos(a) * wide, sin(a) * wide * 0.24 - 1.0))
+		ci.draw_polyline(pts, Color(VeilAim.TINT, shown * (1.0 - k)), 1.4, true)
 
 # 무전을 치는 경비의 머리 위에서 차오르는 고리. 다 차기 전에 쓰러뜨리면 증원이 오지 않는다.
 func _draw_call() -> void:

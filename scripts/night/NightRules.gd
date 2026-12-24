@@ -79,6 +79,7 @@ static var on: bool = false
 static var trial: bool = false        # 시험판의 방인가
 static var stage: Node = null         # StageNight
 static var tough: int = TOUGH         # 이 방의 방탄조끼. 방의 자료에 "tough" 가 있으면 그것을 쓴다(StageNight)
+static var blind: bool = false        # VEIL 이 눈을 잃은 방. 윤곽도 바닥의 줄도 조준도 없고 소리만 듣는다(NightRail)
 
 # 시험판인지는 방의 이름으로 안다. Trial 이 켜고 끄게 하면, 끝맺지 않고 다음 방을 여는 도구에서 깃발이 켜진 채로 남는다.
 static func begin(owner: Node) -> void:
@@ -86,6 +87,7 @@ static func begin(owner: Node) -> void:
 	trial = GameState.current_route_id == ROUTE or GameState.current_route_id == ALLEY
 	stage = owner
 	tough = TOUGH
+	blind = false
 	LightsOut.on = true
 	LightsOut.see = DARK_SEE
 	LightsOut.touch = BEHIND
@@ -98,6 +100,7 @@ static func end() -> void:
 	trial = false
 	stage = null
 	tough = TOUGH
+	blind = false
 	LightsOut.reset()
 
 # 이 총알 한 발에 쓰러지는가. from_dir 은 총알이 날아가던 쪽이다(폭발은 0).

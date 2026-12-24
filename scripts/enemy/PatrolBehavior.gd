@@ -366,7 +366,7 @@ func _walk_escort(p: Node2D) -> void:
 # ─── 수치와 사격 ───
 
 func _speed() -> float:
-	return ELITE_SPEED if e.elite else (NightRules.WALK if NightRules.on else SPEED)
+	return ELITE_SPEED if e.elite else (float(e.get_meta("pace", NightRules.WALK)) if NightRules.on else SPEED)      # pace 는 탐조등을 따라오는 수색대의 걸음이다(NightRail)
 
 # Risk 3 루트에서는 적이 더 빨리 반응한다.
 # 수치는 보수적으로 잡았으니 플레이테스트 후 조정 필요 (상의 항목).
