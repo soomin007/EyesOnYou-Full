@@ -460,12 +460,15 @@ func _refresh() -> void:
 		(buttons[i] as MapPieces.Spot).set_lit(i == hovered_idx)
 		art.light(str((pool[i] as Dictionary).get("id", "")), "on" if i == hovered_idx else "open")
 		(lines.ways[i] as Dictionary)["on"] = i == hovered_idx
-	# 글이 유난히 길어 판을 넘치면 글자를 한 단계 줄이고, 그래도 넘치면 줄 사이를 좁히고, 마지막에는 위험도의 풀이를 뺀다
-	# (고위험이라는 말은 남는다). 폰은 단추가 하나 더 있어 넘치기 쉽다.
+	# 글이 유난히 길어 판을 넘치면 글자를 한 단계 줄이고, 줄 사이를 좁히고, 말하는 이의 얼굴을 줄인다. 그래도 넘치면
+	# 위험도의 풀이를 빼고(고위험이라는 말은 남는다), 얼굴을 빼고(이름은 남는다), 마지막에는 보상의 풀이와 권장 스킬의 머리말을 뺀다
+	# (보상과 스킬의 이름은 남는다).
+	# 폰은 단추가 하나 더 있고 VEIL 과 라이벌이 함께 말하는 길도 있어 넘치기 쉽다.
 	var gap: int = UiKit.S2 + 2 if not _tight() else 6
-	for way in [[UiKit.read_size(_tight()), gap, true], [UiKit.NOTE, gap, true], [UiKit.NOTE, 2, true], [UiKit.NOTE, 2, false]]:
+	for way in [[UiKit.read_size(_tight()), gap, 2, 0], [UiKit.NOTE, gap, 2, 0], [UiKit.NOTE, 2, 2, 0],
+			[UiKit.NOTE, 2, 2, 1], [UiKit.NOTE, 2, 1, 1], [UiKit.NOTE, 2, 1, 2], [UiKit.NOTE, 2, 0, 2]]:
 		var w: Array = way
-		_fill_panel(int(w[0]), int(w[1]), bool(w[2]))
+		_fill_panel(int(w[0]), int(w[1]), int(w[2]), int(w[3]))
 		if detail.get_combined_minimum_size().y <= _panel_room():
 			break
 
@@ -473,7 +476,9 @@ func _refresh() -> void:
 func _panel_room() -> float:
 	return panel.custom_minimum_size.y - _pad.y * 2.0
 
-func _fill_panel(fs: int, gap: int, full: bool) -> void:
+# tell 은 풀이를 몇이나 적는지다. 2 는 위험과 보상, 1 은 보상만, 0 은 없음.
+# shy 는 얼굴이 비켜선 정도다. 0 은 제 크기, 1 은 작게, 2 는 이름만.
+func _fill_panel(fs: int, gap: int, tell: int, shy: int) -> void:
 	if detail != null:
 		panel.remove_child(detail)
 		detail.queue_free()
@@ -499,7 +504,7 @@ func _fill_panel(fs: int, gap: int, full: bool) -> void:
 		if risk >= 3:
 			r1.add_child(UiKit.label("고위험", UiKit.read_size(tight), UiKit.DANGER, 1))
 	detail.add_child(r1)
-	if risk >= 3 and not hidden and full:
+	if risk >= 3 and not hidden and tell == 2:
 		detail.add_child(_say(UiKit.break_sentence("적이 더 자주 쏩니다. 대신 경험치를 더 받습니다.", fs, w), fs, UiKit.SOFT, w))
 	# 보상 축 개편(2026-08-19): 양 게이지 대신 종류 라벨과 효과 설명. 클리어 경험치는 위험도가 담당.
 	# 마지막 탈출로는 보상이 없어 줄을 두지 않는다.
@@ -518,19 +523,19 @@ func _fill_panel(fs: int, gap: int, full: bool) -> void:
 		"record": "클리어하면 체력을 한 칸 회복합니다. 체력이 가득하면 대신 경험치를 받습니다.",
 		"recon": "클리어하면 다음 스테이지에서 숨은 레버와 보급품이 표시됩니다.",
 	}.get(kind, ""))
-	if gain != "" and not hidden:
+	if gain != "" and not hidden and tell >= 1:
 		detail.add_child(_say(UiKit.break_sentence(gain, fs, w), fs, UiKit.SOFT, w))
 	# 적 아이콘과 권장 스킬, hidden(???)/challenge 맵은 적 데이터가 특수하니 생략.
 	if not hidden and not bool(route.get("challenge", false)):
 		_add_enemies(str(route.get("id", "")), tight)
-		_add_skill(str(route.get("id", "")), tight)
+		_add_skill(str(route.get("id", "")), tight, tell >= 1)
 	var push := Control.new()
 	push.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	push.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	detail.add_child(push)
 	if not UiKit.steel():
 		detail.add_child(UiKit.divider())     # 바이저 창은 그 자체로 갈라져 보인다
-	_add_voices(route, UiKit.read_size(tight) if fs != UiKit.NOTE else fs, w)
+	_add_voices(route, UiKit.read_size(tight) if fs != UiKit.NOTE else fs, w, shy)
 	if OrientationGuard.is_touch_device():
 		var go: Button = UiKit.button("이 길로 가기", UiKit.NORMAL, UiKit.BODY, w)
 		go.focus_mode = Control.FOCUS_NONE
@@ -562,7 +567,7 @@ func _add_enemies(route_id: String, tight: bool) -> void:
 		row.add_child(ic)
 	detail.add_child(row)
 
-func _add_skill(route_id: String, tight: bool) -> void:
+func _add_skill(route_id: String, tight: bool, headed: bool) -> void:
 	var rec: Dictionary = _recommended_skill_for_route(route_id)
 	if rec.is_empty():
 		return
@@ -577,8 +582,10 @@ func _add_skill(route_id: String, tight: bool) -> void:
 	ic.family = fam
 	row.add_child(ic)
 	var col: VBoxContainer = UiKit.column(0)
+	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(col)
-	col.add_child(UiKit.label("권장 스킬", UiKit.NOTE, UiKit.SOFT))
+	if headed:
+		col.add_child(UiKit.label("권장 스킬", UiKit.NOTE, UiKit.SOFT))
 	var fs: int = UiKit.read_size(tight)
 	var what: String = Loc.t(str(_SKILL_DISPLAY.get(sid, sid)))
 	var why: String = str(rec.get("enemy", ""))
@@ -593,18 +600,20 @@ func _add_skill(route_id: String, tight: bool) -> void:
 	detail.add_child(row)
 
 # 추천 맵: 별 + 추천 사유(VEIL이 직접 말로). 비추천 맵: 그 맵 고유 veil_comment.
-func _add_voices(route: Dictionary, fs: int, w: float) -> void:
+func _add_voices(route: Dictionary, fs: int, w: float, shy: int) -> void:
 	var tone: Color = GameState.veil_tone_color()
 	var is_recommended: bool = (route.get("id", "") == recommended_id and recommended_reason != "")
 	var lured: bool = route.get("id", "") == rival_rec_id and rival_rec_line != ""
 	# VEIL 과 라이벌의 말은 판에 적힌 글이 아니라 요원의 바이저에 뜬 말이다. 저마다 제 창을 가진다.
 	var into: VBoxContainer = detail
-	var pad: Vector2 = Vector2(12.0, 11.0) if not _tight() else Vector2(10.0, 7.0)
+	var pad: Vector2 = Vector2(12.0, 11.0) if not _tight() else Vector2(10.0, 7.0 if shy < 2 else 5.0)
 	if UiKit.steel():
 		into = _pane(tone, pad, false)
 		w -= pad.x * 2.0
 	var head: HBoxContainer = UiKit.row(UiKit.S3)
-	head.add_child(UiKit.face("veil", 120.0 if not _tight() and not lured else 56.0))
+	var big: bool = not _tight() and not lured
+	if shy < 2:
+		head.add_child(UiKit.face("veil", (120.0 if big else 56.0) if shy == 0 else (56.0 if big else 36.0)))
 	var who: VBoxContainer = UiKit.column(UiKit.S1)
 	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(who)
@@ -621,13 +630,19 @@ func _add_voices(route: Dictionary, fs: int, w: float) -> void:
 	# 상충 추천, 화자 ?와 보라색이 이미 말한다. 화자 이름을 풀어 쓰지 않는다.
 	if lured:
 		var row: HBoxContainer = UiKit.row(UiKit.S3)
-		var f: Control = UiKit.face("rival_hidden", 56.0)
-		var q: UiMark = UiMark.of("unknown", 26.0, UiKit.RIVAL)
-		q.size = Vector2(26.0, 26.0)
-		q.position = Vector2(15.0, 15.0)
-		f.add_child(q)
-		row.add_child(f)
-		var say: Label = _say(UiKit.plain(rival_rec_line), fs, UiKit.RIVAL, w - 68.0)
+		var f: float = 56.0 if shy == 0 else 36.0 if shy == 1 else 26.0
+		var ask: float = 26.0 if shy != 1 else 18.0
+		var q: UiMark = UiMark.of("unknown", ask, UiKit.RIVAL)
+		if shy < 2:
+			q.size = Vector2(ask, ask)
+			q.position = Vector2(f - ask, f - ask) * 0.5
+			var hid: Control = UiKit.face("rival_hidden", f)
+			hid.add_child(q)
+			row.add_child(hid)
+		else:
+			q.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(q)
+		var say: Label = _say(UiKit.plain(rival_rec_line), fs, UiKit.RIVAL, w - f - 12.0)
 		say.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(say)
 		(detail if not UiKit.steel() else _pane(UiKit.RIVAL, pad, true)).add_child(row)

@@ -14,7 +14,7 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const JOBS: Array = [
 	"title", "title_continue", "title_mode", "title_mode_story", "title_tutor", "title_tutor_story", "title_confirm", "title_patch", "title_language",
 	"routemap_first", "routemap", "routemap_s2", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
-	"routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3",
+	"routemap_lure", "routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3",
 	"briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all", "skilltree",
 	"skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "settings_access", "settings_data", "settings_credits",
 	"settings_debug", "settings_debug_low", "settings_capture", "death", "death_over", "death_boss", "death_many", "death_story", "ending",
@@ -435,6 +435,17 @@ func _route_map(id: String, stage_idx: int, want: String) -> void:
 			if str(((n.get("pool") as Array)[i] as Dictionary).get("id", "")) == want:
 				((n.get("buttons") as Array)[i] as Button).grab_focus()
 		await _frames(24)
+	if id == "routemap_lure":
+		# 라이벌이 다른 길을 권하는 방. 설명 판에 두 사람의 말이 함께 들어가 가장 빽빽하다.
+		for i in (n.get("pool") as Array).size():
+			var rid: String = str(((n.get("pool") as Array)[i] as Dictionary).get("id", ""))
+			if rid != str(n.get("recommended_id")):
+				n.set("rival_rec_id", rid)
+				n.set("rival_rec_line", "이번에는 거짓말이 아닙니다. 정말입니다.")
+				((n.get("buttons") as Array)[i] as Button).grab_focus()
+				n.call("_on_focus", i)
+				break
+		await _frames(24)
 	await _save(id)
 	await _clean(n)
 	GameState.story_mode = false
@@ -631,6 +642,8 @@ func _job(id: String) -> void:
 		"routemap_lab":
 			await _route_map(id, 8, "")
 		"routemap_act4":
+			await _route_map(id, 9, "")
+		"routemap_lure":
 			await _route_map(id, 9, "")
 		"routemap_act5":
 			await _route_map(id, 12, "")
