@@ -21,5 +21,6 @@ void fragment() {
 	vec4 k = smoothstep(vec4(0.0), max(soft, vec4(0.01)), vec4(p, size - p));
 	// 어두운 벽의 넓은 그늘이 띠로 갈라지지 않게 한 단계보다 작은 알갱이를 섞는다
 	float grain = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
-	COLOR = vec4(c.rgb * c.rgb + grain * c.a / 255.0, c.a) * (k.x * k.y * k.z * k.w) * tone;
+	// 색에 이미 투명도가 곱해져 있으므로 떠오르고 사라질 때(modulate.a)도 색에 함께 곱한다. 빠뜨리면 그림이 다 밝은 채로 뒤 그림에 더해진다
+	COLOR = vec4(c.rgb * c.rgb + grain * c.a / 255.0, c.a) * (k.x * k.y * k.z * k.w) * vec4(tone.rgb * tone.a, tone.a);
 }

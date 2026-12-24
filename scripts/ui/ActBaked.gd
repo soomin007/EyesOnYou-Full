@@ -78,6 +78,7 @@ func _process(delta: float) -> void:
 			_lay(r.plan, r.tex)
 			scene.appear()
 		elif _wait <= 0.0 or not RoomPages.late(id_of(scene.act)):
+			_wait = 0.0
 			set_process(false)
 			scene.draw_old()
 			scene.appear()
