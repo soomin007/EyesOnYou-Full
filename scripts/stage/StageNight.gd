@@ -822,9 +822,11 @@ func _hold_tongue() -> void:
 # 요원의 앞에서 등을 보이고 있는 경비. 화면에 들어와 있고 같은 바닥에 서 있어야 한다.
 func _turned_away(p: Player) -> Enemy:
 	for e in living():
+		if jams.hides(e):
+			continue
 		var gap: float = (e.global_position.x - p.global_position.x) * float(p.facing)
 		if gap > 0.0 and gap < 430.0 and e.dir == p.facing and absf(e.global_position.y - p.global_position.y) < 40.0 \
-				and e.senses.mood == EnemySenses.Mood.UNAWARE and not e.has_meta("no_marker") and not jams.hides(e):
+				and e.senses.mood == EnemySenses.Mood.UNAWARE and not e.has_meta("no_marker"):
 			return e
 	return null
 

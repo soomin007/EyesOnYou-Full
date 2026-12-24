@@ -77,6 +77,7 @@ RULES: dict[str, str] = {
 # 본편의 어두운 방. 이름은 방 이름에서 "route_" 를 뗀 것이고, 이어지는 방 가운데 하나면 "sewers:1" 처럼 몇째 방인지 붙인다.
 # 방을 새로 어둡게 하면 여기에 길과 범위를 더한다. 길은 셋 이상 적는다. 스킬 없이 끝까지 가는 길, 살피며 가는 다른 길, 멈추지 않고 달리는 길이다.
 # 앞에 "with dash,double_jump;" 를 적으면 그 스킬을 들고 들어가고, 적지 않으면 아무 스킬도 없다. check 가 한 번도 쓰러지지 않고 끝까지 가는지 본다.
+# rules 는 그 방에서 새로 겪는 규칙이다. 위의 RULES 와 같은 말로 적고 check 가 함께 돌린다.
 # falls 와 lost 는 odds 로 잰 쓰러진 횟수와 잃은 체력(만남을 모두 더한 평균)이 들어야 할 범위다. 막과 위험도에 맞춰 정한다.
 ROOMS: dict[str, dict] = {
     "parking_lot": {
@@ -96,6 +97,33 @@ ROOMS: dict[str, dict] = {
         "falls": (0.0, 1.5),
         "lost": (1.0, 4.0),
     },
+    "relay_station:1": {
+        "ways": {
+            # 멈추지 않고 달린다. 스킬 없이 장치 둘을 붙어서 부수고, 되돌아온 VEIL 의 한 발로 셋을 쓰러뜨린다. 둘째 장치는 위층으로 지나친다
+            "run": """wait 0.3; go 380; leap 530; until floor 1; chase 0 3; go 745; tap attack; hold move_right; wait 0.45; tap attack; until dead 2 1; free move_right;
+                go 1290; leap 1370; until floor 1; leap 1520; until floor 1; go 1730; leap 1890; until floor 2; chase 5 3; go 2390; until floor 1; leap 2530; until floor 1;
+                hold move_right; until level -1 536 3; until level -1 600 3; until not man 0.01; tap attack; wait 0.45; tap attack; until dead 8 1; free move_right; go 3310; wait 0.3""",
+            # 장치 셋을 모두 부순다. 둘째 장치는 캐비닛 사이의 틈으로 내려서서 등 뒤에서 부순다. 스킬은 쓰지 않는다
+            "drop": """wait 0.6; go 380; leap 530; until floor 2; wait 0.3; chase 0 4; wait 0.3; go 745; tap attack; wait 0.6; tap attack; until dead 2 1; until calm 3;
+                go 1290; leap 1370; until floor 1; leap 1520; until floor 1; go 1725; wait 0.4; hold move_right; until level -1 600 3; free move_right; go 1850; until not man 0.01; tap attack; wait 0.6; tap attack;
+                until dead 4 1; wait 0.5; go 2170; leap 2300; until floor 2; go 2330; leap 2400; until floor 2; leap 2530; until floor 2; go 2655; wait 0.4; hold move_right; until level -1 536 3; until level -1 600 3;
+                free move_right; tap attack; wait 0.6; tap attack; until dead 8 1; go 3310; wait 0.3""",
+            # 앞의 두 장치를 부수지 않고 그 너머로 건너간다. VEIL 없이 있는 시간이 가장 긴 길이다. 셋째 만남의 등불 밑은 대시로 지난다
+            "over": """with dash; wait 0.3; go 270; leap 350; until floor 1; go 390; leap 550; until floor 1; hold move_right; until level -1 600 3; tap attack; free move_right;
+                go 1290; leap 1370; until floor 1; leap 1520; until floor 1; hold move_right; until level -1 600 3; free move_right; go 2170; leap 2300; until floor 2; go 2425; dash; go 2555; tap attack; wait 0.1;
+                go 2690; leap 2900; hold move_right; until floor 2; tap attack; wait 0.45; tap attack; wait 0.4; free move_right; go 3310; wait 0.2""",
+        },
+        "rules": {
+            "장치 둘레의 경비는 VEIL 에게도 안 보이고, 부수면 보인다": "wait 0.3; put 500 600; face r; wait 0.2; expect hid 1 0; expect hid 0 0; put 750 600; wait 0.1; expect cut 0; tap attack; wait 0.1; expect not box 0 0; expect not cut 0; expect not hid 1 0",
+            "붙어서 조용히 부수면 다음 한 발이 셋까지 맞힌다": "wait 0.3; slay 6; put 2900 600; face r; wait 0.2; tap attack; wait 0.1; expect not box 2 0; expect mood 7 UNAWARE 0; expect armed 0; wait 0.5; tap attack; wait 0.5; expect dead 7 0; expect dead 8 0; expect dead 9 0; expect not armed 0",
+            "멀리서 요란하게 부수면 셋까지 맞히지 않는다": "wait 0.3; slay 6; hp 30; put 2840 600; face r; wait 0.2; hold attack; until not box 2 4; free attack; expect not box 2 0; expect not armed 0",
+            "장치가 터지면 요원을 쏘던 경비가 요원을 놓친다": "wait 0.3; slay 6; hp 30; put 2890 600; face l; tap attack; until mood 7 ENGAGED 4; face r; tap attack; wait 0.1; expect not box 2 0; expect mood 7 SEEKING 0; expect not alarm 0",
+            "장치마다 제 둘레에서만 VEIL 을 끊는다": "wait 0.3; put 1250 600; wait 0.2; expect not cut 0; put 1560 418; wait 0.2; expect cut 0; put 2200 600; wait 0.2; expect not cut 0; expect box 0 0; expect box 1 0; expect box 2 0",
+            "쓰러지면 앞에서 부순 장치는 부서진 채로 두고, 이번 만남의 장치는 다시 선다": "wait 0.3; slay 0; put 750 600; face r; wait 0.1; tap attack; wait 0.2; expect not box 0 0; go 1230; wait 0.2; put 1720 600; hp 1; until hearts 0 6; wait 1.5; expect not box 0 0; expect box 1 0; expect not cut 0",
+        },
+        "falls": (0.0, 1.5),
+        "lost": (1.0, 4.0),
+    },
 }
 WAYS |= {f"{room}_{k}": v for room, r in ROOMS.items() for k, v in r["ways"].items()}
 
@@ -105,14 +133,14 @@ def _room_of(way: str) -> str:
     return next((r for r in ["alley", *ROOMS] if way.startswith(r + "_")), "")
 
 
-def _go(plan: str, a: argparse.Namespace, out: Path | None = None) -> tuple[int, str]:
+def _go(plan: str, a: argparse.Namespace, out: Path | None = None, room: str = "") -> tuple[int, str]:
     with tempfile.TemporaryDirectory(prefix="nightplay_", ignore_cleanup_errors=True) as td:
         env = isolated_env(Path(td), {"NIGHT_PLAN": WAYS.get(plan, plan), "NIGHT_FROM": str(a.frm), "NIGHT_HP": str(a.hp or ""),
                                       "NIGHT_FILM": a.film, "NIGHT_OUT": str(out.resolve()).replace("\\", "/") if out else "",
                                       "NIGHT_CAPTIONS": "1" if a.captions else "", "NIGHT_PICKS": getattr(a, "picks", ""), "NIGHT_SKILLS": a.skills})
         if a.touch:
             env["SHOT_TOUCH"] = "1"
-        env["EOY_NIGHT_ROOM"] = a.room or _room_of(plan)
+        env["EOY_NIGHT_ROOM"] = room or a.room or _room_of(plan)
         if plan == "cards":
             env |= {"NIGHT_CARDS": "1", "EOY_TRY": "dark"}
         if plan == "flow":
@@ -219,7 +247,8 @@ def main() -> int:
         return 0 if ok else 1
     bad = 0
     ways = [w for w in WAYS if not a.room or _room_of(w) == a.room]
-    rules = {} if a.room else RULES
+    rules = [] if a.room else [(n, p, "") for n, p in RULES.items()]
+    rules += [(n, p, room) for room, r in ROOMS.items() if a.room in ("", room) for n, p in r.get("rules", {}).items()]
     rooms = [r for r in ROOMS if a.room in ("", r)]
     if not ways:
         print(f"FAIL {a.room} 에 적어 둔 길이 없다(ROOMS)")
@@ -227,10 +256,10 @@ def main() -> int:
     with ThreadPoolExecutor(4) as ex:
         for name, (rc, log) in zip(ways, ex.map(lambda n: _go(n, a), ways)):
             last = next((ln.split("[NIGHT] ", 1)[1] for ln in reversed(log.splitlines()) if "끝. 출구" in ln), "로그 없음")
-            good = "출구 닿음, 쓰러진 횟수 0," in last and "SCRIPT ERROR" not in log
+            good = "출구 닿음, 쓰러진 횟수 0," in last and "SCRIPT ERROR" not in log and "FAIL:" not in log
             bad += not good
             print("PASS" if good else "FAIL", name, last)
-        for name, (rc, log) in zip(rules, ex.map(lambda n: _go(rules[n], a), rules)):
+        for (name, _, _), (rc, log) in zip(rules, ex.map(lambda r: _go(r[1], a, None, r[2]), rules)):
             lost = [ln.split("[NIGHT] ", 1)[1] for ln in log.splitlines() if "FAIL:" in ln or "SCRIPT ERROR" in ln]
             good = not lost and "PASS:" in log and "[NIGHT] DONE" in log
             bad += not good

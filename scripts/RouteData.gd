@@ -383,13 +383,15 @@ const ALL_ROUTES: Array = [
 	{
 		"id": "route_relay_station",
 		"name": "통신 중계소",
-		"description": "시설의 통신을 중계하는 안테나 구역. 지금도 쉬지 않고 송신한다.",
+		"description": "시설의 통신을 중계하는 안테나 구역. 안쪽 송신기실은 불이 꺼져 있다.",
 		"risk": 3,
 		"reward_type": "record",
 		"hidden": false,
-		# 막4 램프 s10 전개~막5 s12(act_identity §6): 저격·드론·재머 복합 · s9 도입 금지.
-		"min_stage": 10, "max_stage": 12,
-		"tags": ["원거리", "드론", "노출", "전투"],
+		# 막4 램프 s10 전개(act_identity §6): 저격·드론·재머 복합 · s9 도입 금지.
+		# 가운데 칸이 막 4 의 어두운 방이다(docs/design/dark_rooms.md). 막 5 에는 내지 않는다. 그때는 VEIL 의 시야가 무너져 있어서, 끊겼던 줄이 다시 그어지는 이 방의 뜻이 사라진다.
+		"min_stage": 10, "max_stage": 11,
+		"guaranteed_in_stages": [10],
+		"tags": ["원거리", "드론", "노출", "전투", "어두운_환경"],
 		"veil_comment": "저격수와 드론이 함께 있습니다. 전파가 튀면 제 표시도 같이 흐려집니다.",
 		"veil_comment_warm": "저격수랑 드론이 같이 있어요. 전파가 튀면 제 표시도 같이 흐려지고요.",
 		"entry_comment": "안테나가 지금도 송신하고 있습니다. 우리 위치도 여기를 거쳐 나갔을 겁니다.",

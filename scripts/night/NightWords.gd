@@ -21,6 +21,9 @@ const WARM: Dictionary = {
 	"back": "다시 연결됐어요. 이제 보입니다.",
 	"torn": "저 윤곽은 제가 그린 게 아니에요.",
 	"door": "문은 제가 열게요. 열리는 동안 주변을 살펴 주세요.",
+	# 방해 장치가 여럿인 방(NightJam)
+	"blind": "저 장치 둘레의 경비는 저도 못 봐요. 장치를 부수면 보입니다.",
+	"volley": "다시 연결됐어요. 지금 쏘면 경비를 셋까지 한꺼번에 맞힙니다.",
 }
 
 static func toned(key: String, line: String) -> String:

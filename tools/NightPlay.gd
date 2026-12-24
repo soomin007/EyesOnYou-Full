@@ -132,6 +132,8 @@ func _run() -> void:
 	_note("끝. 출구 %s, 쓰러진 횟수 %d, 쏜 횟수 %d, 남은 경비 %d%s" % ["닿음" if _stage.get("goal_reached") else "못 닿음", _night.falls, _shots, _night.living().size(),
 		", 잃은 체력 %d, 받은 경험치 %d" % [_lost, _got] if _main else ""])
 	var lost: Array = RoomPages.unlisted(GameState.current_route_id, GameState.current_segment)      # 웹에서는 미리 받지 않은 그림이 예전 모습으로 나온다
+	var next: Array[String] = RoomPages.needs(GameState.current_route_id, GameState.current_segment + 1)      # 이어지는 방의 그림은 이 방을 걷는 동안 받아 둔다
+	lost = lost.filter(func(id: String) -> bool: return not next.has(id))
 	if not lost.is_empty():
 		print("ERROR: 미리 받을 목록에 없는 그림: ", lost)
 	print("[NIGHT] DONE")
@@ -353,6 +355,11 @@ func _flow(room: String) -> void:
 	_expect("쓰러지면 사망 화면 없이 그 자리에서 다시 선다", await _wait_for(func() -> bool:
 		return NightRules.on and NightRules.stage.falls == 1 and not NightRules.stage.down(), 400) and _scene(SceneRouter.STAGE)
 		and GameState.player_hp == full and GameState.death_count == 0, "체력 %d" % GameState.player_hp)
+	for i in range(seg + 1, MapData.segment_count(rid)):      # 뒤로 이어지는 방이 있으면 마저 지나간다
+		var on_: bool = await _walk_out(func() -> bool: return GameState.current_segment == i and _scene(SceneRouter.STAGE) and _p() != null)
+		await _frames(40)
+		_expect("출구로 나가면 이어지는 방이 열리고, 밝은 방이면 규칙과 소리가 남지 않는다", on_ and _p() != null and (NightRules.on or _clean()), "%d번째 방" % (i + 1))
+		await _shoot("room%d" % (i + 1))
 	var out: bool = await _walk_out(func() -> bool: return not _scene(SceneRouter.STAGE) and get_tree().current_scene != null)
 	await _frames(40)
 	_expect("출구로 나가면 다음 화면이 나온다", out, get_tree().current_scene.scene_file_path if out else "")
@@ -430,6 +437,7 @@ func _tick() -> void:
 		_differs("받은 경험치", _got)
 	_differs("만남", s.now)
 	_differs("쓰러짐", s.falls)
+	_differs("VEIL 의 말", "" if s._saying.is_empty() else str(s._saying[0]))
 	_differs("표적", "없음" if s.aim.target == null else ("등" if s.aim.target is NightLamp else "경비 %d" % s._guards.find(s.aim.target)))
 	for i in s.lamps.size():
 		_differs("등 %d" % i, s.lamps[i].lit)
@@ -736,6 +744,8 @@ func _true(w: PackedStringArray) -> bool:
 			return is_instance_valid(s._jammer) and not s._jammer.dead
 		"box":                        # box I S: 방해 장치가 여럿인 방에서 I 번째 장치가 서 있다
 			return s.jams.standing(int(w[2]))
+		"hid":                        # hid I S: 장치가 가려서 VEIL 이 그 경비를 못 본다
+			return g != null and not g.dead and s.jams.hides(g)
 		"open":                       # 출구 앞의 문이 열렸다
 			return s.host.mid_gate._mid_gate_opened
 		"level":                      # level I Y S: 요원(-1)이나 그 경비가 윗면이 Y 인 바닥에 서 있다
