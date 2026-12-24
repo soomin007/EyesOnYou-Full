@@ -267,14 +267,13 @@ func _decks() -> void:
 	w.bench(D[0].x, D[0].y, D[0].z, FRONT, [D[0].x + 22.0, D[0].y - 24.0])
 	w.bench(D[1].x, D[1].y, D[1].z, FRONT, [D[1].x + 24.0, D[1].y - 20.0])
 	w.bench(D[2].x, D[2].y, D[2].z, FRONT, [D[2].x + 20.0, D[2].y - 22.0])
-	# 레버의 발판. 제 다리로 서고, 밑에는 레버가 움직이는 차단기의 함이 있다
+	# 레버는 둘째 배전반의 위에 있다. 이 방의 전기를 모두 끊는 차단기다
+	k.letters("breaker", Vector3((D[1].x + D[1].y) * 0.5, 498.5, FRONT), 17.0, Kit.F.WALL, Color(0.40, 0.42, 0.40), 0.9)
+	# 오른쪽 끝의 발판. 제 다리로 서고, 밑에는 쓰지 않는 예비 함이 있다
 	c.stand(D[3].x, D[3].y, D[3].z, GROUND, -66.0, 6.4, {"rail": 33.0, "brace": false, "feet": [D[3].x + 11.0, D[3].y - 11.0]})
 	p.ladder(D[3].y - 24.0, D[3].z + 6.0, GROUND, -60.0, 8.0, PowerParts.MAST * 0.8)
 	w.switchgear([D[3].x + 22.0, D[3].x + 116.0], 470.0, GROUND, -76.0, -150.0, "w", {"glow": 0.34, "spill": 1.0, "group": G.CELL})
-	k.letters("breaker", Vector3(D[3].x + 69.0, 489.0, -76.0), 17.0, Kit.F.WALL, Color(0.40, 0.42, 0.40), 0.9)
-	k.card(-70.0)
-	w.rod(Vector3(2140.0, D[3].z + 4.0, -70.0), Vector3(2140.0, 472.0, -70.0), 2.6, PowerParts.MAST)
-	k.uncard()
+	k.letters("spare", Vector3(D[3].x + 69.0, 489.0, -76.0), 17.0, Kit.F.WALL, Color(0.40, 0.42, 0.40), 0.9)
 
 func _exit() -> void:
 	var dev: RefCounted = Devices.new(k)

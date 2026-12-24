@@ -59,3 +59,14 @@ hiss = 0.045 * noise(n, 900, 2600, 1) * np.minimum(np.maximum(t - 0.05, 0) / 0.1
 tail = np.where(t < 0.85, 1.0, np.exp(-(t - 0.85) * 7.5))
 out = (0.42 * hum + 0.30 * motor + hiss) * tail + clack(n, 0.004, 1.5, 700.0) + clack(n, 0.055, 0.8, 900.0)
 save('beam_near', out, 0.55)
+# 차단기가 떨어지고 변압기의 울림이 가라앉는다. 불이 꺼지는 순간의 소리
+n = int(SR * 2.4); t = np.arange(n) / SR
+fall = 120 * np.exp(-np.maximum(t - 0.05, 0) * 1.25) + 17
+ph = 2 * np.pi * np.cumsum(fall) / SR
+hum = sum(a * np.sin(h * ph + p) for h, a, p in [(1, 1.0, 0), (2, 0.55, 0.7), (3, 0.30, 1.9), (4, 0.16, 0.4)]) * np.exp(-np.maximum(t - 0.05, 0) * 1.9)
+fans = 0.30 * noise(n, 180, 900) * np.exp(-t * 2.6)
+drop = clack(n, 0.004, 2.6, 420.0) + clack(n, 0.060, 1.5, 300.0) + 0.8 * np.sin(2 * np.pi * 46 * t) * np.exp(-t * 7.0) * np.minimum(t / 0.004, 1)
+far = np.zeros(n); d = int(SR * 0.19)      # 방의 울림. 한 박자 늦게 되돌아온다
+dry = 0.36 * hum + fans + drop
+far[d:] = dry[:n - d]
+save('power_cut', dry + 0.22 * far * np.exp(-t * 1.1), 0.86)

@@ -41,6 +41,8 @@ uniform float glitch = 0.0;
 uniform float weave = 0.0;
 uniform float tall = 56.0;
 uniform float turn = 0.0;                          // 가슴이 돈 각도. 돌아간 몸통을 여러 장 구운 부품이 이것으로 장을 고른다
+global uniform float lights_out;                    // 방의 불이 꺼진 정도(0~1). VEIL 의 윤곽과 몸에 달린 등은 그대로 남는다
+uniform float night_lit = 0.0;                     // 불이 꺼졌을 때의 밝기. 요원만 0 보다 크다(StageDark)
 uniform float calm = 1.0;                          // 큰 불빛에 눈이 부신 정도에 곱하는 값. 제 몸에서 방전이 튀는 기계는 작게 준다. 그대로 두면 불꽃이 튈 때마다 온몸이 꺼졌다 켜진다
 
 // 방의 빛. 값이 없으면 왼쪽 위에서 오는 흰 빛 하나와 푸른 그늘이다(scripts/gfx/RoomLight.gd).
@@ -239,9 +241,9 @@ void fragment() {
 		a = mix(1.0 - pow(1.0 - a, 2.0), a, step(0.5, solid.a));
 		if (kind > 129.5) {
 			// VEIL 의 윤곽. 가는 선 하나와 그 바깥의 옅은 번짐이다. 융합 야투경이 열이 나는 것의 가장자리를 밝게 긋는 방식을 따랐다.
-			float w = max(veil_how.z, 1.35 * unit);
+			float w = max(veil_how.z, 1.35 * unit) * (1.0 + 0.30 * lights_out);
 			float line = smoothstep(-w - unit * 0.7, -w + unit * 0.3, d);
-			float ring = max(line, 0.34 * pow(clamp(1.0 + d / 3.3, 0.0, 1.0), 1.6));
+			float ring = max(line, (0.34 + 0.22 * lights_out) * pow(clamp(1.0 + d / 3.3, 0.0, 1.0), 1.6));
 			float down = (1.12 - veil_how.x * 1.24) * tall;               // 이 높이보다 위까지 그었다
 			float sweep = smoothstep(-2.5, 2.5, -v_p.y - down);
 			float tip = (1.0 - step(0.999, veil_how.x)) * smoothstep(9.0, 0.0, abs(-v_p.y - down));
@@ -333,6 +335,7 @@ void fragment() {
 				c *= mix(vec3(1.0), mix(vec3(0.46, 0.24, 0.07), vec3(1.60, 1.06, 0.34), k), gild);
 			}
 
+			c *= mix(vec3(1.0), mix(vec3(0.050, 0.062, 0.085), vec3(1.0), night_lit), lights_out);
 			// 몸에 달린 등
 			for (int i = 0; i < 2; i++) {
 				if (worn_c[i].a > 0.5 && v_p.z > -2.0) {
