@@ -434,6 +434,10 @@ func on_shot() -> void:
 func on_lamp_broken(l: NightLamp) -> void:
 	marks.ring(Vector2(l.global_position.x, l.foot - 20.0), NightRules.HEAR_LAMP)
 
+# 마주 보고 쏜 총알을 경비의 방탄조끼가 버텼다.
+func on_held() -> void:
+	_say("plate", "방탄조끼가 앞에서 쏜 총알을 막습니다. 등 뒤에서 쏘면 한 발에 쓰러집니다.", 3.4)
+
 # 경비가 요원을 알아챘다.
 func on_seen(e: Enemy) -> void:
 	if _spot.is_empty():

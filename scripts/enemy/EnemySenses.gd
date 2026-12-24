@@ -201,6 +201,9 @@ func hurt(from_dir: int) -> void:
 		notice(e.global_position + Vector2(-float(from_dir) * 100.0, 0.0))
 	else:
 		notice(p.global_position)
+	if NightRules.on:
+		notice_t = minf(notice_t, NightRules.FLINCH)
+		NightRules.stage.on_held()
 
 # 방의 불이 꺼졌다. 싸우던 적도 요원을 놓치고, 머리 위에 물음표가 뜬다.
 func go_blind() -> void:

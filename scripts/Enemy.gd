@@ -295,8 +295,8 @@ func take_damage(amount: int, from_dir: int = 0) -> bool:
 	if from_dir != 0:
 		SfxPlayer.play_at("bullet_impact_enemy", global_position)
 	behavior.on_damaged()
-	# 어두운 방에서는 아직 요원과 싸우고 있지 않은 경비가 한 발에 쓰러진다. 먼저 보는 쪽이 이긴다.
-	hp -= hp if NightRules.on and not senses.engaged() else behavior.damage_taken(amount, from_dir)
+	# 어두운 방에서는 등 뒤에서 맞은 경비가 한 발에 쓰러진다. 마주 보고 쏘면 방탄조끼가 몇 발을 버틴다.
+	hp -= hp if NightRules.on and NightRules.back_shot(self, from_dir) else behavior.damage_taken(amount, from_dir)
 	# 타격 스파크(그래픽 패키지 1차) · 명중이 "박히는" 순간을 그림으로.
 	Fx.hit_sparks(get_parent(), global_position + (Vector2.ZERO if behavior.flies else Vector2(0.0, -24.0)), from_dir)
 	flash_visual(HIT_FLASH, HIT_FLASH_TIME)

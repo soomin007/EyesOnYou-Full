@@ -20,6 +20,7 @@ extends Node
 #   leap X          hop 과 같으나 한 번만 뛴다. 상자를 넘을 때 쓴다
 #   chase I S       그 경비 쪽으로 걸어가 소리 없이 쓰러뜨린다. S 초가 지나면 그만둔다
 #   until 조건 S    조건이 맞을 때까지 S 초까지 기다린다(_true)
+#   casual S N      처음 하는 사람을 흉내 내어 S 초 동안 한다(_casual). N 은 주사위의 씨앗이다
 #   say 글          기록에 적는다
 
 const LIMIT: float = 150.0
@@ -296,10 +297,64 @@ func _step(w: PackedStringArray) -> void:
 				spent += 1.0 / 60.0
 			if spent >= most:
 				_note("기다리다 그만둠: %s" % " ".join(w))
+		"casual":
+			await _casual(float(w[1]), int(w[2]))
 		"say":
 			_note(" ".join(w.slice(1)))
 		_:
 			print("[NIGHT] 모르는 할 일: ", w)
+
+# 처음 하는 사람. 앞으로 걷다가 VEIL 이 적을 겨눠 주면 서서 쏘고, 등 뒤에서 싸움을 걸면 돌아서고, 붉은 선이 저를 겨누면 가끔 뛴다.
+# 숨거나 기다리거나 등을 깨는 꾀는 부리지 않는다. 본 것에 손이 따라가기까지 0.3초 안팎이 걸린다.
+func _casual(most: float, start: int) -> void:
+	var s: StageNight = NightRules.stage
+	var dice := RandomNumberGenerator.new()
+	dice.seed = start
+	var spent: float = 0.0
+	var seen: Array[Array] = []
+	var stuck: float = 0.0
+	var leap: float = 0.0
+	var was_aimed: bool = false
+	while spent < most and not _done:
+		var p := _p()
+		var foe: int = 0
+		var near: float = 700.0
+		var aimed: bool = false
+		for e in s.living():
+			var dx: float = e.global_position.x - p.global_position.x
+			if e.senses.engaged() and absf(dx) < near and absf(e.global_position.y - p.global_position.y) < 60.0:
+				near = absf(dx)
+				foe = 1 if dx > 0.0 else -1
+			var b := e.behavior as PatrolBehavior
+			aimed = aimed or (b != null and b.state == PatrolBehavior.State.FIRING and b.fire_armed and absf(dx) < 460.0)
+		seen.append([s.aim.target is Enemy, foe, aimed])
+		var k: Array = seen[maxi(seen.size() - 1 - (15 + dice.randi() % 7), 0)]
+		var way: int = 1
+		if bool(k[0]) and s.aim.target is Enemy:
+			way = 0
+		elif int(k[1]) != 0 and int(k[1]) != p.facing:
+			way = int(k[1])
+		if s.door > 0.0 and not s.host.mid_gate._mid_gate_opened:
+			way = 0
+		_press(way)
+		if bool(k[0]):
+			Input.action_press("attack")
+		else:
+			Input.action_release("attack")
+		stuck = stuck + 1.0 / 60.0 if way != 0 and absf(p.velocity.x) < 20.0 else 0.0
+		if leap <= 0.0 and p.is_on_floor() and (stuck > 0.2 or (bool(k[2]) and not was_aimed and dice.randf() < 0.45)):
+			leap = 0.42
+		was_aimed = bool(k[2])
+		if leap > 0.0:
+			Input.action_press("jump")
+			leap -= 1.0 / 60.0
+		else:
+			Input.action_release("jump")
+		await _tick()
+		spent += 1.0 / 60.0
+	for a: String in ["attack", "jump"]:
+		Input.action_release(a)
+	_press(0)
 
 # until 뒤에 쓰는 조건
 func _true(w: PackedStringArray) -> bool:

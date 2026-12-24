@@ -33,7 +33,8 @@ const AIM_TIME: float = 0.55         # 경비가 겨누는 시간. 그동안 총
 const AIM_LOCK: float = 0.18         # 쏘기 전 이만큼은 붉은 선이 움직이지 않는다. 그때 선에서 비키면 맞지 않는다
 const FIRE_GAP: float = 0.95
 const SHOULDER: Vector2 = Vector2(0.0, -31.0)      # 발밑에서 총을 견착한 어깨까지
-const TOUGH: int = 3                 # 싸우기 시작한 경비를 쓰러뜨리는 데 드는 총알. 모르는 경비는 한 발이다
+const TOUGH: int = 3                 # 마주 보는 경비를 쓰러뜨리는 데 드는 총알. 방탄조끼가 앞만 막아 주므로 뒤에서는 한 발이다
+const FLINCH: float = 0.08           # 맞은 경비가 총을 겨누기까지 멈칫하는 시간. 보고 알아챌 때보다 빠르다
 const SHOT_SPEED: float = 600.0
 const FIGHT_SPEED: float = 130.0
 const HEARTS: int = 2                # 요원이 버티는 횟수
@@ -69,6 +70,10 @@ static func end() -> void:
 	on = false
 	stage = null
 	LightsOut.reset()
+
+# 이 총알 한 발에 쓰러지는가. from_dir 은 총알이 날아가던 쪽이다(폭발은 0).
+static func back_shot(e: Enemy, from_dir: int) -> bool:
+	return from_dir == 0 or from_dir == e.dir
 
 # 소리가 난 자리로 경비를 부른다.
 static func noise(from: Node, at: Vector2, radius: float) -> void:
