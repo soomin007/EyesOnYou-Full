@@ -340,7 +340,7 @@ func _yard() -> void:
 
 func _pier() -> void:
 	p.pillar(Vector3(1512.0, TOP, -250.0), Vector3(1640.0, GROUND, -84.0), 17.0, Parts.CONC, {"b": Vector4(1000.0, 118.0, 1.0, 0.6), "wear": 1.0})
-	k.letters("1", Vector3(1576.0, 262.0, -84.0), 74.0, Kit.F.WALL, PAINT_W * 1.6, 0.95)
+	k.letters("1", Vector3(1576.0, 262.0, -84.0), 74.0, Kit.F.WALL, Hoist.INKED, 0.92)
 	# 밑동의 보호대. 짐수레에 하도 받혀서 덧댔다.
 	for x in [1529.0, 1623.0]:
 		p.plate(Vector3(float(x) - 7.0, 492.0, -88.0), Vector3(float(x) + 7.0, 600.0, -81.6), Color(0.34, 0.33, 0.30), 0.86)
@@ -461,7 +461,7 @@ func _tracks() -> void:
 # ── 오른쪽 벽과 2번 하역문 ─────────────────────────────────
 
 func _right() -> void:
-	k.letters("2", Vector3(2240.0, 290.0, BACK), 74.0, Kit.F.WALL, PAINT_W * 1.7, 0.95)
+	k.letters("2", Vector3(2240.0, 290.0, BACK), 74.0, Kit.F.WALL, Hoist.INKED, 0.92)
 	# 닫힌 하역문. 홈통, 받이 고무, 문턱 앞의 말뚝이 있다.
 	p.shutter(2154.0, 2326.0, 352.0, 600.0, BACK + 8.0, Color(0.205, 0.206, 0.196))
 	for x in [2141.0, 2339.0]:

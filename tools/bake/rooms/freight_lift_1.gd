@@ -15,8 +15,8 @@ const Hoist: GDScript = preload("res://tools/bake/parts/Hoist.gd")
 const NAME: String = "freight_lift_1"
 const EDGE: float = 9.0             # 바닥 끝이 게임 면보다 나온 길이
 const BACK: float = -260.0          # 턱의 뒷벽
-const TOP: float = -300.0           # 짓는 가장 높은 곳
-const DOWN: float = 1500.0          # 갱의 옆벽이 내려가는 깊이
+const TOP: float = -600.0           # 짓는 가장 높은 곳. 갱이 깊을수록 높이까지 올려다보인다
+const DOWN: float = 2000.0          # 갱의 옆벽이 내려가는 깊이
 const PIER: float = -84.0           # 4번 벽의 앞면
 const FIN: float = -70.0            # 칸막이 벽의 앞면
 const BEAM_Z: float = -56.0         # 환승 궤도의 큰 보
@@ -114,9 +114,9 @@ func _walls() -> void:
 
 func _marks() -> void:
 	_in("mid")
-	h.level_mark("3", Vector3(470.0, 262.0, BACK), 76.0, 118.0, 0.86, {"group": G.MARK, "up": TOP, "floor_": 1.2})
-	h.level_mark("4", Vector3(2204.0, 254.0, PIER), 70.0, 84.0, 0.80, {"group": G.MARK4, "up": TOP, "floor_": 1.1})
-	h.level_mark("5", Vector3(2770.0, 262.0, BACK), 66.0, 100.0, 0.76, {"group": G.MARK5, "up": TOP, "wide": 24.0, "floor_": 1.2})
+	h.level_mark("3", Vector3(470.0, 262.0, BACK), 76.0, 118.0, 0.86, {"group": G.MARK, "up": -300.0, "floor_": 1.2})
+	h.level_mark("4", Vector3(2204.0, 254.0, PIER), 70.0, 84.0, 0.80, {"group": G.MARK4, "up": -300.0, "floor_": 1.1})
+	h.level_mark("5", Vector3(2770.0, 262.0, BACK), 66.0, 100.0, 0.76, {"group": G.MARK5, "up": -300.0, "wide": 24.0, "floor_": 1.2})
 
 # ── 환승 궤도 ─────────────────────────────────────────────
 
