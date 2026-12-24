@@ -23,6 +23,7 @@ func build(kit: RefCounted) -> void:
 	match act:
 		0: _alley()
 		1: _fan_room()
+		2: _light_well()
 
 # 사람을 세운다. at_ 은 두 발 사이의 땅, tall 은 키(px), turn 은 몸이 왼쪽으로 돌아선 각도, head 는 고개가 거기서 더 돌아간 각도다.
 func _person(at_: Vector3, tall: float, turn: float, head: float, glow: float = 3.4) -> void:
@@ -409,3 +410,163 @@ func _fan_deck() -> void:
 			k.put(Kit.S.CYL, Vector3(float(x) + float(d), 662.0, 96.0), Vector3(38.0, 5.6, 38.0), Kit.M.PAINT, {"rot": Vector3(0.0, 0.0, 90.0), "tint": GREEN * 0.62, "wear": 0.7, "r": 1.0, "takes": true})
 	for e in [[760.0, -90.0, 18.0], [830.0, -190.0, 24.0]]:
 		k.bar(Kit.S.CYL, Vector3(-900.0, float(e[0]), float(e[1])), Vector3(2400.0, float(e[0]), float(e[1])), float(e[2]), float(e[2]), Kit.M.PAINT, _paint(GREEN * 0.6, 0.6))
+
+# ── 3막. 서버 홀의 가운데 ────────────────────────────────────
+# 데이터 센터 방(datacenter_0)과 같은 둥근 홀이다. 랙이 층층이 원을 그리고, 천장에서 내려온 광섬유 줄기가 빛을 머금은 채 홀을 꿰뚫고 지난다.
+# 요원은 벽에서 벽으로 건너지른 트러스 다리 위에 서서 그 줄기를 본다. 랙의 표시등은 두 벌로 따로 구워 게임이 깜빡인다.
+
+const DataParts: GDScript = preload("res://tools/bake/parts/Data.gd")
+const CORE := Vector3(1144.6, 0.0, -700.0)      # 줄기의 축. 화면에서 x 1010
+const HALL_W: float = 1700.0                    # 둥근 벽의 가로 반지름과 깊이 반지름
+const HALL_D: float = 900.0
+const LEVELS: Array[float] = [1463.0, 1070.0, 677.0, 284.0, -109.0, -502.0]      # 층마다 밟는 바닥의 높이
+const RACK: float = 262.0
+const BAY: float = 178.0                        # 랙 네 대의 너비
+const HOOPS: Array[float] = [-126.0, 169.0, 440.0, 794.0]
+const SPAN: float = 552.0
+
+func _rim(a: float, off: float, y: float) -> Vector3:
+	return Vector3(CORE.x + (HALL_W - off) * sin(a), y, CORE.z - (HALL_D - off) * cos(a))
+
+func _turned(a: float) -> Quaternion:
+	var t: Vector3 = Vector3(HALL_W * cos(a), 0.0, HALL_D * sin(a)).normalized()
+	return Basis(t, Vector3.UP, Vector3(-t.z, 0.0, t.x)).get_rotation_quaternion()
+
+func _slab(w: RefCounted, a: float, off: float, y: float, half: Vector3, tint: Color) -> void:
+	k.put(Kit.S.BOX, _rim(a, off, y), half, Kit.M.PLAIN, w.flat(tint, {"quat": _turned(a)}))
+
+func _light_well() -> void:
+	_as("hall", _hall)
+	_as("led0", _leds.bind(0))
+	_as("led1", _leds.bind(1))
+	_as("core", _core)
+	_as("cable", _core_cables)
+	_as("bridge", _bridge)
+	_person(Vector3(850.0, SPAN, 6.0), 143.0, -34.0, -20.0)
+	for i in 11:      # 줄기를 따라 고르게 늘어놓아 빛이 뭉친 자리가 보이지 않게 한다
+		k.ball_light(Vector3(CORE.x, -900.0 + 210.0 * float(i), CORE.z), 62.0, DataParts.ICE, 34.0, G.LAMP)
+	s.moonlight(Vector3(850.0, 500.0, 0.0), Vector3(-0.46, -0.62, 0.64), 0.34, G.MOON, DataParts.ICE)
+	st.skylight(-1400.0, 3000.0, -700.0, 0.055, {"group": G.SKY, "col": DataParts.ICE})
+	k.ball_light(Vector3(1130.0, 380.0, -250.0), 50.0, DataParts.ICE, 170.0, G.RIM)
+	k.ball_light(Vector3(640.0, 330.0, -200.0), 50.0, DataParts.ICE, 14.0, G.RIM)
+
+func _bays() -> Array:
+	var out: Array = [[0.0, 0]]
+	for side in [-1, 1]:
+		var a: float = 0.0
+		for i in range(1, 40):
+			a += BAY / Vector2(HALL_W * cos(a), HALL_D * sin(a)).length()
+			if a > 1.72:
+				break
+			out.append([a * float(side), i * int(side)])
+	return out
+
+func _hall() -> void:
+	var w: RefCounted = DataParts.new(k)
+	var d: RandomNumberGenerator = st.dice(Vector3(HALL_W, HALL_D, BAY))
+	var h: float = BAY * 0.5
+	for u in _bays():
+		var a: float = float(u[0])
+		_slab(w, a, -14.0, 400.0, Vector3(h + 7.0, 1500.0, 14.0), DataParts.SHELL * 0.40)
+		for y in LEVELS:
+			var tone: float = 2.0 * d.randf_range(0.86, 1.14)
+			if d.randf() < 0.08:      # 랙을 뺀 빈자리
+				_slab(w, a, 9.0, y - RACK * 0.5, Vector3(h - 2.0, RACK * 0.5, 9.0), DataParts.CAB * 0.7)
+			else:
+				_slab(w, a, 38.0, y - RACK * 0.5, Vector3(h - 2.0, RACK * 0.5 - 2.0, 34.0), DataParts.CAB * tone)
+				for m in [-0.5, 0.0, 0.5]:      # 문짝의 틈
+					k.put(Kit.S.BOX, _rim(a, 72.4, y - RACK * 0.5) + _along(a) * BAY * 0.5 * float(m), Vector3(1.5, RACK * 0.5 - 7.0, 1.4), Kit.M.PLAIN, w.flat(DataParts.CAB * tone * 0.35, {"quat": _turned(a)}))
+				_slab(w, a, 72.4, y - RACK * d.randf_range(0.54, 0.66), Vector3(h - 6.0, 2.2, 1.4), DataParts.CAB * tone * 0.5)
+			_slab(w, a, 46.0, y - RACK - 33.0, Vector3(h + 4.0, 11.0, 24.0), DataParts.CORD * 1.6)      # 랙 위의 케이블 받침
+			_slab(w, a, 86.0, y + 13.0, Vector3(h + 9.0, 13.0, 88.0), DataParts.CAB * 1.3)      # 층의 바닥과 앞 테
+			_slab(w, a, 173.0, y + 15.0, Vector3(h + 3.0, 19.0, 4.0), DataParts.CAB * 3.0)
+			for rail in [40.0, 76.0]:
+				_slab(w, a, 170.0, y - float(rail), Vector3(h + 1.0, 2.2, 2.2), DataParts.CAB * 2.0)
+			var q: Vector3 = _rim(a, 170.0, 0.0)
+			k.block(Vector3(q.x - 2.2, y - 76.0, q.z - 2.2), Vector3(q.x + 2.2, y, q.z + 2.2), Kit.M.PLAIN, w.flat(DataParts.CAB * 2.0))
+
+func _along(a: float) -> Vector3:
+	return Vector3(HALL_W * cos(a), 0.0, HALL_D * sin(a)).normalized()
+
+# 켜진 랙의 표시등. 두 벌이 번갈아 깜빡인다
+func _leds(set_: int) -> void:
+	var d: RandomNumberGenerator = st.dice(Vector3(HALL_W, HALL_D, 7.0))
+	for u in _bays():
+		var a: float = float(u[0])
+		for y in LEVELS:
+			var on: bool = d.randf() < 0.60
+			var mine: bool = int(d.randi() % 2) == set_
+			var high: float = [0.24, 0.40, 0.56, 0.78][d.randi() % 4]
+			var from: float = d.randf_range(-64.0, 24.0)
+			var many: int = 2 + int(d.randi() % 4)
+			var lit: float = d.randf_range(0.20, 0.60)
+			if not on or not mine:
+				continue
+			for i in many:
+				k.put(Kit.S.BOX, _rim(a, 74.6, y - RACK * high) + _along(a) * (from + 13.0 * float(i)), Vector3(3.6, 1.9, 1.0), Kit.M.GLOW, {"quat": _turned(a), "tint": DataParts.LIT, "b": Vector4(lit, 0.0, 0.0, 0.0), "takes": false})
+
+func _core_r(y: float) -> float:
+	return 74.0 + 26.0 * pow(absf(y - 300.0) / 700.0, 2.0)
+
+# 빛을 머금은 광섬유 줄기. 가닥이 조금씩 꼬이며 내려가고 쇠테가 층마다 묶는다. 양옆의 레일은 점검대가 오르내리는 길이다
+func _core() -> void:
+	var w: RefCounted = DataParts.new(k)
+	var d: RandomNumberGenerator = st.dice(CORE)
+	k.bar(Kit.S.CYL, Vector3(CORE.x, -900.0, CORE.z), Vector3(CORE.x, 1500.0, CORE.z), 58.0, 58.0, Kit.M.GLOW, {"tint": DataParts.LIT, "b": Vector4(0.10, 0.0, 0.0, 0.0)})
+	for i in 40:
+		var turn: float = TAU * (float(i) + d.randf_range(-0.2, 0.2)) / 40.0
+		var lit: float = [0.06, 0.26, 0.11, 0.50, 0.08, 0.34, 0.15, 1.7, 0.10, 0.20][i % 10]
+		var was: Vector3 = Vector3.ZERO
+		for j in 17:
+			var y: float = lerpf(-900.0, 1500.0, float(j) / 16.0)
+			var t: float = turn + y * 0.00085
+			var at_ := Vector3(CORE.x + _core_r(y) * cos(t), y, CORE.z + _core_r(y) * sin(t))
+			if j > 0:
+				k.bar(Kit.S.CYL, was, at_, 6.4, 6.4, Kit.M.GLOW, {"tint": DataParts.LIT, "r": 0.0, "takes": false, "b": Vector4(lit, 0.0, 0.0, 0.0)})
+			was = at_
+	for y in HOOPS:
+		var r: float = _core_r(y) + 20.0
+		k.put(Kit.S.TUBE, Vector3(CORE.x, y, CORE.z), Vector3(r, 17.0, r), Kit.M.PLAIN, w.flat(DataParts.CAB * 2.4, {"a": Vector4(12.0, 0.0, 0.0, 0.0)}))
+		k.put(Kit.S.TUBE, Vector3(CORE.x, y - 22.0, CORE.z), Vector3(r - 5.0, 4.0, r - 5.0), Kit.M.PLAIN, w.flat(DataParts.CAB * 1.4, {"a": Vector4(8.0, 0.0, 0.0, 0.0)}))
+		for side in [-1.0, 1.0]:
+			k.block(Vector3(CORE.x + minf(float(side) * r, float(side) * 140.0), y - 7.0, CORE.z - 9.0), Vector3(CORE.x + maxf(float(side) * r, float(side) * 140.0), y + 7.0, CORE.z + 9.0), Kit.M.PLAIN, w.flat(DataParts.CAB * 2.2))
+	for side in [-1.0, 1.0]:
+		var x: float = CORE.x + 140.0 * float(side)
+		k.block(Vector3(x - 7.0, -900.0, CORE.z - 10.0), Vector3(x + 7.0, 1500.0, CORE.z + 10.0), Kit.M.PLAIN, w.flat(DataParts.CAB * 2.0))
+
+# 테에서 층의 케이블 받침으로 늘어진 가지
+func _core_cables() -> void:
+	var w: RefCounted = DataParts.new(k)
+	var d: RandomNumberGenerator = st.dice(CORE + Vector3(3.0, 0.0, 0.0))
+	for t in 4:
+		var y: float = HOOPS[t]
+		var to: float = LEVELS[4 - t] - RACK - 24.0
+		for side in [-1.0, 1.0]:
+			for i in 6:
+				var a: float = float(side) * lerpf(0.16, 1.30, (float(i) + d.randf_range(0.1, 0.9)) / 6.0)
+				var b: Vector3 = _rim(a, 62.0, to)
+				var dir: Vector3 = Vector3(b.x - CORE.x, 0.0, b.z - CORE.z).normalized()
+				var from: Vector3 = Vector3(CORE.x, y + d.randf_range(-12.0, 12.0), CORE.z) + dir * (_core_r(y) + 20.0)
+				var drop: float = d.randf_range(110.0, 220.0)
+				var r: float = d.randf_range(2.8, 4.8)
+				var tint: Color = Color(0.225, 0.252, 0.316) * d.randf_range(0.4, 1.1)
+				var was: Vector3 = from
+				for j in range(1, 13):
+					var f: float = float(j) / 12.0
+					var at_: Vector3 = from.lerp(b, f) + Vector3(0.0, 4.0 * drop * f * (1.0 - f), 0.0)
+					k.bar(Kit.S.CYL, was, at_, r, r, Kit.M.PLAIN, w.flat(tint, {"takes": false}))
+					was = at_
+
+func _bridge() -> void:
+	var w: RefCounted = DataParts.new(k)
+	var x0: float = -700.0
+	var x1: float = 2200.0
+	var z0: float = -50.0
+	var z1: float = 50.0
+	k.block(Vector3(x0, SPAN, z0), Vector3(x1, SPAN + 7.0, z1), Kit.M.TILE, {"tint": Color(0.168, 0.190, 0.242), "b": Vector4(75.0, 100.0, 0.5, -0.5), "r": 0.0, "takes": true, "seed": 71})
+	k.block(Vector3(x0, SPAN - 1.0, z1 - 2.0), Vector3(x1, SPAN + 13.0, z1 + 5.0), Kit.M.PLAIN, w.flat(DataParts.CAB * 3.4))
+	for z in [z0 + 5.0, z1 - 5.0]:
+		k.put(Kit.S.TRUSS, Vector3((x0 + x1) * 0.5, SPAN + 38.0, float(z)), Vector3((x1 - x0) * 0.5, 27.0, 4.0), Kit.M.PLAIN, w.flat(DataParts.CAB * 2.2, {"a": Vector4(94.0, 4.2, 2.6, 1.0)}))
+	for x in range(int(x0) + 41, int(x1), 94):
+		k.block(Vector3(float(x) - 3.0, SPAN + 8.0, z0 + 6.0), Vector3(float(x) + 3.0, SPAN + 14.0, z1 - 6.0), Kit.M.PLAIN, w.flat(DataParts.CAB * 1.6))
+	p.railing(x0, x1, SPAN, z0 + 3.0, 74.0, 141.0, DataParts.CAB * 2.6, 2.6)

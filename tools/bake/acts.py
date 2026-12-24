@@ -36,6 +36,7 @@ VIEW = [(640.0, 500.0), (720.0, 430.0), (760.0, 400.0), (956.0, 430.0), (900.0, 
 ALL = [-24, -24, 1328, 768]                                        # 화면 전체와 흔들리는 폭
 NIGHT = {"exposure": 1.84, "lift": 0.012, "halo": 0.1, "halo_from": 1.2, "halo_top": 7.0}
 HUB = (720.0 + 248.0 * 1.2, 430.0 - 104.0 * 1.2)                   # 환풍기의 축. 날개는 정면에서 굽는다
+FULL = [-2000.0, -1999.0, 1.0, 0.5]                                 # 안개를 깊이와 관계없이 고루 둔다
 MOST = 350_000                                                     # 묶음 하나의 크기
 
 # 굽는 그림. box 는 [왼쪽, 위, 너비, 높이]이고 z 가 0 인 면의 좌표, 곧 화면의 자리다. who 는 세워 둘 사람(0 없음, 1 요원, 2 라이벌)이다
@@ -60,6 +61,18 @@ SHOTS: list[list[dict]] = [
         {"name": "who", "box": [780, 360, 150, 244], "scale": 1.5, "spp": 128, "see": ["who"], "lights": LAMP | RIM, "who": 1},
         {"name": "bare", "box": [620, 540, 480, 200], "scale": 0.75, "spp": 128, "see": ["deck"], "lights": LAMP | SKY | SWEEP},
         {"name": "cast", "box": [620, 540, 480, 200], "scale": 0.75, "spp": 128, "see": ["deck"], "lights": LAMP | SKY | SWEEP, "who": 1},
+    ],
+    [
+        {"name": "hall", "box": ALL, "scale": 1.0, "see": ["hall"], "lights": LAMP | SKY},
+        {"name": "led0", "box": ALL, "scale": 1.0, "see": ["led0"], "lights": LAMP},
+        {"name": "led1", "box": ALL, "scale": 1.0, "see": ["led1"], "lights": LAMP},
+        {"name": "core", "box": [890, -24, 240, 768], "scale": 1.5, "see": ["core"], "lights": LAMP | SKY},
+        {"name": "cable", "box": ALL, "scale": 1.0, "see": ["cable"], "lights": LAMP | SKY},
+        {"name": "halo", "box": ALL, "scale": 0.4, "spp": 192, "see": ["hall"], "lights": LAMP, "fog": 0.0004, "fog_lights": LAMP, "room": FULL, "air": True},
+        {"name": "bridge", "box": [-24, 456, 1328, 180], "scale": 1.5, "see": ["bridge"], "lights": LAMP | SKY | MOON},
+        {"name": "who", "box": [770, 392, 160, 180], "scale": 2.0, "spp": 128, "see": ["who"], "lights": LAMP | RIM, "who": 1},
+        {"name": "bare", "box": [640, 540, 420, 90], "scale": 1.0, "spp": 128, "see": ["bridge"], "lights": LAMP | SKY | MOON},
+        {"name": "cast", "box": [640, 540, 420, 90], "scale": 1.0, "spp": 128, "see": ["bridge"], "lights": LAMP | SKY | MOON, "who": 1},
     ],
 ]
 
@@ -252,8 +265,30 @@ def act1(look: dict) -> list[Pic]:
     return pics + [shadow("cast", Raw(1, "cast"), Raw(1, "bare"), look=look), cut_out("who", Raw(1, "who"), look, shine=False, quality=92, who=True)]
 
 
-MAKE = [act0, act1]
-LOOKS = [NIGHT, {**NIGHT, "exposure": 1.9, "cool": [0.86, 1.05, 0.97], "warm": [0.95, 1.0, 0.96]}]
+def act2(look: dict) -> list[Pic]:
+    hall, core, cable, bridge, halo = (Raw(2, n) for n in ("hall", "core", "cable", "bridge", "halo"))
+    soft = cv2.GaussianBlur(halo.c, (0, 0), 1.5)
+    x, _ = hall.grid()
+    back = (hall.c * (1.0 - cable.al) + cable.c * cable.al + soft_onto(halo, soft, hall)) * (0.42 + 0.58 * ramp(x, 160.0, 900.0))[None, :, None]      # 글이 앉는 왼쪽으로 갈수록 어둡다
+    pics = [Pic("hall", hall, bake.tone(back, look), None, "far", quality=82)]
+    for i in (0, 1):
+        led = Raw(2, f"led{i}")
+        x, y = led.grid()
+        c = led.c * led.al * (1.0 - (x < 420.0) * (y > 600.0))[..., None]      # 막의 이름이 앉는 왼쪽 아래에는 표시등을 두지 않는다
+        pics.append(Pic(f"led{i}", led, over_light(c + 0.22 * cv2.GaussianBlur(c, (0, 0), 2.6), back, look), None, "far", "light", 80, blink=[0.9 + 0.5 * i, 3.7 * i]))
+    _, y = core.grid()
+    core.c = (core.c + 0.7 * soft_onto(halo, soft, core)) * (1.0 - 0.62 * ramp(y, 600.0, 690.0))[..., None]      # 줄기의 밑동은 어둠에 잠긴다. 긴 도움말의 끝이 여기에 걸린다
+    return pics + [cut_out("core", core, look, "far", quality=84), cut_out("bridge", bridge, look, quality=84),
+                   shadow("cast", Raw(2, "cast"), Raw(2, "bare"), look=look), cut_out("who", Raw(2, "who"), look, shine=False, quality=92, who=True)]
+
+
+def soft_onto(r: Raw, img: np.ndarray, to: Raw) -> np.ndarray:
+    return np.maximum(r.onto(to, img), 0.0)
+
+
+MAKE = [act0, act1, act2]
+LOOKS = [NIGHT, {**NIGHT, "exposure": 1.9, "cool": [0.86, 1.05, 0.97], "warm": [0.95, 1.0, 0.96]},
+         {**NIGHT, "exposure": 2.1, "cool": [0.96, 0.99, 1.05], "warm": [0.99, 1.0, 1.02]}]
 
 
 def cmd_view(a: argparse.Namespace) -> int:
