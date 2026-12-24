@@ -85,7 +85,7 @@ def _go(plan: str, a: argparse.Namespace, out: Path | None = None) -> tuple[int,
 
 
 # 꾀를 부리지 않는 사람은 끝까지 갈 수는 있되 값을 치러야 한다. 모두 합쳐 이만큼은 쓰러지고, 이보다 자주 쓰러지지는 않는다.
-ODDS: dict[str, tuple[float, float]] = {"": (1.5, 8.0), "alley": (0.4, 5.0)}
+ODDS: dict[str, tuple[float, float]] = {"": (1.0, 8.0), "alley": (0.4, 5.0)}
 
 
 def _odds(a: argparse.Namespace) -> int:
