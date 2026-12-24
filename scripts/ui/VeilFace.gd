@@ -23,6 +23,7 @@ const EYE_R: Vector2 = Vector2(0.132, 0.205)
 # 표정. 눈의 높이, 위 눈꺼풀, 아래 눈꺼풀, 위 눈꺼풀의 기울기(양수면 안쪽이 올라간다), 고개의 갸웃함
 const MOODS: Dictionary = {
 	"calm": [1.0, 0.06, 0.0, 0.0, 0.0],
+	"soft": [1.0, 0.0, 0.22, 0.0, 0.05],      # 가까워진 뒤에 쉬는 얼굴. calm 을 대신한다
 	"spot": [1.05, 0.02, 0.0, 0.0, 0.0],
 	"alarm": [0.94, 0.34, 0.0, -0.16, 0.0],
 	"glad": [1.0, 0.0, 0.46, 0.0, 0.10],
@@ -90,6 +91,7 @@ static var _mood_t: float = 0.0
 static var _mesh: ArrayMesh = null
 
 var watch: bool = true                    # 요원을 지켜본다. 끄면 pose 쪽을 본다
+var own: bool = true                      # 지금의 VEIL 이다. 시야가 무너지면 실이 꺼진다. 끄면 늘 멀쩡하다(결말의 그림)
 var pose: Vector2 = Vector2.ZERO          # 보고 있는 쪽(-1~1). 오른쪽과 아래가 양수다
 var mood: String = "calm"                 # 늘 짓고 있는 표정
 var threads: int = 34
@@ -202,6 +204,8 @@ static func feel(what: String, hold: float) -> void:
 	_mood_t = hold
 
 func _exit_tree() -> void:
+	if not watch:
+		return
 	_look_t = 0.0
 	_alarm = 0.0
 	_lost = 0.0
@@ -233,6 +237,8 @@ func _process(delta: float) -> void:
 			now = "alarm"
 		elif _look_t > 0.0:
 			now = "spot"
+	if now == "calm" and own and not weak and GameState.veil_register_band() == "warm":
+		now = "soft"
 	_gaze = _gaze.lerp(want, 1.0 - exp(-delta * GAZE))
 	_head = _head.lerp(want, 1.0 - exp(-delta * HEAD))
 	var goal: Array = MOODS[now]
@@ -245,7 +251,7 @@ func _process(delta: float) -> void:
 		_idle = _rng.randf_range(3.2, 7.0)
 		blink()
 	_blink = maxf(0.0, _blink - delta)
-	if weak or _lost > 0.35:
+	if (weak and own) or (watch and _lost > 0.35):
 		_dim = 0.42 + 0.22 * sin(Time.get_ticks_msec() * 0.0021) + 0.12 * sin(Time.get_ticks_msec() * 0.0053)
 	else:
 		_dim = lerpf(_dim, 1.0, k)
@@ -258,7 +264,7 @@ func _apply() -> void:
 	for s in [_back, _front]:
 		var m: ShaderMaterial = (s as MeshInstance2D).material
 		m.set_shader_parameter("turn", turn)
-		m.set_shader_parameter("weak", 1.0 if GameState.veil_degraded and watch else 0.0)
+		m.set_shader_parameter("weak", 1.0 if GameState.veil_degraded and own else 0.0)
 		m.set_shader_parameter("lost", _lost if watch else 0.0)
 	var shut: float = 1.0 - 0.94 * sin(PI * _blink / LID_T)
 	var e: ShaderMaterial = _lamp.material

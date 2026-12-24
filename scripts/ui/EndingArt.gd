@@ -378,6 +378,7 @@ func _the_veil() -> void:
 	var face := VeilFace.new()
 	face.framed = false
 	face.watch = false
+	face.own = false
 	face.pose = Vector2(0.0, 0.62)
 	face.threads = 210
 	face.scale_to = 0.245
