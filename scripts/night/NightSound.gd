@@ -461,7 +461,7 @@ func _buzz_lamps() -> void:
 # 방해 장치는 VEIL 이 끊기기 전부터 들린다. VEIL 이 없는 동안에는 이 소리가 장치의 자리를 알려 준다.
 func _jamming() -> void:
 	var st: StageNight = _room()
-	var box: Enemy = st._jammer if st != null and is_instance_valid(st._jammer) and not st._jammer.dead else null
+	var box: Enemy = _device() if _device() != null and not _device().dead else null
 	if box != null and _jam == null:
 		_jam = _hum("jam")
 	if _jam != null:
@@ -516,7 +516,7 @@ func _tap(id: String, at: Vector2, cue: String) -> bool:
 		"hush_shot":
 			_hush_t = 1.4
 			_cue("hush")
-			_cue("box" if _is_box(_room().prey()) else "body", -9.0)
+			_cue("box" if _device() != null and _room().prey() == _device() else "body", -9.0)
 		"enemy_patrol_fire":
 			_cue("gshot", _fade(at, 90.0, 640.0, 9.0), at)
 			_cue("gtail", _fade(at, 220.0, 1000.0, 5.0), at)
@@ -526,7 +526,7 @@ func _tap(id: String, at: Vector2, cue: String) -> bool:
 		"enemy_hurt":
 			_cue("vest", _fade(at, 80.0, 640.0, 9.0), at)
 		"enemy_death":
-			if _room()._jammer != null and at.distance_to(_room()._jammer.global_position) < 4.0:
+			if _device() != null and at.distance_to(_device().global_position) < 4.0:
 				_cue("box", _fade(at, 80.0, 640.0, 9.0) + 3.0, at)
 				_cue("lamp", _fade(at, 80.0, 640.0, 9.0) - 5.0, at)
 			else:
@@ -653,8 +653,10 @@ func _agent_step(p: Player) -> void:
 	else:
 		_cue("step", pace)
 
-func _is_box(e: Enemy) -> bool:
-	return e != null and e == _room()._jammer
+# 방해 장치. 없거나 이미 치워졌으면 null 이다.
+func _device() -> Enemy:
+	var st: StageNight = _room()
+	return st._jammer if st != null and is_instance_valid(st._jammer) else null
 
 # 운반 상자의 위에 서 있는가.
 func _on_box(at: Vector2) -> bool:
