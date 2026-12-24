@@ -30,6 +30,8 @@ func _spawn_enemies() -> void:
 func _place_enemies() -> void:
 	if NightRules.on:
 		return   # 어두운 방의 경비는 StageNight 가 세운다
+	if host.decoy.place():
+		return   # 보스 시험판의 보스는 DecoyStage 가 세운다
 	# 보스 모드 (lab 등): boss 필드가 있으면 보스만 spawn (일반 적 + 웨이브 무시).
 	var boss_meta: Dictionary = host._map_data.get("boss", {})
 	if not boss_meta.is_empty():

@@ -11,6 +11,47 @@ const UPPER: float = 440.0
 static func _deck(x0: float, x1: float, top: float) -> Dictionary:
 	return {"pos": Vector2((x0 + x1) * 0.5, top + 12.0), "w": x1 - x0}
 
+# 본편의 첫 방(외곽 진입로)에 같은 규칙을 입힌 것. 발판과 출구와 그림은 본편의 것을 그대로 쓰고(RoomMark.WORN), 경비와 등만 새로 놓았다.
+# 본편의 경비 다섯을 그대로 세워 보니 셋이 등을 돌리고 있어서, 걸어가며 쏘기만 해도 아무도 요원을 못 보고 12초 만에 끝났다.
+# 그래서 경비가 오는 쪽을 보게 돌려세우고, 지붕을 타고 넘어가 등 뒤로 떨어지는 길을 빠른 길로 삼았다.
+# 등은 본편의 그림에서 이미 빛이 고여 있는 자리(셔터 밑, 열린 문, 가게 앞)에 맞췄다.
+static func _dark_alley() -> Dictionary:
+	var d: Dictionary = MapsOutskirts._back_alley()
+	d["player_start"] = Vector2(140.0, GROUND)
+	d["elite_chance"] = 0.0
+	d["no_spike_fallback"] = true
+	d["enemies"] = {}
+	d["rewards"] = {"xp_orbs": [], "hp_pickups": []}
+	d["night"] = {
+		"acts": [
+			{"x": 0.0, "start": Vector2(140.0, GROUND)},
+			{"x": 1010.0, "start": Vector2(1030.0, GROUND)},
+			{"x": 1810.0, "start": Vector2(1815.0, GROUND)},
+		],
+		"lamps": [
+			{"act": 0, "pos": Vector2(552.0, 452.0), "reach": 78.0, "foot": GROUND, "bare": true},
+			{"act": 1, "pos": Vector2(1670.0, 470.0), "reach": 125.0, "foot": GROUND, "bare": true},
+			{"act": 2, "pos": Vector2(2060.0, 420.0), "reach": 95.0, "foot": GROUND, "bare": true},
+		],
+		# 둘씩 짝을 지어 세웠다. 하나는 이쪽을 보고 서 있고 하나는 그 뒤를 오간다. 앞에서 덤비면 한쪽이 무전을 치는 동안 다른 쪽이 쏘고,
+		# 오가는 경비가 돌아선 사이에 발판을 타고 넘어가면 둘을 잇달아 소리 없이 쓰러뜨릴 수 있다.
+		# 다시 서는 자리(acts 의 start)는 앞 만남에서 지나친 경비의 눈이 닿지 않는 곳이어야 한다.
+		"guards": [
+			{"act": 0, "pos": Vector2(660.0, GROUND), "face": -1, "post": true},
+			{"act": 0, "pos": Vector2(770.0, GROUND), "face": 1, "range": 50.0},
+			# 함석 창고 지붕에서 내려다보는 경비와 그 앞을 도는 순찰병, 가게 불빛 아래의 경비와 그 위를 오가는 경비
+			{"act": 1, "pos": Vector2(1110.0, 508.0), "face": -1, "post": true},
+			{"act": 1, "pos": Vector2(1360.0, GROUND), "face": 1, "range": 90.0},
+			{"act": 1, "pos": Vector2(1660.0, GROUND), "face": -1, "post": true},
+			{"act": 1, "pos": Vector2(1500.0, 448.0), "face": 1, "range": 56.0},
+			# 비계 위를 오가는 경비와 손전등을 든 순찰병, 그리고 출구 앞을 도는 경비
+			{"act": 2, "pos": Vector2(1900.0, 508.0), "face": 1, "range": 60.0},
+			{"act": 2, "pos": Vector2(2275.0, GROUND), "face": 1, "range": 80.0, "lantern": true},
+			{"act": 2, "pos": Vector2(2525.0, GROUND), "face": -1, "range": 75.0},
+		],
+	}
+	return d
+
 static func _dark_trial() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",

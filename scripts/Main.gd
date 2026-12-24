@@ -3,6 +3,7 @@ extends Node
 # 시험판. 이름으로 부르면 게임을 켤 때마다 스테이지의 스크립트까지 모두 딸려 와 첫 화면이 늦게 뜬다. 그래서 열어 달라고 할 때만 경로로 읽는다.
 const TRIALS: Dictionary = {
 	"dark": "res://scripts/night/Trial.gd",      # 어두운 방
+	"boss": "res://scripts/decoy/DecoyTrial.gd", # 불 꺼진 격납고의 보스
 }
 
 func _ready() -> void:

@@ -47,8 +47,9 @@ func _run() -> void:
 			jobs.append({"route": route, "rid": rid, "seg": seg})
 	if only.has(LESSON):
 		jobs.append({"route": {}, "rid": LESSON, "seg": 0})
-	if only.has(NightRules.ROUTE):      # 어두운 방 시험판도 이름을 적었을 때만 잰다
-		jobs.append({"route": {}, "rid": NightRules.ROUTE, "seg": 0})
+	for dark in [NightRules.ROUTE, NightRules.ALLEY]:      # 어두운 방 시험판도 이름을 적었을 때만 잰다
+		if only.has(dark):
+			jobs.append({"route": {}, "rid": dark, "seg": 0})
 	var shard: PackedStringArray = OS.get_environment("SHOT_SHARD").split("/")
 	var si: int = 0
 	var sn: int = 1
@@ -83,7 +84,8 @@ func _probe(j: Dictionary) -> void:
 	GameState.start_main_game()
 	GameState.player_level = 99
 	GameState.seen_enemies = BestiaryData.all_ids()
-	if rid == NightRules.ROUTE:
+	if rid == NightRules.ROUTE or rid == NightRules.ALLEY:
+		Trial.to = rid
 		Trial.arm()
 	elif rid != LESSON:
 		GameState.current_stage = _stage_index_for(route)
