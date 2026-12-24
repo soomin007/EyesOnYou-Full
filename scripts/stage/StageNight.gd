@@ -72,6 +72,7 @@ func ready_room() -> void:
 		return
 	_plan = host._map_data["night"]
 	NightRules.begin(self)
+	NightSound.open(get_tree())
 	for d in _plan.get("lamps", []):
 		lamps.append(NightLamp.hang(host, d))
 	_lines = host.dark._build_lines()

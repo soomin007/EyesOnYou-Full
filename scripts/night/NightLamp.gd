@@ -66,7 +66,7 @@ func smash() -> void:
 	set_deferred("collision_layer", 0)
 	SfxPlayer.play_at("lamp_break", global_position)
 	Fx.impact(get_parent(), global_position + Vector2(0.0, 6.0), Vector2.DOWN, Fx.Mat.METAL, Color(1.0, 0.86, 0.58))
-	NightRules.noise(self, Vector2(global_position.x, foot - 20.0), NightRules.HEAR_LAMP)
+	EnemySenses.make_noise(self, Vector2(global_position.x, foot - 20.0), NightRules.HEAR_LAMP)
 	if NightRules.stage != null:
 		NightRules.stage.on_lamp_broken(self)
 

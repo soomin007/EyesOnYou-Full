@@ -14,11 +14,6 @@ var _card: Control = null
 var _filled: Callable = Callable()   # 지금 카드를 다시 짜는 함수. 창 크기가 바뀌면 부른다
 var _picks: int = 0                  # 이번 판에서 스킬을 고른 횟수
 
-static func asked() -> bool:
-	if OS.get_environment("EOY_TRY") == "dark":
-		return true
-	return OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('try') || ''", true)) == "dark"
-
 # 주소에 &part=3 을 더하면 셋째 만남부터 시작한다. 마지막 만남만 다시 해 볼 때 쓴다. 적지 않으면 처음부터다.
 static func part() -> int:
 	var raw: String = OS.get_environment("EOY_PART")

@@ -55,7 +55,7 @@ static func paint(ci: CanvasItem, at: Vector2, k: float, count: int, was: int, f
 
 # 체력 하트와 같은 윤곽을 세로와 가로로 갈라 네 조각을 만든다.
 static func _cut() -> void:
-	var heart: PackedVector2Array = StageHud.HeartRow.heart_points(Vector2.ZERO, 1.0)
+	var heart: PackedVector2Array = HeartRow.heart_points(Vector2.ZERO, 1.0)
 	heart.remove_at(heart.size() - 1)          # 끝점이 시작점과 겹쳐 있으면 자르기가 실패한다
 	var g: float = GAP * 0.5
 	for q in [Rect2(-20.0, -20.0, 20.0 - g, 19.0 - g), Rect2(g, -20.0, 20.0 - g, 19.0 - g),
@@ -96,5 +96,5 @@ class Pop extends Node2D:
 		modulate.a = minf(1.0, _left / FADE)
 		queue_redraw()
 	func _draw() -> void:
-		draw_colored_polygon(StageHud.HeartRow.heart_points(Vector2(0.0, 0.4), DRAW_K * 1.32), Color(0.03, 0.04, 0.06, 0.78))
+		draw_colored_polygon(HeartRow.heart_points(Vector2(0.0, 0.4), DRAW_K * 1.32), Color(0.03, 0.04, 0.06, 0.78))
 		HealShardPips.paint(self, Vector2.ZERO, DRAW_K, _n, _n - 1, clampf(1.0 - (LIFE - _left) / FRESH_SEC, 0.0, 1.0))

@@ -4,6 +4,8 @@ extends RefCounted
 # 어두운 방 시험판의 규칙과 숫자(docs/design/dark_trial.md).
 # 맵 자료에 "night" 가 있는 방에서만 켜진다. 본편에는 그런 방이 없으므로 on 이 늘 거짓이고, 적과 요원은 예전 그대로 움직인다.
 # 장면의 차례와 되살아나는 일은 scripts/stage/StageNight.gd 가 맡는다.
+# 적과 요원과 화면이 모두 이 파일을 부르므로 여기에는 숫자와 깃발만 둔다. StageNight 나 Enemy 를 이름으로 부르면
+# 타이틀과 경로 지도까지 스테이지의 스크립트를 모두 읽게 된다(tools/load_order.py --check 가 본다).
 #
 #   빛과 어둠은 둘뿐이다. 등불 밑에 섰거나, 경비의 손전등에 비쳤거나, 총을 쏜 뒤 1초 동안이거나, 제 손전등을 켰으면 드러난 것이다.
 #   드러난 요원은 멀리서도 보이고, 어둠에 숨은 요원은 바로 앞에서만 보인다(LightsOut 이 같은 값을 읽는다).
@@ -70,9 +72,9 @@ const BEAM: float = 360.0
 const BEAM_HALF: float = 0.27        # 빛줄기가 벌어진 각의 반(라디안)
 
 static var on: bool = false
-static var stage: StageNight = null
+static var stage: Node = null         # StageNight
 
-static func begin(owner: StageNight) -> void:
+static func begin(owner: Node) -> void:
 	on = true
 	stage = owner
 	LightsOut.on = true
@@ -81,7 +83,6 @@ static func begin(owner: StageNight) -> void:
 	LightsOut.known = KNOWN
 	LightsOut.wave_r = 0.0
 	LightsOut.show(1.0)
-	NightSound.open(owner.get_tree())
 
 static func end() -> void:
 	on = false
@@ -90,10 +91,10 @@ static func end() -> void:
 
 # 이 총알 한 발에 쓰러지는가. from_dir 은 총알이 날아가던 쪽이다(폭발은 0).
 # 방탄조끼는 앞을 막아 준다. 방에 불이 켜져 있으면 VEIL 이 조끼의 틈을 보고 겨누므로 앞에서도 한 발이다. 연속 조준으로 겨눠 둔 경비도 그렇다.
-static func fells(e: Enemy, from_dir: int) -> bool:
+static func fells(e: Node2D, from_dir: int) -> bool:
 	if e.is_in_group("jammer"):
 		return from_dir == 0
-	return from_dir == 0 or from_dir == e.dir or (bright() and not cut_off()) or e.has_meta("marked")
+	return from_dir == 0 or from_dir == int(e.get("dir")) or (bright() and not cut_off()) or e.has_meta("marked")
 
 # 들켜서 방에 불이 들어와 있는가.
 static func bright() -> bool:
@@ -115,10 +116,6 @@ static func aim_time() -> float:
 # 한꺼번에 요원을 겨눌 수 있는 경비의 수(EnemyTurns).
 static func aimers() -> int:
 	return 3 if bright() else 2
-
-# 소리가 난 자리로 경비를 부른다.
-static func noise(from: Node, at: Vector2, radius: float) -> void:
-	EnemySenses.make_noise(from, at, radius)
 
 # 이 자리가 빛 속인가. 등과 켜진 손전등을 모두 본다. skip 은 그 손전등을 든 사람이다(제 빛에 제가 드러나지는 않는다).
 static func lit(at: Vector2, skip: Node2D = null) -> bool:

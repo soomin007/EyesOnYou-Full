@@ -57,7 +57,7 @@ var art: RouteMapArt = null
 var page: Control = null
 var way: MapPieces.Way = null
 var strip: MapPieces.Strip = null
-var hearts: StageHud.HeartRow = null # 지금 체력. 게임 화면 왼쪽 위의 하트와 같은 그림이다
+var hearts: HeartRow = null # 지금 체력. 게임 화면 왼쪽 위의 하트와 같은 그림이다
 var detail: VBoxContainer = null
 var panel: PanelContainer = null
 var _pad: Vector2 = Vector2.ZERO     # 설명 자리의 안쪽 여백
@@ -205,7 +205,7 @@ func _build_header(at: Vector2, room: float) -> void:
 	_fade_strip(strip.fade)
 	# 하트는 남은 폭에 맞춰 통째로 줄인다. draw_scale 로 줄이면 선의 굵기가 그대로라 하트끼리 붙어 보인다.
 	var life: Vector3i = _life()
-	hearts = StageHud.HeartRow.new()
+	hearts = HeartRow.new()
 	hearts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hearts.set_state(life.x, life.y, life.z)
 	hearts.size = hearts.custom_minimum_size
