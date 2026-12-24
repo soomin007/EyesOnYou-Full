@@ -208,6 +208,7 @@ python tools/map_shots.py run <폴더> --scene ui --only title,title_mode,title_
 | `tools/bake/parts/Data.gd` | 막 3의 서버실과 데이터 센터. `Comms.gd`를 물려받는다. |
 | `tools/bake/parts/Watch.gd` | 막 3의 통제 회랑. `Armor.gd`를 물려받는다. |
 | `tools/bake/parts/Hangar.gd` | 막 3의 격납고와 숨은 방. `Armor.gd`를 물려받는다. |
+| `tools/bake/parts/Hoist.gd` | 막 4의 화물 리프트와 감시 회랑. `Cool.gd`를 물려받는다. |
 | `tools/bake/parts/Night.gd` | 밤하늘과 먼 풍경 |
 | `tools/bake/gl/matter_street.comp`, `shape_street.comp` | 위의 부품이 쓰는 재질과 도형의 계산. 이 재질을 하나라도 쓴 방만 이 셰이더로 굽는다. |
 | `tools/bake/start_room.py` | 이 절에 적힌 토막으로 방의 첫 모습을 만든다. |
@@ -805,6 +806,27 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 | `flood(유리의 한가운데, foot, 유리가 보는 쪽, 크기, 유리의 색, 유리의 밝기)` | 삼각대에 세운 큰 투광등. 빛은 내지 않으므로 유리 앞에 `k.rect_light`를 단다. 공중에 번지는 빛은 방의 안개에 맡기지 않고 `beams()`에 등의 깊이로 적는다 |
 | `ledges(x, 윗끝, foot, z0, z1, 색)` | 파다 만 바위의 옆벽. 방의 끝을 막는다. 옆벽은 비스듬히 보여서 앞뒤로 긴 덩이가 세로줄로 눌리므로 누운 켜를 쌓는다 |
 
+**화물 리프트와 감시 회랑(`Hoist.gd`)**
+
+막 4는 잿빛의 막이라 색이 없다. 방은 등이 놓인 자리로 갈린다. 첫 방은 레일 꼭대기의 투광등이 갱을 위에서 아래로 훑고, 둘째 방은 층 번호 위의 등이 벽에 셋으로 끊긴 빛을 떨구고, 셋째 방은 크레인 운전실 밑의 등이 건너편 벽을 비스듬히 스친다. 감시 회랑은 천장의 긴 등이 군데군데 끊기며 이어지고 대피 칸의 속만 따로 밝다. 등은 `FLOOD`, 콘크리트와 칠한 판은 `ASH`, 철골은 `IRON`을 쓴다. 다른 막의 부품을 가져올 때는 `ash(색)`으로 색을 빼고, 벽에 찍는 번호는 `INKED`로 검게 칠한다.
+
+| 부르는 법 | 무엇 |
+|---|---|
+| `well(map, 등, 채움 빛, {thick, walls, posts, lamps, drains, back, dim})` | 바닥 밑의 갱. `walls`는 바닥을 받치는 벽의 [왼쪽, 오른쪽]들이고 그 사이는 끝없이 어둡다 |
+| `landing(x0, x1, 바닥, 뒤, 앞, 갱 쪽, 두께, seed)`, `spike_bed(가시, x0, x1, 바닥, 뒤, 앞, 가로보의 x들, 비켜 갈 기둥들)` | 갱에 면한 바닥 한 토막, 갱의 입에 걸친 철골과 가시. 가시는 63px마다 한 줄이다 |
+| `storeys(세로 벽의 x들, z, 깊이, [칸, 층, 세기]들, {group, base, shut, seed, tint, post})` | 갱 너머로 보이는 층들의 단면. 적은 칸에만 불이 켜진다 |
+| `level_mark(번호, 자리, 크기, 세기, 남은 칠, {group, up, floor_, reach, wide})` | 벽에 찍은 층 번호와 그 위의 갓 달린 긴 등 |
+| `transfer(x0, x1, y, z, 매단 쇠들, 받침들)`, `hanger_rod(x, 위, 아래, z)`, `slung_deck(자리, 보의 밑, z)` | 갱을 건너는 환승 궤도의 보, 레일을 잡는 매단 쇠, 보에 매달린 화물대 |
+| `crane_bridge(x, y, 먼 레일의 z, 앞 레일의 z, 감개의 z, 갈고리의 y)`, `crane_cab(x, y0, y1, z, 위, 빛 묶음)`, `cargo_door(x0, x1, y0, 바닥, z, 내려온 문의 끝)` | 천장 크레인의 두 겹 보와 갈고리, 유리창이 난 운전실, 반쯤 올린 화물문 |
+| `light_run(x0, x1, 천장, z, 세기, 빛 묶음, 꺼진 차례들)`, `portal(x, 천장, 바닥, 뒷벽, 반 너비)`, `tray(x0, x1, y, 뒷벽, 팔의 x들)` | 천장에 이어 단 긴 등, 구간이 바뀌는 자리의 틀, 벽을 따라 가는 전선 받침 |
+| `niche_fit(x, 바닥, 반 너비, 종류, 세기, 빛 묶음)`, `hangar(x0, x1, 천장, 문턱, 안쪽 벽의 z, 빛 묶음)`, `crawl(map, 등, 채움 빛, {thick, feet, rods, lamps, dim})` | 대피 칸의 속(0 배선함, 1 공구판, 2 벽 전화와 소화기), 레일이 들어가 서는 격납고, 전선 받침 두 줄이 지나는 바닥 밑 |
+
+막 4와 막 5의 화면에 얹던 보랏빛은 구운 방에는 얹지 않는다(`StageRivalMarks.gd`). 그래서 `look.json`은 그림만 보고 무채색으로 맞춘다. 막 4의 네 방은 `white`를 [0.98, 1.0, 1.05], `cool`을 [0.985, 1.0, 1.01], `warm`을 [1.0, 1.0, 0.985]로 적었고, 게임 그림의 채도는 0.02~0.05다. 색은 언제나 게임으로 찍은 그림에서 잰다.
+
+갱 너머의 층들은 앞벽의 구멍으로 비스듬히 들여다보인다. 층들이 끝나는 깊이보다 갱의 옆벽을 더 깊이 지어야 옆에서 볼 때 새까만 세로 띠가 서지 않는다. 문으로 하역장을 볼 때는 눈이 문보다 높아 바닥과 그 위에 선 것만 보인다. 그래서 하늘이나 먼 건물이 아니라 컨테이너를 줄지어 세워 문의 위쪽을 채운다.
+
+대피 칸을 품은 벽기둥은 윗면을 y 300에 둔다. 눈높이(y 250)에 가까워 윗면이 가는 그늘 한 줄로만 보인다. 칸의 높이에 맞춰 y 330에서 끝내면 칸이 회랑에 놓인 매표소처럼 보이고 지붕이 올라설 자리로 읽힌다. y 236까지 높이면 뒷벽의 구간 번호와 글씨를 가린다.
+
 **밤하늘과 먼 풍경(`Night.gd`)**
 
 | 부르는 법 | 무엇 |
@@ -911,6 +933,8 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 함정 통로는 산을 파고 지은 지하 기지와 사격장을 보고 지었다. 문짝의 두께와 잠금쇠, 문 둘을 잇달아 두고 함께 열지 않는 것, 건물을 바위에 바로 놓지 않고 용수철에 얹는 것은 [샤이엔산 기지](https://en.wikipedia.org/wiki/Cheyenne_Mountain_Complex)를 다룬 글들의 검색 요약에서 가져왔다. 벽이 두꺼울수록 틈이 깊어 보이는 것은 [전함의 사령탑](https://jalopnik.com/iowa-class-battleships-had-vault-like-conning-towers-bu-1737002503)을 다룬 글을 읽고 정했다. 셋째 방의 천장 방탄판, 끝의 탄받이, 과녁을 나르는 레일은 [사격장](https://en.wikipedia.org/wiki/Shooting_range)을 설명한 글을 읽고 지었다. 벽을 위에서 아래로 훑는 천장의 틈은 [블레이드 러너 2049의 조명](https://theasc.com/articles/uncanny-valley-blade-runner-2049)을, 과녁 뒤의 눈금은 마이브리지의 연속 사진에 나오는 눈금 벽을 검색 요약으로 보고 떠올렸다. 세 방은 탄약이 가는 차례로 이어진다. 첫 방은 벽 뒤로 탄을 나르고, 둘째 방은 포탑과 탄통을 넣어 두고, 셋째 방에는 쏘고 난 탄피가 쌓인다.
 
 통제 회랑은 감시 시설의 통제실과 금고의 문을 보고 지었다. 통제실은 화면이 잘 보이도록 [방을 어둡게 두고 등을 화면 쪽으로 겨누지 않는다](https://www.barco.com/en/news/news-insights/2020-07-07-5-tips-to-select-control-room-video-wall). 그래서 첫 방의 천장 등은 화면이 모두 꺼진 오른쪽 끝에 하나만 살아 있다. 둥근 문은 두께와 잠금쇠의 자리를 [90톤짜리 강철 원통이 140톤짜리 틀 속에서 돌아 통로를 여닫는 뉴욕의 금고](https://www.minneapolisfed.org/article/1991/the-worlds-goldkeeper)에서 가져왔다. 벽을 비워 두고 큰 덩어리에 센 빛을 던지는 방식은 [Control](https://gamedeveloper.com/design/how-remedy-harnessed-the-ethereal-beauty-of-brutalism-to-shape-i-control-i-)을 따랐다.
+
+화물 리프트는 광산의 수직 갱과 공장의 천장 크레인을 보고 지었다. 층마다 갱으로 난 입구가 있고, 콘크리트 벽을 6 m 안팎씩 이어 부어 가로 이음매가 층층이 남고, 강철 가로대가 승강기의 길을 잡는 것은 [수직 갱](https://en.wikipedia.org/wiki/Mineshaft)에서 가져왔다. 운전실이 다리 보에 붙어 함께 움직이고, 양 끝의 바퀴 상자가 레일 보 위를 구르고, 갈고리 덩이가 여러 가닥의 줄에 걸리는 것은 [천장 크레인의 부분 이름](https://www.konecranes.com/discover/overhead-crane-terminology)에서 확인했다.
 
 ### 아직 없는 부품
 
