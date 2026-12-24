@@ -343,24 +343,27 @@ func _plant() -> void:
 # 이 방에서 가장 자주 보이는 자리다. 물건 하나의 그림자와 이음매, 끌린 자국이 있다. 바닥에 그은 것은 도드라지지 않게 납작하다.
 func _pools() -> void:
 	_in("near")
-	h.folding_chair(966.0, foot, -92.0, -1.0, Unlit.COAT * 1.9)
-	h.seat(1946.0, foot, -98.0, -24.0, Unlit.COAT * 1.5)
-	h.toolbox(3062.0, foot, -88.0)
+	h.folding_chair(946.0, foot, -74.0, -1.0, Unlit.COAT * 1.9)
+	h.seat(1950.0, foot, -88.0, -24.0, Unlit.COAT * 1.5)
+	h.toolbox(3044.0, foot, -70.0)
 	k.reopen(ground)
 	k.block(Vector3(2934.0, gy - 0.5, -124.0), Vector3(3012.0, gy + 1.0, -68.0), Kit.M.PLAIN, h.plain(Unlit.FRAME * 0.5))      # 바닥의 점검구. 무늬 철판 두 장에 드는 고리가 있다
 	for e in [[2936.4, 2972.4], [2973.6, 3009.6]]:
 		k.block(Vector3(float(e[0]), gy - 0.8, -121.6), Vector3(float(e[1]), gy + 0.6, -70.4), Kit.M.STEEL, {"tint": Unlit.COAT * 1.7, "b": Vector4(-0.7, 0.0, 0.0, 0.0), "r": 0.2, "takes": true})
 		k.block(Vector3((float(e[0]) + float(e[1])) * 0.5 - 4.0, gy - 1.0, -99.0), Vector3((float(e[0]) + float(e[1])) * 0.5 + 4.0, gy, -95.0), Kit.M.PLAIN, h.plain(Unlit.FRAME * 0.4))
 	k.close()
-	for e in [[884.0, -38.0, 74.0, 13.0, 4.0], [846.0, -88.0, 40.0, 16.0, -9.0], [1906.0, -44.0, 62.0, 14.0, -5.0], [1984.0, -26.0, 34.0, 9.0, 11.0], [3040.0, -36.0, 52.0, 13.0, 7.0], [2918.0, -22.0, 40.0, 9.0, -4.0], [240.0, -80.0, 90.0, 26.0, 0.0], [2290.0, -70.0, 60.0, 18.0, 8.0]]:
+	# 게임이 등 밑을 밝게 드러내고 뒤의 결은 가라앉히므로, 등 밑의 자국은 다른 방보다 진하게 둔다
+	for e in [[872.0, -34.0, 82.0, 15.0, 4.0], [838.0, -92.0, 46.0, 18.0, -9.0], [968.0, -44.0, 40.0, 12.0, 6.0], [1900.0, -36.0, 74.0, 15.0, -5.0], [1992.0, -78.0, 40.0, 13.0, 11.0], [3052.0, -26.0, 60.0, 13.0, 7.0], [2946.0, -44.0, 44.0, 12.0, -4.0]]:
+		k.mark(Kit.K.SCUFF, Vector3(float(e[0]), gy, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color(0.030, 0.029, 0.027), 0.95, Vector4.ZERO, float(e[4]))
+	for e in [[240.0, -80.0, 90.0, 26.0, 0.0], [2290.0, -70.0, 60.0, 18.0, 8.0]]:
 		k.mark(Kit.K.SCUFF, Vector3(float(e[0]), gy, float(e[1])), Vector2(float(e[2]), float(e[3])), Kit.F.TOP, Color(0.060, 0.058, 0.054), 0.62, Vector4.ZERO, float(e[4]))
-	for z in [-52.0, -66.0]:      # 손수레가 지나간 바퀴 자국. 등 밑을 가로질러 의자 쪽으로 휜다
-		k.mark(Kit.K.TYRE, Vector3(1960.0, gy, float(z)), Vector2(150.0, 2.6), Kit.F.TOP, Color(0.040, 0.039, 0.037), 0.6, Vector4(2.4, 0.0, 0.0, 0.0), -4.0)
-	k.mark(Kit.K.CRACK, Vector3(934.0, gy, -62.0), Vector2(46.0, 38.0), Kit.F.TOP, Color.BLACK, 0.9, Vector4.ZERO, 3.0)
-	k.mark(Kit.K.CRACK, Vector3(1868.0, gy, -40.0), Vector2(38.0, 34.0), Kit.F.TOP, Color.BLACK, 0.9, Vector4.ZERO, 9.0)
-	k.mark(Kit.K.OIL, Vector3(3036.0, gy, -92.0), Vector2(44.0, 22.0), Kit.F.TOP, Color(0.020, 0.019, 0.018), 0.62)
-	k.mark(Kit.K.OIL, Vector3(3098.0, gy, -170.0), Vector2(70.0, 30.0), Kit.F.TOP, Color(0.020, 0.019, 0.018), 0.55)
-	k.mark(Kit.K.PATCH, Vector3(872.0, gy, -106.0), Vector2(38.0, 20.0), Kit.F.TOP, Color(0.120, 0.118, 0.112), 0.6)
+	for z in [-46.0, -64.0]:      # 손수레가 지나간 바퀴 자국. 등 밑을 가로질러 의자 쪽으로 휜다
+		k.mark(Kit.K.TYRE, Vector3(1960.0, gy, float(z)), Vector2(150.0, 3.6), Kit.F.TOP, Color(0.016, 0.016, 0.015), 1.0, Vector4(2.4, 0.0, 0.0, 0.0), -4.0)
+	k.mark(Kit.K.CRACK, Vector3(916.0, gy, -52.0), Vector2(62.0, 46.0), Kit.F.TOP, Color.BLACK, 1.0, Vector4.ZERO, 3.0)
+	k.mark(Kit.K.CRACK, Vector3(1868.0, gy, -48.0), Vector2(52.0, 44.0), Kit.F.TOP, Color.BLACK, 1.0, Vector4.ZERO, 9.0)
+	k.mark(Kit.K.OIL, Vector3(3050.0, gy, -58.0), Vector2(46.0, 20.0), Kit.F.TOP, Color(0.012, 0.011, 0.010), 0.94)      # 공구함 밑에 흘린 기름
+	k.mark(Kit.K.OIL, Vector3(3098.0, gy, -170.0), Vector2(70.0, 30.0), Kit.F.TOP, Color(0.020, 0.019, 0.018), 0.62)
+	k.mark(Kit.K.PATCH, Vector3(850.0, gy, -70.0), Vector2(27.0, 25.0), Kit.F.TOP, Color(0.105, 0.103, 0.097), 0.60)      # 바닥을 때운 자리
 
 # ── 빛 ────────────────────────────────────────────────────
 
