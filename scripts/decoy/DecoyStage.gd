@@ -683,7 +683,7 @@ func _trick(t: DecoyTrap) -> String:
 			return "%s 분출구 위에서 쏘고, 바로 비키십시오." % where
 		DecoyTrap.Kind.DECK:
 			return "%s 위 발판에서 쏘고, 바로 뛰어내리십시오." % where
-	return "가운데 전선 쪽으로 두 번 잇달아 피하십시오. 적이 전선까지 뛰어듭니다."
+	return "가운데 전선 쪽으로 두 번 잇달아 피하십시오. 그러면 적이 앞질러 뛰다가 전선에 걸립니다."
 
 # ─── 끝 ───
 
@@ -853,7 +853,7 @@ func _speak(delta: float) -> void:
 	# 짚어 준 함정의 요령은 급한 말이 끝나고 조용해지면 말한다. 꺾쇠가 둘러 있는 동안은 늦어도 되고, 같은 함정은 한 번만 말한다.
 	for i in traps.size():
 		if _hush <= 0.0 and traps[i].hint > 0.0 and not traps[i].spent:
-			_say("hint%d" % i, _trick(traps[i]), 4.0 if traps[i].kind == DecoyTrap.Kind.WIRE else 3.4)
+			_say("hint%d" % i, _trick(traps[i]), 5.0 if traps[i].kind == DecoyTrap.Kind.WIRE else 3.4)
 	if part == Part.DARK and boss.act != DecoyBoss.Act.STUCK and boss.hp > 0:
 		_quiet += delta
 		if _quiet > LATE:
