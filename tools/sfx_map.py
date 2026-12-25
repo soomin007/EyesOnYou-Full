@@ -259,7 +259,7 @@ FAMILY: dict = {
     "던지고 떨어뜨림": ["skill_active_use", "enemy_grenade_throw", "bomb_throw", "enemy_drone_drop"],
     "다침": ["player_hurt", "player_death"],
     "줍기와 보상": ["xp_collect", "heal_shard", "hp_collect", "levelup", "skill_pick", "stage_clear_chime", "challenge_clear", "lock_break"],
-    "예고": ["enemy_notice", "enemy_sniper_charge", "boss_windup", "enemy_call", "enemy_bomber_beep", "train_near", "beam_near", "debris_near", "boss_alert_text", "siren_flash", "boss_self_destruct_alarm"],
+    "예고": ["enemy_notice", "enemy_sniper_charge", "boss_windup", "boss_lock", "enemy_call", "enemy_bomber_beep", "train_near", "beam_near", "debris_near", "boss_alert_text", "siren_flash", "boss_self_destruct_alarm"],
     "전기와 증기와 물과 불": ["spike_hit", "spike_rise", "arc_hit", "steam_hit", "water_hit", "drip_hit", "fire_hit", "rock_hit", "jet", "boss_steam", "water_rise"],
     "문과 기계": ["hatch_open", "gate_unlock", "lever_pull", "plate_step_inactive", "plate_step_active", "light_clunk", "shutter", "drop_platform_descend", "platform_gone", "power_cut", "weight_hoist"],
     "보스의 몸": ["boss_missile_launch", "boss_dash", "boss_slam", "boss_phase_change", "boss_hurt", "boss_death", "boss_stall", "boss_sweep", "boss_self_destruct_disarm", "blast_layer"],
@@ -381,7 +381,7 @@ APART = {"xp_collect": "이어서 주우면 음이 한 칸씩 올라간다", "dr
 
 SHOT_GAP = 0.42                     # 요원이 이어서 쏘는 사이(초). Player.gd 의 것이다
 CUTS = (("Cold Gear", 38.0), ("Cold Wire", 71.0), ("Glass Protocol", 109.0))
-TELL = ["enemy_notice", "enemy_sniper_charge", "boss_windup", "enemy_call", "enemy_bomber_beep", "train_near", "beam_near", "debris_near", "boss_self_destruct_alarm", "enemy_patrol_fire", "enemy_sniper_fire",
+TELL = ["enemy_notice", "enemy_sniper_charge", "boss_windup", "boss_lock", "enemy_call", "enemy_bomber_beep", "train_near", "beam_near", "debris_near", "boss_self_destruct_alarm", "enemy_patrol_fire", "enemy_sniper_fire",
         "enemy_hurt", "enemy_death", "bullet_deflect_shield", "player_hurt", "xp_collect", "heal_shard", "hp_collect", "levelup", "hatch_open", "gate_unlock", "arc_hit", "steam_hit"]
 
 

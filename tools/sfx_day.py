@@ -794,6 +794,19 @@ def windup(_: int) -> np.ndarray:
     return here(filt(out, 140, 6000, 2), 0.10, n, 1)
 
 
+def locked(_: int) -> np.ndarray:
+    """보스가 겨누던 자리를 굳히는 소리. 이가 두 번 빠르게 걸리고 큰 걸쇠가 철컥 물린 다음, 물린 쇠가 높이를 바꾸지 않고 곧게 운다.
+    차오르던 것이 여기서 멎어야 이제 비켜도 따라오지 않는다는 것이 들린다. 게임이 1.35배로 높여 틀므로(BENT) 그만큼 낮고 길게 지어 둔다."""
+    m = Made(1720)
+    h = 1 / BENT["boss_lock"]
+    n = int(0.46 / h * R)
+    out = 1.0 * hinge(m, n, 300.0 * h, 0.052 / h, 0.45) + 0.62 * strike(m, n, [[1175 * h, 0.150 / h, 1.0], [1767 * h, 0.110 / h, 0.7], [3530 * h, 0.040 / h, 0.3]], 0.4)
+    out = at_(out, 0.046 / h, n)
+    for when, g in ((0.0, 0.55), (0.024, 0.75)):
+        out += at_(g * strike(m, n, [[1500 * h, 0.007 / h, 0.8], [2600 * h, 0.005 / h, 1.0], [3900 * h, 0.004 / h, 0.6]], 0.35), when / h, n)
+    return here(filt(out, 150, 6500, 2), 0.14, n, 2)
+
+
 def call(_: int) -> np.ndarray:
     """경비가 무전으로 동료를 부르는 소리. 삐비빅 하는 부름 신호가 두 번 울리고, 사이에서 목소리가 지직거린다. 1.1초 안에 끊으면 오지 않으므로 처음부터 또렷해야 한다."""
     m = Made(1480)
@@ -1600,6 +1613,7 @@ CUES: dict = {
     "enemy_notice": [notice, 1, 56, ""],
     "enemy_sniper_charge": [aim, 1, 80, ""],
     "boss_windup": [windup, 1, 56, "enemy_sniper_charge"],
+    "boss_lock": [locked, 1, 56, "light_clunk"],
     "enemy_call": [call, 1, 56, "enemy_sniper_charge"],
     "boss_alert_text": [horn, 1, 56, ""],
     "beam_near": [lamp, 1, 56, ""],
@@ -1674,7 +1688,7 @@ SHARE = {"rumble": "collapse"}
 PLACED = {"bullet_impact_enemy", "bullet_impact_wall", "bullet_deflect_shield", "enemy_hurt", "enemy_death", "body_fall", "bomb_explode", "enemy_bomber_explode",
           "enemy_patrol_fire", "enemy_sniper_charge", "enemy_sniper_fire", "enemy_notice", "cover_break", "lamp_break", "enemy_grenade_throw", "bomb_throw",
           "enemy_drone_drop", "spike_hit", "boss_hurt", "boss_missile_launch", "boss_phase_change", "boss_death", "shell_fall", "beam_near", "platform_gone",
-          "thread_tug", "thread_hit", "thread_cut", "hand_slam", "hand_break", "head_fall", "head_swoop", "eye_gaze", "weight_hoist"}
+          "boss_lock", "thread_tug", "thread_hit", "thread_cut", "hand_slam", "hand_break", "head_fall", "head_swoop", "eye_gaze", "weight_hoist"}
 # 띠의 힘은 이만큼(dB)까지 더 쓴다. 힘이 좁은 음역에 모인 소리는 같은 힘이라도 작게 들린다. 귀가 띠마다의 크기를 더해서 듣기 때문이다.
 # 그래서 부딪히는 잡음을 물건이 우는 소리로 바꾸면 힘을 더 줘야 예전만큼 들린다. 들리는 크기(over 와 alone)는 그대로 지킨다
 NEAR = 6.0
@@ -1701,8 +1715,8 @@ ROOMY = {
     "head_fall": [1.7, "위와 같다"],
     "thread_cut": [1.3, "최종 보스전에서 요원이 해낸 일을 알리는 소리다. 다른 무엇보다 또렷해야 한다"],
 }
-# 게임이 늘 높이를 낮춰(늦추어) 트는 소리와 그 배. 들리는 크기는 늦춘 뒤의 것으로 맞춘다
-BENT = {"collapse": 0.66}
+# 게임이 늘 높이를 바꿔 트는 소리와 그 배. 들리는 크기는 바꾼 뒤의 것으로 맞춘다
+BENT = {"collapse": 0.66, "boss_lock": 1.35}
 # 천천히 차오르는 것이 뜻인 소리. 그 밖의 것은 나야 할 순간에 바로 커져야 한다
 SWELL = {"enemy_sniper_charge", "boss_windup", "spike_rise", "jet", "boss_steam", "platform_gone", "boss_missile_launch", "boss_dash", "thread_tug", "thread_line", "head_swoop", "eye_gaze"}
 # 예전보다 덜 도드라지는 채로 두는 것
@@ -1752,7 +1766,7 @@ def bent(x: np.ndarray, high: float) -> np.ndarray:
 
 
 def slowed(x: np.ndarray, name: str) -> np.ndarray:
-    """게임이 높이를 낮춰 트는 소리(BENT)는 그렇게 늦춘 모양으로 돌려준다."""
+    """게임이 늘 높이를 바꿔 트는 소리(BENT)는 그렇게 튼 모양으로 돌려준다."""
     return bent(x, BENT.get(name, 1.0))
 
 
