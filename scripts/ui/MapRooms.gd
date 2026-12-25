@@ -365,6 +365,7 @@ func _ward() -> void:
 		p.rect(bx, f - 24.0, 11.0, 7.0, Color(0.56, 0.60, 0.57))
 		p.rect(bx - 2.0, f - 28.0, 2.0, 28.0, met.lightened(0.05))
 		p.rect(bx + 46.0, f - 20.0, 2.0, 20.0, met.lightened(0.05))
+		_edge(Vector2(bx, f), 1.0, PackedVector2Array([Vector2(-2, 0), Vector2(-2, -28), Vector2(0, -28), Vector2(0, -24), Vector2(11, -24), Vector2(11, -18), Vector2(46, -18), Vector2(46, -20), Vector2(48, -20), Vector2(48, 0)]))
 	p.poly_v(PackedVector2Array([Vector2(72, 14), Vector2(88, 14), Vector2(86, f - 4), Vector2(80, f - 7), Vector2(73, f - 4)]), 14.0, Color(0.27, 0.32, 0.30), f, Color(0.17, 0.21, 0.19), 0.8)
 	p.rect(20.0, 13.0, 130.0, 1.6, met.lightened(0.05))
 	_tube(28.0, 8.0, 40.0, 0.9)
@@ -574,6 +575,28 @@ func _relay_station() -> void:
 	_put(178.0, f, 0.40, func() -> void: MachineProps.switchgear(p, 0.0, 0.0, 4, 44.0, 160.0, met, [lamp], rng, 0.8))
 	p.cable(Vector2(66.0, 60.0), Vector2(182.0, 34.0), 20.0, 1.3, met.darkened(0.45))
 	_tube(196.0, 9.0, 40.0, 0.9)
+	for e in [[64.0, 46.0, 36.0, -0.5], [138.0, 42.0, 22.3, -0.9]]:
+		_dish_edge(Vector2(float(e[0]), float(e[1])), float(e[2]), float(e[3]))
+	for e in [[60.0, 67.0, 70.0], [136.0, 141.0, 60.0]]:
+		for x in e.slice(0, 2):
+			_edge(Vector2(float(x), f), 1.0, PackedVector2Array([Vector2.ZERO, Vector2(0.0, float(e[2]) - f)]))
+	_edge(Vector2(178.0, f), 0.40, PackedVector2Array([Vector2(-3, 0), Vector2(-3, -166), Vector2(179, -166), Vector2(179, 0)]))
+	for k in 3:
+		_edge(Vector2(178.0 + 17.6 * (k + 1), f), 0.40, PackedVector2Array([Vector2(0, 0), Vector2(0, -166)]))
+
+# 접시 하나의 윤곽: 뒤로 볼록한 등, 앞의 테, 가운데로 모이는 두 다리(MachineProps.dish 와 같은 비율이다)
+func _dish_edge(at: Vector2, r: float, rot: float) -> void:
+	var turn := Transform2D(rot, Vector2.ZERO)
+	var back := PackedVector2Array()
+	var rim := PackedVector2Array()
+	for k in 13:
+		var a: float = PI * 0.5 + PI * float(k) / 12.0
+		back.append(Vector2(cos(a) * r * 0.34, sin(a) * r))
+	for k in 25:
+		var a: float = PI * 0.5 + TAU * float(k) / 24.0
+		rim.append(Vector2(cos(a) * r * 0.13, sin(a) * r))
+	for pts: PackedVector2Array in [back, rim, PackedVector2Array([Vector2(0.0, -r * 0.8), Vector2(r * 0.62, 0.0), Vector2(0.0, r * 0.8)])]:
+		_edge(at, 1.0, turn * pts)
 
 func _car_cover() -> void:
 	p.rect_v(0.0, 40.0, w, 4.0, met.darkened(0.05), met.darkened(0.4))
@@ -640,6 +663,16 @@ func _core_recovery() -> void:
 	_box(22.0, 34.0, 40.0, met.darkened(0.08))
 	_box(248.0, 30.0, 52.0, met.darkened(0.08))
 
+# 굴 천장의 레일에 매달린 탐조등과 바닥까지 내려온 빛
+func _rail_light(x: float, y: float) -> void:
+	p.rect(126.0, y + 2.0, w - 126.0, 1.2, met.lightened(0.10))
+	p.rect(x - 5.0, y + 2.0, 10.0, 5.0, met.lightened(0.20))
+	p.begin_light()
+	p.shaft(Vector2(x, y + 7.0), PI * 0.5, f - y - 6.0, 9.0, 30.0, _a(lamp, 0.66), 1.0, 0.35)
+	p.glow(Vector2(x, f), 26.0, 5.0, _a(lamp, 0.85), 1.4)
+	p.glow(Vector2(x, y + 7.0), 7.0, 4.0, _a(lamp.lerp(Color.WHITE, 0.6), 0.95), 1.2)
+	p.end_light()
+
 # 나가는 길. 오른쪽 끝이 바깥으로 열려 있다. 처분에 따라 길의 모양만 다르다.
 func _escape_way(id: String) -> void:
 	var x: float = w - 62.0
@@ -670,6 +703,8 @@ func _escape_way(id: String) -> void:
 			p.rect(126.0, 43.0, w - 126.0, 1.4, met.darkened(0.10))
 			_box(0.0, 44.0, 52.0, met)
 			_box(44.0, 32.0, 26.0, met)
+			if dark:             # VEIL 은 눈을 잃어 윤곽을 긋지 못한다. 굴 천장의 탐조등만 켜져 있다
+				alight.append(_rail_light.bind(196.0, 44.0))
 		"route_escape_leave":
 			# 조금씩 낮아지는 바닥과 열린 문
 			for e in [[0.0, 98.0, 15.0], [98.0, 86.0, 10.0], [184.0, 80.0, 5.0]]:

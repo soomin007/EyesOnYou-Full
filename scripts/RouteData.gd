@@ -136,8 +136,9 @@ const ALL_ROUTES: Array = [
 		# 격리 병동은 ??? 맵 복선 트리거 · 막2 풀에 보장(guaranteed).
 		"guaranteed_in_stages": [4],
 		"tags": ["우회", "어두운_환경", "은폐"],
-		"veil_comment": "안이 어둡고 위에서 포탑이 쏩니다. 병동에 포탑이 왜 있는지는 모르겠습니다.",
-		"veil_comment_warm": "안이 어둡고 위에서 포탑이 쏴요. 병동에 포탑이 왜 필요했을까요.",
+		# 막 2 의 어두운 방(docs/design/dark_rooms.md). 자폭병이 소리를 쫓는다는 것까지만 알려 주고, 그것을 쓸 수 있다는 것은 방에서 겪게 한다.
+		"veil_comment": "불이 꺼져 있습니다. 자폭병들이 총소리를 듣고 달려오니, 쏠 자리를 잘 고르십시오.",
+		"veil_comment_warm": "불이 꺼져 있어요. 자폭병들이 총소리를 듣고 달려오니, 쏠 자리를 잘 고르세요.",
 		"entry_comment": "유리관 침상이 전부 비어 있습니다. 누가 누워 있었는지는 기록에 없습니다.",
 		"entry_comment_warm": "유리관 침상이 전부 비어 있어요. 누가 누워 있었는지는 기록에 없네요.",
 	},
@@ -214,7 +215,7 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		"min_stage": 14, "max_stage": 14, "available_stages": [14],
 		"disposal": "conceal",
-		"tags": ["은폐", "우회"],
+		"tags": ["은폐", "우회", "어두운_환경"],   # 막 5 의 어두운 방이다(docs/design/dark_rooms.md)
 		"veil_comment": "조용히 나가야 합니다. 드라이브가 없어진 것을 들키면 숨기는 의미가 없습니다.",
 		"veil_comment_warm": "조용히 나가야 해요. 들키면 숨긴 보람이 없잖아요.",
 		# EN: "Nobody knows yet. Keep it quiet."
@@ -385,13 +386,15 @@ const ALL_ROUTES: Array = [
 	{
 		"id": "route_relay_station",
 		"name": "통신 중계소",
-		"description": "시설의 통신을 중계하는 안테나 구역. 지금도 쉬지 않고 송신한다.",
+		"description": "시설의 통신을 중계하는 안테나 구역. 안쪽 송신기실은 불이 꺼져 있다.",
 		"risk": 3,
 		"reward_type": "record",
 		"hidden": false,
-		# 막4 램프 s10 전개~막5 s12(act_identity §6): 저격·드론·재머 복합 · s9 도입 금지.
-		"min_stage": 10, "max_stage": 12,
-		"tags": ["원거리", "드론", "노출", "전투"],
+		# 막4 램프 s10 전개(act_identity §6): 저격·드론·재머 복합 · s9 도입 금지.
+		# 가운데 칸이 막 4 의 어두운 방이다(docs/design/dark_rooms.md). 막 5 에는 내지 않는다. 그때는 VEIL 의 시야가 무너져 있어서, 끊겼던 줄이 다시 그어지는 이 방의 뜻이 사라진다.
+		"min_stage": 10, "max_stage": 11,
+		"guaranteed_in_stages": [10],
+		"tags": ["원거리", "드론", "노출", "전투", "어두운_환경"],
 		"veil_comment": "저격수와 드론이 함께 있습니다. 전파가 튀면 제 표시도 같이 흐려집니다.",
 		"veil_comment_warm": "저격수랑 드론이 같이 있어요. 전파가 튀면 제 표시도 같이 흐려지고요.",
 		"entry_comment": "안테나가 지금도 송신하고 있습니다. 우리 위치도 여기를 거쳐 나갔을 겁니다.",

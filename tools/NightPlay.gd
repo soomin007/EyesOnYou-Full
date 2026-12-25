@@ -29,6 +29,8 @@ extends Node
 #   expect 조건 0   조건이 맞지 않으면 FAIL 을 적는다. 조건은 until 과 같다
 #   casual S N      처음 하는 사람을 흉내 내어 S 초 동안 한다(_casual). N 은 주사위의 씨앗이다
 #   rush S          고른 스킬을 믿고 달리는 사람을 흉내 내어 S 초 동안 한다(_rush)
+#   cut I …        밝게 시작하는 방에서, 적어 준 적을 먼저 쓰러뜨리고 온 것으로 치고 차단기를 내린다. 불이 꺼지고 VEIL 이 말할 때까지는 until night 로 기다린다
+#   fall            그 자리에서 쓰러진다
 #   learn 이름      시험판의 스킬을 익힌다(NightSkills)
 #   say 글          기록에 적는다
 
@@ -78,6 +80,7 @@ func _enter(raw: String, skills: String) -> void:
 		print("ERROR: 없는 방: ", raw)
 	GameState.start_main_game()
 	GameState.seen_enemies = BestiaryData.all_ids()
+	GameState.heal_shard_line_shown = true      # 앞의 밝은 방에서 이미 들은 말이다
 	for s in 15:
 		if RouteData._stage_in_range(route, s):
 			GameState.current_stage = s
@@ -88,6 +91,7 @@ func _enter(raw: String, skills: String) -> void:
 	for item in skills.split(",", false):
 		var one: PackedStringArray = item.split(":")
 		GameState.skills[one[0]] = int(one[1]) if one.size() > 1 else 1
+	GameState.player_hp = mini(GameState.player_hp, GameState.effective_max_hp())     # 4막부터는 한 칸이 잠겨 있다
 
 func _run() -> void:
 	var plan: PackedStringArray = OS.get_environment("NIGHT_PLAN").split(";", false)
@@ -113,13 +117,16 @@ func _run() -> void:
 	_stage = (load("res://scenes/stage.tscn") as PackedScene).instantiate()
 	add_child(_stage)
 	await get_tree().physics_frame
-	_night = NightRules.stage
-	if _night == null:
+	_night = NightRules.stage if NightRules.on else (_stage as Stage).night
+	if not NightRules.on and _night.breaker == null:
 		print("ERROR: 어두운 방이 아니다: ", room)
 		get_tree().quit()
 		return
 	var from: int = int(OS.get_environment("NIGHT_FROM"))
-	if from > 0:
+	if from > 0 and _night.breaker != null:
+		await _step(PackedStringArray(["cut"]))
+		await _step(PackedStringArray(["until", "night", "3"]))
+	elif from > 0:
 		_night.skip_to(from)
 		await get_tree().physics_frame
 	for raw in plan:
@@ -276,8 +283,16 @@ func _cards() -> void:
 func _scene(path: String) -> bool:
 	return get_tree().current_scene != null and get_tree().current_scene.scene_file_path == path
 
-# 어두운 방이 서고 요원이 움직일 수 있을 때까지 기다린다.
+# 어두운 방이 서고 요원이 움직일 수 있을 때까지 기다린다. 밝게 시작하는 방이면 차단기를 내린다.
 func _dark_up() -> bool:
+	await _wait_for(func() -> bool: return _scene(SceneRouter.STAGE) and _p() != null and not get_tree().paused, 900)
+	var st := get_tree().current_scene as Stage
+	if st != null and st.night.breaker != null and not st.night.breaker.taken:
+		_p().global_position = (st.night._plan["acts"][0] as Dictionary)["start"]
+		await _frames(20)
+		Input.action_press("attack")
+		await _frames(4)
+		Input.action_release("attack")
 	return await _wait_for(func() -> bool: return _scene(SceneRouter.STAGE) and NightRules.on and _p() != null and not get_tree().paused, 900)
 
 # 방의 규칙과 소리와 느린 화면이 하나도 남지 않았는가.
@@ -293,7 +308,7 @@ func _walk_out(gone: Callable) -> bool:
 		await _frames(30)
 	_p().global_position = st._goal_pos
 	_p().velocity = Vector2.ZERO
-	for i in 1500:
+	for i in 3000:                               # 마지막 스테이지는 맺음말까지 지나야 다음 화면이 나온다
 		if gone.call():
 			return true
 		if i % 90 == 89 and is_instance_valid(st) and st.levelup_overlay != null:
@@ -310,6 +325,7 @@ func _flow(room: String) -> void:
 	var first: int = GameState.current_stage
 	GameState.start_main_game()
 	GameState.tutorial_done = true
+	GameState.disposal_choice = str(RouteData.get_route_by_id(rid).get("disposal", ""))      # 드라이브를 어떻게 했는지에 따라 나오는 길
 	GameState.persist_blocked = false            # 저장 폴더는 도구가 따로 떼어 놓았다
 	while GameState.current_stage < first:       # 앞의 스테이지는 다른 길로 지나온 것으로 적는다
 		for r in RouteData.get_route_pool_for_stage(GameState.current_stage, GameState.route_history):
@@ -349,7 +365,7 @@ func _flow(room: String) -> void:
 	await _key(KEY_ESCAPE)
 	_expect("닫으면 방이 다시 움직인다", await _wait_for(func() -> bool: return not get_tree().paused, 60) and NightRules.on and Engine.time_scale == 1.0)
 	await _frames(30)
-	var full: int = GameState.player_hp
+	var full: int = maxi(2, int(NightRules.stage._kept[0]))      # 만남을 시작할 때의 체력. 밝을 때 떨어진 폭탄에 그 뒤에 맞았을 수 있다
 	_p().take_hit(9)
 	_expect("쓰러지면 사망 화면 없이 그 자리에서 다시 선다", await _wait_for(func() -> bool:
 		return NightRules.on and NightRules.stage.falls == 1 and not NightRules.stage.down(), 400) and _scene(SceneRouter.STAGE)
@@ -365,13 +381,14 @@ func _flow(room: String) -> void:
 	_expect("스테이지가 하나 오르고 사망 기록은 없다", GameState.current_stage == first + 1 and GameState.death_count == 0, "%d" % GameState.current_stage)
 	_expect("방을 나가면 규칙과 소리가 남지 않는다", _clean())
 	await _shoot("next")
-	get_tree().change_scene_to_file(SceneRouter.ROUTE_MAP)
-	await _frames(4)
-	await _wait_for(func() -> bool: return _scene(SceneRouter.ROUTE_MAP))
-	var told: Array = GameState.night_told.duplicate()
-	GameState.reset()
-	var to: String = GameState.continue_run()
-	_expect("저장한 판을 이으면 들은 말을 기억한다", to == SceneRouter.ROUTE_MAP and not told.is_empty() and GameState.night_told == told, str(told))
+	if not GameState.is_final_stage_done():      # 끝난 판은 이어지지 않는다
+		get_tree().change_scene_to_file(SceneRouter.ROUTE_MAP)
+		await _frames(4)
+		await _wait_for(func() -> bool: return _scene(SceneRouter.ROUTE_MAP))
+		var told: Array = GameState.night_told.duplicate()
+		GameState.reset()
+		var to: String = GameState.continue_run()
+		_expect("저장한 판을 이으면 들은 말을 기억한다", to == SceneRouter.ROUTE_MAP and not told.is_empty() and GameState.night_told == told, str(told))
 	GameState.playground_active = true
 	GameState.current_stage = first
 	GameState.current_route_id = rid
@@ -410,7 +427,7 @@ func _tick() -> void:
 		return
 	var s: StageNight = NightRules.stage
 	if s == null:
-		_done = true
+		_done = not is_instance_valid(_night) or _night.breaker == null or _night.breaker.taken      # 아직 밝은 방이면 이어서 한다
 		return
 	for i in s._guards.size():
 		var e := s._guards[i] as Enemy if is_instance_valid(s._guards[i]) else null
@@ -423,7 +440,7 @@ func _tick() -> void:
 			_moods[i] = mood
 	var p := _p()
 	_differs("드러남", not LightsOut.hides())
-	_differs("경보", NightRules.stage.alarm.on)
+	_differs("경보", NightRules.stage.alarm.loud())
 	_differs("끊김", NightRules.stage.jam >= 0.5)
 	_differs("들킨 몸", str(NightRules.stage.get("_found").keys()))
 	_differs("하트", GameState.player_hp)
@@ -519,6 +536,17 @@ func _step(w: PackedStringArray) -> void:
 		"seat":                       # seat I X Y: 그 경비를 옮겨 놓는다
 			(NightRules.stage._guards[int(w[1])] as Enemy).global_position = Vector2(float(w[2]), float(w[3]))
 			(NightRules.stage._guards[int(w[1])] as Enemy).reset_physics_interpolation()
+		"cut":
+			for i in w.slice(1):
+				(_night.breaker._seats[int(i)][0] as Enemy).queue_free()
+			var gate: StageMidGate = _night.host.mid_gate
+			_p().global_position = (_night._plan["acts"][0] as Dictionary)["start"]
+			_p().velocity = Vector2.ZERO
+			_p().reset_physics_interpolation()
+			await _hold(0.1)
+			gate._open_mid_gate()
+		"fall":
+			_p().take_hit(9)
 		"learn":
 			NightSkills.learn(w[1])
 			NightRules.stage.skills.learned(w[1])
@@ -611,15 +639,20 @@ func _casual(most: float, start: int) -> void:
 		var aimed: bool = false
 		for e in s.living():
 			var dx: float = e.global_position.x - p.global_position.x
+			if e.behavior is NightShield and (e.behavior as NightShield).covers(1 if dx > 0.0 else -1):
+				continue                 # 방패를 이쪽으로 세운 적은 돌아서서 쏠 까닭이 없다
 			if e.senses.engaged() and absf(dx) < near and absf(e.global_position.y - p.global_position.y) < 60.0:
 				near = absf(dx)
 				foe = 1 if dx > 0.0 else -1
 			var b := e.behavior as PatrolBehavior
 			aimed = aimed or (b != null and b.state == PatrolBehavior.State.FIRING and b.fire_armed and absf(dx) < 460.0)
-		seen.append([s.aim.target is Enemy, foe, aimed])
+		var worth: bool = s.aim.target is Enemy and s.aim._left > 0      # 고리가 없는 표적은 총알이 듣지 않는 방패병이다. 튕기는 것을 보면 그만 쏘고 지나간다
+		# 눈을 잃은 방에서는 아무도 겨눠 주지 않는다. 손전등을 켜고 덤비는 경비가 앞에 보이면 그쪽으로 쏜다
+		var bare: bool = NightRules.blind and foe == p.facing and near < NightRules.REACH
+		seen.append([worth or bare, foe, aimed])
 		var k: Array = seen[maxi(seen.size() - 1 - (15 + dice.randi() % 7), 0)]
 		var way: int = 1
-		if bool(k[0]) and s.aim.target is Enemy:
+		if bool(k[0]) and (worth or bare):
 			way = 0
 		elif int(k[1]) != 0 and int(k[1]) != p.facing:
 			way = int(k[1])
@@ -688,6 +721,8 @@ func _rush(most: float) -> void:
 func _true(w: PackedStringArray) -> bool:
 	if w[1] == "not":                 # not 조건 …: 그렇지 않다
 		return not _true(PackedStringArray([w[0]]) + w.slice(2))
+	if w[1] == "night":               # 어두운 방의 규칙이 켜져 있다
+		return NightRules.on
 	var s: StageNight = NightRules.stage
 	var g: Enemy = null
 	if w.size() > 3 and is_instance_valid(s._guards[int(w[2])]):
@@ -741,9 +776,19 @@ func _true(w: PackedStringArray) -> bool:
 			return s.jam >= 0.5
 		"wired":                      # 방해 장치가 서 있다
 			return is_instance_valid(s._jammer) and not s._jammer.dead
+		"box":                        # box I S: 방해 장치가 여럿인 방에서 I 번째 장치가 서 있다
+			return s.jams.standing(int(w[2]))
+		"says":                       # says 이름 S: VEIL 의 그 말이 떠 있다
+			return not s._saying.is_empty() and str(s._saying[0]) == w[2]
+		"hid":                        # hid I S: 장치가 가려서 VEIL 이 그 경비를 못 본다
+			return g != null and not g.dead and s.jams.hides(g)
 		"open":                       # 출구 앞의 문이 열렸다
 			return s.host.mid_gate._mid_gate_opened
+		"beam":                       # beam I D S: 레일의 등이 요원보다 D 넘게 오른쪽에 있다. D 가 음수면 왼쪽이다(NightRail)
+			var gap: float = s.rail.lights[int(w[2])].global_position.x - _p().global_position.x
+			return s.rail.lights[int(w[2])].lit and gap * signf(float(w[3])) > absf(float(w[3]))
 		"level":                      # level I Y S: 요원(-1)이나 그 경비가 윗면이 Y 인 바닥에 서 있다
 			var who: CharacterBody2D = _p() if int(w[2]) < 0 else g
 			return who != null and who.is_on_floor() and absf(who.global_position.y - float(w[3])) < 3.0
+	print("[NIGHT] FAIL: 모르는 조건 ", w)      # 참으로만 두면 잘못 적은 검사가 언제나 통과한다
 	return true

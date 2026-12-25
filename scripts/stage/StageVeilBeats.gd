@@ -145,7 +145,7 @@ func _arm_act3_vision_subtitle() -> void:
 	# 스토리 ACT3 = 보스 직전(ward/sewers, stage 2)에서 먼저 · 보스(stage 3, ARENA)는 마커 무의미라 제외.
 	# 막 경계 판정은 GameState.is_late_act로 통일(스토리 s2~3 / 본편 마지막 막).
 	var is_act3: bool = GameState.is_late_act(stage)
-	if not is_act3:
+	if not is_act3 or (GameState.story_mode and NightRules.on):      # 어두운 방이라 다음 구역으로 미뤘다(StageNight.ready_room)
 		return
 	var line: String = _act3_vision_line(stage)
 	if line == "":

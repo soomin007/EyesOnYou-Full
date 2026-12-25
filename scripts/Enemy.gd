@@ -105,6 +105,7 @@ var alert: bool:
 var stairs: Flight.Feet = Flight.Feet.new()      # 계단을 딛는 발. 계단이 있는 방에서만 일한다
 var lantern: bool = false            # 손전등을 켜고 있는가(StageNight). 켜면 총을 수평으로 들고 비춘다
 var calling: bool = false            # 무전을 치고 있는가(NightAlarm)
+var glared: bool = false             # 탐조등이 스쳐 눈이 부신가(NightRail). 팔로 눈을 가린다
 var lantern_tilt: float = 0.0        # 손전등이 위아래로 기운 각(라디안, 아래가 양수)
 var gaze: float:
 	get: return senses.gaze() if senses != null and behavior.wakes else 0.0
@@ -418,7 +419,7 @@ func veil_is_telegraphing() -> bool:
 
 # VeilSight가 마커 소등 반경을 읽는다 (const는 get()으로 못 꺼내므로 메서드로 노출).
 func jam_radius() -> float:
-	return NightRules.JAM if NightRules.on else JammerBehavior.RADIUS
+	return float(get_meta("jam_reach", NightRules.JAM)) if NightRules.on else JammerBehavior.RADIUS
 
 # StageWaves._caller_do_spawn이 스폰 직후 호출 · 상한 판정 대상 등록.
 func register_summon(s: Node) -> void:

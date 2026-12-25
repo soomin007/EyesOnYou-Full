@@ -431,7 +431,7 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 	# 어두운 방(NightRules)에는 황금도 엘리트도 없다. 경비마다 한 발과 세 발의 규칙이 같아야 한다. 난수는 똑같이 꺼내고 결과만 버린다.
 	# 꺼내는 수가 달라지면 그 뒤의 모든 우연이 달라져서, 고치기 전과 견줄 수 없다.
 	var shiny: bool = (not GameState.playground_active) and kind != 5 \
-		and disguise_kind < 0 and not feign and randf() < SHINY_CHANCE and not NightRules.on
+		and disguise_kind < 0 and not feign and randf() < SHINY_CHANCE and not host.night.plain()
 	e.set("shiny", shiny)
 	e.set("disguise_as", disguise_kind)   # §4 거짓 렌더 · >=0이면 위장 렌더(_ready에서 소비)
 	e.set("feign_ambush", feign)          # §4 시선 거짓 · true면 딴 데 보는 척 기습(patrol, _ready에서 소비)
@@ -461,7 +461,7 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 			if _elite_spawned < cap and randf() < _elite_chance_here():
 				elite = true
 				_elite_spawned += 1
-	elite = elite and not NightRules.on
+	elite = elite and not host.night.plain()
 	e.set("elite", elite)
 	host.add_child(e)
 	# 접지 그림자 · 재머(장치)는 제외, 나머지 전 유닛(공중 드론 포함 = 지면 투영이 높이감).

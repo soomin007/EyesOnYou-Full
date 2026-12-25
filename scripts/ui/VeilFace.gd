@@ -248,7 +248,7 @@ func _exit_tree() -> void:
 	_mood_t = 0.0
 
 func _process(delta: float) -> void:
-	var weak: bool = GameState.veil_degraded
+	var weak: bool = GameState.veil_degraded or NightRules.blind
 	_look_t = maxf(0.0, _look_t - delta)
 	_mood_t = maxf(0.0, _mood_t - delta)
 	_alarm = move_toward(_alarm, 0.0, delta * 3.0)
@@ -300,7 +300,7 @@ func _apply() -> void:
 	for s in [_back, _front]:
 		var m: ShaderMaterial = (s as MeshInstance2D).material
 		m.set_shader_parameter("turn", turn)
-		m.set_shader_parameter("weak", 1.0 if GameState.veil_degraded and own else 0.0)
+		m.set_shader_parameter("weak", 1.0 if own and (GameState.veil_degraded or NightRules.blind) else 0.0)
 		m.set_shader_parameter("lost", _lost if watch else 0.0)
 	var shut: float = 1.0 - 0.94 * sin(PI * _blink / LID_T)
 	var e: ShaderMaterial = _lamp.material

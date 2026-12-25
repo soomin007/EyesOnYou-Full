@@ -9,6 +9,7 @@ uniform vec2 wave_at = vec2(0.0);
 uniform float wave_r = 0.0;
 uniform vec3 tone : source_color = vec3(0.42, 0.86, 1.0);
 uniform float shown = 1.0;          // VEIL 과 이어진 정도. 방해 장치에 가까워지면 0 이 된다(StageNight)
+uniform float keep = 1.0;           // 물결이 지나간 자리에 줄이 남는 정도. 눈을 잃은 VEIL 은 소리가 닿은 순간만 짚는다(NightRail)
 
 varying vec2 v_w;
 
@@ -23,6 +24,6 @@ void fragment() {
 	float on = 1.0 - smoothstep(-30.0, 0.0, gone);
 	float front = exp(-pow((gone + 34.0) / 70.0, 2.0));
 	float near = 1.0 - smoothstep(220.0, 780.0, distance(v_w, me));
-	float a = (line + glow) * COLOR.a * (on * (0.15 + 0.62 * near) + 0.75 * front * on);
+	float a = (line + glow) * COLOR.a * (on * (0.15 + 0.62 * near) * keep + 0.75 * front * on);
 	COLOR = vec4(tone * a * shown, 1.0);
 }

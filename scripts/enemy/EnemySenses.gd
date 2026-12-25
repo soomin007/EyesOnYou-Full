@@ -38,6 +38,7 @@ const HOME_FLOOR: float = 24.0       # 층이 이만큼 다르면 옛 자리를 
 const EYE_Y: float = -38.0           # 적의 눈높이(발 기준)
 const TARGET_HEAD_Y: float = -38.0   # 요원의 머리와 가슴. 둘 중 하나만 보여도 보인 것이다
 const TARGET_CHEST_Y: float = -18.0
+const BLIND: float = 0.2             # 앞을 못 보는 적(blind)의 dazed 는 이 밑으로 내려가지 않는다
 
 var e: Enemy = null
 var mood: int = Mood.UNAWARE
@@ -54,6 +55,7 @@ var look_t: float = -1.0             # 그 자리에서 둘러보는 남은 시�
 var last_at: Vector2 = Vector2.ZERO  # 요원을 마지막으로 본 자리
 var glare: bool = false              # 요원의 손전등이 얼굴을 비추고 있다(StageNight)
 var dazed: float = 0.0               # 불이 갑자기 꺼져 아무것도 보이지 않는 남은 시간
+var blind: bool = false              # 어두우면 아무것도 못 본다. 손전등이 없는 자폭병이다(NightBomber)
 var _spied: float = 0.0              # 요원이 눈에 들어온 뒤 지난 시간
 
 func engaged() -> bool:
@@ -82,7 +84,7 @@ func tick(delta: float, p: Node2D) -> void:
 			_calm()
 		return
 	track_floor(p)
-	dazed = maxf(0.0, dazed - delta)
+	dazed = maxf(BLIND if blind else 0.0, dazed - delta)
 	sees = dazed <= 0.0 and _line_open(p)
 	if sees:
 		last_at = p.global_position
@@ -160,7 +162,7 @@ func heed(at: Vector2) -> void:
 
 # 물음표가 뜨고 손전등이 켜진다. 살피는 사이에 다른 소리가 나면 그리로 간다.
 func seek(at: Vector2) -> void:
-	if e.harmless or mood == Mood.NOTICING or mood == Mood.ENGAGED:
+	if e.harmless or not e.behavior.wakes or mood == Mood.NOTICING or mood == Mood.ENGAGED:
 		return
 	var fresh: bool = mood != Mood.SEEKING
 	mood = Mood.SEEKING
@@ -225,7 +227,7 @@ func hurt(from_dir: int) -> void:
 		notice(p.global_position)
 	if NightRules.on:
 		notice_t = minf(notice_t, NightRules.FLINCH)
-		NightRules.stage.on_held()
+		NightRules.stage.on_held(e)
 
 # 방의 불이 꺼졌다. 싸우던 적도 요원을 놓치고, 머리 위에 물음표가 뜬다.
 func go_blind() -> void:
@@ -280,7 +282,7 @@ func settle_here() -> void:
 
 # 이 자리에 불빛에 드러난 사람이 서 있으면 보이겠는가(NightRules). 등 밑의 빛을 누가 지켜보는지 알려 줄 때 쓴다.
 func sees_spot(at: Vector2) -> bool:
-	return LightsOut.in_fan(e.global_position + Vector2(0.0, EYE_Y), e.dir, at, NightRules.LIT_SEE)
+	return not blind and LightsOut.in_fan(e.global_position + Vector2(0.0, EYE_Y), e.dir, at, NightRules.LIT_SEE)
 
 # 아직 모르는 적의 눈. 바라보는 쪽은 멀리, 등 뒤는 바로 뒤까지만 본다. 대피 칸에 숨은 요원은 못 본다.
 func _in_view(p: Node2D) -> bool:
