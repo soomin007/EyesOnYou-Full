@@ -129,7 +129,7 @@ func clang(e: Enemy) -> bool:
 	night.marks.ring(at, NightShield.CLANG)
 	EnemySenses.make_noise(e, at, NightShield.CLANG)
 	if heard:
-		night._say("clang", "방패에 맞는 소리도 큽니다. 자폭병이 듣고 달려갑니다.", 2.8, true, e)
+		night._say("clang", "방패에 맞는 소리도 큽니다. 자폭병이 듣고 그리로 달려갑니다.", 2.8, true, e)
 	return heard
 
 # ─── VEIL 의 조준 ───
