@@ -39,7 +39,7 @@ var _decks: Array = []          # [x0, x1, 윗면]
 var _pits: Array = []           # [x0, x1, 윗면]
 var _flights: Array = []        # [x0, x1, 위 끝, 아래 끝]
 var _riding: Dictionary = {}    # 움직이는 그림의 이름 → 그것이 그리는 발판 [x0, x1, 윗면]
-var _low: bool = true           # 바닥의 앞 끝을 내는가
+var _low: bool = false          # 바닥의 앞 끝을 내는가
 var _was: Array = []            # 덩어리마다 옮기기 전의 [뒤 끝, 앞 끝, 어떻게 옮겼는가]
 
 func run(k: RefCounted, room: RefCounted, map: Dictionary) -> void:
@@ -58,7 +58,7 @@ func run(k: RefCounted, room: RefCounted, map: Dictionary) -> void:
 # 게임이 바닥에 가려진 빛을 셀 때 쓰는 바닥판의 앞 끝(rig 의 slab)도 함께 옮긴다.
 func rig(r: Dictionary) -> Dictionary:
 	var o: Dictionary = r.duplicate(true)
-	if o.has("slab"):
+	if _low and o.has("slab"):
 		var s: Array = o["slab"]
 		s[2] = float(s[2]) + out
 	return o

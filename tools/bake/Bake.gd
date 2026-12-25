@@ -62,7 +62,8 @@ func _run() -> void:
 		_near = 1200.0
 	room.build(kit)
 	var sill: RefCounted = Sill.new()
-	sill.run(kit, room, MapData.room("route_" + at[0], int(at[1])))
+	if OS.get_environment("BAKE_SILL") != "0":      # 앞 끝을 내기 전의 틈과 모서리를 다시 잴 때만 0 으로 둔다
+		sill.run(kit, room, MapData.room("route_" + at[0], int(at[1])))
 	for line in sill.notes:
 		print("[BAKE] " + str(line))
 	var data: Dictionary = kit.pack()
