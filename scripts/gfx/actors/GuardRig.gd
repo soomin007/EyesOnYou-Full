@@ -332,7 +332,8 @@ func _pose(dt: float) -> void:
 	var s: float = cos(TAU * (phase - (0.32 if run else 0.54)))      # 1 이면 보는 쪽 팔이 앞, -1 이면 뒤
 	var thud: float = cos(2.0 * TAU * (phase - 0.11))                # 디딜 때마다 손이 덜컥 내려앉는다
 	var calm: float = _walk * (1.0 - alert) * (1.0 - _rush)
-	_g.hip = _g.hip.lerp(Vector2(0.6, lerpf(-22.8, -20.6, alert)), _walk)
+	var ahead: float = fore(run, stride, fwd, dt)
+	_g.hip = _g.hip.lerp(Vector2(0.6 + ahead, lerpf(-22.8, -20.6, alert)), _walk)
 	_g.lean = lerpf(_g.lean, lerpf(0.12, 0.22, alert), _walk)
 	# 순찰할 때는 총을 한 손에 내려 들고 빈 팔을 흔든다. 요원을 알아채면 두 손으로 겨눈 채 낮게 걷는다.
 	_g.gun = _g.gun.lerp(Vector2(4.2 + s * 0.9, 9.4 + thud * 0.7), _walk * alert)
@@ -343,7 +344,7 @@ func _pose(dt: float) -> void:
 	_g.two = lerpf(_g.two, 0.0, calm)
 	# 돌진. 앞어깨를 내밀고 고개를 묻은 채 빈 팔을 크게 젓는다.
 	if _rush > 0.01:
-		_g.hip = _g.hip.lerp(Vector2(-2.6, -18.8), _rush)
+		_g.hip = _g.hip.lerp(Vector2(-2.6 + ahead, -18.8), _rush)
 		_g.lean = lerpf(_g.lean, 0.86, _rush)
 		_g.head = lerpf(_g.head, -0.34, _rush)
 		_g.gun = _g.gun.lerp(Vector2(1.8 + s * 2.2, 8.4 - s * 0.8), _rush)

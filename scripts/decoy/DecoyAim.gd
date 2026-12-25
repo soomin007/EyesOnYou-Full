@@ -27,6 +27,8 @@ func _on_child(n: Node) -> void:
 	var b := n as Bullet
 	if b != null and held:
 		b.angle += angle
+		b.global_position = player.aim_from(angle)
+		player.aim_tilt = angle
 
 func _physics_process(_delta: float) -> void:
 	held = false
@@ -35,7 +37,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	_step = player.global_position - _last if _last != Vector2.INF else Vector2.ZERO
 	_last = player.global_position
-	var from: Vector2 = player.global_position + Vector2(Player.ATTACK_MUZZLE_X * float(player.facing), Player.ATTACK_MUZZLE_Y)
+	var from: Vector2 = player.aim_pivot()
 	var gap: float = from.distance_to(boss.global_position)
 	var d: Vector2 = boss.global_position + boss.velocity.limit_length(500.0) * (gap / Bullet.BASE_SPEED) * 0.6 - from
 	var ahead: float = d.x * float(player.facing)
@@ -50,9 +52,8 @@ func _physics_process(_delta: float) -> void:
 func _process(delta: float) -> void:
 	_show = move_toward(_show, 1.0 if held else 0.0, delta * 9.0)
 	if is_instance_valid(player):
-		var still: bool = player.is_on_floor() and absf(player.velocity.x) < 20.0
-		player.aim_up = held and still
-		player.aim_tilt = move_toward(player.aim_tilt, clampf(angle, -1.4, 0.9), delta * 9.0)
+		player.aim_up = held
+		player.aim_tilt = move_toward(player.aim_tilt, clampf(angle, -1.4, LEAN), delta * 14.0)
 	queue_redraw()
 
 func _draw() -> void:

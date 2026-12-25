@@ -632,8 +632,9 @@ func _pose(dt: float) -> void:
 	_run = ease_to(_run, clampf(speed / 150.0, 0.0, 1.0) if ground else 0.0, 20.0, dt)
 	if ground:
 		stride_between(_g, _low, moved, run_stride, stalk_stride, _run)
+	var ahead: float = fore(speed > 30.0, run_stride, fwd, dt)
 	if _run > 0.01:
-		_run_pose(_run * (1.0 - _low))
+		_run_pose(_run * (1.0 - _low), ahead)
 		sway_into(_g, _creep, _run * _low)
 
 	st.copy(_g)
@@ -649,6 +650,11 @@ func _pose(dt: float) -> void:
 		st.turn = lerpf(st.turn, _fire_pose.turn, _low * off_floor)
 		st.drop = lerpf(st.drop, _fire_pose.drop, _low * off_floor)
 		st.hip.y += 4.4 * _low * off_floor
+	var free: float = _aim * (1.0 - _low)
+	if free > 0.0:
+		# 달리거나 떠 있는 채로 겨눈다. 두 손이 총을 잡고 있으므로 가슴은 표적 쪽에 머물고 고개는 조준경 뒤에 온다.
+		st.turn = lerpf(st.turn, _fire_pose.turn, free * 0.85)
+		st.head = lerpf(st.head, 0.06, free)
 	st.toward(_dash_pose, _dash)
 	st.toward(_hide_pose, _hide)
 	if _bay > 0.0:
@@ -748,14 +754,14 @@ func _stand_pose() -> void:
 		_g.swap_feet()
 
 # 달리기의 윗몸. 총은 한 손에 들고 두 팔이 다리와 엇갈려 흔들린다. 팔이 가장 멀리 간 때는 발이 땅을 떠난 바로 뒤다.
-func _run_pose(k: float) -> void:
+func _run_pose(k: float, ahead: float) -> void:
 	if k <= 0.0:
 		return
 	var s: float = cos(TAU * (phase - 0.32))             # 1 이면 총을 든 보는 쪽 팔이 앞, -1 이면 뒤
 	var thud: float = cos(2.0 * TAU * (phase - 0.17))    # 디딜 때마다 아래팔이 덜컥 내려앉는다
-	_g.hip = _g.hip.lerp(Vector2(0.6, -23.8), k)
-	_g.lean = lerpf(_g.lean, 0.27, k)
-	_g.head = lerpf(_g.head, -0.08, k)
+	_g.hip = _g.hip.lerp(Vector2(ahead, -23.8), k)
+	_g.lean = lerpf(_g.lean, 0.41, k)
+	_g.head = lerpf(_g.head, -0.12, k)
 	_g.turn = lerpf(_g.turn, 0.0, k)
 	_g.drop *= 1.0 - k
 	var near: float = 1.62 + 0.15 * s - 0.09 * thud
@@ -772,13 +778,14 @@ func _run_pose(k: float) -> void:
 func _air_pose(v: Vector2, speed: float) -> void:
 	var down: float = smoothstep(-260.0, 320.0, v.y)
 	var fast: float = clampf(speed / 240.0, 0.0, 1.0)
-	_a.hip = Vector2(0.4, lerpf(-26.0, -27.0, down))
-	_a.lean = lerpf(0.15, 0.02, down) + fast * 0.08
-	_a.head = lerpf(-0.10, 0.14, down)
-	_a.ff = Vector2(lerpf(7.2, 5.0, down), lerpf(-9.2, -3.2, down))
+	# 달리다 뛰면 몸을 앞으로 던진 채 앞무릎을 들고 뒷다리를 길게 남긴다. 두 다리가 모두 몸 앞에 오면 앉은 채 떠 있는 것처럼 보인다.
+	_a.hip = Vector2(0.4 + 2.6 * fast, lerpf(-26.0, -27.0, down))
+	_a.lean = lerpf(0.15, 0.02, down) + fast * lerpf(0.22, 0.17, down)
+	_a.head = lerpf(-0.10, 0.14, down) - fast * 0.06
+	_a.ff = Vector2(lerpf(7.2, 5.0, down) + fast * lerpf(2.4, 2.8, down), lerpf(-9.2, -3.2, down))
 	_a.fa = lerpf(0.40, 0.18, down)
-	_a.bf = Vector2(lerpf(-7.0, -6.6, down), lerpf(-3.0, -9.0, down))
-	_a.ba = lerpf(1.00, 1.10, down)
+	_a.bf = Vector2(lerpf(-7.0, -6.6, down) - fast * lerpf(7.0, 5.4, down), lerpf(-3.0, -9.0, down) - fast * lerpf(2.0, 0.4, down))
+	_a.ba = lerpf(1.00, 1.10, down) + fast * 0.22
 	if lead < 0.0:
 		_a.swap_feet()
 	_a.gun = hand_at(lerpf(0.42, 0.20, down), lerpf(1.95, 1.55, down))
@@ -886,9 +893,13 @@ func _read_states(dt: float, v: Vector2, ground: bool) -> void:
 	_was_charging = charging
 	_windup = ease_to(_windup, 1.0 if charging else 0.0, 22.0, dt)
 	_throw = maxf(0.0, _throw - dt * 4.5)
-	var up: bool = _since < HOLD or b("aim_up")
-	_aim = ease_to(_aim, 1.0 if up else 0.0, 70.0 if up else 8.0, dt)
-	_low = ease_to(_low, 1.0 if up else 0.0, 16.0 if up else 8.0, dt)
+	# 쏘는 동안에는 총을 어깨에 올리고 몸을 낮춰 짧게 걷는다. VEIL 이 겨눠 줄 적이 있으면 쏘지 않아도 총을 올려 그 적을 따라가되,
+	# 다리는 하던 대로 달린다. 멈춰 서면 그때 몸을 낮춘다.
+	var firing: bool = _since < HOLD
+	var up: bool = firing or b("aim_up")
+	var low: bool = firing or (up and ground and absf(v.x) < 60.0)
+	_aim = ease_to(_aim, 1.0 if up else 0.0, 70.0 if firing else (16.0 if up else 8.0), dt)
+	_low = ease_to(_low, 1.0 if low else 0.0, 16.0 if low else 8.0, dt)
 	if not up and _low < 0.002:
 		_aim = 0.0
 		_low = 0.0

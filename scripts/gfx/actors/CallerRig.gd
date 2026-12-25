@@ -221,7 +221,7 @@ func _pose(dt: float) -> void:
 		stride_into(_g, true, moved, 64.0, _walk, 0.62)
 	var s: float = cos(TAU * (phase - 0.32))                  # 1 이면 보는 쪽 팔이 앞, -1 이면 뒤
 	var thud: float = cos(2.0 * TAU * (phase - 0.17))
-	_g.hip = _g.hip.lerp(Vector2(0.0, -20.4), _walk)
+	_g.hip = _g.hip.lerp(Vector2(fore(true, 64.0, fwd, dt), -20.4), _walk)
 	_g.lean = lerpf(_g.lean, -0.04 if fwd < 0.0 else 0.30, _walk)
 	# 수화기를 쥔 손은 가슴 앞에서, 빈손은 균형을 잡느라 크게 흔들린다.
 	_g.gun = _g.gun.lerp(hand_at(0.25 + 0.45 * s, 1.55 + 0.15 * s - 0.10 * thud), _walk)

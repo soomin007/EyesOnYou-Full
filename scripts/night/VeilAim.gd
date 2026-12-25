@@ -41,9 +41,9 @@ func _ready() -> void:
 	_ask = PhysicsRayQueryParameters2D.new()
 	_ask.collision_mask = 1
 
-# 총알이 태어나는 자리(Player._spawn_bullet 와 같다).
+# 총이 도는 축. 겨눈 총알은 여기서 표적까지의 곧은 줄 위로 난다.
 func muzzle() -> Vector2:
-	return player.global_position + Vector2(Player.ATTACK_MUZZLE_X * float(player.facing), Player.ATTACK_MUZZLE_Y)
+	return player.aim_pivot()
 
 func _physics_process(_delta: float) -> void:
 	if is_instance_valid(player):

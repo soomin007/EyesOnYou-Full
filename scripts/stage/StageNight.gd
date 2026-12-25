@@ -441,9 +441,8 @@ func _carry(p: Player, delta: float) -> void:
 		e.lantern_tilt = t.tilt
 	torch.on = p.torch_on and not GameState.is_dead()
 	torch.tilt = p.aim_tilt
-	var still: bool = p.is_on_floor() and absf(p.velocity.x) < 20.0
-	p.aim_up = p.torch_on or (aim.target != null and still)
-	p.aim_tilt = move_toward(p.aim_tilt, aim.angle, delta * 9.0)
+	p.aim_up = p.torch_on or aim.target != null      # 겨눌 것이 있으면 달리는 동안에도 총을 들어 따라간다
+	p.aim_tilt = move_toward(p.aim_tilt, aim.angle, delta * 11.0)
 	for e in living():
 		e.senses.glare = torch.on and torch.light_at(e.global_position + Vector2(0.0, -28.0)) >= 0.5
 		if e.senses.glare and e.has_meta("no_marker") and not NightRules.blind:

@@ -27,6 +27,10 @@ const JOBS: Dictionary = {
 	"agent_double": ["build_player", 0, {"velocity": Vector2(RUN, 0.0)}, [[0, {"velocity": Vector2(RUN, -540.0), "ground": false, "jumps_used": 1}], [20, {"velocity": Vector2(RUN, -497.0), "jumps_used": 2}]], [18, 21, 24, 27, 30, 34, 40, 50]],
 	"agent_leap": ["build_player", 0, {}, [[0, {"velocity": Vector2(0.0, -540.0), "ground": false, "jumps_used": 1}], [47, {"ground": true, "velocity": Vector2.ZERO, "jumps_used": 0}]], [1, 4, 12, 23, 34, 46, 49, 60]],
 	"agent_land": ["build_player", 0, {"velocity": Vector2(0.0, 640.0), "ground": false}, [[0, {"ground": true, "velocity": Vector2.ZERO}]], [0, 2, 4, 6, 9, 13, 18, 26]],
+	"track_run": ["build_player", 0, {"velocity": Vector2(RUN, 0.0), "aim_up": true, "aim_tilt": 0.0}],
+	"track_up": ["build_player", 0, {"velocity": Vector2(RUN, 0.0), "aim_up": true, "aim_tilt": -0.75}],
+	"track_down": ["build_player", 0, {"velocity": Vector2(RUN, 0.0), "aim_up": true, "aim_tilt": 0.55}],
+	"track_jump": ["build_player", 0, {"velocity": Vector2(RUN, 0.0), "aim_up": true, "aim_tilt": 0.4}, [[0, {"velocity": Vector2(RUN, -540.0), "ground": false, "jumps_used": 1}], [47, {"ground": true, "velocity": Vector2(RUN, 0.0), "jumps_used": 0}]], [1, 5, 11, 18, 25, 33, 42, 47]],
 	"aim_stand": ["build_player", 0, {}, [[2, {"fire": true}]], [1, 2, 3, 5, 9, 16, 26, 28]],
 	"aim_walk": ["build_player", 0, {"velocity": Vector2(168.0, 0.0), "fire": true}],
 	"aim_start": ["build_player", 0, {"velocity": Vector2(RUN, 0.0)}, [[1, {"velocity": Vector2(168.0, 0.0), "fire": true}]], [1, 2, 3, 4, 6, 10, 18, 26]],     # 쏘기 직전, 쏜 뒤 0, 1, 2, 4, 8, 16, 24

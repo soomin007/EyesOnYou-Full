@@ -44,6 +44,10 @@ const SHIELD_RECHARGE_TIME: float = 30.0  # T3 · 부활 소진 후 이 시간 �
 const CHEST: Vector2 = Vector2(0.0, -28.0)   # 발밑 원점에서 가슴까지. 몸에서 나는 이펙트의 자리
 const ATTACK_MUZZLE_X: float = 13.0
 const ATTACK_MUZZLE_Y: float = -31.0  # 총구 높이 · 5두신 비례 재조정 후 새 손목 위치
+# VEIL 이 겨눠 줄 때 총이 도는 축. 어깨의 개머리가 닿는 자리다. 겨눈 총알은 이 축에서 표적까지의 곧은 줄 위로만 난다.
+# 수평 총구(ATTACK_MUZZLE)에서 기울여 쏘면 보이는 총구와 총알의 길이 최대 12픽셀 어긋나서, 총알이 휘어 나가는 것처럼 보인다.
+const AIM_PIVOT := Vector2(7.0, -35.5)
+const AIM_REACH: float = 6.0          # 축에서 총알이 태어나는 자리까지. 몸의 판정 안이라 벽 속에서 태어나지 않는다
 const EXPLOSION_RADIUS: float = 180.0
 # 너프: 3→2. 방패병(HP3)을 한 방에 못 죽이게 해 "모든 적 올킬 만능"을 깬다. 단 방패 무시 AoE라
 # 정면 못 뚫는 방패병에 여전히 유효(2뎀×2) + patrol·sniper·drone·bomber는 한 방 유지 → 군집/방패 상성 보존.
@@ -576,6 +580,14 @@ func get_skill_cd_max() -> float:
 		return 3.0  # 너프: 2.5→3.0 (T2/T3도 남발 억제)
 	return SKILL_COOLDOWN
 
+# 겨눌 때 총이 도는 축(월드).
+func aim_pivot() -> Vector2:
+	return global_position + Vector2(AIM_PIVOT.x * float(facing), AIM_PIVOT.y)
+
+# 겨눠 쏜 총알이 태어나는 자리(월드).
+func aim_from(angle: float) -> Vector2:
+	return aim_pivot() + Vector2(cos(angle) * float(facing), sin(angle)) * AIM_REACH
+
 func _try_attack() -> void:
 	if attack_cd > 0.0 or (NightRules.on and NightRules.stage.holds_fire()):
 		return
@@ -597,6 +609,7 @@ func _try_attack() -> void:
 	EnemySenses.make_noise(self, global_position, NightRules.HEAR_SHOT if NightRules.on else EnemySenses.HEAR_SHOT)
 	LightsOut.flash()
 	if NightRules.on:
+		aim_tilt = NightRules.stage.aim.angle      # 총이 표적을 따라가던 중이었어도 쏘는 순간에는 표적에 닿아 있다
 		NightRules.stage.on_shot()
 	# multishot T1=3발, T2/T3=5발.
 	var ms_tier: int = GameState.get_skill_tier("multishot")
@@ -664,6 +677,8 @@ func _spawn_bullet(idx: int, total: int) -> void:
 	var muzzle_x: float = ATTACK_MUZZLE_X * float(facing)
 	var muzzle_y: float = ATTACK_MUZZLE_Y
 	b.global_position = global_position + Vector2(muzzle_x, muzzle_y)
+	if NightRules.on and NightRules.stage.aim.target != null:
+		b.global_position = aim_from(NightRules.stage.aim.angle)
 	b.muzzle = Callable(visual, "muzzle_at")
 	get_parent().add_child(b)
 

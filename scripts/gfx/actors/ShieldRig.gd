@@ -234,6 +234,7 @@ func _pose(dt: float) -> void:
 	var push_off: float = cos(2.0 * TAU * (phase - 0.40)) * _walk * (1.0 - _shove)
 	var u: float = fposmod(phase * 2.0 - 0.02, 1.0)
 	var clank: float = smoothstep(0.0, 0.12, u) * exp(-u * 4.0) * _walk * (1.0 - _shove)
+	var ahead: float = fore(run, stride, fwd, dt)
 	_g.hip = _g.hip.lerp(Vector2(-4.8, -20.8), _walk)
 	_g.hip.x += push_off * 1.3
 	_g.lean += 0.05 * _walk
@@ -268,7 +269,7 @@ func _pose(dt: float) -> void:
 		st.ga = lerpf(st.ga, -0.36, _tell)
 	# 밀치기. 온몸을 실어 방패를 앞으로 뻗는다.
 	if _shove > 0.01:
-		st.hip = st.hip.lerp(Vector2(-0.6, -19.0), _shove)
+		st.hip = st.hip.lerp(Vector2(-0.6 + ahead, -19.0), _shove)
 		st.lean = lerpf(st.lean, 0.72, _shove)
 		st.head = lerpf(st.head, -0.40, _shove)
 		at = at.lerp(Vector2(20.0, -25.6 + cos(2.0 * TAU * (phase - 0.17)) * 1.6 * _walk), _shove)
