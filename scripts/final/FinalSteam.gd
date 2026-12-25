@@ -99,6 +99,9 @@ func wane(delta: float) -> void:
 			force[i] = move_toward(force[i], 0.0, delta * 6.0)
 	_jet = move_toward(_jet, 1.0 if st == S.STRIKE and t < bite + 0.35 else 0.0, delta * 9.0)
 
+func settle(delta: float) -> void:
+	wane(delta)
+
 func grab() -> Vector2:
 	return Vector2(640.0 + 530.0 * float(side), FinalStage.FLOOR)
 

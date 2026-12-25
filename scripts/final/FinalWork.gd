@@ -59,6 +59,10 @@ func halt() -> void:
 func wane(_delta: float) -> void:
 	pass
 
+# 쉬는 동안. 싸움이 갑자기 멎어도 뿜던 김과 흐르던 전기는 여기서 마저 잦아든다.
+func settle(_delta: float) -> void:
+	pass
+
 # 되찾으려는 손이 짚을 자리.
 func grab() -> Vector2:
 	return Vector2(640.0, FinalStage.FLOOR)
@@ -109,7 +113,10 @@ func pull(h: FinalHand, which: int, hits: int) -> void:
 	on_pull()
 
 func _physics_process(delta: float) -> void:
-	if stage == null or stage.falling or st == S.REST:
+	if stage == null or stage.falling:
+		return
+	if st == S.REST:
+		settle(delta)
 		return
 	t += delta
 	match st:

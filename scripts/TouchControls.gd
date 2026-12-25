@@ -31,8 +31,10 @@ const DIM_UNOWNED: float = 0.22
 const DIM_COOLDOWN: float = 0.40
 const PEEK: float = 10.0         # 적이 단추에 이만큼 가까우면 뒤에 있는 것으로 보고 그림을 옅게 한다
 const PEEK_TIME: float = 0.18    # 옅어지고 돌아오는 데 걸리는 시간
+const PAUSE_AT: Vector2 = Vector2(56.0, 160.0)      # HUD 오른쪽 위 판(y 16~109) 바로 아래
 
 var hide_unowned: bool = false   # 아직 받지 않은 스킬의 버튼을 그리지 않는다. 훈련 구역에서는 스킬을 받는 순간에 나타난다
+var pause_at: Vector2 = PAUSE_AT # 일시정지 단추의 자리. 화면의 오른쪽 위 모서리에서 잰다. 그 밑에 중요한 것이 놓이는 방은 put_pause 로 옮긴다
 
 var _pad: Control = null
 # 버튼 목록 · 각 항목 {action,label,center:Vector2,radius:float,slack:float}. 그림과 색은 LOOK, 이름은 그림 밑에 작게 적는다.
@@ -105,8 +107,11 @@ func _layout(vs: Vector2) -> void:
 	_set_center("jump",   Vector2(w - 252.0, h - 80.0))
 	_set_center("dash",   Vector2(w - 198.0, h - 180.0))
 	_set_center("skill",  Vector2(w - 316.0, h - 176.0))
-	# 우상단 = 일시정지. HUD 오른쪽 위 판(y 16~109) 바로 아래.
-	_set_center("pause",  Vector2(w - 56.0, 160.0))
+	_set_center("pause",  Vector2(w - pause_at.x, pause_at.y))
+
+func put_pause(at: Vector2) -> void:
+	pause_at = at
+	_fit()
 
 func _set_center(action: String, c: Vector2) -> void:
 	for i in _buttons.size():

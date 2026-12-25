@@ -84,6 +84,7 @@ func open_room() -> bool:
 	host.hud.strip.move_child(bar, 0)
 	bar.fill.size.x = BossBar.W * float(boss.hp) / float(FinalRun.TOUGH)
 	trim_hud()
+	_clear_corner(FinalRun.chapter < 2)
 	var p: Player = agent()
 	p.damaged.connect(func() -> void:
 		FinalRun.hurt += 1
@@ -94,6 +95,12 @@ func open_room() -> bool:
 	dawn()
 	_begin(FinalRun.tries > 0)
 	return true
+
+# 폰의 일시정지 단추는 오른쪽 포탑을 덮는다. 포탑을 쏘아야 하는 장에서는 보스의 체력 줄 옆으로 옮겨 둔다.
+func _clear_corner(on: bool) -> void:
+	for c in host.get_children():
+		if c is TouchControls:
+			(c as TouchControls).put_pause(Vector2(186.0, 62.0) if on else TouchControls.PAUSE_AT)
 
 func _put(w: FinalWork) -> FinalWork:
 	host.add_child(w)
@@ -379,6 +386,7 @@ func _ring_falls() -> void:
 
 # 셋째 장. 불이 꺼진 방에서 VEIL 이 윤곽을 긋고 총구를 맞춘다.
 func _open_dark(again: bool) -> void:
+	_clear_corner(false)
 	boss.hold_still()
 	boss.head.visible = false
 	for h in boss.hands:

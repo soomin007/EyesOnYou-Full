@@ -65,6 +65,9 @@ func wane(delta: float) -> void:
 	creep = move_toward(creep, 0.0, delta * 3.0)
 	_shock = move_toward(_shock, 0.0, delta * 1.6)
 
+func settle(delta: float) -> void:
+	wane(delta)
+
 func grab() -> Vector2:
 	return Vector2(640.0 + 432.0 * float(side), FinalStage.LOW)
 

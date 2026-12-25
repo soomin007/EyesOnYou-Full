@@ -95,6 +95,11 @@ func wane(delta: float) -> void:
 		return
 	_raise(_i(), move_toward(tops[_i()], HANG, delta * 330.0))
 
+func settle(delta: float) -> void:
+	for i in 2:
+		if i != _own:
+			_raise(i, move_toward(tops[i], HANG, delta * 330.0))
+
 func grab() -> Vector2:
 	return Vector2(XS[_i()], FinalStage.FLOOR)
 
@@ -129,9 +134,6 @@ func _physics_process(delta: float) -> void:
 			_thud(_own, false)
 		if _own_t > 0.5 and tops[_own] <= HANG + 0.5:
 			_own = -1
-	elif st == S.REST:
-		for i in 2:
-			_raise(i, move_toward(tops[i], HANG, delta * 330.0))
 	for i in range(waves.size() - 1, -1, -1):
 		var w: Vector3 = waves[i]
 		w.x += w.y * WAVE * delta
