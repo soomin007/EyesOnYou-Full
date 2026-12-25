@@ -86,6 +86,7 @@ func _process(_delta: float) -> void:
 	_fan.modulate.a = k
 	_pts = pts
 	_pool.modulate.a = k
+	_pool.queue_redraw()
 
 # 빛이 끝까지 닿지 않고 막힌 자리마다 그 면을 따라 밝은 줄이 고인다. 막은 것이 없으면 그리지 않는다.
 func _paint(ci: Node2D) -> void:

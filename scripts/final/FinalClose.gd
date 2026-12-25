@@ -4,9 +4,12 @@ extends Node2D
 # 끝 장면 "마지막 케이블". 보스가 VEIL 의 케이블을 끌어와 제 정수리에 꽂았다. 화면의 표시와 윤곽과 VEIL 의 목소리가 모두 사라지고, 아무 장치도 움직이지 않는다.
 # 작은 두건이 그 케이블 하나에 매달려 바닥에 닿아 있고, 하늘빛이 위에서 두건으로 흘러든다. 요원이 걸어가서 두건을 쏘면 정수리의 플러그가 뽑힌다.
 # 멀리서 쏜 총알은 천에 맞고 만다. 그래도 보스는 말을 이어 간다. 다가서면 말을 다 듣지 않았어도 끊을 수 있다.
+# 두건은 요원의 줄에 놓여 있으므로 단단하다. 뚫고 지나갈 수 없고, 뛰어넘을 수는 있지만 그 위에 서지는 못한다.
 
 const AT: Vector2 = Vector2(640.0, FinalStage.FLOOR)
 const CROWN: float = 102.0               # 바닥에서 두건의 정수리까지. 케이블이 꽂힌 자리다
+const SHELL: PackedVector2Array = [Vector2(-46, 0), Vector2(-52, -34), Vector2(-42, -66), Vector2(0, -116), Vector2(42, -66), Vector2(52, -34), Vector2(46, 0)]
+const ROOM: Rect2 = Rect2(640.0 - 54.0, FinalStage.FLOOR - 116.0, 108.0, 116.0)      # 두건이 차지하는 자리
 const NEAR: float = 250.0                # 이만큼 다가서야 플러그가 뽑힌다. 걸어가는 동안이 이 장면이다
 const TALK: Array[float] = [430.0, 320.0, 210.0]
 const LINES: Array[String] = [
@@ -28,9 +31,10 @@ var _cord: CutCable = null
 
 func _ready() -> void:
 	z_index = 1
-	_knot = FinalKnot.of(Vector2(76.0, 92.0))
-	_knot.position = AT + Vector2(0.0, -46.0)
+	_knot = FinalKnot.of(ROOM.size, true, SHELL)
+	_knot.position = AT
 	add_child(_knot)
+	stage.shove(ROOM)
 	_knot.cut.connect(_on_cut)
 	_knot.jolted.connect(_on_jolt)
 	_cord = CutCable.of([Vector2(AT.x, -30.0), Vector2(AT.x, 60.0), AT + Vector2(0.0, -CROWN)], 1)
@@ -47,6 +51,8 @@ func _physics_process(delta: float) -> void:
 	if stage.falling:
 		return
 	t += delta
+	if stage.agent().is_on_floor() and stage.feet().y < FinalStage.FLOOR - 40.0:
+		stage.nudge(ROOM.grow_individual(12.0, 80.0, 12.0, 0.0), delta)      # 두건의 꼭대기에 내려선 요원은 미끄러진다
 	if done:
 		_after += delta
 		return
@@ -81,10 +87,12 @@ func _on_cut() -> void:
 	done = true
 	_after = 0.0
 	stage.silence()                          # 하던 말이 케이블과 함께 끊긴다
+	stage.boss.hp = 0
+	stage.bar.visible = false                # 화면의 표시가 돌아올 때 보스의 체력 막대는 돌아오지 않는다
 	stage.freeze(0.10, 0.4, 0.5)
 	_cord.snap(signf(AT.x - stage.feet().x))
 	Fx.spark_shower(stage.host, AT + Vector2(0.0, -CROWN), 1.4, FinalWork.CYAN)
-	Fx.shockwave(stage.host, _knot.global_position, 160.0, FinalWork.CYAN)
+	Fx.shockwave(stage.host, AT + Vector2(0.0, -46.0), 160.0, FinalWork.CYAN)
 	SfxPlayer.play("last_thread")
 	stage._duck_to = 0.0
 	if not await stage.rest(0.9):
@@ -92,10 +100,9 @@ func _on_cut() -> void:
 	for c in stage.host.hud.get_children():
 		if c is CanvasItem:
 			(c as CanvasItem).create_tween().tween_property(c, "modulate:a", 1.0, 0.6)
-	if stage.host.dark._lines != null:
-		stage.host.dark._lines.create_tween().tween_property(stage.host.dark._lines, "modulate:a", 1.0, 0.6)
+	stage.light_up(2.6)
 	stage.say("back", "요원, 다시 보입니다. 보고를 이어 가겠습니다.", 3.2, true)
-	if not await stage.rest(4.6):
+	if not await stage.rest(5.2):
 		return
 	stage.over()
 
