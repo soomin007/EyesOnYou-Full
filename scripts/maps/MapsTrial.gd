@@ -109,3 +109,30 @@ static func _dark_trial() -> Dictionary:
 			"jammer": {"act": 2, "pos": Vector2(3330.0, GROUND)},
 		},
 	}
+
+# 최종 보스전 시험판의 무대, 중앙 배선실(docs/design/final_boss.md). 카메라가 움직이지 않는 한 화면이라 요원과 보스와 장치가 늘 함께 보인다.
+# 여기에는 방에 붙박인 발판만 적는다. 싸움 가운데 부서지는 가운데 발판(500~780, 윗면 404)과 매단 디딤판 둘(376~452, 828~904, 윗면 452),
+# 그리고 보스와 장치는 scripts/final 이 세운다. 층과 층 사이를 96px 로 두어 이중 점프가 없어도 한 번 뛰어 오른다.
+static func _wiring() -> Dictionary:
+	return {
+		"world_type":   "ARENA",
+		"world_size":   Vector2(1280.0, 720.0),
+		"player_start": Vector2(220.0, 566.0),
+		"goal_type":    "ENEMY_CLEAR",
+		"goal_pos":     Vector2.ZERO,
+		"camera_mode":  "FIXED",
+		"ground_y":     596.0,
+		"elite_chance": 0.0,
+		"no_spike_fallback": true,
+		"platforms": [
+			_deck(96.0, 320.0, 500.0),
+			_deck(960.0, 1184.0, 500.0),
+			_deck(40.0, 170.0, 404.0),
+			_deck(1110.0, 1240.0, 404.0),
+			_deck(230.0, 380.0, 308.0),
+			_deck(900.0, 1050.0, 308.0),
+		],
+		"enemies": {},
+		"rewards": {"xp_orbs": [], "hp_pickups": []},
+		"spikes": [],
+	}
