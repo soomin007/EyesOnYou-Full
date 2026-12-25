@@ -54,6 +54,7 @@ const VIG_INNER_FAR: float = 0.66             # 기본 · 이 안쪽은 투명�
 const VIG_RADIUS_NEAR: float = 0.32           # degradation · 반경 작음(중앙만 보이는 시야 축소)
 const VIG_CALM_A: float = 0.10                # 기본 시안 테두리 알파 (은은하게 · 너무 진하지 않게)
 const VIG_DARK_A: float = 0.66                # degradation 검정 비네트 알파
+const VIG_LAMP_RADIUS: float = 0.34           # 스스로 빛나는 것의 둘레에서 어둠이 걷히는 반지름(화면 높이의 몫)
 
 var _t: float = 0.0
 var _seen: Dictionary = {}                    # instance_id → 처음 감지한 때(화면 밖 화살표가 서서히 나온다)
@@ -157,6 +158,13 @@ func _update_vignette(delta: float) -> void:
 		var sp: Vector2 = get_viewport().get_canvas_transform() * (player.global_position + Vector2(0.0, -24.0))
 		pc = Vector2(0.5, 0.5).lerp(Vector2(sp.x / vsize.x, sp.y / vsize.y), _vig)
 	_vig_mat.set_shader_parameter("vig_center", pc)
+	# 스스로 빛나는 것(veil_lamp)의 둘레에서는 어둠이 옅다. 쏘라는 신호인 고리가 화면 어디에 떠도 보여야 한다.
+	var lamp := Vector4.ZERO
+	var lit: Node2D = get_tree().get_first_node_in_group("veil_lamp") as Node2D
+	if lit != null and vsize.x > 0.0 and vsize.y > 0.0:
+		var at: Vector2 = get_viewport().get_canvas_transform() * lit.global_position
+		lamp = Vector4(at.x / vsize.x, at.y / vsize.y, VIG_LAMP_RADIUS, float(lit.call("lamp_now")))
+	_vig_mat.set_shader_parameter("lamp", lamp)
 
 # ACT3 자막("여기서부터는 잘 안 보여요")과 동기 호출 · 그 순간 마커가 무너진다.
 func begin_degradation() -> void:

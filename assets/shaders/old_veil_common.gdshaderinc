@@ -21,7 +21,8 @@ float swept(vec2 at) {
 	if (wave.w <= 0.0) return 0.0;
 	vec2 q = at - wave.xy;
 	float a = atan(q.y, q.x), d = length(q) - wave.z;
-	return wave.w * (0.62 + 0.38 * sin(a * 5.0 + 1.0) * sin(a * 3.0 + 4.0)) * (d > 0.0 ? exp(-d * d / 18.0) : exp(d / 15.0));
+	float ray = 0.5 + 0.5 * sin(a * 23.0 + 2.0 * sin(a * 5.0));               // FalseVeil._rays 와 같은 각도다
+	return wave.w * (0.14 + 0.86 * ray * ray * ray * (0.68 + 0.32 * sin(a * 7.0 + 1.0))) * (d > 0.0 ? exp(-d * d / 18.0) : exp(d / 24.0));
 }
 
 float over_decks(vec2 at) {

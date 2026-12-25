@@ -137,6 +137,7 @@ func _ready() -> void:
 	col.shape = shape
 	add_child(col)
 	z_index = 2
+	add_to_group("veil_lamp")                        # VEIL 의 시야가 좁아진 어둠도 이 빛의 둘레에서는 옅어진다(VeilSight)
 	CharacterArt.build_false_veil(self)
 	_glow = Fx.canvas(self, _draw_glow, -2)          # 두건(OldVeilRig, z -1)의 바로 뒤
 	_glow.z_as_relative = false
@@ -448,6 +449,7 @@ func _physics_process(delta: float) -> void:
 			_lid = minf(1.0, _die_t / 1.1)   # 천천히 눈을 감는다
 			if _die_t >= 1.9:
 				queue_free()
+	_lamp = move_toward(_lamp, _lamp_goal(), delta * 3.5)
 	_glow.queue_redraw()
 	_light.queue_redraw()
 
@@ -652,6 +654,24 @@ func _presence() -> float:
 			return maxf(0.0, 1.0 - _die_t / 1.1)
 	return 1.0
 
+# 둘레의 어둠을 걷어 내는 몫. 총알이 박히는 동안에만 얼굴이 훤하고, 숨어 있을 때는 어디쯤인지만 비친다. 그림에만 쓰는 값이다
+var _lamp: float = 0.0
+
+func lamp_now() -> float:
+	return _lamp
+
+func _lamp_goal() -> float:
+	match state:
+		State.SOLID:
+			return 0.92
+		State.TELE:
+			return 0.55
+		State.FLEE:
+			return 0.40
+		State.DYING:
+			return 0.92 * maxf(0.0, 1.0 - _die_t / 1.4)
+	return 0.25
+
 # 두건 뒤의 옅은 보라 안개. 검은 벽에서 두건의 윤곽이 떨어져 보인다. 맞는 순간에 조금 밝아진다.
 func _draw_glow(ci: Node2D) -> void:
 	var a: float = _presence() * (1.0 + 0.7 * clampf(_hit_flash_t / 0.25, 0.0, 1.0))
@@ -680,7 +700,7 @@ func _draw_light(ci: Node2D) -> void:
 				to + Vector2(0.0, -6.0), to + Vector2(0.0, -2.0), to + Vector2(0.0, 2.0), to + Vector2(0.0, 6.0)]), Color(PALE.r, PALE.g, PALE.b, 0.55), 1.5)
 	var push: Vector2 = wave_now()
 	if push.y > 0.0:
-		_draw_wave(ci, push.x, 0.30 * push.y)
+		_draw_wave(ci, push.x, 0.24 * push.y)
 
 # 근접 파문의 반지름과 세기. 창이 열리면 얼굴의 단에서 빛이 한 번 밀려 나와, NEAR_RING_AT 에 꼭 NEAR_RING_R 에 닿으며 터지고 사라진다.
 # 가까이 붙어 전탄을 박는 자리의 값이다. 답은 빛이 닿지 않는 데로 한 걸음(또는 뛰기). 두건의 셰이더도 이 값을 읽어 빛이 지나는 천을 밝힌다.
@@ -692,20 +712,32 @@ func wave_now() -> Vector2:
 		return Vector2(NEAR_RING_R, 1.2 * pow(1.0 - _ring_t / NEAR_RING_SHOW, 1.6))
 	return Vector2.ZERO
 
-# 밀려 나온 빛의 앞자락. 공처럼 보이지 않게 속은 비워 두고, 앞자락도 고르지 않게 일렁인다. 해로운 데는 꼭 r 까지다
+# 밀려 나온 빛. 고른 띠로 그리면 유리구슬로 보이므로, 실 사이로 샌 빛줄기 스물세 가닥으로 그린다. 끝은 모두 r 에 닿는다. 해로운 데가 꼭 거기까지다
 func _draw_wave(ci: Node2D, r: float, a: float) -> void:
 	var pts := PackedVector2Array()
 	var cols := PackedColorArray()
 	var idx := PackedInt32Array()
-	for i in 49:
-		var at: float = TAU * float(i) / 48.0
+	var none := Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.0)
+	for at in _rays():
 		var v := Vector2.from_angle(at)
-		var own: float = a * (0.62 + 0.38 * sin(at * 5.0 + 1.0) * sin(at * 3.0 + 4.0))
-		for e in [[maxf(r - 26.0, 0.0), 0.0], [r, own], [r + 5.0, 0.0]]:
-			var one: Array = e
-			pts.append(v * float(one[0]))
-			cols.append(Color(VIOLET.r, VIOLET.g, VIOLET.b, float(one[1])))
-		if i < 48:
-			var k: int = i * 3
-			idx.append_array(PackedInt32Array([k, k + 1, k + 3, k + 1, k + 4, k + 3, k + 1, k + 2, k + 4, k + 2, k + 5, k + 4]))
+		var own: float = 0.68 + 0.32 * sin(at * 7.0 + 1.0)
+		var root: float = maxf(BRIM_R - 4.0, r - 40.0 - 26.0 * own)
+		var mid: float = lerpf(root, r, 0.58)
+		var side: Vector2 = v.orthogonal() * (1.6 + 3.4 * own) * r / NEAR_RING_R
+		var k: int = pts.size()
+		pts.append_array(PackedVector2Array([v * root, v * mid - side, v * mid, v * mid + side, v * r]))
+		cols.append_array(PackedColorArray([none, none, Color(VIOLET.r, VIOLET.g, VIOLET.b, minf(a * own * 1.7, 1.0)), none, none]))
+		idx.append_array(PackedInt32Array([k, k + 1, k + 2, k, k + 2, k + 3, k + 1, k + 4, k + 2, k + 2, k + 4, k + 3]))
 	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, pts, cols)
+
+# 빛줄기의 각도. 두건의 셰이더(old_veil_common.gdshaderinc)가 천을 밝히는 물결의 마루와 같은 자리다
+static var _ray_at := PackedFloat32Array()
+
+static func _rays() -> PackedFloat32Array:
+	if _ray_at.is_empty():
+		for i in 23:
+			var at: float = 0.0
+			for turn in 14:
+				at = (PI * 0.5 + TAU * float(i) - 2.0 * sin(at * 5.0)) / 23.0
+			_ray_at.append(at)
+	return _ray_at
