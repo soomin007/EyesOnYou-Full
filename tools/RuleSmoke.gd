@@ -106,7 +106,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "veil_call", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -3534,6 +3534,82 @@ func _veil_reason_case() -> void:
 	_check("적어 둔 까닭은 모두 나온다", silent.is_empty(), str(silent))
 	_check("까닭을 고를 때 난수를 한 번만 쓴다", greedy == 0, "%d번" % greedy)
 	GameState.start_main_game()
+
+# 폭탄이 남기는 불. 폭탄은 한 프레임에 몇십 픽셀을 움직여 발판 속으로 파고든 다음에야 부딪힌 줄 안다.
+# 파고든 자리에 불을 두면 발판 밑에 깔린다(2026-12-25 사용자 지적). 느린 것부터 빠른 것까지, 가운데와 끝과 벽에 떨어뜨려 본다.
+func _fire_floor_case() -> void:
+	get_tree().current_scene = null
+	var yard := Node2D.new()
+	add_child(yard)
+	const TOP: float = 300.0
+	for one in [[Rect2(0.0, TOP, 240.0, 16.0), true], [Rect2(-400.0, 700.0, 1200.0, 60.0), false], [Rect2(420.0, 620.0, 60.0, 80.0), false]]:
+		var spec: Array = one
+		var r: Rect2 = spec[0]
+		var body := StaticBody2D.new()
+		body.collision_layer = 1
+		var col := CollisionShape2D.new()
+		var box := RectangleShape2D.new()
+		box.size = r.size
+		col.shape = box
+		col.one_way_collision = bool(spec[1])
+		body.add_child(col)
+		body.position = r.get_center()
+		yard.add_child(body)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	# 이름, 떨어뜨릴 자리, 속도, 불이 깔려야 하는 높이(NAN 이면 남지 않는다), 불의 왼쪽 끝과 오른쪽 끝
+	for row in [
+		["천천히", Vector2(120.0, 260.0), Vector2(0.0, 60.0), TOP, 45.0, 195.0],
+		["빠르게", Vector2(120.0, 100.0), Vector2(0.0, 900.0), TOP, 45.0, 195.0],
+		["비스듬히 빠르게", Vector2(40.0, 120.0), Vector2(420.0, 700.0), TOP, NAN, NAN],
+		["왼쪽 끝", Vector2(12.0, 200.0), Vector2(0.0, 600.0), TOP, 0.0, 87.0],
+		["모서리만 스침", Vector2(244.0, 200.0), Vector2(0.0, 500.0), TOP, 169.0, 240.0],
+		["벽의 옆면", Vector2(380.0, 660.0), Vector2(600.0, -60.0), 700.0, NAN, 420.0],
+	]:
+		var c: Array = row
+		var bomb := Bomb.new()
+		bomb.owner_kind = "boss"
+		bomb.leaves_fire = true
+		var burst: Array = []
+		bomb.bomb_exploded.connect(func(at: Vector2, _who: String, _hit: bool) -> void: burst.append(at))
+		yard.add_child(bomb)
+		bomb.global_position = c[1]
+		bomb.velocity = c[2]
+		var fire: FirePatch = null
+		for i in 90:
+			await get_tree().process_frame
+			for n in get_tree().get_nodes_in_group("fire_patch"):
+				if n.get_parent() == yard and not n.is_queued_for_deletion():
+					fire = n as FirePatch
+			if fire != null:
+				break
+		if fire == null:
+			_check("폭탄의 불, %s: 불이 남는다" % c[0], false, "남지 않았다")
+			continue
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_check("폭탄의 불, %s: 발판 윗면에 깔린다" % c[0], absf(fire.surface_y - float(c[3])) <= 1.0, "%.1f, 윗면 %.1f" % [fire.surface_y, float(c[3])])
+		if is_finite(float(c[3])) and float(c[3]) == TOP and not burst.is_empty():
+			_check("폭탄의 불, %s: 폭발도 윗면에서 난다" % c[0], absf((burst[0] as Vector2).y - TOP) <= 1.0, str(burst[0]))
+		var l: float = fire.global_position.x - fire.left
+		var r2: float = fire.global_position.x + fire.right
+		_check("폭탄의 불, %s: 발판 밖 허공에 뜨지 않는다" % c[0], fire.surface_y > TOP + 1.0 or (l >= -1.5 and r2 <= 241.5), "%.1f~%.1f" % [l, r2])
+		if is_finite(float(c[4])):
+			_check("폭탄의 불, %s: 왼쪽 끝" % c[0], absf(l - float(c[4])) <= 2.0, "%.1f" % l)
+		if is_finite(float(c[5])):
+			_check("폭탄의 불, %s: 오른쪽 끝" % c[0], absf(r2 - float(c[5])) <= 2.0, "%.1f" % r2)
+		fire.queue_free()
+		await get_tree().process_frame
+	# 미사일과 수류탄의 폭발 그림도 파고든 자리가 아니라 겉면에 놓인다.
+	for row in [
+		["위에서", Vector2(120.0, TOP + 14.0), Vector2(0.0, 840.0), Vector2(120.0, TOP)],
+		["벽의 왼쪽에서", Vector2(432.0, 660.0), Vector2(720.0, 0.0), Vector2(420.0, 660.0)],
+	]:
+		var c: Array = row
+		var got: Vector2 = Fx.touch_point(yard, c[1], c[2])
+		_check("폭발의 자리, %s: 겉면으로 되돌린다" % c[0], got.distance_to(c[3]) <= 1.0, str(got))
+	yard.queue_free()
+	await get_tree().process_frame
 
 # 지도의 하트. 고른 길로 들어가 게임 화면의 하트와 견준다. 막 안에서는 깎인 채로, 막이 바뀌는 지도에서는 가득 찬 채로 보여야 한다.
 # 막4와 막5의 첫 지도에서는 라이벌이 곧 잠글 칸이 아직 멀쩡하다. 하트가 가장 많아도 어느 말에서나 머리글이 지도 밖으로 나가지 않는지도 잰다.

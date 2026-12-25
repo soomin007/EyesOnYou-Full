@@ -230,8 +230,8 @@ func _build_drips() -> void:
 			var p: Dictionary = pf
 			var pos: Vector2 = p.get("pos", Vector2.ZERO)
 			var half: float = float(p.get("w", 220.0)) * 0.5
-			if dx >= pos.x - half and dx <= pos.x + half and pos.y > src and pos.y < land:
-				land = pos.y
+			if dx >= pos.x - half and dx <= pos.x + half and pos.y > src and pos.y - FallingDebris.DECK_HALF < land:
+				land = pos.y - FallingDebris.DECK_HALF
 		var dp := CondensateDrip.new()
 		host.add_child(dp)
 		dp.setup(d, land)

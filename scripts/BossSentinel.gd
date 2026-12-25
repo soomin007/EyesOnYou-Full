@@ -165,6 +165,7 @@ const TRAIL_SEG_W: float = 64.0
 const LUNGE_MARKER: float = 0.7
 const LUNGE_SPEED: float = 1300.0
 const LUNGE_SLAM_R: float = 130.0
+const LUNGE_FLOOR: float = 420.0      # 뛰어오른 요원 밑에서 바닥을 찾는 깊이. 이보다 깊으면 발 자리를 그대로 찍는다
 const LUNGE_SLAM_DAMAGE: int = 1
 const LUNGE_DWELL: float = 0.8
 const LUNGE_CYCLE: float = 4.5
@@ -1117,6 +1118,10 @@ func _begin_lunge() -> void:
 	_lunge_target = p.global_position
 	_free_lunge_marker()
 	var parent: Node = get_parent()
+	# 요원이 뛰어오른 순간이면 바로 밑의 발판이나 지면을 찍는다. 발 자리를 그대로 쓰면 허공을 찍고 허공에서 먼지가 인다.
+	var drop: float = Fx.ground_below(parent, _lunge_target, LUNGE_FLOOR)
+	if drop <= LUNGE_FLOOR:
+		_lunge_target.y += drop
 	if parent != null:
 		var m := _LungeMarker.new()
 		m.boss_ref = self
