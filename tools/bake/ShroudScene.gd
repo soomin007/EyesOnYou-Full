@@ -82,8 +82,8 @@ func build(kit: RefCounted) -> void:
 		_as("cord", _lone)
 		_as("void", _gloom)
 	var far: float = 1.75                       # 옛 두건보다 큰 만큼 빛을 멀리 둔다
-	_spotlight(_swung(Vector3(1250.0, -1050.0, -760.0) * far), _swung(Vector3(150.0, -100.0, 0.0)), 130.0 * far, 7.0, Color(0.82, 0.86, 1.0), Vector2(18.0, 30.0))
-	_spotlight(_swung(Vector3(-1150.0, -1250.0, -800.0) * far), _swung(Vector3(-150.0, -150.0, 0.0)), 130.0 * far, 5.0, Color(0.82, 0.86, 1.0), Vector2(18.0, 30.0))
+	_spotlight(_swung(Vector3(1250.0, -1050.0, -760.0) * far), _swung(Vector3(150.0, -100.0, 0.0)), 130.0 * far, 3.8, Color(0.82, 0.86, 1.0), Vector2(18.0, 30.0))      # 옆과 뒤가 하얗게 타면 주름이 사라진다
+	_spotlight(_swung(Vector3(-1150.0, -1250.0, -800.0) * far), _swung(Vector3(-150.0, -150.0, 0.0)), 130.0 * far, 2.8, Color(0.82, 0.86, 1.0), Vector2(18.0, 30.0))
 	_spotlight(_swung(Vector3(-1340.0, -1120.0, 760.0) * far), _swung(Vector3(0.0, 0.0, 90.0)), 150.0 * far, 1.9, Color(0.92, 0.93, 1.0), Vector2(16.0, 28.0))
 	_soft(_swung(Vector3(-200.0, -1300.0, 1100.0) * far), Vector3.ZERO, 560.0 * far, 0.20, Color(0.66, 0.66, 0.86), G.SKY)
 	_soft(_swung(Vector3(1200.0, 300.0, 1300.0) * far), Vector3(0.0, 60.0, 0.0), 620.0 * far, 0.30, Color(0.66, 0.67, 0.86), G.SKY)
@@ -214,8 +214,11 @@ func _shell_at(i: int, a: float, y: float, rise: float) -> Vector3:
 		r += 4.6 * exp(-d / 34.0) * (cos((d + 5.0 * sin(y * 0.031 + side_)) / 23.0 * TAU) - 0.35) * smoothstep(-112.0, -76.0, y)      # 얼굴의 둘레로 나란한 주름
 		var fade: float = smoothstep(-108.0, -70.0, y) * (1.0 - 0.45 * smoothstep(60.0, 110.0, y))
 		fore = (11.0 + 2.2 * sin(y * 0.055 + 1.7 * side_)) * hem * fade
-		var hole: float = _near_plug(a, y).x
-		r += 6.5 * exp(-pow(hole / 7.5, 2.0)) + 2.0 * exp(-hole / 16.0) * cos(hole * 0.9)            # 뚫린 자리의 천이 케이블을 따라 솟아 있다
+		var near_: Vector2 = _near_plug(a, y)
+		var hole: float = near_.x
+		var pin_: Array = PLUGS[int(near_.y)]
+		var way_: float = atan2(y - float(pin_[1]), (a - float(pin_[0])) * 80.0)
+		r += 6.5 * exp(-pow(hole / 7.5, 2.0)) + 1.6 * exp(-hole / 15.0) * cos(7.0 * way_)            # 뚫린 자리의 천이 케이블을 따라 솟아 있고, 둘레로 주름이 뻗는다
 		if y < -68.0 and absf(a) < 0.2:                        # 솔기에서 두 폭이 겹쳐 도드라진다
 			r += 1.6 * exp(-pow(a * _half(y) / 5.0, 2.0))
 	r = maxf(r, 6.0)

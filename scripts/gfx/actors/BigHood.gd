@@ -36,7 +36,7 @@ const TRESS: Array[Array] = [[-15.0, -18.0, -70.0, 14.0, 60.0], [14.0, -20.0, 78
 const CORD_WAY: Array[float] = [-34.0, 30.0, -86.0]      # 천을 뚫고 꽂힌 케이블이 천장에서 옆으로 비켜난 거리
 
 const DEAD: float = 0.12                    # 꺼진 눈의 밝기
-const BEHIND := Vector3(0.58, 0.62, 0.68)   # 무대 뒤에 떠 있을 때 천에 곱하는 색. 앞의 6할쯤으로 어둡고 살짝 차갑다. 앞으로 떨어지면 제 밝기로 돌아온다
+const BEHIND := Vector3(0.55, 0.59, 0.65)   # 무대 뒤에 떠 있을 때 천에 곱하는 색. 앞의 6할쯤으로 어둡고 살짝 차갑다. 앞으로 떨어지면 제 밝기로 돌아온다
 const PALE := Vector3(640.0, 150.0, 118.0)  # 방의 그림에서 두건 뒤의 밝은 원판. 가운데와 반지름
 
 # 폭 하나의 움직임
@@ -52,10 +52,12 @@ class Flap:
 	var gone: float = -1.0          # 떨어져 나간 뒤로 흐른 시간. 음수면 아직 매달려 있다
 
 static var _mesh: ArrayMesh = null
+static var _deep: ArrayMesh = null
 static var _rope: ArrayMesh = null
 
 var head: FinalHead = null
 var body: MeshInstance2D = null
+var rear: MeshInstance2D = null             # 먼 쪽 천의 속. 흘러내릴 때 작은 두건이 이것과 앞의 천 사이에 낀다
 var tress: MeshInstance2D = null
 var mat: ShaderMaterial = null
 var flaps: Array[Flap] = []
@@ -66,7 +68,8 @@ var roll := Vector2.ZERO                    # 기운 각과 빠르기
 var squash := Vector2.ZERO                  # 발판에 눌린 정도와 빠르기
 var wake: float = 0.0                       # 오른쪽 눈이 되살아난 정도
 var lids: float = 0.0                       # 두 눈을 감은 정도
-var shedding: float = -1.0                  # 천이 흘러내리기 시작한 뒤로 흐른 시간
+var shedding: float = -1.0                  # 천이 흘러내리기 시작한 뒤로 흐른 시간. 음수면 아직이다
+var bare: BareHood = null                   # 이 천 속에 있는 작은 두건. 셋째 장이 열릴 때 생긴다
 var clock: float = 0.0
 var _was: Array = [Vector2.ZERO, 0.0]       # 지난 물리 걸음에서 머리가 있던 자리와 깊이
 var _now: Array = [Vector2.ZERO, 0.0]
@@ -97,12 +100,14 @@ func _build() -> void:
 	var page: RoomPages.Room = RoomPages.now(SHEET)
 	if _mesh == null:
 		_mesh = Pile.new(page.plan).done()
+		_deep = Pile.new(page.plan).inner()
 		_rope = Pile.new(page.plan).ropes()
 	mat = ShaderMaterial.new()
 	mat.shader = LOOK
 	mat.set_shader_parameter("sheet", page.tex["a"])
 	mat.set_shader_parameter("dim", Vector2(float(page.plan["dim"][0]), float(page.plan["dim"][1])))
 	tress = _show(_rope, "Tress", REST_Z - 1)
+	rear = _show(_deep, "Rear", REST_Z)
 	body = _show(_mesh, "Body", REST_Z)
 	for i in MANY:
 		flaps.append(Flap.new())
@@ -159,7 +164,7 @@ static func _spring(s: Vector2, to: float, pace: float, damp: float, dt: float) 
 	return s
 
 func _process(delta: float) -> void:
-	visible = head.visible or shedding >= 0.0
+	visible = (head.visible or bare != null) and shedding < 3.2
 	if not visible:
 		return
 	clock += delta
@@ -167,9 +172,18 @@ func _process(delta: float) -> void:
 		_worn = head.worn
 		if _worn > 0:
 			_tear(false)
-	if shedding >= 0.0:
-		shedding += delta
-	var at: Vector3 = _seat()
+	if bare != null:
+		if not is_instance_valid(bare):
+			bare = null
+			visible = false
+			return
+		if shedding < 0.0:
+			_wait -= delta
+			if _wait <= 0.0:
+				_let_go()
+		else:
+			shedding += delta
+	var at: Vector3 = _seat() if bare == null else bare.at
 	if delta > 0.0:
 		_moving = _moving.lerp(Vector2(at.x - _seen_at.x, at.y - _seen_at.y) / delta, 1.0 - exp(-12.0 * delta))
 	_seen_at = at
@@ -186,7 +200,7 @@ func _turn_to(dt: float) -> void:
 		elif act == FinalHead.Act.SHAKE:
 			_kick(0.5)
 		_act = act
-	var want: Vector2 = _aim()
+	var want: Vector2 = _aim() if bare == null else bare.face
 	if act == FinalHead.Act.DOWN or act == FinalHead.Act.FALL:
 		want = Vector2(want.x * 0.45, 0.10)
 	elif act == FinalHead.Act.SHAKE:
@@ -222,13 +236,19 @@ func _tear(at_once: bool) -> void:
 		else:
 			f.turn_v += f.to_turn * 16.0
 
-# 껴입은 천이 차례로 흘러내린다. 겉의 것부터 떨어지고, 눈은 제자리에 남는다
-func shed() -> void:
-	if shedding >= 0.0:
-		return
-	shedding = 0.0
+# 껴입은 천이 차례로 흘러내린다. 겉의 것부터 떨어지고, 눈은 제자리에 남는다. inside 는 그 속에 있던 작은 두건이다.
+# 처음부터 두 눈은 작은 두건의 것이다. wait 초 동안은 아직 뒤집어쓴 채로 있다
+func shed(inside: BareHood, wait: float) -> void:
+	bare = inside
+	_wait = wait
 
-const FALL_AT: Array[float] = [0.42, 0.48, 0.34, 0.20, 0.10, 0.0, 0.0, 0.0]      # 폭마다 떨어지기 시작하는 때
+func _let_go() -> void:
+	shedding = 0.0
+	SfxPlayer.play_at("boss_sweep", Vector2(bare.at.x, bare.at.y), -4.0, 0.7, "boss_dash")
+
+var _wait: float = 0.0
+
+const FALL_AT: Array[float] = [0.46, 0.52, 0.36, 0.14, 0.0, 0.0, 0.0, 0.0]      # 폭마다 떨어지기 시작하는 때
 const PUSH: Array[Vector3] = [Vector3(-90.0, -20.0, 40.0), Vector3(90.0, -20.0, 40.0), Vector3(0.0, 20.0, 60.0), Vector3(190.0, -70.0, 30.0), Vector3(-190.0, -70.0, 30.0), Vector3.ZERO, Vector3.ZERO, Vector3(0.0, 0.0, 30.0)]
 const SPIN: Array[Vector3] = [Vector3(0.9, -0.9, 0.6), Vector3(0.9, 0.9, -0.6), Vector3(1.2, 0.0, 0.2), Vector3(0.5, 1.1, -1.0), Vector3(0.5, -1.1, 1.0), Vector3.ZERO, Vector3.ZERO, Vector3(0.4, 0.0, 1.4)]
 
@@ -271,10 +291,14 @@ func _wear(at: Vector3, dt: float) -> void:
 	mat.set_shader_parameter("roof", ROOF - at)
 	mat.set_shader_parameter("pose", Vector4(face.x, face.y, roll.x, 0.004 * sin(clock * 1.3)))
 	# 둘째 장의 끝까지는 가운데 발판 위에 놓인다. 천이 흘러내릴 때는 바닥에 쌓인다
-	var ground: float = FinalStage.FLOOR if shedding >= 0.0 else FinalDeck.AT.z
+	var ground: float = FinalStage.FLOOR if bare != null else FinalDeck.AT.z
 	var half: float = (FinalDeck.AT.y - FinalDeck.AT.x) * 0.5 - 2.0
-	mat.set_shader_parameter("lying", Vector3(ground - at.y, clampf(squash.x, 0.0, 0.2), 1.0e6 if shedding >= 0.0 else half))
+	mat.set_shader_parameter("lying", Vector3(ground - at.y, clampf(squash.x, 0.0, 0.2), 1.0e6 if bare != null else half))
 	body.z_index = 1 if head.act in [FinalHead.Act.DOWN, FinalHead.Act.FALL] or at.z > -40.0 else REST_Z
+	rear.z_index = body.z_index if bare == null else 0
+	if bare != null:
+		body.z_index = 2
+	mat.set_shader_parameter("cut", smoothstep(0.0, 0.45, shedding))
 	var turns := PackedVector4Array()
 	var slides := PackedVector4Array()
 	for i in MANY:
@@ -314,19 +338,33 @@ func _light(at: Vector3, dt: float) -> void:
 	mat.set_shader_parameter("lid1", Vector4(-0.25 + 0.62 * lids * live, -0.14 * lids, lerpf(DEAD, burn, live), lerpf(-1.5, 0.6, live)))      # 꺼진 눈은 식은 등처럼 어둡게 남아 있다
 	var far: float = smoothstep(0.0, 1.0, clampf(-at.z / FinalHead.DEEP, 0.0, 1.0))
 	mat.set_shader_parameter("air", Vector3.ONE.lerp(BEHIND, far))
-	mat.set_shader_parameter("rest", (1.0 - far) * smoothstep(90.0, 4.0, FinalDeck.AT.z - 96.0 - at.y) if shedding < 0.0 else 0.0)
+	mat.set_shader_parameter("rest", (1.0 - far) * smoothstep(90.0, 4.0, FinalDeck.AT.z - 96.0 - at.y) if bare == null else 0.0)
 	var room: float = 0.88
-	var inner: float = 1.0 - smoothstep(0.25, 0.75, shedding)
-	mat.set_shader_parameter("lit", Vector4(room, 1.25 * burn * up, 1.25 * live * burn * up, head.flash * 0.5))
+	var inner: float = 1.0
+	var spill: float = 1.25
+	if bare != null:                                    # 눈과 속의 어둠은 작은 두건의 것이다. 불 꺼진 방이라 천은 그 눈빛으로 보인다
+		inner = 0.0
+		live = 1.0
+		burn = bare.burn
+		room = 2.1
+		spill = 1.25 + 1.6 * smoothstep(0.0, 0.3, shedding)
+	mat.set_shader_parameter("lit", Vector4(room, spill * burn * up, spill * live * burn * up, head.flash * 0.5))
+	for i in head.stage.boss.hands.size():               # 팔이 장치의 케이블을 잡아챌 때마다 다발을 타고 빛이 내려온다
+		var h: FinalHand = head.stage.boss.hands[i]
+		if h.act == FinalHand.Act.TUG and _pulled[i] != h.act:
+			surge()
+		_pulled[i] = h.act
 	if _pulse >= 0.0:
 		_pulse += dt / 0.8
 		if _pulse > 1.3:
 			_pulse = -1.0
 	mat.set_shader_parameter("flow", Vector4(0.45 + 0.12 * sin(clock * 1.7), 1.15 - _pulse, 1.6 if _pulse >= 0.0 else 0.0, inner))
 
-# 다발을 타고 빛이 한 번 내려온다. 장치를 부릴 때 부른다
+# 다발을 타고 빛이 한 번 내려온다
 func surge() -> void:
 	_pulse = 0.0
+
+var _pulled: Array[int] = [-1, -1]          # 두 팔이 지난 프레임에 하던 일
 
 # ── 메시 ──────────────────────────────────────────────────
 
@@ -334,21 +372,32 @@ func surge() -> void:
 class Pile:
 	extends OldVeil.Hood
 
-	func done() -> ArrayMesh:
-		_ground()
+	# 격자마다 [첫 점의 번호, 가로, 세로]. 맨 끝의 "" 는 격자 다음에 오는 점의 번호다
+	func _seats() -> Dictionary:
 		var at_: Dictionary = {}
 		var n: int = 0
 		for g: Array in _suit["grids"]:
 			at_[str(g[0])] = [n, int(g[1]), int(g[2])]
 			n += int(g[1]) * int(g[2])
-		var falls: int = n
+		at_[""] = [n, 0, 0]
+		return at_
+
+	# 뒤쪽. 발판에 지는 그늘과 속의 어둠과 먼 쪽 천의 속이다
+	func inner() -> ArrayMesh:
+		var at_: Dictionary = _seats()
+		_ground(1.0)
 		_hull()
-		for i: int in [SIDE_R, SIDE_L]:                          # 안감
+		for i: int in [SIDE_R, SIDE_L]:
 			var from: int = _v.size()
-			_lay_out("p%d" % i, at_["p%d" % i], CLOTH, i)
+			_lay_out("p%d" % i, at_["p%d" % i], CLOTH, i, -1000.0, "i%d" % i)
 			_flag(from, 1.0)
-		_void(_p.size() - int(_suit["rim"]))
-		_sight()
+		return _bake()
+
+	func done() -> ArrayMesh:
+		var at_: Dictionary = _seats()
+		var falls: int = int(at_[""][0])
+		_void(_p.size() - int(_suit["rim"]), 13.0)
+		_sight(1.0)
 		for i: int in [IN_L, IN_R, COWL]:
 			_lay_out("p%d" % i, at_["p%d" % i], CLOTH, i)
 		_lay_out("tie", at_["tie"], BRIM, LACE)
@@ -375,13 +424,13 @@ class Pile:
 			_c1[q * 4 + 2] = what
 
 	# 구운 겉면 하나를 펼친 격자. 머리의 뒤쪽에서 앞쪽으로 그려서, 어느 쪽으로 돌려도 앞에 온 주름이 뒤의 주름을 덮는다.
-	# behind 보다 뒤에 있는 칸은 그리지 않는다
-	func _lay_out(what: String, seat: Array, kind: int, id: int, behind: float = -1000.0) -> void:
+	# behind 보다 뒤에 있는 칸은 그리지 않는다. skin 을 적으면 그림만 다른 칸의 것을 쓴다
+	func _lay_out(what: String, seat: Array, kind: int, id: int, behind: float = -1000.0, skin: String = "") -> void:
 		var from: int = _v.size()
 		var at_: int = int(seat[0])
 		var nu: int = int(seat[1])
 		var nv: int = int(seat[2])
-		var cell: Array = _suit["cells"][what]
+		var cell: Array = _suit["cells"][what if skin == "" else skin]
 		var ways := PackedVector3Array()
 		var out_: float = 0.0
 		for j in nv:
@@ -399,25 +448,29 @@ class Pile:
 				var past: Vector3 = (_p[q + 1] - _p[q]).cross(down).normalized() * side_ if i < nu - 1 else Vector3.ZERO
 				_put(_p[q], ways[j * nu + i] * side_, Vector2(lerpf(float(cell[0]), float(cell[2]), float(i) / float(nu - 1)), lerpf(float(cell[1]), float(cell[3]), float(j) / float(nv - 1))), 0.0, 0.0, 0.0, kind, near, past)
 		for n in nu - 1:
-			var i: int = n                                          # 왼쪽의 폭은 왼쪽 끝이 뒤에 있다
-			if id in [SIDE_R, IN_R, PATCH_R]:
-				i = nu - 2 - n
-			elif id in [COWL, LACE]:                                # 가운데가 앞이다
-				i = floori(n / 2.0) if n % 2 == 0 else nu - 2 - floori(n / 2.0)
+			var i: int = _next(n, nu, id)
 			for j in nv - 1:
 				var q: int = from + j * nu + i
 				if _c0[q * 4] > behind or _c0[q * 4 + 4] > behind:
 					_quad(q, q + 1, q + nu, q + nu + 1)
 		_mark(from, kind, id)
 
+	# 뒤쪽에서 앞쪽으로 가는 차례로 센 n 번째 줄의 번호
+	func _next(n: int, nu: int, id: int) -> int:
+		if id in [SIDE_R, IN_R, PATCH_R]:                          # 오른쪽의 폭은 오른쪽 끝이 뒤에 있다
+			return nu - 2 - n
+		if id in [COWL, LACE]:                                     # 가운데가 앞이다
+			return floori(n / 2.0) if n % 2 == 0 else nu - 2 - floori(n / 2.0)
+		return n
+
 	# 발판에 지는 그늘. 두건의 밑에서 가장 짙고 둘레로 스러진다. 발판의 윗면(너비 280, 깊이 72)을 벗어나지 않는다
-	func _ground() -> void:
+	func _ground(big: float) -> void:
 		var from: int = _v.size()
 		_put(Vector3(0.0, 8.0, 0.0), Vector3.UP, Vector2(0.92, 0.0), 0.0, 0.0, 0.0, 1)
 		for i in 33:
 			var way := Vector2.from_angle(TAU * float(i) / 32.0)
-			_put(Vector3(way.x * 106.0, way.y * 30.0, 0.0), Vector3.UP, Vector2(0.80, 0.0), 0.0, 0.0, 0.0, 1)
-			_put(Vector3(way.x * 139.0, way.y * 36.0, 0.0), Vector3.UP, Vector2.ZERO, 0.0, 0.0, 0.0, 1)
+			_put(Vector3(way.x * 106.0 * big, way.y * 30.0, 0.0), Vector3.UP, Vector2(0.80, 0.0), 0.0, 0.0, 0.0, 1)
+			_put(Vector3(way.x * 139.0 * big, way.y * 36.0, 0.0), Vector3.UP, Vector2.ZERO, 0.0, 0.0, 0.0, 1)
 			if i > 0:
 				_idx.append_array([from, from + i * 2 - 1, from + i * 2 + 1])
 				_quad(from + i * 2 - 1, from + i * 2 + 1, from + i * 2, from + i * 2 + 2)
@@ -440,15 +493,17 @@ class Pile:
 			var y: float = float(e[0])
 			if y < -112.0 or y > 116.0:
 				continue
-			var w: float = float(e[1]) - 13.0
-			for x: Array in [[-w, 0.0], [-w + 5.0, 1.0], [w - 5.0, 1.0], [w, 0.0]]:
-				_put(Vector3(float(x[0]), y, -14.0), Vector3.BACK, Vector2(float(x[1]), 0.0), 1.0, 0.0, 0.0, VOID)
+			var w: float = (float(e[1]) - 9.0) * smoothstep(-114.0, -58.0, y)      # 정수리로 가며 뾰족해진다. 벌어진 솔기 사이로 네모난 어둠이 보이지 않게 한다
+			for x: Array in [[-w, 0.0], [-maxf(w - 15.0, 0.0), 1.0], [maxf(w - 15.0, 0.0), 1.0], [w, 0.0]]:
+				_put(Vector3(float(x[0]), y, -14.0), Vector3.BACK, Vector2(float(x[1]), 1.0), 1.0, 0.0, 0.0, VOID)
 			if rows > 0:
 				for k in 3:
 					_quad(from + rows * 4 - 4 + k, from + rows * 4 - 3 + k, from + rows * 4 + k, from + rows * 4 + 1 + k)
 			rows += 1
 
-	func _void(rim: int) -> void:
+	# 얼굴이 열린 자리를 메우는 어둠. soft 만큼 둘레로 스러져, 고개를 돌렸을 때 그 끝이 속천 위에 줄로 보이지 않는다.
+	# 아래쪽은 더 멀리 내린다. 목을 감은 천이 찢겨 내려앉으면 그 위로 열린 자리가 넓어지기 때문이다
+	func _void(rim: int, soft: float = 0.0) -> void:
 		var n: int = int(_suit["rim"])
 		var mid := Vector3.ZERO
 		for i in n:
@@ -459,9 +514,24 @@ class Pile:
 			_put(_p[rim + i % n], Vector3.BACK, Vector2(1.0, 0.0), 0.0, 0.0, 0.0, VOID)
 			if i > 0:
 				_idx.append_array([from, from + i, from + i + 1])
+		if soft <= 0.0:
+			return
+		from = _v.size()
+		for i in n + 1:
+			var q: Vector3 = _p[rim + i % n]
+			var way: Vector3 = (q - mid).normalized()
+			var more: float = smoothstep(0.05, 0.60, way.y)
+			var edge_: Vector3 = q + Vector3(q.x * -0.10, 36.0, -10.0) * more      # 목으로 가며 좁아진다. 옆으로 넓히면 천의 밖으로 어둠이 비어져 나온다
+			way = Vector3(way.x, maxf(way.y, 0.45 * more), 0.0).normalized()
+			_put(q, Vector3.BACK, Vector2(1.0, 1.0), 0.0, 0.0, 0.0, VOID)
+			_put(edge_, Vector3.BACK, Vector2(1.0, 1.0), 0.0, 0.0, 0.0, VOID)
+			_put(edge_ + way * soft * (1.0 + 0.5 * more) - Vector3(0.0, 0.0, soft * 0.4), Vector3.BACK, Vector2(0.0, 1.0), 0.0, 0.0, 0.0, VOID)
+			if i > 0:
+				for k in 2:
+					_quad(from + i * 3 - 3 + k, from + i * 3 - 2 + k, from + i * 3 + k, from + i * 3 + 1 + k)
 
-	# 두 눈이 놓인 판. 얼굴을 따라 조금 휘어 먼 쪽의 눈이 더 좁아 보인다
-	func _sight() -> void:
+	# 두 눈이 놓인 판. 얼굴을 따라 조금 휘어 먼 쪽의 눈이 더 좁아 보인다. big 은 큰 두건에 견준 크기다
+	func _sight(big: float) -> void:
 		var cols: int = 16
 		var rows: int = 6
 		var from: int = _v.size()
@@ -469,7 +539,7 @@ class Pile:
 			for i in cols + 1:
 				var at_ := Vector2(lerpf(-72.0, 72.0, float(i) / float(cols)), lerpf(-58.0, 52.0, float(j) / float(rows)))
 				var fade: float = smoothstep(72.0, 54.0, absf(at_.x)) * smoothstep(58.0, 38.0, absf(at_.y))
-				_put(Vector3(at_.x, at_.y + 4.0, 50.0 - 0.006 * at_.x * at_.x), Vector3.BACK, Vector2(fade, 0.0), at_.x, 0.0, at_.y + 4.0, EYES)
+				_put(Vector3(at_.x, at_.y + 4.0, 50.0 - 0.006 * at_.x * at_.x) * big, Vector3.BACK, Vector2(fade, 0.0), at_.x * big, 0.0, (at_.y + 4.0) * big, EYES)
 		for j in rows:
 			for i in cols:
 				var q: int = from + j * (cols + 1) + i
@@ -478,7 +548,7 @@ class Pile:
 	# 천장으로 오르는 다발들
 	func ropes() -> ArrayMesh:
 		for e: Array in TRESS:
-			_strand("tress", Vector3(float(e[0]), -100.0, float(e[1])), Vector3(float(e[2]) * 0.004, -1.0, 0.0).normalized(), float(e[3]), float(e[4]), float(e[2]), 2, SIDE_L if float(e[0]) < 0.0 else SIDE_R)
+			_strand("tress", Vector3(float(e[0]), -84.0, float(e[1])), Vector3(float(e[2]) * 0.004, -1.0, 0.0).normalized(), float(e[3]), float(e[4]), float(e[2]), 2, SIDE_L if float(e[0]) < 0.0 else SIDE_R)
 		return _bake()
 
 	# 천에 꽂힌 자리에서 천장까지 가는 케이블 한 줄. 구운 토막을 tiles 번 잇댄다

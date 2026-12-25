@@ -7,7 +7,7 @@ extends Node2D
 # 두건은 요원의 줄에 놓여 있으므로 단단하다. 뚫고 지나갈 수 없고, 뛰어넘을 수는 있지만 그 위에 서지는 못한다.
 
 const AT: Vector2 = Vector2(640.0, FinalStage.FLOOR)
-const CROWN: float = 102.0               # 바닥에서 두건의 정수리까지. 케이블이 꽂힌 자리다
+const CROWN: float = 115.0               # 바닥에서 두건의 정수리까지. 케이블이 꽂힌 자리다
 const SHELL: PackedVector2Array = [Vector2(-46, 0), Vector2(-52, -34), Vector2(-42, -66), Vector2(0, -116), Vector2(42, -66), Vector2(52, -34), Vector2(46, 0)]
 const ROOM: Rect2 = Rect2(640.0 - 54.0, FinalStage.FLOOR - 116.0, 108.0, 116.0)      # 두건이 차지하는 자리
 const NEAR: float = 250.0                # 이만큼 다가서야 플러그가 뽑힌다. 걸어가는 동안이 이 장면이다
@@ -28,9 +28,13 @@ var _after: float = -1.0
 var _asked: bool = false                 # 멀리서 쏘았다. 다음 말을 앞당긴다
 var _sway: float = 0.0                   # 멀리서 쏜 총알에 천이 흔들린 정도
 var _cord: CutCable = null
+var hood: BareHood = null                # 그림. 없으면 동그라미로 그린다
 
 func _ready() -> void:
 	z_index = 1
+	if BareHood.able():
+		hood = BareHood.sit(self)
+		add_child(hood)
 	_knot = FinalKnot.of(ROOM.size, true, SHELL)
 	_knot.position = AT
 	add_child(_knot)
@@ -107,9 +111,12 @@ func _on_cut() -> void:
 	stage.over()
 
 func _process(_delta: float) -> void:
-	queue_redraw()
+	if hood == null:
+		queue_redraw()
 
 func _draw() -> void:
+	if hood != null:
+		return
 	draw_circle(AT + Vector2(0.0, -44.0), 58.0, Color(0.20, 0.16, 0.27))
 	for s: float in [-1.0, 1.0]:
 		draw_circle(AT + Vector2(15.0 * s, -44.0), 6.0, Color(0.85, 0.6, 1.0, 1.0 - clampf(_after / 1.4, 0.0, 1.0) if done else 1.0))
