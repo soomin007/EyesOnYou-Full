@@ -3,8 +3,9 @@ extends Node
 # 한두 장만 다르게 나오고 마는 장면을 찾는다. 화면이 바뀐 첫 장면에 빛이 통째로 켜지거나 그림이 비어 있는 일이 그렇다.
 # 초당 60장으로 도는 이 컴퓨터에서는 눈에 띄지 않지만, 웹에서는 화면이 바뀐 첫 장면이 0.1초 가까이 머물러 번쩍임으로 보인다.
 #
-# FLASH_WATCH=1 을 주면 UiShots 가 켠다. 다른 하니스에서는 attach 로 붙인다.
-#   FLASH_WATCH=1 python tools/map_shots.py run <폴더> --scene ui --shards 3
+# FLASH_WATCH=1 을 주고 사진을 찍으면 UiShots 와 MapShots 가 켠다.
+#   FLASH_WATCH=1 python tools/map_shots.py run <폴더> --scene ui --shards 3      화면
+#   FLASH_WATCH=1 python tools/map_shots.py run <폴더> --shards 3                방이 열린 뒤 40장
 # 화면을 16x9 칸으로 나누어 칸마다 밝기를 재고, 앞뒤 장면보다 한꺼번에 밝거나 어두운 칸이 여럿이면 <폴더>/flash/ 에 앞, 그 장면, 뒤를 나란히 남긴다.
 
 const GRID: Vector2i = Vector2i(16, 9)
@@ -13,6 +14,7 @@ const STEP: float = 0.09                     # 앞뒤보다 이만큼 밝거나 
 const CELLS: int = 5                         # 튄 칸이 이만큼은 되어야 적는다
 const LONG: int = 3                          # 길어야 이만큼 이어지고 마는 것만 찾는다
 
+var on: bool = true
 var out: String = ""
 var tag: String = ""
 var found: int = 0
@@ -31,13 +33,24 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	RenderingServer.frame_post_draw.connect(_look)
 
+# 게임에서 화면이 바뀌면 새 화면은 _process 가 한 번도 돌기 전에 먼저 그려진다. 그 첫 장면까지 보려고, 그려질 때까지 세워 둔다.
+static func hold(n: Node) -> void:
+	var was: Node.ProcessMode = n.process_mode
+	n.process_mode = Node.PROCESS_MODE_DISABLED
+	await RenderingServer.frame_post_draw
+	if is_instance_valid(n):
+		n.process_mode = was
+
 # 여기서부터 다른 화면이다. 앞 화면과 견주지 않는다.
 func cut(what: String) -> void:
+	on = true
 	tag = what
 	_ring.clear()
 	_frame = 0
 
 func _look() -> void:
+	if not on:
+		return
 	var img: Image = get_viewport().get_texture().get_image()
 	if img == null:
 		return

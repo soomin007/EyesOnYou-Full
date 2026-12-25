@@ -157,6 +157,7 @@ func mount(parent: Node2D, key: String) -> ActorRig:
 	add_child(body)
 	repaint(key)
 	_ready_pose()
+	_place_marks()                      # 방이 열린 첫 장면은 _process 가 돌기 전에 그려진다. 지금 감추지 않으면 그 장면에서 모두가 황금 개체로 보인다
 	flush()
 	parent.add_child(self)
 	if parent.has_signal("killed"):

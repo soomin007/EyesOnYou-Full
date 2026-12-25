@@ -25,8 +25,11 @@ func _exit_tree() -> void:
 	super()
 	FinalRun.close()
 
+var _from: int = 0                       # 이번 판을 시작한 단계. 처음부터 한 판이 아니면 걸린 시간을 적지 않는다
+
 func _enter(from: int = 0) -> void:
 	_close()
+	_from = from
 	FinalRun.start(from)
 	var last: Node = get_tree().get_first_node_in_group("player")
 	SceneRouter.go(get_tree(), SceneRouter.STAGE)
@@ -61,5 +64,5 @@ func over() -> void:
 	_show_over()
 
 func _show_over() -> void:
-	_open("마지막 케이블을 끊었습니다", "%s 걸렸습니다. %s" % [_span(FinalRun.secs), "한 번도 쓰러지지 않았습니다." if FinalRun.falls == 0 else "%d번 쓰러졌습니다." % FinalRun.falls], null,
+	_open("마지막 케이블을 끊었습니다", "%s%s" % ["%s 걸렸습니다. " % _span(FinalRun.secs) if _from == 0 else "", "한 번도 쓰러지지 않았습니다." if FinalRun.falls == 0 else "%d번 쓰러졌습니다." % FinalRun.falls], null,
 		[["다시 하기", _enter], ["메인 메뉴로", leave]])
