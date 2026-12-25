@@ -21,6 +21,7 @@ var _t: float = 0.0
 var _frame: int = 0
 var _out: String = OS.get_environment("CUT_OUT")
 var _film: PackedStringArray = OS.get_environment("CUT_FILM").split(",", false)
+var _flash: Node = null                   # FLASH_WATCH=1 이면 그림을 찍을 때 한두 장만 다르게 나오는 장면을 찾는다(tools/FlashWatch.gd)
 var _pick: String = OS.get_environment("CUT_PICK")      # 하역장에서 할 일. "cut" 이면 VEIL 의 회선을 끊는다
 var _talk: bool = OS.get_environment("CUT_TALK") == "1"
 var _lost: bool = false
@@ -46,6 +47,8 @@ func _ready() -> void:
 		OrientationGuard.set("_touch_cached", 1)
 	_rng.seed = 9100 + int(OS.get_environment("CUT_SEED"))
 	(get_node("/root/DebugOverlay").get("_layer") as CanvasLayer).visible = false
+	if OS.get_environment("FLASH_WATCH") == "1" and _out != "":
+		_flash = (load("res://tools/FlashWatch.gd") as GDScript).call("attach", self, _out)
 	match OS.get_environment("CUT_MODE"):
 		"cards":
 			_cards.call_deferred()
@@ -92,6 +95,9 @@ func _boot(at: int = -1) -> void:
 	seed(20261225)
 	_stage = (load("res://scenes/stage.tscn") as PackedScene).instantiate()
 	add_child(_stage)
+	if _flash != null:
+		_flash.call("cut", "cut%d" % CutRun.at)
+		_flash.call("hold", _stage)
 	await get_tree().physics_frame
 	_hp_was = GameState.player_hp
 	_step = 0

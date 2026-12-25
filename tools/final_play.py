@@ -48,6 +48,8 @@ def _tell(log: str) -> bool:
             ok = ok and "SCRIPT ERROR" not in ln and "Parse Error" not in ln
         elif "[FINAL]" in ln:
             print(ln.split("[FINAL] ", 1)[1])
+        elif ln.startswith("[FLASH] "):
+            print(ln)
     return ok and "[FINAL] DONE" in log
 
 
