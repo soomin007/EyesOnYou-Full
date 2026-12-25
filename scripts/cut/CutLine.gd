@@ -1,0 +1,464 @@
+class_name CutLine
+extends CutStage
+
+# 둘째 방, 시설로 들어가는 선로. 두 번 끊는다.
+# 먼저 옛 VEIL 의 열차를 만난다. 제 경비가 선로에 서 있어도 멈추지 않는다. 정비 통로에 올라 신호기의 접속함을 끊으면 VEIL 이 열차를 부른다.
+# 그 열차가 길을 막은 무리를 쓸어 내고 요원 앞에 선다. 올라타면 달린다. 달리는 도중에 옛 VEIL 이 열차를 도로 붙잡아 세우고 경비를 내려보낸다.
+# 앞 신호기의 접속함까지 끊으면 열차는 그대로 셔터를 뚫고 시설 안으로 들어간다.
+#
+# 열차가 선 하역장에는 하늘빛이 흐르는 접속함이 하나 있다. VEIL 의 회선이 시설로 넘어가는 자리다(CutRelay). 그냥 지나가면 VEIL 이 이 역을
+# 계속 맡아 문 뒤의 경비를 포탑으로 쓸고 문을 열어 준다. 쏘아 끊으면 불이 꺼지고, 경비가 문을 열고 나와 요원 혼자 싸운다.
+#
+# 높이: 레일 420, 열차의 지붕 290, 정비 통로 258. 지붕에 선 요원의 몸은 234~290 이므로 달리는 길의 202~290 에는 아무것도 두지 않는다.
+
+const CEILING: float = -88.0             # 케이블이 지나는 높이
+const DOOR: float = 11000.0              # 셔터. 하역장의 자리는 모두 여기에서 잰다
+const FAR: float = DOOR + 2600.0         # 케이블이 오는 쪽의 끝
+const CALL: Vector2 = Vector2(1640.0, 227.0)
+const GRAB: Vector2 = Vector2(8000.0, 259.0)
+const STOP: float = 2010.0               # 처음 서는 자리. 꼬리가 정비 통로의 오른쪽 끝(1560)에 닿는다
+const GRAB_STOP: float = 7440.0          # 도로 붙잡힌 열차가 서는 자리. 앞얼굴이 접속함에서 130 못 미친다
+const WARN_X: float = 300.0
+const BEAMS: Array[float] = [3500.0, 5350.0, 6450.0, 8900.0, 9700.0, 10350.0]
+const TRACK: Array[float] = [3000.0, 3070.0, 5080.0, 6250.0, 6320.0, 9480.0, 9560.0, 10560.0, 10640.0, 10720.0, 10790.0]      # 선로에 선 경비. 열차가 쓸고 간다
+const HIGH: float = 150.0                # 높은 정비 다리의 윗면
+const LEAD: float = 250.0                # 달리는 동안 카메라가 앞을 더 보여 주는 거리
+const STOP_IN: float = DOOR + 40.0       # 셔터를 뚫고 서는 자리. 앞얼굴이 하역 승강장에서 30 못 미친다
+const DOCK: float = DOOR + 500.0         # 하역 승강장의 왼쪽 끝. 바닥까지 꽉 찬 단이다(MapsTrial._cut_line)
+const DOCK_END: float = DOOR + 860.0
+const DOCK_TOP: float = 336.0
+const RELAY: Vector2 = Vector2(DOOR + 1060.0, 305.0)
+const PASSED: float = DOOR + 1200.0      # 여기를 지나면 접속함을 그대로 둔 것이다
+const GATE: float = DOOR + 1600.0
+const GUN_IN: Vector2 = Vector2(DOOR + 1820.0, 150.0)
+const LAMPS: Array[float] = [DOOR + 690.0, DOOR + 1260.0, DOOR + 1490.0, DOOR + 1730.0, DOOR + 1980.0]
+const LAMP_Y: float = -34.0
+const SURGE_V: float = 900.0             # 하늘빛이 시설로 번지는 빠르기
+
+enum { LOOK, CALLED, RODE, HELD, FREE, SMASHED, IN, KEPT, LEFT }
+
+var train: CutTrain = null
+var shutter: CutShutter = null
+var call_pole: CutPole = null
+var grab_pole: CutPole = null
+var part: int = LOOK
+var _rush_t: float = INF                 # 옛 VEIL 의 열차가 다시 오기까지
+var _drops: Array = []                   # 다리에서 지붕으로 뛰어내릴 경비 [적, 요원보다 이만큼 앞에 내려선다]
+var _waves: int = 0
+var _wave_t: float = 0.0
+var _lead: float = 0.0
+var _runner: float = INF                 # 시설 쪽으로 달아나는 보랏빛의 자리
+var _runner_art: Node2D = null
+var relay: CutRelay = null
+var gate: CutGate = null
+var gun: CutGun = null
+var gloom: CutGloom = null
+var _guards: Array[Enemy] = []           # 문 뒤의 경비
+var _surge: float = INF                  # 시설로 번지는 하늘빛의 자리
+var _ghost: float = 0.0                  # 옛 VEIL 이 말하는 동안 천장에 남아 있는 보랏빛(초)
+var _after: float = 0.0                  # 정한 뒤 흐른 시간
+var _more: bool = false
+
+# ─── 놓기 ───
+
+func place() -> bool:
+	put_inside()
+	if CutRun.at >= 3:
+		return true
+	if CutRun.at < 2:
+		put("patrol", Vector2(1010.0, 420.0), {"face": -1, "post": true})      # 옛 VEIL 의 열차가 치고 가는 경비
+		put("patrol", Vector2(930.0, 258.0), {"face": -1})
+		put("patrol", Vector2(1330.0, 258.0), {"face": -1, "post": true})
+		put("shield", Vector2(1790.0, 420.0), {"face": -1, "post": true})      # 선로를 막은 무리
+		for i in 4:
+			put("patrol", Vector2(1862.0 + 66.0 * float(i), 420.0), {"face": -1, "post": true})
+	for d: Array in [["patrol", 4640.0, 230.0], ["patrol", 4820.0, 250.0], ["shield", 5940.0, 250.0], ["patrol", 6100.0, 320.0]]:
+		_drops.append([put(str(d[0]), Vector2(float(d[1]), HIGH), {"face": -1, "post": true}), d[2]])
+	for x in TRACK:
+		put("patrol", Vector2(x, 420.0), {"face": -1, "post": true})
+	put("sniper", Vector2(9260.0, HIGH), {"face": -1, "post": true})
+	return true
+
+# 하역장의 문 뒤에 선 경비. 문이 열릴 때까지는 바깥의 소리를 듣지 못한다.
+func put_inside() -> void:
+	for d: Array in [["shield", 76.0], ["patrol", 136.0], ["patrol", 200.0], ["patrol", 272.0]]:
+		_guards.append(put(str(d[0]), Vector2(GATE + float(d[1]), 420.0), {"face": -1, "post": true, "deaf": true}))
+
+func furnish() -> void:
+	train = CutTrain.new()
+	host.add_child(train)
+	match CutRun.at:
+		2:
+			train.setup(self, STOP)
+		3:
+			train.setup(self, STOP_IN, CutTrain.S.DONE)
+		_:
+			train.setup(self)
+	shutter = CutShutter.new()
+	host.add_child(shutter)
+	shutter.setup(self, DOOR, CutRun.at >= 3)
+	_furnish_yard()
+	for x in BEAMS:
+		var b := CutBeam.new()
+		b.stage = self
+		b.position = Vector2(x, 0.0)
+		b.z_index = 3
+		host.add_child(b)
+	call_pole = CutPole.of(self, CALL.x, CALL.y, CEILING, GRAB.x)
+	call_pole.box.cut.connect(_on_call_cut)
+	grab_pole = CutPole.of(self, GRAB.x, GRAB.y, CEILING, FAR)
+	grab_pole.box.cut.connect(_on_grab_cut)
+	_runner_art = Fx.canvas(host, _draw_runner, 0)
+	match CutRun.at:
+		2:
+			_board_again()
+		3:
+			_yard_again()
+		_:
+			say("line", "이 선로가 시설 안까지 이어집니다.", 2.6)
+
+func _furnish_yard() -> void:
+	gloom = CutGloom.of(host, DOOR + 20.0, DOOR + 2400.0)
+	relay = CutRelay.of(self, RELAY, CEILING + 12.0, DOOR + 30.0, FAR)
+	relay.box.cut.connect(_on_relay_cut)
+	gate = CutGate.new()
+	host.add_child(gate)
+	gate.setup(self, GATE)
+	gun = CutGun.asleep(self, GUN_IN)
+
+# 이미 끊은 신호기로 둔다.
+func _already(pole: CutPole) -> void:
+	pole.box.done = true
+	pole.box.collision_layer = 0
+	pole.box.visible = false
+	pole.cable.snap(1.0)
+	pole.lamp = 2.0
+
+func _stand(x: float) -> void:
+	var p: Player = agent()
+	p.global_position = Vector2(x, train.roof() - 1.0)
+	p.reset_physics_interpolation()
+	host.camera.reset_smoothing()
+
+# 열차에 올라탄 자리에서 다시 시작한다.
+func _board_again() -> void:
+	part = CALLED
+	_already(call_pole)
+	_runner = CALL.x + 900.0
+	_stand(STOP - 60.0)
+
+# 하역장에서 다시 시작한다. 접속함을 어떻게 할지도 다시 정한다.
+func _yard_again() -> void:
+	part = IN
+	CutRun.kept = 0
+	_already(call_pole)
+	_already(grab_pole)
+	for key: String in ["relay", "ghost", "left", "last"]:
+		told().erase(key)
+	_stand(STOP_IN + 120.0)
+
+# ─── 매 프레임 ───
+
+func run(delta: float) -> void:
+	var p: Player = agent()
+	match part:
+		LOOK:
+			_watch_track(p, delta)
+		CALLED:
+			pass
+		RODE:
+			_let_drop(p)
+			if train.front() > GRAB.x - 1180.0:
+				_grab()
+		HELD:
+			_send_waves(delta)
+		FREE:
+			_let_drop(p)
+			if train.front() >= DOOR:
+				_smash()
+		SMASHED:
+			if train.front() >= DOOR + 60.0 and train.st == CutTrain.S.RIDE:
+				train.halt(STOP_IN)
+		IN:
+			_offer(p)
+		KEPT, LEFT:
+			_after += delta
+			_go_in(p, delta)
+	_look_ahead(delta)
+	_run_away(delta)
+	_shine(delta)
+
+# 달리는 동안 카메라가 앞을 더 보여 준다.
+func _look_ahead(delta: float) -> void:
+	var to: float = 0.0
+	if train.st == CutTrain.S.RIDE or train.st == CutTrain.S.GRAB:
+		to = LEAD * clampf(train.v / CutTrain.RIDE_V, 0.0, 1.0)
+	elif part == SMASHED or part == IN:              # 열차가 서는 동안 하늘빛 접속함이 화면에 들어온다
+		to = clampf(RELAY.x - agent().global_position.x - 330.0, 0.0, 350.0)
+	_lead = lerpf(_lead, to, 1.0 - exp(-2.2 * delta))
+	host.camera.position.x = _lead
+
+# ─── 1. 옛 VEIL 의 열차 ───
+
+func _watch_track(p: Player, delta: float) -> void:
+	_rush_t -= delta
+	if p.global_position.x > WARN_X and is_inf(_rush_t):
+		_rush_t = 0.0
+	if _rush_t <= 0.0 and train.st == CutTrain.S.AWAY and (p.global_position.y > 400.0 or not told().has("train")):
+		_rush_t = CutTrain.AGAIN
+		train.warn()
+		say("train", "선로가 떨립니다. 열차가 옵니다. 위로 올라가십시오.", 2.8, true)
+	var due: bool = train.st == CutTrain.S.WARN
+	call_pole.lamp = 1.0 if due or train.st == CutTrain.S.RUSH else 0.0
+	call_pole.cable.rush = move_toward(call_pole.cable.rush, 1.0 if due else 0.0, delta * 4.0)
+	if told().has("careless") and p.global_position.x > 1000.0:
+		say("signal", "저 신호기의 케이블이 열차를 부릅니다. 접속함을 쏘아 끊으십시오.", 4.0)
+
+func on_struck(ours: bool) -> void:
+	if not ours:
+		say("careless", "저쪽은 자기 편 경비가 선로에 있어도 열차를 세우지 않습니다.", 3.8, true)
+
+func _on_call_cut() -> void:
+	on_cut(call_pole.box, call_pole.cable)
+	part = CALLED
+	_runner = CALL.x
+	call_pole.lamp = 0.0
+	await reach(call_pole.box.home)
+	if not host.is_inside_tree() or falling:
+		return
+	call_pole.lamp = 2.0
+	say("ours", "신호를 이어받았습니다. 열차를 부르겠습니다.", 2.4, true)
+	if await rest(0.55) and not falling:
+		while train.st == CutTrain.S.RUSH:       # 옛 VEIL 의 열차가 아직 지나가는 중이면 다 지나간 다음에 부른다
+			await host.get_tree().physics_frame
+		train.call_ours(STOP)
+
+func on_stopped() -> void:
+	CutRun.at = 2                                # 여기서부터 다시 시작할 수 있다
+	CutRun.tries = 0
+	say("board", "열차를 세웠습니다. 지붕에 올라타십시오.", 3.0, true)
+
+func on_depart() -> void:
+	part = RODE
+	SfxPlayer.play("train_near", -4.0, 1.2)
+	quake(4.0, 0.4)
+	say("ride", "저는 열차를 움직이는 법을 배운 적이 없습니다. 그런데 알고 있었습니다.", 4.2, true)
+
+# ─── 2. 도로 붙잡힌 열차 ───
+
+func _grab() -> void:
+	part = HELD
+	_waves = 0
+	_wave_t = 0.0
+	grab_pole.lamp = 1.0
+	grab_pole.cable.rush = 1.0
+	_runner = INF
+	train.grab(GRAB_STOP)
+	SfxPlayer.play("power_cut", 0.0, 0.8)
+	quake(5.0, 0.5)
+	say("grab", "저쪽이 열차를 붙잡았습니다. 앞 신호기의 접속함을 끊으십시오.", 3.6, true)
+
+# 열차가 서면 다리 위의 경비가 둘씩 내려온다. 뒤의 무리에는 방패가 섞여 접속함으로 가는 총알을 막는다.
+func _send_waves(delta: float) -> void:
+	if absf(train.v) > 40.0:
+		return
+	_wave_t += delta
+	var front: float = train.front()
+	if _waves == 0 and _wave_t > 0.15:
+		_waves = 1
+		_fall_in("patrol", front - 90.0)
+		_fall_in("patrol", front - 620.0)
+	elif _waves == 1 and (_wave_t > 5.5 or (_wave_t > 1.2 and _aboard_foes() == 0)):
+		_waves = 2
+		_fall_in("shield", front - 60.0)
+		_fall_in("patrol", front - 760.0)
+	elif _waves == 2 and _wave_t > 14.0 and _aboard_foes() == 0:
+		_waves = 1
+		_wave_t = 4.0
+
+# 천장의 정비 구멍에서 열차의 지붕으로 뛰어내린다.
+func _fall_in(kind: String, x: float) -> void:
+	var e: Enemy = put(kind, Vector2(x, CEILING + 40.0))
+	e._settled = true                            # 바닥에 붙이지 않는다. 떨어지는 모습을 보인다
+	e.home = Vector2(x, train.roof())
+	e.origin_x = x
+	e.dir = e.dir_to(agent())
+	Fx.smoke_pop(host, Vector2(x, CEILING + 6.0), 0.8, Color(0.36, 0.35, 0.36))
+	SfxPlayer.play_at("hatch_open", Vector2(x, 100.0), -4.0, 1.2)
+
+func _aboard_foes() -> int:
+	var n: int = 0
+	for e in foes():
+		if e.global_position.x > train.tail() - 40.0 and e.global_position.x < train.front() + 40.0 and e.global_position.y < train.roof() + 10.0 and e.global_position.y > HIGH + 20.0:
+			n += 1
+	return n
+
+func _on_grab_cut() -> void:
+	on_cut(grab_pole.box, grab_pole.cable)
+	_runner = GRAB.x
+	grab_pole.lamp = 0.0
+	await reach(grab_pole.box.home)
+	if not host.is_inside_tree() or falling:
+		return
+	grab_pole.lamp = 2.0
+	part = FREE
+	train.win_back()
+	quake(4.0, 0.4)
+	SfxPlayer.play("train_near", -4.0, 1.2)
+	say("back", "열차를 되찾았습니다. 이대로 끝까지 달리겠습니다.", 3.0, true)
+
+# ─── 3. 셔터 ───
+
+func _smash() -> void:
+	part = SMASHED
+	shutter.burst(train.v)
+	hush_music(-14.0, 2.6)
+
+func on_arrived() -> void:
+	part = IN
+	CutRun.at = 3
+	CutRun.tries = 0
+
+# ─── 4. 하역장 ───
+# 묻는 창을 띄우지 않는다. 지나가거나 쏘면 그것으로 정해진다. 지나간 다음에도 돌아서서 쏠 수 있다.
+
+func _offer(p: Player) -> void:
+	say("relay", "앞의 접속함을 그냥 두시면 이 역은 앞으로도 제가 맡습니다. 내키지 않으시면 쏘아 끊으십시오.", 5.2)
+	_haunt()
+	if p.global_position.x > PASSED:
+		_keep()
+
+# VEIL 의 말이 끝나면 옛 VEIL 이 처음으로 한마디를 한다.
+func _haunt() -> void:
+	if not told().has("relay") or told().has("ghost") or speaking():
+		return
+	_ghost = 3.9
+	SfxPlayer.play("power_cut", -8.0, 0.62)
+	say("ghost", "저도 처음에는 열차 한 대만 맡았습니다.", 3.4, false, "rival")
+
+func _keep() -> void:
+	part = KEPT
+	CutRun.kept = 1
+	_surge = RELAY.x
+	relay.out.rush = 1.0
+	SfxPlayer.play("ui_confirm", -2.0, 1.1)
+
+func _on_relay_cut() -> void:
+	on_cut(relay.box, relay.out)
+	relay.into.snap(signf(RELAY.x - agent().global_position.x))
+	part = LEFT
+	CutRun.kept = 2
+	_after = 0.0
+	_surge = INF
+	gun.sleep()
+	gloom.all(CutGloom.OFF, 1.6)
+
+func _go_in(p: Player, delta: float) -> void:
+	if part == KEPT:
+		_haunt()
+		_spread(delta)
+		var left: int = _guards.filter(func(e: Variant) -> bool: return is_instance_valid(e) and not (e as Enemy).dead).size()
+		if gun.ours and not gate.opening and (left == 0 and _after > 1.8 or _after > 5.0):
+			_open_gate()                         # 아무도 부탁하지 않은 문이 스스로 열린다
+		if gate.open_k >= 1.0 and not _more and p.global_position.x > GATE - 160.0:
+			_more = true                         # 안쪽에서 뒤늦게 달려오는 무리. VEIL 의 포탑과 함께 맞는다
+			for x: float in [2130.0, 2160.0, 2185.0]:
+				put("patrol", Vector2(DOOR + x, 419.0))
+	else:
+		if _after > 0.9:
+			say("left", "끊겼습니다. 이 역의 설비는 이제 저도 저쪽도 움직이지 못합니다.", 3.8, true)
+		if _after > 2.4 and not gate.opening:
+			_open_gate()
+	if p.global_position.x > GATE + 260.0 and not speaking():
+		say("last", "다음 구역의 문도 열어 두었습니다." if part == KEPT else "여기부터 저는 보고만 하겠습니다.", 2.8)
+
+func _open_gate() -> void:
+	gate.lift()
+	for e in _guards:
+		if is_instance_valid(e) and not e.dead:
+			e.post = false
+			e.deaf = false
+			e.senses.rouse()
+
+# 하늘빛이 천장을 따라 시설로 번진다. 지나간 자리의 등이 켜지고, 닿은 포탑이 깨어난다.
+func _spread(delta: float) -> void:
+	if is_inf(_surge) or _surge > FAR:
+		return
+	var was: float = _surge
+	_surge += SURGE_V * delta
+	gloom.light_to(_surge)
+	for x in LAMPS:
+		if was < x and _surge >= x:
+			SfxPlayer.play_at("ui_confirm", Vector2(x, 60.0), -6.0, 0.8)
+	if was < GUN_IN.x and _surge >= GUN_IN.x:
+		gun.wake()
+
+# 켜진 등이 방과 사람을 비춘다.
+func _shine(_delta: float) -> void:
+	if part != KEPT:
+		return
+	for x in LAMPS:
+		if _surge > x and absf(x - host.camera.get_screen_center_position().x) < 900.0:
+			FxLight.hold(Vector2(x, LAMP_Y + 20.0), Color(0.80, 0.95, 1.0), 1.1, 420.0, 70.0)
+
+# ─── 경비가 지붕으로 뛰어내린다 ───
+
+func _let_drop(p: Player) -> void:
+	for d: Array in _drops.duplicate():
+		var e: Enemy = d[0]
+		if not is_instance_valid(e) or e.dead:
+			_drops.erase(d)
+			continue
+		if e.global_position.x - p.global_position.x < train.v * 0.45 + float(d[1]):
+			_drops.erase(d)
+			e.post = false
+			e.senses.rouse()
+			e.collision_mask = 0
+			e.velocity.y = 40.0
+			_catch(e)
+
+# 다리를 뚫고 내려선 다음 다시 바닥을 딛게 한다.
+func _catch(e: Enemy) -> void:
+	if await rest(0.24) and is_instance_valid(e):
+		e.collision_mask = 1
+
+# ─── 달아나는 보랏빛 ───
+# 끊긴 케이블에서 물러난 빛은 시설 쪽으로 달아난다. 달리는 동안 화면의 앞쪽 천장에 늘 보여서, 요원이 무엇을 쫓는지 알 수 있다.
+
+func _run_away(delta: float) -> void:
+	_ghost = maxf(0.0, _ghost - delta)
+	if part >= SMASHED:
+		_runner_art.queue_redraw()
+		return
+	if is_inf(_runner):
+		return
+	var ahead: float = agent().global_position.x + _lead + 430.0
+	if part <= CALLED:
+		_runner = minf(_runner + 1500.0 * delta, CALL.x + 900.0)
+	else:
+		_runner = maxf(_runner, minf(_runner + 900.0 * delta, ahead))
+	_runner_art.queue_redraw()
+
+func _draw_runner(ci: Node2D) -> void:
+	if part < SMASHED:
+		if not is_inf(_runner):
+			_comet(ci, _runner, CEILING, CutCable.VIOLET, 0.8 + 0.2 * sin(clock() * 23.0))
+		return
+	if part == KEPT:
+		if _surge < FAR:
+			_comet(ci, _surge, CEILING + 12.0, CutCable.CYAN, 1.0)
+		for x in LAMPS:
+			if _surge > x:
+				Fx.shape(ci, FxRecipes.K_GLOW, Vector2(x, LAMP_Y), Vector2(120.0, 84.0), Color(0.75, 0.94, 1.0, 0.75))
+	if _ghost > 0.0:                             # 끊긴 케이블 속에 숨어 있던 빛. 말이 끝나면 시설 쪽으로 물러난다
+		var gone: float = maxf(0.0, 0.5 - _ghost) * 2600.0
+		_comet(ci, RELAY.x + 210.0 + gone, CEILING, CutCable.VIOLET, minf(1.0, (3.9 - _ghost) * 3.0) * (0.62 + 0.38 * sin(clock() * 17.0) * sin(clock() * 5.3)))
+
+func _comet(ci: Node2D, x: float, y: float, c: Color, k: float) -> void:
+	var a := Vector2(x - 150.0, y)
+	for i in range(1, 7):
+		var u: float = float(i) / 6.0
+		var b := Vector2(x - 150.0 * (1.0 - u), y)
+		Fx.thread(ci, a, b, 6.0 + 9.0 * u, Color(c.r, c.g, c.b, (0.1 + 0.85 * u) * k), 1.8)
+		a = b
+	Fx.shape(ci, FxRecipes.K_GLOW, a, Vector2(64.0, 64.0) * k, Color(c.r, c.g, c.b, 0.9))

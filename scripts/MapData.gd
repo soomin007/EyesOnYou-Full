@@ -230,6 +230,8 @@ static func _layout_raw(route_id: String) -> Dictionary:
 		"route_dark_alley": return MapsTrial._dark_alley()
 		# 최종 보스전 시험판(scripts/final)
 		"route_wiring": return MapsTrial._wiring()
+		# 끊고 잇기 시험판(scripts/cut)
+		"route_cut": return MapsTrial._cut_line()
 	return {}
 
 # 보스 감사 도구(SentinelAudit, RivalAudit)가 무대 배치를 바로 읽을 때 부르는 이름.

@@ -6,6 +6,7 @@
   "DecoyStage.gd",
   "drill/*",
   "final/*",
+  "cut/*",
   "AimTrial.gd",
   "AimStage.gd",
   "AimPlate.gd",

@@ -1,0 +1,60 @@
+class_name CutShot
+extends Area2D
+
+# 포탑의 총알. 옛 VEIL 이 쏘게 한 것은 제 경비도 가리지 않고 맞히고, VEIL 이 쏘게 한 것은 적만 맞힌다.
+
+const LIFE: float = 1.6
+
+var velocity: Vector2 = Vector2.ZERO
+var ours: bool = false
+var _t: float = 0.0
+
+static func fire(host: Node2D, from: Vector2, v: Vector2, mine: bool) -> void:
+	var s := CutShot.new()
+	s.velocity = v
+	s.ours = mine
+	s.position = from
+	s.rotation = v.angle()
+	host.add_child(s)
+
+func _ready() -> void:
+	collision_layer = 0
+	collision_mask = (1 | 4) if ours else (1 | 2 | 4)
+	z_index = 3
+	if not ours:
+		add_to_group("enemy_bullet")     # 봇이 날아오는 총알을 보고 피한다
+	var col := CollisionShape2D.new()
+	var box := RectangleShape2D.new()
+	box.size = Vector2(12.0, 5.0)
+	col.shape = box
+	add_child(col)
+	body_entered.connect(_on_body)
+	material = Fx.material()
+
+func _draw() -> void:
+	var col: Color = CutCable.CYAN if ours else Fx.ENEMY_SHOT
+	Fx.shape(self, FxRecipes.K_EBOLT, Vector2(-14.0, 0.0), Vector2(36.0, 12.0), col, minf(1.0, (_t * velocity.length() + 6.0) / 40.0))
+
+func _physics_process(delta: float) -> void:
+	position += velocity * delta
+	_t += delta
+	if _t < 0.10:
+		queue_redraw()
+	if _t >= LIFE:
+		queue_free()
+
+func _on_body(body: Node) -> void:
+	if is_queued_for_deletion():
+		return
+	if body.is_in_group("player"):
+		(body as Player).take_hit(1, false)
+		queue_free()
+	elif body is Enemy:
+		if (body as Enemy).dead:
+			return
+		CutStage.strike(body as Enemy, 2, 1 if velocity.x > 0.0 else -1, ours)
+		queue_free()
+	elif body is StaticBody2D and body is not CutBox:
+		if not body.is_in_group("boundary_wall"):
+			Fx.impact(get_parent(), global_position, -velocity.normalized(), Fx.Mat.METAL, CutCable.CYAN if ours else Color(1.0, 0.62, 0.50), 0.9)
+		queue_free()

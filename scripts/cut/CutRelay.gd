@@ -1,0 +1,42 @@
+class_name CutRelay
+extends Node2D
+
+# VEIL 의 회선이 시설로 넘어가는 접속함. 왼쪽 케이블로 VEIL 의 하늘빛이 들어와 오른쪽 케이블로 나간다.
+# 그냥 지나가면 이 역의 설비를 VEIL 이 계속 맡는다. 다른 접속함처럼 세 번 쏘면 VEIL 의 손도 여기서 끊긴다.
+# 고르는 창은 없다. 지나가거나 쏘는 것이 곧 고르는 것이다(docs/design/new_spine.md 7절).
+
+const WIDE: float = 30.0                 # 기둥 가운데에서 케이블이 내려오는 자리까지
+
+var box: CutBox = null
+var into: CutCable = null                # 열차 쪽에서 오는 케이블
+var out: CutCable = null                 # 시설로 나가는 케이블
+
+# near 는 왼쪽 케이블이 시작하는 자리, far 는 오른쪽 케이블이 끝나는 자리이다.
+static func of(s: CutStage, at: Vector2, ceiling: float, near: float, far: float) -> CutRelay:
+	var r := CutRelay.new()
+	r.position = Vector2(at.x, 0.0)
+	r.z_index = -1
+	r.into = r._line(s, near, -1.0, at, ceiling)
+	r.out = r._line(s, far, 1.0, at, ceiling)
+	r.out.outward = true
+	r.box = CutBox.of(at)
+	r.box.tint = CutCable.CYAN
+	s.host.add_child(r.box)
+	s.add_box(r.box)
+	s.host.add_child(r)
+	r.box.cut.connect(r.queue_redraw)
+	return r
+
+func _line(s: CutStage, end: float, side: float, at: Vector2, ceiling: float) -> CutCable:
+	var x: float = at.x + WIDE * side
+	var c: CutCable = CutCable.of([Vector2(end, ceiling), Vector2(x + 16.0 * side, ceiling), Vector2(x, ceiling + 16.0), Vector2(x, at.y - 74.0), Vector2(at.x + 9.0 * side, at.y - CutBox.SIZE.y * 0.5)], 3)
+	c.tint = CutCable.CYAN
+	c.z_index = -2
+	s.host.add_child(c)
+	return c
+
+func _draw() -> void:
+	var low: float = box.home.y - (CutPole.KEEP if box.done else 0.0)
+	draw_rect(Rect2(-CutPole.HALF, -140.0, CutPole.HALF * 2.0, low + 140.0), Color(0.13, 0.14, 0.165))
+	draw_rect(Rect2(-CutPole.HALF, -140.0, 2.0, low + 140.0), Color(0.30, 0.32, 0.37))
+	draw_rect(Rect2(-WIDE - 6.0, box.home.y - 96.0, WIDE * 2.0 + 12.0, 8.0), Color(0.22, 0.235, 0.27))
