@@ -50,6 +50,7 @@ var line: Vector3 = Vector3.ZERO         # 실로 칠 줄. 왼쪽 끝, 오른쪽
 var run: int = 1                         # 쓸 때 가로지르는 쪽
 var leads: bool = false                  # 두 손이 함께 실을 걸 때 줄을 맡은 쪽
 var burnt: bool = false
+var rang: bool = false                   # 케이블을 당기는 소리를 이미 냈는가
 var _from: Vector2 = Vector2.ZERO
 var _deep_from: float = 0.0
 var _struck: bool = false
@@ -116,6 +117,7 @@ func span(to: Vector3, first: bool) -> void:
 	line = to
 	leads = first
 	burnt = false
+	rang = false
 	_to(Act.SPAN)
 
 func tug(w: FinalWork, hits: int) -> void:
@@ -369,7 +371,8 @@ func _string() -> void:
 		return
 	_open(true, false)
 	var u: float = t - SETTLE_T
-	if leads and u < get_physics_process_delta_time():
+	if leads and not rang:
+		rang = true
 		SfxPlayer.play("thread_line", 0.0, 1.0, "boss_windup")
 	if u >= DIM_T and not burnt:
 		burnt = true

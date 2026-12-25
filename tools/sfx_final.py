@@ -549,9 +549,9 @@ SIZE: dict = {
     "ring_land": ["bomb_explode", -1.0, 0.7, "예전에는 소리가 없었다. 발판을 부수는 소리 바로 뒤에 이어지므로 조금 작다"],
 }
 PLACED = {"thread_tug", "thread_hit", "thread_cut", "plug_in", "arm_run", "arm_sweep", "hand_slam", "hand_break", "head_fall", "head_swoop", "eye_gaze", "cloth_hit", "weight_hoist"}
-WEIGHTY = {"hand_slam": 6.0, "head_fall": 6.0, "ring_smash": 6.0, "ring_land": 6.0}
+WEIGHTY = {"head_swoop": 6.0, "hand_slam": 6.0, "head_fall": 6.0, "ring_smash": 6.0, "ring_land": 6.0}
 LOUDER = {
-    "eye_gaze": [9.0, "음 하나로 좁아서 같은 힘으로는 곡에 묻힌다"],
+    "eye_gaze": [11.0, "음 하나로 좁아서 같은 힘으로는 곡에 묻힌다"],
     "hand_slam": [9.0, "예전 폭발의 힘은 거의 150Hz 아래에 있어서 띠의 힘으로는 견줄 수 없다"],
     "head_fall": [9.0, "위와 같다"],
 }
@@ -559,6 +559,8 @@ SOFTER = {"eyes_stand": "가짜 클리어 화면에서는 곡이 꺼져 있어�
 ROOMY = {
     "hand_slam": [1.7, "폭발과 같은 배만큼 올린다. 빌려 쓰던 예전 폭발은 작은 스피커에서 거의 들리지 않아서, 케이블을 당기는 소리보다 10phon 이나 작았다"],
     "head_fall": [1.7, "위와 같다"],
+    "head_swoop": [1.6, "셋째 장에서 가장 아픈 공격인데, 그 앞에서 케이블을 거는 소리와 걸쇠가 물리는 소리보다 작았다"],
+    "eye_gaze": [1.4, "눈길에 닿은 줄 모르면 총알을 피할 수 없다. 곡 위로 거의 올라오지 않았다"],
     "ring_snap": [1.3, "떨어진 두 팔이 바닥에 부딪히는 소리와 겹친다. 고리가 놓였다는 것을 알아야 그 밑을 본다"],
     "ring_smash": [1.7, "예전 폭발은 작은 스피커에서 거의 들리지 않았다"],
     "ring_land": [1.7, "위와 같다"],
