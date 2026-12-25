@@ -311,6 +311,11 @@ python tools/bake/roomfile.py list
 | `scripts/final/FinalTitle.gd` | 가짜 STAGE CLEAR. 남은 두 줄이 보스의 두 눈이 되어 `bare.eyes()` 의 자리로 옮겨 간다 |
 | `scripts/final/FinalSteam.gd` 와 그 밖의 장치 넷 | 구운 방에서 꺼낸 부품(`FinalWork.bit`)과 그 위에 얹는 빛. 구운 그림을 끄면 네모로 그린다 |
 | `scripts/final/FinalChip.gd` | 부서진 발판과 추의 조각 |
+| `scripts/gfx/actors/BigHood.gd` | 첫째 장과 둘째 장의 큰 두건. 뒤로 물러나 있을 때는 어둡고 앞으로 나오면 밝아진다. 셋째 장이 열릴 때 흘러내린다 |
+| `scripts/gfx/actors/BareHood.gd` | 셋째 장의 작은 두건. 끝 장면에서는 바닥에 앉아 있다가 케이블이 끊기면 내려앉는다 |
+| `scripts/gfx/actors/CraneArm.gd` | 천장 레일을 타는 정비 팔 둘. 집게의 자리(`FinalHand`)를 따라 마디를 접고 편다. 부러지면 레일에서 떨어진다 |
+| `scripts/gfx/actors/RingArt.gd` | 배선 고리의 구운 그림과 부서진 조각 |
+| `scripts/final/FinalClose.gd` | 끝 장면. 천장에서 끌려 내려와 정수리에 꽂히는 VEIL의 케이블, 두건이 내려앉는 대로 낮아지는 단단한 몸 |
 
 팔과 추와 요원은 두 물리 틱 사이를 이어 그려진다. 케이블도 지난 틱의 줄과 이번 틱의 줄 사이를 이어 그려야 빠르게 떨어지는 추의 고리에서 떨어져 보이지 않는다.
 

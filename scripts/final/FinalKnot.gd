@@ -36,6 +36,10 @@ static func of(size: Vector2, hard: bool = false, shell: PackedVector2Array = Pa
 	k.loose()
 	return k
 
+# 볼록한 몸의 모양을 바꾼다. 점의 차례는 따지지 않고 모두를 두르는 모양으로 잡는다.
+func mold(points: PackedVector2Array) -> void:
+	(_box.shape as ConvexPolygonShape2D).set_point_cloud(points)
+
 func size() -> Vector2:
 	return _size
 

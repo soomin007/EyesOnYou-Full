@@ -139,6 +139,10 @@ func _tick() -> void:
 	_hp_was = GameState.player_hp
 	if s.scene and FinalRun.secs > 4.0 and not _marks.has("scene"):      # 장의 끝에 이어지는 장면이 시작됐다
 		_marks["scene"] = _frame
+	if is_instance_valid(s.close):               # 끝 장면이 열렸다. snap 은 마지막 케이블이 끊긴 때다
+		for m: Array in [["last", true], ["snap", s.close.done]]:
+			if m[1] and not _marks.has(m[0]):
+				_marks[m[0]] = _frame
 	if is_instance_valid(s.ring) and s.ring.falling() and not _marks.has("ring"):
 		_marks["ring"] = _frame
 	for w in s.works:
@@ -689,6 +693,14 @@ func _rule_last() -> void:
 	await _wait(0.2)
 	_poke("attack")
 	_expect("다가가서 쏘면 한 발에 끊긴다", await _until(func() -> bool: return s.close.done, 2.0))
+	await _wait(1.5)
+	_put(Vector2(530.0, FinalStage.FLOOR))
+	_walk(1)
+	await _wait(0.1)
+	_poke("jump")
+	await _wait(1.0)
+	_walk(0)
+	_expect("천이 내려앉은 다음에는 한 번 뛰어 넘어간다", _p().global_position.x > 640.0 + 62.0, "(x %d)" % int(_p().global_position.x))
 	_expect("끝 카드로 넘어간다", await _until(func() -> bool: return FinalRun.want == "end", 9.0))
 
 func _card_up() -> bool:

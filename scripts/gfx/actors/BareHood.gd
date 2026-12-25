@@ -276,10 +276,10 @@ func _sitting(dt: float) -> void:
 	var d: Vector2 = close.stage.feet() + Vector2(0.0, -30.0) - Vector2(at.x, at.y)
 	var want := Vector2(clampf(d.x / 260.0, -1.0, 1.0) * TURN.x * 0.72, clampf(d.y / 420.0, -0.6, 0.4) * TURN.y)      # 다 돌리면 천이 맞는 모양(FinalClose.SHELL) 밖으로 불거진다
 	var lean: float = 0.0                                   # 정수리가 케이블에 매여 있어 기울지 않는다. 맞으면 천만 출렁인다
-	var fed: float = 0.60 + 0.22 * sin(clock * 5.2)         # 케이블을 타고 내려와 정수리에 스미는 빛
+	var fed: float = 0.60 + 0.22 * sin(clock * 5.2) if close.plugged else 0.0      # 케이블을 타고 내려와 정수리에 스미는 빛
 	var squint: float = 0.06
 	var hot: float = 0.92 + 0.05 * sin(clock * 3.1)
-	var pull: float = 1.0
+	var pull: float = 1.0 if close.plugged else 0.0
 	if gone >= 0.0:                                         # 빛이 끊겼다. 눈이 흐려지며 감기고, 속이 빈 천이 제 무게로 내려앉는다
 		if _act != 1:
 			_act = 1
