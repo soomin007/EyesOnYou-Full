@@ -49,7 +49,7 @@ func _read(piece: String) -> String:
 		"shape_street":
 			text = _into(text, "float street_shape(int ty, vec3 p, vec3 h, float r, vec4 a, float seed) {", "	if (ty == %d) return texture(agent_near, p / (2.0 * h) + 0.5).r * 0.92;" % BODY,
 				"layout(set = 0, binding = 15) uniform sampler3D agent_near;\nlayout(set = 0, binding = 16) uniform sampler3D agent_look;")
-			text = _into(text, "float street_shape(int ty, vec3 p, vec3 h, float r, vec4 a, float seed) {", "	if (ty == %d) return drive_any(p / a.x, int(a.y + 0.5)) * a.x * 0.94;" % DRIVE, _read("shape_drive"))
+			text = _into(text, "float street_shape(int ty, vec3 p, vec3 h, float r, vec4 a, float seed) {", "	if (ty == %d) return (a.y > 6.5 && a.y < 7.5 ? pocket(p / a.x, a.z) : drive_any(p / a.x, int(a.y + 0.5))) * a.x * 0.94;" % DRIVE, _read("shape_drive"))
 		"matter_street":
 			text = _into(text, "void street(uint mt, uint i, vec3 lp, vec3 wp, vec3 wn, float edge, float seed, vec4 b, float wear, inout Skin s) {",
 				"	if (mt == %du) { agent_skin(i, lp, b, s); return; }" % SKIN, SKIN_CODE)

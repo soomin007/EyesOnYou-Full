@@ -55,7 +55,7 @@ void cartridge(uint i, vec3 lp, vec3 wn, float edge, float seed, vec4 b, float w
 		float smear = smoothstep(0.46, 0.70, fbm2(u * vec2(0.030, 0.045) + 20.0 + seed, 4));      // 손이 닿아 흐려진 자리
 		float dirt = exp(-max(-plate, 0.0) / 2.6) * 0.30 + exp(-max(length(drv_screw(u)) - 4.4, 0.0) / 1.8) * 0.30;
 		s.alb *= (0.90 + 0.12 * h1 + 0.07 * h2) * (1.0 + 0.06 * (big - 0.5));
-		s.rough = 0.29 + 0.07 * h1 + 0.02 * mid + 0.05 * smear;
+		s.rough = 0.30 + 0.07 * h1 + 0.02 * mid + 0.025 * smear;
 		s.metal = 0.94;
 		s.hgt = top_ ? k * (0.045 * (h1 - 0.5) + 0.034 * (h2 - 0.5)) : 0.0;
 		float grime = sat(dirt * (0.55 + 0.5 * mid));
@@ -91,7 +91,7 @@ void cartridge(uint i, vec3 lp, vec3 wn, float edge, float seed, vec4 b, float w
 	}
 	if (hot > 0.0) {                                                                  // 가장자리와 아래부터 달아오른다
 		float rim = exp(drv_outline(u) / 15.0), low = sat(0.5 + q.y / 116.0);
-		s.emit = red_hot(hot * (0.62 + 0.30 * rim + 0.26 * low + 0.34 * (big - 0.5) + 0.10 * (mid - 0.5)));
+		s.emit = red_hot(hot * (0.34 + 0.26 * rim + 0.74 * low * low + 0.30 * (big - 0.5) + 0.10 * (mid - 0.5)));
 	}
 }
 
@@ -160,44 +160,55 @@ void tag_skin(uint i, vec3 lp, vec3 wn, float seed, inout Skin s) {
 // ── 소각로 ────────────────────────────────────────────────
 // 도형이 드라이브의 것이 아닐 때는 b.w 가 무엇의 겉인지를 가리킨다. 4 내화 벽돌, 5 숯, 6 달아오른 쇠살, 7 무쇠. b.x 는 달아오른 정도다
 
-// 굴의 벽돌. 뒷벽은 가로로 쌓였고 옆벽과 천장은 굴을 따라 길게 누웠다. 그을려 어둡고, 불에 가까운 아래와 안쪽부터 달아오른다
+// 굴의 벽돌. 뒷벽은 가로로 쌓였고 옆벽과 천장은 굴을 따라 길게 누웠다. 불에서 먼 위쪽과 모서리는 그을려 거의 검고, 숯에 가까운 아래만 달아오른다
 void kiln_skin(vec3 wp, vec3 wn, float seed, vec4 b, inout Skin s) {
 	vec2 uv = abs(wn.z) > 0.7 ? wp.xy : (abs(wn.x) > 0.7 ? wp.zy : wp.zx), sz = vec2(62.0, 21.0);
 	float row = floor(uv.y / sz.y);
 	uv.x += 0.5 * sz.x * mod(row, 2.0);
 	vec2 cell = vec2(floor(uv.x / sz.x), row), f = (fract(uv / sz) - 0.5) * sz;
-	float h = h21(cell + seed * 3.0 + 7.0), mid = fbm(wp * 0.030 + seed, 4), fine = noise(wp * 0.55 + seed);
+	float h = h21(cell + seed * 3.0 + 7.0), mid = fbm(wp * vec3(0.022, 0.010, 0.022) + seed, 4), fine = noise(wp * 0.55 + seed);
 	float gap = min(sz.x * 0.5 - abs(f.x), sz.y * 0.5 - abs(f.y)) + 1.1 * (noise(wp * 0.30) - 0.5), joint = smoothstep(1.7, 0.5, gap);
-	s.alb = vec3(0.105, 0.080, 0.068) * (0.86 + 0.28 * h) * (0.70 + 0.60 * mid);
-	s.alb = mix(s.alb, vec3(0.045, 0.038, 0.035), joint);
+	float side = smoothstep(150.0, 268.0, abs(wp.x - 640.0)), y = wp.y + 46.0 * (mid - 0.5) - 44.0 * side;      // 그을음의 끝은 고르지 않고 모서리에서 더 내려온다
+	float clean_ = smoothstep(165.0, 395.0, y);
+	s.alb = vec3(0.110, 0.084, 0.071) * (0.95 + 0.10 * h) * (0.86 + 0.28 * mid);
+	s.alb = mix(vec3(0.020, 0.017, 0.016), s.alb, clean_);
+	s.alb = mix(s.alb, s.alb * 0.42, joint);
 	s.rough = 0.92;
 	s.metal = 0.0;
-	s.hgt = -1.1 * joint + 0.28 * fine + 0.5 * h;
-	float low = smoothstep(150.0, 470.0, wp.y), in_ = smoothstep(150.0, -430.0, wp.z), mid_ = exp(-sq((wp.x - 640.0) / 260.0));
-	float t = b.x * (0.16 + 0.66 * low * low + 0.24 * in_ * mid_) + b.x * (0.10 * (h - 0.5) + 0.24 * (mid - 0.5));
-	s.emit = red_hot(t) * (1.0 - 0.55 * joint);
+	s.hgt = -1.1 * joint + 0.28 * fine + 0.4 * h;
+	float low = sat((y - 285.0) / 165.0);
+	s.emit = red_hot(b.x * (0.92 * pow(low, 1.2) + 0.07 * (h - 0.5) * low)) * (1.0 - 0.72 * joint);
 }
 
-// 숯. 식은 겉은 재로 덮이고 갈라진 사이가 붉다
+// 숯. 겉은 회색 재가 앉은 거친 검은빛이고, 빛은 갈라진 틈과 조각끼리 맞닿은 그늘과 그 밑의 바닥에서만 난다. 어떤 데는 이미 꺼졌다
 void coal_skin(vec3 lp, vec3 wp, vec3 wn, float seed, vec4 b, inout Skin s) {
-	float v = fbm(lp * 0.075 + seed * 9.0, 3), up = smoothstep(-0.25, 0.85, -wn.y), ash = up * smoothstep(0.30, 0.62, noise(lp * 0.16 + seed));
-	s.alb = mix(vec3(0.020, 0.017, 0.016), vec3(0.17, 0.155, 0.145), 0.7 * ash);
-	s.rough = 0.95;
+	vec2 near_ = coal_near(lp);
+	float top_ = coal_top(lp.xz), deep = lp.y - top_, v = fbm(lp * 0.16 + seed, 4), fine = noise(lp * 1.1 + seed);
+	float floor_ = step(3.2, near_.x + 0.9), up = smoothstep(-0.10, 0.85, -wn.y);
+	float ash = up * smoothstep(0.34, 0.62, v + 0.18 * (fine - 0.5)) * (1.0 - floor_);
+	s.alb = mix(vec3(0.020, 0.018, 0.017), vec3(0.200, 0.190, 0.182), 0.80 * ash) * (0.80 + 0.4 * fine);
+	s.rough = 0.97;
 	s.metal = 0.0;
-	s.hgt = 0.5 * v;
-	float back = smoothstep(150.0, -260.0, wp.z);
-	float crack = smoothstep(0.10, 0.02, abs(noise(lp * 0.11 + seed * 5.0) - 0.5)) * smoothstep(0.35, 0.6, v), low = smoothstep(448.0, 486.0, wp.y);
-	s.emit = red_hot(b.x * (0.16 + 0.34 * (1.0 - up) + 0.62 * low + 0.34 * crack + 0.30 * (v - 0.5) + 0.14 * back + 0.20 * (h11(seed * 31.0) - 0.5)) * (1.0 - 0.45 * ash));
+	s.hgt = 0.55 * v + 0.30 * fine;
+	float live = smoothstep(0.30, 0.60, fbm(vec3(lp.xz * 0.011, seed) + 4.0, 3) + 0.30 * exp(-sq(lp.x / 170.0)) - 0.06);      // 더미의 가운데가 살아 있다
+	float touch = exp(-max(near_.y - max(near_.x, 0.0), 0.0) / 1.9) * smoothstep(-9.0, 4.0, deep) * (1.0 - 0.85 * up);      // 맞닿은 그늘
+	float crack = smoothstep(0.030, 0.006, abs(noise(lp * 0.13 + 3.0) - 0.5)) * smoothstep(0.60, 0.76, noise(lp * 0.040 + 9.0));
+	float under = smoothstep(0.0, 11.0, deep) * (1.0 - up);
+	float t = max(floor_ * (0.72 + 0.34 * v), max(0.80 * touch, max(0.62 * crack, 0.66 * under)));
+	s.emit = red_hot(b.x * t * (0.42 + 0.62 * live)) * (1.0 - 0.7 * ash);
 }
 
-// 불에 걸린 쇠살. 굴의 깊은 데와 가운데가 더 달았다
-void grate_skin(vec3 wp, vec3 wn, float seed, vec4 b, inout Skin s) {
-	float mid = fbm(wp * 0.07 + seed, 3), in_ = smoothstep(140.0, -240.0, wp.z), c = exp(-sq((wp.x - 640.0) / 230.0));
-	s.alb = vec3(0.060, 0.053, 0.050) * (0.8 + 0.4 * mid);
-	s.rough = 0.62;
+// 불에 걸린 쇠살. 밑면이 숯에 달아 붉고 윗면은 어둡다. 차가운 드라이브가 놓인 자리는 열을 빼앗겨 더 어둡다
+void grate_skin(vec3 lp, vec3 wp, vec3 wn, float seed, vec4 b, inout Skin s) {
+	float mid = fbm(wp * 0.07 + seed, 3), in_ = smoothstep(140.0, -300.0, wp.z), c = exp(-sq((wp.x - 640.0) / 240.0));
+	vec2 q = vec2(max(abs(wp.x - 640.0) - 92.0, 0.0), max(abs(wp.z + 12.0) - 13.0, 0.0));
+	float shade = exp(-length(q) / 15.0) * smoothstep(0.35, -0.35, wn.y);
+	s.alb = vec3(0.060, 0.054, 0.052) * (0.8 + 0.4 * mid) * (1.0 - 0.82 * shade);
+	s.rough = 0.58;
 	s.metal = 0.6;
-	s.hgt = 0.35 * mid;
-	s.emit = red_hot(b.x * (0.16 + 0.52 * in_ + 0.24 * c + 0.22 * smoothstep(-0.2, 0.8, wn.y)) + 0.16 * (mid - 0.5));
+	s.hgt = 0.30 * mid;
+	float below = smoothstep(-3.0, 8.5, lp.y);         // 옆면은 아래 끝만 달았다
+	s.emit = red_hot(b.x * (0.05 + 0.40 * max(smoothstep(0.35, 0.9, wn.y), below * smoothstep(-0.5, -0.1, wn.y)) + 0.10 * in_ * c + 0.14 * (mid - 0.5) + 0.85 * sat(b.x - 0.6)) * (1.0 - 0.75 * shade));
 }
 
 // 무쇠. 부어 만든 결이 고르게 있고 아가리 가까이는 불에 그을려 갈색이 돈다
@@ -215,11 +226,75 @@ void iron_skin(vec3 lp, vec3 wp, float edge, float seed, vec4 b, float wear, boo
 	s.emit = red_hot(b.x * (0.26 * exp(-o / 5.0) + 0.08 * (mid - 0.5)) * step(o, 30.0));
 }
 
+// ── 옷과 장갑 ─────────────────────────────────────────────
+// b.w 가 8 이면 옷감, 9 면 장갑이다. b.x 는 천 너머에서 비치는 드라이브의 빛이다
+
+// 박음질 한 줄. across 는 줄에서 벗어난 거리, along 은 줄을 따라간 자리다. x 는 실, y 는 실이 당겨 눌린 골이다
+vec2 stitch(float across, float along) {
+	float v = abs(fract(along / 6.6) - 0.5);
+	return vec2(smoothstep(0.95, 0.45, abs(across)) * smoothstep(0.36, 0.27, v), exp(-sq(across / 2.6)));
+}
+
+void cloth_skin(uint i, vec3 lp, vec3 wn, float seed, vec4 b, inout Skin s) {
+	int what = int(prim[i].a.y + 0.5);
+	if (what == 9) lp += SLEEVE_AT;
+	vec2 u = lp.xy;
+	vec2 st = vec2(0.0);
+	float web = 0.0;
+	if (what == 6) {
+		float f = coat_flap(u), sp = coat_strap(u);
+		bool on_strap = sp < 0.4 && lp.z > coat_cloth(u) + 8.0, on_flap = !on_strap && f < 0.4 && lp.z > coat_cloth(u) + 3.0;
+		if (on_strap) {
+			web = 1.0;
+			st = max(stitch(sp + 4.0, u.y), stitch(sp + 7.0, u.y + 3.0));
+		} else if (on_flap) st = max(stitch(f + 5.0, u.x + u.y), stitch(f + 11.0, u.x + u.y + 3.0));
+		else {
+			float lap = u.x - COAT_X - 2.2 * sin(u.y * 0.021 + 1.0);
+			if (lap > 0.0) st = max(stitch(lap - 5.0, u.y), stitch(lap - 46.0, u.y + 2.0));
+		}
+	} else if (what == 7) {
+		float top_ = poc_top(u.x), side = POC.x - abs(u.x), low = POC.z + 8.0 - u.y;
+		st = max(stitch(u.y - top_ - 5.0, u.x), stitch(u.y - top_ - 20.5, u.x + 3.0));
+		st = max(st, max(stitch(min(side, low) - 5.0, u.y + u.x), stitch(min(side, low) - 11.0, u.y + u.x + 3.0)));
+	} else st = max(stitch(lp.x - 5.0, atan(lp.z, lp.y) * 60.0), stitch(lp.x - 13.0, atan(lp.z, lp.y) * 60.0 + 3.0));
+	float mid = fbm(lp * 0.030 + seed, 4), weave = noise(lp * vec3(1.15, 0.62, 1.15) + seed) * 0.6 + noise(lp * vec3(0.62, 1.15, 0.62) + 9.0) * 0.4;
+	s.alb *= (0.84 + 0.32 * mid) * (0.90 + 0.20 * weave);
+	s.rough = 0.86;
+	s.metal = 0.0;
+	s.hgt = 0.30 * weave - 0.9 * st.y;
+	if (web > 0.0) {                                                                  // 띠. 촘촘한 골이 가로로 나 있다
+		s.alb *= 0.72;
+		s.rough = 0.62;
+		s.hgt = 0.35 * sin(u.y * 1.7) - 0.7 * st.y;
+	}
+	s.alb = mix(s.alb, s.alb * 2.3 + 0.012, 0.85 * st.x);
+	s.hgt += 0.5 * st.x;
+	if (b.x > 0.0) {                                                                  // 천 너머로 비친 틈의 빛
+		float o = drv_rect(vec2(u.x, u.y - prim[i].a.z) - DRV_EYE, vec2(61.0, 3.0), 3.0);
+		s.emit = vec3(0.13, 0.76, 1.0) * b.x * (0.44 * exp(-max(o, 0.0) / 8.0) + 0.13 * exp(-max(o, 0.0) / 24.0)) * (0.62 + 0.76 * weave) * (1.0 - 0.7 * st.y);
+	}
+}
+
+// 장갑. 고운 알갱이가 있는 검은 가죽이고, 손마디의 보강재는 결이 다르다
+void glove_skin(vec3 lp, vec3 wn, float seed, inout Skin s) {
+	lp += GLOVE_AT;
+	float mid = fbm(lp * 0.055 + seed, 3), grain = noise(lp * 1.05 + seed), arc = lp.x - (194.0 - 0.0052 * sq(lp.y + 14.0));
+	bool pad = max(abs(arc) - 16.0, abs(lp.y + 2.0) - 73.0) < 0.0 && lp.z > 8.0, strap = lp.x < 8.0;
+	s.alb *= 0.86 + 0.28 * mid;
+	s.rough = 0.47 + 0.12 * mid;
+	s.metal = 0.0;
+	s.hgt = 0.22 * grain;
+	if (pad) { s.alb *= 0.86; s.rough = 0.60; s.hgt = 0.16 * (sin(lp.x * 1.5) * sin(lp.y * 1.5)); }
+	if (strap) { s.alb *= 0.80; s.rough = 0.72; s.hgt = 0.25 * sin(lp.y * 1.6); }
+}
+
 void drive_skin(uint i, vec3 lp, vec3 wp, vec3 wn, float edge, float seed, vec4 b, float wear, inout Skin s) {
 	int what = int(prim[i].a.y + 0.5), of = int(b.w + 0.5);
 	if (of == 4) { kiln_skin(wp, wn, seed, b, s); return; }
+	if (of == 8) { cloth_skin(i, lp, wn, seed, b, s); return; }
+	if (of == 9) { glove_skin(lp, wn, seed, s); return; }
 	if (of == 5) { coal_skin(lp, wp, wn, seed, b, s); return; }
-	if (of == 6) { grate_skin(wp, wn, seed, b, s); return; }
+	if (of == 6) { grate_skin(lp, wp, wn, seed, b, s); return; }
 	if (of == 7) { iron_skin(lp, wp, edge, seed, b, wear, int(prim[i].pos.w) == 65, s); return; }
 	if (what == 1 || what == 2) case_skin(i, lp, wn, edge, seed, b, wear, s);
 	else if (what == 3) tag_skin(i, lp, wn, seed, s);

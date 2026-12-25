@@ -34,11 +34,17 @@ HEAD, TAIL = DOOR0, DOOR1                                          # 전조등�
 SKYBOX = [-24, -24, 1328, 500]                                     # 결말의 하늘과 먼 도시. 가까운 것보다 느리게 흔들린다
 LANDBOX = [-24, 240, 1328, 504]                                    # 결말의 땅과 그 위의 것
 BAND = [-24, 84, 1328, 500]                                        # 처리 화면에서 그림이 보이는 띠. 위의 제목과 아래의 선택지 뒤는 그늘이 덮는다
-NEAR = [340, 150, 600, 340]                                        # 두 눈의 빛이 닿는 데
+NEAR = [340, 150, 600, 340]                                        # 틈의 빛이 닿는 데
 
 CASE = [448, 16, 384, 436]                                         # 운반함과 여닫는 뚜껑이 지나는 자리
 SHADE = [-24, -24, 872, 612]                                       # 뚜껑의 그늘이 지나는 작업대
 KILN = [340, 150, 600, 350]                                        # 소각로의 아가리로 보이는 굴
+POUCH = [500, 300, 280, 344]                                       # 주머니의 앞자락
+REACH = [-24, 180, 880, 564]                                       # 장갑 낀 손과 소매
+TUCK = 84.0                                                        # 드라이브가 주머니 속으로 내려가는 길이(StoryScene.gd 와 같다)
+WAY = [208, 200, 114, 204]                                         # 요원이 걸어 나가는 문의 구멍
+GONE = 15                                                          # 문이 다 닫힌 장의 번호(StoryScene.gd 와 같다)
+BREATH = [0.80, 0.20, 1.35, 0.0]                                   # 드라이브의 틈에서 새는 빛이 숨 쉬는 결. 한 번에 4.7초쯤 걸린다
 SHUT = 23                                                          # 뚜껑이 다 닫힌 장의 번호(StoryScene.gd 와 같다)
 
 # 이름 → (StoryScene.gd 의 page, 눈의 자리(SEEN 과 같다), 굽는 그림들)
@@ -55,20 +61,30 @@ PAGES: dict[str, tuple[int, tuple[float, float], list[dict]]] = {
         *({"name": f"f{i:02d}", "box": CASE, "scale": 1.0, "see": ["case", "lid", "drive", "thread"], "lights": LAMP | SKY | EYE, "phase": i} for i in range(SHUT + 1)),
         *({"name": f"s{i:02d}", "box": SHADE, "scale": 0.25, "spp": 96, "see": ["bench"], "lights": LAMP | SKY, "phase": i} for i in range(SHUT + 1)),
     ]),
-    "disposal_destroy": (2, (640.0, 226.0), [
+    "disposal_destroy": (2, (640.0, 130.0), [
         *({"name": f"inside{i}", "box": KILN, "scale": 1.5, "spp": 128, "see": ["inside"], "lights": LAMP | (GLOW if i else 0), "phase": i} for i in (0, 1)),
-        *({"name": f"drive{i}", "box": [530, 230, 220, 148], "scale": 1.5, "spp": 128, "see": ["drive"], "lights": LAMP | SKY | (GLOW if i else 0), "phase": i} for i in (0, 1, 2)),
+        *({"name": f"drive{i}", "box": [530, 230, 220, 148], "scale": 1.5, "spp": 128, "see": ["drive"], "lights": LAMP | RIM | (GLOW if i else 0), "phase": i} for i in (0, 1, 2)),
         *({"name": f"front{i}", "box": ALL, "scale": 1.5, "see": ["front"], "lights": LAMP | SKY | (GLOW if i else 0), "phase": i} for i in (0, 1)),
-        {"name": "eye", "box": [530, 230, 220, 148], "scale": 0.75, "spp": 128, "see": ["drive", "thread"], "lights": EYE, "phase": 0},
+        {"name": "eye", "box": [420, 220, 440, 250], "scale": 0.75, "spp": 128, "see": ["drive", "thread", "inside"], "lights": EYE, "phase": 0},
     ]),
-    "disposal_conceal": (3, (600.0, 196.0), [
-        {"name": "all", "box": BAND, "scale": 1.5, "see": ["chest", "drive"], "lights": LAMP | SKY},
-        {"name": "eye", "box": NEAR, "scale": 0.75, "spp": 128, "see": ["chest", "drive", "thread"], "lights": EYE},
+    "disposal_conceal": (3, (640.0, 250.0), [
+        {"name": "chest", "box": ALL, "scale": 1.5, "see": ["chest"], "lights": LAMP | SKY, "phase": 0},
+        {"name": "mouth", "box": [496, 170, 390, 350], "scale": 1.5, "see": ["chest"], "lights": LAMP | SKY, "phase": 1},
+        {"name": "drive", "box": [530, 230, 220, 148], "scale": 1.5, "spp": 128, "see": ["drive"], "lights": LAMP | SKY | RIM, "phase": 0},
+        {"name": "eye", "box": NEAR, "scale": 0.75, "spp": 128, "see": ["chest", "drive", "thread"], "lights": EYE, "phase": 0},
+        *({"name": f"pouch{i}", "box": POUCH, "scale": 1.5, "see": ["pouch"], "lights": LAMP | SKY, "phase": i} for i in (0, 1)),
+        {"name": "lip", "box": POUCH, "scale": 0.75, "spp": 128, "see": ["pouch"], "lights": EYE, "phase": 0},
+        {"name": "thru", "box": POUCH, "scale": 0.75, "spp": 32, "see": ["pouch"], "lights": 1024, "phase": 2},
+        {"name": "hand", "box": REACH, "scale": 1.5, "see": ["hand"], "lights": LAMP | SKY, "phase": 2},
+        {"name": "palm", "box": REACH, "scale": 0.75, "spp": 128, "see": ["hand"], "lights": EYE2, "phase": 2},
     ]),
-    "disposal_leave": (4, (560.0, 300.0), [
-        {"name": "all", "box": BAND, "scale": 1.5, "see": ["hall", "stand", "lamp", "drive", "who"], "lights": LAMP | SKY | MOON, "who": 1, "far": 26000.0},
-        {"name": "cone", "box": BAND, "scale": 0.5, "spp": 192, "see": ["hall", "stand", "drive"], "lights": LAMP, "fog": 0.0008, "fog_lights": LAMP, "room": FULL, "air": True, "far": 2400.0},
-        {"name": "eye", "box": NEAR, "scale": 0.75, "spp": 128, "see": ["stand", "drive", "thread"], "lights": EYE},
+    "disposal_leave": (4, (560.0, 262.0), [
+        {"name": "all", "box": ALL, "scale": 1.5, "see": ["hall", "stand", "drive", "who"], "lights": SKY, "who": 1, "phase": 0, "far": 26000.0},
+        {"name": "door", "box": ALL, "scale": 1.0, "see": ["hall", "stand", "drive", "who"], "lights": MOON, "who": 1, "phase": 0, "far": 26000.0},
+        {"name": "lamp", "box": ALL, "scale": 1.5, "see": ["hall", "stand", "drive", "who"], "lights": LAMP, "who": 1, "phase": 0, "far": 26000.0},
+        {"name": "cone", "box": ALL, "scale": 0.5, "spp": 192, "see": ["hall", "stand", "drive"], "lights": LAMP, "phase": 0, "fog": 0.0008, "fog_lights": LAMP, "room": FULL, "air": True, "far": 2400.0},
+        {"name": "eye", "box": [380, 190, 520, 300], "scale": 0.75, "spp": 128, "see": ["stand", "drive", "thread"], "lights": EYE, "phase": 0},
+        *({"name": f"w{i:02d}", "box": WAY, "scale": 1.5, "spp": 48, "see": ["hall", "who"], "lights": MOON | SKY, "who": 1, "phase": i, "far": 26000.0} for i in range(GONE + 1)),
     ]),
     "end_extract_hi": (10, (700.0, 424.0), [
         {"name": "far", "box": SKYBOX, "scale": 1.0, "spp": 48, "see": ["far"], "lights": SKY, "far": 110000.0},
@@ -175,14 +191,14 @@ def band(r: Raw, top: float = 46.0, foot: float = 60.0) -> np.ndarray:
 
 
 def eyes(name: str, under: np.ndarray, base: Raw, look: dict, gain: float = 1.0, bloom: float = 0.0) -> Pic:
-    """VEIL 의 두 눈에서 새어 둘레에 닿은 빛. 아주 천천히 숨을 쉰다. bloom 은 눈 둘레의 공기에 번지는 몫"""
+    """드라이브의 틈에서 새어 둘레에 닿은 빛. 아주 천천히 숨을 쉰다. bloom 은 둘레의 공기에 번지는 몫"""
     r = Raw(name, "eye")
     c = cv2.GaussianBlur(r.c * r.al, (0, 0), 0.7) * gain
     if bloom > 0.0:
         c = c + sum(cv2.GaussianBlur(np.minimum(c, 1.6), (0, 0), s * r.scale) * w for s, w in ((9.0, 0.50), (26.0, 0.62), (60.0, 0.50))) * bloom
     x, y = r.grid()
     edge = ramp(x - r.x, 0.0, 50.0) * ramp(r.x + r.w / r.scale - x, 0.0, 50.0) * ramp(y - r.y, 0.0, 40.0) * ramp(r.y + r.h / r.scale - y, 0.0, 40.0)
-    return Pic("eye", r, over_light(c, base.onto(r, under), look) * edge[..., None], None, "near", "light", 85, wave=[0.88, 0.12, 1.9, 0.0])
+    return Pic("eye", r, over_light(c, base.onto(r, under), look) * edge[..., None], None, "near", "light", 85, wave=BREATH)
 
 
 def morning(r: Raw, horizon: float, x0: float, x1: float) -> np.ndarray:
@@ -222,7 +238,8 @@ def lerp(a: float, b: float, t: float) -> float:
 
 
 def film(name: str, shots: list[Pic], cols: int, reel: list, **more) -> Pic:
-    """차례로 넘기는 그림들을 판 하나에 줄지어 담는다. reel 은 [진행(0~1), 몇째 장]의 목록이고, 게임은 이웃한 두 장을 섞어 보인다"""
+    """차례로 넘기는 그림들을 판 하나에 줄지어 담는다. reel 은 [진행(0~1), 몇째 장]의 목록이고, 게임은 이웃한 두 장을 섞어 보인다.
+    snap 을 적으면 섞지 않고 한 장씩 넘긴다. 불길처럼 빠른 것을 섞으면 두 겹으로 흐려지기 때문이다"""
     h, w = shots[0].rgb.shape[:2]
     rows = -(-len(shots) // cols)
     out = Pic.__new__(Pic)
@@ -259,6 +276,7 @@ def still(pics: list[Pic], p: float) -> list[Pic]:
         if q.kind == "film":
             cols, rows, many = q.more["film"]
             f = min(curve(q.more["reel"], p)[0], many - 1.0)
+            f = round(f) if q.more.get("snap") else f
             h, w = q.rgb.shape[0] // rows, q.rgb.shape[1] // cols
             pick = lambda img, i: img[i // cols * h:i // cols * h + h, i % cols * w:i % cols * w + w]      # noqa: E731
             i, j = int(f), min(int(f) + 1, many - 1)
@@ -308,9 +326,9 @@ def blaze() -> list[tuple[np.ndarray, np.ndarray]]:
     """불길의 그림들(빛, 가리는 정도). 푸는 데 몇 초가 걸리므로 날것 옆에 담아 둔다"""
     import burn
     to = acts.raw_dir("disposal_destroy") / "blaze.npz"
-    n, size = 40, (FLAME[2] // 2, FLAME[3] // 2)
+    n, size = 48, (FLAME[2] // 2, FLAME[3] // 2)
     if not to.exists() or to.stat().st_mtime < Path(burn.__file__).stat().st_mtime:
-        glow, veil = burn.blaze(*size, n, 0.055, [[0.0, 0.0], [0.30, 0.30], [0.75, 0.85], [1.2, 1.35], [2.4, 1.3]])
+        glow, veil = burn.blaze(*size, n, 1.0 / 24.0, [[0.0, 0.12], [0.22, 0.45], [0.60, 0.95], [1.05, 1.20], [2.0, 1.05]])
         np.savez(to, glow=glow.astype(np.float16), veil=veil.astype(np.float16))
     d = np.load(to)
     return list(zip(d["glow"].astype(np.float32), d["veil"].astype(np.float32)))
@@ -323,17 +341,19 @@ def disposal_destroy() -> list[Pic]:
     for n, on in (("inside0", None), ("inside1", [[0.0, 0.0], [0.15, 0.0], [0.90, 1.0]])):
         r = raw[n]
         c = r.c * r.al
-        pics.append(Pic(n, r, bake.tone(c + glare(c, r.scale, look), look), None, "near", quality=82, **({"on": on} if on else {})))
+        # 뜨거운 공기 너머라 벽이 아른거린다. 숯 가까운 아래쪽이 가장 많이 흔들린다
+        pics.append(Pic(n, r, bake.tone(c + glare(c, r.scale, look), look), None, "near", quality=82, haze=[0.9, 40.0, 210.0, 46.0], **({"on": on} if on else {})))
     for n, on in (("drive0", None), ("drive2", [[0.0, 0.0], [0.30, 0.0], [0.66, 1.0]]), ("drive1", [[0.0, 0.0], [0.62, 0.0], [0.94, 1.0]])):
         pics.append(cut_out(n, raw[n], look, quality=86, **({"on": on} if on else {})))
     glow = eyes("disposal_destroy", raw["drive0"].c, raw["drive0"], look)
-    glow.more["on"] = [[0.0, 1.0], [0.45, 1.0], [0.60, 1.5], [0.84, 0.0]]
+    del glow.more["wave"]                                          # 여기서는 숨을 쉬지 못한다. 가늘게 떨다가 불길이 덮기 직전에 한 번 밝아지고 꺼진다
+    glow.more.update(shiver=[0.34, 9.0], on=[[0.0, 1.0], [0.45, 1.0], [0.60, 1.5], [0.84, 0.0]])
     pics.append(glow)
     shots = []
     for light, veil in blaze():
         r = outside(*(float(v) for v in FLAME), 0.5)
         shots.append(Pic("", r, bake.tone(light, look), veil[..., None], "near", quality=70))
-    pics.append(film("blaze", shots, 8, [[0.0, 0.0], [0.10, 4.0], [1.0, 23.0], [2.0, 39.0]], on=[[0.0, 0.0], [0.10, 0.0], [0.16, 1.0]]))
+    pics.append(film("blaze", shots, 8, [[0.0, 0.0], [0.10, 0.0], [1.0, 26.0], [1.8, 47.0]], on=[[0.0, 0.0], [0.09, 0.0], [0.10, 1.0]], snap=True))
     for n, on in (("front0", None), ("front1", [[0.0, 0.0], [0.15, 0.0], [0.90, 1.0]])):
         pics.append(cut_out(n, raw[n], look, quality=80, **({"on": on} if on else {})))
     return pics
@@ -341,20 +361,75 @@ def disposal_destroy() -> list[Pic]:
 
 def disposal_conceal() -> list[Pic]:
     look = {**NIGHT, "exposure": 1.9, "halo": 0.14}
-    r = Raw("disposal_conceal", "all")
-    c = r.c * r.al
-    c = c + glare(c, r.scale, look)
-    return [Pic("all", r, bake.tone(c, look) * band(r), None, "near", quality=84), eyes("disposal_conceal", c, r, look)]
+    raw = {n: Raw("disposal_conceal", n) for n in ("chest", "mouth", "drive", "eye", "pouch0", "pouch1", "lip", "thru", "hand", "palm")}
+    # 손이 와서 덮고(0 ~ 0.42), 드라이브와 함께 내려간다(0.42 ~ 0.86)
+    down = [[0.0, 0.0, 0.0], [0.42, 0.0, 0.0], [0.86, 0.0, TUCK]]
+    reach = [[0.0, -300.0, 150.0], [0.18, -170.0, 40.0], [0.42, 0.0, -TUCK], [0.86, 0.0, 0.0]]
+    hide = [[0.0, 1.0], [0.42, 1.0], [0.56, 0.0]]
+    chest = raw["chest"]
+    c = chest.c * chest.al
+    pics = [Pic("chest", chest, bake.tone(c + glare(c, chest.scale, look), look), None, "near", quality=80)]
+    pics.append(cut_out("mouth", raw["mouth"], look, quality=80, on=[[0.0, 0.0], [0.42, 0.0], [0.70, 1.0]]))
+    pics.append(cut_out("drive", raw["drive"], look, quality=86, go=down, on=[[0.0, 1.0], [0.84, 1.0], [0.86, 0.0]]))
+    glow = eyes("disposal_conceal", c, chest, look)
+    glow.more.update(go=down, on=hide)
+    pics.append(glow)
+    pics.append(cut_out("pouch0", raw["pouch0"], look, quality=82))
+    pics.append(cut_out("pouch1", raw["pouch1"], look, quality=82, on=[[0.0, 0.0], [0.45, 0.0], [0.84, 1.0]]))
+    under = raw["pouch0"].c * raw["pouch0"].al
+    lip = raw["lip"]
+    pics.append(Pic("lip", lip, over_light(cv2.GaussianBlur(lip.c * lip.al, (0, 0), 0.7), raw["pouch0"].onto(lip, under), look), None, "near", "light", 85, wave=BREATH, on=hide))
+    thru = raw["thru"]
+    lit = cv2.GaussianBlur(thru.c * thru.al, (0, 0), 0.7)
+    pics.append(Pic("thru", thru, over_light(lit, raw["pouch1"].onto(thru, raw["pouch1"].c * raw["pouch1"].al), look), None, "near", "light", 85, wave=BREATH, on=[[0.0, 0.0], [0.60, 0.0], [0.86, 1.0]]))
+    hand = raw["hand"]
+    _, y = hand.grid()
+    hand.al = hand.al * ramp(hand.y + hand.h / hand.scale - y, 2.0, 74.0)[..., None]      # 손을 올릴 때 소매의 밑동이 잘려 보이지 않게 아래를 지운다
+    al = cv2.GaussianBlur(hand.al[..., 0], (0, 0), 7.0 * hand.scale)
+    far = cv2.GaussianBlur(hand.al[..., 0], (0, 0), 24.0 * hand.scale)
+    move = np.float32([[1, 0, 12.0 * hand.scale], [0, 1, 17.0 * hand.scale]])
+    al = 0.62 * cv2.warpAffine(al, move, al.shape[::-1], borderMode=cv2.BORDER_REPLICATE) + 0.26 * cv2.warpAffine(far, move, al.shape[::-1], borderMode=cv2.BORDER_REPLICATE)
+    pics.append(Pic("shade", hand, np.zeros(al.shape + (3,), np.float32), al[..., None], "near", quality=60, scale=0.5, go=reach))
+    pics.append(cut_out("hand", hand, look, quality=84, go=reach))
+    palm = raw["palm"]
+    pics.append(Pic("palm", palm, over_light(cv2.GaussianBlur(palm.c * palm.al, (0, 0), 0.7), hand.onto(palm, hand.c * hand.al), look), None, "near", "light", 85, wave=BREATH,
+        go=reach, on=[[0.0, 0.0], [0.30, 0.0], [0.46, 1.0], [0.60, 0.8], [0.86, 0.6]]))
+    return pics
 
 
 def disposal_leave() -> list[Pic]:
     look = {**NIGHT, "exposure": 1.95, "cool": [0.95, 0.98, 1.07], "warm": [0.99, 1.0, 1.01]}
-    r, cone = Raw("disposal_leave", "all"), Raw("disposal_leave", "cone")
-    _, y = r.grid()
-    beyond = (rgb(0.30, 0.355, 0.44) * (0.75 + 0.5 * ramp(y, 206.0, 400.0))[..., None]).astype(np.float32)      # 문밖의 복도
-    c = r.c * r.al + beyond * (1.0 - r.al) + 0.8 * soft_onto(cone, cv2.GaussianBlur(cone.c, (0, 0), 1.4), r)
-    c = c + glare(c, r.scale, look)
-    return [Pic("all", r, bake.tone(c, look) * band(r), None, "near", quality=84), eyes("disposal_leave", c, r, look)]
+    raw = {n: Raw("disposal_leave", n) for n in ("all", "door", "lamp", "cone", "eye")}
+
+    def corridor(r: Raw) -> np.ndarray:                            # 문밖의 복도. 끝의 벽과 바닥이 만나는 줄이 있어야 요원이 땅을 딛는다
+        _, y = r.grid()
+        v = 0.62 + 0.34 * ramp(y, 206.0, 366.0)
+        v = np.where(y > 367.0, 0.70 - 0.24 * ramp(y, 367.0, 402.0), v)
+        return (rgb(0.30, 0.355, 0.44) * v[..., None]).astype(np.float32)
+
+    base, door, lamp = raw["all"], raw["door"], raw["lamp"]
+    dark = base.c * base.al
+    pics = [Pic("all", base, bake.tone(dark, look), None, "near", quality=80)]
+    sun = door.c * door.al
+    sun = sun + glare(sun + corridor(door) * (1.0 - door.al), door.scale, look)
+    pics.append(Pic("door", door, over_light(sun, base.onto(door, dark), look), None, "near", "light", 82, on=[[0.0, 1.0], [0.44, 1.0], [0.70, 0.52], [0.93, 0.0]]))
+    under = dark + soft_onto(door, sun, lamp)
+    top = lamp.c * lamp.al + 0.8 * soft_onto(raw["cone"], cv2.GaussianBlur(raw["cone"].c, (0, 0), 1.4), lamp)
+    top = top + glare(top, lamp.scale, look)
+    pics.append(Pic("lamp", lamp, over_light(top, under, look), None, "near", "light", 82,
+        on=[[0.0, 1.0], [0.10, 1.0], [0.12, 0.30], [0.15, 0.92], [0.24, 0.92], [0.26, 0.12], [0.29, 0.62], [0.34, 0.0]]))
+    shots = []
+    for i in range(GONE + 1):
+        r = Raw("disposal_leave", f"w{i:02d}")
+        x, y = r.grid()
+        c = r.c * r.al + corridor(r) * (1.0 - r.al)
+        al = (ramp(x, 210.0, 213.0) * ramp(320.0 - x, 0.0, 3.0) * ramp(y, 204.0, 207.0) * ramp(402.0 - y, 0.0, 3.0))[..., None].astype(np.float32)
+        shots.append(Pic("", r, bake.tone(c, look) * al, al, "near", quality=80))
+    pics.append(film("walk", shots, 8, [[0.0, 0.0], [0.06, 0.0], [1.0, float(GONE)]]))
+    glow = eyes("disposal_leave", under + top, lamp, look)
+    glow.more["on"] = [[0.0, 1.0], [0.34, 1.15], [0.93, 1.35]]
+    pics.append(glow)
+    return pics
 
 
 def beyond(r: Raw, look: dict) -> Pic:
@@ -444,7 +519,7 @@ def leave_lo() -> list[Pic]:
     c = near.c * near.al
     glow = eyes("end_leave_lo", c, near, look, 0.05, 1.2)
     glow.more["wave"] = [0.76, 0.24, 1.25, 0.0]
-    # 자막이 말하는 드라이브의 표시등. 스스로 빛나는 두 눈도 함께 찍히므로 호박색인 몫만 고른다
+    # 자막이 말하는 드라이브의 표시등. 스스로 빛나는 틈도 함께 찍히므로 호박색인 몫만 고른다
     led = Raw("end_leave_lo", "led")
     a = led.c * led.al
     a = a * np.clip((a[..., :1] - a[..., 2:]) / np.maximum(a[..., :1], 1e-4) * 1.6, 0.0, 1.0)
