@@ -142,6 +142,8 @@ var _players: Array[AudioStreamPlayer] = []
 var _next_idx: int = 0
 var _players2d: Array[AudioStreamPlayer2D] = []
 var _next_idx2d: int = 0
+var _slips: PackedInt64Array = []        # 재생기마다 지금 쥐고 있는 소리의 번호(play_at 이 돌려준 것)
+var _slip: int = 0
 # id → Array[AudioStream]. 길이 0이면 미등록(아직 파일 없음) · play() 호출 시 무시.
 var _streams: Dictionary = {}
 
@@ -161,6 +163,7 @@ func _ready() -> void:
 		p2.attenuation = SFX_2D_ATTENUATION
 		add_child(p2)
 		_players2d.append(p2)
+	_slips.resize(POOL2D_SIZE)
 	for id in KNOWN_SFX:
 		_register_sfx(id)
 	if not _old_asked():
@@ -242,20 +245,23 @@ func play(id: String, volume_offset_db: float = 0.0, pitch: float = 1.0, cue: St
 
 # 위치 기반 재생. world_pos에 음원을 두고 Player.AudioListener2D 기준 거리 감쇠 + 좌우 팬.
 # 그 외 규약은 play()와 동일 · 미등록 id no-op, 볼륨 0이어도 자막 위해 play + emit.
-func play_at(id: String, world_pos: Vector2, volume_offset_db: float = 0.0, pitch: float = 1.0, cue: String = "") -> void:
+# 낸 소리의 번호를 돌려준다. 그 번호로 hush 를 부르면 그 소리만 멎는다. 내지 않았거나 어두운 방이 가져간 소리는 0이다.
+func play_at(id: String, world_pos: Vector2, volume_offset_db: float = 0.0, pitch: float = 1.0, cue: String = "") -> int:
 	var like: Array = DayCues.STAND.get(id, [id, 0.0, 1.0])
 	if not _streams.has(like[0]):
-		return
+		return 0
 	var variants: Array = _streams[like[0]]
 	if variants.is_empty():
-		return
+		return 0
 	var stream: AudioStream = variants[(_dice.randi() if id in BY_PICTURE else randi()) % variants.size()]
 	if stream == null:
-		return
+		return 0
 	if tap.is_valid() and tap.call(id, world_pos, cue):
 		sfx_played.emit(id if cue == "" else cue)
-		return
+		return 0
 	var player: AudioStreamPlayer2D = _players2d[_next_idx2d]
+	_slip += 1
+	_slips[_next_idx2d] = _slip
 	_next_idx2d = (_next_idx2d + 1) % _players2d.size()
 	var one: Array = _dressed(id, cue, [stream, like[1], like[2]])
 	player.stream = one[0]
@@ -265,6 +271,14 @@ func play_at(id: String, world_pos: Vector2, volume_offset_db: float = 0.0, pitc
 	player.pitch_scale = pitch * float(one[2])   # 풀 재사용 · 매 재생 무조건 대입
 	player.play()
 	emit_signal("sfx_played", id if cue == "" else cue)
+	return _slip
+
+# play_at 이 돌려준 번호의 소리를 멎게 한다. 겨누기나 호출처럼 도중에 깨질 수 있는 예고는 깨지는 순간 소리도 멎어야 한다. 남아 있으면 아직 오는 줄 안다.
+# 그사이에 재생기를 다른 소리가 가져갔으면 아무 일도 없다.
+func hush(slip: int) -> void:
+	var i: int = _slips.find(slip) if slip > 0 else -1
+	if i >= 0:
+		_players2d[i].stop()
 
 func _target_db() -> float:
 	var v: float = clampf(GameState.sfx_volume, 0.0, 1.0)
