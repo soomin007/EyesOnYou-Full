@@ -311,10 +311,17 @@ func _within(r: AABB, lo: Vector3, hi: Vector3) -> bool:
 
 func _mark(m: Dictionary) -> void:
 	var who: String = str(m["sprite"])
-	if (who != "" and not _riding.has(who)) or int(m["plane"]) != Kit.F.WALL:
+	if who != "" and not _riding.has(who):
 		return
 	var at: Vector3 = m["at"]
 	var h: Vector2 = m["half"]
+	if int(m["plane"]) == Kit.F.TOP and int(m["kind"]) == Kit.K.HAZARD and at.z + h.y >= NEAR - 0.01:      # 바닥에 칠한 빗금은 칠한 판과 함께 앞 끝을 낸다
+		if _way(Vector3(at.x - h.x, at.y, at.z - h.y), Vector3(at.x + h.x, at.y + 1.0, at.z + h.y + 0.01), who) == "front":
+			m["at"] = at + Vector3(0.0, 0.0, out * 0.5)
+			m["half"] = h + Vector2(0.0, out * 0.5)
+		return
+	if int(m["plane"]) != Kit.F.WALL:
+		return
 	if _way(Vector3(at.x - h.x, at.y, at.z - 1.0), Vector3(at.x + h.x, at.y + 1.0, at.z), who) != "":
 		at.z += out
 		m["at"] = at

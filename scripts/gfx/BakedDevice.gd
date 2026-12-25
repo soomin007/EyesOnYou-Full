@@ -38,7 +38,8 @@ var _i: PackedInt32Array = PackedInt32Array()
 
 # 조각 하나를 at 에 놓는다. o 에 적을 수 있는 것
 #   flip 좌우를 뒤집는다, turn 도는 각도(라디안), grow 배율(Vector2), tint 입힐 색(칠한 차체, 결정), shine 결정을 훑는 반짝임의 때(0~1),
-#   own 제 등의 색(검정이면 꺼진 등), gain 제 등의 세기 배율, roof 이 높이(월드 y) 위는 그리지 않는다, fade 위와 아래의 짙기(Vector2), kind 종류
+#   own 제 등의 색(검정이면 꺼진 등), gain 제 등의 세기 배율, roof 이 높이(월드 y) 위는 그리지 않는다, fade 위와 아래의 짙기(Vector2), kind 종류,
+#   ahead 요원의 줄보다 앞에 있는 것처럼 그릴 깊이(px). 음수로 적으면 위아래로만 옮긴다(길을 막는 것처럼 판정과 좌우가 맞아야 하는 것)
 func part(id: String, at: Vector2 = Vector2.ZERO, o: Dictionary = {}) -> BakedDevice:
 	var e: Array = BakedDevices.PARTS[id]
 	_quad(e, at, Rect2(0.0, 0.0, 1.0, 1.0), Rect2(float(e[5]), float(e[6]), float(e[3]) / float(e[7]), float(e[4]) / float(e[7])), o)
@@ -122,20 +123,24 @@ static func _cuts(from: float, size: float, full: float, edge: float) -> Array:
 	return out
 
 # 둥글게 번지는 빛. 등 하나를 켜는 노드에 함께 넣으면 그리기 호출이 늘지 않는다.
-# o: pulse 천천히 밝아졌다 어두워지는 몫(0~1, 3초에 한 번), roof 이 높이(월드 y) 위는 그리지 않는다
+# o: pulse 천천히 밝아졌다 어두워지는 몫(0~1, 3초에 한 번), roof 이 높이(월드 y) 위는 그리지 않는다, ahead 는 part 와 같다
 func halo(at: Vector2, rx: float, ry: float, col: Color, power: float = 2.0, o: Dictionary = {}) -> BakedDevice:
-	var c: PackedFloat32Array = PackedFloat32Array([float(o.get("pulse", 0.0)), float(o.get("roof", -1000000.0)), 1.0, float(Kind.HALO)])
+	var c: PackedFloat32Array = PackedFloat32Array([float(o.get("pulse", 0.0)), float(o.get("roof", -1000000.0)), 1.0, _tag(Kind.HALO, o)])
 	var d: PackedFloat32Array = PackedFloat32Array([col.r * col.a, col.g * col.a, col.b * col.a, power])
 	_add([at + Vector2(-rx, -ry), at + Vector2(rx, -ry), at + Vector2(rx, ry), at + Vector2(-rx, ry)],
 		[Vector2(-1.0, -1.0), Vector2(1.0, -1.0), Vector2(1.0, 1.0), Vector2(-1.0, 1.0)], c, d)
 	return self
 
 # 둥글게 번지는 그늘
-func shade(at: Vector2, rx: float, ry: float, dark: float, power: float = 1.2) -> BakedDevice:
+func shade(at: Vector2, rx: float, ry: float, dark: float, power: float = 1.2, o: Dictionary = {}) -> BakedDevice:
 	halo(at, rx, ry, Color(dark, 0.0, 0.0), power)
 	for k in 4:
-		_c0[_c0.size() - 1 - k * 4] = float(Kind.SHADE)
+		_c0[_c0.size() - 1 - k * 4] = _tag(Kind.SHADE, o)
 	return self
+
+# 종류와 앞으로 내놓는 깊이를 숫자 하나에 담는다. 셰이더가 다시 나눈다.
+static func _tag(kind: int, o: Dictionary) -> float:
+	return float(kind) + float(o.get("ahead", 0.0)) * 0.001
 
 func _quad(e: Array, at: Vector2, src: Rect2, dst: Rect2, o: Dictionary) -> void:
 	var page: String = e[0]
@@ -167,7 +172,7 @@ func _quad(e: Array, at: Vector2, src: Rect2, dst: Rect2, o: Dictionary) -> void
 		col = (o.get("own", Color.WHITE) as Color).srgb_to_linear()
 		last = float(e[8]) * float(o.get("gain", 1.0))
 	_add(pts, [from, Vector2(to.x, from.y), to, Vector2(from.x, to.y)],
-		PackedFloat32Array([ax.x, ax.y, hand, float(kind)]), PackedFloat32Array([col.r, col.g, col.b, last]), o.get("fade", Vector2.ONE))
+		PackedFloat32Array([ax.x, ax.y, hand, _tag(kind, o)]), PackedFloat32Array([col.r, col.g, col.b, last]), o.get("fade", Vector2.ONE))
 
 func _add(pts: Array, uvs: Array, c: PackedFloat32Array, d: PackedFloat32Array, fade: Vector2 = Vector2.ONE) -> void:
 	var n: int = _v.size()

@@ -13,7 +13,8 @@ render_mode blend_premul_alpha;
 // 꼭짓점
 //   UV      = 그림 자리. 빛무리는 -1~1 의 자리
 //   CUSTOM0 = xy 그림의 x 축이 향하는 쪽(빛무리와 그늘은 x 천천히 밝아졌다 어두워지는 몫, y 잘리는 높이), z 뒤집혔으면 -1,
-//             w 종류: 0 물건, 1 등이 켜진 빛만, 2 빛무리, 3 색을 입히는 물건, 4 둥근 그늘, 5 위가 잘리는 물건, 6 VEIL 이 긋는 윤곽
+//             w 종류: 0 물건, 1 등이 켜진 빛만, 2 빛무리, 3 색을 입히는 물건, 4 둥근 그늘, 5 위가 잘리는 물건, 6 VEIL 이 긋는 윤곽.
+//               소수점 밑은 요원의 줄보다 앞으로 내놓는 깊이의 1000분의 1 이다(BakedDevice 의 ahead)
 //   CUSTOM1 = 종류 0 과 1 은 제 등의 색과 세기, 2 와 4 는 색과 몰린 정도, 3 은 입힐 색과 훑고 지나가는 반짝임의 때(0 이면 없음),
 //             5 는 제 등의 색과 잘리는 높이(월드 y). 감겨 올라가는 문은 이 높이보다 위를 그리지 않아 상자 속으로 들어가 보인다
 //   COLOR   = 위아래로 흐려질 때의 몫(알파를 미리 곱한 흰색)
@@ -26,6 +27,7 @@ uniform sampler2D tex_b : filter_linear_mipmap, repeat_disable;
 uniform sampler2D tex_c : filter_linear_mipmap, repeat_disable;
 uniform sampler2D grid : filter_linear, repeat_disable;       // 방의 빛. 세 층(주된 빛과 방향 x, 위쪽 둘레 빛과 방향 y, 아래쪽 둘레 빛과 채움빛)
 global uniform float lights_out;                             // 방의 불이 꺼진 정도(0~1). 제 등은 배터리로 켜져 있다
+global uniform float view_lift;                              // baked.gdshader 와 같은 값
 uniform vec3 room = vec3(80.0, 1.0, 1.0);                     // 칸의 크기(월드 px), 가로 칸 수, 세로 칸 수
 // 여기부터는 조각을 이어 붙인 큰 적(HulkRig)만 쓴다. 다른 장치에서는 모두 0 이다
 uniform vec3 back_light = vec3(0.0);                          // 뒤 위에서 오는 빛. 어두운 방에서도 덩어리의 가장자리가 배경에서 떨어진다
@@ -47,7 +49,7 @@ varying vec2 v_more;                                          // 빛무리의 �
 void vertex() {
 	v_uv = UV;
 	v_own = CUSTOM1;
-	v_kind = CUSTOM0.w;
+	v_kind = floor(CUSTOM0.w + 0.5);
 	v_more = CUSTOM0.xy;
 	v_mod = COLOR;
 	// 알파만 내린 modulate 도 함께 흐려지게 한다. 그대로 두면 빛만 남은 유령처럼 보인다
@@ -57,6 +59,15 @@ void vertex() {
 	vec2 ax = (MODEL_MATRIX * vec4(CUSTOM0.xy, 0.0, 0.0)).xy;
 	vec2 ay = (MODEL_MATRIX * vec4(vec2(-CUSTOM0.y, CUSTOM0.x) * CUSTOM0.z, 0.0, 0.0)).xy;
 	v_turn = vec4(ax / max(length(ax), 0.0001), ay / max(length(ay), 0.0001));
+	// 그림을 그 깊이에 있는 것처럼 옮긴다. 구운 방의 바닥은 요원의 줄보다 앞까지 나와 있으므로, 길을 막고 선 것과 밟는 것도 그만큼 나와야 바닥에 놓여 보인다.
+	// 음수면 위아래로만 옮긴다. 옆으로는 판정과 어긋나면 안 되는 것이 쓴다. 빛과 잘리는 높이는 옮기기 전의 자리(v_w)로 셈한다
+	float ahead = (CUSTOM0.w - v_kind) * 1000.0;
+	if (abs(ahead) > 0.01) {
+		vec2 eye = (inverse(SCREEN_MATRIX * CANVAS_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xy - vec2(0.0, 190.0 + view_lift);
+		vec2 off = (v_w - eye) * (abs(ahead) / (1300.0 - abs(ahead)));
+		if (ahead < 0.0) off.x = 0.0;
+		VERTEX += (inverse(MODEL_MATRIX) * vec4(off, 0.0, 0.0)).xy;
+	}
 }
 
 vec3 to_linear(vec3 c) {

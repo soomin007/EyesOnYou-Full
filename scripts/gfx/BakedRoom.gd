@@ -225,10 +225,12 @@ func _over(box: Rect2, half: bool, z: int) -> Array[Node2D]:
 # 발이 at 에 있는 몸이 뚫고 지나는 발판의 번호. 없으면 -1 이다.
 func _deck_at(at: Vector2) -> int:
 	for i in _decks.size():
-		var d: Rect2 = _decks[i]
-		if at.y > d.position.y + 2.0 and at.y - 58.0 < d.end.y + 4.0 and at.x > d.position.x - 14.0 and at.x < d.end.x + 14.0:
+		if _through(at, _decks[i]):
 			return i
 	return -1
+
+func _through(at: Vector2, d: Rect2) -> bool:
+	return at.y > d.position.y + 2.0 and at.y - 58.0 < d.end.y + 4.0 and at.x > d.position.x - 14.0 and at.x < d.end.x + 14.0
 
 # 뚫고 지나는 발판의 앞쪽을 몸(요원은 z 2) 위에 놓고, 다 지나간 것은 거둔다.
 func _pierce(now: Array[int]) -> void:
@@ -243,6 +245,18 @@ func _pierce(now: Array[int]) -> void:
 		for n in _lips[i]:
 			(n as Node2D).visible = true
 	_pierced = now
+
+# 움직이는 발판과 줄에 매달려 내려오는 발판은 그림이 하나뿐이라, 요원이 뚫고 지나는 동안에만 그 그림을 통째로 요원의 앞에 놓는다.
+# 위에 탄 동안에는 발이 윗면을 덮어야 하므로 제자리로 돌린다.
+func _pierce_moving() -> void:
+	var me: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+	if me == null:
+		return
+	var foot: Vector2 = me.global_position + Vector2(0.0, _half(me).y)
+	for e in get_tree().get_nodes_in_group("deck_art"):
+		var art: Node2D = e as Node2D
+		var half: Vector2 = art.get_meta("deck")
+		art.z_index = 3 if _through(foot, Rect2(art.global_position - half, half * 2.0)) else 0
 
 # 발판을 모두 한 번 더 그려 z 에 놓는다. 발판 뒤에 떠 있어야 하는 큰 몸(SENTINEL)을 이보다 낮은 z 에 두면, 몸은 발판 뒤로 지나가고 요원은 발판 위에
 # 선다. 앞으로 나온 발판이 없는 방이면 거짓을 돌려준다.
@@ -376,6 +390,8 @@ func mover(host: Node2D) -> Node2D:
 		var m: MeshInstance2D = _part(s[0], 0 if z == ON_HOST else z)
 		m.z_as_relative = z == ON_HOST
 		n.add_child(m)
+	n.set_meta("deck", _half(host))                 # 요원이 밑에서 뚫고 지나는 동안에는 이 그림을 요원의 앞에 놓는다(_pierce_moving)
+	n.add_to_group("deck_art")
 	host.add_child(n)
 	_hosts.append(host)
 	return n
@@ -428,6 +444,7 @@ func _cast() -> void:
 				var deep: float = -4.0 - back if back > 0.0 else 4.0 - (float(aside) if aside != null else 0.0)
 				out.append(Vector4(n.global_position.x, maxf(gap, 0.0), h.x, 30.0 if g == "moving_platform" else deep))
 	_pierce(through)
+	_pierce_moving()
 	var many: int = out.size()
 	out.resize(SEATS)
 	for m in _floor:
