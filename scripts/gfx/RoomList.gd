@@ -96,7 +96,7 @@ const FILES: Dictionary = {
 	"rooms/warehouse_1": [2096966, "fc814763"],
 	"rooms/warehouse_2": [1370146, "2ea3cfb7"],
 	"rooms/watchtower_0": [2429840, "d07a8eb6"],
-	"story/disposal_conceal": [144734, "9fab2e28"],
+	"story/disposal_conceal": [151840, "5a6c2961"],
 	"story/disposal_destroy": [346866, "2ed756a2"],
 	"story/disposal_extract": [311512, "d64faee5"],
 	"story/disposal_leave": [69890, "80858792"],
