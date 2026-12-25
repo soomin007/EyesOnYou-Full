@@ -87,7 +87,8 @@ void fragment() {
 	float along = rope ? abs(fract(v_st.y * 0.5) * 2.0 - 1.0)            // 거울처럼 뒤집어 이어 붙여 이은 자리가 없다
 			: v_st.y < 0.12 && v_say.w < 0.5 ? 0.12 + 0.26 * abs(fract((0.12 - v_st.y) / 0.52 + 0.5) * 2.0 - 1.0) : v_st.y;
 	vec2 uv = mix(v_seat.xy, v_seat.zw, vec2(v_st.x, clamp(along, 0.002, 0.998)));
-	vec4 l = texture(sheet, uv, 2.2 * v_st.w) * (v_say.w > 2.5 ? smoothstep(0.0, v_say.w > 3.5 ? 0.45 : 0.15, v_st.y) : 1.0);      // 앞에 걸친 천의 윗단은 목의 주름에 스며든다
+	// 늘 조금 흐리게 읽는다. 올 하나하나보다 주름이 먼저 보여야 옆의 그림들과 한 그림체로 읽힌다
+	vec4 l = texture(sheet, uv, 0.4 + 1.8 * v_st.w) * (v_say.w > 2.5 ? smoothstep(0.0, v_say.w > 3.5 ? 0.45 : 0.15, v_st.y) : 1.0);      // 앞에 걸친 천의 윗단은 목의 주름에 스며든다
 	vec3 c = cloth(l) * (vec3(v_say.x) + v_fx * 0.10) + TONE * l.r * v_say.y + mix(TONE, vec3(1.0, 0.88, 1.0), 0.25) * l.r * swept(v_w);
 	float a = l.a;
 	if (v_say.w > 1.5 && v_say.w < 2.5) {                                  // 꺼진 두건의 텅 빈 얼굴

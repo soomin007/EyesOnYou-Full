@@ -851,6 +851,7 @@ func _film(id: String, rows: Array, cols: int, cell: Vector2i, zoom: float) -> v
 # 지금의 VEIL 과 버려진 옛 VEIL 의 얼굴을 나란히 세운다. 한 핏줄로 보이는지, 작은 칸에서도 읽히는지 본다.
 # 가운데 줄은 옛 VEIL 이 윤곽에서 드러나고, 말하고, 눈을 감았다 뜨는 차례다.
 func _film_faces(id: String) -> void:
+	GameState.veil_degraded = false              # 앞에 찍은 막 5의 방이 VEIL 의 한쪽 눈을 흐려 놓았을 수 있다
 	var n := Control.new()
 	n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var wall := ColorRect.new()

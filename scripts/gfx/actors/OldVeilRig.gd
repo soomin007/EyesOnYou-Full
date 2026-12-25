@@ -143,7 +143,7 @@ func advance(delta: float) -> void:
 		SOLID:
 			burn = 1.15
 			ring = 1.0
-			squint = 0.40 if bool(host.get(&"_gaze_on")) else 0.0
+			squint = 0.40 if host.get(&"_gaze_on") == true else 0.0
 		FLEE:
 			pic = 0.62
 			burn = 0.85
