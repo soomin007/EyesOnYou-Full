@@ -33,6 +33,8 @@ const JOBS: Array = [
 	"film_rival_nodes", "film_rival_core", "tutorial_double", "tutorial_double_pad", "kit", "skillart", "skillart_survival", "film_skillart",
 	"pause_settings", "pause_tree", "pause_map",
 ]
+# 그림체를 재는 사진(tools/style_check.py). 화면 사진이 아니라서 위의 목록에 넣지 않고, 이름을 콕 짚어 부를 때만 찍는다.
+const STYLE_JOB: String = "style_family"
 
 var _out: String = "user://ui_shots"
 var _out_of_page: Array = []      # 화면 밖으로 나간 판. [나간 거리, 자리]
@@ -64,6 +66,8 @@ func _run() -> void:
 		si = int(shard[0])
 		sn = maxi(1, int(shard[1]))
 	var picked: Array = []
+	if only.has(STYLE_JOB):
+		picked.append(STYLE_JOB)
 	for id in JOBS:
 		if only.size() == 0 or only.has(str(id)):
 			picked.append(id)
@@ -598,6 +602,100 @@ func _hide_layers(stage: Node) -> void:
 	for c in stage.get_children():
 		if c is CanvasLayer:
 			(c as CanvasLayer).visible = false
+
+# 그림체 재기. 물건마다 제자리에 세워 두고 있는 사진(_a)과 없는 사진(_b)을 같은 자리에서 실제 크기로 찍는다.
+# 두 장의 차이가 그 물건의 윤곽이다. 숫자는 tools/style_check.py 가 낸다.
+func _style_family() -> void:
+	# 사람과 기계. 보스전 방 한가운데 바닥에 하나씩 세운다.
+	var s := _stage("route_lab", 8)
+	await _frames(20)
+	_protect()
+	_hide_layers(s)
+	_remove_enemies()
+	await _frames(4)
+	var gy: float = float(s.get("GROUND_Y"))
+	var at := Vector2(1290.0, gy)
+	var p := _player()
+	p.global_position = at
+	await _frames(20)
+	await _style_pair("agent", p, at + Vector2(0.0, -40.0))
+	p.visible = false
+	for one in [[0, "guard"], [1, "sniper"], [2, "drone"], [3, "bomber"], [4, "shield"], [5, "jammer"], [6, "caller"], [7, "grenadier"]]:
+		var spec: Array = one
+		var air: bool = int(spec[0]) == 2
+		var e: Node2D = s.call("_spawn_enemy", int(spec[0]), at + Vector2(0.0, -70.0 if air else -4.0), -1, -1) as Node2D
+		e.set("harmless", true)
+		await _frames(14)
+		e.process_mode = Node.PROCESS_MODE_DISABLED
+		# 전파 방해기는 둘레의 화면까지 물들이므로 몸만 껐다 켜서 잰다
+		var body: Node2D = _rig_of(e) if str(spec[1]) == "jammer" else e
+		await _style_pair(str(spec[1]), body, e.global_position + Vector2(0.0, 0.0 if air else -40.0))
+		e.queue_free()
+		await _frames(2)
+	await _clean(s)
+	# 보스는 제 방에서 뜬 채로.
+	s = _stage("route_lab", 8)
+	await _frames(30)
+	_protect()
+	_hide_layers(s)
+	var sd: Node = s.get("sentinel_director")
+	sd.set("_boss_intro_skip", true)
+	var b: Node2D = sd.get("boss") as Node2D
+	b.set("intro_hold", false)
+	_player().global_position = Vector2(1290.0, gy)
+	_player().visible = false
+	b.global_position = Vector2(1290.0, gy - 330.0)
+	await _frames(24)
+	b.process_mode = Node.PROCESS_MODE_DISABLED
+	await _style_pair("sentinel", b, b.global_position + Vector2(0.0, -10.0))
+	await _clean(s)
+	# 방마다 서 있는 장치. 무리의 이름으로 찾는다.
+	for one in [["route_subway", 1, "train_hazard", "train"], ["route_pump_station", 0, "discharge_jet", "discharge_jet"], ["route_warehouse", 0, "conveyor_belt", "conveyor"],
+			["route_gauntlet", 0, "bullet_trap", "turret"], ["route_watchtower", 0, "searchlight", "searchlight"], ["route_freight_lift", 0, "moving_platform", "lift"]]:
+		var spec: Array = one
+		s = _stage(str(spec[0]), 5, int(spec[1]))
+		await _frames(30)
+		_protect()
+		_hide_layers(s)
+		_remove_enemies()
+		_player().visible = false
+		await _frames(4)
+		var n: Node2D = get_tree().get_first_node_in_group(str(spec[2])) as Node2D
+		if n != null:
+			var who: Node2D = n
+			var look: Vector2 = n.global_position + Vector2(0.0, -60.0)
+			match str(spec[3]):               # 빛이나 김이 아니라 실물이 찍히게 한다
+				"train":
+					n.set("_train_x", 1500.0)
+					n.call("_show_car")
+					who = n.get("_car") as Node2D
+					look = who.global_position + Vector2(0.0, -65.0)
+				"searchlight":
+					who = n.get("_kit") as Node2D
+					look = n.global_position
+				"conveyor":
+					look = Vector2((float(n.get("x1")) + float(n.get("x2"))) * 0.5, float(n.get("ground_y")))
+			await _style_pair(str(spec[3]), who, look)
+		await _clean(s)
+
+func _rig_of(e: Node) -> Node2D:
+	for c in e.find_children("*", "Node2D", true, false):
+		if c is ActorRig:
+			return c as Node2D
+	return e as Node2D
+
+func _style_pair(name_: String, who: Node2D, look: Vector2) -> void:
+	var cam := _zoom_cam(look, 1.0)
+	get_tree().paused = true
+	await _frames(3)
+	await _save("style_%s_a" % name_)
+	who.visible = false
+	await _frames(3)
+	await _save("style_%s_b" % name_)
+	who.visible = true
+	get_tree().paused = false
+	cam.queue_free()
+	await _frames(1)
 
 # 움직임을 한 장에 이어 붙인다. rows 의 한 줄은 [대상 또는 대상을 만드는 함수, 표본 수, 표본 사이 프레임, 매 프레임 할 일(프레임 번호)].
 # 대상이 사라지면(처치) 마지막 자리를 계속 찍는다. 그 자리에 남는 쓰러짐까지 보려는 것이다.
@@ -1528,6 +1626,8 @@ func _job(id: String) -> void:
 			await _save(id)
 			cam.queue_free()
 			await _clean(s)
+		"style_family":
+			await _style_family()
 		"lineup_marks":
 			# 왼쪽부터 황금 개체 둘, 다른 적의 모습을 쓴 적 둘(방패병이 정찰병으로, 정찰병이 호출병으로), 막 맞은 적 셋이다.
 			var s := _stage("route_back_alley", 1)

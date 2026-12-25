@@ -4,13 +4,13 @@
 
 #include "res://tools/bake/human_parts.gdshaderinc"
 
-const vec3 CLOAK = vec3(0.775, 0.552, 0.150);
-const vec3 CLOAK_DEEP = vec3(0.545, 0.378, 0.110);
-const vec3 PANTS = vec3(0.735, 0.582, 0.325);
-const vec3 BLACK = vec3(0.225, 0.205, 0.200);
+const vec3 CLOAK = vec3(0.550, 0.455, 0.262);
+const vec3 CLOAK_DEEP = vec3(0.368, 0.300, 0.180);
+const vec3 PANTS = vec3(0.320, 0.306, 0.290);
+const vec3 BLACK = vec3(0.172, 0.168, 0.172);
 const vec3 STEEL = vec3(0.490, 0.490, 0.520);
 const vec3 GRAPHITE = vec3(0.315, 0.315, 0.340);
-const vec3 WRAP = vec3(0.780, 0.715, 0.545);
+const vec3 WRAP = vec3(0.600, 0.555, 0.450);
 const vec3 EYE = vec3(1.0, 0.440, 0.260);
 
 // 해진 끝단. 뾰족한 자락마다 길이가 다르다. 결과는 0(파인 곳)에서 1(가장 긴 자락).

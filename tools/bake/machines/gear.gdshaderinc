@@ -6,7 +6,7 @@
 
 #include "res://tools/bake/machine_parts.gdshaderinc"
 
-const vec3 AMBER = vec3(0.500, 0.262, 0.140);       // 포탑의 칠. 위험의 주황을 눌러 썼다
+const vec3 AMBER = vec3(0.400, 0.258, 0.175);       // 포탑의 칠. 위험의 주황을 눌러 썼다
 const vec3 GUN = vec3(0.250, 0.250, 0.272);
 const vec3 STEEL = vec3(0.560, 0.570, 0.600);
 const vec3 GREY = vec3(0.330, 0.355, 0.405);        // 등과 레일의 칠
