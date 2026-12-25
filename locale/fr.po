@@ -1669,12 +1669,12 @@ msgstr "Dissimulation"
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
 #: RouteData.gd:140
 msgid "불이 꺼져 있습니다. 자폭병들이 총소리를 듣고 달려오니, 쏠 자리를 잘 고르십시오."
-msgstr ""
+msgstr "Les lumières sont éteintes. Les robots-bombes accourent aux tirs, choisissez bien d'où tirer."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
 #: RouteData.gd:141
 msgid "불이 꺼져 있어요. 자폭병들이 총소리를 듣고 달려오니, 쏠 자리를 잘 고르세요."
-msgstr ""
+msgstr "C'est éteint. Les robots-bombes rappliquent au moindre tir, alors choisissez bien d'où vous tirez."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
 #: RouteData.gd:142
@@ -2134,7 +2134,7 @@ msgstr "Relais radio"
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
 #: RouteData.gd:389
 msgid "시설의 통신을 중계하는 안테나 구역. 안쪽 송신기실은 불이 꺼져 있다."
-msgstr ""
+msgstr "Un secteur d'antennes relais du site. La salle de l'émetteur, au centre, est plongée dans le noir."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
 #: RouteData.gd:398
@@ -5460,57 +5460,57 @@ msgstr "VEIL coupe les lumières"
 
 #: night/NightBlasts.gd:132
 msgid "방패에 맞는 소리도 큽니다. 자폭병이 듣고 그리로 달려갑니다."
-msgstr ""
+msgstr "Toucher un bouclier fait du bruit aussi. Un robot-bombe l'entendra et foncera là-bas."
 
 #: night/NightBlasts.gd:187
 msgid "자폭병이 요원 쪽으로 달려옵니다. 붉은 표시 밖으로 나가십시오."
-msgstr ""
+msgstr "Un robot-bombe fonce sur vous. Sortez de la marque rouge."
 
 #: night/NightBlasts.gd:190
 msgid "자폭병은 소리가 난 곳으로 달려가 터집니다. 거기 누가 있든 가리지 않습니다."
-msgstr ""
+msgstr "Les robots-bombes foncent vers le bruit et explosent. Peu leur importe qui s'y trouve."
 
 #: night/NightBreaker.gd:163
 msgid "문 앞의 경비들은 자리를 지킵니다. 멀리서 한 발 쏘면 소리를 살피러 나옵니다."
-msgstr ""
+msgstr "Les gardes à la porte ne bougeront pas. Tirez une fois de loin et ils viendront vérifier."
 
 #: night/NightBreaker.gd:165
 msgid "경비가 차단기를 살피러 옵니다. 지나가게 두고 뒤에서 쏘십시오. 조준은 제가 맡겠습니다."
-msgstr ""
+msgstr "Un garde vient vérifier le disjoncteur. Laissez-le passer et tirez dans son dos. Je vise pour vous."
 
 #. 불 꺼진 송신기실에서, VEIL의 눈을 가리는 방해 장치를 두고 VEIL이 요원에게 하는 짧은 무전. 장치가 서 있는 동안에는 그 둘레의 경비가 VEIL에게도 안 보이고, 부수면 드러난다. 싸움 중에 나오므로 짧게
-#: night/NightJam.gd:76
+#: night/NightJam.gd:77
 msgid "저 장치 둘레의 경비는 저도 못 봅니다. 장치를 부수면 보입니다."
-msgstr ""
+msgstr "Je ne vois pas non plus les gardes autour de cet appareil. Détruisez-le et je les verrai."
 
 #. 불 꺼진 송신기실에서, VEIL의 눈을 가리는 방해 장치를 두고 VEIL이 요원에게 하는 짧은 무전. 장치가 서 있는 동안에는 그 둘레의 경비가 VEIL에게도 안 보이고, 부수면 드러난다. 싸움 중에 나오므로 짧게
-#: night/NightJam.gd:142
+#: night/NightJam.gd:146
 msgid "다시 연결됐습니다. 지금 쏘면 경비를 셋까지 한꺼번에 맞힙니다."
-msgstr ""
+msgstr "Liaison rétablie. Un tir maintenant touchera jusqu'à trois gardes."
 
 #: night/NightRadio.gd:39
 msgid "차단기를 내려서 불은 켜지지 않습니다. 대신 경비가 더 옵니다. 그 자리를 벗어나십시오."
-msgstr ""
+msgstr "Disjoncteur abaissé, la lumière ne reviendra pas. Mais d'autres gardes arrivent. Quittez cet endroit."
 
 #. 불 꺼진 정비 갱도에서, 눈을 잃고 소리만 듣는 VEIL이 요원에게 하는 짧은 무전. 불빛은 적이 켠 수색등이고 천장의 레일을 따라 움직인다. 요원은 그 빛의 바로 뒤를 따라간다. 싸움 중에 나오므로 짧게
 #: night/NightRail.gd:272
 msgid "수색등 켜지는 소리입니다. 누가 우리 위치를 알렸습니다. 불빛 바로 뒤를 따라가십시오."
-msgstr ""
+msgstr "Un projecteur s'allume. Quelqu'un a signalé notre position. Restez juste derrière le faisceau."
 
 #. 불 꺼진 정비 갱도에서, 눈을 잃고 소리만 듣는 VEIL이 요원에게 하는 짧은 무전. 불빛은 적이 켠 수색등이고 천장의 레일을 따라 움직인다. 요원은 그 빛의 바로 뒤를 따라간다. 싸움 중에 나오므로 짧게
 #: night/NightRail.gd:381
 msgid "불빛이 요원을 쫓고 있습니다. 대시로 벗어나십시오."
-msgstr ""
+msgstr "Le faisceau vous suit. Dégagez-vous d'une ruée."
 
 #. 불 꺼진 정비 갱도에서, 눈을 잃고 소리만 듣는 VEIL이 요원에게 하는 짧은 무전. 불빛은 적이 켠 수색등이고 천장의 레일을 따라 움직인다. 요원은 그 빛의 바로 뒤를 따라간다. 싸움 중에 나오므로 짧게
 #: night/NightRail.gd:577
 msgid "불빛이 곧 되돌아옵니다. 파란 띠가 있는 칸에서 아래 키를 누르고 숨거나, 대시로 뚫고 나가십시오."
-msgstr ""
+msgstr "Le faisceau revient. Cachez-vous dans une niche à bande bleue avec la touche Bas, ou traversez d'une ruée."
 
 #. 불 꺼진 정비 갱도에서, 눈을 잃고 소리만 듣는 VEIL이 요원에게 하는 짧은 무전. 불빛은 적이 켠 수색등이고 천장의 레일을 따라 움직인다. 요원은 그 빛의 바로 뒤를 따라간다. 싸움 중에 나오므로 짧게
 #: night/NightRail.gd:579
 msgid "등 뒤에서 발소리가 다가옵니다. 출구에서 신호음을 울리겠습니다. 신호음 쪽으로 가십시오."
-msgstr ""
+msgstr "Des pas se rapprochent derrière vous. Je ferai sonner un signal à la sortie. Suivez-le."
 
 #. 불 꺼진 옛 배수로에서, 천장의 창살로 떨어지는 굵은 빛줄기를 두고 VEIL이 하는 짧은 무전. 그 빛은 총으로 끌 수 없고, 대시로 빠르게 가로지르면 경비가 알아채지 못한다
 #: night/NightShafts.gd:203
@@ -5625,7 +5625,7 @@ msgstr "Il y a un brouilleur devant. Si vous approchez, vous me perdez. Cassez-l
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:24
 msgid "저 장치 둘레의 경비는 저도 못 봐요. 장치를 부수면 보입니다."
-msgstr ""
+msgstr "Les gardes autour de cet appareil, je ne les vois pas non plus. Cassez-le et je les verrai."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:25
@@ -5635,7 +5635,7 @@ msgstr "On est reconnectés. J'y vois."
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:26
 msgid "다시 연결됐어요. 지금 쏘면 경비를 셋까지 한꺼번에 맞힙니다."
-msgstr ""
+msgstr "On est reconnectés. Un tir maintenant, et ça touche jusqu'à trois gardes."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:27
@@ -5665,22 +5665,22 @@ msgstr "Tirez sur ce contour vide et les gardes cachés vont accourir au bruit. 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:32
 msgid "수색등 켜지는 소리예요. 누가 우리 위치를 알렸습니다. 불빛 바로 뒤를 따라가세요."
-msgstr ""
+msgstr "Ça, c'est un projecteur qui s'allume. Quelqu'un nous a signalés. Collez au faisceau, par derrière."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:33
 msgid "불빛이 곧 되돌아와요. 파란 띠가 있는 칸에서 아래 키를 누르고 숨거나, 대시로 뚫고 나가세요."
-msgstr ""
+msgstr "Le faisceau revient vite. Niche à bande bleue et touche Bas pour vous cacher, ou une ruée à travers."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:34
 msgid "불빛이 요원을 쫓고 있어요. 대시로 벗어나세요."
-msgstr ""
+msgstr "Vous avez le faisceau sur vous. Une ruée, et filez."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:35
 msgid "등 뒤에서 발소리가 다가옵니다. 출구에서 신호음을 울릴게요. 신호음 쪽으로 가세요."
-msgstr ""
+msgstr "Des pas arrivent derrière vous. Je vais faire biper la sortie. Allez vers le son."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:36
@@ -5690,32 +5690,32 @@ msgstr "La porte, je m'en charge. Pendant qu'elle s'ouvre, surveillez autour de 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:38
 msgid "자폭병은 소리가 난 곳으로 달려가 터져요. 거기 누가 있든 가리지 않습니다."
-msgstr ""
+msgstr "Les robots-bombes courent au bruit et sautent. Qui est là, ils s'en moquent."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:39
 msgid "자폭병이 요원 쪽으로 달려와요. 붉은 표시 밖으로 나가세요."
-msgstr ""
+msgstr "Il y a un robot-bombe qui vous fonce dessus. Sortez du rouge."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:40
 msgid "방패에 맞는 소리도 커요. 자폭병이 듣고 그리로 달려갑니다."
-msgstr ""
+msgstr "Un coup dans le bouclier, ça s'entend aussi. Le robot-bombe l'entend et il y court."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:42
 msgid "경비가 차단기를 살피러 와요. 지나가게 두고 뒤에서 쏘세요. 조준은 제가 맡겠습니다."
-msgstr ""
+msgstr "Un garde vient voir le disjoncteur. Laissez-le passer, puis tirez dans le dos. Je m'occupe de viser."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:43
 msgid "문 앞의 경비들은 자리를 지켜요. 멀리서 한 발 쏘면 소리를 살피러 나옵니다."
-msgstr ""
+msgstr "Les gardes à la porte ne bougent pas. Un tir de loin et ils viennent voir."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:44
 msgid "차단기를 내려서 불은 안 켜져요. 대신 경비가 더 옵니다. 그 자리를 벗어나세요."
-msgstr ""
+msgstr "Avec le disjoncteur abaissé, plus de lumière. Par contre, d'autres gardes arrivent. Ne restez pas là."
 
 #. 설정의 접근성 탭
 #: settings/SettingsAccessTab.gd:23
@@ -6760,18 +6760,3 @@ msgstr "Récompense"
 #: ui/PausePage.gd:82
 msgid "손전등, 길게 누르면 폭발물"
 msgstr "Lampe, maintenir : explosif"
-
-#~ msgid "안이 어둡고 위에서 포탑이 쏩니다. 병동에 포탑이 왜 있는지는 모르겠습니다."
-#~ msgstr "Il fait sombre et des tourelles tirent d'en haut. J'ignore ce que des tourelles font dans un hôpital."
-
-#~ msgid "안이 어둡고 위에서 포탑이 쏴요. 병동에 포탑이 왜 필요했을까요."
-#~ msgstr "Il fait sombre et des tourelles tirent d'en haut. Dans un hôpital. On se demande bien pour quoi faire."
-
-#~ msgid "시설의 통신을 중계하는 안테나 구역. 지금도 쉬지 않고 송신한다."
-#~ msgstr "Le champ d'antennes qui relaie les communications du site. Aujourd'hui encore, il émet sans interruption."
-
-#~ msgid "이 방에는 방해 장치도 따로 있습니다. 그건 부수면 표시가 돌아옵니다."
-#~ msgstr "Il y a aussi un brouilleur dans cette salle. Si vous le détruisez, mes marqueurs reviendront."
-
-#~ msgid "수색등이 켜졌습니다. 누가 우리 위치를 알렸습니다. 불빛이 오면 파란 띠가 있는 대피 칸에 숨으십시오."
-#~ msgstr "Les projecteurs s'allument. Quelqu'un a donné notre position. Quand la lumière approche, cachez-vous dans une niche à bande bleue."
