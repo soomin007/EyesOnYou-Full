@@ -24,7 +24,7 @@ const FILL: float = 0.018
 const GLARE: Dictionary = {"link": 0.22, "barrier": 0.07}
 # 빛나는 자리의 바탕을 이만큼 어둡게 구운 판. 켜진 빛은 셰이더가 되돌려 곱한다. 코드가 등을 끄는 판만 적는다.
 # 바탕이 희면 꺼진 유리의 둘레에서 흰색과 몸의 색이 섞여, 등이 꺼졌는데도 흰 점선이 둘린다
-const DIM: Dictionary = {"link": 0.06}
+const DIM: Dictionary = {"link": 0.06, "crane": 0.06, "ring": 0.06}
 
 static var _mats: Dictionary = {}          # 판 이름 -> 재질. 방이 바뀌면 비운다. 쓰지 않는 판의 그림이 그래픽 메모리에 남지 않는다
 static var _grid: ImageTexture = null

@@ -62,6 +62,7 @@ func hulk(what: String, broken: int, at_: Vector3) -> void:
 const Link: GDScript = preload("res://tools/bake/Link.gd")
 const Barrier: GDScript = preload("res://tools/bake/Barrier.gd")
 const Crane: GDScript = preload("res://tools/bake/Crane.gd")
+const Ring: GDScript = preload("res://tools/bake/Ring.gd")
 
 # 접속함, 기둥, 케이블, 매달린 포탑. 무엇을 찍을지도 Link.rows 가 적는다
 func link(what: String, args: Array) -> void:
@@ -71,9 +72,13 @@ func link(what: String, args: Array) -> void:
 func barrier(what: String, args: Array) -> void:
 	Barrier.new(k).callv(what, args)
 
-# 중앙 배선실의 천장에 달린 정비 팔과 배선 고리
+# 중앙 배선실의 천장에 달린 정비 팔
 func crane(what: String, args: Array) -> void:
 	Crane.new(k).callv(what, args)
+
+# 그 방의 배선 고리와 갈라진 토막
+func ring(what: String, args: Array) -> void:
+	Ring.new(k).callv(what, args)
 
 # ── 자주 쓰는 조각 ─────────────────────────────────────────
 
@@ -2287,4 +2292,5 @@ static func sheet() -> Array:
 	out.append_array(Link.rows())
 	out.append_array(Barrier.rows())
 	out.append_array(Crane.rows())
+	out.append_array(Ring.rows())
 	return out

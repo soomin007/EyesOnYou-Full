@@ -23,7 +23,7 @@ const FLAT: float = 0.92                  # 앞뒤는 옆보다 조금 납작하
 # 오른쪽은 꺼진 눈의 위로 무겁게 처졌고 자락이 더 길다
 const EDGE_L: Array[Vector2] = [Vector2(-2.0, -68.0), Vector2(14.0, -67.0), Vector2(31.0, -61.0), Vector2(47.0, -49.0), Vector2(60.0, -31.0), Vector2(68.0, -9.0), Vector2(71.0, 14.0), Vector2(71.0, 36.0), Vector2(68.0, 56.0), Vector2(62.0, 76.0), Vector2(55.0, 95.0), Vector2(50.0, 114.0), Vector2(51.0, 134.0), Vector2(55.0, 160.0)]
 const EDGE_R: Array[Vector2] = [Vector2(-2.0, -68.0), Vector2(9.0, -61.0), Vector2(22.0, -51.0), Vector2(37.0, -46.0), Vector2(52.0, -36.0), Vector2(63.0, -17.0), Vector2(68.0, 6.0), Vector2(70.0, 30.0), Vector2(67.0, 54.0), Vector2(61.0, 76.0), Vector2(55.0, 98.0), Vector2(53.0, 120.0), Vector2(57.0, 146.0), Vector2(64.0, 178.0), Vector2(70.0, 240.0)]
-const INSET: float = 8.0                  # 속의 테두리가 겉의 끝보다 안쪽으로 나온 만큼
+const INSET: float = 13.0                 # 속의 천이 겉의 끝보다 안쪽으로 가장 많이 나온 만큼. 자리마다 다르다(_peek)
 # 두 눈은 지금의 VEIL 과 같은 자리와 비례다(머리의 반지름이 88px 일 때)
 const GLOW_L := Vector3(-30.0, 4.0, 46.0)
 const GLOW_R := Vector3(30.0, 4.0, 46.0)
@@ -53,6 +53,8 @@ const RIDGES: Array[Array] = [
 const GAP: float = 1.36                   # 올 사이의 간격(px)
 const STEP: float = 4.2                   # 올 한 마디의 길이(px)
 
+var _run_l := PackedFloat32Array()        # 갈라진 끝을 따라 잰 거리(px)
+var _run_r := PackedFloat32Array()
 var solo: int = 0                         # 0 이 아니면 그 번호의 폭 하나만 짓는다(1 부터). 벌어지고 떨어진 폭이 밝은 데로 나왔을 때의 빛을 굽는다
 var _line_l := PackedVector2Array()
 var _line_r := PackedVector2Array()
@@ -67,6 +69,8 @@ func build(kit: RefCounted) -> void:
 	who = 0
 	_line_l = _round(EDGE_L)
 	_line_r = _round(EDGE_R)
+	_run_l = _lengths(_line_l)
+	_run_r = _lengths(_line_r)
 	for i in _count():
 		if solo == 0 or solo == i + 1:
 			_as("p%d" % i, _sew.bind(i))
@@ -116,21 +120,47 @@ static func _round(line: Array[Vector2]) -> PackedVector2Array:
 	out.append(line[n - 1])
 	return out
 
-# 갈라진 자리의 끝까지의 거리(px). 천이 있는 쪽이 양수다. side_ 는 -1 이 왼쪽이고 x 는 가운데에서 잰 거리다
-func _rim_far(x: float, y: float, side_: float) -> float:
+static func _lengths(line: PackedVector2Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array([0.0])
+	for i in range(1, line.size()):
+		out.append(out[i - 1] + line[i].distance_to(line[i - 1]))
+	return out
+
+# 갈라진 자리의 끝까지의 거리(px)와, 거기가 솔기에서부터 끝을 따라 얼마나 간 자리인가. 천이 있는 쪽이 양수다. side_ 는 -1 이 왼쪽이고 x 는 가운데에서 잰 거리다
+func _rim_near(x: float, y: float, side_: float) -> Vector2:
 	var line: PackedVector2Array = _line_l if side_ < 0.0 else _line_r
+	var runs: PackedFloat32Array = _run_l if side_ < 0.0 else _run_r
 	var best: float = 1e9
 	var at_ := Vector2(x, y)
 	var way: float = 1.0
+	var run_: float = 0.0
 	for i in line.size() - 1:
 		var a: Vector2 = line[i]
 		var d: Vector2 = line[i + 1] - a
 		var w: Vector2 = at_ - a
-		var near: float = (w - d * clampf(w.dot(d) / d.length_squared(), 0.0, 1.0)).length_squared()
+		var t: float = clampf(w.dot(d) / d.length_squared(), 0.0, 1.0)
+		var near: float = (w - d * t).length_squared()
 		if near < best:
 			best = near
 			way = signf(w.cross(d))
-	return sqrt(best) * way
+			run_ = lerpf(runs[i], runs[i + 1], t)
+	return Vector2(sqrt(best) * way, run_)
+
+func _rim_far(x: float, y: float, side_: float) -> float:
+	return _rim_near(x, y, side_).x
+
+# 속의 천이 겉의 끝보다 안쪽으로 나온 만큼(px). 구겨진 천이라 들쭉날쭉하고, 겉의 밑으로 아주 들어간 데도 있다.
+# 고르게 나오면 얼굴 자리의 둘레에 매끈한 테가 둘려 유리공으로 보인다
+static func _peek(run_: float, side_: float) -> float:
+	var w: float = run_ + 40.0 * side_
+	var slow: float = 0.5 + 0.5 * sin(w * 0.083 + 1.4 * sin(w * 0.031 + side_))
+	return INSET * (1.25 * slow - 0.35) + 2.6 * sin(w * 0.47 + 1.9 * sin(w * 0.13)) + 1.2 * sin(w * 1.21)
+
+# 속의 천에 잡힌 주름(px). 얼굴 자리의 끝에서 바깥으로 뻗는다. 두 눈의 빛은 이 등성이에만 걸린다
+static func _crimp(run_: float, side_: float) -> float:
+	var w: float = run_ + 60.0 * side_
+	var u: float = w / 10.5 + 0.55 * sin(w * 0.087) + 0.35 * sin(w * 0.21 + 2.0)
+	return 5.6 * (pow(absf(sin(PI * u)), 1.5) - 0.55) * (0.70 + 0.45 * sin(w * 0.057 + 1.0))
 
 # 폭의 겉에서 한 점이 앞에서 보아 가운데로부터 떨어진 거리
 static func _flat_x(a: float, y: float, up: float) -> float:
@@ -163,19 +193,22 @@ static func _swag(a: float, y: float) -> float:
 
 # 겉면의 한 점(px). edge 는 얼굴의 앞이 갈라진 끝까지의 거리다. 끝은 앞으로 말려 나오고, 그 옆으로 주름이 나란히 잡힌다
 func _shell_at(i: int, a: float, y: float, rise: float) -> Vector3:
-	var up: float = float(PIECES[i]["up"]) + rise
+	var up: float = float(_row(i)["up"]) + rise
 	if i == COWL:
 		var r: float = maxf(_smooth_half(y) - 8.0 + up + _swag(a, y), 6.0)
 		return Vector3(r * sin(a), y, r * FLAT * cos(a) + 6.0 * smoothstep(60.0, 30.0, y))
 	var side_: float = -1.0 if i in [SIDE_L, IN_L] else 1.0
 	var x: float = a * side_
-	var d: float = maxf(_rim_far(_flat_x(a, y, float(PIECES[i]["up"])) * signf(x) if x < 1.45 else 200.0, y, side_) + (INSET if i in [IN_L, IN_R] else 0.0), 0.0)
+	var near: Vector2 = _rim_near(_flat_x(a, y, float(_row(i)["up"])) * signf(x) if x < 1.45 else 200.0, y, side_)
+	var d: float = maxf(near.x, 0.0)
 	var hem: float = exp(-pow(d / 15.0, 2.0))
 	var r: float = _smooth_half(y) - 8.0 + up
 	var fore: float = 0.0
 	if i in [IN_L, IN_R]:
-		r += 1.2 * sin(y * 0.09 + a * 5.0)
-		fore = 5.0 * hem - 4.0
+		var in_: float = clampf(near.x + INSET, 0.0, 60.0)                 # 안쪽 끝에서 들어온 거리
+		var fold_: float = _crimp(near.y, side_)
+		r += fold_ * 0.55 + 1.0 * sin(y * 0.09 + a * 5.0)
+		fore = fold_ * 0.70 - 5.0 * exp(-in_ / 9.0) - 1.0                  # 끝이 속으로 말려 들어가 어둠에 잠긴다
 	else:
 		r += _folds(a, y) * (1.0 - 0.70 * hem)
 		r += 4.6 * exp(-d / 34.0) * (cos((d + 5.0 * sin(y * 0.031 + side_)) / 23.0 * TAU) - 0.35) * smoothstep(-112.0, -76.0, y)      # 얼굴의 둘레로 나란한 주름
@@ -188,8 +221,18 @@ func _shell_at(i: int, a: float, y: float, rise: float) -> Vector3:
 	r = maxf(r, 6.0)
 	return Vector3(r * sin(a), y, r * FLAT * cos(a) + fore)
 
+# 폭과 기운 조각의 표. 작은 두건(BareScene)이 제 것으로 바꾼다
+func _many() -> int:
+	return PIECES.size()
+
+func _row(i: int) -> Dictionary:
+	return PIECES[i]
+
+func _patches() -> Array:
+	return PATCHES
+
 func _count() -> int:
-	return PIECES.size() + PATCHES.size()
+	return _many() + _patches().size()
 
 # 케이블이 뚫고 들어간 자리까지의 거리(px)와 그 번호
 static func _near_plug(a: float, y: float) -> Vector2:
@@ -201,14 +244,14 @@ static func _near_plug(a: float, y: float) -> Vector2:
 	return best
 
 func _where(i: int, u: float, v: float) -> Vector2:
-	var a: Vector2 = PIECES[i]["a"]
-	var y: Vector2 = PIECES[i]["y"]
+	var a: Vector2 = _row(i)["a"]
+	var y: Vector2 = _row(i)["y"]
 	return Vector2(lerpf(a.x, a.y, u), lerpf(y.x, y.y, v))
 
 # 폭이나 조각의 한 점. u 는 가로 자리(0~1), v 는 위에서 아래(0~1). 조금 넘겨도 된다. rise 는 겉으로 더 띄우는 만큼(px)
 func _on(i: int, u: float, v: float, rise: float = 0.0) -> Vector3:
-	if i >= PIECES.size():
-		var e: Array = PATCHES[i - PIECES.size()]
+	if i >= _many():
+		var e: Array = _patches()[i - _many()]
 		var q := Vector2((u - 0.5) * float(e[2]), (v - 0.5) * float(e[3])).rotated(deg_to_rad(float(e[4])))
 		var y: float = float(e[1]) + q.y
 		return _shell_at(SIDE_L if float(e[0]) < 0.0 else SIDE_R, float(e[0]) + q.x / maxf(_half(y), 40.0), y, float(e[5]) - 6.0 + 1.4 * sin(u * 5.0 + v * 7.0 + float(i)) + rise)
@@ -231,11 +274,11 @@ func _hem_y(i: int, a: float) -> float:
 	var cell: float = floorf(x)
 	var f: float = 2.0 * (x - cell) - 1.0
 	var tip: float = 1.4 * (_chance(cell * 2.3 + float(i)) - 0.5)                     # 조각마다 가장 긴 데가 다르다
-	return base + float(PIECES[i]["torn"]) * ((_chance(cell * 1.7 + float(i) * 5.3) - 0.5) - 0.30 * absf(f - tip) - 0.45 * pow(absf(f), 7.0))
+	return base + float(_row(i)["torn"]) * ((_chance(cell * 1.7 + float(i) * 5.3) - 0.5) - 0.30 * absf(f - tip) - 0.45 * pow(absf(f), 7.0))
 
 func _lip_y(i: int, a: float) -> float:
 	if i == COWL:
-		return 50.0 - 30.0 * pow(minf(absf(a) / 0.90, 1.3), 2.4) + 1.5 * sin(a * 7.0)
+		return 51.0 - 29.0 * pow(minf(absf(a) / 0.90, 1.3), 2.4) + 3.4 * sin(a * 6.1 + 0.8) + 2.4 * sin(a * 14.3 + 2.1) + 1.4 * sin(a * 31.0)
 	if i in [IN_L, IN_R]:
 		return -84.0
 	var x: float = a * 3.1 + 0.6 * sin(a * 4.0 + float(i)) + 30.0
@@ -245,7 +288,7 @@ func _lip_y(i: int, a: float) -> float:
 
 # 거기에 천이 있는가
 func _there(i: int, a: float, y: float, rough: float) -> bool:
-	if i >= PIECES.size():
+	if i >= _many():
 		return true
 	if y < _lip_y(i, a) or y > _hem_y(i, a):
 		return false
@@ -253,9 +296,10 @@ func _there(i: int, a: float, y: float, rough: float) -> bool:
 		return true
 	var side_: float = -1.0 if i in [SIDE_L, IN_L] else 1.0
 	if a * side_ < 1.45:
-		var d: float = _rim_far(_flat_x(a, y, float(PIECES[i]["up"])) * signf(a * side_), y, side_)
+		var near: Vector2 = _rim_near(_flat_x(a, y, float(_row(i)["up"])) * signf(a * side_), y, side_)
+		var d: float = near.x
 		if i in [IN_L, IN_R]:
-			return d > -INSET and d < 26.0
+			return d > -_peek(near.y, side_) - 1.5 * (rough - 1.0) / 0.16 and d < 26.0
 		if d < 0.0:
 			return false
 	for e in RIPS:
@@ -268,6 +312,22 @@ const RIPS: Array[Array] = [[SIDE_R, 1.12, 96.0, 8.0, 15.0], [SIDE_R, 1.42, 150.
 
 var _wide_of: Dictionary = {}
 var _tall_of: Dictionary = {}
+
+# 뜯긴 자리의 뒤를 막은 어두운 천. 그대로 두면 구멍으로 방이 비친다
+func _back_rips(i: int) -> void:
+	for e in RIPS:
+		if int(e[0]) != i:
+			continue
+		var many: int = roundi(float(e[3]) * 3.0 / GAP)
+		for j in many + 1:
+			var a: float = float(e[1]) + (float(j) / float(many) - 0.5) * float(e[3]) * 3.0 * 0.01
+			var pts := PackedVector3Array()
+			var wides := PackedFloat32Array()
+			for q in 9:
+				var y: float = float(e[2]) + (float(q) / 8.0 - 0.5) * float(e[4]) * 2.9
+				pts.append(_shell_at(i, a, y, -5.6 + 0.8 * sin(float(j) * 0.9)) * U)
+				wides.append(GAP * 1.05 * U)
+			_thread(pts, wides, 0.34, 0.5, i)
 
 # 폭의 너비와 높이(px). 가장 넓은 높이와 가장 긴 자리에서 잰다
 func _across(i: int) -> float:
@@ -293,18 +353,18 @@ func _tall(i: int) -> float:
 	return _tall_of[i]
 
 func _tone(i: int) -> float:
-	return float(PATCHES[i - PIECES.size()][6]) if i >= PIECES.size() else float(PIECES[i]["tone"])
+	return float(_patches()[i - _many()][6]) if i >= _many() else float(_row(i)["tone"])
 
 # ── 짓기 ──────────────────────────────────────────────────
 
 # 폭 하나를 짠다. 올은 굵기가 간격보다 커서 서로 파묻히고, 하나 걸러 하나는 조금 들어가 있다. 기운 조각은 올이 가로로 간다
 func _sew(i: int) -> void:
 	var d: RandomNumberGenerator = st.dice(Vector3(4.0 + float(i), 7.0, 21.0))
-	if i >= PIECES.size():
+	if i >= _many():
 		_sew_patch(i, d)
 		return
 	var wide: float = _across(i)
-	var y: Vector2 = PIECES[i]["y"]
+	var y: Vector2 = _row(i)["y"]
 	var many: int = roundi(wide / GAP)
 	var steps: int = roundi((y.y - y.x + 12.0) / STEP)
 	for j in many + 1:
@@ -354,7 +414,13 @@ func _sew(i: int) -> void:
 				pts.append(_on(i, u, v, -fat * 0.86 - (0.14 if under else 0.0)) * U)
 				wides.append(fat * U)
 			_thread(pts, wides, pale, c, i)
-	_bound(i)
+	_finish(i)
+
+# 폭을 다 짠 뒤에 가장자리를 마무른다
+func _finish(i: int) -> void:
+	if i in [SIDE_L, SIDE_R]:                               # 속의 천과 턱 아래의 천은 끝이 풀린 채다. 말린 단이 있으면 그 줄에 빛이 고르게 걸린다
+		_bound(i)
+		_back_rips(i)
 
 func _sew_patch(i: int, d: RandomNumberGenerator) -> void:
 	var wide: float = _across(i)
@@ -400,39 +466,33 @@ func _rim_at(i: int, q: int, far: float) -> Vector2:
 	var side_: float = -1.0 if i in [SIDE_L, IN_L] else 1.0
 	var line: PackedVector2Array = _line_l if side_ < 0.0 else _line_r
 	var along: Vector2 = (line[mini(q + 1, line.size() - 1)] - line[maxi(q - 1, 0)]).normalized()
-	var at_: Vector2 = line[q] + Vector2(along.y, -along.x) * (far - (INSET if i in [IN_L, IN_R] else 0.0))
-	return Vector2(asin(clampf(at_.x / (_smooth_half(at_.y) - 8.0 + float(PIECES[i]["up"])), -0.98, 0.98)) * side_, at_.y)
+	var at_: Vector2 = line[q] + Vector2(along.y, -along.x) * far
+	return Vector2(asin(clampf(at_.x / (_smooth_half(at_.y) - 8.0 + float(_row(i)["up"])), -0.98, 0.98)) * side_, at_.y)
 
-# 말아 기운 가장자리. 겹의 두께가 여기서 보인다. 말린 단은 올 세 가닥이 나란하다
+# 겉의 두 폭의 말아 기운 가장자리. 겹의 두께가 여기서 보인다. 말린 단은 올 세 가닥이 나란하다
 func _bound(i: int) -> void:
 	for roll in 3:
 		var in_: float = float(roll) * 2.4
 		var rise: float = 1.5 - absf(float(roll) - 1.0) * 1.1
 		var pts := PackedVector3Array()
 		var wides := PackedFloat32Array()
-		if i == COWL:
-			for q in 61:
-				var a: float = lerpf(-1.22, 1.22, float(q) / 60.0)
-				pts.append(_shell_at(COWL, a, _lip_y(COWL, a) + in_, rise + 1.0) * U)
-		else:
-			var line: PackedVector2Array = _line_l if i in [SIDE_L, IN_L] else _line_r
-			for q in line.size():
-				var at_: Vector2 = _rim_at(i, q, in_)
-				if at_.y > (62.0 if i in [IN_L, IN_R] else _hem_y(i, at_.x) - 3.0):
-					break
-				pts.append(_shell_at(i, at_.x, at_.y, rise) * U)
+		var line: PackedVector2Array = _line_l if i == SIDE_L else _line_r
+		for q in line.size():
+			var at_: Vector2 = _rim_at(i, q, in_)
+			if at_.y > _hem_y(i, at_.x) - 3.0:
+				break
+			pts.append(_shell_at(i, at_.x, at_.y, rise) * U)
 		for q in pts.size():
 			wides.append(1.9 * U)
 		_thread(pts, wides, _tone(i) * 1.05, 0.3 + 0.1 * float(roll), i)
-	if i in [SIDE_L, SIDE_R]:                               # 정수리의 솔기를 따라 접힌 단
-		for roll in 2:
-			var pts := PackedVector3Array()
-			var wides := PackedFloat32Array()
-			for q in 16:
-				var y: float = lerpf(-112.0, -69.0, float(q) / 15.0)
-				pts.append(_shell_at(i, (0.05 - float(roll) * 2.4 / _half(y)) * (1.0 if i == SIDE_L else -1.0), y, 1.0) * U)
-				wides.append(1.8 * U)
-			_thread(pts, wides, _tone(i) * 1.05, 0.3, i)
+	for roll in 2:                                          # 정수리의 솔기를 따라 접힌 단
+		var pts := PackedVector3Array()
+		var wides := PackedFloat32Array()
+		for q in 16:
+			var y: float = lerpf(-112.0, -69.0, float(q) / 15.0)
+			pts.append(_shell_at(i, (0.05 - float(roll) * 2.4 / _half(y)) * (1.0 if i == SIDE_L else -1.0), y, 1.0) * U)
+			wides.append(1.8 * U)
+		_thread(pts, wides, _tone(i) * 1.05, 0.3, i)
 
 func _black_line(pts: PackedVector3Array, fat: float) -> void:
 	for q in range(1, pts.size()):
@@ -479,7 +539,7 @@ func _lace(j: int, t: float) -> Vector3:
 		for q in line.size() - 1:
 			if line[q].y <= y and line[q + 1].y > y:
 				x = lerpf(line[q].x, line[q + 1].x, (y - line[q].y) / (line[q + 1].y - line[q].y))
-		ends.append(_shell_at(i, asin((x + 7.0) / (_smooth_half(y) - 8.0 + float(PIECES[i]["up"]))) * side_, y, 1.5))
+		ends.append(_shell_at(i, asin((x + 7.0) / (_smooth_half(y) - 8.0 + float(_row(i)["up"]))) * side_, y, 1.5))
 	var out: Vector3 = ends[0].lerp(ends[1], t)
 	var bow: float = 4.0 * t * (1.0 - t)
 	out.y += float(e[2]) * bow
@@ -560,14 +620,15 @@ func _past(i: int) -> Rect2:
 	var y: float = PAST / _tall(i)
 	return Rect2(-x, -y, 1.0 + 2.0 * x, 1.0 + 2.0 * y)
 
-# 얼굴이 열린 자리를 메우는 어둠의 둘레. 속의 테두리보다 조금 바깥이라 틈이 보이지 않는다
+# 얼굴이 열린 자리를 메우는 어둠의 둘레. 겉의 끝보다 조금 바깥이라 틈이 보이지 않는다
 func _hollow() -> PackedVector3Array:
 	var out := PackedVector3Array()
 	var left := PackedVector3Array()
 	for q in 41:                                            # 솔기의 아래 끝에서 턱까지
 		for i: int in [IN_R, IN_L]:
-			var at_: Vector2 = _rim_at(i, q, 9.0)
-			var one: Vector3 = _shell_at(i, at_.x, at_.y, -3.0)
+			var at_: Vector2 = _rim_at(i, q, 3.0)
+			var r: float = _smooth_half(at_.y) - 21.0
+			var one := Vector3(r * sin(at_.x), at_.y, r * FLAT * cos(at_.x) - 4.0)
 			if i == IN_R:
 				out.append(one)
 			else:
@@ -645,15 +706,20 @@ func _net(what: String) -> Array:
 			return [9, 33, 10.0, 16.0, ["cord"]]
 	return [33, 3, 7.0, 12.0, ["drip"]]
 
+# 이름이 i 로 시작하면 그 폭의 속이다. 같은 격자를 속에서 겉으로 내다본다. 벌어진 두건의 틈으로 보이는 먼 쪽의 천이 이것이다
 func cage(what: String) -> Dictionary:
+	var within: bool = what.begins_with("i")
+	if within:
+		what = "p" + what.substr(1)
 	var net: Array = _net(what)
 	var g: Dictionary = _spread(what, int(net[0]), int(net[1]))
 	var from := PackedVector3Array()
 	var way := PackedVector3Array()
 	var out: PackedVector3Array = g["out"]
 	for i in out.size():
-		from.append((g["p"] as PackedVector3Array)[i] + out[i] * float(net[2]) * U)
-		way.append(-out[i])
+		var side_: Vector3 = -out[i] if within else out[i]
+		from.append((g["p"] as PackedVector3Array)[i] + side_ * float(net[2]) * U)
+		way.append(-side_)
 	return {"nu": net[0], "from": from, "way": way, "see": net[4], "far": (float(net[2]) + float(net[3])) * U}
 
 # 게임이 그릴 형태. 단위는 장면의 것이고 shroud.py 가 게임의 px 로 옮긴다. 화면에서의 크기(px)도 함께 넘겨 그림의 화소 수를 정한다

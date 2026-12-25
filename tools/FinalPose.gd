@@ -8,7 +8,7 @@ extends Node
 #   POSE_OUT   그림을 둘 폴더
 # takes 의 한 줄
 #   {"tag": "slam", "put": [640, 596], "do": [["L", "slam", [1.0]], ["R", "=back", 0]], "shots": [10, 20, 30]}
-#   put 은 요원을 세울 자리, do 는 부를 것이다(L 왼손, R 오른손, H 머리, B 맨몸, S 무대, K 단단한 요원). "=" 으로 시작하면 값을 넣는다.
+#   put 은 요원을 세울 자리, do 는 부를 것이다(L 왼손, R 오른손, H 머리, V 머리의 그림, B 맨몸, C 끝 장면, S 무대, K 단단한 요원). "=" 으로 시작하면 값을 넣는다.
 #   shots 는 그 뒤로 몇 번째 물리 걸음에서 찍을지다. 다음 줄은 앞줄의 상태를 이어받는다. "home" 이 참이면 두 손을 쉬는 자리로 돌려놓고 시작한다
 
 var _stage: Stage = null
@@ -60,6 +60,8 @@ func _who(s: String) -> Object:
 			return _s().boss.hands[1]
 		"H":
 			return _s().boss.head
+		"V":
+			return _s().boss.head.hood
 		"B":
 			return _s().bare
 		"C":
