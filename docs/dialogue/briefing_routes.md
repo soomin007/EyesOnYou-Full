@@ -355,10 +355,8 @@
 | 1번 방 앞 | 중간 | 외곽 경비는 안쪽보다 허술합니다. 저도 현장은 처음이라, 여기서 서로 손발을 맞춰 보죠. | Security's looser out here than it is inside. It's my first time in the field too, so let's find our rhythm here. |
 | 2번 방 앞 | 낮음 | 경비는 총소리를 듣고 모입니다. 쏘기로 했으면 빨리 끝내십시오. | Guards come toward gunfire. If you're going to shoot, finish it fast. |
 | 2번 방 앞 | 중간 | 경비는 총소리를 듣고 모입니다. 저라면 피할 수 있는 싸움은 피하겠습니다. | Guards come running at gunfire. If it were me, I'd skip any fight I could. |
-| 3번 방 앞 | 낮음 ① | 앞쪽에 신호가 하나 잡혔다가 사라졌습니다. 장비 오류로 기록하겠습니다. | Picked up a signal ahead, then lost it. I'm logging it as an equipment fault. |
-| 3번 방 앞 | 낮음 ② | 여기부터 제 표시가 흐려집니다. 눈에 보이는 것을 먼저 믿으십시오. | My markers start to fade from here. Trust your own eyes over them. |
-| 3번 방 앞 | 중간 ① | 방금 경비를 하나 더 셌는데, 다시 세니 없습니다. 장비 오류라고 적긴 했는데, 찜찜하네요. | I counted one extra guard just now, then it wasn't there. I logged it as an equipment fault, but it bothers me. |
-| 3번 방 앞 | 중간 ② | 여기부터 제 표시가 흐려집니다. 제 말하고 눈에 보이는 게 다르면, 눈을 믿으십시오. | My markers start to fade from here. If what I say doesn't match what you see, trust your eyes. |
+| 3번 방 앞 | 낮음 | 앞쪽에 신호가 하나 잡혔다가 사라졌습니다. 장비 오류로 기록하겠습니다. | Picked up a signal ahead, then lost it. I'm logging it as an equipment fault. |
+| 3번 방 앞 | 중간 | 방금 경비를 하나 더 셌는데, 다시 세니 없습니다. 장비 오류라고 적긴 했는데, 찜찜하네요. | I counted one extra guard just now, then it wasn't there. I logged it as an equipment fault, but it bothers me. |
 | 4번 방 앞, VEIL 의 화면이 꺼지는 곳 | 낮음 | 제 화면이 거의 꺼졌습니다. 여기서는 요원 눈이 저보다 낫습니다. | My screen's nearly gone. In here, your eyes are better than mine. |
 | 4번 방 앞, VEIL 의 화면이 꺼지는 곳 | 중간 | 제 화면이 거의 꺼졌습니다. 왜 이러는지 모르겠네요. 이번에는 요원이 앞을 봐 주셔야 합니다. | My screen's nearly gone. I don't know why. You'll have to do the looking this time. |
 | 4번 방 앞, VEIL 의 화면이 꺼지는 곳 | 높음 ① | 제 화면이 거의 꺼졌어요. 하필 여기서요. 이번엔 요원이 앞을 봐 주세요. | My screen's nearly gone. Here, of all places. You'll have to do the looking this time. |
@@ -407,9 +405,9 @@
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 옛 배수로 | Old Storm Drain |
-| 설명 |  | 시설이 들어서기 전부터 있던 도시 배수로. 지금도 물이 시설 밑을 지난다. | A city storm drain, older than the facility. Water still runs underneath the building. |
-| 카드 속 한마디 |  | 입구 쪽은 불이 꺼져 있습니다. 더 내려가면 물이 찼다 빠졌다 합니다. | The lights are out near the entrance. Further down, the water rises and falls. |
-| 카드 속 한마디 | 높음 | 입구 쪽은 불이 꺼져 있어요. 더 내려가면 물이 찼다 빠졌다 합니다. | The lights are out by the entrance. Further down, the water comes and goes. |
+| 설명 |  | 시설이 들어서기 전부터 있던 도시 배수로. 입구 쪽은 불이 꺼져 있고, 안쪽에는 지금도 물이 흐른다. | A city storm drain, older than the facility. The lights are out near the entrance, and water still runs further in. |
+| 카드 속 한마디 |  | 입구 쪽은 어두워서 경비도 멀리 보지 못합니다. 더 내려가면 물이 찼다 빠졌다 합니다. | It's dark near the entrance, so the guards can't see far either. Further down, the water rises and falls. |
+| 카드 속 한마디 | 높음 | 입구 쪽은 어두워서 경비도 멀리 보지 못해요. 더 내려가면 물이 찼다 빠졌다 합니다. | It's dark by the entrance, so the guards can't see far either. Further down, the water comes and goes. |
 | 들어간 직후 |  | 옛 배수로입니다. 천장에서 들어오는 빛은 총으로 끌 수 없습니다. | This is the old storm drain. The light coming from the ceiling can't be shot out. |
 | 들어간 직후 | 높음 | 옛 배수로예요. 천장에서 들어오는 빛은 총으로 끌 수 없습니다. | It's the old storm drain. You can't shoot out the light coming from the ceiling. |
 | 들어간 직후에 이어서 | 어두운 방에 처음 들어왔을 때 | 길과 경비는 제가 선으로 그리고, 조준도 제가 맡겠습니다. | I'll outline the path and the guards, and handle your aim. |
@@ -472,9 +470,9 @@
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 격리 병동 | Isolation Ward |
-| 설명 |  | 오래 봉인된 격리 구역. 무엇을 가뒀는지 기록이 지워졌다. | An isolation wing, sealed for years. The record of what they kept here has been erased. |
-| 카드 속 한마디 |  | 불이 꺼져 있습니다. 자폭병들이 총소리를 듣고 달려오니, 쏠 자리를 잘 고르십시오. | The lights are out, and bombers come running at the sound of gunfire. Pick your spots carefully. |
-| 카드 속 한마디 | 높음 | 불이 꺼져 있어요. 자폭병들이 총소리를 듣고 달려오니, 쏠 자리를 잘 고르세요. | It's dark in there. Bombers come running when they hear a shot, so pick your spots. |
+| 설명 |  | 오래 봉인되어 불이 꺼진 격리 구역. 무엇을 가뒀는지 기록이 지워졌다. | An isolation wing, sealed for years and left dark. The record of what they kept here has been erased. |
+| 카드 속 한마디 |  | 자폭병들이 총소리를 듣고 달려옵니다. 쏠 자리를 잘 고르십시오. | Bombers come running at the sound of gunfire. Pick your spots carefully. |
+| 카드 속 한마디 | 높음 | 자폭병들이 총소리를 듣고 달려와요. 쏠 자리를 잘 고르세요. | Bombers come running when they hear a shot, so pick your spots. |
 | 들어간 직후 |  | 유리관 침상이 전부 비어 있습니다. 누가 누워 있었는지는 기록에 없습니다. | The glass pods are all empty. There's no record of who was in them. |
 | 들어간 직후 | 높음 | 유리관 침상이 전부 비어 있어요. 누가 누워 있었는지는 기록에 없네요. | All these glass pods are empty. No record of who was in them. |
 | 들어간 직후에 이어서 | 어두운 방에 처음 들어왔을 때 | 길과 경비는 제가 선으로 그리고, 조준도 제가 맡겠습니다. | I'll outline the path and the guards, and handle your aim. |

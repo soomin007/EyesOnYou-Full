@@ -66,15 +66,15 @@ const ALL_ROUTES: Array = [
 		"id": "route_sewers",
 		"name": "옛 배수로",
 		"elev": "under",
-		"description": "시설이 들어서기 전부터 있던 도시 배수로. 지금도 물이 시설 밑을 지난다.",
+		"description": "시설이 들어서기 전부터 있던 도시 배수로. 입구 쪽은 불이 꺼져 있고, 안쪽에는 지금도 물이 흐른다.",
 		"risk": 2,
 		"reward_type": "xp",
 		"hidden": false,
 		# 지상(rooftops) 직후 깊은 지하로 가는 게 어색해 stage 2 이후로 한정. 5막: 막1(0-2) 안에 유지.
 		"min_stage": 2, "max_stage": 2,
 		"tags": ["근접전", "어두운_환경", "함정", "전투"],
-		"veil_comment": "입구 쪽은 불이 꺼져 있습니다. 더 내려가면 물이 찼다 빠졌다 합니다.",
-		"veil_comment_warm": "입구 쪽은 불이 꺼져 있어요. 더 내려가면 물이 찼다 빠졌다 합니다.",
+		"veil_comment": "입구 쪽은 어두워서 경비도 멀리 보지 못합니다. 더 내려가면 물이 찼다 빠졌다 합니다.",
+		"veil_comment_warm": "입구 쪽은 어두워서 경비도 멀리 보지 못해요. 더 내려가면 물이 찼다 빠졌다 합니다.",
 		"entry_comment": "옛 배수로입니다. 천장에서 들어오는 빛은 총으로 끌 수 없습니다.",
 		"entry_comment_warm": "옛 배수로예요. 천장에서 들어오는 빛은 총으로 끌 수 없습니다.",
 	},
@@ -128,7 +128,7 @@ const ALL_ROUTES: Array = [
 	{
 		"id": "route_ward",
 		"name": "격리 병동",
-		"description": "오래 봉인된 격리 구역. 무엇을 가뒀는지 기록이 지워졌다.",
+		"description": "오래 봉인되어 불이 꺼진 격리 구역. 무엇을 가뒀는지 기록이 지워졌다.",
 		"risk": 2,
 		"reward_type": "recon",
 		"hidden": false,
@@ -137,8 +137,8 @@ const ALL_ROUTES: Array = [
 		"guaranteed_in_stages": [4],
 		"tags": ["우회", "어두운_환경", "은폐"],
 		# 막 2 의 어두운 방(docs/design/dark_rooms.md). 자폭병이 소리를 쫓는다는 것까지만 알려 주고, 그것을 쓸 수 있다는 것은 방에서 겪게 한다.
-		"veil_comment": "불이 꺼져 있습니다. 자폭병들이 총소리를 듣고 달려오니, 쏠 자리를 잘 고르십시오.",
-		"veil_comment_warm": "불이 꺼져 있어요. 자폭병들이 총소리를 듣고 달려오니, 쏠 자리를 잘 고르세요.",
+		"veil_comment": "자폭병들이 총소리를 듣고 달려옵니다. 쏠 자리를 잘 고르십시오.",
+		"veil_comment_warm": "자폭병들이 총소리를 듣고 달려와요. 쏠 자리를 잘 고르세요.",
 		"entry_comment": "유리관 침상이 전부 비어 있습니다. 누가 누워 있었는지는 기록에 없습니다.",
 		"entry_comment_warm": "유리관 침상이 전부 비어 있어요. 누가 누워 있었는지는 기록에 없네요.",
 	},
@@ -600,7 +600,8 @@ const ALL_ROUTES: Array = [
 const STORY_SCHEDULE: Dictionary = {
 	0: ["route_back_alley", "route_rooftops"],
 	1: ["route_subway", "route_watchtower"],
-	2: ["route_ward", "route_sewers"],
+	# 셋째 스테이지에서 VEIL 의 화면이 무너지기 시작한다. 격리 병동은 이야기의 복선이라 두고(불 꺼진 방), 곁에는 늘 밝은 길을 하나 놓는다.
+	2: ["route_ward", "route_testing_grounds"],
 	3: ["route_lab"],
 	4: ["route_escape"],
 }

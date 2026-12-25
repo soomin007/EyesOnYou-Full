@@ -151,6 +151,8 @@ static func is_dark(route_id: String) -> bool:
 
 # 지도에 나온 길 가운데 이 판에서 처음 만나는 불 꺼진 방. 이미 한 곳을 지나갔거나 고를 길이 하나뿐이면 없다.
 static func first_dark(pool: Array, passed: Array) -> String:
+	if GameState.story_mode:
+		return ""                    # 불 꺼진 방이 나오는 스테이지가 VEIL 의 화면이 무너지는 곳이라, VEIL 이 나서서 권하지 않는다
 	if passed.any(func(id: Variant) -> bool: return is_dark(str(id))):
 		return ""
 	var open: Array = pool.filter(func(r: Dictionary) -> bool: return not bool(r.get("hidden", false)) and not bool(r.get("challenge", false)))

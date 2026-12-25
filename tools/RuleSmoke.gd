@@ -3437,6 +3437,15 @@ func _route_mix_case() -> void:
 			GameState.route_history.append(next)
 			GameState.current_route_id = next
 	randomize()
+	GameState.story_mode = true            # 스토리 모드는 나올 길이 정해져 있으므로, 앞에서 고를 수 있는 길마다 다음 지도를 열어 본다
+	for s in GameState.STORY_TOTAL_STAGES:
+		for past in ([""] if s == 0 else RouteData.STORY_SCHEDULE[s - 1]):
+			GameState.current_stage = s
+			GameState.current_route_id = str(past)
+			var ids: Array = RouteData.get_route_pool_for_stage(s).map(func(r: Dictionary) -> String: return str(r["id"]))
+			if ids.all(func(id: String) -> bool: return MapData.is_dark(id)):
+				dark.append("스토리 모드 STAGE %d 어두운 길만 있음 %s" % [s + 1, ids])
+	GameState.story_mode = false
 	var rates: PackedStringArray = PackedStringArray()
 	for s in GameState.TOTAL_STAGES:
 		if same.has(s):
