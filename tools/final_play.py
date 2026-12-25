@@ -2,6 +2,8 @@
 
     python tools/final_play.py check [--runs 6]                     규칙을 하나씩 떼어 보고, 카드를 지나가 보고, 세 봇을 여러 판씩 견준다
     python tools/final_play.py log reads|shoots|still|rules [--room 0] [--only] [--seed 1] [--react 0.26] [--talk]      그림 없이. 무슨 일이 있었는지 적는다
+    python tools/final_play.py log reads --ears <파일>              난 소리를 모두 파일에 적는다(때, 이름, 크기, 높이, 자리). 이어지는 소리의 크기와 도중에 멎은 소리도 나온다
+    python tools/final_play.py movie <이름> <하는 법> [--old]        엔진이 섞은 소리를 그림과 함께 <이름>.wav 와 <이름>.mp4 로 남긴다. 스피커로는 나지 않는다. --old 는 예전 소리로 듣는다
     python tools/final_play.py pics <폴더> reads|cards [--room 0] [--film cut-30,cut+90,6] [--size 1600x740] [--touch] [--sheet 묶음.jpg]
 """
 from __future__ import annotations
@@ -21,20 +23,22 @@ SCENE = "tools/final_play.tscn"
 BOTS = ("reads", "shoots", "still")
 
 
-def _go(mode: str, a: argparse.Namespace, seed: int = 1, out: Path | None = None) -> tuple[int, str]:
+def _go(mode: str, a: argparse.Namespace, seed: int = 1, out: Path | None = None, movie: Path | None = None) -> tuple[int, str]:
     with tempfile.TemporaryDirectory(prefix="finalplay_", ignore_cleanup_errors=True) as td:
         env = isolated_env(Path(td), {"FINAL_MODE": mode, "FINAL_SEED": str(seed), "FINAL_FILM": getattr(a, "film", ""),
                                       "FINAL_ROOM": str(getattr(a, "room", 0)), "FINAL_ONLY": "1" if getattr(a, "only", False) else "",
-                                      "FINAL_TALK": "1" if getattr(a, "talk", False) else "", "FINAL_REACT": getattr(a, "react", ""),
+                                      "FINAL_TALK": "1" if getattr(a, "talk", False) else "", "FINAL_REACT": getattr(a, "react", ""), "FINAL_EARS": "1" if getattr(a, "ears", "") else "",
                                       "FINAL_OUT": str(out.resolve()).replace("\\", "/") if out else ""})
         if getattr(a, "touch", False):
             env["SHOT_TOUCH"] = "1"
+        if getattr(a, "old", False):
+            env["EOY_SFX"] = "old"
         if mode == "cards":
             env["EOY_TRY"] = "final"
-        if out is None:
+        if out is None and movie is None:
             return run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "--fixed-fps", "60", SCENE], env, a.timeout)
         window = [a.size if x == "1280x720" else x for x in WINDOW_ARGS]
-        return run_hidden(window + [SCENE], env, a.timeout)
+        return run_hidden(window + (["--write-movie", str(movie.resolve()).replace("\\", "/")] if movie else []) + [SCENE], env, a.timeout)
 
 
 def _tell(log: str) -> bool:
@@ -92,6 +96,7 @@ def main() -> int:
     c.add_argument("--runs", type=int, default=6)
     g = sp.add_parser("log")
     g.add_argument("mode")
+    g.add_argument("--ears", default="")
     p = sp.add_parser("pics")
     p.add_argument("out")
     p.add_argument("mode")
@@ -100,20 +105,35 @@ def main() -> int:
     p.add_argument("--sheet", default="")
     p.add_argument("--cols", type=int, default=3)
     p.add_argument("--width", type=int, default=640)
-    for x in (g, p):
+    v = sp.add_parser("movie")
+    v.add_argument("out")
+    v.add_argument("mode")
+    v.add_argument("--size", default="1280x720")
+    v.add_argument("--old", action="store_true")
+    v.add_argument("--ears", default="")
+    for x in (g, p, v):
         x.add_argument("--room", type=int, default=0)
         x.add_argument("--only", action="store_true")
         x.add_argument("--seed", type=int, default=1)
         x.add_argument("--talk", action="store_true")
         x.add_argument("--react", default="")
         x.add_argument("--film", default="")
-    for x in (c, g, p):
+    for x in (c, g, p, v):
         x.add_argument("--timeout", type=int, default=300)
     a = ap.parse_args()
     if a.cmd == "check":
         return _check(a)
-    if a.cmd == "log":
-        return 0 if _tell(_go(a.mode, a, a.seed)[1]) else 1
+    if a.cmd in ("log", "movie"):
+        if a.cmd == "log":
+            log = _go(a.mode, a, a.seed)[1]
+        else:
+            import day_mix
+            with tempfile.TemporaryDirectory(prefix="finalmovie_", ignore_cleanup_errors=True) as td:
+                log = _go(a.mode, a, a.seed, movie=Path(td) / "a.avi")[1]
+                day_mix.split(Path(td) / "a.avi", Path(a.out))
+        if a.ears:
+            Path(a.ears).write_text("\n".join(ln.split("[EAR] ", 1)[1] for ln in log.splitlines() if "[EAR] " in ln), encoding="utf-8")
+        return 0 if _tell(log) else 1
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     for f in out.glob("*.png"):

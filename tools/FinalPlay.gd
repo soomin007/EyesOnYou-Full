@@ -12,6 +12,7 @@ extends Node
 #   FINAL_SEED   봇이 망설이는 정도와 보스의 차례를 바꾸는 씨앗
 #   FINAL_REACT  봇의 반응이 늦은 정도(초). 비우면 0.26. 0 으로 두면 피할 길이 아예 없는 것만 맞는다(tools/FinalBot.gd)
 #   FINAL_OUT    그림을 둘 폴더. 비우면 그림 없이 돈다
+#   FINAL_EARS   1 이면 난 소리를 모두 적는다(tools/Ears.gd)
 #   FINAL_FILM   처음,끝,간격(프레임). 그 사이를 일정한 간격으로 찍는다. "cut-30,cut+90,6" 처럼 쓰면 첫 매듭이 끊긴 순간부터 센다
 #   SHOT_TOUCH   1 이면 폰에서 보이는 대로
 
@@ -31,6 +32,7 @@ var _sunk: bool = false                  # 단단한 것에 눌려 바닥 밑으
 var _why: Dictionary = {}                # 무엇에 맞았는가
 var _marks: Dictionary = {}              # 이름 → 프레임. FINAL_FILM 이 읽는다
 var _heard: Dictionary = {}
+var _ears: Node = null                   # 난 소리를 모두 적는 귀
 var _was: Dictionary = {}
 var _think_t: float = 0.0
 var _goal: Vector2 = Vector2.INF
@@ -51,6 +53,9 @@ func _ready() -> void:
 		_bot.react = float(OS.get_environment("FINAL_REACT"))
 		_bot.sway = minf(_bot.sway, _bot.react * 0.15)
 	(get_node("/root/DebugOverlay").get("_layer") as CanvasLayer).visible = false
+	if OS.get_environment("FINAL_EARS") == "1":
+		_ears = (load("res://tools/Ears.gd") as GDScript).new()
+		add_child(_ears)
 	var mode: String = OS.get_environment("FINAL_MODE")
 	match mode:
 		"rules":
@@ -69,6 +74,8 @@ func _s() -> FinalStage:
 func _note(what: String) -> void:
 	var p := _p()
 	print("[FINAL] %6.2f x=%4d y=%4d %s" % [_t, int(p.global_position.x) if p != null else -1, int(p.global_position.y) if p != null else -1, what])
+	if _ears != null:
+		_ears.note(what)
 
 func _expect(what: String, ok: bool, extra: String = "") -> void:
 	_bad += 0 if ok else 1
@@ -96,6 +103,8 @@ func _boot(from: int = -1) -> void:
 		FinalRun.open()
 	_stage = (load("res://scenes/stage.tscn") as PackedScene).instantiate()
 	add_child(_stage)
+	if _ears != null:
+		_ears.set("host", _stage)
 	await get_tree().physics_frame
 	_hp_was = GameState.player_hp
 	_was.clear()
