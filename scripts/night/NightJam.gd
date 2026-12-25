@@ -16,6 +16,7 @@ extends RefCounted
 
 const NEAR: float = 90.0             # 이만큼 다가가면 장치가 가린 경비의 몸이 그대로 보인다
 const FAR: float = 190.0             # 이보다 멀면 안 보인다. 경비가 어둠 속의 요원을 보는 거리와 같다
+const OWN_LIGHT: float = 0.5           # 손전등을 켠 경비가 제 빛에 드러나는 정도
 const HIDING: float = 2.2            # 들킨 요원이 이만큼 아무에게도 보이지 않으면 하나가 반대쪽에서 온다
 const TOO_LATE: float = 3.0          # 불이 꺼지기까지 이보다 적게 남았으면 보내지 않는다
 
@@ -111,9 +112,12 @@ func _shade(e: Enemy, key: String, value: float) -> void:
 		rig.mat.set_shader_parameter(key, value)
 
 # 장치가 가린 경비의 몸이 보이는 정도(0~1). 가까이 가거나, 빛이 닿거나, 방에 불이 켜지면 보인다.
+# 손전등을 켠 경비는 제 빛에 손과 가슴이 어렴풋이 드러난다. 이것이 없으면 빛줄기만 허공에서 시작해 고장처럼 보인다.
 func _shown(e: Enemy, p: Player) -> float:
 	var close: float = 1.0 - smoothstep(NEAR, FAR, e.global_position.distance_to(p.global_position))
-	return maxf(maxf(close, night.alarm.glow), night.lit_at(e.global_position + Vector2(0.0, -28.0), e))
+	var own: NightTorch = night._torches.get(e)
+	var hand: float = OWN_LIGHT * own.glow if own != null and is_instance_valid(own) else 0.0
+	return maxf(maxf(maxf(close, hand), night.alarm.glow), night.lit_at(e.global_position + Vector2(0.0, -28.0), e))
 
 # 이 경비가 살아 있는 장치의 둘레에 있어 VEIL 이 못 보는가. 미리 정찰해 둔 요원에게는 보인다(VeilSight 와 같다).
 func hides(e: Enemy) -> bool:
