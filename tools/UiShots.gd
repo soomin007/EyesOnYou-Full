@@ -20,7 +20,8 @@ const JOBS: Array = [
 	"settings_debug", "settings_debug_low", "settings_capture", "death", "death_over", "death_boss", "death_many", "death_story", "ending",
 	"ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo",
 	"ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice", "credits", "credits_late", "credits_menu", "credits_log",
-	"credits_over", "reentry", "reentry_last", "reentry_few", "disposal", "disposal_destroy", "disposal_conceal", "disposal_leave", "archive",
+	"credits_over", "reentry", "reentry_last", "reentry_few", "disposal", "disposal_destroy", "disposal_conceal", "disposal_leave",
+	"disposal_hold_extract", "disposal_hold_destroy", "disposal_hold_conceal", "disposal_hold_leave", "archive",
 	"archive_log", "tutorial", "core_tunnel", "core_tunnel_deep", "core_tunnel_readout", "core_tunnel_talk", "bestiary", "bestiary_drone",
 	"bestiary_none", "lock_cutscene", "talk_veil", "talk_rival", "talk_long", "fake_clear", "doc_paper", "doc_terminal", "doc_drive",
 	"epilogue", "mid_gate", "shiny", "secret_door", "archive_hint", "lever_prompt", "core_tag", "vent_label", "playground", "playground_goal",
@@ -958,6 +959,26 @@ func _job(id: String) -> void:
 			await _frames(60)
 			await _save(id)
 			await _clean(dc)
+		"disposal_hold_extract", "disposal_hold_destroy", "disposal_hold_conceal", "disposal_hold_leave":
+			# 이름을 누르고 있는 동안. 뒤의 두 장은 다 누른 뒤 화면이 어두워지는 동안이다
+			_fresh(13)
+			var hc: CanvasLayer = DisposalChoiceOverlay.show(self, Callable())
+			await _frames(64)
+			var who: int = ["extract", "destroy", "conceal", "leave"].find(id.trim_prefix("disposal_hold_"))
+			(hc.find_children("*", "Button", true, false)[who] as Button).grab_focus()
+			await _frames(40)
+			var push := InputEventAction.new()
+			push.action = "ui_accept"
+			push.pressed = true
+			Input.parse_input_event(push)
+			var hp: Node = hc.get_child(0)
+			for stop in [0.2, 0.4, 0.6, 0.8, 0.98, 1.35, 1.7]:
+				while is_instance_valid(hp) and float(hp.get("_p")) < float(stop):
+					await _frames(1)
+				await _save("%s_%03d" % [id, int(roundf(float(stop) * 100.0))])
+			push.pressed = false
+			Input.parse_input_event(push)
+			await _clean(hc)
 		"archive", "archive_log":
 			var room: Node = _stage("route_hidden", 6)
 			await _frames(30)

@@ -307,6 +307,20 @@ func _calm(sc: Node) -> void:
 	if calm % 24 != 0:
 		return
 	var step: int = (calm / 24) % 6
+	var ask: Button = _asked()
+	if ask != null:      # 드라이브를 처리하는 화면은 누르고 있어야 정해진다. 그동안 다른 것을 건드리지 않는다
+		if step == 0:
+			var spot: Vector2 = get_viewport().get_final_transform() * (ask.get_global_transform_with_canvas() * (ask.size * 0.5))
+			if touch:
+				_finger(spot, 110)
+			else:
+				var push := InputEventMouseButton.new()
+				push.button_index = MOUSE_BUTTON_LEFT
+				push.position = spot
+				push.global_position = spot
+				push.pressed = true
+				_send(push, 110, "얌전히 누르고 있기 '%s'" % ask.text)
+		return
 	var bs: Array = []
 	_buttons(get_tree().root, bs)
 	if touch and step != 5:
@@ -349,6 +363,13 @@ func _calm(sc: Node) -> void:
 			es.keycode = KEY_ESCAPE
 			es.pressed = true
 			_send(es, 5, "얌전히 ESC")
+
+# 드라이브를 처리하는 화면이 떠 있으면 초점이 온 이름을 돌려준다.
+func _asked() -> Button:
+	for page in get_tree().root.find_children("*", "Control", true, false):
+		if page is DisposalChoiceOverlay.Page and not bool(page.get("_sealed")):
+			return page.call("_button", page.get("_held")) as Button
+	return null
 
 func _progress(sc: Node) -> String:
 	var p: Node2D = sc.get("player") if nm(sc) == "stage" else null

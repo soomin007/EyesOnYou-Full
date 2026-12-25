@@ -157,34 +157,10 @@ func _build_target() -> void:
 	v.add_child(l)
 	_page.add_child(_target)
 
-# 붓으로 그리는 예전 데이터 드라이브. 원점은 가운데, 폭 190. 구운 그림은 tools/bake/story.py 의 drive 다.
+# 붓으로 그리는 드라이브. 원점은 카드의 가운데다. 구운 그림은 tools/bake/story.py 의 drive 다.
 func _draw_drive(p: MeshPainter) -> void:
-	var body: Color = Color(0.190, 0.222, 0.262)
 	p.glow(Vector2(4.0, 48.0), 118.0, 16.0, Color(0.0, 0.0, 0.0, 0.8), 1.2)
-	# 손잡이
-	UiInk.stroke(p, UiInk.curve(PackedVector2Array([Vector2(-46.0, -40.0), Vector2(-42.0, -58.0), Vector2(0.0, -62.0), Vector2(42.0, -58.0), Vector2(46.0, -40.0)]), false), 9.0, Color(0.120, 0.142, 0.170))
-	UiInk.stroke(p, UiInk.curve(PackedVector2Array([Vector2(-46.0, -42.0), Vector2(-42.0, -61.0), Vector2(0.0, -65.0), Vector2(42.0, -61.0), Vector2(46.0, -42.0)]), false), 2.0, Color(0.36, 0.41, 0.47))
-	# 윗면과 앞면
-	p.poly_v(PackedVector2Array([Vector2(-82.0, -44.0), Vector2(82.0, -44.0), Vector2(95.0, -28.0), Vector2(-95.0, -28.0)]), -44.0, body.lightened(0.10), -28.0, body.lightened(0.20), 0.8)
-	p.poly_v(PackedVector2Array([Vector2(-95.0, -28.0), Vector2(95.0, -28.0), Vector2(95.0, 42.0), Vector2(87.0, 50.0), Vector2(-87.0, 50.0), Vector2(-95.0, 42.0)]), -28.0, body, 50.0, body.darkened(0.45), 0.8)
-	p.rect(-95.0, -28.5, 190.0, 1.4, Color(0.48, 0.54, 0.61))
-	# 방열 홈과 이름표 자리
-	for k in 6:
-		p.rect(-80.0, -15.0 + k * 9.0, 74.0, 4.0, Color(0.048, 0.058, 0.072))
-		p.rect(-80.0, -11.0 + k * 9.0, 74.0, 1.0, Color(0.27, 0.31, 0.36))
-	p.rect_v(10.0, -15.0, 72.0, 27.0, Color(0.60, 0.62, 0.62), Color(0.44, 0.46, 0.47))
-	for e in [[16.0, -9.0, 44.0], [16.0, -3.0, 58.0], [16.0, 3.0, 30.0]]:
-		p.rect(float(e[0]), float(e[1]), float(e[2]), 2.4, Color(0.17, 0.185, 0.205))
-	# 꽂는 자리와 상태등
-	p.rect(10.0, 22.0, 40.0, 14.0, Color(0.030, 0.036, 0.046))
-	for k in 7:
-		p.rect(13.0 + k * 5.0, 25.0, 2.6, 8.0, Color(0.56, 0.46, 0.28))
-	for c in [Vector2(-88.0, -21.0), Vector2(88.0, -21.0), Vector2(-88.0, 41.0), Vector2(88.0, 41.0)]:
-		p.disc(c as Vector2, 2.6, Color(0.075, 0.090, 0.110))
-	p.disc(Vector2(70.0, 29.0), 5.0, Color(1.0, 0.74, 0.42))
-	p.begin_light(MeshPainter.PULSE, 0.0)
-	p.glow(Vector2(70.0, 29.0), 34.0, 28.0, Color(1.0, 0.66, 0.30, 0.60), 1.6)
-	p.end_light()
+	DisposalArt.cartridge(p, Vector2(0.0, -4.0), Vector2(82.0, 49.5), Color(0.48, 0.54, 0.61), Vector2(-0.4, -0.9), 0.0, 1.0)
 
 func _tight() -> bool:
 	return size.y < 600.0

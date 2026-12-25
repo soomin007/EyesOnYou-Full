@@ -4,8 +4,14 @@ extends RefCounted
 # 드라이브를 회수한 직후에 뜬다. 본편은 코어 복도(CoreTunnel), 스토리 모드는 lab 보스전 뒤(StageClear)다. 회수한 드라이브(=VEIL 소스코드)를
 # 어떻게 "처리"할지 4지선다 → on_picked.call(disposal_id) 후 오버레이 자동 정리.
 # 화면은 드라이브 하나를 가운데 두고(DisposalArt), 초점이 온 처리에 맞춰 그 둘레가 바뀐다.
-# 포커스, SFX, paused 안전판은 LevelUpOverlay 와 같다. 선택 항목만 고정 4종.
+# 되돌릴 수 없는 일이라 한 번 누르는 것으로는 정해지지 않는다. 이름을 HOLD 초 동안 누르고 있어야 하고, 그동안 그림 속의 일이 실제로 나아간다.
+# 중간에 떼면 되돌아가고, 다 누르면 화면이 조용히 어두워진 뒤에 넘어간다.
 # 대사 문구는 플레이스홀더(사용자 검토 대기). 선택지 정의 단일 소스 = GameState.DISPOSAL_*.
+
+const HOLD: float = 1.2      # 이만큼 누르고 있으면 정해진다(초). 불길과 문의 그림이 이 길이에 맞춰져 있다(tools/bake/story.py)
+# 떼면 찬 것이 이 빠르기로 빠진다. 차는 것보다 느려서, 오래 누르고 있기 어려운 사람은 여러 번 눌러서도 정할 수 있다.
+const BACK: float = 0.7
+const DUSK: float = 0.95     # 다 누른 뒤 화면이 어두워지는 시간(초)
 
 # 4종 처리, id / 이름 / 한 줄 설명. (문구는 플레이스홀더)
 # 런타임 지역으로 둔다(_choices), id가 GameState.DISPOSAL_*(오토로드 멤버)라 const 컨텍스트엔 못 넣음.
@@ -18,7 +24,7 @@ static func _choices() -> Array:
 	]
 
 static func show(host: Node, on_picked: Callable) -> CanvasLayer:
-	SfxPlayer.play("levelup")
+	SfxPlayer.play("ui_pause_open")
 	var layer := CanvasLayer.new()
 	layer.layer = 42
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -43,8 +49,6 @@ static func show(host: Node, on_picked: Callable) -> CanvasLayer:
 static func _finish(layer: CanvasLayer, picked_id: String, on_picked: Callable) -> void:
 	if not is_instance_valid(layer) or layer.is_queued_for_deletion():
 		return   # 화면이 멈칫한 사이에 두 번 눌려도 한 번만 정한다
-	if picked_id != "":
-		SfxPlayer.play("skill_pick")
 	layer.queue_free()
 	if on_picked.is_valid():
 		on_picked.call(picked_id)
@@ -56,22 +60,51 @@ class Page:
 	var host_layer: CanvasLayer = null
 	var on_picked: Callable = Callable()
 	var _art: DisposalArt = null
-	var _face: Control = null
-	var _held: String = ""
+	var _face: Control = null           # 글과 이름. 화면 크기가 바뀌면 다시 놓는다
+	var _names: Array[Button] = []
+	var _rail: Rail = null
+	var _say: Label = null              # 초점이 온 처리가 무엇을 하는 일인가
+	var _how: Control = null            # 조작 안내
+	var _held: String = ""              # 초점이 온 처리
+	var _p: float = 0.0                 # 누르고 있는 정도. 1 이면 다 누른 것이다
+	var _down: bool = false
+	var _sealed: bool = false
 
 	func _ready() -> void:
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		mouse_filter = Control.MOUSE_FILTER_STOP
+		_held = str(DisposalChoiceOverlay._choices()[0].get("id", ""))
 		_art = DisposalArt.new()
 		add_child(_art)
-		_art.turn(str(DisposalChoiceOverlay._choices()[0].get("id", "")))
+		_art.turn(_held)
 		_layout(GameState.INPUT_LOCKOUT_DURATION)
 		UiKit.hold_clicks(self, GameState.INPUT_LOCKOUT_DURATION)
 		get_viewport().size_changed.connect(_layout.bind(0.05))
-		UiKit.enter(self, 0.0, 0.0, 0.4)
+		GameState.input_kind_changed.connect(_on_input_kind_changed)
+		UiKit.enter(self, 0.0, 0.0, 0.7)
+
+	# 누르는 동안 그림 속의 일이 나아가고, 떼면 되돌아간다. 다 누른 뒤에도 그림은 멈추지 않는다.
+	func _process(delta: float) -> void:
+		if _sealed:
+			_p += delta / HOLD
+			_art.to(_p)
+			return
+		var was: float = _p
+		var down: bool = false
+		for b in _names:
+			down = down or b.is_pressed()
+		_p = minf(_p + delta / HOLD, 1.0) if down else maxf(_p - delta / HOLD * BACK, 0.0)
+		if _down and not down and _p < 1.0:
+			_remind()
+		_down = down
+		if _p != was:
+			_art.to(_p)
+			_rail.p = _p
+		if _p >= 1.0:
+			_seal()
 
 	func _layout(hold: float) -> void:
-		if not is_inside_tree():
+		if not is_inside_tree() or _sealed:
 			return
 		var view: Vector2 = get_viewport().get_visible_rect().size
 		if view.x < 8.0:
@@ -84,14 +117,55 @@ class Page:
 		_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_face)
 		var tight: bool = view.y < 600.0
-		var top: VBoxContainer = UiKit.column(UiKit.S3 if not tight else UiKit.S1)
+		_seat_veil(tight)
+
+		# 이름 넷의 가운데 줄에서 위아래로 물음, 선, 설명, 조작 안내를 놓는다
+		var fs: int = UiKit.read_size(tight)
+		var mid: float = view.y - (126.0 if not tight else 94.0)
+		var line: float = 20.0 if not tight else 18.0
+		var gap: float = 14.0 if not tight else 9.0
+		var ask: Label = _centered("드라이브를 어떻게 처리하시겠습니까?", fs, UiKit.SOFT.lerp(UiKit.TEXT, 0.35))
+		ask.position.y = mid - line - gap - ask.get_combined_minimum_size().y
+		_say = _centered("", fs, UiKit.TEXT)
+		_say.position.y = mid + line + gap
+		_how = _hint(view, tight)
+		_how.position.y = _say.position.y + _say.get_combined_minimum_size().y + gap
+
+		var wide: float = minf((view.x - 48.0) / 4.0, 208.0)
+		var tall: float = UiKit.touch()
+		_names.clear()
+		for entry in DisposalChoiceOverlay._choices():
+			var choice: Dictionary = entry
+			var cid: String = str(choice.get("id", ""))
+			var b: Button = UiKit.hotspot()
+			b.text = str(choice.get("name", ""))
+			b.set_meta("id", cid)
+			b.set_meta("desc", str(choice.get("desc", "")))
+			b.add_theme_font_override("font", UiKit.font(1))
+			b.add_theme_font_size_override("font_size", UiKit.HEAD)
+			b.size = Vector2(wide, tall)
+			b.position = Vector2(view.x * 0.5 + wide * (float(_names.size()) - 2.0), mid - tall * 0.5)
+			b.focus_entered.connect(_on_focus.bind(cid))
+			b.button_down.connect(_on_focus.bind(cid))
+			UiKit.hover_focus(b, hold)
+			_face.add_child(b)
+			_names.append(b)
+		UiKit.ring_focus(_names, false)
+		_rail = Rail.new()
+		_rail.size = Vector2(minf(wide - 48.0, 120.0), 4.0)
+		_rail.position.y = mid + line - 2.0
+		_rail.p = _p
+		_face.add_child(_rail)
+		_seat(false)
+		# 이름은 별도 SFX 라 wire_sfx=false. 초점 소리는 _on_focus 가 낸다.
+		GameState.arm_focus_with_delay(self, _button(_held), hold, false)
+
+	# VEIL 한 마디. 작은 얼굴과 함께 위쪽에 신뢰 톤색으로 적는다.
+	func _seat_veil(tight: bool) -> void:
+		var top: VBoxContainer = UiKit.column(0)
 		top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-		top.offset_top = 34.0 if not tight else 12.0
+		top.offset_top = 36.0 if not tight else 14.0
 		_face.add_child(top)
-		var title: Label = UiKit.label("드라이브를 어떻게 처리하시겠습니까?", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1)
-		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		top.add_child(title)
-		# VEIL 한 마디, 신뢰 톤색으로.
 		var say: HBoxContainer = UiKit.row(UiKit.S3)
 		say.alignment = BoxContainer.ALIGNMENT_CENTER
 		var tone: Color = GameState.veil_tone_color()
@@ -107,54 +181,100 @@ class Page:
 		# 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, warm만 부드럽게.
 		say.add_child(UiKit.label(VeilDialogue.banded("요원이 정하십시오. 어느 쪽을 고르셔도 따르겠습니다.", "요원이 정하세요. 뭘 고르든 원망은 안 할게요."), UiKit.read_size(tight), tone))
 
-		var side: float = 64.0 if not tight else 24.0
-		var gap: float = 16.0 if not tight else 12.0
-		var wide: float = (view.x - side * 2.0 - gap * 3.0) / 4.0
-		var row: HBoxContainer = UiKit.row(int(gap))
-		_face.add_child(row)
-		var first: Button = null
-		var again: Button = null
-		for entry in DisposalChoiceOverlay._choices():
-			var choice: Dictionary = entry
-			var cid: String = str(choice.get("id", ""))
-			var b: Button = _card(choice, wide, tight)
-			b.pressed.connect(func() -> void: DisposalChoiceOverlay._finish(host_layer, cid, on_picked))
-			b.focus_entered.connect(_on_focus.bind(cid))
-			UiKit.hover_focus(b, hold)
-			row.add_child(b)
-			if first == null:
-				first = b
-			if cid == _held:
-				again = b
-		# 가장 긴 설명에 네 장의 높이를 맞춘다
-		var tall: float = 0.0
-		for c in row.get_children():
-			tall = maxf(tall, (c.get_child(0) as Control).get_combined_minimum_size().y)
-		tall += 40.0 if not tight else 24.0
-		for c in row.get_children():
-			(c as Control).custom_minimum_size.y = tall
-		row.position = Vector2(side, view.y - tall - (40.0 if not tight else 16.0))
-		UiKit.ring_focus(row.get_children(), false)
-		# 카드 버튼은 별도 SFX(고를 때 skill_pick)라 wire_sfx=false. 초점 소리는 _on_focus 가 낸다.
-		GameState.arm_focus_with_delay(self, again if again != null else first, hold, false)
+	# 가운데로 맞춘 한 줄. 아래의 글은 모두 화면의 가운데 선을 따른다.
+	func _centered(body: String, size_px: int, col: Color) -> Label:
+		var l: Label = UiKit.label(body, size_px, col)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		_face.add_child(l)
+		return l
 
-	func _card(choice: Dictionary, wide: float, tight: bool) -> Button:
-		var pad: float = 20.0 if not tight else 14.0
-		var b: Button = UiKit.card()
-		b.custom_minimum_size = Vector2(wide, 0.0)
-		var v: VBoxContainer = UiKit.column(UiKit.S2 if not tight else UiKit.S1)
-		v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		v.offset_left = pad
-		v.offset_right = -pad
-		v.offset_top = 18.0 if not tight else 11.0
-		b.add_child(v)
-		v.add_child(UiKit.label(str(choice.get("name", "")), UiKit.HEAD if not tight else UiKit.BODY, UiKit.TEXT, 1))
-		var size: int = UiKit.read_size(tight)
-		v.add_child(UiKit.para(UiKit.break_sentence(str(choice.get("desc", "")), size, wide - pad * 2.0), size, UiKit.SOFT.lerp(UiKit.TEXT, 0.30 if UiKit.steel() else 0.0), wide - pad * 2.0))
-		return b
+	func _hint(view: Vector2, tight: bool) -> Control:
+		if OrientationGuard.is_touch_device():
+			return _centered("이름을 길게 눌러 결정", UiKit.NOTE, UiKit.SOFT)
+		var h: UiHint = UiHint.of(_keys(), 0.5, UiKit.NOTE)
+		h.size = Vector2(view.x, 24.0 if tight else 28.0)
+		_face.add_child(h)
+		return h
+
+	func _keys() -> String:
+		return GameState.hint("←/→ : 이동   ENTER : 길게 눌러 결정", "D-Pad/스틱 : 이동   A : 길게 눌러 결정")
+
+	func _on_input_kind_changed(_kind: String) -> void:
+		if _how is UiHint:
+			(_how as UiHint).text = _keys()
+
+	func _button(cid: String) -> Button:
+		for b in _names:
+			if str(b.get_meta("id")) == cid:
+				return b
+		return _names[0]
 
 	func _on_focus(cid: String) -> void:
-		if _held != "":
-			SfxPlayer.play("ui_focus", 0.0)
+		if _sealed or cid == _held:
+			return
+		SfxPlayer.play("ui_focus", 0.0)
 		_held = cid
+		_p = 0.0
+		_rail.p = 0.0
 		_art.turn(cid)
+		_art.to(0.0)
+		_seat(true)
+
+	# 초점이 온 이름을 밝히고, 그 밑으로 선을 옮기고, 설명을 바꾼다.
+	func _seat(slide: bool) -> void:
+		for b in _names:
+			var on: bool = str(b.get_meta("id")) == _held
+			for k in ["font_color", "font_focus_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color", "font_disabled_color"]:
+				b.add_theme_color_override(k, UiKit.TEXT if on else (UiKit.SOFT if "hover" in k else UiKit.FAINT))
+		var now: Button = _button(_held)
+		_say.text = str(now.get_meta("desc"))
+		var x: float = now.position.x + (now.size.x - _rail.size.x) * 0.5
+		if not slide:
+			_rail.position.x = x
+			return
+		var tw: Tween = _rail.create_tween().set_parallel(true)
+		tw.tween_property(_rail, "position:x", x, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		_say.modulate.a = 0.0
+		tw.tween_property(_say, "modulate:a", 1.0, 0.24)
+
+	# 다 차기 전에 손을 떼면 조작 안내를 한 번 밝힌다. 한 번 누르고 기다리는 사람이 누르고 있어야 하는 줄 알게 한다.
+	func _remind() -> void:
+		_how.modulate = Color(1.6, 1.6, 1.6)
+		var tw: Tween = _how.create_tween()
+		tw.tween_property(_how, "modulate", Color.WHITE, 0.9).set_ease(Tween.EASE_IN)
+
+	# 정해졌다. 글이 먼저 사라지고, 그림 속의 일이 이어지는 채로 화면이 어두워진다.
+	func _seal() -> void:
+		_sealed = true
+		for b in _names:
+			b.disabled = true
+			b.focus_mode = Control.FOCUS_NONE
+		SfxPlayer.play("blackout_fade_in", -8.0, 1.0, "disposal_set")      # 이름을 따로 주어 "불이 꺼짐" 자막이 뜨지 않게 한다
+		var dusk := ColorRect.new()
+		dusk.color = Color(0.0, 0.0, 0.0, 0.0)
+		dusk.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(dusk)
+		var tw: Tween = create_tween()
+		tw.tween_property(_face, "modulate:a", 0.0, 0.3)
+		tw.parallel().tween_property(dusk, "color:a", 1.0, DUSK).set_delay(0.35).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+		tw.tween_interval(0.15)
+		tw.tween_callback(func() -> void: DisposalChoiceOverlay._finish(host_layer, _held, on_picked))
+
+# 초점이 온 이름 밑의 가는 선. 누르고 있는 만큼 왼쪽부터 찬다.
+class Rail:
+	extends Control
+
+	var p: float = 0.0:
+		set(v):
+			if v != p:
+				p = v
+				queue_redraw()
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		draw_rect(Rect2(0.0, 1.0, size.x, 2.0), Color(UiKit.TEXT.r, UiKit.TEXT.g, UiKit.TEXT.b, 0.26))
+		if p > 0.0:
+			draw_rect(Rect2(0.0, 0.0, size.x * minf(p, 1.0), 4.0), UiKit.VEIL)

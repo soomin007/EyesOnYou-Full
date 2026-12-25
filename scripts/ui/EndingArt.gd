@@ -79,13 +79,15 @@ func _process(delta: float) -> void:
 	far.position.x = sin(_t * 0.17) * 4.0
 	near.position.x = sin(_t * 0.17) * 11.0
 
-# 드라이브. 손에 쥘 만한 납작한 상자에 시안 불빛 하나.
+# 드라이브. 손에 쥘 만한 납작한 쇠 카트리지이고, 가운데의 좁고 긴 틈에서 빛이 샌다.
 func _drive(p: MeshPainter, at: Vector2, s: float, power: float = 1.0, kind: int = MeshPainter.STEADY) -> void:
 	p.begin_light(kind, 0.4)
 	p.glow(at, 74.0 * s, 58.0 * s, Color(CYAN.r, CYAN.g, CYAN.b, 0.46 * power), 1.9)
 	p.end_light()
-	p.box(at.x - 11.0 * s, at.y - 7.0 * s, 22.0 * s, 14.0 * s, Color(0.13, 0.16, 0.19), 3.0 * s)
-	p.rect(at.x - 7.0 * s, at.y - 1.6 * s, 14.0 * s, 3.2 * s, CYAN.lerp(Color(0.10, 0.20, 0.24), 1.0 - power))
+	p.box(at.x - 11.5 * s, at.y - 7.0 * s, 23.0 * s, 14.0 * s, Color(0.052, 0.058, 0.070), 1.2 * s)
+	p.box(at.x - 10.2 * s, at.y - 5.9 * s, 20.4 * s, 10.6 * s, Color(0.215, 0.232, 0.258), 0.8 * s)
+	p.rect(at.x - 7.4 * s, at.y - 1.5 * s, 14.8 * s, 2.2 * s, CYAN.lerp(Color(0.10, 0.20, 0.24), 1.0 - power))
+	p.rect(at.x - 6.4 * s, at.y + 5.5 * s, 9.6 * s, 1.1 * s, Color(0.42, 0.33, 0.17))
 
 func _agent_back(p: MeshPainter, at: Vector2, s: float, rim: Color, face_right: bool = false) -> void:
 	p.push(at, Vector2(-s if face_right else s, s))
