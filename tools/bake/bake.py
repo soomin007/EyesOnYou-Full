@@ -1268,11 +1268,15 @@ def compose(order: list[Piece], cam: tuple, z: float, depth: bool = False) -> np
 
 def cams_of(text: str, d: Path) -> list[tuple[float, float, float]]:
     """명령에 적은 자리들. "x,y" 나 "x,y,배율"을 ; 로 잇는다. 배율을 적지 않으면 방의 평소 배율이다.
-    아무것도 적지 않으면 낮은 가로 방은 CAMS 의 다섯 자리를, 싸움터와 위아래로 다니는 방은 카메라가 다니는 데에서 고르게 다섯 자리를 본다."""
+    아무것도 적지 않으면 낮은 가로 방은 CAMS 의 다섯 자리를, 싸움터와 위아래로 다니는 방은 카메라가 다니는 데에서 고르게 다섯 자리를 본다.
+    바닥의 높이나 방의 너비가 달라 카메라가 CAMS 의 자리에 갈 수 없는 낮은 방은, 요원이 바닥에 섰을 때의 높이에서 방의 처음부터 끝까지를 다섯으로 나눈다."""
     plan = json.loads((d / "plan.json").read_text(encoding="utf-8")) if (d / "plan.json").exists() else {"view": [0.0] * 4}
     if not text and "seats" in plan:
         spots = grid_cams(plan)
         return [spots[int(i)] for i in np.unique(np.linspace(0, len(spots) - 1, 5).round())]
+    x0, x1, _, y1 = plan["view"][:4]
+    if not text and x1 > x0 and (x1 < 1960.0 or abs(y1 - 440.0) > 1.0):
+        return [(float(x), float(y1), float(seats_of(plan)[0][4])) for x in np.linspace(x0, x1, 5)]
     text = text or CAMS
     return [(*(float(v) for v in c.split(",")), float(seats_of(plan)[0][4]))[:3] for c in text.split(";") if c]
 
