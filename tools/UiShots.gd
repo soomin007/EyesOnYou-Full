@@ -27,7 +27,7 @@ const JOBS: Array = [
 	"orientation", "caption", "tutorial_jump", "tutorial_attack", "tutorial_levelup", "tutorial_skill", "tutorial_dash", "tutorial_done", "pause",
 	"pause_late", "clear_banner", "combat", "explosion", "hud_skills", "hud_first", "hud_low", "hud_bright", "hud_dawn", "hud_boss_room",
 	"subs_long", "subs_rival", "subs_arena", "alert", "alert_long", "wave", "destruct", "challenge_gate", "challenge_banner", "challenge_run",
-	"intro_alert", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival", "fight_alley", "fight_roof",
+	"intro_alert", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival", "boss_old_veil", "fight_alley", "fight_roof",
 	"fight_server", "fight_checkpoint", "fight_datacenter", "fight_holdout", "fight_sentinel", "fight_rival1", "fight_rival2", "fight_rival3",
 	"enemy_icons", "lineup_marks", "film_agent", "film_enemies", "film_enemies2", "film_grenade", "film_shard", "hud_shards", "film_death", "film_sentinel", "film_false_veil",
 	"film_rival_nodes", "film_rival_core", "film_faces", "film_old_veil_move", "tutorial_double", "tutorial_double_pad", "kit", "skillart", "skillart_survival", "film_skillart",
@@ -2176,6 +2176,28 @@ func _job(id: String) -> void:
 			await _frames(110)
 			await _save(id)
 			await _clean(s)
+		"boss_old_veil":
+			# 옛 VEIL 의 세 장을 같은 자리에서. 요원은 바닥에 서 있고 총알이 박히는 동안이라 고리가 켜져 있다.
+			_fresh(13)
+			GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"]
+			GameState.record_route_choice(_route("route_core_recovery"), "")
+			GameState.rival_phase_reached = 2
+			seed(SEED)
+			var s := _scene(STAGE_SCENE)
+			await _frames(60)
+			_protect()
+			_player().global_position = Vector2(960.0, 1220.0)
+			var fv: Node2D = (s.get("rival_director") as Node).get("_false_veil") as Node2D
+			for ch in 3:
+				if ch > 0:
+					fv.call("debug_force_chapter", ch + 1)
+					await _frames(200)           # 장이 바뀔 때의 화면 깨짐이 가시기를 기다린다
+				_remove_enemies()
+				fv.call("_begin_warp", Vector2(1100.0, 970.0), "duel")
+				await _frames(100)
+				await _save("%s%d" % [id, ch + 1])
+			await _clean(s)
+			GameState.rival_phase_reached = 0
 		"boss_rival":
 			_fresh(13)
 			GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"]
