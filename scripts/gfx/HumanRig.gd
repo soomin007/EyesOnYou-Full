@@ -228,6 +228,14 @@ const BREAST: int = X4               # 가슴 앞에 붙은 것. 가슴이 돌�
 const PACK: int = X5                 # 등짐. 몸통보다 조금 늦게 따라온다
 const FACE: float = 0.55             # 가만히 있을 때 가슴이 보는 사람 쪽으로 돌아앉은 각도. 구운 몸통도 이 각도로 구웠다
 const SAMPLES: int = 64
+# 열차에 치인 몸의 자세 넷. 등 뒤에서 치인 몸, 앞에서 치인 몸, 공처럼 만 몸, 한쪽 무릎을 꿇은 몸이고, 값은 골반과 윗몸과 고개, 앞발과 뒷발, 총과 빈손 차례이다.
+const THROWN: Array[Array] = [
+	[Vector2(3.0, -25.0), -0.42, -0.55, Vector2(-8.0, -5.0), 0.9, Vector2(-17.0, -9.0), 1.3, Vector2(-4.0, 9.0), 0.9, Vector2(-13.0, 4.0)],
+	[Vector2(-5.0, -25.0), 0.85, 0.45, Vector2(13.0, -9.0), -0.6, Vector2(16.0, -4.0), -0.4, Vector2(11.0, 3.0), 0.25, Vector2(14.0, 1.0)],
+	[Vector2(-1.5, -21.0), 0.95, 0.42, Vector2(8.0, -13.5), 0.85, Vector2(4.6, -11.5), 1.05, Vector2(2.6, 4.6), 1.85, Vector2(6.0, 8.6)],
+	[Vector2(-3.0, -12.5), 0.78, 0.30, Vector2(7.0, 0.0), 0.0, Vector2(-11.0, 0.0), 0.95, Vector2(3.0, 10.5), 0.55, Vector2(9.0, 15.0)],
+]
+static var _thrown: Array[Stance] = []
 static var _run_path: PackedVector3Array = PackedVector3Array()
 static var _walk_path: PackedVector3Array = PackedVector3Array()
 static var _stalk_path: PackedVector3Array = PackedVector3Array()
@@ -789,11 +797,15 @@ func show_flash(muzzle: Vector2, k: float, col: Color, half: float) -> void:
 
 # 인물 기준 좌표를 이 노드의 좌표로 옮긴다. 셰이더의 root 와 같은 계산이다.
 func _on_body(at: Vector2) -> Vector2:
-	var k: Vector2 = unscale()
-	return Vector2((at.x * squash.x + shift.x) * k.x, (at.y * squash.y + shift.y) * k.y)
+	var r: Vector4 = _root()
+	return Vector2(at.x * r.x + r.z, at.y * r.y + r.w)
 
 # st 를 뼈로 옮긴다.
 func solve() -> void:
+	if flung != null and _dying < 0.0:
+		_be_thrown()
+	elif _shelter > 0.0 and _shelter < 1.0:
+		_step_feet(_shelter)
 	var fr: Vector2 = _ankle_of(st.ff, st.fa)
 	var bk: Vector2 = _ankle_of(st.bf, st.ba)
 	var full: float = thigh + shin - 0.15
@@ -847,15 +859,34 @@ func solve() -> void:
 			# 층계에는 넓은 그늘이 깔릴 바닥이 없다. 낮은 쪽 발 밑에만 작게 깐다.
 			put(SHADE, st.ff if st.ff.y > st.bf.y else st.bf, 0.0, _stand * 0.45)
 
-# 온몸을 at 둘레로 ang 만큼 돌린다. 공중제비에 쓴다. 바닥에 깔리는 그늘은 그대로 둔다.
-func tumble(at: Vector2, ang: float) -> void:
-	var r := Vector2.from_angle(ang)
-	for i in bones.size():
-		if i == SHADE or i == AURA or i == MARK:
-			continue
-		var m: Vector4 = bones[i]
-		var d := Vector2(m.z, m.w) - at
-		bones[i] = Vector4(m.x * r.x - m.y * r.y, m.y * r.x + m.x * r.y, at.x + d.x * r.x - d.y * r.y, at.y + d.x * r.y + d.y * r.x)
+# 열차에 치인 몸. 등 뒤에서 치였으면 가슴이 내밀리고 팔다리가 뒤에 남으며, 앞에서 치였으면 허리가 접히고 팔다리가 앞에 남는다.
+# 날아가는 동안에는 공처럼 말아 구르고, 떨어지면 한쪽 무릎을 꿇고 바닥을 짚었다가 일어선다.
+func _be_thrown() -> void:
+	if _thrown.is_empty():
+		for v: Array in THROWN:
+			var s := Stance.new()
+			s.hip = v[0]
+			s.lean = v[1]
+			s.head = v[2]
+			s.ff = v[3]
+			s.fa = v[4]
+			s.bf = v[5]
+			s.ba = v[6]
+			s.gun = v[7]
+			s.ga = v[8]
+			s.off = v[9]
+			s.two = 0.0
+			_thrown.append(s)
+	st.toward(_thrown[0 if flung.way * face() > 0.0 else 1], flung.struck())
+	st.toward(_thrown[2], flung.tuck())
+	st.toward(_thrown[3], flung.kneel())
+	if flung.up > 0.0:
+		_step_feet(flung.home)
+
+# 깊이를 옮기는 동안 두 발을 한 번씩 뗀다. 발을 붙인 채 옮기면 미끄러지는 것으로 보인다.
+func _step_feet(k: float) -> void:
+	st.ff.y -= 5.0 * maxf(0.0, sin(TAU * minf(k, 0.5)))
+	st.bf.y -= 5.0 * maxf(0.0, sin(TAU * clampf(k - 0.5, 0.0, 0.5)))
 
 # 발바닥 위치와 각도에서 발목 위치. 뒤꿈치를 들면 발볼을, 발끝을 들면 뒤꿈치를 축으로 돈다.
 func _ankle_of(sole: Vector2, ang: float) -> Vector2:

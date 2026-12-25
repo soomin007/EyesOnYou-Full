@@ -119,6 +119,7 @@ const BAY_FRAME: Vector2 = Vector2(9.0, 30.0)      # 칸을 두른 문틀의 앞
 var bay: Vector2 = Vector2.ZERO          # 지금 들어설 수 있는 대피 칸: x 가운데, y 반너비
 var _bay_k: float = 0.0                  # 칸 속으로 들어선 정도(0~1)
 var _bay_dx: float = 0.0                 # 칸의 가장자리에서 들어서면 옆벽에 몸이 박히지 않게 옆으로 비킨다
+var flung: Flung = null                  # 열차에 치여 벽 쪽으로 튕겨 나가는 중. 보이는 자리와 깊이만 옮긴다
 var hide_zone: bool = false
 var hiding: bool = false
 # 클리어 연출 보호: 연출 동안 게임이 pause되지 않아 잔여 위협(추격 벽·탄·빔)이 플레이어를
@@ -355,10 +356,12 @@ func _tick_timers(delta: float) -> void:
 
 # 대피 칸에 숨으면 몸이 칸 속으로 들어가 뒷벽 앞에 선다. 판정(hiding)은 누르는 순간 바뀌고 이것은 그림만 옮긴다.
 func _step_back(delta: float) -> void:
+	if flung != null and (hiding or not flung.step(delta, _knockback_t <= 0.0 and (absf(velocity.x) > 40.0 or velocity.y < -100.0 or dash_timer > 0.0 or attack_cd > 0.0))):
+		flung = null
 	# 나올 때는 달리는 만큼 서두른다. 천천히 나오면 칸의 옆벽 뒤로 지나가 몸이 잠깐 사라진다.
 	_bay_k = move_toward(_bay_k, 1.0 if hiding else 0.0, delta * (5.5 if hiding else 7.0 + absf(velocity.x) / 60.0))
 	if _bay_k <= 0.0:
-		inward = 0.0
+		inward = flung.deep() if flung != null else 0.0
 		slot = OPEN
 		return
 	inward = BAY_DEEP * smoothstep(0.0, 1.0, _bay_k)
@@ -366,7 +369,7 @@ func _step_back(delta: float) -> void:
 	if hiding:
 		_bay_dx = clampf(off, 26.0 - bay.y, bay.y - 26.0) - off
 	var from: Vector2 = Depth.eye(self)
-	slot = Depth.gap(bay.x - bay.y, bay.x + bay.y, BAY_FRAME.x, BAY_FRAME.y, from) if inward > BAY_FRAME.x else OPEN
+	slot = BakedRoom.niche_gap(bay, inward, from)
 
 # 회복 조각 네 개를 체력 한 칸으로 바꾼다. 맞은 뒤의 무적이 끝날 때까지는 기다린다.
 # 맞은 순간에 채우면 맞은 줄도 모르고 지나간다.
@@ -1007,10 +1010,11 @@ func _update_visual() -> void:
 		return
 	# 문 안이나 칸 속으로 물러난 몸은 방의 원근대로 작아지고 눈 쪽으로 당겨진다. 칸 속은 그늘이라 어두워진다.
 	var back: float = Depth.pull(inward)
-	var beside := Vector2(_bay_dx * smoothstep(0.0, 1.0, _bay_k), 0.0)
+	var beside := Vector2(_bay_dx * smoothstep(0.0, 1.0, _bay_k) + (flung.aside(global_position.x) if flung != null else 0.0), 0.0)
 	visual.scale = Vector2(-1.0 if facing < 0 else 1.0, 1.0) * (1.0 - back)
-	visual.position = beside + (Depth.eye(self) - global_position - beside) * back if back > 0.0 else Vector2.ZERO
+	visual.position = beside + (Depth.eye(self) - global_position - beside) * back
 	(visual as AgentRig).show_through(slot)
+	(visual as AgentRig).aside = inward if flung != null else 0.0          # 튕겨 나는 몸의 그림자는 그 깊이의 바닥에 진다(GroundShadow)
 	barrier_indicator.position = visual.position + Vector2(0.0, -28.0) * (1.0 - back)
 	var seen: float = clampf(minf(global_position.x + visual.position.x - slot.x, slot.y - global_position.x - visual.position.x) / 18.0, 0.0, 1.0)
 	if leaving != null:
@@ -1018,7 +1022,7 @@ func _update_visual() -> void:
 		barrier_indicator.visible = false                              # 문설주 앞에 막만 남는다
 		seen *= clampf(1.0 - leaving.risen / 12.0, 0.0, 1.0)           # 층계에는 넓은 그림자가 깔릴 바닥이 없다
 	if shade != null:
-		shade.sunk = global_position + visual.position if back > 0.0 else Vector2.INF
+		shade.sunk = global_position + visual.position if back > 0.0 and flung == null else Vector2.INF
 		shade.seen = seen
 	var tone: Color = _skin_tint * lit_by * (1.0 - 0.38 * _bay_k)
 	# 1 을 넘는 값은 셰이더가 흰 섬광으로 바꿔 그린다.

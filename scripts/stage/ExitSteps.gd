@@ -6,6 +6,7 @@ extends AgentAway.Motion
 # 발은 디딘 동안 세 방향의 자리에서 움직이지 않는다. 화면으로 옮기는 것은 AgentAway 다.
 #
 # 여기서 쓰는 자리는 모두 문의 가운데 아래가 원점이다. x 오른쪽, y 올라간 높이, z 안쪽. 치수는 구운 문(tools/bake/Devices.gd 의 exit_door)에서 재었다.
+# 선로를 건너 들어가는 방에서는 문이 선 벽이 deep 만큼 더 뒤에 있다(BakedRoom.recess). 그때 요원이 걷던 줄은 z 가 -deep 이다.
 
 const HALF: float = 30.0                   # 문구멍의 반너비
 const FRONT: float = 14.0                  # 문설주의 앞면과 뒷면이 게임 면에서 떨어진 거리
@@ -74,10 +75,10 @@ func plan(door: Vector2, eye: Vector2, from: Start) -> void:
 	_h0 = door.y - from.at.y
 	var s: float = float(from.face)
 	_v0 = clampf(from.speed * s, 0.0, 260.0)
-	_settle = SETTLE if _v0 > CRUISE else 0.06
+	_settle = SETTLE + deep * 0.006 if _v0 > CRUISE else 0.06      # 문까지 멀면 달려온 빠르기를 그만큼 오래 쓴다
 	_face = 0.0 if s > 0.0 else PI
 	var x0: float = from.at.x - door.x
-	fence_at = RAIL_AT
+	fence_at = RAIL_AT + deep
 	fence_r = RAIL_R
 	for bar in RAIL:
 		fence.append(Vector4(door.x + bar.x, door.y - bar.y, door.x + bar.z, door.y - bar.w))
@@ -96,7 +97,7 @@ func plan(door: Vector2, eye: Vector2, from: Start) -> void:
 	for i in 2:
 		var p := Print.new()
 		p.foot = i
-		p.at = Vector3(x0 + from.soles[i].x, _h0 + from.soles[i].y, (-APART if i == 0 else APART) * s)
+		p.at = Vector3(x0 + from.soles[i].x, _h0 + from.soles[i].y, (-APART if i == 0 else APART) * s - deep)
 		p.tilt = from.soles[i].z
 		p.way = _face
 		if from.soles[i].y < 0.6:
@@ -110,8 +111,8 @@ func plan(door: Vector2, eye: Vector2, from: Start) -> void:
 # 몸이 지나는 길. 난간의 왼쪽 끝을 돌아 계단에 오른다. 다만 문은 대개 화면의 오른쪽에 있어서 깊이 들어갈수록 왼쪽으로 당겨져 보인다.
 # 난간의 끝이 왼쪽 문설주 뒤에 있으면 몸이 가리지 않을 만큼만 왼쪽으로 간다. 그때는 난간이 어디서 시작하는지도 보이지 않는다.
 func _lay_route(x0: float, dir: float, eye: Vector2) -> void:
-	var edge: float = lerpf(-HALF, eye.x, Depth.pull(FRONT)) + 11.0
-	var way: PackedVector2Array = PackedVector2Array([Vector2(x0, 0.0)])
+	var edge: float = lerpf(-HALF, eye.x, Depth.pull(FRONT + deep)) + 11.0
+	var way: PackedVector2Array = PackedVector2Array([Vector2(x0, -deep)])
 	var door_x: float = clampf(x0 * 0.5, -13.0, 13.0)
 	way.append(Vector2(door_x, 14.0 if absf(x0) > 20.0 else 12.0))
 	var by_rail: float = clampf(_shown(edge, eye.x, 59.0), -17.5, 0.0)
@@ -137,7 +138,7 @@ func _lay_route(x0: float, dir: float, eye: Vector2) -> void:
 
 # 화면에서 문 가운데의 오른쪽 s 에 보이려면 깊이 z 에서 어디에 있어야 하는가
 func _shown(s: float, eye_x: float, z: float) -> float:
-	var p: float = Depth.pull(z)
+	var p: float = Depth.pull(z + deep)
 	return (s - eye_x * p) / (1.0 - p)
 
 func _lay_prints(next: int, land: float) -> void:
@@ -239,8 +240,9 @@ func _course(t: float) -> float:
 	var d: Vector3 = _body(t + 0.05) - _body(maxf(t - 0.02, 0.0))
 	return atan2(maxf(d.z, 0.0), d.x) if Vector2(d.x, d.z).length() > 0.5 else _face
 
+# 게임 면에서 잰 자리로 옮긴다
 func _world(p: Vector3) -> Vector3:
-	return Vector3(_door.x + p.x, _door.y - p.y, p.z)
+	return Vector3(_door.x + p.x, _door.y - p.y, p.z + deep)
 
 func root(t: float) -> Vector3:
 	return _world(_body(t))
@@ -248,7 +250,7 @@ func root(t: float) -> Vector3:
 # 두 발이 모두 문설주의 앞면을 지났는가. 그 전에 왼쪽을 오려 내면 아직 문 앞에 있는 뒷발이 사라진다.
 func past_jamb(t: float) -> bool:
 	pose(t, _look)
-	return _look.sole[0].z > FRONT and _look.sole[1].z > FRONT
+	return _look.sole[0].z > FRONT + deep and _look.sole[1].z > FRONT + deep
 
 # t0 과 t1 사이에 바닥이나 층계에 발이 닿았는가
 func landed(t0: float, t1: float) -> bool:
