@@ -27,6 +27,7 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _bad: int = 0
 var _hp_was: int = 0
 var _hits: int = 0
+var _sunk: bool = false                  # 단단한 것에 눌려 바닥 밑으로 밀려 들어갔다
 var _why: Dictionary = {}                # 무엇에 맞았는가
 var _marks: Dictionary = {}              # 이름 → 프레임. FINAL_FILM 이 읽는다
 var _heard: Dictionary = {}
@@ -107,7 +108,7 @@ func _due() -> bool:
 	return a >= 0 and _frame >= a and _frame <= b and (_frame - a) % maxi(int(_film[2]), 1) == 0
 
 func _mark(s: String) -> int:
-	for name: String in ["cut", "fall", "chapter", "bite"]:
+	for name: String in ["cut", "fall", "chapter", "bite", "scene", "ring"]:
 		if s.begins_with(name):
 			return int(_marks[name]) + int(s.substr(name.length())) if _marks.has(name) else -1
 	return int(s)
@@ -120,12 +121,19 @@ func _tick() -> void:
 	var s: FinalStage = _s()
 	if s == null or s.boss == null:
 		return
+	if not _sunk and _p() != null and _p().global_position.y > FinalStage.FLOOR + 5.0:
+		_sunk = true
+		_expect("요원이 바닥 밑으로 들어가지 않는다", false, "(y %.0f, %.2f초)" % [_p().global_position.y, _t])
 	if GameState.player_hp < _hp_was:
 		_hits += 1
 		var by: String = _blame(s)
 		_why[by] = int(_why.get(by, 0)) + 1
 		_note("맞음: %s (남은 체력 %d)" % [by, GameState.player_hp])
 	_hp_was = GameState.player_hp
+	if s.scene and FinalRun.secs > 4.0 and not _marks.has("scene"):      # 장의 끝에 이어지는 장면이 시작됐다
+		_marks["scene"] = _frame
+	if is_instance_valid(s.ring) and s.ring.falling() and not _marks.has("ring"):
+		_marks["ring"] = _frame
 	for w in s.works:
 		_watch(w, "st", FinalWork.S.keys()[w.st], (w.get_script() as Script).get_global_name(), s)
 	for h in s.boss.hands:

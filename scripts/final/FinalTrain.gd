@@ -2,7 +2,7 @@ class_name FinalTrain
 extends FinalWork
 
 # 낮은 자재 열차. 바닥의 선로를 터널에서 터널로 가로지른다. 막 1 지하철에서 배운 것이다.
-# 지붕(윗면 512)이 아래 발코니(500)보다 낮다. 발코니에 올라 벽 앞의 신호함을 쏘면 매듭이 끊긴다.
+# 지붕(윗면 512)이 아래 발코니(500)보다 낮다. 발코니에 올라 벽 앞의 신호함을 쏘면 플러그가 뽑힌다.
 # 열차는 단단하다. 치인 요원은 위로 튕겨 오르고, 다 지나갈 때까지 지붕 위를 구른다.
 
 const TALL: float = 84.0
@@ -20,6 +20,9 @@ var _body: AnimatableBody2D = null       # 총알을 막는 몸. 요원은 _phys
 var _hit: bool = false
 var _landed: bool = false
 var _art: TrainArt = null
+var _light: Node2D = null
+
+const GLASS: Array[Vector2] = [Vector2(57.0, 434.0), Vector2(76.0, 434.0)]      # 신호등의 유리. 앞이 붉은 등, 뒤가 푸른 등이다
 
 func build() -> void:
 	lead = 1.45
@@ -45,6 +48,7 @@ func build() -> void:
 	if _art != null:
 		_art.z_index = -12
 		add_child(_art)
+	_light = Fx.canvas(self, _paint, -4)
 
 func knot_of(which: int) -> FinalKnot:
 	return _boxes[0 if which < 0 else 1]
@@ -130,9 +134,38 @@ func fire_at(at: Vector2) -> bool:
 	return true
 
 func _process(_delta: float) -> void:
-	queue_redraw()
+	_light.queue_redraw()
+	if _art == null:
+		queue_redraw()
+
+# 신호등과, 다가오는 열차가 터널 어귀에 비추는 전조등. 평소에는 푸른 등이 흐리게 켜져 있고, 열차가 오면 양쪽이 모두 붉어진다.
+func _paint(ci: Node2D) -> void:
+	var stop: bool = st in [S.PULSE, S.ACT] or (running and not ours)
+	for i in 2:
+		for j in 2:
+			var at: Vector2 = GLASS[j] if i == 0 else Vector2(1280.0 - GLASS[j].x, GLASS[j].y)
+			var on: float = 0.0
+			var c: Color = Color(1.0, 0.22, 0.16)
+			if stop:
+				on = 1.0 if j == 0 else 0.0
+			elif (ours and running) or taken():
+				on = 1.0
+				c = CYAN
+			elif j == 1:
+				on = 0.35
+				c = Color(0.35, 1.0, 0.62)
+			if on > 0.0:
+				Fx.shape(ci, FxRecipes.K_GLOW, at, Vector2(26.0, 26.0) * (0.7 + 0.5 * on), Color(c.r, c.g, c.b, 0.75 * on))
+				Fx.shape(ci, FxRecipes.K_CORE, at, Vector2(6.0, 6.0), Color(c.r, c.g, c.b, on))
+	if st == S.PULSE and t > 0.45:
+		var k: float = clampf((t - 0.45) / (lead - 0.45), 0.0, 1.0)
+		var from := Vector2(0.0 if side > 0 else 1280.0, FinalStage.FLOOR - 40.0)
+		Fx.shape(ci, FxRecipes.K_GLOW, from, Vector2(70.0 + 190.0 * k, 60.0 + 40.0 * k), Color(1.0, 0.86, 0.58, 0.85 * k))
+		FxLight.hold(from + Vector2(30.0 * float(side), 0.0), Color(1.0, 0.86, 0.58), 1.6 * k, 420.0, 40.0)
 
 func _draw() -> void:
+	if _art != null:
+		return
 	for k in _boxes:
 		draw_rect(Rect2(k.position - Vector2(18.0, 24.0), Vector2(36.0, 48.0)), Color(0.24, 0.27, 0.32))
 		draw_circle(k.position + Vector2(0.0, -10.0), 7.0, Color(0.95, 0.25, 0.2) if st in [S.PULSE, S.ACT] else Color(0.25, 0.8, 0.45))
