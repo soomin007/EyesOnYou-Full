@@ -439,6 +439,7 @@ func _tick() -> void:
 				_note("경비 %d: %s -> %s%s" % [i, _moods[i], mood, "" if e == null else " (x=%d)" % int(e.global_position.x)])
 			_moods[i] = mood
 	var p := _p()
+	_watch_view(p)
 	_differs("드러남", not LightsOut.hides())
 	_differs("경보", NightRules.stage.alarm.loud())
 	_differs("끊김", NightRules.stage.jam >= 0.5)
@@ -468,6 +469,18 @@ func _tick() -> void:
 	if bool(_stage.get("goal_reached")) and not _done:
 		_done = true
 		_note("출구에 닿음")
+
+# 카메라가 올라가는 한계를 방마다 다르게 두므로(StageNight.HEADROOM), 높이 뛰는 길에서 요원이 화면 밖으로 나가지 않는지 본다.
+var _away: bool = false
+func _watch_view(p: Player) -> void:
+	if p == null or p.dead or _away:
+		return
+	var cam: Camera2D = _stage.get("camera")
+	var half: float = get_viewport().get_visible_rect().size.y * 0.5 / cam.zoom.y
+	var mid: float = cam.get_screen_center_position().y
+	if p.global_position.y - 60.0 < mid - half or p.global_position.y > mid + half:
+		_away = true
+		_note("FAIL: 요원이 화면 밖으로 나갔다. 화면은 %d 에서 %d 까지다" % [int(mid - half), int(mid + half)])
 
 func _differs(key: String, v: Variant) -> void:
 	if _was.has(key) and _was[key] != v:

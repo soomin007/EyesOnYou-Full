@@ -75,7 +75,13 @@ itch.io 는 생성형 AI 로 만든 것이 들어 있으면 편집 화면의 AI 
 >
 > Each time you level up you pick one of three cards: a triple shot, a glide, a barrier that eats one hit, a second chance when you go down.
 >
-> In one room you can pull the breaker and put the lights out. The guards can barely see past their own rifles, and all you have to go by is the floor and the outlines VEIL draws for you. Fire, and the flash tells them where you are.
+> ### In the dark
+>
+> Most of the facility is lit, and you can run and gun your way through it. Seven rooms aren't. In those the guards can hardly see past their own flashlights, and you find your way by the lines VEIL draws along the floors and around the guards. VEIL lines up your shots, too. Come up right behind a guard and one shot drops it without a sound. From the front its vest stops the first few rounds, and the noise brings the others.
+>
+> Each of the seven works differently. Shafts of light cut across the old storm drain, and since you can't shoot them out, you dash through. The substation stays lit until you pull the breaker yourself. In the control corridor somebody has been taking VEIL's outlines off the guards and standing them up where there's nobody.
+>
+> On the map, a dark route always has a lit one next to it.
 >
 > ### Getting through
 >
@@ -113,19 +119,25 @@ itch.io 는 생성형 AI 로 만든 것이 들어 있으면 편집 화면의 AI 
 
 영어 본문 아래에 이어 붙인다. itch.io 는 영어로 읽는 사람이 많아 영어를 먼저 둔다.
 
-> **로봇이 지키는 시설에 침투합니다. 무전기 너머에는 오늘이 첫 현장인 전술 AI, VEIL 이 있습니다.**
+> **로봇이 지키는 시설에 침투합니다. 무전기 너머에는 오늘이 첫 현장인 전술 AI, VEIL이 있습니다.**
 >
-> VEIL 은 찾아낸 경비마다 몸을 따라 윤곽을 그려 줍니다. 어둠 속에 서 있는 경비도 마찬가지입니다. 스테이지마다 갈 길도 하나씩 추천합니다. 대개는 맞습니다. 틀리면 틀렸다고 말합니다.
+> VEIL은 찾아낸 경비마다 몸을 따라 윤곽을 그려 줍니다. 어둠 속에 서 있는 경비도 마찬가지입니다. 스테이지마다 갈 길도 하나씩 추천합니다. 대개는 맞습니다. 틀리면 틀렸다고 말합니다.
 >
 > 꼭 그 말을 들을 필요는 없습니다. 추천을 따르다 보면 말투가 조금씩 풀리고, 따르지 않으면 끝까지 짧고 딱딱하게 보고합니다. 둘이 얼마나 손발을 맞췄는지, 그리고 찾아낸 물건을 어떻게 하기로 했는지에 따라 아홉 가지 결말 가운데 하나를 보게 됩니다.
 >
-> 시설 깊은 곳에 들어서면, VEIL 이 올리지 않은 추천이 지도에 뜨기 시작합니다.
+> 시설 깊은 곳에 들어서면, VEIL이 올리지 않은 추천이 지도에 뜨기 시작합니다.
 >
 > **전투**
 >
 > 경비는 눈에 보이면 쏘고, 총소리가 들리면 찾아옵니다. 등 뒤는 잘 못 봅니다. 가까이에서 쓰러뜨리면 회복 조각이 나오고, 네 개를 모으면 체력 한 칸이 찹니다. 멀리서 쏘면 안전하지만 조각은 없습니다. 공격이 닿기 직전에 대시해도 조각을 하나 얻습니다. 레벨이 오를 때마다 카드 세 장 가운데 하나를 골라 스킬을 키웁니다.
 >
-> 차단기를 내려 불을 끌 수 있는 방도 있습니다. 불이 꺼지면 경비는 바로 앞밖에 못 보고, 요원은 VEIL 이 그려 주는 바닥과 윤곽만 보고 움직입니다. 총을 쏘면 그 불빛에 자리를 들킵니다.
+> **불 꺼진 방**
+>
+> 시설은 대부분 불이 켜져 있어서 달리고 쏘며 밀고 나갈 수 있습니다. 그런데 일곱 방에는 불이 꺼져 있습니다. 거기서는 경비가 바로 앞밖에 못 보고, 요원은 VEIL이 그려 주는 바닥과 윤곽을 보며 움직입니다. 총구도 VEIL이 경비에게 맞춰 줍니다. 경비의 등 뒤에 바짝 붙어서 쏘면 소리 없이 한 발에 쓰러뜨릴 수 있습니다. 앞에서는 방탄조끼가 몇 발을 막아 내고, 그 사이에 총소리를 들은 다른 경비들이 찾아옵니다.
+>
+> 방마다 할 일이 다릅니다. 옛 배수로에 드는 빛은 총으로 끌 수 없어서 대시로 가로질러야 하고, 변전소는 요원이 차단기를 내리기 전까지 환합니다. 통제실 복도에서는 누군가 VEIL이 그린 윤곽을 떼어다 아무도 없는 자리에 세워 둡니다.
+>
+> 지도에서 불 꺼진 길 옆에는 늘 밝은 길이 있으니, 내키지 않으면 돌아가도 됩니다.
 >
 > **길**
 >
@@ -144,18 +156,25 @@ itch.io 는 생성형 AI 로 만든 것이 들어 있으면 편집 화면의 AI 
 | 자리 | 파일 | 크기 |
 |---|---|---|
 | Cover image | `docs/release/itch/cover.png` | 630 x 500 |
-| Screenshots | `docs/release/itch/shot_1.png` ~ `shot_6.png` | 1280 x 720 |
-| 본문 맨 위 영상 | `docs/release/itch/play.gif` | 480 x 270, 4.3초 |
+| Screenshots | `docs/release/itch/shot_1.png` ~ `shot_7.png` | 1280 x 720 |
+| 본문 맨 위 영상 | `docs/release/itch/play.gif` | 480 x 270, 4.4초 |
 
-사진은 차례대로 불이 꺼진 변전소, 지하철에 지나가는 열차, 길 고르기, 물류 창고, 스킬 고르기, 외벽 옥상이다. 모두 영어판이고 디버그 표시를 감추고 찍었다.
-맨 앞의 사진이 가장 먼저 보이므로, 이 게임에만 있는 장면을 둔다. 불이 꺼지고 VEIL 이 길과 적을 그려 주는 장면이다. 영상도 열차가 지나간 다음 불이 꺼지는 순간으로 이어진다.
-2026-12-24 오후에 VEIL 의 새 얼굴과 새 창으로 모두 다시 찍고, 표지도 다시 그렸다(`tools/CoverShot.gd`).
-그림 한 장이 3MB를 넘으면 올라가지 않는다는 글이 있어 영상은 1.5MB로 줄여 두었다.
+사진은 차례대로 빛줄기를 대시로 가로지르는 옛 배수로, 폭발물이 터지는 화물 승강기, 지하철에 지나가는 열차, 가짜 윤곽이 찢어지는 통제실 복도, 외벽 옥상, 길 고르기, 스킬 고르기다. 모두 영어판이고 디버그 표시를 감추고 찍었다.
+맨 앞의 사진이 가장 먼저 보이므로, 이 게임에만 있는 장면을 둔다. 어둠 속에서 VEIL 이 길과 적을 그려 주는 장면이다. 어두운 방은 일곱 곳뿐이고 나머지는 밝으니 바로 뒤에는 밝은 방의 싸움을 놓는다.
+영상은 배수로의 대시, 찢어지는 윤곽, 승강기의 폭발로 이어진다.
+2026-12-25 오전에 모든 방이 새 그림이 된 다음 다시 찍었다. 표지는 2026-12-24에 VEIL 의 새 얼굴로 그린 것이다(`tools/CoverShot.gd`).
+그림 한 장이 3MB를 넘으면 올라가지 않는다는 글이 있어 영상은 2.1MB로 줄여 두었다.
 게임 화면이 바뀌면 아래처럼 다시 찍는다. 영상은 찍은 장면들을 ffmpeg 로 이어 만든다. 어두운 방은 ffmpeg 가 고르는 색에 빨강과 초록이 거의 들지 않으므로,
 채도가 높은 점을 여러 번 세어 고른 색 143가지를 `paletteuse` 에 준다.
 
 ```powershell
 $env:EOY_LANG='en'; python tools/fun_probe.py film shot.jpg --only route_subway:1 --style fighter --clean --at 212,512,4
+```
+
+어두운 방은 `tools/night_play.py` 로 찍는다. 방마다 적어 둔 길의 이름은 그 파일의 `ROOMS` 에 있다.
+
+```powershell
+$env:EOY_LANG='en'; python tools/night_play.py pics shots roof --room sewers --film 40,600,4 --sheet shot.jpg
 ```
 
 ```powershell

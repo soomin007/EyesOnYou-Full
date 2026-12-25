@@ -30,6 +30,8 @@ const ZOOM: float = 1.4
 const LEAD: float = 88.0             # 바라보는 쪽을 이만큼 더 보여 준다
 const FLOOR_SHOWN: float = 118.0     # 바닥 윗면에서 화면 아래 끝까지
 const FLOOR_TOUCH: float = 158.0     # 폰에서는 엄지 밑의 단추가 요원을 가리지 않게 더 올린다
+const RISE: float = 38.0             # 높이 뛰어도 화면은 이만큼만 따라 올라간다. 더 올라가면 자막이 바닥의 경비를 덮는다
+const HEADROOM: float = 260.0        # 가장 높은 발판에서 두 번 뛰어도 요원의 머리가 화면에 남는 여유
 const WAVE: float = 1250.0           # VEIL 이 방을 훑는 빠르기(px/초)
 const DARK_GUARD: float = 0.16       # 어둠 속 경비의 밝기
 const DARK_BODY: float = 0.07        # 쓰러진 경비의 밝기
@@ -139,8 +141,19 @@ func open_room() -> bool:
 	var cam: Camera2D = host.camera
 	cam.zoom = Vector2(ZOOM, ZOOM)
 	cam.limit_bottom = int(host.GROUND_Y + (FLOOR_TOUCH if OrientationGuard.is_touch_device() else FLOOR_SHOWN))
+	var tall: float = host.get_viewport().get_visible_rect().size.y / ZOOM
+	cam.limit_top = int(minf(float(cam.limit_bottom) - RISE - tall, _roof() - HEADROOM))
 	_man()
 	return NightRules.trial
+
+# 요원이 설 수 있는 가장 높은 자리.
+func _roof() -> float:
+	var top: float = host.GROUND_Y
+	for pl in host._map_data.get("platforms", []):
+		top = minf(top, (pl["pos"] as Vector2).y)
+	for x in range(0, int(host.STAGE_LENGTH), 60):
+		top = minf(top, MapData.floor_top(host._map_data, float(x)))
+	return top
 
 # 요원에게 손전등과 조준을 주고 경비를 세운다.
 func _man() -> void:
