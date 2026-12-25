@@ -30,6 +30,7 @@ var _struck: bool = false
 var _glance_at: Vector2 = Vector2.ZERO   # 요원 말고 잠깐 바라보는 곳
 var _glance_t: float = 0.0
 var _tilt: float = 0.0                   # 고개를 갸웃한 정도(0~1)
+var hood: BigHood = null                 # 그림. 큰 두건이 머리의 자리를 따라온다. 그림이 오지 않았으면 동그라미로 그린다
 
 static func of(s: FinalStage, b: FinalBoss) -> FinalHead:
 	var h := FinalHead.new()
@@ -140,11 +141,19 @@ func _physics_process(delta: float) -> void:
 			global_position = global_position.lerp(SEAT + Vector2(0.0, -40.0), 1.0 - exp(-3.0 * delta))
 			back = move_toward(back, DEEP + 60.0, delta * 260.0)
 
+func _ready() -> void:
+	if BigHood.able():
+		hood = BigHood.of(self)
+		stage.host.add_child(hood)
+
 func _process(_delta: float) -> void:
-	queue_redraw()
+	if hood == null:
+		queue_redraw()
 
 # 네모로 그린 모습. 얼굴은 바라보는 쪽으로 함께 옮겨 간다.
 func _draw() -> void:
+	if hood != null:
+		return
 	var eye := Vector2(640.0, 170.0)
 	var k: float = 1.0 - Depth.pull(back)
 	draw_set_transform(Depth.seen(global_position, back, eye) - global_position, lean, Vector2(k, k))

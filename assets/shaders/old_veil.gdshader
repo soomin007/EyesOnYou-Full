@@ -16,6 +16,7 @@ render_mode unshaded, blend_premul_alpha;
 // 메시 묶음(MultiMesh)이다. 가로로 찢길 때만 넷을 겹쳐 그리고, 저마다 다른 줄을 맡아 다른 만큼 옆으로 민다.
 
 #include "res://assets/shaders/old_veil_common.gdshaderinc"
+#include "res://assets/shaders/old_veil_eye.gdshaderinc"
 
 uniform sampler2D sheet : filter_linear_mipmap, repeat_disable;
 uniform vec2 dim = vec2(0.6666667, 0.0);                 // 눈과 고리의 빛이 담긴 절반 크기의 칸이 놓인 자리
@@ -39,23 +40,6 @@ varying vec3 v_fx;
 varying flat float v_kind;
 varying flat float v_band;                               // 메시 묶음의 몫마다 다른 값(-0.375, -0.125, 0.125, 0.375)
 varying flat vec3 v_mix;                                 // 세 빛을 섞는 몫
-
-float hash(float n) { return fract(sin(n * 12.9898 + 4.1) * 43758.5453); }
-
-float soft_noise(vec2 p) {
-	vec2 i = floor(p), f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	float a = hash(i.x + i.y * 57.0), b = hash(i.x + 1.0 + i.y * 57.0), c = hash(i.x + (i.y + 1.0) * 57.0), d = hash(i.x + 1.0 + (i.y + 1.0) * 57.0);
-	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-}
-
-vec3 unfold(float f) {
-	float up = floor(f / 4096.0);
-	vec2 e = vec2(f - up * 4096.0, up) / 4095.0 * 2.0 - 1.0;
-	vec3 n = vec3(e, 1.0 - abs(e.x) - abs(e.y));
-	float t = clamp(-n.z, 0.0, 1.0);
-	return normalize(n + vec3(n.x >= 0.0 ? -t : t, n.y >= 0.0 ? -t : t, 0.0));
-}
 
 void vertex() {
 	vec3 p = vec3(VERTEX, CUSTOM0.x), way = unfold(CUSTOM0.y);
@@ -88,27 +72,6 @@ void vertex() {
 	v_mix = vec3(max(-side, 0.0), 1.0 - abs(side), max(side, 0.0));
 }
 
-float lump(vec2 q, vec2 r) {
-	vec2 u = pow(abs(q) / r, vec2(2.35));
-	return (pow(u.x + u.y, 1.0 / 2.35) - 1.0) * min(r.x, r.y);
-}
-
-// x 몸, y 가운데의 흰빛, z 번진 빛
-vec3 eye(vec2 p, vec4 e, vec4 l, float px) {
-	vec2 q = p - e.xy, r = max(e.zw, vec2(0.25));
-	float up = clamp(-q.y / 12.0, 0.0, 1.4);
-	q.y += max(l.w, 0.0) * up * up * 4.5 * soft_noise(vec2(q.x * 0.15 + 9.0, p.y * 0.075 + how.z * 0.80));      // 위쪽 끝만 천천히 피어오른다
-	float d = lump(q, r);
-	float R = r.x * 3.2, top = length(vec2(q.x, q.y - l.y * q.x + r.y * (1.0 - 2.0 * l.x) - R)) - R;      // 위 눈꺼풀
-	float near = max(3.0 - abs(d - top), 0.0);
-	d = max(d, top) + near * near / 12.0;                // 눈꺼풀과 만나는 모서리를 둥글린다
-	float open = clamp(r.y / 4.0, 0.0, 1.0), soft = max(0.6 * px, -l.w);
-	float body = smoothstep(soft, -soft, d) * l.z * open;
-	float core = body * smoothstep(0.0, -0.60 * min(r.x, r.y), d);
-	float far = max(d, 0.0);
-	return vec3(body, core, (0.42 * exp(-far / 3.6) + 0.30 * exp(-far / 15.0)) * l.z * open);
-}
-
 void fragment() {
 	float px = max(length(vec2(dFdx(v_p.x), dFdy(v_p.x))), 0.02);
 	float edge = clamp(v_face / max(fwidth(v_face), 0.0001), 0.0, 1.0);      // 윤곽을 한 화소에 걸쳐 고르게 스러뜨린다
@@ -124,7 +87,7 @@ void fragment() {
 		a = 1.0;
 	} else if (v_kind > 1.5 && v_kind < 2.5) {            // 두 눈. 속의 어둠 위에 빛만 얹는다
 		vec2 fine = vec2(dFdx(v_at.x), dFdy(v_at.x));
-		vec3 a0 = eye(v_at.xy, at0, lid0, max(length(fine), 0.02)), a1 = eye(v_at.xy, at1, lid1, max(length(fine), 0.02));
+		vec3 a0 = eye(v_at.xy, at0, lid0, max(length(fine), 0.02), how.z), a1 = eye(v_at.xy, at1, lid1, max(length(fine), 0.02), how.z);
 		float body = max(a0.x, a1.x), core = max(a0.y, a1.y), glow = a0.z + a1.z;
 		c = (TONE * (body * 1.12 + glow * (1.0 - body)) + core * vec3(0.34, 0.52, 0.02)) * v_at.z;
 		a = body * v_at.z;

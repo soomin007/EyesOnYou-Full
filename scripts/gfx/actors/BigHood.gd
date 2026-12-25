@@ -1,0 +1,450 @@
+class_name BigHood
+extends Node2D
+
+# 최종 보스가 첫째 장과 둘째 장에 뒤집어쓴 큰 두건. 버려진 천을 겹겹이 껴입고 검은 케이블로 꿰매고 묶은 것이다.
+# FinalHead 의 자리와 깊이와 바라보는 점을 읽어 그리기만 한다. 판정은 건드리지 않는다.
+#
+#   첫째 장   천이 온전하고 왼쪽 눈 하나만 탄다
+#   둘째 장   솔기가 터져 폭이 벌어지고, 꺼져 있던 오른쪽 눈이 깜박이며 되살아난다(tear)
+#   셋째 장의 앞   폭이 차례로 흘러내린다(shed). 눈은 제자리에 남고, 그 둘레에 있던 작은 두건이 드러난다
+#
+# 고개를 돌리면 천과 속의 어둠과 눈이 한 물건으로 돈다. 그림은 tools/bake/shroud.py 가 굽고, 셰이더는 big_hood.gdshader 다.
+# 자리는 모두 방의 px 이고 z 는 깊이다(요원의 줄이 0, 뒤로 갈수록 작다).
+
+const SHEET: String = "actors/shroud"
+const LOOK: Shader = preload("res://assets/shaders/big_hood.gdshader")
+const EYE := Vector2(640.0, 170.0)          # 이 방을 보는 눈
+const ROOF := Vector3(640.0, -46.0, -400.0) # 방의 케이블이 모두 모이는 천장의 한가운데
+const TURN := Vector2(0.60, 0.20)           # 고개를 끝까지 돌리고 숙인 각(라디안)
+const REST_Z: int = -21                     # 무대 뒤에 떠 있을 때의 층. 배선 고리(-24)의 앞이고 팔(-18)의 뒤다
+const EYES: Array[Vector4] = [Vector4(-19.0, 3.0, 11.5, 26.0), Vector4(20.0, 6.0, 10.5, 21.0)]      # 눈의 자리와 반너비, 반높이
+
+# 폭의 번호. ShroudScene.gd 의 PIECES 와 같은 차례다
+enum { BACK_L, BACK_R, IN_L, IN_R, SIDE_R, SIDE_L, BROW, PATCH_L, PATCH_R, RING, CROWN, NECK }
+const MANY: int = 12
+const HOST: Array[int] = [BACK_L, BACK_R, IN_L, IN_R, SIDE_R, SIDE_L, BROW, SIDE_L, BROW, RING, CROWN, NECK]      # 기운 조각은 바탕의 폭을 따라간다
+# 폭이 매달린 자리. 여기를 축으로 벌어진다
+const PINS: Array[Vector3] = [
+	Vector3(-52.0, -92.0, -30.0), Vector3(52.0, -92.0, -30.0), Vector3(-78.0, -70.0, -10.0), Vector3(78.0, -70.0, -10.0), Vector3(90.0, -70.0, 4.0), Vector3(-90.0, -70.0, 4.0),
+	Vector3(0.0, -116.0, 0.0), Vector3.ZERO, Vector3.ZERO, Vector3(0.0, -50.0, 60.0), Vector3(0.0, -112.0, 0.0), Vector3(0.0, 86.0, 0.0),
+]
+# 솔기가 터진 뒤에 폭이 벌어져 있는 모습. [도는 각(도, 축마다), 벗어난 거리(px)]
+const TORN: Dictionary = {
+	BACK_L: [Vector3(2.0, -10.0, 5.0), Vector3(-3.0, 4.0, 0.0)], BACK_R: [Vector3(2.0, 10.0, -5.0), Vector3(3.0, 4.0, 0.0)],
+	IN_L: [Vector3(0.0, -9.0, 2.0), Vector3(-2.0, 3.0, 0.0)], IN_R: [Vector3(0.0, 8.0, -2.0), Vector3(2.0, 3.0, 0.0)],
+	SIDE_L: [Vector3(4.0, -20.0, 5.0), Vector3(-3.0, 5.0, 2.0)], SIDE_R: [Vector3(6.0, 30.0, -8.0), Vector3(4.0, 9.0, 2.0)],
+	BROW: [Vector3(9.0, 0.0, -9.0), Vector3(2.0, -2.0, 2.0)], RING: [Vector3.ZERO, Vector3.ZERO], CROWN: [Vector3.ZERO, Vector3.ZERO], NECK: [Vector3(0.0, 0.0, 10.0), Vector3(0.0, 6.0, 4.0)],
+}
+# 다발. [정수리에서 비켜난 x, z, 천장에서 비켜난 x, z, 반너비, 늘어진 깊이]. 첫 줄이 굵은 다발이고 나머지는 따로 늘어진 가는 묶음이다
+const TRESS: Array[Array] = [[-13.0, -16.0, -64.0, 10.0, 13.0, 26.0], [12.0, -18.0, 70.0, 0.0, 12.0, 34.0], [0.0, 0.0, 0.0, 0.0, 30.0, 0.0]]
+
+# 폭 하나의 움직임
+class Flap:
+	extends RefCounted
+	var turn := Vector3.ZERO
+	var turn_v := Vector3.ZERO
+	var at := Vector3.ZERO
+	var at_v := Vector3.ZERO
+	var to_turn := Vector3.ZERO
+	var to_at := Vector3.ZERO
+	var open: float = 0.0
+	var gone: float = -1.0          # 떨어져 나간 뒤로 흐른 시간. 음수면 아직 매달려 있다
+
+static var _mesh: ArrayMesh = null
+static var _rope: ArrayMesh = null
+
+var head: FinalHead = null
+var body: MeshInstance2D = null
+var tress: MeshInstance2D = null
+var mat: ShaderMaterial = null
+var flaps: Array[Flap] = []
+var face := Vector2.ZERO                    # 고개를 돌린 각(라디안). 옆, 아래
+var face_v := Vector2.ZERO
+var gaze := Vector2.ZERO                    # 눈이 향한 쪽(-1~1). 고개보다 먼저 움직인다
+var roll := Vector2.ZERO                    # 기운 각과 빠르기
+var squash := Vector2.ZERO                  # 발판에 눌린 정도와 빠르기
+var wake: float = 0.0                       # 오른쪽 눈이 되살아난 정도
+var lids: float = 0.0                       # 두 눈을 감은 정도
+var shedding: float = -1.0                  # 천이 흘러내리기 시작한 뒤로 흐른 시간
+var clock: float = 0.0
+var _was: Array = [Vector2.ZERO, 0.0]       # 지난 물리 걸음에서 머리가 있던 자리와 깊이
+var _now: Array = [Vector2.ZERO, 0.0]
+var _worn: int = 0
+var _act: int = -1
+var _wink: float = 2.0
+var _pulse: float = -1.0
+var _seen_at := Vector3.ZERO
+var _moving := Vector2.ZERO
+var _dice := RandomNumberGenerator.new()
+
+static func able() -> bool:
+	return RoomPages.now(SHEET) != null
+
+static func of(h: FinalHead) -> BigHood:
+	var b := BigHood.new()
+	b.head = h
+	b.name = "BigHood"
+	b.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	b.process_physics_priority = 10
+	b._dice.seed = 41
+	b._build()
+	return b
+
+# ── 짓기 ──────────────────────────────────────────────────
+
+func _build() -> void:
+	var page: RoomPages.Room = RoomPages.now(SHEET)
+	if _mesh == null:
+		_mesh = Pile.new(page.plan).done()
+		_rope = Pile.new(page.plan).ropes()
+	mat = ShaderMaterial.new()
+	mat.shader = LOOK
+	mat.set_shader_parameter("sheet", page.tex["a"])
+	mat.set_shader_parameter("dim", Vector2(float(page.plan["dim"][0]), float(page.plan["dim"][1])))
+	tress = _show(_rope, "Tress", -22)
+	body = _show(_mesh, "Body", REST_Z)
+	for i in MANY:
+		flaps.append(Flap.new())
+	var pins := PackedVector3Array()
+	for i in MANY:
+		pins.append(PINS[HOST[i]])
+	mat.set_shader_parameter("pin", pins)
+
+func _show(mesh: ArrayMesh, title: String, z: int) -> MeshInstance2D:
+	var m := MeshInstance2D.new()
+	m.name = title
+	m.mesh = mesh
+	m.material = mat
+	m.z_index = z
+	add_child(m)
+	RenderingServer.canvas_item_set_custom_rect(m.get_canvas_item(), true, Rect2(-420.0, -700.0, 840.0, 1400.0))
+	return m
+
+func _ready() -> void:
+	_was = [head.global_position, head.back]
+	_now = _was.duplicate()
+	_worn = head.worn
+	wake = float(_worn)
+	if _worn > 0:
+		_tear(true)
+	face = _aim()
+
+# ── 움직임 ────────────────────────────────────────────────
+
+func _physics_process(_delta: float) -> void:
+	_was = _now
+	_now = [head.global_position, head.back]
+	if (_now[0] as Vector2).distance_to(_was[0] as Vector2) > 120.0:
+		_was = _now
+
+func _seat() -> Vector3:
+	var u: float = Engine.get_physics_interpolation_fraction()
+	var at: Vector2 = (_was[0] as Vector2).lerp(_now[0], u)
+	return Vector3(at.x, at.y, -lerpf(float(_was[1]), float(_now[1]), u))
+
+# 고개를 돌려야 할 각. 바라보는 점은 FinalHead 가 정한다
+func _aim() -> Vector2:
+	var d: Vector2 = (head.look - head.global_position) / Vector2(420.0, 420.0)
+	return Vector2(clampf(d.x, -1.0, 1.0) * TURN.x, clampf(d.y, -0.6, 1.0) * TURN.y)
+
+static func _spring(s: Vector2, to: float, pace: float, damp: float, dt: float) -> Vector2:
+	var left: float = dt
+	while left > 0.0001:
+		var h: float = minf(left, 0.008)
+		s.y += ((to - s.x) * pace * pace - s.y * 2.0 * damp * pace) * h
+		s.x += s.y * h
+		left -= h
+	return s
+
+func _process(delta: float) -> void:
+	visible = head.visible or shedding >= 0.0
+	if not visible:
+		return
+	clock += delta
+	if head.worn != _worn:
+		_worn = head.worn
+		if _worn > 0:
+			_tear(false)
+	if shedding >= 0.0:
+		shedding += delta
+	var at: Vector3 = _seat()
+	if delta > 0.0:
+		_moving = _moving.lerp(Vector2(at.x - _seen_at.x, at.y - _seen_at.y) / delta, 1.0 - exp(-12.0 * delta))
+	_seen_at = at
+	_turn_to(delta)
+	_flap(delta)
+	_wear(at, delta)
+
+func _turn_to(dt: float) -> void:
+	var act: int = head.act
+	if act != _act:
+		if act == FinalHead.Act.DOWN:                   # 무게가 발판에 실린다
+			squash.y += 2.6
+			_kick(0.9)
+		elif act == FinalHead.Act.SHAKE:
+			_kick(0.5)
+		_act = act
+	var want: Vector2 = _aim()
+	if act == FinalHead.Act.DOWN or act == FinalHead.Act.FALL:
+		want = Vector2(want.x * 0.45, 0.10)
+	elif act == FinalHead.Act.SHAKE:
+		want += Vector2(0.10 * sin(clock * 41.0), 0.06 * sin(clock * 53.0))
+	var x: Vector2 = _spring(Vector2(face.x, face_v.x), want.x, 6.5, 0.85, dt)
+	var y: Vector2 = _spring(Vector2(face.y, face_v.y), want.y, 6.5, 0.85, dt)
+	face = Vector2(x.x, y.x)
+	face_v = Vector2(x.y, y.y)
+	gaze = gaze.lerp(Vector2(want.x / TURN.x, want.y / TURN.y), 1.0 - exp(-16.0 * dt))
+	# 발판에 놓였을 때는 맞는 몸과 겉이 같아야 하므로 거의 기울지 않는다
+	roll = _spring(roll, head.lean * (0.30 if act == FinalHead.Act.DOWN else 1.0), 9.0, 0.8, dt)
+	squash = _spring(squash, 0.030 if act == FinalHead.Act.DOWN else 0.0, 17.0, 0.34, dt)
+
+# 폭을 흔든다. much 가 1 이면 세게 떨어졌을 때다
+func _kick(much: float) -> void:
+	for i in MANY:
+		var f: Flap = flaps[i]
+		if f.gone < 0.0 and i < RING:
+			f.turn_v += Vector3(_dice.randf_range(0.6, 1.4), _dice.randf_range(-0.6, 0.6), _dice.randf_range(-0.5, 0.5)) * much * (1.0 + 1.6 * float(_worn))
+
+# 솔기가 터진다. at_once 면 이미 터져 있는 채로 시작한다
+func _tear(at_once: bool) -> void:
+	for i in MANY:
+		var f: Flap = flaps[i]
+		var e: Array = TORN[HOST[i]]
+		var t: Vector3 = e[0]
+		f.to_turn = Vector3(deg_to_rad(t.x), deg_to_rad(t.y), deg_to_rad(t.z))
+		f.to_at = e[1]
+		if at_once:
+			f.turn = f.to_turn
+			f.at = f.to_at
+			f.open = 1.0
+		else:
+			f.turn_v += f.to_turn * 16.0
+
+# 껴입은 천이 차례로 흘러내린다. 겉의 것부터 떨어지고, 눈은 제자리에 남는다
+func shed() -> void:
+	if shedding >= 0.0:
+		return
+	shedding = 0.0
+
+const FALL_AT: Array[float] = [0.62, 0.70, 0.46, 0.52, 0.20, 0.10, 0.30, 0.10, 0.30, 0.56, 0.24, 0.0]      # 폭마다 떨어지기 시작하는 때
+const PUSH: Array[Vector3] = [
+	Vector3(-60.0, -30.0, -40.0), Vector3(60.0, -30.0, -40.0), Vector3(-90.0, -20.0, 60.0), Vector3(90.0, -20.0, 60.0), Vector3(170.0, -60.0, 60.0), Vector3(-170.0, -60.0, 60.0),
+	Vector3(30.0, -150.0, -120.0), Vector3.ZERO, Vector3.ZERO, Vector3(0.0, 30.0, 60.0), Vector3(20.0, -90.0, -60.0), Vector3(0.0, 0.0, 30.0),
+]
+const SPIN: Array[Vector3] = [
+	Vector3(-0.6, -0.8, 0.7), Vector3(-0.6, 0.8, -0.7), Vector3(0.9, -0.9, 0.6), Vector3(0.9, 0.9, -0.6), Vector3(0.8, 1.6, -1.1), Vector3(0.7, -1.5, 1.0),
+	Vector3(-2.1, 0.2, 0.5), Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 0.0, 0.2), Vector3(-1.4, 0.3, 0.8), Vector3(0.4, 0.0, 0.6),
+]
+
+func _flap(dt: float) -> void:
+	for i in MANY:
+		var f: Flap = flaps[i]
+		if HOST[i] != i:
+			continue
+		if shedding >= FALL_AT[i] and f.gone < 0.0:
+			f.gone = 0.0
+			f.at_v = PUSH[i]
+			f.turn_v = SPIN[i]
+		if f.gone >= 0.0:
+			f.gone += dt
+			f.at_v.y += 760.0 * dt
+			f.at_v *= exp(-0.9 * dt)
+			f.at += f.at_v * dt
+			f.turn += f.turn_v * dt
+			f.open = 1.0
+			continue
+		var wind := Vector3(clampf(-_moving.y * 0.00030, -0.20, 0.30), 0.0, clampf(_moving.x * 0.0006, -0.18, 0.18))      # 옮겨 갈 때 자락이 늦게 따라온다
+		var idle: float = (0.010 + 0.022 * float(_worn)) * sin(clock * (1.1 + 0.13 * float(i)) + float(i) * 1.9)
+		var to: Vector3 = f.to_turn + wind * (0.4 + 0.6 * float(_worn)) + Vector3(idle, idle * 0.6, 0.0)
+		var left: float = dt
+		while left > 0.0001:
+			var h: float = minf(left, 0.008)
+			f.turn_v += ((to - f.turn) * 90.0 - f.turn_v * 5.0) * h
+			f.turn += f.turn_v * h
+			f.at_v += ((f.to_at - f.at) * 120.0 - f.at_v * 9.0) * h
+			f.at += f.at_v * h
+			left -= h
+		f.open = move_toward(f.open, float(_worn), dt * 4.0)
+
+# ── 그리기 ────────────────────────────────────────────────
+
+func _wear(at: Vector3, dt: float) -> void:
+	var far: float = Depth.EYE_D - at.z
+	position = Depth.seen(Vector2(at.x, at.y), -at.z, EYE)
+	mat.set_shader_parameter("seat", Vector3(at.x - EYE.x, at.y - EYE.y, far))
+	mat.set_shader_parameter("roof", ROOF - at)
+	mat.set_shader_parameter("pose", Vector4(face.x, face.y, roll.x, 0.004 * sin(clock * 1.3)))
+	# 둘째 장의 끝까지는 가운데 발판 위에 놓인다. 천이 흘러내릴 때는 바닥에 쌓인다
+	var ground: float = FinalStage.FLOOR if shedding >= 0.0 else FinalStage.HIGH
+	mat.set_shader_parameter("lying", Vector2(ground - at.y, clampf(squash.x, 0.0, 0.2)))
+	body.z_index = 1 if head.act in [FinalHead.Act.DOWN, FinalHead.Act.FALL] or at.z > -40.0 else REST_Z
+	var turns := PackedVector4Array()
+	var slides := PackedVector4Array()
+	for i in MANY:
+		var f: Flap = flaps[HOST[i]]
+		turns.append(Vector4(f.turn.x, f.turn.y, f.turn.z, 1.0 - smoothstep(1.6, 2.4, f.gone)))
+		slides.append(Vector4(f.at.x, f.at.y, f.at.z, 2.0 if f.gone >= 0.0 else f.open))
+	mat.set_shader_parameter("loose", turns)
+	mat.set_shader_parameter("slid", slides)
+	_light(at, dt)
+	mat.set_shader_parameter("clock", clock)
+
+func _light(at: Vector3, dt: float) -> void:
+	var act: int = head.act
+	# 이따금 눈을 깜박인다. 맞는 동안에는 찡그린다
+	_wink -= dt
+	if _wink < 0.0:
+		_wink = _dice.randf_range(2.6, 5.5)
+	var shut: float = 1.0 - absf(_wink - 0.09) / 0.09 if _wink < 0.18 else 0.0
+	lids = lerpf(lids, 0.55 if act == FinalHead.Act.DOWN and head.flash > 0.1 else 0.0, 1.0 - exp(-18.0 * dt))
+	if _worn > 0 and wake < 1.0:                        # 꺼져 있던 눈이 깜박이다가 켜진다
+		wake = minf(wake + dt / 1.4, 1.0)
+	var live: float = wake
+	if wake > 0.0 and wake < 1.0:
+		live = wake * (1.0 if sin(clock * 38.0 + 6.0 * sin(clock * 11.0)) > 0.4 - wake * 1.6 else 0.15)
+	var burn: float = 1.0
+	if act == FinalHead.Act.DOWN:                       # 떨어진 충격에 눈이 흐려졌다가 돌아온다
+		burn = lerpf(0.35, 1.0, smoothstep(0.0, 1.2, head.t)) * (0.85 + 0.15 * sin(clock * 27.0))
+	elif act == FinalHead.Act.SHAKE:
+		burn = 0.7 + 0.5 * absf(sin(clock * 33.0))
+	var up: float = (1.0 - clampf(maxf(shut, lids), 0.0, 1.0))
+	var stray := Vector2(clampf(gaze.x - face.x / TURN.x, -1.0, 1.0) * 7.0 + gaze.x * 2.0, clampf(gaze.y - face.y / TURN.y, -1.0, 1.0) * 4.0)
+	for i in 2:
+		var e: Vector4 = EYES[i]
+		var on: float = up if i == 0 else up * lerpf(0.55, 1.0, live)
+		mat.set_shader_parameter("at%d" % i, Vector4(e.x + stray.x, e.y + stray.y, e.z, e.w * on))
+	mat.set_shader_parameter("lid0", Vector4(0.08 + 0.30 * lids, 0.20, burn, 1.0))
+	mat.set_shader_parameter("lid1", Vector4(lerpf(0.42, 0.10, live), -0.20, live * burn, lerpf(-4.5, 1.0, live)))
+	var room: float = lerpf(0.86, 0.72, clampf(-at.z / FinalHead.DEEP, 0.0, 1.0))
+	var inner: float = 1.0 - smoothstep(0.25, 0.75, shedding)
+	mat.set_shader_parameter("lit", Vector4(room, burn * up, live * burn * up, head.flash * 0.5))
+	if _pulse >= 0.0:
+		_pulse += dt / 0.8
+		if _pulse > 1.3:
+			_pulse = -1.0
+	mat.set_shader_parameter("flow", Vector4(0.45 + 0.12 * sin(clock * 1.7), 1.15 - _pulse, 1.6 if _pulse >= 0.0 else 0.0, inner))
+
+# 다발을 타고 빛이 한 번 내려온다. 장치를 부릴 때 부른다
+func surge() -> void:
+	_pulse = 0.0
+
+# ── 메시 ──────────────────────────────────────────────────
+
+# 구운 겉면의 점들을 풀어 메시 한 장으로 만든다. 꼭짓점의 뜻은 big_hood.gdshader 의 머리말에 있다
+class Pile:
+	extends OldVeil.Hood
+
+	func done() -> ArrayMesh:
+		var at_: Dictionary = {}
+		var n: int = 0
+		for g: Array in _suit["grids"]:
+			at_[str(g[0])] = [n, int(g[1]), int(g[2])]
+			n += int(g[1]) * int(g[2])
+		var falls: int = n
+		_hull()
+		_void(_p.size() - int(_suit["rim"]))
+		_lay_out("wall", at_["wall"], WALL, RING)
+		_sight()
+		_lay_out("ring", at_["ring"], BRIM, RING)
+		for i: int in [IN_L, IN_R, BACK_L, BACK_R, SIDE_R, SIDE_L, PATCH_L]:
+			_lay_out("p%d" % i, at_["p%d" % i], CLOTH, i)
+		var lines: Array = _suit["wide"]
+		for i in lines.size():
+			var from: int = _v.size()
+			_line("fall%d" % i, falls, lines[i], false)
+			falls += (lines[i] as Array).size()
+			_mark(from, YARN, BROW)
+		for i: int in [BROW, PATCH_R]:
+			_lay_out("p%d" % i, at_["p%d" % i], CLOTH, i)
+		_lay_out("tie1", at_["tie1"], BRIM, NECK)
+		_lay_out("tie0", at_["tie0"], BRIM, CROWN)
+		return _bake()
+
+	func _lay_out(what: String, seat: Array, kind: int, id: int) -> void:
+		var from: int = _v.size()
+		_grid(what, seat[0], seat[1], seat[2], kind)
+		_mark(from, kind, id)
+
+	# from 부터의 꼭짓점에 폭의 번호와, 매달린 자리에서 먼 정도를 적는다
+	func _mark(from: int, kind: int, id: int) -> void:
+		var pin: Vector3 = PINS[HOST[id]]
+		var most: float = [200.0, 200.0, 170.0, 170.0, 210.0, 210.0, 110.0, 0.0, 0.0, 120.0, 30.0, 70.0][HOST[id]]
+		for i in range(from, _v.size()):
+			var q := Vector3(_v[i].x, _v[i].y, _c0[i * 4])
+			_c1[i * 4 + 1] = clampf(q.distance_to(pin) / most, 0.0, 1.0)
+			_c1[i * 4 + 2] = 0.0
+			_c1[i * 4 + 3] = float(kind + 16 * id)
+
+	# 천이 벌어진 틈으로 보이는 속의 어둠. 겉보다 조금 작고 늘 보는 쪽을 향한다
+	func _hull() -> void:
+		var from: int = _v.size()
+		var rows: int = 0
+		for e: Array in _suit["shape"]:
+			var y: float = float(e[0])
+			if y < -118.0 or y > 100.0:
+				continue
+			var w: float = float(e[1]) - 11.0
+			for x: Array in [[-w, 0.0], [-w + 5.0, 1.0], [w - 5.0, 1.0], [w, 0.0]]:
+				_put(Vector3(float(x[0]), y, -14.0), Vector3.BACK, Vector2(float(x[1]), 0.0), 0.0, 0.0, 0.0, VOID)
+			if rows > 0:
+				for k in 3:
+					_quad(from + rows * 4 - 4 + k, from + rows * 4 - 3 + k, from + rows * 4 + k, from + rows * 4 + 1 + k)
+			rows += 1
+
+	func _void(rim: int) -> void:
+		var n: int = int(_suit["rim"])
+		var mid := Vector3.ZERO
+		for i in n:
+			mid += _p[rim + i] / float(n)
+		var from: int = _v.size()
+		_put(mid - Vector3(0.0, 0.0, 6.0), Vector3.BACK, Vector2(1.0, 0.0), 0.0, 0.0, 0.0, VOID)
+		for i in n + 1:
+			_put(_p[rim + i % n], Vector3.BACK, Vector2(1.0, 0.0), 0.0, 0.0, 0.0, VOID)
+			if i > 0:
+				_idx.append_array([from, from + i, from + i + 1])
+
+	# 두 눈이 놓인 판. 얼굴을 따라 조금 휘어 먼 쪽의 눈이 더 좁아 보인다
+	func _sight() -> void:
+		var cols: int = 14
+		var rows: int = 6
+		var from: int = _v.size()
+		for j in rows + 1:
+			for i in cols + 1:
+				var at_ := Vector2(lerpf(-58.0, 58.0, float(i) / float(cols)), lerpf(-58.0, 58.0, float(j) / float(rows)))
+				var fade: float = smoothstep(58.0, 40.0, absf(at_.x)) * smoothstep(58.0, 42.0, absf(at_.y))
+				_put(Vector3(at_.x, at_.y + 5.0, 47.0 - 0.007 * at_.x * at_.x), Vector3.BACK, Vector2(fade, 0.0), at_.x, 0.0, at_.y + 5.0, EYES)
+		for j in rows:
+			for i in cols:
+				var q: int = from + j * (cols + 1) + i
+				_quad(q, q + 1, q + cols + 1, q + cols + 2)
+
+	# 천장으로 오르는 다발들
+	func ropes() -> ArrayMesh:
+		var cell: Array = _suit["cells"]["tress"]
+		for e: Array in TRESS:
+			var rows: int = 9
+			for tile in 2:                                      # 토막 둘을 잇댄다
+				var from: int = _v.size()
+				for j in rows + 1:
+					var k: float = float(j) / float(rows)
+					for s: float in [-1.0, 1.0]:
+						_v.append(Vector2((float(tile) + k) * 0.5, s))
+						_uv.append(Vector2(lerpf(float(cell[0]), float(cell[2]), s * 0.5 + 0.5), lerpf(float(cell[3]), float(cell[1]), k)))
+						_c0.append_array([float(e[0]), float(e[1]), float(e[2]), float(e[3])])
+						_c1.append_array([float(e[4]) * s, float(e[5]), 0.0, 7.0])
+					if j > 0:
+						_quad(from + j * 2 - 2, from + j * 2 - 1, from + j * 2, from + j * 2 + 1)
+		return _bake()
+
+	func _bake() -> ArrayMesh:
+		var arr: Array = []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = _v
+		arr[Mesh.ARRAY_TEX_UV] = _uv
+		arr[Mesh.ARRAY_CUSTOM0] = _c0
+		arr[Mesh.ARRAY_CUSTOM1] = _c1
+		arr[Mesh.ARRAY_INDEX] = _idx
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {},
+				(Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
+		return m

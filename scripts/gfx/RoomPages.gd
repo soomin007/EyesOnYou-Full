@@ -23,6 +23,7 @@ const FILE: String = "res://assets/baked/%s.room"
 const SHEET: Dictionary = {"patrol": "guard"}
 const ALSO: Dictionary = {
 	"route_lab": ["sentinel", "patrol", "drone"],
+	"route_wiring": ["shroud", "old_veil"],
 	"route_core_recovery": ["rival", "old_veil", "rival_antenna", "rival_socket", "patrol", "bomber", "shield", "drone", "jammer"],
 }
 # 방 자료의 열쇠 → 그 열쇠가 놓는 기계나 적의 그림. 어두운 방의 경비는 "enemies" 가 아니라 "night" 에 적혀 있다.
