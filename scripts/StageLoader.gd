@@ -9,6 +9,7 @@ const REST_AFTER_INPUT: float = 0.3
 
 # tools/load_order.py 가 적는다. 손으로 고치지 않는다.
 const ORDER: Array = [
+	"scripts/GroundShadow.gd",
 	"scripts/maps/MapsElectrical.gd",
 	"scripts/maps/MapsFacility.gd",
 	"scripts/maps/MapsGarage.gd",
@@ -47,6 +48,8 @@ const ORDER: Array = [
 	"scripts/gfx/ActorPainter.gd",
 	"scripts/gfx/BakedParts.gd",
 	"scripts/gfx/BakedPainter.gd",
+	"scripts/gfx/TrainArt.gd",
+	"scripts/gfx/Flung.gd",
 	"scripts/stage/Flight.gd",
 	"scripts/gfx/ActorRig.gd",
 	"scripts/gfx/HumanRig.gd",
@@ -135,7 +138,6 @@ const ORDER: Array = [
 	"scripts/DischargeJet.gd",
 	"scripts/DrawnWatcher.gd",
 	"scripts/Searchlight.gd",
-	"scripts/gfx/TrainArt.gd",
 	"scripts/TrainHazard.gd",
 	"scripts/WindGust.gd",
 	"scripts/HealShard.gd",
