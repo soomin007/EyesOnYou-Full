@@ -49,6 +49,9 @@ var _through: Dictionary = {}            # 서로 뚫고 지나간 단단한 것
 var _torn: Dictionary = {}               # 떨어진 팔의 이음매 → [틱의 수, 가장 벌어진 거리, 처음 본 때]
 var _spots: Dictionary = {}              # 팔마다 지난 틱에 있던 자리
 var _joints: int = 0                     # 이음매를 잰 틱의 수
+var _lit: Dictionary = {}                # 팔마다 [등이 주황으로 켜져 있은 시간, 이번 일에서 이미 맞혔는가]
+var _blows: int = 0                      # 팔이 맞힌 횟수
+var _unsaid: PackedStringArray = []      # 그 가운데 등을 켜자마자 맞힌 것
 
 func _ready() -> void:
 	GameState.persist_blocked = true
@@ -168,6 +171,7 @@ func _tick() -> void:
 		_cue = ""
 	_pierced(s)
 	_jointed(s)
+	_warned(s)
 	if _talk and s.train.running != bool(_was.get("train", false)):
 		_was["train"] = s.train.running
 		if s.train.running:
@@ -245,6 +249,17 @@ func _jointed(s: FinalStage) -> void:
 		_apart("%s의 어깨와 기둥의 끝(%s)" % [who, FinalHand.Act.keys()[h.act]], yoke.at.distance_to(tube.at + tube.turn * Vector3(0.0, CraneArm.HANG, 0.0)), 2.0)
 		_apart("%s의 팔뚝과 손목(%s)" % [who, FinalHand.Act.keys()[h.act]], (fore.at + fore.turn * Vector3(0.0, CraneArm.FORE, 0.0)).distance_to(palm.at + palm.turn * Vector3(0.0, CraneArm.WRIST, -28.0)), 3.0)
 
+# 팔은 등을 주황으로 켜고 0.45초가 지난 다음에만 요원을 맞힌다.
+func _warned(s: FinalStage) -> void:
+	for h in s.boss.hands:
+		var was: Array = _lit.get(h.way, [0.0, false])
+		var on: float = float(was[0]) + Engine.time_scale / 60.0 if h.threat() > 0.2 else 0.0
+		if h._struck and not bool(was[1]):
+			_blows += 1
+			if float(was[0]) < 0.45:
+				_unsaid.append("%s %.2f초(%.1f초)" % [FinalHand.Act.keys()[h.act], float(was[0]), _t])
+		_lit[h.way] = [on, h._struck]
+
 func _apart(what: String, far: float, most: float) -> void:
 	if far <= most:
 		return
@@ -260,6 +275,7 @@ func _tell_joints() -> void:
 	for k: String in _torn:
 		bad.append("%s %d틱(가장 멀 때 %.0fpx, %.1f초부터)" % [k, int(_torn[k][0]), float(_torn[k][1]), float(_torn[k][2])])
 	_expect("팔의 이음매가 떨어지지 않고 집게가 순간 이동하지 않는다", bad.is_empty(), ", ".join(bad) if not bad.is_empty() else "(%d틱)" % _joints)
+	_expect("팔은 등을 주황으로 켠 다음에만 맞힌다", _unsaid.is_empty(), "맞힌 횟수 %d %s" % [_blows, ", ".join(_unsaid)])
 
 # 두 틱까지는 스친 것으로 본다.
 func _tell_pierced() -> void:

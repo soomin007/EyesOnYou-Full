@@ -126,6 +126,25 @@ func _to(next: int) -> void:
 		goal = global_position
 		_pace = Vector2.ZERO
 
+# 이 집게에 닿으면 다치는 정도(0~1). 예고하는 동안 짙어지고 떨어지거나 달리는 동안 1 이다. 바닥을 짚고 있는 동안은 0 이라 그 위에 올라서도 된다.
+# 그림이 이 값을 읽어 집게의 등과 떨어질 자리의 빛을 켠다.
+func threat() -> float:
+	match act:
+		Act.CHASE:
+			return 0.35 * clampf(t / CHASE_T, 0.0, 1.0)
+		Act.LOCK:
+			return lerpf(0.35, 1.0, clampf(t / (lock_t() - FALL_T), 0.0, 1.0))
+		Act.WIND:
+			return clampf(t / WIND_T, 0.0, 1.0)
+		Act.SWEEP:
+			return 1.0
+		Act.SPAN:
+			var k: Vector2 = string_k()
+			if burnt:
+				return k.y
+			return 0.25 * clampf(t / SETTLE_T, 0.0, 1.0) + 0.45 * k.x * clampf((t - SETTLE_T) / DIM_T, 0.0, 1.0)
+	return 0.0
+
 # 집게가 선로에 내려와 있거나 곧 내려오는가.
 func low() -> bool:
 	if act == Act.LOCK:

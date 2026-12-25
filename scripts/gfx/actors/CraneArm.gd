@@ -28,6 +28,8 @@ const BESIDE: float = 46.0                  # 대차가 집게에서 바깥으�
 const HINGE := Vector2(41.0, -46.0)         # 옆 갈고리의 축
 const LIMP := Vector2(-78.0, 160.0)         # 부러진 팔의 집게가 제자리에서 늘어지는 거리. 가로는 바깥이 양수다
 const VIOLET := Vector3(0.62, 0.30, 1.0)
+const HOT := Color(1.0, 0.50, 0.16)         # 닿으면 다치는 것의 색. 치기 전에 집게의 등과 떨어질 자리의 빛이 이 색으로 짙어지고, 바닥을 짚으면 꺼진다
+const HOT_LAMP := Vector3(1.0, 0.20, 0.03)  # 같은 색을 셰이더에 넘기는 값(선형)
 
 # 하는 일마다 집게의 자세. 두 갈고리를 벌린 각도(왼쪽, 오른쪽), 앞 갈고리를 든 각도, 집게의 기울기(바깥이 양수). 도이다
 const GRIP: Dictionary = {
@@ -54,6 +56,7 @@ var thumb := Vector2.ZERO
 var tilt := Vector2.ZERO
 var sag := Vector2.ZERO                     # 부러져 늘어진 정도(0~1)와 빠르기
 var power: float = 1.0                      # 이음매로 새는 빛의 세기
+var heat: float = 0.0                       # 등이 주황으로 달아오른 정도(0~1)
 var elbow := Vector3.ZERO
 var shoulder := Vector3.ZERO
 var wrist := Vector3.ZERO
@@ -64,6 +67,9 @@ var _t: float = 0.0
 var _seen_at := Vector2.ZERO                # 지난 프레임에 그린 자리
 var _going := Vector2.ZERO                  # 집게가 움직이는 빠르기
 var _spit: float = 0.0                      # 다음 불꽃까지 남은 시간
+var _at := Vector3.ZERO                     # 이번 프레임에 그린 집게의 자리와 깊이
+var _lamp: Node2D = null                    # 집게의 등이 번지는 빛
+var _cast: Node2D = null                    # 떨어질 자리와 쓸고 지나갈 바닥에 비친 빛
 var _dice := RandomNumberGenerator.new()
 
 # 단단한 토막 하나
@@ -116,6 +122,8 @@ func _build() -> void:
 	_add("fore", -17, _limb.bind("arm_fore", 18.0))
 	_add("fork", -17, _cheek.bind("arm_fork", 26.6))
 	_add("thumb", -17, _thumb)
+	_cast = Fx.canvas(self, _paint_cast, 0)
+	_lamp = Fx.canvas(self, _paint_lamp, 1)
 
 func _add(id: String, z: int, make: Callable) -> void:
 	if not _forms.has(id):
@@ -294,6 +302,7 @@ func _process(delta: float) -> void:
 	_ride(pos, act, delta)
 	_pinch(act, delta)
 	_place(at, act)
+	_at = at
 	_glow(act, delta)
 	_spit -= delta
 	if _spit <= 0.0:
@@ -354,7 +363,7 @@ func _join(at: Vector3, lean: Basis, top: Vector3, hang: Basis, long: float, car
 	_lay("tube0", top + hang * Vector3(0.0, first, 0.0), hang)
 	_lay("tube1", top + hang * Vector3(0.0, first + 6.0 + (reach - 6.0) * 0.5, 0.0), hang)
 	_lay("tube2", top + hang * Vector3(0.0, first + reach, 0.0), hang)
-	var flat_axis := Vector3(axis.x, 0.0, axis.z).normalized()
+	var flat_axis := Vector3(axis.x, 0.0, axis.z).normalized() if absf(axis.y) < 0.99 else Vector3(0.0, 0.0, 1.0)
 	_lay("yoke", shoulder, Basis(Vector3(0.0, 1.0, 0.0).cross(flat_axis), Vector3(0.0, 1.0, 0.0), flat_axis))
 	var one := Basis(up.cross(axis), up, axis)
 	_lay("upper", shoulder, one)
@@ -433,7 +442,8 @@ func _collapse(dt: float) -> void:
 		tilt = _spring(tilt, 1.3 * way, 13.0, 0.4, dt)
 	var lean := Basis(Vector3(0.0, 0.0, 1.0), tilt.x)
 	var hang := Basis(Vector3(0.0, 0.0, 1.0), Vector2(_bones[1].x - _bones[0].x, _bones[1].y - _bones[0].y).angle() - PI * 0.5)
-	_join(wrist - Vector3(0.0, WRIST, -28.0), lean, _bones[0], hang, shoulder.distance_to(_bones[0]), _bones[0] + hang * Vector3(0.0, GIRDER.x + 13.0 - RAIL, 0.0), hang)
+	_at = wrist - Vector3(0.0, WRIST, -28.0)
+	_join(_at, lean, _bones[0], hang, shoulder.distance_to(_bones[0]), _bones[0] + hang * Vector3(0.0, GIRDER.x + 13.0 - RAIL, 0.0), hang)
 	_glow("DROP", dt)
 
 static func _on_screen(p: Vector3) -> Vector2:
@@ -491,18 +501,94 @@ func _lay(id: String, at: Vector3, turn: Basis) -> void:
 func _glow(act: String, dt: float) -> void:
 	var to: float = 1.0 + 0.12 * sin(_t * 2.3 + way)
 	match act:
-		"TUG", "HOLD", "SPAN":
+		"TUG", "HOLD":
 			to = 1.7
-		"LOCK":
-			to = 2.2
+		"PLANT":                                            # 짚고 있는 집게는 아프지 않다. 등이 꺼진 동안에는 올라서도 된다
+			to = 0.0
+		"LIFT":
+			to = 0.3
 		"BROKEN", "STRUCK", "DROP":
 			to = 0.0 if _dice.randf() > 0.06 else 1.2
 		"MEND":
 			to = 1.4 if _dice.randf() > 0.4 else 0.1
 	power = lerpf(power, to, 1.0 - exp(-(40.0 if act in ["BROKEN", "MEND"] else 12.0) * dt))
+	heat = move_toward(heat, hand.threat(), dt * 9.0)
+	var lamp: Vector3 = (VIOLET * (1.5 * power)).lerp(HOT_LAMP * (1.6 + 3.0 * heat), smoothstep(0.0, 0.2, heat))
 	for id: String in parts:
 		if id == "rail":
 			continue
 		var m: ShaderMaterial = (parts[id] as Part).mat
-		m.set_shader_parameter("live", VIOLET * (1.5 * power))
+		m.set_shader_parameter("live", lamp)
 		m.set_shader_parameter("struck", hand.flinch * 0.6 if id in ["palm", "face", "claw0", "claw1", "thumb", "neck"] else 0.0)
+	_lamp.z_index = (parts["face"] as Part).node.z_index
+	_lamp.queue_redraw()
+	_cast.queue_redraw()
+
+# ── 맞을 자리를 비추는 빛 ─────────────────────────────────
+
+# 등이 달아오르면 그 둘레로 빛이 번진다. 판에 찍힌 등은 작아서 멀리서는 색이 바뀐 것이 보이지 않는다
+func _paint_lamp(ci: Node2D) -> void:
+	if heat <= 0.01:
+		return
+	var lean := Basis(Vector3(0.0, 0.0, 1.0), tilt.x)
+	var c := Color(HOT, heat)
+	for s: float in [-1.0, 1.0]:
+		Fx.shape(ci, FxRecipes.K_GLOW, _on_screen(_held(Vector3(HINGE.x * s, HINGE.y, 4.0), _at, lean)), Vector2(30.0, 30.0), Color(c, 0.9 * heat))
+	Fx.shape(ci, FxRecipes.K_GLOW, _on_screen(_held(Vector3(0.0, -34.0, 14.0), _at, lean)), Vector2(24.0, 34.0), Color(c, 0.8 * heat))
+	Fx.thread(ci, _on_screen(_held(Vector3(-52.0, -2.0, 10.0), _at, lean)), _on_screen(_held(Vector3(52.0, -2.0, 10.0), _at, lean)), 9.0, Color(c, 0.8 * heat), 1.4)
+
+# 집게의 밑에서 나온 빛이 떨어질 자리에 집게의 너비만큼 고인다. 바닥을 쓸기 전에는 쓸고 갈 바닥을 따라 뻗어 나간다. 요원의 줄로 나온 만큼만 비춘다
+func _paint_cast(ci: Node2D) -> void:
+	var k: float = heat * clampf(1.0 + _at.z / 60.0, 0.0, 1.0)
+	if k <= 0.01:
+		return
+	if hand.act in [FinalHand.Act.CHASE, FinalHand.Act.LOCK]:
+		var half: float = FinalHand.WIDE * 0.5
+		var x: float = hand.spot.x + (_at.x - hand.global_position.x if hand.act == FinalHand.Act.CHASE else 0.0)
+		var y: float = hand.spot.y
+		if y - _at.y > 4.0:
+			_shine(ci, [Vector2(_at.x - half, _at.y), Vector2(_at.x - half + 14.0, _at.y), Vector2(_at.x + half - 14.0, _at.y), Vector2(_at.x + half, _at.y),
+				Vector2(x - half - 4.0, y), Vector2(x - half + 8.0, y), Vector2(x + half - 8.0, y), Vector2(x + half + 4.0, y)], 0.30 * k, 0.16 * k)
+		var rim := Vector2(x - half, x + half)
+		for r: Rect2 in hand.stage.pads():                  # 발판의 끝을 벗어난 빛은 고일 데가 없다
+			if absf(r.position.y - y) < 2.0 and r.end.x > rim.x and r.position.x < rim.y:
+				rim = Vector2(maxf(rim.x, r.position.x), minf(rim.y, r.end.x))
+		_puddle(ci, rim.x, rim.y, y, k, k)
+		FxLight.hold(Vector2(x, y - 16.0), HOT, 1.5 * k, 230.0, 34.0)
+	elif hand.act in [FinalHand.Act.WIND, FinalHand.Act.SWEEP]:
+		var way_on: float = float(hand.run)
+		var from: float = _at.x + 54.0 * way_on
+		var end: float = 1250.0 if hand.run > 0 else 30.0
+		var to: float = lerpf(from, end, 1.0 if hand.act == FinalHand.Act.SWEEP else smoothstep(0.0, 1.0, heat))
+		if (to - from) * way_on > 12.0:
+			_puddle(ci, minf(from, to), maxf(from, to), FinalStage.FLOOR, k * (1.0 if hand.run > 0 else 0.6), k * (0.6 if hand.run > 0 else 1.0))
+			var mid: float = FinalStage.FLOOR - FinalHand.SWEEP_TALL * 0.5
+			Fx.haze(ci, Vector2(from, mid), Vector2(lerpf(from, to, 0.6), mid), FinalHand.SWEEP_TALL * 0.5, Color(HOT, 0.26 * k), Color(HOT, 0.03 * k), 16.0)
+		FxLight.hold(Vector2(from + 40.0 * way_on, FinalStage.FLOOR - 30.0), HOT, 1.5 * k, 300.0, 34.0)
+
+# 위 네 점과 아래 네 점 사이를 채우는 빛. 양옆은 스러진다
+static func _shine(ci: Node2D, p: Array, top: float, foot: float) -> void:
+	var pts := PackedVector2Array(p)
+	var cols := PackedColorArray()
+	for i in 8:
+		cols.append(Color(HOT, (top if i < 4 else foot) * (1.0 if i % 4 in [1, 2] else 0.0)))
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), PackedInt32Array([0, 1, 4, 1, 5, 4, 1, 2, 5, 2, 6, 5, 2, 3, 6, 3, 7, 6]), pts, cols)
+
+# 윗면에 고인 빛. y 는 요원의 발이 놓이는 높이이고, 윗면은 앞뒤로 깊이가 있어 그 위아래로 조금 퍼진다
+static func _puddle(ci: Node2D, x0: float, x1: float, y: float, left: float, right: float) -> void:
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	var deep: Array[float] = [-44.0, -16.0, 6.0, 21.0]
+	var thick: Array[float] = [0.0, 0.7, 0.9, 0.25]
+	for i in 4:
+		for j in 4:
+			var u: float = [0.0, 0.04, 0.96, 1.0][j]
+			var x: float = lerpf(x0, x1, u)
+			pts.append(_on_screen(Vector3(x, y, deep[i])))
+			cols.append(Color(HOT, thick[i] * lerpf(left, right, u) * (0.0 if j == 0 or j == 3 else 0.75)))
+			if i < 3 and j < 3:
+				var n: int = i * 4 + j
+				idx.append_array(PackedInt32Array([n, n + 1, n + 4, n + 1, n + 5, n + 4]))
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, pts, cols)
+	Fx.thread(ci, Vector2(x0 + 3.0, y), Vector2(x1 - 3.0, y), 5.0, Color(HOT, 0.85 * maxf(left, right)), 1.2)
