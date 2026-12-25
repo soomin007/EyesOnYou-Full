@@ -163,6 +163,9 @@ const _ROUTE_TRACKS: Dictionary = {
 }
 
 func _apply_bgm_for_current_route() -> void:
+	if StageDecoy.song != "":
+		BgmPlayer.play(StageDecoy.song)
+		return
 	var rid: String = GameState.current_route_id
 	# 14-1 최종보스전 · 전용 트랙(Chrome Grit, 구 boss 슬롯 복권). confront(Violet Signal)는
 	# 막5 전체와 공유돼 고유성이 없었다(사용자 확인 2026-08-16, final_boss_rework §4-③).
