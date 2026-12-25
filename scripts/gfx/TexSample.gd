@@ -110,8 +110,10 @@ func _enter(spot: Vector2) -> void:
 	GameState.rival_lock_beat4_shown = true
 	GameState.rival_lock_beat5_shown = true
 	GameState.player_level = PICKS + 1
+	GameState.set_block_signals(true)      # 아직 화면에 남은 앞 방의 요원에게 기술을 얻는 빛이 번쩍이지 않게 한다
 	for i in PICKS:
 		GameState.add_skill(str(GameState.STANDARD_BUILD_LV18[i]))
+	GameState.set_block_signals(false)
 	GameState.player_hp = GameState.effective_max_hp()
 	var look: String = "%s     %s" % [place, "새 그림" if TexLook.on() else "예전 그림"]
 	_sign.text = look if OrientationGuard.is_touch_device() else "%s     F2 그림 바꾸기     F3 방 바꾸기" % look
