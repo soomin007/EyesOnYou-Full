@@ -61,7 +61,7 @@ func _draw() -> void:
 	var step: float = BASE_STEP * k
 	var cy: float = size.y * 0.5
 	# 마지막 한 칸은 붉게 바뀐 채 가만히 있는다. 깜빡이지 않는다.
-	var full: Color = FULL_COL if hp > 1 or max_hp <= 1 or pulse_locks else UiKit.HEAL
+	var full: Color = FULL_COL if hp > 1 or max_hp <= 1 or pulse_locks else UiKit.HURT
 	for i in max_hp + locks:
 		var c := Vector2(step * (float(i) + 0.5), cy)
 		var pts := heart_points(c, draw_scale)
@@ -71,7 +71,7 @@ func _draw() -> void:
 				draw_polyline(pts, full, 2.25, true)
 				continue
 			if i < _loss_from and _loss_t > 0.0:
-				draw_colored_polygon(pts, Color(UiKit.HEAL.r, UiKit.HEAL.g, UiKit.HEAL.b, _loss_t / LOSS_SEC))
+				draw_colored_polygon(pts, Color(UiKit.HURT, _loss_t / LOSS_SEC))
 			draw_polyline(heart_points(c, draw_scale * 0.94), EMPTY_COL, 1.8 * k + 1.25, true)
 			continue
 		# 잠긴 하트, 같은 윤곽에 보라 선과 자물쇠

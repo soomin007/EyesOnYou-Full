@@ -25,7 +25,8 @@ const VEIL: Color = Color(0.50, 0.88, 0.98)            # 강조색은 이것 하
 const DANGER: Color = Color(1.0, 0.56, 0.27)
 const RIVAL: Color = Color(0.85, 0.50, 1.0)
 const XP: Color = Color(0.36, 0.92, 0.56)
-const HEAL: Color = Color(0.98, 0.42, 0.40)
+const HEAL: Color = Color(0.93, 0.98, 1.0)       # 회복하는 것. 화면 위 하트와 같은 흰빛이다
+const HURT: Color = Color(0.98, 0.42, 0.40)      # 잃은 칸과 마지막 한 칸
 const RECON: Color = Color(0.62, 0.82, 1.0)
 # 위험도 0~3. 높을수록 주황이 짙어진다.
 const RISK: Array = [Color(0.604, 0.651, 0.710), Color(0.71, 0.74, 0.78), Color(0.98, 0.76, 0.50), Color(1.0, 0.56, 0.27)]
