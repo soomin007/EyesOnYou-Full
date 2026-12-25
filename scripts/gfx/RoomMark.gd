@@ -9,7 +9,7 @@ const UNSEEN: Array[String] = [
 	"enemies", "waves", "waves_hunt", "ambushes", "crowd_max", "elite_chance", "boss", "is_boss_room", "rival_boss", "nest_snipers", "no_spike_fallback",
 	"deceits", "deceits_alt", "deceit_spikes", "deceit_spikes_alt", "feigns", "feigns_alt", "fake_watchers", "interference", "chase_hazard", "defense_core", "destructible_covers",
 	"rewards", "arena_clear_xp", "challenge", "challenge_time", "challenge_xp_clear", "route_lines", "arrival_beat", "player_start", "wind", "traps", "tripwires", "lights",
-	"acts", "guards", "jammer", "crew", "tough", "hunt", "call", "own_hint", "hint", "phase", "interval", "speed", "period", "rest", "telegraph", "cycle", "closed", "open", "rise", "fall", "hold_high", "hold_low", "dmg", "hp", "triggers",
+	"acts", "devices", "guards", "jammer", "crew", "tough", "hunt", "call", "own_hint", "hint", "phase", "interval", "speed", "period", "rest", "telegraph", "cycle", "closed", "open", "rise", "fall", "hold_high", "hold_low", "dmg", "hp", "triggers",
 ]
 
 # 어두운 방의 "night" 는 등까지 함께 구운 방에서만 센다. 이미 구운 방에 나중에 어둠을 입혔으면 등마다 "bare" 를 적는다.

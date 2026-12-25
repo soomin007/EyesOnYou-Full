@@ -12,8 +12,11 @@ render_mode blend_premul_alpha;
 //   tex_c = rgb 왼쪽 위, 위, 오른쪽 위에서 오는 빛이 다른 부분에 가려지지 않는 정도, a 색을 입힐 몫이나 제 등이 비추는 빛
 // 꼭짓점
 //   UV      = 그림 자리. 빛무리는 -1~1 의 자리
-//   CUSTOM0 = xy 그림의 x 축이 향하는 쪽(빛무리와 그늘은 x 천천히 밝아졌다 어두워지는 몫, y 잘리는 높이), z 뒤집혔으면 -1,
+//   CUSTOM0 = xy 그림의 x 축이 향하는 쪽(빛무리와 그늘은 x 천천히 밝아졌다 어두워지는 몫, y 잘리는 높이), z 뒤집혔으면 -1(빛무리는 깊이에 1 을 더한 값),
 //             w 종류: 0 물건, 1 등이 켜진 빛만, 2 빛무리, 3 색을 입히는 물건, 4 둥근 그늘, 5 위가 잘리는 물건, 6 VEIL 이 긋는 윤곽
+//             w 8 과 9 는 케이블 속을 흐르는 빛이다. 8 은 케이블의 유리심과 그 둘레, 9 는 겉으로 번지는 빛이고, z 는 빛이 나오는 곳에서 잰 거리다
+//             w 가 10 보다 크면 입체의 한 면이다(BakedDevice.plane). 100 을 뺀 값이 꼭짓점의 깊이이고, xyz 는 그림이 놓인 방향을 적은 사원수다.
+//             방의 그림과 같은 눈으로 꼭짓점마다 제 깊이만큼 밀고, 눈을 등진 면은 접어 버린다. 그래서 문의 앞면이나 뒷면이 카메라를 따라 열리고 닫힌다
 //   CUSTOM1 = 종류 0 과 1 은 제 등의 색과 세기, 2 와 4 는 색과 몰린 정도, 3 은 입힐 색과 훑고 지나가는 반짝임의 때(0 이면 없음),
 //             5 는 제 등의 색과 잘리는 높이(월드 y). 감겨 올라가는 문은 이 높이보다 위를 그리지 않아 상자 속으로 들어가 보인다
 //   COLOR   = 위아래로 흐려질 때의 몫(알파를 미리 곱한 흰색)
@@ -26,19 +29,30 @@ uniform sampler2D tex_b : filter_linear_mipmap, repeat_disable;
 uniform sampler2D tex_c : filter_linear_mipmap, repeat_disable;
 uniform sampler2D grid : filter_linear, repeat_disable;       // 방의 빛. 세 층(주된 빛과 방향 x, 위쪽 둘레 빛과 방향 y, 아래쪽 둘레 빛과 채움빛)
 global uniform float lights_out;                             // 방의 불이 꺼진 정도(0~1). 제 등은 배터리로 켜져 있다
+global uniform float view_lift;                              // 폰에서 멈춘 방을 위로 올려 보여 주는 만큼. 눈은 그대로 있다(baked.gdshader)
+const float EYE_D = 1300.0;                                  // 눈이 게임 면에서 떨어진 거리와 화면 가운데보다 높은 만큼. baked.gdshader 와 같은 값이다
+const float EYE_UP = 190.0;
 uniform vec3 room = vec3(80.0, 1.0, 1.0);                     // 칸의 크기(월드 px), 가로 칸 수, 세로 칸 수
 // 여기부터는 조각을 이어 붙인 큰 적(HulkRig)만 쓴다. 다른 장치에서는 모두 0 이다
 uniform vec3 back_light = vec3(0.0);                          // 뒤 위에서 오는 빛. 어두운 방에서도 덩어리의 가장자리가 배경에서 떨어진다
 uniform float struck = 0.0;                                   // 맞은 순간(0~1)
 uniform float glare = 1.0;                                    // 폭발과 총구의 빛을 받는 정도. 제 몸에서 늘 불꽃이 튀는 보스는 줄여야 하얗게 날아가지 않는다
+uniform float ember = 1.0;                                    // 빛나는 자리의 바탕을 어둡게 구운 판에서 켜진 빛에 되돌려 곱하는 값(BakedDevice.DIM)
 uniform vec4 line_col = vec4(0.0);                            // VEIL 이 긋는 윤곽의 색
 uniform vec4 line_how = vec4(1.0, 0.0, 1.5, 1.2);             // 위에서부터 그어 내려온 만큼, 신호가 무너진 정도, 굵기(px), 화면 1px 에 든 그림의 점 수
 uniform vec2 line_span = vec2(0.0, 1.0);                      // 윤곽을 긋기 시작하는 높이와 끝나는 높이(월드 y)
+uniform vec4 flow = vec4(0.0);                                // 흘러온 거리(FLOW_GAP 으로 나눈 나머지), 잦아진 정도(0~1), 세기, 끝(flow_span.y)에서 튀는 빛
+uniform vec2 flow_span = vec2(-1.0e6, 1.0e6);                 // 빛이 있는 토막. 빛이 나오는 곳에서 잰 거리의 처음과 끝
+uniform vec4 flow_col = vec4(1.0);                            // 빛의 색(선형)과 겉으로 번지는 세기
+const float FLOW_GAP = 330.0;                                 // 한가할 때 빛알 사이의 거리. 잦아지면 그 사이에 둘이 더 생긴다
+const float FLOW_LONG = 30.0;                                 // 꼬리가 반 넘게 스러지는 거리
 
 varying vec2 v_uv;
 varying vec2 v_w;
 varying vec2 v_at;
 varying vec4 v_turn;                                          // 그림의 x 축과 y 축이 화면에서 향하는 쪽
+varying vec3 v_deep;                                          // 그림의 x 축과 y 축과 법선이 눈 쪽으로 기운 몫. 화면과 나란한 그림은 0, 0, 1 이다
+varying vec2 v_side;                                          // 법선이 화면의 옆과 위아래로 기운 몫
 varying vec4 v_own;
 varying vec4 v_mod;
 varying float v_kind;
@@ -57,6 +71,37 @@ void vertex() {
 	vec2 ax = (MODEL_MATRIX * vec4(CUSTOM0.xy, 0.0, 0.0)).xy;
 	vec2 ay = (MODEL_MATRIX * vec4(vec2(-CUSTOM0.y, CUSTOM0.x) * CUSTOM0.z, 0.0, 0.0)).xy;
 	v_turn = vec4(ax / max(length(ax), 0.0001), ay / max(length(ay), 0.0001));
+	v_deep = vec3(0.0, 0.0, 1.0);
+	v_side = vec2(0.0);
+	if (CUSTOM0.w > 7.5) v_more = CUSTOM0.zz;
+	if (CUSTOM0.w > 1.5 && CUSTOM0.w < 2.5 && CUSTOM0.z != 1.0) {
+		vec2 eye = (inverse(SCREEN_MATRIX * CANVAS_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xy - vec2(0.0, EYE_UP + view_lift);
+		v_w += (v_w - eye) * ((CUSTOM0.z - 1.0) / (EYE_D - CUSTOM0.z + 1.0));
+		VERTEX = (inverse(MODEL_MATRIX) * vec4(v_w, 0.0, 1.0)).xy;
+	}
+	if (CUSTOM0.w > 10.0) {
+		// 입체의 한 면. 사원수로 그림의 두 축과 법선을 얻고, 노드가 돌아 있으면 그만큼 함께 돌린다
+		vec4 q = vec4(CUSTOM0.xyz, sqrt(max(0.0, 1.0 - dot(CUSTOM0.xyz, CUSTOM0.xyz))));
+		vec3 tx = vec3(1.0 - 2.0 * (q.y * q.y + q.z * q.z), 2.0 * (q.x * q.y + q.w * q.z), 2.0 * (q.x * q.z - q.w * q.y));
+		vec3 ty = vec3(2.0 * (q.x * q.y - q.w * q.z), 1.0 - 2.0 * (q.x * q.x + q.z * q.z), 2.0 * (q.y * q.z + q.w * q.x));
+		vec2 mx = normalize((MODEL_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xy);
+		vec2 my = normalize((MODEL_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xy);
+		tx.xy = mx * tx.x + my * tx.y;
+		ty.xy = mx * ty.x + my * ty.y;
+		vec3 tn = cross(tx, ty) * sign(mx.x * my.y - mx.y * my.x);
+		float z = CUSTOM0.w - 100.0;
+		vec2 eye = (inverse(SCREEN_MATRIX * CANVAS_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xy - vec2(0.0, EYE_UP + view_lift);
+		if (dot(tn, vec3(eye - v_w, EYE_D - z)) > 0.0) {
+			v_w += (v_w - eye) * (z / (EYE_D - z));
+			VERTEX = (inverse(MODEL_MATRIX) * vec4(v_w, 0.0, 1.0)).xy;
+		} else {
+			VERTEX = vec2(0.0);
+		}
+		v_kind = 0.0;
+		v_turn = vec4(tx.xy, ty.xy);
+		v_deep = vec3(tx.z, ty.z, tn.z);
+		v_side = tn.xy;
+	}
 }
 
 vec3 to_linear(vec3 c) {
@@ -80,13 +125,32 @@ vec4 lit_by(float layer) {
 	return texture(grid, vec2(at.x / room.y, (at.y + room.z * layer) / (room.z * 3.0)));
 }
 
+// 케이블의 이 자리를 지나는 빛의 세기. 앞머리가 밝고 꼬리가 길게 스러진다.
+float flow_at(float d) {
+	float s = mod(flow.x - d, FLOW_GAP), t = mod(flow.x - d, FLOW_GAP / 3.0);
+	float k = max(exp(-s / FLOW_LONG), exp((s - FLOW_GAP) / 3.0));
+	k = max(k, flow.y * max(exp(-t / FLOW_LONG), exp((t - FLOW_GAP / 3.0) / 3.0)));
+	k *= flow.z * smoothstep(flow_span.x - 3.0, flow_span.x + 3.0, d);
+	k = max(k, flow.w * exp((d - flow_span.y) / 26.0));
+	return k * smoothstep(flow_span.y + 3.0, flow_span.y - 3.0, d);
+}
+
 void fragment() {
 	vec4 o = vec4(0.0);
+	vec2 uv_x = dFdx(v_uv), uv_y = dFdy(v_uv);
 	if ((v_kind > 3.5 && v_kind < 4.5) || (v_kind > 1.5 && v_kind < 2.5)) {
 		// 빛무리와 그늘. 가운데가 짙고 가장자리로 갈수록 스러진다
 		float r = pow(max(1.0 - dot(v_uv, v_uv), 0.0), v_own.a);
 		r *= (1.0 - v_more.x * (0.5 - 0.5 * sin(TIME * 2.1))) * smoothstep(v_more.y - 0.5, v_more.y + 0.5, v_w.y);
 		o = v_kind > 3.5 ? vec4(0.0, 0.0, 0.0, v_own.r * r * v_mod.a) : vec4(v_own.rgb * r * v_mod.rgb, 0.0);
+	} else if (v_kind > 8.5) {
+		float r = max(1.0 - v_uv.y * v_uv.y, 0.0);
+		o = vec4(flow_col.rgb * (flow_at(v_more.x) * flow_col.a * r * r * r) * v_mod.rgb, 0.0);
+	} else if (v_kind > 7.5) {
+		vec4 ta = texture(tex_a, v_uv, -0.6);
+		float glow = smoothstep(0.915, 0.945, texture(tex_b, v_uv, -0.6).b), spill = texture(tex_c, v_uv, -0.6).a;
+		vec3 c = flow_col.rgb * (to_linear(ta.rgb) * spill * spill * v_own.a * (1.0 - glow) + 3.0 * glow) * flow_at(v_more.x);
+		o = vec4(to_screen(c) * ta.a * v_mod.rgb, 0.0);
 	} else if (v_kind > 5.5) {
 		// 조각의 그림자를 사방으로 조금 부풀려 뒤에 깐다. 몸이 그 위를 덮어 바깥 테만 남는다
 		vec2 e = line_how.z * line_how.w / vec2(textureSize(tex_a, 0));
@@ -100,9 +164,18 @@ void fragment() {
 		m = smoothstep(0.35, 0.75, m) * smoothstep(line_how.x * 1.06 + 0.001, line_how.x * 1.06 - 0.05, y) * (1.0 - cut) * line_col.a;
 		o = vec4(line_col.rgb * m, m);
 	} else {
-		vec4 ta = texture(tex_a, v_uv, -0.6);
-		vec4 tb = texture(tex_b, v_uv, -0.6);
-		vec4 tc = texture(tex_c, v_uv, -0.6);
+		vec4 ta, tb, tc;
+		if (v_deep.z > 0.9995) {
+			ta = texture(tex_a, v_uv, -0.6);
+			tb = texture(tex_b, v_uv, -0.6);
+			tc = texture(tex_c, v_uv, -0.6);
+		} else {
+			// 비스듬히 보이는 면은 한쪽으로만 눌려 있다. 그대로 읽으면 눌리지 않은 쪽까지 함께 뭉개지므로, 눌린 쪽의 셈만 줄여 읽는다
+			vec2 k = 0.66 * pow(max(vec2(0.0), 1.0 - v_deep.xy * v_deep.xy) + 0.0025, vec2(0.40));
+			ta = textureGrad(tex_a, v_uv, uv_x * k, uv_y * k);
+			tb = textureGrad(tex_b, v_uv, uv_x * k, uv_y * k);
+			tc = textureGrad(tex_c, v_uv, uv_x * k, uv_y * k);
+		}
 		vec3 base = to_linear(ta.rgb);
 		float glow = smoothstep(0.915, 0.945, tb.b);
 		if (v_kind > 0.5 && v_kind < 1.5) {
@@ -112,7 +185,8 @@ void fragment() {
 			o = vec4(s * ta.a * min(v_mod.rgb / max(v_mod.a, 0.0001), vec3(1.5)), 0.0);
 		} else {
 			vec2 nt = tb.rg * 2.0 - 1.0;
-			vec3 n = normalize(vec3(v_turn.xy * nt.x + v_turn.zw * nt.y, sqrt(max(0.0, 1.0 - dot(nt, nt))) + 0.001));
+			float nz = sqrt(max(0.0, 1.0 - dot(nt, nt)));
+			vec3 n = normalize(vec3(v_turn.xy * nt.x + v_turn.zw * nt.y + v_side * nz, dot(v_deep, vec3(nt, nz)) + 0.001));
 			float g = tb.b;
 			float ao = tb.a;
 			float safe = 1.0 - smoothstep(0.02, 0.07, g);
@@ -129,7 +203,7 @@ void fragment() {
 			vec3 sun = vec3(key.a, up_.a, 0.0);
 			sun.z = sqrt(max(0.004, 1.0 - dot(sun.xy, sun.xy)));
 			// 구울 때 잰 세 방향의 가림을 지금 빛이 오는 쪽에 맞춰 섞는다. 그림이 뒤집히거나 돌아가 있으면 빛의 방향을 그만큼 되돌린다.
-			float side = clamp(dot(sun.xy, v_turn.xy) * 1.30, -1.0, 1.0);
+			float side = clamp((dot(sun.xy, v_turn.xy) + sun.z * v_deep.x) * 1.30, -1.0, 1.0);
 			float open = mix(tc.g, side < 0.0 ? tc.r : tc.b, abs(side));
 
 			float nl = max(dot(n, sun), 0.0);
@@ -164,7 +238,7 @@ void fragment() {
 			c += base * safe * 0.17;
 			// 제 등이 비추는 빛
 			if (v_kind < 0.5) c += v_own.rgb * base * (tc.a * tc.a * v_own.a);
-			vec3 shine_ = base * (0.6 + 2.8 * smoothstep(0.952, 1.0, g)) * (coat ? vec3(1.0) : v_own.rgb);
+			vec3 shine_ = base * ember * (0.6 + 2.8 * smoothstep(0.952, 1.0, g)) * (coat ? vec3(1.0) : v_own.rgb);
 			if (coat && v_own.a > 0.0) {
 				float s = (v_at.x * 0.8 + v_at.y * 0.5 - mix(-34.0, 110.0, fract(TIME * 0.42 + v_own.a))) / 5.0;
 				shine_ += (base * 1.6 + 0.10) * exp(-s * s);

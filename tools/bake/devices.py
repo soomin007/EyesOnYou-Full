@@ -120,7 +120,8 @@ def develop(row: dict) -> dict:
     level = 0.5 - np.sin(np.arcsin(1.0 - 2.0 * level) / 3.0)              # smoothstep 을 거꾸로 푼다
     if row["coat"]:
         hue = hue * (1.0 - 0.5 * mat[..., 2] * per[..., 0])[..., None]    # 색을 입힐 자리는 반사율 0.5 의 회색을 기준으로 삼는다
-    base = base * (1.0 - lit)[..., None] + hue * lit[..., None]
+    dark = float(row["opt"].get("dark", 1.0))                             # 코드가 등을 끄는 판에서는 유리의 바탕을 어둡게 담는다(BakedDevice.DIM)
+    base = base * (1.0 - lit)[..., None] + hue * dark * lit[..., None]
     rough, metal = mat[..., 0] * per[..., 0], mat[..., 1] * per[..., 0]
     shine = np.clip(1.0 - rough, 0.0, 1.0)
     gloss = np.where(metal > 0.5, 0.62 + 0.24 * shine, np.where(shine > 0.86, 0.90, 0.10 + 0.46 * np.minimum(shine / 0.86, 1.0)))
@@ -144,7 +145,7 @@ def develop(row: dict) -> dict:
     a = np.dstack([to_srgb(base) * mine[..., None], alpha])
     b = np.dstack([n[..., :2] * 0.5 + 0.5, gloss, ao])
     c = np.dstack([three, extra])
-    return {"a": a, "b": b, "c": c, "known": some, "scale": meta["scale"], "top": top}
+    return {"a": a, "b": b, "c": c, "known": some, "scale": meta["scale"], "top": top, "dark": dark}
 
 
 def bleed(img: np.ndarray, known: np.ndarray) -> np.ndarray:
@@ -330,7 +331,7 @@ def relight(d: dict, way: str = "L", tint=(0.36, 0.42, 0.48), zoom: float = 1.0,
     out = out + base * (safe * 0.17)[..., None]
     if d["top"] > 0:
         out = out + base * (c[..., 3] ** 2 * d["top"])[..., None] * np.power(np.array(own, np.float32), 2.2)
-    out = out * (1 - glow)[..., None] + (base * (0.6 + 2.8 * step(g, 0.952, 1.0))[..., None]) * glow[..., None]
+    out = out * (1 - glow)[..., None] + (base / d.get("dark", 1.0) * (0.6 + 2.8 * step(g, 0.952, 1.0))[..., None]) * glow[..., None]
     m = np.maximum(out.max(-1, keepdims=True), 1e-4)
     out = curve(out) * 0.78 + out / m * curve(m) * 0.22
     out = np.power(np.clip(out, 0, 1), 1 / 2.2)

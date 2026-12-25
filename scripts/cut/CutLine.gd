@@ -123,7 +123,7 @@ func furnish() -> void:
 		host.add_child(b)
 	call_pole = CutPole.of(self, CALL.x, CALL.y, CEILING, GRAB.x)
 	call_pole.box.cut.connect(_on_call_cut)
-	grab_pole = CutPole.of(self, GRAB.x, GRAB.y, CEILING, FAR)
+	grab_pole = CutPole.of(self, GRAB.x, GRAB.y, CEILING, FAR, -104.0)       # 이 자리에는 천장 밑에 정비 통로가 지나간다
 	grab_pole.box.cut.connect(_on_grab_cut)
 	_runner_art = Fx.canvas(host, _draw_runner, 0)
 	match CutRun.at:
