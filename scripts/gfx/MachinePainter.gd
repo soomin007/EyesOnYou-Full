@@ -4,8 +4,8 @@ extends BakedPainter
 # 구운 기계의 붓. BakedPainter 와 같은 일을 하되 자리표가 따로(BakedMachines)이고 기계마다 촘촘함이 다르다.
 # 기계의 부품은 뼈 하나에 통째로 붙는다. 마디가 접히는 부품이 없으므로 네모 하나로 끝난다.
 #
-#   var p := MachinePainter.new("train")
-#   p.put("bogie", 0, Vector2(-206.0, 0.0), 1.0)      # 부품, 뼈, 뼈에서 떨어진 자리, 깊이(보는 쪽이 양수)
+#   var p := MachinePainter.new("gear")
+#   p.put("stand", 0, Vector2(-206.0, 0.0), 1.0)      # 부품, 뼈, 뼈에서 떨어진 자리, 깊이(보는 쪽이 양수)
 
 var _dots: float = 4.0
 
