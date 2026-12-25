@@ -56,12 +56,16 @@ func run(k: RefCounted, room: RefCounted, map: Dictionary) -> void:
 	for m in kit._k:
 		_mark(m)
 
-# 게임이 바닥에 가려진 빛을 셀 때 쓰는 바닥판의 앞 끝(rig 의 slab)도 함께 옮긴다.
+# 게임이 바닥에 가려진 빛을 셀 때 쓰는 바닥판의 앞 끝(rig 의 slab)도 함께 옮긴다. 차오른 물을 가리는 발판(flood 의 stand)도 그렇다.
 func rig(r: Dictionary) -> Dictionary:
 	var o: Dictionary = r.duplicate(true)
 	if _low and o.has("slab"):
 		var s: Array = o["slab"]
 		s[2] = float(s[2]) + out
+		for v in (o.get("flood", {}) as Dictionary).get("stand", []):
+			var b: Array = v
+			if float(b[5]) > 0.0 and float(b[5]) < 20.0:      # 게임 면의 뒤에서 끝나는 덩어리는 그대로 둔다
+				b[5] = float(b[5]) + out
 	return o
 
 func _read(map: Dictionary, fixed: Array) -> void:

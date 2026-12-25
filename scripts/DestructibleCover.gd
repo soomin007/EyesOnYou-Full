@@ -44,6 +44,7 @@ func setup(w: float, h: float, hp: int, style: String = "car") -> void:
 	_style = style
 	collision_layer = 1   # 월드 · 플레이어·적탄·플레이어탄(모두 mask 1)이 충돌
 	collision_mask = 0
+	set_meta("set_back", 16.0)   # 바닥보다 덜 나와 있다(BakedRoom.brink)
 	_build_collision()
 	_build_art()
 

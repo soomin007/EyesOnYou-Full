@@ -184,6 +184,7 @@ func _spawn_drop_platform(start_pos: Vector2, end_pos: Vector2, w: float) -> Nod
 	var body := StaticBody2D.new()
 	body.collision_layer = 1
 	body.add_to_group("platform")
+	body.set_meta("set_back", 21.0)      # 바닥보다 덜 나와 있다(BakedRoom.brink)
 	host.add_child(body)
 	var col := CollisionShape2D.new()
 	col.one_way_collision = true

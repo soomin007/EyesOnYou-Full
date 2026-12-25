@@ -307,6 +307,11 @@ func _calm(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("calm_soft", Vector3(float(soft[0]), float(soft[1]), float(soft[2])))
 	mat.set_shader_parameter("calm", calm())
 
+# 바닥의 앞 모서리가 요원의 줄에서 나와 있는 깊이. 구운 방이 아니면 0 이다. VEIL 이 어두운 방의 바닥에 긋는 줄이 이 모서리를 따른다.
+# 바닥보다 덜 나와 있는 것(넘어 다니는 장애물, 엄폐물, 줄에 매단 발판)은 몸에 set_back 으로 그 차이를 적어 둔다(StageDark._tops).
+static func brink() -> float:
+	return float((live._rig["slab"] as Array)[2]) if live != null and live._rig.has("slab") else 0.0
+
 # 배경을 얼마나 가라앉힐지. 설정의 또렷함이 100% 면 1, 150% 면 0(구운 그대로), 50% 면 2 다. 시험할 때는 EOY_CALM 으로 바꿔 본다.
 static func calm() -> float:
 	var forced: String = OS.get_environment("EOY_CALM")

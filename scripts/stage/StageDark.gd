@@ -115,12 +115,17 @@ func _speak() -> void:
 # ─── 발 디딜 자리의 줄 ───
 
 # 바닥과 발판의 윗면을 따라 긋는 줄. 양 끝에는 짧은 획을 내려 어디서 끊기는지 보이게 한다.
+# 구운 방에서는 줄이 앞 모서리에 앉도록 그 깊이를 함께 적는다. 요원은 줄보다 뒤의 윗면을 딛는다.
 func _build_lines() -> MeshInstance2D:
 	var v := PackedVector2Array()
 	var uv := PackedVector2Array()
 	var c := PackedColorArray()
 	var idx := PackedInt32Array()
-	for top: Vector3 in _tops():
+	var fronts: Array[float] = []
+	var tops: Array[Vector3] = _tops(fronts)
+	for i in tops.size():
+		var top: Vector3 = tops[i]
+		var deep: float = fronts[i]
 		var a := Vector2(top.x, top.z)
 		var b := Vector2(top.y, top.z)
 		# 계단으로 이어지는 끝에는 끝 표시를 하지 않고, 계단의 비탈까지 줄을 잇는다.
@@ -128,14 +133,14 @@ func _build_lines() -> MeshInstance2D:
 		var fb: Flight = Flight.meets(b)
 		a = fa.high if fa != null else a
 		b = fb.high if fb != null else b
-		_strip(v, uv, c, idx, a, b, 1.0, 1.0)
+		_strip(v, uv, c, idx, a, b, 1.0, 1.0, deep)
 		if top.y - top.x < 1200.0:
 			if fa == null:
-				_strip(v, uv, c, idx, a, a + Vector2(0.0, 15.0), 0.9, 0.0)
+				_strip(v, uv, c, idx, a, a + Vector2(0.0, 15.0), 0.9, 0.0, deep)
 			if fb == null:
-				_strip(v, uv, c, idx, b, b + Vector2(0.0, 15.0), 0.9, 0.0)
+				_strip(v, uv, c, idx, b, b + Vector2(0.0, 15.0), 0.9, 0.0, deep)
 	for f in Flight.live:
-		_strip(v, uv, c, idx, f.low, f.high, 1.0, 1.0)
+		_strip(v, uv, c, idx, f.low, f.high, 1.0, 1.0, BakedRoom.brink())
 	var arr: Array = []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v
@@ -154,9 +159,10 @@ func _build_lines() -> MeshInstance2D:
 	out.material = m
 	return out
 
-# 딛고 설 수 있는 윗면들. x 는 왼쪽 끝, y 는 오른쪽 끝, z 는 높이다.
-func _tops() -> Array[Vector3]:
+# 딛고 설 수 있는 윗면들. x 는 왼쪽 끝, y 는 오른쪽 끝, z 는 높이다. fronts 에는 그 앞 모서리의 깊이가 같은 차례로 담긴다.
+func _tops(fronts: Array[float] = []) -> Array[Vector3]:
 	var out: Array[Vector3] = []
+	var brink: float = BakedRoom.brink()
 	for body in host.get_children():
 		if not (body is StaticBody2D) or ((body as StaticBody2D).collision_layer & 1) == 0:
 			continue
@@ -168,14 +174,15 @@ func _tops() -> Array[Vector3]:
 			var at: Vector2 = s.global_position
 			if half.x >= 30.0 and at.y - half.y > 60.0:
 				out.append(Vector3(at.x - half.x, at.x + half.x, at.y - half.y))
+				fronts.append(maxf(0.0, brink - float(body.get_meta("set_back", 0.0))))
 	return out
 
 const FAT: float = 5.0               # 줄과 번짐을 담는 띠의 반너비
 
-func _strip(v: PackedVector2Array, uv: PackedVector2Array, c: PackedColorArray, idx: PackedInt32Array, a: Vector2, b: Vector2, from: float, to: float) -> void:
+func _strip(v: PackedVector2Array, uv: PackedVector2Array, c: PackedColorArray, idx: PackedInt32Array, a: Vector2, b: Vector2, from: float, to: float, deep: float) -> void:
 	var side: Vector2 = (b - a).normalized().orthogonal() * FAT
 	var at: int = v.size()
 	v.append_array([a + side, a - side, b - side, b + side])
-	uv.append_array([Vector2(0.0, 1.0), Vector2(0.0, -1.0), Vector2(1.0, -1.0), Vector2(1.0, 1.0)])
+	uv.append_array([Vector2(deep, 1.0), Vector2(deep, -1.0), Vector2(deep, -1.0), Vector2(deep, 1.0)])
 	c.append_array([Color(1, 1, 1, from), Color(1, 1, 1, from), Color(1, 1, 1, to), Color(1, 1, 1, to)])
 	idx.append_array([at, at + 1, at + 2, at, at + 2, at + 3])
