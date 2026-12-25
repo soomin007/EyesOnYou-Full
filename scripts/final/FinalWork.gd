@@ -135,6 +135,17 @@ func flow() -> float:
 			return 1.0 - clampf(t / tail, 0.0, 1.0)
 	return 0.0
 
+# 플러그를 뽑을 수 있는 시간이 얼마나 남았는가. 쏠 자리의 표시가 읽는다.
+func left_t() -> float:
+	match st:
+		S.PULSE:
+			return lead - t + span + tail
+		S.ACT:
+			return span - t + tail
+		S.EASE:
+			return tail - t
+	return 0.0
+
 func pull(h: FinalHand, which: int, hits: int) -> void:
 	hand = h
 	side = which

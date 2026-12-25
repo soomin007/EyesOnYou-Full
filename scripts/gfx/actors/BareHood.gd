@@ -265,9 +265,8 @@ func _flying(dt: float) -> void:
 	_turn(want, lean, big, pull, squint, pace, dt)
 	if asleep > 0.0:
 		asleep -= dt
-		burn = 0.0
 		_wink = 3.4
-	burn = lerpf(burn, hot, 1.0 - exp(-14.0 * dt))
+	burn = lerpf(burn, hot, 1.0 - exp(-14.0 * dt)) if asleep <= 0.0 else 0.0
 	trail = trail.lerp((-_speed * 0.050).limit_length(46.0), 1.0 - exp(-12.0 * dt))
 
 func _sitting(dt: float) -> void:

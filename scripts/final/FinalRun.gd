@@ -5,7 +5,7 @@ extends RefCounted
 # 방의 차례는 FinalStage, 보스의 체력과 지휘는 FinalBoss, 두 손은 FinalHand, 장치는 FinalWork 를 물려받은 것들, 카드는 FinalTrial 이 맡는다.
 
 const HEARTS: int = 4
-const TOUGH: int = 480
+const TOUGH: int = 452                   # 첫째 장은 144 다. 장치를 다섯 번쯤 빼앗으면 끝난다
 const ENDS: Array[int] = [308, 146, 20, 0]     # 보스의 체력이 여기까지 내려가면 그 장이 끝난다. 넷째는 싸우지 않는 끝 장면이다
 
 static var chapter: int = 0

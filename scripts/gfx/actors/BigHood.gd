@@ -319,7 +319,7 @@ func _light(at: Vector3, dt: float) -> void:
 		_wink = _dice.randf_range(2.6, 5.5)
 	var shut: float = 1.0 - absf(_wink - 0.09) / 0.09 if _wink < 0.18 else 0.0
 	lids = lerpf(lids, 0.55 if act == FinalHead.Act.DOWN and head.flash > 0.1 else 0.0, 1.0 - exp(-18.0 * dt))
-	if _worn > 0 and wake < 1.0:                        # 꺼져 있던 눈이 깜박이다가 켜진다
+	if _worn > 0 and wake < 1.0 and not head.dozing:    # 꺼져 있던 눈이 깜박이다가 켜진다
 		wake = minf(wake + dt / 1.4, 1.0)
 	var live: float = wake
 	if wake > 0.0 and wake < 1.0:

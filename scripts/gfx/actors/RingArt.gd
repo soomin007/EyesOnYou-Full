@@ -105,3 +105,24 @@ static func shatter(under: Node, at: Vector2, turned: float, floor_y: float) -> 
 		c.z_index = 2
 		under.add_child(c)
 		c.reset_physics_interpolation()
+
+# 떨어진 다음의 토막들. 선로 뒤의 바닥에 물러나 누워 있어 요원과 겹치지 않는다. [조각, 뒤집기, 누운 자리의 x, 바닥에서 가운데까지, 기운 각, 깊이]
+const LAID: Array[Array] = [
+	["ring_bit_0", false, 246.0, 86.0, -0.10, 46.0], ["ring_bit_1", false, 402.0, 33.0, 0.42, 52.0],
+	["ring_bit_1", true, 872.0, 31.0, -0.36, 50.0], ["ring_bit_0", true, 1052.0, 85.0, 0.14, 46.0],
+]
+
+# 부서진 뒤의 방을 새로 열 때 토막들을 눕힌다. 불이 꺼진 방에서는 어두운 윤곽만 보이고, 불이 돌아오면 드러난다
+static func lie(under: Node, floor_y: float) -> void:
+	for e: Array in LAID:
+		var back: float = float(e[5])
+		var n := Node2D.new()
+		n.name = "RingBit"
+		n.position = Depth.seen(Vector2(float(e[2]), floor_y), back, FinalRing.EYE)
+		n.scale = Vector2.ONE * (1.0 - Depth.pull(back))
+		n.z_index = -14                         # 발판을 받친 기둥(-15)의 앞, 발판과 선로를 지나는 것의 뒤
+		under.add_child(n)
+		BakedDevice.new().shade(Vector2(-60.0 if str(e[0]) == "ring_bit_0" and not bool(e[1]) else (60.0 if str(e[0]) == "ring_bit_0" else 0.0), 2.0), 62.0, 7.0, 0.62).commit(n, 0)
+		var m: MeshInstance2D = BakedDevice.new().part(str(e[0]), Vector2.ZERO, {"flip": bool(e[1]), "own": Color.BLACK}).commit(n, 0)
+		m.position = Vector2(0.0, -float(e[3]))
+		m.rotation = float(e[4])
