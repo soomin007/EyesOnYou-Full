@@ -2355,8 +2355,15 @@ func _pause_holds_case() -> void:
 	var sd: Object = stage.get("sentinel_director")
 	await _sit(1.0, 26.0)
 	_check("보스의 등장이 멈춘 자리에 있다", sd.get("_boss_intro_active"))
+	var eye: Camera2D = (stage as Stage).camera
+	var far: float = eye.get_screen_center_position().distance_to((sd.get("boss") as Node2D).global_position)
+	_check("등장하는 동안 카메라가 보스를 비춘다", eye.top_level and far < 80.0, "보스까지 %.0f" % far)
+	_check("등장하는 동안 보석을 감춘다", get_tree().get_nodes_in_group("exp_orb").all(func(n: Node) -> bool: return not (n as CanvasItem).visible))
 	await _go_on(26.0)
 	_check("계속하면 등장이 끝난다", not sd.get("_boss_intro_active"))
+	_check("등장이 끝나면 카메라가 요원에게 돌아온다", not eye.top_level and eye.position_smoothing_enabled)
+	_check("등장이 끝나면 보석이 다시 보인다", get_tree().get_nodes_in_group("exp_orb").all(func(n: Node) -> bool: return (n as CanvasItem).visible))
+	_check("등장이 끝나면 자막이 제자리로 돌아온다", (stage as Stage).subtitles._talk_layer.layer == 20 and not (stage as Stage).subtitles._talk.in_band)
 	# 보스가 쓰러진 뒤의 대화
 	sd.call("_on_boss_killed", Vector2(900.0, 600.0))
 	await _sit(0.5)

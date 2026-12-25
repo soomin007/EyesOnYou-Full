@@ -33,8 +33,8 @@ const JOBS: Array = [
 	"film_rival_nodes", "film_rival_core", "tutorial_double", "tutorial_double_pad", "kit", "skillart", "skillart_survival", "film_skillart",
 	"pause_settings", "pause_tree", "pause_map",
 ]
-# 그림체를 재는 사진(tools/style_check.py). 화면 사진이 아니라서 위의 목록에 넣지 않고, 이름을 콕 짚어 부를 때만 찍는다.
-const STYLE_JOBS: Array[String] = ["style_family", "style_small"]
+# 이름을 콕 짚어 부를 때만 찍는 것. style_* 는 그림체를 재는 사진(tools/style_check.py), intro_sentinel 은 보스가 깨어나는 장면 열두 장이다.
+const ASKED_JOBS: Array[String] = ["style_family", "style_small", "intro_sentinel"]
 
 var _out: String = "user://ui_shots"
 var _out_of_page: Array = []      # 화면 밖으로 나간 판. [나간 거리, 자리]
@@ -66,7 +66,7 @@ func _run() -> void:
 		si = int(shard[0])
 		sn = maxi(1, int(shard[1]))
 	var picked: Array = []
-	for id in STYLE_JOBS:
+	for id in ASKED_JOBS:
 		if only.has(id):
 			picked.append(id)
 	for id in JOBS:
@@ -1707,6 +1707,17 @@ func _job(id: String) -> void:
 			await _style_family()
 		"style_small":
 			await _style_small()
+		"intro_sentinel":
+			GameState.boss_intro_seen_run = false
+			var s := _stage("route_lab", 8)
+			GameState.boss_intro_seen_run = false
+			var ages: Array = [24, 60, 96, 130, 190, 250, 420, 700, 1000, 1330, 1400, 1460]
+			var now: int = 0
+			for i in ages.size():
+				await _frames(int(ages[i]) - now)
+				now = int(ages[i])
+				await _save("intro_%02d" % i)
+			await _clean(s)
 		"lineup_marks":
 			# 왼쪽부터 황금 개체 둘, 다른 적의 모습을 쓴 적 둘(방패병이 정찰병으로, 정찰병이 호출병으로), 막 맞은 적 셋이다.
 			var s := _stage("route_back_alley", 1)

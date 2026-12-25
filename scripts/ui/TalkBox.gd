@@ -11,6 +11,7 @@ var at_top: bool = false
 var floor_y: Callable = Callable() # 바닥 선의 화면 y 를 돌려주는 함수. 없으면 여백만 지킨다
 var lift: float = 0.0              # 첫 방의 조작 안내 줄 위로 올리는 높이
 var thumbs: bool = true            # 터치 기기에서 양옆에 버튼이 있는 화면인가
+var in_band: bool = false          # 위아래에 검은 띠가 걸린 장면. 아래 띠(64px) 속에 한 줄만 놓는다
 var _shallow: bool = false
 
 static func bottom() -> TalkBox:
@@ -70,7 +71,10 @@ func _place() -> void:
 	var h: float = get_viewport_rect().size.y
 	var m: float = (12.0 if OrientationGuard.is_touch_device() else MARGIN) + lift
 	_shallow = false
-	if floor_y.is_valid():
+	if in_band:
+		m = 12.0
+		_shallow = true
+	elif floor_y.is_valid():
 		var y: float = float(floor_y.call())
 		if y > h * 0.5 and y < h and h - y < 44.0 + m:
 			m = 12.0 + lift

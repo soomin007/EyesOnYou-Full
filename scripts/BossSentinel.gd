@@ -184,6 +184,7 @@ var p2_threshold: int = 36
 var p3_threshold: int = 18
 # 인트로 홀드 · Stage 보스 인트로 컷씬(BGM 빌드업 구간) 동안 AI 정지. Stage가 켜고 끈다.
 var intro_hold: bool = false
+var waking: int = 0       # 등장 장면에서 어디까지 깨어났나. 0 잠듦, 1 눈과 불이 켜짐, 2 울부짖음, 3 어깨의 등이 켜짐. 그림(HulkRig)만 본다
 var phase: int = 1
 # 스토리 모드 · _ready에서 GameState 보고 결정. true면 P2/P3 전환·소환·스윕·열 방출·급습 전부 생략.
 var story_simplified: bool = false
