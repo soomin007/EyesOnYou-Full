@@ -1,0 +1,360 @@
+// 드라이브의 모양. 손에 쥐는 납작한 쇠 카트리지다. 이야기 화면(StoryScene.gd)만 쓰므로 TitleTracer.gd 가 제 셰이더에만 끼운다.
+// 단위는 처리 화면의 1px 이고 반 크기는 (96, 58, 12), 앞판이 보는 쪽(+z)이다. a.x 는 배율이고 a.y 는 무엇인지다(0 드라이브, 1 운반함의 몸, 2 운반함의 뚜껑, 3 꼬리표, 4 소각로의 앞벽, 5 숯불, 6 옷의 가슴, 7 주머니의 앞자락, 8 장갑 낀 손, 9 소매).
+// 한 덩어리로 적는 까닭은, 가운데의 긴 홈과 틈과 나사 자리와 단자가 앉은 턱을 빼기로 파내야 쇠를 깎아 만든 것처럼 보이기 때문이다. 상자를 덧대면 장난감이 된다.
+
+const vec3 DRV = vec3(96.0, 58.0, 12.0);
+const vec2 DRV_EYE = vec2(0.0, -3.0);            // 틈의 가운데
+
+float drv_rect(vec2 p, vec2 b, float r) { vec2 e = abs(p) - b + r; return length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - r; }
+
+// 앞에서 본 윤곽. 오른쪽 아래의 귀는 거꾸로 꽂지 못하게 크게 깎았고, 양옆에는 서버가 물고 있던 걸쇠 자리와 손끝이 걸리는 잔 홈이 있다
+float drv_outline(vec2 p) {
+	float d = drv_rect(p, DRV.xy, 4.0);
+	d = max(d, dot(p - vec2(DRV.x - 13.0, DRV.y), vec2(0.70711)));
+	vec2 s = vec2(DRV.x - abs(p.x), p.y);
+	d = max(d, -drv_rect(s - vec2(0.0, 21.0), vec2(3.2, 6.0), 0.8));
+	d = max(d, -max(max(abs(rep(p.y + 40.0, 4.6)) - 0.95, abs(p.y + 17.0) - 16.5), s.x - 1.3));
+	return d;
+}
+
+float drv_plate(vec2 p) { return drv_rect(p - vec2(0.0, -5.5), vec2(87.0, 46.0), 2.5); }                                   // 깎은 앞판
+float drv_milled(vec2 p) { vec2 q = p - DRV_EYE; return length(vec2(max(abs(q.x) - 63.0, 0.0), q.y)) - 9.4; }              // 틈을 품은 긴 홈
+float drv_slit(vec2 p) { vec2 q = p - DRV_EYE; return length(vec2(max(abs(q.x) - 60.0, 0.0), q.y)) - 3.7; }                 // 틈. 끝이 둥근 것은 날로 파냈기 때문이다
+float drv_port(vec2 p) { return max(abs(p.x + 14.0) - 45.0, 45.6 - p.y); }                                                  // 단자가 앉은 턱. 아래로 트여 있다
+vec2 drv_screw(vec2 p) { return vec2(abs(p.x) - 79.5, abs(p.y + 5.5) - 38.5); }
+
+float drive_form(vec3 p) {
+	float e = drv_outline(p.xy);
+	// 검은 틀. 앞판보다 한 단 낮다
+	float zt = p.z - 10.6, zb = -p.z - DRV.z;
+	float body = max(e, max(zt, zb));
+	body = max(body, max(e + zt + 1.5, e + zb + 1.5) * 0.70711);
+	body = max(body, -max(abs(p.z + 2.0) - 0.5, -e - 1.1));                                                                   // 앞뒤 껍데기가 만나는 줄
+	// 깎은 앞판
+	float s = drv_plate(p.xy), z = p.z - DRV.z;
+	float plate = max(max(s, z), 7.0 - p.z);
+	plate = max(plate, (s + z + 0.9) * 0.70711);
+	body = max(body, -max(abs(s - 0.75) - 0.75, 8.8 - p.z));                                                                  // 앞판 둘레의 틈
+	float d = min(body, plate);
+	// 가운데의 긴 홈은 벽이 비스듬하고, 그 바닥에 틈이 깊이 나 있다
+	float m = drv_milled(p.xy);
+	d = max(d, -max((m - z) * 0.70711, 9.0 - p.z));
+	float c = drv_slit(p.xy);
+	d = max(d, -max(c, -9.0 - p.z));
+	d = max(d, -max((c + 9.0 - p.z - 0.8) * 0.70711, 8.0 - p.z));
+	// 나사. 머리는 앞판보다 조금 낮고 여섯모 구멍이 있다
+	vec2 w = drv_screw(p.xy);
+	float q = length(w);
+	d = max(d, -max(q - 4.5, 11.2 - p.z));
+	d = max(d, -max(abs(q - 4.1) - 0.4, 9.6 - p.z));
+	w = abs(w);
+	d = max(d, -max(max(w.x * 0.866 + w.y * 0.5, w.y) - 1.7, 9.4 - p.z));
+	// 단자의 턱과 표시등 구멍
+	d = max(d, -max(drv_port(p.xy), 7.4 - p.z));
+	d = max(d, -max(length(p.xy - vec2(56.0, 50.0)) - 3.0, 7.6 - p.z));
+	return d;
+}
+
+// ── 운반함 ────────────────────────────────────────────────
+// 드라이브 하나를 위해 깎은 쇠 상자. 원점은 아가리(z = 0)의 가운데이고 속은 +z 로 열려 있다. 반 크기는 (152, 110)이다.
+// 완충재는 드라이브의 윤곽 그대로 파였고, 양옆에는 손끝을 넣어 꺼낼 자리가 있다.
+
+const vec2 CAS = vec2(152.0, 110.0);
+
+float smax(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return max(a, b) + h * h * k * 0.25; }
+
+float cas_edge(vec2 p) { return drv_rect(p, CAS, 15.0); }
+
+// 완충재에 판 자리. 음수면 판 데다
+float cas_nest(vec2 p) {
+	float d = drv_outline(p) - 2.4;
+	return min(d, length(vec2(abs(p.x) - 97.0, p.y + 3.0)) - 19.0);
+}
+
+// deep 은 깊이, soft 는 완충재의 윗면(아가리에서 잰 깊이)이다. 아가리에는 물이 새지 않게 막는 고무줄이 홈에 박혀 있다
+float cas_tray(vec3 p, float deep, float soft_) {
+	float e = cas_edge(p.xy), z = p.z;
+	float d = max(e, max(z, -z - deep));
+	d = max(d, (e + z + 1.7) * 0.70711);
+	d = max(d, (e - z - deep + 3.6) * 0.70711);
+	d = max(d, -max(e + 9.0, -z - deep + 4.0));
+	d = max(d, -max((e + 8.2 - z) * 0.70711, -2.0 - z));
+	d = max(d, -max(abs(e + 4.6) - 1.5, -1.5 - z));
+	return min(d, length(vec2(e + 4.6, z + 0.9)) - 1.25);
+}
+
+float cas_base(vec3 p) {
+	float d = cas_tray(p, 46.0, 7.0), e = cas_edge(p.xy);
+	float foam = max(smax(e + 9.3, p.z + 7.0, 2.2), -p.z - 43.0);
+	foam = smax(foam, -max(cas_nest(p.xy), -27.0 - p.z), 2.0);
+	return min(d, foam);
+}
+
+// 뚜껑. 속은 고른 완충재이고 겉에는 세로로 긴 골이 줄지어 있다. 가운데는 골이 끊기고 판판한 이름 자리가 있다
+float cas_lid(vec3 p) {
+	float d = cas_tray(p, 21.0, 2.0), e = cas_edge(p.xy);
+	float foam = max(smax(e + 9.3, p.z + 2.6, 4.0), -p.z - 18.0);
+	d = min(d, foam);
+	float rib = max(drv_rect(p.xy, vec2(136.0, 92.0), 8.0), -(drv_rect(p.xy, vec2(38.0, 17.0), 4.0) - 3.0));
+	float g = abs(rep(p.x, 17.0)) - 3.1;
+	d = max(d, -max(max(g + 0.8 * (p.z + 21.0), rib), p.z + 19.3));
+	return max(d, -max(drv_rect(p.xy, vec2(38.0, 17.0), 4.0), p.z + 20.2));
+}
+
+// 짐에 묶는 종이 꼬리표. 한쪽 귀 둘을 비스듬히 잘랐고 끈을 꿰는 구멍이 있다. 귀 하나가 살짝 들렸다
+float cas_tag(vec3 p) {
+	p.z -= 0.0016 * sq(max(p.x + 8.0, 0.0)) + 0.6 * sin(p.y * 0.05 + p.x * 0.03);
+	vec2 q = p.xy;
+	float d = drv_rect(q, vec2(56.0, 27.0), 1.5);
+	d = max(d, dot(vec2(-q.x, abs(q.y)) - vec2(56.0, 14.0), vec2(0.70711)));
+	d = max(d, 3.2 - length(q - vec2(-45.0, 0.0)));
+	return max(d, abs(p.z) - 0.5) * 0.8;
+}
+
+// ── 소각로의 앞벽 ─────────────────────────────────────────
+// 두꺼운 쇠벽에 뚫린 네모난 아가리와 그것을 두른 무쇠 테. 원점은 아가리의 가운데이고 벽의 앞면이 z 0 이다.
+// 테에는 문이 닿아 불을 막는 홈이 한 줄 파여 있고, 여섯모 볼트가 고르게 박혀 있다.
+
+const vec2 FUR = vec2(250.0, 128.0);
+
+float fur_hole(vec2 p) { return drv_rect(p, FUR, 36.0); }      // 음수면 열린 데다
+
+float fur_face(vec3 p) {
+	float o = fur_hole(p.xy), z = p.z;
+	float d = max(max(z, -z - 24.0), -o);
+	d = max(d, -max(abs(abs(p.x) - 372.0) - 1.6, -7.0 - z));                                                                  // 쇠판이 만나는 줄
+	d = max(d, -max(abs(p.y + 196.0) - 1.6, -7.0 - z));
+	float ring = max(max(o - 48.0, -o), max(z - 27.0, -z - 34.0));
+	ring = max(ring, (o - 48.0 + z - 27.0 + 5.0) * 0.70711);
+	ring = max(ring, (-o + z - 27.0 + 11.0) * 0.70711);
+	ring = max(ring, -max(abs(o - 18.0) - 3.6, 20.0 - z));
+	d = min(d, ring);
+	vec2 q = vec2(abs(p.x), abs(p.y)) - FUR;
+	vec2 a = vec2(rep(p.x + 31.0, 62.0), q.y - 35.0), b = vec2(q.x - 35.0, rep(p.y + 31.0, 62.0));
+	vec2 h = (q.x < 6.0 && q.y > 0.0) ? a : b;
+	if (q.x < 6.0 || q.y < 6.0) {
+		h = abs(h);
+		float nut = max(max(h.x * 0.866 + h.y * 0.5, h.y) - 6.2, max(z - 32.5, 24.0 - z));
+		d = min(d, max(nut, (length(h) - 7.0 + z - 32.5 + 1.4) * 0.70711));
+	}
+	return d;
+}
+
+// ── 숯불 ──────────────────────────────────────────────────
+// 쇠살 밑에 깔린 숯 더미. 칸마다 하나씩 흩어 놓은 잔 조각이 두 겹으로 서로 기대어 있고, 그 밑은 속까지 달아오른 바닥이다. 원점은 더미의 가운데다.
+
+const float COAL = 21.0;
+
+float coal_top(vec2 q) { return -20.0 * exp(-sq(q.x / 200.0)) - 7.0 * sin(q.x * 0.023 + 1.0) * sin(q.y * 0.019 + 0.6) - 26.0 * smoothstep(-90.0, -270.0, q.y); }
+
+// 가장 가까운 조각까지의 거리와 그다음 조각까지의 거리. 둘이 비슷한 데가 조각끼리 맞닿은 자리다
+vec2 coal_near(vec3 p) {
+	vec2 best = vec2(40.0);
+	for (int l = 0; l < 2; l++) {
+		vec2 c = floor(p.xz / COAL - 0.5 * float(l) + 0.5);
+		for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+			vec2 g = c + vec2(float(x), float(z));
+			float h1 = h21(g + 17.3 * float(l) + 2.0), h2 = h21(g.yx + 5.1 * float(l) + 31.0), h3 = h21(g * 1.7 + 11.0 + float(l));
+			vec2 at = (g + 0.5 * float(l) + 0.62 * (vec2(h1, h2) - 0.5)) * COAL;
+			vec3 q = p - vec3(at.x, coal_top(at) + 9.5 * float(l) + 7.0 * (h3 - 0.5), at.y);
+			float a = 6.2832 * h3, t = 1.5 * (h1 - 0.5);
+			q.xz = mat2(cos(a), sin(a), -sin(a), cos(a)) * q.xz;
+			q.xy = mat2(cos(t), sin(t), -sin(t), cos(t)) * q.xy;
+			vec3 e = abs(q) - vec3(5.0 + 5.4 * h1, 2.2 + 2.8 * h2, 4.0 + 4.2 * h3);
+			float d = length(max(e, 0.0)) + min(max(e.x, max(e.y, e.z)), 0.0) - 4.2;
+			best = d < best.x ? vec2(d, best.x) : vec2(best.x, min(best.y, d));
+		}
+	}
+	return best;
+}
+
+float coal_bed(vec3 p) {
+	float d = coal_near(p).x + 2.2 * (noise(p * 0.24) - 0.5) + 1.0 * (noise(p * 0.70 + 7.0) - 0.5);
+	return min(d, coal_top(p.xz) + 15.0 + 3.0 * (noise(p * 0.09) - 0.5) - p.y) * 0.8;
+}
+
+// ── 옷 ────────────────────────────────────────────────────
+// 요원의 왼쪽 가슴. 자리는 드라이브의 가운데를 원점으로 적고, 옷감은 앞에서 본 높이로 적는다(z 가 클수록 보는 쪽이다).
+
+// 주름 하나. a 에서 b 로 가며 넓어지고 양 끝으로 잦아든다. 당겨진 쪽은 가파르고 늘어진 쪽은 느리다. bow 는 가운데가 휜 정도다
+float fold(vec2 p, vec2 a, vec2 b, float bow, float w, float up) {
+	vec2 ab = b - a;
+	float l = length(ab);
+	vec2 t = ab / l;
+	float s = dot(p - a, t) / l, d = dot(p - a, vec2(-t.y, t.x)) - bow * 4.0 * s * (1.0 - s);
+	d /= w * (0.62 + 0.76 * s);
+	return up * smoothstep(0.0, 0.34, s) * smoothstep(1.0, 0.52, s) * exp(-(d > 0.0 ? 2.4 : 0.75) * d * d);
+}
+
+const float COAT_X = -238.0;       // 앞섶의 끝
+
+float coat_cloth(vec2 p) {
+	float z = -35.0 - 0.00055 * sq(max(p.x - 60.0, 0.0)) - 0.0030 * sq(max(p.x - 262.0, 0.0)) - 0.00036 * sq(min(p.x + 90.0, 0.0)) - 0.0011 * sq(min(p.x + 430.0, 0.0)) - 0.00009 * sq(p.y);
+	// 어깨에서 겨드랑이로 늘어진 주름
+	z += fold(p, vec2(420.0, -330.0), vec2(150.0, -40.0), 26.0, 26.0, 13.0);
+	z += fold(p, vec2(500.0, -260.0), vec2(168.0, 120.0), 34.0, 30.0, 19.0);
+	z += fold(p, vec2(560.0, -120.0), vec2(190.0, 250.0), 30.0, 34.0, 22.0);
+	z += fold(p, vec2(600.0, 40.0), vec2(230.0, 400.0), 22.0, 36.0, 20.0);
+	z += fold(p, vec2(300.0, 60.0), vec2(180.0, 420.0), -16.0, 24.0, 10.0);
+	// 앞섶에 당겨진 주름
+	z += fold(p, vec2(-150.0, -350.0), vec2(-172.0, 60.0), 13.0, 17.0, 8.0);
+	z += fold(p, vec2(-232.0, 150.0), vec2(-90.0, 420.0), -20.0, 24.0, 12.0);
+	z += fold(p, vec2(-228.0, 40.0), vec2(-134.0, 210.0), -9.0, 13.0, 5.0);
+	z += fold(p, vec2(-250.0, -110.0), vec2(-560.0, 180.0), 24.0, 30.0, 17.0);
+	z += fold(p, vec2(-250.0, 70.0), vec2(-520.0, 380.0), 26.0, 32.0, 19.0);
+	z += fold(p, vec2(-262.0, -330.0), vec2(-480.0, -60.0), 20.0, 26.0, 13.0);
+	z += 12.0 * (fbm2(p * 0.0085 + 3.0, 3) - 0.5) + 1.3 * (fbm2(p * 0.034 + 9.0, 2) - 0.5);
+	return z;
+}
+
+// 주머니 위로 젖혀 둔 덮개. 음수면 덮개다
+float coat_flap(vec2 p) {
+	float d = drv_rect(p - vec2(0.0, -52.0), vec2(124.0, 62.0), 5.0);
+	return max(d, dot(vec2(abs(p.x), -p.y) - vec2(124.0, 88.0), vec2(0.42, 0.9075)));
+}
+
+float coat_strap(vec2 p) { return abs(p.x - 214.0 + 0.085 * p.y - 0.00011 * p.y * p.y) - 24.0; }      // 어깨에 멘 띠
+
+// 몸통 곁으로 내려온 팔. 겨드랑이에서 몸통과 갈라져 그 사이가 깊다. 주름은 팔을 펼친 면(가로는 둘레, 세로는 길이)에 적는다
+float coat_arm(vec3 p) {
+	float y = p.y + 260.0, x = p.x - 412.0 - 0.10 * y - 0.00006 * sq(y);
+	vec2 u = vec2(atan(x, p.z + 176.0) * 108.0, y);
+	float r = 112.0 - 0.016 * y + 9.0 * (fbm2(u * 0.0095 + 3.0, 3) - 0.5);
+	r += fold(u, vec2(-150.0, 30.0), vec2(40.0, 300.0), 24.0, 21.0, 12.0) + fold(u, vec2(-140.0, 190.0), vec2(60.0, 470.0), 20.0, 25.0, 14.0);
+	r += fold(u, vec2(70.0, 90.0), vec2(-70.0, 430.0), -18.0, 19.0, 9.0) + fold(u, vec2(-155.0, 380.0), vec2(30.0, 640.0), 22.0, 22.0, 13.0);
+	r += fold(u, vec2(60.0, 400.0), vec2(-60.0, 720.0), -14.0, 21.0, 10.0) + fold(u, vec2(-150.0, 560.0), vec2(50.0, 860.0), 26.0, 26.0, 14.0);
+	return length(vec2(x, p.z + 176.0)) - r;
+}
+
+float coat(vec3 p) {
+	float z = coat_cloth(p.xy), seam = COAT_X + 2.2 * sin(p.y * 0.021 + 1.0);
+	float lap = p.x - seam;                                       // 앞섶. 왼쪽 자락 위에 오른쪽 자락이 겹쳐 있다
+	float d = p.z - z - 7.0 * smoothstep(-1.2, 1.2, lap) * (1.0 - 0.45 * smoothstep(20.0, 90.0, lap));
+	float f = coat_flap(p.xy), curl = 15.0 * smoothstep(-50.0, -116.0, p.y);
+	d = min(d, smax(abs(p.z - z - 8.0 - curl) - 2.6, f, 2.4));
+	float s = coat_strap(p.xy);
+	d = min(d, smax(abs(p.z - z - 12.0) - 2.6, s, 2.0));
+	return min(d, coat_arm(p)) * 0.62;
+}
+
+// 주머니의 앞자락. 속에 든 드라이브가 천을 밀어 올린다. dy 는 드라이브가 처음 자리에서 내려간 만큼이다
+const vec3 POC = vec3(128.0, 15.0, 312.0);      // 반너비, 입구, 바닥
+
+float poc_z(vec2 p, float dy) {
+	float base = coat_cloth(p) + 9.0, o = drv_rect(vec2(p.x, p.y - dy), vec2(97.0, 59.0), 20.0);
+	float push = 4.6 - 0.86 * (sqrt(sq(max(o + 9.0, 0.0)) + 144.0) - 12.0) + 1.6 * sin(p.x * 0.05 + p.y * 0.021) * exp(-max(o, 0.0) / 18.0);
+	float z = smax(base, push, 24.0);
+	for (int i = 0; i < 2; i++) {                                    // 드라이브의 귀에서 주머니의 귀로 당겨진 주름
+		float sx = i == 0 ? -1.0 : 1.0;
+		z += fold(p, vec2(86.0 * sx, dy + 52.0), vec2(112.0 * sx, dy + 210.0), 7.0 * sx, 10.0, 5.0);
+	}
+	return z + fold(p, vec2(-30.0, dy + 60.0), vec2(-58.0, 306.0), -9.0, 15.0, 5.0) + fold(p, vec2(34.0, dy + 62.0), vec2(26.0, 300.0), 8.0, 13.0, 4.0);
+}
+
+float poc_top(float x) { return POC.y + 2.0 * cos(x * 0.0122); }
+
+float pocket(vec3 p, float dy) {
+	float top_ = poc_top(p.x), hem = smoothstep(25.0, 23.0, p.y - top_), t = 2.2 + 1.7 * hem;
+	float e = max(drv_rect(p.xy - vec2(0.0, 0.5 * (POC.y + POC.z)), vec2(POC.x, 0.5 * (POC.z - POC.y) + 8.0), 9.0), top_ - p.y);
+	return smax(abs(p.z - poc_z(p.xy, dy) - t + 2.0) - t, e, 2.6) * 0.62;
+}
+
+// ── 장갑 낀 손 ────────────────────────────────────────────
+// 요원의 오른손을 손등 쪽에서 본다. x 는 손목에서 손끝으로, y 는 엄지에서 새끼로, z 는 손등 쪽이다. 1 이 약 0.5mm 이다.
+
+float smin_(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
+
+// 두 끝의 굵기가 다른 마디. x 는 거리, y 는 마디를 따라간 자리(0 ~ 1)다
+vec2 bone(vec3 p, vec3 a, vec3 b, float ra, float rb) {
+	vec3 pa = p - a, ba = b - a;
+	float h = sat(dot(pa, ba) / dot(ba, ba));
+	return vec2(length(pa - ba * h) - mix(ra, rb, h), h);
+}
+
+struct Digit { vec3 a, b, c, d; vec4 r; };
+
+// 손가락 넷. 밑마디, 가운데 마디, 끝마디의 자리와 굵기
+Digit digit(int i) {
+	if (i == 0) return Digit(vec3(184.0, -57.0, 9.0), vec3(259.0, -65.0, 5.0), vec3(303.0, -68.0, -11.0), vec3(328.0, -68.0, -28.0), vec4(20.5, 19.0, 17.4, 14.6));
+	if (i == 1) return Digit(vec3(195.0, -18.0, 15.0), vec3(278.0, -21.0, 8.0), vec3(328.0, -21.0, -9.0), vec3(356.0, -20.0, -26.0), vec4(21.0, 19.4, 17.6, 14.8));
+	if (i == 2) return Digit(vec3(187.0, 21.0, 12.0), vec3(264.0, 27.0, 7.0), vec3(310.0, 30.0, -11.0), vec3(336.0, 32.0, -29.0), vec4(20.0, 18.4, 16.8, 14.2));
+	return Digit(vec3(168.0, 56.0, 4.0), vec3(228.0, 72.0, -2.0), vec3(263.0, 80.0, -17.0), vec3(284.0, 84.0, -32.0), vec4(18.0, 16.4, 15.0, 12.8));
+}
+
+// 손가락의 관절. 손등 쪽에 가로 주름이 세 줄 잡힌다
+float knuckle(vec3 p, vec3 at, vec3 dir, float r) {
+	float s = dot(p - at, dir), up = smoothstep(-0.2, 0.5, (p.z - at.z) / r);
+	float v = 0.0;
+	for (int i = -1; i <= 1; i++) v += exp(-sq((s - 5.4 * float(i)) / 1.35)) * (i == 0 ? 1.0 : 0.7);
+	return up * v;
+}
+
+const vec3 GLOVE_AT = vec3(158.0, -20.0, 0.0), SLEEVE_AT = vec3(400.0, 0.0, 0.0);      // 상자의 가운데가 손목에서 떨어진 만큼(StoryScene.gd 의 _reach 와 같다)
+
+float glove(vec3 p) {
+	p += GLOVE_AT;
+	vec3 q = p + 1.6 * (vec3(noise(p * 0.045), noise(p * 0.045 + 31.0), noise(p * 0.045 + 57.0)) - 0.5) * 2.0;
+	// 손바닥과 손등. 손목에서 네 갈래로 퍼진다
+	float palm = bone(q, vec3(10.0, -24.0, -4.0), vec3(182.0, -54.0, -1.0), 29.0, 23.0).x;
+	palm = smin_(palm, bone(q, vec3(8.0, -4.0, 2.0), vec3(192.0, -18.0, 4.0), 31.0, 24.0).x, 22.0);
+	palm = smin_(palm, bone(q, vec3(8.0, 12.0, 0.0), vec3(184.0, 20.0, 1.0), 31.0, 23.0).x, 22.0);
+	palm = smin_(palm, bone(q, vec3(10.0, 28.0, -6.0), vec3(166.0, 54.0, -5.0), 28.0, 21.0).x, 22.0);
+	palm = smin_(palm, bone(q, vec3(34.0, -34.0, -14.0), vec3(106.0, -74.0, -15.0), 27.0, 23.0).x, 26.0);      // 엄지 밑의 살
+	float d = 1e3;
+	for (int i = 0; i < 4; i++) {
+		Digit g = digit(i);
+		vec2 m1 = bone(q, g.a, g.b, g.r.x, g.r.y), m2 = bone(q, g.b, g.c, g.r.y * 1.02, g.r.z), m3 = bone(q, g.c, g.d, g.r.z * 1.02, g.r.w);
+		float f = smin_(smin_(m1.x, m2.x, 5.0), m3.x, 4.0);
+		f += 1.7 * knuckle(q, g.b, normalize(g.c - g.a), g.r.y) + 1.1 * knuckle(q, g.c, normalize(g.d - g.b), g.r.z);
+		f -= 1.5 * exp(-sq(length(q - g.b) / 20.0));                                                        // 관절이 불거진 자리
+		palm = smin_(palm, f, 13.0);
+		d = min(d, f);
+	}
+	d = min(d, palm);
+	// 엄지
+	vec2 t1 = bone(q, vec3(102.0, -72.0, -14.0), vec3(152.0, -106.0, -14.0), 22.5, 19.6), t2 = bone(q, vec3(152.0, -106.0, -14.0), vec3(192.0, -122.0, -19.0), 19.8, 15.4);
+	float t = smin_(t1.x, t2.x, 5.0) + 1.5 * knuckle(q, vec3(152.0, -106.0, -14.0), normalize(vec3(0.86, -0.50, 0.0)), 19.0);
+	d = smin_(d, t, 15.0);
+	// 손마디를 덮은 보강재와 손등의 세로 솔기
+	float arc = q.x - (194.0 - 0.0052 * sq(q.y + 14.0)), pad = max(abs(arc) - 17.0, abs(q.y + 2.0) - 74.0);
+	float cut_ = min(min(abs(q.y + 38.0), abs(q.y - 1.0)), abs(q.y - 39.0));
+	d -= 3.0 * smoothstep(1.5, -2.5, pad) * smoothstep(0.6, 2.6, cut_) * smoothstep(0.0, 14.0, q.z);
+	d += 0.9 * exp(-sq(min(abs(q.y + 38.0 + 0.05 * (q.x - 180.0)), abs(q.y - 38.0 - 0.10 * (q.x - 180.0))) / 1.2)) * step(q.x, 172.0) * smoothstep(60.0, 74.0, q.x) * smoothstep(0.0, 14.0, q.z);
+	// 손목에 가까울수록 가로 주름이 잡힌다
+	d += 1.5 * smoothstep(74.0, 18.0, q.x) * sin(q.x * 0.42 + 2.2 * noise(q * 0.05) + 0.03 * q.y);
+	// 손목을 조이는 띠
+	float w = length((q - vec3(0.0, 2.0, -3.0)).yz * vec2(0.72, 1.0)) - 37.0;
+	float band_ = smax(w - 3.4 - 1.0 * smoothstep(26.0, 24.0, abs(q.y - 14.0)) * step(0.0, q.z), abs(q.x + 6.0) - 13.0, 2.0);
+	d = min(d, band_);
+	d = min(d, smax(w - 0.6 + 1.2 * sin(q.x * 0.5), abs(q.x + 26.0) - 26.0, 2.0));
+	return d * 0.82;
+}
+
+// 소매. x 는 손목에서 팔꿈치로 간다. 주름은 소매를 펼친 면에 적는다. 손목 가까이는 잘고 팔꿈치로 갈수록 크다
+float sleeve(vec3 p) {
+	p += SLEEVE_AT;
+	vec3 q = vec3(p.x, p.yz * vec2(1.0, 1.10));
+	vec2 u = vec2(p.x, atan(q.z, q.y) * 80.0);
+	float r = mix(57.0, 104.0, smoothstep(0.0, 640.0, p.x)) + 7.0 * (fbm2(u * 0.012 + 5.0, 3) - 0.5);
+	r += fold(u, vec2(10.0, 50.0), vec2(120.0, 176.0), 9.0, 12.0, 4.0) + fold(u, vec2(66.0, 214.0), vec2(180.0, 74.0), -10.0, 15.0, 5.0);
+	r += fold(u, vec2(96.0, 20.0), vec2(250.0, 170.0), 14.0, 20.0, 7.0) + fold(u, vec2(190.0, 232.0), vec2(330.0, 66.0), -14.0, 20.0, 8.0);
+	r += fold(u, vec2(236.0, 10.0), vec2(430.0, 184.0), 18.0, 20.0, 13.0) + fold(u, vec2(360.0, 240.0), vec2(520.0, 50.0), -16.0, 20.0, 12.0);
+	r += fold(u, vec2(430.0, 10.0), vec2(640.0, 200.0), 20.0, 24.0, 15.0) + fold(u, vec2(560.0, 240.0), vec2(740.0, 60.0), -16.0, 24.0, 13.0);
+	float hem = smoothstep(17.0, 15.0, p.x);
+	r = mix(r, 61.0, 0.75 * smoothstep(30.0, 4.0, p.x)) + 2.2 * hem;
+	float l = length(q.yz), d = l - r;
+	d = max(d, -(d + 7.0 + 60.0 * smoothstep(30.0, 60.0, p.x)));        // 끝이 트여 있다
+	return smax(d, -p.x, 3.0) * 0.62;
+}
+
+float drive_any(vec3 p, int what) {
+	if (what == 5) return coal_bed(p);
+	if (what == 6) return coat(p);
+	if (what == 8) return glove(p);
+	if (what == 9) return sleeve(p);
+	if (what == 4) return fur_face(p);
+	if (what == 1) return cas_base(p);
+	if (what == 2) return cas_lid(p);
+	if (what == 3) return cas_tag(p);
+	return drive_form(p);
+}

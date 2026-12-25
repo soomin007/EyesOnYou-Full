@@ -1956,7 +1956,11 @@ func _early_click_case() -> void:
 			await get_tree().create_timer(float(wait)).timeout
 			var all: Array = []
 			_collect_buttons(layer, all, "")
-			await _click((all[0] as Button).get_global_rect().get_center())
+			var spot: Vector2 = (all[0] as Button).get_global_rect().get_center()
+			if kind == "드라이브 처리":      # 누르고 있어야 정해지는 화면이다
+				await _hold(spot, SURE)
+			else:
+				await _click(spot)
 			_check("%s, 뜨고 %.2f초 뒤의 클릭은 %s" % [kind, wait, "고르지 않는다" if wait < 1.0 else "고른다"], got.size() == (0 if wait < 1.0 else 1), str(got))
 			if is_instance_valid(layer):
 				layer.queue_free()
@@ -1986,6 +1990,19 @@ func _click(at: Vector2, times: int = 1) -> void:
 		Input.parse_input_event(e)
 	for i in 4:
 		await get_tree().process_frame
+
+# 한 자리를 secs 초 동안 누르고 있다가 뗀다. SURE 는 드라이브를 처리하는 화면이 다 차고 어두워져 넘어가기까지 넉넉한 시간이다.
+const SURE: float = DisposalChoiceOverlay.HOLD + DisposalChoiceOverlay.DUSK + 1.0
+
+func _hold(at: Vector2, secs: float) -> void:
+	for down in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.position = at
+		e.global_position = at
+		e.pressed = bool(down)
+		Input.parse_input_event(e)
+		await get_tree().create_timer(secs if down else 0.05).timeout
 
 # ㉓ 멈춤 메뉴를 여닫는 키. 멈춘 동안에는 방이 입력을 받지 못하므로 닫는 쪽이 빠지기 쉽다.
 func _pause_keys_case() -> void:
@@ -2272,8 +2289,29 @@ func _double_pick_case() -> void:
 	var got: Array = []
 	var ask: CanvasLayer = DisposalChoiceOverlay.show(stage, func(id: String) -> void: got.append(id))
 	await get_tree().create_timer(1.2).timeout
-	await _click(_first_button(ask).get_global_rect().get_center(), 2)
-	_check("드라이브 처리, 두 번 눌러도 한 번", got.size() == 1, str(got))
+	var page: DisposalChoiceOverlay.Page = ask.get_child(0) as DisposalChoiceOverlay.Page
+	var first: Vector2 = _first_button(ask).get_global_rect().get_center()
+	await _click(first, 2)
+	_check("드라이브 처리, 짧게 두 번 누르면 정해지지 않는다", got.is_empty() and is_instance_valid(ask), str(got))
+	await _hold(first, DisposalChoiceOverlay.HOLD * 0.6)
+	var some: float = float(page.get("_p"))
+	await get_tree().create_timer(DisposalChoiceOverlay.HOLD).timeout
+	_check("드라이브 처리, 누르다 떼면 되돌아간다", got.is_empty() and some > 0.4 and float(page.get("_p")) == 0.0, "떼었을 때 %.2f, 그 뒤 %.2f, 고른 것 %s" % [some, float(page.get("_p")), got])
+	# 자판과 패드로. 둘째 이름으로 옮겨 가서 누르고 있는다. 패드의 단추는 게임이 켜질 때 Main 이 이어 준다
+	_bind_like_main()
+	for way in ["자판으로", "패드로"]:
+		var hands: Array = [_key(KEY_RIGHT), _key(KEY_ENTER)] if way == "자판으로" else [_pad(JOY_BUTTON_DPAD_RIGHT), _pad(JOY_BUTTON_A)]
+		if way == "패드로":
+			got.clear()
+			DisposalChoiceOverlay.show(stage, func(id: String) -> void: got.append(id))
+			await get_tree().create_timer(1.2).timeout
+		for i in 2:
+			for down in [true, false]:
+				var e: InputEvent = (hands[i] as InputEvent).duplicate()
+				e.set("pressed", bool(down))
+				Input.parse_input_event(e)
+				await get_tree().create_timer(SURE if bool(down) and i == 1 else 0.1).timeout
+		_check("드라이브 처리, %s 누르고 있으면 초점이 온 것으로 한 번만 정해진다" % way, got == [GameState.DISPOSAL_DESTROY] and not get_tree().paused, str(got))
 	stage.queue_free()
 	RunStore.path = RunStore.RUN_PATH
 	await get_tree().process_frame
