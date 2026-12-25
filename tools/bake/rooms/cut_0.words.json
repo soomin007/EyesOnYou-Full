@@ -1,0 +1,6 @@
+{
+ "no_entry": ["선로 진입 금지", 54, false, 1],
+ "unmanned": ["무인 운행 중", 54, false, 1],
+ "seven": ["7", 150, false],
+ "shut": ["폐쇄: 2025.11", 54, false, 1]
+}
