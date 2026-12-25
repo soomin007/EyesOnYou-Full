@@ -1148,7 +1148,6 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 | `scripts/gfx/HumanRig.gd` | 사람형의 걸음, 조준, 반동, 총구 불꽃. 걸음은 시간이 아니라 움직인 거리로 진행하므로 발이 미끄러지지 않는다. |
 | `scripts/gfx/actors/*.gd` | 인물마다 한 파일. 그림(`_paint`)과 자세(`_pose`)를 적는다. |
 | `assets/shaders/actor.gdshader` | 뼈 움직임, 가장자리 빛, 피격 번쩍임, 정예 테두리, 황금, 지직거림. |
-| `assets/shaders/interference.gdshader` | 예전의 라이벌 눈알 위에 얹던 화면 간섭. 두건으로 바꾼 뒤로는 쓰지 않는다. |
 | `scripts/EnemyIcon.gd` | 지도와 도감에 나오는 적 그림. 싸울 때와 같은 몸을 잘라 보여 준다. |
 
 ### 새 인물을 더하는 순서

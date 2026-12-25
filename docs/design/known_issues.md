@@ -1616,7 +1616,7 @@ Stage.gd(8,898줄)를 `scripts/stage/`로 나누면서 배운 것. 화면과 봇
   증상: 노드 기준으로 네모를 적었더니 화면을 읽는 셰이더 자리에 검은 상자가 떴다. 복사된 곳은 화면 구석이고, 셰이더가 읽는
   자리는 복사되지 않았기 때문이다(4.6.1의 GL Compatibility에서 작은 장면으로 다시 확인).
   규칙: 매 프레임 `get_viewport().get_final_transform() * get_global_transform_with_canvas()`로 네모를 옮겨 넣고, 물리 보간 때문에
-  그림이 늦게 따라오는 만큼 여유를 둔다(`FalseVeilRig._copy_rect`).
+  그림이 늦게 따라오는 만큼 여유를 둔다(`scripts/night/NightForged.gd` 의 `_process`).
 
 - **캔버스 셰이더에 `MODULATE`라는 값은 없다(2026-12-23).**
   증상: `MODULATE`를 쓰면 "Unknown identifier in expression"이 나고 셰이더가 통째로 꺼진다.

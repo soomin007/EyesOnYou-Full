@@ -24,6 +24,6 @@ static func make(e: Enemy, host: Node) -> void:
 		if s != null and s.target == e:
 			s.queue_free()
 
-# RECT 방식은 GL Compatibility 에서 rect 를 화면 좌표로 읽는다(FalseVeilRig._copy_rect 와 같다).
+# RECT 방식은 GL Compatibility 에서 rect 를 화면 좌표로 읽는다. 그래서 화면까지의 배율을 모두 곱한다.
 func _process(_delta: float) -> void:
 	rect = (get_viewport().get_final_transform() * get_global_transform_with_canvas() * BOX).grow(24.0)
