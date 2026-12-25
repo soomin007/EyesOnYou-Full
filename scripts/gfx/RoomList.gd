@@ -66,7 +66,7 @@ const FILES: Dictionary = {
 	"rooms/freight_lift_2": [1315190, "275ea2c5"],
 	"rooms/gauntlet_0": [789830, "d15e5898"],
 	"rooms/gauntlet_1": [744196, "ac9a2d7c"],
-	"rooms/gauntlet_2": [586836, "84098834"],
+	"rooms/gauntlet_2": [598084, "736027c9"],
 	"rooms/hidden_0": [1318242, "817fe830"],
 	"rooms/holdout_0": [521834, "05bd098d"],
 	"rooms/lab_0": [1146670, "71c1a021"],
