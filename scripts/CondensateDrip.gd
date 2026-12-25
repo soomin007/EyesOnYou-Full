@@ -66,7 +66,7 @@ func _physics_process(delta: float) -> void:
 			if _drop_y >= ground_y - 4.0:
 				_state = S.SPLASH
 				_t = 0.0
-				SfxPlayer.play_at("spike_hit", Vector2(global_position.x, ground_y), -14.0)
+				SfxPlayer.play_at("spike_hit", Vector2(global_position.x, ground_y), -14.0, 1.0, "drip_hit")
 				Fx.splash(get_parent(), Vector2(global_position.x, ground_y), 0.85, WATER)
 		S.SPLASH:
 			if _t >= SPLASH_DUR:
@@ -85,7 +85,7 @@ func _check_hit() -> void:
 		_hit_done = true
 		if p.has_method("take_hit"):
 			p.call("take_hit", damage)
-			SfxPlayer.play_at("spike_hit", pos)
+			SfxPlayer.play_at("spike_hit", pos, 0.0, 1.0, "drip_hit")
 
 const WATER: Color = Color(0.58, 0.88, 1.0)
 const WARN: Color = Color(1.0, 0.60, 0.25)

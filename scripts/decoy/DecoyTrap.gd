@@ -107,7 +107,7 @@ func _physics_process(_delta: float) -> void:
 	var rel: Vector2 = p.global_position - _arc.global_position
 	if absf(rel.x) > _arc.half - 6.0 or rel.y < -LOW or rel.y > 20.0:
 		return
-	SfxPlayer.play_at("spike_hit", p.global_position)
+	SfxPlayer.play_at("spike_hit", p.global_position, 0.0, 1.0, "arc_hit")
 	p.take_hit(1)
 	p.apply_knockback(Vector2(PUSH.x * (1.0 if rel.x > 0.0 else -1.0), PUSH.y), 0.22)
 

@@ -59,7 +59,7 @@ func enter_boss(again: bool) -> void:
 		return
 	boss.fury = true
 	boss.drop_in(DROP, 0.26)
-	SfxPlayer.play_at("cover_break1", Vector2(DROP.x, sky()), 1.0, 0.7)
+	SfxPlayer.play_at("cover_break", Vector2(DROP.x, sky()), 1.0, 0.7, "boss_burst")
 	engage()
 	if await rest(1.0):
 		say("core", "SENTINEL의 갑옷이 모두 떨어졌습니다. 몸이 가벼워져서 더 빠릅니다.", 3.2)

@@ -132,7 +132,7 @@ func _check_hit() -> void:
 		return
 	if p.has_method("take_hit"):
 		p.call("take_hit", DAMAGE)
-		SfxPlayer.play_at("spike_hit", pos, -6.0)
+		SfxPlayer.play_at("spike_hit", pos, -6.0, 1.0, "fire_hit")
 
 func _draw() -> void:
 	# 그린 폭과 높이가 판정(폭 W, 높이 H)이다. 불은 남아 있는 내내 해롭기 때문에 서서히 옅어지지 않고,
