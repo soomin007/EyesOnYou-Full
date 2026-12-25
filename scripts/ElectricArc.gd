@@ -82,7 +82,7 @@ func _check_hit() -> void:
 		if p.has_method("take_hit"):
 			p.call("take_hit", damage)
 			_hit_this_burst = true
-			SfxPlayer.play_at("spike_hit", (p as Node2D).global_position)
+			SfxPlayer.play_at("spike_hit", (p as Node2D).global_position, 0.0, 1.0, "arc_hit")
 
 # 상시 실물 · _posts 자식(z -1)의 draw 시그널에서 호출 · 그리기는 그 노드(ci)에 한다.
 func _draw_static(ci: CanvasItem) -> void:

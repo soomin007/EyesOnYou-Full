@@ -35,6 +35,7 @@ uniform sampler2D cloud_tex : repeat_enable, filter_linear;
 uniform vec3 slab = vec3(0.0);            // 바닥판: x 윗면, y 아랫면, z 앞 끝의 깊이. 바닥 위에서 터진 빛은 이 판이 가린다
 uniform vec4 feet[12];                    // 바닥에 그림자를 드리우는 것: x 자리, y 바닥에서 뜬 높이, z 반너비, w 깊이의 반. w 가 음수면 그만큼 뒤에 서 있는 사람이다
 uniform int feet_n = 0;
+uniform vec4 bulk = vec4(0.0);            // 바닥 위를 지나는 큰 덩어리(열차): x 왼쪽 끝, y 오른쪽 끝, z 뒤의 깊이, w 앞의 깊이. x 와 y 가 같으면 없다
 uniform vec4 glim[4];                     // 물에 되비쳐 벽에 어른거리는 빛: xyz 물의 자리, w 번지는 거리
 uniform vec4 glim_col[4];                 // 그 빛의 색. w 가 1 이면 잔잔한 물의 그물 무늬(caustic)로 그린다
 uniform int glim_n = 0;
@@ -63,6 +64,7 @@ varying vec2 eye;
 varying float par;
 varying flat vec4 how;
 varying flat float fade;                  // 연출이 그림을 흐릴 때의 몫(노드의 modulate 알파). 방에 놓인 그림은 늘 1 이다
+varying flat float mirror;                // 노드를 좌우로 뒤집었으면 -1(왼쪽으로 달리는 열차). 굴곡도 함께 뒤집어야 빛이 맞는 쪽에서 든다
 
 void vertex() {
 	vec2 cam = (inverse(SCREEN_MATRIX * CANVAS_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xy;
@@ -72,7 +74,8 @@ void vertex() {
 	how = CUSTOM1;
 	fade = COLOR.a;
 	lp = VERTEX;
-	if (dot(CUSTOM0.yz, rel) + CUSTOM0.w > 0.0) {
+	mirror = MODEL_MATRIX[0].x < 0.0 ? -1.0 : 1.0;
+	if (dot(CUSTOM0.yz, vec2(rel.x * mirror, rel.y)) + CUSTOM0.w > 0.0) {
 		VERTEX += (inverse(MODEL_MATRIX) * vec4(rel * par, 0.0, 0.0)).xy;
 	} else {
 		VERTEX = vec2(0.0);                   // 뒤집힌 면은 한 점으로 접어 버린다
@@ -226,6 +229,9 @@ float cast(vec3 at) {
 		vec2 d = vec2(max(abs(at.x - s.x) - max(s.z - 9.0, 0.0), 0.0), max(abs(at.z + abs(s.w)) - (s.w < 0.0 ? 4.0 : s.w), 0.0)) / soft;
 		open *= 1.0 - 0.78 * exp(-1.6 * dot(d, d)) / (1.0 + s.y * 0.022);
 	}
+	if (bulk.y > bulk.x) {
+		open *= 1.0 - 0.84 * smoothstep(34.0, -10.0, max(bulk.x - at.x, at.x - bulk.y)) * smoothstep(18.0, -14.0, max(bulk.z - at.z, at.z - bulk.w));
+	}
 	return open;
 }
 
@@ -366,6 +372,7 @@ void fragment() {
 		if (fxl_p0.z > 1.0 && near > 0.0 && a > 0.002) {
 			vec3 b = textureLod(body, UV, 0.0).rgb;
 			vec3 n = vec3(b.rg * 2.0 - 1.0, 0.0);
+			n.x *= mirror;
 			n.z = sqrt(max(0.0, 1.0 - dot(n.xy, n.xy)));
 			float alb = b.b * b.b;
 			if ((f & (THIN_X | THIN_Y)) == 0) {

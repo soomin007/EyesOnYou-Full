@@ -80,7 +80,7 @@ func _check_hit() -> void:
 			if p.has_method("take_hit"):
 				p.take_hit(damage)
 				_hit_this_burst = true
-				SfxPlayer.play_at("spike_hit", global_position)
+				SfxPlayer.play_at("spike_hit", global_position, 0.0, 1.0, "steam_hit")
 			return
 
 # 상시 지면 노즐과 호박색 위험 줄무늬. 분출하지 않을 때도 "여기가 위험하다"가 늘 보여야 한다

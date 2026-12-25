@@ -47,7 +47,7 @@ func enter_boss(again: bool) -> void:
 	for i in 5:                          # 부서진 천장의 덩이가 보스와 함께 쏟아진다
 		var x: float = DROP.x - 110.0 + 55.0 * float(i)
 		Fx.shards(host, Vector2(x, CEILING + 12.0 * float(i % 3)), Color(0.50, 0.48, 0.46), 2.4 - 0.3 * float(i % 3), DROP.y - CEILING)
-	SfxPlayer.play_at("cover_break1", top, 2.0, 0.7)
+	SfxPlayer.play_at("cover_break", top, 2.0, 0.7, "boss_burst")
 	_hole = 1.0
 	boss.drop_in(DROP, 0.26)
 	engage()
@@ -97,7 +97,8 @@ func on_passed() -> void:
 func on_hit(at: Vector2) -> void:
 	hits += 1
 	var mid: Vector2 = at + Vector2(-34.0, 6.0)
-	boss.z_index = 4                                 # 차체(3) 앞에 꿰인다
+	boss.z_index = 3                                 # 요원(2)보다는 앞이고, 앞얼굴로 떠미는 차체보다는 뒤다
+	train.z_index = 4
 	boss.rig.slant_to = -0.42
 	boss.strike(DrillRun.CELL, 99.0)
 	Fx.explosion(host, mid, 150.0)
@@ -107,7 +108,7 @@ func on_hit(at: Vector2) -> void:
 	Fx.spark_shower(host, mid + Vector2(30.0, -40.0), 1.8)
 	FxLight.flash(mid, Color(1.0, 0.72, 0.42), 5.0, 760.0, 0.7, 70.0, 5.0)
 	SfxPlayer.play_at("bomb_explode", mid, 3.0, 0.82, "boss_slam")
-	SfxPlayer.play_at("cover_break2", mid, 3.0, 0.62)
+	SfxPlayer.play_at("cover_break", mid, 3.0, 0.62, "boss_burst")
 	quake(20.0, 0.75)
 	hush_music(-22.0, 2.6)
 	freeze(0.12, 0.26, 0.85)

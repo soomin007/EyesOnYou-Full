@@ -42,7 +42,7 @@ func enter_boss(again: bool) -> void:
 	if not await rest(0.5 if not again else 0.2):
 		return
 	boss.drop_in(DROP, 0.24)
-	SfxPlayer.play_at("cover_break1", Vector2(DROP.x, sky()), 1.0, 0.7)
+	SfxPlayer.play_at("cover_break", Vector2(DROP.x, sky()), 1.0, 0.7, "boss_burst")
 	engage()
 	if again:
 		_go_dark()

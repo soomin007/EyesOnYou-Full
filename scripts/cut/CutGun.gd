@@ -1,0 +1,209 @@
+class_name CutGun
+extends Node2D
+
+# 천장에서 내려온 기둥에 매달린 포탑. 옛 VEIL 이 움직이는 동안에는 요원을 겨누고, 접속함이 뜯기면 VEIL 이 이어받아 적을 겨눈다.
+# 겨누는 줄이 먼저 보이고, 줄이 멈춘 다음 세 발이 나간다. 총알은 발판을 뚫지 못한다.
+
+enum S { WATCH, AIM, FIRE, REST, LIMP }
+
+const AIM: float = 0.62                  # 겨누는 시간
+const LOCK: float = 0.18                 # 그 끝에 총구가 멈추는 시간
+const SHOTS: int = 3
+const EVERY: float = 0.085
+const REST: float = 1.05
+const OUR_AIM: float = 0.18              # VEIL 이 겨누는 시간과 쉬는 시간. 적의 것보다 훨씬 짧다
+const OUR_REST: float = 0.20
+const LIMP: float = 0.30                 # 케이블이 끊겨 축 늘어진 시간
+const REACH: float = 680.0
+const FAST: float = 660.0
+const LONG: float = 38.0                 # 축에서 총구까지
+
+var stage: CutStage = null
+var box: CutBox = null                   # 이 포탑의 접속함. 회선을 따로 받는 포탑(asleep)에는 없다
+var cable: CutCable = null
+var ours: bool = false
+var st: int = S.WATCH
+var t: float = 0.0
+var lean: float = PI * 0.5               # 총구의 방향(라디안). 0 은 오른쪽, 반 바퀴의 반은 아래, 반 바퀴는 왼쪽
+var idle: float = PI * 0.5               # 할 일이 없을 때 보는 쪽
+var line_k: float = 0.0                  # 겨눔 줄의 세기(0~1)
+var hum: float = 0.0                     # 이어받은 순간의 빛(0~1)
+var kick: float = 0.0                    # 쏜 반동(0~1)
+var _shot: int = 0
+var _foe: Enemy = null
+var _light: Node2D = null
+
+# at 은 총이 도는 축, plug 은 접속함의 자리, feed 는 시설 쪽에서 기둥 꼭대기까지 오는 케이블의 점들이다.
+static func of(s: CutStage, at: Vector2, plug: Vector2, feed: Array, look: float) -> CutGun:
+	var g := CutGun.new()
+	g.stage = s
+	g.position = at
+	g.idle = look
+	g.lean = look
+	g.z_index = -1
+	var pts: Array = feed.duplicate()
+	pts.append(plug + Vector2(0.0, -CutBox.SIZE.y * 0.5))
+	g.cable = CutCable.of(pts, pts.size() - 2)
+	g.cable.z_index = -2
+	s.host.add_child(g.cable)
+	g.box = CutBox.of(plug)
+	s.host.add_child(g.box)
+	g.box.cut.connect(g._on_cut)
+	s.host.add_child(g)
+	return g
+
+# 회선이 아직 오지 않아 늘어져 있는 포탑. VEIL 이 wake 로 깨우고, 회선이 끊기면 sleep 으로 멎는다.
+static func asleep(s: CutStage, at: Vector2) -> CutGun:
+	var g := CutGun.new()
+	g.stage = s
+	g.position = at
+	g.st = S.LIMP
+	g.t = 9.0
+	g.z_index = -1
+	s.host.add_child(g)
+	return g
+
+func wake() -> void:
+	ours = true
+	hum = 1.0
+	_foe = null
+	_go(S.WATCH)
+
+func sleep() -> void:
+	ours = false
+	_go(S.LIMP)
+
+func _ready() -> void:
+	_light = Fx.canvas(self, _draw_light, 5)
+
+func muzzle() -> Vector2:
+	return global_position + Vector2.from_angle(lean) * LONG
+
+func _open_to(at: Vector2) -> bool:
+	return get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(global_position, at, 1)).is_empty()
+
+# 지금 겨눌 자리. 없으면 INF 다.
+func _target() -> Vector2:
+	if not ours:
+		var p: Player = stage.agent()
+		var chest: Vector2 = p.global_position + Vector2(0.0, -28.0)
+		if stage.quiet() or chest.distance_to(global_position) > REACH or chest.y < global_position.y - 24.0:
+			return Vector2.INF
+		return chest if _open_to(chest) else Vector2.INF
+	if is_instance_valid(_foe) and not _foe.dead and _sees(_foe):
+		return _foe.global_position + Vector2(0.0, -28.0)
+	_foe = null
+	var best: float = REACH
+	for n in get_tree().get_nodes_in_group("enemy"):
+		var e := n as Enemy
+		if e == null or e.dead or e.harmless or not e.on_screen():
+			continue
+		var d: float = e.global_position.distance_to(global_position)
+		if d < best and _sees(e):
+			best = d
+			_foe = e
+	return _foe.global_position + Vector2(0.0, -28.0) if _foe != null else Vector2.INF
+
+func _sees(e: Enemy) -> bool:
+	var chest: Vector2 = e.global_position + Vector2(0.0, -28.0)
+	return chest.distance_to(global_position) < REACH and chest.y > global_position.y - 24.0 and _open_to(chest)
+
+func _turn(to: Vector2, rate: float, delta: float) -> void:
+	var a: float = clampf((to - global_position).angle() if to.y > global_position.y - 60.0 else idle, -0.10, PI + 0.10)
+	if (to - global_position).angle() < -PI * 0.5:
+		a = PI + 0.10
+	lean = lerpf(lean, a, 1.0 - exp(-rate * delta))
+
+func _physics_process(delta: float) -> void:
+	t += delta
+	hum = maxf(0.0, hum - delta * 1.1)
+	kick = maxf(0.0, kick - delta * 9.0)
+	var at: Vector2 = Vector2.INF
+	match st:
+		S.WATCH:
+			line_k = move_toward(line_k, 0.0, delta * 6.0)
+			at = _target()
+			if at != Vector2.INF:
+				_go(S.AIM)
+				if not ours:
+					SfxPlayer.play_at("enemy_sniper_charge", global_position, -3.0, 1.35)
+			else:
+				lean = lerpf(lean, idle + sin(t * 0.8) * 0.16, 1.0 - exp(-3.0 * delta))
+		S.AIM:
+			at = _target()
+			var long: float = OUR_AIM if ours else AIM
+			line_k = move_toward(line_k, 1.0, delta * 9.0)
+			if at == Vector2.INF and t < long - LOCK:
+				_go(S.WATCH)
+			elif at != Vector2.INF and (ours or t < long - LOCK):
+				_turn(at, 26.0 if ours else 12.0, delta)
+			if t >= long:
+				_shot = 0
+				_go(S.FIRE)
+		S.FIRE:
+			line_k = move_toward(line_k, 0.0, delta * 12.0)
+			while _shot < SHOTS and t >= float(_shot) * EVERY:
+				_shot += 1
+				_fire()
+			if _shot >= SHOTS and t >= float(SHOTS) * EVERY:
+				_go(S.REST)
+		S.REST:
+			if t >= (OUR_REST if ours else REST):
+				_go(S.WATCH)
+		S.LIMP:
+			line_k = 0.0
+			lean = lerpf(lean, PI * 0.5 + sin(t * 17.0) * 0.30 * exp(-t * 5.0), 1.0 - exp(-14.0 * delta))
+	if box != null and not box.done:
+		cable.rush = move_toward(cable.rush, 1.0 if st == S.AIM or st == S.FIRE else 0.0, delta * 5.0)
+
+func _go(to: int) -> void:
+	st = to
+	t = 0.0
+
+func _fire() -> void:
+	kick = 1.0
+	var dir: Vector2 = Vector2.from_angle(lean)
+	if ours and is_instance_valid(_foe) and not _foe.dead:
+		dir = (_foe.global_position + Vector2(0.0, -28.0) - muzzle()).normalized()
+	SfxPlayer.play_at("enemy_patrol_fire", muzzle(), 0.0, 1.18 if ours else 1.0, "turret_fire")
+	Fx.muzzle(stage.host, muzzle(), dir, CutCable.CYAN if ours else Fx.ENEMY_FLASH, 1.1)
+	CutShot.fire(stage.host, muzzle(), dir * FAST, ours)
+
+# 접속함이 뜯겼다. 포탑이 축 늘어지고, VEIL 이 손을 뻗어 이어받는다.
+func _on_cut() -> void:
+	_go(S.LIMP)
+	stage.on_cut(box, cable)
+	await stage.reach(box.home)
+	if not is_inside_tree():
+		return
+	wake()
+	stage.on_taken(self)
+
+func _process(_delta: float) -> void:
+	queue_redraw()
+	_light.queue_redraw()
+
+func _draw() -> void:
+	var top: float = -global_position.y - 120.0
+	draw_rect(Rect2(-5.0, top, 10.0, -top), Color(0.13, 0.14, 0.165))
+	draw_rect(Rect2(-5.0, top, 2.0, -top), Color(0.30, 0.32, 0.37))
+	if box != null:
+		var low: Vector2 = box.home - global_position - Vector2(0.0, CutPole.KEEP if box.done else 0.0)
+		if low.y > 0.0:
+			draw_rect(Rect2(-5.0, 0.0, 10.0, low.y), Color(0.13, 0.14, 0.165))
+	draw_circle(Vector2.ZERO, 19.0, Color(0.20, 0.215, 0.25))
+	var dir: Vector2 = Vector2.from_angle(lean)
+	draw_line(dir * (4.0 - 7.0 * kick), dir * (LONG - 7.0 * kick), Color(0.36, 0.39, 0.46), 12.0)
+	draw_circle(Vector2.ZERO, 11.0, Color(0.30, 0.33, 0.39))
+
+func _draw_light(ci: Node2D) -> void:
+	var eye: Color = CutCable.CYAN if ours else CutCable.VIOLET
+	var dir: Vector2 = Vector2.from_angle(lean)
+	if st != S.LIMP:
+		Fx.shape(ci, FxRecipes.K_GLOW, dir * 8.0, Vector2(26.0, 26.0) * (1.0 + hum), Color(eye.r, eye.g, eye.b, 0.6 + 0.4 * hum))
+	if line_k > 0.01:
+		var from: Vector2 = dir * LONG
+		var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(muzzle(), muzzle() + dir * 1200.0, 1))
+		var to: Vector2 = (hit["position"] as Vector2) - global_position if not hit.is_empty() else dir * 1200.0
+		var red: Color = CutCable.CYAN if ours else Color(1.0, 0.36, 0.34)
+		Fx.thread(ci, from, to, 3.0, Color(red.r, red.g, red.b, 0.55 * line_k), 0.8)

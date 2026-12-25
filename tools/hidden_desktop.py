@@ -134,7 +134,10 @@ class _Tree:
         if IS_WIN:
             self.h = _k32.CreateJobObjectW(None, None)
             lim = _JobLimit()
-            lim.LimitFlags = 0x2000   # KILL_ON_JOB_CLOSE
+            # KILL_ON_JOB_CLOSE 와 PRIORITY_CLASS. Godot 는 켜지자마자 제 우선순위를 보통보다 위로 올린다. 묶음에 못 박아 두지 않으면
+            # 사용자가 하던 게임이 시험에 밀려 끊긴다(2026-12-26).
+            lim.LimitFlags = 0x2000 | 0x20
+            lim.Priority = BELOW_NORMAL
             _k32.SetInformationJobObject(self.h, 9, ctypes.byref(lim), ctypes.sizeof(lim))
 
     def add(self, process: int) -> None:
@@ -165,10 +168,10 @@ def run_headless(args: list[str], env: dict, timeout: float) -> tuple[int, str]:
             tree.add(int(p._handle))
         try:
             out, err = p.communicate(timeout=timeout)
-        except subprocess.TimeoutExpired:
+        except subprocess.TimeoutExpired as late:
             tree.kill()
             p.kill()
-            p.communicate()
+            late.output, late.stderr = p.communicate()      # 멈춘 데까지의 기록을 부른 쪽이 볼 수 있게 한다
             raise
     return p.returncode, out + err
 
@@ -257,8 +260,12 @@ def main() -> int:
         env = isolated_env(Path(td) / "ud", extra)
         if "APPDATA" in extra:
             env["APPDATA"] = extra["APPDATA"]
-        rc, log = (run_headless([a for a in args if a != "--headless"], env, timeout) if "--headless" in args
-                   else run_hidden(args, env, timeout))
+        try:
+            rc, log = (run_headless([a for a in args if a != "--headless"], env, timeout) if "--headless" in args
+                       else run_hidden(args, env, timeout))
+        except subprocess.TimeoutExpired as late:
+            print(f"{late.output or ''}{late.stderr or ''}\n[hidden] {timeout:.0f}초를 넘겨 멈췄다")
+            return 124
     print(log)
     print(f"[hidden] rc={rc} {time.time() - t0:.1f}초")
     return rc
