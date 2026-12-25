@@ -132,7 +132,7 @@
 ```
 python tools/bake/stance.py                   # 방마다 한 줄씩 표로 적는다(12초, 창과 그래픽 카드를 쓰지 않는다)
 python tools/bake/stance.py 방,방 --long       # 걸린 자리를 하나씩 적는다
-python tools/bake/stance.py 방,방 --check      # 규칙을 어긴 방이 있으면 1 로 끝난다
+python tools/bake/stance.py 방,방 --check      # 규칙을 어긴 방이 있으면 1 로 끝난다. tools/qa.py 가 모든 방을 이렇게 잰다
 ```
 
 방을 새로 지으면 굽기 전에 이것부터 돌린다. `발앞`은 발이 앞 모서리에 걸리는 자리의 수, `틈`은 윗면이 끊긴 자리, `길막이`는 부딪히지 않는데 요원의 줄에 서 있는 굵은 것,

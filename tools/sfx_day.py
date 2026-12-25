@@ -42,7 +42,7 @@ from sfx_kit import *                # 재료. night_sound.py 가 day.strike 처
 DAY = ROOT / "assets" / "bgm" / "day"
 OUT = {"day_fx": DAY / "fx.mp3", "day_line": DAY / "line.mp3", "day_cut": DAY / "cut.mp3", "day_thread": DAY / "thread.mp3"}      # 이름은 BgmPlayer.TRACKS 의 것이다
 TABLE = ROOT / "scripts" / "DayCues.gd"
-LIMIT = {"day_fx": 1_000_000, "day_line": 260_000, "day_cut": 360_000, "day_thread": 320_000}      # 묶음은 이 크기(바이트)를 넘지 않는다
+LIMIT = {"day_fx": 1_000_000, "day_line": 260_000, "day_cut": 360_000, "day_thread": 340_000}      # 묶음은 이 크기(바이트)를 넘지 않는다
 SONGS = {"Cold Gear": -8.0, "Cold Wire": -8.0, "Glass Protocol": -8.0}      # 소리가 얹히는 곡과 그 크기(BgmPlayer.BASE_DB). 곡마다 AT 초에서 한 토막씩 쓴다
 AT = (38.0, 71.0, 109.0)
 SONG: list[ear.Song] = []           # 곡 토막 아홉. main 에서 채운다

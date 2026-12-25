@@ -276,7 +276,9 @@ func _decks() -> void:
 
 # ── 장치의 붙박이 ──────────────────────────────────────────
 
+# 밸브와 신호함과 포탑과 변압기. 게임이 쏘아 맞히고 불을 켜는 자리와 맞아야 하므로 Sill 이 물리지 않게 적어 둔다(Devices.place 와 같은 표시다).
 func _devices() -> void:
+	var from: Array[int] = [k._p.size(), k.masses.size(), k._k.size(), k._l.size()]
 	k.zone = "near"
 	k.card(-17.0)
 	for s in [-1.0, 1.0]:
@@ -304,6 +306,7 @@ func _devices() -> void:
 		k.block(at + Vector3(-9.0, -40.0, -9.0), at + Vector3(9.0, 9.0, -6.0), Kit.M.PAINT, c.iron(1.7, {"r": 3.0}))
 		k.block(at + Vector3(-31.0, -26.0, -20.0), at + Vector3(31.0, 2.0, -10.0), Kit.M.PAINT, c.iron(1.1, {"r": 2.0}))
 	k.uncard()
+	k.set_meta("placed", [from, [k._p.size(), k.masses.size(), k._k.size(), k._l.size()]])
 
 # 왼쪽의 자리를 오른쪽으로 뒤집는다. w 가 -1 이면 그대로다
 func _side(at: Vector3, w: float) -> Vector3:

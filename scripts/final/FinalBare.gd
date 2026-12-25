@@ -53,6 +53,7 @@ var _live: bool = false
 var _locked: bool = false
 var _more: int = 0                       # 이어서 더 덮칠 횟수
 var _bump: float = 0.0
+var _fell: bool = false                  # 바닥에 떨어지는 소리를 냈다
 var hood: BareHood = null                # 그림. 없으면 동그라미로 그린다
 
 func _ready() -> void:
@@ -115,6 +116,7 @@ func fall_down() -> void:
 	act = Act.FALL
 	t = 0.0
 	_from = global_position
+	SfxPlayer.play_at("thread_cut", crown())      # 매달려 있던 케이블이 끊긴다. 장치의 플러그를 끊을 때와 같은 소리다
 	if is_instance_valid(_aim):
 		_aim.queue_free()
 
@@ -173,6 +175,9 @@ func _physics_process(delta: float) -> void:
 		Act.FALL:
 			var u: float = clampf(t / 0.8, 0.0, 1.0)
 			global_position = Vector2(lerpf(_from.x, 640.0, u), lerpf(_from.y, FinalStage.FLOOR - 44.0, u * u))
+			if u >= 1.0 and not _fell:
+				_fell = true
+				SfxPlayer.play_at("head_fall", global_position, -2.0, 1.15)      # 큰 두건이 떨어질 때의 소리를 작은 몸에 맞게 줄이고 높인다
 			if u > 0.35:
 				stage.nudge(FinalClose.ROOM, delta)      # 떨어질 자리에 서 있던 요원은 비켜난다
 	_fire(delta)
