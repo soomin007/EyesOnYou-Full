@@ -14,18 +14,26 @@
 
 ## 1. 드라이브 처리 고르기
 
-- 화자: 시스템(제목과 카드), VEIL(한마디)
+- 화자: 시스템(물음과 이름과 조작 안내), VEIL(한마디)
 - 자리: 막5 회수 직후. 스토리 모드에서는 마지막 방에서 나온다.
-- 화면: 제목, VEIL 초상과 한마디, 카드 네 장(반출, 파기, 은닉, 잔류). 고른 카드에 맞춰 배경 그림이 바뀐다(가방에 든 드라이브, 화로 속 드라이브, 조끼 주머니 속 드라이브, 받침대 위 드라이브).
-- 코드: `DisposalChoiceOverlay.gd` `_choices` `_finish`
+- 화면: 위에 VEIL 의 작은 얼굴과 한마디, 아래에 물음과 이름 넷(반출, 파기, 은닉, 잔류), 고른 이름 밑의 가는 선, 그 처리의 설명 한 줄, 조작 안내.
+  고른 이름에 맞춰 그림이 바뀐다(운반함에 든 드라이브, 소각로의 쇠살 위에 놓인 드라이브, 겉옷 안쪽 주머니와 장갑 낀 손, 불 꺼지는 서버실의 받침 위에 남은 드라이브와 나가는 요원).
+- 이름을 1.2초 동안 누르고 있어야 정해진다. 누르는 동안 선이 차고 그림 속의 일이 나아가며, 중간에 떼면 되돌아간다.
+- 코드: `DisposalChoiceOverlay.gd` `_choices` `_finish` `_keys` `_hint`
 
 | 글 | 신뢰 | KO | EN |
 |---|---|---|---|
-| 제목 |  | 드라이브를 어떻게 처리하시겠습니까? | What will you do with the drive? |
+| 물음 |  | 드라이브를 어떻게 처리하시겠습니까? | What will you do with the drive? |
 | VEIL 의 한마디 | 낮음과 중간 | 요원이 정하십시오. 어느 쪽을 고르셔도 따르겠습니다. | You decide, Agent. Whatever you choose, I'll go along with it. |
 | VEIL 의 한마디 | 높음 | 요원이 정하세요. 뭘 고르든 원망은 안 할게요. | You decide, Agent. Whatever you pick, I won't hold it against you. |
 
-| 카드 | 자리 | KO | EN |
+| 조작 안내 | KO | EN |
+|---|---|---|
+| 키보드 | ←/→ : 이동   ENTER : 길게 눌러 결정 | ←/→ : Move   ENTER : Hold to decide |
+| 패드 | D-Pad/스틱 : 이동   A : 길게 눌러 결정 | D-Pad/Stick : Move   A : Hold to decide |
+| 터치 | 이름을 길게 눌러 결정 | Hold a name to decide |
+
+| 처리 | 자리 | KO | EN |
 |---|---|---|---|
 | extract | 이름 | 반출 | Deliver |
 | extract | 설명 | 의뢰인에게 넘긴다. 처음에 받은 임무 그대로다. | Hand it over to the client. That was the job from the start. |
@@ -501,7 +509,7 @@
 | 소스 | 글자열 |
 |---|---|
 | `Credits.gd` | 21 |
-| `DisposalChoiceOverlay.gd` | 11 |
+| `DisposalChoiceOverlay.gd` | 14 |
 | `Ending.gd` | 17 |
 | `EndingResolver.gd` | 80 |
-| 합계 | 129 |
+| 합계 | 132 |
