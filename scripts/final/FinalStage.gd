@@ -1,0 +1,435 @@
+class_name FinalStage
+extends TrialHall
+
+# 최종 보스전 "실"의 방, 중앙 배선실(route_wiring). 설계는 docs/design/final_boss.md 에 있다.
+# 여기는 무대와 장의 차례만 맡는다. 보스의 지휘는 FinalBoss, 셋째 장의 보스는 FinalBare, 끝 장면은 FinalClose 가 맡는다.
+
+const FLOOR: float = 596.0               # 밟는 윗면의 높이. 바닥, 아래 발코니, 매단 디딤판, 위 발코니와 가운데 발판, 맨 위 발판
+const LOW: float = 500.0
+const STEP: float = 452.0
+const HIGH: float = 404.0
+const TOP: float = 308.0
+const GUN: float = 31.0                  # 발에서 총구까지
+const WALL: float = 40.0                 # 양쪽 벽의 두께. 아래 발코니보다 낮은 곳은 터널이라 뚫려 있다
+const THICK: float = 24.0                # 발판의 두께
+
+const PATIENCE: float = 20.0             # 이만큼 매듭을 하나도 끊지 못하면 VEIL 이 방법을 짚어 준다
+const FALLS: int = 2                     # 같은 장에서 이만큼 쓰러져도 짚어 준다
+
+static var live: FinalStage = null
+
+var boss: FinalBoss = null
+var bare: FinalBare = null
+var close: FinalClose = null
+var deck: FinalDeck = null
+var steam: FinalSteam = null
+var gun: FinalGun = null
+var train: FinalTrain = null
+var spark: FinalSpark = null
+var weight: FinalWeight = null
+var works: Array[FinalWork] = []
+var marks: FinalMarks = null
+var scene: bool = true                   # 장이 넘어가는 장면. 그동안에는 다치지 않는다
+var bar: BossBar = null
+var _pads: Array[Rect2] = []             # 맵 자료의 발판. 윗면이 position.y 다
+var _dry: float = 0.0                    # 매듭을 끊지 못하고 흐른 시간
+
+func told() -> Dictionary:
+	return FinalRun.told
+
+func reopen() -> void:
+	FinalRun.falls += 1
+	FinalRun.tries += 1
+	go("again")
+
+# ─── 방을 여는 일 ───
+
+# 적이 없는 방이라, 그대로 두면 본편이 들어서자마자 다 쓰러뜨린 것으로 친다. 끝은 여기서 낸다(over).
+func place() -> bool:
+	host._goal_type = "SEQUENCE"
+	return true
+
+func open_room() -> bool:
+	live = self
+	host.subtitles.low = true                    # 위쪽 가운데에는 보스의 얼굴이 있다
+	for d: Dictionary in host._map_data.get("platforms", []):
+		var at: Vector2 = d["pos"]
+		_pads.append(Rect2(at.x - float(d["w"]) * 0.5, at.y - THICK * 0.5, float(d["w"]), THICK))
+	for x: float in [WALL * 0.5, 1280.0 - WALL * 0.5]:
+		_block(Rect2(x - WALL * 0.5, -400.0, WALL, LOW + 400.0))
+	for x: float in [-60.0, 1280.0]:              # 터널 속으로는 화면 밖까지 들어가지 못한다
+		_block(Rect2(x, LOW, 60.0, 200.0))
+	if FinalRun.chapter < 2:
+		deck = FinalDeck.of()
+		deck.dents = FinalRun.chapter
+		host.add_child(deck)
+	steam = _put(FinalSteam.new())
+	gun = _put(FinalGun.new())
+	train = _put(FinalTrain.new())
+	spark = _put(FinalSpark.new())
+	weight = _put(FinalWeight.new())
+	if FinalRun.chapter >= 2:
+		weight.snap_off(true)
+	boss = FinalBoss.new()
+	host.add_child(boss)
+	boss.setup(self)
+	marks = FinalMarks.new()
+	marks.stage = self
+	host.add_child(marks)
+	var steps: Array = []
+	for i in 3:
+		steps.append(float(FinalRun.ENDS[i]) / float(FinalRun.TOUGH))
+	bar = BossBar.of("?", Color(0.82, 0.66, 1.0), Color(0.66, 0.36, 1.0), steps)
+	host.hud.strip.add_child(bar)
+	host.hud.strip.move_child(bar, 0)
+	bar.fill.size.x = BossBar.W * float(boss.hp) / float(FinalRun.TOUGH)
+	trim_hud()
+	var p: Player = agent()
+	p.damaged.connect(func() -> void:
+		FinalRun.hurt += 1
+		boss.breathe()
+		quake(7.0, 0.26))
+	if FinalRun.chapter == 0 and FinalRun.falls == 0:
+		BgmPlayer.seek_current(25.0)          # 이 곡의 앞 25초는 조용한 쌓기다
+	dawn()
+	_begin(FinalRun.tries > 0)
+	return true
+
+func _put(w: FinalWork) -> FinalWork:
+	host.add_child(w)
+	w.setup(self)
+	w.z_index = 0
+	works.append(w)
+	return w
+
+func _block(r: Rect2) -> void:
+	var body := StaticBody2D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.add_to_group("boundary_wall")
+	var col := CollisionShape2D.new()
+	var box := RectangleShape2D.new()
+	box.size = r.size
+	col.shape = box
+	body.add_child(col)
+	body.position = r.get_center()
+	host.add_child(body)
+
+func _exit_tree() -> void:
+	if live == self:
+		live = null
+		Engine.time_scale = 1.0
+		BgmPlayer.set_extra_attenuation_db(0.0)
+
+func work_of(id: String) -> FinalWork:
+	match id:
+		"steam":
+			return steam
+		"gun":
+			return gun
+		"train":
+			return train
+		"spark":
+			return spark
+		"weight":
+			return weight
+	return null
+
+# ─── 요원과 방의 자리 ───
+
+func agent() -> Player:
+	return host.player as Player
+
+func feet() -> Vector2:
+	return host.player.global_position
+
+# 요원의 몸이 차지한 네모.
+func frame() -> Rect2:
+	var at: Vector2 = feet()
+	return Rect2(at.x - 14.0, at.y - 56.0, 28.0, 56.0)
+
+# 지금 있는 발판들. 가운데 발판은 부서지기도 하고 추는 오르내린다.
+func pads() -> Array[Rect2]:
+	var out: Array[Rect2] = _pads.duplicate()
+	if is_instance_valid(deck) and not deck.is_queued_for_deletion():
+		out.append(Rect2(FinalDeck.AT.x, FinalDeck.AT.z, FinalDeck.AT.y - FinalDeck.AT.x, THICK))
+	if not weight.gone:
+		for i in 2:
+			out.append(Rect2(FinalWeight.XS[i] - FinalWeight.BODY.x * 0.5, weight.tops[i], FinalWeight.BODY.x, FinalWeight.BODY.y))
+	return out
+
+# at 의 발밑에 있는 바닥의 높이.
+func under(at: Vector2) -> float:
+	var best: float = FLOOR
+	for r in pads():
+		if r.position.y >= at.y - 10.0 and at.x > r.position.x - 14.5 and at.x < r.end.x + 14.5:
+			best = minf(best, r.position.y)
+	return best
+
+func on_ground() -> bool:
+	return under(feet()) >= FLOOR - 1.0
+
+# 손이 at 위로 내려칠 때 떠 있을 높이와 닿을 바닥의 높이.
+func drop_at(at: Vector2) -> Vector2:
+	var down: float = under(at)
+	return Vector2(maxf(down - FinalHand.OVER, maxf(_roof(at.x, down) + FinalHand.TALL + 8.0, 84.0)), down)
+
+# 손의 너비 안에서 down 위를 막고 있는 가장 낮은 밑면.
+func _roof(x: float, down: float) -> float:
+	var low: float = -1000.0
+	for r in pads():
+		if r.end.y < down - 1.0 and r.end.x > x - FinalHand.WIDE * 0.45 and r.position.x < x + FinalHand.WIDE * 0.45:
+			low = maxf(low, r.end.y)
+	return low
+
+# 요원의 머리 위가 손이 내려칠 만큼 비어 있는가.
+func can_drop() -> bool:
+	var at: Vector2 = feet()
+	var down: float = under(at)
+	return down - _roof(clampf(at.x, 96.0, 1184.0), down) >= 150.0
+
+# 요원이 선 층에 실을 건다면 어디인가. 왼쪽 끝, 오른쪽 끝, 높이. 벽에서 벽까지 뻗되, 그 높이에 추나 발판이 있으면 거기에 묶는다.
+func line_at() -> Vector3:
+	var at: Vector2 = feet()
+	var y: float = under(at) - 24.0
+	var a: float = WALL if y < LOW else 0.0
+	var b: float = 1280.0 - a
+	for r in pads():
+		if y > r.position.y - 3.0 and y < r.end.y + 3.0:
+			if r.position.x > at.x:
+				b = minf(b, r.position.x)
+			elif r.end.x < at.x:
+				a = maxf(a, r.end.x)
+	return Vector3(a, b, y)
+
+# ─── 치고 밀어내기 ───
+
+# 요원을 한 번 때리고 push 로 날린다. 대시나 방금 맞은 무적으로 흘려보냈으면 false 다.
+# parry 는 대시로 흘려보냈을 때 회복 조각을 주는 공격이라는 뜻이다. 박자가 정해진 장치는 주지 않는다.
+func strike(push: Vector2, secs: float, parry: bool) -> bool:
+	var p: Player = agent()
+	if falling or scene or p.clear_protect or GameState.is_dead():
+		return false
+	var open: bool = p.invuln <= 0.0
+	p.take_hit(1, parry)
+	if open and not GameState.is_dead():
+		p.apply_knockback(push, secs)
+	return open
+
+func toss(v: Vector2, secs: float) -> void:
+	if not falling:
+		agent().apply_knockback(v, secs)
+
+# 단단한 것이 요원의 자리에 들어섰다. 가까운 옆으로 비켜 세운다.
+func shove(r: Rect2) -> void:
+	if not frame().intersects(r):
+		return
+	var p: Player = agent()
+	var left: float = r.position.x - 15.5
+	var right: float = r.end.x + 15.5
+	var edge: float = WALL if p.global_position.y < LOW else 30.0
+	var to: float = left if p.global_position.x < r.get_center().x else right
+	if to < edge + 14.0:
+		to = right
+	elif to > 1280.0 - edge - 14.0:
+		to = left
+	p.global_position.x = to
+
+# ─── 매 프레임 ───
+
+func tick(delta: float) -> void:
+	if live != self or falling:
+		return
+	pass_time(delta)
+	bar.fill.size.x = BossBar.W * float(boss.hp) / float(FinalRun.TOUGH)
+	if scene:
+		return
+	FinalRun.secs += delta
+	if FinalRun.chapter < 2:
+		_dry += delta
+		if (_dry > PATIENCE or FinalRun.tries >= FALLS) and _dry > 6.0 and _open_knot() != null:
+			_dry = 0.0
+			say("hint", "고리가 뜬 자리를 쏘십시오. 거기에 실이 묶여 있습니다.", 3.6)
+
+func _open_knot() -> FinalKnot:
+	for w in works:
+		if w.knot != null and w.knot.open:
+			return w.knot
+	return null
+
+func fall() -> bool:
+	collapse()
+	return true
+
+# 재는 도구는 방을 스스로 다시 연다. 여기서 장면을 바꾸면 도구가 함께 사라진다.
+func go(what: String) -> void:
+	FinalRun.want = what
+	if GameState.bot_headless:
+		return
+	if what == "end":
+		(Trial.live as FinalTrial).over()
+	else:
+		FinalRun.open()
+		SceneRouter.go(host.get_tree(), SceneRouter.STAGE)
+
+# ─── 장치와 실 ───
+
+func on_tug(_w: FinalWork) -> void:
+	say("tug", "실이 묶인 곳을 쏘십시오. 실이 끊기면 그 장치를 제가 움직이겠습니다.", 3.8, true)
+
+func on_cut(w: FinalWork) -> void:
+	FinalRun.cuts += 1
+	_dry = 0.0
+	w.hand.recoil()
+	var at: Vector2 = w.knot.global_position
+	SfxPlayer.play_at("skill_active_use", at, 2.0, 1.3)
+	Fx.shockwave(host, at, 60.0, FinalWork.CYAN)
+	quake(5.0, 0.18)
+	freeze(0.05)
+	say("cut", "끊었습니다. 그 장치로 저 손을 치겠습니다.", 2.8, true)
+
+# ─── 장의 차례 ───
+
+func _begin(again: bool) -> void:
+	match FinalRun.chapter:
+		0, 1:
+			if not again and FinalRun.chapter == 0:
+				say("hello", "어서 오세요, 요원. 이곳 장치는 모두 제 실에 묶여 있습니다.", 3.4, false, "rival")
+				if not await rest(0.5):
+					return
+				marks.reveal()
+				if not await rest(FinalMarks.REVEAL - 0.3):
+					return
+			elif not await rest(0.6):
+				return
+			scene = false
+			boss.begin()
+		2:
+			_open_dark(again)
+		3:
+			_open_close(again)
+
+# 보스의 체력이 이 장의 끝까지 내려갔다.
+func chapter_over() -> void:
+	if scene:
+		return
+	scene = true
+	host.subtitles.hush()
+	if FinalRun.chapter < 2:
+		boss.hold_still()
+		boss.head.away()
+	freeze(0.12, 0.35, 0.5)
+	quake(16.0, 0.6)
+	FinalRun.chapter += 1
+	FinalRun.tries = 0
+	_dry = 0.0
+	match FinalRun.chapter:
+		1:
+			_crack()
+		2:
+			_ring_falls()
+		3:
+			_grab_thread()
+
+func _give_heart(at: Vector2) -> void:
+	var orb: Node2D = StageRewards.HP_ORB.new()
+	host.add_child(orb)
+	orb.global_position = at
+	orb.reset_physics_interpolation()
+
+# 첫째 장이 끝났다. 가면에 금이 가고 한쪽 눈이 탄다.
+func _crack() -> void:
+	var at: Vector2 = boss.head.global_position
+	Fx.explosion(host, at, 120.0, Color(0.85, 0.75, 1.0))
+	Fx.shards(host, at, Color(0.94, 0.93, 0.92), 2.2, FLOOR - at.y)
+	SfxPlayer.play("cover_break2", 2.0, 0.7)
+	if not await rest(1.0):
+		return
+	_give_heart(Vector2(640.0, HIGH - 40.0))
+	say("two", "하나씩은 금방 배우시네요. 그럼 둘씩 움직여 보겠습니다.", 3.4, false, "rival")
+	if not await rest(1.7) or falling:
+		return
+	for h in boss.hands:
+		h.back_to_work()
+	boss.head.act = FinalHead.Act.HOVER
+	scene = false
+	boss.begin()
+
+# 둘째 장이 끝났다. 고리가 떨어져 가운데 발판을 부수고, 추의 줄이 끊기고, 불이 꺼진다. 그리고 STAGE CLEAR 가 뜬다.
+func _ring_falls() -> void:
+	agent().clear_protect = true
+	if not await rest(0.5):
+		return
+	weight.snap_off(false)
+	SfxPlayer.play("shutter", 2.0, 0.7)
+	if not await rest(0.35):
+		return
+	deck.shatter()
+	SfxPlayer.play("bomb_explode", 0.0, 0.7)
+	quake(18.0, 0.7)
+	if not await rest(0.7):
+		return
+	hush_music(-40.0, 5.0)
+	var title := FinalTitle.new()
+	host.add_child(title)
+	if not await title.play(self):
+		return
+	agent().clear_protect = false
+	_open_dark(false)
+
+# 셋째 장. 불이 꺼진 방에서 VEIL 이 윤곽을 긋고 총구를 맞춘다.
+func _open_dark(again: bool) -> void:
+	boss.hold_still()
+	boss.head.visible = false
+	for h in boss.hands:
+		h.visible = false
+	host.dark._said = true
+	host.dark._warned = true
+	host.dark.cut()
+	bare = FinalBare.new()
+	bare.stage = self
+	bare.boss = boss
+	host.add_child(bare)
+	bare.come(again)
+	if not again:
+		say("screen", "이 화면, 익숙하시죠. 제가 그렸습니다.", 2.6, true, "rival")
+		if not await rest(2.9):
+			return
+	if falling:
+		return
+	say("draw", "발판은 제가 선으로 표시하고 조준도 맡겠습니다. 요원은 움직이면서 쏘기만 하십시오.", 4.4)
+	if not await rest(0.9 if not again else 0.7):
+		return
+	scene = false
+	boss.calm = false
+	bare.fight()
+
+# 셋째 장이 끝났다. 보스가 VEIL 의 실을 움켜쥔다.
+func _grab_thread() -> void:
+	bare.fall_down()
+	agent().clear_protect = true
+	if not await rest(1.4):
+		return
+	agent().clear_protect = false
+	_open_close(false)
+
+func _open_close(_again: bool) -> void:
+	boss.hold_still()
+	boss.head.visible = false
+	for h in boss.hands:
+		h.visible = false
+	if not LightsOut.on:
+		host.dark._said = true
+		host.dark._warned = true
+		host.dark.cut()
+	if bare != null:
+		bare.queue_free()
+		bare = null
+	close = FinalClose.new()
+	close.stage = self
+	host.add_child(close)
+	close.play()
+
+# 마지막 실을 끊었다.
+func over() -> void:
+	go("end")

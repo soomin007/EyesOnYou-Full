@@ -6,6 +6,7 @@ const TRIALS: Dictionary = {
 	"boss": "res://scripts/drill/DrillTrial.gd", # 지나온 방들이 부수는 보스
 	"decoy": "res://scripts/decoy/DecoyTrial.gd", # 불 꺼진 격납고의 보스
 	"aim": "res://scripts/aim/AimTrial.gd",      # 밝은 방에서 VEIL 이 겨눠 주는 총구
+	"final": "res://scripts/final/FinalTrial.gd", # 새로 지은 최종 보스전
 }
 
 func _ready() -> void:

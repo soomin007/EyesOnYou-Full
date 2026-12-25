@@ -1,0 +1,60 @@
+class_name FinalKnot
+extends AnimatableBody2D
+
+# 실이 묶인 매듭. 실에 빛이 흐르는 동안에만 총알에 맞고, 정한 만큼 맞으면 끊긴다.
+# 총알의 세기는 세지 않는다. 한 발은 한 발이다. 스킬을 어떻게 키웠든 같은 손맛으로 끊기게 하려는 것이다.
+# solid 는 추처럼 요원이 딛고 다니는 단단한 물건에 묶인 매듭이다. 그 몸은 묶이지 않은 때에도 벽 노릇을 한다.
+
+signal cut
+signal jolted
+
+var solid: bool = false
+var need: int = 0                        # 묶일 때 정한 수
+var left: int = 0
+var open: bool = false                   # 지금 총알에 맞는가
+var glow: float = 0.0                    # 방금 맞은 빛(0~1)
+var _box: CollisionShape2D = null
+
+static func of(size: Vector2, hard: bool = false) -> FinalKnot:
+	var k := FinalKnot.new()
+	k.solid = hard
+	k.sync_to_physics = false
+	k.collision_mask = 0
+	k._box = CollisionShape2D.new()
+	var r := RectangleShape2D.new()
+	r.size = size
+	k._box.shape = r
+	k.add_child(k._box)
+	k.loose()
+	return k
+
+func size() -> Vector2:
+	return (_box.shape as RectangleShape2D).size
+
+func tie(hits: int) -> void:
+	need = hits
+	left = hits
+	open = true
+	collision_layer = 5 if solid else 4
+	add_to_group("boss_hittable")
+
+func loose() -> void:
+	open = false
+	collision_layer = 1 if solid else 0
+	if is_in_group("boss_hittable"):
+		remove_from_group("boss_hittable")
+
+func take_damage(_amount: int, _from_dir: int = 0) -> void:
+	if not open:
+		return
+	left -= 1
+	glow = 1.0
+	if left > 0:
+		SfxPlayer.play_at("bullet_impact_enemy", global_position, 1.0, 1.1 + 0.12 * float(need - left))
+		jolted.emit()
+		return
+	loose()
+	cut.emit()
+
+func _physics_process(delta: float) -> void:
+	glow = maxf(0.0, glow - delta * 5.0)
