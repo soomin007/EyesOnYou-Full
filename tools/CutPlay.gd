@@ -7,6 +7,7 @@ extends Node
 #              lazy   접속함은 쏘지 않고 앞으로만 간다. 끊지 않아도 막히지 않는지 본다
 #              lost   선로에서 신호기를 모르고 지나쳐 문까지 걸어갔다가 돌아온다. 문이 막아 주는지, 돌아올 길이 있는지 본다
 #              cards  첫 화면(Main)에서 시작 카드와 끝 카드를 지나가 본다. EOY_TRY=cut 과 함께 준다
+#              rules  VEIL 의 접속함이 첫 발에 반응하고 도로 닫히는지 본다
 #   CUT_ROOM   이 자리부터 한다(0 환승홀, 1 선로, 2 열차에 올라탄 자리). CUT_ONLY 가 1 이면 그 자리만 한다
 #   CUT_SEED   봇이 망설이는 정도를 바꾸는 씨앗
 #   CUT_OUT    그림을 둘 폴더. 비우면 그림 없이 돈다
@@ -48,6 +49,8 @@ func _ready() -> void:
 	match OS.get_environment("CUT_MODE"):
 		"cards":
 			_cards.call_deferred()
+		"rules":
+			_rules.call_deferred()
 		_:
 			_lost = OS.get_environment("CUT_MODE") == "lost"
 			_play.call_deferred(OS.get_environment("CUT_MODE") == "lazy")
@@ -459,6 +462,34 @@ func _key(k: Key) -> void:
 		e.pressed = down
 		Input.parse_input_event(e)
 		await _frames(2)
+
+func _secs(t: float) -> void:
+	for i in int(t * float(Engine.physics_ticks_per_second)):
+		await get_tree().physics_frame
+
+# VEIL 의 접속함. 쏘며 달려오다가 모르고 맞힌 사람이 멈출 수 있어야 하고, 끊기로 한 사람은 끊을 수 있어야 한다.
+func _rules() -> void:
+	await _boot(3)
+	await _secs(0.5)
+	var l: CutLine = _line()
+	var b: CutBox = l.relay.box
+	_expect("하역장에 들어서면 VEIL 이 접속함 이야기를 한다", l.told().has("relay"))
+	b.take_damage(1, 1)
+	await _secs(0.42)
+	b.take_damage(1, 1)
+	_expect("쏘던 손을 멈출 틈이 있다. 첫 발 바로 다음 발은 세지 않는다", b.left == 2)
+	_expect("첫 발에 VEIL 이 말한다", l.told().has("mine"))
+	_expect("끊긴 말은 다시 한다", not l.told().has("relay") or l._later.any(func(e: Array) -> bool: return str(e[0]) == "relay"))
+	await _shoot("relay_hit")
+	await _secs(CutRelay.MEND + 0.6)
+	_expect("그만 쏘면 뚜껑이 도로 닫힌다", b.left == CutBox.NEED and absf(b._lean) < 0.01 and b._ajar.length() < 0.05, "%d %.2f %.2f" % [b.left, b._lean, b._ajar.length()])
+	await _shoot("relay_back")
+	for i in CutBox.NEED:
+		b.take_damage(1, 1)
+		await _secs(CutRelay.PAUSE + 0.1)
+	_expect("이어서 쏘면 세 발에 끊긴다", b.done and CutRun.kept == 2)
+	print("[CUT] DONE" if _bad == 0 else "[CUT] FAIL %d" % _bad)
+	get_tree().quit(1 if _bad > 0 else 0)
 
 func _cards() -> void:
 	SceneRouter.go(get_tree(), "res://scenes/main.tscn")

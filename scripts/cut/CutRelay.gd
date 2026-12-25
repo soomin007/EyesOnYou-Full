@@ -4,8 +4,11 @@ extends Node2D
 # VEIL 의 회선이 시설로 넘어가는 접속함. 왼쪽 케이블로 VEIL 의 하늘빛이 들어와 오른쪽 케이블로 나간다.
 # 그냥 지나가면 이 역의 장치를 VEIL 이 계속 맡는다. 다른 접속함처럼 세 번 쏘면 VEIL 의 손도 여기서 끊긴다.
 # 고르는 창은 없다. 지나가거나 쏘는 것이 곧 고르는 것이다(docs/design/new_spine.md 7절).
+# 경비를 쏘며 달려오다가 모르고 맞히는 일이 있다. 첫 발에 VEIL 이 말을 하고, 거기서 멈추면 뚜껑이 도로 닫힌다.
 
 const WIDE: float = 30.0                 # 기둥 가운데에서 케이블이 내려오는 자리까지
+const PAUSE: float = 0.9                 # 첫 발을 맞고 잠깐은 더 맞아도 세지 않는다. 멈출 틈이다
+const MEND: float = 3.0                  # 이만큼 쏘지 않으면 도로 닫힌다
 const ROOF: float = -190.0               # 하역장의 천장은 화면 밖에 있다. 그림의 기둥도 화면 밖까지 올라간다
 
 var box: CutBox = null
@@ -23,6 +26,8 @@ static func of(s: CutStage, at: Vector2, ceiling: float, near: float, far: float
 	r.box = CutBox.of(at)
 	r.box.tint = CutCable.CYAN
 	r.box.plugs = [-9.0, 9.0]
+	r.box.pause = PAUSE
+	r.box.mend = MEND
 	s.host.add_child(r.box)
 	s.add_box(r.box)
 	s.host.add_child(r)

@@ -138,6 +138,7 @@ func _furnish_yard() -> void:
 	gloom = CutGloom.of(host, DOOR + 20.0, DOOR + 2400.0)
 	relay = CutRelay.of(self, RELAY, CEILING + 12.0, DOOR + 30.0, FAR)
 	relay.box.cut.connect(_on_relay_cut)
+	relay.box.jolted.connect(_on_relay_hit)
 	gate = CutGate.new()
 	host.add_child(gate)
 	gate.setup(self, GATE)
@@ -170,7 +171,7 @@ func _yard_again() -> void:
 	CutRun.kept = 0
 	_already(call_pole)
 	_already(grab_pole)
-	for key: String in ["relay", "ghost", "left", "last"]:
+	for key: String in ["relay", "mine", "ghost", "left", "last"]:
 		told().erase(key)
 	_stand(STOP_IN + 120.0)
 
@@ -377,6 +378,14 @@ func _keep() -> void:
 	_surge = RELAY.x
 	relay.out.rush = 1.0
 	SfxPlayer.play("ui_confirm", -2.0, 1.1)
+
+# 처음 맞힌 순간에만 말한다. 이미 끊기로 한 사람을 말리지는 않는다. 이 말에 끊긴 말은 다음에 다시 한다.
+func _on_relay_hit() -> void:
+	if told().has("mine"):
+		return
+	var lost: String = "" if not speaking() else ("ghost" if told().has("ghost") else "relay")
+	say("mine", "제 접속함에 맞았습니다. 두 발 더 쏘시면 케이블이 끊깁니다.", 2.8, true)
+	told().erase(lost)
 
 func _on_relay_cut() -> void:
 	on_cut(relay.box, relay.out)
