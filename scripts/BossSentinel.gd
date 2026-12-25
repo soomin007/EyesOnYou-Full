@@ -382,7 +382,7 @@ class _SweepTrail extends Node2D:
 				(n as Node).set("_hit_done", true)
 		if p.has_method("take_hit"):
 			p.call("take_hit", damage)
-			SfxPlayer.play_at("spike_hit", pos, -6.0)
+			SfxPlayer.play_at("spike_hit", pos, -6.0, 1.0, "steam_hit")
 	func _draw() -> void:
 		# 띠 하나가 64px이고 김 덩이는 그보다 커서 이웃 띠와 이어진 한 줄기로 보인다.
 		# 사라질 때까지 맞기 때문에 서서히 옅어지지 않고 마지막 0.3초에만 걷힌다(표시 = 판정).
@@ -512,7 +512,11 @@ func _ready() -> void:
 	_vent_label.position = Vector2(-120.0, -112.0)   # 고리가 활짝 벌어져도 겹치지 않는 높이
 	_vent_label.size = Vector2(240.0, 18.0)
 	_vent_label.visible = false
+	_vent_label.z_index = 4
 	add_child(_vent_label)
+	# 구운 방에서는 몸이 발판 뒤에 떠 있다가 때리러 올 때만 요원의 줄로 나온다(HulkRig.BEHIND). 판정의 자리는 그대로다
+	if BakedRoom.live != null and visual is HulkRig and BakedRoom.live.decks_over(-1):
+		z_index = -2
 
 func _physics_process(delta: float) -> void:
 	if dead:
@@ -800,7 +804,7 @@ func _purge_check_hit() -> void:
 		hit = true
 	if hit and p.has_method("take_hit"):
 		p.call("take_hit", PURGE_DAMAGE, true)
-		SfxPlayer.play_at("spike_hit", p.global_position, -4.0)
+		SfxPlayer.play_at("spike_hit", p.global_position, -4.0, 1.0, "steam_hit")
 
 func _end_purge() -> void:
 	_purge_t = 0.0

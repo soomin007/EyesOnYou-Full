@@ -8,11 +8,16 @@ const THICK: float = 26.0
 const TOP: float = 150.0                 # 다 열렸을 때 문짝의 아래
 const LIFT: float = 0.55                 # 다 열리는 시간
 const FALL: float = 0.40                 # 다 닫히는 시간
+const PAGE: String = "barrier"           # 구운 그림이 든 판
+const FACES: Dictionary = {"front": "roll_front", "left": "roll_side", "right": "roll_side"}
+const LEAF: Vector3 = Vector3(THICK, 270.0, 100.0)      # 그림의 문짝. 높이는 TOP 에서 바닥까지다
+const MID_Z: float = -6.0                # 문짝의 가운데가 요원보다 뒤에 있는 만큼. 앞 끝은 44 앞에 있다
 
 var stage: CutStage = null
 var open_k: float = 0.0                  # 열린 정도(0~1)
 var opening: bool = false
 var _wall: StaticBody2D = null
+var _leaf: MeshInstance2D = null         # 구운 문짝. 없으면 네모로 그린다
 
 func setup(s: CutStage, at: float) -> void:
 	stage = s
@@ -27,6 +32,9 @@ func setup(s: CutStage, at: float) -> void:
 	_wall.add_child(col)
 	_wall.position = Vector2(0.0, ground() - 700.0)
 	add_child(_wall)
+	if BakedDevice.here(PAGE):
+		_leaf = BakedDevice.blank(self, 0, "Leaf")
+		_hang()
 
 func ground() -> float:
 	return stage.host.GROUND_Y
@@ -52,9 +60,20 @@ func _physics_process(delta: float) -> void:
 	if open_k == 0.0:                        # 바닥에 닿았다
 		Fx.land_dust(stage.host, Vector2(global_position.x, ground()), 1.0)
 	_wall.position.y = ground() - 700.0 - smoothstep(0.0, 1.0, open_k) * (ground() - TOP)
-	queue_redraw()
+	if _leaf != null:
+		_hang()
+	else:
+		queue_redraw()
+
+# 문짝을 열린 만큼 올려 다시 놓는다. 상인방의 밑면(TOP)보다 위로 올라간 부분은 그리지 않는다.
+func _hang() -> void:
+	var up: float = smoothstep(0.0, 1.0, open_k) * (ground() - TOP)
+	var mid := Vector3(0.0, ground() - LEAF.y * 0.5 - up, MID_Z)
+	BakedDevice.new().block(FACES, Transform3D(Basis.IDENTITY, mid), LEAF, {"hide": up, "cut": Vector2i(3, 8)}).into(_leaf)
 
 func _draw() -> void:
+	if _leaf != null:
+		return
 	var up: float = smoothstep(0.0, 1.0, open_k) * (ground() - TOP)
 	var h: float = 21.0
 	var y: float = ground() - up - h

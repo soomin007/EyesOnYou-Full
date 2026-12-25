@@ -27,6 +27,7 @@ var stuck: int = 0                       # 피할 길을 찾지 못한 횟수
 var _born: Dictionary = {}               # 위험의 이름 → 처음 본 때
 var _late: Dictionary = {}               # 위험의 이름 → 알아차리는 데 걸리는 시간
 var _solids: Array[Rect2] = []
+var _until: Array[float] = []            # 그 단단한 것이 사라지기까지의 시간. 짚은 손은 곧 올라간다
 var _pads: Array[Rect2] = []
 
 func bind(stage: FinalStage, player: Player) -> void:
@@ -241,18 +242,22 @@ func _survey() -> void:
 	if is_instance_valid(s.deck) and not s.deck.is_queued_for_deletion():
 		_pads.append(Rect2(FinalDeck.AT.x, FinalDeck.AT.z, FinalDeck.AT.y - FinalDeck.AT.x, FinalStage.THICK))
 	_solids.clear()
+	_until.clear()
 	if not s.weight.gone:
 		for i in 2:
 			_solids.append(Rect2(FinalWeight.XS[i] - FinalWeight.BODY.x * 0.5, s.weight.tops[i], FinalWeight.BODY.x, FinalWeight.BODY.y))
 	for h in s.boss.hands:
 		if h.collision_layer & 1 == 1:
 			_solids.append(h.body())
+			_until.resize(_solids.size())
+			_until[-1] = h.stay - h.t if h.act == FinalHand.Act.PLANT else 0.0
 	if s.boss.head.collision_layer & 1 == 1:
 		_solids.append(s.boss.head.body())
 	_solids.append(Rect2(-60.0, -400.0, 60.0 + FinalStage.WALL, FinalStage.LOW + 400.0))
 	_solids.append(Rect2(1280.0 - FinalStage.WALL, -400.0, 60.0 + FinalStage.WALL, FinalStage.LOW + 400.0))
 	_solids.append(Rect2(-60.0, FinalStage.LOW, 60.0, 200.0))
 	_solids.append(Rect2(1280.0, FinalStage.LOW, 60.0, 200.0))
+	_until.resize(_solids.size())
 
 # 이 움직임으로 언제 처음 맞는가. 맞지 않으면 AHEAD 보다 크다. 끝난 자리를 z 에 가로, w 에 세로로 준다.
 #   dir 걷는 쪽, hold 그쪽으로 걷는 시간, stop 멈출 x(없으면 INF), verb 뛰기나 대시나 내려가기, wait 그때까지의 시간
@@ -315,7 +320,11 @@ func run(all: Array[Threat], dir: int, hold: float, stop: float, verb: String, w
 		if not ground:
 			vy = minf(vy + Player.GRAVITY * STEP, Player.MAX_FALL_SPEED)
 		var x: float = clampf(at.x + vx * STEP, 14.0, 1266.0)
-		for r in _solids:                 # 옆이 막혔다
+		var hard: Array[Rect2] = []
+		for i in _solids.size():
+			if _until[i] <= 0.0 or t < _until[i]:
+				hard.append(_solids[i])
+		for r in hard:                    # 옆이 막혔다
 			if at.y > r.position.y + 3.0 and at.y - TALL < r.end.y - 1.0 and x + HALF > r.position.x and x - HALF < r.end.x:
 				if at.x + HALF <= r.position.x + 2.0:
 					x = r.position.x - HALF
@@ -323,14 +332,14 @@ func run(all: Array[Threat], dir: int, hold: float, stop: float, verb: String, w
 					x = r.end.x + HALF
 		at.x = x
 		if ground:
-			if _floor(at, through) > at.y + 4.0:        # 끝에서 걸어 나갔다
+			if _floor(at, through, hard) > at.y + 4.0:        # 끝에서 걸어 나갔다
 				ground = false
 				jumps = maxi(jumps, 1)
 				vy = 0.0
 		else:
 			var y: float = at.y + vy * STEP
 			if vy >= 0.0:
-				var f: float = _floor(Vector2(at.x, at.y - 2.0), through)
+				var f: float = _floor(Vector2(at.x, at.y - 2.0), through, hard)
 				if y >= f:
 					y = f
 					vy = 0.0
@@ -338,7 +347,7 @@ func run(all: Array[Threat], dir: int, hold: float, stop: float, verb: String, w
 					jumps = 0
 					through = -1.0
 			else:
-				for r in _solids:
+				for r in hard:
 					if at.x + HALF > r.position.x + 1.0 and at.x - HALF < r.end.x - 1.0 and at.y - TALL >= r.end.y - 2.0 and y - TALL < r.end.y:
 						y = r.end.y + TALL
 						vy = 0.0
@@ -354,12 +363,12 @@ func run(all: Array[Threat], dir: int, hold: float, stop: float, verb: String, w
 	return Vector4(AHEAD + 1.0, 0.0, at.x, at.y)
 
 # at 의 발밑에서 처음 만나는 바닥. through 는 방금 내려온 발판이라 세지 않는다.
-func _floor(at: Vector2, through: float) -> float:
+func _floor(at: Vector2, through: float, hard: Array[Rect2]) -> float:
 	var best: float = FinalStage.FLOOR
 	for r in _pads:
 		if r.position.y >= at.y and r.position.y != through and at.x + HALF > r.position.x and at.x - HALF < r.end.x:
 			best = minf(best, r.position.y)
-	for r in _solids:
+	for r in hard:
 		if r.position.y >= at.y and at.x + HALF > r.position.x + 1.0 and at.x - HALF < r.end.x - 1.0:
 			best = minf(best, r.position.y)
 	return best
@@ -376,6 +385,8 @@ func choose(now: float, delta: float, dir: int, verb: String, stop: float) -> Ar
 		var e: float = plan["t"]
 		var todo: String = plan["verb"]
 		if e > maxf(float(plan["hold"]), float(plan["wait"]) + 0.12):
+			plan = {}
+		elif bool(plan["last"]) and bool(plan["air"]) and p.is_on_floor():      # 공중에서는 길이 없었어도 내려서면 내려가거나 다시 뛸 수 있다
 			plan = {}
 		else:
 			var still: Vector4 = run(all, plan["dir"], float(plan["hold"]) - e, INF, todo, float(plan["wait"]) - e)
@@ -397,6 +408,7 @@ func _act(e: float) -> Array:
 
 func _pick(all: Array[Threat], want: int, stop: float) -> void:
 	var best: float = -INF
+	var best_t: float = 0.0
 	var goal: float = stop if stop != INF else p.global_position.x + float(want) * 160.0
 	for d: int in [0, 1, -1]:
 		for hold: float in ([AHEAD] if d == 0 else [0.2, 0.45, AHEAD]):
@@ -410,12 +422,14 @@ func _pick(all: Array[Threat], want: int, stop: float) -> void:
 					var score: float = r.x * 1000.0 - absf(r.z - goal) * 0.5 - (30.0 if verb != "" else 0.0) - (25.0 if verb == "dash" else 0.0) - (0.0 if d == want else 12.0) - w * 10.0
 					if score > best:
 						best = score
+						best_t = r.x
 						var late: float = maxf(0.0, w + (rng.randfn(0.0, sway) if verb != "" else 0.0))
-						plan = {"dir": d, "hold": hold, "verb": verb, "wait": late, "t": 0.0, "last": r.x <= AHEAD}
+						plan = {"dir": d, "hold": hold, "verb": verb, "wait": late, "t": 0.0, "last": r.x <= AHEAD, "air": not p.is_on_floor()}
 	if bool(plan["last"]):
 		stuck += 1
 		if react <= 0.0:
 			var names: PackedStringArray = []
 			for one in all:
 				names.append(one.label)
-			print("[FINAL] 피할 길 없음: %s  x=%d y=%d" % [", ".join(names), int(p.global_position.x), int(p.global_position.y)])
+			print("[FINAL] 피할 길 없음: %s  x=%d y=%d %s, 고른 것 %s %d, 그래도 %.2f초 뒤에 맞음" % [", ".join(names), int(p.global_position.x), int(p.global_position.y),
+				"딛고 섬" if p.is_on_floor() else "공중(%d)" % int(p.velocity.y), str(plan["verb"]), int(plan["dir"]), best_t])

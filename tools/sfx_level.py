@@ -35,8 +35,8 @@ SOFT = {
     "ui_focus": "단추 위를 지날 때마다 난다. 거의 안 들릴 만큼 작게 정했다",
 }
 
-# 어두운 방. 바탕이 곡보다 열 몇 dB 작아서 더 작은 소리까지 들린다
-NIGHT_QUIET = -37.0
+# 어두운 방. 바탕이 곡보다 열 몇 dB 작아서 더 작은 소리까지 들린다. 여기서부터의 크기는 귀에 들리는 크기(phon)다
+NIGHT_QUIET = 45.0
 # (큰 소리, 작은 소리, 적어도 이만큼, 까닭). 크기는 요원의 곁에서 났을 때의 것이다
 ORDER = [
     ("gstep", "step", 3.0, "경비의 발소리가 제 발소리에 묻히면 다가오는 것을 모른다"),
@@ -92,7 +92,7 @@ def night(check: bool) -> int:
         raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "-", "-ac", str(channels), "-ar", str(RATE), "-f", "f32le", "-"],
                              input=blob[cut[0]:cut[0] + cut[1]], capture_output=True, check=True).stdout
         x = np.frombuffer(raw, np.float32).reshape(-1, channels).astype(np.float64) * 10 ** (cut[2] / 20)
-        return weigh(x.mean(1)) | {"loud": night_sound.loud(x), "peak": 20 * np.log10(np.abs(x).max() + 1e-9)}
+        return weigh(x.mean(1)) | {"loud": night_sound.heard(x), "peak": 20 * np.log10(np.abs(x).max() + 1e-9)}
 
     jobs = [(name, i, cut) for name, cuts in table.items() for i, cut in enumerate(cuts)]
     with ThreadPoolExecutor(8) as ex:
@@ -108,12 +108,12 @@ def night(check: bool) -> int:
         if m["peak"] + BASE > -1.0:
             why.append("봉우리가 %.1f dB 라 다른 소리와 겹치면 찌그러진다" % (m["peak"] + BASE))
         if why or not check:
-            print("%6.1f dB  %-28s %s" % (m["loud"], "night/%s%d" % (name, i + 1), ", ".join(why)))
+            print("%6.1f phon %-26s %s" % (m["loud"], "night/%s%d" % (name, i + 1), ", ".join(why)))
         bad += bool(why)
     for big, small, gap, why in ORDER:
         now = float(np.mean(level[big]) - np.mean(level[small]))
         if now < gap:
-            print("        night/%s 가 night/%s 보다 %.1f dB 만 크다(%.1f 이상이어야 한다). %s" % (big, small, now, gap, why))
+            print("        night/%s 가 night/%s 보다 %.1f phon 만 크다(%.1f 이상이어야 한다). %s" % (big, small, now, gap, why))
             bad += 1
     return bad + night_sound.check(quiet=check)
 

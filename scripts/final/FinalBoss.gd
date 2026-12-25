@@ -1,16 +1,16 @@
 class_name FinalBoss
 extends Node2D
 
-# 옛 VEIL. 체력과 지휘를 맡는다. 첫째 장과 둘째 장에서는 머리(FinalHead)와 두 손(FinalHand)으로 싸우고, 셋째 장은 FinalBare 가 이어받는다.
+# 옛 VEIL. 체력과 지휘를 맡는다. 첫째 장과 둘째 장에서는 두건(FinalHead)과 정비 팔 둘(FinalHand)로 싸우고, 셋째 장은 FinalBare 가 이어받는다.
 #
 # 지휘는 차례표를 읽는 일이다. 차례표의 낱말은 이렇다.
-#   slam 한 손으로 내려친다. 머리 위가 막힌 바닥이면 대신 쓴다      pair 두 손이 잇달아 내려친다
-#   sweep 바닥을 쓴다. 요원이 바닥에 없으면 대신 내려친다           line 요원이 선 층에 실을 건다     twice 층을 바꿔 두 번 건다
-#   steam, gun, train, spark, weight 장치를 부린다. 둘을 함께 적으면 두 손이 하나씩 부린다
+#   slam 한 팔로 내려친다. 머리 위가 막힌 바닥이면 대신 쓴다      pair 두 팔이 잇달아 내려친다
+#   sweep 바닥을 쓴다. 요원이 바닥에 없으면 대신 내려친다           line 요원이 선 층에 케이블을 건다     twice 층을 바꿔 두 번 건다
+#   steam, gun, train, spark, weight 장치를 부린다. 둘을 함께 적으면 두 팔이 하나씩 부린다
 # 한 바퀴를 돌면 장치의 차례를 섞어 다시 돈다. 같은 장치가 잇달아 나오지 않는다.
 
 const BITE: int = 28                     # 빼앗긴 장치에 맞았을 때. 총알 열네 발의 몫이다
-const CUTS: Array[int] = [2, 3]          # 장마다 매듭을 끊는 데 드는 총알
+const CUTS: Array[int] = [2, 3]          # 장마다 플러그를 뽑는 데 드는 총알
 const PLANT: Array[float] = [1.05, 0.8]  # 장마다 손이 바닥을 짚고 있는 시간
 const MERCY: float = 0.9                 # 요원이 맞은 다음 새 일을 시작하지 않는 시간. 날아가는 동안 잇달아 맞지 않게 한다
 const PERCH: float = 0.9                 # 둘째 장에서 장치가 도는 동안 가운데 발판에 이만큼 머물면 남는 손이 내려친다
@@ -89,7 +89,7 @@ func bitten(h: FinalHand, w: FinalWork) -> void:
 	var at: Vector2 = h.palm()
 	Fx.explosion(stage.host, at, 84.0, Color(0.75, 0.95, 1.0))
 	Fx.shards(stage.host, at, Color(0.90, 0.90, 0.94), 1.7, FinalStage.FLOOR - at.y)
-	SfxPlayer.play_at("cover_break1", at, 2.0, 0.8, "boss_break")
+	SfxPlayer.play_at("hand_break", at, 0.0, 1.0, "boss_break")
 	stage.quake(12.0, 0.4)
 	stage.freeze(0.07, 0.4, 0.22)
 	hurt(BITE, at, true)
@@ -132,6 +132,13 @@ func _physics_process(delta: float) -> void:
 		_deal()
 	if _play(_cues[0]):
 		_cues.pop_front()
+
+# 다음에 부릴 장치. 배선 고리의 등이 미리 흐리게 켜진다.
+func next() -> Array:
+	for cue: Array in _cues:
+		if stage.work_of(str(cue[0])) != null:
+			return cue
+	return []
 
 # 다음 바퀴를 짠다. 장치 사이마다 손으로 치는 일을 둘씩 끼운다.
 func _deal() -> void:
@@ -240,7 +247,7 @@ func _follow_up(delta: float) -> void:
 func _rouse(delta: float) -> void:
 	var at: Vector2 = stage.feet()
 	var busy: bool = hands[0].work != null or hands[1].work != null
-	if FinalRun.chapter == 1 and busy and head.act == FinalHead.Act.HOVER and absf(at.x - 640.0) < 154.0 and absf(stage.under(at) - FinalStage.HIGH) < 2.0:
+	if FinalRun.chapter == 1 and busy and head.act == FinalHead.Act.HOVER and absf(at.x - 640.0) < 154.0 and absf(stage.under(at) - FinalDeck.AT.z) < 2.0:
 		_camp += delta
 	else:
 		_camp = maxf(0.0, _camp - delta * 2.0)

@@ -28,9 +28,10 @@ signal sfx_played(id: String)
 # 게임의 주사위를 굴린 다음에 묻는다. 소리를 갈아 끼워도 적의 움직임이 달라지지 않는다.
 var tap: Callable = Callable()
 
-# 밝은 방의 효과음을 새것으로 바꿔 듣는 자리(scripts/DaySound.gd). 주소의 ?sfx=new 나 EOY_SFX=new 로 켤 때만 채워지고, 비어 있으면 예전 소리가 그대로 난다.
+# 밝은 방의 효과음을 갈아 끼우는 자리(scripts/DaySound.gd). 주소의 ?sfx=old 나 EOY_SFX=old 로 끄면 비어 있고, 그때는 assets/sfx 의 예전 소리가 그대로 난다.
 # (id, 자막 이름)으로 부르면 [틀 소리, 더하는 dB, 곱하는 높이]를 돌려준다. 빈 배열이면 예전 소리를 튼다. tap 이 먼저 가져간 소리는 묻지 않는다.
 var swap: Callable = Callable()
+var _day: Node = null            # 그 자리를 맡은 DaySound. 예전 소리로 켜면 비어 있다
 
 # SFX별 dB 보정 · 어떤 효과음은 너무 크고 어떤 건 너무 작아서 mixing 균형용.
 # 사용자 피드백 기반(2026-05-09): jump/double_jump 너무 큼, step/land 거의 안 들림.
@@ -162,19 +163,27 @@ func _ready() -> void:
 		_players2d.append(p2)
 	for id in KNOWN_SFX:
 		_register_sfx(id)
-	if _new_asked():
-		add_child((load("res://scripts/DaySound.gd") as GDScript).new())
+	if not _old_asked():
+		_day = (load("res://scripts/DaySound.gd") as GDScript).new()
+		add_child(_day)
 
-func _new_asked() -> bool:
+# 예전 소리로 들으려는가
+func _old_asked() -> bool:
 	var raw: String = OS.get_environment("EOY_SFX")
 	if raw == "" and OS.has_feature("web"):
 		raw = str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('sfx') || ''", true))
-	return raw == "new"
+	return raw == "old"
 
-# [틀 소리, 더하는 dB, 곱하는 높이]. 새 효과음을 켜지 않았으면 받은 소리 그대로다.
-func _dressed(id: String, cue: String, stream: AudioStream) -> Array:
+# 한 싸움에서만 나는 소리의 묶음(DayCues.PACK 의 이름)을 미리 받는다. 싸움을 여는 쪽이 한 번 부른다.
+# 부르지 않아도 그 소리를 처음 낼 때 받기 시작하지만, 웹에서는 다 받을 때까지 예전 소리가 대신 난다.
+func bring(pack: String) -> void:
+	if _day != null:
+		_day.call("bring", pack)
+
+# [틀 소리, 더하는 dB, 곱하는 높이]. 갈아 끼울 것이 없으면 예전 소리(old)를 그대로 튼다.
+func _dressed(id: String, cue: String, old: Array) -> Array:
 	var got: Array = swap.call(id, cue) if swap.is_valid() else []
-	return [stream, 0.0, 1.0] if got.is_empty() else got
+	return old if got.is_empty() else got
 
 # 한 SFX의 모든 variant를 스캔해 등록. base(번호 없음) + 1~9 variant 시도.
 # 확장자는 mp3/ogg/wav 순으로 첫 매치 사용.
@@ -207,9 +216,10 @@ func _try_load_with_ext(name: String) -> AudioStream:
 # volume_offset_db: 호출 사이트에서 추가 보정. VOLUME_OFFSETS의 기본 보정에 더해짐.
 # cue: 다른 소리를 빌려 쓰는 자리에서 소리 자막이 알아볼 이름(Accessibility.CAPTION_MAP). 열차 예고가 "저격 조준"으로 뜨던 것을 막는다.
 func play(id: String, volume_offset_db: float = 0.0, pitch: float = 1.0, cue: String = "") -> void:
-	if not _streams.has(id):
+	var like: Array = DayCues.STAND.get(id, [id, 0.0, 1.0])      # 예전 소리 한 벌에는 없는 소리는 비슷한 예전 소리로 대신한다
+	if not _streams.has(like[0]):
 		return
-	var variants: Array = _streams[id]
+	var variants: Array = _streams[like[0]]
 	if variants.is_empty():
 		return
 	var stream: AudioStream = variants[(_dice.randi() if id in BY_PICTURE or cue in BY_PICTURE else randi()) % variants.size()]
@@ -220,9 +230,9 @@ func play(id: String, volume_offset_db: float = 0.0, pitch: float = 1.0, cue: St
 		return
 	var player: AudioStreamPlayer = _players[_next_idx]
 	_next_idx = (_next_idx + 1) % _players.size()
-	var one: Array = _dressed(id, cue, stream)
+	var one: Array = _dressed(id, cue, [stream, like[1], like[2]])
 	player.stream = one[0]
-	var preset_offset: float = float(VOLUME_OFFSETS.get(id, 0.0))
+	var preset_offset: float = float(VOLUME_OFFSETS.get(like[0], 0.0))
 	player.volume_db = _target_db() + preset_offset + volume_offset_db + float(one[1])
 	# 같은 소스 재활용 시 변형용(<1 = 낮고 느리게 · 2026-08-21 사용자 "낙석이 내 폭탄 소리").
 	# 풀 재사용이라 매 재생 무조건 대입(이전 재생의 피치가 남지 않게).
@@ -233,9 +243,10 @@ func play(id: String, volume_offset_db: float = 0.0, pitch: float = 1.0, cue: St
 # 위치 기반 재생. world_pos에 음원을 두고 Player.AudioListener2D 기준 거리 감쇠 + 좌우 팬.
 # 그 외 규약은 play()와 동일 · 미등록 id no-op, 볼륨 0이어도 자막 위해 play + emit.
 func play_at(id: String, world_pos: Vector2, volume_offset_db: float = 0.0, pitch: float = 1.0, cue: String = "") -> void:
-	if not _streams.has(id):
+	var like: Array = DayCues.STAND.get(id, [id, 0.0, 1.0])
+	if not _streams.has(like[0]):
 		return
-	var variants: Array = _streams[id]
+	var variants: Array = _streams[like[0]]
 	if variants.is_empty():
 		return
 	var stream: AudioStream = variants[(_dice.randi() if id in BY_PICTURE else randi()) % variants.size()]
@@ -246,10 +257,10 @@ func play_at(id: String, world_pos: Vector2, volume_offset_db: float = 0.0, pitc
 		return
 	var player: AudioStreamPlayer2D = _players2d[_next_idx2d]
 	_next_idx2d = (_next_idx2d + 1) % _players2d.size()
-	var one: Array = _dressed(id, cue, stream)
+	var one: Array = _dressed(id, cue, [stream, like[1], like[2]])
 	player.stream = one[0]
 	player.global_position = world_pos
-	var preset_offset: float = float(VOLUME_OFFSETS.get(id, 0.0))
+	var preset_offset: float = float(VOLUME_OFFSETS.get(like[0], 0.0))
 	player.volume_db = _target_db() + preset_offset + volume_offset_db + float(one[1])
 	player.pitch_scale = pitch * float(one[2])   # 풀 재사용 · 매 재생 무조건 대입
 	player.play()

@@ -148,7 +148,7 @@ func _check_hit() -> void:
 		_hit_done = true
 		if p.has_method("take_hit"):
 			p.call("take_hit", damage)
-			SfxPlayer.play_at("spike_hit", pos)
+			SfxPlayer.play_at("spike_hit", pos, 0.0, 1.0, "rock_hit")
 
 # 적 타격(2026-08-20) · 그림자 밑으로 유인해 잡는 전술. TrainHazard._check_enemy_hits와 동형:
 # 환경 처치는 env_killed 표식으로 XP·점수를 주지 않는다(해저드로 얻는 것은 안전이지 경험치가

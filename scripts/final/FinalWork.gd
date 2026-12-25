@@ -1,18 +1,18 @@
 class_name FinalWork
 extends Node2D
 
-# 보스가 실로 부리는 장치의 바탕. 장치 다섯(FinalSteam, FinalGun, FinalTrain, FinalSpark, FinalWeight)이 물려받는다.
-# 보스의 손이 실을 당기면 빛이 매듭으로 흐르고(PULSE), 장치가 움직이고(ACT), 잦아든다(EASE). 그동안 매듭이 열려 있다.
-# 매듭이 끊기면 VEIL 이 실을 이어받는다(TAKEN). 되찾으려고 뻗은 손이 장치를 쥐면 그 장치가 손을 친다(STRIKE).
+# 보스가 케이블로 부리는 장치의 바탕. 장치 다섯(FinalSteam, FinalGun, FinalTrain, FinalSpark, FinalWeight)이 물려받는다.
+# 정비 팔이 케이블을 잡아채면 빛이 장치로 흐르고(PULSE), 장치가 움직이고(ACT), 잦아든다(EASE). 그동안 꽂힌 플러그(FinalKnot)가 총알에 맞는다.
+# 플러그가 뽑히면 VEIL 이 장치를 이어받는다(TAKEN). 되찾으려고 뻗은 집게가 장치를 쥐면 그 장치가 집게를 친다(STRIKE).
 #
-# 층마다 장치가 하나다. 장치를 피해 간 층에서 곧장 쏘면 그 장치의 매듭이 맞는다.
+# 층마다 장치가 하나다. 장치를 피해 간 층에서 곧장 쏘면 그 장치의 플러그가 맞는다.
 #   증기  바닥의 기둥 사이, 벽의 밸브         열차  아래 발코니, 벽 앞의 신호함
 #   방전  위 발코니, 벽의 변압기             포탑  맨 위 발판, 벽의 포탑
 #   추    바닥, 내려온 추의 옆면
 
 enum S { REST, PULSE, ACT, EASE, TAKEN, STRIKE }
 
-const FLOW: float = 0.55                 # 당긴 손에서 매듭까지 빛이 흐르는 시간. 이때부터 매듭이 열린다
+const FLOW: float = 0.55                 # 잡아챈 집게에서 플러그까지 빛이 흐르는 시간. 이때부터 플러그가 맞는다
 const VIOLET: Color = Color(0.72, 0.42, 1.0)
 const CYAN: Color = Color(0.40, 0.88, 1.0)
 
@@ -20,8 +20,11 @@ var stage: FinalStage = null
 var side: int = -1                       # 이번에 부리는 쪽. -1 은 왼쪽, 1 은 오른쪽
 var st: int = S.REST
 var t: float = 0.0                       # 지금 하는 일에 들어선 뒤로 흐른 시간
-var hand: FinalHand = null               # 실을 쥔 손
-var knot: FinalKnot = null               # 실이 묶인 매듭
+var id: String = ""                      # FinalRing.ORDER 의 이름
+var hand: FinalHand = null               # 케이블을 쥔 팔
+var knot: FinalKnot = null               # 총알에 맞는 자리
+var wires: Array[FinalWire] = []         # 왼쪽과 오른쪽의 케이블. 셋째 장부터는 없다
+var wire: FinalWire = null               # 이번에 부리는 케이블
 var hits_to_cut: int = 2
 var lead: float = 1.2                    # 당긴 뒤 장치가 움직이기까지
 var span: float = 1.8                    # 움직이는 시간
@@ -37,6 +40,10 @@ func build() -> void:
 
 func knot_of(_which: int) -> FinalKnot:
 	return null
+
+# 플러그가 꽂히는 쇠고리의 자리.
+func ring_of(which: int) -> Vector2:
+	return knot_of(which).position
 
 # 손이 당겼다.
 func on_pull() -> void:
@@ -84,14 +91,40 @@ func fire_at(_at: Vector2) -> bool:
 
 # ─── 차례 ───
 
+# 총알에 맞는 자리가 지금 화면에 보이는 가운데. 오르내리는 추는 두 틱 사이를 이어 그려지므로 따로 센다.
+func seen_at() -> Vector2:
+	return knot.global_position
+
 func setup(s: FinalStage) -> void:
 	stage = s
 	build()
+	if stage.ring == null:
+		return
+	for which: int in [-1, 1]:
+		var w: FinalWire = FinalWire.of(s, FinalRing.ORDER.find(id), which, ring_of(which))
+		s.host.add_child(w)
+		wires.append(w)
+
+# 구운 방에 들어 있는 부품 하나를 꺼내 이 장치의 밑에 놓는다. 구운 그림을 쓰지 않으면 null 이고, 그때는 _draw 가 네모로 그린다.
+func bit(who: String, at: Vector2, z: int) -> Node2D:
+	return part_of(self, who, at, z)
+
+static func part_of(under: Node, who: String, at: Vector2, z: int) -> Node2D:
+	var n: Node2D = BakedRoom.live.loose(who) if BakedRoom.live != null else null
+	if n != null:
+		n.position = at
+		n.z_index = z
+		under.add_child(n)
+	return n
+
+# 장치를 VEIL 이 쥐고 있는가.
+func taken() -> bool:
+	return st in [S.TAKEN, S.STRIKE]
 
 func busy() -> bool:
 	return st != S.REST
 
-# 매듭에 실의 빛이 닿은 정도(0~1). 실을 그리는 쪽이 읽는다.
+# 케이블의 빛이 장치에 닿은 정도(0~1). 케이블을 그리는 쪽이 읽는다.
 func flow() -> float:
 	match st:
 		S.PULSE:
@@ -110,6 +143,9 @@ func pull(h: FinalHand, which: int, hits: int) -> void:
 	t = 0.0
 	knot = knot_of(which)
 	_bitten = false
+	if not wires.is_empty():
+		wire = wires[0 if which < 0 else 1]
+		wire.grab(h)
 	on_pull()
 
 func _physics_process(delta: float) -> void:
@@ -119,13 +155,16 @@ func _physics_process(delta: float) -> void:
 		settle(delta)
 		return
 	t += delta
+	if wire != null and not taken():
+		wire.light = flow()
 	match st:
 		S.PULSE:
 			if t >= FLOW and not knot.open:
 				knot.tie(hits_to_cut)
 				if not knot.cut.is_connected(_on_cut):
 					knot.cut.connect(_on_cut)
-				SfxPlayer.play_at("light_clunk", knot.global_position, -4.0, 1.5)
+					knot.jolted.connect(_on_jolt)
+				SfxPlayer.play_at("letter_pluck", knot.global_position, 4.0, 1.0)
 			warn(clampf(t / lead, 0.0, 1.0), delta)
 			if t >= lead:
 				st = S.ACT
@@ -160,15 +199,23 @@ func _physics_process(delta: float) -> void:
 func ready_to_bite() -> bool:
 	return true
 
+func _on_jolt() -> void:
+	if wire != null:
+		wire.jolt()
+	Fx.spark_shower(stage.host, ring_of(side), 0.8, VIOLET)
+
 func _on_cut() -> void:
 	if not (st in [S.PULSE, S.ACT, S.EASE]):
 		return
 	halt()
 	st = S.TAKEN
 	t = 0.0
+	if wire != null:
+		wire.cut(signf(ring_of(side).x - stage.feet().x))
+		wire = null
 	stage.on_cut(self)
 
-# 보스가 실을 놓았다. 장치는 하던 일을 마치고 쉰다.
+# 보스가 케이블을 놓았다. 장치는 하던 일을 마치고 쉰다.
 func _let_go() -> void:
 	knot.loose()
 	if hand != null:
@@ -179,6 +226,10 @@ func _rest() -> void:
 	st = S.REST
 	t = 0.0
 	hand = null
+	if wire != null:
+		wire.light = 0.0
+		wire.let_go()
+		wire = null
 
 # 장이 바뀌거나 보스가 쓰러져 싸움이 멎었다.
 func drop() -> void:

@@ -32,9 +32,13 @@ var kick: float = 0.0                    # 쏜 반동(0~1)
 var _shot: int = 0
 var _foe: Enemy = null
 var _light: Node2D = null
+var _tube: MeshInstance2D = null         # 구운 총열과 총몸. 없으면 네모와 원으로 그린다
+var _body: MeshInstance2D = null
+var _eye: int = -1                       # 눈의 빛. 0 꺼짐, 1 보라, 2 하늘색
 
 # at 은 총이 도는 축, plug 은 접속함의 자리, feed 는 시설 쪽에서 기둥 꼭대기까지 오는 케이블의 점들이다.
-static func of(s: CutStage, at: Vector2, plug: Vector2, feed: Array, look: float) -> CutGun:
+# rods 는 케이블을 천장에 매단 자리의 x 다. 케이블 받침이 방의 그림에 들어 있으면 비워 둔다.
+static func of(s: CutStage, at: Vector2, plug: Vector2, feed: Array, look: float, rods: Array = []) -> CutGun:
 	var g := CutGun.new()
 	g.stage = s
 	g.position = at
@@ -45,6 +49,7 @@ static func of(s: CutStage, at: Vector2, plug: Vector2, feed: Array, look: float
 	pts.append(plug + Vector2(0.0, -CutBox.SIZE.y * 0.5))
 	g.cable = CutCable.of(pts, pts.size() - 2)
 	g.cable.z_index = -2
+	g.cable.rods = rods
 	s.host.add_child(g.cable)
 	g.box = CutBox.of(plug)
 	s.host.add_child(g.box)
@@ -74,7 +79,26 @@ func sleep() -> void:
 	_go(S.LIMP)
 
 func _ready() -> void:
+	if BakedDevice.here(CutBox.PAGE):
+		var b := BakedDevice.new()
+		var low: float = box.home.y - global_position.y - CutPole.KEEP if box != null else 0.0
+		CutPole.post(b, low if low > 0.0 else 24.0, CutPole.ROOF - global_position.y - (0.0 if box != null else 6.0))      # 하역장 안쪽 통로의 천장은 6 높다
+		b.part("gun_base").commit(self, 0, "Post")
+		_tube = BakedDevice.new().part("gun_tube").commit(self, 0, "Tube")
+		_body = BakedDevice.blank(self, 0, "Body")
 	_light = Fx.canvas(self, _draw_light, 5)
+
+# 총몸과 총열을 지금 겨눈 쪽으로 돌린다. 쏜 순간에는 총열만 뒤로 물러난다.
+func _aim_art() -> void:
+	var dir: Vector2 = Vector2.from_angle(lean)
+	_tube.rotation = lean
+	_tube.position = dir * (-7.0 * kick)
+	_body.rotation = lean
+	_body.position = dir * (-1.6 * kick)
+	var lit: int = 0 if st == S.LIMP else (2 if ours else 1)
+	if lit != _eye:
+		_eye = lit
+		BakedDevice.new().part("gun_body", Vector2.ZERO, {"own": [Color(0.05, 0.05, 0.06), CutCable.VIOLET, CutCable.CYAN][lit]}).into(_body)
 
 func muzzle() -> Vector2:
 	return global_position + Vector2.from_angle(lean) * LONG
@@ -180,10 +204,15 @@ func _on_cut() -> void:
 	stage.on_taken(self)
 
 func _process(_delta: float) -> void:
-	queue_redraw()
+	if _tube != null:
+		_aim_art()
+	else:
+		queue_redraw()
 	_light.queue_redraw()
 
 func _draw() -> void:
+	if _tube != null:
+		return
 	var top: float = -global_position.y - 120.0
 	draw_rect(Rect2(-5.0, top, 10.0, -top), Color(0.13, 0.14, 0.165))
 	draw_rect(Rect2(-5.0, top, 2.0, -top), Color(0.30, 0.32, 0.37))

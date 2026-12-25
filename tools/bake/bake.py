@@ -54,6 +54,7 @@ BAKE_ARGS = ["--path", str(ROOT), "--audio-driver", "Dummy", "--rendering-method
 EYE_D = 1300.0                 # 눈이 게임 면에서 떨어진 거리. Kit.gd 와 게임 셰이더의 값과 같아야 한다
 EYE_UP = 190.0                 # 눈이 화면 가운데보다 높은 만큼
 SCREEN = (1280.0, 720.0)       # 배율이 1일 때 한 화면에 드는 넓이. 싸움터처럼 화면을 넓게 잡으면 이것을 배율로 나눈 만큼 든다
+CAMS = "640,440;970,440;1300,440;1630,440;1960,440"      # 낮은 가로 방을 정답과 견줄 때 보는 자리
 BEHIND = 0.2                   # 이보다 시차가 크면(z -325 너머) 방 뒤로 트인 데의 풍경으로 본다. 틈을 찾을 때 쓴다. MapShots.gd 의 값과 같아야 한다
 
 
@@ -1306,8 +1307,17 @@ def compose(order: list[Piece], cam: tuple, z: float, depth: bool = False, lit: 
 
 
 def cams_of(text: str, d: Path) -> list[tuple[float, float, float]]:
-    """명령에 적은 자리들. "x,y" 나 "x,y,배율"을 ; 로 잇는다. 배율을 적지 않으면 방의 평소 배율이다."""
+    """명령에 적은 자리들. "x,y" 나 "x,y,배율"을 ; 로 잇는다. 배율을 적지 않으면 방의 평소 배율이다.
+    아무것도 적지 않으면 낮은 가로 방은 CAMS 의 다섯 자리를, 싸움터와 위아래로 다니는 방은 카메라가 다니는 데에서 고르게 다섯 자리를 본다.
+    바닥의 높이나 방의 너비가 달라 카메라가 CAMS 의 자리에 갈 수 없는 낮은 방은, 요원이 바닥에 섰을 때의 높이에서 방의 처음부터 끝까지를 다섯으로 나눈다."""
     plan = json.loads((d / "plan.json").read_text(encoding="utf-8")) if (d / "plan.json").exists() else {"view": [0.0] * 4}
+    if not text and "seats" in plan:
+        spots = grid_cams(plan)
+        return [spots[int(i)] for i in np.unique(np.linspace(0, len(spots) - 1, 5).round())]
+    x0, x1, _, y1 = plan["view"][:4]
+    if not text and x1 > x0 and (x1 < 1960.0 or abs(y1 - 440.0) > 1.0):
+        return [(float(x), float(y1), float(seats_of(plan)[0][4])) for x in np.linspace(x0, x1, 5)]
+    text = text or CAMS
     return [(*(float(v) for v in c.split(",")), float(seats_of(plan)[0][4]))[:3] for c in text.split(";") if c]
 
 
@@ -1501,7 +1511,7 @@ def edges(d: Path, parts: list[Part], plan: dict, cams: list[tuple], game: list[
                 if like > 0.6:
                     got.append(s / z * cam[2] * 1.5)
             if len(got) >= 2:
-                out.append((name, cam, float(np.median(got)), float(np.max(np.abs(got))), len(got)))
+                out.append((name, cam, float(np.median(got)), float(np.max(np.abs(got))), len(got), ze))
     return out
 
 
@@ -1534,7 +1544,7 @@ def film(room: str, cams: list[tuple], out: Path, more: list[str]) -> list[Path]
     """싸 둔 그림을 단 게임을 카메라 자리마다 찍는다. 구운 원본과 견주는 데 쓰므로 배경은 가라앉히지 않고, 도전 방은 입구의 막을 걷고 찍는다."""
     shutil.rmtree(out, ignore_errors=True)
     name, n = room.rsplit("_", 1)
-    only = f"route_{name}:{n}@" + "+".join(f"{x:.2f}:{y:.2f}" + (f":{zoom:.4f}" if zoom != 1.0 else "") for x, y, zoom in cams)
+    only = f"route_{name}:{n}@" + "+".join(f"{x:.2f}:{y:.2f}:{zoom:.4f}" for x, y, zoom in cams)      # 배율을 적지 않으면 어두운 방은 게임이 당겨 둔 배율로 찍힌다
     subprocess.run([sys.executable, str(HERE.parent / "map_shots.py"), "run", str(out), "--only", only, "--no-hud", "--size", "1920x1080", "--shards", "1", *more],
                    env={"EOY_CALM": "0", "SHOT_RUN": "lit", **os.environ, "EOY_TEX": "1"}, check=True, stdout=subprocess.DEVNULL)
     shots = sorted(out.glob("*.png"), key=lambda p: int(p.stem.rsplit("_", 1)[1]))
@@ -1564,7 +1574,7 @@ def cmd_match(a: argparse.Namespace) -> int:
                 good = good and (t <= 2.0).mean() > 0.98
         s = np.abs([r[2] for r in rows]) if rows else np.zeros(1)
         for r in sorted(rows, key=lambda r: -abs(r[2]))[:a.top]:
-            print(f"  {r[0]:14s} 카메라 {r[1][0]:.0f},{r[1][1]:.0f}  {r[2]:+.2f}px (잰 데 {r[4]}곳)")
+            print(f"  {r[0]:14s} 카메라 {r[1][0]:.0f},{r[1][1]:.0f}  {r[2]:+.2f}px (잰 데 {r[4]}곳, z {r[5]:.0f})")
         print(f"[match] 모서리 {len(set(r[0] for r in rows))}줄을 카메라 {len(cams)}자리에서 {len(rows)}번 쟀다. 정답과의 차이(1920 폭 기준)는 "
               f"가운데값 {np.median(s):.2f}px, 95 % 가 {np.percentile(s, 95):.2f}px 안, 가장 큰 것 {s.max():.2f}px, 2px 안에 든 것 {(s <= 2.0).mean() * 100:.1f} %")
         if away:
@@ -1595,13 +1605,16 @@ def cmd_seams(a: argparse.Namespace) -> int:
             open_ |= (raw[..., 3] < 0.5).astype(np.uint8)          # 가는 것은 옆면을 굽지 않는다
             open_ = cv2.resize(open_, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_NEAREST) > 0
             found = (through & ~open_).astype(np.uint8)
-            n, _, box, _ = cv2.connectedComponentsWithStats(found, connectivity=8)
-            for b in sorted(box[1:], key=lambda b: -b[4]):
+            true = cv2.resize(raw[..., 0], (im.shape[1], im.shape[0]), interpolation=cv2.INTER_NEAREST)
+            n, who, box, _ = cv2.connectedComponentsWithStats(found, connectivity=8)
+            for j in sorted(range(1, n), key=lambda j: -box[j][4]):
+                b = box[j]
                 if b[4] < 40:                                      # 그림을 겹쳐 놓은 가장자리에 남는 한두 줄은 눈에 띄지 않는다
                     continue
                 bad += 1
                 if bad <= a.top:
-                    print(f"  카메라 {cam[0]:.0f},{cam[1]:.0f}  화면 {b[0]},{b[1]} 에서 {b[2]}x{b[3]}, 넓이 {b[4]}")
+                    deep = float(np.median(true[who == j]))        # 그 자리에 있어야 할 것의 깊이. 어느 덩어리의 틈인지 찾을 때 본다
+                    print(f"  카메라 {cam[0]:.0f},{cam[1]:.0f}  화면 {b[0]},{b[1]} 에서 {b[2]}x{b[3]}, 넓이 {b[4]}, z {EYE_D - EYE_D / (1.0 - deep):.0f}")
             if a.out and n > 1:
                 save(Path(a.out) / f"seam_{cam[0]:.0f}_{cam[1]:.0f}.png", np.where(cv2.dilate(found, np.ones((9, 9), np.uint8))[..., None] > 0, im / 255.0, im / 1020.0))
     print(f"[seams] 카메라 {len(cams)}자리에서 뒤가 비치는 틈 {bad}곳")
@@ -1679,7 +1692,7 @@ def seen_cells(order: list[Piece], plan: dict) -> list[np.ndarray | None]:
         else:
             grid.append(np.zeros((h, w), bool))
             if not p.add:
-                k = int(np.ceil(CELL * p.scale * 1.5)) | 1
+                k = int(np.ceil(CELL * p.scale * 3.0)) | 1        # 화면의 칸과 그림의 칸은 한 칸까지 어긋나므로 가장자리에서 한 칸 반을 뺀다
                 low = cv2.erode(p.rgba[..., 3], np.ones((k, k), np.uint8), borderType=cv2.BORDER_CONSTANT, borderValue=0.0)
                 yy = np.clip(((np.arange(h) + 0.5) * CELL * p.scale).astype(int), 0, p.h - 1)
                 xx = np.clip(((np.arange(w) + 0.5) * CELL * p.scale).astype(int), 0, p.w - 1)
@@ -1965,7 +1978,6 @@ def cmd_pack(a: argparse.Namespace) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
-    cams = "640,440;970,440;1300,440;1630,440;1960,440"
     s = sp.add_parser("shoot")
     s.add_argument("room")
     s.add_argument("--only", help="구울 그림. 이름, 자리(zone), 움직이는 것의 이름을 쉼표로 잇는다. 끝에 * 를 붙이면 그렇게 시작하는 것 모두")
@@ -2008,7 +2020,7 @@ def main() -> int:
         q.add_argument("--spp", type=float, default=1.0, help="표본 수 배수")
         q.add_argument("--timeout", type=int, default=600)
     for q in (v, t, c, m):
-        q.add_argument("--cam", default=cams if q is not c else "", help="카메라 가운데 x,y. 세미콜론으로 여러 자리")
+        q.add_argument("--cam", default="", help="카메라 가운데 x,y. 세미콜론으로 여러 자리. 적지 않으면 방의 갈래에 맞춰 다섯 자리를 고른다")
     a = ap.parse_args()
     return a.fn(a)
 

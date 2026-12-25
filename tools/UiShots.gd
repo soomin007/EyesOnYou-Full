@@ -36,11 +36,13 @@ const JOBS: Array = [
 ]
 # 이름을 콕 짚어 부를 때만 찍는 것. style_* 는 그림체를 재는 사진(tools/style_check.py), intro_sentinel 은 보스가 깨어나는 장면 열두 장,
 # turn_* 는 옛 VEIL 과 지금의 VEIL 이 고개를 끝에서 끝까지 돌리는 것을 늘어놓은 것이다.
-const ASKED_JOBS: Array[String] = ["style_family", "style_small", "style_old_veil", "intro_sentinel", "turn_old_veil", "turn_faces"]
+# film_sentinel_near 는 요원이 보스의 몸에 닿아 있는 네 때(떠 있을 때, 김을 뿜을 때, 내리찍고 선 때, 바닥에서 터지기 전)를 석 장씩 찍는다.
+const ASKED_JOBS: Array[String] = ["style_family", "style_small", "style_old_veil", "intro_sentinel", "turn_old_veil", "turn_faces", "film_sentinel_near"]
 
 var _out: String = "user://ui_shots"
 var _out_of_page: Array = []      # 화면 밖으로 나간 판. [나간 거리, 자리]
 var _saved: int = 0
+var _watch: Node = null           # FLASH_WATCH=1 이면 한두 장만 다르게 나오는 장면을 찾는다(tools/FlashWatch.gd)
 
 func _ready() -> void:
 	GameState.persist_blocked = true   # 하니스 의무 플래그(실사용자 저장 보호)
@@ -74,8 +76,12 @@ func _run() -> void:
 	for id in JOBS:
 		if only.size() == 0 or only.has(str(id)):
 			picked.append(id)
+	if OS.get_environment("FLASH_WATCH") == "1":
+		_watch = (load("res://tools/FlashWatch.gd") as GDScript).call("attach", self, _out)
 	for i in picked.size():
 		if i % sn == si:
+			if _watch != null:
+				_watch.call("cut", str(picked[i]))
 			await _job(str(picked[i]))
 	print("[SHOTS] DONE saved=", _saved)
 	get_tree().quit()
@@ -385,11 +391,23 @@ func _clean(n: Node) -> void:
 	GameState.restrict_combat_input = false
 	await get_tree().process_frame
 	await get_tree().process_frame
+	if _watch != null:
+		_watch.call("cut", str(_watch.get("tag")))
 
 func _scene(path: String) -> Node:
 	var n: Node = (load(path) as PackedScene).instantiate()
 	add_child(n)
+	if _watch != null:
+		_hold(n)
 	return n
+
+# 게임에서 화면이 바뀌면 새 화면은 _process 가 한 번도 돌기 전에 먼저 그려진다. 그 첫 장면까지 보려고, 그려질 때까지 세워 둔다.
+func _hold(n: Node) -> void:
+	var was: Node.ProcessMode = n.process_mode
+	n.process_mode = Node.PROCESS_MODE_DISABLED
+	await RenderingServer.frame_post_draw
+	if is_instance_valid(n):
+		n.process_mode = was
 
 # 이어하기와 기록 재진입이 열린 상태를 만든다. 저장 파일을 직접 쓰므로 촬영 도구가 나눠 준 폴더에서만 한다.
 func _fake_saves(run: bool, acts: Array) -> void:
@@ -797,6 +815,12 @@ func _rig_of(e: Node) -> Node2D:
 
 func _style_pair(name_: String, who: Node2D, look: Vector2) -> void:
 	var cam := _zoom_cam(look, 1.0)
+	# 바닥에 누운 그림자는 물건의 겉면이 아니다. 따로 그리는 원은 감추고, 구운 바닥이 그리는 것은 몸 없는 윤곽으로 표시해 뺀다(BakedRoom._cast).
+	for n in get_tree().root.find_children("*", "", true, false):
+		if n is GroundShadow:
+			(n as GroundShadow).visible = false
+	for n in [who, who.get_parent()]:
+		(n as Node).set_meta("forged", true)
 	get_tree().paused = true
 	await _frames(3)
 	await _save("style_%s_a" % name_)
@@ -2152,6 +2176,48 @@ func _job(id: String) -> void:
 						b.set("stall_t", 0.0)
 						b.call("_transition_to", 3)])
 			await _film(id, rows, 4, Vector2i(320, 236), 1.0)
+			await _clean(s)
+		"film_sentinel_near":
+			var s := _stage("route_lab", 8)
+			await _frames(30)
+			_protect()
+			_hide_layers(s)
+			var sd: Node = s.get("sentinel_director")
+			sd.set("_boss_intro_skip", true)
+			var b: Node2D = sd.get("boss") as Node2D
+			b.set("intro_hold", false)
+			var p := _player()
+			var pose := func(at: Vector2, body: Vector2) -> void:
+				p.global_position = at
+				p.set("velocity", Vector2.ZERO)
+				b.global_position = body
+				b.set("touch_cd", 100.0)
+				b.set("bomb_cd", 100.0)
+			var rows: Array = [
+				[b, 3, 34, func(f: int) -> void:
+					if f == 0:
+						pose.call(Vector2(1130.0, 510.0), Vector2(1060.0, 500.0))],
+				[b, 3, 30, func(f: int) -> void:
+					if f == 0:
+						pose.call(Vector2(1080.0, 510.0), Vector2(1110.0, 500.0))
+						b.call("_begin_purge")],
+				[b, 3, 16, func(f: int) -> void:
+					if f == 0:
+						b.call("_end_purge")
+						pose.call(Vector2(1330.0, 940.0), Vector2(1290.0, 700.0))
+						b.call("_begin_lunge")
+						b.set("_lunge_target", Vector2(1290.0, 948.0))
+						b.set("_sweep_t", 0.0)
+					if f == 14:
+						Input.action_press("move_left")
+					if f == 40:
+						Input.action_release("move_left")],
+				[b, 3, 30, func(f: int) -> void:
+					if f == 0:
+						b.call("_cancel_sweep")
+						pose.call(Vector2(1000.0, 1215.0), Vector2(1080.0, 1150.0))
+						b.call("_arm_self_destruct")]]
+			await _film(id, rows, 3, Vector2i(500, 330), 1.0)
 			await _clean(s)
 		"film_false_veil":
 			# 1장(그림, 예고, 실체), 2장(자리 옮김, 도망 자리, 벽이 찢긴 뒤), 3장(자리 옮김, 결투), 눈을 감는 마지막 순서다.

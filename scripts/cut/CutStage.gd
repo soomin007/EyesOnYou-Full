@@ -1,8 +1,8 @@
 class_name CutStage
 extends TrialHall
 
-# 끊고 잇기 시험판의 방. 규칙은 하나다. 시설의 설비는 옛 VEIL 이 케이블로 움직인다. 요원이 접속함을 쏘아 끊으면
-# VEIL 이 이어받고, 그 설비는 방이 끝날 때까지 우리 편이 되어 적을 친다(docs/design/new_spine.md 3절).
+# 끊고 잇기 시험판의 방. 규칙은 하나다. 시설의 장치는 옛 VEIL 이 케이블로 움직인다. 요원이 접속함을 쏘아 끊으면
+# VEIL 이 이어받고, 그 장치는 방이 끝날 때까지 우리 편이 되어 적을 친다(docs/design/new_spine.md 3절).
 # 여기에는 두 방에 함께 쓰는 것만 둔다. 방마다 다른 것은 CutHall 과 CutLine 에 있다.
 
 static var live: CutStage = null
@@ -20,11 +20,11 @@ func furnish() -> void:
 func run(_delta: float) -> void:
 	pass
 
-# 지금은 설비가 요원을 건드리지 않는가. 장면이 흐르는 동안이다.
+# 지금은 장치가 요원을 건드리지 않는가. 장면이 흐르는 동안이다.
 func quiet() -> bool:
 	return falling or host.goal_reached
 
-# 설비를 이어받았다. what 은 CutGun 이나 CutTrain 이다.
+# 장치를 이어받았다. what 은 CutGun 이나 CutTrain 이다.
 func on_taken(_what: Node2D) -> void:
 	pass
 
@@ -114,7 +114,7 @@ func tick(delta: float) -> void:
 		run(delta)
 
 # 적을 세운다. 시험판에는 경험치가 없다. 주우면 스킬을 고르는 창이 떠서 싸움이 끊긴다.
-# 쓰러지며 회복 조각을 남기는 것은 본편과 같다. 옛 VEIL 의 설비에 쓰러진 적은 남기지 않는다.
+# 쓰러지며 회복 조각을 남기는 것은 본편과 같다. 옛 VEIL 의 장치에 쓰러진 적은 남기지 않는다.
 func put(kind: String, at: Vector2, traits: Dictionary = {}) -> Enemy:
 	var e := host.waves._spawn_enemy(int(StageWaves.KIND_IDS[kind]), at, -1, -1, false, true, traits) as Enemy
 	e.killed.connect(func(where: Vector2) -> void:
@@ -160,7 +160,7 @@ func reach(at: Vector2) -> void:
 	FxLight.flash(at, CutCable.CYAN, 2.6, 380.0, 0.5, 70.0, 5.0)
 	Fx.shockwave(host, at, 90.0, CutCable.CYAN)
 
-# 설비가 적 하나를 친다. 옛 VEIL 이 움직인 설비에 쓰러진 적은 요원의 몫이 아니다.
+# 장치가 적 하나를 친다. 옛 VEIL 이 움직인 장치에 쓰러진 적은 요원의 몫이 아니다.
 static func strike(e: Enemy, n: int, dir: int, ours: bool) -> void:
 	if e.dead:
 		return

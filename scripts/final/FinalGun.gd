@@ -3,7 +3,7 @@ extends FinalWork
 
 # 포탑. 방의 위 구석에서 요원을 겨누고 세 번 잇달아 갈긴다. 막 3 제어 회랑에서 배운 것이다.
 # 총구가 수평보다 위로는 거의 들리지 않아서 맨 위 발판은 겨누지 못한다. 거기 올라서면 포탑의 몸통이 총구 앞에 있다.
-# 총알은 발판을 뚫지 못한다. 가운데 발판과 발코니 밑은 가려져 있어 숨을 수 있지만, 거기서는 매듭이 보이지 않는다.
+# 총알은 발판을 뚫지 못한다. 가운데 발판과 발코니 밑은 가려져 있어 숨을 수 있지만, 거기서는 포탑을 쏠 수 없다.
 
 const SEAT: Vector2 = Vector2(60.0, FinalStage.TOP - FinalStage.GUN)
 const AIM: float = 0.62                  # 한 번 겨누는 시간
@@ -14,6 +14,7 @@ const EVERY: float = 0.08
 const FAST: float = 540.0
 const LEAST: float = 0.21                # 내려다보는 가장 작은 각(라디안). 12도
 const MOST: float = 1.40
+const LONG: float = 46.0                 # 축에서 총구까지
 
 var lean: Array[float] = [0.35, 0.35]    # 포탑마다 수평에서 숙인 각. 음수면 위를 본다
 var line_k: float = 0.0                  # 겨눔 줄의 세기(0~1)
@@ -23,6 +24,10 @@ var _shot: int = 0
 var _face_t: float = 0.0                 # VEIL 이 보스의 얼굴에 갈기는 남은 시간
 var _face_at: Vector2 = Vector2.ZERO
 var _face_side: int = -1
+var _tube: Array[Node2D] = []            # 구운 그림. 총열과 몸통
+var _case: Array[Node2D] = []
+var _kick: Array[float] = [0.0, 0.0]     # 쏠 때 총열이 물러난 정도(0~1)
+var _light: Node2D = null
 
 func build() -> void:
 	lead = 1.05
@@ -35,6 +40,12 @@ func build() -> void:
 		k.position = SEAT if s < 0.0 else Vector2(1280.0 - SEAT.x, SEAT.y)
 		add_child(k)
 		_seats.append(k)
+		var end: String = "_l" if s < 0.0 else "_r"
+		var tube: Node2D = bit("gun_barrel" + end, k.position, -5)
+		if tube != null:
+			_tube.append(tube)
+			_case.append(bit("gun_body" + end, k.position, -5))
+	_light = Fx.canvas(self, _paint, 3)
 
 func knot_of(which: int) -> FinalKnot:
 	return _seats[0 if which < 0 else 1]
@@ -45,7 +56,7 @@ func _i() -> int:
 # 총구의 자리와 방향.
 func barrel(i: int) -> Array[Vector2]:
 	var dir := Vector2(cos(lean[i]) * (1.0 if i == 0 else -1.0), sin(lean[i]))
-	return [_seats[i].position + dir * 36.0, dir]
+	return [_seats[i].position + dir * LONG, dir]
 
 func _want(at: Vector2) -> float:
 	var d: Vector2 = at - _seats[_i()].position
@@ -80,10 +91,11 @@ func _reach(from: Vector2, dir: Vector2) -> Vector2:
 
 func _shoot(i: int, mine: bool) -> void:
 	var b: Array[Vector2] = barrel(i)
+	_kick[i] = 1.0
 	SfxPlayer.play_at("enemy_patrol_fire", b[0], 0.0, 1.0, "turret_fire")
+	Fx.muzzle(stage.host, b[0], b[1], CYAN if mine else Fx.ENEMY_SHOT, 1.2 if mine else 1.0)
 	if mine:
 		Fx.tracer(stage.host, b[0], _face_at + Vector2(float(_shot % 5) * 11.0 - 22.0, float(_shot % 3) * 12.0 - 12.0), CYAN)
-		Fx.muzzle(stage.host, b[0], b[1], CYAN, 1.2)
 		return
 	var e := EnemyBullet.new()
 	e.velocity = b[1] * FAST
@@ -132,13 +144,31 @@ func _process(delta: float) -> void:
 		if int(_face_t / 0.055) != was:
 			_shot += 1
 			_shoot(i, true)
-	queue_redraw()
+	for i in _tube.size():
+		_kick[i] = maxf(0.0, _kick[i] - delta * 14.0)
+		var turn: float = lean[i] * (1.0 if i == 0 else -1.0)
+		_case[i].rotation = turn
+		_tube[i].rotation = turn
+		_tube[i].position = _seats[i].position - barrel(i)[1] * 5.0 * _kick[i]
+	_light.queue_redraw()
+	if _tube.is_empty():
+		queue_redraw()
+
+# 겨눔 줄. 총구가 멈추면 굵고 밝아진다.
+func _paint(ci: Node2D) -> void:
+	if line_k <= 0.0 or st != S.ACT:
+		return
+	var b: Array[Vector2] = barrel(_i())
+	var to: Vector2 = _reach(b[0], b[1])
+	var k: float = 0.95 if locked else 0.45
+	Fx.thread(ci, b[0], to, 9.0 if locked else 5.0, Color(1.0, 0.24, 0.20, k), 1.6 if locked else 0.6)
+	Fx.shape(ci, FxRecipes.K_GLOW, to, Vector2(20.0, 20.0) * (1.4 if locked else 1.0), Color(1.0, 0.30, 0.24, k))
+	Fx.shape(ci, FxRecipes.K_CORE, b[0], Vector2(5.0, 5.0), Color(1.0, 0.36, 0.28, k))
 
 func _draw() -> void:
+	if not _tube.is_empty():
+		return
 	for i in 2:
 		var b: Array[Vector2] = barrel(i)
 		draw_circle(_seats[i].position, 21.0, Color(0.30, 0.33, 0.39))
 		draw_line(_seats[i].position, b[0], Color(0.46, 0.50, 0.58), 11.0)
-	if line_k > 0.0 and st == S.ACT:
-		var b: Array[Vector2] = barrel(_i())
-		draw_line(b[0], _reach(b[0], b[1]), Color(1.0, 0.35, 0.35, 0.75 if locked else 0.35), 2.5 if locked else 1.2)

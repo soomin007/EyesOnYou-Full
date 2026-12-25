@@ -2,29 +2,39 @@ class_name FinalWeight
 extends FinalWork
 
 # 매단 디딤판 둘. 천장의 권양기에서 쇠줄로 내려온 쇳덩이 추라서, 요원은 평소에 그 위를 딛고 다닌다. 막 1 하역장에서 배운 것이다.
-# 보스가 실을 당기면 추가 높이 들렸다가 바닥을 찍는다. 찍은 자리에서 충격이 바닥을 타고 양쪽으로 퍼지므로 뛰어넘는다.
-# 매듭은 추 자신이다. 바닥에 내려와 있는 동안 바닥에서 곧장 쏘면 옆면에 맞는다.
+# 보스가 케이블을 당기면 추가 높이 들렸다가 바닥을 찍는다. 찍은 자리에서 충격이 바닥을 타고 양쪽으로 퍼지므로 뛰어넘는다.
+# 총알에 맞는 자리는 추의 몸 전체다. 바닥에 내려와 있는 동안 바닥에서 곧장 쏘면 옆면에 맞는다.
 
 const XS: Array[float] = [440.0, 840.0]
 const BODY: Vector2 = Vector2(76.0, 52.0)
 const HANG: float = FinalStage.STEP      # 평소의 윗면
 const HIGH_AT: float = 250.0             # 들렸을 때의 윗면
 const LOW_AT: float = FinalStage.FLOOR - 52.0
-const LIFT: float = 0.5                  # 실이 당겨지고 추가 들리기 시작하기까지
+const LIFT: float = 0.5                  # 케이블이 당겨지고 추가 들리기 시작하기까지
 const HOLD: float = 0.22
 const FALL: float = 0.20
 const STAY: float = 1.15
 const WAVE: float = 560.0                # 바닥을 타고 퍼지는 충격의 빠르기
 const WAVE_FAR: float = 400.0
 const WAVE_TALL: float = 26.0
+const RINGS: Array[float] = [485.0, 795.0]      # 케이블이 꽂히는 안쪽 옆구리의 쇠고리
+const WINCH: float = 24.0                # 쇠줄이 내려오는 도르래의 높이
+const SHEAVES: Array[float] = [418.0, 862.0]
+const CHIPS: Array[Vector2] = [Vector2(-25.0, 26.0), Vector2(24.0, 26.0), Vector2(-1.0, 13.0), Vector2(-2.0, 39.0)]
 
 var tops: Array[float] = [HANG, HANG]
+var _was: Array[float] = [HANG, HANG]    # 지난 틱의 윗면
 var gone: bool = false                   # 둘째 장의 끝에 줄이 끊겨 떨어졌다
 var waves: Array[Vector3] = []           # 바닥의 충격. 자리, 방향, 남은 거리
 var _blocks: Array[FinalKnot] = []
 var _down: bool = false
 var _own: int = -1                       # VEIL 이 셋째 장에서 떨어뜨리는 추
 var _own_t: float = 0.0
+var _body: Array[Node2D] = []            # 구운 그림. 추, 쇠줄, 도르래, 바닥의 그늘
+var _rope: Array[Node2D] = []
+var _sheave: Array[Node2D] = []
+var _shade: Array[Node2D] = []
+var _light: Node2D = null
 
 func build() -> void:
 	lead = 1.3
@@ -37,6 +47,24 @@ func build() -> void:
 		k.position = Vector2(XS[i], HANG + BODY.y * 0.5)
 		add_child(k)
 		_blocks.append(k)
+	_light = Fx.canvas(self, _paint, 1)
+	_furnish()
+
+func _furnish() -> void:
+	for i in 2:
+		var end: String = ["_l", "_r"][i]
+		var rope: Node2D = bit("rope", Vector2(XS[i], WINCH), -10)
+		if rope == null:
+			return
+		_rope.append(rope)
+		_body.append(bit("weight" + end, Vector2(XS[i], HANG), -10))
+		_sheave.append(bit("sheave" + end, Vector2(SHEAVES[i], WINCH), -29))
+		if BakedDevice.here("common"):
+			var b := BakedDevice.new()
+			b.shade(Vector2.ZERO, BODY.x * 0.62, 9.0, 0.75, 1.0)
+			var s: MeshInstance2D = b.commit(self, -11, "Shade")
+			s.position = Vector2(XS[i], FinalStage.FLOOR + 1.0)
+			_shade.append(s)
 
 func _i() -> int:
 	return 0 if side < 0 else 1
@@ -44,8 +72,12 @@ func _i() -> int:
 func knot_of(which: int) -> FinalKnot:
 	return _blocks[0 if which < 0 else 1]
 
+func ring_of(which: int) -> Vector2:
+	var i: int = 0 if which < 0 else 1
+	return Vector2(RINGS[i], tops[i] + 17.0)
+
 func on_pull() -> void:
-	SfxPlayer.play_at("shutter", _blocks[_i()].position, -2.0, 1.2)
+	SfxPlayer.play_at("weight_hoist", _blocks[_i()].position)
 
 func warn(k: float, _delta: float) -> void:
 	_raise(_i(), lerpf(HANG, HIGH_AT, smoothstep(0.0, 1.0, clampf((k * lead - LIFT) / (lead - LIFT), 0.0, 1.0))))
@@ -57,22 +89,23 @@ func act(_delta: float) -> void:
 	if t < HOLD:
 		return
 	var u: float = clampf((t - HOLD) / FALL, 0.0, 1.0)
-	_raise(_i(), lerpf(HIGH_AT, LOW_AT, u * u))
+	var to: float = lerpf(HIGH_AT, LOW_AT, u * u)
 	if not _down:
-		_crush(_i())
+		_crush(_i(), to)
+	_raise(_i(), to)
 	if u >= 1.0 and not _down:
 		_down = true
 		_thud(_i(), true)
 
 # 떨어지는 추에 깔렸다. 옆으로 밀려난다.
-func _crush(i: int) -> void:
-	var r := Rect2(XS[i] - BODY.x * 0.5, tops[i] + 10.0, BODY.x, BODY.y)
-	if stage.frame().intersects(r) and stage.feet().y > tops[i] + 24.0:
+func _crush(i: int, top: float) -> void:
+	var r := Rect2(XS[i] - BODY.x * 0.5, top + 10.0, BODY.x, BODY.y)
+	if stage.frame().intersects(r) and stage.feet().y > top + 24.0:
 		stage.strike(Vector2(360.0 * signf(stage.feet().x - XS[i] + 0.01), -180.0), 0.22, false)
 
 func _thud(i: int, bad: bool) -> void:
 	var at := Vector2(XS[i], FinalStage.FLOOR)
-	SfxPlayer.play_at("bomb_explode", at, -4.0, 0.85, "boss_slam")
+	SfxPlayer.play_at("bomb_explode", at, -1.0, 0.85, "boss_slam")
 	Fx.shockwave(stage.host, at, 110.0, Color(1.0, 0.72, 0.45) if bad else CYAN)
 	Fx.rubble(stage.host, at, 1.4)
 	stage.quake(10.0, 0.35)
@@ -119,10 +152,26 @@ func fire_at(at: Vector2) -> bool:
 func _raise(i: int, top: float) -> void:
 	if gone:
 		return
+	if top > tops[i] and top + BODY.y > FinalStage.FLOOR - 56.0 and stage.feet().y > top + 24.0:      # 바닥과 추 사이에 끼면 바닥 밑으로 밀려 들어간다. 먼저 옆으로 비켜 세운다
+		stage.shove(Rect2(XS[i] - BODY.x * 0.5, top, BODY.x, FinalStage.FLOOR - top))
 	tops[i] = top
 	_blocks[i].position.y = top + BODY.y * 0.5
+	if i < wires.size() and is_instance_valid(wires[i]):
+		wires[i].place(ring_of(-1 if i == 0 else 1))
+	if i >= _body.size():
+		return
+	_body[i].position.y = top
+	_rope[i].scale.y = (top - 14.0 - WINCH) / 300.0
+	_sheave[i].rotation = (top - HANG) / 22.0 * (1.0 if i == 0 else -1.0)
+	if i < _shade.size():                      # 추가 내려올수록 바닥의 그늘이 짙어진다
+		_shade[i].modulate.a = 0.25 + 0.75 * smoothstep(250.0, LOW_AT, top)
+
+func seen_at() -> Vector2:
+	var i: int = _i()
+	return Vector2(XS[i], lerpf(_was[i], tops[i], Engine.get_physics_interpolation_fraction()) + BODY.y * 0.5)
 
 func _physics_process(delta: float) -> void:
+	_was.assign(tops)
 	super(delta)
 	if stage == null or stage.falling:
 		return
@@ -151,22 +200,50 @@ func snap_off(quiet: bool) -> void:
 	drop()
 	gone = true
 	for i in 2:
-		if quiet:
-			_blocks[i].queue_free()
-			continue
-		var at := Vector2(XS[i], FinalStage.FLOOR - 20.0)
-		Fx.shards(stage.host, Vector2(XS[i], tops[i]), Color(0.42, 0.46, 0.53), 1.4, FinalStage.FLOOR - tops[i])
-		Fx.rubble(stage.host, at, 1.4)
 		_blocks[i].queue_free()
+		if i < _body.size():
+			_body[i].queue_free()
+			_rope[i].scale.y = 96.0 / 300.0
+			bit("rope_end", Vector2(XS[i], WINCH + 95.0), -10)
+		if i < _shade.size():
+			_shade[i].queue_free()
+		if quiet:
+			continue
+		Fx.spark_shower(stage.host, Vector2(XS[i], WINCH + 100.0), 1.0)
+		Fx.shards(stage.host, Vector2(XS[i], tops[i]), Color(0.42, 0.46, 0.53), 1.4, FinalStage.FLOOR - tops[i])
+		Fx.rubble(stage.host, Vector2(XS[i], FinalStage.FLOOR - 20.0), 1.4)
+		for j in CHIPS.size():
+			FinalChip.throw(stage.host, "weight_chip_%d" % j, Vector2(XS[i], tops[i]) + CHIPS[j], Vector2(CHIPS[j].x * 2.6, 60.0 * float(j % 2)), CHIPS[j].x * 0.05,
+				FinalStage.FLOOR, 13.0, -10)
 	_blocks.clear()
 
 func _process(_delta: float) -> void:
-	queue_redraw()
+	_light.queue_redraw()
+	if _body.is_empty():
+		queue_redraw()
+
+# 바닥을 타고 퍼지는 충격. 먼지가 앞장서고 부서진 자갈이 튄다. 그린 높이와 너비가 맞는 높이와 너비다.
+func _paint(ci: Node2D) -> void:
+	for w in waves:
+		var k: float = smoothstep(0.0, 90.0, w.z)
+		var at := Vector2(w.x, FinalStage.FLOOR)
+		Fx.shape(ci, FxRecipes.K_GLOW, at + Vector2(0.0, -8.0), Vector2(46.0, 30.0), Color(1.0, 0.56, 0.24, 0.85 * k))
+		for i in 5:
+			var u: float = fposmod(w.x * 0.011 + float(i) * 0.37, 1.0)
+			var lag: float = float(i) * 11.0
+			var r: float = 11.0 + 5.0 * float(i % 3)
+			Fx.shape(ci, FxRecipes.K_STEAM, at + Vector2(-w.y * lag, -r * 0.7 - 7.0 * u), Vector2(r * 1.25, r), Color(1.0, 0.80, 0.60, 0.55 * k * (1.0 - 0.14 * float(i))), 0.2 + 0.5 * u, i * 11 + 4)
+		for i in 4:
+			var u: float = fposmod(w.x * 0.017 + float(i) * 0.29, 1.0)
+			var up: float = 4.0 * u * (1.0 - u) * (WAVE_TALL - 2.0)
+			ci.draw_set_transform(at + Vector2(-w.y * (18.0 * u - 14.0), -up), float(i) * 1.3 + u * 6.0, Vector2.ONE)
+			ci.draw_rect(Rect2(-2.6, -2.0, 5.2, 4.0), Color(1.0, 0.78, 0.52, 0.8 * k))
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw() -> void:
+	if not _body.is_empty():
+		return
 	if not gone:
 		for i in 2:
 			draw_line(Vector2(XS[i], 0.0), Vector2(XS[i], tops[i]), Color(0.36, 0.39, 0.45), 4.0)
 			draw_rect(Rect2(XS[i] - BODY.x * 0.5, tops[i], BODY.x, BODY.y), Color(0.40, 0.43, 0.50))
-	for w in waves:
-		draw_rect(Rect2(w.x - 10.0, FinalStage.FLOOR - WAVE_TALL, 20.0, WAVE_TALL), Color(1.0, 0.72, 0.45, 0.8))
