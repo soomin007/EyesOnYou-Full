@@ -512,7 +512,11 @@ func _ready() -> void:
 	_vent_label.position = Vector2(-120.0, -112.0)   # 고리가 활짝 벌어져도 겹치지 않는 높이
 	_vent_label.size = Vector2(240.0, 18.0)
 	_vent_label.visible = false
+	_vent_label.z_index = 4
 	add_child(_vent_label)
+	# 구운 방에서는 몸이 발판 뒤에 떠 있다가 때리러 올 때만 요원의 줄로 나온다(HulkRig.BEHIND). 판정의 자리는 그대로다
+	if BakedRoom.live != null and visual is HulkRig and BakedRoom.live.decks_over(-1):
+		z_index = -2
 
 func _physics_process(delta: float) -> void:
 	if dead:
