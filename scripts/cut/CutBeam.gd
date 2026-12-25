@@ -10,7 +10,7 @@ const PAGE: String = "barrier"           # 구운 그림이 든 판
 const FRONT: float = 18.0                # 그림의 들보가 놓인 깊이. 앞 끝은 요원보다 앞에, 뒤 끝은 열차보다 뒤에 있다
 const REAR: float = -60.0
 const POST_Z: float = -50.0              # 천장에서 내려와 들보를 문 기둥
-const ROOF: float = -56.0                # 굴의 천장이 굽어 내려온 높이. 기둥이 선 깊이에서 잰다
+const ROOF: float = -53.0                # 굴의 천장이 굽어 내려온 높이. 기둥이 선 깊이에서 잰다
 const AMBER: Color = Color(1.0, 0.50, 0.12)
 
 var stage: CutLine = null
@@ -27,11 +27,14 @@ func _ready() -> void:
 	BakedDevice.new().block({"front": "girder_front"}, bar, size, {"own": AMBER, "gain": 0.45}) \
 		.halo(Vector2(0.0, top + TALL * 0.5), 40.0, 40.0, Color(AMBER.r, AMBER.g, AMBER.b, 0.24), 2.4, {"deep": FRONT}).commit(self, 0, "Face")
 	# 나머지는 요원과 열차의 뒤에 그린다. 들보를 뛰어넘는 요원의 발이 기둥에 가리지 않는다
-	var b := BakedDevice.new()
-	var y: float = ROOF
+	var b := BakedDevice.new().shade(Vector2(0.0, ROOF + 5.0), 34.0, 32.0, 0.62, 1.1, {"deep": POST_Z - 4.0})
+	var y: float = ROOF + 14.0
+	var skip: float = 16.0                                 # 첫 토막은 이음판의 아래 반을 건너뛰고 받침판의 밑에서 시작한다
 	while y < top - 1.0:
-		b.plane("girder_post", Transform3D(Basis.IDENTITY, Vector3(0.0, y, POST_Z)), {"crop": Rect2(-9.0, 0.0, 18.0, minf(64.0, top - y))})
+		b.plane("girder_post", Transform3D(Basis.IDENTITY, Vector3(0.0, y, POST_Z)), {"crop": Rect2(-9.0, skip, 18.0, minf(64.0, top - y) - skip)})
 		y += 64.0
+		skip = 0.0
+	b.plane("girder_head", Transform3D(Basis.IDENTITY, Vector3(0.0, ROOF, POST_Z)))
 	b.block({"left": "girder_left", "right": "girder_right", "top": "girder_top"}, bar, size, {"cut": Vector2i(3, 2)})
 	b.plane("girder_shoe", Transform3D(Basis.IDENTITY, Vector3(0.0, top, POST_Z + 4.0)))
 	var knee := Vector3(0.0, top - 22.0, POST_Z + 24.0)

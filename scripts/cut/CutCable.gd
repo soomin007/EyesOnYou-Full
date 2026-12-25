@@ -40,6 +40,7 @@ var _loose: MeshInstance2D = null        # 끊겨서 흔들리는 끝
 var _flow: ShaderMaterial = null         # 속을 흐르는 빛. 케이블마다 빛의 자리가 달라 재질을 따로 갖는다
 var _all: float = 0.0                    # 둥글린 줄의 길이
 var _held: float = 0.0                   # 그 가운데 마지막 고리까지
+var _stale: bool = false                 # 흔들리는 끝의 그림이 셈보다 뒤처져 있는가
 
 static func of(points: Array, clamp_at: int) -> CutCable:
 	var c := CutCable.new()
@@ -184,8 +185,11 @@ func _physics_process(delta: float) -> void:
 				_rope[i - 1] += off * 0.5
 	if _loose == null:
 		queue_redraw()
-	elif _rope[_rope.size() - 1].distance_squared_to(_rope_was[_rope_was.size() - 1]) > 0.0004 or _gone < 9000.0:
+		return
+	_stale = _stale or _gone < 9000.0 or _rope[_rope.size() - 1].distance_squared_to(_rope_was[_rope_was.size() - 1]) > 0.0004
+	if _stale and absf(global_position.x + path[hook].x - Depth.eye(self).x) < 1100.0:      # 화면 밖에서는 셈만 하고 그림은 짓지 않는다
 		_hang()
+		_stale = false
 
 func _process(_delta: float) -> void:
 	if _flow != null:

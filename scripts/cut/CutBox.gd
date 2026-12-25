@@ -36,6 +36,7 @@ var _flap: Transform3D = Transform3D.IDENTITY      # 떨어져 나간 뚜껑의 
 var _flap_v: Vector3 = Vector3.ZERO
 var _flap_w: Vector3 = Vector3.ZERO
 var _flap_down: bool = false
+var _moved: bool = false                 # 지난 프레임까지 움직였는가. 멈춘 다음 한 번은 모든 면을 놓아야 한다
 
 static func of(at: Vector2) -> CutBox:
 	var b := CutBox.new()
@@ -54,7 +55,7 @@ static func of(at: Vector2) -> CutBox:
 func _ready() -> void:
 	if BakedDevice.here(PAGE):
 		_art = BakedDevice.blank(self, 0, "Box")
-		_pose()
+		_pose(false)
 
 func take_damage(_amount: int, from_dir: int = 0) -> void:
 	if done:
@@ -126,17 +127,19 @@ func _move_art(delta: float) -> void:
 	var busy: bool = glow > 0.0 or is_finite(_floor)
 	if done:
 		_t += delta
-		busy = busy or _t < 0.6 or not _flap_down
-		if is_finite(_ground) and not _flap_down:
+		busy = busy or _t < 0.6
+		if is_finite(_ground) and not _flap_down:                    # 처음부터 끊긴 것으로 놓인 함(CutLine._already)에는 떨어질 뚜껑이 없다
 			_fly(delta)
+			busy = true
 	else:
 		var to: Vector2 = AJAR[NEED - left]
 		_ajar_v += ((to - _ajar) * 420.0 - _ajar_v * 17.0) * delta
 		_ajar += _ajar_v * delta
 		_ajar.x = maxf(_ajar.x, 0.0)
 		busy = busy or _ajar_v.length_squared() > 0.0001 or _ajar.distance_squared_to(to) > 0.0001
-	if busy:
-		_pose()
+	if busy or _moved:
+		_pose(busy)
+	_moved = busy
 
 # 떨어져 나간 뚜껑. 돌면서 날아가다가 바닥에 닿으면 한 번 튀고 납작하게 눕는다.
 func _fly(delta: float) -> void:
@@ -160,23 +163,26 @@ func _fly(delta: float) -> void:
 	if _flap_w.length() > 0.0:
 		_flap.basis = (Basis(_flap_w.normalized(), _flap_w.length() * delta) * _flap.basis).orthonormalized()
 
-# 지금 모양대로 여섯 면을 다시 놓는다. 다 멈춘 다음에는 부르지 않는다. 카메라가 움직여 보이는 면이 바뀌는 것은 셰이더가 맡는다.
-func _pose() -> void:
+# 지금 모양대로 면을 다시 놓는다. 움직이는 동안에는 매 프레임 부르므로 등진 면을 빼고, 멈추면 여섯 면을 모두 놓은 다음 더 부르지 않는다.
+# 멈춘 뒤에 카메라가 움직여 보이는 면이 바뀌는 것은 셰이더가 맡는다.
+func _pose(moving: bool) -> void:
 	var body: Transform3D = _frame()
+	var eye: Vector2 = Depth.eye(self) - global_position if moving else Vector2.ZERO
+	var from: Vector3 = Vector3(eye.x, eye.y, Depth.EYE_D) if moving else Vector3.INF
 	var spark: float = maxf(0.0, 1.0 - _t / 0.4) * (0.5 + 0.5 * sin(_t * 70.0)) if done else 1.0
 	var o: Dictionary = {"own": tint.lerp(Color(0.05, 0.05, 0.06), 1.0 - spark)}
 	var b := BakedDevice.new()
 	var over: bool = body.basis.y.z < 0.0        # 함의 위쪽이 이쪽으로 기울어 쇠띠가 몸을 가리는가
 	if not over:
 		_neck(b, body, o)
-	b.block(FACES, body, BODY, o)
+	b.block(FACES, body, BODY, o, from)
 	if over:
 		_neck(b, body, o)
 	var lid: Transform3D = _lid_frame(body)
 	if is_finite(_ground):
 		lid = _flap
 		lid.origin -= Vector3(position.x, position.y, 0.0)
-	b.block({"front": "lid_%d" % mini(NEED - left, 2), "back": "lid_back", "left": "lid_left", "right": "lid_right", "top": "lid_top", "bottom": "lid_top"}, lid, LID, o)
+	b.block({"front": "lid_%d" % mini(NEED - left, 2), "back": "lid_back", "left": "lid_left", "right": "lid_right", "top": "lid_top", "bottom": "lid_top"}, lid, LID, o, from)
 	b.into(_art)
 	_art.modulate = Color.WHITE.lerp(Color(1.55, 1.55, 1.6), glow)
 

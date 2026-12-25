@@ -79,7 +79,7 @@ func plank(side: String, long: float, striped: bool, at: Vector3) -> void:
 		if striped:
 			_put(SHEET, Vector3(0.0, 0.0, h.z - 0.5), Vector3(h.x - 1.0, 9.6, 2.0), Kit.M.PAINT, {"tint": SAFETY * 0.72, "wear": 0.28, "r": 0.5, "a": Vector4(0.9, 0.3, 3.0, 0.8), "b": Vector4(0.7, 0.0, 0.20, 0.0), "takes": true, "seed": n})
 			_stripes(Vector3(0.0, 0.0, h.z), Vector2(h.x, 9.6), 24.0)
-		k.mark(DENT, _to(Vector3(-h.x * 0.30, 2.0, h.z)), Vector2(17.0, 11.0), Kit.F.WALL, Color.WHITE, 1.0, Vector4(2.8, 0.5, 0.0, 0.0))
+		k.mark(DENT, _to(Vector3(-h.x * 0.30, 2.0, h.z)), Vector2(19.0, 12.0), Kit.F.WALL, Color.WHITE, 0.55, Vector4(2.2, 0.9, 0.0, 0.0))
 		k.mark(SCRAPE, _to(Vector3(h.x * 0.28, -5.0, h.z)), Vector2(22.0, 5.0), Kit.F.WALL, Color.WHITE, 0.30, Vector4(1.8, 0.0, 0.0, 0.0), -9.0)
 
 # ── 위로 말려 올라가는 문 ──────────────────────────────────────
@@ -138,17 +138,33 @@ func beam(side: String, at: Vector3) -> void:
 	else:
 		_stripes(Vector3(-h.x if side == "left" else h.x, 0.0, -1.0), Vector2(h.z - 3.0, h.y), 20.0)
 
-# 들보를 천장에 매단 기둥. 세로로 되풀이해 쓴다. 64 마다 이음판이 있다. 칠이 벗겨진 자국이 크면 같은 자국이 줄지어 보이므로 거의 벗기지 않는다.
+# 들보를 천장에 매단 기둥. 세로로 되풀이해 쓴다. 64 마다 이음판이 있다. 칠이 벗겨진 자국이 있으면 같은 자국이 줄지어 보이므로 벗기지 않는다.
 func post(y0: float, y1: float) -> void:
 	org = Vector3.ZERO
-	k.put(Kit.S.HBEAM, Vector3(0.0, (y0 + y1) * 0.5, 0.0), Vector3(7.0, (y1 - y0) * 0.5, 6.0), Kit.M.PAINT, {"tint": IRON * 1.15, "wear": 0.10, "r": 0.4, "a": Vector4(1.6, 1.4, 0.0, 0.0), "b": Vector4(0.6, 0.0, 0.0, 0.0), "takes": true, "seed": 231})
+	k.put(Kit.S.HBEAM, Vector3(0.0, (y0 + y1) * 0.5, 0.0), Vector3(7.0, (y1 - y0) * 0.5, 6.0), Kit.M.PAINT, {"tint": IRON * 1.15, "wear": 0.0, "r": 0.4, "a": Vector4(1.6, 1.4, 0.0, 0.0), "b": Vector4(0.5, 0.0, 0.0, 0.0), "takes": true, "seed": 5})
 	var y: float = y0 + 20.0
 	while y < y1:
-		_iron(Vector3(-5.4, y - 8.0, 5.4), Vector3(5.4, y + 8.0, 7.4), IRON * 1.35, 0.24, 0.8)
+		_iron(Vector3(-5.4, y - 8.0, 5.4), Vector3(5.4, y + 8.0, 7.4), IRON * 1.35, 0.0, 0.8)
 		for x in [-3.0, 3.0]:
 			for d in [-4.8, 4.8]:
 				_peg(Vector3(float(x), y + float(d), 7.8), 1.1, 0.6)
 		y += 64.0
+
+# 기둥의 윗끝. 굴의 천장 면에 볼트로 박은 받침판과 양옆의 세모난 버팀쇠다. 굴의 벽은 천장으로 둥글게 굽으므로, 기둥이 선 깊이에서는 면이
+# 앞으로 LEAN 만큼 기울어 있다. 받침판이 없으면 기둥이 허공에서 잘린 것으로 보인다. 원점은 기둥의 가운데가 천장 면과 만나는 자리다.
+const LEAN: float = -31.0
+func head(at: Vector3) -> void:
+	org = at
+	_put(Kit.S.HBEAM, Vector3(0.0, 95.0, 0.0), Vector3(7.0, 104.0, 6.0), Kit.M.PAINT, {"tint": IRON * 1.15, "wear": 0.0, "r": 0.4, "a": Vector4(1.6, 1.4, 0.0, 0.0), "seed": 58})
+	var lean := Basis.from_euler(Vector3(deg_to_rad(LEAN), 0.0, 0.0))
+	_put(Kit.S.BOX, Vector3.ZERO, Vector3(17.0, 18.0, 1.1), Kit.M.PAINT, {"tint": IRON * 1.25, "wear": 0.0, "r": 0.9, "b": Vector4(0.4, 0.0, 0.0, 0.0), "seed": 261}, Vector3(LEAN, 0.0, 0.0))
+	for s in [-1.0, 1.0]:
+		for y in [-13.0, 0.0, 13.0]:
+			var on: Vector3 = lean * Vector3(12.6 * float(s), float(y), 1.4)
+			_put(Kit.S.CYL, on, Vector3(2.9, 0.5, 2.9), Kit.M.PAINT, {"tint": IRON * 0.9, "wear": 0.1, "r": 0.2}, Vector3(90.0 + LEAN, 0.0, 0.0))
+			_put(Kit.S.CYL, on + lean * Vector3(0.0, 0.0, 1.0), Vector3(1.8, 1.0, 1.8), Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.9, "wear": 0.2, "r": 0.4}, Vector3(90.0 + LEAN, 0.0, 0.0))
+		# 버팀쇠. 기울인 상자의 안쪽은 기둥 뒤에, 위 끝은 받침판 속에 숨어서 세모난 자리만 드러난다
+		_put(Kit.S.BOX, Vector3(6.6 * float(s), 14.5, 1.6), Vector3(5.0, 20.5, 1.2), Kit.M.PAINT, {"tint": IRON * 1.45, "wear": 0.0, "r": 0.4, "b": Vector4(0.3, 0.0, 0.0, 0.0), "seed": 263}, Vector3(0.0, 0.0, 16.3 * float(s)))
 
 # 기둥이 들보를 무는 자리. 원점은 들보의 윗면이다.
 func shoe(at: Vector3) -> void:
@@ -165,9 +181,9 @@ func shoe(at: Vector3) -> void:
 func knee(side: String, at: Vector3) -> void:
 	org = at
 	turn = facing(side)
-	for i in 11:                                     # 계단으로 쌓아 빗변을 만든다. 한 단이 4px 이라 윤곽에 티가 나지 않는다
-		var y: float = -20.0 + 4.0 * float(i)
-		_iron(Vector3(-1.4, y - 2.0, -22.0), Vector3(1.4, y + 2.0, -18.0 + 4.0 * float(i)), IRON * 1.1, 0.2, 0.3, {"b": Vector4(0.3, 0.0, 0.0, 0.0), "seed": 241})
+	for i in 22:                                     # 모두 뒤쪽 아래 귀에서 시작하는 상자를 포개어 빗변을 만든다. 층층이 쌓으면 판에 이음매가 보인다
+		var y: float = -22.0 + 2.0 * float(i)
+		_iron(Vector3(-1.4, y, -22.0), Vector3(1.4, 22.0, y + 2.0), IRON * 1.1, 0.0, 0.2, {"b": Vector4(0.2, 0.0, 0.0, 0.0), "seed": 241})
 	_rod(Vector3(0.0, -22.0, -20.0), Vector3(0.0, 21.0, 22.0), 1.8, IRON * 1.3, Kit.M.PAINT)
 
 # ── 찍을 조각의 목록 ─────────────────────────────────────────
@@ -191,6 +207,7 @@ static func rows() -> Array:
 	out.append(face(page, "girder_right", "beam", ["right", HERE], BEAM.z, BEAM.y))
 	out.append(face(page, "girder_top", "beam", ["top", HERE], BEAM.x, BEAM.z))
 	out.append(part(page, "girder_post", "post", [HERE.y - 212.0, HERE.y + 300.0], Rect2(-9.0, 0.0, 18.0, 64.0), {"eye": HERE.y + 32.0}))
+	out.append(part(page, "girder_head", "head", [HERE], Rect2(-19.0, -19.0, 38.0, 54.0)))
 	out.append(part(page, "girder_shoe", "shoe", [HERE], Rect2(-16.0, -18.0, 32.0, 28.0)))
 	out.append(face(page, "girder_knee", "knee", ["left", HERE], 46.0, 46.0))
 	return out

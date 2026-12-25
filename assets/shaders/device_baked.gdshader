@@ -12,7 +12,7 @@ render_mode blend_premul_alpha;
 //   tex_c = rgb 왼쪽 위, 위, 오른쪽 위에서 오는 빛이 다른 부분에 가려지지 않는 정도, a 색을 입힐 몫이나 제 등이 비추는 빛
 // 꼭짓점
 //   UV      = 그림 자리. 빛무리는 -1~1 의 자리
-//   CUSTOM0 = xy 그림의 x 축이 향하는 쪽(빛무리와 그늘은 x 천천히 밝아졌다 어두워지는 몫, y 잘리는 높이), z 뒤집혔으면 -1(빛무리는 깊이에 1 을 더한 값),
+//   CUSTOM0 = xy 그림의 x 축이 향하는 쪽(빛무리와 그늘은 x 천천히 밝아졌다 어두워지는 몫, y 잘리는 높이), z 뒤집혔으면 -1(빛무리와 그늘은 깊이에 1 을 더한 값),
 //             w 종류: 0 물건, 1 등이 켜진 빛만, 2 빛무리, 3 색을 입히는 물건, 4 둥근 그늘, 5 위가 잘리는 물건, 6 VEIL 이 긋는 윤곽
 //             w 8 과 9 는 케이블 속을 흐르는 빛이다. 8 은 케이블의 유리심과 그 둘레, 9 는 겉으로 번지는 빛이고, z 는 빛이 나오는 곳에서 잰 거리다
 //             w 가 10 보다 크면 입체의 한 면이다(BakedDevice.plane). 100 을 뺀 값이 꼭짓점의 깊이이고, xyz 는 그림이 놓인 방향을 적은 사원수다.
@@ -81,7 +81,7 @@ void vertex() {
 	v_deep = vec3(0.0, 0.0, 1.0);
 	v_side = vec2(0.0);
 	if (CUSTOM0.w > 7.5) v_more = CUSTOM0.zz;
-	if (CUSTOM0.w > 1.5 && CUSTOM0.w < 2.5 && CUSTOM0.z != 1.0) {
+	if ((CUSTOM0.w == 2.0 || CUSTOM0.w == 4.0) && CUSTOM0.z != 1.0) {
 		vec2 eye = (inverse(SCREEN_MATRIX * CANVAS_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xy - vec2(0.0, EYE_UP + view_lift);
 		v_w += (v_w - eye) * ((CUSTOM0.z - 1.0) / (EYE_D - CUSTOM0.z + 1.0));
 		VERTEX = (inverse(MODEL_MATRIX) * vec4(v_w, 0.0, 1.0)).xy;

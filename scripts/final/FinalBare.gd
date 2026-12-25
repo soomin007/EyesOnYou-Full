@@ -66,6 +66,10 @@ func _ready() -> void:
 	z_index = 1
 	global_position = Vector2(640.0, 170.0)
 
+# 두 눈이 보이는 자리. 가짜 클리어 화면의 두 줄이 여기로 와서 눈이 된다.
+func eyes() -> Array[Vector2]:
+	return [global_position + Vector2(-18.0, 4.0), global_position + Vector2(18.0, 4.0)]
+
 func come(again: bool) -> void:
 	act = Act.COME
 	t = 0.0
