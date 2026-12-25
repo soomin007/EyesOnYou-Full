@@ -74,6 +74,7 @@ const PORTAL: float = CutLine.PORTAL
 const DOOR: float = CutLine.DOOR
 const GATE: float = CutLine.GATE
 const WING: float = 62.0          # 문을 품은 벽기둥의 반 폭
+const LINTEL: float = 20.0        # 문 위를 건너는 벽이 문짝의 반 두께보다 양옆으로 넓은 만큼
 const WIDE: Vector2 = Vector2(6900.0, 8300.0)      # 역이 있던 자리
 const BAY: Rect2 = Rect2(10140.0, 88.0, 480.0, 332.0)      # 새 벽을 파고 들인 자재 홈
 const STAGE: float = 15500.0      # 열차를 짓는 자리. 방의 어디에서도 보이지 않는다
@@ -92,6 +93,9 @@ const BLACK: Color = Color(0.020, 0.020, 0.022)     # 새 케이블의 겉
 
 # 빛 묶음(비트)
 enum G { LAMP = 1, SIDE = 2, STAIR = 4, FILL = 8, NEW = 16, RED = 32, DEEP = 64, DOOR = 128, TRAIN = 256, GUIDE = 512, L0 = 1024, L1 = 2048, L2 = 4096, L3 = 8192, L4 = 16384 }
+const BULBS: int = G.L0 | G.L1 | G.L2 | G.L3 | G.L4      # 하역장과 통로의 천장에 매단 등 다섯. VEIL이 켜고 끈다
+const HUE: Color = Color(0.86, 0.97, 1.0)                 # 그 등의 빛. 흰빛에 하늘색이 조금 섞였다
+const BULB_POWER: Array = [500.0, 460.0, 300.0, 230.0, 120.0]      # 벽이나 문틀에 가까운 등일수록 약하다. 그러지 않으면 가까운 면이 하얗게 날아간다
 
 var k: RefCounted = null
 var p: RefCounted = null
@@ -107,10 +111,13 @@ var map: Dictionary = MapData.room("route_cut", 0)
 var placed: Array[String] = []
 var hung: Array = []             # 매단 발판의 판과 봉. rig() 의 moves 로 넘긴다
 var floors: Array[int] = []      # 왼쪽부터 적은 바닥 덩어리들
+var airs: Array = []             # 벽등의 둘레에 번지는 빛. 게임이 배경을 가라앉히면 유리까지 어두워지므로, 가라앉지 않는 이 빛이 등이 켜져 있음을 알린다
+var lids := PackedInt32Array()      # 굴의 천장을 이루는 평평한 판들의 번호(_brow)
 
 func setting() -> Dictionary:
 	return {
-		"view": Kit.view_of(map), "lights": 0xFFFF & ~G.TRAIN, "fog_lights": G.SIDE | G.DEEP,
+		"view": Kit.view_of(map), "lights": 0xFFFF & ~(G.TRAIN | BULBS), "fog_lights": G.SIDE | G.DEEP,
+		"again": {"x": [DOOR - 330.0, X1], "lights": BULBS, "scale": 0.78},
 		"fog": 0.00042, "fog_g": 0.42, "amb": Vector4(0.0030, 0.0046, 0.0074, 0.022),
 		"fog_tint": Vector4(0.86, 0.94, 1.0, 0.0), "fog_room": Vector4(240.0, 900.0, 0.35, 0.6),
 	}
@@ -118,20 +125,28 @@ func setting() -> Dictionary:
 func zones() -> Dictionary:
 	return {
 		"far": {"scale": 1.1, "spp": 96, "lens": 2.0, "focus": -400.0},
-		"mid": {"scale": 1.1, "spp": 96, "lens": 1.0, "focus": -160.0},
+		"mid": {"scale": 1.0, "spp": 96, "lens": 1.0, "focus": -160.0},
 		"near": {"scale": 1.2, "spp": 80},
-		"rush": {"scale": 0.85, "spp": 80},      # 열차가 가장 빠르게 지나가는 구간
-		"over": {"scale": 1.2, "spp": 80},       # 문 위의 벽. 케이블의 빛과 문짝과 요원보다 앞에 그린다
+		"rush": {"scale": 0.76, "spp": 80},      # 열차가 가장 빠르게 지나가는 구간
+		"over": {"scale": 1.2, "spp": 80, "near": 840.0},       # 문 위의 벽. 케이블의 빛과 문짝과 요원보다 앞에 그린다. 옆면을 볼 때 앞쪽 천장에 가리는 데까지 담기지 않게 광선을 천장의 앞 끝에서 떠나보낸다
+		"lit": {"scale": 1.2, "spp": 96, "lights": 0xFFFF & ~G.TRAIN, "lit": true},      # 켜진 등의 유리. 등이 켜진 모습에만 있다
 		"train": {"scale": 1.5, "spp": 128, "lights": G.TRAIN, "fog": 0.0},
-		"roof": {"scale": 0.26, "spp": 64, "near": 940.0},
-		"hither": {"scale": 0.30, "spp": 64, "near": 600.0, "lens": 3.0, "focus": 0.0},
+		"roof": {"scale": 0.14, "spp": 64, "near": 940.0},
+		"hither": {"scale": 0.24, "spp": 64, "near": 600.0, "lens": 3.0, "focus": 0.0},
+		"edge": {"scale": 0.7, "spp": 64, "near": 600.0},
 	}
 
+# 벽등의 둘레에 번지는 빛과, 하역장의 켜진 등에서 내려오는 빛줄기. 뒤의 것은 등이 켜진 모습에만 있다
 func beams() -> Array:
-	return []
+	var out: Array = airs.map(func(e: Dictionary) -> Dictionary: return e.merged({"scale": 0.9, "order": [[(e["from"] as Vector3).z + 14.0, 1.0]]}, true))      # 유리보다 앞에 얹는다
+	for i in CutLine.LAMPS.size():
+		var at := Vector3(CutLine.LAMPS[i], CutLine.LAMP_Y + 6.0, 0.0)
+		out.append({"name": "bulb%d" % i, "from": at, "to": at + Vector3(0.0, 330.0, 0.0), "wide": 40.0, "fog_lights": G.L0 << i, "order": [[0.0, 1.0]], "lit": true})
+	return out
 
 func rig() -> Dictionary:
 	return {"devices": placed, "hosts": [], "ground": GROUND, "slab": [GROUND, PIT, SLAB], "moves": hung, "floors": {"over": 3},
+		"bulbs": {"x": CutLine.LAMPS, "from": DOOR - 320.0, "ramp": 260.0, "reach": 300.0},
 		"loose": CARS.map(func(e: Array) -> String: return str(e[0])) + ["train_step"], "track": Train.rails_of(TRACK_Z, ROOF, CARS + [["train_step", 0.0, CutTrain.STAIR.x]])}
 
 func spots() -> Dictionary:
@@ -231,7 +246,11 @@ func _floor() -> void:
 	# 앞쪽. 굴에서는 선로를 걷어 낸 구덩이에 물이 고여 있고, 하역장에서는 바닥이 앞으로 이어진다
 	_in("hither")
 	k.solid(Vector3(X0, PIT, SLAB - 4.0), Vector3(DOOR, PIT + 6.0, HITHER), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.34, "b": Vector4(170.0, 0.0, 0.9, 0.8), "seed": 19, "takes": true}, {"sides": "t", "look": "across"})
-	k.solid(Vector3(DOOR, GROUND, SLAB - 1.0), Vector3(X1, PIT + 6.0, HITHER), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.72, "b": Vector4(240.0, 0.0, 0.9, 0.6), "seed": 24, "takes": true}, {"sides": "tl", "look": "apron"})
+	k.solid(Vector3(DOOR, GROUND, SLAB - 1.0), Vector3(X1, PIT, HITHER), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.72, "b": Vector4(240.0, 0.0, 0.9, 0.6), "seed": 24, "takes": true}, {"sides": "t", "look": "apron"})
+	# 그 바닥의 왼쪽 끝. 거친 그림끼리 모서리를 맞대면 번진 가장자리가 서로를 덮어 바닥이 깊이마다 썰리므로, 이 면만 촘촘하게 굽는다
+	_in("edge")
+	k.solid(Vector3(DOOR - 0.5, GROUND + 0.4, SLAB - 1.0), Vector3(DOOR, PIT, HITHER), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.72, "b": Vector4(240.0, 0.0, 0.9, 0.6), "seed": 24, "takes": true}, {"sides": "l", "tol": 0.4})
+	_in("hither")
 	var d := RandomNumberGenerator.new()
 	d.seed = 5
 	var x: float = 120.0
@@ -262,21 +281,49 @@ func _rails(a: float, b: float, seed_: int) -> void:
 
 func _roof() -> void:
 	_in("roof")
-	k.solid(Vector3(X0, CEIL - 5.0, HALL_Z + COVE), Vector3(MOUTH, CEIL, NEAR), Kit.M.CONCRETE, rough(0.8), {"sides": "b"})
+	k.solid(Vector3(X0, CEIL - 5.0, HALL_Z + COVE), Vector3(MOUTH - 22.0, CEIL, NEAR), Kit.M.CONCRETE, rough(0.8), {"sides": "b"})      # 굴 입구의 뼈대에 닿는 데까지다
 	for e in [40.0, 560.0, 1010.0, 1390.0]:
 		k.solid(Vector3(float(e) - 13.0, CEIL, HALL_Z), Vector3(float(e) + 13.0, CEIL + 25.0, NEAR), Kit.M.CONCRETE, rough(0.7), {"sides": "lrb"})
-	for e in [[MOUTH, WIDE.x, BORE], [WIDE.y, DOOR - WING, BORE], [GATE + WING, X1, CORR_Z]]:
-		k.solid(Vector3(float(e[0]), VAULT - 5.0, float(e[2]) + ROUND), Vector3(float(e[1]), VAULT, NEAR), Kit.M.CONCRETE, seg(0.8), {"sides": "b"})
+	# 문 위를 건너는 벽에 닿는 데까지 잇는다. 벽기둥에서 끝내면 요원이 뛰어 화면이 올라갈 때 그 사이로 검은 틈이 보인다
+	for e in [[MOUTH, WIDE.x, BORE + ROUND], [WIDE.y, DOOR - CutShutter.THICK * 0.5 - LINTEL, BORE + ROUND], [GATE + CutGate.THICK * 0.5 + LINTEL, X1, CORR_Z + 60.0]]:
+		lids.append(k.solid(Vector3(float(e[0]), VAULT - 5.0, float(e[2])), Vector3(float(e[1]), VAULT, NEAR), Kit.M.CONCRETE, seg(0.8), {"sides": "b"}))
+	for x in SETS:      # 강재 틀은 천장에서도 보로 이어진다
+		k.solid(Vector3(float(x) - 6.0, VAULT, BORE + ROUND), Vector3(float(x) + 6.0, VAULT + 14.0, NEAR), Kit.M.RUST, {"tint": rl.RUSTY * 0.7, "wear": 0.8}, {"sides": "lrb"})
 	_in("near")
-	rl.haunch(X0, MOUTH, CEIL, HALL_Z, COVE, {"tint": Parts.CONC_DARK * 0.72})
+	rl.haunch(X0, MOUTH - 22.0, CEIL, HALL_Z, COVE, {"tint": Parts.CONC_DARK * 0.72})
 
 # 굴의 굽은 천장 한 토막
 func _vault(x0: float, x1: float, o: Dictionary) -> void:
 	rl.haunch(x0, x1, VAULT, BORE, ROUND, o)
 
-# 굴의 단면을 받치는 콘크리트 뼈대. cap 은 굽은 천장이 끝나면 잘린 끝이 보는 쪽이다
+# 굴의 벽에 붙은 작업등 하나. pool 은 그 등이 벽과 선로에 넓게 번지는 빛의 세기다
+func _wall_lamp(at: Vector3, power: float, feed: float, pool: float, col: Color = Color.BLACK, r: float = 9.0) -> void:
+	var tone: Color = rl.AMBER if col == Color.BLACK else col
+	var group: int = G.NEW if tone == COLD else G.LAMP
+	k.card(at.z + r * 0.7)      # 유리와 그것을 싼 쇠망을 한 그림에 담는다. 나누면 배경을 가라앉힐 때 앞으로 나온 쇠망만 밝은 줄로 남는다
+	rl.bulkhead(at, r, power, feed, {"group": group, "col": tone, "glow": airs})
+	k.uncard()
+	_pool(at, tone, pool)
+
+# 벽에 붙은 등은 벽까지의 거리가 몇 px 라서 제 둘레만 동그랗게 밝힌다. 맞은편 벽에서 되비친 빛 몫으로 앞에서 벽을 넓게 비춘다.
+# 이것이 없으면 등과 등 사이가 한 가지 밝기로 이어져 빨리 달릴 때 지나가는 것이 보이지 않는다.
+# 벽등과 다른 빛 묶음에 둔다. 같은 묶음이면 벽등의 번진 빛을 구울 때 허공에 뜬 이 빛의 자리까지 뿌옇게 빛난다.
+func _pool(at: Vector3, col: Color, power: float) -> void:
+	k.rect_light(Vector3(at.x, at.y + 16.0, at.z + 150.0), Vector3(14.0, 0.0, 0.0), Vector3(0.0, 14.0, 0.0), Vector3(0.0, 0.26, -0.965).normalized(), col, power, 34.0, 76.0, G.FILL)
+
+# 문을 품은 벽기둥 위에서도 굽은 천장을 문 위의 벽까지 잇는다. 기둥의 앞면보다 앞으로 나온 몫만 짓는다
+func _over_pier(x0: float, x1: float, o: Dictionary) -> void:
+	rl.haunch(x0, x1, VAULT, BORE, ROUND, o.merged({"from": FACE - BORE}))
+
+# 굴의 단면을 받치는 콘크리트 뼈대. 천장에서도 보로 이어진다. cap 은 굽은 천장이 끝나면 잘린 끝이 보는 쪽이다.
+# 보는 천장의 밑면에서 시작한다. 천장 속으로 묻으면 두 면의 앞뒤가 깊이마다 갈려 천장이 스무 토막 넘게 썰린다.
+# 굴의 입구에서는 들머리의 천장이 더 낮으므로 보의 밑면을 그 높이에 맞추고 왼쪽 면은 짓지 않는다.
 func _rib(x: float, half: float, thick: float, cap: int = 0) -> void:
 	rl.rib(x, VAULT, GROUND, BORE, {"half": half, "thick": thick, "r": ROUND - thick, "z1": BORE + ROUND + 6.0, "tint": Parts.CONC_DARK * 0.8, "cap": cap})
+	var was: String = k.zone
+	_in("roof")
+	k.solid(Vector3(x - half, VAULT, BORE + ROUND), Vector3(x + half, CEIL if x == MOUTH else VAULT + thick, NEAR), Kit.M.CONCRETE, rough(0.7), {"sides": "rb" if x == MOUTH else "lrb"})
+	_in(was)
 
 # ── 환승홀 밑의 선로 ─────────────────────────────────────────
 
@@ -417,12 +464,14 @@ func _plate(word: String, at: Vector3, half: Vector2, high: float, ground: Color
 
 func _first() -> void:
 	_in("near")
-	rl.wall_with(MOUTH - 30.0, PORTAL - WING, VAULT + ROUND, GROUND, BORE, Kit.M.CONCRETE, seg(), [], 40.0)
+	k.solid(Vector3(MOUTH - 22.0, CEIL - 6.0, HALL_Z), Vector3(MOUTH + 10.0, GROUND, BORE), Kit.M.CONCRETE, seg(0.9), {"sides": "l"})      # 홀의 뒷벽과 굴의 벽 사이를 막는 끝 벽
+	rl.wall_with(MOUTH + 10.0, PORTAL - WING, VAULT + ROUND, GROUND, BORE, Kit.M.CONCRETE, seg(), [], 40.0)
 	_vault(MOUTH, PORTAL - WING, seg(0.9))
+	_over_pier(PORTAL - WING, PORTAL - CutGate.THICK * 0.5 - LINTEL, seg(0.9))
 	_rib(MOUTH, 22.0, 17.0, -1)
 	_rib(2204.0, 11.0, 14.0)
 	rl.cables(MOUTH + 40.0, PORTAL - WING, 100.0, BORE, {"n": 4, "ends": [false, false]})
-	rl.bulkhead(Vector3(1968.0, 150.0, BORE), 9.0, 230.0, 46.0, {"group": G.LAMP})
+	_wall_lamp(Vector3(1968.0, 150.0, BORE), 230.0, 46.0, 58.0)
 	p.cabinet(Vector3(2326.0, 168.0, BORE), Vector3(2366.0, 232.0, BORE + 15.0), Color(0.082, 0.098, 0.100))
 	p.conduit(Vector3(2346.0, 122.0, BORE + 4.0), Vector3(2346.0, 168.0, BORE + 4.0), 2.0, Parts.ZINC * 0.4)
 	k.mark(Kit.K.SOOT, Vector3(2100.0, 60.0, BORE), Vector2(420.0, 90.0), Kit.F.WALL, Color(0.012, 0.012, 0.013), 0.5)
@@ -437,6 +486,7 @@ const WASHED: Array = [[2716.0, 30.0], [2872.0, 54.0], [3052.0, 22.0], [3166.0, 
 func _leak() -> void:
 	_in("near")
 	rl.wall_with(PORTAL + WING, 3600.0, VAULT + ROUND, GROUND, BORE, Kit.M.BRICK, brick(), [], 40.0)
+	_over_pier(PORTAL + CutGate.THICK * 0.5 + LINTEL, PORTAL + WING, brick(0.8).merged({"mat": Kit.M.BRICK}))
 	_vault(PORTAL + WING, 3600.0, brick(0.8).merged({"mat": Kit.M.BRICK}))
 	_rib(3600.0, 16.0, 15.0)
 	for i in 5:
@@ -451,10 +501,10 @@ func _leak() -> void:
 	k.mark(Kit.K.MOSS, Vector3(2790.0, 386.0, BORE), Vector2(150.0, 40.0), Kit.F.WALL, Color(0.046, 0.060, 0.028), 0.8, Vector4(1.0, 0.0, 0.0, 0.0))
 	k.mark(Kit.K.MOSS, Vector3(3240.0, 392.0, BORE), Vector2(190.0, 34.0), Kit.F.WALL, Color(0.046, 0.060, 0.028), 0.8, Vector4(1.0, 0.0, 0.0, 0.0))
 	# 새는 물을 받아 바닥의 도랑으로 보내는 양철 홈통. 굴이 새기 시작한 뒤에 덧댄 것이라 비뚤다
-	p.plate(Vector3(2800.0, 52.0, BORE), Vector3(2950.0, 58.0, BORE + 11.0), Parts.ZINC * 0.34, 0.6)
-	p.conduit(Vector3(2944.0, 56.0, BORE + 6.0), Vector3(2938.0, GROUND - 4.0, BORE + 6.0), 3.4, Parts.ZINC * 0.42)
-	rl.bulkhead(Vector3(2806.0, 128.0, BORE), 9.0, 190.0, 40.0, {"group": G.LAMP})
-	rl.bulkhead(Vector3(3424.0, 136.0, BORE), 9.0, 120.0, 40.0, {"group": G.LAMP})
+	p.plate(Vector3(2868.0, 52.0, BORE), Vector3(3018.0, 58.0, BORE + 11.0), Parts.ZINC * 0.34, 0.6)
+	p.conduit(Vector3(3012.0, 56.0, BORE + 6.0), Vector3(3006.0, GROUND - 4.0, BORE + 6.0), 3.4, Parts.ZINC * 0.42)
+	_wall_lamp(Vector3(2806.0, 128.0, BORE), 190.0, 40.0, 64.0)
+	_wall_lamp(Vector3(3424.0, 136.0, BORE), 120.0, 40.0, 34.0)
 
 # ── 강재로 받친 굴과 첫째 다리 ─────────────────────────────────
 
@@ -484,7 +534,7 @@ func _shored() -> void:
 	k.mark(Kit.K.CRACK, Vector3(3920.0, 180.0, BORE), Vector2(110.0, 90.0), Kit.F.WALL, Color.BLACK, 1.0)
 	k.mark(Kit.K.CRACK, Vector3(4280.0, 150.0, BORE), Vector2(130.0, 80.0), Kit.F.WALL, Color.BLACK, 1.0, Vector4.ZERO, 34.0)
 	k.mark(Kit.K.RUN, Vector3(3926.0, 250.0, BORE), Vector2(40.0, 150.0), Kit.F.WALL, Color(0.060, 0.050, 0.036), 0.8, Vector4(8.0, 0.35, 0.0, 0.0))
-	rl.bulkhead(Vector3(3912.0, 118.0, BORE), 9.0, 190.0, 40.0, {"group": G.LAMP})
+	_wall_lamp(Vector3(3912.0, 118.0, BORE), 190.0, 40.0, 56.0)
 	_bridge(4700.0, [4584.0, 4690.0, 4806.0, 4880.0], 4646.0)
 	rl.cables(4460.0, 5000.0, 62.0, BORE, {"n": 3, "ends": [true, false]})
 
@@ -500,7 +550,7 @@ func _bridge(x: float, feet: Array, gate: float, cold: bool = false) -> void:
 	p.plate(Vector3(gate - 22.0, d.z - 87.0, BORE + 1.0), Vector3(gate + 22.0, d.z, BORE + 4.0), iron, 0.6)
 	p.plate(Vector3(gate + 12.0, d.z - 46.0, BORE + 4.0), Vector3(gate + 18.0, d.z - 40.0, BORE + 6.6), Parts.BARE * 0.5, 0.4)
 	k.uncard()
-	rl.bulkhead(Vector3(gate + 58.0, d.z - 66.0, BORE), 8.0, 150.0, 22.0, {"group": G.NEW if cold else G.LAMP} if not cold else {"group": G.NEW, "col": COLD})
+	_wall_lamp(Vector3(gate + 58.0, d.z - 66.0, BORE), 150.0, 22.0, 40.0, COLD if cold else rl.AMBER, 8.0)
 
 # ── 옆으로 갈라지는 선로 ──────────────────────────────────────
 
@@ -548,7 +598,7 @@ func _drained() -> void:
 	wa.main_pipe([Vector3(6240.0, 104.0, BORE + 19.0), Vector3(WIDE.x + 6.0, 104.0, BORE + 19.0)], 15.0, GROUND, {"wall": BORE, "tint": Color(0.074, 0.092, 0.098), "joint": 190.0})
 	wa.main_pipe([Vector3(6240.0, 176.0, BORE + 15.0), Vector3(WIDE.x + 6.0, 176.0, BORE + 15.0)], 10.0, GROUND, {"wall": BORE, "tint": Color(0.110, 0.074, 0.056), "joint": 230.0})
 	p.cabinet(Vector3(6206.0, 78.0, BORE), Vector3(6248.0, 204.0, BORE + 36.0), Color(0.078, 0.092, 0.096))
-	rl.bulkhead(Vector3(6604.0, 66.0, BORE), 9.0, 190.0, 20.0, {"group": G.LAMP})
+	_wall_lamp(Vector3(6604.0, 66.0, BORE), 190.0, 20.0, 52.0)
 	for e in [[6350.0, 26.0], [6724.0, 34.0]]:
 		k.mark(Kit.K.RUN, Vector3(float(e[0]), 300.0, BORE), Vector2(float(e[1]), 110.0), Kit.F.WALL, Color(0.084, 0.046, 0.026), 0.8, Vector4(7.0, 0.4, 0.0, 0.0))
 
@@ -577,7 +627,7 @@ func _station() -> void:
 	_plate("shut", Vector3(8130.0, 212.0, STATION + 2.6), Vector2(62.0, 14.0), 17.0, ENAMEL * 0.9, Color(0.10, 0.030, 0.022))
 	for x in [7360.0, 7716.0, 8068.0]:
 		rl.bench(float(x), PLAT, STATION + 24.0, 72.0)
-	for e in [[7052.0, 0.35], [7404.0, 0.25], [8022.0, 0.55]]:      # 고르게 서지 않는다. 하나는 무너져서 걷어 냈다
+	for e in [[7052.0, 0.35], [7404.0, 0.25], [8212.0, 0.55]]:      # 고르게 서지 않는다. 하나는 무너져서 걷어 냈다. 접속함(CutLine.GRAB)의 바로 뒤에는 세우지 않는다
 		rl.column(float(e[0]), LID, PLAT, -150.0, 17.0, {"b": Vector4(0.0, 0.0, 0.9, float(e[1]))})
 	k.block(Vector3(7694.0, PLAT - 46.0, -168.0), Vector3(7730.0, PLAT, -132.0), Kit.M.CONCRETE, {"shape": Kit.S.RAGGED, "tint": Parts.CONC_DARK * 0.9, "r": 0.6, "wear": 0.8, "a": Vector4(8.0, 9.0, 0.0, 0.0), "b": Vector4(0.0, 0.0, 0.6, 0.5)})
 	rl.rebars(Vector3(7698.0, PLAT - 46.0, -150.0), Vector3(7726.0, PLAT - 46.0, -150.0), Vector3(0.1, -1.0, 0.0), 26.0, 4)
@@ -588,11 +638,11 @@ func _station() -> void:
 		rl.shade_lamp(Vector3(float(e[0]), float(e[1]), float(e[2])), 14.0, float(e[3]), float(e[1]) - LID, {"group": G.DEEP, "rope": true, "inner": 56.0, "outer": 86.0})
 	for e in [[7000.0, 26.0, 90.0], [7630.0, 34.0, 120.0], [7980.0, 30.0, 110.0], [8230.0, 24.0, 140.0]]:
 		k.mark(Kit.K.RUN, Vector3(float(e[0]), 60.0 + float(e[2]), STATION), Vector2(float(e[1]), float(e[2])), Kit.F.WALL, Color(0.060, 0.050, 0.036), 0.75, Vector4(8.0, 0.35, 0.0, 0.0))
-	for e in [[a - 20.0, "r"], [b, "l"]]:      # 굴의 입구를 품은 양 끝 벽
-		k.solid(Vector3(float(e[0]), LID, STATION), Vector3(float(e[0]) + 20.0, GROUND, BORE - 40.0), Kit.M.CONCRETE, rough(0.8, 58), {"sides": str(e[1])})
-	_in("near")
+	for e in [[a - 20.0, "r"], [b, "l"]]:      # 굴의 입구를 품은 양 끝 벽. 승강장 위에 서 있다. 승강장 속으로 파묻으면 두 면의 앞뒤가 깊이마다 갈려 잘게 나뉜다
+		k.solid(Vector3(float(e[0]), LID, STATION), Vector3(float(e[0]) + 20.0, PLAT, BORE - 40.0), Kit.M.CONCRETE, rough(0.8, 58), {"sides": str(e[1])})
+	_in("rush")
 	# 선로 위를 지나는 정비 통로. 밑판의 뚜껑 셋이 열려 처져 있다
-	k.solid(Vector3(WIDE.x, -176.0, -64.0), Vector3(WIDE.y, -104.0, 34.0), Kit.M.PAINT, {"tint": Color(0.070, 0.078, 0.082), "wear": 0.5, "r": 0.8, "b": Vector4(0.7, 0.4, 0.0, 0.6), "takes": true}, {"sides": "b"})
+	k.solid(Vector3(WIDE.x + 24.0, -176.0, -64.0), Vector3(WIDE.y - 24.0, -104.0, 34.0), Kit.M.PAINT, {"tint": Color(0.070, 0.078, 0.082), "wear": 0.5, "r": 0.8, "b": Vector4(0.7, 0.4, 0.0, 0.6), "takes": true}, {"sides": "b"})
 	for x in HATCHES:
 		k.solid(Vector3(float(x) - 24.0, -104.6, -46.0), Vector3(float(x) + 24.0, -103.0, 16.0), Kit.M.PLAIN, {"tint": Color(0.004, 0.004, 0.005), "takes": false}, {"sides": "b"})
 		k.card(-45.0)
@@ -636,7 +686,10 @@ func _sealed() -> void:
 	rl.cables(WIDE.y + 30.0, 9150.0, 84.0, BORE, {"n": 3, "ends": [false, false]})
 
 func _lit_red(at: Vector3) -> void:
-	rl.bulkhead(at, 10.0, 150.0, 40.0, {"group": G.RED, "col": RED, "glass": Color(1.0, 0.20, 0.10), "shine": 4.0})
+	k.card(at.z + 7.0)
+	rl.bulkhead(at, 10.0, 150.0, 40.0, {"group": G.RED, "col": RED, "glass": Color(1.0, 0.20, 0.10), "shine": 4.0, "glow": airs})
+	k.uncard()
+	_pool(at, RED, 26.0)
 
 # ── 시설이 새로 손본 굴 ───────────────────────────────────────
 
@@ -647,6 +700,7 @@ func _fitted() -> void:
 	_bridge(9260.0, [9196.0, 9322.0], 9290.0, true)
 	co.panels([9560.0, 9730.0, 9896.0, 10040.0, BAY.position.x, 10300.0, 10460.0, BAY.end.x, 10808.0, DOOR - WING], VAULT + ROUND, GROUND, BORE, [BAY], {"tint": LINER * 0.8})
 	_vault(9150.0, DOOR - WING, seg(1.0, 53))
+	_over_pier(DOOR - WING, DOOR - CutShutter.THICK * 0.5 - LINTEL, seg(1.0, 53))
 	# 벽을 따라가는 새 케이블 선반 둘. 셔터로 갈수록 줄이 늘어난다
 	var top: Array = [[9400.0, DOOR - WING, -62.0, 4.4], [9400.0, DOOR - WING, -52.0, 3.2], [9720.0, DOOR - WING, -44.0, 4.0], [10240.0, DOOR - WING, -36.0, 4.6]]
 	pw.tray(9400.0, DOOR - WING, 84.0, -30.0, BORE + 4.0, top, [], VAULT)
@@ -738,10 +792,10 @@ func _dock() -> void:
 	var a: float = CutLine.DOCK
 	var b: float = CutLine.DOCK_END
 	var y: float = CutLine.DOCK_TOP
-	var look: Dictionary = {"tint": Parts.CONC_DARK * 1.02, "r": 1.4, "wear": 0.8, "b": Vector4(180.0, 0.0, 0.9, 0.6), "seed": 63, "takes": true}
+	var look: Dictionary = {"tint": Parts.CONC * 0.84, "r": 1.4, "wear": 0.8, "b": Vector4(180.0, 0.0, 0.9, 0.6), "seed": 63, "takes": true}
 	k.mass(Vector3(a, y, HALL_Z), Vector3(b, GROUND, SLAB), {"sides": "tlr", "tol": 5.0})
 	k.block(Vector3(a, y, HALL_Z), Vector3(b, GROUND, SLAB - 0.6), Kit.M.CONCRETE, look)
-	k.block(Vector3(a - 0.4, y - 0.2, SLAB - 7.0), Vector3(b + 0.4, y + 7.0, SLAB), Kit.M.PAINT, {"tint": Parts.LIP * 0.52, "wear": 0.62, "r": 0.8, "b": Vector4(0.5, 0.0, 0.0, 0.0)})      # 모서리를 두른 강재
+	k.block(Vector3(a - 0.4, y - 0.2, SLAB - 7.0), Vector3(b + 0.4, y + 7.0, SLAB), Kit.M.PAINT, {"tint": Parts.LIP * 0.60, "wear": 0.62, "r": 0.8, "b": Vector4(0.5, 0.0, 0.0, 0.0)})      # 모서리를 두른 강재
 	for x in [a - 0.4, b - 6.6]:
 		k.block(Vector3(float(x), y - 0.2, HALL_Z), Vector3(float(x) + 7.0, y + 7.0, SLAB), Kit.M.PAINT, {"tint": Parts.LIP * 0.46, "wear": 0.62, "r": 0.8, "b": Vector4(0.5, 0.0, 0.0, 0.0)})
 	k.close()
@@ -755,6 +809,12 @@ func _dock() -> void:
 		k.uncard()
 		rl.lens(Vector3(float(x), y + 20.0, SLAB + 2.6), Vector3(17.0, 0.0, 0.0), Vector3(0.0, 1.8, 1.2), Vector3(0.0, 0.62, 0.78), 34.0, {"group": G.GUIDE, "col": Color(0.80, 1.0, 0.92), "shine": 2.6, "inner": 56.0, "outer": 88.0})
 	k.mark(Kit.K.SCUFF, Vector3((a + b) * 0.5, y, -40.0), Vector2((b - a) * 0.5 - 10.0, 60.0), Kit.F.TOP, Color(0.060, 0.058, 0.054), 0.5)
+	k.mark(Kit.K.SOOT, Vector3((a + b) * 0.5, GROUND - 8.0, SLAB), Vector2((b - a) * 0.5, 16.0), Kit.F.WALL, Color(0.020, 0.020, 0.020), 0.7)
+	# 등이 꺼져 있어도 앞면이 바닥과 갈려 보이게 앞에서 옅은 빛을 준다
+	k.rect_light(Vector3((a + b) * 0.5, 290.0, 430.0), Vector3(200.0, 0.0, 0.0), Vector3(0.0, 40.0, 0.0), Vector3(0.0, 0.24, -0.97), Color(0.80, 1.0, 0.92), 3.0, 52.0, 86.0, G.GUIDE)
+	# 다 와서 선 열차의 전조등이 왼쪽 면과 완충기를 비춘다
+	for e in Train.rails_of(TRACK_Z, ROOF, CARS)["lamps"]:
+		k.rect_light(Vector3(CutLine.STOP_IN + CutTrain.HALF + 3.0, GROUND - float(e[0]), float(e[1])), Vector3(0.0, 5.0, 0.0), Vector3(0.0, 0.0, 8.0), Vector3(0.99, 0.12, 0.0), TrainArt.GLARE, 6.0, 40.0, 82.0, G.GUIDE)
 	# 완충기
 	k.mass(Vector3(a - 13.0, 356.0, TRACK_Z - 38.0), Vector3(a, 392.0, TRACK_Z + 38.0), {"sides": "ltr", "tol": 6.0})
 	p.plate(Vector3(a - 13.0, 362.0, TRACK_Z - 38.0), Vector3(a, 386.0, TRACK_Z + 38.0), Color(0.110, 0.074, 0.056), 0.7)
@@ -796,6 +856,15 @@ func _highbay(i: int) -> void:
 	p.plate(Vector3(x - 17.0, y - 26.0, -8.0), Vector3(x + 17.0, y - 17.0, 8.0), iron * 0.8, 0.4)
 	k.put(Kit.S.BALL, Vector3(x, y - 2.0, 0.0), Vector3(15.0, 5.0, 11.0), Kit.M.PANE, {"tint": Color(0.05, 0.055, 0.06), "b": Vector4(0.0, 0.0, 0.8, 1.0)})
 	k.uncard()
+	# 켜졌을 때의 유리는 켜진 모습에만 담겨 꺼진 유리를 덮는다
+	_in("lit")
+	k.card(13.0)
+	k.kind = Kit.LENS
+	k.put(Kit.S.BALL, Vector3(x, y - 1.6, 0.0), Vector3(15.8, 6.0, 11.8), Kit.M.LAMP, {"tint": HUE, "b": Vector4(7.0, 0.0, 0.0, 0.0), "r": 0.1})
+	k.kind = Kit.SOLID
+	k.uncard()
+	k.rect_light(Vector3(x, y + 5.0, 0.0), Vector3(13.0, 0.0, 0.0), Vector3(0.0, 0.0, 9.0), Vector3(0.0, 1.0, 0.0), HUE, float(BULB_POWER[i]), 58.0, 84.0, G.L0 << i)
+	_in("near")
 
 # ── 문 안쪽의 통로 ─────────────────────────────────────────
 
@@ -814,13 +883,17 @@ func _inside() -> void:
 # ── 문틀 ──────────────────────────────────────────────────
 
 func _doors() -> void:
-	_frame(PORTAL, CutGate.THICK * 0.5, CutGate.TOP, BORE - 40.0, VAULT - 60.0, seg(0.95, 64), seg(0.95, 64))
+	# 선로의 문은 굴 한가운데에 있다. 문 위의 벽은 케이블과 요원보다 앞에 그려지므로 굽은 천장을 뚫고 올라가면 천장을 검게 덮는다. 천장에 닿는 데서 끝내고, 그 앞은 천장으로 잇는다
+	var crown: float = VAULT + ROUND - sqrt(ROUND * ROUND - (BORE + ROUND - SLAB) * (BORE + ROUND - SLAB))
+	_frame(PORTAL, CutGate.THICK * 0.5, CutGate.TOP, BORE - 40.0, VAULT - 60.0, seg(0.95, 64), seg(0.95, 64), crown)
+	rl.haunch(PORTAL - CutGate.THICK * 0.5 - LINTEL, PORTAL + CutGate.THICK * 0.5 + LINTEL, VAULT, BORE, ROUND, seg(0.95, 64).merged({"from": SLAB - BORE}))
 	_frame(DOOR, CutShutter.THICK * 0.5, CutShutter.TOP, DEEP_Z, LID, rough(0.95, 65), seg(1.0, 65))
 	_frame(GATE, CutGate.THICK * 0.5, CutGate.TOP, DEEP_Z, LID, rough(0.95, 66), rough(0.95, 66))
 
 # 선로를 가로막는 벽과 거기에 난 문의 틀. 문짝은 게임의 장치다(깊이 -56 부터 44). x 는 문짝의 가운데, half 는 그 반 두께, top 은 열린 자리의 위 끝이다.
 # 선로 뒤의 벽기둥, 선로 위를 건너는 벽, 문짝의 뒤 끝을 양옆에서 무는 홈 기둥, 문짝이 내려앉는 문턱으로 되어 있다.
-func _frame(x: float, half: float, top: float, back: float, lid: float, body: Dictionary, over: Dictionary) -> void:
+# lid 는 벽기둥의 위 끝이고, crown 은 건너는 벽의 위 끝이다(적지 않으면 lid 와 같다).
+func _frame(x: float, half: float, top: float, back: float, lid: float, body: Dictionary, over: Dictionary, crown: float = NAN) -> void:
 	_in("near")
 	var iron: Dictionary = {"tint": Color(0.098, 0.108, 0.114), "wear": 0.5, "r": 0.8, "b": Vector4(0.8, 0.4, 0.0, 0.0), "takes": true}
 	k.solid(Vector3(x - WING, lid, back), Vector3(x + WING, GROUND, FACE), Kit.M.CONCRETE, body, {"sides": "lr"})
@@ -829,9 +902,10 @@ func _frame(x: float, half: float, top: float, back: float, lid: float, body: Di
 		var b: float = x + (half + 12.0) * float(s)
 		k.solid(Vector3(minf(a, b), top, FACE), Vector3(maxf(a, b), GROUND, GUIDE), Kit.M.PAINT, iron, {"sides": "lr"})
 	_in("over")
-	var w: float = half + 20.0
-	k.mass(Vector3(x - w, lid, FACE), Vector3(x + w, top, SLAB), {"sides": "lrb", "tol": 5.0})
-	k.block(Vector3(x - w, lid, FACE), Vector3(x + w, top - 4.0, SLAB - 0.6), Kit.M.CONCRETE, over)
+	var w: float = half + LINTEL
+	var up: float = lid if is_nan(crown) else crown
+	k.mass(Vector3(x - w, up, FACE), Vector3(x + w, top, SLAB), {"sides": "lrb", "tol": 5.0, "past": _brow(x)})
+	k.block(Vector3(x - w, up, FACE), Vector3(x + w, top - 4.0, SLAB - 0.6), Kit.M.CONCRETE, over)
 	k.block(Vector3(x - w - 1.0, top - 15.0, FACE), Vector3(x + w + 1.0, top, SLAB), Kit.M.PAINT, iron)
 	k.close()
 	for f in [[Vector3(x, top - 7.5, SLAB), Vector2(w, 5.4), Kit.F.WALL], [Vector3(x - w - 1.0, top - 7.5, 0.0), Vector2(56.0, 5.4), Kit.F.SIDE], [Vector3(x + w + 1.0, top - 7.5, 0.0), Vector2(56.0, 5.4), Kit.F.SIDE]]:
@@ -840,6 +914,15 @@ func _frame(x: float, half: float, top: float, back: float, lid: float, body: Di
 	k.reopen(floors[_section(x)])
 	k.block(Vector3(x - half - 9.0, GROUND - 0.6, FACE), Vector3(x + half + 9.0, GROUND + 1.0, SLAB - 5.0), Kit.M.STEEL, {"tint": Color(0.090, 0.092, 0.094), "r": 0.4, "b": Vector4(0.5, 0.0, 0.0, 0.0), "takes": true})
 	k.close()
+
+# 문 x 의 양옆에서 천장을 이루는 도형들의 번호. 문 위의 벽은 위로 갈수록 뒤쪽부터 굽은 천장에 묻히는데, 그냥 구우면 묻힌 몫이 검게 담겨 천장을 덮는다.
+func _brow(x: float) -> PackedInt32Array:
+	var out: PackedInt32Array = lids.duplicate()
+	for i in k._p.size():
+		var e: Dictionary = k._p[i]
+		if int(e["s"]) == Kit.S.HOLED and absf((e["at"] as Vector3).x - x) < (e["h"] as Vector3).z + 200.0:
+			out.append(i)
+	return out
 
 func _section(x: float) -> int:
 	for i in SECTIONS.size():
@@ -884,7 +967,7 @@ func _ring(x: float, two: bool) -> void:
 # ── 고인 빛 ────────────────────────────────────────────────
 
 func _fills() -> void:
-	for e in [[X0, PORTAL, 0.34], [PORTAL, 5000.0, 0.27], [5000.0, WIDE.x, 0.28], [WIDE.x, WIDE.y, 0.34], [WIDE.y, 9150.0, 0.16], [9150.0, DOOR, 0.32], [DOOR, GATE, 0.26], [GATE, X1, 0.24]]:
+	for e in [[X0, PORTAL, 0.42], [PORTAL, 5000.0, 0.38], [5000.0, WIDE.x, 0.36], [WIDE.x, WIDE.y, 0.34], [WIDE.y, 9150.0, 0.32], [9150.0, DOOR, 0.36], [DOOR, GATE, 0.30], [GATE, X1, 0.46]]:
 		rl.fill(float(e[0]), float(e[1]), -30.0, float(e[2]), {"group": G.FILL, "z": 1000.0})
 
 # ── 열차 ──────────────────────────────────────────────────
