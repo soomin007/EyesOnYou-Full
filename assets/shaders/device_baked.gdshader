@@ -13,7 +13,8 @@ render_mode blend_premul_alpha;
 // 꼭짓점
 //   UV      = 그림 자리. 빛무리는 -1~1 의 자리
 //   CUSTOM0 = xy 그림의 x 축이 향하는 쪽(빛무리와 그늘은 x 천천히 밝아졌다 어두워지는 몫, y 잘리는 높이), z 뒤집혔으면 -1(빛무리와 그늘은 깊이에 1 을 더한 값),
-//             w 종류: 0 물건, 1 등이 켜진 빛만, 2 빛무리, 3 색을 입히는 물건, 4 둥근 그늘, 5 위가 잘리는 물건, 6 VEIL 이 긋는 윤곽
+//             w 종류: 0 물건, 1 등이 켜진 빛만, 2 빛무리, 3 색을 입히는 물건, 4 둥근 그늘, 5 위가 잘리는 물건, 6 VEIL 이 긋는 윤곽.
+//               소수점 밑은 요원의 줄보다 앞으로 내놓는 깊이의 1000분의 1 이다(BakedDevice 의 ahead)
 //             w 8 과 9 는 케이블 속을 흐르는 빛이다. 8 은 케이블의 유리심과 그 둘레, 9 는 겉으로 번지는 빛이고, z 는 빛이 나오는 곳에서 잰 거리다
 //             w 가 10 보다 크면 입체의 한 면이다(BakedDevice.plane). 100 을 뺀 값이 꼭짓점의 깊이이고, xyz 는 그림이 놓인 방향을 적은 사원수다.
 //             방의 그림과 같은 눈으로 꼭짓점마다 제 깊이만큼 밀고, 눈을 등진 면은 접어 버린다. 그래서 문의 앞면이나 뒷면이 카메라를 따라 열리고 닫힌다
@@ -68,7 +69,7 @@ vec3 posed(vec3 v) {
 void vertex() {
 	v_uv = UV;
 	v_own = CUSTOM1;
-	v_kind = CUSTOM0.w;
+	v_kind = floor(CUSTOM0.w + 0.5);
 	v_more = CUSTOM0.xy;
 	v_mod = COLOR;
 	// 알파만 내린 modulate 도 함께 흐려지게 한다. 그대로 두면 빛만 남은 유령처럼 보인다
@@ -80,8 +81,8 @@ void vertex() {
 	v_turn = vec4(ax / max(length(ax), 0.0001), ay / max(length(ay), 0.0001));
 	v_deep = vec3(0.0, 0.0, 1.0);
 	v_side = vec2(0.0);
-	if (CUSTOM0.w > 7.5) v_more = CUSTOM0.zz;
-	if ((CUSTOM0.w == 2.0 || CUSTOM0.w == 4.0) && CUSTOM0.z != 1.0) {
+	if (v_kind > 7.5) v_more = CUSTOM0.zz;
+	if ((v_kind == 2.0 || v_kind == 4.0) && CUSTOM0.z != 1.0) {
 		vec2 eye = (inverse(SCREEN_MATRIX * CANVAS_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xy - vec2(0.0, EYE_UP + view_lift);
 		v_w += (v_w - eye) * ((CUSTOM0.z - 1.0) / (EYE_D - CUSTOM0.z + 1.0));
 		VERTEX = (inverse(MODEL_MATRIX) * vec4(v_w, 0.0, 1.0)).xy;
@@ -116,6 +117,15 @@ void vertex() {
 		v_turn = vec4(tx.xy, ty.xy);
 		v_deep = vec3(tx.z, ty.z, tn.z);
 		v_side = tn.xy;
+	}
+	// 그림을 그 깊이에 있는 것처럼 옮긴다. 구운 방의 바닥은 요원의 줄보다 앞까지 나와 있으므로, 길을 막고 선 것과 밟는 것도 그만큼 나와야 바닥에 놓여 보인다.
+	// 음수면 위아래로만 옮긴다. 옆으로는 판정과 어긋나면 안 되는 것이 쓴다. 빛과 잘리는 높이는 옮기기 전의 자리(v_w)로 셈한다
+	float ahead = CUSTOM0.w < 10.0 ? (CUSTOM0.w - v_kind) * 1000.0 : 0.0;      // 입체의 한 면은 제 깊이를 이미 가지고 있다
+	if (abs(ahead) > 0.01) {
+		vec2 eye = (inverse(SCREEN_MATRIX * CANVAS_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xy - vec2(0.0, EYE_UP + view_lift);
+		vec2 off = (v_w - eye) * (abs(ahead) / (EYE_D - abs(ahead)));
+		if (ahead < 0.0) off.x = 0.0;
+		VERTEX += (inverse(MODEL_MATRIX) * vec4(off, 0.0, 0.0)).xy;
 	}
 }
 

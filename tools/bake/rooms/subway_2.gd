@@ -28,6 +28,7 @@ const FILL_Y: float = -30.0
 
 const RAILS: float = 330.0        # 고가 선로의 레일 윗면. 객차의 지붕은 여기서 122 위다
 const CARS: Array = [600.0, 1700.0]      # 두 객차의 가운데
+const LINE: float = -9.6         # 고가 선로와 객차의 앞 끝. 요원의 줄보다 뒤에 두어, 요원이 객차 앞을 지나고 지붕 옆에 낸 디딤판(_boards) 위에 선다
 const LONG: float = 700.0
 const BROKEN: Array = [906.0, 1438.0]    # 선로가 무너진 구간
 
@@ -166,23 +167,44 @@ func _gate() -> void:
 
 func _line() -> void:
 	k.zone = "near"
-	rl.viaduct(X0, float(BROKEN[0]), RAILS, GROUND, 6.4, {"legs": [-250.0, -52.0, 196.0, 386.0, 640.0, 808.0], "core": false})
-	rl.viaduct_end(float(BROKEN[0]), RAILS, 6.4, 1.0)
-	rl.viaduct(float(BROKEN[1]), WALL + 4.0, RAILS, GROUND, 6.4, {"legs": [1522.0, 1706.0, 1960.0, 2096.0], "core": false})
-	rl.viaduct_end(float(BROKEN[1]), RAILS, 6.4, -1.0)
+	rl.viaduct(X0, float(BROKEN[0]), RAILS, GROUND, LINE, {"legs": [-250.0, -52.0, 196.0, 386.0, 640.0, 808.0], "core": false})
+	rl.viaduct_end(float(BROKEN[0]), RAILS, LINE, 1.0)
+	rl.viaduct(float(BROKEN[1]), WALL + 4.0, RAILS, GROUND, LINE, {"legs": [1522.0, 1706.0, 1960.0, 2096.0], "core": false})
+	rl.viaduct_end(float(BROKEN[1]), RAILS, LINE, -1.0)
 	for x in [876.0, 899.0, 1448.0, 1471.0]:      # 끊어진 끝을 받친 철제 기둥
-		for z in [-74.0, -26.0]:
+		for z in [-90.0, -42.0]:
 			rl.bar(Vector3(float(x), RAILS + 36.0, float(z)), Vector3(float(x), GROUND, float(z)), 3.6, 3.6, rl.RUSTY * 0.7, Kit.M.RUST)
-		p.plate(Vector3(float(x) - 7.0, RAILS + 35.0, -84.0), Vector3(float(x) + 7.0, RAILS + 38.0, -16.0), rl.DARK, 0.7)
-		p.plate(Vector3(float(x) - 7.0, GROUND - 2.0, -84.0), Vector3(float(x) + 7.0, GROUND, -16.0), rl.DARK, 0.7)
+		p.plate(Vector3(float(x) - 7.0, RAILS + 35.0, -100.0), Vector3(float(x) + 7.0, RAILS + 38.0, -32.0), rl.DARK, 0.7)
+		p.plate(Vector3(float(x) - 7.0, GROUND - 2.0, -100.0), Vector3(float(x) + 7.0, GROUND, -32.0), rl.DARK, 0.7)
 	for x in [876.0, 1448.0]:
-		rl.bar(Vector3(float(x), RAILS + 42.0, -22.0), Vector3(float(x) + 23.0, GROUND - 6.0, -22.0), 1.8, 1.2, rl.RUSTY * 0.6, Kit.M.RUST)
-	rl.semaphore(104.0, RAILS + 12.0, -86.0, 132.0, {"dir": 1.0})
+		rl.bar(Vector3(float(x), RAILS + 42.0, -38.0), Vector3(float(x) + 23.0, GROUND - 6.0, -38.0), 1.8, 1.2, rl.RUSTY * 0.6, Kit.M.RUST)
+	rl.semaphore(104.0, RAILS + 12.0, -102.0, 132.0, {"dir": 1.0})
 
 func _cars() -> void:
 	k.zone = "near"
-	rl.carriage(float(CARS[0]), RAILS, 6.4, {"long": LONG, "group": G.CAR, "power": 190.0, "spill": 7.0, "back": 9.0, "foggy": [3], "open": [1]})
-	rl.carriage(float(CARS[1]), RAILS, 6.4, {"long": LONG, "group": G.HALF, "power": 120.0, "spill": 1.2, "back": 3.0, "dead": [1, 3, 4], "foggy": [0], "cab": -1, "spray": false})
+	rl.carriage(float(CARS[0]), RAILS, LINE, {"lip": false, "long": LONG, "group": G.CAR, "power": 190.0, "spill": 7.0, "back": 9.0, "foggy": [3], "open": [1]})
+	rl.carriage(float(CARS[1]), RAILS, LINE, {"lip": false, "long": LONG, "group": G.HALF, "power": 120.0, "spill": 1.2, "back": 3.0, "dead": [1, 3, 4], "foggy": [0], "cab": -1, "spray": false})
+
+	for x in CARS:
+		_boards(float(x) - LONG * 0.5, float(x) + LONG * 0.5)
+
+# 지붕 옆에 낸 디딤판. 요원이 서는 자리(z 0)가 그 한가운데에 오고, 앞 끝은 다른 발판과 같이 z 32 에 있다. 버팀쇠가 객차의 옆구리에서 받친다
+func _boards(a: float, b: float) -> void:
+	var y: float = RAILS - rl.ROOF
+	k.mass(Vector3(a, y, LINE - 8.0), Vector3(b, y + 4.4, 32.4), {"sides": "tblr"})
+	k.block(Vector3(a, y, LINE - 8.0), Vector3(b, y + 3.0, 31.4), Kit.M.PAINT, {"tint": Parts.STEEL * 0.42, "wear": 0.6, "r": 0.5})
+	k.block(Vector3(a, y, 29.8), Vector3(b, y + 4.4, 31.6), Kit.M.PAINT, {"tint": Parts.STEEL * 0.5, "wear": 0.6})
+	rl.lip(a, b, y, 3.6, 32.4)
+	k.close()
+	var x: float = a + 26.0
+	while x < b:
+		rl.bar(Vector3(x, y + 4.4, 26.0), Vector3(x, y + 25.0, LINE - 6.0), 2.0, 2.0, rl.DARK)
+		rl.bar(Vector3(x, y + 4.0, LINE - 6.0), Vector3(x, y + 28.0, LINE - 6.0), 2.4, 1.6, rl.DARK)
+		x += 108.0
+
+# 디딤판은 처음부터 제자리에 지으므로 앞 끝을 더 내지 않는다(tools/bake/Sill.gd).
+func fixed() -> Array:
+	return [Vector2(float(CARS[0]), 220.0), Vector2(float(CARS[1]), 220.0)]
 
 # ── 작은 발판 ─────────────────────────────────────────────
 
@@ -191,15 +213,15 @@ func _steps() -> void:
 	for e in [[530.0, 590.0], [1630.0, 1690.0]]:      # 객차의 문 밑에 붙은 발판
 		var a: float = float(e[0])
 		var b: float = float(e[1])
-		k.mass(Vector3(a, 308.0, -7.0), Vector3(b, 312.0, 6.4), {"sides": "tb"})
-		k.block(Vector3(a, 308.0, -7.0), Vector3(b, 311.4, 6.0), Kit.M.PAINT, {"tint": Parts.STEEL * 0.6, "wear": 0.6})
+		k.mass(Vector3(a, 308.0, LINE - 13.0), Vector3(b, 312.0, 6.4), {"sides": "tb"})
+		k.block(Vector3(a, 308.0, LINE - 13.0), Vector3(b, 311.4, 6.0), Kit.M.PAINT, {"tint": Parts.STEEL * 0.6, "wear": 0.6})
 		rl.lip(a, b, 308.0, 3.6, 6.4)
 		k.close()
 		for x in [a + 8.0, b - 8.0]:
-			rl.bar(Vector3(float(x), 311.0, 2.0), Vector3(float(x), 344.0, 0.0), 1.6, 1.4, rl.DARK)
-	# 내려다보는 총이 걸린 자리. 객차에는 받침판을 용접했고, 객차가 끝난 곳에서는 새 벽에서 팔이 나와 있다
+			rl.bar(Vector3(float(x), 311.0, -8.0), Vector3(float(x), 344.0, -14.0), 1.6, 1.4, rl.DARK)
+	# 내려다보는 총이 걸린 자리. 객차에서는 디딤판 밑에 받침판을 달았고, 객차가 끝난 곳에서는 새 벽에서 팔이 나와 있다
 	for x in [700.0, 1550.0, 1780.0]:
-		p.plate(Vector3(float(x) - 19.0, 212.0, -1.0), Vector3(float(x) + 19.0, 223.0, 4.0), STEEL * 1.3, 0.5)
+		p.plate(Vector3(float(x) - 19.0, 211.0, -6.0), Vector3(float(x) + 19.0, 223.0, 4.0), STEEL * 1.3, 0.5)
 	p.plate(Vector3(WALL - 3.0, 206.0, -24.0), Vector3(WALL, 272.0, WALL_Z - 1.0), STEEL * 0.9, 0.5)      # 새 벽의 옆면에 볼트로 붙인 받침판
 	rl.bar(Vector3(2080.0, 219.0, -12.0), Vector3(WALL - 2.0, 219.0, -12.0), 3.4, 4.0, STEEL * 1.3)
 	rl.bar(Vector3(2106.0, 221.0, -12.0), Vector3(WALL - 2.0, 262.0, -12.0), 2.0, 2.0, STEEL * 1.1)

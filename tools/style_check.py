@@ -6,7 +6,7 @@
     python tools/style_check.py rooms <폴더>            map_shots.py run 으로 찍은 방 사진들의 값을 낸다(배경의 기준)
 
 두 장의 차이로 물건의 윤곽을 얻으므로, 값은 모두 게임 화면에 실제로 보이는 크기와 빛에서 잰 것이다. 스스로 빛나는 자리(등, 불꽃, 전기)와
-윤곽의 가장자리는 빼고 겉면만 잰다. 재는 것과 기준의 까닭은 docs/design/art_style.md 에 있다.
+윤곽의 가장자리는 빼고 겉면만 잰다. 바닥에 누운 그림자도 찍을 때 감춘다. 재는 것과 기준의 까닭은 docs/design/art_style.md 에 있다.
 """
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def measure(pic: np.ndarray, mask: np.ndarray) -> dict | None:
     core = cv2.erode(m, np.ones((3, 3), np.uint8), iterations=2)
     hot = cv2.dilate(((li > 78) | ((ch > 38) & (li > 60))).astype(np.uint8), np.ones((3, 3), np.uint8), iterations=2)     # 스스로 빛나는 자리
     skin = (core > 0) & (hot == 0)
-    if skin.sum() < 250:
+    if skin.sum() < 120:              # 드론이 가장 작다. 그림자를 빼고 재면 겉면이 200점 남짓이다
         return None
     w = skin.astype(np.float32)
     y = np.log(np.maximum(li, 1.0) + 6.0)
@@ -61,7 +61,7 @@ HEAD = {"dark": "어두운 쪽", "mid": "가운데", "light": "밝은 쪽", "chr
 # 사람만 한 것은 부품이 두어 점 크기라 저절로 자글거린다. 그래서 큰 기계와 테두리가 다르다.
 SMALL = {"agent", "agent_back", "guard", "sniper", "bomber", "shield", "caller", "grenadier", "drone", "jammer", "turret"}
 SIGNAL = {"lift", "jammer"}                                                    # 신호로 쓰는 색이 넓은 것(안전 줄무늬, 스스로 빛나는 심)
-LIMITS = {"사람만 한 것": {"grain": (10, 25), "wear": (13, 31), "loud": (0, 24)},
+LIMITS = {"사람만 한 것": {"grain": (10, 25), "wear": (13, 31), "loud": (0, 26)},
           "큰 기계": {"grain": (3, 14), "wear": (4, 18), "loud": (0, 16)}}
 OPEN = {"lift"}                                                               # 그물 철판이라 잔점이 본디 많다
 

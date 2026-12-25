@@ -99,6 +99,7 @@ func _build_hurdles() -> void:
 		if bool(d.get("floor", false)):
 			_plain(Vector2(hx - hw * 0.5, host.GROUND_Y - hh), Vector2(hw, hh), Color(0.13, 0.15, 0.19))
 			continue
+		body.set_meta("set_back", 19.0)      # 바닥보다 덜 나와 있다(BakedRoom.brink)
 		# "배경 그림 같아 안 보인다"(사용자 2026-08-17 붕괴 갱도) · 판정 상자를 꽉 채운 덩어리에 호박색 윗변을 둘러
 		# 밟고 넘는 실물임을 알린다(known_issues 솔리드 가시성 규칙).
 		DeviceArt.hurdle(host, Vector2(hx, host.GROUND_Y), hw, hh, -1, int(hx / 10.0))

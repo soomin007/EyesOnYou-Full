@@ -160,6 +160,9 @@ func _draw_beam(ci: Node2D) -> void:
 		var cols := PackedColorArray()
 		var idx := PackedInt32Array()
 		var rim := PackedVector2Array()
+		var lap := PackedInt32Array()                  # 디디는 면에 닿은 광선. 이 광선과 다음 광선의 사이를 앞 모서리까지 밝힌다
+		var brow: float = BakedRoom.brink()
+		var eye: Vector2 = Depth.eye(self) - global_position
 		for i in FAN_RAYS + 1:
 			var t: float = float(i) / float(FAN_RAYS)
 			var v := Vector2.from_angle(lerpf(ang - HALF_ANGLE, ang + HALF_ANGLE, t))
@@ -180,6 +183,17 @@ func _draw_beam(ci: Node2D) -> void:
 				if lit and near < length - 1.0 and absf(_fan_r[i] - _fan_r[i + 1]) < 40.0:
 					rim.append(v * _fan_r[i])
 					rim.append(Vector2.from_angle(lerpf(ang - HALF_ANGLE, ang + HALF_ANGLE, float(i + 1) / float(FAN_RAYS))) * _fan_r[i + 1])
+					lap.append(i)
+		# 구운 방의 바닥과 발판은 요원의 줄보다 앞으로 나와 있다. 빛이 요원의 줄에서 끊기면 바닥 한가운데에 줄이 뜬다.
+		if brow > 0.0:
+			for k in lap.size():
+				var o: int = pts.size()
+				for m in 2:
+					var last: int = (lap[k] + m + 1) * rows.size() - 1
+					rim[k * 2 + m] = Depth.seen(rim[k * 2 + m], -brow, eye)
+					pts.append_array(PackedVector2Array([pts[last], rim[k * 2 + m]]))
+					cols.append_array(PackedColorArray([cols[last], cols[last]]))
+				idx.append_array(PackedInt32Array([o, o + 1, o + 2, o + 1, o + 3, o + 2]))
 		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, pts, cols)
 		if rim.size() >= 2:
 			ci.draw_multiline(rim, Color(col.r, col.g, col.b, 0.50), 2.0)
