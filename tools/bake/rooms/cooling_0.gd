@@ -54,7 +54,7 @@ func zones() -> Dictionary:
 		"sky": {"scale": 2.0, "spp": 16, "fog": 0.0, "fog_lights": 0, "clean": [], "far": 110000.0, "together": 1.0},
 		"far": {"scale": 2.2, "spp": 96, "lens": 2.0, "focus": -900.0, "far": 40000.0, "together": 0.011, "fog": 0.00022, "fog_lights": 0, "lights": G.KEY | G.YARD},
 		"mid": {"scale": 1.8, "spp": 80, "lens": 1.0, "focus": -300.0},
-		"near": {"scale": 1.75, "spp": 72},
+		"near": {"scale": 1.72, "spp": 72},
 		"low": {"scale": 1.3, "spp": 64},
 		"fan": {"spp": 160, "lights": G.PLAIN},      # 도는 그림이라 고른 빛 아래에서 굽는다
 	}
