@@ -59,9 +59,9 @@ const ROOMS: Dictionary = {
 	"route_substation:0": [124, 106, 34, 10],
 	"route_substation:1": [158, 106, 46, 10],
 	"route_substation:2": [204, 106, 36, 10],
-	"route_subway:0": [41, 126, 26, 7],
-	"route_subway:1": [67, 126, 59, 7],
-	"route_subway:2": [126, 126, 34, 7],
+	"route_subway:0": [58, 126, 26, 7],
+	"route_subway:1": [84, 126, 59, 7],
+	"route_subway:2": [143, 126, 34, 7],
 	"route_testing_grounds:0": [0, 116, 44, 10],
 	"route_training:0": [44, 116, 49, 10],
 	"route_ward:0": [93, 116, 56, 10],
@@ -69,4 +69,5 @@ const ROOMS: Dictionary = {
 	"route_warehouse:1": [188, 116, 59, 10],
 	"route_warehouse:2": [0, 126, 41, 10],
 	"route_watchtower:0": [17, 0, 17, 33],
+	"route_wiring:0": [41, 126, 17, 10],
 }
