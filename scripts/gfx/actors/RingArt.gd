@@ -49,6 +49,9 @@ static func _own(n: MeshInstance2D) -> ShaderMaterial:
 	RenderingServer.canvas_item_set_custom_rect(n.get_canvas_item(), true, Rect2(-300.0, -400.0, 600.0, 800.0))
 	return m
 
+func _ready() -> void:
+	_process(0.0)                           # 화면이 바뀐 첫 장면은 _process 보다 먼저 그려진다
+
 func _process(delta: float) -> void:
 	_t += delta
 	var far: float = clampf(ring.back / 200.0, 0.0, 1.0)

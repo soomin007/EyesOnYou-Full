@@ -224,6 +224,7 @@ func _ready() -> void:
 	if parts.has("rail"):
 		(parts["rail"] as Part).put(Vector3(0.0, GIRDER.x, GIRDER.y), Basis.IDENTITY)
 		(parts["rail"] as Part).mat.set_shader_parameter("live", Vector3.ZERO)
+	_process(0.0)                           # 화면이 바뀐 첫 장면은 _process 보다 먼저 그려진다
 
 func _physics_process(_delta: float) -> void:
 	_was = _now

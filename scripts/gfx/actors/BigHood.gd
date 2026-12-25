@@ -135,6 +135,7 @@ func _ready() -> void:
 	if _worn > 0:
 		_tear(true)
 	face = _aim()
+	_process(0.0)                           # 화면이 바뀐 첫 장면은 _process 보다 먼저 그려진다
 
 # ── 움직임 ────────────────────────────────────────────────
 
@@ -355,8 +356,11 @@ func _light(at: Vector3, dt: float) -> void:
 # 팔이 장치의 케이블을 잡아챌 때마다 눈이 한 번 달아오른다. 팔을 부리는 것이 이 두건이라는 표시다
 func _strain(dt: float) -> float:
 	_pull = move_toward(_pull, 0.0, dt * 1.9)
-	for i in head.stage.boss.hands.size():
-		var h: FinalHand = head.stage.boss.hands[i]
+	var boss: FinalBoss = head.stage.boss
+	if boss == null:                        # 두건이 두 팔보다 먼저 지어진다
+		return 1.0
+	for i in boss.hands.size():
+		var h: FinalHand = boss.hands[i]
 		if h.act == FinalHand.Act.TUG and _pulled[i] != h.act:
 			_pull = 1.0
 		_pulled[i] = h.act

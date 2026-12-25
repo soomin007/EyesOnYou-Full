@@ -119,6 +119,9 @@ func _build() -> void:
 	add_child(body)
 	RenderingServer.canvas_item_set_custom_rect(body.get_canvas_item(), true, Rect2(-220.0, -240.0, 440.0, 480.0))
 
+func _ready() -> void:
+	_process(0.0)                           # 지어진 그 장면에서도 제자리에 그려지게 한다
+
 func _exit_tree() -> void:
 	if bare != null:
 		_left = [face, gaze, roll, swell, drawn]
