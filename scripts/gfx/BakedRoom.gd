@@ -308,7 +308,7 @@ static func recess() -> float:
 	return float(live._rig.get("recess", 0.0)) if live != null else 0.0
 
 # 대피 칸(x 가운데, y 반너비)에 back 만큼 들어선 몸이 문틀 사이로 보이는 가로의 자리. 아직 문틀 앞이면 다 보인다.
-# 9 와 30 은 칸을 두른 문틀의 앞면과 뒷면이 있는 깊이이다(tools/bake/Devices.gd 의 NICHE_FRAME).
+# 9 와 30 은 칸을 두른 문틀의 앞면과 뒷면이 있는 깊이이다(tools/bake/Devices.gd 의 NICHE_FRONT 와 NICHE_REAR).
 static func niche_gap(bay: Vector2, back: float, from: Vector2) -> Vector2:
 	var wall: float = recess()
 	return Depth.gap(bay.x - bay.y, bay.x + bay.y, 9.0 + wall, 30.0 + wall, from) if back > 9.0 + wall else Vector2(-1000000.0, 1000000.0)
