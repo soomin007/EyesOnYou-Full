@@ -1,30 +1,11 @@
-extends RefCounted
+extends "res://tools/bake/Carve.gd"
 
 # 설비의 회선을 잇는 것들. 접속함, 신호기의 기둥과 머리, 케이블, 기둥에 매달린 포탑을 3D 로 짓는다. Devices.gd 의 link 가 불러 한 조각씩 찍는다.
 # 끊고 잇기 시험판(scripts/cut)이 먼저 쓰고 최종 보스의 무대도 같은 것을 쓰므로, 이름에 방이나 판의 이름을 넣지 않았다.
 #
-# 접속함은 게임에서 입체로 돌아간다(BakedDevice.block). 그래서 몸과 뚜껑의 여섯 면을 한 장씩 찍는다. 면마다 몸 전체를 그쪽으로 돌려 놓고 찍으므로
-# 이웃한 면의 모서리와 볼트가 서로 맞는다. 면의 이름과 방향은 BakedDevice.block 과 같다(facing).
-#
 # 색에는 뜻이 있다. 보라와 하늘색은 누가 설비를 쥐고 있는지를 뜻하므로 여기서는 쓰지 않는다. 빛나는 자리는 흰빛으로 찍고 게임이 물들인다.
 # 쏘아서 뜯는 것이라는 표시로 접속함의 윗단과 띠를 닳은 주황으로 칠했다. 부서지는 엄폐물과 같은 규칙이다(Devices.gd 의 cover).
-# 단위는 게임의 1px 이고 x 는 오른쪽, y 는 아래, z 는 보는 쪽이 + 다.
-
-const Kit: GDScript = preload("res://tools/bake/Kit.gd")
-const Parts: GDScript = preload("res://tools/bake/Parts.gd")
-
-# 장치에만 있는 도형과 재질과 얼룩. Devices.gd 의 D, X, J 와 같은 번호다. 저쪽이 이 파일을 읽으므로 여기서 저쪽을 읽지 않는다.
-const RBOX: int = 40
-const RCYL: int = 41
-const TORUS: int = 46
-const SHEET: int = 47
-const SPRING: int = 49
-const PLASTIC: int = 43
-const BULLET: int = 40
-const DENT: int = 41
-const SCRAPE: int = 43
-const SCORCH: int = 44
-const TAPE: int = 48
+# 접속함은 게임에서 입체로 돌아가므로 몸과 뚜껑의 여섯 면을 한 장씩 찍는다(Carve.gd).
 
 const BOX := Vector3(40.0, 46.0, 20.0)              # 접속함의 몸. 앞면은 열려 있고 뚜껑이 덮는다
 const LID := Vector3(40.0, 46.0, 4.0)
@@ -34,84 +15,9 @@ const RUN: float = 48.0                             # 케이블 무늬가 되풀
 const LONG: float = 38.0                            # 포탑의 축에서 총구까지
 
 const SHELL := Color(0.225, 0.232, 0.230)           # 함의 칠
-const IRON := Color(0.150, 0.156, 0.158)
-const DARK := Color(0.052, 0.054, 0.060)
 const BREAK := Color(0.74, 0.190, 0.012)            # 부서지는 것의 주황
 const BOARD := Color(0.360, 0.335, 0.270)           # 함 속의 절연판
 const COPPER := Color(0.420, 0.205, 0.090)
-
-var k: RefCounted
-var org := Vector3.ZERO
-var turn := Basis.IDENTITY
-
-func _init(kit: RefCounted) -> void:
-	k = kit
-
-# 면의 이름을 받아, 그 면이 보는 쪽을 향하게 몸을 돌리는 방향을 준다.
-static func facing(side: String) -> Basis:
-	match side:
-		"back":
-			return Basis(Vector3(-1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0), Vector3(0.0, 0.0, -1.0)).transposed()
-		"left":
-			return Basis(Vector3(0.0, 0.0, 1.0), Vector3(0.0, 1.0, 0.0), Vector3(-1.0, 0.0, 0.0)).transposed()
-		"right":
-			return Basis(Vector3(0.0, 0.0, -1.0), Vector3(0.0, 1.0, 0.0), Vector3(1.0, 0.0, 0.0)).transposed()
-		"top":
-			return Basis(Vector3(1.0, 0.0, 0.0), Vector3(0.0, 0.0, 1.0), Vector3(0.0, -1.0, 0.0)).transposed()
-		"base":
-			return Basis(Vector3(1.0, 0.0, 0.0), Vector3(0.0, 0.0, -1.0), Vector3(0.0, 1.0, 0.0)).transposed()
-	return Basis.IDENTITY
-
-# ── 바탕 ──────────────────────────────────────────────────
-
-func _to(v: Vector3) -> Vector3:
-	return org + turn * v
-
-func _put(shape: int, at: Vector3, half: Vector3, mat: int, o: Dictionary, rot: Vector3 = Vector3.ZERO) -> void:
-	var e: Dictionary = o.duplicate()
-	var own := Basis.from_euler(Vector3(deg_to_rad(rot.x), deg_to_rad(rot.y), deg_to_rad(rot.z)))
-	e["quat"] = (turn * own).get_rotation_quaternion()
-	k.put(shape, _to(at), half, mat, e)
-
-# 칠한 쇠. wear 는 0.35 를 넘기지 않는다. 작은 것에 크게 주면 벗겨진 자리가 몸보다 넓어진다
-func _iron(lo: Vector3, hi: Vector3, tint: Color = IRON, wear: float = 0.26, r: float = 0.6, o: Dictionary = {}) -> void:
-	var e: Dictionary = {"tint": tint, "wear": wear, "r": r, "b": Vector4(0.6, 0.0, 0.0, 0.0), "seed": int(absf(lo.x * 7.0 + lo.y * 3.0 + hi.z * 5.0)) % 97}
-	e.merge(o, true)
-	_put(Kit.S.BOX, (lo + hi) * 0.5, (hi - lo).abs() * 0.5, Kit.M.PAINT, e)
-
-func _black(lo: Vector3, hi: Vector3) -> void:
-	_put(Kit.S.BOX, (lo + hi) * 0.5, (hi - lo).abs() * 0.5, Kit.M.PLAIN, {"tint": Color(0.020, 0.020, 0.021), "takes": false, "b": Vector4(0.0, 0.0, 0.0, 1.0), "r": 0.2})
-
-# 두 점을 잇는 둥근 봉
-func _rod(a: Vector3, b: Vector3, r: float, tint: Color = Parts.BARE, mat: int = Kit.M.STEEL, o: Dictionary = {}) -> void:
-	var e: Dictionary = {"tint": tint, "r": 0.2, "wear": 0.2, "b": Vector4(0.2, 0.0, 0.0, 0.0) if mat == Kit.M.STEEL else Vector4.ZERO}
-	e.merge(o, true)
-	k.bar(Kit.S.CYL, _to(a), _to(b), r, r, mat, e)
-
-# 여러 점을 지나는 전선
-func _wire(pts: Array, r: float, tint: Color) -> void:
-	for i in range(1, pts.size()):
-		_rod(pts[i - 1], pts[i], r, tint, Kit.M.RUBBER)
-		if i < pts.size() - 1:
-			_put(Kit.S.BALL, pts[i], Vector3(r, r, r), Kit.M.RUBBER, {"tint": tint})
-
-# 축이 z 인 짧은 원기둥. 볼트와 단추에 쓴다
-func _peg(at: Vector3, r: float, half: float, mat: int = Kit.M.PAINT, o: Dictionary = {}) -> void:
-	var e: Dictionary = {"tint": Parts.STEEL_L * 0.9, "wear": 0.3, "r": 0.3, "b": Vector4(0.5, 0.0, 0.0, 0.0)}
-	e.merge(o, true)
-	_put(Kit.S.CYL, at, Vector3(r, half, r), mat, e, Vector3(90.0, 0.0, 0.0))
-
-# 축이 x 인 짧은 원기둥
-func _roll(at: Vector3, r: float, half: float, mat: int = Kit.M.PAINT, o: Dictionary = {}) -> void:
-	var e: Dictionary = {"tint": IRON, "wear": 0.26, "r": 0.5, "b": Vector4(0.5, 0.0, 0.0, 0.0)}
-	e.merge(o, true)
-	_put(RCYL, at, Vector3(r, half, r), mat, e, Vector3(0.0, 0.0, 90.0))
-
-# 물들일 수 있는 흰빛. power 는 0.8 이 켜진 유리, 1.9 가 가장 밝은 속이다
-func _glow(shape: int, at: Vector3, half: Vector3, power: float, o: Dictionary = {}, rot: Vector3 = Vector3.ZERO) -> void:
-	var e: Dictionary = {"tint": Color.WHITE, "b": Vector4(power, 0.0, 0.0, 0.0), "r": 0.8}
-	e.merge(o, true)
-	_put(shape, at, half, Kit.M.GLOW, e, rot)
 
 # ── 접속함 ─────────────────────────────────────────────────
 
@@ -401,44 +307,31 @@ func gun_body(at: Vector3) -> void:
 
 # ── 찍을 조각의 목록 ─────────────────────────────────────────
 
-const HERE := Vector3(0.0, 400.0, 0.0)
-
-# 입체로 쓰는 면. 둘레에 1px 를 비워 두고 찍는다(BakedDevice.RIM)
-static func _face(name: String, make: String, args: Array, w: float, h: float, more: Dictionary = {}) -> Dictionary:
-	var row: Dictionary = {"name": name, "make": "link", "args": [make, args], "at": Vector2(HERE.x, HERE.y), "box": Rect2(-w * 0.5 - 1.0, -h * 0.5 - 1.0, w + 2.0, h + 2.0), "dots": 3.0, "page": "link", "eye": HERE.y}
-	row.merge(more, true)
-	return row
-
-static func _part(name: String, make: String, args: Array, box_: Rect2, more: Dictionary = {}) -> Dictionary:
-	var row: Dictionary = {"name": name, "make": "link", "args": [make, args], "at": Vector2(HERE.x, HERE.y), "box": box_, "dots": 3.0, "page": "link", "eye": HERE.y}
-	row.merge(more, true)
-	return row
-
 static func rows() -> Array:
 	var out: Array = []
 	var lit: Dictionary = {"own": true, "peak": 1.9}
-	out.append(_face("case_front", "box", ["front", HERE], BOX.x, BOX.y, lit))
-	out.append(_face("case_back", "box", ["back", HERE], BOX.x, BOX.y))
-	out.append(_face("case_side", "box", ["left", HERE], BOX.z, BOX.y))
-	out.append(_face("case_top", "box", ["top", HERE], BOX.x, BOX.z))
-	out.append(_face("case_base", "box", ["base", HERE], BOX.x, BOX.z))
+	out.append(face("link", "case_front", "box", ["front", HERE], BOX.x, BOX.y, lit))
+	out.append(face("link", "case_back", "box", ["back", HERE], BOX.x, BOX.y))
+	out.append(face("link", "case_side", "box", ["left", HERE], BOX.z, BOX.y))
+	out.append(face("link", "case_top", "box", ["top", HERE], BOX.x, BOX.z))
+	out.append(face("link", "case_base", "box", ["base", HERE], BOX.x, BOX.z))
 	for i in 3:
-		out.append(_face("lid_%d" % i, "lid", ["front", i, HERE], LID.x, LID.y, lit))
-	out.append(_face("lid_back", "lid", ["back", 0, HERE], LID.x, LID.y))
-	out.append(_face("lid_side", "lid", ["left", 0, HERE], LID.z, LID.y))
-	out.append(_face("lid_top", "lid", ["top", 0, HERE], LID.x, LID.z))
-	out.append(_part("strap", "strap", ["front", HERE], Rect2(-19.0, -25.0, 38.0, 28.0)))
-	out.append(_part("strap_side", "strap", ["left", HERE], Rect2(-8.0, -25.0, 16.0, 28.0)))
-	out.append(_part("gland", "gland", [HERE], Rect2(-7.0, -9.0, 14.0, 11.0)))
-	out.append(_part("pole", "pole", [0.0, HERE.y - 224.0, HERE.y + 288.0], Rect2(-10.0, 0.0, 20.0, 64.0), {"eye": HERE.y + 32.0}))
-	out.append(_part("pole_end", "pole_end", [HERE], Rect2(-17.0, -16.0, 34.0, 18.0)))
-	out.append(_part("head", "head", [HERE], Rect2(-19.0, -28.0, 38.0, 56.0), lit))
-	out.append(_part("arm", "arm", [HERE], Rect2(-39.0, -11.0, 78.0, 36.0)))
-	out.append(_part("cable", "cable", [HERE.y], Rect2(0.0, -6.0, RUN, 12.0), {"dots": 4.0, "own": true, "peak": 1.9}))
-	out.append(_part("cable_ring", "ring", [HERE], Rect2(-6.0, -11.0, 12.0, 18.0)))
-	out.append(_part("cable_rod", "hanger", [0.0, HERE.y - 200.0, HERE.y + 200.0], Rect2(-2.0, 0.0, 4.0, 32.0)))
-	out.append(_part("cable_tip", "tip", [HERE], Rect2(-13.0, -8.0, 26.0, 16.0), {"dots": 4.0, "own": true, "peak": 1.9}))
-	out.append(_part("gun_base", "gun_base", [HERE], Rect2(-22.0, -26.0, 44.0, 52.0)))
-	out.append(_part("gun_tube", "gun_tube", [HERE], Rect2(-6.0, -8.0, 47.0, 16.0)))
-	out.append(_part("gun_body", "gun_body", [HERE], Rect2(-21.0, -14.0, 43.0, 28.0), lit))
+		out.append(face("link", "lid_%d" % i, "lid", ["front", i, HERE], LID.x, LID.y, lit))
+	out.append(face("link", "lid_back", "lid", ["back", 0, HERE], LID.x, LID.y))
+	out.append(face("link", "lid_side", "lid", ["left", 0, HERE], LID.z, LID.y))
+	out.append(face("link", "lid_top", "lid", ["top", 0, HERE], LID.x, LID.z))
+	out.append(part("link", "strap", "strap", ["front", HERE], Rect2(-19.0, -25.0, 38.0, 28.0)))
+	out.append(part("link", "strap_side", "strap", ["left", HERE], Rect2(-8.0, -25.0, 16.0, 28.0)))
+	out.append(part("link", "gland", "gland", [HERE], Rect2(-7.0, -9.0, 14.0, 11.0)))
+	out.append(part("link", "pole", "pole", [0.0, HERE.y - 224.0, HERE.y + 288.0], Rect2(-10.0, 0.0, 20.0, 64.0), {"eye": HERE.y + 32.0}))
+	out.append(part("link", "pole_end", "pole_end", [HERE], Rect2(-17.0, -16.0, 34.0, 18.0)))
+	out.append(part("link", "head", "head", [HERE], Rect2(-19.0, -28.0, 38.0, 56.0), lit))
+	out.append(part("link", "arm", "arm", [HERE], Rect2(-39.0, -11.0, 78.0, 36.0)))
+	out.append(part("link", "cable", "cable", [HERE.y], Rect2(0.0, -6.0, RUN, 12.0), {"dots": 4.0, "own": true, "peak": 1.9}))
+	out.append(part("link", "cable_ring", "ring", [HERE], Rect2(-6.0, -11.0, 12.0, 18.0)))
+	out.append(part("link", "cable_rod", "hanger", [0.0, HERE.y - 200.0, HERE.y + 200.0], Rect2(-2.0, 0.0, 4.0, 32.0)))
+	out.append(part("link", "cable_tip", "tip", [HERE], Rect2(-13.0, -8.0, 26.0, 16.0), {"dots": 4.0, "own": true, "peak": 1.9}))
+	out.append(part("link", "gun_base", "gun_base", [HERE], Rect2(-22.0, -26.0, 44.0, 52.0)))
+	out.append(part("link", "gun_tube", "gun_tube", [HERE], Rect2(-6.0, -8.0, 47.0, 16.0)))
+	out.append(part("link", "gun_body", "gun_body", [HERE], Rect2(-21.0, -14.0, 43.0, 28.0), lit))
 	return out
