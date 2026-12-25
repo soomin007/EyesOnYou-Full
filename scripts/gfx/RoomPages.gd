@@ -26,7 +26,7 @@ const ALSO: Dictionary = {
 	"route_core_recovery": ["rival", "old_veil", "rival_antenna", "rival_socket", "patrol", "bomber", "shield", "drone", "jammer"],
 }
 # 방 자료의 열쇠 → 그 열쇠가 놓는 기계나 적의 그림. 어두운 방의 경비는 "enemies" 가 아니라 "night" 에 적혀 있다.
-const GEAR: Dictionary = {"train_hazard": "train", "traps": "gear", "searchlights": "gear", "sweep_beam": "gear", "night_rail": "gear", "tripwires": "gear", "defense_core": "defense_core", "chase_hazard": "chase", "night": "guard"}
+const GEAR: Dictionary = {"traps": "gear", "searchlights": "gear", "sweep_beam": "gear", "night_rail": "gear", "tripwires": "gear", "defense_core": "defense_core", "chase_hazard": "chase", "night": "guard"}
 const MAGIC: int = 0x52594f45      # "EOYR"
 const GIVE_UP: float = 20.0        # 이만큼 기다려도 오지 않으면 예전 그림으로 시작한다(초)
 const BAR_AFTER: float = 0.5       # 이보다 오래 걸릴 때만 막대를 보인다

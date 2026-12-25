@@ -16,7 +16,7 @@ const HURRY: float = 0.13              # 누르는 것이 있을 때 일어서�
 const DEEP: float = 54.0               # 물러나는 깊이. 차체의 뒤 옆구리(36)와 벽(58) 사이이다
 const HOP: float = 24.0                # 제자리에서 튕긴 적이 뜨는 높이. 요원은 판정이 정말로 뜬다
 const SAG: float = 9.0                 # 공처럼 만 몸은 발이 들려 있으므로 이만큼 내려 바닥에서 구르게 한다
-const AHEAD: float = 7.0               # 실려 가는 몸의 가운데와 앞얼굴 사이
+const AHEAD: Vector2 = Vector2(12.0, 24.0)      # 실려 가는 몸의 가운데와 앞얼굴 사이. 선 몸일 때와 누운 몸일 때이다
 const BESIDE: float = 70.0             # 부딪힌 순간 앞얼굴이 몸을 이만큼 넘게 지나쳐 있었으면 옆구리에 부딪힌 것이라 실려 가지 않는다
 
 var way: float = 1.0                   # 날아가는 쪽
@@ -33,15 +33,17 @@ var _carry: float = CARRY
 var _off: float = 0.0                  # 실려 간 끝에 보이는 자리가 판정의 자리보다 앞선 거리
 var _born: int = 0
 
+# at 은 이번 틱에 열차의 원점이 있는 자리이다. 판정을 본 다음에 그림 노드를 옮기므로, 노드는 아직 지난 틱의 자리에 있다.
 # x 는 부딪힌 순간 몸의 자리, speed 는 열차의 빠르기, pace 는 몸이 밀려나는 빠르기이다.
-func _init(train: TrainArt, x: float, speed: float, pace: float) -> void:
+func _init(train: TrainArt, at: float, x: float, speed: float, pace: float) -> void:
 	way = train.way()
 	over = (train.get_parent() as CanvasItem).z_index + 1
 	_train = train
-	_nose = train.global_position.x + train.nose * way
+	_nose = at + train.nose * way
 	_speed = speed
-	_gone = (train.nose - train.tail) / maxf(speed - pace, 1.0)
-	if (_nose - x) * way > BESIDE:
+	var past: float = maxf((_nose - x) * way, 0.0)      # 부딪힌 순간 앞얼굴이 몸을 지나친 거리. 남은 차체가 그만큼 짧다
+	_gone = maxf(train.nose - train.tail - past, 0.0) / maxf(speed - pace, 1.0)
+	if past > BESIDE:
 		_carry = 0.0
 	_born = Engine.get_physics_frames()
 
@@ -64,17 +66,22 @@ func aside(x: float, live: bool = false) -> float:
 	if _carry <= 0.0:
 		return 0.0
 	if t <= _carry:
-		var nose: float = _train.shown() + _train.nose * way if live and is_instance_valid(_train) else _nose + way * _speed * t
-		_off = nose + way * AHEAD - x
+		var nose: float = _train.shown() + _train.nose * way if live and is_instance_valid(_train) else _front()
+		_off = nose + way * lerpf(AHEAD.x, AHEAD.y, t / _carry) - x
 	return _off * (1.0 - smoothstep(0.0, 1.0, (t - _carry) / maxf(minf(_gone, 0.30) * 0.9 - _carry, 0.05)))
 
 # 실려 가는 동안 앞얼굴을 타고 벽 쪽으로 미끄러진다. 놓여날 때에는 이미 차체의 뒤 옆구리보다 깊어서 차체에 가린다.
 func deep() -> float:
 	return DEEP * smoothstep(0.015, maxf(_carry, 0.05) + 0.01, t) * (1.0 - smoothstep(0.0, 1.0, home))
 
-# 아직 열차보다 앞에 보이는가
-func ahead() -> bool:
-	return t < _carry
+# 이번 틱에 앞얼굴이 있는 자리
+func _front() -> float:
+	return _nose + way * _speed * t
+
+# 열차보다 앞에 그릴 때인가. eye 는 눈의 x 이다. 앞얼굴이 눈 쪽을 보고 있으면 실려 가는 몸이 그 앞에 있고, 등지고 있으면 몸의 뒤쪽이
+# 차체의 옆면에 가린다. 놓여난 뒤에는 언제나 차체의 뒤에 있다.
+func ahead(eye: float) -> bool:
+	return t < _carry and (eye - _front()) * way > 0.0
 
 func hop() -> float:
 	var u: float = clampf(t / (LAND - 0.04), 0.0, 1.0)

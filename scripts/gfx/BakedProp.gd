@@ -1,13 +1,13 @@
 class_name BakedProp
 extends MeshInstance2D
 
-# 3D 로 구운 물건 하나. 적도 요원도 아닌 기계(열차, 탐조등, 포탑, 방어 핵)가 쓴다. 메시 한 장이라 그리기 호출도 하나다.
+# 3D 로 구운 물건 하나. 적도 요원도 아닌 기계(탐조등, 포탑, 방어 핵)가 쓴다. 메시 한 장이라 그리기 호출도 하나다.
 # 구운 그림을 쓰지 않거나(TexLook) 웹에서 아직 받지 못했으면 null 을 돌려준다. 그때는 예전 그림으로 그린다.
 #
-#   var car: BakedProp = BakedProp.make("train", "train", _couple)     # 기계 이름, 메시를 돌려쓸 이름, 부품을 붙이는 함수
-#   if car != null:
-#       parent.add_child(car)
-#   car.pose(1, Vector2(0.0, -8.0), 0.3)                                # 움직이는 마디만 뼈로 옮긴다
+#   var kit: BakedProp = BakedProp.make("gear", "trolley", _couple)     # 기계 이름, 메시를 돌려쓸 이름, 부품을 붙이는 함수
+#   if kit != null:
+#       parent.add_child(kit)
+#   kit.pose(1, Vector2(0.0, -8.0), 0.3)                                # 움직이는 마디만 뼈로 옮긴다
 #
 # 부품을 붙이는 함수는 MachinePainter 를 받는다. 메시는 이름마다 한 번만 만든다.
 

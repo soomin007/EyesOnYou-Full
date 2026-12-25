@@ -1,8 +1,8 @@
 """지나온 방들이 보스를 부수는 시험판을 봇으로 해 본다(tools/DrillPlay.gd).
 
     python tools/drill_play.py check [--runs 6]                     규칙을 하나씩 떼어 보고, 카드를 지나가 보고, 두 봇을 여러 판씩 견준다
-    python tools/drill_play.py log knowing|careless|rules|scene [--room 0] [--only] [--seed 1] [--talk]      그림 없이. 무슨 일이 있었는지 적는다
-    python tools/drill_play.py pics <폴더> scene|knowing|cards [--room 0] [--film hit-30,hit+90,6] [--size 1600x740] [--touch] [--sheet 묶음.jpg]
+    python tools/drill_play.py log knowing|careless|rules|scene|struck [--room 0] [--only] [--seed 1] [--talk]      그림 없이. 무슨 일이 있었는지 적는다
+    python tools/drill_play.py pics <폴더> scene|knowing|cards|struck [--room 0] [--film hit-30,hit+90,6] [--size 1600x740] [--touch] [--sheet 묶음.jpg]
 """
 from __future__ import annotations
 

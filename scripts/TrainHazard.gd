@@ -182,7 +182,7 @@ func _check_player_hit() -> void:
 
 # 앞얼굴에 부딪힌 몸을 벽 쪽으로 튕겨 내는 그림. x 는 몸의 자리, pace 는 판정이 밀려나는 빠르기이다.
 func _throw(x: float, pace: float) -> Flung:
-	return Flung.new(_art, x, speed, pace)
+	return Flung.new(_art, _train_x, x, speed, pace)
 
 # 대피 지시(2026-08-22 "적들이 다 치여 맵이 텅 빈다") · 예고가 뜨면 선로 대역의 순찰도 가까운
 # 벽감으로 피한다(여기서 일하는 경비는 신호를 안다 · 08-19 "벽감 스폰"이 순찰 이동으로 무효화되던
@@ -309,7 +309,7 @@ func _lift_hero(over: bool) -> void:
 	var p: Node2D = get_tree().get_first_node_in_group("player") as Node2D
 	if p != null:
 		var hit: Flung = p.get("flung") as Flung
-		p.z_index = z_index + 1 if over and (hit.ahead() if hit != null else p.global_position.y < ground_y - TRAIN_H) else HERO_Z
+		p.z_index = z_index + 1 if over and (hit.ahead(Depth.eye(self).x) if hit != null else p.global_position.y < ground_y - TRAIN_H) else HERO_Z
 
 # 전조등은 열차가 화면에 들어오기 전부터 레일을 타고 먼저 온다. 어느 쪽에서 오는지도 이것으로 안다.
 func _process(_delta: float) -> void:

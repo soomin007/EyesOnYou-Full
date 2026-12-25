@@ -15,7 +15,7 @@ extends "res://tools/bake/parts/Rail.gd"
 const WIDE: float = 42.0         # 차체의 반 폭. 요원의 줄을 앞뒤로 덮는다
 const WHEEL: float = 12.5
 const LINK: float = 10.0         # 량과 량 사이
-const LAMP_LOW: float = 64.0     # 지붕에서 전조등까지
+const LAMP_LOW: float = 64.0     # 지붕에서 전조등까지. 지붕이 130 인 열차에서 잰 값이다
 const LAMP_OFF: float = 25.0     # 선로 가운데에서 전조등까지
 
 const NAVY: Color = Color(0.052, 0.088, 0.124)
@@ -36,7 +36,11 @@ static func rails_of(z_: float, roof: float, cars: Array) -> Dictionary:
 	var long: Dictionary = {}
 	for e in cars:
 		long[str(e[0])] = float(e[2])
-	return {"z": z_, "half": WIDE, "roof": roof, "link": LINK, "long": long, "lamps": [[roof - LAMP_LOW, z_ - LAMP_OFF], [roof - LAMP_LOW, z_ + LAMP_OFF]]}
+	return {"z": z_, "half": WIDE, "roof": roof, "link": LINK, "long": long, "lamps": [[roof - LAMP_LOW * fit(roof), z_ - LAMP_OFF], [roof - LAMP_LOW * fit(roof), z_ + LAMP_OFF]]}
+
+# 앞머리의 창과 전조등과 통풍구는 지붕이 130 인 열차의 자리로 적었다. 지붕이 낮으면 이만큼 줄여서 앞얼굴 속에 다 들어가게 한다.
+static func fit(roof: float) -> float:
+	return clampf((roof - 27.0) / 103.0, 0.45, 1.3)
 
 # ── 짐차 ──────────────────────────────────────────────────
 
@@ -193,33 +197,36 @@ func head(x0: float, x1: float, o: Dictionary = {}) -> void:
 # 앞머리의 옆구리. 판의 이음, 통풍구, 점검문, 앞얼굴에서 돌아온 감지 창과 주의띠
 func _flank(x0: float, x1: float, top: float, foot: float, tint: Color) -> void:
 	var f: float = z + WIDE
+	var g: float = fit(high)
 	k.block(Vector3(x1 - 42.0, top + 5.0, f - 2.0), Vector3(x1 - 3.4, foot - 15.0, f + 0.5), Kit.M.PAINT, {"tint": MASK, "wear": 0.38, "r": 0.6, "b": Vector4(0.8, 0.3, 0.0, 0.0), "takes": true, "seed": 73})
-	k.block(Vector3(x1 - 33.0, top + 16.0, f - 1.0), Vector3(x1 - 4.6, top + 47.0, f + 0.9), Kit.M.PANE, {"tint": Color(0.012, 0.013, 0.016), "b": Vector4(0.0, 0.0, 0.7, 1.0), "r": 1.6})
+	k.block(Vector3(x1 - 33.0, top + 16.0 * g, f - 1.0), Vector3(x1 - 4.6, top + 47.0 * g, f + 0.9), Kit.M.PANE, {"tint": Color(0.012, 0.013, 0.016), "b": Vector4(0.0, 0.0, 0.7, 1.0), "r": 1.6})
 	for x in [x0 + 62.0, x0 + 118.0]:
 		k.block(Vector3(float(x) - 0.7, top + 6.0, f - 0.8), Vector3(float(x) + 0.7, foot - 14.0, f + 0.25), Kit.M.PLAIN, HOLE)
 	# 통풍구
-	k.block(Vector3(x0 + 9.0, top + 20.0, f - 1.0), Vector3(x0 + 54.0, top + 62.0, f + 0.2), Kit.M.PLAIN, HOLE)
-	k.put(Kit.S.SLATS, Vector3(x0 + 31.5, top + 41.0, f + 0.8), Vector3(22.5, 21.0, 1.4), Kit.M.PAINT, {"tint": tint * 0.8, "wear": 0.4, "a": Vector4(5.4, 0.9, 0.8, 0.0)})
+	k.block(Vector3(x0 + 9.0, top + 20.0 * g, f - 1.0), Vector3(x0 + 54.0, top + 62.0 * g, f + 0.2), Kit.M.PLAIN, HOLE)
+	k.put(Kit.S.SLATS, Vector3(x0 + 31.5, top + 41.0 * g, f + 0.8), Vector3(22.5, 21.0 * g, 1.4), Kit.M.PAINT, {"tint": tint * 0.8, "wear": 0.4, "a": Vector4(5.4, 0.9, 0.8, 0.0)})
 	for s in [-1.0, 1.0]:
-		p.plate(Vector3(x0 + 31.5 + 23.5 * float(s) - 1.4, top + 18.6, f - 0.5), Vector3(x0 + 31.5 + 23.5 * float(s) + 1.4, top + 63.4, f + 1.6), tint * 0.9, 0.5)
-		p.plate(Vector3(x0 + 8.0, top + 41.0 + 22.0 * float(s) - 1.4, f - 0.5), Vector3(x0 + 55.0, top + 41.0 + 22.0 * float(s) + 1.4, f + 1.6), tint * 0.9, 0.5)
+		p.plate(Vector3(x0 + 31.5 + 23.5 * float(s) - 1.4, top + 20.0 * g - 1.4, f - 0.5), Vector3(x0 + 31.5 + 23.5 * float(s) + 1.4, top + 62.0 * g + 1.4, f + 1.6), tint * 0.9, 0.5)
+		p.plate(Vector3(x0 + 8.0, top + (41.0 + 22.0 * float(s)) * g - 1.4, f - 0.5), Vector3(x0 + 55.0, top + (41.0 + 22.0 * float(s)) * g + 1.4, f + 1.6), tint * 0.9, 0.5)
 	# 점검문과 손잡이
-	p.plate(Vector3(x0 + 70.0, top + 18.0, f - 0.5), Vector3(x0 + 110.0, foot - 18.0, f + 0.9), tint * 1.12, 0.42)
-	k.put(Kit.S.CYL, Vector3(x0 + 104.0, top + 52.0, f + 2.0), Vector3(0.9, 6.0, 0.9), Kit.M.STEEL, {"tint": Parts.BARE * 0.8})
+	p.plate(Vector3(x0 + 70.0, top + 18.0 * g, f - 0.5), Vector3(x0 + 110.0, foot - 18.0, f + 0.9), tint * 1.12, 0.42)
+	k.put(Kit.S.CYL, Vector3(x0 + 104.0, top + 52.0 * g, f + 2.0), Vector3(0.9, 6.0, 0.9), Kit.M.STEEL, {"tint": Parts.BARE * 0.8})
 	# 아래의 주의띠와 표시등
 	k.block(Vector3(x0 + 1.0, foot - 12.0, f - 2.0), Vector3(x1 - 3.0, foot - 1.0, f + 0.6), Kit.M.PAINT, {"tint": BELT, "wear": 0.55, "r": 0.4, "b": Vector4(0.6, 0.3, 0.0, 0.0), "takes": true, "seed": 75})
 	k.mark(Kit.K.HAZARD, Vector3((x0 + x1) * 0.5, foot - 6.5, f + 0.6), Vector2((x1 - x0) * 0.5 - 2.0, 5.6), Kit.F.WALL, Parts.INK, 1.0, Vector4(12.0, 1.0, 0.0, 0.0))
-	k.mark(Kit.K.RUN, Vector3(x0 + 34.0, top + 74.0, f), Vector2(26.0, 14.0), Kit.F.WALL, Color(0.050, 0.034, 0.024), 0.7, Vector4(5.0, 0.3, 0.0, 0.0))
+	k.mark(Kit.K.RUN, Vector3(x0 + 34.0, top + 74.0 * g, f), Vector2(26.0, 14.0 * g), Kit.F.WALL, Color(0.050, 0.034, 0.024), 0.7, Vector4(5.0, 0.3, 0.0, 0.0))
 	_marker(x0 + 90.0, foot - 21.0)
 
 # 앞얼굴. 밝은 가면에 검은 감지 창이 가로로 있고 그 밑에 전조등이 둘 켜져 있다
 func _face(x: float, top: float, foot: float) -> void:
 	var lie := Vector3(0.0, 0.0, 90.0)
+	var g: float = fit(high)
+	var big: float = minf(0.36 + 0.64 * g, 1.0)      # 전조등은 앞얼굴만큼 줄이지 않는다. 멀리서도 등으로 보여야 한다
 	k.block(Vector3(x - 2.0, top + 5.0, z - WIDE + 4.0), Vector3(x + 0.5, foot - 15.0, z + WIDE - 4.0), Kit.M.PAINT, {"tint": MASK, "wear": 0.40, "r": 0.8, "b": Vector4(0.8, 0.3, 0.0, 0.0), "takes": true, "seed": 77})
-	k.block(Vector3(x - 1.0, top + 16.0, z - WIDE + 5.0), Vector3(x + 1.2, top + 47.0, z + WIDE - 5.0), Kit.M.PANE, {"tint": Color(0.012, 0.013, 0.016), "b": Vector4(0.0, 0.0, 0.7, 1.0), "r": 1.6})
+	k.block(Vector3(x - 1.0, top + 16.0 * g, z - WIDE + 5.0), Vector3(x + 1.2, top + 47.0 * g, z + WIDE - 5.0), Kit.M.PANE, {"tint": Color(0.012, 0.013, 0.016), "b": Vector4(0.0, 0.0, 0.7, 1.0), "r": 1.6})
 	for s in [-1.0, 1.0]:
-		var at := Vector3(x + 1.0, top + LAMP_LOW, z + LAMP_OFF * float(s))
-		k.put(Kit.S.TUBE, at + Vector3(0.6, 0.0, 0.0), Vector3(10.4, 1.8, 10.4), Kit.M.PAINT, {"rot": lie, "tint": FRAME * 1.4, "wear": 0.4, "a": Vector4(2.6, 0.0, 0.0, 0.0)})
-		k.put(Kit.S.CYL, at + Vector3(0.4, 0.0, 0.0), Vector3(8.0, 1.2, 8.0), Kit.M.GLOW, {"rot": lie, "tint": LAMP, "b": Vector4(7.0, 0.0, 0.0, 0.0), "r": 0.6})
+		var at := Vector3(x + 1.0, top + LAMP_LOW * g, z + LAMP_OFF * float(s))
+		k.put(Kit.S.TUBE, at + Vector3(0.6, 0.0, 0.0), Vector3(10.4 * big, 1.8, 10.4 * big), Kit.M.PAINT, {"rot": lie, "tint": FRAME * 1.4, "wear": 0.4, "a": Vector4(2.6, 0.0, 0.0, 0.0)})
+		k.put(Kit.S.CYL, at + Vector3(0.4, 0.0, 0.0), Vector3(8.0 * big, 1.2, 8.0 * big), Kit.M.GLOW, {"rot": lie, "tint": LAMP, "b": Vector4(7.0, 0.0, 0.0, 0.0), "r": 0.6})
 	k.block(Vector3(x - 1.0, foot - 13.0, z - WIDE + 4.0), Vector3(x + 0.8, foot - 1.0, z + WIDE - 4.0), Kit.M.PAINT, {"tint": BELT, "wear": 0.5, "r": 0.4, "takes": true, "seed": 79})
 	k.mark(Kit.K.HAZARD, Vector3(x + 0.8, foot - 7.0, z), Vector2(WIDE - 5.0, 6.0), Kit.F.SIDE, Parts.INK, 1.0, Vector4(12.0, 1.0, 0.0, 0.0))

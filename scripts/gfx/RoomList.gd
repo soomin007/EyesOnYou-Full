@@ -21,7 +21,6 @@ const FILES: Dictionary = {
 	"actors/sentinel": [363002, "f502252f"],
 	"actors/shield": [215606, "e0a3f999"],
 	"actors/sniper": [197296, "7a59697d"],
-	"actors/train": [192916, "ed0b354b"],
 	"acts/act1": [238760, "6feaf781"],
 	"acts/act2": [119532, "4fcf9f0e"],
 	"acts/act3": [136504, "01c5c75f"],
