@@ -4,13 +4,14 @@ extends TrainHazard
 # 훈련장의 선로를 도는 열차. 신호와 소리와 그림은 본편의 열차 그대로이고, 세 가지가 다르다.
 #   늘 왼쪽에서 와서 오른쪽으로 빠진다. 신호가 붉어지면 왼쪽 터널에서 전조등이 비치기 시작한다
 #   화면 바로 바깥에서 들어와, 신호가 끝나면 곧바로 닿는다. 짐차가 길게 이어진다
-#   몸을 낮춘 보스를 들이받으면 앞머리에 꿴 채 끌고 간다(DrillSubway.on_hit)
+#   몸을 낮춘 보스를 들이받으면 앞얼굴로 떠밀고 간다(DrillSubway.on_hit). 차체를 보스보다 앞에 그려서, 보스의 등이 앞얼굴에 눌려 있는 것으로 보인다
 
 const NOSE: float = TRAIN_W * 0.5        # 열차의 가운데에서 앞머리까지
 const PAIR: float = 340.0                # 짐차 두 량의 길이
 const PAIRS: int = 4
 const TAIL: float = PAIR * float(PAIRS)  # 본편의 열차 뒤로 더 이어진 길이
 const GAP: float = 3.6                   # 열차가 다 지나간 뒤 다음 신호까지
+const HELD: Vector2 = Vector2(86.0, -62.0)      # 앞얼굴 한가운데의 바닥에서 떠밀려 가는 보스의 가운데까지. 몸의 반너비가 110 이라 등이 조금 찌그러져 붙는다
 
 var stage: DrillSubway = null
 var towing: bool = false                 # 보스를 꿴 채 달리는 중인가
@@ -97,16 +98,16 @@ func _check_prey() -> void:
 	_grip = Vector2(x - _train_x - NOSE, b.global_position.y - ground_y)
 	stage.on_hit(b.global_position)
 
-# 앞머리에 꿰인 보스를 끌고 간다. 레일에 갈리는 자리에서 불똥이 쏟아진다.
+# 앞얼굴에 눌린 보스를 떠밀고 간다. 레일에 갈리는 자리와 차체에 눌린 자리에서 불똥이 쏟아진다.
 func _tow(delta: float) -> void:
 	var b: DrillBoss = stage.boss
-	_grip = _grip.lerp(Vector2(30.0, -64.0), 1.0 - exp(-7.0 * delta))
+	_grip = _grip.lerp(HELD, 1.0 - exp(-11.0 * delta))
 	b.global_position = Vector2(_train_x + NOSE, ground_y) + _grip
 	_spark -= delta
 	if _spark <= 0.0:
 		_spark = 0.018
 		Fx.spark_shower(get_parent(), b.global_position + Vector2(-20.0, 58.0), 1.7)
-		Fx.spark_shower(get_parent(), b.global_position + Vector2(-46.0, -14.0), 0.9)
+		Fx.spark_shower(get_parent(), b.global_position + Vector2(-84.0, -14.0), 0.9)
 	FxLight.hold(b.global_position + Vector2(-10.0, 50.0), Color(1.0, 0.62, 0.28), 2.4, 330.0, 40.0)
 	if b.global_position.x > stage.view_x().y + 150.0:
 		towing = false
@@ -138,6 +139,8 @@ func _process(_delta: float) -> void:
 	if towing or _grind.visible:
 		_grind.visible = towing
 		_grind.queue_redraw()
+	if _art != null:
+		_art.power = 0.25 if towing else 1.0      # 보스의 등이 전조등을 가린다
 
 # 터널 속에서 다가오는 전조등. 화면의 왼쪽 끝에서 비치고, 레일을 따라 길게 번진다.
 func _draw_beam(ci: Node2D) -> void:
@@ -160,4 +163,4 @@ func _draw_grind(ci: Node2D) -> void:
 	for i in 5:
 		var long: float = 90.0 + 34.0 * float((i * 3) % 5)
 		Fx.shape(ci, FxRecipes.K_STREAK, at + Vector2(-long, -3.0 - 5.0 * float(i)), Vector2(long, 3.4), Color(1.0, 0.70 - 0.06 * float(i), 0.30, 0.85 - 0.12 * float(i)))
-	Fx.shape(ci, FxRecipes.K_GLOW, at + Vector2(-34.0, -66.0), Vector2(54.0, 54.0), Color(1.0, 0.66, 0.30, 0.55))
+	Fx.shape(ci, FxRecipes.K_GLOW, at + Vector2(-76.0, -66.0), Vector2(34.0, 74.0), Color(1.0, 0.66, 0.30, 0.55))
