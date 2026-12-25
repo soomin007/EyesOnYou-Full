@@ -40,7 +40,49 @@ var _hit: Dictionary = {}                # 이번에 지나가며 이미 친 것
 var _spark: float = 0.0
 var _art: TrainArt = null
 var _light: Node2D = null
+var _back: Back = null
+var _nose: Nose = null
 var _shots: Array[Node2D] = []           # 지붕에서 쏜 총알. 열차와 함께 나아간다
+
+# 열차보다 뒤에 그리는 이펙트 층. 치인 자리에서 터진 불과 연기는 그 자리에 남고, 열차가 그 앞을 덮고 지나간다.
+# 빛은 모으기만 한다. 셰이더로 넘기는 일은 방의 층(FxLayer)이 한 프레임에 한 번만 한다.
+class Back extends FxLayer:
+	func _init() -> void:
+		super()
+		name = "FxBehindTrain"
+		process_priority = -1
+
+	func _channel(id: int) -> _Channel:
+		var c: _Channel = super(id)
+		c.node.z_index = 0
+		return c
+
+	func _process(delta: float) -> void:
+		for li in range(_live.size() - 1, -1, -1):
+			var c: _Channel = _live[li]
+			for i in range(c.n - 1, -1, -1):
+				c.age[i] += delta
+				if c.age[i] >= c.life:
+					c.drop(i)
+			for k in c.n:
+				c.write(k, global_position)
+				if FxLight.OF.has(c.id):
+					FxLight.from_effect(c.id, c.where(k), c.age[k], c.scl[k], c.col[k])
+			c.mm.visible_instance_count = c.n
+			if c.n == 0:
+				c.node.visible = false
+				_live.remove_at(li)
+
+# 화면에 보이는 앞얼굴에 붙어 다니는 점. 부딪힌 순간의 불꽃을 여기에 매단다. 이펙트 층보다 먼저 옮겨야 불꽃이 앞얼굴에 뒤처지지 않는다.
+class Nose extends Node2D:
+	var train: CutTrain = null
+
+	func _init() -> void:
+		process_priority = -2
+		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+
+	func _process(_delta: float) -> void:
+		global_position = Vector2(train.nose_x(), train.ground())
 
 # parked 를 주면 거기에 서 있다. 열차에 올라탄 자리나 하역장에서 다시 시작할 때 쓴다. 몸을 붙이기 전에 자리를 정해야 한다.
 # 붙인 다음에 옮기면 물리 엔진이 그 거리를 한 틱의 속도로 읽어, 지붕에 선 요원을 방 끝까지 밀어 버린다.
@@ -63,6 +105,11 @@ func setup(s: CutLine, parked: float = INF, how: int = S.WAIT) -> void:
 		_art.hook("train_step", STAIR.x)
 		_art.visible = st >= S.WAIT
 	_light = Fx.canvas(self, _draw_light, 1)
+	_back = Back.new()
+	s.host.add_child(_back)
+	_nose = Nose.new()
+	_nose.train = self
+	s.host.add_child(_nose)
 	s.host.child_entered_tree.connect(_on_child)
 
 func ground() -> float:
@@ -76,6 +123,14 @@ func front() -> float:
 
 func tail() -> float:
 	return x - HALF
+
+# 달려가는 쪽
+func way() -> float:
+	return -1.0 if v < 0.0 else 1.0
+
+# 화면에 보이는 앞얼굴의 자리. 물리 틱 사이에서는 판정의 자리가 화면보다 앞서 있다.
+func nose_x() -> float:
+	return (_art.shown() if _art != null else x) + HALF * way()
 
 func _place() -> void:
 	global_position = Vector2(x, ground())
@@ -191,6 +246,7 @@ func _physics_process(delta: float) -> void:
 	body.hold(0 if st <= S.RUSH or (st == S.COME and v > 700.0) else 2 if aboard or absf(v) < 60.0 else 1)
 	if x != was:
 		_strike_foes(was)
+		_strike_boxes(was)
 		_wheels(delta)
 	_place()
 	_carry(body.step.x)
@@ -243,11 +299,46 @@ func _strike_foes(was: float) -> void:
 		var rig: ActorRig = e.visual as ActorRig
 		if _art != null and rig != null:
 			rig.flung = Flung.new(_art, x, e.global_position.x, absf(v), ActorRig.FLUNG_PACE)
-		Fx.shockwave(stage.host, e.global_position + Vector2(0.0, -30.0), 90.0)
-		CutStage.strike(e, 99, 0, ours)      # 0 은 방패가 막지 못한다는 뜻이다
+		var tall: float = e.global_position.y - ground() - 34.0
+		_behind(func() -> void:
+			Fx.shockwave(stage.host, e.global_position + Vector2(0.0, -30.0), 90.0)
+			CutStage.strike(e, 99, 0, ours))      # 0 은 방패가 막지 못한다는 뜻이다
+		_clash(tall, 2.1)
 		stage.quake(7.0, 0.2)
 		if e.on_screen():
 			stage.on_struck(ours)
+
+# 선로에 떨어져 있던 접속함과 뚜껑을 친다.
+func _strike_boxes(was: float) -> void:
+	if absf(v) < 60.0:
+		return
+	for b in stage.boxes:
+		for one: Array in b.loose():
+			var r: Rect2 = one[1]
+			var near := Vector2(r.position.x if v > 0.0 else r.end.x, r.get_center().y)      # 먼저 닿는 쪽
+			if not _in_way(near, was):
+				continue
+			b.smash(int(one[0]), v, (Depth.eye(self).x - x - HALF * way()) * way() > 0.0)
+			_behind(func() -> void:
+				Fx.shards(stage.host, near + Vector2(0.0, -20.0), Color(0.46, 0.48, 0.54), 1.5))
+			_clash(r.get_center().y - ground(), 2.4 if int(one[0]) == 0 else 1.5)
+			stage.quake(3.0, 0.14)
+
+# work 가 띄우는 이펙트를 열차보다 뒤에 그린다. 적이 쓰러지며 터지는 불은 적의 스크립트가 띄우므로, 그동안 방의 이펙트 층을 바꿔 둔다.
+func _behind(work: Callable) -> void:
+	var layer: WeakRef = Fx._layer_ref
+	var host: int = Fx._layer_host
+	Fx._layer_ref = weakref(_back)
+	Fx._layer_host = stage.host.get_instance_id()
+	work.call()
+	Fx._layer_ref = layer
+	Fx._layer_host = host
+
+# 앞얼굴에서 튀는 짧은 불꽃. 열차와 함께 나아간다. up 은 바닥에서 잰 높이(음수)다.
+func _clash(up: float, scl: float) -> void:
+	var l: FxLayer = Fx.layer(stage.host)
+	if l != null:
+		l.spawn(FxRecipes.R.HIT_METAL, Vector2(0.0, up), scl, Vector2(way(), -0.8).angle(), Color.WHITE, FxLayer.NO_GROUND, _nose)
 
 func _strike_agent(was: float) -> void:
 	var p: Player = stage.agent()

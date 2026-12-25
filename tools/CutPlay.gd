@@ -12,7 +12,9 @@ extends Node
 #   CUT_SEED   봇이 망설이는 정도를 바꾸는 씨앗
 #   CUT_OUT    그림을 둘 폴더. 비우면 그림 없이 돈다
 #   CUT_FILM   처음,끝,간격(프레임). "cut-30,cut+120,8" 처럼 쓰면 접속함을 끊은 순간부터 센다. cut2 는 그 방의 둘째 접속함이다.
-#              rush 는 옛 VEIL 의 열차가 달려든 순간, ride 는 열차가 떠난 순간, smash 는 셔터를 뚫은 순간이다
+#              warn 은 옛 VEIL 이 열차를 부른 순간, rush 는 그 열차가 달려든 순간, come 은 VEIL 의 열차가 들어오는 순간, ride 는 열차가 떠난 순간,
+#              thrown 은 떨어진 접속함이 열차에 치인 순간, grab 은 열차가 붙잡힌 순간, wave 는 경비가 지붕으로 내려오기 시작한 순간, smash 는 셔터를 뚫은 순간,
+#              in 은 하역장에 선 순간, pick 은 접속함을 어떻게 할지 정한 순간, gate 는 하역장의 문이 열리는 순간, ghost 는 옛 VEIL 이 말하는 순간이다
 #   CUT_EARS   1 이면 난 소리를 모두 적는다(tools/Ears.gd)
 #   SHOT_TOUCH 1 이면 폰에서 보이는 대로
 
@@ -162,8 +164,16 @@ func _tick() -> void:
 	var l: CutLine = _line()
 	if l != null and l.train != null:
 		_pierced(l)
+		if l.train.st == CutTrain.S.WARN:
+			_stamp("warn")
 		if l.train.st == CutTrain.S.RUSH:
 			_stamp("rush")
+		if l.boxes.any(func(b: CutBox) -> bool: return b._hit[0] != null):
+			_stamp("thrown")
+		if l._waves > 0:
+			_stamp("wave")
+		if l.saying("ghost"):
+			_stamp("ghost")
 		if l.train.st == CutTrain.S.COME:
 			_stamp("come")
 		if l.part >= CutLine.RODE:
@@ -186,8 +196,8 @@ func _tick() -> void:
 	if _due():
 		await _shoot("%05d" % _frame)
 
-# 열차가 문짝과 셔터와 서 있는 적을 뚫고 지나가지 않는가.
-# 치여서 날아가는 적과, 화면 밖에 있어 VEIL 의 열차 몫으로 남겨 둔 경비는 세지 않는다.
+# 열차가 문짝과 셔터와 서 있는 적과 선로에 떨어진 접속함과 뚜껑을 뚫고 지나가지 않는가.
+# 치여서 날아가는 적과 조각, 화면 밖에 있어 VEIL 의 열차 몫으로 남겨 둔 경비는 세지 않는다.
 func _pierced(l: CutLine) -> void:
 	var tr: CutTrain = l.train
 	if not tr.visible or l.falling:
@@ -200,6 +210,9 @@ func _pierced(l: CutLine) -> void:
 		_cross(str(g[0]), hull, step, Rect2(d.global_position.x - CutGate.THICK * 0.5, -200.0, CutGate.THICK, low + 200.0))
 	if not l.shutter.gone:
 		_cross("셔터", hull, step, Rect2(CutLine.DOOR - CutShutter.THICK * 0.5, CutShutter.TOP, CutShutter.THICK, l.shutter.ground() - CutShutter.TOP))
+	for i in l.boxes.size():
+		for one: Array in l.boxes[i].loose():
+			_cross("%s %d" % [["접속함", "뚜껑"][int(one[0])], i], hull, step, one[1])
 	for e in l.foes():
 		var rig: ActorRig = e.visual as ActorRig
 		if e.on_screen() and (rig == null or rig.flung == null):

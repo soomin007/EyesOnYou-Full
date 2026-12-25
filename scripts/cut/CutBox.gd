@@ -4,6 +4,7 @@ extends StaticBody2D
 # 접속함. 장치로 내려오는 케이블이 여기에 꽂혀 있다. 세 번 맞으면 뜯기고 케이블이 끊긴다.
 # 총알의 세기는 세지 않는다. 한 발은 한 발이다. 스킬을 어떻게 키웠든 같은 손맛으로 끊기게 하려는 것이다.
 # 요원의 줄에 선 물건이라 총알이 와서 맞는다. 뜯긴 함은 바닥으로 떨어져, 달리거나 뛰는 요원의 길을 막지 않는다.
+# 선로에 떨어진 함과 뚜껑은 열차가 오면 치여서 튀어 오른다(smash). 열차가 그대로 뚫고 지나가면 그림으로만 있는 물건이 된다.
 
 signal cut
 signal jolted
@@ -16,6 +17,10 @@ const LID: Vector3 = Vector3(40.0, 46.0, 4.0)
 const FACES: Dictionary = {"front": "case_front", "back": "case_back", "left": "case_left", "right": "case_right", "top": "case_top", "bottom": "case_base"}
 const AJAR: Array[Vector2] = [Vector2.ZERO, Vector2(0.44, 0.07), Vector2(1.08, 0.22)]      # 맞은 횟수마다 뚜껑이 열린 각과 비뚤어진 각
 const AIR: float = 0.95                  # 떨어지면서 한 바퀴 도는 시간
+const SHOVED: float = 0.05               # 열차의 앞얼굴에 눌려 함께 나아가는 시간
+const ASIDE: float = -34.0               # 치인 조각이 비켜나는 깊이. 더 깊이 보내면 쇠띠의 끝이 -90 을 넘고, BakedDevice 는 그보다 깊은 꼭짓점을 입체로 읽지 못한다
+const TRACK_Z: int = 1                   # 열차를 그리는 층
+const GONE: float = 1.0                  # 치인 조각이 차체 뒤로 떨어져 사라지는 때
 
 var left: int = NEED
 var done: bool = false
@@ -40,6 +45,23 @@ var _flap_v: Vector3 = Vector3.ZERO
 var _flap_w: Vector3 = Vector3.ZERO
 var _flap_down: bool = false
 var _moved: bool = false                 # 지난 프레임까지 움직였는가. 멈춘 다음 한 번은 모든 면을 놓아야 한다
+var _hit: Array[Piece] = [null, null]    # 열차에 치인 함(0)과 뚜껑(1)
+
+# 열차에 치여 날아가는 조각. 앞얼굴에 눌려 잠깐 함께 나아가다가 벽 쪽으로 비켜나며 튀어 오르고, 지붕 너머에서 구르다가 차체 뒤로 떨어진다.
+class Piece extends RefCounted:
+	var at: Transform3D                  # 방 좌표
+	var v: Vector3
+	var w: Vector3
+	var t: float = 0.0
+	var fast: float = 0.0                # 열차의 빠르기
+
+	func step(delta: float) -> void:
+		t += delta
+		if t > SHOVED:
+			v = Vector3(fast * 0.2, v.y + 1400.0 * delta, 0.0)
+		at.origin += v * delta
+		at.origin.z = maxf(at.origin.z, ASIDE)
+		at.basis = (Basis(w.normalized(), w.length() * delta) * at.basis).orthonormalized()
 
 static func of(at: Vector2) -> CutBox:
 	var b := CutBox.new()
@@ -92,6 +114,35 @@ func drop(push: float, floor_y: float) -> void:
 	_flap_v = Vector3(push * 60.0, -330.0, -36.0)
 	_flap_w = Vector3(-8.5, 3.0 * push, 5.0 * push)
 
+# 바닥에 떨어져 아직 열차에 치이지 않은 조각들. [번호, 네모] 이고 0 이 함, 1 이 뚜껑이다.
+func loose() -> Array:
+	var out: Array = []
+	if not is_finite(_ground):
+		return out
+	if _hit[0] == null:
+		out.append([0, Rect2(position.x - SIZE.y * 0.5, position.y - SIZE.x * 0.5, SIZE.y, SIZE.x)])
+	if _hit[1] == null:
+		out.append([1, Rect2(_flap.origin.x - LID.x * 0.5, _flap.origin.y - 12.0, LID.x, 14.0)])
+	return out
+
+# 달리는 열차가 조각 하나를 친다. v 는 열차의 빠르기이고, nose_seen 은 눈에 열차의 앞얼굴이 보이는가이다. 보이면 눌린 조각이 그 앞에 있다.
+func smash(which: int, v: float, nose_seen: bool) -> void:
+	var p := Piece.new()
+	var way: float = signf(v)
+	p.at = _flap
+	if which == 0:
+		p.at = _frame()
+		p.at.origin += Vector3(position.x, position.y, 0.0)
+		_floor = INF
+	p.fast = v
+	p.v = Vector3(v, -(560.0 + 0.1 * absf(v)) * (1.0 if which == 0 else 1.18), ASIDE / SHOVED)
+	p.w = Vector3(-7.0, 4.0 * way, 9.0 * way) if which == 0 else Vector3(11.0, -6.0 * way, 13.0 * way)
+	_hit[which] = p
+	z_index = TRACK_Z + 1 if nose_seen else -1
+	if _art == null:
+		visible = false                      # 구운 그림이 없으면 날릴 조각도 없다
+	SfxPlayer.play_at("panel_fall" if which == 0 else "box_lid", Vector2(p.at.origin.x, _ground), 2.0)
+
 func _physics_process(delta: float) -> void:
 	if left < NEED and not done:
 		_since += delta
@@ -106,6 +157,8 @@ func _physics_process(delta: float) -> void:
 		_move_art(delta)
 	if not is_finite(_floor):
 		return
+	if position.y > home.y + SIZE.y:
+		z_index = -1                         # 기둥을 벗어나 떨어지는 동안 사람의 뒤로 물러난다. 바닥에 누운 함이 그 앞을 지나는 사람을 가리지 않는다
 	_v.y += 1400.0 * delta
 	position += _v * delta
 	_lean += _spin * delta
@@ -123,6 +176,8 @@ func _physics_process(delta: float) -> void:
 
 # 함의 방향과 자리(함의 자리에서 잰 것). 화면 속에서 도는 각은 _lean 그대로이고, 떨어지는 동안 앞뒤로 한 바퀴를 더 돈다.
 func _frame() -> Transform3D:
+	if _hit[0] != null:
+		return Transform3D(_hit[0].at.basis, _hit[0].at.origin - Vector3(position.x, position.y, 0.0))
 	var b := Basis(Vector3(0.0, 0.0, 1.0), _lean)
 	var u: float = smoothstep(0.0, 1.0, clampf(_t / AIR, 0.0, 1.0))
 	if u > 0.0 and u < 1.0:
@@ -142,7 +197,9 @@ func _move_art(delta: float) -> void:
 	if done:
 		_t += delta
 		busy = busy or _t < 0.6
-		if is_finite(_ground) and not _flap_down:                    # 처음부터 끊긴 것으로 놓인 함(CutLine._already)에는 떨어질 뚜껑이 없다
+		if _tossed(delta):
+			busy = true
+		if is_finite(_ground) and not _flap_down and _hit[1] == null:      # 처음부터 끊긴 것으로 놓인 함(CutLine._already)에는 떨어질 뚜껑이 없다
 			_fly(delta)
 			busy = true
 	else:
@@ -154,6 +211,24 @@ func _move_art(delta: float) -> void:
 	if busy or _moved:
 		_pose(busy)
 	_moved = busy
+
+# 치인 조각이 다 날아가 사라졌는가.
+func _lost(i: int) -> bool:
+	return _hit[i] != null and _hit[i].t > GONE
+
+# 열차에 치인 조각들을 한 틱 옮긴다. 하나라도 날고 있으면 참이다.
+func _tossed(delta: float) -> bool:
+	var on: bool = false
+	for i in _hit.size():
+		if _hit[i] == null or _hit[i].t > GONE:
+			continue
+		on = true
+		_hit[i].step(delta)
+		if _hit[i].t > SHOVED:
+			z_index = -1                     # 벽 쪽으로 비켜났다. 이제부터 차체가 앞을 덮는다
+		if i == 1:
+			_flap = _hit[i].at
+	return on
 
 # 떨어져 나간 뚜껑. 돌면서 날아가다가 바닥에 닿으면 한 번 튀고 납작하게 눕는다.
 func _fly(delta: float) -> void:
@@ -187,17 +262,22 @@ func _pose(moving: bool) -> void:
 	var spark: float = maxf(0.0, 1.0 - _t / 0.4) * (0.5 + 0.5 * sin(_t * 70.0)) if done else 1.0
 	var o: Dictionary = {"own": tint.lerp(Color(0.05, 0.05, 0.06), 1.0 - spark)}
 	var b := BakedDevice.new()
+	if _lost(0) and _lost(1):
+		visible = false
+		return
 	var over: bool = body.basis.y.z < 0.0        # 함의 위쪽이 이쪽으로 기울어 쇠띠가 몸을 가리는가
-	if not over:
-		_neck(b, body, o)
-	b.block(FACES, body, BODY, o, from)
-	if over:
-		_neck(b, body, o)
+	if not _lost(0):
+		if not over:
+			_neck(b, body, o)
+		b.block(FACES, body, BODY, o, from)
+		if over:
+			_neck(b, body, o)
 	var lid: Transform3D = _lid_frame(body)
 	if is_finite(_ground):
 		lid = _flap
 		lid.origin -= Vector3(position.x, position.y, 0.0)
-	b.block({"front": "lid_%d" % mini(NEED - left, 2), "back": "lid_back", "left": "lid_left", "right": "lid_right", "top": "lid_top", "bottom": "lid_top"}, lid, LID, o, from)
+	if not _lost(1):
+		b.block({"front": "lid_%d" % mini(NEED - left, 2), "back": "lid_back", "left": "lid_left", "right": "lid_right", "top": "lid_top", "bottom": "lid_top"}, lid, LID, o, from)
 	b.into(_art)
 	_art.modulate = Color.WHITE.lerp(Color(1.55, 1.55, 1.6), glow)
 
