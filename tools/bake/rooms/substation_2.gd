@@ -55,7 +55,7 @@ func setting() -> Dictionary:
 func zones() -> Dictionary:
 	var out: Dictionary = {
 		"mid": {"scale": 1.3, "spp": 72, "far": 9000.0, "together": 0.006, "lights": G.OUT},
-		"near": {"scale": 1.7, "spp": 72},
+		"near": {"scale": 1.68, "spp": 72},
 		"low": {"scale": 1.1, "spp": 64, "lights": G.LOW, "fog_lights": 0},
 	}.merged(Night.zones())
 	out["far"]["far"] = 60000.0

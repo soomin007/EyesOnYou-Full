@@ -77,6 +77,12 @@ func rig() -> Dictionary:
 func spots() -> Dictionary:
 	return {"car": {"at": [EYE.x, EYE.y], "moves": [[-SWAY, 0.0], [0.0, 0.0], [SWAY, 0.0]]}}
 
+# 딛는 자리와 가시. 배치 자료에 없는 방이라 바닥의 앞 끝을 내는 쪽(tools/bake/Sill.gd)에 여기서 알려 준다.
+func walks() -> Dictionary:
+	return {"world_size": Vector2(WIDE, 720.0), "ground_y": GROUND,
+		"platforms": [{"pos": Tutorial.JUMP_PLATFORM_1, "w": 180.0}, {"pos": Tutorial.JUMP_PLATFORM_2, "w": 180.0}, {"pos": Tutorial.JUMP_PLATFORM_3, "w": 160.0}],
+		"spikes": [{"x": (Tutorial.SPIKE_X_START + Tutorial.SPIKE_X_END) * 0.5, "w": Tutorial.SPIKE_X_END - Tutorial.SPIKE_X_START, "y": GROUND - 6.0}]}
+
 func build(kit: RefCounted) -> void:
 	k = kit
 	p = Parts.new(kit)

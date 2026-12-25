@@ -186,8 +186,8 @@ func _draw_light(ci: Node2D) -> void:
 	# 구경에 차오르는 불빛
 	Fx.shape(ci, FxRecipes.K_GLOW, direction * 14.0, Vector2.ONE * (13.0 + 19.0 * g), Color(COL_HOT.r, COL_HOT.g, COL_HOT.b, 0.45 + 0.55 * g))
 	Fx.shape(ci, FxRecipes.K_CORE, direction * 14.0, Vector2.ONE * (2.2 + 3.0 * g), Color(COL_HOT.r, COL_HOT.g, COL_HOT.b, 0.50 + 0.50 * g))
-	# 경고 삼각형은 하우징 뒤(장착면)에 붙는다.
-	var wc: Vector2 = -direction * 22.0
+	# 경고 삼각형은 하우징 뒤(장착면)에 붙는다. 구운 바닥은 앞 끝이 발보다 10쯤 아래에 그려지므로, 바닥에 앉은 포탑은 그 밑의 벽에 붙인다.
+	var wc: Vector2 = -direction * (33.0 if _kit != null and direction.y < -0.5 else 22.0)
 	var warn := Color(1.0, 0.78, 0.2, 0.9)
 	ci.draw_polyline(_closed(PackedVector2Array([wc + Vector2(0, -5), wc + Vector2(-5, 4), wc + Vector2(5, 4)])), warn, 2.75, true)
 	ci.draw_line(wc + Vector2(0, -2), wc + Vector2(0, 1.5), warn, 2.75, true)

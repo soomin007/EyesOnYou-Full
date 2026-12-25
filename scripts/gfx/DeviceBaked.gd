@@ -9,6 +9,15 @@ extends RefCounted
 const WARM: Color = Color(1.0, 0.80, 0.54)          # 나가는 문의 불빛
 const COOL: Color = Color(0.34, 0.78, 1.0)          # 대피 칸의 안전등
 
+# 바닥과 발판은 요원의 줄보다 앞까지 나와 있다(tools/bake/Sill.gd). 길을 막는 것과 밟는 것도 그만큼 앞으로 내놓아야 줄에 걸쳐 놓인 것으로 보인다.
+# 음수는 위아래로만 옮긴다는 뜻이다(BakedDevice 의 ahead). 판정과 좌우가 맞아야 하는 것은 모두 음수로 적는다.
+const ASTRIDE_COVER: float = -19.0
+const ASTRIDE_DOOR: float = -16.0
+const ASTRIDE_DECK: float = -14.0
+const ASTRIDE_PLATE: float = -8.0
+const BRINK: float = 26.0            # 바닥의 앞면에 붙는 것. 구운 바닥과 똑같이 밀린다
+const ASTRIDE_CURTAIN: float = -35.0 # 방을 통째로 가리는 벽. 바닥의 앞 모서리에 맞추어 선다
+
 static func _roof(y: float) -> Dictionary:
 	return {"roof": y} if y > -100000.0 else {}
 
@@ -51,6 +60,7 @@ static func gate_frame(host: Node, at: Vector2, h: float, z: int) -> Node2D:
 static func gate_door(host: Node, h: float, roof: float) -> Node2D:
 	var b := BakedDevice.new()
 	var o: Dictionary = _roof(roof)
+	o["ahead"] = ASTRIDE_DOOR
 	b.column("slab", Vector2.ZERO, h - 192.0, 0.0, 0.0, o)
 	b.part("slab_foot", Vector2(0.0, h - 192.0), o)
 	return b.commit(host, 0, "GateDoor")
@@ -144,6 +154,7 @@ static func sign_board(host: Node, at: Vector2, size: Vector2, hang: float, z: i
 static func shutter_leaf(host: Node, w: float, h: float, roof: float) -> Node2D:
 	var o: Dictionary = _roof(roof)
 	o["grow"] = Vector2(w / 26.0, 1.0)
+	o["ahead"] = ASTRIDE_DOOR
 	return BakedDevice.new().column("leaf", Vector2(0.0, -h * 0.5), h, 0.0, 52.0, o).commit(host, 0, "ShutterLeaf")
 
 static func shutter_case(host: Node, at: Vector2, up: float, z: int) -> Node2D:
@@ -180,12 +191,20 @@ static func hatch(host: Node, size: Vector2, col: Color) -> Node2D:
 static func drop_deck(host: Node, w: float, roof: float) -> Node2D:
 	var b := BakedDevice.new()
 	var o: Dictionary = _roof(roof)
+	o["ahead"] = ASTRIDE_DECK
+	var to: Dictionary = {"ahead": ASTRIDE_DECK}
 	for s in [-1.0, 1.0]:
 		b.column("rope", Vector2((w * 0.5 - 10.0) * float(s), -330.0), 316.0, 0.0, 0.0, o)
-	b.shade(Vector2(0.0, 14.0), w * 0.54, 14.0, 0.34, 1.3)
-	b.strip("drop", Vector2(-w * 0.5, 0.0) + Vector2(1.0, 0.0), w, 24.0, {"own": DeviceArt.SAFE})
-	b.halo(Vector2(0.0, -4.0), w * 0.5, 12.0, Color(0.40, 0.86, 0.97, 0.26), 1.3)
-	return b.commit(host, 0, "DropDeck")
+	b.shade(Vector2(0.0, 14.0), w * 0.54, 14.0, 0.34, 1.3, to)
+	b.strip("drop", Vector2(-w * 0.5, 0.0) + Vector2(1.0, 0.0), w, 24.0, {"own": DeviceArt.SAFE, "ahead": ASTRIDE_DECK})
+	b.halo(Vector2(0.0, -4.0), w * 0.5, 12.0, Color(0.40, 0.86, 0.97, 0.26), 1.3, to)
+	return _pierced(b.commit(host, 0, "DropDeck"), Vector2(w * 0.5, 8.0))
+
+# 밑에서 뚫고 올라가는 발판의 그림에 표를 달아 둔다. 요원이 뚫고 지나는 동안에는 BakedRoom 이 이것을 요원의 앞에 놓는다. half 는 판정의 반 치수다.
+static func _pierced(n: Node2D, half: Vector2) -> Node2D:
+	n.set_meta("deck", half)
+	n.add_to_group("deck_art")
+	return n
 
 # 발판을 매단 감개. at 은 감개 아랫변의 가운데다.
 static func drop_hoist(host: Node, at: Vector2, w: float) -> Node2D:
@@ -244,6 +263,7 @@ static func cover(host: Node, w: float, h: float, style: String, dmg: int, hp: i
 	var last: int = int(best[3]) - 1
 	var step: int = mini(dmg, last) if hp == int(best[3]) else clampi(roundi(float(dmg) / maxf(1.0, float(hp - 1)) * float(last)), 0, last)
 	var o: Dictionary = {"grow": Vector2(w / float(best[1]), h / float(best[2])), "flip": key % 2 != 0}
+	o["ahead"] = ASTRIDE_COVER
 	if style != "barricade":
 		o["tint"] = DeviceArt.cover_paint(style, key)
 	var root := Node2D.new()
@@ -270,9 +290,9 @@ static func moving_platform(host: Node, w: float) -> Node2D:
 		if absf(float(d) - w) < absf(float(best) - w):
 			best = d
 	var b := BakedDevice.new()
-	b.shade(Vector2(0.0, 17.0), w * 0.52, 20.0, 0.42, 1.4)
-	b.part("deck%d" % best, Vector2.ZERO, {"grow": Vector2(w / float(best), 1.0)})
-	return b.commit(host, 0, "MovingPlatformArt")
+	b.shade(Vector2(0.0, 17.0), w * 0.52, 20.0, 0.42, 1.4, {"ahead": ASTRIDE_DECK})
+	b.part("deck%d" % best, Vector2.ZERO, {"grow": Vector2(w / float(best), 1.0), "ahead": ASTRIDE_DECK})
+	return _pierced(b.commit(host, 0, "MovingPlatformArt"), Vector2(w * 0.5, 12.0))
 
 # a 와 b 는 발판 가운데가 오가는 두 점, w 는 발판의 너비다. 발판이 끝까지 가면 노란 멈춤쇠에 닿는다.
 static func platform_rail(host: Node, a: Vector2, b: Vector2, z: int, w: float) -> Node2D:
@@ -323,20 +343,20 @@ static func exit_door(host: Node2D, bottom: float) -> void:
 
 # 고무판과 옆날개. 구덩이 속은 구운 방에만 있다.
 static func belt(host: Node, x1: float, x2: float, gy: float) -> void:
-	BakedDevice.new().strip("belt_run", Vector2(x1, gy), x2 - x1, 0.0).commit(host, 2, "BeltBody")
+	BakedDevice.new().strip("belt_run", Vector2(x1, gy), x2 - x1, 0.0, {"ahead": BRINK}).commit(host, 2, "BeltBody")
 
 # 양 끝의 베어링 함. 흘러 나가는 끝은 축이 노랗다. 화살표 판이 이 밑으로 들고 난다.
 static func belt_caps(host: Node, x1: float, x2: float, gy: float, dir: int) -> void:
 	var b := BakedDevice.new()
-	b.part("belt_cap%d" % (0 if dir > 0 else 1), Vector2(x1, gy), {"flip": true})
-	b.part("belt_cap%d" % (1 if dir > 0 else 0), Vector2(x2, gy))
+	b.part("belt_cap%d" % (0 if dir > 0 else 1), Vector2(x1, gy), {"flip": true, "ahead": BRINK})
+	b.part("belt_cap%d" % (1 if dir > 0 else 0), Vector2(x2, gy), {"ahead": BRINK})
 	b.commit(host, 2, "BeltCaps")
 
 # 옆날개에 붙어 함께 흐르는 화살표 판
 static func belt_arrows(host: Node, x1: float, x2: float, gy: float, dir: int, step: float) -> Node2D:
 	var b := BakedDevice.new()
 	for i in roundi((x2 - x1) / step):
-		b.part("belt_arrow", Vector2(x1 + float(i) * step + (0.0 if dir > 0 else step), gy), {"flip": dir < 0})
+		b.part("belt_arrow", Vector2(x1 + float(i) * step + (0.0 if dir > 0 else step), gy), {"flip": dir < 0, "ahead": BRINK})
 	return b.commit(host, 2, "BeltArrows")
 
 # ── 길을 막은 콘크리트와 지켜야 하는 구역 ─────────────────
@@ -371,10 +391,10 @@ static func zone_paint(host: Node, at: Vector2, w: float, z: int) -> Node2D:
 static func plate(host: Node, w: float, t: float) -> Array[Node2D]:
 	var small: bool = absf(w - 60.0) <= absf(w - 70.0)
 	var full: Vector2 = Vector2(60.0, 8.0) if small else Vector2(70.0, 10.0)
-	var body: Node2D = BakedDevice.new().part("plate60" if small else "plate70", Vector2.ZERO, {"grow": Vector2(w, t) / full}).commit(host, -1, "PlateBody")
+	var body: Node2D = BakedDevice.new().part("plate60" if small else "plate70", Vector2.ZERO, {"grow": Vector2(w, t) / full, "ahead": ASTRIDE_PLATE}).commit(host, -1, "PlateBody")
 	var q := BakedDevice.new()
-	q.halo(Vector2(0.0, -t * 0.5), w * 0.62, 15.0, Color(1.0, 1.0, 1.0, 0.36), 1.3)
-	q.part("plate_strip", Vector2(0.0, 4.0 - t * 0.5), {"grow": Vector2((w - 8.0) / 52.0, 1.0)})
+	q.halo(Vector2(0.0, -t * 0.5), w * 0.62, 15.0, Color(1.0, 1.0, 1.0, 0.36), 1.3, {"ahead": ASTRIDE_PLATE})
+	q.part("plate_strip", Vector2(0.0, 4.0 - t * 0.5), {"grow": Vector2((w - 8.0) / 52.0, 1.0), "ahead": ASTRIDE_PLATE})
 	return [body, q.commit(host, 0, "PlateLight")]
 
 # ── 문과 단말 ─────────────────────────────────────────────
@@ -419,12 +439,12 @@ static func quarantine_door(host: Node, w: float, h: float) -> Node2D:
 	var mid: float = w * 0.5
 	var b := BakedDevice.new()
 	b.shade(Vector2(mid - 6.0, h * 0.5), w * 1.1, h * 0.74, 0.44, 0.8)
-	b.column("slab", Vector2(mid, 0.0), h - 3.0, 0.0, 0.0, {"grow": Vector2(w / 48.0, 1.0)})
+	b.column("slab", Vector2(mid, 0.0), h - 3.0, 0.0, 0.0, {"grow": Vector2(w / 48.0, 1.0), "ahead": ASTRIDE_DOOR})
 	b.commit(root, 0, "Slab")
 	var q := BakedDevice.new()
 	for y in [h - 65.0, h - 319.0]:
-		q.part("quar_band", Vector2(mid, float(y)), {"grow": Vector2(w / 50.0, 1.0)})
-	q.part("quar_foot", Vector2(mid, h), {"grow": Vector2(w / 50.0, 1.0)})
+		q.part("quar_band", Vector2(mid, float(y)), {"grow": Vector2(w / 50.0, 1.0), "ahead": ASTRIDE_DOOR})
+	q.part("quar_foot", Vector2(mid, h), {"grow": Vector2(w / 50.0, 1.0), "ahead": ASTRIDE_DOOR})
 	q.shade(Vector2(-76.0, h - 223.0), 64.0, 34.0, 0.44, 0.8)
 	q.part("quar_board", Vector2(-79.0, h - 228.0))
 	q.commit(root, 0, "Signs")
@@ -442,8 +462,8 @@ static func quarantine_wall(host: Node, w: float, h: float, ground: float) -> No
 	for i in int(ceilf(ground / 170.0)):
 		var top: float = maxf(0.0, ground - 170.0 * float(i + 1))
 		var low: float = ground - 170.0 * float(i)
-		b.fill("quar_wall", Rect2(0.0, top, w, low - top), Vector2([130.0, 470.0, 250.0, 60.0][i % 4], 170.0 - (low - top)))
-	b.fill("quar_base", Rect2(0.0, ground - 8.0, w, 68.0), Vector2.ZERO, {"fade": Vector2(1.0, 0.0)})
+		b.fill("quar_wall", Rect2(0.0, top, w, low - top), Vector2([130.0, 470.0, 250.0, 60.0][i % 4], 170.0 - (low - top)), {"ahead": ASTRIDE_CURTAIN})
+	b.fill("quar_base", Rect2(0.0, ground - 8.0, w, 68.0), Vector2.ZERO, {"fade": Vector2(1.0, 0.0), "ahead": ASTRIDE_CURTAIN})
 	b.commit(root, 0, "Panels")
 	var q := MeshPainter.new()
 	q.rect_h(0.0, 0.0, 130.0, h, Color(0, 0, 0, 0.62), Color(0, 0, 0, 0.0))
