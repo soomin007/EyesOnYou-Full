@@ -123,7 +123,7 @@ func furnish() -> void:
 		host.add_child(b)
 	call_pole = CutPole.of(self, CALL.x, CALL.y, CEILING, GRAB.x)
 	call_pole.box.cut.connect(_on_call_cut)
-	grab_pole = CutPole.of(self, GRAB.x, GRAB.y, CEILING, FAR)
+	grab_pole = CutPole.of(self, GRAB.x, GRAB.y, CEILING, FAR, -104.0)       # 이 자리에는 천장 밑에 정비 통로가 지나간다
 	grab_pole.box.cut.connect(_on_grab_cut)
 	_runner_art = Fx.canvas(host, _draw_runner, 0)
 	match CutRun.at:
@@ -138,6 +138,7 @@ func _furnish_yard() -> void:
 	gloom = CutGloom.of(host, DOOR + 20.0, DOOR + 2400.0)
 	relay = CutRelay.of(self, RELAY, CEILING + 12.0, DOOR + 30.0, FAR)
 	relay.box.cut.connect(_on_relay_cut)
+	relay.box.jolted.connect(_on_relay_hit)
 	gate = CutGate.new()
 	host.add_child(gate)
 	gate.setup(self, GATE)
@@ -170,7 +171,7 @@ func _yard_again() -> void:
 	CutRun.kept = 0
 	_already(call_pole)
 	_already(grab_pole)
-	for key: String in ["relay", "ghost", "left", "last"]:
+	for key: String in ["relay", "mine", "ghost", "left", "last"]:
 		told().erase(key)
 	_stand(STOP_IN + 120.0)
 
@@ -378,6 +379,14 @@ func _keep() -> void:
 	relay.out.rush = 1.0
 	SfxPlayer.play("ui_confirm", -2.0, 1.1)
 
+# 처음 맞힌 순간에만 말한다. 이미 끊기로 한 사람을 말리지는 않는다. 이 말에 끊긴 말은 다음에 다시 한다.
+func _on_relay_hit() -> void:
+	if told().has("mine"):
+		return
+	var lost: String = "" if not speaking() else ("ghost" if told().has("ghost") else "relay")
+	say("mine", "제 접속함에 맞았습니다. 두 발 더 쏘시면 케이블이 끊깁니다.", 2.8, true)
+	told().erase(lost)
+
 func _on_relay_cut() -> void:
 	on_cut(relay.box, relay.out)
 	relay.into.snap(signf(RELAY.x - agent().global_position.x))
@@ -401,7 +410,7 @@ func _go_in(p: Player, delta: float) -> void:
 				put("patrol", Vector2(DOOR + x, 419.0))
 	else:
 		if _after > 0.9:
-			say("left", "끊겼습니다. 이 역의 설비는 이제 저도 저쪽도 움직이지 못합니다.", 3.8, true)
+			say("left", "케이블이 끊겼습니다. 이 역의 장치는 이제 저도 저쪽도 움직이지 못합니다.", 3.8, true)
 		if _after > 2.4 and not gate.opening:
 			_open_gate()
 	if p.global_position.x > GATE + 260.0 and not speaking():

@@ -76,6 +76,9 @@ func open() -> bool:
 				art._doors.append(n)
 			"sweep":
 				m.set_shader_parameter("at", n.position)
+				# 빛줄기의 방향은 다음 프레임부터 안다. 꺼 두지 않으면 첫 장면에서 줄기가 훑을 자리가 통째로 환하게 나온다
+				for b: String in ["beam_a", "beam_b"]:
+					m.set_shader_parameter(b, Vector4(0.0, 0.0, 0.0, 0.0001))
 			"agent":
 				m.set_shader_parameter("breath", Vector4(1.1, 70.0, 142.0, 1.5))
 		home.add_child(n)

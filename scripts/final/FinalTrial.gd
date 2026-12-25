@@ -3,6 +3,7 @@ extends Trial
 
 # 새로 지은 최종 보스전의 시험판을 여는 곳. 주소 끝에 ?try=final 을 붙여 열었을 때만 Main 이 경로로 읽어 부른다(Main.TRIALS).
 # 카드의 모양과 저장을 지키는 방법은 어두운 방 시험판(Trial)에서 물려받는다. 싸움은 scripts/final/FinalStage.gd 가 맡는다.
+# 주소에 &part=2 를 더하면 둘째 단계부터, 3 은 불이 꺼진 단계부터, 4 는 끝 장면부터 시작한다.
 
 static func begin(tree: SceneTree) -> void:
 	tree.root.add_child.call_deferred(FinalTrial.new())
@@ -18,15 +19,18 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(func() -> void:
 		if _card != null:
 			_filled.call())
-	_enter()
+	_enter(clampi(part(), 0, FinalRun.ENDS.size() - 1))
 
 func _exit_tree() -> void:
 	super()
 	FinalRun.close()
 
-func _enter() -> void:
+var _from: int = 0                       # 이번 판을 시작한 단계. 처음부터 한 판이 아니면 걸린 시간을 적지 않는다
+
+func _enter(from: int = 0) -> void:
 	_close()
-	FinalRun.start()
+	_from = from
+	FinalRun.start(from)
 	var last: Node = get_tree().get_first_node_in_group("player")
 	SceneRouter.go(get_tree(), SceneRouter.STAGE)
 	while is_instance_valid(last):       # 다시 하기를 눌렀다. 앞 판의 방이 치워진 다음부터 센다
@@ -44,7 +48,7 @@ func _show_start() -> void:
 	if not OrientationGuard.is_touch_device():
 		how = UiHint.of(_keys())
 	_open("중앙 배선실",
-		"시설의 케이블이 모두 모이는 방입니다. 버려진 첫 번째 AI가 이 방에 갇힌 채, 실을 뻗어 시설의 장치를 움직입니다.\n요원은 네 번 맞으면 쓰러집니다. 싸움은 네 단계이고, 쓰러지면 그 단계의 처음부터 다시 시작합니다.",
+		"시설의 케이블이 모두 모이는 방입니다.\n가장 먼저 만들어졌다가 버려진 VEIL이 여기에 갇힌 채,\n케이블로 시설의 장치를 움직입니다.\n장치에 꽂힌 케이블을 쏘아 뽑으면\n지금의 VEIL이 그 장치로 되받아칩니다.\n\n요원은 네 번 맞으면 쓰러집니다.\n싸움은 네 단계로 이어지고,\n쓰러지면 그 단계의 처음부터 다시 시작합니다.",
 		how, [["시작하기", _start]])
 
 func _keys() -> String:
@@ -60,5 +64,5 @@ func over() -> void:
 	_show_over()
 
 func _show_over() -> void:
-	_open("마지막 실을 끊었습니다", "%s 걸렸습니다. %s" % [_span(FinalRun.secs), "한 번도 쓰러지지 않았습니다." if FinalRun.falls == 0 else "%d번 쓰러졌습니다." % FinalRun.falls], null,
+	_open("마지막 케이블을 끊었습니다", "%s%s" % ["%s 걸렸습니다. " % _span(FinalRun.secs) if _from == 0 else "", "한 번도 쓰러지지 않았습니다." if FinalRun.falls == 0 else "%d번 쓰러졌습니다." % FinalRun.falls], null,
 		[["다시 하기", _enter], ["메인 메뉴로", leave]])

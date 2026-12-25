@@ -69,7 +69,7 @@ func zones() -> Dictionary:
 	return {
 		"far": {"scale": 1.2, "spp": 80, "together": 0.0045},
 		"mid": {"scale": 1.4, "spp": 80, "together": 0.0035},
-		"near": {"scale": 1.9, "spp": 80},
+		"near": {"scale": 1.84, "spp": 80},
 		"low": {"scale": 0.7, "spp": 60},
 	}
 

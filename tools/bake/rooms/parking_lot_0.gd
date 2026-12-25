@@ -70,7 +70,7 @@ func zones() -> Dictionary:
 	var out: Dictionary = {
 		"yard": {"scale": 2.4, "spp": 64, "far": 9000.0, "together": 0.006},
 		"deep": {"scale": 1.32, "spp": 64, "far": 4000.0},
-		"near": {"scale": 1.7, "spp": 64},
+		"near": {"scale": 1.63, "spp": 64},
 		"low": {"scale": 0.85, "spp": 64, "fog_lights": 0},
 	}.merged(Night.zones())
 	return out
@@ -406,15 +406,17 @@ func _stacker(d: Vector3, low: Array, high: Array) -> void:
 	st.run([Vector3(d.y - 7.0, 548.0, -7.0), Vector3(d.y - 7.0, d.z + 12.0, -7.0)], 0.9, {"tint": st.DEEP})
 	st.settle(was)
 
-# 승합차. 지붕의 짐받이가 발판이다
+# 승합차. 지붕의 짐받이가 발판이다. 짐받이는 옆으로 편 차양처럼 차체보다 앞으로 나와 있고, 차체는 요원의 줄에서 물러나 있다
 func _van(d: Vector3, dir: float, tint: Color) -> void:
 	var x: float = (d.x + d.y) * 0.5 + 8.5 * dir
-	st.car(x, GROUND, -34.0, dir, 1, {"tint": tint, "dust": 0.75, "rust": 0.45, "blocks": dir < 0.0})
-	st._deck(d.x, d.y, d.z, -60.0, 6.4, {"solid": true})
+	st.car(x, GROUND, -47.0, dir, 1, {"tint": tint, "dust": 0.75, "rust": 0.45, "blocks": dir < 0.0})
+	st._deck(d.x, d.y, d.z, -72.0, 6.4, {"solid": true})
 	var was: int = k._p.size()
 	for q in [0.1, 0.5, 0.9]:
-		for z in [-56.0, -8.0]:
+		for z in [-68.0, -22.0]:
 			st.post(lerpf(d.x, d.y, float(q)), d.z + 1.0, d.z + 5.0, float(z), 1.4, st.DARK)
+	for q in [0.04, 0.96]:      # 차양을 받치는 팔
+		st.bar(Vector3(lerpf(d.x, d.y, float(q)), d.z + 4.0, 1.0), Vector3(lerpf(d.x, d.y, float(q)), d.z + 17.0, -18.0), 1.6, 1.4, st.DARK)
 	st.settle(was)
 
 # 기계실. 블록을 쌓은 낮은 방이고 지붕이 발판이다

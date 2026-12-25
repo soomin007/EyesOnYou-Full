@@ -9,7 +9,6 @@ const STALE: float = 3.0                 # 이만큼 기다린 말은 버린다
 
 var falling: bool = false                # 요원이 쓰러졌다. 방을 새로 열 때까지 아무것도 움직이지 않는다
 var _t: float = 0.0
-var _quake: Vector3 = Vector3.ZERO       # 화면 흔들림. 크기, 남은 시간, 처음 시간
 var _next: Array = []                    # 앞의 말이 사라지면 꺼낼 말 [누구, 글, 초, 급한가, 기다릴 시간]
 var _later: Array = []                   # 말하는 중에 생긴 말 [이름, 누구, 글, 초, 버릴 때]
 var _hush: float = 0.0
@@ -34,22 +33,12 @@ func clock() -> float:
 # 매 프레임 부른다. 흔들림과 음악과 말이 여기서 나아간다.
 func pass_time(delta: float) -> void:
 	_t += delta
-	_shake(delta)
 	_duck = move_toward(_duck, _duck_to, delta * (90.0 if _duck_to < _duck else 14.0))
 	BgmPlayer.set_extra_attenuation_db(_duck)
 	_speak(delta)
 
 func quake(px: float, secs: float) -> void:
-	if GameState.camera_shake_enabled and px >= _quake.x * clampf(_quake.y / maxf(_quake.z, 0.01), 0.0, 1.0):
-		_quake = Vector3(px, secs, secs)
-
-func _shake(delta: float) -> void:
-	if _quake.y > 0.0:
-		_quake.y -= delta
-		var u: float = clampf(_quake.y / _quake.z, 0.0, 1.0)
-		host.camera.offset = Vector2(sin(_t * 71.0), sin(_t * 59.0 + 1.3)) * _quake.x * u * u
-	else:
-		host.camera.offset = Vector2.ZERO
+	host.quake(px, secs, _t)
 
 # 잠깐 멈춰 맞은 느낌을 싣고, 이어서 slow 배의 빠르기로 long 초 동안 보여 준 다음 풀어 준다. 초는 모두 실제 시간이다.
 func freeze(secs: float, slow: float = 1.0, long: float = 0.0) -> void:

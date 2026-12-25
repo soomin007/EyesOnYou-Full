@@ -1,7 +1,7 @@
 class_name FinalStage
 extends TrialHall
 
-# 최종 보스전 "실"의 방, 중앙 배선실(route_wiring). 설계는 docs/design/final_boss.md 에 있다.
+# 최종 보스전의 방, 중앙 배선실(route_wiring). 설계는 docs/design/final_boss.md 에 있다.
 # 여기는 무대와 장의 차례만 맡는다. 보스의 지휘는 FinalBoss, 셋째 장의 보스는 FinalBare, 끝 장면은 FinalClose 가 맡는다.
 
 const FLOOR: float = 596.0               # 밟는 윗면의 높이. 바닥, 아래 발코니, 매단 디딤판, 위 발코니와 가운데 발판, 맨 위 발판
@@ -13,7 +13,7 @@ const GUN: float = 31.0                  # 발에서 총구까지
 const WALL: float = 40.0                 # 양쪽 벽의 두께. 아래 발코니보다 낮은 곳은 터널이라 뚫려 있다
 const THICK: float = 24.0                # 발판의 두께
 
-const PATIENCE: float = 20.0             # 이만큼 매듭을 하나도 끊지 못하면 VEIL 이 방법을 짚어 준다
+const PATIENCE: float = 20.0             # 이만큼 케이블을 하나도 끊지 못하면 VEIL 이 방법을 짚어 준다
 const FALLS: int = 2                     # 같은 장에서 이만큼 쓰러져도 짚어 준다
 
 static var live: FinalStage = null
@@ -22,6 +22,7 @@ var boss: FinalBoss = null
 var bare: FinalBare = null
 var close: FinalClose = null
 var deck: FinalDeck = null
+var ring: FinalRing = null               # 배선 고리. 셋째 장부터는 없다
 var steam: FinalSteam = null
 var gun: FinalGun = null
 var train: FinalTrain = null
@@ -32,7 +33,7 @@ var marks: FinalMarks = null
 var scene: bool = true                   # 장이 넘어가는 장면. 그동안에는 다치지 않는다
 var bar: BossBar = null
 var _pads: Array[Rect2] = []             # 맵 자료의 발판. 윗면이 position.y 다
-var _dry: float = 0.0                    # 매듭을 끊지 못하고 흐른 시간
+var _dry: float = 0.0                    # 케이블을 끊지 못하고 흐른 시간
 
 func told() -> Dictionary:
 	return FinalRun.told
@@ -63,11 +64,14 @@ func open_room() -> bool:
 		deck = FinalDeck.of()
 		deck.dents = FinalRun.chapter
 		host.add_child(deck)
-	steam = _put(FinalSteam.new())
-	gun = _put(FinalGun.new())
-	train = _put(FinalTrain.new())
-	spark = _put(FinalSpark.new())
-	weight = _put(FinalWeight.new())
+		ring = FinalRing.new()
+		ring.stage = self
+		host.add_child(ring)
+	steam = _put(FinalSteam.new(), "steam")
+	gun = _put(FinalGun.new(), "gun")
+	train = _put(FinalTrain.new(), "train")
+	spark = _put(FinalSpark.new(), "spark")
+	weight = _put(FinalWeight.new(), "weight")
 	if FinalRun.chapter >= 2:
 		weight.snap_off(true)
 	boss = FinalBoss.new()
@@ -102,7 +106,8 @@ func _clear_corner(on: bool) -> void:
 		if c is TouchControls:
 			(c as TouchControls).put_pause(Vector2(186.0, 62.0) if on else TouchControls.PAUSE_AT)
 
-func _put(w: FinalWork) -> FinalWork:
+func _put(w: FinalWork, id: String) -> FinalWork:
+	w.id = id
 	host.add_child(w)
 	w.setup(self)
 	w.z_index = 0
@@ -242,6 +247,11 @@ func shove(r: Rect2) -> void:
 		to = left
 	p.global_position.x = to
 
+# 곧 단단한 것이 놓일 자리에서 요원을 조금씩 밀어낸다. 한 번에 옮기는 shove 와 달리 걸어서 비켜난 것처럼 보인다.
+func nudge(r: Rect2, delta: float) -> void:
+	if frame().intersects(r):
+		agent().global_position.x += (1.0 if feet().x >= r.get_center().x else -1.0) * 320.0 * delta
+
 # ─── 매 프레임 ───
 
 func tick(delta: float) -> void:
@@ -256,7 +266,7 @@ func tick(delta: float) -> void:
 		_dry += delta
 		if (_dry > PATIENCE or FinalRun.tries >= FALLS) and _dry > 6.0 and _open_knot() != null:
 			_dry = 0.0
-			say("hint", "고리가 뜬 자리를 쏘십시오. 거기에 실이 묶여 있습니다.", 3.6)
+			say("hint", "제가 표시한 곳을 쏘십시오. 거기에 케이블이 꽂혀 있습니다.", 3.6)
 
 func _open_knot() -> FinalKnot:
 	for w in works:
@@ -279,22 +289,41 @@ func go(what: String) -> void:
 		FinalRun.open()
 		SceneRouter.go(host.get_tree(), SceneRouter.STAGE)
 
-# ─── 장치와 실 ───
+# ─── 장치와 케이블 ───
 
 func on_tug(_w: FinalWork) -> void:
-	say("tug", "실이 묶인 곳을 쏘십시오. 실이 끊기면 그 장치를 제가 움직이겠습니다.", 3.8, true)
+	say("tug", "보랏빛 케이블이 꽂힌 곳을 쏘아 뽑으십시오. 그러면 그 장치는 제가 움직이겠습니다.", 4.2, true)
 
 func on_cut(w: FinalWork) -> void:
 	FinalRun.cuts += 1
 	_dry = 0.0
 	w.hand.recoil()
-	var at: Vector2 = w.knot.global_position
+	var at: Vector2 = w.ring_of(w.side)
+	var push: float = signf(at.x - feet().x)
 	boss.head.glance(at, 1.1)
 	SfxPlayer.play_at("thread_cut", at)
-	Fx.shockwave(host, at, 60.0, FinalWork.CYAN)
+	Fx.spark_shower(host, at, 2.0, FinalWork.VIOLET)
+	Fx.electric_arc(host, at, at + Vector2(-push * 46.0, -58.0), FinalWork.VIOLET)
+	Fx.shockwave(host, at, 110.0, FinalWork.VIOLET)
+	FxLight.flash(at, FinalWork.VIOLET, 3.0, 420.0, 0.45, 70.0, 5.0)
 	quake(5.0, 0.18)
 	freeze(0.05)
-	say("cut", "끊었습니다. 그 장치로 저 손을 치겠습니다.", 2.8, true)
+	say("cut", "케이블이 뽑혔습니다. 이제 이 장치로 저 팔을 치겠습니다.", 2.8, true)
+	_reach(at)
+
+# VEIL 이 요원의 등에서 장치까지 빛을 뻗는다. 닿으면 그 장치는 VEIL 의 것이다.
+func _reach(at: Vector2) -> void:
+	if not await rest(0.12):
+		return
+	var r := CutReach.new()
+	r.to = at
+	r.from = func() -> Vector2:
+		var p: Player = agent()
+		return p.global_position + Vector2(-7.0 * float(p.facing), -41.0)
+	host.add_child(r)
+	await r.there
+	FxLight.flash(at, FinalWork.CYAN, 2.6, 380.0, 0.5, 70.0, 5.0)
+	Fx.shockwave(host, at, 80.0, FinalWork.CYAN)
 
 # ─── 장의 차례 ───
 
@@ -306,7 +335,7 @@ func _begin(again: bool) -> void:
 					h.welcome()
 				if not await rest(0.5):
 					return
-				say("hello", "어서 오세요, 요원. 이곳 장치는 모두 제 실에 묶여 있습니다.", 3.4, false, "rival")
+				say("hello", "어서 오세요, 요원. 이곳 장치는 모두 제 케이블에 이어져 있습니다.", 3.4, false, "rival")
 				if not await rest(0.6):
 					return
 				marks.reveal()
@@ -351,17 +380,17 @@ func _give_heart(at: Vector2) -> void:
 	orb.global_position = at
 	orb.reset_physics_interpolation()
 
-# 첫째 장이 끝났다. 가면에 금이 가고 한쪽 눈이 탄다.
+# 첫째 장이 끝났다. 두건이 찢겨 벌어지고 꺼져 있던 눈이 되살아난다.
 func _crack() -> void:
 	var at: Vector2 = boss.head.global_position
 	Fx.explosion(host, at, 120.0, Color(0.85, 0.75, 1.0))
 	Fx.shards(host, at, Color(0.94, 0.93, 0.92), 2.2, FLOOR - at.y)
 	SfxPlayer.play("mask_crack")
-	boss.hands[1].cover()                    # 금이 간 쪽을 손으로 가렸다가 내린다. 손이 내려가면 타는 눈이 드러난다
+	boss.hands[1].cover()                    # 찢긴 쪽을 팔로 가렸다가 내린다. 팔이 내려가면 되살아난 눈이 드러난다
 	if not await rest(1.0):
 		return
 	boss.head.worn = 1
-	_give_heart(Vector2(640.0, HIGH - 40.0))
+	_give_heart(Vector2(640.0, FinalDeck.AT.z - 40.0))
 	if not await rest(0.5):
 		return
 	boss.hands[1].away()
@@ -374,7 +403,7 @@ func _crack() -> void:
 	scene = false
 	boss.begin()
 
-# 둘째 장이 끝났다. 두 손의 실이 끊겨 떨어지고, 추의 줄이 끊기고, 고리가 떨어져 가운데 발판을 부수고, 불이 꺼진다. 그리고 STAGE CLEAR 가 뜬다.
+# 둘째 장이 끝났다. 두 팔이 레일에서 떨어지고, 추의 줄이 끊기고, 배선 고리가 떨어져 가운데 발판을 부수고, 불이 꺼진다. 그리고 STAGE CLEAR 가 뜬다.
 func _ring_falls() -> void:
 	agent().clear_protect = true
 	if not await rest(0.4):
@@ -384,24 +413,30 @@ func _ring_falls() -> void:
 		if not await rest(0.16):
 			return
 	weight.snap_off(false)
-	SfxPlayer.play("shutter", 2.0, 0.7)
-	if not await rest(0.35):
+	if not await rest(0.25):
 		return
-	deck.shatter()
-	SfxPlayer.play("bomb_explode", 0.0, 0.7)
-	quake(18.0, 0.7)
-	if not await rest(0.7):
+	for w in works:
+		for one in w.wires:
+			one.fall()
+		w.wires.clear()
+	ring.struck.connect(func() -> void:
+		deck.shatter()
+		SfxPlayer.play("bomb_explode", 0.0, 0.7)
+		quake(18.0, 0.7))
+	ring.drop()
+	if not await rest(1.6):
 		return
 	hush_music(-40.0, 5.0)
 	var title := FinalTitle.new()
 	host.add_child(title)
+	title.covered.connect(_go_dark.bind(false))
 	if not await title.play(self):
 		return
 	agent().clear_protect = false
 	_open_dark(false)
 
-# 셋째 장. 불이 꺼진 방에서 VEIL 이 윤곽을 긋고 총구를 맞춘다.
-func _open_dark(again: bool) -> void:
+# 방의 불이 꺼지고 두건만 남은 보스가 그 속에 떠 있다.
+func _go_dark(again: bool) -> void:
 	_clear_corner(false)
 	boss.hold_still()
 	boss.head.visible = false
@@ -415,8 +450,13 @@ func _open_dark(again: bool) -> void:
 	bare.boss = boss
 	host.add_child(bare)
 	bare.come(again)
+
+# 셋째 장. 불이 꺼진 방에서 VEIL 이 윤곽을 긋고 총구를 맞춘다.
+func _open_dark(again: bool) -> void:
+	if bare == null:
+		_go_dark(again)
 	if not again:
-		say("screen", "이 화면, 익숙하시죠. 제가 그렸습니다.", 2.6, true, "rival")
+		say("screen", "방금 그 화면, 익숙하시죠. 제가 그렸습니다.", 2.6, true, "rival")
 		if not await rest(2.9):
 			return
 	if falling:
@@ -428,7 +468,7 @@ func _open_dark(again: bool) -> void:
 	boss.calm = false
 	bare.fight()
 
-# 셋째 장이 끝났다. 보스가 VEIL 의 실을 움켜쥔다.
+# 셋째 장이 끝났다. 보스가 VEIL 의 케이블을 끌어와 제 정수리에 꽂는다.
 func _grab_thread() -> void:
 	bare.fall_down()
 	agent().clear_protect = true
@@ -454,6 +494,18 @@ func _open_close(_again: bool) -> void:
 	host.add_child(close)
 	close.play()
 
-# 마지막 실을 끊었다.
+# 보스가 끈 불이 서서히 다시 들어온다. 어둠을 맡던 StageDark 는 여기서 손을 뗀다. 불이 켜지면 VEIL 이 그어 둔 줄은 필요 없다.
+func light_up(secs: float) -> void:
+	host.dark._t = -1.0
+	LightsOut.on = false
+	var from: float = LightsOut.dark
+	var rig := agent().get("visual") as ActorRig
+	var was: float = host.dark._lit
+	host.create_tween().tween_method(func(k: float) -> void:
+		LightsOut.show(from * (1.0 - k))
+		if rig != null and rig.mat != null:
+			rig.mat.set_shader_parameter("night_lit", lerpf(was, 1.0, k)), 0.0, 1.0, secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+# 마지막 케이블을 끊었다.
 func over() -> void:
 	go("end")

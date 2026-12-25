@@ -1,10 +1,10 @@
 class_name FinalBare
 extends AnimatableBody2D
 
-# 셋째 장의 보스. 가면도 손도 잃은 머리가 실을 타고 불 꺼진 방을 날아다닌다. 요원의 줄에 나와 있으므로 언제나 맞는다.
-#   DRIFT 실에 매달려 다음 자리로 건너간다      LOOK 타는 눈으로 방을 비춘다. 빛에 오래 들면 쏜다
-#   MARK → SWOOP 날아올 길을 흐리게 긋고, 길이 요원을 따라다니다 굳으면 그 길로 덮친다      STRING 두 층에 실을 건다
-# 요원이 HITS 번 맞힐 때마다 VEIL 이 빼앗은 장치로 그 자리를 친다.
+# 셋째 장의 보스. 천도 팔도 잃은 작은 두건이 케이블을 타고 불 꺼진 방을 날아다닌다. 요원의 줄에 나와 있으므로 언제나 맞는다.
+#   DRIFT 케이블에 매달려 다음 자리로 건너간다      LOOK 타는 눈으로 방을 비춘다. 빛에 오래 들면 쏜다
+#   MARK → SWOOP 케이블을 요원 쪽으로 던지고, 줄이 요원을 따라다니다 굳으면 그 줄을 타고 덮친다      STRING 두 층에 케이블을 건다
+# 요원이 HITS 번 맞힐 때마다 VEIL 이 빼앗은 장치로 그 자리를 친다. 케이블은 FinalCords 가, 눈이 비추는 빛은 FinalGaze 가 그린다.
 
 enum Act { COME, DRIFT, LOOK, MARK, SWOOP, STRING, REEL, FALL, AWAY }
 
@@ -34,7 +34,7 @@ var lit: float = 0.0                     # 요원이 빛 속에 있은 시간
 var hits: int = 0                        # 이번에 모은 맞은 횟수
 var flash: float = 0.0
 var lines: Array[Vector3] = []
-var anchor: Vector2 = Vector2(640.0, -20.0)      # 매달린 실의 위쪽 끝
+var anchor: Vector2 = Vector2(640.0, -20.0)      # 매달린 케이블의 위쪽 끝
 var path: Array[Vector2] = []            # 덮칠 길의 세 점
 var _from: Vector2 = Vector2.ZERO
 var _to_at: Vector2 = Vector2.ZERO
@@ -66,11 +66,21 @@ func _ready() -> void:
 	z_index = 1
 	global_position = Vector2(640.0, 170.0)
 
+# 두 눈이 보이는 자리. 가짜 클리어 화면의 두 줄이 여기로 와서 눈이 된다.
+func eyes() -> Array[Vector2]:
+	return [global_position + Vector2(-18.0, 4.0), global_position + Vector2(18.0, 4.0)]
+
+# 정수리. 매달린 케이블이 꽂힌 자리다.
+func crown() -> Vector2:
+	return global_position + Vector2(0.0, -R)
+
 func come(again: bool) -> void:
 	act = Act.COME
 	t = 0.0
 	if again:
 		t = 10.0
+	stage.host.add_child(FinalCords.of(self))
+	stage.host.add_child(FinalGaze.of(self))
 	_aim = FinalAim.new()
 	_aim.player = stage.agent()
 	_aim.target = self
@@ -86,7 +96,7 @@ func _exit_tree() -> void:
 	if is_instance_valid(_aim):
 		_aim.queue_free()
 
-# 다 깎였다. 실이 끊겨 바닥으로 떨어진다.
+# 다 깎였다. 케이블이 끊겨 바닥으로 떨어진다.
 func fall_down() -> void:
 	_live = false
 	collision_layer = 0
@@ -146,7 +156,7 @@ func _physics_process(delta: float) -> void:
 		Act.STRING:
 			_string()
 		Act.REEL:
-			# 맞은 자리에서 위로 튕겨 올라가 실에 매달려 흔들린다. 요원의 코앞에 머물지 않는다.
+			# 맞은 자리에서 위로 튕겨 올라가 케이블에 매달려 흔들린다. 요원의 코앞에 머물지 않는다.
 			var k: float = 1.0 - pow(1.0 - clampf(t / 0.5, 0.0, 1.0), 3.0)
 			global_position = _from.lerp(Vector2(_from.x, minf(_from.y, 196.0)), k) + Vector2(30.0 * sin(t * 15.0) * exp(-t * 3.4), 0.0)
 			if t >= 0.9:
@@ -154,6 +164,8 @@ func _physics_process(delta: float) -> void:
 		Act.FALL:
 			var u: float = clampf(t / 0.8, 0.0, 1.0)
 			global_position = Vector2(lerpf(_from.x, 640.0, u), lerpf(_from.y, FinalStage.FLOOR - 44.0, u * u))
+			if u > 0.35:
+				stage.nudge(FinalClose.ROOM, delta)      # 떨어질 자리에 서 있던 요원은 비켜난다
 	_fire(delta)
 	if _live and act != Act.SWOOP and _bump <= 0.0 and _touches(R - 6.0):      # 덮칠 때가 아니면 부딪혀도 다치지 않고 밀려날 뿐이다
 		_bump = 0.3
@@ -382,29 +394,6 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	draw_set_transform(-global_position)
-	if act != Act.FALL:
-		draw_line(anchor if act in [Act.DRIFT, Act.SWOOP] else Vector2(global_position.x, -20.0), global_position, Color(FinalWork.VIOLET, 0.8), 2.0)
-	if path.size() == 3 and act == Act.MARK:
-		var pts := PackedVector2Array()
-		for i in 25:
-			pts.append(on_path(float(i) / 24.0))
-		draw_polyline(pts, Color(FinalWork.VIOLET, 0.95 if fixed() else 0.35 * clampf(t / 0.2, 0.0, 1.0)), 5.0 if fixed() else 2.0, true)
-	var k: Vector2 = string_k()
-	for l in lines:
-		if k.y > 0.0:
-			draw_line(Vector2(l.x, l.z), Vector2(l.y, l.z), Color(0.95, 0.85, 1.0), 6.0)
-		else:
-			draw_line(Vector2(l.x, l.z), Vector2(l.y, l.z), Color(FinalWork.VIOLET, 0.6 * k.x), 1.8)
-	if beam > 0.01:
-		var pts := PackedVector2Array([global_position])
-		var space := get_world_2d().direct_space_state
-		for i in 21:
-			var a: float = eye_a - HALF + 2.0 * HALF * float(i) / 20.0
-			var end: Vector2 = global_position + Vector2(cos(a), sin(a)) * BEAM
-			var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters2D.create(global_position, end, 1))
-			pts.append(hit["position"] if not hit.is_empty() else end)
-		draw_colored_polygon(pts, Color(0.80, 0.55, 1.0, 0.24 * beam + 0.22 * clampf(lit / SEEN, 0.0, 1.0)))
-	draw_circle(global_position, R + 10.0, Color(0.16, 0.12, 0.22).lerp(Color.WHITE, 0.6 * flash))
+	draw_circle(Vector2.ZERO, R + 10.0, Color(0.16, 0.12, 0.22).lerp(Color.WHITE, 0.6 * flash))
 	for s: float in [-1.0, 1.0]:
-		draw_circle(global_position + Vector2(18.0 * s, 4.0), 7.0, Color(0.85, 0.6, 1.0))
+		draw_circle(Vector2(18.0 * s, 4.0), 7.0, Color(0.85, 0.6, 1.0))

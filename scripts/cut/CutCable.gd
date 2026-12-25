@@ -1,8 +1,8 @@
 class_name CutCable
 extends Node2D
 
-# 시설 쪽에서 설비의 접속함까지 내려오는 케이블. 속에 빛이 흐른다.
-# 보라는 옛 VEIL 의 것으로 시설에서 설비로 내려온다. 그 빛이 잦아지면 곧 설비가 움직인다. 끊기면 빛은 시설 쪽으로 물러나고,
+# 시설 쪽에서 장치의 접속함까지 내려오는 케이블. 속에 빛이 흐른다.
+# 보라는 옛 VEIL 의 것으로 시설에서 장치로 내려온다. 그 빛이 잦아지면 곧 장치가 움직인다. 끊기면 빛은 시설 쪽으로 물러나고,
 # 접속함에 꽂혀 있던 끝은 마지막 고리에 매달려 흔들린다. 하늘빛은 VEIL 의 것이다. 접속함에서 시설로 나가는 케이블(outward)이 끊기면
 # 뒤를 잇는 빛이 없어 접속함 쪽부터 어두워진다.
 
@@ -15,6 +15,10 @@ const PACE: float = 560.0                # 빛이 흐르는 빠르기(px/초)
 const GAP: float = 330.0                 # 한가할 때 빛알 사이의 거리
 const LONG: float = 74.0                 # 빛알의 길이
 const LINKS: int = 9
+const PAGE: String = "link"              # 구운 그림이 든 판
+const BEND: float = 15.0                 # 굽은 자리의 반지름. 그림에서만 둥글리고 path 는 그대로 둔다
+const BLOOM: float = 17.0                # 빛이 케이블 밖으로 번지는 거리
+const CORE: Dictionary = {"own": Color(0.05, 0.05, 0.06)}      # 빛이 지나가지 않을 때 유리심의 색
 
 var path: PackedVector2Array = PackedVector2Array()      # 시설 쪽에서 접속함까지
 var hook: int = 0                        # 끝이 매달리는 마지막 고리. path 의 몇 번째 점인가
@@ -29,6 +33,14 @@ var _light: Node2D = null
 var _rope: PackedVector2Array = PackedVector2Array()     # 끊긴 끝. 매달려 흔들린다
 var _rope_was: PackedVector2Array = PackedVector2Array()
 var _link: float = 0.0
+var rods: Array = []                     # 천장에서 봉으로 매단 자리의 x. 케이블 받침이 방의 그림에 없는 방에서만 채운다
+var clip: bool = true                    # 마지막 고리를 이 케이블이 그리는가. 고리가 팔에 달린 접속함(CutRelay)에서는 끈다
+var _body: MeshInstance2D = null         # 구운 케이블. 없으면 선으로 그린다
+var _loose: MeshInstance2D = null        # 끊겨서 흔들리는 끝
+var _flow: ShaderMaterial = null         # 속을 흐르는 빛. 케이블마다 빛의 자리가 달라 재질을 따로 갖는다
+var _all: float = 0.0                    # 둥글린 줄의 길이
+var _held: float = 0.0                   # 그 가운데 마지막 고리까지
+var _stale: bool = false                 # 흔들리는 끝의 그림이 셈보다 뒤처져 있는가
 
 static func of(points: Array, clamp_at: int) -> CutCable:
 	var c := CutCable.new()
@@ -43,7 +55,82 @@ static func of(points: Array, clamp_at: int) -> CutCable:
 	return c
 
 func _ready() -> void:
+	if BakedDevice.here(PAGE):
+		_body = BakedDevice.blank(self, 0, "Cable")
+		_lay()
+		var pts: PackedVector2Array = _bent(path)
+		var from: float = _all if outward else 0.0
+		var way: float = -1.0 if outward else 1.0
+		var n: MeshInstance2D = BakedDevice.new().aura(pts, BLOOM, from, way) \
+			.ribbon("cable", pts, 0.0, {"kind": BakedDevice.Kind.FLOW, "start": from, "way": way}).commit(self, 0, "Flow")
+		_flow = n.material.duplicate() as ShaderMaterial
+		_flow.set_shader_parameter("flow_col", _linear(tint, 0.42))
+		n.material = _flow
 	_light = Fx.canvas(self, _draw_light)
+
+static func _linear(c: Color, more: float) -> Vector4:
+	var l: Color = c.srgb_to_linear()
+	return Vector4(l.r, l.g, l.b, more)
+
+# 꺾인 자리를 둥글린 줄. 봉으로 매단 토막은 봉과 봉 사이에서 조금 처진다.
+func _bent(pts: PackedVector2Array) -> PackedVector2Array:
+	var out := PackedVector2Array([pts[0]])
+	for i in range(1, pts.size()):
+		var a: Vector2 = pts[i - 1]
+		var b: Vector2 = pts[i]
+		var last: bool = i == pts.size() - 1
+		var cut: float = 0.0 if last else minf(BEND, minf(a.distance_to(b), b.distance_to(pts[i + 1])) * 0.5)
+		var to: Vector2 = b + (a - b).normalized() * cut
+		if i == 1 and not rods.is_empty():
+			_sag(out, a, to)
+		out.append(to)
+		if not last:
+			var on: Vector2 = b + (pts[i + 1] - b).normalized() * cut
+			for k in range(1, 6):
+				var u: float = float(k) / 6.0
+				out.append(to.lerp(b, u).lerp(b.lerp(on, u), u))
+			out.append(on)
+	return out
+
+func _sag(out: PackedVector2Array, a: Vector2, b: Vector2) -> void:
+	var at: Array = [a.x]
+	for x in rods:
+		if (float(x) - a.x) * (float(x) - b.x) < 0.0:
+			at.append(float(x))
+	at.append(b.x)
+	at.sort()
+	if b.x < a.x:
+		at.reverse()
+	for i in range(1, at.size()):
+		var x0: float = at[i - 1]
+		var x1: float = at[i]
+		var low: float = minf(6.0, absf(x1 - x0) * 0.03)
+		for k in range(1, 9):
+			var u: float = float(k) / 8.0
+			if i == at.size() - 1 and k == 8:
+				return
+			out.append(Vector2(lerpf(x0, x1, u), a.y + low * 4.0 * u * (1.0 - u)))
+
+static func _length(pts: PackedVector2Array) -> float:
+	var d: float = 0.0
+	for i in range(1, pts.size()):
+		d += pts[i].distance_to(pts[i - 1])
+	return d
+
+# 매달려 있는 케이블과 고리를 놓는다. 끊긴 다음에는 마지막 고리까지만 남는다.
+func _lay() -> void:
+	_all = _length(_bent(path))
+	var pts: PackedVector2Array = _bent(path if alive else path.slice(0, hook + 1))
+	_held = _length(_bent(path.slice(0, hook + 1)))
+	var b := BakedDevice.new()
+	for x in rods:
+		b.column("cable_rod", Vector2(float(x), CutPole.ROOF), path[0].y - 7.0 - CutPole.ROOF)
+	b.ribbon("cable", pts, 0.0, CORE)
+	for x in rods:
+		b.part("cable_ring", Vector2(float(x), path[0].y))
+	if clip:
+		b.part("cable_ring", path[hook], {"turn": (path[hook] - path[hook - 1]).angle() + PI})
+	b.into(_body)
 
 func long() -> float:
 	return _far[_far.size() - 1]
@@ -66,7 +153,17 @@ func snap(push: float) -> void:
 		var p: Vector2 = a.lerp(b, float(i) / float(LINKS))
 		_rope.append(p)
 		_rope_was.append(p - Vector2(push * 7.0, -3.0) * float(i) / float(LINKS))
+	if _body != null:
+		_lay()
+		_loose = BakedDevice.blank(self, 0, "Loose")
+		_hang()
 	queue_redraw()
+
+# 흔들리는 끝을 지금 모양대로 다시 놓는다.
+func _hang() -> void:
+	var n: int = _rope.size()
+	var out: Vector2 = _rope[n - 1] - _rope[n - 2]
+	BakedDevice.new().ribbon("cable", _rope, _held, CORE).part("cable_tip", _rope[n - 1], {"turn": out.angle(), "own": CORE["own"]}).into(_loose)
 
 func _physics_process(delta: float) -> void:
 	_run += PACE * (1.0 + rush * 0.9) * delta
@@ -86,9 +183,27 @@ func _physics_process(delta: float) -> void:
 			else:
 				_rope[i] -= off * 0.5
 				_rope[i - 1] += off * 0.5
-	queue_redraw()
+	if _loose == null:
+		queue_redraw()
+		return
+	_stale = _stale or _gone < 9000.0 or _rope[_rope.size() - 1].distance_squared_to(_rope_was[_rope_was.size() - 1]) > 0.0004
+	if _stale and absf(global_position.x + path[hook].x - Depth.eye(self).x) < 1100.0:      # 화면 밖에서는 셈만 하고 그림은 짓지 않는다
+		_hang()
+		_stale = false
 
 func _process(_delta: float) -> void:
+	if _flow != null:
+		var edge: float = 0.0
+		var span := Vector2(-1000000.0, 1000000.0)
+		if not alive and outward:                                    # 뒤를 잇는 빛이 없어 접속함 쪽부터 어두워진다
+			span.x = maxf(_all - _held, _gone * 0.25)
+		elif not alive:                                              # 빛이 시설 쪽으로 물러난다
+			span.y = _held - _gone
+			edge = 1.0
+		_flow.set_shader_parameter("flow", Vector4(fmod(_run, GAP), rush, 0.62 + 0.38 * rush, edge))
+		_flow.set_shader_parameter("flow_span", span)
+		if alive or _gone > 2000.0:                                  # 끊긴 자리에서 튀는 빛만 따로 그린다
+			return
 	_light.queue_redraw()
 
 func _strand(pts: PackedVector2Array) -> void:
@@ -101,6 +216,8 @@ func _strand(pts: PackedVector2Array) -> void:
 	draw_polyline(up, EDGE, 1.1, true)
 
 func _draw() -> void:
+	if _body != null:
+		return
 	if alive:
 		_strand(path)
 		return
@@ -125,6 +242,14 @@ func _spot(d: float) -> Vector2:
 	return at(long() - d) if outward else at(d)
 
 func _draw_light(ci: Node2D) -> void:
+	if _flow == null:
+		_draw_beads(ci)
+	if not alive and _gone < 1900.0:         # 끊긴 끝에서 잠깐 튀는 빛
+		var tip: Vector2 = _rope[_rope.size() - 1]
+		var k: float = (1.0 - _gone / 1900.0) * (0.55 + 0.45 * sin(_gone * 0.045))
+		Fx.shape(ci, FxRecipes.K_GLOW, tip, Vector2(30.0, 30.0) * (0.6 + k), Color(tint.r, tint.g, tint.b, 0.7 * k))
+
+func _draw_beads(ci: Node2D) -> void:
 	if alive or outward:
 		var gap: float = lerpf(GAP, 104.0, rush)
 		var d: float = fmod(_run, gap)
@@ -137,7 +262,3 @@ func _draw_light(ci: Node2D) -> void:
 	var left: float = _far[hook] - _gone
 	if left > 0.0 and not outward:
 		_bead(ci, left, 1.0)
-	if _gone < 1900.0:                   # 끊긴 끝에서 잠깐 튀는 빛
-		var tip: Vector2 = _rope[_rope.size() - 1]
-		var k: float = (1.0 - _gone / 1900.0) * (0.55 + 0.45 * sin(_gone * 0.045))
-		Fx.shape(ci, FxRecipes.K_GLOW, tip, Vector2(30.0, 30.0) * (0.6 + k), Color(tint.r, tint.g, tint.b, 0.7 * k))

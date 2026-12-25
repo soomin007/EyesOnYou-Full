@@ -23,6 +23,8 @@ const FAR_AT := Vector2(-35.8, -38.0)
 const NECK_AT := Vector2(-48.0, -6.0)
 const WAIST_AT := Vector2(0.0, 34.0)
 const FOLD: float = 35.0                    # 바닥에 내려앉을 때 허리가 접혀 들어가는 길이
+const BEHIND: float = 64.0                  # 떠 있는 동안 요원의 줄에서 뒤로 물러나 있는 깊이. 발판은 뒤로 36 까지 있다
+const LANDED: float = 40.0                  # 발판에 내리찍고 섰을 때의 깊이. 발판의 뒤 끝을 딛고, 요원은 그 앞을 지나간다
 const NEAR_BIG: float = 1.058
 const FAR_BIG: float = 0.954
 const FAR_DIM := Color(0.50, 0.55, 0.64)
@@ -424,6 +426,14 @@ func _smoke(dt: float) -> void:
 	var at: Vector2 = _hull.global_transform * Vector2(74.0, -112.0)
 	Fx.smoke_pop(host.get_parent(), at, 0.42 if _puff > 0.5 else 0.6, Color(0.16, 0.155, 0.16, 0.75))
 
+# 몸이 서 있는 깊이. 이 몸은 두께가 90 이 넘어서 요원의 줄에 두면 요원이 몸속을 지나다니는 것으로 보인다. 그래서 돌진할 때만 줄로 나온다.
+# 발판이 이 몸을 가려 주는 방(BossSentinel 이 z_index 를 내린 방)에서만 물러난다.
+func _depth(dt: float) -> void:
+	if host.z_index > -2:
+		return
+	var to: float = 0.0 if _act == "ram" else (LANDED if _act in ["dive", "plant"] else BEHIND)
+	_set_aside(move_toward(aside, to, dt * 420.0) if dt > 0.0 else to)
+
 func _put(v: Vector2) -> void:
 	var shake: float = 1.1 if _act in ["limp", "clutch", "vent"] else (0.5 if _act == "coil" else 0.0)
 	var bob: float = sin(clock * 1.5) * 2.4 if _act in ["hover", "sleep", "vent"] else 0.0
@@ -439,6 +449,9 @@ func _put(v: Vector2) -> void:
 	_arm(_near, NEAR_AT, _now[0], _now[1], _now[2], NEAR_BIG)
 	_arm(_far, FAR_AT, _now[3], _now[4], _now[5], FAR_BIG)
 	_seat()
+	_depth(_step)
+	_yaw.position = _yaw.position * _small + _off
+	_yaw.scale *= _small
 	# 터진 척 불을 끄고 숨을 때 주인이 투명하게 만든다. 겹친 조각이 비쳐 보이지 않게 투명 대신 어둠으로 바꾼다
 	var a: float = modulate.a
 	var dim: float = lerpf(0.22, 1.0, a)

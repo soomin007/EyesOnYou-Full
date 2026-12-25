@@ -1,7 +1,7 @@
 """끊고 잇기 시험판을 봇으로 해 본다(tools/CutPlay.gd).
 
     python tools/cut_play.py check [--runs 6]                     카드를 지나가 보고, 봇을 여러 판 돌린다
-    python tools/cut_play.py log play|lazy|cards [--room 0] [--only] [--seed 1] [--talk] [--pick cut]      그림 없이. 무슨 일이 있었는지 적는다
+    python tools/cut_play.py log play|lazy|cards|rules [--room 0] [--only] [--seed 1] [--talk] [--pick cut]      그림 없이. 무슨 일이 있었는지 적는다
     python tools/cut_play.py pics <폴더> play|cards [--room 0] [--only] [--film cut-30,cut+90,6] [--size 1600x740] [--touch] [--sheet 묶음.jpg]
 """
 from __future__ import annotations
@@ -51,11 +51,13 @@ def _tell(log: str) -> bool:
             ok = ok and "SCRIPT ERROR" not in ln and "Parse Error" not in ln
         elif "[CUT]" in ln:
             print(ln.split("[CUT] ", 1)[1])
+        elif ln.startswith("[FLASH] "):
+            print(ln)
     return ok and "[CUT] DONE" in log
 
 
 def _check(a: argparse.Namespace) -> int:
-    jobs = [("cards", 1)] + [("play", s) for s in range(1, a.runs + 1)] + [("lazy", 1), ("lost", 1)]
+    jobs = [("cards", 1), ("rules", 1)] + [("play", s) for s in range(1, a.runs + 1)] + [("lazy", 1), ("lost", 1)]
     with ThreadPoolExecutor(4) as ex:
         logs = list(ex.map(lambda j: _go(j[0], argparse.Namespace(**vars(a), pick="" if j[1] % 2 else "cut"), j[1])[1], jobs))      # 짝수 판은 VEIL 의 회선까지 끊는다
     bad = 0

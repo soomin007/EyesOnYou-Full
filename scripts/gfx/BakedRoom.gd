@@ -35,6 +35,9 @@ var _size: Dictionary = {}             # 노드마다 재어 둔 [반너비, 발
 var _lean: Dictionary = {}             # 매단 발판의 이름 → [젖힌 각, 그동안의 z]
 var _flood: MeshInstance2D = null      # 차오르는 물의 윗면
 var _brim: float = 1000000.0           # 그 물의 높이. 물이 없으면 아주 낮은 곳이다
+var _decks: Array[Rect2] = []          # 밑에서 뚫고 올라가는 발판들
+var _lips: Dictionary = {}             # 발판의 번호 → 그 앞쪽 절반의 그림들. 처음 뚫고 지날 때 만든다
+var _pierced: Array[int] = []          # 요원이나 적이 지금 뚫고 지나는 발판의 번호
 
 static func build(c: RoomCtx) -> bool:
 	live = null
@@ -48,6 +51,10 @@ static func build(c: RoomCtx) -> bool:
 	r._plan = got.plan
 	r._quads = quads(got.plan)
 	r._rig = r._plan["rig"]
+	for e in c.layout.get("platforms", []):
+		var one: Dictionary = e
+		var wide: float = float(one.get("w", 220.0))
+		r._decks.append(Rect2((one["pos"] as Vector2) - Vector2(wide * 0.5, 12.0), Vector2(wide, 24.0)))
 	c.host.add_child(r)
 	if c.mode == "FIXED" and OrientationGuard.is_touch_device():
 		r._under(c)
@@ -158,6 +165,108 @@ func _part(e: Dictionary, z: int) -> MeshInstance2D:
 	RenderingServer.canvas_item_set_custom_rect(m.get_canvas_item(), true, HUGE)
 	return m
 
+# ── 발판의 앞쪽을 몸 위에 그리는 일 ────────────────────────
+# 방의 그림은 모두 인물보다 뒤에 있다. 그런데 발판은 요원의 줄에서 앞으로 32, 뒤로 36 쯤 나와 있어서, 앞쪽 절반은 요원보다 눈에 가깝다.
+# 요원이나 적이 뚫고 지나는 동안에는 그 앞쪽 절반을 몸 위에 한 번 더 그린다. 그러지 않으면 몸이 발판 앞에 붙은 종이처럼 보인다.
+# 위에 선 몸은 앞쪽 절반과 겹치지 않으므로 다 올라선 순간에 덧그림을 거두어도 그림이 튀지 않는다.
+
+const LIP: float = -0.0187             # 앞 끝의 시차가 이보다 작으면 바닥이나 발판이다. 다른 것은 z 24 까지 나오지 않는다(tools/bake/Sill.gd)
+
+# 앞 끝이 나와 있는 네모들. 한 번만 찾아 자리표에 적어 둔다. 하나는 [덩어리, 조각, 네모의 번호, 앞 끝의 높이]다.
+func _fore() -> Array:
+	if _plan.has("fore"):
+		return _plan["fore"]
+	var out: Array = []
+	for e in _plan["draw"]:
+		if str(e["sprite"]) != "" or e.has("front"):
+			continue
+		for p in e["parts"]:
+			var eye: float = float(p["r"][1])
+			for w in range(int(p["at"]), int(p["at"]) + int(p["n"])):
+				var low: float = minf(_quads[w * 8 + 6], _quads[w * 8 + 7])
+				if low < LIP:
+					out.append([e, p, w, eye + (_quads[w * 8 + 3] - eye) / (1.0 - low)])
+	_plan["fore"] = out
+	return out
+
+# 그 가운데 box 에 든 것만 모아 판마다 노드 하나로 만든다. half 면 요원의 줄(z 0)보다 앞에 있는 쪽만 남긴다.
+func _over(box: Rect2, half: bool, z: int) -> Array[Node2D]:
+	var by: Dictionary = {}
+	for v in _fore():
+		var one: Array = v
+		var q: int = int(one[2]) * 8
+		if float(one[3]) < box.position.y or float(one[3]) > box.end.y or _quads[q + 2] < box.position.x or _quads[q] > box.end.x:
+			continue
+		var e: Dictionary = one[0]
+		var p: Dictionary = (one[1] as Dictionary).duplicate()
+		var own: PackedFloat64Array = _quads.slice(q, q + 8)
+		if half and maxf(own[6], own[7]) > 0.0:
+			var k: float = own[6] / (own[6] - own[7])         # 시차가 0 이 되는 자리. 시차는 그림 위에서 곧게 변한다
+			var tall: bool = int(p["a"]) == 1
+			var from: int = 1 if tall else 0
+			var cut: float = lerpf(own[from], own[from + 2], k)
+			if own[6] > 0.0:
+				own[from + 4] += (cut - own[from]) * float(p["k"])
+				own[from] = cut
+				own[6] = 0.0
+			else:
+				own[from + 2] = cut
+				own[7] = 0.0
+		p["own"] = own
+		p["at"] = 0
+		p["n"] = 1
+		var page: String = str(e["page"])
+		if not by.has(page):
+			by[page] = {"sprite": "", "page": page, "flags": e.get("flags", 0), "parts": []}
+		(by[page]["parts"] as Array).append(p)
+	var out: Array[Node2D] = []
+	for page in by:
+		var m: MeshInstance2D = _part(by[page], z)
+		add_child(m)
+		out.append(m)
+	return out
+
+# 발이 at 에 있는 몸이 뚫고 지나는 발판의 번호. 없으면 -1 이다.
+func _deck_at(at: Vector2) -> int:
+	for i in _decks.size():
+		if _through(at, _decks[i]):
+			return i
+	return -1
+
+func _through(at: Vector2, d: Rect2) -> bool:
+	return at.y > d.position.y + 2.0 and at.y - 58.0 < d.end.y + 4.0 and at.x > d.position.x - 14.0 and at.x < d.end.x + 14.0
+
+# 뚫고 지나는 발판의 앞쪽을 몸(요원은 z 2) 위에 놓고, 다 지나간 것은 거둔다.
+func _pierce(now: Array[int]) -> void:
+	if now == _pierced:
+		return
+	for i in _pierced:
+		for n in _lips[i]:
+			(n as Node2D).visible = now.has(i)
+	for i in now:
+		if not _lips.has(i):
+			_lips[i] = _over(_decks[i].grow_individual(20.0, 4.0, 20.0, 24.0), true, 3)
+		for n in _lips[i]:
+			(n as Node2D).visible = true
+	_pierced = now
+
+# 움직이는 발판과 줄에 매달려 내려오는 발판은 그림이 하나뿐이라, 요원이 뚫고 지나는 동안에만 그 그림을 통째로 요원의 앞에 놓는다.
+# 위에 탄 동안에는 발이 윗면을 덮어야 하므로 제자리로 돌린다.
+func _pierce_moving() -> void:
+	var me: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+	if me == null:
+		return
+	var foot: Vector2 = me.global_position + Vector2(0.0, _half(me).y)
+	for e in get_tree().get_nodes_in_group("deck_art"):
+		var art: Node2D = e as Node2D
+		var half: Vector2 = art.get_meta("deck")
+		art.z_index = 3 if _through(foot, Rect2(art.global_position - half, half * 2.0)) else 0
+
+# 발판을 모두 한 번 더 그려 z 에 놓는다. 발판 뒤에 떠 있어야 하는 큰 몸(SENTINEL)을 이보다 낮은 z 에 두면, 몸은 발판 뒤로 지나가고 요원은 발판 위에
+# 선다. 앞으로 나온 발판이 없는 방이면 거짓을 돌려준다.
+func decks_over(z: int) -> bool:
+	return not _over(Rect2(-10000.0, -10000.0, 30000.0, 10000.0 + float(_rig.get("ground", 100000.0)) - 40.0), false, z).is_empty()
+
 func _skin(page: String, flags: int) -> ShaderMaterial:
 	if not _skins.has(page):
 		var mat := ShaderMaterial.new()
@@ -202,6 +311,11 @@ func _calm(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("calm_soft", Vector3(float(soft[0]), float(soft[1]), float(soft[2])))
 	mat.set_shader_parameter("calm", calm())
 
+# 바닥의 앞 모서리가 요원의 줄에서 나와 있는 깊이. 구운 방이 아니면 0 이다. VEIL 이 어두운 방의 바닥에 긋는 줄이 이 모서리를 따른다.
+# 바닥보다 덜 나와 있는 것(넘어 다니는 장애물, 엄폐물, 줄에 매단 발판)은 몸에 set_back 으로 그 차이를 적어 둔다(StageDark._tops).
+static func brink() -> float:
+	return float((live._rig["slab"] as Array)[2]) if live != null and live._rig.has("slab") else 0.0
+
 # 배경을 얼마나 가라앉힐지. 설정의 또렷함이 100% 면 1, 150% 면 0(구운 그대로), 50% 면 2 다. 시험할 때는 EOY_CALM 으로 바꿔 본다.
 static func calm() -> float:
 	var forced: String = OS.get_environment("EOY_CALM")
@@ -239,12 +353,13 @@ func _mesh(e: Dictionary) -> ArrayMesh:
 		var gain: float = float(p["g"])
 		var tall: bool = int(p["a"]) == 1
 		flags |= f
+		var from: PackedFloat64Array = p.get("own", _quads)
 		for w in int(p["n"]):
 			var q: int = (int(p["at"]) + w) * 8
-			var u0: float = _quads[q + 4] * unit.x
-			var v0: float = _quads[q + 5] * unit.y
-			var u1: float = (_quads[q + 4] + (_quads[q + 2] - _quads[q]) * k) * unit.x
-			var v1: float = (_quads[q + 5] + (_quads[q + 3] - _quads[q + 1]) * k) * unit.y
+			var u0: float = from[q + 4] * unit.x
+			var v0: float = from[q + 5] * unit.y
+			var u1: float = (from[q + 4] + (from[q + 2] - from[q]) * k) * unit.x
+			var v1: float = (from[q + 5] + (from[q + 3] - from[q + 1]) * k) * unit.y
 			# 비스듬히 볼 때 여러 번 읽어도 되는 범위. 조각 둘레에 담아 둔 여백의 반까지다
 			var lo: float = (v0 - 2.0 * unit.y) if tall else (u0 - 2.0 * unit.x)
 			var hi: float = (v1 + 2.0 * unit.y) if tall else (u1 + 2.0 * unit.x)
@@ -252,8 +367,8 @@ func _mesh(e: Dictionary) -> ArrayMesh:
 			for i in 4:
 				var right: bool = i == 1 or i == 2
 				var low: bool = i >= 2
-				var par: float = _quads[q + 7] if (low if tall else right) else _quads[q + 6]
-				var t := Vector2(_quads[q + 2] if right else _quads[q], _quads[q + 3] if low else _quads[q + 1])
+				var par: float = from[q + 7] if (low if tall else right) else from[q + 6]
+				var t := Vector2(from[q + 2] if right else from[q], from[q + 3] if low else from[q + 1])
 				pts.append(t - r * par - at * (1.0 - par))
 				uvs.append(Vector2(u1 if right else u0, v1 if low else v0))
 				c0.append_array([par, nx, ny, c])
@@ -284,6 +399,8 @@ func mover(host: Node2D) -> Node2D:
 		var m: MeshInstance2D = _part(s[0], 0 if z == ON_HOST else z)
 		m.z_as_relative = z == ON_HOST
 		n.add_child(m)
+	n.set_meta("deck", _half(host))                 # 요원이 밑에서 뚫고 지나는 동안에는 이 그림을 요원의 앞에 놓는다(_pierce_moving)
+	n.add_to_group("deck_art")
 	host.add_child(n)
 	_hosts.append(host)
 	return n
@@ -346,15 +463,21 @@ func exit_sign(host: Node2D, bottom: float) -> void:
 # ── 발밑 그림자 ────────────────────────────────────────────
 
 # 요원과 적과 이동 발판이 바닥에서 얼마나 떠 있는지 바닥 그림에 넘긴다. 자리만 읽고 아무것도 바꾸지 않는다.
+# 같은 몸들을 훑는 김에 발판을 뚫고 지나는 것도 찾는다.
 func _cast() -> void:
 	var ground: float = float(_rig["ground"])
 	var out: PackedVector4Array = PackedVector4Array()
+	var through: Array[int] = []
 	for g in ["player", "enemy", "moving_platform"]:
 		for e in get_tree().get_nodes_in_group(str(g)):
 			var n: Node2D = e as Node2D
 			if n == null or out.size() >= SEATS or not n.is_visible_in_tree() or n.has_meta("forged"):
 				continue                         # 남이 그려 넣은 거짓 윤곽(NightForged)에는 몸이 없으니 그림자도 없다
 			var h: Vector2 = _half(n)
+			if g != "moving_platform" and n.z_index >= 0:      # 발판 뒤에 떠 있는 보스는 발판을 뚫고 지나는 것이 아니다
+				var deck: int = _deck_at(n.global_position + Vector2(0.0, h.y))
+				if deck >= 0 and not through.has(deck):
+					through.append(deck)
 			var gap: float = ground - n.global_position.y - h.y
 			if gap > -10.0 and gap < 180.0:
 				var back: float = float(n.get("inward")) if g == "player" else 0.0        # 문 안이나 대피 칸에 들어간 만큼 그림자도 뒤에 진다
@@ -362,6 +485,8 @@ func _cast() -> void:
 				var aside: Variant = rig.get("aside") if rig != null else null            # 요원에게 길을 비킨 적의 그림자도 함께 물러난다
 				var deep: float = -4.0 - back if back > 0.0 else 4.0 - (float(aside) if aside != null else 0.0)
 				out.append(Vector4(n.global_position.x, maxf(gap, 0.0), h.x, 30.0 if g == "moving_platform" else deep))
+	_pierce(through)
+	_pierce_moving()
 	var many: int = out.size()
 	out.resize(SEATS)
 	for m in _floor:

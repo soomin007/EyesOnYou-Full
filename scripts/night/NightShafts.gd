@@ -39,6 +39,7 @@ class Shaft:
 	var watched: float = 0.0         # 이 빛을 지켜보는 경비가 있는 정도(0~1)
 	var flare: float = 0.0           # 요원이 지나며 흩뜨린 정도(0~1)
 	var paid: bool = false           # 들키지 않고 건넌 값을 이미 주었는가. 쓰러졌다 다시 서도 또 주지 않는다
+	var brow: float = 0.0            # 바닥의 앞 모서리가 요원의 줄보다 화면에서 얼마나 아래에 있는가. 빛은 그 모서리까지 닿는다
 
 	func mid(y: float) -> float:
 		return x + lean * (y - foot)
@@ -133,7 +134,11 @@ func tick(delta: float, p: Player) -> void:
 	var was: Shaft = inside
 	inside = _around(p)
 	var guards: Array[Enemy] = NightRules.stage.living()
+	var out: float = BakedRoom.brink()
+	var eye: Vector2 = Depth.eye(self)
 	for s in all:
+		s.brow = Depth.seen(Vector2(eye.x, s.foot), -out, eye).y - s.foot
+		(s.air.material as ShaderMaterial).set_shader_parameter("brow", Vector2(s.lean, 1.0) * s.brow)
 		var seen: bool = guards.any(func(e: Enemy) -> bool: return not e.senses.engaged() and _watches(e, s))
 		s.watched = move_toward(s.watched, 1.0 if seen else 0.0, delta * 4.0)
 		s.flare = 1.0 if s == inside else maxf(0.0, s.flare - delta / WASH)
@@ -294,11 +299,12 @@ func _draw() -> void:
 	for s in all:
 		var c: Color = Color(1.0, 0.93, 0.80, 0.34).lerp(Color(NightMarks.PAST, 0.95), s.watched)
 		c.a *= on
-		var y: float = s.foot - 1.0
+		var y: float = s.foot - 1.0 + s.brow
+		var mid: float = s.mid(y)
 		for side: float in [-1.0, 1.0]:
-			var foot := Vector2(s.x + s.half * side, y)
-			draw_line(foot, foot + Vector2(-s.lean, -1.0) * 12.0, c, 1.6, true)
-		draw_line(Vector2(s.x - s.half, y), Vector2(s.x + s.half, y), c, 1.6, true)
+			var foot := Vector2(mid + s.half * side, y)
+			draw_line(foot, foot + Vector2(-s.lean, -1.0) * (12.0 + s.brow), c, 1.6, true)
+		draw_line(Vector2(mid - s.half, y), Vector2(mid + s.half, y), c, 1.6, true)
 	for e in _gaze:
 		if is_instance_valid(e):
 			var eye: Vector2 = (e as Enemy).global_position + Vector2(0.0, EnemySenses.EYE_Y)

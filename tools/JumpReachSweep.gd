@@ -11,15 +11,17 @@ extends Node
 const APEX_DOUBLE: float = 192.0
 const TIGHT_FROM: float = 176.0
 const H_REACH: float = 150.0
+const TRIALS: Array[String] = ["route_wiring", "route_cut"]      # 시험판의 방. 본편의 길 목록에는 없다
 
 func _ready() -> void:
 	GameState.persist_blocked = true
 	await get_tree().process_frame
 	var tight: int = 0
 	var over: int = 0
+	var ids: Array[String] = TRIALS.duplicate()
 	for r in RouteData.ALL_ROUTES:
-		var route: Dictionary = r
-		var rid: String = str(route.get("id", ""))
+		ids.append(str((r as Dictionary).get("id", "")))
+	for rid in ids:
 		for seg in MapData.segment_count(rid):
 			GameState.current_segment = seg
 			var layout: Dictionary = MapData.get_layout(rid)

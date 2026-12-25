@@ -324,6 +324,7 @@ func _build_camera() -> void:
 			camera.limit_top = -200
 			camera.limit_bottom = int(GROUND_Y + 200.0)
 			player.add_child(camera)
+	_follow_floor(0.0)      # 방이 열린 첫 장면부터 딛고 선 단에 맞춘다
 	camera.make_current()
 
 # 단을 오르는 방("camera_steps")의 카메라. 딛고 선 단이 바뀌면 화면의 아래 끝을 그 단에 맞춰, 발이 늘 같은 높이에 보이게 한다.
@@ -465,26 +466,31 @@ func _screen_flash(col: Color, fade_in: float, fade_out: float) -> void:
 	tw.tween_property(rect, "color:a", 0.0, fade_out)
 	tw.tween_callback(layer.queue_free)
 
+# 화면을 흔든다. 흔들리는 중에 또 부르면 센 쪽을 따르고, 끝나면 늘 제자리로 돌아온다.
+var _quake: Vector3 = Vector3.ZERO      # 크기(px), 남은 시간, 처음 시간
+var _quake_t: float = 0.0
+
 func _camera_shake(magnitude: float, duration: float) -> void:
-	if not GameState.camera_shake_enabled:
+	if GameState.camera_shake_enabled:
+		quake(magnitude, duration, float(randi() % 628) * 0.01)   # 떨리기 시작하는 자리가 매번 다르다. 하니스는 seed() 하나로 재현된다
+
+func quake(px: float, secs: float, at: float) -> void:
+	if not GameState.camera_shake_enabled or px < _quake.x * clampf(_quake.y / maxf(_quake.z, 0.01), 0.0, 1.0):
 		return
-	if camera == null or not is_instance_valid(camera):
+	_quake = Vector3(px, secs, secs)
+	_quake_t = at
+
+func still() -> void:
+	_quake = Vector3.ZERO
+	camera.offset = Vector2.ZERO
+
+func _tick_quake(delta: float) -> void:
+	if _quake.y <= 0.0 or not is_instance_valid(camera):
 		return
-	var origin: Vector2 = camera.offset
-	var rng := RandomNumberGenerator.new()
-	rng.seed = randi()   # 전역 난수에서 받는다 · 게임에선 매번 다르고, 하니스는 seed() 하나로 재현된다
-	var elapsed: float = 0.0
-	var steps: int = 6
-	for i in steps:
-		var t: float = float(i) / float(steps)
-		var falloff: float = 1.0 - t
-		var ox: float = rng.randf_range(-magnitude, magnitude) * falloff
-		var oy: float = rng.randf_range(-magnitude, magnitude) * falloff
-		camera.offset = origin + Vector2(ox, oy)
-		await get_tree().create_timer(duration / float(steps), false).timeout
-		if not is_instance_valid(camera) or not is_inside_tree():
-			return
-	camera.offset = origin
+	_quake.y -= delta
+	_quake_t += delta
+	var u: float = clampf(_quake.y / _quake.z, 0.0, 1.0)
+	camera.offset = Vector2(sin(_quake_t * 71.0), sin(_quake_t * 59.0 + 1.3)) * _quake.x * u * u
 
 func _process(delta: float) -> void:
 	hud._refresh_hud()
@@ -504,6 +510,7 @@ func _process(delta: float) -> void:
 	terrain._tick_hide_zone()
 	_follow_floor(delta)
 	_tick_lift(delta)
+	_tick_quake(delta)
 
 func _on_xp_collected(leveled_up: bool) -> void:
 	if leveled_up and not pending_levelup:

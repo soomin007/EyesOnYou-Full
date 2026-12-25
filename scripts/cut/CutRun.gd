@@ -13,7 +13,7 @@ static var tries: int = 0                # 이 자리에서 쓰러진 횟수
 static var falls: int = 0                # 한 판에서 쓰러진 횟수
 static var secs: float = 0.0             # 논 시간. 카드를 읽거나 쓰러지는 동안은 세지 않는다
 static var hurt: int = 0
-static var swept: int = 0                # 빼앗은 설비가 쓰러뜨린 적
+static var swept: int = 0                # 빼앗은 장치가 쓰러뜨린 적
 static var kept: int = 0                 # 하역장의 회선. 0 아직 정하지 않았다, 1 VEIL 에게 맡겼다, 2 끊었다
 
 # 처음부터 다시 시작한다. 방을 여는 것은 부르는 쪽이 한다. 재는 도구(tools/CutPlay.gd)도 이것을 부른다.

@@ -25,6 +25,7 @@ static func hang_wide(host: Node, d: Dictionary) -> NightScreen:
 	s.position = d.get("aim", d["pos"])
 	host.add_child(s)
 	s.reset_physics_interpolation()
+	_tell()                          # 방이 열린 첫 장면부터 켜져 있게 한다. _process 는 그 장면이 그려진 다음에야 돈다
 	return s
 
 func _ready() -> void:

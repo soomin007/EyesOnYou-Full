@@ -23,7 +23,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
-from hidden_desktop import isolated_env, run_hidden  # noqa: E402
+from hidden_desktop import isolated_env, run_headless, run_hidden  # noqa: E402
 
 CACHE = ROOT / "build" / "bake" / "rooms"
 IMAGE = ROOT / "assets" / "baked" / "room_light.webp"
@@ -153,6 +153,16 @@ def measure() -> None:
     print(f"[light] {IMAGE.name} {img.shape[1]}x{img.shape[0]} {IMAGE.stat().st_size // 1024} KB, 점 {sum(v[2] * v[3] for v in table.values())}개")
 
 
+def bring_in() -> None:
+    """엔진이 새 그림을 가져오게 한다. 표에 적힌 자리는 그림의 높이에 맞춰져 있어서, 엔진이 예전 그림을 들고 있으면 게임이 그림의 바깥을 읽다 오류를 낸다."""
+    with tempfile.TemporaryDirectory(prefix="light_", ignore_cleanup_errors=True) as td:
+        rc, log = run_headless(["--path", str(ROOT), "--import"], isolated_env(Path(td)), 120)
+    if rc != 0:
+        print(log[-2000:])
+        raise SystemExit("[light] 엔진이 새 그림을 가져오지 못했다. 게임을 띄우기 전에 가져오기를 따로 돌린다")
+    print("[light] 엔진이 새 그림을 가져왔다")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--measure", action="store_true")
@@ -161,6 +171,7 @@ def main() -> int:
     if not a.measure:
         shoot(a.shards)
     measure()
+    bring_in()
     return 0
 
 

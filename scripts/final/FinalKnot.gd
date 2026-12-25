@@ -1,9 +1,9 @@
 class_name FinalKnot
 extends AnimatableBody2D
 
-# 실이 묶인 매듭. 실에 빛이 흐르는 동안에만 총알에 맞고, 정한 만큼 맞으면 끊긴다.
-# 총알의 세기는 세지 않는다. 한 발은 한 발이다. 스킬을 어떻게 키웠든 같은 손맛으로 끊기게 하려는 것이다.
-# solid 는 추처럼 요원이 딛고 다니는 단단한 물건에 묶인 매듭이다. 그 몸은 묶이지 않은 때에도 벽 노릇을 한다.
+# 케이블이 꽂힌 자리. 케이블에 빛이 흐르는 동안에만 총알에 맞고, 정한 만큼 맞으면 플러그가 뽑힌다.
+# 총알의 세기는 세지 않는다. 한 발은 한 발이다. 스킬을 어떻게 키웠든 같은 손맛으로 뽑히게 하려는 것이다.
+# solid 는 추처럼 요원이 딛고 다니는 단단한 물건이다. 그 몸은 빛이 흐르지 않을 때에도 벽 노릇을 한다.
 
 signal cut
 signal jolted
@@ -14,22 +14,30 @@ var left: int = 0
 var open: bool = false                   # 지금 총알에 맞는가
 var glow: float = 0.0                    # 방금 맞은 빛(0~1)
 var _box: CollisionShape2D = null
+var _size: Vector2 = Vector2.ZERO
 
-static func of(size: Vector2, hard: bool = false) -> FinalKnot:
+# shell 을 주면 네모 대신 그 볼록한 모양으로 맞는다.
+static func of(size: Vector2, hard: bool = false, shell: PackedVector2Array = PackedVector2Array()) -> FinalKnot:
 	var k := FinalKnot.new()
 	k.solid = hard
 	k.sync_to_physics = false
 	k.collision_mask = 0
 	k._box = CollisionShape2D.new()
-	var r := RectangleShape2D.new()
-	r.size = size
-	k._box.shape = r
+	k._size = size
+	if shell.is_empty():
+		var r := RectangleShape2D.new()
+		r.size = size
+		k._box.shape = r
+	else:
+		var c := ConvexPolygonShape2D.new()
+		c.points = shell
+		k._box.shape = c
 	k.add_child(k._box)
 	k.loose()
 	return k
 
 func size() -> Vector2:
-	return (_box.shape as RectangleShape2D).size
+	return _size
 
 func tie(hits: int) -> void:
 	need = hits

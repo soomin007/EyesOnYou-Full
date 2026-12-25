@@ -57,6 +57,19 @@ func hulk(what: String, broken: int, at_: Vector3) -> void:
 	h.big = 2.0
 	h.piece(what, broken, at_)
 
+# ── 회선을 잇는 것들 ─────────────────────────────────────────
+
+const Link: GDScript = preload("res://tools/bake/Link.gd")
+const Barrier: GDScript = preload("res://tools/bake/Barrier.gd")
+
+# 접속함, 기둥, 케이블, 매달린 포탑. 무엇을 찍을지도 Link.rows 가 적는다
+func link(what: String, args: Array) -> void:
+	Link.new(k).callv(what, args)
+
+# 열차가 뚫는 셔터, 말려 올라가는 문, 낮은 들보
+func barrier(what: String, args: Array) -> void:
+	Barrier.new(k).callv(what, args)
+
 # ── 자주 쓰는 조각 ─────────────────────────────────────────
 
 func _paint(lo: Vector3, hi: Vector3, tint: Color, wear: float = 0.45, r: float = 0.6, b: Vector4 = Vector4(0.8, 0.4, 0.0, 0.0), more: Dictionary = {}) -> void:
@@ -577,6 +590,19 @@ func _push(from: Vector2i, dz: float) -> void:
 		var m: Dictionary = k._k[i]
 		m["at"] = (m["at"] as Vector3) + Vector3(0.0, 0.0, dz)
 
+# 길을 막고 선 것은 요원의 줄에 걸쳐 놓는다. 앞 끝이 줄에서 끝나면 바닥이 그 앞으로 나와 있는데 요원은 그 앞을 지나지 못해서 이상하다.
+# from 은 그것을 짓기 전의 [도형, 덩어리, 얼룩]의 수다.
+func _astride(from: Array[int], dz: float) -> void:
+	_push(Vector2i(from[0], from[2]), dz)
+	for i in range(from[0], k._p.size()):
+		var e: Dictionary = k._p[i]
+		if not is_nan(float(e["z"])):
+			e["z"] = float(e["z"]) + dz
+	for i in range(from[1], k.masses.size()):
+		var m: Dictionary = k.masses[i]
+		m["lo"] = (m["lo"] as Vector3) + Vector3(0.0, 0.0, dz)
+		m["hi"] = (m["hi"] as Vector3) + Vector3(0.0, 0.0, dz)
+
 # 모래주머니. 묶은 귀가 양 끝에 조금 튀어나온다.
 func _bag(at: Vector3, half: Vector3, turn: float, seed_: int) -> void:
 	k.put(D.BAG, at, half, Kit.M.TARP, {"tint": Color(0.200, 0.170, 0.120), "wear": 0.4, "r": half.y * 0.86, "rot": Vector3(0.0, 0.0, turn), "takes": true, "seed": seed_})
@@ -769,9 +795,9 @@ func shutter_guides(x: float, y0: float, y1: float) -> void:
 # 문이 닿는 자리. 쇠 문턱과 노란 빗금이 여기 서 있지 말라고 알린다.
 func shutter_sill(x: float, ground: float, deep: float = 48.0) -> void:
 	_floor()
-	_paint(Vector3(x - 40.0, ground - 0.4, -deep), Vector3(x + 40.0, ground + 0.8, -1.0), SAFETY * 0.8, 0.46, 0.4, Vector4(0.5, 0.0, 0.22, 0.0), {"seed": 570, "takes": true})
-	k.mark(Kit.K.HAZARD, Vector3(x, ground - 0.4, -deep * 0.5), Vector2(40.0, deep * 0.5), Kit.F.TOP, INK, 0.9, Vector4(16.0, 1.0, 0.0, 0.0))
-	_paint(Vector3(x - 15.0, ground - 1.0, -deep), Vector3(x + 15.0, ground + 0.6, 0.6), Parts.STEEL_L * 0.50, 0.40, 0.4, Vector4(0.6, 0.0, 0.0, 0.5))
+	_paint(Vector3(x - 40.0, ground - 0.4, -deep), Vector3(x + 40.0, ground + 0.8, 2.0), SAFETY * 0.8, 0.46, 0.4, Vector4(0.5, 0.0, 0.22, 0.0), {"seed": 570, "takes": true})
+	k.mark(Kit.K.HAZARD, Vector3(x, ground - 0.4, -deep * 0.5 + 1.0), Vector2(40.0, deep * 0.5 + 1.0), Kit.F.TOP, INK, 0.9, Vector4(16.0, 1.0, 0.0, 0.0))
+	_paint(Vector3(x - 15.0, ground - 1.0, -deep), Vector3(x + 15.0, ground + 0.6, 2.6), Parts.STEEL_L * 0.50, 0.40, 0.4, Vector4(0.6, 0.0, 0.0, 0.5))
 	k.close()
 
 # ── 중간 관문 ─────────────────────────────────────────────
@@ -840,8 +866,8 @@ func gate_shoe(x: float, ground: float) -> void:
 
 func gate_sill(x: float, ground: float, deep: float = 56.0) -> void:
 	_floor()
-	_paint(Vector3(x - 19.0, ground - 0.8, -deep), Vector3(x + 19.0, ground + 0.8, 0.4), SAFETY * 0.8, 0.46, 0.4, Vector4(0.5, 0.0, 0.22, 0.0), {"seed": 599, "takes": true})
-	k.mark(Kit.K.HAZARD, Vector3(x, ground - 0.8, -deep * 0.5), Vector2(19.0, deep * 0.5), Kit.F.TOP, INK, 0.9, Vector4(16.0, 1.0, 0.0, 0.0))
+	_paint(Vector3(x - 19.0, ground - 0.8, -deep), Vector3(x + 19.0, ground + 0.8, 2.0), SAFETY * 0.8, 0.46, 0.4, Vector4(0.5, 0.0, 0.22, 0.0), {"seed": 599, "takes": true})
+	k.mark(Kit.K.HAZARD, Vector3(x, ground - 0.8, -deep * 0.5 + 1.0), Vector2(19.0, deep * 0.5 + 1.0), Kit.F.TOP, INK, 0.9, Vector4(16.0, 1.0, 0.0, 0.0))
 	k.close()
 
 # 두께 48 의 철문. 96 마다 가로 보가 있다. lock 이면 맨 아래 두 마디에 잠금 장치와 노란 빗금과 고무를 단다. y1 은 문의 맨 아래.
@@ -1970,6 +1996,12 @@ func crumbs(x0: float, x1: float, y: float) -> void:
 # 움직이거나 상태가 바뀌는 것(문짝, 손잡이, 등, 해치, 엄폐물, 움직이는 발판)은 짓지 않는다. 늘 게임이 그린다.
 
 func place(map: Dictionary, room: String) -> Array[String]:
+	var from: Array[int] = [k._p.size(), k.masses.size(), k._k.size(), k._l.size()]
+	var out: Array[String] = _place(map, room)
+	k.set_meta("placed", [from, [k._p.size(), k.masses.size(), k._k.size(), k._l.size()]])      # 장치는 게임이 그리는 것과 자리가 맞아야 하므로 Sill 이 물리지 않는다
+	return out
+
+func _place(map: Dictionary, room: String) -> Array[String]:
 	var out: Array[String] = []
 	var ground: float = MapData.ground_y(map)
 	var door: Vector2 = exit_at(map)
@@ -2009,7 +2041,9 @@ func place(map: Dictionary, room: String) -> Array[String]:
 	for e in map.get("hurdles", []):
 		var d: Dictionary = e
 		if not bool(d.get("floor", false)):
+			var from: Array[int] = [k._p.size(), k.masses.size(), k._k.size()]
 			hurdle(float(d["x"]), ground, float(d.get("w", 46.0)), float(d.get("h", 100.0)), int(float(d["x"]) / 10.0))
+			_astride(from, 16.0)
 			_once(out, "hurdle")
 	if map.has("easter_egg"):
 		sealed_door(float((map["easter_egg"] as Dictionary)["trigger_x"]), ground)
@@ -2245,4 +2279,6 @@ static func sheet() -> Array:
 		var area: Rect2 = e[3]
 		out.append({"name": e[0], "make": "hulk", "args": [e[1], e[2], Vector3(0.0, 420.0, 0.0)], "at": Vector2(0.0, 420.0), "box": Rect2(area.position * 2.0, area.size * 2.0), "dots": 1.2, "page": "sentinel",
 			"own": str(e[1]) in ["body", "head", "skirt", "stump"], "peak": 7.0 if str(e[1]) == "head" else 3.4, "reach": 70.0})
+	out.append_array(Link.rows())
+	out.append_array(Barrier.rows())
 	return out

@@ -48,6 +48,8 @@ def _tell(log: str) -> bool:
             ok = ok and "SCRIPT ERROR" not in ln and "Parse Error" not in ln
         elif "[FINAL]" in ln:
             print(ln.split("[FINAL] ", 1)[1])
+        elif ln.startswith("[FLASH] "):
+            print(ln)
     return ok and "[FINAL] DONE" in log
 
 
@@ -58,7 +60,7 @@ def _check(a: argparse.Namespace) -> int:
     bad = 0
     rooms: dict[str, list[list[tuple[float, int, int, int]]]] = {k: [] for k in BOTS}
     for (mode, seed), log in zip(jobs, logs):
-        broken = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "ERROR: 미리" in ln]
+        broken = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "ERROR: 미리" in ln or "FAIL 요원이 바닥 밑" in ln]
         if mode in ("rules", "cards"):
             for ln in log.splitlines():
                 if "[FINAL] PASS" in ln or "[FINAL] FAIL" in ln:

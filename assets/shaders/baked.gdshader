@@ -52,6 +52,7 @@ uniform vec4 torch_near[4];               // 빛줄기를 여덟 갈래로 나�
 uniform vec4 torch_far[4];
 uniform float torch_on[4];
 uniform int torch_n = 0;
+uniform vec3 relit_tint = vec3(1.16, 1.06, 0.90);   // 등과 손전등이 비춘 자리의 색
 uniform float calm = 0.0;                 // 뒤로 물러난 면을 가라앉히는 세기. 0 이면 구운 그대로, 1 이 보통이다
 uniform sampler2D calm_tex : filter_linear, repeat_disable;      // 둘레의 평균색(제곱근). 깊이 넷을 위에서 아래로 쌓았다(tools/bake/calm.py)
 uniform vec4 calm_box[4];                 // 깊이마다 그 그림이 덮는 자리: x, y, 1/너비, 1/높이
@@ -203,7 +204,7 @@ float relit(vec3 at) {
 	for (int i = 0; i < torch_n; i++) {
 		vec4 t = torch_at[i];
 		vec2 d = vec2((wp.x - t.x) * t.w, wp.y - t.y);
-		if (d.x > 0.0) {
+		if (d.x > 0.0 || t.z > 1.0) {              // 거의 곧장 내려다보는 빛은 축의 뒤쪽까지 벌어진다
 			float off = (atan(d.y, d.x) - t.z) / 0.27;
 			if (abs(off) < 1.0) {
 				float u = (off * 0.5 + 0.5) * 7.0;
@@ -213,7 +214,7 @@ float relit(vec3 at) {
 				float far = mix(a, b, u - float(g));
 				float len = length(d);
 				float lit = smoothstep(1.0, 0.72, abs(off)) * smoothstep(far + 12.0, far - 4.0, len) * (1.0 - 0.62 * clamp(len / 360.0, 0.0, 1.0));
-				k = max(k, lit * exp(-max(-at.z - 200.0, 0.0) / 240.0) * torch_on[i]);
+				k = max(k, min(lit * exp(-max(-at.z - 200.0, 0.0) / 240.0) * torch_on[i], 1.0));
 			}
 		}
 	}
@@ -354,7 +355,7 @@ void fragment() {
 			}
 			if (lamp_n + torch_n > 0) {
 				float k = relit(at);
-				bright = mix(bright, bright * vec3(1.16, 1.06, 0.90), k);
+				bright = mix(bright, bright * relit_tint, k);
 				kept = max(kept, k);
 			}
 			if (panel_n > 0) {
