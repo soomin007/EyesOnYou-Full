@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from hidden_desktop import ROOT, isolated_env, run_headless, run_hidden  # noqa: E402
+from hidden_desktop import ROOT, fresh, isolated_env, run_headless, run_hidden  # noqa: E402
 from map_shots import WINDOW_ARGS, cmd_sheet  # noqa: E402
 
 CASES = ["reader-wasd-plain-ko", "rusher-wasd-plain-ko", "reader-wasd-plain-en", "rusher-wasd-plain-en",
@@ -117,9 +117,7 @@ def cmd_show(a: argparse.Namespace) -> int:
 def cmd_film(a: argparse.Namespace) -> int:
     path = Path(a.path).resolve()
     d = path.with_suffix("")
-    d.mkdir(parents=True, exist_ok=True)
-    for f in d.glob("*.png"):
-        f.unlink()
+    fresh(d)
     with tempfile.TemporaryDirectory(prefix="firstfilm_", ignore_cleanup_errors=True) as td:
         span = {"FIRST_EVERY": str(a.every), "FIRST_FROM": str(a.start), "FIRST_TO": str(a.end)}
         got = one(a.only, Path(td), a.timeout, d, span, a.size)

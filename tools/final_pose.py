@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from hidden_desktop import run_hidden  # noqa: E402
+from hidden_desktop import fresh, run_hidden  # noqa: E402
 from map_shots import WINDOW_ARGS, cmd_sheet, isolated_env  # noqa: E402
 
 
@@ -27,9 +27,7 @@ def main() -> int:
     ap.add_argument("--timeout", type=int, default=240)
     a = ap.parse_args()
     out = Path(a.out).resolve()
-    out.mkdir(parents=True, exist_ok=True)
-    for f in out.glob("*.png"):
-        f.unlink()
+    fresh(out)
     with tempfile.TemporaryDirectory(prefix="finalpose_", ignore_cleanup_errors=True) as td:
         env = isolated_env(Path(td), {"POSE_JOB": str(Path(a.job).resolve()).replace("\\", "/"), "POSE_OUT": str(out).replace("\\", "/")})
         window = [a.size if x == "1280x720" else x for x in WINDOW_ARGS]

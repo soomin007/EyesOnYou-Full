@@ -229,6 +229,18 @@ def _run_on_desktop(cmd: list[str], env: dict, timeout: float) -> tuple[int, str
         return code.value, out.read().decode("utf-8", "replace")
 
 
+def fresh(folder: Path, kinds: tuple[str, ...] = ("*.png",)) -> Path:
+    """사진을 담을 폴더를 만들고, 전에 찍은 것을 비운다. 저장소의 그림이 든 폴더는 비우지 않고 멈춘다."""
+    out = Path(folder).resolve()
+    if out == ROOT or (ROOT in out.parents and ROOT / "build" not in [out, *out.parents]):
+        raise SystemExit(f"[멈춤] {out} 는 저장소 안의 폴더다. 사진은 저장소 밖이나 build/ 아래에 담는다")
+    out.mkdir(parents=True, exist_ok=True)
+    for kind in kinds:
+        for f in out.glob(kind):
+            f.unlink()
+    return out
+
+
 def isolated_env(folder: Path, extra: dict | None = None) -> dict:
     """APPDATA 를 바꿔 user:// 를 나눈다. 실제 세이브를 건드리지 않고 동시에 돌려도 섞이지 않는다."""
     folder.mkdir(parents=True, exist_ok=True)

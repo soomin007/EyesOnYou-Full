@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from hidden_desktop import run_hidden  # noqa: E402
+from hidden_desktop import fresh, run_hidden  # noqa: E402
 from map_shots import ROOT, WINDOW_ARGS, cmd_sheet, isolated_env, run_headless  # noqa: E402
 
 SCENE = "tools/cut_play.tscn"
@@ -110,9 +110,7 @@ def main() -> int:
     if a.cmd == "log":
         return 0 if _tell(_go(a.mode, a, a.seed)[1]) else 1
     out = Path(a.out)
-    out.mkdir(parents=True, exist_ok=True)
-    for f in out.glob("*.png"):
-        f.unlink()
+    fresh(out)
     ok = _tell(_go(a.mode, a, a.seed, out)[1])
     if a.sheet:
         cmd_sheet(argparse.Namespace(dir=str(out), path=a.sheet, cols=a.cols, width=a.width, match=""))
