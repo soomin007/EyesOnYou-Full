@@ -56,6 +56,7 @@ var marks: NightMarks = null
 var stolen: NightStolen = null       # 주인이 따로 있는 거짓 윤곽
 var rail: NightRail = null           # 레일을 오가는 탐조등. VEIL 이 눈을 잃은 방에만 있다
 var blasts: NightBlasts = null       # 자폭병이나 방패병이 있는 방에서만
+var _glance: float = 0.0             # 보는 쪽으로 화면을 옮겨 둔 거리
 var breaker: NightBreaker = null     # 차단기를 내린 다음부터 어두워지는 방에서만
 var lead: float = LEAD
 var now: int = 0                     # 지금 만남
@@ -142,6 +143,9 @@ func open_room() -> bool:
 	var cam: Camera2D = host.camera
 	cam.zoom = Vector2(ZOOM, ZOOM)
 	cam.limit_bottom = int(host.GROUND_Y + (FLOOR_TOUCH if OrientationGuard.is_touch_device() else FLOOR_SHOWN))
+	# 요원에게 매달지 않고 자리를 바로 정한다. 매달면 요원이 뛸 때마다 그만큼을 되돌려야 해서, 느린 기기일수록 화면이 출렁인다.
+	cam.top_level = true
+	_lead_camera(host.player as Player, 0.0)
 	_man()
 	return NightRules.trial
 
@@ -548,21 +552,20 @@ func _open_door(p: Player, delta: float) -> void:
 		gate._open_mid_gate()
 
 func _lead_camera(p: Player, delta: float) -> void:
-	var cam: Camera2D = host.camera
-	cam.position.x = lerpf(cam.position.x, lead * float(p.facing), 1.0 - exp(-delta * 2.2))
-	cam.position.y = _view_y(p)
+	if breaker != null:
+		return                       # 차단기로 어두워진 방의 화면은 밝을 때의 크기와 자리 그대로다(NightBreaker)
+	_glance = lerpf(_glance, lead * float(p.facing), 1.0 - exp(-delta * 2.2))
+	host.camera.global_position = Vector2(p.global_position.x + _glance, _view_y(p))
 
-# 화면의 높이. 바닥을 제자리에 두고, 요원의 머리가 화면의 위 끝에 가까워질 때만 따라 올라간다.
+# 화면의 가운데 높이. 바닥을 제자리에 두고, 요원의 머리가 화면의 위 끝에 가까워질 때만 따라 올라간다.
 # 요원을 그대로 따라가면 발판 사이를 뛰는 동안 바닥이 내려와서, VEIL 의 자막이 바닥의 경비를 덮는다.
 # 카메라는 늦게 따라오므로 점프의 꼭대기를 미리 내다보고 움직인다.
 func _view_y(p: Player) -> float:
-	if breaker != null:
-		return 0.0                   # 차단기로 어두워진 방의 화면은 밝을 때의 크기와 자리 그대로다(NightBreaker)
 	var cam: Camera2D = host.camera
 	var tall: float = host.get_viewport().get_visible_rect().size.y / cam.zoom.y        # 폰은 방이 열린 다음에 화면의 크기가 바뀐다
 	var rise: float = minf(p.velocity.y, 0.0)
 	var head: float = p.global_position.y - TALL - rise * rise / (2.0 * Player.GRAVITY)
-	return minf(float(cam.limit_bottom) - _step_up(p) - tall, head - HEAD_KEPT) + tall * 0.5 - p.global_position.y
+	return minf(float(cam.limit_bottom) - _step_up(p) - tall, head - HEAD_KEPT) + tall * 0.5
 
 # 바닥이 층층이 내려가는 방에서, 화면을 맞출 바닥이 방의 바닥보다 얼마나 높은가. 단의 끝에 다가서면 곧 내려설 바닥으로 잡아서 밑을 먼저 보여 준다.
 # 보는 쪽은 따지지 않는다. 따지면 끝에 서서 돌아볼 때마다 화면이 오르내린다.
@@ -813,7 +816,8 @@ func _restart() -> void:
 		marks.recall(_spot[0], _spot[1])
 	_spot = []
 	var cam: Camera2D = host.camera
-	cam.position = Vector2(lead, _view_y(host.player as Player))
+	_glance = lead
+	_lead_camera(host.player as Player, 0.0)
 	cam.reset_smoothing()
 	tick(0.0)
 
