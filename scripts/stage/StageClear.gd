@@ -130,6 +130,9 @@ func _on_goal_reached(body: Node) -> void:
 	# 사용자 2026-08-17). 패널(PROCESS_MODE_ALWAYS)은 계속 조작 가능 · F1 여닫기나 패널의
 	# 맵/스테이지 변경(reload가 paused 해제)으로 재개.
 	if GameState.playground_active:
+		if TexSample.tour != null:
+			_tour_on(0.0)
+			return
 		host.get_tree().paused = true
 		var note: AlertPlate = AlertPlate.of("출구에 닿았습니다. F1 패널에서 계속할 수 있습니다.", Color(1.0, 0.84, 0.44), "연습장", Color(1.0, 0.84, 0.44))
 		note.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -141,6 +144,20 @@ func _on_goal_reached(body: Node) -> void:
 		_begin_segment_transition()
 		return
 	_trigger_stage_clear()
+
+# 방을 차례로 둘러보는 중(TexSample)에는 연습장처럼 세우지 않는다. 요원이 문으로 걸어 나가는 것까지 보여 주고 다음 방으로 간다.
+func _tour_on(wait: float) -> void:
+	GameState.restrict_combat_input = true
+	if host.gimmicks._chase_hazard != null and is_instance_valid(host.gimmicks._chase_hazard):
+		host.gimmicks._chase_hazard.halt()
+	if host.player != null and is_instance_valid(host.player):
+		host.player.set("clear_protect", true)
+	if wait > 0.0 and not await rest(wait):
+		return
+	SfxPlayer.play("hatch_open")
+	if not await _leave(0.55) or not await until_calm():
+		return
+	TexSample.tour.next_room()
 
 # 방 체인 전환(map_identity_rework §2) · RouteMap/Briefing 없이 짧은 문 전환으로 다음 방 로드.
 # XP·HP·성장은 GameState 소유라 유지되고, 스테이지 타이머는 record_route_choice 기준이라 체인
@@ -251,6 +268,9 @@ func _trigger_stage_clear() -> void:
 	if host.gimmicks._chase_hazard != null and is_instance_valid(host.gimmicks._chase_hazard):
 		host.gimmicks._chase_hazard.halt()
 	if GameState.playground_active:
+		if TexSample.tour != null:
+			_tour_on(2.0)
+			return
 		# 연습장에선 자동 진행 안 함 · 패널에서 직접 다음 stage/route 선택
 		_show_playground_clear_msg()
 		return
