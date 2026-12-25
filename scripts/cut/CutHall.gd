@@ -8,6 +8,7 @@ extends CutStage
 const ROOF: float = 208.0                # 두 열차의 지붕
 const GUN: float = 31.0                  # 발에서 총구까지
 const CEILING: float = -74.0             # 케이블이 지나는 높이
+const HANGERS: Array = [1246.0, 1428.0, 1662.0, 1846.0, 2068.0, 2262.0, 2470.0, 2672.0]      # 케이블을 천장에 매단 자리. 고르게 놓지 않는다
 
 var guns: Array[CutGun] = []
 var _late: bool = false
@@ -24,13 +25,15 @@ func place() -> bool:
 	return true
 
 func furnish() -> void:
-	_pole(1150.0, 112.0, 0.0)
-	_pole(2130.0, 318.0, PI)
+	_pole(1150.0, 112.0, 0.0, CEILING)
+	_pole(2130.0, 318.0, PI, CEILING - 11.0)
 	say("start", "이 시설의 설비는 누가 케이블로 움직이고 있습니다. 보랏빛이 흐르면 곧 움직입니다.", 4.6)
 
-func _pole(x: float, gun_y: float, look: float) -> void:
+# high 는 이 포탑의 케이블이 천장 밑을 지나는 높이다. 두 케이블이 나란히 가는 자리에서 겹치지 않게 조금 띄운다
+func _pole(x: float, gun_y: float, look: float, high: float) -> void:
 	var plug := Vector2(x, ROOF - GUN)
-	var g: CutGun = CutGun.of(self, Vector2(x, gun_y), plug, [Vector2(2760.0, CEILING), Vector2(x + 26.0, CEILING), Vector2(x + 8.0, CEILING + 16.0)], look)
+	var rods: Array = HANGERS.filter(func(at: float) -> bool: return at > x + 60.0)
+	var g: CutGun = CutGun.of(self, Vector2(x, gun_y), plug, [Vector2(2760.0, high), Vector2(x + 26.0, high), Vector2(x + 8.0, high + 16.0)], look, rods)
 	guns.append(g)
 	add_box(g.box)
 

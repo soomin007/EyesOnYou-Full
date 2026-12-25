@@ -6,10 +6,12 @@ extends Node2D
 # 고르는 창은 없다. 지나가거나 쏘는 것이 곧 고르는 것이다(docs/design/new_spine.md 7절).
 
 const WIDE: float = 30.0                 # 기둥 가운데에서 케이블이 내려오는 자리까지
+const ROOF: float = -190.0               # 하역장의 천장은 화면 밖에 있다. 그림의 기둥도 화면 밖까지 올라간다
 
 var box: CutBox = null
 var into: CutCable = null                # 열차 쪽에서 오는 케이블
 var out: CutCable = null                 # 시설로 나가는 케이블
+var _baked: bool = false
 
 # near 는 왼쪽 케이블이 시작하는 자리, far 는 오른쪽 케이블이 끝나는 자리이다.
 static func of(s: CutStage, at: Vector2, ceiling: float, near: float, far: float) -> CutRelay:
@@ -18,9 +20,9 @@ static func of(s: CutStage, at: Vector2, ceiling: float, near: float, far: float
 	r.z_index = -1
 	r.into = r._line(s, near, -1.0, at, ceiling)
 	r.out = r._line(s, far, 1.0, at, ceiling)
-	r.out.outward = true
 	r.box = CutBox.of(at)
 	r.box.tint = CutCable.CYAN
+	r.box.plugs = [-9.0, 9.0]
 	s.host.add_child(r.box)
 	s.add_box(r.box)
 	s.host.add_child(r)
@@ -31,11 +33,20 @@ func _line(s: CutStage, end: float, side: float, at: Vector2, ceiling: float) ->
 	var x: float = at.x + WIDE * side
 	var c: CutCable = CutCable.of([Vector2(end, ceiling), Vector2(x + 16.0 * side, ceiling), Vector2(x, ceiling + 16.0), Vector2(x, at.y - 74.0), Vector2(at.x + 9.0 * side, at.y - CutBox.SIZE.y * 0.5)], 3)
 	c.tint = CutCable.CYAN
+	c.outward = side > 0.0
+	c.clip = false                       # 팔의 두 끝에 고리가 달려 있다
 	c.z_index = -2
 	s.host.add_child(c)
 	return c
 
+func _ready() -> void:
+	_baked = BakedDevice.here(CutBox.PAGE)
+	if _baked:
+		CutPole.post(BakedDevice.new(), box.home.y - CutPole.KEEP, ROOF).part("arm", Vector2(0.0, box.home.y - 92.0)).commit(self, 0, "Post")
+
 func _draw() -> void:
+	if _baked:
+		return
 	var low: float = box.home.y - (CutPole.KEEP if box.done else 0.0)
 	draw_rect(Rect2(-CutPole.HALF, -140.0, CutPole.HALF * 2.0, low + 140.0), Color(0.13, 0.14, 0.165))
 	draw_rect(Rect2(-CutPole.HALF, -140.0, 2.0, low + 140.0), Color(0.30, 0.32, 0.37))
