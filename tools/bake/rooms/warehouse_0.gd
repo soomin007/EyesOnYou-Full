@@ -65,7 +65,7 @@ func zones() -> Dictionary:
 		"far": {"scale": 2.6, "spp": 16, "fog": 0.0, "fog_lights": 0, "clean": [], "far": 40000.0, "together": 0.05},
 		"yard": {"scale": 1.8, "spp": 80, "far": 9000.0, "together": 0.011, "fog": 0.0002, "fog_lights": 0, "lights": G.YARD | G.FILL},
 		"mid": {"scale": 1.7, "spp": 80},
-		"near": {"scale": 1.62, "spp": 72},
+		"near": {"scale": 1.59, "spp": 72},
 		"low": {"scale": 1.2, "spp": 64},
 	}
 
