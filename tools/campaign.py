@@ -1,7 +1,7 @@
 """한 판을 타이틀에서 결말까지 실제 장면 전환으로 끝내 본다(그림 없이, 막마다 나누어 동시에).
 
-    python tools/campaign.py                          막 1부터 5까지, 처리 네 가지, 진실, 스토리 모드, 그리고 모든 맵(tour)
-    python tools/campaign.py --cases act3,story       일부만
+    python tools/campaign.py                          결말 아홉 가지, 스토리 모드 둘, 그리고 갈림길에 나오는 모든 맵(tour)
+    python tools/campaign.py --cases destroy_lo,tour0  일부만
     python tools/campaign.py --lang en                다른 언어로 돌며 한국어가 남은 글을 찾는다
 
 통과하면 종료 코드 0. 무엇을 하는지는 tools/CampaignSmoke.gd 의 머리말에 있다.
@@ -18,13 +18,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hidden_desktop import ROOT, isolated_env, run_headless  # noqa: E402
 
-# 갈래: (시작할 스테이지, 멈출 스테이지 또는 결말까지). 막 하나씩 끊어 달리면 전부가 한 판을 이룬다.
-CASES = {
-    "act1": (0, 3), "act2": (3, 6), "act3": (6, 9), "act4": (9, 12), "extract": (12, None),
-    "destroy": (13, None), "conceal": (13, None), "leave": (13, None), "truth": (13, None), "story": (0, None),
-    "tour": (0, None),
-}
 TOURS = 5       # 맵 전부를 이만큼으로 나누어 동시에 돈다
+# 갈래마다 타이틀에서 시작해 한 판을 끝낸다. 이름이 곧 보러 갈 결말이다. tour 는 갈림길에서 맵을 차례로 골라 모두 지나간다.
+CASES = [f"{d}_{t}" for d in ("extract", "destroy", "conceal", "leave") for t in ("hi", "lo")] + ["truth", "story_hi", "story_lo"] + [f"tour{k}" for k in range(TOURS)]
 
 
 def tours() -> list[str]:
@@ -34,10 +30,14 @@ def tours() -> list[str]:
     return [",".join(ids[k::TOURS]) for k in range(TOURS)]
 
 
-def one(case: str, pick: int, a: argparse.Namespace, tmp: Path) -> tuple[bool, str]:
-    start, stop = CASES[case]
-    env = isolated_env(tmp / f"{case}{pick}", {"CAMP_CASE": case, "CAMP_PICK": str(pick), "CAMP_TOUR": tours()[pick] if case == "tour" else "", "CAMP_FROM": str(start), "CAMP_UNTIL": "" if stop is None else str(stop), "CAMP_WALL": str(a.timeout - 10),
-                                    **({"EOY_LANG": a.lang} if a.lang else {})})
+def env_of(case: str, timeout: int) -> dict:
+    """갈래 하나를 도는 데 필요한 환경. 전체 검사(tools/qa.py)도 이것으로 띄운다."""
+    tour = case.startswith("tour")
+    return {"CAMP_CASE": "tour" if tour else case, "CAMP_TOUR": tours()[int(case[4:])] if tour else "", "CAMP_WALL": str(timeout - 10)}
+
+
+def one(case: str, a: argparse.Namespace, tmp: Path) -> tuple[bool, str]:
+    env = isolated_env(tmp / case, {**env_of(case, a.timeout), **({"EOY_LANG": a.lang} if a.lang else {})})
     try:
         rc, log = run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "--fixed-fps", "60", "tools/campaign_smoke.tscn"], env, a.timeout)
     except Exception as e:  # 시간 초과
@@ -57,10 +57,10 @@ def main() -> int:
     ap.add_argument("--timeout", type=int, default=100)
     a = ap.parse_args()
     t0, bad = time.time(), 0
-    want = [(c, k) for c in a.cases.split(",") if c for k in range(TOURS if c == "tour" else 1)]
+    want = [c for c in a.cases.split(",") if c]
     rooms: set[str] = set()
     with tempfile.TemporaryDirectory(prefix="camp_", ignore_cleanup_errors=True) as td, ThreadPoolExecutor(5) as ex:
-        for ok, text in ex.map(lambda c: one(*c, a, Path(td)), want):
+        for ok, text in ex.map(lambda c: one(c, a, Path(td)), want):
             bad += 0 if ok else 1
             print(text, flush=True)
             for m in re.finditer(r"지나온 방\(\d+\)=([^|\n]*)", text):

@@ -1,6 +1,6 @@
 """자동 검증을 한 번에, 동시에 돌린다. 끝에 한 줄씩 요약만 찍는다.
 
-    python tools/qa.py                          린트 3종 + 전부 불러오기 + 부팅 + 불변식 + 포탑 + 점프 + 적 규칙 + 첫 몇 분 + 규칙 12항목
+    python tools/qa.py                          린트 3종 + 전부 불러오기 + 부팅 + 불변식 + 포탑 + 점프 + 적 규칙 + 첫 몇 분 + 결말까지 한 판 + 규칙
     python tools/qa.py --only rule,boot         일부만
     python tools/qa.py --shots <기준 폴더>      전 맵과 UI 를 다시 찍어 기준과 픽셀 비교(리팩토링 = 다름 0)
     python tools/qa.py --trace <기준 폴더>      봇 플레이 궤적을 다시 떠서 기준과 비교(동작 보존 = 다름 0)
@@ -28,6 +28,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import campaign
 from hidden_desktop import ROOT, isolated_env, run_headless
 
 # 규칙의 이름은 RuleSmoke.gd 의 CASES 한 곳에만 적는다. 두 곳에 적어 두니 새로 만든 규칙이 여기서 빠졌다(12-24)
@@ -75,7 +76,7 @@ def py_job(name: str, cmd: list[str]) -> tuple[str, bool, str, float]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--only", default="", help="lint,load,boot,inv,trap,jump,enemy,first,mash,rule,bosses,rival,sentinel")
+    ap.add_argument("--only", default="", help="lint,load,boot,inv,trap,jump,enemy,first,camp,mash,rule,bosses,rival,sentinel")
     ap.add_argument("--shots", default="")
     ap.add_argument("--trace", default="")
     ap.add_argument("--bosses", action="store_true")
@@ -146,6 +147,10 @@ def main() -> int:
                 for hand, path in (("wasd", "plain"), ("wasd", "single"), ("touch", "plain"), ("touch", "fall")):
                     fs.append(ex.submit(godot_job, f"first:{hand}_{path}", "tools/first_minutes.tscn",
                                         {"FIRST_WHO": "rusher", "FIRST_HAND": hand, "FIRST_PATH": path}, tmp, 120))
+            if want("camp"):
+                # 타이틀에서 결말을 지나 다시 타이틀까지. 결말 아홉 가지와 스토리 모드, 갈림길에 나오는 모든 맵을 지나간다.
+                for c in campaign.CASES:
+                    fs.append(ex.submit(godot_job, f"camp:{c}", "tools/campaign_smoke.tscn", campaign.env_of(c, 120), tmp, 120))
             if want("mash"):
                 # 아무 키나 마구 누르며 돌아다니는 사람. 셋째는 폰처럼 손가락으로 누른다.
                 for seed, touch in (("1", ""), ("2", ""), ("3", "1")):
