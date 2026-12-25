@@ -15,6 +15,7 @@ const FILES: Dictionary = {
 	"actors/grenadier": [205322, "ac1989ad"],
 	"actors/guard": [259274, "7c8a4d1f"],
 	"actors/jammer": [72366, "539458b2"],
+	"actors/old_veil": [102696, "478d0adb"],
 	"actors/rival_antenna": [116444, "1372ee77"],
 	"actors/rival_socket": [194242, "523edb1a"],
 	"actors/sentinel": [363002, "f502252f"],
