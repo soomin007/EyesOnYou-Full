@@ -113,30 +113,56 @@ func roller(side: String, at: Vector3) -> void:
 
 # ── 선로를 가로지른 낮은 들보 ───────────────────────────────────
 
-# 앞뒤로 길게 누운 네모난 쇠 들보. 앞 끝에 노란 테와 빗금이 있고 가운데에 작은 경고등이 박혀 있다. 빛은 흰빛으로 찍고 게임이 물들인다.
-func beam(side: String, at: Vector3) -> void:
+# 앞뒤로 길게 누운 H 형강. 잘린 앞 끝에서 위아래의 판과 가운데 판이 I 자로 보이고, 양옆의 빈 데는 버팀쇠까지 깊이 그늘진다.
+# 판마다 깊이가 달라서 게임은 이 사진들을 띠로 잘라 제 깊이에 세운다(CutBeam). 그래서 한 번에 한 가지만 보이게 찍고, 나머지는 보이지 않은 채 그늘만 드리운다.
+#   skin 위아래 판의 바깥과 가운데 판, low 아래 판의 윗면, rib 두 판 사이를 받친 버팀쇠
+# 머리를 부딪는 곳이므로 노란 칠에 검은 빗금을 두르고, 달리면서도 보이게 아래 판의 가장자리에 띠등을 박았다. 빛은 흰빛으로 찍고 게임이 물들인다.
+const FLANGE: float = 4.4                           # 위아래 판의 두께
+const WEB: float = 2.3                              # 가운데 판의 반 두께
+const RIBS: Array[float] = [17.0, -19.0]            # 버팀쇠의 깊이. 들보의 가운데에서 잰다
+const LAMP := Vector2(74.0, 1.6)                    # 옆 띠등의 길이와 높이
+func beam(side: String, what: String, at: Vector3) -> void:
 	org = at
 	turn = facing(side)
 	var h: Vector3 = BEAM * 0.5
+	var in_: float = h.y - FLANGE                   # 두 판의 안쪽 면
 	var hazard: Dictionary = {"b": Vector4(0.7, 0.0, 0.24, 0.0), "takes": true}
-	_iron(Vector3(-h.x + 0.4, -h.y + 0.4, -h.z), Vector3(h.x - 0.4, h.y - 0.4, h.z - 2.0), SAFETY * 0.92, 0.34, 1.0, hazard)
-	_iron(Vector3(-h.x, -h.y, h.z - 3.0), Vector3(h.x, h.y, h.z), SAFETY, 0.30, 1.4, hazard)
+	k.shown = what == "skin"
+	_iron(Vector3(-h.x, -h.y, -h.z), Vector3(h.x, -in_, h.z), SAFETY, 0.30, 0.9, hazard)
+	_iron(Vector3(-WEB, -in_ - 0.5, -h.z), Vector3(WEB, in_ + 0.5, h.z), SAFETY * 0.92, 0.26, 0.4, hazard)
 	for s in [-1.0, 1.0]:
-		_iron(Vector3(-h.x, (h.y - 2.8) * s, h.z - 0.6), Vector3(h.x, h.y * s, h.z + 1.2), SAFETY * 1.08, 0.28, 0.8, hazard)
-		_iron(Vector3((h.x - 2.8) * s, -h.y, h.z - 0.6), Vector3(h.x * s, h.y, h.z + 1.2), SAFETY * 1.08, 0.28, 0.8, hazard)
-	for x in [-1.0, 1.0]:
-		for y in [-1.0, 1.0]:
-			_peg(Vector3(8.0 * x, 8.0 * y, h.z + 0.8), 1.5, 0.8, Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.9, "wear": 0.2})
-	_peg(Vector3(0.0, 0.0, h.z + 0.8), 6.2, 1.4, Kit.M.PAINT, {"tint": DARK, "wear": 0.12, "r": 0.7})
-	_glow(Kit.S.CYL, Vector3(0.0, 0.0, h.z + 1.8), Vector3(4.6, 0.8, 4.6), 0.8, {}, Vector3(90.0, 0.0, 0.0))
-	_glow(Kit.S.BALL, Vector3(0.0, 0.0, h.z + 2.2), Vector3(2.8, 2.8, 1.2), 1.9)
-	if side == "front":
-		_stripes(Vector3(0.0, 0.0, h.z), Vector2(h.x - 2.6, h.y - 2.6), 9.0)
-		k.ball_light(_to(Vector3(0.0, 0.0, h.z + 5.0)), 1.2, Color.WHITE, 16.0)
-	elif side == "top":
-		_stripes(Vector3(0.0, -h.y, -1.0), Vector2(h.x, h.z - 3.0), 20.0)
+		for e in [-1.0, 1.0]:                       # 판이 만나는 안쪽의 둥근 살
+			_rod(Vector3(WEB * s, in_ * e, -h.z + 0.2), Vector3(WEB * s, in_ * e, h.z - 0.1), 1.5, SAFETY * 0.88, Kit.M.PAINT)
+	k.shown = what == "rib"
+	for z in RIBS:
+		for s in [-1.0, 1.0]:
+			_iron(Vector3(WEB * s, -in_, float(z) - 0.9), Vector3((h.x - 0.8) * s, in_, float(z) + 0.9), IRON * 1.15, 0.22, 0.4, {"seed": 271 + int(s)})
+	k.shown = what == "skin" or what == "low"
+	_iron(Vector3(-h.x, in_, -h.z), Vector3(h.x, h.y, h.z), SAFETY, 0.30, 0.9, hazard)
+	k.shown = what == "skin" and side != "top"      # 띠등은 옆으로 조금 나와 있어서, 위에서 찍으면 둘레에 흰 줄로 남는다
+	var low: float = h.y - FLANGE * 0.5 + 0.25      # 띠등의 높이
+	_iron(Vector3(-h.x + 0.8, low - 1.25, h.z), Vector3(h.x - 0.8, low + 1.25, h.z + 0.6), DARK, 0.0, 0.2)
+	_glow(Kit.S.BOX, Vector3(0.0, low, h.z + 0.6), Vector3(h.x - 1.4, 0.75, 0.35), 1.7, {"r": 0.3})
+	k.shown = true
+	if side == "top":
+		if what == "skin":
+			_stripes(Vector3(0.0, -h.y, 0.0), Vector2(h.x, h.z), 20.0)
+	elif side == "front":
+		if what == "skin":
+			for x in [-9.0, 0.0, 9.0]:
+				k.ball_light(_to(Vector3(float(x), h.y + 2.0, h.z + 4.0)), 1.0, Color.WHITE, 3.0)
 	else:
-		_stripes(Vector3(-h.x if side == "left" else h.x, 0.0, -1.0), Vector2(h.z - 3.0, h.y), 20.0)
+		var s: float = -1.0 if side == "left" else 1.0
+		_stripes(Vector3(h.x * s, -h.y + FLANGE * 0.5, 0.0), Vector2(h.z, FLANGE * 0.5), 20.0)
+		_stripes(Vector3(WEB * s, 0.0, 0.0), Vector2(h.z, in_), 20.0)
+		for z in [-32.0, -16.0, 0.0, 16.0, 32.0]:
+			k.ball_light(_to(Vector3((h.x + 4.0) * s, h.y + 2.0, float(z))), 1.0, Color.WHITE, 3.0)
+
+# 아래 판의 옆 가장자리에 붙는 띠등. 늘 비스듬히 보이므로 유리만 따로 찍는다. 칠한 쇠와 한 장에 담으면 작게 줄일 때 둘이 섞여 검은 점선으로 깨진다.
+func lamp(side: String, at: Vector3) -> void:
+	org = at
+	turn = facing(side)
+	_glow(Kit.S.BOX, Vector3.ZERO, Vector3(0.4, LAMP.y * 0.5, LAMP.x * 0.5), 1.7, {"r": 0.0})
 
 # 들보를 천장에 매단 기둥. 세로로 되풀이해 쓴다. 64 마다 이음판이 있다. 칠이 벗겨진 자국이 있으면 같은 자국이 줄지어 보이므로 벗기지 않는다.
 func post(y0: float, y1: float) -> void:
@@ -184,7 +210,7 @@ func knee(side: String, at: Vector3) -> void:
 	for i in 22:                                     # 모두 뒤쪽 아래 귀에서 시작하는 상자를 포개어 빗변을 만든다. 층층이 쌓으면 판에 이음매가 보인다
 		var y: float = -22.0 + 2.0 * float(i)
 		_iron(Vector3(-1.4, y, -22.0), Vector3(1.4, 22.0, y + 2.0), IRON * 1.1, 0.0, 0.2, {"b": Vector4(0.2, 0.0, 0.0, 0.0), "seed": 241})
-	_rod(Vector3(0.0, -22.0, -20.0), Vector3(0.0, 21.0, 22.0), 1.8, IRON * 1.3, Kit.M.PAINT)
+	_put(Kit.S.BOX, Vector3(0.0, -0.5, 1.0), Vector3(1.9, 30.0, 1.5), Kit.M.PAINT, {"tint": IRON * 1.2, "wear": 0.0, "r": 0.3, "seed": 243}, Vector3(44.3, 0.0, 0.0))      # 둥근 봉이면 거의 옆으로 선 판에서 반짝임이 흰 점선으로 깨진다
 
 # ── 찍을 조각의 목록 ─────────────────────────────────────────
 
@@ -202,10 +228,13 @@ static func rows() -> Array:
 		out.append(face(page, "plank_%d_back" % i, "plank", ["back"] + args, long, WIDE))
 	out.append(face(page, "plank_edge", "plank", ["top", 100.0, false, HERE], 100.0, THIN))
 	out.append(face(page, "plank_end", "plank", ["left", 100.0, false, HERE], THIN, WIDE))
-	out.append(face(page, "girder_front", "beam", ["front", HERE], BEAM.x, BEAM.y, {"own": true, "peak": 1.9}))
-	out.append(face(page, "girder_left", "beam", ["left", HERE], BEAM.z, BEAM.y))
-	out.append(face(page, "girder_right", "beam", ["right", HERE], BEAM.z, BEAM.y))
-	out.append(face(page, "girder_top", "beam", ["top", HERE], BEAM.x, BEAM.z))
+	out.append(face(page, "girder_front", "beam", ["front", "skin", HERE], BEAM.x, BEAM.y, {"own": true, "peak": 1.9}))
+	out.append(face(page, "girder_left", "beam", ["left", "skin", HERE], BEAM.z, BEAM.y, {"own": true, "peak": 1.9}))
+	out.append(face(page, "girder_right", "beam", ["right", "skin", HERE], BEAM.z, BEAM.y, {"own": true, "peak": 1.9}))
+	out.append(face(page, "girder_top", "beam", ["top", "skin", HERE], BEAM.x, BEAM.z))
+	out.append(face(page, "girder_low", "beam", ["top", "low", HERE], BEAM.x, BEAM.z))
+	out.append(face(page, "girder_rib", "beam", ["front", "rib", HERE], BEAM.x, BEAM.y))
+	out.append(face(page, "girder_lamp", "lamp", ["left", HERE], LAMP.x, LAMP.y, {"own": true, "peak": 1.9}))
 	out.append(part(page, "girder_post", "post", [HERE.y - 212.0, HERE.y + 300.0], Rect2(-9.0, 0.0, 18.0, 64.0), {"eye": HERE.y + 32.0}))
 	out.append(part(page, "girder_head", "head", [HERE], Rect2(-19.0, -19.0, 38.0, 54.0)))
 	out.append(part(page, "girder_shoe", "shoe", [HERE], Rect2(-16.0, -18.0, 32.0, 28.0)))

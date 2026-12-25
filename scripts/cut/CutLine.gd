@@ -293,9 +293,10 @@ func on_depart() -> void:
 	SfxPlayer.play("train_go")
 	quake(4.0, 0.4)
 
-# 첫 들보가 화면에 들어오면 뛰어넘으라고 한다. 지나고 나서 숨을 돌릴 때 열차 이야기를 한다.
+# 첫 들보가 화면에 들어올 때 뛰어넘으라는 말이 나와 있게 한다. 화면에 들어온 들보는 1초면 닿으므로, 글자가 다 찍히는 만큼 먼저 말을 꺼낸다.
+# 지나고 나서 숨을 돌릴 때 열차 이야기를 한다.
 func _tell_beam(p: Player) -> void:
-	if view_x().y > BEAMS[0] + 6.0 and p.global_position.x < BEAMS[0]:
+	if view_x().y + train.v * 0.55 > BEAMS[0] and p.global_position.x < BEAMS[0]:
 		say("beam", "앞에 노란 들보가 있습니다. 뛰어넘으십시오.", 2.0, true)
 	elif p.global_position.x > BEAMS[0] + 60.0 and not speaking():
 		say("ride", "저는 열차를 움직이는 법을 배운 적이 없습니다. 그런데 알고 있었습니다.", 4.2)
