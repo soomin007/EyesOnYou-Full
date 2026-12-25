@@ -16,6 +16,7 @@ const ASTRIDE_DOOR: float = -16.0
 const ASTRIDE_DECK: float = -14.0
 const ASTRIDE_PLATE: float = -8.0
 const BRINK: float = 26.0            # 바닥의 앞면에 붙는 것. 구운 바닥과 똑같이 밀린다
+const ASTRIDE_CURTAIN: float = -35.0 # 방을 통째로 가리는 벽. 바닥의 앞 모서리에 맞추어 선다
 
 static func _roof(y: float) -> Dictionary:
 	return {"roof": y} if y > -100000.0 else {}
@@ -438,12 +439,12 @@ static func quarantine_door(host: Node, w: float, h: float) -> Node2D:
 	var mid: float = w * 0.5
 	var b := BakedDevice.new()
 	b.shade(Vector2(mid - 6.0, h * 0.5), w * 1.1, h * 0.74, 0.44, 0.8)
-	b.column("slab", Vector2(mid, 0.0), h - 3.0, 0.0, 0.0, {"grow": Vector2(w / 48.0, 1.0)})
+	b.column("slab", Vector2(mid, 0.0), h - 3.0, 0.0, 0.0, {"grow": Vector2(w / 48.0, 1.0), "ahead": ASTRIDE_DOOR})
 	b.commit(root, 0, "Slab")
 	var q := BakedDevice.new()
 	for y in [h - 65.0, h - 319.0]:
-		q.part("quar_band", Vector2(mid, float(y)), {"grow": Vector2(w / 50.0, 1.0)})
-	q.part("quar_foot", Vector2(mid, h), {"grow": Vector2(w / 50.0, 1.0)})
+		q.part("quar_band", Vector2(mid, float(y)), {"grow": Vector2(w / 50.0, 1.0), "ahead": ASTRIDE_DOOR})
+	q.part("quar_foot", Vector2(mid, h), {"grow": Vector2(w / 50.0, 1.0), "ahead": ASTRIDE_DOOR})
 	q.shade(Vector2(-76.0, h - 223.0), 64.0, 34.0, 0.44, 0.8)
 	q.part("quar_board", Vector2(-79.0, h - 228.0))
 	q.commit(root, 0, "Signs")
@@ -461,8 +462,8 @@ static func quarantine_wall(host: Node, w: float, h: float, ground: float) -> No
 	for i in int(ceilf(ground / 170.0)):
 		var top: float = maxf(0.0, ground - 170.0 * float(i + 1))
 		var low: float = ground - 170.0 * float(i)
-		b.fill("quar_wall", Rect2(0.0, top, w, low - top), Vector2([130.0, 470.0, 250.0, 60.0][i % 4], 170.0 - (low - top)))
-	b.fill("quar_base", Rect2(0.0, ground - 8.0, w, 68.0), Vector2.ZERO, {"fade": Vector2(1.0, 0.0)})
+		b.fill("quar_wall", Rect2(0.0, top, w, low - top), Vector2([130.0, 470.0, 250.0, 60.0][i % 4], 170.0 - (low - top)), {"ahead": ASTRIDE_CURTAIN})
+	b.fill("quar_base", Rect2(0.0, ground - 8.0, w, 68.0), Vector2.ZERO, {"fade": Vector2(1.0, 0.0), "ahead": ASTRIDE_CURTAIN})
 	b.commit(root, 0, "Panels")
 	var q := MeshPainter.new()
 	q.rect_h(0.0, 0.0, 130.0, h, Color(0, 0, 0, 0.62), Color(0, 0, 0, 0.0))
