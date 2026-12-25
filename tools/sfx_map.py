@@ -419,7 +419,7 @@ def fight(s: dict) -> dict:
 # ── 그림 ─────────────────────────────────────────────────────
 
 INK, PAPER, FAINT = (236, 238, 242), (17, 19, 24), (120, 126, 138)
-HUES = [(255, 196, 84), (255, 132, 74), (232, 224, 200), (196, 120, 96), (255, 86, 86), (120, 200, 255), (110, 170, 150), (255, 110, 170), (150, 230, 120), (255, 240, 110), (90, 220, 220), (150, 160, 190), (190, 130, 255), (120, 120, 255), (170, 210, 170)]
+HUES = [(255, 196, 84), (255, 132, 74), (232, 224, 200), (196, 120, 96), (255, 86, 86), (120, 200, 255), (110, 170, 150), (255, 110, 170), (150, 230, 120), (255, 240, 110), (90, 220, 220), (150, 160, 190), (190, 130, 255), (120, 120, 255), (170, 210, 170), (214, 196, 170)]
 
 
 def _font(size: int):
@@ -499,6 +499,37 @@ def plan(f: dict, out: Path, title: str) -> None:
     im.save(out)
 
 
+# ── 부르는 자리 ──────────────────────────────────────────────
+
+def calls() -> list:
+    """게임이 소리를 부르는 자리들. [소리의 이름, 자리의 이름(cue), 파일:줄] 이다."""
+    out = []
+    for p in sorted((ROOT / "scripts").rglob("*.gd")):
+        src = p.read_text(encoding="utf-8")
+        for m in re.finditer(r'SfxPlayer\.play(?:_at)?\(\s*"(\w+)"([^\n]*)', src):
+            cue = re.search(r',\s*"(\w+)"\)', m[2])
+            out.append([m[1], cue[1] if cue else "", "%s:%d" % (p.relative_to(ROOT).as_posix(), src[:m.start()].count("\n") + 1)])
+    return out
+
+
+def stray() -> int:
+    """이름이 틀려 아무 소리도 나지 않는 자리와, 지어 놓고 아무 데서도 부르지 않는 소리를 적는다."""
+    import sfx_day as day
+    known = set(re.findall(r'"(\w+)"', re.search(r"const KNOWN_SFX: Array\[String\] = \[(.*?)\n\]", (ROOT / "scripts" / "SfxPlayer.gd").read_text(encoding="utf-8"), re.S)[1]))
+    used = calls()
+    bad = 0
+    for name, _, where in used:
+        if name not in known:
+            print("        %s 이 부르는 %s 는 없는 소리라 아무것도 나지 않는다" % (where, name))
+            bad += 1
+    pairs = {(name, cue) for name, cue, _ in used}
+    for cue, c in list(day.CUES.items()) + [(a, day.CUES[b]) for a, b in day.SHARE.items()]:
+        if c[3] and cue != "player_jump_air" and (c[3], cue) not in pairs:
+            print("        %s 를 부르는 자리가 없다(%s 를 빌려 쓰며 이 이름을 넘기는 곳이 있어야 한다)" % (cue, c[3]))
+            bad += 1
+    return bad
+
+
 # ── 명령 ─────────────────────────────────────────────────────
 
 def check(f: dict, gun: str) -> int:
@@ -554,7 +585,7 @@ def main() -> int:
             print("%5.2f  %-26s %-26s" % (d, x, y))
         return 0
     if a.check:
-        bad = check(f, gun)
+        bad = check(f, gun) + stray()
         print("[sfx_map] 소리 %d가지, 지도를 벗어난 것 %d개" % (len([n for n in f if n in KIN]), bad))
         return min(bad, 1)
     table(f, gun)
