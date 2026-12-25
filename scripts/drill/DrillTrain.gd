@@ -64,7 +64,7 @@ func _physics_process(delta: float) -> void:
 				_state = S.IDLE
 				_t = GAP
 				passes += 1
-				_car.visible = false
+				_hide_car()
 				_set_lights_red(false)
 				stage.on_passed()
 
@@ -83,6 +83,8 @@ func _check_player_hit() -> void:
 	_hit_done = true
 	p.apply_knockback(Vector2(KNOCKBACK_X, KNOCKBACK_Y), 0.28)
 	p.take_hit(dmg)
+	if _art != null:
+		p.flung = _throw(p.global_position.x, KNOCKBACK_X)
 
 func _check_prey() -> void:
 	var b: DrillBoss = stage.boss
@@ -92,14 +94,14 @@ func _check_prey() -> void:
 	if x > _train_x + NOSE + 44.0 or x < _train_x - NOSE - TAIL:
 		return
 	towing = true
-	_grip = Vector2(x - _train_x - NOSE, b.global_position.y - _rail_y())
+	_grip = Vector2(x - _train_x - NOSE, b.global_position.y - ground_y)
 	stage.on_hit(b.global_position)
 
 # 앞머리에 꿰인 보스를 끌고 간다. 레일에 갈리는 자리에서 불똥이 쏟아진다.
 func _tow(delta: float) -> void:
 	var b: DrillBoss = stage.boss
 	_grip = _grip.lerp(Vector2(30.0, -64.0), 1.0 - exp(-7.0 * delta))
-	b.global_position = Vector2(_train_x + NOSE, _rail_y()) + _grip
+	b.global_position = Vector2(_train_x + NOSE, ground_y) + _grip
 	_spark -= delta
 	if _spark <= 0.0:
 		_spark = 0.018
@@ -112,6 +114,13 @@ func _tow(delta: float) -> void:
 
 # ─── 그림 ───
 
+# 본편의 열차 뒤에 짐차를 더 잇는다.
+func _cars() -> Array[String]:
+	var all: Array[String] = super()
+	for i in PAIRS:
+		all.append_array(["train_a", "train_b"])
+	return all
+
 func _process(_delta: float) -> void:
 	var at: float = 0.0
 	if _state == S.TELEGRAPH:
@@ -120,9 +129,9 @@ func _process(_delta: float) -> void:
 		stage.quake(0.6 + 2.6 * at * at, 0.15)
 	elif _state == S.PASS:
 		at = clampf(1.0 - (_train_x + NOSE - stage.view_x().x) / 500.0, 0.0, 1.0)
-		FxLight.hold(Vector2(_train_x + NOSE + 150.0, _rail_y() - 60.0), LAMP_WARM, 1.5 if not towing else 0.9, 520.0, 80.0)
+		FxLight.hold(Vector2(_train_x + NOSE + 150.0, ground_y - 60.0), LAMP_WARM, 1.5 if not towing else 0.9, 520.0, 80.0)
 	if at > 0.0:
-		FxLight.hold(Vector2(stage.view_x().x + 20.0, _rail_y() - 74.0), LAMP_WARM, 1.5 * at, 320.0 + 560.0 * at, 90.0)
+		FxLight.hold(Vector2(stage.view_x().x + 20.0, ground_y - 74.0), LAMP_WARM, 1.5 * at, 320.0 + 560.0 * at, 90.0)
 	if at > 0.0 or _near > 0.0:
 		_beam.queue_redraw()
 	_near = at
@@ -135,7 +144,7 @@ func _draw_beam(ci: Node2D) -> void:
 	if _near <= 0.0:
 		return
 	var x: float = stage.view_x().x
-	var y: float = _rail_y()
+	var y: float = ground_y
 	var c := Color(LAMP_WARM.r, LAMP_WARM.g, LAMP_WARM.b)
 	Fx.haze(ci, Vector2(x - 90.0, y - 62.0), Vector2(x + 160.0 + 560.0 * _near, y - 44.0), 56.0 + 30.0 * _near, Color(c.r, c.g, c.b, 0.26 * _near), Color(c.r, c.g, c.b, 0.0), 52.0)
 	Fx.shape(ci, FxRecipes.K_GLOW, Vector2(x - 20.0, y - 60.0), Vector2(210.0, 130.0) * (0.4 + 0.6 * _near), Color(c.r, c.g, c.b, 0.55 * _near))
@@ -152,38 +161,3 @@ func _draw_grind(ci: Node2D) -> void:
 		var long: float = 90.0 + 34.0 * float((i * 3) % 5)
 		Fx.shape(ci, FxRecipes.K_STREAK, at + Vector2(-long, -3.0 - 5.0 * float(i)), Vector2(long, 3.4), Color(1.0, 0.70 - 0.06 * float(i), 0.30, 0.85 - 0.12 * float(i)))
 	Fx.shape(ci, FxRecipes.K_GLOW, at + Vector2(-34.0, -66.0), Vector2(54.0, 54.0), Color(1.0, 0.66, 0.30, 0.55))
-
-# 본편의 열차 뒤에 짐차를 더 잇는다.
-func _build_car() -> void:
-	super()
-	for i in PAIRS:
-		var pair: BakedProp = BakedProp.make("train", "train_pair", _couple_pair, TRAIN_H, Rect2(-300.0, -150.0, 400.0, 170.0))
-		if pair == null:
-			return
-		pair.position.x = -PAIR * float(i + 1)
-		_car.add_child(pair.dim(0.52))
-
-func _couple_pair(p: MachinePainter) -> void:
-	p.shade(Vector2(-94.0, 0.5), 178.0, 7.0, 0.85)
-	for x: float in [-93.0, 76.5]:
-		p.put("joint", 0, Vector2(x, 0.0), -2.0)
-	for x: float in [-226.0, -130.0, -56.0, 40.0]:
-		p.put("bogie", 0, Vector2(x, 0.0), 0.0)
-	p.put("wagon_a", 0, Vector2(-178.0, 0.0), 1.0, 0.0, true)
-	p.put("wagon_b", 0, Vector2(-8.0, 0.0), 1.0, 0.0, true)
-
-func _draw_car_light(ci: Node2D) -> void:
-	var c := LAMP_WARM
-	for i in 7:                            # 맨 뒤로 흐르는 줄기
-		var long: float = 190.0 + 60.0 * float((i * 5) % 4)
-		var warm: bool = i == 2 or i == 5
-		Fx.shape(ci, FxRecipes.K_STREAK, Vector2(-NOSE - TAIL - long + 40.0, -118.0 + 16.0 * float(i)), Vector2(long, 2.6 if warm else 5.0),
-			Color(1.0, 0.80, 0.44, 0.40) if warm else Color(0.52, 0.60, 0.74, 0.26))
-	for i in PAIRS + 1:                    # 짐차마다 달린 옆 표시등
-		for wx: float in [-NOSE + 82.0, -NOSE + 252.0]:
-			Fx.shape(ci, FxRecipes.K_GLOW, Vector2(wx - PAIR * float(i), -31.0 if wx < -100.0 else -52.0), Vector2(40.0, 24.0), Color(1.0, 0.72, 0.34, 0.60))
-	Fx.shape(ci, FxRecipes.K_GLOW, Vector2(NOSE + 190.0, -52.0), Vector2(230.0, 74.0), Color(c.r, c.g, c.b, 0.42))
-	Fx.shape(ci, FxRecipes.K_GLOW, Vector2(NOSE + 170.0, -3.0), Vector2(290.0, 20.0), Color(c.r, c.g, c.b, 0.60))
-	for lamp: Vector2 in [Vector2(NOSE - 6.0, -47.0), Vector2(NOSE - 28.0, -88.0)]:
-		Fx.shape(ci, FxRecipes.K_GLOW, lamp, Vector2(44.0, 44.0), Color(c.r, c.g, c.b, 0.55))
-		Fx.shape(ci, FxRecipes.K_CORE, lamp, Vector2(6.0, 6.0), Color(c.r, c.g, c.b, 1.0))
