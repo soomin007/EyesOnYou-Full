@@ -9,7 +9,7 @@
     python tools/sfx_map.py --fight               싸움 한복판(곡, 총, 폭발)에 얹었을 때 저마다 얼마나 살아남는지
     python tools/sfx_map.py --sheet <그림.png>     소리마다의 스펙트럼을 한 장에 모은다
     python tools/sfx_map.py --plan <그림.png>      소리끼리의 거리를 평면에 편다. 가까운 두 점은 비슷하게 들릴 소리다
-    python tools/sfx_map.py --check               총이 아닌 소리가 총처럼 들리거나 집안이 다른 두 소리가 너무 가까우면 실패
+    python tools/sfx_map.py --check               총이 아닌 소리가 총처럼 들리거나, 집안이 다른 두 소리가 너무 가깝거나, 코드가 없는 소리를 부르면 실패
 
 두 소리의 거리는 두 자로 잰다.
   모양  소리마다 열두 가지를 재고, 하나하나를 "뚜렷이 다르다고 느낄 만한 폭"으로 나눠 견준다(STEP).
@@ -267,7 +267,19 @@ FAMILY: dict = {
     "메뉴": ["ui_focus", "ui_confirm", "ui_cancel", "ui_pause_open", "ui_slider_tick"],
     "종이": ["envelope"],
 }
-KIN = {name: house for house, names in FAMILY.items() for name in names}
+# 어두운 방의 소리들(scripts/night/NightCues.gd 의 이름)
+NIGHT: dict = {
+    "요원의 총": ["shot", "hush"],
+    "적의 총": ["gshot", "gtail", "whiz"],
+    "총알이 닿은 것": ["body", "vest", "wall", "box"],
+    "몸의 움직임": ["step", "land", "jump", "dash"],
+    "경비의 발": ["gstep", "gfar", "tread", "tfar"],
+    "쓰러지고 부서짐": ["fall", "lamp"],
+    "다침": ["hurt", "down"],
+    "예고": ["notice", "tear", "radio", "rise", "lights", "dark", "unlink", "link"],
+    "방": ["gate", "drip", "groan", "knock"],
+}
+KIN = {name: house for table in (FAMILY, NIGHT) for house, names in table.items() for name in names}
 GUNS = ("요원의 총", "적의 총")
 MINE = "bullet_fire"
 
@@ -308,7 +320,9 @@ def night_set() -> dict:
             return np.stack([x, x], 1) if ch == 1 else x
 
     with ThreadPoolExecutor(8) as ex:
-        return {k: list(ex.map(one, v)) for k, v in table.items()}
+        out = {k: list(ex.map(one, v)) for k, v in table.items()}
+    out["gshot"] = [t + np.pad(g, ((0, max(len(t) - len(g), 0)), (0, 0)))[: len(t)] for g, t in zip(out["gshot"], out["gtail"])]      # 경비의 총은 언제나 방의 답과 함께 난다
+    return out
 
 
 def sounds(which: str, pack: str = "", cues: str = "") -> dict:
@@ -330,7 +344,7 @@ def rivals(f: dict, a: str) -> list:
 def table(f: dict, gun: str) -> None:
     print("%-26s %6s %5s %6s %6s %6s %5s %7s %6s %4s %5s %5s  %7s  %s" % ("", "음역Hz", "너비", "앞ms", "꼬리ms", "길이ms", "음", "높이Hz", "움직임", "번", "떨림", "거침", "총과(%)", "가장 가까운 남"))
     last = ""
-    order = [n for names in FAMILY.values() for n in names if n in f] + [n for n in f if n not in KIN]
+    order = [n for n in KIN if n in f] + [n for n in f if n not in KIN]
     for n in order:
         if KIN.get(n, "") != last:
             last = KIN.get(n, "")
@@ -342,11 +356,11 @@ def table(f: dict, gun: str) -> None:
             q["hits"], q["sway"], q["rough"], alike(between(f[n], f[gun])), "%s %.2f" % (near[0][1], near[0][0]) if near else ""))
 
 
-def sums(f: dict) -> dict:
+def sums(f: dict, gun_: str = MINE) -> dict:
     """한 벌을 몇 낱말로. 집안이 다른 짝의 거리와 총과 닮은 정도이다."""
     names = [n for n in f if n in KIN]
     d = [between(f[a], f[b]) for i, a in enumerate(names) for b in names[i + 1:] if KIN[a] != KIN[b]]
-    gun = [alike(between(f[n], f[MINE])) for n in names if KIN[n] not in GUNS]
+    gun = [alike(between(f[n], f[gun_])) for n in names if KIN[n] not in GUNS]
     return {"kinds": len(names), "pairs": len(d), "mid": float(np.median(d)), "close": sum(v < NEAR for v in d), "alone": float(np.mean([rivals(f, n)[0][0] for n in names])),
             "gun": float(np.mean(gun)), "guns": sum(g > GUN for g in gun), "worst": max(gun)}
 
@@ -354,10 +368,11 @@ def sums(f: dict) -> dict:
 NEAR = 1.2                          # 집안이 다른 두 소리는 이만큼은 떨어져야 한다
 GUN = 30.0                          # 총이 아닌 소리가 요원의 총과 닮은 정도(%)는 이보다 작아야 한다
 SAME = 0.9                          # 한 소리의 변주끼리는 이보다 가까워야 한 물건으로 들린다
+NIGHT_NEAR, NIGHT_SAME = 1.05, 1.4  # 어두운 방은 큰 콘크리트 방이 모든 소리에 같은 꼬리를 달아서 거리가 그만큼 줄고, 꼬리를 잰 값은 변주마다 흔들린다
 # 일부러 가깝게 두는 짝. 까닭을 함께 적는다
 KNOWN: dict = {}
 # 변주끼리 일부러 다르게 둔 것
-APART = {"xp_collect": "이어서 주우면 음이 한 칸씩 올라간다"}
+APART = {"xp_collect": "이어서 주우면 음이 한 칸씩 올라간다", "drip": "방울이 하나이거나 둘이다", "groan": "건물의 다른 데서 다른 쇠가 운다"}
 
 
 # ── 싸움 한복판 ──────────────────────────────────────────────
@@ -532,7 +547,7 @@ def stray() -> int:
 
 # ── 명령 ─────────────────────────────────────────────────────
 
-def check(f: dict, gun: str) -> int:
+def check(f: dict, gun: str, near: float = NEAR, same: float = SAME) -> int:
     """지도를 벗어난 소리를 적고 그 수를 돌려준다."""
     bad = 0
     names = [n for n in f if n in KIN]
@@ -542,13 +557,13 @@ def check(f: dict, gun: str) -> int:
             bad += 1
         if len(f[n]) > 1 and n not in APART:
             far = max(gap(a, b) for i, a in enumerate(f[n]) for b in f[n][i + 1:])
-            if far > SAME:
-                print("        %s 의 변주끼리 거리가 %.2f 라 한 물건으로 들리지 않는다(%.1f 아래여야 한다)" % (n, far, SAME))
+            if far > same:
+                print("        %s 의 변주끼리 거리가 %.2f 라 한 물건으로 들리지 않는다(%.1f 아래여야 한다)" % (n, far, same))
                 bad += 1
     for i, a in enumerate(names):
         for b in names[i + 1:]:
-            if KIN[a] != KIN[b] and (a, b) not in KNOWN and (b, a) not in KNOWN and between(f[a], f[b]) < NEAR:
-                print("        %s(%s) 와 %s(%s) 의 거리가 %.2f 다(%.1f 넘게 떨어져야 한다)" % (a, KIN[a], b, KIN[b], between(f[a], f[b]), NEAR))
+            if KIN[a] != KIN[b] and (a, b) not in KNOWN and (b, a) not in KNOWN and between(f[a], f[b]) < near:
+                print("        %s(%s) 와 %s(%s) 의 거리가 %.2f 다(%.2f 넘게 떨어져야 한다)" % (a, KIN[a], b, KIN[b], between(f[a], f[b]), near))
                 bad += 1
     return bad
 
@@ -585,8 +600,9 @@ def main() -> int:
             print("%5.2f  %-26s %-26s" % (d, x, y))
         return 0
     if a.check:
-        bad = check(f, gun) + stray()
-        print("[sfx_map] 소리 %d가지, 지도를 벗어난 것 %d개" % (len([n for n in f if n in KIN]), bad))
+        dark = looks(night_set())
+        bad = check(f, MINE) + check(dark, "shot", NIGHT_NEAR, NIGHT_SAME) + stray()
+        print("[sfx_map] 밝은 방 %d가지와 어두운 방 %d가지, 지도를 벗어난 것 %d개" % (len([n for n in f if n in KIN]), len(dark), bad))
         return min(bad, 1)
     table(f, gun)
     if gun == MINE:
