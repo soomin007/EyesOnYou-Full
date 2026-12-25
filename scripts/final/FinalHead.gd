@@ -23,14 +23,19 @@ var back: float = DEEP
 var look: Vector2 = Vector2.ZERO         # 바라보는 점. 요원보다 조금 늦게 따라온다
 var lean: float = 0.0                    # 기운 각
 var flash: float = 0.0
+var worn: int = 0                        # 가면. 0 은 온전하고 눈을 감았다. 1 은 금이 가고 한쪽 눈이 탄다
 var _from: Vector2 = Vector2.ZERO
 var _deep_from: float = 0.0
 var _struck: bool = false
+var _glance_at: Vector2 = Vector2.ZERO   # 요원 말고 잠깐 바라보는 곳
+var _glance_t: float = 0.0
+var _tilt: float = 0.0                   # 고개를 갸웃한 정도(0~1)
 
 static func of(s: FinalStage, b: FinalBoss) -> FinalHead:
 	var h := FinalHead.new()
 	h.stage = s
 	h.boss = b
+	h.worn = mini(FinalRun.chapter, 1)
 	h.sync_to_physics = false
 	h.collision_layer = 0
 	h.collision_mask = 0
@@ -67,6 +72,15 @@ func away() -> void:
 	_open(false)
 	_to(Act.AWAY)
 
+# 부릴 장치나 빼앗긴 장치 쪽으로 잠깐 고개를 돌린다. 보스의 눈길이 곧 예고다.
+func glance(at: Vector2, secs: float) -> void:
+	_glance_at = at
+	_glance_t = secs
+
+# 요원이 맞았다. 비웃지 않고 고개를 갸웃한다.
+func wonder() -> void:
+	_tilt = 1.0
+
 func _open(on: bool) -> void:
 	collision_layer = 5 if on else 0
 	if on:
@@ -83,13 +97,17 @@ func _physics_process(delta: float) -> void:
 		return
 	t += delta
 	flash = maxf(0.0, flash - delta * 6.0)
-	look = look.lerp(stage.feet() + Vector2(0.0, -28.0), 1.0 - exp(-3.2 * delta))
+	_glance_t = maxf(0.0, _glance_t - delta)
+	_tilt = maxf(0.0, _tilt - delta / 0.9)
+	var to: Vector2 = _glance_at if _glance_t > 0.0 else stage.feet() + Vector2(0.0, -28.0)
+	look = look.lerp(to, 1.0 - exp((-7.0 if _glance_t > 0.0 else -3.2) * delta))
 	match act:
 		Act.HOVER:
 			var u: float = stage.clock() * 0.8
 			global_position = global_position.lerp(SEAT + Vector2(20.0 * sin(u) + (look.x - 640.0) * 0.05, 7.0 * sin(u * 1.9)), 1.0 - exp(-3.0 * delta))
 			back = move_toward(back, DEEP, delta * 260.0)
-			lean = lerpf(lean, clampf((look.x - 640.0) / 640.0, -1.0, 1.0) * 0.10, 1.0 - exp(-3.0 * delta))
+			var nod: float = 0.17 * sin(minf(_tilt * 1.6, 1.0) * PI * 0.5) * (1.0 if look.x < 640.0 else -1.0)
+			lean = lerpf(lean, clampf((look.x - 640.0) / 640.0, -1.0, 1.0) * 0.10 + nod, 1.0 - exp(-(6.0 if _tilt > 0.0 else 3.0) * delta))
 		Act.SHAKE:
 			global_position = _from + Vector2(7.0 * sin(t * 62.0), 9.0 * (t / SHAKE_T))
 			if t >= SHAKE_T:
@@ -136,7 +154,7 @@ func _draw() -> void:
 	draw_set_transform(Depth.seen(global_position, back, eye) - global_position + face * k, lean, Vector2(k * 0.78, k))
 	draw_circle(Vector2(0.0, 6.0), 70.0, Color(0.93, 0.92, 0.94).lerp(Color(0.62, 0.58, 0.70), far))
 	for s: float in [-1.0, 1.0]:
-		if FinalRun.chapter == 0 or s < 0.0:
+		if worn == 0 or s < 0.0:
 			draw_line(Vector2(s * 40.0, 0.0), Vector2(s * 14.0, 4.0), Color(0.2, 0.16, 0.26), 4.0)
 		else:
 			draw_circle(Vector2(s * 27.0, 0.0), 11.0, Color(1.0, 0.55, 0.95))

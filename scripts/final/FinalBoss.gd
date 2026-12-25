@@ -110,6 +110,7 @@ func head_back() -> void:
 
 # 요원이 맞았다. 일어설 틈을 준다. 이미 시작한 일은 그대로 이어진다.
 func breathe() -> void:
+	head.wonder()
 	_wait = maxf(_wait, MERCY)
 	if _second >= 0.0:
 		_second = maxf(_second, MERCY)
@@ -261,6 +262,7 @@ func _pull(cue: Array) -> bool:
 				return false
 			break
 		h.tug(w, CUTS[FinalRun.chapter])
+		head.glance(w.knot.global_position, 0.8)
 		stage.on_tug(w)
 		used += 1
 		_wait = maxf(_wait, w.lead + w.span + w.tail * 0.6)

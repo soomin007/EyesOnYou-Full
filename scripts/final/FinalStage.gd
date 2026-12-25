@@ -289,6 +289,7 @@ func on_cut(w: FinalWork) -> void:
 	_dry = 0.0
 	w.hand.recoil()
 	var at: Vector2 = w.knot.global_position
+	boss.head.glance(at, 1.1)
 	SfxPlayer.play_at("skill_active_use", at, 2.0, 1.3)
 	Fx.shockwave(host, at, 60.0, FinalWork.CYAN)
 	quake(5.0, 0.18)
@@ -301,12 +302,18 @@ func _begin(again: bool) -> void:
 	match FinalRun.chapter:
 		0, 1:
 			if not again and FinalRun.chapter == 0:
-				say("hello", "어서 오세요, 요원. 이곳 장치는 모두 제 실에 묶여 있습니다.", 3.4, false, "rival")
+				for h in boss.hands:
+					h.welcome()
 				if not await rest(0.5):
 					return
-				marks.reveal()
-				if not await rest(FinalMarks.REVEAL - 0.3):
+				say("hello", "어서 오세요, 요원. 이곳 장치는 모두 제 실에 묶여 있습니다.", 3.4, false, "rival")
+				if not await rest(0.6):
 					return
+				marks.reveal()
+				if not await rest(FinalMarks.REVEAL - 0.5):
+					return
+				for h in boss.hands:
+					h.back_to_work()
 			elif not await rest(0.6):
 				return
 			scene = false
@@ -350,11 +357,16 @@ func _crack() -> void:
 	Fx.explosion(host, at, 120.0, Color(0.85, 0.75, 1.0))
 	Fx.shards(host, at, Color(0.94, 0.93, 0.92), 2.2, FLOOR - at.y)
 	SfxPlayer.play("cover_break2", 2.0, 0.7)
+	boss.hands[1].cover()                    # 금이 간 쪽을 손으로 가렸다가 내린다. 손이 내려가면 타는 눈이 드러난다
 	if not await rest(1.0):
 		return
+	boss.head.worn = 1
 	_give_heart(Vector2(640.0, HIGH - 40.0))
+	if not await rest(0.5):
+		return
+	boss.hands[1].away()
 	say("two", "하나씩은 금방 배우시네요. 그럼 둘씩 움직여 보겠습니다.", 3.4, false, "rival")
-	if not await rest(1.7) or falling:
+	if not await rest(1.6) or falling:
 		return
 	for h in boss.hands:
 		h.back_to_work()
@@ -362,11 +374,15 @@ func _crack() -> void:
 	scene = false
 	boss.begin()
 
-# 둘째 장이 끝났다. 고리가 떨어져 가운데 발판을 부수고, 추의 줄이 끊기고, 불이 꺼진다. 그리고 STAGE CLEAR 가 뜬다.
+# 둘째 장이 끝났다. 두 손의 실이 끊겨 떨어지고, 추의 줄이 끊기고, 고리가 떨어져 가운데 발판을 부수고, 불이 꺼진다. 그리고 STAGE CLEAR 가 뜬다.
 func _ring_falls() -> void:
 	agent().clear_protect = true
-	if not await rest(0.5):
+	if not await rest(0.4):
 		return
+	for h in boss.hands:
+		h.let_drop()
+		if not await rest(0.16):
+			return
 	weight.snap_off(false)
 	SfxPlayer.play("shutter", 2.0, 0.7)
 	if not await rest(0.35):

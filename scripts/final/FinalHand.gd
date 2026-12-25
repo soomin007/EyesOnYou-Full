@@ -10,7 +10,9 @@ extends AnimatableBody2D
 #   실 튕기기  SPAN 흐린 줄을 건다 → 탄다
 #   장치     TUG 실을 당긴다 → HOLD 쥐고 있다. 매듭이 끊기면 REACH 되찾으러 뻗는다 → GRIP 쥔다 → STRUCK 장치에 맞는다 → BROKEN
 
-enum Act { HOVER, TUG, HOLD, CHASE, LOCK, PLANT, LIFT, WIND, SWEEP, SPAN, REACH, GRIP, STRUCK, BROKEN, MEND, AWAY }
+#   몸짓      OPEN 손바닥을 펴 보인다, 첫인사다      COVER 금이 간 얼굴을 가린다
+
+enum Act { HOVER, TUG, HOLD, CHASE, LOCK, PLANT, LIFT, WIND, SWEEP, SPAN, REACH, GRIP, STRUCK, BROKEN, MEND, AWAY, OPEN, COVER, DROP }
 
 const WIDE: float = 110.0
 const TALL: float = 64.0
@@ -156,6 +158,21 @@ func back_to_work() -> void:
 	broken = false
 	_to(Act.HOVER)
 
+# 두 손바닥을 펴 보인다. 첫마디와 함께 하는 인사이고, 이어서 손끝마다 실이 뻗는다.
+func welcome() -> void:
+	_to(Act.OPEN)
+
+# 금이 간 얼굴을 가린다. 놓으면 back_to_work 로 돌아온다.
+func cover() -> void:
+	broken = false
+	_to(Act.COVER)
+
+# 매달고 있던 실이 끊겨 바닥으로 떨어져 깨진다. 둘째 장의 끝이고, 그 뒤로는 손이 없다.
+func let_drop() -> void:
+	work = null
+	_open(false, false)
+	_to(Act.DROP)
+
 # ─── 맞고 딛는 몸 ───
 
 func _open(hit: bool, solid: bool) -> void:
@@ -225,6 +242,27 @@ func _physics_process(delta: float) -> void:
 		Act.AWAY:
 			_fly(Vector2(640.0 + 300.0 * float(way), 200.0), 4.0, delta)
 			_sink(240.0, 380.0, delta)
+		Act.OPEN:
+			_fly(Vector2(640.0 + 205.0 * float(way), 330.0 + 6.0 * sin(stage.clock() * 1.3 + float(way))), 4.0, delta)
+			_sink(90.0, 260.0, delta)
+		Act.COVER:
+			_fly(boss.head.global_position + Vector2(34.0 * float(way), 38.0), 7.0, delta)
+			_sink(boss.head.back - 40.0, 520.0, delta)
+		Act.DROP:
+			if visible:
+				_plunge()
+
+func _plunge() -> void:
+	var u: float = clampf(t / 0.42, 0.0, 1.0)
+	global_position = Vector2(_from.x, lerpf(_from.y, FinalStage.FLOOR, u * u))
+	if u < 1.0:
+		return
+	visible = false
+	var at: Vector2 = Depth.seen(palm(), back, Vector2(640.0, 170.0))
+	Fx.shards(stage.host, at, Color(0.90, 0.90, 0.94), 1.9, 24.0)
+	Fx.land_dust(stage.host, Vector2(at.x, FinalStage.FLOOR), 1.0)
+	SfxPlayer.play_at("cover_break1", at, 0.0, 0.9)
+	stage.quake(8.0, 0.25)
 
 func _fly(to: Vector2, k: float, delta: float) -> void:
 	global_position = global_position.lerp(to, 1.0 - exp(-k * delta))
@@ -350,8 +388,6 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	if act == Act.AWAY and stage.boss.calm and FinalRun.chapter >= 2:
-		return
 	var eye := Vector2(640.0, 170.0)
 	var k: float = 1.0 - Depth.pull(back)
 	draw_set_transform(Depth.seen(global_position, back, eye) - global_position, (0.5 * float(way) if broken else 0.0), Vector2(k, k))
