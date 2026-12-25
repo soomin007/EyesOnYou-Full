@@ -304,6 +304,8 @@ func _look_home(sec: float) -> void:
 		return
 	_cam_away = false
 	var cam: Camera2D = host.camera
+	if not is_inside_tree() or not is_instance_valid(cam) or not is_instance_valid(host.player):
+		return                             # 등장 도중에 방을 떠났다
 	_cam_zoom = Vector2.ONE * _frame_want(cam)
 	var half: Vector2 = host.get_viewport().get_visible_rect().size * 0.5 / _cam_zoom
 	var want: Vector2 = (host.player as Node2D).global_position + _cam_seat
@@ -752,6 +754,8 @@ func _frame_boss(delta: float) -> void:
 	cam.zoom = Vector2(z, z)
 
 func _frame_want(cam: Camera2D) -> float:
+	if not is_instance_valid(boss):
+		return _frame_near
 	var h: float = host.get_viewport_rect().size.y
 	var by: float = (boss as Node2D).global_position.y
 	var py: float = host.player.global_position.y

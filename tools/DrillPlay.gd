@@ -438,6 +438,12 @@ func _climb(p: Player, b: DrillBoss) -> void:
 # ─── 규칙을 하나씩 ───
 
 func _rules() -> void:
+	# 시험판이 방의 자료를 고치다가 배치의 지문까지 바꾸면 그 방만 예전 그림으로 나온다(격납고가 그랬다)
+	for r: Dictionary in DrillRooms.ROOMS:
+		var rid: String = str(r["route"])
+		var id: String = "%s_%d" % [rid.trim_prefix("route_"), int(r["seg"])]
+		var laid: Dictionary = DrillRooms.dress(rid, int(r["seg"]), _plain(rid, int(r["seg"])))
+		_expect("%s 이 구운 그림으로 나온다" % id, RoomList.LAID.has(id) and RoomMark.of(laid) == int(RoomList.LAID[id]))
 	var only: String = OS.get_environment("DRILL_ROOM") if OS.get_environment("DRILL_ONLY") == "1" else ""
 	if only in ["", "0"]:
 		await _rules_subway()
@@ -449,6 +455,14 @@ func _rules() -> void:
 		await _rules_hangar()
 	print("[DRILL] DONE" if _bad == 0 else "[DRILL] FAIL %d" % _bad)
 	get_tree().quit(1 if _bad > 0 else 0)
+
+# 시험판이 손대기 전의 방
+func _plain(rid: String, seg: int) -> Dictionary:
+	var was: Callable = MapData.dress
+	MapData.dress = Callable()
+	var out: Dictionary = MapData.room(rid, seg)
+	MapData.dress = was
+	return out
 
 # 보스가 싸울 채비를 마칠 때까지 기다린 뒤 요원을 at 에 세운다. 다음 열차는 far 초 뒤에 부른다.
 func _open_subway(at: Vector2, far: float) -> DrillSubway:

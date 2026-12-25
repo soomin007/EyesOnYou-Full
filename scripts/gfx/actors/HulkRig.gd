@@ -15,7 +15,8 @@ const SMALL := Vector2(0.5, 0.5)            # 조각은 두 배로 구웠다
 const UPPER: float = 68.0                   # 어깨에서 팔꿈치까지
 const TUBE: float = 56.0                    # 팔꿈치에서 아래팔 통의 끝까지
 const GRIP: float = 18.0                    # 통의 끝에서 망치 가운데까지(쇠봉이 다 들어갔을 때)
-const FACE: float = 29.0                    # 망치 가운데에서 앞면까지
+const FACE: float = 34.0                    # 망치 가운데에서 앞면의 이빨 끝까지
+const SOLE: float = 46.0                    # 망치 앞면의 반너비. 팔이 비스듬하면 모서리가 가운데보다 한참 낮다
 const SHAFT: float = 74.0                   # 쇠봉의 위 끝에서 망치 가운데까지
 const NEAR_AT := Vector2(5.2, -38.0)
 const FAR_AT := Vector2(-35.8, -38.0)
@@ -77,6 +78,7 @@ var _pod: float = 0.0
 var _bay: float = 0.0
 var _look: float = 0.0
 var _step: float = 0.0                 # 이번에 흐른 시간. 고개를 돌리는 빠르기가 주사율을 타지 않게 _watch 가 쓴다
+var _lift: float = 0.0                 # 바닥에 파묻히지 않게 몸을 들어 올린 높이
 var _beat: float = 0.0
 var _jolt: float = 0.0
 var _wake: float = 0.0
@@ -337,10 +339,26 @@ func _reach(goal: PackedFloat32Array, dt: float) -> void:
 				goal[k] = minf(goal[k] + 7.0, 150.0)
 				goal[k + 1] *= 0.8
 
-# 망치 앞면이 내려온 높이(몸 가운데에서 아래로)
+# 망치 앞면의 낮은 모서리가 내려온 높이(몸 가운데에서 아래로)
 func _foot(at: Vector2, up: float, fore: float, out: float, big: float, lean: float) -> float:
 	var hit: Vector2 = at + Vector2(0.0, UPPER * big).rotated(deg_to_rad(up)) + Vector2(0.0, (TUBE + GRIP + out + FACE) * big).rotated(deg_to_rad(fore))
-	return hit.rotated(-deg_to_rad(lean)).y
+	return hit.rotated(-deg_to_rad(lean)).y + absf(sin(deg_to_rad(fore - lean))) * SOLE * big
+
+# 바닥에 내려앉은 동안, 그려진 조각 가운데 가장 낮은 점이 바닥 밑이면 모자란 만큼 몸을 들어 올린다. 자세는 용수철처럼 늦게 따라가고 몸은 떨리므로
+# 목표 자세를 바닥에 맞추는 것(_reach)만으로는 몇 픽셀씩 파묻힌다. 떠 있거나 떨어지는 동안에는 하지 않는다. 데크를 지나갈 때마다 몸이 튀어 오른다.
+func _seat() -> void:
+	var up: float = 0.0
+	if _gap < 320.0 and vel().y < 160.0 and _act in ["plant", "limp", "clutch", "guard"]:
+		var body: Transform2D = _yaw.transform * _hull.transform
+		var low: float = -INF
+		for n in [_near[3], _far[3]]:
+			for x in [-SOLE, SOLE]:
+				low = maxf(low, (body * (n as Node2D).transform * Vector2(float(x), FACE)).y)
+		for x in [-30.0, 30.0]:
+			low = maxf(low, (body * _skirt.transform * Vector2(float(x), 50.0)).y)
+		up = clampf(low - _gap, 0.0, 84.0)
+	_lift = move_toward(_lift, up, _step * 520.0)
+	_yaw.position.y -= _lift
 
 func _settle(goal: PackedFloat32Array, pace: float, dt: float) -> void:
 	if dt <= 0.0:
@@ -420,6 +438,7 @@ func _put(v: Vector2) -> void:
 	_skirt.rotation = deg_to_rad(_now[6] * 0.55)
 	_arm(_near, NEAR_AT, _now[0], _now[1], _now[2], NEAR_BIG)
 	_arm(_far, FAR_AT, _now[3], _now[4], _now[5], FAR_BIG)
+	_seat()
 	# 터진 척 불을 끄고 숨을 때 주인이 투명하게 만든다. 겹친 조각이 비쳐 보이지 않게 투명 대신 어둠으로 바꾼다
 	var a: float = modulate.a
 	var dim: float = lerpf(0.22, 1.0, a)
