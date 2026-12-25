@@ -10,7 +10,7 @@ extends RefCounted
 # 판(assets/baked/devices/<판>.room)마다 재질 하나를 모든 장치가 함께 쓴다. 방의 빛은 방마다 한 번 셈해 작은 그림으로 넘기므로(light_up) 움직이는 장치도
 # 매 프레임 할 일이 없다. DeviceArt 가 이 클래스를 부르고, 부르는 쪽(장치 스크립트)은 옛 그림을 쓸 때와 똑같이 움직이고 물들인다.
 
-enum Kind { BODY, LIGHT, HALO, COAT, SHADE, CUT, LINE }
+enum Kind { BODY, LIGHT, HALO, COAT, SHADE, CUT, LINE, FLOW = 8, AURA }
 
 const SHADER: String = "res://assets/shaders/device_baked.gdshader"
 
@@ -212,6 +212,7 @@ func block(ids: Dictionary, frame: Transform3D, size: Vector3, o: Dictionary = {
 # 휘어진 줄. 조각을 줄을 따라 되풀이해 입힌다. 조각은 가로로 이어지는 무늬이고 원점은 줄의 가운데다. pts 는 이미 매끈하게 굽은 점들이라야 한다.
 # from 은 줄의 시작이 조각의 무늬에서 몇 px 자리인가. 빛처럼 줄의 가운데 토막만 그릴 때 무늬가 어긋나지 않게 한다.
 # o 의 fade 는 처음과 끝의 짙기, wide 는 굵기의 배율이다. 나머지는 part 와 같다.
+# kind 가 FLOW 면 속을 흐르는 빛을 그린다. start 는 줄의 시작이 빛이 나오는 곳에서 떨어진 거리이고, way 는 빛이 줄의 앞뒤 어느 쪽으로 가는가(1 이나 -1)다.
 func ribbon(id: String, pts: PackedVector2Array, from: float = 0.0, o: Dictionary = {}) -> BakedDevice:
 	if pts.size() < 2:
 		return self
@@ -228,6 +229,8 @@ func ribbon(id: String, pts: PackedVector2Array, from: float = 0.0, o: Dictionar
 	var own: Color = (o.get("own", Color.WHITE) as Color).srgb_to_linear()
 	var gain: float = float(e[8]) * float(o.get("gain", 1.0))
 	var fade: Vector2 = o.get("fade", Vector2.ONE)
+	var start: float = float(o.get("start", 0.0))
+	var way: float = float(o.get("way", 1.0))
 	var dirs: PackedVector2Array = PackedVector2Array()
 	var all: float = 0.0
 	for i in pts.size():
@@ -257,12 +260,31 @@ func ribbon(id: String, pts: PackedVector2Array, from: float = 0.0, o: Dictionar
 				for side in 2:
 					_v.append(mid + ay * (top + tall * float(side)))
 					_uv.append((Vector2(float(e[1]), float(e[2])) + Vector2(at + step * float(k), tall * float(side) / float(o.get("wide", 1.0))) * dots) / sheet)
-					_c0.append_array(PackedFloat32Array([ax.x, ax.y, 1.0, kind]))
+					_c0.append_array(PackedFloat32Array([ax.x, ax.y, 1.0 if kind < 7.5 else start + way * (run + done + step * float(k)), kind]))
 					_c1.append_array(PackedFloat32Array([own.r, own.g, own.b, gain]))
 					_k.append(Color(f, f, f, f))
 			_i.append_array(PackedInt32Array([n, n + 2, n + 3, n, n + 3, n + 1]))
 			done += step
 		run += span
+	return self
+
+# 줄을 따라 번지는 빛. 케이블 속을 흐르는 빛(FLOW)의 둘레에 깐다. half 는 번지는 거리이고 start 와 way 는 ribbon 의 것과 같다.
+func aura(pts: PackedVector2Array, half: float, start: float = 0.0, way: float = 1.0) -> BakedDevice:
+	var run: float = 0.0
+	for i in pts.size():
+		var d: Vector2 = pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]
+		var ax: Vector2 = d.normalized() if d.length_squared() > 0.0001 else Vector2.RIGHT
+		if i > 0:
+			run += pts[i].distance_to(pts[i - 1])
+			var n: int = _v.size()
+			_i.append_array(PackedInt32Array([n - 2, n, n + 1, n - 2, n + 1, n - 1]))
+		for side in 2:
+			var u: float = float(side) * 2.0 - 1.0
+			_v.append(pts[i] + Vector2(-ax.y, ax.x) * (half * u))
+			_uv.append(Vector2(0.0, u))
+			_c0.append_array(PackedFloat32Array([ax.x, ax.y, start + way * run, float(Kind.AURA)]))
+			_c1.append_array(PackedFloat32Array([1.0, 1.0, 1.0, 0.0]))
+			_k.append(Color.WHITE)
 	return self
 
 # 한 줄을 자른다. [자리, 길이, 그림에서의 자리, 그림에서의 길이]
@@ -348,10 +370,20 @@ func commit(host: Node, z: int, node_name: String = "") -> MeshInstance2D:
 		_reach(n)
 	return n
 
+# 아직 아무것도 그리지 않는 노드. 그림은 into 로 채운다.
+static func blank(host: Node, z: int = 0, title: String = "Baked") -> MeshInstance2D:
+	light_up()
+	var n := MeshInstance2D.new()
+	n.name = title
+	n.z_index = z
+	n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	host.add_child(n)
+	return n
+
 # 이미 있는 노드의 메시를 갈아 끼운다. 모양이 매 프레임 달라지는 것(날아가는 판, 흔들리는 케이블)에 쓴다. 담은 것이 없으면 노드를 비운다.
 func into(n: MeshInstance2D) -> void:
 	n.mesh = mesh() if not _v.is_empty() else null
-	if n.material == null or not _mats.values().has(n.material):
+	if n.material == null:
 		n.material = material_of(_page if _page != "" else "common")
 	if _deep:
 		_reach(n)
@@ -410,6 +442,9 @@ static func needs(room: Dictionary) -> Array[String]:
 		out.append("plant")
 	if room.has("easter_egg") or bool(room.get("challenge", false)) or str(room.get("goal_type", "")) == "SEQUENCE":
 		out.append("sealed")
+	for page in room.get("devices", []):                             # 시험판의 방은 쓰는 판의 이름을 방 자료에 적어 둔다(CutRooms.dress)
+		if BakedDevices.PAGES.has(page):
+			out.append(str(page))
 	return out
 
 # 이 판으로 그릴 수 있는가. 새 그림을 끈 동안과, 웹에서 그림이 아직 오지 않은 동안은 거짓이고 그때는 예전 그림으로 그린다.

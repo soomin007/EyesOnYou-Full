@@ -14,6 +14,7 @@ render_mode blend_premul_alpha;
 //   UV      = 그림 자리. 빛무리는 -1~1 의 자리
 //   CUSTOM0 = xy 그림의 x 축이 향하는 쪽(빛무리와 그늘은 x 천천히 밝아졌다 어두워지는 몫, y 잘리는 높이), z 뒤집혔으면 -1,
 //             w 종류: 0 물건, 1 등이 켜진 빛만, 2 빛무리, 3 색을 입히는 물건, 4 둥근 그늘, 5 위가 잘리는 물건, 6 VEIL 이 긋는 윤곽
+//             w 8 과 9 는 케이블 속을 흐르는 빛이다. 8 은 케이블의 유리심과 그 둘레, 9 는 겉으로 번지는 빛이고, z 는 빛이 나오는 곳에서 잰 거리다
 //             w 가 10 보다 크면 입체의 한 면이다(BakedDevice.plane). 100 을 뺀 값이 꼭짓점의 깊이이고, xyz 는 그림이 놓인 방향을 적은 사원수다.
 //             방의 그림과 같은 눈으로 꼭짓점마다 제 깊이만큼 밀고, 눈을 등진 면은 접어 버린다. 그래서 문의 앞면이나 뒷면이 카메라를 따라 열리고 닫힌다
 //   CUSTOM1 = 종류 0 과 1 은 제 등의 색과 세기, 2 와 4 는 색과 몰린 정도, 3 은 입힐 색과 훑고 지나가는 반짝임의 때(0 이면 없음),
@@ -39,6 +40,11 @@ uniform float glare = 1.0;                                    // 폭발과 총�
 uniform vec4 line_col = vec4(0.0);                            // VEIL 이 긋는 윤곽의 색
 uniform vec4 line_how = vec4(1.0, 0.0, 1.5, 1.2);             // 위에서부터 그어 내려온 만큼, 신호가 무너진 정도, 굵기(px), 화면 1px 에 든 그림의 점 수
 uniform vec2 line_span = vec2(0.0, 1.0);                      // 윤곽을 긋기 시작하는 높이와 끝나는 높이(월드 y)
+uniform vec4 flow = vec4(0.0);                                // 흘러온 거리(FLOW_GAP 으로 나눈 나머지), 잦아진 정도(0~1), 세기, 끝(flow_span.y)에서 튀는 빛
+uniform vec2 flow_span = vec2(-1.0e6, 1.0e6);                 // 빛이 있는 토막. 빛이 나오는 곳에서 잰 거리의 처음과 끝
+uniform vec4 flow_col = vec4(1.0);                            // 빛의 색(선형)과 겉으로 번지는 세기
+const float FLOW_GAP = 330.0;                                 // 한가할 때 빛알 사이의 거리. 잦아지면 그 사이에 둘이 더 생긴다
+const float FLOW_LONG = 30.0;                                 // 꼬리가 반 넘게 스러지는 거리
 
 varying vec2 v_uv;
 varying vec2 v_w;
@@ -66,6 +72,7 @@ void vertex() {
 	v_turn = vec4(ax / max(length(ax), 0.0001), ay / max(length(ay), 0.0001));
 	v_deep = vec3(0.0, 0.0, 1.0);
 	v_side = vec2(0.0);
+	if (CUSTOM0.w > 7.5) v_more = CUSTOM0.zz;
 	if (CUSTOM0.w > 10.0) {
 		// 입체의 한 면. 사원수로 그림의 두 축과 법선을 얻고, 노드가 돌아 있으면 그만큼 함께 돌린다
 		vec4 q = vec4(CUSTOM0.xyz, sqrt(max(0.0, 1.0 - dot(CUSTOM0.xyz, CUSTOM0.xyz))));
@@ -112,6 +119,16 @@ vec4 lit_by(float layer) {
 	return texture(grid, vec2(at.x / room.y, (at.y + room.z * layer) / (room.z * 3.0)));
 }
 
+// 케이블의 이 자리를 지나는 빛의 세기. 앞머리가 밝고 꼬리가 길게 스러진다.
+float flow_at(float d) {
+	float s = mod(flow.x - d, FLOW_GAP), t = mod(flow.x - d, FLOW_GAP / 3.0);
+	float k = max(exp(-s / FLOW_LONG), exp((s - FLOW_GAP) / 3.0));
+	k = max(k, flow.y * max(exp(-t / FLOW_LONG), exp((t - FLOW_GAP / 3.0) / 3.0)));
+	k *= flow.z * smoothstep(flow_span.x - 3.0, flow_span.x + 3.0, d);
+	k = max(k, flow.w * exp((d - flow_span.y) / 26.0));
+	return k * smoothstep(flow_span.y + 3.0, flow_span.y - 3.0, d);
+}
+
 void fragment() {
 	vec4 o = vec4(0.0);
 	if ((v_kind > 3.5 && v_kind < 4.5) || (v_kind > 1.5 && v_kind < 2.5)) {
@@ -119,6 +136,14 @@ void fragment() {
 		float r = pow(max(1.0 - dot(v_uv, v_uv), 0.0), v_own.a);
 		r *= (1.0 - v_more.x * (0.5 - 0.5 * sin(TIME * 2.1))) * smoothstep(v_more.y - 0.5, v_more.y + 0.5, v_w.y);
 		o = v_kind > 3.5 ? vec4(0.0, 0.0, 0.0, v_own.r * r * v_mod.a) : vec4(v_own.rgb * r * v_mod.rgb, 0.0);
+	} else if (v_kind > 8.5) {
+		float r = max(1.0 - v_uv.y * v_uv.y, 0.0);
+		o = vec4(flow_col.rgb * (flow_at(v_more.x) * flow_col.a * r * r * r) * v_mod.rgb, 0.0);
+	} else if (v_kind > 7.5) {
+		vec4 ta = texture(tex_a, v_uv, -0.6);
+		float glow = smoothstep(0.915, 0.945, texture(tex_b, v_uv, -0.6).b), spill = texture(tex_c, v_uv, -0.6).a;
+		vec3 c = flow_col.rgb * (to_linear(ta.rgb) * spill * spill * v_own.a * (1.0 - glow) + 3.0 * glow) * flow_at(v_more.x);
+		o = vec4(to_screen(c) * ta.a * v_mod.rgb, 0.0);
 	} else if (v_kind > 5.5) {
 		// 조각의 그림자를 사방으로 조금 부풀려 뒤에 깐다. 몸이 그 위를 덮어 바깥 테만 남는다
 		vec2 e = line_how.z * line_how.w / vec2(textureSize(tex_a, 0));
