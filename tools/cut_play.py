@@ -67,7 +67,7 @@ def _check(a: argparse.Namespace) -> int:
     bad = 0
     rooms: list[list[tuple[float, int, int]]] = []
     for (mode, seed), log in zip(jobs, logs):
-        broken = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "ERROR: 미리" in ln]
+        broken = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "ERROR: 미리" in ln or "FAIL 열차가 다른 것을" in ln]
         for ln in log.splitlines():
             if "[CUT] PASS" in ln or "[CUT] FAIL" in ln:
                 print(ln.split("[CUT] ", 1)[1].rstrip())
