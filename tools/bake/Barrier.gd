@@ -79,7 +79,7 @@ func plank(side: String, long: float, striped: bool, at: Vector3) -> void:
 		if striped:
 			_put(SHEET, Vector3(0.0, 0.0, h.z - 0.5), Vector3(h.x - 1.0, 9.6, 2.0), Kit.M.PAINT, {"tint": SAFETY * 0.72, "wear": 0.28, "r": 0.5, "a": Vector4(0.9, 0.3, 3.0, 0.8), "b": Vector4(0.7, 0.0, 0.20, 0.0), "takes": true, "seed": n})
 			_stripes(Vector3(0.0, 0.0, h.z), Vector2(h.x, 9.6), 24.0)
-		k.mark(DENT, _to(Vector3(-h.x * 0.30, 2.0, h.z)), Vector2(17.0, 11.0), Kit.F.WALL, Color.WHITE, 1.0, Vector4(2.8, 0.5, 0.0, 0.0))
+		k.mark(DENT, _to(Vector3(-h.x * 0.30, 2.0, h.z)), Vector2(19.0, 12.0), Kit.F.WALL, Color.WHITE, 0.55, Vector4(2.2, 0.9, 0.0, 0.0))
 		k.mark(SCRAPE, _to(Vector3(h.x * 0.28, -5.0, h.z)), Vector2(22.0, 5.0), Kit.F.WALL, Color.WHITE, 0.30, Vector4(1.8, 0.0, 0.0, 0.0), -9.0)
 
 # ── 위로 말려 올라가는 문 ──────────────────────────────────────
@@ -138,13 +138,13 @@ func beam(side: String, at: Vector3) -> void:
 	else:
 		_stripes(Vector3(-h.x if side == "left" else h.x, 0.0, -1.0), Vector2(h.z - 3.0, h.y), 20.0)
 
-# 들보를 천장에 매단 기둥. 세로로 되풀이해 쓴다. 64 마다 이음판이 있다. 칠이 벗겨진 자국이 크면 같은 자국이 줄지어 보이므로 거의 벗기지 않는다.
+# 들보를 천장에 매단 기둥. 세로로 되풀이해 쓴다. 64 마다 이음판이 있다. 칠이 벗겨진 자국이 있으면 같은 자국이 줄지어 보이므로 벗기지 않는다.
 func post(y0: float, y1: float) -> void:
 	org = Vector3.ZERO
-	k.put(Kit.S.HBEAM, Vector3(0.0, (y0 + y1) * 0.5, 0.0), Vector3(7.0, (y1 - y0) * 0.5, 6.0), Kit.M.PAINT, {"tint": IRON * 1.15, "wear": 0.10, "r": 0.4, "a": Vector4(1.6, 1.4, 0.0, 0.0), "b": Vector4(0.6, 0.0, 0.0, 0.0), "takes": true, "seed": 231})
+	k.put(Kit.S.HBEAM, Vector3(0.0, (y0 + y1) * 0.5, 0.0), Vector3(7.0, (y1 - y0) * 0.5, 6.0), Kit.M.PAINT, {"tint": IRON * 1.15, "wear": 0.0, "r": 0.4, "a": Vector4(1.6, 1.4, 0.0, 0.0), "b": Vector4(0.5, 0.0, 0.0, 0.0), "takes": true, "seed": 5})
 	var y: float = y0 + 20.0
 	while y < y1:
-		_iron(Vector3(-5.4, y - 8.0, 5.4), Vector3(5.4, y + 8.0, 7.4), IRON * 1.35, 0.24, 0.8)
+		_iron(Vector3(-5.4, y - 8.0, 5.4), Vector3(5.4, y + 8.0, 7.4), IRON * 1.35, 0.0, 0.8)
 		for x in [-3.0, 3.0]:
 			for d in [-4.8, 4.8]:
 				_peg(Vector3(float(x), y + float(d), 7.8), 1.1, 0.6)
@@ -165,9 +165,9 @@ func shoe(at: Vector3) -> void:
 func knee(side: String, at: Vector3) -> void:
 	org = at
 	turn = facing(side)
-	for i in 11:                                     # 계단으로 쌓아 빗변을 만든다. 한 단이 4px 이라 윤곽에 티가 나지 않는다
-		var y: float = -20.0 + 4.0 * float(i)
-		_iron(Vector3(-1.4, y - 2.0, -22.0), Vector3(1.4, y + 2.0, -18.0 + 4.0 * float(i)), IRON * 1.1, 0.2, 0.3, {"b": Vector4(0.3, 0.0, 0.0, 0.0), "seed": 241})
+	for i in 22:                                     # 모두 뒤쪽 아래 귀에서 시작하는 상자를 포개어 빗변을 만든다. 층층이 쌓으면 판에 이음매가 보인다
+		var y: float = -22.0 + 2.0 * float(i)
+		_iron(Vector3(-1.4, y, -22.0), Vector3(1.4, 22.0, y + 2.0), IRON * 1.1, 0.0, 0.2, {"b": Vector4(0.2, 0.0, 0.0, 0.0), "seed": 241})
 	_rod(Vector3(0.0, -22.0, -20.0), Vector3(0.0, 21.0, 22.0), 1.8, IRON * 1.3, Kit.M.PAINT)
 
 # ── 찍을 조각의 목록 ─────────────────────────────────────────
