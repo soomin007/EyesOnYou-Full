@@ -332,7 +332,7 @@ func _draw_back(delta: float) -> void:
 func _fly(x: float, high: float) -> void:
 	_set_aside(maxf(aside if host != null else 0.0, flung.deep()))
 	_off += Vector2(flung.aside(x, true) * face(), Flung.SAG * flung.tuck() - high) * _small
-	z_index = flung.over if flung.ahead() else 0
+	z_index = flung.over if flung.ahead(Depth.eye(host if host != null else self).x) else 0
 
 func _roll() -> void:
 	if flung != null:
