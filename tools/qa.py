@@ -33,7 +33,8 @@ from hidden_desktop import ROOT, isolated_env, run_headless
 # 규칙의 이름은 RuleSmoke.gd 의 CASES 한 곳에만 적는다. 두 곳에 적어 두니 새로 만든 규칙이 여기서 빠졌다(12-24)
 RULES = re.findall(r'"([a-z0-9_]+)"', re.search(r"const CASES: Array = \[(.*?)\]",
                                                (ROOT / "tools/RuleSmoke.gd").read_text(encoding="utf-8"), re.S)[1])
-KEEP = ("FAIL", "SCRIPT ERROR", "Parse Error", "WATCHDOG", "ERROR: Failed to load script")
+KEEP = ("FAIL", "SCRIPT ERROR", "Parse Error", "WATCHDOG", "ERROR: Failed to load script", "SHADER ERROR", "shader_compiler.cpp")
+BROKEN = ("SCRIPT ERROR", "SHADER ERROR", "shader_compiler.cpp")      # 한 줄만 나와도 떨어진다. 셰이더 오류는 게임이 멈추지 않아 놓치기 쉽다
 # 보스 감사: 보스, 빌드, 한 번만 돌리는 항목, 여러 판을 모으는 항목
 BOSSES = [("sentinel", "standard", "A,C,D,E", "B"), ("sentinel", "base", "A", "B"),
           ("rival", "standard", "A,I", "B,C,D,E,F"), ("rival", "base", "A", "B,C,D,E,F")]
@@ -54,7 +55,7 @@ def godot_job(name: str, scene: str, env_extra: dict, tmp: Path, timeout: int, *
     if logs:
         (logs / (name.replace(":", "_") + ".log")).write_text(log, encoding="utf-8")
     bad = [ln.strip() for ln in log.splitlines() if any(k in ln for k in KEEP)]
-    n_err = sum("SCRIPT ERROR" in ln for ln in bad)
+    n_err = sum(any(k in ln for k in BROKEN) for ln in bad)
     ok = rc == 0 and n_err == 0 and not any("FAIL" in ln and "fails=0" not in ln and "0 FAIL" not in ln for ln in bad)
     known = [ln.strip() for ln in log.splitlines() if "[AUDIT] KNOWN" in ln]
     # 재지 못하고 넘어간 항목도 적는다. 감사가 앞 단계에 갇혀 뒤를 통째로 건너뛴 것을 하루 동안 통과로만 알고 있었다(2026-12-24).
