@@ -135,7 +135,7 @@ func _look_works(out: Array[Threat], now: float) -> void:
 			_vents(out, now, "steam1%d" % w._first, w, w._beat(1), t1, t1 + FinalSteam.BLOW + 0.1)
 	var tr: FinalTrain = s.train
 	if tr.running or (tr.st == FinalWork.S.PULSE and tr.t > 0.5):
-		var t0: float = 0.0 if tr.running else tr.lead - tr.t
+		var t0: float = 0.0 if tr.running else maxf(0.0, tr.lead - tr.t)      # 선로가 비기를 기다리는 열차는 언제든 들어온다
 		var way: float = tr.way if tr.running else float(tr.side)
 		var front: float = tr.front if tr.running else (-FinalTrain.OUT if way > 0.0 else 1280.0 + FinalTrain.OUT)
 		_add(out, now, "train%d" % int(way), "열차", func(t: float, r: Rect2, _st: float) -> bool:

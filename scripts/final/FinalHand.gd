@@ -54,6 +54,8 @@ var rang: bool = false                   # 케이블을 당기는 소리를 이�
 var _from: Vector2 = Vector2.ZERO
 var _deep_from: float = 0.0
 var _struck: bool = false
+var _aim: Vector2 = Vector2.ZERO         # 내려치기 전에 떠 있으려는 자리
+var _sunk: float = 1.0                   # 되찾으려는 집게가 지붕 위(0)에서 바닥(1)까지 내려간 정도
 var _box: CollisionShape2D = null
 var _vel: Vector2 = Vector2.ZERO
 var arm: CraneArm = null                 # 그림. 정비 팔이 집게의 자리를 따라온다. 그림이 오지 않았으면 네모로 그린다
@@ -101,11 +103,19 @@ func _to(next: int) -> void:
 	_deep_from = back
 	_struck = false
 
+# 집게가 선로에 내려와 있거나 곧 내려오는가.
+func low() -> bool:
+	if act == Act.LOCK:
+		return spot.y > FinalTrain.ROOF
+	return visible and back < 40.0 and global_position.y > FinalTrain.ROOF + 2.0
+
 # ─── 시키는 일 ───
 
 func slam(plant: float) -> void:
 	stay = plant
 	_to(Act.CHASE)
+	_aim.x = clampf(stage.feet().x, 96.0, 1184.0)
+	_aim.y = stage.hover_over(_aim.x)
 	SfxPlayer.play_at("arm_run", global_position, 0.0, 1.0, "boss_windup")      # 팔이 멎는 0.6초(CHASE_T)에 이 소리도 멎고 걸쇠가 물린다
 
 # 바닥을 쓴다. going 은 가로지르는 쪽이다. 요원에게서 먼 끝에서 시작해야 보고 뛸 틈이 있다.
@@ -136,6 +146,7 @@ func slack() -> void:
 # 매듭이 끊겼다. 실이 튕겨 돌아오고, 장치를 되찾으러 뻗는다.
 func recoil() -> void:
 	_to(Act.REACH)
+	_sunk = 0.0 if stage.track_busy() else 1.0
 
 # 장치에 맞아 부러졌다.
 func wreck() -> void:
@@ -204,7 +215,9 @@ func _physics_process(delta: float) -> void:
 			_sink(DEEP, 380.0, delta)
 		Act.TUG:
 			_tug()
+			_sink(DEEP, 380.0, delta)
 		Act.HOLD:
+			_sink(DEEP, 380.0, delta)
 			var at: Vector2 = home() + Vector2(26.0 * float(way), 22.0 + 3.0 * sin(t * 31.0))
 			_fly(at, 9.0, delta)
 		Act.CHASE:
@@ -224,7 +237,7 @@ func _physics_process(delta: float) -> void:
 		Act.SPAN:
 			_string()
 		Act.REACH:
-			_reach()
+			_reach(delta)
 		Act.GRIP:
 			_open(true, false)
 		Act.STRUCK:
@@ -243,13 +256,13 @@ func _physics_process(delta: float) -> void:
 			if t >= MEND_T:
 				_to(Act.HOVER)
 		Act.AWAY:
-			_fly(Vector2(640.0 + 300.0 * float(way), 200.0), 4.0, delta)
+			_fly(Vector2(640.0 + 300.0 * float(way), 200.0), 14.0 if stage.train.running and low() else 4.0, delta)
 			_sink(240.0, 380.0, delta)
 		Act.OPEN:
 			_fly(Vector2(640.0 + 205.0 * float(way), 330.0 + 6.0 * sin(stage.clock() * 1.3 + float(way))), 4.0, delta)
 			_sink(90.0, 260.0, delta)
 		Act.COVER:
-			_fly(boss.head.global_position + Vector2(34.0 * float(way), 38.0), 7.0, delta)
+			_fly(boss.head.global_position + Vector2(34.0 * float(way), 38.0), 14.0 if stage.train.running and low() else 7.0, delta)
 			_sink(boss.head.back - 40.0, 520.0, delta)
 		Act.DROP:
 			if visible:
@@ -297,14 +310,26 @@ func _tug() -> void:
 
 func _chase(delta: float) -> void:
 	var p: Player = stage.agent()
-	var room: Vector2 = stage.drop_at(p.global_position)
-	var x: float = clampf(p.global_position.x + p.velocity.x * 0.12, 96.0, 1184.0)
-	_fly(Vector2(x, room.x), 10.0, delta)
+	var x: float = _beside(clampf(p.global_position.x + p.velocity.x * 0.12, 96.0, 1184.0))
+	if stage.open_over(x):                    # 요원이 추나 발판 밑으로 숨으면 더 따라가지 못한다
+		_aim = Vector2(x, stage.hover_over(x))
+	_fly(_aim, 10.0, delta)
 	_sink(0.0, 330.0, delta)
-	spot = Vector2(global_position.x, room.y)
-	if t >= CHASE_T:
+	spot = Vector2(global_position.x, stage.land_under(global_position.x, global_position.y))
+	if t >= CHASE_T and _beside(spot.x) == spot.x and not (spot.y > FinalTrain.ROOF and stage.train.due(spot.x, WIDE * 0.5 + 10.0)):      # 다른 팔이 비키고 열차가 다 지나갈 때까지 위에서 따라다닌다
 		_to(Act.LOCK)
 		SfxPlayer.play_at("light_clunk", spot, 0.0, 1.35, "boss_lock")
+
+# 다른 팔이 이미 내려와 있으면 그 옆으로 비켜 내려친다.
+func _beside(x: float) -> float:
+	for h in boss.hands:
+		if h == self or h.back > 40.0 or not h.act in [Act.LOCK, Act.PLANT, Act.LIFT, Act.GRIP]:
+			continue
+		var off: float = x - h.global_position.x
+		if absf(off) < WIDE + 4.0:
+			var to: float = h.global_position.x + (WIDE + 4.0) * (1.0 if off >= 0.0 else -1.0)
+			return to if to >= 96.0 and to <= 1184.0 else 2.0 * h.global_position.x - to
+	return x
 
 # 멈춘 손이 바닥에 닿기까지.
 static func lock_t() -> float:
@@ -343,7 +368,7 @@ func _wind() -> void:
 	_glide(Vector2(x, FinalStage.FLOOR), 0.0, WIND_T * 0.62)
 	if u > 0.62:                              # 뒤로 한 번 젖힌다
 		global_position.x = x - 26.0 * float(run) * sin((u - 0.62) / 0.38 * PI * 0.5)
-	if u >= 1.0:
+	if u >= 1.0 and not stage.track_blocked(self):      # 내려온 추나 바닥을 짚은 다른 팔이 비킬 때까지 젖힌 채로 기다린다
 		_to(Act.SWEEP)
 		SfxPlayer.play_at("arm_sweep", global_position, 0.0, 1.0, "boss_dash")
 
@@ -414,7 +439,7 @@ func _draw() -> void:
 
 # ─── 되찾기 ───
 
-func _reach() -> void:
+func _reach(delta: float) -> void:
 	if t < 0.22:                              # 끊긴 실이 손을 튕긴다
 		global_position = _from + Vector2(34.0 * float(way), -30.0) * sin(t / 0.22 * PI)
 		return
@@ -422,8 +447,13 @@ func _reach() -> void:
 	var u: float = clampf((t - 0.22) / REACH_T, 0.0, 1.0)
 	var k: float = smoothstep(0.0, 1.0, u)
 	var to: Vector2 = work.grab()
+	if to.y > FinalTrain.ROOF:                # 바닥에서 쥐어야 하는 장치다. 열차가 오가는 동안 지붕 위에서 기다렸다가 내려간다
+		_sunk = move_toward(_sunk, 0.0 if stage.track_busy() else 1.0, delta / 0.16)
+		to.y = lerpf(FinalTrain.ROOF - 14.0, to.y, _sunk * _sunk)
+	else:
+		_sunk = 1.0
 	global_position = _from.lerp(to, k) + Vector2(0.0, -70.0 * sin(k * PI))
 	back = lerpf(_deep_from, 0.0, minf(k * 1.6, 1.0))
-	if u >= 1.0:
+	if u >= 1.0 and _sunk >= 1.0:
 		_to(Act.GRIP)
 		SfxPlayer.play_at("plate_step_active", global_position, 0.0, 0.8)

@@ -166,7 +166,7 @@ func _physics_process(delta: float) -> void:
 					knot.jolted.connect(_on_jolt)
 				SfxPlayer.play_at("letter_pluck", knot.global_position, 7.0, 1.0)
 			warn(clampf(t / lead, 0.0, 1.0), delta)
-			if t >= lead:
+			if t >= lead and ready_to_go():
 				st = S.ACT
 				t = 0.0
 				go()
@@ -195,9 +195,13 @@ func _physics_process(delta: float) -> void:
 			if t >= bite + after:
 				_rest()
 
-# 손이 쥐었을 때 장치가 칠 채비가 되었는가. 달리는 열차는 다 지나간 다음에야 다시 부를 수 있다.
-func ready_to_bite() -> bool:
+# 예고를 마친 장치가 움직여도 되는가. 열차는 선로가 비기를 기다린다.
+func ready_to_go() -> bool:
 	return true
+
+# 손이 쥐었을 때 장치가 칠 채비가 되었는가. 바닥에서 쥐는 장치는 달리는 열차가 다 지나간 다음에 친다.
+func ready_to_bite() -> bool:
+	return not stage.train.running or grab().y <= FinalTrain.ROOF
 
 func _on_jolt() -> void:
 	if wire != null:

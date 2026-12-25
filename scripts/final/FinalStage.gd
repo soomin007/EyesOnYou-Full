@@ -12,6 +12,7 @@ const TOP: float = 308.0
 const GUN: float = 31.0                  # 발에서 총구까지
 const WALL: float = 40.0                 # 양쪽 벽의 두께. 아래 발코니보다 낮은 곳은 터널이라 뚫려 있다
 const THICK: float = 24.0                # 발판의 두께
+const REACH: float = FinalHand.WIDE * 0.5 + 2.0      # 내려오는 집게의 반 너비
 
 const PATIENCE: float = 20.0             # 이만큼 케이블을 하나도 끊지 못하면 VEIL 이 방법을 짚어 준다
 const FALLS: int = 2                     # 같은 장에서 이만큼 쓰러져도 짚어 준다
@@ -181,29 +182,55 @@ func under(at: Vector2) -> float:
 func on_ground() -> bool:
 	return under(feet()) >= FLOOR - 1.0
 
-# 손이 at 위로 내려칠 때 떠 있을 높이와 닿을 바닥의 높이.
-func drop_at(at: Vector2) -> Vector2:
-	var down: float = under(at)
-	return Vector2(maxf(down - FinalHand.OVER, maxf(_roof(at.x, down) + FinalHand.TALL + 8.0, 84.0)), down)
+# 요원이 선 층을 x 에서 내려치려는 손이 떠 있을 높이.
+func hover_over(x: float) -> float:
+	var down: float = under(feet())
+	return maxf(down - FinalHand.OVER, maxf(_roof(x, down) + FinalHand.TALL + 8.0, 84.0))
+
+# 손이 x 에서 y 부터 곧장 떨어지면 처음 닿는 윗면.
+func land_under(x: float, y: float) -> float:
+	var best: float = FLOOR
+	for r in pads():
+		if r.position.y >= y - 1.0 and r.end.x > x - REACH and r.position.x < x + REACH:
+			best = minf(best, r.position.y)
+	return best
 
 # 손의 너비 안에서 down 위를 막고 있는 가장 낮은 밑면.
 func _roof(x: float, down: float) -> float:
 	var low: float = -1000.0
 	for r in pads():
-		if r.end.y < down - 1.0 and r.end.x > x - FinalHand.WIDE * 0.45 and r.position.x < x + FinalHand.WIDE * 0.45:
+		if r.end.y < down - 1.0 and r.end.x > x - REACH and r.position.x < x + REACH:
 			low = maxf(low, r.end.y)
 	return low
 
-# 요원의 머리 위가 손이 내려칠 만큼 비어 있는가.
+# 요원이 선 층의 x 위가 손이 내려칠 만큼 비어 있는가.
+func open_over(x: float) -> bool:
+	var down: float = under(feet())
+	return down - _roof(x, down) >= 150.0
+
 func can_drop() -> bool:
-	var at: Vector2 = feet()
-	var down: float = under(at)
-	return down - _roof(clampf(at.x, 96.0, 1184.0), down) >= 150.0
+	return open_over(clampf(feet().x, 96.0, 1184.0))
+
+# 열차가 다니고 있거나 곧 들어온다.
+func track_busy() -> bool:
+	return train.running or train.st == FinalWork.S.PULSE
+
+# 팔이나 추가 선로에 내려와 있는가. own 은 세지 않는다.
+func track_blocked(own: FinalHand = null) -> bool:
+	if weight.low():
+		return true
+	for h in boss.hands:
+		if h != own and h.low():
+			return true
+	return false
 
 # 요원이 선 층에 실을 건다면 어디인가. 왼쪽 끝, 오른쪽 끝, 높이. 벽에서 벽까지 뻗되, 그 높이에 추나 발판이 있으면 거기에 묶는다.
 func line_at() -> Vector3:
 	var at: Vector2 = feet()
 	var y: float = under(at) - 24.0
+	for r in pads():                          # 바로 위로 발판의 윗면이 지나가면 그 위로 넘겨 건다. 추 위에 선 요원의 코앞에 집게가 오지 않는다
+		if y > r.position.y - 3.0 and y < r.position.y + 10.0:
+			y = r.position.y - 6.0
 	var a: float = WALL if y < LOW else 0.0
 	var b: float = 1280.0 - a
 	for r in pads():

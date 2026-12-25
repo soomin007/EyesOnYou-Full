@@ -28,6 +28,7 @@ var gone: bool = false                   # 둘째 장의 끝에 줄이 끊겨 �
 var waves: Array[Vector3] = []           # 바닥의 충격. 자리, 방향, 남은 거리
 var _blocks: Array[FinalKnot] = []
 var _down: bool = false
+var _loose: bool = false                 # 매달려 있던 추가 떨어지기 시작했다
 var _own: int = -1                       # VEIL 이 셋째 장에서 떨어뜨리는 추
 var _own_t: float = 0.0
 var _body: Array[Node2D] = []            # 구운 그림. 추, 쇠줄, 도르래, 바닥의 그늘
@@ -84,10 +85,14 @@ func warn(k: float, _delta: float) -> void:
 
 func go() -> void:
 	_down = false
+	_loose = false
 
 func act(_delta: float) -> void:
+	if not _loose and stage.train.due(XS[_i()], BODY.x * 0.5 + 14.0):      # 밑으로 열차가 지나가는 동안에는 매달린 채로 기다린다
+		t = 0.0
 	if t < HOLD:
 		return
+	_loose = true
 	var u: float = clampf((t - HOLD) / FALL, 0.0, 1.0)
 	var to: float = lerpf(HIGH_AT, LOW_AT, u * u)
 	if not _down:
@@ -96,6 +101,15 @@ func act(_delta: float) -> void:
 	if u >= 1.0 and not _down:
 		_down = true
 		_thud(_i(), true)
+
+# 추가 열차의 지붕보다 낮게 내려와 있거나 떨어지고 있는가.
+func low() -> bool:
+	if gone:
+		return false
+	for top in tops:
+		if top + BODY.y > FinalTrain.ROOF + 2.0:
+			return true
+	return st == S.STRIKE or (st == S.ACT and _loose)
 
 # 떨어지는 추에 깔렸다. 옆으로 밀려난다.
 func _crush(i: int, top: float) -> void:
@@ -124,7 +138,7 @@ func wane(delta: float) -> void:
 			_raise(_i(), lerpf(tops[_i()], 300.0, 1.0 - exp(-14.0 * delta)))
 		else:
 			var u: float = clampf((t - up) / 0.16, 0.0, 1.0)
-			_raise(_i(), lerpf(300.0, FinalStage.FLOOR - 52.0 - 26.0, u * u))
+			_raise(_i(), lerpf(300.0, FinalStage.FLOOR - 52.0 - 26.0, u * u) if t < bite + 0.1 else move_toward(tops[_i()], LOW_AT, delta * 420.0))      # 깔렸던 집게가 빠져나가면 마저 내려앉는다
 		return
 	_raise(_i(), move_toward(tops[_i()], HANG, delta * 330.0))
 
@@ -138,6 +152,10 @@ func grab() -> Vector2:
 
 func land(_h: FinalHand) -> void:
 	_thud(_i(), false)
+
+# 깔린 집게는 옆으로 빠져나온다.
+func after_bite() -> void:
+	hand.drag(Vector2(720.0 * float(side), 0.0))
 
 func fire_at(at: Vector2) -> bool:
 	if gone or _own >= 0:
