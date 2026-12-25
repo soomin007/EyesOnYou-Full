@@ -2732,13 +2732,25 @@ func _new_sfx_case() -> void:
 	SfxPlayer.add_child(day)
 	var after: Array = _play_all()
 	_check("예전 소리와 새 소리가 게임의 주사위와 소리 자막을 똑같이 쓴다", before[0] == after[0] and before[1] == after[1])
-	var whole: Array = (DayCues.PACK["day_fx"].keys() + DayCues.PACK["day_thread"].keys()).filter(func(id: String) -> bool: return not DayCues.LIKE.has(id))
+	var whole: Array = []
+	for pack: String in DayCues.PACK:
+		whole += (DayCues.PACK[pack] as Dictionary).keys().filter(func(id: String) -> bool: return not DayCues.LIKE.has(id))
 	var stray: Array = whole.filter(func(id: String) -> bool: return not id in SfxPlayer.KNOWN_SFX and not DayCues.STAND.has(id))
 	_check("새 효과음은 모두 게임이 부르는 이름이다", stray.is_empty(), str(stray))
 	var same: Array = whole.filter(func(id: String) -> bool: return before[2].get(id) == after[2].get(id))
 	_check("새 효과음이 있는 것은 모두 새 소리로 난다", same.is_empty(), str(same))
-	var mute: Array = DayCues.STAND.keys().filter(func(id: String) -> bool: return not before[2].get(id) in SfxPlayer._streams.get(DayCues.STAND[id][0], []))
+	var mute: Array = DayCues.STAND.keys().filter(func(id: String) -> bool: return DayCues.STAND[id][0] != "" and not before[2].get(id) in SfxPlayer._streams.get(DayCues.STAND[id][0], []))
 	_check("예전 소리에 없는 소리는 비슷한 예전 소리로 대신 난다", mute.is_empty(), str(mute))
+	var loud: Array = DayCues.STAND.keys().filter(func(id: String) -> bool: return DayCues.STAND[id][0] == "" and before[2].get(id) != null)
+	_check("예전에 소리가 없던 자리는 새 묶음을 받기 전까지 조용하다", loud.is_empty(), str(loud))
+	var torn: Array = []
+	for pack: String in DayCues.LOOP:
+		var loops: Dictionary = DayCues.LOOP[pack]
+		for id: String in loops:
+			var one: Array = SfxPlayer.loop(id)
+			if one.is_empty() or (one[0] as AudioStreamWAV).loop_mode != AudioStreamWAV.LOOP_FORWARD or (one[0] as AudioStreamWAV).data.size() != int(loops[id][1]):
+				torn.append(id)
+	_check("되풀이되는 소리는 이음매 없이 이어지는 것으로 나온다", torn.is_empty() and SfxPlayer.loop("없는 소리").is_empty(), str(torn))
 	var lent: Array = DayCues.LIKE.keys().filter(func(cue: String) -> bool: return day._key(str(DayCues.LIKE[cue]), cue) != cue or not SfxPlayer._streams.has(str(DayCues.LIKE[cue])))
 	_check("남의 소리를 빌려 쓰던 자리에서는 제 소리가 난다", lent.is_empty(), str(lent))
 	_check("같은 자리 이름이라도 다른 소리를 빌린 곳은 바꾸지 않는다", day._key("boss_sweep", "boss_windup") == "boss_sweep" and day._key("hatch_open", "guards_in") == "hatch_open")
@@ -2762,8 +2774,9 @@ func _play_all() -> Array:
 	SfxPlayer.sfx_played.connect(hear)
 	seed(77)
 	for id: String in SfxPlayer.KNOWN_SFX + DayCues.STAND.keys():
+		var at: int = SfxPlayer._next_idx
 		SfxPlayer.play(id)
-		used[id] = SfxPlayer._players[posmod(SfxPlayer._next_idx - 1, SfxPlayer._players.size())].stream
+		used[id] = SfxPlayer._players[at].stream if SfxPlayer._next_idx != at else null      # 아무 소리도 내지 않으면 차례가 넘어가지 않는다
 		SfxPlayer.play_at(id, Vector2.ZERO)
 	SfxPlayer.sfx_played.disconnect(hear)
 	return [randi(), told, used]
