@@ -143,7 +143,7 @@ func _physics_process(delta: float) -> void:
 			if t >= WARN:
 				_hit.clear()
 				v = -RUSH_V
-				x = stage.view_x().y + HALF + 700.0
+				x = maxf(stage.view_x().y + 700.0, CutLine.PORTAL + 300.0) + HALF      # 늘 선로의 문 뒤에서 나온다
 				was = x
 				_go(S.RUSH)
 				_jump()
@@ -154,6 +154,7 @@ func _physics_process(delta: float) -> void:
 			_strike_agent(was)
 			if x < stage.view_x().x - HALF - 900.0:
 				_go(S.AWAY)
+				stage.on_passed()
 		S.COME:
 			_drive_to(minf(stop_x, _agent_ahead()), COME_V, 900.0, delta)
 			_stuck = _stuck + delta if v < 5.0 else 0.0
@@ -166,6 +167,9 @@ func _physics_process(delta: float) -> void:
 			if _on_t >= BOARD:
 				_go(S.RIDE)
 				stage.on_depart()
+			elif not aboard and minf(stop_x, _agent_ahead()) > x + 40.0:      # 선로에 내려와 있던 요원이 비켰다. 서려던 자리까지 마저 간다
+				_stuck = 0.0
+				_go(S.COME)
 		S.RIDE:
 			if aboard:
 				v = move_toward(v, RIDE_V, (PUSH if v < RIDE_V else BRAKE) * delta)
@@ -227,6 +231,8 @@ func _strike_foes(was: float) -> void:
 			continue
 		if absf(v) < 60.0:
 			continue
+		if st == S.RUSH and e.global_position.x > CutLine.PORTAL and not e.on_screen():
+			continue                         # 선로의 문 너머, 화면 밖에 선 경비는 VEIL 이 부른 열차의 몫으로 남겨 둔다
 		_hit[id] = true
 		var rig: ActorRig = e.visual as ActorRig
 		if _art != null and rig != null:
@@ -234,7 +240,8 @@ func _strike_foes(was: float) -> void:
 		Fx.shockwave(stage.host, e.global_position + Vector2(0.0, -30.0), 90.0)
 		CutStage.strike(e, 99, 0, ours)      # 0 은 방패가 막지 못한다는 뜻이다
 		stage.quake(7.0, 0.2)
-		stage.on_struck(ours)
+		if e.on_screen():
+			stage.on_struck(ours)
 
 func _strike_agent(was: float) -> void:
 	var p: Player = stage.agent()
