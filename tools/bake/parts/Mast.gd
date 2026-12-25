@@ -1,6 +1,6 @@
 extends "res://tools/bake/parts/Common.gd"
 
-# 통신 중계소의 부품. 접시 안테나와 받침대, 급전부, 도파관과 그 다리, 지선과 앵커, 송신탑의 골조와 송신기 캐비닛이 들어 있다.
+# 통신 중계소의 부품. 접시 안테나와 받침대, 급전부, 도파관과 그 다리, 지선과 앵커, 송신탑의 골조와 송신기 캐비닛, 송신기의 창과 계기와 접속함이 들어 있다.
 # 통신 중계소는 선이 곧은 방이다. 지선과 도파관과 접시의 축은 처지지 않는다. 늘어진 전선은 쓰지 않는다.
 #
 # 접시의 생김새는 위성 지구국의 안테나를 따랐다. 받침대 위에 돌아가는 고리가 있고, 그 위의 팔이 접시의 등을 물고, 긴 나사가 접시를 밀어 올려 하늘을 겨눈다.
@@ -16,6 +16,7 @@ const BACK_: Color = Color(0.17, 0.17, 0.168)          # 접시의 뒤와 받침
 const CASE: Color = Color(0.150, 0.150, 0.148)         # 외함의 칠
 const GUIDE: Color = Color(0.205, 0.204, 0.198)        # 도파관
 const STAY: Color = Color(0.105, 0.105, 0.104)         # 지선
+const CLEAN: Vector4 = Vector4(-0.6, 1.0, 0.0, 0.0)      # 녹도 아연의 꽃무늬도 없는 맨 쇠
 
 func paint(tint: Color, wear: float = 0.4, o: Dictionary = {}) -> Dictionary:
 	return {"tint": tint, "wear": wear, "r": 0.5, "b": Vector4(0.6, 0.0, 0.0, 0.0)}.merged(o, true)
@@ -226,6 +227,125 @@ func guide(pts: Array, w: float, h: float, o: Dictionary = {}) -> void:
 				big.x = 1.5
 			k.put(Kit.S.BOX, a + way * s, big, Kit.M.PAINT, paint(tint * 0.62, 0.4, {"r": 0.3}))
 			s += step * d.randf_range(0.82, 1.24)
+
+# 꺾이는 모서리를 45도로 깎은 도파관. 직각을 두 번에 나눠 꺾으면 전파가 덜 되돌아온다. 모든 점의 z 가 같을 때만 쓰고, 부르는 쪽이 k.card 로 깊이를 정한다.
+# pts 는 모서리의 자리이고, w 와 h 는 반 깊이와 반 높이다. 깎은 토막의 두 끝에는 이음의 테가 있다.
+# o: cut(모서리에서 깎아 낸 길이. 배열이면 모서리마다 다르다. 16), tint, step(곧은 데의 이음 간격 128)
+func bent(pts: Array, w: float, h: float, o: Dictionary = {}) -> void:
+	var tint: Color = o.get("tint", GUIDE)
+	var step: float = float(o.get("step", 128.0))
+	var d: RandomNumberGenerator = dice(pts[0])
+	var cuts: Array = []
+	for i in pts.size():
+		var c: Variant = o.get("cut", 16.0)
+		cuts.append(0.0 if i == 0 or i == pts.size() - 1 else (float(c[i - 1]) if c is Array else float(c)))
+	var over: float = h * 0.42      # 비스듬한 토막과 곧은 토막이 바깥 모서리에서 벌어지지 않게 겹치는 길이
+	for i in pts.size() - 1:
+		var way: Vector3 = ((pts[i + 1] as Vector3) - (pts[i] as Vector3)).normalized()
+		var a: Vector3 = (pts[i] as Vector3) + way * float(cuts[i])
+		var b: Vector3 = (pts[i + 1] as Vector3) - way * float(cuts[i + 1])
+		k.bar(Kit.S.BOX, a - way * (over if i > 0 else 0.0), b + way * (over if i < pts.size() - 2 else 0.0), h, w, Kit.M.PAINT, paint(tint, 0.30, {"r": 0.6}))
+		var ring: Dictionary = paint(tint * 0.62, 0.4, {"r": 0.3})
+		if i > 0:
+			k.bar(Kit.S.BOX, a - way * 1.6, a + way * 1.6, h + 2.6, w + 2.0, Kit.M.PAINT, ring)
+		if i < pts.size() - 2:
+			k.bar(Kit.S.BOX, b - way * 1.6, b + way * 1.6, h + 2.6, w + 2.0, Kit.M.PAINT, ring)
+			var on_: Vector3 = ((pts[i + 2] as Vector3) - (pts[i + 1] as Vector3)).normalized()
+			var c: Vector3 = (pts[i + 1] as Vector3) + on_ * float(cuts[i + 1])
+			var lean: Vector3 = (c - b).normalized()
+			k.bar(Kit.S.BOX, b - lean * over, c + lean * over, h, w, Kit.M.PAINT, paint(tint * 0.94, 0.30, {"r": 0.6}))
+		var s: float = step * d.randf_range(0.5, 0.9)
+		while s < (b - a).length() - 26.0:
+			k.bar(Kit.S.BOX, a + way * (s - 1.5), a + way * (s + 1.5), h + 2.6, w + 2.0, Kit.M.PAINT, ring)
+			s += step * d.randf_range(0.76, 1.32)
+
+# ── 송신기 ─────────────────────────────────────────────────
+
+# 창을 낸 앞판. wins 는 뚫을 네모들이고, x 가 서로 겹치지 않게 왼쪽부터 적는다. 덩어리를 연 채로 부른다. 창의 둘레에 쇠틀이, 창 앞에 냉각 그릴의 살이 붙는다.
+func faced(x0: float, x1: float, y0: float, y1: float, z: float, wins: Array, tint: Color = CASE, seed_: int = 5) -> void:
+	const THICK: float = 9.0
+	var skin_: Dictionary = paint(tint, 0.42, {"r": 0.0, "takes": true, "seed": seed_})
+	var dark: Dictionary = paint(BOLD * 0.8, 0.5, {"r": 0.4})
+	var x: float = x0
+	for e in wins:
+		var r: Rect2 = e
+		k.block(Vector3(x, y0, z - THICK), Vector3(r.position.x, y1, z), Kit.M.PAINT, skin_)
+		k.block(Vector3(r.position.x, y0, z - THICK), Vector3(r.end.x, r.position.y, z), Kit.M.PAINT, skin_)
+		k.block(Vector3(r.position.x, r.end.y, z - THICK), Vector3(r.end.x, y1, z), Kit.M.PAINT, skin_)
+		x = r.end.x
+	k.block(Vector3(x, y0, z - THICK), Vector3(x1, y1, z), Kit.M.PAINT, skin_)
+	for e in wins:
+		var r: Rect2 = e
+		for q in [[r.position.x - 4.0, r.position.y - 4.0, r.end.x + 4.0, r.position.y], [r.position.x - 4.0, r.end.y, r.end.x + 4.0, r.end.y + 4.0], [r.position.x - 4.0, r.position.y, r.position.x, r.end.y], [r.end.x, r.position.y, r.end.x + 4.0, r.end.y]]:
+			k.block(Vector3(float(q[0]), float(q[1]), z - THICK - 2.0), Vector3(float(q[2]), float(q[3]), z + 1.8), Kit.M.PAINT, dark)
+		var many: int = maxi(2, int(r.size.y / 13.0))
+		for i in many:
+			var y: float = r.position.y + r.size.y * (float(i) + 1.0) / float(many + 1)
+			k.block(Vector3(r.position.x, y - 0.9, z - 4.0), Vector3(r.end.x, y + 0.9, z - 1.6), Kit.M.PAINT, paint(BOLD * 1.3, 0.4, {"r": 0.3}))
+
+# 그 창의 속. 뒤판은 깊이 물러나 있고, 그 앞에 출력을 맞추는 코일이 있다. kind 0 은 누운 코일, 1 은 선 코일, 2 는 도자기 통이다.
+# big 은 반지름, long 은 반 길이다. 덩어리를 닫은 뒤에 부른다.
+func tank(r: Rect2, z: float, kind: int, big: float, long: float, pitch: float = 9.0, wire: float = 2.4) -> void:
+	var c: Vector2 = r.get_center()
+	var pale := Color(0.23, 0.23, 0.226)
+	k.card(z - 72.0)
+	k.block(Vector3(r.position.x - 30.0, r.position.y - 26.0, z - 76.0), Vector3(r.end.x + 30.0, r.end.y + 20.0, z - 72.0), Kit.M.PLAIN, {"tint": BOLD * 0.72, "r": 0.2, "takes": false, "b": Vector4(0.2, 0.0, 0.0, 0.0)})
+	for q in [0.22, 0.71]:
+		k.block(Vector3(lerpf(r.position.x, r.end.x, float(q)) - 1.4, r.position.y - 26.0, z - 73.0), Vector3(lerpf(r.position.x, r.end.x, float(q)) + 1.4, r.end.y + 20.0, z - 71.0), Kit.M.PLAIN, {"tint": BOLD * 1.5, "r": 0.2, "takes": false})
+	k.uncard()
+	k.card(z - 40.0 + big * 0.5)
+	var at := Vector3(c.x, c.y, z - 40.0)
+	match kind:
+		0:
+			k.put(Kit.S.COIL, at, Vector3(long, big, big), Kit.M.GALV, {"tint": ZINC * 2.0, "a": Vector4(pitch, wire, 0.0, 0.0), "b": CLEAN, "r": 0.2})
+			for s in [-1.0, 1.0]:      # 코일을 붙든 도자기 애자
+				k.put(Kit.S.CYL, at + Vector3((long + 5.0) * float(s), 0.0, 0.0), Vector3(3.0, big + 3.0, 3.0), Kit.M.PLAIN, {"tint": pale, "r": 0.8, "b": Vector4(0.5, 0.0, 0.0, 0.0), "takes": false})
+				k.block(at + Vector3((long + 5.0) * float(s) - 1.6, big + 2.0, -3.0), at + Vector3((long + 5.0) * float(s) + 1.6, r.size.y * 0.5 + 22.0, 3.0), Kit.M.PLAIN, {"tint": BOLD, "takes": false})
+		1:
+			k.put(Kit.S.COIL, at, Vector3(long, big, big), Kit.M.GALV, {"rot": Vector3(0.0, 0.0, 90.0), "tint": ZINC * 2.0, "a": Vector4(pitch, wire, 0.0, 0.0), "b": CLEAN, "r": 0.2})
+			k.put(Kit.S.CYL, at + Vector3(0.0, long + 7.0, 0.0), Vector3(big * 0.7, 5.0, big * 0.7), Kit.M.PLAIN, {"tint": pale, "r": 1.0, "b": Vector4(0.5, 0.0, 0.0, 0.0), "takes": false})
+			k.put(Kit.S.CYL, at + Vector3(0.0, long + 20.0, 0.0), Vector3(big * 1.1, 9.0, big * 1.1), Kit.M.PLAIN, {"tint": BOLD, "r": 1.0, "takes": false})
+		2:
+			k.put(Kit.S.CYL, at + Vector3(0.0, 6.0, 0.0), Vector3(big, long, big), Kit.M.PLAIN, {"tint": pale, "r": 2.0, "b": Vector4(0.6, 0.0, 0.0, 0.0), "takes": false})
+			for i in 3:
+				k.put(Kit.S.CYL, at + Vector3(0.0, 6.0 - long * 0.7 + long * 0.7 * float(i), 0.0), Vector3(big + 2.6, 1.4, big + 2.6), Kit.M.PLAIN, {"tint": pale * 0.6, "r": 0.8, "takes": false})
+			k.put(Kit.S.CYL, at + Vector3(0.0, 2.0 - long, 0.0), Vector3(big * 0.5, 7.0, big * 0.5), Kit.M.GALV, {"tint": ZINC * 1.6, "b": CLEAN, "takes": false})
+	k.uncard()
+
+# 네모난 계기 한 줄과 그 밑의 손잡이들. 둥근 계기 둘을 나란히 두면 눈으로 보이므로 네모로만 짓는다. turns 는 바늘의 기운 각도들이고 그 수만큼 놓는다.
+# x0 은 첫 계기의 왼쪽 끝, y 는 윗변이다. knobs 는 손잡이의 [x, y] 들, on 은 켜진 작은 점의 [x, y] 들이다. 덩어리를 연 채로 부른다.
+func meters(x0: float, y: float, z: float, turns: Array, knobs: Array = [], on: Array = []) -> void:
+	for i in turns.size():
+		var x: float = x0 + 18.0 * float(i)
+		k.block(Vector3(x, y, z - 1.0), Vector3(x + 15.0, y + 13.0, z + 1.8), Kit.M.PLAIN, {"tint": BOLD * 0.5, "r": 0.9, "takes": false})
+		k.block(Vector3(x + 1.6, y + 1.6, z), Vector3(x + 13.4, y + 8.6, z + 2.1), Kit.M.PLAIN, {"tint": Color(0.27, 0.268, 0.258), "r": 0.2, "takes": false})
+		var t: float = deg_to_rad(float(turns[i]))
+		k.put(Kit.S.BOX, Vector3(x + 7.5 + sin(t) * 3.0, y + 8.4 - cos(t) * 3.0, z + 2.3), Vector3(0.5, 3.2, 0.2), Kit.M.PLAIN, {"rot": Vector3(0.0, 0.0, rad_to_deg(t)), "tint": Parts.BLACK, "takes": false})
+	for e in knobs:
+		disc(Vector3(float(e[0]), float(e[1]), z + 1.0), 3.0, 1.3, Kit.M.PLAIN, {"tint": BOLD * 0.45, "takes": false, "r": 0.6})
+	for e in on:
+		disc(Vector3(float(e[0]), float(e[1]), z + 0.6), 1.1, 0.6, Kit.M.GLOW, {"tint": TUBE_, "b": Vector4(1.3, 0.0, 0.0, 0.0), "takes": false})
+
+# 앞판을 떼어 낸 벽의 접속함. 속의 단자대가 드러나 있고 굵은 선들이 밑으로 나와 벽을 타고 바닥까지 간다. wires 는 선의 x 들이다.
+func tapped(x0: float, x1: float, y0: float, y1: float, wall: float, foot: float, wires: Array) -> void:
+	const OUT: float = 15.0
+	k.mass(Vector3(x0, y0, wall), Vector3(x1, y1, wall + OUT), {"sides": "lrtb", "tol": 4.0})
+	k.block(Vector3(x0, y0, wall), Vector3(x1, y1, wall + 3.0), Kit.M.PAINT, paint(BOLD * 0.5, 0.3))
+	for q in [[x0, y0, x1, y0 + 3.0], [x0, y1 - 3.0, x1, y1], [x0, y0, x0 + 3.0, y1], [x1 - 3.0, y0, x1, y1]]:
+		k.block(Vector3(float(q[0]), float(q[1]), wall), Vector3(float(q[2]), float(q[3]), wall + OUT), Kit.M.PAINT, paint(CASE * 1.15, 0.5))
+	for j in 2:      # 단자대. 검은 토막 위에 밝은 단자가 늘어서 있다
+		var y: float = lerpf(y0, y1, 0.24 + 0.34 * float(j))
+		k.block(Vector3(x0 + 8.0, y, wall + 2.0), Vector3(x1 - 8.0 - 12.0 * float(j), y + 9.0, wall + 9.0), Kit.M.PLAIN, {"tint": BOLD * 1.9, "r": 0.5, "takes": false})
+		var x: float = x0 + 12.0
+		while x < x1 - 14.0 - 12.0 * float(j):
+			k.block(Vector3(x - 1.4, y + 2.0, wall + 8.0), Vector3(x + 1.4, y + 7.0, wall + 10.4), Kit.M.PLAIN, {"tint": ZINC * 1.5, "r": 0.3, "takes": false})
+			x += 6.4
+	k.close()
+	k.card(wall + 12.0)
+	for i in wires.size():
+		var x: float = wires[i]
+		k.bar(Kit.S.CYL, Vector3(x, lerpf(y0, y1, 0.62), wall + 11.0), Vector3(x, foot - 1.6, wall + 11.0), 2.1, 2.1, Kit.M.RUBBER, {"tint": Color(0.030, 0.030, 0.030), "r": 0.4})
+	k.uncard()
 
 # ── 지선 ───────────────────────────────────────────────────
 
