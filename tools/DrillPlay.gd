@@ -254,6 +254,8 @@ func _think(knows: bool) -> void:
 		_subway(p, b, d as DrillSubway, knows)
 	elif d is DrillDock:
 		_dock(p, b, d as DrillDock, knows)
+	elif d is DrillGrid:
+		_grid(p, b, d as DrillGrid, knows)
 
 # 방의 일이 끝났다. 출구로 걸어간다.
 func _leave(p: Player, _s: DrillStage) -> void:
@@ -352,6 +354,29 @@ func _dock(p: Player, b: DrillBoss, d: DrillDock, knows: bool) -> void:
 	var soon: float = b.global_position.x + b.velocity.x * 0.22 - DrillDock.GATE
 	_press("attack", b.act == DrillBoss.Act.HELD or (d.gate.up() and absf(soon) < DrillDock.CLEAR - 24.0 and p.facing == int(-side)))
 
+# 성한 전극 사이에 서서 쏘아 보스를 부르고, 고리가 잠기면 비킨다.
+func _grid(p: Player, b: DrillBoss, d: DrillGrid, knows: bool) -> void:
+	var x: float = p.global_position.x
+	if _dodge(p, b):
+		_press("attack", false)
+		return
+	if not knows:
+		_fire(p, b)
+		return
+	var goal: float = x
+	var far: float = 9999.0
+	for q in d.poles:
+		if not q.spent and absf(q.position.x - x) < far:
+			far = absf(q.position.x - x)
+			goal = q.position.x
+	if b.act in [DrillBoss.Act.HELD, DrillBoss.Act.STUCK] or far < 40.0:
+		var way: int = 1 if b.global_position.x > x else -1
+		_walk(way if p.facing != way else 0)
+		_press("attack", p.facing == way)
+		return
+	_press("attack", false)
+	_walk(1 if goal > x else -1)
+
 func _climb(p: Player, b: DrillBoss) -> void:
 	_press("attack", false)
 	if p.global_position.y < 300.0:
@@ -372,6 +397,8 @@ func _rules() -> void:
 		await _rules_subway()
 	if only in ["", "1"]:
 		await _rules_dock()
+	if only in ["", "2"]:
+		await _rules_grid()
 	print("[DRILL] DONE" if _bad == 0 else "[DRILL] FAIL %d" % _bad)
 	get_tree().quit(1 if _bad > 0 else 0)
 
@@ -541,6 +568,75 @@ func _rules_dock() -> void:
 	await _until(func() -> bool: return DrillRun.want == "again", 14.0)
 	await _boot()
 	_expect("쓰러지면 이 방을 다시 연다", DrillRun.at == 1 and GameState.player_hp == DrillRun.HEARTS and _boss().hp == DrillRun.TOUGH - DrillRun.CELL)
+
+func _open_grid(at: Vector2) -> DrillGrid:
+	await _boot(2)
+	var d := _d() as DrillGrid
+	await _until(func() -> bool: return _boss().act == DrillBoss.Act.STUCK, 6.0)
+	_p().invuln = 99.0
+	_put(at)
+	await _tick()
+	return d
+
+func _rules_grid() -> void:
+	var d: DrillGrid = await _open_grid(Vector2(1440.0, 600.0))
+	_expect("처음에는 불이 켜져 있고 총은 똑바로 나간다", not LightsOut.on and d._aim == null)
+	await _until(func() -> bool: return _boss().act == DrillBoss.Act.LOCK, 6.0)
+	await _tick()
+	await _tick()
+	_expect("보스가 첫 자리를 겨누면 VEIL 이 불을 끈다", LightsOut.on and _boss().blind and d._aim != null)
+	# 등불
+	await _until(func() -> bool: return _boss().act == DrillBoss.Act.COME, 6.0)
+	d = await _dark_grid(Vector2(1160.0, 600.0), Vector2(2000.0, 380.0))
+	var had: int = _boss().hp
+	await _wait(0.8)
+	_expect("등불에 걸리지 않으면 고리가 뜨지 않는다", _boss().act == DrillBoss.Act.COME and _boss().lamp > 0.9)
+	_boss().take_damage(2)
+	_boss().take_damage(2)
+	_expect("아무것도 모르는 보스에게는 첫 발이 네 배로 박힌다", _boss().hp == had - 10, "%d" % (_boss().hp - had))
+	await _wait(0.4)
+	_expect("쏘면 그 자리로 곧장 온다", _boss().velocity.x < -400.0, "%d" % int(_boss().velocity.x))
+	var seen: bool = await _until(func() -> bool: return _boss().act == DrillBoss.Act.TRACK, 5.0)
+	_expect("발판 밑에 있어도 등불에 걸리면 고리가 뜬다", seen and absf(_boss().global_position.x - _p().global_position.x) < 130.0)
+	# 전극
+	d = await _dark_grid(Vector2(1440.0, 600.0), Vector2(1700.0, 380.0))
+	had = _boss().hp
+	var hit: bool = await _until(func() -> bool: return d.hits == 1, 8.0)
+	_expect("전극 사이에 내려앉으면 감전된다", hit and _boss().hp == had - DrillRun.CELL and _boss().act == DrillBoss.Act.HELD and d.poles[0].spent, "체력 %d, %d번 부서짐" % [_boss().hp, _boss().broken()])
+	await _until(func() -> bool: return _boss().act == DrillBoss.Act.STUCK, 9.0)
+	_expect("한 번 탄 전극은 다시 타지 않는다", d.hits == 1 and _boss().act == DrillBoss.Act.STUCK)
+	_put(Vector2(1980.0, 600.0))
+	await _until(func() -> bool: return d.hits == 2, 9.0)
+	_expect("다른 쌍은 아직 쓸 수 있다", d.hits == 2 and _boss().broken() == 4, "%d번 부서짐" % _boss().broken())
+	await _until(func() -> bool: return d._goal.monitoring, 6.0)
+	_expect("둘 다 타면 보스가 달아나고 문이 열린다", d._goal.monitoring and _boss().act in [DrillBoss.Act.FLEE, DrillBoss.Act.GONE])
+	await _until(func() -> bool:
+		_leave(_p(), d)
+		_ease_hands()
+		return DrillRun.want != "", 9.0)
+	_expect("출구에 닿으면 방이 끝난다", DrillRun.want in ["next", "end"], DrillRun.want)
+	d = await _open_grid(Vector2(1300.0, 600.0))
+	while not d.done and _boss().hp > 0:
+		_boss().take_damage(2)
+	_expect("총으로만도 고리 둘이 떨어지고 문이 열린다", _boss().broken() == 4 and await _until(func() -> bool: return d._goal.monitoring, 4.0))
+	d = await _open_grid(Vector2(1300.0, 600.0))
+	_p().invuln = 0.0
+	GameState.player_hp = 1
+	await _until(func() -> bool: return DrillRun.want == "again", 16.0)
+	await _boot()
+	await _until(func() -> bool: return LightsOut.on, 2.0)
+	_expect("쓰러지면 이 방을 다시 열고, 이번에는 곧바로 불이 꺼진다", DrillRun.at == 2 and LightsOut.on and GameState.player_hp == DrillRun.HEARTS)
+
+# 불이 꺼진 뒤에 요원과 보스를 원하는 자리에 세운다.
+func _dark_grid(at: Vector2, boss_at: Vector2) -> DrillGrid:
+	var d: DrillGrid = await _open_grid(at)
+	_boss().act = DrillBoss.Act.WAIT
+	d._go_dark()
+	await _wait(DrillGrid.WAKE + 0.1)
+	_boss().global_position = boss_at
+	_boss()._come_again()
+	await _tick()
+	return d
 
 # ─── 장면 ───
 

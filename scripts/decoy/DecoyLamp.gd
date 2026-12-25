@@ -7,7 +7,9 @@ extends MeshInstance2D
 const LOOK: Shader = preload("res://assets/shaders/night_beam.gdshader")
 const TOP: float = 13.0              # 등의 반너비. 빛은 여기서부터 벌어진다. baked.gdshader 의 등과 같은 값이다
 
-var boss: DecoyBoss = null
+const BELLY: float = 36.0            # 등불이 달린 자리(몸 가운데에서 아래로)
+
+var boss: BossSentinel = null        # lamp(밝기), lamp_floor(닿는 바닥), lamp_half(그 바닥에서의 반너비), shown_at() 을 가진 보스
 var _mat: ShaderMaterial = null
 var _at: Vector2 = Vector2.ZERO
 var _foot: float = 0.0
@@ -30,14 +32,14 @@ func pool() -> Vector4:
 	return Vector4(_at.x, _at.y, _wide, _foot)
 
 func _process(_delta: float) -> void:
-	var k: float = boss.lamp if is_instance_valid(boss) and not boss.dead else 0.0
+	var k: float = float(boss.get("lamp")) if is_instance_valid(boss) and not boss.dead else 0.0
 	visible = k > 0.0
 	modulate.a = k
 	if not visible:
 		return
-	_at = boss.shown_at() + Vector2(0.0, DecoyBoss.BELLY)
-	_foot = boss.lamp_floor
-	_wide = boss.lamp_half
+	_at = (boss.call("shown_at") as Vector2) + Vector2(0.0, BELLY)
+	_foot = float(boss.get("lamp_floor"))
+	_wide = float(boss.get("lamp_half"))
 	global_position = _at
 	var tall: float = maxf(_foot - _at.y, 8.0)
 	var slope: float = (_wide - TOP) / tall

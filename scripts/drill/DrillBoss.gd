@@ -34,6 +34,11 @@ const LOW: float = BODY.y * 0.5 + 32.0   # 발판 밑에서는 이 높이까지 
 const FLY: float = 820.0
 const CHASE: float = 8.0                 # 고리가 요원의 발을 따라붙는 빠르기. 달리는 요원에게는 한 걸음쯤 처진다
 const OPEN_MUL: int = 3
+const SNEAK_MUL: int = 4                 # 불이 꺼진 방에서 아무것도 모르고 있을 때 맞은 첫 발
+const PROWL: float = 215.0               # 등불을 비추며 요원 쪽으로 훑어 오는 빠르기. 달리는 요원보다 조금 느리다
+const RUSH: float = 560.0                # 총소리가 난 자리로 가는 빠르기
+const HOVER: float = 214.0               # 그때 바닥에서 떠 있는 높이
+const STOOP: float = 130.0               # 요원이 발판 밑에 있으면 이 높이까지 낮춰서 발판 밑을 비춘다
 
 var stage: DrillStage = null
 var rig: DrillRig = null
@@ -46,6 +51,11 @@ var _span: float = 1.0
 var _ring: DrillRing = null
 var _struck: bool = false                # 이번에 떨어지는 몸에 이미 맞았는가
 var _pads: Array[Vector3] = []           # 방의 발판. 왼쪽 끝, 오른쪽 끝, 윗면
+var blind: bool = false                  # 불이 꺼졌다. 배에 켠 등불이 닿는 곳만 본다
+var heard: Vector2 = Vector2.INF         # 총소리가 난 자리
+var lamp: float = 0.0                    # 등불의 밝기(0~1). 그림은 DecoyLamp 가 이 값들을 읽어 그린다
+var lamp_floor: float = 0.0
+var lamp_half: float = 60.0
 var _spit: float = 0.0
 var _was: Vector2 = Vector2.INF          # 지난 물리 프레임의 자리
 
@@ -82,6 +92,7 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 	act_t -= delta
+	_shine(delta)
 	stall_t = maxf(act_t, 0.05) if act == Act.HELD else 0.0
 	match act:
 		Act.DROP:
@@ -115,6 +126,12 @@ func _physics_process(delta: float) -> void:
 
 func _come(p: Player, delta: float) -> void:
 	_sweep_state = 0
+	if blind:
+		if spots(p) and not GameState.is_dead():
+			_aim_at(p)
+		else:
+			_seek(p, delta)
+		return
 	var hole: Vector2 = stage.peek_at(p)
 	if hole != Vector2.INF:
 		_fly(hole, FLY, delta)
@@ -130,9 +147,39 @@ func _come(p: Player, delta: float) -> void:
 	_fly(goal, FLY, delta)
 	var gap: Vector2 = (goal - global_position).abs()
 	if act_t <= 0.0 and gap.x < 90.0 and gap.y < 70.0 and not stage.high() and not GameState.is_dead():
-		act = Act.TRACK
-		act_t = TRACK_T
-		_draw_ring(p)
+		_aim_at(p)
+
+# 요원을 겨눈다. 붉은 고리가 요원의 발밑에 뜬다.
+func _aim_at(p: Player) -> void:
+	act = Act.TRACK
+	act_t = TRACK_T
+	heard = Vector2.INF
+	_draw_ring(p)
+
+# ─── 불이 꺼진 방 ───
+
+# 요원을 못 찾았다. 등불로 바닥을 비추며 요원 쪽으로 훑어 오고, 총소리가 나면 그 자리로 곧장 간다.
+func _seek(p: Player, delta: float) -> void:
+	var to: Vector2 = heard if heard != Vector2.INF else p.global_position
+	var down: float = floor_under(to)
+	var roofed: bool = floor_under(Vector2(to.x, down - HOVER)) < down - 20.0
+	_fly(Vector2(to.x, down - (STOOP if roofed else HOVER)), RUSH if heard != Vector2.INF else PROWL, delta)
+	if heard != Vector2.INF and absf(heard.x - global_position.x) < 26.0:
+		heard = Vector2.INF
+
+# 요원이 등불 속에 있는가.
+func spots(p: Player) -> bool:
+	var top: float = global_position.y + DecoyLamp.BELLY
+	var at: Vector2 = p.global_position
+	if lamp < 0.7 or at.y < top or at.y > lamp_floor + 6.0:
+		return false
+	return absf(at.x - global_position.x) <= lerpf(13.0, lamp_half, (at.y - top) / maxf(lamp_floor - top, 1.0)) + 6.0
+
+func _shine(delta: float) -> void:
+	var on: bool = blind and act in [Act.COME, Act.TRACK]
+	lamp = move_toward(lamp, 1.0 if on else 0.0, delta / (0.22 if on else 0.06))
+	lamp_floor = floor_under(global_position + Vector2(0.0, DecoyLamp.BELLY))
+	lamp_half = clampf((lamp_floor - global_position.y - DecoyLamp.BELLY) * 0.46, 56.0, 110.0)
 
 func _come_again() -> void:
 	act = Act.COME
@@ -314,11 +361,16 @@ func take_damage(amount: int, _from_dir: int = 0) -> void:
 	if dead or stage.falling or act == Act.GONE:
 		return
 	var open: bool = act == Act.HELD
+	var sneak: bool = blind and act == Act.COME and heard == Vector2.INF
+	if blind:
+		heard = stage.host.player.global_position
 	SfxPlayer.play_at("boss_hurt", global_position, 2.0 if open else 0.0, 1.22 if open else 1.0)
 	_flash_hit()
 	if open:
 		Fx.impact(get_parent(), global_position + Vector2(0.0, -14.0), Vector2.UP, Fx.Mat.METAL, Color(1.0, 0.82, 0.55), 2.2)
-	_wound(amount * (OPEN_MUL if open else 1))
+	elif sneak:
+		Fx.impact(get_parent(), global_position + Vector2(0.0, -10.0), Vector2.UP, Fx.Mat.METAL, Color(0.75, 0.92, 1.0), 1.7)
+	_wound(amount * (OPEN_MUL if open else (SNEAK_MUL if sneak else 1)))
 	if not open and not stage.done and hp <= stage.aim_hp:
 		stage.on_worn()
 

@@ -25,6 +25,7 @@ var _fight_t: float = -1.0               # 보스가 온 뒤로 흐른 시간. �
 var _bar: BossBar = null
 var _goal: Area2D = null
 var _door: DrillDoor = null
+var _ends: Array[StaticBody2D] = []      # 싸움터의 양 끝을 막은 벽
 var _quake: Vector3 = Vector3.ZERO       # 화면 흔들림. 크기, 남은 시간, 처음 시간
 var _slow: float = 1.0                   # 멈칫이 끝난 뒤에 돌아갈 빠르기
 var _later: Array = []
@@ -54,6 +55,10 @@ func peek_at(_p: Player) -> Vector2:
 # 보스가 바닥을 쳤다. 이 방의 장치에 걸렸으면 참을 준다.
 func on_slam(_at: Vector2, _hit: bool) -> bool:
 	return false
+
+# 출구가 열렸다.
+func opened() -> void:
+	pass
 
 # 장치에 걸려 있던 보스가 풀려날 때가 됐다.
 func on_free() -> void:
@@ -101,8 +106,7 @@ func place() -> bool:
 
 func open_room() -> bool:
 	live = self
-	_wall(span.x)
-	_wall(span.y + 30.0)
+	_ends = [_wall(span.x), _wall(span.y + 30.0)]
 	_shut_exit()
 	host.terrain._hide_hint_shown = true          # 대피 칸에 숨는 법은 시작 카드의 단추 안내에 적혀 있다
 	var marks: Array = []
@@ -136,7 +140,7 @@ func _exit_tree() -> void:
 		BgmPlayer.set_extra_attenuation_db(0.0)
 
 # 요원이 싸움터 밖으로 나가지 못하게 막는 벽(가로 60). 그림은 방마다 놓는다.
-func _wall(x: float) -> void:
+func _wall(x: float) -> StaticBody2D:
 	var body := StaticBody2D.new()
 	body.collision_layer = 1
 	var col := CollisionShape2D.new()
@@ -146,6 +150,7 @@ func _wall(x: float) -> void:
 	body.add_child(col)
 	body.position = Vector2(x, host.GROUND_Y - 1200.0)
 	host.add_child(body)
+	return body
 
 # 싸움터의 왼쪽 끝을 막는 빛 차단막. 훈련장의 것이라 요원만 막는다.
 func barrier(tall: float) -> void:
@@ -198,6 +203,7 @@ func clear_room(after: float) -> void:
 		_door.lift()
 	if _goal != null:
 		_goal.monitoring = true
+	opened()
 
 # 출구에 닿았다. 본편의 방 옮기기(StageClear._begin_segment_transition)와 같은 차례로 떠난다.
 func finish() -> bool:
