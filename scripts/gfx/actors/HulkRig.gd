@@ -243,7 +243,7 @@ func _stance() -> String:
 	if b("self_destruct_active"):
 		return "clutch"
 	if f("intro_hold") > 0.0:
-		return "sleep"
+		return str(["sleep", "hover", "roar", "hover"][clampi(int(f("waking")), 0, 3)])
 	if f("_purge_t") > 0.0:
 		return "vent"
 	if f("phase_freeze_t") > 0.0:
@@ -387,7 +387,8 @@ func _feel(dt: float, tier: int) -> void:
 	_fire = ease_to(_fire, fire, 5.0, dt) if dt > 0.0 else fire
 	_tuck = ease_to(_tuck, 1.0 if _act in ["ram", "guard", "clutch"] else (0.5 if _act == "coil" else 0.0), 14.0, dt)
 	_jet = ease_to(_jet, 1.0 if _act in ["ram", "dive"] else (0.30 if _act == "coil" else 0.0), 14.0, dt)
-	_pod = ease_to(_pod, 1.0 if f("missile_telegraph_t") > 0.0 or _act == "coil" else 0.0, 16.0, dt)
+	var shown: bool = b("intro_hold") and int(f("waking")) == 3      # 등장 장면에서 VEIL 이 어깨의 등을 설명하는 동안
+	_pod = ease_to(_pod, 1.0 if f("missile_telegraph_t") > 0.0 or _act == "coil" or shown else 0.0, 16.0, dt)
 	_bay = ease_to(_bay, 1.0 if f("bomb_telegraph_t") > 0.0 else 0.0, 16.0, dt)
 	_jolt = maxf(0.0, _jolt - dt * 4.0)
 	mat.set_shader_parameter("struck", hurt * hurt * 0.8)
@@ -486,8 +487,8 @@ func _paint_front(ci: Node2D) -> void:
 	if _pod > 0.03:
 		for n in [_near[4], _far[4]]:
 			ci.draw_set_transform((n as Node2D).position + Vector2(-31.0, -10.0), 0.0, Vector2.ONE)
-			Fx.shape(ci, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(34.0, 34.0) * _pod, Color(ALARM.r, ALARM.g, ALARM.b, 0.60 * _pod))
-			Fx.shape(ci, FxRecipes.K_CORE, Vector2.ZERO, Vector2(8.0, 10.0) * _pod, Color(1.0, 0.72, 0.50, 0.95 * _pod))
+			Fx.shape(ci, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(40.0, 40.0) * _pod, Color(ALARM.r, ALARM.g, ALARM.b, 0.85 * _pod))
+			Fx.shape(ci, FxRecipes.K_CORE, Vector2.ZERO, Vector2(7.0, 9.0) * _pod, Color(1.0, 0.34, 0.24, 0.95 * _pod))
 	if _bay > 0.03:
 		ci.draw_set_transform(_skirt.position + Vector2(0.0, 38.0), 0.0, Vector2.ONE)
 		Fx.shape(ci, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(52.0, 30.0) * _bay, Color(ALARM.r, ALARM.g, ALARM.b, 0.75 * _bay))
