@@ -5,6 +5,7 @@
     python tools/qa.py --shots <기준 폴더>      전 맵과 UI 를 다시 찍어 기준과 픽셀 비교(리팩토링 = 다름 0)
     python tools/qa.py --trace <기준 폴더>      봇 플레이 궤적을 다시 떠서 기준과 비교(동작 보존 = 다름 0)
     python tools/qa.py --bosses                 보스 감사 2종까지(SentinelAudit, RivalAudit)
+    python tools/qa.py --all                    위의 것에 더해, 어두운 방의 길과 시험판을 끝까지 해 보는 검사까지. 웹에 올리기 전에 돌린다
     python tools/qa.py --only bosses            보스 감사만. 회피 봇의 판을 출발을 달리해 여덟 번씩 동시에 돌리고 모아서 판정한다
                                                 (--only rival, --only sentinel 이면 한쪽만)
     python tools/qa.py --logs <폴더>            Godot 이 찍은 글을 검사마다 파일로 남긴다(통과한 검사의 측정값까지 볼 때)
@@ -39,6 +40,8 @@ BROKEN = ("SCRIPT ERROR", "SHADER ERROR", "shader_compiler.cpp")      # 한 줄�
 # 보스 감사: 보스, 빌드, 한 번만 돌리는 항목, 여러 판을 모으는 항목
 BOSSES = [("sentinel", "standard", "A,C,D,E", "B"), ("sentinel", "base", "A", "B"),
           ("rival", "standard", "A,I", "B,C,D,E,F"), ("rival", "base", "A", "B,C,D,E,F")]
+# 봇이 방 하나나 싸움 하나를 끝까지 해 보는 검사. 저마다 여러 판을 동시에 띄우므로 하나씩 차례로 돌린다.
+PLAYS = ["night_play", "drill_play", "decoy_play", "cut_play", "final_play"]
 BOSS_STARTS = int(os.environ.get("AUDIT_STARTS")
                   or re.search(r"const STARTS: int = (\d+)", (ROOT / "tools/AuditRuns.gd").read_text(encoding="utf-8"))[1])
 
@@ -76,10 +79,11 @@ def py_job(name: str, cmd: list[str]) -> tuple[str, bool, str, float]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--only", default="", help="lint,load,boot,inv,trap,jump,enemy,first,camp,mash,rule,bosses,rival,sentinel")
+    ap.add_argument("--only", default="", help="lint,load,boot,inv,trap,jump,enemy,first,camp,mash,rule,play,bosses,rival,sentinel")
     ap.add_argument("--shots", default="")
     ap.add_argument("--trace", default="")
     ap.add_argument("--bosses", action="store_true")
+    ap.add_argument("--all", action="store_true")
     ap.add_argument("--logs", default="")
     ap.add_argument("--jobs", type=int, default=10)
     args = ap.parse_args()
@@ -159,10 +163,12 @@ def main() -> int:
             if want("rule"):
                 for r in RULES:
                     fs.append(ex.submit(godot_job, f"rule:{r}", "tools/rule_smoke.tscn", {"SMOKE_ONLY": r}, tmp, 120))
-            gs += [ex2.submit(boss, *b) for b in BOSSES if args.bosses or {"bosses", b[0]} & only]
+            gs += [ex2.submit(boss, *b) for b in BOSSES if args.bosses or args.all or {"bosses", b[0]} & only]
             res = [f.result() for f in fs]
             for g in gs:
                 res += g.result()
+        if args.all or "play" in only:
+            res += [py_job(p, [f"tools/{p}.py", "check"]) for p in PLAYS]
     bad = [r for r in res if not r[1]]
     for name, ok, detail, sec in res:
         print(f"[qa] {'PASS' if ok else 'FAIL'} {name} {sec:.0f}s" + (f"\n      {detail}" if detail else ""))
