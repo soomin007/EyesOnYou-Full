@@ -7,7 +7,7 @@ extends Node
 #              lazy   접속함은 쏘지 않고 앞으로만 간다. 끊지 않아도 막히지 않는지 본다
 #              lost   선로에서 신호기를 모르고 지나쳐 문까지 걸어갔다가 돌아온다. 문이 막아 주는지, 돌아올 길이 있는지 본다
 #              cards  첫 화면(Main)에서 시작 카드와 끝 카드를 지나가 본다. EOY_TRY=cut 과 함께 준다
-#              rules  VEIL 의 접속함이 첫 발에 반응하고 도로 닫히는지 본다
+#              rules  VEIL 의 접속함이 첫 발에 반응하고 도로 닫히는지, 첫 방의 안내가 차례대로 나오는지 본다
 #   CUT_ROOM   이 자리부터 한다(0 환승홀, 1 선로, 2 열차에 올라탄 자리). CUT_ONLY 가 1 이면 그 자리만 한다
 #   CUT_SEED   봇이 망설이는 정도를 바꾸는 씨앗
 #   CUT_OUT    그림을 둘 폴더. 비우면 그림 없이 돈다
@@ -23,7 +23,7 @@ var _frame: int = 0
 var _out: String = OS.get_environment("CUT_OUT")
 var _film: PackedStringArray = OS.get_environment("CUT_FILM").split(",", false)
 var _flash: Node = null                   # FLASH_WATCH=1 이면 그림을 찍을 때 한두 장만 다르게 나오는 장면을 찾는다(tools/FlashWatch.gd)
-var _pick: String = OS.get_environment("CUT_PICK")      # 하역장에서 할 일. "cut" 이면 VEIL 의 회선을 끊는다
+var _pick: String = OS.get_environment("CUT_PICK")      # 하역장에서 할 일. "cut" 이면 VEIL 의 회선을 끊고, "stay" 면 문 너머에 멈춰 서서 말을 다 듣고 나간다
 var _talk: bool = OS.get_environment("CUT_TALK") == "1"
 var _lost: bool = false
 var _leap_t: float = -9.0
@@ -492,6 +492,9 @@ func _yard(p: Player, l: CutLine, lazy: bool) -> void:
 	if shot:
 		_walk(0)
 		return
+	if _pick == "stay" and p.global_position.x > CutLine.GATE + 170.0 and (not l.told().has("ghost") or l.saying("ghost")):
+		_walk(0)
+		return
 	_walk(1 if l.gate.open_k >= 1.0 or p.global_position.x < CutLine.GATE - 90.0 else 0)
 
 # ─── 카드 ───
@@ -526,10 +529,13 @@ func _secs(t: float) -> void:
 # VEIL 의 접속함. 쏘며 달려오다가 모르고 맞힌 사람이 멈출 수 있어야 하고, 끊기로 한 사람은 끊을 수 있어야 한다.
 func _rules() -> void:
 	await _boot(3)
-	await _secs(0.5)
 	var l: CutLine = _line()
 	var b: CutBox = l.relay.box
-	_expect("하역장에 들어서면 VEIL 이 접속함 이야기를 한다", l.told().has("relay"))
+	for i in 120:
+		if l.saying("relay"):
+			break
+		await _secs(0.02)
+	_expect("하역장에 들어서면 VEIL 이 접속함 이야기를 한다", l.saying("relay") and l.view_x().y > CutLine.RELAY.x)
 	b.take_damage(1, 1)
 	await _secs(0.42)
 	b.take_damage(1, 1)
@@ -544,6 +550,29 @@ func _rules() -> void:
 		b.take_damage(1, 1)
 		await _secs(CutRelay.PAUSE + 0.1)
 	_expect("이어서 쏘면 세 발에 끊긴다", b.done and CutRun.kept == 2)
+	await _boot(0)
+	var h: CutHall = _s() as CutHall
+	await _secs(0.2)
+	_expect("환승홀에 들어서면 무엇을 쏘면 되는지부터 말한다", h.saying("start"))
+	_p().clear_protect = true
+	_p().global_position = Vector2(700.0, 419.0)      # 아랫길에 서서 끊지 못하는 사람
+	for i in 600:
+		if h.saying("roof"):
+			break
+		await _secs(0.02)
+	_expect("아랫길에 머물면 지붕에서 쏘라고 알려 준다", h.saying("roof") and not h.guns[0].box.done)
+	_p().global_position = Vector2(1440.0, CutHall.ROOF - 1.0)      # 방패병을 앞에 둔 채 둘째 포탑부터 끊은 사람
+	await _secs(0.6)
+	_expect("방패병을 겨누기 전에는 방패병 이야기를 하지 않는다", not h.told().has("shield"))
+	for i in CutBox.NEED:
+		h.guns[1].box.take_damage(1, 1)
+		await _secs(0.1)
+	for i in 300:
+		if h.saying("shield"):
+			break
+		await _secs(0.02)
+	var e: Enemy = h.guns[1].foe()
+	_expect("이어받은 포탑이 방패병의 등을 겨눌 때 그 이야기를 한다", h.saying("shield") and e != null and e.enemy_type == Enemy.EnemyType.SHIELD and e.on_screen())
 	print("[CUT] DONE" if _bad == 0 else "[CUT] FAIL %d" % _bad)
 	get_tree().quit(1 if _bad > 0 else 0)
 

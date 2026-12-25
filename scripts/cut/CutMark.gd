@@ -2,9 +2,9 @@ class_name CutMark
 extends Node2D
 
 # VEIL 이 아직 끊지 않은 접속함에 그려 주는 표시. 네 모서리의 꺾쇠와, 남은 발 수만큼의 짧은 줄이다.
-# 요원이 쏘아 맞힐 만한 거리에 들어와야 뜬다. 화면 밖의 것을 미리 알려 주지 않는다.
-# VEIL 의 회선이 지나는 하늘빛 접속함에는 꺾쇠를 그리지 않는다. 꺾쇠는 쏘아 달라는 표시인데, 그것은 요원이 정할 일이다. 쏘아도 된다고
-# 말한 다음에 남은 발 수만 보여 준다.
+# 요원이 쏘아 맞힐 만한 거리에 들어와야 뜬다. 화면 밖의 것을 미리 알려 주지 않는다. VEIL 이 말로 가리키는 동안에는 멀리 있어도 뜬다.
+# VEIL 의 회선이 지나는 하늘빛 접속함에는 꺾쇠를 그리지 않는다. 꺾쇠는 쏘아 달라는 표시인데, 그것은 요원이 정할 일이다. 요원이 쏘기
+# 시작한 다음에만 남은 발 수를 보여 준다.
 
 const NEAR: float = 760.0
 
@@ -22,8 +22,8 @@ func _process(delta: float) -> void:
 		if not is_instance_valid(b):
 			continue
 		var id: int = b.get_instance_id()
-		var on: bool = not b.done and p != null and b.global_position.distance_to(p.global_position) < NEAR \
-			and (b.tint != CutCable.CYAN or stage.told().has("relay"))
+		var on: bool = not b.done and p != null and (b.global_position.distance_to(p.global_position) < NEAR or stage.points_at(b)) \
+			and (b.tint != CutCable.CYAN or b.left < CutBox.NEED)
 		_k[id] = move_toward(float(_k.get(id, 0.0)), 1.0 if on else 0.0, delta * (5.0 if on else 9.0))
 	queue_redraw()
 

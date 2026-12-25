@@ -12,6 +12,8 @@ var _t: float = 0.0
 var _next: Array = []                    # 앞의 말이 사라지면 꺼낼 말 [누구, 글, 초, 급한가, 기다릴 시간]
 var _later: Array = []                   # 말하는 중에 생긴 말 [이름, 누구, 글, 초, 버릴 때]
 var _hush: float = 0.0
+var _saying: String = ""                 # 지금 나오는 말의 이름
+var _other: float = 0.0                  # 옛 VEIL 이 말하고 있는 남은 시간. 그동안 VEIL 의 얼굴이 그쪽을 본다
 var _duck: float = 0.0                   # 음악을 낮춘 정도(dB)
 var _duck_to: float = 0.0
 
@@ -24,6 +26,10 @@ func told() -> Dictionary:
 # 쓰러진 다음에 방을 새로 연다.
 func reopen() -> void:
 	pass
+
+# 옛 VEIL 의 말이 들려오는 자리(월드). 모르면 INF 이고, 그때는 VEIL 의 얼굴이 화면 가운데를 본다.
+func rival_at() -> Vector2:
+	return Vector2.INF
 
 # ─── 화면 ───
 
@@ -134,25 +140,47 @@ func say(key: String, line: String, secs: float, urgent: bool = false, who: Stri
 		return
 	_next = [who, line, secs, urgent, 0.17 if _hush > 0.0 else 0.0]
 	_hush = secs + 0.6
+	_saying = key
+	_other = 0.0
 	host.subtitles.hush()
 
 func speaking() -> bool:
 	return _hush > 0.0
+
+# 이 말이 지금 나오고 있는가.
+func saying(key: String) -> bool:
+	return speaking() and _saying == key
 
 # 하던 말과 밀린 말을 모두 거둔다.
 func silence() -> void:
 	_next = []
 	_later.clear()
 	_hush = 0.0
+	_other = 0.0
 	host.subtitles.hush()
+
+# 이 말만 거둔다. 말이 가리키던 것을 지나쳤을 때 쓴다. 다른 말이 나오는 중이면 그 말은 그대로 둔다.
+func unsay(key: String) -> void:
+	_later = _later.filter(func(q: Array) -> bool: return str(q[0]) != key)
+	if saying(key):
+		_next = []
+		_hush = 0.17                         # 사라지는 동안에는 다음 말을 겹쳐 띄우지 않는다
+		_saying = ""
+		_other = 0.0
+		host.subtitles.hush()
 
 func _speak(delta: float) -> void:
 	_hush = maxf(0.0, _hush - delta)
+	if _other > 0.0:                         # 다른 목소리가 끼어들었다. 듣는 동안 VEIL 은 눈빛을 낮추고 그쪽을 본다
+		_other = maxf(0.0, _other - delta)
+		var from: Vector2 = rival_at()
+		VeilFace.listen(host.get_viewport().get_canvas_transform() * from if from.is_finite() else host.get_viewport().get_visible_rect().size * Vector2(0.5, 0.4))
 	if not _next.is_empty():
 		_next[4] = float(_next[4]) - delta
 		if float(_next[4]) <= 0.0:
 			if str(_next[0]) == "rival":
 				host.subtitles._show_rival_subtitle(str(_next[1]), float(_next[2]))
+				_other = float(_next[2]) + 0.5
 			else:
 				host.subtitles._show_veil_subtitle(str(_next[1]), float(_next[2]), false, bool(_next[3]))
 			_next = []
