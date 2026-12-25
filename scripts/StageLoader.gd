@@ -16,7 +16,6 @@ const ORDER: Array = [
 	"scripts/maps/MapsHazard.gd",
 	"scripts/maps/MapsOutskirts.gd",
 	"scripts/maps/MapsSubway.gd",
-	"scripts/maps/MapsTrial.gd",
 	"scripts/maps/MapsWarehouse.gd",
 	"scripts/maps/MapsWater.gd",
 	"scripts/maps/MapsEscape.gd",
