@@ -34,7 +34,7 @@ func warn(k: float, _delta: float) -> void:
 	creep = clampf((k * lead - FLOW) / (lead - FLOW), 0.0, 1.0)
 
 func go() -> void:
-	SfxPlayer.play("lamp_break", 1.0, 0.7)
+	SfxPlayer.play("spike_hit", 5.0, 0.8, "arc_hit")
 	stage.quake(4.0, 0.2)
 
 func act(delta: float) -> void:
@@ -72,7 +72,7 @@ func grab() -> Vector2:
 	return Vector2(640.0 + 432.0 * float(side), FinalStage.LOW)
 
 func turn_on_hand(h: FinalHand) -> void:
-	SfxPlayer.play_at("power_cut", h.palm(), 2.0, 1.4, "drill_zap")
+	SfxPlayer.play_at("spike_hit", h.palm(), 6.0, 1.0, "arc_hit")
 
 func land(h: FinalHand) -> void:
 	_shock = 1.0
@@ -87,7 +87,7 @@ func fire_at(at: Vector2) -> bool:
 		return false
 	for i in 4:
 		Fx.electric_arc(stage.host, from + Vector2(0.0, -12.0 + 8.0 * float(i)), at + Vector2(-20.0 + 13.0 * float(i), 6.0 * float(i) - 9.0))
-	SfxPlayer.play_at("power_cut", at, 1.0, 1.5, "drill_zap")
+	SfxPlayer.play_at("spike_hit", at, 5.0, 1.0, "arc_hit")
 	return true
 
 func _process(_delta: float) -> void:

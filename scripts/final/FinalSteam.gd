@@ -75,8 +75,11 @@ func column(i: int) -> Rect2:
 	var top: float = roof(i)
 	return Rect2(VENTS[i] - HALF + 9.0, top, (HALF - 9.0) * 2.0, FinalStage.FLOOR - top)
 
-func _burst(which: Array) -> void:
-	SfxPlayer.play("beam_near", -3.0, 0.8)
+func _burst(which: Array, ours: bool = false) -> void:
+	if ours:
+		SfxPlayer.play("spike_hit", 4.0, 0.8, "steam_hit")
+	else:
+		SfxPlayer.play("hatch_open", 8.0, 1.2, "boss_steam")
 	for v: int in which:
 		Fx.steam_puff(stage.host, Vector2(VENTS[v], FinalStage.FLOOR - 6.0), Vector2.UP, 2.0)
 
@@ -106,7 +109,7 @@ func grab() -> Vector2:
 	return Vector2(640.0 + 530.0 * float(side), FinalStage.FLOOR)
 
 func turn_on_hand(_h: FinalHand) -> void:
-	SfxPlayer.play("beam_near", 0.0, 0.7)
+	SfxPlayer.play("spike_hit", 4.0, 0.8, "steam_hit")
 
 func land(h: FinalHand) -> void:
 	var at: Vector2 = h.palm()
@@ -117,7 +120,7 @@ func fire_at(at: Vector2) -> bool:
 	for i in 5:
 		if absf(VENTS[i] - at.x) < 96.0 and at.y > FinalStage.FLOOR - TALL - 70.0 and not _own.has(i):
 			_own[i] = 0.55
-			_burst([i])
+			_burst([i], true)
 			return true
 	return false
 

@@ -8,12 +8,14 @@ const HOLD: float = 1.9                  # 진짜인 척하는 시간
 const TIE: float = 0.55                  # 실이 내려와 묶이는 시간
 const STEP: float = 0.075                # 글자와 글자 사이
 const UP: float = 0.5
+const PLUCK: Array[float] = [0.500, 0.530, 0.667, 0.749, 0.891, 1.0, 1.059, 1.335, 1.498, 1.782]      # 글자마다 뜯는 소리의 높이
 
 var _black: ColorRect = null
 var _letters: Array[Label] = []
 var _seats: Array[Vector2] = []
 var _rules: Array[ColorRect] = []
 var _t: float = -1.0                     # 실이 내려오기 시작한 뒤로 흐른 시간
+var _rung: int = 0                       # 지금까지 뜯은 글자의 수
 var _art: Control = null
 
 func _init() -> void:
@@ -36,7 +38,6 @@ func play(s: FinalStage) -> bool:
 	if not await s.rest(0.9 + HOLD):
 		return false
 	_t = 0.0
-	SfxPlayer.play("drop_platform_descend", -2.0, 1.6)
 	if not await s.rest(TIE + STEP * float(_letters.size()) + UP):
 		return false
 	_black.create_tween().tween_property(_black, "color:a", 0.0, 0.7)
@@ -83,6 +84,9 @@ func _set_type(s: FinalStage) -> void:
 func _process(delta: float) -> void:
 	if _t < 0.0:
 		return
+	while _rung < _letters.size() and _t + delta >= TIE + STEP * float(_rung):      # 실이 글자를 채는 순간마다
+		SfxPlayer.play("letter_pluck", 0.0, PLUCK[_rung % PLUCK.size()])
+		_rung += 1
 	_t += delta
 	for i in _letters.size():
 		var u: float = clampf((_t - TIE - STEP * float(i)) / UP, 0.0, 1.0)

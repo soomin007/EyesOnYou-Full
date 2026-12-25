@@ -89,7 +89,7 @@ func bitten(h: FinalHand, w: FinalWork) -> void:
 	var at: Vector2 = h.palm()
 	Fx.explosion(stage.host, at, 84.0, Color(0.75, 0.95, 1.0))
 	Fx.shards(stage.host, at, Color(0.90, 0.90, 0.94), 1.7, FinalStage.FLOOR - at.y)
-	SfxPlayer.play_at("cover_break1", at, 2.0, 0.8, "boss_break")
+	SfxPlayer.play_at("hand_break", at, 0.0, 1.0, "boss_break")
 	stage.quake(12.0, 0.4)
 	stage.freeze(0.07, 0.4, 0.22)
 	hurt(BITE, at, true)

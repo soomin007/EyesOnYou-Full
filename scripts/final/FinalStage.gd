@@ -290,7 +290,7 @@ func on_cut(w: FinalWork) -> void:
 	w.hand.recoil()
 	var at: Vector2 = w.knot.global_position
 	boss.head.glance(at, 1.1)
-	SfxPlayer.play_at("skill_active_use", at, 2.0, 1.3)
+	SfxPlayer.play_at("thread_cut", at)
 	Fx.shockwave(host, at, 60.0, FinalWork.CYAN)
 	quake(5.0, 0.18)
 	freeze(0.05)
@@ -356,7 +356,7 @@ func _crack() -> void:
 	var at: Vector2 = boss.head.global_position
 	Fx.explosion(host, at, 120.0, Color(0.85, 0.75, 1.0))
 	Fx.shards(host, at, Color(0.94, 0.93, 0.92), 2.2, FLOOR - at.y)
-	SfxPlayer.play("cover_break2", 2.0, 0.7)
+	SfxPlayer.play("mask_crack")
 	boss.hands[1].cover()                    # 금이 간 쪽을 손으로 가렸다가 내린다. 손이 내려가면 타는 눈이 드러난다
 	if not await rest(1.0):
 		return

@@ -236,6 +236,8 @@ func _look(delta: float) -> void:
 	var d: Vector2 = stage.feet() + Vector2(0.0, -28.0) - global_position
 	eye_a = rotate_toward(eye_a, d.angle(), TURN * delta)
 	if beam > 0.8 and sees():
+		if lit <= 0.0:
+			SfxPlayer.play_at("eye_gaze", global_position, 0.0, 1.0, "boss_windup")      # 눈길이 닿은 때부터 쏘기 직전까지 높아진다
 		lit += delta
 	else:
 		lit = maxf(0.0, lit - delta * 1.5)
@@ -321,7 +323,7 @@ func _mark() -> void:
 		act = Act.SWOOP
 		t = 0.0
 		_struck = false
-		SfxPlayer.play_at("boss_missile_launch", global_position, -5.0, 1.3, "boss_dash")
+		SfxPlayer.play_at("head_swoop", global_position, 0.0, 1.0, "boss_dash")
 
 func _swoop() -> void:
 	var u: float = clampf(t / _span, 0.0, 1.0)
@@ -353,6 +355,7 @@ func _plan_lines() -> void:
 	var y2: float = one.z - 192.0 if one.z > FinalStage.HIGH else one.z + 192.0
 	lines = [one, Vector3(0.0 if y2 > FinalStage.LOW else FinalStage.WALL, 1280.0 if y2 > FinalStage.LOW else 1280.0 - FinalStage.WALL, y2)]
 	_struck = false
+	SfxPlayer.play("thread_line", 0.0, 1.0, "boss_windup")
 
 func string_k() -> Vector2:
 	if lines.is_empty() or act != Act.STRING:
@@ -363,7 +366,7 @@ func _string() -> void:
 	_hover()
 	if t >= FinalHand.DIM_T and t < FinalHand.DIM_T + FinalHand.BURN_T:
 		if t - get_physics_process_delta_time() < FinalHand.DIM_T:
-			SfxPlayer.play("beam_near", -2.0, 1.6)
+			SfxPlayer.play("thread_burn")
 			stage.quake(3.0, 0.2)
 		var r: Rect2 = stage.frame()
 		for l in lines:

@@ -22,6 +22,7 @@ static func start(from: int = 0) -> void:
 	StageDecoy.on = true
 	StageDecoy.play = "res://scripts/final/FinalStage.gd"
 	StageDecoy.song = "confront"
+	SfxPlayer.bring("day_thread")            # 이 싸움에서만 나는 소리
 	told = {}
 	falls = 0
 	secs = 0.0
