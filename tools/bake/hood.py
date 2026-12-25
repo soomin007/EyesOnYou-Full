@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """최종 보스(버려진 옛 VEIL)의 두건과 거기서 뜯긴 천을 3D 로 지어 굽고 한 묶음으로 만든다.
 
-    python tools/bake/hood.py shoot [--worn 0,1,2] [--rag 0,1,2,3,4,5] [--only lamp,eye,ring] [--res 1] [--spp 1]     날것은 BAKE_RAW/hood 에
+    python tools/bake/hood.py shoot [--worn 0,1,2] [--rag 0,1,2,3,4] [--only lamp,eye,ring] [--res 1] [--spp 1]     날것은 BAKE_RAW/hood 에
     python tools/bake/hood.py view 그림.png [--worn 0,1,2] [--zoom 3] [--back 화면그림.png --at x,y]
     python tools/bake/hood.py rags 그림.png                    천 조각을 나란히 본다
     python tools/bake/hood.py pack
@@ -36,10 +36,10 @@ from title import EYE, EYE2, LAMP, SKY  # noqa: E402
 
 UNIT = 10.0 / 3.0                # 장면의 몇이 게임의 1px 인가. 머리의 반지름(200)이 60px, 얼굴이 열린 자리의 반너비가 43px 이 된다. 맞는 원의 반지름은 34 다
 TEXEL = 2.0                      # 게임의 1px 에 화소 몇을 담는가
-RAG_TEXEL = 1.7
 BOX = [-300.0, -390.0, 600.0, 700.0]
-RAGS = [212.0, 186.0, 122.0, 72.0, 84.0, 26.0]      # HoodScene.gd 의 RAGS 와 같은 너비
-RAG_PAD, RAG_TOP, RAG_LONG = 24.0, -12.0, 816.0      # 조각의 양옆 여백, 위 끝, 담는 길이
+RAG_TOP = -12.0
+# 천 조각마다 [너비(HoodScene.gd 의 RAGS 와 같다), 양옆 여백, 담는 길이, 게임의 1px 에 담는 화소 수]
+RAGS = [[766.0, 56.0, 1044.0, 1.3], [122.0, 16.0, 816.0, 1.6], [72.0, 12.0, 816.0, 1.6], [84.0, 12.0, 816.0, 1.6], [26.0, 12.0, 816.0, 1.6]]
 EYE_AT = (0.0, 150.0)            # HoodScene.gd 의 eye 와 같다
 LOOK = {"exposure": 1.9, "lift": 0.0, "halo": 0.0}
 
@@ -57,8 +57,9 @@ def cmd_shoot(a: argparse.Namespace) -> int:
     base = {"near": 1240.0, "far": 6000.0, "clean": [[0, 1], [1, 4], [2, 2], [3, 5]]}
     shots = [{**s, **base, "name": f"{s['name']}{w}", "eye": EYE_AT, "box": BOX, "scale": TEXEL / UNIT, "set": {"page": 19, "who": 0, "phase": -1, "worn": w}} for w in want for s in SHOTS]
     for r in (int(v) for v in a.rag.split(",") if v):
-        half = RAGS[r] * 0.5 + RAG_PAD
-        shots.append({**SHOTS[0], **base, "name": f"rag{r}", "eye": (0.0, 380.0), "box": [-half, RAG_TOP, half * 2.0, RAG_LONG], "scale": RAG_TEXEL / UNIT,
+        wide, pad, long, texel = RAGS[r]
+        half = wide * 0.5 + pad
+        shots.append({**SHOTS[0], **base, "name": f"rag{r}", "eye": (0.0, 380.0), "box": [-half, RAG_TOP, half * 2.0, long], "scale": texel / UNIT,
                       "set": {"page": 19, "who": 0, "phase": -1, "rag": r}})
     names = [s["name"] for s in shots]
     a.only = ",".join(n for n in names if any(n.startswith(o) for o in a.only.split(",") if o)) if a.only else ""
@@ -107,7 +108,7 @@ def cmd_pack(a: argparse.Namespace) -> int:
         assert x + w <= wide, "천 조각이 한 줄에 다 들어가지 않는다"
         line[:h, x:x + w] = np.dstack([lamp * al] * 3 + [al])
         # 그림에서의 자리(0~1)와, 게임에서의 반너비와 길이(px). 게임은 이 네모를 띠로 삼는다
-        seats.append([round(v, 5) for v in (x / wide, top / tall, (x + w) / wide, (top + h) / tall, (RAGS[r] * 0.5 + RAG_PAD) / UNIT, RAG_LONG / UNIT)])
+        seats.append([round(v, 5) for v in (x / wide, top / tall, (x + w) / wide, (top + h) / tall, (RAGS[r][0] * 0.5 + RAGS[r][1]) / UNIT, RAGS[r][2] / UNIT)])
         x += w
     img = np.clip(np.concatenate(rows + [line], 0), 0.0, 1.0)
     plan = {"rows": 3, "tall": round(rows[0].shape[0] / tall, 6), "box": box_px(), "rags": seats}
@@ -120,7 +121,11 @@ def cmd_rags(a: argparse.Namespace) -> int:
     out = []
     for r in range(len(RAGS)):
         lamp, al, _ = light(f"rag{r}")
-        out.append((lamp * 0.62 * al + 0.07 * (1.0 - al))[..., None] * np.array([0.885, 0.925, 0.96], np.float32))
+        k = 1.6 / RAGS[r][3]
+        lamp, al = (cv2.resize(v, None, fx=k, fy=k, interpolation=cv2.INTER_CUBIC) for v in (lamp * al, al))
+        one = (lamp * 0.62 + 0.07 * (1.0 - al))[..., None] * np.array([0.885, 0.925, 0.96], np.float32)
+        deep = round(1052.0 / UNIT * 1.6)
+        out.append(np.pad(one[:deep], ((0, deep - min(deep, one.shape[0])), (0, 0), (0, 0)), constant_values=0.07))
     img = np.concatenate(out, 1)
     img = cv2.resize(img, None, fx=a.zoom, fy=a.zoom, interpolation=cv2.INTER_CUBIC)
     cv2.imwrite(a.to, (np.clip(img, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8))
@@ -182,7 +187,7 @@ def main() -> int:
     sp = ap.add_subparsers(dest="cmd", required=True)
     s = sp.add_parser("shoot")
     s.add_argument("--worn", default="0,1,2")
-    s.add_argument("--rag", default="0,1,2,3,4,5")
+    s.add_argument("--rag", default="0,1,2,3,4")
     s.add_argument("--only", default="")
     s.add_argument("--res", type=float, default=1.0)
     s.add_argument("--spp", type=float, default=1.0)

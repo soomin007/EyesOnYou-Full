@@ -6,7 +6,7 @@ render_mode unshaded, blend_premul_alpha;
 //   VERTEX  = 뿌리의 자리(px)
 //   UV      = x 가로 자리(-1~1), y 뿌리에서 온 몫(0~1)
 //   CUSTOM0 = 그림에서의 네모
-//   CUSTOM1 = x 길이(px), y 반너비(px), z 옆으로 벌어지는 몫, w 그림 한 장의 길이(px, 정수)에 제 난수(0~1)를 더한 것
+//   CUSTOM1 = x 길이(px), y 반너비(px. 넓은 천의 왼쪽 반은 음수), z 옆으로 벌어지는 몫, w 그림 한 장의 길이(px, 정수)에 제 난수(0~1)를 더한 것
 //   COLOR   = r 밝기, g 종류(0 늘어짐, 1 천장으로 오름, 2 두건, 3 두건 앞에 늘어짐)를 4로 나눈 것, b 끝에 맺힌 빛, a 몇 번째 장에 내려오는가를 4로 나눈 것
 
 #include "res://assets/shaders/old_veil_common.gdshaderinc"
@@ -18,10 +18,9 @@ uniform float ground = 100000.0;                         // 바닥의 높이(월
 uniform float roof = 0.0;                                // 천장의 높이(월드 y)
 uniform vec4 lit = vec4(0.6, 0.0, 0.0, 1.0);             // 방의 빛, 타는 눈이 던지는 빛, 그림일 뿐인 정도, 남아 있는 정도
 uniform vec4 show = vec4(1.0, 0.0, 0.0, 0.0);            // 천장에서 내려온 만큼(장마다), 꺼진 두건도 그리는가, 시계, 올을 타고 가는 빛의 자리
-uniform vec2 row = vec2(0.0, 1.0);
 
 varying vec2 v_w;
-varying vec3 v_st;                                       // 그림에서의 가로와 세로 자리, 남아 있는 정도
+varying vec4 v_st;                                       // 그림에서의 가로와 세로 자리, 남아 있는 정도, 바닥에 누운 정도
 varying vec4 v_seat;
 varying vec4 v_say;                                      // 밝기, 눈의 빛, 끝에 맺힌 빛, 종류
 varying vec3 v_fx;
@@ -36,23 +35,27 @@ void vertex() {
 	vec2 p = vec2(c * VERTEX.x - s * VERTEX.y, s * VERTEX.x + c * VERTEX.y) + turn.yz * (kind > 2.5 ? 0.35 : 1.0);
 	bool hangs = kind < 0.5 || kind > 2.5;
 	vec2 across = vec2(UV.x * CUSTOM1.y, 0.0);
+	float broad = step(60.0, abs(CUSTOM1.y));             // 넓은 천
 	float t = show.z;
 	float wake = 0.0;
-	v_st = vec3(UV.x * 0.5 + 0.5, k, show.y > 0.5 ? INSTANCE_CUSTOM.x : 1.0);
+	v_st = vec4(UV.x * 0.5 + 0.5, k, show.y > 0.5 ? INSTANCE_CUSTOM.x : 1.0, 0.0);
 	v_px = vec2(across.x, (k - 1.0) * len);
 	if (hangs) {
 		float free = pow(k, 1.3) * len / 200.0;
 		v_st.y = 1.0 - (1.0 - k) * len / min(len, tile * 1.15);       // 그림보다 긴 천은 끝단만 제 비율로 두고 위쪽은 되풀이한다
 		p += vec2(CUSTOM1.z * len * k, k * len);
-		p.x += free * (4.5 * sin(t * 0.83 + own * 6.28 - k * 2.2) + 2.2 * sin(t * 1.61 + own * 17.0 - k * 4.0));
+		float ripple = across.x * 0.021 * broad;
+		p.x += free * (4.5 * sin(t * 0.83 + own * 6.28 - k * 2.2 + ripple) + 2.2 * sin(t * 1.61 + own * 17.0 - k * 4.0 - ripple));
 		p += mix(pull.xy, pull.zw, k) * free * (0.7 + 0.6 * own);
 		p.y -= len * 1.04 * (1.0 - smoothstep(0.0, 1.0, clamp(show.x - COLOR.a * 4.0 + 1.0, 0.0, 1.0)));      // 장이 바뀌면 천장에서 미끄러져 내려온다
 		// 바닥에 닿은 다음은 옆으로 눕는다
-		float over = max(here.y + p.y - ground + own * 24.0, 0.0);
-		float lie = smoothstep(0.0, 24.0, over), way = CUSTOM1.z + VERTEX.x * 0.01 >= 0.0 ? 1.0 : -1.0;
+		float lay = broad > 0.5 ? 2.0 + 13.0 * (1.0 + sin(across.x * 0.085 + own * 6.28)) : own * 24.0;
+		float over = max(here.y + p.y - ground + lay, 0.0);
+		float lie = smoothstep(0.0, 24.0, over), way = (broad > 0.5 ? CUSTOM1.y : CUSTOM1.z + VERTEX.x * 0.01) >= 0.0 ? 1.0 : -1.0;
+		v_st.w = lie;
 		p.y -= over;
 		p.x += way * over * 0.92;
-		across = mix(across, vec2(0.0, across.x * 0.26 * way), lie);
+		across = mix(across, vec2(across.x * broad, across.x * 0.26 * way * (1.0 - broad)), lie);
 	} else if (kind < 1.5) {
 		float rise = max(here.y + p.y - roof, 40.0);
 		p += vec2(CUSTOM1.z * 260.0 * k, -rise * k);
@@ -81,8 +84,8 @@ void fragment() {
 	float along = rope ? abs(fract(v_st.y * 0.5) * 2.0 - 1.0)            // 거울처럼 뒤집어 이어 붙여 이은 자리가 없다
 			: v_st.y < 0.12 && v_say.w < 0.5 ? 0.12 + 0.26 * abs(fract((0.12 - v_st.y) / 0.52 + 0.5) * 2.0 - 1.0) : v_st.y;
 	vec2 uv = mix(v_seat.xy, v_seat.zw, vec2(v_st.x, clamp(along, 0.002, 0.998)));
-	vec4 l = texture(sheet, uv) * (v_say.w > 2.5 ? smoothstep(0.0, 0.085, v_st.y) : 1.0);      // 앞에 걸친 천의 윗단은 목의 주름에 스며든다
-	vec3 c = cloth(l) * (vec3(v_say.x) + v_fx * 0.2) + TONE * l.r * v_say.y;
+	vec4 l = texture(sheet, uv, 2.2 * v_st.w) * (v_say.w > 2.5 ? smoothstep(0.0, 0.15, v_st.y) : 1.0);      // 앞에 걸친 천의 윗단은 목의 주름에 스며든다
+	vec3 c = cloth(l) * (vec3(v_say.x) + v_fx * 0.10) + TONE * l.r * v_say.y + mix(TONE, vec3(1.0, 0.88, 1.0), 0.25) * l.r * swept(v_w);
 	float a = l.a;
 	if (v_say.w > 1.5 && v_say.w < 2.5) {                                  // 꺼진 두건의 텅 빈 얼굴
 		float v = clamp((1.0 - length((v_px - vec2(0.0, -6.0)) / vec2(60.0, 62.4))) * 30.0, 0.0, 1.0);

@@ -34,7 +34,7 @@ const JOBS: Array = [
 	"pause_settings", "pause_tree", "pause_map",
 ]
 # 그림체를 재는 사진(tools/style_check.py). 화면 사진이 아니라서 위의 목록에 넣지 않고, 이름을 콕 짚어 부를 때만 찍는다.
-const STYLE_JOBS: Array[String] = ["style_family", "style_small"]
+const STYLE_JOBS: Array[String] = ["style_family", "style_small", "style_old_veil"]
 
 var _out: String = "user://ui_shots"
 var _out_of_page: Array = []      # 화면 밖으로 나간 판. [나간 거리, 자리]
@@ -650,6 +650,7 @@ func _style_family() -> void:
 	b.process_mode = Node.PROCESS_MODE_DISABLED
 	await _style_pair("sentinel", b, b.global_position + Vector2(0.0, -10.0))
 	await _clean(s)
+	await _style_old_veil()
 	# 방마다 서 있는 장치. 무리의 이름으로 찾는다.
 	for one in [["route_subway", 1, "train_hazard", "train"], ["route_pump_station", 0, "discharge_jet", "discharge_jet"], ["route_warehouse", 0, "conveyor_belt", "conveyor"],
 			["route_gauntlet", 0, "bullet_trap", "turret"], ["route_watchtower", 0, "searchlight", "searchlight"], ["route_freight_lift", 0, "moving_platform", "lift"]]:
@@ -678,6 +679,34 @@ func _style_family() -> void:
 					look = Vector2((float(n.get("x1")) + float(n.get("x2"))) * 0.5, float(n.get("ground_y")))
 			await _style_pair(str(spec[3]), who, look)
 		await _clean(s)
+
+# 최종 보스. 앞을 가리는 발판이 없는 자리에 세우고 몸만 껐다 켠다. 뒤의 안개와 방에 걸린 빈 두건은 두 사진에 똑같이 남는다.
+# 장마다 두건이 더 해지므로 세 번 찍는다.
+func _style_old_veil() -> void:
+	_fresh(13)
+	GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"]
+	GameState.record_route_choice(_route("route_core_recovery"), "")
+	GameState.rival_phase_reached = 2
+	seed(SEED)
+	var s := _scene(STAGE_SCENE)
+	await _frames(60)
+	_protect()
+	_hide_layers(s)
+	_remove_enemies()
+	_player().visible = false
+	var fv: Node2D = (s.get("rival_director") as Node).get("_false_veil") as Node2D
+	fv.set_process(false)
+	fv.set_physics_process(false)
+	fv.global_position = Vector2(930.0, 640.0)
+	fv.set("state", 2)
+	fv.set("_lid", 0.0)
+	fv.set("_gaze", Vector2(5.0, 4.0))
+	for i in 3:
+		fv.set("chapter", i + 1)
+		await _frames(50)
+		await _style_pair("old_veil%d" % (i + 1), fv.get_node("Visual") as Node2D, fv.global_position + Vector2(0.0, 40.0))
+	await _clean(s)
+	GameState.rival_phase_reached = 0
 
 # 손바닥만 한 물건과 방에 붙은 작은 장치. 값은 재지 않고 묶음 사진으로만 본다. 하나하나는 점 몇 개라 수가 뜻이 없다.
 func _style_small() -> void:
@@ -1707,6 +1736,8 @@ func _job(id: String) -> void:
 			await _style_family()
 		"style_small":
 			await _style_small()
+		"style_old_veil":
+			await _style_old_veil()
 		"lineup_marks":
 			# 왼쪽부터 황금 개체 둘, 다른 적의 모습을 쓴 적 둘(방패병이 정찰병으로, 정찰병이 호출병으로), 막 맞은 적 셋이다.
 			var s := _stage("route_back_alley", 1)

@@ -13,7 +13,7 @@ extends Node2D
 
 const SHEET: String = "actors/old_veil"
 const LIFT: float = -12.0                 # 얼굴의 한가운데를 맞는 원에 맞춘다. 눈은 원의 한가운데보다 조금 위에 있어 발판에 가리지 않는다
-const CLOTH: float = 0.92                 # 방의 빛을 받은 천의 밝기
+const CLOTH: float = 0.80                 # 방의 빛을 받은 천의 밝기
 const LAYER: int = -1
 const LEAVE: float = 0.45                 # 벗어 두고 간 두건이 꺼지는 시간
 const RISE: float = 1500.0                # 빛이 타래를 타고 가는 거리(px)
@@ -172,14 +172,19 @@ func advance(delta: float) -> void:
 	var look: Vector2 = (g as Vector2) / 10.0 if g != null else Vector2.ZERO
 	hood.gaze = look
 	hood.head = hood.head.lerp(look, 1.0 - exp(-4.5 * delta))
-	hood.roll = _to(hood.roll, -0.07 - 0.03 * float(_worn) + 0.02 * sin(clock * 0.7), 3.0, delta)
+	var lean: float = -0.09 - 0.035 * float(_worn) + 0.02 * sin(clock * 0.7)
+	if s == DYING and room != null:
+		lean = room.roll_at(global_position)
+	hood.roll = _to(hood.roll, lean, 3.0, delta)
+	var push: Variant = host.call(&"wave_now") if host.has_method(&"wave_now") else null          # 가까이 붙은 요원을 밀어내는 빛
+	hood.wave = Vector4(global_position.x, global_position.y, (push as Vector2).x, (push as Vector2).y) if push != null else Vector4.ZERO
 	hood.breath = 0.006 * sin(clock * 1.1)
 	_drag(step if step.length() <= 90.0 else Vector2.ZERO, delta)
 	hood.clock = clock
 	hood.wear_look()
 	_dim_left(delta)
 	if s != DYING:
-		FxLight.hold(global_position + Vector2(-14.0, LIFT), Color(0.62, 0.30, 1.0), 0.9 * hood.burn * (1.0 - hood.lid) * (1.0 - 0.5 * hood.picture), 260.0, 70.0)
+		FxLight.hold(global_position + Vector2(-14.0, LIFT), Color(0.62, 0.30, 1.0), 0.7 * hood.burn * (1.0 - hood.lid) * (1.0 - 0.5 * hood.picture), 260.0, 70.0)
 
 # 입고 있던 두건을 두고 떠난다. 눈이 꺼지면서 빛이 타래를 타고 올라간다
 func _leave(from: Vector2) -> void:

@@ -3,7 +3,7 @@ extends "res://tools/bake/StoryScene.gd"
 # 최종 보스의 몸. 버려진 옛 VEIL 의 두건과, 거기서 뜯겨 늘어진 천 조각을 따로 지은 장면이다. tools/bake/hood.py 가 TitleBake.gd 로 굽는다.
 # 형태는 지금의 VEIL 과 같은 줄(VeilFace.ROWS)과 같은 주름(VeilFace._point)에서 나온다. 같은 두건이 낡아 처지고 뜯긴 것이라, 저쪽을 고치면 이쪽도 따라 바뀐다.
 # 다른 점은 셋이다: 뼈 빛깔로 바랬고, 매달려 있어서 큰 주름이 깊고, 장마다 더 뜯긴다(worn 0, 1, 2).
-# 천 조각(rag 0~5)은 곧게 늘어뜨려 굽는다. 게임에서 그것을 띠로 삼아 휘고, 끌고, 바닥에 눕히고, 천장에서도 내린다.
+# 천 조각(rag 0~4)은 곧게 늘어뜨려 굽는다. 게임에서 그것을 띠로 삼아 휘고, 끌고, 바닥에 눕히고, 천장에서도 내린다.
 #
 # 그림체의 기준은 docs/design/art_style.md 다. 큰 주름과 덩어리가 먼저 읽혀야 하므로 올은 굵고, 올 사이의 골은 얕다. 머리카락 같은 잔올은 쓰지 않는다.
 # 머리의 한가운데가 원점이고, 머리의 반지름이 SKULL 이다. 속의 어둠과 두 눈은 굽지 않는다. 게임의 셰이더(assets/shaders/old_veil.gdshader)가 그려야 눈이 움직인다.
@@ -43,7 +43,7 @@ func build(kit: RefCounted) -> void:
 	_as("void", _dark)
 	_as("tips", _tips)
 	# 왼쪽 위에서 비껴 오는 빛이 큰 주름을 세우고, 두 옆 뒤의 빛이 윤곽을 딴다
-	_spotlight(Vector3(-1500.0, -1100.0, 420.0), Vector3(0.0, -40.0, 60.0), 150.0, 5.6, Color(0.92, 0.93, 1.0), Vector2(14.0, 24.0))
+	_spotlight(Vector3(-1500.0, -1040.0, 520.0), Vector3(0.0, 0.0, 60.0), 170.0, 4.9, Color(0.92, 0.93, 1.0), Vector2(14.0, 25.0))
 	_spotlight(Vector3(1250.0, -1050.0, -760.0), Vector3(90.0, -60.0, 0.0), 130.0, 9.0, Color(0.82, 0.86, 1.0), Vector2(16.0, 28.0))
 	_spotlight(Vector3(-1150.0, -1250.0, -800.0), Vector3(-90.0, -90.0, 0.0), 130.0, 6.4, Color(0.82, 0.86, 1.0), Vector2(16.0, 28.0))
 	_soft(Vector3(-200.0, -1200.0, 1200.0), Vector3(0.0, 0.0, 0.0), 560.0, 0.17, Color(0.66, 0.66, 0.86), G.SKY)
@@ -78,10 +78,10 @@ func _sag(a: float, t: float) -> float:
 		var x: float = absf(wrapf(b - at_, -PI, PI)) / (float(h[3]) * (0.8 + 1.6 * t))
 		d += float(h[2]) * exp(-1.25 * x * x / (0.35 + x)) * smoothstep(0.02, 0.10, t) * (1.0 - smoothstep(0.50, 0.68, t))
 	d -= 0.060 * smoothstep(0.03, 0.12, t) * (1.0 - smoothstep(0.50, 0.68, t))
-	var hang: float = smoothstep(0.655, 0.80, t)                                         # 턱 아래로 흘러내린 자락. 등성이는 뾰족하고 골은 둥글다
-	var fold: float = 5.2 * b + 0.9 + 1.4 * sin(1.7 * b) - 2.2 * (t - 0.65)
-	d -= 0.075 * _near(t, 0.70, 0.055)
-	d += hang * 0.17 * (0.75 - 1.6 * pow(absf(sin(0.5 * fold)), 0.8))
+	# 옆과 턱 아래로 흘러내린 자락의 주름. 아래로 이어지는 넓은 천과 결이 같다
+	var hang: float = smoothstep(lerpf(0.655, 0.50, smoothstep(0.62, 1.10, absf(b))), 0.80, t)
+	var fold: float = TAU * (1.55 * b + 0.30 * sin(2.1 * b + 0.7) + 0.10 * sin(6.3 * b + 2.0)) - 1.6 * (t - 0.65)
+	d += hang * 0.115 * (0.80 + 0.30 * sin(3.4 * b + 1.2)) * (cos(fold) + 0.18 * cos(2.7 * fold + 1.0))
 	d -= 0.13 * _near(b, 1.62, 0.42) * _near(t, 0.42, 0.10) * (0.5 + 0.5 * float(worn))      # 오른쪽 뺨이 꺼졌다
 	return d * much
 
@@ -97,21 +97,26 @@ func _pinch(a: float, t: float) -> float:
 		up += float(h[2]) * 2.2 * exp(-pow(absf(wrapf(_front(a) - float(h[0]), -PI, PI)) / 0.21, 1.4)) * _near(t, 0.080, 0.045)
 	return up
 
-# 겉면의 한 점. a 는 앞에서 잰 각(0~TAU), t 는 정수리에서 끝단까지의 몫이다. 끝단을 넘으면 그대로 늘어뜨린다
+# 겉면의 한 점. a 는 앞에서 잰 각(0~TAU), t 는 정수리에서 끝단까지의 몫이다.
+# 지금의 VEIL 은 턱 아래에서 목으로 조이지만, 버려진 것은 아무도 여며 주지 않아 가장 넓은 데서부터 그대로 흘러내린다.
+# 그 아래로 따로 구운 넓은 천(RAGS 의 0 번)이 같은 너비로 이어진다
+const CHIN: float = 0.655
+
 func _cloth(a: float, t: float) -> Vector3:
 	var rows: int = floori(VeilFace.ROWS.size() / float(VeilFace.STEP))
-	var at_ := Vector3.ZERO
-	if t >= 1.0:
-		var end_: Vector3 = VeilFace._point(rows - 1, a)
-		var step_: Vector3 = (end_ - VeilFace._point(rows - 4, a)).normalized()
-		at_ = end_ + step_.lerp(Vector3.UP, clampf((t - 1.0) * 5.0, 0.0, 0.85)).normalized() * (t - 1.0) * 3.4
-	else:
-		var j: int = 0
-		while j < rows - 2 and VeilFace.ROWS[(j + 1) * VeilFace.STEP] <= t:
-			j += 1
-		var t0: float = VeilFace.ROWS[j * VeilFace.STEP]
-		var t1: float = VeilFace.ROWS[(j + 1) * VeilFace.STEP]
-		at_ = VeilFace._point(j, a).lerp(VeilFace._point(j + 1, a), clampf((t - t0) / (t1 - t0), 0.0, 1.0))
+	var up: float = minf(t, CHIN)
+	var j: int = 0
+	while j < rows - 2 and VeilFace.ROWS[(j + 1) * VeilFace.STEP] <= up:
+		j += 1
+	var t0: float = VeilFace.ROWS[j * VeilFace.STEP]
+	var t1: float = VeilFace.ROWS[(j + 1) * VeilFace.STEP]
+	var at_: Vector3 = VeilFace._point(j, a).lerp(VeilFace._point(j + 1, a), clampf((up - t0) / (t1 - t0), 0.0, 1.0))
+	at_.y += (t - up) * 5.9
+	var fall: float = lerpf(smoothstep(CHIN, 0.77, t), smoothstep(0.42, 0.62, t), smoothstep(0.62, 1.10, absf(_front(a))))       # 옆은 일찍, 앞은 턱에서부터
+	var r: float = Vector2(at_.x, at_.z).length()
+	var wide: float = lerpf(r, 1.13 + 0.11 * (at_.y - 0.1), fall) / maxf(r, 0.001)
+	at_.x *= wide
+	at_.z *= wide
 	var out := Vector3(at_.x, 0.0, at_.z).normalized()
 	return (at_ + out * _sag(a, t) + Vector3(0.0, _droop(a, t) - _pinch(a, t), 0.0)) * SKULL
 
@@ -209,19 +214,19 @@ func _weft() -> void:
 			t += 0.0085
 		_rope(pts, wide, pale, b)
 
-# 천이 끝나는 자리(정수리에서 끝단까지의 몫). 목에서 조금 내려온 데다. 그 아래로는 따로 구운 천 조각이 앞뒤로 이어 늘어진다
-func _cut_end(b: float) -> float:
-	return 0.752 + 0.012 * sin(3.0 * b + 0.5)
+# 굽는 자리의 끝(정수리에서 끝단까지의 몫). 그림의 아래 끝을 조금 넘긴다. 게임에서는 거기서 옅어지며 넓은 천으로 이어진다
+func _cut_end(_b: float) -> float:
+	return 0.815
 
 # 이어진 점들을 굵은 올 하나로 잇는다. 빛깔은 넓은 얼룩으로만 바뀐다
 func _rope(pts: PackedVector3Array, wide: PackedFloat32Array, pale: float, b: float) -> void:
 	for i in range(1, pts.size()):
 		var y: float = pts[i].y / SKULL
 		var worn_: float = 0.90 + 0.13 * sin(b * 2.3 + 1.1) * sin(y * 2.6 + 0.4) + 0.06 * sin(b * 5.0 + y * 3.0)
-		var w: float = 0.5 * (wide[i] + wide[i - 1])
 		var o: Dictionary = {"tint": BONE * pale * worn_, "b": Vector4(0.0, 0.85, 0.0, 0.0)}
-		k.bar(Kit.S.CYL, pts[i - 1], pts[i], w, w, Kit.M.PLAIN, o)
-		k.put(Kit.S.BALL, pts[i], Vector3(w, w, w), Kit.M.PLAIN, o)
+		var w: float = maxf(wide[i - 1], wide[i])
+		k.bar(Kit.S.CONE, pts[i - 1], pts[i], w, w, Kit.M.PLAIN, o.merged({"a": Vector4(wide[i - 1], wide[i], 0.0, 0.0)}))      # 굵기가 이어져야 마디가 뜨개질처럼 불거지지 않는다
+		k.put(Kit.S.BALL, pts[i], Vector3.ONE * wide[i], Kit.M.PLAIN, o)
 
 # 끊긴 올이 구멍 위에서 힘없이 늘어진다
 func _dangle(pts: PackedVector3Array, wide: PackedFloat32Array, far_: float, own: float) -> void:
@@ -249,7 +254,30 @@ func _outline(more: float) -> PackedVector3Array:
 		t += 0.0105
 	left.reverse()
 	right.append_array(left)
-	return right
+	return _even(right, 84)
+
+# 둘레의 점을 같은 간격으로 다시 놓고 모난 데를 둥글린다. 단이 관 하나로 매끈하게 이어진다
+static func _even(loop: PackedVector3Array, n: int) -> PackedVector3Array:
+	var all: float = 0.0
+	for i in loop.size():
+		all += loop[i].distance_to(loop[(i + 1) % loop.size()])
+	var out := PackedVector3Array()
+	var i: int = 0
+	var gone: float = 0.0
+	for q in n:
+		var want: float = all * float(q) / float(n)
+		while gone + loop[i % loop.size()].distance_to(loop[(i + 1) % loop.size()]) < want:
+			gone += loop[i % loop.size()].distance_to(loop[(i + 1) % loop.size()])
+			i += 1
+		var a: Vector3 = loop[i % loop.size()]
+		var b: Vector3 = loop[(i + 1) % loop.size()]
+		out.append(a.lerp(b, (want - gone) / maxf(a.distance_to(b), 0.001)))
+	for turn in 5:
+		var soft := PackedVector3Array()
+		for q in n:
+			soft.append(out[q] * 0.5 + (out[(q + n - 1) % n] + out[(q + 1) % n]) * 0.25)
+		out = soft
+	return out
 
 # 말린 단. 매끈한 관 두 줄이다. 여기가 보라로 켜지면 맞는 때라는 뜻이다. 해지면 오른쪽 위가 풀린다
 func _brim() -> void:
@@ -263,13 +291,14 @@ func _brim() -> void:
 				continue
 			if worn == 1 and j == 0 and u > 0.12 and u < 0.20:
 				continue
-			var w: float = fat * (1.0 + 0.10 * sin(u * 31.0 + float(j) * 2.0))
+			var w: float = fat * (1.0 + 0.10 * sin(u * TAU * 5.0 + float(j) * 2.0))
+			var w2: float = fat * (1.0 + 0.10 * sin(float(i + 1) / float(n) * TAU * 5.0 + float(j) * 2.0))
 			var fore := Vector3(0.0, 0.0, [-3.0, -4.0][j])
 			var a_: Vector3 = pts[i] + fore
 			var b_: Vector3 = pts[(i + 1) % n] + fore
-			var o: Dictionary = {"tint": BONE * (1.02 + 0.06 * sin(u * 17.0)), "b": Vector4(0.0, 0.85, 0.0, 0.0)}
-			k.bar(Kit.S.CYL, a_, b_, w, w, Kit.M.PLAIN, o)
-			k.put(Kit.S.BALL, b_, Vector3(w, w, w), Kit.M.PLAIN, o)
+			var o: Dictionary = {"tint": BONE * (1.02 + 0.06 * sin(u * TAU * 3.0)), "b": Vector4(0.0, 0.85, 0.0, 0.0)}
+			k.bar(Kit.S.CONE, a_, b_, maxf(w, w2), maxf(w, w2), Kit.M.PLAIN, o.merged({"a": Vector4(w, w2, 0.0, 0.0)}))
+			k.put(Kit.S.BALL, b_, Vector3.ONE * w2, Kit.M.PLAIN, o)
 
 # 얼굴 앞으로 흘러내린 굵은 올. 타고 있는 눈(왼쪽)은 가리지 않는다. [가로 자리(-1~1), 길이(SKULL 에 견준 몫), 굵기]
 const FALLEN: Array[Array] = [
@@ -317,42 +346,91 @@ func _tips() -> void:
 # [너비, 길이, 올의 수, 주름의 깊이, 주름의 수, 아래로 갈수록 비틀리는 만큼]. 길이의 단위는 장면의 것이다(게임의 1px 이 3.33)
 # 올을 촘촘히 겹쳐 얇은 천 한 장으로 만든다. 굵은 올 몇 개로 지으면 손가락이나 뿌리처럼 보인다
 const RAGS: Array[Array] = [
-	[212.0, 780.0, 40, 30.0, 2.6, 0.35],       # 넓은 조각. 아래가 들쭉날쭉하고 구멍이 하나 있다
-	[186.0, 780.0, 36, 27.0, 2.3, -0.45],      # 가운데가 길게 갈라진 조각
+	[766.0, 1000.0, 156, 66.0, 2.7, 0.0],      # 목에서 흘러내리는 넓은 천 한 장. 늘어진 천의 몸통이다
 	[122.0, 780.0, 25, 24.0, 1.6, 0.9],        # 비스듬히 뜯긴 조각
 	[72.0, 780.0, 16, 16.0, 1.1, -1.3],        # 좁고 긴 띠
 	[84.0, 780.0, 4, 13.0, 0.0, 0.0],          # 꼬인 타래. 위아래가 이어지므로 길게 잇대어 쓴다
 	[26.0, 780.0, 1, 0.0, 0.0, 0.0],           # 올 한 가닥. 끝이 풀렸다
 ]
 
-# 가로 자리 u(-1~1)에서 천이 끝나는 몫(0~1). 뾰족하게 뜯긴 이빨 몇 개다
+# 가로 자리 u(-1~1)에서 좁은 조각이 끝나는 몫(0~1)
 func _ends(u: float) -> float:
 	match rag:
-		0:
-			return maxf(maxf(0.99 - 0.95 * absf(u + 0.42), 0.88 - 1.3 * absf(u - 0.62)), maxf(0.70 - 1.2 * absf(u - 0.12), 0.50))
 		1:
-			return maxf(0.98 - 1.0 * absf(u - 0.40), 0.86 - 0.9 * absf(u + 0.62)) if absf(u + 0.12) > 0.05 else 0.40
-		2:
 			return maxf(0.99 - 0.62 * absf(u - 0.55), 0.66 - 0.6 * absf(u + 0.7))
-		3:
+		2:
 			return 0.99 - 0.34 * absf(u - 0.25)
 	return 1.0
 
+# 넓은 천의 끝단이 대체로 어디까지 내려오는가. 왼쪽은 길게 끌리고 오른쪽은 짧게 뜯겼다
+static func _hem(u: float) -> float:
+	return 0.80 + 0.20 * _near(u, -0.52, 0.30) - 0.24 * _near(u, 0.34, 0.30) + 0.10 * _near(u, 0.90, 0.18)
+
+# 위는 목에 모이고 아래로 퍼진다. 끝은 폭도 길이도 제각각인 조각으로 찢겨 있고, 갈라진 조각은 저마다 조금 비켜 서로 겹친다
+func _mantle(wide_: float, long: float, n: int, deep_: float, folds: float) -> void:
+	var d: RandomNumberGenerator = st.dice(Vector3(17.0, 3.0, 5.0))
+	# [왼쪽 u, 오른쪽 u, 갈라지는 몫, 끝나는 몫, 끝이 기운 만큼, 옆으로, 앞뒤로 비키는 만큼, 비틀리는 각]
+	var strips: Array = []
+	var at_: float = -1.0
+	while at_ < 0.999:
+		var w: float = minf(d.randf_range(0.10, 0.27), 1.0 - at_)
+		if 1.0 - at_ - w < 0.07:
+			w = 1.0 - at_
+		var end_: float = clampf(_hem(at_ + 0.5 * w) + d.randf_range(-0.15, 0.08), 0.40, 1.0)
+		strips.append([at_, at_ + w, end_ * d.randf_range(0.50, 0.78), end_, d.randf_range(-0.11, 0.11), d.randf_range(-24.0, 24.0), d.randf_range(-28.0, 28.0), d.randf_range(-0.75, 0.75)])
+		at_ += w
+	for j in n:
+		var u: float = lerpf(-1.0, 1.0, float(j) / float(n - 1))
+		var s_: Array = strips[strips.size() - 1]
+		for e in strips:
+			if u < float((e as Array)[1]):
+				s_ = e
+				break
+		var v: float = clampf(inverse_lerp(float(s_[0]), float(s_[1]), u), 0.0, 1.0) - 0.5
+		var end_: float = float(s_[3]) + float(s_[4]) * v - 0.055 * pow(absf(2.0 * v), 3.0) + d.randf_range(-0.010, 0.010)
+		var pale: float = d.randf_range(0.98, 1.02)
+		var own: float = d.randf() * TAU
+		var loose: float = d.randf_range(0.05, 0.15) if j % 13 == 6 else 0.0
+		var pts := PackedVector3Array()
+		var wides := PackedFloat32Array()
+		var steps: int = 84
+		for i in steps + 1:
+			var t: float = (end_ + loose) * float(i) / float(steps)
+			if t > 1.02:
+				break
+			var free: float = smoothstep(end_ - 0.02, end_ + 0.05, t) if loose > 0.0 else 0.0
+			var open: float = smoothstep(float(s_[2]), float(s_[2]) + 0.30, t)
+			var half: float = 0.5 * wide_ * lerpf(0.60, 1.0, smoothstep(0.0, 0.85, t))
+			var fold: float = TAU * (folds * u + 0.34 * sin(2.6 * u + 0.7) + 0.13 * sin(7.3 * u + 2.0)) + 0.9 * sin(2.4 * t + 2.0 * u)
+			var deep: float = deep_ * (0.30 + 0.70 * smoothstep(0.0, 0.6, t)) * (0.78 + 0.34 * sin(4.1 * u + 1.2 + 1.3 * t))       # 주름마다 깊이가 다르다
+			var x: float = half * u + 0.40 * deep * sin(fold)
+			var z: float = deep * (cos(fold) + 0.16 * cos(2.7 * fold + 1.0))
+			var mid: float = half * 0.5 * (float(s_[0]) + float(s_[1]))
+			var turn: float = float(s_[7]) * open
+			var q := Vector3(mid + (x - mid) * cos(turn) + z * sin(turn) + float(s_[5]) * open, long * t, z * cos(turn) - (x - mid) * sin(turn) + float(s_[6]) * open)
+			q += Vector3(6.0 * sin(t * 17.0 + own) - 6.0 * sin(end_ * 17.0 + own), 0.0, 6.0) * free
+			pts.append(q)
+			wides.append(half * 2.0 / float(n - 1) * 1.25 * (1.0 - 0.60 * smoothstep(end_ - 0.07, end_, t)))
+		_rope(pts, wides, pale, u * 0.8)
+
 func _torn_piece() -> void:
 	_as("hood", _piece)
-	_spotlight(Vector3(-1300.0, -700.0, 1250.0), Vector3(0.0, 330.0, 0.0), 420.0, 4.2, Color(0.92, 0.93, 1.0), Vector2(14.0, 26.0))
+	_spotlight(Vector3(-1420.0, -640.0, 1080.0), Vector3(0.0, 330.0, 0.0), 420.0, 4.3, Color(0.92, 0.93, 1.0), Vector2(16.0, 28.0))
 	_spotlight(Vector3(1250.0, -900.0, -760.0), Vector3(0.0, 330.0, 0.0), 420.0, 7.4, Color(0.82, 0.86, 1.0), Vector2(16.0, 30.0))
 	_spotlight(Vector3(-1150.0, -1100.0, -800.0), Vector3(0.0, 330.0, 0.0), 420.0, 5.2, Color(0.82, 0.86, 1.0), Vector2(16.0, 30.0))
-	_soft(Vector3(-200.0, -1000.0, 1300.0), Vector3(0.0, 380.0, 0.0), 640.0, 0.32, Color(0.66, 0.66, 0.86), G.SKY)
-	_soft(Vector3(1300.0, 500.0, 1100.0), Vector3(0.0, 380.0, 0.0), 640.0, 0.26, Color(0.62, 0.64, 0.86), G.SKY)
+	_soft(Vector3(-200.0, -1000.0, 1300.0), Vector3(0.0, 380.0, 0.0), 640.0, 0.36, Color(0.66, 0.66, 0.86), G.SKY)
+	_soft(Vector3(1300.0, 500.0, 1100.0), Vector3(0.0, 380.0, 0.0), 640.0, 0.22, Color(0.62, 0.64, 0.86), G.SKY)
 
 func _piece() -> void:
 	var how: Array = RAGS[rag]
 	var wide_: float = how[0]
 	var long: float = how[1]
 	var n: int = how[2]
-	var d: RandomNumberGenerator = st.dice(Vector3(9.0 + float(rag), 3.0, 5.0))
-	if rag == 4:
+	var d: RandomNumberGenerator = st.dice(Vector3(10.0 + float(rag), 3.0, 5.0))
+	if rag == 0:
+		_mantle(wide_, long, n, float(how[3]), float(how[4]))
+		return
+	if rag == 3:
 		_skein(wide_, long, n)
 		return
 	for j in n:
@@ -380,15 +458,10 @@ func _piece() -> void:
 			var x: float = 0.5 * wide_ * u * pull + deep * 0.34 * sin(fold)
 			var z: float = deep * ridge
 			var q := Vector3(x * cos(turn) + z * sin(turn), long * t, z * cos(turn) - x * sin(turn))
-			q.x += 10.0 * sin(t * 4.2 + float(rag) * 1.7) * t                                 # 조각이 통째로 조금 휜다
+			q.x += 10.0 * sin(t * 4.2 + float(rag + 1) * 1.7) * t                             # 조각이 통째로 조금 휜다
 			q += Vector3(7.0 * sin(t * 15.0 + own) - 7.0 * sin(end_ * 15.0 + own), 0.0, 6.0) * free
 			if n == 1:
 				q.x += 3.2 * sin(t * 9.0) + 1.6 * sin(t * 23.0 + 1.0)
-			if rag == 0 and Vector2((u - 0.02) / 0.17, (t - 0.34) / 0.060).length() < 1.0 + 0.12 * sin(own):
-				_rope(pts, wides, pale, u * 0.8)
-				pts = PackedVector3Array()
-				wides = PackedFloat32Array()
-				continue
 			pts.append(q)
 			wides.append(fat * thin)
 		_rope(pts, wides, pale, u * 0.8)

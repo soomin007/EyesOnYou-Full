@@ -14,6 +14,16 @@ vec3 cloth(vec4 l) {
 	return BONE * mix(vec3(0.74, 0.80, 1.0), vec3(1.0), smoothstep(0.10, 0.62, l.r)) * (l.r * 0.95 + l.a * 0.035);
 }
 
+uniform vec4 wave = vec4(0.0);                           // 얼굴의 단에서 밀려 나가는 빛. 가운데(월드), 반지름, 세기
+
+// 밀려 나가는 빛이 지나는 자리의 천만 밝아진다. 앞자락은 또렷하고 뒤로 길게 스러진다
+float swept(vec2 at) {
+	if (wave.w <= 0.0) return 0.0;
+	vec2 q = at - wave.xy;
+	float a = atan(q.y, q.x), d = length(q) - wave.z;
+	return wave.w * (0.62 + 0.38 * sin(a * 5.0 + 1.0) * sin(a * 3.0 + 4.0)) * (d > 0.0 ? exp(-d * d / 18.0) : exp(d / 15.0));
+}
+
 float over_decks(vec2 at) {
 	float a = 1.0;
 	for (int i = 0; i < deck_n; i++) {

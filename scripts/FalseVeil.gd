@@ -662,6 +662,9 @@ func _presence() -> float:
 func _draw_glow(ci: Node2D) -> void:
 	var a: float = _presence() * (1.0 + 0.7 * clampf(_hit_flash_t / 0.25, 0.0, 1.0))
 	Fx.shape(ci, FxRecipes.K_GLOW, Vector2(0.0, -14.0), Vector2(250.0, 200.0), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.30 * a))
+	var push: Vector2 = wave_now()                # 두건의 뒤, 벽에 비친 파문
+	if push.y > 0.0:
+		_draw_wave(ci, push.x, 0.42 * push.y)
 
 func _draw_light(ci: Node2D) -> void:
 	# 2장 도망 자리: 요원이 CH2_AIM_SHOW_DX 안으로 들어오면 조준 점선이 따라온다(벽 뒤에서도 눈이 나를 보고 있다. 찢으면 곧 쏜다는 예고).
@@ -681,15 +684,34 @@ func _draw_light(ci: Node2D) -> void:
 				ci.draw_multiline(dash, Color(PALE.r, PALE.g, PALE.b, 0.40), 1.0)
 			ci.draw_multiline(PackedVector2Array([to + Vector2(-6.0, 0.0), to + Vector2(-2.0, 0.0), to + Vector2(2.0, 0.0), to + Vector2(6.0, 0.0),
 				to + Vector2(0.0, -6.0), to + Vector2(0.0, -2.0), to + Vector2(0.0, 2.0), to + Vector2(0.0, 6.0)]), Color(PALE.r, PALE.g, PALE.b, 0.55), 1.5)
-	# 근접 파문: 창이 열리면 얼굴의 단에서 빛이 한 번 밀려 나와, NEAR_RING_AT 에 꼭 NEAR_RING_R 에 닿으며 터지고 사라진다.
-	# 가까이 붙어 전탄을 박는 자리의 값이다. 답은 빛이 닿지 않는 데로 한 걸음(또는 뛰기).
+	var push: Vector2 = wave_now()
+	if push.y > 0.0:
+		_draw_wave(ci, push.x, 0.30 * push.y)
+
+# 근접 파문의 반지름과 세기. 창이 열리면 얼굴의 단에서 빛이 한 번 밀려 나와, NEAR_RING_AT 에 꼭 NEAR_RING_R 에 닿으며 터지고 사라진다.
+# 가까이 붙어 전탄을 박는 자리의 값이다. 답은 빛이 닿지 않는 데로 한 걸음(또는 뛰기). 두건의 셰이더도 이 값을 읽어 빛이 지나는 천을 밝힌다.
+func wave_now() -> Vector2:
 	if _gaze_on and not _ring_done:
 		var ck: float = clampf(_gaze_t / NEAR_RING_AT, 0.0, 1.0)
-		_draw_wave(ci, lerpf(BRIM_R, NEAR_RING_R, ck), 0.26 + 0.40 * ck)
+		return Vector2(lerpf(BRIM_R, NEAR_RING_R, ck), 0.35 + 0.65 * ck)
 	if _ring_t < NEAR_RING_SHOW:
-		_draw_wave(ci, NEAR_RING_R, 1.15 * pow(1.0 - _ring_t / NEAR_RING_SHOW, 1.6))
+		return Vector2(NEAR_RING_R, 1.2 * pow(1.0 - _ring_t / NEAR_RING_SHOW, 1.6))
+	return Vector2.ZERO
 
-# 밀려 나온 빛. 앞자락(r)이 가장 밝고 안쪽으로 스러진다. 해로운 데는 꼭 r 까지다
+# 밀려 나온 빛의 앞자락. 공처럼 보이지 않게 속은 비워 두고, 앞자락도 고르지 않게 일렁인다. 해로운 데는 꼭 r 까지다
 func _draw_wave(ci: Node2D, r: float, a: float) -> void:
-	Fx.band(ci, Vector2.ZERO, r, maxf(r - 62.0, 0.0), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.62 * a))
-	Fx.band(ci, Vector2.ZERO, r, r + 7.0, Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.62 * a))
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	for i in 49:
+		var at: float = TAU * float(i) / 48.0
+		var v := Vector2.from_angle(at)
+		var own: float = a * (0.62 + 0.38 * sin(at * 5.0 + 1.0) * sin(at * 3.0 + 4.0))
+		for e in [[maxf(r - 26.0, 0.0), 0.0], [r, own], [r + 5.0, 0.0]]:
+			var one: Array = e
+			pts.append(v * float(one[0]))
+			cols.append(Color(VIOLET.r, VIOLET.g, VIOLET.b, float(one[1])))
+		if i < 48:
+			var k: int = i * 3
+			idx.append_array(PackedInt32Array([k, k + 1, k + 3, k + 1, k + 4, k + 3, k + 1, k + 2, k + 4, k + 2, k + 5, k + 4]))
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, pts, cols)
