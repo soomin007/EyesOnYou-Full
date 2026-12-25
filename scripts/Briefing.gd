@@ -18,6 +18,7 @@ var _plate: PanelContainer = null
 var _pane: VisorPane = null         # VEIL 과 라이벌의 말이 뜨는 바이저 창. 말이 바뀔 때마다 새로 만든다
 var _face: TextureRect = null
 var _live: VeilFace = null
+var _old: OldVeilFace = null      # 라이벌의 얼굴. 끼어드는 말이 있을 때만 만든다
 var _target: PanelContainer = null
 var _tip: Control = null
 var _tip_body: Label = null
@@ -369,7 +370,10 @@ func _start_line() -> void:
 		# 라이벌(화자 불명 "?"). 인게임 자막과 같은 바이올렛 문법.
 		speaker_label.text = "?"
 		speaker_label.add_theme_color_override("font_color", UiKit.RIVAL)
-		_face.texture = load("res://assets/portraits/rival_hidden.webp") as Texture2D
+		if _old == null:
+			_old = OldVeilFace.film(self, 132.0, true)
+		_old.speak(true, true)
+		_face.texture = _old.film_texture()
 		tone = UiKit.RIVAL.lerp(UiKit.TEXT, 0.35)
 	else:
 		speaker_label.text = "VEIL"
@@ -403,12 +407,12 @@ func _put_text() -> void:
 # 정체를 숨긴 목소리와 시야가 무너진 VEIL 은 얼굴이 어긋나 보인다. 장면 대사(StoryDialogue)와 같은 셰이더를 쓴다.
 func _shake_face(on: bool, sp: String) -> void:
 	if not on:
-		_face.material = VeilFace.plain_film() if sp == "VEIL" else null
+		_face.material = VeilFace.plain_film()
 		return
 	var m := ShaderMaterial.new()
 	m.shader = FACE_SHAKE
 	m.set_shader_parameter("edge_y", 0.12)
-	m.set_shader_parameter("film", 1.0 if sp == "VEIL" else 0.0)
+	m.set_shader_parameter("film", 1.0)
 	m.set_shader_parameter("intensity", 0.55 if sp == "VEIL" else 0.35)
 	m.set_shader_parameter("block_tint", Vector3(0.62, 0.36, 1.0) if sp == "RIVAL" else Vector3(0.30, 0.75, 1.0))
 	_face.material = m
@@ -439,6 +443,8 @@ func _show_all(full: String) -> void:
 	text_label.visible_ratio = 1.0
 	done = true
 	_live.speak(false)
+	if _old != null:
+		_old.speak(false, true)
 	hint_label.text = _continue_hint()
 	_next.visible = OrientationGuard.is_touch_device()
 

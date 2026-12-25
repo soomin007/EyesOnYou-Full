@@ -32,6 +32,8 @@ const LIST: Array = [
 	["veil_vignette", [Mode.RECT]],
 	["veil_cloth", [Mode.MESH]],
 	["veil_eyes", [Mode.RECT]],
+	["old_veil", [Mode.MESH]],
+	["old_veil_rag", [Mode.MESH, Mode.MULTI]],
 	["veil_ground", [Mode.MESH]],
 	["smear", [Mode.RECT]],
 	["night_beam", [Mode.MESH]],

@@ -27,14 +27,14 @@ const JOBS: Array = [
 	"orientation", "caption", "tutorial_jump", "tutorial_attack", "tutorial_levelup", "tutorial_skill", "tutorial_dash", "tutorial_done", "pause",
 	"pause_late", "clear_banner", "combat", "explosion", "hud_skills", "hud_first", "hud_low", "hud_bright", "hud_dawn", "hud_boss_room",
 	"subs_long", "subs_rival", "subs_arena", "alert", "alert_long", "wave", "destruct", "challenge_gate", "challenge_banner", "challenge_run",
-	"intro_alert", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival", "fight_alley", "fight_roof",
+	"intro_alert", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "boss_rival", "boss_old_veil", "fight_alley", "fight_roof",
 	"fight_server", "fight_checkpoint", "fight_datacenter", "fight_holdout", "fight_sentinel", "fight_rival1", "fight_rival2", "fight_rival3",
 	"enemy_icons", "lineup_marks", "film_agent", "film_enemies", "film_enemies2", "film_grenade", "film_shard", "hud_shards", "film_death", "film_sentinel", "film_false_veil",
-	"film_rival_nodes", "film_rival_core", "tutorial_double", "tutorial_double_pad", "kit", "skillart", "skillart_survival", "film_skillart",
+	"film_rival_nodes", "film_rival_core", "film_faces", "film_old_veil_move", "tutorial_double", "tutorial_double_pad", "kit", "skillart", "skillart_survival", "film_skillart",
 	"pause_settings", "pause_tree", "pause_map",
 ]
 # 이름을 콕 짚어 부를 때만 찍는 것. style_* 는 그림체를 재는 사진(tools/style_check.py), intro_sentinel 은 보스가 깨어나는 장면 열두 장이다.
-const ASKED_JOBS: Array[String] = ["style_family", "style_small", "intro_sentinel"]
+const ASKED_JOBS: Array[String] = ["style_family", "style_small", "style_old_veil", "intro_sentinel"]
 
 var _out: String = "user://ui_shots"
 var _out_of_page: Array = []      # 화면 밖으로 나간 판. [나간 거리, 자리]
@@ -653,6 +653,7 @@ func _style_family() -> void:
 	b.process_mode = Node.PROCESS_MODE_DISABLED
 	await _style_pair("sentinel", b, b.global_position + Vector2(0.0, -10.0))
 	await _clean(s)
+	await _style_old_veil()
 	# 방마다 서 있는 장치. 무리의 이름으로 찾는다.
 	for one in [["route_subway", 1, "train_hazard", "train"], ["route_pump_station", 0, "discharge_jet", "discharge_jet"], ["route_warehouse", 0, "conveyor_belt", "conveyor"],
 			["route_gauntlet", 0, "bullet_trap", "turret"], ["route_watchtower", 0, "searchlight", "searchlight"], ["route_freight_lift", 0, "moving_platform", "lift"]]:
@@ -681,6 +682,34 @@ func _style_family() -> void:
 					look = Vector2((float(n.get("x1")) + float(n.get("x2"))) * 0.5, float(n.get("ground_y")))
 			await _style_pair(str(spec[3]), who, look)
 		await _clean(s)
+
+# 최종 보스. 앞을 가리는 발판이 없는 자리에 세우고 몸만 껐다 켠다. 뒤의 안개와 방에 걸린 빈 두건은 두 사진에 똑같이 남는다.
+# 장마다 두건이 더 해지므로 세 번 찍는다.
+func _style_old_veil() -> void:
+	_fresh(13)
+	GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"]
+	GameState.record_route_choice(_route("route_core_recovery"), "")
+	GameState.rival_phase_reached = 2
+	seed(SEED)
+	var s := _scene(STAGE_SCENE)
+	await _frames(60)
+	_protect()
+	_hide_layers(s)
+	_remove_enemies()
+	_player().visible = false
+	var fv: Node2D = (s.get("rival_director") as Node).get("_false_veil") as Node2D
+	fv.set_process(false)
+	fv.set_physics_process(false)
+	fv.global_position = Vector2(930.0, 640.0)
+	fv.set("state", 2)
+	fv.set("_lid", 0.0)
+	fv.set("_gaze", Vector2(5.0, 4.0))
+	for i in 3:
+		fv.set("chapter", i + 1)
+		await _frames(50)
+		await _style_pair("old_veil%d" % (i + 1), fv.get_node("Visual") as Node2D, fv.global_position + Vector2(0.0, 40.0))
+	await _clean(s)
+	GameState.rival_phase_reached = 0
 
 # 손바닥만 한 물건과 방에 붙은 작은 장치. 값은 재지 않고 묶음 사진으로만 본다. 하나하나는 점 몇 개라 수가 뜻이 없다.
 func _style_small() -> void:
@@ -818,6 +847,58 @@ func _film(id: String, rows: Array, cols: int, cell: Vector2i, zoom: float) -> v
 		_saved += 1
 	else:
 		print("[SHOTS] FAIL ", id)
+
+# 지금의 VEIL 과 버려진 옛 VEIL 의 얼굴을 나란히 세운다. 한 핏줄로 보이는지, 작은 칸에서도 읽히는지 본다.
+# 가운데 줄은 옛 VEIL 이 윤곽에서 드러나고, 말하고, 눈을 감았다 뜨는 차례다.
+func _film_faces(id: String) -> void:
+	GameState.veil_degraded = false              # 앞에 찍은 막 5의 방이 VEIL 의 한쪽 눈을 흐려 놓았을 수 있다
+	var n := Control.new()
+	n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var wall := ColorRect.new()
+	wall.color = Color(0.052, 0.058, 0.070)
+	wall.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	n.add_child(wall)
+	add_child(n)
+	var put := func(tex: Texture2D, at: Rect2) -> void:
+		var r := TextureRect.new()
+		r.texture = tex
+		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		r.material = VeilFace.plain_film()
+		r.position = at.position
+		r.size = at.size
+		n.add_child(r)
+	var now_: VeilFace = VeilFace.film(n, 420.0)
+	var old: OldVeilFace = OldVeilFace.film(n, 420.0, false)
+	var dark: OldVeilFace = OldVeilFace.film(n, 420.0, true)
+	var live: OldVeilFace = OldVeilFace.film(n, 420.0, true)
+	now_.speak(true)
+	old.speak(true, false)
+	dark.speak(true, true)
+	put.call(now_.film_texture(), Rect2(20.0, 0.0, 360.0, 360.0))
+	put.call(old.film_texture(), Rect2(380.0, 0.0, 360.0, 360.0))
+	put.call(dark.film_texture(), Rect2(740.0, 0.0, 360.0, 360.0))
+	var x: float = 1110.0
+	for f in [[VeilFace.small(StageHud.FACE), 20.0], [VeilFace.bust(56.0), 110.0], [VeilFace.bust(34.0), 180.0]]:
+		((f as Array)[0] as Control).position = Vector2(x, (f as Array)[1])
+		((f as Array)[0] as Control).size = ((f as Array)[0] as Control).custom_minimum_size
+		n.add_child((f as Array)[0])
+	for f in [[OldVeilFace.bust(56.0, false), 1110.0, 230.0], [OldVeilFace.bust(34.0, false), 1180.0, 241.0], [OldVeilFace.bust(56.0, true), 1110.0, 296.0], [OldVeilFace.bust(34.0, true), 1180.0, 307.0]]:
+		((f as Array)[0] as Control).position = Vector2((f as Array)[1], (f as Array)[2])
+		((f as Array)[0] as Control).size = ((f as Array)[0] as Control).custom_minimum_size
+		n.add_child((f as Array)[0])
+	await _frames(20)
+	for i in 14:
+		if i == 1:
+			live.speak(true, false)
+		if i == 8:
+			live.set("_blink", OldVeilFace.BLINK)
+		if i == 12:
+			live.speak(false, false)
+		await RenderingServer.frame_post_draw
+		put.call(ImageTexture.create_from_image(live.film_texture().get_image()), Rect2(8.0 + 181.0 * float(i % 7), 364.0 + 178.0 * floorf(float(i) / 7.0), 176.0, 176.0))
+		await _frames(6)
+	await _save(id)
+	await _clean(n)
 
 # ─── 화면별 ───
 
@@ -1710,6 +1791,8 @@ func _job(id: String) -> void:
 			await _style_family()
 		"style_small":
 			await _style_small()
+		"style_old_veil":
+			await _style_old_veil()
 		"intro_sentinel":
 			GameState.boss_intro_seen_run = false
 			var s := _stage("route_lab", 8)
@@ -1998,6 +2081,34 @@ func _job(id: String) -> void:
 			await _film(id, rows, 4, Vector2i(300, 236), 1.0)
 			await _clean(s)
 			GameState.rival_phase_reached = 0
+		"film_faces":
+			await _film_faces(id)
+		"film_old_veil_move":
+			# 옛 VEIL 이 두건에서 두건으로 옮겨 다니는 순간. 떠난 자리와 닿은 자리가 한 장에 들어온다.
+			_fresh(13)
+			GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"]
+			GameState.record_route_choice(_route("route_core_recovery"), "")
+			GameState.rival_phase_reached = 2
+			seed(SEED)
+			var s := _scene(STAGE_SCENE)
+			await _frames(60)
+			_protect()
+			_hide_layers(s)
+			_remove_enemies()
+			_player().visible = false
+			var fv: Node2D = (s.get("rival_director") as Node).get("_false_veil") as Node2D
+			fv.call("debug_force_chapter", 3)
+			await _frames(60)
+			fv.call("_begin_warp", Vector2(1100.0, 970.0), "duel")
+			await _frames(70)
+			var mid := Node2D.new()
+			mid.position = Vector2(880.0, 960.0)
+			s.add_child(mid)
+			await _film(id, [[mid, 9, 4, func(f: int) -> void:
+				if f == 4:
+					fv.call("_begin_warp", Vector2(640.0, 862.0), "duel")]], 3, Vector2i(720, 480), 1.0)
+			await _clean(s)
+			GameState.rival_phase_reached = 0
 		"film_rival_nodes":
 			# 안테나 탑(켜져 있음, 맞고 무너짐, 꺼져 있다가 켜짐)과 제어 코어의 받침(나타남, 맞고 무너짐)이다.
 			_fresh(13)
@@ -2080,6 +2191,28 @@ func _job(id: String) -> void:
 			await _frames(110)
 			await _save(id)
 			await _clean(s)
+		"boss_old_veil":
+			# 옛 VEIL 의 세 장을 같은 자리에서. 요원은 바닥에 서 있고 총알이 박히는 동안이라 고리가 켜져 있다.
+			_fresh(13)
+			GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"]
+			GameState.record_route_choice(_route("route_core_recovery"), "")
+			GameState.rival_phase_reached = 2
+			seed(SEED)
+			var s := _scene(STAGE_SCENE)
+			await _frames(60)
+			_protect()
+			_player().global_position = Vector2(960.0, 1220.0)
+			var fv: Node2D = (s.get("rival_director") as Node).get("_false_veil") as Node2D
+			for ch in 3:
+				if ch > 0:
+					fv.call("debug_force_chapter", ch + 1)
+					await _frames(200)           # 장이 바뀔 때의 화면 깨짐이 가시기를 기다린다
+				_remove_enemies()
+				fv.call("_begin_warp", Vector2(1100.0, 970.0), "duel")
+				await _frames(100)
+				await _save("%s%d" % [id, ch + 1])
+			await _clean(s)
+			GameState.rival_phase_reached = 0
 		"boss_rival":
 			_fresh(13)
 			GameState.rival_cutscenes_seen_run = ["intro", "p2", "p3"]

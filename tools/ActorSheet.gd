@@ -433,7 +433,7 @@ func _poses(job: String) -> Array:
 			dark["tint"] = Color(1.0, 1.0, 1.0, 0.18)      # 터진 척 불을 끄고 숨을 때 보스가 스스로 낮추는 투명도
 			return [_with(q, [[60, {"intro_hold": true}]]), _with(q, [[60, {"phase": 2, "stall_t": 2.0}]]), _with(q, [[60, {"phase": 3, "_purge_t": 1.0, "bomb_telegraph_t": 0.4}]]), dark]
 		"false_veil":
-			var q := {"make": "build_false_veil", "type": 0, "box": Vector2(68.0, 68.0), "lift": -66.0, "tall": 136.0}
+			var q := {"make": "build_false_veil", "type": 0, "box": Vector2(104.0, 104.0), "lift": -104.0, "tall": 208.0}
 			return [_with(q, [[60, {"state": 0}]]), _with(q, [[60, {"state": 2, "_gaze": Vector2(-9, 3)}]]), _with(q, [[60, {"state": 2, "chapter": 2, "_gaze": Vector2(8, 6)}]]),
 					_with(q, [[60, {"state": 2, "chapter": 3, "_gaze": Vector2(0, 8)}]]), _with(q, [[60, {"state": 3, "chapter": 2, "_lid": 0.5}]]), _with(q, [[60, {"state": 5, "chapter": 3, "_lid": 1.0}]])]
 		"rival_nodes":
