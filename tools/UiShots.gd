@@ -797,6 +797,12 @@ func _rig_of(e: Node) -> Node2D:
 
 func _style_pair(name_: String, who: Node2D, look: Vector2) -> void:
 	var cam := _zoom_cam(look, 1.0)
+	# 바닥에 누운 그림자는 물건의 겉면이 아니다. 따로 그리는 원은 감추고, 구운 바닥이 그리는 것은 몸 없는 윤곽으로 표시해 뺀다(BakedRoom._cast).
+	for n in get_tree().root.find_children("*", "", true, false):
+		if n is GroundShadow:
+			(n as GroundShadow).visible = false
+	for n in [who, who.get_parent()]:
+		(n as Node).set_meta("forged", true)
 	get_tree().paused = true
 	await _frames(3)
 	await _save("style_%s_a" % name_)
