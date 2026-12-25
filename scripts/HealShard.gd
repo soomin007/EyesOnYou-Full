@@ -36,7 +36,7 @@ static func drop(host: Node, at: Vector2, player: Node2D) -> void:
 
 func _ready() -> void:
 	add_to_group("heal_shard")
-	z_index = 6
+	z_index = 5                    # 요원보다 앞, 달리는 열차(6)보다는 뒤다
 	material = Fx.material()
 	if BakedDevice.here("common"):
 		_art = DeviceBaked.cross(self, 7.9, TINT)

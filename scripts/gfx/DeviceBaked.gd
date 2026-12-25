@@ -198,13 +198,7 @@ static func drop_deck(host: Node, w: float, roof: float) -> Node2D:
 	b.shade(Vector2(0.0, 14.0), w * 0.54, 14.0, 0.34, 1.3, to)
 	b.strip("drop", Vector2(-w * 0.5, 0.0) + Vector2(1.0, 0.0), w, 24.0, {"own": DeviceArt.SAFE, "ahead": ASTRIDE_DECK})
 	b.halo(Vector2(0.0, -4.0), w * 0.5, 12.0, Color(0.40, 0.86, 0.97, 0.26), 1.3, to)
-	return _pierced(b.commit(host, 0, "DropDeck"), Vector2(w * 0.5, 8.0))
-
-# 밑에서 뚫고 올라가는 발판의 그림에 표를 달아 둔다. 요원이 뚫고 지나는 동안에는 BakedRoom 이 이것을 요원의 앞에 놓는다. half 는 판정의 반 치수다.
-static func _pierced(n: Node2D, half: Vector2) -> Node2D:
-	n.set_meta("deck", half)
-	n.add_to_group("deck_art")
-	return n
+	return b.commit(host, 0, "DropDeck")
 
 # 발판을 매단 감개. at 은 감개 아랫변의 가운데다.
 static func drop_hoist(host: Node, at: Vector2, w: float) -> Node2D:
@@ -292,7 +286,7 @@ static func moving_platform(host: Node, w: float) -> Node2D:
 	var b := BakedDevice.new()
 	b.shade(Vector2(0.0, 17.0), w * 0.52, 20.0, 0.42, 1.4, {"ahead": ASTRIDE_DECK})
 	b.part("deck%d" % best, Vector2.ZERO, {"grow": Vector2(w / float(best), 1.0), "ahead": ASTRIDE_DECK})
-	return _pierced(b.commit(host, 0, "MovingPlatformArt"), Vector2(w * 0.5, 12.0))
+	return b.commit(host, 0, "MovingPlatformArt")
 
 # a 와 b 는 발판 가운데가 오가는 두 점, w 는 발판의 너비다. 발판이 끝까지 가면 노란 멈춤쇠에 닿는다.
 static func platform_rail(host: Node, a: Vector2, b: Vector2, z: int, w: float) -> Node2D:

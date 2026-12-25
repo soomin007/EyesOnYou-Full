@@ -103,12 +103,20 @@ func _draw_lamp(ci: Node2D, lamp: ColorRect) -> void:
 	Fx.shape(ci, FxRecipes.K_CORE, at + Vector2(-1.5, -1.5), Vector2(4.5, 4.5), Color(c.r, c.g, c.b, 0.8))
 
 func _set_lights_red(red: bool) -> void:
-	for l in _lights:
-		if is_instance_valid(l):
-			(l as ColorRect).color = Color(0.95, 0.25, 0.2, 1.0) if red else Color(0.25, 0.85, 0.45, 0.9)
-	for c in get_children():
-		if str(c.name).begins_with("SignalLight"):
-			(c as CanvasItem).queue_redraw()
+	for i in _lights.size():
+		_set_light(i, red)
+
+func _set_light(i: int, red: bool) -> void:
+	(_lights[i] as ColorRect).color = Color(0.95, 0.25, 0.2, 1.0) if red else Color(0.25, 0.85, 0.45, 0.9)
+	(get_node("SignalLight%d" % (i + 1)) as CanvasItem).queue_redraw()
+
+# 꼬리가 지나간 신호등은 곧바로 초록으로 돌아온다. 열차가 맵 끝까지 다 빠져나갈 때까지 켜 두면, 언제 나가도 되는지 신호만 보고는 알 수 없다.
+func _clear_lights() -> void:
+	var tail: float = _train_x - TRAIN_W * 0.5 * float(_dir)
+	for i in _lights.size():
+		var lamp := _lights[i] as ColorRect
+		if lamp.color.r > lamp.color.g and (tail - lamp.position.x - 8.0) * float(_dir) > 0.0:
+			_set_light(i, false)
 
 func _physics_process(delta: float) -> void:
 	if not is_inside_tree():
@@ -144,6 +152,7 @@ func _physics_process(delta: float) -> void:
 			_check_player_hit()
 			_check_enemy_hits()
 			_move_car(delta)
+			_clear_lights()
 			if (_dir > 0 and _train_x > x_max) or (_dir < 0 and _train_x < x_min):
 				_state = S.IDLE
 				_t = interval

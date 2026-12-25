@@ -14,6 +14,7 @@ const BULLET_LIFETIME: float = 1.6  # 날아가는 시간. 순찰병의 탄과 �
 # 끝 너머에서도 맞던 불일치가 있었다. 이제 그려지는 위협 라인이 진짜 사거리를 정직하게 보여준다.
 # 사용자 피드백 2026-06-13.
 const LINE_LEN: float = BULLET_SPEED * BULLET_LIFETIME
+const STUCK: float = 24.0           # 총구에서 이만큼 안에 있는 것은 포탑이 붙은 면이다. 조준선을 막는 것으로 치지 않는다
 const COL_PORT: Color = Color(0.16, 0.12, 0.10, 1.0)
 const COL_EDGE: Color = Color(0.58, 0.42, 0.32, 1.0)
 const COL_HOT: Color = Color(1.0, 0.55, 0.28)
@@ -29,6 +30,7 @@ var _t: float = 0.0
 var _fire_t: float = -1.0       # 충전 카운트다운(>=0이면 충전 중)
 var _burst_left: int = 0
 var _burst_t: float = 0.0
+var _reach: float = LINE_LEN     # 총알이 실제로 닿는 거리. 사이에 바닥이나 발판이 있으면 거기까지다
 
 func setup(dir: Vector2, intv: float, phase: float, tel: float = 0.5, p_mode: String = "periodic", tid: String = "") -> void:
 	direction = dir.normalized()
@@ -43,6 +45,12 @@ func _ready() -> void:
 	z_index = 2
 	_light = Fx.canvas(self, _draw_light)
 	_dress.call_deferred()          # 방향은 _ready 다음에 정해지기도 한다(StageTerrain 은 붙인 뒤에 setup 을 부른다)
+
+# 조준선은 총알이 멈추는 데서 끝난다. 바닥을 뚫고 그으면 바닥 밑에서도 맞는 것으로 보인다. 움직이는 발판이 가로막기도 하므로 틱마다 잰다.
+func _physics_process(_delta: float) -> void:
+	var from: Vector2 = global_position + direction * STUCK
+	var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(from, global_position + direction * LINE_LEN, 1))
+	_reach = LINE_LEN if hit.is_empty() else global_position.distance_to(hit["position"] as Vector2)
 
 func _process(delta: float) -> void:
 	if mode == "periodic":
@@ -176,13 +184,13 @@ func _draw_light(ci: Node2D) -> void:
 	var a: float = (0.14 if mode == "triggered" else 0.20) + 0.55 * g
 	var dash := PackedVector2Array()
 	var s: float = 20.0
-	while s < LINE_LEN:
+	while s < _reach:
 		dash.append(direction * s)
-		dash.append(direction * minf(s + 7.0, LINE_LEN))
+		dash.append(direction * minf(s + 7.0, _reach))
 		s += 15.0
 	ci.draw_multiline(dash, Color(COL_HOT.r, COL_HOT.g, COL_HOT.b, a), 1.0)
 	var perp := Vector2(-direction.y, direction.x)
-	ci.draw_line(direction * LINE_LEN - perp * 5.0, direction * LINE_LEN + perp * 5.0, Color(COL_HOT.r, COL_HOT.g, COL_HOT.b, a), 2.75, true)
+	ci.draw_line(direction * _reach - perp * 5.0, direction * _reach + perp * 5.0, Color(COL_HOT.r, COL_HOT.g, COL_HOT.b, a), 2.75, true)
 	# 구경에 차오르는 불빛
 	Fx.shape(ci, FxRecipes.K_GLOW, direction * 14.0, Vector2.ONE * (13.0 + 19.0 * g), Color(COL_HOT.r, COL_HOT.g, COL_HOT.b, 0.45 + 0.55 * g))
 	Fx.shape(ci, FxRecipes.K_CORE, direction * 14.0, Vector2.ONE * (2.2 + 3.0 * g), Color(COL_HOT.r, COL_HOT.g, COL_HOT.b, 0.50 + 0.50 * g))
