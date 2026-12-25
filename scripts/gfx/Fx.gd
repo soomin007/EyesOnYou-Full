@@ -26,6 +26,7 @@ const ENEMY_SHOT: Color = Color(1.0, 0.25, 0.17)      # 적 탄 빨강
 const ENEMY_FLASH: Color = Color(1.0, 0.56, 0.20)     # 적 총구 불빛 주황(탄의 빨강과 갈라 둔다)
 const DASH_SKY: Color = Color(0.44, 0.85, 1.0)
 const AIR: Color = Color(0.78, 0.90, 1.0)
+const WAKE: Color = Color(0.68, 0.74, 0.80)          # 대시가 끌고 가는 공기와 먼지
 const XP_GREEN: Color = Color(0.40, 0.95, 0.60)
 const SHIELD_STEEL: Color = Color(0.74, 0.88, 1.0)
 const ARC_BLUE: Color = Color(0.66, 0.80, 1.0)      # 전기의 청백. 대시 하늘색과 갈라 둔다
@@ -189,6 +190,39 @@ static func ground_below(parent: Node, at: Vector2, reach: float) -> float:
 		return FxLayer.NO_GROUND
 	return maxf(0.0, (hit["position"] as Vector2).y - at.y)
 
+# 빠르게 나는 것은 한 프레임에 몇십 픽셀을 움직인다. 그래서 부딪힌 줄 알았을 때는 이미 벽이나 발판 속에 들어가 있다.
+# 그 자리에 불이나 연기를 두면 발판 밑에 깔린다. 아래 둘은 파고든 자리에서 겉면을 되찾는다.
+
+# 딛는 면(윗면)의 높이. 떨어진 것이 발판의 모서리만 스쳐도 찾도록 양옆도 본다. 없으면 NAN 이다.
+static func floor_near(parent: Node, at: Vector2, vel: Vector2, side: float = 7.0) -> float:
+	var ci := parent as CanvasItem
+	if ci == null or not ci.is_inside_tree():
+		return NAN
+	var space: PhysicsDirectSpaceState2D = ci.get_world_2d().direct_space_state
+	if space == null:
+		return NAN
+	var up: float = clampf(vel.length() * 0.06, 16.0, 60.0)
+	for dx in [0.0, -side, side]:
+		var x: float = at.x + float(dx)
+		var q := PhysicsRayQueryParameters2D.create(Vector2(x, at.y - up), Vector2(x, at.y + 16.0), 1)
+		var hit: Dictionary = space.intersect_ray(q)
+		if not hit.is_empty() and (hit["normal"] as Vector2).y < -0.7:
+			return (hit["position"] as Vector2).y
+	return NAN
+
+# 날아온 길을 되짚어 처음 닿은 겉면의 자리. 찾지 못하면 있던 자리 그대로다.
+static func touch_point(parent: Node, at: Vector2, vel: Vector2) -> Vector2:
+	var ci := parent as CanvasItem
+	if ci == null or not ci.is_inside_tree() or vel.length_squared() < 1.0:
+		return at
+	var space: PhysicsDirectSpaceState2D = ci.get_world_2d().direct_space_state
+	if space == null:
+		return at
+	var way: Vector2 = vel.normalized()
+	var q := PhysicsRayQueryParameters2D.create(at - way * clampf(vel.length() * 0.06, 16.0, 60.0), at + way * 12.0, 1)
+	var hit: Dictionary = space.intersect_ray(q)
+	return at if hit.is_empty() else hit["position"] as Vector2
+
 # ── 사격과 명중 ──────────────────────────────────────────────
 
 # 총구 불빛. dir은 쏘는 방향이다. 요원처럼 움직이는 총구에는 FxSprite를 붙여 쓴다.
@@ -248,11 +282,20 @@ static func shockwave(parent: Node, at: Vector2, radius: float, col: Color = Col
 # ── 움직임 ───────────────────────────────────────────────────
 
 # 대시가 남기는 바람 줄기. at은 발 자리, dir은 +1이나 -1.
-static func dash_trail(parent: Node, at: Vector2, dir: int, col: Color = DASH_SKY) -> void:
+# 대시가 지나간 자리. 찢긴 공기가 길게 풀어진다. jet 은 발목 분사구를 단 대시(dash_boost)의 뜨거운 줄기다.
+static func dash_trail(parent: Node, at: Vector2, dir: int, on_floor: bool, jet: bool = false) -> void:
 	var l: FxLayer = layer(parent)
 	if l != null:
-		# 왼쪽으로 갈 때는 반 바퀴 돌리므로 몸 높이가 뒤집힌다. 그만큼 원점을 올려 맞춘다.
-		l.spawn(FxRecipes.R.DASH, at if dir >= 0 else at + Vector2(0.0, -49.0), 1.0, 0.0 if dir >= 0 else PI, col)
+		l.spawn(FxRecipes.R.DASH, at, 1.0, 0.0 if dir >= 0 else FxRecipes.LEFT, WAKE, 0.0 if on_floor else FxLayer.NO_GROUND)
+		if jet:
+			l.spawn(FxRecipes.R.DASH_JET, at, 1.0, 0.0 if dir >= 0 else FxRecipes.LEFT, Color.WHITE, 0.0)
+
+# 대시로 박차고 나간 자리. on_floor 면 바닥의 먼지가 뒤로 밀려나고, 떠 있으면 발밑의 공기만 밀린다.
+static func dash_kick(parent: Node, feet: Vector2, dir: int, on_floor: bool) -> void:
+	var l: FxLayer = layer(parent)
+	if l != null:
+		var tone: Color = Color(DUST.r, DUST.g, DUST.b, 1.0) if on_floor else Color(AIR.r, AIR.g, AIR.b, 0.20)
+		l.spawn(FxRecipes.R.DASH_KICK, feet, 1.0, 0.0 if dir >= 0 else FxRecipes.LEFT, tone, 0.0 if on_floor else FxLayer.NO_GROUND)
 
 # 착지 먼지. strength 0~1(낙하 속도 비례).
 static func land_dust(parent: Node, pos: Vector2, strength: float = 0.6) -> void:
@@ -275,10 +318,11 @@ static func air_jump(parent: Node, feet: Vector2, col: Color = AIR) -> void:
 	if l != null:
 		l.spawn(FxRecipes.R.AIR_JUMP, feet, 1.0, 0.0, col)
 
-static func glide_wisp(parent: Node, at: Vector2, col: Color = AIR) -> void:
+# 활강하는 날개 끝에서 풀리는 공기. going 은 나아가는 쪽이다.
+static func glide_wisp(parent: Node, at: Vector2, going: Vector2, col: Color = AIR) -> void:
 	var l: FxLayer = layer(parent)
 	if l != null:
-		l.spawn(FxRecipes.R.GLIDE, at, 1.0, 0.0, col)
+		l.spawn(FxRecipes.R.GLIDE, at, 1.0, going.angle(), col)
 
 # ── 환경 ─────────────────────────────────────────────────────
 

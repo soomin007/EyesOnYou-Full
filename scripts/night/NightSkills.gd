@@ -138,7 +138,7 @@ func tick(delta: float, p: Player) -> void:
 	_wisp -= delta
 	if rush_t > 0.0 and _wisp <= 0.0 and p.is_on_floor() and absf(p.velocity.x) > Player.SPEED:
 		_wisp = 0.14
-		Fx.dash_trail(night.host, p.global_position + Vector2(0.0, -28.0), p.facing, Color(VeilAim.TINT, 0.35))
+		Fx.dash_trail(night.host, p.global_position, p.facing, true)
 
 func _unmark() -> void:
 	for e in _marked:

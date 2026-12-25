@@ -233,7 +233,7 @@ func _pose(dt: float) -> void:
 		stride_into(_g, run, moved, stride, _walk, lerpf(0.72, 0.9, _dash) if run else 0.8)
 	var s: float = cos(TAU * (phase - (0.32 if run else 0.54)))      # 1 이면 보는 쪽 팔이 앞, -1 이면 뒤
 	var thud: float = cos(2.0 * TAU * (phase - (0.17 if run else 0.11)))
-	_g.hip = _g.hip.lerp(Vector2(-0.4, lerpf(-16.6, -16.9, _rush)), _walk)
+	_g.hip = _g.hip.lerp(Vector2(-0.4 + fore(run, stride, fwd, dt), lerpf(-16.6, -16.9, _rush)), _walk)
 	_g.lean = lerpf(_g.lean, lerpf(0.48, 0.70, _rush), _walk)
 	_g.head = lerpf(_g.head, lerpf(-0.28, -0.46, _rush), _walk)
 	# 단추를 쥔 손은 배 앞에서 짧게, 빈손은 크게 젓는다.

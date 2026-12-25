@@ -31,6 +31,8 @@ var damage: int = 1
 var ground_y: float = 600.0
 var top_y: float = -40.0
 # 낙하선이 지나는 발판들 [{x_min, x_max, y}] · 예고 그림자를 그 표면에도 그린다.
+# y 는 발판 두께의 한가운데다. 돌이 닿는 윗면은 거기서 두께의 절반만큼 위다(StageTerrain._build_platform).
+const DECK_HALF: float = 12.0
 var mark_platforms: Array = []
 
 var _state: int = S.IDLE
@@ -78,7 +80,7 @@ func trigger_once(x: float, land_y: float, plats: Array = []) -> void:
 	for pe in plats:
 		var pd: Dictionary = pe
 		if _drop_x >= float(pd.get("x_min", 0.0)) and _drop_x <= float(pd.get("x_max", 0.0)):
-			_land_y = minf(_land_y, float(pd.get("y", land_y)))
+			_land_y = minf(_land_y, float(pd.get("y", land_y)) - DECK_HALF)
 	ground_y = _land_y
 	SfxPlayer.play_at("debris_near", Vector2(_drop_x, _land_y))
 
@@ -110,7 +112,7 @@ func _physics_process(delta: float) -> void:
 				for pe in mark_platforms:
 					var pd: Dictionary = pe
 					if _drop_x >= float(pd.get("x_min", 0.0)) and _drop_x <= float(pd.get("x_max", 0.0)):
-						_land_y = minf(_land_y, float(pd.get("y", ground_y)))
+						_land_y = minf(_land_y, float(pd.get("y", ground_y)) - DECK_HALF)
 				SfxPlayer.play_at("debris_near", Vector2(_drop_x, _land_y))
 		S.TELE:
 			if _t >= TELE_DUR:

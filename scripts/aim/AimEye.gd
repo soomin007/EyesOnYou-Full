@@ -49,13 +49,15 @@ func _on_child(n: Node) -> void:
 		return
 	b.set_meta("aimed", target)
 	b.angle += angle
+	b.global_position = player.aim_from(angle)
+	player.aim_tilt = angle            # 총이 표적을 따라가던 중이었어도 쏘는 순간에는 표적에 닿아 있다
 	if b.tracking:
 		# 활강 3단계의 유도는 수평에서 0.42 까지만 꺾인다. 그대로 두면 가파르게 겨눈 총알을 도로 눕혀서 빗나가게 한다.
 		b.tracking_max_angle = maxf(b.tracking_max_angle, absf(b.angle) + 0.10)
 
-# 총알이 태어나는 자리(Player._spawn_bullet 와 같다).
+# 총이 도는 축. 겨눈 총알은 여기서 표적까지의 곧은 줄 위로 난다.
 func muzzle() -> Vector2:
-	return player.global_position + Vector2(Player.ATTACK_MUZZLE_X * float(player.facing), Player.ATTACK_MUZZLE_Y)
+	return player.aim_pivot()
 
 func _physics_process(_delta: float) -> void:
 	var was: Enemy = target
@@ -146,7 +148,8 @@ func _process(delta: float) -> void:
 			_show = 0.0
 	_show = move_toward(_show, 1.0 if live else 0.0, delta * 9.0)
 	if is_instance_valid(player):
-		player.aim_tilt = move_toward(player.aim_tilt, clampf(angle, -1.2, 1.0), delta * 16.0)
+		player.aim_up = live           # 겨눌 적이 있으면 달리는 동안에도 총을 들어 그 적을 따라간다
+		player.aim_tilt = move_toward(player.aim_tilt, angle, delta * 14.0)
 	queue_redraw()
 
 # 겨눈 적의 몸에 뜨는 작은 고리. 줄도 윤곽도 그리지 않는다. 총구가 어디를 보는지는 요원의 팔이 알려 준다.

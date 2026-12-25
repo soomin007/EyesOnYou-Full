@@ -39,6 +39,7 @@ const K_ROCK: int = 21
 const K_DROP: int = 22
 const K_FLAME: int = 23
 const K_JET: int = 24
+const K_WIND: int = 25
 
 const F_GROUND: int = 1
 const F_FLASH: int = 2
@@ -53,13 +54,19 @@ enum R {
 	# 인물 앞
 	SMOKE_POP, BLAST, DEATH, SHARDS, HIT_WALL, HIT_METAL, HIT_FLESH, HIT_SHIELD, SPARKS, SHOWER,
 	SPLASH, MUZZLE, RING, PICKUP, LEVEL, ARC, BEAM,
+	# 인물 뒤에 그리지만 번호는 끝에 붙인다. 번호가 조각을 흩는 씨앗이라 가운데에 끼우면 폭발의 모양까지 달라진다.
+	DASH_KICK, DASH_JET,
 }
 
 const BACK_LAST: int = R.STEAM
+const BACK_TOO: Array = [R.DASH_KICK, R.DASH_JET]
+
+# spawn 의 방향 자리에 주면 좌우를 뒤집는다. 땅에 붙은 이펙트를 왼쪽으로 낼 때 쓴다.
+const LEFT: float = 100.0
 
 # 종류마다 전체 길이(초). 이 시간이 지나면 층이 인스턴스를 거둔다.
 const LIFE: Dictionary = {
-	R.BLAST_BACK: 0.60, R.DUST_LAND: 0.44, R.DUST_SKID: 0.40, R.AIR_JUMP: 0.34, R.GLIDE: 0.42, R.DASH: 0.24,
+	R.BLAST_BACK: 0.60, R.DUST_LAND: 0.44, R.DUST_SKID: 0.40, R.AIR_JUMP: 0.34, R.GLIDE: 0.42, R.DASH: 0.40, R.DASH_KICK: 0.56, R.DASH_JET: 0.30,
 	R.STEAM: 0.95,
 	R.SMOKE_POP: 0.55, R.BLAST: 0.60, R.DEATH: 0.46, R.SHARDS: 0.48, R.HIT_WALL: 0.22, R.HIT_METAL: 0.20,
 	R.HIT_FLESH: 0.20, R.HIT_SHIELD: 0.24, R.SPARKS: 0.24, R.SHOWER: 0.95, R.SPLASH: 0.40, R.MUZZLE: 0.09, R.RING: 0.30,
@@ -138,6 +145,8 @@ static func build(id: int) -> ArrayMesh:
 		R.LEVEL: _level(b)
 		R.ARC: _arc(b)
 		R.BEAM: _beam(b)
+		R.DASH_KICK: _dash_kick(b)
+		R.DASH_JET: _dash_jet(b)
 	return b.mesh()
 
 static func _polar(ang: float, speed: float) -> Vector2:
@@ -204,7 +213,7 @@ static func _dust_skid(b: Builder) -> void:
 			5.5, -26.0, 4.0, b.r(9.0, 14.0), Color(1.0, 1.0, 1.0, 0.80), 0.60, F_GROUND | F_WORLD)
 
 static func _air_jump(b: Builder) -> void:
-	# 발밑의 공기를 밟고 민다. 납작한 고리 둘과 옆으로 밀려나는 옅은 바람, 아래로 처지는 가는 줄기.
+	# 발밑의 공기를 밟고 민다. 납작한 고리 둘과 옆으로 밀려나는 옅은 바람.
 	for i in 6:
 		var side: float = -1.0 if i % 2 == 0 else 1.0
 		b.add(K_STEAM, 0.008 * float(i / 2), b.r(0.22, 0.32), Vector2(side * b.r(3.0, 9.0), 1.0), Vector2(side * b.r(80.0, 210.0), b.r(0.0, 36.0)), 6.0, 0.0,
@@ -212,26 +221,36 @@ static func _air_jump(b: Builder) -> void:
 	b.add(K_RING, 0.0, 0.26, Vector2.ZERO, Vector2.ZERO, 0.0, 0.0, 9.0, 38.0, Color(1.0, 1.0, 1.0, 1.0), 0.30)
 	b.add(K_RING, 0.05, 0.24, Vector2(0.0, 5.0), Vector2(0.0, 40.0), 3.0, 0.0, 6.0, 25.0, Color(1.0, 1.0, 1.0, 0.65), 0.30, F_EVEN)
 	b.add(K_GLOW, 0.0, 0.14, Vector2.ZERO, Vector2.ZERO, 0.0, 0.0, 22.0, 34.0, Color(1.0, 1.0, 1.0, 0.45), 0.36)
-	for i in 4:
-		var x: float = lerpf(-13.0, 13.0, float(i) / 3.0)
-		b.add(K_STREAK, b.r(0.0, 0.03), b.r(0.14, 0.24), Vector2(x, 3.0), Vector2(x * 4.0, b.r(170.0, 300.0)), 6.0, 0.0,
-			b.r(8.0, 14.0), 0.9, Color(1.0, 1.0, 1.0, 0.50), 1.0, F_EVEN)
 
 static func _glide(b: Builder) -> void:
-	# 날개 끝 두 곳에서 위로 스치는 바람 줄기.
-	for i in 4:
-		var side: float = -1.0 if i % 2 == 0 else 1.0
-		b.add(K_STREAK, 0.04 * float(i / 2), b.r(0.24, 0.36), Vector2(side * b.r(15.0, 20.0), b.r(-10.0, 2.0)), Vector2(side * b.r(4.0, 14.0), -b.r(90.0, 150.0)), 1.6, 0.0,
-			b.r(12.0, 18.0), 1.3, Color(1.0, 1.0, 1.0, 0.70), 1.0, F_EVEN)
+	# +x 가 나아가는 쪽. 날개 끝 두 곳에서 공기가 가늘게 말려 뒤로 풀어진다.
+	for i in 2:
+		b.add(K_WIND, 0.03 * float(i), 0.40, Vector2(-30.0 - 8.0 * float(i), -13.0 + 19.0 * float(i)), Vector2(24.0, 0.0), 2.0, 0.0,
+			32.0, 6.5, Color(1.0, 1.0, 1.0, 0.46), 1.0, F_EVEN)
 
 static func _dash(b: Builder) -> void:
-	# +x 가 나아가는 쪽. 몸 높이에 맞춘 줄기가 뒤로 처지며 가늘어진다.
-	var ys: Array = [-46.0, -37.0, -29.0, -20.0, -11.0, -3.0]
-	for i in ys.size():
-		var y: float = float(ys[i])
-		b.add(K_STREAK, 0.008 * float(i % 3), b.r(0.15, 0.22), Vector2(-16.0 - b.r(0.0, 18.0), y), Vector2(b.r(30.0, 70.0), 0.0), 3.0, 0.0,
-			b.r(18.0, 36.0), b.r(1.1, 2.6), Color(1.0, 1.0, 1.0, 0.62), 1.0, F_EVEN)
-	b.add(K_GLOW, 0.0, 0.20, Vector2(-10.0, -26.0), Vector2.ZERO, 0.0, 0.0, 30.0, 40.0, Color(1.0, 1.0, 1.0, 0.20), 0.9)
+	# +x 가 나아가는 쪽. 몸이 지나간 자리의 공기가 옅은 김이 되어 따라오다 풀어진다. 대시 한 번에 세 번 띄워 이어 붙인다.
+	# 또렷한 줄기를 나란히 그으면 만화의 속도선이 되므로, 경계가 없는 큰 덩이를 옅게 겹친다.
+	b.add(K_WIND, 0.000, 0.38, Vector2(-44.0, -31.0), Vector2(90.0, -10.0), 4.6, 0.0, 58.0, 15.0, Color(1.0, 1.0, 1.0, 0.34), 1.0, F_EVEN)
+	b.add(K_WIND, 0.015, 0.34, Vector2(-34.0, -14.0), Vector2(120.0, 0.0), 4.6, 0.0, 50.0, 11.0, Color(1.0, 1.0, 1.0, 0.30), 1.0, F_EVEN)
+	# 바닥에 닿아 있을 때는 발치의 먼지도 몇 걸음 끌려온다
+	for i in 3:
+		b.add(K_STEAM, 0.012 * float(i), b.r(0.26, 0.38), Vector2(b.r(-34.0, -8.0), 0.0), Vector2(b.r(90.0, 200.0), 0.0), 4.6, 0.0,
+			6.0, b.r(10.0, 15.0), Color(0.88, 0.82, 0.78, 0.24), 1.0, F_STICK)
+
+# 바닥을 박차고 나간 자리. 먼지가 뒤로 낮고 길게 밀려난다. 알갱이로 보이지 않게 크고 옅은 덩이를 겹친다.
+static func _dash_kick(b: Builder) -> void:
+	for i in 12:
+		var f: float = float(i) / 11.0
+		b.add(K_STEAM, 0.018 * f + b.r(0.0, 0.010), b.r(0.34, 0.54), Vector2(b.r(-20.0, -8.0), -2.0), Vector2(-20.0 - 330.0 * f * f + b.r(-20.0, 20.0), b.r(-84.0, -20.0) * (1.0 - 0.75 * f)),
+			5.0, -20.0, 8.0, b.r(19.0, 31.0), Color(1.0, 1.0, 1.0, 0.46), 0.66, F_GROUND)
+
+# 발목 분사구(dash_boost). 뜨거운 줄기 둘이 지나온 길에 남아 이글거리다 식는다. 가운데의 빛과 그것을 감싼 김을 겹친다.
+static func _dash_jet(b: Builder) -> void:
+	for i in 2:
+		var y: float = -4.0 - 8.0 * float(i)
+		b.add(K_GLOW, 0.0, 0.26 + 0.05 * float(i), Vector2(-34.0 - 10.0 * float(i), y), Vector2(30.0, 0.0), 4.0, 0.0, 34.0, 40.0, Color(0.30, 0.74, 1.0, 0.62), 0.125, F_EVEN)
+		b.add(K_WIND, 0.0, 0.30, Vector2(-40.0 - 10.0 * float(i), y), Vector2(30.0, -6.0), 4.0, 0.0, 44.0, 6.5, Color(0.50, 0.86, 1.0, 0.85), 1.0, F_EVEN)
 
 static func _steam(b: Builder) -> void:
 	# 아홉 덩이. 크기와 수명이 제각각이라 줄지어 보이지 않는다.

@@ -100,7 +100,7 @@ func _channel(id: int) -> _Channel:
 	c.node = MultiMeshInstance2D.new()
 	c.node.multimesh = c.mm
 	c.node.use_parent_material = true
-	c.node.z_index = Z_BACK if id <= FxRecipes.BACK_LAST else Z_FRONT
+	c.node.z_index = Z_BACK if id <= FxRecipes.BACK_LAST or FxRecipes.BACK_TOO.has(id) else Z_FRONT
 	c.node.visible = false
 	add_child(c.node)
 	# 층이 같으면 종류 번호 순서로 그린다(연기 위에 불, 불 위에 불티).

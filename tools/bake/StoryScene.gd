@@ -5,13 +5,15 @@ extends "res://tools/bake/ActsScene.gd"
 #   0        브리핑의 목표 카드에 놓인 드라이브
 #   1 ~ 4    드라이브를 처리하는 화면(extract, destroy, conceal, leave)
 #   10 ~ 18  결말(extract, destroy, conceal, leave 의 hi 와 lo 를 차례로, 끝이 truth)
+#   19       옛 VEIL(최종 보스)
+#   20       SENTINEL(막 3의 보스)의 새 모습
 #
 # 드라이브는 어느 화면에서나 _drive 하나로 짓는다. 앞판(z 0)이 화면과 나란하면 눈이 어디에 있어도 같은 자리에 같은 크기로 보이므로,
 # 처리 화면은 장마다 눈을 달리 두어도 드라이브의 앞판이 어긋나지 않는다.
 
 const SEEN: Array[Vector2] = [Vector2(464.0, 264.0), Vector2(900.0, 232.0), Vector2(640.0, 226.0), Vector2(600.0, 196.0), Vector2(560.0, 300.0)]
 const LAST_SEEN: Array[Vector2] = [Vector2(700.0, 424.0), Vector2(700.0, 424.0), Vector2(700.0, 420.0), Vector2(700.0, 420.0), Vector2(850.0, 398.0), Vector2(780.0, 404.0),
-	Vector2(700.0, 360.0), Vector2(700.0, 360.0), Vector2(720.0, 432.0)]      # 결말의 눈
+	Vector2(700.0, 360.0), Vector2(700.0, 360.0), Vector2(720.0, 432.0), Vector2(720.0, 432.0), Vector2(640.0, 400.0)]      # 결말의 눈
 const CYAN := Color(0.13, 0.76, 1.0)
 const AMBER := Color(1.0, 0.50, 0.12)
 
@@ -35,6 +37,8 @@ func build(kit: RefCounted) -> void:
 		15: _bus_stop()
 		16, 17: _last_hall(page == 16)
 		18: _the_veil()
+		19: _the_old()
+		20: _hulk_page()
 	if body.is_empty():            # 격자에는 몸이 하나 있어야 한다. 아무도 없는 화면에서는 담기만 하고 세우지 않는다
 		who = 0
 		_person(Vector3(0.0, 2000.0, 0.0), 200.0, 0.0, 0.0)
@@ -1228,3 +1232,157 @@ func _two_eyes() -> void:
 		for e in [[1.0, 0.0, 0.95, 0.0], [0.80, 1.6, 0.85, 0.30], [0.56, 3.0, 1.0, 0.62]]:
 			k.put(Kit.S.BALL, at_ + Vector3(0.0, 0.0, float(e[1])), Vector3(15.6, 28.0, 4.0) * float(e[0]), Kit.M.LAMP, {"tint": Color(0.20, 0.76, 1.0).lerp(Color(0.86, 0.98, 1.0), float(e[3])), "b": Vector4(float(e[2]), 0.0, 0.0, 0.0)})
 	k.kind = keep
+
+# ── 옛 VEIL. 최종 보스 ────────────────────────────────────
+# 결말의 장막과 같은 식으로 지었지만 버려진 지 오래다. 올은 바래고 성기며, 머리가 커서 정수리가 화면 위로 나간다.
+# 고개를 기울여 요원을 내려다보고, 한쪽 눈은 꺼져 가고 다른 눈만 보라로 탄다. 빛깔은 눈과 몇 가닥의 끝에만 있다.
+
+const OLD_BIG: float = 1.34
+const OLD_ROLL: float = 0.13
+const PURPLE := Color(0.55, 0.20, 1.0)
+const BONE := Color(0.40, 0.365, 0.33)
+
+func _old_to(v: Vector3) -> Vector3:
+	var big_ := Vector3(AXIS + (v.x - AXIS) * OLD_BIG, 464.0 + (v.y - 464.0) * OLD_BIG, v.z * OLD_BIG)
+	var hinge := Vector3(AXIS, -92.0, 0.0)
+	return hinge + Basis(Vector3(0.0, 0.0, 1.0), OLD_ROLL) * (big_ - hinge)
+
+func _the_old() -> void:
+	land = eye.y + 36.0
+	_as("near", _dark_hall)
+	_as("near", _old_strands)
+	_as("near", _old_rags)
+	_as("eyes", _old_eyes)
+	# 뒤 위에서 오는 흰 빛이 바랜 올의 결을 세우고, 보라는 눈에서만 나온다
+	_spotlight(Vector3(1700.0, -1300.0, -800.0), Vector3(AXIS + 140.0, 150.0, 0.0), 170.0, 7.0, Color(0.86, 0.90, 1.0), Vector2(9.0, 18.0))
+	_spotlight(Vector3(-260.0, -1300.0, -800.0), Vector3(AXIS - 160.0, 150.0, 0.0), 170.0, 4.6, Color(0.80, 0.84, 1.0), Vector2(9.0, 18.0))
+	_spotlight(Vector3(300.0, -900.0, 1200.0), Vector3(AXIS, 160.0, 90.0), 150.0, 1.5, Color(0.90, 0.90, 0.96), Vector2(8.0, 18.0))
+	_fill(0.10, Color(0.66, 0.66, 0.86))
+	for sx in [-1.0, 1.0]:
+		k.ball_light(_old_to(Vector3(AXIS + EYES_X * float(sx), EYES_Y, 92.0)), 15.0, PURPLE, 44.0 if sx < 0.0 else 3.0, G.EYE)
+	_pose(_spot(AXIS - 150.0, 706.0), TALL_M, 0.25, STAND.merged({"nod": -20.0}, true))
+
+func _old_strands() -> void:
+	var d: RandomNumberGenerator = st.dice(Vector3(4.0, 7.0, 1.0))
+	var n: int = 1150
+	var keep: int = k.kind
+	for i in n:
+		var a: float = lerpf(-1.9, 1.9, (float(i) + d.randf_range(0.0, 1.0)) / float(n))
+		# 올이 뭉텅이로 빠진 자리. 그 틈으로 속의 어둠이 보인다
+		if sin(a * 13.0 + 1.3) * sin(a * 5.3 + 0.4) > 0.62:
+			continue
+		var way: float = -1.0 if a < 0.0 else 1.0
+		var off: float = d.randf_range(-9.0, 6.0)
+		var pts := PackedVector3Array()
+		var top: Vector3 = _old_to(_hood(a, CROWN, off, way))
+		var from := Vector3(AXIS + sin(a) * d.randf_range(60.0, 420.0), -620.0, cos(a) * 120.0 - 100.0)
+		for j in 5:
+			pts.append(from.lerp(top, float(j) / 5.0))
+		var y: float = CROWN
+		# 가닥마다 다른 데서 끊긴다. 절반은 두건의 끝단까지도 못 간다
+		var stop: float = 470.0 if d.randf() < 0.52 else d.randf_range(300.0, 460.0)
+		while y < minf(stop, 464.0):
+			pts.append(_old_to(_hood(a + 0.022 * sin(y * 0.024 + float(i) * 1.7) * minf(absf(a) * 6.0, 1.0), y, off + 3.0 * sin(y * 0.05 + float(i)), way)))
+			y += 13.0 if y > 130.0 and y < 400.0 else 8.0
+		var tail: Vector3 = pts[pts.size() - 1]
+		if stop >= 470.0:
+			var out := Vector3(tail.x - AXIS, 0.0, tail.z * 1.3).normalized()
+			var far_: float = 24.0 + 430.0 * pow(d.randf(), 2.6)
+			var low: float = land - 1.2
+			var way_: float = atan2(out.z, out.x)
+			var at_ := Vector3(tail.x, minf(tail.y + 8.0, low), tail.z) + out * 5.0
+			var bend: float = d.randf_range(-0.16, 0.16)
+			for j in 9:
+				pts.append(at_)
+				way_ += bend + d.randf_range(-0.16, 0.16)
+				at_ = Vector3(at_.x, lerpf(at_.y, low, 0.7), at_.z) + Vector3(cos(way_), 0.0, sin(way_)) * far_ / 9.0
+		else:
+			var sway: float = d.randf_range(-9.0, 9.0)
+			var more: float = d.randf_range(14.0, 80.0)
+			for j in range(1, 5):
+				var u: float = float(j) / 4.0
+				pts.append(tail + Vector3(sway * u * u, more * u, 6.0 * u))
+		_strand(pts, d.randf_range(0.65, 1.45), BONE * d.randf_range(0.22, 1.05), 0.0)
+		if i % 29 == 6:
+			k.kind = Kit.LENS
+			k.put(Kit.S.BALL, pts[pts.size() - 1], Vector3(2.4, 2.4, 2.4), Kit.M.LAMP, {"tint": PURPLE, "b": Vector4(d.randf_range(0.5, 1.6), 0.0, 0.0, 0.0)})
+			k.kind = keep
+	k.put(Kit.S.BALL, _old_to(Vector3(AXIS, 282.0, -20.0)), Vector3(158.0, 190.0, 92.0) * OLD_BIG, Kit.M.PLAIN, {"tint": Color(0.005, 0.004, 0.007), "b": Vector4(0.0, 1.0, 0.0, 0.6)})
+	# 얼굴 앞으로 흘러내린 몇 가닥
+	for i in 46:
+		var u: float = d.randf_range(-0.96, 0.96)
+		if absf(u + 0.40) < 0.20 and d.randf() < 0.8:      # 타고 있는 눈은 가리지 않는다
+			continue
+		var hang := PackedVector3Array()
+		var y0: float = FACE_Y - FACE.y * sqrt(1.0 - u * u) - 4.0
+		var y1: float = y0 + 34.0 + 190.0 * pow(d.randf(), 1.8)
+		for j in 7:
+			var t: float = float(j) / 6.0
+			hang.append(_old_to(Vector3(AXIS + (u * FACE.x) + 6.0 * sin(t * 4.0 + float(i)), lerpf(y0, y1, t), 116.0 + 16.0 * sin(t * PI))))
+		_strand(hang, d.randf_range(0.6, 1.2), BONE * d.randf_range(0.3, 0.9), 0.0)
+
+# 천장에 늘어진 해진 다발. 가운데로 갈수록 길어서 온 방이 이 몸의 일부로 보인다
+func _old_rags() -> void:
+	var d: RandomNumberGenerator = st.dice(Vector3(6.0, 1.0, 8.0))
+	var keep: int = k.kind
+	for i in 620:
+		var side: float = -1.0 if d.randf() < 0.5 else 1.0
+		var away: float = 300.0 + 900.0 * pow(d.randf(), 0.8)
+		var knot: float = floorf(away / 74.0) * 74.0 + 30.0
+		away = lerpf(away, knot, 0.62)
+		var top := Vector3(AXIS + side * away, -240.0, d.randf_range(-560.0, 180.0))
+		var end_: float = lerpf(360.0, 40.0, clampf((away - 300.0) / 800.0, 0.0, 1.0)) * d.randf_range(0.35, 1.1)
+		var pts := PackedVector3Array()
+		for j in 9:
+			var u: float = float(j) / 8.0
+			pts.append(top + Vector3(-side * 40.0 * u * u + 7.0 * sin(u * 5.0 + float(i)), (end_ + 240.0) * u, 0.0))
+		_strand(pts, d.randf_range(0.6, 1.4), BONE * d.randf_range(0.18, 0.70), 0.0)
+		if i % 41 == 3:
+			k.kind = Kit.LENS
+			k.put(Kit.S.BALL, pts[8], Vector3(2.0, 2.0, 2.0), Kit.M.LAMP, {"tint": PURPLE, "b": Vector4(d.randf_range(0.4, 1.2), 0.0, 0.0, 0.0)})
+			k.kind = keep
+
+func _old_eyes() -> void:
+	var keep: int = k.kind
+	for sx in [-1.0, 1.0]:
+		var live: float = 1.0 if sx < 0.0 else 0.20
+		k.kind = Kit.LENS
+		var at_ := Vector3(AXIS + EYES_X * float(sx), EYES_Y, 84.0)
+		# 꺼져 가는 눈은 아래쪽만 가늘게 남는다
+		var tall: float = 27.0 if sx < 0.0 else 11.0
+		at_.y += 27.0 - tall
+		for e in [[1.0, 0.0, 0.70, 0.0], [0.90, 0.7, 0.75, 0.10], [0.79, 1.3, 0.80, 0.22], [0.67, 1.9, 0.86, 0.36], [0.54, 2.5, 0.92, 0.50], [0.40, 3.0, 1.0, 0.62]]:
+			k.put(Kit.S.BALL, _old_to(at_ + Vector3(0.0, 0.0, float(e[1]))), Vector3(13.6, tall, 4.0) * float(e[0]) * OLD_BIG, Kit.M.LAMP,
+				{"tint": PURPLE.lerp(Color(0.94, 0.84, 1.0), float(e[3])), "b": Vector4(float(e[2]) * live, 0.0, 0.0, 0.0), "quat": Quaternion(Vector3(0.0, 0.0, 1.0), OLD_ROLL)})
+		k.kind = keep
+	k.kind = keep
+
+# ── SENTINEL. 막 3의 보스 ─────────────────────────────────
+# 몸은 Hulk.gd 가 짓는다. 게임에서 움직이는 조각(Devices.gd)과 같은 몸이다.
+
+const Hulk: GDScript = preload("res://tools/bake/Hulk.gd")
+
+func _hulk_page() -> void:
+	land = eye.y + 60.0
+	_as("near", _dark_hall)
+	var h: RefCounted = Hulk.new(k)
+	h.org = Vector3(760.0, land, 0.0)
+	h.turn = Basis(Vector3.UP, deg_to_rad(17.0))
+	h.big = 1.60
+	_as("near", func() -> void:
+		h.body()
+		h.skirt()
+		h.head()
+		h.shoulder(1.0)
+		h.shoulder(-1.0)
+		h.arm(Vector3(-8.0, -160.0, 70.0), Vector3(-56.0, -112.0, 90.0), Vector3(-98.0, -32.0, 88.0))
+		h.arm(Vector3(-8.0, -168.0, -70.0), Vector3(-52.0, -222.0, -90.0), Vector3(-136.0, -248.0, -86.0)))
+	# 뒤 위에서 오는 두 빛이 어깨와 망치의 가장자리를 세운다. 앞은 일부러 어둡게 두어 덩어리로 보이게 한다
+	_spotlight(Vector3(1900.0, -1200.0, -900.0), Vector3(800.0, 200.0, 0.0), 200.0, 15.0, Color(0.66, 0.80, 1.0), Vector2(10.0, 20.0))
+	_spotlight(Vector3(-500.0, -1200.0, -800.0), Vector3(680.0, 200.0, 0.0), 200.0, 11.0, Color(0.62, 0.78, 1.0), Vector2(10.0, 20.0))
+	_spotlight(Vector3(260.0, -1000.0, 1200.0), Vector3(720.0, 180.0, 60.0), 200.0, 2.6, Color(0.90, 0.94, 1.0), Vector2(9.0, 20.0))
+	_fill(0.13, Color(0.62, 0.72, 0.95))
+	k.ball_light(h._to(Vector3(8.0, -30.0, 0.0)), 14.0, Hulk.HOT, 70.0, G.EYE)
+	k.ball_light(h._to(Vector3(8.0, -100.0, 48.0)), 6.0, Hulk.HOT, 14.0, G.EYE)
+	k.ball_light(h._to(Vector3(-98.0, -126.0, 14.0)), 4.0, Hulk.RED, 26.0, G.EYE)
+	_pose(_spot(292.0, 706.0), TALL_M, 1.15, STAND.merged({"nod": -14.0}, true))

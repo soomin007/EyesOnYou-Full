@@ -4,12 +4,12 @@
 
 #include "res://tools/bake/human_parts.gdshaderinc"
 
-const vec3 SUIT = vec3(0.198, 0.292, 0.436);
-const vec3 SUIT_DEEP = vec3(0.142, 0.208, 0.313);
-const vec3 ARMOR = vec3(0.236, 0.392, 0.620);
-const vec3 BLACK = vec3(0.170, 0.183, 0.215);
-const vec3 STEEL = vec3(0.905, 0.925, 0.955);
-const vec3 STEEL_DEEP = vec3(0.455, 0.495, 0.560);
+const vec3 SUIT = vec3(0.205, 0.235, 0.290);
+const vec3 SUIT_DEEP = vec3(0.150, 0.172, 0.215);
+const vec3 ARMOR = vec3(0.255, 0.350, 0.485);
+const vec3 BLACK = vec3(0.145, 0.152, 0.172);
+const vec3 STEEL = vec3(0.800, 0.820, 0.850);
+const vec3 STEEL_DEEP = vec3(0.420, 0.450, 0.500);
 const vec3 EYE = vec3(1.0, 0.300, 0.200);
 
 // 짙게 칠한 판. 새로 지급받은 물건이 아니지만 붉은 정찰병의 갑옷보다는 덜 벗겨졌다.

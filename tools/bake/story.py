@@ -98,6 +98,18 @@ PAGES: dict[str, tuple[int, tuple[float, float], list[dict]]] = {
         {"name": "bare", "box": [540, 450, 360, 290], "scale": 0.75, "spp": 128, "see": ["near"], "lights": LAMP | SKY | EYE, "near": 1240.0, "far": 6000.0},
         {"name": "cast", "box": [540, 450, 360, 290], "scale": 0.75, "spp": 128, "see": ["near"], "lights": LAMP | SKY | EYE, "who": 1, "near": 1240.0, "far": 6000.0},
     ]),
+    "sentinel": (20, (640.0, 400.0), [
+        {"name": "near", "box": ALL, "scale": 1.5, "spp": 128, "see": ["near"], "lights": LAMP | SKY, "near": 1240.0, "far": 6000.0},
+        {"name": "eye", "box": ALL, "scale": 0.75, "spp": 128, "see": ["near"], "lights": EYE, "near": 1240.0, "far": 6000.0},
+        {"name": "self", "box": ALL, "scale": 0.75, "spp": 128, "see": ["near"], "lights": 0, "near": 1240.0, "far": 6000.0},
+        {"name": "who", "box": [200, 330, 220, 230], "scale": 1.5, "spp": 192, "see": ["who"], "lights": LAMP | SKY | EYE, "who": 1, "near": 1240.0, "far": 6000.0},
+    ]),
+    "rival_old": (19, (720.0, 432.0), [
+        {"name": "near", "box": ALL, "scale": 1.5, "spp": 128, "see": ["near", "eyes"], "lights": LAMP | SKY, "near": 1240.0, "far": 6000.0},
+        {"name": "eye", "box": ALL, "scale": 0.75, "spp": 128, "see": ["near"], "lights": EYE, "near": 1240.0, "far": 6000.0},
+        {"name": "self", "box": ALL, "scale": 0.75, "spp": 128, "see": ["near"], "lights": 0, "near": 1240.0, "far": 6000.0},
+        {"name": "who", "box": [480, 320, 200, 210], "scale": 1.5, "spp": 192, "see": ["who"], "lights": LAMP | SKY | EYE, "who": 1, "near": 1240.0, "far": 6000.0},
+    ]),
     "end_leave_hi": (16, (700.0, 360.0), [
         {"name": "near", "box": ALL, "scale": 1.5, "spp": 96, "see": ["near", "who"], "lights": LAMP | SKY, "who": 1, "near": 1240.0, "far": 3000.0},
         {"name": "eye", "box": [340, 100, 480, 460], "scale": 0.75, "spp": 128, "see": ["near"], "lights": EYE, "near": 1240.0},
@@ -352,7 +364,30 @@ def truth() -> list[Pic]:
             shadow("cast", Raw("end_truth", "cast"), Raw("end_truth", "bare"), look=look), cut_out("who", who, look, shine=False, quality=92)]
 
 
-MAKE = {"end_truth": truth, "end_conceal_hi": conceal_hi, "end_conceal_lo": conceal_lo, "end_leave_hi": leave_hi, "end_leave_lo": leave_lo, "end_destroy_hi": destroy_hi, "end_destroy_lo": destroy_lo, "drive": drive, "end_extract_hi": extract_hi, "end_extract_lo": extract_lo, "disposal_extract": disposal_extract, "disposal_destroy": disposal_destroy, "disposal_conceal": disposal_conceal, "disposal_leave": disposal_leave}
+def rival_old() -> list[Pic]:
+    look = {**NIGHT, "exposure": 1.9, "halo": 0.20}
+    near, eye, own, who = (Raw("rival_old", n) for n in ("near", "eye", "self", "who"))
+    eye.c = np.clip(eye.c * eye.al - own.c * own.al, 0.0, None)
+    c = near.c * near.al
+    x, y = near.grid()
+    face = (ramp(np.hypot((x - 610.0) / 40.0, (y - 216.0) / 58.0), 1.0, 0.7) + ramp(np.hypot((x - 738.0) / 40.0, (y - 250.0) / 34.0), 1.0, 0.7))[..., None]
+    c = c + (cv2.GaussianBlur(c, (0, 0), 3.4 * near.scale) - c) * np.clip(face, 0.0, 1.0)
+    shine = over_light(cv2.GaussianBlur(eye.c * eye.al, (0, 0), 0.7), near.onto(eye, c), look)
+    return [Pic("near", near, bake.tone(c + glare(c, near.scale, look), look), None, "near", quality=84), Pic("eye", eye, shine, None, "near", "light", 85, wave=[0.86, 0.14, 1.1, 0.0]),
+            cut_out("who", who, look, shine=False, quality=92)]
+
+
+def sentinel() -> list[Pic]:
+    look = {**NIGHT, "exposure": 2.1, "halo": 0.18}
+    near, eye, own, who = (Raw("sentinel", n) for n in ("near", "eye", "self", "who"))
+    eye.c = np.clip(eye.c * eye.al - own.c * own.al, 0.0, None)
+    c = near.c * near.al
+    shine = over_light(cv2.GaussianBlur(eye.c * eye.al, (0, 0), 0.7), near.onto(eye, c), look)
+    return [Pic("near", near, bake.tone(c + glare(c, near.scale, look), look), None, "near", quality=84), Pic("eye", eye, shine, None, "near", "light", 85, wave=[0.86, 0.14, 1.1, 0.0]),
+            cut_out("who", who, look, shine=False, quality=92)]
+
+
+MAKE = {"sentinel": sentinel, "rival_old": rival_old, "end_truth": truth, "end_conceal_hi": conceal_hi, "end_conceal_lo": conceal_lo, "end_leave_hi": leave_hi, "end_leave_lo": leave_lo, "end_destroy_hi": destroy_hi, "end_destroy_lo": destroy_lo, "drive": drive, "end_extract_hi": extract_hi, "end_extract_lo": extract_lo, "disposal_extract": disposal_extract, "disposal_destroy": disposal_destroy, "disposal_conceal": disposal_conceal, "disposal_leave": disposal_leave}
 
 
 def cmd_view(a: argparse.Namespace) -> int:

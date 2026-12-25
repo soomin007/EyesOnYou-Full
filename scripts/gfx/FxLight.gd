@@ -23,6 +23,7 @@ const OF: Dictionary = {
 	FxRecipes.R.ARC: [Color(0.62, 0.78, 1.0), 3.0, 260.0, 60.0, 10.0],
 	FxRecipes.R.LEVEL: [Color(0.40, 0.95, 0.60), 1.5, 230.0, 70.0, 3.5],
 	FxRecipes.R.PICKUP: [Color(0.40, 0.95, 0.60), 0.7, 110.0, 40.0, 7.0],
+	FxRecipes.R.DASH_JET: [Color(0.36, 0.76, 1.0), 0.55, 130.0, 34.0, 9.0],
 }
 
 static var _now: Array = []          # 이번 프레임에 모인 빛. [자리, 색, 거리, 높이, 세기]

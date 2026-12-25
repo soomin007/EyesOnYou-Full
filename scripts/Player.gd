@@ -44,6 +44,10 @@ const SHIELD_RECHARGE_TIME: float = 30.0  # T3 · 부활 소진 후 이 시간 �
 const CHEST: Vector2 = Vector2(0.0, -28.0)   # 발밑 원점에서 가슴까지. 몸에서 나는 이펙트의 자리
 const ATTACK_MUZZLE_X: float = 13.0
 const ATTACK_MUZZLE_Y: float = -31.0  # 총구 높이 · 5두신 비례 재조정 후 새 손목 위치
+# VEIL 이 겨눠 줄 때 총이 도는 축. 어깨의 개머리가 닿는 자리다. 겨눈 총알은 이 축에서 표적까지의 곧은 줄 위로만 난다.
+# 수평 총구(ATTACK_MUZZLE)에서 기울여 쏘면 보이는 총구와 총알의 길이 최대 12픽셀 어긋나서, 총알이 휘어 나가는 것처럼 보인다.
+const AIM_PIVOT := Vector2(7.0, -35.5)
+const AIM_REACH: float = 6.0          # 축에서 총알이 태어나는 자리까지. 몸의 판정 안이라 벽 속에서 태어나지 않는다
 const EXPLOSION_RADIUS: float = 180.0
 # 너프: 3→2. 방패병(HP3)을 한 방에 못 죽이게 해 "모든 적 올킬 만능"을 깬다. 단 방패 무시 AoE라
 # 정면 못 뚫는 방패병에 여전히 유효(2뎀×2) + patrol·sniper·drone·bomber는 한 방 유지 → 군집/방패 상성 보존.
@@ -300,8 +304,9 @@ func _physics_process(delta: float) -> void:
 		_step_t = _STEP_INTERVAL  # 다시 걷기 시작하면 즉시 첫 step 트리거되도록.
 	_update_visual()
 
-# 대시가 남기는 것(2026-08-23). 모든 대시는 몸 높이에 맞춘 하늘색 바람 줄기를 뒤로 흘리고,
-# dash_boost 를 가진 대시는 몸 실루엣도 하늘색으로 남긴다. 발목 분사구의 불빛은 AgentRig 가 속도를 읽어 스스로 켠다.
+# 대시가 남기는 것(2026-12-25). 박차고 나간 자리에 먼지가 밀려나고(_try_dash), 지나간 자리에서 찢긴 공기가 풀어지고,
+# 멈춘 자리에 미끄러진 먼지가 인다. dash_boost 를 가진 대시는 발목에서 뜨거운 줄기도 뻗는다.
+# 몸이 뒤로 번지는 것과 분사구의 불빛은 AgentRig 가 빠르기를 읽어 스스로 그린다.
 func _update_dash_visuals(delta: float) -> void:
 	# 대시 끝자락(잔여 0.05s 미만)엔 안 남긴다 · 대시 직후 낙하하면 마지막 잔상이 허공에
 	# 걸려 "캐릭터 위에 남는 버그"로 읽혔다(연습장 실플레이 2026-08-23). 페이드도 짧게.
@@ -309,10 +314,7 @@ func _update_dash_visuals(delta: float) -> void:
 		_ghost_cd -= delta
 		if _ghost_cd <= 0.0:
 			_ghost_cd = 0.045
-			Fx.dash_trail(get_parent(), global_position, facing)
-			var rig := visual as AgentRig
-			if rig != null and GameState.get_skill_tier("dash_boost") >= 1:
-				rig.leave_ghost(get_parent(), Color(Fx.DASH_SKY.r, Fx.DASH_SKY.g, Fx.DASH_SKY.b, 0.42), 0.15)
+			Fx.dash_trail(get_parent(), global_position, facing, is_on_floor(), GameState.get_skill_tier("dash_boost") >= 1)
 	else:
 		_ghost_cd = 0.0
 
@@ -323,6 +325,8 @@ func _tick_timers(delta: float) -> void:
 		fire_slow_t -= delta
 	if dash_timer > 0.0:
 		dash_timer -= delta
+		if dash_timer <= 0.0 and is_on_floor():
+			Fx.skid_dust(get_parent(), global_position, facing)
 	_update_dash_visuals(delta)
 	if dash_cd > 0.0:
 		dash_cd -= delta
@@ -576,6 +580,14 @@ func get_skill_cd_max() -> float:
 		return 3.0  # 너프: 2.5→3.0 (T2/T3도 남발 억제)
 	return SKILL_COOLDOWN
 
+# 겨눌 때 총이 도는 축(월드).
+func aim_pivot() -> Vector2:
+	return global_position + Vector2(AIM_PIVOT.x * float(facing), AIM_PIVOT.y)
+
+# 겨눠 쏜 총알이 태어나는 자리(월드).
+func aim_from(angle: float) -> Vector2:
+	return aim_pivot() + Vector2(cos(angle) * float(facing), sin(angle)) * AIM_REACH
+
 func _try_attack() -> void:
 	if attack_cd > 0.0 or (NightRules.on and NightRules.stage.holds_fire()):
 		return
@@ -597,6 +609,7 @@ func _try_attack() -> void:
 	EnemySenses.make_noise(self, global_position, NightRules.HEAR_SHOT if NightRules.on else EnemySenses.HEAR_SHOT)
 	LightsOut.flash()
 	if NightRules.on:
+		aim_tilt = NightRules.stage.aim.angle      # 총이 표적을 따라가던 중이었어도 쏘는 순간에는 표적에 닿아 있다
 		NightRules.stage.on_shot()
 	# multishot T1=3발, T2/T3=5발.
 	var ms_tier: int = GameState.get_skill_tier("multishot")
@@ -664,6 +677,8 @@ func _spawn_bullet(idx: int, total: int) -> void:
 	var muzzle_x: float = ATTACK_MUZZLE_X * float(facing)
 	var muzzle_y: float = ATTACK_MUZZLE_Y
 	b.global_position = global_position + Vector2(muzzle_x, muzzle_y)
+	if NightRules.on and NightRules.stage.aim.target != null:
+		b.global_position = aim_from(NightRules.stage.aim.angle)
 	b.muzzle = Callable(visual, "muzzle_at")
 	get_parent().add_child(b)
 
@@ -683,6 +698,7 @@ func _try_dash() -> void:
 	if dash_cd > 0.0:
 		return
 	SfxPlayer.play("player_dash")
+	Fx.dash_kick(get_parent(), global_position, facing, is_on_floor())
 	GameState.profile_note_dash()
 	# dash_boost: T1=쿨다운 -20%, T2=거리 +30%(_handle_input의 dash_timer 분기에서 적용),
 	#            T3=대시 후 무적 추가.
@@ -855,7 +871,7 @@ func _apply_gravity(delta: float) -> void:
 		_glide_wisp_t -= delta
 		if _glide_wisp_t <= 0.0:
 			_glide_wisp_t = 0.09
-			Fx.glide_wisp(get_parent(), global_position + Vector2(velocity.x * 0.04, -26.0))
+			Fx.glide_wisp(get_parent(), global_position + Vector2(0.0, -30.0), velocity)
 
 # attack 은 적이나 보스가 낸 공격이다. 가시, 포탑, 증기처럼 때맞춰 도는 장치는 false 로 두어
 # 같은 자리에서 대시만 되풀이해 조각을 모을 수 없게 한다.
@@ -1007,5 +1023,6 @@ func _update_visual() -> void:
 	var tone: Color = _skin_tint * lit_by * (1.0 - 0.38 * _bay_k)
 	# 1 을 넘는 값은 셰이더가 흰 섬광으로 바꿔 그린다.
 	tone = tone.lerp(Color(1.9, 1.9, 2.0), _flash_k * _flash_k)
-	tone.a = 0.4 if invuln > 0.0 and int(invuln * 20.0) % 2 == 0 else 1.0
+	# 맞은 뒤의 무적만 깜박인다. 대시의 무적은 몸이 번지는 것으로 보인다.
+	tone.a = 0.4 if invuln > 0.0 and _dash_guard_t <= 0.0 and int(invuln * 20.0) % 2 == 0 else 1.0
 	visual.modulate = tone

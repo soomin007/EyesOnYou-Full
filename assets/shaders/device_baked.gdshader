@@ -13,7 +13,7 @@ render_mode blend_premul_alpha;
 // 꼭짓점
 //   UV      = 그림 자리. 빛무리는 -1~1 의 자리
 //   CUSTOM0 = xy 그림의 x 축이 향하는 쪽(빛무리와 그늘은 x 천천히 밝아졌다 어두워지는 몫, y 잘리는 높이), z 뒤집혔으면 -1,
-//             w 종류: 0 물건, 1 등이 켜진 빛만, 2 빛무리, 3 색을 입히는 물건, 4 둥근 그늘, 5 위가 잘리는 물건
+//             w 종류: 0 물건, 1 등이 켜진 빛만, 2 빛무리, 3 색을 입히는 물건, 4 둥근 그늘, 5 위가 잘리는 물건, 6 VEIL 이 긋는 윤곽
 //   CUSTOM1 = 종류 0 과 1 은 제 등의 색과 세기, 2 와 4 는 색과 몰린 정도, 3 은 입힐 색과 훑고 지나가는 반짝임의 때(0 이면 없음),
 //             5 는 제 등의 색과 잘리는 높이(월드 y). 감겨 올라가는 문은 이 높이보다 위를 그리지 않아 상자 속으로 들어가 보인다
 //   COLOR   = 위아래로 흐려질 때의 몫(알파를 미리 곱한 흰색)
@@ -27,6 +27,13 @@ uniform sampler2D tex_c : filter_linear_mipmap, repeat_disable;
 uniform sampler2D grid : filter_linear, repeat_disable;       // 방의 빛. 세 층(주된 빛과 방향 x, 위쪽 둘레 빛과 방향 y, 아래쪽 둘레 빛과 채움빛)
 global uniform float lights_out;                             // 방의 불이 꺼진 정도(0~1). 제 등은 배터리로 켜져 있다
 uniform vec3 room = vec3(80.0, 1.0, 1.0);                     // 칸의 크기(월드 px), 가로 칸 수, 세로 칸 수
+// 여기부터는 조각을 이어 붙인 큰 적(HulkRig)만 쓴다. 다른 장치에서는 모두 0 이다
+uniform vec3 back_light = vec3(0.0);                          // 뒤 위에서 오는 빛. 어두운 방에서도 덩어리의 가장자리가 배경에서 떨어진다
+uniform float struck = 0.0;                                   // 맞은 순간(0~1)
+uniform float glare = 1.0;                                    // 폭발과 총구의 빛을 받는 정도. 제 몸에서 늘 불꽃이 튀는 보스는 줄여야 하얗게 날아가지 않는다
+uniform vec4 line_col = vec4(0.0);                            // VEIL 이 긋는 윤곽의 색
+uniform vec4 line_how = vec4(1.0, 0.0, 1.5, 1.2);             // 위에서부터 그어 내려온 만큼, 신호가 무너진 정도, 굵기(px), 화면 1px 에 든 그림의 점 수
+uniform vec2 line_span = vec2(0.0, 1.0);                      // 윤곽을 긋기 시작하는 높이와 끝나는 높이(월드 y)
 
 varying vec2 v_uv;
 varying vec2 v_w;
@@ -80,6 +87,18 @@ void fragment() {
 		float r = pow(max(1.0 - dot(v_uv, v_uv), 0.0), v_own.a);
 		r *= (1.0 - v_more.x * (0.5 - 0.5 * sin(TIME * 2.1))) * smoothstep(v_more.y - 0.5, v_more.y + 0.5, v_w.y);
 		o = v_kind > 3.5 ? vec4(0.0, 0.0, 0.0, v_own.r * r * v_mod.a) : vec4(v_own.rgb * r * v_mod.rgb, 0.0);
+	} else if (v_kind > 5.5) {
+		// 조각의 그림자를 사방으로 조금 부풀려 뒤에 깐다. 몸이 그 위를 덮어 바깥 테만 남는다
+		vec2 e = line_how.z * line_how.w / vec2(textureSize(tex_a, 0));
+		float m = texture(tex_a, v_uv).a;
+		for (int i = 0; i < 8; i++) {
+			float a = float(i) * 0.785398;
+			m = max(m, texture(tex_a, v_uv + vec2(cos(a), sin(a)) * e).a);
+		}
+		float y = (v_w.y - line_span.x) / max(line_span.y - line_span.x, 1.0);
+		float cut = step(0.5 + 0.5 * sin(floor(v_w.y * 0.25) * 12.9898 + floor(TIME * 9.0) * 4.1), line_how.y * 0.85);
+		m = smoothstep(0.35, 0.75, m) * smoothstep(line_how.x * 1.06 + 0.001, line_how.x * 1.06 - 0.05, y) * (1.0 - cut) * line_col.a;
+		o = vec4(line_col.rgb * m, m);
 	} else {
 		vec4 ta = texture(tex_a, v_uv, -0.6);
 		vec4 tb = texture(tex_b, v_uv, -0.6);
@@ -136,8 +155,11 @@ void fragment() {
 			c *= mix(vec3(1.0), vec3(0.050, 0.062, 0.085), lights_out);
 			// 폭발과 총구의 빛
 			if (fxl_p0.z > 1.0) {
-				c += (body * 2.4 + fr * shine) * fx_light(v_w, n, 0.12) * mix(ao, 1.0, 0.3);
+				c += (body * 2.4 + fr * shine) * fx_light(v_w, n, 0.12) * mix(ao, 1.0, 0.3) * glare;
 			}
+			// 뒤 위에서 오는 빛은 윗면과 모서리에만 걸린다
+			c += (body * 1.1 + f0 * 0.35 + 0.004) * back_light * (smoothstep(0.12, 0.85, 1.0 - n.z) * (0.42 - 0.58 * n.y) * mix(ao, 1.0, 0.4));
+			c += (body * 1.6 + 0.05) * vec3(1.0, 0.74, 0.52) * struck;
 			// 안전 칠은 어두운 방에서도 제 색이 읽힌다
 			c += base * safe * 0.17;
 			// 제 등이 비추는 빛

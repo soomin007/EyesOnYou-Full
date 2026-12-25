@@ -57,6 +57,9 @@ func _ready() -> void:
 				for lever in _unreachable_levers(stage):
 					fails += 1
 					print("[BOOT] FAIL ", rid, " seg", seg, " 레버", lever, " 밑에 디딜 곳이 없다")
+				for off in _off_floor(stage as Node2D):
+					fails += 1
+					print("[BOOT] FAIL ", rid, " seg", seg, " ", off, " 이 딛는 면에 붙어 있지 않다")
 				for id in RoomPages.unlisted(rid, seg):
 					fails += 1
 					print("[BOOT] FAIL ", rid, " seg", seg, " 구운 그림 ", id, " 이 RoomPages.needs 에 없다")
@@ -88,6 +91,48 @@ func _unreachable_levers(stage: Node) -> Array:
 		var ray := PhysicsRayQueryParameters2D.create(at, at + Vector2(0.0, 40.0), 1)
 		if stage.is_ancestor_of(n) and (stage as Node2D).get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
 			out.append("(%d,%d)" % [int(at.x), int(at.y)])
+	return out
+
+# 바닥에 붙는 장치와 거기서 나는 효과가 정말 딛는 면 위에 있는지 잰다(증기, 방전, 물줄기, 떨어지는 물과 잔해, 벨트).
+# 그림은 발판에 붙어 보여야 하는데 자리는 코드가 따로 적어 두어서, 발판을 옮기면 허공에 남는다(2026-12-25 사용자 지적).
+func _off_floor(stage: Node2D) -> Array:
+	var spots: Array = []                     # [이름, 자리]
+	for n in stage.find_children("*", "Node2D", true, false):
+		if n is SteamVent:
+			spots.append(["증기 분출구", (n as Node2D).global_position])
+		elif n is ElectricArc:
+			var arc := n as ElectricArc
+			for k in [-0.96, -0.5, 0.0, 0.5, 0.96]:
+				spots.append(["방전 구간", arc.global_position + Vector2(arc.half * float(k), 0.0)])
+		elif n is DischargeJet:
+			var jet := n as DischargeJet
+			for k in [0.0, 0.5, 0.96]:
+				spots.append(["물줄기", jet.global_position + Vector2(float(jet.jet_dir) * jet.length * float(k), 0.0)])
+		elif n is CondensateDrip:
+			var drip := n as CondensateDrip
+			spots.append(["떨어지는 물", Vector2(drip.global_position.x, drip.ground_y)])
+		elif n is FallingDebris:
+			var fall := n as FallingDebris
+			for k in 9:
+				var x: float = lerpf(fall.x_min, fall.x_max, float(k) / 8.0)
+				var y: float = fall.ground_y
+				for m in fall.mark_platforms:
+					var plat: Dictionary = m
+					if x >= float(plat["x_min"]) and x <= float(plat["x_max"]):
+						y = minf(y, float(plat["y"]) - FallingDebris.DECK_HALF)
+				spots.append(["떨어지는 잔해", Vector2(x, y)])
+		elif n is ConveyorBelt:
+			var belt := n as ConveyorBelt
+			for k in [0.04, 0.5, 0.96]:
+				spots.append(["벨트", Vector2(lerpf(belt.x1, belt.x2, float(k)), belt.ground_y)])
+	var out: Array = []
+	for s in spots:
+		var one: Array = s
+		var at: Vector2 = one[1]
+		var ray := PhysicsRayQueryParameters2D.create(at + Vector2(0.0, -10.0), at + Vector2(0.0, 10.0), 1)
+		var hit: Dictionary = stage.get_world_2d().direct_space_state.intersect_ray(ray)
+		if hit.is_empty() or absf((hit["position"] as Vector2).y - at.y) > 1.5:
+			out.append("%s(%d,%d)%s" % [one[0], int(at.x), int(at.y), "" if hit.is_empty() else " 면은 %d" % int((hit["position"] as Vector2).y)])
 	return out
 
 func _read_scripts(dir: String) -> int:
