@@ -7,6 +7,7 @@ render_mode unshaded, blend_add;
 uniform vec3 tone = vec3(1.0, 0.80, 0.52);
 uniform float gain = 0.30;
 uniform float foot = 600.0;                // 빛이 닿는 바닥의 높이
+uniform vec2 brow = vec2(0.0);             // 요원의 줄에서 바닥의 앞 모서리까지 화면에서 내려가는 만큼. 빛의 밑동을 거기까지 늘인다
 uniform float bars = 4.0;                  // 창살의 그늘이 몇 줄 지는가
 uniform float flare = 0.0;                 // 요원이 이 빛 속을 지나는 동안 0 보다 커진다
 uniform sampler2D cloud_tex : repeat_enable, filter_linear;
@@ -14,6 +15,7 @@ uniform sampler2D cloud_tex : repeat_enable, filter_linear;
 varying vec2 v_w;
 
 void vertex() {
+	VERTEX += brow * step(0.5, UV.y);
 	v_w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 }
 

@@ -153,7 +153,7 @@ func _build_lines() -> MeshInstance2D:
 	var out := MeshInstance2D.new()
 	out.name = "VeilGround"
 	out.mesh = mesh
-	out.z_index = 2
+	out.z_index = 4                      # 앞 모서리의 줄이므로 발판을 뚫고 지나는 몸보다도, 그때 몸을 가리는 발판의 앞면(BakedRoom._pierce)보다도 앞이다
 	var m := ShaderMaterial.new()
 	m.shader = LINE
 	out.material = m
