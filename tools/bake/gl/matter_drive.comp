@@ -238,7 +238,7 @@ vec2 stitch(float across, float along) {
 
 void cloth_skin(uint i, vec3 lp, vec3 wn, float seed, vec4 b, inout Skin s) {
 	int what = int(prim[i].a.y + 0.5);
-	if (what == 9) lp += SLEEVE_AT;
+	if (what == 9) lp = lp / prim[i].a.x + SLEEVE_AT;
 	vec2 u = lp.xy;
 	vec2 st = vec2(0.0);
 	float web = 0.0;
@@ -279,6 +279,7 @@ void cloth_skin(uint i, vec3 lp, vec3 wn, float seed, vec4 b, inout Skin s) {
 // 장갑. 고운 알갱이가 있는 검은 가죽이고, 손마디의 보강재는 결이 다르다
 void glove_skin(vec3 lp, vec3 wn, float seed, inout Skin s) {
 	lp += GLOVE_AT;
+	lp.y /= GLOVE_W;
 	float mid = fbm(lp * 0.055 + seed, 3), grain = noise(lp * 1.05 + seed), arc = lp.x - (194.0 - 0.0052 * sq(lp.y + 14.0));
 	bool pad = max(abs(arc) - 16.0, abs(lp.y + 2.0) - 73.0) < 0.0 && lp.z > 8.0, strap = lp.x < 8.0;
 	s.alb *= 0.86 + 0.28 * mid;
@@ -293,7 +294,7 @@ void drive_skin(uint i, vec3 lp, vec3 wp, vec3 wn, float edge, float seed, vec4 
 	int what = int(prim[i].a.y + 0.5), of = int(b.w + 0.5);
 	if (of == 4) { kiln_skin(wp, wn, seed, b, s); return; }
 	if (of == 8) { cloth_skin(i, lp, wn, seed, b, s); return; }
-	if (of == 9) { glove_skin(lp, wn, seed, s); return; }
+	if (of == 9) { glove_skin(lp / prim[i].a.x, wn, seed, s); return; }
 	if (of == 5) { coal_skin(lp, wp, wn, seed, b, s); return; }
 	if (of == 6) { grate_skin(lp, wp, wn, seed, b, s); return; }
 	if (of == 7) { iron_skin(lp, wp, edge, seed, b, wear, int(prim[i].pos.w) == 65, s); return; }

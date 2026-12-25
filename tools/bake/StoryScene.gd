@@ -375,15 +375,17 @@ func _garment(what: int, down: float, thru: float) -> void:
 	k.put(Tracer.DRIVE, Vector3(640.0, 304.0, 0.0), Vector3(760.0, 470.0, 420.0) if what == 6 else Vector3(134.0, 326.0, 60.0), Tracer.DRIVE_SKIN,
 		{"a": Vector4(1.0, float(what), down, 0.0), "b": Vector4(thru, 0.0, 0.0, 8.0), "tint": WEAVE * (1.0 if what == 6 else 1.08), "wear": 0.0, "seed": 3 if what == 6 else 8})
 
-# 장갑 낀 오른손과 소매. 손목은 (438, 458)에 있고 손끝은 오른쪽 위를 가리킨다
+# 장갑 낀 오른손과 소매. 손끝은 오른쪽 위를 가리킨다. 몸과 손의 크기는 앞섶에서 겨드랑이까지(23cm 쯤)를 자로 맞춘다
+const HAND: float = 1.2
+
 func _reach() -> void:
 	var lay := Basis(Vector3.BACK, deg_to_rad(-24.0)) * Basis(Vector3.UP, deg_to_rad(3.0))
-	var wrist := Vector3(438.0, 458.0, 47.0)
-	k.put(Tracer.DRIVE, wrist + lay * Vector3(158.0, -20.0, 0.0), Vector3(232.0, 134.0, 66.0), Tracer.DRIVE_SKIN,
-		{"quat": lay.get_rotation_quaternion(), "a": Vector4(1.0, 8.0, 0.0, 0.0), "b": Vector4(0.0, 0.0, 0.0, 9.0), "tint": Color(0.040, 0.042, 0.047), "wear": 0.0, "seed": 6})
+	var wrist := Vector3(414.0, 470.0, 54.0)
+	k.put(Tracer.DRIVE, wrist + lay * Vector3(158.0, -20.0, 0.0) * HAND, Vector3(232.0, 156.0, 70.0) * HAND, Tracer.DRIVE_SKIN,
+		{"quat": lay.get_rotation_quaternion(), "a": Vector4(HAND, 8.0, 0.0, 0.0), "b": Vector4(0.0, 0.0, 0.0, 9.0), "tint": Color(0.040, 0.042, 0.047), "wear": 0.0, "seed": 6})
 	var arm := Basis(Vector3.BACK, deg_to_rad(-37.0)) * Basis(Vector3.UP, deg_to_rad(4.0)) * Basis(Vector3.BACK, deg_to_rad(180.0))
-	k.put(Tracer.DRIVE, wrist + lay * Vector3(-26.0, 1.0, 0.0) + arm * Vector3(400.0, 0.0, 0.0), Vector3(404.0, 132.0, 124.0), Tracer.DRIVE_SKIN,
-		{"quat": arm.get_rotation_quaternion(), "a": Vector4(1.0, 9.0, 0.0, 0.0), "b": Vector4(0.0, 0.0, 0.0, 8.0), "tint": WEAVE * 0.94, "wear": 0.0, "seed": 14})
+	k.put(Tracer.DRIVE, wrist + lay * Vector3(-26.0, 1.0, 0.0) * HAND + arm * Vector3(400.0, 0.0, 0.0) * HAND, Vector3(404.0, 168.0, 158.0) * HAND, Tracer.DRIVE_SKIN,
+		{"quat": arm.get_rotation_quaternion(), "a": Vector4(HAND, 9.0, 0.0, 0.0), "b": Vector4(0.0, 0.0, 0.0, 8.0), "tint": WEAVE * 0.94, "wear": 0.0, "seed": 14})
 
 # ── 4. 잔류 ───────────────────────────────────────────────
 # 있던 받침에 그대로 꽂힌 드라이브. 요원은 저 멀리 왼쪽의 문으로 등을 보이며 나간다. 위에서 드는 빛이 꺼지고 문이 닫히면 드라이브의 빛만 남는다.
