@@ -53,6 +53,7 @@ var _live: bool = false
 var _locked: bool = false
 var _more: int = 0                       # 이어서 더 덮칠 횟수
 var _bump: float = 0.0
+var hood: BareHood = null                # 그림. 없으면 동그라미로 그린다
 
 func _ready() -> void:
 	sync_to_physics = false
@@ -65,14 +66,19 @@ func _ready() -> void:
 	add_child(c)
 	z_index = 1
 	global_position = Vector2(640.0, 170.0)
+	if BareHood.able():
+		hood = BareHood.fly(self)
+		add_child(hood)
 
 # 두 눈이 보이는 자리. 가짜 클리어 화면의 두 줄이 여기로 와서 눈이 된다.
 func eyes() -> Array[Vector2]:
+	if hood != null:
+		return [global_position + hood.eye(0), global_position + hood.eye(1)]
 	return [global_position + Vector2(-18.0, 4.0), global_position + Vector2(18.0, 4.0)]
 
-# 정수리. 매달린 케이블이 꽂힌 자리다.
+# 정수리의 소켓. 매달린 케이블이 꽂힌 자리다. 고개를 기울이면 함께 옮겨 간다.
 func crown() -> Vector2:
-	return global_position + Vector2(0.0, -R)
+	return global_position + (hood.plug() if hood != null else Vector2(0.0, -R))
 
 func come(again: bool) -> void:
 	act = Act.COME
@@ -85,6 +91,9 @@ func come(again: bool) -> void:
 	_aim.player = stage.agent()
 	_aim.target = self
 	stage.host.add_child(_aim)
+	if not again and hood != null and stage.boss.head.hood != null:      # 큰 두건을 뒤집어쓴 채로 나타났다가, 화면이 걷힌 다음 흘러내린다
+		hood.asleep = FinalTitle.STAND + 0.30 + FinalTitle.RISE - 0.12      # 화면의 두 줄이 눈 자리에 닿는 때
+		stage.boss.head.hood.shed(hood, hood.asleep + 0.85)
 
 func fight() -> void:
 	_live = true
@@ -391,9 +400,12 @@ func _string() -> void:
 # ─── 네모로 그린 모습 ───
 
 func _process(_delta: float) -> void:
-	queue_redraw()
+	if hood == null:
+		queue_redraw()
 
 func _draw() -> void:
+	if hood != null:
+		return
 	draw_circle(Vector2.ZERO, R + 10.0, Color(0.16, 0.12, 0.22).lerp(Color.WHITE, 0.6 * flash))
 	for s: float in [-1.0, 1.0]:
 		draw_circle(Vector2(18.0 * s, 4.0), 7.0, Color(0.85, 0.6, 1.0))

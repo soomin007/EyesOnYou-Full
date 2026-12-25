@@ -81,6 +81,8 @@ func _process(_delta: float) -> void:
 	if not is_instance_valid(bare):
 		return
 	var crown: Vector2 = _at[0].lerp(_at[1], Engine.get_physics_interpolation_fraction())
+	if bare.hood != null:                      # 틱마다 잰 자리는 고개가 빠르게 돌 때 소켓에서 벗어난다. 지금 그려진 자리에 꽂는다
+		crown = bare.hood.tip()
 	_lay_hang(crown)
 	_lay_way()
 	var k: Vector2 = bare.string_k()
