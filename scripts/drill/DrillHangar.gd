@@ -8,12 +8,13 @@ extends DrillStage
 const DROP: Vector2 = Vector2(1420.0, 1220.0)
 const VENTS: Array[float] = [480.0, 1720.0]
 const POLES: Vector2 = Vector2(1000.0, 1200.0)
-const BITE: int = 30                     # 장치에 한 번 걸릴 때 깎이는 체력
+const BITE: int = 36                     # 장치에 한 번 걸릴 때 깎이는 체력
 const HOLD: float = 1.8
 
 var hits: int = 0
 var vents: Array[DecoyTrap] = []
 var poles: DrillPoles = null
+var _dark: ColorRect = null              # 폰에서만 깐다
 
 func furnish() -> void:
 	for n in host.get_children():                # 방이 하나뿐인 경로에는 DrillRooms.dress 가 닿지 않는다. 떠 있는 보상은 여기서 치운다
@@ -27,6 +28,31 @@ func furnish() -> void:
 	if BakedDevice.here("hazard"):
 		DeviceBaked.arc(poles, poles.half, -2)
 	poles.live = true
+
+# 이 방은 바닥이 그림의 맨 밑에 있어서, 폰에서는 바닥에 선 요원과 보스가 단추에 가린다. 화면을 그만큼 내려 바닥을 단추 위로 올리고,
+# 방의 그림이 끝나는 곳 밑은 같은 어둠으로 이어 칠한다.
+func _fit_camera() -> void:
+	var cam: Camera2D = host.camera
+	if OrientationGuard.is_touch_device() and is_instance_valid(cam) and cam.is_inside_tree():
+		cam.limit_bottom = roundi(host.GROUND_Y + Stage.TOUCH_FLOOR / cam.zoom.y)
+		if _dark == null:
+			_dark = ColorRect.new()
+			_dark.color = Color(0.011, 0.015, 0.019)     # BakedRoom._under 와 같은 색
+			_dark.position = Vector2(-600.0, host.GROUND_Y + 40.0)
+			_dark.size = Vector2(host._world_size.x + 1200.0, 600.0)
+			_dark.z_index = BakedRoom.BOTTOM - 1
+			_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			host.add_child(_dark)
+			_dark.tree_exiting.connect(func() -> void: RenderingServer.global_shader_parameter_set("view_lift", 0.0))
+	super()
+
+# 방의 원근은 PC 와 같아야 한다. 화면을 내린 만큼을 방의 셰이더에 알려 준다(Stage._show_lift 와 같은 값).
+func run(_delta: float) -> void:
+	if _dark == null:
+		return
+	var cam: Camera2D = host.camera
+	var usual: float = host._world_size.y - host.get_viewport().get_visible_rect().size.y * 0.5 / cam.zoom.y
+	RenderingServer.global_shader_parameter_set("view_lift", maxf(0.0, cam.get_screen_center_position().y - usual))
 
 func enter_boss(again: bool) -> void:
 	if not await rest(0.6 if not again else 0.25):
@@ -98,7 +124,7 @@ func on_burst(at: Vector2, caught: bool) -> void:
 	host.subtitles.hush()                        # 터지는 순간에는 글을 모두 치운다
 	var b: float = DrillBoss.BLAST
 	Fx.explosion(host, at, b * 1.25)
-	Fx.chain_blast(host, at, b * 1.15)
+	Fx.chain_blast(host, Vector2(at.x, minf(at.y, host.GROUND_Y - b * 0.62)), b * 1.15)     # 잇달아 터지는 불꽃이 바닥 밑에 그려지지 않게 들어 올린다
 	Fx.shockwave(host, at, b * 2.4, Color(1.0, 0.72, 0.42))
 	Fx.shards(host, at, Color(0.62, 0.66, 0.74), 2.8, host.GROUND_Y - at.y)
 	Fx.spark_shower(host, at, 3.0)
@@ -122,7 +148,7 @@ func on_burst(at: Vector2, caught: bool) -> void:
 		if not await rest(0.10 + 0.05 * float(i)):
 			return
 		var side: float = -1.0 if i % 2 == 0 else 1.0
-		var spot := Vector2(at.x + side * (110.0 + 60.0 * float(i)), at.y - 50.0 + 30.0 * float(i))
+		var spot := Vector2(at.x + side * (110.0 + 60.0 * float(i)), at.y - 70.0 + 22.0 * float(i))
 		Fx.explosion(host, spot, 130.0 - 18.0 * float(i))
 		Fx.shockwave(host, spot, 210.0, Color(1.0, 0.62, 0.34))
 		SfxPlayer.play_at("bomb_explode", spot, -2.0, 0.95 + 0.12 * float(i), "drill_after%d" % i)
