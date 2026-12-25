@@ -51,6 +51,8 @@ func _ready() -> void:
 	(get_node("/root/DebugOverlay").get("_layer") as CanvasLayer).visible = false
 	if OS.get_environment("FLASH_WATCH") == "1" and _out != "":
 		_flash = (load("res://tools/FlashWatch.gd") as GDScript).call("attach", self, _out)
+	if OS.get_environment("EOY_CAPTIONS") == "1":
+		GameState.sfx_captions = true      # 소리 자막을 켠 채로 본다
 	if OS.get_environment("CUT_EARS") == "1":
 		_ears = (load("res://tools/Ears.gd") as GDScript).new()
 		add_child(_ears)

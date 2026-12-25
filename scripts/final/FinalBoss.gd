@@ -128,6 +128,11 @@ func _physics_process(delta: float) -> void:
 	_wait -= delta
 	if _wait > 0.0 or head.act != FinalHead.Act.HOVER or GameState.is_dead():
 		return
+	for w in stage.works:                     # 열차가 비키기를 기다리는 추처럼, 제때보다 늦게 끝나는 장치가 있다
+		if w.st in [FinalWork.S.PULSE, FinalWork.S.ACT]:
+			return
+	if stage.train.running and stage.on_ground():      # 바닥의 선로에 VEIL 이 부른 열차가 달린다. 그 위의 요원을 노리는 팔은 다 지나간 다음에 움직인다
+		return
 	if _cues.is_empty():
 		_deal()
 	if _play(_cues[0]):
@@ -210,7 +215,8 @@ func _strike(h: FinalHand) -> void:
 	if stage.can_drop():
 		h.slam(PLANT[FinalRun.chapter])
 	elif stage.on_ground():
-		_sweep(h)
+		if not stage.train.running:
+			_sweep(h)
 	else:
 		_string(h)
 

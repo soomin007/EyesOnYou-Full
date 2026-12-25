@@ -4,10 +4,12 @@ extends FinalWork
 # 낮은 자재 열차. 바닥의 선로를 터널에서 터널로 가로지른다. 막 1 지하철에서 배운 것이다.
 # 지붕(윗면 512)이 아래 발코니(500)보다 낮다. 발코니에 올라 벽 앞의 신호함을 쏘면 플러그가 뽑힌다.
 # 열차는 단단하다. 치인 요원은 위로 튕겨 오르고, 다 지나갈 때까지 지붕 위를 구른다.
+# 팔이나 추가 선로에 내려와 있으면 그것이 비킬 때까지 들어오지 않고, 열차가 오가는 동안에는 팔과 추가 지붕 위에서 기다린다. 서로 뚫고 지나가면 그림만 입체인 종이판이 된다.
 
 const TALL: float = 84.0
 const LONG: float = 880.0
 const RUN: float = 1000.0
+const ROOF: float = FinalStage.FLOOR - TALL
 const OUT: float = 70.0                  # 화면 끝에서 이만큼 밖에서 나타난다
 const BOX: Vector2 = Vector2(62.0, FinalStage.LOW - FinalStage.GUN)
 
@@ -83,6 +85,10 @@ func hull() -> Rect2:
 	var back: float = front - LONG * way
 	return Rect2(minf(front, back), FinalStage.FLOOR - TALL, LONG, TALL)
 
+# 달리는 열차가 x 의 양옆 half 만큼을 아직 다 지나가지 않았는가.
+func due(x: float, half: float) -> bool:
+	return running and ((front - LONG < x + half) if way > 0.0 else (front + LONG > x - half))
+
 func _physics_process(delta: float) -> void:
 	super(delta)
 	if not running or stage.falling:
@@ -108,8 +114,11 @@ func _physics_process(delta: float) -> void:
 		elif stage.agent().velocity.y > -120.0:
 			stage.toss(Vector2(260.0 * way, -430.0), 0.16)
 
+func ready_to_go() -> bool:
+	return not stage.track_blocked()
+
 func ready_to_bite() -> bool:
-	return not running
+	return not running and not stage.track_blocked(hand)
 
 func grab() -> Vector2:
 	return Vector2(640.0 + 190.0 * float(side), FinalStage.FLOOR)
@@ -123,15 +132,9 @@ func turn_on_hand(h: FinalHand) -> void:
 func land(h: FinalHand) -> void:
 	Fx.spark_shower(stage.host, h.palm(), 2.0)
 
-# 열차가 손을 끌고 간다.
+# 열차가 손을 지붕 위로 쳐올린다.
 func after_bite() -> void:
-	hand.drag(Vector2(RUN * way * 0.55, -160.0))
-
-func fire_at(at: Vector2) -> bool:
-	if running or at.y < FinalStage.FLOOR - TALL - 74.0:
-		return false
-	_send(1.0 if at.x > 640.0 else -1.0, true)
-	return true
+	hand.drag(Vector2(RUN * way * 0.55, -900.0))
 
 func _process(_delta: float) -> void:
 	_light.queue_redraw()

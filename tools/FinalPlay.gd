@@ -13,6 +13,8 @@ extends Node
 #   FINAL_REACT  봇의 반응이 늦은 정도(초). 비우면 0.26. 0 으로 두면 피할 길이 아예 없는 것만 맞는다(tools/FinalBot.gd)
 #   FINAL_OUT    그림을 둘 폴더. 비우면 그림 없이 돈다
 #   FINAL_EARS   1 이면 난 소리를 모두 적는다(tools/Ears.gd)
+#   EOY_CAPTIONS 1 이면 소리 자막을 켠다(CutPlay.gd 도 같다)
+#   FINAL_CUE    보스가 이 차례부터 하게 한다. "train,weight" 처럼 쓰면 둘을 함께 부린다(scripts/final/FinalBoss.gd 의 낱말)
 #   FINAL_FILM   처음,끝,간격(프레임). 그 사이를 일정한 간격으로 찍는다. "cut-30,cut+90,6" 처럼 쓰면 첫 매듭이 끊긴 순간부터 센다
 #   SHOT_TOUCH   1 이면 폰에서 보이는 대로
 #   FLASH_WATCH  1 이면 그림을 찍을 때 한두 장만 다르게 나오는 장면을 찾는다(tools/FlashWatch.gd)
@@ -42,6 +44,8 @@ var _held: Dictionary = {}
 var _bot: RefCounted = preload("res://tools/FinalBot.gd").new()
 var _twice: float = 0.0                   # 두 번째 점프를 누를 때까지
 var _spent: Dictionary = {}              # 장마다 [걸린 시간, 맞은 수, 쓰러진 수, 끊은 매듭]
+var _cue: String = OS.get_environment("FINAL_CUE")
+var _through: Dictionary = {}            # 서로 뚫고 지나간 단단한 것들 → [틱의 수, 처음 본 때]
 
 func _ready() -> void:
 	GameState.persist_blocked = true
@@ -57,6 +61,8 @@ func _ready() -> void:
 	(get_node("/root/DebugOverlay").get("_layer") as CanvasLayer).visible = false
 	if OS.get_environment("FLASH_WATCH") == "1" and _out != "":
 		_flash = (load("res://tools/FlashWatch.gd") as GDScript).call("attach", self, _out)
+	if OS.get_environment("EOY_CAPTIONS") == "1":
+		GameState.sfx_captions = true      # 소리 자막을 켠 채로 본다
 	if OS.get_environment("FINAL_EARS") == "1":
 		_ears = (load("res://tools/Ears.gd") as GDScript).new()
 		add_child(_ears)
@@ -124,7 +130,7 @@ func _due() -> bool:
 	return a >= 0 and _frame >= a and _frame <= b and (_frame - a) % maxi(int(_film[2]), 1) == 0
 
 func _mark(s: String) -> int:
-	for name: String in ["cut", "fall", "chapter", "bite", "scene", "ring"]:
+	for name: String in ["cut", "fall", "chapter", "bite", "scene", "ring", "duo"]:
 		if s.begins_with(name):
 			return int(_marks[name]) + int(s.substr(name.length())) if _marks.has(name) else -1
 	return int(s)
@@ -154,10 +160,20 @@ func _tick() -> void:
 				_marks[m[0]] = _frame
 	if is_instance_valid(s.ring) and s.ring.falling() and not _marks.has("ring"):
 		_marks["ring"] = _frame
+	if _cue != "" and not s.boss.calm:
+		s.boss._cues.push_front(Array(_cue.split(",")))
+		_cue = ""
+	_pierced(s)
+	if _talk and s.train.running != bool(_was.get("train", false)):
+		_was["train"] = s.train.running
+		if s.train.running:
+			_note("열차가 들어온다(%s)" % ("VEIL" if s.train.ours else "보스"))
 	for w in s.works:
 		_watch(w, "st", FinalWork.S.keys()[w.st], (w.get_script() as Script).get_global_name(), s)
 	for h in s.boss.hands:
 		_watch(h, "act", FinalHand.Act.keys()[h.act], "왼손" if h.way < 0 else "오른손", s)
+	if s.train.running and s.weight.st == FinalWork.S.ACT and not _marks.has("duo"):      # 열차와 추가 함께 움직인다
+		_marks["duo"] = _frame
 	_watch(s.boss.head, "act", FinalHead.Act.keys()[s.boss.head.act], "머리", s)
 	if is_instance_valid(s.bare):
 		_watch(s.bare, "act", FinalBare.Act.keys()[s.bare.act], "맨얼굴", s)
@@ -168,6 +184,49 @@ func _tick() -> void:
 				_note("말: %s" % str(c.get("_raw")))
 	if _due():
 		await _shoot("f%05d" % _frame)
+
+# 단단한 것끼리는 서로 뚫고 지나가지 않아야 한다. 열차와 추와, 요원의 줄까지 나온 팔을 매 틱 견준다.
+# VEIL 이 되찾은 장치로 그 팔을 칠 때만 닿는다.
+func _pierced(s: FinalStage) -> void:
+	var things: Array = []                   # [이름, 네모]
+	if s.train.running:
+		things.append(["열차", s.train.hull().grow(-3.0)])
+	if not s.weight.gone:
+		for i in 2:
+			things.append(["추", Rect2(FinalWeight.XS[i] - FinalWeight.BODY.x * 0.5, s.weight.tops[i], FinalWeight.BODY.x, FinalWeight.BODY.y).grow(-3.0)])
+	for h in s.boss.hands:
+		if h.visible and h.back < 30.0 and not h.act in [FinalHand.Act.STRUCK, FinalHand.Act.BROKEN]:
+			things.append(["왼팔" if h.way < 0 else "오른팔", h.body().grow(-3.0), h])
+	for i in things.size():
+		for j in range(i + 1, things.size()):
+			var a: Array = things[i]
+			var b: Array = things[j]
+			if not (a[1] as Rect2).intersects(b[1] as Rect2):
+				continue
+			var h: FinalHand = b[2] if b.size() > 2 else null
+			if h != null and str(a[0]) == "추" and not h.act in [FinalHand.Act.LOCK, FinalHand.Act.PLANT, FinalHand.Act.SPAN, FinalHand.Act.SWEEP, FinalHand.Act.GRIP]:
+				continue                          # 앞쪽 레일에 매달린 팔이 추의 앞으로 지나간다. 그림도 그렇게 겹친다
+			var set_down: Array = [FinalHand.Act.LOCK, FinalHand.Act.PLANT, FinalHand.Act.GRIP, FinalHand.Act.SWEEP]
+			if a.size() > 2 and not ((a[2] as FinalHand).act in set_down and h.act in set_down):
+				continue                          # 두 팔은 레일이 앞뒤로 다르다. 오갈 때는 엇갈려도 된다
+			if h != null and h.act == FinalHand.Act.SPAN and h.t < FinalHand.SETTLE_T:
+				continue
+			if a.size() == 2 and h != null and h.work != null and h.work.st == FinalWork.S.STRIKE and str(a[0]) == ("열차" if h.work == s.train else "추"):
+				continue
+			var key: String = "%s와 %s" % [a[0], b[0]] if h == null else "%s와 %s(%s)" % [a[0], b[0], FinalHand.Act.keys()[h.act]]
+			if not _through.has(key):
+				_through[key] = [0, _t]
+				if _talk:
+					_note("뚫고 지나감: %s  %s %s 요원 %s" % [key, a[1], b[1], s.feet()])
+			_through[key][0] = int(_through[key][0]) + 1
+
+# 두 틱까지는 스친 것으로 본다.
+func _tell_pierced() -> void:
+	var bad: PackedStringArray = []
+	for k: String in _through:
+		if int(_through[k][0]) > 2:
+			bad.append("%s %d틱(%.1f초부터)" % [k, int(_through[k][0]), float(_through[k][1])])
+	_expect("단단한 것끼리 서로 뚫고 지나가지 않는다", bad.is_empty(), ", ".join(bad))
 
 func _watch(n: Object, _key: String, now: String, who: String, s: FinalStage) -> void:
 	var id: int = n.get_instance_id()
@@ -292,6 +351,7 @@ func _play(mode: String) -> void:
 	var by: PackedStringArray = []
 	for k: String in _why:
 		by.append("%s %d" % [k, int(_why[k])])
+	_tell_pierced()
 	print("[FINAL] 끝. %s, %.1f초, 맞은 횟수 %d(%s), 쓰러진 횟수 %d, 끊은 매듭 %d, 길 없음 %d, 보스 %d" % ["이김" if won else "못 이김", _t, _hits, ", ".join(by), FinalRun.falls,
 		FinalRun.cuts, _bot.stuck, _s().boss.hp if _s() != null and _s().boss != null else -1])
 	print("[FINAL] DONE")

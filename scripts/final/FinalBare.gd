@@ -129,7 +129,7 @@ func take_damage(amount: int, _from_dir: int = 0) -> void:
 
 # VEIL 이 빼앗은 장치로 친다. 같은 장치를 잇달아 쓰지 않는다.
 func _call_in() -> void:
-	var order: Array[FinalWork] = [stage.steam, stage.spark, stage.gun, stage.train]
+	var order: Array[FinalWork] = [stage.steam, stage.spark, stage.gun]      # 열차는 부르고 나서 닿기까지 길어 이 자리에 맞지 않는다
 	for w in order:
 		if w != _last and w.fire_at(global_position):
 			_last = w
