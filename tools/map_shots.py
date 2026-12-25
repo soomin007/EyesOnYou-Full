@@ -64,7 +64,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             futs = [ex.submit(_shard, i, args.shards, args, out, Path(td)) for i in range(args.shards)]
             for i, f in enumerate(futs):
                 rc, log = f.result()
-                errs = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "Parse Error" in ln or "[UiKit]" in ln or "[SHOTS] FAIL" in ln]
+                errs = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "SHADER ERROR" in ln or "Parse Error" in ln or "[UiKit]" in ln or "[SHOTS] FAIL" in ln]
                 for ln in log.splitlines():
                     if ln.startswith(("[FX] ", "[LEAK] ")):   # 이펙트의 그리기 호출 집계, 번역이 빠진 글
                         print(ln)
@@ -97,7 +97,7 @@ def cmd_trace(args: argparse.Namespace) -> int:
             futs = [ex.submit(_trace_shard, i, args.shards, args, out, Path(td)) for i in range(args.shards)]
             for i, f in enumerate(futs):
                 rc, log = f.result()
-                errs = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "Parse Error" in ln or "[UiKit]" in ln or "[TRACE] FAIL" in ln]
+                errs = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "SHADER ERROR" in ln or "Parse Error" in ln or "[UiKit]" in ln or "[TRACE] FAIL" in ln]
                 if rc != 0 or errs or "[TRACE] DONE" not in log:
                     bad += 1
                     print(f"[trace] shard {i} rc={rc}")
@@ -195,7 +195,7 @@ def cmd_perf(args: argparse.Namespace) -> int:
             for i, f in enumerate(futs):
                 rc, log, part = f.result()
                 rows.update(part)
-                errs = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "Parse Error" in ln or "[UiKit]" in ln or "[PERF] FAIL" in ln]
+                errs = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "SHADER ERROR" in ln or "Parse Error" in ln or "[UiKit]" in ln or "[PERF] FAIL" in ln]
                 if rc != 0 or errs or "[PERF] DONE" not in log:
                     bad += 1
                     print(f"[perf] shard {i} rc={rc}")

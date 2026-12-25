@@ -18,6 +18,7 @@ var _plate: PanelContainer = null
 var _pane: VisorPane = null         # VEIL 과 라이벌의 말이 뜨는 바이저 창. 말이 바뀔 때마다 새로 만든다
 var _face: TextureRect = null
 var _live: VeilFace = null
+var _old: OldVeilFace = null      # 라이벌의 얼굴. 끼어드는 말이 있을 때만 만든다
 var _target: PanelContainer = null
 var _tip: Control = null
 var _tip_body: Label = null
@@ -157,34 +158,10 @@ func _build_target() -> void:
 	v.add_child(l)
 	_page.add_child(_target)
 
-# 붓으로 그리는 예전 데이터 드라이브. 원점은 가운데, 폭 190. 구운 그림은 tools/bake/story.py 의 drive 다.
+# 붓으로 그리는 드라이브. 원점은 카드의 가운데다. 구운 그림은 tools/bake/story.py 의 drive 다.
 func _draw_drive(p: MeshPainter) -> void:
-	var body: Color = Color(0.190, 0.222, 0.262)
 	p.glow(Vector2(4.0, 48.0), 118.0, 16.0, Color(0.0, 0.0, 0.0, 0.8), 1.2)
-	# 손잡이
-	UiInk.stroke(p, UiInk.curve(PackedVector2Array([Vector2(-46.0, -40.0), Vector2(-42.0, -58.0), Vector2(0.0, -62.0), Vector2(42.0, -58.0), Vector2(46.0, -40.0)]), false), 9.0, Color(0.120, 0.142, 0.170))
-	UiInk.stroke(p, UiInk.curve(PackedVector2Array([Vector2(-46.0, -42.0), Vector2(-42.0, -61.0), Vector2(0.0, -65.0), Vector2(42.0, -61.0), Vector2(46.0, -42.0)]), false), 2.0, Color(0.36, 0.41, 0.47))
-	# 윗면과 앞면
-	p.poly_v(PackedVector2Array([Vector2(-82.0, -44.0), Vector2(82.0, -44.0), Vector2(95.0, -28.0), Vector2(-95.0, -28.0)]), -44.0, body.lightened(0.10), -28.0, body.lightened(0.20), 0.8)
-	p.poly_v(PackedVector2Array([Vector2(-95.0, -28.0), Vector2(95.0, -28.0), Vector2(95.0, 42.0), Vector2(87.0, 50.0), Vector2(-87.0, 50.0), Vector2(-95.0, 42.0)]), -28.0, body, 50.0, body.darkened(0.45), 0.8)
-	p.rect(-95.0, -28.5, 190.0, 1.4, Color(0.48, 0.54, 0.61))
-	# 방열 홈과 이름표 자리
-	for k in 6:
-		p.rect(-80.0, -15.0 + k * 9.0, 74.0, 4.0, Color(0.048, 0.058, 0.072))
-		p.rect(-80.0, -11.0 + k * 9.0, 74.0, 1.0, Color(0.27, 0.31, 0.36))
-	p.rect_v(10.0, -15.0, 72.0, 27.0, Color(0.60, 0.62, 0.62), Color(0.44, 0.46, 0.47))
-	for e in [[16.0, -9.0, 44.0], [16.0, -3.0, 58.0], [16.0, 3.0, 30.0]]:
-		p.rect(float(e[0]), float(e[1]), float(e[2]), 2.4, Color(0.17, 0.185, 0.205))
-	# 꽂는 자리와 상태등
-	p.rect(10.0, 22.0, 40.0, 14.0, Color(0.030, 0.036, 0.046))
-	for k in 7:
-		p.rect(13.0 + k * 5.0, 25.0, 2.6, 8.0, Color(0.56, 0.46, 0.28))
-	for c in [Vector2(-88.0, -21.0), Vector2(88.0, -21.0), Vector2(-88.0, 41.0), Vector2(88.0, 41.0)]:
-		p.disc(c as Vector2, 2.6, Color(0.075, 0.090, 0.110))
-	p.disc(Vector2(70.0, 29.0), 5.0, Color(1.0, 0.74, 0.42))
-	p.begin_light(MeshPainter.PULSE, 0.0)
-	p.glow(Vector2(70.0, 29.0), 34.0, 28.0, Color(1.0, 0.66, 0.30, 0.60), 1.6)
-	p.end_light()
+	DisposalArt.cartridge(p, Vector2(0.0, -4.0), Vector2(82.0, 49.5), Color(0.48, 0.54, 0.61), Vector2(-0.4, -0.9), 0.0, 1.0)
 
 func _tight() -> bool:
 	return size.y < 600.0
@@ -369,7 +346,10 @@ func _start_line() -> void:
 		# 라이벌(화자 불명 "?"). 인게임 자막과 같은 바이올렛 문법.
 		speaker_label.text = "?"
 		speaker_label.add_theme_color_override("font_color", UiKit.RIVAL)
-		_face.texture = load("res://assets/portraits/rival_hidden.webp") as Texture2D
+		if _old == null:
+			_old = OldVeilFace.film(self, 132.0, true)
+		_old.speak(true, true)
+		_face.texture = _old.film_texture()
 		tone = UiKit.RIVAL.lerp(UiKit.TEXT, 0.35)
 	else:
 		speaker_label.text = "VEIL"
@@ -403,12 +383,12 @@ func _put_text() -> void:
 # 정체를 숨긴 목소리와 시야가 무너진 VEIL 은 얼굴이 어긋나 보인다. 장면 대사(StoryDialogue)와 같은 셰이더를 쓴다.
 func _shake_face(on: bool, sp: String) -> void:
 	if not on:
-		_face.material = VeilFace.plain_film() if sp == "VEIL" else null
+		_face.material = VeilFace.plain_film()
 		return
 	var m := ShaderMaterial.new()
 	m.shader = FACE_SHAKE
 	m.set_shader_parameter("edge_y", 0.12)
-	m.set_shader_parameter("film", 1.0 if sp == "VEIL" else 0.0)
+	m.set_shader_parameter("film", 1.0)
 	m.set_shader_parameter("intensity", 0.55 if sp == "VEIL" else 0.35)
 	m.set_shader_parameter("block_tint", Vector3(0.62, 0.36, 1.0) if sp == "RIVAL" else Vector3(0.30, 0.75, 1.0))
 	_face.material = m
@@ -439,6 +419,8 @@ func _show_all(full: String) -> void:
 	text_label.visible_ratio = 1.0
 	done = true
 	_live.speak(false)
+	if _old != null:
+		_old.speak(false, true)
 	hint_label.text = _continue_hint()
 	_next.visible = OrientationGuard.is_touch_device()
 

@@ -1,10 +1,11 @@
 class_name FalseVeil
 extends CharacterBody2D
 
-# 14-1 P3 본체 · 거짓 VEIL의 눈 (final_boss_rework §9 B안 "3장 구조" · 2026-09-04 재작성).
+# 14-1 P3 본체, 버려진 옛 VEIL (docs/design/final_boss_rework.md 9절의 "3장 구조", 2026-09-04 재작성).
 # 정체성 "렌더를 쥔 자"는 적 복제가 아니라 **무대를 다시 그리는 것**으로 표현한다.
 # '가짜' 어휘 전면 폐지(가짜 눈·가짜 탄·가짜 병사·짝 규칙·억제 미사일 삭제 · 2026-09-03 사용자 확정).
-# 시각 = "인간적인 눈 + 구형 렌더 tell"(곡선·부드러운 깜빡임·시선 추적 · 그로테스크 배제)은 유지.
+# 모습은 천장에 매달린 해진 두건이고 한쪽 눈만 보라로 탄다(scripts/gfx/actors/OldVeilRig.gd, 2026-12-25). 이 파일은 판정과 때만 맡는다.
+# 아래에서 "눈"은 그 두건을 가리킨다. 사람의 눈알처럼 그리지 않는다.
 #
 # 3장 = HP 몫 30/40/30(창당 상한 폐지 · 길이 보장은 구조로):
 #  1장 "겨눔"(~30%): 눈 하나. 짧은 잠복(PHASED) → 응시 예고(TELE · 조준선이 따라온다) → 모습 드러냄
@@ -101,8 +102,6 @@ var _anchor_idx: int = 0
 var _prev_idx: int = -1                 # 직전에 실체화한 자리(다음 창 제외)
 var _perch_idx: int = -1                # 2장 현재 도망 자리
 var _perch_count: int = 0               # 2장 자리 이동 횟수(순서 회전용)
-var _warp_from: Vector2 = Vector2.ZERO
-var _warp_t: float = 0.0                # 워프 파문 연출 잔여
 var _warp_after: String = ""            # 워프 착지 후 상태 · "flee" | "duel"
 var _warp_prev: Vector2 = Vector2.ZERO  # 워프 직전 자리(redraw_requested prev)
 var _volley_t: float = 0.0              # 3장 볼리 타이머
@@ -138,9 +137,10 @@ func _ready() -> void:
 	col.shape = shape
 	add_child(col)
 	z_index = 2
+	add_to_group("veil_lamp")                        # VEIL 의 시야가 좁아진 어둠도 이 빛의 둘레에서는 옅어진다(VeilSight)
 	CharacterArt.build_false_veil(self)
-	_glow = Fx.canvas(self, _draw_glow)
-	_glow.show_behind_parent = true
+	_glow = Fx.canvas(self, _draw_glow, -2)          # 두건(OldVeilRig, z -1)의 바로 뒤
+	_glow.z_as_relative = false
 	_light = Fx.canvas(self, _draw_light)
 	_t2 = maxi(1, int(round(float(max_hp) * (1.0 - CH1_SHARE))))
 	_t3 = maxi(1, int(round(float(max_hp) * (1.0 - CH1_SHARE - CH2_SHARE))))
@@ -259,8 +259,6 @@ func _begin_warp(to: Vector2, after: String) -> void:
 	_end_gaze()
 	front_wall = null
 	_warp_prev = global_position
-	_warp_from = global_position
-	_warp_t = 0.4
 	global_position = to
 	reset_physics_interpolation()   # 물리 보간이 두 자리 사이를 미끄러뜨리지 않게 한다
 	state = State.WARP
@@ -357,7 +355,6 @@ func _physics_process(delta: float) -> void:
 	_hit_flash_t = maxf(0.0, _hit_flash_t - delta)
 	_ripple_t = maxf(0.0, _ripple_t - delta)
 	_ripple_cd = maxf(0.0, _ripple_cd - delta)
-	_warp_t = maxf(0.0, _warp_t - delta)
 	# 그림 상태에서 탄이 몸을 지나가면 파문 · "박히지 않고 통과한다"를 그 자리에서 보여준다.
 	if state != State.SOLID and state != State.DYING and _ripple_cd <= 0.0:
 		var btree := get_tree()
@@ -383,14 +380,12 @@ func _physics_process(delta: float) -> void:
 				state = State.TELE
 				_state_t = 0.0
 				# 예고 진입 · 플레이어의 지금 위치로 자리를 다시 고르고 그 자리로 스냅.
-				# 워프 파문(이전 자리 소멸 링)으로 "옮겨 갔다"가 읽힌다.
+				# 옮겨 가는 모습은 OldVeilRig 가 자리가 바뀐 것을 보고 그린다.
 				_pick_near_anchor()
 				_prev_idx = _anchor_idx
 				if not _anchors.is_empty():
 					var dest: Vector2 = _anchors[_anchor_idx]
 					if global_position.distance_to(dest) > 4.0:
-						_warp_from = global_position
-						_warp_t = 0.4
 						global_position = dest
 						reset_physics_interpolation()
 		State.TELE:
@@ -454,6 +449,7 @@ func _physics_process(delta: float) -> void:
 			_lid = minf(1.0, _die_t / 1.1)   # 천천히 눈을 감는다
 			if _die_t >= 1.9:
 				queue_free()
+	_lamp = move_toward(_lamp, _lamp_goal(), delta * 3.5)
 	_glow.queue_redraw()
 	_light.queue_redraw()
 
@@ -532,7 +528,6 @@ func _spawn_beam(idx: int) -> void:
 
 func _fire_near_ring() -> void:
 	_ring_t = 0.0
-	Fx.shockwave(get_parent(), global_position, NEAR_RING_R + 44.0, VIOLET)
 	var hit: bool = false
 	var p := _find_player()
 	if p != null and not bool(p.get("clear_protect")):
@@ -635,10 +630,12 @@ func _find_player() -> Node2D:
 	return nodes[0] as Node2D
 
 # ─── 신호 그림 ───
-# 눈의 몸은 FalseVeilRig 가 그린다(실체일 때 나오는 고리, 그림일 때의 가로줄 짜임과 간섭까지).
-# 여기서는 자리를 옮긴 자취, 겨눔선, 파문처럼 판정과 이어진 신호를 이펙트 재질의 자식 둘(몸의 뒤와 앞)에 나눠 그린다.
+# 몸은 OldVeilRig 가 그린다(맞는 때에 켜지는 얼굴 가장자리의 고리, 그림일 때의 가로줄 짜임, 자리를 옮기는 모습까지).
+# 여기서는 겨눔선과 파문처럼 판정과 이어진 신호를 이펙트 재질의 자식 둘(몸의 뒤와 앞)에 나눠 그린다.
+# 몸의 둘레에 가는 원을 그리지 않는다. 고리는 얼굴의 단 하나뿐이어야 "고리가 나타나면 쏘십시오"가 헷갈리지 않는다.
 const VIOLET: Color = Color(0.72, 0.42, 1.0)
 const PALE: Color = Color(0.88, 0.70, 1.0)
+const BRIM_R: float = 44.0              # 얼굴의 단까지의 거리. 파문이 여기서 밀려 나온다
 var _glow: Node2D = null
 var _light: Node2D = null
 
@@ -654,32 +651,38 @@ func _presence() -> float:
 		State.WARP:
 			return 0.40
 		State.DYING:
-			return maxf(0.0, 1.0 - maxf(0.0, _die_t - 1.1) / 0.8)
+			return maxf(0.0, 1.0 - _die_t / 1.1)
 	return 1.0
 
+# 둘레의 어둠을 걷어 내는 몫. 총알이 박히는 동안에만 얼굴이 훤하고, 숨어 있을 때는 어디쯤인지만 비친다. 그림에만 쓰는 값이다
+var _lamp: float = 0.0
+
+func lamp_now() -> float:
+	return _lamp
+
+func _lamp_goal() -> float:
+	match state:
+		State.SOLID:
+			return 0.92
+		State.TELE:
+			return 0.55
+		State.FLEE:
+			return 0.40
+		State.DYING:
+			return 0.92 * maxf(0.0, 1.0 - _die_t / 1.4)
+	return 0.25
+
+# 두건 뒤의 옅은 보라 안개. 검은 벽에서 두건의 윤곽이 떨어져 보인다. 맞는 순간에 조금 밝아진다.
 func _draw_glow(ci: Node2D) -> void:
-	var a: float = _presence()
-	Fx.shape(ci, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(150.0, 96.0), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.70 * a))
-	# 피격의 번짐은 몸 뒤에 둔다. 앞에 두면 몸의 섬광과 겹쳐 눈이 하얗게 지워진다.
-	if _hit_flash_t > 0.0:
-		Fx.shape(ci, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(104.0, 72.0), Color(1.0, 0.90, 1.0, 0.80 * clampf(_hit_flash_t / 0.25, 0.0, 1.0)))
-	# 자리를 옮긴 뒤 예전 자리에서 잦아드는 고리와, 새 자리로 끌려온 빛줄기. 순간 이동이 버그가 아니라 이동으로 읽히게 한다.
-	if _warp_t > 0.0:
-		var wk: float = 1.0 - _warp_t / 0.4
-		var rel: Vector2 = _warp_from - global_position
-		Fx.shape(ci, FxRecipes.K_GLOW, rel, Vector2(90.0, 58.0) * (1.0 - 0.5 * wk), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.90 * (1.0 - wk)))
-		Fx.band(ci, rel, 16.0 + 44.0 * wk, 6.0 + 20.0 * wk, Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.75 * (1.0 - wk)), 32)
-		var tail: Vector2 = rel * (1.0 - wk)
-		if tail.length() > 4.0:
-			ci.draw_set_transform(tail * 0.5, (-tail).angle(), Vector2.ONE)
-			Fx.shape(ci, FxRecipes.K_STREAK, Vector2.ZERO, Vector2(tail.length() * 0.5, 12.0), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.75 * (1.0 - wk)))
-			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var a: float = _presence() * (1.0 + 0.7 * clampf(_hit_flash_t / 0.25, 0.0, 1.0))
+	Fx.shape(ci, FxRecipes.K_GLOW, Vector2(0.0, -14.0), Vector2(250.0, 200.0), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.30 * a))
+	var push: Vector2 = wave_now()                # 두건의 뒤, 벽에 비친 파문
+	if push.y > 0.0:
+		_draw_wave(ci, push.x, 0.42 * push.y)
 
 func _draw_light(ci: Node2D) -> void:
-	# 2장 도망 자리: 눈 아래 얇은 받침선이 "여기 앉아 있다"를 알린다. 요원이 CH2_AIM_SHOW_DX 안으로 들어오면
-	# 조준 점선이 따라온다(벽 뒤에서도 눈이 나를 보고 있다. 찢으면 곧 쏜다는 예고).
+	# 2장 도망 자리: 요원이 CH2_AIM_SHOW_DX 안으로 들어오면 조준 점선이 따라온다(벽 뒤에서도 눈이 나를 보고 있다. 찢으면 곧 쏜다는 예고).
 	if state == State.FLEE:
-		ci.draw_line(Vector2(-34.0, 46.0), Vector2(34.0, 46.0), Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.60), 2.0)
 		var p := _find_player()
 		if p != null and global_position.distance_to(p.global_position) <= CH2_AIM_SHOW_DX:
 			var to: Vector2 = to_local(p.global_position + Vector2(0.0, -28.0))
@@ -695,26 +698,46 @@ func _draw_light(ci: Node2D) -> void:
 				ci.draw_multiline(dash, Color(PALE.r, PALE.g, PALE.b, 0.40), 1.0)
 			ci.draw_multiline(PackedVector2Array([to + Vector2(-6.0, 0.0), to + Vector2(-2.0, 0.0), to + Vector2(2.0, 0.0), to + Vector2(6.0, 0.0),
 				to + Vector2(0.0, -6.0), to + Vector2(0.0, -2.0), to + Vector2(0.0, 2.0), to + Vector2(0.0, 6.0)]), Color(PALE.r, PALE.g, PALE.b, 0.55), 1.5)
-	# 근접 파문: 창이 열리면 NEAR_RING_R에 테가 차오르고(예고), NEAR_RING_AT에 터져 번져 나간다.
-	# 가까이 붙어 전탄을 박는 자리의 값이다. 답은 파문 밖으로 한 걸음(또는 뛰기).
+	var push: Vector2 = wave_now()
+	if push.y > 0.0:
+		_draw_wave(ci, push.x, 0.24 * push.y)
+
+# 근접 파문의 반지름과 세기. 창이 열리면 얼굴의 단에서 빛이 한 번 밀려 나와, NEAR_RING_AT 에 꼭 NEAR_RING_R 에 닿으며 터지고 사라진다.
+# 가까이 붙어 전탄을 박는 자리의 값이다. 답은 빛이 닿지 않는 데로 한 걸음(또는 뛰기). 두건의 셰이더도 이 값을 읽어 빛이 지나는 천을 밝힌다.
+func wave_now() -> Vector2:
 	if _gaze_on and not _ring_done:
 		var ck: float = clampf(_gaze_t / NEAR_RING_AT, 0.0, 1.0)
-		Fx.band(ci, Vector2.ZERO, NEAR_RING_R, NEAR_RING_R - 10.0 - 34.0 * ck, Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.14 + 0.32 * ck))
-		ci.draw_arc(Vector2.ZERO, NEAR_RING_R, 0.0, TAU, 56, Color(PALE.r, PALE.g, PALE.b, 0.35 + 0.55 * ck), 1.5 + 1.0 * ck + 1.25, true)
+		return Vector2(lerpf(BRIM_R, NEAR_RING_R, ck), 0.35 + 0.65 * ck)
 	if _ring_t < NEAR_RING_SHOW:
-		var rk: float = _ring_t / NEAR_RING_SHOW
-		Fx.band(ci, Vector2.ZERO, NEAR_RING_R, NEAR_RING_R * 0.55, Color(PALE.r, PALE.g, PALE.b, 0.50 * (1.0 - rk)))
-		ci.draw_arc(Vector2.ZERO, NEAR_RING_R, 0.0, TAU, 56, Color(1.0, 0.92, 1.0, 0.90 * (1.0 - rk)), 4.25, true)
-	# 피격: 확장 고리.
-	if _hit_flash_t > 0.0:
-		var k: float = clampf(1.0 - _hit_flash_t / 0.25, 0.0, 1.0)
-		Fx.band(ci, Vector2.ZERO, 40.0 + 30.0 * k, 30.0 + 26.0 * k, Color(1.0, 0.95, 1.0, 0.80 * (1.0 - k)), 40)
-	# 실체화: SOLID에 들어서는 순간 밝은 고리가 퍼진다("지금부터 박힌다").
-	if state == State.SOLID and _state_t < 0.35:
-		var sk: float = clampf(_state_t / 0.35, 0.0, 1.0)
-		Fx.band(ci, Vector2.ZERO, 42.0 + 40.0 * sk, 34.0 + 34.0 * sk, Color(PALE.r, PALE.g, PALE.b, 0.75 * (1.0 - sk)), 40)
-	# 탄 통과 파문: 그림 상태에서 탄이 몸을 지나간 흔적(박히지 않았음을 그 자리에서 보여 준다).
-	if _ripple_t > 0.0:
-		var pk: float = 1.0 - _ripple_t / 0.35
-		for i in 2:
-			ci.draw_arc(Vector2.ZERO, 30.0 + 42.0 * pk - 13.0 * float(i), 0.0, TAU, 40, Color(VIOLET.r, VIOLET.g, VIOLET.b, (0.70 - 0.30 * float(i)) * (1.0 - pk)), 2.75, true)
+		return Vector2(NEAR_RING_R, 1.2 * pow(1.0 - _ring_t / NEAR_RING_SHOW, 1.6))
+	return Vector2.ZERO
+
+# 밀려 나온 빛. 고른 띠로 그리면 유리구슬로 보이므로, 실 사이로 샌 빛줄기 스물세 가닥으로 그린다. 끝은 모두 r 에 닿는다. 해로운 데가 꼭 거기까지다
+func _draw_wave(ci: Node2D, r: float, a: float) -> void:
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	var none := Color(VIOLET.r, VIOLET.g, VIOLET.b, 0.0)
+	for at in _rays():
+		var v := Vector2.from_angle(at)
+		var own: float = 0.68 + 0.32 * sin(at * 7.0 + 1.0)
+		var root: float = maxf(BRIM_R - 4.0, r - 40.0 - 26.0 * own)
+		var mid: float = lerpf(root, r, 0.58)
+		var side: Vector2 = v.orthogonal() * (1.6 + 3.4 * own) * r / NEAR_RING_R
+		var k: int = pts.size()
+		pts.append_array(PackedVector2Array([v * root, v * mid - side, v * mid, v * mid + side, v * r]))
+		cols.append_array(PackedColorArray([none, none, Color(VIOLET.r, VIOLET.g, VIOLET.b, minf(a * own * 1.7, 1.0)), none, none]))
+		idx.append_array(PackedInt32Array([k, k + 1, k + 2, k, k + 2, k + 3, k + 1, k + 4, k + 2, k + 2, k + 4, k + 3]))
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, pts, cols)
+
+# 빛줄기의 각도. 두건의 셰이더(old_veil_common.gdshaderinc)가 천을 밝히는 물결의 마루와 같은 자리다
+static var _ray_at := PackedFloat32Array()
+
+static func _rays() -> PackedFloat32Array:
+	if _ray_at.is_empty():
+		for i in 23:
+			var at: float = 0.0
+			for turn in 14:
+				at = (PI * 0.5 + TAU * float(i) - 2.0 * sin(at * 5.0)) / 23.0
+			_ray_at.append(at)
+	return _ray_at

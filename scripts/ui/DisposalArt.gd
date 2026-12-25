@@ -3,11 +3,11 @@ extends UiBackdrop
 
 # 처리 선택의 그림. 드라이브 하나가 네 가지 운명 속에 놓인다.
 # 네 장 모두 드라이브의 자리와 크기가 같아서, 초점을 옮기면 드라이브는 그대로 있고 둘레만 바뀐다.
-#   extract  뚜껑이 열린 운반 상자와 바깥으로 열린 문
-#   destroy  소각로의 불 속
-#   conceal  요원의 가슴 주머니. 시안 불빛만 옷깃에 번진다
-#   leave    있던 받침대 위. 요원은 등을 보이며 멀어진다
-# 제목은 위쪽 y 130 까지, 선택지는 y 540 아래에 앉는다.
+#   extract  새벽빛이 드는 작업대, 드라이브 모양으로 판 완충재에 끼운 운반함      누르고 있으면 뚜껑이 닫힌다
+#   destroy  소각로의 달아오른 살대 위                                      불길이 올라 드라이브를 덮는다
+#   conceal  겉옷 안주머니에 반쯤 들어 있다                                  장갑 낀 손이 덮고 밀어 넣는다
+#   leave    빈 전산실의 받침에 꽂혀 있다. 요원은 등을 보이며 나간다              위의 등이 꺼지고 문이 닫힌다
+# 누르고 있는 정도는 to(p) 로 알린다. VEIL 의 말은 위쪽 y 110 까지, 고를 이름은 y 540 아래에 앉는다.
 #
 # 3D 로 지어 구운 그림(BakedSheet, 굽는 도구는 tools/bake/story.py)을 얹는다. 그것이 없거나 스위치(TexLook)가 꺼져 있으면
 # 아래의 붓 그림을 그린다. 드라이브의 앞판은 어느 쪽이든 같은 자리에 같은 크기로 앉는다.
@@ -18,6 +18,7 @@ const CYAN: Color = Color(0.36, 0.90, 1.0)
 const FATES: Array[String] = ["extract", "destroy", "conceal", "leave"]
 
 var _sheets: Dictionary = {}
+var _baked: Dictionary = {}        # id → BakedSheet. 붓 그림을 그린 것은 없다
 var _now: String = ""
 var _stack: Node2D = Node2D.new()
 
@@ -37,13 +38,13 @@ func _ready() -> void:
 			if RoomPages.known("story/disposal_" + id):
 				all.append("story/disposal_" + id)
 		RoomPages.open(all)
+	# 글이 앉는 위아래를 누르는 그늘. 그림이 어두우므로 옅게 두고, 띠로 보이지 않게 길게 풀어 준다
 	var k: Color = UiKit.INK
 	var none: Color = Color(k.r, k.g, k.b, 0.0)
 	var p: MeshPainter = layer()
-	p.rect(-40.0, -20.0, 1360.0, 146.0, Color(k.r, k.g, k.b, 0.94))
-	p.rect_v(-40.0, 126.0, 1360.0, 64.0, Color(k.r, k.g, k.b, 0.94), none)
-	p.rect_v(-40.0, 440.0, 1360.0, 100.0, none, Color(k.r, k.g, k.b, 0.94))
-	p.rect(-40.0, 540.0, 1360.0, 220.0, Color(k.r, k.g, k.b, 0.94))
+	p.rect_v(-40.0, -20.0, 1360.0, 230.0, Color(k.r, k.g, k.b, 0.80), none)
+	p.rect_v(-40.0, 430.0, 1360.0, 130.0, none, Color(k.r, k.g, k.b, 0.86))
+	p.rect(-40.0, 560.0, 1360.0, 200.0, Color(k.r, k.g, k.b, 0.86))
 	p.commit(root, 0, "Shade")
 
 # 고른 운명으로 둘레를 바꾼다. 앞의 그림 위로 새 그림이 떠오른다.
@@ -58,6 +59,7 @@ func turn(id: String) -> void:
 		_sheets[id] = made
 		var baked := BakedSheet.new("story/disposal_" + id, made, made)
 		made.add_child(baked)
+		_baked[id] = baked
 		if not baked.open():
 			_draw_old(made, id)
 		elif baked.waiting():      # 웹에서 아직 받는 중이다. 오면 떠오르고, 끝내 오지 않으면 붓 그림이 떠오른다
@@ -74,6 +76,18 @@ func turn(id: String) -> void:
 		return
 	now.modulate.a = 0.0
 	_rise(now)
+
+# 누르고 있는 정도(0 아직, 1 다 누름)만큼 그림 속의 일이 나아간다. 붓 그림은 움직일 것이 따로 없어 천천히 어두워지기만 한다.
+func to(p: float) -> void:
+	var baked: BakedSheet = _baked.get(_now) as BakedSheet
+	if baked == null:
+		return
+	if baked.laid:
+		baked.to(p)
+		return
+	var k: float = 1.0 - 0.7 * clampf(p, 0.0, 1.0)
+	var made: Node2D = _sheets[_now]
+	made.modulate = Color(k, k, k, made.modulate.a)
 
 # 그림이 앞의 그림 위로 떠오른다. 다 떠오르면 그 아래의 것들은 그리지 않는다.
 func _rise(now: Node2D) -> void:
@@ -104,35 +118,42 @@ static func _round(x: float, y: float, w: float, h: float, r: float) -> PackedVe
 			out.append(o + Vector2.from_angle(-PI * 0.5 + PI * 0.5 * (float(i) + float(k) / 5.0)) * r)
 	return out
 
-# rim 은 그 장면의 빛, from 은 빛이 오는 쪽, lit 은 눈의 밝기.
+# 붓으로 그린 드라이브. 검은 틀에 깎은 쇠의 앞판을 얹었고, 가운데의 좁고 긴 틈에서 빛이 샌다. 3D 로 지은 것(tools/bake/StoryScene.gd 의 _drive)과
+# 같은 물건이다. half 는 반 크기, rim 은 그 장면의 빛, from 은 빛이 오는 쪽, lit 은 틈의 밝기, led 는 상태등의 밝기.
+static func cartridge(p: MeshPainter, at: Vector2, half: Vector2, rim: Color, from: Vector2, lit: float, led: float = 0.0) -> void:
+	var s: float = half.x / 96.0
+	var o: Vector2 = at - half
+	var w: float = half.x * 2.0
+	var h: float = half.y * 2.0
+	p.poly(_round(o.x + from.x * 1.8 * s, o.y + from.y * 1.8 * s, w, h, 5.0 * s), rim, 1.0)
+	p.poly_v(_round(o.x, o.y, w, h, 5.0 * s), o.y, Color(0.070, 0.077, 0.090), o.y + h, Color(0.030, 0.034, 0.042), 0.8)
+	# 앞판. 틀과의 사이에 가는 틈이 있다
+	p.poly(_round(o.x + 7.0 * s, o.y + 6.0 * s, w - 14.0 * s, 94.0 * s, 4.0 * s), Color(0.012, 0.014, 0.018), 0.8)
+	p.poly_v(_round(o.x + 8.5 * s, o.y + 7.5 * s, w - 17.0 * s, 91.0 * s, 3.0 * s), o.y, Color(0.330, 0.346, 0.372), o.y + 98.0 * s, Color(0.190, 0.202, 0.224), 0.8)
+	for sx in [-1.0, 1.0]:
+		for y in [15.0, 91.0]:
+			p.disc(Vector2(at.x + float(sx) * 79.0 * s, o.y + float(y) * s), 3.6 * s, Color(0.110, 0.119, 0.136))
+	# 틈. 넓은 데가 비스듬히 파였고 그 바닥에서 빛이 난다
+	var eye: Vector2 = at + Vector2(0.0, -3.0) * s
+	p.poly_v(_round(eye.x - 70.0 * s, eye.y - 9.5 * s, 140.0 * s, 19.0 * s, 9.4 * s), eye.y - 9.5 * s, Color(0.090, 0.098, 0.112), eye.y + 9.5 * s, Color(0.380, 0.400, 0.430), 0.8)
+	p.poly(_round(eye.x - 62.0 * s, eye.y - 5.0 * s, 124.0 * s, 10.0 * s, 4.9 * s), Color(0.008, 0.012, 0.016), 0.8)
+	p.poly(_round(eye.x - 59.0 * s, eye.y - 3.2 * s, 118.0 * s, 6.4 * s, 3.1 * s), Color(0.020, 0.055, 0.066).lerp(CYAN, lit), 0.8)
+	if lit > 0.0:
+		p.begin_light(MeshPainter.PULSE, 0.3)
+		p.glow(eye, 92.0 * s, 30.0 * s, Color(CYAN.r, CYAN.g, CYAN.b, 0.42 * lit), 1.8)
+		p.end_light()
+	# 금빛 단자와 상태등
+	p.rect(at.x - 58.0 * s, at.y + 46.0 * s, 87.0 * s, 11.0 * s, Color(0.010, 0.012, 0.015))
+	for k in 11:
+		p.rect(at.x + (-56.0 + 7.6 * float(k)) * s, at.y + 48.0 * s, 5.2 * s, 9.0 * s, Color(0.52, 0.41, 0.21))
+	p.disc(at + Vector2(56.0, 50.0) * s, 2.8 * s, Color(0.130, 0.076, 0.030).lerp(Color(1.0, 0.74, 0.42), led))
+	if led > 0.0:
+		p.begin_light(MeshPainter.PULSE, 0.0)
+		p.glow(at + Vector2(56.0, 50.0) * s, 30.0 * s, 24.0 * s, Color(1.0, 0.66, 0.30, 0.55 * led), 1.6)
+		p.end_light()
+
 func _drive(p: MeshPainter, rim: Color, from: Vector2, lit: float) -> void:
-	var o: Vector2 = C - HALF
-	var w: float = HALF.x * 2.0
-	var h: float = HALF.y * 2.0
-	# 손잡이와 뒤쪽 판
-	p.poly(_round(C.x - 46.0, o.y - 15.0, 92.0, 24.0, 8.0), Color(0.050, 0.057, 0.070), 0.8)
-	p.poly(_round(C.x - 34.0, o.y - 7.0, 68.0, 12.0, 4.0), Color(0.012, 0.015, 0.021), 0.8)
-	p.poly(_round(o.x + from.x * 2.4, o.y + from.y * 2.4, w, h, 13.0), rim, 1.0)
-	p.poly_v(_round(o.x, o.y, w, h, 13.0), o.y, Color(0.158, 0.174, 0.200), o.y + h, Color(0.060, 0.068, 0.083), 0.8)
-	# 모서리를 감싼 고무
-	for sx in [-1.0, 1.0]:
-		for sy in [-1.0, 1.0]:
-			var q: Vector2 = C + Vector2(sx * (HALF.x - 13.0), sy * (HALF.y - 13.0))
-			p.poly_v(_round(q.x - 14.0, q.y - 14.0, 28.0, 28.0, 11.0), q.y - 14.0, Color(0.086, 0.096, 0.114), q.y + 14.0, Color(0.040, 0.046, 0.057), 0.8)
-			p.disc(q, 3.2, Color(0.22, 0.24, 0.28))
-	# 눈이 앉은 오목한 앞판
-	p.poly_v(_round(C.x - 64.0, C.y - 27.0, 128.0, 54.0, 9.0), C.y - 27.0, Color(0.010, 0.013, 0.019), C.y + 27.0, Color(0.052, 0.062, 0.078), 0.8)
-	p.poly(_round(C.x - 60.0, C.y - 23.0, 120.0, 46.0, 7.0), Color(0.018, 0.024, 0.032), 0.8)
-	p.begin_light(MeshPainter.PULSE, 0.3)
-	p.glow(C, 108.0, 62.0, Color(CYAN.r, CYAN.g, CYAN.b, 0.50 * lit), 1.8)
-	p.end_light()
-	# VEIL 의 두 눈. 처리에 따라 밝기가 다르다
-	for sx in [-1.0, 1.0]:
-		p.oval(C + Vector2(sx * 17.0, 0.0), 6.4, 10.6, CYAN.lerp(Color(0.05, 0.12, 0.15), 1.0 - lit))
-		p.oval(C + Vector2(sx * 17.0, 0.0), 3.6, 7.4, Color(0.80, 0.98, 1.0).lerp(Color(0.12, 0.26, 0.30), 1.0 - lit))
-	# 아래 단자
-	for k in 9:
-		p.rect(C.x - 38.0 + float(k) * 8.8, o.y + h - 9.0, 4.6, 6.0, Color(0.30, 0.29, 0.25))
+	cartridge(p, C, HALF, rim, from, lit)
 
 # ── 반출 ──────────────────────────────────────────────────
 
@@ -160,14 +181,7 @@ func _case(sheet: Node2D) -> void:
 	p.poly(PackedVector2Array([Vector2(437.0, 172.0), Vector2(848.0, 172.0), Vector2(863.0, 352.0), Vector2(424.0, 352.0)]), Color(sun.r, sun.g, sun.b, 0.75), 1.0)
 	p.poly_v(lid, 174.0, Color(0.122, 0.132, 0.150), 352.0, Color(0.076, 0.084, 0.099), 0.8)
 	p.poly_v(PackedVector2Array([Vector2(456.0, 190.0), Vector2(824.0, 190.0), Vector2(834.0, 352.0), Vector2(446.0, 352.0)]), 190.0, Color(0.030, 0.034, 0.042), 352.0, Color(0.050, 0.055, 0.066), 0.8)
-	for r in 5:
-		for k in 11:
-			var u: float = (float(k) + (0.5 if r % 2 == 1 else 0.0)) / 11.0
-			var at: Vector2 = Vector2(lerpf(464.0 - r * 1.6, 816.0 + r * 1.8, u) + 10.0, 205.0 + r * 32.0)
-			if at.x > 824.0 + r * 1.6:
-				continue
-			p.oval(at, 14.0, 11.0, Color(0.062, 0.068, 0.080))
-			p.oval(at + Vector2(2.6, -1.6), 9.0, 6.6, Color(0.100, 0.106, 0.118))
+	p.poly(_round(C.x - HALF.x - 9.0, C.y - HALF.y - 9.0, HALF.x * 2.0 + 18.0, HALF.y * 2.0 + 18.0, 9.0), Color(0.012, 0.014, 0.018), 0.8)
 	_drive(p, Color(sun.r, sun.g, sun.b, 0.95), Vector2(1.0, -0.25), 1.0)
 	p.commit(sheet, 0, "Lid")
 
@@ -221,7 +235,7 @@ func _furnace(sheet: Node2D) -> void:
 	p = layer()
 	_drive(p, Color(1.0, 0.66, 0.28, 0.95), Vector2(0.0, 1.0), 0.62)
 	# 불빛을 받은 아랫단. 위쪽은 그을린다.
-	p.poly_v(_round(C.x - HALF.x, C.y - HALF.y, HALF.x * 2.0, HALF.y * 2.0, 13.0), C.y - 10.0, Color(0.03, 0.01, 0.0, 0.42), C.y + HALF.y, Color(1.0, 0.44, 0.12, 0.44), 0.8)
+	p.poly_v(_round(C.x - HALF.x, C.y - HALF.y, HALF.x * 2.0, HALF.y * 2.0, 5.0), C.y - 10.0, Color(0.03, 0.01, 0.0, 0.42), C.y + HALF.y, Color(1.0, 0.44, 0.12, 0.44), 0.8)
 	# 쇠살대
 	p.rect_v(404.0, C.y + HALF.y + 2.0, 472.0, 9.0, Color(1.0, 0.60, 0.26), Color(0.34, 0.12, 0.05))
 	for k in 15:

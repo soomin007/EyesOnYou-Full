@@ -402,57 +402,57 @@ msgid "목표: 핵심 데이터"
 msgstr "Objetivo: datos clave"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:310
+#: Briefing.gd:286
 msgid "SPACE : 계속"
 msgstr "SPACE : Continuar"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:310 StoryDialogue.gd:145
+#: Briefing.gd:286 StoryDialogue.gd:145
 msgid "SPACE : 다음   ESC : 건너뛰기"
 msgstr "SPACE : Siguiente   ESC : Omitir"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:310
+#: Briefing.gd:286
 msgid "A : 계속"
 msgstr "A : Continuar"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:317
+#: Briefing.gd:293
 msgid "이전 작전 기록에서 남은 구간 검출. 해당 지점부터 재개."
 msgstr "Tramo recuperado del registro de la operación anterior. Se reanuda desde ese punto."
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:318
+#: Briefing.gd:294
 msgid "여기까지는 지나온 것으로 되어 있습니다. 저는 그런 기억이 없는데, 기록 형식은 제 것이 맞습니다. 이어서 가겠습니다."
 msgstr "Según el registro, esta parte ya la hicimos. Yo no lo recuerdo, pero el formato es el mío. Seguimos desde aquí."
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:320
+#: Briefing.gd:296
 msgid "덮어쓴 기록을 뒤지셨군요. 저도 잘 아는 방법입니다."
 msgstr "Veo que ha rebuscado entre los registros sobrescritos. Es un método que conozco bien."
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:331
+#: Briefing.gd:307
 msgid "'기록상'이라고 하는군요. 틀린 말은 아닙니다."
 msgstr "\"Según el registro\", le dice. No le falta razón."
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:346
+#: Briefing.gd:322
 msgid "지난번에는 드라이브를 가지고 나가셨죠. 바깥은 마음에 드셨습니까."
 msgstr "La última vez salió de aquí con el disco. ¿Le gustó estar fuera?"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:347
+#: Briefing.gd:323
 msgid "지난번에는 드라이브를 태우셨습니다. 이번에도 그러실 겁니까."
 msgstr "La última vez echó el disco al fuego. ¿Piensa hacerlo de nuevo?"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:348
+#: Briefing.gd:324
 msgid "지난번에는 드라이브를 숨기셨죠. 어디 두셨는지 저는 압니다."
 msgstr "La última vez escondió el disco. Yo sé dónde lo dejó."
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:349
+#: Briefing.gd:325
 msgid "지난번에는 드라이브를 두고 가셨습니다. 이번에도 그렇게 해 주시면 서로 편합니다."
 msgstr "La última vez dejó aquí el disco. Si vuelve a hacerlo, será lo más cómodo para usted y para mí."
 
@@ -671,59 +671,74 @@ msgid "코어"
 msgstr "Reactor"
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
-#: DisposalChoiceOverlay.gd:14 EndingResolver.gd:26
+#: DisposalChoiceOverlay.gd:20 EndingResolver.gd:26
 msgid "반출"
 msgstr "Entregar"
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
-#: DisposalChoiceOverlay.gd:14
+#: DisposalChoiceOverlay.gd:20
 msgid "의뢰인에게 넘긴다. 처음에 받은 임무 그대로다."
 msgstr "Dárselo al cliente, tal como pedía la misión desde el principio."
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
-#: DisposalChoiceOverlay.gd:15 EndingResolver.gd:27
+#: DisposalChoiceOverlay.gd:21 EndingResolver.gd:27
 msgid "파기"
 msgstr "Destruir"
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
-#: DisposalChoiceOverlay.gd:15
+#: DisposalChoiceOverlay.gd:21
 msgid "여기서 태운다. 아무도 가질 수 없게 된다."
 msgstr "Incinerarlo aquí mismo. Así nadie podrá quedárselo."
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
-#: DisposalChoiceOverlay.gd:16 EndingResolver.gd:28
+#: DisposalChoiceOverlay.gd:22 EndingResolver.gd:28
 msgid "은닉"
 msgstr "Ocultar"
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
-#: DisposalChoiceOverlay.gd:16
+#: DisposalChoiceOverlay.gd:22
 msgid "빼돌려서 요원이 직접 보관한다. 보고하지 않는다."
 msgstr "Sacarlo a escondidas y guardarlo. Sin informar a nadie."
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
-#: DisposalChoiceOverlay.gd:17 EndingResolver.gd:29
+#: DisposalChoiceOverlay.gd:23 EndingResolver.gd:29
 msgid "잔류"
 msgstr "Dejarlo"
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
-#: DisposalChoiceOverlay.gd:17
+#: DisposalChoiceOverlay.gd:23
 msgid "있던 자리에 둔다. 요원은 빈손으로 나간다."
 msgstr "Dejarlo donde estaba y salir con las manos vacías."
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
-#: DisposalChoiceOverlay.gd:91
+#: DisposalChoiceOverlay.gd:127
 msgid "드라이브를 어떻게 처리하시겠습니까?"
 msgstr "¿Qué hacer con el disco?"
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
-#: DisposalChoiceOverlay.gd:108
+#: DisposalChoiceOverlay.gd:182
 msgid "요원이 정하십시오. 어느 쪽을 고르셔도 따르겠습니다."
 msgstr "La decisión es suya, agente. La acataré, sea cual sea."
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
-#: DisposalChoiceOverlay.gd:108
+#: DisposalChoiceOverlay.gd:182
 msgid "요원이 정하세요. 뭘 고르든 원망은 안 할게요."
 msgstr "La decisión es suya, agente. Elija lo que elija, no se lo voy a echar en cara."
+
+#. 회수한 드라이브를 어떻게 처리할지 고르는 화면
+#: DisposalChoiceOverlay.gd:194
+msgid "이름을 길게 눌러 결정"
+msgstr "Mantener pulsado un nombre para decidir"
+
+#. 회수한 드라이브를 어떻게 처리할지 고르는 화면
+#: DisposalChoiceOverlay.gd:201
+msgid "←/→ : 이동   ENTER : 길게 눌러 결정"
+msgstr "←/→ : Mover   ENTER : Mantener para decidir"
+
+#. 회수한 드라이브를 어떻게 처리할지 고르는 화면
+#: DisposalChoiceOverlay.gd:201
+msgid "D-Pad/스틱 : 이동   A : 길게 눌러 결정"
+msgstr "D-Pad/Stick : Mover   A : Mantener para decidir"
 
 #: Ending.gd:78
 msgid "임무 종료. 수고했어요, 요원."
@@ -6470,62 +6485,62 @@ msgid "게이트는 스캔 빔이 지나갈 때만 열려요. 빔을 뒤따라 �
 msgstr "La puerta solo se abre al pasar el haz del escáner. Vaya detrás y cruce."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:271
+#: stage/StageNight.gd:278
 msgid "다시 연결됐습니다. 이제 보입니다."
 msgstr "Conexión restablecida. Ya puedo ver."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:282
+#: stage/StageNight.gd:289
 msgid "저 앞에 방해 장치가 있습니다. 가까이 가면 저와 연결이 끊깁니다. 장치부터 부수십시오."
 msgstr "Hay un inhibidor más adelante. Si se acerca, perderemos la conexión. Destrúyalo primero."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:445
+#: stage/StageNight.gd:451
 msgid "보입니다. 이제 겨눌 수 있습니다."
 msgstr "Lo veo. Ya puedo apuntar."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:494
+#: stage/StageNight.gd:500
 msgid "다른 경비가 쓰러진 경비를 발견했습니다. 곧 그 주변을 뒤질 겁니다."
 msgstr "Otro guardia ha encontrado al caído. Pronto registrará la zona."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:515
+#: stage/StageNight.gd:521
 msgid "저 윤곽은 제가 그린 것이 아닙니다."
 msgstr "Ese contorno no lo he dibujado yo."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:541
+#: stage/StageNight.gd:547
 msgid "문은 제가 열겠습니다. 열리는 동안 주변을 경계해 주십시오."
 msgstr "Yo abriré la puerta. Vigile los alrededores mientras se abre."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:677
+#: stage/StageNight.gd:703
 msgid "방탄조끼가 앞에서 쏜 총알을 막습니다. 등 뒤에서 쏘면 한 발에 쓰러집니다."
 msgstr "El chaleco detiene las balas de frente. Por la espalda, cae de un disparo."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:845
+#: stage/StageNight.gd:872
 msgid "경비가 이쪽에 등을 돌리고 있습니다. 바짝 붙어서 쏘면 아무도 듣지 못합니다."
 msgstr "El guardia le da la espalda. Dispare a quemarropa y nadie lo oirá."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:969
+#: stage/StageNight.gd:996
 msgid "경비가 소리를 듣고 살피러 옵니다. 그 자리에서 비키십시오."
 msgstr "El guardia ha oído un ruido y viene a comprobarlo. Apártese de ahí."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:972
+#: stage/StageNight.gd:999
 msgid "저 화면을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다."
 msgstr "Si dispara a esa pantalla, quedará a oscuras. Pero hará ruido al romperse."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:974
+#: stage/StageNight.gd:1001
 msgid "저 전등을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다."
 msgstr "Si dispara a esa lámpara, quedará a oscuras. Pero hará ruido al romperse."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:976
+#: stage/StageNight.gd:1003
 msgid "발소리는 들리는데 제 눈에는 안 보입니다. 손전등으로 비춰 주십시오."
 msgstr "Oigo pasos, pero no logro verlo. Ilumínelo con la linterna."
 

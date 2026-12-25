@@ -402,57 +402,57 @@ msgid "목표: 핵심 데이터"
 msgstr "目標：コアデータ"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:310
+#: Briefing.gd:286
 msgid "SPACE : 계속"
 msgstr "SPACE : 次へ"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:310 StoryDialogue.gd:145
+#: Briefing.gd:286 StoryDialogue.gd:145
 msgid "SPACE : 다음   ESC : 건너뛰기"
 msgstr "SPACE : 次​へ   ESC : ス​キッ​プ"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:310
+#: Briefing.gd:286
 msgid "A : 계속"
 msgstr "A : 次へ"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:317
+#: Briefing.gd:293
 msgid "이전 작전 기록에서 남은 구간 검출. 해당 지점부터 재개."
 msgstr "過去の​作戦記録に、​残存区間を​検出。​該当地点から​再開。"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:318
+#: Briefing.gd:294
 msgid "여기까지는 지나온 것으로 되어 있습니다. 저는 그런 기억이 없는데, 기록 형식은 제 것이 맞습니다. 이어서 가겠습니다."
 msgstr "記録では、​ここまで​来たことになっています。​記憶はありませんが、​確かに​私の​書き​方です。​再開します。"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:320
+#: Briefing.gd:296
 msgid "덮어쓴 기록을 뒤지셨군요. 저도 잘 아는 방법입니다."
 msgstr "上書きされた​記録を、​掘り​返していらしたのですね。​私もよく​知っている​方法です。"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:331
+#: Briefing.gd:307
 msgid "'기록상'이라고 하는군요. 틀린 말은 아닙니다."
 msgstr "「記録上」、​ですか。​間違ってはいませんね。"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:346
+#: Briefing.gd:322
 msgid "지난번에는 드라이브를 가지고 나가셨죠. 바깥은 마음에 드셨습니까."
 msgstr "前回は、​ドライブを​持って​出ていかれましたね。​外はお​気に​召しましたか。"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:347
+#: Briefing.gd:323
 msgid "지난번에는 드라이브를 태우셨습니다. 이번에도 그러실 겁니까."
 msgstr "前回は、​ドライブを​燃やしてしまわれました。​今回も、​そうなさるおつもりですか。"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:348
+#: Briefing.gd:324
 msgid "지난번에는 드라이브를 숨기셨죠. 어디 두셨는지 저는 압니다."
 msgstr "前回は、​ドライブをお​隠しになりましたね。​どこに​置かれたのか、​私は​知っています。"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:349
+#: Briefing.gd:325
 msgid "지난번에는 드라이브를 두고 가셨습니다. 이번에도 그렇게 해 주시면 서로 편합니다."
 msgstr "前回は、​ドライブを​置いていかれました。​今回もそうしてくださると、​お​互い​楽なのですが。"
 
@@ -671,59 +671,74 @@ msgid "코어"
 msgstr "コア"
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
-#: DisposalChoiceOverlay.gd:14 EndingResolver.gd:26
+#: DisposalChoiceOverlay.gd:20 EndingResolver.gd:26
 msgid "반출"
 msgstr "引き​渡し"
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
-#: DisposalChoiceOverlay.gd:14
+#: DisposalChoiceOverlay.gd:20
 msgid "의뢰인에게 넘긴다. 처음에 받은 임무 그대로다."
 msgstr "依頼主に​引き​渡す。​最初に​受けた​任務のとおりだ。"
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
-#: DisposalChoiceOverlay.gd:15 EndingResolver.gd:27
+#: DisposalChoiceOverlay.gd:21 EndingResolver.gd:27
 msgid "파기"
 msgstr "破棄"
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
-#: DisposalChoiceOverlay.gd:15
+#: DisposalChoiceOverlay.gd:21
 msgid "여기서 태운다. 아무도 가질 수 없게 된다."
 msgstr "ここで​燃やす。​もう​誰の​手にも​渡らない。"
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
-#: DisposalChoiceOverlay.gd:16 EndingResolver.gd:28
+#: DisposalChoiceOverlay.gd:22 EndingResolver.gd:28
 msgid "은닉"
 msgstr "隠匿"
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
-#: DisposalChoiceOverlay.gd:16
+#: DisposalChoiceOverlay.gd:22
 msgid "빼돌려서 요원이 직접 보관한다. 보고하지 않는다."
 msgstr "ひそかに​持ち​出し、​自分の​手元に​置く。​報告はしない。"
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
-#: DisposalChoiceOverlay.gd:17 EndingResolver.gd:29
+#: DisposalChoiceOverlay.gd:23 EndingResolver.gd:29
 msgid "잔류"
 msgstr "残置"
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
-#: DisposalChoiceOverlay.gd:17
+#: DisposalChoiceOverlay.gd:23
 msgid "있던 자리에 둔다. 요원은 빈손으로 나간다."
 msgstr "元の​場所に​残す。​何も​持たずに​出ていく。"
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
-#: DisposalChoiceOverlay.gd:91
+#: DisposalChoiceOverlay.gd:127
 msgid "드라이브를 어떻게 처리하시겠습니까?"
 msgstr "ドライブをどうしますか？"
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
-#: DisposalChoiceOverlay.gd:108
+#: DisposalChoiceOverlay.gd:182
 msgid "요원이 정하십시오. 어느 쪽을 고르셔도 따르겠습니다."
 msgstr "エージェントが​決めて​ください。​どれを​選んでも​従います。"
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
-#: DisposalChoiceOverlay.gd:108
+#: DisposalChoiceOverlay.gd:182
 msgid "요원이 정하세요. 뭘 고르든 원망은 안 할게요."
 msgstr "エージェントが​決めて​ください。​何を​選んでも、​恨んだりしませんから。"
+
+#. 회수한 드라이브를 어떻게 처리할지 고르는 화면
+#: DisposalChoiceOverlay.gd:194
+msgid "이름을 길게 눌러 결정"
+msgstr "選んで​長押しで​決定"
+
+#. 회수한 드라이브를 어떻게 처리할지 고르는 화면
+#: DisposalChoiceOverlay.gd:201
+msgid "←/→ : 이동   ENTER : 길게 눌러 결정"
+msgstr "←/→ : 選​択   ENTER : 長​押​し​で​決定"
+
+#. 회수한 드라이브를 어떻게 처리할지 고르는 화면
+#: DisposalChoiceOverlay.gd:201
+msgid "D-Pad/스틱 : 이동   A : 길게 눌러 결정"
+msgstr "D-Pad/​ス​ティッ​ク : 選​択   A : 長​押​し​で​決定"
 
 #: Ending.gd:78
 msgid "임무 종료. 수고했어요, 요원."
@@ -6470,62 +6485,62 @@ msgid "게이트는 스캔 빔이 지나갈 때만 열려요. 빔을 뒤따라 �
 msgstr "ゲートは、​スキャンビームが​通る​間だけ​開くんです。​ビームの​後ろについて​抜けましょう。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:271
+#: stage/StageNight.gd:278
 msgid "다시 연결됐습니다. 이제 보입니다."
 msgstr "再接続しました。​見えるようになりました。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:282
+#: stage/StageNight.gd:289
 msgid "저 앞에 방해 장치가 있습니다. 가까이 가면 저와 연결이 끊깁니다. 장치부터 부수십시오."
 msgstr "前方に​妨害装置があります。​近づくと​私との​通信が​途絶えます。​先に​装置を​破壊して​ください。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:445
+#: stage/StageNight.gd:451
 msgid "보입니다. 이제 겨눌 수 있습니다."
 msgstr "見えました。​これで​照準を​合わせられます。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:494
+#: stage/StageNight.gd:500
 msgid "다른 경비가 쓰러진 경비를 발견했습니다. 곧 그 주변을 뒤질 겁니다."
 msgstr "別の​警備が​倒れた​警備を​発見しました。​まもなく​周りを​捜索します。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:515
+#: stage/StageNight.gd:521
 msgid "저 윤곽은 제가 그린 것이 아닙니다."
 msgstr "あの​線は、​私が​引いたものではありません。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:541
+#: stage/StageNight.gd:547
 msgid "문은 제가 열겠습니다. 열리는 동안 주변을 경계해 주십시오."
 msgstr "扉は​私が​開けます。​開くまで​周囲を​警戒して​ください。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:677
+#: stage/StageNight.gd:703
 msgid "방탄조끼가 앞에서 쏜 총알을 막습니다. 등 뒤에서 쏘면 한 발에 쓰러집니다."
 msgstr "防弾​ベストが​正面からの​弾を​防ぎます。​背後から​撃てば​一発で​倒せます。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:845
+#: stage/StageNight.gd:872
 msgid "경비가 이쪽에 등을 돌리고 있습니다. 바짝 붙어서 쏘면 아무도 듣지 못합니다."
 msgstr "警備がこちらに​背を​向けています。​至近距離で​撃てば、​誰にも​聞こえません。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:969
+#: stage/StageNight.gd:996
 msgid "경비가 소리를 듣고 살피러 옵니다. 그 자리에서 비키십시오."
 msgstr "警備が​音を​聞きつけて​確認に​来ます。​その​場を​離れて​ください。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:972
+#: stage/StageNight.gd:999
 msgid "저 화면을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다."
 msgstr "あの​画面を​撃てば​暗くなります。​ただし、​壊れる​音が​出ます。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:974
+#: stage/StageNight.gd:1001
 msgid "저 전등을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다."
 msgstr "あの​照明を​撃てば​暗くなります。​ただし、​壊れる​音が​出ます。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:976
+#: stage/StageNight.gd:1003
 msgid "발소리는 들리는데 제 눈에는 안 보입니다. 손전등으로 비춰 주십시오."
 msgstr "足音は​聞こえますが、​私の​目には​映りません。​ライトで​照らして​ください。"
 
