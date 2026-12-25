@@ -261,6 +261,12 @@ func _pierce_moving() -> void:
 		var art: Node2D = e as Node2D
 		var half: Vector2 = art.get_meta("deck")
 		art.z_index = 3 if _through(foot, Rect2(art.global_position - half, half * 2.0)) else 0
+	for v in _moves:                   # 봉에 매단 발판도 그렇다. 열차에 젖혀져 있는 동안에는 hang() 이 정한 자리를 지킨다
+		var m: Dictionary = v[1]
+		if m.has("rod"):
+			var n: Node2D = v[0]
+			var wide: float = float(m["half"])
+			n.set_meta("over", _through(foot, Rect2(n.position.x - wide, n.position.y, wide * 2.0, 8.0)))
 
 # 발판을 모두 한 번 더 그려 z 에 놓는다. 발판 뒤에 떠 있어야 하는 큰 몸(SENTINEL)을 이보다 낮은 z 에 두면, 몸은 발판 뒤로 지나가고 요원은 발판 위에
 # 선다. 앞으로 나온 발판이 없는 방이면 거짓을 돌려준다.
@@ -642,9 +648,7 @@ func _process(delta: float) -> void:
 		if m.has("spin"):
 			n.rotation = fposmod(_age * float(m["spin"]), TAU)
 		if m.has("hang"):
-			if not _lean.has(m["hang"]):
-				continue
-			var lean: Array = _lean[m["hang"]]
+			var lean: Array = _lean.get(m["hang"], [0.0, 0])
 			var a: float = lean[0]
 			if m.has("rod"):
 				to += Vector2(sin(a), cos(a) - 1.0) * float(m["rod"])
@@ -652,7 +656,7 @@ func _process(delta: float) -> void:
 				n.rotation = -a
 			if not n.has_meta("z"):
 				n.set_meta("z", n.z_index)
-			n.z_index = int(lean[1]) if int(lean[1]) != 0 else int(n.get_meta("z"))
+			n.z_index = int(lean[1]) if int(lean[1]) != 0 else (3 if bool(n.get_meta("over", false)) else int(n.get_meta("z")))
 		if m.has("host"):
 			var i: int = int(m["host"])
 			if i >= _hosts.size() or not is_instance_valid(_hosts[i]):
