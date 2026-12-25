@@ -56,7 +56,7 @@ func setting() -> Dictionary:
 func zones() -> Dictionary:
 	return {
 		"mid": {"scale": 1.4, "spp": 72, "together": 0.005},
-		"near": {"scale": 1.63, "spp": 72},
+		"near": {"scale": 1.53, "spp": 72},
 		"low": {"scale": 1.0, "spp": 64, "lights": G.LOW, "fog_lights": 0},
 	}
 
