@@ -6,7 +6,7 @@ extends DrillStage
 #
 # 보스도 열차를 안다. 요원을 뒤쫓는 동안에는 열차가 올 때 알아서 높이 떠오른다. 들여다보거나 내려치느라 몸을 낮췄을 때만 치인다.
 
-const DROP: Vector2 = Vector2(3820.0, 258.0)      # 보스가 천장을 부수고 떨어지는 자리(승강장 위)
+const DROP: Vector2 = Vector2(3640.0, 258.0)      # 보스가 천장을 부수고 떨어지는 자리(승강장 위). 요원은 그 오른쪽에서 보스를 마주 보고, 대피 칸은 요원의 등 뒤에 있다
 const FIRST: float = 4.2                 # 보스가 내려온 뒤 첫 신호까지
 const FIRST_AGAIN: float = 2.6           # 쓰러진 뒤에 다시 할 때
 const PEEK: Vector2 = Vector2(116.0, 70.0)        # 들여다보는 보스의 자리. 요원에게서 옆으로, 바닥에서 위로
@@ -29,6 +29,7 @@ func furnish() -> void:
 	train.setup({"telegraph": 2.2, "dmg": 1, "lights": [3500.0, 4300.0]}, host.GROUND_Y, host.STAGE_LENGTH, niches, float(host._map_data.get("niche_half", 90.0)))
 	# 왼쪽 끝은 켜져 있는 빛 차단막이 막는다. 열차는 빛을 그냥 지나간다.
 	barrier(330.0)
+	(host.player as Player).facing = -1
 	_cone = Fx.canvas(host, _draw_gaze, 3)
 
 func enter_boss(again: bool) -> void:

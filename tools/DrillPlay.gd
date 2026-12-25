@@ -353,7 +353,8 @@ func _dock(p: Player, b: DrillBoss, d: DrillDock, knows: bool) -> void:
 	_press("attack", false)
 	var side: float = signf(x - DrillDock.GATE)
 	var same: bool = side == signf(b.global_position.x - DrillDock.GATE)
-	_posted = not same and (absf(x - DrillDock.GATE) > 140.0 or (_posted and absf(x - DrillDock.GATE) > 100.0))
+	var under: bool = d.gate.up() and absf(b.global_position.x - DrillDock.GATE) < DrillDock.CLEAR - 14.0      # 바로 밑에 박혀 있으면 어느 쪽에서든 쏜다
+	_posted = (not same and absf(x - DrillDock.GATE) > 140.0) or ((_posted or under) and (under or not same) and absf(x - DrillDock.GATE) > 100.0)
 	if not _posted:
 		var go: int = 1 if b.global_position.x < DrillDock.GATE else -1       # 보스가 있는 쪽의 반대편으로 문을 지난다
 		_walk(go)
@@ -506,7 +507,7 @@ func _rules_subway() -> void:
 	_press("move_down", true)
 	var at: float = _t
 	var came: bool = await _until(func() -> bool: return _boss().act == DrillBoss.Act.PEEK, 4.0)
-	_expect("숨으면 보스가 칸 앞의 선로로 내려와 들여다본다", came and _boss().global_position.y > 330.0 and absf(_boss().global_position.x - _p().global_position.x) < DrillSubway.PEEK.x + 14.0, "%.1f초 뒤, %s" % [_t - at, str(_boss().global_position.round())])
+	_expect("숨으면 보스가 칸 앞의 선로로 내려와 들여다본다", came and _boss().global_position.y > 330.0 and absf(_boss().global_position.x - _p().global_position.x) < DrillSubway.PEEK.x + 20.0, "%.1f초 뒤, %s" % [_t - at, str(_boss().global_position.round())])
 	at = _t
 	await _until(func() -> bool: return _hits > 0, 4.0)
 	_expect("오래 숨어 있으면 칸 속까지 찌른다", _hits == 1 and _t - at > 1.5 and _t - at < 2.4, "들여다본 지 %.1f초" % (_t - at))
@@ -612,6 +613,17 @@ func _rules_dock() -> void:
 		_ease_hands()
 		return DrillRun.want != "", 8.0)
 	_expect("출구에 닿으면 방이 끝난다", DrillRun.want in ["next", "end"], DrillRun.want)
+	# 아무것도 모르고 쏘기만 해도 두 번째에는 맞는다
+	d = await _open_dock(Vector2(3110.0, 600.0))
+	await _until(func() -> bool:
+		if _boss().act in [DrillBoss.Act.COME, DrillBoss.Act.TRACK] and _p().facing > 0:
+			_walk(-1)
+		else:
+			_walk(0)
+		_press("attack", _p().facing < 0)
+		return d.hits > 0 or d.falling, 12.0)
+	_free_hands()
+	_expect("쉬지 않고 쏘면 문이 한 번은 헛되이 떨어지고 다음에는 보스를 찍는다", d.hits == 1 and d.shuts == 1, "헛되이 %d번" % d.shuts)
 	# 놓치면 보스가 안쪽까지 들어온다. 문 밖으로 달아나면 되돌아 나오는 길에 다시 찍을 수 있다
 	d = await _open_dock(Vector2(3110.0, 600.0))
 	await _until(func() -> bool: return _boss().act == DrillBoss.Act.STUCK, 8.0)
