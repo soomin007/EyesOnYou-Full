@@ -158,8 +158,21 @@ func rise() -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
-	if not _to_warm.is_empty() and clock > 0.25:
+	if clock < 0.25:
+		return
+	if not _to_warm.is_empty():
 		_warm_next()
+	elif _warmed != _key and baked != "" and host.is_in_group("player") and not AgentAway.warm(_key, tiers):
+		_warmed = _key
+
+# 등을 돌리고 걸어 나가는 몸(ExitWalk). 있으면 자세와 그림을 이것이 정한다.
+var away: AgentAway = null
+var _warmed: String = ""
+
+func flush() -> void:
+	if away != null:
+		away.dress(self)
+	super.flush()
 
 # 적의 몸은 처음 나오는 순간에 그려진다. 폰에서는 싸우는 도중에 화면이 멈칫할 수 있어서, 무대가 열린 직후에
 # 한 프레임에 하나씩 미리 그려 둔다. 게임을 켠 뒤 한 번만 한다.
@@ -729,6 +742,8 @@ func _pose(dt: float) -> void:
 	trail(dt, 1.0 - 0.75 * _low)
 	# 겨눈 채 돌아서면 총구를 내렸다가 새 방향으로 다시 올린다. 막 쏘았으면 내리지 않는다.
 	shoulder_gun(_aim * (1.0 - pivot * 0.9 * smoothstep(0.0, 0.06, _since)), tilt - _kick * 0.05, _kick * 1.1 + _press * 0.42, 4.2)
+	if away != null:
+		st.turn = lerpf(st.turn, 0.55, away.turned)
 	climb_into()
 	plant(moved, dt, ground and _dash < 0.3)
 	on_treads(ground and _dash < 0.3)

@@ -20,6 +20,7 @@ var _sheet: Dictionary = {}
 var _size: Vector2 = Vector2.ONE
 var _halo: PackedInt32Array = PackedInt32Array()
 var _off: Vector2 = Vector2.ZERO
+var _pick: float = 0.0
 
 func _init(actor: String) -> void:
 	_sheet = BakedParts.PARTS[actor]
@@ -37,7 +38,8 @@ func part(id: String, a: int, b: int = -1, pivot: float = 0.0, z: float = 0.0, b
 	var dots: float = row[10] if row.size() > 10 else BakedParts.DOTS
 	var span: Vector2 = cell / dots
 	var ys: Array[float] = [at.y]
-	if b >= 0:
+	var folds: bool = b >= 0 and _pick == 0.0
+	if folds:
 		for k in BEND_ROWS:
 			var y: float = float(k) * blend
 			if y > at.y + 0.2 and y < at.y + span.y - 0.2:
@@ -50,13 +52,13 @@ func part(id: String, a: int, b: int = -1, pivot: float = 0.0, z: float = 0.0, b
 		var first: int = _v.size()
 		for y in ys:
 			var w: float = 0.0
-			if b >= 0:
+			if folds:
 				w = smoothstep(-blend, blend, y)
 			for x in [at.x, at.x + span.x]:
 				_v.append(Vector2(x, y) + _off)
 				_uv.append((uv0 + (Vector2(x, y) - at) * dots) / _size)
 				_c0.append_array(PackedFloat32Array([bones_code, w, pivot, z]))
-				_c1.append_array(PackedFloat32Array([row[8], row[9], cell.x + 4096.0 * cell.y, float(kind + (dim if kind == BODY else 0))]))
+				_c1.append_array(PackedFloat32Array([row[8], row[9] + _pick, cell.x + 4096.0 * cell.y, float(kind + (dim if kind == BODY else 0))]))
 		var into: PackedInt32Array = PackedInt32Array()
 		for i in ys.size() - 1:
 			var k: int = first + i * 2
@@ -71,6 +73,12 @@ func part_at(id: String, a: int, off: Vector2, z: float, under: bool = false) ->
 	_off = off
 	part(id, a, -1, 0.0, z, 0.0, under)
 	_off = Vector2.ZERO
+
+# 한 마디를 각도마다 따로 구운 부품을 뼈 a 에 통째로 붙인다. 장은 뼈 a 에서 a + 1 까지 벌어진 각도로 고른다(AgentAway).
+func pick(id: String, a: int, z: float, under: bool = false) -> void:
+	_pick = 200.0
+	part(id, a, a + 1, 0.0, z, 0.0, under)
+	_pick = 0.0
 
 # 발밑에 깔리는 그늘. 가운데가 짙고 가장자리로 사라진다. 종류 30 이라 몸이 번쩍여도 바닥은 물들지 않는다.
 func shade(at: Vector2, rx: float, ry: float, alpha: float) -> void:

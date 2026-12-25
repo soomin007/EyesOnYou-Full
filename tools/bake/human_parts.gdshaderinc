@@ -1,6 +1,9 @@
 // 사람형 인물이 함께 쓰는 재질과 부품. 손과 장화는 인물마다 색과 크기만 다르다.
 // 좌표는 그 부품이 붙는 뼈가 원점이고 단위는 게임 픽셀이다.
 // 두 마디짜리 부품(다리, 장화, 소매, 장갑)은 관절이 원점이고 bend 가 굽힌 각도다. 위 마디가 -bend/2, 아래 마디가 +bend/2 만큼 돌아 있다.
+// 여러 부품을 이어 붙여 굽는 파일(agent_back_parts)은 이것을 여러 번 불러온다. 그래도 한 번만 정의한다.
+#ifndef HUMAN_PARTS
+#define HUMAN_PARTS
 
 uniform float bend = 0.0;
 uniform vec4 opt = vec4(0.0);
@@ -69,10 +72,10 @@ float freed(float way) {
 	return way > 0.5 && way < 1.5 && bend < 0.6 ? 3.0 : way;
 }
 
-// way: 0 손잡이를 쥔 앞쪽 손, 1 총 밑을 받친 뒤쪽 손(손바닥), 2 받친 손의 손가락 끝만, 3 아무것도 쥐지 않은 손
-vec2 hand_form(vec3 p, float way) {
-	vec3 a = vec3(r2(bend * 0.5) * p.xy, p.z);
-	vec3 b = vec3(r2(-bend * 0.5) * p.xy, p.z);
+// way: 0 손잡이를 쥔 앞쪽 손, 1 총 밑을 받친 뒤쪽 손(손바닥), 2 받친 손의 손가락 끝만, 3 아무것도 쥐지 않은 손. bent 는 손목을 굽힌 각도다
+vec2 hand_bent(vec3 p, float way, float bent) {
+	vec3 a = vec3(r2(bent * 0.5) * p.xy, p.z);
+	vec3 b = vec3(r2(-bent * 0.5) * p.xy, p.z);
 	float cuff = limb(a, vec3(0.0, -3.0, 0.0), vec3(0.0, -0.2, 0.0), 1.95, 1.55);
 	cuff = smax(cuff, -2.7 - a.y, 0.25);
 	cuff = smin(cuff, hem(limb(a, vec3(0.0, -3.0, 0.0), vec3(0.0, -0.2, 0.0), 1.95, 1.55), a.y + 2.5, 0.36), 0.25);
@@ -115,11 +118,15 @@ vec2 hand_form(vec3 p, float way) {
 	return r;
 }
 
+vec2 hand_form(vec3 p, float way) {
+	return hand_bent(p, way, bend);
+}
+
 // ── 장화. 위는 정강이, 아래는 발. 원점은 발목. 재질 1 가죽, 2 밑창, 3 덧댐과 끈, 4 버클 ──
 
-vec2 boot_form(vec3 p) {
-	vec3 a = vec3(r2(bend * 0.5) * p.xy, p.z);
-	vec3 b = vec3(r2(-bend * 0.5) * p.xy, p.z);
+vec2 boot_bent(vec3 p, float bent) {
+	vec3 a = vec3(r2(bent * 0.5) * p.xy, p.z);
+	vec3 b = vec3(r2(-bent * 0.5) * p.xy, p.z);
 	float leg = limb(a, vec3(0.05, -5.6, 0.0), vec3(-0.1, -0.2, 0.0), 2.35, 2.05);
 	leg = smax(leg, -5.55 - a.y, 0.25);
 	leg = smin(leg, hem(limb(a, vec3(0.05, -5.6, 0.0), vec3(-0.1, -0.2, 0.0), 2.35, 2.05) - 0.05, a.y + 5.35, 0.42), 0.3);
@@ -144,3 +151,9 @@ vec2 boot_form(vec3 p) {
 	r = both(r, vec2(slab(a, vec3(0.5, -2.35, 2.35), vec3(0.62, 0.55, 0.35), 0.15), 4.0));
 	return r;
 }
+
+vec2 boot_form(vec3 p) {
+	return boot_bent(p, bend);
+}
+
+#endif

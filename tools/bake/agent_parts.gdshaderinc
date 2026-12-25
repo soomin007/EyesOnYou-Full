@@ -1,5 +1,9 @@
 // 요원의 부품. 흰 전투복에 두건 달린 헬멧, 시안 바이저, 가슴의 시안 등.
 // 치수는 scripts/gfx/actors/AgentRig.gd 와 같다. 재질과 손과 장화는 human_parts.gdshaderinc 에 있다.
+// 뒤에서 본 부품(agent_back_parts)이 이 파일을 부품마다 한 번씩 불러온다. 색은 한 번만 정의한다.
+
+#ifndef AGENT_PARTS
+#define AGENT_PARTS
 
 #include "res://tools/bake/human_parts.gdshaderinc"
 
@@ -17,6 +21,8 @@ const vec3 CORE = vec3(0.42, 0.82, 1.0);
 const vec3 VISOR = vec3(0.45, 0.95, 1.0);
 const vec3 HOT = vec3(1.0, 0.50, 0.12);
 const vec3 REVIVE = vec3(0.30, 0.95, 0.55);
+
+#endif
 
 // ── 머리 ──────────────────────────────────────────────────
 #ifdef AGENT_HEAD

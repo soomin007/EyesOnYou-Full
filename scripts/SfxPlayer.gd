@@ -134,7 +134,7 @@ const KNOWN_SFX: Array[String] = [
 
 # 그림이 스스로 내는 소리. 쓰러진 몸이 바닥에 닿을 때처럼 규칙과 상관없는 때에 나므로, 게임이 함께 쓰는 주사위 대신 제 주사위로 고른다.
 # 함께 쓰는 주사위를 한 번 더 굴리면 그 뒤에 나올 적과 보상이 모두 달라진다.
-const BY_PICTURE: Array[String] = ["body_fall", "shell_fall"]
+const BY_PICTURE: Array[String] = ["body_fall", "shell_fall", "exit_step"]
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
 
 var _players: Array[AudioStreamPlayer] = []
@@ -212,7 +212,7 @@ func play(id: String, volume_offset_db: float = 0.0, pitch: float = 1.0, cue: St
 	var variants: Array = _streams[id]
 	if variants.is_empty():
 		return
-	var stream: AudioStream = variants[(_dice.randi() if id in BY_PICTURE else randi()) % variants.size()]
+	var stream: AudioStream = variants[(_dice.randi() if id in BY_PICTURE or cue in BY_PICTURE else randi()) % variants.size()]
 	if stream == null:
 		return
 	if tap.is_valid() and tap.call(id, Vector2.INF, cue):

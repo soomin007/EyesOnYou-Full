@@ -620,6 +620,9 @@ func _style_family() -> void:
 	p.global_position = at
 	await _frames(20)
 	await _style_pair("agent", p, at + Vector2(0.0, -40.0))
+	ExitWalk.lead(p as Player, at)            # 출구로 걸어 들어가며 등을 돌린 모습
+	await _frames(16)
+	await _style_pair("agent_back", p, at + Vector2(0.0, -40.0))
 	p.visible = false
 	for one in [[0, "guard"], [1, "sniper"], [2, "drone"], [3, "bomber"], [4, "shield"], [5, "jammer"], [6, "caller"], [7, "grenadier"]]:
 		var spec: Array = one
