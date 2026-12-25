@@ -1419,7 +1419,8 @@ def edges(d: Path, parts: list[Part], plan: dict, cams: list[tuple], game: list[
     """옆면과 윗면의 모서리마다, 정답 그림과 게임 화면에서 자리가 몇 화소(1920 폭 기준) 다른지 잰다. 정답에서 다른 것에 가린 데와,
     정답에는 없는 움직이는 것이 지나는 데는 뺀다."""
     out = []
-    movers = [(p, moves_of(plan, p.sprite)) for p in parts if p.sprite]
+    loose = plan.get("rig", {}).get("loose", [])                    # 구워만 두고 게임이 스스로 놓지 않는 조각은 찍은 화면에 없으므로 가리지도 않는다
+    movers = [(p, moves_of(plan, p.sprite)) for p in parts if p.sprite and p.sprite not in loose]
     for i, cam in enumerate(cams):
         true, meta = truth_pic(d, i, look)
         shape = read(d, f"truth_{i}", "shape")
@@ -1462,6 +1463,31 @@ def edges(d: Path, parts: list[Part], plan: dict, cams: list[tuple], game: list[
     return out
 
 
+def drifts(true: np.ndarray, shot: np.ndarray) -> tuple[list[tuple], int]:
+    """화면을 48px 칸으로 훑으며 정답과 게임의 무늬가 몇 화소 밀려 있는지 잰다. 카메라가 멈춘 방은 접힌 면이 거의 없이 한 장에 담겨서 edges 로 잴 모서리가 남지 않는다.
+    돌려주는 것은 [(x, y, 축, 밀린 화소)] 와, 정답에는 무늬가 있는데 게임에서 닮은 것을 찾지 못한 칸의 수다."""
+    out, lost = [], 0
+    if shot.shape[:2] != true.shape[:2]:
+        shot = cv2.resize(shot, (true.shape[1], true.shape[0]), interpolation=cv2.INTER_AREA)
+    a, b = gray(true), gray(shot)
+    n, r = 48, 10
+    for axis in (0, 1):
+        one = cv2.Sobel(a, cv2.CV_32F, 1, 0) if axis == 0 else cv2.Sobel(a, cv2.CV_32F, 0, 1).T
+        two = cv2.Sobel(b, cv2.CV_32F, 1, 0) if axis == 0 else cv2.Sobel(b, cv2.CV_32F, 0, 1).T
+        h, w = one.shape
+        for y in range(0, h - 11, 12):
+            for x in range(r, w - n - r, 24):
+                p = one[y:y + 12, x:x + n].mean(0)
+                if np.abs(p).max() < 0.06:                         # 정답에서도 밋밋한 데다
+                    continue
+                s, like = shift_of(p, two[y:y + 12, x - r:x + n + r].mean(0), r)
+                if like > 0.75:
+                    out.append((x + n // 2, y + 6, axis, s) if axis == 0 else (y + 6, x + n // 2, axis, s))
+                else:
+                    lost += 1
+    return out, lost
+
+
 def film(room: str, cams: list[tuple], out: Path, more: list[str]) -> list[Path]:
     """싸 둔 그림을 단 게임을 카메라 자리마다 찍는다. 구운 원본과 견주는 데 쓰므로 배경은 가라앉히지 않고, 도전 방은 입구의 막을 걷고 찍는다."""
     shutil.rmtree(out, ignore_errors=True)
@@ -1484,7 +1510,17 @@ def cmd_match(a: argparse.Namespace) -> int:
         rows = edges(d, parts, plan, cams, shots, look)
         away = [r for r in rows if r[0].split("_")[0] in AWAY]      # 먼 자리는 흐리고 성기게 구우므로 따로 센다
         rows = [r for r in rows if r not in away]
-        s = np.abs([r[2] for r in rows])
+        good = True
+        if len(plan.get("seats", [])) == 1:
+            for i in range(len(cams)):
+                cells, lost = drifts(truth_pic(d, i, look)[0], np.asarray(Image.open(shots[i]).convert("RGB"), np.float32) / 255.0)
+                t = np.abs([c[3] for c in cells])
+                for c in sorted(cells, key=lambda c: -abs(c[3]))[:a.top]:
+                    print(f"  화면 {c[0]},{c[1]}  {'세로' if c[2] else '가로'}로 {c[3]:+.2f}px")
+                print(f"[match] 화면을 칸으로 훑어 무늬가 있는 {len(cells)}칸을 쟀다. 정답과의 차이는 가운데값 {np.median(t):.2f}px, 95 % 가 {np.percentile(t, 95):.2f}px 안, "
+                      f"가장 큰 것 {t.max():.2f}px, 2px 안에 든 것 {(t <= 2.0).mean() * 100:.1f} %, 닮은 무늬를 찾지 못한 칸 {lost}개")
+                good = good and (t <= 2.0).mean() > 0.98
+        s = np.abs([r[2] for r in rows]) if rows else np.zeros(1)
         for r in sorted(rows, key=lambda r: -abs(r[2]))[:a.top]:
             print(f"  {r[0]:14s} 카메라 {r[1][0]:.0f},{r[1][1]:.0f}  {r[2]:+.2f}px (잰 데 {r[4]}곳)")
         print(f"[match] 모서리 {len(set(r[0] for r in rows))}줄을 카메라 {len(cams)}자리에서 {len(rows)}번 쟀다. 정답과의 차이(1920 폭 기준)는 "
@@ -1496,7 +1532,7 @@ def cmd_match(a: argparse.Namespace) -> int:
             for i, c in enumerate(cams):
                 shot = np.asarray(Image.open(shots[i]).convert("RGB"), np.float32) / 255.0
                 save(Path(a.out) / f"truth_game_{int(c[0])}{f'_{int(c[1])}' if 'seats' in plan else ''}.jpg", np.concatenate([truth_pic(d, i, look)[0], shot], 0))
-    return 0 if (s <= 2.0).mean() > 0.98 else 1
+    return 0 if good and (s <= 2.0).mean() > 0.98 else 1
 
 
 def cmd_seams(a: argparse.Namespace) -> int:
