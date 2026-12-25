@@ -261,11 +261,13 @@ FAMILY: dict = {
     "줍기와 보상": ["xp_collect", "heal_shard", "hp_collect", "levelup", "skill_pick", "stage_clear_chime", "challenge_clear", "lock_break"],
     "예고": ["enemy_notice", "enemy_sniper_charge", "boss_windup", "enemy_call", "enemy_bomber_beep", "train_near", "beam_near", "debris_near", "boss_alert_text", "siren_flash", "boss_self_destruct_alarm"],
     "전기와 증기와 물과 불": ["spike_hit", "spike_rise", "arc_hit", "steam_hit", "water_hit", "drip_hit", "fire_hit", "rock_hit", "jet", "boss_steam", "water_rise"],
-    "문과 기계": ["hatch_open", "gate_unlock", "lever_pull", "plate_step_inactive", "plate_step_active", "light_clunk", "shutter", "drop_platform_descend", "platform_gone", "power_cut"],
+    "문과 기계": ["hatch_open", "gate_unlock", "lever_pull", "plate_step_inactive", "plate_step_active", "light_clunk", "shutter", "drop_platform_descend", "platform_gone", "power_cut", "weight_hoist"],
     "보스의 몸": ["boss_missile_launch", "boss_dash", "boss_slam", "boss_phase_change", "boss_hurt", "boss_death", "boss_stall", "boss_sweep", "boss_self_destruct_disarm", "blast_layer"],
     "열차": ["train_pass"],
     "메뉴": ["ui_focus", "ui_confirm", "ui_cancel", "ui_pause_open", "ui_slider_tick"],
     "종이": ["envelope"],
+    "실": ["thread_tug", "thread_hit", "thread_cut", "thread_line", "thread_burn", "letter_pluck", "last_thread"],
+    "옛 VEIL 의 몸": ["hand_slam", "hand_break", "mask_crack", "head_fall", "head_swoop", "eye_gaze"],
 }
 # 어두운 방의 소리들(scripts/night/NightCues.gd 의 이름)
 NIGHT: dict = {
@@ -299,10 +301,10 @@ def day_set(pack: str = "", cues: str = "") -> dict:
     import sfx_day as day
     keep = day.OUT, day.TABLE
     if pack:
-        day.OUT, day.TABLE = Path(pack), Path(cues)
+        day.OUT, day.TABLE = {"day_fx": Path(pack)}, Path(cues)
     got = day.takes(day.read_table())
     day.OUT, day.TABLE = keep
-    return {n: [day.slowed(x, n) * db(day.in_game(day.CUES[n][3] or n if n in day.CUES else n)) for x in xs] for n, xs in got.items() if n not in day.SHARE}
+    return {n: [day.slowed(x, n) * db(day.in_game(n)) for x in xs] for n, xs in got.items() if n not in day.SHARE}
 
 
 def night_set() -> dict:
@@ -434,7 +436,7 @@ def fight(s: dict) -> dict:
 # ── 그림 ─────────────────────────────────────────────────────
 
 INK, PAPER, FAINT = (236, 238, 242), (17, 19, 24), (120, 126, 138)
-HUES = [(255, 196, 84), (255, 132, 74), (232, 224, 200), (196, 120, 96), (255, 86, 86), (120, 200, 255), (110, 170, 150), (255, 110, 170), (150, 230, 120), (255, 240, 110), (90, 220, 220), (150, 160, 190), (190, 130, 255), (120, 120, 255), (170, 210, 170), (214, 196, 170)]
+HUES = [(255, 196, 84), (255, 132, 74), (232, 224, 200), (196, 120, 96), (255, 86, 86), (120, 200, 255), (110, 170, 150), (255, 110, 170), (150, 230, 120), (255, 240, 110), (90, 220, 220), (150, 160, 190), (190, 130, 255), (120, 120, 255), (170, 210, 170), (214, 196, 170), (206, 150, 255), (246, 238, 250)]
 
 
 def _font(size: int):
@@ -530,7 +532,7 @@ def calls() -> list:
 def stray() -> int:
     """이름이 틀려 아무 소리도 나지 않는 자리와, 지어 놓고 아무 데서도 부르지 않는 소리를 적는다."""
     import sfx_day as day
-    known = set(re.findall(r'"(\w+)"', re.search(r"const KNOWN_SFX: Array\[String\] = \[(.*?)\n\]", (ROOT / "scripts" / "SfxPlayer.gd").read_text(encoding="utf-8"), re.S)[1]))
+    known = set(re.findall(r'"(\w+)"', re.search(r"const KNOWN_SFX: Array\[String\] = \[(.*?)\n\]", (ROOT / "scripts" / "SfxPlayer.gd").read_text(encoding="utf-8"), re.S)[1])) | set(day.STAND)
     used = calls()
     bad = 0
     for name, _, where in used:

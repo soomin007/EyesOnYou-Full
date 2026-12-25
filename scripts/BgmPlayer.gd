@@ -34,6 +34,7 @@ const TRACKS: Dictionary = {
 	"night_fx":      "res://assets/bgm/night/fx.mp3",
 	# 밝은 방의 효과음(tools/sfx_day.py). DaySound 가 게임이 켜진 뒤에 받는다.
 	"day_fx":        "res://assets/bgm/day/fx.mp3",
+	"day_thread":    "res://assets/bgm/day/thread.mp3",      # 최종 보스전에서만 나는 소리(실). 그 싸움이 시작될 때 받는다
 }
 
 # 루프 복귀 지점(초) · confront는 0~25s가 조용한 빌드업(보스 인트로 전용)이라, 곡이 끝나고
