@@ -14,6 +14,9 @@ extends Node
 # 게임의 카메라 그대로 그 둘레만 오려 찍는다.
 # 문 안과 칸 안의 원근은 카메라의 자리에 따라 달라지므로 카메라를 따로 두지 않는다. 방을 여럿 주려면 FILM_ROOM 에 쉼표로 잇는다.
 # FILM_SPAN=4 이면 네 배 넓게, 곧 화면을 거의 다 찍는다.
+# train(선로에 서 있다가 열차에 치이기), train_hide(대피 칸에 숨어 흘려보내기), train_deck(승강장 위에서 내려다보기), train_jump(뛰어올랐다가 치이기), train_foe(적이 치이기),
+# train_shelter(적 셋이 대피 칸으로 피하기)는 게임의 카메라 그대로 화면을 통째로 찍는다. FILM_AT=<x> 로 치이는 자리를, FILM_DIR=-1 로 오른쪽에서 오는 열차를,
+# FILM_HP=<n> 으로 치이는 적의 체력을 고른다.
 # SHOT_TOUCH=1 이면 폰의 화면으로 찍는다. 카메라가 멈춘 방의 바닥이 올라온 채로 본다.
 
 const Gait = preload("res://tools/GaitSheet.gd")
@@ -75,10 +78,13 @@ func _ready() -> void:
 
 func _run() -> void:
 	var ask: String = OS.get_environment("FILM_JOB")
-	if ask.begins_with("exit") or ask.begins_with("hide"):
+	if ask.begins_with("exit") or ask.begins_with("hide") or ask.begins_with("train"):
 		for one in OS.get_environment("FILM_ROOM").split(","):
 			for id in ask.split(","):
-				await _in_place(id, str(one).split(":"))
+				if id.begins_with("train"):
+					await _on_rails(id)
+				else:
+					await _in_place(id, str(one).split(":"))
 		print("[FILM] DONE")
 		get_tree().quit()
 		return
@@ -221,6 +227,67 @@ func _in_place(id: String, room: PackedStringArray) -> void:
 	stage.queue_free()
 	if get_tree().current_scene != null:
 		get_tree().current_scene.queue_free()
+	await _ticks(3)
+
+# 선로에 열차를 불러 놓고 화면을 통째로 찍는다. 열차가 다 지나간 뒤 요원이 일어서는 데까지 담는다.
+func _on_rails(id: String) -> void:
+	var room: String = OS.get_environment("FILM_ROOM") if OS.get_environment("FILM_ROOM") != "" else "route_subway:1"
+	var stage: Node = await _open(room.split(":"))
+	GameState.player_hp = GameState.player_max_hp
+	GameState.bot_headless = true           # 치여서 출구에 닿아도 다음 방으로 넘어가지 않는다
+	var hero := get_tree().get_first_node_in_group("player") as Player
+	var th := get_tree().get_first_node_in_group("train_hazard") as TrainHazard
+	var floor_y: float = float(stage.get("GROUND_Y"))
+	var map: Dictionary = stage.get("_map_data")
+	var way: int = -1 if OS.get_environment("FILM_DIR") == "-1" else 1
+	var at := Vector2(1850.0, floor_y - 16.0)
+	if id == "train_hide":
+		at.x = float((map["cover_niches"] as Array)[2])
+	elif id == "train_deck":
+		at = (map["platforms"][0]["pos"] as Vector2) + Vector2(0.0, -30.0)
+	if OS.get_environment("FILM_AT") != "":
+		at.x = float(OS.get_environment("FILM_AT"))
+	_seat(hero, at)
+	hero.facing = way
+	th._t = INF
+	var foe: Node2D = null
+	if id == "train_foe":
+		_seat(hero, Vector2(float((map["cover_niches"] as Array)[2]), at.y))
+		Input.action_press("move_down")
+		foe = stage.call("_spawn_enemy", 0, Vector2(at.x, floor_y)) as Node2D
+		foe.set("patrol_range", 10.0)
+		if OS.get_environment("FILM_HP") != "":
+			foe.set("hp", int(OS.get_environment("FILM_HP")))
+	elif id == "train_shelter":
+		_seat(hero, (map["platforms"][1]["pos"] as Vector2) + Vector2(0.0, -30.0))
+		for x in [2060.0, 2120.0, 2330.0]:
+			stage.call("_spawn_enemy", 0, Vector2(float(x), floor_y))
+	await _ticks(70)
+	get_tree().current_scene = null
+	th._dir = way
+	th._state = TrainHazard.S.TELEGRAPH
+	th._t = 0.05 if id != "train_shelter" else th.telegraph
+	th._assign_shelters()
+	th._set_lights_red(true)
+	if id == "train_hide":
+		Input.action_press("move_down")
+	var dir: String = "%s/%s_%s" % [_out, id, "r" if way < 0 else "l"]
+	DirAccess.make_dir_recursive_absolute(dir)
+	while th._state != TrainHazard.S.PASS or absf(th._train_x - at.x) > 1150.0:
+		await _ticks(1)
+		if foe != null and is_instance_valid(foe):
+			foe.set("shelter_x", INF)          # 대피하지 않고 제자리에 있게 둔다
+	for f in 130:
+		if id == "train_jump" and f == 8:
+			Input.action_press("jump")
+		await _ticks(1)
+		await RenderingServer.frame_post_draw
+		if f >= _clip.x and f < _clip.y:
+			get_viewport().get_texture().get_image().save_jpg("%s/%05d.jpg" % [dir, f - _clip.x], 0.92)
+	Input.action_release("jump")
+	Input.action_release("move_down")
+	print("[FILM] %s 요원의 자리 %s, 체력 %d" % [dir.get_file(), str(hero.global_position.round()), GameState.player_hp])
+	stage.queue_free()
 	await _ticks(3)
 
 # 출구로 나가는 동안의 때를 프레임으로 적는다. 화면을 덮는 검은 막은 StageClear._do_clear_fade 가 레이어 38 에 만든다.
