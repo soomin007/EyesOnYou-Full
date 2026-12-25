@@ -70,7 +70,7 @@ func zones() -> Dictionary:
 	var out: Dictionary = {
 		"yard": {"scale": 2.4, "spp": 64, "far": 9000.0, "together": 0.006},
 		"deep": {"scale": 1.32, "spp": 64, "far": 4000.0},
-		"near": {"scale": 1.7, "spp": 64},
+		"near": {"scale": 1.63, "spp": 64},
 		"low": {"scale": 0.85, "spp": 64, "fog_lights": 0},
 	}.merged(Night.zones())
 	return out
