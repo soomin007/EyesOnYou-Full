@@ -331,18 +331,18 @@ func _aim_spot(p: Player, s: FinalStage, reads: bool) -> Vector2:
 	var at: Vector2 = p.global_position
 	var here := Vector2(at.x, s.under(at))
 	if s.boss.head.act in [FinalHead.Act.SHAKE, FinalHead.Act.FALL, FinalHead.Act.DOWN]:
-		return Vector2(516.0 if at.x < 640.0 else 764.0, FinalStage.HIGH) if absf(at.x - 640.0) < 240.0 and at.y < 450.0 else Vector2(150.0 if at.x < 640.0 else 1130.0, FinalStage.HIGH)
+		return Vector2(516.0 if at.x < 640.0 else 764.0, FinalDeck.AT.z) if absf(at.x - 640.0) < 240.0 and at.y < 450.0 else Vector2(150.0 if at.x < 640.0 else 1130.0, FinalStage.HIGH)
 	for w in s.works:
 		if not w.busy() or w.knot == null or w.st in [FinalWork.S.TAKEN, FinalWork.S.STRIKE]:
 			continue
 		var left: bool = w.side < 0
 		if w == s.steam:
-			return Vector2(320.0 if left else 960.0, FinalStage.FLOOR) if reads else Vector2(640.0, FinalStage.HIGH)
+			return Vector2(320.0 if left else 960.0, FinalStage.FLOOR) if reads else Vector2(640.0, FinalDeck.AT.z)
 		if w == s.train:
 			return Vector2(200.0 if left else 1080.0, FinalStage.LOW)
 		if w == s.spark:                         # 가운데 발판의 끝에서도 같은 높이라 닿는다
 			var mid: bool = is_instance_valid(s.deck) and absf(at.x - 640.0) < 250.0
-			return Vector2((530.0 if left else 750.0) if mid else (130.0 if left else 1150.0), FinalStage.HIGH)
+			return Vector2(530.0 if left else 750.0, FinalDeck.AT.z) if mid else Vector2(130.0 if left else 1150.0, FinalStage.HIGH)
 		if w == s.gun:
 			if reads:
 				return Vector2(300.0 if left else 980.0, FinalStage.TOP)
@@ -379,6 +379,8 @@ func _go(p: Player, s: FinalStage, to: Vector2) -> Array:
 	var next: Vector2 = to if level else _stair(s, at, to)
 	var way_x: int = 1 if next.x > at.x + 8.0 else (-1 if next.x < at.x - 8.0 else 0)
 	var verb: String = ""
+	if p.is_on_floor() and here - to.y > 112.0 and here - to.y < 178.0 and absf(at.x - to.x) < 130.0:      # 가운데 발판은 바닥에서 두 번 뛰어 곧장 오른다
+		return [1 if to.x > at.x + 8.0 else (-1 if to.x < at.x - 8.0 else 0), "high", to.x, fire]
 	if next.y < here - 6.0:
 		if p.is_on_floor() and absf(next.x - at.x) < 130.0:
 			verb = "jump"
@@ -493,6 +495,7 @@ func _stand(s: FinalStage, w: FinalWork, side: int, at: Vector2) -> int:
 	return _hits - was
 
 func _rules() -> void:
+	await _rule_reach()
 	await _rule_works()
 	await _rule_knots()
 	await _rule_hands()
@@ -502,15 +505,36 @@ func _rules() -> void:
 	print("[FINAL] DONE" if _bad == 0 else "[FINAL] FAIL %d" % _bad)
 	get_tree().quit(1 if _bad > 0 else 0)
 
+# 바닥 한가운데에서 두 번 뛰면 가운데 발판에 올라선다. 바닥을 덮는 전기를 피하는 가장 짧은 길이라 조금 이르거나 늦게 뛰어도 닿아야 한다.
+func _rule_reach() -> void:
+	var s: FinalStage = await _lab(0)
+	for late: int in [14, 18, 22, 26, 30]:
+		_put(Vector2(640.0, FinalStage.FLOOR))
+		await _wait(0.4)
+		_press("jump", true)
+		for i in late:
+			if i == 3:
+				_press("jump", false)
+			await _tick()
+		_press("jump", true)
+		var top: float = 9999.0
+		for i in 70:
+			if i == 3:
+				_press("jump", false)
+			await _tick()
+			top = minf(top, _p().global_position.y)
+		_expect("바닥에서 뛰고 %.2f초 뒤에 다시 뛰면 가운데 발판에 올라선다" % (float(late) / 60.0), _p().is_on_floor() and _p().global_position.y < FinalDeck.AT.z + 2.0, "(가장 높은 자리 %.1f, 선 자리 %.1f)" % [top, _p().global_position.y])
+	s.boss._wait = 9999.0
+
 # 장치마다 피할 자리에 서면 안 맞고, 피하지 않은 자리에 서면 맞는다.
 func _rule_works() -> void:
 	var s: FinalStage = await _lab(0)
 	var F: float = FinalStage.FLOOR
 	var rows: Array = [
-		["증기", s.steam, [["기둥 사이", Vector2(320, F), false], ["분출구 위", Vector2(200, F), true], ["가운데 발판", Vector2(640, FinalStage.HIGH), false], ["추 위", Vector2(440, FinalStage.STEP), false]]],
+		["증기", s.steam, [["기둥 사이", Vector2(320, F), false], ["분출구 위", Vector2(200, F), true], ["가운데 발판", Vector2(640, FinalDeck.AT.z), false], ["추 위", Vector2(440, FinalStage.STEP), false]]],
 		["열차", s.train, [["아래 발코니", Vector2(250, FinalStage.LOW), false], ["바닥", Vector2(640, F), true]]],
 		["방전", s.spark, [["위 발코니", Vector2(120, FinalStage.HIGH), false], ["추 위", Vector2(440, FinalStage.STEP), false], ["아래 발코니", Vector2(220, FinalStage.LOW), true], ["바닥", Vector2(640, F), true]]],
-		["포탑", s.gun, [["맨 위 발판", Vector2(300, FinalStage.TOP), false], ["가운데 발판(위 발판에 가린다)", Vector2(560, FinalStage.HIGH), false], ["위 발코니", Vector2(120, FinalStage.HIGH), true], ["아래 발코니의 안쪽", Vector2(290, FinalStage.LOW), true], ["추 밑의 바닥", Vector2(450, F), true]]],
+		["포탑", s.gun, [["맨 위 발판", Vector2(300, FinalStage.TOP), false], ["가운데 발판(위 발판에 가린다)", Vector2(560, FinalDeck.AT.z), false], ["위 발코니", Vector2(120, FinalStage.HIGH), true], ["아래 발코니의 안쪽", Vector2(290, FinalStage.LOW), true], ["추 밑의 바닥", Vector2(450, F), true]]],
 		["추", s.weight, [["아래 발코니", Vector2(200, FinalStage.LOW), false], ["추 밑", Vector2(440, F), true], ["옆 바닥", Vector2(600, F), true]]],
 	]
 	for row: Array in rows:
@@ -577,7 +601,7 @@ func _rule_hands() -> void:
 	_expect("머리가 올라가면 손이 다시 붙는다", await _until(func() -> bool: return s.boss.hands[0].idle() and s.boss.hands[1].idle() and s.boss.head.act == FinalHead.Act.HOVER, 9.0))
 	s.boss._wait = 9999.0
 	_heal()
-	_put(Vector2(640.0, FinalStage.HIGH))
+	_put(Vector2(640.0, FinalDeck.AT.z))
 	await _wait(0.3)
 	var was: int = _hits
 	s.boss.hands[0].slam(1.0)
@@ -588,7 +612,7 @@ func _rule_hands() -> void:
 	_heal()
 	_put(Vector2(s.boss.hands[0].global_position.x, s.boss.hands[0].global_position.y - FinalHand.TALL - 2.0))
 	await _wait(0.4)
-	_expect("짚은 손의 등에 올라설 수 있다", _p().is_on_floor() and absf(_p().global_position.y - (FinalStage.HIGH - FinalHand.TALL)) < 6.0, "(y %.0f)" % _p().global_position.y)
+	_expect("짚은 손의 등에 올라설 수 있다", _p().is_on_floor() and absf(_p().global_position.y - (FinalDeck.AT.z - FinalHand.TALL)) < 6.0, "(y %.0f)" % _p().global_position.y)
 	s.boss.hands[0].stay = 0.0
 
 # 네 번 맞으면 쓰러지고, 같은 장을 처음부터 다시 연다.

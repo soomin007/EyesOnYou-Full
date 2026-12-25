@@ -9,7 +9,7 @@ enum Act { HOVER, SHAKE, FALL, DOWN, RISE, AWAY }
 const R: float = 100.0
 const SEAT: Vector2 = Vector2(640.0, 188.0)
 const DEEP: float = 170.0
-const LIE: Vector2 = Vector2(640.0, FinalStage.HIGH - 96.0)
+const LIE: Vector2 = Vector2(640.0, FinalDeck.AT.z - 96.0)
 const SHAKE_T: float = 0.55
 const FALL_T: float = 0.34
 const DOWN_T: float = 5.0
@@ -164,6 +164,6 @@ func _land() -> void:
 	stage.shove(body())
 	stage.deck.take_weight()
 	SfxPlayer.play_at("head_fall", LIE, 0.0, 1.0, "boss_slam")
-	Fx.shockwave(stage.host, Vector2(LIE.x, FinalStage.HIGH), 170.0, Color(0.85, 0.75, 1.0))
-	Fx.rubble(stage.host, Vector2(LIE.x, FinalStage.HIGH), 2.0)
+	Fx.shockwave(stage.host, Vector2(LIE.x, FinalDeck.AT.z), 170.0, Color(0.85, 0.75, 1.0))
+	Fx.rubble(stage.host, Vector2(LIE.x, FinalDeck.AT.z), 2.0)
 	stage.quake(14.0, 0.45)

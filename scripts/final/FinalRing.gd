@@ -71,7 +71,7 @@ func _physics_process(delta: float) -> void:
 	back = DEEP * (1.0 - clampf(u / 0.34, 0.0, 1.0))
 	position.y = SEAT.y + 10.0 * minf(_t / SNAP_T, 1.0) + 0.5 * G * u * u
 	var low: float = position.y + (R + THICK * 0.5) * (1.0 - Depth.pull(back))
-	if not _hit and low >= FinalStage.HIGH:
+	if not _hit and low >= FinalDeck.AT.z:
 		_hit = true
 		struck.emit()
 	if low >= FinalStage.FLOOR:

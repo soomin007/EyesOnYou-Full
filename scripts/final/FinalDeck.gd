@@ -3,7 +3,7 @@ extends StaticBody2D
 
 # 가운데 발판. 끌려 내려온 두건이 두 번쯤 얹히고, 둘째 장의 끝에 떨어진 배선 고리에 부서진다.
 
-const AT: Vector3 = Vector3(500.0, 780.0, 404.0)      # 왼쪽 끝, 오른쪽 끝, 윗면
+const AT: Vector3 = Vector3(500.0, 780.0, 424.0)      # 왼쪽 끝, 오른쪽 끝, 윗면. 바닥에서 두 번 뛰어 넉넉히 닿는 높이다
 
 # 부서질 때의 조각들. 발판의 가운데 윗면에서 잰 제자리다(docs/design/final_boss.md 의 "부품의 이름과 기준점").
 const CHIPS: Array[Vector2] = [Vector2(-112.0, 13.0), Vector2(-60.0, 13.0), Vector2(-17.5, 13.0), Vector2(18.5, 13.0), Vector2(62.5, 13.0), Vector2(113.5, 13.0),
