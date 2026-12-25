@@ -19,6 +19,7 @@ const BREAK := Color(0.74, 0.190, 0.012)            # 부서지는 것의 주황
 const BOARD := Color(0.360, 0.335, 0.270)           # 함 속의 절연판
 const COPPER := Color(0.420, 0.205, 0.090)
 const SHEATH := Color(0.050, 0.052, 0.060)          # 케이블의 검은 고무
+const PLUG: float = 26.0                            # 커넥터의 앞면에서 케이블이 들어가는 목까지
 const CLEAN: Dictionary = {"b": Vector4(0.2, 0.0, 0.0, 0.0)}      # 열두 px 보다 작은 부품. 녹을 크게 주면 벗겨진 자리가 몸보다 넓어진다
 
 # ── 접속함 ─────────────────────────────────────────────────
@@ -220,10 +221,10 @@ func arm(at: Vector3) -> void:
 # 창을 가로지르는 띠가 STEP 마다 있어서, 빛이 겉에 그려진 줄이 아니라 속을 지나가는 것으로 보인다. 고무를 나선으로 감으면 멀리서 점선으로 보인다.
 # 유리심은 스스로 빛나는 것으로 찍는다. 빛이 없을 때는 게임이 검게 물들이고, 빛알이 지나가면 그 자리만 밝힌다(CutCable).
 func cable(y: float) -> void:
-	const STEP: float = 12.0
+	const STEP: float = 16.0
 	_cord(Vector3(-RUN, y, 0.0), RUN * 3.0, STEP)
 	for i in range(-2, 10):
-		k.ball_light(Vector3(STEP * 0.5 * float(i) + 3.0, y, CORD + 1.8), 0.5, Color.WHITE, 46.0)
+		k.ball_light(Vector3(STEP * 0.5 * float(i) + 4.0, y, CORD + 1.8), 0.5, Color.WHITE, 60.0)
 
 # 고무 케이블 한 토막. from 에서 +x 로 long 만큼 간다.
 func _cord(from: Vector3, long: float, step: float) -> void:
@@ -234,7 +235,7 @@ func _cord(from: Vector3, long: float, step: float) -> void:
 		k.bar(Kit.S.CYL, from + Vector3(0.0, 1.5 * float(s), CORD - 0.5), to + Vector3(0.0, 1.5 * float(s), CORD - 0.5), 0.5, 0.5, Kit.M.RUBBER, {"tint": SHEATH * 1.2})      # 창의 테
 	for i in int(long / step):
 		var x: float = from.x + step * (float(i) + 0.5)
-		k.bar(Kit.S.CYL, Vector3(x - 1.0, from.y, from.z), Vector3(x + 1.0, from.y, from.z), CORD + 0.55, CORD + 0.55, Kit.M.RUBBER, {"tint": SHEATH * 1.1, "r": 0.4})
+		k.bar(Kit.S.CYL, Vector3(x - 0.55, from.y, from.z), Vector3(x + 0.55, from.y, from.z), CORD + 0.55, CORD + 0.55, Kit.M.RUBBER, {"tint": SHEATH * 1.1, "r": 0.3})
 
 # 케이블을 두른 조임쇠. 원점은 케이블의 가운데이고 케이블은 x 쪽으로 지나간다. 위의 귀에 매다는 봉이나 브래킷이 물린다.
 func ring(at: Vector3) -> void:
@@ -318,6 +319,47 @@ func gun_body(at: Vector3) -> void:
 	_peg(Vector3(-5.0, 0.0, 9.8), 3.6, 0.8, Kit.M.PAINT, {"tint": IRON * 1.5, "wear": 0.3})                    # 축의 볼트
 	_peg(Vector3(-5.0, 0.0, 10.8), 1.8, 0.5, Kit.M.STEEL, {"tint": Parts.BARE * 0.7})
 
+# ── 커넥터 ─────────────────────────────────────────────────
+
+# 케이블 끝의 둥근 커넥터. 돌려 잠그는 고리, 부서지는 것이라는 주황 띠, 둥근 창이 난 몸통, 주름진 고무 목이 차례로 있다.
+# 위아래가 같은 모양이라 케이블이 어느 쪽에서 오든 돌려 놓을 수 있다. 창의 빛은 흰빛으로 찍고 게임이 물들인다.
+# 꽂힌 것은 원점이 쇠고리에 닿는 앞면의 가운데이고 몸이 +x 로 뻗는다. 뽑힌 것(bare)은 원점이 케이블이 들어가는 목의 끝이고 앞이 +x 를 본다.
+# 뽑힌 것은 앞에 구리 핀이 드러나고 창이 꺼져 있다.
+func plug(bare: bool, at: Vector3) -> void:
+	org = at
+	var from: float = PLUG if bare else 0.0
+	var way: float = -1.0 if bare else 1.0
+	_roll(Vector3(from + 0.9 * way, 0.0, 0.0), 7.4, 0.9, Kit.M.RUBBER, {"tint": SHEATH * 0.8})
+	# 잠금 고리와 손이 미끄러지지 않게 낸 톱니
+	_roll(Vector3(from + 5.2 * way, 0.0, 0.0), 7.7, 3.7, Kit.M.PAINT, {"tint": IRON * 1.05, "wear": 0.14, "r": 0.6, "b": Vector4(0.3, 0.0, 0.0, 0.0), "seed": 91})
+	for i in 14:
+		var a: float = TAU * (float(i) + 0.5) / 14.0
+		_put(RBOX, Vector3(from + 5.2 * way, 7.9 * cos(a), 7.9 * sin(a)), Vector3(2.3, 0.95, 0.62), Kit.M.PAINT, {"tint": IRON * 1.55, "wear": 0.16, "r": 0.3, "b": Vector4(0.2, 0.0, 0.0, 0.0)}, Vector3(rad_to_deg(a), 0.0, 0.0))
+	for e in [2.1, 8.3]:
+		_roll(Vector3(from + float(e) * way, 0.0, 0.0), 8.4, 0.62, Kit.M.PAINT, {"tint": IRON * 1.45, "wear": 0.18, "r": 0.4, "b": Vector4(0.2, 0.0, 0.0, 0.0)})
+	_roll(Vector3(from + 10.9 * way, 0.0, 0.0), 7.8, 1.9, Kit.M.PAINT, {"tint": BREAK, "wear": 0.18, "r": 0.5, "b": Vector4(0.3, 0.0, 0.20, 0.0), "seed": 93})
+	# 몸통과 창
+	_roll(Vector3(from + 16.0 * way, 0.0, 0.0), 7.0, 4.3, Kit.M.PAINT, {"tint": IRON * 1.22, "wear": 0.16, "r": 0.8, "b": Vector4(0.4, 0.0, 0.0, 0.0), "seed": 95})
+	var eye: float = from + 16.4 * way
+	_peg(Vector3(eye, 0.0, 7.0), 4.5, 1.5, Kit.M.PAINT, {"tint": DARK, "wear": 0.08, "r": 0.5})      # 띠보다 앞으로 나와야 테두리가 끊기지 않는다
+	if bare:
+		_put(Kit.S.BALL, Vector3(eye, 0.0, 8.0), Vector3(3.4, 3.4, 1.2), PLASTIC, {"tint": Color(0.030, 0.032, 0.036), "b": Vector4(0.0, 0.0, 0.0, 0.0)})
+	else:
+		_glow(Kit.S.CYL, Vector3(eye, 0.0, 8.2), Vector3(3.5, 0.7, 3.5), 0.85, {}, Vector3(90.0, 0.0, 0.0))
+		_glow(Kit.S.BALL, Vector3(eye, 0.0, 8.6), Vector3(2.3, 2.3, 0.9), 1.9)
+		k.ball_light(_to(Vector3(eye, 0.0, 11.0)), 0.9, Color.WHITE, 16.0)
+	for s in [-1.0, 1.0]:                            # 고리와 몸통을 잇는 걸쇠
+		_iron(Vector3(from + 13.0 * way - 1.2, 5.3 * s - 0.9, 3.6), Vector3(from + 13.0 * way + 1.2, 5.3 * s + 0.9, 6.4), IRON * 1.5, 0.12, 0.4, CLEAN)
+	# 고무 목. 케이블 쪽으로 가늘어진다
+	_roll(Vector3(from + 22.9 * way, 0.0, 0.0), 4.5, 3.0, Kit.M.RUBBER, {"tint": SHEATH})
+	for i in 3:
+		_roll(Vector3(from + (20.9 + 1.9 * float(i)) * way, 0.0, 0.0), 6.3 - 0.6 * float(i), 0.62, Kit.M.RUBBER, {"tint": SHEATH * 1.25, "r": 0.5})
+	if not bare:
+		return
+	_roll(Vector3(from + 0.7, 0.0, 0.0), 5.9, 0.8, PLASTIC, {"tint": Color(0.040, 0.041, 0.045)})
+	for p in [[-4.4, 1.4, 5.4, 0.0], [-1.5, 3.8, 6.2, 0.0], [1.5, 4.2, 5.6, 0.0], [4.4, 1.6, 5.2, 1.7]]:      # 위아래 자리, 깊이, 길이, 휜 만큼
+		_rod(Vector3(from + 1.2, float(p[0]), float(p[1])), Vector3(from + 1.2 + float(p[2]), float(p[0]) + float(p[3]), float(p[1])), 1.0, COPPER * 2.1, Kit.M.PAINT, {"wear": 0.0})      # 쇠로 찍으면 몸에 가려 빛을 못 받는 자리에서 검게 보인다
+
 # ── 찍을 조각의 목록 ─────────────────────────────────────────
 
 static func rows() -> Array:
@@ -346,6 +388,8 @@ static func rows() -> Array:
 	out.append(part("link", "cable_ring", "ring", [HERE], Rect2(-6.0, -11.0, 12.0, 18.0)))
 	out.append(part("link", "cable_rod", "hanger", [0.0, HERE.y - 200.0, HERE.y + 200.0], Rect2(-2.0, 0.0, 4.0, 32.0)))
 	out.append(part("link", "cable_tip", "tip", [HERE], Rect2(-13.0, -8.0, 26.0, 16.0), {"dots": 4.0, "own": true, "peak": 1.9}))
+	out.append(part("link", "plug", "plug", [false, HERE], Rect2(-2.0, -11.0, 31.0, 22.0), {"dots": 4.0, "own": true, "peak": 1.9}))
+	out.append(part("link", "plug_bare", "plug", [true, HERE], Rect2(-3.0, -11.0, 38.0, 22.0), {"dots": 4.0}))
 	out.append(part("link", "gun_base", "gun_base", [HERE], Rect2(-22.0, -26.0, 44.0, 52.0)))
 	out.append(part("link", "gun_tube", "gun_tube", [HERE], Rect2(-6.0, -8.0, 47.0, 16.0)))
 	out.append(part("link", "gun_body", "gun_body", [HERE], Rect2(-21.0, -14.0, 43.0, 28.0), lit))
