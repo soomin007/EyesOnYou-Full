@@ -1,9 +1,10 @@
 class_name DayCues
 extends RefCounted
 
-# 밝은 방의 새 효과음 표. tools/sfx_day.py 가 쓴다. 손으로 고치지 않는다.
+# 밝은 방의 효과음 표. tools/sfx_day.py 가 쓴다. 손으로 고치지 않는다.
 # 묶음(assets/bgm/day/fx.mp3)에서 소리마다 [시작 바이트, 바이트 수, 예전 소리와 크기를 맞추는 dB] 들이다. 여럿이면 번갈아 튼다.
 
+const BYTES: int = 869032          # 묶음의 크기. 받은 것이 이와 다르면 표와 짝이 맞지 않는 다른 판의 파일이다
 const PACK: Dictionary = {
 	"bullet_fire": [[0, 7940, 0.8], [7940, 7940, 0.8], [15880, 7940, 0.5], [23820, 7940, 1.7]],
 	"enemy_patrol_fire": [[31760, 5223, 2.0], [36983, 5223, 3.0], [42206, 5223, 0.8]],
@@ -63,13 +64,41 @@ const PACK: Dictionary = {
 	"platform_gone": [[703418, 6399, -2.2]],
 	"boss_hurt": [[709817, 7130, 1.2], [716947, 7130, 1.9]],
 	"boss_missile_launch": [[724077, 8227, -1.6], [732304, 8227, 1.6]],
-	"boss_phase_change": [[740531, 12537, 4.9]],
-	"boss_death": [[753068, 19643, -0.9]],
-	"boss_stall": [[772711, 9586, -4.9]],
-	"blast_layer": [[782297, 11701, -9.9]],
-	"envelope": [[793998, 6477, -6.6]],
-	"ui_focus": [[800475, 1096, -36.5], [801571, 1096, -37.3]],
-	"ui_confirm": [[802667, 1827, -18.6]],
-	"ui_cancel": [[804494, 1827, -14.4]],
-	"ui_pause_open": [[806321, 2376, -23.2]],
+	"boss_dash": [[740531, 7130, -8.9], [747661, 7130, -8.2]],
+	"boss_slam": [[754791, 8985, -4.5], [763776, 8985, -3.8]],
+	"collapse": [[772761, 9142, -4.1], [781903, 9142, -3.2]],
+	"lock_break": [[791045, 9821, -2.4]],
+	"boss_phase_change": [[800866, 12537, 4.9]],
+	"boss_death": [[813403, 19643, -0.9]],
+	"boss_stall": [[833046, 9586, -4.9]],
+	"blast_layer": [[842632, 11701, -9.9]],
+	"envelope": [[854333, 6477, -6.6]],
+	"ui_focus": [[860810, 1096, -36.5], [861906, 1096, -37.3]],
+	"ui_confirm": [[863002, 1827, -18.6]],
+	"ui_cancel": [[864829, 1827, -14.4]],
+	"ui_pause_open": [[866656, 2376, -23.2]],
+	"rumble": [[772761, 9142, -4.1], [781903, 9142, -3.2]],
+}
+# 다른 소리를 빌려 쓰던 자리의 이름(SfxPlayer.play 의 cue)과 빌려 쓰던 소리. 그 둘이 함께 올 때 제 소리를 튼다.
+const LIKE: Dictionary = {
+	"player_jump_air": "player_jump",
+	"boss_windup": "enemy_sniper_charge",
+	"enemy_call": "enemy_sniper_charge",
+	"spike_rise": "spike_hit",
+	"arc_hit": "spike_hit",
+	"steam_hit": "spike_hit",
+	"water_hit": "spike_hit",
+	"drip_hit": "spike_hit",
+	"fire_hit": "spike_hit",
+	"rock_hit": "spike_hit",
+	"jet": "hatch_open",
+	"boss_steam": "hatch_open",
+	"boss_dash": "boss_missile_launch",
+	"boss_slam": "bomb_explode",
+	"collapse": "bomb_explode",
+	"lock_break": "gate_unlock",
+	"boss_stall": "hatch_open",
+	"blast_layer": "hatch_open",
+	"envelope": "hatch_open",
+	"rumble": "bomb_explode",
 }

@@ -253,16 +253,16 @@ FAMILY: dict = {
     "요원의 총": ["bullet_fire"],
     "적의 총": ["enemy_patrol_fire", "enemy_sniper_fire"],
     "총알이 닿은 것": ["bullet_impact_wall", "bullet_impact_enemy", "enemy_hurt", "bullet_deflect_shield"],
-    "쓰러지고 부서짐": ["enemy_death", "body_fall", "shell_fall", "cover_break", "lamp_break"],
+    "쓰러지고 부서짐": ["enemy_death", "body_fall", "shell_fall", "cover_break", "lamp_break", "collapse"],
     "폭발": ["bomb_explode", "enemy_bomber_explode"],
     "몸의 움직임": ["player_step", "player_jump", "player_jump_air", "player_land", "player_dash", "near_dodge"],
     "던지고 떨어뜨림": ["skill_active_use", "enemy_grenade_throw", "bomb_throw", "enemy_drone_drop"],
     "다침": ["player_hurt", "player_death"],
-    "줍기와 보상": ["xp_collect", "heal_shard", "hp_collect", "levelup", "skill_pick", "stage_clear_chime", "challenge_clear"],
+    "줍기와 보상": ["xp_collect", "heal_shard", "hp_collect", "levelup", "skill_pick", "stage_clear_chime", "challenge_clear", "lock_break"],
     "예고": ["enemy_notice", "enemy_sniper_charge", "boss_windup", "enemy_call", "enemy_bomber_beep", "train_near", "beam_near", "debris_near", "boss_alert_text", "siren_flash", "boss_self_destruct_alarm"],
     "전기와 증기와 물과 불": ["spike_hit", "spike_rise", "arc_hit", "steam_hit", "water_hit", "drip_hit", "fire_hit", "rock_hit", "jet", "boss_steam", "water_rise"],
     "문과 기계": ["hatch_open", "gate_unlock", "lever_pull", "plate_step_inactive", "plate_step_active", "light_clunk", "shutter", "drop_platform_descend", "platform_gone", "power_cut"],
-    "보스의 몸": ["boss_missile_launch", "boss_phase_change", "boss_hurt", "boss_death", "boss_stall", "boss_sweep", "boss_self_destruct_disarm", "blast_layer"],
+    "보스의 몸": ["boss_missile_launch", "boss_dash", "boss_slam", "boss_phase_change", "boss_hurt", "boss_death", "boss_stall", "boss_sweep", "boss_self_destruct_disarm", "blast_layer"],
     "열차": ["train_pass"],
     "메뉴": ["ui_focus", "ui_confirm", "ui_cancel", "ui_pause_open", "ui_slider_tick"],
     "종이": ["envelope"],
@@ -290,7 +290,7 @@ def day_set(pack: str = "", cues: str = "") -> dict:
         day.OUT, day.TABLE = Path(pack), Path(cues)
     got = day.takes(day.read_table())
     day.OUT, day.TABLE = keep
-    return {n: [x * db(day.in_game(day.CUES[n][3] or n if n in day.CUES else n)) for x in xs] for n, xs in got.items()}
+    return {n: [day.slowed(x, n) * db(day.in_game(day.CUES[n][3] or n if n in day.CUES else n)) for x in xs] for n, xs in got.items() if n not in day.SHARE}
 
 
 def night_set() -> dict:
