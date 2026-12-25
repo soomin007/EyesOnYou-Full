@@ -35,7 +35,8 @@ const JOBS: Array = [
 	"pause_settings", "pause_tree", "pause_map",
 ]
 # 이름을 콕 짚어 부를 때만 찍는 것. style_* 는 그림체를 재는 사진(tools/style_check.py), intro_sentinel 은 보스가 깨어나는 장면 열두 장이다.
-const ASKED_JOBS: Array[String] = ["style_family", "style_small", "style_old_veil", "intro_sentinel"]
+# film_sentinel_near 는 요원이 보스의 몸에 닿아 있는 네 때(떠 있을 때, 김을 뿜을 때, 내리찍고 선 때, 바닥에서 터지기 전)를 석 장씩 찍는다.
+const ASKED_JOBS: Array[String] = ["style_family", "style_small", "style_old_veil", "intro_sentinel", "film_sentinel_near"]
 
 var _out: String = "user://ui_shots"
 var _out_of_page: Array = []      # 화면 밖으로 나간 판. [나간 거리, 자리]
@@ -2076,6 +2077,48 @@ func _job(id: String) -> void:
 						b.set("stall_t", 0.0)
 						b.call("_transition_to", 3)])
 			await _film(id, rows, 4, Vector2i(320, 236), 1.0)
+			await _clean(s)
+		"film_sentinel_near":
+			var s := _stage("route_lab", 8)
+			await _frames(30)
+			_protect()
+			_hide_layers(s)
+			var sd: Node = s.get("sentinel_director")
+			sd.set("_boss_intro_skip", true)
+			var b: Node2D = sd.get("boss") as Node2D
+			b.set("intro_hold", false)
+			var p := _player()
+			var pose := func(at: Vector2, body: Vector2) -> void:
+				p.global_position = at
+				p.set("velocity", Vector2.ZERO)
+				b.global_position = body
+				b.set("touch_cd", 100.0)
+				b.set("bomb_cd", 100.0)
+			var rows: Array = [
+				[b, 3, 34, func(f: int) -> void:
+					if f == 0:
+						pose.call(Vector2(1130.0, 510.0), Vector2(1060.0, 500.0))],
+				[b, 3, 30, func(f: int) -> void:
+					if f == 0:
+						pose.call(Vector2(1080.0, 510.0), Vector2(1110.0, 500.0))
+						b.call("_begin_purge")],
+				[b, 3, 16, func(f: int) -> void:
+					if f == 0:
+						b.call("_end_purge")
+						pose.call(Vector2(1330.0, 940.0), Vector2(1290.0, 700.0))
+						b.call("_begin_lunge")
+						b.set("_lunge_target", Vector2(1290.0, 948.0))
+						b.set("_sweep_t", 0.0)
+					if f == 14:
+						Input.action_press("move_left")
+					if f == 40:
+						Input.action_release("move_left")],
+				[b, 3, 30, func(f: int) -> void:
+					if f == 0:
+						b.call("_cancel_sweep")
+						pose.call(Vector2(1000.0, 1215.0), Vector2(1080.0, 1150.0))
+						b.call("_arm_self_destruct")]]
+			await _film(id, rows, 3, Vector2i(500, 330), 1.0)
 			await _clean(s)
 		"film_false_veil":
 			# 1장(그림, 예고, 실체), 2장(자리 옮김, 도망 자리, 벽이 찢긴 뒤), 3장(자리 옮김, 결투), 눈을 감는 마지막 순서다.

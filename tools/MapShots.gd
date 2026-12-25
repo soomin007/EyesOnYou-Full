@@ -15,6 +15,9 @@ extends Node
 #   SHOT_HUD=0                    HUD와 자막 레이어를 숨기고 배경만 찍는다(기본 1)
 #   SHOT_ACTORS=0                 적과 요원을 숨기고 배경만 찍는다(기본 1)
 #   SHOT_ONLY=route_a:1@1800+2400:300   정해진 세 곳 대신 이 x(또는 x:y, x:y:배율)를 화면 가운데에 두고 찍는다
+#   SHOT_ONLY=route_a:1!1800+2400:308   요원을 그 x(또는 x:발이 놓일 y)에 세우고 게임의 카메라가 보는 대로 찍는다. 발이 바닥과 발판과 벽에 어떻게 놓이는지 볼 때 쓴다
+#                                       y 뒤에 ^ 를 붙이면 떨어뜨리지 않고 그 높이에 띄워 둔다. 발판을 뚫고 올라가는 순간을 볼 때 쓴다
+#                                       자리 뒤에 ~20 을 붙이면 걸어 다니는 적 하나를 요원의 20px 오른쪽에 함께 세운다. 두 몸이 엇갈리는 모습을 볼 때 쓴다
 #   SHOT_ACT=4                    그 막의 스테이지 번호로 부팅한다(라이벌 색조 확인용 · 1부터)
 #   SHOT_RUN=lit 또는 dark        도전 방의 시작 판을 밟은 뒤를 찍는다. lit 은 막과 문만 걷고 어둠은 덮지 않는다. dark 는 어둠까지 덮고 요원을 찍을 자리에 세운다
 #   SHOT_SEAMS=1                  구운 방에서 가까운 것만 남기고 그 뒤에 자홍색 판을 깐다. 벽과 벽 사이가 벌어지면 자홍색 줄이 비친다(bake.py seams)
@@ -69,8 +72,9 @@ func _collect_jobs() -> Array:
 	var only: Dictionary = {}
 	if OS.get_environment("SHOT_ONLY") != "":
 		for item in OS.get_environment("SHOT_ONLY").split(","):
-			var cut: PackedStringArray = item.split("@")
-			only[cut[0]] = cut[1] if cut.size() > 1 else ""
+			var mark: String = "!" if item.contains("!") else "@"
+			var cut: PackedStringArray = item.split(mark)
+			only[cut[0]] = (mark if mark == "!" else "") + cut[1] if cut.size() > 1 else ""
 	var jobs: Array = []
 	for r in RouteData.ALL_ROUTES:
 		var route: Dictionary = r
@@ -123,6 +127,9 @@ func _shoot(j: Dictionary) -> void:
 			if i == 2 and stand != "":
 				(p0 as Node2D).global_position = Vector2(float(stand), float(stage.get("GROUND_Y")) - 2.0)
 				(p0 as Node2D).reset_physics_interpolation()
+	if str(j["at"]).begins_with("!"):
+		await _shoot_stands(stage, "%s_s%d" % [rid, seg], str(j["at"]).substr(1))
+		return
 	var trial: StageChallenge = stage.get("challenge") as StageChallenge      # 훈련장에는 없다
 	var run: String = OS.get_environment("SHOT_RUN") if trial != null and trial.challenge_gate_visual != null else ""
 	if run != "":
@@ -184,8 +191,58 @@ func _shoot(j: Dictionary) -> void:
 			_saved += 1
 		else:
 			print("[SHOTS] FAIL ", path)
-	# 다음 맵이 이 맵의 정지, 시간 배율, 입력 잠금에 끌려가지 않게 청소한다.
 	cam.queue_free()
+	await _clean(stage)
+
+# 요원을 자리마다 옮겨 세우고, 게임의 카메라가 따라와 멎은 다음 찍는다. 적은 쏘지 못하게 한다.
+func _shoot_stands(stage: Node, head: String, want: String) -> void:
+	var body: Node2D = stage.get("player") as Node2D
+	var cam: Camera2D = stage.get("camera") as Camera2D
+	for c in stage.get_children():
+		if c is CanvasLayer and not _hud:
+			(c as CanvasLayer).visible = false
+	for e in get_tree().get_nodes_in_group("enemy"):
+		e.set("harmless", true)
+		if not _actors:
+			(e as CanvasItem).visible = false
+	var spots: PackedStringArray = want.split("+")
+	for k in spots.size():
+		var pair: PackedStringArray = spots[k].split("~")
+		var xy: PackedStringArray = pair[0].split(":")
+		var hang: bool = pair[0].ends_with("^")
+		var foot: float = float(xy[1].trim_suffix("^")) if xy.size() > 1 else MapData.floor_top(stage.get("_map_data"), float(xy[0]))
+		body.global_position = Vector2(float(xy[0]), foot - (0.0 if hang else 30.0))
+		body.set_physics_process(not hang)
+		body.set("velocity", Vector2.ZERO)
+		body.reset_physics_interpolation()
+		cam.reset_smoothing()
+		for i in 34:
+			body.set("clear_protect", true)
+			await get_tree().physics_frame
+		if pair.size() > 1:
+			for e in get_tree().get_nodes_in_group("enemy"):
+				var acts: Object = e.get("behavior") as Object
+				if acts == null or bool(acts.get("flies")):
+					continue
+				(e as Node2D).global_position = body.global_position + Vector2(float(pair[1]), 0.0)
+				(e as Node2D).set_physics_process(false)
+				(e as Node2D).reset_physics_interpolation()
+				break
+			for i in 6:
+				await get_tree().physics_frame
+		get_tree().paused = true
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var path: String = "%s/%s_%d.png" % [_out, head, k]
+		if get_viewport().get_texture().get_image().save_png(path) == OK:
+			_saved += 1
+		else:
+			print("[SHOTS] FAIL ", path)
+		get_tree().paused = false
+	await _clean(stage)
+
+# 다음 맵이 이 맵의 정지, 시간 배율, 입력 잠금에 끌려가지 않게 청소한다.
+func _clean(stage: Node) -> void:
 	stage.queue_free()
 	get_tree().paused = false
 	Engine.time_scale = 1.0
