@@ -26,7 +26,8 @@ func _ready() -> void:
 		if RoomPages.id_of(str(_rooms[i][0]), int(_rooms[i][1])) == "rooms/" + TexLook.room(FIRST):
 			_at = i
 	_sign = Label.new()
-	_sign.position = Vector2(20.0, 684.0)
+	# "연습장 (F1)" 단추의 오른쪽. 화면 아래에 두었더니 긴 자막과 겹쳤다. 폰은 그 자리에 단추가 있어 아래에 둔다.
+	_sign.position = Vector2(20.0, 684.0) if OrientationGuard.is_touch_device() else Vector2(122.0, 127.0)
 	_sign.add_theme_font_size_override("font_size", 15)
 	_sign.add_theme_color_override("font_color", Color(0.86, 0.89, 0.92))
 	_sign.add_theme_constant_override("outline_size", 6)
