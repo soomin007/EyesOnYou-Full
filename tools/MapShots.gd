@@ -26,6 +26,7 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const LESSON: String = "route_training"                       # 훈련장. 라우트가 아니라 튜토리얼 화면이 스스로 짓는 방이므로, 이름을 적었을 때만 찍는다
 const LESSON_SCENE: String = "res://scenes/tutorial.tscn"
 const WIRING: String = "route_wiring"                          # 최종 보스전 시험판의 무대(중앙 배선실). 본편의 목록에 없으므로 이름을 적었을 때만 찍는다. 움직이는 조각은 WiringShots 가 놓는다
+const LINE: String = "route_cut"                               # 끊고 잇기 시험판의 선로. 이것도 이름을 적었을 때만 찍는다
 const SEED: int = 20261222
 
 var _out: String = "user://map_shots"
@@ -95,6 +96,8 @@ func _collect_jobs() -> Array:
 			jobs.append({"route": {}, "rid": dark, "seg": 0, "at": str(only[dark + ":0"])})
 	if only.has(WIRING + ":0"):
 		jobs.append({"route": {"id": WIRING, "tags": [], "risk": 1, "available_stages": [3]}, "rid": WIRING, "seg": 0, "at": str(only[WIRING + ":0"])})
+	if only.has(LINE + ":0"):
+		jobs.append({"route": {}, "rid": LINE, "seg": 0, "at": str(only[LINE + ":0"])})
 	return jobs
 
 func _stage_index_for(route: Dictionary) -> int:
@@ -115,6 +118,8 @@ func _shoot(j: Dictionary) -> void:
 	if rid == NightRules.ROUTE or rid == NightRules.ALLEY:
 		Trial.to = rid
 		Trial.arm()
+	elif rid == LINE:
+		CutRun.start(1)
 	elif rid != LESSON:
 		if rid == WIRING:      # 이야기의 장면이 끼어들어 불을 끄지 않게 한다(Trial.arm 과 같다)
 			GameState.playground_active = true
@@ -262,6 +267,8 @@ func _clean(stage: Node) -> void:
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	GameState.restrict_combat_input = false
+	if MapData.dress.is_valid():      # 끊고 잇기 시험판을 열었다
+		CutRun.close()
 	await get_tree().process_frame
 	await get_tree().process_frame
 

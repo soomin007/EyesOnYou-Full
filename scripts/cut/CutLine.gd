@@ -437,13 +437,10 @@ func _spread(delta: float) -> void:
 	if was < GUN_IN.x and _surge >= GUN_IN.x:
 		gun.wake()
 
-# 켜진 등이 방과 사람을 비춘다.
+# 켜진 등이 사람을 비춘다.
 func _shine(_delta: float) -> void:
-	if part != KEPT:
-		return
-	for x in LAMPS:
-		if _surge > x and absf(x - host.camera.get_screen_center_position().x) < 900.0:
-			FxLight.hold(Vector2(x, LAMP_Y + 20.0), Color(0.80, 0.95, 1.0), 1.1, 420.0, 70.0)
+	if part >= SMASHED:
+		gloom.shine(agent().global_position.x)
 
 # ─── 경비가 지붕으로 뛰어내린다 ───
 
@@ -488,12 +485,9 @@ func _draw_runner(ci: Node2D) -> void:
 		if not is_inf(_runner):
 			_comet(ci, _runner, CEILING, CutCable.VIOLET, 0.8 + 0.2 * sin(clock() * 23.0))
 		return
-	if part == KEPT:
-		if _surge < FAR:
-			_comet(ci, _surge, CEILING + 12.0, CutCable.CYAN, 1.0)
-		for x in LAMPS:
-			if _surge > x:
-				Fx.shape(ci, FxRecipes.K_GLOW, Vector2(x, LAMP_Y), Vector2(120.0, 84.0), Color(0.75, 0.94, 1.0, 0.75))
+	gloom.glow(ci)
+	if part == KEPT and _surge < FAR:
+		_comet(ci, _surge, CEILING + 12.0, CutCable.CYAN, 1.0)
 	if _ghost > 0.0:                             # 끊긴 케이블 속에 숨어 있던 빛. 말이 끝나면 시설 쪽으로 물러난다
 		var gone: float = maxf(0.0, 0.5 - _ghost) * 2600.0
 		_comet(ci, RELAY.x + 210.0 + gone, CEILING, CutCable.VIOLET, minf(1.0, (3.9 - _ghost) * 3.0) * (0.62 + 0.38 * sin(clock() * 17.0) * sin(clock() * 5.3)))

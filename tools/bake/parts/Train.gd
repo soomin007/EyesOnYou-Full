@@ -157,6 +157,46 @@ func _crates(x0: float, x1: float, bed: float, tint: Color) -> void:
 		k.close()
 		x = to
 
+# ── 꼬리의 발판 ──────────────────────────────────────────────
+
+# 열차의 꼬리에 매단 낮은 제동차. 지붕까지 뛰어오를 수 없는 사람이 딛고 오르는 디딤이다. x1 이 앞 차의 뒷면에 닿는 쪽이고, tall 은 바닥에서 윗면까지의 높이다.
+# 윗면은 판정과 같은 높이에서 평평하고, 앞 모서리에 닳은 주의띠를 둘러 밟는 자리임을 알린다.
+func step(x0: float, x1: float, tall: float) -> void:
+	var was: int = k._p.size()
+	var top: float = y - tall
+	var c: float = (x0 + x1) * 0.5
+	var f: float = z + WIDE - 4.0
+	var foot: float = y - 24.0
+	k.mass(Vector3(x0, top, z - WIDE + 4.0), Vector3(x1, foot, f), {"tol": 4.0, "lip": false})
+	k.block(Vector3(x0, top, z - WIDE + 4.0), Vector3(x1, foot, f - 1.4), Kit.M.PAINT, {"tint": SLATE * 0.72, "wear": 0.5, "r": 0.8, "b": Vector4(0.8, 0.4, 0.0, 0.4), "takes": true, "seed": 83})
+	k.block(Vector3(x0 + 1.0, top - 0.2, z - WIDE + 5.0), Vector3(x1 - 1.0, top + 2.0, f - 1.0), Kit.M.PAINT, {"tint": Parts.STEEL * 0.72, "wear": 0.7, "r": 0.4, "b": Vector4(0.8, 0.2, 0.0, 0.6), "takes": true})
+	k.block(Vector3(x0 - 0.2, top - 0.2, f - 4.0), Vector3(x1, top + 6.4, f), Kit.M.PAINT, {"tint": BELT, "wear": 0.55, "r": 0.5, "takes": true, "seed": 85})
+	k.mark(Kit.K.HAZARD, Vector3(c, top + 3.1, f), Vector2((x1 - x0) * 0.5, 3.4), Kit.F.WALL, Parts.INK, 1.0, Vector4(10.0, 1.0, 0.0, 0.0))
+	for x in [x0 + 1.6, x1 - 1.6]:
+		p.plate(Vector3(float(x) - 1.6, top + 6.0, f - 2.4), Vector3(float(x) + 1.6, foot, f), FRAME * 1.6, 0.6)
+	p.plate(Vector3(x0, foot - 4.0, f - 2.4), Vector3(x1, foot, f), FRAME * 1.6, 0.6)
+	k.block(Vector3(c - 13.0, top + 12.0, f - 1.6), Vector3(c + 13.0, foot - 9.0, f - 0.6), Kit.M.PAINT, {"tint": SLATE * 0.95, "wear": 0.45, "r": 0.6, "b": Vector4(0.8, 0.2, 0.0, 0.0)})      # 축전지 함의 뚜껑
+	_marker(x0 + 11.0, foot - 5.2)
+	k.close()
+	# 바퀴 한 쌍과 옆틀
+	var at: float = y - RAIL_TOP - WHEEL
+	var gauge: float = GAUGE * 0.5 + 1.1
+	k.card(z + gauge + 3.0)
+	disc(Vector3(c, at, z + gauge - 2.6), WHEEL + 1.5, 0.8, Kit.M.STEEL, {"tint": Parts.BARE * 0.30, "b": Vector4(0.5, 0.0, 0.0, 0.0)})
+	disc(Vector3(c, at, z + gauge), WHEEL, 2.6, Kit.M.STEEL, {"tint": Parts.BARE * 0.44, "r": 0.5, "b": Vector4(0.45, 0.0, 0.0, 0.0)})
+	disc(Vector3(c, at, z + gauge + 2.6), WHEEL - 2.6, 0.6, Kit.M.RUST, {"tint": Color(0.070, 0.056, 0.046)})
+	disc(Vector3(c, at, z + gauge + 3.4), 4.2, 0.8, Kit.M.PAINT, {"tint": FRAME * 1.5, "wear": 0.6})
+	k.uncard()
+	k.card(z - gauge + 2.0)
+	disc(Vector3(c, at, z - gauge), WHEEL, 2.4, Kit.M.RUST, {"tint": Color(0.090, 0.074, 0.060), "r": 0.6})
+	k.uncard()
+	k.card(z + 34.0)
+	p.plate(Vector3(c - 6.0, foot - 2.0, z + 29.0), Vector3(c + 6.0, at + 4.0, z + 34.0), FRAME * 1.5, 0.6)
+	disc(Vector3(c, at, z + 34.6), 3.2, 0.7, Kit.M.PAINT, {"tint": FRAME * 2.2, "wear": 0.6})
+	bar(Vector3(x0 + 3.0, foot + 1.6, z + 32.0), Vector3(x1 - 2.0, foot + 1.6, z + 32.0), 2.6, 2.8, FRAME * 1.4)
+	k.uncard()
+	settle(was)
+
 # ── 앞머리 ────────────────────────────────────────────────
 
 # 사람이 타지 않는 기관차. 오른쪽이 앞이다. 앞얼굴은 곧게 선 판이라야 눈이 지나갈 때 전조등과 감지 창이 제자리에서 돌아 나간다.

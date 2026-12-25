@@ -60,6 +60,7 @@ func setup(s: CutLine, parked: float = INF, how: int = S.WAIT) -> void:
 	_art = TrainArt.make(CARS, HALF)
 	if _art != null:
 		add_child(_art)
+		_art.hook("train_step", STAIR.x)
 		_art.visible = st >= S.WAIT
 	_light = Fx.canvas(self, _draw_light, 1)
 	s.host.child_entered_tree.connect(_on_child)
@@ -304,6 +305,8 @@ func _process(delta: float) -> void:
 	_light.queue_redraw()
 	if _art == null:
 		queue_redraw()
+	else:
+		_art.clear = maxf(0.0, CutLine.DOCK - front()) if v >= 0.0 else INF      # 전조등의 빛은 하역 승강장의 옆면에서 끊긴다
 
 # ─── 그림 ───
 
