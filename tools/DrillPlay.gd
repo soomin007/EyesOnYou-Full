@@ -7,11 +7,13 @@ extends Node
 #                knowing  방마다 있는 장치의 쓰임을 아는 사람
 #                careless 고리를 보고 비키며 쏘기만 하는 사람. 장치는 쓰지 않는다
 #                scene    방마다의 가장 큰 장면을 정해진 손놀림으로 만든다. 그림을 찍을 때 쓴다
+#                struck   지하철의 긴 열차에 요원이 치이기만 한다. 선로의 왼쪽에서, 오른쪽에서, 대피 칸에서 나오다가 짐차의 옆구리에
 #                cards    첫 화면(Main)에서 시작 카드와 끝 카드를 지나가 본다. EOY_TRY=boss 와 함께 준다
 #   DRILL_ROOM   이 방부터 한다(0부터). DRILL_ONLY 가 1 이면 그 방만 한다
 #   DRILL_SEED   봇이 망설이는 정도를 바꾸는 씨앗
 #   DRILL_OUT    그림을 둘 폴더. 비우면 그림 없이 돈다
-#   DRILL_FILM   처음,끝,간격(프레임). 그 사이를 일정한 간격으로 찍는다. "hit-30,hit+90,6" 처럼 쓰면 장치에 걸린 순간부터 센다
+#   DRILL_FILM   처음,끝,간격(프레임). 그 사이를 일정한 간격으로 찍는다. "hit-30,hit+90,6" 처럼 쓰면 장치에 걸린 순간부터,
+#                "train+20,train+140,2" 처럼 쓰면 열차가 들어온 순간부터 센다
 #   SHOT_TOUCH   1 이면 폰에서 보이는 대로
 
 const LIMIT: float = 300.0
@@ -29,6 +31,7 @@ var _hp_was: int = 0
 var _act_was: int = -1
 var _hp_boss: int = 0
 var _struck_at: int = -1             # 장치에 걸린 프레임
+var _train_at: int = -1              # 열차가 들어온 프레임
 var _heard: Dictionary = {}
 var _delay: float = 0.0              # 봇이 고리를 보고 움직이기까지의 시간
 var _seen_t: float = 0.0
@@ -53,6 +56,8 @@ func _ready() -> void:
 			_cards.call_deferred()
 		"scene":
 			_scene.call_deferred()
+		"struck":
+			_struck.call_deferred()
 		_:
 			_play.call_deferred(OS.get_environment("DRILL_MODE") == "knowing")
 
@@ -110,6 +115,8 @@ func _due() -> bool:
 	return a >= 0 and _frame >= a and _frame <= b and (_frame - a) % maxi(int(_film[2]), 1) == 0
 
 func _mark(s: String) -> int:
+	if s.begins_with("train"):
+		return _train_at + int(s.substr(5)) if _train_at >= 0 else -1
 	if not s.begins_with("hit"):
 		return int(s)
 	return _struck_at + int(s.substr(3)) if _struck_at >= 0 else -1
@@ -122,6 +129,11 @@ func _tick() -> void:
 	var b: DrillBoss = _boss()
 	if b == null:
 		return
+	var sub := _d() as DrillSubway
+	if sub != null and sub.train._state != TrainHazard.S.PASS:
+		_train_at = -1
+	elif sub != null and _train_at < 0:
+		_train_at = _frame
 	if GameState.player_hp < _hp_was:
 		_hits += 1
 		_note("맞음(남은 체력 %d)" % GameState.player_hp)
@@ -466,6 +478,25 @@ func _plain(rid: String, seg: int) -> Dictionary:
 	return out
 
 # 보스가 싸울 채비를 마칠 때까지 기다린 뒤 요원을 at 에 세운다. 다음 열차는 far 초 뒤에 부른다.
+# 긴 열차에 치이는 것만 이어서 만든다. 보스는 기다리게 두고, 몸이 제자리로 돌아올 때까지 본다.
+func _struck() -> void:
+	for x: float in [3480.0, 4250.0, 4050.0]:
+		var d: DrillSubway = await _open_subway(Vector2(x, 420.0), 0.0)
+		var tucked: bool = absf(x - 4050.0) < 1.0
+		_press("move_down", tucked)
+		_boss().act = DrillBoss.Act.WAIT
+		await _until(func() -> bool: return d.train._state == TrainHazard.S.PASS and (not tucked or d.train._train_x > x + 340.0), 6.0)
+		_press("move_down", false)
+		if tucked:
+			_walk(1)                       # 앞머리가 지나간 뒤에 칸에서 걸어 나온다
+		await _until(func() -> bool: return d.train.passes == 1 or GameState.player_hp < DrillRun.HEARTS, 6.0)
+		_free_hands()
+		await _until(func() -> bool: return d.train.passes == 1 and _p().flung == null, 6.0)
+		_note("열차가 지나가고 %s" % ("몸이 제자리로 돌아옴" if _p().flung == null else "몸이 아직 돌아오지 못함"))
+	_free_hands()
+	print("[DRILL] DONE")
+	get_tree().quit(0)
+
 func _open_subway(at: Vector2, far: float) -> DrillSubway:
 	await _boot(0)
 	var d := _d() as DrillSubway
