@@ -32,6 +32,7 @@ var _loose: Dictionary = {}            # 방에 놓지 않은 그림의 이름 �
 var _age: float = 0.0
 var _floor: Array[ShaderMaterial] = [] # 바닥이 든 판. 인물과 이동 발판의 그림자를 받는다
 var _size: Dictionary = {}             # 노드마다 재어 둔 [반너비, 발까지의 높이]
+var _lean: Dictionary = {}             # 매단 발판의 이름 → [젖힌 각, 그동안의 z]
 var _flood: MeshInstance2D = null      # 차오르는 물의 윗면
 var _brim: float = 1000000.0           # 그 물의 높이. 물이 없으면 아주 낮은 곳이다
 
@@ -298,6 +299,39 @@ func loose(who: String) -> Node2D:
 		n.add_child(m)
 	return n
 
+# 열차가 다니는 선로. 방 파일의 rig()["track"] 이 적고 TrainArt 가 읽는다. 선로가 없는 방이면 비어 있다.
+func track() -> Dictionary:
+	return _rig.get("track", {})
+
+# 문과 대피 칸이 보통 방보다 더 물러나 있는 깊이(tools/bake/Devices.gd 의 recess). 열차가 그 앞을 지나가는 방에서만 0 이 아니다.
+static func recess() -> float:
+	return float(live._rig.get("recess", 0.0)) if live != null else 0.0
+
+# 대피 칸(x 가운데, y 반너비)에 back 만큼 들어선 몸이 문틀 사이로 보이는 가로의 자리. 아직 문틀 앞이면 다 보인다.
+# 9 와 30 은 칸을 두른 문틀의 앞면과 뒷면이 있는 깊이이다(tools/bake/Devices.gd 의 NICHE_FRAME).
+static func niche_gap(bay: Vector2, back: float, from: Vector2) -> Vector2:
+	var wall: float = recess()
+	return Depth.gap(bay.x - bay.y, bay.x + bay.y, 9.0 + wall, 30.0 + wall, from) if back > 9.0 + wall else Vector2(-1000000.0, 1000000.0)
+
+# 바닥 위를 지나가는 열차의 그늘. span 은 차체의 왼쪽 끝과 오른쪽 끝이고, 둘이 같으면 그늘을 걷는다.
+func under(span: Vector2) -> void:
+	var t: Dictionary = track()
+	if t.is_empty() or span == _shade:
+		return
+	_shade = span
+	for m in _floor:
+		m.set_shader_parameter("bulk", Vector4(span.x, span.y, float(t["z"]) - float(t["half"]), float(t["z"]) + float(t["half"])))
+
+var _shade: Vector2 = Vector2.ZERO
+
+# 봉에 매단 발판들. rig()["moves"] 에서 hang 과 rod 를 적은 것이 판이다.
+func hangers() -> Array:
+	return (_rig.get("moves", []) as Array).filter(func(m: Dictionary) -> bool: return m.has("rod"))
+
+# 매단 발판을 a 라디안만큼 젖힌다. 봉은 걸린 자리를 축으로 돌고 판은 수평을 지키며 따라간다. z 가 0 이 아니면 그동안 그 z 에 그린다(열차의 지붕 위).
+func hang(id: String, a: float, z: int = 0) -> void:
+	_lean[id] = [a, z]
+
 # 나가는 문은 벽과 함께 구웠다. 표지의 글자만 말에 따라 바뀌므로 여기서 쓴다.
 func exit_sign(host: Node2D, bottom: float) -> void:
 	var p := MeshPainter.new()
@@ -321,7 +355,10 @@ func _cast() -> void:
 			var gap: float = ground - n.global_position.y - h.y
 			if gap > -10.0 and gap < 180.0:
 				var back: float = float(n.get("inward")) if g == "player" else 0.0        # 문 안이나 대피 칸에 들어간 만큼 그림자도 뒤에 진다
-				out.append(Vector4(n.global_position.x, maxf(gap, 0.0), h.x, 30.0 if g == "moving_platform" else (-4.0 - back if back > 0.0 else 4.0)))
+				var rig: Object = n.get("visual") as Object if g == "enemy" else null
+				var aside: Variant = rig.get("aside") if rig != null else null            # 요원에게 길을 비킨 적의 그림자도 함께 물러난다
+				var deep: float = -4.0 - back if back > 0.0 else 4.0 - (float(aside) if aside != null else 0.0)
+				out.append(Vector4(n.global_position.x, maxf(gap, 0.0), h.x, 30.0 if g == "moving_platform" else deep))
 	var many: int = out.size()
 	out.resize(SEATS)
 	for m in _floor:
@@ -442,6 +479,7 @@ func flood_from(ground: float) -> float:
 #   y                 d 에 이 값을 곱한 만큼 아래로 간다. 평형추는 -1 이다
 #   turn              d 에 이 값을 곱한 각도(라디안)만큼 돈다
 #   long [길이, 곱]    길이가 (길이 + d × 곱)이 되도록 늘인다. 그림은 위 끝이 원점이고 길이가 100 이어야 한다
+#   hang 이름          봉에 매단 발판의 한 조각이다. 평소에는 가만히 있고 hang() 이 젖힌다. 판에는 봉의 길이(rod)와 반 폭(half)을 함께 적는다
 
 func _process(delta: float) -> void:
 	_age += delta
@@ -459,6 +497,18 @@ func _process(delta: float) -> void:
 			to += Vector2(float(s[0]), float(s[1])) * sin(_age * TAU / float(s[2]))
 		if m.has("spin"):
 			n.rotation = fposmod(_age * float(m["spin"]), TAU)
+		if m.has("hang"):
+			if not _lean.has(m["hang"]):
+				continue
+			var lean: Array = _lean[m["hang"]]
+			var a: float = lean[0]
+			if m.has("rod"):
+				to += Vector2(sin(a), cos(a) - 1.0) * float(m["rod"])
+			else:
+				n.rotation = -a
+			if not n.has_meta("z"):
+				n.set_meta("z", n.z_index)
+			n.z_index = int(lean[1]) if int(lean[1]) != 0 else int(n.get_meta("z"))
 		if m.has("host"):
 			var i: int = int(m["host"])
 			if i >= _hosts.size() or not is_instance_valid(_hosts[i]):
