@@ -1,12 +1,12 @@
 """밝은 방의 그림과 섞인 소리를 창도 스피커도 없이 파일로 받는다. 같은 판을 예전 효과음과 새 효과음으로 견줄 때 쓴다.
 
-    python tools/day_mix.py film <폴더> <방:번호> [--at 처음,끝] [--new] [--seed 0] [--play fighter]    그림과 소리(film.mp4, film.wav)와 기록(film.log)을 남긴다
+    python tools/day_mix.py film <폴더> <방:번호> [--at 처음,끝] [--old] [--seed 0] [--play fighter]    그림과 소리(film.mp4, film.wav)와 기록(film.log)을 남긴다
     python tools/day_mix.py same <방:번호> [--at 처음,끝] <기준.wav>                         효과음을 켜지 않은 판의 소리가 기준과 표본까지 같은지 본다
     python tools/day_mix.py count [--only 방,방:번호]                                         온 방에서 소리마다 1분에 몇 번 나는지 센다
 
-방은 tools/FunProbe.gd 의 봇이 정해진 씨앗으로 논다. 그래서 --new 를 붙이든 안 붙이든 같은 판이 나온다.
+방은 tools/FunProbe.gd 의 봇이 정해진 씨앗으로 논다. 그래서 --old 를 붙이든 안 붙이든 같은 판이 나온다.
 --at 은 방이 열린 뒤의 프레임이다(1초에 60). 소리와 그림은 그 앞의 여는 시간까지 모두 담기므로 자를 때는 기록의 시작 프레임을 본다.
-새 효과음을 켜는 값은 EOY_SFX=new 이다(scripts/DaySound.gd).
+예전 효과음으로 도는 값은 EOY_SFX=old 이다(scripts/DaySound.gd).
 """
 
 import argparse
@@ -33,7 +33,7 @@ def record(td: Path, room: str, at: tuple[int, int], new: bool, seed: int = 0, s
     td.mkdir(parents=True, exist_ok=True)
     movie = td / "a.avi"
     env = isolated_env(td, {"FUN_ONLY": room, "FUN_STYLES": style, "FUN_SEEDS": str(seed + 1), "FUN_SHARD": f"{seed}/{seed + 1}", "FUN_PLAYS": "0", "FUN_CLEAN": "1",
-                            "FUN_FILM": str(td).replace("\\", "/"), "FUN_FILM_AT": f"{at[0]},{at[1]},1000000", "EOY_SFX": "new" if new else ""})
+                            "FUN_FILM": str(td).replace("\\", "/"), "FUN_FILM_AT": f"{at[0]},{at[1]},1000000", "EOY_SFX": "" if new else "old"})
     rc, log = run_hidden(WINDOW_ARGS + ["--write-movie", str(movie).replace("\\", "/"), SCENE], env, timeout)
     if rc != 0 or not movie.exists():
         raise SystemExit("[day_mix] 놀지 못했다 rc=%d\n%s" % (rc, log[-1500:]))
@@ -58,7 +58,7 @@ def film(a: argparse.Namespace) -> int:
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="daymix_", ignore_cleanup_errors=True) as td:
-        movie, log = record(Path(td), a.room, a.at, a.new, a.seed, a.play)
+        movie, log = record(Path(td), a.room, a.at, not a.old, a.seed, a.play)
         (out / "film.log").write_text(log, encoding="utf-8")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(movie), "-vn", "-c:a", "pcm_s16le", str(out / "film.wav")], check=True)
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(movie), "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
@@ -116,7 +116,7 @@ def main() -> int:
     f = sub.add_parser("film")
     f.add_argument("out")
     f.add_argument("room")
-    f.add_argument("--new", action="store_true")
+    f.add_argument("--old", action="store_true")
     f.add_argument("--play", default="fighter")
     s = sub.add_parser("same")
     s.add_argument("room")

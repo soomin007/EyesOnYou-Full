@@ -2704,24 +2704,27 @@ func _loud(label: String) -> void:
 	var want: float = BgmPlayer.call("_target_db")
 	_check(label, absf(float(on.get("volume_db")) - want) < 0.5, "%.1f, 맞는 음량 %.1f" % [on.get("volume_db"), want])
 
-# 새 효과음은 들리는 소리만 바꿔야 한다. 게임의 주사위를 한 번이라도 더 굴리면 그 뒤에 나올 적과 보상이 모두 달라진다.
+# 효과음을 갈아 끼우는 일은 들리는 소리만 바꿔야 한다. 게임의 주사위를 한 번이라도 더 굴리면 그 뒤에 나올 적과 보상이 모두 달라진다.
 func _new_sfx_case() -> void:
-	_check("켜지 않으면 효과음을 바꾸지 않는다", not SfxPlayer.swap.is_valid())
+	_check("따로 끄지 않으면 새 효과음으로 난다", SfxPlayer.swap.is_valid())
+	var day: DaySound = SfxPlayer.swap.get_object()
+	day.get_parent().remove_child(day)
+	_check("떼어 내면 예전 소리로 돌아온다", not SfxPlayer.swap.is_valid())
 	var before: Array = _play_all()
-	var day := DaySound.new()
-	add_child(day)
+	SfxPlayer.add_child(day)
 	var after: Array = _play_all()
-	_check("새 효과음을 켜도 게임의 주사위와 소리 자막이 같다", before[0] == after[0] and before[1] == after[1])
-	var stray: Array = DayCues.PACK.keys().filter(func(id: String) -> bool: return not SfxPlayer._streams.has(id) and id != "player_jump_air")
+	_check("예전 소리와 새 소리가 게임의 주사위와 소리 자막을 똑같이 쓴다", before[0] == after[0] and before[1] == after[1])
+	var whole: Array = DayCues.PACK.keys().filter(func(id: String) -> bool: return not DayCues.LIKE.has(id))
+	var stray: Array = whole.filter(func(id: String) -> bool: return not SfxPlayer._streams.has(id))
 	_check("새 효과음은 모두 게임이 부르는 이름이다", stray.is_empty(), str(stray))
-	var same: Array = DayCues.PACK.keys().filter(func(id: String) -> bool: return before[2].get(id) == after[2].get(id) and id != "player_jump_air")
-	_check("켜면 모두 새 소리로 난다", same.is_empty(), str(same))
-	_check("문 소리를 물줄기로 빌려 쓰는 자리는 예전 소리다", day._swap("hatch_open", "jet").is_empty() and not day._swap("hatch_open", "").is_empty())
+	var same: Array = whole.filter(func(id: String) -> bool: return before[2].get(id) == after[2].get(id))
+	_check("새 효과음이 있는 것은 모두 새 소리로 난다", same.is_empty(), str(same))
+	var lent: Array = DayCues.LIKE.keys().filter(func(cue: String) -> bool: return day._key(str(DayCues.LIKE[cue]), cue) != cue or not SfxPlayer._streams.has(str(DayCues.LIKE[cue])))
+	_check("남의 소리를 빌려 쓰던 자리에서는 제 소리가 난다", lent.is_empty(), str(lent))
+	_check("같은 자리 이름이라도 다른 소리를 빌린 곳은 바꾸지 않는다", day._key("boss_sweep", "boss_windup") == "boss_sweep" and day._key("hatch_open", "guards_in") == "hatch_open")
 	day._rung_at = -1000
 	var rungs: Array = range(7).map(func(_i: int) -> int: return day._climb(4))
 	_check("경험치를 이어서 주우면 음이 올라갔다 내려온다", rungs == [0, 1, 2, 3, 2, 1, 0], str(rungs))
-	day.free()
-	_check("끄면 예전 소리로 돌아온다", not SfxPlayer.swap.is_valid())
 
 # 효과음을 하나씩 모두 낸다. [그다음에 나온 주사위, 자막에 넘어간 이름들, 이름마다 튼 소리]
 func _play_all() -> Array:

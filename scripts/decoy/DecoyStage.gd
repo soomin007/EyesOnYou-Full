@@ -552,7 +552,7 @@ func _smoulder(delta: float) -> void:
 	Fx.spark_shower(host, mid + Vector2(24.0 * sin(_t * 9.0), -12.0), 1.1)
 	for t in traps:
 		if t.kind != DecoyTrap.Kind.VENT and t.burning():
-			SfxPlayer.play_at("spike_hit", mid, -9.0, 1.2)
+			SfxPlayer.play_at("spike_hit", mid, -9.0, 1.2, "arc_hit")
 
 # 잠깐 멈춰 맞은 느낌을 싣는다. 쓰러지는 중이면 그쪽이 시간을 쥐고 있다.
 func _freeze(secs: float) -> void:

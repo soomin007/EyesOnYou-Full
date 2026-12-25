@@ -28,7 +28,7 @@ signal sfx_played(id: String)
 # 게임의 주사위를 굴린 다음에 묻는다. 소리를 갈아 끼워도 적의 움직임이 달라지지 않는다.
 var tap: Callable = Callable()
 
-# 밝은 방의 효과음을 새것으로 바꿔 듣는 자리(scripts/DaySound.gd). 주소의 ?sfx=new 나 EOY_SFX=new 로 켤 때만 채워지고, 비어 있으면 예전 소리가 그대로 난다.
+# 밝은 방의 효과음을 갈아 끼우는 자리(scripts/DaySound.gd). 주소의 ?sfx=old 나 EOY_SFX=old 로 끄면 비어 있고, 그때는 assets/sfx 의 예전 소리가 그대로 난다.
 # (id, 자막 이름)으로 부르면 [틀 소리, 더하는 dB, 곱하는 높이]를 돌려준다. 빈 배열이면 예전 소리를 튼다. tap 이 먼저 가져간 소리는 묻지 않는다.
 var swap: Callable = Callable()
 
@@ -162,16 +162,17 @@ func _ready() -> void:
 		_players2d.append(p2)
 	for id in KNOWN_SFX:
 		_register_sfx(id)
-	if _new_asked():
+	if not _old_asked():
 		add_child((load("res://scripts/DaySound.gd") as GDScript).new())
 
-func _new_asked() -> bool:
+# 예전 소리로 들으려는가
+func _old_asked() -> bool:
 	var raw: String = OS.get_environment("EOY_SFX")
 	if raw == "" and OS.has_feature("web"):
 		raw = str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('sfx') || ''", true))
-	return raw == "new"
+	return raw == "old"
 
-# [틀 소리, 더하는 dB, 곱하는 높이]. 새 효과음을 켜지 않았으면 받은 소리 그대로다.
+# [틀 소리, 더하는 dB, 곱하는 높이]. 갈아 끼울 것이 없으면 받은 소리 그대로다.
 func _dressed(id: String, cue: String, stream: AudioStream) -> Array:
 	var got: Array = swap.call(id, cue) if swap.is_valid() else []
 	return [stream, 0.0, 1.0] if got.is_empty() else got

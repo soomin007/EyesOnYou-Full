@@ -382,7 +382,7 @@ class _SweepTrail extends Node2D:
 				(n as Node).set("_hit_done", true)
 		if p.has_method("take_hit"):
 			p.call("take_hit", damage)
-			SfxPlayer.play_at("spike_hit", pos, -6.0)
+			SfxPlayer.play_at("spike_hit", pos, -6.0, 1.0, "steam_hit")
 	func _draw() -> void:
 		# 띠 하나가 64px이고 김 덩이는 그보다 커서 이웃 띠와 이어진 한 줄기로 보인다.
 		# 사라질 때까지 맞기 때문에 서서히 옅어지지 않고 마지막 0.3초에만 걷힌다(표시 = 판정).
@@ -800,7 +800,7 @@ func _purge_check_hit() -> void:
 		hit = true
 	if hit and p.has_method("take_hit"):
 		p.call("take_hit", PURGE_DAMAGE, true)
-		SfxPlayer.play_at("spike_hit", p.global_position, -4.0)
+		SfxPlayer.play_at("spike_hit", p.global_position, -4.0, 1.0, "steam_hit")
 
 func _end_purge() -> void:
 	_purge_t = 0.0
