@@ -385,7 +385,7 @@ func _crack() -> void:
 	if not await rest(1.0):
 		return
 	boss.head.worn = 1
-	_give_heart(Vector2(640.0, HIGH - 40.0))
+	_give_heart(Vector2(640.0, FinalDeck.AT.z - 40.0))
 	if not await rest(0.5):
 		return
 	boss.hands[1].away()

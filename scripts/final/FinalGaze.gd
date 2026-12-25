@@ -11,6 +11,9 @@ const PLAIN: Vector3 = Vector3(1.16, 1.06, 0.90)     # 셰이더에 적힌 처�
 var bare: FinalBare = null
 var _ends: PackedFloat32Array = PackedFloat32Array()
 var _fan: MeshInstance2D = null
+var _pool: Node2D = null                 # 빛이 닿은 발판과 바닥에 고이는 빛
+var _pts: PackedVector2Array = PackedVector2Array()
+var _hot: float = 0.0                    # 눈길이 요원에게 닿아 있는 정도(0~1)
 var _ask: PhysicsRayQueryParameters2D = null
 var _at: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO])     # 지난 틱과 이번 틱의 자리
 var _turn: PackedFloat32Array = PackedFloat32Array([0.0, 0.0])
@@ -32,6 +35,7 @@ func _ready() -> void:
 	_fan.material = NightBeam._mat(FinalBare.HALF + 0.03, FinalBare.BEAM, 26.0, FinalWork.VIOLET, 1.0)
 	_fan.visible = false
 	add_child(_fan)
+	_pool = Fx.canvas(self, _paint)
 
 func _exit_tree() -> void:
 	_tell(0.0)
@@ -59,6 +63,7 @@ func _process(_delta: float) -> void:
 		return
 	var k: float = bare.beam
 	_fan.visible = k > 0.0
+	_pool.visible = _fan.visible
 	_tell(k)
 	if not _fan.visible:
 		return
@@ -75,10 +80,26 @@ func _process(_delta: float) -> void:
 	mesh.clear_surfaces()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, NightBeam._arrays(pts, idx))
 	var m: ShaderMaterial = _fan.material
-	var hot: float = clampf(bare.lit / FinalBare.SEEN, 0.0, 1.0)      # 눈길이 닿아 있는 동안 점점 진해진다
+	_hot = clampf(bare.lit / FinalBare.SEEN, 0.0, 1.0)      # 눈길이 닿아 있는 동안 점점 진해진다
 	m.set_shader_parameter("axis", Vector2.from_angle(a))
-	m.set_shader_parameter("gain", 0.55 + 0.75 * hot)
+	m.set_shader_parameter("gain", 0.36 + 0.54 * _hot)
 	_fan.modulate.a = k
+	_pts = pts
+	_pool.modulate.a = k
+
+# 빛이 끝까지 닿지 않고 막힌 자리마다 그 면을 따라 밝은 줄이 고인다. 막은 것이 없으면 그리지 않는다.
+func _paint(ci: Node2D) -> void:
+	var c: Color = FinalWork.VIOLET.lerp(Color(1.0, 0.92, 1.0), 0.25 + 0.4 * _hot)
+	for i in range(1, _pts.size() - 1):
+		var a: Vector2 = _pts[i]
+		var b: Vector2 = _pts[i + 1]
+		var far: float = maxf(a.length(), b.length())
+		if far >= FinalBare.BEAM * 1.02 or absf(a.length() - b.length()) > 46.0:
+			continue
+		var mid: float = 1.0 - absf(float(i) - float(_pts.size() - 1) * 0.5) / float(_pts.size())      # 가운데 갈래가 가장 밝다
+		var p: float = mid * (1.0 - 0.55 * far / FinalBare.BEAM) * (0.75 + 0.6 * _hot)
+		Fx.thread(ci, a, b, 5.0, Color(c.r, c.g, c.b, 0.85 * p), 1.0)
+		Fx.shape(ci, FxRecipes.K_GLOW, (a + b) * 0.5, Vector2(a.distance_to(b) * 0.9 + 16.0, 22.0), Color(c.r, c.g, c.b, 0.42 * p))
 
 # 방의 셰이더에 빛의 자리를 알려 준다. 셰이더는 앞쪽(way)과 기운 각으로 받는다.
 func _tell(k: float) -> void:

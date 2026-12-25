@@ -247,7 +247,7 @@ func _follow_up(delta: float) -> void:
 func _rouse(delta: float) -> void:
 	var at: Vector2 = stage.feet()
 	var busy: bool = hands[0].work != null or hands[1].work != null
-	if FinalRun.chapter == 1 and busy and head.act == FinalHead.Act.HOVER and absf(at.x - 640.0) < 154.0 and absf(stage.under(at) - FinalStage.HIGH) < 2.0:
+	if FinalRun.chapter == 1 and busy and head.act == FinalHead.Act.HOVER and absf(at.x - 640.0) < 154.0 and absf(stage.under(at) - FinalDeck.AT.z) < 2.0:
 		_camp += delta
 	else:
 		_camp = maxf(0.0, _camp - delta * 2.0)

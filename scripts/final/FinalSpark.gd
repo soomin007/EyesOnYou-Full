@@ -12,6 +12,7 @@ var _coils: Array[FinalKnot] = []
 var _arc_t: float = 0.0
 var _n: int = 0
 var _shock: float = 0.0
+var _stung: bool = false                 # 한 번 흐르는 동안 한 번만 감전된다
 var _run: float = 0.0
 var _light: Node2D = null
 
@@ -41,6 +42,7 @@ func warn(k: float, _delta: float) -> void:
 	creep = clampf((k * lead - FLOW) / (lead - FLOW), 0.0, 1.0)
 
 func go() -> void:
+	_stung = false
 	SfxPlayer.play("spike_hit", 5.0, 0.8, "arc_hit")
 	stage.quake(4.0, 0.2)
 
@@ -49,8 +51,8 @@ func act(delta: float) -> void:
 	creep = 1.0
 	_crackle(delta, 0.05)
 	var p: Player = stage.agent()
-	if live > 0.6 and p.is_on_floor() and stage.under(p.global_position) >= FinalStage.LOW - 2.0:
-		stage.strike(Vector2(0.0, -520.0), 0.1, false)
+	if live > 0.6 and not _stung and p.is_on_floor() and stage.under(p.global_position) >= FinalStage.LOW - 2.0:
+		_stung = stage.strike(Vector2(0.0, -520.0), 0.1, false)
 
 func _crackle(delta: float, every: float) -> void:
 	_arc_t -= delta
