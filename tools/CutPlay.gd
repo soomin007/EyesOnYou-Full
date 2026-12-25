@@ -326,7 +326,7 @@ func _fire(p: Player, s: CutStage) -> bool:
 	for b in s.boxes:
 		if b.tint == CutCable.CYAN and _pick != "cut":
 			continue                         # VEIL 의 회선은 그냥 둔다
-		if _lost and _step < 7:
+		if _lost and s is CutLine and _step < 7:
 			continue                         # 아직 신호기를 알아보지 못했다
 		var d: Vector2 = b.global_position - (p.global_position + Vector2(0.0, -31.0))
 		if not b.done and absf(d.y) < 22.0 and absf(d.x) < best:
