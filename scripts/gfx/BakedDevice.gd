@@ -321,9 +321,9 @@ func halo(at: Vector2, rx: float, ry: float, col: Color, power: float = 2.0, o: 
 		[Vector2(-1.0, -1.0), Vector2(1.0, -1.0), Vector2(1.0, 1.0), Vector2(-1.0, 1.0)], c, d)
 	return self
 
-# 둥글게 번지는 그늘
-func shade(at: Vector2, rx: float, ry: float, dark: float, power: float = 1.2) -> BakedDevice:
-	halo(at, rx, ry, Color(dark, 0.0, 0.0), power)
+# 둥글게 번지는 그늘. o 는 빛무리와 같다. 뒤로 물러난 면에 지는 그늘에는 deep 을 준다
+func shade(at: Vector2, rx: float, ry: float, dark: float, power: float = 1.2, o: Dictionary = {}) -> BakedDevice:
+	halo(at, rx, ry, Color(dark, 0.0, 0.0), power, o)
 	for k in 4:
 		_c0[_c0.size() - 1 - k * 4] = float(Kind.SHADE)
 	return self
