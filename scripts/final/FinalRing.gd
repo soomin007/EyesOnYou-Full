@@ -23,6 +23,7 @@ var _violet: Array[float] = []           # 소켓마다 켜진 정도. 앞의 �
 var _cyan: Array[float] = []
 var _t: float = -1.0                     # 떨어지기 시작한 뒤로 흐른 시간
 var _hit: bool = false
+var _art: RingArt = null                 # 구운 그림. 없으면 _draw 가 단순한 고리를 그린다
 
 func _ready() -> void:
 	z_index = -24
@@ -31,6 +32,13 @@ func _ready() -> void:
 	for i in 10:
 		_violet.append(0.0)
 		_cyan.append(0.0)
+	if RingArt.able():
+		_art = RingArt.of(self)
+		add_child(_art)
+
+# 소켓의 등 하나가 켜진 정도. x 는 보랏빛이고 y 는 하늘빛이다. 앞의 다섯이 왼쪽이다
+func lit(i: int) -> Vector2:
+	return Vector2(_violet[i], _cyan[i])
 
 # 소켓의 자리. 깊이를 따지지 않은 값이고, 화면에 보이는 자리는 socket 이 준다.
 func _hole(i: int, side: int) -> Vector2:
@@ -45,7 +53,7 @@ func falling() -> bool:
 
 func drop() -> void:
 	_t = 0.0
-	SfxPlayer.play("shutter", 1.0, 0.7)
+	SfxPlayer.play("ring_snap")              # 한쪽이 끊기고 0.32초(SNAP_T) 뒤에 남은 쪽이 끊기는 것까지 이 소리에 들어 있다
 
 func _physics_process(delta: float) -> void:
 	for i in ORDER.size():
@@ -82,15 +90,21 @@ func _break() -> void:
 	for x: float in [-110.0, 0.0, 110.0]:
 		Fx.shards(stage.host, at + Vector2(x, -30.0), Color(0.42, 0.46, 0.53), 1.7, 30.0)
 	Fx.rubble(stage.host, at, 2.2)
+	if _art != null:
+		RingArt.shatter(stage.host, position, rotation, FinalStage.FLOOR)
+	SfxPlayer.play("ring_land")
 	stage.quake(16.0, 0.5)
 	queue_free()
 
 func _process(_delta: float) -> void:
-	queue_redraw()
+	if _art == null:
+		queue_redraw()
 
 # ─── 그림 ───
 
 func _draw() -> void:
+	if _art != null:
+		return
 	var k: float = 1.0 - Depth.pull(back)
 	draw_set_transform_matrix(get_transform().affine_inverse() * Transform2D(rotation, Vector2(k, k), 0.0, Depth.seen(position, back, EYE)))
 	draw_arc(Vector2.ZERO, R, 0.0, TAU, 72, Color(0.12, 0.125, 0.145), THICK, true)

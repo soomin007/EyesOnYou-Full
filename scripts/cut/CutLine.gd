@@ -276,7 +276,7 @@ func on_stopped() -> void:
 
 func on_depart() -> void:
 	part = RODE
-	SfxPlayer.play("train_near", -4.0, 1.2)
+	SfxPlayer.play("train_go")
 	quake(4.0, 0.4)
 	say("ride", "저는 열차를 움직이는 법을 배운 적이 없습니다. 그런데 알고 있었습니다.", 4.2, true)
 
@@ -290,7 +290,7 @@ func _grab() -> void:
 	grab_pole.cable.rush = 1.0
 	_runner = INF
 	train.grab(GRAB_STOP)
-	SfxPlayer.play("power_cut", 0.0, 0.8)
+	SfxPlayer.play("line_retake")
 	quake(5.0, 0.5)
 	say("grab", "저쪽이 열차를 붙잡았습니다. 앞 신호기의 접속함을 끊으십시오.", 3.6, true)
 
@@ -340,7 +340,7 @@ func _on_grab_cut() -> void:
 	part = FREE
 	train.win_back()
 	quake(4.0, 0.4)
-	SfxPlayer.play("train_near", -4.0, 1.2)
+	SfxPlayer.play("train_go")
 	say("back", "열차를 되찾았습니다. 이대로 끝까지 달리겠습니다.", 3.0, true)
 
 # ─── 3. 셔터 ───
@@ -369,7 +369,7 @@ func _haunt() -> void:
 	if not told().has("relay") or told().has("ghost") or speaking():
 		return
 	_ghost = 3.9
-	SfxPlayer.play("power_cut", -8.0, 0.62)
+	SfxPlayer.play("old_breath")
 	say("ghost", "저도 처음에는 열차 한 대만 맡았습니다.", 3.4, false, "rival")
 
 func _keep() -> void:
@@ -377,7 +377,8 @@ func _keep() -> void:
 	CutRun.kept = 1
 	_surge = RELAY.x
 	relay.out.rush = 1.0
-	SfxPlayer.play("ui_confirm", -2.0, 1.1)
+	SfxPlayer.play("station_wake")
+	hush_music(-9.0, 2.4)
 
 # 처음 맞힌 순간에만 말한다. 이미 끊기로 한 사람을 말리지는 않는다. 이 말에 끊긴 말은 다음에 다시 한다.
 func _on_relay_hit() -> void:
@@ -396,6 +397,8 @@ func _on_relay_cut() -> void:
 	_surge = INF
 	gun.sleep()
 	gloom.all(CutGloom.OFF, 1.6)
+	SfxPlayer.play("station_rest")           # 고르는 두 소리는 길이와 크기가 같고 곡도 똑같이 물러난다. 어느 쪽도 정답처럼 들리지 않게 한다
+	hush_music(-9.0, 2.4)
 
 func _go_in(p: Player, delta: float) -> void:
 	if part == KEPT:
@@ -433,17 +436,14 @@ func _spread(delta: float) -> void:
 	gloom.light_to(_surge)
 	for x in LAMPS:
 		if was < x and _surge >= x:
-			SfxPlayer.play_at("ui_confirm", Vector2(x, 60.0), -6.0, 0.8)
+			SfxPlayer.play_at("lamp_lit", Vector2(x, 60.0), 0.0, [1.0, 1.0, 1.335, 1.498, 2.0][LAMPS.find(x)])      # 솔, 도, 레, 높은 솔
 	if was < GUN_IN.x and _surge >= GUN_IN.x:
 		gun.wake()
 
-# 켜진 등이 방과 사람을 비춘다.
+# 켜진 등이 사람을 비춘다.
 func _shine(_delta: float) -> void:
-	if part != KEPT:
-		return
-	for x in LAMPS:
-		if _surge > x and absf(x - host.camera.get_screen_center_position().x) < 900.0:
-			FxLight.hold(Vector2(x, LAMP_Y + 20.0), Color(0.80, 0.95, 1.0), 1.1, 420.0, 70.0)
+	if part >= SMASHED:
+		gloom.shine(agent().global_position.x)
 
 # ─── 경비가 지붕으로 뛰어내린다 ───
 
@@ -488,12 +488,9 @@ func _draw_runner(ci: Node2D) -> void:
 		if not is_inf(_runner):
 			_comet(ci, _runner, CEILING, CutCable.VIOLET, 0.8 + 0.2 * sin(clock() * 23.0))
 		return
-	if part == KEPT:
-		if _surge < FAR:
-			_comet(ci, _surge, CEILING + 12.0, CutCable.CYAN, 1.0)
-		for x in LAMPS:
-			if _surge > x:
-				Fx.shape(ci, FxRecipes.K_GLOW, Vector2(x, LAMP_Y), Vector2(120.0, 84.0), Color(0.75, 0.94, 1.0, 0.75))
+	gloom.glow(ci)
+	if part == KEPT and _surge < FAR:
+		_comet(ci, _surge, CEILING + 12.0, CutCable.CYAN, 1.0)
 	if _ghost > 0.0:                             # 끊긴 케이블 속에 숨어 있던 빛. 말이 끝나면 시설 쪽으로 물러난다
 		var gone: float = maxf(0.0, 0.5 - _ghost) * 2600.0
 		_comet(ci, RELAY.x + 210.0 + gone, CEILING, CutCable.VIOLET, minf(1.0, (3.9 - _ghost) * 3.0) * (0.62 + 0.38 * sin(clock() * 17.0) * sin(clock() * 5.3)))

@@ -66,8 +66,8 @@ func zones() -> Dictionary:
 		"back": {"scale": 1.3, "spp": 64, "far": 9000.0, "together": 0.004, "fog_lights": 0},      # 외벽 뒤의 안마당. 높이 뛰어야 보이는 땅이라, 보통 높이에서 벽 너머로 겹쳐 보이는 벽등의 안개를 담지 않는다
 		"mid": {"scale": 1.9, "spp": 64},
 		"near": {"scale": 1.9, "spp": 64},
-		"low": {"scale": 1.4, "spp": 64, "lights": G.SKY | G.LOW | G.PIPE, "fog_lights": 0},
-		"bed": {"scale": 0.95, "spp": 64, "lights": G.SKY | G.LOW | G.PIPE, "fog_lights": 0, "near": 340.0},
+		"low": {"scale": 1.4, "spp": 64, "lights": G.SKY | G.LOW | G.PIPE, "fog_lights": 0, "near": 140.0},      # 물가의 갈대가 z 76 에 섰다가 앞 끝을 내는 셈(Sill.gd)으로 z 102 까지 밀려난다
+		"bed": {"scale": 0.95, "spp": 64, "lights": G.SKY | G.LOW | G.PIPE, "fog_lights": 0, "near": 380.0},
 	}.merged(Night.zones())
 	out["far"]["scale"] = 3.1
 	return out

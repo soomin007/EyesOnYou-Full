@@ -24,6 +24,7 @@ var charging: bool = false
 var charge_t: float = 0.0
 var _summons: Array = []           # 살아 있는 증원 참조(상한 판정용)
 var _beacon: CallerBeacon = null
+var _voice: int = 0                # 부르는 소리의 번호
 
 func _init() -> void:
 	id = "caller"
@@ -82,7 +83,12 @@ func _tick_cycle(delta: float) -> void:
 		if cycle_t <= 0.0 and _live_summons() < LIVE_CAP:
 			charging = true
 			charge_t = CHARGE_TIME
-			SfxPlayer.play_at("enemy_sniper_charge", e.global_position, 0.0, 1.0, "enemy_call")
+			_voice = SfxPlayer.play_at("enemy_sniper_charge", e.global_position, 0.0, 1.0, "enemy_call")
+
+# 부르는 도중에 쓰러지면 무전도 거기서 끊긴다. 이어지면 증원이 오는 줄 안다.
+func on_exit_tree() -> void:
+	if charging:
+		SfxPlayer.hush(_voice)
 
 func _request_summon() -> void:
 	var sn := e.get_tree().get_first_node_in_group("stage")

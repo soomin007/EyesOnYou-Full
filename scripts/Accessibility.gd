@@ -34,6 +34,8 @@ const CAPTION_MAP: Dictionary = {
 	"enemy_patrol_fire": "적이 쏨",
 	"turret_fire": "포탑이 쏨",
 	"enemy_sniper_charge": "저격수가 겨눔",
+	"sniper_quick": "저격수가 겨눔",
+	"sniper_nest": "저격수가 겨눔",
 	"enemy_sniper_fire": "저격수가 쏨",
 	"enemy_call": "적이 증원을 부름",
 	"guards_in": "적이 더 나타남",

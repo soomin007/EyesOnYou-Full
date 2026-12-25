@@ -16,7 +16,8 @@ const PLUCK: Array[float] = [1.782, 1.498, 1.335, 1.059, 1.0, 0.891, 0.749, 0.66
 const RULE: Color = Color(0.42, 0.47, 0.55)
 const HALF: float = 240.0                # 줄의 반 너비
 const APART: float = 42.0                # 글자 가운데에서 줄까지
-const EYE: Vector2 = Vector2(8.0, 18.0)  # 눈의 반너비와 반높이
+const EYE: Vector2 = Vector2(8.1, 12.7)  # 눈의 반너비와 반높이. 보스의 눈(BareHood.EYES)과 같다
+const PAIR: float = 18.4                 # 가운데에서 눈까지
 
 var _black: ColorRect = null
 var _letters: Array[Label] = []
@@ -24,6 +25,7 @@ var _t: float = -1.0                     # 글자가 지워지기 시작한 뒤�
 var _rung: int = 0                       # 지금까지 지운 글자의 수
 var _wide: float = 0.0                   # 줄이 벌어진 정도(0~1)
 var _art: Node2D = null
+var _halo: Node2D = null                 # 둘레에 번지는 빛. 줄의 뒤에 그린다
 var _mid: Vector2 = Vector2.ZERO
 var _stage: FinalStage = null
 
@@ -42,6 +44,8 @@ func play(s: FinalStage) -> bool:
 	_art = Node2D.new()
 	add_child(_art)
 	_art.draw.connect(_draw_rules)
+	_halo = Fx.canvas(_art, _draw_halo)
+	_halo.show_behind_parent = true
 	_set_type(s)
 	if not await s.rest(0.9 + HOLD):
 		return false
@@ -50,6 +54,7 @@ func play(s: FinalStage) -> bool:
 	if not await s.rest(_wiped()):
 		return false
 	covered.emit()
+	SfxPlayer.play("eyes_stand")             # 두 줄이 다 일어서는 때에 두 음이 만난다
 	if not await s.rest(STAND + 0.30):
 		return false
 	_black.create_tween().tween_property(_black, "color:a", 0.0, RISE)
@@ -93,6 +98,7 @@ func _set_type(s: FinalStage) -> void:
 
 func _process(delta: float) -> void:
 	_art.queue_redraw()
+	_halo.queue_redraw()
 	if _t < 0.0:
 		return
 	while _rung < _letters.size() and _t + delta >= STEP * float(_rung):
@@ -107,27 +113,46 @@ func _process(delta: float) -> void:
 # 두 줄. 왼쪽 눈이 될 것은 위의 줄이고 오른쪽 눈이 될 것은 아래의 줄이다. 줄은 납작한 눈이고 눈은 일어선 줄이라, 같은 모양을 늘이고 돌릴 뿐이다.
 func _draw_rules() -> void:
 	for i in 2:
-		var side: float = -1.0 if i == 0 else 1.0
-		var u: float = clampf((_t - _wiped() + 0.10 - 0.07 * float(i)) / STAND, 0.0, 1.0)
-		var near: float = smoothstep(0.0, 0.62, u)      # 먼저 짧아지며 가운데로 모이고, 그다음에 일어선다. 함께 하면 두 줄이 가위처럼 엇갈린다
-		var stand: float = smoothstep(0.42, 1.0, u)
-		var ink: float = clampf(_t / 0.5, 0.0, 1.0)
-		var at: Vector2 = Vector2(_mid.x, _mid.y + APART * side).lerp(_mid + Vector2(18.0 * side, 4.0), near)
-		var up: float = smoothstep(0.0, 1.0, clampf((_t - _wiped() - STAND - 0.30) / RISE, 0.0, 1.0))
-		if up > 0.0 and is_instance_valid(_stage.bare):
-			at = at.lerp(_stage.bare.eyes()[i], up)
-		var long: float = lerpf(HALF * _wide, EYE.y, near)
-		var thick: float = lerpf(0.55, EYE.x, stand)
-		var col: Color = RULE.lerp(Color(0.94, 0.84, 1.0), ink)
-		if ink > 0.0:                         # 둘레의 보랏빛
-			for k in 5:
-				var more: float = (2.0 + 4.0 * float(k)) * (0.35 + 0.65 * near)
-				_lens(at, long + more, thick + more, stand, Color(FinalWork.VIOLET, 0.13 * ink))
-		_lens(at, long, thick, stand, col)
+		var e: Array = _rule(i)
+		var ink: float = e[4]
+		var stand: float = e[3]
+		var full: Color = RULE.lerp(FinalWork.VIOLET, ink)
+		_lens(e[0], e[1], e[2], stand, full.lerp(Color(0.94, 0.84, 1.0), ink * (1.0 - stand)))
+		if stand > 0.0:                       # 일어선 줄은 보스의 눈처럼 가장자리가 보랏빛이고 속이 희다
+			for k in 4:
+				var thin: float = 1.0 + 1.1 * float(k)
+				_lens(e[0], float(e[1]) - thin, float(e[2]) - thin, stand, Color(0.98, 0.86, 1.0, 0.46 * stand * ink))
+
+# 둘레의 보랏빛. 눈이 되었을 때 보스의 눈이 제 둘레에 내는 빛과 같은 넓이로 번진다
+func _draw_halo(ci: Node2D) -> void:
+	for i in 2:
+		var e: Array = _rule(i)
+		if float(e[4]) <= 0.0:
+			continue
+		var out_: float = lerpf(9.0, 17.0, float(e[3]))
+		ci.draw_set_transform(e[0], float(e[3]) * PI * 0.5)
+		Fx.shape(ci, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(float(e[1]) + out_, float(e[2]) + out_) * 1.25, Color(FinalWork.VIOLET, 0.85 * float(e[4])))
+	ci.draw_set_transform(Vector2.ZERO)
+
+# 줄 하나의 지금. [자리, 반길이, 반두께, 일어선 정도, 물든 정도]
+func _rule(i: int) -> Array:
+	var side: float = -1.0 if i == 0 else 1.0
+	var u: float = clampf((_t - _wiped() + 0.10 - 0.07 * float(i)) / STAND, 0.0, 1.0)
+	var near: float = smoothstep(0.0, 0.62, u)      # 먼저 짧아지며 가운데로 모이고, 그다음에 일어선다. 함께 하면 두 줄이 가위처럼 엇갈린다
+	var stand: float = smoothstep(0.42, 1.0, u)
+	var ink: float = clampf(_t / 0.5, 0.0, 1.0)
+	var at: Vector2 = Vector2(_mid.x, _mid.y + APART * side).lerp(_mid + Vector2(PAIR * side, 4.0), near)
+	var up: float = smoothstep(0.0, 1.0, clampf((_t - _wiped() - STAND - 0.30) / RISE, 0.0, 1.0))
+	if up > 0.0 and is_instance_valid(_stage.bare):
+		# 이 화면은 카메라를 따라가지 않는다. 폰에서는 방이 위로 밀려 그려지므로 화면에 보이는 자리로 바꾸어 견준다
+		at = at.lerp(_stage.get_viewport().get_canvas_transform() * _stage.bare.eyes()[i], up)
+	var long: float = lerpf(HALF * _wide, EYE.y, near)
+	var thick: float = lerpf(0.55, EYE.x, stand)
+	return [at, long, thick, stand, ink]
 
 # stand 가 0 이면 두께가 고른 줄이고 1 이면 선 눈이다.
 func _lens(at: Vector2, long: float, thick: float, stand: float, col: Color) -> void:
-	if long < 1.0:
+	if long < 1.0 or thick <= 0.2:
 		return
 	var pts := PackedVector2Array()
 	var full: float = lerpf(0.12, 1.0, stand)
@@ -135,3 +160,6 @@ func _lens(at: Vector2, long: float, thick: float, stand: float, col: Color) -> 
 		var a: float = TAU * (float(i) + 0.5) / 28.0
 		pts.append(at + Vector2(cos(a) * long, signf(sin(a)) * pow(absf(sin(a)), full) * thick).rotated(stand * PI * 0.5))
 	_art.draw_colored_polygon(pts, col)
+	if stand > 0.0:                           # 눈의 가장자리에 지는 계단을 고른다. 누운 줄은 진짜 클리어 화면의 선과 같아야 하므로 그대로 둔다
+		pts.append(pts[0])
+		_art.draw_polyline(pts, col, 1.0, true)

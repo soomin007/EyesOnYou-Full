@@ -97,7 +97,7 @@ func zones() -> Dictionary:
 	return {
 		"far": {"scale": 1.2, "spp": 96, "lens": 2.0, "focus": -400.0},
 		"mid": {"scale": 1.25, "spp": 96, "lens": 1.0, "focus": -160.0},
-		"near": {"scale": 1.32, "spp": 80},
+		"near": {"scale": 1.32, "spp": 80, "near": 140.0},      # 굽은 천장과 뼈대가 z 130 까지 나온다. 첫 광선이 그보다 앞에서 떠나야 천장과 만나는 줄에 틈이 서지 않는다
 		"train": {"scale": 1.5, "spp": 128, "lights": G.TRAIN, "fog": 0.0},
 		"roof": {"scale": 0.26, "spp": 64, "near": 940.0},
 		"hither": {"scale": 0.5, "spp": 64, "near": 600.0, "lens": 3.0, "focus": 0.0},

@@ -1,10 +1,11 @@
 """자동 검증을 한 번에, 동시에 돌린다. 끝에 한 줄씩 요약만 찍는다.
 
-    python tools/qa.py                          린트 3종 + 전부 불러오기 + 부팅 + 불변식 + 포탑 + 점프 + 적 규칙 + 첫 몇 분 + 규칙 12항목
+    python tools/qa.py                          린트 3종 + 전부 불러오기 + 부팅 + 불변식 + 포탑 + 점프 + 적 규칙 + 첫 몇 분 + 결말까지 한 판 + 규칙
     python tools/qa.py --only rule,boot         일부만
     python tools/qa.py --shots <기준 폴더>      전 맵과 UI 를 다시 찍어 기준과 픽셀 비교(리팩토링 = 다름 0)
     python tools/qa.py --trace <기준 폴더>      봇 플레이 궤적을 다시 떠서 기준과 비교(동작 보존 = 다름 0)
     python tools/qa.py --bosses                 보스 감사 2종까지(SentinelAudit, RivalAudit)
+    python tools/qa.py --all                    위의 것에 더해, 어두운 방의 길과 시험판을 끝까지 해 보는 검사까지. 웹에 올리기 전에 돌린다
     python tools/qa.py --only bosses            보스 감사만. 회피 봇의 판을 출발을 달리해 여덟 번씩 동시에 돌리고 모아서 판정한다
                                                 (--only rival, --only sentinel 이면 한쪽만)
     python tools/qa.py --logs <폴더>            Godot 이 찍은 글을 검사마다 파일로 남긴다(통과한 검사의 측정값까지 볼 때)
@@ -28,6 +29,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import campaign
 from hidden_desktop import ROOT, isolated_env, run_headless
 
 # 규칙의 이름은 RuleSmoke.gd 의 CASES 한 곳에만 적는다. 두 곳에 적어 두니 새로 만든 규칙이 여기서 빠졌다(12-24)
@@ -38,6 +40,8 @@ BROKEN = ("SCRIPT ERROR", "SHADER ERROR", "shader_compiler.cpp")      # 한 줄�
 # 보스 감사: 보스, 빌드, 한 번만 돌리는 항목, 여러 판을 모으는 항목
 BOSSES = [("sentinel", "standard", "A,C,D,E", "B"), ("sentinel", "base", "A", "B"),
           ("rival", "standard", "A,I", "B,C,D,E,F"), ("rival", "base", "A", "B,C,D,E,F")]
+# 봇이 방 하나나 싸움 하나를 끝까지 해 보는 검사. 저마다 여러 판을 동시에 띄우므로 하나씩 차례로 돌린다.
+PLAYS = ["night_play", "drill_play", "decoy_play", "cut_play", "final_play"]
 BOSS_STARTS = int(os.environ.get("AUDIT_STARTS")
                   or re.search(r"const STARTS: int = (\d+)", (ROOT / "tools/AuditRuns.gd").read_text(encoding="utf-8"))[1])
 
@@ -75,10 +79,11 @@ def py_job(name: str, cmd: list[str]) -> tuple[str, bool, str, float]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--only", default="", help="lint,load,boot,inv,trap,jump,enemy,first,mash,rule,bosses,rival,sentinel")
+    ap.add_argument("--only", default="", help="lint,load,boot,inv,trap,jump,enemy,first,camp,mash,rule,play,bosses,rival,sentinel")
     ap.add_argument("--shots", default="")
     ap.add_argument("--trace", default="")
     ap.add_argument("--bosses", action="store_true")
+    ap.add_argument("--all", action="store_true")
     ap.add_argument("--logs", default="")
     ap.add_argument("--jobs", type=int, default=10)
     args = ap.parse_args()
@@ -146,6 +151,10 @@ def main() -> int:
                 for hand, path in (("wasd", "plain"), ("wasd", "single"), ("touch", "plain"), ("touch", "fall")):
                     fs.append(ex.submit(godot_job, f"first:{hand}_{path}", "tools/first_minutes.tscn",
                                         {"FIRST_WHO": "rusher", "FIRST_HAND": hand, "FIRST_PATH": path}, tmp, 120))
+            if want("camp"):
+                # 타이틀에서 결말을 지나 다시 타이틀까지. 결말 아홉 가지와 스토리 모드, 갈림길에 나오는 모든 맵을 지나간다.
+                for c in campaign.CASES:
+                    fs.append(ex.submit(godot_job, f"camp:{c}", "tools/campaign_smoke.tscn", campaign.env_of(c, 120), tmp, 120))
             if want("mash"):
                 # 아무 키나 마구 누르며 돌아다니는 사람. 셋째는 폰처럼 손가락으로 누른다.
                 for seed, touch in (("1", ""), ("2", ""), ("3", "1")):
@@ -154,10 +163,12 @@ def main() -> int:
             if want("rule"):
                 for r in RULES:
                     fs.append(ex.submit(godot_job, f"rule:{r}", "tools/rule_smoke.tscn", {"SMOKE_ONLY": r}, tmp, 120))
-            gs += [ex2.submit(boss, *b) for b in BOSSES if args.bosses or {"bosses", b[0]} & only]
+            gs += [ex2.submit(boss, *b) for b in BOSSES if args.bosses or args.all or {"bosses", b[0]} & only]
             res = [f.result() for f in fs]
             for g in gs:
                 res += g.result()
+        if args.all or "play" in only:
+            res += [py_job(p, [f"tools/{p}.py", "check"]) for p in PLAYS]
     bad = [r for r in res if not r[1]]
     for name, ok, detail, sec in res:
         print(f"[qa] {'PASS' if ok else 'FAIL'} {name} {sec:.0f}s" + (f"\n      {detail}" if detail else ""))

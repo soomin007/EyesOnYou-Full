@@ -142,6 +142,8 @@ var _players: Array[AudioStreamPlayer] = []
 var _next_idx: int = 0
 var _players2d: Array[AudioStreamPlayer2D] = []
 var _next_idx2d: int = 0
+var _slips: PackedInt64Array = []        # 재생기마다 지금 쥐고 있는 소리의 번호(play_at 이 돌려준 것)
+var _slip: int = 0
 # id → Array[AudioStream]. 길이 0이면 미등록(아직 파일 없음) · play() 호출 시 무시.
 var _streams: Dictionary = {}
 
@@ -161,6 +163,7 @@ func _ready() -> void:
 		p2.attenuation = SFX_2D_ATTENUATION
 		add_child(p2)
 		_players2d.append(p2)
+	_slips.resize(POOL2D_SIZE)
 	for id in KNOWN_SFX:
 		_register_sfx(id)
 	if not _old_asked():
@@ -179,6 +182,18 @@ func _old_asked() -> bool:
 func bring(pack: String) -> void:
 	if _day != null:
 		_day.call("bring", pack)
+
+# 끊이지 않고 되풀이되는 소리(DayCues.LOOP). [소리, 더하는 dB] 이고, 예전 소리로 듣거나 묶음을 아직 받지 못했으면 빈 배열이다.
+# 틀고 멎게 하고 크기를 바꾸는 일은 부르는 쪽이 제 재생기로 한다(scripts/cut/CutSound.gd).
+func loop(id: String) -> Array:
+	return _day.call("loop", id) if _day != null else []
+
+# 예전 소리 한 벌에서 하나를 고른다. 여기서 게임의 주사위를 한 번 굴린다. 예전에 소리가 없던 자리(like 가 빈 이름)에서는 굴리지 않는다.
+func _old_take(like: String, own_dice: bool) -> AudioStream:
+	var variants: Array = _streams.get(like, [])
+	if variants.is_empty():
+		return null
+	return variants[(_dice.randi() if own_dice else randi()) % variants.size()]
 
 # [틀 소리, 더하는 dB, 곱하는 높이]. 갈아 끼울 것이 없으면 예전 소리(old)를 그대로 튼다.
 func _dressed(id: String, cue: String, old: Array) -> Array:
@@ -217,47 +232,44 @@ func _try_load_with_ext(name: String) -> AudioStream:
 # cue: 다른 소리를 빌려 쓰는 자리에서 소리 자막이 알아볼 이름(Accessibility.CAPTION_MAP). 열차 예고가 "저격 조준"으로 뜨던 것을 막는다.
 func play(id: String, volume_offset_db: float = 0.0, pitch: float = 1.0, cue: String = "") -> void:
 	var like: Array = DayCues.STAND.get(id, [id, 0.0, 1.0])      # 예전 소리 한 벌에는 없는 소리는 비슷한 예전 소리로 대신한다
-	if not _streams.has(like[0]):
-		return
-	var variants: Array = _streams[like[0]]
-	if variants.is_empty():
-		return
-	var stream: AudioStream = variants[(_dice.randi() if id in BY_PICTURE or cue in BY_PICTURE else randi()) % variants.size()]
-	if stream == null:
+	var stream: AudioStream = _old_take(str(like[0]), id in BY_PICTURE or cue in BY_PICTURE)
+	if stream == null and str(like[0]) != "":
 		return
 	if tap.is_valid() and tap.call(id, Vector2.INF, cue):
 		sfx_played.emit(id if cue == "" else cue)
 		return
-	var player: AudioStreamPlayer = _players[_next_idx]
-	_next_idx = (_next_idx + 1) % _players.size()
 	var one: Array = _dressed(id, cue, [stream, like[1], like[2]])
-	player.stream = one[0]
-	var preset_offset: float = float(VOLUME_OFFSETS.get(like[0], 0.0))
-	player.volume_db = _target_db() + preset_offset + volume_offset_db + float(one[1])
-	# 같은 소스 재활용 시 변형용(<1 = 낮고 느리게 · 2026-08-21 사용자 "낙석이 내 폭탄 소리").
-	# 풀 재사용이라 매 재생 무조건 대입(이전 재생의 피치가 남지 않게).
-	player.pitch_scale = pitch * float(one[2])
-	player.play()
+	if one[0] != null:                       # 대신할 예전 소리가 없는 자리는 새 묶음을 받을 때까지 조용하다. 자막은 뜬다
+		var player: AudioStreamPlayer = _players[_next_idx]
+		_next_idx = (_next_idx + 1) % _players.size()
+		player.stream = one[0]
+		var preset_offset: float = float(VOLUME_OFFSETS.get(like[0], 0.0))
+		player.volume_db = _target_db() + preset_offset + volume_offset_db + float(one[1])
+		# 같은 소스 재활용 시 변형용(<1 = 낮고 느리게. 2026-08-21 사용자 "낙석이 내 폭탄 소리").
+		# 풀 재사용이라 매 재생 무조건 대입(이전 재생의 피치가 남지 않게).
+		player.pitch_scale = pitch * float(one[2])
+		player.play()
 	emit_signal("sfx_played", id if cue == "" else cue)
 
 # 위치 기반 재생. world_pos에 음원을 두고 Player.AudioListener2D 기준 거리 감쇠 + 좌우 팬.
 # 그 외 규약은 play()와 동일 · 미등록 id no-op, 볼륨 0이어도 자막 위해 play + emit.
-func play_at(id: String, world_pos: Vector2, volume_offset_db: float = 0.0, pitch: float = 1.0, cue: String = "") -> void:
+# 낸 소리의 번호를 돌려준다. 그 번호로 hush 를 부르면 그 소리만 멎는다. 내지 않았거나 어두운 방이 가져간 소리는 0이다.
+func play_at(id: String, world_pos: Vector2, volume_offset_db: float = 0.0, pitch: float = 1.0, cue: String = "") -> int:
 	var like: Array = DayCues.STAND.get(id, [id, 0.0, 1.0])
-	if not _streams.has(like[0]):
-		return
-	var variants: Array = _streams[like[0]]
-	if variants.is_empty():
-		return
-	var stream: AudioStream = variants[(_dice.randi() if id in BY_PICTURE else randi()) % variants.size()]
-	if stream == null:
-		return
+	var stream: AudioStream = _old_take(str(like[0]), id in BY_PICTURE)
+	if stream == null and str(like[0]) != "":
+		return 0
 	if tap.is_valid() and tap.call(id, world_pos, cue):
 		sfx_played.emit(id if cue == "" else cue)
-		return
-	var player: AudioStreamPlayer2D = _players2d[_next_idx2d]
-	_next_idx2d = (_next_idx2d + 1) % _players2d.size()
+		return 0
 	var one: Array = _dressed(id, cue, [stream, like[1], like[2]])
+	if one[0] == null:
+		sfx_played.emit(id if cue == "" else cue)
+		return 0
+	var player: AudioStreamPlayer2D = _players2d[_next_idx2d]
+	_slip += 1
+	_slips[_next_idx2d] = _slip
+	_next_idx2d = (_next_idx2d + 1) % _players2d.size()
 	player.stream = one[0]
 	player.global_position = world_pos
 	var preset_offset: float = float(VOLUME_OFFSETS.get(like[0], 0.0))
@@ -265,6 +277,14 @@ func play_at(id: String, world_pos: Vector2, volume_offset_db: float = 0.0, pitc
 	player.pitch_scale = pitch * float(one[2])   # 풀 재사용 · 매 재생 무조건 대입
 	player.play()
 	emit_signal("sfx_played", id if cue == "" else cue)
+	return _slip
+
+# play_at 이 돌려준 번호의 소리를 멎게 한다. 겨누기나 호출처럼 도중에 깨질 수 있는 예고는 깨지는 순간 소리도 멎어야 한다. 남아 있으면 아직 오는 줄 안다.
+# 그사이에 재생기를 다른 소리가 가져갔으면 아무 일도 없다.
+func hush(slip: int) -> void:
+	var i: int = _slips.find(slip) if slip > 0 else -1
+	if i >= 0:
+		_players2d[i].stop()
 
 func _target_db() -> float:
 	var v: float = clampf(GameState.sfx_volume, 0.0, 1.0)

@@ -60,6 +60,7 @@ func setup(s: CutLine, parked: float = INF, how: int = S.WAIT) -> void:
 	_art = TrainArt.make(CARS, HALF)
 	if _art != null:
 		add_child(_art)
+		_art.hook("train_step", STAIR.x)
 		_art.visible = st >= S.WAIT
 	_light = Fx.canvas(self, _draw_light, 1)
 	s.host.child_entered_tree.connect(_on_child)
@@ -101,13 +102,14 @@ func call_ours(at: float) -> void:
 	_go(S.COME)
 	_jump()
 	_face(1.0)
-	SfxPlayer.play("train_pass")
+	SfxPlayer.play("train_call")         # VEIL 은 열차가 온다고 경적으로 알린다. 옛 VEIL 의 열차에는 경적이 없다
 
 # 옛 VEIL 이 달리는 열차를 도로 붙잡아 at 에 세운다.
 func grab(at: float) -> void:
 	ours = false
 	stop_x = at
 	_go(S.GRAB)
+	SfxPlayer.play("train_grab")
 
 # VEIL 이 되찾는다.
 func win_back() -> void:
@@ -161,6 +163,7 @@ func _physics_process(delta: float) -> void:
 			if absf(stop_x - x) < 1.5 or _stuck > 0.4:
 				v = 0.0
 				_go(S.WAIT)
+				SfxPlayer.play("train_stop")
 				stage.on_stopped()
 		S.WAIT:
 			_on_t = _on_t + delta if aboard else 0.0
@@ -182,6 +185,7 @@ func _physics_process(delta: float) -> void:
 			_drive_to(stop_x, RIDE_V, PUSH, delta, LAST)
 			if x >= stop_x:
 				_go(S.DONE)
+				SfxPlayer.play("train_stop")
 				stage.on_arrived()
 	body.step = Vector2(x - was, 0.0)
 	body.hold(0 if st <= S.RUSH or (st == S.COME and v > 700.0) else 2 if aboard or absf(v) < 60.0 else 1)
@@ -233,6 +237,8 @@ func _strike_foes(was: float) -> void:
 			continue
 		if st == S.RUSH and e.global_position.x > CutLine.PORTAL and not e.on_screen():
 			continue                         # 선로의 문 너머, 화면 밖에 선 경비는 VEIL 이 부른 열차의 몫으로 남겨 둔다
+		if _hit.is_empty():                  # 한 번 지나가는 동안 여럿을 쳐도 부딪히는 소리는 처음 한 번만 낸다
+			SfxPlayer.play_at("train_slam", e.global_position)
 		_hit[id] = true
 		var rig: ActorRig = e.visual as ActorRig
 		if _art != null and rig != null:
@@ -247,6 +253,7 @@ func _strike_agent(was: float) -> void:
 	var p: Player = stage.agent()
 	if _hit.has(0) or p.clear_protect or not _in_way(p.global_position, was):
 		return
+	SfxPlayer.play_at("train_slam", p.global_position)
 	_hit[0] = true
 	p.apply_knockback(Vector2(signf(v) * TrainHazard.KNOCKBACK_X, TrainHazard.KNOCKBACK_Y), 0.28)
 	p.take_hit(2)
@@ -304,6 +311,8 @@ func _process(delta: float) -> void:
 	_light.queue_redraw()
 	if _art == null:
 		queue_redraw()
+	else:
+		_art.clear = maxf(0.0, CutLine.DOCK - front()) if v >= 0.0 else INF      # 전조등의 빛은 하역 승강장의 옆면에서 끊긴다
 
 # ─── 그림 ───
 

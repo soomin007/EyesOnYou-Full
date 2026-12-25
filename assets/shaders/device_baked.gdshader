@@ -39,6 +39,8 @@ uniform vec3 back_light = vec3(0.0);                          // 뒤 위에서 �
 uniform float struck = 0.0;                                   // 맞은 순간(0~1)
 uniform float glare = 1.0;                                    // 폭발과 총구의 빛을 받는 정도. 제 몸에서 늘 불꽃이 튀는 보스는 줄여야 하얗게 날아가지 않는다
 uniform float ember = 1.0;                                    // 빛나는 자리의 바탕을 어둡게 구운 판에서 켜진 빛에 되돌려 곱하는 값(BakedDevice.DIM)
+uniform vec4 pose = vec4(0.0);                                // 입체를 통째로 돌리는 사원수(xyz)와 깊이에 더하는 값. 마디가 앞뒤로 기우는 팔(CraneArm)만 쓴다. 메시를 매 프레임 다시 짓지 않아도 된다
+uniform vec3 live = vec3(1.0);                                // 입체에 박힌 제 등에 곱하는 색. 검정이면 꺼진다
 uniform vec4 line_col = vec4(0.0);                            // VEIL 이 긋는 윤곽의 색
 uniform vec4 line_how = vec4(1.0, 0.0, 1.5, 1.2);             // 위에서부터 그어 내려온 만큼, 신호가 무너진 정도, 굵기(px), 화면 1px 에 든 그림의 점 수
 uniform vec2 line_span = vec2(0.0, 1.0);                      // 윤곽을 긋기 시작하는 높이와 끝나는 높이(월드 y)
@@ -58,6 +60,11 @@ varying vec4 v_own;
 varying vec4 v_mod;
 varying float v_kind;
 varying vec2 v_more;                                          // 빛무리의 숨쉬기와 잘리는 높이
+
+vec3 posed(vec3 v) {
+	vec4 q = vec4(pose.xyz, sqrt(max(0.0, 1.0 - dot(pose.xyz, pose.xyz))));
+	return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
+}
 
 void vertex() {
 	v_uv = UV;
@@ -85,12 +92,20 @@ void vertex() {
 		vec4 q = vec4(CUSTOM0.xyz, sqrt(max(0.0, 1.0 - dot(CUSTOM0.xyz, CUSTOM0.xyz))));
 		vec3 tx = vec3(1.0 - 2.0 * (q.y * q.y + q.z * q.z), 2.0 * (q.x * q.y + q.w * q.z), 2.0 * (q.x * q.z - q.w * q.y));
 		vec3 ty = vec3(2.0 * (q.x * q.y - q.w * q.z), 1.0 - 2.0 * (q.x * q.x + q.z * q.z), 2.0 * (q.y * q.z + q.w * q.x));
+		float z = CUSTOM0.w - 100.0;
+		if (pose != vec4(0.0)) {
+			vec3 at = posed(vec3(VERTEX, z));
+			tx = posed(tx);
+			ty = posed(ty);
+			z = at.z + pose.w;
+			v_w = (MODEL_MATRIX * vec4(at.xy, 0.0, 1.0)).xy;
+		}
+		v_own.rgb *= live;
 		vec2 mx = normalize((MODEL_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xy);
 		vec2 my = normalize((MODEL_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xy);
 		tx.xy = mx * tx.x + my * tx.y;
 		ty.xy = mx * ty.x + my * ty.y;
 		vec3 tn = cross(tx, ty) * sign(mx.x * my.y - mx.y * my.x);
-		float z = CUSTOM0.w - 100.0;
 		vec2 eye = (inverse(SCREEN_MATRIX * CANVAS_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xy - vec2(0.0, EYE_UP + view_lift);
 		if (dot(tn, vec3(eye - v_w, EYE_D - z)) > 0.0) {
 			v_w += (v_w - eye) * (z / (EYE_D - z));

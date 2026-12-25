@@ -50,11 +50,13 @@ var line: Vector3 = Vector3.ZERO         # 실로 칠 줄. 왼쪽 끝, 오른쪽
 var run: int = 1                         # 쓸 때 가로지르는 쪽
 var leads: bool = false                  # 두 손이 함께 실을 걸 때 줄을 맡은 쪽
 var burnt: bool = false
+var rang: bool = false                   # 케이블을 당기는 소리를 이미 냈는가
 var _from: Vector2 = Vector2.ZERO
 var _deep_from: float = 0.0
 var _struck: bool = false
 var _box: CollisionShape2D = null
 var _vel: Vector2 = Vector2.ZERO
+var arm: CraneArm = null                 # 그림. 정비 팔이 집게의 자리를 따라온다. 그림이 오지 않았으면 네모로 그린다
 
 static func of(s: FinalStage, b: FinalBoss, which: int) -> FinalHand:
 	var h := FinalHand.new()
@@ -104,18 +106,19 @@ func _to(next: int) -> void:
 func slam(plant: float) -> void:
 	stay = plant
 	_to(Act.CHASE)
-	SfxPlayer.play_at("boss_sweep", global_position, -10.0, 1.5, "boss_windup")
+	SfxPlayer.play_at("arm_run", global_position, 0.0, 1.0, "boss_windup")      # 팔이 멎는 0.6초(CHASE_T)에 이 소리도 멎고 걸쇠가 물린다
 
 # 바닥을 쓴다. going 은 가로지르는 쪽이다. 요원에게서 먼 끝에서 시작해야 보고 뛸 틈이 있다.
 func sweep(going: int) -> void:
 	run = going
 	_to(Act.WIND)
-	SfxPlayer.play_at("boss_sweep", global_position, -4.0, 0.8, "boss_windup")
+	SfxPlayer.play_at("arm_run", global_position, 3.0, 0.88, "boss_windup")     # 방의 끝까지 0.7초(WIND_T) 동안 달린다
 
 func span(to: Vector3, first: bool) -> void:
 	line = to
 	leads = first
 	burnt = false
+	rang = false
 	_to(Act.SPAN)
 
 func tug(w: FinalWork, hits: int) -> void:
@@ -259,9 +262,9 @@ func _plunge() -> void:
 		return
 	visible = false
 	var at: Vector2 = Depth.seen(palm(), back, Vector2(640.0, 170.0))
-	Fx.shards(stage.host, at, Color(0.90, 0.90, 0.94), 1.9, 24.0)
+	Fx.shards(stage.host, at, Color(0.90, 0.90, 0.94) if arm == null else Color(0.36, 0.38, 0.41), 1.9, 24.0)
 	Fx.land_dust(stage.host, Vector2(at.x, FinalStage.FLOOR), 1.0)
-	SfxPlayer.play_at("hand_break", at, -2.0, 0.9)
+	SfxPlayer.play_at("hand_break", at, -6.0, 0.9)      # 바로 뒤에 배선 고리가 끊긴다. 크면 그 소리를 덮는다
 	stage.quake(8.0, 0.25)
 
 func _fly(to: Vector2, k: float, delta: float) -> void:
@@ -342,7 +345,7 @@ func _wind() -> void:
 		global_position.x = x - 26.0 * float(run) * sin((u - 0.62) / 0.38 * PI * 0.5)
 	if u >= 1.0:
 		_to(Act.SWEEP)
-		SfxPlayer.play_at("boss_sweep", global_position, 1.0, 1.15, "boss_dash")
+		SfxPlayer.play_at("arm_sweep", global_position, 0.0, 1.0, "boss_dash")
 
 func _run_over(delta: float) -> void:
 	_open(true, false)
@@ -369,7 +372,8 @@ func _string() -> void:
 		return
 	_open(true, false)
 	var u: float = t - SETTLE_T
-	if leads and u < get_physics_process_delta_time():
+	if leads and not rang:
+		rang = true
 		SfxPlayer.play("thread_line", 0.0, 1.0, "boss_windup")
 	if u >= DIM_T and not burnt:
 		burnt = true
@@ -386,10 +390,18 @@ func _string() -> void:
 
 # ─── 네모로 그린 모습 ───
 
+func _ready() -> void:
+	if CraneArm.able():
+		arm = CraneArm.of(self)
+		stage.host.add_child(arm)
+
 func _process(_delta: float) -> void:
-	queue_redraw()
+	if arm == null:
+		queue_redraw()
 
 func _draw() -> void:
+	if arm != null:
+		return
 	var eye := Vector2(640.0, 170.0)
 	var k: float = 1.0 - Depth.pull(back)
 	draw_set_transform(Depth.seen(global_position, back, eye) - global_position, (0.5 * float(way) if broken else 0.0), Vector2(k, k))

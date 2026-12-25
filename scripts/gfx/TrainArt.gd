@@ -21,6 +21,7 @@ var track: Dictionary = {}
 var nose: float = 0.0                  # 원점에서 앞얼굴까지
 var tail: float = 0.0                  # 원점에서 맨 뒤까지(음수)
 var power: float = 1.0                 # 전조등의 세기. 앞얼굴에 무엇이 눌려 빛을 가리면 부르는 쪽이 낮춘다
+var clear: float = INF                 # 앞얼굴 앞에 비어 있는 거리. 단단한 것이 가로막으면 빛이 거기서 끊긴다. 부르는 쪽이 적는다
 var _cars: Array[Node2D] = []
 var _light: Node2D = null
 var _front: int = -1                   # 눈에 가장 가까운 량
@@ -52,6 +53,17 @@ static func make(names: Array[String], ahead: float) -> TrainArt:
 	t._light = Fx.canvas(t, t._draw_light)
 	t.visible = false
 	return t
+
+# 맨 뒤에 붙은 것(꼬리의 발판)을 량처럼 잇는다. 량들과 함께 앞뒤를 가려 그려야 하기 때문이다. 그늘과 판정이 재는 길이는 그대로다.
+func hook(id: String, long: float) -> void:
+	var it: Node2D = BakedRoom.live.loose(id) if BakedRoom.live != null else null
+	if it == null:
+		return
+	it.position.x = tail - long * 0.5
+	_cars.append(it)
+	add_child(it)
+	move_child(_light, -1)
+	_front = -1
 
 func _physics_process(_delta: float) -> void:
 	_was = _now if absf(global_position.x - _now) < 400.0 else global_position.x
@@ -148,12 +160,15 @@ func _draw_light(ci: Node2D) -> void:
 	var eye: Vector2 = Depth.eye(get_parent())
 	var facing: float = clampf((eye.x - x - nose * s) * s / 320.0, 0.0, 1.0)      # 앞얼굴이 눈 쪽을 보고 있는 정도
 	var c := Color(GLARE.r, GLARE.g, GLARE.b)
-	var floor_: Vector2 = _local(Vector2(x + (nose + 190.0) * s, global_position.y), -float(track["z"]), eye, x)
-	Fx.shape(ci, FxRecipes.K_GLOW, floor_, Vector2(300.0, 26.0), Color(c.r, c.g, c.b, 0.42 * power))
+	var far: float = minf(clear, 490.0)      # 바닥에 깔리는 빛은 앞얼굴의 110 뒤에서 490 앞까지, 등에서 나가는 빛은 40 뒤에서 340 앞까지다
+	var beam: float = minf(clear, 340.0)
+	facing *= clampf(0.55 + clear / 400.0, 0.55, 1.0)      # 승강장 앞에 멈춘 등은 앞면을 다 덮을 만큼 번지지 않는다
+	var floor_: Vector2 = _local(Vector2(x + (nose + (far - 110.0) * 0.5) * s, global_position.y), -float(track["z"]), eye, x)
+	Fx.shape(ci, FxRecipes.K_GLOW, floor_, Vector2((far + 110.0) * 0.5, 26.0), Color(c.r, c.g, c.b, 0.42 * power))
 	for e in track["lamps"]:
 		var at := Vector2(x + (nose + 2.0) * s, global_position.y - float(e[0]))
 		var lamp: Vector2 = _local(at, -float(e[1]), eye, x)
-		Fx.shape(ci, FxRecipes.K_GLOW, lamp + Vector2(150.0, 6.0), Vector2(190.0, 58.0), Color(c.r, c.g, c.b, 0.26 * power))
+		Fx.shape(ci, FxRecipes.K_GLOW, lamp + Vector2((beam - 40.0) * 0.5, 6.0), Vector2((beam + 40.0) * 0.5, 58.0 * minf(1.0, 0.4 + beam / 300.0)), Color(c.r, c.g, c.b, 0.26 * power))
 		if facing > 0.0:
 			Fx.shape(ci, FxRecipes.K_GLOW, lamp, Vector2(52.0, 52.0), Color(c.r, c.g, c.b, 0.55 * facing * power))
 			Fx.shape(ci, FxRecipes.K_CORE, lamp, Vector2(3.0 + 5.0 * facing, 8.0), Color(c.r, c.g, c.b, facing * power))

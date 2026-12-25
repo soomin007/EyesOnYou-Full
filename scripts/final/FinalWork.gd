@@ -164,7 +164,7 @@ func _physics_process(delta: float) -> void:
 				if not knot.cut.is_connected(_on_cut):
 					knot.cut.connect(_on_cut)
 					knot.jolted.connect(_on_jolt)
-				SfxPlayer.play_at("letter_pluck", knot.global_position, 4.0, 1.0)
+				SfxPlayer.play_at("letter_pluck", knot.global_position, 7.0, 1.0)
 			warn(clampf(t / lead, 0.0, 1.0), delta)
 			if t >= lead:
 				st = S.ACT

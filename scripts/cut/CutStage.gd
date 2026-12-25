@@ -55,6 +55,9 @@ func open_room() -> bool:
 	var m := CutMark.new()
 	m.stage = self
 	host.add_child(m)
+	for pack: String in ["day_line", "day_cut"]:
+		SfxPlayer.bring(pack)            # 이 시험판에서만 나는 소리
+	host.add_child(CutSound.of(self))
 	dawn()
 	return true
 
@@ -140,8 +143,7 @@ func on_cut(b: CutBox, line: CutCable) -> void:
 	Fx.electric_arc(host, at, at + Vector2(push * 46.0, -58.0), b.tint)
 	Fx.shockwave(host, at, 120.0, b.tint)
 	FxLight.flash(at, b.tint, 3.4, 460.0, 0.45, 70.0, 5.0)
-	SfxPlayer.play_at("lamp_break", at, 2.0, 0.85)
-	SfxPlayer.play_at("power_cut", at, 0.0, 1.4)
+	SfxPlayer.play_at("veil_cut" if b.tint == CutCable.CYAN else "line_cut", at)
 	quake(6.0, 0.22)
 	freeze(0.07, 0.45, 0.16)
 
@@ -155,7 +157,7 @@ func reach(at: Vector2) -> void:
 		var p: Player = agent()
 		return p.global_position + Vector2(-7.0 * float(p.facing), -41.0)
 	host.add_child(r)
-	SfxPlayer.play("ui_confirm", -4.0, 1.5)
+	SfxPlayer.play("veil_take")              # 빛이 뻗는 0.2초와 닿는 순간이 이 소리에 들어 있다. 어느 장치에서나 같다
 	await r.there
 	FxLight.flash(at, CutCable.CYAN, 2.6, 380.0, 0.5, 70.0, 5.0)
 	Fx.shockwave(host, at, 90.0, CutCable.CYAN)

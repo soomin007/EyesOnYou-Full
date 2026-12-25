@@ -4,10 +4,12 @@ extends Node
 # 재미나 난이도를 재는 도구가 아니다. 어디선가 게임이 멈추지 않는지, 화면이 빠짐없이 이어지는지만 본다.
 # 90초(게임 시간) 동안 아무것도 나아가지 않으면 막힌 것으로 보고, 그때 떠 있던 것을 적는다.
 #
-# 실행: python tools/campaign.py [--cases act3,destroy,...] [--lang en]
-# 환경: CAMP_CASE=<갈래>, CAMP_FROM=<시작할 스테이지, 0부터>, CAMP_UNTIL=<이 스테이지에 닿으면 끝. 비우면 결말까지>,
-#       CAMP_PICK=<갈림길에서 고를 길의 차례>, CAMP_WALL=<실제 시간 제한(초)>,
-#       CAMP_CASE=tour 와 CAMP_TOUR=<맵,맵,...> 이면 갈림길에서 그 맵들을 차례로 골라 전부 지나간다.
+# 실행: python tools/campaign.py [--cases destroy_lo,story_hi,...] [--lang en]. 전체 검사(tools/qa.py)에도 들어 있다.
+# 환경: CAMP_CASE=<갈래>. 결말의 이름(extract_hi 부터 leave_lo 까지와 truth)이면 그 결말을 보러 간다. story_hi 와 story_lo 는 스토리 모드다.
+#       _hi 는 VEIL이 권한 길을 늘 따르고 _lo 는 늘 마다한다. 끝에 나온 결말이 보러 간 것과 다르면 떨어진다.
+#       CAMP_WALL=<실제 시간 제한(초)>,
+#       CAMP_CASE=tour 와 CAMP_TOUR=<맵,맵,...> 이면 갈림길에서 그 맵들을 차례로 골라 전부 지나간다,
+#       CAMP_LOG=<틱> 이면 그만큼마다 요원의 자리를 적는다(어디서 막히는지 볼 때).
 # EOY_LANG 을 함께 주면 지나가는 화면마다 한국어가 남은 글을 [LEAK] 으로 알린다.
 # 마지막 줄: [CAMP] PASS|FAIL <갈래> 결말=<이름> 지나온 방=<목록>
 
@@ -15,10 +17,7 @@ const LocLeak = preload("res://tools/LocLeak.gd")
 const STEP: float = 24.0          # 한 틱에 옮기는 거리(px)
 const STUCK: int = 90 * 60        # 이만큼 나아가지 않으면 막힌 것이다(프레임)
 
-var case_id: String = "extract"
-var from_stage: int = 0
-var until: int = 99
-var pick: int = 0                 # 갈림길마다 몇 번째 길로 갈지
+var case_id: String = "extract_hi"
 var tour: PackedStringArray = []  # 비어 있지 않으면 갈림길에서 이 맵들을 차례로 고른다(다 돌면 끝)
 var _tick: int = 0
 var _in_scene: int = 0            # 이 장면에 들어온 뒤의 프레임
@@ -40,11 +39,6 @@ func _ready() -> void:
 	GameState.persist_blocked = true
 	if OS.get_environment("CAMP_CASE") != "":
 		case_id = OS.get_environment("CAMP_CASE")
-	if OS.get_environment("CAMP_FROM") != "":
-		from_stage = int(OS.get_environment("CAMP_FROM"))
-	if OS.get_environment("CAMP_UNTIL") != "":
-		until = int(OS.get_environment("CAMP_UNTIL"))
-	pick = int(OS.get_environment("CAMP_PICK"))
 	tour = OS.get_environment("CAMP_TOUR").split(",", false)
 	_wall = int(OS.get_environment("CAMP_WALL")) * 1000
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -79,9 +73,6 @@ func _physics_process(_delta: float) -> void:
 	_in_scene += 1
 	if _tick % 30 == 0 and not TranslationServer.get_locale().begins_with("ko"):
 		LocLeak.scan(get_tree().root, _name(sc), _leaks)
-	if _started and _name(sc) == "briefing" and GameState.current_stage >= until:
-		_finish(true, "")
-		return
 	if _tick % 60 == 0:           # 온 화면을 훑는 일이라 1초에 한 번만 본다
 		var m: String = _progress(sc)
 		if m != _mark:
@@ -110,8 +101,7 @@ func _physics_process(_delta: float) -> void:
 				sc.set("pool", [route])
 				sc.call("_on_button_pressed", 0)
 			elif _in_scene == 40:
-				var pool: Array = sc.get("pool")
-				sc.call("_on_button_pressed", pick % maxi(1, pool.size()))
+				sc.call("_on_button_pressed", _way(sc))
 		"stage":
 			_on_stage(sc)
 		"core_tunnel":
@@ -142,22 +132,35 @@ func _name(sc: Node) -> String:
 func _on_title(sc: Node) -> void:
 	if _started:
 		if _in_scene == 30:
-			_finish(_ending != "", "결말 없이 타이틀로 돌아왔다" if _ending == "" else "")
+			var want: String = case_id.replace("story", "extract")      # 스토리 모드는 드라이브를 어디로 보낼지 묻지 않는다
+			_finish(_ending == want, "결말 없이 타이틀로 돌아왔다" if _ending == "" else "" if _ending == want else "보러 간 결말은 " + want)
 		return
 	if _in_scene == 20:
 		sc.call("_on_start_pressed")
 	elif _in_scene == 60:
 		_started = true
-		sc.call("_start", case_id == "story", false)
-		GameState.current_stage = from_stage
+		sc.call("_start", case_id.begins_with("story"), false)
+
+# 갈림길에서 몇째 길로 갈까. 숨은 방은 진실의 결말로만 이어지므로 그것을 보러 갈 때만 들른다.
+func _way(sc: Node) -> int:
+	var pool: Array = sc.get("pool")
+	var told: String = str(sc.get("recommended_id")) if str(sc.get("recommended_reason")) != "" else ""
+	var open: Array = []
+	for i in pool.size():
+		var id: String = str((pool[i] as Dictionary).get("id", ""))
+		if id == "route_hidden":
+			if case_id == "truth":
+				return i
+		elif told == "" or (id == told) == not case_id.ends_with("_lo"):
+			open.append(i)
+	# 갈래마다 다른 길로 가야 여러 방을 지난다.
+	return 0 if open.is_empty() else int(open[absi(case_id.hash() + GameState.current_stage) % open.size()])
 
 # ── 스테이지 ──────────────────────────────────────────────
 
 func _on_stage(sc: Node) -> void:
 	if _in_scene == 1:
 		_seen.append("%s:%d" % [GameState.current_route_id.trim_prefix("route_"), GameState.current_segment])
-		if case_id == "truth":
-			GameState.truth_seen = true
 	_push_on()
 	if get_tree().paused:
 		return
@@ -169,7 +172,7 @@ func _on_stage(sc: Node) -> void:
 	if _tick % 12 == 0:
 		_hurt_all()
 	# 마지막 보스는 요원이 다가가 그려 낸 벽을 쏴 찢어야 모습을 드러낸다.
-	for b in get_tree().get_nodes_in_group("boss_hittable"):
+	for b in _veils():
 		var at: Vector2 = (b as Node2D).global_position
 		p.global_position = p.global_position.move_toward(at + Vector2(-260.0 if at.x > 700.0 else 260.0, 20.0), STEP)
 		p.set("velocity", Vector2.ZERO)
@@ -213,11 +216,17 @@ func _on_stage(sc: Node) -> void:
 		to = p.global_position + Vector2(signf(goal.x - p.global_position.x) * STEP * 0.5, -STEP)
 		if _held > 8 + int(260.0 / STEP):
 			_held = 0
+	if OS.get_environment("CAMP_LOG") != "" and _tick % int(OS.get_environment("CAMP_LOG")) == 0:
+		print("[CAMP] 자리 %s -> %s 목표 %s 헛걸음 %d" % [str(p.global_position.round()), str(to.round()), str(goal.round()), _held])
 	p.global_position = to
 	p.set("velocity", Vector2.ZERO)
 
 func _boss_here() -> bool:
-	return get_tree().get_nodes_in_group("boss").size() > 0 or get_tree().get_nodes_in_group("boss_hittable").size() > 0
+	return get_tree().get_nodes_in_group("boss").size() > 0 or _veils().size() > 0
+
+# 마지막 보스의 몸. 어두운 방의 등도 총알을 맞는 것이라 boss_hittable 에 들어 있어서, 묶음만 보고는 가릴 수 없다.
+func _veils() -> Array:
+	return get_tree().get_nodes_in_group("boss_hittable").filter(func(n: Node) -> bool: return n is FalseVeil)
 
 func _hurt_all() -> void:
 	var done: Dictionary = {}
@@ -225,7 +234,7 @@ func _hurt_all() -> void:
 		w.call("hit_by_bullet")
 	for g in ["enemy", "boss", "boss_hittable"]:
 		for n in get_tree().get_nodes_in_group(g):
-			if done.has(n) or not n.has_method("take_damage") or n.is_queued_for_deletion():
+			if done.has(n) or not n.has_method("take_damage") or n.is_queued_for_deletion() or n is NightLamp:
 				continue
 			done[n] = true
 			var hard: bool = n.is_in_group("boss") or n.is_in_group("boss_hittable")
@@ -253,7 +262,7 @@ func _push_on() -> void:
 	for page in get_tree().root.find_children("*", "Control", true, false):
 		if page is DisposalChoiceOverlay.Page:
 			var ids: Array = [GameState.DISPOSAL_EXTRACT, GameState.DISPOSAL_DESTROY, GameState.DISPOSAL_CONCEAL, GameState.DISPOSAL_LEAVE]
-			var at: int = maxi(0, ["extract", "destroy", "conceal", "leave"].find(case_id))
+			var at: int = maxi(0, ["extract", "destroy", "conceal", "leave"].find(case_id.get_slice("_", 0)))
 			var picked: Callable = (page as DisposalChoiceOverlay.Page).on_picked
 			DisposalChoiceOverlay._finish((page as DisposalChoiceOverlay.Page).host_layer, str(ids[at]), picked)
 			return
@@ -320,7 +329,7 @@ func _describe(sc: Node) -> String:
 			str(sc.get("mid_gate").get("_mid_gate_mode")), ",".join(foes.slice(0, 8))]
 		var rd: Object = sc.get("rival_director")
 		if rd != null:
-			d += " 라이벌 단계=%s 대기 안테나=%s 보스=%s" % [str(rd.get("_rival_phase")), str(rd.get("_p1_dormant")), str(get_tree().get_nodes_in_group("boss_hittable"))]
+			d += " 라이벌 단계=%s 대기 안테나=%s 보스=%s" % [str(rd.get("_rival_phase")), str(rd.get("_p1_dormant")), str(_veils())]
 		var ch: Object = sc.get("challenge")
 		if ch != null and (bool(ch.get("challenge_active")) or bool(ch.get("challenge_pending"))):
 			d += " 도전 대기=%s 진행=%s 남은 시간=%s" % [str(ch.get("challenge_pending")), str(ch.get("challenge_active")), str(ch.get("challenge_time_remaining"))]

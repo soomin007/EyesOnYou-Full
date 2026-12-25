@@ -1,0 +1,80 @@
+{
+ "exposure": 1.75,
+ "white": [
+  1.0,
+  1.05,
+  1.0
+ ],
+ "cool": [
+  0.94,
+  0.99,
+  1.06
+ ],
+ "warm": [
+  1.03,
+  1.0,
+  0.95
+ ],
+ "lift": 0.012,
+ "open": 0.88,
+ "halo": 0.1,
+ "halo_from": 1.2,
+ "halo_top": 7.0,
+ "sharp": 0.5,
+ "layers": {
+  "beam": {
+   "gain": 1.1
+  },
+  "far": {
+   "sharp": 0.0,
+   "calm": 1.6
+  },
+  "mid": {
+   "sharp": 0.3
+  },
+  "floor": {
+   "shade": [
+    430,
+    482,
+    1.0,
+    0.6
+   ],
+   "knee": [
+    0.4,
+    0.55
+   ]
+  },
+  "across": {
+   "shade": [
+    500,
+    620,
+    0.8,
+    0.45
+   ]
+  },
+  "apron": {
+   "shade": [
+    436,
+    530,
+    1.0,
+    0.6
+   ]
+  },
+  "pit": {
+   "sharp": 0.0
+  },
+  "front": {
+   "sharp": 0.0
+  },
+  "roof": {
+   "sharp": 0.0
+  },
+  "hither": {
+   "sharp": 0.0
+  },
+  "train": {
+   "exposure": 1.0,
+   "sharp": 0.4
+  }
+ }
+}

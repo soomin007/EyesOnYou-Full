@@ -7,10 +7,13 @@ extends Node2D
 # 두건은 요원의 줄에 놓여 있으므로 단단하다. 뚫고 지나갈 수 없고, 뛰어넘을 수는 있지만 그 위에 서지는 못한다.
 
 const AT: Vector2 = Vector2(640.0, FinalStage.FLOOR)
-const CROWN: float = 102.0               # 바닥에서 두건의 정수리까지. 케이블이 꽂힌 자리다
-const SHELL: PackedVector2Array = [Vector2(-46, 0), Vector2(-52, -34), Vector2(-42, -66), Vector2(0, -116), Vector2(42, -66), Vector2(52, -34), Vector2(46, 0)]
+const CROWN: float = 115.0               # 바닥에서 두건의 정수리까지. 케이블이 꽂힌 자리다
+const SHELL: PackedVector2Array = [Vector2(-46, 0), Vector2(-52, -34), Vector2(-42, -66), Vector2(-1, -116), Vector2(1, -116), Vector2(42, -66), Vector2(52, -34), Vector2(46, 0)]
+const HEAP: PackedVector2Array = [Vector2(-62, 0), Vector2(-58, -30), Vector2(-33, -46), Vector2(2, -60), Vector2(42, -60), Vector2(57, -45), Vector2(62, -28), Vector2(62, 0)]      # 내려앉은 천. 요원이 왼쪽에 있어 정수리가 오른쪽으로 넘어간 모양이다
 const ROOM: Rect2 = Rect2(640.0 - 54.0, FinalStage.FLOOR - 116.0, 108.0, 116.0)      # 두건이 차지하는 자리
 const NEAR: float = 250.0                # 이만큼 다가서야 플러그가 뽑힌다. 걸어가는 동안이 이 장면이다
+const PULL: Vector2 = Vector2(0.18, 0.40)      # 케이블이 끌려 내려오기 시작하는 때와, 정수리에 꽂힐 때까지 걸리는 시간
+const CLACK: float = 0.24                # 빼앗기는 소리(line_retake)에서 접점이 물리는 때. 이만큼 먼저 틀어 꽂히는 순간에 맞춘다
 const TALK: Array[float] = [430.0, 320.0, 210.0]
 const LINES: Array[String] = [
 	"조용하죠. 저는 이런 데서 오래 혼자 있었습니다.",
@@ -25,12 +28,22 @@ var done: bool = false
 var _knot: FinalKnot = null
 var _gone: float = 0.0                   # 화면의 표시가 사라진 정도
 var _after: float = -1.0
+var _flat: float = 0.0                   # 단단한 몸이 낮아진 정도
 var _asked: bool = false                 # 멀리서 쏘았다. 다음 말을 앞당긴다
 var _sway: float = 0.0                   # 멀리서 쏜 총알에 천이 흔들린 정도
 var _cord: CutCable = null
+var _heard: bool = false                 # 빼앗기는 소리를 틀었다
+var plugged: bool = false                # VEIL 의 케이블이 정수리에 꽂혔다
+var _drop: MeshInstance2D = null         # 끌려 내려오는 동안의 케이블과 그 속의 빛
+var _drop_glow: MeshInstance2D = null
+var _drop_flow: ShaderMaterial = null
+var hood: BareHood = null                # 그림. 없으면 동그라미로 그린다
 
 func _ready() -> void:
 	z_index = 1
+	if BareHood.able():
+		hood = BareHood.sit(self)
+		add_child(hood)
 	_knot = FinalKnot.of(ROOM.size, true, SHELL)
 	_knot.position = AT
 	add_child(_knot)
@@ -41,11 +54,37 @@ func _ready() -> void:
 	_cord.tint = FinalWork.CYAN
 	_cord.rush = 0.7
 	_cord.clip = false
+	_cord.visible = false
 	add_child(_cord)
+	if BakedDevice.here(FinalWire.PAGE):
+		_drop = BakedDevice.blank(self, 0, "Drop")
+		_drop_glow = BakedDevice.blank(self, 0, "DropGlow")
 
 func play() -> void:
 	stage.say("mute", "요원, 저쪽이 제 케이블을", 1.3, true)
-	SfxPlayer.play("power_cut", -4.0, 0.8)
+
+func _plug() -> void:
+	plugged = true
+	_cord.visible = true
+	if _drop != null:
+		_drop.queue_free()
+		_drop_glow.queue_free()
+		_drop = null
+	_sway = 0.8
+	Fx.spark_shower(stage.host, AT + Vector2(0.0, -CROWN), 0.8, FinalWork.CYAN)
+
+# 보스가 끌어당긴 케이블이 천장에서 정수리로 내려온다. 갈수록 빨라지고, 가운데가 늦게 따라온다.
+func _lay_drop(u: float) -> void:
+	var top := Vector2(AT.x, -30.0)
+	var side: float = -signf(stage.feet().x - AT.x)
+	var tip: Vector2 = top.lerp(AT + Vector2(0.0, -CROWN), pow(u, 1.7)) + Vector2(side * 34.0 * sin(u * PI), 0.0)
+	var pts: PackedVector2Array = FinalCords.curve(top, (top + tip) * 0.5 + Vector2(side * 46.0 * sin(minf(u * 1.25, 1.0) * PI), 0.0), tip, 14)
+	BakedDevice.new().ribbon("cable", pts, 0.0, FinalWire.CORE).part("cable_tip", tip, {"turn": (tip - pts[pts.size() - 2]).angle(), "own": FinalWork.CYAN}).into(_drop)
+	BakedDevice.new().aura(pts, CutCable.BLOOM, 0.0, 1.0).ribbon("cable", pts, 0.0, FinalCords.FLOW).into(_drop_glow)
+	if _drop_flow == null:
+		_drop_flow = FinalCords.own(_drop_glow, FinalWork.CYAN)
+	_drop_flow.set_shader_parameter("flow", Vector4(fmod(t * CutCable.PACE * 1.7, CutCable.GAP), 1.0, 1.0, 0.0))
+	_drop_flow.set_shader_parameter("flow_span", Vector2(-1000000.0, 1000000.0))
 
 func _physics_process(delta: float) -> void:
 	if stage.falling:
@@ -55,12 +94,16 @@ func _physics_process(delta: float) -> void:
 		stage.nudge(ROOM.grow_individual(12.0, 80.0, 12.0, 0.0), delta)      # 두건의 꼭대기에 내려선 요원은 미끄러진다
 	if done:
 		_after += delta
+		_settle()
 		return
+	if not _heard and t >= PULL.x + PULL.y - CLACK:
+		_heard = true
+		SfxPlayer.play("line_retake")        # 지하철 시험판에서 열차를 도로 빼앗길 때와 같은 소리다
+	if not plugged and t >= PULL.x + PULL.y:
+		_plug()
 	if t > 1.5:
 		_gone = move_toward(_gone, 1.0, delta / 0.5)
-		for c in stage.host.hud.get_children():
-			if c is CanvasItem:
-				(c as CanvasItem).modulate.a = 1.0 - _gone
+		stage.host.hud.fade(1.0 - _gone)
 		if stage.host.dark._lines != null:
 			stage.host.dark._lines.modulate.a = 1.0 - _gone
 		stage._duck_to = -26.0
@@ -78,6 +121,18 @@ func _physics_process(delta: float) -> void:
 	elif _knot.left > 1:
 		_knot.left = 1
 	_sway = maxf(0.0, _sway - delta * 2.2)
+
+# 천이 내려앉는 대로 단단한 몸도 낮아지고 넓어진다. 천이 내려앉는 때는 그림(BareHood)과 같다.
+func _settle() -> void:
+	var k: float = smoothstep(0.12, 1.32, _after)
+	if k <= 0.0 or hood == null or _flat >= 1.0:
+		return
+	_flat = k
+	var pts := PackedVector2Array()
+	for i in SHELL.size():
+		var low: Vector2 = HEAP[i] if hood.side > 0.0 else Vector2(-HEAP[HEAP.size() - 1 - i].x, HEAP[HEAP.size() - 1 - i].y)
+		pts.append(SHELL[i].lerp(low, k))
+	_knot.mold(pts)
 
 func _on_jolt() -> void:
 	_sway = 1.0
@@ -97,9 +152,7 @@ func _on_cut() -> void:
 	stage._duck_to = 0.0
 	if not await stage.rest(0.9):
 		return
-	for c in stage.host.hud.get_children():
-		if c is CanvasItem:
-			(c as CanvasItem).create_tween().tween_property(c, "modulate:a", 1.0, 0.6)
+	create_tween().tween_method(stage.host.hud.fade, 0.0, 1.0, 0.6)
 	stage.light_up(2.6)
 	stage.say("back", "요원, 다시 보입니다. 보고를 이어 가겠습니다.", 3.2, true)
 	if not await stage.rest(5.2):
@@ -107,9 +160,18 @@ func _on_cut() -> void:
 	stage.over()
 
 func _process(_delta: float) -> void:
-	queue_redraw()
+	if _drop != null:
+		var u: float = (t + Engine.get_physics_interpolation_fraction() / float(Engine.physics_ticks_per_second) - PULL.x) / PULL.y
+		_drop.visible = u > 0.0
+		_drop_glow.visible = u > 0.0
+		if u > 0.0:
+			_lay_drop(minf(u, 1.0))
+	if hood == null:
+		queue_redraw()
 
 func _draw() -> void:
+	if hood != null:
+		return
 	draw_circle(AT + Vector2(0.0, -44.0), 58.0, Color(0.20, 0.16, 0.27))
 	for s: float in [-1.0, 1.0]:
 		draw_circle(AT + Vector2(15.0 * s, -44.0), 6.0, Color(0.85, 0.6, 1.0, 1.0 - clampf(_after / 1.4, 0.0, 1.0) if done else 1.0))

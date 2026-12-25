@@ -70,7 +70,10 @@ func _process(_delta: float) -> void:
 	var f: float = Engine.get_physics_interpolation_fraction()
 	global_position = _at[0].lerp(_at[1], f)
 	var a: float = lerp_angle(_turn[0], _turn[1], f)
-	var pts := PackedVector2Array([Vector2.ZERO])
+	var eye := Vector2.ZERO                     # 빛은 그려진 두 눈의 사이에서 나온다. 맞는 부채꼴은 몸의 가운데에서 잰 그대로다
+	if bare.hood != null:
+		eye = (bare.hood.eye(0) + bare.hood.eye(1)) * 0.5
+	var pts := PackedVector2Array([eye])
 	var idx := PackedInt32Array()
 	for i in RAYS:
 		pts.append(Vector2.from_angle(a + lerpf(-FinalBare.HALF, FinalBare.HALF, float(i) / float(RAYS - 1)) * 1.14) * _ends[i])

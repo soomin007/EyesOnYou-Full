@@ -43,14 +43,14 @@ func lift() -> void:
 	if opening:
 		return
 	opening = true
-	SfxPlayer.play_at("hatch_open", Vector2(global_position.x, ground() - 80.0), 2.0, 0.85)
+	SfxPlayer.play_at("gate_up", Vector2(global_position.x, ground() - 80.0))
 	Fx.land_dust(stage.host, Vector2(global_position.x, ground()), 0.8)
 
 func shut() -> void:
 	if not opening:
 		return
 	opening = false
-	SfxPlayer.play_at("hatch_open", Vector2(global_position.x, ground() - 80.0), -2.0, 0.7)
+	SfxPlayer.play_at("gate_down", Vector2(global_position.x, ground() - 80.0))
 
 func _physics_process(delta: float) -> void:
 	var to: float = 1.0 if opening else 0.0
@@ -58,6 +58,7 @@ func _physics_process(delta: float) -> void:
 		return
 	open_k = move_toward(open_k, to, delta / (LIFT if opening else FALL))
 	if open_k == 0.0:                        # 바닥에 닿았다
+		SfxPlayer.play_at("gate_land", Vector2(global_position.x, ground()))
 		Fx.land_dust(stage.host, Vector2(global_position.x, ground()), 1.0)
 	_wall.position.y = ground() - 700.0 - smoothstep(0.0, 1.0, open_k) * (ground() - TOP)
 	if _leaf != null:

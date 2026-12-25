@@ -28,6 +28,7 @@ var _tube: Array[Node2D] = []            # 구운 그림. 총열과 몸통
 var _case: Array[Node2D] = []
 var _kick: Array[float] = [0.0, 0.0]     # 쏠 때 총열이 물러난 정도(0~1)
 var _light: Node2D = null
+var _aim: int = 0                        # 겨누는 소리의 번호. 플러그가 뽑히면 소리도 멎는다
 
 func build() -> void:
 	lead = 1.05
@@ -67,7 +68,7 @@ func warn(_k: float, delta: float) -> void:
 
 func go() -> void:
 	_shot = 0
-	SfxPlayer.play_at("enemy_sniper_charge", _seats[_i()].position, -2.0, 1.4)
+	_aim = SfxPlayer.play_at("turret_aim", _seats[_i()].position, 3.0)      # 이 소리는 총구가 멈추는 때에 착 물리고 쏘는 때에 멎는다
 
 func act(delta: float) -> void:
 	var one: float = AIM + float(SHOTS) * EVERY
@@ -81,7 +82,7 @@ func act(delta: float) -> void:
 		_shot += 1
 		_shoot(_i(), false)
 	if u < delta and n > 0 and n < ROUNDS:
-		SfxPlayer.play_at("enemy_sniper_charge", _seats[_i()].position, -4.0, 1.5)
+		_aim = SfxPlayer.play_at("turret_aim", _seats[_i()].position, 1.0)
 
 # 겨눔 줄이 닿는 곳. 발판에 막히면 거기서 끝난다. 줄이 끊긴 발판 뒤가 몸을 숨길 자리다.
 func _reach(from: Vector2, dir: Vector2) -> Vector2:
@@ -92,7 +93,8 @@ func _reach(from: Vector2, dir: Vector2) -> Vector2:
 func _shoot(i: int, mine: bool) -> void:
 	var b: Array[Vector2] = barrel(i)
 	_kick[i] = 1.0
-	SfxPlayer.play_at("enemy_patrol_fire", b[0], 0.0, 1.0, "turret_fire")
+	if not mine or _shot % 2 == 1:           # VEIL 은 0.055초마다 쏘므로 한 발 걸러 소리를 낸다. 모두 내면 다른 소리의 자리를 빼앗는다
+		SfxPlayer.play_at("gun_ours" if mine else "enemy_patrol_fire", b[0], 3.0 if mine else 0.0, 1.0, "turret_fire")
 	Fx.muzzle(stage.host, b[0], b[1], CYAN if mine else Fx.ENEMY_SHOT, 1.2 if mine else 1.0)
 	if mine:
 		Fx.tracer(stage.host, b[0], _face_at + Vector2(float(_shot % 5) * 11.0 - 22.0, float(_shot % 3) * 12.0 - 12.0), CYAN)
@@ -107,6 +109,7 @@ func _shoot(i: int, mine: bool) -> void:
 func halt() -> void:
 	line_k = 0.0
 	locked = false
+	SfxPlayer.hush(_aim)
 
 func wane(delta: float) -> void:
 	if st == S.EASE:

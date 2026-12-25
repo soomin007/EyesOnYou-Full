@@ -26,7 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from hidden_desktop import run_hidden  # noqa: E402
+from hidden_desktop import fresh, run_hidden  # noqa: E402
 from map_shots import ROOT, WINDOW_ARGS, cmd_sheet, isolated_env, run_headless  # noqa: E402
 
 COLS = ["room", "act", "style", "seed", "end", "time", "dmg", "kills", "total", "near", "threat", "empty", "where", "shards", "said", "hush"]
@@ -43,9 +43,7 @@ def _shard(i: int, n: int, a: argparse.Namespace, out: Path, tmp: Path) -> tuple
 
 def cmd_run(a: argparse.Namespace) -> int:
     out = Path(a.out)
-    out.mkdir(parents=True, exist_ok=True)
-    for f in out.glob("part*.csv"):
-        f.unlink()
+    fresh(out, ("part*.csv",))
     t0, bad, hits = time.time(), 0, {}
     with tempfile.TemporaryDirectory(prefix="funprobe_", ignore_cleanup_errors=True) as td:
         with ThreadPoolExecutor(a.shards) as ex:
@@ -129,9 +127,7 @@ def cmd_show(a: argparse.Namespace) -> int:
 def cmd_film(a: argparse.Namespace) -> int:
     path = Path(a.path)
     d = path.with_suffix("")
-    d.mkdir(parents=True, exist_ok=True)
-    for f in d.glob("*.png"):
-        f.unlink()
+    fresh(d)
     with tempfile.TemporaryDirectory(prefix="funfilm_", ignore_cleanup_errors=True) as td:
         env = isolated_env(Path(td), {"FUN_ONLY": a.only, "FUN_STYLES": a.style, "FUN_SEEDS": "1", "FUN_FILM_AT": a.at,
                                       "FUN_START": a.start, "FUN_CLEAN": "1" if a.clean else "", "FUN_PLAYS": str(a.plays), "FUN_PULL": str(a.pull),

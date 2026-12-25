@@ -316,10 +316,11 @@ func roundel(x: float, y: float, z: float, r: float = 46.0, o: Dictionary = {}) 
 # 굽은 면은 깊이가 하나가 아니다. 한 장으로 구우면 화면 끝에서 벽과 6px 까지 어긋나 미끄러지므로, 앞뒤로 16px 마다 가로로 잘라 저마다의 깊이에 둔다.
 # 맨 아랫줄은 벽에 거의 붙은 채 길게 이어지므로 한 번 더 나눈다.
 # o 에는 재질값을 준다. bore 는 파낸 원통의 반지름이다(r). r 보다 작게 주면 그만큼 안쪽으로 나온 테가 된다(rib).
+# from 은 벽에서 이만큼 나온 데부터 짓는다(0). 벽보다 앞으로 나온 벽기둥 위로 천장을 잇는 자리에서, 기둥에 묻히는 몫을 빼려고 쓴다.
 func haunch(x0: float, x1: float, y0: float, z0: float, r: float, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
 	var bore: float = float(o.get("bore", r))
-	var skip: float = r - bore      # 테의 두께. 이 깊이까지는 곧은 기둥이 맡는다
+	var skip: float = maxf(r - bore, float(o.get("from", 0.0)))      # 테의 두께. 이 깊이까지는 곧은 기둥이 맡는다
 	var opt: Dictionary = {"rot": Vector3(0.0, 90.0, 0.0), "tint": Parts.CONC_DARK * 0.9, "b": Vector4(0.0, 0.0, 0.9, 0.7), "takes": true}
 	opt.merge(o, true)
 	var many: int = maxi(1, int(ceil(r / float(o.get("step", 16.0)))))
@@ -362,14 +363,25 @@ func rib(x: float, y0: float, y1: float, z0: float, o: Dictionary = {}) -> void:
 		var tint: Color = o.get("tint", RUSTY * 0.7)
 		var lo := Vector3(x, y1, z0 + 8.0)
 		var hip := Vector3(x, y0 + r, z0 + 8.0)
-		var head := Vector3(x, y0 + 8.0, z0 + r)
 		p.beam(lo, hip, 6.0, 7.0, tint, 0.8, 0.0, 1.2, 1.5)
-		p.beam(hip, head, 6.0, 7.0, tint, 0.8, 0.0, 1.2, 1.5)
-		p.beam(head, Vector3(x, y0 + 8.0, z1), 6.0, 7.0, tint, 0.8, 0.0, 1.2, 1.5)
-		for e in [hip, head]:
-			k.put(Kit.S.BOX, e, Vector3(8.0, 1.2, 9.0), Kit.M.RUST, {"rot": Vector3(-20.0 if e == hip else -68.0, 0.0, 0.0), "tint": tint * 0.8})
+		k.put(Kit.S.BOX, hip, Vector3(8.0, 1.2, 9.0), Kit.M.RUST, {"rot": Vector3(-20.0, 0.0, 0.0), "tint": tint * 0.8})
 		base(lo, 10.0, tint)
 		settle(was)
+		# 천장을 따라 굽은 어깨. 앞으로 180px 넘게 나오므로 한 깊이에 담으면 화면 끝에서 기둥과 떨어져 보인다. 앞을 보는 날개를 따라 접힌 면으로 놓는다
+		const TURNS: int = 6
+		var skin_: Array = []      # 날개의 앞면을 위에서 아래로 적은 [y, z]
+		for i in TURNS + 1:
+			var turn: float = PI * 0.5 * (1.0 - float(i) / float(TURNS))
+			skin_.append([y0 + r - (r - 15.0) * sin(turn), z0 + r - (r - 15.0) * cos(turn)])
+		k.slope(x - 9.0, x + 9.0, skin_)
+		for i in TURNS:
+			var ends: Array[Vector3] = []
+			for j in 2:
+				var turn: float = PI * 0.5 * (1.0 - float(i + j) / float(TURNS))
+				ends.append(Vector3(x, y0 + r - (r - 8.0) * sin(turn), z0 + r - (r - 8.0) * cos(turn)))
+			var on: Vector3 = (ends[1] - ends[0]).normalized() * 1.2      # 꺾인 자리에 틈이 서지 않게 조금 겹친다
+			p.beam(ends[0] - on, ends[1] + on, 6.0, 7.0, tint, 0.8, 0.0, 1.2, 1.5)
+		k.unfold()
 		return
 	var opt: Dictionary = {"tint": o.get("tint", Parts.CONC_DARK), "r": 1.4, "wear": 0.8, "b": Vector4(0.0, 0.0, 0.9, 0.7), "takes": true}
 	var big: float = r + t
@@ -388,7 +400,7 @@ func rib(x: float, y0: float, y1: float, z0: float, o: Dictionary = {}) -> void:
 		var from: float = float(o.get("from", z0)) if cap == s else z0
 		k.fold(Vector2(at, from), Vector2(at, z0 + big), y0, y0 + big if from > z0 + t else y1, eye)
 		if cap == s:
-			k.put(Kit.S.HOLED, Vector3(at - float(s), y0 + big * 0.5, z0 + big * 0.5), Vector3(big * 0.5, big * 0.5, 1.0), Kit.M.CONCRETE, turned.merged({"a": Vector4(big * 0.5 if s < 0 else -big * 0.5, big * 0.5, r, 0.0)}, true))
+			k.put(Kit.S.HOLED, Vector3(at - float(s), y0 + big * 0.5, z0 + big * 0.5), Vector3(big * 0.5, big * 0.5, 1.0), Kit.M.CONCRETE, turned.merged({"a": Vector4(-big * 0.5, big * 0.5, r, 0.0)}, true))
 		else:
 			k.put(Kit.S.ARCH, Vector3(at - float(s), y0 + big * 0.5, z0 + big), Vector3(big, big * 0.5, 1.0), Kit.M.CONCRETE, turned.merged({"a": Vector4(t, big, 0.0, 0.0)}, true))
 		if from <= z0 + t:

@@ -58,7 +58,7 @@ func _physics_process(delta: float) -> void:
 	_bend += _bend_v * delta
 	_thrown = move_toward(_thrown, 1.0, delta / 0.22) if bare.path.size() == 3 else 0.0
 
-func _curve(a: Vector2, mid: Vector2, b: Vector2, n: int) -> PackedVector2Array:
+static func curve(a: Vector2, mid: Vector2, b: Vector2, n: int) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for i in n + 1:
 		var u: float = float(i) / float(n)
@@ -81,6 +81,8 @@ func _process(_delta: float) -> void:
 	if not is_instance_valid(bare):
 		return
 	var crown: Vector2 = _at[0].lerp(_at[1], Engine.get_physics_interpolation_fraction())
+	if bare.hood != null:                      # 틱마다 잰 자리는 고개가 빠르게 돌 때 소켓에서 벗어난다. 지금 그려진 자리에 꽂는다
+		crown = bare.hood.tip()
 	_lay_hang(crown)
 	_lay_way()
 	var k: Vector2 = bare.string_k()
@@ -103,17 +105,18 @@ func _lay_hang(crown: Vector2) -> void:
 	if not on:
 		return
 	var top := Vector2(_top, ROOF)
-	var pts: PackedVector2Array = _curve(top, (top + crown) * 0.5 + _bend, crown, 16)
+	var pts: PackedVector2Array = curve(top, (top + crown) * 0.5 + _bend, crown, 16)
 	BakedDevice.new().ribbon("cable", pts, 0.0, FinalWire.CORE).into(_hang)
 	BakedDevice.new().aura(pts, CutCable.BLOOM, 0.0, 1.0).ribbon("cable", pts, 0.0, FLOW).into(_hang_glow)
 	if _hang_flow == null:
-		_hang_flow = _own(_hang_glow)
+		_hang_flow = own(_hang_glow, FinalWork.VIOLET)
 	_hang_flow.set_shader_parameter("flow", Vector4(fmod(_run, CutCable.GAP), 0.8, 1.0, 0.0))
 	_hang_flow.set_shader_parameter("flow_span", Vector2(-1000000.0, 1000000.0))
 
-func _own(n: MeshInstance2D) -> ShaderMaterial:
+# 이 줄에만 흐르는 빛. 줄마다 빛의 자리와 색이 달라서 재질을 따로 갖는다.
+static func own(n: MeshInstance2D, col: Color) -> ShaderMaterial:
 	var m: ShaderMaterial = n.material.duplicate()
-	m.set_shader_parameter("flow_col", CutCable._linear(FinalWork.VIOLET, 0.42))
+	m.set_shader_parameter("flow_col", CutCable._linear(col, 0.42))
 	n.material = m
 	return m
 
@@ -134,7 +137,7 @@ func _lay_way() -> void:
 	BakedDevice.new().ribbon("cable", out, 0.0, FinalWire.CORE).into(_way)
 	BakedDevice.new().aura(out, CutCable.BLOOM, 0.0, 1.0).ribbon("cable", out, 0.0, FLOW).into(_way_glow)
 	if _way_flow == null:
-		_way_flow = _own(_way_glow)
+		_way_flow = own(_way_glow, FinalWork.VIOLET)
 	var hot: bool = bare.fixed()
 	_way_flow.set_shader_parameter("flow", Vector4(fmod(_run * 1.4, CutCable.GAP), 1.0, 1.0 if hot else 0.34, 0.0))
 	_way_flow.set_shader_parameter("flow_span", Vector2(ahead, all))

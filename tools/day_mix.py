@@ -45,6 +45,14 @@ def pcm(movie: Path) -> bytes:
     return subprocess.run(["ffmpeg", "-v", "error", "-i", str(movie), "-vn", "-f", "s16le", "-"], capture_output=True, check=True).stdout
 
 
+def split(movie: Path, stem: Path) -> None:
+    """엔진이 쓴 영상을 <stem>.wav(섞인 소리)와 <stem>.mp4 로 나눈다."""
+    stem.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(movie), "-vn", "-c:a", "pcm_s16le", f"{stem}.wav"], check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(movie), "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
+                    "-movflags", "+faststart", f"{stem}.mp4"], check=True)
+
+
 def trouble(log: str) -> list[str]:
     return [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "Parse Error" in ln]
 
@@ -61,9 +69,7 @@ def film(a: argparse.Namespace) -> int:
     with tempfile.TemporaryDirectory(prefix="daymix_", ignore_cleanup_errors=True) as td:
         movie, log = record(Path(td), a.room, a.at, not a.old, a.seed, a.play)
         (out / "film.log").write_text(log, encoding="utf-8")
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(movie), "-vn", "-c:a", "pcm_s16le", str(out / "film.wav")], check=True)
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(movie), "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
-                        "-movflags", "+faststart", str(out / "film.mp4")], check=True)
+        split(movie, out / "film")
         frames = subprocess.run(["ffmpeg", "-v", "error", "-i", str(movie), "-an", "-c:v", "copy", "-f", "framemd5", "-"], capture_output=True, text=True, check=True).stdout
         (out / "film.frames").write_text("\n".join(ln.split(",")[-1].strip() for ln in frames.splitlines() if not ln.startswith("#")), encoding="utf-8")
     c = collections.Counter(re.findall(r"\[낸 소리\] \d+ (\S+)", log))

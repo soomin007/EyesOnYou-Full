@@ -10,19 +10,21 @@ extends Node
 # 어두운 방에서는 어두운 방의 소리(NightSound)가 먼저 답한다. 그쪽이 맡지 않는 것(경험치, 메뉴)만 여기까지 온다.
 #
 # 파일은 tools/sfx_day.py 가 짓는다. 웹에서는 pck 에 넣지 않고 index.html 옆 bgm/ 에서 받는다. 받는 동안과 받지 못했을 때는 예전 소리가 난다.
-# 묶음은 둘이다(DayCues.PACK). day_fx 는 게임이 켜진 뒤에 받고, 최종 보스전에서만 나는 day_thread 는 그 싸움이 SfxPlayer.bring 으로 부를 때 받는다.
+# 묶음은 넷이다(DayCues.PACK). day_fx 는 게임이 켜진 뒤에 받는다. 나머지 셋은 그 소리가 나는 곳이 SfxPlayer.bring 으로 부를 때 받는다.
+# day_line 은 케이블을 끊고 VEIL 이 잇는 소리(지하철 시험판과 최종 보스전), day_cut 은 지하철 시험판, day_thread 는 최종 보스전의 것이다.
 
 # 예전 소리로 되돌릴 것. 사용자가 새것을 고르지 않은 소리의 이름을 여기에 적는다. 소리의 이름(예: "bullet_fire")과 자리의 이름(예: "boss_slam")을 모두 받는다
 const SKIP: Array[String] = []
 # 음이 있는 소리. 높이를 흔들면 음이 어긋난다
 const TUNED: Array[String] = ["xp_collect", "heal_shard", "hp_collect", "lock_break", "levelup", "skill_pick", "stage_clear_chime", "challenge_clear",
 	"enemy_notice", "enemy_sniper_charge", "enemy_call", "boss_alert_text", "ui_focus", "ui_confirm", "ui_cancel", "ui_pause_open",
-	"thread_hit", "thread_cut", "letter_pluck", "last_thread"]
-# 싸우는 중에 처음 트는 순간 화면이 멈칫하지 않게 웹에서 미리 풀어 둘 소리. 모두 풀면 메모리를 37MB 쓰므로, 가끔 나는 것은 처음 틀 때 푼다
+	"thread_hit", "thread_cut", "letter_pluck", "last_thread", "eye_wake", "eyes_stand",
+	"veil_take", "line_retake", "old_breath", "turret_turn", "turret_aim", "gun_ours", "train_call", "lamp_lit", "station_wake", "station_rest"]
+# 싸우는 중에 처음 트는 순간 화면이 멈칫하지 않게 웹에서 미리 풀어 둘 소리. day_fx 를 모두 풀면 메모리를 37MB 쓰므로, 가끔 나는 것은 처음 틀 때 푼다.
+# 나머지 세 묶음은 짧고 바로 쓸 것이라 받는 대로 모두 푼다
 const FIRST: Array[String] = ["bullet_fire", "bullet_impact_wall", "bullet_impact_enemy", "enemy_hurt", "enemy_death", "body_fall", "shell_fall", "bullet_deflect_shield",
 	"enemy_patrol_fire", "enemy_notice", "player_step", "player_jump", "player_jump_air", "player_land", "player_dash", "near_dodge", "player_hurt",
-	"xp_collect", "heal_shard", "skill_active_use", "bomb_explode",
-	"thread_tug", "thread_hit", "thread_cut", "thread_line", "thread_burn", "hand_slam", "head_swoop", "eye_gaze"]
+	"xp_collect", "heal_shard", "skill_active_use", "bomb_explode"]
 const WOBBLE: float = 0.03            # 틀 때마다 높이를 이만큼까지 흔든다. 같은 총을 되풀이해 쏴도 기계처럼 들리지 않는다
 const SWAY: float = 1.0               # 크기는 이만큼까지(dB)
 const CLIMB: int = 30                 # 경험치를 이 프레임 안에 이어서 주우면 음이 한 칸씩 올라간다(1초에 60)
@@ -56,6 +58,7 @@ var _js: JavaScriptObject = null
 var _asked: Array[String] = []        # 부른 묶음. 두 번 받지 않는다
 var _due: Array[String] = []          # 그 가운데 웹에서 아직 오는 중인 것
 var _pack: Dictionary = {}            # 이름 -> [[소리, 크기를 맞추는 dB] ...]
+var _loops: Dictionary = {}           # 되풀이되는 소리의 이름 -> [소리, 더하는 dB]
 var _warm: Array = []                 # 웹에서 미리 풀어 둘 소리. 한 프레임에 하나씩 푼다
 var _last: Dictionary = {}            # 이름 -> 방금 튼 것. 같은 것을 잇달아 틀지 않는다
 var _rung: int = 0                    # 경험치의 음이 몇 칸 올라왔는가
@@ -111,16 +114,34 @@ func _cut(pack: String, all: PackedByteArray) -> void:
 			var m := AudioStreamMP3.new()
 			m.data = all.slice(int(c[0]), int(c[0]) + int(c[1]))
 			takes.append([m, float(c[2])])
-			if _js != null and id in FIRST:
+			if _js != null and (id in FIRST or pack != "day_fx"):
 				_warm.append(m)
 		_pack[id] = takes
+	var loops: Dictionary = DayCues.LOOP.get(pack, {})
+	for id: String in loops:                  # mp3 로 눌러 담으면 끝과 처음 사이에 틈이 생긴다. 그대로 붙여 둔 것을 쓴다
+		var c: Array = loops[id]
+		var w := AudioStreamWAV.new()
+		w.format = AudioStreamWAV.FORMAT_16_BITS
+		w.mix_rate = int(c[2])
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_end = int(c[1]) / 2
+		w.data = all.slice(int(c[0]), int(c[0]) + int(c[1]))
+		_loops[id] = [w, float(c[3])]
+		if _js != null:
+			_warm.append(w)
+
+# 되풀이되는 소리 하나. 아직 받지 못했으면 빈 배열이다.
+func loop(id: String) -> Array:
+	return _loops.get(id, [])
 
 # [틀 소리, 더하는 dB, 곱하는 높이]. 빈 배열을 돌려주면 SfxPlayer 가 예전 소리를 그대로 튼다.
 func _swap(id: String, cue: String) -> Array:
 	if id in SKIP or cue in SKIP:
 		return []
-	if DayCues.STAND.has(id):
-		bring("day_thread")           # 싸움을 여는 쪽이 부르는 것을 잊어도 늦게나마 받는다
+	if DayCues.STAND.has(id):             # 싸움을 여는 쪽이 부르는 것을 잊어도 늦게나마 받는다
+		for pack: String in DayCues.PACK:
+			if (DayCues.PACK[pack] as Dictionary).has(id):
+				bring(pack)
 	var key: String = _key(id, cue)
 	var takes: Array = _pack.get(key, [])
 	if takes.is_empty():

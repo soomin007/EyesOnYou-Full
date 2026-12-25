@@ -132,6 +132,11 @@ func cinema(on: bool) -> void:
 		var tw: Tween = c.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 		tw.tween_property(c, "modulate:a", 0.0 if on else 1.0, 0.25)
 
+# 싸움의 정보를 모두 이만큼만 보이게 한다. 0 이면 사라진다. 자막과 터치 버튼은 그대로다.
+func fade(a: float) -> void:
+	for c in canvas.get_children() + strip.get_children():
+		(c as CanvasItem).modulate.a = a
+
 # 일시정지 화면이 떠 있는 동안 싸움의 정보를 모두 감춘다. 어두운 바탕 뒤로 비치면 글이 서로 겹쳐 보인다.
 func show_all(on: bool) -> void:
 	canvas.visible = on
