@@ -34,5 +34,21 @@ func _run() -> void:
 		who = get_tree().get_first_node_in_group("player") as Node2D
 		print("[WALK] ", i, " ", GameState.current_route_id, " ", who.global_position, " 새 그림=", TexLook.on())
 		await _shot(str(i + 2))
+	# 출구로 나가면 연습장처럼 멈추지 않고 다음 방으로 이어진다.
+	var stage := get_tree().current_scene as Stage
+	var here: String = "%s:%d" % [GameState.current_route_id, GameState.current_segment]
+	who = get_tree().get_first_node_in_group("player") as Node2D
+	who.global_position = stage._goal_pos + Vector2(-150.0, 40.0)
+	who.reset_physics_interpolation()
+	Input.action_press("move_right")
+	var t: int = 0
+	while "%s:%d" % [GameState.current_route_id, GameState.current_segment] == here and t < 600:
+		t += 1
+		await get_tree().physics_frame
+	Input.action_release("move_right")
+	await _wait(60)
+	var there: String = "%s:%d" % [GameState.current_route_id, GameState.current_segment]
+	print("[WALK] %s 출구 %s -> %s, %.1f초 뒤" % ["PASS" if there != here else "FAIL", here, there, t / 60.0])
+	await _shot("exit")
 	print("[WALK] DONE")
 	get_tree().quit()

@@ -4,10 +4,13 @@ extends CanvasLayer
 # 새 질감을 직접 걸어 다니며 견주어 보는 견본의 진행자. 견본 실행 파일이나 주소 끝에 ?tex=room 을 붙인 웹에서만 Main 이 부른다.
 # 방에 바로 세우고, F2 로 예전 그림과 새 그림을, F3 으로 방을 바꾼다. 폰에서는 화면 아래의 단추를 누른다.
 # 새 그림이 있는 방을 앞의 스테이지부터 모두 돈다. ?tex=sewers_1 처럼 방의 이름을 적으면 그 방에서 시작한다.
+# 출구로 나가거나 방을 다 치우면 본편처럼 다음 방으로 넘어간다(StageClear).
 # 하던 판의 저장 자료는 건드리지 않는다.
 
 const FIRST: String = "freight_lift_0"      # 이름을 적지 않았을 때 처음 서는 방
 const PICKS: int = 12          # 화물 승강기에 닿을 무렵까지 고른 기술의 수
+
+static var tour: TexSample = null          # 지금 방을 차례로 둘러보는 중이면 그 진행자
 
 var _rooms: Array = []          # [라우트, 몇째 방, 처음 나오는 스테이지]
 var _at: int = 0
@@ -17,6 +20,7 @@ static func begin(tree: SceneTree) -> void:
 	tree.root.add_child.call_deferred(TexSample.new())
 
 func _ready() -> void:
+	tour = self
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 40
 	GameState.persist_blocked = true
@@ -81,6 +85,9 @@ static func _first(route: Dictionary) -> int:
 		if RouteData._stage_in_range(route, s):
 			return s
 	return -1
+
+func next_room() -> void:
+	_turn()
 
 func _turn() -> void:
 	_at = (_at + 1) % _rooms.size()

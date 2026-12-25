@@ -124,6 +124,7 @@ const ORDER: Array = [
 	"scripts/ui/DisposalArt.gd",
 	"scripts/DisposalChoiceOverlay.gd",
 	"scripts/EndingResolver.gd",
+	"scripts/gfx/TexSample.gd",
 	"scripts/ui/TalkLine.gd",
 	"scripts/ChaseHazard.gd",
 	"scripts/CondensateDrip.gd",
