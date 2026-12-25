@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""소각로의 불길을 흐름을 풀어 만든다(story.py 의 disposal_destroy 가 부른다).
+"""소각로와 드럼통의 불길을 흐름을 풀어 만든다(story.py 의 disposal_destroy 와 end_destroy_hi 가 부른다).
 
-    python tools/bake/burn.py 그림.jpg [--n 8] [--every 5]      표 하나로 본다
+    python tools/bake/burn.py 그림.jpg [--what kiln|drum] [--n 8] [--every 5]      표 하나로 본다
 
 격자에 공기의 흐름을 풀고(부력, 소용돌이, 새지 않는 흐름), 쇠살 밑의 일곱 자리에서 솟는 것이 그 흐름을 타고 오르며 가장자리부터 타 없어진다.
 자리를 띄워 두었으므로 다 타오른 때에도 혀 사이에 틈이 남는다. 노즐에서 심은 가는 결은 흐름에 실려 늘어나 불길의 속결이 된다.
@@ -54,9 +54,11 @@ def _shine(f: np.ndarray, s: np.ndarray, age: np.ndarray) -> np.ndarray:
     return ease(0.02, 0.34, f) * (1.0 - 0.45 * ease(0.40, 0.95, f)) * np.exp(0.34 * s) * (0.30 + 0.70 * np.exp(-age / 0.55))
 
 
-def sheet(w: int, h: int, n: int, seed: int, warm: float = 1.3, tall: float = 1.9, power: float = 1.2, wide: float = 0.70, burn: float = 2.1, gust: float = 1.6) -> np.ndarray:
+def sheet(w: int, h: int, n: int, seed: int, warm: float = 1.3, tall: float = 1.9, power: float = 1.2, wide: float = 0.70, burn: float = 2.1, gust: float = 1.6,
+          jets: int = JETS, span: tuple[float, float] = (0.0, 1.0), unit: float = 0.0) -> np.ndarray:
     """불길 한 겹을 초당 24장으로 담는다. (n, h, w) 의 빛의 세기다.
-    낮은 격자에서 풀어 위로 tall 배 늘인다. 빠르게 솟는 불은 옆보다 위로 길게 찢어지기 때문이다"""
+    낮은 격자에서 풀어 위로 tall 배 늘인다. 빠르게 솟는 불은 옆보다 위로 길게 찢어지기 때문이다.
+    jets 는 솟는 자리의 수, span 은 그 자리들이 놓인 폭(0 ~ 1), unit 은 불길의 결과 빠르기를 정하는 크기다(소각로의 290px 너비가 1)"""
     rng = np.random.default_rng(seed)
     full, h = h, round(h / tall)
     pad = w // 6
@@ -66,21 +68,22 @@ def sheet(w: int, h: int, n: int, seed: int, warm: float = 1.3, tall: float = 1.
     inv = np.where(k2 > 1e-9, -1.0 / np.maximum(k2, 1e-9), 0.0)
     X, Y = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32))
     u, v, f, s, age = (np.zeros((H, W), np.float32) for _ in range(5))
-    dt, unit = 1.0 / FPS, w / 290.0
+    dt, unit = 1.0 / FPS, unit or w / 290.0
     deep = max(4, int(6 * unit))
     ramp = np.linspace(0.3, 1.0, deep, dtype=np.float32)[:, None]
     lift = 1.0 - np.clip(Y / H, 0.0, 1.0)
     # 솟는 자리마다 굵기와 세기가 다르고, 저마다 다른 때에 커졌다 작아진다
-    at = (np.arange(JETS) + 0.5 + rng.uniform(-0.30, 0.30, JETS)) / JETS
-    fat = rng.uniform(0.70, 1.45, JETS) * wide / JETS
-    amp, spd, ph, walk = rng.uniform(0.74, 1.0, JETS), rng.uniform(3.2, 7.4, JETS), rng.uniform(0.0, 6.28, JETS), rng.uniform(1.0, 2.6, JETS)
+    each = (span[1] - span[0]) / jets
+    at = span[0] + (np.arange(jets) + 0.5 + rng.uniform(-0.30, 0.30, jets)) * each
+    fat = rng.uniform(0.70, 1.45, jets) * wide * each
+    amp, spd, ph, walk = rng.uniform(0.74, 1.0, jets), rng.uniform(3.2, 7.4, jets), rng.uniform(0.0, 6.28, jets), rng.uniform(1.0, 2.6, jets)
     fine = [(_row(rng, W, k * unit), rng.uniform(-60.0, 60.0) * unit) for k in (1.3, 3.2)]
     x = (X[0] - pad) / w
     out, acc, t, tick, first = [], np.zeros((H, W), np.float32), 0.0, 0, round(warm * FPS)
     while len(out) < n:
         row = np.zeros(W, np.float32)
-        for j in range(JETS):
-            c = at[j] + 0.25 / JETS * np.sin(t * walk[j] + ph[j])
+        for j in range(jets):
+            c = at[j] + 0.25 * each * np.sin(t * walk[j] + ph[j])
             g = amp[j] * (0.84 + 0.18 * np.sin(t * spd[j] + ph[j] * 2.0) + 0.12 * np.sin(t * spd[j] * 2.3 + ph[j]))
             row = np.maximum(row, g * np.clip(1.35 * (1.0 - ((x - c) / fat[j]) ** 2), 0.0, 1.0))
         new = np.clip(row * (0.45 + 0.62 * power), 0.0, 1.0)[None] * ramp
@@ -125,12 +128,19 @@ def sheet(w: int, h: int, n: int, seed: int, warm: float = 1.3, tall: float = 1.
     return np.stack(out)
 
 
-def reel(w: int, h: int, n: int, seed: int, seam: int = 10) -> np.ndarray:
+def reel(w: int, h: int, n: int, seed: int, seam: int = 10, **how) -> np.ndarray:
     """끝과 처음이 이어지는 불길 n 장. 마지막 장 다음에 올 그림들을 처음 seam 장에 섞어 넣는다"""
-    f = sheet(w, h, n + seam, seed)
+    f = sheet(w, h, n + seam, seed, **how)
     for i in range(seam):
         f[i] += (f[n + i] - f[i]) * (1.0 - (i + 0.5) / seam)
     return f[:n]
+
+
+def pyre(w: int, h: int, n: int, seed: int = 5) -> np.ndarray:
+    """드럼통 하나에서 솟는 불. 통의 입구에 늘어선 네 자리에서 나와 위에서 한 줄기로 모인다. 작게 보이는 불이라 두 배로 풀어 줄인다"""
+    f = reel(w * 2, h * 2, n, seed, jets=4, span=(0.26, 0.74), unit=1.0, wide=1.0, burn=1.25, gust=1.3)
+    fade = ease(0.0, 0.20, (np.arange(h, dtype=np.float32) + 0.5) / h)[:, None]      # 그림의 위 끝에서 불꽃이 자로 자른 듯 끊기지 않게 한다
+    return np.stack([cv2.resize(e, (w, h), interpolation=cv2.INTER_AREA) * fade for e in f])
 
 
 # ── 셰이더와 같은 셈 ──────────────────────────────────────
@@ -167,19 +177,21 @@ def paint(e: np.ndarray, rise: float, flip: float = 0.0, gain: float = 1.15, coo
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("to")
+    ap.add_argument("--what", default="kiln", choices=["kiln", "drum"])
+    ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--n", type=int, default=8)
     ap.add_argument("--every", type=int, default=5)
-    ap.add_argument("--w", type=int, default=290)
-    ap.add_argument("--h", type=int, default=150)
     ap.add_argument("--rise", type=float, default=1.0)
     a = ap.parse_args()
-    f = reel(a.w, a.h, a.n * a.every, SEED)
-    cols = 4
+    drum = a.what == "drum"
+    a.w, a.h = (120, 168) if drum else (290, 150)
+    f = pyre(a.w, a.h, a.n * a.every, a.seed or 5) if drum else reel(a.w, a.h, a.n * a.every, a.seed or SEED)
+    cols = 8 if drum else 4
     rows = -(-a.n // cols)
     out = np.zeros((rows * a.h * 2, cols * a.w * 2, 3), np.float32) + np.float32([0.07, 0.03, 0.02])
     for i in range(a.n):
         t = (slice(i // cols * a.h * 2, (i // cols + 1) * a.h * 2), slice(i % cols * a.w * 2, (i % cols + 1) * a.w * 2))
-        for lag, flip in ((a.n * a.every // 2, True), (0, False)):
+        for lag, flip in ([(0, False)] if drum else ((a.n * a.every // 2, True), (0, False))):
             big = cv2.resize(f[(i * a.every + lag) % len(f)], (a.w * 2, a.h * 2), interpolation=cv2.INTER_CUBIC)
             rgb, al = paint(big, a.rise, float(flip))
             out[t] = out[t] * (1.0 - al) + rgb

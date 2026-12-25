@@ -326,33 +326,35 @@ def disposal_extract() -> list[Pic]:
     return pics
 
 
-FLAME = (290, 150)                                                  # 불길 한 장의 크기(px)
+FLAME = (290, 150)                                                  # 소각로의 불길 한 장의 크기(px)
+PYRE = (120, 168)                                                   # 결말의 드럼통에서 솟는 불 한 장의 크기(px)
 LOOP = 48                                                          # 불길의 장수. 초당 24장으로 돌고 끝과 처음이 이어진다
 
 
-def flames() -> np.ndarray:
-    """불길의 그림들(빛의 세기). 푸는 데 몇 초가 걸리므로 날것 옆에 담아 둔다"""
-    to = acts.raw_dir("disposal_destroy") / "flames.npy"
+def flames(what: str = "kiln") -> np.ndarray:
+    """불길의 그림들(빛의 세기). kiln 은 소각로, drum 은 드럼통이다. 푸는 데 몇 초가 걸리므로 날것 옆에 담아 둔다"""
+    to = acts.raw_dir("end_destroy_hi" if what == "drum" else "disposal_destroy") / "flames.npy"
     if not to.exists() or to.stat().st_mtime < Path(burn.__file__).stat().st_mtime:
-        np.save(to, burn.reel(*FLAME, LOOP, burn.SEED).astype(np.float16))
+        np.save(to, (burn.pyre(*PYRE, LOOP) if what == "drum" else burn.reel(*FLAME, LOOP, burn.SEED)).astype(np.float16))
     return np.load(to).astype(np.float32)
 
 
 class Blaze:
     """돌고 도는 불길 한 겹. 판에는 빛의 세기만 있고 색과 높이는 게임의 셰이더(flame_film.gdshader)가 정한다. at 은 밑의 가운데다.
-    rise 는 [누르는 정도, 타오른 정도]의 목록, lag 는 몇 장 어긋나게 시작하는가, how 는 셰이더에 줄 값이다. src 를 적으면 그 이름의 판을 함께 쓴다"""
+    rise 는 [누르는 정도, 타오른 정도]의 목록, lag 는 몇 장 어긋나게 시작하는가, how 는 셰이더에 줄 값이다. src 를 적으면 그 이름의 판을 함께 쓴다.
+    what 은 어느 불을 담는가(flames 참고)"""
     al = None
     quality = 66
 
-    def __init__(self, name: str, at: tuple[float, float], size: tuple[float, float], rise: list, lag: int = 0, src: str = "", **how):
-        self.name, self.layer, self.kind, self.src = name, "near", "flame", src
+    def __init__(self, name: str, at: tuple[float, float], size: tuple[float, float], rise: list, lag: int = 0, src: str = "", what: str = "kiln", **how):
+        self.name, self.layer, self.kind, self.src, self.what = name, "near", "flame", src, what
         self.at, self.size = [at[0] - size[0] * 0.5, at[1] - size[1]], list(size)
         self.more = {"film": [8, LOOP // 8, LOOP], "fps": 24.0, "lag": lag, "rise": rise, "how": how, **({"src": src} if src else {})}
         self.rgb = None
         if not src:
-            w, h = FLAME
+            w, h = PYRE if what == "drum" else FLAME
             sheet = np.zeros((h * (LOOP // 8), w * 8), np.float32)
-            for i, f in enumerate(flames()):
+            for i, f in enumerate(flames(what)):
                 sheet[i // 8 * h:i // 8 * h + h, i % 8 * w:i % 8 * w + w] = f / burn.TOP
             self.rgb = np.repeat(sheet[..., None], 3, 2)
 
@@ -360,11 +362,11 @@ class Blaze:
         up = curve(self.more["rise"], p)[0]
         if up <= 0.0:
             return None
-        e = flames()[int(t * 24.0 + self.more["lag"]) % LOOP]
+        e = flames(self.what)[int(t * 24.0 + self.more["lag"]) % LOOP]
         w, h = round(self.size[0]), round(self.size[1])
         n = Pic.__new__(Pic)
         n.__dict__.update(self.__dict__)
-        n.rgb, n.al = burn.paint(cv2.resize(e, (w, h), interpolation=cv2.INTER_LINEAR), up, **self.more["how"])
+        n.rgb, n.al = burn.paint(cv2.resize(e, (w, h), interpolation=cv2.INTER_LINEAR), up, **{k: v for k, v in self.more["how"].items() if not k.startswith("climb")})
         n.kind = "pic"
         return n
 
@@ -519,8 +521,10 @@ def destroy_hi() -> list[Pic]:
     d = np.hypot(x - 760.0, (y - 356.0) * 0.86)
     air.c = (rgb(1.0, 0.36, 0.085) * (0.115 / (1.0 + (d / 26.0) ** 2) * ramp(d, 118.0, 30.0))[..., None]).astype(np.float32)
     haze = Pic("haze", air, over_light(air.c, near.onto(air, near.c * near.al), look), None, "near", "light", 85, wave=[0.88, 0.12, 5.6, 0.0])
-    return [beyond(far, look), ahead("near", near, look), haze, Fire("flame", (760.0, 411.0), (132.0, 208.0), seed=5.0, wide=0.50, fine=1.45, tall=1.12, ember=1.0),
-            cut_out("drive", thing, look, quality=90), Fire("lick", (760.0, 411.0), (60.0, 50.0), seed=9.0, wide=1.0, fine=0.90, tall=0.86, ember=0.0), cut_out("drum", drum, look, quality=88)]
+    # 불길은 소각로의 것과 같은 도구로 푼다. 불티만 예전의 셰이더가 뿌린다
+    full = [[0.0, 1.0]]
+    return [beyond(far, look), ahead("near", near, look), haze, Blaze("flame", (760.0, 412.0), PYRE, full, what="drum", gain=1.36, cool=0.30, climb=0.036, climb_top=0.072), Fire("ember", (760.0, 411.0), (132.0, 208.0), seed=5.0, wide=0.50, lit=0.0, ember=1.0),
+            cut_out("drive", thing, look, quality=90), Blaze("lick", (760.0, 413.0), (116.0, 104.0), [[0.0, 0.40]], 19, "flame", what="drum", flip=1.0, climb=0.036, climb_top=0.072), cut_out("drum", drum, look, quality=88)]
 
 
 def destroy_lo() -> list[Pic]:

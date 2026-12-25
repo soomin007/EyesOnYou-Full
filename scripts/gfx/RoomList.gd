@@ -100,7 +100,7 @@ const FILES: Dictionary = {
 	"story/disposal_leave": [69890, "80858792"],
 	"story/end_conceal_hi": [180976, "03e2acb2"],
 	"story/end_conceal_lo": [79008, "2fb300d1"],
-	"story/end_destroy_hi": [117264, "b0c264a1"],
+	"story/end_destroy_hi": [149218, "829245f9"],
 	"story/end_destroy_lo": [109298, "10b32c33"],
 	"story/end_extract_hi": [83766, "95b06312"],
 	"story/end_extract_lo": [70728, "696c4c01"],
