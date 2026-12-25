@@ -2297,19 +2297,21 @@ func _double_pick_case() -> void:
 	var some: float = float(page.get("_p"))
 	await get_tree().create_timer(DisposalChoiceOverlay.HOLD).timeout
 	_check("드라이브 처리, 누르다 떼면 되돌아간다", got.is_empty() and some > 0.4 and float(page.get("_p")) == 0.0, "떼었을 때 %.2f, 그 뒤 %.2f, 고른 것 %s" % [some, float(page.get("_p")), got])
-	# 자판으로. 둘째 이름으로 옮겨 가서 누르고 있는다
-	for key in [KEY_RIGHT, KEY_ENTER]:
-		var e := InputEventKey.new()
-		e.keycode = key
-		e.physical_keycode = key
-		e.pressed = true
-		Input.parse_input_event(e)
-		await get_tree().create_timer(0.1 if key == KEY_RIGHT else SURE).timeout
-		var up: InputEventKey = e.duplicate()
-		up.pressed = false
-		Input.parse_input_event(up)
-		await get_tree().process_frame
-	_check("드라이브 처리, 누르고 있으면 초점이 온 것으로 한 번만 정해진다", got == [GameState.DISPOSAL_DESTROY] and not get_tree().paused, str(got))
+	# 자판과 패드로. 둘째 이름으로 옮겨 가서 누르고 있는다. 패드의 단추는 게임이 켜질 때 Main 이 이어 준다
+	_bind_like_main()
+	for way in ["자판으로", "패드로"]:
+		var hands: Array = [_key(KEY_RIGHT), _key(KEY_ENTER)] if way == "자판으로" else [_pad(JOY_BUTTON_DPAD_RIGHT), _pad(JOY_BUTTON_A)]
+		if way == "패드로":
+			got.clear()
+			DisposalChoiceOverlay.show(stage, func(id: String) -> void: got.append(id))
+			await get_tree().create_timer(1.2).timeout
+		for i in 2:
+			for down in [true, false]:
+				var e: InputEvent = (hands[i] as InputEvent).duplicate()
+				e.set("pressed", bool(down))
+				Input.parse_input_event(e)
+				await get_tree().create_timer(SURE if bool(down) and i == 1 else 0.1).timeout
+		_check("드라이브 처리, %s 누르고 있으면 초점이 온 것으로 한 번만 정해진다" % way, got == [GameState.DISPOSAL_DESTROY] and not get_tree().paused, str(got))
 	stage.queue_free()
 	RunStore.path = RunStore.RUN_PATH
 	await get_tree().process_frame
