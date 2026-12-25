@@ -67,8 +67,8 @@ const JS: String = """
 	}
 	['pointerdown', 'touchend', 'mousedown', 'keydown'].forEach(function (e) { window.addEventListener(e, wake, true); });
 	document.addEventListener('visibilitychange', wake);
-	function bytes(id, size) {
-		return fetch('bgm/night_' + id + '.mp3' + (size ? '?' + size : '')).then(function (r) {
+	function bytes(id, size, mark) {
+		return fetch('bgm/night_' + id + '.mp3' + (mark ? '?' + mark : '')).then(function (r) {
 			if (!r.ok) { throw new Error('HTTP ' + r.status); }
 			return r.arrayBuffer();
 		}).then(function (b) {
@@ -98,7 +98,7 @@ const JS: String = """
 		ids.forEach(function (id) { play(id, when, half && id !== 'pulse' ? lens[id] / 2 : 0); });
 	}
 	window.eoyNight = {
-		open: function (front, list, size) {
+		open: function (front, list, size, mark) {
 			if (state === 1 || state === 2) { return; }
 			var mine = ++turn;
 			lead = front;
@@ -113,7 +113,7 @@ const JS: String = """
 				});
 			} catch (e) { state = -1; return; }
 			var got = {}, all = names.map(function (id) { return bytes(id).then(decode).then(function (b) { got[id] = b; }); });
-			all.push(bytes('fx', size).then(function (b) { got.fx = b; }));
+			all.push(bytes('fx', size, mark).then(function (b) { got.fx = b; }));
 			Promise.all(all).then(function () {
 				if (mine !== turn) { return; }
 				bufs = got;
@@ -243,7 +243,7 @@ func _ready() -> void:
 		var list: PackedStringArray = []
 		for n in NAMES:
 			list.append("%s:%.6f" % [n, float(NightCues.LOOPS[n])])
-		_js.open(NightCues.LEAD, ",".join(list), NightCues.BYTES)
+		_js.open(NightCues.LEAD, ",".join(list), NightCues.BYTES, NightCues.MARK)
 	else:
 		_give_up()
 

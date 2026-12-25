@@ -14,6 +14,7 @@ dim 은 같은 자리의 곡을 벽 너머로 들리게 거른 것이다. low, p
 """
 
 import argparse
+import hashlib
 import re
 import subprocess
 import sys
@@ -990,6 +991,11 @@ def build_fx(keep: Path | None) -> dict:
     return table
 
 
+def mark(p: Path) -> str:
+    """묶음의 내용으로 지은 여덟 글자. 웹에서 받는 주소에 붙인다. 소리를 고쳐도 묶음의 크기는 그대로일 때가 많아서, 크기로는 새 판인지 알 수 없다."""
+    return hashlib.sha1(p.read_bytes()).hexdigest()[:8]
+
+
 def write_table(table: dict) -> None:
     buzz_, jam_ = table.pop("buzz"), table.pop("jam")
     rows = "\n".join('\t"%s": [%s],' % (k, ", ".join("[%d, %d, %.1f]" % tuple(v) for v in vs)) for k, vs in table.items())
@@ -1008,6 +1014,7 @@ const LOOPS: Dictionary = {{
 
 const CALL: float = {CALL:.2f}          # 무전을 치는 소리와 차오르는 소리의 길이(초)
 const BYTES: int = {(OUT / "fx.mp3").stat().st_size}         # 효과음 묶음의 크기. 받은 파일의 크기가 다르면 이 표와 짝이 맞지 않는 예전 파일이다
+const MARK: String = "{mark(OUT / "fx.mp3")}"  # 묶음의 내용으로 지은 글자. 받는 주소에 붙여서, 소리를 고치면 브라우저가 쥐고 있던 것을 쓰지 않게 한다
 
 # 효과음 묶음(assets/bgm/night/fx.mp3)에서 소리마다 [시작 바이트, 바이트 수, 크기를 맞추는 dB] 들. 여럿이면 번갈아 튼다.
 const PACK: Dictionary = {{
@@ -1037,6 +1044,9 @@ def check(quiet: bool = False) -> int:
     now = float(re.search(r"const CALL: float = ([\d.]+)", (TABLE.parent / "NightRules.gd").read_text(encoding="utf-8"))[1])
     if not 0.8 < now / CALL < 1.25:
         print("        무전의 길이가 %.2f초인데 소리는 %.2f초로 지었다. tools/night_sound.py 의 CALL 을 고쳐 다시 짓는다" % (now, CALL))
+        bad += 1
+    if f'MARK: String = "{mark(OUT / "fx.mp3")}"' not in TABLE.read_text(encoding="utf-8"):
+        print("        night/fx.mp3 가 NightCues.gd 의 표와 짝이 맞지 않는다. python tools/night_sound.py 로 다시 짓고 --import 한다")
         bad += 1
     if not quiet:
         print("%-6s %8s %8s %7s %22s %22s" % ("이름", "길이", "크기", "KB", "이음매의 파형(%째)", "이음매의 스펙트럼(%째)"))

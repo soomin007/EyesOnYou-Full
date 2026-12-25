@@ -16,6 +16,7 @@ const LOOPS: Dictionary = {
 
 const CALL: float = 1.15          # 무전을 치는 소리와 차오르는 소리의 길이(초)
 const BYTES: int = 850381         # 효과음 묶음의 크기. 받은 파일의 크기가 다르면 이 표와 짝이 맞지 않는 예전 파일이다
+const MARK: String = "8b6f1bed"  # 묶음의 내용으로 지은 글자. 받는 주소에 붙여서, 소리를 고치면 브라우저가 쥐고 있던 것을 쓰지 않게 한다
 
 # 효과음 묶음(assets/bgm/night/fx.mp3)에서 소리마다 [시작 바이트, 바이트 수, 크기를 맞추는 dB] 들. 여럿이면 번갈아 튼다.
 const PACK: Dictionary = {

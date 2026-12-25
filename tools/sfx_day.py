@@ -1681,6 +1681,10 @@ NEAR = 6.0
 ALONE = 4.0                         # 홀로 들을 때의 크기는 이만큼(phon) 넘게 키우지 않는다
 # 홀로 들을 때 더 커져도 되는 것
 WEIGHTY = {"bomb_explode": 6.0, "hand_slam": 6.0, "head_fall": 6.0}     # 예전 폭발은 힘의 83%가 150Hz 아래에 있어서 홀로 들으면 총보다 작았다. 뒤의 둘은 그것을 빌려 쓰던 자리다
+# 게임에서 나는 봉우리의 천장(dB). 이보다 높으면 꼭대기만 눌러 낮추고 크기를 다시 맞춘다.
+# 세 갈래로 쏘는 총은 한 프레임에 셋이 벽이나 적에 맞아서 봉우리도 셋이 겹친다. 그런 소리(SPRAY)는 천장을 더 낮춘다.
+ONCE, THRICE = -6.0, -10.0
+SPRAY = {"bullet_impact_wall", "bullet_impact_enemy", "bullet_deflect_shield", "enemy_hurt"}
 # 띠의 힘을 더 키워도 되는 것(dB). 까닭을 함께 적는다
 LOUDER = {
     "ui_focus": [12.0, "예전 것은 거의 5kHz 위의 바스락거림뿐이라 띠의 힘으로는 견줄 수 없다"],
@@ -1788,6 +1792,15 @@ def make(name: str, i: int) -> np.ndarray:
     return x / np.abs(x).max() * 0.90
 
 
+def pressed(x: np.ndarray, over: float) -> np.ndarray:
+    """봉우리만 over dB 만큼 눌러 낮춘다. 봉우리의 0.6배 아래는 건드리지 않으므로 소리의 모양은 그대로이다."""
+    big = np.abs(x).max()
+    top = big * db(-over)
+    knee = 0.6 * top
+    a = np.abs(x)
+    return np.sign(x) * np.where(a <= knee, a, knee + (top - knee) * np.tanh((a - knee) / (top - knee)))
+
+
 def build(keep: Path | None) -> dict:
     jobs = [(name, i) for name, c in CUES.items() for i in range(c[1])]
     with ThreadPoolExecutor(8) as ex:
@@ -1798,12 +1811,19 @@ def build(keep: Path | None) -> dict:
         x = make(name, i)
         ch = 1 if x.ndim == 1 else 2
         with tempfile.TemporaryDirectory() as td:
-            p = Path(td) / "a.mp3"
-            ns.mp3(x, p, ch, R, CUES[name][2])
-            back = ears(p)
+            for k in range(4):
+                p = Path(td) / f"{k}.mp3"                      # 푼 소리를 길로 기억해 두므로(ears) 다시 지을 때마다 이름을 바꾼다
+                ns.mp3(x, p, ch, R, CUES[name][2])
+                back = ears(p)
+                gain = fit(slowed(back, name), name, was[name])
+                over = 20 * np.log10(np.abs(back).max()) + gain + in_game(name) - (THRICE if name in SPRAY else ONCE)
+                if over <= 0.0:
+                    break
+                x = pressed(x, over + 0.6)                     # 누른 만큼 크기를 다시 맞추면 봉우리가 조금 올라오므로 넉넉히 누른다
+                x = x / np.abs(x).max() * 0.90
             if keep:
                 ns.wav(keep / f"{name}{i + 1}.wav", x)
-            return p.read_bytes(), fit(slowed(back, name), name, was[name])
+            return p.read_bytes(), gain
 
     with ThreadPoolExecutor(6) as ex:
         parts = list(ex.map(one, jobs))
@@ -1834,6 +1854,7 @@ extends RefCounted
 # day_fx 는 게임이 켜진 뒤에 받고, day_thread 는 최종 보스전이 시작될 때 받는다.
 
 const BYTES: Dictionary = {{{", ".join('"%s": %d' % (pack, p.stat().st_size) for pack, p in OUT.items())}}}          # 묶음의 크기. 받은 것이 이와 다르면 표와 짝이 맞지 않는 다른 판의 파일이다
+const MARK: Dictionary = {{{", ".join('"%s": "%s"' % (pack, ns.mark(p)) for pack, p in OUT.items())}}}          # 묶음의 내용으로 지은 글자. 받는 주소에 붙여서, 소리를 고치면 브라우저가 쥐고 있던 것을 쓰지 않게 한다
 const PACK: Dictionary = {{
 {rows}
 }}
@@ -1897,7 +1918,7 @@ def compare(show: bool) -> int:
     bad = 0
     for pack, big in size.items():
         ends = max(c[0] + c[1] for k, v in table.items() for c in v if pack_of(k) == pack)
-        if big > LIMIT[pack] or ends != big or set(table) != set(CUES) | set(SHARE) or f'"{pack}": {big}' not in TABLE.read_text(encoding="utf-8"):
+        if big > LIMIT[pack] or ends != big or set(table) != set(CUES) | set(SHARE) or f'"{pack}": "{ns.mark(OUT[pack])}"' not in TABLE.read_text(encoding="utf-8"):
             print("        %s 가 표와 다르거나 %d 바이트를 넘는다(%d 바이트). python tools/sfx_day.py 로 다시 짓고 --import 한다" % (OUT[pack].name, LIMIT[pack], big))
             return 1
     new = {k: [slowed(x, k) for x in xs] for k, xs in takes(table).items() if k not in SHARE}
@@ -1919,7 +1940,7 @@ def compare(show: bool) -> int:
             why.append("곡에 묻힌다(예전의 %.2f배)" % times)
         if max(v["alone"] for v in now) - min(v["alone"] for v in now) > 2.5:
             why.append("변주끼리 크기가 %.1f phon 다르다" % (max(v["alone"] for v in now) - min(v["alone"] for v in now)))
-        if max(v["peak"] for v in now) > -1.0:
+        if max(v["peak"] for v in now) > (THRICE if name in SPRAY else ONCE) + 0.5:
             why.append("봉우리가 %.1f dB 라 다른 소리와 겹치면 찌그러진다" % max(v["peak"] for v in now))
         if max(sfx_level.weigh(x.mean(1))["rumble"] for x in xs) > sfx_level.RUMBLE:
             why.append("힘이 30Hz 아래에 몰렸다")

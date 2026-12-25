@@ -16,6 +16,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import wave
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -67,6 +68,10 @@ def film(a: argparse.Namespace) -> int:
         (out / "film.frames").write_text("\n".join(ln.split(",")[-1].strip() for ln in frames.splitlines() if not ln.startswith("#")), encoding="utf-8")
     c = collections.Counter(re.findall(r"\[낸 소리\] \d+ (\S+)", log))
     print("[day_mix] 시작 프레임 %d, 소리 %d번: %s" % (begin(log), sum(c.values()), ", ".join("%s %d" % kv for kv in c.most_common())))
+    with wave.open(str(out / "film.wav")) as w:
+        x = np.abs(np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(int)).reshape(-1, w.getnchannels()).max(1)
+        full = np.where(x >= 32700)[0]
+        print("[day_mix] 섞인 소리의 봉우리 %.1f dB, 꽉 찬 표본 %d개%s" % (20 * np.log10(x.max() / 32768 + 1e-9), len(full), "(%.1f초부터)" % (full[0] / w.getframerate()) if len(full) else ""))
     print("\n".join(trouble(log)[:6]))
     return 1 if trouble(log) else 0
 

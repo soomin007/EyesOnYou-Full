@@ -27,9 +27,9 @@ const WOBBLE: float = 0.03            # 틀 때마다 높이를 이만큼까지 
 const SWAY: float = 1.0               # 크기는 이만큼까지(dB)
 const CLIMB: int = 30                 # 경험치를 이 프레임 안에 이어서 주우면 음이 한 칸씩 올라간다(1초에 60)
 
-# 주소에 크기를 붙여 받는다. 새 판을 올린 뒤에도 브라우저가 예전 파일을 쥐고 있으면, 표와 짝이 맞지 않아 엉뚱한 데서 잘린 소리가 난다
+# 묶음의 내용으로 지은 글자(MARK)를 주소에 붙여 받는다. 새 판을 올린 뒤에도 브라우저가 예전 파일을 쥐고 있으면, 표와 짝이 맞지 않아 엉뚱한 데서 잘린 소리가 난다
 const JS: String = """
-(function (name, size) {
+(function (name, mark, size) {
 	var d = window.eoyDay;
 	if (!d) {
 		d = window.eoyDay = { at: {}, got: {} };
@@ -38,7 +38,7 @@ const JS: String = """
 	}
 	if (d.at[name]) { return; }
 	d.at[name] = 1;
-	fetch('bgm/' + name + '.mp3?' + size, { priority: 'low' }).then(function (r) {
+	fetch('bgm/' + name + '.mp3?' + mark, { priority: 'low' }).then(function (r) {
 		if (!r.ok) { throw new Error('HTTP ' + r.status); }
 		return r.arrayBuffer();
 	}).then(function (b) {
@@ -49,7 +49,7 @@ const JS: String = """
 		console.warn('[sfx] ' + name + ' ' + e);
 		d.at[name] = -1;
 	});
-})('%s', %d);
+})('%s', '%s', %d);
 """
 
 var _js: JavaScriptObject = null
@@ -83,7 +83,7 @@ func bring(pack: String) -> void:
 	if ResourceLoader.exists(path):
 		_cut(pack, (load(path) as AudioStreamMP3).data)
 	elif OS.has_feature("web"):
-		JavaScriptBridge.eval(JS % [pack, int(DayCues.BYTES[pack])], true)
+		JavaScriptBridge.eval(JS % [pack, str(DayCues.MARK[pack]), int(DayCues.BYTES[pack])], true)
 		_js = JavaScriptBridge.get_interface("eoyDay")
 		_due.append(pack)
 		set_process(true)
