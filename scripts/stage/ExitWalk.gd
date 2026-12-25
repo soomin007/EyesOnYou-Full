@@ -34,6 +34,7 @@ var _away: AgentAway = null
 var _from: Vector2 = Vector2.INF         # 옆모습으로 나갈 때 출발한 자리
 var _thud: float = 0.0                   # 문 앞에 내려앉은 세기
 var _hold: float = HOLD
+var _deep: float = BakedRoom.recess()    # 문이 선 벽이 다른 방보다 더 물러난 깊이. 선로가 그 앞을 지나는 방이 그렇다
 
 # door 는 문의 가운데 아래(발을 딛는 자리)다.
 static func lead(p: Player, door: Vector2) -> ExitWalk:
@@ -42,6 +43,7 @@ static func lead(p: Player, door: Vector2) -> ExitWalk:
 	w._x = door.x
 	w._foot = door.y
 	p.leaving = w
+	p.flung = null
 	return w
 
 # 계단참에 들어설 때까지 기다린다. 발판 밑에서 닿았거나 해서 문까지 갈 수 없으면 WAIT 만 기다린다. 그사이에 방이 없어졌으면 false 를 준다.
@@ -114,6 +116,7 @@ func _set_out() -> void:
 	if absf(now.speed) > RUN + 20.0:
 		_hold = HOLD_DASHED
 	_steps = ExitSteps.new()
+	_steps.deep = _deep
 	_steps.plan(Vector2(_x, _foot), Depth.eye(_p), now)
 	_away = AgentAway.new()
 	_away.motion = _steps
@@ -136,11 +139,11 @@ func _walk(dt: float) -> void:
 	var was: float = _p.global_position.x
 	var at: Vector3 = _steps.root(_t)
 	_away.clock = _t
-	risen = maxf(_foot - at.y, 0.0) if at.z > ExitSteps.REAR else 0.0
+	risen = maxf(_foot - at.y, 0.0) if at.z > ExitSteps.REAR + _deep else 0.0
 	_p.global_position = Vector2(at.x, at.y)
 	_p.velocity = Vector2((at.x - was) / dt, 0.0)
 	_p.inward = at.z
-	_p.lit_by = Color.WHITE.lerp(GLOW, smoothstep(10.0, 60.0, at.z))
+	_p.lit_by = Color.WHITE.lerp(GLOW, smoothstep(10.0, 60.0, at.z - _deep))
 	if _steps.landed(_t - dt, _t):
 		_sound("player_step")
 	inside = inside or spent >= clampf(spent - _t + HOLD_FALLEN, _hold, LATEST)
@@ -152,20 +155,21 @@ func _walk(dt: float) -> void:
 	elif side > deg_to_rad(125.0):
 		_p.facing = -1
 	var hole: Vector2 = _hole(from)
-	hole.y = minf(hole.y, lerpf(_x + WALL, from.x, Depth.pull(minf(at.z, STAIR))))
+	hole.y = minf(hole.y, lerpf(_x + WALL, from.x, Depth.pull(minf(at.z, STAIR + _deep))))
 	if not _steps.past_jamb(_t):
 		hole.x = Player.OPEN.x
 	_clip(hole, from)
 
 func _hole(from: Vector2) -> Vector2:
-	var hole: Vector2 = Depth.gap(_x - ExitSteps.HALF, _x + ExitSteps.HALF, ExitSteps.FRONT, ExitSteps.REAR, from)
-	hole.x = maxf(hole.x, lerpf(_x - ExitSteps.LEAF, from.x, Depth.pull(ExitSteps.LEAF_AT)))
+	var hole: Vector2 = Depth.gap(_x - ExitSteps.HALF, _x + ExitSteps.HALF, ExitSteps.FRONT + _deep, ExitSteps.REAR + _deep, from)
+	hole.x = maxf(hole.x, lerpf(_x - ExitSteps.LEAF, from.x, Depth.pull(ExitSteps.LEAF_AT + _deep)))
 	return hole
 
 func _clip(hole: Vector2, from: Vector2) -> void:
-	_p.slot = hole if _p.inward > ExitSteps.FRONT else Player.OPEN
+	var behind: bool = _p.inward > ExitSteps.FRONT + _deep
+	_p.slot = hole if behind else Player.OPEN
 	var seen: float = Depth.seen(_p.global_position, _p.inward, from).x
-	gone = _p.inward > ExitSteps.FRONT and (seen - 16.0 > hole.y or seen + 16.0 < hole.x)
+	gone = behind and (seen - 16.0 > hole.y or seen + 16.0 < hole.x)
 	if gone:
 		_p.visual.visible = false
 		_p.velocity = Vector2.ZERO
@@ -178,7 +182,7 @@ func _run_by(dt: float) -> void:
 	_p.velocity = Vector2(way * go, 0.0)
 	_p.global_position = Vector2(_p.global_position.x + way * go * dt, _from.y)
 	var far: float = clampf(_x + way * (ExitSteps.HALF - 6.0) - _from.x, -64.0, 64.0) * way
-	_p.inward = SHALLOW * smoothstep(0.0, maxf(far, 24.0), absf(_p.global_position.x - _from.x))
-	inside = inside or _p.inward > ExitSteps.FRONT
+	_p.inward = (SHALLOW + _deep) * smoothstep(0.0, maxf(far, 24.0), absf(_p.global_position.x - _from.x))
+	inside = inside or _p.inward > ExitSteps.FRONT + _deep
 	var from: Vector2 = Depth.eye(_p)
 	_clip(_hole(from), from)

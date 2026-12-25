@@ -68,6 +68,10 @@ var _lit: RoomLight.Seat = null        # 구운 몸이 방에서 받는 빛
 var baked: String = ""                 # 3D 로 구운 그림을 쓰면 그 이름. 비어 있으면 예전 그림이다
 var edge_light: Vector3 = Vector3(1.55, 0.78, 0.52)      # 구운 몸의 윤곽에 걸리는 빛. 적은 달아오른 주황, 요원은 시안이라 멀리서도 갈린다
 var ground_gap: float = 0.0            # 떨어져 누웠을 때 원점이 바닥에서 떠 있는 높이. 원점이 몸 가운데인 기계가 쓴다
+var aside: float = 0.0                 # 요원에게 길을 비켜 뒤로 물러난 깊이(_step_aside). 발밑의 그림자도 이만큼 물러난다
+var _yield: float = 1.0                # 비켜 줄 마음. 들이받으려고 달려드는 동안에는 0 으로 간다
+var _small: float = 1.0                # 물러난 몸이 작아지는 배율
+var _off: Vector2 = Vector2.ZERO       # 물러난 몸이 눈 쪽으로 당겨지는 거리. 이 노드의 좌우 뒤집힘에 맞춘 값이다
 var _key: String = ""
 var _elite: bool = false
 var _shiny: bool = false
@@ -89,6 +93,9 @@ var _hp: float = INF
 var _sight: Color = Color(0.0, 0.0, 0.0, 0.0)          # VEIL 이 지금 긋고 있는 윤곽의 색
 var _sight_how: Vector4 = Vector4(1.0, 0.0, 1.5, 0.0)
 var _slot: Vector2 = Vector2(-1000000.0, 1000000.0)
+var flung: Flung = null                # 열차에 치여 벽 쪽으로 튕겨 나가는 중
+var _shelter: float = 0.0              # 열차를 피해 대피 칸 속으로 물러선 정도(0~1)
+var _niche: Vector2 = Vector2.ZERO     # 그 칸의 가운데와 반너비
 var _spring_a: float = 0.0
 var _spring_v: float = 0.0
 
@@ -219,7 +226,10 @@ func advance(delta: float) -> void:
 	clock += delta
 	_watch_hp(delta)
 	_watch_marks()
+	_step_aside(delta)
+	_draw_back(delta)
 	_pose(delta)
+	_roll()
 	_place_marks()
 	if _lit != null and (host.is_in_group("player") or host.is_in_group("enemy")):
 		_lit.follow(global_position + Vector2(0.0, middle), delta)
@@ -252,9 +262,91 @@ func show_through(gap: Vector2) -> void:
 
 func flush() -> void:
 	mat.set_shader_parameter("bones", bones)
-	var k: Vector2 = unscale()
-	mat.set_shader_parameter("root", Vector4(squash.x * k.x, squash.y * k.y, shift.x * k.x, shift.y * k.y))
+	mat.set_shader_parameter("root", _root())
 	mat.set_shader_parameter("chan", glow)
+
+# 몸 전체를 놓는 값. xy 는 크기이고 zw 는 옮기는 거리다.
+func _root() -> Vector4:
+	var k: Vector2 = unscale()
+	return Vector4(squash.x * _small * k.x, squash.y * _small * k.y, (shift.x * _small + _off.x) * k.x, (shift.y * _small + _off.y) * k.y)
+
+# ── 요원과 엇갈릴 때 ──────────────────────────────────────
+
+# 적의 판정은 요원과 같은 줄에 있다. 그대로 그리면 둘이 엇갈릴 때 두 몸이 한자리에 겹친다. 그래서 그림에서는 가까워진 적이 반걸음 뒤로
+# 물러나 요원의 등 뒤를 지나간다. 물러난 몸은 구운 방의 원근대로 작아지고 눈 쪽으로 당겨져, 발이 요원의 발보다 뒤쪽 바닥을 딛는다.
+# 물러나는 깊이는 두 몸의 거리에서만 나온다. 들이받으려고 달려드는 적은 비켜 주지 않는다. 그때는 부딪히는 것이 맞는 그림이다.
+const ASIDE: float = 24.0
+const ASIDE_X: Vector2 = Vector2(30.0, 96.0)      # 가로로 앞의 값보다 가까우면 다 물러나 있고, 뒤의 값보다 멀면 제 줄에 있다
+const ASIDE_Y: Vector2 = Vector2(48.0, 100.0)
+const RUSH: int = 2                               # 적의 행동(EnemyBehavior.Turn)에서 달려드는 차례의 번호
+
+func _step_aside(delta: float) -> void:
+	var acts: Object = host.get("behavior") as Object
+	if acts == null or bool(acts.get("flies")) or not is_inside_tree():
+		return
+	_yield = move_toward(_yield, 0.0 if int(acts.call("turn")) == RUSH else 1.0, delta * 6.0)
+	var deep: float = 0.0
+	var hero: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+	if hero != null:
+		var d: Vector2 = (hero.global_position - global_position).abs()
+		var tucked: Variant = hero.get("inward")      # 요원이 대피 칸이나 문 안에 들어가 있으면 적이 그 앞을 지나간다
+		deep = ASIDE * (1.0 - smoothstep(ASIDE_X.x, ASIDE_X.y, d.x)) * (1.0 - smoothstep(ASIDE_Y.x, ASIDE_Y.y, d.y)) * _yield
+		deep *= clampf(1.0 - (float(tucked) if tucked != null else 0.0) / 16.0, 0.0, 1.0)
+	_set_aside(deep)
+
+func _set_aside(deep: float) -> void:
+	aside = deep
+	if deep <= 0.0:
+		_small = 1.0
+		_off = Vector2.ZERO
+		return
+	var pull: float = Depth.pull(deep)
+	_small = 1.0 - pull
+	_off = (Depth.eye(host if host != null else self) - global_position) * pull * Vector2(face(), 1.0)
+
+# ── 열차를 피하거나 치일 때 ───────────────────────────────
+
+const FLUNG_PACE: float = 420.0        # 열차에 치여 쓰러진 몸이 날아가는 빠르기
+const IN_NICHE: float = 88.0           # 대피 칸에 들어선 적이 서는 깊이. 차체의 뒤 옆구리(36)와 칸의 앞 모서리보다 안쪽이고 요원이 서는 줄(102)보다 앞이다
+
+# 열차를 피해 대피 칸 앞에 선 적은 칸 속으로 한 걸음 들어선다. 판정은 제자리에 있고, 열차가 지나가면 제 줄로 돌아온다.
+func _draw_back(delta: float) -> void:
+	if keep_scale:
+		return                         # 요원의 몸은 요원이 직접 물린다(Player._update_visual)
+	var go: bool = false
+	var to: Variant = host.get("shelter_x")
+	if to != null and is_finite(float(to)) and BakedRoom.live != null and host.has_meta("bay"):
+		_niche = host.get_meta("bay")
+		go = absf(host.global_position.x - float(to)) <= 13.0 and grounded()
+	if go or _shelter > 0.0:
+		_shelter = move_toward(_shelter, 1.0 if go else 0.0, delta * 4.0)
+		_set_aside(maxf(aside, IN_NICHE * smoothstep(0.0, 1.0, _shelter)))
+		show_through(BakedRoom.niche_gap(_niche, aside, Depth.eye(host)))
+	if flung != null:
+		if flung.step(delta, flung.t > 0.28 and absf(vel().x) > 20.0):
+			_fly(global_position.x, flung.hop())
+		else:
+			flung = null
+
+# 튕겨 나간 몸을 그 깊이와 자리에 놓는다. x 는 판정의 자리, high 는 그림만 떠 있는 높이이다.
+func _fly(x: float, high: float) -> void:
+	_set_aside(maxf(aside if host != null else 0.0, flung.deep()))
+	_off += Vector2(flung.aside(x, true) * face(), Flung.SAG * flung.tuck() - high) * _small
+	z_index = flung.over if flung.ahead(Depth.eye(host if host != null else self).x) else 0
+
+func _roll() -> void:
+	if flung != null:
+		tumble(Vector2(0.0, maxf(middle, -23.0)), flung.spin(face()))
+
+# 온몸을 at 둘레로 ang 만큼 돌린다. 공중제비에 쓴다. 바닥에 깔리는 그늘은 그대로 둔다.
+func tumble(at: Vector2, ang: float) -> void:
+	var r := Vector2.from_angle(ang)
+	for i in bones.size():
+		if i == SHADE or i == AURA or i == MARK:
+			continue
+		var m: Vector4 = bones[i]
+		var d := Vector2(m.z, m.w) - at
+		bones[i] = Vector4(m.x * r.x - m.y * r.y, m.y * r.x + m.x * r.y, at.x + d.x * r.x - d.y * r.y, at.y + d.x * r.y + d.y * r.x)
 
 # 주인이 정한 크기를 되돌리는 배율. 몸은 주인의 scale 에서 좌우 부호만 받는다(keep_scale 이면 크기도 받는다).
 func unscale() -> Vector2:
@@ -388,7 +480,9 @@ func _on_killed(_at: Vector2) -> void:
 	var hero: Node2D = get_tree().get_first_node_in_group("player") as Node2D
 	var side: float = face()          # 옮겨 단 뒤에는 scale.x 의 부호가 사라져 보는 쪽을 알 수 없다
 	var away: float = -side
-	if hero != null:
+	if flung != null:
+		away = flung.way
+	elif hero != null:
 		away = 1.0 if at.x >= hero.global_position.x else -1.0
 	var probe: Vector2 = at + Vector2(0.0, middle)
 	var ray := PhysicsRayQueryParameters2D.create(probe, probe + Vector2(0.0, 420.0), 1)
@@ -405,6 +499,9 @@ func _on_killed(_at: Vector2) -> void:
 	if feet != null and feet.on != null:
 		_steps = feet.on
 		_fall_v.x = _fall_v.x * 0.3 - signf(_steps.high.x - _steps.low.x) * 90.0
+	if flung != null:
+		_fall_v = Vector2(away * FLUNG_PACE, -230.0)
+		flung.dead = true
 	host.remove_child(self)
 	host = null
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # 화면 프레임마다 직접 옮긴다
@@ -442,6 +539,12 @@ func _advance_dying(delta: float) -> void:
 		_thudded = true
 		SfxPlayer.play_at(thud, at)
 	_pose_dying(_dying, delta)
+	if flung != null:
+		flung.step(delta, false)
+		_fly(at.x, 0.0)
+		_roll()
+	else:
+		_set_aside(move_toward(aside, 0.0, delta * 60.0))
 	flush()
 	# 쓰러진 몸은 어두워지며 빛을 잃고 사라진다.
 	mat.set_shader_parameter("solid", Color(0.05, 0.06, 0.08, (0.22 if stay else 0.55) * smoothstep(0.15, 0.7, _dying)))
@@ -499,10 +602,10 @@ func tip(i: int, local: Vector2) -> Vector2:
 
 # 몸에 붙는 이펙트(FxSprite)를 인물 기준 좌표 at 에 ang 방향으로 놓는다. 셰이더의 root 와 같은 계산이라 몸과 함께 뒤집히고 눌린다.
 func seat(n: Node2D, at: Vector2, ang: float) -> void:
-	var k: Vector2 = unscale()
-	n.position = Vector2((at.x * squash.x + shift.x) * k.x, (at.y * squash.y + shift.y) * k.y)
+	var r: Vector4 = _root()
+	n.position = Vector2(at.x * r.x + r.z, at.y * r.y + r.w)
 	n.rotation = Vector2(cos(ang) * signf(squash.x), sin(ang)).angle()
-	n.scale = k
+	n.scale = unscale() * _small
 
 func bone_angle(i: int) -> float:
 	return atan2(bones[i].y, bones[i].x)

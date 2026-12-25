@@ -1,0 +1,144 @@
+class_name FinalGun
+extends FinalWork
+
+# 포탑. 방의 위 구석에서 요원을 겨누고 세 번 잇달아 갈긴다. 막 3 제어 회랑에서 배운 것이다.
+# 총구가 수평보다 위로는 거의 들리지 않아서 맨 위 발판은 겨누지 못한다. 거기 올라서면 포탑의 몸통이 총구 앞에 있다.
+# 총알은 발판을 뚫지 못한다. 가운데 발판과 발코니 밑은 가려져 있어 숨을 수 있지만, 거기서는 매듭이 보이지 않는다.
+
+const SEAT: Vector2 = Vector2(60.0, FinalStage.TOP - FinalStage.GUN)
+const AIM: float = 0.62                  # 한 번 겨누는 시간
+const LOCK: float = 0.20                 # 그 끝에 총구가 멈추는 시간
+const ROUNDS: int = 3
+const SHOTS: int = 6
+const EVERY: float = 0.08
+const FAST: float = 540.0
+const LEAST: float = 0.21                # 내려다보는 가장 작은 각(라디안). 12도
+const MOST: float = 1.40
+
+var lean: Array[float] = [0.35, 0.35]    # 포탑마다 수평에서 숙인 각. 음수면 위를 본다
+var line_k: float = 0.0                  # 겨눔 줄의 세기(0~1)
+var locked: bool = false
+var _seats: Array[FinalKnot] = []
+var _shot: int = 0
+var _face_t: float = 0.0                 # VEIL 이 보스의 얼굴에 갈기는 남은 시간
+var _face_at: Vector2 = Vector2.ZERO
+var _face_side: int = -1
+
+func build() -> void:
+	lead = 1.05
+	span = (AIM + float(SHOTS) * EVERY) * float(ROUNDS)
+	tail = 0.9
+	bite = 0.25
+	after = 0.9
+	for s: float in [-1.0, 1.0]:
+		var k := FinalKnot.of(Vector2(48.0, 46.0))
+		k.position = SEAT if s < 0.0 else Vector2(1280.0 - SEAT.x, SEAT.y)
+		add_child(k)
+		_seats.append(k)
+
+func knot_of(which: int) -> FinalKnot:
+	return _seats[0 if which < 0 else 1]
+
+func _i() -> int:
+	return 0 if side < 0 else 1
+
+# 총구의 자리와 방향.
+func barrel(i: int) -> Array[Vector2]:
+	var dir := Vector2(cos(lean[i]) * (1.0 if i == 0 else -1.0), sin(lean[i]))
+	return [_seats[i].position + dir * 36.0, dir]
+
+func _want(at: Vector2) -> float:
+	var d: Vector2 = at - _seats[_i()].position
+	return clampf(atan2(d.y, absf(d.x)), LEAST, MOST)
+
+func warn(_k: float, delta: float) -> void:
+	lean[_i()] = lerp_angle(lean[_i()], _want(stage.feet() + Vector2(0.0, -28.0)), 1.0 - exp(-6.0 * delta))
+
+func go() -> void:
+	_shot = 0
+	SfxPlayer.play_at("enemy_sniper_charge", _seats[_i()].position, -2.0, 1.4)
+
+func act(delta: float) -> void:
+	var one: float = AIM + float(SHOTS) * EVERY
+	var n: int = int(t / one)
+	var u: float = t - float(n) * one
+	locked = u >= AIM - LOCK
+	line_k = 1.0 if u < AIM else 0.0
+	if not locked:
+		lean[_i()] = lerp_angle(lean[_i()], _want(stage.feet() + Vector2(0.0, -28.0)), 1.0 - exp(-11.0 * delta))
+	if u >= AIM and _shot < n * SHOTS + mini(int((u - AIM) / EVERY) + 1, SHOTS):
+		_shot += 1
+		_shoot(_i(), false)
+	if u < delta and n > 0 and n < ROUNDS:
+		SfxPlayer.play_at("enemy_sniper_charge", _seats[_i()].position, -4.0, 1.5)
+
+# 겨눔 줄이 닿는 곳. 발판에 막히면 거기서 끝난다. 줄이 끊긴 발판 뒤가 몸을 숨길 자리다.
+func _reach(from: Vector2, dir: Vector2) -> Vector2:
+	var to: Vector2 = from + dir * 1400.0
+	var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(from, to, 1))
+	return hit["position"] if not hit.is_empty() else to
+
+func _shoot(i: int, mine: bool) -> void:
+	var b: Array[Vector2] = barrel(i)
+	SfxPlayer.play_at("enemy_patrol_fire", b[0], 0.0, 1.0, "turret_fire")
+	if mine:
+		Fx.tracer(stage.host, b[0], _face_at + Vector2(float(_shot % 5) * 11.0 - 22.0, float(_shot % 3) * 12.0 - 12.0), CYAN)
+		Fx.muzzle(stage.host, b[0], b[1], CYAN, 1.2)
+		return
+	var e := EnemyBullet.new()
+	e.velocity = b[1] * FAST
+	e.by_enemy = false
+	e.lifetime = 2.6
+	e.position = b[0]
+	stage.host.add_child(e)
+
+func halt() -> void:
+	line_k = 0.0
+	locked = false
+
+func wane(delta: float) -> void:
+	if st == S.EASE:
+		lean[_i()] = lerp_angle(lean[_i()], 0.35, 1.0 - exp(-4.0 * delta))
+
+func grab() -> Vector2:
+	return Vector2(640.0 + 500.0 * float(side), FinalStage.TOP + 22.0)
+
+func turn_on_hand(h: FinalHand) -> void:
+	_strafe(side, h.palm(), bite + 0.35)
+
+# VEIL 이 which 쪽 포탑으로 at 을 secs 초 동안 갈긴다.
+func _strafe(which: int, at: Vector2, secs: float) -> void:
+	_face_side = which
+	_face_at = at
+	_face_t = secs
+	_shot = 0
+
+func land(h: FinalHand) -> void:
+	Fx.explosion(stage.host, h.palm(), 60.0, Color(0.7, 0.95, 1.0))
+
+func fire_at(at: Vector2) -> bool:
+	if _face_t > 0.0:
+		return false
+	_strafe(-1 if at.x < 640.0 else 1, at, 0.55)
+	return true
+
+func _process(delta: float) -> void:
+	if _face_t > 0.0:
+		var i: int = 0 if _face_side < 0 else 1
+		var d: Vector2 = _face_at - _seats[i].position
+		lean[i] = lerp_angle(lean[i], atan2(d.y, absf(d.x)), 1.0 - exp(-22.0 * delta))
+		var was: int = int(_face_t / 0.055)
+		_face_t -= delta
+		if int(_face_t / 0.055) != was:
+			_shot += 1
+			_shoot(i, true)
+	queue_redraw()
+
+func _draw() -> void:
+	for i in 2:
+		var b: Array[Vector2] = barrel(i)
+		draw_circle(_seats[i].position, 21.0, Color(0.30, 0.33, 0.39))
+		draw_line(_seats[i].position, b[0], Color(0.46, 0.50, 0.58), 11.0)
+	if line_k > 0.0 and st == S.ACT:
+		var b: Array[Vector2] = barrel(_i())
+		draw_line(b[0], _reach(b[0], b[1]), Color(1.0, 0.35, 0.35, 0.75 if locked else 0.35), 2.5 if locked else 1.2)

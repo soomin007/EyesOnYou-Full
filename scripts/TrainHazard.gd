@@ -151,7 +151,7 @@ func _physics_process(delta: float) -> void:
 				_dir = -_dir
 				_set_lights_red(false)
 				_clear_shelters()
-				_car.visible = false
+				_hide_car()
 
 func _check_player_hit() -> void:
 	if _hit_done:
@@ -177,6 +177,12 @@ func _check_player_hit() -> void:
 		p.call("apply_knockback", Vector2(KNOCKBACK_X * float(_dir), KNOCKBACK_Y), 0.28)
 	if p.has_method("take_hit"):
 		p.call("take_hit", dmg)
+	if _art != null:
+		p.set("flung", _throw(pos.x, KNOCKBACK_X))
+
+# 앞얼굴에 부딪힌 몸을 벽 쪽으로 튕겨 내는 그림. x 는 몸의 자리, pace 는 판정이 밀려나는 빠르기이다.
+func _throw(x: float, pace: float) -> Flung:
+	return Flung.new(_art, _train_x, x, speed, pace)
 
 # 대피 지시(2026-08-22 "적들이 다 치여 맵이 텅 빈다") · 예고가 뜨면 선로 대역의 순찰도 가까운
 # 벽감으로 피한다(여기서 일하는 경비는 신호를 안다 · 08-19 "벽감 스폰"이 순찰 이동으로 무효화되던
@@ -212,6 +218,7 @@ func _assign_shelters() -> void:
 		var gap: float = minf(SHELTER_GAP, (niche_half - 16.0) * 2.0 / maxf(last, 1.0))   # 끝에 선 적도 벽감 안에 든다
 		for i in group.size():
 			(group[i] as Node2D).set("shelter_x", float(nx) + (float(i) - last * 0.5) * gap)
+			(group[i] as Node2D).set_meta("bay", Vector2(float(nx), niche_half))
 
 func _clear_shelters() -> void:
 	for e in get_tree().get_nodes_in_group("enemy"):
@@ -251,6 +258,9 @@ func _check_enemy_hits() -> void:
 			# 환경 처치 표식 · 이 타격으로 죽으면 XP·점수 없음. 살아남으면 즉시 해제해서
 			# 나중에 플레이어가 마무리한 몫까지 삼키지 않게 한다.
 			en.set("env_killed", true)
+			var rig: ActorRig = en.get("visual") as ActorRig
+			if _art != null and rig != null:
+				rig.flung = _throw(pos.x, ActorRig.FLUNG_PACE if float(en.get("hp")) <= float(dmg) else 0.0)
 			en.call("take_damage", dmg, _dir)
 			if is_instance_valid(en) and not en.get("dead"):
 				en.set("env_killed", false)
@@ -259,12 +269,22 @@ func _check_enemy_hits() -> void:
 # 차체는 메시 한 장, 불빛과 흐르는 줄기와 바퀴 먼지는 이펙트 재질의 자식이 그린다. 판정 상자는 TRAIN_W x TRAIN_H 그대로다.
 const LAMP_WARM: Color = Color(1.0, 0.92, 0.70)
 const RAIL_DUST: Color = Color(0.40, 0.40, 0.43)
+const HERO_Z: int = 2             # 요원을 그리는 차례(Player._ready)
 var _car: Node2D = null
 var _car_light: Node2D = null
-var _baked: BakedProp = null      # 3D 로 구운 차체. 예전 그림으로 그릴 때는 null 이다
+var _art: TrainArt = null         # 구운 방에서 달리는 입체 열차. 그 그림이 없는 방이면 null 이고, 예전 그림의 납작한 차체를 쓴다
 var _dust_left: float = 0.0
 
+# 앞머리부터 적은 량들. 세 량의 길이가 TRAIN_W 와 같다.
+func _cars() -> Array[String]:
+	return ["train_head", "train_a", "train_b"]
+
 func _ready_car() -> void:
+	_art = TrainArt.make(_cars(), TRAIN_W * 0.5)
+	if _art != null:
+		_car = _art
+		add_child(_art)
+		return
 	_car = Node2D.new()
 	_car.name = "Car"
 	_car.visible = false
@@ -272,24 +292,43 @@ func _ready_car() -> void:
 	_build_car()
 	_car_light = Fx.canvas(_car, _draw_car_light)
 
-# 구운 방에서는 선로가 요원이 걷는 바닥보다 뒤에 깔려 있어, 바퀴가 바닥 선에 서면 레일 위에 떠 보인다.
-# 그리는 높이만 내린다. 치이는 높이는 ground_y 그대로이다.
-const RAIL_DROP: float = 14.0
-
-func _rail_y() -> float:
-	return ground_y + (RAIL_DROP if TexLook.on() else 0.0)
-
 func _show_car() -> void:
 	if _car == null:
 		_ready_car()
-	_car.position = Vector2(_train_x, _rail_y())
+	_car.position = Vector2(_train_x, ground_y)
 	_car.scale = Vector2(float(_dir), 1.0)
 	_car.visible = true
 	_car.reset_physics_interpolation()
 
+func _hide_car() -> void:
+	_car.visible = false
+	_lift_hero(false)
+
+# 지붕보다 높이 뛴 요원은 열차보다 앞에 그린다. 요원의 줄은 지붕의 앞 모서리와 뒤 모서리 사이에 있다.
+func _lift_hero(over: bool) -> void:
+	var p: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+	if p != null:
+		var hit: Flung = p.get("flung") as Flung
+		p.z_index = z_index + 1 if over and (hit.ahead(Depth.eye(self).x) if hit != null else p.global_position.y < ground_y - TRAIN_H) else HERO_Z
+
+# 전조등은 열차가 화면에 들어오기 전부터 레일을 타고 먼저 온다. 어느 쪽에서 오는지도 이것으로 안다.
+func _process(_delta: float) -> void:
+	if _art == null or _state == S.IDLE:
+		return
+	var s: float = float(_dir)
+	var half: float = get_viewport_rect().size.x * 0.5 / get_viewport().get_canvas_transform().get_scale().x
+	var edge: float = Depth.eye(self).x - half * s
+	var nose: float = (_art.shown() if _state == S.PASS else (x_min if _dir > 0 else x_max) - speed * maxf(_t, 0.0) * s) + TRAIN_W * 0.5 * s
+	var gap: float = (edge - nose) * s
+	TrainArt.glow(edge, ground_y, s, TrainArt.ahead_of(gap) if gap > 0.0 else clampf(1.0 + gap / 500.0, 0.0, 1.0))
+	if gap < 0.0:
+		FxLight.hold(Vector2(nose + 150.0 * s, ground_y - 60.0), TrainArt.GLARE, 1.5, 520.0, 80.0)
+
 func _move_car(delta: float) -> void:
 	_car.position.x = _train_x
-	_car_light.queue_redraw()
+	_lift_hero(true)
+	if _car_light != null:
+		_car_light.queue_redraw()
 	# 지나간 자리에 남는 먼지와 바퀴 불티. 요원 둘레에서만 피운다.
 	_dust_left -= speed * delta
 	if _dust_left > 0.0:
@@ -298,26 +337,11 @@ func _move_car(delta: float) -> void:
 	var tail: float = _train_x - float(_dir) * TRAIN_W * 0.42
 	var p: Node2D = get_tree().get_first_node_in_group("player") as Node2D
 	if p != null and absf(p.global_position.x - tail) < 900.0:
-		Fx.smoke_pop(get_parent(), Vector2(tail, _rail_y() - 14.0), 0.9, RAIL_DUST, _rail_y())
-		Fx.spark_shower(get_parent(), Vector2(tail, _rail_y() - 5.0), 0.7)
+		Fx.smoke_pop(get_parent(), Vector2(tail, ground_y - 14.0), 0.9, RAIL_DUST, ground_y)
+		Fx.spark_shower(get_parent(), Vector2(tail, ground_y - 5.0), 0.7)
 
-# 3D 로 구운 열차(tools/bake/machines/train.gdshaderinc). 짐차마다 대차가 둘이고, 차와 차 사이는 연결기와 제동 호스로 이어진다.
-func _couple(p: MachinePainter) -> void:
-	p.shade(Vector2(0.0, 0.5), 292.0, 7.0, 0.85)
-	for x in [-93.0, 76.5]:
-		p.put("joint", 0, Vector2(float(x), 0.0), -2.0)
-	for x in [-226.0, -130.0, -56.0, 40.0, 118.0, 202.0]:
-		p.put("bogie", 0, Vector2(float(x), 0.0), 0.0)
-	p.put("wagon_a", 0, Vector2(-178.0, 0.0), 1.0, 0.0, true)
-	p.put("wagon_b", 0, Vector2(-8.0, 0.0), 1.0, 0.0, true)
-	p.put("loco", 0, Vector2.ZERO, 1.0, 0.0, true)
-
-# 무인 저상 화물 열차. 원점은 바닥 한가운데이고 오른쪽이 앞이다(왼쪽으로 갈 때는 노드를 뒤집는다).
+# 예전 그림의 무인 저상 화물 열차. 원점은 바닥 한가운데이고 오른쪽이 앞이다(왼쪽으로 갈 때는 노드를 뒤집는다).
 func _build_car() -> void:
-	_baked = BakedProp.make("train", "train", _couple, TRAIN_H, Rect2(-300.0, -150.0, 600.0, 170.0))
-	if _baked != null:
-		_car.add_child(_baked.dim(0.52))
-		return
 	var p := MeshPainter.new()
 	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_METAL, 0.28)
 	var half: float = TRAIN_W * 0.5
@@ -386,15 +410,13 @@ func _draw_car_light(ci: Node2D) -> void:
 		var warm: bool = i == 2 or i == 5
 		var c: Color = Color(1.0, 0.80, 0.44, 0.40) if warm else Color(0.52, 0.60, 0.74, 0.26)
 		Fx.shape(ci, FxRecipes.K_STREAK, Vector2(-half - long + 40.0, y), Vector2(long, 2.6 if warm else 5.0), c)
-	# 옆 표시등. 구운 열차는 짐차의 등이 화물 상자가 아니라 그 밑의 틀에 달려 있고, 유리가 그림에서 이미 빛난다.
-	var baked: bool = _baked != null
+	# 옆 표시등
 	for wx in [-half + 82.0, -half + 252.0, -half + 440.0]:
-		var at := Vector2(float(wx), -31.0 if baked and float(wx) < 100.0 else -52.0)
+		var at := Vector2(float(wx), -52.0)
 		Fx.shape(ci, FxRecipes.K_GLOW, at, Vector2(40.0, 24.0), Color(1.0, 0.72, 0.34, 0.60))
-		if not baked:
-			ci.draw_line(at - Vector2(9.0, 0.0), at + Vector2(9.0, 0.0), Color(1.0, 0.86, 0.56, 0.95), 4.0)
-	# 전조등: 두 알과 앞을 비추는 번짐, 바닥에 깔린 빛. 구운 열차는 이마의 굴곡이 번짐에 묻히지 않게 조금 앞에서 시작한다.
-	Fx.shape(ci, FxRecipes.K_GLOW, Vector2(half + (190.0 if baked else 150.0), -52.0), Vector2(230.0 if baked else 270.0, 74.0), Color(LAMP_WARM.r, LAMP_WARM.g, LAMP_WARM.b, 0.42))
+		ci.draw_line(at - Vector2(9.0, 0.0), at + Vector2(9.0, 0.0), Color(1.0, 0.86, 0.56, 0.95), 4.0)
+	# 전조등: 두 알과 앞을 비추는 번짐, 바닥에 깔린 빛
+	Fx.shape(ci, FxRecipes.K_GLOW, Vector2(half + 150.0, -52.0), Vector2(270.0, 74.0), Color(LAMP_WARM.r, LAMP_WARM.g, LAMP_WARM.b, 0.42))
 	Fx.shape(ci, FxRecipes.K_GLOW, Vector2(half + 170.0, -3.0), Vector2(290.0, 20.0), Color(LAMP_WARM.r, LAMP_WARM.g, LAMP_WARM.b, 0.60))
 	for spot in [Vector2(half - 6.0, -47.0), Vector2(half - 28.0, -88.0)]:
 		var lamp: Vector2 = spot

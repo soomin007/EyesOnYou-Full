@@ -1,0 +1,269 @@
+class_name FinalBoss
+extends Node2D
+
+# 옛 VEIL. 체력과 지휘를 맡는다. 첫째 장과 둘째 장에서는 머리(FinalHead)와 두 손(FinalHand)으로 싸우고, 셋째 장은 FinalBare 가 이어받는다.
+#
+# 지휘는 차례표를 읽는 일이다. 차례표의 낱말은 이렇다.
+#   slam 한 손으로 내려친다. 머리 위가 막힌 바닥이면 대신 쓴다      pair 두 손이 잇달아 내려친다
+#   sweep 바닥을 쓴다. 요원이 바닥에 없으면 대신 내려친다           line 요원이 선 층에 실을 건다     twice 층을 바꿔 두 번 건다
+#   steam, gun, train, spark, weight 장치를 부린다. 둘을 함께 적으면 두 손이 하나씩 부린다
+# 한 바퀴를 돌면 장치의 차례를 섞어 다시 돈다. 같은 장치가 잇달아 나오지 않는다.
+
+const BITE: int = 28                     # 빼앗긴 장치에 맞았을 때. 총알 열네 발의 몫이다
+const CUTS: Array[int] = [2, 3]          # 장마다 매듭을 끊는 데 드는 총알
+const PLANT: Array[float] = [1.05, 0.8]  # 장마다 손이 바닥을 짚고 있는 시간
+const MERCY: float = 0.9                 # 요원이 맞은 다음 새 일을 시작하지 않는 시간. 날아가는 동안 잇달아 맞지 않게 한다
+const PERCH: float = 0.9                 # 둘째 장에서 장치가 도는 동안 가운데 발판에 이만큼 머물면 남는 손이 내려친다
+
+const OPENING: Array = [
+	[["slam"], ["slam"], ["steam"], ["slam"], ["sweep"], ["gun"], ["line"], ["slam"], ["train"]],
+	[["pair"], ["spark"], ["twice"], ["weight"], ["pair"], ["train", "gun"]],
+]
+const BAG: Array = [
+	[["steam"], ["gun"], ["train"]],
+	[["spark", "gun"], ["train", "weight"], ["steam", "weight"], ["train", "gun"], ["spark"]],
+]
+const BLOWS: Array = [
+	[["slam", "slam"], ["sweep", "slam"], ["line", "slam"]],
+	[["pair", "twice"], ["pair", "sweep"], ["twice", "slam"], ["pair", "line"]],
+]
+
+var stage: FinalStage = null
+var hp: int = FinalRun.TOUGH
+var hands: Array[FinalHand] = []
+var head: FinalHead = null
+var calm: bool = true                    # 장이 바뀌는 장면이거나 아직 시작하지 않았다
+var hot: float = 0.0                     # 방금 맞은 빛(0~1)
+var _cues: Array = []
+var _wait: float = 0.0
+var _next_hand: int = 0
+var _last: Array = []                    # 방금 부린 장치
+var _second: float = -1.0                # 잇달아 내려칠 두 번째 손까지 남은 시간
+var _again: float = -1.0                 # 층을 바꿔 다시 걸 실까지 남은 시간
+var _camp: float = 0.0                   # 장치가 도는 동안 가운데 발판에 머문 시간
+var dice := RandomNumberGenerator.new()
+
+func setup(s: FinalStage) -> void:
+	stage = s
+	hp = FinalRun.hp_in()
+	dice.seed = randi()
+	head = FinalHead.of(s, self)
+	s.host.add_child(head)
+	for w: int in [-1, 1]:
+		var h := FinalHand.of(s, self, w)
+		s.host.add_child(h)
+		hands.append(h)
+
+func begin() -> void:
+	calm = false
+	_wait = 0.7
+	_cues = (OPENING[FinalRun.chapter] as Array).duplicate()
+
+# 싸움을 멎게 한다. 장치도 손도 하던 일을 놓는다.
+func hold_still() -> void:
+	calm = true
+	_second = -1.0
+	_again = -1.0
+	for w in stage.works:
+		w.drop()
+	for h in hands:
+		h.away()
+
+# ─── 체력 ───
+
+# n 만큼 깎인다. big 은 크게 맞은 것이다. 장의 끝보다 아래로는 내려가지 않고, 닿으면 장이 끝난다.
+func hurt(n: int, at: Vector2, big: bool) -> void:
+	if calm or stage.falling:
+		return
+	hot = 1.0
+	var floor_hp: int = FinalRun.hp_out()
+	hp = maxi(hp - n, floor_hp)
+	SfxPlayer.play_at("boss_hurt", at, 2.0 if big else -1.0, 1.15 if big else 1.0)
+	if hp <= floor_hp:
+		stage.chapter_over()
+
+# 빼앗긴 장치가 손을 쳤다.
+func bitten(h: FinalHand, w: FinalWork) -> void:
+	h.wreck()
+	w.after_bite()
+	var at: Vector2 = h.palm()
+	Fx.explosion(stage.host, at, 84.0, Color(0.75, 0.95, 1.0))
+	Fx.shards(stage.host, at, Color(0.90, 0.90, 0.94), 1.7, FinalStage.FLOOR - at.y)
+	SfxPlayer.play_at("cover_break1", at, 2.0, 0.8, "boss_break")
+	stage.quake(12.0, 0.4)
+	stage.freeze(0.07, 0.4, 0.22)
+	hurt(BITE, at, true)
+	if not calm and hands[0].broken and hands[1].broken:
+		for other in stage.works:
+			if other != w:
+				other.drop()
+		head.fall()
+
+# 머리가 제자리로 돌아왔다. 부러진 손을 다시 이어 붙인다.
+func head_back() -> void:
+	if calm:
+		return
+	for h in hands:
+		h.mend()
+	SfxPlayer.play("plate_step_active", 0.0, 0.7)
+	_wait = FinalHand.MEND_T + 0.5
+
+# 요원이 맞았다. 일어설 틈을 준다. 이미 시작한 일은 그대로 이어진다.
+func breathe() -> void:
+	head.wonder()
+	_wait = maxf(_wait, MERCY)
+	if _second >= 0.0:
+		_second = maxf(_second, MERCY)
+	if _again >= 0.0:
+		_again = maxf(_again, MERCY)
+
+# ─── 지휘 ───
+
+func _physics_process(delta: float) -> void:
+	hot = maxf(0.0, hot - delta * 5.0)
+	if calm or stage.falling or FinalRun.chapter >= BAG.size():      # 셋째 장부터는 FinalBare 가 스스로 움직인다
+		return
+	_follow_up(delta)
+	_rouse(delta)
+	_wait -= delta
+	if _wait > 0.0 or head.act != FinalHead.Act.HOVER or GameState.is_dead():
+		return
+	if _cues.is_empty():
+		_deal()
+	if _play(_cues[0]):
+		_cues.pop_front()
+
+# 다음 바퀴를 짠다. 장치 사이마다 손으로 치는 일을 둘씩 끼운다.
+func _deal() -> void:
+	var c: int = FinalRun.chapter
+	var works: Array = (BAG[c] as Array).duplicate()
+	for i in range(works.size() - 1, 0, -1):
+		var j: int = dice.randi_range(0, i)
+		var one: Variant = works[i]
+		works[i] = works[j]
+		works[j] = one
+	if works[0] == _last:
+		works.push_back(works.pop_front())
+	for w: Array in works:
+		var blows: Array = (BLOWS[c] as Array)[dice.randi_range(0, (BLOWS[c] as Array).size() - 1)]
+		for b: String in blows:
+			_cues.append([b])
+		_cues.append(w)
+	_last = works[-1]
+
+func _hand() -> FinalHand:
+	for i in 2:
+		var h: FinalHand = hands[(_next_hand + i) % 2]
+		if h.idle():
+			_next_hand = (hands.find(h) + 1) % 2
+			return h
+	return null
+
+# 장치는 요원에게 가까운 쪽 손이 부린다. 그래야 매듭이 닿는 거리에 있다.
+func _hand_near() -> FinalHand:
+	var near: int = 0 if stage.feet().x < 640.0 else 1
+	if hands[near].idle():
+		return hands[near]
+	return hands[1 - near] if hands[1 - near].idle() else null
+
+# 낱말 하나를 한다. 아직 할 수 없으면 false 를 주고 다음 프레임에 다시 묻는다.
+func _play(cue: Array) -> bool:
+	var what: String = str(cue[0])
+	if stage.work_of(what) != null:
+		return _pull(cue)
+	var h: FinalHand = _hand()
+	if h == null:
+		return false
+	var c: int = FinalRun.chapter
+	match what:
+		"slam":
+			_strike(h)
+			_wait = 1.25 if c == 0 else 1.0
+		"pair":
+			_strike(h)
+			_second = 0.62
+			_wait = 1.75
+		"sweep":
+			if stage.on_ground():
+				_sweep(h)
+				_wait = 1.5
+			else:
+				_strike(h)
+				_wait = 1.25
+		"line":
+			_string(h)
+			_wait = 1.6
+		"twice":
+			_string(h)
+			_again = FinalHand.SETTLE_T + FinalHand.DIM_T + FinalHand.BURN_T + 0.2
+			_wait = 2.9
+	return true
+
+func _strike(h: FinalHand) -> void:
+	if stage.can_drop():
+		h.slam(PLANT[FinalRun.chapter])
+	elif stage.on_ground():
+		_sweep(h)
+	else:
+		_string(h)
+
+# 요원에게서 먼 쪽 끝에서 쓴다. 그쪽 손이 성하면 그 손이 맡는다.
+func _sweep(h: FinalHand) -> void:
+	var far: int = 1 if stage.feet().x < 640.0 else 0
+	if hands[far].idle():
+		h = hands[far]
+	h.sweep(1 if far == 0 else -1)
+
+# 두 손이 다 성하면 양쪽에서 걸고, 한 손뿐이면 벽에 건다.
+func _string(h: FinalHand) -> void:
+	var at: Vector3 = stage.line_at()
+	h.span(at, true)
+	var other: FinalHand = hands[1 - hands.find(h)]
+	if other.idle():
+		other.span(at, false)
+
+func _follow_up(delta: float) -> void:
+	if _second >= 0.0:
+		_second -= delta
+		if _second < 0.0:
+			var h: FinalHand = _hand()
+			if h != null:
+				_strike(h)
+	if _again >= 0.0:
+		_again -= delta
+		if _again < 0.0:
+			var h: FinalHand = _hand()
+			if h != null:
+				_string(h)
+
+# 가운데 발판은 어느 장치도 닿지 않는 자리다. 첫째 장에서는 숨을 고르는 곳으로 두고, 둘째 장에서는 오래 머물면 남는 손이 내려친다.
+func _rouse(delta: float) -> void:
+	var at: Vector2 = stage.feet()
+	var busy: bool = hands[0].work != null or hands[1].work != null
+	if FinalRun.chapter == 1 and busy and head.act == FinalHead.Act.HOVER and absf(at.x - 640.0) < 154.0 and absf(stage.under(at) - FinalStage.HIGH) < 2.0:
+		_camp += delta
+	else:
+		_camp = maxf(0.0, _camp - delta * 2.0)
+	if _camp >= PERCH:
+		var h: FinalHand = _hand()
+		if h != null:
+			_camp = -1.4
+			_strike(h)
+
+func _pull(cue: Array) -> bool:
+	var used: int = 0
+	for name: String in cue:
+		var w: FinalWork = stage.work_of(name)
+		if w.busy():
+			return used > 0
+		var h: FinalHand = _hand_near()
+		if h == null:
+			if used == 0:
+				return false
+			break
+		h.tug(w, CUTS[FinalRun.chapter])
+		head.glance(w.knot.global_position, 0.8)
+		stage.on_tug(w)
+		used += 1
+		_wait = maxf(_wait, w.lead + w.span + w.tail * 0.6)
+	return true

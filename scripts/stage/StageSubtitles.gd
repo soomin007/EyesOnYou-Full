@@ -9,6 +9,7 @@ extends StageModule
 
 const TOP_Y: float = 104.0
 
+var low: bool = false              # 한 화면에 담기는 방이어도 바닥 밑이 넉넉하면 아래에 둔다. 위쪽에 큰 보스가 있는 방이 쓴다. 첫 말보다 먼저 정한다
 var _talk_layer: CanvasLayer = null
 var _talk: TalkBox = null
 
@@ -21,7 +22,7 @@ func _ensure_talk() -> void:
 	_talk_layer = CanvasLayer.new()
 	_talk_layer.layer = 20
 	host.add_child(_talk_layer)
-	var whole: bool = host._camera_mode == "FIXED" and not OrientationGuard.is_touch_device()
+	var whole: bool = host._camera_mode == "FIXED" and not low and not OrientationGuard.is_touch_device()
 	if whole or host.challenge.challenge_active or GameState.current_route_challenge:
 		_talk = TalkBox.top(TOP_Y)
 	else:

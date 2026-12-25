@@ -701,6 +701,7 @@ func _pose(dt: float) -> void:
 		# 칸으로 드나드는 동안에는 한 발씩 떼어 옮긴다
 		st.ff.y -= 5.0 * maxf(0.0, sin(TAU * minf(_bay * 1.1, 0.5)))
 		st.bf.y -= 5.0 * maxf(0.0, sin(TAU * clampf(_bay * 1.1 - 0.5, 0.0, 0.5)))
+	flung = host.get("flung") as Flung
 	if _windup > 0.0 or _throw > 0.0:
 		# 당겼다가 놓으면 팔이 앞으로 넘어간다. 다리는 하던 대로 둔다.
 		var swing: float = 1.0 - _throw
@@ -749,10 +750,11 @@ func _pose(dt: float) -> void:
 	on_treads(ground and _dash < 0.3)
 	solve()
 
+	shift = Vector2(0.0, Flung.SAG * flung.tuck()) if flung != null else Vector2.ZERO
 	squash = Vector2(1.0 + _land * 0.03 - _hop * 0.03, 1.0 - _land * 0.03 + _hop * 0.03)
 	_trail(dt, v, fwd)
 	_smear_body(dt, v)
-	if _flip > 0.0:
+	if _flip > 0.0 and flung == null:
 		tumble(Vector2(1.0, -25.0), _flip_angle())
 	show_flash(Vector2(_tip_x(), BORE), 0.0 if b("hushed") else _kick, Fx.PLAYER_SHOT, 18.5 + 1.5 * float(tier("fire_boost")))
 

@@ -1,0 +1,328 @@
+class_name CutTrain
+extends Node2D
+
+# 선로를 달리는 무인 화물 열차. 신호기의 케이블이 부른다.
+# 옛 VEIL 이 부르면 제 경비가 선로에 서 있어도 멈추지 않고 지나간다. VEIL 이 이어받으면 적은 치고 요원 앞에서는 선다.
+# 서 있는 열차에 요원이 올라타면 셔터를 뚫고 시설 안까지 달린다. 가는 길에 옛 VEIL 이 한 번 도로 빼앗아 세운다(GRAB).
+#
+# x 는 열차 가운데의 자리이고, 바닥은 레일의 높이다. 요원은 달리는 지붕 위에서 땅에서처럼 움직인다. 공중에 떠 있는 동안에도 열차가 나아간
+# 만큼 함께 옮겨 준다. 그러지 않으면 한 번 뛸 때마다 화면 반쪽씩 뒤로 밀린다.
+
+enum S { AWAY, WARN, RUSH, COME, WAIT, RIDE, GRAB, HALT, DONE }
+
+const TALL: float = 130.0                # 레일에서 지붕까지
+const CARS: Array[String] = ["train_head", "train_a", "train_b", "train_a", "train_b"]
+const LONG: float = 860.0
+const HALF: float = LONG * 0.5
+const STAIR: Vector2 = Vector2(46.0, 66.0)      # 꼬리에 붙은 낮은 발판의 너비와 높이
+const RUSH_V: float = 2400.0
+const COME_V: float = 1800.0
+const RIDE_V: float = 600.0
+const WARN: float = 2.2                  # 보랏빛이 흐르고 열차가 올 때까지
+const AGAIN: float = 7.5                 # 요원이 선로에 머물면 이만큼 뒤에 또 온다
+const BRAKE: float = 3000.0
+const PUSH: float = 420.0                # 요원을 태우고 빨라지는 정도
+const BOARD: float = 0.30                # 올라탄 뒤 떠날 때까지
+const LAST: float = 460.0                # 하역장에서 서는 제동. 셔터를 뚫고 450 을 더 가서 선다
+
+var stage: CutLine = null
+var st: int = S.AWAY
+var t: float = 0.0
+var x: float = -2000.0
+var v: float = 0.0
+var ours: bool = false
+var aboard: bool = false                 # 요원이 타고 있는가. 지붕에서 뛰어 떠 있는 동안도 그렇다
+var stop_x: float = 0.0                  # VEIL 이 세우려는 자리
+var body: CutRoof = null
+var _on_t: float = 0.0
+var _stuck: float = 0.0                  # 요원이 선로에 서 있어서 더 가지 못한 시간
+var _hit: Dictionary = {}                # 이번에 지나가며 이미 친 것
+var _spark: float = 0.0
+var _art: TrainArt = null
+var _light: Node2D = null
+var _shots: Array[Node2D] = []           # 지붕에서 쏜 총알. 열차와 함께 나아간다
+
+# parked 를 주면 거기에 서 있다. 열차에 올라탄 자리나 하역장에서 다시 시작할 때 쓴다. 몸을 붙이기 전에 자리를 정해야 한다.
+# 붙인 다음에 옮기면 물리 엔진이 그 거리를 한 틱의 속도로 읽어, 지붕에 선 요원을 방 끝까지 밀어 버린다.
+func setup(s: CutLine, parked: float = INF, how: int = S.WAIT) -> void:
+	stage = s
+	process_physics_priority = -10       # 요원보다 먼저 옮긴다
+	z_index = 1
+	if not is_inf(parked):
+		x = parked
+		stop_x = parked
+		ours = true
+		_go(how)
+	_place()
+	body = CutRoof.of(LONG, TALL, STAIR)
+	body.hold(0 if is_inf(parked) else 2)
+	add_child(body)
+	_art = TrainArt.make(CARS, HALF)
+	if _art != null:
+		add_child(_art)
+		_art.visible = st >= S.WAIT
+	_light = Fx.canvas(self, _draw_light, 1)
+	s.host.child_entered_tree.connect(_on_child)
+
+func ground() -> float:
+	return stage.host.GROUND_Y
+
+func roof() -> float:
+	return ground() - TALL
+
+func front() -> float:
+	return x + HALF
+
+func tail() -> float:
+	return x - HALF
+
+func _place() -> void:
+	global_position = Vector2(x, ground())
+	visible = st != S.AWAY and st != S.WARN
+
+func _go(to: int) -> void:
+	st = to
+	t = 0.0
+
+# ─── 부르는 일 ───
+
+# 옛 VEIL 이 부른다.
+func warn() -> void:
+	_go(S.WARN)
+	SfxPlayer.play("train_near")
+
+# VEIL 이 부른다. 왼쪽 화면 밖에서 들어와 at 에 가운데를 맞춰 선다.
+func call_ours(at: float) -> void:
+	ours = true
+	stop_x = at
+	v = COME_V
+	x = minf(stage.view_x().x - HALF - 260.0, at - 1500.0)
+	_hit.clear()
+	_go(S.COME)
+	_jump()
+	_face(1.0)
+	SfxPlayer.play("train_pass")
+
+# 옛 VEIL 이 달리는 열차를 도로 붙잡아 at 에 세운다.
+func grab(at: float) -> void:
+	ours = false
+	stop_x = at
+	_go(S.GRAB)
+
+# VEIL 이 되찾는다.
+func win_back() -> void:
+	ours = true
+	_go(S.RIDE)
+
+# at 에 천천히 선다. 더 가지 않는다.
+func halt(at: float) -> void:
+	stop_x = at
+	_go(S.HALT)
+
+func _jump() -> void:
+	_place()
+	reset_physics_interpolation()
+	body.reset_physics_interpolation()
+
+func _face(way: float) -> void:
+	if _art != null:
+		_art.scale = Vector2(way, 1.0)
+		_art.visible = true
+		_art.reset_physics_interpolation()
+
+# ─── 매 틱 ───
+
+func _physics_process(delta: float) -> void:
+	t += delta
+	if stage.falling and st != S.RUSH:
+		body.step = Vector2.ZERO
+		return
+	var was: float = x
+	match st:
+		S.WARN:
+			if t >= WARN:
+				_hit.clear()
+				v = -RUSH_V
+				x = stage.view_x().y + HALF + 700.0
+				was = x
+				_go(S.RUSH)
+				_jump()
+				_face(-1.0)
+				SfxPlayer.play("train_pass")
+		S.RUSH:
+			x += v * delta
+			_strike_agent(was)
+			if x < stage.view_x().x - HALF - 900.0:
+				_go(S.AWAY)
+		S.COME:
+			_drive_to(minf(stop_x, _agent_ahead()), COME_V, 900.0, delta)
+			_stuck = _stuck + delta if v < 5.0 else 0.0
+			if absf(stop_x - x) < 1.5 or _stuck > 0.4:
+				v = 0.0
+				_go(S.WAIT)
+				stage.on_stopped()
+		S.WAIT:
+			_on_t = _on_t + delta if aboard else 0.0
+			if _on_t >= BOARD:
+				_go(S.RIDE)
+				stage.on_depart()
+		S.RIDE:
+			if aboard:
+				v = move_toward(v, RIDE_V, (PUSH if v < RIDE_V else BRAKE) * delta)
+				x += v * delta
+			else:
+				_wait_for_agent(delta)
+		S.GRAB:
+			_drive_to(stop_x, RIDE_V, PUSH, delta)
+		S.HALT:
+			_drive_to(stop_x, RIDE_V, PUSH, delta, LAST)
+			if x >= stop_x:
+				_go(S.DONE)
+				stage.on_arrived()
+	body.step = Vector2(x - was, 0.0)
+	body.hold(0 if st <= S.RUSH or (st == S.COME and v > 700.0) else 2 if aboard or absf(v) < 60.0 else 1)
+	if x != was:
+		_strike_foes(was)
+		_wheels(delta)
+	_place()
+	_carry(body.step.x)
+
+# at 까지 가서 선다. 멀면 top 까지 빨라지고, 가까워지면 멈출 수 있는 만큼으로 늦춘다.
+func _drive_to(at: float, top: float, push: float, delta: float, brake: float = BRAKE) -> void:
+	var left: float = at - x
+	var may: float = sqrt(2.0 * brake * absf(left))
+	v = move_toward(v, clampf(signf(left) * top, -may, may), (push if absf(v) < may else brake * 1.6) * delta)
+	if absf(left) <= absf(v * delta):
+		x = at
+		v = 0.0
+	else:
+		x += v * delta
+
+# 요원이 선로에 서 있으면 그 앞까지만 간다.
+func _agent_ahead() -> float:
+	var p: Player = stage.agent()
+	if p.global_position.y < roof() + 6.0 or p.global_position.x < tail():
+		return INF
+	return maxf(x, p.global_position.x - HALF - 74.0)
+
+# 요원이 열차에서 떨어졌다. 멈춰 서고, 요원이 멀어지면 다시 오를 수 있는 데까지 따라간다.
+func _wait_for_agent(delta: float) -> void:
+	var p: Player = stage.agent()
+	var at: float = x
+	if p.global_position.x > front():
+		at = maxf(x, p.global_position.x - HALF - 74.0)
+	elif p.global_position.x < tail():
+		at = minf(x, p.global_position.x + HALF + STAIR.x + 34.0)
+	_drive_to(at, 420.0, 700.0, delta)
+
+# ─── 치는 일 ───
+
+func _in_way(at: Vector2, was: float) -> bool:
+	return at.y > roof() + 6.0 and at.x > minf(x, was) - HALF and at.x < maxf(x, was) + HALF
+
+func _strike_foes(was: float) -> void:
+	for e in stage.foes():
+		var id: int = e.get_instance_id()
+		if _hit.has(id) or e.harmless or not _in_way(e.global_position, was):
+			continue
+		if absf(v) < 60.0:
+			continue
+		_hit[id] = true
+		var rig: ActorRig = e.visual as ActorRig
+		if _art != null and rig != null:
+			rig.flung = Flung.new(_art, x, e.global_position.x, absf(v), ActorRig.FLUNG_PACE)
+		Fx.shockwave(stage.host, e.global_position + Vector2(0.0, -30.0), 90.0)
+		CutStage.strike(e, 99, 0, ours)      # 0 은 방패가 막지 못한다는 뜻이다
+		stage.quake(7.0, 0.2)
+		stage.on_struck(ours)
+
+func _strike_agent(was: float) -> void:
+	var p: Player = stage.agent()
+	if _hit.has(0) or p.clear_protect or not _in_way(p.global_position, was):
+		return
+	_hit[0] = true
+	p.apply_knockback(Vector2(signf(v) * TrainHazard.KNOCKBACK_X, TrainHazard.KNOCKBACK_Y), 0.28)
+	p.take_hit(2)
+	if _art != null:
+		p.flung = Flung.new(_art, x, p.global_position.x, absf(v), TrainHazard.KNOCKBACK_X)
+
+# ─── 태우는 일 ───
+
+# 지금 지붕이나 꼬리 발판을 딛고 있는가.
+func _stands(p: Player) -> bool:
+	if not p.is_on_floor() or p.global_position.x < tail() - STAIR.x - 8.0 or p.global_position.x > front() + 14.0:
+		return false
+	return absf(p.global_position.y - roof()) < 8.0 or (absf(p.global_position.y - ground() + STAIR.y) < 8.0 and p.global_position.x < tail() + 6.0)
+
+func _carry(dx: float) -> void:
+	var p: Player = stage.agent()
+	if st < S.COME:
+		aboard = false
+		return
+	if p.is_on_floor():
+		aboard = _stands(p)
+	elif aboard and (p.global_position.y > roof() + 70.0 or p.global_position.x < tail() - 150.0 or p.global_position.x > front() + 150.0):
+		aboard = false
+	if aboard and not p.is_on_floor():
+		p.global_position.x += dx
+	p.z_index = z_index + 1 if p.global_position.y < roof() + 40.0 else 2
+	for e in stage.foes():
+		if e.global_position.x > tail() - 30.0 and e.global_position.x < front() + 30.0 and absf(e.global_position.y - roof()) < 110.0 and e.is_on_floor():
+			e.origin_x += dx
+			e.home.x += dx
+
+func riding() -> bool:
+	return absf(v) > 60.0 and st >= S.RIDE
+
+# 지붕에서 쏜 총알은 열차와 함께 나아간다. 그래야 땅에서 쏠 때와 같은 빠르기로 보인다.
+func _on_child(n: Node) -> void:
+	if not riding():
+		return
+	if (n is Bullet and aboard) or n is EnemyBullet:
+		_ride_along.call_deferred(n)
+
+func _ride_along(n: Node2D) -> void:
+	if not is_instance_valid(n) or not n.is_inside_tree():
+		return
+	if n is EnemyBullet and (absf(n.global_position.y - roof()) > 90.0 or n.global_position.x < tail() or n.global_position.x > front()):
+		return
+	_shots.append(n)
+
+func _process(delta: float) -> void:
+	for i in range(_shots.size() - 1, -1, -1):
+		if not is_instance_valid(_shots[i]) or _shots[i].is_queued_for_deletion():
+			_shots.remove_at(i)
+		else:
+			_shots[i].position.x += v * delta
+	_light.queue_redraw()
+	if _art == null:
+		queue_redraw()
+
+# ─── 그림 ───
+
+func _wheels(delta: float) -> void:
+	_spark -= absf(v) * delta
+	if _spark > 0.0:
+		return
+	var braking: bool = st == S.HALT or st == S.GRAB or (st == S.COME and absf(v) < COME_V * 0.9)
+	_spark = 60.0 if braking else 300.0
+	for i in (3 if braking else 1):
+		var at := Vector2(randf_range(tail() + 30.0, front() - 30.0), ground() - 4.0)
+		if absf(at.x - stage.agent().global_position.x) < 900.0:
+			Fx.spark_shower(stage.host, at, 0.9 if braking else 0.55)
+
+func _draw() -> void:
+	if _art != null:
+		return
+	var r := Rect2(-HALF, -TALL, LONG, TALL - 12.0)
+	draw_rect(r, Color(0.16, 0.175, 0.21))
+	draw_rect(Rect2(-HALF, -TALL, LONG, 5.0), Color(0.46, 0.50, 0.58))
+	for i in range(1, 5):
+		draw_line(Vector2(-HALF + 170.0 * float(i), -TALL), Vector2(-HALF + 170.0 * float(i), -14.0), Color(0.05, 0.05, 0.06), 6.0)
+	draw_rect(Rect2(-HALF - STAIR.x, -STAIR.y, STAIR.x, 6.0), Color(0.46, 0.50, 0.58))
+
+func _draw_light(ci: Node2D) -> void:
+	if not visible:
+		return
+	var c: Color = CutCable.CYAN if ours else CutCable.VIOLET
+	Fx.thread(ci, Vector2(-HALF + 6.0, -20.0), Vector2(HALF - 6.0, -20.0), 5.0, Color(c.r, c.g, c.b, 0.75), 1.4)

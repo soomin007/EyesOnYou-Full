@@ -97,7 +97,8 @@ func on_passed() -> void:
 func on_hit(at: Vector2) -> void:
 	hits += 1
 	var mid: Vector2 = at + Vector2(-34.0, 6.0)
-	boss.z_index = 4                                 # 차체(3) 앞에 꿰인다
+	boss.z_index = 3                                 # 요원(2)보다는 앞이고, 앞얼굴로 떠미는 차체보다는 뒤다
+	train.z_index = 4
 	boss.rig.slant_to = -0.42
 	boss.strike(DrillRun.CELL, 99.0)
 	Fx.explosion(host, mid, 150.0)

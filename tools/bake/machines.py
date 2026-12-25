@@ -43,13 +43,6 @@ MACHINES: dict[str, tuple] = {
         "skull": ("DUMMY_SKULL", [-9, -15, 18, 20], STILL, PLAIN),
         "plate": ("DUMMY_PLATE", [-12, -21, 24, 22], STILL, PLAIN),
     }),
-    "train": (2, {
-        "wagon_a": ("TRAIN_WAGON", [-86, -130, 172, 128], STILL, PLAIN),
-        "wagon_b": ("TRAIN_WAGON", [-86, -130, 172, 128], STILL, [1, 0, 0, 0]),
-        "loco": ("TRAIN_LOCO", [78, -140, 190, 142], STILL, PLAIN),
-        "bogie": ("TRAIN_BOGIE", [-32, -36, 64, 42], STILL, PLAIN),
-        "joint": ("TRAIN_JOINT", [-18, -66, 36, 64], STILL, PLAIN),
-    }),
     "drone": (4, {
         "hull": ("DRONE_HULL", [-18, -14, 36, 26], STILL, PLAIN),
         "motor": ("DRONE_MOTOR", [-6, -9, 12, 17], STILL, PLAIN),

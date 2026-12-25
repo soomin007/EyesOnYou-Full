@@ -76,6 +76,7 @@ class Motion:
 	var fence: Array[Vector4] = []
 	var fence_r: Vector4 = Vector4.ONE
 	var fence_at: float = 0.0
+	var deep: float = 0.0                  # 문이 선 벽이 다른 방보다 더 물러난 깊이
 	func root(_t: float) -> Vector3:
 		return Vector3.ZERO
 	func pose(_t: float, _g: Figure) -> void:
@@ -321,7 +322,7 @@ func _solve() -> void:
 	var hinge: Vector3 = pelvis + up * 12.6 - fore * 5.6
 	_put(WING_R, _seen(hinge + wide * 3.0), bow)
 	_put(WING_L, _seen(hinge - wide * 3.0), bow)
-	_put(SHADE, _seen(_g.root + f * _g.ahead), 0.0, clampf(1.0 - (_g.root.z - 60.0) / 14.0, 0.0, 1.0))
+	_put(SHADE, _seen(_g.root + f * _g.ahead), 0.0, clampf(1.0 - (_g.root.z - motion.deep - 60.0) / 14.0, 0.0, 1.0))
 
 	for i in 2:
 		var o: float = 1.0 - 2.0 * float(i)
