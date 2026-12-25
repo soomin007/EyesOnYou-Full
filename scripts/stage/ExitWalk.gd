@@ -60,7 +60,7 @@ func step(dt: float) -> void:
 		spent += dt
 	var at: Vector2 = _p.global_position
 	if is_nan(_deck):
-		_deck = _foot - _sill()
+		_deck = _floor()
 	if not _walking():
 		if not _p.is_on_floor() or absf(at.y - _deck) > 40.0 or absf(at.x - _x) > NEAR:
 			_come_down(dt)
@@ -121,12 +121,11 @@ func _set_out() -> void:
 	if _thud > 0.3:
 		_sound("player_land")
 
-# 문 안쪽 바닥이 문의 발밑보다 올라온 높이. 파기 탈출의 승강로처럼 두꺼운 발판 위에 문을 세운 방에서는 발판이 문 안까지 이어져
-# 문과 계단의 밑동을 덮는다. 다른 방에서는 0 이다.
-func _sill() -> float:
-	var q := PhysicsRayQueryParameters2D.create(Vector2(_x, _foot - 36.0), Vector2(_x, _foot + 4.0), 1)
-	var hit: Dictionary = _p.get_world_2d().direct_space_state.intersect_ray(q)
-	return 0.0 if hit.is_empty() else maxf(_foot - (hit["position"] as Vector2).y, 0.0)
+# 문 앞의 바닥. 파기 탈출의 승강로처럼 두꺼운 발판 위에 문을 세운 방에서는 발판이 문 안까지 이어져 문과 계단의 밑동을 덮으므로
+# 문의 발밑보다 높다. 다른 방에서는 문의 발밑과 같다.
+func _floor() -> float:
+	var y: float = Fx.floor_near(_p.get_parent(), Vector2(_x, _foot), Vector2(0.0, 600.0))
+	return _foot if is_nan(y) else minf(y, _foot)
 
 # 걸어 들어가는 발소리. 멀어질수록 작아진다. 판이 끝난 뒤에 나는 소리라서 게임이 함께 쓰는 주사위를 굴리지 않게 제 이름을 붙인다
 # (SfxPlayer.BY_PICTURE).
