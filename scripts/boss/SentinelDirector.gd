@@ -739,7 +739,7 @@ func _tick_boss(delta: float) -> void:
 # 보스의 높이는 데크에서 쏜 탄이 닿는 높이라 옮길 수 없다. 그래서 가려질 때만 둘 다 보일 만큼 카메라가 천천히 물러난다.
 # 여럿을 함께 담는 카메라의 흔한 해법이다(Itay Keren, "Scroll Back", GDC 2015).
 const FRAME_FAR: float = 0.76          # 높이 720 화면의 한계. 이보다 더 물러나면 인물이 작아져 읽기 어렵다
-const FRAME_HEAD: float = 104.0        # 보스의 가운데가 화면 위에서 이만큼 내려와 있어야 체력 바에 가리지 않는다
+const FRAME_HEAD: float = 128.0        # 보스의 가운데가 화면 위에서 이만큼 내려와 있어야 머리가 체력 바에 가리지 않는다
 var _frame_near: float = 0.0           # 방이 정한 평소 배율
 
 func _frame_boss(delta: float) -> void:
