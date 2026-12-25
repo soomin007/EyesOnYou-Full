@@ -10,6 +10,12 @@ signal jolted
 
 const NEED: int = 3
 const SIZE: Vector2 = Vector2(40.0, 46.0)
+const PAGE: String = "link"              # 구운 그림이 든 판
+const BODY: Vector3 = Vector3(40.0, 46.0, 20.0)      # 그림의 몸과 뚜껑. 앞뒤로 20 두께이고 뚜껑은 왼쪽 모서리에 매달려 열린다
+const LID: Vector3 = Vector3(40.0, 46.0, 4.0)
+const FACES: Dictionary = {"front": "case_front", "back": "case_back", "left": "case_left", "right": "case_right", "top": "case_top", "bottom": "case_base"}
+const AJAR: Array[Vector2] = [Vector2.ZERO, Vector2(0.44, 0.07), Vector2(1.08, 0.22)]      # 맞은 횟수마다 뚜껑이 열린 각과 비뚤어진 각
+const AIR: float = 0.95                  # 떨어지면서 한 바퀴 도는 시간
 
 var left: int = NEED
 var done: bool = false
@@ -20,6 +26,16 @@ var _lean: float = 0.0                   # 맞을 때마다 조금씩 비뚤어�
 var _v: Vector2 = Vector2.ZERO
 var _spin: float = 0.0
 var _floor: float = INF
+var plugs: Array = [0.0]                 # 케이블이 꽂힌 자리(함의 가운데에서 잰 x)
+var _art: MeshInstance2D = null          # 구운 그림. 없으면 네모로 그린다
+var _ajar: Vector2 = Vector2.ZERO        # 뚜껑이 지금 열린 각과 비뚤어진 각
+var _ajar_v: Vector2 = Vector2.ZERO
+var _t: float = 0.0                      # 뜯긴 뒤 흐른 시간
+var _ground: float = INF                 # 떨어질 바닥
+var _flap: Transform3D = Transform3D.IDENTITY      # 떨어져 나간 뚜껑의 자리(방 좌표)와 방향
+var _flap_v: Vector3 = Vector3.ZERO
+var _flap_w: Vector3 = Vector3.ZERO
+var _flap_down: bool = false
 
 static func of(at: Vector2) -> CutBox:
 	var b := CutBox.new()
@@ -35,11 +51,17 @@ static func of(at: Vector2) -> CutBox:
 	b.add_child(col)
 	return b
 
+func _ready() -> void:
+	if BakedDevice.here(PAGE):
+		_art = BakedDevice.blank(self, 0, "Box")
+		_pose()
+
 func take_damage(_amount: int, from_dir: int = 0) -> void:
 	if done:
 		return
 	left -= 1
 	glow = 1.0
+	_ajar_v += Vector2(9.0, 1.6)             # 맞은 순간 뚜껑이 확 들렸다가 제자리를 찾는다
 	if left > 0:
 		_lean += 0.09 * float(from_dir if from_dir != 0 else 1)
 		SfxPlayer.play_at("bullet_impact_enemy", global_position, 1.0, 1.1 + 0.14 * float(NEED - left))
@@ -56,11 +78,18 @@ func drop(push: float, floor_y: float) -> void:
 	_v = Vector2(push * 150.0, -210.0)
 	_spin = push * 7.0
 	_floor = floor_y - SIZE.x * 0.42
+	_ground = floor_y
+	_flap = _lid_frame(_frame())
+	_flap.origin += Vector3(position.x, position.y, 0.0)
+	_flap_v = Vector3(push * 60.0, -330.0, -36.0)
+	_flap_w = Vector3(-8.5, 3.0 * push, 5.0 * push)
 
 func _physics_process(delta: float) -> void:
 	if glow > 0.0:
 		glow = maxf(0.0, glow - delta * 5.0)
 		queue_redraw()
+	if _art != null:
+		_move_art(delta)
 	if not is_finite(_floor):
 		return
 	_v.y += 1400.0 * delta
@@ -75,7 +104,98 @@ func _physics_process(delta: float) -> void:
 			_lean = PI * 0.5 * signf(_lean)      # 옆으로 누워 멈춘다
 	queue_redraw()
 
+# ── 구운 그림 ─────────────────────────────────────────────
+
+# 함의 방향과 자리(함의 자리에서 잰 것). 화면 속에서 도는 각은 _lean 그대로이고, 떨어지는 동안 앞뒤로 한 바퀴를 더 돈다.
+func _frame() -> Transform3D:
+	var b := Basis(Vector3(0.0, 0.0, 1.0), _lean)
+	var u: float = smoothstep(0.0, 1.0, clampf(_t / AIR, 0.0, 1.0))
+	if u > 0.0 and u < 1.0:
+		b = b * Basis(Vector3(0.0, 1.0, 0.0), 0.8 * sin(PI * u)) * Basis(Vector3(1.0, 0.0, 0.0), -TAU * u)
+	var need: float = absf(sin(_lean)) * SIZE.x * 0.5 + absf(cos(_lean)) * SIZE.y * 0.5      # 도는 함의 아래 끝까지
+	var up: float = maxf(0.0, position.y + need - _ground) if is_finite(_ground) else 0.0
+	return Transform3D(b, Vector3(0.0, -up, -16.0 * u))
+
+# 몸에 매달린 뚜껑의 자리. 위쪽 경첩을 축으로 열리고, 경첩이 상할수록 아래로 처진다.
+func _lid_frame(body: Transform3D) -> Transform3D:
+	var hinge := Vector3(-BODY.x * 0.5 + 1.0, -14.0, BODY.z * 0.5)
+	var b: Basis = Basis(Vector3(0.0, 0.0, 1.0), _ajar.y) * Basis(Vector3(0.0, 1.0, 0.0), -_ajar.x)
+	return body * Transform3D(b, hinge + b * Vector3(BODY.x * 0.5 - 1.0, 14.0, LID.z * 0.5))
+
+func _move_art(delta: float) -> void:
+	var busy: bool = glow > 0.0 or is_finite(_floor)
+	if done:
+		_t += delta
+		busy = busy or _t < 0.6 or not _flap_down
+		if is_finite(_ground) and not _flap_down:
+			_fly(delta)
+	else:
+		var to: Vector2 = AJAR[NEED - left]
+		_ajar_v += ((to - _ajar) * 420.0 - _ajar_v * 17.0) * delta
+		_ajar += _ajar_v * delta
+		_ajar.x = maxf(_ajar.x, 0.0)
+		busy = busy or _ajar_v.length_squared() > 0.0001 or _ajar.distance_squared_to(to) > 0.0001
+	if busy:
+		_pose()
+
+# 떨어져 나간 뚜껑. 돌면서 날아가다가 바닥에 닿으면 한 번 튀고 납작하게 눕는다.
+func _fly(delta: float) -> void:
+	_flap_v.y += 1400.0 * delta
+	_flap.origin += _flap_v * delta
+	var n: Vector3 = _flap.basis.z
+	var tall: float = LID.y * 0.5 * absf(_flap.basis.y.y) + LID.x * 0.5 * absf(_flap.basis.x.y) + 2.0
+	if _flap_v.y > 0.0 and _flap.origin.y > _ground - minf(tall, 12.0):
+		if _flap_v.y > 260.0:
+			_flap_v = Vector3(_flap_v.x * 0.5, -_flap_v.y * 0.26, _flap_v.z * 0.4)
+			_flap_w *= 0.45
+		else:
+			_flap_w = Vector3.ZERO
+			_flap_v = Vector3(_flap_v.x * exp(-9.0 * delta), minf(_flap_v.y, 60.0), 0.0)
+			var flat := Vector3(0.0, -1.0 if n.y < 0.0 else 1.0, 0.0)
+			var way: Vector3 = n.cross(flat)
+			if way.length() > 0.0005:
+				_flap.basis = Basis(way.normalized(), n.angle_to(flat) * (1.0 - exp(-14.0 * delta))) * _flap.basis
+			_flap.origin.y = minf(_flap.origin.y, _ground - 2.0)
+			_flap_down = way.length() < 0.01 and absf(_flap_v.x) < 2.0 and _flap.origin.y > _ground - 2.5
+	if _flap_w.length() > 0.0:
+		_flap.basis = (Basis(_flap_w.normalized(), _flap_w.length() * delta) * _flap.basis).orthonormalized()
+
+# 지금 모양대로 여섯 면을 다시 놓는다. 다 멈춘 다음에는 부르지 않는다. 카메라가 움직여 보이는 면이 바뀌는 것은 셰이더가 맡는다.
+func _pose() -> void:
+	var body: Transform3D = _frame()
+	var spark: float = maxf(0.0, 1.0 - _t / 0.4) * (0.5 + 0.5 * sin(_t * 70.0)) if done else 1.0
+	var o: Dictionary = {"own": tint.lerp(Color(0.05, 0.05, 0.06), 1.0 - spark)}
+	var b := BakedDevice.new()
+	var over: bool = body.basis.y.z < 0.0        # 함의 위쪽이 이쪽으로 기울어 쇠띠가 몸을 가리는가
+	if not over:
+		_neck(b, body, o)
+	b.block(FACES, body, BODY, o)
+	if over:
+		_neck(b, body, o)
+	var lid: Transform3D = _lid_frame(body)
+	if is_finite(_ground):
+		lid = _flap
+		lid.origin -= Vector3(position.x, position.y, 0.0)
+	b.block({"front": "lid_%d" % mini(NEED - left, 2), "back": "lid_back", "left": "lid_left", "right": "lid_right", "top": "lid_top", "bottom": "lid_top"}, lid, LID, o)
+	b.into(_art)
+	_art.modulate = Color.WHITE.lerp(Color(1.55, 1.55, 1.6), glow)
+
+# 함을 기둥에 붙들던 쇠띠와 케이블이 꽂힌 조임쇠
+func _neck(b: BakedDevice, body: Transform3D, o: Dictionary) -> void:
+	var top := Vector3(0.0, -BODY.y * 0.5, 0.0)
+	var turn := Basis(Vector3(0.0, 1.0, 0.0), PI)
+	for x in plugs:
+		b.plane("gland", body * Transform3D(Basis.IDENTITY, top + Vector3(float(x), 0.0, 0.0)), o)
+		b.plane("gland", body * Transform3D(turn, top + Vector3(float(x), 0.0, 0.0)), o)
+	b.plane("strap", body * Transform3D(Basis.IDENTITY, top + Vector3(0.0, 0.0, 5.0)), o)
+	b.plane("strap", body * Transform3D(turn, top + Vector3(0.0, 0.0, -5.0)), o)
+	for s in [-1.0, 1.0]:
+		var side := Basis(Vector3(0.0, 0.0, -float(s)), Vector3(0.0, 1.0, 0.0), Vector3(float(s), 0.0, 0.0))
+		b.plane("strap_side", body * Transform3D(side, top + Vector3(15.4 * float(s), 0.0, 0.0)), o)
+
 func _draw() -> void:
+	if _art != null:
+		return
 	draw_set_transform(Vector2.ZERO, _lean)
 	var b := Rect2(-SIZE * 0.5, SIZE)
 	draw_rect(b, Color(0.25, 0.255, 0.285) if not done else Color(0.11, 0.115, 0.13))
