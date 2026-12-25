@@ -30,8 +30,9 @@ const ZOOM: float = 1.4
 const LEAD: float = 88.0             # 바라보는 쪽을 이만큼 더 보여 준다
 const FLOOR_SHOWN: float = 118.0     # 바닥 윗면에서 화면 아래 끝까지
 const FLOOR_TOUCH: float = 158.0     # 폰에서는 엄지 밑의 단추가 요원을 가리지 않게 더 올린다
-const RISE: float = 38.0             # 높이 뛰어도 화면은 이만큼만 따라 올라간다. 더 올라가면 자막이 바닥의 경비를 덮는다
-const HEADROOM: float = 260.0        # 가장 높은 발판에서 두 번 뛰어도 요원의 머리가 화면에 남는 여유
+const TALL: float = 56.0              # 요원의 키
+const NEAR_EDGE: float = 170.0       # 층층이 내려가는 방에서 단의 끝에 이만큼 다가서면 아래 바닥을 보여 준다
+const HEAD_KEPT: float = 40.0        # 높이 뛰어도 요원의 머리 위로 이만큼은 보인다. 화면은 그만큼만 따라 올라간다(_view_y)
 const WAVE: float = 1250.0           # VEIL 이 방을 훑는 빠르기(px/초)
 const DARK_GUARD: float = 0.16       # 어둠 속 경비의 밝기
 const DARK_BODY: float = 0.07        # 쓰러진 경비의 밝기
@@ -141,19 +142,8 @@ func open_room() -> bool:
 	var cam: Camera2D = host.camera
 	cam.zoom = Vector2(ZOOM, ZOOM)
 	cam.limit_bottom = int(host.GROUND_Y + (FLOOR_TOUCH if OrientationGuard.is_touch_device() else FLOOR_SHOWN))
-	var tall: float = host.get_viewport().get_visible_rect().size.y / ZOOM
-	cam.limit_top = int(minf(float(cam.limit_bottom) - RISE - tall, _roof() - HEADROOM))
 	_man()
 	return NightRules.trial
-
-# 요원이 설 수 있는 가장 높은 자리.
-func _roof() -> float:
-	var top: float = host.GROUND_Y
-	for pl in host._map_data.get("platforms", []):
-		top = minf(top, (pl["pos"] as Vector2).y)
-	for x in range(0, int(host.STAGE_LENGTH), 60):
-		top = minf(top, MapData.floor_top(host._map_data, float(x)))
-	return top
 
 # 요원에게 손전등과 조준을 주고 경비를 세운다.
 func _man() -> void:
@@ -560,6 +550,27 @@ func _open_door(p: Player, delta: float) -> void:
 func _lead_camera(p: Player, delta: float) -> void:
 	var cam: Camera2D = host.camera
 	cam.position.x = lerpf(cam.position.x, lead * float(p.facing), 1.0 - exp(-delta * 2.2))
+	cam.position.y = _view_y(p)
+
+# 화면의 높이. 바닥을 제자리에 두고, 요원의 머리가 화면의 위 끝에 가까워질 때만 따라 올라간다.
+# 요원을 그대로 따라가면 발판 사이를 뛰는 동안 바닥이 내려와서, VEIL 의 자막이 바닥의 경비를 덮는다.
+# 카메라는 늦게 따라오므로 점프의 꼭대기를 미리 내다보고 움직인다.
+func _view_y(p: Player) -> float:
+	if breaker != null:
+		return 0.0                   # 차단기로 어두워진 방의 화면은 밝을 때의 크기와 자리 그대로다(NightBreaker)
+	var cam: Camera2D = host.camera
+	var tall: float = host.get_viewport().get_visible_rect().size.y / cam.zoom.y        # 폰은 방이 열린 다음에 화면의 크기가 바뀐다
+	var rise: float = minf(p.velocity.y, 0.0)
+	var head: float = p.global_position.y - TALL - rise * rise / (2.0 * Player.GRAVITY)
+	return minf(float(cam.limit_bottom) - _step_up(p) - tall, head - HEAD_KEPT) + tall * 0.5 - p.global_position.y
+
+# 바닥이 층층이 내려가는 방에서, 화면을 맞출 바닥이 방의 바닥보다 얼마나 높은가. 단의 끝에 다가서면 곧 내려설 바닥으로 잡아서 밑을 먼저 보여 준다.
+# 보는 쪽은 따지지 않는다. 따지면 끝에 서서 돌아볼 때마다 화면이 오르내린다.
+func _step_up(p: Player) -> float:
+	var low: float = -INF
+	for off: float in [-NEAR_EDGE, 0.0, NEAR_EDGE]:
+		low = maxf(low, MapData.floor_top(host._map_data, p.global_position.x + off))
+	return host.GROUND_Y - low
 
 # 방의 셰이더에 등과 손전등을 알려 준다. 그림이 구워진 방에서만 쓴다.
 func _tell_shader() -> void:
@@ -802,7 +813,7 @@ func _restart() -> void:
 		marks.recall(_spot[0], _spot[1])
 	_spot = []
 	var cam: Camera2D = host.camera
-	cam.position.x = lead
+	cam.position = Vector2(lead, _view_y(host.player as Player))
 	cam.reset_smoothing()
 	tick(0.0)
 

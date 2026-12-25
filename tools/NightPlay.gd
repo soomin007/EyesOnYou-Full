@@ -470,17 +470,28 @@ func _tick() -> void:
 		_done = true
 		_note("출구에 닿음")
 
-# 카메라가 올라가는 한계를 방마다 다르게 두므로(StageNight.HEADROOM), 높이 뛰는 길에서 요원이 화면 밖으로 나가지 않는지 본다.
+# 카메라는 바닥을 제자리에 두고 필요할 때만 따라 올라간다(StageNight._view_y). 높이 뛰는 길에서 요원이 화면 밖으로 나가지 않는지,
+# 발판에 서 있을 때 바닥이 자막의 자리까지 내려오지 않는지 본다.
+const DECK: float = 255.0         # 바닥에서 이보다 높은 발판에서는 바닥이 내려가도 된다
+const FLOOR_LOW: float = 0.88     # 화면 높이에서 자막이 시작하는 자리
 var _away: bool = false
+var _sunk: bool = false
+var _seated: int = 0              # 발판에 서 있은 프레임
 func _watch_view(p: Player) -> void:
-	if p == null or p.dead or _away:
+	if p == null or GameState.is_dead():
 		return
 	var cam: Camera2D = _stage.get("camera")
-	var half: float = get_viewport().get_visible_rect().size.y * 0.5 / cam.zoom.y
-	var mid: float = cam.get_screen_center_position().y
-	if p.global_position.y - 60.0 < mid - half or p.global_position.y > mid + half:
+	var tall: float = get_viewport().get_visible_rect().size.y / cam.zoom.y
+	var top: float = cam.get_screen_center_position().y - tall * 0.5
+	if not _away and (p.global_position.y - 56.0 < top or p.global_position.y > top + tall):
 		_away = true
-		_note("FAIL: 요원이 화면 밖으로 나갔다. 화면은 %d 에서 %d 까지다" % [int(mid - half), int(mid + half)])
+		_note("FAIL: 요원이 화면 밖으로 나갔다. 화면은 %d 에서 %d 까지다" % [int(top), int(top + tall)])
+	var ground: float = MapData.floor_top(_stage.get("_map_data"), p.global_position.x)       # 바닥이 층층이 내려가는 방도 있다
+	_seated = _seated + 1 if p.is_on_floor() and ground - p.global_position.y < DECK else 0
+	var low: float = (ground - top) / tall
+	if not _sunk and _seated > 40 and low > FLOOR_LOW:
+		_sunk = true
+		_note("FAIL: 서 있는데 바닥이 자막의 자리까지 내려왔다. 화면 높이의 %.2f" % low)
 
 func _differs(key: String, v: Variant) -> void:
 	if _was.has(key) and _was[key] != v:
