@@ -1,0 +1,397 @@
+class_name CraneArm
+extends Node2D
+
+# 최종 보스가 빼앗아 쓰는 천장의 정비 팔 하나. FinalHand 의 자리와 깊이와 하는 일을 읽어 그리기만 한다. 판정은 건드리지 않는다.
+#
+# 레일을 타는 대차에 네모난 기둥 셋이 겹겹이 매달려 있고, 그 끝에서 어깨, 팔꿈치, 손목, 집게로 이어진다.
+# FinalHand 가 정하는 것은 집게의 자리뿐이다. 대차는 집게를 조금 늦게 따라가고, 기둥은 늘었다 줄고, 팔꿈치는 두 마디의 길이로 셈한다.
+#
+# 자리는 모두 방의 px 이고 z 는 깊이다(요원의 줄이 0, 뒤로 갈수록 작다). 토막은 저마다 두께가 있는 메시 하나이고,
+# 매 프레임 셰이더에 자리와 돌아간 정도만 넘긴다(device_baked.gdshader 의 pose). 그림은 tools/bake/Crane.gd 가 굽는다.
+# 레일이 하나라 왼팔의 대차는 레일의 앞쪽 날개에, 오른팔의 대차는 뒤쪽 날개에 매달았다. 그래서 두 팔이 서로 지나칠 수 있다.
+
+const PAGE: String = "crane"
+const UPPER: float = 128.0                  # 어깨에서 팔꿈치까지
+const FORE: float = 150.0                   # 팔꿈치에서 손목까지
+const WRIST: float = -84.0                  # 집게의 밑면에서 손목의 축까지
+const FAR: float = 272.0                    # 팔을 거의 다 편 길이
+const GIRDER := Vector2(43.0, -150.0)       # 레일의 가운데. 높이와 깊이
+const OFF: float = 38.0                     # 레일의 가운데에서 기둥까지의 깊이
+const TUBES: Array[Vector3] = [Vector3(54.0, 132.0, 50.0), Vector3(43.0, 118.0, 40.0), Vector3(33.0, 118.0, 31.0)]
+const COLLAR: float = 90.0                  # 가장 바깥 기둥의 아래 끝
+const HANG: float = 47.0                    # 가장 안쪽 기둥의 끝에서 어깨의 축까지
+const HIGH: float = 131.0                   # 어깨가 가장 높이 올라간 자리와 가장 낮게 내려온 자리
+const DEEP: float = 321.0
+const BESIDE: float = 46.0                  # 대차가 집게에서 바깥으로 비켜선 거리
+const HINGE := Vector2(41.0, -46.0)         # 옆 갈고리의 축
+const VIOLET := Vector3(0.62, 0.30, 1.0)
+
+# 하는 일마다 집게의 자세. 두 갈고리를 벌린 각도(왼쪽, 오른쪽), 앞 갈고리를 든 각도, 집게의 기울기(바깥이 양수). 도이다
+const GRIP: Dictionary = {
+	"HOVER": [17.0, 17.0, 26.0, 0.0], "TUG": [3.0, 3.0, -7.0, 0.0], "HOLD": [3.0, 3.0, -7.0, 0.0], "CHASE": [26.0, 26.0, 40.0, 0.0],
+	"LOCK": [0.0, 0.0, 0.0, 0.0], "PLANT": [0.0, 0.0, 0.0, 0.0], "LIFT": [9.0, 9.0, 12.0, 0.0], "WIND": [6.0, 6.0, 30.0, 0.0], "SWEEP": [6.0, 6.0, 18.0, 0.0],
+	"SPAN": [2.0, 2.0, -7.0, 0.0], "REACH": [46.0, 46.0, 62.0, 0.0], "GRIP": [7.0, 7.0, 4.0, 0.0], "STRUCK": [40.0, 40.0, 70.0, 26.0],
+	"BROKEN": [24.0, 9.0, 34.0, 24.0], "MEND": [30.0, 30.0, 44.0, 0.0], "AWAY": [10.0, 10.0, 10.0, 8.0], "OPEN": [48.0, 48.0, 66.0, 20.0],
+	"COVER": [30.0, 12.0, 8.0, -14.0], "DROP": [30.0, 30.0, 50.0, 16.0],
+}
+# 단단한 몸이 요원의 줄에 나와 있는 일. 이때 그림의 겉면은 맞는 네모와 같아야 하므로 기울거나 출렁이지 않는다
+const FIRM: Array[String] = ["LOCK", "PLANT", "SWEEP", "SPAN", "GRIP"]
+
+static var _forms: Dictionary = {}
+
+var hand: FinalHand = null
+var way: float = -1.0
+var parts: Dictionary = {}                  # 이름 -> Part
+var cart := Vector2.ZERO                    # 대차의 x 와 빠르기
+var drop := Vector2.ZERO                    # 어깨의 높이와 빠르기
+var swing := Vector2.ZERO                   # 기둥이 흔들리는 각과 빠르기
+var side := Vector2.ZERO                    # 팔꿈치가 향하는 쪽(-1 왼쪽, 1 오른쪽)과 빠르기
+var claws: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
+var thumb := Vector2.ZERO
+var tilt := Vector2.ZERO
+var power: float = 1.0                      # 이음매로 새는 빛의 세기
+var elbow := Vector3.ZERO
+var shoulder := Vector3.ZERO
+var wrist := Vector3.ZERO
+var _was: Array = [Vector2.ZERO, 0.0]       # 지난 물리 걸음에서 집게가 있던 자리와 깊이
+var _now: Array = [Vector2.ZERO, 0.0]
+var _act: int = -1
+var _t: float = 0.0
+var _seen_at := Vector2.ZERO                # 지난 프레임에 그린 자리
+var _going := Vector2.ZERO                  # 집게가 움직이는 빠르기
+var _spit: float = 0.0
+var _dice := RandomNumberGenerator.new()
+
+# 단단한 토막 하나
+class Part:
+	extends RefCounted
+	var node: MeshInstance2D = null
+	var mat: ShaderMaterial = null
+	var at := Vector3.ZERO
+	var turn := Basis.IDENTITY
+
+	func put(to: Vector3, how: Basis) -> void:
+		at = to
+		turn = how
+		node.position = Vector2(to.x, to.y)
+		var q: Quaternion = how.get_rotation_quaternion()
+		if q.w < 0.0:
+			q = -q
+		mat.set_shader_parameter("pose", Vector4(q.x, q.y, q.z, to.z))
+
+static func able() -> bool:
+	return BakedDevice.here(PAGE)
+
+static func of(h: FinalHand) -> CraneArm:
+	var a := CraneArm.new()
+	a.hand = h
+	a.way = float(h.way)
+	a.name = "ArmL" if h.way < 0 else "ArmR"
+	a.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	a.process_physics_priority = 10
+	a._dice.seed = 77 + h.way
+	a._build()
+	return a
+
+# ── 짓기 ──────────────────────────────────────────────────
+
+func _build() -> void:
+	var mast: int = -18 if way < 0.0 else -20
+	if way < 0.0:
+		_add("rail", -19, _rail)
+	_add("cart", mast, _cart)
+	for i in [2, 1, 0]:
+		_add("tube%d" % i, mast, _tube.bind(i))
+	_add("upper", -17, _limb.bind("arm_upper", 20.0))
+	_add("yoke", -17, _cheek.bind("arm_yoke", 26.6))
+	_add("palm", -17, _box.bind(["left", "right", "top", "bottom"]))
+	_add("claw0", -17, _claw.bind("arm_claw_l", -1.0))
+	_add("claw1", -17, _claw.bind("arm_claw_r", 1.0))
+	_add("face", -17, _box.bind(["front"]))
+	_add("neck", -17, _neck)
+	_add("fore", -17, _limb.bind("arm_fore", 18.0))
+	_add("fork", -17, _cheek.bind("arm_fork", 26.6))
+	_add("thumb", -17, _thumb)
+
+func _add(id: String, z: int, make: Callable) -> void:
+	if not _forms.has(id):
+		var b := BakedDevice.new()
+		make.call(b)
+		_forms[id] = b.mesh()
+	var p := Part.new()
+	p.node = BakedDevice.show(_forms[id], PAGE)
+	p.mat = p.node.material.duplicate() as ShaderMaterial
+	p.node.material = p.mat
+	p.node.z_index = z
+	p.node.name = id.capitalize()
+	p.mat.set_shader_parameter("back_light", Vector3(0.62, 0.74, 0.95) * 0.7)
+	p.mat.set_shader_parameter("glare", 0.3)
+	add_child(p.node)
+	RenderingServer.canvas_item_set_custom_rect(p.node.get_canvas_item(), true, Rect2(-1500.0, -600.0, 3000.0, 1200.0) if id == "rail" else Rect2(-260.0, -260.0, 520.0, 520.0))
+	parts[id] = p
+
+# 앞면의 윤곽을 뒤로 늘인 옆면. front 는 앞면의 깊이, deep 은 두께다
+static func _walls(b: BakedDevice, id: String, front: float, deep: float, skin: String, shift: Vector2 = Vector2.ZERO) -> void:
+	var row: Array = CraneShapes.LINES[id]
+	var e: Array = BakedDevices.PARTS[skin]
+	var long: float = float(e[3]) / float(e[7])
+	var half: float = float(e[4]) / float(e[7]) * 0.5 - BakedDevice.RIM
+	var n: int = row.size() / 2
+	var run: float = 0.0
+	for i in n:
+		var p := Vector2(float(row[i * 2]), float(row[i * 2 + 1])) + shift
+		var q := Vector2(float(row[(i * 2 + 2) % row.size()]), float(row[(i * 2 + 3) % row.size()])) + shift
+		var span: float = p.distance_to(q)
+		var d: Vector2 = (q - p) / span
+		var done: float = 0.0
+		while done < span - 0.05:
+			var u: float = fposmod(run, long)
+			var step: float = minf(span - done, long - u)
+			if step < 0.05:
+				run += 0.05
+				continue
+			# 그림의 오른쪽은 윤곽을 거슬러 가는 쪽이고 아래는 뒤쪽이다. 그래야 면의 앞이 바깥을 본다
+			var at: Vector2 = p + d * (done + step + u)
+			b.plane(skin, Transform3D(Basis(Vector3(-d.x, -d.y, 0.0), Vector3(0.0, 0.0, -1.0), Vector3(d.y, -d.x, 0.0)), Vector3(at.x, at.y, front - deep * 0.5)),
+				{"crop": Rect2(u, -half, step, half * 2.0 + BakedDevice.RIM), "grow": Vector2(1.0, deep * 0.5 / half)})
+			done += step
+			run += step
+
+static func _flat(b: BakedDevice, id: String, at: Vector3, o: Dictionary = {}) -> void:
+	b.plane(id, Transform3D(Basis.IDENTITY, at), o)
+
+static func _limb(b: BakedDevice, id: String, half: float) -> void:
+	_walls(b, id, half, half * 2.0, "arm_wall")
+	_flat(b, id, Vector3(0.0, 0.0, half))
+
+static func _cheek(b: BakedDevice, id: String, front: float) -> void:
+	_walls(b, id, front, 6.6, "arm_wall_dark")
+	_flat(b, id, Vector3(0.0, 0.0, front))
+
+static func _neck(b: BakedDevice) -> void:
+	_walls(b, "arm_neck", 11.0, 22.0, "arm_wall_dark")
+	_flat(b, "arm_neck", Vector3(0.0, 0.0, 11.0))
+
+static func _claw(b: BakedDevice, id: String, s: float) -> void:
+	var off := Vector2(-HINGE.x * s, -HINGE.y)
+	_walls(b, id, 18.0, 36.0, "arm_wall_dark", off)
+	_flat(b, id, Vector3(off.x, off.y, 18.0))
+
+static func _thumb(b: BakedDevice) -> void:
+	b.plane("arm_thumb_back", Transform3D(Basis(Vector3(-1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0), Vector3(0.0, 0.0, -1.0)), Vector3(0.0, 0.0, -6.6)))
+	_walls(b, "arm_thumb", 6.6, 13.2, "arm_wall_dark")
+	_flat(b, "arm_thumb", Vector3(0.0, 0.0, 6.6))
+
+static func _box(b: BakedDevice, sides: Array) -> void:
+	var ids: Dictionary = {}
+	for s: String in sides:
+		ids[s] = "arm_palm_" + ("base" if s == "bottom" else s)
+	b.block(ids, Transform3D(Basis.IDENTITY, Vector3(0.0, -50.5, -24.0)), Vector3(110.0, 27.0, 52.0))
+
+static func _tube(b: BakedDevice, i: int) -> void:
+	var s: Vector3 = TUBES[i]
+	var id: String = "arm_tube_%d" % i
+	b.plane(id + "_side", Transform3D(Basis(Vector3(0.0, 0.0, 1.0), Vector3(0.0, 1.0, 0.0), Vector3(-1.0, 0.0, 0.0)), Vector3(-s.x * 0.5, 0.0, 0.0)), {"cut": Vector2i(2, 4)})
+	b.plane(id + "_side", Transform3D(Basis(Vector3(0.0, 0.0, -1.0), Vector3(0.0, 1.0, 0.0), Vector3(1.0, 0.0, 0.0)), Vector3(s.x * 0.5, 0.0, 0.0)), {"cut": Vector2i(2, 4)})
+	_flat(b, id, Vector3(0.0, 0.0, s.z * 0.5))
+
+static func _cart(b: BakedDevice) -> void:
+	b.plane("arm_cart_base", Transform3D(Basis(Vector3(1.0, 0.0, 0.0), Vector3(0.0, 0.0, -1.0), Vector3(0.0, 1.0, 0.0)), Vector3(0.0, 28.0, 0.0)))
+	_walls(b, "arm_cart", 20.0, 36.0, "arm_wall_dark")
+	_flat(b, "arm_cart", Vector3(0.0, 0.0, 20.0))
+
+# 레일은 화면의 양쪽 밖까지 뻗는다. 원점은 레일의 가운데다
+static func _rail(b: BakedDevice) -> void:
+	for x: float in [96.0, 330.0, 548.0, 732.0, 950.0, 1184.0]:
+		_flat(b, "arm_hang", Vector3(x, -13.0, 0.0))
+	for i in range(-1, 11):
+		var x: float = 128.0 * float(i)
+		b.plane("arm_rail_base", Transform3D(Basis(Vector3(1.0, 0.0, 0.0), Vector3(0.0, 0.0, -1.0), Vector3(0.0, 1.0, 0.0)), Vector3(x, 13.0, 0.0)))
+		_flat(b, "arm_rail", Vector3(x, 0.0, 13.0))
+
+# ── 움직임 ────────────────────────────────────────────────
+
+func _ready() -> void:
+	_was = [hand.global_position, hand.back]
+	_now = _was.duplicate()
+	_seen_at = hand.global_position
+	side.x = way
+	cart.x = _cart_to(hand.global_position)
+	drop.x = _drop_to(hand.global_position)
+	if parts.has("rail"):
+		(parts["rail"] as Part).put(Vector3(0.0, GIRDER.x, GIRDER.y), Basis.IDENTITY)
+		(parts["rail"] as Part).mat.set_shader_parameter("live", Vector3.ZERO)
+
+func _physics_process(_delta: float) -> void:
+	_was = _now
+	_now = [hand.global_position, hand.back]
+	if (_now[0] as Vector2).distance_to(_was[0] as Vector2) > 90.0:      # 한 걸음에 이보다 멀리 가면 자리를 옮겨 놓은 것이다
+		_was = _now
+
+# 지금 그려진 집게의 자리와 깊이. 케이블을 집게에 매는 쪽이 읽는다
+func grip() -> Vector3:
+	var u: float = Engine.get_physics_interpolation_fraction()
+	var at: Vector2 = (_was[0] as Vector2).lerp(_now[0], u)
+	return Vector3(at.x, at.y, -lerpf(float(_was[1]), float(_now[1]), u))
+
+func _name() -> String:
+	return FinalHand.Act.keys()[hand.act]
+
+func _cart_to(at: Vector2) -> float:
+	if hand.act in [FinalHand.Act.SWEEP, FinalHand.Act.WIND]:
+		return clampf(at.x + 84.0 * float(hand.run), 70.0, 1210.0)
+	return clampf(at.x + BESIDE * side.x, 70.0, 1210.0)
+
+func _drop_to(at: Vector2) -> float:
+	# 내려치기 전에 기둥을 먼저 내려 둔다. 치는 것은 접혀 있던 팔이 펴지는 힘이다
+	if hand.act in [FinalHand.Act.CHASE, FinalHand.Act.LOCK, FinalHand.Act.PLANT]:
+		return clampf(hand.spot.y + WRIST - 232.0, HIGH, DEEP)
+	if hand.act in [FinalHand.Act.SWEEP, FinalHand.Act.WIND]:
+		return clampf(at.y + WRIST - 205.0, HIGH, DEEP)
+	return clampf(at.y + WRIST - 118.0, HIGH, DEEP)
+
+# 감쇠가 모자란 용수철. x 는 값, y 는 빠르기
+static func _spring(s: Vector2, to: float, pace: float, damp: float, dt: float) -> Vector2:
+	var left: float = dt
+	while left > 0.0001:
+		var h: float = minf(left, 0.008)
+		s.y += ((to - s.x) * pace * pace - s.y * 2.0 * damp * pace) * h
+		s.x += s.y * h
+		left -= h
+	return s
+
+func _process(delta: float) -> void:
+	visible = hand.visible
+	if not visible:
+		return
+	_t += delta
+	var act: String = _name()
+	if hand.act != _act:
+		_act = hand.act
+		if act == "PLANT":                                  # 바닥을 친 힘이 팔을 타고 올라온다
+			drop.y -= 190.0
+			swing.y += 0.5 * way
+	var at: Vector3 = grip()
+	var pos := Vector2(at.x, at.y)
+	_going = _going.lerp((pos - _seen_at) / maxf(delta, 0.0001), 1.0 - exp(-14.0 * delta))
+	_seen_at = pos
+	_ride(pos, act, delta)
+	_pinch(act, delta)
+	_place(at, act)
+	_glow(act, delta)
+
+func _ride(at: Vector2, act: String, dt: float) -> void:
+	var out: float = way
+	if act in ["SWEEP", "WIND"]:
+		out = -float(hand.run)
+	elif at.x + way * 190.0 < 20.0 or at.x + way * 190.0 > 1260.0:      # 벽에 붙어 일할 때는 팔꿈치를 방 안쪽으로 접는다
+		out = -way
+	side = _spring(side, out, 9.0, 1.0, dt)
+	var was: float = cart.y
+	cart = _spring(cart, _cart_to(at), 15.0 if act in ["SWEEP", "CHASE", "LOCK"] else 8.5, 0.68, dt)
+	drop = _spring(drop, _drop_to(at), 11.0 if act in ["CHASE", "LOCK", "SWEEP", "WIND"] else 7.0, 0.62, dt)
+	swing = _spring(swing, clampf(-(cart.y - was) / maxf(dt, 0.001) * 0.000012, -0.05, 0.05), 11.0, 0.22, dt)
+	swing.x = clampf(swing.x, -0.06, 0.06)
+
+func _pinch(act: String, dt: float) -> void:
+	var p: Array = GRIP[act]
+	var firm: bool = act in FIRM or act == "REACH"
+	var pace: float = 34.0 if firm else 15.0
+	var lean: float = deg_to_rad(float(p[3])) * way
+	if not firm:
+		lean += clampf(_going.x * 0.00055, -0.22, 0.22) + 0.025 * sin(_t * 1.7 + way)
+	for i in 2:
+		# 바깥쪽과 안쪽의 갈고리가 다르게 벌어지는 자세가 있다
+		claws[i] = _spring(claws[i], deg_to_rad(float(p[i if way < 0.0 else 1 - i])), pace, 0.85 if firm else 0.5, dt)
+	thumb = _spring(thumb, deg_to_rad(float(p[2])), pace, 0.85 if firm else 0.5, dt)
+	tilt = _spring(tilt, lean, 30.0 if firm else 9.0, 1.0 if firm else 0.42, dt)
+
+# 토막을 제자리에 놓는다. at 은 집게의 밑면 가운데와 깊이다
+func _place(at: Vector3, act: String) -> void:
+	var lean := Basis(Vector3(0.0, 0.0, 1.0), tilt.x)
+	wrist = at + Vector3(0.0, WRIST, -28.0)
+	# 기둥은 대차에서 매달려 조금 흔들린다
+	var mast_z: float = GIRDER.y - OFF * way
+	var top := Vector3(cart.x, 62.0, mast_z)
+	var hang := Basis(Vector3(0.0, 0.0, 1.0), -swing.x)
+	shoulder = top + hang * Vector3(0.0, drop.x - top.y, 0.0)
+	var flat := Vector2(wrist.x - shoulder.x, wrist.y - shoulder.y)
+	var room: float = sqrt(maxf(FAR * FAR - (wrist.z - mast_z) * (wrist.z - mast_z), 100.0))
+	if flat.length() > room:                                # 닿지 않으면 기둥이 끌려간다
+		flat = flat.normalized() * room
+		shoulder = Vector3(wrist.x - flat.x, wrist.y - flat.y, mast_z)
+	_bend(act)
+	var up: Vector3 = (elbow - shoulder) / UPPER
+	var low: Vector3 = (wrist - elbow) / FORE
+	var axis: Vector3 = up.cross(low)
+	axis = axis.normalized() if axis.length() > 0.02 else Vector3(0.0, 0.0, 1.0)
+	if axis.z < 0.0:
+		axis = -axis
+	_lay("cart", Vector3(cart.x, GIRDER.x + 13.0, GIRDER.y - 4.0 * way), Basis.IDENTITY)
+	var reach: float = shoulder.y - HANG - COLLAR
+	_lay("tube0", top + hang * Vector3(0.0, COLLAR - top.y, 0.0), hang)
+	_lay("tube1", top + hang * Vector3(0.0, COLLAR - top.y + 6.0 + (reach - 6.0) * 0.5, 0.0), hang)
+	_lay("tube2", top + hang * Vector3(0.0, COLLAR - top.y + reach, 0.0), hang)
+	var flat_axis := Vector3(axis.x, 0.0, axis.z).normalized()
+	_lay("yoke", shoulder, Basis(Vector3(0.0, 1.0, 0.0).cross(flat_axis), Vector3(0.0, 1.0, 0.0), flat_axis))
+	var one := Basis(up.cross(axis), up, axis)
+	_lay("upper", shoulder, one)
+	_lay("fork", elbow, one)
+	_lay("fore", elbow, Basis(low.cross(axis), low, axis))
+	for id: String in ["palm", "face", "neck"]:
+		_lay(id, _held(Vector3.ZERO, at, lean), lean)
+	for i in 2:
+		var s: float = float(i) * 2.0 - 1.0
+		_lay("claw%d" % i, _held(Vector3(HINGE.x * s, HINGE.y, -25.0), at, lean), lean * Basis(Vector3(0.0, 0.0, 1.0), -claws[i].x * s))
+	_lay("thumb", _held(Vector3(0.0, -42.0, 8.0), at, lean), lean * Basis(Vector3(1.0, 0.0, 0.0), thumb.x))
+	var near: bool = at.z > -60.0
+	for id: String in ["palm", "claw0", "claw1", "face", "neck", "fore", "fork", "thumb"]:
+		(parts[id] as Part).node.z_index = 1 if near else -17
+	for id: String in ["upper", "yoke"]:
+		(parts[id] as Part).node.z_index = 1 if near and elbow.z > -76.0 else -17
+
+# 집게에 달린 것의 자리. 기울 때는 손목을 축으로 돈다
+func _held(from: Vector3, at: Vector3, lean: Basis) -> Vector3:
+	var hub := Vector3(0.0, WRIST, 0.0)
+	return at + hub + lean * (from - hub)
+
+# 어깨와 손목 사이에서 팔꿈치의 자리를 셈한다. 팔꿈치는 바깥으로, 손목이 앞으로 나오면 함께 앞으로 나온다
+func _bend(act: String) -> void:
+	var d: Vector3 = wrist - shoulder
+	var long: float = clampf(d.length(), absf(FORE - UPPER) + 2.0, UPPER + FORE - 0.5)
+	var u: Vector3 = d.normalized()
+	var ahead: float = clampf((wrist.z + 178.0) / 150.0, 0.0, 1.0)
+	var pole := Vector3(side.x, -0.32, 0.62 * ahead)
+	if act in ["BROKEN", "STRUCK"]:
+		pole = Vector3(side.x * 0.8, 0.7, 0.2)
+	pole = (pole - u * pole.dot(u))
+	pole = pole.normalized() if pole.length() > 0.01 else Vector3(side.x, 0.0, 0.0)
+	var c: float = clampf((UPPER * UPPER + long * long - FORE * FORE) / (2.0 * UPPER * long), -1.0, 1.0)
+	elbow = shoulder + u * (UPPER * c) + pole * (UPPER * sqrt(1.0 - c * c))
+	wrist = shoulder + u * long
+
+func _lay(id: String, at: Vector3, turn: Basis) -> void:
+	var p: Part = parts[id]
+	p.put(at, turn)
+	var far: float = clampf(-at.z / 190.0, 0.0, 1.0)
+	var k: float = lerpf(1.0, 0.66, far)
+	p.node.modulate = Color(k * lerpf(1.0, 0.94, far), k * lerpf(1.0, 0.98, far), k, 1.0)
+
+func _glow(act: String, dt: float) -> void:
+	var to: float = 1.0 + 0.12 * sin(_t * 2.3 + way)
+	match act:
+		"TUG", "HOLD", "SPAN":
+			to = 1.7
+		"LOCK":
+			to = 2.2
+		"BROKEN", "STRUCK", "DROP":
+			to = 0.0 if _dice.randf() > 0.06 else 1.2
+		"MEND":
+			to = 1.4 if _dice.randf() > 0.4 else 0.1
+	power = lerpf(power, to, 1.0 - exp(-(40.0 if act in ["BROKEN", "MEND"] else 12.0) * dt))
+	for id: String in parts:
+		if id == "rail":
+			continue
+		var m: ShaderMaterial = (parts[id] as Part).mat
+		m.set_shader_parameter("live", VIOLET * (1.5 * power))
+		m.set_shader_parameter("struck", hand.flinch * 0.6 if id in ["palm", "face", "claw0", "claw1", "thumb", "neck"] else 0.0)

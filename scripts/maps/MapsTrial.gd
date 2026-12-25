@@ -135,6 +135,7 @@ static func _wiring() -> Dictionary:
 		"enemies": {},
 		"rewards": {"xp_orbs": [], "hp_pickups": []},
 		"spikes": [],
+		"devices": ["link", "crane"],                     # 케이블과 접속함, 보스가 빼앗은 정비 팔(BakedDevice.needs)
 	}
 
 # 끊고 잇기 시험판의 선로(scripts/cut/CutLine.gd). 요원이 빼앗은 열차에 올라타 시설 안까지 달리는 방이다.

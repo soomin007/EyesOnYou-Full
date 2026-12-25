@@ -55,6 +55,7 @@ var _deep_from: float = 0.0
 var _struck: bool = false
 var _box: CollisionShape2D = null
 var _vel: Vector2 = Vector2.ZERO
+var arm: CraneArm = null                 # 그림. 정비 팔이 집게의 자리를 따라온다. 그림이 오지 않았으면 네모로 그린다
 
 static func of(s: FinalStage, b: FinalBoss, which: int) -> FinalHand:
 	var h := FinalHand.new()
@@ -386,10 +387,18 @@ func _string() -> void:
 
 # ─── 네모로 그린 모습 ───
 
+func _ready() -> void:
+	if CraneArm.able():
+		arm = CraneArm.of(self)
+		stage.host.add_child(arm)
+
 func _process(_delta: float) -> void:
-	queue_redraw()
+	if arm == null:
+		queue_redraw()
 
 func _draw() -> void:
+	if arm != null:
+		return
 	var eye := Vector2(640.0, 170.0)
 	var k: float = 1.0 - Depth.pull(back)
 	draw_set_transform(Depth.seen(global_position, back, eye) - global_position, (0.5 * float(way) if broken else 0.0), Vector2(k, k))
