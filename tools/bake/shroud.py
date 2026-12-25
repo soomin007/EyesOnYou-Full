@@ -152,7 +152,7 @@ def cmd_view(a: argparse.Namespace) -> int:
 
 
 def cmd_look(a: argparse.Namespace) -> int:
-    see = [f"p{i}" for i in range(9)] + ["stitch", "ring", "tie0", "tie1", "drip", "tress", "void"]
+    see = [f"p{i}" for i in range(7)] + ["stitch", "tie", "drip", "tress", "cord", "void"]
     spins = [int(v) for v in a.spins.split(",")]
     every = [{"name": f"look{i}", "eye": (0.0, 45.0 * UNIT), "box": [-150 * UNIT, -215 * UNIT, 300 * UNIT, 380 * UNIT], "scale": a.scale / UNIT, "spp": 64, "near": 700.0, "far": 6000.0,
               "see": see, "lights": LAMP | SKY | EYE, "set": {**PUT, "spin": v}, "clean": [[0, 1], [1, 4], [2, 2], [3, 5]]} for i, v in enumerate(spins)]
