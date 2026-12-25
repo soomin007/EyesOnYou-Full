@@ -10,6 +10,7 @@ extends Node
 #   {"tag": "slam", "put": [640, 596], "do": [["L", "slam", [1.0]], ["R", "=back", 0]], "shots": [10, 20, 30]}
 #   put 은 요원을 세울 자리, do 는 부를 것이다(L 왼손, R 오른손, H 머리, V 머리의 그림, B 맨몸, C 끝 장면, S 무대, K 단단한 요원). "=" 으로 시작하면 값을 넣는다.
 #   shots 는 그 뒤로 몇 번째 물리 걸음에서 찍을지다. 다음 줄은 앞줄의 상태를 이어받는다. "home" 이 참이면 두 손을 쉬는 자리로 돌려놓고 시작한다
+#   "meter": true 를 더하면 그 자리에서 그리는 값을 재어 적는다. 보스를 켠 줄과 끈 줄(["H", "hide", []] 처럼)을 견주면 보스의 몫이 나온다
 
 var _stage: Stage = null
 var _out: String = OS.get_environment("POSE_OUT")
@@ -114,3 +115,32 @@ func _take(d: Dictionary) -> void:
 			n += 1
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s_%03d.png" % [_out, str(d["tag"]), n])
+	if bool(d.get("meter", false)):
+		await _meter(str(d["tag"]))
+
+# 한 장면을 그리는 값. 그리기 호출과 삼각형의 수, 화면 하나를 그리는 데 든 시간의 가운데값, 보스의 그림들이 한 번 움직이는 데 든 시간이다
+func _meter(tag: String) -> void:
+	var vp: RID = get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, true)
+	var cpu: Array[float] = []
+	var gpu: Array[float] = []
+	var draw: int = 0
+	var prim: int = 0
+	for i in 60:
+		await RenderingServer.frame_post_draw
+		if i < 10:
+			continue
+		cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(vp))
+		gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(vp))
+		draw = maxi(draw, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
+		prim = maxi(prim, int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
+	cpu.sort()
+	gpu.sort()
+	var moves: String = ""
+	for n: Node in get_tree().root.find_children("*", "Node2D", true, false):
+		if n is BigHood or n is BareHood or n is CraneArm or n is RingArt:
+			var t0: int = Time.get_ticks_usec()
+			for i in 200:
+				n._process(1.0 / 60.0)
+			moves += " %s %.3f" % [n.name, float(Time.get_ticks_usec() - t0) / 200000.0]
+	print("[METER] %s 호출 %d 삼각형 %d cpu %.2f gpu %.2f 움직임(ms)%s" % [tag, draw, prim, cpu[cpu.size() / 2], gpu[gpu.size() / 2], moves])

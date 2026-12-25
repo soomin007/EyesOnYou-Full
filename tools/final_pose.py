@@ -36,6 +36,7 @@ def main() -> int:
         rc, log = run_hidden(window + ["tools/final_pose.tscn"], env, a.timeout)
     bad = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "SHADER ERROR" in ln or "Parse Error" in ln or "ERROR:" in ln or "at: " in ln]
     print("\n".join(dict.fromkeys(bad[:40])))
+    print("\n".join(ln for ln in log.splitlines() if ln.startswith("[METER]")))
     done = "[POSE] DONE" in log
     print(f"[pose] {len(list(out.glob('*.png')))}장, {'끝' if done else f'끝나지 않음 rc={rc}'}")
     if not done and not bad:
