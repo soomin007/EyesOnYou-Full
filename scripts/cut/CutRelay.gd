@@ -2,7 +2,7 @@ class_name CutRelay
 extends Node2D
 
 # VEIL 의 회선이 시설로 넘어가는 접속함. 왼쪽 케이블로 VEIL 의 하늘빛이 들어와 오른쪽 케이블로 나간다.
-# 그냥 지나가면 이 역의 설비를 VEIL 이 계속 맡는다. 다른 접속함처럼 세 번 쏘면 VEIL 의 손도 여기서 끊긴다.
+# 그냥 지나가면 이 역의 장치를 VEIL 이 계속 맡는다. 다른 접속함처럼 세 번 쏘면 VEIL 의 손도 여기서 끊긴다.
 # 고르는 창은 없다. 지나가거나 쏘는 것이 곧 고르는 것이다(docs/design/new_spine.md 7절).
 
 const WIDE: float = 30.0                 # 기둥 가운데에서 케이블이 내려오는 자리까지
