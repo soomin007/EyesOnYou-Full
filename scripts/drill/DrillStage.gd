@@ -19,7 +19,7 @@ var falling: bool = false
 var done: bool = false                   # 이 방의 일이 끝났다. 출구가 열려 있다
 var here: Dictionary = {}                # 이 방을 적은 자료(DrillRooms.ROOMS)
 var span: Vector2 = Vector2.ZERO
-var aim_hp: int = 0                      # 보스의 체력이 여기까지 내려가면 총만으로 이 방의 고리를 떼어 낸 것이다
+var aim_hp: int = 0                      # 보스의 체력이 여기까지 내려가면 총만으로 이 방의 갑옷을 벗긴 것이다
 var _t: float = 0.0
 var _fight_t: float = -1.0               # 보스가 온 뒤로 흐른 시간. 오기 전에는 음수다
 var _bar: BossBar = null
@@ -90,7 +90,7 @@ func high() -> bool:
 func perch(down: float) -> float:
 	return down
 
-# 총만으로 이 방의 고리를 떼어 냈다. 보스가 달아난다.
+# 총만으로 이 방의 갑옷을 벗겼다. 보스가 달아난다.
 func on_worn() -> void:
 	boss.flee()
 	clear_room(1.1)
@@ -108,7 +108,7 @@ func place() -> bool:
 	boss.stage = self
 	boss.position = Vector2((span.x + span.y) * 0.5, sky() - 400.0)
 	host.add_child(boss)
-	aim_hp = -1 if DrillRun.is_last() else maxi(boss.hp - DrillRun.CELL * int(here["rings"]), DrillRun.CORE)
+	aim_hp = -1 if DrillRun.is_last() else maxi(boss.hp - DrillRun.CELL * int(here["plates"]), DrillRun.CORE)
 	return true
 
 func open_room() -> bool:
@@ -117,7 +117,7 @@ func open_room() -> bool:
 	_shut_exit()
 	host.terrain._hide_hint_shown = true          # 대피 칸에 숨는 법은 시작 카드의 단추 안내에 적혀 있다
 	var marks: Array = []
-	for i in DrillRun.RINGS:
+	for i in DrillRun.PLATES:
 		marks.append(float(DrillRun.CORE + DrillRun.CELL * i) / float(DrillRun.TOUGH))
 	_bar = BossBar.of("SENTINEL", Color(1.0, 0.62, 0.58), Color(0.95, 0.30, 0.30), marks)
 	host.hud.strip.add_child(_bar)
@@ -333,11 +333,11 @@ func clock() -> float:
 func least() -> int:
 	return 0 if DrillRun.is_last() else DrillRun.CORE * 4 / 5
 
-# 고리 하나가 뜯겨 나갔다. 조각이 요원 쪽으로 튀어 올랐다가 바닥에 떨어져 남는다.
-func on_shed(at: Vector2, ang: float) -> void:
+# 갑옷 한 장이 뜯겨 나갔다. 조각이 요원 쪽으로 튀어 올랐다가 바닥에 떨어져 남는다.
+func on_shed(at: Vector2, kind: int) -> void:
 	var s := DrillShard.new()
+	s.kind = kind
 	s.position = at
-	s.rotation = ang
 	s.ground = host.GROUND_Y
 	s.v = shed_way(at)
 	s.spin = 9.0 * signf(s.v.x)

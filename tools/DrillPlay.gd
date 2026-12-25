@@ -129,7 +129,7 @@ func _tick() -> void:
 	if b.act != _act_was:
 		if b.act == DrillBoss.Act.HELD:
 			_struck_at = _frame
-			_note("장치에 걸림 (%d,%d) 보스 체력 %d, 고리 %d" % [int(b.global_position.x), int(b.global_position.y), b.hp, 4 - b.broken()])
+			_note("장치에 걸림 (%d,%d) 보스 체력 %d, 갑옷 %d" % [int(b.global_position.x), int(b.global_position.y), b.hp, 4 - b.broken()])
 		elif _talk:
 			_note("보스: %s (%d,%d) 체력 %d" % [DrillBoss.Act.keys()[b.act], int(b.global_position.x), int(b.global_position.y), b.hp])
 		_act_was = b.act
@@ -492,7 +492,7 @@ func _rules_subway() -> void:
 	_press("move_down", true)
 	var at: float = _t
 	var came: bool = await _until(func() -> bool: return _boss().act == DrillBoss.Act.PEEK, 4.0)
-	_expect("숨으면 보스가 칸 앞의 선로로 내려와 들여다본다", came and _boss().global_position.y > 330.0 and absf(_boss().global_position.x - 4050.0) < 125.0, "%.1f초 뒤, %s" % [_t - at, str(_boss().global_position.round())])
+	_expect("숨으면 보스가 칸 앞의 선로로 내려와 들여다본다", came and _boss().global_position.y > 330.0 and absf(_boss().global_position.x - _p().global_position.x) < DrillSubway.PEEK.x + 14.0, "%.1f초 뒤, %s" % [_t - at, str(_boss().global_position.round())])
 	at = _t
 	await _until(func() -> bool: return _hits > 0, 4.0)
 	_expect("오래 숨어 있으면 칸 속까지 찌른다", _hits == 1 and _t - at > 1.5 and _t - at < 2.4, "들여다본 지 %.1f초" % (_t - at))
@@ -505,7 +505,7 @@ func _rules_subway() -> void:
 	await _until(func() -> bool: return d.train._state == TrainHazard.S.PASS, 3.0)
 	_hits = 0
 	var hit: bool = await _until(func() -> bool: return d.hits > 0, 4.0)
-	_expect("들여다보는 보스를 열차가 들이받는다", hit and _boss().hp == had - DrillRun.CELL and _boss().broken() == 1, "체력 %d, 고리 %d" % [_boss().hp, 4 - _boss().broken()])
+	_expect("들여다보는 보스를 열차가 들이받는다", hit and _boss().hp == had - DrillRun.CELL and _boss().broken() == 1, "체력 %d, 갑옷 %d" % [_boss().hp, 4 - _boss().broken()])
 	await _until(func() -> bool: return d._goal.monitoring, 8.0)
 	_expect("숨은 요원은 열차에 치이지 않는다", _hits == 0)
 	_expect("보스가 끌려가고 출구가 열린다", d.done and d._goal.monitoring and _boss().act == DrillBoss.Act.GONE)
@@ -530,7 +530,7 @@ func _rules_subway() -> void:
 	d = await _open_subway(Vector2(3400.0, 420.0), 99.0)
 	while not d.done and _boss().hp > 0:
 		_boss().take_damage(2)
-	_expect("총으로만도 고리가 떨어지고 보스가 달아난다", _boss().broken() == 1 and _boss().act == DrillBoss.Act.FLEE)
+	_expect("총으로만도 갑옷이 떨어지고 보스가 달아난다", _boss().broken() == 1 and _boss().act == DrillBoss.Act.FLEE)
 	_p().invuln = 99.0
 	await _until(func() -> bool: return d._goal.monitoring, 4.0)
 	_expect("그래도 출구가 열린다", d._goal.monitoring)
@@ -609,7 +609,7 @@ func _rules_dock() -> void:
 	d = await _open_dock(Vector2(2100.0, 600.0))
 	while not d.done and _boss().hp > 0:
 		_boss().take_damage(2)
-	_expect("총으로만도 고리가 떨어지고 출구가 열린다", _boss().broken() == 2 and await _until(func() -> bool: return d._goal.monitoring, 4.0))
+	_expect("총으로만도 갑옷이 떨어지고 출구가 열린다", _boss().broken() == 2 and await _until(func() -> bool: return d._goal.monitoring, 4.0))
 	d = await _open_dock(Vector2(2100.0, 600.0))
 	_p().invuln = 0.0
 	GameState.player_hp = 1
@@ -666,7 +666,7 @@ func _rules_grid() -> void:
 	d = await _open_grid(Vector2(1300.0, 600.0))
 	while not d.done and _boss().hp > 0:
 		_boss().take_damage(2)
-	_expect("총으로만도 고리 둘이 떨어지고 문이 열린다", _boss().broken() == 4 and await _until(func() -> bool: return d._goal.monitoring, 4.0))
+	_expect("총으로만도 갑옷 두 장이 떨어지고 문이 열린다", _boss().broken() == 4 and await _until(func() -> bool: return d._goal.monitoring, 4.0))
 	d = await _open_grid(Vector2(1300.0, 600.0))
 	_p().invuln = 0.0
 	GameState.player_hp = 1
@@ -686,7 +686,7 @@ func _open_hangar(at: Vector2) -> DrillHangar:
 
 func _rules_hangar() -> void:
 	var d: DrillHangar = await _open_hangar(Vector2(780.0, 1220.0))
-	_expect("고리를 다 잃은 모습으로 나온다", _boss().broken() == 4 and _boss().hp == DrillRun.CORE, "체력 %d" % _boss().hp)
+	_expect("갑옷을 다 잃은 모습으로 나온다", _boss().broken() == 4 and _boss().hp == DrillRun.CORE, "체력 %d" % _boss().hp)
 	await _until(func() -> bool: return _boss().act == DrillBoss.Act.COME, 6.0)
 	var slams: Array[int] = [0]
 	var was: Array[int] = [-1]

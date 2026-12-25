@@ -60,6 +60,7 @@ func _go_dark() -> void:
 	boss.blind = true
 	_duck_to = -16.0
 	_lamp = DecoyLamp.new()
+	_lamp.belly = DrillRig.BELLY
 	_lamp.boss = boss
 	host.add_child(_lamp)
 	_aim = DecoyAim.new()
@@ -89,8 +90,7 @@ func run(delta: float) -> void:
 	if _flare > 0.0:
 		LightsOut.show(LightsOut.dark * (1.0 - 0.72 * _flare))
 	_glow = move_toward(_glow, 0.75 if boss.act in [DrillBoss.Act.STUCK, DrillBoss.Act.HELD] else 0.24, delta * 5.0)
-	if boss.rig.mat != null:
-		boss.rig.mat.set_shader_parameter("night_lit", _glow)
+	boss.rig.stand_out(_glow)
 	if BakedRoom.live != null:
 		_paint("lamp_n", 1 if _lamp.visible else 0)
 		if _lamp.visible:

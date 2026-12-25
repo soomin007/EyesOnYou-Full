@@ -1,12 +1,12 @@
 class_name DrillShard
 extends Node2D
 
-# 보스의 몸에서 뜯겨 나간 고리 조각. 날아가 바닥에서 몇 번 튀고, 달아오른 채 연기를 피우며 그 자리에 남는다.
+# 보스의 몸에서 뜯겨 나간 갑옷 한 장. 날아가 바닥에서 몇 번 튀고, 달아오른 채 연기를 피우며 그 자리에 남는다.
 # 원점은 조각의 한가운데다. 그림은 DrillRig 가 준다.
 
 const FALL: float = 1500.0
-const HEAVY: float = 12.0                # 누웠을 때 가운데가 바닥에서 떠 있는 높이
 
+var kind: int = 0                        # 몇 번째로 떨어진 판인가
 var v: Vector2 = Vector2.ZERO
 var spin: float = 0.0
 var ground: float = 0.0
@@ -15,11 +15,13 @@ var _t: float = 0.0
 var _puff: float = 0.0
 var _hot: float = 1.0
 var _glow: Node2D = null
+var _low: float = 12.0                   # 누웠을 때 가운데가 바닥에서 떠 있는 높이
 
 func _ready() -> void:
 	z_index = 5
-	var art: BakedProp = DrillRig.scrap()
-	if art != null:
+	if DrillRig.able():
+		var art: Node2D = DrillRig.scrap(kind)
+		_low = float(art.get_meta("low"))
 		add_child(art)
 	_glow = Fx.canvas(self, _draw_heat, 1)
 
@@ -38,10 +40,14 @@ func _process(delta: float) -> void:
 		return
 	v.y += FALL * delta
 	position += v * delta
+	if v.y > 0.0:                          # 떨어지는 길에 발판이 있으면 그 윗면에 부딪힌다
+		var under: float = Fx.ground_below(get_parent(), global_position, 900.0)
+		if under != FxLayer.NO_GROUND:
+			ground = position.y + under
 	rotation += spin * delta
-	if position.y < ground - HEAVY or v.y < 0.0:
+	if position.y < ground - _low or v.y < 0.0:
 		return
-	position.y = ground - HEAVY
+	position.y = ground - _low
 	var hard: float = v.y
 	if hard > 140.0:
 		Fx.impact(get_parent(), Vector2(position.x, ground), Vector2.UP, Fx.Mat.METAL, Color.WHITE, clampf(hard / 420.0, 0.6, 1.8))

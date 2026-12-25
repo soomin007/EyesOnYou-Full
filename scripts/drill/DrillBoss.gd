@@ -12,7 +12,7 @@ extends BossSentinel
 #   STUCK   바닥에 박혀 있다. 쏘기 좋은 때다
 #   PEEK    숨은 요원을 들여다본다. 오래 두면 고리가 뜨고 그 속까지 내려친다
 #   HELD    장치에 걸렸다. 몸은 방이 움직이고, 총알이 두 배로 박힌다
-#   FLEE    고리를 잃고 천장으로 달아난다
+#   FLEE    갑옷 한 겹을 잃고 천장으로 달아난다
 #   LAST    알맹이까지 다했다. 요원을 끌어안고 터지려고 쫓아온다
 
 enum Act { WAIT, DROP, COME, TRACK, LOCK, STUCK, PEEK, HELD, FLEE, GONE, LAST }
@@ -28,13 +28,13 @@ const REST_T: float = 0.12               # 한 번 치고 다음 고리를 띄�
 const BODY: Vector2 = Vector2(95.0, 68.0)
 const RING: float = BODY.x * 0.5 + 38.5  # 충격이 닿는 반지름. 붉은 고리의 크기와 같다
 const HULL: float = BODY.x * 0.5 + 12.5  # 떨어지는 몸에 부딪히는 거리
-const SINK: float = BODY.y * 0.5 + 8.0   # 바닥에 박혔을 때 가운데가 바닥에서 떠 있는 높이
+const SINK: float = 42.0                 # 바닥에 박혔을 때 가운데가 바닥에서 떠 있는 높이
 const SIDE: float = 185.0                # 요원의 옆으로 이만큼 떨어져 다가온다. 머리 위에 붙으면 총알이 닿지 않는다
 const OVER: float = BODY.y * 0.5 + 104.0 # 그때 요원의 발밑에서 이만큼 높다. 뛰면서 쏘면 맞는다
 const LOW: float = BODY.y * 0.5 + 32.0   # 발판 밑에서는 이 높이까지 낮춘다. 서서 쏘아도 맞는다
 const FLY: float = 820.0
 const CHASE: float = 8.0                 # 고리가 요원의 발을 따라붙는 빠르기. 달리는 요원에게는 한 걸음쯤 처진다
-const COMBO: int = 3                     # 고리를 다 잃은 다음에는 이만큼 잇달아 내려친다(fury)
+const COMBO: int = 3                     # 갑옷을 다 잃은 다음에는 이만큼 잇달아 내려친다(fury)
 const COMBO_T: float = 0.36              # 그때 고리가 따라다니는 시간
 const SPENT_T: float = 1.2               # 다 내려친 뒤에 박혀 있는 시간
 const LAST_T: float = 3.0                # 터지려고 쫓아오는 시간
@@ -57,9 +57,10 @@ var _side: float = 1.0
 var _from: Vector2 = Vector2.ZERO
 var _span: float = 1.0
 var _ring: DrillRing = null
-var fury: bool = false                   # 고리를 다 잃고 빨라졌다
+var fury: bool = false                   # 갑옷을 다 잃고 빨라졌다
 var _combo: int = 0                      # 이번에 잇달아 내려친 수
 var _circle: DrillCircle = null
+var tight: bool = false                  # 좁은 틈을 지나거나 닫힌 문을 들이받는 중이다. 팔을 접는다
 var _struck: bool = false                # 이번에 떨어지는 몸에 이미 맞았는가
 var _pads: Array[Vector3] = []           # 방의 발판. 왼쪽 끝, 오른쪽 끝, 윗면
 var blind: bool = false                  # 불이 꺼졌다. 배에 켠 등불이 닿는 곳만 본다
@@ -74,9 +75,13 @@ func _ready() -> void:
 	super()
 	max_hp = DrillRun.TOUGH
 	hp = DrillRun.hp
-	visual.free()
 	rig = DrillRig.new()
-	visual = rig.mount(self, "sentinel")
+	if DrillRig.able():
+		visual.free()
+		visual = rig.mount(self, "sentinel")
+	else:                                  # 웹에서 새 몸의 그림이 끝내 오지 않았다. 본편이 씌워 준 예전 몸으로 싸운다
+		rig.set_process(false)
+		add_child(rig)
 	phase = rig.wear(broken())
 	for c in get_children():
 		if c is CollisionShape2D:
@@ -88,7 +93,7 @@ func shown_at() -> Vector2:
 
 # 몇 번 부서졌는가(0~4). 부서진 정도를 묻는 곳은 모두 여기로 온다.
 func broken() -> int:
-	return DrillRun.RINGS - DrillRun.rings_at(hp)
+	return DrillRun.PLATES - DrillRun.plates_at(hp)
 
 # VEIL 은 덮치려는 적의 윤곽을 주황으로 긋는다(VeilSight).
 func veil_is_telegraphing() -> bool:
@@ -153,7 +158,8 @@ func _come(p: Player, delta: float) -> void:
 			act_t = PEEK_T
 		return
 	var way: Vector3 = stage.via(p)
-	if way != Vector3.INF:
+	tight = way != Vector3.INF
+	if tight:
 		_fly(Vector2(way.x, way.y), way.z, delta)
 		return
 	var goal: Vector2 = _beside(p)
@@ -182,7 +188,7 @@ func _seek(p: Player, delta: float) -> void:
 
 # 요원이 등불 속에 있는가.
 func spots(p: Player) -> bool:
-	var top: float = global_position.y + DecoyLamp.BELLY
+	var top: float = global_position.y + DrillRig.BELLY
 	var at: Vector2 = p.global_position
 	if lamp < 0.7 or at.y < top or at.y > lamp_floor + 6.0:
 		return false
@@ -191,8 +197,8 @@ func spots(p: Player) -> bool:
 func _shine(delta: float) -> void:
 	var on: bool = blind and act in [Act.COME, Act.TRACK]
 	lamp = move_toward(lamp, 1.0 if on else 0.0, delta / (0.22 if on else 0.06))
-	lamp_floor = floor_under(global_position + Vector2(0.0, DecoyLamp.BELLY))
-	lamp_half = clampf((lamp_floor - global_position.y - DecoyLamp.BELLY) * 0.46, 56.0, 110.0)
+	lamp_floor = floor_under(global_position + Vector2(0.0, DrillRig.BELLY))
+	lamp_half = clampf((lamp_floor - global_position.y - DrillRig.BELLY) * 0.57, 56.0, 110.0)
 
 func _come_again() -> void:
 	act = Act.COME
@@ -425,6 +431,7 @@ func _wound(n: int) -> void:
 # 요원을 끌어안으려고 쫓아온다. 방향을 빨리 바꾸지 못하므로 스쳐 지나가면 벌어진다.
 func _hug(p: Player, delta: float) -> void:
 	var to: Vector2 = p.global_position + Vector2(0.0, -30.0)
+	self_destruct_t += delta               # 속불이 점점 가쁘게 숨 쉰다(HulkRig._feel)
 	if act_t > HOLD_T:
 		velocity = velocity.lerp(global_position.direction_to(to) * HUG, 1.0 - exp(-3.4 * delta))
 		if global_position.distance_to(to) < 46.0:
@@ -444,12 +451,12 @@ func _hug(p: Player, delta: float) -> void:
 # i 번째로 부서진다. 부품 하나가 뜯겨 나간다.
 func _shed(i: int) -> void:
 	var piece: Vector2 = rig.torn_at(i)
-	stage.on_shed(global_position + piece, rig.torn_turn(i))
+	stage.on_shed(global_position + piece, i)
 	phase = rig.wear(i + 1)
 	Fx.explosion(get_parent(), global_position + piece * 0.8, 70.0)
 	SfxPlayer.play_at("boss_phase_change", global_position, 0.0, 1.1)
 
-# 고리가 뜯긴 자리에서 이따금 불똥이 샌다.
+# 갑옷이 뜯긴 자리에서 이따금 불똥이 샌다.
 func _leak(delta: float) -> void:
 	_spit -= delta
 	if _spit > 0.0 or broken() == 0 or act in [Act.WAIT, Act.GONE]:

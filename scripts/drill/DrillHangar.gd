@@ -1,7 +1,7 @@
 class_name DrillHangar
 extends DrillStage
 
-# 마지막 방, 격납고. 고리를 다 잃은 보스가 알맹이만 남아 빨라진다. 세 번 잇달아 내려치고 조금 길게 박힌다.
+# 마지막 방, 격납고. 갑옷을 다 잃은 보스가 알맹이만 남아 빨라진다. 세 번 잇달아 내려치고 조금 길게 박힌다.
 # 새로 배울 것은 없다. 보스는 여전히 요원이 있던 곳에 내려앉으므로, 바닥의 증기 분출구 둘과 승강기 밑의 전극으로 끌어들이면 붙들린다.
 # 체력이 다하면 요원을 끌어안고 터지려고 3초 동안 쫓아온다. 벗어나면 보스만 터진다. 걸리면 하트 하나를 잃지만 쓰러지지는 않는다.
 
@@ -126,7 +126,7 @@ func on_burst(at: Vector2, caught: bool) -> void:
 	Fx.explosion(host, at, b * 1.25)
 	Fx.chain_blast(host, Vector2(at.x, minf(at.y, host.GROUND_Y - b * 0.62)), b * 1.15)     # 잇달아 터지는 불꽃이 바닥 밑에 그려지지 않게 들어 올린다
 	Fx.shockwave(host, at, b * 2.4, Color(1.0, 0.72, 0.42))
-	Fx.shards(host, at, Color(0.62, 0.66, 0.74), 2.8, host.GROUND_Y - at.y)
+	Fx.shards(host, at, Color(0.62, 0.66, 0.74), 2.8, Fx.ground_below(host, at, 1400.0))
 	Fx.spark_shower(host, at, 3.0)
 	Fx.rubble(host, Vector2(at.x, host.GROUND_Y), 2.8)
 	FxLight.flash(at, Color(1.0, 0.72, 0.42), 5.0, 1500.0, 1.4, 90.0, 2.6)

@@ -9,7 +9,7 @@ extends DrillStage
 const DROP: Vector2 = Vector2(3820.0, 258.0)      # 보스가 천장을 부수고 떨어지는 자리(승강장 위)
 const FIRST: float = 4.2                 # 보스가 내려온 뒤 첫 신호까지
 const FIRST_AGAIN: float = 2.6           # 쓰러진 뒤에 다시 할 때
-const PEEK: Vector2 = Vector2(98.0, 70.0)         # 들여다보는 보스의 자리. 요원에게서 옆으로, 바닥에서 위로
+const PEEK: Vector2 = Vector2(116.0, 70.0)        # 들여다보는 보스의 자리. 요원에게서 옆으로, 바닥에서 위로
 const CEILING: float = -96.0             # 화면에 보이는 천장의 아래쪽
 
 var train: DrillTrain = null
@@ -152,7 +152,7 @@ func _draw_gaze(ci: Node2D) -> void:
 	if _gaze <= 0.0:
 		return
 	var lens: Color = DrillRig.lens(boss.phase)
-	var eye: Vector2 = boss.shown_at()
+	var eye: Vector2 = boss.shown_at() + boss.rig.eye_at()
 	var to: Vector2 = _seen()
 	var far: Vector2 = eye + eye.direction_to(to) * (eye.distance_to(to) + 70.0)
 	Fx.haze(ci, eye, far, 44.0, Color(lens.r, lens.g, lens.b, 0.50 * _gaze), Color(lens.r, lens.g, lens.b, 0.08 * _gaze), 26.0)

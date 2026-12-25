@@ -9,6 +9,7 @@ const TOP: float = 13.0              # 등의 반너비. 빛은 여기서부터 
 
 const BELLY: float = 36.0            # 등불이 달린 자리(몸 가운데에서 아래로)
 
+var belly: float = BELLY
 var boss: BossSentinel = null        # lamp(밝기), lamp_floor(닿는 바닥), lamp_half(그 바닥에서의 반너비), shown_at() 을 가진 보스
 var _mat: ShaderMaterial = null
 var _at: Vector2 = Vector2.ZERO
@@ -37,7 +38,7 @@ func _process(_delta: float) -> void:
 	modulate.a = k
 	if not visible:
 		return
-	_at = (boss.call("shown_at") as Vector2) + Vector2(0.0, BELLY)
+	_at = (boss.call("shown_at") as Vector2) + Vector2(0.0, belly)
 	_foot = float(boss.get("lamp_floor"))
 	_wide = float(boss.get("lamp_half"))
 	global_position = _at

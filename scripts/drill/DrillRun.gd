@@ -4,14 +4,14 @@ extends RefCounted
 # 지나온 방들이 보스를 부수는 시험판의 한 판. 방을 옮겨도 남아야 하는 것을 여기에 둔다.
 # 방 안의 일은 DrillStage 를 물려받은 방마다의 스크립트가, 보스의 몸은 DrillBoss 가, 카드와 단추는 DrillTrial 이 맡는다.
 #
-# 보스의 체력은 다섯 토막이다. 앞의 넷은 몸을 두른 고리의 몫이고 마지막 긴 토막이 알맹이의 몫이다. 방의 장치에 한 번 걸리면
-# 한 토막만큼 깎이고, 한 토막이 다할 때마다 고리가 하나 떨어진다. 총으로 깎은 만큼은 다음 방으로 이어지므로 쏘기는 늘 쓸모가 있다.
+# 보스의 체력은 다섯 토막이다. 앞의 넷은 몸을 덮은 갑옷의 몫이고 마지막 긴 토막이 알맹이의 몫이다. 방의 장치에 한 번 걸리면
+# 한 토막만큼 깎이고, 한 토막이 다할 때마다 갑옷이 한 장 떨어진다. 총으로 깎은 만큼은 다음 방으로 이어지므로 쏘기는 늘 쓸모가 있다.
 
 const HEARTS: int = 3
-const RINGS: int = 4
-const CELL: int = 48                     # 고리 하나의 몫. 사격 강화 한 단계를 가진 요원의 탄이 한 발에 2를 깎고, 0.42초에 한 발씩 나간다
+const PLATES: int = 4
+const CELL: int = 48                     # 갑옷 한 장의 몫. 사격 강화 한 단계를 가진 요원의 탄이 한 발에 2를 깎고, 0.42초에 한 발씩 나간다
 const CORE: int = 150                    # 알맹이의 몫
-const TOUGH: int = CELL * RINGS + CORE
+const TOUGH: int = CELL * PLATES + CORE
 
 static var at: int = 0                   # 몇 번째 방인가(DrillRooms.ROOMS)
 static var hp: int = TOUGH               # 이 방에 들어설 때 보스에게 남은 체력
@@ -43,7 +43,7 @@ static func start(from: int = 0) -> void:
 	GameState.player_max_hp = HEARTS
 	hp = TOUGH
 	for i in from:
-		hp -= CELL * int(DrillRooms.ROOMS[i]["rings"])
+		hp -= CELL * int(DrillRooms.ROOMS[i]["plates"])
 	enter(from)
 
 static func enter(room: int) -> void:
@@ -64,9 +64,9 @@ static func open() -> void:
 static func is_last() -> bool:
 	return at >= DrillRooms.ROOMS.size() - 1
 
-# 그 체력이면 고리가 몇 개 남아 있는가.
-static func rings_at(left: int) -> int:
-	return clampi(ceili(float(left - CORE) / float(CELL)), 0, RINGS)
+# 그 체력이면 갑옷이 몇 장 남아 있는가.
+static func plates_at(left: int) -> int:
+	return clampi(ceili(float(left - CORE) / float(CELL)), 0, PLATES)
 
 static func close() -> void:
 	StageDecoy.on = false
