@@ -5,7 +5,7 @@ extends EnemyBehavior
 # 요원이 서 있으면 선 자리로, 달리고 있으면 가는 쪽 앞으로 던진다. 하던 대로 있으면 맞고, 걸어 나가거나 멈추거나 대시하면 비껴간다.
 # 요원이 딛고 선 바닥에서 220px 위에 뜨고, 요원이 뛰어도 따라 떠오르지 않는다. 옆으로 비껴서 두 번 뛰면 총구가 맞는다.
 # 방에 처음부터 놓인 드론(Enemy.parked)은 요원이 다가올 때까지 제자리에 떠 있고, 한 번 깨면 끝까지 쫓아온다.
-# 늘 떠 있어서 중력도 발판도 보지 않는다.
+# 늘 떠 있어서 중력을 받지 않는다. 발판은 뚫지 않고 돌아간다(DroneWay).
 # 원래 Enemy.gd 의 _tick_drone, 2026-12-22 분리.
 
 # Drone · 머리 위 호버 후 폭탄 투하
@@ -44,6 +44,7 @@ const HOVER_ATTENUATION: float = 2.0       # 클수록 가파른 falloff · 가�
 var bomb_cd: float = 1.2  # 스폰 직후 즉시 폭격 방지
 var placed: bool = false  # 기다릴 옆자리를 정했는가
 var aim_x: float = 0.0    # 폭탄을 떨어뜨릴 가로 자리. 첫 발을 놓는 순간에 정하고 정예의 둘째도 같은 자리를 쓴다
+var way: DroneWay = null
 var _hover_audio: AudioStreamPlayer2D = null
 
 func _init() -> void:
@@ -64,6 +65,7 @@ func build_visual() -> Node2D:
 	return v
 
 func setup() -> void:
+	way = DroneWay.new(e)
 	_attach_hover_sound()
 
 # 드론 산개/각 잡기(2026-08-11) · 전 드론이 플레이어 머리 바로 위 한 점에 정직하게 뭉쳐,
@@ -103,7 +105,7 @@ func tick(delta: float) -> void:
 		var goal := Vector2(p.global_position.x + side, e.senses.player_floor + HOVER_OFFSET_Y)
 		if armed and _at_roof_edge(goal.x, p, delta):
 			goal.x = e.global_position.x
-		_fly_to(goal, p)
+		_fly_to(way.perch(goal), p)
 	e.move_and_slide()
 
 # 몸으로는 때리지 않는다. 옆에서 뛰어올라 맞히는 것이 답인데, 그 사이에 머리 위로 파고들다 부딪히면 예고 없이 맞는 셈이다.
@@ -144,8 +146,8 @@ func _is_free(side: float) -> bool:
 	return true
 
 func _fly_to(target: Vector2, p: Node2D) -> void:
-	var to: Vector2 = target - e.global_position
-	if to.length() > 6.0:
+	var to: Vector2 = way.toward(target) - e.global_position
+	if (target - e.global_position).length() > 6.0 and to.length() > 1.0:
 		e.velocity = to.normalized() * (ELITE_SPEED if e.elite else SPEED)
 		e.flip_visual(p.global_position.x < e.global_position.x)
 	else:
