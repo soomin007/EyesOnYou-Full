@@ -126,8 +126,8 @@ func zones() -> Dictionary:
 	return {
 		"far": {"scale": 1.1, "spp": 96, "lens": 2.0, "focus": -400.0},
 		"mid": {"scale": 1.0, "spp": 96, "lens": 1.0, "focus": -160.0},
-		"near": {"scale": 1.2, "spp": 80},
-		"rush": {"scale": 0.76, "spp": 80},      # 열차가 가장 빠르게 지나가는 구간
+		"near": {"scale": 1.2, "spp": 80, "near": 140.0},      # 굽은 천장과 뼈대가 z 110 까지 나온다. 첫 광선이 그보다 앞에서 떠나야 천장과 만나는 줄에 틈이 서지 않는다
+		"rush": {"scale": 0.76, "spp": 80, "near": 140.0},      # 열차가 가장 빠르게 지나가는 구간
 		"over": {"scale": 1.2, "spp": 80, "near": 840.0},       # 문 위의 벽. 케이블의 빛과 문짝과 요원보다 앞에 그린다. 옆면을 볼 때 앞쪽 천장에 가리는 데까지 담기지 않게 광선을 천장의 앞 끝에서 떠나보낸다
 		"lit": {"scale": 1.2, "spp": 96, "lights": 0xFFFF & ~G.TRAIN, "lit": true},      # 켜진 등의 유리. 등이 켜진 모습에만 있다
 		"train": {"scale": 1.5, "spp": 128, "lights": G.TRAIN, "fog": 0.0},
@@ -251,11 +251,12 @@ func _floor() -> void:
 			_rails(a, minf(b, CutLine.DOCK - 12.0), int(e[5]))
 		k.close()
 	# 앞쪽. 굴에서는 선로를 걷어 낸 구덩이에 물이 고여 있고, 하역장에서는 바닥이 앞으로 이어진다(_apron)
+	# 구덩이의 바닥은 하역장의 바닥 밑으로 조금 들어간다. 거칠게 굽는 그림이라 끝을 맞대면 가장자리가 흐려져 그 사이로 빈 데가 비친다
 	_in("hither")
-	k.solid(Vector3(X0, PIT, SLAB - 4.0), Vector3(DOOR, PIT + 6.0, HITHER), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.34, "b": Vector4(170.0, 0.0, 0.9, 0.8), "seed": 19, "takes": true}, {"sides": "t", "look": "across"})
+	k.solid(Vector3(X0, PIT, SLAB - 4.0), Vector3(DOOR + 30.0, PIT + 6.0, HITHER), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.34, "b": Vector4(170.0, 0.0, 0.9, 0.8), "seed": 19, "takes": true}, {"sides": "t", "look": "across"})
 	# 하역장 앞 바닥의 왼쪽 끝. 거친 그림끼리 모서리를 맞대면 번진 가장자리가 서로를 덮어 바닥이 깊이마다 썰리므로, 이 면만 촘촘하게 굽는다
 	_in("edge")
-	k.solid(Vector3(DOOR - 0.5, GROUND + 0.4, SLAB - 1.0), Vector3(DOOR, PIT, HITHER), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.72, "b": Vector4(240.0, 0.0, 0.9, 0.6), "seed": 24, "takes": true}, {"sides": "l", "tol": 0.4})
+	k.solid(Vector3(DOOR - 0.5, GROUND - 1.2, SLAB - 1.0), Vector3(DOOR, PIT, HITHER), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.72, "b": Vector4(240.0, 0.0, 0.9, 0.6), "seed": 24, "takes": true}, {"sides": "l", "tol": 0.4})
 	_in("hither")
 	var d := RandomNumberGenerator.new()
 	d.seed = 5
@@ -292,7 +293,8 @@ func _roof() -> void:
 		k.solid(Vector3(float(e) - 13.0, CEIL, HALL_Z), Vector3(float(e) + 13.0, CEIL + 25.0, NEAR), Kit.M.CONCRETE, rough(0.7), {"sides": "lrb"})
 	# 문 위를 건너는 벽에 닿는 데까지 잇는다. 벽기둥에서 끝내면 요원이 뛰어 화면이 올라갈 때 그 사이로 검은 틈이 보인다
 	for e in [[MOUTH, WIDE.x, BORE + ROUND], [WIDE.y, DOOR - CutShutter.THICK * 0.5 - LINTEL, BORE + ROUND], [GATE + CutGate.THICK * 0.5 + LINTEL, X1, CORR_Z + 60.0]]:
-		lids.append(k.solid(Vector3(float(e[0]), VAULT - 5.0, float(e[2])), Vector3(float(e[1]), VAULT, NEAR), Kit.M.CONCRETE, seg(0.8), {"sides": "b"}))
+		var tall: bool = float(e[0]) > GATE      # 하역장의 천장은 통로보다 높아서, 화면이 올라가면 통로 천장의 왼쪽 끝이 보인다
+		lids.append(k.solid(Vector3(float(e[0]), LID if tall else VAULT - 5.0, float(e[2])), Vector3(float(e[1]), VAULT, NEAR), Kit.M.CONCRETE, seg(0.8), {"sides": "lb" if tall else "b"}))
 	for x in SETS:      # 강재 틀은 천장에서도 보로 이어진다
 		k.solid(Vector3(float(x) - 6.0, VAULT, BORE + ROUND), Vector3(float(x) + 6.0, VAULT + 14.0, NEAR), Kit.M.RUST, {"tint": rl.RUSTY * 0.7, "wear": 0.8}, {"sides": "lrb"})
 	_in("near")

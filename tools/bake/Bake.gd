@@ -73,6 +73,7 @@ func _run() -> void:
 	var data: Dictionary = kit.pack()
 	_lamps = int(data["n_lamp"])
 	var parts: Array = _name(data["jobs"], zones)
+	_lost(parts)
 	if _set.has("again"):
 		parts.append_array(_again(parts, _set["again"]))
 	var still: PackedInt32Array = PackedInt32Array()
@@ -138,6 +139,24 @@ func _name(jobs: Array, zones: Dictionary) -> Array:
 		j["name"] = head if int(seen[head]) == 1 else "%s_%d" % [head, seen[head]]
 		out.append(j)
 	return out
+
+# 첫 광선은 자리마다 정한 깊이(near)에서 떠나므로 그보다 앞에 놓인 그림은 통째로 비고, 걸친 그림은 앞이 잘린다. 어느 쪽이든 뒤가 비쳐 보인다.
+# 물가의 둑과 앞으로 굽어 나온 천장에서 되풀이한 실수라 이름을 적어 알린다. 그 자리의 설정에 near 를 적으면 사라진다.
+func _lost(parts: Array) -> void:
+	var names: PackedStringArray = PackedStringArray()
+	for e in parts:
+		var j: Dictionary = e
+		var z: float = float(j["z"]) if j.has("z") else -INF
+		for n in j.get("knots", []):
+			z = maxf(z, float(n[1]))
+		if z > _first(j) + 1.0:
+			names.append("%s(z %d)" % [j["name"], int(z)])
+	if not names.is_empty():
+		print("[BAKE] 첫 광선보다 앞에 있어 비거나 잘리는 그림 %d장: %s" % [names.size(), ", ".join(names.slice(0, 16))])
+
+# 첫 광선이 떠나는 깊이
+func _first(j: Dictionary) -> float:
+	return float(j.get("near", 1200.0 if str(j.get("zone", "")) == "front" else 90.0))
 
 # 켜지는 등에 비친 모습을 한 벌 더 굽는다. 게임은 이것을 평소의 그림 위에 얹고, 켜진 등에 가까운 만큼만 보이게 한다(assets/shaders/baked.gdshader 의 LIT).
 # 그래서 다 켜지면 셈으로 흉내 낸 빛이 아니라 정말 그 등들로 비춘 그림이 나온다. 움직이는 것은 여기저기로 다니므로 두 벌로 굽지 않는다.
@@ -309,7 +328,7 @@ func _options(tr: RefCounted, j: Dictionary) -> void:
 	var lift: Array = j.get("lift", [])
 	var along: int = int(j.get("axis", 1))
 	tr.option(0, Vector4(eye.y, Kit.EYE_D, eye.x, 1.0 if one else 0.0))
-	tr.option(1, Vector4(float(j.get("z", 0.0)), float(j.get("lens", 0.0)), float(j.get("focus", 0.0)), float(j.get("near", 1200.0 if str(j.get("zone", "")) == "front" else 90.0))))
+	tr.option(1, Vector4(float(j.get("z", 0.0)), float(j.get("lens", 0.0)), float(j.get("focus", 0.0)), _first(j)))
 	var also: int = int(j.get("cast", Kit.MOVER)) if str(j.get("sprite", "")) != "" else 0      # 움직이는 것끼리는 그림자를 주고받는다. 한자리에 겹쳐 지은 것(부서져 가는 단계들)은 kind 와 cast 에 저마다의 비트를 적어 서로 보지 못하게 한다
 	tr.option(2, Vector4(float(_lamps), float(Kit.SEE), float(Kit.SOLID | also), float(j.get("lights", o["lights"]))))
 	# 안개는 자리마다 따로 적을 수 있다. 아주 먼 자리는 방의 값으로는 안개에 다 묻힌다
