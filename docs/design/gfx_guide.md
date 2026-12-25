@@ -1556,7 +1556,7 @@ var art: TrainArt = TrainArt.make(["low_head", "low_bars", "low_crates", "low_ba
 
 #### 확인
 
-`tools/MotionFilm.gd` 의 `train` 으로 시작하는 일감 여섯이 치이는 요원, 치이는 적, 숨은 요원, 승강장 위의 요원, 뛰어오른 요원, 대피하는 적을 화면째로 찍는다. 화면 가운데에서만 보면 차체의 두께가 드러나지 않으므로 `FILM_DIR` 과 `FILM_AT` 을 바꾸어 왼쪽과 오른쪽 끝도 찍는다. 시험판의 보스는 `python tools/drill_play.py pics <폴더> knowing --room 0 --film hit-40,hit+70,2` 로 본다.
+`tools/MotionFilm.gd` 의 `train` 으로 시작하는 일감 일곱이 치이는 요원, 치여 쓰러지는 요원, 치이는 적, 숨은 요원, 승강장 위의 요원, 뛰어오른 요원, 대피하는 적을 화면째로 찍는다. 화면 가운데에서만 보면 차체의 두께가 드러나지 않으므로 `FILM_DIR` 과 `FILM_AT` 을 바꾸어 왼쪽과 오른쪽 끝도 찍는다. 시험판의 보스는 `python tools/drill_play.py pics <폴더> knowing --room 0 --film hit-40,hit+70,2` 로, 시험판의 긴 열차에 치이는 요원은 `python tools/drill_play.py pics <폴더> struck --film train+0,train+110,1` 로 본다.
 
 ### 장치를 더하거나 고치는 순서
 
