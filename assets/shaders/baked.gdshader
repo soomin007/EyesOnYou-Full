@@ -72,9 +72,8 @@ void vertex() {
 	how = CUSTOM1;
 	fade = COLOR.a;
 	lp = VERTEX;
-	vec2 mine = (inverse(MODEL_MATRIX) * vec4(rel, 0.0, 0.0)).xy;      // 이 조각이 제 자리에서 본 눈의 쪽. 좌우로 뒤집은 조각(왼쪽으로 달리는 열차)도 저를 보는 끝면만 남긴다
-	if (dot(CUSTOM0.yz, mine) + CUSTOM0.w > 0.0) {
-		VERTEX += mine * par;
+	if (dot(CUSTOM0.yz, rel) + CUSTOM0.w > 0.0) {
+		VERTEX += (inverse(MODEL_MATRIX) * vec4(rel * par, 0.0, 0.0)).xy;
 	} else {
 		VERTEX = vec2(0.0);                   // 뒤집힌 면은 한 점으로 접어 버린다
 	}
