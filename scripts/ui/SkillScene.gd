@@ -125,10 +125,8 @@ var _body: Body = null
 var _rig: AgentRig = null
 var _behind: Sparks = null
 var _before: Sparks = null
-var _trail: Node2D = null
 var _air: Air = null
 var _bolts: Array = []
-var _ghosts: Array = []             # [잔상, 지난 시간]
 var _k: float = 1.0                 # 게임의 거리 하나가 화면에서 몇 픽셀인가
 var _half: float = 100.0            # 무대의 반너비(게임의 거리)
 var _long: float = 1.0
@@ -197,8 +195,6 @@ func _raise() -> void:
 	if person:
 		_behind = Sparks.new()
 		_world.add_child(_behind)
-		_trail = Node2D.new()
-		_world.add_child(_trail)
 		_body = Body.new()
 		_body.position.x = float(_plan[4])
 		_world.add_child(_body)
@@ -276,7 +272,6 @@ func _tick(dt: float) -> void:
 		# 발밑의 바람은 요원보다 느리게 흐른다. 멈춘 그림에도 어디서 뛰었는지가 남는다
 		_behind.tick(dt * (0.5 if _kind == "hop" else 1.0))
 	_fly(dt)
-	_fade_ghosts(dt)
 	_before.tick(dt)
 	_air.queue_redraw()
 	queue_redraw()
@@ -406,6 +401,7 @@ func _do_dash(dt: float) -> void:
 			b.speed = FOE
 	if _turn(0.40):
 		_body.dash_timer = 0.18
+		_behind.spawn(FxRecipes.R.DASH_KICK, _body.position, 1.0, 0.0 if _way > 0 else FxRecipes.LEFT, Color(Fx.DUST, 1.0), 0.0)
 	var far: float = absf(float(_plan[4]))
 	var dashing: bool = _body.dash_timer > 0.0
 	_body.velocity.x = _way * far * 11.13 if dashing else move_toward(_body.velocity.x, 0.0, dt * 6000.0)
@@ -413,9 +409,10 @@ func _do_dash(dt: float) -> void:
 	_wisp -= dt
 	if dashing and _body.dash_timer > 0.05 and _wisp <= 0.0:
 		_wisp = 0.045
-		_behind.spawn(FxRecipes.R.DASH, _body.position + (Vector2.ZERO if _way > 0 else Vector2(0.0, -49.0)), 1.0, 0.0 if _way > 0 else PI, Fx.DASH_SKY)
+		var way: float = 0.0 if _way > 0 else FxRecipes.LEFT
+		_behind.spawn(FxRecipes.R.DASH, _body.position, 1.0, way, Fx.WAKE, 0.0)
 		if id == "dash_boost":
-			_leave_ghost()
+			_behind.spawn(FxRecipes.R.DASH_JET, _body.position, 1.0, way, Color.WHITE, 0.0)
 
 # 마지막 체력을 잃고 주저앉았다가, 하트가 다시 켜지며 일어선다.
 func _do_revive() -> void:
@@ -542,31 +539,6 @@ func _fly(dt: float) -> void:
 			"fan":
 				b.speed = 560.0
 	_fire = []
-
-# 대시 잔상. 지금 자세 그대로 하늘색 실루엣을 남긴다(AgentRig.leave_ghost 와 같은 그림이고, 시간만 무대의 것을 쓴다).
-func _leave_ghost() -> void:
-	var g := MeshInstance2D.new()
-	g.mesh = _rig.body.mesh
-	var m: ShaderMaterial = _rig.mat.duplicate() as ShaderMaterial
-	m.set_shader_parameter("solid", Color(Fx.DASH_SKY, 0.88))
-	m.set_shader_parameter("edge_col", Color(Fx.DASH_SKY, 0.0))
-	g.material = m
-	_trail.add_child(g)
-	g.position = _body.position
-	g.scale = _rig.scale
-	_ghosts.append([g, 0.0])
-
-func _fade_ghosts(dt: float) -> void:
-	for i in range(_ghosts.size() - 1, -1, -1):
-		var e: Array = _ghosts[i]
-		e[1] = float(e[1]) + dt
-		var g: MeshInstance2D = e[0]
-		var left: float = 1.0 - float(e[1]) / 0.24
-		if left <= 0.0:
-			g.queue_free()
-			_ghosts.remove_at(i)
-		else:
-			g.modulate.a = 0.50 * left
 
 # ── 그리기 ────────────────────────────────────────────────
 

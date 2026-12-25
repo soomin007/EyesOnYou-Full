@@ -5,8 +5,8 @@ extends Node
 #       --path . --audio-driver Dummy --windowed --resolution 1280x720 --fixed-fps 60 --disable-vsync res://tools/motion_film.tscn
 # <폴더>/<이름>/00000.jpg 부터 남는다. 영상으로는 이렇게 묶는다.
 #   ffmpeg -framerate 60 -i <폴더>/agent/%05d.jpg -c:v libx264 -crf 17 -pix_fmt yuv420p agent.mp4
-# FILM_JOB 은 agent, aim(쏘는 자세), wall(벽에 붙어 쏘기), patrol, shield, sniper, bomber, grenadier, caller 를 쉼표로 잇는다.
-# 비우면 aim 과 wall 을 뺀 전부를 찍는다.
+# FILM_JOB 은 agent, aim(쏘는 자세), dash(대시. FILM_BOOST=3 이면 강화한 대시, FILM_DODGE=1 이면 총알을 흘려보낸 대시), wall(벽에 붙어 쏘기), patrol, shield, sniper, bomber, grenadier, caller 를 쉼표로 잇는다.
+# 비우면 aim 과 dash 와 wall 을 뺀 전부를 찍는다.
 # 놀이의 계산은 그림과 상관없으므로 자세 코드를 고친 앞뒤의 영상이 프레임마다 짝이 맞는다. 나란히 놓고 견준다.
 # FILM_ROOM(방:번호), FILM_ZOOM(배율, 기본 2), FILM_CLIP=<시작>,<끝> 도 줄 수 있다.
 # exit(달려서 출구로), exit_back(오른쪽에서), exit_drop(뛰어들어), hide(대피 칸에 숨기)는 게임의 카메라 그대로 그 둘레만 오려 찍는다.
@@ -38,6 +38,14 @@ const AIM_KEYS: Dictionary = {
 	285: ["+attack"], 335: ["+move_right"], 385: ["-attack"], 430: ["-move_right"],
 }
 const AIM_LEN: int = 460
+# 대시. 달리다 대시하고 달려 나가기, 왼쪽으로 대시하고 멈추기, 떠서 대시하기, 선 채로 대시하기
+const DASH_KEYS: Dictionary = {
+	10: ["+move_right"], 50: ["+dash"], 53: ["-dash"], 95: ["-move_right"],
+	130: ["+move_left"], 160: ["+dash"], 163: ["-dash", "-move_left"],
+	210: ["+move_right"], 220: ["+jump"], 223: ["-jump"], 228: ["+dash"], 231: ["-dash"], 275: ["-move_right"],
+	310: ["+dash"], 313: ["-dash"],
+}
+const DASH_LEN: int = 360
 const FOES: Dictionary = {"patrol": 0, "sniper": 1, "bomber": 3, "shield": 4, "caller": 6, "grenadier": 7}
 const FOE_CALM: int = 170         # 요원을 모르는 동안
 const FOE_LEN: int = 470
@@ -82,6 +90,8 @@ func _open(room: PackedStringArray) -> Node:
 	GameState.player_level = 99
 	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.skills = {"dash": 1, "double_jump": 1}
+	if OS.get_environment("FILM_BOOST") != "":
+		GameState.skills["dash_boost"] = int(OS.get_environment("FILM_BOOST"))
 	GameState.rival_lock_beat4_shown = true         # 이야기 장면이 끼어들지 않게 한다
 	GameState.rival_lock_beat5_shown = true
 	for r in RouteData.ALL_ROUTES:
@@ -176,7 +186,7 @@ func _film(id: String) -> void:
 	_cam = Camera2D.new()
 	_cam.zoom = Vector2(_zoom, _zoom)
 	add_child(_cam)
-	if id in ["agent", "aim", "wall"]:
+	if id in ["agent", "aim", "dash", "wall"]:
 		var at := Vector2(200.0, floor_y)
 		if id == "wall":
 			# 앞으로 걸어가다 만나는 첫 단단한 것 앞에 세운다. 그런 것이 있는 방을 FILM_ROOM 으로 준다(route_holdout:0 등).
@@ -186,8 +196,10 @@ func _film(id: String) -> void:
 			print("[FILM] 벽 x ", hit.get("position"), " ", hit.get("collider"))
 		_seat(hero, at)
 		await _ticks(10)
-		var keys: Dictionary = {"agent": KEYS, "aim": AIM_KEYS, "wall": WALL_KEYS}[id]
-		await _shoot(id, {"agent": AGENT_LEN, "aim": AIM_LEN, "wall": WALL_LEN}[id], hero, func(f: int) -> void:
+		var keys: Dictionary = {"agent": KEYS, "aim": AIM_KEYS, "dash": DASH_KEYS, "wall": WALL_KEYS}[id]
+		await _shoot(id, {"agent": AGENT_LEN, "aim": AIM_LEN, "dash": DASH_LEN, "wall": WALL_LEN}[id], hero, func(f: int) -> void:
+			if id == "dash" and f in [55, 233] and OS.get_environment("FILM_DODGE") == "1":
+				hero.call("_near_dodge")
 			for k in keys.get(f, []):
 				if str(k).begins_with("+"):
 					Input.action_press(str(k).substr(1))
