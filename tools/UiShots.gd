@@ -42,6 +42,7 @@ const ASKED_JOBS: Array[String] = ["style_family", "style_small", "style_old_vei
 var _out: String = "user://ui_shots"
 var _out_of_page: Array = []      # 화면 밖으로 나간 판. [나간 거리, 자리]
 var _saved: int = 0
+var _watch: Node = null           # FLASH_WATCH=1 이면 한두 장만 다르게 나오는 장면을 찾는다(tools/FlashWatch.gd)
 
 func _ready() -> void:
 	GameState.persist_blocked = true   # 하니스 의무 플래그(실사용자 저장 보호)
@@ -75,8 +76,12 @@ func _run() -> void:
 	for id in JOBS:
 		if only.size() == 0 or only.has(str(id)):
 			picked.append(id)
+	if OS.get_environment("FLASH_WATCH") == "1":
+		_watch = (load("res://tools/FlashWatch.gd") as GDScript).call("attach", self, _out)
 	for i in picked.size():
 		if i % sn == si:
+			if _watch != null:
+				_watch.call("cut", str(picked[i]))
 			await _job(str(picked[i]))
 	print("[SHOTS] DONE saved=", _saved)
 	get_tree().quit()
@@ -386,10 +391,14 @@ func _clean(n: Node) -> void:
 	GameState.restrict_combat_input = false
 	await get_tree().process_frame
 	await get_tree().process_frame
+	if _watch != null:
+		_watch.call("cut", str(_watch.get("tag")))
 
 func _scene(path: String) -> Node:
 	var n: Node = (load(path) as PackedScene).instantiate()
 	add_child(n)
+	if _watch != null:
+		_watch.call("hold", n)
 	return n
 
 # 이어하기와 기록 재진입이 열린 상태를 만든다. 저장 파일을 직접 쓰므로 촬영 도구가 나눠 준 폴더에서만 한다.

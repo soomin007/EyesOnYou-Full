@@ -14,6 +14,7 @@ extends Node
 #   FINAL_OUT    그림을 둘 폴더. 비우면 그림 없이 돈다
 #   FINAL_FILM   처음,끝,간격(프레임). 그 사이를 일정한 간격으로 찍는다. "cut-30,cut+90,6" 처럼 쓰면 첫 매듭이 끊긴 순간부터 센다
 #   SHOT_TOUCH   1 이면 폰에서 보이는 대로
+#   FLASH_WATCH  1 이면 그림을 찍을 때 한두 장만 다르게 나오는 장면을 찾는다(tools/FlashWatch.gd)
 
 const LIMIT: float = 420.0
 
@@ -23,6 +24,7 @@ var _out: String = OS.get_environment("FINAL_OUT")
 var _film: PackedStringArray = OS.get_environment("FINAL_FILM").split(",", false)
 var _talk: bool = OS.get_environment("FINAL_TALK") == "1"
 var _stage: Stage = null
+var _flash: Node = null
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _bad: int = 0
 var _hp_was: int = 0
@@ -51,6 +53,8 @@ func _ready() -> void:
 		_bot.react = float(OS.get_environment("FINAL_REACT"))
 		_bot.sway = minf(_bot.sway, _bot.react * 0.15)
 	(get_node("/root/DebugOverlay").get("_layer") as CanvasLayer).visible = false
+	if OS.get_environment("FLASH_WATCH") == "1" and _out != "":
+		_flash = (load("res://tools/FlashWatch.gd") as GDScript).call("attach", self, _out)
 	var mode: String = OS.get_environment("FINAL_MODE")
 	match mode:
 		"rules":
@@ -96,6 +100,9 @@ func _boot(from: int = -1) -> void:
 		FinalRun.open()
 	_stage = (load("res://scenes/stage.tscn") as PackedScene).instantiate()
 	add_child(_stage)
+	if _flash != null:
+		_flash.call("cut", "final%d" % FinalRun.chapter)
+		_flash.call("hold", _stage)
 	await get_tree().physics_frame
 	_hp_was = GameState.player_hp
 	_was.clear()
