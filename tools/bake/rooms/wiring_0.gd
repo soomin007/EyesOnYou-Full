@@ -82,7 +82,14 @@ func rig() -> Dictionary:
 		names.append("chip_%d" % i)
 	for i in 4:
 		names.append("weight_chip_%d" % i)
-	return {"devices": [], "hosts": [], "ground": GROUND, "slab": [GROUND, GROUND + 14.0, EDGE], "moves": [], "loose": names + TRAIN, "floors": {"over": OVER, "posts": POSTS}}
+	return {"devices": [], "hosts": [], "ground": GROUND, "slab": [GROUND, GROUND + 14.0, EDGE], "moves": [], "loose": names + TRAIN, "floors": {"over": OVER, "posts": POSTS}, "track": _track()}
+
+# 게임의 열차 코드(scripts/gfx/TrainArt.gd)가 읽는 선로의 값. 두 레일의 가운데가 요원의 줄이다. 전조등은 [바닥에서의 높이, 깊이]로 적는다.
+func _track() -> Dictionary:
+	var long: Dictionary = {}
+	for i in TRAIN.size():
+		long[TRAIN[i]] = 176.0 if i == 0 else 160.0
+	return {"z": 0.0, "half": Loom.WIDE, "roof": Loom.TALL, "link": 16.0, "long": long, "lamps": [[39.0, -21.0], [39.0, 21.0]]}
 
 # 조각마다 기준점(노드를 놓는 자리)과, 게임에서 다니는 끝. 열차는 떼어 놓고 지었으므로 제자리로 돌아오는 거리를 적는다.
 func spots() -> Dictionary:
