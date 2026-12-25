@@ -137,7 +137,7 @@ def look(x: np.ndarray) -> dict:
     while first < peak and (env[first] < 0.45 * top or env[first:first + 25].max() > 1.25 * env[first]):
         first += 1
     b = a + int(np.argmax(env[a:] >= 0.70 * env[first]))
-    fall = float(np.where(env >= 0.10 * top)[0][-1] - peak)
+    fall = float(np.where(env >= 0.10 * top)[0][-1] - np.where(env >= 0.60 * top)[0][-1])      # 큰 데가 끝나고 사라지기까지. 봉우리에서 재면 여러 번 나는 소리는 변주마다 달라진다
     whole = float(np.where(env >= 0.05 * top)[0][-1] - a)
 
     rows = tone(x)
@@ -151,7 +151,7 @@ def look(x: np.ndarray) -> dict:
         height = float(2 ** oct_[order][np.searchsorted(cum, 0.5)])
         way = np.cumsum(sure) / sure.sum()
         first, last = sure * (way <= max(0.34, way[np.argmax(sure > 0)])), sure * (way > 0.66)
-        glide = float(12 * ((last * oct_).sum() / max(last.sum(), 1e-12) - (first * oct_).sum() / max(first.sum(), 1e-12)))
+        glide = float(np.clip(12 * ((last * oct_).sum() / max(last.sum(), 1e-12) - (first * oct_).sum() / max(first.sum(), 1e-12)), -14, 14))      # 그보다 큰 것은 대개 옥타브를 잘못 짚은 것이다
     else:
         height, glide = 0.0, 0.0
 
@@ -260,11 +260,12 @@ FAMILY: dict = {
     "다침": ["player_hurt", "player_death"],
     "줍기와 보상": ["xp_collect", "heal_shard", "hp_collect", "levelup", "skill_pick", "stage_clear_chime", "challenge_clear"],
     "예고": ["enemy_notice", "enemy_sniper_charge", "boss_windup", "enemy_call", "enemy_bomber_beep", "train_near", "beam_near", "debris_near", "boss_alert_text", "siren_flash", "boss_self_destruct_alarm"],
-    "전기와 증기와 물과 불": ["spike_hit", "arc_hit", "steam_hit", "water_hit", "drip_hit", "fire_hit", "rock_hit", "jet", "boss_steam", "water_rise"],
+    "전기와 증기와 물과 불": ["spike_hit", "spike_rise", "arc_hit", "steam_hit", "water_hit", "drip_hit", "fire_hit", "rock_hit", "jet", "boss_steam", "water_rise"],
     "문과 기계": ["hatch_open", "gate_unlock", "lever_pull", "plate_step_inactive", "plate_step_active", "light_clunk", "shutter", "drop_platform_descend", "platform_gone", "power_cut"],
-    "보스의 몸": ["boss_missile_launch", "boss_phase_change", "boss_hurt", "boss_death", "boss_stall", "boss_sweep", "boss_self_destruct_disarm"],
+    "보스의 몸": ["boss_missile_launch", "boss_phase_change", "boss_hurt", "boss_death", "boss_stall", "boss_sweep", "boss_self_destruct_disarm", "blast_layer"],
     "열차": ["train_pass"],
     "메뉴": ["ui_focus", "ui_confirm", "ui_cancel", "ui_pause_open", "ui_slider_tick"],
+    "종이": ["envelope"],
 }
 KIN = {name: house for house, names in FAMILY.items() for name in names}
 GUNS = ("요원의 총", "적의 총")
