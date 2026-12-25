@@ -68,6 +68,10 @@ var _lit: RoomLight.Seat = null        # 구운 몸이 방에서 받는 빛
 var baked: String = ""                 # 3D 로 구운 그림을 쓰면 그 이름. 비어 있으면 예전 그림이다
 var edge_light: Vector3 = Vector3(1.55, 0.78, 0.52)      # 구운 몸의 윤곽에 걸리는 빛. 적은 달아오른 주황, 요원은 시안이라 멀리서도 갈린다
 var ground_gap: float = 0.0            # 떨어져 누웠을 때 원점이 바닥에서 떠 있는 높이. 원점이 몸 가운데인 기계가 쓴다
+var aside: float = 0.0                 # 요원에게 길을 비켜 뒤로 물러난 깊이(_step_aside). 발밑의 그림자도 이만큼 물러난다
+var _yield: float = 1.0                # 비켜 줄 마음. 들이받으려고 달려드는 동안에는 0 으로 간다
+var _small: float = 1.0                # 물러난 몸이 작아지는 배율
+var _off: Vector2 = Vector2.ZERO       # 물러난 몸이 눈 쪽으로 당겨지는 거리. 이 노드의 좌우 뒤집힘에 맞춘 값이다
 var _key: String = ""
 var _elite: bool = false
 var _shiny: bool = false
@@ -219,6 +223,7 @@ func advance(delta: float) -> void:
 	clock += delta
 	_watch_hp(delta)
 	_watch_marks()
+	_step_aside(delta)
 	_pose(delta)
 	_place_marks()
 	if _lit != null and (host.is_in_group("player") or host.is_in_group("enemy")):
@@ -252,9 +257,47 @@ func show_through(gap: Vector2) -> void:
 
 func flush() -> void:
 	mat.set_shader_parameter("bones", bones)
-	var k: Vector2 = unscale()
-	mat.set_shader_parameter("root", Vector4(squash.x * k.x, squash.y * k.y, shift.x * k.x, shift.y * k.y))
+	mat.set_shader_parameter("root", _root())
 	mat.set_shader_parameter("chan", glow)
+
+# 몸 전체를 놓는 값. xy 는 크기이고 zw 는 옮기는 거리다.
+func _root() -> Vector4:
+	var k: Vector2 = unscale()
+	return Vector4(squash.x * _small * k.x, squash.y * _small * k.y, (shift.x * _small + _off.x) * k.x, (shift.y * _small + _off.y) * k.y)
+
+# ── 요원과 엇갈릴 때 ──────────────────────────────────────
+
+# 적의 판정은 요원과 같은 줄에 있다. 그대로 그리면 둘이 엇갈릴 때 두 몸이 한자리에 겹친다. 그래서 그림에서는 가까워진 적이 반걸음 뒤로
+# 물러나 요원의 등 뒤를 지나간다. 물러난 몸은 구운 방의 원근대로 작아지고 눈 쪽으로 당겨져, 발이 요원의 발보다 뒤쪽 바닥을 딛는다.
+# 물러나는 깊이는 두 몸의 거리에서만 나온다. 들이받으려고 달려드는 적은 비켜 주지 않는다. 그때는 부딪히는 것이 맞는 그림이다.
+const ASIDE: float = 24.0
+const ASIDE_X: Vector2 = Vector2(30.0, 96.0)      # 가로로 앞의 값보다 가까우면 다 물러나 있고, 뒤의 값보다 멀면 제 줄에 있다
+const ASIDE_Y: Vector2 = Vector2(48.0, 100.0)
+const RUSH: int = 2                               # 적의 행동(EnemyBehavior.Turn)에서 달려드는 차례의 번호
+
+func _step_aside(delta: float) -> void:
+	var acts: Object = host.get("behavior") as Object
+	if acts == null or bool(acts.get("flies")) or not is_inside_tree():
+		return
+	_yield = move_toward(_yield, 0.0 if int(acts.call("turn")) == RUSH else 1.0, delta * 6.0)
+	var deep: float = 0.0
+	var hero: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+	if hero != null:
+		var d: Vector2 = (hero.global_position - global_position).abs()
+		var tucked: Variant = hero.get("inward")      # 요원이 대피 칸이나 문 안에 들어가 있으면 적이 그 앞을 지나간다
+		deep = ASIDE * (1.0 - smoothstep(ASIDE_X.x, ASIDE_X.y, d.x)) * (1.0 - smoothstep(ASIDE_Y.x, ASIDE_Y.y, d.y)) * _yield
+		deep *= clampf(1.0 - (float(tucked) if tucked != null else 0.0) / 16.0, 0.0, 1.0)
+	_set_aside(deep)
+
+func _set_aside(deep: float) -> void:
+	aside = deep
+	if deep <= 0.0:
+		_small = 1.0
+		_off = Vector2.ZERO
+		return
+	var pull: float = Depth.pull(deep)
+	_small = 1.0 - pull
+	_off = (Depth.eye(host if host != null else self) - global_position) * pull * Vector2(face(), 1.0)
 
 # 주인이 정한 크기를 되돌리는 배율. 몸은 주인의 scale 에서 좌우 부호만 받는다(keep_scale 이면 크기도 받는다).
 func unscale() -> Vector2:
@@ -442,6 +485,7 @@ func _advance_dying(delta: float) -> void:
 		_thudded = true
 		SfxPlayer.play_at(thud, at)
 	_pose_dying(_dying, delta)
+	_set_aside(move_toward(aside, 0.0, delta * 60.0))
 	flush()
 	# 쓰러진 몸은 어두워지며 빛을 잃고 사라진다.
 	mat.set_shader_parameter("solid", Color(0.05, 0.06, 0.08, (0.22 if stay else 0.55) * smoothstep(0.15, 0.7, _dying)))
@@ -499,10 +543,10 @@ func tip(i: int, local: Vector2) -> Vector2:
 
 # 몸에 붙는 이펙트(FxSprite)를 인물 기준 좌표 at 에 ang 방향으로 놓는다. 셰이더의 root 와 같은 계산이라 몸과 함께 뒤집히고 눌린다.
 func seat(n: Node2D, at: Vector2, ang: float) -> void:
-	var k: Vector2 = unscale()
-	n.position = Vector2((at.x * squash.x + shift.x) * k.x, (at.y * squash.y + shift.y) * k.y)
+	var r: Vector4 = _root()
+	n.position = Vector2(at.x * r.x + r.z, at.y * r.y + r.w)
 	n.rotation = Vector2(cos(ang) * signf(squash.x), sin(ang)).angle()
-	n.scale = k
+	n.scale = unscale() * _small
 
 func bone_angle(i: int) -> float:
 	return atan2(bones[i].y, bones[i].x)

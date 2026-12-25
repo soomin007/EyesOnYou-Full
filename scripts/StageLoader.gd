@@ -9,6 +9,7 @@ const REST_AFTER_INPUT: float = 0.3
 
 # tools/load_order.py 가 적는다. 손으로 고치지 않는다.
 const ORDER: Array = [
+	"scripts/GroundShadow.gd",
 	"scripts/maps/MapsElectrical.gd",
 	"scripts/maps/MapsFacility.gd",
 	"scripts/maps/MapsGarage.gd",
