@@ -1,0 +1,514 @@
+extends Node
+
+# 지나온 방들이 보스를 부수는 시험판을 사람처럼 해 보는 하니스(tools/drill_play.py 가 부른다).
+#
+# 환경 변수
+#   DRILL_MODE   rules    규칙을 하나씩 떼어 본다
+#                knowing  방마다 있는 장치의 쓰임을 아는 사람
+#                careless 고리를 보고 비키며 쏘기만 하는 사람. 장치는 쓰지 않는다
+#                scene    방마다의 가장 큰 장면을 정해진 손놀림으로 만든다. 그림을 찍을 때 쓴다
+#                cards    첫 화면(Main)에서 시작 카드와 끝 카드를 지나가 본다. EOY_TRY=boss 와 함께 준다
+#   DRILL_ROOM   이 방부터 한다(0부터). DRILL_ONLY 가 1 이면 그 방만 한다
+#   DRILL_SEED   봇이 망설이는 정도를 바꾸는 씨앗
+#   DRILL_OUT    그림을 둘 폴더. 비우면 그림 없이 돈다
+#   DRILL_FILM   처음,끝,간격(프레임). 그 사이를 일정한 간격으로 찍는다. "hit-30,hit+90,6" 처럼 쓰면 장치에 걸린 순간부터 센다
+#   SHOT_TOUCH   1 이면 폰에서 보이는 대로
+
+const LIMIT: float = 300.0
+
+var _t: float = 0.0
+var _frame: int = 0
+var _out: String = OS.get_environment("DRILL_OUT")
+var _film: PackedStringArray = OS.get_environment("DRILL_FILM").split(",", false)
+var _talk: bool = OS.get_environment("DRILL_TALK") == "1"
+var _stage: Stage = null
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _bad: int = 0
+var _hits: int = 0
+var _hp_was: int = 0
+var _act_was: int = -1
+var _hp_boss: int = 0
+var _struck_at: int = -1             # 장치에 걸린 프레임
+var _heard: Dictionary = {}
+var _delay: float = 0.0              # 봇이 고리를 보고 움직이기까지의 시간
+var _seen_t: float = 0.0
+var _way: int = 0
+var _cool: float = 0.0
+var _rooms: Array = []               # 방마다 [걸린 시간, 맞은 수, 쓰러진 수, 장치로 끝냈는가]
+
+func _ready() -> void:
+	GameState.persist_blocked = true
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().current_scene = null
+	if OS.get_environment("SHOT_TOUCH") == "1":
+		OrientationGuard.set("_touch_cached", 1)
+	_rng.seed = 7000 + int(OS.get_environment("DRILL_SEED"))
+	(get_node("/root/DebugOverlay").get("_layer") as CanvasLayer).visible = false
+	match OS.get_environment("DRILL_MODE"):
+		"rules":
+			_rules.call_deferred()
+		"cards":
+			_cards.call_deferred()
+		"scene":
+			_scene.call_deferred()
+		_:
+			_play.call_deferred(OS.get_environment("DRILL_MODE") == "knowing")
+
+func _p() -> Player:
+	return get_tree().get_first_node_in_group("player") as Player
+
+func _d() -> DrillStage:
+	return _stage.decoy as DrillStage if is_instance_valid(_stage) else null
+
+func _boss() -> DrillBoss:
+	var d: DrillStage = _d()
+	return d.boss if d != null and is_instance_valid(d.boss) else null
+
+func _note(what: String) -> void:
+	var p := _p()
+	print("[DRILL] %6.2f x=%4d y=%4d %s" % [_t, int(p.global_position.x) if p != null else -1, int(p.global_position.y) if p != null else -1, what])
+
+func _expect(what: String, ok: bool, extra: String = "") -> void:
+	_bad += 0 if ok else 1
+	print("[DRILL] %s %s %s" % ["PASS" if ok else "FAIL", what, extra])
+
+func _shoot(tag: String) -> void:
+	if _out == "" or DisplayServer.get_name() == "headless":
+		return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, tag])
+
+# 방을 연다. room 이 0 이상이면 그 방부터 새로 시작하고, 아니면 DrillRun 이 열어 둔 방을 세운다.
+func _boot(room: int = -1) -> void:
+	_free_hands()
+	if is_instance_valid(_stage):
+		_stage.queue_free()
+		await get_tree().process_frame
+		await get_tree().process_frame
+	Engine.time_scale = 1.0
+	if room >= 0:
+		DrillRun.start(room)
+	GameState.bot_headless = true
+	seed(20261225)
+	_stage = (load("res://scenes/stage.tscn") as PackedScene).instantiate()
+	add_child(_stage)
+	await get_tree().physics_frame
+	_act_was = -1
+	_hp_was = GameState.player_hp
+	_hp_boss = _boss().hp
+	_way = 0
+	_cool = 0.0
+
+# 그림을 찍을 프레임인가.
+func _due() -> bool:
+	if _film.size() != 3 or _out == "":
+		return false
+	var a: int = _mark(_film[0])
+	var b: int = _mark(_film[1])
+	return a >= 0 and _frame >= a and _frame <= b and (_frame - a) % maxi(int(_film[2]), 1) == 0
+
+func _mark(s: String) -> int:
+	if not s.begins_with("hit"):
+		return int(s)
+	return _struck_at + int(s.substr(3)) if _struck_at >= 0 else -1
+
+# 한 물리 프레임 나아가며 달라진 것을 적는다.
+func _tick() -> void:
+	await get_tree().physics_frame
+	_t += 1.0 / 60.0
+	_frame += 1
+	var b: DrillBoss = _boss()
+	if b == null:
+		return
+	if GameState.player_hp < _hp_was:
+		_hits += 1
+		_note("맞음(남은 체력 %d)" % GameState.player_hp)
+	_hp_was = GameState.player_hp
+	if b.act != _act_was:
+		if b.act == DrillBoss.Act.HELD:
+			_struck_at = _frame
+			_note("장치에 걸림 (%d,%d) 보스 체력 %d, 고리 %d" % [int(b.global_position.x), int(b.global_position.y), b.hp, b.rings()])
+		elif _talk:
+			_note("보스: %s (%d,%d) 체력 %d" % [DrillBoss.Act.keys()[b.act], int(b.global_position.x), int(b.global_position.y), b.hp])
+		_act_was = b.act
+	if _talk and is_instance_valid(_stage.subtitles._talk):
+		for c in _stage.subtitles._talk.get_children():
+			if c is TalkLine and not _heard.has(c.get_instance_id()):
+				_heard[c.get_instance_id()] = true
+				_note("VEIL: %s" % str(c.get("_raw")))
+	if _due():
+		await _shoot("f%05d" % _frame)
+
+func _wait(secs: float) -> void:
+	for i in int(round(secs * 60.0)):
+		await _tick()
+
+func _until(ok: Callable, most: float) -> bool:
+	for i in int(round(most * 60.0)):
+		if ok.call():
+			return true
+		await _tick()
+	return ok.call()
+
+# ─── 손 ───
+
+func _press(action: String, down: bool) -> void:
+	if down and not Input.is_action_pressed(action):
+		Input.action_press(action)
+	elif not down and Input.is_action_pressed(action):
+		Input.action_release(action)
+
+func _walk(way: int) -> void:
+	_press("move_left", way < 0)
+	_press("move_right", way > 0)
+
+func _free_hands() -> void:
+	_held.clear()
+	for a: String in ["move_left", "move_right", "move_down", "jump", "attack", "dash"]:
+		_press(a, false)
+
+func _put(at: Vector2) -> void:
+	var p := _p()
+	p.global_position = at
+	p.velocity = Vector2.ZERO
+	p.reset_physics_interpolation()
+
+# 눌렀다 떼는 단추. 세 프레임 누르고 있다가 뗀다. 같은 프레임에 떼고 다시 누르면 게임이 새로 누른 것으로 치지 않는다.
+var _held: Dictionary = {}
+
+func _poke(action: String) -> void:
+	if not _held.has(action) and not Input.is_action_pressed(action):
+		_press(action, true)
+		_held[action] = 3
+
+func _ease_hands() -> void:
+	for a: String in _held.keys():
+		_held[a] = int(_held[a]) - 1
+		if int(_held[a]) == 0:
+			_press(a, false)
+		elif int(_held[a]) < 0:
+			_held.erase(a)
+
+func _tap(action: String) -> void:
+	_press(action, true)
+	await _tick()
+	await _tick()
+	_press(action, false)
+	await _tick()
+
+# ─── 한 판 ───
+
+func _play(knows: bool) -> void:
+	var first: int = int(OS.get_environment("DRILL_ROOM"))
+	var only: bool = OS.get_environment("DRILL_ONLY") == "1"
+	await _boot(first)
+	var room: int = DrillRun.at
+	var since: float = 0.0
+	var hits: int = 0
+	var falls: int = 0
+	_note("%d번째 방에 들어섬" % (room + 1))
+	var won: bool = false
+	while _t < LIMIT:
+		var want: String = DrillRun.want
+		DrillRun.want = ""
+		if want == "again":
+			falls += 1
+			_note("쓰러짐. 이 방을 다시 연다(보스 체력 %d)" % DrillRun.hp)
+			await _boot()
+			continue
+		if want != "":
+			_rooms.append([_t - since, _hits - hits, falls, _struck_at >= 0])
+			_note("%d번째 방 끝. %.1f초, 맞은 횟수 %d, 쓰러진 횟수 %d, 보스 체력 %d%s" % [room + 1, _t - since, _hits - hits, falls, DrillRun.hp, ", 장치" if _struck_at >= 0 else ", 총으로만"])
+			since = _t
+			hits = _hits
+			falls = 0
+			_struck_at = -1
+			if want == "end" or only:
+				won = true
+				break
+			await _boot()
+			room = DrillRun.at
+			_note("%d번째 방에 들어섬" % (room + 1))
+			continue
+		_think(knows)
+		_ease_hands()
+		await _tick()
+	_free_hands()
+	print("[DRILL] 끝. %s, %.1f초, 맞은 횟수 %d, 쓰러진 횟수 %d" % ["이김" if won else "못 이김", _t, _hits, DrillRun.falls])
+	print("[DRILL] DONE")
+	get_tree().quit(0)
+
+func _think(knows: bool) -> void:
+	var d: DrillStage = _d()
+	var p := _p()
+	var b: DrillBoss = _boss()
+	if d == null or p == null or b == null or d.falling or _stage.goal_reached:
+		_free_hands()
+		return
+	_cool = maxf(0.0, _cool - 1.0 / 60.0)
+	if d.done:
+		_leave(p, d)
+		return
+	if d is DrillSubway:
+		_subway(p, b, d as DrillSubway, knows)
+
+# 방의 일이 끝났다. 출구로 걸어간다.
+func _leave(p: Player, _s: DrillStage) -> void:
+	_press("move_down", false)
+	_press("attack", false)
+	var door: float = _stage._goal_pos.x
+	_walk(1 if door > p.global_position.x + 6.0 else (-1 if door < p.global_position.x - 6.0 else 0))
+	if p.is_on_wall() and p.is_on_floor():
+		_poke("jump")
+
+# 고리를 보고 비킨다. 비키는 중이면 참을 준다. 사람은 고리가 뜨고 나서 _delay 초 뒤에 움직이기 시작한다.
+func _dodge(p: Player, b: DrillBoss) -> bool:
+	if b.act != DrillBoss.Act.TRACK and b.act != DrillBoss.Act.LOCK:
+		_seen_t = 0.0
+		_way = 0
+		return false
+	if _seen_t == 0.0:
+		_delay = _rng.randf_range(0.12, 0.34)
+	_seen_t += 1.0 / 60.0
+	if _seen_t < _delay:
+		return _way != 0
+	if _way == 0:
+		_way = -1 if b.global_position.x > p.global_position.x else 1       # 보스의 반대쪽으로
+		if (_way < 0 and p.global_position.x < _d().span.x + 190.0) or (_way > 0 and p.global_position.x > _d().span.y - 150.0):
+			_way = -_way
+	_walk(_way)
+	if b.act == DrillBoss.Act.LOCK and absf(p.global_position.x - b.spot.x) < DrillBoss.RING + 6.0 and b.act_t < 0.24 and _cool <= 0.0:
+		_cool = 0.8
+		_poke("dash")
+	return true
+
+# 보스를 바라보고 쏜다. 떠 있으면 뛰면서 쏜다.
+func _fire(p: Player, b: DrillBoss) -> void:
+	var gap: Vector2 = b.global_position - p.global_position
+	var way: int = 1 if gap.x > 0.0 else -1
+	if absf(gap.x) < 70.0:
+		_walk(-way)
+		_press("attack", false)
+		return
+	if p.facing != way:
+		_walk(way)
+	else:
+		_walk(0)
+	var lift: float = -(gap.y + 31.0)          # 총구보다 얼마나 높이 있는가
+	if lift > 30.0 and lift < 130.0 and p.is_on_floor():
+		_poke("jump")
+	_press("attack", p.facing == way)
+
+func _subway(p: Player, b: DrillBoss, d: DrillSubway, knows: bool) -> void:
+	var t: DrillTrain = d.train
+	var coming: bool = t._state == TrainHazard.S.TELEGRAPH
+	var eta: float = t._t + 0.5
+	var x: float = p.global_position.x
+	if knows and (coming or t._state == TrainHazard.S.PASS):
+		_press("attack", false)
+		if absf(x - 4050.0) > 34.0:
+			_walk(1 if x < 4050.0 else -1)
+			_press("move_down", false)
+			if coming and absf(x - 4050.0) > 240.0 * (eta - 0.3) and _cool <= 0.0:
+				_cool = 0.8
+				_poke("dash")
+		else:
+			_walk(0)
+			_press("move_down", eta < 2.3 or t._state == TrainHazard.S.PASS)
+		return
+	_press("move_down", false)
+	if not knows and (coming or t._state == TrainHazard.S.PASS) and (eta < 1.5 or t._state == TrainHazard.S.PASS):
+		_climb(p, b)                       # 장치를 모르는 사람은 승강장 위로 올라가 열차를 보낸다
+		return
+	if _dodge(p, b):
+		_press("attack", b.act == DrillBoss.Act.LOCK and signf(b.global_position.x - x) == float(p.facing))
+		return
+	_fire(p, b)
+
+func _climb(p: Player, b: DrillBoss) -> void:
+	_press("attack", false)
+	if p.global_position.y < 300.0:
+		if not _dodge(p, b):
+			_walk(0)
+		return
+	var x: float = p.global_position.x
+	_walk(1 if x < 3640.0 else (-1 if x > 4000.0 else 0))
+	if x > 3560.0 and x < 4080.0:
+		if p.is_on_floor() or (p.velocity.y > -40.0 and p.jumps_used < 2):
+			_poke("jump")
+
+# ─── 규칙을 하나씩 ───
+
+func _rules() -> void:
+	await _rules_subway()
+	print("[DRILL] DONE" if _bad == 0 else "[DRILL] FAIL %d" % _bad)
+	get_tree().quit(1 if _bad > 0 else 0)
+
+# 보스가 싸울 채비를 마칠 때까지 기다린 뒤 요원을 at 에 세운다. 다음 열차는 far 초 뒤에 부른다.
+func _open_subway(at: Vector2, far: float) -> DrillSubway:
+	await _boot(0)
+	var d := _d() as DrillSubway
+	await _until(func() -> bool: return _boss().act == DrillBoss.Act.COME, 6.0)
+	d.train.call_in(far)
+	_put(at)
+	await _tick()
+	return d
+
+func _rules_subway() -> void:
+	# 고리
+	var d: DrillSubway = await _open_subway(Vector2(3400.0, 420.0), 99.0)
+	_hits = 0
+	await _until(func() -> bool: return _boss().act == DrillBoss.Act.STUCK, 4.0)
+	_expect("서 있으면 내려치기에 맞는다", _hits == 1, "%.1f초" % _t)
+	_expect("박힌 보스는 서서 쏘아도 맞는 높이에 있다", absf(_boss().global_position.y + 34.0 - (_p().global_position.y - 31.0)) < 68.0 and _boss().global_position.y + 34.0 >= 389.0, str(_boss().global_position))
+	d = await _open_subway(Vector2(3700.0, 420.0), 99.0)
+	_hits = 0
+	await _until(func() -> bool: return _boss().act == DrillBoss.Act.TRACK, 4.0)
+	await _wait(0.2)
+	_walk(1 if _boss().global_position.x < _p().global_position.x else -1)
+	await _until(func() -> bool: return _boss().act == DrillBoss.Act.STUCK, 3.0)
+	_free_hands()
+	_expect("고리를 보고 달리면 대시 없이도 비킨다", _hits == 0, "%d" % int(_p().global_position.x - _boss().spot.x))
+	d = await _open_subway(Vector2(3700.0, 420.0), 99.0)
+	_hits = 0
+	await _until(func() -> bool: return _boss().act == DrillBoss.Act.LOCK, 4.0)
+	await _wait(0.1)
+	_walk(1 if _boss().global_position.x < _p().global_position.x else -1)
+	_poke("dash")
+	for i in 40:
+		_ease_hands()
+		await _tick()
+	_free_hands()
+	_expect("고리가 잠긴 뒤 0.1초에 굴러도 비킨다", _hits == 0)
+	# 대피 칸
+	d = await _open_subway(Vector2(4050.0, 420.0), 99.0)
+	_hits = 0
+	_press("move_down", true)
+	var at: float = _t
+	var came: bool = await _until(func() -> bool: return _boss().act == DrillBoss.Act.PEEK, 4.0)
+	_expect("숨으면 보스가 칸 앞의 선로로 내려와 들여다본다", came and _boss().global_position.y > 330.0 and absf(_boss().global_position.x - 4050.0) < 125.0, "%.1f초 뒤, %s" % [_t - at, str(_boss().global_position.round())])
+	at = _t
+	await _until(func() -> bool: return _hits > 0, 4.0)
+	_expect("오래 숨어 있으면 칸 속까지 찌른다", _hits == 1 and _t - at > 1.5 and _t - at < 2.4, "들여다본 지 %.1f초" % (_t - at))
+	# 열차
+	d = await _open_subway(Vector2(4050.0, 420.0), 0.0)
+	_hits = 0
+	var had: int = _boss().hp
+	await _until(func() -> bool: return d.train._t < 1.0, 3.0)
+	_press("move_down", true)
+	await _until(func() -> bool: return d.train._state == TrainHazard.S.PASS, 3.0)
+	_hits = 0
+	var hit: bool = await _until(func() -> bool: return d.hits > 0, 4.0)
+	_expect("들여다보는 보스를 열차가 들이받는다", hit and _boss().hp == had - DrillRun.CELL and _boss().rings() == 3, "체력 %d, 고리 %d" % [_boss().hp, _boss().rings()])
+	await _until(func() -> bool: return d._goal.monitoring, 8.0)
+	_expect("숨은 요원은 열차에 치이지 않는다", _hits == 0)
+	_expect("보스가 끌려가고 출구가 열린다", d.done and d._goal.monitoring and _boss().act == DrillBoss.Act.GONE)
+	_press("move_down", false)
+	await _until(func() -> bool:
+		_leave(_p(), d)
+		_ease_hands()
+		return DrillRun.want != "", 8.0)
+	_expect("출구에 닿으면 방이 끝난다", DrillRun.want in ["next", "end"], DrillRun.want)
+	# 쫓아다니는 보스는 열차를 피한다
+	d = await _open_subway(Vector2(3700.0, 240.0), 0.6)
+	_p().invuln = 99.0
+	await _until(func() -> bool: return d.train.passes == 1, 9.0)
+	_expect("요원이 승강장 위에 있으면 열차는 그냥 지나간다", d.hits == 0 and d.train.passes == 1 and not d.done)
+	# 선로에 선 요원은 치인다
+	d = await _open_subway(Vector2(3400.0, 420.0), 0.0)
+	_boss().act = DrillBoss.Act.WAIT
+	_hits = 0
+	await _until(func() -> bool: return d.train.passes == 1, 6.0)
+	_expect("선로에 서 있으면 열차에 한 번 치인다", _hits == 1, "%d" % _hits)
+	# 총으로만
+	d = await _open_subway(Vector2(3400.0, 420.0), 99.0)
+	while not d.done and _boss().hp > 0:
+		_boss().take_damage(2)
+	_expect("총으로만도 고리가 떨어지고 보스가 달아난다", _boss().rings() == 3 and _boss().act == DrillBoss.Act.FLEE)
+	_p().invuln = 99.0
+	await _until(func() -> bool: return d._goal.monitoring, 4.0)
+	_expect("그래도 출구가 열린다", d._goal.monitoring)
+	# 쓰러지면
+	d = await _open_subway(Vector2(3400.0, 420.0), 99.0)
+	_boss().take_damage(40)
+	GameState.player_hp = 1
+	await _until(func() -> bool: return DrillRun.want == "again", 12.0)
+	_expect("쓰러지면 이 방을 다시 연다", DrillRun.want == "again")
+	await _boot()
+	_expect("하트가 차고 보스의 체력은 이 방에 들어설 때로 돌아온다", GameState.player_hp == DrillRun.HEARTS and _boss().hp == DrillRun.TOUGH and DrillRun.at == 0, "%d, %d" % [GameState.player_hp, _boss().hp])
+
+# ─── 장면 ───
+
+func _scene() -> void:
+	match int(OS.get_environment("DRILL_ROOM")):
+		0:
+			await _scene_subway()
+	print("[DRILL] DONE")
+	get_tree().quit(0)
+
+# 신호가 붉어지면 대피 칸으로 달려가 숨고, 열차가 보스를 들이받는 것을 본 다음 출구로 간다.
+func _scene_subway() -> void:
+	await _boot(0)
+	var d := _d() as DrillSubway
+	while DrillRun.want == "" and _t < 40.0:
+		_subway_calm(d)
+		_ease_hands()
+		await _tick()
+	_note("끝")
+
+func _subway_calm(d: DrillSubway) -> void:
+	if d.done or d.hits > 0:
+		if d.done:
+			_leave(_p(), d)
+		return
+	if _t > 3.4:
+		var x: float = _p().global_position.x
+		_press("attack", false)
+		_walk(1 if x < 4040.0 else 0)
+		_press("move_down", x >= 4036.0 and d.train._state != TrainHazard.S.IDLE and d.train._t < 1.7)
+		return
+	_subway(_p(), _boss(), d, true)
+
+# ─── 카드 ───
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+func _wait_for(ok: Callable, most: int = 900) -> bool:
+	for i in most:
+		if ok.call():
+			return true
+		await get_tree().process_frame
+	return ok.call()
+
+func _key(code: Key) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.physical_keycode = code
+		e.pressed = down
+		Input.parse_input_event(e)
+		await _frames(2)
+
+func _card_up() -> bool:
+	return Trial.live != null and is_instance_valid(Trial.live) and Trial.live.get("_card") != null
+
+func _cards() -> void:
+	SceneRouter.go(get_tree(), "res://scenes/main.tscn")
+	_expect("?try=boss 로 새 시험판이 열린다", await _wait_for(func() -> bool: return _card_up() and DrillStage.live != null))
+	await _frames(30)
+	await _shoot("card_start")
+	_expect("카드가 떠 있는 동안 멈춰 있다", get_tree().paused)
+	await _key(KEY_ENTER)
+	_expect("시작하기를 누르면 싸움이 시작된다", await _wait_for(func() -> bool: return not get_tree().paused and not _card_up()))
+	await _frames(20)
+	DrillRun.secs = 83.0
+	(Trial.live as DrillTrial).over()
+	_expect("끝 카드가 뜬다", await _wait_for(func() -> bool: return _card_up()))
+	await _frames(30)
+	await _shoot("card_over")
+	await _key(KEY_ENTER)
+	_expect("다시 하기를 누르면 처음부터 다시 연다", await _wait_for(func() -> bool: return _card_up() and DrillRun.secs == 0.0 and DrillRun.at == 0, 1200))
+	print("[DRILL] DONE" if _bad == 0 else "[DRILL] FAIL %d" % _bad)
+	get_tree().quit(1 if _bad > 0 else 0)
