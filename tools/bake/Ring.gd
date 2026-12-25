@@ -122,17 +122,12 @@ func _coil_on(e: Array, span: Vector2) -> void:
 			pts.append(_coil_at(e, t))
 	if pts.size() > 3:
 		_cable(pts, fat)
-	for n in int(float(e[3]) + 0.3):                        # 앞으로 넘어오는 바퀴마다 한 줄씩
-		var was := Vector3.ZERO
-		for q in 9:
-			var t: float = (float(n) + lerpf(0.13, 0.37, float(q) / 8.0)) / float(e[3])
+	for n in int(float(e[3]) + 0.3):                        # 앞으로 넘어오는 바퀴마다 케이블의 밑에서 빛이 샌다. 빛나는 줄을 그리지 않고 곁의 쇠가 물들게만 한다
+		for u: float in [0.17, 0.25, 0.33]:
+			var t: float = (float(n) + u) / float(e[3])
 			var a: float = lerpf(float(e[0]), float(e[1]), t)
-			var now: Vector3 = _coil_at(e, t) + _dir(a + 90.0) * (fat * 0.92) + Vector3(0.0, 0.0, -fat * 0.62)
-			if q > 0 and _in(a, span, 4.0):
-				k.bar(Kit.S.CYL, _to(was), _to(now), 1.0, 1.0, Kit.M.GLOW, {"tint": Color.WHITE, "b": Vector4(1.3, 0.0, 0.0, 0.0), "r": 0.3})
-				if q == 4:
-					k.ball_light(_to(now + Vector3(0.0, 0.0, 3.0)), 0.8, Color.WHITE, 22.0)
-			was = now
+			if _in(a, span, 4.0):
+				k.ball_light(_to(_coil_at(e, t) + _dir(a + 90.0) * (fat * 1.05) + Vector3(0.0, 0.0, -fat * 0.30)), 0.8, Color.WHITE, 16.0)
 
 func _coil_at(e: Array, t: float) -> Vector3:
 	var a: float = lerpf(float(e[0]), float(e[1]), t)

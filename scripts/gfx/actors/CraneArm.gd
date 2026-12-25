@@ -19,6 +19,7 @@ const GIRDER := Vector2(43.0, -150.0)       # 레일의 가운데. 높이와 깊
 const OFF: float = 38.0                     # 레일의 가운데에서 기둥까지의 깊이
 const TUBES: Array[Vector3] = [Vector3(54.0, 132.0, 50.0), Vector3(43.0, 118.0, 40.0), Vector3(33.0, 118.0, 31.0)]
 const COLLAR: float = 90.0                  # 가장 바깥 기둥의 아래 끝
+const RAIL: float = 62.0                    # 기둥이 대차에 매달린 높이
 const HANG: float = 47.0                    # 가장 안쪽 기둥의 끝에서 어깨의 축까지
 const HIGH: float = 131.0                   # 어깨가 가장 높이 올라간 자리와 가장 낮게 내려온 자리
 const DEEP: float = 321.0
@@ -261,7 +262,13 @@ static func _spring(s: Vector2, to: float, pace: float, damp: float, dt: float) 
 	return s
 
 func _process(delta: float) -> void:
+	if hand.act == FinalHand.Act.DROP:                      # 집게의 몸은 바닥에 닿으면 사라지지만, 팔은 무너진 채로 불이 꺼질 때까지 남는다
+		visible = hand.stage.bare == null
+		if visible:
+			_collapse(minf(delta, 0.05))
+		return
 	visible = hand.visible
+	_bones.clear()
 	if not visible:
 		return
 	_t += delta
@@ -312,7 +319,7 @@ func _place(at: Vector3, act: String) -> void:
 	wrist = at + Vector3(0.0, WRIST, -28.0)
 	# 기둥은 대차에서 매달려 조금 흔들린다
 	var mast_z: float = GIRDER.y - OFF * way
-	var top := Vector3(cart.x, 62.0, mast_z)
+	var top := Vector3(cart.x, RAIL, mast_z)
 	var hang := Basis(Vector3(0.0, 0.0, 1.0), -swing.x)
 	shoulder = top + hang * Vector3(0.0, drop.x - top.y, 0.0)
 	var flat := Vector2(wrist.x - shoulder.x, wrist.y - shoulder.y)
@@ -321,17 +328,22 @@ func _place(at: Vector3, act: String) -> void:
 		flat = flat.normalized() * room
 		shoulder = Vector3(wrist.x - flat.x, wrist.y - flat.y, mast_z)
 	_bend(act)
-	var up: Vector3 = (elbow - shoulder) / UPPER
-	var low: Vector3 = (wrist - elbow) / FORE
+	_join(at, lean, top, hang, shoulder.y - top.y, Vector3(cart.x, GIRDER.x + 13.0, GIRDER.y - 4.0 * way), Basis.IDENTITY)
+
+# 이음매의 자리가 정해지면 토막을 그 사이에 얹는다. long 은 대차에서 어깨까지의 길이다
+func _join(at: Vector3, lean: Basis, top: Vector3, hang: Basis, long: float, cart_at: Vector3, cart_turn: Basis) -> void:
+	var up: Vector3 = (elbow - shoulder).normalized()
+	var low: Vector3 = (wrist - elbow).normalized()
 	var axis: Vector3 = up.cross(low)
 	axis = axis.normalized() if axis.length() > 0.02 else Vector3(0.0, 0.0, 1.0)
 	if axis.z < 0.0:
 		axis = -axis
-	_lay("cart", Vector3(cart.x, GIRDER.x + 13.0, GIRDER.y - 4.0 * way), Basis.IDENTITY)
-	var reach: float = shoulder.y - HANG - COLLAR
-	_lay("tube0", top + hang * Vector3(0.0, COLLAR - top.y, 0.0), hang)
-	_lay("tube1", top + hang * Vector3(0.0, COLLAR - top.y + 6.0 + (reach - 6.0) * 0.5, 0.0), hang)
-	_lay("tube2", top + hang * Vector3(0.0, COLLAR - top.y + reach, 0.0), hang)
+	_lay("cart", cart_at, cart_turn)
+	var first: float = COLLAR - RAIL
+	var reach: float = long - HANG - first
+	_lay("tube0", top + hang * Vector3(0.0, first, 0.0), hang)
+	_lay("tube1", top + hang * Vector3(0.0, first + 6.0 + (reach - 6.0) * 0.5, 0.0), hang)
+	_lay("tube2", top + hang * Vector3(0.0, first + reach, 0.0), hang)
 	var flat_axis := Vector3(axis.x, 0.0, axis.z).normalized()
 	_lay("yoke", shoulder, Basis(Vector3(0.0, 1.0, 0.0).cross(flat_axis), Vector3(0.0, 1.0, 0.0), flat_axis))
 	var one := Basis(up.cross(axis), up, axis)
@@ -349,6 +361,72 @@ func _place(at: Vector3, act: String) -> void:
 		(parts[id] as Part).node.z_index = 1 if near else -17
 	for id: String in ["upper", "yoke"]:
 		(parts[id] as Part).node.z_index = 1 if near and elbow.z > -76.0 else -17
+
+# ── 레일에서 떨어져 나감 ──────────────────────────────────
+
+const FALL_T: float = 0.42                  # 집게가 바닥에 닿기까지. FinalHand._plunge 와 같다
+const THICK: Array[float] = [27.0, 26.0, 24.0, 84.0]      # 이음매마다 바닥에서 떠 있는 높이
+
+# 둘째 장의 끝에 팔이 통째로 떨어진다. 기둥의 꼭대기와 어깨와 팔꿈치와 손목을 길이가 정해진 막대로 이은 구슬처럼 셈하고,
+# 토막은 그 사이에 얹는다. 집게가 먼저 닿고, 팔이 접히고, 기둥이 바깥쪽으로 쓰러진다
+func _collapse(dt: float) -> void:
+	var host: Node = hand.stage.host
+	if _bones.is_empty():
+		_bones = [Vector3(cart.x, RAIL, GIRDER.y - OFF * way), shoulder, elbow, wrist]
+		_heavy = 2.0 * (FinalStage.FLOOR - grip().y) / (FALL_T * FALL_T)
+		_last = _bones.duplicate()
+		var push: Array[float] = [150.0, 40.0, 90.0, 0.0]
+		_rods.clear()
+		for i in 4:
+			_last[i] -= Vector3(push[i] * way, 0.0, 0.0) / 240.0
+			_hit[i] = false
+			if i > 0:
+				_rods.append(_bones[i].distance_to(_bones[i - 1]))
+		Fx.spark_shower(host, _on_screen(_bones[0]), 1.6)
+	var left: float = dt
+	while left > 0.0001:
+		var h: float = minf(left, 1.0 / 240.0)
+		left -= h
+		for i in 4:
+			var v: Vector3 = (_bones[i] - _last[i]) * 0.999
+			_last[i] = _bones[i]
+			_bones[i] += v + Vector3(0.0, _heavy * h * h, 0.0)
+		for turn in 6:
+			for i in 3:
+				var d: Vector3 = _bones[i + 1] - _bones[i]
+				var fix: Vector3 = d * (0.5 * (1.0 - _rods[i] / maxf(d.length(), 0.01)))
+				_bones[i] += fix
+				_bones[i + 1] -= fix
+			for i in 4:
+				var low: float = FinalStage.FLOOR - (THICK[i] if i < 3 else lerpf(THICK[3], 52.0, minf(absf(tilt.x) / 1.3, 1.0)))
+				if _bones[i].y > low:
+					if not _hit[i]:                         # 처음 닿을 때 먼지와 불꽃이 난다
+						_hit[i] = true
+						Fx.land_dust(host, _on_screen(Vector3(_bones[i].x, FinalStage.FLOOR, _bones[i].z)), 1.2)
+						if i != 1:
+							Fx.spark_shower(host, _on_screen(_bones[i]), 1.2)
+					_bones[i].y = low
+					_last[i] = Vector3(lerpf(_last[i].x, _bones[i].x, 0.10), low + (low - _last[i].y) * 0.16, _bones[i].z)
+	shoulder = _bones[1]
+	elbow = _bones[2]
+	wrist = _bones[3]
+	_t += dt
+	_pinch("DROP", dt)
+	if _hit[3]:                                             # 집게는 옆으로 눕는다
+		tilt = _spring(tilt, 1.3 * way, 13.0, 0.4, dt)
+	var lean := Basis(Vector3(0.0, 0.0, 1.0), tilt.x)
+	var hang := Basis(Vector3(0.0, 0.0, 1.0), Vector2(_bones[1].x - _bones[0].x, _bones[1].y - _bones[0].y).angle() - PI * 0.5)
+	_join(wrist - Vector3(0.0, WRIST, -28.0), lean, _bones[0], hang, _rods[0], _bones[0] + hang * Vector3(0.0, GIRDER.x + 13.0 - RAIL, 0.0), hang)
+	_glow("DROP", dt)
+
+static func _on_screen(p: Vector3) -> Vector2:
+	return Depth.seen(Vector2(p.x, p.y), -p.z, BigHood.EYE)
+
+var _bones: Array[Vector3] = []             # 떨어지는 팔의 이음매. 기둥의 꼭대기, 어깨, 팔꿈치, 손목
+var _last: Array[Vector3] = []
+var _rods: Array[float] = []
+var _hit: Array[bool] = [false, false, false, false]
+var _heavy: float = 0.0
 
 # 집게에 달린 것의 자리. 기울 때는 손목을 축으로 돈다
 func _held(from: Vector3, at: Vector3, lean: Basis) -> Vector3:

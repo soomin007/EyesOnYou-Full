@@ -260,7 +260,7 @@ func _plunge() -> void:
 		return
 	visible = false
 	var at: Vector2 = Depth.seen(palm(), back, Vector2(640.0, 170.0))
-	Fx.shards(stage.host, at, Color(0.90, 0.90, 0.94), 1.9, 24.0)
+	Fx.shards(stage.host, at, Color(0.90, 0.90, 0.94) if arm == null else Color(0.36, 0.38, 0.41), 1.9, 24.0)
 	Fx.land_dust(stage.host, Vector2(at.x, FinalStage.FLOOR), 1.0)
 	SfxPlayer.play_at("hand_break", at, -2.0, 0.9)
 	stage.quake(8.0, 0.25)
