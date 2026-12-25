@@ -2,7 +2,7 @@ class_name DrillShard
 extends Node2D
 
 # 보스의 몸에서 뜯겨 나간 고리 조각. 날아가 바닥에서 몇 번 튀고, 달아오른 채 연기를 피우며 그 자리에 남는다.
-# 원점은 조각의 한가운데다. 그림은 보스의 부품(sentinel 의 seg0)을 그대로 쓴다.
+# 원점은 조각의 한가운데다. 그림은 DrillRig 가 준다.
 
 const FALL: float = 1500.0
 const HEAVY: float = 12.0                # 누웠을 때 가운데가 바닥에서 떠 있는 높이
@@ -18,8 +18,7 @@ var _glow: Node2D = null
 
 func _ready() -> void:
 	z_index = 5
-	var mid: float = (SentinelRig.RING_IN + SentinelRig.RING_OUT) * 0.5
-	var art: BakedProp = BakedProp.make("sentinel", "drill_shard", func(p: MachinePainter) -> void: p.put("seg0", 0, Vector2(0.0, mid), 0.0), 40.0)
+	var art: BakedProp = DrillRig.scrap()
 	if art != null:
 		add_child(art)
 	_glow = Fx.canvas(self, _draw_heat, 1)

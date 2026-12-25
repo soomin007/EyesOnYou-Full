@@ -23,16 +23,17 @@ const STUCK_T: float = 0.90
 const PULL_T: float = 0.22               # 요원이 숨으면 박힌 몸을 이만큼 만에 뽑는다
 const PEEK_T: float = 1.50               # 들여다보다가 고리가 잠길 때까지
 const REST_T: float = 0.12               # 한 번 치고 다음 고리를 띄우기까지 적어도 두는 틈
-const RING: float = 86.0                 # 충격이 닿는 반지름. 붉은 고리의 크기와 같다
-const HULL: float = 60.0                 # 떨어지는 몸에 부딪히는 거리
-const SINK: float = 42.0                 # 바닥에 박혔을 때 가운데가 바닥에서 떠 있는 높이
+# 맞는 몸의 너비와 높이. 부딪히는 자리, 충격이 닿는 자리, 떠다니는 높이가 모두 여기서 나온다. 새 몸을 씌우면 이 한 줄을 고친다.
+const BODY: Vector2 = Vector2(95.0, 68.0)
+const RING: float = BODY.x * 0.5 + 38.5  # 충격이 닿는 반지름. 붉은 고리의 크기와 같다
+const HULL: float = BODY.x * 0.5 + 12.5  # 떨어지는 몸에 부딪히는 거리
+const SINK: float = BODY.y * 0.5 + 8.0   # 바닥에 박혔을 때 가운데가 바닥에서 떠 있는 높이
 const SIDE: float = 185.0                # 요원의 옆으로 이만큼 떨어져 다가온다. 머리 위에 붙으면 총알이 닿지 않는다
-const OVER: float = 138.0                # 그때 요원의 발밑에서 이만큼 높다. 뛰면서 쏘면 맞는다
-const LOW: float = 66.0                  # 발판 밑에서는 이 높이까지 낮춘다. 서서 쏘아도 맞는다
+const OVER: float = BODY.y * 0.5 + 104.0 # 그때 요원의 발밑에서 이만큼 높다. 뛰면서 쏘면 맞는다
+const LOW: float = BODY.y * 0.5 + 32.0   # 발판 밑에서는 이 높이까지 낮춘다. 서서 쏘아도 맞는다
 const FLY: float = 820.0
 const CHASE: float = 8.0                 # 고리가 요원의 발을 따라붙는 빠르기. 달리는 요원에게는 한 걸음쯤 처진다
 const OPEN_MUL: int = 3
-const ORDER: Array[int] = [0, 2, 1, 3]   # 고리가 떨어지는 차례(SentinelRig 의 조각 번호). 마주 보는 것부터 떨어져야 멀리서도 달라 보인다
 
 var stage: DrillStage = null
 var rig: DrillRig = null
@@ -55,16 +56,18 @@ func _ready() -> void:
 	visual.free()
 	rig = DrillRig.new()
 	visual = rig.mount(self, "sentinel")
-	for i in DrillRun.RINGS - rings():
-		rig.lost.append(ORDER[i])
-	_look_worn()
+	phase = rig.wear(broken())
+	for c in get_children():
+		if c is CollisionShape2D:
+			((c as CollisionShape2D).shape as RectangleShape2D).size = BODY
 
 # 화면에 그려지는 자리. 엔진은 지난 두 물리 프레임 사이 어딘가에 몸을 그리므로, 몸에 붙는 빛도 여기에 맞춘다.
 func shown_at() -> Vector2:
 	return _was.lerp(global_position, Engine.get_physics_interpolation_fraction()) if _was != Vector2.INF else global_position
 
-func rings() -> int:
-	return DrillRun.rings_at(hp)
+# 몇 번 부서졌는가(0~4). 부서진 정도를 묻는 곳은 모두 여기로 온다.
+func broken() -> int:
+	return DrillRun.RINGS - DrillRun.rings_at(hp)
 
 # VEIL 은 덮치려는 적의 윤곽을 주황으로 긋는다(VeilSight).
 func veil_is_telegraphing() -> bool:
@@ -119,6 +122,10 @@ func _come(p: Player, delta: float) -> void:
 			act = Act.PEEK
 			act_t = PEEK_T
 		return
+	var way: Vector3 = stage.via(p)
+	if way != Vector3.INF:
+		_fly(Vector2(way.x, way.y), way.z, delta)
+		return
 	var goal: Vector2 = _beside(p)
 	_fly(goal, FLY, delta)
 	var gap: Vector2 = (goal - global_position).abs()
@@ -160,9 +167,10 @@ func _beside(p: Player) -> Vector2:
 	var gap: float = global_position.x - feet.x
 	if absf(gap) > 30.0:
 		_side = signf(gap)
+	var room: Vector2 = stage.reach(p)
 	var x: float = feet.x + _side * SIDE
-	if x < stage.span.x + 90.0 or x > stage.span.y - 80.0:
-		x = feet.x - _side * SIDE
+	if x < room.x or x > room.y:
+		x = clampf(feet.x - _side * SIDE, room.x, room.y)
 	var down: float = floor_under(feet)
 	var y: float = down - OVER
 	for s in pads():
@@ -265,6 +273,14 @@ func drop_in(at: Vector2, secs: float) -> void:
 	reset_physics_interpolation()
 	_sweep_state = 6
 
+# 화면 밖의 from 에서 옆으로 뛰어든다. secs 초 뒤부터 요원을 노린다.
+func burst_in(from: Vector2, push: Vector2, secs: float) -> void:
+	global_position = from
+	reset_physics_interpolation()
+	velocity = push
+	act = Act.COME
+	act_t = secs
+
 func _drop() -> void:
 	var u: float = clampf(1.0 - act_t / _span, 0.0, 1.0)
 	global_position = _from.lerp(Vector2(spot.x, spot.y - SINK), u * u)
@@ -316,32 +332,26 @@ func strike(n: int, secs: float) -> void:
 	_wound(n)
 
 func _wound(n: int) -> void:
-	var had: int = rings()
+	var had: int = broken()
 	hp = maxi(hp - n, stage.least())
-	for i in had - rings():
-		_shed(ORDER[DrillRun.RINGS - had + i])
-	_look_worn()
+	for i in range(had, broken()):
+		_shed(i)
 
-# 고리 하나가 뜯겨 나간다.
+# i 번째로 부서진다. 부품 하나가 뜯겨 나간다.
 func _shed(i: int) -> void:
-	rig.lost.append(i)
-	var piece: Vector2 = rig.ring_at(i)
-	stage.on_shed(global_position + piece, rig.ring_turn(i))
+	var piece: Vector2 = rig.torn_at(i)
+	stage.on_shed(global_position + piece, rig.torn_turn(i))
+	phase = rig.wear(i + 1)
 	Fx.explosion(get_parent(), global_position + piece * 0.8, 70.0)
 	SfxPlayer.play_at("boss_phase_change", global_position, 0.0, 1.1)
-
-# 갑옷이 깨진 정도(SentinelRig 가 phase 로 고른다).
-func _look_worn() -> void:
-	phase = [3, 2, 2, 1, 1][rings()]
 
 # 고리가 뜯긴 자리에서 이따금 불똥이 샌다.
 func _leak(delta: float) -> void:
 	_spit -= delta
-	if _spit > 0.0 or rig.lost.is_empty() or act in [Act.WAIT, Act.GONE]:
+	if _spit > 0.0 or broken() == 0 or act in [Act.WAIT, Act.GONE]:
 		return
 	_spit = 0.9
-	var i: int = rig.lost[int(stage.clock() * 1.1) % rig.lost.size()]
-	Fx.spark_shower(get_parent(), global_position + rig.ring_at(i) * 0.72, 0.55)
+	Fx.spark_shower(get_parent(), global_position + rig.torn_at(int(stage.clock() * 1.1) % broken()) * 0.72, 0.55)
 
 # ─── 바닥 ───
 

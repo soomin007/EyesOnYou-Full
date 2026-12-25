@@ -34,6 +34,7 @@ var _delay: float = 0.0              # 봇이 고리를 보고 움직이기까�
 var _seen_t: float = 0.0
 var _way: int = 0
 var _cool: float = 0.0
+var _posted: bool = false            # 하역장의 봇이 문을 지나 자리를 잡았는가
 var _rooms: Array = []               # 방마다 [걸린 시간, 맞은 수, 쓰러진 수, 장치로 끝냈는가]
 
 func _ready() -> void:
@@ -127,7 +128,7 @@ func _tick() -> void:
 	if b.act != _act_was:
 		if b.act == DrillBoss.Act.HELD:
 			_struck_at = _frame
-			_note("장치에 걸림 (%d,%d) 보스 체력 %d, 고리 %d" % [int(b.global_position.x), int(b.global_position.y), b.hp, b.rings()])
+			_note("장치에 걸림 (%d,%d) 보스 체력 %d, 고리 %d" % [int(b.global_position.x), int(b.global_position.y), b.hp, 4 - b.broken()])
 		elif _talk:
 			_note("보스: %s (%d,%d) 체력 %d" % [DrillBoss.Act.keys()[b.act], int(b.global_position.x), int(b.global_position.y), b.hp])
 		_act_was = b.act
@@ -251,6 +252,8 @@ func _think(knows: bool) -> void:
 		return
 	if d is DrillSubway:
 		_subway(p, b, d as DrillSubway, knows)
+	elif d is DrillDock:
+		_dock(p, b, d as DrillDock, knows)
 
 # 방의 일이 끝났다. 출구로 걸어간다.
 func _leave(p: Player, _s: DrillStage) -> void:
@@ -325,6 +328,30 @@ func _subway(p: Player, b: DrillBoss, d: DrillSubway, knows: bool) -> void:
 		return
 	_fire(p, b)
 
+# 벨트를 거슬러 달려 문을 지나고, 돌아서서 보스가 문 밑에 오면 스위치를 쏜다.
+func _dock(p: Player, b: DrillBoss, d: DrillDock, knows: bool) -> void:
+	var x: float = p.global_position.x
+	if _dodge(p, b):
+		_press("attack", not knows and signf(b.global_position.x - x) == float(p.facing))
+		return
+	if not knows:
+		_fire(p, b)
+		return
+	_press("attack", false)
+	var side: float = signf(x - DrillDock.GATE)
+	var same: bool = side == signf(b.global_position.x - DrillDock.GATE)
+	_posted = not same and (absf(x - DrillDock.GATE) > 140.0 or (_posted and absf(x - DrillDock.GATE) > 100.0))
+	if not _posted:
+		var go: int = 1 if b.global_position.x < DrillDock.GATE else -1       # 보스가 있는 쪽의 반대편으로 문을 지난다
+		_walk(go)
+		if x > 1800.0 and x < 2500.0 and p.is_on_floor() and _cool <= 0.0:
+			_cool = 0.8
+			_poke("dash")
+		return
+	_walk(int(-side) if p.facing == int(side) else 0)
+	var soon: float = b.global_position.x + b.velocity.x * 0.22 - DrillDock.GATE
+	_press("attack", b.act == DrillBoss.Act.HELD or (d.gate.up() and absf(soon) < DrillDock.CLEAR - 24.0 and p.facing == int(-side)))
+
 func _climb(p: Player, b: DrillBoss) -> void:
 	_press("attack", false)
 	if p.global_position.y < 300.0:
@@ -340,7 +367,11 @@ func _climb(p: Player, b: DrillBoss) -> void:
 # ─── 규칙을 하나씩 ───
 
 func _rules() -> void:
-	await _rules_subway()
+	var only: String = OS.get_environment("DRILL_ROOM") if OS.get_environment("DRILL_ONLY") == "1" else ""
+	if only in ["", "0"]:
+		await _rules_subway()
+	if only in ["", "1"]:
+		await _rules_dock()
 	print("[DRILL] DONE" if _bad == 0 else "[DRILL] FAIL %d" % _bad)
 	get_tree().quit(1 if _bad > 0 else 0)
 
@@ -399,7 +430,7 @@ func _rules_subway() -> void:
 	await _until(func() -> bool: return d.train._state == TrainHazard.S.PASS, 3.0)
 	_hits = 0
 	var hit: bool = await _until(func() -> bool: return d.hits > 0, 4.0)
-	_expect("들여다보는 보스를 열차가 들이받는다", hit and _boss().hp == had - DrillRun.CELL and _boss().rings() == 3, "체력 %d, 고리 %d" % [_boss().hp, _boss().rings()])
+	_expect("들여다보는 보스를 열차가 들이받는다", hit and _boss().hp == had - DrillRun.CELL and _boss().broken() == 1, "체력 %d, 고리 %d" % [_boss().hp, 4 - _boss().broken()])
 	await _until(func() -> bool: return d._goal.monitoring, 8.0)
 	_expect("숨은 요원은 열차에 치이지 않는다", _hits == 0)
 	_expect("보스가 끌려가고 출구가 열린다", d.done and d._goal.monitoring and _boss().act == DrillBoss.Act.GONE)
@@ -424,7 +455,7 @@ func _rules_subway() -> void:
 	d = await _open_subway(Vector2(3400.0, 420.0), 99.0)
 	while not d.done and _boss().hp > 0:
 		_boss().take_damage(2)
-	_expect("총으로만도 고리가 떨어지고 보스가 달아난다", _boss().rings() == 3 and _boss().act == DrillBoss.Act.FLEE)
+	_expect("총으로만도 고리가 떨어지고 보스가 달아난다", _boss().broken() == 1 and _boss().act == DrillBoss.Act.FLEE)
 	_p().invuln = 99.0
 	await _until(func() -> bool: return d._goal.monitoring, 4.0)
 	_expect("그래도 출구가 열린다", d._goal.monitoring)
@@ -437,14 +468,99 @@ func _rules_subway() -> void:
 	await _boot()
 	_expect("하트가 차고 보스의 체력은 이 방에 들어설 때로 돌아온다", GameState.player_hp == DrillRun.HEARTS and _boss().hp == DrillRun.TOUGH and DrillRun.at == 0, "%d, %d" % [GameState.player_hp, _boss().hp])
 
+func _open_dock(at: Vector2) -> DrillDock:
+	await _boot(1)
+	var d := _d() as DrillDock
+	await _until(func() -> bool: return _boss().act == DrillBoss.Act.COME, 6.0)
+	_p().invuln = 99.0
+	_put(at)
+	await _tick()
+	return d
+
+# 왼쪽을 보고 한 발 쏜다.
+func _shoot_left() -> void:
+	_walk(-1)
+	await _tick()
+	_walk(0)
+	await _tap("attack")
+
+func _rules_dock() -> void:
+	var d: DrillDock = await _open_dock(Vector2(2200.0, 600.0))
+	_boss().act = DrillBoss.Act.WAIT
+	await _wait(1.0)
+	_expect("벨트가 요원을 왼쪽으로 민다", _p().global_position.x < 2110.0, "%d" % int(_p().global_position.x - 2200.0))
+	_put(Vector2(2860.0, 600.0))
+	_walk(1)
+	await _wait(1.0)
+	_free_hands()
+	_expect("문은 올라가 있고 그 밑으로 지나갈 수 있다", _p().global_position.x > DrillDock.GATE + 60.0, "%d" % int(_p().global_position.x))
+	# 일찍 쏘면
+	d = await _open_dock(Vector2(3110.0, 600.0))
+	var had: int = _boss().hp
+	var woke: bool = await _until(func() -> bool: return d.gate._keys[1].live, 5.0)
+	_expect("보스가 문 앞에 다가오면 스위치가 살아난다", woke, "%d" % int(_boss().global_position.x - DrillDock.GATE))
+	await _shoot_left()
+	await _until(func() -> bool: return d.shuts + d.hits > 0, 1.0)
+	_expect("일찍 쏘면 문이 보스 앞을 막는다", d.shuts == 1 and d.hits == 0 and _boss().hp == had and _boss().global_position.x < DrillDock.GATE)
+	var since: float = _t
+	await _until(func() -> bool: return d.gate.up(), 4.0)
+	_expect("문은 2초 안팎에 다시 올라가고 보스는 그대로 건너편에 있다", d.gate.up() and _t - since < 2.2 and _boss().global_position.x < DrillDock.GATE, "%.1f초" % (_t - since))
+	# 때맞춰 쏘면
+	await _until(func() -> bool: return _boss().global_position.x > DrillDock.GATE - 60.0, 4.0)
+	await _shoot_left()
+	await _until(func() -> bool: return d.shuts > 1 or d.hits > 0, 1.0)
+	_expect("보스가 문 밑에 왔을 때 쏘면 문이 보스를 찍는다", d.hits == 1 and _boss().hp == had - DrillRun.CELL and _boss().act == DrillBoss.Act.HELD, "체력 %d" % _boss().hp)
+	had = _boss().hp
+	await _wait(1.2)                      # 멈칫하는 동안에는 총의 재장전도 느려진다
+	await _shoot_left()
+	await _wait(0.5)
+	_expect("깔린 보스에게는 총알이 세 배로 박힌다", _boss().hp == had - 6, "%d" % (_boss().hp - had))
+	await _until(func() -> bool: return _boss().act != DrillBoss.Act.HELD, 4.0)
+	_expect("풀려난 보스는 달아난다", _boss().act == DrillBoss.Act.FLEE)
+	await _until(func() -> bool: return d._goal.monitoring, 4.0)
+	await _until(func() -> bool:
+		_leave(_p(), d)
+		_ease_hands()
+		return DrillRun.want != "", 8.0)
+	_expect("출구에 닿으면 방이 끝난다", DrillRun.want in ["next", "end"], DrillRun.want)
+	# 놓치면 보스가 안쪽까지 들어온다. 문 밖으로 달아나면 되돌아 나오는 길에 다시 찍을 수 있다
+	d = await _open_dock(Vector2(3110.0, 600.0))
+	await _until(func() -> bool: return _boss().act == DrillBoss.Act.STUCK, 8.0)
+	_expect("쏘지 않으면 보스가 문을 지나 들어와 내려친다", _boss().global_position.x > DrillDock.GATE + DrillDock.CLEAR, "%d" % int(_boss().global_position.x - DrillDock.GATE))
+	_put(Vector2(2760.0, 600.0))
+	woke = await _until(func() -> bool: return d.gate._keys[0].live, 4.0)
+	_expect("반대쪽으로 달아나면 그쪽 스위치가 살아난다", woke)
+	# 총으로만, 그리고 쓰러지면
+	d = await _open_dock(Vector2(2100.0, 600.0))
+	while not d.done and _boss().hp > 0:
+		_boss().take_damage(2)
+	_expect("총으로만도 고리가 떨어지고 출구가 열린다", _boss().broken() == 2 and await _until(func() -> bool: return d._goal.monitoring, 4.0))
+	d = await _open_dock(Vector2(2100.0, 600.0))
+	_p().invuln = 0.0
+	GameState.player_hp = 1
+	await _until(func() -> bool: return DrillRun.want == "again", 14.0)
+	await _boot()
+	_expect("쓰러지면 이 방을 다시 연다", DrillRun.at == 1 and GameState.player_hp == DrillRun.HEARTS and _boss().hp == DrillRun.TOUGH - DrillRun.CELL)
+
 # ─── 장면 ───
 
 func _scene() -> void:
 	match int(OS.get_environment("DRILL_ROOM")):
 		0:
 			await _scene_subway()
+		_:
+			await _scene_room(int(OS.get_environment("DRILL_ROOM")))
 	print("[DRILL] DONE")
 	get_tree().quit(0)
+
+# 답을 아는 손이 방 하나를 끝까지 한다.
+func _scene_room(room: int) -> void:
+	await _boot(room)
+	while DrillRun.want == "" and _t < 60.0:
+		_think(true)
+		_ease_hands()
+		await _tick()
+	_note("끝")
 
 # 신호가 붉어지면 대피 칸으로 달려가 숨고, 열차가 보스를 들이받는 것을 본 다음 출구로 간다.
 func _scene_subway() -> void:

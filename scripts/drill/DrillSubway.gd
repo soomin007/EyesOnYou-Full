@@ -28,12 +28,7 @@ func furnish() -> void:
 			niches.append(float(nx))
 	train.setup({"telegraph": 2.2, "dmg": 1, "lights": [3500.0, 4300.0]}, host.GROUND_Y, host.STAGE_LENGTH, niches, float(host._map_data.get("niche_half", 90.0)))
 	# 왼쪽 끝은 켜져 있는 빛 차단막이 막는다. 열차는 빛을 그냥 지나간다.
-	var at := Vector2(span.x + 4.0, host.GROUND_Y - 330.0)
-	DeviceArt.gate_emitters(host, at, 330.0, -2)
-	var field: Node2D = DeviceArt.gate_field(host, 330.0)
-	field.position = at
-	field.z_index = -2
-	field.modulate = DeviceArt.DANGER
+	barrier(330.0)
 	_cone = Fx.canvas(host, _draw_gaze, 3)
 
 func enter_boss(again: bool) -> void:
@@ -140,7 +135,7 @@ func run(delta: float) -> void:
 	if _hole > 0.0:
 		FxLight.hold(Vector2(DROP.x, CEILING + 30.0), Color(0.62, 0.74, 0.92), 3.0 * _hole, 520.0, 60.0)
 	if _gaze > 0.0:
-		var lens: Color = SentinelRig.LENS[boss.phase - 1]
+		var lens: Color = DrillRig.lens(boss.phase)
 		FxLight.hold(_seen(), lens, 2.0 * _gaze, 250.0, 46.0)
 	if _gaze > 0.0 or _hole > 0.0 or _cone.visible:
 		_cone.visible = _gaze > 0.0 or _hole > 0.0
@@ -156,7 +151,7 @@ func _draw_gaze(ci: Node2D) -> void:
 		Fx.haze(ci, Vector2(DROP.x, CEILING - 20.0), Vector2(DROP.x, DROP.y), 90.0, Color(0.70, 0.82, 1.0, 0.34 * _hole), Color(0.70, 0.82, 1.0, 0.0), 40.0)
 	if _gaze <= 0.0:
 		return
-	var lens: Color = SentinelRig.LENS[boss.phase - 1]
+	var lens: Color = DrillRig.lens(boss.phase)
 	var eye: Vector2 = boss.shown_at()
 	var to: Vector2 = _seen()
 	var far: Vector2 = eye + eye.direction_to(to) * (eye.distance_to(to) + 70.0)

@@ -62,6 +62,14 @@ func on_free() -> void:
 	else:
 		boss._come_again()
 
+# 보스가 요원에게 가려면 먼저 거쳐야 하는 자리와 그때의 빠르기(x, y, 빠르기). 곧장 갈 수 있으면 INF 다.
+func via(_p: Player) -> Vector3:
+	return Vector3.INF
+
+# 보스가 요원의 옆에서 기다릴 수 있는 너비(왼쪽 끝, 오른쪽 끝)
+func reach(_p: Player) -> Vector2:
+	return Vector2(span.x + 90.0, span.y - 80.0)
+
 # 지금은 보스가 몸을 낮추지 않는가. 이미 시작한 내려치기는 멈추지 않는다.
 func high() -> bool:
 	return false
@@ -138,6 +146,15 @@ func _wall(x: float) -> void:
 	body.add_child(col)
 	body.position = Vector2(x, host.GROUND_Y - 1200.0)
 	host.add_child(body)
+
+# 싸움터의 왼쪽 끝을 막는 빛 차단막. 훈련장의 것이라 요원만 막는다.
+func barrier(tall: float) -> void:
+	var at := Vector2(span.x + 4.0, host.GROUND_Y - tall)
+	DeviceArt.gate_emitters(host, at, tall, -2)
+	var field: Node2D = DeviceArt.gate_field(host, tall)
+	field.position = at
+	field.z_index = -2
+	field.modulate = DeviceArt.DANGER
 
 # 체력과 VEIL 의 얼굴만 남긴다. 경험치와 점수와 스테이지 번호는 이 판에 없다.
 func _trim_hud() -> void:
@@ -276,7 +293,9 @@ func hush_music(db: float, secs: float) -> void:
 
 # 화면에 보이는 가장 위(월드 y). 천장으로 드나드는 보스가 쓴다.
 func sky() -> float:
-	return host.camera.global_position.y - 420.0 if is_instance_valid(host.camera) and host.camera.is_inside_tree() else host.GROUND_Y - 640.0
+	if not is_instance_valid(host.camera) or not host.camera.is_inside_tree():
+		return host.GROUND_Y - 640.0
+	return host.camera.get_screen_center_position().y - host.get_viewport().get_visible_rect().size.y * 0.5 / host.camera.zoom.y
 
 func clock() -> float:
 	return _t
