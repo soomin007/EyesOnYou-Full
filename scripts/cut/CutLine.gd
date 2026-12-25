@@ -25,6 +25,7 @@ const WARN_X: float = 300.0
 const BEAMS: Array[float] = [3500.0, 5350.0, 6450.0, 8900.0, 9700.0, 10350.0]
 const TRACK: Array[float] = [3000.0, 3070.0, 5080.0, 6250.0, 6320.0, 9480.0, 9560.0, 10560.0, 10640.0, 10720.0, 10790.0]      # 선로에 선 경비. 열차가 쓸고 간다
 const HIGH: float = 150.0                # 높은 정비 다리의 윗면
+const HATCH: Array[float] = [7110.0, 7250.0, 7795.0]      # 옛 역의 천장에 열려 있는 정비 구멍. 방의 그림에 뚜껑이 처져 있다(tools/bake/rooms/cut_0.gd)
 const LEAD: float = 250.0                # 달리는 동안 카메라가 앞을 더 보여 주는 거리
 const STOP_IN: float = DOOR + 40.0       # 셔터를 뚫고 서는 자리. 앞얼굴이 하역 승강장에서 30 못 미친다
 const DOCK: float = DOOR + 500.0         # 하역 승강장의 왼쪽 끝. 바닥까지 꽉 찬 단이다(MapsTrial._cut_line)
@@ -41,6 +42,7 @@ const BREAK: float = 1400.0              # 열차의 앞이 셔터에서 이만�
 const HOVER: float = 4.4                 # 옛 VEIL 의 빛이 요원의 머리 위로 다가와 말하고 물러나기까지
 const HEARD: float = 2.0                 # 남은 시간이 이만큼이면 그 말을 다 읽었을 때다. 요원이 문으로 나가는 중이면 여기까지 기다린다
 const FACE_X: float = 330.0              # 화면의 오른쪽 끝에서 여기까지는 VEIL 의 얼굴이 가리므로 그 빛을 두지 않는다
+const CHASE: float = 170.0               # 달아나는 보랏빛이 화면 가운데보다 이만큼 앞서 간다. 오른쪽 위에 있는 VEIL 의 얼굴과 겹치지 않는다
 
 enum { LOOK, CALLED, RODE, HELD, FREE, SMASHED, IN, KEPT, LEFT }
 
@@ -312,31 +314,31 @@ func _grab() -> void:
 	quake(5.0, 0.5)
 	say("grab", "저쪽이 열차를 붙잡았습니다. 앞 신호기의 접속함을 끊으십시오.", 3.6, true)
 
-# 열차가 서면 다리 위의 경비가 둘씩 내려온다. 뒤의 무리에는 방패가 섞여 접속함으로 가는 총알을 막는다.
+# 열차가 서면 천장의 정비 구멍에서 경비가 둘씩 줄을 타고 내려온다. 뒤의 무리에는 방패가 섞여 접속함으로 가는 총알을 막는다.
 func _send_waves(delta: float) -> void:
 	if absf(train.v) > 40.0:
 		return
 	_wave_t += delta
-	var front: float = train.front()
-	if _waves == 0 and _wave_t > 0.15:
+	if _waves == 0:
 		_waves = 1
-		_fall_in("patrol", front - 90.0)
-		_fall_in("patrol", front - 620.0)
+		_fall_in("patrol", HATCH[2])
+		_fall_in("patrol", HATCH[1])
 	elif _waves == 1 and (_wave_t > 5.5 or (_wave_t > 1.2 and _aboard_foes() == 0)):
 		_waves = 2
-		_fall_in("shield", front - 60.0)
-		_fall_in("patrol", front - 760.0)
+		_fall_in("shield", HATCH[2])
+		_fall_in("patrol", HATCH[0])
 	elif _waves == 2 and _wave_t > 14.0 and _aboard_foes() == 0:
 		_waves = 1
 		_wave_t = 4.0
 
-# 천장의 정비 구멍에서 열차의 지붕으로 뛰어내린다.
+# 천장의 정비 구멍에서 줄을 타고 열차의 지붕으로 내려온다. 발이 화면의 윗변보다 위에서 시작하므로 나타나는 순간이 보이지 않는다.
 func _fall_in(kind: String, x: float) -> void:
-	var e: Enemy = put(kind, Vector2(x, CEILING + 40.0))
-	e._settled = true                            # 바닥에 붙이지 않는다. 떨어지는 모습을 보인다
+	var e: Enemy = put(kind, Vector2(x, CEILING - 36.0))
+	e._settled = true                            # 바닥에 붙이지 않는다. 내려오는 모습을 보인다
 	e.home = Vector2(x, train.roof())
 	e.origin_x = x
 	e.dir = e.dir_to(agent())
+	CutWire.of(host, e)
 	Fx.smoke_pop(host, Vector2(x, CEILING + 6.0), 0.8, Color(0.36, 0.35, 0.36))
 	SfxPlayer.play_at("hatch_open", Vector2(x, 100.0), -4.0, 1.2)
 
@@ -544,7 +546,8 @@ func _run_away(delta: float) -> void:
 		return
 	if is_inf(_runner):
 		return
-	var ahead: float = agent().global_position.x + _lead + 430.0
+	var v: Vector2 = view_x()
+	var ahead: float = (v.x + v.y) * 0.5 + CHASE
 	if part <= CALLED:
 		_runner = minf(_runner + 1500.0 * delta, CALL.x + 900.0)
 	else:
