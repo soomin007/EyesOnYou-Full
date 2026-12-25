@@ -14,8 +14,10 @@ extends RefCounted
 #   몸이 지나는 자리에 선 가는 기둥과 매단 줄은 요원의 등 뒤로 물린다. 부딪히지 않는 것이 요원의 줄에 서 있으면 몸이 그것을 뚫고 지나가는 것으로 보인다
 #   발판을 받치는 덩어리는 앞면이 TUCK 에 오게 물린다. 요원은 그 앞의 바닥을 지나고, 뛰어오를 때는 앞으로 나온 상판만 뚫고 지나간다
 #
+# 물리는 것은 제 몸이 통째로 물러날 때뿐이다. 물리지 않는 것의 앞면에 붙은 쇠붙이와 테두리와 손잡이는 그대로 둔다. 그것만 물리면 몸속에 묻혀 사라진다.
+# 장치(Devices.place 가 지은 것)도 물리지 않는다.
 # 앞 끝이 이미 OWN 넘게 나와 있는 바닥과 발판(열차가 다니는 선로처럼 요원의 줄 앞까지 지은 것)은 방을 지은 사람이 정한 것으로 보고 건드리지 않는다.
-# 바닥과 발판이 모두 그런 방은 통째로 그대로 둔다. 장치(Devices.place 가 지은 것)도 물리지 않는다.
+# 바닥과 발판이 모두 그런 방은 통째로 그대로 둔다.
 # 게임이 흔드는 매단 발판(rig 의 moves 에 half 를 적은 것)은 그 그림의 앞 끝을 낸다.
 # 배치 자료에 없는 방(튜토리얼)은 방 파일에 walks() 를 두어 딛는 자리를 배치 자료의 꼴로 알려 준다.
 # 앞 끝을 옮기면 안 되는 발판이 있으면 방 파일에 fixed() 를 두고 그 발판의 가운데 자리(배치 자료의 pos)를 적는다.
@@ -31,6 +33,7 @@ const BACK: float = -9.0        # 몸이 지나는 자리에 선 것이 물러�
 const TUCK: float = -16.0       # 발판을 받치는 덩어리의 앞면이 물러나는 자리
 const TUCKED: float = -60.0     # 앞면이 여기보다 뒤에 있는 것은 덩어리와 함께 물리지 않는다
 const KNOB: float = 5.0         # 덩어리의 앞면에 달린 것이 나와 있을 수 있는 데
+const HELD: float = 0.5         # 뒤에 있는 것과 이만큼 넘게 겹치면 그 앞면에 붙은 것으로 본다
 const PLANKS: Array[int] = [Kit.M.BOARD, Kit.M.WOOD, Kit.M.RUST]      # 널과, 널의 끝을 감싼 쇠
 const HOLLOW: Array[int] = [Kit.S.GRATE, Kit.S.LADDER, Kit.S.RAILING, Kit.S.TRUSS, Kit.S.CABLE, Kit.S.CHAIN, Kit.S.BOLTS, Kit.S.MESHWIRE, Kit.S.COIL, Kit.S.BARBED, Kit.S.NET]
 
@@ -45,6 +48,9 @@ var _flights: Array = []        # [x0, x1, 위 끝, 아래 끝]
 var _riding: Dictionary = {}    # 움직이는 그림의 이름 → 그것이 그리는 발판 [x0, x1, 윗면]
 var _low: bool = false          # 바닥의 앞 끝을 내는가
 var _was: Array = []            # 덩어리마다 옮기기 전의 [뒤 끝, 앞 끝, 어떻게 옮겼는가]
+var _step: Dictionary = {}      # 요원의 등 뒤로 물릴 도형의 번호 → 물러나는 길이
+var _sheets: Dictionary = {}    # 카메라가 멈춘 방에서 한 장에 모은 것(card)의 이름 → 그 장을 앞으로 옮길 길이
+var _under: Dictionary = {}     # 벽에 칠한 것의 번호 → [그것이 묻은 도형의 번호, 옮기기 전의 앞면]
 
 func run(k: RefCounted, room: RefCounted, map: Dictionary) -> void:
 	kit = k
@@ -56,13 +62,17 @@ func run(k: RefCounted, room: RefCounted, map: Dictionary) -> void:
 	if not _low and _decks.is_empty() and all > 0 and _riding.is_empty():
 		_was.resize(kit.masses.size())
 		return
+	_paint()
 	_tuck()
+	_line_up()
 	for m in kit.masses:
 		_mass(m)
-	for e in kit._p:
-		_prim(e)
-	for m in kit._k:
-		_mark(m)
+	for i in kit._p.size():
+		_prim(i)
+	if float(kit.view[1]) - float(kit.view[0]) < 1.0:
+		_gather()
+	for i in kit._k.size():
+		_mark(i)
 
 # 게임이 바닥에 가려진 빛을 셀 때 쓰는 바닥판의 앞 끝(rig 의 slab)도 함께 옮긴다. 차오른 물을 가리는 발판(flood 의 stand)도 그렇다.
 func rig(r: Dictionary) -> Dictionary:
@@ -212,6 +222,8 @@ func _way(lo: Vector3, hi: Vector3, who: String = "") -> String:
 		return "all" if lo.z >= DEEP else "front"
 	if hi.z >= NEAR and (lo.y >= top.x - 4.0 or _topping(lo, hi)):
 		return "all" if lo.z >= SKIN else "front"
+	if hi.z > 0.5 and lo.z < DEEP and hi.x - lo.x < 12.0 and _topping(lo, hi):      # 상판의 끝을 막은 옆판은 앞판의 바로 뒤에서 끝난다
+		return "front"
 	return ""
 
 func _mass(m: Dictionary) -> void:
@@ -226,7 +238,8 @@ func _mass(m: Dictionary) -> void:
 	m["lo"] = lo
 	m["hi"] = hi
 
-func _prim(e: Dictionary) -> void:
+func _prim(i: int) -> void:
+	var e: Dictionary = kit._p[i]
 	var who: String = str(e["sprite"])
 	if who != "" and not _riding.has(who):
 		return
@@ -259,15 +272,71 @@ func _prim(e: Dictionary) -> void:
 				elif b.end.z > 4.0:
 					notes.append("기울어 있어 앞 끝을 내지 못한 도형: %s ~ %s" % [str(b.position), str(b.end)])
 			_:
-				if who == "" and _stands(b.position, b.end, own, _slim(e)):
-					by = BACK + (b.end.z - 2.0) * 0.6 - b.end.z      # 앞뒤 차례를 지키면서 물린다
-					at.z += by
+				by = float(_step.get(i, 0.0))
+				at.z += by
 	e["at"] = at
 	e["h"] = h
 	if own >= 0 and is_equal_approx(was, float(_was[own][1])):      # 덩어리의 앞면에 담기던 것은 덩어리를 따라간다
 		e["z"] = float((kit.masses[own]["hi"] as Vector3).z)
 	elif not is_nan(was):
 		e["z"] = was + by
+		var sheet: String = "%s|%s|%.2f" % [e["zone"], who, was]
+		e["sheet"] = [sheet, was]
+		_sheets[sheet] = maxf(float(_sheets.get(sheet, 0.0)), by)
+
+# 카메라가 멈춘 방에서는 물건을 한 장에 통째로 담고, 그림의 깊이는 차례를 정하는 데만 쓴다. 그 가운데 앞 끝을 낸 것만 앞장으로 갈라져 나오면
+# 제 앞에 서 있던 난간을 덮으므로, 한 장에 담겨 있던 것은 옮긴 뒤에도 한 장에 담는다. 카메라가 다니는 방에서는 그림의 깊이가 시차를 정하므로 갈라 둔다.
+func _gather() -> void:
+	for e in kit._p:
+		if e.has("sheet"):
+			var s: Array = e["sheet"]
+			e["z"] = float(s[1]) + float(_sheets[s[0]])
+
+# 요원의 등 뒤로 물릴 것을 고른다. 물리지 않는 것의 앞면에 붙어 있던 것은 뺀다. 그것이 빠지면 그 위에 붙은 것도 빠지므로 더 빠질 것이 없을 때까지 되풀이한다.
+func _line_up() -> void:
+	var placed: Array = kit.get_meta("placed", [[0, 0, 0, 0], [0, 0, 0, 0]])
+	for i in kit._p.size():
+		var e: Dictionary = kit._p[i]
+		if str(e["sprite"]) != "" or (i >= int(placed[0][0]) and i < int(placed[1][0])):
+			continue
+		var b: AABB = kit._bounds(e)
+		if _way(b.position, b.end) == "" and _stands(b.position, b.end, int(e["own"]), _slim(e)):
+			_step[i] = BACK + (b.end.z - 2.0) * 0.6 - b.end.z      # 앞뒤 차례를 지키면서 물린다
+	while true:
+		var stuck: Array[int] = _stuck(_step)
+		if stuck.is_empty():
+			return
+		for i in stuck:
+			_step.erase(i)
+
+# 물리면 묻히는 것을 찾는다. by 는 {도형의 번호: 물러나는 길이} 이고, 여기에 없는 도형은 제자리에 남는 것으로 본다.
+func _stuck(by: Dictionary) -> Array[int]:
+	var got: Array[int] = []
+	var rest: Array = []
+	for j in kit._p.size():
+		var e: Dictionary = kit._p[j]
+		if not by.has(j) and str(e["sprite"]) == "" and bool(e["shown"]) and int(e["fold"]) != Kit.UNSEEN:
+			rest.append([kit._bounds(e), _fill(e)])
+	for i in by:
+		var b: AABB = kit._bounds(kit._p[i])
+		var to: float = b.end.z + float(by[i])
+		var need: float = b.size.x * b.size.y * (HELD if b.size.y > b.size.x else HELD * 0.6)      # 선 기둥에는 뒤로 뻗은 버팀대가 겹친다
+		for o in rest:
+			var r: AABB = o[0]
+			if r.end.z < b.end.z - 0.01 and r.end.z > to - 0.05 and r.position.z < b.end.z:
+				var w: float = minf(r.end.x, b.end.x) - maxf(r.position.x, b.position.x)
+				var h: float = minf(r.end.y, b.end.y) - maxf(r.position.y, b.position.y)
+				if w > 0.0 and h > 0.0 and w * h * float(o[1]) > need:
+					got.append(i)
+					break
+	return got
+
+# 앞에서 본 몸이 두르는 네모를 채우는 몫. 기울여 놓은 막대는 네모가 제 몸보다 훨씬 크다
+func _fill(e: Dictionary) -> float:
+	var basis := Basis(e["q"] as Quaternion)
+	var h: Vector3 = e["h"]
+	var box: Vector3 = kit._bounds(e).size
+	return minf(1.0, 4.0 * (absf(basis.x.z) * h.y * h.z + absf(basis.y.z) * h.x * h.z + absf(basis.z.z) * h.x * h.y) / (box.x * box.y))
 
 # 도형의 세 축 가운데 앞뒤로 누운 것. 비스듬하면 -1 이다
 func _deep(e: Dictionary) -> int:
@@ -312,21 +381,36 @@ func _tuck() -> void:
 			var m: Dictionary = kit.masses[i]
 			if (i < int(placed[0][1]) or i >= int(placed[1][1])) and str(m["sprite"]) == "" and _within(room_, m["lo"], m["hi"]):
 				moved.append(i)
+		var kept: Dictionary = {}      # 물리지 않는 것의 앞면에 붙어 있어 제자리에 두는 도형
 		var picked: Array[int] = []
-		var face: float = -INF
-		for i in kit._p.size():
-			var e: Dictionary = kit._p[i]
-			if (i >= int(placed[0][0]) and i < int(placed[1][0])) or str(e["sprite"]) != "":
-				continue
-			var b: AABB = kit._bounds(e)
-			if not (moved.has(int(e["own"])) if int(e["own"]) >= 0 else _within(room_, b.position, b.end)):
-				continue
-			picked.append(i)
-			if b.size.x >= 14.0 and b.size.y >= 14.0 and not HOLLOW.has(int(e["s"])) and _deep(e) >= 0:
-				face = maxf(face, b.end.z)
-		if face <= TUCK + 0.5:
+		var by: float = 0.0
+		while true:
+			picked.clear()
+			var face: float = -INF
+			for i in kit._p.size():
+				var e: Dictionary = kit._p[i]
+				if (i >= int(placed[0][0]) and i < int(placed[1][0])) or str(e["sprite"]) != "" or kept.has(i):
+					continue
+				var b: AABB = kit._bounds(e)
+				if not (moved.has(int(e["own"])) if int(e["own"]) >= 0 else _within(room_, b.position, b.end)):
+					continue
+				picked.append(i)
+				if b.size.x >= 14.0 and b.size.y >= 14.0 and not HOLLOW.has(int(e["s"])) and _deep(e) >= 0:
+					face = maxf(face, b.end.z)
+			by = TUCK - face if face > TUCK + 0.5 else 0.0
+			var steps: Dictionary = {}
+			for i in picked:
+				steps[i] = by
+			var stuck: Array[int] = []
+			if by < 0.0:
+				stuck = _stuck(steps)
+			if stuck.is_empty():
+				break
+			for i in stuck:
+				kept[i] = true
+				moved.erase(int(kit._p[i]["own"]))
+		if by == 0.0:
 			continue
-		var by: float = TUCK - face
 		for i in moved:
 			kit.masses[i]["lo"] = (kit.masses[i]["lo"] as Vector3) + Vector3(0.0, 0.0, by)
 			kit.masses[i]["hi"] = (kit.masses[i]["hi"] as Vector3) + Vector3(0.0, 0.0, by)
@@ -335,21 +419,53 @@ func _tuck() -> void:
 			e["at"] = (e["at"] as Vector3) + Vector3(0.0, 0.0, by)
 			if not is_nan(float(e["z"])):
 				e["z"] = float(e["z"]) + by
-		for i in kit._k.size():
-			var m: Dictionary = kit._k[i]
-			if (i < int(placed[0][2]) or i >= int(placed[1][2])) and str(m["sprite"]) == "" and _within(room_, m["at"], m["at"]):
-				m["at"] = (m["at"] as Vector3) + Vector3(0.0, 0.0, by)
 		for i in kit._l.size():
-			if (i < int(placed[0][3]) or i >= int(placed[1][3])) and _within(room_, kit._l[i][0], kit._l[i][0]):
+			if (i < int(placed[0][3]) or i >= int(placed[1][3])) and _within(room_, kit._l[i][0], kit._l[i][0]) and picked.has(_lamp(kit._l[i][0], picked, by)):
 				kit._l[i][0] = (kit._l[i][0] as Vector3) + Vector3(0.0, 0.0, by)
 		notes.append("발판(x %.0f~%.0f, y %.0f) 밑의 덩어리를 %.1f 물렸다" % [float(d[0]), float(d[1]), float(d[2]), -by])
+
+# 그 빛이 달린 등을 이루는 도형. 빛에 가장 가까운 것이다. picked 는 이미 by 만큼 물렸으므로 물리기 전의 자리에서 잰다
+func _lamp(at: Vector3, picked: Array[int], by: float) -> int:
+	var got: int = -1
+	var near: float = INF
+	for i in kit._p.size():
+		var e: Dictionary = kit._p[i]
+		if str(e["sprite"]) != "" or not bool(e["shown"]):
+			continue
+		var b: AABB = kit._bounds(e)
+		if picked.has(i):
+			b.position.z -= by
+		var off: float = (at - at.clamp(b.position, b.end)).length()
+		if off < near:
+			near = off
+			got = i
+	return got
 
 # 앞면이 그 자리 속에 있고 좌우와 위아래도 벗어나지 않는가. 뒤로는 벗어나도 된다.
 # 상판보다 아래에 있으면 덩어리에 달린 문짝이나 손잡이까지(KNOB) 함께 고른다. 상판의 높이에서는 앞 끝을 내야 할 것과 헷갈리므로 NEAR 에서 자른다
 func _within(r: AABB, lo: Vector3, hi: Vector3) -> bool:
 	return lo.x >= r.position.x and hi.x <= r.end.x and lo.y >= r.position.y and hi.y <= r.end.y and hi.z >= r.position.z and hi.z < (KNOB if lo.y > r.position.y + 9.0 else NEAR)
 
-func _mark(m: Dictionary) -> void:
+# 벽에 칠한 얼룩과 글자가 어느 도형의 앞면에 묻어 있는지 옮기기 전에 적어 둔다. 칠의 가운데를 품은 것 가운데 앞면이 가장 가까운 것이다.
+func _paint() -> void:
+	for n in kit._k.size():
+		var m: Dictionary = kit._k[n]
+		if int(m["plane"]) != Kit.F.WALL:
+			continue
+		var at: Vector3 = m["at"]
+		var near: float = 8.0
+		for i in kit._p.size():
+			var e: Dictionary = kit._p[i]
+			if str(e["zone"]) != str(m["zone"]) or str(e["sprite"]) != str(m["sprite"]) or not bool(e["shown"]):
+				continue
+			var b: AABB = kit._bounds(e)
+			var off: float = absf(b.end.z - at.z)
+			if off < near and at.x > b.position.x and at.x < b.end.x and at.y > b.position.y and at.y < b.end.y:
+				near = off
+				_under[n] = [i, b.end.z]
+
+func _mark(n: int) -> void:
+	var m: Dictionary = kit._k[n]
 	var who: String = str(m["sprite"])
 	if who != "" and not _riding.has(who):
 		return
@@ -361,6 +477,9 @@ func _mark(m: Dictionary) -> void:
 			m["half"] = h + Vector2(0.0, out * 0.5)
 		return
 	if int(m["plane"]) != Kit.F.WALL:
+		return
+	if _under.has(n):                       # 제 면을 따라간다
+		m["at"] = at + Vector3(0.0, 0.0, kit._bounds(kit._p[int(_under[n][0])]).end.z - float(_under[n][1]))
 		return
 	if _way(Vector3(at.x - h.x, at.y, at.z - 1.0), Vector3(at.x + h.x, at.y + 1.0, at.z), who) != "":
 		at.z += out
