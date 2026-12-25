@@ -259,7 +259,7 @@ func _clean(stage: Node) -> void:
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	GameState.restrict_combat_input = false
-	if rid == LINE:
+	if MapData.dress.is_valid():      # 끊고 잇기 시험판을 열었다
 		CutRun.close()
 	await get_tree().process_frame
 	await get_tree().process_frame
