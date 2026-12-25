@@ -436,7 +436,7 @@ def boom(i: int, size: float = 1.0, sharp: float = 1.0, seed: int = 1270) -> np.
 
 
 def burst(i: int) -> np.ndarray:
-    """폭발병이 터지는 소리. 폭탄보다 앞머리가 날카롭고 길며, 몸에 두른 쇳조각이 흩어진다."""
+    """자폭병이 터지는 소리. 폭탄보다 앞머리가 날카롭고 길며, 몸에 두른 쇳조각이 흩어진다."""
     m = Made(1285 + i)
     x = boom(i, 1.25, 1.45, 1280)
     n = len(x)

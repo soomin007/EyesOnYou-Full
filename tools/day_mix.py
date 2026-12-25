@@ -19,6 +19,8 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import numpy as np
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hidden_desktop import ROOT, isolated_env, run_headless, run_hidden  # noqa: E402
 from map_shots import WINDOW_ARGS  # noqa: E402
@@ -75,7 +77,14 @@ def same(a: argparse.Namespace) -> int:
         now = pcm(movie)
     was = subprocess.run(["ffmpeg", "-v", "error", "-i", a.base, "-f", "s16le", "-"], capture_output=True, check=True).stdout
     ok = now == was and not trouble(log)
-    print("[day_mix] %s, 표본 %d개, %s" % ("기준과 똑같다" if ok else "기준과 다르다", len(now) // 4, hashlib.sha1(now).hexdigest()[:12]))
+    how = "기준과 똑같다"
+    if len(now) != len(was):
+        how = "기준과 길이가 다르다(기준 %d개)" % (len(was) // 4)
+    elif now != was:
+        off = np.flatnonzero((np.frombuffer(now, "<i2") != np.frombuffer(was, "<i2")).reshape(-1, 2).any(1))
+        how = "기준과 다르다(표본 %d개, %.2f초부터)" % (len(off), off[0] / 48000)
+    print("[day_mix] %s, 표본 %d개, %s" % (how, len(now) // 4, hashlib.sha1(now).hexdigest()[:12]))
+    print("\n".join(trouble(log)[:6]), end="")
     return 0 if ok else 1
 
 

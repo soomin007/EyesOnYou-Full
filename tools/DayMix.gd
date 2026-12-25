@@ -6,8 +6,9 @@ extends Node
 
 func _ready() -> void:
 	SfxPlayer._dice.seed = 20261225      # 몸이 쓰러지는 소리처럼 제 주사위로 고르는 것도 판마다 같게 한다
-	if SfxPlayer.swap.is_valid():
-		SfxPlayer.swap.get_object()._dice.seed = 20261225
+	var swap: Variant = SfxPlayer.get("swap")      # 갈아 끼우는 자리가 없던 때의 코드로도 녹음할 수 있게 이름으로 묻는다
+	if swap is Callable and (swap as Callable).is_valid():
+		(swap as Callable).get_object()._dice.seed = 20261225
 	SfxPlayer.sfx_played.connect(func(id: String) -> void: print("[낸 소리] %d %s" % [Engine.get_process_frames(), id]))
 	get_tree().node_added.connect(_on_node_added)
 	add_child((load("res://tools/fun_probe.tscn") as PackedScene).instantiate())
@@ -15,3 +16,5 @@ func _ready() -> void:
 func _on_node_added(n: Node) -> void:
 	if n is Player:
 		print("[시작] %d" % Engine.get_process_frames())
+	if n is NightSound:                      # 어두운 방의 소리는 판마다 제 주사위를 새로 섞으므로, 서고 난 바로 뒤에 다시 맞춘다
+		n.ready.connect(func() -> void: n._dice.seed = 20261225, CONNECT_ONE_SHOT)
