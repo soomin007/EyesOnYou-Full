@@ -98,7 +98,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if not _heard and t >= PULL.x + PULL.y - CLACK:
 		_heard = true
-		SfxPlayer.play("line_retake")        # 지하철 시험판에서 열차를 도로 빼앗길 때와 같은 소리다
+		SfxPlayer.play("line_retake", 0.0, 1.0, "boss_plug")        # 지하철 시험판에서 열차를 도로 빼앗길 때와 같은 소리다
 	if not plugged and t >= PULL.x + PULL.y:
 		_plug()
 	if t > 1.5:
@@ -154,6 +154,7 @@ func _on_cut() -> void:
 		return
 	create_tween().tween_method(stage.host.hud.fade, 0.0, 1.0, 0.6)
 	stage.light_up(2.6)
+	SfxPlayer.play("veil_take", -4.0, 1.0, "lights_back")      # 방의 불은 VEIL 이 되찾아 켠다. 장치를 이어받을 때와 같은 소리다
 	stage.say("back", "요원, 다시 보입니다. 보고를 이어 가겠습니다.", 3.2, true)
 	if not await stage.rest(5.2):
 		return
