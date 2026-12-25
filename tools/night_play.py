@@ -219,6 +219,21 @@ ROOMS: dict[str, dict] = {
         "falls": (0.0, 1.5),
         "lost": (1.5, 4.0),
     },
+    # 앞서가는 탐조등의 빛을 따라간다. 빛의 규칙은 tools/RuleSmoke.gd 의 dark_rail 이 본다
+    "escape_conceal": {
+        "ways": {
+            # 되돌아오는 빛은 대시로 뚫고, 등 뒤에서 오는 수색대는 칸에 숨어 앞으로 보낸 뒤 뒤에서 쓰러뜨린다
+            "dash": """with dash,double_jump; wait 0.3; go 1500; chase 0 6; go 1850; dash; go 2100; chase 1 6; chase 2 6; go 2680; hold move_right; until not beam 1 118 3; dash; tap attack; free move_right; chase 3 2;
+                go 3240; hold move_down; until past 6 3270 6; until past 7 3270 3; until past 8 3270 3; free move_down; chase 8 3; dash; chase 7 3; chase 6 3; chase 4 3; chase 5 3; go 3880; wait 1""",
+            # 대시와 이중 점프가 없는 요원. 빛이 되돌아오면 언제나 칸에 숨는다
+            "hide": """wait 0.3; go 1500; chase 0 6; go 1770; hold move_down; until beam 0 -150 4; free move_down; go 2100; chase 1 6; chase 2 6; go 2820; hold move_down; until beam 1 -105 4; free move_down; chase 3 3;
+                go 3240; hold move_down; until past 6 3270 6; until past 7 3270 3; until past 8 3270 3; free move_down; chase 8 3; chase 7 3; chase 6 3; chase 4 3; hold attack; until dead 5 3; free attack; go 3880; wait 1""",
+            # 멈추지 않고 달린다. 마지막에도 숨지 않고 VEIL 의 소리에 비친 길로 곧장 나간다
+            "run": """with dash,double_jump; go 1500; chase 0 6; go 1850; dash; go 2100; chase 1 6; chase 2 6; go 2680; hold move_right; until not beam 1 118 3; dash; tap attack; free move_right; chase 3 2; go 3880; wait 1""",
+        },
+        "falls": (0.0, 1.5),
+        "lost": (1.0, 4.0),
+    },
 }
 WAYS |= {f"{room}_{k}": v for room, r in ROOMS.items() for k, v in r["ways"].items()}
 

@@ -392,7 +392,8 @@ func _look(delta: float) -> void:
 			blind = true   # 불이 꺼진 직후. VEIL 이 훑고 지나갈 때 처음 본 것처럼 다시 긋는다
 			_met.erase(id)
 		if blind:
-			_lose(rig)
+			if not en.has_meta("heard"):       # 눈을 잃은 VEIL 이 소리로 잠깐 짚은 몸은 NightRail 이 긋는다
+				_lose(rig)
 			continue
 		var danger: bool = en.has_method("veil_is_telegraphing") and en.veil_is_telegraphing()
 		var hot: float = move_toward(float(_hot.get(id, 0.0)), 1.0 if danger else 0.0, delta * (12.0 if danger else 4.0))

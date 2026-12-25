@@ -215,7 +215,7 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		"min_stage": 14, "max_stage": 14, "available_stages": [14],
 		"disposal": "conceal",
-		"tags": ["은폐", "우회"],
+		"tags": ["은폐", "우회", "어두운_환경"],   # 막 5 의 어두운 방이다(docs/design/dark_rooms.md)
 		"veil_comment": "조용히 나가야 합니다. 드라이브가 없어진 것을 들키면 숨기는 의미가 없습니다.",
 		"veil_comment_warm": "조용히 나가야 해요. 들키면 숨긴 보람이 없잖아요.",
 		# EN: "Nobody knows yet. Keep it quiet."

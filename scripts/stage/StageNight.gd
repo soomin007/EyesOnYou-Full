@@ -10,6 +10,7 @@ extends StageModule
 #                 "screen": 등이 아니라 벽을 덮은 화면이다. "top" 과 "aim" 은 NightScreen 에 적혀 있다}],
 #     "guards": [{"act", "pos", "face", "post", "range",
 #                 "lantern": 손전등을 늘 켜고 다닌다, "unseen": VEIL 이 못 본다, "forged": 남이 그려 넣은 거짓 윤곽,
+#                 "late": 처음에는 없다가 등 뒤에서 들어온다(NightRail),
 #                 "of": 그 거짓이 누구의 윤곽인가. 주인들의 순서를 적는다(NightStolen),
 #                 "kind": "bomber" 면 소리를 쫓는 자폭병, "shield" 면 방패병(NightBlasts). 적지 않으면 순찰병이다}],
 #     "jammer": {"act", "pos"},     VEIL 을 끊는 방해 장치. 없어도 된다
@@ -19,6 +20,7 @@ extends StageModule
 #     "from":   "lever" 면 밝게 시작해서 요원이 차단기를 내린 다음부터 어두운 방이 된다. 적은 밝은 방처럼 "enemies" 에 적는다(NightBreaker)
 #     "lure":   그때 경비들이 살피러 오는 자리
 #     "shafts": [천장의 창살로 떨어지는, 총으로 끌 수 없는 빛줄기. 적는 것은 NightShafts 에 있다. 없어도 된다],
+#     "blind":  VEIL 이 눈을 잃었다. 경비가 모두 "unseen" 이고, 빛은 "night_rail" 의 탐조등이 맡는다(NightRail)
 #   }
 #
 # 요원이 쓰러지면 사망 화면으로 가지 않는다. 1초 안에 그 만남의 처음에 다시 서고, 앞의 만남에서 한 일은 그대로 남는다(fall).
@@ -49,6 +51,7 @@ var aim: VeilAim = null
 var torch: NightTorch = null         # 요원의 손전등
 var marks: NightMarks = null
 var stolen: NightStolen = null       # 주인이 따로 있는 거짓 윤곽
+var rail: NightRail = null           # 레일을 오가는 탐조등. VEIL 이 눈을 잃은 방에만 있다
 var blasts: NightBlasts = null       # 자폭병이나 방패병이 있는 방에서만
 var breaker: NightBreaker = null     # 차단기를 내린 다음부터 어두워지는 방에서만
 var lead: float = LEAD
@@ -101,6 +104,7 @@ func ready_room() -> void:
 func _darken() -> void:
 	NightRules.begin(self)
 	NightRules.tough = int(_plan.get("tough", NightRules.TOUGH))
+	NightRules.blind = bool(_plan.get("blind", false))
 	NightSound.open(get_tree())
 	# 이야기만 보는 모드에서는 VEIL 의 시야가 무너지기 시작하는 구역이 어두운 방이다. 여기는 VEIL 이 그려 주는 선에 기대어 다니는 곳이므로 다음 구역으로 미룬다.
 	if GameState.story_mode and GameState.veil_reversal_pending:
@@ -116,6 +120,7 @@ func _darken() -> void:
 		return                       # 바닥의 줄과 어둠은 불이 꺼질 때 StageDark 가 이미 만들었다
 	_lines = host.dark._build_lines()
 	host.add_child(_lines)
+	rail = NightRail.hang(self, host._map_data.get("night_rail", {}))
 	if BakedRoom.live != null:
 		_paint("lit_box", Vector4(host._goal_pos.x, host.GROUND_Y - 74.0, 44.0, 74.0))
 
@@ -143,6 +148,9 @@ func _man() -> void:
 	aim = VeilAim.give(host.player as Player, host)
 	marks = NightMarks.new()
 	host.add_child(marks)
+	if NightRules.blind:
+		marks.ears = NightRail.EARS
+		aim.modulate = Color(1.90, 1.08, 0.98)      # 눈을 잃은 VEIL 은 겨눠 주지 못한다. 요원이 제 눈으로 겨누는 점이라 희다
 	if NightBlasts.needed(_plan):
 		blasts = NightBlasts.give(host, self)
 	var over := CanvasLayer.new()
@@ -164,7 +172,7 @@ func _man() -> void:
 		_trim_hud()
 		if Trial.live != null:
 			_told = Trial.live.heard.duplicate()
-	elif breaker == null:
+	elif breaker == null and not NightRules.blind:
 		_say("dark", VeilDialogue.DARK_ROOM, 3.6)      # 방에 들어서며 하는 첫 말(greet)에서 이미 했으면 되풀이하지 않는다
 	_music = MUSIC_START
 	BgmPlayer.set_extra_attenuation_db(_music)
@@ -214,12 +222,17 @@ func _stand(kind: int, key: String, at: Vector2, free: bool, traits: Dictionary 
 	e.reset_physics_interpolation()
 	return e
 
-func _post(i: int) -> void:
+# 늦게 들어오는 경비("late")는 올 때가 되어 now_ 를 줄 때까지 세우지 않는다.
+func _post(i: int, now_: bool = false) -> void:
 	var d: Dictionary = _plan["guards"][i]
 	var old := _guards[i] as Enemy if is_instance_valid(_guards[i]) else null
 	if old != null:
 		_forget(old)
 		old.queue_free()
+	if bool(d.get("late", false)) and not now_:
+		_guards[i] = null
+		_downed[i] = false
+		return
 	var e: Enemy = _stand(NightBlasts.type_of(d), str(i), d["pos"], bool(d.get("forged", false)),
 		{"face": int(d.get("face", 0)), "post": bool(d.get("post", false)), "range": float(d.get("range", 90.0))})
 	e.roused = false
@@ -234,7 +247,7 @@ func _post(i: int) -> void:
 	if bool(d.get("forged", false)):
 		NightForged.make(e, host)
 		return
-	if bool(d.get("unseen", false)):
+	if bool(d.get("unseen", false)) or NightRules.blind:
 		e.set_meta("no_marker", true)
 	e.set_meta("lamp_bearer", bool(d.get("lantern", false)))
 	enlist(e, i)
@@ -339,6 +352,8 @@ func tick(delta: float) -> void:
 	_expose(p, delta)
 	if shafts != null and not _falling:
 		shafts.tick(delta, p)
+	if rail != null:
+		rail.tick(delta, p)
 	_carry(p, delta)
 	_light_bodies(p, delta)
 	_find_bodies(p)
@@ -357,6 +372,9 @@ func tick(delta: float) -> void:
 
 # 요원의 자리에서부터 퍼져 나가며 바닥과 발판의 끝, 적의 윤곽을 긋는다.
 func _spread_wave(p: Player, delta: float) -> void:
+	if NightRules.blind:
+		LightsOut.wave_r = INF       # 훑지 못한다. 바닥의 줄은 소리가 닿는 순간에만 NightRail 이 긋는다
+		return
 	if is_finite(LightsOut.wave_r):
 		if LightsOut.wave_r <= 0.0:
 			LightsOut.wave_at = p.global_position + Vector2(0.0, -30.0)
@@ -380,6 +398,8 @@ func lit_at(at: Vector2, skip: Node2D = null) -> float:
 			out = maxf(out, (_torches[e] as NightTorch).light_at(at))
 	if torch != null and is_instance_valid(torch) and skip != host.player:
 		out = maxf(out, torch.light_at(at))
+	if rail != null and not (skip == host.player and (skip as Player).hiding):      # 대피 칸 속까지는 비치지 않는다
+		out = maxf(out, rail.light_at(at))
 	return out
 
 # 요원이 드러났는가. 바닥에 고인 빛은 발로, 손전등의 빛줄기는 온몸으로 잰다.
@@ -419,7 +439,7 @@ func _carry(p: Player, delta: float) -> void:
 	p.aim_tilt = move_toward(p.aim_tilt, aim.angle, delta * 9.0)
 	for e in living():
 		e.senses.glare = torch.on and torch.light_at(e.global_position + Vector2(0.0, -28.0)) >= 0.5
-		if e.senses.glare and e.has_meta("no_marker"):
+		if e.senses.glare and e.has_meta("no_marker") and not NightRules.blind:
 			e.remove_meta("no_marker")       # 요원이 비춰 준 것은 VEIL 도 본다
 			VeilFace.feel("spot", 1.6)
 			_say("shown", "보입니다. 이제 겨눌 수 있습니다.", 2.6)
@@ -470,7 +490,8 @@ func _find_bodies(p: Player) -> void:
 				continue
 			_found[i] = true
 			e.senses.heed(at)
-			_say("body", "다른 경비가 쓰러진 경비를 발견했습니다. 곧 그 주변을 뒤질 겁니다.", 3.4, false, e)
+			if not NightRules.blind:
+				_say("body", "다른 경비가 쓰러진 경비를 발견했습니다. 곧 그 주변을 뒤질 겁니다.", 3.4, false, e)
 			break
 
 # 거짓 윤곽은 총알이 지나가거나 손전등이 닿거나 요원이 바로 앞까지 가면 찢긴다.
@@ -537,6 +558,11 @@ func _tell_shader() -> void:
 		if l.glow > 0.0 and hung.size() < 6:
 			hung.append(Vector4(l.global_position.x, l.global_position.y, l.reach, l.foot))
 			bright.append(l.glow)
+	if rail != null:
+		for l in rail.lights:
+			if l.glow > 0.0 and hung.size() < 6:
+				hung.append(Vector4(l.global_position.x, l.global_position.y + NightRail.DROP, NightRail.HALF, l.foot))
+				bright.append(l.glow * NightRail.BRIGHT)
 	var eyes := PackedVector4Array()
 	var near := PackedVector4Array()
 	var far := PackedVector4Array()
@@ -743,6 +769,8 @@ func _restart() -> void:
 		if int((hung[i] as Dictionary).get("act", 0)) >= now:
 			lamps[i].mend(true)
 	_plant()
+	if rail != null:
+		rail.calm()
 	alarm.reset()
 	skills.reset(p)
 	if shafts != null:
@@ -822,10 +850,11 @@ const LESSONS: Array[String] = ["dark", "first", "seek", "lamp", "screen", "step
 func greet(line: String) -> String:
 	if not NightRules.on:
 		return line
-	if not _told.has("dark"):
+	var fresh: bool = not _told.has("dark") and not NightRules.blind
+	if fresh:
 		_learn("dark")
 		line = Loc.t(line) + " " + Loc.t(NightWords.toned("dark", VeilDialogue.DARK_ROOM))
-	_saying = ["dark", _t, HELLO, null]
+	_saying = ["dark" if fresh else "hello", _t, HELLO, null]
 	_hush = HELLO + 0.3
 	return line
 
@@ -920,7 +949,7 @@ func _speak(p: Player, delta: float) -> void:
 			and (_saying[3] as Enemy).senses.mood != EnemySenses.Mood.UNAWARE:
 		_take_back()                 # 등을 돌리고 있다고 말한 경비가 소리를 듣고 돌아섰다
 	# 본편의 요원은 안내를 읽고 시작하지 않으므로 첫 말이 떠 있는 채로 달려온다. 경비에게 닿기 전에 말해야 한다.
-	if not NightRules.trial and not _told.has("first") and _read() and not alarm.on and not fighting() and not aim.target is NightLamp:
+	if not NightRules.trial and not NightRules.blind and not _told.has("first") and _read() and not alarm.on and not fighting() and not aim.target is NightLamp:
 		var back: Enemy = _turned_away(p)
 		if back != null:
 			_say("first", BACK_TURNED, 3.8, true, back)
@@ -943,5 +972,5 @@ func _speak(p: Player, delta: float) -> void:
 		_say("screen", "저 화면을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다.", 3.2)
 	elif aim.target is NightLamp:
 		_say("lamp", "저 전등을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다.", 3.2)
-	elif (now >= 2 or not NightRules.trial) and marks.hears_steps():
+	elif (now >= 2 or not NightRules.trial) and not NightRules.blind and marks.hears_steps():
 		_say("steps", "발소리는 들리는데 제 눈에는 안 보입니다. 손전등으로 비춰 주십시오.", 4.2)

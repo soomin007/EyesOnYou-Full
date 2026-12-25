@@ -308,7 +308,7 @@ func _walk_out(gone: Callable) -> bool:
 		await _frames(30)
 	_p().global_position = st._goal_pos
 	_p().velocity = Vector2.ZERO
-	for i in 1500:
+	for i in 3000:                               # 마지막 스테이지는 맺음말까지 지나야 다음 화면이 나온다
 		if gone.call():
 			return true
 		if i % 90 == 89 and is_instance_valid(st) and st.levelup_overlay != null:
@@ -325,6 +325,7 @@ func _flow(room: String) -> void:
 	var first: int = GameState.current_stage
 	GameState.start_main_game()
 	GameState.tutorial_done = true
+	GameState.disposal_choice = str(RouteData.get_route_by_id(rid).get("disposal", ""))      # 드라이브를 어떻게 했는지에 따라 나오는 길
 	GameState.persist_blocked = false            # 저장 폴더는 도구가 따로 떼어 놓았다
 	while GameState.current_stage < first:       # 앞의 스테이지는 다른 길로 지나온 것으로 적는다
 		for r in RouteData.get_route_pool_for_stage(GameState.current_stage, GameState.route_history):
@@ -380,13 +381,14 @@ func _flow(room: String) -> void:
 	_expect("스테이지가 하나 오르고 사망 기록은 없다", GameState.current_stage == first + 1 and GameState.death_count == 0, "%d" % GameState.current_stage)
 	_expect("방을 나가면 규칙과 소리가 남지 않는다", _clean())
 	await _shoot("next")
-	get_tree().change_scene_to_file(SceneRouter.ROUTE_MAP)
-	await _frames(4)
-	await _wait_for(func() -> bool: return _scene(SceneRouter.ROUTE_MAP))
-	var told: Array = GameState.night_told.duplicate()
-	GameState.reset()
-	var to: String = GameState.continue_run()
-	_expect("저장한 판을 이으면 들은 말을 기억한다", to == SceneRouter.ROUTE_MAP and not told.is_empty() and GameState.night_told == told, str(told))
+	if not GameState.is_final_stage_done():      # 끝난 판은 이어지지 않는다
+		get_tree().change_scene_to_file(SceneRouter.ROUTE_MAP)
+		await _frames(4)
+		await _wait_for(func() -> bool: return _scene(SceneRouter.ROUTE_MAP))
+		var told: Array = GameState.night_told.duplicate()
+		GameState.reset()
+		var to: String = GameState.continue_run()
+		_expect("저장한 판을 이으면 들은 말을 기억한다", to == SceneRouter.ROUTE_MAP and not told.is_empty() and GameState.night_told == told, str(told))
 	GameState.playground_active = true
 	GameState.current_stage = first
 	GameState.current_route_id = rid
@@ -645,10 +647,12 @@ func _casual(most: float, start: int) -> void:
 			var b := e.behavior as PatrolBehavior
 			aimed = aimed or (b != null and b.state == PatrolBehavior.State.FIRING and b.fire_armed and absf(dx) < 460.0)
 		var worth: bool = s.aim.target is Enemy and s.aim._left > 0      # 고리가 없는 표적은 총알이 듣지 않는 방패병이다. 튕기는 것을 보면 그만 쏘고 지나간다
-		seen.append([worth, foe, aimed])
+		# 눈을 잃은 방에서는 아무도 겨눠 주지 않는다. 손전등을 켜고 덤비는 경비가 앞에 보이면 그쪽으로 쏜다
+		var bare: bool = NightRules.blind and foe == p.facing and near < NightRules.REACH
+		seen.append([worth or bare, foe, aimed])
 		var k: Array = seen[maxi(seen.size() - 1 - (15 + dice.randi() % 7), 0)]
 		var way: int = 1
-		if bool(k[0]) and worth:
+		if bool(k[0]) and (worth or bare):
 			way = 0
 		elif int(k[1]) != 0 and int(k[1]) != p.facing:
 			way = int(k[1])
@@ -780,6 +784,9 @@ func _true(w: PackedStringArray) -> bool:
 			return g != null and not g.dead and s.jams.hides(g)
 		"open":                       # 출구 앞의 문이 열렸다
 			return s.host.mid_gate._mid_gate_opened
+		"beam":                       # beam I D S: 레일의 등이 요원보다 D 넘게 오른쪽에 있다. D 가 음수면 왼쪽이다(NightRail)
+			var gap: float = s.rail.lights[int(w[2])].global_position.x - _p().global_position.x
+			return s.rail.lights[int(w[2])].lit and gap * signf(float(w[3])) > absf(float(w[3]))
 		"level":                      # level I Y S: 요원(-1)이나 그 경비가 윗면이 Y 인 바닥에 서 있다
 			var who: CharacterBody2D = _p() if int(w[2]) < 0 else g
 			return who != null and who.is_on_floor() and absf(who.global_position.y - float(w[3])) < 3.0

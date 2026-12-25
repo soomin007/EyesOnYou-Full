@@ -17,7 +17,7 @@ const HUSH: float = 0.10             # 휩쓸린 경비가 있을 때 화면이 
 const RED: Color = Color(1.0, 0.27, 0.11)
 const HOT: Color = Color(1.0, 0.62, 0.26)
 
-var night: StageNight = null
+var night: Node = null               # StageNight. 이름으로 부르면 스테이지와 함께 읽히는 묶음이 커진다(tools/load_order.py)
 var felled: int = 0                  # 이 방에서 폭발에 쓰러진 경비의 수
 var most: int = 0                    # 한 번에 가장 많이 쓰러진 수
 var _bait: float = 0.0               # 깨면 자폭병이 올 등을 겨누고 있는 정도(0~1)
@@ -27,7 +27,7 @@ var _bait_from: Vector2 = Vector2.ZERO
 static func needed(plan: Dictionary) -> bool:
 	return (plan.get("guards", []) as Array).any(func(d: Dictionary) -> bool: return ["bomber", "shield"].has(d.get("kind", "")))
 
-static func give(host: Node, of: StageNight) -> NightBlasts:
+static func give(host: Node, of: Node) -> NightBlasts:
 	var b := NightBlasts.new()
 	b.name = "NightBlasts"
 	b.night = of
@@ -76,7 +76,7 @@ static func is_bomber(e: Enemy) -> bool:
 
 func bombers() -> Array[NightBomber]:
 	var out: Array[NightBomber] = []
-	for e in night.living():
+	for e: Enemy in night.living():
 		if e.behavior is NightBomber:
 			out.append(e.behavior)
 	return out
@@ -87,7 +87,7 @@ func burst(from: Enemy) -> void:
 	var at: Vector2 = from.global_position
 	SfxPlayer.play_at("enemy_bomber_explode", at)
 	var down: int = 0
-	for e in night.living():
+	for e: Enemy in night.living():
 		if e == from or e.global_position.distance_to(at) > RADIUS:
 			continue
 		var rig := e.visual as ActorRig
@@ -100,7 +100,7 @@ func burst(from: Enemy) -> void:
 			if is_instance_valid(rig):
 				rig._fall_v = Vector2(way * FLING.x, -FLING.y) * lerpf(0.72, 1.0, near)
 				rig._fell_forward = way * looked > 0.0
-	var p := night.host.player as Player
+	var p: Node2D = night.host.player
 	if p.global_position.distance_to(at) <= HURT:
 		p.take_hit(BomberBehavior.BLAST_DAMAGE, true)
 	Fx.explosion(night.host, at, RADIUS)
@@ -155,7 +155,7 @@ func baited(l: NightLamp) -> bool:
 func bias(e: Enemy) -> float:
 	var b := e.behavior as NightBomber
 	if b != null and b.running():
-		return -VeilAim.FOE_FIRST if menaces(b) else INF
+		return -float(night.aim.FOE_FIRST) if menaces(b) else INF
 	return INF if doomed(e) else 0.0
 
 # 이 경비가 선 자리에서 곧 자폭병이 터지는가. 그 경비가 무전을 쳐도 VEIL 은 끊으라고 말하지 않는다(NightAlarm). 말이 다 뜨기도 전에 쓰러진다.
@@ -219,7 +219,8 @@ func _draw_zone(at: Vector2, u: float) -> void:
 
 # VEIL 이 미리 그려 보이는 것. 이 등을 깨면 저 자폭병이 이리로 와서 이만큼 휩쓴다. 아직 일어나지 않은 일이라 VEIL 의 색으로 끊어서 긋는다.
 func _draw_bait() -> void:
-	var c := Color(VeilAim.TINT, 0.62 * _bait)
+	var tint: Color = night.aim.TINT
+	var c := Color(tint, 0.62 * _bait)
 	for i in 14:
 		var a: float = PI + PI * (float(i) + 0.18) / 14.0
 		draw_arc(_bait_at, RADIUS, a, a + PI * 0.64 / 14.0, 6, c, 1.5, true)
@@ -227,7 +228,7 @@ func _draw_bait() -> void:
 	var x: float = _bait_from.x + way * 26.0
 	while (_bait_at.x - way * RADIUS - x) * way > 8.0:
 		var k := Vector2(x, _bait_at.y - 7.0)
-		draw_polyline(PackedVector2Array([k + Vector2(-way * 4.0, -4.5), k, k + Vector2(-way * 4.0, 4.5)]), Color(VeilAim.TINT, 0.42 * _bait), 1.5, true)
+		draw_polyline(PackedVector2Array([k + Vector2(-way * 4.0, -4.5), k, k + Vector2(-way * 4.0, 4.5)]), Color(tint, 0.42 * _bait), 1.5, true)
 		x += way * 22.0
 
 # 가장자리가 밝고 안쪽으로 스러지는 반원
