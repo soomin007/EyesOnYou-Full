@@ -253,7 +253,7 @@ static func id_of(rid: String, seg: int) -> String:
 	return id if known(id) and RoomMark.fresh(rid, seg) else ""
 
 # 방 하나에 쓰는 그림 모두: 방, 요원, 그 방에 나오는 적, 그 방의 장치. 훈련장은 맵 자료에 없으므로 따로 적는다.
-const TRAINING: Array[String] = ["rooms/training_0", "actors/agent", "actors/guard", "actors/dummy", "devices/common", "devices/still"]
+const TRAINING: Array[String] = ["rooms/training_0", "actors/agent", "actors/agent_back", "actors/guard", "actors/dummy", "devices/common", "devices/still"]
 
 static func needs(rid: String, seg: int) -> Array[String]:
 	var out: Array[String] = []
@@ -265,7 +265,7 @@ static func needs(rid: String, seg: int) -> Array[String]:
 		return out
 	if id_of(rid, seg) != "":
 		out.append(id_of(rid, seg))
-	for kind in ["agent"] + _foes(MapData.room(rid, seg)) + (ALSO.get(rid, []) as Array):
+	for kind in ["agent", "agent_back"] + _foes(MapData.room(rid, seg)) + (ALSO.get(rid, []) as Array):
 		var id: String = "actors/" + str(SHEET.get(kind, kind))
 		if known(id) and not out.has(id):
 			out.append(id)

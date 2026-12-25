@@ -8,7 +8,7 @@ extends Node
 #                knowing  함정 넷의 요령을 모두 아는 사람
 #                idle     가만히 서서 쏘기만 하는 사람
 #                moves    한 자리에서 쏘고 멀리 뛰어가 다시 쏜다. 실루엣이 옮겨 가는 모습을 찍을 때 쓴다
-#                cards    첫 화면(Main)에서 시작 카드, 끝 카드, 메인 메뉴까지 지나가 본다. EOY_TRY=boss 와 함께 준다
+#                cards    첫 화면(Main)에서 시작 카드, 끝 카드, 메인 메뉴까지 지나가 본다. EOY_TRY=decoy 와 함께 준다
 #   DECOY_SEED   봇이 망설이는 정도를 바꾸는 씨앗
 #   DECOY_OUT    그림을 둘 폴더. 비우면 그림 없이 돈다
 #   DECOY_FILM   처음,끝,간격(프레임). 그 사이를 일정한 간격으로 찍는다

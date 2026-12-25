@@ -271,6 +271,72 @@ const BOSS_INTRO_MUSIC_KICK: float = 25.0
 var _boss_intro_active: bool = false
 var _boss_intro_skip: bool = false
 
+# 등장 장면의 카메라. 보스는 요원보다 한참 위에 매달려 있어서, 요원을 비추는 카메라로는 머리가 위쪽 검은 띠와 글상자에 가려
+# 팔만 보였다(2026-12-25). 불이 꺼진 사이에 보스 쪽으로 옮겨 조금 당겨 비추고, 싸움이 시작되기 전에 요원에게 돌아온다.
+const INTRO_ZOOM: float = 1.22
+const INTRO_NEAR: float = 1.42                     # 말이 오가는 동안 여기까지 천천히 다가간다
+const INTRO_CREEP: float = 15.0
+const INTRO_LOOK: Vector2 = Vector2(0.0, -26.0)    # 글상자가 위에 뜨므로 보스를 화면 가운데보다 조금 아래에 둔다
+const INTRO_HOME: float = 1.1                      # 요원에게 돌아오는 시간
+var _cam_away: bool = false
+var _cam_seat: Vector2 = Vector2.ZERO
+var _cam_zoom: Vector2 = Vector2.ONE              # 돌아갈 배율. 싸움의 카메라(_frame_boss)가 바라는 값이라 돌아온 뒤에 다시 움직이지 않는다
+var _cam_tw: Tween = null
+
+func _look_at_boss(sec: float) -> void:
+	var cam: Camera2D = host.camera
+	if cam == null or cam.top_level or _boss_intro_skip:
+		return
+	_cam_away = true
+	_cam_seat = cam.position
+	if _frame_near == 0.0:
+		_frame_near = cam.zoom.x
+	var from: Vector2 = cam.get_screen_center_position()
+	cam.position_smoothing_enabled = false
+	cam.top_level = true
+	cam.global_position = from
+	cam.reset_physics_interpolation()
+	_cam_go(boss.global_position + INTRO_LOOK, Vector2.ONE * INTRO_ZOOM, sec)
+	_cam_tw.chain().tween_property(cam, "zoom", Vector2.ONE * INTRO_NEAR, INTRO_CREEP).set_trans(Tween.TRANS_LINEAR)
+
+func _look_home(sec: float) -> void:
+	if not _cam_away:
+		return
+	_cam_away = false
+	var cam: Camera2D = host.camera
+	if not is_inside_tree() or not is_instance_valid(cam) or not is_instance_valid(host.player):
+		return                             # 등장 도중에 방을 떠났다
+	_cam_zoom = Vector2.ONE * _frame_want(cam)
+	var half: Vector2 = host.get_viewport().get_visible_rect().size * 0.5 / _cam_zoom
+	var want: Vector2 = (host.player as Node2D).global_position + _cam_seat
+	want.x = clampf(want.x, float(cam.limit_left) + half.x, maxf(float(cam.limit_left) + half.x, float(cam.limit_right) - half.x))
+	want.y = clampf(want.y, float(cam.limit_top) + half.y, maxf(float(cam.limit_top) + half.y, float(cam.limit_bottom) - half.y))
+	_cam_go(want, _cam_zoom, sec)
+	_cam_tw.chain().tween_callback(_cam_back)
+
+# 매달린 보스의 바로 앞에 경험치 보석이 놓여 있어서, 가까이 비추면 몸에 박힌 초록 눈처럼 보인다. 등장하는 동안만 감춘다.
+func _show_loot(on: bool) -> void:
+	for kind in ["exp_orb", "hp_orb"]:
+		for n in get_tree().get_nodes_in_group(kind):
+			(n as CanvasItem).visible = on
+
+func _cam_go(to: Vector2, zoom: Vector2, sec: float) -> void:
+	if _cam_tw != null and _cam_tw.is_valid():
+		_cam_tw.kill()
+	_cam_tw = create_tween()
+	_cam_tw.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_cam_tw.tween_property(host.camera, "global_position", to, sec)
+	_cam_tw.tween_property(host.camera, "zoom", zoom, sec)
+
+func _cam_back() -> void:
+	var cam: Camera2D = host.camera
+	cam.top_level = false
+	cam.position = _cam_seat
+	cam.zoom = _cam_zoom
+	cam.position_smoothing_enabled = true
+	cam.reset_physics_interpolation()
+	cam.reset_smoothing()
+
 # Stage._input이 매 이벤트를 그대로 넘긴다(입력 처리 순서는 Stage 자리 유지).
 func _boss_intro_input(event: InputEvent) -> void:
 	if _boss_intro_active and not _boss_intro_skip:
@@ -294,6 +360,8 @@ func _play_boss_intro() -> void:
 	_boss_intro_active = true
 	_boss_intro_skip = false
 	boss.set("intro_hold", true)
+	host.subtitles.band(true)
+	_show_loot.call_deferred(false)         # 보석은 보스보다 늦게 놓인다
 	GameState.restrict_combat_input = true
 	# 레터박스 상하 바 · 시네마틱 신호.
 	var bars := CanvasLayer.new()
@@ -325,14 +393,28 @@ func _run_boss_intro_beats(bars: CanvasLayer) -> void:
 		skipped = await _boss_intro_wait(4.8)
 	if not skipped:
 		host._show_boss_alert("격리 장비 SENTINEL 기동.", Color(1.0, 0.45, 0.40), 5.0, "SENTINEL")
+		boss.set("waking", 1)
+		host._camera_shake(3.0, 0.5)
 		skipped = await _boss_intro_wait(4.8)
 	if not skipped:
 		# "커요"만 쓰면 주어 실종(사용자 지적 2026-08-10) · 대상을 명시.
 		host._show_veil_subtitle(VeilDialogue.banded("적 몸통 양쪽에 빨간불이 켜지면 곧 공격이 옵니다. 먼저 피하고, 그다음에 쏘십시오.", "적 몸통 양쪽에 빨간불이 켜지면 곧 공격이 와요. 먼저 피하고, 그다음에 쏘세요."), 5.4)
-		skipped = await _boss_intro_wait(5.6)
+		# 말하는 그 불을 실제로 켜 보인다
+		skipped = await _boss_intro_wait(0.6)
+		if not skipped:
+			boss.set("waking", 3)
+			skipped = await _boss_intro_wait(2.4)
+		if not skipped:
+			boss.set("waking", 1)
+			skipped = await _boss_intro_wait(2.6)
 	if not skipped:
 		host._show_boss_alert("퇴거 불응. 제거 개시.", Color(1.0, 0.30, 0.28), 3.0, "SENTINEL")
-		skipped = await _boss_intro_wait(3.4)
+		boss.set("waking", 2)
+		host._camera_shake(7.0, 0.8)
+		skipped = await _boss_intro_wait(3.3 - INTRO_HOME)
+	if not skipped:
+		_look_home(INTRO_HOME)             # 요원이 화면에 돌아온 다음에 조작을 돌려준다
+		skipped = await _boss_intro_wait(INTRO_HOME + 0.1)
 	_end_boss_intro(bars, skipped)
 
 # 무대 연출 · 소등(0.5) → 격납 셔터 두 판이 갈라짐(1.2) → 조명 3개 순차 점등(1.35) →
@@ -348,6 +430,7 @@ func _boss_intro_stagecraft(bars: CanvasLayer) -> bool:
 	bars.move_child(dark, 0)   # 레터박스 바 아래
 	var tw := dark.create_tween()
 	tw.tween_property(dark, "color:a", 0.74, 0.5)
+	_look_at_boss(1.0)
 	var skipped: bool = await _boss_intro_wait(1.0)
 	# 격납 셔터 · 화면 상부 중앙의 두 판이 좌우로 갈라진다.
 	if not skipped:
@@ -468,6 +551,9 @@ func _boss_intro_wait(sec: float) -> bool:
 
 func _end_boss_intro(bars: CanvasLayer, skipped: bool) -> void:
 	_boss_intro_active = false
+	_look_home(0.22)                       # 장면을 건너뛴 때만 남아 있다
+	host.subtitles.band(false)
+	_show_loot(true)
 	host.hud.cinema(false)
 	GameState.restrict_combat_input = false
 	if boss != null and is_instance_valid(boss):
@@ -655,15 +741,21 @@ func _tick_boss(delta: float) -> void:
 # 보스의 높이는 데크에서 쏜 탄이 닿는 높이라 옮길 수 없다. 그래서 가려질 때만 둘 다 보일 만큼 카메라가 천천히 물러난다.
 # 여럿을 함께 담는 카메라의 흔한 해법이다(Itay Keren, "Scroll Back", GDC 2015).
 const FRAME_FAR: float = 0.76          # 높이 720 화면의 한계. 이보다 더 물러나면 인물이 작아져 읽기 어렵다
-const FRAME_HEAD: float = 104.0        # 보스의 가운데가 화면 위에서 이만큼 내려와 있어야 체력 바에 가리지 않는다
+const FRAME_HEAD: float = 128.0        # 보스의 가운데가 화면 위에서 이만큼 내려와 있어야 머리가 체력 바에 가리지 않는다
 var _frame_near: float = 0.0           # 방이 정한 평소 배율
 
 func _frame_boss(delta: float) -> void:
 	var cam: Camera2D = host.camera
-	if cam == null or not is_instance_valid(cam) or host.player == null or host._death_beat_active:
-		return
+	if cam == null or not is_instance_valid(cam) or host.player == null or host._death_beat_active or cam.top_level:
+		return                             # top_level 은 등장 장면이 카메라를 데려간 동안이다
 	if _frame_near == 0.0:
 		_frame_near = cam.zoom.x
+	var z: float = lerpf(cam.zoom.x, _frame_want(cam), 1.0 - exp(-1.8 * delta))
+	cam.zoom = Vector2(z, z)
+
+func _frame_want(cam: Camera2D) -> float:
+	if not is_instance_valid(boss):
+		return _frame_near
 	var h: float = host.get_viewport_rect().size.y
 	var by: float = (boss as Node2D).global_position.y
 	var py: float = host.player.global_position.y
@@ -672,9 +764,7 @@ func _frame_boss(delta: float) -> void:
 	var free: float = (h * 0.5 - FRAME_HEAD) / (py - by) if py > by else INF
 	# 터치 화면은 글자를 키우느라 보이는 높이가 720 보다 낮다. 화면에서 인물이 차지하는 크기가 같도록 한계도 낮춘다.
 	var far: float = minf(FRAME_FAR * minf(1.0, h / 720.0), _frame_near)
-	var want: float = clampf(maxf(low, free), far, _frame_near)
-	var z: float = lerpf(cam.zoom.x, want, 1.0 - exp(-1.8 * delta))
-	cam.zoom = Vector2(z, z)
+	return clampf(maxf(low, free), far, _frame_near)
 
 # ─── 추적 스포트라이트(2026-09-11 저녁 · 사용자 "등장 연출의 스포트라이트를 보스전 내내 적용해 보자") ───
 # 인트로에서 켜진 조명 3개가 꺼지지 않고 보스를 따라다닌다: 천장(y 40)에 고정된 세 광원이 보스 위치로

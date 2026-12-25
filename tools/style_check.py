@@ -59,7 +59,7 @@ HEAD = {"dark": "어두운 쪽", "mid": "가운데", "light": "밝은 쪽", "chr
 
 # 층마다의 테두리. 까닭은 docs/design/art_style.md 의 "세 층"에 있다.
 # 사람만 한 것은 부품이 두어 점 크기라 저절로 자글거린다. 그래서 큰 기계와 테두리가 다르다.
-SMALL = {"agent", "guard", "sniper", "bomber", "shield", "caller", "grenadier", "drone", "jammer", "turret"}
+SMALL = {"agent", "agent_back", "guard", "sniper", "bomber", "shield", "caller", "grenadier", "drone", "jammer", "turret"}
 SIGNAL = {"lift", "jammer"}                                                    # 신호로 쓰는 색이 넓은 것(안전 줄무늬, 스스로 빛나는 심)
 LIMITS = {"사람만 한 것": {"grain": (10, 25), "wear": (13, 31), "loud": (0, 24)},
           "큰 기계": {"grain": (3, 14), "wear": (4, 18), "loud": (0, 16)}}

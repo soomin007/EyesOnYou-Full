@@ -547,7 +547,7 @@ func _tread(delta: float, p: Player) -> void:
 	if rig == null:
 		return
 	var beat: int = int(rig.phase * 2.0)
-	if beat != _beat and p.is_on_floor() and absf(p.velocity.x) > 30.0:
+	if beat != _beat and p.leaving == null and p.is_on_floor() and absf(p.velocity.x) > 30.0:
 		_soles.append([p.global_position, 0.0])
 	_beat = beat
 

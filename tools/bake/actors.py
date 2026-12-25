@@ -186,10 +186,59 @@ CALLER: dict[str, tuple] = {
     "cord": ("CALLER_CORD", [-11, 4, 13, 8], [0.0], [0, 0, 0, 0]),
 }
 
+# 등을 돌린 요원(agent_back_parts). 출구로 걸어 들어갈 때만 쓴다. 화면 안쪽으로 30, 60, 90도 돌아선 몸을 a, b, c 로 굽는다.
+# 두 마디를 이어 굽지 않고 마디마다 앞으로 들린 각도를 바꿔 가며 굽는다. 덮개와 분사구처럼 마디에 붙은 부품은 그 마디와 같은 각도들을 쓴다.
+AWAY = {"a": 30, "b": 60, "c": 90}
+# 문에 닿는 자리와 빠르기를 천여 가지로 바꿔 걸려 보고, 실제로 나오는 각도만 남겼다. 사이의 각도는 가까운 장을 돌리고 줄여서 맞춘다.
+THIGHS = bends(-32, 80, 5)
+SHINS = bends(-98, 14, 5)
+SOLES = bends(-10, 56, 4)
+UPPERS = bends(-20, 20, 3)
+FORES = bends(10, 98, 5)
+HOLDS = FORES[2:]         # 총을 든 팔은 늘 굽어 있다
+AGENT_BACK: dict[str, tuple] = {}
+for _v, _deg in AWAY.items():
+    _y = math.radians(_deg)
+    AGENT_BACK |= {
+        f"trunk_{_v}": ("BACK_TRUNK", [-13, -24, 26, 34], [0.0], [_y, 0, 0, 0]),
+        f"head_{_v}": ("BACK_HEAD", [-11, -17, 22, 24], [0.0], [_y, 0, 0, 0]),
+        f"casque_{_v}": ("BACK_CASQUE", [-11, -17, 22, 24], [0.0], [_y, 3, 0, 0]),
+        f"pack_{_v}": ("BACK_PACK", [-14, -21, 26, 24], [0.0], [_y, 0, 0, 0]),
+        f"sash_{_v}": ("BACK_SASH", [-11, -21, 22, 28], [0.0], [_y, 0, 0, 0]),
+        f"tail_{_v}": ("BACK_TAIL", [-9, -11, 18, 24], [0.0], [_y, 0, 0, 0]),
+        f"frag_{_v}": ("BACK_FRAG", [-5, -6, 10, 12], [0.0], [_y, 0, 0, 0]),
+        f"pauldron_{_v}": ("BACK_PAULDRON", [-6, -7, 12, 16], [0.0], [_y, 0, 0, 0]),
+        f"pauldron_big_{_v}": ("BACK_PAULDRON", [-6, -7, 12, 16], [0.0], [_y, 1, 0, 0]),
+        f"thigh_{_v}": ("BACK_THIGH", [-9, -9, 18, 28], THIGHS, [_y, 1, 0, 0]),
+        f"kit_{_v}": ("BACK_KIT", [-9, -9, 18, 28], THIGHS, [_y, 0, 0, 0]),
+        f"cuisse_{_v}": ("BACK_CUISSE", [-10, -9, 20, 28], THIGHS, [_y, 1, 0, 0]),
+        f"shin_{_v}": ("BACK_SHIN", [-9, -9, 18, 28], SHINS, [_y, 1, 0, 0]),
+        f"jet_{_v}": ("BACK_JET", [-11, -12, 22, 32], SHINS, [_y, 2, 0, 0]),
+        f"boot_{_v}": ("BACK_BOOT", [-8, -8, 18, 18], SOLES, [_y, 0, 0, 0]),
+        f"uarm_{_v}": ("BACK_UARM", [-8, -8, 16, 22], UPPERS, [_y, 0, 0, 0]),
+        f"farm_{_v}": ("BACK_FARM", [-9, -9, 18, 26], FORES, [_y, 0, 0, 0]),
+        f"bracer_{_v}": ("BACK_BRACER", [-9, -9, 18, 26], HOLDS, [_y, 0, 0, 0]),
+    }
+    for _g in range(1, 4):
+        AGENT_BACK[f"revive{_g}_{_v}"] = ("BACK_REVIVE", [-19, -31, 30, 28], [0.0], [_y, _g, 0, 0])
+    for _g in range(1, 3):
+        AGENT_BACK[f"wing{_g}_{_v}"] = ("BACK_WING", [-13, -10, 26, 32], [0.0], [_y, _g, 1, 0])
+AGENT_BACK |= {
+    # 똑바로 등을 돌리면 가슴판은 보이지 않고, 왼쪽 날개는 오른쪽 것을 뒤집은 그림이라야 한다
+    "cuirass_a": ("BACK_CUIRASS", [-11, -21, 22, 24], [0.0], [math.radians(30), 2, 0, 0]),
+    "cuirass_b": ("BACK_CUIRASS", [-11, -21, 22, 24], [0.0], [math.radians(60), 2, 0, 0]),
+    "wing1_far_c": ("BACK_WING", [-13, -10, 26, 32], [0.0], [math.radians(90), 1, -1, 0]),
+    "wing2_far_c": ("BACK_WING", [-13, -10, 26, 32], [0.0], [math.radians(90), 2, -1, 0]),
+}
+# 총은 옆에서 멀어질수록 짧아 보여 겉모습의 차이가 줄어든다. 화력 강화와 다중 사격이 있고 없음만 가른다.
+for _n, _v, _fb, _ms in (("gun00_a", 30, 0, 0), ("gun10_a", 30, 3, 0), ("gun01_a", 30, 0, 2), ("gun11_a", 30, 3, 2), ("gun00_b", 60, 0, 0), ("gun11_b", 60, 3, 2), ("gun00_c", 90, 0, 0)):
+    AGENT_BACK[_n] = ("BACK_GUN", [-12, -12, 32, 32], [0.0], [math.radians(_v), _fb, _ms, 0])
+
 # 인물을 더할 때는 부품 파일과 부품 표를 하나씩 만들고 여기에 한 줄을 적는다. 끝의 수는 게임 픽셀 하나에 찍을 점 수이고, 적지 않으면 DOTS 다.
 # 적은 점 셋으로 찍는다. 2560x1440 에서도 화면 점보다 촘촘해 넷과 구별되지 않고, 그림과 메모리는 절반이 된다. 컷신에서 크게 보는 요원만 넷이다.
 ACTORS = {
     "agent": ("agent_parts.gdshaderinc", AGENT),
+    "agent_back": ("agent_back_parts.gdshaderinc", AGENT_BACK, 2.5),        # 점 수가 정수가 아니므로 네모의 너비와 높이는 짝수로 적는다
     "guard": ("guard_parts.gdshaderinc", GUARD, 3),
     "shield": ("shield_parts.gdshaderinc", SHIELD, 3),
     "sniper": ("sniper_parts.gdshaderinc", SNIPER, 3),
@@ -209,7 +258,11 @@ def plan(actor: str) -> tuple[str, dict[str, tuple], float]:
 # 적은 네모를 사방으로 이만큼 넓혀 굽는다. 남는 자리는 cells() 가 잘라 내니 그림은 커지지 않는다.
 # 정예가 되지 않는 요원과, machines.py 가 끼워 넣는 기계는 표에 적힌 네모를 그대로 쓴다.
 MARGIN = 4.0
-WIDENED = frozenset(ACTORS) - {"agent"}
+WIDENED = frozenset(ACTORS) - {"agent", "agent_back"}
+# 윤곽 둘레에 남기는 폭(게임 픽셀). 정예의 빛무리도 VEIL 의 윤곽도 두르지 않는 그림은 테두리와 그늘이 번지는 만큼만 남긴다.
+# 이런 그림은 1초 남짓 쓰고 마는 것이기도 해서, 눈에 띄지 않을 만큼 값을 더 굵게 끊고 쓰지 않는 거리는 적지 않는다. 파일이 3분의 1쯤 준다.
+SNUG = {"agent_back": 1.9}
+DEEP = 1.25               # 셰이더가 읽는 가장 깊은 안쪽 거리(가장자리의 빛)
 
 
 def frame(actor: str, rect: list[float]) -> list[float]:
@@ -301,11 +354,13 @@ def cells(actor: str) -> dict[str, dict]:
             # 광택 한 칸에 빛까지 적는다. 0~0.9 는 광택, 그 위는 스스로 빛나는 정도다.
             shine, glow = mat[..., 0] / 255.0, mat[..., 1] / 255.0
             gloss = np.where(glow > 0.02, 0.92 + 0.08 * glow, np.minimum(shine, 0.90))
-            a = np.dstack([col, coarse(np.clip(127.5 + near / REACH * 127.5, 0, 255), 2, 0.7)])
-            b = np.dstack([coarse(nrm[..., :2], 4), coarse(gloss * 255, 3), coarse(nrm[..., 2], 6, 0.8)])
+            rough = 2 if actor in SNUG else 1
+            kept = np.clip(near, -SNUG[actor] - 0.3, DEEP) if actor in SNUG else near
+            a = np.dstack([col, coarse(np.clip(127.5 + kept / REACH * 127.5, 0, 255), 2 * rough, 0.7)])
+            b = np.dstack([coarse(nrm[..., :2], 4 * rough), coarse(gloss * 255, 3 * rough), coarse(nrm[..., 2], 6 * rough, 0.8)])
             a_list.append(a)
             b_list.append(b)
-            ys, xs = np.nonzero(near > -REACH + 0.6)
+            ys, xs = np.nonzero(near > -SNUG.get(actor, REACH - 0.6))
             lo = np.minimum(lo, [xs.min(), ys.min()])
             hi = np.maximum(hi, [xs.max() + 1, ys.max() + 1])
         tight = [w for w, hit in (("왼쪽", lo[0] == 0), ("위", lo[1] == 0), ("오른쪽", hi[0] == near.shape[1]), ("아래", hi[1] == near.shape[0])) if hit]
@@ -385,7 +440,7 @@ def pack(actor: str) -> dict:
         table[name] = [x0, y0, w, h, cols[name], c["n"], round(c["at"][0], 3), round(c["at"][1], 3), round(c["b0"], 5), round(c["db"], 5)]
         if c["dots"] != DOTS:
             table[name].append(c["dots"])
-    pages = {"a": webp(sheet_a, quality=90, alpha_quality=100), "b": webp(sheet_b, lossless=True, quality=100)}
+    pages = {"a": webp(sheet_a, quality=84 if actor in SNUG else 90, alpha_quality=100), "b": webp(sheet_b, lossless=True, quality=100)}
     size = roomfile.bundle(actor, {}, pages, "actors", True)
     used = sum(c["n"] * c["cell"][0] * c["cell"][1] for c in got.values()) / (width * tall)
     print(f"[pack] {actor} {width}x{tall}, 채운 비율 {used:.0%}, 색 {len(pages['a']) // 1024} + 법선 {len(pages['b']) // 1024} = {size // 1024} KB, "
