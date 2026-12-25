@@ -31,7 +31,8 @@ func _run() -> void:
 			map = room.walks()
 		room.build(kit)
 		var sill: RefCounted = Sill.new()
-		sill.run(kit, room, map)
+		if OS.get_environment("BAKE_SILL") != "0":      # 방 파일이 지은 그대로를 재려면 0 을 준다
+			sill.run(kit, room, map)
 		for line in sill.notes:
 			print("[STANCE] %s %s" % [name_, line])
 		var rows: Array = []

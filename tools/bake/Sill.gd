@@ -14,13 +14,16 @@ extends RefCounted
 #   몸이 지나는 자리에 선 가는 기둥과 매단 줄은 요원의 등 뒤로 물린다. 부딪히지 않는 것이 요원의 줄에 서 있으면 몸이 그것을 뚫고 지나가는 것으로 보인다
 #   발판을 받치는 덩어리는 앞면이 TUCK 에 오게 물린다. 요원은 그 앞의 바닥을 지나고, 뛰어오를 때는 앞으로 나온 상판만 뚫고 지나간다
 #
-# 앞 끝이 이미 나와 있는 바닥(열차가 다니는 선로처럼 요원의 줄 앞까지 지은 것)은 건드리지 않는다. 장치(Devices.place 가 지은 것)도 물리지 않는다.
+# 앞 끝이 이미 OWN 넘게 나와 있는 바닥과 발판(열차가 다니는 선로처럼 요원의 줄 앞까지 지은 것)은 방을 지은 사람이 정한 것으로 보고 건드리지 않는다.
+# 바닥과 발판이 모두 그런 방은 통째로 그대로 둔다. 장치(Devices.place 가 지은 것)도 물리지 않는다.
+# 게임이 흔드는 매단 발판(rig 의 moves 에 half 를 적은 것)은 그 그림의 앞 끝을 낸다.
 # 배치 자료에 없는 방(튜토리얼)은 방 파일에 walks() 를 두어 딛는 자리를 배치 자료의 꼴로 알려 준다.
 # 앞 끝을 옮기면 안 되는 발판이 있으면 방 파일에 fixed() 를 두고 그 발판의 가운데 자리(배치 자료의 pos)를 적는다.
 
 const Kit: GDScript = preload("res://tools/bake/Kit.gd")
 
 const OUT: float = 26.0         # 앞 끝을 더 내는 길이. 바닥은 z 35, 발판은 z 32 에서 끝난다
+const OWN: float = 20.0         # 앞 끝이 여기보다 나와 있으면 옮기지 않는다
 const NEAR: float = 2.0         # 앞 끝이 여기보다 나와 있어야 윗면의 앞 모서리로 본다
 const SKIN: float = -3.0        # 뒤 끝이 여기보다 앞이면 모서리에만 붙은 것이다
 const DEEP: float = -60.0       # 바닥에 묻힌 것 가운데 뒤 끝이 여기보다 멀면 앞 끝만 낸다
@@ -47,7 +50,12 @@ func run(k: RefCounted, room: RefCounted, map: Dictionary) -> void:
 	kit = k
 	_read(room.walks() if room.has_method("walks") else map, room.fixed() if room.has_method("fixed") else [])
 	_ride(room, map)
-	_low = _front() < 20.0
+	_low = _front() < OWN
+	var all: int = _decks.size()
+	_decks = _decks.filter(func(d: Array) -> bool: return _lip(d) < OWN)
+	if not _low and _decks.is_empty() and all > 0 and _riding.is_empty():
+		_was.resize(kit.masses.size())
+		return
 	_tuck()
 	for m in kit.masses:
 		_mass(m)
@@ -99,22 +107,39 @@ func _read(map: Dictionary, fixed: Array) -> void:
 	for e in map.get("flights", []):
 		_flights.append([minf(float(e[0]), float(e[2])), maxf(float(e[0]), float(e[2])), minf(float(e[1]), float(e[3])), maxf(float(e[1]), float(e[3]))])
 
-# 움직이는 발판을 방과 함께 구운 방에서는 그 그림의 이름(rig 의 hosts)과 지은 자리(spots)를 읽는다.
+# 움직이는 발판을 방과 함께 구운 방에서는 그 그림의 이름(rig 의 hosts)과 지은 자리(spots)를 읽는다. 매단 발판은 rig 의 moves 에서 읽는다.
 func _ride(room: RefCounted, map: Dictionary) -> void:
-	var hosts: Array = (room.rig() as Dictionary).get("hosts", [])
+	var rig_: Dictionary = room.rig()
+	for e in rig_.get("moves", []):
+		var m: Dictionary = e
+		if m.has("half"):
+			var on: Array = m["at"]
+			var d: Array = [float(on[0]) - float(m["half"]), float(on[0]) + float(m["half"]), float(on[1])]
+			_riding[str(m["sprite"])] = d
+			_decks = _decks.filter(func(o: Array) -> bool: return absf(float(o[2]) - float(d[2])) > 2.0 or float(o[1]) < float(d[0]) or float(o[0]) > float(d[1]))
+	var hosts: Array = rig_.get("hosts", [])
 	var moving: Array = map.get("moving_platforms", [])
 	for i in mini(hosts.size(), moving.size()):
 		var at: Array = room.spots()[hosts[i]]["at"]
 		var h: float = float((moving[i] as Dictionary).get("w", 160.0)) * 0.5
 		_riding[str(hosts[i])] = [float(at[0]) - h, float(at[0]) + h, float(at[1]) - 12.0]
 
-# 바닥의 윗면이 요원의 줄 앞으로 나와 있는 만큼
+# 발판의 윗면이 요원의 줄 앞으로 나와 있는 만큼. 널을 나란히 깐 발판은 재지 못하므로 아직 내지 않은 것으로 본다
+func _lip(d: Array) -> float:
+	var far: float = -INF
+	for e in kit._p:
+		var b: AABB = kit._bounds(e)
+		if str(e["sprite"]) == "" and absf(b.position.y - float(d[2])) < 2.0 and b.end.z < 200.0 and minf(b.end.x, float(d[1])) - maxf(b.position.x, float(d[0])) > 0.3 * (float(d[1]) - float(d[0])):
+			far = maxf(far, b.end.z)
+	return far
+
+# 바닥의 윗면이 요원의 줄 앞으로 나와 있는 만큼. 자갈처럼 조금 낮게 깐 것도 센다
 func _front() -> float:
 	var gy: float = float(_floors[0][2])
 	var far: float = -INF
 	for e in kit._p:
 		var b: AABB = kit._bounds(e)
-		if str(e["sprite"]) == "" and absf(b.position.y - gy) < 1.5 and b.size.x > 120.0 and b.position.z < -10.0 and b.end.z < 200.0:
+		if str(e["sprite"]) == "" and absf(b.position.y - gy) < 3.0 and b.size.x > 120.0 and b.position.z < -10.0 and b.end.z < 200.0:
 			far = maxf(far, b.end.z)
 	return far
 
