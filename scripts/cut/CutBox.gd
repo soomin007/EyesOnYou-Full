@@ -97,6 +97,7 @@ func _physics_process(delta: float) -> void:
 		_since += delta
 		if mend > 0.0 and _since > mend:
 			left = NEED
+			SfxPlayer.play_at("light_clunk", global_position, -4.0, 1.5)      # 뚜껑이 도로 닫혀 걸쇠가 물린다. 이제 세 발을 다시 맞혀야 한다
 			create_tween().tween_property(self, "_lean", 0.0, 0.3)
 	if glow > 0.0:
 		glow = maxf(0.0, glow - delta * 5.0)
