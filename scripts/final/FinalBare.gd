@@ -164,6 +164,8 @@ func _physics_process(delta: float) -> void:
 		Act.FALL:
 			var u: float = clampf(t / 0.8, 0.0, 1.0)
 			global_position = Vector2(lerpf(_from.x, 640.0, u), lerpf(_from.y, FinalStage.FLOOR - 44.0, u * u))
+			if u > 0.35:
+				stage.nudge(FinalClose.ROOM, delta)      # 떨어질 자리에 서 있던 요원은 비켜난다
 	_fire(delta)
 	if _live and act != Act.SWOOP and _bump <= 0.0 and _touches(R - 6.0):      # 덮칠 때가 아니면 부딪혀도 다치지 않고 밀려날 뿐이다
 		_bump = 0.3

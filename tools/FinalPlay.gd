@@ -668,6 +668,15 @@ func _rule_last() -> void:
 	_press("attack", false)
 	await _wait(0.6)
 	_expect("멀리서 쏘면 실이 끊기지 않는다", not s.close.done)
+	_put(Vector2(520.0, FinalStage.FLOOR))
+	for i in 80:
+		_walk(1)
+		await _tick()
+	_expect("걸어서는 두건을 뚫고 지나가지 못한다", _p().global_position.x < 640.0 - 50.0, "(x %d)" % int(_p().global_position.x))
+	_put(Vector2(640.0, FinalStage.FLOOR - 190.0))
+	_walk(0)
+	await _wait(1.4)
+	_expect("두건의 꼭대기에 내려서면 미끄러져 바닥에 선다", absf(_p().global_position.y - FinalStage.FLOOR) < 2.0, "(%s)" % _p().global_position)
 	_put(Vector2(640.0 - FinalClose.NEAR + 40.0, FinalStage.FLOOR))
 	_p().facing = 1
 	await _wait(0.2)
