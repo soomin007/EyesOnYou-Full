@@ -240,10 +240,13 @@ func _watch_track(p: Player, delta: float) -> void:
 func on_passed() -> void:
 	_passed = true
 
-# 선로의 문. 열차가 지날 때만 연다. 열린 사이에 문을 넘어간 요원이 있으면 돌아올 때까지 열어 둔다.
+# 선로의 문. 열차가 지날 때만 연다. 문짝이 다 올라간 다음에 열차가 닿도록, 다 열리는 데 걸리는 만큼 먼저 연다.
+# 열린 사이에 문을 넘어간 요원이 있으면 돌아올 때까지 열어 둔다.
 func _mind_portal(p: Player) -> void:
 	var on: bool = part >= RODE or (portal.open_k > 0.0 and p.global_position.x > PORTAL - 48.0)
-	if train.st == CutTrain.S.RUSH and train.tail() < PORTAL + 760.0 and train.front() > PORTAL - 60.0:
+	if train.st == CutTrain.S.WARN and train.t > CutTrain.WARN - CutGate.LIFT - 0.05:
+		on = true
+	if train.st == CutTrain.S.RUSH and train.front() > PORTAL - 60.0:
 		on = true
 	if on:
 		portal.lift()

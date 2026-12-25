@@ -216,9 +216,9 @@ func _pierced(s: FinalStage) -> void:
 			var key: String = "%s와 %s" % [a[0], b[0]] if h == null else "%s와 %s(%s)" % [a[0], b[0], FinalHand.Act.keys()[h.act]]
 			if not _through.has(key):
 				_through[key] = [0, _t]
-				if _talk:
-					_note("뚫고 지나감: %s  %s %s 요원 %s" % [key, a[1], b[1], s.feet()])
 			_through[key][0] = int(_through[key][0]) + 1
+			if _talk and int(_through[key][0]) == 3:
+				_note("뚫고 지나감: %s  %s %s 요원 %s" % [key, a[1], b[1], s.feet()])
 
 # 두 틱까지는 스친 것으로 본다.
 func _tell_pierced() -> void:

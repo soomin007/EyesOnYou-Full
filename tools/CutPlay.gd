@@ -40,6 +40,7 @@ var _step_t: float = 0.0
 var _jump_cd: float = 0.0
 var _met: Dictionary = {}
 var _ears: Node = null                   # 난 소리를 모두 적는 귀
+var _through: Dictionary = {}            # 열차가 뚫고 지나간 것 → [틱의 수, 처음 본 때]
 
 func _ready() -> void:
 	GameState.persist_blocked = true
@@ -160,6 +161,7 @@ func _tick() -> void:
 		_stamp("cut2")
 	var l: CutLine = _line()
 	if l != null and l.train != null:
+		_pierced(l)
 		if l.train.st == CutTrain.S.RUSH:
 			_stamp("rush")
 		if l.train.st == CutTrain.S.COME:
@@ -183,6 +185,42 @@ func _tick() -> void:
 				_note("VEIL: %s" % str(c.get("_raw")))
 	if _due():
 		await _shoot("%05d" % _frame)
+
+# 열차가 문짝과 셔터와 서 있는 적을 뚫고 지나가지 않는가.
+# 치여서 날아가는 적과, 화면 밖에 있어 VEIL 의 열차 몫으로 남겨 둔 경비는 세지 않는다.
+func _pierced(l: CutLine) -> void:
+	var tr: CutTrain = l.train
+	if not tr.visible or l.falling:
+		return
+	var hull := Rect2(tr.tail(), tr.roof(), CutTrain.LONG, CutTrain.TALL).grow(-4.0)
+	var step := Rect2(tr.tail() - CutTrain.STAIR.x, tr.ground() - CutTrain.STAIR.y, CutTrain.STAIR.x, CutTrain.STAIR.y).grow(-4.0)
+	for g: Array in [["선로의 문", l.portal], ["하역장의 문", l.gate]]:
+		var d: CutGate = g[1]
+		var low: float = d.ground() - smoothstep(0.0, 1.0, d.open_k) * (d.ground() - CutGate.TOP)
+		_cross(str(g[0]), hull, step, Rect2(d.global_position.x - CutGate.THICK * 0.5, -200.0, CutGate.THICK, low + 200.0))
+	if not l.shutter.gone:
+		_cross("셔터", hull, step, Rect2(CutLine.DOOR - CutShutter.THICK * 0.5, CutShutter.TOP, CutShutter.THICK, l.shutter.ground() - CutShutter.TOP))
+	for e in l.foes():
+		var rig: ActorRig = e.visual as ActorRig
+		if e.on_screen() and (rig == null or rig.flung == null):
+			_cross("적 %d" % (e.get_instance_id() % 100000), hull, step, Rect2(e.global_position.x - 14.0, e.global_position.y - 50.0, 28.0, 48.0))
+
+func _cross(who: String, hull: Rect2, step: Rect2, r: Rect2) -> void:
+	if not hull.intersects(r) and not step.intersects(r):
+		return
+	if not _through.has(who):
+		_through[who] = [0, _t]
+	_through[who][0] = int(_through[who][0]) + 1
+	if _talk and int(_through[who][0]) == 3:
+		_note("뚫고 지나감: %s %s, 열차 %s" % [who, r, hull])
+
+# 두 틱까지는 스친 것으로 본다.
+func _tell_pierced() -> void:
+	var bad: PackedStringArray = []
+	for k: String in _through:
+		if int(_through[k][0]) > 2:
+			bad.append("%s %d틱(%.1f초부터)" % [k, int(_through[k][0]), float(_through[k][1])])
+	_expect("열차가 다른 것을 뚫고 지나가지 않는다", bad.is_empty(), ", ".join(bad))
 
 # 무엇에 맞았을 만한가. 가까이 있는 것을 적는다.
 func _blame() -> String:
@@ -245,6 +283,7 @@ func _play(lazy: bool) -> void:
 			continue
 		_note("방 끝. %.1f초, 맞은 횟수 %d, 쓰러진 횟수 %d, 설비가 쓰러뜨린 적 %d" % [_t - began, _hits - hits0, CutRun.falls - falls0, CutRun.swept])
 		if what == "end" or only:
+			_tell_pierced()
 			_note("끝. 지나감 %.1f초" % CutRun.secs)
 			print("[CUT] DONE")
 			_free_hands()
