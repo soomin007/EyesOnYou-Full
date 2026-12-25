@@ -37,7 +37,8 @@ var _body: MeshInstance2D = null
 var _eye: int = -1                       # 눈의 빛. 0 꺼짐, 1 보라, 2 하늘색
 
 # at 은 총이 도는 축, plug 은 접속함의 자리, feed 는 시설 쪽에서 기둥 꼭대기까지 오는 케이블의 점들이다.
-static func of(s: CutStage, at: Vector2, plug: Vector2, feed: Array, look: float) -> CutGun:
+# rods 는 케이블을 천장에 매단 자리의 x 다. 케이블 받침이 방의 그림에 들어 있으면 비워 둔다.
+static func of(s: CutStage, at: Vector2, plug: Vector2, feed: Array, look: float, rods: Array = []) -> CutGun:
 	var g := CutGun.new()
 	g.stage = s
 	g.position = at
@@ -48,6 +49,7 @@ static func of(s: CutStage, at: Vector2, plug: Vector2, feed: Array, look: float
 	pts.append(plug + Vector2(0.0, -CutBox.SIZE.y * 0.5))
 	g.cable = CutCable.of(pts, pts.size() - 2)
 	g.cable.z_index = -2
+	g.cable.rods = rods
 	s.host.add_child(g.cable)
 	g.box = CutBox.of(plug)
 	s.host.add_child(g.box)
@@ -80,10 +82,7 @@ func _ready() -> void:
 	if BakedDevice.here(CutBox.PAGE):
 		var b := BakedDevice.new()
 		var low: float = box.home.y - global_position.y - CutPole.KEEP if box != null else 0.0
-		if low > 0.0:
-			CutPole.post(b, low, -global_position.y - 170.0)
-		else:
-			b.column("pole", Vector2(0.0, -global_position.y - 170.0), global_position.y + 170.0)
+		CutPole.post(b, low if low > 0.0 else 24.0, CutPole.ROOF - global_position.y - (0.0 if box != null else 6.0))      # 하역장 안쪽 통로의 천장은 6 높다
 		b.part("gun_base").commit(self, 0, "Post")
 		_tube = BakedDevice.new().part("gun_tube").commit(self, 0, "Tube")
 		_body = BakedDevice.blank(self, 0, "Body")

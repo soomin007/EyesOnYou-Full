@@ -13,7 +13,7 @@ const SIZE: Vector2 = Vector2(40.0, 46.0)
 const PAGE: String = "link"              # 구운 그림이 든 판
 const BODY: Vector3 = Vector3(40.0, 46.0, 20.0)      # 그림의 몸과 뚜껑. 앞뒤로 20 두께이고 뚜껑은 왼쪽 모서리에 매달려 열린다
 const LID: Vector3 = Vector3(40.0, 46.0, 4.0)
-const FACES: Dictionary = {"front": "case_front", "back": "case_back", "left": "case_side", "right": "case_side", "top": "case_top", "bottom": "case_base"}
+const FACES: Dictionary = {"front": "case_front", "back": "case_back", "left": "case_left", "right": "case_right", "top": "case_top", "bottom": "case_base"}
 const AJAR: Array[Vector2] = [Vector2.ZERO, Vector2(0.44, 0.07), Vector2(1.08, 0.22)]      # 맞은 횟수마다 뚜껑이 열린 각과 비뚤어진 각
 const AIR: float = 0.95                  # 떨어지면서 한 바퀴 도는 시간
 
@@ -176,7 +176,7 @@ func _pose() -> void:
 	if is_finite(_ground):
 		lid = _flap
 		lid.origin -= Vector3(position.x, position.y, 0.0)
-	b.block({"front": "lid_%d" % mini(NEED - left, 2), "back": "lid_back", "left": "lid_side", "right": "lid_side", "top": "lid_top", "bottom": "lid_top"}, lid, LID, o)
+	b.block({"front": "lid_%d" % mini(NEED - left, 2), "back": "lid_back", "left": "lid_left", "right": "lid_right", "top": "lid_top", "bottom": "lid_top"}, lid, LID, o)
 	b.into(_art)
 	_art.modulate = Color.WHITE.lerp(Color(1.55, 1.55, 1.6), glow)
 

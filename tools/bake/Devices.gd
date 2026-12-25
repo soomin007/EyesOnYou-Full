@@ -60,10 +60,15 @@ func hulk(what: String, broken: int, at_: Vector3) -> void:
 # ── 회선을 잇는 것들 ─────────────────────────────────────────
 
 const Link: GDScript = preload("res://tools/bake/Link.gd")
+const Barrier: GDScript = preload("res://tools/bake/Barrier.gd")
 
 # 접속함, 기둥, 케이블, 매달린 포탑. 무엇을 찍을지도 Link.rows 가 적는다
 func link(what: String, args: Array) -> void:
 	Link.new(k).callv(what, args)
+
+# 열차가 뚫는 셔터, 말려 올라가는 문, 낮은 들보
+func barrier(what: String, args: Array) -> void:
+	Barrier.new(k).callv(what, args)
 
 # ── 자주 쓰는 조각 ─────────────────────────────────────────
 
@@ -2254,4 +2259,5 @@ static func sheet() -> Array:
 		out.append({"name": e[0], "make": "hulk", "args": [e[1], e[2], Vector3(0.0, 420.0, 0.0)], "at": Vector2(0.0, 420.0), "box": Rect2(area.position * 2.0, area.size * 2.0), "dots": 1.2, "page": "sentinel",
 			"own": str(e[1]) in ["body", "head", "skirt", "stump"], "peak": 7.0 if str(e[1]) == "head" else 3.4, "reach": 70.0})
 	out.append_array(Link.rows())
+	out.append_array(Barrier.rows())
 	return out

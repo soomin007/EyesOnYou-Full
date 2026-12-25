@@ -21,7 +21,10 @@ const SKY := Vector3(0.052, 0.062, 0.082)
 const LOW := Vector3(0.018, 0.020, 0.026)
 const FILL: float = 0.018
 # 폭발과 총구의 빛을 받는 정도. 불꽃이 늘 제 몸에서 튀는 판만 적는다. 줄이지 않으면 접속함이 뜯기는 순간 기둥과 포탑이 통째로 하얘진다
-const GLARE: Dictionary = {"link": 0.22, "yard": 0.40}
+const GLARE: Dictionary = {"link": 0.22, "barrier": 0.07}
+# 빛나는 자리의 바탕을 이만큼 어둡게 구운 판. 켜진 빛은 셰이더가 되돌려 곱한다. 코드가 등을 끄는 판만 적는다.
+# 바탕이 희면 꺼진 유리의 둘레에서 흰색과 몸의 색이 섞여, 등이 꺼졌는데도 흰 점선이 둘린다
+const DIM: Dictionary = {"link": 0.06}
 
 static var _mats: Dictionary = {}          # 판 이름 -> 재질. 방이 바뀌면 비운다. 쓰지 않는 판의 그림이 그래픽 메모리에 남지 않는다
 static var _grid: ImageTexture = null
@@ -165,10 +168,14 @@ func plane(id: String, frame: Transform3D, o: Dictionary = {}) -> BakedDevice:
 # 상자 하나. frame 은 상자의 가운데와 세 축(오른쪽, 아래, 보는 쪽)이고 size 는 크기다. ids 는 면마다의 조각으로,
 # front, back, left, right, top, bottom 가운데 있는 것만 그린다. 조각은 면의 가운데를 원점으로, 둘레에 RIM 을 두고 구운 것이라야 한다.
 # from 에 눈의 자리(깊이까지)를 주면 등진 면을 아예 빼서, 매 프레임 다시 짓는 것이 가벼워진다.
+# o 의 hide 는 위에서부터 그리지 않을 길이다. 상인방 위로 올라간 문짝을 자를 때 쓴다. 큰 면은 cut 으로 나누어야 비스듬히 볼 때 무늬가 휘지 않는다.
 func block(ids: Dictionary, frame: Transform3D, size: Vector3, o: Dictionary = {}, from: Vector3 = Vector3.INF) -> BakedDevice:
 	var x: Vector3 = frame.basis.x.normalized()
 	var y: Vector3 = frame.basis.y.normalized()
 	var z: Vector3 = frame.basis.z.normalized()
+	var hide: float = float(o.get("hide", 0.0))
+	if hide > size.y - 0.5:
+		return self
 	for side: String in ids:
 		var out: Vector3 = Vector3.ZERO              # 면이 보는 쪽
 		var right: Vector3 = x                       # 그림의 오른쪽이 향하는 쪽
@@ -207,7 +214,11 @@ func block(ids: Dictionary, frame: Transform3D, size: Vector3, o: Dictionary = {
 		var e: Array = BakedDevices.PARTS[str(ids[side])]
 		var own_size := Vector2(float(e[3]), float(e[4])) / float(e[7]) - Vector2(RIM, RIM) * 2.0
 		var more: Dictionary = o.duplicate()
-		more["grow"] = wide / own_size
+		var grow: Vector2 = wide / own_size
+		more["grow"] = grow
+		if hide > 0.0 and side != "top" and side != "bottom":
+			var top: float = hide / grow.y - own_size.y * 0.5
+			more["crop"] = Rect2(-own_size.x * 0.5 - RIM, top, own_size.x + RIM * 2.0, own_size.y * 0.5 + RIM - top)
 		plane(str(ids[side]), Transform3D(Basis(right, down, right.cross(down)), mid), more)
 	return self
 
@@ -302,9 +313,9 @@ static func _cuts(from: float, size: float, full: float, edge: float) -> Array:
 	return out
 
 # 둥글게 번지는 빛. 등 하나를 켜는 노드에 함께 넣으면 그리기 호출이 늘지 않는다.
-# o: pulse 천천히 밝아졌다 어두워지는 몫(0~1, 3초에 한 번), roof 이 높이(월드 y) 위는 그리지 않는다
+# o: pulse 천천히 밝아졌다 어두워지는 몫(0~1, 3초에 한 번), roof 이 높이(월드 y) 위는 그리지 않는다, deep 빛의 깊이(입체에 박힌 등과 함께 움직이게 한다)
 func halo(at: Vector2, rx: float, ry: float, col: Color, power: float = 2.0, o: Dictionary = {}) -> BakedDevice:
-	var c: PackedFloat32Array = PackedFloat32Array([float(o.get("pulse", 0.0)), float(o.get("roof", -1000000.0)), 1.0, float(Kind.HALO)])
+	var c: PackedFloat32Array = PackedFloat32Array([float(o.get("pulse", 0.0)), float(o.get("roof", -1000000.0)), 1.0 + float(o.get("deep", 0.0)), float(Kind.HALO)])
 	var d: PackedFloat32Array = PackedFloat32Array([col.r * col.a, col.g * col.a, col.b * col.a, power])
 	_add([at + Vector2(-rx, -ry), at + Vector2(rx, -ry), at + Vector2(rx, ry), at + Vector2(-rx, ry)],
 		[Vector2(-1.0, -1.0), Vector2(1.0, -1.0), Vector2(1.0, 1.0), Vector2(-1.0, 1.0)], c, d)
@@ -384,7 +395,10 @@ static func blank(host: Node, z: int = 0, title: String = "Baked") -> MeshInstan
 
 # 이미 있는 노드의 메시를 갈아 끼운다. 모양이 매 프레임 달라지는 것(날아가는 판, 흔들리는 케이블)에 쓴다. 담은 것이 없으면 노드를 비운다.
 func into(n: MeshInstance2D) -> void:
-	n.mesh = mesh() if not _v.is_empty() else null
+	if _v.is_empty():                                    # 어느 판의 그림을 담을지 아직 모르므로 재질도 물리지 않는다
+		n.mesh = null
+		return
+	n.mesh = mesh()
 	if n.material == null:
 		n.material = material_of(_page if _page != "" else "common")
 	if _deep:
@@ -469,6 +483,8 @@ static func material_of(page: String) -> ShaderMaterial:
 			m.set_shader_parameter("tex_" + str(k), got.tex[k])
 	if GLARE.has(page):
 		m.set_shader_parameter("glare", GLARE[page])
+	if DIM.has(page):
+		m.set_shader_parameter("ember", 1.0 / float(DIM[page]))
 	_mats[page] = m
 	_hand(m)
 	return m

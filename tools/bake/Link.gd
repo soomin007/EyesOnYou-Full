@@ -18,6 +18,8 @@ const SHELL := Color(0.225, 0.232, 0.230)           # 함의 칠
 const BREAK := Color(0.74, 0.190, 0.012)            # 부서지는 것의 주황
 const BOARD := Color(0.360, 0.335, 0.270)           # 함 속의 절연판
 const COPPER := Color(0.420, 0.205, 0.090)
+const SHEATH := Color(0.050, 0.052, 0.060)          # 케이블의 검은 고무
+const CLEAN: Dictionary = {"b": Vector4(0.2, 0.0, 0.0, 0.0)}      # 열두 px 보다 작은 부품. 녹을 크게 주면 벗겨진 자리가 몸보다 넓어진다
 
 # ── 접속함 ─────────────────────────────────────────────────
 
@@ -54,7 +56,7 @@ func _inside(h: Vector3) -> void:
 		_iron(Vector3(12.8 * s - 2.0, SLIT_Y - 4.2, z), Vector3(12.8 * s + 2.0, SLIT_Y + 4.2, z + 8.6), DARK, 0.16, 0.8)
 		_peg(Vector3(12.8 * s, SLIT_Y, z + 9.0), 1.2, 0.5, Kit.M.STEEL, {"tint": COPPER * 1.3})
 	for x in [-8.0, 0.0, 8.0]:
-		k.ball_light(_to(Vector3(float(x), SLIT_Y, z + 9.6)), 0.7, Color.WHITE, 16.0)
+		k.ball_light(_to(Vector3(float(x), SLIT_Y, z + 9.6)), 0.7, Color.WHITE, 70.0)
 	# 단자 줄
 	_iron(Vector3(-15.0, 0.2, z), Vector3(15.0, 2.2, z + 2.4), Parts.STEEL_L * 0.8, 0.2, 0.3)
 	for i in 6:
@@ -98,7 +100,7 @@ func lid(side: String, hurt: int, at: Vector3) -> void:
 	_glow(RBOX, Vector3(0.0, SLIT_Y, front + 0.6), Vector3(12.0, 2.5, 0.5), 0.85, {"r": 0.4})
 	_glow(RBOX, Vector3(0.0, SLIT_Y, front + 0.9), Vector3(10.4, 1.2, 0.4), 1.9, {"r": 0.3})
 	for x in [-8.0, 0.0, 8.0]:
-		k.ball_light(_to(Vector3(float(x), SLIT_Y, front + 3.0)), 0.7, Color.WHITE, 10.0)
+		k.ball_light(_to(Vector3(float(x), SLIT_Y, front + 3.0)), 0.7, Color.WHITE, 34.0)
 	# 바람 드는 틈 셋
 	for i in 3:
 		var y: float = -2.6 + 4.0 * float(i)
@@ -129,11 +131,11 @@ func strap(side: String, at: Vector3) -> void:
 	org = at
 	turn = facing(side)
 	for s in [-1.0, 1.0]:
-		_iron(Vector3(13.4 * s - 2.0, -23.0, -5.0), Vector3(13.4 * s + 2.0, 1.4, 5.0), IRON * 1.1, 0.28, 0.7)
-		_iron(Vector3(13.4 * s - 4.0, -1.6, -6.6), Vector3(13.4 * s + 4.0, 0.6, 6.6), IRON * 0.9, 0.28, 0.6)
+		_iron(Vector3(13.4 * s - 2.0, -23.0, -5.0), Vector3(13.4 * s + 2.0, 1.4, 5.0), IRON * 1.1, 0.18, 0.7, CLEAN)
+		_iron(Vector3(13.4 * s - 4.0, -1.6, -6.6), Vector3(13.4 * s + 4.0, 0.6, 6.6), IRON * 0.9, 0.16, 0.6, CLEAN)
 		_peg(Vector3(13.4 * s, -18.6, 5.2), 1.3, 0.6)
-	_iron(Vector3(-17.0, -23.4, -5.6), Vector3(17.0, -20.6, 5.6), IRON * 1.16, 0.28, 0.7)
-	_iron(Vector3(-13.4, -11.6, -1.2), Vector3(13.4, -9.4, 1.2), IRON * 0.8, 0.28, 0.5)
+	_iron(Vector3(-17.0, -23.4, -5.6), Vector3(17.0, -20.6, 5.6), IRON * 1.16, 0.18, 0.7, CLEAN)
+	_iron(Vector3(-13.4, -11.6, -1.2), Vector3(13.4, -9.4, 1.2), IRON * 0.8, 0.16, 0.5, CLEAN)
 
 # 케이블이 함으로 들어가는 조임쇠. 원점은 함의 윗면이고 위로 솟는다.
 func gland(at: Vector3) -> void:
@@ -166,7 +168,7 @@ func pole_end(at: Vector3) -> void:
 	org = at
 	for s in [-1.0, 1.0]:
 		_iron(Vector3(5.0 * s - 1.0, -12.0, -1.4), Vector3(12.4 * s, -4.0, 1.4), IRON * 0.9, 0.26, 0.6)      # 받침을 버티는 삼각판
-	_iron(Vector3(-15.0, -4.6, -7.0), Vector3(15.0, -0.4, 7.0), IRON * 1.24, 0.30, 0.8, {"takes": true})
+	_iron(Vector3(-15.0, -4.6, -7.0), Vector3(15.0, -0.4, 7.0), IRON * 1.24, 0.18, 0.8, {"b": Vector4(0.2, 0.0, 0.0, 0.0), "takes": true})
 	for x in [-11.0, -4.0, 4.0, 11.0]:
 		_put(Kit.S.CYL, Vector3(float(x), -5.4, 4.0), Vector3(1.5, 1.2, 1.5), Kit.M.PAINT, {"tint": Parts.STEEL_L, "wear": 0.3, "r": 0.3})
 
@@ -205,25 +207,34 @@ func arm(at: Vector3) -> void:
 		for y in [-4.0, 4.0]:
 			_peg(Vector3(float(x), float(y), 7.8), 1.4, 0.7)
 	for s in [-1.0, 1.0]:
-		_iron(Vector3(30.0 * s - 5.0, -5.4, -5.6), Vector3(30.0 * s + 5.0, 5.4, 5.6), IRON * 1.3, 0.30, 0.8)
-		_iron(Vector3(30.0 * s - 1.6, 5.0, -1.4), Vector3(30.0 * s + 1.6, 14.4, 1.4), IRON * 1.1, 0.28, 0.4)
-		_iron(Vector3(30.0 * s - 5.6, 14.2, -4.6), Vector3(30.0 * s + 5.6, 22.0, 5.2), IRON * 1.36, 0.30, 1.4, {"seed": 73 + int(s)})
+		_iron(Vector3(30.0 * s - 5.0, -5.4, -5.6), Vector3(30.0 * s + 5.0, 5.4, 5.6), IRON * 1.3, 0.16, 0.8, CLEAN)
+		_iron(Vector3(30.0 * s - 1.6, 5.0, -1.4), Vector3(30.0 * s + 1.6, 14.4, 1.4), IRON * 1.1, 0.16, 0.4, CLEAN)
+		_iron(Vector3(30.0 * s - 5.6, 14.2, -4.6), Vector3(30.0 * s + 5.6, 22.0, 5.2), IRON * 1.36, 0.18, 1.4, {"b": Vector4(0.2, 0.0, 0.0, 0.0), "seed": 73 + int(s)})
 		_peg(Vector3(30.0 * s, 18.1, 5.6), 1.5, 0.7)
 		for z in [-3.0, 3.0]:
 			_rod(Vector3(8.0 * s, 6.0, float(z)), Vector3(24.0 * s, 1.0, float(z)), 1.0, IRON * 1.1, Kit.M.PAINT)
 
 # ── 케이블 ─────────────────────────────────────────────────
 
-# 케이블의 겉. x 를 따라 놓이고 RUN 마다 되풀이된다. 굵은 고무 띠가 나선으로 감겨 있고 그 사이로 속의 유리심이 비친다.
+# 케이블의 겉. x 를 따라 놓이고 RUN 마다 되풀이된다. 매끈한 검은 고무의 앞쪽에 좁은 창이 길게 나 있고 그 속으로 유리심이 비친다.
+# 창을 가로지르는 띠가 STEP 마다 있어서, 빛이 겉에 그려진 줄이 아니라 속을 지나가는 것으로 보인다. 고무를 나선으로 감으면 멀리서 점선으로 보인다.
 # 유리심은 스스로 빛나는 것으로 찍는다. 빛이 없을 때는 게임이 검게 물들이고, 빛알이 지나가면 그 자리만 밝힌다(CutCable).
 func cable(y: float) -> void:
-	const STEP: float = 6.0
-	var far: float = RUN * 2.0
-	k.bar(Kit.S.CYL, Vector3(-far, y, 0.0), Vector3(far * 1.5, y, 0.0), 1.9, 1.9, Kit.M.GLOW, {"tint": Color.WHITE, "b": Vector4(1.25, 0.0, 0.0, 0.0)})
-	var mid: float = RUN * 0.5
-	k.put(SPRING, Vector3(mid, y, 0.0), Vector3(CORD, RUN * 1.5, CORD), Kit.M.RUBBER, {"rot": Vector3(0.0, 0.0, 90.0), "tint": Color(0.046, 0.048, 0.054), "a": Vector4(STEP, 1.75, 0.0, 0.0), "r": 0.2})
-	for i in range(-3, 12):
-		k.ball_light(Vector3(STEP * float(i) + 1.5, y, 2.9), 0.4, Color.WHITE, 5.0)
+	const STEP: float = 12.0
+	_cord(Vector3(-RUN, y, 0.0), RUN * 3.0, STEP)
+	for i in range(-2, 10):
+		k.ball_light(Vector3(STEP * 0.5 * float(i) + 3.0, y, CORD + 1.8), 0.5, Color.WHITE, 46.0)
+
+# 고무 케이블 한 토막. from 에서 +x 로 long 만큼 간다.
+func _cord(from: Vector3, long: float, step: float) -> void:
+	var to: Vector3 = from + Vector3(long, 0.0, 0.0)
+	k.bar(Kit.S.CYL, from, to, CORD, CORD, Kit.M.RUBBER, {"tint": SHEATH})
+	k.put(RBOX, (from + to) * 0.5 + Vector3(0.0, 0.0, CORD - 0.5), Vector3(long * 0.5, 1.25, 0.8), Kit.M.GLOW, {"tint": Color.WHITE, "b": Vector4(1.25, 0.0, 0.0, 0.0), "r": 0.4})
+	for s in [-1.0, 1.0]:
+		k.bar(Kit.S.CYL, from + Vector3(0.0, 1.5 * float(s), CORD - 0.5), to + Vector3(0.0, 1.5 * float(s), CORD - 0.5), 0.5, 0.5, Kit.M.RUBBER, {"tint": SHEATH * 1.2})      # 창의 테
+	for i in int(long / step):
+		var x: float = from.x + step * (float(i) + 0.5)
+		k.bar(Kit.S.CYL, Vector3(x - 1.0, from.y, from.z), Vector3(x + 1.0, from.y, from.z), CORD + 0.55, CORD + 0.55, Kit.M.RUBBER, {"tint": SHEATH * 1.1, "r": 0.4})
 
 # 케이블을 두른 조임쇠. 원점은 케이블의 가운데이고 케이블은 x 쪽으로 지나간다. 위의 귀에 매다는 봉이나 브래킷이 물린다.
 func ring(at: Vector3) -> void:
@@ -241,8 +252,7 @@ func hanger(x: float, y0: float, y1: float) -> void:
 # 뜯긴 케이블의 끝. 원점은 케이블이 끝나는 자리이고 +x 쪽으로 구리 가닥이 풀려 있다.
 func tip(at: Vector3) -> void:
 	org = at
-	k.bar(Kit.S.CYL, _to(Vector3(-20.0, 0.0, 0.0)), _to(Vector3(1.0, 0.0, 0.0)), 1.9, 1.9, Kit.M.GLOW, {"tint": Color.WHITE, "b": Vector4(1.25, 0.0, 0.0, 0.0)})
-	_put(SPRING, Vector3(-9.0, 0.0, 0.0), Vector3(CORD, 9.0, CORD), Kit.M.RUBBER, {"tint": Color(0.046, 0.048, 0.054), "a": Vector4(6.0, 1.75, 0.0, 0.0), "r": 0.2}, Vector3(0.0, 0.0, 90.0))
+	_cord(at + Vector3(-24.0, 0.0, 0.0), 22.0, 12.0)
 	_roll(Vector3(-6.0, 0.0, 0.0), CORD + 1.2, 2.6, Kit.M.STEEL, {"tint": COPPER * 0.95, "b": Vector4(0.3, 0.0, 0.0, 0.0)})
 	var d := RandomNumberGenerator.new()
 	d.seed = 7
@@ -262,9 +272,9 @@ func tip(at: Vector3) -> void:
 
 func gun_base(at: Vector3) -> void:
 	org = at
-	_iron(Vector3(-9.0, -24.0, -10.0), Vector3(9.0, 24.0, -5.0), IRON * 0.9, 0.24, 1.6)
+	_iron(Vector3(-9.0, -24.0, -10.0), Vector3(9.0, 24.0, -5.0), IRON * 0.9, 0.18, 1.6, CLEAN)
 	for y in [-20.0, 20.0]:
-		_iron(Vector3(-8.0, float(y) - 2.4, -6.0), Vector3(8.0, float(y) + 2.4, 5.8), IRON * 1.25, 0.28, 0.8)
+		_iron(Vector3(-8.0, float(y) - 2.4, -6.0), Vector3(8.0, float(y) + 2.4, 5.8), IRON * 1.25, 0.16, 0.8, CLEAN)
 		for x in [-5.6, 5.6]:
 			_peg(Vector3(float(x), float(y), 6.0), 1.2, 0.6)
 	_peg(Vector3(0.0, 0.0, -4.0), 19.0, 3.4, Kit.M.PAINT, {"tint": IRON * 1.05, "wear": 0.22, "r": 1.2, "takes": true, "seed": 81})
@@ -272,11 +282,14 @@ func gun_base(at: Vector3) -> void:
 	for i in 10:
 		var a: float = TAU * (float(i) + 0.5) / 10.0
 		_peg(Vector3(cos(a) * 15.2, sin(a) * 15.2, -0.2), 1.2, 0.6)
-	_peg(Vector3(0.0, 0.0, -0.4), 12.8, 0.8, Kit.M.PLAIN, {"tint": Color(0.020, 0.020, 0.021), "takes": false, "b": Vector4(0.0, 0.0, 0.0, 1.0)})
+	# 가운데의 도는 원판. 총몸이 이 위에서 돈다
+	_peg(Vector3(0.0, 0.0, -0.6), 12.8, 0.8, Kit.M.PAINT, {"tint": IRON * 0.62, "wear": 0.16, "b": Vector4(0.2, 0.0, 0.0, 0.0), "seed": 82})
+	for r in [12.0, 8.4]:
+		_put(TORUS, Vector3(0.0, 0.0, 0.2), Vector3(float(r), float(r), 0.7), Kit.M.PAINT, {"tint": IRON * 1.0, "wear": 0.18, "a": Vector4(0.6, 0.0, 0.0, 0.0)})
 
 func gun_tube(at: Vector3) -> void:
 	org = at
-	_roll(Vector3(17.0, 0.0, 0.0), 3.4, 20.6, Kit.M.STEEL, {"tint": Color(0.200, 0.205, 0.215), "b": Vector4(0.3, 0.0, 0.0, 0.0)})
+	_roll(Vector3(17.0, 0.0, 0.0), 3.4, 20.6, Kit.M.STEEL, {"tint": Color(0.200, 0.205, 0.215), "b": Vector4(-0.4, 0.0, 0.0, 0.0)})
 	_roll(Vector3(20.0, 0.0, 0.0), 5.2, 7.4, Kit.M.PAINT, {"tint": IRON * 1.15, "wear": 0.26})
 	for i in 4:
 		for y in [-2.6, 2.6]:
@@ -301,7 +314,7 @@ func gun_body(at: Vector3) -> void:
 	_peg(Vector3(6.4, 0.0, 9.6), 5.6, 0.9, Kit.M.PAINT, {"tint": DARK, "wear": 0.12, "r": 0.5})
 	_glow(Kit.S.CYL, Vector3(6.4, 0.0, 10.2), Vector3(3.9, 0.7, 3.9), 0.8, {}, Vector3(90.0, 0.0, 0.0))
 	_glow(Kit.S.BALL, Vector3(6.4, 0.0, 10.6), Vector3(2.2, 2.2, 1.0), 1.9)
-	k.ball_light(_to(Vector3(6.4, 0.0, 13.0)), 1.0, Color.WHITE, 7.0)
+	k.ball_light(_to(Vector3(6.4, 0.0, 13.0)), 1.0, Color.WHITE, 20.0)
 	_peg(Vector3(-5.0, 0.0, 9.8), 3.6, 0.8, Kit.M.PAINT, {"tint": IRON * 1.5, "wear": 0.3})                    # 축의 볼트
 	_peg(Vector3(-5.0, 0.0, 10.8), 1.8, 0.5, Kit.M.STEEL, {"tint": Parts.BARE * 0.7})
 
@@ -312,13 +325,15 @@ static func rows() -> Array:
 	var lit: Dictionary = {"own": true, "peak": 1.9}
 	out.append(face("link", "case_front", "box", ["front", HERE], BOX.x, BOX.y, lit))
 	out.append(face("link", "case_back", "box", ["back", HERE], BOX.x, BOX.y))
-	out.append(face("link", "case_side", "box", ["left", HERE], BOX.z, BOX.y))
+	out.append(face("link", "case_left", "box", ["left", HERE], BOX.z, BOX.y))
+	out.append(face("link", "case_right", "box", ["right", HERE], BOX.z, BOX.y))
 	out.append(face("link", "case_top", "box", ["top", HERE], BOX.x, BOX.z))
 	out.append(face("link", "case_base", "box", ["base", HERE], BOX.x, BOX.z))
 	for i in 3:
 		out.append(face("link", "lid_%d" % i, "lid", ["front", i, HERE], LID.x, LID.y, lit))
 	out.append(face("link", "lid_back", "lid", ["back", 0, HERE], LID.x, LID.y))
-	out.append(face("link", "lid_side", "lid", ["left", 0, HERE], LID.z, LID.y))
+	out.append(face("link", "lid_left", "lid", ["left", 0, HERE], LID.z, LID.y))
+	out.append(face("link", "lid_right", "lid", ["right", 0, HERE], LID.z, LID.y))
 	out.append(face("link", "lid_top", "lid", ["top", 0, HERE], LID.x, LID.z))
 	out.append(part("link", "strap", "strap", ["front", HERE], Rect2(-19.0, -25.0, 38.0, 28.0)))
 	out.append(part("link", "strap_side", "strap", ["left", HERE], Rect2(-8.0, -25.0, 16.0, 28.0)))

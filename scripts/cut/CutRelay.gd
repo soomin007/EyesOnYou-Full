@@ -6,6 +6,7 @@ extends Node2D
 # 고르는 창은 없다. 지나가거나 쏘는 것이 곧 고르는 것이다(docs/design/new_spine.md 7절).
 
 const WIDE: float = 30.0                 # 기둥 가운데에서 케이블이 내려오는 자리까지
+const ROOF: float = -190.0               # 하역장의 천장은 화면 밖에 있다. 그림의 기둥도 화면 밖까지 올라간다
 
 var box: CutBox = null
 var into: CutCable = null                # 열차 쪽에서 오는 케이블
@@ -41,7 +42,7 @@ func _line(s: CutStage, end: float, side: float, at: Vector2, ceiling: float) ->
 func _ready() -> void:
 	_baked = BakedDevice.here(CutBox.PAGE)
 	if _baked:
-		CutPole.post(BakedDevice.new(), box.home.y - CutPole.KEEP).part("arm", Vector2(0.0, box.home.y - 92.0)).commit(self, 0, "Post")
+		CutPole.post(BakedDevice.new(), box.home.y - CutPole.KEEP, ROOF).part("arm", Vector2(0.0, box.home.y - 92.0)).commit(self, 0, "Post")
 
 func _draw() -> void:
 	if _baked:

@@ -108,6 +108,6 @@ static func face(page: String, name: String, make: String, args: Array, w: float
 
 # 조각 하나를 찍는 줄. page 는 판의 이름이자 Devices.gd 에서 부를 함수의 이름이다
 static func part(page: String, name: String, make: String, args: Array, box: Rect2, more: Dictionary = {}) -> Dictionary:
-	var row: Dictionary = {"name": name, "make": page, "args": [make, args], "at": Vector2(HERE.x, HERE.y), "box": box, "dots": 3.0, "page": page, "eye": HERE.y}
+	var row: Dictionary = {"name": name, "make": page, "args": [make, args], "at": Vector2(HERE.x, HERE.y), "box": box, "dots": 3.0, "page": page, "eye": HERE.y, "dark": BakedDevice.DIM.get(page, 1.0)}
 	row.merge(more, true)
 	return row

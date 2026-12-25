@@ -123,7 +123,7 @@ func _lay() -> void:
 	_held = _length(_bent(path.slice(0, hook + 1)))
 	var b := BakedDevice.new()
 	for x in rods:
-		b.column("cable_rod", Vector2(float(x), path[0].y - 160.0), 153.0)
+		b.column("cable_rod", Vector2(float(x), CutPole.ROOF), path[0].y - 7.0 - CutPole.ROOF)
 	b.ribbon("cable", pts, 0.0, CORE)
 	for x in rods:
 		b.part("cable_ring", Vector2(float(x), path[0].y))

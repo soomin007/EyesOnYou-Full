@@ -13,7 +13,7 @@ const ROOMS: Array = [
 # 본편의 방 자료에서 적과 함정을 바꾼다(MapData.dress). 방 그림은 배치의 지문으로 찾으므로 지문에 들지 않는 것만 바꾼다(RoomMark.UNSEEN).
 static func dress(rid: String, seg: int, data: Dictionary) -> Dictionary:
 	if rid == "route_cut":
-		return data.merged({"devices": ["link", "yard"]})
+		return data.merged({"devices": ["link", "barrier"]})
 	if rid != "route_subway" or seg != 2:
 		return data
 	var out: Dictionary = data.duplicate()
