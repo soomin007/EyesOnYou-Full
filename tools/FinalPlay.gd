@@ -1,0 +1,686 @@
+extends Node
+
+# 새로 지은 최종 보스전의 시험판을 사람처럼 해 보는 하니스(tools/final_play.py 가 부른다).
+#
+# 환경 변수
+#   FINAL_MODE   rules    규칙을 하나씩 떼어 본다
+#                reads    실을 읽는 사람. 장치를 피할 층으로 가서 매듭을 쏜다
+#                shoots   보이는 대로 쏘고 비키기만 하는 사람. 매듭은 겨누지 않는다
+#                still    가만히 서서 쏘기만 하는 사람
+#                cards    첫 화면(Main)에서 시작 카드와 끝 카드를 지나가 본다. EOY_TRY=final 과 함께 준다
+#   FINAL_ROOM   이 장부터 한다(0부터). FINAL_ONLY 가 1 이면 그 장만 한다
+#   FINAL_SEED   봇이 망설이는 정도와 보스의 차례를 바꾸는 씨앗
+#   FINAL_REACT  봇의 반응이 늦은 정도(초). 비우면 0.26. 0 으로 두면 피할 길이 아예 없는 것만 맞는다(tools/FinalBot.gd)
+#   FINAL_OUT    그림을 둘 폴더. 비우면 그림 없이 돈다
+#   FINAL_FILM   처음,끝,간격(프레임). 그 사이를 일정한 간격으로 찍는다. "cut-30,cut+90,6" 처럼 쓰면 첫 매듭이 끊긴 순간부터 센다
+#   SHOT_TOUCH   1 이면 폰에서 보이는 대로
+
+const LIMIT: float = 420.0
+
+var _t: float = 0.0
+var _frame: int = 0
+var _out: String = OS.get_environment("FINAL_OUT")
+var _film: PackedStringArray = OS.get_environment("FINAL_FILM").split(",", false)
+var _talk: bool = OS.get_environment("FINAL_TALK") == "1"
+var _stage: Stage = null
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _bad: int = 0
+var _hp_was: int = 0
+var _hits: int = 0
+var _why: Dictionary = {}                # 무엇에 맞았는가
+var _marks: Dictionary = {}              # 이름 → 프레임. FINAL_FILM 이 읽는다
+var _heard: Dictionary = {}
+var _was: Dictionary = {}
+var _think_t: float = 0.0
+var _goal: Vector2 = Vector2.INF
+var _held: Dictionary = {}
+var _bot: RefCounted = preload("res://tools/FinalBot.gd").new()
+var _twice: float = 0.0                   # 두 번째 점프를 누를 때까지
+var _spent: Dictionary = {}              # 장마다 [걸린 시간, 맞은 수, 쓰러진 수, 끊은 매듭]
+
+func _ready() -> void:
+	GameState.persist_blocked = true
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().current_scene = null
+	if OS.get_environment("SHOT_TOUCH") == "1":
+		OrientationGuard.set("_touch_cached", 1)
+	_rng.seed = 9000 + int(OS.get_environment("FINAL_SEED"))
+	_bot.rng = _rng
+	if OS.get_environment("FINAL_REACT") != "":
+		_bot.react = float(OS.get_environment("FINAL_REACT"))
+		_bot.sway = minf(_bot.sway, _bot.react * 0.15)
+	(get_node("/root/DebugOverlay").get("_layer") as CanvasLayer).visible = false
+	var mode: String = OS.get_environment("FINAL_MODE")
+	match mode:
+		"rules":
+			_rules.call_deferred()
+		"cards":
+			_cards.call_deferred()
+		_:
+			_play.call_deferred(mode)
+
+func _p() -> Player:
+	return get_tree().get_first_node_in_group("player") as Player
+
+func _s() -> FinalStage:
+	return _stage.decoy as FinalStage if is_instance_valid(_stage) else null
+
+func _note(what: String) -> void:
+	var p := _p()
+	print("[FINAL] %6.2f x=%4d y=%4d %s" % [_t, int(p.global_position.x) if p != null else -1, int(p.global_position.y) if p != null else -1, what])
+
+func _expect(what: String, ok: bool, extra: String = "") -> void:
+	_bad += 0 if ok else 1
+	print("[FINAL] %s %s %s" % ["PASS" if ok else "FAIL", what, extra])
+
+func _shoot(tag: String) -> void:
+	if _out == "" or DisplayServer.get_name() == "headless":
+		return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, tag])
+
+# 방을 연다. from 이 0 이상이면 그 장부터 새로 시작하고, 아니면 FinalRun 이 열어 둔 장을 세운다.
+func _boot(from: int = -1) -> void:
+	_free_hands()
+	if is_instance_valid(_stage):
+		_stage.queue_free()
+		await get_tree().process_frame
+		await get_tree().process_frame
+	Engine.time_scale = 1.0
+	GameState.bot_headless = true
+	seed(20261225 + int(OS.get_environment("FINAL_SEED")) + 97 * FinalRun.falls)      # 다시 할 때마다 보스의 차례가 달라야 같은 자리에서 맴돌지 않는다
+	if from >= 0:
+		FinalRun.start(from)
+	else:
+		FinalRun.open()
+	_stage = (load("res://scenes/stage.tscn") as PackedScene).instantiate()
+	add_child(_stage)
+	await get_tree().physics_frame
+	_hp_was = GameState.player_hp
+	_was.clear()
+
+func _due() -> bool:
+	if _film.size() != 3 or _out == "":
+		return false
+	var a: int = _mark(_film[0])
+	var b: int = _mark(_film[1])
+	return a >= 0 and _frame >= a and _frame <= b and (_frame - a) % maxi(int(_film[2]), 1) == 0
+
+func _mark(s: String) -> int:
+	for name: String in ["cut", "fall", "chapter", "bite"]:
+		if s.begins_with(name):
+			return int(_marks[name]) + int(s.substr(name.length())) if _marks.has(name) else -1
+	return int(s)
+
+# 한 물리 프레임 나아가며 달라진 것을 적는다.
+func _tick() -> void:
+	await get_tree().physics_frame
+	_t += 1.0 / 60.0
+	_frame += 1
+	var s: FinalStage = _s()
+	if s == null or s.boss == null:
+		return
+	if GameState.player_hp < _hp_was:
+		_hits += 1
+		var by: String = _blame(s)
+		_why[by] = int(_why.get(by, 0)) + 1
+		_note("맞음: %s (남은 체력 %d)" % [by, GameState.player_hp])
+	_hp_was = GameState.player_hp
+	for w in s.works:
+		_watch(w, "st", FinalWork.S.keys()[w.st], (w.get_script() as Script).get_global_name(), s)
+	for h in s.boss.hands:
+		_watch(h, "act", FinalHand.Act.keys()[h.act], "왼손" if h.way < 0 else "오른손", s)
+	_watch(s.boss.head, "act", FinalHead.Act.keys()[s.boss.head.act], "머리", s)
+	if is_instance_valid(s.bare):
+		_watch(s.bare, "act", FinalBare.Act.keys()[s.bare.act], "맨얼굴", s)
+	if _talk and is_instance_valid(_stage.subtitles._talk):
+		for c in _stage.subtitles._talk.get_children():
+			if c is TalkLine and not _heard.has(c.get_instance_id()):
+				_heard[c.get_instance_id()] = true
+				_note("말: %s" % str(c.get("_raw")))
+	if _due():
+		await _shoot("f%05d" % _frame)
+
+func _watch(n: Object, _key: String, now: String, who: String, s: FinalStage) -> void:
+	var id: int = n.get_instance_id()
+	if str(_was.get(id, "")) == now:
+		return
+	_was[id] = now
+	if now == "TAKEN" and not _marks.has("cut"):
+		_marks["cut"] = _frame
+	if now == "BROKEN" and not _marks.has("bite"):
+		_marks["bite"] = _frame
+	if now == "FALL" and not _marks.has("fall"):
+		_marks["fall"] = _frame
+	if _talk:
+		_note("%s: %s  (보스 %d)" % [who, now, s.boss.hp])
+
+# 방금 무엇에 맞았는가. 요원 둘레에서 움직이는 것으로 짐작한다.
+func _blame(s: FinalStage) -> String:
+	var f: Rect2 = s.frame()
+	for h in s.boss.hands:
+		if h.act in [FinalHand.Act.LOCK, FinalHand.Act.PLANT] and h.body().grow(30.0).intersects(f):
+			return "내려치기"
+		if h.act == FinalHand.Act.SWEEP and h.body().grow(40.0).intersects(f):
+			return "쓸기"
+		if h.act == FinalHand.Act.SPAN and h.string_k().y > 0.0:
+			return "실"
+	if s.train.running and s.train.hull().grow(30.0).intersects(f):
+		return "열차"
+	if s.spark.live > 0.5 and s.spark.st == FinalWork.S.ACT:
+		return "방전"
+	for i in 5:
+		if s.steam.force[i] > 0.4 and s.steam.column(i).grow(10.0).intersects(f):
+			return "증기"
+	if s.weight.st == FinalWork.S.ACT or not s.weight.waves.is_empty():
+		return "추"
+	if is_instance_valid(s.bare):
+		if s.bare.act == FinalBare.Act.SWOOP:
+			return "덮치기"
+		if s.bare.string_k().y > 0.0:
+			return "실"
+		if s.bare.global_position.distance_to(f.get_center()) < 110.0:
+			return "부딪힘"
+	if s.boss.head.act in [FinalHead.Act.FALL, FinalHead.Act.DOWN]:
+		return "머리"
+	return "총알"
+
+func _wait(secs: float) -> void:
+	for i in int(round(secs * 60.0)):
+		_ease_hands()
+		await _tick()
+
+func _until(ok: Callable, most: float) -> bool:
+	for i in int(round(most * 60.0)):
+		if ok.call():
+			return true
+		_ease_hands()
+		await _tick()
+	return ok.call()
+
+# ─── 손 ───
+
+func _press(action: String, down: bool) -> void:
+	if down and not Input.is_action_pressed(action):
+		Input.action_press(action)
+	elif not down and Input.is_action_pressed(action):
+		Input.action_release(action)
+
+func _walk(way: int) -> void:
+	_press("move_left", way < 0)
+	_press("move_right", way > 0)
+
+func _free_hands() -> void:
+	_held.clear()
+	for a: String in ["move_left", "move_right", "move_down", "jump", "attack", "dash"]:
+		_press(a, false)
+
+func _put(at: Vector2) -> void:
+	var p := _p()
+	p.global_position = at
+	p.velocity = Vector2.ZERO
+	p.reset_physics_interpolation()
+
+func _poke(action: String, frames: int = 3) -> void:
+	if not _held.has(action) and not Input.is_action_pressed(action):
+		_press(action, true)
+		_held[action] = frames
+
+func _ease_hands() -> void:
+	for a: String in _held.keys():
+		_held[a] = int(_held[a]) - 1
+		if int(_held[a]) == 0:
+			_press(a, false)
+		elif int(_held[a]) < -1:
+			_held.erase(a)
+
+# ─── 한 판 ───
+
+func _play(mode: String) -> void:
+	var first: int = int(OS.get_environment("FINAL_ROOM"))
+	var only: bool = OS.get_environment("FINAL_ONLY") == "1"
+	await _boot(first)
+	var chapter: int = FinalRun.chapter
+	var row: Array = [_t, _hits, FinalRun.falls, FinalRun.cuts]
+	var won: bool = false
+	while _t < LIMIT:
+		if FinalRun.chapter != chapter or FinalRun.want == "end":
+			_spent[chapter] = [_t - float(row[0]), _hits - int(row[1]), FinalRun.falls - int(row[2]), FinalRun.cuts - int(row[3])]
+			_note("%d번째 장 끝. %.1f초, 맞은 횟수 %d, 쓰러진 횟수 %d, 끊은 매듭 %d" % ([chapter + 1] + (_spent[chapter] as Array)))
+			chapter = FinalRun.chapter
+			row = [_t, _hits, FinalRun.falls, FinalRun.cuts]
+			_marks["chapter"] = _frame
+			if FinalRun.want == "end" or only:
+				won = true
+				break
+		if FinalRun.want == "again":
+			_note("쓰러짐. %d번째 장을 다시 연다(보스 %d)" % [chapter + 1, _s().boss.hp])
+			await _boot()
+			continue
+		_think(mode)
+		_ease_hands()
+		await _tick()
+	_free_hands()
+	var by: PackedStringArray = []
+	for k: String in _why:
+		by.append("%s %d" % [k, int(_why[k])])
+	print("[FINAL] 끝. %s, %.1f초, 맞은 횟수 %d(%s), 쓰러진 횟수 %d, 끊은 매듭 %d, 길 없음 %d, 보스 %d" % ["이김" if won else "못 이김", _t, _hits, ", ".join(by), FinalRun.falls,
+		FinalRun.cuts, _bot.stuck, _s().boss.hp if _s() != null and _s().boss != null else -1])
+	print("[FINAL] DONE")
+	get_tree().quit(0)
+
+func _think(mode: String) -> void:
+	var s: FinalStage = _s()
+	var p := _p()
+	if s == null or p == null or s.boss == null or s.falling or GameState.is_dead():
+		_free_hands()
+		return
+	if mode == "still":
+		_press("attack", true)
+		return
+	if FinalRun.chapter >= 3:
+		_finish(p, s)
+		return
+	if s.scene:
+		_free_hands()
+		return
+	_bot.bind(s, p)
+	# 하려는 것. 걷는 쪽, 할 일, 멈출 x, 쏠 것인가
+	var want: Array = _dark(p, s) if FinalRun.chapter == 2 else _go(p, s, _goal_now(p, s, mode == "reads"))
+	var got: Array = _bot.choose(_t, 1.0 / 60.0, int(want[0]), str(want[1]), float(want[2]))
+	_walk(int(got[0]))
+	_do(str(got[1]))
+	_press("attack", bool(want[3]) and (not bool(got[2]) or int(got[0]) == 0 or int(got[0]) == p.facing))
+
+func _do(verb: String) -> void:
+	if _twice > 0.0:
+		_twice -= 1.0 / 60.0
+		if _twice <= 0.0:
+			_poke("jump", 8)
+	match verb:
+		"jump":
+			_poke("jump", 9)
+			_twice = 0.0
+		"high":
+			_poke("jump", 9)
+			_twice = 0.3
+		"dash":
+			_poke("dash")
+		"drop":
+			_press("move_down", true)
+			_held["move_down"] = 8
+
+# 가려는 자리는 사람처럼 이따금 다시 정한다.
+func _goal_now(p: Player, s: FinalStage, reads: bool) -> Vector2:
+	_think_t -= 1.0 / 60.0
+	if _think_t <= 0.0 or _goal == Vector2.INF:
+		_think_t = _rng.randf_range(0.14, 0.34)
+		_goal = _aim_spot(p, s, reads)
+	return _goal
+
+# 지금 서고 싶은 자리. 매듭이 열려 있고 그것을 읽는 사람이면 매듭의 높이로, 아니면 손이나 머리를 쏠 자리로 간다.
+func _aim_spot(p: Player, s: FinalStage, reads: bool) -> Vector2:
+	var at: Vector2 = p.global_position
+	var here := Vector2(at.x, s.under(at))
+	if s.boss.head.act in [FinalHead.Act.SHAKE, FinalHead.Act.FALL, FinalHead.Act.DOWN]:
+		return Vector2(516.0 if at.x < 640.0 else 764.0, FinalStage.HIGH) if absf(at.x - 640.0) < 240.0 and at.y < 450.0 else Vector2(150.0 if at.x < 640.0 else 1130.0, FinalStage.HIGH)
+	for w in s.works:
+		if not w.busy() or w.knot == null or w.st in [FinalWork.S.TAKEN, FinalWork.S.STRIKE]:
+			continue
+		var left: bool = w.side < 0
+		if w == s.steam:
+			return Vector2(320.0 if left else 960.0, FinalStage.FLOOR) if reads else Vector2(640.0, FinalStage.HIGH)
+		if w == s.train:
+			return Vector2(200.0 if left else 1080.0, FinalStage.LOW)
+		if w == s.spark:                         # 가운데 발판의 끝에서도 같은 높이라 닿는다
+			var mid: bool = is_instance_valid(s.deck) and absf(at.x - 640.0) < 250.0
+			return Vector2((530.0 if left else 750.0) if mid else (130.0 if left else 1150.0), FinalStage.HIGH)
+		if w == s.gun:
+			if reads:
+				return Vector2(300.0 if left else 980.0, FinalStage.TOP)
+			continue
+		if w == s.weight:
+			var x: float = FinalWeight.XS[0 if left else 1]
+			return Vector2(x + (150.0 if left else -150.0), FinalStage.FLOOR)
+	for h in s.boss.hands:
+		if h.act == FinalHand.Act.PLANT:
+			var way: float = 1.0 if at.x > h.global_position.x else -1.0
+			return Vector2(clampf(h.global_position.x + 130.0 * way, 60.0, 1220.0), h.global_position.y)
+		if h.act == FinalHand.Act.CHASE and h.t > 0.25:          # 따라다니는 손 밑에서는 걸어 두어야 떨어질 때 벗어난다
+			var way: float = 1.0 if (p.velocity.x > 0.0 or (p.velocity.x == 0.0 and at.x < 640.0)) else -1.0
+			if at.x < 120.0:
+				way = 1.0
+			elif at.x > 1160.0:
+				way = -1.0
+			return Vector2(at.x + 200.0 * way, here.y)
+	return here
+
+# 그 자리로 가면서, 닿는 것이 앞에 있으면 쏜다. [걷는 쪽, 할 일, 멈출 x, 쏠 것인가]
+func _go(p: Player, s: FinalStage, to: Vector2) -> Array:
+	var at: Vector2 = p.global_position
+	var target: Vector2 = _target(s, at)
+	var here: float = s.under(at)
+	var level: bool = absf(here - to.y) < 6.0
+	var near: bool = target != Vector2.INF
+	if level and absf(at.x - to.x) < 24.0:
+		if not near:
+			return [0, "", INF, false]
+		var way: int = 1 if target.x > at.x else -1
+		return [way if p.facing != way else 0, "", INF, p.facing == way]
+	var fire: bool = near and signf(target.x - at.x) == float(p.facing)
+	var next: Vector2 = to if level else _stair(s, at, to)
+	var way_x: int = 1 if next.x > at.x + 8.0 else (-1 if next.x < at.x - 8.0 else 0)
+	var verb: String = ""
+	if next.y < here - 6.0:
+		if p.is_on_floor() and absf(next.x - at.x) < 130.0:
+			verb = "jump"
+		elif not p.is_on_floor() and p.velocity.y > -60.0 and at.y > next.y - 4.0 and p.jumps_used < 2:
+			verb = "jump"
+	elif next.y > here + 6.0 and p.is_on_floor() and absf(next.x - at.x) < 60.0 and here < FinalStage.FLOOR - 1.0:
+		verb = "drop"
+	return [0 if _steamy(s, at, way_x) else way_x, verb, next.x, fire]
+
+# 가려는 쪽 바로 앞에 김이 솟거나 곧 솟을 구멍이 있는가.
+func _steamy(s: FinalStage, at: Vector2, way: int) -> bool:
+	if way == 0 or not s.steam.busy():
+		return false
+	for i in 5:
+		if s.steam.force[i] < 0.2 and s.steam.leak[i] < 0.2:
+			continue
+		var gap: float = (FinalSteam.VENTS[i] - at.x) * float(way)
+		if gap > 36.0 and gap < 84.0 and at.y > s.steam.roof(i):
+			return true
+	return false
+
+# 다음에 디딜 발판. 한 번에 한 층씩 오르내린다.
+func _stair(s: FinalStage, at: Vector2, to: Vector2) -> Vector2:
+	var here: float = s.under(at)
+	if to.y > here:
+		return to if absf(at.x - to.x) < 80.0 else Vector2(to.x, here)
+	var best := Vector2.INF
+	var score: float = INF
+	for r in s.pads():
+		var top: float = r.position.y
+		if top > here - 8.0 or top < here - 112.0 or top < to.y - 4.0:
+			continue
+		var x: float = clampf(at.x, r.position.x + 22.0, r.end.x - 22.0)
+		var c: float = absf(x - at.x) + absf(x - to.x) * 0.8 + (top - to.y) * 0.4
+		if c < score:
+			score = c
+			best = Vector2(x, top)
+	return best if best != Vector2.INF else Vector2(to.x, here)
+
+# 쏠 것. 열린 매듭, 떨어진 머리, 요원의 줄에 나온 손 가운데 높이가 맞는 가장 가까운 것이다.
+func _target(s: FinalStage, at: Vector2) -> Vector2:
+	var best := Vector2.INF
+	var pick := func(c: Vector2, tall: float) -> void:
+		if absf(c.y - (at.y - FinalStage.GUN)) < tall and absf(c.x - at.x) < 480.0 and absf(c.x - at.x) < absf(best.x - at.x):
+			best = Vector2(c.x, at.y - FinalStage.GUN)
+	for w in s.works:
+		if w.knot != null and w.knot.open:
+			var k: Vector2 = w.knot.global_position
+			if absf(k.y - (at.y - FinalStage.GUN)) < w.knot.size().y * 0.5 + 3.0 and absf(k.x - at.x) < 480.0:
+				return Vector2(k.x, at.y - FinalStage.GUN)
+	if s.boss.head.act == FinalHead.Act.DOWN and absf(s.boss.head.global_position.y - (at.y - FinalStage.GUN)) < 96.0:
+		return Vector2(s.boss.head.global_position.x, at.y - FinalStage.GUN)
+	for h in s.boss.hands:
+		if h.collision_layer & 4 != 0 and absf(h.palm().y - (at.y - FinalStage.GUN)) < 34.0 and absf(h.palm().x - at.x) < absf(best.x - at.x) and absf(h.palm().x - at.x) < 480.0:
+			best = Vector2(h.palm().x, at.y - FinalStage.GUN)
+	return best
+
+# ─── 셋째 장과 끝 장면 ───
+
+# 불 꺼진 셋째 장. VEIL 이 겨누므로 늘 쏘고, 알맞게 떨어져 걷는다. 빛에 들면 보스 밑으로 파고든다.
+func _dark(p: Player, s: FinalStage) -> Array:
+	if not is_instance_valid(s.bare):
+		return [0, "", INF, false]
+	var b: FinalBare = s.bare
+	var at: Vector2 = p.global_position
+	if b.lit > 0.12:
+		return [1 if at.x < b.global_position.x else -1, "", INF, true]
+	var gap: float = b.global_position.x - at.x
+	if absf(gap) > 420.0:
+		return [1 if gap > 0.0 else -1, "", INF, true]
+	return [0, "", INF, true]
+
+func _finish(p: Player, s: FinalStage) -> void:
+	if not is_instance_valid(s.close):
+		_free_hands()
+		return
+	var gap: float = 640.0 - p.global_position.x
+	if absf(gap) > 170.0:
+		_walk(1 if gap > 0.0 else -1)
+		_press("attack", false)
+	else:
+		var way: int = 1 if gap > 0.0 else -1
+		_walk(way if p.facing != way else 0)
+		if s.close._knot.open and p.facing == way:
+			_poke("attack")
+
+# ─── 규칙, 카드, 장면 ───
+
+# 장을 열고 보스가 스스로 움직이지 않게 붙들어 둔다. 장치와 손은 하나씩 시켜 본다.
+func _lab(chapter: int) -> FinalStage:
+	await _boot(chapter)
+	var s: FinalStage = _s()
+	await _until(func() -> bool: return not s.scene, 9.0)
+	s.boss._wait = 9999.0
+	s.boss._cues.clear()
+	return s
+
+func _heal() -> void:
+	GameState.player_hp = GameState.effective_max_hp()
+	_hp_was = GameState.player_hp
+	_p().invuln = 0.0
+
+# 장치 하나가 도는 동안 at 에 가만히 선 요원이 맞은 횟수.
+func _stand(s: FinalStage, w: FinalWork, side: int, at: Vector2) -> int:
+	_heal()
+	_put(at)
+	await _wait(0.4)
+	var was: int = _hits
+	s.boss.hands[0 if side < 0 else 1].tug(w, 99)
+	await _until(func() -> bool: return not w.busy() and (w != s.train or not s.train.running), 9.0)
+	await _wait(0.8)
+	return _hits - was
+
+func _rules() -> void:
+	await _rule_works()
+	await _rule_knots()
+	await _rule_hands()
+	await _rule_falls()
+	await _rule_dark()
+	await _rule_last()
+	print("[FINAL] DONE" if _bad == 0 else "[FINAL] FAIL %d" % _bad)
+	get_tree().quit(1 if _bad > 0 else 0)
+
+# 장치마다 피할 자리에 서면 안 맞고, 피하지 않은 자리에 서면 맞는다.
+func _rule_works() -> void:
+	var s: FinalStage = await _lab(0)
+	var F: float = FinalStage.FLOOR
+	var rows: Array = [
+		["증기", s.steam, [["기둥 사이", Vector2(320, F), false], ["분출구 위", Vector2(200, F), true], ["가운데 발판", Vector2(640, FinalStage.HIGH), false], ["추 위", Vector2(440, FinalStage.STEP), false]]],
+		["열차", s.train, [["아래 발코니", Vector2(250, FinalStage.LOW), false], ["바닥", Vector2(640, F), true]]],
+		["방전", s.spark, [["위 발코니", Vector2(120, FinalStage.HIGH), false], ["추 위", Vector2(440, FinalStage.STEP), false], ["아래 발코니", Vector2(220, FinalStage.LOW), true], ["바닥", Vector2(640, F), true]]],
+		["포탑", s.gun, [["맨 위 발판", Vector2(300, FinalStage.TOP), false], ["가운데 발판(위 발판에 가린다)", Vector2(560, FinalStage.HIGH), false], ["위 발코니", Vector2(120, FinalStage.HIGH), true], ["아래 발코니의 안쪽", Vector2(290, FinalStage.LOW), true], ["추 밑의 바닥", Vector2(450, F), true]]],
+		["추", s.weight, [["아래 발코니", Vector2(200, FinalStage.LOW), false], ["추 밑", Vector2(440, F), true], ["옆 바닥", Vector2(600, F), true]]],
+	]
+	for row: Array in rows:
+		for spot: Array in row[2]:
+			var n: int = await _stand(s, row[1], -1, spot[1])
+			_expect("%s: %s에 서 있으면 %s" % [row[0], spot[0], "맞는다" if spot[2] else "맞지 않는다"], (n > 0) == bool(spot[2]), "(%d번)" % n)
+			if s != _s() or s.falling:
+				s = await _lab(0)
+
+# 피할 자리에서 곧장 쏘면 매듭이 끊기고, 이어받은 장치가 되찾으러 온 손을 부러뜨린다. 양쪽을 다 본다.
+func _rule_knots() -> void:
+	for side: int in [-1, 1]:
+		var s: FinalStage = await _lab(0)
+		for row: Array in [["증기", s.steam, 320.0, FinalStage.FLOOR], ["열차", s.train, 200.0, FinalStage.LOW], ["방전", s.spark, 130.0, FinalStage.HIGH],
+				["포탑", s.gun, 300.0, FinalStage.TOP], ["추", s.weight, 590.0, FinalStage.FLOOR]]:
+			_heal()
+			var x: float = float(row[2]) if side < 0 else 1280.0 - float(row[2])
+			_put(Vector2(x, float(row[3])))
+			_p().facing = side
+			await _wait(0.3)
+			var w: FinalWork = row[1]
+			var h: FinalHand = s.boss.hands[0 if side < 0 else 1]
+			var hp: int = s.boss.hp
+			h.tug(w, 2)
+			var ok: bool = false
+			for i in 60 * 7:
+				_press("attack", w.knot.open)
+				_ease_hands()
+				await _tick()
+				if w.st == FinalWork.S.TAKEN:
+					ok = true
+					break
+			_press("attack", false)
+			_expect("%s %s: 피할 자리에서 쏘면 매듭이 끊긴다" % ["왼쪽" if side < 0 else "오른쪽", row[0]], ok)
+			if not ok:
+				h.back_to_work()
+				w.drop()
+				continue
+			var broke: bool = await _until(func() -> bool: return h.broken, 6.0)
+			_expect("%s %s: 이어받은 장치가 손을 부러뜨린다" % ["왼쪽" if side < 0 else "오른쪽", row[0]], broke and hp - s.boss.hp == FinalBoss.BITE, "(깎인 체력 %d)" % (hp - s.boss.hp))
+			await _until(func() -> bool: return not w.busy(), 5.0)
+			s.boss.hp = hp
+			h.back_to_work()
+			await _wait(1.0)
+
+# 두 손이 다 부러지면 머리가 떨어져 맞고, 다시 올라가면서 손을 고친다. 짚은 손 위에는 올라설 수 있다.
+func _rule_hands() -> void:
+	var s: FinalStage = await _lab(0)
+	_put(Vector2(150.0, FinalStage.HIGH))
+	_p().facing = 1
+	for h in s.boss.hands:
+		h.tug(s.steam if h.way < 0 else s.spark, 2)
+		h.work.st = FinalWork.S.TAKEN
+		s.boss.bitten(h, h.work)
+		s.steam.drop()
+		s.spark.drop()
+	_expect("두 손이 부러지면 머리가 떨어진다", await _until(func() -> bool: return s.boss.head.act == FinalHead.Act.DOWN, 3.0))
+	var hp: int = s.boss.hp
+	for i in 60 * 2:
+		_press("attack", true)
+		await _tick()
+	_press("attack", false)
+	_expect("떨어진 머리는 총에 맞는다", s.boss.hp < hp, "(깎인 체력 %d)" % (hp - s.boss.hp))
+	_expect("머리가 올라가면 손이 다시 붙는다", await _until(func() -> bool: return s.boss.hands[0].idle() and s.boss.hands[1].idle() and s.boss.head.act == FinalHead.Act.HOVER, 9.0))
+	s.boss._wait = 9999.0
+	_heal()
+	_put(Vector2(640.0, FinalStage.HIGH))
+	await _wait(0.3)
+	var was: int = _hits
+	s.boss.hands[0].slam(1.0)
+	await _until(func() -> bool: return s.boss.hands[0].act == FinalHand.Act.PLANT, 3.0)
+	_expect("가만히 서 있으면 내려치는 손에 맞는다", _hits > was)
+	s.boss.hands[0].stay = 9.0
+	await _wait(0.6)                         # 맞아서 밀려나는 동안을 넘긴다
+	_heal()
+	_put(Vector2(s.boss.hands[0].global_position.x, s.boss.hands[0].global_position.y - FinalHand.TALL - 2.0))
+	await _wait(0.4)
+	_expect("짚은 손의 등에 올라설 수 있다", _p().is_on_floor() and absf(_p().global_position.y - (FinalStage.HIGH - FinalHand.TALL)) < 6.0, "(y %.0f)" % _p().global_position.y)
+	s.boss.hands[0].stay = 0.0
+
+# 네 번 맞으면 쓰러지고, 같은 장을 처음부터 다시 연다.
+func _rule_falls() -> void:
+	var s: FinalStage = await _lab(1)
+	s.boss.hurt(30, Vector2(640.0, 300.0), false)
+	for i in FinalRun.HEARTS:
+		_p().invuln = 0.0
+		s.strike(Vector2.ZERO, 0.0, false)
+		await _wait(0.2)
+	_expect("네 번 맞으면 쓰러진다", s.falling)
+	_expect("쓰러지면 다시 열기를 청한다", await _until(func() -> bool: return FinalRun.want == "again", 6.0))
+	await _boot()
+	_expect("같은 장이 가득 찬 체력으로 다시 열린다", FinalRun.chapter == 1 and GameState.player_hp == FinalRun.HEARTS and _s().boss.hp == FinalRun.ENDS[0], "(체력 %d, 보스 %d)" % [GameState.player_hp, _s().boss.hp])
+
+# 불 꺼진 장에서는 VEIL 이 총구를 맞춘다. 막힌 것이 없는 자리에서 쏘면 맞는다.
+func _rule_dark() -> void:
+	var s: FinalStage = await _lab(2)
+	var b: FinalBare = s.bare
+	var hit: int = 0
+	var spots: Array[Vector2] = [Vector2(120, 596), Vector2(420, 596), Vector2(640, 596), Vector2(1000, 596), Vector2(250, 500), Vector2(1080, 500)]
+	for at in spots:
+		b.act = FinalBare.Act.LOOK
+		b.t = -99.0
+		b._from = Vector2(640.0, 178.0)
+		_heal()
+		_put(at)
+		var hp: int = s.boss.hp
+		for i in 90:
+			b.lit = 0.0                      # 빛에 들어도 쏘지 않게 붙들어 둔다
+			if i == 30:
+				_poke("attack")
+			_ease_hands()
+			await _tick()
+		var good: bool = s.boss.hp < hp or not b._aim.held or not b._aim.clear
+		hit += 1 if good else 0
+		if not good:
+			_note("빗나감: %s, 각 %.2f, 보스 %s" % [at, b._aim.angle, b.global_position])
+		s.boss.hp = FinalRun.hp_in()
+		b.hits = 0
+	_expect("셋째 장에서 겨눈 총알은 보스에게 맞는다", hit == spots.size(), "(%d/%d)" % [hit, spots.size()])
+
+# 끝 장면. 멀리서 쏘면 천만 흔들리고, 다가가서 한 발 쏘면 실이 끊겨 끝난다.
+func _rule_last() -> void:
+	await _boot(3)
+	var s: FinalStage = _s()
+	await _until(func() -> bool: return s.close != null and s.close._knot.open, 8.0)
+	_put(Vector2(640.0 - FinalClose.NEAR - 90.0, FinalStage.FLOOR))
+	_p().facing = 1
+	for i in 60 * 2:
+		_press("attack", true)
+		await _tick()
+	_press("attack", false)
+	await _wait(0.6)
+	_expect("멀리서 쏘면 실이 끊기지 않는다", not s.close.done)
+	_put(Vector2(640.0 - FinalClose.NEAR + 40.0, FinalStage.FLOOR))
+	_p().facing = 1
+	await _wait(0.2)
+	_poke("attack")
+	_expect("다가가서 쏘면 한 발에 끊긴다", await _until(func() -> bool: return s.close.done, 2.0))
+	_expect("끝 카드로 넘어간다", await _until(func() -> bool: return FinalRun.want == "end", 9.0))
+
+func _card_up() -> bool:
+	return Trial.live != null and is_instance_valid(Trial.live) and is_instance_valid(Trial.live._card)
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+func _wait_for(ok: Callable, most: int = 900) -> bool:
+	for i in most:
+		if ok.call():
+			return true
+		await get_tree().process_frame
+	return ok.call()
+
+func _key(k: Key) -> void:
+	for down: bool in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = k
+		e.physical_keycode = k
+		e.pressed = down
+		Input.parse_input_event(e)
+		await _frames(2)
+
+func _cards() -> void:
+	SceneRouter.go(get_tree(), "res://scenes/main.tscn")
+	_expect("?try=final 로 시험판이 열린다", await _wait_for(func() -> bool: return _card_up() and FinalStage.live != null))
+	await _frames(30)
+	await _shoot("card_start")
+	_expect("카드가 떠 있는 동안 멈춰 있다", get_tree().paused)
+	await _key(KEY_ENTER)
+	_expect("시작하기를 누르면 싸움이 시작된다", await _wait_for(func() -> bool: return not get_tree().paused and not _card_up()))
+	await _frames(20)
+	FinalRun.secs = 203.0
+	(Trial.live as FinalTrial).over()
+	_expect("끝 카드가 뜬다", await _wait_for(func() -> bool: return _card_up()))
+	await _frames(30)
+	await _shoot("card_over")
+	await _key(KEY_ENTER)
+	_expect("다시 하기를 누르면 처음부터 다시 연다", await _wait_for(func() -> bool: return _card_up() and FinalRun.secs == 0.0 and FinalRun.chapter == 0, 1200))
+	print("[FINAL] DONE" if _bad == 0 else "[FINAL] FAIL %d" % _bad)
+	get_tree().quit(1 if _bad > 0 else 0)
