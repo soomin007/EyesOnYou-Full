@@ -89,5 +89,5 @@ func explode() -> void:
 		e2.take_damage(damage)
 		if not e2.is_in_group("night_lamp"):      # 함께 깨진 등은 세지 않는다
 			hits += 1
-	Fx.explosion(get_parent(), center, radius)
+	Fx.explosion(get_parent(), Fx.touch_point(get_parent(), center, velocity), radius)   # 판정은 그대로 두고 그림만 겉면에 놓는다
 	queue_free()
