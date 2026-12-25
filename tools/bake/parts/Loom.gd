@@ -260,11 +260,12 @@ func vent(x: float, y: float, heavy: bool) -> void:
 func valve_body(at: Vector3, back: float, foot: float, dir: float) -> void:
 	var pipe: Color = _dye(Color(0.185, 0.182, 0.176))
 	var x: float = at.x
-	run([Vector3(x - 120.0 * dir, at.y - 44.0, back + 9.0), Vector3(x, at.y - 44.0, back + 9.0), Vector3(x, foot + 60.0, back + 9.0)], 7.0, {"tint": pipe, "wear": 0.4, "bend": 15.0})
-	k.put(Kit.S.CYL, Vector3(x, at.y, back + 9.0), Vector3(10.5, 11.0, 10.5), Kit.M.PAINT, iron(1.9, {"r": 2.0}))
+	var sunk: float = back - 4.0      # 배관은 벽에 반쯤 묻혀 있다. 앞으로 나오면 손잡이보다 앞에 놓여, 손잡이의 밑이 배관 속에 든 것처럼 검게 구워진다
+	run([Vector3(x - 120.0 * dir, at.y - 44.0, sunk), Vector3(x, at.y - 44.0, sunk), Vector3(x, foot + 2.0, sunk)], 7.0, {"tint": pipe, "wear": 0.4, "bend": 15.0})
+	k.put(Kit.S.CYL, Vector3(x, at.y, sunk), Vector3(10.5, 11.0, 10.5), Kit.M.PAINT, iron(1.9, {"r": 2.0}))
 	for d in [-11.5, 11.5]:
-		collar(Vector3(x, at.y + float(d), back + 9.0), 7.6, Vector3.UP, _dye(IRON * 2.0), 6)
-	k.bar(Kit.S.CYL, Vector3(x, at.y, back + 9.0), Vector3(x, at.y, at.z), 2.4, 2.4, Kit.M.STEEL, {"tint": Color(0.30, 0.30, 0.31)})
+		collar(Vector3(x, at.y + float(d), sunk), 7.6, Vector3.UP, _dye(IRON * 2.0), 6)
+	k.bar(Kit.S.CYL, Vector3(x, at.y, sunk), Vector3(x, at.y, at.z), 2.4, 2.4, Kit.M.STEEL, {"tint": Color(0.30, 0.30, 0.31)})
 
 # 신호함과 신호등. 벽과 발코니 사이의 기둥에 달린다. at 은 고리의 가운데이고 post 는 기둥의 z 다. 등의 유리는 꺼진 채로 굽는다.
 func signal_box(at: Vector3, foot: float, post_z: float) -> void:
@@ -323,12 +324,14 @@ func gun_body(at: Vector3, dir: float) -> void:
 	var amber: Dictionary = {"tint": _dye(Color(0.215, 0.118, 0.062)), "wear": 0.5, "r": 2.6, "b": Vector4(0.8, 0.0, 0.04, 0.0)}
 	k.block(Vector3(minf(at.x - 17.0 * dir, at.x + 20.0 * dir), at.y - 13.0, -9.0), Vector3(maxf(at.x - 17.0 * dir, at.x + 20.0 * dir), at.y + 13.0, 7.0), Kit.M.PAINT, amber)
 	k.block(Vector3(minf(at.x + 17.0 * dir, at.x + 27.0 * dir), at.y - 9.0, -8.0), Vector3(maxf(at.x + 17.0 * dir, at.x + 27.0 * dir), at.y + 9.0, 6.0), Kit.M.PAINT, {"tint": GUNMETAL * 0.9, "wear": 0.5, "r": 2.0, "b": Vector4(0.6, 0.0, 0.0, 0.0)})
-	for i in 3:
-		var x: float = at.x + (11.5 + 3.4 * float(i)) * dir
+	for i in 2:
+		var x: float = at.x + (15.4 + 2.9 * float(i)) * dir
 		k.block(Vector3(x - 0.9, at.y - 8.0, 6.4), Vector3(x + 0.9, at.y + 8.0, 7.3), Kit.M.PLAIN, HOLE)
 	for e in [Vector2(-13.6, -9.6), Vector2(-13.6, 9.6), Vector2(8.0, -9.8), Vector2(8.0, 9.8)]:
 		k.put(Kit.S.BALL, Vector3(at.x + e.x * dir, at.y + e.y, 7.2), Vector3(1.4, 1.4, 1.0), Kit.M.PAINT, iron(2.4))
-	eye_ring(at + Vector3(-2.0 * dir, 0.0, 9.4), 8.0, Vector3(0.0, 1.0, 0.0))
+	# 고리는 몸통의 앞(깊이 9.4)에 있어서 화면에서는 바깥으로 4px 밀려 보인다. 그만큼 당겨 두면 고리가 도는 축 위에 보이고, 포탑이 돌아도 실이 묶인 자리가 움직이지 않는다
+	var near: float = 1300.0 / (1300.0 - 9.4)
+	eye_ring(Vector3(640.0 + (at.x - 640.0) / near, 170.0 + (at.y - 170.0) / near, 9.4), 8.0, Vector3(0.0, 1.0, 0.0))
 
 # 포탑의 총열. 쏘면 제 길이 축을 따라 뒤로 물러난다. 축은 몸통과 같은 자리다.
 func gun_barrel(at: Vector3, dir: float) -> void:

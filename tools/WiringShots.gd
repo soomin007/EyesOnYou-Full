@@ -20,7 +20,8 @@ const KNOTS: Array[Vector2] = [Vector2(28.0, 565.0), Vector2(62.0, 469.0), Vecto
 const VIOLET: Color = Color(0.72, 0.42, 1.0)
 
 # 그리는 차례. 방 그림은 -30, 기둥과 가새는 -15, 요원이 딛는 발판은 -6 이다. 그 사이에 보스와 열차와 추를 끼운다.
-const Z_FIXED: int = -29                   # 벽에 붙은 포탑과 밸브와 도르래
+const Z_FIXED: int = -29                   # 벽과 천장에 붙은 밸브의 손잡이와 도르래
+const Z_GUN: int = -5                      # 포탑. 위 발코니를 벽 위로 당기는 쇠막대(-6)보다 앞에 나와 있다
 const Z_HEAD: int = -22
 const Z_HAND: int = -18
 const Z_TRAIN: int = -12
@@ -29,6 +30,7 @@ const Z_DECK: int = -4
 const Z_THREAD: int = 4
 
 # 장면마다 [추의 윗면 둘, 총구가 숙인 각 둘(도), 열차의 앞 끝과 방향(방향이 0 이면 없다), 발판(0~2, 3 이면 부서지는 중), 추가 부서진 정도]
+# 도르래는 추가 오르내린 만큼 돌고, 밸브의 손잡이는 왼쪽 추가 움직인 장면에서 함께 돌려 본다.
 const SCENES: Dictionary = {
 	"rest": [HANG, HANG, 12.0, 12.0, 0.0, 0, 0, 0.0],
 	"train_right": [HANG, HANG, 30.0, 12.0, 905.0, 1, 0, 0.0],
@@ -89,7 +91,7 @@ func _shoot(id: String, how: Array) -> void:
 		print("[SHOTS] FAIL 구운 방이 없다")
 		stage.queue_free()
 		return
-	_fixed(stage, float(how[2]), float(how[3]))
+	_fixed(stage, float(how[2]), float(how[3]), [float(how[0]) - HANG, float(how[1]) - HANG])
 	for i in 2:
 		_weight(stage, i, float(how[i]), float(how[7]))
 	if int(how[5]) != 0:
@@ -117,15 +119,15 @@ func _put(stage: Node, who: String, at: Vector2, z: int) -> Node2D:
 	return n
 
 # 벽과 천장에 붙은 것. lean 은 총구가 수평에서 숙인 각(도)이고 음수면 위를 본다. 오른쪽 포탑은 반대로 돌린다.
-func _fixed(stage: Node, lean_l: float, lean_r: float) -> void:
+func _fixed(stage: Node, lean_l: float, lean_r: float, fell: Array) -> void:
 	for i in 2:
 		var end: String = ["_l", "_r"][i]
 		var way: float = [1.0, -1.0][i]
 		var lean: float = deg_to_rad([lean_l, lean_r][i] as float) * way
-		_put(stage, "sheave" + end, Vector2(_flip(418.0, i), WINCH), Z_FIXED)
-		_put(stage, "wheel" + end, Vector2(_flip(VALVE.x, i), VALVE.y), Z_FIXED)
-		_put(stage, "gun_barrel" + end, Vector2(_flip(GUN.x, i), GUN.y), Z_FIXED).rotation = lean
-		_put(stage, "gun_body" + end, Vector2(_flip(GUN.x, i), GUN.y), Z_FIXED).rotation = lean
+		_put(stage, "sheave" + end, Vector2(_flip(418.0, i), WINCH), Z_FIXED).rotation = (fell[i] as float) / 22.0 * way
+		_put(stage, "wheel" + end, Vector2(_flip(VALVE.x, i), VALVE.y), Z_FIXED).rotation = (fell[0] as float) * 0.0025 * way
+		_put(stage, "gun_barrel" + end, Vector2(_flip(GUN.x, i), GUN.y), Z_GUN).rotation = lean
+		_put(stage, "gun_body" + end, Vector2(_flip(GUN.x, i), GUN.y), Z_GUN).rotation = lean
 
 func _flip(x: float, i: int) -> float:
 	return x if i == 0 else 1280.0 - x
