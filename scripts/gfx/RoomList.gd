@@ -61,7 +61,7 @@ const FILES: Dictionary = {
 	"rooms/escape_destroy_2": [1519558, "d4b818b7"],
 	"rooms/escape_extract_0": [1005434, "12b10bb7"],
 	"rooms/escape_leave_0": [774168, "196fbf97"],
-	"rooms/freight_lift_0": [1957638, "4366a961"],
+	"rooms/freight_lift_0": [1991542, "0c344be1"],
 	"rooms/freight_lift_1": [1334868, "d3742b3e"],
 	"rooms/freight_lift_2": [1315190, "275ea2c5"],
 	"rooms/gauntlet_0": [789830, "d15e5898"],
