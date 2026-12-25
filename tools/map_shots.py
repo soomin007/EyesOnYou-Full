@@ -66,7 +66,7 @@ def cmd_run(args: argparse.Namespace) -> int:
                 rc, log = f.result()
                 errs = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "SHADER ERROR" in ln or "Parse Error" in ln or "[UiKit]" in ln or "[SHOTS] FAIL" in ln]
                 for ln in log.splitlines():
-                    if ln.startswith(("[FX] ", "[LEAK] ")):   # 이펙트의 그리기 호출 집계, 번역이 빠진 글
+                    if ln.startswith(("[FX] ", "[LEAK] ", "[FLASH] ")):   # 이펙트의 그리기 호출 집계, 번역이 빠진 글, 한두 장만 튄 장면
                         print(ln)
                 if rc != 0 or errs or "[SHOTS] DONE" not in log:
                     bad += 1
