@@ -83,6 +83,9 @@ func build(kit: RefCounted) -> void:
 	_spotlight(_swung(Vector3(-1340.0, -1120.0, 760.0) * far), _swung(Vector3(0.0, 0.0, 90.0)), 150.0 * far, 1.9, Color(0.92, 0.93, 1.0), Vector2(16.0, 28.0))
 	_soft(_swung(Vector3(-200.0, -1300.0, 1100.0) * far), Vector3.ZERO, 560.0 * far, 0.20, Color(0.66, 0.66, 0.86), G.SKY)
 	_soft(_swung(Vector3(1200.0, 300.0, 1300.0) * far), Vector3(0.0, 60.0, 0.0), 620.0 * far, 0.30, Color(0.66, 0.67, 0.86), G.SKY)
+	# 멀리 떼어 놓은 케이블에도 같은 쪽에서 같은 빛을 준다
+	_spotlight(AWAY + Vector3(1250.0, -1350.0, -560.0) * far, AWAY + Vector3(120.0, -700.0, 0.0), 130.0 * far, 7.0, Color(0.82, 0.86, 1.0), Vector2(18.0, 30.0))
+	_spotlight(AWAY + Vector3(-1340.0, -1420.0, 760.0) * far, AWAY + Vector3(120.0, -700.0, 0.0), 150.0 * far, 2.6, Color(0.92, 0.93, 1.0), Vector2(16.0, 28.0))
 	# 두 눈이 속에서 던지는 빛. 게임에서 눈이 밝은 만큼 더한다. 다발의 속에도 하나 두어, 케이블을 타고 가는 빛이 틈으로 샌다
 	k.ball_light(GLOW_L * U, 26.0, PURPLE, 230.0, G.EYE)
 	k.ball_light(GLOW_R * U, 26.0, PURPLE, 230.0, G.EYE2)

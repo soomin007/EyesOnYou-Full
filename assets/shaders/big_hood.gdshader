@@ -7,15 +7,18 @@ render_mode unshaded, blend_premul_alpha;
 //   VERTEX  = 머리의 한가운데에서 잰 자리(px)
 //   CUSTOM0 = x 앞뒤 자리, y 바깥을 보는 쪽(올에서는 올이 가는 쪽), zw 양옆에 붙은 두 면이 보는 쪽. 방향은 수 하나에 접혀 있다(unfold)
 //   CUSTOM1 = x 올의 반너비, y 매달린 자리에서 먼 정도(0~1), z 눈의 판에서 세로 자리, w 갈래 + 16 * 폭의 번호
-//             갈래는 0 속의 어둠, 1 속의 벽, 2 두 눈이 놓인 판, 3 천, 4 테두리와 감은 케이블, 5 흘러내린 올, 7 천장으로 오르는 다발이다
+//             갈래는 0 속의 어둠, 2 두 눈이 놓인 판, 3 천, 4 천을 얽은 케이블, 5 흘러내린 올, 7 천장으로 오르는 케이블이다
 //             어둠에서는 UV.x 가, 눈의 판에서는 x 와 z 가 판 위의 자리이고 UV.x 가, 가장자리로 가며 옅어지는 몫이다
-//   다발은 다르게 적는다: VERTEX.x 는 정수리에서 천장까지의 몫, CUSTOM0 은 정수리와 천장에서 비켜난 자리(x, z, x, z), CUSTOM1 은 x 가운데에서 옆으로 벌린 거리, y 늘어진 깊이다
+//   천장으로 오르는 케이블은 다르게 적는다: VERTEX.x 는 천에서 천장까지의 몫, CUSTOM0 은 꽂힌 자리와 거기서 뻗어 나온 쪽,
+//             CUSTOM1 은 x 가운데에서 옆으로 벌린 거리, y 뻗어 나온 길이, z 천장에서 옆으로 비켜난 거리다
+//   천에서는 CUSTOM1.z 가 1 이면 안감이다. 등을 돌린 면만 어둡게 그려, 돌아간 두건의 먼 쪽 틈으로 방이 비치지 않게 막는다
+//   어둠에서는 CUSTOM1.x 가 1 이면 고개를 돌려도 보는 쪽을 향해 있는 속기둥이다
 //   COLOR   = 흰색으로 둔다. 노드와 부모의 modulate 가 여기로 온다
 
 #include "res://assets/shaders/old_veil_common.gdshaderinc"
 #include "res://assets/shaders/old_veil_eye.gdshaderinc"
 
-const int MANY = 12;
+const int MANY = 8;
 const float FAR = 1300.0;                                // 방의 눈에서 요원의 줄까지. Depth.EYE_D 와 같다
 
 uniform sampler2D sheet : filter_linear_mipmap, repeat_disable;
@@ -26,8 +29,8 @@ uniform vec4 slid[MANY];                                 // 폭이 제자리에�
 uniform vec3 seat = vec3(0.0, 18.0, 1470.0);             // 방의 눈에서 잰 머리의 자리. z 는 눈에서 머리까지의 깊이다
 uniform vec3 roof = vec3(0.0, -230.0, -230.0);           // 다발이 모이는 천장의 자리. 머리에서 잰다
 uniform vec2 lying = vec2(10000.0, 0.0);                 // 머리의 한가운데에서 발판까지의 높이와, 눌려 납작해진 몫. 발판보다 아래의 천은 그 위에 펼쳐진다
-uniform vec4 at0 = vec4(-19.0, 3.0, 11.5, 26.0);         // 타는 눈: 가운데, 반너비, 반높이
-uniform vec4 at1 = vec4(20.0, 6.0, 10.5, 21.0);          // 꺼져 있다가 되살아나는 눈
+uniform vec4 at0 = vec4(-30.0, 4.0, 12.6, 20.5);         // 타는 눈: 가운데, 반너비, 반높이
+uniform vec4 at1 = vec4(30.0, 4.0, 12.6, 20.5);          // 꺼져 있다가 되살아나는 눈
 uniform vec4 lid0 = vec4(0.10, 0.12, 1.0, 1.0);
 uniform vec4 lid1 = vec4(0.40, -0.10, 0.0, -4.5);
 uniform vec4 lit = vec4(1.0, 1.0, 0.0, 0.0);             // 천에 닿는 방의 빛, 왼쪽 눈과 오른쪽 눈이 천에 던지는 빛, 맞은 순간
@@ -44,6 +47,7 @@ varying vec3 v_fx;
 varying flat float v_kind;
 varying flat float v_keep;
 varying flat vec3 v_mix;                                 // 세 빛을 섞는 몫
+varying vec2 v_near;                                     // 두 눈에 가까운 정도. 눈의 빛은 가까운 천에만 번진다. 테두리를 다 물들이면 커다란 눈알로 보인다
 
 // r 은 도는 축이고 그 길이가 각이다
 vec3 spun(vec3 v, vec3 r) {
@@ -63,10 +67,9 @@ vec2 on_glass(vec3 q) {
 	return (seat.xy + q.xy) * FAR / (seat.z - q.z) - seat.xy * FAR / seat.z;
 }
 
-vec3 rope(float t, vec4 ends, float sag) {
-	vec3 a = rolled(turned(vec3(ends.x, -117.0, ends.y - 4.0), pose.xy)), d = roof + vec3(ends.z, 0.0, ends.w);
-	float arm = 0.38 * length(d - a);
-	vec3 b = a + rolled(turned(vec3(0.0, -1.0, 0.0), pose.xy)) * arm + vec3(0.0, sag, 0.0), c = d + vec3(0.0, arm + sag, 0.0);
+// 천에 꽂힌 자리 a 에서 way 쪽으로 arm 만큼 뻗어 나와 천장으로 휘어 오르는 줄의 한 점
+vec3 rope(float t, vec3 a, vec3 way, float arm, float aside) {
+	vec3 d = roof + vec3(aside, 0.0, 0.0), b = a + way * arm, c = d + vec3(0.0, 0.35 * length(d - a), 0.0);
 	float u = 1.0 - t;
 	return a * u * u * u + b * 3.0 * u * u * t + c * 3.0 * u * t * t + d * t * t * t;
 }
@@ -78,15 +81,20 @@ void vertex() {
 	v_face = 1.0;
 	v_open = 0.0;
 	v_keep = 1.0;
+	v_near = vec2(0.0);
 	vec3 n = vec3(0.0, 0.0, 1.0);
 	vec2 a = pose.xy;
 	if (v_kind > 6.5) {
 		float t = VERTEX.x;
-		vec3 q = rope(t, CUSTOM0, CUSTOM1.y);
-		vec2 at = on_glass(q), way = on_glass(rope(t + 0.02, CUSTOM0, CUSTOM1.y)) - at;
+		vec3 r = loose[id].xyz, from = pin[id] + spun(CUSTOM0.xyz - pin[id], r) + slid[id].xyz, out_ = spun(unfold(CUSTOM0.w), r);
+		from = rolled(turned(from, a));
+		out_ = rolled(turned(out_, a));
+		vec3 q = rope(t, from, out_, CUSTOM1.y, CUSTOM1.z);
+		vec2 at = on_glass(q), way = on_glass(rope(t + 0.02, from, out_, CUSTOM1.y, CUSTOM1.z)) - at;
 		way = normalize(way + vec2(0.0, -0.0001));
 		at += vec2(-way.y, way.x) * CUSTOM1.x * FAR / (seat.z - q.z);
 		v_at = vec3(t, 0.0, 0.0);
+		v_keep = 1.0 - step(1.5, slid[id].w);              // 폭이 떨어져 나가면 거기 꽂힌 케이블도 끊긴다
 		VERTEX = at;
 	} else {
 		vec3 p = vec3(VERTEX, CUSTOM0.x), way = unfold(CUSTOM0.y), near = unfold(CUSTOM0.z), past = unfold(CUSTOM0.w);
@@ -100,15 +108,18 @@ void vertex() {
 			past = spun(past, r);
 			v_open = min(s.w, 1.0);
 			v_keep = l.w;
+			vec2 d0 = p.xy - at0.xy, d1 = p.xy - at1.xy;
+			v_near = vec2(exp(-dot(d0, d0) / 1900.0), exp(-dot(d1, d1) / 1900.0));
 		}
-		a *= 1.0 - 0.45 * smoothstep(60.0, 150.0, p.y);      // 목 아래의 자락은 덜 따라 돌아, 돌릴수록 주름이 비스듬히 꼬인다
+		a *= 1.0 - 0.40 * smoothstep(60.0, 170.0, p.y);      // 목 아래의 자락은 덜 따라 돌아, 돌릴수록 주름이 비스듬히 꼬인다
 		vec3 q = rolled(turned(p, a)) * (1.0 + pose.w);
 		n = rolled(turned(way, a));
+		if (v_kind < 0.5) q = rolled(turned(p, a * (1.0 - CUSTOM1.x))) * (1.0 + pose.w);
 		q.xy += smoothstep(86.0, 170.0, p.y) * vec2(2.2 * sin(clock * 0.9 + p.x * 0.03), 0.0);
 		q.y = mix(q.y, lying.x, lying.y * step(-900.0, -lying.x));
-		float over = max(q.y - lying.x, 0.0);
-		q.xz += normalize(q.xz + vec2(0.001, 0.0)) * over * 0.8;
-		q.y -= over;
+		float over = max(q.y - lying.x, 0.0), lap = 1.0 - exp(-over / 60.0);      // 발판에 닿은 자락은 둘레로 퍼지며 구겨진다
+		q.xz += normalize(q.xz + vec2(0.001, 0.0)) * lap * 34.0;
+		q.y -= over + lap * (3.0 + 3.0 * sin(p.x * 0.21 + p.z * 0.17));
 		if (v_kind > 4.5) {                                  // 올은 언제나 보는 쪽으로 넓적하다
 			q.xy += normalize(vec2(-n.y, n.x) + vec2(0.0001, 0.0)) * CUSTOM1.x;
 			n = vec3(0.0, 0.0, 1.0);
@@ -141,7 +152,7 @@ void fragment() {
 		float px = max(length(vec2(dFdx(v_at.x), dFdy(v_at.x))), 0.02);
 		vec3 a0 = eye(v_at.xy, at0, lid0, px, clock), a1 = eye(v_at.xy, at1, lid1, px, clock);
 		float body = max(a0.x, a1.x), core = max(a0.y, a1.y), glow = a0.z + a1.z;
-		c = (TONE * (body * 1.12 + glow * (1.0 - body)) + core * vec3(0.34, 0.52, 0.02)) * v_at.z * flow.w;
+		c = (TONE * (body * 1.12 + glow * 0.75 * (1.0 - body)) + core * vec3(0.34, 0.52, 0.02)) * v_at.z * flow.w;
 		a = body * v_at.z * flow.w;
 	} else if (v_kind > 6.5) {                            // 다발. 케이블 사이로 보랏빛이 샌다
 		vec3 l = min(pic.rgb, pic.aaa);
@@ -149,8 +160,11 @@ void fragment() {
 		c = vec3(0.94, 0.97, 1.06) * dot(l, v_mix) * (room + v_fx * 0.10);
 		float hot = flow.x + flow.z * exp(-pow((v_at.x - flow.y) / 0.13, 2.0));
 		c += TONE * off.r * hot;
-		a = pic.a;
-		c *= mix(0.45, 1.0, fade);                        // 천장으로 갈수록 방의 그늘에 잠긴다
+		a = pic.a * v_keep;
+		c *= mix(0.45, 1.0, fade) * v_keep;               // 천장으로 갈수록 방의 그늘에 잠긴다
+	} else if (v_kind < 3.5 && v_at.y > 0.5) {            // 안감
+		a = pic.a * clamp(-v_face / max(fwidth(v_face), 0.0001), 0.0, 1.0) * v_keep;
+		c = vec3(0.030, 0.024, 0.044) * a;
 	} else {
 		vec3 lamp = min(pic.rgb, pic.aaa);
 		float l = dot(lamp, v_mix);
@@ -158,15 +172,10 @@ void fragment() {
 		float cover = max(edge, inside);
 		vec4 q = vec4(vec3(l * edge + pic.a * 0.10 * inside), pic.a * cover);
 		c = (v_kind > 3.5 && v_kind < 4.5 ? vec3(0.95, 0.97, 1.04) * q.r : cloth(q)) * (vec3(room) + v_fx * 0.10);
-		if (v_kind > 2.5) c += TONE * (off.r * lit.y + off.g * lit.z) * 0.80 * edge;
-		else c = TONE * (off.r * lit.y + off.g * lit.z) * edge;
+		c += TONE * (off.r * lit.y * v_near.x + off.g * lit.z * v_near.y) * edge;
 		c += vec3(1.0, 0.90, 1.0) * lit.w * (0.10 + 0.55 * l) * q.a;
 		a = q.a * v_keep;
 		c *= v_keep;
-		if (v_kind < 1.5) {
-			a *= flow.w;
-			c *= flow.w;
-		}
 	}
 	COLOR = vec4(c * COLOR.rgb, a) * COLOR.a;
 }

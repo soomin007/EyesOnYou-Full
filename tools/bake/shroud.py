@@ -53,6 +53,7 @@ def sizes(f: dict) -> dict[str, tuple[int, int]]:
     """겉면마다 그림의 화소 수"""
     out = {n: (max(8, round(g["px"][0] * TEXEL)), max(8, round(g["px"][1] * TEXEL))) for n, g in f.items() if isinstance(g, dict)}
     out["tress"] = (round(64 * TEXEL), round(180 * TEXEL))
+    out["cord"] = (28, round(96 * TEXEL))
     for i, row in enumerate(f["fall"]):
         out[f"fall{i}"] = (100, 10)
     return out
@@ -111,12 +112,6 @@ def sheet(f: dict) -> tuple[np.ndarray, dict[str, list[int]], int]:
         al = big(got["0"][1])
         lamp = np.dstack([big(got[t][0] * got[t][1]) for t in ("-40", "0", "40")])
         own = np.dstack([big(got[t][0] * got[t][1]) for t in ("eye", "eye2")] + [big(got["solo"][0] * got["solo"][1]) if cloth(n) else np.zeros((h, w), np.float32)])
-        v = ((np.arange(h, dtype=np.float32) + 0.5) / h)[:, None]
-        if n == "wall":
-            lamp, own, al = lamp * 0.5 * (1.0 - v[..., None]) ** 1.5, own * (1.0 - v[..., None]), np.ones_like(al)
-        elif n[0] == "r":
-            ends = np.clip(np.minimum(v, 1.0 - v) / 0.09, 0.0, 1.0)
-            lamp, own, al = lamp * ends[..., None], own * ends[..., None], al * ends
         lap = lambda q: np.pad(q, ((2, 2), (2, 2), (0, 0)), mode="edge")
         left[y - 2:y + h + 2, x - 2:x + w + 2] = lap(np.dstack([lamp, al]))
         right[y - 2:y + h + 2, x - 2:x + w + 2] = lap(own)
@@ -133,7 +128,7 @@ def cmd_pack(a: argparse.Namespace) -> int:
     points = [np.array(f[n]["p"], np.float64) for n in grids] + [np.array(row[0], np.float64) for row in f["fall"]] + [np.array(f["rim"], np.float64)]
     every = np.concatenate([p.reshape(-1, 3) for p in points]) / UNIT
     rim = points[-1].reshape(-1, 3) / UNIT
-    plan = {"n": len(every), "shape": f["shape"], "grids": [[n, int(f[n]["nu"]), int(f[n]["nv"])] for n in grids], "wide": [[round(v / UNIT * 1.30, 2) for v in row[1]] for row in f["fall"]], "rim": len(rim),
+    plan = {"n": len(every), "shape": f["shape"], "plug": [[round(v, 3) for v in row] for row in f["plug"]], "grids": [[n, int(f[n]["nu"]), int(f[n]["nv"])] for n in grids], "wide": [[round(v / UNIT * 1.30, 2) for v in row[1]] for row in f["fall"]], "rim": len(rim),
             "axis": [round(float(v), 2) for v in rim.mean(0)], "dim": [round(WIDE / wide, 6), 0.0],
             "cells": {n: [round(v, 6) for v in (x / wide, y / tall, (x + w) / wide, (y + h) / tall)] for n, (x, y, w, h) in at.items()},
             "form": packed([np.round(every[:, i] * 32.0) for i in range(3)])}
