@@ -76,6 +76,7 @@ var _tuck: float = 0.0                       # 머리를 어깨 사이로 집어
 var _pod: float = 0.0
 var _bay: float = 0.0
 var _look: float = 0.0
+var _step: float = 0.0                 # 이번에 흐른 시간. 고개를 돌리는 빠르기가 주사율을 타지 않게 _watch 가 쓴다
 var _beat: float = 0.0
 var _jolt: float = 0.0
 var _wake: float = 0.0
@@ -287,6 +288,7 @@ func _pose(dt: float) -> void:
 	_reach(goal, dt)
 	_settle(goal, float(PACE[_act]), dt)
 	_feel(dt, tier)
+	_step = dt
 	_put(v)
 
 # 갑옷과 불빛의 색. 시험판은 갑옷만 따로 정한다
@@ -442,7 +444,7 @@ func _watch(_v: Vector2) -> void:
 		if hero != null:
 			var d: Vector2 = hero.global_position + Vector2(0.0, -28.0) - global_position
 			to = clampf(rad_to_deg(atan2(d.y, maxf(absf(d.x), 60.0))) * 0.55 - _now[6], -16.0, 26.0)
-	_look = lerpf(_look, to, 0.10)
+	_look = ease_to(_look, to, 6.3, _step)
 
 func _arm(a: Array[Node2D], at: Vector2, up: float, fore: float, out: float, big: float) -> void:
 	var u: float = deg_to_rad(up)
