@@ -17,6 +17,8 @@ const ROOMS: Array = [
 		"span": Vector2(1700.0, 3190.0), "start": Vector2(1960.0, 560.0), "rings": 1, "drop": ["mid_gate"]},
 	{"route": "route_substation", "seg": 2, "stage": 4, "play": "res://scripts/drill/DrillGrid.gd",
 		"span": Vector2(1060.0, 2416.0), "start": Vector2(1660.0, 560.0), "rings": 2, "drop": ["mid_gate", "lights", "night"]},
+	{"route": "route_lab", "seg": 0, "stage": 8, "play": "res://scripts/drill/DrillHangar.gd",
+		"span": Vector2(20.0, 2180.0), "start": Vector2(240.0, 1160.0), "rings": 0, "drop": []},
 ]
 
 # 본편의 방 자료에서 적과 보상과 함정을 걷어 낸다(MapData.dress). 시험판의 방이 아니면 그대로 돌려준다.

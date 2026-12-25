@@ -108,20 +108,8 @@ func on_slam(at: Vector2, _hit: bool) -> bool:
 
 func _zap(q: DrillPoles) -> void:
 	hits += 1
-	q.burn(boss)
 	boss.heard = Vector2.INF
-	boss.strike(DrillRun.CELL, ZAP_T)
-	var mid: Vector2 = boss.global_position
-	Fx.explosion(host, mid + Vector2(0.0, -10.0), 90.0)
-	Fx.shockwave(host, Vector2(mid.x, host.GROUND_Y), 320.0, Fx.ARC_BLUE)
-	Fx.spark_shower(host, mid, 2.4, Fx.ARC_BLUE)
-	Fx.shards(host, mid, Color(0.62, 0.66, 0.74), 1.6, host.GROUND_Y - mid.y)
-	FxLight.flash(mid, Fx.ARC_BLUE, 5.0, 900.0, 0.8, 80.0, 4.0)
-	SfxPlayer.play_at("power_cut", mid, 3.0, 1.5, "drill_zap")
-	SfxPlayer.play_at("lamp_break", mid, 2.0, 0.7)
-	SfxPlayer.play_at("bomb_explode", mid, -1.0, 1.15, "boss_slam")
-	quake(16.0, 0.6)
-	freeze(0.10, 0.35, 0.35)
+	shock(q, DrillRun.CELL, ZAP_T)
 	if await rest(0.45):
 		say("zap", "SENTINEL이 감전됐습니다. 고리가 하나 더 떨어졌습니다.", 2.8)
 

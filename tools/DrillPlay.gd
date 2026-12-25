@@ -34,6 +34,7 @@ var _delay: float = 0.0              # 봇이 고리를 보고 움직이기까�
 var _seen_t: float = 0.0
 var _way: int = 0
 var _cool: float = 0.0
+var _combo: int = 0
 var _posted: bool = false            # 하역장의 봇이 문을 지나 자리를 잡았는가
 var _rooms: Array = []               # 방마다 [걸린 시간, 맞은 수, 쓰러진 수, 장치로 끝냈는가]
 
@@ -247,6 +248,9 @@ func _think(knows: bool) -> void:
 		_free_hands()
 		return
 	_cool = maxf(0.0, _cool - 1.0 / 60.0)
+	if b.act == DrillBoss.Act.LAST:
+		_run_off(p, b, d)
+		return
 	if d.done:
 		_leave(p, d)
 		return
@@ -256,6 +260,8 @@ func _think(knows: bool) -> void:
 		_dock(p, b, d as DrillDock, knows)
 	elif d is DrillGrid:
 		_grid(p, b, d as DrillGrid, knows)
+	elif d is DrillHangar:
+		_hangar(p, b, d as DrillHangar, knows)
 
 # 방의 일이 끝났다. 출구로 걸어간다.
 func _leave(p: Player, _s: DrillStage) -> void:
@@ -272,6 +278,10 @@ func _dodge(p: Player, b: DrillBoss) -> bool:
 		_seen_t = 0.0
 		_way = 0
 		return false
+	if b.fury and b._combo != _combo:           # 잇달아 내려친다. 고리마다 어디로 비킬지 다시 고른다
+		_combo = b._combo
+		_way = 0
+		_seen_t = 0.1
 	if _seen_t == 0.0:
 		_delay = _rng.randf_range(0.12, 0.34)
 	_seen_t += 1.0 / 60.0
@@ -279,7 +289,8 @@ func _dodge(p: Player, b: DrillBoss) -> bool:
 		return _way != 0
 	if _way == 0:
 		_way = -1 if b.global_position.x > p.global_position.x else 1       # 보스의 반대쪽으로
-		if (_way < 0 and p.global_position.x < _d().span.x + 190.0) or (_way > 0 and p.global_position.x > _d().span.y - 150.0):
+		var room: float = 330.0 if b.fury else 190.0
+		if (_way < 0 and p.global_position.x < _d().span.x + room) or (_way > 0 and p.global_position.x > _d().span.y - room + 40.0):
 			_way = -_way
 	_walk(_way)
 	if b.act == DrillBoss.Act.LOCK and absf(p.global_position.x - b.spot.x) < DrillBoss.RING + 6.0 and b.act_t < 0.24 and _cool <= 0.0:
@@ -377,6 +388,41 @@ func _grid(p: Player, b: DrillBoss, d: DrillGrid, knows: bool) -> void:
 	_press("attack", false)
 	_walk(1 if goal > x else -1)
 
+# 성한 장치 위에 서서 기다리다가 고리가 뜨면 달아난다. 보스가 붙들리거나 박히면 쏜다.
+func _hangar(p: Player, b: DrillBoss, d: DrillHangar, knows: bool) -> void:
+	var x: float = p.global_position.x
+	if _dodge(p, b):
+		_press("attack", false)
+		return
+	if not knows or b.act in [DrillBoss.Act.HELD, DrillBoss.Act.STUCK]:
+		_fire(p, b)
+		return
+	var goal: float = INF
+	for v in d.vents:
+		if not v.spent and absf(v.position.x - x) < absf(goal - x):
+			goal = v.position.x
+	if not d.poles.spent and absf(d.poles.position.x - x) < absf(goal - x):
+		goal = d.poles.position.x
+	if goal == INF:
+		_fire(p, b)
+		return
+	_press("attack", false)
+	_walk(0 if absf(goal - x) < 24.0 else (1 if goal > x else -1))
+
+# 터지려는 보스에게서 달아난다. 벽에 몰리면 뛰어넘어 반대쪽으로 간다.
+func _run_off(p: Player, b: DrillBoss, d: DrillStage) -> void:
+	_press("attack", false)
+	var x: float = p.global_position.x
+	if _way == 0 or b.act_t > DrillBoss.LAST_T - 0.05:
+		_way = 1 if x > b.global_position.x else -1
+	if (_way > 0 and x > d.span.y - 120.0) or (_way < 0 and x < d.span.x + 120.0):
+		_way = -_way
+		_poke("jump")
+	_walk(_way)
+	if _cool <= 0.0:
+		_cool = 0.8
+		_poke("dash")
+
 func _climb(p: Player, b: DrillBoss) -> void:
 	_press("attack", false)
 	if p.global_position.y < 300.0:
@@ -399,6 +445,8 @@ func _rules() -> void:
 		await _rules_dock()
 	if only in ["", "2"]:
 		await _rules_grid()
+	if only in ["", "3"]:
+		await _rules_hangar()
 	print("[DRILL] DONE" if _bad == 0 else "[DRILL] FAIL %d" % _bad)
 	get_tree().quit(1 if _bad > 0 else 0)
 
@@ -541,7 +589,7 @@ func _rules_dock() -> void:
 	await _wait(1.2)                      # 멈칫하는 동안에는 총의 재장전도 느려진다
 	await _shoot_left()
 	await _wait(0.5)
-	_expect("깔린 보스에게는 총알이 세 배로 박힌다", _boss().hp == had - 6, "%d" % (_boss().hp - had))
+	_expect("깔린 보스에게는 총알이 두 배로 박힌다", _boss().hp == had - 2 * DrillBoss.OPEN_MUL, "%d" % (_boss().hp - had))
 	await _until(func() -> bool: return _boss().act != DrillBoss.Act.HELD, 4.0)
 	_expect("풀려난 보스는 달아난다", _boss().act == DrillBoss.Act.FLEE)
 	await _until(func() -> bool: return d._goal.monitoring, 4.0)
@@ -626,6 +674,62 @@ func _rules_grid() -> void:
 	await _boot()
 	await _until(func() -> bool: return LightsOut.on, 2.0)
 	_expect("쓰러지면 이 방을 다시 열고, 이번에는 곧바로 불이 꺼진다", DrillRun.at == 2 and LightsOut.on and GameState.player_hp == DrillRun.HEARTS)
+
+func _open_hangar(at: Vector2) -> DrillHangar:
+	await _boot(3)
+	var d := _d() as DrillHangar
+	await _until(func() -> bool: return _boss().act == DrillBoss.Act.STUCK, 6.0)
+	_p().invuln = 99.0
+	_put(at)
+	await _tick()
+	return d
+
+func _rules_hangar() -> void:
+	var d: DrillHangar = await _open_hangar(Vector2(780.0, 1220.0))
+	_expect("고리를 다 잃은 모습으로 나온다", _boss().broken() == 4 and _boss().hp == DrillRun.CORE, "체력 %d" % _boss().hp)
+	await _until(func() -> bool: return _boss().act == DrillBoss.Act.COME, 6.0)
+	var slams: Array[int] = [0]
+	var was: Array[int] = [-1]
+	await _until(func() -> bool:
+		if _boss().act != was[0]:
+			was[0] = _boss().act
+			if was[0] == DrillBoss.Act.LOCK:
+				slams[0] += 1
+		return _boss().act == DrillBoss.Act.STUCK, 12.0)
+	_expect("세 번 잇달아 내려친 다음에 길게 박힌다", slams[0] == 3 and _boss().act_t > 1.0, "%d번, %.1f초" % [slams[0], _boss().act_t])
+	# 장치
+	d = await _open_hangar(Vector2(480.0, 1220.0))
+	var had: int = _boss().hp
+	var hit: bool = await _until(func() -> bool: return d.hits == 1, 9.0)
+	_expect("분출구 위에 내려앉으면 김에 붙들린다", hit and _boss().act == DrillBoss.Act.HELD and _boss().hp == had - DrillHangar.BITE and d.vents[0].spent, "체력 %d" % _boss().hp)
+	await _until(func() -> bool: return _boss().act == DrillBoss.Act.STUCK, 14.0)
+	_expect("한 번 쓴 분출구는 다시 뿜지 않는다", d.hits == 1)
+	_put(Vector2(1100.0, 1220.0))
+	await _until(func() -> bool: return d.hits == 2, 12.0)
+	_expect("승강기 밑의 전극도 통한다", d.hits == 2 and d.poles.spent)
+	# 끝
+	for far: bool in [true, false]:
+		d = await _open_hangar(Vector2(300.0, 1220.0))
+		GameState.player_hp = 1
+		while _boss().act != DrillBoss.Act.LAST and _boss().hp > 0:
+			_boss().take_damage(2)
+		_p().invuln = 0.0
+		_expect("체력이 다하면 요원을 쫓아온다", _boss().act == DrillBoss.Act.LAST and not _boss().dead)
+		var since: float = _t
+		if far:
+			_boss().global_position = Vector2(2000.0, 1100.0)
+		await _until(func() -> bool: return _boss().dead, 6.0)
+		_expect("3초쯤 뒤에 터진다" if far else "따라잡히면 그 자리에서 터진다", _boss().dead and _t - since < 4.2, "%.1f초" % (_t - since))
+		await _wait(0.3)
+		_expect("하트가 하나뿐이어도 쓰러지지 않는다", GameState.player_hp == 1 and not d.falling)
+		await _until(func() -> bool: return DrillRun.want != "", 9.0)
+		_expect("싸움이 끝난다", DrillRun.want == "end", DrillRun.want)
+	d = await _open_hangar(Vector2(780.0, 1220.0))
+	_p().invuln = 0.0
+	GameState.player_hp = 1
+	await _until(func() -> bool: return DrillRun.want == "again", 16.0)
+	await _boot()
+	_expect("쓰러지면 이 방을 다시 연다", DrillRun.at == 3 and GameState.player_hp == DrillRun.HEARTS and _boss().hp == DrillRun.CORE)
 
 # 불이 꺼진 뒤에 요원과 보스를 원하는 자리에 세운다.
 func _dark_grid(at: Vector2, boss_at: Vector2) -> DrillGrid:

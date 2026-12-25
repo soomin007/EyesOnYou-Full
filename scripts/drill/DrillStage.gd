@@ -56,6 +56,13 @@ func peek_at(_p: Player) -> Vector2:
 func on_slam(_at: Vector2, _hit: bool) -> bool:
 	return false
 
+# 알맹이까지 다한 보스가 요원을 쫓아온다. 그리고 터진다(마지막 방).
+func on_last() -> void:
+	pass
+
+func on_burst(_at: Vector2, _caught: bool) -> void:
+	pass
+
 # 출구가 열렸다.
 func opened() -> void:
 	pass
@@ -101,7 +108,7 @@ func place() -> bool:
 	boss.stage = self
 	boss.position = Vector2((span.x + span.y) * 0.5, sky() - 400.0)
 	host.add_child(boss)
-	aim_hp = boss.hp - DrillRun.CELL * int(here["rings"])
+	aim_hp = -1 if DrillRun.is_last() else maxi(boss.hp - DrillRun.CELL * int(here["rings"]), DrillRun.CORE)
 	return true
 
 func open_room() -> bool:
@@ -255,6 +262,22 @@ func tick(delta: float) -> void:
 	BgmPlayer.set_extra_attenuation_db(_duck)
 	_speak(delta)
 
+# 보스가 두 전극 사이에 내려앉아 감전된다.
+func shock(q: DrillPoles, n: int, secs: float) -> void:
+	q.burn(boss)
+	boss.strike(n, secs)
+	var mid: Vector2 = boss.global_position
+	Fx.explosion(host, mid + Vector2(0.0, -10.0), 90.0)
+	Fx.shockwave(host, Vector2(mid.x, host.GROUND_Y), 320.0, Fx.ARC_BLUE)
+	Fx.spark_shower(host, mid, 2.4, Fx.ARC_BLUE)
+	Fx.shards(host, mid, Color(0.62, 0.66, 0.74), 1.6, host.GROUND_Y - mid.y)
+	FxLight.flash(mid, Fx.ARC_BLUE, 5.0, 900.0, 0.8, 80.0, 4.0)
+	SfxPlayer.play_at("power_cut", mid, 3.0, 1.5, "drill_zap")
+	SfxPlayer.play_at("lamp_break", mid, 2.0, 0.7)
+	SfxPlayer.play_at("bomb_explode", mid, -1.0, 1.15, "boss_slam")
+	quake(16.0, 0.6)
+	freeze(0.10, 0.35, 0.35)
+
 # 보스가 싸울 채비를 마쳤다.
 func engage() -> void:
 	_fight_t = 0.0
@@ -308,7 +331,7 @@ func clock() -> float:
 
 # 마지막 방이 아니면 보스는 여기까지만 깎인다. 알맹이는 마지막 방의 몫이다.
 func least() -> int:
-	return 0 if DrillRun.is_last() else DrillRun.CORE / 2
+	return 0 if DrillRun.is_last() else DrillRun.CORE * 4 / 5
 
 # 고리 하나가 뜯겨 나갔다. 조각이 요원 쪽으로 튀어 올랐다가 바닥에 떨어져 남는다.
 func on_shed(at: Vector2, ang: float) -> void:

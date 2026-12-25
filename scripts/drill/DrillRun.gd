@@ -10,7 +10,7 @@ extends RefCounted
 const HEARTS: int = 3
 const RINGS: int = 4
 const CELL: int = 48                     # 고리 하나의 몫. 사격 강화 한 단계를 가진 요원의 탄이 한 발에 2를 깎고, 0.42초에 한 발씩 나간다
-const CORE: int = 132                    # 알맹이의 몫
+const CORE: int = 150                    # 알맹이의 몫
 const TOUGH: int = CELL * RINGS + CORE
 
 static var at: int = 0                   # 몇 번째 방인가(DrillRooms.ROOMS)

@@ -11,10 +11,11 @@ extends BossSentinel
 #   LOCK    고리가 딱 잠긴다. 곧바로 그 자리에 내려친다
 #   STUCK   바닥에 박혀 있다. 쏘기 좋은 때다
 #   PEEK    숨은 요원을 들여다본다. 오래 두면 고리가 뜨고 그 속까지 내려친다
-#   HELD    장치에 걸렸다. 몸은 방이 움직이고, 총알이 세 배로 박힌다
+#   HELD    장치에 걸렸다. 몸은 방이 움직이고, 총알이 두 배로 박힌다
 #   FLEE    고리를 잃고 천장으로 달아난다
+#   LAST    알맹이까지 다했다. 요원을 끌어안고 터지려고 쫓아온다
 
-enum Act { WAIT, DROP, COME, TRACK, LOCK, STUCK, PEEK, HELD, FLEE, GONE }
+enum Act { WAIT, DROP, COME, TRACK, LOCK, STUCK, PEEK, HELD, FLEE, GONE, LAST }
 
 const TRACK_T: float = 0.45              # 고리가 따라다니는 시간
 const LOCK_T: float = 0.32               # 고리가 잠긴 뒤 내려칠 때까지
@@ -33,7 +34,14 @@ const OVER: float = BODY.y * 0.5 + 104.0 # 그때 요원의 발밑에서 이만�
 const LOW: float = BODY.y * 0.5 + 32.0   # 발판 밑에서는 이 높이까지 낮춘다. 서서 쏘아도 맞는다
 const FLY: float = 820.0
 const CHASE: float = 8.0                 # 고리가 요원의 발을 따라붙는 빠르기. 달리는 요원에게는 한 걸음쯤 처진다
-const OPEN_MUL: int = 3
+const COMBO: int = 3                     # 고리를 다 잃은 다음에는 이만큼 잇달아 내려친다(fury)
+const COMBO_T: float = 0.36              # 그때 고리가 따라다니는 시간
+const SPENT_T: float = 1.2               # 다 내려친 뒤에 박혀 있는 시간
+const LAST_T: float = 3.0                # 터지려고 쫓아오는 시간
+const HOLD_T: float = 0.45               # 그 끝에 멈춰 서서 터지기까지
+const HUG: float = 335.0                 # 쫓아오는 빠르기. 달리는 요원보다 빠르고, 대시하는 요원보다 느리다
+const BLAST: float = 215.0               # 터지는 반지름
+const OPEN_MUL: int = 2                  # 장치에 붙들려 있을 때 맞으면
 const SNEAK_MUL: int = 4                 # 불이 꺼진 방에서 아무것도 모르고 있을 때 맞은 첫 발
 const PROWL: float = 215.0               # 등불을 비추며 요원 쪽으로 훑어 오는 빠르기. 달리는 요원보다 조금 느리다
 const RUSH: float = 560.0                # 총소리가 난 자리로 가는 빠르기
@@ -49,6 +57,9 @@ var _side: float = 1.0
 var _from: Vector2 = Vector2.ZERO
 var _span: float = 1.0
 var _ring: DrillRing = null
+var fury: bool = false                   # 고리를 다 잃고 빨라졌다
+var _combo: int = 0                      # 이번에 잇달아 내려친 수
+var _circle: DrillCircle = null
 var _struck: bool = false                # 이번에 떨어지는 몸에 이미 맞았는가
 var _pads: Array[Vector3] = []           # 방의 발판. 왼쪽 끝, 오른쪽 끝, 윗면
 var blind: bool = false                  # 불이 꺼졌다. 배에 켠 등불이 닿는 곳만 본다
@@ -115,6 +126,8 @@ func _physics_process(delta: float) -> void:
 			velocity = Vector2.ZERO
 			if act_t <= 0.0:
 				stage.on_free()
+		Act.LAST:
+			_hug(p, delta)
 		Act.FLEE:
 			velocity.y = maxf(velocity.y - 3600.0 * delta, -1500.0)
 			move_and_slide()
@@ -144,7 +157,7 @@ func _come(p: Player, delta: float) -> void:
 		_fly(Vector2(way.x, way.y), way.z, delta)
 		return
 	var goal: Vector2 = _beside(p)
-	_fly(goal, FLY, delta)
+	_fly(goal, FLY * (1.3 if fury else 1.0), delta)
 	var gap: Vector2 = (goal - global_position).abs()
 	if act_t <= 0.0 and gap.x < 90.0 and gap.y < 70.0 and not stage.high() and not GameState.is_dead():
 		_aim_at(p)
@@ -296,9 +309,15 @@ func _slam(p: Player) -> void:
 	_thud(spot)
 	if stage.on_slam(spot, hit or _struck):
 		return
+	_combo += 1
+	if fury and _combo < COMBO and not GameState.is_dead():
+		_aim_at(p)
+		act_t = COMBO_T
+		return
 	_sweep_state = 7
 	act = Act.STUCK
-	act_t = STUCK_T
+	act_t = SPENT_T if fury else STUCK_T
+	_combo = 0
 
 func _thud(at: Vector2) -> void:
 	SfxPlayer.play_at("bomb_explode", at, -5.0, 1.0, "boss_slam")
@@ -360,6 +379,10 @@ func vanish() -> void:
 func take_damage(amount: int, _from_dir: int = 0) -> void:
 	if dead or stage.falling or act == Act.GONE:
 		return
+	if act == Act.LAST:                    # 다 부서진 몸은 총에 맞으면 밀린다
+		_flash_hit()
+		velocity += Vector2(150.0 * float(_from_dir), 0.0)
+		return
 	var open: bool = act == Act.HELD
 	var sneak: bool = blind and act == Act.COME and heard == Vector2.INF
 	if blind:
@@ -378,6 +401,7 @@ func take_damage(amount: int, _from_dir: int = 0) -> void:
 func strike(n: int, secs: float) -> void:
 	_drop_ring()
 	_sweep_state = 0
+	_combo = 0
 	velocity = Vector2.ZERO
 	act = Act.HELD
 	act_t = secs
@@ -388,6 +412,34 @@ func _wound(n: int) -> void:
 	hp = maxi(hp - n, stage.least())
 	for i in range(had, broken()):
 		_shed(i)
+	if hp <= 0 and act != Act.LAST:
+		_drop_ring()
+		_sweep_state = 0
+		act = Act.LAST
+		act_t = LAST_T
+		_circle = DrillCircle.new()
+		_circle.boss = self
+		get_parent().add_child(_circle)
+		stage.on_last()
+
+# 요원을 끌어안으려고 쫓아온다. 방향을 빨리 바꾸지 못하므로 스쳐 지나가면 벌어진다.
+func _hug(p: Player, delta: float) -> void:
+	var to: Vector2 = p.global_position + Vector2(0.0, -30.0)
+	if act_t > HOLD_T:
+		velocity = velocity.lerp(global_position.direction_to(to) * HUG, 1.0 - exp(-3.4 * delta))
+		if global_position.distance_to(to) < 46.0:
+			act_t = HOLD_T
+	else:
+		velocity = velocity.lerp(Vector2.ZERO, 1.0 - exp(-12.0 * delta))
+	move_and_slide()
+	global_position.y = minf(global_position.y, stage.host.GROUND_Y - SINK)
+	if act_t <= 0.0:
+		dead = true
+		visible = false
+		collision_layer = 0
+		velocity = Vector2.ZERO
+		_circle.queue_free()
+		stage.on_burst(global_position, global_position.distance_to(to) <= BLAST)
 
 # i 번째로 부서진다. 부품 하나가 뜯겨 나간다.
 func _shed(i: int) -> void:
