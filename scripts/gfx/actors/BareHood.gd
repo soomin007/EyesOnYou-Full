@@ -20,7 +20,7 @@ const EDGE: float = 22.0                    # 바닥의 앞쪽 끝의 깊이
 const CYAN := Color(0.30, 0.86, 1.0)
 
 static var _mesh: ArrayMesh = null
-static var _left: Array = []                # 앞의 두건이 사라지며 남긴 자세. 셋째 장에서 끝 장면으로 넘어갈 때 이어받는다
+static var _flew: BareHood = null           # 셋째 장에서 날아다닌 두건. 끝 장면의 두건이 그 자세를 이어받는다
 
 var bare: FinalBare = null
 var close: FinalClose = null
@@ -62,6 +62,7 @@ static func fly(b: FinalBare) -> BareHood:
 	h._was = b.global_position
 	h._now = h._was
 	h.at = Vector3(h._was.x, h._was.y + LOW, 0.0)
+	_flew = h
 	return h
 
 # 끝 장면의 바닥에 내려앉은 두건
@@ -72,13 +73,9 @@ static func sit(c: FinalClose) -> BareHood:
 	h.at = Vector3(FinalClose.AT.x, FinalClose.AT.y - SIT, BACK)
 	h.swell.x = SAG
 	h.drawn.x = 1.0
-	if not _left.is_empty():
-		h.face = _left[0]
-		h.gaze = _left[1]
-		h.roll = _left[2]
-		h.swell = _left[3]
-		h.drawn = _left[4]
-		_left.clear()
+	if is_instance_valid(_flew) and _flew._act == FinalBare.Act.FALL:      # 바닥에 떨어진 두건은 아직 지워지지 않았다. 그 고개와 눈에서 그대로 이어진다
+		for k: String in ["face", "face_v", "gaze", "roll", "swell", "drawn", "burn", "lids", "trail", "clock"]:
+			h.set(k, _flew.get(k))
 	return h
 
 func _build() -> void:
@@ -121,10 +118,6 @@ func _build() -> void:
 
 func _ready() -> void:
 	_process(0.0)                           # 지어진 그 장면에서도 제자리에 그려지게 한다
-
-func _exit_tree() -> void:
-	if bare != null:
-		_left = [face, gaze, roll, swell, drawn]
 
 # ── 다른 이가 묻는 자리 ───────────────────────────────────
 
@@ -283,7 +276,7 @@ func _sitting(dt: float) -> void:
 	var d: Vector2 = close.stage.feet() + Vector2(0.0, -30.0) - Vector2(at.x, at.y)
 	var want := Vector2(clampf(d.x / 260.0, -1.0, 1.0) * TURN.x * 0.72, clampf(d.y / 420.0, -0.6, 0.4) * TURN.y)      # 다 돌리면 천이 맞는 모양(FinalClose.SHELL) 밖으로 불거진다
 	var lean: float = 0.0                                   # 정수리가 케이블에 매여 있어 기울지 않는다. 맞으면 천만 출렁인다
-	soak = 0.60 + 0.22 * sin(clock * 5.2)
+	var fed: float = 0.60 + 0.22 * sin(clock * 5.2)         # 케이블을 타고 내려와 정수리에 스미는 빛
 	var squint: float = 0.06
 	var hot: float = 0.92 + 0.05 * sin(clock * 3.1)
 	var pull: float = 1.0
@@ -293,7 +286,7 @@ func _sitting(dt: float) -> void:
 			side = 1.0 if close.stage.feet().x < at.x else -1.0      # 요원의 반대쪽으로 넘어간다
 			roll.y -= 1.2 * side
 			swell.y += 0.5
-		soak *= exp(-gone * 9.0)
+		fed *= exp(-gone * 9.0)
 		pull = 0.0
 		want = Vector2(want.x * (1.0 - smoothstep(0.0, 0.9, gone)), 0.16 * smoothstep(0.0, 0.8, gone))
 		squint = 0.70 * smoothstep(0.1, 1.2, gone)
@@ -303,6 +296,7 @@ func _sitting(dt: float) -> void:
 		if k > 0.86 and not _landed:
 			_landed = true
 			Fx.land_dust(close.stage.host, FinalClose.AT, 0.8)
+	soak = lerpf(soak, fed, 1.0 - exp(-(8.0 if gone < 0.0 else 40.0) * dt))
 	_turn(want, lean, SAG, pull, squint, 3.6 if gone < 0.0 else 6.0, dt)
 	burn = lerpf(burn, hot, 1.0 - exp(-14.0 * dt))
 	trail = trail.lerp(Vector2.ZERO, 1.0 - exp(-8.0 * dt))
