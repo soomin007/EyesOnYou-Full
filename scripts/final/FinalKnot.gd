@@ -50,7 +50,7 @@ func take_damage(_amount: int, _from_dir: int = 0) -> void:
 	left -= 1
 	glow = 1.0
 	if left > 0:
-		SfxPlayer.play_at("bullet_impact_enemy", global_position, 1.0, 1.1 + 0.12 * float(need - left))
+		SfxPlayer.play_at("thread_hit", global_position, 0.0, pow(1.122, float(maxi(need - left - 1, 0))))
 		jolted.emit()
 		return
 	loose()

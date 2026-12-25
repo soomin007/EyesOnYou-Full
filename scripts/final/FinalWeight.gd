@@ -45,7 +45,7 @@ func knot_of(which: int) -> FinalKnot:
 	return _blocks[0 if which < 0 else 1]
 
 func on_pull() -> void:
-	SfxPlayer.play_at("shutter", _blocks[_i()].position, -2.0, 1.2)
+	SfxPlayer.play_at("weight_hoist", _blocks[_i()].position)
 
 func warn(k: float, _delta: float) -> void:
 	_raise(_i(), lerpf(HANG, HIGH_AT, smoothstep(0.0, 1.0, clampf((k * lead - LIFT) / (lead - LIFT), 0.0, 1.0))))
@@ -72,7 +72,7 @@ func _crush(i: int) -> void:
 
 func _thud(i: int, bad: bool) -> void:
 	var at := Vector2(XS[i], FinalStage.FLOOR)
-	SfxPlayer.play_at("bomb_explode", at, -4.0, 0.85, "boss_slam")
+	SfxPlayer.play_at("bomb_explode", at, -1.0, 0.85, "boss_slam")
 	Fx.shockwave(stage.host, at, 110.0, Color(1.0, 0.72, 0.45) if bad else CYAN)
 	Fx.rubble(stage.host, at, 1.4)
 	stage.quake(10.0, 0.35)

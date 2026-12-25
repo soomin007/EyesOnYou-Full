@@ -76,7 +76,7 @@ func _on_cut() -> void:
 	stage.silence()                          # 하던 말이 실과 함께 끊긴다
 	stage.freeze(0.10, 0.4, 0.5)
 	Fx.shockwave(stage.host, _knot.global_position, 160.0, FinalWork.CYAN)
-	SfxPlayer.play("skill_active_use", 2.0, 0.9)
+	SfxPlayer.play("last_thread")
 	stage._duck_to = 0.0
 	if not await stage.rest(0.9):
 		return

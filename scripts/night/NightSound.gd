@@ -52,6 +52,7 @@ const FAR: float = 760.0              # 경비의 발소리가 들리는 거리
 const SIDE: float = 460.0             # 좌우로 이만큼 떨어지면 소리가 한쪽으로 다 치우친다(화면의 반)
 const PAN: float = 2.9                # 치우치는 정도. 화면 끝에서 한쪽 귀가 다른 쪽보다 크게 두드러지되 한쪽이 비지는 않는다
 
+# 효과음 묶음(fx)은 주소에 크기를 붙여 받고 크기가 다르면 쓰지 않는다. 브라우저가 쥐고 있던 예전 파일이면 표와 짝이 맞지 않아 엉뚱한 데서 잘린 소리가 난다
 const JS: String = """
 (function () {
 	if (window.eoyNight) { return; }
@@ -66,10 +67,13 @@ const JS: String = """
 	}
 	['pointerdown', 'touchend', 'mousedown', 'keydown'].forEach(function (e) { window.addEventListener(e, wake, true); });
 	document.addEventListener('visibilitychange', wake);
-	function bytes(id) {
-		return fetch('bgm/night_' + id + '.mp3').then(function (r) {
+	function bytes(id, size, mark) {
+		return fetch('bgm/night_' + id + '.mp3' + (mark ? '?' + mark : '')).then(function (r) {
 			if (!r.ok) { throw new Error('HTTP ' + r.status); }
 			return r.arrayBuffer();
+		}).then(function (b) {
+			if (size && b.byteLength !== size) { throw new Error('size ' + b.byteLength); }
+			return b;
 		});
 	}
 	function decode(data) {
@@ -94,7 +98,7 @@ const JS: String = """
 		ids.forEach(function (id) { play(id, when, half && id !== 'pulse' ? lens[id] / 2 : 0); });
 	}
 	window.eoyNight = {
-		open: function (front, list) {
+		open: function (front, list, size, mark) {
 			if (state === 1 || state === 2) { return; }
 			var mine = ++turn;
 			lead = front;
@@ -109,7 +113,7 @@ const JS: String = """
 				});
 			} catch (e) { state = -1; return; }
 			var got = {}, all = names.map(function (id) { return bytes(id).then(decode).then(function (b) { got[id] = b; }); });
-			all.push(bytes('fx').then(function (b) { got.fx = b; }));
+			all.push(bytes('fx', size, mark).then(function (b) { got.fx = b; }));
 			Promise.all(all).then(function () {
 				if (mine !== turn) { return; }
 				bufs = got;
@@ -239,7 +243,7 @@ func _ready() -> void:
 		var list: PackedStringArray = []
 		for n in NAMES:
 			list.append("%s:%.6f" % [n, float(NightCues.LOOPS[n])])
-		_js.open(NightCues.LEAD, ",".join(list))
+		_js.open(NightCues.LEAD, ",".join(list), NightCues.BYTES, NightCues.MARK)
 	else:
 		_give_up()
 

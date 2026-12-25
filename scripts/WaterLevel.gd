@@ -106,7 +106,7 @@ func _check_player(delta: float) -> void:
 		if _sub_t >= 0.9 and k1 > k0:
 			if p.has_method("take_hit"):
 				p.call("take_hit", dmg)
-			SfxPlayer.play_at("spike_hit", (p as Node2D).global_position, -4.0)
+			SfxPlayer.play_at("spike_hit", (p as Node2D).global_position, -4.0, 1.0, "water_hit")
 	else:
 		# 수면 위로 나가도 잠수 게이지는 서서히만 회복 · 한 프레임 이탈(점프 연타)로 유예가
 		# 리셋되어 침수 강행이 무피해가 되던 결함(적대 검증 2026-08-17) 차단. 링도 남아

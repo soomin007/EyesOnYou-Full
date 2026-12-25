@@ -126,7 +126,7 @@ func _check_hit() -> void:
 		if p.has_method("take_hit"):
 			p.call("take_hit", damage)
 			_hit_this_jet = true
-			SfxPlayer.play_at("spike_hit", (p as Node2D).global_position)
+			SfxPlayer.play_at("spike_hit", (p as Node2D).global_position, 0.0, 1.0, "water_hit")
 
 # ─── 렌더 ──────────────────────────────────────────────────────
 func _draw() -> void:

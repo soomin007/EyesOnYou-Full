@@ -24,7 +24,7 @@ func _process(delta: float) -> void:
 		_show += delta
 		var now: int = int(_show / EACH)
 		if now != was and now <= stage.works.size():
-			SfxPlayer.play("light_clunk", -8.0, 1.1 + 0.09 * float(now))
+			SfxPlayer.play("letter_pluck", 0.0, pow(1.122, float(now - 1)))
 		if _show >= REVEAL:
 			_show = -1.0
 	queue_redraw()

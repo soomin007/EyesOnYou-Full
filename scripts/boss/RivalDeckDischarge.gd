@@ -139,7 +139,7 @@ func _check_hit() -> void:
 	p.call("take_hit", DISCHARGE_DAMAGE, true)
 	if inv <= 0.0:
 		emit_signal("discharge_hit", idx)
-		SfxPlayer.play_at("spike_hit", p.global_position)
+		SfxPlayer.play_at("spike_hit", p.global_position, 0.0, 1.0, "arc_hit")
 
 func _draw() -> void:
 	match state:

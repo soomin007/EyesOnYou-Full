@@ -122,7 +122,7 @@ func tug(w: FinalWork, hits: int) -> void:
 	work = w
 	_to(Act.TUG)
 	w.pull(self, way, hits)
-	SfxPlayer.play_at("lever_pull", global_position, -2.0, 1.25)
+	SfxPlayer.play_at("thread_tug", global_position, 0.0, 1.0, "boss_windup")
 
 # 장치를 놓았다.
 func slack() -> void:
@@ -261,7 +261,7 @@ func _plunge() -> void:
 	var at: Vector2 = Depth.seen(palm(), back, Vector2(640.0, 170.0))
 	Fx.shards(stage.host, at, Color(0.90, 0.90, 0.94), 1.9, 24.0)
 	Fx.land_dust(stage.host, Vector2(at.x, FinalStage.FLOOR), 1.0)
-	SfxPlayer.play_at("cover_break1", at, 0.0, 0.9)
+	SfxPlayer.play_at("hand_break", at, -2.0, 0.9)
 	stage.quake(8.0, 0.25)
 
 func _fly(to: Vector2, k: float, delta: float) -> void:
@@ -320,7 +320,7 @@ func _lock() -> void:
 	if u >= 1.0:
 		_to(Act.PLANT)
 		stage.shove(body())
-		SfxPlayer.play_at("bomb_explode", spot, -7.0, 1.1, "boss_slam")
+		SfxPlayer.play_at("hand_slam", spot, 0.0, 1.0, "boss_slam")
 		Fx.shockwave(stage.host, spot, 74.0, Color(1.0, 0.72, 0.55))
 		Fx.land_dust(stage.host, spot, 1.0)
 		stage.quake(7.0, 0.24)
@@ -369,10 +369,12 @@ func _string() -> void:
 		return
 	_open(true, false)
 	var u: float = t - SETTLE_T
+	if leads and u < get_physics_process_delta_time():
+		SfxPlayer.play("thread_line", 0.0, 1.0, "boss_windup")
 	if u >= DIM_T and not burnt:
 		burnt = true
 		if leads:
-			SfxPlayer.play("beam_near", -2.0, 1.6)
+			SfxPlayer.play("thread_burn")
 			stage.quake(3.0, 0.2)
 	if leads and u >= DIM_T and u < DIM_T + BURN_T and not _struck:
 		var r: Rect2 = stage.frame()
