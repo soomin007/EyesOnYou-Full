@@ -54,6 +54,7 @@ func play(s: FinalStage) -> bool:
 	if not await s.rest(_wiped()):
 		return false
 	covered.emit()
+	SfxPlayer.play("eyes_stand")             # 두 줄이 다 일어서는 때에 두 음이 만난다
 	if not await s.rest(STAND + 0.30):
 		return false
 	_black.create_tween().tween_property(_black, "color:a", 0.0, RISE)

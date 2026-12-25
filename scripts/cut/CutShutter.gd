@@ -83,8 +83,7 @@ func burst(v: float) -> void:
 	Fx.spark_shower(stage.host, Vector2(global_position.x, ground() - 120.0), 3.0)
 	Fx.smoke_pop(stage.host, Vector2(global_position.x, ground() - 40.0), 2.4, Color(0.34, 0.33, 0.34), ground())
 	FxLight.flash(Vector2(global_position.x, ground() - 140.0), Color(1.0, 0.82, 0.58), 5.0, 900.0, 0.8, 90.0, 4.0)
-	SfxPlayer.play("bomb_explode", 3.0, 0.8)
-	SfxPlayer.play("lamp_break", 2.0, 0.6)
+	SfxPlayer.play("shutter_burst")
 	stage.quake(18.0, 0.7)
 	stage.freeze(0.10, 0.32, 0.50)
 
@@ -110,6 +109,8 @@ func _physics_process(delta: float) -> void:
 			vel.x *= -0.25
 		low = floor_at(at.x) - FLAT * 0.5
 		if at.y > low:
+			if vel.y > 320.0:                     # 판마다 처음 떨어질 때만 난다. 튀어 오른 다음에는 이보다 느리다
+				SfxPlayer.play_at("panel_fall", global_position + at, linear_to_db(clampf(vel.y / 900.0, 0.3, 1.0)))
 			at.y = low
 			vel = Vector2(vel.x * 0.55, -absf(vel.y) * 0.28)
 			b[3] = float(b[3]) * 0.4

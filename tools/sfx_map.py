@@ -259,15 +259,22 @@ FAMILY: dict = {
     "던지고 떨어뜨림": ["skill_active_use", "enemy_grenade_throw", "bomb_throw", "enemy_drone_drop"],
     "다침": ["player_hurt", "player_death"],
     "줍기와 보상": ["xp_collect", "heal_shard", "hp_collect", "levelup", "skill_pick", "stage_clear_chime", "challenge_clear", "lock_break"],
-    "예고": ["enemy_notice", "enemy_sniper_charge", "boss_windup", "boss_lock", "enemy_call", "enemy_bomber_beep", "train_near", "beam_near", "debris_near", "boss_alert_text", "siren_flash", "boss_self_destruct_alarm"],
+    "예고": ["enemy_notice", "enemy_sniper_charge", "sniper_quick", "sniper_nest", "boss_windup", "boss_lock", "enemy_call", "enemy_bomber_beep", "train_near", "beam_near", "debris_near", "boss_alert_text", "siren_flash", "boss_self_destruct_alarm"],
     "전기와 증기와 물과 불": ["spike_hit", "spike_rise", "arc_hit", "steam_hit", "water_hit", "drip_hit", "fire_hit", "rock_hit", "jet", "boss_steam", "water_rise"],
-    "문과 기계": ["hatch_open", "gate_unlock", "lever_pull", "plate_step_inactive", "plate_step_active", "light_clunk", "shutter", "drop_platform_descend", "platform_gone", "power_cut", "weight_hoist"],
+    "문과 기계": ["hatch_open", "gate_unlock", "lever_pull", "plate_step_inactive", "plate_step_active", "light_clunk", "shutter", "drop_platform_descend", "platform_gone", "power_cut", "weight_hoist",
+               "gate_up", "gate_down", "gate_land", "panel_fall", "beam_knock"],
     "보스의 몸": ["boss_missile_launch", "boss_dash", "boss_slam", "boss_phase_change", "boss_hurt", "boss_death", "boss_stall", "boss_sweep", "boss_self_destruct_disarm", "blast_layer"],
-    "열차": ["train_pass"],
+    "열차": ["train_pass", "train_call", "train_stop", "train_go", "train_grab", "train_slam", "shutter_burst"],
     "메뉴": ["ui_focus", "ui_confirm", "ui_cancel", "ui_pause_open", "ui_slider_tick"],
     "종이": ["envelope"],
-    "실": ["thread_tug", "thread_hit", "thread_cut", "thread_line", "thread_burn", "letter_pluck", "last_thread"],
-    "옛 VEIL 의 몸": ["hand_slam", "hand_break", "mask_crack", "head_fall", "head_swoop", "eye_gaze"],
+    "케이블": ["box_knock", "box_loose", "line_cut", "veil_cut", "box_lid", "box_drop", "thread_tug", "thread_hit", "thread_cut", "plug_in", "thread_line", "thread_burn", "last_thread", "letter_pluck"],
+    "이어받기": ["veil_take", "lamp_lit", "station_wake"],
+    "빼앗기": ["line_retake", "old_breath"],
+    "포탑": ["turret_turn", "turret_aim"],
+    "우리 편의 총": ["gun_ours"],
+    "멈춤": ["station_rest"],
+    "옛 VEIL 의 몸": ["arm_run", "arm_sweep", "hand_slam", "hand_break", "mask_crack", "eye_wake", "head_fall", "head_swoop", "eye_gaze", "eyes_stand", "cloth_hit"],
+    "배선 고리": ["ring_snap", "ring_smash", "ring_land"],
 }
 # 어두운 방의 소리들(scripts/night/NightCues.gd 의 이름)
 NIGHT: dict = {
@@ -373,8 +380,70 @@ SAME = 0.9                          # 한 소리의 변주끼리는 이보다 �
 NIGHT_NEAR, NIGHT_SAME = 1.05, 1.4  # 어두운 방은 큰 콘크리트 방이 모든 소리에 같은 꼬리를 달아서 거리가 그만큼 줄고, 꼬리를 잰 값은 변주마다 흔들린다
 # 일부러 가깝게 두는 짝. 까닭을 함께 적는다
 KNOWN: dict = {}
+# 한 집안이지만 헷갈리면 뜻이 뒤집히는 짝. [이만큼은 떨어져야 한다, 까닭]
+APIECE: dict = {
+    ("box_knock", "box_loose"): [1.2, "접속함에 한 발이 남았다는 것을 소리로 안다"],
+    ("box_loose", "line_cut"): [1.2, "끊긴 순간을 앞의 두 발과 헷갈리면 한 발을 더 쏜다"],
+    ("line_cut", "veil_cut"): [1.0, "옛 VEIL 의 케이블과 우리 VEIL 의 케이블이다"],
+    ("line_retake", "old_breath"): [1.2, "빼앗겼다는 것과 옛 VEIL 이 아직 있다는 것은 다른 말이다"],
+    ("gate_up", "gate_down"): [1.0, "문이 열리는지 닫히는지"],
+    ("thread_hit", "thread_cut"): [1.2, "플러그가 뽑혔는지 아직 꽂혀 있는지를 소리로 안다"],
+    ("thread_tug", "thread_line"): [1.2, "집게 하나가 케이블을 쥐면 장치가 치고, 집게 둘이 당기면 그 케이블이 탄다. 피하는 법이 다르다"],
+    ("thread_burn", "thread_cut"): [1.2, "케이블이 타면 요원이 다치고, 플러그가 뽑히면 요원이 해낸 것이다"],
+    ("thread_hit", "letter_pluck"): [1.2, "빛이 플러그에 닿는 소리는 이제 쏘라는 말이고, 플러그가 맞은 소리는 쏜 것이 닿았다는 말이다"],
+    ("thread_cut", "last_thread"): [1.2, "마지막 케이블을 끊는 소리는 싸우는 동안 열 번 넘게 들은 소리와 달라야 한다"],
+}
 # 변주끼리 일부러 다르게 둔 것
 APART = {"xp_collect": "이어서 주우면 음이 한 칸씩 올라간다", "drip": "방울이 하나이거나 둘이다", "groan": "건물의 다른 데서 다른 쇠가 운다"}
+
+
+# 크기의 차례. 앞의 것이 뒤의 것보다 이만큼(phon) 넘게 커야 한다. 여럿을 묶은 것은 게임에서 한꺼번에 나는 소리들이다.
+# 소리를 하나씩 예전 크기에 맞추기만 하면 예전 소리의 틀린 차례까지 물려받는다. 맞힌 것보다 빗나간 것이 크고, 폭발보다 던지는 것이 크고, 뛰는 소리가 걸음보다 15phon 컸다.
+HIT, DOWN = ("bullet_impact_enemy", "enemy_hurt"), ("bullet_impact_enemy", "enemy_death")
+ORDER = [
+    (HIT, ("bullet_impact_wall",), 2.0, "맞힌 것이 빗나간 것보다 또렷해야 한다"),
+    (DOWN, HIT, 0.5, "쓰러뜨린 한 발이 그냥 맞힌 한 발보다 또렷해야 한다"),
+    (("bomb_explode",), ("skill_active_use",), 2.0, "터지는 것이 던지는 것보다 커야 한다"),
+    (("bomb_explode",), ("bullet_fire",), 1.0, "폭발이 총보다 커야 한다"),
+    (("enemy_bomber_explode",), ("bullet_fire",), 1.0, "위와 같다"),
+    (("enemy_sniper_fire",), ("bullet_fire",), 1.0, "가장 위험한 총이 가장 커야 한다"),
+    (("player_dash",), ("player_jump",), 4.0, "늘 하는 몸짓은 가끔 하는 몸짓보다 작아야 한다"),
+    (("player_jump",), ("player_land",), 3.0, "뛰는 것은 내려앉는 것보다 또렷해야 한다"),
+    (("bullet_fire",), ("bullet_deflect_shield",), 0.0, "연달아 나는 소리가 요원의 총을 넘지 않아야 한다"),
+    (("box_loose",), ("box_knock",), 1.0, "한 발 남은 접속함이 더 또렷해야 한다"),
+    (("line_cut",), ("box_loose",), 5.0, "끊기는 순간이 그 앞의 두 발보다 훨씬 커야 한다"),
+    (("enemy_patrol_fire",), ("gun_ours",), 2.0, "우리 포탑의 총은 위험하지 않으므로 적의 총보다 작아야 한다"),
+    (("thread_cut",), ("thread_hit",), 5.0, "플러그가 뽑히는 순간이 그 앞의 맞는 소리보다 훨씬 커야 한다"),
+]
+# 크기가 같아야 하는 짝. 둘의 차이가 이만큼(phon) 안이어야 한다
+EVEN = [(("station_wake",), ("station_rest",), 2.0, "역을 맡기는 쪽과 끊는 쪽이 같은 무게로 들려야 한다. 한쪽이 크면 그쪽이 정답처럼 들린다")]
+
+
+def size_of(s: dict, names: tuple) -> float:
+    """names 를 한꺼번에 낼 때의 크기(phon). 변주마다 재어 평균한다."""
+    def both(k: int) -> np.ndarray:
+        xs = [s[n][k % len(s[n])] for n in names]
+        out = np.zeros((max(map(len, xs)), 2))
+        for x in xs:
+            out[:len(x)] += x if x.ndim == 2 else x[:, None]
+        return out
+    return float(np.mean([ear.both(both(k)) for k in range(max(len(s[n]) for n in names))]))
+
+
+def ranks(s: dict) -> int:
+    """크기의 차례가 뒤집힌 짝을 적고 그 수를 돌려준다."""
+    bad = 0
+    for big, small, least, why in ORDER:
+        a, b = size_of(s, big), size_of(s, small)
+        if a < b + least:
+            print("        %s(%.1f phon) 가 %s(%.1f phon) 보다 %.1f phon 넘게 커야 한다. %s" % (" + ".join(big), a, " + ".join(small), b, least, why))
+            bad += 1
+    for one, two, most, why in EVEN:
+        a, b = size_of(s, one), size_of(s, two)
+        if abs(a - b) > most:
+            print("        %s(%.1f phon) 와 %s(%.1f phon) 의 크기가 %.1f phon 안에 있어야 한다. %s" % (" + ".join(one), a, " + ".join(two), b, most, why))
+            bad += 1
+    return bad
 
 
 # ── 싸움 한복판 ──────────────────────────────────────────────
@@ -436,7 +505,7 @@ def fight(s: dict) -> dict:
 # ── 그림 ─────────────────────────────────────────────────────
 
 INK, PAPER, FAINT = (236, 238, 242), (17, 19, 24), (120, 126, 138)
-HUES = [(255, 196, 84), (255, 132, 74), (232, 224, 200), (196, 120, 96), (255, 86, 86), (120, 200, 255), (110, 170, 150), (255, 110, 170), (150, 230, 120), (255, 240, 110), (90, 220, 220), (150, 160, 190), (190, 130, 255), (120, 120, 255), (170, 210, 170), (214, 196, 170), (206, 150, 255), (246, 238, 250)]
+HUES = [(255, 196, 84), (255, 132, 74), (232, 224, 200), (196, 120, 96), (255, 86, 86), (120, 200, 255), (110, 170, 150), (255, 110, 170), (150, 230, 120), (255, 240, 110), (90, 220, 220), (150, 160, 190), (190, 130, 255), (120, 120, 255), (170, 210, 170), (214, 196, 170), (230, 160, 210), (160, 236, 255), (170, 90, 220), (140, 150, 120), (0, 200, 255), (200, 200, 220), (206, 150, 255), (246, 238, 250)]
 
 
 def _font(size: int):
@@ -519,13 +588,13 @@ def plan(f: dict, out: Path, title: str) -> None:
 # ── 부르는 자리 ──────────────────────────────────────────────
 
 def calls() -> list:
-    """게임이 소리를 부르는 자리들. [소리의 이름, 자리의 이름(cue), 파일:줄] 이다."""
+    """게임이 소리를 부르는 자리들. [소리의 이름, 자리의 이름(cue), 파일:줄] 이다. 한 줄에서 이름을 골라 넘기면("a" if 쥐었나 else "b") 고를 수 있는 이름마다 하나씩 적는다."""
     out = []
     for p in sorted((ROOT / "scripts").rglob("*.gd")):
         src = p.read_text(encoding="utf-8")
-        for m in re.finditer(r'SfxPlayer\.play(?:_at)?\(\s*"(\w+)"([^\n]*)', src):
-            cue = re.search(r',\s*"(\w+)"\)', m[2])
-            out.append([m[1], cue[1] if cue else "", "%s:%d" % (p.relative_to(ROOT).as_posix(), src[:m.start()].count("\n") + 1)])
+        for m in re.finditer(r'SfxPlayer\.play(?:_at)?\(\s*"(\w+)"((?: if [^",]*? else "\w+")*)([^\n]*)', src):
+            where = "%s:%d" % (p.relative_to(ROOT).as_posix(), src[:m.start()].count("\n") + 1)
+            out += [[name, cue, where] for name in [m[1]] + re.findall(r'else "(\w+)"', m[2]) for cue in re.findall(r'"(\w*)"', m[3].split("SfxPlayer.")[0]) or [""]]
     return out
 
 
@@ -535,7 +604,7 @@ def stray() -> int:
     known = set(re.findall(r'"(\w+)"', re.search(r"const KNOWN_SFX: Array\[String\] = \[(.*?)\n\]", (ROOT / "scripts" / "SfxPlayer.gd").read_text(encoding="utf-8"), re.S)[1])) | set(day.STAND)
     used = calls()
     bad = 0
-    for name, _, where in used:
+    for name, where in sorted({(name, where) for name, _, where in used}):
         if name not in known:
             print("        %s 이 부르는 %s 는 없는 소리라 아무것도 나지 않는다" % (where, name))
             bad += 1
@@ -543,6 +612,11 @@ def stray() -> int:
     for cue, c in list(day.CUES.items()) + [(a, day.CUES[b]) for a, b in day.SHARE.items()]:
         if c[3] and cue != "player_jump_air" and (c[3], cue) not in pairs:
             print("        %s 를 부르는 자리가 없다(%s 를 빌려 쓰며 이 이름을 넘기는 곳이 있어야 한다)" % (cue, c[3]))
+            bad += 1
+    whole = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "scripts").rglob("*.gd") if p.name != "DayCues.gd")
+    for name in [n for n in day.STAND if n not in {n for n, _, _ in used}] + list(day.LOOPS):
+        if whole.count('"%s"' % name) - whole.count('"%s":' % name) < (1 if name in day.LOOPS else 2):      # DaySound.TUNED 에만 적힌 것은 부르는 것이 아니다
+            print("        %s 를 부르는 자리가 없다" % name)
             bad += 1
     return bad
 
@@ -562,6 +636,10 @@ def check(f: dict, gun: str, near: float = NEAR, same: float = SAME) -> int:
             if far > same:
                 print("        %s 의 변주끼리 거리가 %.2f 라 한 물건으로 들리지 않는다(%.1f 아래여야 한다)" % (n, far, same))
                 bad += 1
+    for (a, b), (least, why) in APIECE.items():
+        if a in f and b in f and between(f[a], f[b]) < least:
+            print("        %s 와 %s 의 거리가 %.2f 다(%.1f 넘게 떨어져야 한다). %s" % (a, b, between(f[a], f[b]), least, why))
+            bad += 1
     for i, a in enumerate(names):
         for b in names[i + 1:]:
             if KIN[a] != KIN[b] and (a, b) not in KNOWN and (b, a) not in KNOWN and between(f[a], f[b]) < near:
@@ -603,7 +681,7 @@ def main() -> int:
         return 0
     if a.check:
         dark = looks(night_set())
-        bad = check(f, MINE) + check(dark, "shot", NIGHT_NEAR, NIGHT_SAME) + stray()
+        bad = check(f, MINE) + ranks(s) + check(dark, "shot", NIGHT_NEAR, NIGHT_SAME) + stray()
         print("[sfx_map] 밝은 방 %d가지와 어두운 방 %d가지, 지도를 벗어난 것 %d개" % (len([n for n in f if n in KIN]), len(dark), bad))
         return min(bad, 1)
     table(f, gun)

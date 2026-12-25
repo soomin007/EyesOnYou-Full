@@ -30,6 +30,7 @@ var line_k: float = 0.0                  # 겨눔 줄의 세기(0~1)
 var hum: float = 0.0                     # 이어받은 순간의 빛(0~1)
 var kick: float = 0.0                    # 쏜 반동(0~1)
 var _shot: int = 0
+var _aim: int = 0                        # 겨누는 소리의 번호. 겨눔이 깨지면 그 소리도 멎는다
 var _foe: Enemy = null
 var _light: Node2D = null
 var _tube: MeshInstance2D = null         # 구운 총열과 총몸. 없으면 네모와 원으로 그린다
@@ -73,6 +74,7 @@ func wake() -> void:
 	hum = 1.0
 	_foe = null
 	_go(S.WATCH)
+	SfxPlayer.play_at("turret_turn", global_position)
 
 func sleep() -> void:
 	ours = false
@@ -150,7 +152,7 @@ func _physics_process(delta: float) -> void:
 			if at != Vector2.INF:
 				_go(S.AIM)
 				if not ours:
-					SfxPlayer.play_at("enemy_sniper_charge", global_position, -3.0, 1.35)
+					_aim = SfxPlayer.play_at("turret_aim", global_position)      # 줄이 멈추는 0.44초에 물리고 쏘는 0.62초에 멎는다
 			else:
 				lean = lerpf(lean, idle + sin(t * 0.8) * 0.16, 1.0 - exp(-3.0 * delta))
 		S.AIM:
@@ -181,6 +183,8 @@ func _physics_process(delta: float) -> void:
 		cable.rush = move_toward(cable.rush, 1.0 if st == S.AIM or st == S.FIRE else 0.0, delta * 5.0)
 
 func _go(to: int) -> void:
+	if st == S.AIM and to != S.FIRE:
+		SfxPlayer.hush(_aim)
 	st = to
 	t = 0.0
 
@@ -189,7 +193,7 @@ func _fire() -> void:
 	var dir: Vector2 = Vector2.from_angle(lean)
 	if ours and is_instance_valid(_foe) and not _foe.dead:
 		dir = (_foe.global_position + Vector2(0.0, -28.0) - muzzle()).normalized()
-	SfxPlayer.play_at("enemy_patrol_fire", muzzle(), 0.0, 1.18 if ours else 1.0, "turret_fire")
+	SfxPlayer.play_at("gun_ours" if ours else "enemy_patrol_fire", muzzle(), 0.0, 1.0, "turret_fire")
 	Fx.muzzle(stage.host, muzzle(), dir, CutCable.CYAN if ours else Fx.ENEMY_FLASH, 1.1)
 	CutShot.fire(stage.host, muzzle(), dir * FAST, ours)
 

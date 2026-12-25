@@ -62,7 +62,7 @@ func take_damage(_amount: int, _from_dir: int = 0) -> void:
 	left -= 1
 	glow = 1.0
 	if left > 0:
-		SfxPlayer.play_at("thread_hit", global_position, 0.0, pow(1.122, float(maxi(need - left - 1, 0))))
+		SfxPlayer.play_at("thread_hit" if need > 1 else "cloth_hit", global_position, 0.0, pow(1.122, float(maxi(need - left - 1, 0))))      # 한 발에 뽑히는 것은 끝 장면의 두건뿐이고, 멀리서 쏘면 천에 맞는다
 		jolted.emit()
 		return
 	loose()

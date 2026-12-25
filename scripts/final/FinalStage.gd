@@ -315,6 +315,7 @@ func on_cut(w: FinalWork) -> void:
 func _reach(at: Vector2) -> void:
 	if not await rest(0.12):
 		return
+	SfxPlayer.play("veil_take", 2.0)         # 빛이 뻗어 닿는 때가 이 소리에 들어 있다. 지하철 시험판과 같은 소리다
 	var r := CutReach.new()
 	r.to = at
 	r.from = func() -> Vector2:
@@ -394,6 +395,7 @@ func _crack() -> void:
 	if not await rest(0.5):
 		return
 	boss.hands[1].away()
+	SfxPlayer.play("eye_wake")
 	say("two", "하나씩은 금방 배우시네요. 그럼 둘씩 움직여 보겠습니다.", 3.4, false, "rival")
 	if not await rest(1.6) or falling:
 		return
@@ -421,7 +423,7 @@ func _ring_falls() -> void:
 		w.wires.clear()
 	ring.struck.connect(func() -> void:
 		deck.shatter()
-		SfxPlayer.play("bomb_explode", 0.0, 0.7)
+		SfxPlayer.play("ring_smash", 0.0, 1.0, "collapse")
 		quake(18.0, 0.7))
 	ring.drop()
 	if not await rest(1.6):

@@ -15,6 +15,7 @@ dim 은 같은 자리의 곡을 벽 너머로 들리게 거른 것이다. low, p
 
 import argparse
 import hashlib
+import inspect
 import re
 import subprocess
 import sys
@@ -200,6 +201,14 @@ def bright():
     return day
 
 
+def borrowed() -> str:
+    """밝은 방에서 빌려 쓰는 함수들의 글로 지은 여덟 글자. 저쪽이 고쳐지면 이 글자가 달라져서, 이 묶음도 다시 지어야 한다는 것을 check 가 안다."""
+    import sfx_day as day
+    names = sorted(set(re.findall(r"\b(?:day|bright\(\))\.(\w+)\(", Path(__file__).read_text(encoding="utf-8"))))
+    code = "".join(re.sub(r'""".*?"""|#[^\n]*|\s', "", inspect.getsource(getattr(day, n)), flags=re.S) for n in names if callable(getattr(day, n, None)))
+    return hashlib.sha1(code.encode("utf-8")).hexdigest()[:8]
+
+
 # ── 효과음 ──────────────────────────────────────────────────
 
 def shot(i: int) -> np.ndarray:
@@ -265,7 +274,7 @@ def hit_body(i: int) -> np.ndarray:
     """총알이 몸에 맞는 소리. 밝은 방과 같이 두꺼운 옷과 살이 퍽 하고 받는다. 낮고 짧으며 울리지 않는다. 벽에 맞는 소리와 눈을 감고도 갈린다."""
     n = int(0.80 * R)
     out = bright().hit(i)
-    out = out / np.abs(out).max() + 0.60 * drop(int(0.26 * R), [390, 360, 415][i], 92, 36, 30)
+    out = out / np.abs(out).max() + 0.60 * drop(len(out), [390, 360, 415][i], 92, 36, 30)
     return wet(filt(np.tanh(out * 1.3), 48), 0.02, n, i)
 
 
@@ -355,8 +364,14 @@ def land(i: int) -> np.ndarray:
 
 
 def jump(i: int) -> np.ndarray:
-    """요원이 뛰는 소리. 밝은 방의 것과 같다. 옷자락이 훅 하고 올라간다."""
-    return wet(bright().jump(i), 0.09, int(0.55 * R), i)
+    """요원이 뛰는 소리. 밝은 방의 것에 옷자락을 더 길게 얹었다. 총소리가 덮지 않는 조용한 방이라 옷이 끝까지 들리고,
+    그래야 입을 막고 쏜 총(hush)의 짧고 낮은 퍽 소리와 갈린다."""
+    day = bright()
+    out = day.jump(i)
+    n = int(0.55 * R)
+    t = day.clock(n)
+    cloth = day.swoop(Made(1290 + i), n, 700 * 2 ** (1.51 * np.clip(t / 0.16, 0, 1)), 0.3) * day.hump(day.later(t, 0.016), 0.05, 0.088)
+    return wet(at_(out, 0, n) + 0.7 * np.abs(out).max() / np.abs(cloth).max() * cloth, 0.09, n, i)
 
 
 def dash(i: int) -> np.ndarray:
@@ -1015,6 +1030,7 @@ const LOOPS: Dictionary = {{
 const CALL: float = {CALL:.2f}          # 무전을 치는 소리와 차오르는 소리의 길이(초)
 const BYTES: int = {(OUT / "fx.mp3").stat().st_size}         # 효과음 묶음의 크기. 받은 파일의 크기가 다르면 이 표와 짝이 맞지 않는 예전 파일이다
 const MARK: String = "{mark(OUT / "fx.mp3")}"  # 묶음의 내용으로 지은 글자. 받는 주소에 붙여서, 소리를 고치면 브라우저가 쥐고 있던 것을 쓰지 않게 한다
+const BORROWED: String = "{borrowed()}"      # 밝은 방의 소리를 짓는 함수의 글로 지은 글자. 저쪽을 고치면 이 묶음도 다시 짓는다
 
 # 효과음 묶음(assets/bgm/night/fx.mp3)에서 소리마다 [시작 바이트, 바이트 수, 크기를 맞추는 dB] 들. 여럿이면 번갈아 튼다.
 const PACK: Dictionary = {{
@@ -1047,6 +1063,9 @@ def check(quiet: bool = False) -> int:
         bad += 1
     if f'MARK: String = "{mark(OUT / "fx.mp3")}"' not in TABLE.read_text(encoding="utf-8"):
         print("        night/fx.mp3 가 NightCues.gd 의 표와 짝이 맞지 않는다. python tools/night_sound.py 로 다시 짓고 --import 한다")
+        bad += 1
+    if f'BORROWED: String = "{borrowed()}"' not in TABLE.read_text(encoding="utf-8"):
+        print("        밝은 방에서 빌려 쓰는 소리의 함수가 바뀌었다. python tools/night_sound.py --only fx 로 어두운 방의 묶음도 다시 짓고 --import 한다")
         bad += 1
     if not quiet:
         print("%-6s %8s %8s %7s %22s %22s" % ("이름", "길이", "크기", "KB", "이음매의 파형(%째)", "이음매의 스펙트럼(%째)"))

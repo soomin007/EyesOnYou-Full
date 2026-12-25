@@ -58,11 +58,13 @@ func _physics_process(_delta: float) -> void:
 	if not _met.has(0) and _touches(p.global_position, 12.0):
 		_met[0] = true
 		p.take_hit(1, true)
+		SfxPlayer.play_at("beam_knock", p.global_position)
 		p.apply_knockback(Vector2(-330.0, -250.0), 0.20)
 		Fx.impact(stage.host, p.global_position + Vector2(10.0, -26.0), Vector2.LEFT, Fx.Mat.METAL)
 	for e in stage.foes():
 		if not _met.has(e.get_instance_id()) and absf(e.global_position.y - stage.train.roof()) < 60.0 and _touches(e.global_position, 14.0):
 			_met[e.get_instance_id()] = true
+			SfxPlayer.play_at("beam_knock", e.global_position)
 			CutStage.strike(e, 99, 0, true)
 			stage.quake(5.0, 0.16)
 

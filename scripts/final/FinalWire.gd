@@ -101,6 +101,8 @@ func place(at: Vector2) -> void:
 # 집게가 이 케이블을 쥐었다. 뽑혀 있었으면 날아와 꽂힌다.
 func grab(h: FinalHand) -> void:
 	_from_reel = st in [St.REELED, St.LOOSE]
+	if _from_reel:
+		SfxPlayer.play_at("plug_in", tip)      # 날아오는 0.30초(THROW_T)와 꽂히는 순간이 이 소리에 들어 있다
 	_morph()
 	hand = h
 	st = St.HELD
@@ -246,7 +248,6 @@ func _physics_process(delta: float) -> void:
 			if _from_reel and u >= 1.0:
 				_from_reel = false
 				_slip_v += 60.0
-				SfxPlayer.play_at("light_clunk", tip, 0.0, 1.5)
 				Fx.hit_sparks(stage.host, tip, side)
 		St.PLUGGED:
 			if _still:

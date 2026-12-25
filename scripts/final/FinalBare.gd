@@ -305,7 +305,7 @@ func _fire(delta: float) -> void:
 func _plan() -> void:
 	_locked = false
 	_lay()
-	SfxPlayer.play_at("boss_sweep", global_position, -3.0, 1.3, "boss_windup")
+	SfxPlayer.play_at("plug_in", global_position, -4.0, 1.3, "boss_windup")      # 던진 케이블이 0.23초 만에 날아가 걸린다. 장치에 꽂히는 플러그와 같은 소리다
 
 # 지금 자리에서 요원을 지나 반대쪽 위로 빠지는 길.
 func _lay() -> void:

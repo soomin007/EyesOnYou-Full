@@ -13,6 +13,7 @@ const HEAP: PackedVector2Array = [Vector2(-62, 0), Vector2(-58, -30), Vector2(-3
 const ROOM: Rect2 = Rect2(640.0 - 54.0, FinalStage.FLOOR - 116.0, 108.0, 116.0)      # 두건이 차지하는 자리
 const NEAR: float = 250.0                # 이만큼 다가서야 플러그가 뽑힌다. 걸어가는 동안이 이 장면이다
 const PULL: Vector2 = Vector2(0.18, 0.40)      # 케이블이 끌려 내려오기 시작하는 때와, 정수리에 꽂힐 때까지 걸리는 시간
+const CLACK: float = 0.24                # 빼앗기는 소리(line_retake)에서 접점이 물리는 때. 이만큼 먼저 틀어 꽂히는 순간에 맞춘다
 const TALK: Array[float] = [430.0, 320.0, 210.0]
 const LINES: Array[String] = [
 	"조용하죠. 저는 이런 데서 오래 혼자 있었습니다.",
@@ -31,6 +32,7 @@ var _flat: float = 0.0                   # 단단한 몸이 낮아진 정도
 var _asked: bool = false                 # 멀리서 쏘았다. 다음 말을 앞당긴다
 var _sway: float = 0.0                   # 멀리서 쏜 총알에 천이 흔들린 정도
 var _cord: CutCable = null
+var _heard: bool = false                 # 빼앗기는 소리를 틀었다
 var plugged: bool = false                # VEIL 의 케이블이 정수리에 꽂혔다
 var _drop: MeshInstance2D = null         # 끌려 내려오는 동안의 케이블과 그 속의 빛
 var _drop_glow: MeshInstance2D = null
@@ -70,7 +72,6 @@ func _plug() -> void:
 		_drop = null
 	_sway = 0.8
 	Fx.spark_shower(stage.host, AT + Vector2(0.0, -CROWN), 0.8, FinalWork.CYAN)
-	SfxPlayer.play("power_cut", -4.0, 0.8)
 
 # 보스가 끌어당긴 케이블이 천장에서 정수리로 내려온다. 갈수록 빨라지고, 가운데가 늦게 따라온다.
 func _lay_drop(u: float) -> void:
@@ -95,6 +96,9 @@ func _physics_process(delta: float) -> void:
 		_after += delta
 		_settle()
 		return
+	if not _heard and t >= PULL.x + PULL.y - CLACK:
+		_heard = true
+		SfxPlayer.play("line_retake")        # 지하철 시험판에서 열차를 도로 빼앗길 때와 같은 소리다
 	if not plugged and t >= PULL.x + PULL.y:
 		_plug()
 	if t > 1.5:

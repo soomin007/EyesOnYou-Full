@@ -53,7 +53,7 @@ func falling() -> bool:
 
 func drop() -> void:
 	_t = 0.0
-	SfxPlayer.play("shutter", 1.0, 0.7)
+	SfxPlayer.play("ring_snap")              # 한쪽이 끊기고 0.32초(SNAP_T) 뒤에 남은 쪽이 끊기는 것까지 이 소리에 들어 있다
 
 func _physics_process(delta: float) -> void:
 	for i in ORDER.size():
@@ -92,6 +92,7 @@ func _break() -> void:
 	Fx.rubble(stage.host, at, 2.2)
 	if _art != null:
 		RingArt.shatter(stage.host, position, rotation, FinalStage.FLOOR)
+	SfxPlayer.play("ring_land")
 	stage.quake(16.0, 0.5)
 	queue_free()
 

@@ -60,6 +60,7 @@ var aim_lock_point: Vector2 = Vector2.INF   # 조준 고정 지점(고정 창 �
 var home_x: float = NAN   # 초소 x(첫 틱에 기록) · 자리 이동 반경의 기준
 var foe_at_foot: bool = false   # 요원이 발판 밑에 붙어 있는가
 var _ring: SniperRangeRing = null
+var _charge: int = 0            # 겨누는 소리의 번호. 겨눔이 끝나거나 깨지면 이것으로 멎게 한다
 
 func _init() -> void:
 	id = "sniper"
@@ -192,7 +193,8 @@ func _hold_aim(p: Node2D) -> void:
 func _start_aim() -> void:
 	aim_line = SniperAimLine.new()
 	e.get_parent().add_child(aim_line)
-	SfxPlayer.play_at("enemy_sniper_charge", e.global_position)
+	# 선이 굳는 순간에 걸쇠가 물리는 소리라서 조준 시간마다 따로 지었다(tools/sfx_day.py 가 위의 상수를 읽는다). 한 소리를 함께 쓰면 틀린 때를 알려 준다.
+	_charge = SfxPlayer.play_at("enemy_sniper_charge", e.global_position, 0.0, 1.0, "sniper_nest" if _is_nest() else ("sniper_quick" if e.elite else ""))
 
 func _update_aim(p: Node2D, prog: float) -> void:
 	aim_line.track(_muzzle(), _chest(p), prog)
@@ -202,6 +204,8 @@ func _clear_aim() -> void:
 	if aim_line != null:
 		aim_line.queue_free()
 		aim_line = null
+	SfxPlayer.hush(_charge)
+	_charge = 0
 
 # ─── 발사 ───
 

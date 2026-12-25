@@ -516,6 +516,8 @@ func _sniper_case() -> void:
 			break
 	_check("조준 고정 발생(6s 내)", locked, "t=%.2f" % t0)
 	if locked:
+		var charge: AudioStreamPlayer2D = _voice_of(brain._charge)
+		_check("겨누는 동안 겨누는 소리가 난다", charge != null and charge.playing)
 		p.global_position = Vector2(1250.0, 380.0)
 		p.set("velocity", Vector2(0.0, -300.0))
 		var fired: bool = false
@@ -527,6 +529,7 @@ func _sniper_case() -> void:
 				fired = true
 				break
 		_check("고정 뒤 발사됨", fired)
+		_check("쏘고 나면 겨누는 소리가 멎는다", charge != null and not charge.playing and brain._charge == 0)
 		_check("비킨 뒤 빗나감(hp 유지)", GameState.player_hp == hp0, "hp %d→%d" % [hp0, GameState.player_hp])
 	# 케이스 2 · 제자리 → 명중.
 	await get_tree().create_timer(0.8).timeout
@@ -538,9 +541,24 @@ func _sniper_case() -> void:
 		t2 += get_physics_process_delta_time()
 		p.global_position = Vector2(1250.0, 600.0)
 	_check("제자리면 명중(hp -1)", GameState.player_hp == hp1 - 1, "hp %d→%d t=%.2f" % [hp1, GameState.player_hp, t2])
+	# 케이스 3. 겨누는 도중에 맞으면 소리도 멎는다. 남아 있으면 아직 겨누는 줄 안다.
+	var t3: float = 0.0
+	while t3 < 4.0 and brain.aim_line == null:
+		await get_tree().physics_frame
+		t3 += get_physics_process_delta_time()
+		p.global_position = Vector2(1250.0, 600.0)
+	var cut: AudioStreamPlayer2D = _voice_of(brain._charge)
+	var rang: bool = cut != null and cut.playing
+	brain.on_damaged()
+	_check("맞아서 겨눔이 깨지면 겨누는 소리도 멎는다", rang and not cut.playing)
 	_check("사거리 상수 600", SniperBehavior.RANGE == 600.0 and SniperBehavior.NEST_RANGE == 600.0)
 	stage.queue_free()
 	await get_tree().process_frame
+
+# SfxPlayer.play_at 이 돌려준 번호의 소리를 내고 있는 재생기
+func _voice_of(slip: int) -> AudioStreamPlayer2D:
+	var i: int = SfxPlayer._slips.find(slip) if slip > 0 else -1
+	return SfxPlayer._players2d[i] if i >= 0 else null
 
 func _challenge_case() -> void:
 	var stage: Node = await _boot("route_blackout", 3)
@@ -2714,16 +2732,36 @@ func _new_sfx_case() -> void:
 	SfxPlayer.add_child(day)
 	var after: Array = _play_all()
 	_check("예전 소리와 새 소리가 게임의 주사위와 소리 자막을 똑같이 쓴다", before[0] == after[0] and before[1] == after[1])
-	var whole: Array = (DayCues.PACK["day_fx"].keys() + DayCues.PACK["day_thread"].keys()).filter(func(id: String) -> bool: return not DayCues.LIKE.has(id))
+	var whole: Array = []
+	for pack: String in DayCues.PACK:
+		whole += (DayCues.PACK[pack] as Dictionary).keys().filter(func(id: String) -> bool: return not DayCues.LIKE.has(id))
 	var stray: Array = whole.filter(func(id: String) -> bool: return not id in SfxPlayer.KNOWN_SFX and not DayCues.STAND.has(id))
 	_check("새 효과음은 모두 게임이 부르는 이름이다", stray.is_empty(), str(stray))
 	var same: Array = whole.filter(func(id: String) -> bool: return before[2].get(id) == after[2].get(id))
 	_check("새 효과음이 있는 것은 모두 새 소리로 난다", same.is_empty(), str(same))
-	var mute: Array = DayCues.STAND.keys().filter(func(id: String) -> bool: return not before[2].get(id) in SfxPlayer._streams.get(DayCues.STAND[id][0], []))
+	var mute: Array = DayCues.STAND.keys().filter(func(id: String) -> bool: return DayCues.STAND[id][0] != "" and not before[2].get(id) in SfxPlayer._streams.get(DayCues.STAND[id][0], []))
 	_check("예전 소리에 없는 소리는 비슷한 예전 소리로 대신 난다", mute.is_empty(), str(mute))
+	var loud: Array = DayCues.STAND.keys().filter(func(id: String) -> bool: return DayCues.STAND[id][0] == "" and before[2].get(id) != null)
+	_check("예전에 소리가 없던 자리는 새 묶음을 받기 전까지 조용하다", loud.is_empty(), str(loud))
+	var torn: Array = []
+	for pack: String in DayCues.LOOP:
+		var loops: Dictionary = DayCues.LOOP[pack]
+		for id: String in loops:
+			var one: Array = SfxPlayer.loop(id)
+			if one.is_empty() or (one[0] as AudioStreamWAV).loop_mode != AudioStreamWAV.LOOP_FORWARD or (one[0] as AudioStreamWAV).data.size() != int(loops[id][1]):
+				torn.append(id)
+	_check("되풀이되는 소리는 이음매 없이 이어지는 것으로 나온다", torn.is_empty() and SfxPlayer.loop("없는 소리").is_empty(), str(torn))
 	var lent: Array = DayCues.LIKE.keys().filter(func(cue: String) -> bool: return day._key(str(DayCues.LIKE[cue]), cue) != cue or not SfxPlayer._streams.has(str(DayCues.LIKE[cue])))
 	_check("남의 소리를 빌려 쓰던 자리에서는 제 소리가 난다", lent.is_empty(), str(lent))
 	_check("같은 자리 이름이라도 다른 소리를 빌린 곳은 바꾸지 않는다", day._key("boss_sweep", "boss_windup") == "boss_sweep" and day._key("hatch_open", "guards_in") == "hatch_open")
+	var slip: int = SfxPlayer.play_at("enemy_sniper_charge", Vector2.ZERO)
+	var voice: AudioStreamPlayer2D = _voice_of(slip)
+	SfxPlayer.hush(slip)
+	_check("번호로 부르면 그 소리가 멎는다", slip > 0 and not voice.playing)
+	for i in SfxPlayer.POOL2D_SIZE:
+		SfxPlayer.play_at("enemy_sniper_charge", Vector2.ZERO)
+	SfxPlayer.hush(slip)
+	_check("재생기를 다른 소리가 가져간 뒤에는 멎게 하지 않는다", voice.playing)
 	day._rung_at = -1000
 	var rungs: Array = range(7).map(func(_i: int) -> int: return day._climb(4))
 	_check("경험치를 이어서 주우면 음이 올라갔다 내려온다", rungs == [0, 1, 2, 3, 2, 1, 0], str(rungs))
@@ -2736,8 +2774,9 @@ func _play_all() -> Array:
 	SfxPlayer.sfx_played.connect(hear)
 	seed(77)
 	for id: String in SfxPlayer.KNOWN_SFX + DayCues.STAND.keys():
+		var at: int = SfxPlayer._next_idx
 		SfxPlayer.play(id)
-		used[id] = SfxPlayer._players[posmod(SfxPlayer._next_idx - 1, SfxPlayer._players.size())].stream
+		used[id] = SfxPlayer._players[at].stream if SfxPlayer._next_idx != at else null      # 아무 소리도 내지 않으면 차례가 넘어가지 않는다
 		SfxPlayer.play_at(id, Vector2.ZERO)
 	SfxPlayer.sfx_played.disconnect(hear)
 	return [randi(), told, used]

@@ -72,7 +72,7 @@ func take_damage(_amount: int, from_dir: int = 0) -> void:
 	if left > 0:
 		if not early:
 			_lean += 0.09 * float(from_dir if from_dir != 0 else 1)
-		SfxPlayer.play_at("bullet_impact_enemy", global_position, 1.0, 1.1 + 0.14 * float(NEED - left))
+		SfxPlayer.play_at("box_knock" if left > 1 else "box_loose", global_position)      # 몇 발 남았는지 소리로도 센다
 		jolted.emit()
 		queue_redraw()
 		return
@@ -109,6 +109,7 @@ func _physics_process(delta: float) -> void:
 	position += _v * delta
 	_lean += _spin * delta
 	if position.y >= _floor:
+		SfxPlayer.play_at("box_drop", global_position, linear_to_db(clampf(_v.y / 700.0, 0.1, 1.0)))
 		position.y = _floor
 		_v = Vector2(_v.x * 0.5, -absf(_v.y) * 0.32)
 		_spin *= 0.5
@@ -161,6 +162,7 @@ func _fly(delta: float) -> void:
 	var tall: float = LID.y * 0.5 * absf(_flap.basis.y.y) + LID.x * 0.5 * absf(_flap.basis.x.y) + 2.0
 	if _flap_v.y > 0.0 and _flap.origin.y > _ground - minf(tall, 12.0):
 		if _flap_v.y > 260.0:
+			SfxPlayer.play_at("box_lid", Vector2(_flap.origin.x, _ground))
 			_flap_v = Vector3(_flap_v.x * 0.5, -_flap_v.y * 0.26, _flap_v.z * 0.4)
 			_flap_w *= 0.45
 		else:

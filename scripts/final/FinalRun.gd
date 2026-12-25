@@ -23,6 +23,7 @@ static func start(from: int = 0) -> void:
 	StageDecoy.play = "res://scripts/final/FinalStage.gd"
 	StageDecoy.song = "confront"
 	SfxPlayer.bring("day_thread")            # 이 싸움에서만 나는 소리
+	SfxPlayer.bring("day_line")              # VEIL 이 이어받는 소리와 포탑의 소리. 지하철 시험판과 함께 쓴다
 	told = {}
 	falls = 0
 	secs = 0.0
