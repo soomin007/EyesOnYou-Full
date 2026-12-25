@@ -34,6 +34,7 @@ var _hud: bool = true
 var _actors: bool = true
 var _act: int = 0
 var _saved: int = 0
+var _watch: Node = null           # FLASH_WATCH=1 이면 방이 열린 뒤 한두 장만 다르게 나오는 장면을 찾는다(tools/FlashWatch.gd)
 
 func _ready() -> void:
 	GameState.persist_blocked = true   # 하니스 의무 플래그(실사용자 저장 보호)
@@ -60,6 +61,8 @@ func _run() -> void:
 	if shard.size() == 2:
 		si = int(shard[0])
 		sn = maxi(1, int(shard[1]))
+	if OS.get_environment("FLASH_WATCH") == "1":
+		_watch = (load("res://tools/FlashWatch.gd") as GDScript).call("attach", self, _out)
 	for i in jobs.size():
 		if i % sn != si:
 			continue
@@ -125,6 +128,9 @@ func _shoot(j: Dictionary) -> void:
 	seed(SEED)
 	var stage: Node = (load(LESSON_SCENE if rid == LESSON else STAGE_SCENE) as PackedScene).instantiate()
 	add_child(stage)
+	if _watch != null:
+		_watch.call("cut", "%s_s%d" % [rid, seg])
+		_watch.call("hold", stage)
 	var stand: String = OS.get_environment("SHOT_STAND")      # 요원을 세워 둘 x
 	for i in _frames:
 		await get_tree().physics_frame
@@ -134,6 +140,8 @@ func _shoot(j: Dictionary) -> void:
 			if i == 2 and stand != "":
 				(p0 as Node2D).global_position = Vector2(float(stand), float(stage.get("GROUND_Y")) - 2.0)
 				(p0 as Node2D).reset_physics_interpolation()
+	if _watch != null:
+		_watch.set("on", false)
 	if str(j["at"]).begins_with("!"):
 		await _shoot_stands(stage, "%s_s%d" % [rid, seg], str(j["at"]).substr(1))
 		return

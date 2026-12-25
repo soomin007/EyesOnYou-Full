@@ -74,7 +74,6 @@ var _wash: CanvasModulate = null
 var _streak: Array = []              # 실루엣이 옮겨 간 자취 [어디서, 어디로, 지난 시간]
 var _glow: float = 0.2               # 보스 몸의 밝기
 var _spark_t: float = 0.0
-var _quake: Vector3 = Vector3.ZERO   # 화면 흔들림. 크기, 남은 시간, 처음 시간
 var _cam_at: Vector2 = Vector2.ZERO
 var _touch: bool = false
 var _stand: float = 0.0              # 요원이 마지막으로 딛고 선 높이
@@ -564,8 +563,7 @@ func _freeze(secs: float) -> void:
 		Engine.time_scale = 1.0
 
 func quake(px: float, secs: float) -> void:
-	if GameState.camera_shake_enabled and px >= _quake.x * clampf(_quake.y / maxf(_quake.z, 0.01), 0.0, 1.0):
-		_quake = Vector3(px, secs, secs)
+	host.quake(px, secs, _t)
 
 # ─── 카메라 ───
 
@@ -594,12 +592,6 @@ func _frame(p: Player, delta: float) -> void:
 		# 원근은 PC 와 같아야 한다. 실제로 내려간 만큼을 방의 셰이더에 알려 준다(Stage._show_lift 와 같은 값).
 		var usual: float = host._world_size.y - view.y * 0.5 / cam.zoom.y
 		RenderingServer.global_shader_parameter_set("view_lift", maxf(0.0, cam.get_screen_center_position().y - usual))
-	if _quake.y > 0.0:
-		_quake.y -= delta
-		var u: float = clampf(_quake.y / _quake.z, 0.0, 1.0)
-		cam.offset = Vector2(sin(_t * 71.0), sin(_t * 59.0 + 1.3)) * _quake.x * u * u
-	else:
-		cam.offset = Vector2.ZERO
 
 # 미끄러지지 않고 바로 제자리에 놓는다.
 func _snap() -> void:
@@ -780,7 +772,7 @@ func _restart() -> void:
 	struck = null
 	ghost = null
 	_streak = []
-	_quake = Vector3.ZERO
+	host.still()
 	_slams = mini(_slams, SLAMS - 1)      # 밝은 구간을 처음부터 되풀이하지 않는다. 한 번만 더 보고 불을 끈다
 	_cut_in = -1.0
 	var in_dark: bool = part != Part.LIT

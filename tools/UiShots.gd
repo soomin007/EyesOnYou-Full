@@ -398,16 +398,8 @@ func _scene(path: String) -> Node:
 	var n: Node = (load(path) as PackedScene).instantiate()
 	add_child(n)
 	if _watch != null:
-		_hold(n)
+		_watch.call("hold", n)
 	return n
-
-# 게임에서 화면이 바뀌면 새 화면은 _process 가 한 번도 돌기 전에 먼저 그려진다. 그 첫 장면까지 보려고, 그려질 때까지 세워 둔다.
-func _hold(n: Node) -> void:
-	var was: Node.ProcessMode = n.process_mode
-	n.process_mode = Node.PROCESS_MODE_DISABLED
-	await RenderingServer.frame_post_draw
-	if is_instance_valid(n):
-		n.process_mode = was
 
 # 이어하기와 기록 재진입이 열린 상태를 만든다. 저장 파일을 직접 쓰므로 촬영 도구가 나눠 준 폴더에서만 한다.
 func _fake_saves(run: bool, acts: Array) -> void:

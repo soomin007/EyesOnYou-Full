@@ -25,9 +25,12 @@ func _exit_tree() -> void:
 	super()
 	CutRun.close()
 
+var _from: int = 0                       # 이번 판을 시작한 자리. 처음부터 한 판이 아니면 걸린 시간을 적지 않는다
+
 # from 은 CutRooms.ROOMS 의 몇 번째 자리부터 할지다. ask 가 false 이면 안내 카드 없이 바로 시작한다.
 func _enter(from: int = 0, ask: bool = true) -> void:
 	_close()
+	_from = from
 	CutRun.start(from)
 	var last: Node = get_tree().get_first_node_in_group("player")
 	SceneRouter.go(get_tree(), SceneRouter.STAGE)
@@ -67,7 +70,7 @@ func over() -> void:
 func _show_over() -> void:
 	var picked: String = "VEIL에게 지하철을 맡기지 않고 케이블을 끊었습니다.\n본편에 넣는다면, 나중에 열차가 요원을 돕는 일도\n상대에게 빼앗겨 요원에게 달려드는 일도 없습니다." if CutRun.kept == 2 \
 		else "VEIL에게 지하철을 맡겼습니다.\n본편에 넣는다면, 나중에 이 열차가 다시 요원을 돕고\n상대에게 도로 빼앗기면 요원에게 달려듭니다."
-	_open("시설 안에 들어왔습니다", "%s\n\n%s 걸렸습니다. %s%s" % [picked, _span(CutRun.secs),
+	_open("시설 안에 들어왔습니다", "%s\n\n%s%s%s" % [picked, "%s 걸렸습니다. " % _span(CutRun.secs) if _from == 0 else "",
 		"한 번도 쓰러지지 않았습니다." if CutRun.falls == 0 else "%d번 쓰러졌습니다." % CutRun.falls,
 		"\n이어받은 장치로 적 %d명을 쓰러뜨렸습니다." % CutRun.swept if CutRun.swept > 0 else ""], null,
 		[["다시 하기", _enter], ["하역장부터 다시 하기", _enter.bind(CutRooms.ROOMS.size() - 1, false)], ["메인 메뉴로", leave]])
