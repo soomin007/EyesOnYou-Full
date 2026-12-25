@@ -20,6 +20,8 @@ const SUN := Vector3(1.72, 1.70, 1.62)
 const SKY := Vector3(0.052, 0.062, 0.082)
 const LOW := Vector3(0.018, 0.020, 0.026)
 const FILL: float = 0.018
+# 폭발과 총구의 빛을 받는 정도. 불꽃이 늘 제 몸에서 튀는 판만 적는다. 줄이지 않으면 접속함이 뜯기는 순간 기둥과 포탑이 통째로 하얘진다
+const GLARE: Dictionary = {"link": 0.22, "yard": 0.40}
 
 static var _mats: Dictionary = {}          # 판 이름 -> 재질. 방이 바뀌면 비운다. 쓰지 않는 판의 그림이 그래픽 메모리에 남지 않는다
 static var _grid: ImageTexture = null
@@ -465,6 +467,8 @@ static func material_of(page: String) -> ShaderMaterial:
 	if got != null:
 		for k in got.tex:
 			m.set_shader_parameter("tex_" + str(k), got.tex[k])
+	if GLARE.has(page):
+		m.set_shader_parameter("glare", GLARE[page])
 	_mats[page] = m
 	_hand(m)
 	return m

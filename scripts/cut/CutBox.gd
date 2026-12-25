@@ -178,7 +178,7 @@ func _pose() -> void:
 		lid.origin -= Vector3(position.x, position.y, 0.0)
 	b.block({"front": "lid_%d" % mini(NEED - left, 2), "back": "lid_back", "left": "lid_side", "right": "lid_side", "top": "lid_top", "bottom": "lid_top"}, lid, LID, o)
 	b.into(_art)
-	_art.modulate = Color.WHITE.lerp(Color(2.1, 2.1, 2.1), glow)
+	_art.modulate = Color.WHITE.lerp(Color(1.55, 1.55, 1.6), glow)
 
 # 함을 기둥에 붙들던 쇠띠와 케이블이 꽂힌 조임쇠
 func _neck(b: BakedDevice, body: Transform3D, o: Dictionary) -> void:

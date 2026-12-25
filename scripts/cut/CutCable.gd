@@ -18,6 +18,7 @@ const LINKS: int = 9
 const PAGE: String = "link"              # 구운 그림이 든 판
 const BEND: float = 15.0                 # 굽은 자리의 반지름. 그림에서만 둥글리고 path 는 그대로 둔다
 const BLOOM: float = 17.0                # 빛이 케이블 밖으로 번지는 거리
+const CORE: Dictionary = {"own": Color(0.05, 0.05, 0.06)}      # 빛이 지나가지 않을 때 유리심의 색
 
 var path: PackedVector2Array = PackedVector2Array()      # 시설 쪽에서 접속함까지
 var hook: int = 0                        # 끝이 매달리는 마지막 고리. path 의 몇 번째 점인가
@@ -123,7 +124,7 @@ func _lay() -> void:
 	var b := BakedDevice.new()
 	for x in rods:
 		b.column("cable_rod", Vector2(float(x), path[0].y - 160.0), 153.0)
-	b.ribbon("cable", pts)
+	b.ribbon("cable", pts, 0.0, CORE)
 	for x in rods:
 		b.part("cable_ring", Vector2(float(x), path[0].y))
 	if clip:
@@ -161,7 +162,7 @@ func snap(push: float) -> void:
 func _hang() -> void:
 	var n: int = _rope.size()
 	var out: Vector2 = _rope[n - 1] - _rope[n - 2]
-	BakedDevice.new().ribbon("cable", _rope, _held).part("cable_tip", _rope[n - 1], {"turn": out.angle()}).into(_loose)
+	BakedDevice.new().ribbon("cable", _rope, _held, CORE).part("cable_tip", _rope[n - 1], {"turn": out.angle(), "own": CORE["own"]}).into(_loose)
 
 func _physics_process(delta: float) -> void:
 	_run += PACE * (1.0 + rush * 0.9) * delta
