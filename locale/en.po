@@ -1182,77 +1182,77 @@ msgid "저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 
 msgstr "That insignia isn't from this facility. Whatever's wearing it answers to someone else. Be careful."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:618
+#: GameInfo.gd:629
 msgid "공중에서 점프를 한 번 더 누르면 더 높이 뜁니다. 높은 발판은 더블 점프로 오르세요."
 msgstr "Press jump again in midair to go higher. Use a double jump for the high platforms."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:619
+#: GameInfo.gd:630
 msgid "적의 머리 위에 느낌표가 뜨면 들킨 것입니다. 등 뒤로 돌아가면 들키지 않고 가까이 갈 수 있습니다."
 msgstr "An exclamation mark over an enemy means it has seen you. Come up behind it and you won't be noticed."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:620
+#: GameInfo.gd:631
 msgid "대시하는 순간에는 다치지 않습니다. 총알이 코앞에 왔을 때 대시하면 그대로 지나갑니다."
 msgstr "You can't be hurt at the start of a dash. Dash just as a bullet reaches you and it passes right through."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:621
+#: GameInfo.gd:632
 msgid "적을 모두 잡지 않아도 됩니다. 대부분의 방은 출구까지만 가면 지나갈 수 있습니다."
 msgstr "You don't have to take down every enemy. In most rooms, getting to the exit is enough."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:622
+#: GameInfo.gd:633
 msgid "방패병은 앞에서 쏜 총알을 막습니다. 뒤로 돌아가서 쏘거나, 폭발물이 있으면 던지세요."
 msgstr "Shield guards block bullets from the front. Get behind them and shoot, or throw an explosive if you have one."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:623
+#: GameInfo.gd:634
 msgid "가까이에서 적을 잡으면 회복 조각이 날아옵니다. 네 개를 모으면 체력 한 칸이 찹니다."
 msgstr "Take down an enemy up close and a heal shard flies to you. Four of them restore one heart."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:624
+#: GameInfo.gd:635
 msgid "적의 공격이 닿기 직전에 대시하면 시간이 잠깐 느려지고 회복 조각을 하나 얻습니다."
 msgstr "Dash right before an enemy's attack lands and time slows for a moment. You also get a heal shard."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:625
+#: GameInfo.gd:636
 msgid "저격수의 조준선이 하얗게 변하며 멈추면 곧 쏩니다. 그때 뛰거나 발판에서 내려서면 빗나갑니다."
 msgstr "When a sniper's aim line stops and turns white, it fires. Jump or drop off the platform and it misses."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:626
+#: GameInfo.gd:637
 msgid "드론은 밑에서 점프해도 따라 올라오지 않습니다. 옆으로 비켜서 더블 점프로 같은 높이까지 뛰어올라 쏘세요."
 msgstr "Drones don't rise when you jump. Step aside, double jump to their level, then shoot."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:627
+#: GameInfo.gd:638
 msgid "방패병이 방패로 밀친 직후에는 앞이 빕니다. 피한 다음 바로 쏘세요."
 msgstr "A shield guard's front is open right after it shoves. Dodge the shove, then shoot."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:628
+#: GameInfo.gd:639
 msgid "레벨이 올랐을 때 'VEIL 추천'이 붙은 카드는 지금 스테이지에 잘 맞는 스킬입니다."
 msgstr "When you level up, the card marked \"VEIL's pick\" is a skill that suits the stage you're in."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:629
+#: GameInfo.gd:640
 msgid "쏘는 동안에는 발이 느려집니다. 빨리 움직여야 할 때는 잠깐 사격을 멈추세요."
 msgstr "You move slower while you shoot. When you need to move fast, stop shooting for a moment."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:630
+#: GameInfo.gd:641
 msgid "체력이 가득할 때 모은 회복 조각은 네 개까지 남아 있다가, 다친 뒤에 저절로 쓰입니다."
 msgstr "Heal shards you pick up at full health are saved, up to four, and used automatically once you get hurt."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:631
+#: GameInfo.gd:642
 msgid "활강은 점프를 누르고 있는 동안만 이어집니다. 손을 떼면 바로 떨어집니다."
 msgstr "You glide only while you hold jump. Let go and you drop."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:632
+#: GameInfo.gd:643
 msgid "결말은 하나가 아닙니다. 다음번에는 드라이브를 다르게 처리해 보세요."
 msgstr "There's more than one ending. Next time, try doing something else with the drive."
 
@@ -5431,7 +5431,7 @@ msgstr "Pull the lever up ahead and the locked door opens. Watch out for hot wat
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
 #: night/NightAlarm.gd:51
 msgid "경비가 무전을 칩니다. 끝나기 전에 쓰러뜨리면 증원은 오지 않습니다."
-msgstr "The guard is radioing. Drop it before it finishes and no backup will come."
+msgstr "The guard's on the radio. Drop it before it finishes and no backup comes."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
 #: night/NightAlarm.gd:113
@@ -5451,7 +5451,7 @@ msgstr "In the light, the gaps in their vests show. Now one shot from the front 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
 #: night/NightAlarm.gd:173
 msgid "불을 껐습니다. 지금 그 자리를 벗어나십시오."
-msgstr "Lights are out. Move from that spot now."
+msgstr "Lights are out. Get away from there now."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
 #: night/NightAlarm.gd:211
@@ -5520,27 +5520,27 @@ msgstr "The guard didn't notice. Cross the light that fast and you won't be seen
 #. 불 꺼진 옛 배수로에서, 천장의 창살로 떨어지는 굵은 빛줄기를 두고 VEIL이 하는 짧은 무전. 그 빛은 총으로 끌 수 없고, 대시로 빠르게 가로지르면 경비가 알아채지 못한다
 #: night/NightShafts.gd:284
 msgid "경비가 빛 바로 뒤에 서 있습니다. 대시로 빛을 뚫고 나가 곧장 쏘십시오."
-msgstr "A guard is standing just past the light. Dash through it and shoot at once."
+msgstr "There's a guard standing just past the light. Dash through it and shoot right away."
 
 #. 불 꺼진 옛 배수로에서, 천장의 창살로 떨어지는 굵은 빛줄기를 두고 VEIL이 하는 짧은 무전. 그 빛은 총으로 끌 수 없고, 대시로 빠르게 가로지르면 경비가 알아채지 못한다
 #: night/NightShafts.gd:286
 msgid "경비가 저 빛을 지켜보고 있습니다. 걷지 말고 대시로 가로지르십시오."
-msgstr "The guard is watching that light. Do not walk. Dash across."
+msgstr "The guard's watching that light. Don't walk through it. Dash across."
 
 #. 불 꺼진 통제실 복도에서 VEIL의 짧은 무전. 윤곽은 VEIL이 어둠 속에서 경비에게 그어 주는 청록 선이다. 누군가 그것을 떼어다 아무도 없는 자리에 세워 두었다
 #: night/NightStolen.gd:219
 msgid "방금 찢긴 윤곽은 제가 그린 것이 아닙니다. 속이 빈 것은 누가 만든 가짜입니다."
-msgstr "I did not draw the outline that just tore. The empty ones are fakes someone made."
+msgstr "I didn't draw the outline that just tore. The empty ones are fakes somebody made."
 
 #. 불 꺼진 통제실 복도에서 VEIL의 짧은 무전. 윤곽은 VEIL이 어둠 속에서 경비에게 그어 주는 청록 선이다. 누군가 그것을 떼어다 아무도 없는 자리에 세워 두었다
 #: night/NightStolen.gd:221
 msgid "저 빈 윤곽을 쏘면, 숨어 있는 경비들이 총소리를 듣고 달려옵니다. 오는 대로 쏘십시오."
-msgstr "Shoot that empty outline and the hidden guards will hear it and come running. Shoot them as they arrive."
+msgstr "Shoot that empty outline and the hidden guards will come running. Shoot them as they arrive."
 
 #. 불 꺼진 통제실 복도에서 VEIL의 짧은 무전. 윤곽은 VEIL이 어둠 속에서 경비에게 그어 주는 청록 선이다. 누군가 그것을 떼어다 아무도 없는 자리에 세워 두었다
 #: night/NightStolen.gd:223
 msgid "저 경비의 윤곽을 되찾았습니다. 이제 앞에서 쏘아도 한 발에 쓰러집니다."
-msgstr "I have recovered that guard's outline. Now one shot drops it, even from the front."
+msgstr "I've recovered that guard's outline. One shot drops it now, even from the front."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:8
@@ -5550,27 +5550,27 @@ msgstr "I'll outline the path and the guards. Leave the aiming to me, too."
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:9
 msgid "경비가 이쪽에 등을 돌리고 있어요. 바짝 붙어서 쏘면 아무도 듣지 못합니다."
-msgstr "The guard's got its back to you. Shoot from right up close and no one will hear."
+msgstr "The guard's got its back to you. Get right up close, shoot, and no one will hear."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:10
 msgid "경비가 소리를 듣고 살피러 와요. 그 자리에서 비키세요."
-msgstr "The guard heard something and is coming to look. Get out of that spot."
+msgstr "A guard heard that and is coming to look. Get out of there."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:11
 msgid "저 전등을 쏘면 어두워져요. 대신 깨지는 소리가 납니다."
-msgstr "Shoot that lamp and it'll go dark. It'll make a breaking noise, though."
+msgstr "Shoot that lamp and it'll go dark. They'll hear it break, though."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:12
 msgid "경비가 저 빛을 지켜보고 있어요. 걷지 말고 대시로 가로지르세요."
-msgstr "The guard's watching that light. Don't walk, dash across."
+msgstr "The guard's got an eye on that light. Don't walk it, dash across."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:13
 msgid "경비가 빛 바로 뒤에 서 있어요. 대시로 빛을 뚫고 나가 곧장 쏘세요."
-msgstr "There's a guard just past the light. Dash through it and shoot right away."
+msgstr "A guard's right behind that light. Dash through it and shoot."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:14
@@ -5580,17 +5580,17 @@ msgstr "The guard didn't notice. Cross the light that fast and you won't get spo
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:15
 msgid "방탄조끼가 앞에서 쏜 총알을 막아요. 등 뒤에서 쏘면 한 발에 쓰러집니다."
-msgstr "The vest stops bullets from the front. From behind, it goes down in one shot."
+msgstr "The vest stops bullets from the front. From behind, one shot does it."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:16
 msgid "다른 경비가 쓰러진 경비를 발견했어요. 곧 그 주변을 뒤질 겁니다."
-msgstr "Another guard's found the fallen one. It'll be searching around there soon."
+msgstr "Another guard's found the body. It'll be searching around there any second."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:17
 msgid "경비가 무전을 쳐요. 끝나기 전에 쓰러뜨리면 증원은 오지 않습니다."
-msgstr "The guard's radioing. Drop it before it finishes and no backup will come."
+msgstr "It's calling it in. Drop it before it finishes and no backup comes."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:18
@@ -5605,7 +5605,7 @@ msgstr "In the light, you can see the gaps in their vests. One shot from the fro
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:20
 msgid "불을 껐어요. 지금 그 자리를 벗어나세요."
-msgstr "Lights are out. Get away from that spot now."
+msgstr "Lights are out. Get away from that spot, now."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:21
@@ -5615,7 +5615,7 @@ msgstr "I can hear footsteps, but I can't see anyone. Shine your light over ther
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:22
 msgid "보여요. 이제 겨눌 수 있습니다."
-msgstr "I see it. I can aim for you now."
+msgstr "Got it. I can aim for you now."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:23
@@ -5630,7 +5630,7 @@ msgstr "I can't see the guards around that thing either. Break it and I can."
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:25
 msgid "다시 연결됐어요. 이제 보입니다."
-msgstr "We're linked again. I can see now."
+msgstr "We're linked again. I can see."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:26
@@ -5640,17 +5640,17 @@ msgstr "We're linked again. Shoot now and you'll hit up to three guards at once.
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:27
 msgid "저 윤곽은 제가 그린 게 아니에요."
-msgstr "That outline isn't mine."
+msgstr "That outline wasn't mine."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:28
 msgid "저 화면을 쏘면 어두워져요. 대신 깨지는 소리가 납니다."
-msgstr "Shoot that screen and it'll get dark. It'll make a breaking noise, though."
+msgstr "Shoot that screen and it'll go dark. They'll hear it break, though."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:29
 msgid "방금 찢긴 윤곽은 제가 그린 게 아니에요. 속이 빈 것은 누가 만든 가짜입니다."
-msgstr "The outline that just tore isn't mine. The empty ones are fakes someone made."
+msgstr "The outline that just tore wasn't mine. Somebody made those empty ones. They're fakes."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:30
@@ -5660,7 +5660,7 @@ msgstr "I got that guard's outline back. One shot will drop it now, even from th
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:31
 msgid "저 빈 윤곽을 쏘면, 숨어 있는 경비들이 총소리를 듣고 달려와요. 오는 대로 쏘세요."
-msgstr "Shoot that empty outline and the hidden guards will hear it and come running. Get them as they come."
+msgstr "Shoot that empty outline and the ones in hiding will come running. Get them as they come."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:32
@@ -5685,7 +5685,7 @@ msgstr "Footsteps coming up behind you. I'll sound a tone at the exit. Head for 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:36
 msgid "문은 제가 열게요. 열리는 동안 주변을 살펴 주세요."
-msgstr "I'll get the door. Keep an eye around you while it opens."
+msgstr "I'll get the door. Keep an eye out while it opens."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:38
@@ -6482,32 +6482,32 @@ msgstr "The gate only opens when the scan beam goes by. Follow it through."
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
 #: stage/StageNight.gd:271
 msgid "다시 연결됐습니다. 이제 보입니다."
-msgstr "Link restored. I can see now."
+msgstr "Link's back. I can see again."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
 #: stage/StageNight.gd:282
 msgid "저 앞에 방해 장치가 있습니다. 가까이 가면 저와 연결이 끊깁니다. 장치부터 부수십시오."
-msgstr "Jammer up ahead. If you get close, our link will drop. Destroy it first."
+msgstr "Jammer up ahead. Get close and we lose the link. Break it first."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
 #: stage/StageNight.gd:445
 msgid "보입니다. 이제 겨눌 수 있습니다."
-msgstr "I see it. I can aim now."
+msgstr "There it is. I can aim now."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
 #: stage/StageNight.gd:494
 msgid "다른 경비가 쓰러진 경비를 발견했습니다. 곧 그 주변을 뒤질 겁니다."
-msgstr "Another guard has found the fallen one. It will search that area soon."
+msgstr "Another guard found the body. It'll start searching around it soon."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
 #: stage/StageNight.gd:515
 msgid "저 윤곽은 제가 그린 것이 아닙니다."
-msgstr "I did not draw that outline."
+msgstr "I didn't draw that outline."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
 #: stage/StageNight.gd:541
 msgid "문은 제가 열겠습니다. 열리는 동안 주변을 경계해 주십시오."
-msgstr "I will open the door. Watch your surroundings while it opens."
+msgstr "I'll open the door. Watch your surroundings until it does."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
 #: stage/StageNight.gd:677
@@ -6522,22 +6522,22 @@ msgstr "The guard has its back to you. Shoot point-blank and no one will hear."
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
 #: stage/StageNight.gd:969
 msgid "경비가 소리를 듣고 살피러 옵니다. 그 자리에서 비키십시오."
-msgstr "The guard heard something and is coming to check. Move from that spot."
+msgstr "A guard heard that and is coming to check. Get away from there."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
 #: stage/StageNight.gd:972
 msgid "저 화면을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다."
-msgstr "Shoot that screen and it goes dark. But the breaking will be heard."
+msgstr "Shoot that screen and it goes dark. But they'll hear it break."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
 #: stage/StageNight.gd:974
 msgid "저 전등을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다."
-msgstr "Shoot that lamp and it goes dark. But the breaking will be heard."
+msgstr "Shoot that lamp and it goes dark. But they'll hear it break."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
 #: stage/StageNight.gd:976
 msgid "발소리는 들리는데 제 눈에는 안 보입니다. 손전등으로 비춰 주십시오."
-msgstr "I hear footsteps, but I see no one. Put your light on them."
+msgstr "I hear footsteps, but I can't see anyone. Put your flashlight on them."
 
 #: stage/StageRewards.gd:22
 msgid "황금색 경비를 세 번째 잡으셨습니다. 장비 색을 하나 열어 드리겠습니다."
