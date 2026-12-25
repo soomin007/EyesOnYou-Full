@@ -14,22 +14,30 @@ var left: int = 0
 var open: bool = false                   # 지금 총알에 맞는가
 var glow: float = 0.0                    # 방금 맞은 빛(0~1)
 var _box: CollisionShape2D = null
+var _size: Vector2 = Vector2.ZERO
 
-static func of(size: Vector2, hard: bool = false) -> FinalKnot:
+# shell 을 주면 네모 대신 그 볼록한 모양으로 맞는다.
+static func of(size: Vector2, hard: bool = false, shell: PackedVector2Array = PackedVector2Array()) -> FinalKnot:
 	var k := FinalKnot.new()
 	k.solid = hard
 	k.sync_to_physics = false
 	k.collision_mask = 0
 	k._box = CollisionShape2D.new()
-	var r := RectangleShape2D.new()
-	r.size = size
-	k._box.shape = r
+	k._size = size
+	if shell.is_empty():
+		var r := RectangleShape2D.new()
+		r.size = size
+		k._box.shape = r
+	else:
+		var c := ConvexPolygonShape2D.new()
+		c.points = shell
+		k._box.shape = c
 	k.add_child(k._box)
 	k.loose()
 	return k
 
 func size() -> Vector2:
-	return (_box.shape as RectangleShape2D).size
+	return _size
 
 func tie(hits: int) -> void:
 	need = hits

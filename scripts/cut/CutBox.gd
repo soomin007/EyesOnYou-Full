@@ -27,6 +27,9 @@ var _v: Vector2 = Vector2.ZERO
 var _spin: float = 0.0
 var _floor: float = INF
 var plugs: Array = [0.0]                 # 케이블이 꽂힌 자리(함의 가운데에서 잰 x)
+var pause: float = 0.0                   # 첫 발을 맞고 이만큼은 더 맞아도 세지 않는다. VEIL 의 함(CutRelay)만 쓴다
+var mend: float = 0.0                    # 이만큼 맞지 않으면 뚜껑이 도로 닫힌다. 0 이면 닫히지 않는다
+var _since: float = 0.0                  # 마지막으로 맞은 뒤 흐른 시간
 var _art: MeshInstance2D = null          # 구운 그림. 없으면 네모로 그린다
 var _ajar: Vector2 = Vector2.ZERO        # 뚜껑이 지금 열린 각과 비뚤어진 각
 var _ajar_v: Vector2 = Vector2.ZERO
@@ -60,11 +63,15 @@ func _ready() -> void:
 func take_damage(_amount: int, from_dir: int = 0) -> void:
 	if done:
 		return
-	left -= 1
+	var early: bool = left == NEED - 1 and _since < pause
+	if not early:
+		left -= 1
+		_since = 0.0
 	glow = 1.0
 	_ajar_v += Vector2(9.0, 1.6)             # 맞은 순간 뚜껑이 확 들렸다가 제자리를 찾는다
 	if left > 0:
-		_lean += 0.09 * float(from_dir if from_dir != 0 else 1)
+		if not early:
+			_lean += 0.09 * float(from_dir if from_dir != 0 else 1)
 		SfxPlayer.play_at("bullet_impact_enemy", global_position, 1.0, 1.1 + 0.14 * float(NEED - left))
 		jolted.emit()
 		queue_redraw()
@@ -86,6 +93,11 @@ func drop(push: float, floor_y: float) -> void:
 	_flap_w = Vector3(-8.5, 3.0 * push, 5.0 * push)
 
 func _physics_process(delta: float) -> void:
+	if left < NEED and not done:
+		_since += delta
+		if mend > 0.0 and _since > mend:
+			left = NEED
+			create_tween().tween_property(self, "_lean", 0.0, 0.3)
 	if glow > 0.0:
 		glow = maxf(0.0, glow - delta * 5.0)
 		queue_redraw()

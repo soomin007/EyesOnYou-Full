@@ -247,6 +247,11 @@ func shove(r: Rect2) -> void:
 		to = left
 	p.global_position.x = to
 
+# 곧 단단한 것이 놓일 자리에서 요원을 조금씩 밀어낸다. 한 번에 옮기는 shove 와 달리 걸어서 비켜난 것처럼 보인다.
+func nudge(r: Rect2, delta: float) -> void:
+	if frame().intersects(r):
+		agent().global_position.x += (1.0 if feet().x >= r.get_center().x else -1.0) * 320.0 * delta
+
 # ─── 매 프레임 ───
 
 func tick(delta: float) -> void:
@@ -488,6 +493,18 @@ func _open_close(_again: bool) -> void:
 	close.stage = self
 	host.add_child(close)
 	close.play()
+
+# 보스가 끈 불이 서서히 다시 들어온다. 어둠을 맡던 StageDark 는 여기서 손을 뗀다. 불이 켜지면 VEIL 이 그어 둔 줄은 필요 없다.
+func light_up(secs: float) -> void:
+	host.dark._t = -1.0
+	LightsOut.on = false
+	var from: float = LightsOut.dark
+	var rig := agent().get("visual") as ActorRig
+	var was: float = host.dark._lit
+	host.create_tween().tween_method(func(k: float) -> void:
+		LightsOut.show(from * (1.0 - k))
+		if rig != null and rig.mat != null:
+			rig.mat.set_shader_parameter("night_lit", lerpf(was, 1.0, k)), 0.0, 1.0, secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 # 마지막 케이블을 끊었다.
 func over() -> void:
