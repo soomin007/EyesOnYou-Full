@@ -38,7 +38,7 @@ uniform vec4 at1 = vec4(30.0, 4.0, 12.6, 20.5);          // 꺼져 있다가 되
 uniform vec4 lid0 = vec4(0.10, 0.12, 1.0, 1.0);
 uniform vec4 lid1 = vec4(0.40, -0.10, 0.0, -4.5);
 uniform vec4 lit = vec4(1.0, 1.0, 0.0, 0.0);             // 천에 닿는 방의 빛, 왼쪽 눈과 오른쪽 눈이 천에 던지는 빛, 맞은 순간
-uniform vec4 flow = vec4(0.3, -1.0, 0.0, 1.0);           // 다발의 속에서 새는 빛, 다발을 타고 내려오는 빛의 자리와 세기, 속의 어둠과 눈이 남아 있는 정도
+uniform vec2 flow = vec2(0.3, 1.0);                       // 다발의 속에서 새는 빛, 속의 어둠과 눈이 남아 있는 정도
 uniform vec3 air = vec3(1.0);                            // 천과 케이블에 곱하는 색. 무대 뒤에 있을 때는 어둡고 차갑다. 눈의 빛에는 곱하지 않는다
 uniform vec3 pale = vec3(640.0, 150.0, 118.0);           // 배경에서 밝은 원판의 가운데(월드)와 반지름. 이 밖은 어두운 벽이다
 uniform float rest = 0.0;                                // 발판에 얹힌 정도. 밑에 그늘이 진다
@@ -215,7 +215,7 @@ void vertex() {
 			n = vec3(0.0, 0.0, 1.0);
 		} else if (v_kind > 0.5 && (v_kind < 1.5 || v_kind > 2.5)) {
 			vec3 see = normalize(vec3(-seat.xy, seat.z) - q);
-			if (v_kind < 3.5) q.xz -= normalize(q.xz + vec2(0.001, 0.0)) * 1.6 * step(0.5, v_at.y);      // 안감과 받친 천은 겉의 윤곽 밖으로 나오지 않는다
+			if (v_kind < 3.5) q -= (vec3(normalize(q.xz + vec2(0.001, 0.0)), 0.0).xzy * 1.2 + n * 1.3) * step(0.5, v_at.y);      // 안감과 받친 천은 겉의 윤곽 밖으로 나오지 않는다. 비탈진 정수리에서는 옆으로만 옮겨서는 모자란다
 			near = rolled(turned(near, a));
 			float a0 = dot(near, see), a1 = dot(rolled(turned(past, a)), see);
 			v_face = a0 * a1 <= 0.0 ? 0.0 : (a0 > 0.0 ? min(a0, a1) : max(a0, a1));
@@ -247,7 +247,7 @@ void fragment() {
 	vec3 c;
 	float a;
 	if (v_kind < 0.5) {                                   // 속의 어둠
-		a = (v_uv.y > 0.5 ? smoothstep(0.0, 1.0, v_uv.x) : clamp(v_uv.x / max(fwidth(v_uv.x), 0.0001), 0.0, 1.0)) * flow.w;
+		a = (v_uv.y > 0.5 ? smoothstep(0.0, 1.0, v_uv.x) : clamp(v_uv.x / max(fwidth(v_uv.x), 0.0001), 0.0, 1.0)) * flow.y;
 		c = vec3(0.010, 0.008, 0.017);
 		if (slump.x > 0.0) {                              // 눈이 꺼지고 내려앉으면 구멍이 아니라 구겨진 속천이 보인다
 			vec4 q = texture(sheet, mix(inner.xy, inner.zw, clamp(vec2(0.5 + v_p.x / 230.0, 0.40 + v_p.y / 190.0), 0.02, 0.98)));
@@ -262,16 +262,15 @@ void fragment() {
 		float px = max(length(vec2(dFdx(v_at.x), dFdy(v_at.x))), 0.02);
 		vec3 a0 = burning(v_at.xy, at0, lid0, px), a1 = burning(v_at.xy, at1, lid1, px);
 		float body = max(a0.x, a1.x), core = max(a0.y, a1.y), glow = a0.z + a1.z;
-		c = (TONE * (body * 1.12 + glow * 0.75 * (1.0 - body)) + core * vec3(0.34, 0.52, 0.02)) * v_at.z * flow.w;
-		a = body * v_at.z * flow.w;
+		c = (TONE * (body * 1.12 + glow * 0.75 * (1.0 - body)) + core * vec3(0.34, 0.52, 0.02)) * v_at.z * flow.y;
+		a = body * v_at.z * flow.y;
 	} else if (v_kind > 6.5) {                            // 다발. 케이블 사이로 보랏빛이 샌다
 		vec3 three = min(pic.rgb, pic.aaa);
 		float fade = smoothstep(1.0, 0.80, v_at.x), l = dot(three, v_mix);
 		float dark = smoothstep(pale.z - 8.0, pale.z + 14.0, distance(v_w, pale.xy));      // 어두운 벽 앞에 놓인 토막은 가장자리의 빛을 돋운다
 		l += dark * (1.5 * max(l - 0.09, 0.0) + 0.035 * pic.a);
 		c = vec3(0.94, 0.97, 1.06) * l * (room * air + v_fx * 0.10);
-		float hot = flow.x + flow.z * exp(-pow((v_at.x - flow.y) / 0.13, 2.0));
-		c += TONE * off.r * hot;
+		c += TONE * off.r * flow.x;
 		a = pic.a * v_keep;
 		c *= mix(0.45, 1.0, fade) * v_keep;               // 천장으로 갈수록 방의 그늘에 잠긴다
 	} else if (v_kind < 3.5 && v_at.y > 0.5 && v_at.y < 1.5) {      // 먼 쪽 천의 속

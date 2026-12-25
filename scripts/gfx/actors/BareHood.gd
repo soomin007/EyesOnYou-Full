@@ -346,7 +346,7 @@ func _wear() -> void:
 	mat.set_shader_parameter("spread", Vector3(lerpf(3.0, 13.0, slump), EDGE - at.z, 47.0))
 	# 불 꺼진 방에서도 천이 보이도록 남은 빛을 조금 더 받는다. 방의 불이 돌아오면 다른 것들과 같은 빛이다
 	mat.set_shader_parameter("lit", Vector4(lerpf(0.76, 2.0, LightsOut.dark), 1.35 * glow, 1.35 * glow, bare.flash * 0.5 if is_instance_valid(bare) else hit * 0.18))
-	mat.set_shader_parameter("flow", Vector4(0.0, -1.0, 0.0, 1.0))
+	mat.set_shader_parameter("flow", Vector2(0.0, 1.0))
 	mat.set_shader_parameter("soak", Vector4(CYAN.r, CYAN.g, CYAN.b, soak))
 
 # ── 메시 ──────────────────────────────────────────────────

@@ -25,6 +25,7 @@ const HIGH: float = 131.0                   # 어깨가 가장 높이 올라간 
 const DEEP: float = 321.0
 const BESIDE: float = 46.0                  # 대차가 집게에서 바깥으로 비켜선 거리
 const HINGE := Vector2(41.0, -46.0)         # 옆 갈고리의 축
+const LIMP := Vector2(-78.0, 160.0)         # 부러진 팔의 집게가 제자리에서 늘어지는 거리. 가로는 바깥이 양수다
 const VIOLET := Vector3(0.62, 0.30, 1.0)
 
 # 하는 일마다 집게의 자세. 두 갈고리를 벌린 각도(왼쪽, 오른쪽), 앞 갈고리를 든 각도, 집게의 기울기(바깥이 양수). 도이다
@@ -50,6 +51,7 @@ var side := Vector2.ZERO                    # 팔꿈치가 향하는 쪽(-1 왼�
 var claws: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var thumb := Vector2.ZERO
 var tilt := Vector2.ZERO
+var sag := Vector2.ZERO                     # 부러져 늘어진 정도(0~1)와 빠르기
 var power: float = 1.0                      # 이음매로 새는 빛의 세기
 var elbow := Vector3.ZERO
 var shoulder := Vector3.ZERO
@@ -60,7 +62,7 @@ var _act: int = -1
 var _t: float = 0.0
 var _seen_at := Vector2.ZERO                # 지난 프레임에 그린 자리
 var _going := Vector2.ZERO                  # 집게가 움직이는 빠르기
-var _spit: float = 0.0
+var _spit: float = 0.0                      # 다음 불꽃까지 남은 시간
 var _dice := RandomNumberGenerator.new()
 
 # 단단한 토막 하나
@@ -244,6 +246,8 @@ func _cart_to(at: Vector2) -> float:
 	return clampf(at.x + BESIDE * side.x, 70.0, 1210.0)
 
 func _drop_to(at: Vector2) -> float:
+	if hand.act in [FinalHand.Act.STRUCK, FinalHand.Act.BROKEN]:
+		return HIGH + 8.0
 	# 내려치기 전에 기둥을 먼저 내려 둔다. 치는 것은 접혀 있던 팔이 펴지는 힘이다
 	if hand.act in [FinalHand.Act.CHASE, FinalHand.Act.LOCK, FinalHand.Act.PLANT]:
 		return clampf(hand.spot.y + WRIST - 232.0, HIGH, DEEP)
@@ -279,6 +283,9 @@ func _process(delta: float) -> void:
 			drop.y -= 190.0
 			swing.y += 0.5 * way
 	var at: Vector3 = grip()
+	# 부러진 팔은 늘어져 흔들린다. 이때 집게는 맞지도 막지도 않으므로 그림만 아래로 내린다
+	sag = _spring(sag, 1.0, 5.2, 0.24, delta) if act == "BROKEN" else _spring(sag, 0.0, 9.0, 1.0, delta)
+	at += Vector3(LIMP.x * way * sag.x, LIMP.y * sag.x, 0.0)
 	var pos := Vector2(at.x, at.y)
 	_going = _going.lerp((pos - _seen_at) / maxf(delta, 0.0001), 1.0 - exp(-14.0 * delta))
 	_seen_at = pos
@@ -286,6 +293,9 @@ func _process(delta: float) -> void:
 	_pinch(act, delta)
 	_place(at, act)
 	_glow(act, delta)
+	_spit -= delta
+	if _spit <= 0.0:
+		_sparks(at, act)
 
 func _ride(at: Vector2, act: String, dt: float) -> void:
 	var out: float = way
@@ -427,6 +437,20 @@ var _last: Array[Vector3] = []
 var _rods: Array[float] = []
 var _hit: Array[bool] = [false, false, false, false]
 var _heavy: float = 0.0
+
+# 바닥을 긁고 지나가는 발톱과, 꺾인 팔꿈치에서 불꽃이 튄다
+func _sparks(at: Vector3, act: String) -> void:
+	var host: Node = hand.stage.host
+	if act == "SWEEP":
+		_spit = 0.05
+		var foot := Vector2(at.x - 40.0 * float(hand.run) + _dice.randf_range(-12.0, 12.0), FinalStage.FLOOR - 2.0)
+		Fx.impact(host, foot, Vector2(-1.0 * float(hand.run), -0.55).normalized(), Fx.Mat.WALL, Fx.SPARK_HOT, _dice.randf_range(0.8, 1.25))
+	elif act in ["STRUCK", "BROKEN"]:
+		var first: bool = act == "STRUCK" and hand.t < 0.1
+		_spit = 0.16 if act == "STRUCK" else _dice.randf_range(0.5, 1.5)
+		Fx.spark_shower(host, _on_screen(elbow), 1.3 if first else _dice.randf_range(0.5, 0.9))
+		if first or _dice.randf() < 0.35:
+			Fx.smoke_pop(host, _on_screen(elbow), 0.8 if first else 0.5)
 
 # 집게에 달린 것의 자리. 기울 때는 손목을 축으로 돈다
 func _held(from: Vector3, at: Vector3, lean: Basis) -> Vector3:

@@ -76,7 +76,7 @@ var _now: Array = [Vector2.ZERO, 0.0]
 var _worn: int = 0
 var _act: int = -1
 var _wink: float = 2.0
-var _pulse: float = -1.0
+var _pull: float = 0.0                      # 장치를 잡아챈 힘이 눈에 남은 정도(1~0)
 var _seen_at := Vector3.ZERO
 var _moving := Vector2.ZERO
 var _dice := RandomNumberGenerator.new()
@@ -328,6 +328,7 @@ func _light(at: Vector3, dt: float) -> void:
 		burn = lerpf(0.35, 1.0, smoothstep(0.0, 1.2, head.t)) * (0.85 + 0.15 * sin(clock * 27.0))
 	elif act == FinalHead.Act.SHAKE:
 		burn = 0.7 + 0.5 * absf(sin(clock * 33.0))
+	burn *= _strain(dt)
 	var up: float = (1.0 - clampf(maxf(shut, lids), 0.0, 1.0))
 	var stray := Vector2(clampf(gaze.x - face.x / TURN.x, -1.0, 1.0) * 7.0 + gaze.x * 2.0, clampf(gaze.y - face.y / TURN.y, -1.0, 1.0) * 4.0)
 	for i in 2:
@@ -349,20 +350,17 @@ func _light(at: Vector3, dt: float) -> void:
 		room = 2.1
 		spill = 1.25 + 1.6 * smoothstep(0.0, 0.3, shedding)
 	mat.set_shader_parameter("lit", Vector4(room, spill * burn * up, spill * live * burn * up, head.flash * 0.5))
-	for i in head.stage.boss.hands.size():               # 팔이 장치의 케이블을 잡아챌 때마다 다발을 타고 빛이 내려온다
+	mat.set_shader_parameter("flow", Vector2(0.45 + 0.12 * sin(clock * 1.7), inner))
+
+# 팔이 장치의 케이블을 잡아챌 때마다 눈이 한 번 달아오른다. 팔을 부리는 것이 이 두건이라는 표시다
+func _strain(dt: float) -> float:
+	_pull = move_toward(_pull, 0.0, dt * 1.9)
+	for i in head.stage.boss.hands.size():
 		var h: FinalHand = head.stage.boss.hands[i]
 		if h.act == FinalHand.Act.TUG and _pulled[i] != h.act:
-			surge()
+			_pull = 1.0
 		_pulled[i] = h.act
-	if _pulse >= 0.0:
-		_pulse += dt / 0.8
-		if _pulse > 1.3:
-			_pulse = -1.0
-	mat.set_shader_parameter("flow", Vector4(0.45 + 0.12 * sin(clock * 1.7), 1.15 - _pulse, 1.6 if _pulse >= 0.0 else 0.0, inner))
-
-# 다발을 타고 빛이 한 번 내려온다
-func surge() -> void:
-	_pulse = 0.0
+	return 1.0 + 0.6 * _pull * _pull
 
 var _pulled: Array[int] = [-1, -1]          # 두 팔이 지난 프레임에 하던 일
 
