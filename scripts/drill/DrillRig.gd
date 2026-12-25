@@ -119,3 +119,34 @@ func _sway(goal: PackedFloat32Array, ahead: float) -> void:
 		goal[i] = own[i]
 	super(goal, ahead)
 	goal[6] -= rad_to_deg(slant_to) * _side
+	_gap_t = 0.0                           # 바닥까지의 거리를 프레임마다 잰다. 내리꽂힐 때는 한 프레임에 수십 픽셀을 움직인다
+
+# 부모는 목표 자세만 바닥에 맞춘다. 팔은 용수철처럼 늦게 따라가므로 몸이 기울거나 튕기는 동안 망치가 바닥 밑으로 들어간다.
+# 그리기 바로 앞에서 한 번 더 재어, 모자란 만큼만 팔꿈치를 들고 망치를 바닥에 반듯이 세운다.
+# 들여다볼 때는 재지 않는다. 앞에 있던 두 팔이 몸 밑을 지나 뒤로 가야 하는데, 막으면 앞에 걸려 숨은 요원을 가린다.
+func _put(v: Vector2) -> void:
+	if _gap < 320.0 and (host as DrillBoss).act != DrillBoss.Act.PEEK:
+		_clear(0, NEAR_AT, NEAR_BIG)
+		_clear(3, FAR_AT, FAR_BIG)
+	super(v)
+
+func _clear(k: int, at: Vector2, big: float) -> void:
+	var low: float = maxf(_gap, DrillBoss.SINK)
+	var from := Vector3(_now[k], _now[k + 1], _now[k + 2])
+	if _foot(at, from.x, from.y, from.z, big, _now[6]) <= low:
+		return
+	var way: float = 1.0 if from.x + from.y >= 0.0 else -1.0      # 뒤로 물린 팔은 뒤로 든다
+	var free := Vector3(125.0 * way + _now[6], _now[6], -4.0)
+	var under: float = 0.0
+	var over: float = 1.0
+	for i in 9:
+		var mid: float = (under + over) * 0.5
+		var q: Vector3 = from.lerp(free, mid)
+		if _foot(at, q.x, q.y, q.z, big, _now[6]) > low:
+			under = mid
+		else:
+			over = mid
+	var to: Vector3 = from.lerp(free, over)
+	_now[k] = to.x
+	_now[k + 1] = to.y
+	_now[k + 2] = to.z

@@ -24,15 +24,23 @@ func setup(at: Vector2, wire: PackedVector2Array, on_hit: Callable) -> void:
 	box.size = SIZE
 	col.shape = box
 	add_child(col)
-	var p := MeshPainter.new()
-	var s: Color = DeviceArt.STEEL
-	p.rect(-SIZE.x * 0.5 - 1.5, -SIZE.y * 0.5 - 1.5, SIZE.x + 3.0, SIZE.y + 3.0, Color(0, 0, 0, 0.8))
-	p.rect_v(-SIZE.x * 0.5, -SIZE.y * 0.5, SIZE.x, SIZE.y, s.lightened(0.10), s.darkened(0.45))
-	p.rect(-SIZE.x * 0.5, -SIZE.y * 0.5, SIZE.x, 1.6, s.lightened(0.34))
-	BackdropProps.hazard_band(p, -SIZE.x * 0.5, SIZE.y * 0.5 - 8.0, SIZE.x, 8.0, DeviceArt.AMBER, DeviceArt.INK, 9.0)
-	p.commit(self, 0, "SwitchBox")
+	_box()
 	_wire = DeviceArt.signal_line(get_parent(), wire, -1, DEAD)
 	_face = DeviceArt.lamp(self, Vector2(0.0, -4.0), 19.0, 27.0, DEAD, 0, 20.0)
+
+# 스위치의 상자. 철문의 아래쪽을 잘라 쓴다. 문과 같은 쇠에 같은 노란 줄무늬라서 이 문의 스위치로 보인다.
+func _box() -> void:
+	if BakedDevice.here("common"):
+		var b := BakedDevice.new()
+		b.shade(Vector2.ZERO, SIZE.x * 0.9, SIZE.y * 0.75, 0.42, 1.0)
+		b.part("slab_foot", Vector2(0.0, SIZE.y * 0.5 - DrillDoor.FOOT), {"roof": global_position.y - SIZE.y * 0.5, "grow": Vector2(SIZE.x / 48.0, 1.0)})
+		b.commit(self, 0, "SwitchBox")
+		return
+	var p := MeshPainter.new()
+	var s: Color = DeviceArt.STEEL
+	p.rect_v(-SIZE.x * 0.5, -SIZE.y * 0.5, SIZE.x, SIZE.y, s.lightened(0.10), s.darkened(0.45))
+	BackdropProps.hazard_band(p, -SIZE.x * 0.5, SIZE.y * 0.5 - 8.0, SIZE.x, 8.0, DeviceArt.AMBER, DeviceArt.INK, 9.0)
+	p.commit(self, 0, "SwitchBox")
 
 func wake(on: bool) -> void:
 	if on == live:
