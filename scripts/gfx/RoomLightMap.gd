@@ -4,7 +4,7 @@ class_name RoomLightMap
 # 방 이름 -> 그림 속 네모 [x, y, 가로 점 수, 세로 점 수]. 점 하나가 월드 CELL 픽셀이고, 같은 네모가 세로로 TALL 만큼씩 떨어져 세 겹 있다.
 
 const CELL: float = 80.0
-const TALL: int = 136
+const TALL: int = 143
 
 const ROOMS: Dictionary = {
 	"route_back_alley:0": [99, 33, 36, 10],
@@ -24,6 +24,7 @@ const ROOMS: Dictionary = {
 	"route_cooling:2": [0, 66, 41, 10],
 	"route_core_defense:0": [228, 0, 25, 13],
 	"route_core_recovery:0": [119, 0, 31, 18],
+	"route_cut:0": [58, 126, 166, 7],
 	"route_datacenter:0": [0, 33, 25, 13],
 	"route_demolition_zone:0": [41, 66, 41, 10],
 	"route_demolition_zone:1": [82, 66, 36, 10],
@@ -59,9 +60,9 @@ const ROOMS: Dictionary = {
 	"route_substation:0": [124, 106, 34, 10],
 	"route_substation:1": [158, 106, 46, 10],
 	"route_substation:2": [204, 106, 36, 10],
-	"route_subway:0": [58, 126, 26, 7],
-	"route_subway:1": [84, 126, 59, 7],
-	"route_subway:2": [143, 126, 34, 7],
+	"route_subway:0": [224, 126, 26, 7],
+	"route_subway:1": [0, 136, 59, 7],
+	"route_subway:2": [59, 136, 34, 7],
 	"route_testing_grounds:0": [0, 116, 44, 10],
 	"route_training:0": [44, 116, 49, 10],
 	"route_ward:0": [93, 116, 56, 10],

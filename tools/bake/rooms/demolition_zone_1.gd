@@ -60,7 +60,7 @@ func setting() -> Dictionary:
 func zones() -> Dictionary:
 	return {
 		"back": {"scale": 1.4, "spp": 96, "far": 26000.0, "lights": 0x7F},      # 마당 뒤쪽의 잔해와 골재 칸과 사무실
-		"near": {"scale": 1.5, "spp": 64, "lights": 0x7F},
+		"near": {"scale": 1.46, "spp": 64, "lights": 0x7F},
 		"earth": {"scale": 0.8, "spp": 64, "lights": G.EARTH},      # 땅의 잘린 앞면
 		"low": {"scale": 0.8, "spp": 64, "lights": 0x7F},      # 포장 밑의 흙. 땅의 잘린 앞면이 거의 다 가린다
 	}.merged(Night.zones())
