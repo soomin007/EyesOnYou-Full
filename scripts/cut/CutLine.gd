@@ -401,7 +401,7 @@ func _go_in(p: Player, delta: float) -> void:
 				put("patrol", Vector2(DOOR + x, 419.0))
 	else:
 		if _after > 0.9:
-			say("left", "끊겼습니다. 이 역의 설비는 이제 저도 저쪽도 움직이지 못합니다.", 3.8, true)
+			say("left", "케이블이 끊겼습니다. 이 역의 장치는 이제 저도 저쪽도 움직이지 못합니다.", 3.8, true)
 		if _after > 2.4 and not gate.opening:
 			_open_gate()
 	if p.global_position.x > GATE + 260.0 and not speaking():

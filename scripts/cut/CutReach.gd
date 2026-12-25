@@ -1,7 +1,7 @@
 class_name CutReach
 extends Node2D
 
-# VEIL 이 요원의 등에 멘 장치에서 끊긴 접속함까지 뻗는 하늘빛. 이 빛이 닿으면 그 설비는 VEIL 의 것이 된다.
+# VEIL 이 요원의 등에 멘 통신기에서 끊긴 접속함까지 뻗는 하늘빛. 이 빛이 닿으면 접속함이 달린 장치는 VEIL 의 것이 된다.
 
 signal there
 

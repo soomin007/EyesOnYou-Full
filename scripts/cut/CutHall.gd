@@ -27,7 +27,7 @@ func place() -> bool:
 func furnish() -> void:
 	_pole(1150.0, 112.0, 0.0, CEILING)
 	_pole(2130.0, 318.0, PI, CEILING - 11.0)
-	say("start", "이 시설의 설비는 누가 케이블로 움직이고 있습니다. 보랏빛이 흐르면 곧 움직입니다.", 4.6)
+	say("start", "누군가 케이블로 이 시설의 장치를 움직이고 있습니다. 케이블에 보랏빛이 흐르면 곧 공격이 시작됩니다.", 5.4)
 
 # high 는 이 포탑의 케이블이 천장 밑을 지나는 높이다. 두 케이블이 나란히 가는 자리에서 겹치지 않게 조금 띄운다
 func _pole(x: float, gun_y: float, look: float, high: float) -> void:
