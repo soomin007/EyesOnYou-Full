@@ -96,6 +96,7 @@ extends Node
 #      VEIL 이 한 번 가르친 것은 다른 어두운 방에서 되풀이하지 않고, 이어하기로 다시 와도 그렇다.
 #   레일의 탐조등(12-25): 빛은 걷는 요원과 달리는 요원 모두의 앞을 지키고, 되돌아올 때 걸어서 뚫으면 걸리고 대시로 뚫거나 칸에 숨으면 걸리지 않는다.
 #      걸린 뒤 빛에서 벗어나면 무전이 끊긴다. 눈을 잃은 VEIL 은 빛이 스친 경비만 겨눌 수 있고, 마지막 수색대는 등 뒤의 어둠에서 들어온다.
+#   새 효과음(12-25): 켜지 않으면 예전 소리 그대로다. 켜도 게임의 주사위와 소리 자막은 예전과 같고, 문 소리를 물줄기로 빌려 쓰는 자리는 바뀌지 않는다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -106,7 +107,8 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "veil_call", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail",
+	"new_sfx"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2657,6 +2659,39 @@ func _loud(label: String) -> void:
 	var on: Node = (BgmPlayer.get("_players") as Array)[BgmPlayer.get("_active_idx")]
 	var want: float = BgmPlayer.call("_target_db")
 	_check(label, absf(float(on.get("volume_db")) - want) < 0.5, "%.1f, 맞는 음량 %.1f" % [on.get("volume_db"), want])
+
+# 새 효과음은 들리는 소리만 바꿔야 한다. 게임의 주사위를 한 번이라도 더 굴리면 그 뒤에 나올 적과 보상이 모두 달라진다.
+func _new_sfx_case() -> void:
+	_check("켜지 않으면 효과음을 바꾸지 않는다", not SfxPlayer.swap.is_valid())
+	var before: Array = _play_all()
+	var day := DaySound.new()
+	add_child(day)
+	var after: Array = _play_all()
+	_check("새 효과음을 켜도 게임의 주사위와 소리 자막이 같다", before[0] == after[0] and before[1] == after[1])
+	var stray: Array = DayCues.PACK.keys().filter(func(id: String) -> bool: return not SfxPlayer._streams.has(id) and id != "player_jump_air")
+	_check("새 효과음은 모두 게임이 부르는 이름이다", stray.is_empty(), str(stray))
+	var same: Array = DayCues.PACK.keys().filter(func(id: String) -> bool: return before[2].get(id) == after[2].get(id) and id != "player_jump_air")
+	_check("켜면 모두 새 소리로 난다", same.is_empty(), str(same))
+	_check("문 소리를 물줄기로 빌려 쓰는 자리는 예전 소리다", day._swap("hatch_open", "jet").is_empty() and not day._swap("hatch_open", "").is_empty())
+	day._rung_at = -1000
+	var rungs: Array = range(7).map(func(_i: int) -> int: return day._climb(4))
+	_check("경험치를 이어서 주우면 음이 올라갔다 내려온다", rungs == [0, 1, 2, 3, 2, 1, 0], str(rungs))
+	day.free()
+	_check("끄면 예전 소리로 돌아온다", not SfxPlayer.swap.is_valid())
+
+# 효과음을 하나씩 모두 낸다. [그다음에 나온 주사위, 자막에 넘어간 이름들, 이름마다 튼 소리]
+func _play_all() -> Array:
+	var told: Array = []
+	var used: Dictionary = {}
+	var hear := func(id: String) -> void: told.append(id)
+	SfxPlayer.sfx_played.connect(hear)
+	seed(77)
+	for id: String in SfxPlayer.KNOWN_SFX:
+		SfxPlayer.play(id)
+		used[id] = SfxPlayer._players[posmod(SfxPlayer._next_idx - 1, SfxPlayer._players.size())].stream
+		SfxPlayer.play_at(id, Vector2.ZERO)
+	SfxPlayer.sfx_played.disconnect(hear)
+	return [randi(), told, used]
 
 # ㊱ 저장하는 도중에 게임이나 컴퓨터가 꺼지면 파일은 앞부분만 남는다. 타이틀이 뜨면서 곧바로 다시 저장하므로,
 # 그때 못 읽으면 결말 기록이 영영 사라진다. 줄 끝에서 잘린 파일은 멀쩡해 보여서 스킬만 빠진 채 이어졌다.
