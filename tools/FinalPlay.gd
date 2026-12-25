@@ -46,6 +46,9 @@ var _twice: float = 0.0                   # 두 번째 점프를 누를 때까�
 var _spent: Dictionary = {}              # 장마다 [걸린 시간, 맞은 수, 쓰러진 수, 끊은 매듭]
 var _cue: String = OS.get_environment("FINAL_CUE")
 var _through: Dictionary = {}            # 서로 뚫고 지나간 단단한 것들 → [틱의 수, 처음 본 때]
+var _torn: Dictionary = {}               # 떨어진 팔의 이음매 → [틱의 수, 가장 벌어진 거리, 처음 본 때]
+var _spots: Dictionary = {}              # 팔마다 지난 틱에 있던 자리
+var _joints: int = 0                     # 이음매를 잰 틱의 수
 
 func _ready() -> void:
 	GameState.persist_blocked = true
@@ -164,6 +167,7 @@ func _tick() -> void:
 		s.boss._cues.push_front(Array(_cue.split(",")))
 		_cue = ""
 	_pierced(s)
+	_jointed(s)
 	if _talk and s.train.running != bool(_was.get("train", false)):
 		_was["train"] = s.train.running
 		if s.train.running:
@@ -215,17 +219,54 @@ func _pierced(s: FinalStage) -> void:
 				continue
 			var key: String = "%s와 %s" % [a[0], b[0]] if h == null else "%s와 %s(%s)" % [a[0], b[0], FinalHand.Act.keys()[h.act]]
 			if not _through.has(key):
-				_through[key] = [0, _t]
-			_through[key][0] = int(_through[key][0]) + 1
-			if _talk and int(_through[key][0]) == 3:
+				_through[key] = [0.0, _t]
+			var n: float = float(_through[key][0])
+			_through[key][0] = n + Engine.time_scale      # 맞는 순간 시간이 느려지는 동안에는 한 틱에 조금씩만 움직인다
+			if _talk and n <= 2.0 and n + Engine.time_scale > 2.0:
 				_note("뚫고 지나감: %s  %s %s 요원 %s" % [key, a[1], b[1], s.feet()])
+
+# 팔의 이음매를 매 틱 잰다. 어깨는 기둥의 끝에, 팔뚝의 끝은 집게의 손목에 붙어 있어야 한다.
+# 집게와 대차가 한 틱에 옮겨 간 거리도 본다. 치거나 맞을 때가 아니면 무거운 기계답게 움직여야 한다.
+func _jointed(s: FinalStage) -> void:
+	for h in s.boss.hands:
+		var who: String = "왼팔" if h.way < 0 else "오른팔"
+		var was: Array = _spots.get(h.way, [])
+		_spots[h.way] = [h.get_instance_id(), h.global_position, h.cart.x]
+		if not was.is_empty() and int(was[0]) == h.get_instance_id() and not h.act in [FinalHand.Act.LOCK, FinalHand.Act.PLANT, FinalHand.Act.LIFT, FinalHand.Act.SWEEP, FinalHand.Act.STRUCK, FinalHand.Act.DROP]:
+			_apart("%s의 집게가 한 틱에 간 거리(%s)" % [who, FinalHand.Act.keys()[h.act]], h.global_position.distance_to(was[1]), 20.0)
+			_apart("%s의 대차가 한 틱에 간 거리(%s)" % [who, FinalHand.Act.keys()[h.act]], absf(h.cart.x - float(was[2])), 27.0)
+		if h.arm == null or not h.arm.visible:
+			continue
+		_joints += 1
+		var tube: CraneArm.Part = h.arm.parts["tube2"]
+		var fore: CraneArm.Part = h.arm.parts["fore"]
+		var palm: CraneArm.Part = h.arm.parts["palm"]
+		var yoke: CraneArm.Part = h.arm.parts["yoke"]
+		_apart("%s의 어깨와 기둥의 끝(%s)" % [who, FinalHand.Act.keys()[h.act]], yoke.at.distance_to(tube.at + tube.turn * Vector3(0.0, CraneArm.HANG, 0.0)), 2.0)
+		_apart("%s의 팔뚝과 손목(%s)" % [who, FinalHand.Act.keys()[h.act]], (fore.at + fore.turn * Vector3(0.0, CraneArm.FORE, 0.0)).distance_to(palm.at + palm.turn * Vector3(0.0, CraneArm.WRIST, -28.0)), 3.0)
+
+func _apart(what: String, far: float, most: float) -> void:
+	if far <= most:
+		return
+	var row: Array = _torn.get(what, [0, 0.0, _t])
+	_torn[what] = [int(row[0]) + 1, maxf(float(row[1]), far), row[2]]
+	if _talk:
+		for h in _s().boss.hands:
+			_note("%s %.0fpx: %s 집게 %s 깊이 %.0f 대차 %.0f 어깨 %s 손목 %s 늘어짐 %.2f 흔들림 %.3f" % [what, far, FinalHand.Act.keys()[h.act], h.global_position, h.back, h.cart.x,
+				h.arm.shoulder if h.arm != null else Vector3.ZERO, h.arm.wrist if h.arm != null else Vector3.ZERO, h.arm.sag.x if h.arm != null else 0.0, h.arm.swing.x if h.arm != null else 0.0])
+
+func _tell_joints() -> void:
+	var bad: PackedStringArray = []
+	for k: String in _torn:
+		bad.append("%s %d틱(가장 멀 때 %.0fpx, %.1f초부터)" % [k, int(_torn[k][0]), float(_torn[k][1]), float(_torn[k][2])])
+	_expect("팔의 이음매가 떨어지지 않고 집게가 순간 이동하지 않는다", bad.is_empty(), ", ".join(bad) if not bad.is_empty() else "(%d틱)" % _joints)
 
 # 두 틱까지는 스친 것으로 본다.
 func _tell_pierced() -> void:
 	var bad: PackedStringArray = []
 	for k: String in _through:
-		if int(_through[k][0]) > 2:
-			bad.append("%s %d틱(%.1f초부터)" % [k, int(_through[k][0]), float(_through[k][1])])
+		if float(_through[k][0]) > 2.01:
+			bad.append("%s %.0f틱(%.1f초부터)" % [k, float(_through[k][0]), float(_through[k][1])])
 	_expect("단단한 것끼리 서로 뚫고 지나가지 않는다", bad.is_empty(), ", ".join(bad))
 
 func _watch(n: Object, _key: String, now: String, who: String, s: FinalStage) -> void:
@@ -352,6 +393,7 @@ func _play(mode: String) -> void:
 	for k: String in _why:
 		by.append("%s %d" % [k, int(_why[k])])
 	_tell_pierced()
+	_tell_joints()
 	print("[FINAL] 끝. %s, %.1f초, 맞은 횟수 %d(%s), 쓰러진 횟수 %d, 끊은 매듭 %d, 길 없음 %d, 보스 %d" % ["이김" if won else "못 이김", _t, _hits, ", ".join(by), FinalRun.falls,
 		FinalRun.cuts, _bot.stuck, _s().boss.hp if _s() != null and _s().boss != null else -1])
 	print("[FINAL] DONE")

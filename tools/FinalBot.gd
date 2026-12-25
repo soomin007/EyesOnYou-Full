@@ -82,28 +82,28 @@ func _reach(from: Vector2, dir: Vector2, most: float) -> float:
 	return most if hit.is_empty() else from.distance_to(hit["position"])
 
 func _look_hand(out: Array[Threat], now: float, h: FinalHand) -> void:
-	var id: String = "%d" % h.way
+	var id: String = "%d_%d" % [h.way, h.order]
+	var far: float = 0.0 if h._there else maxf(h._seat.distance_to(h.goal) / FinalHand.HAUL, h.back / 330.0)      # 예고를 시작할 자리까지 더 올 시간
 	match h.act:
 		FinalHand.Act.LOCK:
 			var tb: float = FinalHand.lock_t() - FinalHand.FALL_T - h.t
-			var from: Vector2 = h._from + Vector2(0.0, -24.0)
+			var from := Vector2(h.spot.x, h._from.y - 24.0)
 			var to: float = h.spot.y
-			_add(out, now, "slam%s%d" % [id, int(h.spot.x)], "내려치기", func(t: float, r: Rect2, _st: float) -> bool:
+			_add(out, now, "slam" + id, "내려치기", func(t: float, r: Rect2, _st: float) -> bool:
 				if t < tb or t > tb + FinalHand.FALL_T + STEP:
 					return false
 				var u: float = clampf((t - tb) / FinalHand.FALL_T, 0.0, 1.0)
 				return r.intersects(Rect2(from.x - FinalHand.WIDE * 0.5, lerpf(from.y, to, u * u) - FinalHand.TALL, FinalHand.WIDE, FinalHand.TALL)))
 		FinalHand.Act.WIND, FinalHand.Act.SWEEP:
-			var tb: float = FinalHand.WIND_T - h.t if h.act == FinalHand.Act.WIND else 0.0
+			var tb: float = FinalHand.WIND_T - h.t + maxf(far - maxf(FinalHand.WIND_T * 0.62 - h.t, 0.0), 0.0) if h.act == FinalHand.Act.WIND else 0.0
 			var x0: float = h.global_position.x if h.act == FinalHand.Act.SWEEP else ((52.0 if h.run > 0 else 1228.0) - 26.0 * float(h.run))
 			var v: float = FinalHand.RUN * float(h.run)
-			var key: String = "sweep%s%d" % [id, int(s.clock() - h.t - (FinalHand.WIND_T if h.act == FinalHand.Act.SWEEP else 0.0) + 0.5)]
-			_add(out, now, key, "쓸기", func(t: float, r: Rect2, _st: float) -> bool:
+			_add(out, now, "sweep" + id, "쓸기", func(t: float, r: Rect2, _st: float) -> bool:
 				return t >= tb and r.intersects(Rect2(x0 + v * (t - tb) - FinalHand.WIDE * 0.5 + 8.0, FinalStage.FLOOR - FinalHand.SWEEP_TALL + 14.0, FinalHand.WIDE - 16.0, FinalHand.SWEEP_TALL - 14.0)))
 		FinalHand.Act.SPAN:
 			if h.leads:
-				var a: float = FinalHand.SETTLE_T + FinalHand.DIM_T - h.t
-				_line(out, now, "span%d" % int(h.line.z * 10.0 + s.clock() - h.t), [h.line], a, a + FinalHand.BURN_T)
+				var a: float = FinalHand.SETTLE_T + FinalHand.DIM_T - h.t + maxf(far - maxf(FinalHand.SETTLE_T - h.t, 0.0), 0.0)
+				_line(out, now, "span" + id, [h.line], a, a + FinalHand.BURN_T)
 
 func _line(out: Array[Threat], now: float, key: String, lines: Array[Vector3], a: float, b: float) -> void:
 	var all: Array[Vector3] = lines.duplicate()

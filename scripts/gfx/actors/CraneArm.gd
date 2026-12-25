@@ -4,7 +4,7 @@ extends Node2D
 # 최종 보스가 빼앗아 쓰는 천장의 정비 팔 하나. FinalHand 의 자리와 깊이와 하는 일을 읽어 그리기만 한다. 판정은 건드리지 않는다.
 #
 # 레일을 타는 대차에 네모난 기둥 셋이 겹겹이 매달려 있고, 그 끝에서 어깨, 팔꿈치, 손목, 집게로 이어진다.
-# FinalHand 가 정하는 것은 집게의 자리뿐이다. 대차는 집게를 조금 늦게 따라가고, 기둥은 늘었다 줄고, 팔꿈치는 두 마디의 길이로 셈한다.
+# FinalHand 가 집게와 대차의 자리를 정한다. 기둥은 손목이 닿을 만큼 늘었다 줄고, 팔꿈치는 두 마디의 길이로 셈한다. 어깨는 언제나 기둥의 끝에 있다.
 #
 # 자리는 모두 방의 px 이고 z 는 깊이다(요원의 줄이 0, 뒤로 갈수록 작다). 토막은 저마다 두께가 있는 메시 하나이고,
 # 매 프레임 셰이더에 자리와 돌아간 정도만 넘긴다(device_baked.gdshader 의 pose). 그림은 tools/bake/Crane.gd 가 굽는다.
@@ -14,7 +14,8 @@ const PAGE: String = "crane"
 const UPPER: float = 128.0                  # 어깨에서 팔꿈치까지
 const FORE: float = 150.0                   # 팔꿈치에서 손목까지
 const WRIST: float = -84.0                  # 집게의 밑면에서 손목의 축까지
-const FAR: float = 272.0                    # 팔을 거의 다 편 길이
+const FAR: float = 272.0                    # 팔을 거의 다 편 길이와, 다 접은 길이
+const NIGH: float = 27.0
 const GIRDER := Vector2(43.0, -150.0)       # 레일의 가운데. 높이와 깊이
 const OFF: float = 38.0                     # 레일의 가운데에서 기둥까지의 깊이
 const TUBES: Array[Vector3] = [Vector3(54.0, 132.0, 50.0), Vector3(43.0, 118.0, 40.0), Vector3(33.0, 118.0, 31.0)]
@@ -44,7 +45,7 @@ static var _forms: Dictionary = {}
 var hand: FinalHand = null
 var way: float = -1.0
 var parts: Dictionary = {}                  # 이름 -> Part
-var cart := Vector2.ZERO                    # 대차의 x 와 빠르기
+var cart := Vector2.ZERO                    # 지금 그린 대차의 x 와 빠르기. FinalHand 가 정한 것을 두 걸음 사이에서 잇는다
 var drop := Vector2.ZERO                    # 어깨의 높이와 빠르기
 var swing := Vector2.ZERO                   # 기둥이 흔들리는 각과 빠르기
 var side := Vector2.ZERO                    # 팔꿈치가 향하는 쪽(-1 왼쪽, 1 오른쪽)과 빠르기
@@ -56,8 +57,8 @@ var power: float = 1.0                      # 이음매로 새는 빛의 세기
 var elbow := Vector3.ZERO
 var shoulder := Vector3.ZERO
 var wrist := Vector3.ZERO
-var _was: Array = [Vector2.ZERO, 0.0]       # 지난 물리 걸음에서 집게가 있던 자리와 깊이
-var _now: Array = [Vector2.ZERO, 0.0]
+var _was: Array = [Vector2.ZERO, 0.0, 0.0]  # 지난 물리 걸음에서 집게가 있던 자리와 깊이, 대차의 자리
+var _now: Array = [Vector2.ZERO, 0.0, 0.0]
 var _act: int = -1
 var _t: float = 0.0
 var _seen_at := Vector2.ZERO                # 지난 프레임에 그린 자리
@@ -215,11 +216,11 @@ static func _rail(b: BakedDevice) -> void:
 # ── 움직임 ────────────────────────────────────────────────
 
 func _ready() -> void:
-	_was = [hand.global_position, hand.back]
+	_was = [hand.global_position, hand.back, hand.cart.x]
 	_now = _was.duplicate()
 	_seen_at = hand.global_position
-	side.x = way
-	cart.x = _cart_to(hand.global_position)
+	side.x = hand.bend
+	cart.x = hand.cart.x
 	drop.x = _drop_to(hand.global_position)
 	if parts.has("rail"):
 		(parts["rail"] as Part).put(Vector3(0.0, GIRDER.x, GIRDER.y), Basis.IDENTITY)
@@ -228,7 +229,7 @@ func _ready() -> void:
 
 func _physics_process(_delta: float) -> void:
 	_was = _now
-	_now = [hand.global_position, hand.back]
+	_now = [hand.global_position, hand.back, hand.cart.x]
 	if (_now[0] as Vector2).distance_to(_was[0] as Vector2) > 90.0:      # 한 걸음에 이보다 멀리 가면 자리를 옮겨 놓은 것이다
 		_was = _now
 
@@ -241,17 +242,13 @@ func grip() -> Vector3:
 func _name() -> String:
 	return FinalHand.Act.keys()[hand.act]
 
-func _cart_to(at: Vector2) -> float:
-	if hand.act in [FinalHand.Act.SWEEP, FinalHand.Act.WIND]:
-		return clampf(at.x + 84.0 * float(hand.run), 70.0, 1210.0)
-	return clampf(at.x + BESIDE * side.x, 70.0, 1210.0)
-
 func _drop_to(at: Vector2) -> float:
 	if hand.act in [FinalHand.Act.STRUCK, FinalHand.Act.BROKEN]:
 		return HIGH + 8.0
-	# 내려치기 전에 기둥을 먼저 내려 둔다. 치는 것은 접혀 있던 팔이 펴지는 힘이다
+	# 내려치기 전에 기둥을 먼저 내려 둔다. 치는 것은 접혀 있던 팔이 펴지는 힘이다. 뒤쪽 레일의 팔은 앞으로 나온 만큼 아래로 덜 닿는다
 	if hand.act in [FinalHand.Act.CHASE, FinalHand.Act.LOCK, FinalHand.Act.PLANT]:
-		return clampf(hand.spot.y + WRIST - 232.0, HIGH, DEEP)
+		var ahead: float = GIRDER.y - OFF * way + 28.0
+		return clampf(hand.spot.y + WRIST - 0.9 * sqrt(FAR * FAR - ahead * ahead), HIGH, DEEP)
 	if hand.act in [FinalHand.Act.SWEEP, FinalHand.Act.WIND]:
 		return clampf(at.y + WRIST - 205.0, HIGH, DEEP)
 	return clampf(at.y + WRIST - 118.0, HIGH, DEEP)
@@ -287,6 +284,10 @@ func _process(delta: float) -> void:
 	# 부러진 팔은 늘어져 흔들린다. 이때 집게는 맞지도 막지도 않으므로 그림만 아래로 내린다
 	sag = _spring(sag, 1.0, 5.2, 0.24, delta) if act == "BROKEN" else _spring(sag, 0.0, 9.0, 1.0, delta)
 	at += Vector3(LIMP.x * way * sag.x, LIMP.y * sag.x, 0.0)
+	if sag.x > 0.001:                                       # 늘어진 집게도 팔의 길이보다 멀리 떨어지지 않는다
+		var low: float = GIRDER.y - OFF * way - at.z + 28.0
+		at.x = clampf(at.x, cart.x - 200.0, cart.x + 200.0)
+		at.y = minf(at.y, DEEP - WRIST + sqrt(maxf(FinalHand.SPREAD * FinalHand.SPREAD - low * low - (at.x - cart.x) * (at.x - cart.x), 0.0)))
 	var pos := Vector2(at.x, at.y)
 	_going = _going.lerp((pos - _seen_at) / maxf(delta, 0.0001), 1.0 - exp(-14.0 * delta))
 	_seen_at = pos
@@ -299,14 +300,9 @@ func _process(delta: float) -> void:
 		_sparks(at, act)
 
 func _ride(at: Vector2, act: String, dt: float) -> void:
-	var out: float = way
-	if act in ["SWEEP", "WIND"]:
-		out = -float(hand.run)
-	elif at.x + way * 190.0 < 20.0 or at.x + way * 190.0 > 1260.0:      # 벽에 붙어 일할 때는 팔꿈치를 방 안쪽으로 접는다
-		out = -way
-	side = _spring(side, out, 9.0, 1.0, dt)
+	side = _spring(side, hand.bend, 9.0, 1.0, dt)
 	var was: float = cart.y
-	cart = _spring(cart, _cart_to(at), 15.0 if act in ["SWEEP", "CHASE", "LOCK"] else 8.5, 0.68, dt)
+	cart = Vector2(lerpf(float(_was[2]), float(_now[2]), Engine.get_physics_interpolation_fraction()), hand.cart.y)
 	drop = _spring(drop, _drop_to(at), 11.0 if act in ["CHASE", "LOCK", "SWEEP", "WIND"] else 7.0, 0.62, dt)
 	swing = _spring(swing, clampf(-(cart.y - was) / maxf(dt, 0.001) * 0.000012, -0.05, 0.05), 11.0, 0.22, dt)
 	swing.x = clampf(swing.x, -0.06, 0.06)
@@ -329,26 +325,29 @@ func _place(at: Vector3, act: String) -> void:
 	var lean := Basis(Vector3(0.0, 0.0, 1.0), tilt.x)
 	wrist = at + Vector3(0.0, WRIST, -28.0)
 	# 기둥은 대차에서 매달려 조금 흔들린다
-	var mast_z: float = GIRDER.y - OFF * way
-	var top := Vector3(cart.x, RAIL, mast_z)
+	var top := Vector3(cart.x, RAIL, GIRDER.y - OFF * way)
 	var hang := Basis(Vector3(0.0, 0.0, 1.0), -swing.x)
-	shoulder = top + hang * Vector3(0.0, drop.x - top.y, 0.0)
-	var flat := Vector2(wrist.x - shoulder.x, wrist.y - shoulder.y)
-	var room: float = sqrt(maxf(FAR * FAR - (wrist.z - mast_z) * (wrist.z - mast_z), 100.0))
-	if flat.length() > room:                                # 닿지 않으면 기둥이 끌려간다
-		flat = flat.normalized() * room
-		shoulder = Vector3(wrist.x - flat.x, wrist.y - flat.y, mast_z)
+	var down: Vector3 = hang * Vector3(0.0, 1.0, 0.0)
+	# 어깨는 기둥의 끝에서 떨어지지 않는다. 손목이 멀면 닿을 만큼 기둥이 늘거나 준다. 대차가 너무 멀어지는 일은 FinalHand 가 막는다
+	var foot: float = (wrist - top).dot(down)
+	var off: float = (wrist - top - down * foot).length()
+	var room: float = sqrt(maxf(FAR * FAR - off * off, 0.0))
+	var long: float = clampf(clampf(drop.x - RAIL, foot - room, foot + room), HIGH - RAIL, DEEP - RAIL)
+	var tight: float = sqrt(maxf(NIGH * NIGH - off * off, 0.0))      # 손목이 어깨에 이보다 더 붙으면 다 접은 것보다 더 접힌다
+	if absf(long - foot) < tight:
+		long = foot + tight * (1.0 if long >= foot or foot - tight < HIGH - RAIL else -1.0)
+	if absf(long - (drop.x - RAIL)) > 0.01:
+		drop = Vector2(long + RAIL, 0.0)
+	shoulder = top + down * long
 	_bend(act)
-	_join(at, lean, top, hang, shoulder.y - top.y, Vector3(cart.x, GIRDER.x + 13.0, GIRDER.y - 4.0 * way), Basis.IDENTITY)
+	_join(at, lean, top, hang, long, Vector3(cart.x, GIRDER.x + 13.0, GIRDER.y - 4.0 * way), Basis.IDENTITY)
 
 # 이음매의 자리가 정해지면 토막을 그 사이에 얹는다. long 은 대차에서 어깨까지의 길이다
 func _join(at: Vector3, lean: Basis, top: Vector3, hang: Basis, long: float, cart_at: Vector3, cart_turn: Basis) -> void:
 	var up: Vector3 = (elbow - shoulder).normalized()
 	var low: Vector3 = (wrist - elbow).normalized()
-	var axis: Vector3 = up.cross(low)
-	axis = axis.normalized() if axis.length() > 0.02 else Vector3(0.0, 0.0, 1.0)
-	if axis.z < 0.0:
-		axis = -axis
+	# 마디의 앞면은 보는 쪽을 향한다. 옆면이 드러나면 배관도 관절도 보이지 않아 널빤지로 보인다
+	var axis: Vector3 = _facing(up)
 	_lay("cart", cart_at, cart_turn)
 	var first: float = COLLAR - RAIL
 	var reach: float = long - HANG - first
@@ -360,6 +359,7 @@ func _join(at: Vector3, lean: Basis, top: Vector3, hang: Basis, long: float, car
 	var one := Basis(up.cross(axis), up, axis)
 	_lay("upper", shoulder, one)
 	_lay("fork", elbow, one)
+	axis = _facing(low)
 	_lay("fore", elbow, Basis(low.cross(axis), low, axis))
 	for id: String in ["palm", "face", "neck"]:
 		_lay(id, _held(Vector3.ZERO, at, lean), lean)
@@ -372,6 +372,11 @@ func _join(at: Vector3, lean: Basis, top: Vector3, hang: Basis, long: float, car
 		(parts[id] as Part).node.z_index = 1 if near else -17
 	for id: String in ["upper", "yoke"]:
 		(parts[id] as Part).node.z_index = 1 if near and elbow.z > -76.0 else -17
+
+# along 으로 뻗은 마디가 앞면을 보이려면 향해야 하는 쪽
+static func _facing(along: Vector3) -> Vector3:
+	var out: Vector3 = Vector3(0.0, 0.0, 1.0) - along * along.z
+	return out.normalized() if out.length() > 0.05 else Vector3(0.0, 1.0, 0.0)
 
 # ── 레일에서 떨어져 나감 ──────────────────────────────────
 
@@ -418,16 +423,17 @@ func _collapse(dt: float) -> void:
 							Fx.spark_shower(host, _on_screen(_bones[i]), 1.2)
 					_bones[i].y = low
 					_last[i] = Vector3(lerpf(_last[i].x, _bones[i].x, 0.10), low + (low - _last[i].y) * 0.16, _bones[i].z)
-	shoulder = _bones[1]
-	elbow = _bones[2]
-	wrist = _bones[3]
+	# 셈이 덜 풀려 조금 늘어난 마디는 그릴 때 제 길이로 되돌린다. 기둥만은 속으로 들어가고 나오므로 셈한 길이 그대로다
+	shoulder = Vector3(_bones[1].x, _bones[1].y, _bones[0].z)
+	elbow = shoulder + (_bones[2] - shoulder).normalized() * UPPER
+	wrist = elbow + (_bones[3] - elbow).normalized() * FORE
 	_t += dt
 	_pinch("DROP", dt)
 	if _hit[3]:                                             # 집게는 옆으로 눕는다
 		tilt = _spring(tilt, 1.3 * way, 13.0, 0.4, dt)
 	var lean := Basis(Vector3(0.0, 0.0, 1.0), tilt.x)
 	var hang := Basis(Vector3(0.0, 0.0, 1.0), Vector2(_bones[1].x - _bones[0].x, _bones[1].y - _bones[0].y).angle() - PI * 0.5)
-	_join(wrist - Vector3(0.0, WRIST, -28.0), lean, _bones[0], hang, _rods[0], _bones[0] + hang * Vector3(0.0, GIRDER.x + 13.0 - RAIL, 0.0), hang)
+	_join(wrist - Vector3(0.0, WRIST, -28.0), lean, _bones[0], hang, shoulder.distance_to(_bones[0]), _bones[0] + hang * Vector3(0.0, GIRDER.x + 13.0 - RAIL, 0.0), hang)
 	_glow("DROP", dt)
 
 static func _on_screen(p: Vector3) -> Vector2:
@@ -464,11 +470,13 @@ func _bend(act: String) -> void:
 	var long: float = clampf(d.length(), absf(FORE - UPPER) + 2.0, UPPER + FORE - 0.5)
 	var u: Vector3 = d.normalized()
 	var ahead: float = clampf((wrist.z + 178.0) / 150.0, 0.0, 1.0)
-	var pole := Vector3(side.x, -0.32, 0.62 * ahead)
+	# 뒤에서 오갈 때는 어깨와 손목을 잇는 줄의 옆으로 굽는다. 집게가 대차에 끌려 뒤로 처질수록 팔꿈치가 들린다. 한 방향으로 못박으면 그 줄과 나란해지는 순간 팔이 끊어진다
+	var pole: Vector3 = (Vector3(u.y, -u.x, 0.0) * side.x).lerp(Vector3(side.x, -0.32, 0.0), ahead)
+	pole.z -= 0.7 * maxf(1.0 - absf(side.x), 0.0)              # 굽는 쪽을 바꿀 때는 뒤로 돌아 넘어간다
 	if act in ["BROKEN", "STRUCK"]:
 		pole = Vector3(side.x * 0.8, 0.7, 0.2)
-	pole = (pole - u * pole.dot(u))
-	pole = pole.normalized() if pole.length() > 0.01 else Vector3(side.x, 0.0, 0.0)
+	pole = pole - u * pole.dot(u)
+	pole = pole.normalized() if pole.length() > 0.01 else u.cross(Vector3(0.0, 0.0, 1.0)).normalized()
 	var c: float = clampf((UPPER * UPPER + long * long - FORE * FORE) / (2.0 * UPPER * long), -1.0, 1.0)
 	elbow = shoulder + u * (UPPER * c) + pole * (UPPER * sqrt(1.0 - c * c))
 	wrist = shoulder + u * long

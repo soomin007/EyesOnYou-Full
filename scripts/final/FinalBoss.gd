@@ -123,8 +123,11 @@ func _physics_process(delta: float) -> void:
 	hot = maxf(0.0, hot - delta * 5.0)
 	if calm or stage.falling or FinalRun.chapter >= BAG.size():      # 셋째 장부터는 FinalBare 가 스스로 움직인다
 		return
-	_follow_up(delta)
+	var late: bool = hands[0].late or hands[1].late      # 멀리서 오는 팔이 예고를 시작할 때까지 싸움의 박자도 기다린다
+	_follow_up(0.0 if late else delta)
 	_rouse(delta)
+	if late:
+		return
 	_wait -= delta
 	if _wait > 0.0 or head.act != FinalHead.Act.HOVER or GameState.is_dead():
 		return

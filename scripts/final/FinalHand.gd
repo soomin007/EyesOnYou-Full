@@ -32,8 +32,17 @@ const SWEEP_TALL: float = 70.0
 const DIM_T: float = 0.65                # 실이 흐리게 보이는 시간
 const BURN_T: float = 0.3
 const SETTLE_T: float = 0.35             # 실을 걸 자리로 가는 시간
-const REACH_T: float = 0.7
 const MEND_T: float = 0.8
+
+# 무거운 기계라 빠르기와, 빠르기가 붙고 줄어드는 정도에 한계가 있다. 대차가 레일을 먼저 미끄러지고 집게는 그 밑에서 끌려간다.
+const HAUL: float = 760.0                # 집게가 옮겨 가는 빠르기의 한계
+const PUSH: float = 3600.0
+const CART: float = 1050.0               # 대차의 한계. 집게보다 빨라서 늘 앞서 간다
+const CART_PUSH: float = 5200.0
+const SLACK_T: float = 0.18              # 새 일을 시작할 때 집게가 대차보다 늦게 끌려 나오는 시간
+const COAST: float = 0.08                # 멈추라는 말을 들은 집게가 구르던 힘으로 더 가는 시간
+const HIGHEST: float = 150.0             # 집게의 밑면은 이보다 높이 올라가지 않는다. 더 오르면 손목이 레일보다 높아진다
+const SPREAD: float = 262.0              # 어깨에서 손목까지 벌어질 수 있는 거리. 팔을 다 편 길이(CraneArm.FAR)보다 조금 짧게 잡는다
 
 var stage: FinalStage = null
 var boss: FinalBoss = null
@@ -52,12 +61,21 @@ var leads: bool = false                  # 두 손이 함께 실을 걸 때 줄�
 var burnt: bool = false
 var rang: bool = false                   # 케이블을 당기는 소리를 이미 냈는가
 var _from: Vector2 = Vector2.ZERO
-var _deep_from: float = 0.0
 var _struck: bool = false
 var _aim: Vector2 = Vector2.ZERO         # 내려치기 전에 떠 있으려는 자리
 var _sunk: float = 1.0                   # 되찾으려는 집게가 지붕 위(0)에서 바닥(1)까지 내려간 정도
 var _box: CollisionShape2D = null
 var _vel: Vector2 = Vector2.ZERO
+var goal: Vector2 = Vector2.ZERO         # 집게가 가려는 자리. 대차가 이것을 읽고 먼저 간다
+var cart: Vector2 = Vector2.ZERO         # 대차가 레일에 있는 자리와 빠르기
+var bend: float = -1.0                   # 팔꿈치가 향하는 쪽
+var order: int = 0                       # 몇 번째로 받은 일인가. 재는 봇이 같은 일을 알아본다
+var late: bool = false                   # 멀리서 오느라 예고를 아직 시작하지 못했다. 그동안 예고의 시계도 싸움의 박자도 멈춰 있다
+var _seat: Vector2 = Vector2.ZERO        # 몸짓을 뺀 집게의 자리
+var _off: Vector2 = Vector2.ZERO         # 잡아채기나 떨림처럼 그 자리에 더하는 몸짓
+var _pace: Vector2 = Vector2.ZERO        # 집게가 옮겨 가는 빠르기
+var _rush: float = 1.0                   # 서두르는 정도
+var _there: bool = false                 # 제자리에 닿았다
 var arm: CraneArm = null                 # 그림. 정비 팔이 집게의 자리를 따라온다. 그림이 오지 않았으면 네모로 그린다
 
 static func of(s: FinalStage, b: FinalBoss, which: int) -> FinalHand:
@@ -89,9 +107,9 @@ func body() -> Rect2:
 	var tall: float = SWEEP_TALL if act in [Act.WIND, Act.SWEEP] else TALL
 	return Rect2(global_position.x - WIDE * 0.5, global_position.y - tall, WIDE, tall)
 
-# 새 일을 시킬 수 있는가.
+# 새 일을 시킬 수 있는가. 바닥을 쓸고 방의 저편까지 간 집게는 제자리 가까이 돌아온 다음에 새 일을 받는다.
 func idle() -> bool:
-	return act == Act.HOVER and not broken
+	return act == Act.HOVER and not broken and absf(global_position.x - home().x) < 330.0
 
 func resting() -> bool:
 	return act in [Act.HOVER, Act.BROKEN, Act.AWAY]
@@ -100,8 +118,13 @@ func _to(next: int) -> void:
 	act = next
 	t = 0.0
 	_from = global_position
-	_deep_from = back
 	_struck = false
+	_there = false
+	_seat = global_position
+	_off = Vector2.ZERO
+	if next in [Act.LOCK, Act.PLANT, Act.LIFT, Act.GRIP]:
+		goal = global_position
+		_pace = Vector2.ZERO
 
 # 집게가 선로에 내려와 있거나 곧 내려오는가.
 func low() -> bool:
@@ -113,22 +136,27 @@ func low() -> bool:
 
 func slam(plant: float) -> void:
 	stay = plant
+	order += 1
 	_to(Act.CHASE)
 	_aim.x = clampf(stage.feet().x, 96.0, 1184.0)
-	_aim.y = stage.hover_over(_aim.x)
-	SfxPlayer.play_at("arm_run", global_position, 0.0, 1.0, "boss_windup")      # 팔이 멎는 0.6초(CHASE_T)에 이 소리도 멎고 걸쇠가 물린다
+	_aim.y = maxf(stage.hover_over(_aim.x), HIGHEST)
+	goal = _aim
+	SfxPlayer.play_at("arm_run", global_position, 0.0, _pitch(_aim, CHASE_T), "boss_windup")      # 팔이 멎는 0.6초(CHASE_T)에 이 소리도 멎고 걸쇠가 물린다
 
 # 바닥을 쓴다. going 은 가로지르는 쪽이다. 요원에게서 먼 끝에서 시작해야 보고 뛸 틈이 있다.
 func sweep(going: int) -> void:
 	run = going
+	order += 1
 	_to(Act.WIND)
-	SfxPlayer.play_at("arm_run", global_position, 3.0, 0.88, "boss_windup")     # 방의 끝까지 0.7초(WIND_T) 동안 달린다
+	goal = _end()
+	SfxPlayer.play_at("arm_run", global_position, 3.0, 0.88 * _pitch(goal, WIND_T), "boss_windup")     # 방의 끝까지 달린다
 
 func span(to: Vector3, first: bool) -> void:
 	line = to
 	leads = first
 	burnt = false
 	rang = false
+	order += 1
 	_to(Act.SPAN)
 
 func tug(w: FinalWork, hits: int) -> void:
@@ -207,19 +235,43 @@ func take_damage(amount: int, _from_dir: int = 0) -> void:
 func _physics_process(delta: float) -> void:
 	if stage.falling:
 		return
+	if global_position.distance_squared_to(_seat + _off) > 1.0:      # 장면이나 재는 도구가 집게를 다른 자리에 놓았다
+		_set_down()
 	t += delta
 	flinch = maxf(0.0, flinch - delta * 6.0)
+	late = false
+	var was: float = cart.x
+	_slide(delta)
+	_work(delta)
+	_tether(was, delta)
+
+# 대차는 팔이 닿는 데까지만 앞서 가고, 거기서부터는 집게와 함께 간다. was 는 대차가 이번 틱에 움직이기 전의 자리다.
+func _tether(was: float, delta: float) -> void:
+	var wide: float = reach(global_position.y, back)
+	var under: float = wide
+	if not act in [Act.SWEEP, Act.WIND]:      # 높이 들린 집게는 덜 처지고, 팔꿈치의 반대쪽으로는 더 덜 처진다. 그쪽으로 많이 처지면 팔꿈치가 집게보다 아래로 내려간다
+		var tall: float = global_position.y + CraneArm.WRIST - CraneArm.HIGH
+		wide = minf(wide, maxf(70.0, tall * 1.5))
+		under = minf(wide, maxf(50.0, tall * 0.45))
+	var side: float = bend * 0.5 + 0.5        # 팔꿈치가 왼쪽이면 0, 오른쪽이면 1
+	var gap: float = global_position.x - cart.x
+	var most: float = lerpf(under, wide, side)
+	var least: float = -lerpf(wide, under, side)
+	if gap > most or gap < least:
+		cart.x = global_position.x - clampf(gap, least, most)
+		cart.y = (cart.x - was) / delta
+
+func _work(delta: float) -> void:
 	match act:
 		Act.HOVER:
-			_fly(home(), 4.5, delta)
+			_haul(home(), delta)
 			_sink(DEEP, 380.0, delta)
 		Act.TUG:
-			_tug()
+			_tug(delta)
 			_sink(DEEP, 380.0, delta)
 		Act.HOLD:
 			_sink(DEEP, 380.0, delta)
-			var at: Vector2 = home() + Vector2(26.0 * float(way), 22.0 + 3.0 * sin(t * 31.0))
-			_fly(at, 9.0, delta)
+			_haul(home() + Vector2(26.0 * float(way), 22.0), delta, Vector2(0.0, 3.0 * sin(t * 31.0)))
 		Act.CHASE:
 			_chase(delta)
 		Act.LOCK:
@@ -231,46 +283,47 @@ func _physics_process(delta: float) -> void:
 		Act.LIFT:
 			_lift()
 		Act.WIND:
-			_wind()
+			_wind(delta)
 		Act.SWEEP:
 			_run_over(delta)
 		Act.SPAN:
-			_string()
+			_string(delta)
 		Act.REACH:
 			_reach(delta)
 		Act.GRIP:
 			_open(true, false)
 		Act.STRUCK:
 			_vel = _vel.lerp(Vector2.ZERO, 1.0 - exp(-7.0 * delta))
-			global_position += _vel * delta
+			_put(global_position + _vel * delta)
+			goal = global_position
 			if t >= 0.45:
 				_vel = Vector2.ZERO
 				_to(Act.BROKEN)
 		Act.BROKEN:
 			var u: float = stage.clock() * 1.6 + float(way)
-			_fly(Vector2(640.0 + LIMP.x * float(way) + 16.0 * sin(u), LIMP.y + 60.0 * exp(-t * 2.0)), 3.2, delta)
+			_haul(Vector2(640.0 + LIMP.x * float(way) + 16.0 * sin(u), LIMP.y + 60.0 * exp(-t * 2.0)), delta, Vector2.ZERO, 0.6)
 			_sink(DEEP * 0.8, 300.0, delta)
 		Act.MEND:
-			_fly(home(), 6.0, delta)
+			_haul(home(), delta)
 			_sink(DEEP, 380.0, delta)
 			if t >= MEND_T:
 				_to(Act.HOVER)
 		Act.AWAY:
-			_fly(Vector2(640.0 + 300.0 * float(way), 200.0), 14.0 if stage.train.running and low() else 4.0, delta)
-			_sink(240.0, 380.0, delta)
+			_haul(Vector2(640.0 + 300.0 * float(way), 240.0), delta, Vector2.ZERO, 2.0 if _run_down() else 1.0)
+			_sink(240.0, 1400.0 if _run_down() else 380.0, delta)
 		Act.OPEN:
-			_fly(Vector2(640.0 + 205.0 * float(way), 330.0 + 6.0 * sin(stage.clock() * 1.3 + float(way))), 4.0, delta)
+			_haul(Vector2(640.0 + 205.0 * float(way), 330.0 + 6.0 * sin(stage.clock() * 1.3 + float(way))), delta)
 			_sink(90.0, 260.0, delta)
 		Act.COVER:
-			_fly(boss.head.global_position + Vector2(34.0 * float(way), 38.0), 14.0 if stage.train.running and low() else 7.0, delta)
-			_sink(boss.head.back - 40.0, 520.0, delta)
+			_haul(boss.head.global_position + Vector2(34.0 * float(way), 38.0), delta, Vector2.ZERO, 2.0 if _run_down() else 1.4)
+			_sink(boss.head.back - 40.0, 1400.0 if _run_down() else 520.0, delta)
 		Act.DROP:
 			if visible:
 				_plunge()
 
 func _plunge() -> void:
 	var u: float = clampf(t / 0.42, 0.0, 1.0)
-	global_position = Vector2(_from.x, lerpf(_from.y, FinalStage.FLOOR, u * u))
+	_put(Vector2(_from.x, lerpf(_from.y, FinalStage.FLOOR, u * u)))
 	if u < 1.0:
 		return
 	visible = false
@@ -280,29 +333,93 @@ func _plunge() -> void:
 	SfxPlayer.play_at("hand_break", at, -6.0, 0.9)      # 바로 뒤에 배선 고리가 끊긴다. 크면 그 소리를 덮는다
 	stage.quake(8.0, 0.25)
 
-func _fly(to: Vector2, k: float, delta: float) -> void:
-	global_position = global_position.lerp(to, 1.0 - exp(-k * delta))
+# 집게를 to 쪽으로 끌고 간다. 멎을 거리를 남기고 늦추므로 지나치지 않는다. 다 와서 멎었으면 참을 준다. off 는 그 위에 더하는 몸짓이다.
+func _haul(to: Vector2, delta: float, off: Vector2 = Vector2.ZERO, fast: float = 1.0) -> bool:
+	goal = to
+	_rush = fast
+	var gap: Vector2 = to - _seat
+	var far: float = gap.length()
+	var push: float = PUSH * fast * clampf(t / SLACK_T, 0.15, 1.0)
+	_pace = _pace.move_toward(gap / maxf(far, 0.001) * _speed(far, HAUL * fast, PUSH * fast), push * delta)
+	_seat += _pace * delta
+	_off = off
+	global_position = _seat + _off
+	return far < 2.5 and _pace.length() < 60.0
+
+# 남은 거리가 far 일 때 낼 빠르기
+static func _speed(far: float, most: float, push: float) -> float:
+	return minf(most, minf(sqrt(push * far), far * 14.0))
+
+# 이 거리를 옮겨 가는 데 드는 시간의 어림
+static func _takes(far: float) -> float:
+	return SLACK_T + 3.0 * sqrt(minf(far, 1.5 * HAUL * HAUL / PUSH) / (1.5 * PUSH)) + maxf(far - 1.5 * HAUL * HAUL / PUSH, 0.0) / HAUL
+
+# 예고(secs)보다 오래 걸리는 먼 길이면 모터의 소리도 그만큼 길고 낮아진다.
+func _pitch(to: Vector2, secs: float) -> float:
+	return clampf(secs / _takes(global_position.distance_to(to)), 0.62, 1.0)
+
+# 집게를 이 자리에 바로 놓는다.
+func _put(at: Vector2) -> void:
+	global_position = at
+	_seat = at
+	_off = Vector2.ZERO
+
+# 장면이나 도구가 집게를 옮겨 놓은 자리에서 다시 시작한다.
+func _set_down() -> void:
+	_put(global_position)
+	_pace = Vector2.ZERO
+	goal = global_position
+	bend = _crook()
+	cart = Vector2(_cart_to(), 0.0)
+
+# 선로에 내려와 있는데 열차가 달려든다. 열차에 밀려 선로의 뒤로 튕겨 난다.
+func _run_down() -> bool:
+	return stage.train.running and back < 70.0 and global_position.y > FinalTrain.ROOF
 
 func _sink(to: float, rate: float, delta: float) -> void:
 	back = move_toward(back, to, rate * delta)
 
-# 처음 자리에서 to 까지 secs 초 동안 부드럽게 옮긴다.
-func _glide(to: Vector2, deep: float, secs: float) -> float:
-	var u: float = clampf(t / secs, 0.0, 1.0)
-	var k: float = smoothstep(0.0, 1.0, u)
-	global_position = _from.lerp(to, k)
-	back = lerpf(_deep_from, deep, k)
-	return u
+# ─── 대차 ───
+
+# 대차는 집게가 있는 자리가 아니라 가려는 자리를 보고 먼저 간다.
+func _slide(delta: float) -> void:
+	bend = move_toward(bend, _crook(), 5.0 * delta)
+	var gap: float = _cart_to() - cart.x
+	cart.y = move_toward(cart.y, signf(gap) * _speed(absf(gap), CART * _rush, CART_PUSH * _rush), CART_PUSH * _rush * delta)
+	cart.x += cart.y * delta
+
+func _cart_to() -> float:
+	var off: float = -CraneArm.BESIDE * bend
+	if act in [Act.SWEEP, Act.WIND]:          # 바닥을 쓸 때는 대차가 앞장서서 끈다
+		off = 84.0 * float(run)
+	elif act == Act.BROKEN:                   # 부러진 집게는 안쪽으로 늘어진다
+		off += CraneArm.LIMP.x * float(way)
+	var wide: float = reach(goal.y, 0.0) - 12.0
+	return clampf((global_position.x if act == Act.SWEEP else goal.x) + clampf(off, -wide, wide), 70.0, 1210.0)
+
+# 팔꿈치는 바깥으로 굽고 대차는 그 반대쪽에 선다. 벽에 붙어 일할 때는 방 안쪽으로 접고, 바닥을 쓸 때는 뒤로 끌린다.
+func _crook() -> float:
+	if act in [Act.SWEEP, Act.WIND]:
+		return -float(run)
+	var out: float = goal.x + float(way) * 110.0
+	return -float(way) if out < 40.0 or out > 1240.0 else float(way)
+
+# 집게의 밑면이 y 이고 depth 만큼 물러나 있을 때 대차에서 옆으로 벌어질 수 있는 거리. 기둥이 오르내리는 만큼은 높이가 거저다.
+func reach(y: float, depth: float) -> float:
+	var deep: float = -depth - 28.0 - (CraneArm.GIRDER.y - CraneArm.OFF * float(way))
+	var hang: float = y + CraneArm.WRIST
+	var down: float = hang - clampf(hang, CraneArm.HIGH, CraneArm.DEEP)
+	return sqrt(maxf(SPREAD * SPREAD - deep * deep - down * down, 900.0))
 
 # 요원이 손의 몸과 겹쳐 있지 않은가. 겹친 채로 단단해지면 요원이 튕겨 나간다.
 func _clear() -> bool:
 	return collision_layer & 1 == 1 or not stage.frame().grow(1.0).intersects(body())
 
-func _tug() -> void:
+func _tug(delta: float) -> void:
 	# 손을 들었다가 확 잡아챈다. 경고는 이 몸짓에서 시작한다.
 	var u: float = clampf(t / TUG_T, 0.0, 1.0)
 	var up: float = sin(minf(u / 0.45, 1.0) * PI * 0.5) - smoothstep(0.45, 0.72, u) * 1.55
-	global_position = _from.lerp(home(), u) + Vector2(20.0 * float(way) * u, -46.0 * up)
+	_haul(home(), delta, Vector2(20.0 * float(way) * u, -46.0 * up), 0.5)
 	if u >= 1.0:
 		_to(Act.HOLD)
 
@@ -310,13 +427,16 @@ func _tug() -> void:
 
 func _chase(delta: float) -> void:
 	var p: Player = stage.agent()
-	var x: float = _beside(clampf(p.global_position.x + p.velocity.x * 0.12, 96.0, 1184.0))
+	var x: float = _beside(clampf(p.global_position.x + p.velocity.x * 0.01, 96.0, 1184.0))
 	if stage.open_over(x):                    # 요원이 추나 발판 밑으로 숨으면 더 따라가지 못한다
-		_aim = Vector2(x, stage.hover_over(x))
-	_fly(_aim, 10.0, delta)
+		_aim = Vector2(x, maxf(stage.hover_over(x), HIGHEST))
+	_haul(_aim, delta)
 	_sink(0.0, 330.0, delta)
-	spot = Vector2(global_position.x, stage.land_under(global_position.x, global_position.y))
-	if t >= CHASE_T and _beside(spot.x) == spot.x and not (spot.y > FinalTrain.ROOF and stage.train.due(spot.x, WIDE * 0.5 + 10.0)):      # 다른 팔이 비키고 열차가 다 지나갈 때까지 위에서 따라다닌다
+	var to: float = clampf(_seat.x + _pace.x * COAST, 96.0, 1184.0)      # 지금 멈추라면 멎을 자리
+	spot = Vector2(to, stage.land_under(to, _aim.y))
+	_there = absf(_seat.x - _aim.x) < 28.0 and absf(_seat.y - _aim.y) < 14.0 and back <= 0.0
+	late = t >= CHASE_T and not _there
+	if t >= CHASE_T and _there and _beside(spot.x) == spot.x and not (spot.y > FinalTrain.ROOF and stage.train.due(spot.x, WIDE * 0.5 + 10.0)):      # 다른 팔이 비키고 열차가 다 지나갈 때까지 위에서 따라다닌다
 		_to(Act.LOCK)
 		SfxPlayer.play_at("light_clunk", spot, 0.0, 1.35, "boss_lock")
 
@@ -339,10 +459,11 @@ func _lock() -> void:
 	back = 0.0
 	var held: float = lock_t() - FALL_T
 	if t < held:
-		global_position = _from + Vector2(0.0, -24.0 * sin(clampf(t / held, 0.0, 1.0) * PI * 0.5))
+		var k: float = clampf(t / (COAST * 2.0), 0.0, 1.0)
+		_put(Vector2(lerpf(_from.x, spot.x, k * (2.0 - k)), _from.y - 24.0 * sin(clampf(t / held, 0.0, 1.0) * PI * 0.5)))
 		return
 	var u: float = clampf((t - held) / FALL_T, 0.0, 1.0)
-	global_position = Vector2(_from.x, lerpf(_from.y - 24.0, spot.y, u * u))
+	_put(Vector2(spot.x, lerpf(_from.y - 24.0, spot.y, u * u)))
 	if not _struck and stage.frame().intersects(body()):
 		_struck = stage.strike(Vector2(330.0 * signf(stage.feet().x - spot.x + 0.01), -210.0), 0.22, true)
 	if u >= 1.0:
@@ -355,31 +476,42 @@ func _lock() -> void:
 
 func _lift() -> void:
 	var u: float = clampf(t / LIFT_T, 0.0, 1.0)
-	global_position = _from + Vector2(0.0, -150.0 * u * u)
+	_put(_from + Vector2(0.0, -150.0 * u * u))
 	if u >= 1.0:
 		_open(false, false)
 		_to(Act.HOVER)
 
 # ─── 쓸기 ───
 
-func _wind() -> void:
-	var x: float = 52.0 if run > 0 else 1228.0
-	var u: float = clampf(t / WIND_T, 0.0, 1.0)
-	_glide(Vector2(x, FinalStage.FLOOR), 0.0, WIND_T * 0.62)
-	if u > 0.62:                              # 뒤로 한 번 젖힌다
-		global_position.x = x - 26.0 * float(run) * sin((u - 0.62) / 0.38 * PI * 0.5)
+# 쓸기를 시작하는 방의 끝
+func _end() -> Vector2:
+	return Vector2(52.0 if run > 0 else 1228.0, FinalStage.FLOOR)
+
+func _wind(delta: float) -> void:
+	var ready: float = WIND_T * 0.62
+	if not _there:
+		_sink(0.0, 330.0, delta)
+		_there = _haul(_end(), delta) and back <= 0.0
+		if not _there:
+			late = t >= ready
+			t = minf(t, ready)
+			return
+	var u: float = clampf(t / WIND_T, 0.0, 1.0)      # 끝에 닿은 다음에 뒤로 한 번 젖힌다
+	_put(_end() + Vector2(-26.0 * float(run) * sin(maxf(u - 0.62, 0.0) / 0.38 * PI * 0.5), 0.0))
 	if u >= 1.0 and not stage.track_blocked(self):      # 내려온 추나 바닥을 짚은 다른 팔이 비킬 때까지 젖힌 채로 기다린다
 		_to(Act.SWEEP)
 		SfxPlayer.play_at("arm_sweep", global_position, 0.0, 1.0, "boss_dash")
 
 func _run_over(delta: float) -> void:
 	_open(true, false)
-	global_position.x += RUN * float(run) * delta
+	_put(global_position + Vector2(RUN * float(run) * delta, 0.0))
+	goal = global_position
 	if not _struck and stage.frame().intersects(body().grow_individual(-8.0, -14.0, -8.0, 0.0)):      # 손끝을 스친 만큼은 봐준다
 		_struck = stage.strike(Vector2(420.0 * float(run), -300.0), 0.25, true)
 	if (run > 0 and global_position.x > 1250.0) or (run < 0 and global_position.x < 30.0):
 		_open(false, false)
 		_to(Act.HOVER)
+		_pace = Vector2(HAUL * 0.8 * float(run), 0.0)      # 달리던 힘으로 터널 어귀까지 미끄러졌다가 돌아온다
 
 # ─── 실 튕기기 ───
 
@@ -390,10 +522,15 @@ func string_k() -> Vector2:
 	var u: float = t - SETTLE_T
 	return Vector2(clampf(u / 0.15, 0.0, 1.0), 1.0 if u >= DIM_T and u < DIM_T + BURN_T else 0.0)
 
-func _string() -> void:
-	var x: float = (line.x + 56.0) if way < 0 else (line.y - 56.0)
+func _string(delta: float) -> void:
+	if not _there:
+		_sink(0.0, 430.0, delta)
+		_there = _haul(Vector2((line.x + 56.0) if way < 0 else (line.y - 56.0), line.z + TALL * 0.5), delta) and back <= 0.0
+	var pal: FinalHand = boss.hands[0 if way > 0 else 1]
+	if not _there or (pal.act == Act.SPAN and not pal._there):      # 줄은 두 집게가 모두 제자리에 닿은 다음에 걸린다
+		late = t >= SETTLE_T
+		t = minf(t, SETTLE_T - 0.001)
 	if t < SETTLE_T:
-		_glide(Vector2(x, line.z + TALL * 0.5), 0.0, SETTLE_T)
 		return
 	_open(true, false)
 	var u: float = t - SETTLE_T
@@ -416,6 +553,7 @@ func _string() -> void:
 # ─── 네모로 그린 모습 ───
 
 func _ready() -> void:
+	_set_down()
 	if CraneArm.able():
 		arm = CraneArm.of(self)
 		stage.host.add_child(arm)
@@ -441,19 +579,17 @@ func _draw() -> void:
 
 func _reach(delta: float) -> void:
 	if t < 0.22:                              # 끊긴 실이 손을 튕긴다
-		global_position = _from + Vector2(34.0 * float(way), -30.0) * sin(t / 0.22 * PI)
+		_haul(_from, delta, Vector2(34.0 * float(way), -30.0) * sin(t / 0.22 * PI))
 		return
 	_open(true, false)
-	var u: float = clampf((t - 0.22) / REACH_T, 0.0, 1.0)
-	var k: float = smoothstep(0.0, 1.0, u)
 	var to: Vector2 = work.grab()
 	if to.y > FinalTrain.ROOF:                # 바닥에서 쥐어야 하는 장치다. 열차가 오가는 동안 지붕 위에서 기다렸다가 내려간다
 		_sunk = move_toward(_sunk, 0.0 if stage.track_busy() else 1.0, delta / 0.16)
 		to.y = lerpf(FinalTrain.ROOF - 14.0, to.y, _sunk * _sunk)
 	else:
 		_sunk = 1.0
-	global_position = _from.lerp(to, k) + Vector2(0.0, -70.0 * sin(k * PI))
-	back = lerpf(_deep_from, 0.0, minf(k * 1.6, 1.0))
-	if u >= 1.0 and _sunk >= 1.0:
+	_there = _haul(to, delta)
+	_sink(0.0, 330.0, delta)
+	if _there and _sunk >= 1.0 and back <= 0.0:
 		_to(Act.GRIP)
 		SfxPlayer.play_at("plate_step_active", global_position, 0.0, 0.8)
