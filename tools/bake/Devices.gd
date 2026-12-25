@@ -1959,6 +1959,12 @@ func crumbs(x0: float, x1: float, y: float) -> void:
 # 움직이거나 상태가 바뀌는 것(문짝, 손잡이, 등, 해치, 엄폐물, 움직이는 발판)은 짓지 않는다. 늘 게임이 그린다.
 
 func place(map: Dictionary, room: String) -> Array[String]:
+	var from: Array[int] = [k._p.size(), k.masses.size(), k._k.size(), k._l.size()]
+	var out: Array[String] = _place(map, room)
+	k.set_meta("placed", [from, [k._p.size(), k.masses.size(), k._k.size(), k._l.size()]])      # 장치는 게임이 그리는 것과 자리가 맞아야 하므로 Sill 이 물리지 않는다
+	return out
+
+func _place(map: Dictionary, room: String) -> Array[String]:
 	var out: Array[String] = []
 	var ground: float = MapData.ground_y(map)
 	var door: Vector2 = exit_at(map)
