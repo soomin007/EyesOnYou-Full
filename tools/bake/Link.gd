@@ -220,10 +220,10 @@ func arm(at: Vector3) -> void:
 # 창을 가로지르는 띠가 STEP 마다 있어서, 빛이 겉에 그려진 줄이 아니라 속을 지나가는 것으로 보인다. 고무를 나선으로 감으면 멀리서 점선으로 보인다.
 # 유리심은 스스로 빛나는 것으로 찍는다. 빛이 없을 때는 게임이 검게 물들이고, 빛알이 지나가면 그 자리만 밝힌다(CutCable).
 func cable(y: float) -> void:
-	const STEP: float = 12.0
+	const STEP: float = 16.0
 	_cord(Vector3(-RUN, y, 0.0), RUN * 3.0, STEP)
 	for i in range(-2, 10):
-		k.ball_light(Vector3(STEP * 0.5 * float(i) + 3.0, y, CORD + 1.8), 0.5, Color.WHITE, 46.0)
+		k.ball_light(Vector3(STEP * 0.5 * float(i) + 4.0, y, CORD + 1.8), 0.5, Color.WHITE, 60.0)
 
 # 고무 케이블 한 토막. from 에서 +x 로 long 만큼 간다.
 func _cord(from: Vector3, long: float, step: float) -> void:
@@ -234,7 +234,7 @@ func _cord(from: Vector3, long: float, step: float) -> void:
 		k.bar(Kit.S.CYL, from + Vector3(0.0, 1.5 * float(s), CORD - 0.5), to + Vector3(0.0, 1.5 * float(s), CORD - 0.5), 0.5, 0.5, Kit.M.RUBBER, {"tint": SHEATH * 1.2})      # 창의 테
 	for i in int(long / step):
 		var x: float = from.x + step * (float(i) + 0.5)
-		k.bar(Kit.S.CYL, Vector3(x - 1.0, from.y, from.z), Vector3(x + 1.0, from.y, from.z), CORD + 0.55, CORD + 0.55, Kit.M.RUBBER, {"tint": SHEATH * 1.1, "r": 0.4})
+		k.bar(Kit.S.CYL, Vector3(x - 0.55, from.y, from.z), Vector3(x + 0.55, from.y, from.z), CORD + 0.55, CORD + 0.55, Kit.M.RUBBER, {"tint": SHEATH * 1.1, "r": 0.3})
 
 # 케이블을 두른 조임쇠. 원점은 케이블의 가운데이고 케이블은 x 쪽으로 지나간다. 위의 귀에 매다는 봉이나 브래킷이 물린다.
 func ring(at: Vector3) -> void:
