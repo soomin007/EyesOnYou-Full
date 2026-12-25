@@ -59,7 +59,7 @@ void fragment() {
 		for (int i = 0; i < fine; i++) {
 			vec2 xy = at + ((vec2(float(i), float(j)) + 0.5) / float(fine) - 0.5) * dot_size;
 			float z = cast(xy);
-			if (z < -100.0) continue;
+			if (z < -100.0 || shape(vec3(xy, z)).y > 98.5) continue;        // 재질 99 는 가림막이다. 뒤를 가리기만 하고 그려지지 않는다
 			hit += 1.0;
 			if (pass_id == 3) continue;
 			vec3 p = vec3(xy, z);

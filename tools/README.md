@@ -32,7 +32,7 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 | FxShots (`--scene fx`) | 이펙트를 하나씩 일으켜 시간 순서로 이어 붙인 띠. `--only`는 배경으로 쓸 루트, 무엇을 찍을지는 환경 변수 `FX_ACTS=shoot,guard_fire`로 고른다 |
 | ActorSheet (`tools/ActorSheet.tscn`) | 인물 그림을 크게 확대한 표. 새 인물을 그릴 때 자세와 뼈를 하나씩 본다 |
 | GaitSheet (`tools/gait_sheet.tscn`) | 걸음 한 바퀴를 여덟 칸으로, 출발과 멈춤과 돌아서기와 도약을 시간 순서로 늘어놓은 표(약 8초). 네 배와 실제 크기 두 장씩이다. `GAIT_LEGS=0` 은 다리를 가린다. 딛은 발이 밀린 거리도 잰다. 쏘는 자세는 `GAIT_JOB=aim_stand,aim_walk,aim_start,patrol_fire,sniper_aim` 으로 본다 |
-| MotionFilm (`tools/motion_film.tscn`) | 방에서 요원이 달리고 서고 돌고 뛰고 쏘는 것과 적이 순찰하다 싸우는 것을 매 프레임 찍는다(인물 하나에 10초에서 25초). 앞뒤 코드의 프레임이 짝이 맞아 나란히 놓고 견줄 수 있다. `FILM_JOB=aim` 은 쏘는 자세를 모아 찍고 `wall` 은 벽에 붙어 쏘는 장면을 찍는다. 쏜 순간마다 보이는 총구의 높이를 적는다 |
+| MotionFilm (`tools/motion_film.tscn`) | 방에서 요원이 달리고 서고 돌고 뛰고 쏘는 것과 적이 순찰하다 싸우는 것을 매 프레임 찍는다(인물 하나에 10초에서 25초). 앞뒤 코드의 프레임이 짝이 맞아 나란히 놓고 견줄 수 있다. `FILM_JOB=aim` 은 쏘는 자세를 모아 찍고 `wall` 은 벽에 붙어 쏘는 장면을 찍는다. 쏜 순간마다 보이는 총구의 높이를 적는다. `exit`, `exit_back`, `exit_drop`, `exit_near`, `exit_hop`, `exit_dash`, `exit_under` 는 출구로 걸어 들어가는 장면을 게임의 카메라로 찍고, 닿은 때부터 화면이 다 어두워질 때까지의 시간을 적는다. `FILM_ROOM` 에 방을 여럿 줄 수 있고 `tutorial` 도 된다 |
 | 부품 굽기 (`tools/bake/actors.py`, `tools/bake/room_light.py`) | 3D 로 만든 인물 부품을 굽고 인물마다 파일 하나(`assets/baked/actors/<인물>.room`)로 묶는다(인물 하나에 20초 남짓). 뒤의 것은 방 그림에서 인물이 받을 빛을 잰다(1분 남짓). `EOY_TEX=0` 을 주면 인물이 예전 그림으로 나온다. 순서는 `docs/design/gfx_guide.md` 의 "3D 로 구운 인물" 에 있다 |
 | 기계 굽기 (`tools/bake/machines.py`) | 열차, 드론, 보스 같은 기계의 부품을 인물과 같은 방식으로 굽는다(기계 하나에 10초에서 30초). `--lamp r,g,b` 는 켜진 등이 그 색으로 보이게 할 바탕색을 알려 준다. `docs/design/gfx_guide.md` 의 "3D 로 구운 기계" 에 다른 점이 있다 |
 | SimTrace (`tools/sim_trace.tscn`) | 봇이 전 맵을 15초씩 플레이하는 동안 요원, 적, 탄 상태를 6프레임마다 적는다(약 15초). 동작 보존 증명용 |

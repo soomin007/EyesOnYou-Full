@@ -304,6 +304,8 @@ func _look_home(sec: float) -> void:
 		return
 	_cam_away = false
 	var cam: Camera2D = host.camera
+	if not is_inside_tree() or not is_instance_valid(cam) or not is_instance_valid(host.player):
+		return                             # 등장 도중에 방을 떠났다
 	_cam_zoom = Vector2.ONE * _frame_want(cam)
 	var half: Vector2 = host.get_viewport().get_visible_rect().size * 0.5 / _cam_zoom
 	var want: Vector2 = (host.player as Node2D).global_position + _cam_seat
@@ -739,7 +741,7 @@ func _tick_boss(delta: float) -> void:
 # 보스의 높이는 데크에서 쏜 탄이 닿는 높이라 옮길 수 없다. 그래서 가려질 때만 둘 다 보일 만큼 카메라가 천천히 물러난다.
 # 여럿을 함께 담는 카메라의 흔한 해법이다(Itay Keren, "Scroll Back", GDC 2015).
 const FRAME_FAR: float = 0.76          # 높이 720 화면의 한계. 이보다 더 물러나면 인물이 작아져 읽기 어렵다
-const FRAME_HEAD: float = 104.0        # 보스의 가운데가 화면 위에서 이만큼 내려와 있어야 체력 바에 가리지 않는다
+const FRAME_HEAD: float = 128.0        # 보스의 가운데가 화면 위에서 이만큼 내려와 있어야 머리가 체력 바에 가리지 않는다
 var _frame_near: float = 0.0           # 방이 정한 평소 배율
 
 func _frame_boss(delta: float) -> void:
@@ -752,6 +754,8 @@ func _frame_boss(delta: float) -> void:
 	cam.zoom = Vector2(z, z)
 
 func _frame_want(cam: Camera2D) -> float:
+	if not is_instance_valid(boss):
+		return _frame_near
 	var h: float = host.get_viewport_rect().size.y
 	var by: float = (boss as Node2D).global_position.y
 	var py: float = host.player.global_position.y

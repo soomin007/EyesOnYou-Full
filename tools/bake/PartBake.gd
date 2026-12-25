@@ -28,9 +28,17 @@ func _ready() -> void:
 	print("[BAKE] DONE %.1f초" % (float(Time.get_ticks_msec() - t0) / 1000.0))
 	get_tree().quit()
 
+# 불러올 파일의 글을 그 자리에 펼쳐 놓는다. Godot 은 한 셰이더에서 같은 파일을 두 번 불러오면 두 번째를 비워 두는데,
+# 뒤에서 본 부품(agent_back_parts)은 요원의 부품 파일을 부품마다 한 번씩 불러온다.
+func _spread(path: String) -> String:
+	var out: String = ""
+	for row in FileAccess.get_file_as_string(path).replace("\r", "").split("\n"):
+		out += _spread(row.get_slice("\"", 1)) if row.begins_with("#include \"") else row + "\n"
+	return out
+
 func _bake(job: Dictionary, out: String) -> void:
 	var sh := Shader.new()
-	sh.code = "shader_type canvas_item;\nrender_mode unshaded, blend_disabled;\n#define %s\n#include \"res://tools/bake/sdf.gdshaderinc\"\n#include \"res://tools/bake/%s\"\n#include \"res://tools/bake/bake_main.gdshaderinc\"\n" % [job["part"], job["file"]]
+	sh.code = "shader_type canvas_item;\nrender_mode unshaded, blend_disabled;\n#define %s\n%s%s%s" % [job["part"], _spread("res://tools/bake/sdf.gdshaderinc"), _spread("res://tools/bake/" + str(job["file"])), _spread("res://tools/bake/bake_main.gdshaderinc")]
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
 	_rect.material = mat

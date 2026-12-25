@@ -9,7 +9,8 @@ render_mode blend_premul_alpha;
 //   VERTEX  = 관절을 원점으로 한 자리(게임 픽셀). 위 마디는 -굽힘/2, 아래 마디는 +굽힘/2 만큼 돌아가 있다
 //   UV      = 첫 장의 그림 자리
 //   CUSTOM0 = x 뼈 두 개와 장수(아래 vertex 참고), y 아래 마디를 따르는 정도, z 위 마디의 길이, w 앞뒤 깊이(보는 쪽이 양수)
-//   CUSTOM1 = x 첫 장의 굽힘, y 장마다 늘어나는 굽힘(100 을 더했으면 관절이 아니라 가슴이 돈 각도로 장을 고른다), z 한 장의 크기(점), w 종류: 100 몸, 110 테두리와 빛무리, 120 밑에 깔리는 그늘
+//   CUSTOM1 = x 첫 장의 굽힘, y 장마다 늘어나는 굽힘(100 을 더했으면 관절이 아니라 가슴이 돈 각도로 장을 고르고, 200 을 더했으면
+//             두 뼈가 벌어진 각도로 장만 고르고 그림은 첫 뼈에 그대로 붙인다), z 한 장의 크기(점), w 종류: 100 몸, 110 테두리와 빛무리, 120 밑에 깔리는 그늘
 //             몸의 종류는 101~109 까지 있고 1 이 늘 때마다 바탕색이 5%씩 어두워진다
 //             소수 첫째 자리(1~4)는 부품에서 스스로 빛나는 자리가 따를 빛 채널이다. 0 이면 늘 켜져 있다(기계만 쓴다)
 // 나머지 꼭짓점(정예 계급장, 황금 빛무리, 눈과 분사구의 번지는 빛)은 actor.gdshader 와 같은 뜻이다.
@@ -38,6 +39,9 @@ uniform vec4 solid = vec4(0.0);
 uniform float fade = 1.0;
 uniform float flash_gain = 1.0;
 uniform vec2 slot = vec2(-1000000.0, 1000000.0);   // 벽의 구멍으로 보이는 가로의 자리(월드). 그 밖은 벽에 가린다
+uniform vec4 fence[4];                              // 몸 앞에 있는 막대 넷의 두 끝(월드). 방의 그림에 구워진 난간이다(AgentAway)
+uniform vec4 fence_r = vec4(1.0);                   // 막대의 굵기
+uniform float fenced = 0.0;                         // 그 뒤에 들어선 정도(0~1)
 uniform float glitch = 0.0;
 uniform float weave = 0.0;
 uniform float tall = 56.0;
@@ -113,11 +117,12 @@ void vertex() {
 		float t = length(b.xy);
 		vec2 ra = a.xy / max(s, 0.0001);
 		vec2 rb = b.xy / max(t, 0.0001);
-		float spun = step(50.0, CUSTOM1.y);
-		float each = CUSTOM1.y - 100.0 * spun;
+		float pick = step(150.0, CUSTOM1.y);
+		float spun = step(50.0, CUSTOM1.y) - pick;
+		float each = CUSTOM1.y - 100.0 * spun - 200.0 * pick;
 		float bent = mix(atan(ra.x * rb.y - ra.y * rb.x, dot(ra, rb)), turn, spun);
 		float k = count > 1 ? clamp(floor((bent - CUSTOM1.x) / each + 0.5), 0.0, float(count - 1)) : 0.0;
-		float at = (CUSTOM1.x + each * k) * 0.5 * (1.0 - spun);
+		float at = (CUSTOM1.x + each * k) * 0.5 * (1.0 - spun) * (1.0 - pick);
 		vec2 h = vec2(cos(at), sin(at));
 		q = mix(spin(ra, h), spin(rb, vec2(h.x, -h.y)), CUSTOM0.y);
 		q /= max(length(q), 0.0001);
@@ -404,6 +409,17 @@ void fragment() {
 	if (weave > 0.0) {
 		float w = weave * 0.62;
 		o *= smoothstep(w - 0.10, w + 0.10, abs(fract(v_p.y / 3.2 - TIME * 0.35) - 0.5) * 2.0);
+	}
+	if (fenced > 0.0) {
+		// 난간이 지나는 자리만 몸을 그리지 않는다. 그 자리에 구워진 난간이 그대로 비쳐 몸이 그 뒤에 있는 것으로 보인다.
+		float open = 1.0;
+		for (int i = 0; i < 4; i++) {
+			vec2 bar = fence[i].zw - fence[i].xy;
+			vec2 at = v_w - fence[i].xy;
+			float far = length(at - bar * clamp(dot(at, bar) / max(dot(bar, bar), 0.01), 0.0, 1.0));
+			open = min(open, smoothstep(fence_r[i] - 0.5, fence_r[i] + 0.5, far));
+		}
+		o *= mix(1.0, open, fenced);
 	}
 	COLOR = o * step(slot.x, v_w.x) * step(v_w.x, slot.y);
 }

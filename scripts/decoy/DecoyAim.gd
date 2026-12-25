@@ -10,7 +10,7 @@ const REACH: float = 520.0           # 탄이 날아가는 거리(495)에 보스
 const LEAN: float = 1.15             # 아래로 숙일 수 있는 가장 큰 각(라디안). 더 숙이면 딛고 선 발판에 막힌다. 위로는 머리 위까지 든다
 
 var player: Player = null
-var boss: DecoyBoss = null
+var boss: BossSentinel = null
 var held: bool = false               # 지금 보스를 겨누고 있는가
 var angle: float = 0.0
 var _show: float = 0.0
@@ -62,7 +62,7 @@ func _draw() -> void:
 	var rig := player.visual as AgentRig
 	var part: float = Engine.get_physics_interpolation_fraction()
 	var from: Vector2 = (rig.muzzle_at() if rig != null else player.global_position + Vector2(0.0, -31.0)) - _step * (1.0 - part)
-	var to: Vector2 = boss.shown_at()
+	var to: Vector2 = boss.call("shown_at")
 	var way: Vector2 = to - from
 	var far: float = way.length()
 	if far > 90.0:

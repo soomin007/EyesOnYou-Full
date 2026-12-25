@@ -28,7 +28,7 @@ def _go(mode: str, a: argparse.Namespace, seed: int = 1, out: Path | None = None
         if getattr(a, "touch", False):
             env["SHOT_TOUCH"] = "1"
         if mode == "cards":
-            env["EOY_TRY"] = "boss"
+            env["EOY_TRY"] = "decoy"
         if out is None:
             return run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "--fixed-fps", "60", SCENE], env, a.timeout)
         window = [a.size if x == "1280x720" else x for x in WINDOW_ARGS]
