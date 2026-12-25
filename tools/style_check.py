@@ -2,6 +2,7 @@
 
     python tools/style_check.py shoot <폴더>            사진을 찍는다(물건마다 있는 사진과 없는 사진. tools/UiShots.gd 의 style_family)
     python tools/style_check.py read <폴더> [--sheet 묶음.jpg]   사진을 읽어 표로 내고 기준을 벗어난 것을 짚는다
+    두 명령에 --small 을 붙이면 보석과 폭탄과 총알처럼 작은 것을 찍어 묶음만 만든다
     python tools/style_check.py rooms <폴더>            map_shots.py run 으로 찍은 방 사진들의 값을 낸다(배경의 기준)
 
 두 장의 차이로 물건의 윤곽을 얻으므로, 값은 모두 게임 화면에 실제로 보이는 크기와 빛에서 잰 것이다. 스스로 빛나는 자리(등, 불꽃, 전기)와
@@ -103,9 +104,11 @@ def main() -> int:
     ap.add_argument("what", choices=["shoot", "read", "rooms"])
     ap.add_argument("folder", type=Path)
     ap.add_argument("--sheet", type=Path)
+    ap.add_argument("--small", action="store_true", help="보석, 폭탄, 총알, 방에 붙은 작은 장치를 찍거나 모은다(값은 재지 않는다)")
     a = ap.parse_args()
     if a.what == "shoot":
-        return subprocess.call([sys.executable, str(ROOT / "tools/map_shots.py"), "run", str(a.folder), "--scene", "ui", "--only", "style_family", "--shards", "1"])
+        return subprocess.call([sys.executable, str(ROOT / "tools/map_shots.py"), "run", str(a.folder), "--scene", "ui", "--only",
+                                "style_small" if a.small else "style_family", "--shards", "1"])
     if a.what == "rooms":
         rows = []
         for f in sorted(a.folder.glob("*.png")):
@@ -128,9 +131,11 @@ def main() -> int:
             cells.append((name, pic[y0:y0 + 160, x0:x0 + 200]))
         if r:
             rows.append((name, r))
-    table(rows)
-    odd = strays(rows)
-    print("\n".join("[style] 벗어남 " + o for o in odd) or "[style] 벗어난 것이 없다")
+    odd = []
+    if not a.small:
+        table(rows)
+        odd = strays(rows)
+        print("\n".join("[style] 벗어남 " + o for o in odd) or "[style] 벗어난 것이 없다")
     if a.sheet:
         cols = 5
         h, w = 320, 400

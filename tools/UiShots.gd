@@ -34,7 +34,7 @@ const JOBS: Array = [
 	"pause_settings", "pause_tree", "pause_map",
 ]
 # 그림체를 재는 사진(tools/style_check.py). 화면 사진이 아니라서 위의 목록에 넣지 않고, 이름을 콕 짚어 부를 때만 찍는다.
-const STYLE_JOB: String = "style_family"
+const STYLE_JOBS: Array[String] = ["style_family", "style_small"]
 
 var _out: String = "user://ui_shots"
 var _out_of_page: Array = []      # 화면 밖으로 나간 판. [나간 거리, 자리]
@@ -66,8 +66,9 @@ func _run() -> void:
 		si = int(shard[0])
 		sn = maxi(1, int(shard[1]))
 	var picked: Array = []
-	if only.has(STYLE_JOB):
-		picked.append(STYLE_JOB)
+	for id in STYLE_JOBS:
+		if only.has(id):
+			picked.append(id)
 	for id in JOBS:
 		if only.size() == 0 or only.has(str(id)):
 			picked.append(id)
@@ -676,6 +677,82 @@ func _style_family() -> void:
 				"conveyor":
 					look = Vector2((float(n.get("x1")) + float(n.get("x2"))) * 0.5, float(n.get("ground_y")))
 			await _style_pair(str(spec[3]), who, look)
+		await _clean(s)
+
+# 손바닥만 한 물건과 방에 붙은 작은 장치. 값은 재지 않고 묶음 사진으로만 본다. 하나하나는 점 몇 개라 수가 뜻이 없다.
+func _style_small() -> void:
+	var s := _stage("route_lab", 8)
+	await _frames(20)
+	_protect()
+	_hide_layers(s)
+	_remove_enemies()
+	_player().visible = false
+	await _frames(4)
+	var at := Vector2(1290.0, float(s.get("GROUND_Y")) - 40.0)
+	_player().global_position = at + Vector2(-900.0, 40.0)
+	for id in ["orb", "gate_orb", "hp_orb", "heal_shard", "bomb", "grenade", "enemy_grenade", "missile", "shot", "enemy_shot", "fire"]:
+		var n: Node2D = null
+		match str(id):
+			"orb":
+				n = s.get("rewards").call("_spawn_orb", at, true) as Node2D
+			"gate_orb":
+				n = s.get("rewards").call("_spawn_orb", at, true, -1.0, true) as Node2D
+			"hp_orb":
+				n = s.get("rewards").call("_spawn_hp_orb", at) as Node2D
+			"heal_shard":
+				n = HealShard.new()
+			"bomb":
+				n = Bomb.new()
+				n.set("velocity", Vector2(0.0, 220.0))
+			"grenade":
+				n = Grenade.new()
+				n.set("velocity", Vector2(320.0, -120.0))
+			"enemy_grenade":
+				n = EnemyGrenade.new()
+				n.set("from", at)
+				n.set("to", at + Vector2(300.0, 40.0))
+			"missile":
+				n = Area2D.new()
+				n.set_script(load("res://scripts/BossMissile.gd"))
+				n.set("velocity", Vector2(-220.0, 0.0))
+			"shot":
+				n = Bullet.new()
+			"enemy_shot":
+				n = EnemyBullet.new()
+				n.set("velocity", Vector2(-EnemyBullet.BASE_SPEED, 0.0))
+			"fire":
+				n = FirePatch.new()
+		if n.get_parent() == null:
+			n.position = at + (Vector2(0.0, 40.0) if str(id) == "fire" else Vector2.ZERO)
+			s.add_child(n)
+		await _frames(9 if str(id) != "fire" else 40)
+		if is_instance_valid(n):
+			n.process_mode = Node.PROCESS_MODE_DISABLED
+			await _style_pair(str(id), n, n.global_position)
+			n.queue_free()
+		await _frames(3)
+	await _clean(s)
+	for one in [["route_gauntlet", 0, "laser_tripwire", "tripwire"], ["route_condenser", 0, "condensate_drip", "drip"], ["route_cooling", 1, "steam_vent", "steam_vent"],
+			["route_substation", 1, "electric_arc", "electric_arc"], ["route_parking_lot", 0, "cycle_shutter", "shutter"], ["route_substation", 2, "lever", "lever"]]:
+		var spec: Array = one
+		s = _stage(str(spec[0]), 5, int(spec[1]))
+		await _frames(30)
+		_protect()
+		_hide_layers(s)
+		_remove_enemies()
+		_player().visible = false
+		await _frames(4)
+		var n: Node2D = get_tree().get_first_node_in_group(str(spec[2])) as Node2D
+		if n == null:
+			print("[SHOTS] 없음 ", spec)
+		else:
+			var look: Vector2 = n.global_position + Vector2(0.0, -40.0)
+			match str(spec[3]):
+				"drip":
+					look.y = float(n.get("src_y"))
+				"shutter":
+					look.y = float(n.get("ground_y")) - 230.0
+			await _style_pair(str(spec[3]), n, look)
 		await _clean(s)
 
 func _rig_of(e: Node) -> Node2D:
@@ -1628,6 +1705,8 @@ func _job(id: String) -> void:
 			await _clean(s)
 		"style_family":
 			await _style_family()
+		"style_small":
+			await _style_small()
 		"lineup_marks":
 			# 왼쪽부터 황금 개체 둘, 다른 적의 모습을 쓴 적 둘(방패병이 정찰병으로, 정찰병이 호출병으로), 막 맞은 적 셋이다.
 			var s := _stage("route_back_alley", 1)

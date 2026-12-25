@@ -213,7 +213,7 @@ static func _dust_skid(b: Builder) -> void:
 			5.5, -26.0, 4.0, b.r(9.0, 14.0), Color(1.0, 1.0, 1.0, 0.80), 0.60, F_GROUND | F_WORLD)
 
 static func _air_jump(b: Builder) -> void:
-	# 발밑의 공기를 밟고 민다. 납작한 고리 둘과 옆으로 밀려나는 옅은 바람, 아래로 처지는 가는 줄기.
+	# 발밑의 공기를 밟고 민다. 납작한 고리 둘과 옆으로 밀려나는 옅은 바람.
 	for i in 6:
 		var side: float = -1.0 if i % 2 == 0 else 1.0
 		b.add(K_STEAM, 0.008 * float(i / 2), b.r(0.22, 0.32), Vector2(side * b.r(3.0, 9.0), 1.0), Vector2(side * b.r(80.0, 210.0), b.r(0.0, 36.0)), 6.0, 0.0,
@@ -221,17 +221,12 @@ static func _air_jump(b: Builder) -> void:
 	b.add(K_RING, 0.0, 0.26, Vector2.ZERO, Vector2.ZERO, 0.0, 0.0, 9.0, 38.0, Color(1.0, 1.0, 1.0, 1.0), 0.30)
 	b.add(K_RING, 0.05, 0.24, Vector2(0.0, 5.0), Vector2(0.0, 40.0), 3.0, 0.0, 6.0, 25.0, Color(1.0, 1.0, 1.0, 0.65), 0.30, F_EVEN)
 	b.add(K_GLOW, 0.0, 0.14, Vector2.ZERO, Vector2.ZERO, 0.0, 0.0, 22.0, 34.0, Color(1.0, 1.0, 1.0, 0.45), 0.36)
-	for i in 4:
-		var x: float = lerpf(-13.0, 13.0, float(i) / 3.0)
-		b.add(K_STREAK, b.r(0.0, 0.03), b.r(0.14, 0.24), Vector2(x, 3.0), Vector2(x * 4.0, b.r(170.0, 300.0)), 6.0, 0.0,
-			b.r(8.0, 14.0), 0.9, Color(1.0, 1.0, 1.0, 0.50), 1.0, F_EVEN)
 
 static func _glide(b: Builder) -> void:
-	# 날개 끝 두 곳에서 위로 스치는 바람 줄기.
-	for i in 4:
-		var side: float = -1.0 if i % 2 == 0 else 1.0
-		b.add(K_STREAK, 0.04 * float(i / 2), b.r(0.24, 0.36), Vector2(side * b.r(15.0, 20.0), b.r(-10.0, 2.0)), Vector2(side * b.r(4.0, 14.0), -b.r(90.0, 150.0)), 1.6, 0.0,
-			b.r(12.0, 18.0), 1.3, Color(1.0, 1.0, 1.0, 0.70), 1.0, F_EVEN)
+	# +x 가 나아가는 쪽. 날개 끝 두 곳에서 공기가 가늘게 말려 뒤로 풀어진다.
+	for i in 2:
+		b.add(K_WIND, 0.03 * float(i), 0.40, Vector2(-30.0 - 8.0 * float(i), -13.0 + 19.0 * float(i)), Vector2(24.0, 0.0), 2.0, 0.0,
+			32.0, 6.5, Color(1.0, 1.0, 1.0, 0.46), 1.0, F_EVEN)
 
 static func _dash(b: Builder) -> void:
 	# +x 가 나아가는 쪽. 몸이 지나간 자리의 공기가 옅은 김이 되어 따라오다 풀어진다. 대시 한 번에 세 번 띄워 이어 붙인다.

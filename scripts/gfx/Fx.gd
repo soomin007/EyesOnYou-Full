@@ -318,10 +318,11 @@ static func air_jump(parent: Node, feet: Vector2, col: Color = AIR) -> void:
 	if l != null:
 		l.spawn(FxRecipes.R.AIR_JUMP, feet, 1.0, 0.0, col)
 
-static func glide_wisp(parent: Node, at: Vector2, col: Color = AIR) -> void:
+# 활강하는 날개 끝에서 풀리는 공기. going 은 나아가는 쪽이다.
+static func glide_wisp(parent: Node, at: Vector2, going: Vector2, col: Color = AIR) -> void:
 	var l: FxLayer = layer(parent)
 	if l != null:
-		l.spawn(FxRecipes.R.GLIDE, at, 1.0, 0.0, col)
+		l.spawn(FxRecipes.R.GLIDE, at, 1.0, going.angle(), col)
 
 # ── 환경 ─────────────────────────────────────────────────────
 
