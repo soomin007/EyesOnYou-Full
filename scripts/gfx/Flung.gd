@@ -41,8 +41,9 @@ func _init(train: TrainArt, at: float, x: float, speed: float, pace: float) -> v
 	_train = train
 	_nose = at + train.nose * way
 	_speed = speed
-	_gone = (train.nose - train.tail) / maxf(speed - pace, 1.0)
-	if (_nose - x) * way > BESIDE:
+	var past: float = maxf((_nose - x) * way, 0.0)      # 부딪힌 순간 앞얼굴이 몸을 지나친 거리. 남은 차체가 그만큼 짧다
+	_gone = maxf(train.nose - train.tail - past, 0.0) / maxf(speed - pace, 1.0)
+	if past > BESIDE:
 		_carry = 0.0
 	_born = Engine.get_physics_frames()
 
