@@ -60,7 +60,7 @@ func enter_boss(again: bool) -> void:
 	train.call_in(FIRST if not again else FIRST_AGAIN)
 
 func hint() -> String:
-	return "대피 칸에 숨으면 SENTINEL이 들여다보려고 선로로 내려옵니다. 열차가 올 때 숨으십시오."
+	return "열차가 올 때 대피소에 숨으십시오. SENTINEL이 안을 들여다보려고 선로로 내려옵니다."
 
 # ─── 보스가 묻는 것 ───
 
@@ -124,7 +124,7 @@ func on_gone() -> void:
 	quake(11.0, 0.7)
 	clear_room(0.9)
 	if await rest(1.0):
-		say("rail", "SENTINEL이 열차에 정통으로 받혔습니다. 고리가 하나 떨어졌습니다.", 3.4)
+		say("rail", "SENTINEL이 열차에 정통으로 받혔습니다. 몸 한쪽이 부서졌습니다.", 3.4)
 
 # ─── 매 프레임 ───
 

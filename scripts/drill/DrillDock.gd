@@ -40,7 +40,7 @@ func enter_boss(again: bool) -> void:
 	engage()
 
 func hint() -> String:
-	return "문을 지나서 돌아서십시오. SENTINEL이 문 밑으로 들어올 때 붉은 스위치를 쏘면 문이 떨어집니다."
+	return "철문을 지나간 다음 돌아서십시오. SENTINEL이 문 밑에 들어왔을 때 붉은 스위치를 쏘면 문이 떨어집니다."
 
 # ─── 보스가 묻는 것 ───
 
@@ -125,7 +125,7 @@ func on_crush() -> void:
 	hush_music(-14.0, 1.4)
 	freeze(0.11, 0.35, 0.35)
 	if await rest(0.45):
-		say("dock", "SENTINEL이 문에 깔렸습니다. 고리가 하나 더 떨어졌습니다.", 3.0)
+		say("dock", "SENTINEL이 문에 깔렸습니다. 지금은 움직이지 못합니다.", 2.6)
 
 # 출구는 보스가 달아난 다음에 열린다. 요원이 서서 쏘는 자리가 출구 앞이라, 먼저 열면 쏘다 말고 나가 버린다.
 func on_free() -> void:

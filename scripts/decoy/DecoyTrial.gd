@@ -1,7 +1,7 @@
 class_name DecoyTrial
 extends Trial
 
-# 불 꺼진 격납고의 보스 시험판을 여는 곳. 주소 끝에 ?try=boss 를 붙여 열었을 때만 Main 이 경로로 읽어 부른다(Main.TRIALS).
+# 불 꺼진 격납고의 보스 시험판을 여는 곳. 주소 끝에 ?try=decoy 를 붙여 열었을 때만 Main 이 경로로 읽어 부른다(Main.TRIALS).
 # 카드의 모양과 저장을 지키는 방법은 어두운 방 시험판(Trial)에서 물려받는다. 방의 진행은 scripts/decoy/DecoyStage.gd 가 맡는다.
 # 끝 화면(over, _show_over)은 Trial 의 것과 이름을 달리한다. 어두운 방의 끝 화면이 받는 값이 바뀌어도 이 시험판이 깨지지 않는다.
 

@@ -45,7 +45,7 @@ func _show_start() -> void:
 	if not OrientationGuard.is_touch_device():
 		how = UiHint.of(_keys())
 	_open("SENTINEL의 훈련장",
-		"요원이 지나온 곳을 그대로 본떠 지은 훈련장입니다. SENTINEL은 여기서 요원을 잡는 법을 배웠습니다.\n세 번 맞으면 쓰러지고, 그 방의 처음에서 다시 시작합니다.",
+		"요원이 지나온 곳을 그대로 본떠 지은 훈련장입니다. SENTINEL은 여기서 요원을 잡는 법을 배웠습니다.\n요원은 세 번 맞으면 쓰러지고, 그 방의 처음에서 다시 시작합니다.",
 		how, [["시작하기", _start]])
 
 func _keys() -> String:

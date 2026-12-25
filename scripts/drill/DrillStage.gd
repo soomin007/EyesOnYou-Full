@@ -428,4 +428,4 @@ func _speak(delta: float) -> void:
 		if _t <= float(q[3]):
 			say(str(q[0]), str(q[1]), float(q[2]))
 	if _hush <= 0.0 and not done and hint() != "" and _fight_t > 1.0 and (_fight_t > LATE or DrillRun.tries >= FALLS):
-		say("hint%d" % DrillRun.at, hint(), 5.0)
+		say("hint%d" % DrillRun.at, hint(), 6.0)

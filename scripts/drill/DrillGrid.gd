@@ -111,7 +111,7 @@ func _zap(q: DrillPoles) -> void:
 	boss.heard = Vector2.INF
 	shock(q, DrillRun.CELL, ZAP_T)
 	if await rest(0.45):
-		say("zap", "SENTINEL이 감전됐습니다. 고리가 하나 더 떨어졌습니다.", 2.8)
+		say("zap", "SENTINEL이 감전됐습니다. 저 두 기둥은 다 타서 더는 못 씁니다.", 3.2)
 
 func on_free() -> void:
 	for q in poles:

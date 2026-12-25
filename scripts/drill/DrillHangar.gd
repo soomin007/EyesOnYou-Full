@@ -36,7 +36,7 @@ func enter_boss(again: bool) -> void:
 	SfxPlayer.play_at("cover_break1", Vector2(DROP.x, sky()), 1.0, 0.7)
 	engage()
 	if await rest(1.0):
-		say("core", "SENTINEL이 고리를 모두 잃었습니다. 몸이 가벼워져서 더 빠릅니다.", 3.2)
+		say("core", "SENTINEL의 갑옷이 모두 떨어졌습니다. 몸이 가벼워져서 더 빠릅니다.", 3.2)
 
 func hint() -> String:
 	return "김이 새는 바닥이나 푸른 불꽃이 튀는 두 기둥 사이에 서 있다가 비키십시오. SENTINEL이 거기에 내려앉으면 붙들립니다."
@@ -89,7 +89,7 @@ func on_last() -> void:
 	quake(12.0, 0.45)
 	freeze(0.14)
 	hush_music(-10.0, 3.0)
-	say("last", "SENTINEL이 터지려 합니다. 붉은 원 밖으로 벗어나십시오.", 2.4, true)
+	say("last", "SENTINEL이 곧 터집니다. 붉은 원에서 벗어나십시오.", 2.8, true)
 
 func on_burst(at: Vector2, caught: bool) -> void:
 	var p := host.player as Player
