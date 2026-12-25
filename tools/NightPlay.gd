@@ -783,4 +783,5 @@ func _true(w: PackedStringArray) -> bool:
 		"level":                      # level I Y S: 요원(-1)이나 그 경비가 윗면이 Y 인 바닥에 서 있다
 			var who: CharacterBody2D = _p() if int(w[2]) < 0 else g
 			return who != null and who.is_on_floor() and absf(who.global_position.y - float(w[3])) < 3.0
+	print("[NIGHT] FAIL: 모르는 조건 ", w)      # 참으로만 두면 잘못 적은 검사가 언제나 통과한다
 	return true
