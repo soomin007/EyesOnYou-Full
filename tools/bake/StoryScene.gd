@@ -87,6 +87,7 @@ func _dglow(at_: Vector3, half: Vector3, col: Color, power: float) -> void:
 
 # seen 은 틈에서 새어 나와 둘레에 닿는 빛의 밝기(0 이면 꺼져 있다), led 는 상태등의 밝기, hot 은 달아오른 정도, soot 는 그을음의 몫이다
 func _drive(seen: float, led: float, hot: float = 0.0, soot: float = 0.0) -> void:
+	var gold: Color = GOLD.lerp(Color(0.030, 0.026, 0.022), 0.9 * clampf(soot - 0.4, 0.0, 1.0))      # 불에 그을리면 단자도 검어진다
 	k.put(Tracer.DRIVE, _to(Vector3(0.0, 0.0, -12.0)), Vector3(96.0, 58.0, 12.0) * big, Tracer.DRIVE_SKIN,
 		{"quat": turn.get_rotation_quaternion(), "a": Vector4(big, 0.0, 0.0, 0.0), "tint": Color(0.385, 0.392, 0.405), "wear": 0.62, "seed": 11, "b": Vector4(hot, soot, 0.0, 0.0)})
 	if big < 0.3:      # 결말에서는 손톱만 하게 보인다. 올을 낱낱이 걸지 않고 빛나는 줄 하나로 둔다
@@ -111,7 +112,7 @@ func _drive(seen: float, led: float, hot: float = 0.0, soot: float = 0.0) -> voi
 	var fx: float = -56.0
 	for i in 12:
 		var wide: float = 7.0 if i < 2 or i == 11 else 4.4
-		_db(Vector3(fx, 47.2 if i < 2 or i == 11 else 48.8 + 0.8 * float(i % 2), -5.2), Vector3(fx + wide, 57.0, -3.5), Kit.M.STEEL, {"tint": GOLD, "r": 0.4, "wear": 0.0, "b": Vector4(-0.8, 0.0, 0.0, 0.0), "seed": 60 + i})
+		_db(Vector3(fx, 47.2 if i < 2 or i == 11 else 48.8 + 0.8 * float(i % 2), -5.2), Vector3(fx + wide, 57.0, -3.5), Kit.M.STEEL, {"tint": gold, "r": 0.4, "wear": 0.0, "b": Vector4(-0.8, 0.0, 0.0, 0.0), "seed": 60 + i})
 		fx += wide + 2.2
 	# 작은 상태등. 멀리서도 켜진 것이 보여야 하므로 결말에서는 크게 둔다
 	if led > 0.0:
@@ -253,7 +254,8 @@ func _tag() -> void:
 
 # ── 2. 파기 ───────────────────────────────────────────────
 # 소각로의 아가리를 바로 앞에서 본다. 쇠벽(앞면이 z 150)에 뚫린 네모난 아가리 속은 내화 벽돌을 두른 굴이고, 드라이브는 쇠살 위에 서 있다.
-# 불꽃은 그림에 없다. 달아오른 벽돌과 숯이 빛을 낸다. phase 0 은 숯만 붉은 낮은 불이고, 1 은 다 달아오른 불, 2 는 그 사이의 쇠다.
+# 불꽃은 그림에 없다. 달아오른 벽돌과 숯이 빛을 내고, 불길은 게임이 드라이브의 앞과 뒤에 따로 얹는다(burn.py, flame_film.gdshader).
+# phase 0 은 숯만 붉은 낮은 불이고, 1 은 다 타오른 불, 2 는 그 사이의 드라이브다. 드라이브는 달아오르지 않고 검게 그을린다. 불길을 등지고 검은 모습으로 끝까지 보여야 한다.
 
 const EMBER := Color(1.0, 0.20, 0.035)
 const FIRE := Color(1.0, 0.29, 0.055)
@@ -274,7 +276,8 @@ func _mass(lo: Vector3, hi: Vector3, what: int, hot: float, o: Dictionary = {}) 
 func _furnace() -> void:
 	org = Vector3(640.0, 304.0, 0.0)
 	_as("inside", _kiln)
-	_as("drive", _drive.bind(0.62, 0.0, _heat(0.0, 0.60), 0.25))
+	_as("rack", _rack)
+	_as("drive", _drive.bind(0.62, 0.0, 0.0, 1.55 if phase == 1 else (0.92 if phase == 2 else 0.25)))
 	_as("thread", _lit.bind(1.0))
 	_as("front", _mouth)
 	# 숯이 밑에서 비추는 빛. 살대 사이로 올라와 드라이브의 아래 모서리와 단자에 걸린다
@@ -284,8 +287,11 @@ func _furnace() -> void:
 	# 불이 오른 뒤의 빛
 	k.rect_light(Vector3(640.0, 440.0, -140.0), Vector3(225.0, 0.0, 0.0), Vector3(0.0, 0.0, 230.0), Vector3(0.0, -1.0, 0.0), FIRE, 3.4, 70.0, 89.0, G.GLOW)
 	k.rect_light(Vector3(640.0, 340.0, PIT + 6.0), Vector3(220.0, 0.0, 0.0), Vector3(0.0, 80.0, 0.0), Vector3(0.0, 0.10, 1.0).normalized(), FIRE, 1.2, 70.0, 89.0, G.GLOW)
-	k.ball_light(Vector3(566.0, 412.0, 92.0), 30.0, FIRE, 8.0, G.GLOW)
-	k.ball_light(Vector3(730.0, 414.0, 88.0), 30.0, FIRE, 8.0, G.GLOW)
+	k.rect_light(Vector3(640.0, 392.0, 74.0), Vector3(235.0, 0.0, 0.0), Vector3(0.0, 26.0, 0.0), Vector3(0.0, 0.30, 1.0).normalized(), FIRE, 3.4, 70.0, 89.0, G.GLOW)      # 앞에서 핥는 불길. 아가리의 턱과 문을 비춘다
+	# 드라이브의 양옆과 위를 지나는 불길. 검은 앞면은 어둡게 두고 모서리만 긋는다
+	k.rect_light(Vector3(492.0, 316.0, -34.0), Vector3(0.0, 74.0, 0.0), Vector3(0.0, 0.0, 34.0), Vector3(1.0, 0.0, 0.0), Color(1.0, 0.36, 0.08), 5.2, 70.0, 89.0, G.GLOW)
+	k.rect_light(Vector3(788.0, 316.0, -34.0), Vector3(0.0, 74.0, 0.0), Vector3(0.0, 0.0, 34.0), Vector3(-1.0, 0.0, 0.0), Color(1.0, 0.36, 0.08), 5.2, 70.0, 89.0, G.GLOW)
+	k.rect_light(Vector3(640.0, 206.0, -60.0), Vector3(110.0, 0.0, 0.0), Vector3(0.0, 0.0, 40.0), Vector3(0.0, 1.0, 0.15).normalized(), Color(1.0, 0.36, 0.08), 3.0, 70.0, 89.0, G.GLOW)
 	# 틈의 빛이 앞에 놓인 살대에 어린다. 아가리로 든 방의 빛은 드라이브의 모서리만 긋는다
 	k.rect_light(Vector3(640.0, 332.0, 46.0), Vector3(62.0, 0.0, 0.0), Vector3(0.0, 0.0, 16.0), Vector3(0.0, 1.0, 0.12).normalized(), CYAN, 1.6, 22.0, 58.0, G.EYE)
 	_soft(Vector3(60.0, 20.0, 1300.0), Vector3(640.0, 296.0, 0.0), 150.0, 0.21, Color(0.60, 0.74, 1.0), G.RIM)
@@ -303,8 +309,10 @@ func _kiln() -> void:
 	_mass(Vector3(300.0, 492.0, PIT), Vector3(980.0, 560.0, MOUTH_Z), 4, hot, {"seed": 23})
 	# 숯 더미. 가운데가 높다
 	k.put(Tracer.DRIVE, Vector3(640.0, 456.0, -156.0), Vector3(274.0, 44.0, 272.0), Tracer.DRIVE_SKIN, {"a": Vector4(1.0, 5.0, 0.0, 0.0), "b": Vector4(_heat(0.80, 1.04), 0.0, 0.0, 5.0), "seed": 5})
-	# 쇠살. 앞뒤로 놓인 살을 가로보 셋이 받친다
-	var bar_: float = _heat(0.52, 0.92)
+
+# 쇠살. 앞뒤로 놓인 살을 가로보 셋이 받친다. 드라이브 앞쪽의 것은 불길 앞에 한 번 더 얹으므로 층이 따로다
+func _rack() -> void:
+	var bar_: float = _heat(0.52, 0.80)
 	for i in 15:
 		var x: float = 640.0 + (float(i) - 7.0) * 35.0
 		_mass(Vector3(x - 5.0, RAKE, PIT + 6.0), Vector3(x + 5.0, RAKE + 15.0, 126.0), 6, bar_, {"seed": i, "r": 1.6})
@@ -933,9 +941,10 @@ func _last_hall(open: bool) -> void:
 	var foot: Vector3 = _spot(486.0, 330.0)
 	big = 7.6 / 192.0
 	turn = Basis(Vector3.UP, deg_to_rad(12.0))
-	org = foot + Vector3(0.0, -33.4 - 57.0 * big, 1.6)
+	org = foot + Vector3(0.0, -33.4 - 63.0 * big, 1.6)
 	_as("near", _drive.bind(1.0 if open else 0.75, 1.0 if phase == 1 else 0.0))      # phase 가 1이면 상태등이 켜진 순간이다. 깜박이는 몫만 따로 굽는다
-	k.ball_light(org + turn * Vector3(0.0, -1.5, 15.0), 2.4, CYAN, 80.0, G.EYE)      # 틈의 빛이 받침과 앞의 바닥에 닿는다
+	# 틈의 빛이 받침과 앞의 바닥에 닿는다. 앞판보다 낮은 데서 아래로만 비추어야 쇠판이 화면처럼 통째로 빛나지 않는다
+	k.rect_light(org + turn * Vector3(0.0, 2.9, 7.0), turn.x * 2.6, turn.z * 1.6, turn * Vector3(0.0, 0.92, -0.38), CYAN, 2.6, 40.0, 86.0, G.EYE)
 	_as("near", func() -> void: k.block(Vector3(-1000.0, land - 214.0, DOOR_Z - 30.0), Vector3(2400.0, land - 190.0, 3200.0), Kit.M.PLAIN, {"tint": COLD * 0.3, "r": 0.0}))      # 천장. 화면에는 들지 않지만 지붕 위로 넘어오는 빛을 막는다
 	_fill(0.24 if open else 0.78, Color(0.62, 0.76, 1.0), Vector3(-0.30, -0.08 if open else -0.22, 1.0))
 	if open:
@@ -992,7 +1001,7 @@ func _hall_things(open: bool) -> void:
 		st.run([Vector3(-900.0, y, c), Vector3(float(e[2]), y, c), Vector3(float(e[2]), y, DOOR_Z - 4.0)], float(e[1]), {"bend": 7.0, "tint": Color(float(e[3]), float(e[3]) * 1.05, float(e[3]) * 1.2) * 2.4, "wear": 0.4})
 		for x in [430.0, 560.0]:
 			k.block(Vector3(float(x) - 1.0, y - float(e[1]) - 0.8, DOOR_Z), Vector3(float(x) + 1.0, y + float(e[1]) + 0.8, c + float(e[1]) + 0.8), Kit.M.PAINT, steel.merged({"tint": COLD * 0.55}, true))
-	# 받침. 처리 화면(_stand)의 것과 같은 물건이다. 드라이브의 아래가 턱에 물려 있다
+	# 받침. 처리 화면(_stand)의 것과 같은 물건이다. 드라이브의 아래가 턱에 물려 있다. 멀리서도 상태등이 보이도록 턱을 조금 낮추었다
 	var foot: Vector3 = _spot(486.0, 330.0)
 	var way := Basis(Vector3.UP, deg_to_rad(12.0))
 	var on := func(lo: Vector3, hi: Vector3, o: Dictionary) -> void:
@@ -1000,7 +1009,7 @@ func _hall_things(open: bool) -> void:
 	on.call(Vector3(-5.7, -32.3, -6.4), Vector3(5.7, 0.0, 3.0), {"tint": Color(0.092, 0.099, 0.112), "seed": 6})
 	on.call(Vector3(-5.9, -33.4, -6.6), Vector3(5.9, -32.4, 3.2), {"tint": Color(0.150, 0.159, 0.178), "seed": 5})
 	for z in [0.05, 1.75]:
-		on.call(Vector3(-4.5, -34.1, float(z)), Vector3(4.5, -33.4, float(z) + 0.75), {"tint": Color(0.074, 0.080, 0.092), "r": 0.06, "seed": 7})
+		on.call(Vector3(-4.5, -33.72, float(z)), Vector3(4.5, -33.4, float(z) + 0.75), {"tint": Color(0.074, 0.080, 0.092), "r": 0.06, "seed": 7})
 	for e in [[-3.6, -1.2], [1.2, 3.6]]:
 		for i in 4:
 			on.call(Vector3(float(e[0]), -30.4 + 0.42 * float(i), 2.9), Vector3(float(e[1]), -30.2 + 0.42 * float(i), 3.05), {"tint": Color(0.008, 0.009, 0.010), "r": 0.0, "seed": 8})

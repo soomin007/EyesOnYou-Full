@@ -25,6 +25,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import acts  # noqa: E402
 import bake  # noqa: E402
+import burn  # noqa: E402
 from acts import ALL, FULL, NIGHT, Fire, Pic, Raw, cut_out, flat, glare, over_light, shadow, soft_onto  # noqa: E402,F401
 from bake import ROOT  # noqa: E402
 from title import BOARD, DOOR0, DOOR1, EYE, EYE2, GLOW, IN0, IN1, LAMP, MOON, RIM, SKY, SWEEP, TREE, YARD, ramp  # noqa: E402,F401
@@ -39,6 +40,7 @@ NEAR = [340, 150, 600, 340]                                        # 틈의 빛�
 CASE = [448, 16, 384, 436]                                         # 운반함과 여닫는 뚜껑이 지나는 자리
 SHADE = [-24, -24, 872, 612]                                       # 뚜껑의 그늘이 지나는 작업대
 KILN = [340, 150, 600, 350]                                        # 소각로의 아가리로 보이는 굴
+RACK = [340, 340, 600, 100]                                        # 드라이브 앞쪽의 쇠살
 POUCH = [500, 300, 280, 344]                                       # 주머니의 앞자락
 REACH = [-24, 180, 880, 564]                                       # 장갑 낀 손과 소매
 TUCK = 84.0                                                        # 드라이브가 주머니 속으로 내려가는 길이(StoryScene.gd 와 같다)
@@ -62,10 +64,11 @@ PAGES: dict[str, tuple[int, tuple[float, float], list[dict]]] = {
         *({"name": f"s{i:02d}", "box": SHADE, "scale": 0.25, "spp": 96, "see": ["bench"], "lights": LAMP | SKY, "phase": i} for i in range(SHUT + 1)),
     ]),
     "disposal_destroy": (2, (640.0, 130.0), [
-        *({"name": f"inside{i}", "box": KILN, "scale": 1.5, "spp": 128, "see": ["inside"], "lights": LAMP | (GLOW if i else 0), "phase": i} for i in (0, 1)),
+        *({"name": f"inside{i}", "box": KILN, "scale": 1.5, "spp": 128, "see": ["inside", "rack"], "lights": LAMP | (GLOW if i else 0), "phase": i} for i in (0, 1)),
+        *({"name": f"rack{i}", "box": RACK, "scale": 1.5, "spp": 128, "see": ["rack"], "lights": LAMP | (GLOW if i else 0), "phase": i, "far": 1364.0} for i in (0, 1)),
         *({"name": f"drive{i}", "box": [530, 230, 220, 148], "scale": 1.5, "spp": 128, "see": ["drive"], "lights": LAMP | RIM | (GLOW if i else 0), "phase": i} for i in (0, 1, 2)),
         *({"name": f"front{i}", "box": ALL, "scale": 1.5, "see": ["front"], "lights": LAMP | SKY | (GLOW if i else 0), "phase": i} for i in (0, 1)),
-        {"name": "eye", "box": [420, 220, 440, 250], "scale": 0.75, "spp": 128, "see": ["drive", "thread", "inside"], "lights": EYE, "phase": 0},
+        {"name": "eye", "box": [420, 220, 440, 250], "scale": 0.75, "spp": 128, "see": ["drive", "thread", "inside", "rack"], "lights": EYE, "phase": 0},
     ]),
     "disposal_conceal": (3, (640.0, 250.0), [
         {"name": "chest", "box": ALL, "scale": 1.5, "see": ["chest"], "lights": LAMP | SKY, "phase": 0},
@@ -265,10 +268,14 @@ def curve(keys: list, p: float) -> list[float]:
     return list(was[1:])
 
 
-def still(pics: list[Pic], p: float) -> list[Pic]:
-    """누르고 있는 정도가 p 일 때 보이는 그림들"""
+def still(pics: list[Pic], p: float, t: float = 0.0) -> list[Pic]:
+    """누르고 있는 정도가 p 이고 화면이 뜬 지 t 초가 지났을 때 보이는 그림들"""
     out = []
     for q in pics:
+        if q.kind == "flame":
+            n = q.still(p, t)
+            out += [n] if n else []
+            continue
         if q.rgb is None:
             continue
         n = Pic.__new__(Pic)
@@ -319,43 +326,85 @@ def disposal_extract() -> list[Pic]:
     return pics
 
 
-FLAME = [350, 146, 580, 316]                                       # 불길이 오르는 자리. 아가리 밖은 앞벽이 가린다
+FLAME = (290, 150)                                                  # 불길 한 장의 크기(px)
+LOOP = 48                                                          # 불길의 장수. 초당 24장으로 돌고 끝과 처음이 이어진다
 
 
-def blaze() -> list[tuple[np.ndarray, np.ndarray]]:
-    """불길의 그림들(빛, 가리는 정도). 푸는 데 몇 초가 걸리므로 날것 옆에 담아 둔다"""
-    import burn
-    to = acts.raw_dir("disposal_destroy") / "blaze.npz"
-    n, size = 48, (FLAME[2] // 2, FLAME[3] // 2)
+def flames() -> np.ndarray:
+    """불길의 그림들(빛의 세기). 푸는 데 몇 초가 걸리므로 날것 옆에 담아 둔다"""
+    to = acts.raw_dir("disposal_destroy") / "flames.npy"
     if not to.exists() or to.stat().st_mtime < Path(burn.__file__).stat().st_mtime:
-        glow, veil = burn.blaze(*size, n, 1.0 / 24.0, [[0.0, 0.12], [0.22, 0.45], [0.60, 0.95], [1.05, 1.20], [2.0, 1.05]])
-        np.savez(to, glow=glow.astype(np.float16), veil=veil.astype(np.float16))
-    d = np.load(to)
-    return list(zip(d["glow"].astype(np.float32), d["veil"].astype(np.float32)))
+        np.save(to, burn.reel(*FLAME, LOOP, burn.SEED).astype(np.float16))
+    return np.load(to).astype(np.float32)
+
+
+class Blaze:
+    """돌고 도는 불길 한 겹. 판에는 빛의 세기만 있고 색과 높이는 게임의 셰이더(flame_film.gdshader)가 정한다. at 은 밑의 가운데다.
+    rise 는 [누르는 정도, 타오른 정도]의 목록, lag 는 몇 장 어긋나게 시작하는가, how 는 셰이더에 줄 값이다. src 를 적으면 그 이름의 판을 함께 쓴다"""
+    al = None
+    quality = 66
+
+    def __init__(self, name: str, at: tuple[float, float], size: tuple[float, float], rise: list, lag: int = 0, src: str = "", **how):
+        self.name, self.layer, self.kind, self.src = name, "near", "flame", src
+        self.at, self.size = [at[0] - size[0] * 0.5, at[1] - size[1]], list(size)
+        self.more = {"film": [8, LOOP // 8, LOOP], "fps": 24.0, "lag": lag, "rise": rise, "how": how, **({"src": src} if src else {})}
+        self.rgb = None
+        if not src:
+            w, h = FLAME
+            sheet = np.zeros((h * (LOOP // 8), w * 8), np.float32)
+            for i, f in enumerate(flames()):
+                sheet[i // 8 * h:i // 8 * h + h, i % 8 * w:i % 8 * w + w] = f / burn.TOP
+            self.rgb = np.repeat(sheet[..., None], 3, 2)
+
+    def still(self, p: float, t: float) -> Pic | None:
+        up = curve(self.more["rise"], p)[0]
+        if up <= 0.0:
+            return None
+        e = flames()[int(t * 24.0 + self.more["lag"]) % LOOP]
+        w, h = round(self.size[0]), round(self.size[1])
+        n = Pic.__new__(Pic)
+        n.__dict__.update(self.__dict__)
+        n.rgb, n.al = burn.paint(cv2.resize(e, (w, h), interpolation=cv2.INTER_LINEAR), up, **self.more["how"])
+        n.kind = "pic"
+        return n
 
 
 def disposal_destroy() -> list[Pic]:
     look = {**NIGHT, "exposure": 1.8, "halo": 0.16}
-    raw = {n: Raw("disposal_destroy", n) for n in ("inside0", "inside1", "drive0", "drive1", "drive2", "front0", "front1", "eye")}
+    raw = {n: Raw("disposal_destroy", n) for n in ("inside0", "inside1", "rack0", "rack1", "drive0", "drive1", "drive2", "front0", "front1", "eye")}
+    raw["drive1"].c = raw["drive1"].c * 0.62                       # 다 그을린 드라이브. 등진 불길보다 훨씬 어두워야 모습이 남는다
+    lit = {"on": [[0.0, 0.0], [0.15, 0.0], [0.90, 1.0]], "shiver": [0.13, 7.5]}      # 불길이 둘레를 비추는 정도. 불길을 따라 일렁인다
     pics = []
-    for n, on in (("inside0", None), ("inside1", [[0.0, 0.0], [0.15, 0.0], [0.90, 1.0]])):
+    for n, on in (("inside0", {}), ("inside1", lit)):
         r = raw[n]
         c = r.c * r.al
         # 뜨거운 공기 너머라 벽이 아른거린다. 숯 가까운 아래쪽이 가장 많이 흔들린다
-        pics.append(Pic(n, r, bake.tone(c + glare(c, r.scale, look), look), None, "near", quality=82, haze=[0.9, 40.0, 210.0, 46.0], **({"on": on} if on else {})))
-    for n, on in (("drive0", None), ("drive2", [[0.0, 0.0], [0.30, 0.0], [0.66, 1.0]]), ("drive1", [[0.0, 0.0], [0.62, 0.0], [0.94, 1.0]])):
+        pics.append(Pic(n, r, bake.tone(c + glare(c, r.scale, look), look), None, "near", quality=82, haze=[0.9, 40.0, 210.0, 46.0], **on))
+    # 드라이브 뒤에서 두 겹이 오르고 앞에서 한 겹이 낮게 핥는다. 불길을 등진 드라이브가 검은 모습으로 끝까지 보인다
+    pics.append(Blaze("blaze", (640.0, 408.0), (600.0, 272.0), [[0.0, 0.0], [0.10, 0.0], [0.92, 1.0]]))
+    pics.append(Blaze("mid", (632.0, 412.0), (560.0, 250.0), [[0.0, 0.0], [0.18, 0.0], [1.0, 1.0]], 21, "blaze", flip=1.0))
+    # 앞쪽의 쇠살은 뒤의 불길을 가리고, 맨 앞의 가로보는 앞의 불길도 가린다
+    _, y = raw["rack0"].grid()
+    for part, keep in (("rack", 1.0 - ramp(y, 393.0, 397.0)), ("beam", ramp(y, 393.0, 397.0))):
+        some = []
+        for i, on in ((0, {}), (1, lit)):
+            r = Raw("disposal_destroy", f"rack{i}")
+            r.al = r.al * keep[..., None]
+            some.append(cut_out(f"{part}{i}", r, look, shine=False, quality=78, **on))
+        if part == "rack":
+            pics += some
+        else:
+            beam = some
+    for n, on in (("drive0", None), ("drive2", [[0.0, 0.0], [0.24, 0.0], [0.60, 1.0]]), ("drive1", [[0.0, 0.0], [0.56, 0.0], [0.96, 1.0]])):
         pics.append(cut_out(n, raw[n], look, quality=86, **({"on": on} if on else {})))
     glow = eyes("disposal_destroy", raw["drive0"].c, raw["drive0"], look)
-    del glow.more["wave"]                                          # 여기서는 숨을 쉬지 못한다. 가늘게 떨다가 불길이 덮기 직전에 한 번 밝아지고 꺼진다
-    glow.more.update(shiver=[0.34, 9.0], on=[[0.0, 1.0], [0.45, 1.0], [0.60, 1.5], [0.84, 0.0]])
+    del glow.more["wave"]                                          # 여기서는 숨을 쉬지 못하고 가늘게 떤다. 불이 닿으면 떨림이 멎고 천천히 꺼진다
+    glow.more.update(shiver=[0.30, 5.0], on=[[0.0, 1.0], [0.30, 1.0], [0.70, 0.62], [1.0, 0.34], [1.55, 0.0]])
     pics.append(glow)
-    shots = []
-    for light, veil in blaze():
-        r = outside(*(float(v) for v in FLAME), 0.5)
-        shots.append(Pic("", r, bake.tone(light, look), veil[..., None], "near", quality=70))
-    pics.append(film("blaze", shots, 8, [[0.0, 0.0], [0.10, 0.0], [1.0, 26.0], [1.8, 47.0]], on=[[0.0, 0.0], [0.09, 0.0], [0.10, 1.0]], snap=True))
-    for n, on in (("front0", None), ("front1", [[0.0, 0.0], [0.15, 0.0], [0.90, 1.0]])):
-        pics.append(cut_out(n, raw[n], look, quality=80, **({"on": on} if on else {})))
+    pics.append(Blaze("lick", (640.0, 428.0), (600.0, 190.0), [[0.0, 0.0], [0.34, 0.0], [1.0, 0.92]], 11, "blaze", flip=1.0, spare_x=0.5, spare_w=0.17, spare=0.40))
+    pics += beam
+    for n, on in (("front0", {}), ("front1", lit)):
+        pics.append(cut_out(n, raw[n], look, quality=80, **on))
     return pics
 
 
@@ -509,7 +558,7 @@ def leave_hi() -> list[Pic]:
     near, ray, lamp = (Raw("end_leave_hi", n) for n in ("near", "ray", "lamp"))
     sky = outside(852.0, 140.0, 232.0, 344.0, 1.5)
     sky.c = morning(sky, 360.0, 880.0, 1056.0)
-    return [Pic("far", sky, bake.tone(sky.c, look), None, "far", quality=88), ahead("near", near, look, sky, ray, 0.55), eyes("end_leave_hi", near.c * near.al, near, look, 0.035, 1.0),
+    return [Pic("far", sky, bake.tone(sky.c, look), None, "far", quality=88), ahead("near", near, look, sky, ray, 0.55), eyes("end_leave_hi", near.c * near.al, near, look, 0.9, 1.1),
             Pic("lamp", lamp, over_light(lamp.c * lamp.al, near.onto(lamp, near.c * near.al), look), None, "near", "light", 85)]      # 배웅하는 카메라의 표시등
 
 
@@ -517,13 +566,13 @@ def leave_lo() -> list[Pic]:
     look = {**NIGHT, "exposure": 1.95, "halo": 0.14}
     near = Raw("end_leave_lo", "near")
     c = near.c * near.al
-    glow = eyes("end_leave_lo", c, near, look, 0.05, 1.2)
+    glow = eyes("end_leave_lo", c, near, look, 1.0, 1.3)
     glow.more["wave"] = [0.76, 0.24, 1.25, 0.0]
     # 자막이 말하는 드라이브의 표시등. 스스로 빛나는 틈도 함께 찍히므로 호박색인 몫만 고른다
     led = Raw("end_leave_lo", "led")
     a = led.c * led.al
-    a = a * np.clip((a[..., :1] - a[..., 2:]) / np.maximum(a[..., :1], 1e-4) * 1.6, 0.0, 1.0)
-    a = a + sum(cv2.GaussianBlur(np.minimum(a, 6.0), (0, 0), s * led.scale) * w for s, w in ((1.3, 2.6), (4.5, 4.6), (13.0, 7.0)))
+    a = 0.6 * a * np.clip((a[..., :1] - a[..., 2:]) / np.maximum(a[..., :1], 1e-4) * 1.6, 0.0, 1.0)
+    a = a + sum(cv2.GaussianBlur(np.minimum(a, 6.0), (0, 0), s * led.scale) * w for s, w in ((1.3, 0.9), (4.5, 1.3), (13.0, 1.8)))
     x, y = led.grid()
     edge = ramp(x - led.x, 0.0, 30.0) * ramp(led.x + led.w / led.scale - x, 0.0, 30.0) * ramp(y - led.y, 0.0, 30.0) * ramp(led.y + led.h / led.scale - y, 0.0, 30.0)
     blink = Pic("led", led, over_light(a, near.onto(led, c), look) * edge[..., None], None, "near", "light", 94, wave=[0.5, 0.5, 3.6, 0.0])

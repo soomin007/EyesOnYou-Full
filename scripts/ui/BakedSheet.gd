@@ -18,11 +18,14 @@ extends Node
 #   shiver 가늘게 떤다(깊이, 빠르기). 소각로 속에 놓인 드라이브의 빛이다
 #   haze   뜨거운 공기 너머처럼 아른거린다(폭 px, 흔들리지 않는 높이, 다 흔들리는 높이, 오르는 빠르기)
 # 갈래가 fire 인 것은 그림이 없고 불꽃(fire.gdshader)을 그 자리에 태운다. 셰이더에 줄 값이 burn 에 적혀 있다.
+# 갈래가 flame 인 것은 흐름을 풀어 만든 불길의 판을 스스로 돌린다(flame_film.gdshader). fps 는 초당 장수, lag 는 몇 장 어긋나게 시작하는가,
+# how 는 셰이더에 줄 값이다. src 가 적혀 있으면 그 이름의 판을 함께 쓴다.
 #
 # 누르고 있는 동안 나아가는 그림(드라이브를 처리하는 화면)도 있다. to(p) 가 0 이면 아직, 1 이면 다 누른 것이다. 목록 사이는 곧은 선으로
 # 잇는다. 굽는 도구의 표(story.py 의 still)도 같은 셈으로 그림을 겹치므로 한쪽을 고치면 다른 쪽도 고친다.
 #   on     [[p, 세기], ...]          그림은 짙기가, 빛은 밝기가 따른다
 #   go     [[p, 옮긴 x, y], ...]      자리를 옮긴다
+#   rise   [[p, 타오른 정도], ...]    갈래가 flame 인 불길의 높이. 0 이면 불이 없다
 #   reel   [[p, 몇째 장], ...]        갈래가 film 인 그림의 장을 넘긴다. film 은 [열, 행, 장수]이다. 이웃한 두 장을 섞고, snap 이 적혀 있으면 한 장씩 넘긴다
 # 굽는 도구는 tools/bake/acts.py 와 tools/bake/story.py 다.
 
@@ -36,6 +39,7 @@ const PIC: Shader = preload("res://assets/shaders/title_pic.gdshader")
 const LIGHT: Shader = preload("res://assets/shaders/title_light.gdshader")
 const FILM: Shader = preload("res://assets/shaders/film_pic.gdshader")
 const FIRE: String = "res://assets/shaders/fire.gdshader"
+const FLAME: String = "res://assets/shaders/flame_film.gdshader"
 
 var id: String = ""
 var far: Node2D = null
@@ -46,6 +50,7 @@ var _wait: float = 0.0
 var _t: float = 0.0
 var _moves: Array = []             # [Sprite2D, 움직임의 갈래, 값]
 var _fires: Array[ShaderMaterial] = []
+var _flames: Array = []            # [Sprite2D, 자리표의 한 줄] 스스로 도는 불길
 var _steps: Array = []             # [Sprite2D, 자리표의 한 줄] 누르고 있는 동안 나아가는 것
 var _p: float = 0.0                # 누르고 있는 정도
 var _on: Dictionary = {}           # Sprite2D → 그 정도에 따른 세기
@@ -114,6 +119,13 @@ func _process(delta: float) -> void:
 	_t += delta
 	for m in _fires:
 		m.set_shader_parameter("t", _t)
+	for e in _flames:
+		var fl: Sprite2D = e[0]
+		if fl.visible:
+			var how: Dictionary = e[1]
+			var many: float = float(how["film"][2])
+			var f: float = fposmod(_t * float(how["fps"]) + float(how["lag"]), many)
+			(fl.material as ShaderMaterial).set_shader_parameter("pick", Vector3(floorf(f), fposmod(floorf(f) + 1.0, many), f - floorf(f)))
 	for e in _moves:
 		var n: Sprite2D = e[0]
 		var v: Array = e[2]
@@ -146,6 +158,10 @@ func to(p: float) -> void:
 			_on[n] = float(_at(how["on"], p)[0])
 			n.visible = float(_on[n]) > 0.0
 			_tint(n)
+		if how.has("rise"):
+			var up: float = float(_at(how["rise"], p)[0])
+			n.visible = up > 0.0
+			(n.material as ShaderMaterial).set_shader_parameter("rise", up)
 		if how.has("reel") and n.visible:
 			var f: float = minf(float(_at(how["reel"], p)[0]), float(how["film"][2]) - 1.0)
 			if bool(how.get("snap", false)):
@@ -181,7 +197,7 @@ func _lay(plan: Dictionary, tex: Dictionary) -> void:
 		if str(e["kind"]) == "fire":
 			_burn(e)
 			continue
-		var t: Texture2D = tex.get(what)
+		var t: Texture2D = tex.get(str(e.get("src", what)))
 		if t == null:
 			continue
 		var n := Sprite2D.new()
@@ -196,8 +212,14 @@ func _lay(plan: Dictionary, tex: Dictionary) -> void:
 			n.position = Vector2(float(e["spin"][0]), float(e["spin"][1]))
 		var m := ShaderMaterial.new()
 		var film: bool = str(e["kind"]) == "film" or e.has("haze")
-		m.shader = FILM if film else (PIC if str(e["kind"]) == "pic" else LIGHT)
+		var flame: bool = str(e["kind"]) == "flame"
+		m.shader = load(FLAME) if flame else (FILM if film else (PIC if str(e["kind"]) == "pic" else LIGHT))
 		m.set_shader_parameter("size", size)
+		if flame:
+			var give: Dictionary = e["how"]
+			for k in give:
+				m.set_shader_parameter(str(k), float(give[k]))
+			_flames.append([n, e])
 		if e.has("film"):
 			m.set_shader_parameter("cells", Vector2(float(e["film"][0]), float(e["film"][1])))
 		if e.has("haze"):
@@ -206,11 +228,11 @@ func _lay(plan: Dictionary, tex: Dictionary) -> void:
 		for how in ["spin", "wave", "blink", "shiver"]:
 			if e.has(how):
 				_moves.append([n, how, e[how]])
-		if e.has("on") or e.has("go") or e.has("reel"):
+		if e.has("on") or e.has("go") or e.has("reel") or e.has("rise"):
 			_steps.append([n, e])
 		(far if str(e["layer"]) == "far" else near).add_child(n)
 	to(_p)
-	set_process(not (_moves.is_empty() and _fires.is_empty()))
+	set_process(not (_moves.is_empty() and _fires.is_empty() and _flames.is_empty()))
 
 func _burn(e: Dictionary) -> void:
 	var size := Vector2(float(e["size"][0]), float(e["size"][1]))
