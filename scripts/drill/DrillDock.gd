@@ -10,6 +10,7 @@ const CLEAR: float = DrillBoss.HULL + DrillGate.HALF     # 보스의 가운데�
 const FRONT: float = 150.0               # 문틈으로 들어가기 전에 몸을 낮추는 자리
 const SQUEEZE: float = 190.0             # 문틈을 지나는 빠르기
 const WAKE: float = 430.0                # 보스가 이만큼 가까워지면 스위치가 살아난다
+const WAKE_AGAIN: float = CLEAR + 10.0   # 문을 한 번 헛되이 떨어뜨린 다음에는 보스가 문 밑에 들어설 때 살아난다. 쉬지 않고 쏘는 사람도 두 번째에는 맞힌다
 const PIN_T: float = 2.6
 const RAM_T: float = 0.80                # 닫힌 문을 한 번 들이받는 데 걸리는 시간
 
@@ -52,8 +53,8 @@ func _side(p: Player) -> float:
 func via(p: Player) -> Vector3:
 	var b: Vector2 = boss.global_position
 	var low: float = host.GROUND_Y - DrillRig.FULL.y * 0.5 - 8.0
-	if _cross != 0.0:
-		if gate.up() and (b.x - GATE) * _cross < CLEAR:
+	if _cross != 0.0:                      # 문이 떨어지기 시작해도 하던 대로 밀고 들어온다. 여기서 물러서면 다 걸려든 몸이 문이 닿기 전에 빠져나간다
+		if (gate.up() or gate.state == DrillGate.S.FALL) and (b.x - GATE) * _cross < CLEAR:
 			return Vector3(GATE + _cross * (CLEAR + 120.0), low, SQUEEZE)
 		_cross = 0.0
 	var from: float = signf(b.x - GATE)
@@ -141,7 +142,7 @@ func on_free() -> void:
 func run(delta: float) -> void:
 	var gap: float = boss.global_position.x - GATE
 	var chasing: bool = boss.act in [DrillBoss.Act.COME, DrillBoss.Act.TRACK, DrillBoss.Act.LOCK, DrillBoss.Act.STUCK]
-	var coming: bool = absf(gap) < WAKE and _side(host.player as Player) != signf(gap)
+	var coming: bool = absf(gap) < (WAKE if shuts == 0 else WAKE_AGAIN) and _side(host.player as Player) != signf(gap)
 	gate.wake(chasing and not done and gate.up() and (coming or absf(gap) < CLEAR))
 	if gate.state == DrillGate.S.PIN:             # 깔린 동안 문과 몸 사이에서 불똥이 튄다
 		_spark -= delta

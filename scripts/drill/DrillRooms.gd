@@ -6,15 +6,15 @@ extends RefCounted
 # route, seg   본편의 방
 # play         방의 진행을 맡는 스크립트
 # span         싸움터의 왼쪽 끝과 오른쪽 끝. 카메라와 요원이 이 밖으로 나가지 않는다
-# start        요원이 서는 자리
+# start        요원이 서는 자리. 보스가 요원과 그 방의 장치 사이를 막아서지 않게 잡는다. 막아서면 장치 쪽으로 달아날 길이 없어 맞으면서 배운다
 # plates       이 방의 장치가 떼어 내는 갑옷의 수
 # stage        그 방이 본편에서 나오는 스테이지
 # drop         이 방에서 스스로 돌던 장치 가운데 시험판이 따로 다루는 것. 방을 세울 때 뺀다
 const ROOMS: Array = [
 	{"route": "route_subway", "seg": 1, "stage": 1, "play": "res://scripts/drill/DrillSubway.gd",
-		"span": Vector2(3246.0, 4600.0), "start": Vector2(3420.0, 380.0), "plates": 1, "drop": ["train_hazard"]},
+		"span": Vector2(3246.0, 4600.0), "start": Vector2(3940.0, 380.0), "plates": 1, "drop": ["train_hazard"]},
 	{"route": "route_warehouse", "seg": 2, "stage": 3, "play": "res://scripts/drill/DrillDock.gd",
-		"span": Vector2(1700.0, 3190.0), "start": Vector2(1960.0, 560.0), "plates": 1, "drop": ["mid_gate"]},
+		"span": Vector2(1700.0, 3190.0), "start": Vector2(2130.0, 560.0), "plates": 1, "drop": ["mid_gate"]},
 	{"route": "route_substation", "seg": 2, "stage": 4, "play": "res://scripts/drill/DrillGrid.gd",
 		"span": Vector2(1060.0, 2416.0), "start": Vector2(1660.0, 560.0), "plates": 2, "drop": ["mid_gate", "lights", "night"]},
 	{"route": "route_lab", "seg": 0, "stage": 8, "play": "res://scripts/drill/DrillHangar.gd",
