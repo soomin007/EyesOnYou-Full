@@ -13,7 +13,6 @@ render_mode unshaded, blend_premul_alpha;
 
 uniform sampler2D sheet : filter_linear_mipmap, repeat_disable;
 uniform vec4 pull = vec4(0.0);                           // 몸이 움직인 뒤 늦게 끌려오는 거리. xy 는 가운데, zw 는 끝
-uniform vec3 turn = vec3(0.0);                           // 머리가 갸웃한 각과, 고개를 돌려 뿌리가 옮겨 간 거리
 uniform float ground = 100000.0;                         // 바닥의 높이(월드 y). 넓은 천은 거기서 바닥의 자락으로 바뀌고, 가는 것은 옆으로 눕는다
 uniform float roof = 0.0;                                // 천장의 높이(월드 y)
 uniform vec4 lit = vec4(0.6, 0.0, 0.0, 1.0);             // 방의 빛, 타는 눈이 던지는 빛, 그림일 뿐인 정도, 남아 있는 정도
@@ -30,10 +29,13 @@ void vertex() {
 	float kind = floor(COLOR.g * 4.0 + 0.5);
 	float len = CUSTOM1.x, own = fract(CUSTOM1.w), tile = floor(CUSTOM1.w), k = UV.y;
 	vec2 here = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xy;
-	float tilt = turn.x + (show.y > 0.5 ? INSTANCE_CUSTOM.y : 0.0);
+	float tilt = pose.z + (show.y > 0.5 ? INSTANCE_CUSTOM.y : 0.0);
 	float c = cos(tilt), s = sin(tilt);
-	vec2 p = vec2(c * VERTEX.x - s * VERTEX.y, s * VERTEX.x + c * VERTEX.y) + turn.yz * (kind > 2.5 ? 0.35 : 1.0);
 	bool hangs = kind < 0.5 || (kind > 2.5 && kind < 3.5);
+	// 고개를 돌리면 뿌리도 머리에 붙어 옮겨 간다. 타래는 정수리를 빙 둘러 걸려 있고, 늘어진 천은 목의 축을 따른다
+	vec3 root = vec3(VERTEX, hangs ? 0.0 : sqrt(max(784.0 - VERTEX.x * VERTEX.x, 0.0)));
+	vec2 p = VERTEX + (kind < 3.5 ? through(carried(root, swing(root.y))) - through(root) : vec2(0.0));
+	p = vec2(c * p.x - s * p.y, s * p.x + c * p.y);
 	vec2 across = vec2(UV.x * CUSTOM1.y, 0.0);
 	float broad = step(60.0, abs(CUSTOM1.y));             // 넓은 천
 	float t = show.z;
@@ -42,6 +44,10 @@ void vertex() {
 	v_px = vec2(across.x, (k - 1.0) * len);
 	if (hangs) {
 		float free = pow(k, 1.3) * len / 200.0;
+		// 고개를 돌리면 목에 걸린 넓은 천의 주름도 앞에서는 같은 쪽으로, 뒤에서는 반대쪽으로 밀렸다가 아래로 가며 풀린다
+		float u = across.x / max(abs(CUSTOM1.y), 1.0);
+		if (kind > 2.5) across.x *= mix(1.0, mix(0.82, 1.0, smoothstep(0.0, 0.32, k)), broad);      // 두건 밑에서 나와 벌어진다. 고개를 돌려도 윗단의 모서리가 옆으로 비어져 나오지 않는다
+		across.x += abs(CUSTOM1.y) * pose.x * (kind > 2.5 ? 0.62 : -0.40) * (1.0 - u * u) * exp(-k * len / 105.0) * broad;
 		v_st.y = 1.0 - (1.0 - k) * len / min(len, tile * 1.15);       // 그림보다 긴 천은 끝단만 제 비율로 두고 위쪽은 되풀이한다
 		p += vec2(CUSTOM1.z * len * k, k * len);
 		float ripple = across.x * 0.021 * broad;

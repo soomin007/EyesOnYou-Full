@@ -107,8 +107,11 @@ def cmd_shoot(a: argparse.Namespace) -> int:
     return shoot(raw_dir(a.act), "res://tools/bake/ActsScene.gd", shots, a)
 
 
-def shoot(d: Path, scene: str, every: list[dict], a: argparse.Namespace) -> int:
-    """scene 을 지어 every 의 그림을 d 에 굽는다. a.only 가 있으면 그 이름만 굽는다"""
+SKIN_ARGS = title.ARGS[:-1] + ["res://tools/bake/skin_bake.tscn"]      # 겉면을 펼쳐 굽는 하니스(SkinBake.gd)
+
+
+def shoot(d: Path, scene: str, every: list[dict], a: argparse.Namespace, args: list[str] | None = None) -> int:
+    """scene 을 지어 every 의 그림을 d 에 굽는다. a.only 가 있으면 그 이름만 굽는다. args 는 하니스를 바꿀 때 준다"""
     only = [s for s in (a.only or "").split(",") if s]
     unknown = set(only) - {s["name"] for s in every}
     if unknown:
@@ -120,7 +123,7 @@ def shoot(d: Path, scene: str, every: list[dict], a: argparse.Namespace) -> int:
     (d / "job.json").write_text(json.dumps(job), encoding="utf-8")
     t0 = time.time()
     with tempfile.TemporaryDirectory(prefix="acts_", ignore_cleanup_errors=True) as td:
-        rc, log = run_hidden(title.ARGS, isolated_env(Path(td), {"BAKE_JOB": (d / "job.json").as_posix()}), a.timeout)
+        rc, log = run_hidden(args or title.ARGS, isolated_env(Path(td), {"BAKE_JOB": (d / "job.json").as_posix()}), a.timeout)
     if rc != 0 or "[BAKE] DONE" not in log or "SCRIPT ERROR" in log or "[BAKE] FAIL" in log:
         bad = [ln for ln in log.splitlines() if any(k in ln for k in ("SCRIPT ERROR", "Parse Error", "ERROR: ", "at: ", "error:", "[BAKE]"))]
         print("\n".join(list(dict.fromkeys(bad))[:40]) or log[-3000:])

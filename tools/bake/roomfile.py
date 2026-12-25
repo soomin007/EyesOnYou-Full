@@ -30,6 +30,15 @@ def bundle(name: str, plan: dict, pages: dict[str, bytes], kind: str = "rooms", 
         import calm                          # 배경을 가라앉히는 데 쓰는 작은 그림. calm 도 이 파일을 쓰므로 여기서 부른다
 
         calm.add(plan, pages)
+    body = wrap(plan, pages, mips)
+    (BAKED / kind).mkdir(parents=True, exist_ok=True)
+    (BAKED / kind / f"{name}.room").write_bytes(body)
+    write_table()
+    return len(body)
+
+
+def wrap(plan: dict, pages: dict[str, bytes], mips: bool = False) -> bytes:
+    """묶은 파일의 내용. pck 에 드는 것(assets/title/)은 이름표에 적지 않으므로 이것만 쓴다"""
     files, blobs, at = {}, [], 0
     for page in sorted(pages):
         files[page] = [at, len(pages[page])]
@@ -40,11 +49,7 @@ def bundle(name: str, plan: dict, pages: dict[str, bytes], kind: str = "rooms", 
         top["mips"] = True
     head = json.dumps(top, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     head += b" " * (-len(head) % 4)
-    (BAKED / kind).mkdir(parents=True, exist_ok=True)
-    body = b"EOYR" + struct.pack("<I", len(head)) + head + b"".join(blobs)
-    (BAKED / kind / f"{name}.room").write_bytes(body)
-    write_table()
-    return len(body)
+    return b"EOYR" + struct.pack("<I", len(head)) + head + b"".join(blobs)
 
 
 def read(name: str) -> tuple[dict, dict[str, bytes]]:

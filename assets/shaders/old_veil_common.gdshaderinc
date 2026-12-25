@@ -3,7 +3,34 @@
 
 const vec3 BONE = vec3(0.96, 0.925, 0.885);
 const vec3 TONE = vec3(0.62, 0.30, 1.0);                 // 보라는 빛에만 쓴다
-const float FORE = 52.0;                                 // 얼굴의 단이 머리의 축에서 앞으로 나온 거리(px)
+
+const vec3 CAM = vec3(0.0, 45.0, 390.0);                 // 구울 때의 눈. 얼굴보다 조금 아래에서 올려다본다
+
+uniform vec4 pose = vec4(0.0);                           // 고개를 옆으로, 위로 돌린 각, 갸웃한 각, 부푼 정도
+uniform vec4 axis = vec4(0.0, 0.0, 48.0, 0.85);          // 얼굴의 한가운데와, 고개를 돌려도 그 자리를 지키는 정도
+
+// 옆으로 먼저 돌리고 그다음 끄덕인다
+vec3 turned(vec3 p, vec2 a) {
+	float c = cos(a.x), s = sin(a.x);
+	p = vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
+	c = cos(a.y);
+	s = sin(a.y);
+	return vec3(p.x, c * p.y + s * p.z, c * p.z - s * p.y);
+}
+
+// 고개를 돌렸을 때 이 높이가 함께 도는 각. 목 아래의 자락은 어깨에 걸려 있어 덜 따라 돈다. 그래서 돌릴수록 주름이 비스듬히 꼬인다
+vec2 swing(float y) {
+	return pose.xy * (1.0 - 0.60 * smoothstep(34.0, 112.0, y));
+}
+
+// 머리의 한 점이 고개를 따라 옮겨 간 자리
+vec3 carried(vec3 p, vec2 a) {
+	return turned(p, a) - vec3((turned(axis.xyz, pose.xy) - axis.xyz).xy * axis.w, 0.0);
+}
+
+vec2 through(vec3 q) {
+	return CAM.xy + (q.xy - CAM.xy) * CAM.z / (CAM.z - q.z);
+}
 
 uniform vec4 decks[12];                                  // 앞을 가리는 발판과 바닥(월드의 왼쪽, 위, 오른쪽, 아래). 몸이 아무리 커도 디딜 곳은 늘 보인다
 uniform int deck_n = 0;

@@ -24,7 +24,7 @@ func _go() -> void:
 func _run() -> bool:
 	var job: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("BAKE_JOB")))
 	var t0: int = Time.get_ticks_msec()
-	_tr = TitleTracer.new()
+	_tr = _tracer()
 	if not _tr.open():
 		print("[BAKE] FAIL 셰이더를 만들지 못했다")
 		return false
@@ -34,6 +34,10 @@ func _run() -> bool:
 			return false
 	print("[BAKE] DONE")
 	return true
+
+# 쓸 추적기. 겉면을 펼쳐 굽는 하니스(SkinBake.gd)는 다른 것을 쓴다
+func _tracer() -> RefCounted:
+	return TitleTracer.new()
 
 func _build(e: Dictionary, job: Dictionary) -> bool:
 	var want: Dictionary = {"open": int(e.get("open", -1))}
