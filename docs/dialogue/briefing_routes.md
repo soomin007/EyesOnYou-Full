@@ -408,17 +408,17 @@
 |---|---|---|---|
 | 이름 |  | 옛 배수로 | Old Storm Drain |
 | 설명 |  | 시설이 들어서기 전부터 있던 도시 배수로. 지금도 물이 시설 밑을 지난다. | A city storm drain, older than the facility. Water still runs underneath the building. |
-| 카드 속 한마디 |  | 입구 쪽은 불이 꺼져 있습니다. 더 내려가면 물이 찼다 빠졌다 합니다. |  |
-| 카드 속 한마디 | 높음 | 입구 쪽은 불이 꺼져 있어요. 더 내려가면 물이 찼다 빠졌다 합니다. |  |
-| 들어간 직후 |  | 옛 배수로입니다. 천장에서 들어오는 빛은 총으로 끌 수 없습니다. |  |
-| 들어간 직후 | 높음 | 옛 배수로예요. 천장에서 들어오는 빛은 총으로 끌 수 없습니다. |  |
-| 들어간 직후에 이어서 | 어두운 방에 처음 들어왔을 때 | 길과 경비는 제가 선으로 그리고, 조준도 제가 맡겠습니다. |  |
-| 1번째 구역, 빛에 다가갔을 때 | 멀리서 그 빛을 지켜보는 경비가 있다 | 경비가 저 빛을 지켜보고 있습니다. 걷지 말고 대시로 가로지르십시오. |  |
-| 1번째 구역, 빛에 다가갔을 때 | 멀리서 그 빛을 지켜보는 경비가 있다, 높음 | 경비가 저 빛을 지켜보고 있어요. 걷지 말고 대시로 가로지르세요. |  |
-| 1번째 구역, 빛에 다가갔을 때 | 빛 바로 뒤에서 이쪽을 보는 경비가 있다 | 경비가 빛 바로 뒤에 서 있습니다. 대시로 빛을 뚫고 나가 곧장 쏘십시오. |  |
-| 1번째 구역, 빛에 다가갔을 때 | 빛 바로 뒤에서 이쪽을 보는 경비가 있다, 높음 | 경비가 빛 바로 뒤에 서 있어요. 대시로 빛을 뚫고 나가 곧장 쏘세요. |  |
-| 1번째 구역, 빛을 건넌 직후 | 지켜보던 경비가 알아채지 못했다 | 경비가 알아채지 못했습니다. 빛을 이만큼 빨리 지나가면 들키지 않습니다. |  |
-| 1번째 구역, 빛을 건넌 직후 | 지켜보던 경비가 알아채지 못했다, 높음 | 경비가 알아채지 못했어요. 빛을 이만큼 빨리 지나가면 들키지 않습니다. |  |
+| 카드 속 한마디 |  | 입구 쪽은 불이 꺼져 있습니다. 더 내려가면 물이 찼다 빠졌다 합니다. | The lights are out near the entrance. Further down, the water rises and falls. |
+| 카드 속 한마디 | 높음 | 입구 쪽은 불이 꺼져 있어요. 더 내려가면 물이 찼다 빠졌다 합니다. | The lights are out by the entrance. Further down, the water comes and goes. |
+| 들어간 직후 |  | 옛 배수로입니다. 천장에서 들어오는 빛은 총으로 끌 수 없습니다. | This is the old storm drain. The light coming from the ceiling can't be shot out. |
+| 들어간 직후 | 높음 | 옛 배수로예요. 천장에서 들어오는 빛은 총으로 끌 수 없습니다. | It's the old storm drain. You can't shoot out the light coming from the ceiling. |
+| 들어간 직후에 이어서 | 어두운 방에 처음 들어왔을 때 | 길과 경비는 제가 선으로 그리고, 조준도 제가 맡겠습니다. | I'll outline the path and the guards, and handle your aim. |
+| 1번째 구역, 빛에 다가갔을 때 | 멀리서 그 빛을 지켜보는 경비가 있다 | 경비가 저 빛을 지켜보고 있습니다. 걷지 말고 대시로 가로지르십시오. | The guard's watching that light. Don't walk through it. Dash across. |
+| 1번째 구역, 빛에 다가갔을 때 | 멀리서 그 빛을 지켜보는 경비가 있다, 높음 | 경비가 저 빛을 지켜보고 있어요. 걷지 말고 대시로 가로지르세요. | The guard's got an eye on that light. Don't walk it, dash across. |
+| 1번째 구역, 빛에 다가갔을 때 | 빛 바로 뒤에서 이쪽을 보는 경비가 있다 | 경비가 빛 바로 뒤에 서 있습니다. 대시로 빛을 뚫고 나가 곧장 쏘십시오. | There's a guard standing just past the light. Dash through it and shoot right away. |
+| 1번째 구역, 빛에 다가갔을 때 | 빛 바로 뒤에서 이쪽을 보는 경비가 있다, 높음 | 경비가 빛 바로 뒤에 서 있어요. 대시로 빛을 뚫고 나가 곧장 쏘세요. | A guard's right behind that light. Dash through it and shoot. |
+| 1번째 구역, 빛을 건넌 직후 | 지켜보던 경비가 알아채지 못했다 | 경비가 알아채지 못했습니다. 빛을 이만큼 빨리 지나가면 들키지 않습니다. | The guard didn't notice. Cross the light that fast and you won't be seen. |
+| 1번째 구역, 빛을 건넌 직후 | 지켜보던 경비가 알아채지 못했다, 높음 | 경비가 알아채지 못했어요. 빛을 이만큼 빨리 지나가면 들키지 않습니다. | The guard didn't notice. Cross the light that fast and you won't get spotted. |
 | 2번째 구역에 들어간 직후 |  | 아래로 내려가는 길입니다. 출구는 맨 아래에 있습니다. | This one goes down. The exit's at the very bottom. |
 | 걸어가다가, 2번째 구역 |  | 아래는 물이 오르내리는 구간입니다. 빠졌을 때 내려가고, 차오르면 위에서 기다리십시오. | The water rises and falls down here. Go down when it drains, wait up top when it rises. |
 | 걸어가다가, 2번째 구역 |  | 물이 차오르면 높은 발판으로 올라가십시오. 머리까지 잠기면 체력이 깎입니다. 물은 조금 기다리면 다시 빠집니다. | When the water rises, get up high. You lose health once your head's under. Wait a bit and it drains. |
@@ -473,9 +473,17 @@
 |---|---|---|---|
 | 이름 |  | 격리 병동 | Isolation Ward |
 | 설명 |  | 오래 봉인된 격리 구역. 무엇을 가뒀는지 기록이 지워졌다. | An isolation wing, sealed for years. The record of what they kept here has been erased. |
-| 카드 속 한마디 |  | 불이 꺼져 있습니다. 자폭병들이 총소리를 듣고 달려오니, 쏠 자리를 잘 고르십시오. | (번역을 기다린다) |
+| 카드 속 한마디 |  | 불이 꺼져 있습니다. 자폭병들이 총소리를 듣고 달려오니, 쏠 자리를 잘 고르십시오. | The lights are out, and bombers come running at the sound of gunfire. Pick your spots carefully. |
+| 카드 속 한마디 | 높음 | 불이 꺼져 있어요. 자폭병들이 총소리를 듣고 달려오니, 쏠 자리를 잘 고르세요. | It's dark in there. Bombers come running when they hear a shot, so pick your spots. |
 | 들어간 직후 |  | 유리관 침상이 전부 비어 있습니다. 누가 누워 있었는지는 기록에 없습니다. | The glass pods are all empty. There's no record of who was in them. |
 | 들어간 직후 | 높음 | 유리관 침상이 전부 비어 있어요. 누가 누워 있었는지는 기록에 없네요. | All these glass pods are empty. No record of who was in them. |
+| 들어간 직후에 이어서 | 어두운 방에 처음 들어왔을 때 | 길과 경비는 제가 선으로 그리고, 조준도 제가 맡겠습니다. | I'll outline the path and the guards, and handle your aim. |
+| 자폭병이 처음 화면에 들어왔을 때 | 자폭병이 아직 소리를 듣지 못했다 | 자폭병은 소리가 난 곳으로 달려가 터집니다. 거기 누가 있든 가리지 않습니다. | Bombers run toward a noise and go off there. They don't care who's standing in it. |
+| 자폭병이 처음 화면에 들어왔을 때 | 자폭병이 아직 소리를 듣지 못했다, 높음 | 자폭병은 소리가 난 곳으로 달려가 터져요. 거기 누가 있든 가리지 않습니다. | Bombers run to any noise and go off there. They don't care who's in the way. |
+| 자폭병이 달려올 때 | 요원이 선 자리를 노린다 | 자폭병이 요원 쪽으로 달려옵니다. 붉은 표시 밖으로 나가십시오. | Bomber coming at you. Get clear of the red zone. |
+| 자폭병이 달려올 때 | 요원이 선 자리를 노린다, 높음 | 자폭병이 요원 쪽으로 달려와요. 붉은 표시 밖으로 나가세요. | Bomber coming your way. Get out of the red zone. |
+| 방패병을 앞에서 쏜 직후 | 튕긴 소리를 들을 자폭병이 가까이 있다 | 방패에 맞는 소리도 큽니다. 자폭병이 듣고 그리로 달려갑니다. | A shot off a shield is loud, too. Any bomber that hears it runs straight there. |
+| 방패병을 앞에서 쏜 직후 | 튕긴 소리를 들을 자폭병이 가까이 있다, 높음 | 방패에 맞는 소리도 커요. 자폭병이 듣고 그리로 달려갑니다. | A shot off a shield is loud, too. Any bomber that hears it goes running. |
 
 #### 데이터 센터 (`route_datacenter`)
 
@@ -552,14 +560,14 @@
 | 카드 속 한마디 | 높음 | 조용히 나가야 해요. 들키면 숨긴 보람이 없잖아요. | Quiet on the way out. Get caught now and we hid it for nothing. |
 | 들어간 직후 |  | 아직 아무도 모릅니다. 소리 내지 말고 가십시오. | Nobody knows yet. Keep it quiet. |
 | 들어간 직후 | 높음 | 아직 아무도 몰라요. 살살 가죠. | Nobody knows yet. Nice and easy. |
-| 굴에 가까워졌을 때 | 수색등이 켜진다 | 수색등 켜지는 소리입니다. 누가 우리 위치를 알렸습니다. 불빛 바로 뒤를 따라가십시오. |  |
-| 굴에 가까워졌을 때 | 수색등이 켜진다, 높음 | 수색등 켜지는 소리예요. 누가 우리 위치를 알렸습니다. 불빛 바로 뒤를 따라가세요. |  |
-| 굴 속에서 | 앞서가던 빛이 끝에 가까워졌다 | 불빛이 곧 되돌아옵니다. 파란 띠가 있는 칸에서 아래 키를 누르고 숨거나, 대시로 뚫고 나가십시오. |  |
-| 굴 속에서 | 앞서가던 빛이 끝에 가까워졌다, 높음 | 불빛이 곧 되돌아와요. 파란 띠가 있는 칸에서 아래 키를 누르고 숨거나, 대시로 뚫고 나가세요. |  |
-| 굴 속에서 | 빛에 걸려 수색등이 요원을 따라온다 | 불빛이 요원을 쫓고 있습니다. 대시로 벗어나십시오. |  |
-| 굴 속에서 | 빛에 걸려 수색등이 요원을 따라온다, 높음 | 불빛이 요원을 쫓고 있어요. 대시로 벗어나세요. |  |
-| 굴의 끝 가까이 | 등 뒤에서 수색대가 들어온다 | 등 뒤에서 발소리가 다가옵니다. 출구에서 신호음을 울리겠습니다. 신호음 쪽으로 가십시오. |  |
-| 굴의 끝 가까이 | 등 뒤에서 수색대가 들어온다, 높음 | 등 뒤에서 발소리가 다가옵니다. 출구에서 신호음을 울릴게요. 신호음 쪽으로 가세요. |  |
+| 굴에 가까워졌을 때 | 수색등이 켜진다 | 수색등 켜지는 소리입니다. 누가 우리 위치를 알렸습니다. 불빛 바로 뒤를 따라가십시오. | That's a searchlight powering up. Someone gave away our position. Stay right behind the beam. |
+| 굴에 가까워졌을 때 | 수색등이 켜진다, 높음 | 수색등 켜지는 소리예요. 누가 우리 위치를 알렸습니다. 불빛 바로 뒤를 따라가세요. | That's a searchlight coming on. Someone told them where we are. Stay right behind the beam. |
+| 굴 속에서 | 앞서가던 빛이 끝에 가까워졌다 | 불빛이 곧 되돌아옵니다. 파란 띠가 있는 칸에서 아래 키를 누르고 숨거나, 대시로 뚫고 나가십시오. | The beam's about to come back. Hold Down in an alcove with the blue stripe to hide, or dash through it. |
+| 굴 속에서 | 앞서가던 빛이 끝에 가까워졌다, 높음 | 불빛이 곧 되돌아와요. 파란 띠가 있는 칸에서 아래 키를 누르고 숨거나, 대시로 뚫고 나가세요. | The beam's coming back. Hold Down in an alcove with the blue stripe to hide, or dash through it. |
+| 굴 속에서 | 빛에 걸려 수색등이 요원을 따라온다 | 불빛이 요원을 쫓고 있습니다. 대시로 벗어나십시오. | The beam's on you. Dash clear. |
+| 굴 속에서 | 빛에 걸려 수색등이 요원을 따라온다, 높음 | 불빛이 요원을 쫓고 있어요. 대시로 벗어나세요. | The beam's on you. Dash out of it. |
+| 굴의 끝 가까이 | 등 뒤에서 수색대가 들어온다 | 등 뒤에서 발소리가 다가옵니다. 출구에서 신호음을 울리겠습니다. 신호음 쪽으로 가십시오. | Footsteps closing in behind you. I'll sound a tone at the exit. Head toward it. |
+| 굴의 끝 가까이 | 등 뒤에서 수색대가 들어온다, 높음 | 등 뒤에서 발소리가 다가옵니다. 출구에서 신호음을 울릴게요. 신호음 쪽으로 가세요. | Footsteps coming up behind you. I'll sound a tone at the exit. Head for it. |
 | 걸어가다가, ? |  | 조용히 빠져나갈 생각이셨습니까. 수색대는 제가 불렀습니다. | Were you planning to slip out quietly? I'm the one who called the search party. |
 | 걸어가다가, ? |  | 어디로 가시는 겁니까, 요원. 그건 제 것이기도 합니다. | Where are you going, Agent? That belongs to me as well. |
 
@@ -641,14 +649,16 @@
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 지하 주차장 | Underground Garage |
-| 설명 |  | 외곽과 시설을 잇는 지하 주차장. 불이 거의 다 꺼져 있다. |  |
-| 카드 속 한마디 |  | 불이 꺼져 있어서 경비도 멀리 보지 못합니다. 조용히 지나가기 좋은 길입니다. |  |
-| 들어간 직후 |  | 지하 주차장입니다. 불이 거의 다 꺼져 있습니다. |  |
-| 들어간 직후에 이어서 | 어두운 방에 처음 들어왔을 때 | 길과 경비는 제가 선으로 그리고, 조준도 제가 맡겠습니다. |  |
+| 설명 |  | 외곽과 시설을 잇는 지하 주차장. 불이 거의 다 꺼져 있다. | An underground garage linking the perimeter to the facility. Almost all the lights are out. |
+| 카드 속 한마디 |  | 불이 꺼져 있어서 경비도 멀리 보지 못합니다. 조용히 지나가야 하는 길입니다. | With the lights out, the guards can't see far either. This is a route to slip through quietly. |
+| 카드 속 한마디 | 높음 | 불이 꺼져 있어서 경비도 멀리 보지 못해요. 조용히 지나가야 하는 길입니다. | With the lights out, the guards can't see far either. So let's slip through quietly. |
+| 들어간 직후 |  | 지하 주차장입니다. 불이 거의 다 꺼져 있습니다. | This is the underground garage. Almost all the lights are out. |
+| 들어간 직후 | 높음 | 지하 주차장이에요. 불이 거의 다 꺼져 있습니다. | Here's the underground garage. Almost all the lights are out. |
+| 들어간 직후에 이어서 | 어두운 방에 처음 들어왔을 때 | 길과 경비는 제가 선으로 그리고, 조준도 제가 맡겠습니다. | I'll outline the path and the guards, and handle your aim. |
 
 #### 변전소 (`route_substation`)
 
-- 화면: 첫 방은 송전탑과 전선이 있는 야외, 바닥에 깔린 전선에서 불꽃이 튄 뒤 전기가 흐른다. 다음 방은 큰 변압기들 사이로 드론과 저격수. 마지막은 배전반이 늘어선 방. 저격수는 발판 위쪽에 있다. 경비는 전기가 흐르는 전선 위를 걸어도 멀쩡하다.
+- 화면: 첫 방은 송전탑과 전선이 있는 야외, 바닥에 깔린 전선에서 불꽃이 튄 뒤 전기가 흐른다. 다음 방은 큰 변압기들 사이로 드론과 저격수. 마지막은 배전반이 늘어선 방이고, 요원이 차단기를 내리면 불이 꺼져 어두운 방이 된다(`docs/design/dark_rooms.md`). 저격수는 발판 위쪽에 있다. 경비는 전기가 흐르는 전선 위를 걸어도 멀쩡하다.
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
@@ -661,6 +671,12 @@
 | 걸어가다가, 1번째 구역 |  | 불꽃이 튀면 곧 바닥으로 전기가 흐릅니다. 그때는 발판 위로 올라가십시오. | When the cables spark, the ground's about to go live. Get up on a platform. |
 | 걸어가다가, 2번째 구역 |  | 경비는 감전되지 않습니다. 전선 위를 걸어 다녀도 따라 하지 마십시오. | The guards don't get shocked. If you see one strolling over the cables, don't copy it. |
 | 걸어가다가, 3번째 구역 |  | 배전실 문이 닫혀 있습니다. 위 발판의 차단기를 내리면 열립니다. | The power room is shut. Throw the breaker on the upper platform and it'll open. |
+| 3번째 구역, 차단기를 내린 다음 | 남은 경비가 차단기를 살피러 온다 | 경비가 차단기를 살피러 옵니다. 지나가게 두고 뒤에서 쏘십시오. 조준은 제가 맡겠습니다. | A guard's coming to check the breaker. Let it pass, then shoot from behind. I'll do the aiming. |
+| 3번째 구역, 차단기를 내린 다음 | 남은 경비가 차단기를 살피러 온다, 높음 | 경비가 차단기를 살피러 와요. 지나가게 두고 뒤에서 쏘세요. 조준은 제가 맡겠습니다. | A guard's coming to check the breaker. Let it go by, then shoot from behind. I'll take the aim. |
+| 3번째 구역, 문 앞의 셋이 처음 보일 때 | 셋이 요원을 모른다 | 문 앞의 경비들은 자리를 지킵니다. 멀리서 한 발 쏘면 소리를 살피러 나옵니다. | The guards at the door won't leave their post. One shot from a distance will bring them out to look. |
+| 3번째 구역, 문 앞의 셋이 처음 보일 때 | 셋이 요원을 모른다, 높음 | 문 앞의 경비들은 자리를 지켜요. 멀리서 한 발 쏘면 소리를 살피러 나옵니다. | The guards at the door are staying put. One shot from far off and they'll come to look. |
+| 3번째 구역, 들켜서 무전이 끝났을 때 | 차단기를 내려서 불이 켜지지 않는다 | 차단기를 내려서 불은 켜지지 않습니다. 대신 경비가 더 옵니다. 그 자리를 벗어나십시오. | The breaker's down, so the lights stay off. But more guards are on the way. Get away from there. |
+| 3번째 구역, 들켜서 무전이 끝났을 때 | 차단기를 내려서 불이 켜지지 않는다, 높음 | 차단기를 내려서 불은 안 켜져요. 대신 경비가 더 옵니다. 그 자리를 벗어나세요. | The breaker's down, so the lights stay off. More guards are coming, though. Get out of there. |
 
 #### 실험 구역 (`route_testing_grounds`)
 
@@ -708,21 +724,21 @@
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 통신 중계소 | Relay Station |
-| 설명 |  | 시설의 통신을 중계하는 안테나 구역. 안쪽 송신기실은 불이 꺼져 있다. |  |
+| 설명 |  | 시설의 통신을 중계하는 안테나 구역. 안쪽 송신기실은 불이 꺼져 있다. | The antenna yard that relays the facility's communications. The transmitter room inside is dark. |
 | 카드 속 한마디 |  | 저격수와 드론이 함께 있습니다. 전파가 튀면 제 표시도 같이 흐려집니다. | Snipers and drones together. When the signal spikes, my markers blur with it. |
 | 카드 속 한마디 | 높음 | 저격수랑 드론이 같이 있어요. 전파가 튀면 제 표시도 같이 흐려지고요. | Snipers and drones at once. And when the signal spikes, my markers go with it. |
 | 들어간 직후 |  | 안테나가 지금도 송신하고 있습니다. 우리 위치도 여기를 거쳐 나갔을 겁니다. | That antenna's still transmitting. Our position probably went out through here too. |
 | 들어간 직후 | 높음 | 안테나가 지금도 송신하고 있어요. 우리 위치도 여기를 거쳐 나갔겠죠. | That antenna's still transmitting. That's probably how our position got out. |
 | 걸어가다가, 1번째 구역 |  | 안테나가 신호를 보낼 때마다 제 표시가 흐려집니다. 그때는 표시 말고 눈으로 보십시오. | My markers blur every time that antenna transmits. When they do, go with your own eyes. |
 | 2번째 구역에 들어간 직후 | 어두운 방에 처음 들어왔을 때 | 길과 경비는 제가 선으로 그리고, 조준도 제가 맡겠습니다. | I'll outline the path and the guards, and handle your aim. |
-| 2번째 구역, 장치에 다가갔을 때 | 어두운 방의 방해 장치를 처음 만났을 때 | 저 앞에 방해 장치가 있습니다. 가까이 가면 저와 연결이 끊깁니다. 장치부터 부수십시오. | Jammer up ahead. If you get close, our link will drop. Destroy it first. |
+| 2번째 구역, 장치에 다가갔을 때 | 어두운 방의 방해 장치를 처음 만났을 때 | 저 앞에 방해 장치가 있습니다. 가까이 가면 저와 연결이 끊깁니다. 장치부터 부수십시오. | Jammer up ahead. Get close and we lose the link. Break it first. |
 | 2번째 구역, 장치에 다가갔을 때 | 어두운 방의 방해 장치를 처음 만났을 때, 높음 | 저 앞에 방해 장치가 있습니다. 가까이 가면 저와 연결이 끊겨요. 장치부터 부수세요. | There's a jammer up ahead. Get close and you'll lose me. Break it first. |
-| 2번째 구역, 둘째 장치부터 다가갔을 때 | 정찰을 미리 해 두지 않았다 | 저 장치 둘레의 경비는 저도 못 봅니다. 장치를 부수면 보입니다. |  |
-| 2번째 구역, 둘째 장치부터 다가갔을 때 | 정찰을 미리 해 두지 않았다, 높음 | 저 장치 둘레의 경비는 저도 못 봐요. 장치를 부수면 보입니다. |  |
-| 2번째 구역, 장치를 부순 직후 | 바짝 붙어서 소리 없이 부쉈다 | 다시 연결됐습니다. 지금 쏘면 경비를 셋까지 한꺼번에 맞힙니다. |  |
-| 2번째 구역, 장치를 부순 직후 | 바짝 붙어서 소리 없이 부쉈다, 높음 | 다시 연결됐어요. 지금 쏘면 경비를 셋까지 한꺼번에 맞힙니다. |  |
-| 2번째 구역, 장치를 부순 직후 | 멀리서 쏘아 부쉈다 | 다시 연결됐습니다. 이제 보입니다. | Link restored. I can see now. |
-| 2번째 구역, 장치를 부순 직후 | 멀리서 쏘아 부쉈다, 높음 | 다시 연결됐어요. 이제 보입니다. | We're linked again. I can see now. |
+| 2번째 구역, 둘째 장치부터 다가갔을 때 | 정찰을 미리 해 두지 않았다 | 저 장치 둘레의 경비는 저도 못 봅니다. 장치를 부수면 보입니다. | I can't see the guards around that jammer either. Break it and I can. |
+| 2번째 구역, 둘째 장치부터 다가갔을 때 | 정찰을 미리 해 두지 않았다, 높음 | 저 장치 둘레의 경비는 저도 못 봐요. 장치를 부수면 보입니다. | I can't see the guards around that thing either. Break it and I can. |
+| 2번째 구역, 장치를 부순 직후 | 바짝 붙어서 소리 없이 부쉈다 | 다시 연결됐습니다. 지금 쏘면 경비를 셋까지 한꺼번에 맞힙니다. | Link's back. One shot right now will take up to three guards. |
+| 2번째 구역, 장치를 부순 직후 | 바짝 붙어서 소리 없이 부쉈다, 높음 | 다시 연결됐어요. 지금 쏘면 경비를 셋까지 한꺼번에 맞힙니다. | We're linked again. Shoot now and you'll hit up to three guards at once. |
+| 2번째 구역, 장치를 부순 직후 | 멀리서 쏘아 부쉈다 | 다시 연결됐습니다. 이제 보입니다. | Link's back. I can see again. |
+| 2번째 구역, 장치를 부순 직후 | 멀리서 쏘아 부쉈다, 높음 | 다시 연결됐어요. 이제 보입니다. | We're linked again. I can see. |
 | 걸어가다가, 3번째 구역 |  | 앞에 있는 차단기를 내리면 송신이 멎고, 잠긴 문도 같이 열립니다. | Throw the breaker up ahead. That stops the transmission and opens the locked door. |
 
 #### 물류 창고 (`route_warehouse`)
@@ -756,16 +772,25 @@
 
 #### 통제실 복도 (`route_control_corridor`)
 
-- 화면: 첫 방은 벽 한쪽이 전부 감시 화면이다. 화면에 시설 안쪽 모습과 도표가 나온다. 다음 방은 유리창 안에 빈 의자가 있는 통제실, 마지막 방은 둥근 통로와 바닥에 노란 선이 그려진 게이트. 저격수와 드론.
+- 화면: 첫 방은 불이 꺼져 있고 벽 한쪽의 감시 화면만 켜져 있다(`docs/design/dark_rooms.md`). 속이 빈 경비의 윤곽이 군데군데 서 있다. 화면에 시설 안쪽 모습과 도표가 나온다. 다음 방은 유리창 안에 빈 의자가 있는 통제실, 마지막 방은 둥근 통로와 바닥에 노란 선이 그려진 게이트. 저격수와 드론.
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 통제실 복도 | Control Corridor |
-| 설명 |  | 핵심부 통제실로 이어지는 복도. 벽 한쪽이 전부 감시 화면이다. | The hallway to the core sector's control room. One whole wall is surveillance screens. |
+| 설명 |  | 핵심부 통제실로 이어지는 복도. 첫 구간은 불이 꺼져 있고, 벽 한쪽의 감시 화면만 켜져 있다. | A corridor to the core control room. The first stretch is dark, lit only by a wall of monitors. |
 | 카드 속 한마디 |  | 복도가 곧아서 저격수가 멀리서부터 겨눕니다. 드론도 같이 있습니다. | It's a straight hallway, so the snipers can line you up from a long way off. There are drones too. |
 | 카드 속 한마디 | 높음 | 복도가 곧아서 저격수가 멀리서부터 겨눠요. 드론도 같이 있고요. | Straight hallway. The snipers will be on you from a long way off, and there are drones too. |
 | 들어간 직후 |  | 벽에 걸린 화면에 시설 안이 나옵니다. 우리가 지나온 곳도 있습니다. | Those screens show the inside of the facility. Some of those are places we've been. |
 | 들어간 직후 | 높음 | 벽에 걸린 화면에 시설 안이 나와요. 우리가 지나온 데도 있네요. | Those screens show the inside of the facility. Look, we've been to some of those. |
+| 들어간 직후에 이어서 | 어두운 방에 처음 들어왔을 때 | 길과 경비는 제가 선으로 그리고, 조준도 제가 맡겠습니다. | I'll outline the path and the guards, and handle your aim. |
+| 1번째 구역, 빈 윤곽을 쏜 직후 | 찢긴 선이 진짜 경비에게 돌아간다 | 방금 찢긴 윤곽은 제가 그린 것이 아닙니다. 속이 빈 것은 누가 만든 가짜입니다. | I didn't draw the outline that just tore. The empty ones are fakes somebody made. |
+| 1번째 구역, 빈 윤곽을 쏜 직후 | 찢긴 선이 진짜 경비에게 돌아간다, 높음 | 방금 찢긴 윤곽은 제가 그린 게 아니에요. 속이 빈 것은 누가 만든 가짜입니다. | The outline that just tore wasn't mine. Somebody made those empty ones. They're fakes. |
+| 1번째 구역, 되찾은 경비가 앞에 보일 때 |  | 저 경비의 윤곽을 되찾았습니다. 이제 앞에서 쏘아도 한 발에 쓰러집니다. | I've recovered that guard's outline. One shot drops it now, even from the front. |
+| 1번째 구역, 되찾은 경비가 앞에 보일 때 | 높음 | 저 경비의 윤곽을 되찾았어요. 이제 앞에서 쏘아도 한 발에 쓰러집니다. | I got that guard's outline back. One shot will drop it now, even from the front. |
+| 1번째 구역, 셋째 만남 | 빈 윤곽 셋이 나란히 보인다 | 저 빈 윤곽을 쏘면, 숨어 있는 경비들이 총소리를 듣고 달려옵니다. 오는 대로 쏘십시오. | Shoot that empty outline and the hidden guards will come running. Shoot them as they arrive. |
+| 1번째 구역, 셋째 만남 | 빈 윤곽 셋이 나란히 보인다, 높음 | 저 빈 윤곽을 쏘면, 숨어 있는 경비들이 총소리를 듣고 달려와요. 오는 대로 쏘세요. | Shoot that empty outline and the ones in hiding will come running. Get them as they come. |
+| 1번째 구역 | 켜진 감시 화면에 VEIL의 조준선이 닿았다 | 저 화면을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다. | Shoot that screen and it goes dark. But they'll hear it break. |
+| 1번째 구역 | 켜진 감시 화면에 VEIL의 조준선이 닿았다, 높음 | 저 화면을 쏘면 어두워져요. 대신 깨지는 소리가 납니다. | Shoot that screen and it'll go dark. They'll hear it break, though. |
 | 걸어가다가, 1번째 구역 |  | 붉게 지직거리는 경비가 보이면 조심하십시오. 겉과 속이 다릅니다. | If you see a guard flickering red, be careful. It isn't what it looks like. |
 | 걸어가다가, 3번째 구역 |  | 게이트 앞에 노란 선이 있습니다. 그 안에 있는 경비만 정리하면 문이 열립니다. | There are yellow lines in front of the gate. Clear the guards inside them and it opens. |
 
