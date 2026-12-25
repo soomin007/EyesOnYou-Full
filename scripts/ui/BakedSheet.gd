@@ -81,7 +81,7 @@ func _open() -> bool:
 	if not TexLook.on():
 		return false
 	if INNER.has(id):
-		var head: Dictionary = _read(str(INNER[id]))
+		var head: Dictionary = read(str(INNER[id]))
 		if head.is_empty():
 			return false
 		_lay(head["plan"], head["tex"])
@@ -252,7 +252,7 @@ func _burn(e: Dictionary) -> void:
 	(far if str(e["layer"]) == "far" else near).add_child(n)
 
 # pck 에 든 묶음 하나를 읽어 그림까지 푼다. {"plan", "tex"}
-static func _read(path: String) -> Dictionary:
+static func read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
 	var all: PackedByteArray = FileAccess.get_file_as_bytes(path)
@@ -270,5 +270,7 @@ static func _read(path: String) -> Dictionary:
 			return {}
 		if OS.has_feature("web_android") or OS.has_feature("web_ios"):      # 폰은 방의 그림처럼 반 크기로 쓴다
 			img.shrink_x2()
+		if head.has("mips"):
+			img.generate_mipmaps()
 		tex[what] = ImageTexture.create_from_image(img)
 	return {"plan": head["plan"], "tex": tex}
